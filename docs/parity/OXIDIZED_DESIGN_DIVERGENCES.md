@@ -15220,7 +15220,11 @@ where pdflatex prints nothing of it and a `\ref` to a label in it prints "A" —
 after `\appendix` numbers its appendices from "A" with their letters, as the class (pdflatex "APPENDIX", "APPENDIX A",
 "APPENDIX B"). Authored content first: the destroyed argument is the author's text. Repro
 sectioning-frontmatter/ieeetran_appendix_with_a_title_is_one_appendix; guard
-`perfect_kernel_batch78d::ieeetran_appendix_with_a_title_is_one_appendix` (KNOWN_PERL_ERRORS #1022).
+`perfect_kernel_batch78d::ieeetran_appendix_with_a_title_is_one_appendix` (KNOWN_PERL_ERRORS #1022). The look-ahead
+reads no group as an argument: it `\let`s a `{` away and, unless `}` follows (an empty group, skipped), puts a `\bgroup`
+back after the "Appendix" heading, so a non-empty group stays the plain group IEEEtran.cls:5719 leaves it — an unclosed
+`\appendix{` (2501.11844) keeps the appendix and its subsections, a `\verb` in a closed group reads. Guard
+`perfect_kernel_batchieeeappx::ieeetran_appendix_brace_opens_a_plain_group`.
 ### 800. → Bindings beyond Perl's tree: webofc.cls (`webofc_cls.rs`)
 
 ### 801. → Bindings beyond Perl's tree: jinstpub.sty (`jinstpub_sty.rs`)

@@ -586,3 +586,10 @@ top of its group.
     `cortex_worker_untrusted_bindings::a_standalone_workers_max_rss_mb_sets_its_fuse`, `stomach::memory_cap_tests::
     {the_fuse_fatal_names_the_knob_that_set_it, the_box_cap_fatals_name_the_knob_that_set_it}`,
     `watchdog::tests::the_oom_fatal_names_the_knob_that_set_it`.
+
+  - **IEEEtran: a `{` after `\appendix` opens a group, as in the class.** IEEEtran's `\appendix` reads only its
+    optional title, but the binding's look-ahead for the `\section` that titles the appendix read a following group
+    as an argument: an unclosed `\appendix{` ran to the end of the file (5 Errors, the appendix and its subsections
+    lost) and a `\verb` inside a closed group erred. The look-ahead now only checks for an empty group; any other
+    group stays a plain group after the "Appendix" heading. OXIDIZED_DESIGN_DIVERGENCES #793; guard
+    `perfect_kernel_batchieeeappx::ieeetran_appendix_brace_opens_a_plain_group`.

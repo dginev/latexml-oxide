@@ -1,0 +1,17 @@
+% witness: 2501.11844 (`\appendix{` and `{\itshape` open groups never closed); IEEEtran.cls:5719-5745
+%          `\renewcommand{\appendix}[1][]{…}` reads only the optional argument, a following `{` just opens a group
+% oracle:  pdflatex 0 errors: "APPENDIX", "A. Proof of Property 1", the text ("\end occurred inside a group at level 2")
+% engines: perl 0 errors, the subsection kept; rust main 07f3eeb = 5 errors (readBalanced ran out x3, `Until:Q`,
+%          `Until:\@nil`), no appendix, no subsection: the group read as an argument to the end of the file
+% expect:  0 errors, 1 warning (the open groups at \end{document}); one appendix "Appendix" holding the subsection
+%          "A." "Proof of Property 1" and its italic text
+% status:  RED (07f3eeb) -> GREEN (IEEEAPPX)
+\documentclass[conference]{IEEEtran}
+\begin{document}
+\section{Conclusion}
+Concluding text.
+\appendix{
+\subsection{Proof of Property 1}
+{\itshape
+Take the transformation as an example.
+\end{document}
