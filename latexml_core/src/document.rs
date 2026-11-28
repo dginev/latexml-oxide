@@ -34,7 +34,7 @@ use crate::{
     resource::Resource,
     tag::{TagConstructionClosure, TagOptionName},
   },
-  ligature::Ligature,
+  ligature::{self, FontTestClosure, LigatureClosure, LigatureMatcher},
   list::List,
   pin, state,
   util::radix::radix_alpha,
@@ -85,6 +85,46 @@ static MERGE_ATTRIBUTE_SUMLENGTH: LazyLock<HashSet<&'static str>> = LazyLock::ne
 pub static FONT_ELEMENT_NAME: &str = "ltx:text";
 pub static MATH_TOKEN_NAME: &str = "ltx:XMTok";
 pub static MATH_HINT_NAME: &str = "ltx:XMHint";
+
+/// Is `node` a phantom's hint holding its argument (`\phantom`, `\hphantom`, `\vphantom` in math, math_common.rs): a
+/// box of its content, not spacing (OXIDIZED_DESIGN_DIVERGENCES #1141)? An empty argument (`\phantom{}`) makes none:
+/// an empty `XMArg` before the parse, an `absent` token after it.
+pub fn is_phantom_box(node: &Node) -> bool {
+  node.get_name() == "XMHint"
+    && node
+      .get_attribute("name")
+      .is_some_and(|name| name.ends_with("phantom"))
+    && node
+      .get_child_elements()
+      .iter()
+      .any(|child| match child.get_name().as_str() {
+        "XMArg" => child.get_first_element_child().is_some(),
+        "XMTok" => child.get_attribute("meaning").as_deref() != Some("absent"),
+        _ => true,
+      })
+}
+
+/// The parsed item of a list (an `XMath`, or an `XMArg` slot) that keeps its edge phantoms beside it (the math parser's
+/// `parse_single`; OXIDIZED_DESIGN_DIVERGENCES #1141): its one element child but hints, when one of them is a phantom.
+/// Content, OpenMath and text read the list as that item; presentation draws the row. Any phantom, not only a box: once
+/// parsed, a phantom of spacing holds `absent` (`\sqrt{\phantom{\quad}x}`), and is still no item.
+pub fn item_beside_phantoms(node: &Node) -> Option<Node> {
+  let children = node.get_child_elements();
+  let is_phantom = |child: &Node| {
+    child.get_name() == "XMHint"
+      && child
+        .get_attribute("name")
+        .is_some_and(|name| name.ends_with("phantom"))
+  };
+  if !children.iter().any(is_phantom) {
+    return None;
+  }
+  let mut items = children
+    .into_iter()
+    .filter(|child| child.get_name() != "XMHint");
+  let item = items.next()?;
+  items.next().is_none().then_some(item)
+}
 
 /// How [`Document::close_element`] and its variants treat open descendants that do not
 /// auto-close.
@@ -579,6 +619,48 @@ const ROOT_SPILLABLE: &[&str] = &[
 /// The placeholder element left in the live DOM where a spilled run sat.
 /// Never serialized: `serialize_into` splices the processed segment instead.
 pub(crate) const SPILL_PLACEHOLDER: &str = "_spilled_";
+
+/// The placeholder attribute of a spilled run that prints nothing ([`prints_nothing`]).
+const SPILLED_INKLESS: &str = "inkless";
+
+/// Is `node` the placeholder of a spilled run that prints nothing (`prints_nothing`)? Content-free to the frontmatter's
+/// cover reading as the run is (titlepage_layout.rs `node_is_content_free`), so a late abstract follows a cover holding
+/// article's `\newpage\null` (`\@maketitle`) at a small fragment budget as in the eager build
+/// (OXIDIZED_DESIGN_DIVERGENCES #903, #1149).
+pub fn is_spilled_inkless(node: &Node) -> bool {
+  node.get_name() == SPILL_PLACEHOLDER && node.has_attribute(SPILLED_INKLESS)
+}
+
+/// Does `node` print nothing: a page break, or a subtree of paragraphs, lines, breaks and `ltx:text` that can paint
+/// nothing (none of `framed`, `framecolor`, `backgroundcolor`, `class`, `cssstyle`), holding no text but whitespace? The
+/// frontmatter's reading of a content-free node (titlepage_layout.rs `node_is_content_free`,
+/// `subtree_elements_all_invisible`), for a run spilled out of its reach. (The attribute list is `text_is_ink_free`'s,
+/// titlepage_layout.rs: change both together.)
+fn prints_nothing(node: &Node) -> bool {
+  match node.get_type() {
+    Some(NodeType::TextNode) => node.get_content().trim().is_empty(),
+    Some(NodeType::ElementNode) => {
+      let q = get_node_qname(node);
+      if q == pin!("ltx:pagination") {
+        return true;
+      }
+      let ink_free_text = q == pin!("ltx:text")
+        && ![
+          "framed",
+          "framecolor",
+          "backgroundcolor",
+          "class",
+          "cssstyle",
+        ]
+        .iter()
+        .any(|attr| node.has_attribute(attr));
+      (ink_free_text || q == pin!("ltx:para") || q == pin!("ltx:p") || q == pin!("ltx:break"))
+        && node.get_child_nodes().iter().all(prints_nothing)
+    },
+    _ => true,
+  }
+}
+
 impl Object for Document {
   fn get_locator(&self) -> Option<Locator> {
     self
@@ -3049,8 +3131,13 @@ impl Document {
     // point (a `^` float such as a footnote's `<ltx:note>` lifting to the paragraph) abandoned it unligated, and a
     // paragraph's text before a `\footnote` kept `‘‘a’’ b--c` (Perl and pdflatex “a” b–c). The error is libxml's
     // `set_content` on a live text node, as in every other close. Guard
-    // `perfect_kernel_batch60::text_before_a_footnote_is_ligatured`.
-    let _ = self.close_text_internal();
+    // `perfect_kernel_batch60::text_before_a_footnote_is_ligatured`. A `fontTest`'s Fatal stops the build's next step
+    // (Perl dies here; rhai-bindings/fonttest_fatal_closed_by_set_node.tex).
+    if let Err(e) = self.close_text_internal()
+      && e.is_logged_fatal()
+    {
+      crate::stomach::stash_fatal(e);
+    }
     // Perl Document.pm:setNode L77-87: if the candidate is a
     // DOCUMENT_FRAG_NODE, validate that it has exactly one child and
     // descend to that child. The original Rust port had this check
@@ -3566,21 +3653,47 @@ impl Document {
     let mut head = whole;
     let ocontent = head.split_off(start);
     let mut content = Cow::Borrowed(&ocontent);
-    state::with_value("TEXT_LIGATURES", |value_opt| -> Result<()> {
-      if let Some(Stored::VecDequeStored(ligatures)) = value_opt {
-        for stored_ligature in ligatures.iter() {
-          if let Stored::Ligature(ligature) = stored_ligature {
-            if let Some(ref font_test) = ligature.font_test
-              && !(font_test)(font)?
+    let mut apply = |font_test: Option<&FontTestClosure>, code: &LigatureClosure| -> Result<()> {
+      if let Some(font_test) = font_test
+        && !font_test(font)?
+      {
+        return Ok(()); // if the font test fails, skip the ligature
+      }
+      content = Cow::Owned(code(&content));
+      Ok(())
+    };
+    if ligature::script_ligatures() {
+      // (a script's `fontTest` may assign values: the closures are taken out of the state first, Perl
+      // Document.pm:1225-1228; rhai-bindings/fonttest_assigns_a_value.tex)
+      let ligatures = state::with_value("TEXT_LIGATURES", |value_opt| match value_opt {
+        Some(Stored::VecDequeStored(ligatures)) => ligatures
+          .iter()
+          .filter_map(|stored| match stored {
+            Stored::Ligature(ligature) => {
+              Some((ligature.font_test.clone(), ligature.code.clone()?))
+            },
+            _ => None,
+          })
+          .collect(),
+        _ => Vec::new(),
+      });
+      for (font_test, code) in &ligatures {
+        apply(font_test.as_ref(), code)?;
+      }
+    } else {
+      state::with_value("TEXT_LIGATURES", |value_opt| -> Result<()> {
+        if let Some(Stored::VecDequeStored(ligatures)) = value_opt {
+          for stored in ligatures {
+            if let Stored::Ligature(ligature) = stored
+              && let Some(code) = &ligature.code
             {
-              continue; // if the font test fails, skip the ligature
+              apply(ligature.font_test.as_ref(), code)?;
             }
-            content = Cow::Owned((ligature.code.as_ref().unwrap())(&content));
           }
         }
-      }
-      Ok(())
-    })?;
+        Ok(())
+      })?;
+    }
     if *content != ocontent {
       self.node.set_content(&format!("{head}{content}"))?;
     }
@@ -4047,42 +4160,41 @@ impl Document {
   // New strategy (but inefficient): apply ligatures until one succeeds,
   // then remove it, and repeat until ALL (remaining) fail.
   fn apply_math_ligatures(&mut self, node: &mut Node) -> Result<()> {
-    let checked_out_ligatures = state::checkout_value("MATH_LIGATURES");
-    if let Some(Stored::VecDequeStored(ref stored_ligatures)) = checked_out_ligatures {
-      let mut ligatures = stored_ligatures.iter().collect::<VecDeque<_>>();
-      while !ligatures.is_empty() {
-        let mut matched = false;
-        let mut next_ligatures = VecDeque::new();
-        while !ligatures.is_empty() {
-          let ligature_stored = ligatures.pop_front().unwrap();
-          if let Stored::Ligature(ligature) = ligature_stored {
-            if self.apply_math_ligature(node, ligature)? {
-              next_ligatures.append(&mut ligatures);
-              matched = true;
-              break;
-            }
-          } else {
-            next_ligatures.push_back(ligature_stored);
-          }
-        }
-        ligatures = next_ligatures;
-        if !matched {
-          if let Some(value) = checked_out_ligatures {
-            state::checkin_value("MATH_LIGATURES", value);
-          }
-          return Ok(());
-        }
-      }
-    }
-    if let Some(value) = checked_out_ligatures {
-      state::checkin_value("MATH_LIGATURES", value);
+    // (the matchers are taken out of the state first: a matcher may assign values or define ligatures, Perl
+    // Document.pm:1174 `lookupValue`; rhai-bindings/math_ligature_matcher_defines_one.tex)
+    let mut matchers = state::with_value("MATH_LIGATURES", |value| match value {
+      Some(Stored::VecDequeStored(ligatures)) => ligatures
+        .iter()
+        .filter_map(|stored| match stored {
+          Stored::Ligature(ligature) => ligature.matcher.clone(),
+          _ => None,
+        })
+        .collect(),
+      _ => Vec::new(),
+    });
+    // Apply the first that matches, drop it, and repeat until all the remaining ones fail (Perl Document.pm:1176-1183).
+    while let Some(at) = self.first_math_ligature_match(node, &matchers)? {
+      matchers.remove(at);
     }
     Ok(())
   }
 
+  fn first_math_ligature_match(
+    &mut self,
+    node: &mut Node,
+    matchers: &[LigatureMatcher],
+  ) -> Result<Option<usize>> {
+    for (at, matcher) in matchers.iter().enumerate() {
+      if self.apply_math_ligature(node, matcher)? {
+        return Ok(Some(at));
+      }
+    }
+    Ok(None)
+  }
+
   /// Apply ligature operation to `node`, presumed the last insertion into it's parent(?)
-  fn apply_math_ligature(&mut self, node: &mut Node, ligature: &Ligature) -> Result<bool> {
-    if let Some((nmatched, newstring, attr)) = (ligature.matcher.as_ref().unwrap())(self, node)? {
+  fn apply_math_ligature(&mut self, node: &mut Node, matcher: &LigatureMatcher) -> Result<bool> {
+    if let Some((nmatched, newstring, attr)) = matcher(self, node)? {
       let mut boxes = VecDeque::new();
       boxes.push_front(self.get_node_box(node).unwrap());
       node.get_first_child().unwrap().set_content(&newstring)?;
@@ -5813,6 +5925,11 @@ impl Document {
             .set_attribute("last", &arena::to_string(get_node_qname(last)))
             .map_err(|e| spill_error(s!("cannot mark the placeholder: {e}")))?;
         }
+        if chunk.iter().all(prints_nothing) {
+          placeholder
+            .set_attribute(SPILLED_INKLESS, "1")
+            .map_err(|e| spill_error(s!("cannot mark the placeholder: {e}")))?;
+        }
         chunk
           .first_mut()
           .expect("a flushed chunk is non-empty")
@@ -6016,6 +6133,25 @@ impl Document {
     }
   }
 
+  /// Forget what the document keeps about a subtree about to be freed: its `node_boxes` entries and the idstore
+  /// entries that point INTO it. Not `unrecord_node_ids`: a discard often follows a copy (`append_tree`) that
+  /// re-recorded the SAME id strings for the copies, and those live entries stay. One walk, as `purge_node_boxes_rec`.
+  fn forget_freed_subtree(&mut self, node: &Node) {
+    self.node_boxes.remove(&node.to_hashable());
+    if node.get_type() != Some(NodeType::ElementNode) {
+      return;
+    }
+    // (`c"id"` reads `xml:id` without allocating; the pointer comparison keeps it exact)
+    if let Some(Some(id)) = node.with_attribute(c"id", |id| {
+      (self.idstore.get(id) == Some(node)).then(|| id.to_owned())
+    }) {
+      self.idstore.remove(&id);
+    }
+    for child in node.get_child_nodes() {
+      self.forget_freed_subtree(&child);
+    }
+  }
+
   /// Perl `Document.pm:removeNode` L1783-1792, "Don't remove insertion point!": a point at or inside `subtree`
   /// moves to `parent`. When the subtree is already detached it moves to the root element: our own choice (Perl's
   /// `removeNode` assumes a parent, :1793, and the math parser's unbound children, MathParser.pm:330, keep its point
@@ -6040,13 +6176,11 @@ impl Document {
   /// inert instead of firing a deferred `xmlFreeNode` after the document
   /// itself is gone.
   ///
-  /// PRECONDITIONS (the caller's contract, satisfied at current sites):
-  /// * every `xml:id` in the subtree is already unrecorded or transferred —
-  ///   this deliberately does NOT `unrecord_node_ids`, because discard
-  ///   always follows a copy (`append_tree`) that re-recorded the SAME id
-  ///   strings for the copies, and unrecording here would kill those fresh
-  ///   entries;
-  /// * no live handle into the subtree is used afterwards.
+  /// The idstore entries that point INTO the subtree are dropped with its boxes (`forget_freed_subtree`): a math
+  /// phantom's dropped hint holding an XMDual's ids left them pointing at freed nodes, and the next record of such an
+  /// id renamed a live token against a `<#BrokenNode>` (witnesses 2606.13225, 2605.00485, 2605.29246).
+  ///
+  /// PRECONDITION (the caller's contract): no live handle into the subtree is used afterwards.
   pub fn discard_subtree(&mut self, node: Node) {
     // The subtree is still alive here, so its ancestor walks are safe (#790: 0710.4421 freed the point).
     self.keep_point_out_of(&node, node.get_parent().as_ref());
@@ -6057,7 +6191,7 @@ impl Document {
     {
       self.text_run_font = None;
     }
-    self.purge_node_boxes_rec(&node);
+    self.forget_freed_subtree(&node);
     // The last ligated text node may be in the freed subtree, and libxml may hand its address to the next node
     // created: forget it (the next close then ligates from the start, as Perl's).
     self.ligated_text = None;

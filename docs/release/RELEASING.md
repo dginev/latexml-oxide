@@ -104,7 +104,8 @@ prerelease: ${{ contains(github.ref_name, '-') }}
 Two consequences worth knowing before you plan an RC:
 
 * **Targets 2-5 do not happen for an RC.** The `containers` job is gated
-  `if: ${{ !contains(github.ref_name, '-') }}`, so an RC tag skips it; `docker.yml`'s
+  `if: ${{ !cancelled() && needs.release.result == 'success' && !contains(github.ref_name, '-') }}`,
+  so an RC tag skips it; `docker.yml`'s
   other trigger, `release: published`, does not fire for a draft. To exercise the
   container path from an RC, publish its draft or use `docker.yml`'s
   `workflow_dispatch`. Both build `:X.Y.Z-rcN` only — **an RC never takes `:latest`**.
@@ -193,7 +194,7 @@ What this means concretely:
 - **Linux = x86_64 + aarch64, as both a tarball and a `.deb` each.** The
   arm64 leg (`build-linux-arm64`, `ubuntu-22.04-arm`) is a full build+gate
   peer of the x86_64 `release` leg — same static linkage, `ldd`
-  self-contained check, conversion + embedded-resource smokes, and 64 MB size
+  self-contained check, conversion smoke + `tools/artifact_check.sh`, and 64 MB size
   budget — for AWS Graviton / Ampere / Raspberry Pi OS 64-bit / Apple-Silicon
   Linux VMs. `cargo deb` derives the control-file `Architecture:` from the
   native host; `make_release.sh` labels the filename `arm64` (vs `amd64`) from
@@ -477,9 +478,17 @@ listens for `release: published` (the RC-draft path).
 > because a *human* clicks Publish. A release built that way goes green with no images
 > at all. If images ever go missing, check this first.
 
+> **Keep `!cancelled() && needs.release.result == 'success'` in the `containers` job's `if:`.** An `if:` with no
+> status function gets an implicit `success()`, which is false when any ancestor job was skipped, transitively,
+> including a job inside a called workflow. A final that reuses its RC skips `ci` and `windows-ci`, so with a bare
+> `!contains(...)` the job was skipped for 0.8.0 while `release` succeeded: a green run with no images (they were
+> built afterwards by a `workflow_dispatch` with `latest` ticked). The same applies to any job added downstream of
+> `release`, and to `docker.yml`'s own jobs, which carry explicit conditions for that reason. `verify-images` then
+> fails the run unless `containers` succeeded and both images carry the tag.
+
 **The `:latest` contract.** `docker.yml` only moves `:latest` when passed
-`latest: true`, which **only** `release.yml`'s `containers` job does, and only for a
-final tag whose release published. Every other path (dispatch, RC publish) pushes
+`latest: true`, which `release.yml`'s `containers` job does for a final tag whose release published, and a
+dispatch does only when `latest` is ticked (the recovery path for a final whose images are missing). Every other path (dispatch, RC publish) pushes
 `:X.Y.Z` and logs `:latest NOT moved`. This is deliberate: tagging `:latest`
 unconditionally would let **rebuilding an older tag drag `:latest` backwards** and
 an RC publish hand `:latest` to a prerelease. If you rebuild
@@ -541,15 +550,16 @@ settings.
 
    No date in the heading. The section is a curated
    summary of at most ~100 lines: the headlines of the whole release
-   cycle, read across the commit history and not only the latest `## Unreleased`
-   entries (a long campaign may have merged as one entry), then the upgrade notes.
-   The detailed `## Unreleased` entries the pull requests wrote move, unchanged, into
-   `docs/release/CHANGES_vX.Y.Z.md` (a header, then the list); the per-release files
+   cycle, read across the commit history and the version's
+   `docs/release/CHANGES_vX.Y.Z.md` `### Unreleased` list (a long campaign may have merged as one entry), then the
+   upgrade notes. At the release that list becomes the version's list in its CHANGES file (a header, then the
+   list, unchanged); the per-release files
    are indexed in `docs/README.md`. A fix landing between the release candidates and
    the final tag adds its entry at the top of that file's list, and a line to the
-   summary only when it changes a headline or an upgrade note. After the release, a
-   new `## Unreleased` section opens at the top of `CHANGELOG.md` for the next
-   cycle's detailed entries.
+   summary only when it changes a headline or an upgrade note. After the release, the
+   next cycle's detailed entries go under `### Unreleased` in the next version's
+   `docs/release/CHANGES_vX.Y.Z.md` (each pull request adds its entry there, as
+   `docs/README.md` says); `CHANGELOG.md` gets only the release's summary at its tag.
 
    `tools/make_release.sh` slices this section (from `^## [X.Y.Z]` to the next
    `## [` heading) into the GitHub release body; an `X.Y.Z-rcN` tag falls back to
@@ -615,11 +625,24 @@ settings.
    unpublished until the manual publish in "Publishing an RC for external
    download" above. This is safe because every asset is gated in-CI before publish:
    static-linkage checks (`ldd`/`otool`/`dumpbin`), the size budget, a code-signature
-   + `--version` launch smoke on both macOS legs, and on all five legs a real
-   conversion of `hello.tex` by the shipped binary with `resources/` moved aside
-   (`tools/release_smoke.sh`; with no TeX Live on the macOS and Windows runners) —
-   plus CI.yml's macOS test job covers arm64 conversion paths
-   on the same arch. If a published asset is later found broken, use *Failure
+   + `--version` launch smoke on both macOS legs, and on all five legs
+   `tools/artifact_check.sh <binary> notex resources/dumps`: with no TeX reachable
+   (`env -i`, `PATH=/nonexistent`, `TEXMFCNF=/nonexistent`, a fresh home and temp
+   dir, the dev-tree `resources/` moved aside) the shipped binary must load the
+   format dump embedded in it (`Info:latex_dump:embedded using embedded TL<Y>`, then
+   `Loaded N entries from <embedded TL<Y>>` with 0 errors), the dump it decompresses
+   must match `resources/dumps/latex.<Y>.dump.txt`, and `hello.tex`,
+   `tools/notex_smoke.sh`'s article and `tools/artifact_check/expl3_ltcmd_hooks.tex`
+   must convert with no Error or Fatal and keep their text; it then runs
+   `tools/release_smoke.sh` (`resources/` moved aside, the bundled ar5iv.css). The
+   hello Warnings are reported, not yet gated (row NOTEX-L3BACKEND). The two Linux
+   legs also run `artifact_check.sh <binary> tex`, report-only on ubuntu-22.04's TeX
+   Live 2021: with a fresh `LATEXML_FORMAT_CACHE` the first conversion builds the
+   latex format for the tree (no `Warning:dump:build_failed`) and a raw-package
+   document (`tools/artifact_check/raw_package.tex`, raw xparse.sty and expl3.sty)
+   loads it with no "Mismatched LaTeX support files". Every check prints a
+   `PASS`/`FAIL`/`NOTE` line; a `FAIL` fails the step. Plus CI.yml's macOS test job
+   covers arm64 conversion paths on the same arch. If a published asset is later found broken, use *Failure
    recovery* below. (To re-add a human review gate, set `draft: true` and
    publish manually.)
 
@@ -632,9 +655,10 @@ settings.
    After an RC is published, dispatch `release-platform-check.yml` (`gh workflow
    run release-platform-check.yml -f tag=X.Y.Z-rcN`; with no `tag` it checks the
    newest published release). On `macos-15`, `macos-15-intel` and `windows-latest`
-   it downloads the release asset, verifies its checksum and runs
-   `tools/render_platform_check.sh`. The script converts an 80-section split
-   document three ways: with the automatic fleet, serially (`LATEXML_RENDER_JOBS=1`),
+   it downloads the release asset, verifies its checksum, runs
+   `tools/artifact_check.sh <binary> notex` (the tag's own copy; a tag before it runs
+   `tools/release_smoke.sh` alone) and `tools/render_platform_check.sh`. The latter
+   converts an 80-section split document three ways: with the automatic fleet, serially (`LATEXML_RENDER_JOBS=1`),
    and with the fleet again over the first run's output, so `writer::Staged`
    renames land on existing files. It requires byte-identical sites, an engaged
    fleet, no abandoned fleet and no Error. The fleet otherwise runs only in Linux

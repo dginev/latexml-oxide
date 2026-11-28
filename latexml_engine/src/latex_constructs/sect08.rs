@@ -1019,13 +1019,23 @@ pub(crate) fn load() -> Result<()> {
     DefPrimitive!(cs, None, None, font => font);
   });
 
-  // Perl latex_constructs.pool.ltxml L2764: defines the new CS as \relax.
-  // Without a body, papers like 0706.2748 (`\DeclareFixedFont{\mytabfont}...`)
-  // hit "T_CS[\mytabfont] is not defined" when later invoked.
-  DefPrimitive!("\\DeclareFixedFont{}{}{}{}{}{}", sub[(cs, _enc, _fam, _ser, _sh, _sz)] {
-    // latex.ltx:10313 `\let#1\the\font`: the command is the argument's first non-space token.
+  // latex.ltx:10307-10315: the command is the font `\usefont` selects at the size, `\the\font` let to it globally, so
+  // `\fontname\df` is "cmr12" and `\df` switches to it (Perl latex_constructs.pool.ltxml:2714 lets it be `\relax`, which
+  // is no font identifier; 0706.2748 `\DeclareFixedFont{\mytabfont}`). The command is the argument's first non-space
+  // token (`defined_cs`).
+  RawTeX!(
+    r"\def\lx@declare@fixed@font#1#2#3#4#5#6{\begingroup\math@fontsfalse\every@math@size{}\fontsize{#6}\z@
+      \usefont{#2}{#3}{#4}{#5}\global\expandafter\let\expandafter#1\the\font\endgroup}"
+  );
+  DefPrimitive!("\\DeclareFixedFont{}{}{}{}{}{}", sub[(cs, enc, fam, ser, sh, sz)] {
     if let Some((cs_tok, _)) = defined_cs(&cs)? {
-      def_macro(cs_tok, None, Tokens!(T_CS!("\\relax")), None)?;
+      let mut call = vec![T_CS!("\\lx@declare@fixed@font"), cs_tok];
+      for arg in [enc, fam, ser, sh, sz] {
+        call.push(T_BEGIN!());
+        call.extend(arg.unlist());
+        call.push(T_END!());
+      }
+      unread(Tokens::new(call));
     }
   });
   def_primitive_noop("\\DeclareErrorFont{}{}{}{}{}")?;
@@ -1279,6 +1289,8 @@ pub(crate) fn load() -> Result<()> {
             if !(native_utf8 && (0x80..=0xFF).contains(&cp)) {
               AssignCatcode!(ch, Catcode::ACTIVE);
             }
+            // utf8.def:207-221's `\u8:<character>` too, which utf8.def's (re)load keeps (`utf8_def.rs` reads it).
+            DefMacro!(T_CS!(s!("\\u8:{ch}")), None, Tokens::new(expansion.clone().unlist()));
             // utf8.def:55-90 (`\UTFviii@two@octets` …): inside a `\csname`
             // the character stays LITERAL in the name (`\ifincsname`), else
             // it is its LICR expansion.
@@ -1560,11 +1572,14 @@ pub(crate) fn load() -> Result<()> {
     if document_world {
       assign_value(&declared_key, true, Some(Scope::Global));
     }
+    let otherthmset = otherthmset.filter(|t| !t.is_empty());
+    let typ = Some(typ).filter(|t| !t.is_empty());
+    thmt_newtheorem_predefinition(&thmset, otherthmset.as_ref(), typ.as_ref())?;
     define_new_theorem(
       flag.filter(|f| !f.is_empty()),
       thmset,
-      otherthmset.filter(|t| !t.is_empty()),
-      if typ.is_empty() { None } else { Some(typ) },
+      otherthmset,
+      typ,
       reset.filter(|t| !t.is_empty()),
       None, // \newtheorem body font comes from \theoremstyle, not a per-theorem arg
     )?;

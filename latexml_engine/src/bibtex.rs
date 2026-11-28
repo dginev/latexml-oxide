@@ -28,7 +28,7 @@
 
 use std::{cell::RefCell, rc::Rc};
 
-use latexml_core::tokens::Tokens;
+use latexml_core::tokens::{BodyPiece, Tokens};
 use rustc_hash::FxHashSet;
 
 use crate::prelude::*;
@@ -595,17 +595,52 @@ fn copy_balanced_group(chars: &mut std::iter::Peekable<std::str::Chars>, out: &m
 /// L684/L750-783 `crossref`/`doi`/`isbn`/`issn`/`lccn`/`pii` **Semiverbatim**),
 /// and this reads that declaration back off the definition instead of keeping a
 /// second copy of the list that could drift from it.
-fn bib_field_source(value: &str, handler: &Rc<dyn Definition>) -> String {
+fn bib_field_source(key: &str, field: &str, value: &str, handler: &Rc<dyn Definition>) -> String {
   let first = handler
     .get_parameters()
     .and_then(|params| params.get_parameters().first());
   match first {
     Some(p) if reads_field_raw(p) && with(p.name, |name| name != "Verbatim") => {
-      identifier_data(value)
+      identifier_data(&raw_field_data(key, field, value))
     },
+    Some(p) if reads_field_raw(p) && uses_field(handler) => raw_field_data(key, field, value),
     Some(p) if reads_field_raw(p) => value.to_string(),
     _ => escape_bib_data_specials(value),
   }
+}
+
+/// Does `handler` digest the field it reads — a constructor, or a macro whose expansion holds its parameter — rather
+/// than drop it, as `\bib@field@default@abstract`'s `\bib@field@extract{abstract}` does (it stores the entry's raw
+/// value, biblatex.sty:7871; a C1 control there is stored text, perfect_kernel_batchencurl)?
+fn uses_field(handler: &Rc<dyn Definition>) -> bool {
+  match handler.get_expansion() {
+    Some(ExpansionBody::Tokens(body)) => body
+      .substitution_plan()
+      .iter()
+      .any(|piece| matches!(piece, BodyPiece::Parameter(1..))),
+    _ => true,
+  }
+}
+
+/// A field read and digested as data (`Verbatim`/`Semiverbatim`, [`bib_field_source`]) without its control characters
+/// (Unicode Cc: C0, DEL — pdflatex's catcode-15 invalid character — and C1) but tab, LF and CR, one Warning for the
+/// field: with inputenc they are active error characters (utf8.def:164-170; a form feed reads as `\par`), and LaTeXML
+/// digests fields the `.bst` may never print — a `doi` holding U+0002 that TeX never reads (2606.13031). XML 1.0 cannot
+/// carry C0 either. A field read as TeX is untouched (OXIDIZED_DESIGN #1177).
+fn raw_field_data(key: &str, field: &str, value: &str) -> String {
+  let control = |c: char| c.is_control() && !matches!(c, '\t' | '\n' | '\r');
+  let Some(first) = value.chars().find(|&c| control(c)) else {
+    return value.to_string();
+  };
+  Warn!(
+    "unexpected",
+    s!("U+{:04X}", u32::from(first)),
+    s!(
+      "The {field} field of the bibliography entry {key} holds the control character U+{:04X}, dropped",
+      u32::from(first)
+    )
+  );
+  value.chars().filter(|&c| !control(c)).collect()
 }
 
 /// An identifier field's value (`doi`, `isbn`, `issn`, `lccn`, `pii`, `crossref`: the `Semiverbatim` handlers) as
@@ -2540,17 +2575,22 @@ LoadDefinitions!({
   // SURPASS-PERL, with pdflatex as ground truth rather than preference.
   // OXIDIZED_DESIGN #73. Guard:
   // `06_cluster_bibliography::bib_abstract_percent_does_not_sink_the_entry`.
-  DefConstructor!(
+  // The value is a macro's argument, never digested (Perl's `\bib@field@default@default` idiom, L346 "IGNORE the
+  // tokenized data"): TeX only stores it (biblatex.sty:7871 `\blx@bbl@fielddef`; a `.bst` drops it), so a character
+  // that errs where typeset (utf8.def's C1 controls, arXiv 2302.06923, 2304.01940) raises nothing here.
+  DefMacro!(
     "\\bib@field@default@abstract Verbatim",
-    "?#rawdata(<ltx:bib-extract role='abstract'>#rawdata</ltx:bib-extract>)()",
-    properties => sub[_args] {
-      // Emit NOTHING when the field is empty. `abstract = {},` is a routine
-      // reference-manager export (witness 2605.00555 `refs.bib` L956), and an
-      // element opened with no content is never closed — every later field then
-      // nests inside `ltx:bib-extract` and the entry is malformed. Leaving the
-      // property undefined makes the `?#rawdata(...)()` conditional pick the
-      // empty branch. Same guard fixture case: `emptyabstract`.
-      let text = bib_extract_text("abstract");
+    "\\bib@field@extract{abstract}"
+  );
+  // `?#rawdata(...)()`: emit NOTHING when the field is empty. `abstract = {},` is a routine reference-manager export
+  // (witness 2605.00555 `refs.bib` L956), and an element opened with no content is never closed — every later field
+  // then nests inside `ltx:bib-extract`. Same guard fixture case: `emptyabstract`.
+  DefConstructor!(
+    "\\bib@field@extract{}",
+    "?#rawdata(<ltx:bib-extract role='#1'>#rawdata</ltx:bib-extract>)()",
+    properties => sub[args] {
+      let field = args[0].as_ref().map(|a| a.to_string()).unwrap_or_default();
+      let text = bib_extract_text(&field);
       Ok(if text.is_empty() {
         stored_map!()
       } else {
@@ -2559,23 +2599,9 @@ LoadDefinitions!({
     }
   );
   DefMacro!("\\bib@field@default@archive", "\\bib@@field{ltx:bib-links}");
-  DefConstructor!(
+  DefMacro!(
     "\\bib@field@default@contents Verbatim",
-    "?#rawdata(<ltx:bib-extract role='contents'>#rawdata</ltx:bib-extract>)()",
-    properties => sub[_args] {
-      // Emit NOTHING when the field is empty. `abstract = {},` is a routine
-      // reference-manager export (witness 2605.00555 `refs.bib` L956), and an
-      // element opened with no content is never closed — every later field then
-      // nests inside `ltx:bib-extract` and the entry is malformed. Leaving the
-      // property undefined makes the `?#rawdata(...)()` conditional pick the
-      // empty branch. Same guard fixture case: `emptyabstract`.
-      let text = bib_extract_text("contents");
-      Ok(if text.is_empty() {
-        stored_map!()
-      } else {
-        stored_map!("rawdata" => Stored::String(pin(&text)))
-      })
-    }
+    "\\bib@field@extract{contents}"
   );
   DefMacro!(
     "\\bib@field@default@copyright",
@@ -2586,23 +2612,9 @@ LoadDefinitions!({
     "\\bib@field@default@preprint",
     "\\bib@@field{ltx:bib-links}"
   );
-  DefConstructor!(
+  DefMacro!(
     "\\bib@field@default@keywords Verbatim",
-    "?#rawdata(<ltx:bib-extract role='keywords'>#rawdata</ltx:bib-extract>)()",
-    properties => sub[_args] {
-      // Emit NOTHING when the field is empty. `abstract = {},` is a routine
-      // reference-manager export (witness 2605.00555 `refs.bib` L956), and an
-      // element opened with no content is never closed — every later field then
-      // nests inside `ltx:bib-extract` and the entry is malformed. Leaving the
-      // property undefined makes the `?#rawdata(...)()` conditional pick the
-      // empty branch. Same guard fixture case: `emptyabstract`.
-      let text = bib_extract_text("keywords");
-      Ok(if text.is_empty() {
-        stored_map!()
-      } else {
-        stored_map!("rawdata" => Stored::String(pin(&text)))
-      })
-    }
+    "\\bib@field@extract{keywords}"
   );
   DefMacro!(
     "\\bib@field@default@language",
@@ -2902,7 +2914,7 @@ LoadDefinitions!({
       let value = &undouble_escaped_ampersand(value);
       match handler {
         Some((h, def)) => {
-          let v = bib_field_source(value, &def);
+          let v = bib_field_source(&key, field, value, &def);
           lines.push(format!("\\csname {}\\endcsname{{{}}}", &h[1..], v));
         },
         None => {
@@ -2910,7 +2922,9 @@ LoadDefinitions!({
           // Both of its slots are `Verbatim`, so the value is passed raw — the
           // same rule `bib_field_source` applies, reached without a lookup.
           lines.push(format!(
-            "\\csname bib@field@default@default\\endcsname{{{}}}{{{}}}", field, value));
+            "\\csname bib@field@default@default\\endcsname{{{}}}{{{}}}",
+            field, value
+          ));
         },
       }
     }

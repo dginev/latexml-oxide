@@ -1,0 +1,24 @@
+% `\renewcommand*{\num}{\bfseries}` on the title page writes `\num`, not `*`: a command given a font switch it did not
+%   mean before (the class's `\newcommand\num{}`) is the class's entry markup, so the displaced call stays the class's
+%   text (markup_defined_anew skips the star; review REV_SBX419A r1 S2, the negative of the star skip).
+% witness: synthetic (no corpus paper; melba.cls:289 `\def\num{\bf}` is the unstarred form)
+% oracle:  pdflatex 0 errors: "T", "Ann A1, Bob B2", "1Lab One, City" / "2Lab Two, Town" in bold, "Body."
+% engines: INT081PM routes (bold lost); SBX419A r0 routes (`*` recorded instead of `\num`); r1 keeps the class's text
+% expect:  0 errors, 0 warnings; names with their marks and no contact; the class's paragraph "Lab One, City" / "Lab Two, Town" bold
+% status:  GREEN (SBX419A r2: perfect_kernel_batchsbx419a::a_starred_font_definition_stays_the_classs)
+% preload: ar5iv.sty
+\begin{filecontents*}[overwrite]{rcsf.cls}
+\ProvidesClass{rcsf}\LoadClass{article}
+\def\affiliations#1{\gdef\@affiliations{#1}}
+\newcommand\num{}
+\def\@maketitle{{\LARGE\bf\@title\par}{\@author\par}%
+ {\small\renewcommand*{\num}{\bfseries}\@affiliations\par}}
+\end{filecontents*}
+\documentclass{rcsf}
+\title{T}
+\author{Ann A\textsuperscript{1}, Bob B\textsuperscript{2}}
+\affiliations{\textsuperscript{1}\num Lab One, City\\ \textsuperscript{2}\num Lab Two, Town}
+\begin{document}
+\maketitle
+Body.
+\end{document}

@@ -49,6 +49,13 @@ use crate::{
   tokens::Tokens,
 };
 
+/// The alignment property of an alignment that is a display by itself in TeX, `$$\halign…$$`: amsmath's align and
+/// gather families (amsmath.sty `\start@align`, `\start@gather`), latex.ltx's `eqnarray` and IEEEtrantools'
+/// `IEEEeqnarray` (IEEEtrantools.sty:2013). Not cases.sty's `numcases`, whose `\halign` is inside a `\vbox`
+/// (cases.sty:73-75). amsmath's `multline` is a display too but is not marked: its material is kept in the formula
+/// (TeX: "Improper \halign inside $$'s"), the safe direction. Set by the bindings (`latexml_engine::tex_tables`).
+pub const ALIGNMENT_IS_DISPLAY: &str = "display";
+
 /// The colour of the horizontal rule being drawn, as colortbl's `\CT@arc@` gives it (colortbl.sty:166-192): set by
 /// the binding in the rule's group, taken by [`Alignment::add_line`].
 pub const RULE_COLOR: &str = "lx@alignment@rule@color";
@@ -139,6 +146,10 @@ pub struct Alignment {
   /// True for \halign templates
   pub is_halign:     bool,
   current_column:    usize,
+  /// The open cell's `alignmentStartColumn` and `IN_MATH` as its frame holds them, which a cell's end reads there
+  /// (TeX_Tables.pool.ltxml:470-471): kept for a cell a Fatal leaves, whose frame is no longer the innermost (OD #251).
+  cell_start_column: usize,
+  cell_in_math:      bool,
   current_row:       Option<usize>,
   reversion:         Option<Tokens>,
   content_reversion: Option<Tokens>,
@@ -198,6 +209,8 @@ impl Alignment {
       open_column: config.open_column,
       close_column: config.close_column,
       current_column: 0,
+      cell_start_column: 0,
+      cell_in_math: false,
       is_math: config.is_math,
       in_row: false,
       in_column: false,
@@ -327,7 +340,14 @@ impl Alignment {
   /// Perl: $alignment->normalizeAlignment
   pub fn normalize(&mut self) -> Result<()> { normalize_alignment(self) }
 
-  pub fn add_line(&mut self, border: &str, cols: Vec<usize>) {
+  pub fn add_line(&mut self, border: &str, cols: Vec<usize>) { self.add_rule(border, cols, false) }
+
+  /// [`Self::add_line`] for a dashed rule (arydshln's `\hdashline`, `\cdashline`): the sides it borders are dashed.
+  pub fn add_dashed_line(&mut self, border: &str, cols: Vec<usize>) {
+    self.add_rule(border, cols, true)
+  }
+
+  fn add_rule(&mut self, border: &str, cols: Vec<usize>, dashed: bool) {
     let color = take_rule_color();
     if let Some(row_idx) = self.current_row {
       let Some(row) = self.rows.get_mut(row_idx) else {
@@ -344,12 +364,12 @@ impl Alignment {
         // tabular's column count.
         for c in cols {
           if let Some(colspec) = row.get_column_mut(c) {
-            colspec.add_border(border, color.as_deref());
+            colspec.add_border(border, color.as_deref(), dashed);
           }
         }
       } else {
         for colspec in row.get_columns_mut() {
-          colspec.add_border(border, color.as_deref())
+          colspec.add_border(border, color.as_deref(), dashed)
         }
       }
     }
@@ -400,6 +420,10 @@ impl Alignment {
   }
 
   pub fn current_column_number(&self) -> usize { self.current_column }
+  /// The open cell's `alignmentStartColumn`, as its `start_column` bound it.
+  pub fn cell_start_column(&self) -> usize { self.cell_start_column }
+  /// The open cell's `IN_MATH`, as its frame holds it (a formula in the cell is a group nested in it).
+  pub fn cell_in_math(&self) -> bool { self.cell_in_math }
 
   /// Set a property on the current row (for attributes like backgroundcolor from \rowcolor)
   pub fn set_row_property(&mut self, key: &str, value: String) {
@@ -566,6 +590,8 @@ impl Alignment {
     bgroup(); // Grouping around CELL!
     // Note: a VERY round-about way of tracking the column spanning!
     assign_value("alignmentStartColumn", self.current_column_number(), None);
+    self.cell_start_column = self.current_column_number();
+    self.cell_in_math = lookup_bool("IN_MATH");
     // Propagate `?` so a TooManyErrors Fatal (e.g. from a runaway
     // `&` storm in a malformed alignment, paper 1112.6246) actually
     // aborts rather than getting silently swallowed by `let _ =`.
@@ -1004,6 +1030,7 @@ impl BoxOps for Alignment {
             post_absorb = cell.rspaces.take();
           }
         }
+        classes.splice(0..0, cell.border_dashed_classes());
         if let Some(ref cell_class) = cell.class {
           classes.insert(0, cell_class.clone());
         }
@@ -1356,6 +1383,19 @@ fn template_has_fill(tokens: &Option<Tokens>) -> bool {
   false
 }
 
+/// The mapping of the template tokens a binding's column rule puts between the columns besides `\vrule` (colortbl's
+/// paint, arydshln's `\lx@adl@vdashrule`), filled by [`declare_column_rule_token`].
+const COLUMN_RULE_TOKENS: &str = "COLUMN_RULE_TOKENS";
+
+/// Declares `cs` a token of a column rule, which the template scans skip as they skip `\vrule`.
+pub fn declare_column_rule_token(cs: &str) { assign_mapping(COLUMN_RULE_TOKENS, cs, Some(true)); }
+
+/// Whether a column template token draws (or paints) a column rule the cell-edge scan strips: `\vrule` or a token a
+/// binding declared ([`declare_column_rule_token`]).
+pub fn is_column_rule_token(name: &str) -> bool {
+  name == "\\vrule" || lookup_mapping_sym(crate::pin!("COLUMN_RULE_TOKENS"), name).is_some()
+}
+
 /// Check if \lx@intercol in the before tokens is reachable by the left-scan.
 /// The left-scan skips: isVerticalRule (\vrule), \relax, isFill (\hfil/\hfill),
 /// isSpace, isHorizontalRule, alignmentSkippable, Comment.
@@ -1370,13 +1410,12 @@ fn intercol_reachable_in_before(tokens: &Option<Tokens>) -> bool {
         return true;
       }
       // These are skippable by the left-scan in Perl's extractAlignmentColumn
-      if s == "\\vrule"
-        || s.starts_with("\\lx@CT@")
-        || s == "\\relax"
+      if s == "\\relax"
         || s == "\\hfil"
         || s == "\\hfill"
         || s == "\\hskip"
         || s == "\\lx@column@trimright"
+        || is_column_rule_token(&s)
       {
         continue;
       }

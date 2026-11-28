@@ -1298,7 +1298,12 @@ Hello colored box.
   let (stderr, xml) = convert(tex, true);
   assert_eq!(error_count(&stderr), 0, "{stderr}");
   assert!(xml.contains("Hello colored box."), "{xml}");
-  assert!(xml.contains("<item"), "{xml}");
+  latexml::util::test::assert_element(
+    &xml,
+    "itemize",
+    &[],
+    "<itemize xml:id=\"S0.I1\"><item xml:id=\"S0.I1.i1\"><tags><tag>•</tag><tag role=\"autoref\">item\u{a0}</tag><tag role=\"typerefnum\">1st item</tag></tags><para xml:id=\"S0.I1.i1.p1\"><p>One</p></para></item></itemize>",
+  );
 }
 
 /// latex.ltx:9670 `\IfFileExists@` re-`\def`s the selected branch, halving
@@ -7126,6 +7131,8 @@ fn everypar_reads_the_token_that_started_the_paragraph() {
 /// `\@@par` ("Missing number") and the glue's stray digit fired the re-armed
 /// `\everypar`, whose `\gr@implitem` never found its catcode-12 `<` (11
 /// errors; arXiv 2605.07451 ended in `Fatal:Timeout:PushbackLimit`).
+/// (QA14 K2: syntax.sty:244 boxes the label after `\hskip\labelsep`, article.cls's 5pt, which `\@item`'s
+/// `\hskip-\labelsep` cancels (latex.ltx:16033): the tag opens with no space, `net_label_labelsep`.)
 #[test]
 fn everypar_grammar_survives_vertical_material_between_productions() {
   if !check_requirements(&["syntax.sty"]) {
@@ -9593,18 +9600,16 @@ fn put_parbox_in_picture_is_inline_block_not_block() {
 /// Batch 56er (OXIDIZED_DESIGN #244): a box-forming construct (`\begin{center}`/
 /// minipage/`\parbox`) whose body auto-opens a `<para>` (a genuine block — here a
 /// centered `tabular` — sits mid-content), placed in a Block.model container
-/// (titlepage/quote/figure/abstract/inline-block), was renamed in place by
-/// `insert_block` to a schema-invalid `<logical-block>` (Block.model has no Para.class;
-/// LaTeXML-structure.rnc:585 etc.). Fix: when the context holds `<block>` but not the
-/// Para.class element, emit `<block>` and recursively demote — rename descendant
-/// logical-block/sectional-block → block (KEEPING the minipage `width`), unwrap
-/// descendant `<para>`. In place, no reorder (ltx_para/block/logical-block are all
-/// `display:block`). SHARED with Perl (TeX_Box.pool.ltxml:512), surpass like #240/#243.
-/// Witnesses: webquiz, tabularcalc, short-math-guide, heria (~12 s105 docs). Since 57f a
-/// minipage there starts the titlepage's paragraph (latex.ltx `\@iiiminipage` `\leavevmode`) and
-/// is an `<inline-logical-block>` in it; the demotion is exercised by the `{center}` body.
+/// (quote/figure/abstract/inline-block), was renamed in place by `insert_block` to a
+/// schema-invalid `<logical-block>` (Block.model has no Para.class); it is demoted to
+/// `<block>` (the figure case: `para_class_minipage_in_figure_demotes_keeping_its_width`).
+/// A titlepage admits the `<logical-block>` since SCHEMA_EXTENSIONS S14 (DG 2026-11-23,
+/// OXIDIZED_DESIGN #1146), so there the `{center}` body is Perl's logical-block, valid,
+/// each paragraph keeping its centring (the demotion dropped the `<para>`'s `align`: the
+/// centred "Abstract" line lost it). Witnesses of the demotion: webquiz, tabularcalc,
+/// short-math-guide, heria; of the titlepage case 1007.1771, 1507.04352, hep-ph9609212.
 #[test]
-fn para_class_box_in_titlepage_demotes_to_block_not_logical_block() {
+fn para_class_box_in_titlepage_is_a_logical_block() {
   let tex = "\\documentclass{article}\n\\begin{document}\n\\begin{titlepage}\n\
                \\begin{center}\n\
                \\noindent\\textbf{Abstract}\\par\nGiven a list of numbers:\n\
@@ -9612,23 +9617,15 @@ fn para_class_box_in_titlepage_demotes_to_block_not_logical_block() {
                Other effects are possible.\n\\end{center}\n\\end{titlepage}\n\\end{document}\n";
   let (stderr, xml) = convert(tex, true);
   assert_eq!(error_count(&stderr), 0, "{stderr}");
-  // No Para.class element may survive under the <titlepage> (Block.model): the
-  // center capture is demoted to <block>, not left as <logical-block>.
-  assert!(
-    !xml.contains("<logical-block"),
-    "Para.class box must demote to <block>, not emit a schema-invalid <logical-block>:\n{xml}"
-  );
   latexml::util::test::assert_element(
     &xml,
     "titlepage",
     &[],
-    r#"<titlepage><block><p><text font="bold">Abstract</text></p><p align="center">Given a list of numbers:</p><tabular class="ltx_centering" vattach="middle"><tbody><tr><td align="center" border="b l r t"><Math mode="inline" tex="x" text="x" xml:id="m1"><XMath><XMTok font="italic" role="UNKNOWN">x</XMTok></XMath></Math></td><td align="center" border="b r t">1</td></tr></tbody></tabular><p align="center">Other effects are possible.</p></block></titlepage>"#,
+    r#"<titlepage><logical-block><para align="center" class="ltx_noindent" xml:id="p1"><p><text font="bold">Abstract</text></p></para><para xml:id="p2"><p align="center">Given a list of numbers:</p><tabular class="ltx_centering" vattach="middle"><tbody><tr><td align="center" border="b l r t"><Math mode="inline" tex="x" text="x" xml:id="m1"><XMath><XMTok font="italic" role="UNKNOWN">x</XMTok></XMath></Math></td><td align="center" border="b r t">1</td></tr></tbody></tabular><p align="center">Other effects are possible.</p></para></logical-block></titlepage>"#,
   );
-  // Content preserved (recall): the abstract text and the tabular survive the demotion.
-  assert!(
-    xml.contains("Abstract") && xml.contains("<tabular") && xml.contains("Other effects"),
-    "the box body (text + tabular) must be preserved through the demotion:\n{xml}"
-  );
+  if let Some(n) = latexml::util::test::rng_error_count(&xml) {
+    assert_eq!(n, 0, "schema-invalid\n{xml}");
+  }
 }
 
 /// The 56er demotion keeps a minipage's `width` and class (OXIDIZED_DESIGN #244): in a figure a
@@ -11666,8 +11663,8 @@ fn fontawesome_icons_read_their_optional() {
 }
 
 /// 57i (K13 stage-2 finding): arydshln's `\ADLdrawingmode` reads its mode number
-/// (`\def\ADLdrawingmode#1`, arydshln.sty:677); the digit was printed. The binding announces its
-/// stub (one warning).
+/// (`\def\ADLdrawingmode#1`, arydshln.sty:677); the digit was printed. The binding is no stub
+/// since ARYDSHLN (no `missing_file` warning).
 #[test]
 fn adldrawingmode_reads_its_mode() {
   let (stderr, xml) = convert_with(
@@ -11677,11 +11674,7 @@ fn adldrawingmode_reads_its_mode() {
     None,
   );
   assert_eq!(error_count(&stderr), 0, "{stderr}");
-  assert_eq!(warning_count(&stderr), 1, "{stderr}");
-  assert!(
-    stderr.contains("Warning:missing_file:arydshln.sty"),
-    "{stderr}"
-  );
+  assert_eq!(warning_count(&stderr), 0, "{stderr}");
   latexml::util::test::assert_element(
     &xml,
     "para",
@@ -12020,7 +12013,9 @@ fn text_mode_defmath_constructor_is_reported() {
 
 /// 57n: `\hphantom` opens with `\protect`, as Perl's `\protect\ifmmode` (math_common.pool.ltxml:655),
 /// so the look-ahead at an alignment row's start (tex.web §785) stops there and `\ifmmode` is read
-/// after the template's `$`: the phantom stays math spacing, its argument math (witness 2605.21158).
+/// after the template's `$`: the phantom stays math, its argument math (witness 2605.21158). At the row's start it is a
+/// box of its argument before `y` (batch PHANTOM, OXIDIZED_DESIGN_DIVERGENCES #1141; was `y`'s `lpadding="13.3pt"`), its
+/// `(\hat{x})` in the kludge's structure, a hint of the XMath beside the formula's item.
 #[test]
 fn hphantom_at_an_align_row_start_stays_in_math() {
   let (stderr, xml) = convert_with(
@@ -12033,7 +12028,8 @@ fn hphantom_at_an_align_row_start_stays_in_math() {
   assert_eq!(warning_count(&stderr), 0, "{stderr}");
   for element in [
     r#"<Math tex="\displaystyle\hphantom{(\hat{x})}y=1." text="y = 1" xml:id="S0.E2.m3">"#,
-    r#"<XMTok font="italic" lpadding="13.3pt" role="UNKNOWN">y</XMTok>"#,
+    r#"<XMHint name="hphantom" width="13.3pt">"#,
+    r#"<XMApp xml:id="S0.E2.m3.1">"#,
   ] {
     assert!(xml.contains(element), "missing {element}\n{xml}");
   }
@@ -12065,7 +12061,8 @@ fn adjustwidth_ends_its_paragraph() {
 }
 
 /// 57l: `{adjustwidth}`'s margins are read, not digested: a digested `-0.005\linewidth` assigned
-/// `\linewidth` = 0pt inside (witness 2605.02723's zero-width figure).
+/// `\linewidth` = 0pt inside (witness 2605.02723's zero-width figure). QA14 K2: they are the list's margins, the
+/// line 346.72668pt as pdflatex's (the pin's 345.0pt was the text's width).
 #[test]
 fn adjustwidth_margins_are_read_not_typeset() {
   let (stderr, xml) = convert_with(
@@ -12080,7 +12077,7 @@ fn adjustwidth_margins_are_read_not_typeset() {
     &xml,
     "para",
     &[r#"xml:id="p1""#],
-    r##"<para xml:id="p1"><p>A</p><rule height="1.0pt" width="345.0pt"/><p>B</p><p>C</p></para>"##,
+    r##"<para xml:id="p1"><p>A</p><rule height="1.0pt" width="346.7pt"/><p>B</p><p>C</p></para>"##,
   );
 }
 
@@ -12378,8 +12375,8 @@ fn changetext_under_memoir_keeps_one_column() {
 
 /// 57l: a `\subfloat` inside a `{subfigure}` is a subfigure: the sub-float type drops a leading `sub`
 /// from `\@captype` (Perl's `\subcaption`, subcaption.sty.ltxml:50-53) and falls back to `figure`, so
-/// no `{subsubfigure}` is opened. The ids read figure 2 where pdflatex numbers 1: the nested subfigure
-/// pre-increments the figure counter a second time, as Perl's `beforeFloat` does (KPE #324).
+/// no `{subsubfigure}` is opened. The nested subfigure steps no figure counter (caption.sty:325-331): figure 1, as
+/// pdflatex numbers it, where Perl's `beforeFloat` stepped it again (KPE #324; FIGNUM repinned from `S0.F2…`).
 #[test]
 fn subfloat_in_a_subfigure_is_a_subfigure() {
   let (stderr, xml) = convert_with(
@@ -12393,8 +12390,8 @@ fn subfloat_in_a_subfigure_is_a_subfigure() {
   latexml::util::test::assert_element(
     &xml,
     "figure",
-    &[r#"xml:id="S0.F2.sf2""#],
-    r##"<figure inlist="lof" xml:id="S0.F2.sf2"><tags><tag><text fontsize="90%">(b)</text></tag><tag role="refnum">2b</tag></tags><figure inlist="lof" xml:id="S0.F2.sf1"><tags><tag><text fontsize="90%">(a)</text></tag><tag role="refnum">2a</tag></tags><p>Nbody</p><toccaption><tag close=" ">a</tag>Nested</toccaption><caption><tag close=" "><text fontsize="90%">(a)</text></tag><text fontsize="90%">Nested</text></caption></figure><toccaption><tag close=" ">b</tag>Outer sub</toccaption><caption><tag close=" "><text fontsize="90%">(b)</text></tag><text fontsize="90%">Outer sub</text></caption></figure>"##,
+    &[r#"xml:id="S0.F1.sf2""#],
+    r##"<figure inlist="lof" xml:id="S0.F1.sf2"><tags><tag><text fontsize="90%">(b)</text></tag><tag role="refnum">1b</tag></tags><figure inlist="lof" xml:id="S0.F1.sf1"><tags><tag><text fontsize="90%">(a)</text></tag><tag role="refnum">1a</tag></tags><p>Nbody</p><toccaption><tag close=" ">a</tag>Nested</toccaption><caption><tag close=" "><text fontsize="90%">(a)</text></tag><text fontsize="90%">Nested</text></caption></figure><toccaption><tag close=" ">b</tag>Outer sub</toccaption><caption><tag close=" "><text fontsize="90%">(b)</text></tag><text fontsize="90%">Outer sub</text></caption></figure>"##,
   );
 }
 

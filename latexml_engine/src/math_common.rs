@@ -199,6 +199,64 @@ pub fn augment_delimiter_properties(document: &mut Document, role: &str) -> Resu
 /// the font) and primitives here: `\accent` performs them between its number and its character (tex.web §1123).
 const NFSS_ASSIGNMENTS: [&str; 2] = ["\\lx@fontencoding", "\\selectfont"];
 
+/// latex.ltx:15613-15617 `\finph@nt`: an `\hphantom` box has its argument's width and no height or depth (`\ifv@` is
+/// false); Perl gave it the argument's height and depth too (math_common.pool.ltxml:661-663, KNOWN_PERL_ERRORS #1327).
+fn hphantom_size(whatsit: &mut Whatsit) -> Result<()> {
+  if let Some(arg) = whatsit.get_arg_mut(1) {
+    let (w, ..) = arg.get_size(None)?;
+    whatsit.set_property("width", Stored::Dimension(w));
+    whatsit.set_property("height", Stored::Dimension(Dimension::default()));
+    whatsit.set_property("depth", Stored::Dimension(Dimension::default()));
+  }
+  Ok(())
+}
+
+/// An empty group among a math phantom's items is TeX's Ord atom of an empty nucleus (TeXbook ch. 17, p. 291), so a
+/// relation or binary beside it keeps its spacing in the phantom's box (`&\phantom{{}={}}`, 13.33pt where `\phantom{=}`
+/// is 7.78pt): it becomes `\lx@phantom@ord`, the absent operand that presentation draws as an Ord. Elsewhere it is
+/// absorbed as nothing (Perl's reading), the parser supplying the absent operand where a relation lacks one.
+fn phantom_empty_groups_as_ords(whatsit: &Whatsit) -> Result<()> {
+  let Some(arg) = whatsit.get_arg(1).filter(|_| whatsit.is_math()) else {
+    return Ok(());
+  };
+  let DigestedData::List(list) = arg.data() else {
+    return Ok(());
+  };
+  // `{` and `}` digest to empty boxes, kept for the reversion.
+  let is_empty_group = |item: &Digested| {
+    matches!(item.data(), DigestedData::List(group) if group.borrow().boxes.iter().all(|brace| {
+      matches!(brace.data(), DigestedData::TBox(_)) && brace.is_empty().unwrap_or(false)
+    }))
+  };
+  let groups: Vec<usize> = list
+    .borrow()
+    .boxes
+    .iter()
+    .enumerate()
+    .filter_map(|(at, item)| is_empty_group(item).then_some(at))
+    .collect();
+  if groups.is_empty() || groups.len() == list.borrow().boxes.len() {
+    return Ok(());
+  }
+  for at in groups {
+    let ord = Digest!("\\lx@phantom@ord")?;
+    list.borrow_mut().boxes[at] = ord;
+  }
+  Ok(())
+}
+
+/// latex.ltx:15613-15617 `\finph@nt`: a `\vphantom` box has its argument's height and depth and no width (`\ifh@` is
+/// false); Perl gave it the argument's width too (math_common.pool.ltxml:684-687, KNOWN_PERL_ERRORS #433).
+fn vphantom_size(whatsit: &mut Whatsit) -> Result<()> {
+  if let Some(arg) = whatsit.get_arg_mut(1) {
+    let (_, h, d, ..) = arg.get_size(None)?;
+    whatsit.set_property("width", Stored::Dimension(Dimension::default()));
+    whatsit.set_property("height", Stored::Dimension(h));
+    whatsit.set_property("depth", Stored::Dimension(d));
+  }
+  Ok(())
+}
+
 #[rustfmt::skip]
 LoadDefinitions!({
   //----------------------------------------------------------------------
@@ -1127,9 +1185,13 @@ LoadDefinitions!({
   );
 
   // Perl: DefConstructor('\phantom{}', "?#isMath(...)(...)", properties => {isSpace=>1}, afterDigest => ...)
+  // In math the hint keeps its argument: TeX's phantom is a box of its content (latex.ltx `\finph@nt`), rendered
+  // `<mphantom>` where it stands (Perl's sizes alone left `\sqrt{\phantom{x}}` empty; witness 2603.21852;
+  // OXIDIZED_DESIGN_DIVERGENCES #1141, KNOWN_PERL_ERRORS #1316). The parser still reads it as space.
   DefConstructor!(
     "\\phantom{}",
-    "?#isMath(<ltx:XMHint width='#width' height='#height' depth='#depth' name='phantom'/>)\
+    "?#isMath(<ltx:XMHint width='#width' height='#height' depth='#depth' name='phantom'>\
+      <ltx:XMArg>#1</ltx:XMArg></ltx:XMHint>)\
       (<ltx:text class='ltx_phantom'>#1</ltx:text>)",
     // TeX starts the paragraph here (latex.ltx:15617 `\leavevmode@ifvmode\box\tw@`), as `\lx@text@hphantom` does; not
     // declared: a paragraph holding only this `isSpace` whatsit would be dropped (repack_paragraph, Perl
@@ -1137,6 +1199,7 @@ LoadDefinitions!({
     // paragraph-mode/phantom_starts_the_paragraph).
     properties => { stored_map!("isSpace" => true) },
     after_digest => sub[whatsit] {
+      phantom_empty_groups_as_ords(whatsit)?;
       if let Some(arg) = whatsit.get_arg_mut(1) {
         let (w, h, d, _, _, _) = arg.get_size(None)?;
         whatsit.set_property("width", Stored::Dimension(w));
@@ -1206,17 +1269,15 @@ LoadDefinitions!({
   def_macro_noop("\\lx@hphantom@empty")?;
   DefConstructor!(
     "\\lx@math@hphantom{}",
-    "<ltx:XMHint width='#width' name='hphantom'/>",
+    "<ltx:XMHint width='#width' name='hphantom'><ltx:XMArg>#1</ltx:XMArg></ltx:XMHint>",
     alias => "\\hphantom",
     properties => { stored_map!("isSpace" => true) },
     after_digest => sub[whatsit] {
-      if let Some(arg) = whatsit.get_arg_mut(1) {
-        let (w, h, d, _, _, _) = arg.get_size(None)?;
-        whatsit.set_property("width", Stored::Dimension(w));
-        whatsit.set_property("height", Stored::Dimension(h));
-        whatsit.set_property("depth", Stored::Dimension(d));
-      }
+      phantom_empty_groups_as_ords(whatsit)?;
+      hphantom_size(whatsit)?;
     });
+  // An empty group in a phantom beside its operator (`phantom_empty_groups_as_ords`).
+  DefConstructor!("\\lx@phantom@ord", "<ltx:XMTok meaning='absent'/>", reversion => "{}");
   DefConstructor!(
     "\\lx@text@hphantom{}",
     "<ltx:text class='ltx_phantom'>#1</ltx:text>",
@@ -1226,36 +1287,28 @@ LoadDefinitions!({
     mode => "restricted_horizontal",
     enter_horizontal => true,
     properties => { stored_map!("isSpace" => true) },
-    after_digest => sub[whatsit] {
-      if let Some(arg) = whatsit.get_arg_mut(1) {
-        let (w, h, d, _, _, _) = arg.get_size(None)?;
-        whatsit.set_property("width", Stored::Dimension(w));
-        whatsit.set_property("height", Stored::Dimension(h));
-        whatsit.set_property("depth", Stored::Dimension(d));
-      }
-    });
+    after_digest => sub[whatsit] { hphantom_size(whatsit)?; });
 
   DefConstructor!(
     "\\vphantom{}",
-    "?#isMath(<ltx:XMHint height='#height' depth='#depth' name='vphantom'/>)\
+    "?#isMath(<ltx:XMHint height='#height' depth='#depth' name='vphantom'><ltx:XMArg>#1</ltx:XMArg></ltx:XMHint>)\
       (<ltx:text class='ltx_phantom ltx_vphantom'>#1</ltx:text>)",
     // `ltx_vphantom` lets LaTeXML.css give the text box TeX's zero width (DG 2026-11-23, VPHANTOMWIDTH, OD #1145);
     // Perl writes `ltx_phantom` alone and its box keeps the argument's width (math_common.pool.ltxml:684-687).
     // Not `enter_horizontal`, as `\phantom` above.
     properties => { stored_map!("isSpace" => true) },
-    // latex.ltx:15613-15617 `\finph@nt`: a `\vphantom` box has its argument's height and depth and no width (`\ifh@`
-    // is false); Perl gave it the argument's width too (math_common.pool.ltxml:684-687, KNOWN_PERL_ERRORS #433).
-    after_digest => sub[whatsit] {
-      if let Some(arg) = whatsit.get_arg_mut(1) {
-        let (_, h, d, _, _, _) = arg.get_size(None)?;
-        whatsit.set_property("width", Stored::Dimension(Dimension::default()));
-        whatsit.set_property("height", Stored::Dimension(h));
-        whatsit.set_property("depth", Stored::Dimension(d));
-      }
-    });
+    after_digest => sub[whatsit] { vphantom_size(whatsit)?; });
 
-  DefConstructor!("\\mathstrut", "?#isMath(<ltx:XMHint name='mathstrut'/>)()",
-    properties => { stored_map!("isSpace" => true) });
+  // latex.ltx:15602 `\DeclareRobustCommand\mathstrut{\vphantom(}` (plain.tex:1034): the `\vphantom` of a parenthesis,
+  // reverting to its name (Perl math_common.pool.ltxml:690 an empty hint; OXIDIZED_DESIGN_DIVERGENCES #1141). In text,
+  // nothing, as in Perl.
+  DefMacro!("\\mathstrut", "\\lx@mathstrut(", robust => true);
+  DefConstructor!(
+    "\\lx@mathstrut{}",
+    "?#isMath(<ltx:XMHint height='#height' depth='#depth' name='vphantom'><ltx:XMArg>#1</ltx:XMArg></ltx:XMHint>)()",
+    reversion => "\\mathstrut",
+    properties => { stored_map!("isSpace" => true) },
+    after_digest => sub[whatsit] { vphantom_size(whatsit)?; });
   DefConstructor!("\\smash{}", "#1"); // well, what?
 
   //======================================================================

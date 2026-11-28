@@ -92,8 +92,9 @@ pub fn make_generic_message(cmd: &str, args: Vec<Tokens>, kind: &str) -> Result<
   let lead = args.next().unwrap_or_default();
   // $type = ToString(lead) with `\@?spaces?` runs removed (Perl regex
   // `s/(?:\\\@?spaces?)+//g`); fall back to the command name when empty.
+  // (a prefix whose indent expanded to spaces, 2606.13031, falls back too; OXIDIZED_DESIGN #1175)
   let type_str = strip_message_spaces(&lead.to_string());
-  let type_str: &str = if type_str.is_empty() { cmd } else { &type_str };
+  let type_str = message_object(&type_str, cmd);
 
   bgroup();
   let_i(&T_CS!("\\protect"), &T_CS!("\\string"), None);
@@ -158,6 +159,16 @@ pub fn make_generic_message(cmd: &str, args: Vec<Tokens>, kind: &str) -> Result<
     },
     _other => panic!("Only call make_generic_message with error|warn|info message kinds."),
   };
+  Ok(())
+}
+
+/// For a URL reader (`\url`'s, `HyperVerbatim`), in its group: hyperref.sty:4627 `\Hy@safe@activestrue` (:362,
+/// `\csname @safe@activestrue\endcsname`), so a babel shorthand tokenized before the reader (a URL in a `\footnote`)
+/// expands to its own character, babel.def:1394-1400 `\active@char<c>` → `\normal@char<c>` (ngerman `"o` is `"o`, not `ö`).
+pub fn url_safe_actives() -> Result<()> {
+  if is_defined("\\@safe@activestrue") {
+    digest(T_CS!("\\@safe@activestrue"))?;
+  }
   Ok(())
 }
 

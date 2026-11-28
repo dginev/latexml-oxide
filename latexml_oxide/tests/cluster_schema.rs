@@ -85,7 +85,9 @@ fn rect_line_cap_is_square() {
 /// A zero-size box in an SVG context (quantikz's empty cells) still gets a
 /// sized `svg:foreignObject`: Perl TeX_Box.pool.ltxml:409-424 sets width and
 /// height whenever the whatsit exists; a nonzero guard left 3,010 of them
-/// sizeless (32 manuals) against the schema's required attributes.
+/// sizeless (32 manuals) against the schema's required attributes. The cell's `{\phantom{H}}` is a formula of its
+/// invisible box (batch PHANTOM, OXIDIZED_DESIGN_DIVERGENCES #1141; was its width as spaces), as tall as H (REGTAILC,
+/// #1155; was 0).
 #[test]
 fn empty_node_foreign_object_is_sized() {
   let (log, xml) = convert(
@@ -96,7 +98,7 @@ fn empty_node_foreign_object_is_sized() {
     &xml,
     "svg:foreignObject",
     &[],
-    r##"<svg:foreignObject height="0" overflow="visible" style="--ltx-fo-width:0.91em;--ltx-fo-height:0em;--ltx-fo-depth:0em;font-size:10pt;" transform="matrix(1 0 0 -1 0 0)" width="12.63"><text font="nullfont">  </text></svg:foreignObject>"##,
+    r##"<svg:foreignObject height="9.46" overflow="visible" style="--ltx-fo-width:0.91em;--ltx-fo-height:0.68em;--ltx-fo-depth:0em;font-size:10pt;" transform="matrix(1 0 0 -1 0 9.46)" width="12.63"><Math mode="inline" tex="{\phantom{H}}" text="absent" xml:id="p1.pic1.m1"><XMath><XMDual><XMTok meaning="absent"/><XMHint depth="0.0pt" height="6.8pt" name="phantom" width="9.1pt"><XMTok font="italic" role="UNKNOWN">H</XMTok></XMHint></XMDual></XMath></Math></svg:foreignObject>"##,
   );
   assert_valid(&xml);
 }
@@ -195,6 +197,8 @@ fn listing_language_class_is_an_nmtoken() {
 /// schema-valid. Since 57f each minipage starts the quote's paragraph (latex.ltx
 /// `\@iiiminipage` `\leavevmode`) and is its inline block.
 /// (QAB57: the unit carries the box's width as `--ltx-box-width`, OD #1045 — pdflatex sets it at the box's width.)
+/// (QA14 K2: a quote's `\linewidth` is its list's, 294.99994pt in pdflatex, so the boxes are 236pt and 295pt, not the
+/// text's 276pt and 345pt; OD #29.)
 #[test]
 fn quote_holds_paragraph_and_box_blocks() {
   let (stderr, xml) = convert(
@@ -209,7 +213,7 @@ fn quote_holds_paragraph_and_box_blocks() {
     &xml,
     "para",
     &["xml:id=\"p1\""],
-    r##"<para xml:id="p1"><quote><para class="ltx_noindent" xml:id="p1.p1"><p>Quoted.</p></para></quote><quote><p><inline-logical-block class="ltx_minipage" vattach="middle" width="276.0pt"><TOC lists="toc" scope="global" select="ltx:part | ltx:chapter | ltx:section | ltx:subsection | ltx:subsubsection | ltx:appendix | ltx:index | ltx:bibliography"><title>Contents</title></TOC></inline-logical-block></p></quote><quote><p><inline-sectional-block class="ltx_minipage" cssstyle="--ltx-box-width:345.0pt"><section xml:id="Sx1"><title>Notation</title><para xml:id="Sx1.p1"><p>Body.</p></para></section></inline-sectional-block></p></quote></para>"##,
+    r##"<para xml:id="p1"><quote><para class="ltx_noindent" xml:id="p1.p1"><p>Quoted.</p></para></quote><quote><p><inline-logical-block class="ltx_minipage" vattach="middle" width="236.0pt"><TOC lists="toc" scope="global" select="ltx:part | ltx:chapter | ltx:section | ltx:subsection | ltx:subsubsection | ltx:appendix | ltx:index | ltx:bibliography"><title>Contents</title></TOC></inline-logical-block></p></quote><quote><p><inline-sectional-block class="ltx_minipage" cssstyle="--ltx-box-width:295.0pt"><section xml:id="Sx1"><title>Notation</title><para xml:id="Sx1.p1"><p>Body.</p></para></section></inline-sectional-block></p></quote></para>"##,
   );
 }
 

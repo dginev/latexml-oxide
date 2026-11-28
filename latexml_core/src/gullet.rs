@@ -1,10 +1,10 @@
 use std::{
   cell::{RefCell, RefMut},
-  collections::VecDeque,
+  collections::{VecDeque, hash_map::Entry},
   sync::LazyLock,
 };
 
-use rustc_hash::FxHashSet as HashSet;
+use rustc_hash::{FxHashMap, FxHashSet as HashSet};
 
 // use std::mem;
 // use std::rc::Rc;
@@ -188,6 +188,9 @@ pub enum Runaway {
   FileEnd(Vec<Token>),
   /// A non-`\long` macro met `\par` in its argument (§392, §399 with `long_state=call`): the `\par` as read.
   Paragraph(Token),
+  /// A macro re-requested at the true end of all input an argument it missed there ([`note_missing_argument`]): the
+  /// put-back stays in the input; `first` the first such call of that macro and argument, the one reported.
+  TrueEnd { first: bool },
 }
 
 /// Restores the enclosing [`ScannerStatus`] (and `warning_index`) when it
@@ -424,6 +427,9 @@ pub struct Gullet {
   /// The tokens of a macro argument that ran off the end of a file, as read
   /// (see [`argument_runaway`]).
   runaway_argument:         Option<Runaway>,
+  /// Each required argument missed at the true end of all input, by its caller and spec: the input left at its
+  /// last miss, and whether a call was abandoned for it ([`note_missing_argument`]).
+  true_end_misses:          FxHashMap<(Option<Token>, String), (usize, bool)>,
 }
 
 thread_local! {
@@ -847,6 +853,7 @@ pub fn initialize_gullet() {
   // thread-local singleton reused across conversions in the test harness).
   gullet.progress = 0;
   gullet.cycle_guard.reset();
+  crate::cycle_guard::reset_value_salt();
   // Reset the Cluster F expansion-depth counter + re-read its env limit
   // (independent thread-locals, no GULLET borrow — safe to call here).
   reset_expand_depth();
@@ -862,6 +869,7 @@ pub fn initialize_gullet() {
   gullet.scanner_status = ScannerStatus::Normal;
   gullet.warning_index = None;
   gullet.runaway_argument = None;
+  gullet.true_end_misses.clear();
   PAR_ENDS_ARGUMENT.with(|c| c.set(false));
 }
 
@@ -1346,6 +1354,23 @@ pub fn abandon_runaway_call(
       unread_expansion(Tokens!(par));
       return Ok(());
     },
+    // The put-back is still in the input, read on after the call (§392 drops the argument; Perl reads it on).
+    Runaway::TrueEnd { first: true } => {
+      Error!(
+        "expected",
+        "\\par",
+        s!("File ended while scanning use of {cs}")
+      );
+      return Ok(());
+    },
+    Runaway::TrueEnd { first: false } => {
+      Info!(
+        "expected",
+        "\\par",
+        s!("File ended while scanning use of {cs} again")
+      );
+      return Ok(());
+    },
     Runaway::FileEnd(tokens) => tokens,
   };
   let par = T_CS!("\\par");
@@ -1513,7 +1538,7 @@ enum CheckedRead {
 /// floor): fingerprint + scan only [`CYCLE_GUARD_DUTY_ON`] of every
 /// [`CYCLE_GUARD_DUTY_PERIOD`] tokens. A genuine infinite expansion loop is
 /// *persistent*, so scanning periodic windows still detects it — worst case
-/// one duty period plus a ring fill later (~17k tokens), four orders of
+/// one duty period plus a ring fill later (~36k tokens), four orders of
 /// magnitude before the 1G `token_limit` backstop — while a legitimately
 /// huge healthy stream (pgfplots data plots routinely read 200M+ tokens, past
 /// even the raised graphics floor) stops paying a per-token fingerprint tax
@@ -1521,12 +1546,15 @@ enum CheckedRead {
 /// self-time on witness 2405.14114 before duty-cycling). The ring is reset at
 /// each ON-window start so a window never straddles an OFF gap (no cross-gap
 /// phase artifacts). The ON width covers the ring capacity
-/// (`MAX_WINDOW × REPEAT = 1000`) plus detection cadence (`CHECK_EVERY`) for
+/// (`MAX_WINDOW × REPEAT = 3200`) plus detection cadence (`CHECK_EVERY`) for
 /// every period, so any loop already running at an ON-window start is caught
-/// within that same window. Bursts that end on their own inside an OFF window
-/// are, by definition, not infinite loops — the guard's only target.
-const CYCLE_GUARD_DUTY_PERIOD: usize = 16_384; // power of two (masked below)
-const CYCLE_GUARD_DUTY_ON: usize = 2_048;
+/// within that same window; both widths doubled with `MAX_WINDOW` 10 → 32, so
+/// the fingerprinted share stays 1/8. Bursts that end on their own inside an
+/// OFF window are, by definition, not infinite loops — the guard's only target.
+const CYCLE_GUARD_DUTY_PERIOD: usize = 32_768; // power of two (masked below)
+const CYCLE_GUARD_DUTY_ON: usize = 4_096;
+const _: () =
+  assert!(CYCLE_GUARD_DUTY_ON > crate::cycle_guard::MAX_WINDOW * crate::cycle_guard::REPEAT + 256);
 
 /// Per-token combined step for all FOUR reader loops (`read_token`,
 /// `read_x_token`, `read_balanced`, `read_next_conditional`): resource
@@ -1749,7 +1777,13 @@ fn read_internal_token_full(mut sink: CommentSink) -> Result<CheckedRead> {
           // (repro expansion-primitives/cycle_guard_repeated_file_input.tex). A loop that re-reads the same text
           // through a new Mouth reads it at the same places every period, and is still one (a nesting one, as
           // `\def\x{\scantokens{\x}}`, stops first at TeX's input-level limit, `mark_everyeof_mouth`).
-          let mut fp = token.cycle_fingerprint() ^ g.ctx_serial.wrapping_mul(0x9E37_79B9_7F4A_7C15);
+          //
+          // The register values read since the last token ([`crate::cycle_guard::note_value`]) go in too: a counter
+          // loop re-reads the same tokens with a new `\n` each period (`\loop … \ifnum\n<N \repeat`, ~25 tokens), and
+          // is finite.
+          let mut fp = token.cycle_fingerprint()
+            ^ g.ctx_serial.wrapping_mul(0x9E37_79B9_7F4A_7C15)
+            ^ crate::cycle_guard::take_value_salt().wrapping_mul(0x94D0_49BB_1331_11EB);
           if !expanded {
             let (line, column) = rt.mouth.last_token_start();
             fp ^= (((line as u64) << 32) ^ column as u64).wrapping_mul(0xBF58_476D_1CE4_E5B9);
@@ -3489,6 +3523,71 @@ pub fn at_end_of_all_input() -> bool {
   g.mouthstack.is_empty() && g.ctx_stack.is_empty()
 }
 
+/// A required argument of `spec` whose reader ran out: at the true end of all input Perl's "Missing argument" Error
+/// (Parameter.pm:93-97), the call then running on the reader's empty value; an isolated mouth's end stays quiet.
+///
+/// A later macro call missing the same argument (same macro, same spec) with no less input left is a scanner
+/// re-requesting it from the put-back, which Perl reruns to its error cap (ifthen's `\@tempc`, `\@iforloop`, fancyvrb
+/// `\FV@Scan`): TeX's runaway, "File ended while scanning use of", the call abandoned (tex.web §338-339, §392;
+/// [`abandon_runaway_call`]) and the put-back read on. Every later call of it is abandoned too, reported once: a loop
+/// broken there re-enters from the put-back. One that consumed input is a new call, run as Perl runs it (a caption
+/// typeset after its measuring, PiCTeX's `\put`s). Witnesses 2511.11682, 2510.17429 (500 Errors to the cap).
+pub fn note_missing_argument(object: &str, spec: &str) -> Result<()> {
+  if !at_end_of_all_input() {
+    return Ok(());
+  }
+  let caller = get_current_token();
+  let runaway = {
+    let gullet = &mut *gullet_mut!();
+    // At the true end the input left is the pushback: the reader that ran out put back what it scanned.
+    let left = gullet.runtime.as_ref().map_or(0, |r| r.pushback.len());
+    let matching = gullet.scanner_status == ScannerStatus::Matching;
+    match gullet.true_end_misses.entry((caller, spec.to_string())) {
+      Entry::Vacant(miss) => {
+        miss.insert((left, false));
+        None
+      },
+      Entry::Occupied(mut miss) => {
+        let (last, abandoned) = *miss.get();
+        if matching && (abandoned || left >= last) {
+          miss.insert((left, true));
+          Some(Runaway::TrueEnd { first: !abandoned })
+        } else {
+          miss.insert((left, abandoned));
+          None
+        }
+      },
+    }
+  };
+  if let Some(runaway) = runaway {
+    let mut gullet = gullet_mut!();
+    if gullet.runaway_argument.is_none() {
+      gullet.runaway_argument = Some(runaway);
+    }
+    return Ok(());
+  }
+  let caller = caller.map(|t| t.to_string()).unwrap_or_default();
+  Error!(
+    "expected",
+    object,
+    s!("Missing argument {spec} at end of input"),
+    s!("while reading the arguments of {caller}")
+  );
+  Ok(())
+}
+
+/// A token argument, or `\relax` when the input ran out (after [`note_missing_argument`]): the no-op stand-in a
+/// primitive's coercion accepts.
+pub fn token_or_relax(token: Option<Token>, spec: &str) -> Result<Token> {
+  match token {
+    Some(token) => Ok(token),
+    None => {
+      note_missing_argument(spec, spec)?;
+      Ok(T_CS!("\\relax"))
+    },
+  }
+}
+
 /// Whether a `\par` read after the tokens in `ring` continues a partial match of the delimiter `want`: some prefix
 /// of `want` ends in `\par` and the ring's last tokens are the rest of that prefix (tex.web §397's partial match).
 fn continues_partial_match(ring: &VecDeque<Token>, want: &[Token]) -> bool {
@@ -3753,6 +3852,24 @@ pub fn expand_as_csname_text<T: Into<Tokens>>(tokens: T) -> Result<Tokens> {
   CSNAME_DEPTH.set(CSNAME_DEPTH.get() + 1);
   let _csname_scope = CsnameScope;
   do_expand(tokens)
+}
+
+/// A file name as latex.ltx reads one (`\set@curr@file`, `\@kernel@make@file@csname`, latex.ltx:9654, :19745-19747):
+/// `\@firstofone#1` strips the braces of a leading group (`\include{{./x}}` reads `./x.tex`; 2406.05605), then the
+/// name is expanded within `\csname` ([`expand_as_csname_text`]).
+pub fn expand_as_file_name<T: Into<Tokens>>(tokens: T) -> Result<Tokens> {
+  let mut tokens = tokens.into().unlist();
+  if tokens.first().is_some_and(|t| t.group_step() == 1) {
+    let mut depth = 0;
+    if let Some(close) = tokens.iter().position(|t| {
+      depth += t.group_step();
+      depth == 0
+    }) {
+      tokens.remove(close);
+      tokens.remove(0);
+    }
+  }
+  expand_as_csname_text(tokens)
 }
 
 fn read_cs_name_inner(quiet: bool) -> Result<Token> {
@@ -4060,23 +4177,39 @@ pub fn read_next_conditional() -> Result<Option<(Token, ConditionalType)>> {
 /// In the case of a single unbraced expandable token,
 ///  it will **not** read any macro arguments from the following input!
 pub fn read_arg(expansion_level: ExpansionLevel) -> Result<Tokens> {
+  Ok(read_arg_or_none(expansion_level)?.unwrap_or_default())
+}
+
+/// [`read_arg`] for a required parameter of type `spec`: input that ran out is [`note_missing_argument`]'s, and the
+/// call runs on the empty argument (Perl's put-back, Parameter.pm:93-97; OD #304).
+pub fn read_required_arg(expansion_level: ExpansionLevel, spec: &str) -> Result<Tokens> {
+  match read_arg_or_none(expansion_level)? {
+    Some(arg) => Ok(arg),
+    None => {
+      note_missing_argument(spec, spec)?;
+      Ok(Tokens::default())
+    },
+  }
+}
+
+/// [`read_arg`], or `None` when the input ran out before the argument (Perl `readArg`'s undef, Gullet.pm:735).
+pub fn read_arg_or_none(expansion_level: ExpansionLevel) -> Result<Option<Tokens>> {
   match read_non_space()? {
     None => {
       // `\foo` as a file's last token, `\foo` taking an argument: a runaway
       // argument (tex.web §392), which abandons the call.
-      argument_ran_off_a_file()?;
-      Ok(Tokens!())
+      Ok(argument_ran_off_a_file()?.then(Tokens::default))
     },
     // An undelimited argument that is `\par` ends a non-`\long` macro's call (tex.web §392).
     Some(token) if is_par_ending_argument(&token) => {
       abandon_argument_at_par(token);
-      Ok(Tokens!())
+      Ok(Some(Tokens!()))
     },
     Some(token) => {
       // Perl: $$token[1] == CC_BEGIN — checks actual catcode, NOT defined_as.
       // \bgroup (catcode CS) does NOT match here; only literal { does.
       if token.get_catcode() == Catcode::BEGIN {
-        read_balanced(expansion_level, false, false)
+        read_balanced(expansion_level, false, false).map(Some)
       } else if matches!(expansion_level, ExpansionLevel::Off) {
         // A `\noexpand`'d token captured as an (undelimited) macro argument
         // reverts to its plain shadowed identity — faithful to TeX, where the
@@ -4085,7 +4218,7 @@ pub fn read_arg(expansion_level: ExpansionLevel) -> Result<Tokens> {
         // `\def\XINTfstop{\noexpand\XINTfstop}` f-stop, witness 1804.01117).
         // `\let`/`\ifx` of the LIVE token read via `read_token` (the `Token`
         // param), NOT here, so their relax-meaning capture is unaffected.
-        Ok(Tokens!(token.noexpand_shadowed().unwrap_or(token)))
+        Ok(Some(Tokens!(token.noexpand_shadowed().unwrap_or(token))))
       } else {
         // Perl Gullet.pm `readArg`:
         //   return $self->readingFromMouth(Tokens(T_BEGIN, $token, T_END), sub {
@@ -4098,6 +4231,7 @@ pub fn read_arg(expansion_level: ExpansionLevel) -> Result<Tokens> {
           unread(synth);
           read_balanced(expansion_level, false, true)
         })
+        .map(Some)
       }
     },
   }
@@ -4400,11 +4534,16 @@ fn register_value_from(
         }
         if register_type == value_type {
           let args = defn.read_arguments()?;
-          Ok(Scanned::Value(defn.value_of(args)))
+          let value = defn.value_of(args);
+          crate::cycle_guard::note_value(value.as_ref());
+          Ok(Scanned::Value(value))
         } else if coerce {
           // Try type coercion per Perl's %RegisterCoercionTypes
           Ok(match coerce_register(value_type, register_type, &defn)? {
-            Some(coerced) => Scanned::Value(Some(coerced)),
+            Some(coerced) => {
+              crate::cycle_guard::note_value(Some(&coerced));
+              Scanned::Value(Some(coerced))
+            },
             None => Scanned::Declined(token),
           })
         } else {

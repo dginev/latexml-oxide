@@ -1,0 +1,12 @@
+% witness: sibling of caret_utf8_bytes_are_one_character.tex (2605.14761, 2605.21009) under LaTeX's default utf8 input
+% oracle:  pdflatex 0 errors; "A pp. 13–18." "B café."
+% engines: rust INT081PM 0 errors, "13â18" with U+0080 U+0093 printed, "cafÃ©"; Perl the same
+% expect:  0 Errors, 0 warnings; "13–18", "café": the format's utf8.def gathers the caret bytes without inputenc too
+% status:  RED (INT081PM) -> GREEN (SBX419B)
+% preload: ar5iv.sty
+\documentclass{article}
+\begin{document}
+A pp. 13^^e2^^80^^9318.
+
+B caf^^c3^^a9.
+\end{document}

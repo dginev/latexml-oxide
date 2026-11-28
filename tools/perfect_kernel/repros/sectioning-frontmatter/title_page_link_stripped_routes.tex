@@ -1,0 +1,24 @@
+% A title page that strips a command for its print (`\let\href\@secondoftwo`, as revtex4.cls:4332 does) gives it no
+%   entry meaning: an argument holding `\href` still routes, the link kept (presentation_only's pass-through rule, which
+%   replaced round 0's name list of `\href`, `\url`, `\protect`, `\label`).
+% witness: synthetic (no corpus paper)
+% oracle:  pdflatex 0 errors: "T", "Ann A1, Bob B2", "1 Lab One, City" / "2 Lab Two, Town", "Body."
+% engines: INT081PM routes; SBX419A r0 routes (by name)
+% expect:  0 errors, 0 warnings; Ann affiliation "1 Lab One, City" (its link kept), Bob affiliation "2 Lab Two, Town"
+% status:  GREEN (SBX419A r1: perfect_kernel_batchsbx419a::a_rebinding_that_is_no_entry_markup_routes)
+% preload: ar5iv.sty
+\begin{filecontents*}[overwrite]{rchr.cls}
+\ProvidesClass{rchr}\LoadClass{article}
+\RequirePackage{hyperref}
+\def\affiliations#1{\gdef\@affiliations{#1}}
+\def\@maketitle{{\LARGE\bf\@title\par}{\@author\par}%
+ {\small\let\href\@secondoftwo\@affiliations\par}}
+\end{filecontents*}
+\documentclass{rchr}
+\title{T}
+\author{Ann A\textsuperscript{1}, Bob B\textsuperscript{2}}
+\affiliations{\textsuperscript{1}\href{https://one.example.org}{Lab One}, City\\ \textsuperscript{2}Lab Two, Town}
+\begin{document}
+\maketitle
+Body.
+\end{document}

@@ -196,7 +196,7 @@ pub(crate) fn reread_sanitized_entry(arg: &Tokens) -> (Tokens, Vec<Token>) {
 
 LoadDefinitions!({
   DefParameterType!(Plain, sub[inner, _extra] {
-    let mut value = ArgWrap::Tokens(read_arg(ExpansionLevel::Off)?);
+    let mut value = ArgWrap::Tokens(read_required_arg(ExpansionLevel::Off, "{}")?);
     // An argument that ran off a file's end is dropped with its call: no re-parse.
     if let Some(inner_ps) = inner.filter(|_| !argument_runaway()) {
       // TODO: How many arguments can we expect back? One? Many?
@@ -271,7 +271,7 @@ LoadDefinitions!({
     optional_arg_reversion(arg, inner, T_OTHER!("["), T_OTHER!("]"))
   });
   DefParameterType!(Position, sub[_inner, _extra] {
-    ArgWrap::Tokens(read_arg(ExpansionLevel::Off)?)
+    ArgWrap::Tokens(read_required_arg(ExpansionLevel::Off, "Position")?)
   },
   reversion => sub[arg, _inner, _extra] {
     let mut read_tokens: Vec<Token> = vec![T_BEGIN!()];
@@ -324,27 +324,13 @@ LoadDefinitions!({
     // regressed 63 corpus docs (sweep 23). Zero-progress delimited-scan
     // loops terminate via the stomach cycle guard.
     //
-    // EXCEPT at the TRUE end of all input (`gullet::at_end_of_all_input`:
-    // no mouth beneath, no `reading_from_mouth` open): that miss IS tex.web
-    // §338's "File ended while scanning use of" runaway argument and is
-    // reported like Perl (Parameter.pm L93-97). Without it a per-line
-    // `\write` loop such as fancyvrb `\FV@Scan` over a `{VerbatimOut}` left
-    // open at end of file makes progress forever — each empty read still
-    // writes a line — which no zero-progress guard sees; Perl's 100 `Missing
-    // argument` errors → `too_many_errors` Fatal is the parity outcome
-    // (witness: fancyvrb/fancyvrb-doc cut mid-`{SideBySideExample}`,
-    // batch-48 guard `until_miss_at_true_eof_errors_like_perl`).
-    //
-    // The report is followed by a FATAL, not by the empty argument: tex.web
-    // §338 abandons the macro call after the runaway report and, the input
-    // being exhausted, §360 ends the job (`*** (job aborted, no legal \end
-    // found)`) — pdflatex stops at the first miss. Perl delivers the empty
-    // argument and re-runs the caller, so a self-recursive scanner such as
-    // l3prg `\prg_map_break:Nn` (expl3-code.tex:2452-2458, reached when
-    // `\prop_map_inline:cn` names an undefined prop — stex/stex-doc, 513
-    // errors under the tikz-raised `MAX_ERRORS`, Perl 100 → too_many_errors)
-    // re-misses until the error cap; same Fatal outcome, one report instead
-    // of hundreds. Guard: `perfect_kernel_batch52::until_miss_at_eof_is_fatal_once`.
+    // EXCEPT at the TRUE end of all input (`gullet::at_end_of_all_input`), where Perl's put-back is the outcome (DG
+    // 2026-11-26): the scanned tokens are back in the input (Gullet.pm:686-688), Perl's `Missing argument` Error is
+    // raised (Parameter.pm:93-97, `note_missing_argument`, as for every required reader that runs out:
+    // `read_required_arg`, the token readers) and the call runs on the empty argument. A self-recursive scanner that
+    // re-requests it from the put-back is abandoned after one Error, where Perl reruns it to its error cap: fancyvrb
+    // `\FV@Scan` over an open `{VerbatimOut}` (fancyvrb/fancyvrb-doc), l3prg `\prg_map_break:Nn` via
+    // `\prop_map_inline:cn` on an undefined prop (stex/stex-doc). OD #304.
     match read_until(&until_extra[0])? {
       Some(tokens) => {
         // A delimiter ending in `{` comes only from a parameter text's closing `#{`, whose brace TeX also appends to
@@ -356,19 +342,7 @@ LoadDefinitions!({
         Ok(ArgWrap::Tokens(tokens))
       },
       None => {
-        if at_end_of_all_input() {
-          let caller = get_current_token()
-            .map(|t| t.to_string())
-            .unwrap_or_default();
-          Error!(
-            "expected",
-            "Until:",
-            s!("Missing argument Until:{} at end of input", until_extra[0]),
-            s!("while reading the arguments of {caller}")
-          );
-          latch_too_many_errors();
-          Fatal!(Mouth, EoF, s!("File ended while scanning use of a Until:{} argument (job aborted, no legal \\end found)", until_extra[0]));
-        }
+        note_missing_argument("Until:", &s!("Until:{}", until_extra[0]))?;
         Ok(ArgWrap::Tokens(Tokens::default()))
       },
     }
@@ -397,10 +371,10 @@ LoadDefinitions!({
   DefParameterType!(Token, sub[_inner, _extra] {
     // Perl Base_ParameterTypes.pool.ltxml L91:
     //   DefParameterType('Token', sub { $_[0]->readToken; });
-    // No error raised on EOF — silently returns undef. Our prior impl
-    // raised an error, which manifested as a cascade after upstream
-    // recovery (e.g. \^ with no argument in math mode). EOF fallback
-    // returns `\relax` (a no-op token) so downstream `try_to_token`
+    // At EOF the reader returns undef, which Parameter.pm:93-97 reports; we
+    // report it at the true end only (an isolated mouth's end is artificial:
+    // a cascade after upstream recovery, e.g. \^ with no argument in math
+    // mode). EOF fallback returns `\relax` (a no-op token) so downstream `try_to_token`
     // succeeds — using empty Tokens here would cascade
     // "Error:expected:argument: try_to_token: empty Tokens" at the
     // primitive's arg-coerce step (witness: 0910.2125 sub/superscript
@@ -410,11 +384,8 @@ LoadDefinitions!({
     // …) is its `get_token`, which at `normal` scanner status crosses the end
     // of an input level (tex.web §362): `read_primitive_token`. A macro's
     // `Token` argument, read at `matching`, stops at the file's end and the
-    // macro gets `\relax`.
-    match read_primitive_token()? {
-      Some(t) => Ok(ArgWrap::Token(t)),
-      None => Ok(ArgWrap::Token(T_CS!("\\relax"))),
-    }
+    // macro gets `\relax`, after Perl's Error at the true end (Parameter.pm:93-97).
+    Ok(ArgWrap::Token(token_or_relax(read_primitive_token()?, "Token")?))
   });
 
   // A `\left`/`\middle`/`\right` delimiter (Perl `TeXDelimiter`, TeX_Math.pool.ltxml:712-724): scanned by tex.web
@@ -436,10 +407,7 @@ LoadDefinitions!({
   // last line compares `\foo` with the next file's first token, pdflatex).
   // Guard: `token_kernel_gaps::ifx_reads_at_normal_status_in_a_definition`.
   DefParameterType!(NormalToken, sub[_inner, _extra] {
-    match read_token_across_input_ends()? {
-      Some(t) => Ok(ArgWrap::Token(t)),
-      None => Ok(ArgWrap::Token(T_CS!("\\relax"))),
-    }
+    Ok(ArgWrap::Token(token_or_relax(read_token_across_input_ends()?, "NormalToken")?))
   });
 
   // The name a definition gives: tex.web §1215 `get_r_token`, the next
@@ -448,10 +416,7 @@ LoadDefinitions!({
   // `\countdef` family, `\read … to`, `\font`; a bare `\def` as a file's last
   // token names the first non-space token after the file.
   DefParameterType!(RedefinableToken, sub[_inner, _extra] {
-    match read_redefinable_token()? {
-      Some(t) => Ok(ArgWrap::Token(t)),
-      None => Ok(ArgWrap::Token(T_CS!("\\relax"))),
-    }
+    Ok(ArgWrap::Token(token_or_relax(read_redefinable_token()?, "RedefinableToken")?))
   });
 
   // Read the next token, after expanding any expandable ones.
@@ -459,11 +424,7 @@ LoadDefinitions!({
     // Perl Base_ParameterTypes.pool.ltxml L94:
     //   DefParameterType('XToken', sub { $_[0]->readXToken; });
     // Same `\relax`-sentinel passthrough on EOF — see Token comment above.
-    if let Some(t) = read_x_token(None, false, None)? {
-      Ok(ArgWrap::Token(t))
-    } else {
-      Ok(ArgWrap::Token(T_CS!("\\relax")))
-    }
+    Ok(ArgWrap::Token(token_or_relax(read_x_token(None, false, None)?, "XToken")?))
   });
 
   // Perl (2026-03-18): Relation parameter type for numeric comparisons (<, =, >)
@@ -507,7 +468,7 @@ LoadDefinitions!({
     let argument = if in_braced_read() {
       take_rest_of_mouth()
     } else {
-      read_arg(ExpansionLevel::Off)?.unlist()
+      read_required_arg(ExpansionLevel::Off, "DefaultUnits")?.unlist()
     };
     // A number as written: TeX's `<factor>` keeps 16 bits of it (0.15 → 0.14999),
     // a sub-`sp` difference that would only change the digits the picture
@@ -730,7 +691,9 @@ LoadDefinitions!({
   // `\protected@edef`'s braced form: `Expanded` with `\the` once and
   // e-TeX `\protected` deferred (as `\edef`), under the `\protect` regime.
   DefParameterType!(ProtectedExpanded, sub[_inner, _untils] {
-    Ok(ArgWrap::Tokens(with_unexpandable_protect(|| read_arg(ExpansionLevel::Partial))?))
+    Ok(ArgWrap::Tokens(with_unexpandable_protect(|| {
+      read_required_arg(ExpansionLevel::Partial, "ProtectedExpanded")
+    })?))
   },
   reversion => sub[arg, _inner, _extra] {
     let mut tks = vec![T_BEGIN!()];
@@ -835,7 +798,7 @@ LoadDefinitions!({
   //  This reads a braced tokens list, expanding as it goes,
   // but expanding \the-like commands only once.
   DefParameterType!(Expanded, sub[_inner, _untils] {
-    read_arg(ExpansionLevel::Full)
+    read_required_arg(ExpansionLevel::Full, "Expanded")
   },
   reversion => sub[arg, _inner, _extra] {
     // TODO: Consider a briefer syntax, maybe flat_vec ?
@@ -849,7 +812,7 @@ LoadDefinitions!({
   // Like Expanded, but defers \protected, and \the expanded only once.
   // Similar to when \edef is used.
   DefParameterType!(ExpandedPartially, sub[_inner, _untils] {
-    read_arg(ExpansionLevel::Partial)
+    read_required_arg(ExpansionLevel::Partial, "ExpandedPartially")
   },
   reversion => sub[arg, _inner, _extra] {
     // TODO: Consider a briefer syntax, maybe flat_vec ?
@@ -912,7 +875,7 @@ LoadDefinitions!({
 
   // Read a Semiverbatim argument; ie w/ most catcodes neutralized.
   DefParameterType!(Semiverbatim,
-    sub[_inner, _extra] { read_arg(ExpansionLevel::Off) },
+    sub[_inner, _extra] { read_required_arg(ExpansionLevel::Off, "Semiverbatim") },
     reversion => sub[arg, inner, _extra] {
       // let mut reverted_inner;
       let mut read_tokens: Vec<Token> = vec![T_BEGIN!()];
@@ -931,7 +894,7 @@ LoadDefinitions!({
   // `\homepage{http://x.org/%7Ea}` is that address, where Semiverbatim's SPECIALS (no `%`) made the `%` a comment
   // that took the line's `}` and the argument ran on through the document (KNOWN_PERL_ERRORS #1149; 0712.3811).
   DefParameterType!(UrlSemiverbatim,
-    sub[_inner, _extra] { read_arg(ExpansionLevel::Off) },
+    sub[_inner, _extra] { read_required_arg(ExpansionLevel::Off, "UrlSemiverbatim") },
     reversion => sub[arg, _inner, _extra] {
       let mut read_tokens: Vec<Token> = vec![T_BEGIN!()];
       read_tokens.extend(arg.iter().map(|t| t.revert()));
@@ -947,7 +910,7 @@ LoadDefinitions!({
   // `\@defaultunits` (`\afterassignment\remove@to@nnil`, latex.ltx:10537, :12678) expanded ahead of its assignment missed
   // its `\@nnil` delimiter and `\@nil` ran undefined, an Error pdflatex never raises (1802.01191).
   DefParameterType!(UnexpandedSemiverbatim,
-    sub[_inner, _extra] { read_arg(ExpansionLevel::Off) },
+    sub[_inner, _extra] { read_required_arg(ExpansionLevel::Off, "UnexpandedSemiverbatim") },
     reversion => sub[arg, _inner, _extra] {
       let mut read_tokens: Vec<Token> = vec![T_BEGIN!()];
       read_tokens.extend(arg.iter().map(|t| t.revert()));
@@ -967,7 +930,7 @@ LoadDefinitions!({
   // Semiverbatim's.
   DefParameterType!(ExpandedSemiverbatim,
   sub[_inner, _extra] {
-    let tks = read_arg(ExpansionLevel::Off)?;
+    let tks = read_required_arg(ExpansionLevel::Off, "ExpandedSemiverbatim")?;
     // Expand ONLY when the argument contains a control sequence (the expl3
     // `\l_..._tl` class-name case). A plain name like `neurips_2026` must
     // NOT pass through do_expand: at document catcodes its `_` is the
@@ -1121,7 +1084,7 @@ LoadDefinitions!({
       // end of the document (KNOWN_PERL_ERRORS #216). Batches 56ba/56bc.
       // Chars already in the state's SPECIALS are not repeated here:
       begin_semiverbatim(Some(&[' ', '\\', '%']));
-      let arg = read_arg(ExpansionLevel::Off)?;
+      let arg = read_required_arg(ExpansionLevel::Off, "SanitizedVerbatim")?;
       end_semiverbatim()?;
       // The `.idx` re-read is the consumer's: `reread_sanitized_entry`.
       Ok(arg)
@@ -1154,6 +1117,7 @@ LoadDefinitions!({
       let_i(&T_CS!("\\\\"), &T_CS!("\\@backslashchar"), None);
       DefMacro!(T_CS!("\\textbackslash"), None, T_OTHER!("\\"), scope => Some(Scope::Local));
       url_string_messages()?;
+      url_safe_actives()?;
       // Having prepared, read in the argument, expanding as we go
       let arg = read_balanced(ExpansionLevel::Partial,false,false)?;
       end_semiverbatim()?;
@@ -1162,13 +1126,14 @@ LoadDefinitions!({
       // non-expandable primitive such as `\def`) must become literal characters,
       // NOT be handed to digestion — digesting `\def` executes it, consumes the
       // following tokens and truncates the URL (#723, reporter xworld21).
-      // Recatcode surviving CS tokens to `other`; everything else is untouched. A robust command's `\protect` is
-      // dropped (OD #1112).
-      use latexml_core::token::Catcode;
+      // Recatcode surviving CS tokens to `other`, and active characters with an unexpandable meaning (babel-german's
+      // `"` dispatcher, babel_support_sty.rs), which the URL string prints as their character, as `\url`'s reader does;
+      // everything else is untouched. A robust command's `\protect` is dropped (OD #1112).
+      use latexml_core::token::Catcode::{ACTIVE, CS};
       Tokens::new(
         arg.unlist().into_iter()
           .filter(|t| *t != T_CS!("\\protect"))
-          .map(|t| if t.get_catcode() == Catcode::CS { t.as_other() } else { t })
+          .map(|t| if matches!(t.get_catcode(), CS | ACTIVE) { t.as_other() } else { t })
           .collect(),
       )
     },
@@ -1189,7 +1154,8 @@ LoadDefinitions!({
     }
   );
   // Read an argument that will not be digested.
-  DefParameterType!(Undigested, sub[_inner, _extra] { read_arg(ExpansionLevel::Off)},
+  DefParameterType!(Undigested, sub[_inner, _extra] {
+    read_required_arg(ExpansionLevel::Off, "Undigested") },
   predigest => sub[arg]{ Ok(arg.undigested()) }
   reversion => sub[arg, _inner, _extra] {
     if arg.is_empty() {
@@ -1220,10 +1186,10 @@ LoadDefinitions!({
 
   // Read a keyword value (KeyVals), that will not be digested.
   DefParameterType!(UndigestedKey, sub[_inner, _extra] {
-    read_arg(ExpansionLevel::Off) },
+    read_required_arg(ExpansionLevel::Off, "UndigestedKey") },
   predigest => sub[arg]{ Ok(arg.undigested()) });
   DefParameterType!(UndigestedDefKey, sub[_inner, _extra] {
-    read_arg(ExpansionLevel::Off)?.pack_parameters() },
+    read_required_arg(ExpansionLevel::Off, "UndigestedDefKey")?.pack_parameters() },
   predigest => sub[arg]{ Ok(arg.undigested()) });
 
   // The token `\newcommand` defines: DefToken, and when its
@@ -1489,7 +1455,7 @@ LoadDefinitions!({
     static STRIP_BRACE: LazyLock<Regex> =
       LazyLock::new(|| Regex::new(r"^\s*\{([^\}]*)\}").unwrap());
 
-    let arg = read_arg(ExpansionLevel::Off)?;
+    let arg = read_required_arg(ExpansionLevel::Off, "DirectoryList")?;
     let arg_string = arg.untex();
     let mut dirs: Vec<String> = Vec::new();
     for entry in SPLIT_RE.split(&arg_string) {
@@ -2076,7 +2042,8 @@ LoadDefinitions!({
 
   // Not sure that this is the most elegant solution, but...
   // What I'd really like are some sort of parameter modifiers, mathstyle, font... until...?
-  DefParameterType!(DisplayStyle, sub[_inner, _extra] { read_arg(ExpansionLevel::Off) },
+  DefParameterType!(DisplayStyle, sub[_inner, _extra] {
+    read_required_arg(ExpansionLevel::Off, "DisplayStyle") },
   before_digest => {
     bgroup();
     mark_argument_group();
@@ -2086,7 +2053,8 @@ LoadDefinitions!({
   reversion => sub[arg, _inner, _extra] {
     Ok(Tokens!(T_BEGIN!(), Tokens::new(arg).revert(), T_END!()))
   });
-  DefParameterType!(TextStyle, sub[_inner, _extra] { read_arg(ExpansionLevel::Off) },
+  DefParameterType!(TextStyle, sub[_inner, _extra] {
+    read_required_arg(ExpansionLevel::Off, "TextStyle") },
   before_digest => {
     bgroup();
     mark_argument_group();
@@ -2096,7 +2064,8 @@ LoadDefinitions!({
   reversion => sub[arg, _inner, _extra] {
     Ok(Tokens!(T_BEGIN!(), Tokens::new(arg).revert(), T_END!()))
   });
-  DefParameterType!(ScriptStyle, sub[_inner, _extra] { read_arg(ExpansionLevel::Off) },
+  DefParameterType!(ScriptStyle, sub[_inner, _extra] {
+    read_required_arg(ExpansionLevel::Off, "ScriptStyle") },
   before_digest => {
     bgroup();
     mark_argument_group();
@@ -2108,7 +2077,7 @@ LoadDefinitions!({
   });
   // Perl: Base_ParameterTypes.pool.ltxml L586-593
   DefParameterType!(ScriptscriptStyle,
-    sub[_inner, _extra] { read_arg(ExpansionLevel::Off) },
+    sub[_inner, _extra] { read_required_arg(ExpansionLevel::Off, "ScriptscriptStyle") },
   before_digest => {
     bgroup();
     mark_argument_group();
@@ -2121,7 +2090,7 @@ LoadDefinitions!({
   // # Perverse naming convention: not script style, but in the style of a script relative to
   // current.
   DefParameterType!(InScriptStyle, sub[_inner, _extra] {
-    read_arg(ExpansionLevel::Off) },
+    read_required_arg(ExpansionLevel::Off, "InScriptStyle") },
   before_digest => {
     bgroup();
     mark_argument_group();
@@ -2156,7 +2125,7 @@ LoadDefinitions!({
     }
   });
   DefParameterType!(InFractionStyle, sub[_inner, _extra] {
-    read_arg(ExpansionLevel::Off)
+    read_required_arg(ExpansionLevel::Off, "InFractionStyle")
   },
   before_digest => {
     bgroup();

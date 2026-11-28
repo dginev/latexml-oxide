@@ -1,0 +1,22 @@
+% A title page's `\def~{\nobreakspace}` defines an active character, not a control sequence of the argument: an argument
+%   holding `~` still routes (markup_defined_anew takes a control sequence only; Gemini SBX419.6 (1)).
+% witness: synthetic (no corpus paper)
+% oracle:  pdflatex 0 errors: "T", "Ann A1, Bob B2", "1 Lab One, City" / "2 Lab Two, Town", "Body."
+% engines: INT081PM routes; SBX419A r0 = both contacts lost (the active `~` recorded as the class's markup)
+% expect:  0 errors, 0 warnings; Ann affiliation "1 Lab One, City", Bob affiliation "2 Lab Two, Town"
+% status:  GREEN (SBX419A r1: perfect_kernel_batchsbx419a::a_rebinding_that_is_no_entry_markup_routes)
+% preload: ar5iv.sty
+\begin{filecontents*}[overwrite]{rctl.cls}
+\ProvidesClass{rctl}\LoadClass{article}
+\def\affiliations#1{\gdef\@affiliations{#1}}
+\def\@maketitle{{\LARGE\bf\@title\par}{\@author\par}%
+ {\small\def~{\nobreakspace}\@affiliations\par}}
+\end{filecontents*}
+\documentclass{rctl}
+\title{T}
+\author{Ann A\textsuperscript{1}, Bob B\textsuperscript{2}}
+\affiliations{\textsuperscript{1}Lab~One, City\\ \textsuperscript{2}Lab~Two, Town}
+\begin{document}
+\maketitle
+Body.
+\end{document}

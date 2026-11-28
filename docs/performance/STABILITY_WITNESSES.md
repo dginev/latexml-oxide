@@ -530,7 +530,9 @@ name reallocated `environ` under it. Witness: `--init=latex.ltx` exited 139 in
 `kpathsea-prewarm`; it failed `tools/make_formats.sh` and
 `dump_gate_init::latex_ltx_init_has_zero_errors`. Fix: the `set_var` moved to
 just after `Cli::parse()`, before `init_kpathsea()` and the spawn. Rule: every
-environment write in the binaries precedes the prewarm spawn.
+environment write in the binaries precedes the prewarm spawn. Since issue #937
+Phase 3 `--init` writes no environment at all: `dump_paths::set_ini_mode()` is an
+in-process flag (`LATEXML_INI_MODE` is still read).
 
 **Independent witness (PR 823, an external contributor)**: six 2–27 KB documents
 converted 90 times each by a shell loop on the 0.7.5 release binary (x86_64 Linux,
@@ -570,7 +572,8 @@ Fatal either way, retried alike by CorTeX — while it cost a paper that complet
 e839db2fc3, 4/9 with the fuse (dies in Finalizing on one 195 MiB `Vec<u8>` doubling at the cap; round 1, fusing in
 streaming pass 1 too, stopped it 3/3). At the moment the fuse would fire, RSS and VmSize of runaways and of 0804.1983
 look alike (RSS 4.1–4.2 GB, VmSize 5.4–5.6 GB), so no threshold separates them. Measured at fleet caps (`ulimit -v
-5767168`, `--max-rss-mb 5376`, standalone `cortex_worker`), agent_reports/2026-10-16_68p_review.md and
+5767168`, `--max-rss-mb 5376`, standalone `cortex_worker`, whose fuse then stayed at the 4.5 GB library default — row R
+CORTEXRSS), agent_reports/2026-10-16_68p_review.md and
 2026-10-16_68p_r2_report.md.
 
 **Open.** physics0504062: one formula's math-parse spike (RSS 2.5 → 5.2 GB in 0.2 s, ASF traversal) where no

@@ -1,0 +1,47 @@
+% mechanism: vgtc's own `\@maketitle` (vgtc.cls:801-850, abridged into the stand-in below) prints its teaser, a
+%   `\def\@captype{figure}` minipage, under the authors, and its `\maketitle` then the abstract from its store
+%   (:768-770, :915-920). The abstract is the frontmatter's, placed with the head; the vgtc binding (vgtc_cls.rs) names
+%   the deposit's in-place figure `ltx_teaserfigure` and sets it after the authors in a continued title page, before
+%   the abstract (OXIDIZED_DESIGN_DIVERGENCES #1149). Witness 2609.25700 (vgtc, 18 of a 30k census sample).
+% oracle:  pdflatex 0 errors; pdftotext order: "Teaser Title", "Ann Alpha", "Figure 1: The teaser.", "Abstract",
+%   "Abstract text.", "1 Introduction"
+% engines: rust INT081F and TITLEFIG round 1: title, creator, abstract, figure.ltx_minipage; TITLEFIG round 2: title,
+%   creator, titlepage.ltx_titlepage_continued > figure.ltx_teaserfigure, abstract
+% expect:  0 errors, 0 warnings; title, creator, titlepage.ltx_titlepage_continued > figure.ltx_teaserfigure, abstract
+% status:  GREEN (TITLEFIG round 2)
+\begin{filecontents*}[overwrite]{vgtc.cls}
+\ProvidesClass{vgtc}
+\LoadClass{article}
+\newcommand{\vgtc@empty}{}
+\newcommand{\vgtc@teaser}{}
+\newcommand{\teaser}[1]{\renewcommand{\vgtc@teaser}{\begin{minipage}{\linewidth}#1\end{minipage}}}
+\newcommand{\vgtc@abstxt}{}
+\let\origabstract\abstract
+\let\endorigabstract\endabstract
+\renewcommand{\abstract}[1]{\renewcommand{\vgtc@abstxt}{#1}}
+\renewcommand{\@maketitle}{%
+  \begin{center}%
+    {\LARGE\@title\par}%
+    \vspace{1\baselineskip}%
+    \begin{tabular}[t]{c}\@author\end{tabular}\par
+    \ifx\vgtc@teaser\vgtc@empty\else
+      {\begingroup\def\@captype{figure}\vgtc@teaser\endgroup\par}%
+    \fi
+  \end{center}\par}
+\let\vgtc@origmaketitle\maketitle
+\renewcommand{\maketitle}{%
+  \vgtc@origmaketitle
+  \ifx\vgtc@abstxt\vgtc@empty\else
+    \begingroup\begin{origabstract}\vgtc@abstxt\end{origabstract}\endgroup\par
+  \fi}
+\end{filecontents*}
+\documentclass{vgtc}
+\title{Teaser Title}
+\author{Ann Alpha}
+\abstract{Abstract text.}
+\teaser{\centering\rule{4cm}{1cm}\caption{The teaser.}\label{fig:teaser}}
+\begin{document}
+\maketitle
+\section{Introduction}
+See Figure~\ref{fig:teaser}.
+\end{document}

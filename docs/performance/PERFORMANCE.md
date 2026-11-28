@@ -1392,7 +1392,7 @@ One-line outcomes; detail in `git log` + commit messages.
 - **Codehigh LuaTeX O(n²) parser timeout — FIXED (Batch 54k, `86e764fda4`, 2026-09-02).**
   Degraded unsupported codehigh LuaTeX tokenizer path to plain verbatim, eliminating multi-minute timeouts across documentation sweeps.
 - **One-Borrow Gullet Checkpoint & Duty-Cycled Cycle Guard — FIXED (2026-07-29).**
-  Merged 3 RefCell borrows into 1 in gullet token reading; duty-cycled active cycle guard (2,048 of every 16,384 tokens) cut 2405.14114 by −10.1%.
+  Merged 3 RefCell borrows into 1 in gullet token reading; duty-cycled active cycle guard (2,048 of every 16,384 tokens; 4,096 of every 32,768 since `MAX_WINDOW` 32, OD #538) cut 2405.14114 by −10.1%.
 - **CrossRef O(n²) → O(n) on 40k split docs — FIXED (`4ec2587993`, 2026-07-06).**
   Restored page-node walk in `fill_in_frags` and memoized sibling index in `fill_in_relations`; dropped CrossRef on 40,201-page split doc from 40m47s to 6.1s (18.6× whole-run speedup).
 - **`build` phase quadratic — FIXED (`335b6b83`, ~20×).** `math0605199`
@@ -1576,7 +1576,9 @@ structural math output on math-heavy fixtures before treating it as a win.
 - **Persistent on-disk cache** — SHA-256 of `source‖page‖density‖target-ext` at
   `$XDG_CACHE_HOME/latexml-oxide/graphics/<aa>/<hash>.<ext>` + `.dims` sidecar
   (Perl `LaTeXML.cache` parity). Multi-process safe (tmp+atomic rename,
-  hardlink-on-read, `flock` LRU). Warm 9.55→5.07 s on 1909.03909. Overrides:
+  copy-on-read — a hard link let an edited output rewrite the entry, GFXHARDLINK — and a `flock` LRU
+  that prunes to 90 % of the cap and walks only when a `.usage` tally passes it or an hour after
+  the last walk, GCACHECHURN). Warm 9.55→5.07 s on 1909.03909. Overrides:
   `LATEXML_GRAPHICS_CACHE_OFF=1`, `LATEXML_GRAPHICS_CACHE_DIR`,
   `LATEXML_GRAPHICS_CACHE_MAX_MB` (default 2048).
 - **Vector-SVG fast path** (#902) — `--graphics-svg-threshold-kb N` bypasses

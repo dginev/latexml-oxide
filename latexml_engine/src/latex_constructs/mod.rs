@@ -527,6 +527,25 @@ pub(crate) fn footnote_tag<'a>(
 /// load the article binding) is not the document's class, and its own title block is not in force.
 pub fn is_document_class(class: &str) -> bool { lookup_string("lx@document@class") == class }
 
+/// The document class's binding, the first class binding loaded outside any other binding's load
+/// (`ledger::note_binding_load`), and the request it answers: a versioned or prefix fallback's (`fallback_request`:
+/// `siamltex1213` → siamltex, `siamonline220329` → siamonline; Perl Package.pm:2194-2228, :2717-2725), else its own name.
+pub const DOCUMENT_CLASS_BINDING: &str = "lx@document@class@binding";
+/// The request [`DOCUMENT_CLASS_BINDING`] answers.
+pub const DOCUMENT_CLASS_BINDING_REQUEST: &str = "lx@document@class@binding@request";
+/// Set where the document class's binding is the base its raw class file loads (`\LoadClass`) and that file leaves the
+/// binding's title block as the binding made it ([`settle_title_block_after_class_load`]): scrarticle.cls, scrreport.cls.
+const DOCUMENT_CLASS_BINDING_BASE: &str = "lx@document@class@binding@base";
+
+/// Does the binding `class` serve the document's class — its own name, the request a fallback answered with it, or the
+/// base of the document's raw class file that leaves its title block alone (`DOCUMENT_CLASS_BINDING_BASE`)?
+pub fn serves_document_class(class: &str) -> bool {
+  is_document_class(class)
+    || (lookup_string(DOCUMENT_CLASS_BINDING) == class
+      && (lookup_string(DOCUMENT_CLASS_BINDING_REQUEST) == lookup_string("lx@document@class")
+        || lookup_bool(DOCUMENT_CLASS_BINDING_BASE)))
+}
+
 /// The title block's own `\thefootnote`, the one hook a binding declares its title's footnote marks with: defined, the
 /// marks of the notes made in the title, the authors and the date are it (`enter_title_footnotes`), and so are the
 /// frontmatter observer's Mark labels (`observer/rehearsal.rs` `TITLE_FOOTNOTE_HOOK`, OXIDIZED_DESIGN_DIVERGENCES #837,
@@ -540,8 +559,11 @@ pub const TITLE_THEFOOTNOTE: &str = "\\lx@title@thefootnote";
 /// The title block of a class whose `\maketitle` marks its notes in `\@fnsymbol` — article, report and book (and
 /// extarticle, extreport, extbook, copies of them; article.cls:203-205, report.cls:211, book.cls:217, in the
 /// `\if@titlepage` false branch: `titlepage`, report's and book's default (:50-51) and an option of all three, keeps
-/// `\thefootnote`, `titlepage_default` `Some(..)`, the fallback for the binding's `\if@titlepage` after its options), siamltex (siamltex.cls:156-159, no title-page form, `None`) — when
-/// that class is the document's (`is_document_class`): the notes of the title, the authors and the date are marked so,
+/// `\thefootnote`, `titlepage_default` `Some(..)`, the fallback for the binding's `\if@titlepage` after its options);
+/// `None` where it marks them so in every form: siamltex (siamltex.cls:156-159), siamart and siamonline
+/// (siamonline220329.cls:508-513), dmtcs-episciences (dmtcs-episciences.cls:304-307) and KOMA's, on its title page too
+/// (scrartcl.cls:2860, :2985; scrreprt.cls:3081, :3206; scrbook.cls:3084, :3209) — when that binding serves the
+/// document's class (`serves_document_class`): the notes of the title, the authors and the date are marked so,
 /// and the footnote counter is set back to 0 after `\maketitle` (article.cls:190, :223; siamltex.cls:175), so the body's
 /// notes count from 1. The marks are made where the frontmatter digests the fields (`enter_title_footnotes`):
 /// `\footnotemark[1]` in an `\author` prints "∗" as the text `\footnotetext[1]` gives after
@@ -551,7 +573,8 @@ pub const TITLE_THEFOOTNOTE: &str = "\\lx@title@thefootnote";
 /// page too (article.cls:173, :241, report.cls:179, :247, book.cls:185, :253; latex.ltx:17215 `\thanks`): the
 /// block's frontmatter notes step it as the `\maketitle` digests them (`lx_title_counts_footnotes`,
 /// `\lx@title@footnote@step`), and `\footnotemark[\arabic{footnote}]` after an author's `\footnote` is that note's "∗"
-/// (2201.11183 "Zhenan Fan∗1, Huang Fang∗2"; 2111.13260 "Suhani Vora1 *, Noha Radwan1 *").
+/// (2201.11183 "Zhenan Fan∗1, Huang Fang∗2"; 2111.13260 "Suhani Vora1 *, Noha Radwan1 *"; scrarticle's
+/// `\footnoterecall`, 2407.13730, 2606.19583).
 pub fn declare_fnsymbol_title_block(class: &str, titlepage_default: Option<bool>) -> Result<()> {
   // (the class's `\if@titlepage` after its options, as the class reads it to define its `\maketitle`: article.cls:169,
   // report.cls:175, book.cls:181; the binding declares it and its options, its default the fallback)
@@ -564,20 +587,37 @@ pub fn declare_fnsymbol_title_block(class: &str, titlepage_default: Option<bool>
   if let Some(titlepage) = titlepage {
     assign_value(&class_titlepage_key(class), titlepage, Some(Scope::Global));
   }
-  if !is_document_class(class) {
-    return Ok(());
+  if serves_document_class(class) {
+    return enter_fnsymbol_title_block(titlepage);
   }
+  // (the base a raw class file loads, `scrarticle.cls`'s `\LoadClassWithOptions{scrartcl}`: in force unless the rest of
+  // that file redefines the title block, `settle_title_block_after_class_load`)
+  let document_class = lookup_string("lx@document@class");
+  if lookup_string(DOCUMENT_CLASS_BINDING) == class && raw_loaded(&s!("{document_class}.cls")) {
+    let pending = PendingTitleBlock {
+      titlepage,
+      meanings: title_block_meanings(),
+    };
+    assign_value(
+      PENDING_TITLE_BLOCK,
+      Stored::Opaque(Rc::new(pending)),
+      Some(Scope::Global),
+    );
+  }
+  Ok(())
+}
+
+/// [`declare_fnsymbol_title_block`]'s declaration, for the binding serving the document's class.
+fn enter_fnsymbol_title_block(titlepage: Option<bool>) -> Result<()> {
   // (its `\thanks` steps the counter under a title page too, and its `\maketitle` sets it back: article.cls:173, :190,
   // :223, :241, latex.ltx:17215)
   declare_title_footnote_counting(true)?;
-  // (its title marks take no width, `\def\@makefnmark{\rlap{…}}` in the same branch, article.cls:206, report.cls:212,
-  // book.cls:218 — siamltex's, `None`, keep latex.ltx's `\hbox`: the frontmatter's overprints, `mark_ledger::overprints`)
-  if titlepage == Some(false) {
-    assign_value(TITLE_MARKS_ZERO_WIDTH, true, Some(Scope::Global));
-  }
   // (a title page sets no `\thefootnote`, report.cls:176-198: it prints the one in force, which a package may have set
   // (titling's `\thanksmarkseries`) or emptied; no hook, no mark: row R TITLEPAGEMARKS, 1501.00599, 1110.6706)
   if titlepage != Some(true) {
+    // (its title marks take no width where it marks them: article.cls:206, report.cls:212, book.cls:218,
+    // scrartcl.cls:2862 `\rlap`; siamltex.cls:158, dmtcs-episciences.cls:307 `\hbox to\z@`; `mark_ledger::overprints`)
+    assign_value(TITLE_MARKS_ZERO_WIDTH, true, Some(Scope::Global));
     def_macro(
       T_CS!(TITLE_THEFOOTNOTE),
       None,
@@ -589,6 +629,63 @@ pub fn declare_fnsymbol_title_block(class: &str, titlepage_default: Option<bool>
     )?;
   }
   Ok(())
+}
+
+/// The commands a class's title block is made of, whose meanings a raw class file's code after its `\LoadClass` keeps
+/// where the base's title block stays in force (latex.ltx:17215 `\thanks`; article.cls:169-223).
+const TITLE_BLOCK_COMMANDS: [&str; 5] = [
+  "\\@maketitle",
+  "\\thefootnote",
+  "\\@makefnmark",
+  "\\thanks",
+  "\\footnotemark",
+];
+
+/// The meanings of [`TITLE_BLOCK_COMMANDS`], and the `\maketitle` the lock refused last (a refusal is the class file's
+/// `\maketitle`, which the lock keeps from replacing the binding's).
+fn title_block_meanings() -> Vec<Option<Rc<dyn Definition>>> {
+  let mut meanings: Vec<_> = TITLE_BLOCK_COMMANDS
+    .iter()
+    .map(|cs| lookup_definition(&T_CS!(*cs)).ok().flatten())
+    .collect();
+  meanings.push(refused_maketitle());
+  meanings
+}
+
+/// The state key of a raw class file's base's title block, declared while the file loads it
+/// ([`declare_fnsymbol_title_block`]).
+const PENDING_TITLE_BLOCK: &str = "lx@pending@title@block";
+
+/// A base's fnsymbol title block, and the title block's meanings as the base left them.
+struct PendingTitleBlock {
+  titlepage: Option<bool>,
+  meanings:  Vec<Option<Rc<dyn Definition>>>,
+}
+
+/// After the document's class loaded (`\documentclass`): the base binding a raw class file loaded serves it where the
+/// rest of the file left the base's title block alone (scrarticle.cls, scrreport.cls: KOMA's aliases, 2407.13730,
+/// 2606.19583); its fnsymbol title block, if it declared one, is then entered.
+pub fn settle_title_block_after_class_load() -> Result<()> {
+  let Some(Stored::Opaque(pending)) = lookup_value(PENDING_TITLE_BLOCK) else {
+    return Ok(());
+  };
+  assign_value(PENDING_TITLE_BLOCK, Stored::None, Some(Scope::Global));
+  let Ok(pending) = pending.downcast::<PendingTitleBlock>() else {
+    return Ok(());
+  };
+  let kept = title_block_meanings()
+    .iter()
+    .zip(&pending.meanings)
+    .all(|(now, then)| match (now, then) {
+      (Some(now), Some(then)) => Rc::ptr_eq(now, then),
+      (None, None) => true,
+      _ => false,
+    });
+  if !kept {
+    return Ok(());
+  }
+  assign_value(DOCUMENT_CLASS_BINDING_BASE, true, Some(Scope::Global));
+  enter_fnsymbol_title_block(pending.titlepage)
 }
 
 /// The state key under which [`declare_fnsymbol_title_block`] records that the document class's title prints its
@@ -825,9 +922,9 @@ pub fn class_maketitle_in_force() -> bool {
       None => return !document,
     },
   };
-  // (the class file's own, or its copy's)
+  // (the class file's own, or its copy's; the file of a binding serving the class, scrartcl.cls under scrarticle)
   let file = file.rsplit(['/', '\\']).next().unwrap_or_default();
-  file.rsplit_once('.').map_or(file, |(stem, _)| stem) == lookup_string("lx@document@class")
+  serves_document_class(file.rsplit_once('.').map_or(file, |(stem, _)| stem))
     || reaches_class_maketitle(
       body.unlist_ref(),
       &class,
@@ -1674,6 +1771,30 @@ fn footnote_number_digits(given: &Digested) -> Result<Option<Tokens>> {
   })
 }
 
+/// The note a binding sends to an insertion of its own, not `\footins`: `\lx@note@series` names it for the next
+/// footnote text (manyfoot's series, manyfoot.sty:45 `\MFL@insert#1`; manyfoot_sty.rs), taken as the text begins so its
+/// own notes are not (`take_note_series`). It stands for no footnote counter value and pairs only with its series'
+/// (`_fnseries`).
+const NOTE_SERIES: &str = "lx_note_series";
+
+/// `NOTE_SERIES` for the note beginning here (its constructor's `before_digest`), `\lx@note@series` spent.
+pub(crate) fn take_note_series() -> Result<()> {
+  let cs = T_CS!("\\lx@note@series");
+  let series = if lookup_definition(&cs)?.is_some() {
+    Expand!(Tokens!(cs)).to_string()
+  } else {
+    String::new()
+  };
+  if !series.is_empty() {
+    // (globally: the note's `before_digest` is in its own group, the binding's definition outside it)
+    Let!(cs, T_CS!("\\@empty"), Scope::Global);
+  }
+  assign_value(NOTE_SERIES, Stored::String(pin(series)), None);
+  Ok(())
+}
+
+fn note_series() -> Option<String> { Some(lookup_string(NOTE_SERIES)).filter(|s| !s.is_empty()) }
+
 /// A footnote's bookkeeping for `relocate_footnote`, kept on the note: the value of the footnote counter it stands for
 /// (`_fnvalue`: its `[<n>]`'s number, or the counter as it stepped or stands) — none for a minipage's notes, which
 /// count apart, and any other type —, and, in a class that sets the counter back after its `\maketitle`
@@ -1686,6 +1807,10 @@ pub(crate) fn footnote_pairing(
   given: Option<&Digested>,
   number: &FootnoteNumber,
 ) -> Result<()> {
+  if let Some(series) = note_series().filter(|_| note_type == "footnote") {
+    props.insert("fnseries", Stored::String(pin(series)));
+    return Ok(());
+  }
   if note_type != "footnote" || minipage_footnotes()? {
     return Ok(());
   }
@@ -1814,6 +1939,7 @@ pub fn make_note_tags(
 pub fn relocate_footnote(document: &mut Document, node: &mut Node) -> Result<()> {
   if let Some(caps) = NOTE_TEXT_END.captures(&node.get_attribute("role").unwrap_or_default()) {
     let notetype = caps.get(1).map_or("", |m| m.as_str());
+    let series = same_series(node);
     let mut paired = false;
     // (the marks of one text in creators: one note, OD #1059 — `crate::base_utilities::one_note`)
     let mut filled: Vec<Node> = Vec::new();
@@ -1823,7 +1949,7 @@ pub fn relocate_footnote(document: &mut Document, node: &mut Node) -> Result<()>
       // a body `\footnotetext[2]` is not its text, 2208.09944; 1304.5040, 2210.05617, 1812.11634)
       for mut marknote in document.findnodes(
         &format!(
-          ".//ltx:note[@role='{notetype}mark'][translate(@mark,' ','')='{key}'][not(@_namemark)][not(@_namekeys)]"
+          ".//ltx:note[@role='{notetype}mark'][translate(@mark,' ','')='{key}'][not(@_namemark)][not(@_namekeys)]{series}"
         ),
         None,
       ) {
@@ -1839,7 +1965,9 @@ pub fn relocate_footnote(document: &mut Document, node: &mut Node) -> Result<()>
     if !paired && let Some(value) = node.get_attribute(FOOTNOTE_VALUE) {
       let partner = title_block_partner(document, node);
       for mut marknote in document.findnodes(
-        &format!(".//ltx:note[@role='{notetype}mark'][@{FOOTNOTE_VALUE}='{value}']{partner}"),
+        &format!(
+          ".//ltx:note[@role='{notetype}mark'][@{FOOTNOTE_VALUE}='{value}']{partner}{series}"
+        ),
         None,
       ) {
         if is_descendant_or_self(&marknote, node)
@@ -1862,11 +1990,12 @@ pub fn relocate_footnote(document: &mut Document, node: &mut Node) -> Result<()>
     && node.get_attribute("_namekeys").is_none()
   {
     let notetype = caps.get(1).map_or("", |m| m.as_str());
+    let series = same_series(node);
     let mut paired = false;
     if let Some(mark) = node.get_attribute("mark") {
       let key = mark.replace(' ', "");
       for mut textnote in document.findnodes(
-        &format!(".//ltx:note[@role='{notetype}text'][translate(@mark,' ','')='{key}']"),
+        &format!(".//ltx:note[@role='{notetype}text'][translate(@mark,' ','')='{key}']{series}"),
         None,
       ) {
         if is_descendant_or_self(node, &textnote) || !same_count(document, node, &textnote, BY_MARK)
@@ -1880,7 +2009,9 @@ pub fn relocate_footnote(document: &mut Document, node: &mut Node) -> Result<()>
     if !paired && let Some(value) = node.get_attribute(FOOTNOTE_VALUE) {
       let partner = title_block_partner(document, node);
       for mut textnote in document.findnodes(
-        &format!(".//ltx:note[@role='{notetype}text'][@{FOOTNOTE_VALUE}='{value}']{partner}"),
+        &format!(
+          ".//ltx:note[@role='{notetype}text'][@{FOOTNOTE_VALUE}='{value}']{partner}{series}"
+        ),
         None,
       ) {
         if is_descendant_or_self(node, &textnote)
@@ -1894,6 +2025,21 @@ pub fn relocate_footnote(document: &mut Document, node: &mut Node) -> Result<()>
   }
   Ok(())
 }
+
+/// `relocate_footnote`'s partners of a note: those of its series (`NOTE_SERIES`), or of none — a manyfoot series' text
+/// is not the text of the main `\footnotemark` printing the same number (review probe hijack).
+fn same_series(node: &Node) -> String {
+  match node.get_attribute("_fnseries") {
+    Some(series) => s!("[@_fnseries='{series}']"),
+    None => s!("[not(@_fnseries)]"),
+  }
+}
+
+/// A float set where it stands, not floated (`\lx@float@inplace`: `\captionof`'s wrapper, a class's title-page figure;
+/// the float a caption makes outside any float, sect09.rs): what LaTeX prints in place, which the title-page reading
+/// takes for cover (`is_in_place_float`, cover_order.rs; OXIDIZED_DESIGN_DIVERGENCES #1149). Internal, stripped from the
+/// output.
+pub const IN_PLACE_FLOAT: &str = "_inplace";
 
 /// The bookkeeping attribute holding the footnote counter value a note stands for (`footnote_pairing`).
 pub const FOOTNOTE_VALUE: &str = "_fnvalue";
@@ -4137,6 +4283,61 @@ pub fn clear_theorem_within_display() {
 /// Read where a theorem is declared ([`define_new_theorem`]). Global.
 pub const THEOREM_UNNUMBERED_STEPS: &str = "lx@theorem@unnumbered@steps";
 
+/// The list a theorem set's theorems are in (`inlist`), which `\\listoftheorems` names: `theorem:<set>`, spaces
+/// dropped and `'`, `?`, `#` spelled out (Perl latex_constructs.pool.ltxml:2893).
+pub fn theorem_list_name(thmset: &str) -> String {
+  let mut ln = s!("theorem:{thmset}");
+  ln.retain(|c| !c.is_whitespace());
+  ln.replace('\'', "prime")
+    .replace('?', "question")
+    .replace('#', "hash")
+}
+
+/// thm-patch.sty:69-99: once thmtools is loaded, its patched `\newtheorem` (which `\declaretheorem` calls, thm-kv.sty
+/// :394-404) runs `\thmt@newtheorem@predefinition` before the theorem is declared, with `\thmt@envname` its name,
+/// `\thmt@thmname` its heading and `\thmt@sibling` the counter it shares, if any (`\ifthmt@hassibling`): thm-listof
+/// records the theorem for `\listoftheorems`, thm-autoref names it for `\autoref` and aliases its counter to the
+/// sibling's (thmtools_sty.rs). Called by `\newtheorem` and `\declaretheorem` only, before [`define_new_theorem`]:
+/// thmtools patches no other definer (llncs/sv `\spnewtheorem`, elsarticle's `\newproof`).
+pub fn thmt_newtheorem_predefinition(
+  thmset: &Tokens,
+  otherthmset: Option<&Tokens>,
+  typ: Option<&Tokens>,
+) -> Result<()> {
+  if !is_defined("\\thmt@newtheorem@predefinition") {
+    return Ok(());
+  }
+  let other = otherthmset
+    .map(|t| ::latexml_core::gullet::expand_as_csname_text(t.clone()).map(|e| e.to_string()))
+    .transpose()?
+    .filter(|s| !s.is_empty());
+  let mut hook = vec![T_CS!("\\def"), T_CS!("\\thmt@envname"), T_BEGIN!()];
+  hook.extend(thmset.clone().unlist());
+  hook.extend([
+    T_END!(),
+    T_CS!("\\def"),
+    T_CS!("\\thmt@thmname"),
+    T_BEGIN!(),
+  ]);
+  hook.extend(typ.cloned().map(Tokens::unlist).unwrap_or_default());
+  hook.push(T_END!());
+  if let Some(other) = other.filter(|_| is_defined("\\thmt@hassiblingtrue")) {
+    hook.extend([
+      T_CS!("\\thmt@hassiblingtrue"),
+      T_CS!("\\def"),
+      T_CS!("\\thmt@sibling"),
+      T_BEGIN!(),
+    ]);
+    hook.extend(Explode!(other));
+    hook.push(T_END!());
+  } else if is_defined("\\thmt@hassiblingfalse") {
+    hook.push(T_CS!("\\thmt@hassiblingfalse"));
+  }
+  hook.push(T_CS!("\\thmt@newtheorem@predefinition"));
+  digest(Tokens::new(hook))?;
+  Ok(())
+}
+
 pub fn define_new_theorem(
   flag: Option<Tokens>,
   thmset: Tokens,
@@ -4152,14 +4353,7 @@ pub fn define_new_theorem(
 ) -> Result<()> {
   let thmset_str = thmset.to_string();
   let classname = clean_class_name(&thmset_str);
-  let listname = {
-    let mut ln = s!("theorem:{thmset_str}");
-    ln.retain(|c| !c.is_whitespace());
-    ln = ln.replace('\'', "prime");
-    ln = ln.replace('?', "question");
-    ln = ln.replace('#', "hash");
-    ln
-  };
+  let listname = theorem_list_name(&thmset_str);
   // The shared counter is a name read through `\csname`, so a macro naming it expands to that name: latex.ltx
   // :17190-17195 `\@othm` tests `\@ifundefined{c@#2}` and defines `\the#1` as `\@nameuse{the#2}`. smfthm.sty:52-56
   // `\gdef\smf@thm{smfthm}` `\newtheorem{theo}[\smf@thm]{\theoname}` (witnesses 1711.11547, 1902.02049, 2108.12000)
@@ -4186,8 +4380,21 @@ pub fn define_new_theorem(
     .unwrap_or_else(|| thmset_str.clone());
   let counter = counter.replace(' ', ".");
 
-  // If counter != thmset, record mapping
+  // If counter != thmset, record mapping: the counter as declared, which `counter_for_type` follows to the counter
+  // stepped (a shared counter's type may share one in turn).
   if counter != thmset_str {
+    // latex.ltx `\@othm` (amsthm's too): a counter with no `\c@` is "No counter defined", an Error that leaves the
+    // theorem undefined; here it is numbered by the counter that type shares, so a Warning (`\newtheorem{remark}
+    // [definition]` over `\newtheorem{definition}[equation]`, no thmtools; guard
+    // `perfect_kernel_batchcounterchain::theorem_sharing_a_counter_no_c_names_warns`).
+    let root = counter_for_type(&counter);
+    if root != counter && !is_defined(&s!("\\c@{counter}")) {
+      Warn!(
+        "undefined",
+        &counter,
+        s!("No counter '{counter}' defined; {thmset_str} is numbered by its counter '{root}'")
+      );
+    }
     AssignMapping!("counter_for_type", &thmset_str => &counter);
     DefMacro!(
       T_CS!(s!("\\the{thmset_str}")),
@@ -4513,8 +4720,10 @@ pub fn define_new_theorem(
   // before_digest
   let before_digest_closure: BeforeDigestClosure = Rc::new(move || {
     use_theorem_style(&thmset_for_before);
-    // A theorem is a `\trivlist` (latex.ltx `\@begintheorem`, amsthm.sty's): it runs `\@trivlist`'s additions.
+    // A theorem is a `\trivlist` (latex.ltx `\@begintheorem`, amsthm.sty's): it runs `\@trivlist`'s additions and
+    // clears the list margins.
     run_trivlist_hook()?;
+    trivlist_registers()?;
     let digested = digest(mouth::tokenize_internal("\\normalfont\\the\\thm@prework"))?;
     Ok(vec![digested])
   });
@@ -5082,6 +5291,19 @@ pub fn set_minipage_width(width: Dimension) -> Result<()> {
   for register in ["\\hsize", "\\textwidth", "\\columnwidth", "\\linewidth"] {
     assign_register(register, rv.clone(), None, Vec::new())?;
   }
+  // (`\@parboxrestore`, latex.ltx:16276-16281: a box in a list starts at its own left edge, its paragraphs unspaced)
+  assign_register(
+    "\\@totalleftmargin",
+    Dimension::new(0).into(),
+    None,
+    Vec::new(),
+  )?;
+  assign_register("\\parskip", Glue::new(0).into(), None, Vec::new())?;
+  // latex.ltx:16325 `\let\@listdepth\@mplistdepth \@mplistdepth\z@`: a list in the box is a first-level one, the
+  // enclosing lists' depth back after the box.
+  if list_depth() != 0 {
+    set_list_depth(0)?;
+  }
   Ok(())
 }
 
@@ -5125,8 +5347,8 @@ pub fn before_float_ex(float_type: &str, preincrement: Option<&str>, double: boo
 /// `double`; :17482, :17556; float.sty's `[H]`, :85), then `reset_float_box`. A sub-float keeps the enclosing `\hsize`;
 /// wrapfig and floatflt set it to their own width (wrapfig.sty:58, floatflt.sty:90), never to `\columnwidth`.
 /// algorithm2e's and listings' floating forms do run `\@float` (algorithm2e.sty:2488-2491, listings.sty:1705-1708) but
-/// start in outer par mode, where `\hsize` is `\columnwidth` already. Not yet `\@parboxrestore`'s `\linewidth\hsize`
-/// (latex.ltx:17483; post-merge).
+/// start in outer par mode, where `\hsize` is `\columnwidth` already. `\@parboxrestore` (:17483) then sets the line:
+/// `\linewidth\hsize`, `\@totalleftmargin\z@`.
 pub fn before_xfloat(float_type: &str, double: bool) -> Result<()> {
   begin_float(float_type, None, double, true, true)?;
   reset_float_box()
@@ -5139,6 +5361,9 @@ fn begin_float(
   xfloat: bool,
 ) -> Result<()> {
   set_aside_pending_caption(float_type);
+  // A sub-float opened in a sub-float leaves the sub-type as it is and steps no counter (caption.sty:325-331
+  // `\@setcaptionsubtype`, the hook's `\caption@stepcounter` at :642 not run); read before `\@captype` is set.
+  let in_subtype = preincrement.is_some() && in_caption_subtype();
   // The boxes open in this float (`begin_caption_box`) end before it does; `after_float` unwinds any whose end an
   // error recovery skipped.
   assign_value(
@@ -5197,6 +5422,16 @@ fn begin_float(
     };
     let dim_val = lookup_dimension(dim_name).unwrap_or_default();
     assign_register("\\hsize", dim_val.into(), None, Vec::new()).ok();
+    // and `\@parboxrestore`'s line and paragraphs (latex.ltx:16276-16281): a float in a list is as wide as the column.
+    assign_register("\\linewidth", dim_val.into(), None, Vec::new()).ok();
+    assign_register(
+      "\\@totalleftmargin",
+      Dimension::new(0).into(),
+      None,
+      Vec::new(),
+    )
+    .ok();
+    assign_register("\\parskip", Glue::new(0).into(), None, Vec::new()).ok();
   }
   // The real line the float's panels are set in rows against (`install_panel_line`), in a float not inside another.
   if !in_float {
@@ -5223,10 +5458,24 @@ fn begin_float(
   } else if typed {
     begin_float_continuation(float_type);
   }
-  if let Some(main_counter) = preincrement {
+  if let Some(main_counter) = preincrement
+    && !in_subtype
+  {
     preincrement_float_counter(float_type, main_counter);
   }
   Ok(())
+}
+/// `\@captype`'s expansion, where it is defined.
+fn current_captype() -> Option<String> {
+  has_meaning(&T_CS!("\\@captype"))
+    .then(|| do_expand(T_CS!("\\@captype")).ok())
+    .flatten()
+    .map(|captype| captype.to_string())
+}
+/// `\@captype` is a sub-type already (`sub…`): the model's `\caption@ifsubtype` (caption.sty:346), the bindings setting
+/// `\@captype`, not caption's `\@subcaptype`.
+pub fn in_caption_subtype() -> bool {
+  current_captype().is_some_and(|captype| captype.trim().starts_with("sub"))
 }
 /// The state value (and the whatsit property `after_float` copies it to) of the real line a float's panels are set in
 /// rows against, and the frame of the float that installed it.
@@ -5277,6 +5526,23 @@ const PANEL_BOX_PAGE: &str = "lx@panel@box@page";
 /// Fig 2, nucl-ex0511052 Fig 13, 2502.05562 Fig 6, astro-ph0205132 (`0.74\columnwidth` pairs in a two-column
 /// `figure*`, one row in the PDF); 1508.01788 Figs 19-22, 1411.5428 Figs 6-7, 2111.05508 (the geometry's width).
 /// OXIDIZED_DESIGN_DIVERGENCES #885.
+/// A list a float's panels are set in (`{adjustwidth}` around them, changepage_sty.rs): their row's line is the list's,
+/// the float's line moved by the list's margins (latex.ltx:15863-15867), put on the float once the list ends
+/// (`\lx@panel@line`). Witnesses 2405.20768 (`{adjustwidth}{-0.3in}{-0.3in}`), 2408.06972 (MDPI's `-\extralength`).
+pub fn list_sets_the_panel_line() -> Result<()> {
+  if let Some(Stored::Dimension(line)) = lookup_value(PANEL_LINE)
+    && lookup_value(PANEL_LINE_FRAME) == lookup_value("lx@float@frame")
+  {
+    let margin = |name: &str| lookup_dimension(name).map_or(0, |d| d.value_of());
+    let moved = line.value_of() - margin("\\leftmargin") - margin("\\rightmargin");
+    let mut tokens = vec![T_CS!("\\lx@panel@line")];
+    tokens.extend(Explode!(&s!("{moved}sp")));
+    tokens.push(T_CS!("\\relax"));
+    push_value("afterGroup", Stored::Tokens(Tokens::new(tokens)))?;
+  }
+  Ok(())
+}
+
 fn install_panel_line(double: bool) {
   let register = |name: &str| lookup_dimension(name).map(|d| d.value_of());
   let (Some(textwidth), Some(columnwidth), Some(hsize)) = (
@@ -5588,6 +5854,23 @@ fn standard_class_one_column(ptsize: u8) -> f64 {
   }
 }
 
+/// The standard classes' list margins (article.cls:322-339, report.cls:397-415, book.cls:424-442 alike), what
+/// `\@list<depth>` gives `\leftmargin` and the kernel `\list` narrows `\linewidth` by (sect06.rs): in ems of the size
+/// file's `\normalsize` (10pt, 10.95pt, cmr12's 12pt, `standard_class_ptsize`), which the binding's own `\normalsize`
+/// (always 10pt) is not. The kernel's registers are latex.ltx's zeros (Perl latex_constructs.pool.ltxml:1690-1702).
+pub fn declare_standard_class_lists(class: &str) -> Result<()> {
+  let size = ["10", "10.95", "12"][usize::from(standard_class_ptsize(class).min(2))];
+  raw_tex(&s!(
+    r"\begingroup\fontsize{{{size}}}{{0pt}}\selectfont
+\if@twocolumn\global\leftmargini2em\else\global\leftmargini2.5em\fi
+\global\leftmargin\leftmargini
+\global\leftmarginii2.2em\global\leftmarginiii1.87em\global\leftmarginiv1.7em
+\if@twocolumn\global\leftmarginv.5em\global\leftmarginvi.5em\else\global\leftmarginv1em\global\leftmarginvi1em\fi
+\global\labelsep.5em\global\labelwidth\leftmargini\global\advance\labelwidth-\labelsep
+\endgroup"
+  ))
+}
+
 /// A standard class (article, report, book) given `twocolumn` (the last declared of `onecolumn`/`twocolumn`) that is
 /// the document's (`is_document_class`) declares its page in two columns (`standard_class_twocolumn_page`): its
 /// `figure` is set against the 229.5pt column, its `figure*` against the 469pt text on letter paper, where the
@@ -5877,9 +6160,7 @@ const LINE_REGISTERS: [&str; 4] = ["\\textwidth", "\\columnwidth", "\\linewidth"
 /// A format is being built (`--init`, a dump): what the panel grid rule records of a document's lengths
 /// (`note_setlength`, `note_length_allocated`) is not recorded, so no dump holds it.
 fn building_a_format() -> bool {
-  static INI_MODE: LazyLock<bool> =
-    LazyLock::new(|| std::env::var_os("LATEXML_INI_MODE").is_some());
-  *INI_MODE || crate::dump_paths::building_format()
+  crate::dump_paths::ini_mode() || crate::dump_paths::building_format()
 }
 
 /// The state value in which a `\setlength` of a length register keeps what it stated (`note_setlength`), by the
@@ -6366,10 +6647,7 @@ const OUTER_PENDING_CAPTION: &str = "lx@float@outer@caption";
 /// minipage of a captioned table: its `\label` named no table). Guard
 /// `perfect_kernel_batch57::nested_float_keeps_the_outer_caption`.
 fn set_aside_pending_caption(float_type: &str) {
-  let enclosing = has_meaning(&T_CS!("\\@captype"))
-    .then(|| do_expand(T_CS!("\\@captype")).ok())
-    .flatten()
-    .map(|captype| captype.to_string());
+  let enclosing = current_captype();
   let mut outer = stored_map!();
   for captype in enclosing.iter().map(String::as_str).chain([float_type]) {
     for part in PENDING_CAPTION_PARTS {
@@ -6431,10 +6709,10 @@ fn unwind_caption_boxes() {
 
 /// The float type a box (`{minipage}`, `\parbox`) begun in a float captions for: `\@captype`, inside a float.
 fn caption_box_type() -> Option<String> {
-  (lookup_bool("lx@in@float") && has_meaning(&T_CS!("\\@captype")))
-    .then(|| do_expand(T_CS!("\\@captype")).ok())
+  lookup_bool("lx@in@float")
+    .then(current_captype)
     .flatten()
-    .map(|captype| captype.to_string().trim().to_string())
+    .map(|captype| captype.trim().to_string())
     .filter(|captype| !captype.is_empty())
 }
 
@@ -6531,8 +6809,8 @@ pub fn end_caption_box(whatsit: &mut Whatsit) -> Result<()> {
 }
 
 /// A sub-float's first opener in its float steps the float's own counter ahead of its caption
-/// (Perl beforeFloat `preincrement`): once per float — not when the last float to close was of this
-/// sub-type (`LAST_FLOATTYPE`, set by `after_float`) or the float's caption is done.
+/// (Perl beforeFloat `preincrement`): once per float — not when the last float to close or step was of this
+/// sub-type (`LAST_FLOATTYPE`, set by `after_float` and here) or the float's caption is done.
 pub fn preincrement_float_counter(float_type: &str, main_counter: &str) {
   let last_type = lookup_value("LAST_FLOATTYPE")
     .map(|s| s.to_string())
@@ -6546,6 +6824,13 @@ pub fn preincrement_float_counter(float_type: &str, main_counter: &str) {
   {
     let prekey = s!("PREINCREMENTED_{main_counter}");
     assign_value(&prekey, props, Some(Scope::Global));
+    // A sub-float still open blocks a second step, as caption steps once per float (caption.sty:639-642); Perl sets
+    // `LAST_FLOATTYPE` only at the close (KNOWN_PERL_ERRORS #324; 2502.06601, 2308.06714, 2403.16442, 2008.08136).
+    assign_value(
+      "LAST_FLOATTYPE",
+      Stored::String(pin(float_type)),
+      Some(Scope::Global),
+    );
   }
 }
 /// Perl: afterFloat (latex_constructs.pool.ltxml L3440-3448)
@@ -8241,7 +8526,9 @@ fn collapse_float(document: &mut Document, float: &mut Node) -> Result<()> {
   let attrs = inner.get_attributes();
   for (name, value) in &attrs {
     // get_attributes() may return the key as "id" (local name) or "xml:id" (prefixed)
-    if name == "xml:id" || name == "id" {
+    // (nor the inner's `IN_PLACE_FLOAT`: a `\captionof` wrapper in an author's float says nothing of where the float
+    // is set, which its own `placement` decides — 2510.09001's `figure*`, 2609.21948's `figure*[h]`)
+    if name == "xml:id" || name == "id" || name == IN_PLACE_FLOAT {
       continue;
     }
     // (nor its panel grid's markup, `annotate_panel_grid`: the float's own is made of its panels, the inner's among
@@ -9982,10 +10269,10 @@ mod sect05;
 pub use sect05::note_title_page_part;
 pub(crate) use sect05::{
   SpeculativeRun, assigned_parts_holding, class_author_reader_body, is_latex_maketitle,
-  keep_class_author_reader, own_maketitle, replay_class_begin_code, replays_class_maketitle,
-  speculative_word_run, tail_reads_ahead, title_page_deposit_tokens, title_page_deposits,
-  title_page_mark, title_page_print_tokens, title_page_probe_run, title_page_reading,
-  title_page_replay_tokens,
+  keep_class_author_reader, no_argument_delimiters, no_argument_value, own_maketitle,
+  replay_class_begin_code, replays_class_maketitle, speculative_text_run, speculative_word_run,
+  tail_reads_ahead, title_page_deposit_tokens, title_page_deposits, title_page_mark,
+  title_page_print_tokens, title_page_probe_run, title_page_reading, title_page_replay_tokens,
 };
 mod reference_math_slots;
 mod sect06;

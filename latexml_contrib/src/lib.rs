@@ -153,6 +153,7 @@ pub mod usenix_sty;
 // ed_sty: consolidated into latexml_package (Perl Package/ed.sty.ltxml)
 pub mod bfhlayout_sty;
 pub mod brief_cls;
+pub mod edpsmath_cls;
 pub mod egpubl_cls;
 pub mod ejpecp_cls;
 pub mod elife_cls;
@@ -340,6 +341,7 @@ pub mod uiucthesis_cls;
 pub mod underscore_ltx_sty;
 pub mod unicode_math_sty;
 pub mod versonotes_sty;
+pub mod vgtc_cls;
 pub mod ws_procl_sty;
 pub mod ws_rv_har_sty;
 pub mod xecjk_sty;
@@ -773,6 +775,7 @@ pub const BINDINGS: &[(&str, &str, BindingLoader)] = &[
   ("doclicense", "sty", doclicense_sty::load_definitions),
   ("cimart", "cls", cimart_cls::load_definitions),
   ("cimento", "cls", cimento_cls::load_definitions),
+  ("vgtc", "cls", vgtc_cls::load_definitions),
   ("vmsta", "cls", vmsta_cls::load_definitions),
   ("webofc", "cls", webofc_cls::load_definitions),
   ("entics", "cls", entics_cls::load_definitions),
@@ -798,6 +801,7 @@ pub const BINDINGS: &[(&str, &str, BindingLoader)] = &[
   ("tac", "cls", tac_cls::load_definitions),
   ("uiucthesis", "cls", uiucthesis_cls::load_definitions),
   ("ecai", "cls", ecai_cls::load_definitions),
+  ("edpsmath", "cls", edpsmath_cls::load_definitions),
   ("egpubl", "cls", egpubl_cls::load_definitions),
   ("ejpecp", "cls", ejpecp_cls::load_definitions),
   ("elife", "cls", elife_cls::load_definitions),

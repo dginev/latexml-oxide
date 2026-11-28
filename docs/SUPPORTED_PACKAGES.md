@@ -31,7 +31,7 @@ still loaded. A class with no binding is read raw under `INCLUDE_CLASSES` (the s
 `localrawclasses`; off under `norawclasses`), else it falls back to OmniBus. A compiled binding is never displaced by
 raw mode.
 
-## Classes (227)
+## Classes (229)
 
 | Name | Kind | Support | Note |
 |---|---|---|---|
@@ -99,6 +99,7 @@ raw mode.
 | `Definitions/mdpi` | `.cls` | contributed | *alias of* `mdpi.cls`; Stub for MDPI journal class (Definitions/mdpi.cls, bundled by users). |
 | `dmtcs-episciences` | `.cls` | contributed | Stub for dmtcs-episciences.cls (Discrete Mathematics & Theoretical Computer Science journal class, Episciences platform). |
 | `ecai` | `.cls` | contributed |  |
+| `edpsmath` | `.cls` | contributed, raw + overrides |  |
 | `egpubl` | `.cls` | contributed | Stub for egpubl.cls (Eurographics conference proceedings). |
 | `ejpecp` | `.cls` | contributed | Stub for ejpecp.cls (Electronic Journal of Probability / Communications in Probability). |
 | `elife` | `.cls` | contributed | Stub for elife.cls (eLife journal class). |
@@ -241,6 +242,7 @@ raw mode.
 | `uiucthesis` | `.cls` | contributed, raw + overrides |  |
 | `uspatent` | `.cls` | contributed, raw + overrides |  |
 | `ut-thesis` | `.cls` | contributed |  |
+| `vgtc` | `.cls` | contributed |  |
 | `vmsta` | `.cls` | contributed |  |
 | `webofc` | `.cls` | contributed |  |
 | `WileyASNA-v1` | `.cls` | contributed |  |
@@ -263,7 +265,7 @@ raw mode.
 | `ws-procs9x6` | `.cls` | contributed | *alias of* `ws-rv9x6.cls` |
 | `ws-rv9x6` | `.cls` | contributed |  |
 
-## Packages (688)
+## Packages (690)
 
 | Name | Kind | Support | Note |
 |---|---|---|---|
@@ -655,6 +657,7 @@ raw mode.
 | `lxtesttemplate` | `.sty` | contributed |  |
 | `makecell` | `.sty` | ported, raw + overrides |  |
 | `makeidx` | `.sty` | ported |  |
+| `manyfoot` | `.sty` | beyond Perl, raw + overrides |  |
 | `marginnote` | `.sty` | ported |  |
 | `marvosym` | `.sty` | ported |  |
 | `mathabx` | `.sty` | ported |  |
@@ -693,6 +696,7 @@ raw mode.
 | `nag` | `.sty` | contributed |  |
 | `nameref` | `.sty` | ported |  |
 | `natbib` | `.sty` | ported |  |
+| `nccfoots` | `.sty` | beyond Perl, raw + overrides |  |
 | `needspace` | `.sty` | contributed, raw + overrides |  |
 | `neurips` | `.sty` | ported |  |
 | `neurips_2019` | `.sty` | ported | *alias of* `neurips.sty` |
@@ -956,7 +960,7 @@ raw mode.
 | `xypic` | `.sty` | ported |  |
 | `yfonts` | `.sty` | ported |  |
 
-## Other binding files (engine pools, encodings, language and font-map files, TeX code files) (108)
+## Other binding files (engine pools, encodings, language and font-map files, TeX code files) (113)
 
 | Name | Kind | Support | Note |
 |---|---|---|---|
@@ -968,6 +972,7 @@ raw mode.
 | `amstex` | `.tex` | ported |  |
 | `applemac` | `.def` | ported, raw + overrides |  |
 | `arabic` | `.ldf` | beyond Perl, raw + overrides | babel-language stubs for `.ldf` files that aren't installed in minimal TeXLive environments. |
+| `ark` | `.fontmap` | beyond Perl |  |
 | `australian` | `.ldf` | beyond Perl, raw + overrides | babel-language stubs for `.ldf` files that aren't installed in minimal TeXLive environments. |
 | `babel` | `.def` | ported, raw + overrides |  |
 | `BibTeX` | `.pool` | ported |  |
@@ -975,12 +980,14 @@ raw mode.
 | `brazilian` | `.ldf` | beyond Perl, raw + overrides | babel-language stubs for `.ldf` files that aren't installed in minimal TeXLive environments. |
 | `british` | `.ldf` | beyond Perl, raw + overrides | babel-language stubs for `.ldf` files that aren't installed in minimal TeXLive environments. |
 | `canadian` | `.ldf` | beyond Perl, raw + overrides | babel-language stubs for `.ldf` files that aren't installed in minimal TeXLive environments. |
+| `ccicons` | `.fontmap` | beyond Perl |  |
 | `cp852` | `.def` | ported, raw + overrides |  |
 | `croatian` | `.ldf` | beyond Perl, raw + overrides | babel-language stubs for `.ldf` files that aren't installed in minimal TeXLive environments. |
 | `csquotes` | `.def` | ported, raw + overrides |  |
 | `czech` | `.ldf` | beyond Perl, raw + overrides | babel-language stubs for `.ldf` files that aren't installed in minimal TeXLive environments. |
 | `diagrams` | `.tex` | contributed |  |
 | `ding` | `.fontmap` | ported |  |
+| `dingbat` | `.fontmap` | beyond Perl |  |
 | `dutch` | `.ldf` | beyond Perl, raw + overrides | babel-language stubs for `.ldf` files that aren't installed in minimal TeXLive environments. |
 | `english` | `.ldf` | beyond Perl, raw + overrides | *alias of* `english.sty` |
 | `epsf` | `.tex` | ported |  |
@@ -1015,6 +1022,8 @@ raw mode.
 | `lmc` | `.fontmap` | beyond Perl |  |
 | `ltluatex` | `.tex` | contributed |  |
 | `ly1` | `.fontmap` | ported |  |
+| `manfnt` | `.fontmap` | beyond Perl |  |
+| `manual` | `.fontmap` | beyond Perl | *alias of* `manfnt.fontmap` |
 | `mssymb` | `.tex` | contributed |  |
 | `newzealand` | `.ldf` | beyond Perl, raw + overrides | babel-language stubs for `.ldf` files that aren't installed in minimal TeXLive environments. |
 | `ngerman` | `.ldf` | beyond Perl |  |

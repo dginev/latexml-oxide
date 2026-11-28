@@ -163,7 +163,21 @@
           <XMath>
             <XMApp>
               <XMTok meaning="times" role="MULOP">⁢</XMTok>
-              <XMTok font="italic" role="UNKNOWN" rpadding="40.6pt">x</XMTok>
+              <XMArg>
+                <XMTok font="italic" role="UNKNOWN">x</XMTok>
+                <XMHint name="hphantom" width="40.6pt">
+                  <XMArg>
+                    <XMTok font="italic" role="UNKNOWN">a</XMTok>
+                    <XMTok font="italic" role="UNKNOWN">b</XMTok>
+                    <XMTok font="italic" role="UNKNOWN">c</XMTok>
+                    <XMTok font="italic" role="UNKNOWN">d</XMTok>
+                    <XMTok font="italic" role="UNKNOWN">e</XMTok>
+                    <XMTok font="italic" role="UNKNOWN">f</XMTok>
+                    <XMTok font="italic" role="UNKNOWN">g</XMTok>
+                    <XMTok font="italic" role="UNKNOWN">h</XMTok>
+                  </XMArg>
+                </XMHint>
+              </XMArg>
               <XMTok font="italic" role="UNKNOWN">y</XMTok>
             </XMApp>
           </XMath>

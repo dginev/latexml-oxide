@@ -1170,7 +1170,236 @@ const BOUNDARY: &[Row] = &[
        xml:id=\"p1.1.1.1\"><td align=\"center\" xml:id=\"p1.1.1.1.1\">k</td></tr></tbody></tabular>]</p>",
     )],
   ),
+  // --- A delimited argument run off the TRUE end of input: Perl's put-back (DG 2026-11-26, EOFPUTBACK). Perl errs ---
+  (
+    "Until: miss at the true end (repro expansion-primitives/until_true_end_puts_back)",
+    "pdflatex 2 `!` (File ended while scanning use of \\x; Emergency stop), no PDF; Perl 1 error (Missing argument \
+     Until:\\stop), \"before []after\"",
+    include_str!(
+      "../../../tools/perfect_kernel/repros/expansion-primitives/until_true_end_puts_back.tex"
+    ),
+    &[],
+    (1, 0),
+    &[UNTIL_STOP],
+    &[("p", "p1.1", r#"<p xml:id="p1.1">before []after</p>"#)],
+  ),
+  (
+    "Until: miss at the true end, the call inside a group (repro \
+     expansion-primitives/until_true_end_puts_back_in_a_group)",
+    "pdflatex 2 `!` (File ended while scanning use of \\x; Emergency stop), no PDF; Perl 1 error (Missing argument \
+     Until:\\stop), \"before <bold>[]after</bold> more\"",
+    include_str!(
+      "../../../tools/perfect_kernel/repros/expansion-primitives/until_true_end_puts_back_in_a_group.tex"
+    ),
+    &[],
+    (1, 0),
+    &[UNTIL_STOP],
+    &[(
+      "p",
+      "p1.1",
+      r#"<p xml:id="p1.1">before <text font="bold" xml:id="p1.1.1">[]after</text> more</p>"#,
+    )],
+  ),
+  (
+    "Until: miss at the true end, the put-back read by the next delimiter (repro \
+     expansion-primitives/until_eof_fatal)",
+    "pdflatex 1 `!` (File ended while scanning use of \\grab); Perl 1 error (Missing argument Until:,), \"[]\"",
+    include_str!("../../../tools/perfect_kernel/repros/expansion-primitives/until_eof_fatal.tex"),
+    &[],
+    (1, 0),
+    &["Error:expected:Until: Missing argument Until:, at end of input"],
+    &[("p", "p1.1", r#"<p xml:id="p1.1">[]</p>"#)],
+  ),
+  (
+    "Until: miss at the true end, a `\\long` macro across paragraphs (repro \
+     parameter-conditional/delimited_argument_at_end_of_input_keeps_the_text_before; the Mouth:EoF shape of the \
+     CorTeX Fatals hep-th9308151, 1911.06585, astro-ph0012068, math-ph0012031, a Fatal before EOFPUTBACK)",
+    "pdflatex 2 `!` (File ended while scanning use of \\grab; Emergency stop), no PDF; Perl 1 error, the three \
+     paragraphs",
+    include_str!(
+      "../../../tools/perfect_kernel/repros/parameter-conditional/delimited_argument_at_end_of_input_keeps_the_text_before.tex"
+    ),
+    &[],
+    (1, 0),
+    &[UNTIL_STOP],
+    &[
+      (
+        "para",
+        "p2",
+        r#"<para xml:id="p2"><p xml:id="p2.1">Before []after.</p></para>"#,
+      ),
+      (
+        "para",
+        "p3",
+        r#"<para xml:id="p3"><p xml:id="p3.1">Second paragraph.</p></para>"#,
+      ),
+    ],
+  ),
+  // --- the same delimited calls, safe side: the delimiter comes, pdflatex clean ---
+  (
+    "Until: delimiter found, in a group too (repro expansion-primitives/until_true_end_safe)",
+    "pdflatex 0 `!`, \"before [after] more [in] end\"; Perl 0 errors",
+    include_str!(
+      "../../../tools/perfect_kernel/repros/expansion-primitives/until_true_end_safe.tex"
+    ),
+    &[],
+    (0, 0),
+    &[],
+    &[(
+      "p",
+      "p1.1",
+      r#"<p xml:id="p1.1">before [after] more <text font="bold" xml:id="p1.1.1">[in]</text> end</p>"#,
+    )],
+  ),
+  // --- every required reader that runs out at the true end errs as Perl's (Parameter.pm:93-97; EOFPUTBACK fix 1) ---
+  (
+    "`{}` misses at the true end, a self-recursive scanner's re-request abandoned (repro \
+     expansion-primitives/undelimited_true_end_recursive_scanner; pgf's `\\pgfutil@switch@@` shape; EOFRUNAWAY)",
+    "pdflatex 3 `!` (File ended while scanning use of \\swend; Emergency stop), no PDF; Perl 101 errors (99 \
+     \"Missing argument {}\", 1 Until:\\mark, 1 Until:\\stop) and Fatal:too_many_errors:100",
+    include_str!(
+      "../../../tools/perfect_kernel/repros/expansion-primitives/undelimited_true_end_recursive_scanner.tex"
+    ),
+    &[],
+    (4, 0),
+    &[
+      r"Error:expected:Until: Missing argument Until:\mark at end of input",
+      r"Error:expected:Until: Missing argument Until:\stop at end of input",
+      "Error:expected:{} Missing argument {} at end of input",
+      r"Error:expected:\par File ended while scanning use of \sw",
+    ],
+    &[("p", "p1.1", r#"<p xml:id="p1.1">before d</p>"#)],
+  ),
+  (
+    "a primitive's `Token` missed at the true end (repro expansion-primitives/token_true_end_single_miss)",
+    "pdflatex 2 `!` (*** job aborted, no legal \\end found; Emergency stop), no PDF; Perl 1 error \"Missing \
+     argument Token\", \"before after \"",
+    include_str!(
+      "../../../tools/perfect_kernel/repros/expansion-primitives/token_true_end_single_miss.tex"
+    ),
+    &[],
+    (1, 0),
+    &["Error:expected:Token Missing argument Token at end of input"],
+    &[("p", "p1.1", r#"<p xml:id="p1.1">before after </p>"#)],
+  ),
+  // --- the readers built on `read_arg` that run out at the true end: `gullet::read_required_arg` (TRUEENDREADERS) ---
+  (
+    "`Semiverbatim` (`\\label`) missed at the true end (repro expansion-primitives/required_reader_true_end_errs)",
+    "pdflatex 3 `!` (File ended while scanning use of \\label; Emergency stop), no PDF; Perl 7 errors, the first \
+     \"Missing argument Semiverbatim\"",
+    include_str!(
+      "../../../tools/perfect_kernel/repros/expansion-primitives/required_reader_true_end_errs.tex"
+    ),
+    &[],
+    (1, 0),
+    &["Error:expected:Semiverbatim Missing argument Semiverbatim at end of input"],
+    &[("p", "p1.1", "<p xml:id=\"p1.1\">before text\n</p>")],
+  ),
+  (
+    "`Undigested` (`\\section`'s title) missed at the true end (repro \
+     expansion-primitives/undigested_reader_true_end_errs)",
+    "pdflatex 2 `!` (Emergency stop, no legal \\end found), no PDF; Perl 1 error \"Missing argument Undigested\"",
+    include_str!(
+      "../../../tools/perfect_kernel/repros/expansion-primitives/undigested_reader_true_end_errs.tex"
+    ),
+    &[],
+    (1, 0),
+    &["Error:expected:Undigested Missing argument Undigested at end of input"],
+    &[
+      ("p", "p1.1", r#"<p xml:id="p1.1">before text</p>"#),
+      ("title", "", r#"<title><tag close=" ">1</tag></title>"#),
+    ],
+  ),
+  (
+    "`HBoxArgContents` (`\\mbox`) missed at the true end (repro expansion-primitives/box_reader_true_end_errs)",
+    "pdflatex 3 `!` (File ended while scanning use of \\mbox; Emergency stop), no PDF; Perl 1 error \"Missing \
+     argument {}\"",
+    include_str!(
+      "../../../tools/perfect_kernel/repros/expansion-primitives/box_reader_true_end_errs.tex"
+    ),
+    &[],
+    (1, 0),
+    &["Error:expected:HBoxArgContents Missing argument HBoxArgContents at end of input"],
+    &[(
+      "p",
+      "p1.1",
+      "<p xml:id=\"p1.1\">before text\n<text xml:id=\"p1.1.1\"/></p>",
+    )],
+  ),
+  // --- the same `{}` and `Token` readers, safe side: every argument present, pdflatex clean ---
+  (
+    "`{}` and `Token` arguments present (repro expansion-primitives/undelimited_and_token_arguments_present_safe)",
+    "pdflatex 0 `!`, \"before [abcd] x after\"; Perl 0 errors",
+    include_str!(
+      "../../../tools/perfect_kernel/repros/expansion-primitives/undelimited_and_token_arguments_present_safe.tex"
+    ),
+    &[],
+    (0, 0),
+    &[],
+    &[("p", "p1.1", r#"<p xml:id="p1.1">before [abcd] x after</p>"#)],
+  ),
+  (
+    "`Semiverbatim`, `Undigested`, `HBoxArgContents`, `SanitizedVerbatim` arguments present (repro \
+     expansion-primitives/required_readers_arguments_present_safe)",
+    "pdflatex 0 `!`, \"before text ?? [?] box\", section 1 \"Sec\"; Perl 0 errors",
+    include_str!(
+      "../../../tools/perfect_kernel/repros/expansion-primitives/required_readers_arguments_present_safe.tex"
+    ),
+    &[],
+    (0, 0),
+    &[],
+    &[
+      (
+        "p",
+        "p1.1",
+        r#"<p xml:id="p1.1">before text  <ref labelref="LABEL:a"/> <cite class="ltx_citemacro_cite">[<bibref bibrefs="x" separator="," yyseparator=","/>]</cite> <text xml:id="p1.1.1">box</text></p>"#,
+      ),
+      ("title", "", r#"<title><tag close=" ">1</tag>Sec</title>"#),
+    ],
+  ),
+  (
+    "`\\label` and `\\mbox` ending an index phrase, an isolated mouth's end: quiet (repro \
+     expansion-primitives/required_readers_isolated_end_safe)",
+    "pdflatex 0 `!` (the phrase is only written to the .idx), \"before text more\"; Perl 2 errors (\"Missing \
+     argument Semiverbatim\", \"Missing argument {}\") TeX does not raise",
+    include_str!(
+      "../../../tools/perfect_kernel/repros/expansion-primitives/required_readers_isolated_end_safe.tex"
+    ),
+    &[],
+    (0, 0),
+    &[],
+    &[(
+      "p",
+      "p1.1",
+      r#"<p xml:id="p1.1">before <indexmark><indexphrase key="a">a</indexphrase></indexmark> text <indexmark><indexphrase key="b">b<text xml:id="p1.1.1"/></indexphrase></indexmark> more</p>"#,
+    )],
+  ),
+  // --- an alignment open at the end of input: its last cell's dropped text is counted (EOFPUTBACK fix 2; the drop
+  // itself stays RED, so the pinned cell `p1.1.1.2.2` is empty) ---
+  (
+    "an alignment open at the end of input drops its last cell, counted (RED \
+     alignment-bindings/alignment_open_at_end_of_input_drops_its_text_red)",
+    "pdflatex 2 `!` (*** job aborted, no legal \\end found; Emergency stop), no PDF; Perl drops the text too \
+     (with `\\end{document}`: 4 errors + 1 warning)",
+    include_str!(
+      "../../../tools/perfect_kernel/repros/alignment-bindings/alignment_open_at_end_of_input_drops_its_text_red.tex"
+    ),
+    &[],
+    (1, 1),
+    &[
+      r"Error:unexpected:\@@tabular Attempt to end mode restricted_horizontal",
+      "Warning:unexpected:alignment An alignment still open at the end of input drops its last cell's text, 5 \
+       word(s): d after one after two",
+    ],
+    &[(
+      "tr",
+      "p1.1.1.2",
+      r#"<tr xml:id="p1.1.1.2"><td align="center" xml:id="p1.1.1.2.1">c</td><td xml:id="p1.1.1.2.2"/></tr>"#,
+    )],
+  ),
 ];
+
+const UNTIL_STOP: &str = r"Error:expected:Until: Missing argument Until:\stop at end of input";
 
 const NINE_M1: &str = "Error:misdefined:[-1] You already have nine parameters";
 

@@ -163,7 +163,7 @@ pub(crate) fn load() -> Result<()> {
     aligning_environment("center", "ltx_centering", document, props)?;
     Ok(())
   }, mode => "internal_vertical",
-  before_digest => { Let!("\\\\", "\\@normalcr"); });
+  before_digest => { Let!("\\\\", "\\@normalcr"); trivlist_registers()?; });
   // HOWEVER, define a plain \center to act like \centering (?)
   DefMacro!("\\center", "\\centering");
   def_macro_noop("\\endcenter")?;
@@ -177,13 +177,13 @@ pub(crate) fn load() -> Result<()> {
     aligning_environment("left", "ltx_align_left", document, props)?;
     Ok(())
   }, mode => "internal_vertical",
-  before_digest => { Let!("\\\\", "\\@normalcr"); });
+  before_digest => { Let!("\\\\", "\\@normalcr"); trivlist_registers()?; });
   DefEnvironment!("{flushright}", sub[document, _args, props] {
     document.maybe_close_element("ltx:p")?; // this starts a new vertical block
     aligning_environment("right", "ltx_align_right", document, props)?;
     Ok(())
   }, mode => "internal_vertical",
-  before_digest => { Let!("\\\\", "\\@normalcr"); });
+  before_digest => { Let!("\\\\", "\\@normalcr"); trivlist_registers()?; });
   // Perl latex_constructs.pool.ltxml L1316-1318: "Redefine these so they work
   // both as environments, and as single commands". The bare `\flushleft` /
   // `\flushright` commands (without matching `\end...`) are used as
@@ -208,7 +208,7 @@ pub(crate) fn load() -> Result<()> {
   // Perl: setupAligningContext saves [node, node.lastChild] to ALIGNING_NODE.
   // applyAligningContext then only applies class to children AFTER the saved lastChild.
   // `\centering`/`\raggedright`/`\raggedleft` are MACROS in latex.ltx
-  // (`\def\centering{\let\\\@centercr …}`, :16419-16433) — expandable — over
+  // (`\DeclareRobustCommand\centering{\let\\\@centercr …}`, :15409-15423) — expandable — over
   // constructor cores. That matters for expl3's V-type expansion:
   // `\__exp_eval_register:N` (expl3-code.tex:2507-2517) tells a register
   // from a macro with `\exp_after:wN\if_meaning:w\exp_not:N #1 #1`, so a
@@ -218,9 +218,12 @@ pub(crate) fn load() -> Result<()> {
   // \the" (bfh-ci letter, SFSesim, makelabels ×2, scrlttr2copy; Perl's
   // constructors fail identically, pool:1237-1240).
   // Each lets `\\` be the kernel's newline first, as latex.ltx's `\let\\\@centercr` (`{center}` above; hep-ph9607435).
-  DefMacro!("\\centering", "\\let\\\\\\@normalcr\\lx@do@centering");
-  DefMacro!("\\raggedright", "\\let\\\\\\@normalcr\\lx@do@raggedright");
-  DefMacro!("\\raggedleft", "\\let\\\\\\@normalcr\\lx@do@raggedleft");
+  // Robust, as latex.ltx's `\DeclareRobustCommand`s (TL 2025 :15409-15423): an alignment cell's peek for `\omit`
+  // (tex.web §785/§791, "non-blank non-call token") stops at the `\protect`, so siunitx's `S` cell collector reads
+  // `\centering` whole, not its `\let` and then the `\\` that ends the row (2110.03080, 2203.16677).
+  DefMacro!("\\centering", "\\let\\\\\\@normalcr\\lx@do@centering", robust => true);
+  DefMacro!("\\raggedright", "\\let\\\\\\@normalcr\\lx@do@raggedright", robust => true);
+  DefMacro!("\\raggedleft", "\\let\\\\\\@normalcr\\lx@do@raggedleft", robust => true);
   // Each reverts to the user's macro, as Perl's constructors of that name (pool:1237-1240; 1312.5886, 2008.09739,
   // 2107.14385).
   DefConstructor!("\\lx@do@centering", sub[doc,_args] {
@@ -296,16 +299,21 @@ pub(crate) fn load() -> Result<()> {
   Let!("\\@block@cr", "\\lx@newline");
   // Perl `<ltx:quote>#body</ltx:quote>` (and `role='verse'`), its end acting on the quote it opened
   // (`quote_environment`).
-  // Each is a `\list` in latex.ltx, so it runs `\@trivlist`'s additions (`\lx@trivlist@hook`, below).
+  // Each is a `\list` in latex.ltx, so it runs `\@trivlist`'s additions (`\lx@trivlist@hook`, below) and sets the
+  // list's registers with its own setup (article.cls:389-408, `quote_list`).
   DefEnvironment!("{quote}", sub[document, _args, props] {
     quote_environment(document, props, None)
-  }, before_digest => { run_trivlist_hook()?; }, mode => "internal_vertical");
+  }, before_digest => { quote_list(r"\rightmargin\leftmargin")?; }, mode => "internal_vertical");
   DefEnvironment!("{quotation}", sub[document, _args, props] {
     quote_environment(document, props, None)
-  }, before_digest => { run_trivlist_hook()?; }, mode => "internal_vertical");
+  }, before_digest => {
+    quote_list(r"\listparindent1.5em\itemindent\listparindent\rightmargin\leftmargin\parsep\z@\@plus\p@")?;
+  }, mode => "internal_vertical");
   DefEnvironment!("{verse}", sub[document, _args, props] {
     quote_environment(document, props, Some("verse"))
-  }, before_digest => { run_trivlist_hook()?; }, mode => "internal_vertical");
+  }, before_digest => {
+    quote_list(r"\itemsep\z@\itemindent-1.5em\listparindent\itemindent\rightmargin\leftmargin\advance\leftmargin1.5em")?;
+  }, mode => "internal_vertical");
 
   //======================================================================
   // C.6.2 List-Making environments
@@ -369,8 +377,8 @@ pub(crate) fn load() -> Result<()> {
     }
   });
 
-  // Perl: latex_constructs.pool.ltxml L1560
-  DefMacro!("\\@mklab{}", "\\hfil #1");
+  // Perl: latex_constructs.pool.ltxml L1509. Not `\long` (latex.ltx:15963), as `\list` below.
+  DefMacro!("\\@mklab{}", "\\hfil #1", short => true);
 
   // id, but NO refnum (et.al) attributes on itemize \\item ...
   // unless the optional tag argument was given!
@@ -586,11 +594,13 @@ pub(crate) fn load() -> Result<()> {
   def_macro_noop("\\the@descvi")?;
   // These hookup latexml"s numbering to normal latex"s
   // Umm.... but they"re not normally used, since \item usually gets an argument!
-  DefMacro!("\\descriptionlabel{}", "\\normalfont\\bfseries #1");
-  DefMacro!("\\fnum@@desci", "{\\descriptionlabel{}}");
-  DefMacro!("\\fnum@@descii", "{\\descriptionlabel{}}");
-  DefMacro!("\\fnum@@desciii", "{\\descriptionlabel{}}");
-  DefMacro!("\\fnum@@desciv", "{\\descriptionlabel{}}");
+  // article.cls:364's `\hspace\labelsep` (Perl :1619 drops it), cancelled in the label box, as `\@item` cancels it
+  // (`net_label_labelsep`); a bare `\item`'s label is boxed too (Perl :1620-1623 `{\descriptionlabel{}}`).
+  DefMacro!("\\descriptionlabel{}", "\\hspace\\labelsep\\normalfont\\bfseries #1");
+  DefMacro!("\\fnum@@desci", r"{\lx@item@labelbox{\descriptionlabel{}}}");
+  DefMacro!("\\fnum@@descii", r"{\lx@item@labelbox{\descriptionlabel{}}}");
+  DefMacro!("\\fnum@@desciii", r"{\lx@item@labelbox{\descriptionlabel{}}}");
+  DefMacro!("\\fnum@@desciv", r"{\lx@item@labelbox{\descriptionlabel{}}}");
 
   DefMacro!("\\desctyperefname", "\\lx@latin@name{item}");
 
@@ -629,10 +639,11 @@ pub(crate) fn load() -> Result<()> {
   // it (`\lx@trivlist@setup` below reads `\@listctr`). OXIDIZED_DESIGN #254;
   // guards `perfect_kernel_batch56::{raw_halign_list_keeps_its_own_item,
   // list_setup_counter_value_survives_into_the_items}` and
-  // tests/structure/itemize.tex.
+  // tests/structure/itemize.tex. Not `\long`, as `\list` below.
   DefMacro!(
     "\\usecounter{}",
-    r"\@nmbrlisttrue\def\@listctr{#1}\setcounter{#1}\z@"
+    r"\@nmbrlisttrue\def\@listctr{#1}\setcounter{#1}\z@",
+    short => true
   );
 
   // `\@listdepth` accounting mirrors latex.ltx:15852 (`\list` … `\global
@@ -653,9 +664,37 @@ pub(crate) fn load() -> Result<()> {
   // called `\usecounter{}` itself for the unnumbered case and let the numbered
   // case's `\usecounter` start the list from inside `#2`).
   // The label is kept in `\@itemlabel` (latex.ltx:15858), which `\@trivlist` makes the items' label below.
+  // Its registers as latex.ltx sets them (:15854-15857, :15863-15867): `\@list<depth>` and the setup body give the
+  // margins, which narrow `\linewidth` after `\@trivlist` (`\lx@list@margins`; not :15864's `\parindent\listparindent`,
+  // which would mark every item's paragraphs `ltx_noindent`, tex_paragraph.rs). Perl's `\list`
+  // (latex_constructs.pool.ltxml:1649) sets none, so a `width=\linewidth` graphic in a list took the text's width.
+  // OXIDIZED_DESIGN_DIVERGENCES #29.
+  // `\def\list#1#2` is not `\long`: a `\par` argument ends the call, "Paragraph ended before \list was complete"
+  // (tex.web §392), so a stray `\list` and a blank line after `\begin{thebibliography}` open no list (1310.5566: every
+  // entry nested in it; Perl nests too). Guard `perfect_kernel_batchlistshort::list_macro_arguments_end_at_a_paragraph`.
   DefMacro!(
     r"\list{}{}",
-    r"\global\advance\@listdepth\@ne\def\@itemlabel{#1}\let\@listctr\@empty\@nmbrlistfalse#2\@trivlist"
+    r"\global\advance\@listdepth\@ne\lx@list@params\def\@itemlabel{#1}\let\@listctr\@empty\@nmbrlistfalse#2\relax\@trivlist\lx@list@margins",
+    short => true
+  );
+  // latex.ltx:15854-15859: `\@list<depth>`, then `\let\makelabel\@mklab`, so neither a class's `\@list<depth>` label
+  // (tlp.cls `\makeRLlabel`, 1210.0368) nor an enclosing list's reaches the items; identity, as `\@mklab`'s `\hfil`
+  // would lead the tag.
+  DefMacro!(
+    r"\lx@list@params",
+    r"\rightmargin\z@\listparindent\z@\itemindent\z@\csname @list\romannumeral\the\@listdepth\endcsname\let\makelabel\@firstofone"
+  );
+  DefMacro!(
+    r"\lx@list@margins",
+    r"\parskip\parsep\advance\linewidth-\rightmargin\advance\linewidth-\leftmargin\advance\@totalleftmargin\leftmargin"
+  );
+  // (`list_sets_the_panel_line`)
+  DefPrimitive!("\\lx@panel@line Dimension", sub[(line)] {
+    assign_value(PANEL_LINE, Stored::Dimension(line), Some(Scope::Local));
+  });
+  DefMacro!(
+    r"\lx@trivlist@margins",
+    r"\parsep\parskip\labelwidth\z@\leftmargin\z@\itemindent\z@"
   );
   DefMacro!("\\endlist", r"\global\advance\@listdepth\m@ne\endlx@list");
 
@@ -918,9 +957,31 @@ pub(crate) fn load() -> Result<()> {
   DefMacro!("\\lx@trivlist@hook", "");
   DefMacro!(
     "\\@trivlist",
-    r"\lx@trivlist@setup\lx@list\expandafter\def\csname fnum@\@listctr\endcsname{\@itemlabel}",
+    r"\lx@trivlist@setup\lx@list\lx@list@fnum",
     locked => true
   );
+  // `\def\fnum@<\@listctr>{\@itemlabel}`; a label that is the author's own `\fnum@<\@listctr>` calls the author's
+  // meaning (`define_item_fnum`: cond-mat9505034's `\list{\fnum@figcaption}{\usecounter{figcaption}}` expanded
+  // into itself, a Fatal).
+  DefMacro!("\\lx@list@fnum", sub[_args] {
+    let counter = Expand!(T_CS!("\\@listctr")).to_string();
+    let label = match lookup_definition(&T_CS!("\\@itemlabel"))?.as_ref().and_then(|d| d.get_expansion()) {
+      Some(ExpansionBody::Tokens(body)) if label_calls_fnum(&counter, body.unlist_ref()) => body.clone().unlist(),
+      _ => vec![T_CS!("\\@itemlabel")],
+    };
+    let mut boxed = vec![T_CS!("\\lx@item@labelbox"), T_BEGIN!()];
+    boxed.extend(label);
+    boxed.push(T_END!());
+    Tokens::new(define_item_fnum(&counter, boxed))
+  });
+  // latex.ltx:16028-16039 `\@item`'s label box: `\makelabel{…}` set in a group (`\sbox\@tempboxa`), then after
+  // `\hskip-\labelsep`, against which its leading glue nets (`net_label_labelsep`; 1508.03599, 2605.07451).
+  DefPrimitive!("\\lx@item@labelbox{}", sub[(label)] {
+    let mut grouped = vec![T_BEGIN!()];
+    grouped.extend(label.unlist());
+    grouped.push(T_END!());
+    net_label_labelsep(digest(Tokens::new(grouped))?.unlist())
+  });
   DefMacro!("\\trivlist@item", "\\preitem@par\\trivlist@item@");
   DefConstructor!("\\trivlist@item@ OptionalUndigested",
     "<ltx:item xml:id='#id' itemsep='#itemsep'><ltx:tags><ltx:tag>#tag</ltx:tag></ltx:tags>",
@@ -935,10 +996,10 @@ pub(crate) fn load() -> Result<()> {
         // The label is typeset as written (latex.ltx `\@item` → `\makelabel{#1}`), never expanded first: Perl's
         // full `Expand` (latex_constructs.pool.ltxml:1669-1672) left the raw kernel `\textbf`'s font commands a
         // nameless `\def` ("Missing control sequence inserted"; webquiz.tex:50 `\item[\hskip\labelsep\textbf{#1}]`).
-        // It is set in a group, as latex.ltx sets it in a box (latex.ltx:16028 `\sbox\@tempboxa{\makelabel{#1}}`): a
+        // It is set in a group, as latex.ltx sets it in a box (`\lx@item@labelbox`, latex.ltx:16028): a
         // font or colour switch or a local `\def` in it (`\item[\scshape Proof.]`) ends with the label, never reaching
         // the item's text, while a `\gdef` or a counter step persists (2605.27137, 2605.03300).
-        let mut label = vec![T_BEGIN!()];
+        let mut label = vec![T_CS!("\\lx@item@labelbox"), T_BEGIN!()];
         label.extend(tag_tokens.clone().unlist());
         label.push(T_END!());
         props.insert("tag", digest(Tokens::new(label))?.into());
@@ -1165,6 +1226,15 @@ fn close_trivlists_from(document: &mut Document, level: usize) -> Result<()> {
     document.maybe_close_node(&list)?;
   }
   Ok(())
+}
+
+/// The `\list` a `{quote}`, `{quotation}` or `{verse}` is in latex.ltx (article.cls:389-408): `\@trivlist`'s additions,
+/// `\@listdepth` stepped, and the list's registers with `setup` (`begin_list_registers`), the line narrowed by both margins.
+fn quote_list(setup: &'static str) -> Result<()> {
+  run_trivlist_hook()?;
+  step_list_depth()?;
+  begin_list_registers(TokenizeInternal!(setup).unlist())?;
+  end_list_registers()
 }
 
 /// `{quote}`, `{quotation}`, `{verse}`: Perl's `<ltx:quote>#body</ltx:quote>` (`role='verse'` for a verse,

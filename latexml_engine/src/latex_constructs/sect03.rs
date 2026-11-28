@@ -183,9 +183,12 @@ pub(crate) fn load() -> Result<()> {
   // `\@footnotetext` patch does (setspace.sty:442-480; LaTeX's `\footnotesize` is not applied — notes
   // keep the surrounding size).
   def_macro_noop("\\lx@note@reset")?;
+  // The note's line (latex.ltx:17661-17663 `\@footnotetext`, :16394 `\@mpfootnotetext`: `\hsize\columnwidth
+  // \@parboxrestore`, :16278-16281): a footnote in a list is as wide as the column, its paragraphs unspaced.
+  DefMacro!("\\lx@note@line", r"\hsize\columnwidth\linewidth\hsize\@totalleftmargin\z@\parskip\z@skip");
   def_macro_noop("\\ext@footnote")?;
   DefConstructor!("\\lx@note[]{} OptionalUndigested {}",
-  "^<ltx:note role='#role' mark='#mark' _fnvalue='#fnvalue' _fngiven='#fngiven' _fncounted='#fncounted' _markunknown='#markunknown' xml:id='#id' inlist='#list'>#tags#4</ltx:note>",
+  "^<ltx:note role='#role' mark='#mark' _fnvalue='#fnvalue' _fngiven='#fngiven' _fncounted='#fncounted' _fnseries='#fnseries' _markunknown='#markunknown' xml:id='#id' inlist='#list'>#tags#4</ltx:note>",
   // Perl #2798: footnotes are inline blocks — internal_vertical, no leaveHorizontal.
   mode         => "inline_internal_vertical",
   sizer        => sub[whatsit] { note_size_in_line(whatsit) },
@@ -193,8 +196,10 @@ pub(crate) fn load() -> Result<()> {
   // line break `\@normalcr` whatever the surrounding `\\` is: a note in a `p` cell or a longtable caption row
   // (2201.11330's `\caption{…}\footnote{… seconds.\\ calls: …}` in {xltabular}) ended the row there, the table lost.
   before_digest => {
+    take_note_series()?;
     neutralize_font();
     Let!("\\\\", "\\@normalcr");
+    digest(Tokens!(T_CS!("\\lx@note@line")))?;
     digest(Tokens!(T_CS!("\\lx@note@reset")))?; },
   properties   => sub [args] {
     let arg1 = args[0].as_ref();
@@ -212,8 +217,9 @@ pub(crate) fn load() -> Result<()> {
   reversion => "");
 
   DefConstructor!("\\lx@notemark[]{} OptionalUndigested",
-  "^<ltx:note role='#role' mark='#mark' _fnvalue='#fnvalue' _fngiven='#fngiven' _fncounted='#fncounted' _markunknown='#markunknown' xml:id='#id' inlist='#list'>#tags</ltx:note>",
+  "^<ltx:note role='#role' mark='#mark' _fnvalue='#fnvalue' _fngiven='#fngiven' _fncounted='#fncounted' _fnseries='#fnseries' _markunknown='#markunknown' xml:id='#id' inlist='#list'>#tags</ltx:note>",
   mode       => "text", enter_horizontal => true,
+  before_digest => { take_note_series()?; },
   sizer => sub[whatsit] { note_size_in_line(whatsit) },
   // In a class's title block the marks are its own (`enter_title_footnotes`, as the field begins); `[<n>]` is
   // `\thefootnote` at `<n>` (`numbered_footnote_mark`, latex.ltx:17678-17682); an unknown one none
@@ -248,12 +254,14 @@ pub(crate) fn load() -> Result<()> {
   // most of the 79-paper math-mode-first cluster (SHARED-FAILURE
   // classification in SYNC_STATUS — this is the surpass-Perl path).
   DefConstructor!("\\lx@notetext OptionalSemiverbatim {} OptionalUndigested {}",
-  "^<ltx:note role='#role' mark='#mark' _fnvalue='#fnvalue' _fngiven='#fngiven' _fncounted='#fncounted' _markunknown='#markunknown' xml:id='#id'>#4</ltx:note>",
+  "^<ltx:note role='#role' mark='#mark' _fnvalue='#fnvalue' _fngiven='#fngiven' _fncounted='#fncounted' _fnseries='#fnseries' _markunknown='#markunknown' xml:id='#id'>#4</ltx:note>",
   // Perl #2798: footnote text is an inline block — internal_vertical, no leaveHorizontal.
   mode       => "inline_internal_vertical",
   sizer      => sub[_whatsit] { Ok(out_of_line_size()) },
   before_digest => {
+    take_note_series()?;
     Let!("\\\\", "\\@normalcr"); // (`\@parboxrestore`, as `\lx@note`'s)
+    digest(Tokens!(T_CS!("\\lx@note@line")))?;
     digest(Tokens!(T_CS!("\\lx@note@reset")))?;
   },
   properties => sub [args] {
@@ -282,12 +290,14 @@ pub(crate) fn load() -> Result<()> {
   reversion => "");
 
   DefConstructor!("\\lx@note@live OptionalSemiverbatim {} OptionalUndigested",
-  "^<ltx:note role='#role' mark='#mark' _fnvalue='#fnvalue' _fngiven='#fngiven' _fncounted='#fncounted' xml:id='#id' inlist='#list'>#tags#body</ltx:note>",
+  "^<ltx:note role='#role' mark='#mark' _fnvalue='#fnvalue' _fngiven='#fngiven' _fncounted='#fncounted' _fnseries='#fnseries' xml:id='#id' inlist='#list'>#tags#body</ltx:note>",
   sizer => sub[whatsit] { note_size_in_line(whatsit) },
   before_digest => {
+    take_note_series()?;
     neutralize_font();
     begin_mode("inline_internal_vertical")?;
     Let!("\\\\", "\\@normalcr"); // (`\@parboxrestore`, as `\lx@note`'s)
+    digest(Tokens!(T_CS!("\\lx@note@line")))?;
     digest(Tokens!(T_CS!("\\lx@note@reset")))?;
   },
   properties   => sub [args] {
@@ -306,12 +316,14 @@ pub(crate) fn load() -> Result<()> {
   reversion => "");
 
   DefConstructor!("\\lx@notetext@live OptionalSemiverbatim {} OptionalUndigested",
-  "^<ltx:note role='#role' mark='#mark' _fnvalue='#fnvalue' _fngiven='#fngiven' _fncounted='#fncounted' xml:id='#id'>#body</ltx:note>",
+  "^<ltx:note role='#role' mark='#mark' _fnvalue='#fnvalue' _fngiven='#fngiven' _fncounted='#fncounted' _fnseries='#fnseries' xml:id='#id'>#body</ltx:note>",
   sizer => sub[_whatsit] { Ok(out_of_line_size()) },
   before_digest => {
+    take_note_series()?;
     neutralize_font();
     begin_mode("inline_internal_vertical")?;
     Let!("\\\\", "\\@normalcr"); // (`\@parboxrestore`, as `\lx@note`'s)
+    digest(Tokens!(T_CS!("\\lx@note@line")))?;
     digest(Tokens!(T_CS!("\\lx@note@reset")))?;
   },
   properties => sub [args] {

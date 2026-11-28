@@ -31,8 +31,9 @@ The live worklists and the ship contract.
 
 | Doc | What it is |
 |-----|------------|
-| [`GOAL_v_0_8_1.md`](GOAL_v_0_8_1.md) | The current goal: the planned tasks of SYNC_STATUS on `int/towards_v0_8_1`, then the open issues and PRs; the two release timelines, the order of work, what "solved" means and the bar for merging. |
+| [`GOAL_v_0_8_1.md`](GOAL_v_0_8_1.md) | The current goal: the planned tasks of SYNC_STATUS, one PR each against `main` since `int/towards_v0_8_1` merged (2026-11-28), then the open issues and PRs; the two release timelines, the order of work, what "solved" means and the bar for merging. |
 | [`SYNC_STATUS.md`](SYNC_STATUS.md) | **The actionable worklist for both targets**, the single list of planned work (one line per task, the Bruce Miller Q&A rows QA01-QA93 included), then Rust error fixes, current status, standing policies and stable reference. Only the main session edits it. Closed history moves to the month's [`archive/SYNC_SESSIONS_YYYY-MM.md`](archive/SYNC_SESSIONS_2026-11.md). |
+| [`LONG_TAIL.md`](LONG_TAIL.md) | The arXiv long tail, v0.8.2 and later (DG 2026-11-23): every task affecting fewer than 200 arXiv papers, or synthetic-only, moved out of SYNC_STATUS; same bullet format and ids. |
 | [`perfect_kernel/MANUAL_REGRESSIONS.md`](perfect_kernel/MANUAL_REGRESSIONS.md) | Every regression on the TeX Live manuals since sweep #149, with clusters, first errors and how to re-measure; goal met, residual rows in SYNC_STATUS. |
 | [`perfect_kernel/OPEN_ROWS.md`](perfect_kernel/OPEN_ROWS.md) | The detail behind SYNC_STATUS rows: corpus triage quick wins, RED repros without a row elsewhere, the fidelity audit, open residuals from archived batches. Read it when a row points here, or before filing a residual. |
 | [`perfect_kernel/SILENT_LOSS_INVENTORY.md`](perfect_kernel/SILENT_LOSS_INVENTORY.md) | **Living worklist:** every open loss of authored content or markup with 0 errors (numbered items, frontmatter residuals, float and caption residuals), one section per row. |
@@ -44,6 +45,7 @@ The live worklists and the ship contract.
 | [`parity/DEFERRED_FAMILIES.md`](parity/DEFERRED_FAMILIES.md) | Parked deep families (`.bst`, xy-pic, mode-frame, …); several say "do NOT start". |
 | [`release/RELEASE_CRITERIA.md`](release/RELEASE_CRITERIA.md) | What must be true before a public 1.0: gates, binary-size budget, portability, license audit, tail-latency and RSS signals. |
 | [`release/RELEASING.md`](release/RELEASING.md) | The tag-driven release procedure and the self-contained-binary requirement. |
+| [`release/CHANGES_v0.8.1.md`](release/CHANGES_v0.8.1.md) | Every change since 0.8.0 with its guards and design references; a pull request adds its entry here. |
 | [`release/CHANGES_v0.8.0.md`](release/CHANGES_v0.8.0.md) | Every change in 0.8.0 with its guards and design references, and the 199 new bindings; [`CHANGELOG.md`](../CHANGELOG.md) holds the release summary. |
 | [`release/CRATES_IO_PUBLISH.md`](release/CRATES_IO_PUBLISH.md) | Publishing to crates.io and docs.rs: the bottom-up publish order, the per-release checklist, the durable traps (10 MiB cap, never an `-rc`), the `latexml::api` entry point. |
 | [`release/CODE_SIGNING_POLICY.md`](release/CODE_SIGNING_POLICY.md) | Windows code signing: status (unsigned), the Microsoft Store plan, roles, privacy, system changes (issue 775). |

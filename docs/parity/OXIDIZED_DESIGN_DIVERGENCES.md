@@ -19,7 +19,7 @@
 > port-bug fix (→ SYNC "Rust Error Fixes"), a gap or residual list (→ SYNC row R), a math-parse divergence (→ `docs/math/OXIDIZED_DESIGN_MATH.md`).
 > A WORKAROUND entry must name the principled mechanism that would replace it and open a SYNC row for it. Entry shape: rule · Perl ref · TeX
 > source:line · sub-rules as bullets · witnesses · guards · upstream status; no batch history (git keeps it); about 60 lines at most. OD
-> numbers are permanent anchors (cited from code): never renumber; a moved entry leaves a one-line stub. Next free number: **#1135** (2026-11-21; allocate at integration with `tools/perfect_kernel/next_entry_numbers.sh`, which also counts the numbers every open PR's head holds and flags a number two branches define as `CLASH`; `--local-only` reads the working tree alone).
+> numbers are permanent anchors (cited from code): never renumber; a moved entry leaves a one-line stub. Next free number: **#1138** (2026-11-23; allocate at integration with `tools/perfect_kernel/next_entry_numbers.sh`, which also counts the numbers every open PR's head holds and flags a number two branches define as `CLASH`; `--local-only` reads the working tree alone).
 
 ---
 
@@ -248,7 +248,12 @@ file's bytes (paired with the graphicx `options=` string), not by
 source path. Byte-identical sources with the same options produce a
 single conversion job and a single output file in the bundle; every
 `<ltx:graphics>` node that resolved to that content references the
-shared dest.
+shared dest. A copy that keeps its source-relative path (Perl
+`Post/Graphics.pm` L289-300) is the exception: it names its own file,
+as Perl's does, and shares none; if another source already owns that
+path, it falls back to a generated `xN` name and then shares by
+content like any other copy (`resource_cache.rs` `place`, #1157; guard
+`batchfix995_sitedirectory_keeps_the_relative_image_path`).
 
 **Perl behavior:** `LaTeXML::Post::Graphics::process` walks
 `<ltx:graphics>` nodes serially and calls
@@ -528,7 +533,7 @@ Font-Selection residual 9): it is a macro that expands to nothing, so it makes n
 
 ### 28. → KNOWN_PERL_ERRORS #1250 (Bib-section title = leading balanced group, not all trailing tokens)
 
-### 29. A box's text width is the width it declares, as the kernel's `\@parboxrestore` sets it — `\hsize`, `\columnwidth` and `\linewidth` inside, the declared width on the element (Perl: the trio without `\linewidth`; wrapfig's width discarded) — absorbs #42
+### 29. A box's text width is the width it declares, as the kernel's `\@parboxrestore` sets it — `\hsize`, `\columnwidth` and `\linewidth` inside, the declared width on the element — and a list's line is narrowed by its margins, as `\list` narrows it (Perl: the trio without `\linewidth`; wrapfig's width discarded; no list margins) — absorbs #42
 
 **Rule.** Inside a minipage, a `\parbox`, a `p`/`m`/`b` cell and a wrap float, `\linewidth` is the box's `\hsize`, as
 latex.ltx's `\@iiiminipage`/`\@iiiparbox`/`\@startpbox` reach it through `\@parboxrestore`/`\@arrayparboxrestore`
@@ -557,6 +562,44 @@ trio), its `\@parboxrestore` is `Tokens()`, a `p` cell sets `\hsize` alone (TeX_
   `\hsize`/`\columnwidth`/`\linewidth` in `after_digest_begin` (wrapfig's `\hsize<width>` + `\@parboxrestore`), leaving
   `\textwidth` (the `@width` percentage is of the outer one): 2603.23669 Figure 3 (`0.296\textwidth` around a 512px tikz
   image, 479px → 141px; Perl full width too, SHARED-FAILURE). Guard `cluster_sizing::wrapfig_inner_linewidth`.
+- **Lists** (QA14 K2): a list sets latex.ltx:15848-15869 `\list`'s registers — `\rightmargin`, `\listparindent`,
+  `\itemindent` cleared, `\@list<depth>` (size10.clo:216-249) and the setup body run (`\lx@list@params`), then
+  `\parskip\parsep` and `\linewidth`/`\@totalleftmargin` moved by `\leftmargin` and `\rightmargin` (`\lx@list@margins`) —
+  in the kernel `\list`, in `begin_itemize` for itemize/enumerate/description (article.cls:360's description setup,
+  enumitem's stated `leftmargin`/`rightmargin`), in `{quote}`/`{quotation}`/`{verse}` (article.cls:389-408) and in
+  changepage's `{adjustwidth}` (#341); a `\trivlist` (center, flushleft, flushright, theorem, proof) clears the margins
+  (:15903-15910). The standard classes set `\leftmargini`..`\leftmarginvi`, `\labelsep` and `\labelwidth`
+  (article.cls:322-339, report.cls:397-415, book.cls:424-442) in ems of the size file's `\normalsize`
+  (`declare_standard_class_lists`); the kernel's registers stay latex.ltx's zeros. Inside a list, a footnote
+  (`\@footnotetext`, :17661-17663), an `\@xfloat` float (:17482-17483), a minipage (its lists first-level ones, :16325
+  `\@mplistdepth`) and a `p` cell set their own line and `\@totalleftmargin\z@`, a footnote and a `p` cell also
+  `\parskip\z@skip` (:16278). An item's label box nets its leading glue against `\labelsep` (`net_label_labelsep`,
+  `\lx@item@labelbox`): :16028-16039 `\@item` sets the box after `\hskip-\labelsep`, so of the skips and kerns a label
+  opens with, an `\unhbox`ed box's too (:17206 `\@begintheorem`, syntax.sty:244), `max(0, sum - \labelsep)` stays and a
+  trailing `\labelsep` stays, on every label path (`\item[…]`, a `\list` label, a trivlist item, the typerefnum);
+  1508.03599 (10pt kept), 2605.07451 (none). The binding's `\descriptionlabel` opens with article.cls:364's
+  `\hspace\labelsep` (amsart.cls:933's too; Perl latex_constructs.pool.ltxml:1619 and ams_support.sty.ltxml:177 drop
+  it); a skip of exactly `\labelsep` in the run is the one cancelled, the label's own glue kept as written (`~`,
+  `\quad`). `\makelabel` is reset after `\@list<depth>` (:15859, in `\lx@list@params`; identity, as `\@mklab`'s `\hfil`
+  would lead the tag), then the list's setup sets its own: an itemize's or enumerate's (:16061, :16072), a
+  description's `\descriptionlabel` (article.cls:362; enumitem.sty:1470, a `\newlist{…}{description}` too, but not
+  one with a `font`/`format`, which enumitem sets inside the label, :1474-1480, and ours around it; 1809.03101). So
+  neither a class's `\@list<depth>` label (tlp.cls `\makeRLlabel`, 1210.0368) nor an enclosing description's (a
+  paralist `{compactenum}`, 1406.1992; a kernel `\list`) nor a document's global `\makelabel` labels the items; an
+  inline list, which opens no `\list`, resets it in `begin_itemize`. Perl's `\list` resets none. A label that is only glue narrower than `\labelsep` (`\item[~]`) prints
+  no `<tag>` in a list whose label is not a description's (Perl: `<tag> </tag>`).
+  enumitem's `wide`/`fullwidth` set `\leftmargin\z@` (enumitem.sty:745-758), one reading with a stated `leftmargin`
+  for the setup and the CSS (`stated_leftmargin`), the keys in enumitem's order, `\setlist`'s first (`merge_key`), a
+  key a `\setlist*` stores again after the others (enumitem.sty:1603-1611). Not modelled: :15864
+  `\parindent\listparindent` (it would mark every item's paragraphs `ltx_noindent`), `\parshape`, `\@toodeep`. **Perl**:
+  `\list` sets no register (latex_constructs.pool.ltxml:1649), `beginItemize` none (:1303), and every margin register is
+  0pt (:1690-1702), so a `width=\linewidth` graphic in a list took the text's width. Residuals (RED catalog):
+  amsart's label-measured margins, REVTeX's point margins, enumitem's computed `leftmargin=*`, `{thebibliography}`'s
+  list, the marginpar's line, the body's 10pt em at 11pt/12pt (`{quotation}`'s indent, `{verse}`'s margin), enumitem's
+  `left=`, a bound class's own list registers (mnras's `{quote}`, emulateapj's itemize), a label's glue after a zero-width
+  item (`\strut`, `\label`, a colour, `\mbox`), enumitem's description `font`/`format` outside the label (a bare `\item`'s number printed). Guard
+  `perfect_kernel_batchqa14k2::list_registers_set_the_line_width`; census report_QA14.tsv: the 104 LIST/CLASSLIST/ADJW/
+  CONSEQ cells of its article contexts exact, none of its 348 exact cells changed.
 
 ---
 
@@ -983,10 +1026,10 @@ figures in the witness now resolve.
 **Decision:** the acmart `teaserfigure` environment
 (`latexml_package/src/package/acmart_cls.rs`) is digested and constructed **in
 place** as a normal `<ltx:figure class="ltx_teaserfigure">`, then a
-`DOCUMENT_REWRITE` rule moves the finished node to immediately **before the
-abstract** — matching acmart's PDF top-matter order (title, authors, teaser,
-abstract). Perl LaTeXML has **no** `teaserfigure` binding at all, so this is a
-beyond-Perl behavior throughout.
+hook at the document's close moves the finished node to acmart's PDF top-matter
+position (title, authors, teaser, abstract), inside a continued titlepage (#1146). Perl's binding
+(acmart.cls.ltxml:165-171) builds the same figure and leaves it where it is
+written (KNOWN_PERL_ERRORS #1319).
 
 **The shared bug.** Real `acmart.cls` defers the teaser:
 `\newenvironment{teaserfigure}{\Collect@Body\@saveteaser}{}` (cls L2202) stashes
@@ -1009,16 +1052,10 @@ digestion**. Deferring the *digestion* to `\maketitle` (e.g. via the frontmatter
 caption number, `xml:id`, `inlist` all correct) and only its **position** is
 changed, post-construction.
 
-**The relocation** is a `DefRewrite` anchored on the **abstract**, not the
-teaser: the rewrite `replace` engine unbinds the matched node *and every
-following sibling*, so matching the teaser (the first child) would detach the
-whole frontmatter. Anchoring on the abstract keeps the teaser (a *preceding*
-sibling) bound, and the still-bound teaser is moved to just before the
-re-attached abstract. The xpath predicate
-`//ltx:abstract[//ltx:figure[contains(@class,'ltx_teaserfigure')]]` gates the
-rule to teaser-bearing documents, so a plain acmart abstract is untouched.
-Verified: 2606.22880's teaser now renders between the authors and the abstract,
-its `\ref`s read "Figure 1", and a teaser-free acmart document is unchanged.
+**The relocation** is #1146's: a `DefRewrite` anchored on the abstract left the
+teaser after the abstract and keywords (the rewrite's follower detach re-appended
+them after it), since `\maketitle`'s flush already puts a float written before it
+behind the frontmatter.
 
 ---
 
@@ -1332,8 +1369,11 @@ test file.)*
 
 **Amended by #74 (every field's content is data).** Since #74 a `%`, `&`, `#` in ANY field is inert where the entry is
 read, so this entry's `%` story is one case of #74's rule, and its reading of a `%` in a `title` as "genuine parity"
-is superseded there. These three fields are still read Verbatim (`bibtex.rs:2543`), so their markup is not digested;
-`ltx:bib-extract` carries the stored text.
+is superseded there. These three fields are still read Verbatim (`bibtex.rs`), as a macro's argument that is never
+digested (`\bib@field@default@abstract Verbatim` → `\bib@field@extract{abstract}`, Perl's L346 idiom), so their
+markup is not digested and a character that errs only where typeset (utf8.def's C1 controls, #1137) raises nothing;
+`ltx:bib-extract` carries the stored text. Guard `perfect_kernel_batchencurl::bbl_abstract_c1_is_stored_data`
+(arXiv 2302.06923, 2304.01940).
 
 **Perl behaviour.** `BibTeX.pool.ltxml` L708-709/716-717/732-733 route these three
 fields to `\bib@@field{ltx:bib-extract}[role=...]`, whose value is `Digested` —
@@ -1349,8 +1389,8 @@ abstract on every entry, 52 entries): same-host `latexmlc` emits **101 errors
 plus a `too_many_errors` Fatal and produces no output at all**. Perl's own
 `\bib@field@default@abstract` cannot survive its own input.
 
-**Rust behaviour.** The same three fields become `DefConstructor`s taking a
-`Verbatim` argument (`bibtex.rs`). `Verbatim` calls
+**Rust behaviour.** The same three fields become `DefMacro`s taking a
+`Verbatim` argument (`bibtex.rs`), which they drop for `\bib@field@extract{<field>}`. `Verbatim` calls
 `begin_semiverbatim(Some(&['%', '\\']))` (`base_parameter_types.rs` L457-469),
 so `%` and `\` are neutralized for the field's duration and the content cannot
 break out of it. The value is then recovered from the entry's stored field via
@@ -2631,7 +2671,7 @@ public-surface convention (`~/git/ar5iv-css` `docs/rfc_latexml_custom_properties
 
 | entry | the source | emitted | the stylesheet delta | code / guard |
 |---|---|---|---|---|
-| leftmargin | enumitem `leftmargin=*` / `=<dim>` | `class="ltx_leftmargin_flush"` / `cssstyle="--ltx-enum-leftmargin:<dim>"` | `.ltx_itemize, .ltx_enumerate { margin-left: var(--ltx-enum-leftmargin, 1em) }`, `.ltx_leftmargin_flush { --ltx-enum-leftmargin: 0 }` (ltx-article/book/report.css) | `enumitem_sty.rs::begin_enum_itemize`; `50_structure::enumitem_leftmargin_test` |
+| leftmargin | enumitem `leftmargin=*` / `=<dim>` (`wide`, `fullwidth`: `0pt`, `stated_leftmargin`) | `class="ltx_leftmargin_flush"` / `cssstyle="--ltx-enum-leftmargin:<dim>"` | `.ltx_itemize, .ltx_enumerate { margin-left: var(--ltx-enum-leftmargin, 1em) }`, `.ltx_leftmargin_flush { --ltx-enum-leftmargin: 0 }` (ltx-article/book/report.css) | `enumitem_sty.rs::begin_enum_itemize`; `50_structure::enumitem_leftmargin_test` |
 | framed verbatim (ex-#111) | fancyvrb `frame=single`, `framesep`, `framerule`, fvextra `backgroundcolor` | one `ltx_framed_rectangle` box, class `ltx_framed_verbatim`, `cssstyle` padding / border-width / background | `.ltx_framed_verbatim { max-width:100%; overflow-x:auto; box-sizing:border-box; display:block; width:fit-content }` (LaTeXML.css + ar5iv-css) | `fancyvrb_sty.rs`, `fvextra_sty.rs`; fixture `tests/tokenize/fancyvrb_frame.{tex,xml}`, `latexml_post::xslt::witnessed_css_delta::framed_verbatim_responsive_delta_stays_present` |
 | aspect ratio (ex-#139) | the requested `\includegraphics` W/H | `cssstyle="aspect-ratio:W/H"` on the `<img>` | `height:auto` in the flex/minipage image rules | `latexml_post/src/graphics.rs:501 set_graphic_src`; `latexml_post::graphics::tests::set_graphic_src_emits_requested_aspect_ratio_2392` |
 | break space (ex-#142) | `\\[dimen]` (non-zero) | `cssstyle="--ltx-break-space:<pt>"` on `ltx:break` | none: inert until a theme opts in | `\lx@newline`; `06_cluster_regressions::cluster_break_optional_glue_722` |
@@ -6012,7 +6052,9 @@ container holding a Para.model-only element `<block>` can't take — a `<float>`
 sectioning unit (stanli, webquiz's TOC branch) — rather than stranding it as a fresh error.
 Sibling of #240's climb (which reorders content out of a `<para>`) and #243's inline
 demotion; this is the in-place BLOCK demotion. SHARED Perl bug, surpass on the
-schema-validity axis.
+schema-validity axis. A titlepage holds a `<logical-block>` since SCHEMA_EXTENSIONS S14 (#1146, DG 2026-11-23),
+so there Perl's logical-block stands, valid, its paragraphs keeping their `align` (the demotion's unwrapped `<para>`
+dropped it: 1007.1771, 1507.04352, hep-ph9609212).
 **Why**: kernel-quality / schema validity (user-approved surpass 2026-09-19). Render-safe:
 `.ltx_para`/`.ltx_block`/`.ltx_logical-block` are all `display:block` (LaTeXML.css:205)
 with no distinguishing layout; the demotion preserves child order and attributes, dropping
@@ -6022,7 +6064,7 @@ pinoutikz, msc, listparskip, heria-proposal, fepslatex, kaytannollista, l2tabufr
 partially improved (l2tabu 2→1, webquiz 2→1, suanpan-l3 2→1 — residuals are separate
 clusters); stanli unchanged (float content, correctly skipped — no regression). Also fixes
 the `caption_in_inline_parbox` sibling (heria, inline-block context).
-**Guard**: `para_class_box_in_titlepage_demotes_to_block_not_logical_block`.
+**Guards**: `para_class_minipage_in_figure_demotes_keeping_its_width`, `para_class_box_in_titlepage_is_a_logical_block`.
 **Upstream**: not filed.
 
 ### 245. → #262 (Leading content-free nodes relocate past the frontmatter at `\end{document}` (Perl: frontmatter schema-invalid after a pagebreak))
@@ -6117,13 +6159,142 @@ the class, luatexja then loaded and the whole body was converted with
 directive "we depend on the messages for establishing success" is met by making
 the pipeline Perl-shaped rather than by admitting more post-Fatal messages:
 
-1. **`core_interface::hard_yank_processing`**: on a resource Fatal,
+1. **`core_interface::hard_yank_processing`**: on a resource Fatal
+   (`Timeout:{MemoryBudget,Convert,TokenLimit,PushbackLimit}`, re-raised),
    `digest_internal` rescues the completed bodies (`RESCUED_BOXES`, Perl's
    `rescued_boxes`) and `gullet::flush()`es the input; the converter's salvage
-   pass re-collects the rescue and reads nothing more. The in-progress body is
-   still not salvaged for `Timeout:Recursion` (2605.25400: reviving it
-   re-entered the loop during build) — only the stomach box-cap path salvages
-   pending lists, as before.
+   pass re-collects the rescue and reads nothing more.
+   **Every other digestion Fatal keeps the text digested before it**
+   (`finish_digestion_fatal`, DG 2026-11-26): the boxes of every pending level
+   (`stomach::salvage_pending_box_lists`, outermost first) are built, the input
+   after the Fatal stays unread and the status stays Fatal. That keeps more than
+   Perl: `hardYankProcessing` rescues `@LaTeXML::LIST` (Error.pm:336-338), the
+   innermost list, which `digestNextBody` and `digest` bind afresh
+   (Stomach.pm:92-97, :146), so for a Fatal inside `\footnote` Perl keeps
+   `<p>Note text </p>` alone and we also keep the paragraphs before it. Each
+   level closes as the construct that opened it would (DG 2026-11-26): the
+   construct, as the Fatal leaves its frame, gives the list it opened (by the
+   depth `stomach::pending_list_mark` it took) a closer
+   (`stomach::close_pending_list_as`) the salvage runs, innermost first — a
+   constructor's last argument or its body as its whatsit, marked `SALVAGED`
+   (`Constructor::digest_to_whatsit`: the note, the list, the formula; an
+   `after_digest` the Fatal ended, its whatsit as made so far; not `UNENDED`,
+   #542: no input follows a Fatal, so its element closes through its own
+   pattern and a `\par` or display inside a note leaves the note whole), an alignment's
+   cell as its cell (`tex_tables::digest_alignment_body`; no row end, whose group
+   pop would meet the cell's math frame; the cell's `alignmentStartColumn` and
+   `IN_MATH` are the ones its frame held at its start, kept on its alignment
+   (`Alignment::{cell_start_column, cell_in_math}`), not the frames the Fatal
+   left, which are the innermost cell's: Perl reads both at the cell's own end,
+   in its frame, TeX_Tables.pool.ltxml:470-471, Alignment.pm:252; the start value
+   differs from that end-of-cell read only for a cell that leaves its math open
+   (a stray `$`) and for a nested alignment's `\noalign` pseudo-cell, whose frames
+   are popped before its extract; a cell with no
+   column goes back to the enclosing list, never dropped; 2508.07005, 1903.08357,
+   2512.02946, 2308.08362, 2003.09520), a frontmatter entry as its entry
+   (`\lx@add@frontmatter@now`, `\lx@add@frontmatter@until`, the latter placed by
+   the document's end fallback, `\lx@frontmatter@fallback`, which never comes);
+   a list with no closer (a body, a group) joins its enclosing list. An unfinished
+   MATH construct (the math body, a math alignment's cell, a math last argument)
+   keeps only the leading math it owns: from the first box that is not math
+   material on (Perl's `isMath`, Box.pm:81, Whatsit.pm:51, List.pm:39), the boxes
+   go back to the enclosing list in order (`stomach::split_off_after_leading_math`).
+   A construct the salvage closed among them opens again into the part its
+   closer filled, its last argument or its body (`stomach::SALVAGED_PART`), never
+   its other arguments (an option, keyvals, a width are not text: `\parbox[t]`
+   gave a "t"). The rule also drops a math construct's other visible arguments
+   (`\sqrt[3]`'s index, `\frac`'s numerator, `\overset`'s top: row R
+   FATALSALVAGE-MATHARGS, RED; the fix is to keep a math whatsit closed). A math-only one (`\lx@begin@inmath@text`'s
+   `<XMText>`) cannot be built outside its formula, and one kept closed keeps the
+   levels nested in it inside a formula (1903.08357: text constructs kept
+   closed failed its build, 0 words). A
+   stray `$` (`\pmb{$\Gamma$}`, cond-mat9807003) or an unfinished `multlined` cell
+   (2203.12624) took in the eqnarray, sections and appendices after it, where the
+   formula dropped them. A `\text`/`\mbox`/`\hbox` box in the formula is not math
+   material, so the formula splits there and the rest is kept as text
+   (`…_in_math_after_text_red.tex`, row R FATALSALVAGE-TEXTINMATH). **A formula
+   holds no paragraphs** (tex.web §1094: a `\par` in a box is ignored; §1047: in
+   math it ends the formula), so a list in a formula that cannot hold them (a math
+   list, a box's horizontal list; the mode its list opened in, kept on the level)
+   swallowed the text after an unfinished construct: it closes over what precedes
+   its first box that ends the paragraph in TeX, and that and the rest are carried
+   past every level of the formula and follow it, in source order
+   (`stomach::split_off_vertical_material`; a level is in a formula when its
+   closer's construct is in math or digests math, `close_pending_list_as`'s
+   `in_formula`). A box ends the paragraph (`stomach::ends_paragraph`) when it is a
+   `\par` (which each LaTeX block and each `\item` after the first begins with), a
+   display (§1145: `$$` breaks the paragraph; a definition declared
+   `display_math`, `\lx@begin@display@math`, an alignment marked
+   `alignment::ALIGNMENT_IS_DISPLAY`: 1903.08357, 1512.04051), or holds one: a group
+   (`{\bfseries a\par b}`), a salvaged construct's unfinished part, the text
+   between two math shifts (`\lx@begin@inmath@text`, in a math alignment cell or
+   an `\lx@math@in@hbox` frame), a construct outside math wrapping a display. That
+   text is restricted horizontal in TeX as well, where §1094 ignores its `\par`;
+   reading a stray `$` as the author's paragraphs, which follow the formula as
+   text, is this salvage's choice (2512.02946's items). A finished box's own
+   `\par`s are its own (§1094), so a finished math construct is never opened:
+   `\frac{\mbox{a\par b}}{c}` stays whole. Carried on, the
+   between-shifts text and a salvaged math construct open into every argument in
+   order, then the body; nothing is discarded. A vertical list in a formula keeps
+   its own paragraphs and displays (a `\parbox`, a `p` cell, a note: a salvaged
+   part digested in a vertical mode marked `lx@salvaged@vertical`). Moving a block
+   out after its formula is this salvage's choice, not Perl's: Perl's `Math`,
+   `XMath` and `XMWrap` do not autoclose, so it logs `Error:malformed` and keeps
+   the block in place. Before, a stray
+   `$`'s in-math text (2508.07005's `\xymatrix` entries in `align`, 2512.02946)
+   kept the sections, theorems, proofs and items after it inside `<XMText>`, again
+   in the `<MathBranch>` (Malformed Errors, `self_referential_alignment`). Open
+   (row R FATALSALVAGE-HANDBACK): a handed-back box decided by its mode, not by what it
+   builds, can land where its element is not allowed (a finished in-math text as
+   a bare `<XMText>` in a `<para>`, 2203.12624; `<XMApp>`/`<XMHint>`, 1903.08357,
+   each a Malformed Error) or, a salvaged formula opened into its atoms, lose its
+   math (2205.15376, 20 formulas); a FINISHED formula that swallowed paragraphs or
+   a display (2508.07005's section 4; cond-mat9807003's `eqnarray`s, 8 in nested
+   formulas, where round 0 opened the formula into its atoms; 1512.04051 4,
+   1601.05984 5) stays in its formula; an unfinished box in a formula splits at a
+   `\par` of its own, which TeX ignores (§1094; `\sqrt{\hbox{root\par words …}}`,
+   RED `a_par_in_an_unfinished_hbox_in_math_stays_in_the_formula_red`; not
+   splitting a restricted horizontal level kept 1306.1933's swallowed paragraphs
+   and equation in its formula: TeX ends such a box at vertical material, §1090
+   `head_for_vmode`); a
+   multline holding the Fatal loses its rows (`\begin{multline}`: an empty formula;
+   AmSTeX's `$$\multline`: nothing, `\@@AmS@multline`'s `#body` being set by its
+   after-digest code, which a salvage does not run). A construct
+   that closes nothing of its own (a Fatal in its `before_digest`, an earlier
+   argument than the last, its `properties` closure, its `after_digest_body`)
+   clears the closers set inside it (`stomach::clear_pending_list_closers`), so
+   its text joins the enclosing list as it is: an `\item` digests its `[label]`
+   in its properties, where a closed tag landed in the item before it. Closers are
+   set only on the error path, so a conversion without a Fatal runs no new code
+   beyond the depth mark and each list's opening mode. Not closed yet: a constructor that digests in its
+   `properties` closure (`\lx@section`'s title) and a `\thanks` inside
+   `\author` (`rhai-bindings/digest_fatal_in_a_section_title_red.tex`,
+   `…_in_a_thanks_red.tex`); a `\caption` closes as its list entry, which
+   `\@@toccaption` digests first (`…_in_a_caption_red.tex`): the HTML does not
+   show the entry (LaTeXML-para-xhtml.xsl:221), so a `SALVAGED` one counts its
+   words in a Warning, and outside a float, where it waits for a caption that never
+   comes, it stays where it stands (`…_in_a_caption_outside_a_float_red.tex`). Perl's guards and ours:
+   - Perl's `TOKEN_LIMIT` and `PUSHBACK_LIMIT` (Gullet.pm:301-306) and its wall
+     clock (`timedout`, Error.pm:579), our `Timeout:{TokenLimit,PushbackLimit,Convert}`,
+     and our RSS fuse (`Timeout:MemoryBudget`) are re-raised: only the completed
+     bodies are kept, where Perl keeps the innermost list;
+   - Perl's `IF_LIMIT` (Conditional.pm:63), our `Timeout:IfLimit`, keeps every
+     level, as any other Fatal (2006.14937);
+   - Perl's `MAXSTACK` (Stomach.pm:175, `internal:<recursion>`), our
+     `Stomach:Recursion`, and our own box-window cycle guard and box ceilings
+     (`Stomach:{Recursion,MemoryBudget}`) drop the innermost level, the repeating
+     window (2508.07407), and keep the outer ones, where Perl keeps the innermost;
+   - our token-loop guards, which Perl lacks, keep nothing: the gullet's cycle
+     guard (`Timeout:Recursion`) and the input-level limit (`Mouth:Recursion`,
+     TeX's `max_in_open`); on 2605.25400 the salvage revived the loop in the
+     build, an 8.7 s Fatal became a 2 m 12 s timeout writing a zero-byte file;
+   - a salvage of `STOMACH_CYCLE_ACTIVATE` boxes or more is refused.
+   `TooManyErrors`, `Stomach:Misdefined`, `ParamSpec:Expected`,
+   `TargetUnexpected:Endgroup` and a binding's own Fatal keep every level
+   (hep-th9308151 and astro-ph0012068, the `Mouth:EoF` witnesses, reach no Fatal
+   since the true-end put-back, OD #304). One helper serves every digestion loop:
+   the eager steps, a Fatal stashed in the last step (`digest_adaptive`,
+   `digest_internal`) and streaming pass 1.
 2. **`Fatal!` / `fatal!` write their `Fatal:` line at the raise** (Perl L312);
    `Error::log_fatal` at the converter/post sinks is idempotent per fatal.
    Before, only the sink logged, so a binding swallowing the `Err`
@@ -6138,7 +6309,20 @@ the pipeline Perl-shaped rather than by admitting more post-Fatal messages:
    dump build sets, instead of restoring counters while its unconditional
    `Error:` lines had already reached the log.
 4. **`emit_error` fires `Fatal:TooManyErrors` once** (the frozen post-latch
-   count kept the crossing test true on every later call).
+   count kept the crossing test true on every later call). **The build of what
+   a Fatal kept does not raise the cap again**: past the latch every `Error!`
+   returned `Err(TooManyErrors)` (its record dropped, its `Fatal:` line deduped),
+   so the first Error of the salvage build stopped it silently ("build stopped
+   early"; 2203.12624 lost Sec. 6 on); `finish_digestion_fatal` spends the
+   latched cap (`error::spend_too_many_errors`) and the `Error!` macro skips its
+   escalation after it, as Perl's `Error` returns before its cap test once a
+   Fatal set `IGNORE_ERRORS` (Error.pm:362, :372). Until the digestion's end the
+   re-raise stays: it ends a digestion that swallowed the Fatal, our stand-in for
+   the input `hardYankProcessing` empties. A cap the build itself crosses still
+   stops it once. The LSP server's warm preamble is not cached when
+   the preamble ended in a Fatal (its salvage returns `Ok`): the document
+   converts in-process, where a forked body child would digest past the Fatal
+   with the cap latched and spent (`lsp_server/unix.rs` `run_warm`).
 5. **A worker-thread panic ends like any Fatal** (`bin/latexml_oxide.rs`):
    `Fatal:panic:caught` + the `Conversion failed` verdict + exit 1 (s107
    texproposal aborted with a bare `worker thread panicked`, visible only to
@@ -6150,6 +6334,10 @@ flagging). Measured on s107 (2,371 logs): zero counted-but-unlogged Errors or
 Warnings and zero fatal counters without a `Fatal:` line — the code defects were
 latent; the observed gaps were the continuation (jlreq family) and the panic.
 **Guards**: `perfect_kernel_batch56::a_resource_fatal_rescues_the_digested_bodies_and_reads_no_further_input`,
+`fatal_salvages_partial_document::{a_digestion_fatal_keeps_the_text_before_it,
+recoverable_fatal_keeps_the_already_digested_document, too_many_errors_keeps_the_already_digested_document,
+a_digestion_fatal_closes_each_unfinished_construct, a_too_many_errors_fatal_in_unfinished_math_keeps_what_follows,
+an_unfinished_math_cell_hands_back_its_text_as_text_red}` (RED, row R FATALSALVAGE-MATHTEXT),
 `common::error::tests::{fatal_macro_logs_its_line_at_the_raise_exactly_once,
 ignored_diagnostics_scope_drops_line_and_count_together,
 emit_error_fires_the_too_many_errors_fatal_once,
@@ -6355,13 +6543,14 @@ after a page break or stranded after the body. **TeX.** article.cls:236-252 `\@m
 - *One pass*: `frontmatter/place.rs:1012 place_frontmatter` (formerly #247, absorbing #242 #245 #246's anchors);
   `:925 mark_preamble_residue`, `:941 close_auto_closable_to_root`.
 - *Text before the title*: `place.rs:1139 hold_text_before_title`, `:1147 wrap_text_before_title`; an abstract printed
-  ahead of title-page text follows that text in a continued `<titlepage>` (formerly #903; `field_ink.rs:249`).
+  ahead of title-page text follows that text in a continued `<titlepage>` (formerly #903; `cover_order.rs:41 wrap_as_continued_titlepage`; an in-place float there is cover, #1149).
 - *Content-free*: a leading pagination, empty box or markers-only paragraph is no content (formerly #242, #245, #258;
-  `titlepage_layout.rs`); `cover_order.rs:629 is_body_prose`.
+  `titlepage_layout.rs`); `cover_order.rs:705 is_body_prose`.
 - *Title-page layout*: an abstract-only fallback wraps the layout as `<titlepage>` (formerly #246); a `{titlepage}` built
-  after body content is a layout paragraph (`field_ink.rs:18 demote_stranded_titlepage`; formerly #257); a hand-typeset
+  after body content is a layout paragraph, or unwrapped around the floats it holds (`field_ink.rs:22
+  demote_stranded_titlepage`; formerly #257; #1146); a hand-typeset
   title duplicating `\title{}` is dropped (`titlepage_layout.rs`; formerly #146).
-- *Field ink*: `field_ink.rs:765 lift_marked_field_ink`, `:881 settle_field_marks` (formerly #715).
+- *Field ink*: `field_ink.rs:824 lift_marked_field_ink`, `:940 settle_field_marks` (formerly #715).
 - *Bodies*: a table of contents inside a frontmatter container goes after it (formerly #753); a body left open at
   `\end{document}` ends there (formerly #754); a heading inside an abstract ends it (formerly #755).
 - *Without a title* (formerly #434): a unit with authors and no title renders its author block in place, from its first
@@ -6996,7 +7185,7 @@ HANDLED" (:302-306), so v3 documents lost settings that change the printed numbe
 - The v3 names of v2 keys are routed to them (`print-zero-exponent`, `print-zero-integer`,
   `drop-uncertainty`, `bracket-ambiguous-numbers`).
 - The font-matching keys (`reset-text-series`, `text-series-to-math`, `propagate-math-font`, …)
-  are accepted and ignored, as `reset-text-family` already was.
+  are accepted; the series, family and shape ones act on a number (#1153), the rest are ignored.
 
 Keys that siunitx v3 itself removed or never had (`load-configurations`, `obeybold`, …) still
 warn: pdflatex warns or errors on them too. The uncertainty conversions are Perl's, ported
@@ -7252,6 +7441,49 @@ reset per conversion; `\long` survives the dump.
   catchfile's opener. A package or class read through `reading_from_mouth` (not autoclose) and the main document keep
   Perl's stop. `\scantokens` stays crossable (cprotect wraps text in it without `\protect`, cprotect.sty:180-185), as does
   any `\everyeof{\noexpand}` read (56ix). A runaway argument now loses what Perl kept, as pdfTeX does.
+- **The true end of all input** (`gullet::at_end_of_all_input`: no mouth beneath, no `reading_from_mouth`; DG
+  2026-11-26): an `Until:` argument that misses there follows Perl's put-back, not TeX's §338/§392 drop and §360 job
+  abort — the tokens go back (Gullet.pm:686-688), "Missing argument" is an Error (Parameter.pm:93-97) and the call
+  runs on the empty argument (`base_parameter_types.rs` `Until`). Every other required reader that runs out there
+  errs the same way (`gullet::note_missing_argument`): the token readers, which run on `\relax`, and the readers
+  built on `read_arg` through `gullet::read_required_arg` (`{}`, `Semiverbatim`, `Undigested`, the style and
+  expanded readers, …; `\label`, `\ref`, `\cite`, `\section`) and `HBoxArgContents` (`\mbox`), which run on the
+  empty argument. Three of them follow TeX rather than Perl there: `DirectoryList` (`\graphicspath`; Perl's `ToString(undef)`
+  still returns an Array, Base_ParameterTypes.pool.ltxml:310, so Perl is quiet), `SanitizedVerbatim` (`\index`; Perl reports
+  "Gullet->readBalanced ran out of input" instead, latex_constructs.pool.ltxml:4385-4390) and `PBoxContents` (Perl's
+  `readBoxContents` always returns a List, TeX_Box.pool.ltxml:164-185) — pdflatex stops with "File ended while scanning
+  use of …" for each. The Rust-only readers (`HBoxArgContents`, `Position`, `DefaultUnits`, the URL/unexpanded/expanded
+  `Semiverbatim` variants, `ProtectedExpanded`) name themselves in the message where Perl, whose reader is `{}`, says
+  "Missing argument {}". An isolated mouth's end stays quiet, as TeX never reads there (an index phrase digested at
+  `\index` time); a `\scantokens` pseudo-file's end and a constructor's read at an `\input` file's end stay quiet
+  too, where TeX and Perl err (REDs `expansion-primitives/required_reader_scantokens_end_silent_red.tex`,
+  `required_reader_input_file_end_silent_red.tex`). A
+  later call of a macro missing the same argument there (same macro, same spec) with no less input left is a
+  self-recursive scanner re-requesting it from the put-back, which Perl reruns to its error cap (a loop that ends on
+  its own or a redefined macro that re-misses is taken for one too, and the arguments an abandoned call read are
+  dropped uncounted: REDs in `perfect_kernel_batcheofrunaway`, row EOFRUNAWAY-RESIDUAL). That call is TeX's
+  runaway, "File ended while scanning use of \x", abandoned as §392 abandons it, and the put-back is read on
+  (EOFRUNAWAY; `note_missing_argument`, `Runaway::TrueEnd`, `abandon_runaway_call`). Every later call of that macro
+  for that argument is abandoned too, an Info each ("… again"): a loop broken there re-enters from the put-back with
+  less input. A later call after input was consumed is a new call and runs as Perl's (a caption typeset after its
+  measuring, 1404.5770, 1301.5371). Shapes: ifthen's `\@tempc` in a `\csname`, which reads a group and adds its
+  body each round (2511.11682: 502 errors to the cap before, 12 now; 0.8.0 2), `\@iforloop` (2510.17429: 525, 28;
+  0.8.0 19), fancyvrb `\FV@Scan` (fancyvrb/fancyvrb-doc), l3prg `\prg_map_break:Nn` (stex/stex-doc; Perl's 37
+  `Until:` + 64 `{}` misses; ours 6 + 1, then the runaway), PiCTeX's `\put` ` at ` (0811.2708: 45, 4), pgf's
+  `\pgfutil@switch@@` shape, and a scanner doubling its put-back (before: to `Fatal:Timeout:PushbackLimit`, keeping
+  nothing). The put-back's own errors stay (2510.17429's tail). A `\futurelet` peek loop is a primitive's, not a
+  call's: its missed token
+  comes back as `\relax`, where Perl's `unread` skips the undef (RED
+  `expansion-primitives/token_true_end_futurelet_loop_red.tex`). An alignment the run-off leaves open to the end
+  drops its last cell's text, as Perl does; one Warning counts the words dropped (`tex_tables.rs`
+  `digest_alignment_column`, `base_utilities::ink_words`; RED
+  `alignment-bindings/alignment_open_at_end_of_input_drops_its_text_red.tex` for the text). This supersedes batch
+  52's one report then `Fatal:Mouth:EoF`. Guards
+  `error_boundary::perfect_kernel_error_boundary` (the `Until:`, `{}`, `Token`, `Semiverbatim`, `Undigested`,
+  `HBoxArgContents`, isolated-end and open-alignment rows),
+  `perfect_kernel_batch48::until_miss_at_true_eof_fancyvrb_loop_is_abandoned`,
+  `perfect_kernel_batch52::until_miss_at_eof_l3prg_loop_is_abandoned`,
+  `perfect_kernel_batcheofrunaway::true_end_rerequest_is_abandoned`.
 - **Measured**: error counts, messages and text equal pdflatex's on the six cases of `vfs_file_end`, the 56ix control
   and the repros `expansion-primitives/file_end_*` (before, a file on disk errred once more than pdflatex: the
   document's `}` then stray).
@@ -8347,7 +8579,7 @@ graphicx's `trim=` and `viewport=` lengths are bp. pdfTeX sizes a raster by its 
 **Perl** (KNOWN_PERL_ERRORS #307): `image_graphicx_complex` crops with `$idppt = (x-resolution // $dpi)/72.27` (Util/Image.pm:402-403). That divides bp by a pt's 72.27, and takes ImageMagick's `x-resolution` without its unit. ImageMagick reports a PNG's in pixels per centimetre, so a 300-dpi PNG (118.11 px/cm) is under-cropped 2.54 times over.
 
 **Rust** (batch 56kx):
-- `latexml_core::util::image::graphicx_crop_rect` ports the crop arithmetic (Util/Image.pm:404-418), with pixels per bp the raster's dpi over 72 or, for a rendered PDF/EPS, the render density over 72.
+- `latexml_core::util::image::graphicx_crop_rect` ports the crop arithmetic (Util/Image.pm:404-418), with pixels per bp the raster's dpi over 72 or, for a source drawn at a density (a `unit: "point"` type: PDF, PS, EPS, AI), the render density over 72 — Perl's `$imagedpi`, the density ImageMagick read it at. The job reads that density once (`raster_density_for_source`, capped at 2048 pixels) for the render, its cache key and the crop (2011.13011's 5669 bp fig3.pdf renders at 26 dpi).
 - `raster_resolution_dpi` reads the dpi as pdfTeX takes it: a PNG's per-metre value rounded, a per-centimetre JFIF value truncated (pdflatex sizes an 11811 px/m PNG at 300 dpi and a 118 px/cm JPEG at 299), 72 when none is stated.
 - A `viewport` reaching past the image's left or top edge keeps only its overlap with the image; Perl's crop width `min($ww, $w-$x0p)` (L417) runs that far past the box's right or bottom edge.
 - The displayed size applies every op but the crop to what the file holds: a crop that keeps the whole image, or a negative trim, sizes nothing (Perl shows the processed image at its own size; 2605.06510's colorbars, `trim=0cm -4cm 0cm 0cm`, were stretched 24 %).
@@ -8360,9 +8592,9 @@ What stays Perl's:
 - a new resource file for a transformed raster (Post/Graphics.pm:318-323);
 - the `limitation` warning, trim/clip/angle dropped, for a non-raster (SVG) source.
 
-A small PDF's vector render (beyond Perl, which only rasterizes) is cropped through its root `viewBox`, which spans the page in bp; `width`/`height` shrink with it (`crop_svg_inplace`). `reflect` is still not applied.
+A small PDF's vector render (beyond Perl, which only rasterizes) is cropped through its root `viewBox`, which spans the page in bp; `width`/`height` shrink with it (`crop_svg`). `reflect` is still not applied.
 
-**Guard**: `latexml_post graphics::tests::{trim_and_viewport_crop_the_raster_into_its_own_file, a_crop_gets_its_own_file_and_a_zero_trim_none, crop_svg_narrows_the_view_box}`, `perfect_kernel_batch56::a_natural_figure_box_follows_its_crop_and_turn` and `latexml_core util::image::…::{graphicx_crop_rect_follows_perl_trim_and_viewport, raster_resolution_reads_png_and_jfif_units}`. Witness 2510.17772 (S3.F4: `trim=90 30 50 50` on a 3000×1500 300-dpi PNG keeps 2417×1167 pixels). Repro `graphics-tikz/includegraphics_trim_crops_the_raster.tex`.
+**Guard**: `latexml_post graphics::tests::{trim_and_viewport_crop_the_raster_into_its_own_file, a_vector_render_is_cropped_at_its_density, a_crop_gets_its_own_file_and_a_zero_trim_none, crop_svg_narrows_the_view_box}`, `perfect_kernel_batch56::a_natural_figure_box_follows_its_crop_and_turn` and `latexml_core util::image::…::{graphicx_crop_rect_follows_perl_trim_and_viewport, raster_resolution_reads_png_and_jfif_units}`. Witnesses 2510.17772 (S3.F4: `trim=90 30 50 50` on a 3000×1500 300-dpi PNG keeps 2417×1167 pixels), 2011.13011 (ar5iv issue 220: `trim=350 1400 700 10,clip` on fig3.pdf kept 998×639 of 2048×2048 pixels, 1669×1539 now). Repros `graphics-tikz/includegraphics_trim_crops_the_raster.tex`, `graphics-tikz/includegraphics_trim_crops_a_drawn_render.tex`.
 
 ### 338. → #97 (A `\parbox` or minipage between paragraphs starts one (Perl: a block of its own))
 
@@ -10214,7 +10446,8 @@ frame, so `{\thm …}`, `{\quote …}`, `\begingroup\rem …\endgroup` and `\beg
 `\X` opens no group, latex.ltx:15346-15355; `\begin`'s group is closed by any `\endgroup`) swallow the rest of the
 document (KPE #583).
 **Rust behavior**: stomach.rs `close_environment_frame` ends the environment first, in the shape of tex.web §1064
-`off_save`: a bare `\X` frame back-inputs the closer and inserts `\endX`; a `\begin{X}` frame met by `\endgroup` runs
+`off_save`: a bare `\X` frame back-inputs the closer and inserts the binding's own `\endX` (`\lx@env@bare@end@X`, so a
+document's redefined `\endX` does not decide it: 1907.13475); a `\begin{X}` frame met by `\endgroup` runs
 `\end{X}` in the `\endgroup`'s place. The diagnostic follows the kind of group the environment's begin code leaves open
 (DefEnvironment `tex_group` = none | semi_simple | box, tex.web §269): none → Info; semi_simple → Error for `}` (§1069
 `extra_right_brace`) and for `\endgroup` against a `\begin{X}` frame (`\begin`'s own group stays open), Info for a bare
@@ -10966,8 +11199,8 @@ The class-option cues (`pdftex`, `dvips`, …) and a document's own `\pdfoutput`
 
 ### 538. The gullet's cycle guard fingerprints a token read from a file with its source position; a file level past TeX's `max_in_open` is a Fatal (Rust-only guard; Perl has neither)
 
-The gullet's cycle guard (`cycle_guard.rs`, `gullet.rs` `read_internal_token_checked`) reports a window of up to ten
-tokens repeated 100 times, past its activation floor, as `Fatal:Timeout:Recursion`. It fingerprinted every token read,
+The gullet's cycle guard (`cycle_guard.rs`, `gullet.rs` `read_internal_token_checked`) reports a window of up to 32
+tokens (ten before CYCLEWIN, below) repeated 100 times, past its activation floor, as `Fatal:Timeout:Recursion`. It fingerprinted every token read,
 including the Mouth's own input, and its backlog gate takes a level pushback as a loop's. So finite file text with a
 short period was a loop: 1009.1698's gnuplot label file holds 626 lines of `\color{black}%`, read as one argument with
 the pushback empty ("a window of 8 token(s) repeated 100+ times").
@@ -10999,8 +11232,95 @@ of 6 review runs, and `\loop\hbox{x}\iftrue\repeat` the watchdog alone in 5 of 6
 retryable (pk/65g `exit_report.rs` `retryable`); a cooperative Fatal logged before it appears only in the partial log.
 A cooperative deadline set a grace before the watchdog's would settle the race (task #205).
 
+**Window 32 (CYCLEWIN, DG 2026-11-23).** `MAX_WINDOW` was 10, so a loop through a dozen-odd macros ran to the 180 s
+deadline (the apacite/natbib name-call loop before LOOPFIX, 1909.02387, 2212.08776, OD #1100); the stomach's box guard
+shares the window and went on to the box-list cap. It is 32 now: a 15-token ring of macros stops in 0.6 s (was
+`Fatal:Timeout:Convert` at 180 s), an 11-box `\def\x{abcdefghijk\x}` in 0.14 s (was `Fatal:Stomach:MemoryBudget` at
+2.67M boxes); a 40-token period still runs to the deadline. A finite counter loop re-reads the same tokens each period
+with a new register value (`\loop\advance\n by 1 \ifnum\n<2500000 \repeat`, ~25 tokens, this entry's own fixture
+warm-up), so at 32 it read as a cycle; every numeric register value the gullet scans (`gullet.rs` `register_value_from`,
+`cycle_guard::note_value`) is now folded into the next token's fingerprint, and a loop whose counters move is no period.
+The stomach's span history takes the values read for each box the same way, which also ends a false Fatal at the old
+window: `\loop abcdefghi\advance\n1 \ifnum\n<6000 \repeat` was "a window of 9 box(es)". A loop that only re-expands (the
+alias cycles of OD #1100; 2609.30372's document-level `\let\H@refstepcounter\refstepcounter`, a 20-token window, 180 s →
+5 s, pdflatex finishes it, as we do since HYPREFSTEP) reads no changing value and still trips, as does one that moves a counter it never reads
+(`\loop\advance\count255 by 1 \iftrue\repeat`, which `cluster_cli`'s watchdog test used as its endless loop; it now
+tests the count, `\ifnum\count255>0`); an infinite loop that reads its moving counter runs to the deadline, as before.
+The ring holds `MAX_WINDOW × REPEAT` = 3,200 items, so the gullet's duty window widened with it, 2,048 of every 16,384
+tokens to 4,096 of every 32,768 (still 1/8). A scan stops at a period's first mismatch; the periods a uniform tail rules
+out are skipped, so a long run of one token costs 32 compares a check, not `W²·REPEAT/2`. Cost (`instructions:u`, best
+of 3, vs INT081C): 2302.07562 (pgfplots) +0.03 %, 2606.20784 (tikz) −0.01 %, 2412.14534 (siunitx, mhchem) +0.12 %,
+1810.02898 −0.04 %; no change on the 498-paper READARG population.
+
+**The backlog gate spans the window (CYCLEWIN).** A periodic stream whose pushback falls is pre-built data being
+consumed, not a loop (`CycleGuard::push`; the maze manual's `\prg_replicate:nn`). The gate compared the newest backlog
+sample with the previous check's, 256 reads earlier, with `MAX_WINDOW` as the tolerance. A recursion that eats one
+pushed-back item a period lowers the backlog by 256/p a check, so at 32 every such period of 8 tokens or more read as a
+cycle: `\def\eat#1{\ifx#1\relax\else\expandafter\eat\fi}` over a 30,000-token `\edef` past the floor, a 9-token window
+(pdflatex: "Start done."). The tolerance is now the detected period `w`, across the repeated span: the newest sample
+against the one ⌊w·REPEAT/256⌋ checks earlier, at least one (`span_checks`). A cycle's backlog swings by at most `w`
+inside a period and holds level or grows; data eaten one item a period falls over that span by more than `2w` for every
+`w` up to `MAX_WINDOW` (a compile-time assert), so by more than `w` after the swing. The sample must lie inside the
+span (it does for every `w` from 3 up; for `w` = 2 the one-check floor reaches 256 reads, past the 200
+certified, so a period-2 list refilled in chunks of 240+ tokens is still a false Fatal, as on the base — row R
+CYCLEREFILL2): one up to 255 reads before it can predate a refill of the pushback (2410.02434, a pgfplots list of
+`\pgfpl@@{nan}` read in chunks, a 6-token window, read as a cycle at ⌈w·REPEAT/256⌉). The register values folded into the
+fingerprints are cleared at each conversion (`initialize_gullet`, `cycle_guard::reset_value_salt`), so a reused
+`cortex_worker` thread fingerprints a document as a fresh one does. The stomach's box guard has no backlog: such a
+recursion printing twelve letters an item, 720,000 letters in one paragraph, is a `Fatal:Stomach:Recursion` (repro
+`cycle_guard_box_drain_period_twelve`, catalog only; nine letters Fatal at window 10 too).
+
+**A box period must hold (CYCLEPERSIST).** With the values in every span, a box loop that moves a counter was no
+period at all: Paul Taylor's 1990 diagram macros pasted inline (`\reformatrow`'s `\setbox\cdbfl=\lastbox …
+\advance\cdbfl1 \repeat`, which loops in our kernel and not in pdflatex; 0805.0686, 0808.1477, 1812.11491,
+math0609583) ran to the 180 s deadline with no output, where the window of 10 had stopped them with their content
+salvaged in 8–41 s; `\loop\hbox{a}\hbox{b}\advance\n1 \ifnum\n>0 \repeat` ran to the box-list cap (2.67M boxes, 4.6 GB at
+`--max-memory=8192`; with no `--max-memory` the cap rides this machine's RAM, so `ulimit -v` ended it as
+`Fatal:oom:alloc_failed`, no XML). And an exact repeat of finite data was a loop: 2210.07754's pgfplots table repeats
+one row, so a 13-box window repeated boxes, input and register values (a 1,000-row tail: 11k boxes) and the plot was
+lost. The stomach's guard now keeps a second span history without the values (`cycle_spans_raw`) and Fatals on a
+period only once it has held (`cycle_guard::Persistence`, counted from the first check that sees it through every later
+check, none missing): when the spans repeat with their values, for `STOMACH_CYCLE_HOLD_STUCK` = 50,000 boxes recorded
+(the activation size again: a loop that changes nothing stops near 100k boxes); when
+they repeat only without them, for `STOMACH_CYCLE_HOLD_MOVING` = 2,000,000 tokens read, and only in a window of at most
+`STOMACH_CYCLE_MOVING_MAX_WINDOW` = 10 boxes, 0.8.0's `MAX_WINDOW`. TeX has no such guard; it stops
+an unshipped list only at main memory ("TeX capacity exceeded", main_memory = 5M words), which our box cap stands in
+for; a period whose counter moves cannot say whether the loop ends, so the hold bounds the work spent before we decide.
+The window bound keeps the moving class where 0.8.0 already called every such period a loop at the activation: there
+the hold only makes the Fatal later, so no counter loop ends worse than on 0.8.0. Past 10 boxes a finite counter loop
+runs on (`\loop` over twelve `\hbox`es 30,000 times holds past the 2M tokens and ends clear; a runaway that wide runs to
+the box-list cap, as on 0.8.0), while an exact repeat keeps the window of 32 (CYCLEWIN's 11-box `\def\x` loop).
+**Accepted bound:** a finite counter loop of at most 10 boxes that runs past the hold still Fatals, as on 0.8.0, only
+later: `\loop\hbox{a}\hbox{b}\advance\n1 \ifnum\n<N \repeat` in vertical mode ends clear at N = 80,000 and Fatals from
+85,000 (0.8.0 from 25,000, the activation; pdflatex finishes it; repro `cycle_guard_counter_loop_two_boxes_long`, the
+ignored RED row).
+**Accepted bound (exact):** a finite run of exactly repeated data in a window of 11 to 32 boxes that outlasts the
+activation plus the 50,000-box hold now Fatals where 0.8.0, which looked only at windows of at most 10, converted it
+(inherited from CYCLEWIN's window of 32): a 12-box `\row`, ten to a `\rX`, with `\rX` written 900 times in vertical
+mode and no counter (108,000 boxes; pdflatex finishes it) ends in the cycle Fatal with the 39-byte stub, where 0.8.0
+keeps it all. Neither the 156-paper Fatal population nor a 200-paper control of
+long box lists (`\addplot`, `\multiput`, `\foreach`) shows it.
+It is measured in tokens because a box count cannot serve both sides: CYCLEWIN's finite letter loop reads ~3 tokens a
+box (190k tokens over its 66k-box run, clear), Taylor's loop ~150 and slows as its list grows (150k boxes took 100 s),
+`\hbox{a}\hbox{b}` ~15. Measured: the Taylor extract (`vbf07`, a 9-box window) a cycle Fatal with "Before." kept in
+8–28 s depending on the host's load (8 s and 25 s here, 16.2 s and 19 s in review; 0.8.0 6.8–18 s), the `\hbox` loop
+0.7 s, the eleven-box `\def\x` loop 0.15 s; 2210.07754's shape clear. The message names the class and the hold ("… repeats every
+2 box(es) but for the register values read, for 2003840 tokens read, …"). The gullet's guard is unchanged: an
+expansion-only loop that reads its moving counter still runs to the deadline.
+
 **Guards**: `perfect_kernel_batch65f::repeated_file_text_is_no_expansion_loop` (also: a two-token expansion loop and a
-`\scantokens` self-recursion past the floor still trip), `perfect_kernel_batch65f::self_input_stops_at_the_text_input_level_limit`.
+`\scantokens` self-recursion past the floor still trip), `perfect_kernel_batch65f::self_input_stops_at_the_text_input_level_limit`,
+`perfect_kernel_batchcyclewin::{a_fifteen_token_expansion_loop_is_a_cycle_fatal, an_eleven_box_digestion_loop_is_a_cycle_fatal,
+a_finite_counter_loop_of_boxes_is_no_cycle, a_recursion_eating_pushed_back_data_is_no_cycle}` (repros
+`expansion-primitives/cycle_guard_long_period`, `cycle_guard_box_period_eleven`, `cycle_guard_counter_loop_boxes`,
+`cycle_guard_drain_period_nine`, `cycle_guard_drain_period_fourteen`, `cycle_guard_drain_after_refill`; the bound,
+`cycle_guard_period_past_window`, is catalog only), `cycle_guard::tests::{detects_period_up_to_max_window,
+a_uniform_tail_does_not_hide_a_longer_period, ignores_period_over_max_window, a_moving_count_breaks_the_span_period,
+a_period_consuming_one_pushed_back_item_is_data, data_eaten_after_a_refill_is_data, a_period_with_a_level_backlog_fires,
+a_conversion_starts_with_no_folded_values, a_period_holds_until_a_check_misses_it, a_guard_says_when_it_checked}`;
+`perfect_kernel_batchcyclepersist::{a_runaway_counter_loop_of_boxes_is_a_cycle_fatal, a_plot_of_repeated_rows_is_no_cycle,
+a_finite_twelve_box_counter_loop_is_no_cycle}` (repros `cycle_guard_counter_runaway_boxes`, `cycle_guard_repeated_plot_rows`,
+`cycle_guard_counter_loop_twelve_boxes`; the bound's RED row `a_long_finite_two_box_counter_loop_is_no_cycle_red`).
 
 
 ### 540. Misplaced alignment commands: the first in a group is an Error, the rest of that group its cascade, Warnings (TeX: an error each; Perl: silenced by `\let`s to `\relax`)
@@ -12563,6 +12883,20 @@ under the series as written, not with a redundant `m` dropped — sect08.rs `\De
 with it, `\@font@info` and the "No file" typeout (none is in the dumpless base). KNOWN_PERL_ERRORS #845. Repros
 fonts-nfss/{amsfonts_try_load_fontshape, u_symbol_font_without_map}; guards
 `perfect_kernel_batch68v::{batch68v_try_load_fontshape_finds_amsfonts, batch68v_u_symbol_font_without_a_map_stays_undecoded}`.
+- **Text in a U family.** `\selectfont` reads an unknown family as an encoding when a map of that name exists (Perl's
+  own branch, latex_constructs.pool.ltxml:5214-5216, as pifont's `pzd`); dingbat.sty's `ark` and `dingbat` (ark10.mf,
+  dingbat.mf) have maps (`ark_fontmap.rs`, `dingbat_fontmap.rs`), so `\checkmark` is ✓ where it was OT1's "D"
+  (2303.10475, ar5iv #408). A family TeX has (declared, or its `.fd` found) in an encoding with no map draws its own
+  glyphs, which the OT1 fallback misreads, so its first `\selectfont` is a Warning (`unexpected`, sect13.rs
+  `nfss_selected_font`), not Perl's Info (:5217-5219); an undeclared family stays an Info, as TeX substitutes the
+  encoding's default (`\wrong@fontshape`, latex.ltx:10689-10705). Repros fonts-nfss/{dingbat_symbols_are_their_glyphs,
+  u_family_without_a_map_is_reported}; guards `cluster_fontmap::dingbat_family_maps`.
+  The same branch reaches ccicons' `U/ccicons` (ccicons-u.enc → the Unicode 13 CC symbols, `ccicons_fontmap.rs`; `\ccby`
+  🅭 🅯 where it was "Γ Δ", 2602.07369, 2203.09493) and manfnt.sty's `U/manual`, whose map (`manfnt_fontmap.rs`, from
+  manfnt.mf) is also the `manfnt` encoding plain's `\font\x=manfnt` selects (Common/Font.pm:117, where `\char127` was
+  dropped): `\dbend` is ☡ on both routes (1012.0265, 2004.07097, 2105.09724). Repros
+  fonts-nfss/{ccicons,manfnt}_symbols_are_their_glyphs, u_family_char_metrics_are_not_its_tfm_red (a U family's char
+  is measured from its mapped glyph, not its TFM); guards in the same module.
 
 ### 646. empheq's `left`/`right` material is kept, and `overload` gives the AMS environments the option
 
@@ -14007,8 +14341,8 @@ the alignment already being built. latex.ltx's `tabbing` builds its lines from b
 alignment carries `ALIGNMENT_WITHOUT_HALIGN` (latex_constructs `tabbing_bindings`) and runs no prelude. Only the
 conservative shape runs: a parameterless macro whose expansion ends with a token meaning the primitive — a constructor
 declared `halign_primitive` (core `Constructor::halign_primitive`): the primitive itself under any name (cryptocode.sty:950
-`\let\@pc@halign\halign`) or, inside a pgf picture, its SVG stand-in `\lxSVG@halign`, which `\lxSVG@installcommands` lets
-`\halign` to. A redefinition that does not end with the primitive, reaches it only through another macro (one macro
+`\let\@pc@halign\halign`) or, in a pgf picture's own body, its SVG stand-in `\lxSVG@halign`, which
+`\lxSVG@installcommands` lets `\halign` to (a node's text has the primitive back, #1167). A redefinition that does not end with the primitive, reaches it only through another macro (one macro
 level only; pdflatex runs the two-level shape — a deliberate limit, guard
 `halign_redefinition_not_ending_with_the_primitive_is_not_run`), or reaches it in mid-expansion is not run at all. Global
 side effects of a redefinition run once per binding alignment, against TeX's measure-then-set: amsmath's measured
@@ -14244,6 +14578,60 @@ bypassed under raw loading; the class's `\@maketitle` never runs under the locke
   prints (formerly #939); a raw package's stores (formerly #940); a mark before a pure store (formerly #941); displaced
   affiliation text (formerly #955); a class-numbered `\institute` by numbers (formerly #791); neurips's
   `\@projectpage` (formerly #741); wiley-article and CSML (formerly #758).
+- *A store is a macro that takes no argument* (tex.web §473-476): no parameter text, or one of delimiters alone
+  (aaai25.sty:72 `\long\gdef\affiliations #1{ \def \affiliations_{\if T\showauthors@on#1\fi}}`, which its
+  `\@maketitle` prints as `\affiliations_`; `latex_constructs/sect05.rs no_argument_body`). The record, the take-out and
+  the sentinel keep the delimiters, and a displaced store's sentinel stands for the argument inside the store's own code
+  (`frontmatter_stores.rs displaced_frame`), so aaai's `[submission]`, whose `\showauthors@on` is empty, prints none;
+  a value holding the argument twice (tmj.sty's `\address`, `#1` in both branches of an `\ifnum`: 2009.00313) is the
+  sentinel's whole.
+  aaai's labelled lines go by the names' marks (2501.02471, 2511.12066), one unlabelled institution to every author
+  (2212.00442, 2508.05165; 2109.09904's goes to its last name only, the kernel author tail's line of addresses closing
+  the run: repro `aaailabel_author_tail_email_line_caps_the_institution_run_red`). These are the route's rules for every
+  displaced setter (`frontmatter_stores.rs displaced_entries`), mirroring the API's address runs (`affiliations.rs
+  place_address_runs`):
+  - An entry is a class's `\and`-numbered one (caosp's `\institutename`, `class_numbered_institutes`), the class's own
+    and handed whole, its pieces unread (astro-ph9805232's `Internet:` lines); or it runs from a line a printed label
+    leads; or it is the lines before any label (the whole argument when none).
+  - The other entries are read piece by piece — each line (`\\`) and each paragraph of one (`\par`), all but a labelled
+    entry's lead — on their printed text, or, where their tokens print no `@`, on the text they typeset (a document
+    macro: one isolated speculative run of the pieces, `typeset_pieces`; `insert.rs address_line_reading`).
+  - A piece whose `@` follows words that are no local parts (`A-1180 Wien (a@x)`, `Internet: a@x`, a mark's legend) is
+    an address in a line of other words: it stays with its entry, the observer's text reading's and the API Cut's, as
+    the Kind step leaves such a line (`kind_entry_addresses`; astro-ph9805051, 2610.17630).
+  - A piece printing an `@` after local parts alone that the frontmatter reads as no line of addresses (a mark in it,
+    or neither `email_addresses` nor the Kind step's `address_line_cut` reading it: `{a, b} @x`, a nested brace list) is
+    an entry of its own, a contact of the author block's creator (`label={addresses:block}`) that the flush's Kind
+    step does not read (`_unread`; 2211.16869, 2412.03107, 2408.10349, 2212.12190; DG ruling of 2026-11-26); the
+    route declares the block's lines no name claims the document's notes (#1063, DG 2026-11-27: an e-mail note where
+    the line prints an `@`, 2511.21717). Only in
+    a line without a mark does the frontmatter observer's text reading still give an address the name it spells
+    (2408.10349); a line holding a mark keeps every address on the block's creator, the mark placing none
+    (2212.12190). A line printing no `@`
+    is no address to any reader: `\{a,b\}\@x` prints none (latex.ltx:9422), so it goes on with its entry as a city line
+    does (RED `aaailabel_no_at_brace_address_line_reads_as_a_city_line_red`).
+  - The pieces of the last labelled entry past its lead that are lines of addresses (`[a, b]@x`, `a, b, c@x`,
+    `Emails: \{a, b\}@x`, `\{a@x, b@y\}`: 2211.08824, 2212.13819, 2501.16509, 2511.11817, 2403.16883) are one unlabelled
+    entry of the whole block after the rest, whose addresses the Link step places by spelling, else one per author
+    where every spelled one agrees with its place (OD #805's order), else the block — never the label's only author by
+    position (2404.14949, 2511.11817), a lone address without its list's `,`/`;` (2511.02997). Not where the list
+    puts addresses under its affiliations, as `place_address_runs`' `under_affiliations` reads it: one labelled entry
+    (a line of several requested marked entries is several), or a line of addresses under an earlier labelled entry —
+    then each label's line is its own. A city line there stays with its entry; an address inside a labelled line
+    stays that label's (2303.13269).
+  - The table's `affiliations` row is the displaced route's only (`store_setters.rs DISPLACED_ONLY_SETTERS`): K11's
+    in-place reroute skips it and its off-table survey reads it as off the table. A pure `\affiliations` store is the
+    creators' contacts where the title page prints it (rlj.sty:72, 2605.26012), the class's where only its page foot
+    does (lpor2014.cls:1229-1230, numbered by `\and`: 1601.06956, 1912.03045; K11's table had given every author
+    every entry there).
+  Guard `perfect_kernel_batchaaailabel::aaai_affiliations_rows`. Cost: the
+  route's two speculative title-page runs, +1.88 % `instructions:u` on 2508.01473 (best of 3, one core: 4,997,745,205
+  → 5,091,730,716), and the pieces' typeset run +0.06 % more (5,091,434,100 → 5,094,581,229); a plain article and an
+  aaai copy without `\affiliations` +0.01 % each (DG to accept).
+- *A store no creator carries*: a rerouted store that annotates a creator, at a `\maketitle` with none, is not handed
+  on; its value joins the title-page check's third source, so its words are counted as a raw setter's are
+  (`title_page_check.rs note_uncarried_store_value`; naverlabseurope.cls's `\affiliations` beside its own `\authors`,
+  2408.05088). Guard `perfect_kernel_batch108b::a_store_of_a_refused_replay_is_counted`.
 - *A labelled off-table store* (QA61, DG 2026-11-15; BM Q3.13): one the run prints right after the class's own label, in
   a line holding no other value and not glued to the class's text, is an `ltx:pubnote` named by the label even where the
   deposit or replay typesets it; they read it as empty and take the label out, from the line the label was read in
@@ -14636,7 +15024,8 @@ came (KNOWN_PERL_ERRORS #1014).
 `\footnote` and `\footnotetext` are such macros, handing the text to the note constructors. 79m: ams_support_sty.rs's
 `\title`, `\subjclass`, `\keywords`, `\dedicatory`, `\translator` (amsart.cls:457/551-568, amsbook.cls, amsproc.cls:
 `\renewcommand*`, `\newcommand*`, `\def`), so a `\subjclass{…` whose `}` never comes stops at the paragraph's end
-(KNOWN_PERL_ERRORS #1150; 2212.11488). No other binding is changed: a binding's macros stay `\long` unless the
+(KNOWN_PERL_ERRORS #1150; 2212.11488). LISTSHORT: the kernel's `\list`, `\usecounter` and `\@mklab`
+(latex_constructs/sect06.rs; #1173). No other binding is changed: a binding's macros stay `\long` unless the
 original's non-`\long` reading is the point. Guards `perfect_kernel_batch77v::amsppt_footnote_argument_runs_past_par`,
 `perfect_kernel_batch79m::an_unclosed_subjclass_ends_at_the_paragraph`.
 
@@ -15164,14 +15553,29 @@ another bound package's guard a style inlines (`\csname epsf.sty\endcsname`: rea
 self-restoring `\title` met the lock (#500) and recursed to `Fatal:oom`; through the binding they keep their markup,
 but lose what the copy adds to amsppt: math0410032's lecture macros `\Lecture`, `\Author`, `\xca`, `\Bibliography`,
 math0610862's `\Refst`, `\subrefhead`, 1003.5377's `\SecondPage` are undefined (Errors; repro
-amstex/amstex_copy_additions_are_kept_red). Residual: math0610862's jmhppt.sty, which read raw raised 8 errors (no
-markup), is back at its Oct-8 `Fatal:TooManyErrors`, so math0205237: the binding reads each `\ref` field expanding
-(`\@bibfield … XUntil`, amsppt_sty.rs, Perl amsppt.sty.ltxml:439), and the paper's `\noOf` (jmhlab.tex:210) puts
-`\make@ref` there: the expanding read expands the targets of its assignments, `\global\@fwdreftrue`'s
-`\let\if@fwdref\iftrue` evaluated as a conditional (the repro's `Error:expected:\fi \iffalse`, the bibitem empty), a
-`\def`'s name (the paper's 50 "Missing control sequence inserted", 49 "Attempt to close"); TeX boxes each field
-(amsppt.sty:956-965 `\makerefbox`, `\setbox\curbox\vbox\bgroup`), where the `\let` is executed. Perl reads the same
-(KNOWN_PERL_ERRORS #1298); repro amstex/amsppt_bibfield_expands_a_conditional_red. Repros amstex/{amstex_copied_style_takes_the_binding, amstex_amsppt_guard_test_is_no_copy,
+amstex/amstex_copy_additions_are_kept_red; read after the binding as OD #731 reads a declared copy, a command the copy
+adds that feeds one the binding owns prints nothing: math0410032's lecture titles,
+amstex/amstex_copy_addition_feeds_the_binding_red). math0610862's jmhppt.sty, which read raw raised 8 errors (no markup), was at its Oct-8 `Fatal:TooManyErrors` through
+the binding, so math0205237: the binding read each `\ref` field expanding (`\@bibfield … XUntil`, Perl
+amsppt.sty.ltxml:439), and the paper's `\noOf` (jmhlab.tex:210) puts `\make@ref` there, whose `\global\@fwdreftrue`
+(`\let\if@fwdref\iftrue`) the read evaluated as a conditional. TeX boxes each field (amsppt.sty:956-965
+`\makerefbox`, `\setbox\curbox\vbox\bgroup`), where the `\let` is executed; so the binding digests it (AMSPPTRES;
+KNOWN_PERL_ERRORS #1298; repro amstex/amsppt_bibfield_is_digested): math0610862 2 Errors (`\Refst`, `\subrefhead`).
+A field is kept when it has ink, a rule too (`\bysame`'s `\hrulefill`; TeX keeps any box of width, so a field of blank
+width alone, `\by\kern3em`, is dropped here with its comma, no word lost; repro amstex/amsppt_rule_field_is_kept).
+Inside a `\ref`, `\par` is `\add@missing\endref` (amsppt.sty:886-889), so a blank line, the next `\ref` or `\endRefs`
+closes a reference left open, with TeX's Error; a printed field is emptied, as `\unhbox` empties its box, so the stray
+fields an `\endref` prints after such a close are printed once, untagged (repro amstex/amsppt_ref_missing_endref).
+There `\newline` is amstex.tex:215's line break (`<ltx:break/>`), not the AmSTeX pool's `\par` (Perl
+AmSTeX.pool.ltxml:159), which would close the reference (math0003031). A field marker met inside a `{` or
+`\begingroup` the field opened closes it first (tex.web §1064 `off_save`), inside a box it stays part of the box, each
+with a Warning; TeX's `\makerefbox` `\egroup` closes the author's group and loses the field (repro
+amstex/amsppt_field_marker_inside_a_group). A field the
+input ends in (a field marker outside a `\ref`, math9204232's `\Refs\ra\key{HM2}`; a `\ref` the document ends in) is
+printed where it stands, counted by the body's "expected" Warning: math9204232 keeps its 5 references, which Perl
+drops; pdftex cannot run on the paper (`bull-ppt.tex` is missing), and drops them on the repro
+amstex/amsppt_stray_field_after_refs.
+Repros amstex/{amstex_copied_style_takes_the_binding, amstex_amsppt_guard_test_is_no_copy,
 amstex_inlined_package_guard_is_read}; guards `perfect_kernel_batchregfixd::{amsppt_copy_takes_the_binding,
 only_an_amsppt_copy_takes_the_binding}`. amstex.tex's `\Invalid@` (:251-252), with which such a style marks the
 commands it disallows, is defined. amams.sty redefines `\ifdefined` (amams.sty:1099, a three-argument label test,
@@ -15492,9 +15896,20 @@ yet, review rev78u); `given_footnote_number` reads
 `_fnvalue` reuse it, so a `[<n>]` whose expansion errs (`\footnotemark[\the\relax]`) is no number and the mark's
 digestion reports the error once, as pdflatex (review probes rev78o2 valerr, val: 78o r2 2 and 3 errors) (read so, a `\footnotetext[<mark>]{…}` no longer drops the space after it, which the digested argument
 lost: `perfect_kernel_batch68y::aa_tablefootmark_sets_the_mark_in_text`). `declare_fnsymbol_title_block` (called by the article, report, book, extarticle, extreport, extbook
-and siamltex bindings — siamltex.cls:156-175 marks its title block in `\fnsymbol` too — when that class is the
-document's — `is_document_class`, recorded by `\documentclass`/`\documentstyle` before the class loads, so revtex4,
-IEEEtran, elsarticle, llncs and the other bindings that load the article binding as their base keep their marks)
+and siamltex bindings — siamltex.cls:156-175 marks its title block in `\fnsymbol` too — and by siamart/siamonline
+(siamonline220329.cls:508-528), dmtcs-episciences (dmtcs-episciences.cls:304-316) and KOMA's scrartcl, scrreprt and
+scrbook, which mark it so with and without a title page (scrartcl.cls:2860, :2985; `None`), when that binding serves
+the document's class — `serves_document_class`: the class `\documentclass`/`\documentstyle` named
+(`is_document_class`, recorded before the class loads, so revtex4, IEEEtran, elsarticle, llncs and the other bindings
+that load the article binding as their base keep their marks), the request a versioned or prefix fallback answered
+with it (`fallback_request` as the document class's first binding loads, `ledger::note_document_class_binding`;
+Perl Package.pm:2194-2228, :2717-2725: `siamltex1213` → siamltex, 1503.07490; `siamonline220329` → siamonline,
+2408.02805), or the base a raw class file `\LoadClass`es where the rest of that file leaves the title block as the
+binding made it (`settle_title_block_after_class_load` after the class load: no refused `\maketitle`, and
+`\@maketitle`, `\thefootnote`, `\@makefnmark`, `\thanks`, `\footnotemark` the meanings they had; scrarticle.cls's
+`\LoadClassWithOptions{scrartcl}`, 2407.13730, 2606.19583; a raw class whose own `\maketitle` the lock refused keeps
+no glyph, the safe side — proc.cls, RED `raw_class_own_maketitle_fnsymbol_marks_red`; OmniBus declares none, as it
+fronts AMS and IEEE-clone classes that print no such marks)
 defines the title's `\thefootnote` hook `\lx@title@thefootnote` (`TITLE_THEFOOTNOTE`, `\@fnsymbol\c@footnote`, unless
 the class options set a title page), sets `lx_title_counts_footnotes` and appends `\setcounter{footnote}{0}` to
 `\lx@maketitle@body`; `enter_title_footnotes` makes the hook `\thefootnote` for the rest of a title, creator or date
@@ -15531,8 +15946,8 @@ under `\fnsymbol` ("∗ Equal contribution") is no answer to a table's `\footnot
 r1, int52a and Perl moved the text into the table's mark). This keeps the common title-block idiom paired —
 `\author{A\footnotemark[1]}` `\maketitle` `\renewcommand{\thefootnote}{\fnsymbol{footnote}}` `\footnotetext[1]{…}`
 prints "∗" for both (2412.20504, 2006.14582; siamltex 0903.0014); `\footnotetext[2]` after `\maketitle` without the
-renewal prints "2" where the title shows "†", which pdflatex leaves apart and we pair (2505.14146); a class whose title
-marks we do not model pairs too (siamltex1213, 1406.0089, 1503.07490); and `\fnsymbol`'s "∥" against `\@fnsymbol`'s "‖"
+renewal prints "2" where the title shows "†", which pdflatex leaves apart and we pair (2505.14146); a versioned
+class's title marks are its binding's (siamltex1213, 1406.0089, 1503.07490); and `\fnsymbol`'s "∥" against `\@fnsymbol`'s "‖"
 for 6 (2002.11721; Perl's `\fnsymbol` table, latex_constructs.pool.ltxml:3070, against latex.ltx's `\@fnsymbol` the
 kernel runs). Witness 2507.05750 (footmisc `symbol`). 0707.3986 (RR.sty:141 `\RRnote` = `\footnotetext[0]`, under
 RR.sty:445 `\def\thefootnote{\fnsymbol{footnote}}`) prints its note unmarked, as the class asks; its TL 2025 PDF's "0"
@@ -15541,6 +15956,12 @@ is pdflatex's error recovery — RR.sty's `\xdef` of the accented theme name (`\
 `\@arabic` again when `\@RRnote` runs (:477). Residuals: the frontmatter digests the fields in the order the preamble
 set them, so a title `\thanks` set after the `\author` steps after the authors' (pdflatex: the title's first); the
 observer's fallback when the hook is undefined (a title-page class) is `\@fnsymbol`, where report and book print arabic.
+A text a binding sends to an insertion of its own (manyfoot's series, manyfoot.sty:45 `\MFL@insert#1`; the binding names
+it in `\lx@note@series`, which the next note spends) is not the footnote counter's: it carries no `_fnvalue` and stands
+alone where it is set, pairing with no main mark (`_fnseries`, `same_series`; a series' `\footnotemark<X>` prints plain
+text, no note), so a series' "1" is not the text of the main `\footnotemark` "1" (guard rows
+`footnote_series::footnote_series_rows` manyfoot_series_text_is_not_a_main_mark_text,
+manyfoot_interleaved_series_and_main_texts).
 Repros package-bindings/footmisc_symbol_numbered_footnotetext_pairs_with_its_mark, package-bindings/
 footnotemark_value_footnote_is_the_counter, package-bindings/footnotetext_by_number_pairs_only_across_the_title_block,
 package-bindings/title_counter_mark_keeps_to_the_title_block, package-bindings/
@@ -15554,7 +15975,12 @@ article_title_thanks_in_every_field_step_in_turn, footnotetext_by_number_pairs_o
 unmarked_footnotemark_pairs_with_its_unmarked_text, declared_title_thefootnote_prints_the_marks_the_observer_labels, title_counter_mark_keeps_to_the_title_block,
 report_title_bare_footnotemark_keeps_to_the_title_block, footnotemark_number_error_reported_once,
 footnotetext_number_error_reported_once, title_bare_footnotemark_pairs_with_a_numbered_body_text,
-title_mark_of_another_counter_pairs_with_its_body_text, section_title_footnotemark_pairs_with_its_text}`, `perfect_kernel_batchfms2a1::title_footnote_hook_overrides_fnsymbol`.
+title_mark_of_another_counter_pairs_with_its_body_text, section_title_footnotemark_pairs_with_its_text}`, `perfect_kernel_batchfms2a1::title_footnote_hook_overrides_fnsymbol`, the served class (OMNT, repros sectioning-frontmatter/koma_title_footnotemark_prints_fnsymbol,
+koma_titlepage_marks_in_fnsymbol, siamltex_versioned_title_marks_in_fnsymbol, siamonline_versioned_title_marks_in_fnsymbol,
+dmtcs_title_marks_in_fnsymbol, omnibus_unknown_class_title_marks_unmarked, raw_class_title_block_redefined_keeps_its_marks,
+footnoterecall_counter_defined_by_an_earlier_creator)
+`perfect_kernel_batchomnt::a_binding_serving_the_document_class_marks_its_title_in_fnsymbol` and
+`perfect_kernel_batchcr7::a_definition_its_call_prints_takes_effect_in_order`'s scrarticle row.
 
 ### 852. → KNOWN_PERL_ERRORS #1062 (algorithm2e's `noline` block gives its indentation back)
 
@@ -16481,16 +16907,20 @@ class's `\keywords` store (`\iflx@ams@keywords@rerouted`: a class wrapping acmar
 the AMS binding, also one whose title page never prints `\@subjclass`: CSML.cls's `\@maketitle` (:292-299) prints only
 `\@ACMCCS`, `\@amsclass` and `\@keywords`, so its papers' unprinted `\subjclass` codes (1504.03919, 1510.01752,
 1602.00476, 1608.04592) are a classification, kept by FIDELITY_CHARTER §2 (authored text is kept, even where the class
-discards it). Residual (RED, no guard): a document's `\subjclass` copy that stores `\@subjclass` but sets no
-`\subjclassname` takes the binding's default edition, 1991 (Perl's `\@subjclassyear`), where amsart.cls prints 2020
-(:789); no corpus paper (`sectioning-frontmatter/amsart_document_subjclass_copy_default_edition`). Residuals of
+discards it). A document's `\subjclass` copy that stores `\@subjclass` but sets no `\subjclassname` takes the class's
+default edition, 2020 (amsart.cls:789; Perl's 1991, KNOWN_PERL_ERRORS #1337; no corpus paper,
+`sectioning-frontmatter/amsart_document_subjclass_copy_default_edition`, guard
+`perfect_kernel_batchthmedpsres::thmedpsres_rows`). The binding's own `\subjclass` under the AMS classes lets
+`\subjclassname` be its edition's name at the call, over a preamble renewal, or warns of an edition the class does not
+know and keeps it, as amsart.cls:555-563 does (Perl keeps the renewal: KNOWN_PERL_ERRORS #1341), the edition being
+the one the codes support where they refute it (#1168). Residuals of
 the 86a r2 re-review: an imsart block on a supplement's own title page, the frontmatter sealed, is kept in place as
 bare text run into the next paragraph, its heading lost (RED `sectioning-frontmatter/imsart_supplement_keyword_block_keeps_its_heading`;
 85a lost the words; OmniBus's sealed `{keyword}` after a `\section*` is still dropped; no corpus paper); arxbj's
 `class=MSC` block, which prints no heading, shows the class key "MSC" as its `<h6>`; and, pre-existing, other bindings'
 classifications show a scheme the paper does not print — the AMS binding's default edition beside a class's own
-heading (`scheme="1991 Mathematics Subject Classification"`, `name="Mathematical subject classification (2010)"`:
-1310.5294, cedram-alco; m2an's 0811.1789, 1512.06935, 2407.04312, 2411.09498), and a bare "AMS"/"keywords" in
+heading (`scheme="2020 Mathematics Subject Classification"`, 1991 before KNOWN_PERL_ERRORS #1337, `name="Mathematical subject classification (2010)"`:
+1310.5294, cedram-alco; 1512.06935, cedram-aif; 2407.04312, cedram-sem; 2411.09498, m2an; and amsart's 0811.1789, whose printed name stays "2000 …"), and a bare "AMS"/"keywords" in
 tac_cls.rs:30 (2312.12356), sigma_cls.rs:98 (0705.3628), ejpecp_cls.rs:45-55 (2312.17406, its "Primary"/"Secondary"
 lost too) and siamart_cls.rs:93-171 (1707.06953) — a later batch, each binding's printed heading. Repros
 `sectioning-frontmatter/{imsart_keyword_blocks_footnote_option, imsart_keyword_blocks_in_the_box,
@@ -17694,7 +18124,10 @@ footnote-like line, not an institution.
 - *Cut*: `defs/frontmatter_api/cut.rs:34 cut_marked_contact`, `:122 place_uncut_copies`, `:66 mark_shown_attr`;
   `defs/frontmatter_api.rs:84 cut_list`.
 - *Kind*: `insert.rs:547 kind_legend_contacts` (formerly #961), `:941 kind_link_and_grade_contacts` (formerly #969);
-  `resolver/labels.rs:546 is_legend_text`.
+  `resolver/labels.rs:546 is_legend_text`. An entry its binding declares a legend (`_legend`,
+  `frontmatter_api::LEGEND_ENTRY`) is its carriers' note whatever its words: icml's notice, whose affiliations icml
+  numbers apart (icml2026.sty:519-536), so a legend there naming an institution ("†Work done during internship at AWS
+  AI", 2310.02777) is no affiliation.
 - *Reaching the author*: a block entry is cut by its whole span, llncs's one institute cut at its marks stays every
   author's, svproc's `\institute` is sv_support's (formerly #945).
 
@@ -17702,7 +18135,8 @@ footnote-like line, not an institution.
 **Guards** `perfect_kernel_batch106b::a_contact_held_twice_keeps_the_first`,
 `perfect_kernel_batch107e::a_legend_after_a_wrapped_run_is_its_carriers_notes`,
 `perfect_kernel_batch103c::a_legend_whose_label_prints_no_mark_stays_an_affiliation`,
-`perfect_kernel_batch100a::a_deceased_legend_is_a_note_of_its_carriers`. RED:
+`perfect_kernel_batch100a::a_deceased_legend_is_a_note_of_its_carriers`,
+`perfect_kernel_batchdateicml::icml_notice_legends_are_the_marked_names_notes` (the declared legend). RED:
 `cut_acmart_uncut_call_after_a_cut_list_red`, `llncs_institute_macro_marks_tabular_rows_red`.
 **Upstream.** Offerable. Records: [the archive](../archive/OD_FRONTMATTER_RECORDS_2026-11-15.md).
 
@@ -19117,7 +19551,7 @@ scoped to its enclosing unit's id (`current` outside any unit), to `\etocsetnext
 
 ### 1024. → #105 (caption's `justification=` and skips are the caption's `text-align` and margins (W2b, issue #787))
 
-### 1025. colortbl's rule colour is each border side's, taken as the rule is drawn (W4, #773)
+### 1025. A rule's colour and dash are each border side's, taken as the rule is drawn: colortbl's colour (W4, #773), arydshln's dashes (ARYDSHLN)
 
 **TeX.** colortbl.sty:156-192 stores `\arrayrulecolor[model]{colour}` as `\gdef\CT@arc@{\color[model]{colour}}` and
 draws every rule as `{\CT@arc@ <rule>}`: `\hline`, `\@cline`, the preamble's `|` (`\@arrayrule`, set as each row is),
@@ -19132,7 +19566,8 @@ started; a colour never drawn is never evaluated (1910.02206's unbraced `\arrayr
 side (`border_color`, `Cell::add_border`): `add_line` takes the colour of the horizontal rule being drawn
 (`alignment::RULE_COLOR`/`take_rule_color`, local to the rule's `\noalign`), and the `|` extraction (tex_tables.rs
 `extract_alignment_column`) reads a vertical rule box's own `border_color`, the last one drawn on each side; every
-border move (normalize.rs's spans and pruned rows and columns, emulateapj's head rule) carries its side's colour. The
+border move (normalize.rs's spans and pruned rows and columns, emulateapj's head rule) carries its side's colour (a
+capped nicematrix `\Block` span's right side the last covered cell's, letters and colour alike). The
 `<td>`/`<XMCell>` carries the coloured sides its `border` keeps as `cssstyle="border-top-color:#BFBFBF;…"`; black,
 the stylesheet's colour (LaTeXML.css `.ltx_border_t`), adds nothing. The binding stores `\CT@arc@` as colortbl does
 and evaluates it as each rule is drawn (`\lx@CT@arc@draw`, ahead of `\@@alignment@hline`, `\lx@cline` — `\hhline`
@@ -19159,6 +19594,27 @@ current colour. Residual (post-merge): `\hhline`'s `>{…}` colour codes stay sk
 (`arrayrulecolor_bang_rule_own_colour_red.tex`). **Guards**: `perfect_kernel_batchw4::arrayrulecolor_colours_the_rules_drawn_under_it`
 (repros `alignment-bindings/arrayrulecolor_*`), `perfect_kernel_batch69a::arrayrulecolor_reads_to_the_brace`,
 `perfect_kernel_batch60::colortbl_noalign_idiom`, the `alignment/colortbls` golden.
+
+**arydshln (ARYDSHLN).** arydshln.sty draws `\hdashline`, `\firsthdashline`, `\lasthdashline`, `\cdashline{a-b}`
+(:432-491) and the `:`/`;{dash/gap}` column rules (:198, :236, :270-288) dashed, in `\CT@arc@` under colortbl
+(:1083-1112, :282-284). **Perl** has no arydshln binding; upstream LaTeXML PR 2889 by Christopher Smolen (open)
+records the horizontal ones as solid borders and marks a `:`/`;` cell `ltx_border_<l|r>_dashed`. **Rust.** The same
+core `Cell` keeps a dash per side beside its colour (`border_dashed`): `Alignment::add_dashed_line` (the binding's
+`\lx@adl@hdashline`, `\lx@adl@cdashline`, its columns `\cline`'s `cline_columns`) and the `:` rule box
+(`\lx@adl@vdashrule`, empty, `isVerticalRule` with `border_dashed`, which the cell-edge scan turns into the `l`/`r`
+letter as for `|`) set it, every border move carries it, and a side is dashed only when every rule on it is (so
+`\hline\hdashline` stays a solid double, `::` a dashed one). The `<td>`/`<XMCell>` gets the class
+`ltx_border_<side>_dashed` per dashed side its `border` keeps; LaTeXML.css's `border-<side>-style:dashed` rules follow
+the border shorthands, so the width and a `cssstyle` colour stay. The dashed rules take colortbl's colour as `\hline`,
+`\cline` and `|` do (`\lx@CT@arc@draw`, `colortbl_sty::rule_paint`), the `:` too, as pdflatex draws it. The dash and
+gap lengths are read and dropped; `\dashgapcolor`/`\nodashgapcolor` (defined, as in the sty, only under colortbl,
+:1053-1125) are read and dropped. The template scans that skip a column rule's tokens (`alignment::
+is_column_rule_token`) know `\vrule` and the tokens a binding declares (`declare_column_rule_token`: colortbl's paint,
+arydshln's `\lx@adl@vdashrule`), so a rule-drawing binding needs no edit in core.
+**Guards**: `perfect_kernel_batcharydshln::arydshln_dashed_borders_reach_the_html`,
+`perfect_kernel_batcharydshln::arydshln_colortbl_rows`, the `contrib/arydshln` golden,
+`regress_2605_clusters::arydshln_dash_spec_column_and_hdashline_option`, `latexml_post::xslt::witnessed_css_delta::
+dashed_border_delta_follows_the_border_rules`.
 
 ### 1029. A file `\input` under a set `\everyeof` is read as a token list, never answered by a binding (WIN1, WIN1F)
 
@@ -19253,6 +19709,35 @@ longer matters (the PNG path renders such a raster as main does). **Guards**:
 `native_raster_vector.tex`, a 64×64 PNG at 48 bp, stays SVG; `mixed_raster_vector.tex`, a 4×4 tile at 1 cm, takes the
 PNG path), `graphics::tests::svg_enlarged_raster_reads_every_placement`, `graphics::tests::should_try_svg_path_auto_detect`.
 
+**A sized render carries its display size** (SVGSCALE). Rule: a vector render that graphicx scales (`width`, `height`,
+`totalheight`, `scale`; Perl's parser also reads `xscale`/`yscale`, `Util/Image.pm` L166-167, which `\includegraphics`
+rejects) by positive factors has its root `width`/`height` set to the pixels the `<object>` gets, its
+`viewBox` kept (made from the old size where it has none), and `preserveAspectRatio="none"` only where graphicx scales x
+and y apart (`xscale`≠`yscale`, or a width and a height without `keepaspectratio`); each size is a file of its own.
+Perl has no SVG path: it scales its raster to the size (`Util/Image.pm` L382-389), so the file is the display size, and
+its key holds the transform (`Post/Graphics.pm` L244-245). The standard that decides: the `<object>`'s `width`/`height`
+are presentational hints any stylesheet rule overrides (HTML §15.4.3, "Attributes for embedded content and images"),
+and `width:auto` on a replaced element is its intrinsic size (CSS 2.1 §10.3.2), which is the SVG root's. ar5iv.css
+sizes a non-flex graphic `width:auto;height:auto;max-width:100%`, so the render showed at the converter's size (251 px
+of 403 in 1605.07806, where `{picture}` labels then fell off the figure; 2403.09205, 1104.5392, 1509.02249, 1601.05000).
+- `Graphics::size_svg` rewrites the staged render's root after a crop (`crop_svg`), in memory, with one write, from the
+  same size and ops `Plan::Convert` gives the object; the request's bytes and owner hold the ops and the DPI, so one
+  size twice shares one file and two sizes take two; the output is `Output::Made`, as a crop's.
+- The first conversion of a source keeps its stem whatever its size (#1157 (7)); another size takes a generated `xN`,
+  as Perl names every complex transform (`Post/Graphics.pm` L318-319). Converting in place (the destination the
+  source's own directory), a sized render takes `xN` too: the stem beside the source is listed by graphicx on the next
+  run, and a run without the cache (`--nocache`, a deleted cache) reads it as the figure, so there it is only ever the
+  natural render (`Graphics::beside`). With the cache, our own `.svg` is never read as the source (#1157 (7)).
+- A non-positive factor keeps the natural render (`scale=-1` turns the figure at full size; `width=-100pt` gives a box
+  `wd=-100pt`, the figure reflected at 100pt); its object stays 1x1 (pre-existing).
+- Unchanged: a natural-size render (no scaling op; sized in `em`, #107) and a raster's bytes; a sized small PDF that
+  falls back to PNG (a raster drawn enlarged) takes the sized request's name, so each size is a PNG of its own with the
+  same bytes.
+- Known residual: an author's `.svg` beside the PDF, copied, and a raster render keep their own size (`graphics-post/`
+  REDs `copied_svg_source_keeps_its_own_size_red.tex`, `raster_render_keeps_its_density_size_red.tex`).
+**Guard**: `graphics::tests::{a_sized_vector_render_carries_its_display_size,
+a_figure_converted_in_place_again_reads_the_authors_source}` (repros `graphics-post/`).
+
 ### 1036. `AddToMacro!` on an undefined cs is an Error and defines it with the addition (MACSYNC)
 
 **Perl.** `AddToMacro` (Package.pm:2534-2549) Warns ("not an expandable control sequence") and drops the addition when
@@ -19322,19 +19807,27 @@ reloads and is unchanged. **Guards**: `common::error::tests::an_ignoring_scope_t
 Fatal. **Rust.** A `Fatal()` (or `Error()` past MAX_ERRORS) prints its one line and sets status 3; containment does not
 swallow it (`script_bindings/wire.rs` `contain` returns the Fatal `take_raised_fatal` finds, PR #829), so it ends the
 conversion from a binding's top level, a body, a hook or a binding another binding loads (probe: `Before \wftopmacro\
-after.` with a body `Fatal()` keeps no text, "Conversion failed: 1 fatal error"). A Fatal the script catches with
+after.` with a body `Fatal()` keeps `<p>Before </p>`, "Conversion failed: 1 fatal error"). A Fatal the script catches with
 `try`/`catch` was printed at its raise; the script and the conversion go on, and a later error stays its own counted
 `Error:script:` line (the user's ruling that every Error is emitted and counted, 2026-11-11); no ignore flag outlives it. DG 2026-11-14 confirmed both halves: a Rhai Fatal stops
 processing, and a Fatal the binding deliberately catches may continue, as Perl's `eval` allows. A `DefLigature`
 `fontTest` and a register setter may die as Perl's (Document.pm:1227 `&$fonttest($font)`, Register.pm:66 `&$setter`):
 `FontTestClosure` returns `Result<bool>`, `RegisterSetterClosure` and `Definition::set_value` `Result<()>`, so their
 Fatal ends the conversion: a setter's as a body's, a `fontTest`'s as any build hook's (the build stops and keeps the
-document built so far, with its Warning). **Exceptions**, one decision post-merge (propagate the `Result`, or re-raise a logged
-Fatal): a register getter's Fatal is dropped and the register reads unset, since `Definition::value_of` returns an `Option`
-(catalog `rhai-bindings/register_getter_fatal_continues_red.tex`); a `fontTest`'s Fatal raised while `set_node` closes the open
-text (a `\footnote` right after the text) is dropped, since `set_node` discards `close_text_internal`'s Result (Perl's
-Document.pm:74 dies there; `rhai-bindings/fonttest_fatal_closed_by_set_node_red.tex`).
-**Guard**: `30_script_bindings::a_rhai_fatal_is_logged_once` (the caught-then-thrown, `fontTest` and setter rows).
+document built so far, with its Warning). Where no `Result` reaches the caller — a register getter
+(`Definition::value_of` returns an `Option`), a `fontTest` run while `set_node` closes the open text (Perl's Document.pm:74
+dies there) — the Fatal is stashed (`stomach::stash_fatal`) and raised, printed once, by the core step after it: the next
+digestion or build step's `check_timeout`, the digestion's end, or the end of the rewrite rule it ran in (DG 2026-11-15;
+repros `rhai-bindings/register_getter_fatal_stops.tex`, `fonttest_fatal_closed_by_set_node.tex`,
+`register_getter_fatal_printed_once.tex`). The stash is the core's: a speculative run (`DiagnosticsHold`) sets it aside
+and drops its own with a discard, and the core's end drops one no step raised, so post-processing never raises it. A Fatal
+in the rewrite phase ends the rewrites and keeps the document, which is finalized and post-processed, status 3, as Perl
+dies out of the rule loop (Core.pm:282-287) and post-processes the rescued document (LaTeXML.pm:277-283, 327-336);
+unlike Perl the math is still parsed and the siblings after a failed `replace` stay
+(`rewrite_fatal_keeps_the_document.tex`). A digestion Fatal keeps the text before it (#251,
+`digest_fatal_keeps_text_before.tex`).
+**Guard**: `30_script_bindings::a_rhai_fatal_is_logged_once` (the caught-then-thrown, `fontTest`, `set_node`, setter and
+getter rows, every `<p>` whole; the rewrite rows post-processed).
 
 ### 1030. → KNOWN_PERL_ERRORS #1244 (Rhai glue arithmetic is TeX's `\advance`, not Perl's Glue.pm / MuGlue.pm)
 
@@ -20545,7 +21038,8 @@ the superscripts they printed, in place where only marks follow them in the name
 ∗), else after the name, joined in print order with every mark after it, as the base did (`ends_name`:
 `Bob Baker$^{2}$$^{3}$ \\ Univ.\ of C`, revR2A S1; `Bob Baker$^{a}$ Jr.$^{b}$` "a,b", revR2Ab B-2),
 for the pure-name pass to set after the name (#1055); one of no known glyph is counted lost (`unanswered_mark_lost`). A binding's
-`annotations=` request (authblk's `\author[1,*]`), which leaves no mark, shows after the name as before. Replaces
+`annotations=` request (authblk's `\author[1,*]`), which leaves no mark, shows after the name as before. A binding may
+leave the mark itself, keyed by its own label: icml's `\icmlauthor` for an `\icmlsetsymbol` label (#1063). Replaces
 `show_unanswered_marks`, `unanswered_sup` and the creator side-tables `_textmarks`, `_plainmarks`, `_picturemarks`
 (one `_requested` flag: whether the entry shows marks) and `_refmarkshown`. **Guards**: the FMRG suite
 (`perfect_kernel_batchfmmarks`), `perfect_kernel_batchcl8::a_sublettered_used_mark_is_written_whole`,
@@ -20597,7 +21091,9 @@ behind it (`ltx_note_content`, shown on hovering the mark, after its "role: " la
 - `LaTeXML-meta-xhtml.xsl`, the document's level: the key `f:document-note-shown` names the roles shown, those whose
   text the PDF prints in the title block or as a footnote — `footnote`, `footnotetext`, `thanks`, `affiliationnotice`,
   `address`, `affiliation`, `email`, `corresponding`, `correspondence`, `authorinfo`, `equal-contributors`, `funding`,
-  and elsarticle's `highlights` and `graphicalabstract`, printed on the pages before the title (2510.16146,
+  `contribution` and `present-address` (bytedance_seed's `\contribution` under the names, 2506.15211, 2511.06346;
+  elife's `\contrib` in the title page's margin, 2311.00616; sn-jnl's `\presentaddress`, WileyNJD's present address,
+  2504.05630), and elsarticle's `highlights` and `graphicalabstract`, printed on the pages before the title (2510.16146,
   2303.00352), and a `url` the block prints as a contact line (SIGMA's `URL:` line, 1707.09748; hidden it left an
   invented `†` beside the author's real `†`, revINVDAGb S2) — keyed by role and text. Such a note, `ltx:document/ltx:note` with no mark, is a line of its own
   (`f:blockelement($context,'div')` of class `ltx_note_unmarked`, the creators' `unmarked-note`); a later note of the
@@ -20614,26 +21110,69 @@ behind it (`ltx_note_content`, shown on hovering the mark, after its "role: " la
   Perl's note in the heading).
 - `LaTeXML.css` sets every `ltx_note_unmarked` holding no picture as a line of its own, 90 % (the creators' rule of
   #990, unscoped), except inside a paragraph, where it stays inline (`.ltx_p > .ltx_note_unmarked`: a field note
-  mid-sentence must not split it, revINVDAGb S1). An icml symbol with a TeX special (`\%`, `\#`) prints in the name, not
-  as a mark-only note (re-tokenized it lost a creator, revINVDAGb B1; no such symbol in ~1,000 sampled uses).
+  mid-sentence must not split it, revINVDAGb S1). An icml symbol with a TeX special (`\%`, `\#`) is never re-tokenized
+  (re-tokenized as a mark-only note it lost a creator, revINVDAGb B1): the name's mark as characters, below.
 - icml (`icml_support_sty.rs`): the notice's markers print their dagger as `\textdagger`, as the papers' `\dag`
   (`\icmlProjectLead`, `\icmlEqualSeniorContribution`, `\icmlEqualContributionAndSenior`, `\airesident`; a `\char` of
   U+2020 printed nothing: 2402.05011);
-  `\icmlEqualContribution` is `\textsuperscript{*}Equal contribution`, as every
-  icml20xx.sty from 2017 prints it (icml2026.sty:502); `\icmlsetsymbol{name}{sym}` defines only the real
-  `\@icmlsymbol<name>` (:465-467; #1076), and `\icmlauthor{name}{labels}` gives each label naming one a mark-only note of the
-  creator (`\lx@annotate@frontmatter{ltx:creator}{ltx:note}[role=footnotemark,mark=…]`, as acmart's
-  `\authornotemark`), the symbol icml2026.sty:446-458 prints after the name. Not a superscript in the name: the
-  creator's `fuzzy:` label is its personname's text, and `\icmlcorrespondingauthor{Xiaosen Wang}` then went to the
-  block where another author shares the surname (1904.07793, 2306.11128). The mark is the symbol's printed text
-  (`printed_label_pieces`: `$^\dagger$` prints †, 2106.04060); a symbol printing no one mark prints in the name.
+  `\icmlEqualContribution` is `\textsuperscript{*}Equal contribution ` (the space too: "Equal contribution First",
+  2502.09860), as every icml20xx.sty from 2017 prints it (icml2026.sty:502); `\icmlsetsymbol{name}{sym}` defines only the real
+  `\@icmlsymbol<name>` (:465-467; #1076), and `\icmlauthor{name}{labels}` gives each label naming one the name's mark
+  keyed by that label (`\lx@frontmatter@namemark`, #1061), the symbol icml2026.sty:446-458 prints after the name: the
+  settle step drops it where the notice's legend answers the label, else shows it, a mark-only note after the name.
+  Not a superscript in the name: the creator's `fuzzy:` label is its personname's text, and
+  `\icmlcorrespondingauthor{Xiaosen Wang}` then went to the block where another author shares the surname (1904.07793,
+  2306.11128). The mark is the symbol's printed text (`printed_label_pieces`: `$^\dagger$` prints †, 2106.04060), a TeX
+  special as characters (2306.03504's `\icmlsetsymbol{interns}{\#}`); a symbol printing no one mark prints in the name.
+  Two labels printing one glyph key it by the first, which the second's names request too: one legend, read once.
+- icml's notice (`\printAffiliationsAndNotice{#1}`, icml2026.sty:519-536; DATEICML, FIDELITY_CHARTER §4's mark rule):
+  its marker macros expanded (parameterless, the body opening with `\textsuperscript` or another marker) at its top
+  level and never after a control sequence, which may take one as an operand (`\let`, `\ifx`, `\string`; so also after
+  `\quad`, `\\`, `\protect` or a marker whose body ends in one), it is cut before each top-level `\textsuperscript{G}`
+  it opens with; where every piece's G is the printed mark of a label the names showed, each
+  piece is an entry under that label, as `\icmlaffiliation`'s, declared a legend (`_legend`, #954), so the Kind step
+  makes it the names' note (`role=thanks`, its `mark` G; the comma between two legends neither's). An identical label
+  and text is one entry (a notice printed twice). A notice with any other piece (a mark no label printed: 2402.05011's
+  `$^\dag$` typed in a name; text before its first mark; a piece holding, after its own mark, another mark — a
+  `\textsuperscript` in a group, a math `^`, a marker left unexpanded: re-review rerevDATEICML) stays whole, the
+  block's note above, and so does one holding, by meaning, a conditional, an assignment or a note (`\let`, `\def`,
+  `\stepcounter`, `\footnote`: given to each name, a footnote is copied; review revDATEICML B1, S1). A symbol `\_`,
+  `\$`, `\textasciitilde`, `\{` or `\}` keeps it whole too: the label reader drops `$`, `_` (`label_key`) and braces
+  (`clean_frontmatter_labels`) and reads `~` as spacing, so the symbol prints in the name and no legend answers it.
+  Perl drops the notice (icml_support.sty.ltxml:52).
+- *A line no name claims* (DG 2026-11-27, FMNAMELESS): an author-block line no author's name claims is such a note of
+  the document's, not a nameless creator (`ltx:creator role="author"` without `ltx:personname`, #159's block owner).
+  Opt-in, where a route or binding declares it (`\lx@names@unclaimed@notes`, frontmatter_api.rs), and then document-wide:
+  every item of every author creator with no name becomes a note (block lines, shared link lines, unowned e-mails, the
+  #805/#901 block lines). Declared by any raw class's displaced affiliation/address store
+  (`frontmatter_stores::hand_displaced_stores`, #767: aaai's closing e-mails no name spells, 2109.05257,
+  2110.04708, 2110.15064, 2310.09430, 2312.13306, 2503.12793, 2508.07295, 2508.16571; a line of addresses the reader
+  cannot read, 2511.21717, 2412.11379; lines marked after their text, 2501.02471; a label no name requests, 2407.14164)
+  and autart's labelled `\thanks` no `\thanksref` requests (autart.cls:925-929; 2008.08913; 2410.23435's second, answered by a
+  hand-typed `$^1$`, is a reader's, RED `autart_mark_typed_after_a_name_call_red`). Before the
+  content check, `insert::unclaimed_block_notes` makes each contact of the block's own creator a note of its role,
+  content moved after the label the line prints (the contact's `name` where it is not its role's own: 2609.01909's
+  `email:`; an affiliation or address line printing an `@` under no such label is `email`), and moves each of its notes
+  as it is; the content check reads such a note as the creator's item it was (`_blockline`, `dom::read`); a line sits
+  under the names (`_zone=names`, #1074), a thanks after the run of placed frontmatter, Perl's place, as autart's
+  unlabelled `\thanks`; the creator goes once empty. Undeclared routes keep the block's creator: #805's orphans, #901's
+  shared-institute line (1103.2027), a row. JATS writes the document's notes in `<article-meta>/<author-notes>` (a
+  `<fn>` of a paragraph each, no `fn-type`), TEI in `<fileDesc>/<notesStmt>` (a `<note type="role">` each), not in
+  `<body>` (KNOWN_PERL_ERRORS #1350).
 **Witnesses.** 2602.04557 (icml2026's notice "*Equal contribution", `†` before), 2405.13379 and 2603.01467
 (Interspeech's `\address`/`\email` notes), 2506.06941 (a `\footnotetext` in the abstract under `\fnsymbol`, the counter 0:
 pdflatex prints no mark), 2402.05011 (icml's "†Project lead").
 **Guards**: `perfect_kernel_batchinvdag::{an_unmarked_document_level_note_is_a_block_line,
 an_unmarked_note_in_a_field_is_inline, a_date_note_and_an_abstract_thanks_invent_no_glyph,
 a_document_level_note_shows_once_where_the_pdf_prints_it, a_note_in_a_heading_keeps_perls_note,
-icml_notice_daggers_print}`.
+icml_notice_daggers_print}`, `perfect_kernel_batchdateicml::{icml_notice_legends_are_the_marked_names_notes,
+icml_notice_read_by_meaning}`; the unclaimed lines: `perfect_kernel_batchaaailabel::aaai_affiliations_rows`
+(`aaailabel_closing_email_line_no_name_spells_is_a_document_note`,
+`aaailabel_trailing_marked_affiliation_lines_are_a_document_note`, `aaailabel_printed_email_label_stays_with_its_note`,
+`autart_unrequested_thanks_label_is_a_document_note`
+and the block's lines of #767), `latexml_post` `integration::document_notes_are_author_notes_not_body_text`. RED:
+`icml_notice_legend_of_a_mark_typed_in_the_name_red`, `icml_copy_equal_contribution_text_is_the_copys_red`,
+`icml_notice_whole_two_symbols_one_joined_mark_red` (a name's two symbols one mark `*,†`, the settle step's join).
 
 ### 1064. A label authblk prints on a name that no `\affil` explains shows on the name as its mark (DG 2026-11-16; INVDAG)
 
@@ -20932,17 +21471,34 @@ placed items, stops at the first element that is not frontmatter; a document wit
 jfm's unmarked `\affiliation` (jfm.cls:733; 1711.01065), mdpi's `\address`/`\Address` (mdpi.cls:371, :602; 1910.13722,
 2203.09377), ieeeaccess's `\address` (ieeeaccess.cls:456-457, :568; 2006.03169), oup-authoring-template's `\address`
 (:1137-1142, :1494; 2512.03760), sigma's `\Address`, `\Email…`, `\URLaddress…` (sigma.cls:75-85; 0803.4168) and autart's
-`\address` (autart.cls:1199-1215; 1402.5644). Undeclared notes keep Perl's place, which is right for the classes that
+`\address` (autart.cls:1199-1215; 1402.5644), bmvc2k's `\addinstitution` (bmvc2k.cls:376, :484-489, beside the names;
+1507.06535, 1806.03891, 1908.01683), bytedance_seed's `\affiliation` and `\contribution`, printed together under the
+names (2506.15211's copy :248-253; 2511.06346), wlpeerj's `\affil` lines and `\corrauthor` e-mail, printed in that order
+whatever the calls' (authblk's `\@author`, wlpeerj.cls:33, :173; `\thecorrauthor`, :146-151, :176-177; 2007.11779): the
+e-mail is declared as `\maketitle` begins (`\lx@maketitle@begin`, the fallback flush without one), and sn-jnl's
+`\presentaddress` (2412.01641's sn-jnl.cls:574, under the addresses :756, before `\printabstract` :759). The elsart family needs
+none: its addresses and e-mails are creator contacts, before the abstract as the class prints them
+(elsart_support_core_sty.rs `\address`/`\affiliation`, `\ead`). Undeclared notes keep Perl's place, which is right for the classes that
 print them elsewhere: tac's `\address`/`\eaddress` (tac.cls:611-614 `\AtEndDocument`; 1504.03886), sagej's
 `\affiliation` (a `\footnotetext[0]`, sagej.cls:266-268; 1910.13936), elsarticle's `\emailauthor`/`\urlauthor` (the first
 page's footnote, elsarticle.cls:211-235), ejpecp's `\EMAIL` (in the authors' footnotes; 1406.5876, 1904.07135), wiley's
 `corremail` (beside the abstract, wiley-article.cls:416-433; 1808.01384), ieeetaes's `\authoraddress` (a first-page
-footnote). spconf's fallback `\address` note (spconf.sty:161-166 sets `\@name \\ \@address` in the title tabular;
+footnote), bytedance_seed's `\correspondence` and `\checkdata` lines (in the abstract's box after it, 2506.15211's copy
+:155, :274). sn-jnl's unmarked `\equalcont` given before any name stays undeclared, after the abstract, though the PDF
+prints it under the names above the present address (:754): `print_notes` queues it at `\maketitle`
+(`snjnl_unmarked_note_before_any_name_above_present_address_red`). A shown present-address line lacks the heading the
+class prints (sn-jnl's `\@presentaddresstxt`, "Present Address:"; WileyNJDv5.cls:5066 "Present address", WileyNJD-v2
+"Present Address"): `snjnl_present_address_line_keeps_its_heading_red`. A `\corrauthor` after wlpeerj's `\maketitle`,
+which the PDF does not print, keeps its e-mail under the names.
+spconf's fallback `\address` note (spconf.sty:161-166 sets `\@name \\ \@address` in the title tabular;
 1806.02523, 2001.10603, 2103.15467, whose e-mails sit inside `\address`: spconf.sty has no `\email`) and the e-mail note of
 INTERSPEECH20xx.sty (:164) and Interspeech.cls (:376; 2405.13379, 2603.01467) are declared with the SPCONF rewrite of
 those bindings — the address with the e-mail, as a block's notes printed together are declared together (REVBLOCKPLACEb). The XML's elements and text are unchanged, the generated `xml:id`s follow the new document order.
 Offered to Perl as a patch. **Guards**: `cluster_package_guards::perfect_kernel_batchblockplace::a_block_contact_note_sits_under_the_names`
-(repros `sectioning-frontmatter/block_contact_note_{before_abstract,without_creators}`) and
+(repros `sectioning-frontmatter/block_contact_note_{before_abstract,without_creators}`; its `CLASS_ROWS`
+`bmvc2k_institution_note_under_the_names`, `bytedance_affiliation_and_contribution_under_the_names`,
+`wlpeerj_affil_and_email_under_the_names`, `wlpeerj_corrauthor_before_affil_email_after`,
+`snjnl_present_address_under_the_names`; the pages' contribution and present-address lines, #1063's roles) and
 `::an_undeclared_note_keeps_perls_place` (`tac_block_note_keeps_its_place`); repinned, the PDF's order:
 `perfect_kernel_batch64qa::mdpi_history_is_frontmatter`, `perfect_kernel_batch67z::oup_authoring_template_class_commands`,
 `perfect_kernel_batch92e::mdpi_corres_label_only_note_is_kept` (the address note first); the pass classed `Place` in
@@ -21203,20 +21759,45 @@ luatex-modifications.tex:592-907), through the same Rust readers and never throu
 luatex85.sty:69-92 defines as `\pdfextension <keyword>`; it read one token, so the rest leaked as text (xfakebold-doc's
 "olorstackpop", mfirstuc-manual's "iteralpage/Span«…»BDC"). An unknown keyword is an `Error:unexpected:\pdfextension`
 and stays text, as lualatex errs ("! unexpected use of \pdfextension", extensions.c:312) and leaves it. `\pdffeedback colorstackinit` and
-`ximagebbox` answer as `\pdfcolorstackinit` and `\pdfximagebbox`, and `pageref`/`xformname`/`fontname`/`fontobjnum`/
-`fontsize` read their operand (pdfrender's `\pdfcolorstackinit page direct{…}` leaked "page direct1 w" in
-xfakebold-doc). A font operand (`includechars`, `fontattr`, `\pdffeedback fontname`/`fontobjnum`/`fontsize`, and
+`ximagebbox` answer as `\pdfcolorstackinit` and `\pdfximagebbox`, `fontname`/`fontobjnum`/`fontsize` as pdfTeX's font
+queries (below), and `pageref`/`xformname` read their operand (pdfrender's `\pdfcolorstackinit page direct{…}` leaked "page direct1 w" in
+xfakebold-doc); LuaTeX's `\pdffeedback` has no `lastxform`/`lastximage`/`lastximagepages` (luatex85.sty:32-36 lets
+those to `\lastsaved…`), so an unknown keyword gives nothing and stays text, as lualatex leaves "Olastximagepages P". A font operand (`includechars`, `fontattr`, `\pdffeedback fontname`/`fontobjnum`/`fontsize`, and
 pdfTeX's `\pdfincludechars`, `\pdffontname`, `\pdffontobjnum`, `\pdffontsize`, which Perl pdfTeX.pool:97-100 reads
 as one `Token`) is read as tex.web §577 `scan_font_ident` reads it, the `FontToken` parameter's reader
 (`tex_fonts.rs` `read_font_ident`): past spaces, with expansion, `\textfont`/`\scriptfont`/`\scriptscriptfont` with
-their family number. luatex85.sty:87-88 defines `\pdfincludechars` and `\pdffontattr` as `\pdfextension
+their family number; any other token that is no font identifier is TeX's "Missing font identifier" (an Error), read
+again, the null font standing in (`\fontname` "nullfont"; Perl takes the token as the font). The font queries answer
+as pdfTeX's (pdftex.web §1563, :11359-11369), not Perl's nothing (KNOWN_PERL_ERRORS #1312): `fontname` and
+`fontobjnum` one positive number per TFM file, pdfTeX sharing a font's object among its sizes, counted in the order
+the fonts are first queried (pdfTeX's `\pdffontname` is its internal font number: article's cmr10 is 32 in pdflatex, 1 here), `fontsize`
+the size with `pt` ("10.0pt"; LuaTeX's `\pdffeedback` answered 0, no dimension); the null font is pdfTeX's "invalid
+font identifier" for the queries, `\pdffontattr` and `\pdfincludechars` (pdftex.web :11014, :35381, :35340), an Error
+where pdfTeX stops. luatex85.sty:87-88 defines `\pdfincludechars` and `\pdffontattr` as `\pdfextension
 includechars ` with a trailing space, which one token read as the font (4 Errors for
 `\pdfincludechars\font{abc}\pdffontattr\font{/A 1}`; lualatex 0). The pdfTeX readers follow pdftex-syntax.tex
 where Perl pdfTeX.pool does not: `\pdfcolorstack <n> current` reads no text (as `pop`; pdflatex), `\pdfthread` and
-`\pdfstartthread` read a thread spec, `\pdfcatalog … openaction` reads the whole action spec, and the spaces after a
-`\pdfdest` spec are skipped. `\pdfthread` is new relative to Perl, which only names it in a comment
+`\pdfstartthread` read a thread spec, `\pdfcatalog … openaction` reads the whole action spec, `\pdffontattr <font>
+<general text>` is read (Perl: undefined), and pdftex.web's readings where the manual's grammar is silent: one optional
+space after `\pdfobj`/`\pdfannot reserveobjnum`, after a `\pdfdest` type (before `fitr`'s rule spec) and after
+`newwindow`/`nonewwindow` (`A\pdf_object_new:n{x}B` is "AB", not "A B"), `scan_action`'s order (`file`, `struct`,
+then `page <n> <text>` | `name` | `num`), `\pdfdest struct <n>`, and `\pdfcolorstack <n>` with no action is
+pdfTeX's "Color stack action is missing" (an Error; the command is ignored, as under lualatex). `struct` is read on
+LuaTeX's path too, as lualatex accepts it. pdfTeX's other `pdf_error`s in these readers stop pdfTeX (pdftex.web :15627,
+`succumb`); here each is an Error, not a Fatal that would lose the document over a PDF-only annotation, and the
+operands are read on: "action type missing" (nothing more read), "identifier type missing" (`\pdfdest`, `\pdfthread`,
+`\pdfstartthread`, a `goto` or `thread` action, `goto struct`; a `goto` then reads its general text), "destination
+type missing" (not also after a missing identifier, as pdfTeX stops at the first), the positive identifier and page
+checks, `struct` or `page` in a non-`goto` action, `goto file … num`, and `newwindow` without `goto … file`.
+`\DeclareFixedFont` is latex.ltx's (:10307-10315: `\usefont` at the size, `\the\font` let globally to the command),
+not Perl's `\relax` (latex_constructs.pool.ltxml:2714), which is no font identifier: the command is one, read by
+`\fontname` through the identifier's `font_id` as every `\let` alias is (`\fontname\df` is "cmr12"; a `\let` of
+`\tenln` printed "fontname not available"), `\fontdimen`, `\hyphenchar`, `\skewchar`, and it switches the font
+(0706.2748's 8 pt `\mytabfont` tables are set at 80 %, a `\textit` in them at the document's size, as in its PDF).
+`\pdfthread` is new relative to Perl, which only names it in a comment
 (pdfTeX.pool.ltxml:181-182); it is pdfTeX's primitive (pdftex.web `new_annot_whatsit`, `scan_thread_id`), and the latex
-dump gains the one entry it implies: expl3's `\tex_pdfthread:D`, an alias of it, as pdflatex's own format holds. These
+dump gains the entries they imply: expl3's `\tex_pdfthread:D` and `\tex_pdffontattr:D`, aliases of `\pdfthread` and
+`\pdffontattr`, as pdflatex's own format holds. These
 pdfTeX-side readings are offered to Perl as a patch. **Witnesses.** TL manuals ijsra (its class's images reached as
 `../../../tex/latex/…`, written beside `--dest`; now `x1.png`, `x2.png`), newpax (unchanged). **Guards.**
 `cluster_package_guards::perfect_kernel_batchseclua::{batchluaexec_refused_program_answers_as_lualatex,
@@ -21232,6 +21813,10 @@ batchseclua_lua_refusals_are_bounded, batchseclua_lua_interpreter_ends_with_the_
 batchluafont_font_lang_vf_calls_need_the_engine, batchluafont_interpreter_end_says_how,
 batchluafont_font_read_tfm_and_read_vf_pass_through, batchluafont_pdfextension_literal_reads_its_operands,
 batchluafont_pdfextension_keywords_read_their_operands}`,
+`cluster_package_guards::perfect_kernel_batchpdfprim::batchpdfprim_pdftex_operand_readers` (repros
+`backend-persona/{pdftex_operands_optional_space,pdfcolorstack_action_missing,pdffont_feedback_numbers,pdfdest_destination_type_missing,pdftex_identifier_type_missing,pdftex_action_type_missing,pdftex_action_value_errors,pdffont_invalid_font_identifier}`,
+`fonts-nfss/{missing_font_identifier,declarefixedfont_font_identifier}`,
+`luatex-profile/pdfextension_optional_space_font_feedback`),
 `lua_bridge::tests::{frame_headers_carry_the_session_nonce, engine_gaps_do_not_escalate}` (repros
 `luatex-profile/lua_sandbox_{refused_program_goes_on,refused_then_failed,refusal_budgets,no_programs,paranoid_writes,helpers_held_at_boot,no_symlink_writes,frames_authenticated,backslash_names,many_refusals}`,
 `luatex-profile/lua_{interpreter_restarts,spinning_chunk_ends_with_timeout,font_current_keeps_the_interpreter,font_mirror_hologo,font_lang_vf_need_the_engine,font_read_tfm_vf}`,
@@ -21658,22 +22243,44 @@ looped (math0612243, 0705.4126, math0112238; ~18). The revtex classes' preload o
 kept for documents that use its commands, marked unloaded) installed hyperref's `\refstepcounter` dispatch through
 `\H@refstepcounter`, which the shipped revtex 4.0 ltxutil.sty:682 `\let\H@refstepcounter\refstepcounter` pointed back
 at it (astro-ph0112270; ~21); the preload now restores the kernel's `\refstepcounter` (as `aastex_cls.rs` does after
-aas_support's preload for AASTeX 5.x, which loads no hyperref). Under revtex the document's own
-`\usepackage{hyperref}` installs the dispatch; under AASTeX 5.x aas_support leaves hyperref marked loaded (as Perl), so
-it does not, and cleveref's hyperref branch (cleveref.sty:2044-2054, patching only `\H@refstepcounter`) then sets no
-`\cref@currentlabel` (an aastex + algpseudocode + cleveref probe: 2 Errors; aastex + cleveref in 0 of 35,942 census
-papers; row R AAS5-HYPERREF). slashed's `\lx@slashed` called `\not` by name, which slashed.sty:112-118
-never does, and an author's `\def\not#1{\slashed{#1}}` looped (2504.21590). physics's commands, built on helpers that
+aas_support's preload for AASTeX 5.x, which loads no hyperref). hyperref's own dispatch is under its condition too:
+hyperref.sty:6658-6714 redefines `\refstepcounter` only on a format before 2024-11-01, and otherwise plugs the
+kernel's `refstepcounter` sockets (latex.ltx:14951-14968), so the binding dispatches only there; on a later format a
+document's `\let\H@refstepcounter\refstepcounter` is no cycle (2609.30372, after cleveref: a 5 s `Timeout:Recursion`
+Fatal), and those restores are no-ops. hyperref's `hyperref/fixcleveref` plug (:6662-6673), which sets cleveref
+v0.21.4's label data (the copy TL 2025 ships, 2018/03/27; the plug tests for one dated before 2018/03/28) after the
+kernel's step (cleveref.sty:2044-2054 sets it only in `\H@refstepcounter`), is a wrapper of cleveref's
+`\cref@old@refstepcounter` (and of `\refstepcounter@noarg`, its `\let` copy) that a `package/cleveref/after` hook
+installs; algorithmicx's `\ALG@step` reads that data (2403.15855). The wrapper is defined, once, before the hook, which
+runs at once when cleveref came first (1811.08194, 1909.08399: cleveref's own load-order Error only, as pdflatex), and
+installed only under cleveref's hyperref branch (`\if@cref@hyperrefloaded`, cleveref.sty:2026-2036; a cleveref without
+the flag, v0.15.3, installs it, as its hyperref branch, :1482-1488, sets the data only in `\H@refstepcounter`):
+otherwise cleveref's own `\refstepcounter` (:45-56) sets the same data after the step, and the plug, which only ever
+runs inside it here, would compute it twice (1811.08194: +6.6 % instructions, the same XML). The hook comes with any
+hyperref load, the AASTeX 5.x preload's too, so an aastex + algpseudocode + cleveref document no longer `\xdef`s
+`\cref@currentprefix` into itself (1 Error before; aastex + cleveref in 0 of 35,942 census papers; row AAS5-HYPERREF).
+The binding sets the data for every cleveref copy, where pdflatex stops on the first aid's undefined
+`\firstaid@cref@updatelabeldata` for any copy but v0.21.4 (latex2e-first-aid-for-external-files.ltx:194, 238-247; v0.19
+with hyperref first: 2 `!`, ours 0 Errors): a surpass awaiting a ruling, row R CREFOLDPLUG. The appendix typing after `\appendix` is
+KNOWN_PERL_ERRORS #1145's, the same with or without the wrapper.
+On a format before 2024-11-01, the document's own `\usepackage{hyperref}` installs the dispatch again under revtex,
+but not under AASTeX 5.x, where aas_support leaves hyperref marked loaded (as Perl).
+Without a dump (`LATEXML_NODUMP`), `\fmtversion` is the bootstrap's 2018/12/01 (latex_base.rs, as Perl
+latex_base.pool.ltxml:256), so the binding dispatches there; the repros and 2609.30372 convert as on the base.
+slashed's `\lx@slashed` called `\not` by name, which slashed.sty:112-118 never does, and an author's
+`\def\not#1{\slashed{#1}}` looped (2504.21590). physics's commands, built on helpers that
 take the command itself as their reversion argument, re-expanded inside their own helper in an `\edef` (ifthen's
 `\equal` under algpseudocode's `\Function`; 2001.08539, 2505.01628; ~7; Perl physics.sty.ltxml:401/464-476 hangs
 alike): the commands physics.sty declares with `\DeclareDocumentCommand` are `protected`, as ltcmd makes them,
 all but `\svmqty` and `\trace`/`\Trace` (with their `\tr`/`\Tr` aliases), which loop in no `\edef` (row R PHYS-PROTECT).
 
 **Perl.** Perl has no apacite binding (101 undefined-`\citet` errors on the repro), runs amsmath's `\X@` lets only
-through the raw package's test, has no `\refstepcounter` dispatch (hyperref.sty.ltxml:383), and loops on physics as we
+through the raw package's test, has no `\refstepcounter` dispatch (hyperref.sty.ltxml:385), and loops on physics as we
 did. **Guards** `perfect_kernel_batchloopfix::{apacite_forms_survive_the_class_lets,
 amsmath_keeps_an_inlined_amstex_sum, revtex_preload_leaves_ltxutil_refstepcounter_alone,
-physics_commands_are_protected_in_an_edef}` (repros `package-bindings/alias_cycle_*`).
+physics_commands_are_protected_in_an_edef, hyperref_leaves_refstepcounter_to_the_kernel}` (repros
+`package-bindings/alias_cycle_*`, `package-bindings/hyperref_cleveref_algorithmic_label_data`,
+`package-bindings/hyperref_after_cleveref_algorithmic_label_data`).
 
 ### 1101. An abstract opened as a command that the bibliography or the document's end closes keeps its first paragraph
 
@@ -22559,7 +23166,7 @@ content and structure, and departs from forest.sty and pdflatex as follows:
 
 changepage.sty's `{adjustwidth}` is a `\list` (changepage.sty:110-139); Perl has no binding, and `--includestyles` builds it from the raw file as a tagless one-item `<itemize>`, in which a bibliography is malformed (`<ltx:bibliography> isn't allowed in <ltx:item>`, the MDPI template's shape). The margins are layout; the body is the document's own text.
 
-**Rust** (batch 57l): the binding loads the package's macros raw and defines `{adjustwidth}`/`{adjustwidth*}` (and chngpage's `{adjustwidth}[3]`) as a transparent body in internal vertical mode whose last paragraph closes before the end, as the list's `\endtrivlist` does (latex.ltx:15915-15926). Under memoir, which provides changepage's commands (memoir.cls:12216) and whose `{adjustwidth}` is the same list (memoir.cls:11267-11297), the binding loads nothing and its environment replaces memoir's; memoir's `\checkoddpage` stays. `\ch@ngetext`, which `\changetext`/`\changepage` end with (changepage.sty:80-88, chngpage.sty:79-88, memoir.cls:11237-11245), halves `\columnwidth` under `\if@twocolumn`; one shared override (`changepage_sty.rs` `ONE_COLUMN_CH_NGETEXT`, installed by the changepage, chngpage and memoir bindings) keeps LaTeXML's one column, so `\linewidth` follows the changed `\textwidth`.
+**Rust** (batch 57l): the binding loads the package's macros raw and defines `{adjustwidth}`/`{adjustwidth*}` (and chngpage's `{adjustwidth}[3]`) as a transparent body in internal vertical mode whose last paragraph closes before the end, as the list's `\endtrivlist` does (latex.ltx:15915-15926). Its arguments are the list's margins, not text: they set the list's registers (`adjustwidth_list`; #29), so `\linewidth` inside is the text's less both margins, MDPI's `{-\extralength}{0cm}` (mdpi.cls:1486-1487, 4.61cm, `mdpi_cls.rs`) widening it, and the panels of a float set in it are a row of that line (`list_sets_the_panel_line`; 2405.20768, 2408.06972). Under memoir, which provides changepage's commands (memoir.cls:12216) and whose `{adjustwidth}` is the same list (memoir.cls:11267-11297), the binding loads nothing and its environment replaces memoir's; memoir's `\checkoddpage` stays. `\ch@ngetext`, which `\changetext`/`\changepage` end with (changepage.sty:80-88, chngpage.sty:79-88, memoir.cls:11237-11245), halves `\columnwidth` under `\if@twocolumn`; one shared override (`changepage_sty.rs` `ONE_COLUMN_CH_NGETEXT`, installed by the changepage, chngpage and memoir bindings) keeps LaTeXML's one column, so `\linewidth` follows the changed `\textwidth`.
 
 **Witnesses**: 2605.02723 (a `width=\linewidth` figure, 0pt before), 2305.09826 (`$$` inside), 2006.09676 (`{adjustwidth*}`).
 
@@ -23759,7 +24366,7 @@ its text (`mark_creator_notes`), "Corresponding author: …" with `mark="*"`. Ru
 `perfect_kernel_batchregfixs::an_epl_institute_legend_note_prints_its_mark` (repro
 `sectioning-frontmatter/epl_institute_legend_note_prints_its_mark.tex`).
 
-### 1118. A renamed copy is read where its binding reads its own file, and read when the binding is loaded already (REGFIXQ)
+### 1118. A renamed copy is read where its binding reads its own file, and read when the binding is loaded already (REGFIXQ, COPYROUTE)
 
 **Rule.** While a shipped copy's declaration routes its request to a binding (#731, `provided_binding`), the binding's
 own raw read of its file (`InputDefinitions!(<its name>, noltxml)`) reads the copy instead (`routed_copy_request`), so
@@ -23769,37 +24376,56 @@ generalisation of #1110 (cvpr, iccv) to every binding that reads its file raw: f
 `\ProvidesPackage{tikz-cd}` under tikz_cd_sty.rs (1201.4414, 1512.05388), pdfplots.sty `{pgfplots}` under
 pgfplots_sty.rs (2105.12769). Read after TeX Live's file, the copy's first-load code ran over state pdflatex never
 builds: fsmfart.cls:365-372's `\@tempa` gobbled an `\ifx` and left `\else`/`\fi` unmatched, tikzcd.sty:413 "Arrow tip
-`cm to' was already defined" (26 Errors). A read of the binding's other type is the copy's own file of that type where
-the copy loads it: imsart_cls.rs's imsart.sty is 2405.11676's imsart-altered.sty (imsart-altered.cls:149
-`\RequirePackage{imsart-altered}`), not the unaltered imsart.sty beside it: both were read, each with the same natbib
-load (imsart.sty:4689, imsart-altered.sty:4689), and the document's `\RequirePackage[numbers]{natbib}` was an option
-clash. A shipped file is not read as the file when it loads the file it declares itself (a wrapper,
-`\ProvidesPackage{tikz-cd}\RequirePackage{tikz-cd}`, `\ProvidesClass{smfart}\LoadClass{smfart}`: its load hit the
-binding still loading, TeX Live's file never read), nor when it defines too few of that file's names (`reads_as_the_file`:
-only the names each defines are evidence of a copy, never what it loads, and the two share a quarter of the smaller
-set; a file that defines none itself counts those of the files it reads with `\input` or `\usetikzlibrary`, one level,
-so tikz-cd.sty's are tikzlibrarycd.code.tex's; measured: tikzcd.sty and tikz-cd1.sty 14 of 18, pdfplots.sty 2 of 2
-with pgfplots.sty, smfartVS.cls 237 of 237 with smfart.cls; an author's `\ProvidesPackage{tikz-cd}` file that loads
-tikz, as tikz-cd.sty does, and defines `\mytcd` shares none, records `\ver@` under its own name in TeX, and the
-document's `\usepackage{tikz-cd}` reads the real file; likewise a `{pgfplots}` file loading graphicx or tikz; an
-expansion primitive after a `\def` — `\expandafter\def\csname…` — is no name it defines. Residual: an author's file of
-four names or fewer passes on one shared name, so `\ProvidesPackage{tikz-cd}` with `\def\ar{…}`, or a `{tcolorbox}`
-file renewing `\arraystretch`, is read as the real file (synthetic; no misdeclared author file of a raw-reading binding in
-the 192-paper population, row R COPYSMALL)): the binding reads its file and the shipped file is read after it, as the stand-in's copy. A copy routed to a binding loaded already (or to a file of that
-name read raw) is read too, as TeX reads the file whole: 2304.14243's packages/pictures.sty `\ProvidesPackage
-{packages/graphics}` after graphicx lost its commands silently (34 Errors). A binding that does not read its file raw
-(neurips, aistats, natbib) keeps the provides-mode read after it. Perl reads none of these copies: without
-`--includestyles` it reads no raw `.sty`/`.cls` (`RequirePackage`/`LoadClass` set `notex` unless `INCLUDE_STYLES`/
-`INCLUDE_CLASSES`, Package.pm:2688-2689, :2704-2705).
+`cm to' was already defined" (26 Errors). **The content test decides the route**: a shipped file that loads the file it declares
+(`loads_file`: a `\RequirePackage`, `\usepackage` or `\LoadClass` of it anywhere in its text, run at its read or
+deferred — `\AtEndOfPackage{\RequirePackage{csquotes}…}`, `\AtEndOfClass{\LoadClass{smfart}…}`, a macro the preamble
+calls) is a wrapper, read after the binding's file as TeX reads it; otherwise it is read as the file only when it
+defines enough of that file's names (`reads_as_the_file`) — only the names each defines are evidence of a
+copy, never what it loads, and the two share a quarter of the smaller set; a file that defines none itself counts those
+of the files it reads with `\input` or `\usetikzlibrary`, one level, so tikz-cd.sty's are tikzlibrarycd.code.tex's;
+measured: tikzcd.sty and tikz-cd1.sty 14 of 18, pdfplots.sty 2 of 2 with pgfplots.sty, smfartVS.cls 237 of 237 with
+smfart.cls; an expansion primitive after a `\def` — `\expandafter\def\csname…` — is no name it defines. Otherwise the
+binding reads its file and the shipped file is read after it, as the stand-in's copy: an author's
+`\ProvidesPackage{tikz-cd}` file that loads tikz and defines `\mytcd` shares none, and the document's
+`\usepackage{tikz-cd}` finds the binding loaded; an author's `\ProvidesPackage{csquotes}` file defining `\myfoo` is not
+read in csquotes.sty's place, where the binding's code after its read failed over it (24 Errors). No executed fact tells
+a true copy from a misdeclared file before that code runs, so the text test stays (maintainer ruling 2026-11-21:
+"binding wins", a true copy keeps the binding's patches). A read of the binding's other type is the copy's own file of
+that type where the copy loads it (`loads_file`): imsart_cls.rs's imsart.sty is 2405.11676's imsart-altered.sty
+(imsart-altered.cls:149 `\RequirePackage{imsart-altered}`), not the unaltered imsart.sty beside it: both were read,
+each with the same natbib load (imsart.sty:4689, imsart-altered.sty:4689), and the document's
+`\RequirePackage[numbers]{natbib}` was an option clash; a class declaring imsart that loads imsart keeps the paper's
+imsart.sty, not an author's myims.sty beside it. **Rule W covers the requests the text test misses**: while a copy is
+read in the binding's place, its own request for the file (`SubstitutedRead`: `\RequirePackageWithOptions{csquotes}`,
+`\LoadClassWithOptions{smfart}`) reads the real file raw, the binding not entered again — TeX reads the wrapper, then
+the file: a `\ProvidesPackage{csquotes}` wrapper renewing `\mktextquote` after its
+`\RequirePackageWithOptions{csquotes}` lost csquotes read after the binding (25 Errors). W opens only for a routed
+copy, so a wrapper `loads_file` keeps out is never read twice. A wrapper that shares too few names is read after the
+binding, its load of the file a repeat. Without the `loads_file` test, W alone let a deferred request run after its
+scope closed and the binding was marked loaded: TeX Live's csquotes.sty never read (26 Errors). `\ProvidesPackage`/`\ProvidesClass` in the copy record
+the version under the request (KNOWN_PERL_ERRORS #1307), and the binding's own version stands where no copy recorded
+one. A copy routed to a binding loaded already (or to a file of that name read raw) is read too, as TeX reads the file
+whole: 2304.14243's packages/pictures.sty `\ProvidesPackage{packages/graphics}` after graphicx lost its commands
+silently (34 Errors). A binding that does not read its file raw (neurips, aistats, natbib) keeps the provides-mode read
+after it. Perl reads none of these copies: without `--includestyles` it reads no raw `.sty`/`.cls`
+(`RequirePackage`/`LoadClass` set `notex` unless `INCLUDE_STYLES`/`INCLUDE_CLASSES`, Package.pm:2688-2689, :2704-2705).
+Residuals, known red (rows R COPYTHENREAL, COPYSMALL): an author's file of four names or fewer passes on one shared
+name, so `\ProvidesPackage{tikz-cd}` with `\def\ar{…}`, or a `{tcolorbox}` file renewing `\arraystretch`, is read as
+the real file and the document's real load is a no-op; a true copy followed by the real request leaves the real load a
+no-op (TeX reads the file over the copy); a deferred request of a form `loads_file` misses
+(`\AtEndOfPackage{\RequirePackageWithOptions{csquotes}}`) runs after W's scope, so the real file is never read (26
+Errors; base the same; a request pending until `\begin{document}` is the fix, row R COPYTHENREAL). Settled dead end: leaving the binding's file unloaded after a copy's read so a
+later request loads the binding afresh re-entered bindings over misdeclared files (a cleveref timeout) and was found in
+0 of 454 papers with a raw-reading binding.
 **Guard**: `perfect_kernel_batchregfixq::{renamed_copy_is_read_once_as_its_bindings_file,
 copy_routed_to_a_loaded_binding_is_read, renamed_class_reads_its_own_package, wrapper_is_read_after_the_file_it_loads,
 class_wrapper_is_read_after_the_class, misdeclared_file_is_not_read_as_the_file,
-misdeclared_file_sharing_a_load_is_not_the_file, misdeclared_pgfplots_sharing_a_load_is_not_the_file}` (repros
-`stand-in-copies/provides_route/{smfart_renamed_copy_read_once,copy_of_a_loaded_binding_is_read,
-renamed_class_reads_its_own_package,wrapper_loads_the_file_it_declares,class_wrapper_loads_the_class,
-misdeclared_file_is_not_the_file,misdeclared_file_shares_a_load,misdeclared_pgfplots_shares_a_load,
-exact_tikzcd_copy_is_read_as_the_file}.tex`; guard `perfect_kernel_batchregfixq::exact_tikzcd_copy_is_read_as_the_file`, the
-one-level extension).
+misdeclared_file_sharing_a_load_is_not_the_file, misdeclared_pgfplots_sharing_a_load_is_not_the_file,
+exact_tikzcd_copy_is_read_as_the_file}` (repros `stand-in-copies/provides_route/`),
+`perfect_kernel_batchcopyroute::{class_wrapper_with_options_reads_the_class, wrapper_renewing_a_command_reads_the_file, deferred_wrapper_load_reads_the_file,
+deferred_class_wrapper_load_reads_the_class, class_declaring_imsart_reads_the_papers_imsart,
+misdeclared_files_stay_their_own}` (repros `stand-in-copies/copy_route/`; RED catalog `copy_then_real_load`,
+`small_file_declares_tikzcd`, `small_file_declares_tcolorbox`, `deferred_wrapper_load_with_options`).
 
 ### 1130. A stand-in binding's dependency scan runs after the shipped copy's read (REGFIXU)
 
@@ -23824,6 +24450,17 @@ before the copy, as its result chooses the binding's defaults. **Guard**:
 `perfect_kernel_batchregfixu::snjnl_scan_runs_after_the_copy_loads_its_packages` (repro
 `stand-in-copies/scan_order/snjnl_scan_after_the_copy.tex`); `perfect_kernel_batch67u::snjnl_class_copy_loads_program`,
 `perfect_kernel_batch68f::scan_skips_a_package_the_document_marked_loaded`.
+
+### 1131. A `\Provides…` with no request records its declared name (COPYROUTE)
+
+**Rule.** `\ProvidesPackage{foo}` read where no package or class load is open — a preamble `\input{foo.sty}`, whose
+`\@currname` is empty — records `\ver@foo.sty` and warns nothing, as Perl does (latex_constructs.pool.ltxml:841-850),
+so `\@ifpackageloaded{foo}` is true. pdflatex records the version under the empty request (`\ver@.\@currext`, latex.ltx:18471-
+18486), warns "You have requested file `', but the file provides `foo'", and leaves foo unloaded, so a later
+`\usepackage{foo}` reads the file again. Kept: the empty request is no name to record under, and LaTeX's warning names
+no file. Inside a load an `\input` answers that load's request, as in TeX (KNOWN_PERL_ERRORS #1307). **Guard**: none
+(the shape is in the COPYROUTE review's `inp` probe; one line: `\documentclass{article}\input{foo.sty}` with foo.sty
+`\ProvidesPackage{foo}`, `\@ifpackageloaded{foo}` YES, pdflatex NO).
 
 ### 1132. A failing formula warns once per distinct lexeme string per conversion (STRMWARN)
 
@@ -24012,6 +24649,31 @@ constrained_equation_overflow_delta_stays_present}` (CI).
 **Guards**: `perfect_kernel_batchmanfm::default_labels_survive_a_redefined_tilde`; the names pinned with a space in
 `perfect_kernel_batch{64u,68u,68x,90a,92g,hg1,p21c,p22,p22b}`, `class_census::k11_class_default_store` and
 `tests/babel/elsart_keyword_brace_form.xml` now end in U+00A0.
+
+### 1137. A control character after `[utf8]{inputenc}` is utf8.def's error, dropped (ENCURL)
+
+**Perl behavior**: utf8.def.ltxml:23-26 makes 0-8, 11, 14-30 and 128-255 other, so a C0 control prints as the font's
+glyph (OT1: `^^A` is Δ, `^^Z` æ) and a C1 control (U+0080-U+009F) goes into the text.
+**pdflatex (TL 2025)**: utf8.def:164-170 makes 1-8, 11 and 14-31 `\UTFviii@undefined@err`, and U+0080-U+009F have no
+`\u8:` name (:122-128): each errs "Unicode character … (U+0085) not set up for use with LaTeX" and is dropped.
+**Rust behavior**: utf8_def.rs makes those code points active, each a protected `\@latex@error` with that message,
+one Error per character, as pdflatex (the format's `\UTFviii@undefined@err` gobbles until the `\everyjob`,
+latex.ltx:22230-22237, which the engine does not run). A declaration made before or after inputenc keeps its meaning:
+`\DeclareUnicodeCharacter` also records utf8.def:207-221's `\u8:<character>`, which the activated character reads
+(utf8.def:93-108), so utf8.def's reload does not clear it; in a `\csname` a C1 character is itself (utf8.def:55-60). A
+C0 declaration (no `\u8:` name in TeX) survives in pdflatex because `[utf8]` never reloads utf8.def
+(inputenc.sty:76, the format's `\inputencodingname` is utf8); ours reloads, and the record keeps it too, also after a
+switch from another encoding, where pdflatex's reload errs on it. A C1
+byte of a line that is not UTF-8 stays an invalid byte, its Latin-1 character with the Info (#481): the mouth reads it
+as other (mouth.rs). Not under the pdfTeX byte mouth, and not without inputenc, where the dump's catcode table keeps
+the controls other (row R). A field the bibliography only stores (`abstract`, `keywords`, `contents`: biblatex.sty:7871
+`\blx@bbl@fielddef`, a `.bst` drops them) is never digested (#73), so its control raises nothing, as in pdflatex.
+**Why**: the controls are no content (cp1252 punctuation re-encoded as UTF-8, U+0092 for `’`), and pdflatex errs on
+each. **Guards** `perfect_kernel_batchencurl::{utf8_control_character_errs_and_is_dropped,
+utf8_c1_declared_and_byte_line_keep_their_text, utf8_declared_before_inputenc_keeps_its_meaning,
+bbl_abstract_c1_is_stored_data}` (repros unicode-catcodes/utf8_inputenc_control_characters_err,
+utf8_c1_declared_and_byte_line, utf8_declared_before_inputenc_keeps_meaning,
+index-bib/biblatex_bbl_abstract_c1_is_stored_data).
 ### 1138. A pgf path closes an auto-opened `\put` picture instead of nesting an `svg:svg` in it (PICNEST)
 
 **Perl behavior**: pgfsys-latexml.def.ltxml:392-398 (`\lxSVG@begingroup@`) opens an `svg:svg` when the current node is
@@ -24055,6 +24717,126 @@ background colour is still lost, the collected box being digested before `\color
 guard `perfect_kernel_batchlistinline::realboxes_colorbox_and_fcolorbox_call_the_color_internals`). `\lst@Init` runs
 before the delimiter is read, where TeX reads it first (listings.sty:1951-1952); only a hook that changes the
 delimiter's catcode could tell.
+
+### 1141. A math phantom is a box of its content: `<mphantom>` where it stands (PHANTOM)
+
+**Perl behavior**: math_common.pool.ltxml:645-690 `\phantom`, `\hphantom`, `\vphantom` in math are an empty `XMHint`
+carrying only the argument's width, height and depth ("# !?!?!?!"); MathParser.pm:417-491 `filter_hints` folds a hint's
+width into its neighbour's `lpadding`/`rpadding`, which Post/MathML.pm:1229-1260 spaces only between two siblings. A
+phantom alone in a slot, or at a row's edge, is lost: `\sqrt{\phantom{x}}` → `<msqrt><mi></mi></msqrt>`, `$\phantom{x}$`
+no formula at all (TeX_Math.pool.ltxml:197-201 unwraps a Math of hints to spaces), a matrix cell's `\phantom{-}1` an
+unaligned `1`, `\vphantom{\int}a` no strut (KNOWN_PERL_ERRORS #1316).
+**pdflatex (TL 2025)**: latex.ltx `\finph@nt` sets the argument in a box and shows it invisibly: `\phantom` keeps its
+width, height and depth, `\hphantom` zeroes height and depth, `\vphantom` zeroes width.
+**Rust behavior** (DG ruling 2026-11-23; the math park's named exception): the hint keeps its argument
+(`<ltx:XMHint …><ltx:XMArg>#1</ltx:XMArg></ltx:XMHint>`, math_common.rs; schema `XMHint_model = XMath.class*`, in
+LaTeXML-math.rnc/.rng and LaTeXML.model). `parse_single` sets aside the phantoms before a list's first item and after
+its last, as it does trailing punctuation (`filter_hints_beside`: of no width, still a phantom, so a `\quad` beside one
+stays padding, never a PUNCT), gives an argument of several items the kludge's structure, not the grammar's
+(`in_phantom`; an invisible box's structure only spaces it; it neither warns nor marks the formula unparsed; a phantom
+between items is parsed only once drawn, as a dropped one's ids would orphan the formula's references, tests/math/sampler.tex
+`+\phantom{g(x)}+`) and puts them back where they stood: a list that stays, the `XMath` or a slot's `XMArg` (which
+the parse otherwise replaces by its item), holds the hints beside its one parsed item (`<XMArg>a<XMHint>x</XMHint></XMArg>`,
+`document::item_beside_phantoms`); content MathML, OpenMath, `text=` and a parent's grammar (a script's argument is
+lexed as its item; the tree keeps the `XMArg`, semantics/tree.rs) read the list as that item. An XMWrap, which its item
+replaces, gets `<XMDual><XMRef/><XMWrap>phantoms, item, phantoms</XMWrap></XMDual>` with the item's grammatical
+role, which a dual otherwise reads from its content branch (MathParser.pm:851-853), an XMRef of none, so an atom (math0004098
+`\raisebox{-12pt}{$\searrow\vphantom{…}$}` read `V _ 2 * searrow`); presentation reads an `<mrow>` of an operator and
+drawn phantoms as that operator (no `⁡` after `\mathop{\vphantom{X}\sum}`). A slot of phantoms alone is
+`<XMDual><XMTok meaning="absent"/>phantom</XMDual>`, whose content branch is the absent token. The kept hints take no
+XMDual, XMRef or extra id (an XMDual for every edge phantom, PHANTOM round 3, cost +1.12 % instructions:u on
+quant-ph0001103 and shifted the formula's ids). `\mathstrut` is latex.ltx:15602's `\vphantom(` (`\lx@mathstrut`,
+reverting to `\mathstrut`; Perl math_common.pool.ltxml:690 an empty hint; nothing in text, as in Perl). The
+presentation writes `<mphantom>content</mphantom>` (MathML Core §3.3.7), `\hphantom` inside
+`<mpadded height="0pt" depth="0pt">`, `\vphantom` inside `<mpadded width="0pt">` (§3.3.6; a unit, which the XSLT's
+size styling reads), sized by the browser's font, chosen over an `<mspace>` of our metrics. A Math holding a phantom of math
+tokens is math (`has_real_math`). A list that fails to parse keeps the phantoms as padding, their widths with the other
+edge hints' (Perl's output; astro-ph0111392 `\phantom{{}={}}\quad{}+…\biggr]` lpadding 17.8pt). An empty `\phantom{}`
+and text mode (`ltx_phantom`) are unchanged. **Cost** (instructions:u, best of 3 vs INT081C, XML / HTML): math0001084
++0.23 % / +0.43 %, 1806.07769 (no phantom) +0.02 % / +0.05 %, quant-ph0001103 +0.85 % / +1.21 %: its 46 script phantoms
+(`\hus`, `x_{\mathrm H\vphantom{\overline{\mathrm H}}}`) cost ≈1.0M each in XML (the argument's XML and its copies)
+and ≈1.1M more in HTML, which is the post-processing of the six MathML nodes the phantom draws, as any formula's.
+**Between items** (PHANTOMMID, DG ruling 2026-11-28): a phantom between two items is padding while its list is
+parsed, as in Perl (`filter_hints`; the grammar reads the same stream), its neighbours marked (`EdgePhantoms::between`);
+once the parse is placed, `place_between_phantoms` draws it where it stood: beside the item before it, or else after it,
+as a sibling in a row presentation draws (a fence's XMWrap, an XMArg, the XMath: `\left(\vphantom{\int}x\right)`'s
+fences grow to the strut), or, beside an operand of an application, with it in an `<XMArg>item, phantom</XMArg>`
+(`a\vphantom{\frac12}b`, `a+\phantom{xyz}b`), which content MathML, OpenMath, `text=` and the unparsed check read as the
+item (`item_beside_phantoms`); no XMDual, no existing id moved. Its width leaves the padding of the neighbour that took
+it (a script's, which its application takes, the item beside it), and padding left on its side moves to the phantom,
+which then faces that neighbour (`a\,\phantom{x}b`: MathML spaces the items of a row it walks, an XMArg's row unwrapped).
+Never in an XMDual's content branch, beside an application's head, or outside an operator that opens or closes its row,
+whose form (MathML Core §3.2.4.2) it would change (`f\vphantom{X}(x)`); with no place it stays that padding, unparsed.
+A phantom of spacing alone (`a\phantom{\quad}b`, `\phantom{~}`, `\phantom{\hspace{1em}}`) is that spacing: it is not
+drawn between items (`holds_more_than_space`; once parsed its content is `absent`), and beside a slot's item any phantom
+is no item (`item_beside_phantoms`, `\sqrt{\phantom{\quad}x}`). Each list's marks carry its parse's generation
+(`<generation>.<index>`), so one list never reads another's.
+A phantom of a lone operator is an embellished operator (Core §3.2.4), which browsers space by the operator's
+`lspace`/`rspace` around its zero width (Chrome 158, Firefox 158: `a\vphantom{=}b` +11.1px, `(\vphantom{\int}x)`
++6.7px) and Firefox stretched to a fence (`\mathstrut`); TeX's box of it is an Ord. Its core `<mo>` takes
+`lspace="0em" rspace="0em"` and, stretchy, `stretchy="false"`, at an edge too (`\phantom{-}1`, `\sqrt{\vphantom{\int}x}`;
+`quiet_phantom_operator`), under an `<mstyle>` too (`\displaystyle`, every alignment cell's: `is_phantom_operator`).
+A `minsize`/`maxsize` delimiter (`\vphantom{\Bigl(}`) keeps its fixed stretch, after U+2060 in an `<mrow>`, so the
+phantom is no embellished stretchy operator, which a row's fences leave out of the height they grow to (both browsers:
+`\left(\vphantom{\Bigl(}x\right)`'s fences x's height before). An empty group beside the operator is TeX's Ord atom
+(TeXbook ch. 17), which LaTeXML absorbs as nothing: in a math phantom's argument, beside other items, it becomes
+`\lx@phantom@ord` (`<XMTok meaning="absent"/>`, reverting to `{}`; `phantom_empty_groups_as_ords`), drawn as the invisible
+operand, so `&\phantom{{}={}} z` keeps the relation's thick spaces (13.33pt, `\phantom{=}` 7.78pt) and lines up with the
+row above, as in pdflatex. A phantom whose items carry spacing (`\phantom{b\,c}`, `\phantom{x\!}`, an inner phantom
+folded into its neighbour's padding), which a row of the phantom's items has no operator to set, takes TeX's width of
+its box, the hint's `width`, as `<mpadded width>` (`phantom_spacing_as_width`); otherwise the browser sizes the phantom
+by its font, as it does the visible twin a phantom is matched to (`\phantom{-}1` over `-1`). Residual: the hint's width
+is points at the phantom's own size, so in a script the em width is scaled twice (as every hint's `mspace`); an empty
+group on one side only (`\phantom{{}=}`, `\phantom{={}}`) is spaced on both sides in MathML (13.33pt, TeX 10.56pt: `=`
+has only an infix dictionary entry). A phantom of spacing in a script slot (`x^{\phantom{\quad}2}`) now draws its gap as
+an `<mspace>`, which Perl dropped (TeX prints it). **Cost** (instructions:u, best of
+3 vs INT081FI, XML / HTML): quant-ph0001103 +0.09 % / +0.13 % (its bra-ket `\left\langle x\vphantom{\psi}\,\right|`
+drawn), math0001084 +0.07 % / +0.12 %, 1806.07769 (no phantom) -0.00 % / +0.07 %.
+**Residual**: two operators around a phantom keep today's reading (`f(x)+\phantom{g(x)}+h(x)`; an absent-operand dual
+needs a lexing change), and a formula that fails to parse keeps its phantoms as padding (`\left.\vphantom{\frac{a}{b}}\right|_{0}`
+is unparsed with or without it). **Why**: witness 2603.21852 (EML.tex:63 `$\sqrt{\phantom{x}}$`,
+an x-wide empty radical). **Guards** `perfect_kernel_batchphantom::{phantom_alone_in_a_slot_is_its_presentation,
+phantom_at_a_list_edge_keeps_its_place, phantom_alone_is_a_formula, phantom_is_presentation_only_in_the_core,
+phantom_beside_a_quad_is_padding, phantom_of_several_items_is_kludged, mathstrut_is_a_vphantom_of_a_parenthesis,
+wrapped_item_beside_a_phantom_keeps_its_role, phantom_between_items_in_a_row_is_its_sibling,
+phantom_beside_an_operand_joins_it_in_an_xmarg, phantom_of_a_lone_operator_is_unspaced,
+phantom_without_a_place_stays_padding, phantom_of_an_operator_between_empty_groups_keeps_its_spacing,
+phantom_with_spacing_inside_takes_its_tex_width, phantom_of_a_styled_operator_is_unspaced,
+phantom_of_a_sized_delimiter_lets_the_fences_grow}` (repros math-phantom/phantom_is_a_box_of_its_content, control twin
+phantom_is_a_box_of_its_content_control, phantom_beside_a_quad_is_padding, mathstrut_is_a_vphantom_of_a_parenthesis,
+wrapped_item_beside_a_phantom_keeps_its_role, phantom_between_items_is_drawn_where_it_stands,
+phantom_width_is_its_box_spacing_included), golden
+tests/parse/aligned_content_branch.tex (`x\hphantom{abcdefgh}y`).
+
+### 1142. The format's own modules are read from the format's tree, not a paper's copy (LTXOWN)
+
+**Perl behavior**: `InputDefinitions('babel', noltxml => 1)` (babel.sty.ltxml, babel.def.ltxml, expl3.sty.ltxml,
+xparse.sty.ltxml, l3keys2e.sty.ltxml) finds the file by `FindFile`, the document's directory first (Package.pm:2109-2139),
+so a paper's shipped copy is read.
+**pdflatex (TL 2025)**: reads the copy too, and fails on an old one. babel 3.9l's babel.sty:52-57 / babel.def:63-66
+`\ifx\bbl@version\bbl@tempa\else\input switch.def\fi` reads TL's switch.def, now `\let\bbl@onlyswitch\@empty \input
+babel.def`, which finds the copy again: "TeX capacity exceeded [text input levels=15]". expl3 of 2012's l3bootstrap.sty
+:201-241 wraps `\@pushfilename`/`\@popfilename` over expl3.ltx:180-186's own wrap and resets `\l__expl_status_stack_tl`
+(:233-234): "Missing number", then input stack overflow.
+**Rust behavior**: the five bindings name their module (`InputDefinitionOptions::format_module`: a marker the format
+defines, `\bbl@version` or `\c__kernel_expl_date_tl`, and the module's tree directory). While the format holds it —
+the marker is a definition of the dump or a raw format file, not of a file or the document (`format_holds`) — the
+binding's raw read takes the tree's file (`format_module_path`: kpathsea by `<dir>/<file>`, past a copy in the current
+directory) in place of any copy the request found: the bare name's, `\usepackage{dir/babel}`'s, or a renamed copy a
+declaration routes there (#1118). Each skipped copy is one `Warning:shipped_copy:<file>` ("a module the LaTeX format
+holds, is not read; the format's own is"); a copy byte-identical to the tree's is read silently. The set is closed (DG
+ruling 2026-11-23): other stale shipped packages (pgf 2.10, movie15, xtemplate) stay honest Errors. Where the format
+does not hold the module (`LATEXML_NODUMP`, whose expl3 is the binding's own reload; a legacy-TL dump whose format lacks
+`\c__kernel_expl_date_tl`, before expl3 joined the format in 2020) the copy is read, as its era read it. babel's marker
+is different: every era's hyphen.cfg defines `\bbl@version` (babel 3.9's own version test relies on it), so under a
+legacy dump the gate still holds and that era's tree babel is read, silently where the copy is the era's own. A copy the
+author edited is replaced like a stale one, loudly (the Warning and the Errors of what it defined; row R FMTOWNEDIT).
+**Why**: DG ruling 2026-11-23, "we want to successfully convert older papers when part of arXiv, even if they encounter
+critical issues on TeX Live 2025". Ten witnesses from Fatal to non-Fatal: 1511.02101, 1602.08358, 1601.02763,
+1211.3724, 1304.5586 error-free; 1408.3933 (9 E, `Extra \endcsname`), 1410.2241 (6 E, shipped movie15), 1511.05750
+(2 E, fnpct), 1207.4642 (288 E, shipped pgf 2.10) and 1211.6751 (5 E, shipped xtemplate/xfrac/pgf) keep their own.
+**Guards** `perfect_kernel_batchltxown::{a_shipped_babel_3_9l_is_not_read, shipped_expl3_xparse_l3keys2e_are_not_read,
+a_copy_identical_to_the_trees_is_read_silently}` (repros loader/format_modules/babel_copy, expl3_copy).
 
 ### 1143. A titlesec format applies only while titlesec holds the command (TITLESEC)
 
@@ -24123,6 +24905,77 @@ TeX's zero width, the argument's height and depth kept (`overflow:clip`, not `hi
 `\phantom` and `\hphantom` are unchanged. **Guards** `perfect_kernel_batch61::hphantom_in_plain_tex_loads_no_latex`
 (harvmac's `\refs` struts), `perfect_kernel_batchregfixb::*`, `perfect_kernel_batchfms1::field_prov_phantom_kept`.
 
+### 1146. acmart's `teaserfigure` stands after the authors, before the abstract, as `\maketitle` prints it (ACMTEASER)
+
+**Perl behavior**: acmart.cls.ltxml:165-171 builds `<ltx:figure class="ltx_teaserfigure">` where the environment is
+written, typically before `\maketitle`, so the teaser is the document's first child, ahead of the title
+(KNOWN_PERL_ERRORS #1319).
+**pdflatex (TL 2025)**: acmart.cls:2201-2203 only stores the body in `\@teaserfigures`; `\maketitle` prints
+`\@mktitle\@mkauthors\@mkteasers` (:2240), then the abstract, CCS concepts and keywords (:2331-2346): title, authors,
+teasers in source order, abstract, keywords. Under sigchi-a (`\if@ACM@sigchiamode`) the authors follow the teasers.
+**Rust behavior**: the figure is still digested in place (caption, number, label and `xml:id` as any float's); an
+`ltx:document` close hook in acmart_cls.rs moves every teaser, in source order, after the last top-level title,
+subtitle or creator (title or subtitle under sigchi-a). It replaces the binding's abstract-anchored `DefRewrite` (#56),
+which left the teaser after the keywords: `\maketitle`'s flush puts a float written before it behind the frontmatter,
+and the rewrite's follower detach re-appended the keywords after the moved teaser. A teaser acmart never prints (no
+`\maketitle`, or written after it) joins the same place, its content kept (FIDELITY_CHARTER). The moved teasers, all
+of them consecutive, share one `<ltx:titlepage class="ltx_titlepage_continued">` (`wrap_as_continued_titlepage`,
+cover_order.rs, the late abstract's cover wrapper): the top-matter box `\maketitle` prints them in, and frontmatter
+(the abstract, keywords; under sigchi-a the creators) may follow a titlepage but no body figure (LaTeXML-structure.rnc
+`document_model`: frontmatter, then body), and a titlepage admits a figure, table, float or logical-block
+(SCHEMA_EXTENSIONS S14, DG 2026-11-23; not offered upstream for now), so the output is schema-valid. The widening also
+keeps a float written inside `\begin{titlepage}` there, with the cover text after it (Perl's `autoClose` ends the
+titlepage at the float and sends that text to the body; hep-th0010274, 2403.02669). A titlepage built after the body
+began (#262's stranded titlepage, demoted to a `para.ltx_titlepage`) that holds such a float is unwrapped instead
+(`demote_stranded_titlepage`): each run of its other children becomes a `para.ltx_titlepage`, and the float, or a
+logical-block holding one (marked `ltx_titlepage`), stands in the body where it stood, so no titlepage follows the body
+(hep-ph9605217: two figures in a titlepage at the document's end, back to INT081C's body figures). The logical-block
+keeps insertBlock's candidate order (TeX_Box.pool.ltxml:449-519) in a titlepage as in the body: a `center` holding a
+logo figure and the cover lines is a logical-block, not a figure whose panels are the lines (2204.08560), and a box of
+paragraphs there is Perl's logical-block, not #244's `<block>` demotion, which dropped each `<para>`'s `align`
+(1007.1771, 1507.04352, hep-ph9609212). Every path with a title wraps, sigchi-a's and the no-`\maketitle` one included: each
+lands the teasers among the frontmatter (with no `\title` the hook has no anchor and the teaser stays where it was
+written, as on the base). The figures keep their `xml:id`, number, labels, `inlist` and caption; the
+HTML shows the title beside the continued titlepage (LaTeXML-structure-xhtml.xsl, the `ltx:title` template; under
+sigchi-a it prints the authors with the title, `div.ltx_authors`, so the wrapper follows them there as on the main path), the
+teasers once, in place, listed in a list of figures and `\ref`-ed across a split. This supersedes the 2026-07-13 rule of
+no frontmatter markup over the teaser. Scope (DG 2026-11-23): `ltx_teaserfigure` marks only a figure a class names a
+teaser; other title-block figures (CVPR's `\twocolumn[…]`, egpubl's `\teaser`, `\captionof`, `[H]`) join the cover as
+LaTeX prints them in place (#1149).
+**Why**: DG rulings 2026-11-23 (row R ACMTEASER): the PDF's order, and the wrapper. Witness 2606.22880 (teaser
+`\ref`-ed 6+ times).
+**Guards** `perfect_kernel_batchacmteaser::acmart_teaserfigure_stands_where_maketitle_prints_it` (repros
+class-bindings/acmart_teaserfigure_after_authors, acmart_teaserfigure_sigchia_after_title,
+acmart_teaserfigure_without_maketitle), `cluster_cli::split_release_core_after_bib::acmart_teaser_before_abstract_and_keywords`;
+`perfect_kernel_batchacmteaser::{a_float_in_a_titlepage_stays_in_it, a_centred_cover_holding_a_float_is_a_logical_block}`
+(repros sectioning-frontmatter/titlepage_env_keeps_its_float, titlepage_center_holding_a_float_is_no_figure),
+`perfect_kernel_batch56::para_class_box_in_titlepage_is_a_logical_block`;
+`perfect_kernel_batchacmteaser::a_stranded_titlepage_holding_a_float_is_unwrapped` (repros sectioning-frontmatter/
+titlepage_stranded_holding_only_a_float, titlepage_stranded_text_around_a_float,
+titlepage_stranded_centred_cover_holding_a_float).
+
+### 1147. `\backmatter` closes the open part and chapter (BACKMATTERPART)
+
+**Rule** (DG ruling 2026-11-23). The back matter belongs to no part: `\backmatter` closes the open `ltx:part`,
+`ltx:chapter` and `ltx:appendix` where a new `\part` would (`find_insertion_point("ltx:part")`), so the back-matter
+chapters, the bibliography and the index are the parts' siblings.
+- Perl: book.cls.ltxml:121 (amsbook.cls.ltxml:56; svmult.cls.ltxml inherits book's) a no-op, so they nest in the last part
+  (KNOWN_PERL_ERRORS #1320); split, `bib.html`'s title ended "‣ Part II …" and only that part's pages carried the
+  Bibliography/Index buttons (KEPT_RELATIONS, #1134).
+- TeX: book.cls:292-299 `\backmatter` is `\cleardoublepage\@mainmatterfalse`; the running heads leave the part and the
+  contents list the back matter after it.
+- Implementation: sect04.rs `\lx@begin@backmatter` (a no-op where a part cannot be opened, inside a float or a
+  minipage), called after a `\par` by the `\backmatter` of book_cls.rs, amsbook_cls.rs and svmult_cls.rs (svmult and
+  svmono). A class read raw (memoir, scrbook) keeps its own `\backmatter`, which does not close. `\frontmatter` and
+  `\mainmatter` need nothing: the next `\part` or `\chapter` closes the front matter.
+- Upstream: offered to Perl as a patch.
+
+**Guards**: `perfect_kernel_batchbackmatter::{book_backmatter_closes_the_last_part,
+amsbook_backmatter_closes_the_appendix_and_part}`, `cluster_xslt_split::split_nav_relations::
+split_backmatter_pages_belong_to_no_part`; repros `sectioning-frontmatter/{book_backmatter_closes_the_last_part,
+book_backmatter_without_parts_closes_the_chapter, book_appendix_then_backmatter_closes_the_part,
+amsbook_backmatter_closes_the_appendix_and_part, svmono_backmatter_closes_the_last_part}`.
+
 
 ### 1148. An interrupted format build is a cancellation, not a failure; `\write` in a scope that drops its diagnostics writes nothing (issue 988)
 
@@ -24160,6 +25013,59 @@ TeX's zero width, the argument's height and depth kept (`overflow:clip`, not `hi
 `dump_gate_init::nodump_latex_branch_converts_healthily` (no run of more than two blank lines). The interrupt itself
 is not tested, as its timing would make the test flaky; it was checked by hand (Ctrl+C during a first run's build
 leaves no `.attempts`, `.failed` or `.partial` file, and exits with status 130).
+
+### 1149. A float LaTeX prints in place inside the title block joins the continued title page (TITLEFIG)
+
+**Rule** (DG ruling 2026-11-23). A float set where it is written, not floated, between `\maketitle` and an abstract
+written after it is cover: it joins the continued title page (`ltx_titlepage_continued`, #262's late-abstract cover)
+ahead of the abstract, in the PDF's order. A float that floats stays in the body.
+- Perl: no cover reading; the frontmatter (title, authors, abstract) is emitted first and the figure follows the
+  abstract (the schema's `document_model` puts frontmatter before any body figure).
+- TeX: `\captionof` (caption.sty:391 `\caption@of` only sets the type; capt-of.sty `\def\@captype{#1}\caption`), a
+  caption in a box, float.sty's `[H]`, and a class's `\@maketitle` figure (egpubl.cls:766-774 `\def\@captype{figure}`)
+  are typeset in place; `\twocolumn[{\maketitle … \captionof{figure}…}]` (the CVPR/ICCV idiom) prints the teaser under
+  the authors, above the abstract.
+- Implementation: in-place floats carry the internal `_inplace` (`IN_PLACE_FLOAT`, latex_constructs/mod.rs:1902,
+  stripped from the output): set by `\lx@float@inplace` (sect09.rs; called by caption_sty.rs's `\@captionof@` and `\@scaptionof`
+  wrappers and by egpubl_cls.rs's teaser) and by the float a caption outside any float makes (sect09.rs `\@@caption`).
+  `is_in_place_float` (cover_order.rs:25; also `placement` holding `H`) is read by `place_abstract_after_cover` and
+  `place_later_abstract` as cover beside the title-page layout, so the region is no longer refused. In the title page
+  a paragraph of nothing but float-boxes gives way to its floats (`normalize_titlepage_layout_children` calls
+  `settle_float_paragraph`), a real figure as in the body (2609.35408's `\@maketitle` patch: before,
+  `block > p > inline-logical-block > figure`, which the HTML degraded to `<span class="ltx_figure">`).
+  The mark is the wrapper's own float's only: `\lx@float@inplace` marks the float it stands in, never an enclosing
+  one, and `collapse_float` does not copy it when it folds that float into the author's (Perl collapseFloat,
+  latex_constructs.pool.ltxml:3447-3449, copies every attribute), so a `figure`/`figure*` holding a `\captionof`
+  floats as its own `placement` says and stays in the body (2510.09001 acl `figure*`, 2609.21948 ieeeconf
+  `figure*[h]`, 2312.04564, 2401.16468, 2510.26800, 2510.17095: LaTeX sets their Figure 1 on page 2).
+  `ltx_teaserfigure` stays only where a class names the figure a teaser (egpubl's `\teaser`; acmart's, #1146; vgtc's).
+  Once the cover is behind the abstract, the glue the title page left after its last paragraph is no paragraph's
+  skip (`forget_title_page_skip`, cover_order.rs:680): the paragraph after the abstract does not take it as
+  `--ltx-skip-before`, as in the streamed build, which moves the abstract after the body is built.
+- Streaming: a spilled run that prints nothing (a `\newpage`'s pagination, article's `\null` paragraph in
+  `\@maketitle`) leaves a placeholder marked inkless (core document.rs:623 `is_spilled_inkless`), which
+  `node_is_content_free` reads as the run, so at a small fragment budget the cover reads as in the eager build (the
+  `frontmatter_titlepic_teaser_figure` sweep fixture); #903's streaming divergence is left for a spilled root child
+  that prints.
+- vgtc (DG 2026-11-23: a small binding): its own `\@maketitle` prints the teaser under the authors and its `\maketitle`
+  the abstract after it (vgtc.cls:801-850, :877-920), but the abstract is the frontmatter's, placed with the head, and
+  where the class printed it is not read (#262's store fail-safe). vgtc_cls.rs reads the shipped class raw and, as
+  acmart's teasers (#1146, the shared `place_teasers_after_head`), sets the deposit's in-place figure
+  (`deposit_in_place_floats`, cover_order.rs) after the authors in a continued title page, named `ltx_teaserfigure`
+  (2609.25700 and the 17 other vgtc papers of a 30k census sample).
+- Upstream: not offered for now (DG 2026-11-23).
+
+**Witnesses** 2303.05007, 2312.02238 (CVPR idiom), 2510.22712 (egpubl), 2609.35408 (`\@maketitle` patch), 2112.02205
+(an `\@maketitle` patch under an affiliation block), 2406.14201 (`[H]` in `\@maketitle`), 2609.25700 (vgtc); a float that
+floats holding a `\captionof`: 2510.09001, 2609.21948, 2312.04564, 2401.16468, 2510.26800, 2510.17095. **Guards**
+`perfect_kernel_batchtitlefig::an_in_place_figure_in_the_title_block_joins_the_continued_title_page` (repros
+`sectioning-frontmatter/titlefig_{cvpr_twocolumn_captionof, capt_of_caption_in_center, float_here_after_maketitle,
+maketitle_patch_minipage_captionof, inplace_figure_between_two_abstracts, true_float_after_maketitle_stays,
+floating_figure_minipage_captionof_stays, floating_figure_star_captionof_stays,
+class_maketitle_teaser_before_store_abstract}`),
+`perfect_kernel_batch61::class_bindings_2609_clusters` (egpubl's teaser before the abstract),
+`114_streaming_cluster_regressions_b::streaming_matches_eager_on_cluster_regressions_shard1` (the titlepic fixture's
+cover, streamed at fragment budget 3, as eager).
 
 ### 1150. An absent operand, and an empty box beside an operator, is a phantom U+2060 identifier, an Ord atom to MathJax (issue 991)
 
@@ -24259,6 +25165,81 @@ empty_box_beside_an_operator_is_a_phantom_word_joiner, absent_operand_leaves_no_
 turned binary; errors, fatals and warnings unchanged. The `\left.` exception then returned 63 of them in 17 papers to
 unary (the base's reading), every one a sign opening a `\left.`'s list.
 
+### 1152. `\mathchoice` has the size of its current style's branch only (Perl: the sum of the four)
+
+**Perl behavior**: TeX_Math.pool.ltxml:934-942 defines `\mathchoice` with no sizer, so its box is measured as all four
+digested branches side by side (KNOWN_PERL_ERRORS #1321). Perl's xy binding never measures one, so the defect is latent
+there.
+**Rust behavior**: tex_math.rs `\mathchoice` sizes the branch its `mathstyle` property chooses, as tex.web §731
+(mlist_to_hlist replaces the choice node by that branch's list): `\wd` of `$\mathchoice{x}{x}{x}{x}$` is 5.71527pt, as
+pdflatex, not 22.86108pt.
+**Why**: xy-pic measures its nodes, and tensor.sty's `\mathpalette` made 1504.04186's node 480pt against 153pt in TeX, an
+overflowing diagram (2 errors → 0); numprint's exponent phantoms shrink to TeX's width (`tests/babel/numprints.xml`
+28.7pt → 20.5pt). **Guard** `perfect_kernel_batchregtaila::mathchoice_sizes_only_its_style_branch` (repro
+`math-phantom/mathchoice_sizes_only_its_style_branch`).
+
+### 1153. siunitx's font keys carry the text's series, family and shape onto a number (Perl: never)
+
+**Perl behavior**: siunitx.sty.ltxml:1610-1624 sets `detect-family`, `detect-mode`, `detect-shape`, `detect-weight`
+(and `detect-italic`) on by default and never reads them: a number is always upright medium roman, so under
+`\sisetup{detect-weight}` a `\bfseries` table cell or `{\bfseries\num{2.5}}` loses its bold.
+**Rust behavior**: siunitx v3's own keys, siunitx_sty.rs `six_number_font_flags` / `\lx@six@font`: in math (the default
+`mode`) `text-series-to-math` makes a bold text series a bold number (siunitx.sty:5180-5193, `\mathversion{bold}`) and
+`text-family-to-math` a sans or typewriter family its alphabet (:5262-5272); printed in text (`mode=text`, or `match`
+outside math) each `reset-text-*` false keeps its axis (:5355-5370). The deprecated `detect-*` keys set them, value unread
+(:8532-8592: `detect-weight=false` sets them too). The text font is the one the number's math began in (`savedfont`),
+set on the number by a bounded constructor that reverts to the number, so `tex=` is unchanged. siunitx's defaults
+(:5574-5582) reset every axis: no number changes without a key. Applied to `\num`, `\tablenum`, the number of `\SI`/`\qty`
+and `S` cells. Not yet applied (row R SIXFONTLIST): the unit of `\SI`/`\qty` under `mode=text` (pdflatex bolds the "m"
+there; in the default math mode it stays medium), `\SIlist`/`\SIrange` and `\ang` (pdflatex bolds every number),
+`\numlist`/`\numrange` (pdflatex bolds some items: 1 and 3 of `\numlist{1;2;3}`, 4 of `\numrange{4}{5}`).
+**Why**: bold best results in `S` tables are the common use (2402.01753, `detect-weight, mode=text`: 8 bold numbers;
+41 of 1,311 siunitx papers in a 30k census sample set `detect-weight`/`detect-all` and bold a cell). **Guard**
+`perfect_kernel_batchregtaila::siunitx_detect_keys_carry_the_text_font_onto_a_number` (repro
+`package-bindings/siunitx_detect_font_onto_number`).
+
+### 1154. A main file whose `\begin{document}` sits in an open `\ifpdf`/`\ifCLASSINFOpdf` true branch is a pdflatex document (REGTAILC)
+
+**Perl behavior**: always PDF mode (`\pdfoutput` unset; #537 lists its cues), so the question does not arise.
+**pdflatex**: such a file typesets its whole text and ends with "(\end occurred when \iftrue on line N was
+incomplete)", a warning; under latex+dvips the switch is false and TeX skips the document.
+**Rust behavior** (DG ruling 2026-11-23): `converter.rs::begins_document_in_pdf_branch` reads the main file's code
+(comments, `filecontents` and what follows `\endinput` dropped) and sets the compile route's `pdf` cue, over the
+included figures' DVI cue (#537) and a DVI driver class option, when the last `\ifpdf` (ifpdf.sty, iftex.sty) or
+`\ifCLASSINFOpdf` (IEEEtran.cls:552-557) before `\begin{document}` stands at brace depth 0, not after a control word
+(`\newif\ifpdf`, `\let\ifpdf`), with no conditional token (`\if…`, `\unless`, `\else`, `\or`, `\fi`) between it and
+`\begin{document}`, and the file opens one document. A latexml.sty `pdfoutput`/`nopdfoutput` option still decides
+over it (#1046). The template's closed `\ifCLASSINFOpdf … \else … \fi` keeps the figures' cue; 1012.0815's
+`\ifCLASSINFOpdf … \else` left open at `\begin{document}` stays latex+dvips. Reach: 1 of the 2,543 census papers that
+use `\ifpdf`/`\ifCLASSINFOpdf` (2503.21203, an unclosed `\ifpdf` around `\hypersetup`), beside the two witnesses.
+
+**Witnesses** 2105.10205, 2502.09129 (IEEEtran, `\else…\fi` deleted, EPS figures: `Fatal:Document:Malformed`, no text,
+since K6's figure cue); 2503.21203; counter-witness 1012.0815. **Guards**
+`perfect_kernel_batchregtailc::unclosed_pdf_switch_around_the_document_is_pdflatex` (repro
+`backend-persona/ifclassinfopdf_unclosed_around_document_2105_10205`), `converter::tests::compile_route_of_main_sources`.
+
+### 1155. A space-like box with height is a box in its word; `\hphantom` has no height (REGTAILC)
+
+**Perl behavior**: Font.pm:773 `split_words` takes every `isSpace` box as inter-word space, its width alone, so
+`\phantom`, `\vphantom` and `\mathstrut` give a list beside other material no height or depth (`\hbox{$a\phantom{l}$}`
+4.30554pt high); `\hphantom` keeps its argument's height and depth (math_common.pool.ltxml:657-677). KNOWN_PERL_ERRORS
+#1327.
+**pdflatex**: latex.ltx:15613-15617 `\finph@nt` sets `\box\tw@`, a box with the argument's height and depth
+(`\ifv@`) and width (`\ifh@`), in the list like any box: no breakpoint, its height and depth in the line's.
+**Rust behavior**: `Font::compute_boxes_size_words` (font.rs) takes an `isSpace` box as space only when it declares no
+height and no depth (`declares_height_or_depth`: a nonzero `height`/`depth` property, as the phantoms' `after_digest`
+sets); one that declares some falls to the word's boxes. A measured size is no declaration: an interword space measures
+with a height at `\footnotesize`, and going by it set a `\parbox` paragraph on one line. `\hphantom`'s
+`hphantom_size` (math_common.rs) gives it its argument's width alone, as `vphantom_size` (#1145, KPE #433) gives
+`\vphantom` no width. The math parser still reads every phantom as space (the `isSpace` property is unchanged).
+
+**Witness** 1210.5701 (xy.tex:940 boxes an object `$\objectstyle{#1}$`; `*[o]{\phantom{s}}`'s circle had no height:
+"Dimension too large", 101 errors and TooManyErrors), 2503.14426 (xy, 15 errors). **Guards**
+`perfect_kernel_batchregtailc::{phantom_keeps_its_height_among_siblings, xy_circled_phantom_object_converts}` (repros
+`math-phantom/{phantom_height_among_siblings, xy_phantom_object_circle_1210_5701}`); repinned to the phantom's height:
+`cluster_schema::empty_node_foreign_object_is_sized` (quantikz's `{\phantom{H}}`), `box_primitives::tikz_align_line_padding`
+(c2/c3, pdflatex's +1.5pt), `86_tikz` `ac-drive-components.xml` (circuitikz's `\vphantom{+}-` label).
+
 ### 1157. An image keeps its path inside `--sitedirectory`; image names come from Perl's document cache, persisted as `LaTeXML-oxide.cache` (issue 995)
 
 **Perl.** `Post/Graphics.pm` L292-300 keeps an image's source-relative path when, taken from the destination
@@ -24282,12 +25263,14 @@ destination directory, and for a zip or an EPUB (made in a directory removed onc
 the run's `DocCache` (`PostDocumentOptions::cache`, carried by `PostDocument::new_document` to each split page); the run
 closes its file before the render workers start, and each opens its own on it. `resource_cache.rs` names images over it: every name goes through it (a copy's
 kept path, a converted image's stem, a generated `xN` from Perl's counter key). A name's owner is its source (its path
-relative to the destination directory, its page, crop and turn, and the target type; never a size, which sizes the
-`<img>` only, so two widths of one figure share one file and a width edited keeps it), as Perl's key names it: entries of ours,
+relative to the destination directory, its page, crop and turn, and the target type; a size only where a vector
+render's root carries it (#1034), else it sizes the `<img>` only, so two widths of one figure share one file and a width
+edited keeps it), as Perl's key names it: entries of ours,
 `_owner_<name>`, `_name_<owner>`, `_source_<name>` and `_holds_<name>` (the bytes it was last written with), make a
 name another source owns fall back to the next free `xN` (the claim covers the `.svg` a vector render may take beside a
 raster), and `_content_<bytes>` lets a source with the same bytes share that file while its owner is named in the
-same run with those bytes (the pages of one document); a source of another document takes a name of its own, as that
+same run with those bytes (the pages of one document), save a copy offered its kept path, which shares none (Perl
+L289-300: `figs/a.svg`, `figs/b.svg` of one SVG keep both paths); a source of another document takes a name of its own, as that
 document may later write other bytes into the file under a page this run does not rewrite, so
 neither split pages (Chapter One showed child_2's figure), nor two converted sources sharing a stem (`a/plot.eps`,
 `b/plot.eps`; witness 2401.00054, `Figures/ch2/qz.pdf` and `Figures/ch5/qz.pdf`), nor a converted `plot.png` and an
@@ -24318,7 +25301,9 @@ height let it skip the conversion, which the content-addressed graphics cache (`
 (6) an image first met in another page's navigation is numbered at its own page, where Perl's serial
 CrossRef-then-Graphics numbered it at the first page whose navigation showed it; (7) a converted image keeps its stem
 when free (`plot.png`, witness 2606.30620), where Perl generates `xN` for every conversion (`Post/Graphics.pm`
-L318-319); (8) a stored name this run's site directory does not allow (a kept `../children/…` path, rerun without
+L318-319); so that a run in place again reads the author's file, not that stem, a graphic candidate the cache names an
+owner for (`_owner_<name>`) whose `_source_` is not the file itself ranks below every other in `findGraphicFile`
+(`Graphics::our_output`; guard `graphics::tests::a_figure_converted_in_place_again_reads_the_authors_source`); (8) a stored name this run's site directory does not allow (a kept `../children/…` path, rerun without
 `--sitedirectory`) is not reused, where Perl reuses it; (9) a stored name is written only when the image could have
 been given it: its kept path, its stem or a generated `<prefix>N`, or another source's kept path or stem when that
 source, named in this run, holds the same bytes; a name of another type or on a hidden path (a corrupt or planted cache, which a source
@@ -24346,8 +25331,7 @@ with no next count (`u64::MAX`, which wrapped to `x0`, or no number) is reported
 from `x1`, past those files. So the first conversion into a folder written without a cache (0.7.x, rc1/rc2, `--nocache`)
 names its images afresh and leaves the earlier files; converting in place, a figure whose stem the author's folder already
 holds (`fig.pdf` beside the author's `fig.png`) is named `x<N>.svg`, not `fig.svg`; and a rerun in place of an extensionless
-include (`\includegraphics{fig}`) that now finds the earlier run's `fig.svg` copies it once more under a new name (stable from
-the third run). `--nocache` (Perl's
+include (`\includegraphics{fig}`) reads `fig.pdf` again, not the earlier run's `fig.svg` (7), unless the cache is gone. `--nocache` (Perl's
 option, in memory from the start) skips nothing: its names restart at `x1` each run and overwrite, as Perl's do; (11) Perl's `--whatsout=math` unlinks
 `LaTeXML.cache` relative to the working directory after packing (`Util/Pack.pm` L343), which misses a cache in another
 destination directory; not ported: a math-only run keeps its cache, as every run does. The run closes the cache when post ends (checkpointed, no
@@ -24469,28 +25453,6 @@ reference shows its target's title. KNOWN_PERL_ERRORS #1330; to be asked of Bruc
 
 **Guard**: `perfect_kernel_batchcliwire::nonumbersections_unnumbers_the_sections`.
 
-### 1147. `\backmatter` closes the open part and chapter (BACKMATTERPART)
-
-**Rule** (DG ruling 2026-11-23). The back matter belongs to no part: `\backmatter` closes the open `ltx:part`,
-`ltx:chapter` and `ltx:appendix` where a new `\part` would (`find_insertion_point("ltx:part")`), so the back-matter
-chapters, the bibliography and the index are the parts' siblings.
-- Perl: book.cls.ltxml:121 (amsbook.cls.ltxml:56; svmult.cls.ltxml inherits book's) a no-op, so they nest in the last part
-  (KNOWN_PERL_ERRORS #1320); split, `bib.html`'s title ended "‣ Part II …" and only that part's pages carried the
-  Bibliography/Index buttons (KEPT_RELATIONS, #1134).
-- TeX: book.cls:292-299 `\backmatter` is `\cleardoublepage\@mainmatterfalse`; the running heads leave the part and the
-  contents list the back matter after it.
-- Implementation: sect04.rs `\lx@begin@backmatter` (a no-op where a part cannot be opened, inside a float or a
-  minipage), called after a `\par` by the `\backmatter` of book_cls.rs, amsbook_cls.rs and svmult_cls.rs (svmult and
-  svmono). A class read raw (memoir, scrbook) keeps its own `\backmatter`, which does not close. `\frontmatter` and
-  `\mainmatter` need nothing: the next `\part` or `\chapter` closes the front matter.
-- Upstream: offered to Perl as a patch.
-
-**Guards**: `perfect_kernel_batchbackmatter::{book_backmatter_closes_the_last_part,
-amsbook_backmatter_closes_the_appendix_and_part}`, `cluster_xslt_split::split_nav_relations::
-split_backmatter_pages_belong_to_no_part`; repros `sectioning-frontmatter/{book_backmatter_closes_the_last_part,
-book_backmatter_without_parts_closes_the_chapter, book_appendix_then_backmatter_closes_the_part,
-amsbook_backmatter_closes_the_appendix_and_part, svmono_backmatter_closes_the_last_part}`.
-
 ### 1161. An apalike natbib label `[Author, Year]` splits at its first `, `, as `\NAT@apalk` (NATBIB)
 
 **Perl behavior**: `\lx@NAT@parselabel` (natbib.sty.ltxml:564-581) splits a label with no `(year)` at its trailing digit
@@ -24515,7 +25477,7 @@ as natbib does: author "Smith", year "Jones".
 natbib_entry_constructor_is_binding_private` (author "Batselier et al.", no full authors),
 `perfect_kernel_batch56::apacite_old_bbl_keeps_its_declared_italics` (no full authors).
 
-### 1164. A split page named after a label: no `~` expansion, no absolute path (issue 1006)
+### 1164. A split page named after a label: no `~` expansion, no absolute path, no page outside the destination or over another (issue 1006)
 
 **Perl behavior**: `Split::getPageName` (Split.pm L185-191) builds the page path with `pathname_make`, which runs
 `pathname_canonical` over the whole path, the label included: under `--splitnaming=label` a page `\label{~one}` is
@@ -24526,12 +25488,33 @@ them (`Pathname.pm` L126-128: no `.` segment, a `name/..` pair collapsed, `a/../
 (Perl keeps `a//b`, and a trailing `/` makes its page the hidden `a/.html`; ours is `a/b.html`, `a.html`), but with no
 `~` expansion and no root, so the page is
 `~one.html` or `x.html` in the destination, as rc3 wrote them; a label of separators alone (`\label{/}`) is an empty
-name and takes the page's `xml:id`, Perl's `!$name` branch (`Split.pm` L167-175). A `../` in the label is kept, so `\label{../esc}`
-still lies outside the destination, where Perl and rc3 put it, and its links keep the `../`. The parent page's
-directory is taken as written too, so the child of a `~one.html` page lies beside it, not under `$HOME`. **Why**: the
-label is the document's text, not a path the user gave; expanding it writes outside the destination and leaks a
-filesystem path into the links. A candidate patch for Perl. **Guard**
-`split_nav_relations::split_label_names_stay_in_the_destination`.
+name and takes the page's `xml:id`, Perl's `!$name` branch (`Split.pm` L167-175), which also names the page relative
+to its parent's `xml:id` (L171 switches `$attr`: `\section{A}\label{sec}` + an unlabelled `\subsection` is
+`sec/SS1.html`). The parent page's directory is taken as written too, so the child of a `~one.html` page lies beside
+it, not under `$HOME`. One `split::PageNamer` names the pages of both split paths in document order, each page before
+its children (Perl `prenamePages`, `Split.pm` L87-93), and keeps the pathnames it issued, the root's first:
+- A pathname already issued (`\label{dup}` and `\label{dup/}`, `./x` and `x`, `\label{index}` beside `index.html`)
+  is not issued again: the first page in document order keeps it, and a later one takes the fallback a missing label
+  takes (its `xml:id`, else `FOO<n>`, counted in document order) with one Warning naming both keys and the file. Perl
+  and rc3 wrote both pages to one file and one was lost (Perl keeps `dup/` as the hidden `dup/.html`; its
+  `\label{index}` page replaced the root page).
+- A page whose name leaves the destination's directory (`\label{../esc}`, or `..` past it under `labelrelative`) is
+  an Error and takes the same fallback inside it; `a/../b` (`b`) stays and is clean. Perl's check (`Post.pm` L700-704,
+  a Fatal) tests the site directory and misses a single `../` (KNOWN_PERL_ERRORS #1329), so Perl writes `../esc.html`
+  and stops only at `../../esc`. The boundary is the destination's directory even under `--sitedirectory`: a page
+  beside the destination got links that resolve nowhere (`../index.html` for `out/index.html`, Perl and rc3 alike).
+- A name with a leading `..` that stays inside (a `labelrelative` child `\label{../up}` of a foldered page) is
+  written to its pathname resolved lexically, `out/up.html` for `out/S1/../up.html`, and its links are made from it.
+- The messages name pages relative to the destination's directory, for HTML and EPUB alike, and the directory as
+  written, `.` when bare (Perl's `$dir || '.'`, `Post.pm` L697); an EPUB's is its sandbox's `OPS`, named in full.
+
+**Why**: the label is the document's text, not a path the user gave; expanding it writes outside the destination and
+leaks a filesystem path into the links, and a page written over another loses its content silently. A candidate patch
+for Perl. **Guards** `split_nav_relations::split_label_names_stay_in_the_destination` (the label matrix and the Error
+boundary table), `split_nav_relations::split_label_names_follow_perls_relative_strip`; repros
+`split-navigation/{split_labelrelative_unlabelled_page_strips_parent_id, split_label_names_collide,
+split_label_leaves_the_destination, split_label_names_collide_in_document_order,
+split_labelrelative_page_climbs_out_of_its_folder}`, `epub/split_label_collides_with_root`.
 
 ### 1165. A bundled stylesheet or script already in the destination is kept if non-empty; no date comparison (AR5IVCSS, DG 2026-11-25)
 
@@ -24593,6 +25576,149 @@ absolute or `../` path) is read where it lies, as a document's `\input` is.
 `xslt::css_copy_containment_tests::{css_imports_stay_inside_their_roots, a_found_stylesheet_resolves_inside_its_search_path}`,
 `cli_css_resource_copy::{archive_css_imports_stay_inside_the_destination, css_copies_follow_no_link_out}`.
 
+### 1167. Text leaving a pgf picture sets `\halign` as TeX's; `align=` lines and pgf matrices stay the SVG matrix (HALIGNINT)
+
+Related: #760 (a document's `\halign` macro ends with the primitive or its SVG stand-in), #1138 (pgf output in a
+picture's LaTeXML content). Principle: real TeX — a picture's commands are the picture's, and text leaving it is set as
+outside one.
+**Rule**: `\lxSVG@installcommands` keeps the `\halign` it replaces, and `\pgfinterruptpicture` gives it back
+(`\lxSVG@uninstallcommands`); the two `\halign`s pgf sets as drawings keep the SVG matrix.
+**Perl behavior**: `installPGFCommands` lets `\halign` to `\lxSVG@halign` for the whole picture and never undoes it
+(pgfsys-latexml.def.ltxml:52-59), so an `\halign` in a node's text or formula (`\ooalign`, ytableau's
+`\vtop{…\halign…}`) opens SVG matrix groups in LaTeXML content: `<svg:g> isn't allowed in <ltx:block>`
+(KNOWN_PERL_ERRORS #1340).
+**TeX source**: every route by which text leaves a picture opens `\pgfinterruptpicture`
+(pgfcorescopes.code.tex:742-759): `\pgftext` (:161-183), `\pgfnode` (pgfmoduleshapes.code.tex:187-197), a tikz node,
+label, pin or edge node (tikz.code.tex:3871-3874) and a node part (:4300-4302); tikz uninstalls its own picture commands
+there (:3904).
+**Rust behavior**:
+- `\lxSVG@installcommands` saves `\halign` as `\lxSVG@TeX@halign` unless it already means `\lxSVG@halign` (a picture
+  nested without an interruption inherits the install, so the save is TeX's). `\lxSVG@uninstallcommands` lets `\halign`
+  back only when it means `\lxSVG@halign` and a save exists (a `\pgfinterruptpicture` outside any picture changes
+  nothing). Both are local: the picture's and the interruption's groups end them.
+- pgf_sty.rs appends `\lxSVG@uninstallcommands` to `\pgfinterruptpicture` at `\begin{document}`, as pgfplots appends to
+  it (pgfplots.paths.code.tex:34).
+- The SVG matrix stays for pgf's matrices (pgfmodulematrix.code.tex:191-193, set in the picture, not in an interruption)
+  and for an `align=` node's lines: tikz_sty.rs substitutes `\lxSVG@halign` for the `\halign` of `\tikz@align@end@check`
+  (tikz.code.tex:4253, run inside the node's interruption); where a tikz has none it logs an Info and the lines are a
+  tabular. A picture nested in a node's text installs again.
+- `\ignorespaces` stays the picture's `\lx@inpgf@ignorespaces` in the text, as in Perl (its reversion is empty,
+  pgfsys-latexml.def.ltxml:60-63); restoring it is a separate change.
+- `\lxSVG@halign` reverts as `\halign spec {template\cr rows}` (Perl :899-904, `alignment_primitive_reversion`); an
+  alignment reverted during its own absorption is counted by a Warning (`self_referential_alignment`).
+**Residual**: an unmeasured `\vbox` alone on an `align=` line gets a 0×0 foreignObject (RED
+graphics-tikz/align_line_vbox_foreignobject_is_unsized_red, post-merge). A Young diagram set in a node now renders as
+the same diagram in running text, whose boxes measure 21.86×25.32 against pdflatex's 15.53×15.6: 2509.03390 Figs. 1–2
+and 1909.01257 Fig. 1.2 overlap their labels (content kept; the ytableau binding batch owns it). No guard now reaches
+an alignment reverted during its own absorption (`self_referential_alignment`, tex_tables.rs ~933-941; the old
+panic-recovery path, whatsit.rs ~355-362): a shape that still does is owed (row R HALIGNREVERT).
+**Witnesses**: 1502.07025 (147 Errors → 1, the other an undefined `{preliminary}`), 1901.06584 (57 → 0), 2604.27868
+(1001 Errors and a Fatal → 0), 2409.06632 (28 → 0), 2409.04903 (20 → 0), 2103.05078 (2 → 0); 2107.05054 and 2004.10048
+byte-identical.
+**Guards** `perfect_kernel_batchhalignint::text_leaving_a_picture_sets_halign_as_tex` (repros graphics-tikz/
+ooalign_in_a_tikzcd_label_is_an_alignment, ydiagram_in_a_tikzcd_cell_and_a_math_matrix, halign_in_node_math_is_an_array,
+halign_on_every_route_out_of_a_picture, align_lines_and_nested_matrices_stay_svg),
+`perfect_kernel_batchpanic397::a_nested_ooalign_in_node_math_reverts`,
+`perfect_kernel_batch76a::cryptocode_pseudocode_in_a_tikz_node_numbers_every_line`.
+**Upstream**: Perl accepts the same change (KNOWN_PERL_ERRORS #1340); no patch offered (DG 2026-11-25).
+
+### 1168. The MSC edition a classification is stamped with follows its codes (MSCINFER, DG 2026-11-26)
+
+Related: #902 (the VTeX classes' MSC keyword blocks; searched: subjclass, Subject Classification, MSC, subjclassname).
+Principle: surpass-TeX by DG ruling (2026-11-26) — the edition label is metadata about the codes, and a printed year
+the codes refute is provably wrong.
+**Rule**: the edition is the call's year or the author's own label when every known code is in it, else the one edition
+the codes fit, else the class's print when they fit it (or fit none); a print they refute gives the edition current at
+the source's date when they fit it, else the fitting edition nearest that date, or for an undated source the oldest
+fitting edition (DG 2026-11-26). Each correction is an `Info:frontmatter:msc_edition`, each code-shaped word in no
+edition an `Info:frontmatter:msc_unknown_code`.
+**Perl behavior**: ams_support.sty.ltxml:131-137 stamps the year given, or 1991 (KNOWN_PERL_ERRORS #1337); amsppt has
+no `\subjclassyear` (KNOWN_PERL_ERRORS #814).
+**TeX source**: amsart.cls:555-563 (amsproc.cls:533, amsbook.cls:503) prints `\subjclassname@<year>`, 2020 for a call
+without one (:789), and discards a renewed `\subjclassname`; amsppt.sty:391-411 prints 1991 or 2000, and reports and
+drops any other `\subjclassyear`.
+- One helper, `latexml_core::util::msc`: the full identifier table of MSC1991, 2000, 2010 and 2020 (7,202 codes, each
+  with its set of editions; 14.4 KB, generated from the published lists by `util::msc::tests::regenerate_table`,
+  `@generated` `util/msc/table.rs` with its attribution: MSC2020 © zbMATH Open and AMS Mathematical Reviews, CC BY-NC-SA;
+  2010/2000 AMS's lists; 1991 the Heriot-Watt copy), code scanning (`NN-NN`, `NNLNN`, `NNLxx`, `NN-XX`, any case; no
+  list structure), `infer`, and the Info text.
+- One TeX entry point, `\lx@msc@infer{<print>}{<declared>}{<label>}{<codes>}` (frontmatter_fields.rs): it defines
+  `\lx@msc@edition` as the corrected year, else empty; the binding lets its name and scheme follow it
+  (`\lx@msc@year{<year>}\cs`, the year frozen at the call). amsart's `\lx@ams@subjclass@setname` passes the discarded
+  `\subjclassname` when it is not the name the class last let; a name the class keeps (`[2011]`, `[]` after a renewal)
+  is the author's printed label and stays, the scheme alone following. amsppt's `\lx@ppt@subjclass` passes
+  `\subjclassyear`'s argument, declared when the style takes it, a label when it drops it, read at `\endtopmatter`
+  as amsppt.sty:515 reads `\subjyear@`.
+- No code-shaped word (ACM codes under LMCS/LIPIcs `\subjclass`) or a print the table lacks: no inference. A year the
+  class does not know (`[2011]`) states nothing and the name in force is the print, but a call's text naming an edition
+  is the call's (`[msc2000]`: 0808.2960, 1709.01977).
+- The date is the source's (`state::source_date_epoch`, `latexml::source_date`), not `\year`: arXiv's single-file
+  submissions carry none (zip entries at 1980-01-01; a year before 1991 counts as none).
+- The years a correction replaces (the print's, the call's) are counted by its Info for the unclaimed-words check
+  (`note_info_counted`), whose counted words are claimed in its first, cheap step.
+**Witnesses**: 1501.02464 (renewal 2010, codes in every edition: 2020 → 2010), 2503.20773 (renewal 2000: 2020 → 2000),
+1507.05660 (renewal 2000, 57M27 retired in 2020: 2020 → 2000), 0904.0450 (2000 only), dg-ga9604003 (1991 only),
+2111.04526 (`[2010]{57K12}`: 2020), 1204.4468 (`[2000]`, 2010/2020 codes, undated: 2010), 2211.06115 (`[2020]`,
+1991/2000/2010 codes, undated: 1991); unchanged 1009.4045 (no fit), 2102.08651, 2012.14067, math0201109 and 1501.07845 (the
+class's 2020 fits; the era default of the paper's own amsart, 1991, waits for legacy-TL dumps).
+**Guards** `perfect_kernel_batchmscinfer::mscinfer_rows` (repros sectioning-frontmatter/msc_edition_*,
+amstex/amsppt_msc_edition_*), `latexml_core` `util::msc::tests`.
+**Upstream**: Rust-only (DG 2026-11-25: no Perl patches for now).
+
+### 1170. In an attribute value spacing is its width or nothing, a paragraph end a space: `\vskip`, `\kern` and `\par` have an attribute form (ABSNAME)
+
+Related: #96 (the em a faked space is sized by), #121 (alignment declarations in `\abstractname`), #921 (an empty name
+is no label); searched: attributeForm, toAttribute, DimensionToSpaces, abstractname.
+Principle: real TeX — an attribute value is the text the item prints, and spacing prints as its width on the line.
+**Rule**: a digested value becomes an attribute through `Digested::to_attribute` (Perl `toAttribute`), never its
+reversion; there a `\vspace` (`\smallskip`) and a vertical `\kern` are nothing, a source `\par`, or the paragraph end
+before a raw `\vskip`, is a word boundary, a space, and a horizontal `\kern` is its spaces as `\hskip` is.
+**Perl behavior**: Whatsit.pm:217-223 falls back to the reversion for a definition without `attributeForm`; only `\hskip`
+has one (TeX_Glue.pool.ltxml:85), so `\vskip` (:91), `\kern` (TeX_Kern.pool.ltxml:31) and `\par` print their spelling
+(KNOWN_PERL_ERRORS #1346).
+**TeX source**: latex.ltx:9374-9385 — `\vspace` in horizontal mode is `\vadjust{\vskip…}`, below the line and not in it;
+tex.web §1057 `append_kern` adds a kern of its width to the list in horizontal mode.
+- The properties carry the form: `\vskip`'s Glue constructor an empty `attributeForm` (in vertical mode or for a
+  `\vspace`), `\par`'s whatsit a space (pdflatex
+  sets `Sum\par mary` on two lines; a caption separator `.\par` gives `close=". "`; #766 makes it a line break in
+  inline frontmatter), `\kern` its `dimension_to_spaces` (tex_glue.rs, tex_paragraph.rs, tex_kern.rs). A raw
+  `\vskip` in a paragraph ends it (tex.web §1094; `Sum\vskip2pt mary` prints two lines), so it is a space: the `\par`
+  `leave_horizontal` inserts (`internal_par`), or in a name digested as text, where none goes in, the `\vskip` itself after a word (before any, TeX is still in
+  vertical mode: `\vskip-3mm Abstract` is "Abstract", 2603.28538).
+  A `\vspace` (`\lx@vspace@mark`) is a `\vadjust` that ends no line, empty both ways (`Key words\vspace*{2pt}` prints on
+  one line), as is the `\par` kept inside a paragraph before a display. An empty form wins in
+  `to_attribute`; a name that is empty or only ASCII spaces is no name (#921, Document.pm:1381's empty-value drop).
+- The frontmatter calls' digested keyvals and the default names (`\lx@<tag>@<role>@name`, `\lx@<tag>@name`) were their
+  `Display`, which reverts even `\hskip1em` to `\quad`: they now take `to_attribute`, as Perl (Base_Utility.pool.ltxml:
+  386-388, :395, :428, :482; frontmatter_api.rs, queue_digest.rs `get_frontmatter_name`).
+- A constructor's attribute built from an argument (`attr='#1'`, `replacement.rs value_to_attribute`) already took
+  `to_attribute`, and takes the new forms too; `tex=`, `alttext` and every text node revert or construct, untouched.
+**Witnesses**: 1607.06945 (sigsam.sty:99 `\vspace*{6pt}`: "Abstract"), 1502.02294 (jkas.cls `{}\vspace{-14mm}`: no
+name, no heading in the PDF), 1312.7183 and math0609457 (arxstspdf.cls `\textit{Abstract.}\hskip1em`: "Abstract." and an
+em space, not `\quad`).
+**Guards** `perfect_kernel_batchabsname::frontmatter_name_spacing_is_its_attribute_form` (repros
+sectioning-frontmatter/abstract_name_spacing_is_not_its_tex_spelling, frontmatter_names_spacing_through_keyvals,
+captions-floats/caption_separator_par_is_a_word_boundary).
+**Upstream**: Rust-only (DG 2026-11-25: no Perl patches for now).
+
+### 1171. A math array cell covered by a `rowspan` is omitted from the XML, `\bordermatrix`'s fence cells too (SPANNED)
+
+Related: none (searched: rowspan, @spanned, skipped, bordermatrix, plain_constructs, Alignment).
+**Rule**: an `XMArray` has one layout for a covered cell, the table builder's: a cell a `rowspan` or `colspan` covers is
+not in the XML, so post's MathML emits every `XMCell` and skips none (MathML Core §3.5.3: `rowspan` on `<mtd>` is
+HTML's, whose row-processing algorithm gives a covered slot to no later cell).
+**Perl behavior**: Alignment omits covered cells (Alignment.pm:336 `next if $$cell{skipped}`), but
+`\lx@hack@bordermatrix` (plain_constructs.pool.ltxml:247-251) gives every row its two empty `ltx_nopad` fence cells,
+including the rows the `rowspan` fences of row 1 cover; post's `@spanned` (MathML.pm:448-470) then skips the cell at a
+covered index, which drops real cells after a `\multirow` (KNOWN_PERL_ERRORS #1347).
+**Rust behavior**: `plain_constructs.rs` `\lx@hack@bordermatrix` adds the fence cells to rows 0 and 1 only; rows 2..n
+carry their own cells. `presentation.rs` `pmml_array_inner` has no `@spanned`. The XML moves from Perl's: the rows below
+r_1 have two `XMCell` fewer, and the formula's `text=` reads `[D, 2, 3]` for `[D, , 2, 3, ]`
+(`latexml_oxide/tests/alignment/plainmath.xml`).
+**Why**: rc6's MathML kept the covered cells, so in a browser every later cell of a `\bordermatrix` row sat one column
+right; porting `@spanned` alone would lose `\multirow` content as Perl does.
+**Repros** `tools/perfect_kernel/repros/alignment/{bordermatrix_mathml_covered_cells,multirow_math_array_mathml_cells}.tex`.
+**Guards** `perfect_kernel_batchspanned::math_rowspan_covered_cells_are_omitted_once`, `alignment` fixture `plainmath`.
 ### 1172. A package's `\input` of a file no binding answers reads under the current catcodes (issue 1024)
 
 Related: #312 (the same `\input`, re-read), #1029 (under `\everyeof`), KNOWN_PERL_ERRORS #457 (the Perl defect).
@@ -24612,3 +25738,121 @@ still forces `@` to a letter, as Perl. `mouth.rs` `initialize` asks `@`'s catcod
 `w/@ other`, and `\usepackage{xy}` keeps Perl's `w/@ other xy.tex`.
 **Witness** coverpage/SimpleSample. **Guards** `perfect_kernel_batch61::input_from_a_package_keeps_the_catcodes`,
 `cluster_cli::log_note_nesting::definitions_note_says_at_other_only_where_it_is`.
+
+### 1173. LaTeX's `\list`, `\usecounter` and `\@mklab` are not `\long`: a `\par` argument ends the call (Perl: read on)
+
+Related: #442 (the check), #782 (`short => true`), #29 (the `\list` registers), KNOWN_PERL_ERRORS #1348.
+**TeX source**: latex.ltx:15848 `\def\list#1#2`, :16048 `\def\usecounter#1`, :15963 `\def\@mklab#1`, none `\long`: a
+`\par` read as an argument ends the call, "Paragraph ended before \list was complete" (tex.web §392, §396), the `\par`
+read again and the call dropped. The family's other macros with arguments have no macro port here: `\@item[#1]`,
+`\@bibitem#1` and `\@lbibitem[#1]#2` are the `\item`/`\bibitem` constructors' work, `\makelabel` is set per list
+(`\let\makelabel\@firstofone` in `\lx@list@params`, sect06.rs ~:686, unchanged); `\trivlist`, `\@trivlist`, `\endlist`, `\endtrivlist` and `\item` take no argument.
+**Perl behavior**: `DefMacro('\list{}{}', …)` (latex_constructs.pool.ltxml:1649) reads across the blank line; a stray
+`\list` after `\begin{thebibliography}` takes `\par` and the first entry's text as its arguments and opens a list
+every entry nests in.
+**Rust behavior**: the three ports in `latex_constructs/sect06.rs` are `short => true` (#782), so they check as TeX's
+non-`\long` macros do. Since `\list` runs its setup argument (`#2\relax`, #29), the stray call opened a real list:
+1310.5566 (revtex4) went from 2 to 40 Errors, 38 of them "<ltx:bibitem> isn't allowed in <ltx:bibblock>"; now 1 Error,
+"Paragraph ended before \list was complete", and its 41 entries in one biblist. pdflatex gives 0 there: revtex4.cls's
+`thebibliography` takes `\list` as its own argument, ours reads that argument only when braced (Perl
+latex_constructs.pool.ltxml:4010-4014; left as is). In an article the call errs in pdflatex too.
+**Repros** `tools/perfect_kernel/repros/list-structure/{list_argument_ended_by_a_paragraph_in_a_bibliography,
+list_family_arguments_ended_by_a_paragraph}.tex`. **Guard**
+`perfect_kernel_batchlistshort::list_macro_arguments_end_at_a_paragraph`.
+**Upstream**: Rust-only (DG 2026-11-25: no Perl patches for now).
+
+### 1174. A theorem sharing a counter that shares one steps the end of the chain; thmtools' sibling aliases the counter (COUNTERCHAIN)
+
+Related: #614 (llncs's alias counter, `register_counter_alias`), KNOWN_PERL_ERRORS #691 (the shared counter read
+through `\csname`), KNOWN_PERL_ERRORS #1349 (the Perl defect).
+**Rule**: the `counter_for_type` mapping keeps the counter a theorem was declared with (the one LaTeX's
+`\refstepcounter` is passed, which hyperref names the target by); `counter_for_type` follows the mapping to its end, the
+counter stepped and the ids taken. Under thmtools every theorem `\newtheorem` or `\declaretheorem` declares runs
+thm-autoref's setup, `\Xautorefname` the theorem's heading (`refname=` overrides it); one declared with a sibling
+counter (`\declaretheorem[sibling=…]`, numbered; a `\newtheorem{X}[Y]` after thmtools) has `\c@X`, `\theX`, `\theHX`,
+`\p@X` and `\cl@X` become `Y`'s, X recorded as an alias counter. The other definers (llncs/sv `\spnewtheorem`,
+elsarticle's `\newproof`, which thmtools does not patch) run no setup.
+**Perl behavior**: `RefStepCounter` and its kin look up one link (Package.pm:758, :859, :878); `defineNewTheorem`
+records the declared counter (latex_constructs.pool.ltxml:2903-2907); thmtools.sty.ltxml has no `\@counteralias`. So
+`\declaretheorem[sibling=definition]{remark}` over `[sibling=equation]{definition}` steps an undefined `\c@definition`:
+3 Warnings, "Remark 1" where pdflatex prints "Remark 2", the equation after it (2) for (3), the remark's label on
+`<document>`.
+**TeX source**: thm-patch.sty:69-99 redefines `\newtheorem` alone, to run `\thmt@newtheorem@predefinition` first
+(`\declaretheorem` calls it; an unnumbered one as `*{X}{heading}`, no sibling, thm-kv.sty:394-404); thm-autoref.sty:31-44 adds `\thmt@autorefsetup` to it, whose `\@counteralias{X}{Y}` (aliasctr.sty:54-79)
+`\global\let`s the five names; aliascnt's `\newaliascnt` lets the same names. latex.ltx/amsthm `\@othm` errs "No
+counter 'Y' defined" where `\c@Y` is undefined and leaves X undefined.
+**Rust behavior**: `dialect.rs` `counter_for_type` walks the mapping (at most 16 links; a cycle stops where it began).
+`thmt_newtheorem_predefinition`, which `\newtheorem` and `\declaretheorem` call before `define_new_theorem`, sets
+`\thmt@thmname`, `\ifthmt@hassibling` and `\thmt@sibling` and runs the hook; the thmtools binding
+defines `\@counteralias` (aliasctr's, its `\@addtoreset`/`\@removefromreset` patch and cleveref reset copy left out:
+LaTeXML keeps its own resets) and `\thmt@autorefsetup`, and marks aliasctr.sty loaded; its `refname=`/`Refname=` keys are
+applied after the theorem is declared (thm-kv.sty:386-391). A `\newtheorem{X}[Y]` whose Y has no `\c@` but shares a
+counter (no thmtools) is one Warning, `No counter 'Y' defined`, X numbered by the end of the chain; under thmtools a
+sibling with no `\c@` that shares no counter either is one Warning too, and X is not aliased: pdflatex's Errors
+(aliasctr's `\@nocounterr`, then `\@othm`'s) leave X undefined, the recovery here is semantic (2107.02579's
+`numberlike=theo`, whose `\newcounter{theo}` is in the paper's jmlr2e.sty copy, which the binding does not read).
+**Why**: hyperref on a format of 2024-11 or later keeps the kernel `\refstepcounter` (HYPREFSTEP), so no second lookup
+through `\H@refstepcounter` hides the defect any more; 2009.11843 (memoir, thmtools) then misnumbered 102 of its 119 theorem and equation labels
+(every such `\newlabel` in its pdflatex aux; none now), 1809.01129 (aliascnt + apxproof's `\newtheoremrep`) printed "Remark 7" twice.
+**Repros** `tools/perfect_kernel/repros/package-bindings/{thmtools_sibling_of_a_sibling_shares_its_counter,
+newtheorem_over_an_aliascnt_alias_steps_its_root,newtheorem_over_a_shared_counter_type_warns,
+thmtools_sibling_with_no_counter_warns,thmtools_unnumbered_theorem_takes_no_sibling,
+spnewtheorem_after_thmtools_is_not_patched}.tex`.
+**Guards** `perfect_kernel_batchcounterchain::{thmtools_sibling_of_a_sibling_shares_its_counter,
+newtheorem_over_an_aliascnt_alias_steps_its_root, theorem_sharing_a_counter_no_c_names_warns,
+thmtools_unnumbered_theorem_takes_no_sibling, spnewtheorem_after_thmtools_is_not_patched}`.
+### 1175. A diagnostic's `what` field never starts blank: leading blanks are dropped, an empty field falls back (SBX419A)
+
+**Rule**: the `<what>` of an `Error:<category>:<what>` line (every severity) loses its leading blanks, a non-blank
+field's too (`\GenericWarning{ (mycls) }{…}` logs `Warning:latex:(mycls) `, so a `<category>:<what>` reader never splits
+at a leading blank); any whitespace-only field, one blank or many, falls back: `make_generic_message`
+(`base_utilities/misc.rs`) uses its command name, as it already did for an empty prefix, and every other site `unknown`
+(`latexml_core::common::error::{message_object, record_target}`, under `emit_record`, the one emission primitive).
+Trailing blanks stay: `Warning:latex:(mycls)  Class mycls Warning: …` is Perl's text.
+**Perl behavior**: `make_message` (latex_constructs.pool.ltxml:5578-5583) removes only the `\@spaces`/`\space` spellings
+from the prefix, so an `\@latex@error` reached through an expanded indent printed `Error:latex:` and sixteen blanks before
+`LaTeX Error: …`; Error.pm:368 prints any object as it is.
+**Why**: log readers key on `Error:<category>:<what>`; a blank field hid an Error from cortex's parse (2606.13031: status
+error, no Error line).
+**Guard** `latexml_core common::error::tests::a_blank_what_field_is_never_logged`.
+
+### 1176. A UTF-8 character written as caret bytes is one character under utf8 input (SBX419B)
+
+**Perl behavior**: Core/Mouth.pm:164-175 turns each `^^xx` into the code point U+00xx, so bibtex's en dash
+`13^^e2^^80^^9318` (a `.bbl` written for an 8-bit engine) prints as "13â" plus the C1 controls U+0080 U+0093, silently
+(KNOWN_PERL_ERRORS #1352); with #1137's activation of the C1 controls ours raised 2 Errors per dash and dropped them.
+**pdflatex (TL 2025)**: `^^e2` is a byte (tex.web §355), active under utf8.def, whose `\UTFviii@three@octets` takes the
+next two bytes and prints `\u8:` of the three, "13–18", 0 errors (utf8.def:93-108); under `[latin1]` each byte is its
+latin1 character ("13â18", 2 Errors for the undefined 0x80 and 0x93).
+**Rust behavior**: mouth.rs `caret_utf8_sequence`: where utf8.def's octet readers are defined (the format's or
+inputenc's), no 8-bit `inputenc` encoding is in force (`INPUT_ENCODING`) and the mouth is not the pdfTeX byte mouth
+(whose utf8.def gathers the bytes itself), a caret lead byte 0xC2-0xF4 followed by its caret continuation bytes is read
+as the one character they encode. An incomplete or invalid sequence keeps today's reading, one character per byte; plain
+TeX keeps its bytes. Residuals (not pdflatex's reading, all older than this entry or without a witness): a lone
+continuation byte errs as in pdflatex only under inputenc's utf8 — with the kernel's utf8 alone `a^^80b` keeps a hidden
+U+0080 and 0 Errors where pdflatex gives 1 (`Invalid UTF-8 byte "80`); an incomplete sequence (`13^^e2^^80x`,
+`^^e0^^80^^80y`) gives 3 Errors and prints the bytes where pdflatex gives 2 and drops them; the gate does not read the
+lead byte's catcode, so after `\catcode"E2=12` the run is still joined where pdflatex errs 3 times (this mouth reads
+128-255 as catcode other under utf8, so a catcode test cannot tell); a continuation `^^` written with another
+catcode-7 character than the lead's is not joined (TeX joins it). Row CARETUTF8-INVALID. A literal control byte (U+000B in a `.bbl`, 2605.06913,
+2606.03652) still errs, as in pdflatex.
+**Why**: the bytes are the author's character; witnesses 2605.14761 (main.bbl:48), 2605.21009 (zaibatsu_main.bbl:201).
+**Repros** `tools/perfect_kernel/repros/unicode-catcodes/{caret_utf8_bytes_are_one_character,
+caret_utf8_bytes_without_inputenc,caret_utf8_bytes_latin1_stay_bytes}.tex`.
+**Guards** `perfect_kernel_batchsbx419b::{caret_utf8_bytes_are_one_character, caret_utf8_bytes_latin1_stay_bytes}`.
+
+### 1177. A control character in a bibliography field read and digested as data is dropped, one Warning (SBX419A)
+
+**Rule**: a field whose handler reads it as data (`Verbatim`/`Semiverbatim`: `doi`, `url`, `isbn`, `issn`, `lccn`,
+`pii`, `crossref`) and digests it (a constructor, or a macro whose expansion substitutes the argument) loses its
+control characters (Unicode Cc: C0 but tab, LF, CR; DEL, pdflatex's catcode-15 invalid character; C1), with one `Warning:unexpected:U+XXXX` per field naming the entry key and the field
+(`bibtex.rs` `raw_field_data`, `uses_field`). A form feed no longer reads as `\par` inside a doi. A field read as TeX,
+and a stored field the handler drops (`abstract`, `contents`, `keywords` through `\bib@field@extract`, which keep their
+text, perfect_kernel_batchencurl), are untouched.
+**Perl behavior**: no Error (inputenc's C0/C1 error characters, utf8.def:164-170, are not active in Perl); the byte
+stays in the identifier, where XML 1.0 cannot carry a C0.
+**Why**: LaTeXML digests identifier fields the `.bst` may never print; with ENCURL's active error characters a U+0002
+in a `doi` that TeX never reads raised `Error:latex` (2606.13031; pdflatex + bibtex clean). Ruling of the main session
+from "an Error wherever TeX or Perl errs": neither does here.
+**Guard** `06_cluster_bibliography::bib_control_characters_in_identifiers_are_dropped` (fixture
+`tests/cluster_regressions/bib_ctl_identifiers.{tex,bib}`: U+0002, U+0096 in a doi and a url, U+000C, U+007F in a doi and a url).

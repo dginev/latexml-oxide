@@ -2586,19 +2586,58 @@ Verbatim from `docs/SYNC_STATUS.md` row R when it became the post-merge worklist
 - QA85 — DONE by #874 (`f59dbc1cac4`): `parity/ORGANIZATION.md` covers all eight workspace crates (checked 2026-11-23).
 - FMTCACHE — folded into FMTCACHE-PRUNE (the same task, listed twice).
 
-## v0.8.0 rc3 bundle — rows fixed (2026-11-23)
+## `int/towards_v0_8_1` — rows fixed (2026-11-23)
 
+- COPYROUTE — fixed (8e24acfa245, 88e5e386f1c): the content test, `loads_file` included, decides the provides route;
+  rule W reads X's real file for a request made during a substituted read; `\Provides…` records `\ver@` under the
+  requested name and warns LaTeX's mismatch (KNOWN_PERL_ERRORS #1307; OD #1118, #1131). Guards
+  `perfect_kernel_batchcopyroute::*`. Residuals: row R COPYTHENREAL, COPYSMALL.
+- ENCURL — fixed (65b1d3ecce7, 897ecb5f836, a5376bd0f0e): a bibliography's stored abstract/keywords/contents is never
+  digested; a Unicode declaration before inputenc keeps its meaning; a control character after `[utf8]{inputenc}` is
+  utf8.def's error (OD #1137).
 - LOOP2302 — fixed (DG 2026-11-23): not a loop; ar5iv.sty's `iflimit` is the front ends' `RUNAWAY_IF_LIMIT` (480M, was
   48M; the count accumulates per document). 2302.07562 (59 pgfplots inputs) hit `IfLimit` at 120 s and converts in
   128 s with 0 errors. Guard `perfect_kernel_batch61::ar5iv_profile_sets_its_runaway_limits`; OD #1080.
+- CRASH397L's 2411.07667 — fixed by LISTINLINE (6f27f890ad1): an inline listing runs listings.sty's
+  `\lst@Init\relax … \lst@DeInit` bracket (OD #1139, KNOWN_PERL_ERRORS #1313), and realboxes reaches `\color@box` /
+  `\color@fb@x`; 7 Errors and 2 Fatals → 0 Errors, 3,604 → 10,904 words. Guards
+  `perfect_kernel_batchlistinline::*`. Residuals: row R REALBOXBG, LSTDISPLAYINIT, LSTTEXRECON.
 - XSLTDEPTH — fixed by PICNEST (no change to the XSLT depth cap): in a picture the #47 explicit-space keep holds only
-  after a box or inline content (0905.4216: depth 403 → 27); a pgf path closes an auto-opened `\put` chain (OD #1138;
-  1909.06819: 214 → 24). Both lose `Fatal:post:convert`; math0406190, cs0608104 and 0801.0882 keep their spaces. Guards
-  `pstricks_drawing::{a_control_space_between_objects_keeps_the_picture_flat, a_control_space_after_text_in_a_put_is_kept}`,
-  `perfect_kernel_batch54::a_put_in_a_tikzpicture_closes_before_the_next_path`. Residual: row R PICKILLGLUE.
-- CRASH397L's 2411.07667 — fixed by LISTINLINE: an inline listing runs listings.sty's `\lst@Init\relax … \lst@DeInit`
-  bracket (OD #1139, KNOWN_PERL_ERRORS #1313), and realboxes reaches `\color@box`/`\color@fb@x`; 7 Errors and 2
-  Fatals → 0 Errors. Guards `perfect_kernel_batchlistinline::*`. Residuals: row R REALBOXBG, LSTDISPLAYINIT, LSTTEXRECON.
+  after a box or inline content, so a `\ ` between `\psline`s no longer opens an `ltx:text` the next object nests in
+  (0905.4216: depth 403 → 27); a pgf path closes an auto-opened `\put` chain instead of nesting an `svg:svg`
+  (OD #1138; 1909.06819: 214 → 24). Both lose `Fatal:post:convert`; math0406190, cs0608104 and 0801.0882 keep their
+  spaces. Guards `pstricks_drawing::{a_control_space_between_objects_keeps_the_picture_flat,
+  a_control_space_after_text_in_a_put_is_kept}`, `perfect_kernel_batch54::a_put_in_a_tikzpicture_closes_before_the_next_path`.
+  Residual: row R PICKILLGLUE.
+- PDFPRIM — merged (round 1 SHIP): pdfTeX operand readers per pdftex.web, the missing-type and value checks as Errors
+  with recovery, `\DeclareFixedFont` a font identifier (OD #1081, KNOWN_PERL_ERRORS #1312, #1315). Residuals: row R
+  PDFLASTOBJ, FIXFONTTEX, TEXTFONTUNSET, FONTNAMENFSS, PDFPRIMUNDEF.
+- LTXUTILH-OTHER (renamed FMTOWN: none of the ten ships ltxutil; they are snapshot bundles) — fixed by LTXOWN (OD
+  #1142, DG ruling 2026-11-23): a paper's babel.sty, babel.def, expl3.sty, xparse.sty or l3keys2e.sty is not read
+  while the format holds the module (`\bbl@version`, `\c__kernel_expl_date_tl`); the tree's file is, with one
+  `Warning:shipped_copy:<file>`; a byte-identical copy is silent; NODUMP reads the copy. 1408.3933, 1410.2241,
+  1511.02101, 1511.05750, 1602.08358, 1601.02763, 1207.4642, 1211.3724, 1211.6751, 1304.5586: Fatal → converted, five
+  error-free. Reach (2010-17 papers shipping one of the five, 207 + 40 controls): Fatal records 91 → 6, 0 papers worse,
+  controls byte-identical. Guards `perfect_kernel_batchltxown::*`. Residuals: row R L3EXP, FMTOWNEDIT, BABELINPUT.
+- BACKMATTERPART — fixed (DG ruling 2026-11-23, OD #1147, KNOWN_PERL_ERRORS #1320): the book, amsbook, svmult and
+  svmono `\backmatter` close the open part, chapter and appendix (`\lx@begin@backmatter` after a `\par`, standing for
+  TeX's `\cleardoublepage`; a no-op inside a float or minipage), so the bibliography, index and back chapters are
+  siblings of the parts and a split book's back-matter pages belong to no part. A/B (53 `\backmatter` papers + 20
+  controls): words and E/F/W identical, 30 changed (back matter leaves the last part; a `\par` now stamps
+  `ltx_noindent`, a ragged-right bibliography its `ltx_align_left`), controls byte-identical. Guards
+  `perfect_kernel_batchbackmatter::*`, `cluster_xslt_split::split_nav_relations::split_backmatter_pages_belong_to_no_part`.
+  Residuals: row R BACKMATTERRAW, AMSBACKNAME.
+- PHANTOMBOX — fixed (DG ruling 2026-11-23, math named exception; OD #1141, KNOWN_PERL_ERRORS #1316): a math
+  `\phantom`/`\vphantom`/`\hphantom` is a box of its content, drawn as `<mphantom>` where it stands
+  (2603.21852 `$\sqrt{\phantom{x}}$` no longer gives an empty `<mphantom>`); edge phantoms stay `XMHint`s beside the
+  parsed item of a kept list (no XMDual), an `XMWrap`'s dual takes its item's grammatical role, a slot of phantoms alone is
+  `XMDual(absent, phantom)`, a failed parse keeps edge phantoms as padding; `\mathstrut` is latex.ltx:15602
+  `\vphantom(`. A/B popPHANTOM (199): E/F/W identical, 112 changed, 0 worse, 120,188 formulas' `text=` unchanged
+  (6 placeholder-only changes), +491 phantom-only formulas. Cost accepted by DG: quant-ph0001103 +0.85 % XML / +1.21 %
+  HTML instructions:u (46 script phantoms), math0001084 +0.23 % / +0.43 %, controls ≈0. Guards
+  `perfect_kernel_batchphantom::*`. Residual: row R PHANTOMLEX.
+
+## v0.8.0 rc3 bundle — rows fixed (2026-11-23)
 - TITLESEC395 (titlesec half) — fixed by TITLESEC (OD #1143, KNOWN_PERL_ERRORS #1317): a titlesec format applies only
   while titlesec holds the command; a later `\@startsection` definition or sectsty's load under its classes gives it
   back; a `\preto` extension keeps the hold. 1910.11159, 2005.02481, 2005.06700: Fatal → 0 errors. Guards
@@ -2609,4 +2648,80 @@ Verbatim from `docs/SYNC_STATUS.md` row R when it became the post-merge worklist
   2606.11484's new Fatal is row R ROBUSTIFYCELL.
 - VPHANTOMWIDTH — fixed (DG 2026-11-23, OD #1145): a text `\vphantom` is a zero-width strut (`ltx_vphantom`, LaTeXML.css
   and ar5iv-css).
-
+- CYCLE-WINDOW — fixed by CYCLEWIN (DG ruling 2026-11-23, OD #538): `cycle_guard.rs` `MAX_WINDOW` 32 (ring 3,200; gullet
+  duty window 4,096 of every 32,768 tokens), a uniform-tail skip in `detect()`, scanned register values folded into the
+  gullet fingerprint and the stomach span (a loop whose counter moves is no period; a finite `\loop` counter warm-up no
+  longer trips), the backlog-drain tolerance the detected period across the repeated span (floor lookback,
+  `span_checks`; 2410.02434), the folded values reset per conversion. 2609.30372 180 s → 5 s cycle Fatal,
+  astro-ph0608348 25 s → 4 s; READARG 498 papers 0 changed; cost ≤ +0.12 % instructions:u. Guards
+  `perfect_kernel_batchcyclewin::*`, `cycle_guard` unit tests. Residuals: row R CYCLESTOMACHDRAIN, CYCLEREFILL2,
+  HYPREFSTEP.
+- ACMTEASER — fixed (DG rulings 2026-11-23; OD #1146, KNOWN_PERL_ERRORS #1319, SCHEMA_EXTENSIONS S14): acmart's
+  `teaserfigure` stands after the title and authors, before the abstract and keywords (acmart.cls:2240; under sigchi-a
+  after the title), all teasers in one continued `<titlepage>` (`wrap_as_continued_titlepage`); `titlepage_model`
+  admits `logical-block | figure | table | float` (insertBlock picks logical-block before figure, as in the body); a
+  stranded `{titlepage}` holding a float is unwrapped around it. A/B: 56 of 89 acmart teaser papers changed, 0 worse,
+  words/E/F/W identical; all 902 `{titlepage}` papers of the 30k census: 11 changed, 0 worse, jing errors 16 → 14
+  (2403.02669, hep-th0010274 now valid; 2204.08560 back to base; 8 centred covers keep `align` as Perl's
+  logical-block). Guards `perfect_kernel_batchacmteaser::*`. Residuals: row R TITLEFIG, TITLEPAGEALIGN,
+  TITLEPAGEUNWRAPIDS, COMPILESCHEMA.
+- TITLEFIG — fixed (DG rulings 2026-11-23; OD #1149, #903, #1146, SCHEMA_EXTENSIONS S14): a float LaTeX prints in
+  place inside the title block — `\captionof` (caption.sty `\@captionof@`/`\@scaptionof`, a caption outside any float),
+  float.sty `[H]`, egpubl's teaser, the CVPR `\twocolumn[{\maketitle…}]` idiom, `\@maketitle` patches — carries the
+  internal `_inplace` mark (`IN_PLACE_FLOAT`, set by `\lx@float@inplace` on the current float only; `collapse_float`
+  does not copy it to a floating outer float) and joins the continued title page ahead of the abstract
+  (`is_in_place_float`, `settle_float_paragraph`); `forget_title_page_skip` drops the title page's trailing glue once a
+  cover moves behind the abstract (2207.12397 20pt → 5pt, kept by DG); the streamed build reads a spilled inkless run
+  as the eager one (`is_spilled_inkless`). vgtc gets a small binding (`vgtc_cls.rs`: the class read raw, its teaser
+  named `ltx_teaserfigure` and moved after the authors through `place_teasers_after_head`, shared with acmart). A/B
+  vs `INT081F` on 945 papers: 133 changed, 0 worse, E/F/W/words identical, jing on changed papers 24 → 10; witnesses
+  2303.05007, 2312.02238, 2510.22712, 2609.35408, 2609.25700; floating `\captionof` holders 2510.09001, 2609.21948 stay
+  in the body. Guards `perfect_kernel_batchtitlefig::*`. Residuals: row R TITLEFIGTRUEFLOAT, TITLEFIGHNOFLOAT,
+  TITLEFIGPANELS, TITLEFIGSTREAM.
+- REGTAILB — fixed (row R REGTAIL, 2026-11-23): a braced file name (`\include{{./x}}`, `\input{{./x}}`) loses one
+  brace level as latex.ltx's `\@firstofone#3` strips it (latex.ltx:19745-19747; `gullet::expand_as_file_name` for
+  `\input`, `\include`, `\IfFileExists`, `\InputIfFileExists`, catchfile; `\includeonly` per entry) — the chapter was
+  silently dropped (KPE #1323); amsgen defines `\RIfM@` (amsgen.sty:49; KPE #1324); breqn sets `^`/`_` to catcodes 7/8
+  at load (breqn.sty:41/:54); tipa's accented letter in math is an `\hbox` (t3enc.def:270/:284); a list label that is
+  the author's own `\fnum@<ctr>` keeps the author's meaning (`\lx@list@fnum`; KPE #1325). Witnesses 2406.05605 (Fatal →
+  0 E, 170 → 53k words), 2408.05715, 2309.07288, 1701.06055, 2402.13372, 1310.2513, cond-mat9505034. A/B 540 papers vs
+  INT081G: E 7452 → 7035, F 19 → 13, 12 changed, 0 worse; 40 random `\input`/`\include` papers byte-identical. Guards
+  `perfect_kernel_batchregtailb::*`. Residuals: row R FILENAMESPACE, FNUMINDIRECT, ITEMTHEBLANK.
+- REGTAILA — fixed (row R REGTAIL, 2026-11-23): a wrapped `\newtheorem` start with a redefined `\endX` ends with the
+  binding's own end (`\lx@env@bare@end@X`; the author's `\endX` still runs first) — later text no longer nests in the
+  theorem (1907.13475); `\centering`/`\raggedright`/`\raggedleft` are robust as in latex.ltx since 2019-10 (:15409-15423),
+  so a siunitx `S` cell reads `\centering` whole (2110.03080, 2203.16677; KPE #139), and an S cell's leading control
+  sequence is peeled (Perl's `CC_CS`); `\mathchoice` has the size of its current style's branch only (tex.web §731; OD
+  #1152, KPE #1321; 1504.04186's xy overflow); siunitx's `detect-*` keys carry the text's series/family/shape onto a
+  number (OD #1153; 2402.01753's bold numbers 2 → 8); an S cell's `\pm` is the ± again, not the picometre (KPE #1326;
+  2410.02392 +1,129 words). A/B 664 papers vs INT081G: E 7799 → 7773, F 15 = 15, 51 changed, 0 worse. Guards
+  `perfect_kernel_batchregtaila::*`. Residuals: row R SIXFONTLIST, SIXFAMILYRESET, ESCAPECAT, ENDITEMIZEREDEF.
+- REGTAILC — fixed (row R REGTAIL, DG ruling 2026-11-23): a main file whose `\begin{document}` sits inside an unclosed
+  `\ifpdf`/`\ifCLASSINFOpdf` true branch is a pdflatex document, over the `.eps` figure cue and a DVI driver class option
+  (`converter.rs::begins_document_in_pdf_branch`, OD #1154; 2105.10205, 2502.09129 Fatal with no text → 9.4k / 23.4k
+  words; counter-witness 1012.0815 stays latex+dvips); a phantom among siblings keeps the height and depth it declares
+  and `\hphantom` is width-only (latex.ltx:15613-15617 `\finph@nt`; `Font::compute_boxes_size_words`; OD #1155, KPE
+  #1327; 1210.5701 E101 F1 → 0, 2503.14426 15 → 0 errors; xy `*[o]{\phantom{s}}`). A/B: 100 IEEEtran + 60 `\ifpdf`
+  papers byte-identical; 388 phantom/xy/REGTAIL papers 27 changed, 0 worse (17 geometry-only, toward pdflatex); 30
+  random controls identical. Guards `perfect_kernel_batchregtailc::*`. Residuals: row R ROUTESCAN, BOXSIZEPARBOX.
+- Done items lifted out of row R on 2026-11-23 (the long-tail split), verbatim:
+  - NOTCANCEL — DONE (fix/not-cancel-move): math_common's `\not` rewrite MOVES its operand on both paths (Perl `appendChild`, `math_common.pool.ltxml:341/:354`) and gives the cancel `XMApp` the `\not`'s box and font (Perl `_box`): nested `\not` at any depth `≠`, `$\not\frac{\not\sqrt{a\not=b}}{c}$` 70 %, `\not\not=` `≠`, `\not\not\in` `∉`; the double registration stays, its second pass idle; arXiv 1009.4552, 1611.10101, 2001.07246, 1701.02906, 2209.02767 (A/B 5 of 314 changed, all toward Perl); guards `perfect_kernel_batchnotcancel::*`; 0
+  - REGFIX — DONE (int/regfix): the cutoff 999af99497d (fleet rebuilt, dumps on the distro TL) reran 2605 (run 377: F 8, E 881 vs
+    run 375 9/875) and 2606 (run 378: F 13, E 873 vs run 376 15/863); no new Fatal, 27 papers newly in Error, all from PRs merged
+    2026-11-14/15 (`agent_reports/report_CUTSBX_2026-11-16.md`). Fixed: (A, 17; F, 1) bindings define what their files define
+    (`\@enhook`, `\TPT@defaults`, `\ps@opening`, the acmart/elsarticle/REVTeX/amsaddr/icml lists) and print the lists their classes
+    print with the title page (`\lx@frontmatter@footnotes`, OD #1036; KNOWN_PERL_ERRORS #1283); pdfcomment's soulpos registers;
+    (D, 1) cleveref's first-aid `\ltx@label` repair gated on v0.21.4, amsmath's `\ltx@label` reset at begindocument/end (OD #1048;
+    2605.07565's silent key corruption); (B, 6) #866's rehearsal: a title-code command (klmm `\instref`) assigns in its own run
+    (mouth-depth aware), a paper's macro around it still declares the rest, declarations replay under the author markup, OmniBus's
+    `\orcid` bound (2606.13132's iD restored); (C, 1) the preamble walk moves a binding's lock to `\lx@onlypreamble@<name>` and back
+    (2606.22730's body `\renewcommand{\doi}`, OD #226); (E, 1) mhchem declines to its own output when a macro expands to a math shift.
+    Guards perfect_kernel_batchreg{bind,rehearse,chem}, error_boundary (REGLOCK rows).
+  - MUTOOLTMP — DONE (fix/mutool-page-svg): mutool's `%d` is its OUTPUT page counter, so every `\includegraphics[page=N≥2]` vector PDF fell to pdftocairo (a different intrinsic size from page 1) and left `.<stem>.<nanos>.mutool_svg1.svg` in the destination, hidden by the graphics cache on hits; the temp now lives in a private directory beside `dest`, and SVG cache keys are salted (`SVG_KEY_VERSION`) — guards `graphics::tests::vector_svg_of_page_two_is_page_two`, `graphics_cache::tests::svg_keys_are_salted_and_png_keys_are_not`; WISDOM #104; witnesses 2305.12780, 1906.10268, 2406.07459, 2406.14311, 1709.02311, 2512.04096 (its `.pdf_tex` overlay layers now align); 0
+  - RENDERPLATFORMS — DONE for 0.8.0-rc2 (2026-11-23, `release-platform-check.yml` run 45119655890): an 80-section
+    split document (`tools/render_platform_check.sh`) was converted on the published macOS arm64, macOS Intel and
+    Windows binaries three ways: with the automatic fleet (3/4/4 workers over 82 pages), serially, and with the fleet
+    again over its own output (Windows' `writer::Staged` renames onto existing files). All runs exited 0 with no
+    Error, the sites were byte-identical (84 files) and no spill or handoff file was left. Re-run the workflow on
+    every later RC. The fleet stays the default on every platform. Residual, unchanged: macOS has no RSS reading, so
+    a worker's watchdog memory share is not enforced there; 0

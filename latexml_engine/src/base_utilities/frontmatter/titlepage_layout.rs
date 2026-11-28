@@ -34,14 +34,22 @@ pub(in crate::base_utilities) fn wrap_as_titlepage(
   Ok(titlepage)
 }
 
-/// The layout children of a title page as the schema's `titlepage_model`
-/// (`Block.class*`) — and `ltx:para` — hold them: a `center`'s `logical-block`
-/// and a `para` become `block`s (#244's demotion, content first, rename after).
+/// The layout children of a title page as `ltx:para` and the schema's `titlepage_model`
+/// (`Block.class*`; a logical-block too since SCHEMA_EXTENSIONS S14) hold them: a `center`'s
+/// `logical-block` and a `para` become `block`s (#244's demotion, content first, rename after).
+/// A paragraph of nothing but float-boxes gives way to its floats first, as in the body
+/// (`settle_float_paragraph`), which the title page holds (S14): a `\captionof` in a
+/// `\noindent` minipage that `\@maketitle` prints (2609.35408; OXIDIZED_DESIGN_DIVERGENCES #1149).
 /// Shared by `wrap_as_titlepage` and `demote_stranded_titlepage`.
 pub(in crate::base_utilities) fn normalize_titlepage_layout_children(
   document: &mut Document,
   titlepage: &Node,
 ) -> Result<()> {
+  for child in titlepage.get_child_elements() {
+    if document::get_node_qname(&child) == pin_static("ltx:para") {
+      crate::latex_constructs::settle_float_paragraph(document, &child)?;
+    }
+  }
   for child in titlepage.get_child_nodes() {
     if child.get_type() != Some(NodeType::ElementNode) {
       continue;
@@ -128,7 +136,8 @@ pub(in crate::base_utilities) fn node_precedes(a: &Node, b: &Node) -> bool {
   false
 }
 
-/// A `<ltx:pagination>` (self-closing pagebreak) or a truly empty `<ltx:para>`/
+/// A `<ltx:pagination>` (self-closing pagebreak; in a streamed build, the placeholder of a spilled run that prints
+/// nothing, `is_spilled_inkless`) or a truly empty `<ltx:para>`/
 /// `<ltx:p>`/`<ltx:break>` wrapper — a node with no visible content. "Empty" means no
 /// text AND no *visible* element descendant: a `<graphics>`/`<rule>`/`<svg>`/
 /// `<tabular>`/`<text>`/image inside an otherwise text-empty para (a logo- or
@@ -136,7 +145,8 @@ pub(in crate::base_utilities) fn node_precedes(a: &Node, b: &Node) -> bool {
 /// and must block the hoist — only nested empty `<para>`/`<p>`/`<break>` wrappers are
 /// transparent. See `place_frontmatter`.
 pub(in crate::base_utilities) fn node_is_content_free(node: &Node) -> bool {
-  let is_pagination = with(document::get_node_qname(node), |q| q == "ltx:pagination");
+  let is_pagination = with(document::get_node_qname(node), |q| q == "ltx:pagination")
+    || document::is_spilled_inkless(node);
   if is_pagination {
     return true;
   }
@@ -201,6 +211,8 @@ fn subtree_elements_all_invisible(node: &Node) -> bool {
     c.get_type() != Some(NodeType::ElementNode)
       // An undefined-command marker is diagnostic ink (`text_outside_error_markers`).
       || is_undefined_command_marker(c)
+      // (a streamed build's placeholder of a spilled run that prints nothing)
+      || document::is_spilled_inkless(c)
       || ((with(document::get_node_qname(c), |q| {
         matches!(q, "ltx:para" | "ltx:p" | "ltx:break")
       }) || (document::get_node_qname(c) == pin_static("ltx:text") && text_is_ink_free(c)))
@@ -208,7 +220,8 @@ fn subtree_elements_all_invisible(node: &Node) -> bool {
   })
 }
 
-/// An `ltx:text` with none of the attributes that can paint without content.
+/// An `ltx:text` with none of the attributes that can paint without content. (The list is core `prints_nothing`'s,
+/// document.rs, the streamed build's reading of a spilled run: change both together.)
 fn text_is_ink_free(text: &Node) -> bool {
   ![
     "framed",

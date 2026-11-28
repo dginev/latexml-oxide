@@ -1,6 +1,8 @@
 # Goal: towards v0.8.1
 
-**The assignment (DG 2026-11-23).** Solve all planned tasks in [`SYNC_STATUS.md`](SYNC_STATUS.md). Land the work
+**The assignment (DG 2026-11-23).** Solve all planned tasks in [`SYNC_STATUS.md`](SYNC_STATUS.md). The arXiv long tail —
+tasks affecting fewer than 200 articles, or synthetic-only — is out of scope: it lives in [`LONG_TAIL.md`](LONG_TAIL.md)
+for v0.8.2 and later (DG 2026-11-23). Land the work
 on the integration branch `int/towards_v0_8_1`. Then work through the open user-reported issues and pull requests.
 Work carefully and honestly: every claim backed by a run, every miss named.
 
@@ -13,13 +15,13 @@ branch, and the standards every change meets. The standards distill DG's standin
 
 | | v0.8.0 final | v0.8.1 |
 |---|---|---|
-| **When** | 2026-11-30 | after v0.8.0; no date |
-| **Branch** | `main` (the release line until the tag) | `int/towards_v0_8_1`, cut from `main` |
+| **When** | released 2026-11-28 UTC (tag `b954c9e5162`) | an 8-week sprint after v0.8.0 (DG 2026-11-27) |
+| **Branch** | `main` (the release line until the tag) | `main`: `int/towards_v0_8_1` landed on it 2026-11-28 (a local `--no-ff` merge, DG) |
 | **What** | Small reviewed fixes only: regressions, crashes and Fatals, bugs rc2 and rc3 testers report, release docs | Everything else — most of the work: the row R tasks, the reviewed post-release branches, redesigns |
 | **Not allowed** | Redesigns, new CLI options or Cargo features, output changes without a reach-sized A/B | Nothing extra beyond the standards below |
-| **Landing** | One PR per change; a user-reported issue gets its own PR | Batches merge into the branch; the branch reaches `main` as one PR |
+| **Landing** | One PR per change; a user-reported issue gets its own PR | Until 2026-11-28 batches merged into `int/towards_v0_8_1`, which landed on `main` by a local `--no-ff` merge (DG 2026-11-28); since then (DG 2026-11-27), one PR per feature or sprint against `main`, and the branch retires |
 
-Every merge to `main` is merged into `int/towards_v0_8_1` the same day, with the full gates on the result. A task that
+Until the merge every merge to `main` was merged into `int/towards_v0_8_1` the same day; the branch is retired. A task that
 starts on one timeline and turns out to need a redesign moves to v0.8.1 with a row R note.
 
 ## Order of work
@@ -198,4 +200,5 @@ Every problem of TeX interpretation is worked the same way:
 - **Math:** is math still parked except named exceptions during v0.8.1, with the math-parse study on Nasser's
   mathematics as one of them?
 - **Frontmatter:** is a new holdout draw still planned, or are the frontmatter bars closed for v0.8.1?
-- **Issue 972:** which of the five options (comment of 2026-11-23) — and on which timeline?
+- **Issue 972:** decided (DG 2026-11-26): Grow, in 0.8.0 through rc6, in the base LaTeXML.css and the bundled
+  ar5iv-css 0.9.6.

@@ -11,6 +11,9 @@ LoadDefinitions!({
   // `load_class("aastex", Vec::new(), ...)` silently dropped the user's
   // `\documentclass[...]{emulateapj}` options before they reached aastex.
   LoadClass!("aastex", withoptions => true);
+  // Outside a deluxetable `\tablecomments`/`\tablerefs` print where they stand (emulateapj.cls:1569-1570; 1310.5776,
+  // KNOWN_PERL_ERRORS #1345), where AASTeX 5 keeps them for the table's end (deluxetable_sty.rs).
+  RawTeX!(r"\lx@deluxe@inplacetrue");
   // The page a float's panels are set in rows against (the panel grid rule, `declare_panel_page`), over the AASTeX
   // binding's withdrawn one: emulateapj.cls:334-335 `\textwidth=7.1in`, `\columnsep=0.3125in`, as pdflatex gives it —
   // 513.117pt in two 245.267pt columns, one column under `onecolumn` (:81-82, the later declared of the two;
@@ -145,7 +148,11 @@ LoadDefinitions!({
             while al.rows().back().is_some_and(|row| row.is_pseudo()) && let Some(mut rule) = al.remove_row() {
               for (col, target) in rule.get_columns_mut().iter_mut().zip(current.get_columns_mut().iter_mut()) {
                 let top: String = col.border.chars().filter(|c| matches!(c, 't' | 'T')).collect();
-                target.add_border(&top, col.border_color_at(BorderSpec::Top));
+                target.add_border(
+                  &top,
+                  col.border_color_at(BorderSpec::Top),
+                  col.border_dashed_at(BorderSpec::Top),
+                );
                 col.border.retain(|c| !matches!(c, 't' | 'T'));
               }
               rules.push(rule);

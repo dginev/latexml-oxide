@@ -4364,6 +4364,42 @@ fn bib_doi_with_escaped_brace() {
   assert!(x.contains("The entry after the identifiers"), "{x}");
 }
 
+/// A C0, DEL or C1 control character in a field read as data (`doi`, `url`) is dropped, one counted Warning per field naming
+/// the entry, the field and the character, where inputenc's active error character erred though the `.bst` never prints
+/// the field (bibtex.rs `raw_field_data`; 2606.13031's U+0002 doi). A form feed no longer reads as `\par` in the doi.
+#[test]
+fn bib_control_characters_in_identifiers_are_dropped() {
+  let xml = convert_to_xml("tests/cluster_regressions/bib_ctl_identifiers.tex");
+  latexml_core::util::logger::bind_log();
+  let x = post_with(&xml, None);
+  let log = latexml_core::util::logger::flush_log();
+  assert_eq!(latexml::util::test::error_count(&log), 0, "{log}");
+  let warnings: Vec<&str> = log.lines().filter(|l| l.starts_with("Warning:")).collect();
+  assert_eq!(
+    warnings,
+    [
+      "Warning:unexpected:U+0002 The doi field of the bibliography entry N06 holds the control character U+0002, dropped",
+      "Warning:unexpected:U+0096 The doi field of the bibliography entry C1 holds the control character U+0096, dropped",
+      "Warning:unexpected:U+0096 The url field of the bibliography entry C1 holds the control character U+0096, dropped",
+      "Warning:unexpected:U+000C The doi field of the bibliography entry FF holds the control character U+000C, dropped",
+      "Warning:unexpected:U+007F The doi field of the bibliography entry DEL holds the control character U+007F, dropped",
+      "Warning:unexpected:U+007F The url field of the bibliography entry DEL holds the control character U+007F, dropped",
+    ],
+    "{log}"
+  );
+  for href in [
+    "https://dx.doi.org/10.1073pnas.0601602103",
+    "https://dx.doi.org/10.1000/ab",
+    "https://dx.doi.org/10.1000/cd",
+    "https://example.org/ab",
+    "https://dx.doi.org/10.1000/ef",
+    "https://example.org/ef",
+  ] {
+    assert!(x.contains(&format!("href=\"{href}\"")), "{href}: {x}");
+  }
+  assert!(!x.contains("%5Cpar"), "{x}");
+}
+
 /// TeX's escapes in a `url` are not part of the link: the href drops them, the printed URL (a `*nat` style prints it)
 /// keeps them as TeX prints the Verbatim field; a URL without a backslash is untouched (issue 808).
 #[test]

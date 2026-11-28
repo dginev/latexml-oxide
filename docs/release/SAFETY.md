@@ -80,18 +80,80 @@ runtime-bindings section below.
 
 ## `unsafe` budget
 
-Reconciled 2026-11-24 against the ratchet below: **83 sites** in all, counting every `unsafe` keyword in code. That
-is 77 `unsafe {}` blocks, 3 `unsafe impl Send/Sync`, 0 `unsafe fn`, two `unsafe extern "C"` blocks
-(`latexml_post/src/xslt.rs`, `latexml_oxide/src/util/test.rs`) and one `#[unsafe(link_section)]` (`util/test.rs`).
-Of the 80 blocks and impls, 57 are outside test code (3 of them in the `test-utils`-gated `util/test.rs`) and 23 are
-test-only (`latexml_oxide/tests/`, `latexml_post/src/test_env.rs`, `latexml_contrib/src/script_bindings/tests.rs`).
+Reconciled **2026-11-25** (issue #937 Phases 1 and 3, and Phase 2's first step): the workspace contains **62 `unsafe {}`
+blocks + 0 `unsafe impl Send/Sync` + 0 `unsafe fn` = 62 non-comment sites**, plus 3 the ratchet also counts (it counts every
+`unsafe` keyword in code): two `unsafe extern "C"` blocks (`latexml_post/src/xslt.rs`,
+`latexml_oxide/src/util/test.rs`) and one `#[unsafe(link_section)]` (`util/test.rs`) — **65 in all**: 34 in shipped
+code, 5 in the `test-utils`-gated `latexml_oxide/src/util/test.rs`, and 26 test-only (`latexml_oxide/tests/`,
+`latexml_post/src/test_env.rs`, `latexml_contrib/src/script_bindings/tests.rs`, the `#[cfg(test)]` code of
+`graphics_cache.rs`, `xslt.rs` and `runtime_bindings_reentrancy_model.rs`).
+
+The 34 shipped sites, each with its contract (a `// SAFETY:` comment at the site says it in context):
+
+| File | Sites | What | Contract / why no safe API | Phase |
+|---|---|---|---|---|
+| `latexml_core/src/watchdog.rs` | 1 | `getrusage` (`rusage`, for `children_cpu_time_us` and macOS's peak RSS) | writes only into a zeroed `rusage` it owns, read after success; neither `std` nor `rustix` 1.1 wraps it | stays |
+| | 1 | `sysconf(_SC_PHYS_PAGES)` (`total_memory_bytes`) | a pointer-free query, a negative return mapped to `None`; `rustix::system::sysinfo` is Linux-only, so macOS would keep the call | stays |
+| | 1 | `_exit` (`exit_now`) | takes no pointers, never returns; `std` has no exit that skips the atexit handlers and destructors | 6 |
+| | 4 | macOS `proc_pidinfo`, `host_statistics64` (with their zeroed structs) | fill at most the size passed into a zeroed struct we own | 6 |
+| | 9 | Windows `K32GetProcessMemoryInfo` ×2, `GlobalMemoryStatusEx` ×2 (with their zeroed structs), `GetDiskFreeSpaceExW` | a correctly sized struct with its size field set; a NUL-terminated path that outlives the call | 6 |
+| `latexml_core/src/util/pathname.rs` | 1 | `set_var("TEXMFROOT")` in `select_kpaths` | category D | stays |
+| `latexml_core/src/common/arena.rs` | 1 | `resolve_unchecked` | category B | perf |
+| `latexml_oxide/bin/cortex_worker/exit_report.rs` | 2 | `sigaction` installation; the handler's chain call, `signal`, `raise` | async-signal-safe; the handler table is written once at start-up | 6 |
+| `latexml_oxide/bin/cortex_worker.rs` | 3 | `mmap(PROT_NONE)`, `std::alloc::alloc`, `raise(SIGSEGV)` | debug-assertion builds only (the harness tests' fault injection); `rustix::mm::mmap_anonymous` is itself `unsafe`, `raise` is thread-directed (`tgkill`), which `rustix` 1.1 lacks | stays |
+| `latexml_oxide/src/heap_trim.rs` | 3 | `mallinfo2` (`c_heap_mb`), `mi_collect` (`collect_rust_heap`), `malloc_trim` (`release_free_heap`) | allocator queries and trims, the only shipped callers of these three (`tests/112_fragment_yield.rs` reads `mallinfo2` itself); live allocations stay valid. the `mimalloc` crate exposes no collect, and `mallinfo2`/`malloc_trim` have no safe wrapper in `libc` or `rustix` (the C heap is glibc's) | 2 |
+| `latexml_oxide/src/lsp_server/unix.rs` | 1 | `fork` | category G | stays |
+| `latexml_post/src/graphics.rs` | 1 | `pre_exec(setsid, setpgid, prctl(PR_SET_PDEATHSIG), getppid, _exit)` | category E | stays |
+| `latexml_post/src/xslt.rs` | 2 | `xsltMaxDepth`: its `extern` declaration and the `Once`-guarded write | category F | 4 |
+| `latexml_contrib/src/script_bindings/{engine,mod}.rs` | 4 | whatsit / document / properties pointers | category H | 6 |
 
 **The count may only fall** (issue #937). `unsafe_sites_ratchet::unsafe_sites_only_fall`
 (`latexml_oxide/tests/cluster_package_guards/unsafe_sites_ratchet.rs`, run by CI's workspace nextest) pins the sites
 per file, read from the lexed source (comments and literals excluded, `#[cfg(test)]` code counted). A change that
 removes sites lowers its file's pin (the failure prints the table to paste); one that adds a site fails it, and
-raising a pin is an exception its commit argues. That table is the live per-file index; the categories below say why
-each site exists, at file and function level so they survive line drift. To list the sites by hand:
+raising a pin is an exception its commit argues.
+
+Major changes since the 2026-07-20 reconciliation (55 sites):
+- **2026-11-25 (issue #937 Phase 2, first step), 66 → 62 blocks (69 → 65 counting every `unsafe` keyword), no
+  behaviour change:** the allocator calls sit behind two safe functions in `heap_trim.rs`, the one shipped caller of each:
+  `c_heap_mb()` (`mallinfo2`; the streaming spill trace and fragment telemetry, `core_interface.rs` 3 → 0, and the render loop's
+  `LATEXML_POST_MEMDIAG` probe, `post.rs` 1 → 0) and `collect_rust_heap()` (`mi_collect`; `release_free_heap` and
+  `streaming_restart.rs` 1 → 0). Their `cfg` gates are unchanged: `mallinfo2` on Linux, `mi_collect` off under
+  `dhat-heap`. `heap_trim.rs` 2 → 3; `malloc_trim` stays where it was (Phase 2's next step measures it first).
+- **2026-11-25 (issue #937 Phases 1 and 3, the rest), 77 → 66 blocks (80 → 69 counting every `unsafe` keyword), no
+  behaviour change:** `logger.rs` 2 → 0 (the log mirror is a `&'static File`, cortex_worker's claim's, behind a
+  lock-free on/off flag: `rustix::fs::ftruncate` and `rustix::io::write`, EINTR retried as before). `exit_report.rs`
+  4 → 2 (`rustix::process::getpid`; the `cause` line is a `rustix::io::write` to the claim's `File`, reached by
+  `OnceLock::get`, one atomic load, so still async-signal-safe). `watchdog.rs` 18 → 16 (`write_stderr_unlocked` by
+  `rustix::io::write(stderr())`; the macOS `getrusage` and the two binaries' `RUSAGE_CHILDREN` copies are one
+  `rusage` helper). `cortex_worker.rs` 4 → 3 and `latexml_oxide.rs` 2 → 0 (that helper; `--init` is
+  `dump_paths::set_ini_mode()`, an in-process flag, instead of `set_var("LATEXML_INI_MODE")`, which stays a read
+  input). `identity.rs` 2 → 0 (its test passes the epoch to `start_time_at` instead of setting
+  `SOURCE_DATE_EPOCH`). No shipped code writes the environment after start-up but `pathname.rs`'s `TEXMFROOT`.
+- **2026-11-25 (issue #937 Phase 5), 80 → 77 blocks/impls (83 → 80 counting every `unsafe` keyword), no behaviour
+  change:** the 3 `unsafe impl Send/Sync` markers are gone (`common/store.rs` 2 → 0, `state.rs` 1 → 0); `State` and
+  `Stored` are now `!Send + !Sync`, as their `Rc`s and libxml nodes make them. No `State` ever crossed a thread (each
+  is built inside its `#[thread_local]` static), and no error type carries a `Stored`: the one bound that needed the
+  markers was the `static NO_PROPERTIES: LazyLock<HashMap<Stored>>` (a `static` must be `Sync`), now a `const`
+  reference to an empty map, which needs neither.
+- **2026-11-24 (issue #937 Phases 0 and 1, first part), 106 → 80 blocks/impls (83 counting every `unsafe` keyword),
+  no behaviour change:** Unix syscalls with a safe
+  equivalent call it. `lsp_server/unix.rs` 16 → 1 (`rustix::pipe::pipe` + `OwnedFd`/`File::from` for `pipe`, `close`
+  and `from_raw_fd`; `rustix::io::{read, write}`, `rustix::event::poll`, `rustix::process::{waitpid, kill_process}`,
+  `rustix::fs::open` + `rustix::stdio::dup2_stdout` for the child's `/dev/null`; only `fork` stays). `watchdog.rs`
+  22 → 18 (`rustix::param::page_size` ×2, `rustix::fs::statvfs`). `cortex_worker/exit_report.rs` 6 → 4
+  (`File::lock`/`try_lock` for `flock`, `rustix::process::test_kill_process` for `kill(pid, 0)`). `graphics_cache.rs`
+  2 → 1 (`File::try_lock`). `private_files.rs` 1 → 0 (`rustix::process::geteuid`). `xslt.rs` 5 → 2 (its test's
+  stderr capture: `rustix::io::dup` + `rustix::stdio::dup2_stderr`). Left for later phases: `getrusage` (rustix has
+  none), `raise` (thread-directed; `kill_process(getpid())` is process-directed), `sysconf(_SC_PHYS_PAGES)`, the
+  logger's `ftruncate`/`write` on a raw fd shared with the signal path, `setsid` in `pre_exec`, the `mmap` probe.
+- **2026-11-15 (ARENAR):** `latexml_core/src/common/arena.rs` 10 blocks → 1 (category B's eight resolves and `first_bytes`'s raw read fold into one; category C is gone).
+- **2026-11-20:** removed `unsafe impl Send/Sync for Error` (2 sites; `ErrorCategory::Generic` now bounds `Box<dyn Error + Send + Sync>` so `Error` is safely `Send + Sync`), replaced the 2 `unsafe { libc::killpg }` calls in `latexml_post/src/graphics.rs` with safe `rustix::process` helpers in `latexml_core/src/watchdog.rs` (0 new `unsafe`; `graphics.rs` 3 → 1, `watchdog.rs` unchanged at 22), and added `// SAFETY:` comments to all glibc/mimalloc heap-trim & `mallinfo2` sites (`core_interface.rs`, `post.rs`, `render_workers.rs`, `streaming_restart.rs`).
+- **New OS/runtime FFI sites added since July 2026:** `latexml_core/src/watchdog.rs` (22 sites: portable RSS/RAM/disk queries), `latexml_oxide/src/lsp_server/unix.rs` (16 sites: POSIX fork/pipe/poll worker for `--server`), `latexml_oxide/src/{core_interface,heap_trim,post,streaming_restart}.rs` (7 sites: `malloc_trim`/`mi_collect`/`mallinfo2`; the cadenced trims share `heap_trim::release_free_heap`), `latexml_oxide/bin/cortex_worker/exit_report.rs` (6 sites: async-signal-safe crash/exit reporter), `latexml_post/src/xslt.rs` (5 sites), `latexml_oxide/bin/cortex_worker.rs` (4 sites: `mmap`/`raise`/`getrusage`), `latexml_oxide/src/util/test.rs` (3 sites). Every production `unsafe` block carries a `// SAFETY:` comment at the call site.
+
+Counts and exact line numbers drift as the tree changes — this is a
+point-in-time reconciliation, not a live index. Regenerate the authoritative
+enumeration with:
 
 ```
 rg -n 'unsafe\s*\{|unsafe impl|unsafe fn' latexml_* -g '*.rs'
@@ -104,16 +166,14 @@ production `unsafe` block carries a `// SAFETY:` comment at the call site.
 
 ---
 
-### A. `unsafe impl Send/Sync` — single-thread markers (3 sites)
+### A. `unsafe impl Send/Sync` — none (removed 2026-11-25, issue #937 Phase 5)
 
-| Site | Marker | Why |
-|---|---|---|
-| `latexml_core/src/state.rs` | `Send for State` | `State` holds `Rc`/`RefCell`/`libxml::tree::Node`, all `!Send`. It is marked `Send` so the harness can build a `State` on one thread and move it to another before first use. From then on it is pinned to one OS thread by the `#[thread_local]` switchers (`use_main_state` / `use_std_state` / `use_sty_state`); no `State` is read from two threads at once. |
-| `latexml_core/src/common/store.rs` | `Send/Sync for Stored` | `Stored` variants embed `Rc<RefCell<…>>` and libxml nodes. The marker exists only to satisfy the `Box<dyn Error + Send + Sync>` bounds of error returns, which reach every embedded type. No code shares a `Stored` across threads. |
-
-**Could we refactor?** Only by replacing every `Rc<RefCell<…>>` in `State` and `Stored` with `Arc<Mutex<…>>`. That
-contradicts the single-threaded-per-conversion design, puts a lock on the hot path and adds no safety: the markers
-are sound because the runtime upholds the invariant by construction.
+`State` (`latexml_core/src/state.rs`) and `Stored` (`latexml_core/src/common/store.rs`) hold `Rc`/`RefCell` and
+`libxml::tree::Node`, so the compiler makes them `!Send + !Sync`, which matches the design: each conversion's engine
+state lives in `#[thread_local]` statics (`STATE`, `STD_STATE`, `STY_STATE`) and is built on the thread that uses it.
+Errors carry no `Stored` (`Error` is `Send + Sync` by construction since 2026-11-20, through
+`ErrorCategory::Generic`'s `Box<dyn Error + Send + Sync>`). A shared empty value is a `const` reference
+(`NO_PROPERTIES`), never a `static`, which would need `Sync`.
 
 ### B. Arena `resolve_unchecked` — performance carve-out (1 site)
 
@@ -141,20 +201,17 @@ so a new string could move the buffer under that `&str` (a use-after-free). The 
 intern under one goes to the overflow page (category B). Guard:
 `latexml_core::common::arena::tests::lend_survives_interning_many_new_strings` (it fails under Miri on the old code).
 
-### D. Process, memory and environment FFI
+### D. Process start-up: the environment, rusage, a test crash trap (7 sites)
 
-| Sites | Calls | Why |
-|---|---|---|
-| `latexml_oxide/bin/latexml_oxide.rs` (2) | `std::env::set_var("LATEXML_INI_MODE", …)`; `libc::getrusage(RUSAGE_CHILDREN, …)` | `set_var` is `unsafe` in Rust 2024; it runs before any other thread reads the environment. `getrusage` captures child CPU time; `rustix` has no wrapper. |
-| `latexml_oxide/bin/cortex_worker.rs` (4) | `mmap`, the raw allocator, `raise`, `getrusage` | Child CPU time, and the harness tests' injected faults (an address-space reservation in debug builds, allocator exhaustion, a `SIGSEGV`). |
-| `latexml_oxide/bin/cortex_worker/exit_report.rs` (4) | `getpid`, the signal recorders | An async-signal-safe crash and exit reporter. |
-| `latexml_core/src/watchdog.rs` (18) | RSS, RAM and disk queries | Portable resource queries for the `--timeout` / `--max-memory` watchdog. |
-| `latexml_oxide/src/{core_interface,heap_trim,post,streaming_restart}.rs` (7) | `malloc_trim`, `mi_collect`, `mallinfo2` | Heap trims between phases (the cadenced trims share `heap_trim::release_free_heap`) and heap measurements. |
-| `latexml_core/src/util/logger.rs` (2) | `ftruncate`, `write` | The log mirror on a raw fd shared with the signal path. |
-| `latexml_core/src/util/pathname.rs` (1) | `set_var("TEXMFROOT", …)` | Anchors the linked libkpathsea to the ambient TeX Live tree before it initialises. |
-| `latexml_oxide/src/identity.rs` (2), `latexml_oxide/src/util/test.rs` (5) | test `set_var`/`remove_var`; `signal`, `transmute(SIG_DFL)`, `raise`, `set_var("LATEXML_RSS_CAP_BYTES", …)`, an `extern "C"` block, a `link_section` | **Test-only** (`util/test.rs` is `test-utils`-gated): environment setup, and a SIGSEGV/SIGBUS/SIGABRT trap that writes a backtrace to a per-pid file before the signal ends the test binary. |
+In `latexml_core/src/util/pathname.rs`, `latexml_core/src/watchdog.rs` and `latexml_oxide/src/util/test.rs`:
 
-None can be removed without losing its function until a safe API exists (the list above the categories).
+| Call | Why unsafe is unavoidable |
+|---|---|
+| `std::env::set_var("TEXMFROOT", …)` (pathname.rs `select_kpaths`) | The linked libkpathsea (C) reads `TEXMFROOT` from `environ` while it initializes; it has no other input for it, and the `kpsewhich`/`texlua` children inherit it. `init_kpathsea()` forces the write on the converting thread before any other thread runs (both binaries; `main` is blocked joining it), so no concurrent `getenv` walks the reallocated `environ` (STABILITY_WITNESSES Cluster J; `tools/lint_env_writes.sh`). A library host converting on several threads calls `init_kpathsea()` once first. |
+| `libc::getrusage(…)` (watchdog.rs `rusage`) | Child user/sys CPU time (`children_cpu_time_us`, both binaries' timing lines) and macOS's peak RSS. No safe wrapper in `std` or `rustix` (1.1); one call site. |
+| `libc::signal(SIGSEGV/SIGBUS/SIGABRT, handler)`, `mem::transmute(SIG_DFL)`, `raise(sig)` (util/test.rs) | A **test-only** SIGSEGV/SIGBUS/SIGABRT trap that dumps a backtrace to a per-pid file before the signal kills the test binary. `signal(3)` is `unsafe extern "C"`; the handler-reset path transmutes `SIG_DFL` to `sighandler_t`. |
+
+`--init` writes no environment since 2026-11-25 (`dump_paths::set_ini_mode()`, an in-process flag).
 
 ### E. Subprocess process groups, and the test environment (5 sites)
 
@@ -165,6 +222,10 @@ Image converters (`gs`, `pdftocairo`, `mutool draw`, `ps2pdf`, `convert`) can sp
 |---|---|---|
 | `latexml_post/src/graphics.rs` (1) | `cmd.pre_exec(|| setsid(); setpgid(0,0); prctl(…))` | Runs between `fork()` and `exec()`, so it must be async-signal-safe. `setsid(2)` makes the child a group leader so the whole group can be killed; the signalling itself is safe `rustix::process` (`watchdog.rs`). `Command::process_group` gives no `setsid` + `killpg`. |
 | `latexml_post/src/test_env.rs` (3), `latexml_post/src/graphics_cache.rs` (1) | `set_var`/`remove_var` in `EnvGuard`; one `OnceLock`-initialised test `set_var` | **Test-only.** Both hold the binary-wide `env_lock` across set, use and restore. The residual, documented in `test_env.rs`: a linked C library can call `getenv` concurrently, which no Rust lock serialises, so no correctness rests on these variables (the graphics cache takes an explicit `CachePolicy`). |
+
+`Command::process_group(0)` is `setpgid(0, 0)`, not `setsid()`: no new session, and the child keeps the controlling
+terminal; and `PR_SET_PDEATHSIG` can only be set between `fork` and `exec`. So the `pre_exec` stays. (The prune
+lock's `flock` is `File::try_lock` since 2026-11-24.)
 
 ### F. libxslt global configuration (3 sites)
 
@@ -265,19 +326,27 @@ command runs to completion (no per-call timeout, like `system()`); the conversio
 
 When adding `unsafe`:
 
-First look for a safe API (`std`, `rustix`); the ratchet fails a new site. When one is truly needed:
-
-1. **Document the invariant in a `// SAFETY:` comment at the site**, not in a separate file, so a reader sees the
-   justification in context. Every production `unsafe {}` block carries one.
-2. **Prefer category B** (a measured performance carve-out) over FFI (categories D–H) when both would work: B can be
-   reverted without losing a function.
-3. **Avoid `unsafe fn`**; there are none, on purpose. A helper takes an `unsafe {}` at the call site instead.
-4. **Never add `unsafe impl Send/Sync` for a value the runtime actually shares.** The three existing markers are sound
-   because the single-thread invariant holds by construction; a new marker must prove the same.
-5. **Reconcile this inventory and run Miri.** When the count changes, lower the ratchet's pin and update the budget
-   section and the category. If you touch the pure-Rust `unsafe` (the arena, category B), run `tools/miri_check.sh`,
-   which checks those sites under Miri (CI runs it as the `miri` job). The FFI sites cannot run under Miri; their
-   safety rests on the documented invariants.
+1. **Document the invariant in a `// SAFETY:` comment at the site**, not
+   in a separate file. Future readers should see the justification in
+   context. Every `unsafe {}` block must carry one (the sole documented
+   exception is the test-only `EnvGuard`, cat. E, whose comment states the
+   invariant but flags a `FIXME` that the harness doesn't yet enforce it).
+2. **Prefer category B** (perf carve-out with explicit measurement) over
+   category D/E (FFI) when both would work, because B is reversible
+   without losing functionality.
+3. **Avoid `unsafe fn`** — we have zero, intentionally. Internal helpers
+   can take an `unsafe {}` at the call site without polluting the
+   function signature.
+4. **Never add `unsafe impl Send/Sync`.** There are none (issue #937
+   Phase 5): a bound that asks for `Send`/`Sync` on a thread-confined
+   type is removed at its source (an error carries a `Send` rendering, a
+   shared empty value is a `const`), not asserted.
+5. **Reconcile this inventory and run Miri.** When the `unsafe` count
+   changes, refresh the budget section (the `rg` one-liner above). If you
+   touch the FFI-free pure-Rust `unsafe` (the arena/interner, cat. B),
+   run `tools/miri_check.sh` — it UB-checks those sites under Miri (CI runs
+   it as the `miri` job). The FFI sites (cat. D–H) can't run under Miri;
+   their safety rests on the documented invariants, not interpretation.
 
 ---
 

@@ -1792,11 +1792,12 @@ pub(crate) fn load() -> Result<()> {
   );
 
   // The file name is expanded as `\set@curr@file` (latex.ltx) does, inside a
-  // `\csname` (`gullet::expand_as_csname_text`), as `\input` does it.
+  // `\csname` (`gullet::expand_as_csname_text`), as `\input` does it, a leading group's braces stripped
+  // (`gullet::expand_as_file_name`, latex.ltx's `\@firstofone#1`).
   // The name's surrounding blanks are no part of it (latex.ltx `\set@curr@file` reads it as `\@firstofone#1`, an
   // undelimited argument, and pdflatex finds `x.tex` for `\input{ x.tex}` and `\input{dir/x }`; `content::input`).
   DefMacro!("\\IfFileExists{}{}{}", sub[(file, if_tks, else_tks)] {
-    let file_string = ::latexml_core::gullet::expand_as_csname_text(file)?.to_string();
+    let file_string = ::latexml_core::gullet::expand_as_file_name(file)?.to_string();
     let file_string = file_string.trim().to_string();
     // latex.ltx:19794 file substitution applies before the existence test.
     let file_string = substitute_file_request(&file_string).unwrap_or(file_string);
@@ -1834,7 +1835,7 @@ pub(crate) fn load() -> Result<()> {
   // last). Removed duplicate identical-body DefMacro here.
 
   DefMacro!("\\InputIfFileExists{}{}{}", sub[(file, if_tks, else_tks)] {
-    let file_tks = ::latexml_core::gullet::expand_as_csname_text(file)?;
+    let file_tks = ::latexml_core::gullet::expand_as_file_name(file)?;
     // (surrounding blanks no part of the name, as `\IfFileExists`)
     let file_string = file_tks.to_string().trim().to_string();
     // latex.ltx:19794 file substitution applies before the existence test;
@@ -2620,8 +2621,19 @@ pub fn nfss_selected_font(base: &Font, report: bool) -> Result<Font> {
     series = default_series;
     shape = default_shape;
   } else if report && !already_reported(&s!("reported_unrecognized_font_family_{family}")) {
-    let message = s!("Unrecognized font family {:?}.", family);
-    Info!("unexpected", family, message);
+    // A family TeX has (an .fd) in an encoding with no map draws its own glyphs, which the OT1 fallback misreads:
+    // dingbat.sty's `\checkmark` printed "D" before its map (2303.10475). Perl: Info (latex_constructs.pool.ltxml:5219).
+    let unmapped = lookup_string_from_sym(pin!("lx@fontencoding@unmapped"));
+    if unmapped.is_empty() {
+      let message = s!("Unrecognized font family {:?}.", family);
+      Info!("unexpected", family, message);
+    } else {
+      let message = s!(
+        "Font family {family:?} in encoding {unmapped:?} has no glyph map; any text set in it is read \
+         as OT1 and may print the wrong glyphs."
+      );
+      Warn!("unexpected", family, message);
+    }
   }
   // A family named what the font table does not map keeps the font in force, but `\nullfont` holds no characters, so
   // `\selectfont` leaves it, on the serif `\lx@normalfont@base` falls back to (`\usepackage[default]{opensans}`'s

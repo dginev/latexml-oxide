@@ -156,7 +156,7 @@ fn a_register_a_class_begin_document_hook_fills_is_no_note() {
 /// Review rev99b B2 (round 2): a displaced store's `\and` list is the class's entry markup. Numbered by the class's
 /// title page (caosp.sty:519-527 `\institutename`, `class_numbered_institutes`), entry n is labelled n and goes to the
 /// names requesting it, with no " and " written in (astro-ph9805069); not numbered — or its lines numbered by a separator
-/// the title page defines anew where it prints the store (`ClassReaders::separators_redefined`) — the call is in doubt
+/// the title page defines anew where it prints the store (`ClassReaders::markup_defined_anew`) — the call is in doubt
 /// and stays the class's text (1704.03333's sifrev).
 #[test]
 fn an_and_list_in_a_displaced_store_goes_by_the_class_numbers_or_stays_the_classs() {

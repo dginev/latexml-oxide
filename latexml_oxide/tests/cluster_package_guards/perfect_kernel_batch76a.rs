@@ -42,9 +42,11 @@ fn number_td(row: u32, n: u32) -> String {
 }
 
 /// The statement cell of math-mode pseudocode row `row`: `var \gets n`.
+/// (The line's `\vphantom` strut, cryptocode.sty's, is a box before the statement: batch PHANTOM, OXIDIZED_DESIGN_DIVERGENCES
+/// #1141.)
 fn math_statement_td(row: u32, var: &str, n: u32) -> String {
   format!(
-    r#"<td align="left" xml:id="S0.Ex{row}.2"><Math mode="inline" tex="\displaystyle\vphantom{{\rule[1.93748pt]{{0.0pt}}{{0.0pt}}}}{var}\leftarrow {n}" text="{var} leftarrow {n}" xml:id="S0.Ex{row}.m2"><XMath xml:id="S0.Ex{row}.m2.1"><XMApp xml:id="S0.Ex{row}.m2.1.1"><XMTok fontsize="90%" name="leftarrow" role="ARROW">←</XMTok><XMTok font="italic" fontsize="90%" role="UNKNOWN">{var}</XMTok><XMTok fontsize="90%" meaning="{n}" role="NUMBER">{n}</XMTok></XMApp></XMath></Math></td>"#
+    r#"<td align="left" xml:id="S0.Ex{row}.2"><Math mode="inline" tex="\displaystyle\vphantom{{\rule[1.93748pt]{{0.0pt}}{{0.0pt}}}}{var}\leftarrow {n}" text="{var} leftarrow {n}" xml:id="S0.Ex{row}.m2"><XMath xml:id="S0.Ex{row}.m2.1"><XMHint depth="0.0pt" height="1.9pt" name="vphantom" xml:id="S0.Ex{row}.m2.1.1"><XMText xml:id="S0.Ex{row}.m2.1.1.1"><rule height="0.0pt" width="0.0pt" yoffset="1.9pt"/></XMText></XMHint><XMApp xml:id="S0.Ex{row}.m2.1.2"><XMTok fontsize="90%" name="leftarrow" role="ARROW">←</XMTok><XMTok font="italic" fontsize="90%" role="UNKNOWN">{var}</XMTok><XMTok fontsize="90%" meaning="{n}" role="NUMBER">{n}</XMTok></XMApp></XMath></Math></td>"#
   )
 }
 
@@ -307,9 +309,10 @@ fn halign_redefinition_material_before_a_tabular_is_kept() {
   );
 }
 
-/// A pseudocode in a TikZ node: inside the picture `\halign` is the primitive's SVG stand-in `\lxSVG@halign`
-/// (`\lxSVG@installcommands`), which cryptocode saves as `\@pc@halign`; the prelude ends with it all the same (witness
-/// 2107.05054, 11 errors → 0). pdflatex: "1: first line 2: second line", 0 errors.
+/// A pseudocode in a TikZ node: cryptocode saves the node text's `\halign` as `\@pc@halign` and the prelude ends with
+/// it. That was the SVG stand-in `\lxSVG@halign` until HALIGNINT gave the node's text TeX's `\halign` back
+/// (`\lxSVG@uninstallcommands`, OXIDIZED_DESIGN_DIVERGENCES #1167); output unchanged (witness 2107.05054, 11 errors → 0).
+/// pdflatex: "1: first line 2: second line", 0 errors.
 #[test]
 fn cryptocode_pseudocode_in_a_tikz_node_numbers_every_line() {
   if !check_requirements(&["cryptocode.sty"]) {

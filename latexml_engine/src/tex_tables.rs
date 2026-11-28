@@ -7,7 +7,9 @@ use std::{
   collections::VecDeque,
 };
 
-use latexml_core::alignment::{read_alignment_template, template::TemplateConfig};
+use latexml_core::alignment::{
+  is_column_rule_token, read_alignment_template, template::TemplateConfig,
+};
 
 use crate::prelude::*;
 
@@ -36,19 +38,15 @@ fn omit_cell_is_text(alignment: &Alignment) -> bool {
 /// `\halign` in TeX.
 pub const ALIGNMENT_WITHOUT_HALIGN: &str = "without_halign";
 
-/// The alignment property of an alignment that is a display by itself in TeX, `$$\halign…$$`: amsmath's align and
-/// gather families (amsmath.sty `\start@align`, `\start@gather`), latex.ltx's `eqnarray` and IEEEtrantools'
-/// `IEEEeqnarray` (IEEEtrantools.sty:2013). Material a document's `\halign` macro typesets before the primitive is an
-/// error there (`run_halign_redefinition_prelude`). Not cases.sty's `numcases`, whose `\halign` is inside a `\vbox`
-/// (cases.sty:73-75). amsmath's `multline` is a display too but is not marked: its material is kept in the formula
-/// (TeX: "Improper \halign inside $$'s"), the safe direction.
-pub const ALIGNMENT_IS_DISPLAY: &str = "display";
+/// Material a document's `\halign` macro typesets before the primitive is an error in a display alignment
+/// (`run_halign_redefinition_prelude`).
+pub use latexml_core::alignment::ALIGNMENT_IS_DISPLAY;
 
 /// Whether `token` means the `\halign` primitive, under whatever name a package saved it (cryptocode.sty:950
 /// `\let\@pc@halign\halign`): a constructor declared `halign_primitive`, the primitive itself or a binding's stand-in
-/// that takes its place — inside a pgf picture its SVG matrix `\lxSVG@halign` (`\lxSVG@installcommands` lets `\halign`
-/// to it, pgfsys_latexml_def.rs; Perl pgfsys-latexml.def L59), which a pseudocode in a TikZ node saves instead (witness
-/// 2107.05054).
+/// that takes its place — in a pgf picture's own body its SVG matrix `\lxSVG@halign` (`\lxSVG@installcommands` lets
+/// `\halign` to it, pgfsys_latexml_def.rs; Perl pgfsys-latexml.def L59). A pseudocode in a TikZ node saves the primitive:
+/// the node's text has it back (`\lxSVG@uninstallcommands`; witness 2107.05054).
 fn means_halign_primitive(token: &Token) -> bool {
   with_meaning(
     token,
@@ -324,12 +322,13 @@ LoadDefinitions!({
     "\\lx@restore@interline",
     "\\lineskip\\normallineskip\\lineskiplimit\\normallineskiplimit\\baselineskip\\normalbaselineskip"
   );
-  // `\\@arrayparboxrestore`'s `\\linewidth\\hsize` (latex.ltx:16280): `width=\\linewidth` in the cell is the
-  // column's (issue 778; Perl sets `\\hsize` alone, TeX_Tables.pool.ltxml:76).
+  // `\\@arrayparboxrestore`'s `\\linewidth\\hsize`, `\\@totalleftmargin\\z@` and `\\parskip\\z@skip` (latex.ltx:16278-16281):
+  // `width=\\linewidth` in the cell is the column's (issue 778; Perl sets `\\hsize` alone, TeX_Tables.pool.ltxml:76), a
+  // list's `\\parsep` not its paragraphs' skip. m and b cells too (array_sty.rs).
   // Repro kernel-alignment/paragraph_cell_linewidth_is_the_column_width.
   DefMacro!(
     "\\lx@tabular@p{}{}",
-    "\\setlength\\hsize{#2}\\linewidth\\hsize\\everypar{}\\lx@restore@interline\\lx@tabular@p@{#1}{\\the\\hsize}"
+    "\\setlength\\hsize{#2}\\linewidth\\hsize\\@totalleftmargin\\z@\\parskip\\z@skip\\everypar{}\\lx@restore@interline\\lx@tabular@p@{#1}{\\the\\hsize}"
   );
   DefConstructor!("\\lx@tabular@p@ Position {Dimension} VBoxContents",
   sub[document, args, props] {
@@ -915,17 +914,9 @@ LoadDefinitions!({
 // If the Template is appropriately constructed, either by \halign or various \begin{tabular}
 // the body of the alignment is processed the same way.
 
-/// The `\halign` after-digest shared by the tabular primitive (above) and the
-/// SVG matrix variant (`\lxSVG@halign`, pgfsys_latexml_def.rs): the
-/// restricted-horizontal mode frame, the template parse, the `to` width, the
-/// caller's alignment bindings, the body digest, and the align-state balance
-/// for a `{` opener (tex.web §347: only a catcode-1 `{` is masked by the
-/// gullet, so only that opener is unmasked here — a `\halign\bgroup`, pgf's
-/// matrices, must not be). ONE implementation: the SVG copy once kept an
-/// unconditional decrement after the tabular one gained this guard (batch
-/// 54), and every tikz-cd inside an amsmath cell left the cell's math open.
-/// The reversion of an `\halign` or `\valign`: the primitive, its box specification, the template and the rows.
-fn alignment_primitive_reversion(whatsit: &Whatsit, primitive: Token) -> Result<Tokens> {
+/// The reversion of an `\halign` or `\valign`: the primitive, its box specification, the template and the rows; the SVG
+/// matrix `\lxSVG@halign` reverts as `\halign` too (Perl pgfsys-latexml.def.ltxml:899-904).
+pub fn alignment_primitive_reversion(whatsit: &Whatsit, primitive: Token) -> Result<Tokens> {
   let mut tks = vec![primitive];
   if let Some(spec) = whatsit.get_arg(1) {
     tks.extend(spec.revert()?.unlist());
@@ -938,16 +929,29 @@ fn alignment_primitive_reversion(whatsit: &Whatsit, primitive: Token) -> Result<
   if let Some(Stored::Digested(alignment_d)) = whatsit.get_property("alignment").as_deref()
     && let DigestedData::Alignment(data) = alignment_d.data()
   {
-    // Mirror line-30 fix: tolerate a re-entrant borrow during
-    // reversion rather than panic. See comment there.
-    if let Ok(d) = data.try_borrow() {
-      tks.extend(d.revert()?.unlist());
+    // Mid-absorption the alignment is mutably borrowed; counted as `Whatsit::revert` counts it (1901.06584).
+    match data.try_borrow() {
+      Ok(d) => tks.extend(d.revert()?.unlist()),
+      Err(_) => Warn!(
+        "unexpected",
+        "self_referential_alignment",
+        "Reverting an alignment during its own absorption; its cells are not in the reversion"
+      ),
     }
   }
   tks.push(T_END!());
   Ok(Tokens::new(tks))
 }
 
+/// The `\halign` after-digest shared by the tabular primitive (above) and the
+/// SVG matrix variant (`\lxSVG@halign`, pgfsys_latexml_def.rs): the
+/// restricted-horizontal mode frame, the template parse, the `to` width, the
+/// caller's alignment bindings, the body digest, and the align-state balance
+/// for a `{` opener (tex.web §347: only a catcode-1 `{` is masked by the
+/// gullet, so only that opener is unmasked here — a `\halign\bgroup`, pgf's
+/// matrices, must not be). ONE implementation: the SVG copy once kept an
+/// unconditional decrement after the tabular one gained this guard (batch
+/// 54), and every tikz-cd inside an amsmath cell left the cell's math open.
 pub fn halign_after_digest(
   whatsit: &mut Whatsit,
   mut xml_attrs: HashMap<String, String>,
@@ -1189,7 +1193,47 @@ pub fn digest_alignment_body(whatsit: &mut Whatsit, runs_everycr: bool) -> Resul
   let mut field_taken: Vec<u32> = Vec::new();
   let alignment_cell = alignment_stored.alignment_cell().unwrap();
   loop {
-    let (cell_opt, next, vtype, hidden) = digest_alignment_column(alignment_cell, lastwascr)?;
+    let mark = pending_list_mark();
+    let (cell_opt, next, vtype, hidden) = match digest_alignment_column(alignment_cell, lastwascr) {
+      Ok(column) => column,
+      Err(e) => {
+        // (a Fatal inside a cell: the cell takes what it digested, OD #251; its groups stay, as every frame a Fatal leaves;
+        // a math alignment's cell keeps its leading math, the rest joins the enclosing list, 2203.12624). The frames
+        // left are the innermost cell's, so the cell's column and mode are the ones its alignment kept from the cell's
+        // frame; a cell with no column is handed back, never dropped (2508.07005, 1903.08357)
+        let alignment = alignment_stored.clone();
+        let (math_cells, in_math) = {
+          let alignment = alignment_cell.borrow();
+          (alignment.is_math(), alignment.cell_in_math())
+        };
+        close_pending_list_as(mark, math_cells || in_math, move |mut boxes| {
+          let rest = if math_cells {
+            split_off_after_leading_math(&mut boxes)
+          } else {
+            Vec::new()
+          };
+          let mut list = List::new(boxes);
+          list.mode = Some(if in_math {
+            TexMode::Math
+          } else {
+            TexMode::Text
+          });
+          let cell: Digested = list.into();
+          let closed = alignment.alignment_cell().is_some_and(|alignment| {
+            matches!(
+              extract_alignment_column(alignment.borrow_mut(), cell.clone(), true),
+              Ok(Some(_))
+            )
+          });
+          if closed {
+            rest
+          } else {
+            std::iter::once(cell).chain(rest).collect()
+          }
+        });
+        return Err(e);
+      },
+    };
     //     Debug("Halign $alignment: BODY got CELL"
     //         . "[" . $alignment->currentRowNumber . "," . $alignment->currentColumnNumber . "]"
     //         . ToString($cell) . " ended at " . Stringify($next)) if $LaTeXML::DEBUG{halign};
@@ -1201,7 +1245,7 @@ pub fn digest_alignment_body(whatsit: &mut Whatsit, runs_everycr: bool) -> Resul
       creversion.extend(
         trim_column_template(alignment_cell.borrow_mut(), c_revert(cell.clone())?).unlist(),
       );
-      extract_alignment_column(alignment_cell.borrow_mut(), cell)?;
+      extract_alignment_column(alignment_cell.borrow_mut(), cell, false)?;
     } else {
       // Debug("Halign $alignment: BODY DONE!") if $LaTeXML::DEBUG{halign};
       break;
@@ -1542,10 +1586,29 @@ pub fn digest_alignment_column(alignment: &RefCell<Alignment>, lastwascr: bool) 
       // \end{eqnarray*}`, 1206.1393, where `\eqnarray` set `\@currentlabel` and pdflatex resolves it) — has no next
       // cell to carry it: the row above keeps what must reach the document (`alignmentPreserve`), as `\noalign`
       // material after the last row stays in the list after it. Perl drops it (KNOWN_PERL_ERRORS #1182).
-      let trailing: Vec<Digested> = expire_local_box_list()
+      let (trailing, dropped): (Vec<Digested>, Vec<Digested>) = expire_local_box_list()
         .into_iter()
-        .filter(|item| item.get_property_bool("alignmentPreserve"))
-        .collect();
+        .partition(|item| item.get_property_bool("alignmentPreserve"));
+      // The input ran out inside a cell (pdflatex: "no legal \end found"): its text is dropped, as Perl drops it, and
+      // counted (RED alignment_open_at_end_of_input_drops_its_text_red; 2404.16055).
+      if last_token.is_none() && dropped.iter().any(typesets_content) {
+        let words = ink_words(&dropped);
+        let first = words
+          .iter()
+          .take(8)
+          .map(String::as_str)
+          .collect::<Vec<_>>()
+          .join(" ");
+        Warn!(
+          "unexpected",
+          "alignment",
+          s!(
+            "An alignment still open at the end of input drops its last cell's text, {} word(s): {first}{}",
+            words.len(),
+            if words.len() > 8 { " …" } else { "" }
+          )
+        );
+      }
       if !trailing.is_empty()
         && let Some(row) = alignment
           .borrow_mut()
@@ -1691,14 +1754,12 @@ fn template_after_fill_defeated(after: &Option<Tokens>) -> bool {
     !(s == "\\lx@intercol"
       || s.contains("intercol")
       || s == "\\lx@column@trimright"
-      || s == "\\vrule"
-      // colortbl's `|` paint: `\lx@CT@paint@live`, or `\lx@CT@paint` and its frozen `\lx@CT@arc@<n>` (colortbl_sty.rs)
-      || s.starts_with("\\lx@CT@")
       || s == "\\relax"
       || s == "\\hfil"
       || s == "\\hfill"
       || s == "\\hskip"
-      || s.trim().is_empty())
+      || s.trim().is_empty()
+      || is_column_rule_token(&s))
   })
 }
 
@@ -1710,26 +1771,33 @@ fn rule_border_color(rule: &Digested) -> Option<String> {
   }
 }
 
+/// Perl's `extractAlignmentColumn` (TeX_Tables.pool.ltxml:466): `None` where the cell has no column to go in. A cell
+/// a Fatal left (`salvaged`) reads its start column and math-ness from its alignment, not from the frames the Fatal
+/// left, which are the innermost cell's (OD #251; 2508.07005, 1903.08357, 2512.02946, 2308.08362, 2003.09520).
 pub fn extract_alignment_column(
   mut alignment: RefMut<Alignment>,
   in_box: Digested,
-) -> Result<Digested> {
+  salvaged: bool,
+) -> Result<Option<Digested>> {
   let mut boxes = VecDeque::new();
   boxes.extend(in_box.unlist());
-  let is_math = lookup_bool_sym(pin!("IN_MATH"));
   //Note: $n0,$n1 is a VERY round-about way of tracking the column spanning!
-  let n0 = lookup_int("alignmentStartColumn") as usize + 1;
+  let (is_math, n0) = if salvaged {
+    (alignment.cell_in_math(), alignment.cell_start_column() + 1)
+  } else {
+    (
+      lookup_bool_sym(pin!("IN_MATH")),
+      lookup_int("alignmentStartColumn") as usize + 1,
+    )
+  };
   let n1 = alignment.current_column_number();
 
   // --- Read phase: extract values from colspec, then drop the borrow ---
   let (initial_align, tabskip_clone, is_omitted, has_before_fill, has_after_fill, old_border);
   let after_fill_defeated;
   {
-    let colspec = match alignment.get_column(n0) {
-      Some(c) => c,
-      None => {
-        return Ok(Digested::default());
-      },
+    let Some(colspec) = alignment.get_column(n0) else {
+      return Ok(None);
     };
     initial_align = colspec.align.clone().unwrap_or(Align::Left);
     tabskip_clone = colspec.tabskip;
@@ -1758,6 +1826,8 @@ pub fn extract_alignment_column(
   let mut align = initial_align;
   let mut border = String::new();
   let (mut left_color, mut right_color) = (None, None);
+  // A side's rules are dashed when each is (arydshln's `:`, `\lx@adl@vdashrule`).
+  let (mut left_dashed, mut right_dashed) = (true, true);
   let mut saveleft = VecDeque::new();
   let mut saveright = VecDeque::new();
   let mut lspaces: Vec<Digested> = Vec::new();
@@ -1821,6 +1891,7 @@ pub fn extract_alignment_column(
         border.push('l');
         // the rule drawn last is on top: its own colour (colortbl's `|`, colortbl_sty.rs) is the side's
         left_color = rule_border_color(&front_box);
+        left_dashed &= front_box.get_property_bool("border_dashed");
         // Perl L487-489: space before | ? move lspaces to previous column's rspaces
         if !lspaces.is_empty() {
           prev_rspaces_transfer = Some(std::mem::take(&mut lspaces));
@@ -1871,6 +1942,7 @@ pub fn extract_alignment_column(
           right_color = rule_border_color(&last_box);
         }
         border.push('r');
+        right_dashed &= last_box.get_property_bool("border_dashed");
         rspaces.clear(); // Perl L508: discard spacing after rule
       },
       _ if is_phantom_with_width(&last_box) => {
@@ -1942,8 +2014,8 @@ pub fn extract_alignment_column(
     }
     colspec.border = old_border;
     let (left, right): (String, String) = border.chars().partition(|c| matches!(c, 'l' | 'L'));
-    colspec.add_border(&left, left_color.as_deref());
-    colspec.add_border(&right, right_color.as_deref());
+    colspec.add_border(&left, left_color.as_deref(), left_dashed);
+    colspec.add_border(&right, right_color.as_deref(), right_dashed);
     colspec.boxes = Some(digested_out.clone());
     // Perl L526-527: store lspaces/rspaces
     if !lspaces.is_empty() {
@@ -1964,7 +2036,7 @@ pub fn extract_alignment_column(
       c.skipped = true;
     }
   }
-  Ok(digested_out)
+  Ok(Some(digested_out))
 }
 
 // #######
@@ -2086,6 +2158,54 @@ fn read_newline_args(skipspaces: bool) -> Result<(bool, Option<Tokens>)> {
 /// (2306.10087). Guard: `perfect_kernel_batch65::misplaced_hline_in_a_cell_draws_no_rule`.
 pub fn alignment_to_rule() -> Option<Digested> {
   lookup_alignment().filter(|_| !lookup_bool("lx@noalign@misplaced"))
+}
+
+/// The columns a `\cline{<spec>}` rules (`1-2`, `1-2,4`; Perl's `\@cline`, latex_constructs.pool.ltxml:3709), as
+/// arydshln's `\cdashline` reads them too.
+pub fn cline_columns(cols: &str) -> Vec<usize> {
+  let mut cols_vec = Vec::new();
+  // Cap individual `\cline` range spans to avoid OOM DoS on hostile inputs
+  // like `\cline{1-1000000000}`; no real LaTeX table has >10,000 columns.
+  const MAX_CLINE_COL: usize = 10_000;
+  let push_range = |cols_vec: &mut Vec<usize>, from: Option<usize>, this_num: usize| {
+    if let Some(from_num) = from {
+      let end = this_num.min(from_num.saturating_add(MAX_CLINE_COL));
+      for num_in_range in from_num..=end {
+        cols_vec.push(num_in_range);
+      }
+    } else {
+      cols_vec.push(this_num);
+    }
+  };
+  let mut from: Option<usize> = None;
+  let mut num = String::new();
+  for c_next in cols.chars() {
+    match c_next {
+      ',' => {
+        if !num.is_empty() {
+          if let Ok(this_num) = num.parse::<usize>() {
+            push_range(&mut cols_vec, from, this_num);
+          }
+          from = None;
+          num.clear();
+        }
+      },
+      '-' => {
+        // `\cline{-3}` (no leading number) is malformed but appears in
+        // the wild; treat it as `\cline{1-3}` rather than panicking.
+        from = Some(num.parse::<usize>().unwrap_or(1));
+        num.clear();
+      },
+      c if c.is_ascii_digit() => num.push(c_next),
+      _ => break,
+    }
+  }
+  if !num.is_empty()
+    && let Ok(this_num) = num.parse::<usize>()
+  {
+    push_range(&mut cols_vec, from, this_num);
+  }
+  cols_vec
 }
 
 /// The group-local flag of [`report_misplaced_alignment`]: a misplaced alignment command was reported in this group.

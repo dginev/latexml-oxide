@@ -656,6 +656,28 @@ pub const BINDINGS: &[(&str, &str, BindingLoader)] = &[
   ("amsb", "fontmap", package::amsb_fontmap::load_definitions),
   ("u", "fontmap", package::u_fontmap::load_definitions),
   ("ding", "fontmap", package::ding_fontmap::load_definitions),
+  (
+    "dingbat",
+    "fontmap",
+    package::dingbat_fontmap::load_definitions,
+  ),
+  ("ark", "fontmap", package::ark_fontmap::load_definitions),
+  (
+    "ccicons",
+    "fontmap",
+    package::ccicons_fontmap::load_definitions,
+  ),
+  // One map, two names: plain's `\font\x=manfnt` (encoding) and manfnt.sty's NFSS family `U/manual`.
+  (
+    "manfnt",
+    "fontmap",
+    package::manfnt_fontmap::load_definitions,
+  ),
+  (
+    "manual",
+    "fontmap",
+    package::manfnt_fontmap::load_definitions,
+  ),
   ("ifblk", "fontmap", package::ifblk_fontmap::load_definitions),
   ("ifclk", "fontmap", package::ifclk_fontmap::load_definitions),
   ("ifgeo", "fontmap", package::ifgeo_fontmap::load_definitions),
@@ -1131,6 +1153,8 @@ pub const BINDINGS: &[(&str, &str, BindingLoader)] = &[
   ("bbding", "sty", package::bbding_sty::load_definitions),
   ("beton", "sty", package::beton_sty::load_definitions),
   ("bigfoot", "sty", package::bigfoot_sty::load_definitions),
+  ("manyfoot", "sty", package::manyfoot_sty::load_definitions),
+  ("nccfoots", "sty", package::nccfoots_sty::load_definitions),
   ("bezier", "sty", package::bezier_sty::load_definitions),
   ("bookman", "sty", package::bookman_sty::load_definitions),
   (

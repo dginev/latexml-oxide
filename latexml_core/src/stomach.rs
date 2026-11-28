@@ -50,6 +50,48 @@ pub fn set_timeout(seconds: u64) {
   }
 }
 
+// A logged Fatal raised where no `Result` reaches the caller: [`check_timeout`] raises it at the next step (OD #1028).
+thread_local! {
+  static STASHED_FATAL: Cell<Option<Error>> = const { Cell::new(None) };
+  // (whether one is stashed: a destructor-free read for the checkpoint's hot path)
+  static FATAL_STASHED: Cell<bool> = const { Cell::new(false) };
+}
+
+/// Keep `fatal` for the next digestion or build step to raise, as Perl's `die` stops there: a register getter's
+/// (`Definition::value_of` returns an `Option`), a `fontTest`'s in `Document::set_node`. The first one is kept.
+pub fn stash_fatal(fatal: Error) {
+  STASHED_FATAL.with(|stashed| {
+    let first = stashed.take();
+    stashed.set(first.or(Some(fatal)));
+  });
+  FATAL_STASHED.with(|armed| armed.set(true));
+}
+
+/// Take the stashed Fatal out to raise it, marked as printed (its line is: a Fatal logged since must not make a sink
+/// print it again).
+pub fn take_stashed_fatal() -> Option<Error> {
+  let fatal = set_aside_stashed_fatal()?;
+  fatal.mark_logged_fatal();
+  Some(fatal)
+}
+
+/// Set the stashed Fatal aside for a speculative scope to run without it (`logger::DiagnosticsHold`).
+pub(crate) fn set_aside_stashed_fatal() -> Option<Error> {
+  if !FATAL_STASHED.with(|armed| armed.replace(false)) {
+    return None;
+  }
+  STASHED_FATAL.with(Cell::take)
+}
+
+/// Put an enclosing scope's stashed Fatal back: it stays the first; the scope's own is kept when `keep_scope` and
+/// there was none.
+pub(crate) fn restore_stashed_fatal(outer: Option<Error>, keep_scope: bool) {
+  let scope = set_aside_stashed_fatal().filter(|_| keep_scope);
+  if let Some(fatal) = outer.or(scope) {
+    stash_fatal(fatal);
+  }
+}
+
 /// Whether the conversion's deadline ([`set_timeout`]) has passed — for a reader that may never return to a digestion
 /// loop (the gullet's token reads).
 pub fn conversion_deadline_passed() -> bool {
@@ -69,6 +111,9 @@ pub fn conversion_deadline_passed() -> bool {
 // `max_rss_kb == 0`).
 thread_local! {
   static RSS_CAP_OVERRIDE: Cell<Option<u64>> = const { Cell::new(None) };
+  /// The `--max-memory` (MiB) the override was derived from ([`apply_memory_ceiling`]), for the fuse's Fatal to name;
+  /// `None` when the fuse came from elsewhere (`cortex_worker`'s `--max-rss-mb`, the env, the default).
+  static MEMORY_CEILING_MIB: Cell<Option<u64>> = const { Cell::new(None) };
 }
 
 /// Override the cooperative soft-RSS memory budget, in bytes. `Some(0)`
@@ -76,7 +121,10 @@ thread_local! {
 /// `LATEXML_RSS_CAP_BYTES` env / built-in default. Mirrors the `--max-memory`
 /// CLI convention where `0` means "no limit". See `resolve_rss_cap` (private)
 /// for the precedence order.
-pub fn set_memory_cap(bytes: Option<u64>) { RSS_CAP_OVERRIDE.with(|c| c.set(bytes)); }
+pub fn set_memory_cap(bytes: Option<u64>) {
+  RSS_CAP_OVERRIDE.with(|c| c.set(bytes));
+  MEMORY_CEILING_MIB.set(None);
+}
 
 /// The streaming-restart watermark (bytes of RSS): set by the CLI for an
 /// EAGER run that may be rerun under `--streaming`. Crossing it stops
@@ -378,9 +426,10 @@ fn spill_mark(baseline_kb: u64, watermark_kb: u64, fuse: Option<u64>) -> u64 {
 /// flag is the single knob; an env var must not silently override what the user
 /// typed. This deliberately overwrites the env, which is why the env keeps its
 /// meaning exactly where no flag exists to contradict it: embedders that never
-/// parse CLI arguments and so never reach this function — the library test
-/// harness (`util::test`, which pins 9 GB) and the `cortex_worker` fleet (which
-/// pins each child to its `--max-rss-mb`). Both are unaffected.
+/// parse CLI arguments and so never reach this function, such as the library
+/// test harness (`util::test`, which pins 9 GB). `cortex_worker` sets the fuse
+/// from its own `--max-rss-mb` through [`set_memory_cap`], on every conversion
+/// thread.
 ///
 /// Callers must be EVERY conversion path: the plain one, the `--server` forked
 /// body child, and the in-process fallback. When only the first called it,
@@ -388,6 +437,7 @@ fn spill_mark(baseline_kb: u64, watermark_kb: u64, fuse: Option<u64>) -> u64 {
 /// text promised the limit was off.
 pub fn apply_memory_ceiling(max_memory_mib: u64) {
   set_memory_cap(Some(soft_cap_from_ceiling(max_memory_mib)));
+  MEMORY_CEILING_MIB.set(Some(max_memory_mib));
 }
 
 /// Resolve the effective soft-RSS budget: `None` = disabled (no ceiling),
@@ -398,8 +448,10 @@ pub fn apply_memory_ceiling(max_memory_mib: u64) {
 /// immediately" (a literal `0` compared as `rss_bytes > 0` is always true).
 ///
 /// Note the env is consulted only when nothing set the override — i.e. only for
-/// embedders that never call [`apply_memory_ceiling`]. Every path in the
-/// `latexml_oxide` binary calls it, so there `--max-memory` always wins.
+/// embedders that never call [`apply_memory_ceiling`] or [`set_memory_cap`].
+/// Every path in the `latexml_oxide` binary calls the first, so there
+/// `--max-memory` always wins; every `cortex_worker` conversion the second, from
+/// `--max-rss-mb`.
 pub fn resolve_rss_cap() -> Option<u64> {
   let cap = RSS_CAP_OVERRIDE.with(|c| c.get()).unwrap_or_else(|| {
     std::env::var("LATEXML_RSS_CAP_BYTES")
@@ -421,6 +473,9 @@ pub fn resolve_rss_cap() -> Option<u64> {
 /// `panic="unwind"`. Sampling RSS here at well below the OS ulimit
 /// gives us a clean diagnostic and a unwound stack via `fatal!`.
 pub fn check_timeout() -> Result<()> {
+  if let Some(fatal) = take_stashed_fatal() {
+    return Err(fatal);
+  }
   // Box-list cycle guard fired in `push_box_list` (which cannot unwind) —
   // surface it here, the regular Result-returning digestion checkpoint.
   // (The `stomach_mut!` macro is defined textually below; use STOMACH
@@ -475,8 +530,8 @@ pub fn check_timeout() -> Result<()> {
           // parallel fleet runs many such processes at once — so the
           // aggregate host RSS is `N_processes × this_cap`. Raising the
           // default would let a busy fleet OOM the machine. The
-          // `cortex_worker` fleet OVERRIDES this env to its own per-child
-          // ceiling (`--child-mem-limit-mb`).
+          // `cortex_worker` fleet OVERRIDES it with its own per-child
+          // ceiling (`--max-rss-mb`, from `--child-mem-limit-mb`).
           //
           // The ONE multi-conversion-in-one-process case is the test
           // harness: libtest spawns a thread per test, so at `cargo
@@ -532,7 +587,7 @@ pub fn check_timeout() -> Result<()> {
                   st.boxing.len(),
                   st.localized_box_list
                     .iter()
-                    .map(|(v, _)| v.len())
+                    .map(|level| level.list.len())
                     .sum::<usize>(),
                 );
               }
@@ -552,18 +607,23 @@ pub fn check_timeout() -> Result<()> {
             // the `--max-memory` figure they typed. The latch lets the
             // binary's end-of-run report add the kernel-tracked peak
             // (`watchdog::peak_memory_report`, emitted only when this fired).
+            // A fuse `--max-memory` did not set (`cortex_worker`'s is its `--max-rss-mb`) names no CLI flag.
             crate::watchdog::note_memory_fatal();
             note_streaming_restart_signal(RestartSignal::Fuse);
+            let knob = match MEMORY_CEILING_MIB.get() {
+              Some(mib) => format!(
+                "the cooperative fuse at 75% of --max-memory={mib}). This document needs a larger \
+                 ceiling: rerun with a higher --max-memory on a machine with enough free RAM."
+              ),
+              None => "the cooperative memory fuse). This document needs a larger ceiling.".into(),
+            };
             fatal!(
               Timeout,
               MemoryBudget,
               format!(
-                "Memory budget exceeded: RSS {} MB > cap {} MB (the cooperative fuse at 75% of \
-                 --max-memory={}). This document needs a larger ceiling: rerun with a higher \
-                 --max-memory on a machine with enough free RAM.",
+                "Memory budget exceeded: RSS {} MB > cap {} MB ({knob}",
                 rss_bytes / 1_000_000,
                 cap / 1_000_000,
-                (cap * 4).div_ceil(3 * 1024 * 1024),
               )
             );
           }
@@ -611,6 +671,24 @@ pub(crate) struct ParagraphStart {
   in_group:        bool,
 }
 
+/// How a box list a Fatal leaves pending closes when the salvage keeps it (`salvage_pending_box_lists`, OD #251): the
+/// list's boxes in, what goes to the enclosing list out. Set by the construct that opened the list
+/// ([`close_pending_list_as`]); a list with none joins the enclosing one as it is (a body, a group).
+pub type PendingListCloser = Box<dyn FnOnce(Vec<Digested>) -> Vec<Digested>>;
+
+/// A box list suspended by [`new_local_box_list`]: the enclosing list, where its paragraph began, and how the list
+/// opened above it closes on a Fatal.
+#[derive(Default)]
+struct SuspendedList {
+  list:            Vec<Digested>,
+  paragraph_start: Option<ParagraphStart>,
+  closer:          Option<PendingListCloser>,
+  /// The list opened above lies in a formula: its closer's construct is in math or digests math.
+  in_formula:      bool,
+  /// The list opened above was opened in a vertical mode, which can hold paragraphs.
+  vertical:        bool,
+}
+
 /// The Stomach is responsible for digesting tokens into boxes, lists, etc.
 #[derive(Default)]
 pub struct Stomach {
@@ -619,7 +697,7 @@ pub struct Stomach {
   /// tracks the tokens of boxing groups(?)
   pub boxing:          Vec<Token>,
   /// localized box lists for stacked digestion calls, each with its `paragraph_start`
-  localized_box_list:  Vec<(Vec<Digested>, Option<ParagraphStart>)>,
+  localized_box_list:  Vec<SuspendedList>,
   /// collects the intermediate boxes resulting from a `digest` call.
   pub box_list:        Vec<Digested>,
   /// Where the paragraph being built on `box_list` began ([`ParagraphStart`]).
@@ -636,6 +714,15 @@ pub struct Stomach {
   /// The tokens read for each recorded box ([`crate::cycle_guard::SpanHistory`]):
   /// a box period is a loop only when its input repeats too.
   cycle_spans:         crate::cycle_guard::SpanHistory,
+  /// The same spans without the register values read: a loop whose counters move repeats these (OD #538).
+  cycle_spans_raw:     crate::cycle_guard::SpanHistory,
+  /// Boxes the cycle guard has recorded this conversion, the clock `cycle_stuck` is measured on.
+  cycle_records:       usize,
+  /// How long a box period whose spans repeat with their register values has held (`STOMACH_CYCLE_HOLD_STUCK`).
+  cycle_stuck:         crate::cycle_guard::Persistence,
+  /// How long, in tokens read, a box period whose spans repeat register values aside has held
+  /// (`STOMACH_CYCLE_HOLD_MOVING`).
+  cycle_moving:        crate::cycle_guard::Persistence,
   /// Set by the guarded box appenders when a stomach guard fires; consumed
   /// and turned into a `Fatal` by `check_timeout` (the next
   /// `Result`-returning checkpoint — `push_box_list` itself returns `()` and
@@ -778,7 +865,12 @@ pub fn initialize_stomach() {
   stomach.cycle_guard.reset();
   stomach.cycle_progress = 0;
   stomach.cycle_spans.reset();
+  stomach.cycle_spans_raw.reset();
+  stomach.cycle_records = 0;
+  stomach.cycle_stuck.reset();
+  stomach.cycle_moving.reset();
   stomach.pending_cycle_fatal = None;
+  set_aside_stashed_fatal();
 
   assign_value("BOUND_MODE", "vertical", Some(Scope::Global));
   assign_value("MODE", "vertical", Some(Scope::Global));
@@ -1141,6 +1233,12 @@ fn close_environment_frame(closer: Token, semi_simple: bool) -> Result<bool> {
   let environment = lookup_token_sym(crate::pin!("groupInitiator"))
     .map(|t| t.to_string())
     .unwrap_or_default();
+  // A bare frame's end is the binding's `\endX` under its private alias (dialect.rs `def_environment`); the
+  // messages name it as the document knows it.
+  let shown_end = bare
+    .then(|| lookup_token("lx@env@bare@end@shown"))
+    .flatten()
+    .unwrap_or(end);
   assign_frame_value_sym(crate::pin!("lx@env@ended@by@group"), true);
   let kind = if is_value_bound("lx@env@tex@group", Some(0)) {
     TexGroup::from_name(&lookup_string("lx@env@tex@group")).unwrap_or(TexGroup::None)
@@ -1169,14 +1267,14 @@ fn close_environment_frame(closer: Token, semi_simple: bool) -> Result<bool> {
     Error!(
       "unexpected",
       closer,
-      s!("Environment {environment} opened a TeX group of its own: ending it with {end}"),
+      s!("Environment {environment} opened a TeX group of its own: ending it with {shown_end}"),
       tex
     );
   } else {
     Info!(
       "unexpected",
       closer,
-      s!("ends the group around environment {environment}: inserting {end}")
+      s!("ends the group around environment {environment}: inserting {shown_end}")
     );
   }
   // A bare `\X` frame normally re-reads the closer for the enclosing group;
@@ -2223,8 +2321,14 @@ pub fn new_local_box_list() {
     ));
   }
   std::mem::swap(&mut stomach.box_list, &mut buffer);
-  let start = stomach.paragraph_start.take();
-  stomach.localized_box_list.push((buffer, start));
+  let paragraph_start = stomach.paragraph_start.take();
+  stomach.localized_box_list.push(SuspendedList {
+    list: buffer,
+    paragraph_start,
+    closer: None,
+    in_formula: false,
+    vertical: mode_ends_with("vertical"),
+  });
 }
 
 /// Hard cap on box-nesting depth (the `localized_box_list` boxing stack). No
@@ -2234,9 +2338,13 @@ pub fn new_local_box_list() {
 const STOMACH_BOXING_DEPTH_CAP: usize = 100_000;
 pub fn expire_local_box_list() -> Vec<Digested> {
   let mut stomach = stomach_mut!();
-  let (mut buffer, start) = stomach.localized_box_list.pop().unwrap_or_default();
+  let SuspendedList {
+    list: mut buffer,
+    paragraph_start,
+    ..
+  } = stomach.localized_box_list.pop().unwrap_or_default();
   std::mem::swap(&mut stomach.box_list, &mut buffer);
-  stomach.paragraph_start = start;
+  stomach.paragraph_start = paragraph_start;
   buffer
 }
 
@@ -2253,10 +2361,10 @@ pub fn box_lists_mark() -> (usize, usize) {
 pub fn unwind_box_lists_to(mark: (usize, usize)) {
   let mut stomach = stomach_mut!();
   while stomach.localized_box_list.len() > mark.0
-    && let Some((parent, start)) = stomach.localized_box_list.pop()
+    && let Some(parent) = stomach.localized_box_list.pop()
   {
-    stomach.box_list = parent;
-    stomach.paragraph_start = start;
+    stomach.box_list = parent.list;
+    stomach.paragraph_start = parent.paragraph_start;
   }
   stomach.boxing.truncate(mark.1);
 }
@@ -2281,18 +2389,26 @@ pub fn unwind_box_lists_to(mark: (usize, usize)) {
 /// suspended outer ones, which is precisely "drop the offending construct, keep
 /// the document". For every other recoverable Fatal the current level is honest
 /// content and is kept.
-pub fn salvage_pending_box_lists(drop_innermost: bool) -> Vec<Digested> {
-  let mut stomach = stomach_mut!();
-  let mut acc = std::mem::take(&mut stomach.box_list);
-  stomach.paragraph_start = None;
+///
+/// Each level closes as the construct that opened it would ([`close_pending_list_as`]: a constructor's argument or
+/// body as its whatsit, an `\author` as its frontmatter entry), innermost first; a level with no closer joins its
+/// enclosing list (a body, a group). Returns the boxes and how many levels a construct closed.
+pub fn salvage_pending_box_lists(drop_innermost: bool) -> (Vec<Digested>, usize) {
+  let (mut acc, mut levels) = {
+    let mut stomach = stomach_mut!();
+    stomach.paragraph_start = None;
+    (
+      std::mem::take(&mut stomach.box_list),
+      std::mem::take(&mut stomach.localized_box_list),
+    )
+  };
   if drop_innermost {
     acc.clear();
-  }
-  // Unwind the suspended levels innermost-parent first, each time prefixing the
-  // parent's own content so the result stays in document order.
-  while let Some((mut parent, _)) = stomach.localized_box_list.pop() {
-    parent.append(&mut acc);
-    acc = parent;
+    // (the construct the runaway window was in goes with it)
+    if let Some(innermost) = levels.last_mut() {
+      innermost.closer = None;
+      innermost.in_formula = false;
+    }
   }
   // Refuse a salvage that is itself pathological. `drop_innermost` removes the
   // runaway level for the STOMACH box-cycle guard, where that level is the
@@ -2306,11 +2422,346 @@ pub fn salvage_pending_box_lists(drop_innermost: bool) -> Vec<Digested> {
   // it to the builder is worse than handing over nothing. Measured on
   // arXiv:2605.25400, where an unbounded salvage turned a 9.7 s fatal into a
   // 120 s wall-clock timeout that wrote a ZERO-byte file — strictly worse than
-  // the 39-byte stub it replaced.
-  if acc.len() >= STOMACH_CYCLE_ACTIVATE {
-    acc.clear();
+  // the 39-byte stub it replaced. (Counted before any closer wraps a level.)
+  if acc.len() + levels.iter().map(|level| level.list.len()).sum::<usize>()
+    >= STOMACH_CYCLE_ACTIVATE
+  {
+    return (Vec::new(), 0);
   }
-  acc
+  // Unwind the suspended levels innermost-parent first, each time closing the level above and prefixing the parent's
+  // own content, so the result stays in document order. (A closer may digest: no stomach borrow is held.) A list in a
+  // formula that cannot hold paragraphs closes over what precedes its first paragraph end; that and the rest are
+  // carried past every level of the formula and follow it ([`split_off_vertical_material`]).
+  let outermost_formula = levels.iter().position(|level| level.in_formula);
+  let mut carried = Vec::new();
+  let mut closed = 0;
+  while let Some(SuspendedList {
+    list: mut parent,
+    closer,
+    vertical,
+    ..
+  }) = levels.pop()
+  {
+    if outermost_formula.is_some_and(|outermost| levels.len() >= outermost) && !vertical {
+      let mut rest = split_off_vertical_material(&mut acc);
+      rest.append(&mut carried);
+      carried = rest;
+    }
+    if let Some(close) = closer {
+      acc = close(acc);
+      closed += 1;
+      if vertical {
+        for item in &acc {
+          if let DigestedData::Whatsit(whatsit) = item.data()
+            && whatsit.borrow().get_property_bool(SALVAGED)
+          {
+            whatsit.borrow_mut().set_property(SALVAGED_VERTICAL, true);
+          }
+        }
+      }
+    }
+    parent.append(&mut acc);
+    if outermost_formula == Some(levels.len()) {
+      parent.append(&mut carried);
+    }
+    acc = parent;
+  }
+  (acc, closed)
+}
+
+/// The boxes a list in a formula hands on from its first box that ends the paragraph in TeX ([`ends_paragraph`]): a
+/// formula holds no paragraphs (tex.web §1094: a `\par` in a box is ignored; §1047: in math it ends the formula), so
+/// the list swallowed the text after an unfinished construct (2508.07005's `\xymatrix` in `align`, 2512.02946). A
+/// salvaged math construct among them opens into what it digested ([`open_for_text`]).
+fn split_off_vertical_material(boxes: &mut Vec<Digested>) -> Vec<Digested> {
+  let Some(at) = boxes.iter().position(ends_paragraph) else {
+    return Vec::new();
+  };
+  let mut rest = Vec::new();
+  for item in boxes.split_off(at) {
+    open_for_text(item, &mut rest);
+  }
+  rest
+}
+
+/// Whether a box ends the paragraph: a non-noop `\lx@normal@par`, a display, or a group, unfinished part or text
+/// between two math shifts holding one; a finished box's own `\par`s are its own (OD #251).
+fn ends_paragraph(item: &Digested) -> bool {
+  if let DigestedData::List(list) = item.data()
+    && !is_math_material(item)
+    && !is_vertical_list(&list.borrow())
+    && list.borrow().boxes.iter().any(ends_paragraph)
+  {
+    return true;
+  }
+  if let DigestedData::Whatsit(whatsit) = item.data() {
+    let whatsit = whatsit.borrow();
+    // (the box is a paragraph end by what built it, as `is_list_tail_transparent` reads it)
+    if whatsit.get_definition().get_cs_name() == "\\lx@normal@par" {
+      return !whatsit.get_property_bool("noop");
+    }
+    let part = if is_math_shift_text(&whatsit) {
+      BoxOps::get_body(&*whatsit).ok().flatten()
+    } else if whatsit.get_property_bool(SALVAGED) && !keeps_its_paragraphs(&whatsit) {
+      match whatsit.properties.get(SALVAGED_PART) {
+        Some(Stored::String(part)) if *part == pin!("body") => {
+          BoxOps::get_body(&*whatsit).ok().flatten()
+        },
+        Some(Stored::String(part)) if *part == pin!("argument") => {
+          whatsit.args.last().cloned().flatten()
+        },
+        _ => None,
+      }
+    } else {
+      None
+    };
+    if part.is_some_and(|part| match part.data() {
+      DigestedData::List(list) => list.borrow().boxes.iter().any(ends_paragraph),
+      _ => ends_paragraph(&part),
+    }) {
+      return true;
+    }
+  }
+  holds_display(item)
+}
+
+/// Whether a box is a display or holds one outside math (or in the text between two math shifts) and outside a
+/// vertical list. A display interrupts the paragraph in TeX (tex.web §1145, `line_break(display_widow_penalty)`):
+/// latex.ltx's displays and its and amsmath's display alignments are `$$` ([`is_display`]); a construct outside math
+/// may wrap one (`\@@eqnarray`'s argument).
+fn holds_display(item: &Digested) -> bool {
+  match item.data() {
+    DigestedData::Whatsit(whatsit) => {
+      let whatsit = whatsit.borrow();
+      is_display(&whatsit)
+        || ((!whatsit.is_math() || is_math_shift_text(&whatsit))
+          && !keeps_its_paragraphs(&whatsit)
+          && (whatsit.args.iter().flatten().any(holds_display)
+            || BoxOps::get_body(&*whatsit)
+              .ok()
+              .flatten()
+              .is_some_and(|body| holds_display(&body))))
+    },
+    DigestedData::Alignment(alignment) => is_display_alignment(alignment),
+    DigestedData::List(list) => {
+      !is_math_material(item) && {
+        let list = list.borrow();
+        !is_vertical_list(&list) && list.boxes.iter().any(holds_display)
+      }
+    },
+    _ => false,
+  }
+}
+
+/// Whether a list was digested in a vertical mode: its paragraphs are its own.
+fn is_vertical_list(list: &List) -> bool {
+  matches!(list.properties.get("mode"), Some(Stored::String(mode))
+    if arena::with(*mode, |mode| mode.ends_with("vertical")))
+}
+
+/// Whether a whatsit is a display: its definition begins display math (`{equation}`, `{displaymath}`), it began
+/// display math outside math (`\lx@begin@display@math`, which begins its mode in its own code), or its alignment is a
+/// display by itself ([`crate::alignment::ALIGNMENT_IS_DISPLAY`]: `eqnarray`, `align`). Not an inline math alignment
+/// (`aligned`, `cases`, `array`).
+fn is_display(whatsit: &crate::whatsit::Whatsit) -> bool {
+  let display_math = pin!("display_math");
+  whatsit
+    .get_definition()
+    .declared_mode()
+    .and_then(|declared| declared.mode)
+    .is_some_and(|mode| mode == display_math)
+    || (!whatsit.is_math()
+      && matches!(whatsit.properties.get("mode"), Some(Stored::String(mode)) if *mode == display_math))
+    || matches!(whatsit.properties.get("alignment"), Some(Stored::Digested(alignment))
+      if alignment.alignment_cell().is_some_and(is_display_alignment))
+}
+
+fn is_display_alignment(alignment: &RefCell<crate::alignment::Alignment>) -> bool {
+  matches!(
+    alignment
+      .borrow()
+      .get_property(crate::alignment::ALIGNMENT_IS_DISPLAY)
+      .as_deref(),
+    Some(Stored::Bool(true))
+  )
+}
+
+/// Whether a whatsit is the text a `$` opened in math (`\lx@begin@inmath@text`, alias `$`), in a math alignment cell or
+/// an `\lx@math@in@hbox` frame: restricted horizontal in TeX too, which ignores its `\par` (§1094), but the salvage reads
+/// a stray `$` as the author's paragraphs, which follow the formula as text (2512.02946's items).
+fn is_math_shift_text(whatsit: &crate::whatsit::Whatsit) -> bool {
+  whatsit.get_definition().get_cs_name() == "\\lx@begin@inmath@text"
+}
+
+/// Whether a whatsit's paragraphs are its own: it was digested in a vertical mode, as declared (a `\parbox`) or as the
+/// salvage found its unfinished part ([`SALVAGED_VERTICAL`]).
+fn keeps_its_paragraphs(whatsit: &crate::whatsit::Whatsit) -> bool {
+  whatsit.get_property_bool(SALVAGED_VERTICAL)
+    || whatsit
+      .get_definition()
+      .declared_mode()
+      .and_then(|declared| declared.mode)
+      .is_some_and(|mode| arena::with(mode, |mode| mode.ends_with("vertical")))
+}
+
+/// A box handed on out of a formula into text: the text between two math shifts opens into its body, and a salvaged
+/// math construct that ends the paragraph into every argument, in order, then its body (an `<ltx:XMText>` cannot be
+/// built outside its formula); any other box as one the salvage closed does ([`unclose_salvaged`]). A finished math
+/// construct never ends the paragraph: it stays whole.
+fn open_for_text(item: Digested, into: &mut Vec<Digested>) {
+  let parts: Option<Vec<Digested>> = match item.data() {
+    DigestedData::Whatsit(whatsit) => {
+      let whatsit = whatsit.borrow();
+      (is_math_shift_text(&whatsit)
+        || (is_math_material(&item)
+          && whatsit.get_property_bool(SALVAGED)
+          && ends_paragraph(&item)))
+      .then(|| {
+        whatsit
+          .args
+          .iter()
+          .flatten()
+          .cloned()
+          .chain(BoxOps::get_body(&*whatsit).ok().flatten())
+          .collect()
+      })
+    },
+    _ => None,
+  };
+  match parts {
+    Some(parts) => {
+      for part in parts {
+        match part.data() {
+          DigestedData::List(list) => {
+            let boxes = list.borrow().boxes.clone();
+            for inner in boxes {
+              open_for_text(inner, into);
+            }
+          },
+          _ => open_for_text(part, into),
+        }
+      }
+    },
+    None => unclose_salvaged(item, into),
+  }
+}
+
+/// Drop every pending box list unclosed: a run abandoned for a rerun (`streaming_restart::release_before_rerun`).
+pub fn drop_pending_box_lists() {
+  let mut stomach = stomach_mut!();
+  stomach.box_list.clear();
+  stomach.localized_box_list.clear();
+  stomach.paragraph_start = None;
+}
+
+/// The depth at which a box list opened now is suspended: the mark a construct takes before it digests, for
+/// [`close_pending_list_as`].
+pub fn pending_list_mark() -> usize { stomach!().localized_box_list.len() }
+
+/// As a Fatal leaves the construct that took `mark` ([`pending_list_mark`]): how the box list it opened there, still
+/// pending, closes if a salvage keeps it ([`salvage_pending_box_lists`]). A closer a construct inside it set on the same
+/// list (one that opened none of its own) runs first. Nothing when no list is pending at `mark`.
+pub fn close_pending_list_as(
+  mark: usize,
+  in_formula: bool,
+  closer: impl FnOnce(Vec<Digested>) -> Vec<Digested> + 'static,
+) {
+  let mut stomach = stomach_mut!();
+  if let Some(level) = stomach.localized_box_list.get_mut(mark) {
+    level.in_formula |= in_formula;
+    level.closer = Some(match level.closer.take() {
+      Some(inner) => Box::new(move |boxes| closer(inner(boxes))),
+      None => Box::new(closer),
+    });
+  }
+}
+
+/// As a Fatal leaves a construct that took `mark` ([`pending_list_mark`]) and closes nothing of its own: the closers
+/// set inside it go, so its text joins the enclosing list as it is (an `\item`'s label, digested in its properties: a
+/// tag closed there landed in the item before it).
+pub fn clear_pending_list_closers(mark: usize) {
+  let mut stomach = stomach_mut!();
+  for level in stomach.localized_box_list.iter_mut().skip(mark) {
+    level.closer = None;
+    level.in_formula = false;
+  }
+}
+
+/// Whether a box is math material: Perl's `isMath` (Box.pm:81 the box's mode, Whatsit.pm:51 its `isMath`), a list by
+/// its mode (List.pm:39) or else by its boxes. A comment, a register value, keyvals or postponed tokens have no mode.
+fn is_math_material(item: &Digested) -> bool {
+  match item.data() {
+    DigestedData::TBox(tbox) => tbox.borrow().is_math(),
+    DigestedData::Whatsit(whatsit) => whatsit.borrow().is_math(),
+    DigestedData::Alignment(alignment) => alignment.borrow().is_math(),
+    DigestedData::List(list) => {
+      let list = list.borrow();
+      match (list.properties.get("mode"), &list.mode) {
+        (Some(Stored::String(mode)), _) => arena::with(*mode, |mode| mode.ends_with("math")),
+        (_, Some(mode)) => *mode == TexMode::Math,
+        (_, None) => list.boxes.iter().all(is_math_material),
+      }
+    },
+    _ => true,
+  }
+}
+
+/// The boxes of an unfinished math list a Fatal left pending that its construct does not own (OD #251): from the first
+/// box that is not math material on, when the list leads with math. A math construct whose ender failed (a stray `$`, an
+/// `\end` against an open group) takes in the text, displays and sections after it, where the formula drops them
+/// (2203.12624, cond-mat9807003); they go back to the enclosing list, in order, as the salvage did before closers.
+pub fn split_off_after_leading_math(boxes: &mut Vec<Digested>) -> Vec<Digested> {
+  if !boxes.first().is_some_and(is_math_material) {
+    return Vec::new();
+  }
+  let owned = boxes
+    .iter()
+    .position(|item| !is_math_material(item))
+    .unwrap_or(boxes.len());
+  let mut rest = Vec::new();
+  for item in boxes.split_off(owned) {
+    unclose_salvaged(item, &mut rest);
+  }
+  rest
+}
+
+/// A construct the salvage closed inside the boxes a math construct hands back opens again into what its closer took,
+/// the last argument or the body it was digesting ([`SALVAGED_PART`]), as before closers: a math-only one
+/// (`\lx@begin@inmath@text`'s `<ltx:XMText>`) cannot be built outside its formula (2203.12624), and one kept closed keeps
+/// the levels nested in it inside a formula (1903.08357). Its other arguments (an option, keyvals, a width) are not
+/// text and go (`\parbox[t]` gave a "t"); an alignment keeps its rows (no boxes of its whatsit).
+fn unclose_salvaged(item: Digested, into: &mut Vec<Digested>) {
+  let part = match item.data() {
+    DigestedData::Whatsit(whatsit) => {
+      let whatsit = whatsit.borrow();
+      if whatsit.get_property_bool(SALVAGED) && !whatsit.properties.contains_key("alignment") {
+        match whatsit.properties.get(SALVAGED_PART) {
+          Some(Stored::String(part)) if *part == pin!("body") => {
+            BoxOps::get_body(&*whatsit).ok().flatten()
+          },
+          Some(Stored::String(part)) if *part == pin!("argument") => {
+            whatsit.args.last().cloned().flatten()
+          },
+          _ => None,
+        }
+      } else {
+        None
+      }
+    },
+    _ => None,
+  };
+  match part {
+    Some(part) => match part.data() {
+      DigestedData::List(list) => {
+        let boxes = list.borrow().boxes.clone();
+        for inner in boxes {
+          unclose_salvaged(inner, into);
+        }
+      },
+      _ => unclose_salvaged(part, into),
+    },
+    None => into.push(item),
+  }
 }
 
 /// Empty the stack of tokens being invoked, after a recovered Fatal (Perl `hardYankProcessing`, Common/Error.pm:329
@@ -2440,13 +2891,7 @@ fn cycle_guard_record(st: &mut Stomach, d: &Digested, progress: usize) {
     {
       st.pending_cycle_fatal = Some((
         ErrorCategory::MemoryBudget,
-        s!(
-          "Box-list runaway: {} accumulated boxes exceeded the hard cap of {} \
-           (unbounded digestion with no detectable cycle); raise --max-memory, \
-           or --max-memory=0 to lift the ceiling",
-          st.box_list.len(),
-          cap
-        ),
+        box_count_runaway_message(st.box_list.len(), cap),
       ));
       return;
     }
@@ -2471,17 +2916,7 @@ fn cycle_guard_record(st: &mut Stomach, d: &Digested, progress: usize) {
       if est > budget {
         st.pending_cycle_fatal = Some((
           ErrorCategory::MemoryBudget,
-          s!(
-            "Box-list memory runaway: ~{} MB estimated across {} boxes exceeded \
-             the {} MB budget (unbounded accumulation); raise --max-memory, or \
-             --max-memory=0 to lift the ceiling. NOTE: the estimate is a LOWER \
-             BOUND (each box is walked at most {} nodes deep), so true RSS at \
-             this point is typically several times larger",
-            est / 1_000_000,
-            len,
-            budget / 1_000_000,
-            crate::digested::EB_BUDGET
-          ),
+          box_bytes_runaway_message(est, len, budget),
         ));
         return;
       }
@@ -2496,26 +2931,89 @@ fn cycle_guard_record(st: &mut Stomach, d: &Digested, progress: usize) {
     // letter). Excluding content-free boxes instead blinded the guard to that
     // runaway and to 2508.07407's cloud loop; mixing the span into the box
     // fingerprint defeated the uniform-run exemption. DIVERGENCES #326.
+    //
+    // A period is a loop only once it has held (OD #538): for `STOMACH_CYCLE_HOLD_STUCK` boxes when the spans repeat
+    // with the register values read for them (a finite run of repeated data shorter than the hold ends first:
+    // 2210.07754's pgfplots table repeats one row), for `STOMACH_CYCLE_HOLD_MOVING` tokens read when they repeat only
+    // without them, and then only in a window of at most `STOMACH_CYCLE_MOVING_MAX_WINDOW` boxes, where 0.8.0 called it
+    // a loop at once: a moving counter cannot tell a finite `\loop` from Paul Taylor's diagram macros'
+    // `\advance\cdbfl1 \repeat` (0805.0686, 0808.1477, 1812.11491, math0609583), so a longer finite loop is left to run.
+    let span = progress.saturating_sub(st.cycle_progress);
     st.cycle_spans
-      .push(progress.saturating_sub(st.cycle_progress));
+      .push(span, crate::cycle_guard::take_span_salt());
+    st.cycle_spans_raw.push(span, 0);
     st.cycle_progress = progress;
-    let fp = d.cycle_fingerprint();
-    if let Some(period) = st.cycle_guard.push(fp, 0)
-      && let Some(input_period) = st.cycle_spans.input_period(period)
-    {
-      st.pending_cycle_fatal = Some((
-        ErrorCategory::Recursion,
-        s!(
-          "Infinite digestion loop: a window of {} box(es) repeated {}+ times from \
-           input that repeats every {} box(es), while the box list grew past {}",
-          period,
-          crate::cycle_guard::REPEAT,
-          input_period,
-          STOMACH_CYCLE_ACTIVATE
-        ),
-      ));
+    st.cycle_records += 1;
+    let period = st.cycle_guard.push(d.cycle_fingerprint(), 0);
+    if st.cycle_guard.checked() {
+      let stuck = period.and_then(|w| st.cycle_spans.input_period(w));
+      let moving = period
+        .filter(|&w| w <= STOMACH_CYCLE_MOVING_MAX_WINDOW)
+        .and_then(|w| stuck.or_else(|| st.cycle_spans_raw.input_period(w)));
+      let now = st.cycle_records;
+      let stuck_for = st.cycle_stuck.note(stuck.is_some(), now);
+      let moving_for = st.cycle_moving.note(moving.is_some(), progress);
+      let verdict = if stuck_for >= STOMACH_CYCLE_HOLD_STUCK {
+        stuck.map(|p| (p, "", stuck_for, "boxes"))
+      } else if moving_for >= STOMACH_CYCLE_HOLD_MOVING {
+        moving.map(|p| {
+          (
+            p,
+            " but for the register values read",
+            moving_for,
+            "tokens read",
+          )
+        })
+      } else {
+        None
+      };
+      if let (Some(period), Some((input_period, moving, held, unit))) = (period, verdict) {
+        st.pending_cycle_fatal = Some((
+          ErrorCategory::Recursion,
+          s!(
+            "Infinite digestion loop: a window of {} box(es) repeated {}+ times from \
+             input that repeats every {} box(es){}, for {} {}, while the box list grew past {}",
+            period,
+            crate::cycle_guard::REPEAT,
+            input_period,
+            moving,
+            held,
+            unit,
+            STOMACH_CYCLE_ACTIVATE
+          ),
+        ));
+      }
     }
   }
+}
+
+/// How to raise the memory ceiling the box caps ride: `--max-memory` only when that flag set the fuse
+/// (`MEMORY_CEILING_MIB`); `cortex_worker`'s fuse is its `--max-rss-mb`, an embedder's the env (row R CORTEXRSS).
+fn memory_ceiling_advice() -> &'static str {
+  match MEMORY_CEILING_MIB.get() {
+    Some(_) => "raise --max-memory, or --max-memory=0 to lift the ceiling",
+    None => "the cap rides the cooperative memory fuse; raise that ceiling",
+  }
+}
+
+fn box_count_runaway_message(len: usize, cap: usize) -> String {
+  format!(
+    "Box-list runaway: {len} accumulated boxes exceeded the hard cap of {cap} (unbounded digestion with no \
+     detectable cycle); {}",
+    memory_ceiling_advice()
+  )
+}
+
+fn box_bytes_runaway_message(est: usize, len: usize, budget: usize) -> String {
+  format!(
+    "Box-list memory runaway: ~{} MB estimated across {len} boxes exceeded the {} MB budget (unbounded \
+     accumulation); {}. NOTE: the estimate is a LOWER BOUND (each box is walked at most {} nodes deep), so true \
+     RSS at this point is typically several times larger",
+    est / 1_000_000,
+    budget / 1_000_000,
+    memory_ceiling_advice(),
+    crate::digested::EB_BUDGET
+  )
 }
 
 /// Hard, platform-independent ceiling on `box_list` length — `None` when the
@@ -2645,6 +3143,21 @@ fn push_box_list_vec(args: Vec<Digested>) { extend_box_list(args) }
 /// guard inert for every ordinary conversion. (~50k boxes is already well past
 /// any sane un-flushed list yet ~30× below the 4.5 GB OOM ceiling.)
 const STOMACH_CYCLE_ACTIVATE: usize = 50_000;
+/// How long, in boxes recorded, a box period from repeating input — register values and all — must hold before it
+/// is a loop: as long again as the activation size, so a finite run of repeated data (2210.07754's pgfplots table,
+/// a thousand equal rows of 13 boxes) ends first, and a loop that changes nothing still stops near 100k boxes.
+const STOMACH_CYCLE_HOLD_STUCK: usize = STOMACH_CYCLE_ACTIVATE;
+/// How long, in tokens read, a box period from input that repeats only register values aside must hold: a counter
+/// moves, so the period cannot tell a finite `\loop` from a runaway (TeX itself stops an unshipped list only at main
+/// memory, "TeX capacity exceeded"). Measured in work, not boxes: a finite loop printing letters reads ~3 tokens a box
+/// (190k tokens for 66k boxes, `cycle_guard_counter_loop_boxes`), Taylor's `\reformatrow` ~150 and its cost grows
+/// with the list (150k boxes took 100 s), so a box count long enough for the one kept the other past the deadline.
+const STOMACH_CYCLE_HOLD_MOVING: usize = 2_000_000;
+/// The longest box window the moving class looks at: 0.8.0's `cycle_guard::MAX_WINDOW`, where every such period was
+/// a loop at once, so the hold only makes it later. Past it a finite counter loop of 12 boxes can run past both
+/// the activation and the hold (30,000 × 12 boxes) and end. A finite 2-box counter loop still Fatals past about
+/// 85,000 iterations (80,000 end clear), where 0.8.0 Fatalled it at activation, 25,000 (OD #538).
+const STOMACH_CYCLE_MOVING_MAX_WINDOW: usize = 10;
 pub fn pop_box_list() -> Option<Digested> { stomach_mut!().box_list.pop() }
 
 /// Items the list-tail primitives see through, being no node in TeX: a comment, a paragraph's closing `\par`
@@ -2772,7 +3285,7 @@ where FnR: FnOnce(&[&[Digested]]) -> R {
       .localized_box_list
       .iter()
       .rev()
-      .map(|(list, _)| list.as_slice()),
+      .map(|level| level.list.as_slice()),
   );
   caller(&levels)
 }
@@ -3145,6 +3658,15 @@ thread_local! {
   /// How many times the document ended inside open groups on this thread ([`end_inside_groups`]).
   static ENDS_INSIDE_GROUPS: Cell<u64> = const { Cell::new(0) };
 }
+
+/// The whatsit property of a construct a Fatal left unfinished, made by the salvage with what it had digested
+/// ([`close_pending_list_as`], OD #251): a binding whose element the HTML does not show counts the words it keeps there.
+pub const SALVAGED: &str = "lx@salvaged";
+/// Which part of a [`SALVAGED`] whatsit its closer filled with the boxes digested before the Fatal: `"argument"` (its
+/// last) or `"body"`; none where its after-digest code failed (its arguments are whole).
+pub const SALVAGED_PART: &str = "lx@salvaged@part";
+/// A [`SALVAGED`] whatsit whose part was digested in a vertical mode: its paragraphs are its own ([`ends_paragraph`]).
+const SALVAGED_VERTICAL: &str = "lx@salvaged@vertical";
 
 /// The whatsit property of a construct the document ended inside of: `\end{document}` came while
 /// its arguments or body were still being digested and abandoned their groups (tex.web §1335), so
@@ -4861,9 +5383,11 @@ mod resource_fatal_teardown_tests {
 #[cfg(test)]
 mod memory_cap_tests {
   use super::{
-    apply_memory_ceiling, box_bytes_budget, box_count_cap, resolve_rss_cap, set_memory_cap,
-    soft_cap_from_ceiling, soft_yield_urgency, spill_mark,
+    apply_memory_ceiling, box_bytes_budget, box_bytes_runaway_message, box_count_cap,
+    box_count_runaway_message, check_timeout, resolve_rss_cap, set_memory_cap,
+    soft_cap_from_ceiling, soft_yield_urgency, spill_mark, take_streaming_restart_signal,
   };
+  use crate::common::error::initialize_report;
 
   // The box-list ceilings are memory ceilings, so they must ride the SAME
   // `--max-memory` knob as the RSS fuse — including its "0 = no limit" meaning.
@@ -4932,6 +5456,79 @@ mod memory_cap_tests {
     apply_memory_ceiling(2000);
     assert_eq!(resolve_rss_cap(), Some(1500 * 1024 * 1024));
 
+    set_memory_cap(None);
+  }
+
+  /// The fuse's Fatal names `--max-memory` only when that flag set the fuse: `cortex_worker`'s fuse is its
+  /// `--max-rss-mb` (`set_memory_cap`), where "75% of --max-memory=N" was wrong arithmetic (row R CORTEXRSS).
+  #[test]
+  fn the_fuse_fatal_names_the_knob_that_set_it() {
+    initialize_report();
+    let fuse_message = || {
+      (0..2048)
+        .find_map(|_| check_timeout().err())
+        .map(|e| format!("{e:?}"))
+        .expect("an RSS above a 1 MiB fuse stops within two samples")
+    };
+    apply_memory_ceiling(2); // a 1 MiB fuse
+    let cli = fuse_message();
+    assert!(
+      cli.contains("> cap 1 MB (the cooperative fuse at 75% of --max-memory=2)"),
+      "{cli}"
+    );
+    set_memory_cap(Some(1024 * 1024));
+    let worker = fuse_message();
+    assert!(
+      worker.contains(
+        "> cap 1 MB (the cooperative memory fuse). This document needs a larger ceiling."
+      ) && !worker.contains("--max-memory"),
+      "{worker}"
+    );
+    set_memory_cap(None);
+    take_streaming_restart_signal();
+    crate::watchdog::reset_memory_fatal();
+  }
+
+  /// The box-list caps ride the same fuse, so their Fatals name `--max-memory` only when that flag set it too.
+  #[test]
+  fn the_box_cap_fatals_name_the_knob_that_set_it() {
+    const CLI_ADVICE: &str = "raise --max-memory, or --max-memory=0 to lift the ceiling";
+    apply_memory_ceiling(6144);
+    assert_eq!(
+      box_count_runaway_message(2_000_000, 1_999_933),
+      format!(
+        "Box-list runaway: 2000000 accumulated boxes exceeded the hard cap of 1999933 (unbounded digestion with \
+         no detectable cycle); {CLI_ADVICE}"
+      )
+    );
+    let lower_bound = format!(
+      "NOTE: the estimate is a LOWER BOUND (each box is walked at most {} nodes deep), so true RSS at this point is \
+       typically several times larger",
+      crate::digested::EB_BUDGET
+    );
+    assert_eq!(
+      box_bytes_runaway_message(3_300_000_000, 250_000, 3_221_225_472),
+      format!(
+        "Box-list memory runaway: ~3300 MB estimated across 250000 boxes exceeded the 3221 MB budget (unbounded \
+         accumulation); {CLI_ADVICE}. {lower_bound}"
+      )
+    );
+    set_memory_cap(Some(5376 * 1024 * 1024)); // cortex_worker's --max-rss-mb
+    const FUSE_ADVICE: &str = "the cap rides the cooperative memory fuse; raise that ceiling";
+    assert_eq!(
+      box_count_runaway_message(2_333_158, 2_333_157),
+      format!(
+        "Box-list runaway: 2333158 accumulated boxes exceeded the hard cap of 2333157 (unbounded digestion with \
+         no detectable cycle); {FUSE_ADVICE}"
+      )
+    );
+    assert_eq!(
+      box_bytes_runaway_message(3_800_000_000, 250_000, 3_758_096_384),
+      format!(
+        "Box-list memory runaway: ~3800 MB estimated across 250000 boxes exceeded the 3758 MB budget (unbounded \
+         accumulation); {FUSE_ADVICE}. {lower_bound}"
+      )
+    );
     set_memory_cap(None);
   }
 

@@ -27,6 +27,11 @@ pub(in crate::base_utilities) use line_marks::*;
 /// binding's key (icml's `\icmlaffiliation{intern}{…}`) is none.
 pub(in crate::base_utilities) const LABEL_PRINTS: &str = "_labelprints";
 
+/// The attribute (and `\lx@add@contact` option, a declared `Frontmatter` key) of a contact its binding reads as a legend
+/// of the names' marks, never an institution: icml's notice (icml2026.sty:519-536), whose affiliations it numbers apart.
+/// The Kind step for a legend makes it the names' note whatever its words (`insert::kind_legend_contacts`; 2310.02777).
+pub(in crate::base_utilities) const LEGEND_ENTRY: &str = "_legend";
+
 /// The attribute (and option, a declared `Frontmatter` key) holding the label that prints, of an entry the frontmatter
 /// emitter wrote, which the reading placed by its own label: the call's `label=` its binding prints ([`LABEL_PRINTS`],
 /// the writer's `rekeyed`: authblk's `\affil[*]`, 2605.31330), or the first mark the entry's content printed
@@ -40,6 +45,11 @@ pub(in crate::base_utilities) const PRINTED_LABEL: &str = "_printedlabel";
 /// (`emitter::names_show_label`, OD #1009; 2505.02655, 1804.00518).
 pub(in crate::base_utilities) const MARK_SHOWN_WITH_NAMES_STATE: &str =
   "lx_affiliation_mark_shown_with_names";
+
+/// The State value true once a route or binding declared (`\lx@names@unclaimed@notes`) that the author block's lines no
+/// name claims are the document's notes, not a nameless creator's contacts (`insert::unclaimed_block_notes`).
+pub(in crate::base_utilities) const UNCLAIMED_BLOCK_LINES: &str =
+  "lx_frontmatter_unclaimed_block_lines";
 
 /// The contact roles the frontmatter API's Cut reads ([`cut_marked_contact`]): the ones a printed list of entries is
 /// labelled by marks in (an affiliation, an alternate one, an address).
@@ -262,6 +272,8 @@ pub(crate) const FRONTMATTER_INTERNAL_KEYS: &[(&str, &str)] = &[
   ("_net", "Semiverbatim"),
   // a contact whose label its binding prints with the line (authblk's `\affil[x]`, `LABEL_PRINTS`; OD #961)
   ("_labelprints", ""),
+  // a contact its binding reads as a legend of the names' marks (icml's notice, `LEGEND_ENTRY`; OD #954, #1063)
+  ("_legend", ""),
   // the emitter's: the label that prints (`PRINTED_LABEL`, OD #980), the block's own creator (`BLOCK_CREATOR`), the
   // corresponding author (`CORRESPONDING`), an entry its run's stopgap alone gave (`STOPGAP_ENTRY`)
   ("_printedlabel", ""),
@@ -297,6 +309,9 @@ pub(crate) const FRONTMATTER_INTERNAL_KEYS: &[(&str, &str)] = &[
   ("_store", ""),
   ("_unmarked", ""),
   ("_unsplit", ""),
+  // (a displaced store's line the frontmatter does not read, the author block's as it prints: the flush's Kind step takes
+  // none of its addresses out, `insert::kind_address_lines`; frontmatter_stores.rs `displaced_entries`)
+  ("_unread", ""),
   ("_withsup", ""),
   ("_zone", ""),
   // MARKKEY1 (OD #1058): the footnote number a note stands for (`latex_constructs::FOOTNOTE_VALUE`, as the kernel's
@@ -504,6 +519,12 @@ pub(in crate::base_utilities) fn load() -> Result<()> {
     "\\lx@names@note{}",
     "\\lx@add@frontmatter{ltx:note}[role=#1,_zone=names]"
   );
+  // Rust-only (OD #1063, DG 2026-11-27): `\lx@names@unclaimed@notes`, a route or binding's word that the author block's
+  // lines no name claims, which the block's own creator holds, are the document's notes: `insert::unclaimed_block_notes`.
+  DefPrimitive!("\\lx@names@unclaimed@notes", sub[()] {
+    assign_value(UNCLAIMED_BLOCK_LINES, Stored::Bool(true), Some(Scope::Global));
+    Ok(Vec::new())
+  });
 
   // Beyond-Perl best-practice API (OXIDIZED_DESIGN #51): open an *empty*
   // frontmatter container element as a deliberate anchor for later annotations
@@ -535,8 +556,8 @@ pub(in crate::base_utilities) fn load() -> Result<()> {
       DebugFeature!("frontmatter", "FRONT drop {tag}: its block's setters' entries are written as queued");
       return Ok(Vec::new());
     }
-    // %options = digested keyvals hash; role read from the UNdigested keyvals
-    // (Careful! Multiple values — Perl getValue returns the last one.)
+    // %options = digested keyvals hash, each value its attribute form as Perl's `setAttribute` writes it (OD #1170);
+    // role read from the UNdigested keyvals (Careful! Multiple values — Perl getValue returns the last one.)
     let mut options = TagAttrs::default();
     let mut role = String::new();
     if let Some(kv) = kv {
@@ -544,7 +565,7 @@ pub(in crate::base_utilities) fn load() -> Result<()> {
       if let DigestedData::KeyVals(dkv) = kv.be_digested()?.data() {
         for key in dkv.get_keyvals().keys() {
           if let Some(v) = dkv.get_value_digested(key) {
-            options.insert(key.clone(), v.to_string());
+            options.insert(key.clone(), v.to_attribute());
           }
         }
       }
@@ -614,8 +635,17 @@ pub(in crate::base_utilities) fn load() -> Result<()> {
     // (the title-page check's watch over a frontmatter command's entry: #953 "106t")
     let watch = begin_frontmatter_entry_digestion(Some(&content), None);
     // REPLACE only 'place_keeper'!!
+    let mark = pending_list_mark();
     let digested = digest_frontmatter_item(&tag, content);
     end_frontmatter_entry_digestion(watch, digested.as_ref().ok())?;
+    if digested.is_err() {
+      // (a Fatal inside it: the entry takes what it digested, if a salvage keeps it — OD #251)
+      let tag = tag.clone();
+      close_pending_list_as(mark, false, move |boxes| {
+        frontmatter_set_first_content(&tag, index, TagContent::Box(List::new(boxes).into()));
+        Vec::new()
+      });
+    }
     let digested = digested?;
     // Rust-only (OXIDIZED_DESIGN_DIVERGENCES #803, #916; user rulings 2026-10-21, 2026-10-30): a document's note that
     // prints nothing is none, whatever its label — one whose whole content our own extraction moved out (A&A's
@@ -666,7 +696,7 @@ pub(in crate::base_utilities) fn load() -> Result<()> {
       if let DigestedData::KeyVals(dkv) = kv.be_digested()?.data() {
         for key in dkv.get_keyvals().keys() {
           if let Some(v) = dkv.get_value_digested(key) {
-            options.insert(key.clone(), v.to_string());
+            options.insert(key.clone(), v.to_attribute());
           }
         }
       }
@@ -768,7 +798,18 @@ pub(in crate::base_utilities) fn load() -> Result<()> {
     if tag == "ltx:abstract" {
       take_abstract_ended_late();
     }
-    let body = digest_next_body(Some(end)).map(|body| [boxes, body].concat());
+    let mark = pending_list_mark();
+    let body = digest_next_body(Some(end));
+    if body.is_err() {
+      // (a Fatal inside it: the entry takes what it digested, if a salvage keeps it — OD #251 — and the document's end,
+      // which never comes, places it: its `\lx@frontmatter@fallback`, `\relax` once `\maketitle` has placed it)
+      let (tag, head) = (tag.clone(), boxes.clone());
+      close_pending_list_as(mark, false, move |rest| {
+        frontmatter_set_first_content(&tag, index, TagContent::Box(List::new([head, rest].concat()).into()));
+        digest(Tokens!(T_CS!("\\lx@frontmatter@fallback"))).map_or_else(|_| Vec::new(), |fallback| vec![fallback])
+      });
+    }
+    let body = body.map(|body| [boxes, body].concat());
     // An abstract opened as a command that no heading ended — the bibliography or the document's end did — holds the
     // body, as in TeX (the group or `\quotation` never ends): it keeps its first paragraph and the rest goes back to
     // the body, where it stands (sect05.rs `\lx@bibliography@ends@frontmatter`; OXIDIZED_DESIGN_DIVERGENCES #1101).
@@ -787,10 +828,7 @@ pub(in crate::base_utilities) fn load() -> Result<()> {
       body => (body, Vec::new()),
     };
     if moved.iter().any(typesets_content) {
-      let mut text = String::new();
-      moved.iter().for_each(|d| ink_word_text(d, &mut text));
-      let text = text.replace(INK_SEAM, "");
-      let words = text.split_whitespace().filter(|w| w.chars().any(char::is_alphanumeric)).count();
+      let words = ink_words(&moved).len();
       Warn!(
         "unexpected",
         "\\abstract",
@@ -985,7 +1023,7 @@ pub(in crate::base_utilities) fn load() -> Result<()> {
       && let DigestedData::KeyVals(dkv) = kv.be_digested()?.data() {
         for key in dkv.get_keyvals().keys() {
           if let Some(v) = dkv.get_value_digested(key) {
-            options.insert(key.clone(), v.to_string());
+            options.insert(key.clone(), v.to_attribute());
           }
         }
       }

@@ -1,0 +1,24 @@
+% melba.cls:267 `\def\affiliations#1{\gdef\@affiliations{#1}}` is a pure store its `\@maketitle` prints inside a group
+%   that alone defines the entries' markup, melba.cls:289-290 `\noindent{\def\num{\bf}\def\addr{\reset@font}\@affiliations…}`:
+%   the call is the class's own text, not lines the API reads (outside that group `\num`/`\addr` are undefined).
+% witness: 2605.12753, 2601.00416, 2606.03214 (melba.cls); RC_SBX419_NUM_ODD
+% oracle:  pdflatex 0 errors: "T", "Ann A1, Bob B2", "1 Lab One, City" / "2 Lab Two, Town" (numbers bold), "Body."
+% engines: rust 0.8.0 = 0 errors, the bold-numbered paragraph; int (INT081FI) = 2 errors (`\num`, `\addr` undefined), the
+%          whole block with ERROR spans one contact of each author
+% expect:  0 errors; no contact holding the block; `1 ` bold before "Lab One" in the title page's paragraph
+% status:  GREEN (SBX419A: perfect_kernel_batchsbx419a::melba_entry_markup_stays_the_classs)
+% preload: ar5iv.sty
+\begin{filecontents*}[overwrite]{rcmelba.cls}
+\ProvidesClass{rcmelba}\LoadClass{article}
+\def\affiliations#1{\gdef\@affiliations{#1}}
+\def\@maketitle{{\LARGE\bf\@title\par}{\def\aff{\textsuperscript}\@author\par}%
+ \noindent{\def\num{\bf}\def\addr{\normalfont}\@affiliations\par}}
+\end{filecontents*}
+\documentclass{rcmelba}
+\title{T}
+\author{Ann A\aff{1}, Bob B\aff{2}}
+\affiliations{\num 1 \addr Lab One, City \\ \num 2 \addr Lab Two, Town}
+\begin{document}
+\maketitle
+Body.
+\end{document}

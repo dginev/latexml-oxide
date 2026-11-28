@@ -1,0 +1,18 @@
+% witness: 2605.00485 (S3.p6.m1, `\vphantom{\ket{1}}{}_{A}`), 2606.32037 (S2.E16.m1, `{\vphantom{\innerproduct…}}_{S}`)
+% oracle:  pdflatex 0 errors
+% engines: rust INT081PM 3 Warnings `expected:node No node found with id='p1.m1.3'` (p2.m1.1, p2.m1.2), with HTML 3
+%          `Error:expected:id`: the phantom's argument (an XMDual with ids) was freed as spacing, its ids left in the
+%          document's id table, so the parser's next token of the same id was renamed against a <#BrokenNode> and the
+%          reference dangled; rust 0.8.0 and Perl 0
+% expect:  0 Errors, 0 warnings; every XMRef's idref an xml:id of the document (the ket's `0`, xml:id="p1.m1.3")
+% mechanism: document.rs `discard_subtree` drops the id-table entries that point into the freed subtree
+%          (`forget_freed_subtree`)
+% status:  RED (INT081PM) -> GREEN (SBX419B)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{amsmath,physics}
+\begin{document}
+$\rho = \ket{0}\vphantom{\ket{1}}_{A}\vphantom{\ket{1}}{}_{A}\bra{0}$
+
+$F = \int g(p) {{\vphantom{\innerproduct{p,q}{F}}}}_{S}\innerproduct{p,q}{F}$
+\end{document}

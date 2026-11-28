@@ -1605,7 +1605,10 @@ fn pmml_token_inner(doc: &PostDocument, node: &Node, role_override: Option<&str>
 /// Convert an XMHint to MathML.
 ///
 /// Port of Hint handler.
-fn pmml_hint(_doc: &PostDocument, node: &Node) -> NodeData {
+fn pmml_hint(doc: &PostDocument, node: &Node) -> NodeData {
+  if latexml_core::document::is_phantom_box(node) {
+    return pmml_phantom(doc, node);
+  }
   // Perl `Hint:?:?` (MathML.pm L1479-1483): the width is normalized through
   // getXMHintSpacing to em (so `\qquad` → width="2em", not the raw "20pt");
   // zero-width hints still MUST return a node, marked `_ignorable` so
@@ -1626,6 +1629,149 @@ fn pmml_hint(_doc: &PostDocument, node: &Node) -> NodeData {
     attributes: Some(attrs),
     children:   vec![],
   }
+}
+
+/// A phantom's hint holding its argument (math_common.rs; OXIDIZED_DESIGN_DIVERGENCES #1141): TeX's invisible box of
+/// it (latex.ltx `\finph@nt`), `<mphantom>` (MathML Core §3.3.7) sized by the browser's font; `\hphantom` drops the
+/// height and depth, `\vphantom` the width, through `<mpadded>` (§3.3.6). A phantom whose items carry spacing, which
+/// its row has no operator to set (`\phantom{b\,c}`), takes TeX's width of its box (`phantom_spacing_as_width`).
+fn pmml_phantom(doc: &PostDocument, node: &Node) -> NodeData {
+  let content: Vec<NodeData> = element_children_iter(node).map(|c| pmml(doc, &c)).collect();
+  let mut content = pmml_row(content);
+  if is_phantom_operator(&content) {
+    quiet_phantom_operator(&mut content);
+  }
+  let name = node.get_attribute("name");
+  let width = if name.as_deref() == Some("vphantom") {
+    None
+  } else {
+    phantom_spacing_as_width(node, &mut content)
+  };
+  let phantom = NodeData::Element {
+    tag:        "m:mphantom".to_string(),
+    attributes: None,
+    children:   vec![content],
+  };
+  // With a unit: the XSLT's styling of a size reads its unit (LaTeXML-common.xsl `f:adddim` knows pt and px; a bare `0` gave NaN).
+  let zero = || "0pt".to_string();
+  let mut padded = match name.as_deref() {
+    Some("hphantom") => HashMap::from_iter([
+      ("height".to_string(), zero()),
+      ("depth".to_string(), zero()),
+    ]),
+    Some("vphantom") => HashMap::from_iter([("width".to_string(), zero())]),
+    _ => HashMap::default(),
+  };
+  if let Some(width) = width {
+    padded.insert("width".to_string(), width);
+  }
+  if padded.is_empty() {
+    return phantom;
+  }
+  NodeData::Element {
+    tag:        "m:mpadded".to_string(),
+    attributes: Some(padded),
+    children:   vec![phantom],
+  }
+}
+
+/// The width of a phantom's box when its items carry spacing (an `lpadding`/`rpadding`: `\phantom{b\,c}`,
+/// `\phantom{x\!}`, a phantom inside folded into its neighbour's, `\phantom{b\phantom{c}d}`): the hint's `width`, TeX's
+/// (math_common.rs), as `<mpadded>`'s; a row of the phantom's items has no operator to set it on, so it was lost.
+/// The items' padding leaves them, the width holding it.
+fn phantom_spacing_as_width(node: &Node, content: &mut NodeData) -> Option<String> {
+  let items: Vec<Node> = element_children_iter(node)
+    .flat_map(|child| {
+      if child.get_name() == "XMArg" {
+        element_children_iter(&child).collect()
+      } else {
+        vec![child]
+      }
+    })
+    .collect();
+  if !items
+    .iter()
+    .any(|item| item.has_attribute("lpadding") || item.has_attribute("rpadding"))
+  {
+    return None;
+  }
+  let width = super::get_xm_hint_spacing(&node.get_attribute("width")?);
+  let mut unpad = |item: &mut NodeData| {
+    if let NodeData::Element { attributes: Some(attrs), .. } = item {
+      attrs.remove("_lpadding");
+      attrs.remove("_rpadding");
+    }
+  };
+  match content {
+    NodeData::Element { tag, children, .. } if tag == "m:mrow" => {
+      children.iter_mut().for_each(&mut unpad)
+    },
+    item => unpad(item),
+  }
+  Some(fmt_em(width.max(0.0)))
+}
+
+/// Is a phantom's content a lone operator, which makes the phantom an embellished operator (MathML Core §3.2.4): an
+/// `mo`, a script of one (`is_embellished_operator`), or a grouping element of one, as `\displaystyle` gives every
+/// alignment cell's (`<mstyle>`).
+fn is_phantom_operator(node: &NodeData) -> bool {
+  match node {
+    NodeData::Element { tag, children, .. }
+      if matches!(tag.as_str(), "m:mstyle" | "m:mrow" | "m:mpadded") =>
+    {
+      matches!(&children[..], [only] if is_phantom_operator(only))
+    },
+    _ => is_embellished_operator(node),
+  }
+}
+
+/// The core `mo` of a phantom's lone operator (`is_phantom_operator`): a phantom of it is an embellished operator, which
+/// the row around it spaces by the `mo`'s `lspace`/`rspace` and, a fence, stretches; TeX's box of it is an Ord, unspaced
+/// and of its own size (`a\vphantom{=}b`, `\sqrt{\vphantom{\int}x}`, `\left(\mathstrut\frac12\right)`). A sized
+/// delimiter (`minsize`/`maxsize`: `\vphantom{\Bigl(}`) keeps its stretch, which they fix, so it follows U+2060 in an
+/// `<mrow>`, no longer an embellished operator the row's fences would leave out of their stretch.
+fn quiet_phantom_operator(node: &mut NodeData) {
+  let text = get_node_text(node);
+  let NodeData::Element { tag, attributes, children } = node else {
+    return;
+  };
+  if is_embellisher_tag(tag) || matches!(tag.as_str(), "m:mstyle" | "m:mrow" | "m:mpadded") {
+    if let Some(base) = children.first_mut() {
+      quiet_phantom_operator(base);
+    }
+    return;
+  }
+  if tag != "m:mo" {
+    return;
+  }
+  let attrs = attributes.get_or_insert_with(HashMap::default);
+  attrs.insert("lspace".to_string(), "0em".to_string());
+  attrs.insert("rspace".to_string(), "0em".to_string());
+  let role = attrs.get("_role").map_or("ATOM", String::as_str);
+  let stretchy = match attrs.get("stretchy").map(String::as_str) {
+    Some(stretchy) => stretchy == "true",
+    None => operator_dictionary::opdict_lookup(&text, role).stretchy,
+  };
+  if !stretchy {
+    return;
+  }
+  if !attrs.contains_key("maxsize") {
+    attrs.insert("stretchy".to_string(), "false".to_string());
+    return;
+  }
+  let operator = std::mem::replace(node, NodeData::Text(String::new()));
+  *node = NodeData::Element {
+    tag:        "m:mrow".to_string(),
+    attributes: None,
+    children:   vec![
+      NodeData::Element {
+        tag:        "m:mi".to_string(),
+        attributes: None,
+        children:   vec![NodeData::Text(INVISIBLE_OPERAND_TEXT.to_string())],
+      },
+      operator,
+    ],
+  };
 }
 
 /// Format a float the way Perl stringifies numbers (%.15g): 15 SIGNIFICANT
@@ -2580,9 +2726,29 @@ fn op_base_is_mo(node: &NodeData) -> bool {
         Some(child) => cur = child,
         None => return false,
       }
+    } else if tag == "m:mrow"
+      && let [child] = children
+        .iter()
+        .filter(|c| !is_drawn_phantom(c))
+        .collect::<Vec<_>>()[..]
+    {
+      // An operator beside an edge phantom (`\mathop{\vphantom{X}\sum}`, the parser's XMWrap dual) is still that
+      // operator; before the phantom was drawn it was the bare `<mo>`.
+      cur = child;
     } else {
       return false;
     }
+  }
+}
+
+/// A phantom as presentation draws it: `<mphantom>`, or the `<mpadded>` of `\hphantom`/`\vphantom` around one.
+fn is_drawn_phantom(node: &NodeData) -> bool {
+  match node {
+    NodeData::Element { tag, children, .. } => {
+      tag == "m:mphantom"
+        || (tag == "m:mpadded" && matches!(&children[..], [only] if is_drawn_phantom(only)))
+    },
+    _ => false,
   }
 }
 

@@ -8,10 +8,10 @@
 //! document elements (eg from \section*); this requires an additional counter
 //! (eg. UNsection) and  mechanisms to track it.
 
-use std::collections::VecDeque;
+use std::{collections::VecDeque, rc::Rc};
 
 use crate::{
-  BoxOps, RegisterValue,
+  BoxOps, Digested, DigestedData, RegisterValue,
   binding::{
     content::{build_invocation, digest_literal, digest_text},
     def::dialect::{RegisterOptions, def_macro, def_register, is_defined},
@@ -20,10 +20,12 @@ use crate::{
     arena::{self, SymHashMap as HashMap, SymStr},
     cleaners::{clean_id, clean_label, roman_aux},
     error::*,
+    glue::Glue,
     number::Number,
     numeric_ops::NumericOps,
   },
   definition::{Definition, ExpansionBody, expandable::ExpandableOptions},
+  list::List,
   mouth,
   state::*,
   stomach,
@@ -607,7 +609,7 @@ thread_local! {
 #[derive(Clone, Debug)]
 pub struct RawRefstep {
   /// The step's `tags` (`label_stepped_counter`), whose `refnum` is what `\ref` prints.
-  pub tags:   crate::Digested,
+  pub tags:   Digested,
   /// Which step it is: two steps that print the same number are still two.
   pub serial: i64,
 }
@@ -647,7 +649,7 @@ pub fn globalize_raw_refstep() {
 }
 
 /// The raw step current now, as recorded ([`note_raw_refstep`]).
-fn recorded_raw_refstep() -> Option<(crate::Digested, String, i64)> {
+fn recorded_raw_refstep() -> Option<(Digested, String, i64)> {
   let Some(Stored::Digested(tags)) = lookup_value(RAW_REFSTEP_TAGS) else {
     return None;
   };
@@ -768,7 +770,7 @@ pub fn leave_display_for_parbox() {
   assign_value(RAW_REFSTEP_DISPLAY, Stored::Bool(false), Some(Scope::Local));
   let display_label = matches!(
     (lookup_meaning(&T_CS!("\\label")), lookup_meaning(&T_CS!("\\lx@ams@display@label"))),
-    (Some(Stored::Expandable(a)), Some(Stored::Expandable(b))) if std::rc::Rc::ptr_eq(&a, &b)
+    (Some(Stored::Expandable(a)), Some(Stored::Expandable(b))) if Rc::ptr_eq(&a, &b)
   );
   if display_label && lookup_meaning(&T_CS!("\\ltx@label")).is_some() {
     let_i(&T_CS!("\\label"), &T_CS!("\\ltx@label"), None);
@@ -843,8 +845,8 @@ pub fn ref_step_counter_by_meaning(ctype: &str) -> Result<HashMap<Stored>> {
 /// A counter step as LaTeX's caption, equation, item and section steps are: `\refstepcounter`
 /// with its current meaning (latex.ltx:17391-17399 `\refstepcounter\@captype`, :15737-15738), so a
 /// rebinding applies — floatrow measures each floatbox under `\FR@loc@`, whose `\refstepcounter`
-/// is a local `\advance` undone with the box (floatrow.sty:543-556); hyperref's and cleveref's wrap
-/// the kernel's; crossreference.sty and old varioref copy it. As caption does
+/// is a local `\advance` undone with the box (floatrow.sty:543-556); cleveref's (and hyperref's, on a
+/// format before 2024-11-01) wrap the kernel's; crossreference.sty and old varioref copy it. As caption does
 /// (caption.sty:551-570): `before` (its prepare hook) is digested first, and a continued float's
 /// step suppresses the counter's own `\stepcounter` for the length of the `\refstepcounter`
 /// (`\caption@@refcounter`), so the number repeats without resets. With the kernel meaning this is
@@ -960,11 +962,27 @@ pub fn list_id_chain_reaches(start: &str, target: &str) -> Result<bool> {
 
 /// The counter that `\refstepcounter{<ctype>}` steps: the `counter_for_type` mapping (theorem
 /// types sharing a counter), else `<ctype>` itself.
+///
+/// The mapping holds the counter a theorem was declared with, the one LaTeX's `\refstepcounter` is passed and hyperref
+/// names the target by; that may be a type sharing a counter in turn (thmtools' `sibling=` of a `sibling=`, a
+/// `\newtheorem` over an aliascnt alias), whose `\c@` LaTeX aliases to the end of the chain (aliasctr.sty:54-79
+/// `\@counteralias`, aliascnt's `\newaliascnt`). So the chain is followed. Perl takes one link (Package.pm:758),
+/// stepping an undefined `\c@definition`: witnesses 2009.11843, 1809.01129 (KNOWN_PERL_ERRORS #1349, OXIDIZED_DESIGN
+/// #1174).
 pub fn counter_for_type(ctype: &str) -> String {
-  with_mapping("counter_for_type", ctype, |meaning| match meaning {
-    Some(Stored::String(ctr)) => arena::to_string(*ctr),
-    _ => ctype.to_string(),
-  })
+  let mut ctr = ctype.to_string();
+  // (bounded: a cycle of mappings ends where it started)
+  for _ in 0..16 {
+    let next = with_mapping("counter_for_type", &ctr, |meaning| match meaning {
+      Some(Stored::String(next)) => Some(arena::to_string(*next)),
+      _ => None,
+    });
+    match next {
+      Some(next) if next != ctr && next != ctype => ctr = next,
+      _ => break,
+    }
+  }
+  ctr
 }
 
 /// Records `alias` as an alias counter of `base`, as aliascnt.sty's `\newaliascnt{alias}{base}` makes it
@@ -1094,11 +1112,16 @@ pub fn label_stepped_counter(ctype: &str, ctr: &str) -> Result<HashMap<Stored>> 
     String::new()
   };
 
-  let digest_label = || -> Result<(crate::Digested, crate::Digested)> {
+  let digest_label = || -> Result<(Digested, Digested)> {
     let refnum = digest_text(Tokens!(T_CS!(&the_ctr)))?;
-    let invocation = build_invocation(T_CS!("\\lx@make@tags"), vec![Some(Tokens!(T_OTHER!(
-      ctype
-    )))])?;
+    // (a step inside the text of its own type's tags makes none: [`making_tags`])
+    let invocation = if tags_in_progress(ctype) {
+      Tokens!()
+    } else {
+      build_invocation(T_CS!("\\lx@make@tags"), vec![Some(Tokens!(T_OTHER!(
+        ctype
+      )))])?
+    };
     Ok((refnum, stomach::digest(invocation)?))
   };
   // TeX keeps the label unexpanded (`\@currentlabel`, latex.ltx:14963-14967) and typesets it only where `\ref`
@@ -1591,6 +1614,70 @@ fn prints_something(cs: &str) -> Result<bool> {
   })
 }
 
+/// The `\fnum@<counter>` an item's tag defines as `label` (Perl latex_constructs.pool.ltxml:1391, :1650): when the
+/// label is the author's own `\fnum@<counter>` (`\list{\fnum@figcaption}{\usecounter{figcaption}}`), whose label TeX
+/// typesets with `\fnum@` untouched (latex.ltx `\@item`), the author's meaning is kept as `\lx@author@fnum@<counter>`
+/// and the label calls that, so the new `\fnum@<counter>` no longer expands into itself (Perl: one Error; we looped to
+/// a Fatal: cond-mat9505034). KNOWN_PERL_ERRORS #1325. The returned tokens make the definition.
+pub fn define_item_fnum(counter: &str, label: Vec<Token>) -> Vec<Token> {
+  let fnum = T_CS!(s!("\\fnum@{counter}"));
+  let mut tokens = Vec::new();
+  let label = if label_calls_fnum(counter, &label) {
+    let author = T_CS!(s!("\\lx@author@fnum@{counter}"));
+    // (an `\item[\fnum@<counter>]` in such a list finds the list's `\fnum@<counter>` calling the kept meaning already)
+    let calls_author = lookup_definition(&fnum)
+      .ok()
+      .flatten()
+      .is_some_and(|defn| matches!(defn.get_expansion(), Some(ExpansionBody::Tokens(body)) if body.unlist_ref().contains(&author)));
+    if !calls_author {
+      tokens.extend([T_CS!("\\let"), author, fnum]);
+    }
+    label
+      .into_iter()
+      .map(|t| if t == fnum { author } else { t })
+      .collect()
+  } else {
+    label
+  };
+  tokens.extend([T_CS!("\\def"), fnum, T_BEGIN!()]);
+  tokens.extend(label);
+  tokens.push(T_END!());
+  tokens
+}
+
+/// Whether an item label calls `\fnum@<counter>` itself ([`define_item_fnum`]).
+pub fn label_calls_fnum(counter: &str, label: &[Token]) -> bool {
+  let fnum = T_CS!(s!("\\fnum@{counter}"));
+  label.contains(&fnum)
+}
+
+/// The counter types whose tags are being digested now, innermost last ([`making_tags`]).
+const TAGS_IN_PROGRESS: &str = "lx_tags_in_progress";
+
+/// Whether the tags of counter type `ctype` are being digested ([`making_tags`]).
+fn tags_in_progress(ctype: &str) -> bool {
+  match lookup_value(TAGS_IN_PROGRESS) {
+    Some(Stored::String(types)) => arena::to_string(types).split(',').any(|t| t == ctype),
+    _ => false,
+  }
+}
+
+/// Digest an `\item[…]`'s tags of `ctype` with `digest`. A step of the same type inside its label, which TeX typesets
+/// once and LaTeXML formats again in each tag, makes no tags of its own: an `\item[\refstepcounter{\@listctr}…]` read
+/// itself in `\fnum@enumi` without end (witness 1704.06431; Perl's deep recursion, KNOWN_PERL_ERRORS #1338).
+fn making_tags<T>(ctype: &str, digest: impl FnOnce() -> Result<T>) -> Result<T> {
+  let before = lookup_string(TAGS_IN_PROGRESS);
+  let now = if before.is_empty() {
+    ctype.to_string()
+  } else {
+    s!("{before},{ctype}")
+  };
+  assign_value(TAGS_IN_PROGRESS, now, Some(Scope::Global));
+  let digested = digest();
+  assign_value(TAGS_IN_PROGRESS, before, Some(Scope::Global));
+  digested
+}
+
 /// Create id, and tags for an itemize type \item
 pub fn ref_step_item_counter(tag_opt: Option<&Tokens>) -> Result<HashMap<Stored>> {
   let counter = lookup_string("itemcounter");
@@ -1611,7 +1698,8 @@ pub fn ref_step_item_counter(tag_opt: Option<&Tokens>) -> Result<HashMap<Stored>
     if tag.is_empty() {
       return Ok(props);
     }
-    let formatter = if counter.starts_with("@desc") {
+    let description = counter.starts_with("@desc");
+    let formatter = if description {
       T_CS!("\\descriptionlabel")
     } else {
       T_CS!("\\makelabel")
@@ -1674,35 +1762,42 @@ pub fn ref_step_item_counter(tag_opt: Option<&Tokens>) -> Result<HashMap<Stored>
       T_CS!("\\let"),
       T_CS!(s!("\\the{counter}")),
       T_CS!("\\@empty"),
-      T_CS!("\\def"),
-      T_CS!(s!("\\fnum@{counter}")),
-      T_BEGIN!(),
-      formatter,
-      T_BEGIN!(),
     ]);
     // TODO: Another iffy clone...
     let reverted_tag = (*tag).clone().revert();
-    tag_tokens.extend(reverted_tag.clone());
+    let mut label = vec![
+      T_CS!("\\lx@item@labelbox"),
+      T_BEGIN!(),
+      formatter,
+      T_BEGIN!(),
+    ];
+    label.extend(reverted_tag.clone());
+    label.extend([T_END!(), T_END!()]);
+    tag_tokens.extend(define_item_fnum(&counter, label));
     tag_tokens.extend(vec![
-      T_END!(),
-      T_END!(),
       T_CS!("\\def"),
       T_CS!(s!("\\typerefnum@{counter}")),
       T_BEGIN!(),
       typename,
       T_SPACE!(),
+      T_CS!("\\lx@item@labelbox"),
+      T_BEGIN!(),
     ]);
+    // (the label box as the item's, minus the formatter's fonts: a description's opens with its `\hspace\labelsep`)
+    if description {
+      tag_tokens.extend([T_CS!("\\hspace"), T_CS!("\\labelsep")]);
+    }
     tag_tokens.extend(reverted_tag);
-    tag_tokens.push(T_END!());
+    tag_tokens.extend([T_END!(), T_END!()]);
     tag_tokens.extend(
       build_invocation(T_CS!("\\lx@make@tags"), vec![Some(Tokens!(T_OTHER!(
-        counter
+        &counter
       )))])?
       .unlist(),
     );
     tag_tokens.push(T_END!());
 
-    let tags = stomach::digest(tag_tokens)?;
+    let tags = making_tags(&counter, || stomach::digest(tag_tokens))?;
     if !tags.is_empty()? {
       props.insert("tags", tags.into());
     }
@@ -1746,6 +1841,9 @@ pub struct BeginItemizeOptions {
   /// a list that opens no `\list` (paralist's `in…` lists), so `\@listdepth` stays;
   /// enumitem's inline lists do open one (enumitem.sty:1188-1191)
   pub opens_no_list: bool,
+  /// what the list's `\list` second argument sets after `\@list<depth>` (`begin_list_registers`): enumitem's
+  /// margin keys
+  pub setup:         Option<Tokens>,
 }
 
 /// Runs `\lx@trivlist@hook` in the current group: what a package adds to latex.ltx's `\@trivlist`, which every list but
@@ -1780,15 +1878,16 @@ pub fn begin_itemize(
     0
   };
   let counter = counter.unwrap_or("@item");
+  // latex.ltx's itemize and enumerate (:16061, :16072) make `\makelabel` their own, so an enclosing description's
+  // `\descriptionlabel` never labels their items (1406.1992: a paralist `{compactenum}` in a `{description}`).
+  if matches!(itype.trim_start_matches("inline@"), "itemize" | "enumerate")
+    && is_defined("\\@firstofone")
+  {
+    let_i(&T_CS!("\\makelabel"), &T_CS!("\\@firstofone"), None);
+  }
   let listlevel = lookup_int("itemization_level") + 1; // level for this list overall
   let level = lookup_int(&s!("{counter}level")) + // level for lists of specific type
     (if options.nolevel { 0 } else { 1 });
-  AssignRegister!(
-    "\\itemsep",
-    lookup_dimension("\\lx@default@itemsep")
-      .unwrap_or_default()
-      .into()
-  );
   assign_value("itemization_level", listlevel, None);
   assign_value(&s!("{counter}level"), level, None);
   // latex.ltx's `\itemize`/`\enumerate` advance `\@itemdepth`/`\@enumdepth` inside their group
@@ -1816,19 +1915,38 @@ pub fn begin_itemize(
       item_depth = Some(depth);
     }
   }
-  if !options.opens_no_list && !matches!(itype, "list" | "trivlist") {
-    let depth = register_depth("\\@listdepth");
-    assign_register(
-      "\\@listdepth",
-      RegisterValue::Number(Number(depth + 1)),
-      Some(Scope::Global),
-      vec![],
-    )?;
-    let mut restore = vec![T_CS!("\\lx@listdepth@restore")];
-    restore.extend(Explode!(&depth.to_string()));
-    restore.push(T_CS!("\\relax"));
-    push_value("afterGroup", Stored::Tokens(Tokens::new(restore)))?;
+  // The list's `\list` registers (`begin_list_registers`; the kernel `\list` and a raw class's set their own, and
+  // `\trivlist` clears them, `trivlist_registers`), the item spacing then Perl's default.
+  let opens_list = !options.opens_no_list && !matches!(itype, "list" | "trivlist");
+  let sets_margins = opens_list && !itype.starts_with("inline@");
+  if opens_list {
+    step_list_depth()?;
   }
+  if sets_margins {
+    let mut setup = options
+      .setup
+      .clone()
+      .map(|s| s.unlist())
+      .unwrap_or_default();
+    // article.cls:360-363 `{description}`: `\list{}{\labelwidth\z@ \itemindent-\leftmargin \let\makelabel…}`, its
+    // label after `\list`'s reset (latex.ltx:15859).
+    if itype == "description" {
+      setup.splice(
+        0..0,
+        mouth::tokenize_internal(
+          r"\labelwidth\z@\itemindent-\leftmargin\let\makelabel\descriptionlabel",
+        )
+        .unlist(),
+      );
+    }
+    begin_list_registers(setup)?;
+  }
+  AssignRegister!(
+    "\\itemsep",
+    lookup_dimension("\\lx@default@itemsep")
+      .unwrap_or_default()
+      .into()
+  );
   assign_value("itemization_items", 0, None);
   let listpostfix = roman!(listlevel).to_string();
   let postfix = roman!(level).to_string();
@@ -2078,7 +2196,201 @@ pub fn begin_itemize(
     .add(lookup_dimension_cs("\\partopsep", false).unwrap_or_default());
   rsc.insert("padtop", Stored::Dimension(pad));
   rsc.insert("padbottom", Stored::Dimension(pad));
+  if sets_margins {
+    end_list_registers()?;
+  } else if itype == "trivlist" {
+    trivlist_registers()?;
+  }
   Ok(rsc)
+}
+
+/// latex.ltx:16028-16039 `\@item` sets the label's box after `\hskip-\labelsep`, so the glue a label opens with
+/// (`\hskip\labelsep`, :17206 `\@begintheorem`, article.cls:364 `\descriptionlabel`) nets against it: of the label's
+/// leading run of skips and kerns, an `\unhbox`ed box's too, `max(0, sum - \labelsep)` stays (`\lx@item@labelbox`).
+/// Witnesses 1508.03599 (acmlarge.cls:628 `\hskip10pt\hskip\labelsep`: 10pt), 2605.07451 (syntax.sty:244: none).
+pub fn net_label_labelsep(items: Vec<Digested>) -> Result<Vec<Digested>> {
+  let mut widths = Vec::new();
+  let (items, _) = rewrite_leading_glue(items, &mut |item, width| {
+    widths.push(width);
+    Ok(item.clone())
+  })?;
+  if widths.is_empty() {
+    return Ok(items);
+  }
+  let labelsep = lookup_dimension("\\labelsep").map_or(0, |d| d.value_of());
+  // A skip of `\labelsep` in the run (the class's `\hspace\labelsep`) is the one cancelled, the others stay as written
+  // (a `~`, a `\quad`, their font); else the net is on the first, the rest emptied, each an `\hskip` in its own font.
+  let cancelled = widths.iter().position(|&width| width == labelsep);
+  let mut left = (widths.iter().sum::<i64>() - labelsep).max(0);
+  let mut index = 0;
+  let (items, _) = rewrite_leading_glue(items, &mut |item, _| {
+    index += 1;
+    let width = match cancelled {
+      Some(at) if at + 1 != index => return Ok(item.clone()),
+      Some(_) => 0,
+      None => std::mem::take(&mut left),
+    };
+    let mut skip = vec![T_CS!("\\hskip")];
+    skip.extend(Explode!(&s!("{width}sp")));
+    skip.push(T_CS!("\\relax"));
+    let glue = stomach::digest(Tokens::new(skip))?.unlist();
+    if let Some(font) = item.get_font()? {
+      for item in &glue {
+        item.try_set_property("font", Stored::Font(font.clone()));
+      }
+    }
+    Ok(one_or_list(glue))
+  })?;
+  Ok(items)
+}
+
+/// The items with each of their leading finite skips and kerns replaced by `replace(item, width)`, and whether the run
+/// ended at another item. A leading list or horizontal box is entered and rebuilt (a `\usebox`ed register keeps its
+/// own); a fill ends the run.
+fn rewrite_leading_glue(
+  items: Vec<Digested>,
+  replace: &mut dyn FnMut(&Digested, i64) -> Result<Digested>,
+) -> Result<(Vec<Digested>, bool)> {
+  let mut out = Vec::with_capacity(items.len());
+  let mut items = items.into_iter();
+  let mut ended = false;
+  for item in items.by_ref() {
+    if let Some(width) = finite_glue_width(&item) {
+      out.push(replace(&item, width)?);
+      continue;
+    }
+    let (item, at_content) = match item.data() {
+      // (a group's `{`/`}` marker boxes, `isEmpty`, print nothing)
+      DigestedData::Comment(_) => (item.clone(), false),
+      _ if item.get_property_bool("isEmpty") => (item.clone(), false),
+      DigestedData::List(list) => match list.try_borrow() {
+        Ok(list) => {
+          let mut list = list.clone();
+          let (boxes, at_content) = rewrite_leading_glue(std::mem::take(&mut list.boxes), replace)?;
+          list.boxes = boxes;
+          (Digested::from(list), at_content)
+        },
+        Err(_) => (item.clone(), true),
+      },
+      DigestedData::Whatsit(w) => match w.try_borrow() {
+        Ok(w) if is_hbox(&w) && w.get_arg(2).is_some() => {
+          let contents = w.get_arg(2).cloned().into_iter().collect();
+          let (contents, at_content) = rewrite_leading_glue(contents, replace)?;
+          let mut whatsit = w.clone();
+          let mut args = whatsit.get_args().clone();
+          args[1] = Some(one_or_list(contents));
+          whatsit.set_args(args);
+          (Digested::from(whatsit), at_content)
+        },
+        _ => (item.clone(), true),
+      },
+      _ => (item.clone(), true),
+    };
+    out.push(item);
+    if at_content {
+      ended = true;
+      break;
+    }
+  }
+  out.extend(items);
+  Ok((out, ended))
+}
+
+/// Whether `whatsit` is a `\hbox` (by its definition, the meaning `\hbox` has).
+fn is_hbox(whatsit: &Whatsit) -> bool {
+  lookup_definition(&T_CS!("\\hbox"))
+    .ok()
+    .flatten()
+    .is_some_and(|hbox| Rc::ptr_eq(&hbox, &whatsit.get_definition()))
+}
+
+fn one_or_list(items: Vec<Digested>) -> Digested {
+  match <[Digested; 1]>::try_from(items) {
+    Ok([item]) => item,
+    Err(items) => Digested::from(List::new(items)),
+  }
+}
+
+/// The natural width of a finite horizontal skip or kern (`\hskip`, `\hspace`, `\quad`, `\kern`), `None` for a fill
+/// (its net stays infinite) and for anything else.
+fn finite_glue_width(item: &Digested) -> Option<i64> {
+  if !(item.get_property_bool("isSkip") || item.get_property_bool("isKern"))
+    || item.get_property_bool("isFill")
+    || item.get_property_bool("isVerticalSpace")
+  {
+    return None;
+  }
+  let fill = |glue: &Glue| glue.pfill.is_some();
+  if let Some(glue) = item.get_property("glue")
+    && let Stored::Glue(glue) = &*glue
+    && fill(glue)
+  {
+    return None;
+  }
+  if let DigestedData::Whatsit(w) = item.data()
+    && let Ok(w) = w.try_borrow()
+    && let Some(arg) = w.get_arg(1)
+    && let DigestedData::RegisterValue(RegisterValue::Glue(glue)) = arg.data()
+    && fill(glue)
+  {
+    return None;
+  }
+  match item.get_property("width").as_deref() {
+    Some(Stored::Dimension(width)) => Some(width.value_of()),
+    _ => None,
+  }
+}
+
+/// latex.ltx:15852 `\list`'s `\global\advance\@listdepth\@ne` (`set_list_depth`).
+pub fn step_list_depth() -> Result<()> { set_list_depth(list_depth() + 1) }
+
+/// The current `\@listdepth`.
+pub fn list_depth() -> i64 {
+  match lookup_register_quiet("\\@listdepth") {
+    Some(RegisterValue::Number(n)) => n.0,
+    _ => 0,
+  }
+}
+
+/// `\@listdepth` set globally to `depth`, its value put back where the current group ends by `\lx@listdepth@restore`
+/// (the `\endlist` half, latex.ltx:15913; a minipage's `\@mplistdepth`, :16325).
+pub fn set_list_depth(depth: i64) -> Result<()> {
+  let restore_to = list_depth();
+  assign_register(
+    "\\@listdepth",
+    RegisterValue::Number(Number(depth)),
+    Some(Scope::Global),
+    vec![],
+  )?;
+  let mut restore = vec![T_CS!("\\lx@listdepth@restore")];
+  restore.extend(Explode!(&restore_to.to_string()));
+  restore.push(T_CS!("\\relax"));
+  push_value("afterGroup", Stored::Tokens(Tokens::new(restore)))
+}
+
+/// latex.ltx:15854-15861 `\list`'s parameters, in the current group: `\rightmargin`, `\listparindent` and
+/// `\itemindent` cleared, `\@list<depth>` run (the class's `\leftmargin` and spacing), `\makelabel` reset (:15859),
+/// then `setup`, the list's own second argument (its `\makelabel`). `end_list_registers` then narrows the line.
+pub fn begin_list_registers(setup: Vec<Token>) -> Result<()> {
+  let mut tokens = vec![T_CS!("\\lx@list@params")];
+  tokens.extend(setup);
+  tokens.push(T_CS!("\\relax"));
+  stomach::digest(Tokens::new(tokens))?;
+  Ok(())
+}
+
+/// latex.ltx:15863-15867, after `\@trivlist`: `\parskip\parsep`, and `\linewidth` and `\@totalleftmargin` moved in by
+/// the list's margins (`\lx@list@margins`; `\parindent` stays, sect06.rs).
+pub fn end_list_registers() -> Result<()> {
+  stomach::digest(Tokens!(T_CS!("\\lx@list@margins")))?;
+  Ok(())
+}
+
+/// latex.ltx:15903-15910 `\trivlist`: `\parsep\parskip`, and no label or left margin (`\lx@trivlist@margins`), the
+/// line as wide as around it. For the environments that are a `\trivlist` in LaTeX (center, theorem, proof).
+pub fn trivlist_registers() -> Result<()> {
+  stomach::digest(Tokens!(T_CS!("\\lx@trivlist@margins")))?;
+  Ok(())
 }
 
 /// Set the itemization style for a given level.

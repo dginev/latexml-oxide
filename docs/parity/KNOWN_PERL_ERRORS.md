@@ -5867,15 +5867,18 @@ tikz-shields). Rust tracks brace depth for the `{` delimiter only. Guard:
 
 ## 139. `\centering`/`\raggedright`/`\raggedleft` are constructors, so expl3 V-expansion `\the`s them (Rust fixes)
 
-latex.ltx:16419-16433 defines the three as macros; the bindings (pool:1237-1240,
-Rust likewise) are non-expandable constructors, and expl3's
+latex.ltx:15409-15423 (TL 2025) defines the three as robust macros (`\DeclareRobustCommand`); the bindings
+(pool:1237-1240, Rust likewise) are non-expandable constructors, and expl3's
 `\__exp_eval_register:N` (expl3-code.tex:2507-2517 `\exp_after:wN\if_meaning:w
 \exp_not:N #1 #1`) then takes a `\let\raggedsignature=\centering` (DIN.lco:130)
 for a register and applies `\tex_the:D` — scrlttr2.cls:5095 `\closing`'s
 `\tl_if_in:nVTF {…} \raggedsignature`: "You can't use \raggedsignature after
 \the" (bfh-ci letter, SFSesim, makelabels ×2, scrlttr2copy). Rust: the three
-are macros over `\lx@do@…` constructors. Guard:
-`perfect_kernel_batch54::centering_is_expandable_for_expl3_v_expansion`.
+are robust macros over `\lx@do@…` constructors: an alignment cell's peek for `\omit` (tex.web §785/§791) stops at
+their `\protect`, so a siunitx `S` cell reads `\centering` whole (a plain macro left `\let\\\@normalcr` there, whose
+`\\` the cell's read ended the row at: 2110.03080, 2203.16677). Guards:
+`perfect_kernel_batch54::centering_is_expandable_for_expl3_v_expansion`,
+`perfect_kernel_batchregtaila::siunitx_s_cell_with_centering`.
 
 ## 140. `\index` re-tokenizes an UnTeX string that glues a control word to a following non-letter (Rust fixes)
 
@@ -8345,6 +8348,9 @@ Rust (batch 56jx, `latexml_contrib/src/arydshln_sty.rs`): `;{}` adds the same da
 `:`; `\hdashline[]`, `\cdashline{}[]`, `\firsthdashline[]`, `\lasthdashline[]` read and drop the spec.
 Guard `regress_2605_clusters::arydshln_dash_spec_column_and_hdashline_option`; repro
 `tools/perfect_kernel/repros/alignment-bindings/arydshln_dash_spec_column.tex`.
+Upstream: the upstream LaTeXML PR 2889 by Christopher Smolen (open) gives Perl an arydshln binding of its own that
+reads `;{}` and the `[dash/gap]` options; ARYDSHLN ports it (the rules an empty `\lx@adl@vdashrule`, `\lx@adl@hdashline`,
+`\lx@adl@cdashline`) and draws them dashed (OXIDIZED_DESIGN_DIVERGENCES #1025).
 
 ## 292. A column type that takes an argument, at the template's end without one, reads on into the document (FIXED in Rust)
 
@@ -8684,7 +8690,11 @@ Trigger: `\usepackage{subcaption}` … `\begin{figure}\subfloat[One]{A}\subfloat
 
 `beforeFloat` pre-increments the main counter for the first sub-float of a float (latex_constructs.pool.ltxml:3378-3381: `$type ne LAST_FLOATTYPE` and no main caption yet); `LAST_FLOATTYPE` is set only at `afterFloat` (:3391), so a `{subfigure}` opened inside another, before either ends, steps `figure` a second time.
 
-Trigger: `\usepackage{subcaption}` … `\begin{figure}\begin{subfigure}{0.4\textwidth}\begin{subfigure}{\linewidth}Inner\caption{Inner}\end{subfigure}\caption{Middle}\end{subfigure}\caption{Outer}\end{figure}` — Perl and Rust: "Figure 2: Outer" (ids `S0.F2…`); pdflatex: "Figure 1: Outer". Not fixed (task list); pinned as is by `perfect_kernel_batch56::subfloat_in_a_subfigure_is_a_subfigure`.
+caption.sty steps it once per float: `\@setcaptionsubtype` (:325-331) only logs when `\@captype` is a sub-type already, so the sub-type hook and its `\caption@stepcounter\@captype` (:639-642) do not run. A `{subtable}` in a `{subfigure}` steps the table counter, which the next table's caption takes.
+
+Trigger: `\usepackage{subcaption}` … `\begin{figure}\begin{subfigure}{0.4\textwidth}\begin{subfigure}{\linewidth}Inner\caption{Inner}\end{subfigure}\caption{Middle}\end{subfigure}\caption{Outer}\end{figure}` — Perl: "Figure 2: Outer" (ids `S0.F2…`); pdflatex: "Figure 1: Outer". Witnesses 2502.06601 (Figure 3 as `S4.F4`, every later figure one too high), 2308.06714, 2403.16442, 2008.08136. Fixed in Rust (FIGNUM): `begin_float` steps no counter when `\@captype` is a sub-type already, and `preincrement_float_counter` records the sub-type as the last float at its step (latex_constructs/mod.rs). Repros `captions-floats/{nested_subfigure_steps_the_figure_once, subtable_in_a_subfigure_steps_no_table}`.
+
+**Guard**: `caption_subtype_hook::nested_subfigure_steps_figure_once`, `perfect_kernel_batch56::subfloat_in_a_subfigure_is_a_subfigure`.
 
 ## 325. natbib: `\bibpreamble` is never typeset
 
@@ -16700,7 +16710,7 @@ guard `perfect_kernel_batchint20::graphic_name_macro_with_underscore_expands`.
 ## 951. `\slashbox`/`\backslashbox` read their arguments at an alignment cell's head, before the cell exists
 
 diagbox.sty:216-221 (and slashbox.sty:26-41) begin `\slashbox`/`\backslashbox` with a `\def`, so the look-ahead TeX
-makes at a cell's start for `\omit`/`\noalign` (tex.web §791, at the alignment count 1000000) stops there, and the
+makes at a cell's start for `\omit`/`\noalign` (tex.web §785, §791, at the alignment count 1000000) stops there, and the
 arguments are read inside the cell: in `\backslashbox{Model} & x` the second argument is the cell's v-part, the cell
 ends after the box. Perl's diagbox.sty.ltxml:152-161 makes them `DefMacro('\backslashbox[][]{}{}', …)`, expanded by
 that look-ahead, so the `&` itself is the second argument: set in the box, "Stray alignment &", the cell's content lost.
@@ -22181,9 +22191,13 @@ expanded:
 
 Perl: 2 Errors ("Missing \fi or \else, conditional fell off end", "Input ended while conditional \if@fwdref was
 incomplete"), the bibitem empty; pdftex 0 errors, "??. A. Author, Title, J (1990)." math0610862 (jmhlab.tex:210
-`\noOf`, a LaTeX-style `\make@ref` in an amsppt copy): Perl `Fatal:too_many_errors`, 101 errors; ours the same read
-(amsppt_sty.rs), `Fatal:TooManyErrors`; so math0205237. Open in Rust (digest each field as `\makerefbox` boxes it).
-Repro amstex/amsppt_bibfield_expands_a_conditional_red (OXIDIZED_DESIGN_DIVERGENCES #825).
+`\noOf`, a LaTeX-style `\make@ref` in an amsppt copy): Perl `Fatal:too_many_errors`, 101 errors; so math0205237.
+Fixed in Rust (AMSPPTRES): amsppt_sty.rs `\@bibfield` digests the field, in a group of its own, up to the next field's
+`\@end@bibfield`, and keeps it when it has ink (`\ifdim\wd\@ne>\z@`: a rule too); `\@fill@bibitem` prints the boxes
+(`\lx@amsppt@field`). math0610862 101 Errors and the Fatal → 2 (its copy's `\Refst`, `\subrefhead`), math0205237
+101 and the Fatal → 2 (2,138 words of references back), math0108062 62 → 2. A field's font switch (`\paper`'s
+`\it`) now holds inside it, as in its box: the period after a final `\paper` was italic. Repro amstex/amsppt_bibfield_is_digested; guard
+`perfect_kernel_batchamsppt::amsppt_heads_and_theorems` (OXIDIZED_DESIGN_DIVERGENCES #825).
 
 ## 1300. A class binding loads another binding as a file its real class never loads
 
@@ -22255,7 +22269,10 @@ argument's default read from the key-value list (`1=d`). Perl's xargs.sty.ltxml:
 pdflatex `Rdb Rfg Sie; Sij`; Perl and Rust before the fix `R1=db Rfg S2=ei; S2=ei[j]` (in a hyperref PDF string the
 inner command expanded with that text too). Separately, as for every xargs command (Perl and Rust): a later optional
 argument's peek skips spaces and does not put them back where no `[` follows, which `\xargs@ifnextchar` (xargs.sty:64-87)
-does — `\ry{i} \ry{i}[j]` prints `SieSij`, pdflatex `Sie Sij` (row R XARGSSPACE). Rust's binding makes `\cs␣` through `define_xargs`, as `\newcommandx`, with its
+does — `\ry{i} \ry{i}[j]` prints `SieSij`, pdflatex `Sie Sij`; fixed in Rust (ENCURL: xargs_sty.rs
+`XArgsReadOptional` for every optional of a command `\xargs@read` reads, guard
+`perfect_kernel_batchencurl::xargs_later_optional_puts_spaces_back`, repro macro-state/xargs_later_optional_keeps_spaces).
+Rust's binding makes `\cs␣` through `define_xargs`, as `\newcommandx`, with its
 internal `\\cs␣` (xargs_sty.rs). Repro sectioning-frontmatter/hyperref_pdfinfo_gobbles_testopt_and_let; guard
 `perfect_kernel_batchregfixo::hyperref_pdf_string_gobbles_testopt_and_let`.
 ## 1303. `\@testopt` does not skip spaces before its `[`
@@ -22351,6 +22368,79 @@ pdflatex URI `http://x.org/~y`; Perl href `http://x.org/ y` (Rust REGFIXN2 `http
 2605.19761, 2605.28243, 2605.29955. Repro package-bindings/hyperref_href_babel_tilde_in_footnote; guard
 `perfect_kernel_batchregfixv::href_tilde_in_a_footnote_under_babel`.
 
+## 1307. `\ProvidesPackage`/`\ProvidesClass` record the declared name, not the requested one
+
+latex.ltx:18471-18486 `\ProvidesPackage` stores the version under the REQUESTED file, `\ver@\@currname.\@currext` (and
+`\ver@\@currpkg@reqd`), and warns "You have requested package `<request>', but the package provides `<declared>'" when
+the two differ (`\ProvidesClass` is the same macro, "document class"). Perl's `\ProvidesPackage`/`\ProvidesClass`
+(latex_constructs.pool.ltxml:841-850) define `\ver@<declared>.sty`/`.cls` and warn nothing, so a file that declares
+another name marks that name loaded. Minimal trigger, with `mywrap.sty` = `\ProvidesPackage{foonobinding}[2020/01/01 v1]`:
+
+```tex
+\documentclass{article}
+\usepackage{mywrap}
+\makeatletter
+\edef\res{\@ifpackageloaded{foonobinding}{FOO-YES}{FOO-NO} \@ifpackageloaded{mywrap}{WRAP-YES}{WRAP-NO}}
+\makeatother
+\begin{document}\res\end{document}
+```
+
+pdflatex `FOO-NO WRAP-YES` and the warning; Perl `FOO-YES WRAP-YES`, no warning. The wrong mark makes a later
+`\usepackage{foonobinding}` a no-op where LaTeX reads the file. Fixed in Rust (`sect05.rs` `provides_file`,
+`content::provides_request`; the warning a Warning, maintainer ruling 2026-11-21): where our loader reads a
+`.sty`/`.cls` without making it the request (a binding's raw read of another file, a copy read in a binding's place),
+the request is the file read; an `\input` of a `.sty` answers the request of the load around it, as in TeX (outer.sty's
+`\input{inner.sty}` records inner's version under `\ver@outer.sty`); a binding's own `\ProvidesPackage` (outside any
+raw read) and a declaration with no request (a preamble `\input{foo.sty}`, OXIDIZED_DESIGN_DIVERGENCES #1131) keep
+Perl's declared name. Repro stand-in-copies/copy_route/requested_name; guard
+`perfect_kernel_batchcopyroute::provides_records_the_requested_name`.
+
+## 1308. The URL readers do not set babel's safe actives
+
+hyperref's `\hyper@normalise` (hyperref.sty:4604-4628) runs `\Hy@safe@activestrue` (:4627, defined :362 as
+`\csname @safe@activestrue\endcsname`) before it reads the URL, so a babel shorthand tokenized active before the reader
+(a URL in a `\footnote`'s argument) expands to `\normal@char<c>`, its own character (babel.def:1394-1400). Perl's
+`HyperVerbatim` (Base_ParameterTypes.pool.ltxml:217-231) and `\url`'s reader set nothing of the kind. Minimal trigger:
+
+```tex
+\documentclass{article}
+\usepackage[spanish]{babel}
+\usepackage{hyperref}
+\begin{document}
+A\footnote{\href{http://x.org/a"o}{s}}
+\end{document}
+```
+
+pdflatex URI `http://x.org/a"o`; Perl 59 Errors on the repro below and href `http://x.org/a:b;c!d?e.#21o1o#1111#2#21`
+(ngerman: `http://x.org/ö\thinspace`); Rust INT7b 7 Errors and `…e.\setbox\z@\hbox8…`. Fixed in Rust (ENCURL): both
+readers call `url_safe_actives` (misc.rs), and `HyperVerbatim` stringifies an active character whose meaning is not
+expandable (babel-german's native `"` dispatcher, babel_support_sty.rs), as `\url`'s reader does. Repros
+package-bindings/hyperref_url_babel_{spanish_shorthands,safe_actives}_in_footnote; guards
+`perfect_kernel_batchencurl::{url_readers_set_babel_safe_actives, href_german_shorthand_in_a_footnote_is_its_character}`.
+
+## 1309. `\inputencoding` leaves 0x1F and 0x7F unactivated
+
+inputenc.sty:82-85 `\@inpenc@loop`s `\^^A\^^H`, `\^^K\^^K`, `\^^N\^^_` and `\^^?\^^ff`: 1-8, 11, 14-31 and 127-255
+become `\@inpenc@undefined`, which the encoding's `.def` then redefines where it declares a character. Perl's
+`SetInputEncoding` (inputenc.sty.ltxml:48-51) loops over 0-8, 11, 14-30 and 128-255, so the unit separator and DEL
+keep their catcode and print as the font's glyph. Minimal trigger:
+
+```tex
+\documentclass{article}
+\usepackage[latin1]{inputenc}
+\begin{document}
+A^^_B^^?C
+\end{document}
+```
+
+pdflatex 2 Errors "Keyboard character used is undefined in inputencoding `latin1'", "ABC"; Perl and Rust before the fix
+"AØB¨C" (OT1's slots 0x1F and 0x7F; Perl errs on the format's active `^^_` under utf8). Fixed in Rust (ENCURL,
+inputenc_sty.rs `set_input_encoding`). 0 keeps Perl's activation: under a byte encoding an Error, where latex.ltx:22189's
+invalid `^^@` errs; under `[utf8]` utf8.def's binding resets it to other (utf8_def.rs, Perl's utf8.def.ltxml:24-26), so
+NUL prints OT1's "Γ" with no Error where pdflatex errs "Text line contains an invalid character" (pre-existing, Perl too).
+Repro unicode-catcodes/inputenc_loop_covers_us_and_del; guard
+`perfect_kernel_batchencurl::inputenc_activates_unit_separator_and_delete`.
+
 ## 1310. A display in a `p{}` cell renders its rows side by side
 
 In an inline context the XSLT writes a display's table as spans, its tbodies classless spans, which `LaTeXML.css`
@@ -22389,6 +22479,27 @@ Fixed in Rust: the labels end in `\lx@nobreakspace` (OXIDIZED_DESIGN_DIVERGENCES
 sectioning-frontmatter/default_{affiliation_label_tilde_redefined,email_label_tilde_redefined_used,date_keywords_labels_tilde_redefined};
 guard `perfect_kernel_batchmanfm::default_labels_survive_a_redefined_tilde`.
 
+## 1312. pdfTeX's `\pdffontname`, `\pdffontobjnum` and `\pdffontsize` expand to nothing
+
+pdfTeX.pool.ltxml:97-99 defines the three font queries as macros of one `Token` with an empty expansion; pdfTeX expands
+them to the font's PDF resource number, its object number and its size with `pt` (pdftex.web §1563, the `convert`
+cases at :11359-11369), so a number or a dimension is missing where a package reads one. Minimal trigger:
+
+```tex
+\documentclass{article}\begin{document}\count255=\pdffontobjnum\font\relax\the\count255
+\dimen0=\pdffontsize\font\relax\the\dimen0\end{document}
+```
+
+pdflatex prints 1 and 10.0pt; Perl (same host) warns "Missing number, treated as zero" and "Missing number
+(Dimension), treated as zero" and prints 0 and 0.0pt (Rust before the fix: the same). Reach: pdfbase.sty:520-526 keys a
+form font by `\pdffontobjnum\font`; microtype-pdftex.def:254 sets `\fontdimen6` from `\pdffontsize`. Fixed in Rust:
+`pdftex.rs` `pdf_font_feedback`, shared with LuaTeX's `\pdffeedback fontname`/`fontobjnum`/`fontsize` (which answered
+0), answers one positive number per TFM file for both numbers (pdfTeX shares a font's object among its sizes), counted
+in the order the fonts are first queried, not pdfTeX's internal font number for `\pdffontname` (article's cmr10: pdflatex 32, Rust 1), and the
+size as `print_scaled` writes it (OXIDIZED_DESIGN_DIVERGENCES #1081). Repros backend-persona/pdffont_feedback_numbers,
+luatex-profile/pdfextension_optional_space_font_feedback, the null font's Error
+backend-persona/pdffont_invalid_font_identifier; guard
+`perfect_kernel_batchpdfprim::batchpdfprim_pdftex_operand_readers`.
 ## 1313. Perl's `\lstinline` never runs `\lst@Init`/`\lst@DeInit`, so a hook a document adds to them is lost
 
 listings.sty.ltxml:54-68 `\lstinline` reads and outputs the body inside its own group; it never runs the
@@ -22404,6 +22515,44 @@ a document adds to either is dropped (or, as `\egroup`, never closes what it sho
 pdflatex prints "A x! B"; Perl drops the "!". Fixed in Rust (OXIDIZED_DESIGN_DIVERGENCES #1139): the binding runs the
 bracket. Witness 2411.07667 (realboxes' `\Colorbox{…}\bgroup\appto\lst@DeInit{\egroup}`, which Perl only escapes
 because its `\xpretocmd` fails); guard `perfect_kernel_batchlistinline::lstinline_runs_the_init_deinit_bracket`.
+## 1315. Perl's `\DeclareFixedFont` defines its command as `\relax`, so the fixed font is never selected
+
+latex_constructs.pool.ltxml:2714 `DefPrimitive('\DeclareFixedFont{}{}{}{}{}{}', sub { DefMacroI($_[1], undef,
+T_CS('\relax')) })`; latex.ltx:10307-10315 selects the font with `\usefont` at the given size and `\global\let`s the
+command to `\the\font`, a font identifier. Minimal trigger:
+
+```tex
+\documentclass{article}\DeclareFixedFont{\df}{OT1}{cmr}{bx}{n}{14pt}
+\begin{document}A {\df big} B \fontname\df.\end{document}
+```
+
+pdflatex sets "big" bold at 14pt and prints the font's name; Perl (same host) gives `<p>A big B fontname not
+available.</p>`, the style lost, and `\fontdimen`/`\hyphenchar` on `\df` raise "Missing font identifier". Witness
+1905.00282 (`\bigsf`, a 1.5cm sans-bold title, lost its size and weight). Fixed in Rust (OXIDIZED_DESIGN_DIVERGENCES
+#1081): `sect08.rs` follows latex.ltx; repro and guard `perfect_kernel_batchpdfprim::batchpdfprim_pdftex_operand_readers`.
+
+## 1316. Perl's math `\phantom` keeps only its size, so a phantom alone in a slot or at a row's edge renders as nothing
+
+math_common.pool.ltxml:645-690 makes a math `\phantom`/`\hphantom`/`\vphantom` an empty `XMHint` with the argument's
+size; MathParser.pm:417-491 `filter_hints` turns it into a neighbour's padding, which Post/MathML.pm:1229-1260 spaces only
+between siblings. Minimal trigger:
+
+```tex
+\documentclass{article}
+\begin{document}
+$\sqrt{\phantom{x}}$ and $\phantom{x}$
+\end{document}
+```
+
+pdflatex sets an empty radical as wide as an x, and an x-wide blank; Perl (same host) gives
+`<msqrt><mi></mi></msqrt>` and no formula for the second (TeX_Math.pool.ltxml:197-201 unwraps a Math of hints to
+spaces). Witness 2603.21852. `\mathstrut` (math_common.pool.ltxml:690) is an empty hint of no size at all, where
+latex.ltx:15602 makes it `\vphantom(`: `$\sqrt{\mathstrut a}$` gives `<msqrt><mi>a</mi></msqrt>`. Between two items
+a phantom keeps only its width: `$\left(\vphantom{\int}x\right)$` gives `<mrow><mo>(</mo><mi>x</mi><mo>)</mo></mrow>`, the
+fences no taller than x. Fixed in Rust (OXIDIZED_DESIGN_DIVERGENCES #1141): the hint keeps its argument and renders
+`<mphantom>` where it stands, `\mathstrut` is `\vphantom(`; guards `perfect_kernel_batchphantom::{phantom_alone_in_a_slot_is_its_presentation,
+mathstrut_is_a_vphantom_of_a_parenthesis, phantom_between_items_in_a_row_is_its_sibling}`.
+
 ## 1317. Perl's titlesec formats outlive a later `\@startsection` definition of their command
 
 titlesec.sty.ltxml:42-57 stores a `\titleformat` under the command's name, so it applies after a later
@@ -22441,6 +22590,65 @@ token", 1 `<variable>`) and prints "??" with the undefined names' ERROR elements
 Fixed in Rust (OXIDIZED_DESIGN_DIVERGENCES #1144); witnesses 1602.00476, 2409.11413, 2505.14566; guard
 `perfect_kernel_batchvrefclev::cleveref_vref_with_varioref`.
 
+## 1319. Perl's acmart `teaserfigure` stands where it is written, ahead of the title
+
+acmart.cls.ltxml:165-171 builds the teaser as a figure at its source position; acmart.cls:2201-2203 only stores the
+body, and `\maketitle` prints it after the authors and before the abstract (:2240 `\@mkteasers`, :2331). Minimal
+trigger:
+
+```tex
+\documentclass[sigconf,nonacm]{acmart}
+\begin{document}\title{T}\author{A}\affiliation{\institution{U}\country{X}}
+\begin{abstract}Abs.\end{abstract}
+\begin{teaserfigure}\caption{Teaser}\end{teaserfigure}
+\maketitle
+\end{document}
+```
+
+pdflatex prints T, A, "Figure 1: Teaser", the abstract; Perl 0.8.8 (same host, `--nocomments`) gives the figure first,
+then the title, creator and abstract. Fixed in Rust (OXIDIZED_DESIGN_DIVERGENCES #1146); witness 2606.22880; guard
+`perfect_kernel_batchacmteaser::acmart_teaserfigure_stands_where_maketitle_prints_it`.
+
+## 1320. Perl nests the back matter inside the last `\part`
+
+book.cls.ltxml:121 `DefPrimitive('\backmatter', undef)` (amsbook.cls.ltxml:56 alike; svmult.cls.ltxml inherits it) closes
+nothing, so the back-matter chapters, the bibliography (`BACKMATTER_ELEMENT` `ltx:chapter`,
+latex_constructs.pool.ltxml:3935-3947 `adjustBackmatterElement`) and the index are inserted inside the open
+`ltx:part`. In TeX `\backmatter` (book.cls:292-299) belongs to no part: the running heads leave the part, and the
+contents list the back-matter chapters after it. Minimal trigger:
+
+```tex
+\documentclass{book}
+\begin{document}
+\part{A}\chapter{x}X.
+\part{B}\chapter{y}Y.
+\backmatter
+\chapter{Afterword}W.
+\begin{thebibliography}{9}\bibitem{k} K.\end{thebibliography}
+\end{document}
+```
+
+Perl (same host, `latexmlc --nocomments`): `<part xml:id="Pt2">` holds `Ch2`, "Chapter 3 Afterword" and the
+`ltx:bibliography`; split, `bib.html`'s title is "Bibliography ‣ Part II B" and only Part II's pages link it. Fixed in
+Rust (OXIDIZED_DESIGN_DIVERGENCES #1147): the bindings' `\backmatter` closes the part and chapter. Guard
+`perfect_kernel_batchbackmatter::book_backmatter_closes_the_last_part`.
+
+## 1321. Perl sizes `\mathchoice` as the sum of its four branches
+
+TeX_Math.pool.ltxml:934-942 digests all four arguments (as TeX does) but gives the constructor no sizer, so its box is
+measured with every branch in it; TeX keeps only the current style's (tex.web §731). Minimal trigger:
+
+```tex
+\documentclass{article}
+\begin{document}
+\setbox0\hbox{$\mathchoice{x}{x}{x}{x}$}\the\wd0
+\end{document}
+```
+
+pdflatex: 5.71527pt; Perl (same host): 22.86108pt. Latent in Perl's own bindings (its xy binding never measures a node);
+an xy-pic node or a numprint phantom holding one is too wide. Fixed in Rust (OXIDIZED_DESIGN_DIVERGENCES #1152). Guard
+`perfect_kernel_batchregtaila::mathchoice_sizes_only_its_style_branch`.
+
 ## 1322. Perl's amsmath templates drop the empty Ord before a right-hand alignment cell
 
 amsmath.sty sets `$\displaystyle{{}##}$` for the right cell of each `{align}`/`{alignat}`/`{flalign}` pair
@@ -22459,6 +22667,105 @@ pdflatex sets "+c" with \medmuskip on both sides of the `+`; Perl 0.8.8 (same ho
 guard
 `perfect_kernel_batchfix991::continuation_sign_after_amsmath_s_empty_ord_is_binary`.
 
+## 1323. Perl keeps the braces of a braced file name
+
+latex_constructs.pool.ltxml:4233 `\lx@latex@input` (`Input(Expand($_[1]))`) and :4246-4252 `\include` (`ToString($path)`)
+take the argument as written, so `\include{{./x}}` asks for a file named `{./x}`. latex.ltx reads every file name
+through `\@firstofone#1` (:9654 `\set@curr@file`, :19745-19747 `\@kernel@make@file@csname`), which strips the braces
+of a leading group; Duke's dissertation template writes `\include{{./Chapter1/introduction}}`. Minimal trigger
+(`x.tex` beside it):
+
+```tex
+\documentclass{article}
+\begin{document}
+\include{{./x}} \input{{./x}}
+\end{document}
+```
+
+pdflatex reads `x.tex` twice; Perl 0.8.8 (same host) gives two `Error:missing_file:{./x}`; the Rust port gave one
+silent "No file {./x}.tex." (the chapter dropped) and one `missing_file`. Fixed in Rust:
+`gullet::expand_as_file_name`, read by `\input`, `\include`, `\IfFileExists`, `\InputIfFileExists` and catchfile;
+`\includeonly` strips each entry with the string helper `strip_leading_group` (sect11.rs). Witnesses 2406.05605, 2408.05715, 2309.07288; guard
+`perfect_kernel_batchregtailb::braced_file_name_group_is_read_without_its_braces`.
+
+## 1324. Perl's amsgen defines `\RifM@` for `\RIfM@`
+
+amsgen.sty.ltxml:35 `DefMacroI('\RifM@', undef, '\relax\ifmmode')` misspells amsgen.sty:49 `\def\RIfM@{\relax\ifmmode}`,
+so a document or package calling the AMS math test finds it undefined and its `\else`/`\fi` stray. Minimal trigger:
+
+```tex
+\documentclass{article}
+\usepackage{amsmath}
+\makeatletter\def\X{\RIfM@ m\else t\fi}\makeatother
+\begin{document}\X\ $\X$\end{document}
+```
+
+pdflatex prints "t m"; Perl 0.8.8 (same host): 5 errors (`\RIfM@` undefined, two stray `\else`, two stray `\fi`).
+Fixed in Rust: amsgen_sty.rs defines both names. Witness 1701.06055 (its `\QED` box: 101 errors and a Fatal); guard
+`perfect_kernel_batchregtailb::amsgen_defines_rifm`.
+
+## 1325. Perl's list label that is the author's own `\fnum@<counter>` expands into itself
+
+latex_constructs.pool.ltxml:1650 `\list` defines `\fnum@<\@listctr>` as the list's label `#1` for the item tags (and
+:1391 an `\item[…]`'s as `\makelabel{<tag>}`). When the label is the author's own `\fnum@<counter>`, as in a list of
+figure captions, the new definition calls itself. LaTeX typesets the label with `\fnum@` untouched (latex.ltx `\@item`).
+Minimal trigger:
+
+```tex
+\documentclass{article}
+\makeatletter\newcounter{fc}\def\fnum@fc{{\bfseries Fig. \thefc:}}
+\def\fc{\list{\fnum@fc}{\usecounter{fc}}}\def\endfc{\endlist}\makeatother
+\begin{document}\begin{fc}\item Text.\end{fc}\end{document}
+```
+
+pdflatex prints "Fig. 1: Text."; Perl 0.8.8 (same host): `Error:recursion:\fnum@fc ... expands into itself!` (and an
+`\item[\fnum@fc]` runs to the timeout); the Rust port looped to `Fatal:Timeout:Recursion`. Fixed in Rust:
+`counter::dialect::define_item_fnum` keeps the author's meaning as `\lx@author@fnum@<counter>` and the label calls it.
+Witness cond-mat9505034; guard `perfect_kernel_batchregtailb::list_label_is_the_authors_fnum`.
+
+## 1326. Perl's siunitx `S` cell reads `\pm` as the picometre
+
+siunitx.sty.ltxml:1401-1405 `\lx@si@column@prep` enables the unit macros for every `S` and `s` cell, and siunitx's
+abbreviation `\pm` is `\pico\metre` (siunitx.sty:8279, a unit only inside a unit argument); the number parse meets the
+unit, not the uncertainty sign. Minimal trigger:
+
+```tex
+\documentclass{article}
+\usepackage{siunitx}
+\begin{document}
+\begin{tabular}{S}
+1.2 \pm 0.3 \\
+\pm 0.5 \\
+\end{tabular}
+\end{document}
+```
+
+pdflatex: "1.2(3)", "±0.5"; Perl (same host): "1.2 p m 0.3" (only "1.2" a formula) and "p m 0.5", with a Warning
+`\mathrm should only appear in math mode` per letter. Fixed in Rust:
+`\lx@SI@column@parse` lets the `input-protect-tokens` be themselves again before reading the cell, as `\num` does
+(siunitx_sty.rs `six_protect_input_tokens`). Guard `perfect_kernel_batchregtaila::siunitx_s_cell_plus_minus_is_the_sign`
+(repro `package-bindings/siunitx_s_cell_plus_minus`).
+
+## 1327. Perl sizes a phantom among siblings by its width alone; `\hphantom` keeps its argument's height
+
+Font.pm:773 `split_words` treats every `isSpace` box as inter-word space and counts only its width, and
+math_common.pool.ltxml:644-687 marks `\phantom`, `\vphantom` and `\hphantom` `isSpace`. A phantom beside other material
+so adds no height or depth, though latex.ltx's `\finph@nt` makes it a box with the argument's height and depth; and
+`\lx@math@hphantom`/`\lx@text@hphantom` take the argument's height and depth, which `\hphantom` drops (`\ifv@` false).
+Minimal trigger:
+
+```tex
+\documentclass{article}
+\begin{document}
+\setbox0\hbox{$a\phantom{l}$}\the\ht0\ \setbox0\hbox{x\vphantom{(} y}\the\ht0
+\end{document}
+```
+
+pdflatex prints "6.94444pt 7.5pt"; Perl 0.8.8 (same host) and the Rust port before the fix: "4.30554pt 4.30554pt".
+Fixed in Rust (OXIDIZED_DESIGN_DIVERGENCES #1155): a space-like box with height or depth is sized in its word, and
+`\hphantom` has its argument's width alone. Witnesses 1210.5701 (xy's `*[o]{\phantom{s}}`: "Dimension too large"), 2503.14426;
+guards `perfect_kernel_batchregtailc::{phantom_keeps_its_height_among_siblings, xy_circled_phantom_object_converts}`.
+
 ## 1329. Perl's `pathname_is_contained` counts the base's parent as contained
 
 `Util/Pathname.pm` L179-186 tests the relative path against `^\.\.(?:/|SEP)`, so a bare `..` (the pathname is the
@@ -22472,6 +22779,21 @@ latexmlc --format=html5 --sitedirectory=sub --dest=index.html t.tex
 Perl 0.8.8 (same host) converts and writes `index.html` beside `sub/`; `--sitedirectory=../children` (a sibling) is
 Fatal ("The destination directory (.) must be within the siteDirectory"). Fixed in Rust (OXIDIZED_DESIGN_DIVERGENCES
 #1157): `pathname::is_contained` refuses `..` too; guard `pathname::tests::is_contained_is_underneath_only`.
+
+The function serves every containment check Perl makes (`Post.pm` L704, `Post/Graphics.pm` L298, `Post/XSLT.pm`
+L115, `LaTeXML.pm` L630); a bare `..` slips through where the tested path is a directory: the destination directory,
+which `new_internal` tests again for every split page. Under `--splitnaming=label`, `\label{../esc}` on a page leaves
+the site by one level unchecked:
+
+```sh
+# t.tex: \section{A}\label{../esc} A. \section{B}\label{b} B.
+latexmlc --splitat=section --splitnaming=label --format=html5 --dest=out/index.html t.tex
+```
+
+Perl 0.8.8 (same host, 2026-11-25) writes `esc.html` beside `out/` (the site directory, by default `out`) with no
+message, and `\label{../../esc}` is Fatal ("The destination directory (out/../..) must be within the siteDirectory
+(out)"). Rust names such a page inside the destination with an Error (OXIDIZED_DESIGN_DIVERGENCES #1164); guard
+`split_nav_relations::split_label_names_stay_in_the_destination`.
 
 ## 1330. Perl documents `--nonumbersections` as unnumbering titles and references; its code changes only the references
 
@@ -22507,30 +22829,6 @@ exits 0 with `Status:conversion:0` and writes the raw, unstyled LaTeXML XML (no 
 the croak is only in the log. Rust rejects a bad value as a usage error before converting (exit 2;
 OXIDIZED_DESIGN_DIVERGENCES #1158). To be offered upstream.
 
-## 1320. Perl nests the back matter inside the last `\part`
-
-book.cls.ltxml:121 `DefPrimitive('\backmatter', undef)` (amsbook.cls.ltxml:56 alike; svmult.cls.ltxml inherits it) closes
-nothing, so the back-matter chapters, the bibliography (`BACKMATTER_ELEMENT` `ltx:chapter`,
-latex_constructs.pool.ltxml:3935-3947 `adjustBackmatterElement`) and the index are inserted inside the open
-`ltx:part`. In TeX `\backmatter` (book.cls:292-299) belongs to no part: the running heads leave the part, and the
-contents list the back-matter chapters after it. Minimal trigger:
-
-```tex
-\documentclass{book}
-\begin{document}
-\part{A}\chapter{x}X.
-\part{B}\chapter{y}Y.
-\backmatter
-\chapter{Afterword}W.
-\begin{thebibliography}{9}\bibitem{k} K.\end{thebibliography}
-\end{document}
-```
-
-Perl (same host, `latexmlc --nocomments`): `<part xml:id="Pt2">` holds `Ch2`, "Chapter 3 Afterword" and the
-`ltx:bibliography`; split, `bib.html`'s title is "Bibliography ‣ Part II B" and only Part II's pages link it. Fixed in
-Rust (OXIDIZED_DESIGN_DIVERGENCES #1147): the bindings' `\backmatter` closes the part and chapter. Guard
-`perfect_kernel_batchbackmatter::book_backmatter_closes_the_last_part`.
-
 ## 1332. Perl splits an apalike natbib label at its trailing digits: "(Maes,, 1995)"
 
 natbib.sty:811-813 `\NAT@bare` hands a `\bibitem` label with no `(year)` to `\NAT@apalk#1, #2, #3\@nil#4`
@@ -22552,6 +22850,32 @@ pdflatex (2 passes) prints "(Maes, 1995)" and "Maes (1995)"; Perl (same host) an
 #1161). Witnesses 2505.11584 (apalike.bst, 37 citations), 2605.20003 (a braced `(`), 2605.02429 (a braced `(` in
 numbers mode: the label spilled into the entry); guards
 `perfect_kernel_batchnatbib::{natbib_apalike_label_splits_at_comma, natbib_citename_label_splits_at_comma}`.
+
+## 1333. Perl's longtable gives a discarded `\endhead`'s caption to the foot: "Table 1: Main title (continued)" twice
+
+longtable.sty sets `\endfirsthead` on the first page, `\endhead` on the others, `\endfoot` on all but the last and
+`\endlastfoot` on the last (longtable.sty:239, :506); HTML has one page, the first and the last. Perl's
+`\lx@longtable@grab` (longtable.sty.ltxml:101-120) keeps the first head's and the last foot's rows, but a group it
+discards (a `\endhead` after `\endfirsthead`, a `\endfoot` after `\endlastfoot`) leaves its caption in
+`LONGTABLE_CAPTIONS`, and the next group grabbed, a foot, takes it as its own. Minimal trigger:
+
+```tex
+\documentclass{article}\usepackage{longtable}\begin{document}\begin{longtable}{cc}
+\caption{Main title}\\ A & B\\ \endfirsthead
+\caption[]{Main title (continued)}\\ A & B\\ \endhead
+\multicolumn{2}{r}{Continued on next page}\\ \endfoot
+\endlastfoot
+1 & 2\\ \end{longtable}\end{document}
+```
+
+pdflatex prints "Table 1: Main title" once on its one page; Perl (same host) and the Rust port before the fix add a
+foot caption "Table 1: Main title (continued)"; a `\endfoot` after a captioned `\endlastfoot` put its caption at the
+head. Fixed in Rust (`longtable_sty.rs` `\lx@longtable@grab`): every grab takes the captions since the previous one,
+the first head's and the last foot's win, and another group's caption fills in only where its part has none (a
+caption printed on the other pages only, kept as Perl keeps it). The Rust port also read a head as not yet grabbed when
+its rows were empty (a first head of its caption alone, the caption row dropped, OD #103), where Perl tests
+`LONGTABLE_HEAD` set. Synthetic (row R LTCAPDUP); guard
+`perfect_kernel_batchga5::batchga5_meaning_rows` row `longtable_continued_caption_stays_out_of_the_foot`.
 
 ## 1334. Perl's siteDirectory check refuses a site directory named through a symbolic link
 
@@ -22577,6 +22901,26 @@ The same mix renamed an image the site keeps at its own path (`pic.png` became `
 which compare page links and image references with the run without a link; on macOS every ancestor row of the
 guard takes this path). Stylesheet URLs from such a site are still spelled through the link (`../../link/LaTeXML.css`,
 rc1 alike): row R PATHFAMILY.
+
+## 1335. Perl reads `\item[label]` in `{thebibliography}` as an unlabelled `\bibitem`: the label printed twice
+
+latex.ltx's `\@item[#1]` prints `\makelabel{#1}` as the item's label and steps no counter (only `\@noitemargtrue` does);
+`thebibliography` is a `\list`, so an `\item[label]` there is an entry labelled as written (asl.cls:5658 `\@bib@item`,
+backref users' `\item[\@biblabel{1}]`). Perl's `\item@in@bibliography` = `\save@bibitem{}`
+(latex_constructs.pool.ltxml:4069) ignores the bracket: the entry takes the next number as its tag, `[label]` stays at
+the head of its text, and every later entry's number is one too high for each labelled `\item` before it. Minimal
+trigger:
+
+```tex
+\documentclass{article}\begin{document}See \cite{k}.
+\begin{thebibliography}{9}\item[{[A1]}] First.\item Second.\bibitem{k} Third.\end{thebibliography}\end{document}
+```
+
+pdflatex prints "See [2]. [A1] First. [1] Second. [2] Third."; Perl 0.8.8 (same host) and the Rust port before the fix
+"See [3]. [1] [[A1]] First. [2] Second. [3] Third.". Fixed in Rust (sect11.rs `\item@in@bibliography`: `\@ifnextchar[`
+as latex.ltx's `\item`, then `\lx@bibitem@item`, whose tags are Perl's for any list's `\item[label]`,
+latex_constructs.pool.ltxml:1380-1395: `\makelabel{label}`, no refnum, `RefStepID`). Witnesses 1005.4193, 0705.0395
+(asl.cls), 1211.3435 (backref); guard `perfect_kernel_batchga1::ROWS` row `item_label_in_thebibliography_is_the_entry_tag`.
 
 ## 1336. Perl accepts a LaTeX argument count outside 0 to 9 without an error
 
@@ -22604,3 +22948,377 @@ own count, post-merge RED `package-bindings/xargs_argument_count_unparsed_red.te
 Repros
 `tools/perfect_kernel/repros/macro-state/newcommand_{negative_argument_count,argument_count_above_nine,nine_arguments}.tex`
 and `argument_count_out_of_range_every_declarator.tex`; guard rows in `error_boundary::perfect_kernel_error_boundary`.
+
+## 1337. Perl's `\subjclass` names the 1991 edition by default, or the year an earlier call gave
+
+ams_support.sty.ltxml:131-136 defaults `\@subjclassyear` to `1991` and `\xdef`s it to each call's year, so a call
+without a year names 1991, or the edition of the call before it. amsart.cls:555-563 (amsproc.cls:533, amsbook.cls:503
+alike) is `\newcommand*\subjclass[2][2020]`: a call without a year names the 2020 edition (:787-789), at each call;
+`\maketitle` prints the `\subjclassname` in force then (:657, :832).
+Minimal trigger:
+
+```latex
+\documentclass{amsart}
+\begin{document}
+\title{T}\author{A. Author}
+\subjclass[2000]{Primary 05C10}
+\subjclass{Primary 31B05}
+\maketitle
+\end{document}
+```
+
+pdflatex (TL 2025): "2020 Mathematics Subject Classification. Primary 31B05." Perl (same host): both classifications
+of scheme and name "2000 Mathematics Subject Classification"; with the yearless call alone, "1991 Mathematics Subject
+Classification". Fixed in Rust under the AMS classes (`ams_support_sty.rs` `amsart_class_internals`: the default
+edition 2020, `\lx@ams@subjclass@edition`); under other classes the binding keeps Perl's default. Repros
+`tools/perfect_kernel/repros/sectioning-frontmatter/amsart_subjclass_without_a_year_names_the_class_edition.tex`,
+`amsart_subjclassname_renewed_after_subjclass.tex` (0811.1789), `amsart_document_subjclass_copy_default_edition.tex`;
+guard
+`perfect_kernel_batchthmedpsres::thmedpsres_rows`.
+
+## 1338. Perl recurses without end on an `\item[…]` label that steps its own list's counter
+
+RefStepItemCounter (latex_constructs.pool.ltxml:1370-1397) digests an `\item[<label>]`'s tags with
+`\fnum@<counter>` defined as `\makelabel{<label>}`; a `\refstepcounter{\@listctr}` inside the label makes the tags of
+the same counter (Package.pm:756-781 `RefStepCounter`), which read `\fnum@<counter>` and so the label again. TeX
+typesets the label once. Minimal trigger:
+
+```latex
+\documentclass{article}
+\begin{document}
+\begin{enumerate}
+\item[\refstepcounter{enumi}X)] One.
+\end{enumerate}
+\end{document}
+```
+
+pdflatex: "X) One." Perl (same host): `Fatal:perl:deep_recursion`. Fixed in Rust: a step inside the digestion of its
+own type's tags makes no tags (`counter/dialect.rs` `making_tags`); witness 1704.06431 (a `\mylabel` macro in
+`\item[…]`, `Fatal:Stomach:Recursion` before). Repro
+`tools/perfect_kernel/repros/lists/item_label_refsteps_its_own_counter.tex`; guard
+`perfect_kernel_batchthmedpsres::thmedpsres_rows`.
+
+## 1339. Perl's thmtools leaves thm-listof's filters undefined, and `\listoftheorems[ignoreall]` lists the contents
+
+thmtools.sty loads thm-listof.sty, which defines `\showtheorems`, `\ignoretheorems`, `\onlynamedtheorems` and
+`\setlisttheoremstyle` (thm-listof.sty:78-87, :165-184). thmtools.sty.ltxml defines none of them and reads only the
+`ignoreall` and `show` keys of `\listoftheorems`; with `ignoreall` alone its `lists` is empty, and CrossRef.pm:221-225
+then lists the table of contents. Minimal trigger:
+
+```latex
+\documentclass{article}
+\usepackage{amsthm,thmtools}
+\newtheorem{theorem}{Theorem}
+\ignoretheorems{theorem}
+\begin{document}
+\listoftheorems[ignoreall]
+\section{Sec}
+\begin{theorem}T\end{theorem}
+\end{document}
+```
+
+pdflatex: an empty "List of Theorems". Perl (same host): `Error:undefined:\ignoretheorems`, and the list holds
+"1 Sec". Fixed in Rust (`thmtools_sty.rs`: thm-listof's commands and keys, `listed_theorems`); witness 2408.09583
+(`\listoftheorems[ignoreall, show={model}]`). `\onlynamedtheorems` is read but lists every theorem of the set, with a
+Warning: a theorem's `inlist` does not record its name (RED
+`tools/perfect_kernel/repros/package-bindings/thmtools_onlynamedtheorems_lists_named_only_red.tex`). Repro
+`package-bindings/thmtools_listoftheorems_filters.tex`; guard `perfect_kernel_batchthmedpsres::thmedpsres_rows`.
+
+## 1340. Perl sets an `\halign` in a picture's text as SVG matrix groups LaTeXML content cannot hold
+
+Inside a picture `installPGFCommands` lets `\halign` to `\lxSVG@halign` (pgfsys-latexml.def.ltxml:52-59) and never
+undoes it, so a node's text or formula sets its `\halign` with `openTikzAlignment` (:952-974), opening `svg:g` groups in
+LaTeXML content: a `\vtop{…\halign…}` (ytableau.sty:190-206, a plain `\halign`), an `\ooalign` or `\oalign`
+(latex.ltx:632-635, an `\halign` in a `\vtop`). `insertBlock` (TeX_Box.pool.ltxml:513-517) finds no block candidate for
+the `\vtop`'s capture and renames it `ltx:block`, where `svg:g` is not allowed. Minimal trigger:
+
+```latex
+\documentclass{article}
+\usepackage{tikz}
+\begin{document}
+\begin{tikzpicture}
+\node {$x_{\vtop{\halign{#\cr a\cr b\cr}}}$};
+\end{tikzpicture}
+\end{document}
+```
+
+pdflatex: 0 errors, x subscripted by the two-row alignment. Perl (same host): 1 Error (`<svg:g> isn't allowed in
+<ltx:block>`), 1 Warning (no block-like candidate in `ltx:XMText`); an `\ooalign` symbol in a tikz-cd label 1 Error; the
+same `\vtop` after `\pgftext`, in a node, its label and pin, an edge node and a node part 6 Errors. Fixed in Rust:
+`\pgfinterruptpicture`, which every route of text out of a picture opens (pgfcorescopes.code.tex:742-759), gives
+`\halign` back (`\lxSVG@uninstallcommands`), while tikz's `align=` lines and pgf matrices keep the SVG matrix
+(OXIDIZED_DESIGN_DIVERGENCES #1167). Perl accepts the same change; no upstream patch (DG 2026-11-25). Repros
+graphics-tikz/halign_in_node_math_is_an_array, ooalign_in_a_tikzcd_label_is_an_alignment,
+halign_on_every_route_out_of_a_picture; guard
+`perfect_kernel_batchhalignint::text_leaving_a_picture_sets_halign_as_tex`.
+
+## 1341. Perl's `\subjclass` keeps a `\subjclassname` renewed before it, and names an unknown edition
+
+ams_support.sty.ltxml:133-137 makes `\subjclassname` `\textup{\@subjclassyear} …` and `\subjclass` only `\xdef`s the
+year, so a `\subjclassname` the document renewed before the call is printed, and an unknown year is named. amsart.cls:
+555-563 (amsproc.cls:533, amsbook.cls:503 alike) lets `\subjclassname` be `\subjclassname@<edition>` at each call, or,
+that being undefined (`\subjclass[]`, an unknown year), warns "Unknown edition (…) of Mathematics Subject
+Classification" and leaves it. Minimal trigger:
+
+```latex
+\documentclass{amsart}
+\renewcommand{\subjclassname}{\textup{2010} Mathematics Subject Classification}
+\begin{document}
+\title{T}\author{A}
+\subjclass{Primary 11A}
+\maketitle
+\end{document}
+```
+
+pdflatex (TL 2025): "2020 Mathematics Subject Classification. Primary 11A." Perl (same host): name "2010 Mathematics
+Subject Classification", scheme 1991; `\subjclass[1985]` gives name and scheme "1985 …" and no Warning. Witnesses
+1501.02464 and 2503.20773, whose arXiv PDFs print the class's default, not the renewal; 1001.1600 and 1601.08172
+(`\subjclass[]` after a renewal, which the class prints, with its Warning). Fixed in Rust under the AMS classes
+(`ams_support_sty.rs` `amsart_class_internals`, `\lx@ams@subjclass@setname`); a renewal after the call is still the
+name `\maketitle` prints (0811.1789); the discarded renewal is the edition's evidence where the codes fit it
+(OXIDIZED_DESIGN_DIVERGENCES #1168: 1501.02464 → 2010, 2503.20773 → 2000). Repros
+`tools/perfect_kernel/repros/sectioning-frontmatter/` `amsart_subjclassname_renewed_before_subjclass.tex`,
+`amsart_subjclass_year_over_a_renewed_name.tex`, `amsart_subjclass_empty_edition_warns_and_keeps_the_name.tex`,
+`amsart_subjclass_unknown_edition_warns_and_keeps_the_name.tex`; guard `perfect_kernel_batchthmedpsres::thmedpsres_rows`.
+
+## 1342. Perl ends a body at any `\relax` when its end command is `\let` to `\relax`
+
+Stomach.pm:124 (`digestUntil`) stops at `Equals($token, $terminal)`, and Common/Object.pm:99-103 compares two tokens by
+their meanings (`lookupMeaning`), so a terminal that is `\let` to `\relax` matches every `\relax` in the body. amsppt
+does exactly that (amsppt.sty.ltxml:235 `Let('\enddemo', '\relax')`, and `\endproclaim` alike): `\quad`, whose body
+is `\hskip 1em\relax`, ends a `\demo`. Minimal trigger:
+
+```latex
+\input amstex
+\documentstyle{amsppt}
+\document
+\demo{Outer}\demo{Claim 20} $a=1$\quad $(b=2).$\enddemo \demo{Claim 21} Same.\enddemo
+\enddocument
+```
+
+Perl (same host): Claim 20 ends at `\quad`, so `$(b=2).$` falls into Outer and Claim 20's own `\enddemo` closes Outer;
+Claim 21 lands outside it. Rust (`amsppt_sty.rs`, `DigestUntil:\enddemo` on the token itself): Claim 20 keeps
+`$(b=2).$`, and Claim 21 nests in the unclosed Outer, as the source has it. Witness alg-geom9502009 (an unclosed
+`\demo{Proofs of the Claims}` before 48 claim proofs: Perl nests 19 where the source opens 49; the cut falls at a
+`\quad` in Claim 20, line 1372). The same meaning comparison is why Perl ends a `\let` alias such as
+`\let\endpro=\endproclaim` (1403.0435), which Rust does not (LONG_TAIL AMSPR): a fix that compares by meaning must
+first give `\enddemo`/`\endproclaim` definitions of their own. Found by Gemini (AMSPR.1), checked on the trigger.
+
+## 1344. Perl's amsppt `\subheading` reads to `\endsubheading` unless a `{` follows
+
+amsppt.sty.ltxml:125-133 dispatches `\subheading` on the next token: a `{` reads one argument, anything else
+`Until:\endsubheading`, a delimiter amsppt never defines, so the read runs to the end of the file. amsppt.sty:563-569
+peeks (`\FN@`, no space skipped) for an optional `\nofrills` and then takes ONE undelimited argument
+(`\subheading@#1#2{\subhead#1#2\endsubhead}`), as amstex prints it. Minimal trigger:
+
+```latex
+\input amstex
+\documentstyle{amsppt}
+\document
+\subheading\nofrills{Intro}
+Body one.
+\subheading 1 {\bf Second}.
+\subheading {Third}
+Body three.
+\enddocument
+```
+
+amstex (TL 2025): 0 errors, "IntroBody one. 1. Second. Third. Body three." (the title "1"; "Second." is body text).
+Perl (same host): 2 errors (the missing `\endsubheading`), the first two subsections untitled, "Intro" and "1" in
+their bodies, the third titled. Witnesses alg-geom9709005, 1412.5856, dg-ga9711007, math0404023, math9201259,
+math9201265, math9202206, math9204224, math9207209, math9808069. Fixed in Rust (`amsppt_sty.rs` `\subheading`,
+`\subheading@`); repro `tools/perfect_kernel/repros/amstex/amsppt_subheading_reads_one_argument.tex`; guard
+`perfect_kernel_batcheofbind::eofbind_rows`.
+
+## 1345. Perl's deluxetable keeps `\tablecomments`/`\tablerefs` outside a deluxetable for the next one
+
+deluxetable.sty.ltxml:112-123 always appends `\tablecomments` and `\tablerefs` to `\tblnote@list`, which only a
+deluxetable's end prints (`\spew@tblnotes`). Each class prints them elsewhere too: AASTeX 5 (aastex.cls 5.x:1228-1229)
+and the standalone deluxetable.sty (:105-106) at the end of every `{table}`/`{table*}` (`\prepdef\endtable
+{\spew@tblnotes}`), wherever in it or before it they stand; emulateapj (:1569-1570) and AASTeX 6+ (aastex62.cls:5094
+of 2002.07183, aastex631.cls:5379 of 2409.15669, aastex701.cls:11964-11972) where they stand, keeping them for the end
+only inside a deluxetable (emulateapj.cls:1437-1438, :1471-1472, :1501-1502). So a note in a plain `{table}` is lost
+with no message, or printed in the next deluxetable, before that table's own. Minimal trigger:
+
+```latex
+\documentclass{emulateapj}
+\begin{document}
+\begin{table}
+\caption{Models}
+\begin{tabular}{ll} A & B \\ \end{tabular}
+\tablecomments{Parameters fixed are marked with an asterisk.}
+\end{table}
+Text after.
+\end{document}
+```
+
+pdflatex (TL 2025): 0 errors, "TABLE 1 Models / A B / Note. — Parameters fixed are marked with an asterisk.". Perl
+(same host): 0 errors, 0 warnings, the note gone. Witnesses 1310.5776 (ar5iv #637), 0704.2079, 0910.4381, 1109.0204;
+AASTeX 5 1412.3469, 1505.03262, astro-ph0702360; deluxetable.sty 2304.00099, 1501.03765. Fixed in Rust
+(`deluxetable_sty.rs`: `\tablecomments`/`\tablerefs` append, and the `{table}`/`{table*}` end prints the list,
+`@environment@table@atend`; `\lx@deluxe@inplacetrue`, set by `emulateapj_cls.rs` and AASTeX 6+ in `aastex_cls.rs`,
+prints them in place outside a deluxetable); repros
+`tools/perfect_kernel/repros/class-bindings/emulateapj_tablecomments_{in_a_plain_table,do_not_leak}.tex`,
+`aastex_tablecomments_{at_the_table_end,in_running_text}.tex`, `deluxetable_sty_tablecomments_at_the_table_end.tex`;
+guard `perfect_kernel_batch68y::tablecomments_print_where_each_class_prints_them`. Inside a deluxetable emulateapj's
+`\gdef` replaces an earlier note and prints the references first; both Perl and Rust append in source order (RED
+`emulateapj_deluxetable_notes_order_red`).
+
+## 1346. Perl writes `\vskip`, `\kern` and `\par` in an attribute value as their TeX spelling
+
+`Document::setAttribute` (Document.pm:1373-1380) turns a digested value into its `toAttribute`, and a whatsit whose
+definition gives no `attributeForm` falls back to its `toString`, the reversion (Whatsit.pm:217-223). `\hskip` gives one,
+its spaces (TeX_Glue.pool.ltxml:85); `\vskip` (:91), `\kern` (TeX_Kern.pool.ltxml:31) and `\par` do not, so a renewed
+name with spacing in it prints its spelling. pdflatex prints "Abstract": a `\vspace` in horizontal mode is `\vadjust`ed
+vertical glue (latex.ltx:9374-9385) and adds nothing to the line. Minimal trigger:
+
+```latex
+\documentclass{article}
+\renewcommand\abstractname{\large\bfseries Abstract\vspace*{6pt}}
+\begin{document}\begin{abstract}Text.\end{abstract}\end{document}
+```
+
+Perl (same host): `<abstract name="Abstract\vskip6.0pt">`; `Abstract\kern3pt` gives `Abstract\kern3.0pt`,
+`Abstract\par\smallskip` `Abstract\par\vskip3.0pt plus 1.0pt minus 1.0pt`. Witnesses 1607.06945 (sigsam.sty:99, ar5iv
+#127), 1502.02294 (jkas.cls). Rust surpasses (OXIDIZED_DESIGN_DIVERGENCES #1170): in an attribute a `\vspace` and a
+vertical `\kern` are nothing, a source `\par` or the paragraph end before a raw `\vskip` a space (a word boundary:
+`Sum\par mary` and `Sum\vskip2pt mary` print two lines, tex.web §1094), a horizontal `\kern` its spaces. A patch for
+Perl would give `\vskip` `attributeForm => ''` (`' '` for a raw one after a word in a horizontal list), `\par` a CODE form, `''`
+for an `internal_par` before a `\vspace` (a `\vadjust` in TeX; TeX_Paragraph.pool.ltxml:131) else `' '`, and `\kern`
+`\hskip`'s (an empty definition form wins: Whatsit.pm:221 reads the property `||` the definition's). Guard
+`perfect_kernel_batchabsname::frontmatter_name_spacing_is_its_attribute_form`.
+
+## 1347. Perl's MathML drops the real cells after a `\multirow` in a math array
+
+`@spanned` (Post/MathML.pm:448-470) skips, in the rows a `rowspan` (or `colspan`) covers, the cell at each covered
+index. That suits `\lx@hack@bordermatrix` (plain_constructs.pool.ltxml:247-251), which keeps an empty cell there, but
+Alignment omits covered cells from the XML (Alignment.pm:336), so the cell `@spanned` skips is a real one. Minimal trigger:
+
+```latex
+\documentclass{article}
+\usepackage{multirow}
+\begin{document}
+\[\begin{array}{ccc}\multirow{2}{*}{x}&a&b\\&c&d\end{array}\]
+\end{document}
+```
+
+pdflatex: 0 `!`, both rows printed. Perl (same host, 0 errors, 0 warnings): the second `<mtr>` is `<mtd>d</mtd>`, `c` lost
+(and `d`, `b` in the colspan and middle-column shapes of `alignment/multirow_math_array_mathml_cells.tex`). Not
+ported: Rust's post skips no cell, and `\bordermatrix` omits its covered cells as Alignment does (OXIDIZED_DESIGN
+#1171). Guard `perfect_kernel_batchspanned::math_rowspan_covered_cells_are_omitted_once`.
+
+## 1348. Perl's `\list` reads a `\par` argument: a stray `\list` and a blank line nest the bibliography
+
+latex.ltx:15848 `\def\list#1#2` is not `\long`, so TeX stops at a `\par` argument ("Paragraph ended before \list was
+complete", tex.web §392) and drops the call; Perl's `DefMacro('\list{}{}', …)` (latex_constructs.pool.ltxml:1649)
+reads on, as every binding macro does (Expandable.pm:46 stores `isLong` and never reads it when reading arguments; only TeX_Debugging.pool.ltxml:156 reads it, to print `\long`). Minimal trigger:
+
+```latex
+\documentclass{article}
+\begin{document}
+\begin{thebibliography}{9}
+\list
+
+\bibitem{a} First entry.
+\bibitem{b} Second entry.
+\end{thebibliography}
+\end{document}
+```
+
+pdflatex: 1 `!` "Paragraph ended before \list was complete.", References [1] First entry. [2] Second entry. Perl 0.8.8
+(same host): 5 errors and 1 warning ("Missing argument Token for undef" twice, "<ltx:bibitem> isn't allowed in <ltx:p>"),
+both entries inside an `<ltx:itemize>`. Witness 1310.5566 (revtex4). Fixed in Rust (OXIDIZED_DESIGN_DIVERGENCES #1173).
+Guard `perfect_kernel_batchlistshort::list_macro_arguments_end_at_a_paragraph`.
+
+## 1349. Perl's `counter_for_type` takes one link: a theorem sharing a sibling's counter steps an undefined counter
+
+`RefStepCounter` (Package.pm:758) maps a theorem type to the counter it was declared with, once; `defineNewTheorem`
+(latex_constructs.pool.ltxml:2903-2907) records that counter, and thmtools.sty.ltxml does not alias it as thm-autoref's
+`\@counteralias` does (aliasctr.sty:54-79). A theorem sharing the counter of a theorem that shares one in turn steps a
+counter with no `\c@`. Minimal trigger:
+
+```latex
+\documentclass{article}
+\usepackage{amsthm,thmtools}
+\usepackage{hyperref}
+\declaretheorem[style=definition,sibling=equation]{definition}
+\declaretheorem[style=definition,sibling=definition]{remark}
+\begin{document}
+\begin{definition}\label{d1} A. \end{definition}
+\begin{remark}\label{r1} B. \end{remark}
+\begin{equation}x\label{e1}\end{equation}
+See \ref{d1}, \ref{r1}, \ref{e1}.
+\end{document}
+```
+
+pdflatex: 0 `!`, "Remark 2", "(3)", "See 1, 2, 3." Perl (same host): "Remark 1", "(2)", Warnings `Counter 'definition'
+was not defined`, the remark's label on `<document>`. Fixed in Rust (OXIDIZED_DESIGN_DIVERGENCES #1174): the chain is
+followed, and thmtools' sibling aliases the counter. Witnesses 2009.11843, 1809.01129. Guard
+`perfect_kernel_batchcounterchain::thmtools_sibling_of_a_sibling_shares_its_counter`.
+
+## 1350. Perl's JATS and TEI stylesheets print the document's own notes as body text
+
+`LaTeXML-jats.xsl` and `LaTeXML-tei.xsl` (resources/XSLT, the `ltx:document` template) keep `ltx:creator`, the title,
+dates, abstract and keywords out of `<body>`, but not a note of the document's own (`ltx:document/ltx:note`, a
+frontmatter note: an address, an e-mail, a thanks), and no template matches a note of a role other than `footnote`, so
+its text lands bare at the head of `<body>`, before the first paragraph. Minimal trigger:
+
+```latex
+\documentclass{article}
+\makeatletter
+\title{A Title}
+\author{Ann Able}
+\ifdefined\lx@add@frontmatter \lx@add@frontmatter{ltx:note}[role=email]{ann@a.edu}\fi
+\makeatother
+\begin{document}
+\maketitle
+Body.
+\end{document}
+```
+
+Perl 0.8.8 (same host), `latexmlc --format=jats`: `<body>ann@a.edu<p id="p1">Body.</p>…`; with
+`--stylesheet=LaTeXML-tei.xsl`: `<body>ann@a.edu<p xml:id="p1">Body.</p>…`. Fixed in Rust: the notes are the JATS
+`<article-meta>/<author-notes>` (a `<fn>` each) and the TEI `<fileDesc>/<notesStmt>` (a `<note type="role">` each)
+(OXIDIZED_DESIGN_DIVERGENCES #1063). Guard `latexml_post` `integration::document_notes_are_author_notes_not_body_text`.
+
+## 1351. Perl binds amsmath's robust `\substack`, `\cfrac` and `\MultiIntegral` as plain macros
+
+amsmath.sty:1059 is `\DeclareRobustCommand{\substack}[1]{\subarray{c}#1\endsubarray}` and :912, :662 declare `\cfrac` and
+`\MultiIntegral` robust too; `amsmath.sty.ltxml:1185`, `:1115` and `:1265` define them with a plain `DefMacro`, without
+`robust => 1` (`Package.pm:1143` `defRobustCS`). At an alignment cell's head TeX expands looking for `\omit` (tex.web
+§785 `align_peek`, §791) and stops at a robust command's `\protect`; the plain macro expands there, so in an `\xymatrix`
+cell, where `\\` is `\cr` (xymatrix.tex:119-120), the subarray's `\\` ends the cell and leaves `\text`'s group open.
+Minimal trigger (pdflatex 0 errors):
+
+```latex
+\documentclass{article}\usepackage{amsmath}\usepackage[all]{xy}
+\begin{document}Before.
+$\xymatrix{ \substack{a \\ b} & c }$
+After words here.
+\end{document}
+```
+
+Perl 0.8.8 (same host): 55 errors, and "After words here." is lost from the output (ours before the fix: 51 errors).
+Under `\protected@edef` (`\protected@edef\x{$\cfrac{1}{2}$}`) the plain `\cfrac` expands to
+`\let\cfrac=\lx@inner@cfrac…`, whose `\cfrac` expands again without end (Perl 0.8.8: "Out of memory"; ours a
+PushbackLimit Fatal). Witness 2508.07005 (379 errors and a recursion Fatal at main.tex:1681). Fixed in Rust (not patched
+in Perl, DG 2026-11-25): the three are `robust => true` in `amsmath_sty.rs`; the setstack stand-in keeps
+setstack.sty:60's plain `\newcommand{\substack}`. Guards
+`perfect_kernel_batch81::an_xymatrix_cell_may_open_with_substack`,
+`perfect_kernel_batch71a::cfrac_is_robust_in_a_protected_edef`.
+## 1352. Perl reads a caret-encoded UTF-8 character as one character per byte
+
+Core/Mouth.pm:164-175 turns `^^xx` into `chr(hex)`, the code point U+00xx, with no reassembly of a UTF-8 sequence, and
+utf8.def.ltxml:23-26 makes 128-255 other. pdflatex reads `^^e2` as a byte that utf8.def's `\UTFviii@three@octets`
+joins with the next two (utf8.def:93-108). Minimal trigger (pdflatex 0 errors, "pp. 13–18"):
+
+```latex
+\documentclass{article}
+\begin{document}
+pp. 13^^e2^^80^^9318
+\end{document}
+```
+
+Perl 0.8.8: 0 errors, the text "pp. 13â" followed by the invisible C1 controls U+0080 U+0093 and "18". bibtex writes
+such `.bbl` entries (2605.14761, 2605.21009). Fixed in Rust (OXIDIZED_DESIGN_DIVERGENCES #1176), not patched in Perl
+(DG 2026-11-25). Guard `perfect_kernel_batchsbx419b::caret_utf8_bytes_are_one_character`.

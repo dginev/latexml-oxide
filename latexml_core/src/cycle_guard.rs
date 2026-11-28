@@ -20,18 +20,69 @@
 //! independent** — the cycle need not align to any buffer boundary. The
 //! smallest matching period is reported.
 //!
-//! Cost: detection is throttled to once per `CHECK_EVERY` pushes and is
-//! `O(MAX_WINDOW^2 * REPEAT)` per check (~5.4k u64 compares for the defaults),
-//! i.e. a few amortized compares per push. Callers further gate activation on
-//! an already-high item count so normal conversions pay nothing.
+//! Cost: detection is throttled to once per `CHECK_EVERY` pushes. Each period's
+//! scan stops at its first mismatch, so a non-periodic stream costs about
+//! `MAX_WINDOW` compares per check; the windows a uniform tail rules out are
+//! skipped unscanned (`CycleGuard::detect`), so a long run of one item, which
+//! matches every period to the end, costs `MAX_WINDOW` compares too, not
+//! `MAX_WINDOW^2 * REPEAT / 2`. Callers further gate activation on an
+//! already-high item count so normal conversions pay nothing.
 
-/// Largest cycle period (in items) we look for.
-pub const MAX_WINDOW: usize = 10;
+use std::cell::Cell;
+
+use crate::{common::numeric_ops::NumericOps, definition::register::RegisterValue};
+
+thread_local! {
+  /// The numeric register values read since the gullet last fingerprinted a token, and since the stomach last
+  /// recorded a box's span, each folded together.
+  static VALUE_SALT: (Cell<u64>, Cell<u64>) = const { (Cell::new(0), Cell::new(0)) };
+}
+
+/// Fold a register value just read (`\ifnum\n<…`, `\advance\n`) into the next token's fingerprint: a loop
+/// whose tokens repeat but whose counters move is making progress, so it is no cycle. A token-list or pair value
+/// is no number and is skipped.
+#[inline]
+pub fn note_value(value: Option<&RegisterValue>) {
+  let v = match value {
+    Some(RegisterValue::Number(n)) => n.value_of(),
+    Some(RegisterValue::Dimension(d)) => d.value_of(),
+    Some(RegisterValue::MuDimension(d)) => d.value_of(),
+    Some(RegisterValue::Glue(g)) => g.value_of(),
+    Some(RegisterValue::MuGlue(g)) => g.value_of(),
+    _ => return,
+  };
+  VALUE_SALT.with(|(token, span)| {
+    token.set(token.get().rotate_left(7) ^ v as u64);
+    span.set(span.get().rotate_left(7) ^ v as u64);
+  });
+}
+
+/// The values folded by [`note_value`] since the gullet's last call, cleared.
+#[inline]
+pub fn take_value_salt() -> u64 { VALUE_SALT.with(|(token, _)| token.replace(0)) }
+
+/// The values folded by [`note_value`] since the stomach's last call ([`SpanHistory::push`]), cleared.
+#[inline]
+pub fn take_span_salt() -> u64 { VALUE_SALT.with(|(_, span)| span.replace(0)) }
+
+/// Clear both halves of the folded values, at the start of a conversion: a reused thread (cortex_worker) must
+/// fingerprint the same document the same way.
+pub fn reset_value_salt() {
+  VALUE_SALT.with(|(token, span)| {
+    token.set(0);
+    span.set(0);
+  });
+}
+
+/// Largest cycle period (in items) we look for. 32 catches a loop through a
+/// dozen-odd macros with their arguments (apacite's `\citeA`/natbib name-call
+/// loop, 1909.02387, 2212.08776, ran to the 180 s wall clock at 10).
+pub const MAX_WINDOW: usize = 32;
 /// How many consecutive repetitions of a window constitute "infinite".
 ///
 /// Stays at 100 (not thousands): the gullet fingerprints only a
-/// `CYCLE_GUARD_DUTY_ON` = 2 048-token window per duty period, so
-/// `MAX_WINDOW * REPEAT` must fit inside it. Finite constructs that emit a
+/// `CYCLE_GUARD_DUTY_ON` = 4 096-token window per duty period, so
+/// `MAX_WINDOW * REPEAT` (plus one `CHECK_EVERY`) must fit inside it. Finite constructs that emit a
 /// short window thousands of times (`\prg_replicate:nn {10000} {…}`,
 /// maze manual) are told apart by the backlog gate in [`CycleGuard::push`],
 /// not by a larger count.
@@ -45,6 +96,25 @@ const CHECK_EVERY: usize = 256;
 /// samples are kept — enough to cover the largest window
 /// (`MAX_WINDOW * REPEAT` items) plus one.
 const BACKLOG_SAMPLES: usize = CAP / CHECK_EVERY + 2;
+// `CycleGuard::backlog_drained` looks `span_checks(w)` samples back, and needs data eaten one item a period to fall
+// by more than twice the period over that span (the period, plus a swing inside a period).
+const _: () = assert!(
+  span_checks(MAX_WINDOW) < BACKLOG_SAMPLES && {
+    let mut w = 2;
+    while w <= MAX_WINDOW && CHECK_EVERY * span_checks(w) / w > 2 * w {
+      w += 1;
+    }
+    w > MAX_WINDOW
+  }
+);
+
+/// The checks that fit inside a window of `w` items repeated [`REPEAT`] times, at least one:
+/// ⌊`w · REPEAT / CHECK_EVERY`⌋. A sample further back may predate the repetition: a refill of the backlog just
+/// before it (2410.02434's pgfplots list of `\pgfpl@@{nan}`, read in chunks).
+const fn span_checks(w: usize) -> usize {
+  let checks = w * REPEAT / CHECK_EVERY;
+  if checks == 0 { 1 } else { checks }
+}
 /// Sentinel for a backlog sample not yet taken since the last reset.
 const UNFILLED: usize = usize::MAX;
 
@@ -133,21 +203,29 @@ impl CycleGuard {
       self.since = 0;
       self.backlog[self.backlog_head] = backlog;
       self.backlog_head = (self.backlog_head + 1) % BACKLOG_SAMPLES;
-      return self.detect().filter(|_| !self.backlog_drained());
+      return self.detect().filter(|&w| !self.backlog_drained(w));
     }
     None
   }
 
-  /// True when the backlog is falling: the newest sample sits more than
-  /// `MAX_WINDOW` below the previous one (a cycle's backlog oscillates by at
-  /// most its period between samples; consumed data drops by `CHECK_EVERY`).
-  /// The previous sample is the last check point, or the post-reset baseline
-  /// when this is the first check.
-  fn backlog_drained(&self) -> bool {
-    let newest = self.backlog[(self.backlog_head + BACKLOG_SAMPLES - 1) % BACKLOG_SAMPLES];
-    let prev = self.backlog[(self.backlog_head + BACKLOG_SAMPLES - 2) % BACKLOG_SAMPLES];
-    prev != UNFILLED && newest + MAX_WINDOW < prev
+  /// True when the backlog fell across the repeated span of a period-`w` window: the newest sample sits more than
+  /// `w` below the one taken [`span_checks`]`(w)` checks earlier (the post-reset baseline at the first checks). A
+  /// cycle's backlog swings by at most `w` inside a period and holds level or grows across periods; a recursion
+  /// eating one pushed-back item a period lowers it by more than `2 * w` over the span (a compile-time assert), so
+  /// by more than `w` after the swing, whatever its period (`\eat#1` over a 30,000-token list, a 9-token window,
+  /// falls by 28 a check: a per-check tolerance of `MAX_WINDOW` read it as a cycle).
+  fn backlog_drained(&self, w: usize) -> bool {
+    let sample = |back: usize| {
+      self.backlog[(self.backlog_head + BACKLOG_SAMPLES - 1 - back) % BACKLOG_SAMPLES]
+    };
+    let older = sample(span_checks(w));
+    older != UNFILLED && sample(0) + w < older
   }
+
+  /// True when the newest [`Self::push`] ran the periodicity check, whatever it found: a caller tracking how long a
+  /// period holds ([`Persistence`]) learns from it that a check saw none.
+  #[inline]
+  pub fn checked(&self) -> bool { self.since == 0 && self.len > 0 }
 
   /// The backlog samples, oldest first (for the `LATEXML_DEBUG_FATAL` trace).
   pub fn backlog_trace(&self) -> Vec<usize> {
@@ -166,8 +244,14 @@ impl CycleGuard {
   }
 
   fn detect(&self) -> Option<usize> {
+    // The uniform tail, up to MAX_WINDOW: a period `w` no longer than it has a
+    // uniform window, which the UNIFORM-run rule below rejects (periodic or not).
+    let first = self.at_from_end(0);
+    let uniform = (1..MAX_WINDOW)
+      .find(|&k| self.at_from_end(k) != first)
+      .unwrap_or(MAX_WINDOW);
     // Smallest period first, so a 2-cycle reports period 2, not 4/6/…
-    for w in 1..=MAX_WINDOW {
+    for w in uniform + 1..=MAX_WINDOW {
       let need = w * REPEAT;
       if self.len < need {
         // Larger windows need even more history; the loop is monotone in `w`.
@@ -193,14 +277,37 @@ impl CycleGuard {
         // self-recursion error before any guard. Note a uniform stream
         // matches EVERY w, so rejecting uniform windows here rejects the
         // whole stream (each larger window is uniform too) — by design.
-        let first = self.at_from_end(0);
-        let has_distinct = (1..w).any(|k| self.at_from_end(k) != first);
-        if has_distinct {
-          return Some(w);
-        }
+        // Every `w` scanned here exceeds the uniform tail, so its window holds
+        // two distinct items.
+        return Some(w);
       }
     }
     None
+  }
+}
+
+/// How long a detected period has held, on the caller's clock (boxes recorded, tokens read): from the first check
+/// that saw it, through every later check, to now. A check that sees none ends the run. The stomach's guard Fatals
+/// on a period only once it has held for a bounded stretch (OD #538), so repeated data or a counter loop that ends
+/// inside the hold is no loop; one that runs past it still reads as one.
+#[derive(Default)]
+pub struct Persistence {
+  since: Option<usize>,
+}
+
+impl Persistence {
+  /// Forget the run.
+  pub fn reset(&mut self) { self.since = None; }
+
+  /// Note a check at clock reading `now` that saw the period (`holds`) or not; how long the run has held.
+  #[inline]
+  pub fn note(&mut self, holds: bool, now: usize) -> usize {
+    if holds {
+      now.saturating_sub(*self.since.get_or_insert(now))
+    } else {
+      self.since = None;
+      0
+    }
   }
 }
 
@@ -241,10 +348,12 @@ impl SpanHistory {
     self.len = 0;
   }
 
-  /// Record the span of the newest box.
+  /// Record the span of the newest box, with the register values read for it ([`take_span_salt`]): a counter loop
+  /// reads the same input each period but a new count, so its spans do not repeat.
   #[inline]
-  pub fn push(&mut self, span: usize) {
-    self.buf[self.head] = u32::try_from(span).unwrap_or(u32::MAX);
+  pub fn push(&mut self, span: usize, salt: u64) {
+    let salt = (salt.wrapping_mul(0x9E37_79B9_7F4A_7C15) >> 32) as u32;
+    self.buf[self.head] = u32::try_from(span).unwrap_or(u32::MAX) ^ salt;
     self.head = (self.head + 1) % SPAN_CAP;
     self.len = (self.len + 1).min(SPAN_CAP);
   }
@@ -268,11 +377,12 @@ impl SpanHistory {
 #[cfg(test)]
 mod tests {
   use super::*;
+  use crate::common::number::Number;
 
   fn spans(stream: impl IntoIterator<Item = usize>) -> SpanHistory {
     let mut h = SpanHistory::default();
     for s in stream {
-      h.push(s);
+      h.push(s, 0);
     }
     h
   }
@@ -312,6 +422,43 @@ mod tests {
   }
 
   #[test]
+  fn a_moving_count_breaks_the_span_period() {
+    // The same input every box, but a counter read once per 11-box period that moves (a finite `\loop`).
+    let mut h = SpanHistory::default();
+    for i in 0..1500u64 {
+      h.push(1, if i % 11 == 10 { i / 11 } else { 0 });
+    }
+    assert_eq!(h.input_period(11), None);
+  }
+
+  #[test]
+  fn a_period_holds_until_a_check_misses_it() {
+    let mut run = Persistence::default();
+    assert_eq!(run.note(true, 1_000), 0);
+    assert_eq!(run.note(true, 51_000), 50_000);
+    assert_eq!(run.note(false, 51_256), 0);
+    assert_eq!(run.note(true, 60_000), 0);
+    assert_eq!(run.note(true, 60_256), 256);
+  }
+
+  #[test]
+  fn a_guard_says_when_it_checked() {
+    let mut g = CycleGuard::new();
+    assert!(!g.checked());
+    for i in 1..=2 * CHECK_EVERY {
+      g.push(i as u64, 0);
+      assert_eq!(g.checked(), i % CHECK_EVERY == 0, "push {i}");
+    }
+  }
+
+  #[test]
+  fn a_conversion_starts_with_no_folded_values() {
+    note_value(Some(&RegisterValue::Number(Number(7))));
+    reset_value_salt();
+    assert_eq!((take_value_salt(), take_span_salt()), (0, 0));
+  }
+
+  #[test]
   fn an_input_period_past_the_ring_is_not_seen() {
     // Eight repetitions must fit the ring: period 160 over 1024 spans is not.
     let h = spans((0..2000).map(|i| if i % 160 == 0 { 9 } else { 3 }));
@@ -339,6 +486,46 @@ mod tests {
     let n = 9 * REPEAT;
     let hit = (0..n).find_map(|i| g.push((i % 2) as u64, n - i));
     assert_eq!(hit, None);
+  }
+
+  /// A period-`p` stream whose backlog falls by `fall` each period. Each period re-pushes a body of `p - 1` items and
+  /// reads it back, so the backlog swings by `p - 1` inside a period, as an `\eat#1` recursion's does.
+  fn run_with_backlog(p: usize, fall: usize) -> Option<usize> {
+    let mut g = CycleGuard::new();
+    (0..20 * MAX_WINDOW * REPEAT).find_map(|i| {
+      let backlog = 1_000_000 - fall * (i / p) + (p - 1 - i % p);
+      g.push(1 + (i % p) as u64, backlog)
+    })
+  }
+
+  #[test]
+  fn a_period_consuming_one_pushed_back_item_is_data() {
+    // `\def\eat#1{\ifx#1\relax\else\expandafter\eat\fi}` over a 30,000-token list: one item a period, a 9-token
+    // (eat8) or 14-token (eat13) window, whose backlog falls by fewer items a check (256/9 = 28) than MAX_WINDOW.
+    for p in [9, 14, 20, MAX_WINDOW] {
+      assert_eq!(run_with_backlog(p, 1), None, "period {p}");
+    }
+  }
+
+  #[test]
+  fn data_eaten_after_a_refill_is_data() {
+    // 2410.02434: a pgfplots list of `\pgfpl@@{nan}` (a 6-token window), refilled into the pushback in chunks and
+    // eaten a token a read. The sample to compare lies inside the repetition, never before the refill, at any phase.
+    for noise in (2000usize..2256).step_by(8) {
+      let mut g = CycleGuard::new();
+      let hit = (0..noise + 3000).find_map(|i| match i.checked_sub(noise) {
+        None => g.push(10_000 + i as u64, 500),
+        Some(k) => g.push(1 + (k % 6) as u64, 5_000 - k),
+      });
+      assert_eq!(hit, None, "{noise} reads before the refill");
+    }
+  }
+
+  #[test]
+  fn a_period_with_a_level_backlog_fires() {
+    for p in [9, 14, 20, MAX_WINDOW] {
+      assert_eq!(run_with_backlog(p, 0), Some(p), "period {p}");
+    }
   }
 
   #[test]
@@ -383,6 +570,26 @@ mod tests {
   }
 
   #[test]
+  fn detects_period_up_to_max_window() {
+    // A loop through fifteen macros, and one of exactly MAX_WINDOW items.
+    for p in [15, MAX_WINDOW] {
+      let s: Vec<u64> = (0..3 * p * REPEAT).map(|i| (i % p) as u64).collect();
+      assert_eq!(run(&s), Some(p));
+    }
+  }
+
+  #[test]
+  fn a_uniform_tail_does_not_hide_a_longer_period() {
+    // A period-12 window whose tail is four equal fingerprints: the
+    // uniform-tail skip must stop below 12.
+    // The first check that holds 12 * REPEAT items ends at item 1279, the
+    // last of the four 9s (1279 % 12 = 7).
+    let pattern: [u64; 12] = [1, 2, 3, 4, 9, 9, 9, 9, 5, 6, 7, 8];
+    let s: Vec<u64> = (0..20 * REPEAT).map(|i| pattern[i % 12]).collect();
+    assert_eq!(run(&s), Some(12));
+  }
+
+  #[test]
   fn ignores_non_cycle() {
     // Strictly increasing — never periodic.
     let s: Vec<u64> = (0..(50 * REPEAT) as u64).collect();
@@ -398,8 +605,9 @@ mod tests {
 
   #[test]
   fn ignores_period_over_max_window() {
-    // Period 11 (> MAX_WINDOW) repeated many times must NOT fire.
-    let s: Vec<u64> = (0..11 * 3 * REPEAT).map(|i| (i % 11) as u64).collect();
+    // A period past MAX_WINDOW repeated many times must NOT fire.
+    let p = MAX_WINDOW + 1;
+    let s: Vec<u64> = (0..p * 3 * REPEAT).map(|i| (i % p) as u64).collect();
     assert_eq!(run(&s), None);
   }
 

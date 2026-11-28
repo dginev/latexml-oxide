@@ -1968,12 +1968,23 @@ fn node_to_grammar_lexemes_ctx(
       // XMArg is a transparent wrapper (e.g. from \lx@post@subscript).
       // Recurse into its children so the grammar can parse them individually.
       // E.g. _{ij} should emit UNKNOWN:i + UNKNOWN:j, not ATOM:ij.
-      let arg_children = filter_hints(node.get_child_nodes());
+      // A slot that kept its edge phantoms beside its parsed item (parser.rs `parse_single`; a script's) lexes as that
+      // item, but stands in the parse as itself, so the phantoms stay beside the item in the script built from it.
+      let kept = latexml_core::document::item_beside_phantoms(&node);
+      let arg_children = match &kept {
+        Some(item) => vec![item.clone()],
+        None => filter_hints(node.get_child_nodes()),
+      };
       let (mut inner_lexes, mut inner_nodes) =
         node_to_grammar_lexemes_ctx(&node, arg_children, idx, false);
-      for (inner_lex, inner_node) in inner_lexes.drain(..).zip(inner_nodes.drain(..)) {
-        lexemes.push(inner_lex);
-        nodes.push(inner_node);
+      if kept.is_some() && inner_lexes.len() == 1 {
+        lexemes.append(&mut inner_lexes);
+        nodes.push(node);
+      } else {
+        for (inner_lex, inner_node) in inner_lexes.drain(..).zip(inner_nodes.drain(..)) {
+          lexemes.push(inner_lex);
+          nodes.push(inner_node);
+        }
       }
     } else {
       let mut role = get_grammatical_role(&node);
@@ -2354,13 +2365,21 @@ const LEFT_DELIMITER: &str = "_left_delimiter";
 /// gathered/split row's content branch the nodes are XMRefs, and Perl's `,\quad` there became
 /// two punctuations, leaving the formula unparsed (KNOWN_PERL_ERRORS #365, OXIDIZED_DESIGN
 /// #349; golden tests/parse/aligned_content_branch.tex#content_branch_reads_its_delimiters).
-pub fn filter_hints(nodes: Vec<Node>) -> Vec<Node> {
+pub fn filter_hints(nodes: Vec<Node>) -> Vec<Node> { filter_hints_beside(nodes, &[], &[]) }
+
+/// [`filter_hints`] with the phantoms set `aside` (a list's edge phantoms, kept as boxes in its presentation;
+/// OXIDIZED_DESIGN_DIVERGENCES #1141): unlinked, not freed, and of no width, but still a phantom where they stand, so a
+/// `\quad` beside one stays padding, never a PUNCT (`a\quad\phantom{x}`, as before the phantom kept its box). The
+/// `kept` hints (the phantoms between items, which the parser may yet draw) pad as any, but are not freed.
+pub(crate) fn filter_hints_beside(nodes: Vec<Node>, aside: &[Node], kept: &[Node]) -> Vec<Node> {
   const HINT_PUNCT_THRESHOLD: f64 = 10.0;
   let mut prefiltered: Vec<Node> = Vec::new();
   // Perl's `$prev`: the last kept node that is not an APPLYOP.
   let mut prev: Option<usize> = None;
   let mut pending_space: f64 = 0.0;
   let mut pending_phantom = false;
+  // A phantom set aside is pending, which adds no space to be taken by the next node
+  let mut pending_aside = false;
   // The unlinked hints, each marked once reused as a PUNCT
   let mut hints: Vec<(Node, bool)> = Vec::new();
   // Index into `hints` of the hint that contributed to _space, for possible PUNCT reuse
@@ -2393,7 +2412,15 @@ pub fn filter_hints(nodes: Vec<Node>) -> Vec<Node> {
       }
       if let Some(width_str) = node.get_attribute("width") {
         let pts = get_xmhint_spacing(&width_str);
-        if pts != 0.0 {
+        if pts != 0.0 && aside.contains(&node) {
+          match prev {
+            Some(idx) if get_grammatical_role(&prefiltered[idx]) != "OPEN" => phantom[idx] = true,
+            _ => {
+              pending_phantom = true;
+              pending_aside = true;
+            },
+          }
+        } else if pts != 0.0 {
           let ph = node
             .get_attribute("name")
             .is_some_and(|name| name.ends_with("phantom"));
@@ -2418,7 +2445,9 @@ pub fn filter_hints(nodes: Vec<Node>) -> Vec<Node> {
       }
       // Unlink from the XML tree; XMHints are ephemeral
       node.unlink();
-      hints.push((node, false));
+      if !aside.contains(&node) {
+        hints.push((node, false));
+      }
     } else if name_is(&node, "XMTok")
       && node.with_attribute(c"role", |v| v == "APPLYOP") == Some(true)
     {
@@ -2434,6 +2463,8 @@ pub fn filter_hints(nodes: Vec<Node>) -> Vec<Node> {
         let _ = node.set_attribute("lpadding", &format!("{:.1}pt", pending_space));
         ph = pending_phantom;
         pending_space = 0.0;
+        pending_phantom = false;
+      } else if std::mem::take(&mut pending_aside) {
         pending_phantom = false;
       }
       prev = Some(prefiltered.len());
@@ -2481,7 +2512,10 @@ pub fn filter_hints(nodes: Vec<Node>) -> Vec<Node> {
   // A hint that did not become a PUNCT is garbage (Perl drops it with the replaced children); unlinked, it leaked. One
   // with an `xml:id` may be named by an XMRef (Perl MathParser.pm:453-457), so it is not freed.
   for (hint, reused) in hints {
-    if !reused && !hint.has_attribute_ns("id", latexml_core::common::xml::XML_NS) {
+    if !reused
+      && !kept.contains(&hint)
+      && !hint.has_attribute_ns("id", latexml_core::common::xml::XML_NS)
+    {
       crate::data::defer_discard(hint);
     }
   }

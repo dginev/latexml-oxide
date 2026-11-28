@@ -2637,8 +2637,8 @@ all learned the hard way elsewhere in this port:
    pop that takes the format away while `LaTeX.pool_loaded` survives is the
    silent-infinite-loop shape of witness 2606.21610.
 
-And it must be inert where undefined CSes are *expected*: `LATEXML_INI_MODE`
-(dump-build — otherwise a previous run's dump leaks into the next one) and
+And it must be inert where undefined CSes are *expected*: `dump_paths::ini_mode()`
+(`--init`, dump-build — otherwise a previous run's dump leaks into the next one) and
 `SUPPRESS_UNDEFINED_ERRORS` (bulk raw loads with forward references).
 See `latexml_engine/src/latex_kernel.rs`; the defect it fixes is
 `KNOWN_PERL_ERRORS.md` #64.
@@ -2668,9 +2668,12 @@ Rules when freeing at a discard site:
 * **COPY FIRST, free after** — the replacement can sit INSIDE the tree being
   discarded (`parse_single`'s single-child shortcut; tex_box's
   foreignObject-to-grandchild replace).
-* **Ids are the caller's business, not the primitive's**: the copy re-records
-  the SAME id strings, so unrecording at free time would kill the fresh
-  entries. Unrecord BEFORE the copy.
+* **Ids: the primitive drops only the idstore entries that point INTO the
+  freed subtree** (pointer-compared, `forget_freed_subtree`): the copy
+  re-records the SAME id strings for its own nodes, so a blanket unrecord at
+  free time would kill those fresh entries, and no unrecord at all left a
+  dropped phantom's XMDual ids on freed nodes (the next record of the id
+  renamed a live token against `<#BrokenNode>`; 2606.13225, 2605.29246).
 * **Dedupe garbage by detached root** (`common::xml::detached_root`) — moved
   originals live inside the built tree; freeing both "roots" is a double
   free, and a chain ending at a Document node means NOT YOURS to free.
@@ -3105,8 +3108,9 @@ field the `\par` was digested in) and ask the model in the constructor (`frontma
 
 `invoke_token` (latexml_core/src/stomach.rs) pushes each invoked token onto `token_stack` and pops it only on a normal
 exit; every `?` between push and pop leaves its entry. A `Stomach:Recursion` Fatal leaves the whole `MAXSTACK`. The
-recovery arms that keep the document (`core_interface.rs` `digest_step_guarded`'s Err arm, the streaming loop's
-resource stop, `streaming_restart::release_before_rerun`) reset the box lists (`salvage_pending_box_lists`) but kept the
+recovery arms that keep the document (`core_interface.rs` `finish_digestion_fatal`, the streaming loop's
+resource stop, `streaming_restart::release_before_rerun`) reset the box lists (`salvage_pending_box_lists`; the rerun's
+`drop_pending_box_lists`) but kept the
 stack, so the first digestion after them — the build's own (a frontmatter name read at insert time,
 `get_frontmatter_name`) — failed its first push with a second Fatal naming the same stack, and the build stopped early
 (2410.07647 kept 96 of int130a's 886 words in the Bundle 1 A/B; 2105.02599 0 words). Perl's `hardYankProcessing` (Common/Error.pm:329) empties

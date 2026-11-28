@@ -46,6 +46,7 @@ mod expanded_protected_brace_hunt;
 mod expl3_nested_raw_load_catcodes;
 mod fatal_salvages_partial_document;
 mod filelist_letter_catcodes;
+mod footnote_series;
 mod forest_chemnum;
 mod frontespizio_inline;
 mod graphics_asset_memo;
@@ -417,9 +418,16 @@ mod perfect_kernel_batch98c;
 mod perfect_kernel_batch98d;
 mod perfect_kernel_batch98e;
 mod perfect_kernel_batch99b;
+/// AAAILABEL: aaai's `\affiliations` store, a macro delimited by `_`, on the displaced-setter route; OD #767 (formerly
+/// #955). FMNAMELESS: a line no name claims is the document's note (OD #1063).
+mod perfect_kernel_batchaaailabel;
 mod perfect_kernel_batchabsfix;
+mod perfect_kernel_batchabsname;
+mod perfect_kernel_batchacmteaser;
 mod perfect_kernel_batchalgo397;
 mod perfect_kernel_batchamsppt;
+/// ARYDSHLN: arydshln's dashed rules are each border side's, drawn dashed in the HTML (upstream PR 2889); OD #1025.
+mod perfect_kernel_batcharydshln;
 mod perfect_kernel_batchaut1;
 mod perfect_kernel_batchbackmatter;
 mod perfect_kernel_batchbc1;
@@ -451,6 +459,12 @@ mod perfect_kernel_batchclustfix2;
 mod perfect_kernel_batchclustfix3;
 /// CMPJ1: cmpj's `\refaddr` marks resolve as TeX's second run (`cmpj_sty.rs`).
 mod perfect_kernel_batchcmpj1;
+/// COPYROUTE: a paper's copy of a bound file read where the binding reads it, its own request for the file the real one;
+/// `\Provides…` records the requested name.
+mod perfect_kernel_batchcopyroute;
+/// COUNTERCHAIN: a theorem sharing a counter that shares one steps the end of the chain; thmtools' sibling aliases
+/// the counter and names the theorem for `\autoref`.
+mod perfect_kernel_batchcounterchain;
 mod perfect_kernel_batchcr10a;
 mod perfect_kernel_batchcr10b;
 mod perfect_kernel_batchcr10c;
@@ -464,8 +478,12 @@ mod perfect_kernel_batchcr8;
 /// CRASH397B: run-397 crash/Fatal roots — a cycle of counter reset lists, an active `@` in the bibliography mouth,
 /// an alpha label's non-ASCII year, a defining command's `{\cs}` argument read as tokens.
 mod perfect_kernel_batchcrash397b;
+/// `cycle_guard.rs` `MAX_WINDOW` 10 → 32: loops of period 11 to 32 end as the cycle Fatal.
+mod perfect_kernel_batchcyclepersist;
+mod perfect_kernel_batchcyclewin;
 /// INVDAG: the frontmatter invents no glyph — an unmarked note outside the creators shows its content with none, an authblk
 /// label no `\affil` explains shows on its name (OD #1063, #1064).
+mod perfect_kernel_batchdateicml;
 mod perfect_kernel_batchdateleg;
 mod perfect_kernel_batchdel3;
 mod perfect_kernel_batchdtl1;
@@ -474,6 +492,15 @@ mod perfect_kernel_batche1x;
 /// EJ1: a frontmatter setter inside an emitted item of an author block writes its entry once — ejpecp's `\EMAIL` in a
 /// `\footnote` or `\thanks` of `\AUTHORS` (1406.5876, 1904.02213, 1904.07135, 2206.01959; OD #993).
 mod perfect_kernel_batchej1;
+/// ENCURL: babel's safe actives in the URL readers, utf8.def's control-character error, inputenc's ranges, xargs's
+/// space-restoring peek.
+mod perfect_kernel_batchencurl;
+/// EOFBIND: four bindings whose delimited reading ran past the end of the file read as their packages do —
+/// algpseudocodex, amsppt's `\subheading`, longtable's `\longtable`/`\LT@output`, jmlr's `\addr`.
+mod perfect_kernel_batcheofbind;
+/// EOFRUNAWAY: at the true end of input a macro re-requesting an argument it missed there is abandoned, TeX's "File
+/// ended while scanning use of", where Perl's put-back reruns it to the error cap (2511.11682, 2510.17429).
+mod perfect_kernel_batcheofrunaway;
 mod perfect_kernel_batcherr2;
 mod perfect_kernel_batchf1;
 mod perfect_kernel_batchfb2a;
@@ -510,6 +537,8 @@ mod perfect_kernel_batchga1;
 mod perfect_kernel_batchga2;
 mod perfect_kernel_batchga5;
 mod perfect_kernel_batchgl1;
+/// HALIGNINT: a picture's text sets `\halign` as TeX does; `align=` lines and pgf matrices stay SVG; OD #1167.
+mod perfect_kernel_batchhalignint;
 /// HG1: the guards DEL1 left hollow asserting again — rows of one table, the wrong ones `_red.tex` catalog repros.
 mod perfect_kernel_batchharden397;
 mod perfect_kernel_batchhg1;
@@ -535,6 +564,9 @@ mod perfect_kernel_batchkb2;
 mod perfect_kernel_batchkey1;
 /// LISTINLINE: an inline listing runs the `\lst@Init`/`\lst@DeInit` bracket (2411.07667); realboxes' colour internals.
 mod perfect_kernel_batchlistinline;
+/// LISTSHORT: latex.ltx's `\list`, `\usecounter` and `\@mklab` are not `\long`: a `\par` argument ends the call
+/// (1310.5566).
+mod perfect_kernel_batchlistshort;
 /// LLNCSMARKS: llncs's own `\@fnsymbol` (⋆ ⋆⋆ …), its title block's marks and the body's `\fnsymbol`; OD #1060.
 mod perfect_kernel_batchllncs;
 mod perfect_kernel_batchlo1;
@@ -549,6 +581,8 @@ mod perfect_kernel_batchloopfix;
 /// LOSTF (OD ruling 13): three frontmatter content regressions — fcs's corresponding mark, vmsta's name parts, the pazh/astl
 /// title code's marks; OD #905, #802, #941.
 mod perfect_kernel_batchlostf;
+/// LTXOWN: a paper's copy of a format-owned module (babel, expl3, xparse, l3keys2e) yields to the tree's file (OD #1142).
+mod perfect_kernel_batchltxown;
 /// LUAFONT: document Lua's `font`, `lang` and `vf` never crash the texlua child; `font` mirrors the current font (OD #1081).
 mod perfect_kernel_batchluafont;
 mod perfect_kernel_batchm1;
@@ -576,6 +610,8 @@ mod perfect_kernel_batchmem1;
 /// MLN1: names led by their marks read as names (`names_led_by_marks`); OD #1019.
 mod perfect_kernel_batchmln1;
 mod perfect_kernel_batchmml2;
+/// MSCINFER: the MSC edition a classification is stamped with follows its codes (OD #1168).
+mod perfect_kernel_batchmscinfer;
 /// MTARG: an `\@maketitle` taking an argument stays live in the replay, else is deposited with `{}` (0801.1806, iaus.cls).
 mod perfect_kernel_batchmtarg;
 /// MTREDUCE: the kernel asks only whether the class's `\maketitle` runs; a package's prints its binding's marks.
@@ -607,6 +643,9 @@ mod perfect_kernel_batchoc1;
 /// OC1c: an API creator call parts at its own `\and` (acmart's `\author` with no comma, authblk's spelling-test
 /// fallback), the reading cutting it inside its `\lx@personname` and the emitter writing a call per piece (OD #993).
 mod perfect_kernel_batchoc1c;
+/// OMNT: the fnsymbol title block of the binding serving the document's class — a versioned fallback's request, a raw
+/// class file's base (scrarticle) — KOMA's in both title forms, siamonline's and dmtcs's (OD #851).
+mod perfect_kernel_batchomnt;
 mod perfect_kernel_batchp1;
 mod perfect_kernel_batchp1c;
 mod perfect_kernel_batchp1e;
@@ -675,6 +714,10 @@ mod perfect_kernel_batchpb;
 /// PC3: two false undefined-command Errors of the frontmatter rehearsal — a title-code command after an e-mail
 /// keeps its argument (pazh), a class's own `\email` reads its argument unexpanded (1802.01191); OD #983.
 mod perfect_kernel_batchpc3;
+/// PDFPRIM: pdfTeX's operand readers — optional spaces, `scan_action`, the font queries, the missing colour stack action and
+/// font identifier.
+mod perfect_kernel_batchpdfprim;
+mod perfect_kernel_batchphantom;
 /// PLACEFIX: run 397's placement rulings — a BibTeX month macro warns, a theorem in an abstract dissolves, a nomenclature
 /// keeps its box, a bibliography floats out of a float or heading (OD #1096-#1099).
 mod perfect_kernel_batchplacefix;
@@ -686,6 +729,8 @@ mod perfect_kernel_batchpsf1;
 mod perfect_kernel_batchpure;
 /// QA14A: a `\parbox` sets `\hsize` and `\linewidth` only, `\textwidth`/`\columnwidth` the page's; KPE #1273.
 mod perfect_kernel_batchqa14a;
+/// QA14 K2: a list sets latex.ltx's `\list` registers, its line narrowed by its margins; `{adjustwidth}` is one.
+mod perfect_kernel_batchqa14k2;
 /// QA47A: `\begin{document}` runs the kernel's begin-document lists, so `cmd/<name>/<hook>` hooks patch TeX macros;
 /// a binding's hook is a counted Warning (BM Q3.3).
 mod perfect_kernel_batchqa47a;
@@ -781,6 +826,18 @@ mod perfect_kernel_batchregfixx;
 /// REGREHEARSE: LOSTF's rehearsal under the author markup — a title-code command's assignments are no declaration of the
 /// block, OmniBus's `\orcid` one ORCID call; OD #941.
 mod perfect_kernel_batchregrehearse;
+/// REGTAILA: a wrapped `\newtheorem` start ends with the binding's own end; siunitx `S` cells led by a robust
+/// `\centering`; `\mathchoice` sized by its style's branch.
+mod perfect_kernel_batchregtaila;
+/// REGTAILB: a braced file name (`\include{{./x}}`), amsgen's `\RIfM@`, breqn's load-time `^`/`_` catcodes, tipa's
+/// accented letter in a formula, a list label that is the author's own `\fnum@<counter>`.
+mod perfect_kernel_batchregtailb;
+/// REGTAILC: a document only PDF output reads (`\begin{document}` in an open `\ifCLASSINFOpdf`/`\ifpdf` branch) is a
+/// pdflatex one; a phantom among siblings keeps its height.
+mod perfect_kernel_batchregtailc;
+/// RELWF0: a conversion with no TeX tree, as a release artifact runs there (tools/artifact_check.sh `notex`); the RED
+/// row NOTEX-L3BACKEND.
+mod perfect_kernel_batchrelwf0;
 /// RG1: a `\par` in a text group opened mid-paragraph keeps the paragraph, as Perl's open-brace box.
 mod perfect_kernel_batchrg1;
 /// RHAIHOOK: a Rhai hook body takes Perl's arguments (`|stomach, whatsit|`, `properties: |stomach, x|`).
@@ -789,6 +846,11 @@ mod perfect_kernel_batchrv1;
 mod perfect_kernel_batchs5;
 /// SBX1: the 2605/2606 sandbox reruns' regressions — linenoaa's `{multline}`, fairmeta's one `\author{}`, group authors.
 mod perfect_kernel_batchsbx1;
+/// SBX419A: a displaced store's argument holding entry markup its title page defines where it prints the store (melba's
+/// `\num`) stays the class's text.
+mod perfect_kernel_batchsbx419a;
+/// SBX419B: a UTF-8 character written as caret bytes (`^^e2^^80^^93`) is one character under utf8 input.
+mod perfect_kernel_batchsbx419b;
 /// SEP1: the rehearsal binds a `\let` copy of `\and`, `\\`, `\thanks` or `\footnote` by its meaning, as the command it
 /// copies (`\let\nx\and` parts the names; OD #994).
 mod perfect_kernel_batchseclua;
@@ -802,6 +864,8 @@ mod perfect_kernel_batchshcopy;
 /// note it marks; no affiliation-linking mark (DG rulings 1-3 of 2026-11-16, OD #1053).
 mod perfect_kernel_batchshmark;
 mod perfect_kernel_batchshrest;
+/// SPANNED: a math array's covered cells are omitted, `\bordermatrix`'s fences too; post skips none (OD #1171).
+mod perfect_kernel_batchspanned;
 mod perfect_kernel_batchspconf;
 /// ST1: RED catalog repros already matching their `expect` on int159a, green rows of two concern tables.
 mod perfect_kernel_batchst1;
@@ -812,6 +876,8 @@ mod perfect_kernel_batchstrmwarn;
 mod perfect_kernel_batchta1;
 /// TEAMAUTH: a team the author line enumerates is an author (DG 2026-11-27, OD #459).
 mod perfect_kernel_batchteamauth;
+mod perfect_kernel_batchthmedpsres;
+mod perfect_kernel_batchtitlefig;
 /// TITLESEC: a titlesec format applies only while titlesec holds the command; a later `\@startsection` definition or
 /// sectsty's load gives it back to LaTeX (OD #1143, KPE #1317).
 mod perfect_kernel_batchtitlesec;

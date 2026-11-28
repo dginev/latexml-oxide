@@ -15,7 +15,26 @@ LoadDefinitions!({
   // Sciences 2004, shipped with A&A papers; anlongtable.sty the same) is `\def\longtable{\par\onecolumn\clearpage
   // \begingroup\@ifnextchar[\LT@array{\LT@array[x]}}` (81 of run 340's 107 longtable Error→Fatal papers: 0707.2342,
   // 0708.2676, 0804.2184, 1102.5033, 1908.10340). Guard `perfect_kernel_batch65h::package_longtable_calls_lt_array`.
-  DefMacro!("\\longtable", r"\begingroup\LT@array");
+  // The real body's prefix (longtable.sty:91-106): preamble patches split `\longtable` at its `\LT@err` (1409.6572,
+  // 1503.02372, 1702.08827, 1909.09200, 2503.01096). Its `\if@noskipsec\mbox{}\par\fi` is left out: `\document` does
+  // not reset `\if@noskipsec` here (latex.ltx:9509; repro `paragraph-mode/noskipsec_reset_by_document_red.tex`).
+  DefMacro!("\\longtable", r"\par\@nobreakfalse
+    \ifx\multicols\@undefined\else\ifnum\col@number>\@ne\@twocolumntrue\fi\fi
+    \if@twocolumn\LT@err{longtable not in 1-column mode}\@ehc\fi
+    \begingroup\@ifnextchar[\LT@array{\LT@array[x]}");
+  // longtable.sty:47 errs; its only caller here is the column check above, whose table converts whole, and IEEEtran's
+  // binding keeps `\if@twocolumn` true under `onecolumn`: an Info, as no Perl or earlier diagnostic
+  DefMacro!("\\LT@err{}{}", r"\PackageInfo{longtable}{#1}");
+  // longtable.sty:487-517, never run (no output routine); the same patches split it at its `\@outputpage`s
+  RawTeX!(r"\def\LT@output{\ifnum\outputpenalty<-\@Mi
+      \ifnum\outputpenalty>-\LT@end@pen\LT@err{floats and marginpars not allowed in a longtable}\@ehc
+      \else\setbox\z@\vbox{\unvbox\@cclv}\ifdim\ht\LT@lastfoot>\ht\LT@foot
+        \dimen@\pagegoal\advance\dimen@\ht\LT@foot\advance\dimen@-\ht\LT@lastfoot
+        \ifdim\dimen@<\ht\z@\setbox\@cclv\vbox{\unvbox\z@\copy\LT@foot\vss}\@makecol\@outputpage
+          \global\vsize\@colroom\setbox\z@\vbox{\box\LT@head}\fi\fi
+        \unvbox\z@\box\ifvoid\LT@lastfoot\LT@foot\else\LT@lastfoot\fi\fi
+    \else\setbox\@cclv\vbox{\unvbox\@cclv\copy\LT@foot\vss}\@makecol\@outputpage
+      \global\vsize\@colroom\copy\LT@head\nobreak\fi}");
   DefMacro!("\\LT@array[]{}",
     r"\lx@longtable@bindings{#2}\@@longtable[#1]{#2}\lx@begin@alignment");
   DefMacro!("\\endlongtable",
@@ -140,17 +159,33 @@ LoadDefinitions!({
           rows.push(row);
         }
         rows.reverse(); // restore original order (remove_row pops from back)
-        if name == "FIRSTHEAD" || (name == "HEAD" && al.head_rows.is_empty()) {
-          al.head_rows = rows;
-          if let Some(caption) = lookup_value("LONGTABLE_CAPTIONS") {
-            assign_value("LONGTABLE_CAPTIONS", Stored::None, Some(Scope::Global));
-            assign_value("LONGTABLE_HEAD_CAPTIONS", caption, Some(Scope::Global));
+        // HTML shows the first head and the last foot: their group's rows, and their caption, else one another group
+        // of that part printed on the other pages. A group's captions never pass to the next: a `\endhead` after
+        // `\endfirsthead` gave its "(continued)" caption to the foot (LTCAPDUP; KNOWN_PERL_ERRORS #1333). Grabbed is
+        // Perl's `LONGTABLE_HEAD` set, rows or none (a first head of its caption alone has none, the row dropped).
+        let caption = lookup_value("LONGTABLE_CAPTIONS");
+        assign_value("LONGTABLE_CAPTIONS", Stored::None, Some(Scope::Global));
+        let free = |part: &str| lookup_value(part).is_none();
+        let group = match name.as_str() {
+          "FIRSTHEAD" => Some(("LONGTABLE_HEAD", "LONGTABLE_HEAD_CAPTIONS", true)),
+          "HEAD" => Some(("LONGTABLE_HEAD", "LONGTABLE_HEAD_CAPTIONS", free("LONGTABLE_HEAD"))),
+          "LASTFOOT" => Some(("LONGTABLE_FOOT", "LONGTABLE_FOOT_CAPTIONS", true)),
+          "FOOT" => Some(("LONGTABLE_FOOT", "LONGTABLE_FOOT_CAPTIONS", free("LONGTABLE_FOOT"))),
+          _ => None,
+        };
+        if let Some((part, captions, shown)) = group {
+          if shown {
+            if part == "LONGTABLE_HEAD" {
+              al.head_rows = rows;
+            } else {
+              al.foot_rows = rows;
+            }
+            assign_value(part, Stored::Bool(true), Some(Scope::Global));
           }
-        } else if name == "LASTFOOT" || (name == "FOOT" && al.foot_rows.is_empty()) {
-          al.foot_rows = rows;
-          if let Some(caption) = lookup_value("LONGTABLE_CAPTIONS") {
-            assign_value("LONGTABLE_CAPTIONS", Stored::None, Some(Scope::Global));
-            assign_value("LONGTABLE_FOOT_CAPTIONS", caption, Some(Scope::Global));
+          if let Some(caption) = caption
+            && (shown || lookup_value(captions).is_none())
+          {
+            assign_value(captions, caption, Some(Scope::Global));
           }
         }
       }

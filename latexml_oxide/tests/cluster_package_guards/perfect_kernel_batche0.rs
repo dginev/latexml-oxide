@@ -1009,9 +1009,6 @@ const API_KEYS_OUTSIDE_PERLS: &[(&str, usize)] = &[
   // `\lx@note` writes too, latex_constructs.pool.ltxml:461 — OD #1053, the mark rule)
   ("[mark] package/acmart_cls.rs", 1),
   ("[mark] package/iopart_support_sty.rs", 1),
-  // (icml's `\icmlsetsymbol` label on a name: the symbol a mark-only note of the creator, as acmart's `\authornotemark`,
-  // not a superscript in the name, whose `fuzzy:` label `\icmlcorrespondingauthor` must spell — 1904.07793; OD #1063)
-  ("[mark] package/icml_support_sty.rs", 1),
   // (SNJNL: the glyph sn-jnl's `\author*` and author notes print on the names, the `ltx:note` schema attribute, on the
   // one labelled note each queues, as acmart's; OD #1066)
   ("[mark] sn_jnl_cls.rs", 1),
@@ -1030,6 +1027,10 @@ const API_KEYS_OUTSIDE_PERLS: &[(&str, usize)] = &[
   ("_labelprints= cas_dc_cls.rs", 1),
   ("_labelprints= package/authblk_sty.rs", 1),
   ("_labelprints= package/jheppub_sty.rs", 1),
+  // (DATEICML: icml's notice legend, an entry under the label of the names' mark declared a legend, which the Kind step
+  // makes their note whatever its words — icml numbers its affiliations apart, icml2026.sty:519-536; Perl drops the
+  // notice. Its `[mark]` call went: the name's mark is `\lx@frontmatter@namemark`, OD #1061, #1063, #954)
+  ("_legend= package/icml_support_sty.rs", 1),
   ("_mark= package/jheppub_sty.rs", 1),
   ("_markpiece= package/llncs_cls.rs", 1),
   ("_marks= base_utilities/defs/frontmatter_fields.rs", 1),
@@ -1050,6 +1051,9 @@ const API_KEYS_OUTSIDE_PERLS: &[(&str, usize)] = &[
   ("_share= package/llncs_cls.rs", 2),
   ("_store= frontmatter_stores.rs", 11),
   ("_unmarked= base_utilities/defs/frontmatter_fields.rs", 1),
+  // (AAAILABEL fix 3: a displaced store's line the frontmatter does not read, the author block's as it prints, which
+  // the flush's Kind step does not read — DG ruling 1 of 2026-11-26; its marks had placed 2212.12190's licc.cs09@ by mark 1)
+  ("_unread= frontmatter_stores.rs", 1),
   ("_unsplit= frontmatter_stores.rs", 1),
   ("_unsplit= package/revtex4_support_sty.rs", 1),
   ("_withsup= base_utilities/frontmatter/observer/ledger.rs", 2),
@@ -1066,6 +1070,9 @@ const API_KEYS_OUTSIDE_PERLS: &[(&str, usize)] = &[
     "const _blockcreator base_utilities/defs/frontmatter_api.rs",
     1,
   ),
+  // (FMNAMELESS, OD #1063: a note made of an item of the block's own creator keeps the role the item had there, by which
+  // the content check reads it as that creator's item; an attribute the insert-time pass sets, no call's key)
+  ("const _blockline base_utilities/frontmatter/insert.rs", 1),
   (
     "const _command_form base_utilities/frontmatter/queue_digest.rs",
     1,
@@ -1115,6 +1122,8 @@ const API_KEYS_OUTSIDE_PERLS: &[(&str, usize)] = &[
     "const _leads_contact base_utilities/frontmatter/queue_digest.rs",
     1,
   ),
+  // (DATEICML: the declared legend's key, `LEGEND_ENTRY`, beside `_labelprints`)
+  ("const _legend base_utilities/defs/frontmatter_api.rs", 1),
   ("const _linefirst base_utilities/frontmatter/insert.rs", 1),
   ("const _linelist base_utilities/frontmatter/insert.rs", 1),
   ("const _linemark base_utilities/frontmatter/insert.rs", 1),
@@ -1218,6 +1227,8 @@ const API_KEYS_OUTSIDE_PERLS: &[(&str, usize)] = &[
     "declared _labelprints base_utilities/defs/frontmatter_api.rs",
     1,
   ),
+  // (DATEICML: `_legend`, declared so a binding's use reports no unknown key)
+  ("declared _legend base_utilities/defs/frontmatter_api.rs", 1),
   // (MARKSAFEc, review revMARKSAFEb N1: keys the engine and bindings already pass, declared as `_corresponding` is, so
   // their use reports no unknown key on every paper that writes one: `_markunknown`, `_markfromcounter` (a creator's
   // note's flags), `_share`, `_rowshared` (a contact several names share))
@@ -1323,6 +1334,7 @@ const API_KEYS_OUTSIDE_PERLS: &[(&str, usize)] = &[
     "declared _unmarked base_utilities/defs/frontmatter_api.rs",
     1,
   ),
+  ("declared _unread base_utilities/defs/frontmatter_api.rs", 1),
   (
     "declared _unsplit base_utilities/defs/frontmatter_api.rs",
     1,
@@ -2003,7 +2015,21 @@ const TOKEN_READS: &[(&str, usize)] = &[
   // and the line gate counts the class's other stores (`store_lines_among`) — the static readers of OD #767's fallback)
   // (MANFM2, 532 -> 533: no new read — `prints_default_name_before` already read the default label's body spelling; its
   // filter to the character tokens, past the label's `\lx@nobreakspace` (OD #1136), puts a `get_catcode()` on the line)
-  ("frontmatter_stores", 533),
+  // (AAAILABEL fix 1, 533 -> 534: a displaced store's unlabelled continuation line, read before it is digested as the
+  // whole displaced route reads its records, is split at `\par` (2403.16883's blank line before its addresses); fix 2,
+  // 534 -> 533: the split is `split_tokens_delimited`'s. The decision still reads tokens, through `insert.rs
+  // address_line_reading`'s `printed_address_text` and `author_mark_position`, as the sibling `displaced_in_doubt` does,
+  // or the text the pieces typeset where their tokens print no `@` (`typeset_pieces`))
+  // (SBX419A, 533 -> 537: `markup_defined_anew` reads the class's title-page code — a definition's target and the
+  // brace or `\begingroup` group it is in force in (`read_in_scope`, two lines) —: melba.cls:289's
+  // `{\def\num{\bf}…\@affiliations}`, 2605.12753)
+  // (SBX419A r1, 537 -> 540: the name table retired for the new meaning, `presentation_only` — the definition's `*` and a
+  // control-sequence target (review SF1: a `*` or active `~` was recorded), and a body of parameters, `\relax`,
+  // `\noexpand`, `\protect` or the target itself read off the class's own definition; the three mark tests one helper)
+  // (SBX419A r2, 540 -> 543: the same body test reads a parameter read back as `#` and its digit, a title page's `##1`
+  // (review r1 B1), and a `\let` arm whose source means `\relax`, `\noexpand`, `\protect` or the target (S1) — the
+  // class's own code, not the document's)
+  ("frontmatter_stores", 543),
   ("gretsi_cls.rs", 14),
   // (CR10a, 119 -> 128: the class's author body is read as tokens before it is digested, as `author_block_body` reads it —
   // a names block nested in another's spliced in (`unnested_name_blocks`, 1511.03982), the alias `\authorblockN`'s grades,
@@ -2651,6 +2677,10 @@ const PASSES_AFTER_THE_EMITTER: &[(&str, PassMay)] = &[
   // (the name alone: a name's marks to its notes' `mark`, consumed by its contacts, or mark-only notes after it — the
   // creator's own items, no owner moved; PURE)
   ("keep_personnames_pure", PassMay::ChangeText),
+  // (FMNAMELESS, OD #1063: an item of the block's own creator, which holds no person's, made the document's note of its
+  // kind — an affiliation line printing an `@` an e-mail line —, where a route or binding declares it; no person's item
+  // moves, DG 2026-11-27)
+  ("unclaimed_block_notes", PassMay::ChangeKind),
   // (a note its binding declares printed under the names, moved there, before the abstract: still no creator's;
   // BLOCKPLACE, OD #1074)
   ("place_block_notes", PassMay::Place),
@@ -3234,7 +3264,8 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // (F14: today's counts, over-approximate as `TOKEN_READS`'s; GA0 read ~60 sites by hand, 12 of them decisions where TeX
   // acts on the meaning, finding 10)
   // (W4F2, +1 each here and in tex_tables.rs: the template skip lists read colortbl's `|` tokens by their `\lx@CT@` prefix)
-  ("latexml_core/src/alignment.rs", 16),
+  // (ARYDSHLN, 16 -> 15 here and 35 -> 33 in tex_tables.rs: both template skip lists read `is_column_rule_token`)
+  ("latexml_core/src/alignment.rs", 15),
   ("latexml_core/src/alignment/cell.rs", 1),
   ("latexml_core/src/alignment/normalize.rs", 1),
   // (int/regfix6, 45 -> 46: `defined_names` skips an expansion primitive after a `\def` in a file's source text — a regex
@@ -3282,8 +3313,12 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   ("latexml_core/src/keyvals.rs", 22),
   // (MEMA, 47 -> 46: `handle_escape` spells the name in a reused buffer instead of `s!("\\{}", ch)`, which counted)
   // (CRASH397B +1: `catcode_of` reads `BIB_DATA_LITERALS` by catcode, as the mouth's other catcode reads do)
+  // (ENCURL +2: a C1 byte of a byte-decoded line under [utf8] reads as other, a catcode decision on the character, OD #481)
   // (ATNOTE +1: `initialize`'s ` w/@ other` note reads `@`'s catcode, a catcode read and no spelling; issue #1024)
-  ("latexml_core/src/mouth.rs", 48),
+  // (SBX419B +1: `caret_utf8_sequence` asks whether utf8.def's own octet reader `\UTFviii@two@octets` is defined, the
+  // utf8-input gate the dump leaves (it drops `INPUT_ENCODING` and the `*_loaded` flags); a meaning read of the kernel's
+  // macro, no decision on a spelling the author wrote)
+  ("latexml_core/src/mouth.rs", 51),
   ("latexml_core/src/parameter.rs", 34),
   ("latexml_core/src/rewrite/declare.rs", 7),
   // (PRESBX +2: `note_redefined` records the file whose load made a refused definition, `\@currname.\@currext`, as
@@ -3297,11 +3332,16 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // (SETCOPYb +1: `frozen_setter_parts` knows the copy's own wrapper token, `\lx@setter@as@copied`, so that
   // `\let\author\orig@author` restores the setter unwrapped; the call parser is shared, `setter_call_name`; review B1)
   ("latexml_core/src/state.rs", 173),
-  ("latexml_core/src/stomach.rs", 84),
+  // (HANDBACKBLOCK, 84 -> 85: a salvaged box is a paragraph end by the definition that built it, `\lx@normal@par`, as
+  // `is_list_tail_transparent` reads it; no token is read)
+  // (HANDBACKBLOCK round 1, 85 -> 86: the text a `$` opened in math is known the same way, by its definition,
+  // `\lx@begin@inmath@text`, `stomach::is_math_shift_text`; no token is read)
+  ("latexml_core/src/stomach.rs", 86),
   // (MEMB, -1: `be_absorbed` reads its text through `arena::with`, not `get_string()`)
   ("latexml_core/src/tbox.rs", 2),
   ("latexml_core/src/telemetry.rs", 1),
-  ("latexml_core/src/token.rs", 77),
+  // (FONTIDENT, 77 -> 74: `defined_as` is `spelled_as` or its `meaning_name` spelled so, one lookup for several tests)
+  ("latexml_core/src/token.rs", 74),
   // (MEMA, 49 -> 48: `untex` writes each token's `Display` into a reused buffer, an output and not a decision)
   ("latexml_core/src/tokens.rs", 48),
   ("latexml_core/src/util/image.rs", 2),
@@ -3342,6 +3382,9 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // tokens' catcodes 1/2 — TeX's own reading of a group's end, not a spelling; OXIDIZED_DESIGN_DIVERGENCES #1085)
   // (NEXT397 fix 1 +1: under `\documentstyle` the verb's delimited read keeps the line's end it crosses as a space token
   // of char 32, read by its catcode 10 — tex.web §347's end of line, not a spelling; cs9811025, astro-ph0207672)
+  // (OMNT, 224 -> 225: `TITLE_BLOCK_COMMANDS`, the title block's commands whose meanings
+  // `settle_title_block_after_class_load` compares by identity, a table of names, not a read of their spelling)
+  // (FIGNUM 225 -> 224: `\@captype` read through one helper, `current_captype`)
   ("latexml_engine/src/latex_constructs/mod.rs", 224),
   ("latexml_engine/src/latex_constructs/sect01.rs", 8),
   // (REGCDE -2: the walk's `\@preamblecmds` `\let` moved to core `preamble_commands`)
@@ -3381,20 +3424,25 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   ("latexml_engine/src/setup_binding_language.rs", 15),
   ("latexml_engine/src/tex.rs", 8),
   ("latexml_engine/src/tex_box.rs", 11),
-  ("latexml_engine/src/tex_character.rs", 10),
-  ("latexml_engine/src/tex_debugging.rs", 19),
+  // (EOFPUTBACK fix 1, -1 each: `\string`'s and `\meaning`'s end-of-input `\relax` is `gullet::token_or_relax`'s)
+  ("latexml_engine/src/tex_character.rs", 9),
+  ("latexml_engine/src/tex_debugging.rs", 18),
   ("latexml_engine/src/tex_file_io.rs", 4),
-  ("latexml_engine/src/tex_fonts.rs", 16),
+  // (PDFPRIM, 16 -> 12: `read_font_ident` tells `\font` and the family ranges by meaning, `defined_as`)
+  // (FONTIDENT, 12 -> 11: `read_font_ident` reads the meaning once, `Token::with_meaning_name`, which the `meaning(`
+  // pattern does not match where the `lookup_meaning(` it replaces did; no spelling read went)
+  ("latexml_engine/src/tex_fonts.rs", 11),
   ("latexml_engine/src/tex_inserts.rs", 4),
   ("latexml_engine/src/tex_job.rs", 2),
   ("latexml_engine/src/tex_logic.rs", 5),
-  ("latexml_engine/src/tex_macro.rs", 15),
+  // (EOFPUTBACK fix 1, 15 -> 12: `\let`'s and `\expandafter`'s end-of-input `\relax`, `gullet::token_or_relax`)
+  ("latexml_engine/src/tex_macro.rs", 12),
   ("latexml_engine/src/tex_math.rs", 80),
   ("latexml_engine/src/tex_paragraph.rs", 2),
   ("latexml_engine/src/tex_registers.rs", 5),
   // (GA4, 38 -> 34: the longtable keys and the `\noalign\\` spelling left the kernel alignment)
   // (W4F2, 34 -> 35: colortbl's `|` tokens, `\lx@CT@`, in `template_after_fill_defeated`)
-  ("latexml_engine/src/tex_tables.rs", 35),
+  ("latexml_engine/src/tex_tables.rs", 33),
 ];
 
 #[test]

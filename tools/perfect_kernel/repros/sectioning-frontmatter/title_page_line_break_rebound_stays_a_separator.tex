@@ -1,0 +1,24 @@
+% A title page that rebinds a line break to another (`\let\newline\\` where it prints the store) separates the lines as
+%   the kernel's does: the displaced `\affiliations` call still routes, one affiliation per author (markup_defined_anew's
+%   line-break test, numbers_or_marks; review REV_SBX419A SF1 n1).
+% witness: synthetic (no corpus paper); siblings melba_entry_markup_defined_by_the_title_page_*
+% oracle:  pdflatex 0 errors: "T", "Ann A1, Bob B2", "1 Lab One, City" / "2 Lab Two, Town", "Body."
+% engines: INT081PM routes (Ann "1 Lab One, City", Bob "2 Lab Two, Town"); SBX419A r0 = both contacts lost (a name list
+%          stood in for the meaning: `\newline` counted as the class's markup)
+% expect:  0 errors, 0 warnings; Ann affiliation "1 Lab One, City", Bob affiliation "2 Lab Two, Town"
+% status:  GREEN (SBX419A r1: perfect_kernel_batchsbx419a::a_rebinding_that_is_no_entry_markup_routes)
+% preload: ar5iv.sty
+\begin{filecontents*}[overwrite]{rcnl.cls}
+\ProvidesClass{rcnl}\LoadClass{article}
+\def\affiliations#1{\gdef\@affiliations{#1}}
+\def\@maketitle{{\LARGE\bf\@title\par}{\@author\par}%
+ {\small\let\newline\\\@affiliations\par}}
+\end{filecontents*}
+\documentclass{rcnl}
+\title{T}
+\author{Ann A\textsuperscript{1}, Bob B\textsuperscript{2}}
+\affiliations{\textsuperscript{1}Lab One, City\newline \textsuperscript{2}Lab Two, Town}
+\begin{document}
+\maketitle
+Body.
+\end{document}

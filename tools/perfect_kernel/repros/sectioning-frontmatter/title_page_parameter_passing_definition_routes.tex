@@ -1,0 +1,24 @@
+% A title page that strips a command by a definition whose body only passes on its parameters (`\def\href##1##2{##2}`,
+%   read back as `#` then its digit) gives it no entry meaning, as the `\let` form does: an argument holding `\href`
+%   still routes (presentation_only's pass-through rule; review REV_SBX419A r1 B1).
+% witness: synthetic (no corpus paper; spelatex.sty:150 `\renewcommand\href[2]{#2}` is the nearest)
+% oracle:  pdflatex 0 errors: "T", "Ann A1, Bob B2", "1 Lab One, City" / "2 Lab Two, Town", "Body."
+% engines: INT081PM routes; SBX419A r1 = both contacts lost (`\href` recorded as the class's markup)
+% expect:  0 errors, 0 warnings; Ann affiliation "1 Lab One , City", Bob affiliation "2 Lab Two, Town"
+% status:  GREEN (SBX419A r2: perfect_kernel_batchsbx419a::a_rebinding_that_is_no_entry_markup_routes)
+% preload: ar5iv.sty
+\begin{filecontents*}[overwrite]{rchd.cls}
+\ProvidesClass{rchd}\LoadClass{article}
+\def\affiliations#1{\gdef\@affiliations{#1}}
+\def\@maketitle{{\LARGE\bf\@title\par}{\@author\par}%
+ {\small \def\href##1##2{##2}\@affiliations\par}}
+\end{filecontents*}
+\documentclass{rchd}
+\usepackage{hyperref}
+\title{T}
+\author{Ann A\textsuperscript{1}, Bob B\textsuperscript{2}}
+\affiliations{\textsuperscript{1}\href{https://one.example.org}{Lab One}, City\\ \textsuperscript{2}Lab Two, Town}
+\begin{document}
+\maketitle
+Body.
+\end{document}
