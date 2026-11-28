@@ -11044,6 +11044,18 @@ in, read in the same order. All of these must hold (`caption_hoist_is_safe`):
 
 Witnesses heria/heria-proposal (heria.cls:737-745 `SidewaysFigure`), 1810.08269.
 
+**Boundary — a caption this vetting did not choose never leaves a LaTeX picture's drawing** (a minipage holding only
+its caption, which no box candidate holds in the `ltx:g` of a picture's `\put`, `\makebox(w,h)` or `\framebox(w,h)`):
+the climb would cross an `ltx:g` or `ltx:picture` its constructor still closes, so the caption stays in its box as a
+figure panel, Perl's place (Perl never hoists and ends where it began, TeX_Box.pool.ltxml:477
+`closeToNode($context, 1)`). The hoist left the insertion point at the figure: `\makebox`'s own close found no
+`ltx:g` (`Attempt to close </ltx:g>`, 1007.1727: 8 Errors) and the next `\put` opened a second picture after the
+caption. A pgf drawing (an `svg:*` node met first on the climb) keeps its hoist (`\captionof` in a TikZ node,
+2008.05535), as does every hoist out of a box in a flow (fbox, rotatebox, minipage). The vetting itself never passes
+there (the `ltx:picture` is not built from the box alone), so on 1007.1727 the 8 captions are panels in their
+pictures rather than the figure's own captions: words kept, the HTML's figures show their images uncaptioned.
+Guard `perfect_kernel_batchpiccap::caption_in_a_picture_box_stays_in_the_picture`.
+
 **Limit — these keep Perl's schema-invalid nesting:**
 - a box that opens with its caption;
 - two captioned panels in transforms;

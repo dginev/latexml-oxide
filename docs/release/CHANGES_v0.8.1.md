@@ -9,6 +9,15 @@ top of its group.
 
 ### Unreleased
 
+  - **A caption in a box in a picture stays in the drawing.** A `\caption` closing a minipage in a picture's `\put`,
+    `\makebox(w,h)` or `\framebox(w,h)` was moved out of the drawing to the figure, leaving the insertion point
+    there: each `\makebox` reported `Attempt to close </ltx:g>, which isn't open`, and the next `\put` landed in a
+    second picture after the caption, with no message. The caption now stays in its box as a numbered figure panel,
+    where Perl keeps it, and the picture stays whole; two captioned boxes in one picture keep two numbers, in source
+    order. The move of a caption out of a rotated or scaled box, or a TikZ node, to its float
+    (OXIDIZED_DESIGN_DIVERGENCES #529) is unchanged. Guard
+    `perfect_kernel_batchpiccap::caption_in_a_picture_box_stays_in_the_picture`.
+
   - **`--splitnaming=label` gives labelled elements their label as `id`.** With `label` or `labelrelative` naming, a
     labelled section, equation, figure, item and the like takes its first `\label` as its HTML `id` and as the
     fragment of every link to it (`sec_second.html#eq:one`), relative to its page's label, as Perl does
