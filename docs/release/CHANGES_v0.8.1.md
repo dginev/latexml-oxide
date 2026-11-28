@@ -9,12 +9,13 @@ top of its group.
 
 ### Unreleased
 
-  - **A Rhai binding's `insertXML` right after text keeps its markup** (#1034, in part). The chunk goes where
-    `openElement` would put it; an element holding only text was lost with no message, one with element children gave
-    a NULL-pointer script error. A chunk using a namespace prefix it does not declare (`<ltx:emph>` without
-    `xmlns:ltx`) is refused with an `Error:malformed` and inserts nothing, where it made a schema-invalid element
-    literally named `ltx:emph`. OXIDIZED_DESIGN_DIVERGENCES #66; guards
-    `30_script_bindings::{insert_xml_at_a_text_point_keeps_the_chunk, insert_xml_refuses_an_undeclared_prefix}`.
+  - **A Rhai binding's `insertXML` right after text keeps its markup** (#1034, in part). The open text is closed and
+    the chunk goes into its element, as at an element point (unchanged there); an element holding only text was lost
+    with no message, one with element children gave a NULL-pointer script error. A chunk using a namespace prefix it
+    does not declare (`<ltx:emph>` without `xmlns:ltx`) is refused with an `Error:malformed` and inserts nothing,
+    where it made a schema-invalid element literally named `ltx:emph`. OXIDIZED_DESIGN_DIVERGENCES #66; guards
+    `30_script_bindings::{insert_xml_at_a_text_point_keeps_the_chunk, insert_xml_at_an_element_point_inserts_in_place,
+    insert_xml_refuses_an_undeclared_prefix}`.
 
   - **Figures convert in containers.** Where `latexml_oxide` is a container's entrypoint it runs as PID 1, and every
     image converter it started (mutool, pdftocairo, ImageMagick) exited at once with status 127, so each PDF or EPS

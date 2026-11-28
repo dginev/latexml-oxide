@@ -2512,12 +2512,13 @@ DefConstructor("\\pm{}", "<ltx:text class=\"#cls\">#1</ltx:text>", #{
   }
 }
 
-/// #1034: `insertXML` right after text, where the insertion point is the open TEXT node. The chunk goes in where
-/// Perl's `openElement` would put it (`find_insertion_point` closes the text first, Document.pm:787-797); it was lost
-/// with no message (an element of text only) or gave a NULL-pointer script error (an element with element children).
-/// Siblings: bare text, a fragment of element, text, element. Twin: `openElement` first with a declared prefix (its
-/// bare `ltx:text` unwrapped, as before). The empty `checked=""` is dropped, as Perl's `setAttribute` drops it
-/// (Document.pm:1381-1382), pending DG's ruling on #1034's own report.
+/// #1034: `insertXML` right after text, where the insertion point is the open TEXT node. The text is closed and the
+/// chunk goes into its element, as Perl's `appendTree` on `getElement` (Document.pm:2093, :98), with no model
+/// check; it was lost with no message (an element of text only) or gave a NULL-pointer script error (an
+/// element with element children). Siblings: bare text, a fragment of element, text, element, an element the model
+/// does not admit in `<ltx:p>` (no Error), text absorbed inside an opened element. Twin: `openElement` first with a
+/// declared prefix (its bare `ltx:text` unwrapped, as before). The empty `checked=""` is dropped, as Perl's
+/// `setAttribute` drops it (Document.pm:1381-1382), pending DG's ruling on #1034's own report.
 #[test]
 fn insert_xml_at_a_text_point_keeps_the_chunk() {
   use latexml::util::test::{assert_element, error_count, warning_count};
@@ -2536,9 +2537,17 @@ DefConstructor("\\re", |document| {
   document.insertXML("<ltx:emph xmlns:ltx=\"http://dlmf.nist.gov/LaTeXML\">t5</ltx:emph>");
   document.closeElement("ltx:text");
 });
+DefConstructor("\\rh", |document| { document.insertXML("<span xmlns=\"http://www.w3.org/1999/xhtml\" class=\"h\">ph</span>"); });
+DefConstructor("\\rj", |document| {
+  document.openElement("ltx:text", #{ class: "j" });
+  document.absorbString("j1 ");
+  document.insertXML("<emph xmlns=\"http://dlmf.nist.gov/LaTeXML\">pj</emph>");
+  document.closeElement("ltx:text");
+});
 "##;
   let tex = "\\documentclass{article}\\usepackage{rb}\\begin{document}\n\
-             C \\rc{} D.\n\nB \\rb{} b.\n\nT \\rt{} t.\n\nE \\re{} e.\n\nG \\rg{} g.\n\\end{document}";
+             C \\rc{} D.\n\nB \\rb{} b.\n\nT \\rt{} t.\n\nE \\re{} e.\n\nG \\rg{} g.\n\n\
+             H \\rh{} h.\n\nJ \\rj{} j.\n\\end{document}";
   let (log, xml) = latexml::util::test::convert_files_with(tex, &[("rb.sty.rhai", rhai)], None);
   assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");
   for (id, para) in [
@@ -2558,6 +2567,81 @@ DefConstructor("\\re", |document| {
     (
       "p5",
       r#"<para xml:id="p5"><p>G <text class="y">g1</text> mid <text class="z">g2</text> g.</p></para>"#,
+    ),
+    (
+      "p6",
+      r#"<para xml:id="p6"><p>H <xhtml:span class="h">ph</xhtml:span> h.</p></para>"#,
+    ),
+    (
+      "p7",
+      r#"<para xml:id="p7"><p>J <text class="j">j1 <emph>pj</emph></text> j.</p></para>"#,
+    ),
+  ] {
+    assert_element(&xml, "para", &[&format!("xml:id=\"{id}\"")], para);
+  }
+}
+
+/// #1034 scope twin: at an ELEMENT point `insertXML` inserts in place, as before and as Perl's `appendTree` on
+/// `getElement` (Document.pm:2093, :98): no model check, so no auto-open, no auto-close of the script's own open
+/// element and no "isn't allowed" Error. Rows: an xhtml element in `<ltx:text>`, a block `<ltx:p>` in `<ltx:text>`
+/// followed by the script's `closeElement`, nested open elements, a fragment, and the point right after a closed
+/// element.
+#[test]
+fn insert_xml_at_an_element_point_inserts_in_place() {
+  use latexml::util::test::{assert_element, error_count, warning_count};
+  let rhai = r##"
+DefConstructor("\\pb", |document| {
+  document.openElement("ltx:text", #{ class: "b" });
+  document.insertXML("<span xmlns=\"http://www.w3.org/1999/xhtml\" class=\"h\">pb</span>");
+  document.closeElement("ltx:text");
+});
+DefConstructor("\\pc", |document| {
+  document.openElement("ltx:text", #{ class: "c" });
+  document.insertXML("<p xmlns=\"http://dlmf.nist.gov/LaTeXML\">pc para</p>");
+  document.closeElement("ltx:text");
+});
+DefConstructor("\\pd", |document| {
+  document.openElement("ltx:text", #{ class: "d" });
+  document.openElement("ltx:emph");
+  document.insertXML("<span xmlns=\"http://www.w3.org/1999/xhtml\">pd</span>");
+  document.closeElement("ltx:emph");
+  document.closeElement("ltx:text");
+});
+DefConstructor("\\pe", |document| {
+  document.openElement("ltx:text", #{ class: "e" });
+  document.closeElement("ltx:text");
+  document.insertXML("<emph xmlns=\"http://dlmf.nist.gov/LaTeXML\">pe</emph>");
+});
+DefConstructor("\\pf", |document| {
+  document.openElement("ltx:text", #{ class: "f" });
+  document.insertXML("f1 <emph xmlns=\"http://dlmf.nist.gov/LaTeXML\">f2</emph> f3");
+  document.closeElement("ltx:text");
+});
+"##;
+  let tex = "\\documentclass{article}\\usepackage{pe}\\begin{document}\n\
+             B \\pb{} b.\n\nC \\pc{} c.\n\nD \\pd{} d.\n\nE \\pe{} e.\n\nF \\pf{} f.\n\\end{document}";
+  let (log, xml) = latexml::util::test::convert_files_with(tex, &[("pe.sty.rhai", rhai)], None);
+  assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");
+  for (id, para) in [
+    (
+      "p1",
+      r#"<para xml:id="p1"><p>B <text class="b"><xhtml:span class="h">pb</xhtml:span></text> b.</p></para>"#,
+    ),
+    (
+      "p2",
+      r#"<para xml:id="p2"><p>C <text class="c"><p>pc para</p></text> c.</p></para>"#,
+    ),
+    (
+      "p3",
+      r#"<para xml:id="p3"><p>D <text class="d"><emph><xhtml:span>pd</xhtml:span></emph></text> d.</p></para>"#,
+    ),
+    (
+      "p4",
+      r#"<para xml:id="p4"><p>E <text class="e"/><emph>pe</emph> e.</p></para>"#,
+    ),
+    (
+      "p5",
+      r#"<para xml:id="p5"><p>F <text class="f">f1 <emph>f2</emph> f3</text> f.</p></para>"#,
     ),
   ] {
     assert_element(&xml, "para", &[&format!("xml:id=\"{id}\"")], para);

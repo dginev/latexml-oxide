@@ -286,7 +286,7 @@ newcomer guide is [`RHAI_BINDINGS_GUIDE.md`](https://github.com/dginev/latexml-o
 | `$whatsit->getProperty` | [`BoxOps::get_property`](latexml_core::BoxOps::get_property) | `document.getProperty` (deprecated: the constructor body's trailing properties map) |
 | `$document->insertElement` | [`Document::insert_element`](latexml_core::document::Document::insert_element) | `document.insertElement` |
 | `$document->insertPI` | [`Document::insert_pi`](latexml_core::document::Document::insert_pi) | `document.insertPI` |
-| (Rhai helper; Perl: `$document->appendClone($document->getElement, @nodes)`) | [`Document::insert_nodes`](latexml_core::document::Document::insert_nodes) | `document.insertXML` |
+| (Rhai helper; Perl: `$document->appendTree($document->getElement, @nodes)`) | [`Document::insert_nodes`](latexml_core::document::Document::insert_nodes) | `document.insertXML` |
 | `$document->maybeCloseElement` | [`Document::maybe_close_element`](latexml_core::document::Document::maybe_close_element) | `document.maybeCloseElement` |
 | `$document->openElement` | [`Document::open_element`](latexml_core::document::Document::open_element) | `document.openElement` |
 | `$document->openElementAt` | [`Document::open_element_at`](latexml_core::document::Document::open_element_at) | `document.openElementAt` |

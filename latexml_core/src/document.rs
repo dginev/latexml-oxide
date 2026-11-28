@@ -8883,26 +8883,12 @@ impl Document {
   /// nodes are pointers into their document. [`crate::common::xml::ParsedFragment`]
   /// exists to make that ownership explicit rather than a comment.
   ///
-  /// Each top-level element goes where Perl's `openElement` would open it
-  /// (Document.pm:787-797, `find_insertion_point`): after text the point is the
-  /// open text node, which must be closed first — libxml frees an element added
-  /// to a text node (#1034). Bare text goes into the element the text closed to.
+  /// As Perl's `appendTree` on `getElement` (Document.pm:2093, :98), with no
+  /// model check. After text the point is the open text node: it is closed
+  /// first, since libxml frees an element added to a text node (#1034).
   pub fn insert_nodes(&mut self, nodes: Vec<Node>) -> Result<()> {
-    for node in nodes {
-      match node.get_type() {
-        Some(NodeType::ElementNode) => {
-          let qname = model::get_foreign_node_qname(&node);
-          let mut point = self.find_insertion_point_qsym(qname, None)?;
-          self.append_tree(&mut point, vec![node])?;
-        },
-        Some(NodeType::DocumentFragNode) => self.insert_nodes(node.get_child_nodes())?,
-        _ => {
-          let mut point = self.close_text_internal()?;
-          self.append_tree(&mut point, vec![node])?;
-        },
-      }
-    }
-    Ok(())
+    let mut point = self.close_text_internal()?;
+    self.append_tree(&mut point, nodes)
   }
 }
 

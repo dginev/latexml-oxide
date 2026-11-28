@@ -1320,13 +1320,16 @@ content correctly and can never emit *fewer* errors than Perl.
 
 **Where it goes, and an undeclared prefix (#1034).** Two chunks Perl's analog dies on are handled here. Inserted
 right after text, `appendTree` on `getNode` (a Text node) dies with `Can't locate object method "addNewChild" via
-package "XML::LibXML::Text"`; `Document::insert_nodes` puts each top-level element where `openElement` would
-(`find_insertion_point`, Document.pm:787-797, which closes the text), Perl's result with `getElement`. A chunk using
-an undeclared prefix (`<ltx:emph>`) makes Perl's parser die with `Namespace prefix ltx on emph is not defined`;
-libxml2 calls it only a namespace error, so `parse_chunk` checks every element and attribute name itself and refuses
-the chunk with one `Error:malformed:insertXML` (or `:ParseXML`), inserting nothing. `open_element_internal` refuses
-a text-node point with `Error:malformed` where libxml would free the new element. Guards
-`30_script_bindings::{insert_xml_at_a_text_point_keeps_the_chunk, insert_xml_refuses_an_undeclared_prefix}`.
+package "XML::LibXML::Text"`. `Document::insert_nodes` inserts at the element instead, as `appendTree` on
+`getElement` (Document.pm:98, a text node's parent) does, with no model check: no auto-open or auto-close, no
+"isn't allowed" Error, so at an element point the output is unchanged. It closes the open text node first, so text
+the source puts after the chunk follows it; on `getElement` Perl leaves the text node open and appends that text
+before the chunk. A chunk using an undeclared prefix (`<ltx:emph>`) makes Perl's parser die with `Namespace prefix
+ltx on emph is not defined`; libxml2 calls it only a namespace error, so `parse_chunk` checks every element and
+attribute name itself and refuses the chunk with one `Error:malformed:insertXML` (or `:ParseXML`), inserting
+nothing. `open_element_internal` refuses a text-node point with `Error:malformed` where libxml would free the new
+element. Guards `30_script_bindings::{insert_xml_at_a_text_point_keeps_the_chunk,
+insert_xml_at_an_element_point_inserts_in_place, insert_xml_refuses_an_undeclared_prefix}`.
 
 ### 67. → OXIDIZED_DESIGN_MATH #22 (A fence split by TeX's null delimiter is re-balanced before it is given up on)
 
