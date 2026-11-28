@@ -94,7 +94,7 @@ Rules that keep this file honest and mergeable:
 - **The BM Q&A rows** (QA01-QA93, `~/data/pk_agents/main/bruce_qa/ACTIONS.md`, which keeps each row's text and evidence; status and rank live here) are all catalogued: the open ones are the QA lines below (QA60 site 8 as SR4/SR5, QA27 within CSS, QA75's rest as QA75 and QA75M); their pre-merge work done (QA41 → RV1 and PSF1, QA46/QA47 → QA47A, QA60 site 2 → TP3, QA75's short look, the eight upstream patches QA08, QA35, QA36, QA39, QA50, QA56, QA62 and the Perl sides of QA30 and QA45 — submitted as QA80; QA92 awaits QA02's rest); not listed — 28 done (QA01, QA02, QA03, QA07, QA09, QA10, QA12, QA13, QA18, QA25, QA30, QA31, QA33, QA34, QA40, QA42, QA45, QA54, QA55, QA59, QA67, QA70, QA71, QA82, QA83, QA87, QA89, QA93) and 10 that need no work (QA04, QA16, QA21, QA38, QA49, QA65, QA68, QA72, QA74, QA78: confirmed or noted).
 - **Detail per row:** the batch reports in `~/data/pk_agents/main/agent_reports/`, the BM Q&A rows in the Q&A tracker, each deferred finding's `_red.tex` (`moves:` names its row), the moved SYNC rows' detail in [`perfect_kernel/OPEN_ROWS.md`](perfect_kernel/OPEN_ROWS.md) "Post-merge rows moved from SYNC_STATUS (SYNC3)" under the same id. DG's pragmatic bar (2026-11-12) still sorts new findings: regressions and high-frequency / high-impact gaps first, new edge cases into this list.
 
-  **The worklist** (516 items on 2026-11-28 on `int/towards_v0_8_1`: 516 open, weight 1084, 36 without a weight — counted as the `  - ID` bullets from here to "Silent-loss inventory", a trailing `; N` the weight; the arXiv long tail — items under 200 articles or synthetic-only — is in [`LONG_TAIL.md`](LONG_TAIL.md), v0.8.2+; id — task; weight — easy 1, medium 3, hard 5):
+  **The worklist** (517 items on 2026-11-28 on `int/towards_v0_8_1`: 517 open, weight 1085, 36 without a weight — counted as the `  - ID` bullets from here to "Silent-loss inventory", a trailing `; N` the weight; the arXiv long tail — items under 200 articles or synthetic-only — is in [`LONG_TAIL.md`](LONG_TAIL.md), v0.8.2+; id — task; weight — easy 1, medium 3, hard 5):
 
 
   - ODR6 — OD ruling 12 (recorded in OD #449): `dump_reader.rs`'s "add-only" docstrings (:365, :574) corrected, then a removal trial of the skip lists against CLAUDE.md rule 2; 1
@@ -1965,8 +1965,15 @@ Rules that keep this file honest and mergeable:
     (equal output) a 3 KB environment variable moves it +0.05 % to +0.50 % (0.8.0: 0.003 %), moving one latex dump entry
     (`\tex_pdffontattr:D`, now a `\pdffontattr` alias) moves it 0.13-0.25 %, and int vs 0.8.0 reads +0.25 % quiet on 4
     cores, +0.37 % on one core, +0.69 % in a 32-job sweep. Profile a symbolized int build under two environment sizes
-    to find the address-sensitive path (pointer-keyed hashing, an allocator path, alignment); measurement in the kit's
-    PERF_INT2MAIN_final_2026-11-28 report; 3
+    to find the address-sensitive path; measurement in the kit's PERF_INT2MAIN_final_2026-11-28 report. Narrowed
+    (Gemini Neon, measured): with ASLR off runs repeat to 0.002 % (no `getrandom`/`RandomState`); a 3 KB environment
+    variable shifts `branches:u` with `instructions:u` (real branch-executing work, not counter skid); not mimalloc's
+    purge; the swing is in latexml_oxide/libc. Recipe: `setarch -R`, two env sizes on opposite plateaus,
+    `perf record -e branches:u` + `perf diff` by symbol on a `--profile bench` build; 3
+  - CHECKTIMEOUT-CLOCK — `stomach::check_timeout` (stomach.rs ~:496) calls `conversion_deadline_passed()` →
+    `Instant::now()` (`__vdso_clock_gettime`) on every call, 1.26 % of instructions on pst-calendar-doc (Gemini Neon,
+    `perf record`); as in 0.8.0. Gate it behind the existing 1024-call tick (the RSS check's cadence), keeping the
+    timeout's granularity well under a second; 1
 
 ---
 
