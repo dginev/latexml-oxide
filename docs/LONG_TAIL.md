@@ -17,11 +17,12 @@ Rules:
 4. **Closing:** a closed task moves, in conclusion form, to the month's `archive/SYNC_SESSIONS_YYYY-MM.md`.
 5. **Parked work:** branch `pk/REGTAILD` (amsthm's `[\relax]` parent counter, sidecap's `SCfigure` running the
    class's `\figure`, mathtools' robust paired delimiters; REGTAIL papers 2208.14960, 2309.00854, 2409.18804,
-   1510.03282, 1511.05217, 2006.04669, 2202.13838, 2408.12455) is finished and unmerged, for v0.8.2: origin
+   1510.03282, 1511.05217, 2006.04669, 2202.13838, 2408.12455) is finished and unmerged — REGTAIL itself moved back to row R
+   on 2026-11-28 (v0.8.1 plan), so the branch is a v0.8.1 candidate there: origin
    `pk/REGTAILD` at `b0f34364ecb` (on `int/towards_v0_8_1` `35a85b96669`), gates green (8786 tests), A/B 502 papers:
    E 7031 → 5071, 11 changed, 0 worse; OD #1156 and KPE #1328 reserved; guards `perfect_kernel_batchregtaild::*`.
 
-**The long-tail list** (229 items on 2026-11-26: weight 352, 15 without a weight — counted as the `  - ID`
+**The long-tail list** (228 items on 2026-11-28, after REGTAIL moved back to row R: weight 347, 15 without a weight — counted as the `  - ID`
 bullets below; moved from row R by DG's ruling of 2026-11-23, in row R's order):
 
   - ODR1 — OD #973's pgfmath residuals (moved from OD by the 2026-11-14 rationalization): string operands, units after array primaries, grouping, out-of-bounds indexing (repro `graphics-tikz/pgfmath_string_and_units_in_arithmetic_red`; every case's pgf-vs-ours values: OPEN_ROWS ODR1); 3
@@ -305,28 +306,6 @@ bullets below; moved from row R by DG's ruling of 2026-11-23, in row R's order):
     (`\instref{#1}{\expandafter\gdef\csname aff#1\endcsname{#2}}`) reads as inside the command's run and is not the block's; the
     body's `\csname aff1\endcsname` is empty, no diagnostic (RED `sectioning-frontmatter/title_code_command_argument_building_a_definition_red.tex`;
     a kernel run's argument loses the same way on CUT999). Fix: a title-code run drops only the names its own body names.
-  - REGTAIL — the v0.8.0 regression check's residue after REGFIX M-U (int/regfix6; run 372 → 399, tier 2): of the 497
-    papers clean on run 372, 192 still err (343 before that round, 0 newly erring, 12 Fatal), ~45 classes of 2-9:
-    `unexpected:\endgroup` 9 (2110.03080, 1907.13475, 2502.02871), `expected:<dimen>` 7 (xy `\ar` labels, 1504.04186,
-    1809.00682), `Fatal:oom:alloc_failed` 6, `unexpected:}`/`&` 6 each (ANONSTR), `expected:Match` 5, `\end{center}` 5,
-    `\lx@personname` 5 (1207.5684, 1906.11649), `toccaption` 5 (solarphysics, svjour3; 1510.03282, 1511.05217),
-    `TooManyErrors` 5, `\ordinal` 5 (1112.4346), `\@metaauthor` 5 (snapshotmfo.cls), `\email` 4 (cccconf.cls), old pgf
-    1.x trees' `expected:conditional` 4 (0704.2264, cond-mat0610559), pgfmath overflow (2007.09944, 2201.10213),
-    `\@end@tabular` 4 (0708.3763, 1107.1010), `\omit`/`\noalign` (2601.10115, 2609.04552, 2408.07095), `\relax` in
-    `\csname` (2205.09553, 2208.14960); traced: THEAPABCA, NOLTAAUTHOR, IEEEDVI, CREFCAPS, EXPANDCUT, NEURIPSACK,
-    TBLRADJ. From REGFIX G-L still: aastex631 2211.00793, 2502.03242's `\the@toks`. Unexplained on rc1 code (T2R):
-    jcappub + translations `\spacefactor` (2008.10659, 2008.12721), 2507.12047 (`keyvals.rs:313`), thmtools
-    prelude.sty:664 (2110.06326), `\@no@sparg`/`\@citea` (2209.13209), TooManyErrors 1507.00508, 1210.5701 (xy frames,
-    Dimension too large), 1310.2513 (extraipa), 1701.06055 (`\RIfM@`), 2406.05605 (`\enquote` in a `.bbl`),
-    circuits' wall clock (2506.09686), astro-ph0012068,
-    `\rcite` recursion (cond-mat9505034), 2402.13372 (flaky?); Theorems.sty's `\newtheorem{\theoremcommand}` (2) Re-tallied on INT081G (2026-11-23): 190 of 192 still err, E 6321 → 5996, 0 worse; REGTAILA fixed 5 (1907.13475,
-    2110.03080, 2203.16677, 2410.11591, 1504.04186), REGTAILC 4 (2105.10205, 2502.09129, 1210.5701, 2503.14426) and
-    REGTAILB 7 (2406.05605, 2408.05715, 2309.07288, 1701.06055, 2402.13372, 1310.2513, cond-mat9505034; archive). Traced, open:
-    `\endgroup` later in the log (0708.3763, 2012.08010, 1908.02166, 2006.02670, 2307.08421, 2307.12529, 2604.21274),
-    `expected:<dimen>` (2410.03560, 2412.03297, 2604.08953, 2609.20331; 1809.00682 is pdflatex-faithful),
-    kluwer's typo'd `\bibitem[\protect\citeauthoryear…]` runs natbib's
-    `#3(@)(@)\@nil` to EOF (astro-ph0012068, `kluwer_cls.rs:138`), 1507.00508 (`\let\OLDsection*\section*`; HARD),
-    2209.13209 (6 GB pushback after nameref redeclares `\Ref`; likely legacy-TL); 5
   - COPYTHENREAL — (COPYROUTE residual, OD #1118) a deferred request of a form `loads_file` misses runs after rule W's
     scope, so the real file is never read: `\AtEndOfPackage{\RequirePackageWithOptions{csquotes}}` in a copy (26 Errors,
     base the same); a true copy followed by the real request leaves the real load a no-op (TeX reads the file over the
