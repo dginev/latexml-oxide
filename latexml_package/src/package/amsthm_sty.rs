@@ -193,9 +193,12 @@ LoadDefinitions!({
   DefMacro!("\\qed", "\\ltx@qed");
   // Sized as amsthm's `\openbox` (`openbox_size`): a size-less whatsit alone in an alignment cell made the cell
   // "empty" (Alignment::normalize, Perl Alignment.pm:458-470) and the QED was dropped (synthetic, 64ra review).
+  // In math, amsthm.sty:306 `\mathqed` is `\quad\hbox{\qedsymbol}`: the symbol takes the `\hbox`'s text font, not the
+  // math italic (issue 1033; Perl's defect, LaTeXML#2894: KNOWN_PERL_ERRORS #1353, OXIDIZED_DESIGN_DIVERGENCES #1178).
   DefConstructor!("\\ltx@qed",
     "?#isMath(<ltx:XMTok role='PUNCT'>\u{220E}</ltx:XMTok>)(\u{220E})",
     enter_horizontal => true,
+    properties => sub[_args] { Ok(hbox_qed_properties()) },
     reversion => "\\qed",
     sizer => sub[whatsit] { Ok(openbox_size(whatsit)) }
   );

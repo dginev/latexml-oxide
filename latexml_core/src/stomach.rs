@@ -1703,23 +1703,28 @@ fn set_mode_from(mode: &str, prevbound: &str) -> Result<()> {
     // text-mode `\rm` (which sets `fontfamily=0`) doesn't leak into math.
     assign_value("fontfamily", -1_i64, Some(Scope::Local));
   } else if wasmath {
-    let curfont = lookup_font().unwrap();
     // When entering text mode, we should set the font to the text font in use before the math
     // but inherit color and size
-    let saved_opt = lookup_value("savedfont");
-    if let Some(Stored::Font(saved_font)) = saved_opt {
-      assign_font(
-        Rc::new(saved_font.merge(Font {
-          color: curfont.color,
-          bg: curfont.bg,
-          size: curfont.size,
-          ..Font::default()
-        })),
-        Some(Scope::Local),
-      );
+    if let Some(font) = hbox_font_in_math() {
+      assign_font(font, Some(Scope::Local));
     }
   }
   Ok(())
+}
+
+/// The font an `\hbox` opened in math gets: the text font in use before the math (`savedfont`), with the current
+/// colour, background and size (Perl Stomach.pm:531-536, `beginMode`'s `$wasmath` branch); `None` without one.
+pub fn hbox_font_in_math() -> Option<Rc<Font>> {
+  let curfont = lookup_font()?;
+  let Some(Stored::Font(saved_font)) = lookup_value("savedfont") else {
+    return None;
+  };
+  Some(Rc::new(saved_font.merge(Font {
+    color: curfont.color,
+    bg: curfont.bg,
+    size: curfont.size,
+    ..Font::default()
+  })))
 }
 
 /// Map user-facing mode names to internal bound mode names.

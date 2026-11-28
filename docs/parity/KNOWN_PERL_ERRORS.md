@@ -23344,6 +23344,24 @@ Perl 0.8.8: 0 errors, the text "pp. 13â" followed by the invisible C1 controls 
 such `.bbl` entries (2605.14761, 2605.21009). Fixed in Rust (OXIDIZED_DESIGN_DIVERGENCES #1176), not patched in Perl
 (DG 2026-11-25). Guard `perfect_kernel_batchsbx419b::caret_utf8_bytes_are_one_character`.
 
+## 1353. Perl sets a boxed QED symbol in math (amsthm and the classes that box theirs) in the math italic
+
+amsthm.sty.ltxml:126-129 `\ltx@qed` emits `<ltx:XMTok role='PUNCT'>∎</ltx:XMTok>` in math with the current math font,
+so it serializes `font="italic"`; amsthm.sty:306 `\mathqed` is `\quad\hbox{\qedsymbol}`, a box in the surrounding
+text font. The classes that box their QED the same (IEEEtran, svjour3, aa, llncs, mn2e bindings) likewise.
+LaTeXML#2894 (issue 1033). Minimal trigger (pdflatex 0 errors, an upright box, the proof's text font):
+
+```latex
+\documentclass{article}
+\usepackage{amsthm}
+\begin{document}
+\begin{proof}Thus \[ a = b. \qedhere \]\end{proof}
+\end{document}
+```
+
+Perl 0.8.8: `<XMTok font="italic" role="PUNCT">∎</XMTok>`. Fixed in Rust (OXIDIZED_DESIGN_DIVERGENCES #1178), not
+patched in Perl (DG 2026-11-25). Guards `perfect_kernel_batch65z::{amsthm,class}_qed_in_math_takes_the_hbox_text_font`.
+
 ## 1354. Perl's amsthm takes a `\relax` shared-counter argument as a counter named `\relax`
 
 amsthm.sty:94 `\@ynthm` tests `\ifx\relax#2\relax`, so `\newtheorem{lemma}[\relax]{Lemma}` shares no counter and

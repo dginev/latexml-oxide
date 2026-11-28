@@ -9,6 +9,12 @@ top of its group.
 
 ### Unreleased
 
+  - **A QED symbol in math takes the text font (issue 1033).** amsthm's `\qedhere` in a display or alignment, and
+    `\qed` in inline math, gave a math-italic ∎; amsthm sets the symbol in an `\hbox`, so it now takes the surrounding
+    text font (upright in a proof, italic in a theorem) and stays the formula's trailing punctuation. The classes that
+    box their QED the same (IEEEtran's `\IEEEQEDhere`, svjour3, aa, llncs, mn2e) likewise. Guards
+    `perfect_kernel_batch65z::{amsthm,class}_qed_in_math_takes_the_hbox_text_font`; OXIDIZED_DESIGN_DIVERGENCES #1178.
+
   - **A copied binary reuses its formats; the format cache is pruned** (issue 1023). The format cache keyed a binary
     by its size and modification time, so the same binary run from a second path built its formats again, and two
     different builds an mtime-normalising packager gave one time and size could share a cache directory. The key is

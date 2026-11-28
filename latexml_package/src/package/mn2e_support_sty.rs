@@ -210,6 +210,7 @@ LoadDefinitions!({
   // box), so a cell or `\mbox` holding only it is not dropped as empty (Perl Alignment.pm:458-470).
   DefConstructor!("\\squareforqed",
     "?#isMath(<ltx:XMTok role='PUNCT'>\u{220E}</ltx:XMTok>)(\u{220E})",
+    properties => sub[_args] { Ok(engine::latex_constructs::hbox_qed_properties()) },
     sizer => sub[whatsit] { Ok(engine::latex_constructs::sqcup_qed_size(whatsit)) });
   Let!("\\sq", "\\squareforqed");
   Let!("\\proofbox", "\\squareforqed");
