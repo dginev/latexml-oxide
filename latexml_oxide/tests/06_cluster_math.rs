@@ -391,3 +391,64 @@ fn cluster_discard_keeps_the_insertion_point_out() {
     );
   }
 }
+
+/// A math phantom keeps its argument, and an argument that builds an XMDual (a matrix, physics' `\ket`,
+/// `\innerproduct`) carries ids; when the phantom is freed as spacing, `discard_subtree` drops the id-table entries
+/// pointing into it, so the parser's next token of the same id is not renamed against a freed node and its reference
+/// resolves (witnesses 2605.00485, 2606.32037, 2606.13225, 2606.25884, 2605.29246). Red (INT081PM): 3 and 5
+/// `expected:node` Warnings, `Error:expected:id` in HTML.
+#[test]
+fn cluster_discarded_phantom_forgets_its_ids() {
+  use latexml::util::test::{assert_element, convert_with, error_count, kpse_has, warning_count};
+  /// Every `idref` of `xml` names an `xml:id` of `xml`.
+  fn assert_refs_resolve(xml: &str) {
+    let refs: Vec<&str> = xml
+      .split("idref=\"")
+      .skip(1)
+      .filter_map(|s| s.split('"').next())
+      .collect();
+    assert!(!refs.is_empty(), "no XMRef to check:\n{xml}");
+    for id in refs {
+      assert!(
+        xml.contains(&format!("xml:id=\"{id}\"")),
+        "idref {id} dangles:\n{xml}"
+      );
+    }
+  }
+  if kpse_has("physics.sty") {
+    let (log, xml) = convert_with(
+      include_str!(
+        "../../tools/perfect_kernel/repros/math-phantom/discarded_phantom_forgets_its_ids.tex"
+      ),
+      Some("ar5iv.sty"),
+    );
+    assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");
+    assert_refs_resolve(&xml);
+    assert_element(
+      &xml,
+      "XMTok",
+      &["xml:id=\"p1.m1.3\""],
+      r#"<XMTok meaning="0" role="NUMBER" xml:id="p1.m1.3">0</XMTok>"#,
+    );
+  } else {
+    eprintln!(
+      "SKIP cluster_discarded_phantom_forgets_its_ids (physics half): physics.sty is absent"
+    );
+  }
+  let (log, xml) = convert_with(
+    include_str!(
+      "../../tools/perfect_kernel/repros/math-phantom/discarded_phantom_forgets_its_ids_nested.tex"
+    ),
+    Some("ar5iv.sty"),
+  );
+  let unparsed = log
+    .lines()
+    .filter(|l| l.starts_with("Warning:unparsed_math:"))
+    .count();
+  assert_eq!(
+    (error_count(&log), warning_count(&log), unparsed),
+    (0, 2, 2),
+    "{log}"
+  );
+  assert_refs_resolve(&xml);
+}

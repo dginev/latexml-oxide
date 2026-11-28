@@ -1,0 +1,18 @@
+% witness: 2605.14761 (main.bbl:48), 2605.21009 (zaibatsu_main.bbl:201): bibtex writes an en dash as `^^e2^^80^^93`
+% oracle:  pdflatex 1 error, C's `Invalid UTF-8 byte "80`; "A pp. 13–18, 1868–1922." "B café and ü." "C ab."
+% engines: rust INT081PM 5 errors: each `^^xx` a code point, "â" then the C1 controls U+0080/U+0093 (2 Errors per
+%          dash, dropped), "Ã©"; rust 0.8.0 and Perl 0 errors, the garbled bytes printed (KNOWN_PERL_ERRORS)
+% expect:  1 Error (C's lone continuation byte, as pdflatex), 0 warnings; "13–18", "1868–1922", "café", "ü"
+% mechanism: mouth.rs `caret_utf8_sequence`: under utf8 input a caret lead byte and its caret continuation bytes are
+%          one character, as utf8.def:93-108's octet readers gather them; latin1 keeps bytes (sibling _latin1 repro)
+% status:  RED (INT081PM) -> GREEN (SBX419B)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage[utf8]{inputenc}
+\begin{document}
+A pp. 13^^e2^^80^^9318, 1868^^e2^^80^^931922.
+
+B caf^^c3^^a9 and ^^c3^^bc.
+
+C a^^80b.
+\end{document}

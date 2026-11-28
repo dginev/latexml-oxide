@@ -6133,6 +6133,25 @@ impl Document {
     }
   }
 
+  /// Forget what the document keeps about a subtree about to be freed: its `node_boxes` entries and the idstore
+  /// entries that point INTO it. Not `unrecord_node_ids`: a discard often follows a copy (`append_tree`) that
+  /// re-recorded the SAME id strings for the copies, and those live entries stay. One walk, as `purge_node_boxes_rec`.
+  fn forget_freed_subtree(&mut self, node: &Node) {
+    self.node_boxes.remove(&node.to_hashable());
+    if node.get_type() != Some(NodeType::ElementNode) {
+      return;
+    }
+    // (`c"id"` reads `xml:id` without allocating; the pointer comparison keeps it exact)
+    if let Some(Some(id)) = node.with_attribute(c"id", |id| {
+      (self.idstore.get(id) == Some(node)).then(|| id.to_owned())
+    }) {
+      self.idstore.remove(&id);
+    }
+    for child in node.get_child_nodes() {
+      self.forget_freed_subtree(&child);
+    }
+  }
+
   /// Perl `Document.pm:removeNode` L1783-1792, "Don't remove insertion point!": a point at or inside `subtree`
   /// moves to `parent`. When the subtree is already detached it moves to the root element: our own choice (Perl's
   /// `removeNode` assumes a parent, :1793, and the math parser's unbound children, MathParser.pm:330, keep its point
@@ -6157,13 +6176,11 @@ impl Document {
   /// inert instead of firing a deferred `xmlFreeNode` after the document
   /// itself is gone.
   ///
-  /// PRECONDITIONS (the caller's contract, satisfied at current sites):
-  /// * every `xml:id` in the subtree is already unrecorded or transferred —
-  ///   this deliberately does NOT `unrecord_node_ids`, because discard
-  ///   always follows a copy (`append_tree`) that re-recorded the SAME id
-  ///   strings for the copies, and unrecording here would kill those fresh
-  ///   entries;
-  /// * no live handle into the subtree is used afterwards.
+  /// The idstore entries that point INTO the subtree are dropped with its boxes (`forget_freed_subtree`): a math
+  /// phantom's dropped hint holding an XMDual's ids left them pointing at freed nodes, and the next record of such an
+  /// id renamed a live token against a `<#BrokenNode>` (witnesses 2606.13225, 2605.00485, 2605.29246).
+  ///
+  /// PRECONDITION (the caller's contract): no live handle into the subtree is used afterwards.
   pub fn discard_subtree(&mut self, node: Node) {
     // The subtree is still alive here, so its ancestor walks are safe (#790: 0710.4421 freed the point).
     self.keep_point_out_of(&node, node.get_parent().as_ref());
@@ -6174,7 +6191,7 @@ impl Document {
     {
       self.text_run_font = None;
     }
-    self.purge_node_boxes_rec(&node);
+    self.forget_freed_subtree(&node);
     // The last ligated text node may be in the freed subtree, and libxml may hand its address to the next node
     // created: forget it (the next close then ligates from the start, as Perl's).
     self.ligated_text = None;

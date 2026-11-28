@@ -25801,3 +25801,21 @@ spnewtheorem_after_thmtools_is_not_patched}.tex`.
 **Guards** `perfect_kernel_batchcounterchain::{thmtools_sibling_of_a_sibling_shares_its_counter,
 newtheorem_over_an_aliascnt_alias_steps_its_root, theorem_sharing_a_counter_no_c_names_warns,
 thmtools_unnumbered_theorem_takes_no_sibling, spnewtheorem_after_thmtools_is_not_patched}`.
+### 1176. A UTF-8 character written as caret bytes is one character under utf8 input (SBX419B)
+
+**Perl behavior**: Core/Mouth.pm:164-175 turns each `^^xx` into the code point U+00xx, so bibtex's en dash
+`13^^e2^^80^^9318` (a `.bbl` written for an 8-bit engine) prints as "13â" plus the C1 controls U+0080 U+0093, silently
+(KNOWN_PERL_ERRORS #1352); with #1137's activation of the C1 controls ours raised 2 Errors per dash and dropped them.
+**pdflatex (TL 2025)**: `^^e2` is a byte (tex.web §355), active under utf8.def, whose `\UTFviii@three@octets` takes the
+next two bytes and prints `\u8:` of the three, "13–18", 0 errors (utf8.def:93-108); under `[latin1]` each byte is its
+latin1 character ("13â18", 2 Errors for the undefined 0x80 and 0x93).
+**Rust behavior**: mouth.rs `caret_utf8_sequence`: where utf8.def's octet readers are defined (the format's or
+inputenc's), no 8-bit `inputenc` encoding is in force (`INPUT_ENCODING`) and the mouth is not the pdfTeX byte mouth
+(whose utf8.def gathers the bytes itself), a caret lead byte 0xC2-0xF4 followed by its caret continuation bytes is read
+as the one character they encode. An incomplete or invalid sequence keeps today's reading, one character per byte (a
+lone `^^80` errs as in pdflatex); plain TeX keeps its bytes. A literal control byte (U+000B in a `.bbl`, 2605.06913,
+2606.03652) still errs, as in pdflatex.
+**Why**: the bytes are the author's character; witnesses 2605.14761 (main.bbl:48), 2605.21009 (zaibatsu_main.bbl:201).
+**Repros** `tools/perfect_kernel/repros/unicode-catcodes/{caret_utf8_bytes_are_one_character,
+caret_utf8_bytes_without_inputenc,caret_utf8_bytes_latin1_stay_bytes}.tex`.
+**Guards** `perfect_kernel_batchsbx419b::{caret_utf8_bytes_are_one_character, caret_utf8_bytes_latin1_stay_bytes}`.

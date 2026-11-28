@@ -1,0 +1,14 @@
+% witness: sibling of caret_utf8_bytes_are_one_character.tex (2605.14761, 2605.21009) under an 8-bit encoding
+% oracle:  pdflatex 2 errors "Keyboard character used is undefined in inputencoding `latin1'" (^^80, ^^93);
+%          "A pp. 13â18." "B cafÃ©."
+% engines: rust INT081PM the same (2 Errors, "13â18", "cafÃ©"); Perl 0 errors, the C1 bytes printed
+% expect:  2 Errors, 0 warnings; "13â18", "cafÃ©": under latin1 every `^^xx` stays its byte
+% status:  GREEN (control)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage[latin1]{inputenc}
+\begin{document}
+A pp. 13^^e2^^80^^9318.
+
+B caf^^c3^^a9.
+\end{document}

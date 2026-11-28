@@ -23306,3 +23306,19 @@ in Perl, DG 2026-11-25): the three are `robust => true` in `amsmath_sty.rs`; the
 setstack.sty:60's plain `\newcommand{\substack}`. Guards
 `perfect_kernel_batch81::an_xymatrix_cell_may_open_with_substack`,
 `perfect_kernel_batch71a::cfrac_is_robust_in_a_protected_edef`.
+## 1352. Perl reads a caret-encoded UTF-8 character as one character per byte
+
+Core/Mouth.pm:164-175 turns `^^xx` into `chr(hex)`, the code point U+00xx, with no reassembly of a UTF-8 sequence, and
+utf8.def.ltxml:23-26 makes 128-255 other. pdflatex reads `^^e2` as a byte that utf8.def's `\UTFviii@three@octets`
+joins with the next two (utf8.def:93-108). Minimal trigger (pdflatex 0 errors, "pp. 13–18"):
+
+```latex
+\documentclass{article}
+\begin{document}
+pp. 13^^e2^^80^^9318
+\end{document}
+```
+
+Perl 0.8.8: 0 errors, the text "pp. 13â" followed by the invisible C1 controls U+0080 U+0093 and "18". bibtex writes
+such `.bbl` entries (2605.14761, 2605.21009). Fixed in Rust (OXIDIZED_DESIGN_DIVERGENCES #1176), not patched in Perl
+(DG 2026-11-25). Guard `perfect_kernel_batchsbx419b::caret_utf8_bytes_are_one_character`.

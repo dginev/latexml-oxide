@@ -1,0 +1,18 @@
+% witness: 2606.13225 (S2.E1), 2606.25884 (S5.Ex39): `\left.\vphantom{\begin{bmatrix}…}\right\}` in an array;
+%          2605.29246 (Ch1.A3.p2.m5): nested `\cross` boxes, an edge `\vphantom{b}` in each inner formula
+% oracle:  pdflatex 0 errors
+% engines: rust INT081PM 5 Warnings `expected:node No node found` (S0.Ex1.m1.2, S0.Ex2.m1.m2.m1.1-4) besides the two
+%          unparsed formulas' (with HTML 4 `Error:expected:id`): the freed phantom subtree's ids stayed in the
+%          document's id table; rust 0.8.0 and Perl 0
+% expect:  0 Errors, 2 Warnings (`unparsed_math`, both formulas, as INT081PM); every XMRef's idref an xml:id
+% mechanism: document.rs `discard_subtree` drops the id-table entries that point into the freed subtree
+%          (`unrecord_owned_ids`)
+% status:  RED (INT081PM) -> GREEN (SBX419B)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{amsmath}
+\newcommand{\cross}[1]{\mbox{\vbox{\kern 1pt\hbox{\vbox{\hrule\kern 2pt\hbox{\ensuremath{\vphantom{b}#1}\kern 2pt}}\vrule\kern 1pt}}}\,}
+\begin{document}
+\[ y_{k} = \begin{bmatrix} 0 \\ y_{n,k} \end{bmatrix} \begin{array}{l}\left.\vphantom{\begin{bmatrix} 0\\ 1 \end{bmatrix}}\right\} k-1\text{ zeros}\end{array} \]
+\[ = ( \ , \cross{c} , \ ) \ \cross{ \cross{(a,b,c,d)} \ \cross{\cross{\ \ }_i} } \]
+\end{document}

@@ -2668,9 +2668,12 @@ Rules when freeing at a discard site:
 * **COPY FIRST, free after** — the replacement can sit INSIDE the tree being
   discarded (`parse_single`'s single-child shortcut; tex_box's
   foreignObject-to-grandchild replace).
-* **Ids are the caller's business, not the primitive's**: the copy re-records
-  the SAME id strings, so unrecording at free time would kill the fresh
-  entries. Unrecord BEFORE the copy.
+* **Ids: the primitive drops only the idstore entries that point INTO the
+  freed subtree** (pointer-compared, `forget_freed_subtree`): the copy
+  re-records the SAME id strings for its own nodes, so a blanket unrecord at
+  free time would kill those fresh entries, and no unrecord at all left a
+  dropped phantom's XMDual ids on freed nodes (the next record of the id
+  renamed a live token against `<#BrokenNode>`; 2606.13225, 2605.29246).
 * **Dedupe garbage by detached root** (`common::xml::detached_root`) — moved
   originals live inside the built tree; freeing both "roots" is a double
   free, and a chain ending at a Document node means NOT YOURS to free.

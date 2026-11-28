@@ -1127,6 +1127,11 @@ impl Mouth {
           if (self.colno + 2 < self.nchars) && is_lowerhex(*c1) && is_lowerhex(*c2) {
             // TODO: Maybe Result type warranted here?
             let hex = u8::from_str_radix(&s!("{}{}", c1, c2), 16).unwrap();
+            if let Some((decoded, removed)) = self.caret_utf8_sequence(ch, hex) {
+              self.splice(self.colno - 1..self.colno - 1 + removed, &[decoded]);
+              self.nchars -= removed - 1;
+              return Some((decoded, self.catcode_of(decoded)));
+            }
             ch = hex as char;
             self.splice(self.colno - 1..self.colno + 3, &[ch]);
             self.nchars -= 3;
@@ -1169,6 +1174,48 @@ impl Mouth {
     } else {
       None
     }
+  }
+
+  /// A UTF-8 character written as caret bytes (`^^e2^^80^^93`, bibtex's en dash), read at the first `^^`: its
+  /// character and the length of the run. pdfTeX reads bytes and utf8.def's lead byte gathers its continuation bytes
+  /// (utf8.def:93-108); this mouth reads characters, so under utf8 input the run is gathered here. Under an 8-bit
+  /// `inputenc` encoding, or the pdfTeX byte mouth (whose utf8.def does it), every `^^xx` stays its byte; so does an
+  /// incomplete or invalid sequence, which errs as in pdfTeX. Perl reads one character per byte (Core/Mouth.pm:164-175).
+  fn caret_utf8_sequence(&self, caret: char, lead: u8) -> Option<(char, usize)> {
+    let continuations = match lead {
+      0xC2..=0xDF => 1,
+      0xE0..=0xEF => 2,
+      0xF0..=0xF4 => 3,
+      _ => return None,
+    };
+    let start = self.colno - 1;
+    let removed = 4 * (continuations + 1);
+    if start + removed > self.nchars {
+      return None;
+    }
+    let mut bytes = vec![lead];
+    for k in 1..=continuations {
+      let at = start + 4 * k;
+      let [c0, c1, h1, h2] = [0, 1, 2, 3].map(|i| self.chars[at + i]);
+      let is_lowerhex = |c: char| matches!(c, '0'..='9' | 'a'..='f');
+      if c0 != caret || c1 != caret || !is_lowerhex(h1) || !is_lowerhex(h2) {
+        return None;
+      }
+      bytes.push(u8::from_str_radix(&s!("{}{}", h1, h2), 16).ok()?);
+    }
+    // utf8.def's octet readers (the format's, latex.ltx:22224, or inputenc's) are what a byte means; not plain TeX's.
+    if lookup_bool("PDFTEX_BYTE_MOUTH") || lookup_meaning(&T_CS!("\\UTFviii@two@octets")).is_none()
+    {
+      return None;
+    }
+    // `INPUT_ENCODING` is the `inputenc` encoding in force; utf8.def leaves it unset (None), as without inputenc.
+    if let Some(Stored::String(encoding)) = lookup_value("INPUT_ENCODING")
+      && !crate::common::arena::with(encoding, |e| e.starts_with("utf8"))
+    {
+      return None;
+    }
+    let mut chars = str::from_utf8(&bytes).ok()?.chars();
+    Some((chars.next()?, removed))
   }
 
   /// The catcode this mouth reads `ch` with: the State's, except that a
