@@ -23340,3 +23340,34 @@ LaTeXML#2894 (issue 1033). Minimal trigger (pdflatex 0 errors, an upright box, t
 
 Perl 0.8.8: `<XMTok font="italic" role="PUNCT">∎</XMTok>`. Fixed in Rust (OXIDIZED_DESIGN_DIVERGENCES #1178), not
 patched in Perl (DG 2026-11-25). Guards `perfect_kernel_batch65z::{amsthm,class}_qed_in_math_takes_the_hbox_text_font`.
+
+## 1355. Perl's tabbing binds `\\` past the kernel's `\@tabcr`, and rebinds a document's `\a`
+
+latex.ltx's `\tabbing` (:16468-16480) makes `\\` the kernel's `\@tabcr` (:16470, `\let\\=\@tabcr`; :16465
+`\@stopline \@ifstar{\penalty\@M\@xtabcr}\@xtabcr`) and never touches `\a`, which :10007 makes `\@tabacckludge`
+globally. `latex_constructs.pool.ltxml:3574` binds `\\` to `\@tabbing@newline` alone, so a document's copy of
+`\@tabcr` (`\let\oldtabcr\@tabcr`) runs the kernel's `\@stopline`, which closes a box tabbing never opened
+(`\@itemfudge`, defined only inside latex.ltx's `\tabbing`, is undefined), and a `\gdef\@tabcr{…}` that numbers the
+lines is never reached; :3581 `Let('\a','\@tabbing@accent')` overrides a document's `\def\a{\alpha}`. Minimal
+triggers (pdflatex 0 errors each; "α=1"):
+
+```latex
+\documentclass{article}
+\makeatletter\let\oldtabcr\@tabcr\makeatother
+\def\a{\alpha}
+\begin{document}
+\begin{tabbing}
+Compute \= $x$\oldtabcr
+$\a = 1$
+\end{tabbing}
+\end{document}
+```
+
+Perl 0.8.8 (same host): 10 errors, the first `undefined:\@itemfudge` (the saved `\@tabcr` alone: 9; the unclosed
+group desyncs `$` for the rest of a paper: 2311.06609, 24 errors), and `$\a = 1$` becomes `\@tabbing@=1` with an
+error, α lost; a `\gdef\@tabcr` line marker is silently dropped. Witnesses 2311.06609, 2209.14247, 2509.00495 (the same
+`\oldtabcr`/`\gdef\@tabcr` preamble). Fixed in Rust, not patched in
+Perl (DG 2026-11-25): `tabbing_bindings` lets `\\` be `\@tabcr` with `\@stopline` nothing and `\@xtabcr` our
+`\@tabbing@newline` inside the tabbing group, and rebinds `\a` only while its meaning is the kernel's
+`\@tabacckludge`. Guards `perfect_kernel_batchtabbinga::{tabbing_line_end_is_the_kernels_tabcr,
+tabbing_keeps_an_authors_a}`.

@@ -45,6 +45,13 @@ top of its group.
     that started it instead of with PID 1 (which also catches an orphan a subreaper adopts). For 0.8.0 images,
     `docker run --init` (Compose `init: true`) avoids it.
 
+  - **`tabbing` keeps a document's line end and `\a`.** Inside `tabbing`, `\\` is now the kernel's `\@tabcr`, as
+    in LaTeX, so a document that saves it (`\let\oldtabcr\@tabcr`) or redefines it to number its lines converts: the
+    saved copy erred about `\@itemfudge` and left a group open, which could unbalance the math of the rest of the
+    paper, and the line numbers were dropped. A document's own `\a` (`\def\a{\alpha}`) is no longer replaced by the
+    tabbing accent command inside `tabbing`; the kernel's `\a=o`, `\a'e` still accent. KNOWN_PERL_ERRORS #1355;
+    guards `perfect_kernel_batchtabbinga::{tabbing_line_end_is_the_kernels_tabcr, tabbing_keeps_an_authors_a}`.
+
   - **Math phantoms keep their content.** `\phantom`, `\hphantom` and `\vphantom` in math are a box of their
     argument, drawn as MathML `<mphantom>` where they stand: `\sqrt{\phantom{x}}` is an x-wide empty radical, a
     `$\phantom{x}$` alone is a formula, a matrix cell's `\phantom{-}1` stays aligned, and `\mathstrut` is

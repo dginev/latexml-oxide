@@ -8710,7 +8710,12 @@ fn tabbing_bindings() -> Result<()> {
   let_i(&T_CS!("\\@tabbing@>"), &T_CS!("\\>"), None);
   let_i(&T_CS!("\\="), &T_CS!("\\@tabbing@tabset"), None);
   let_i(&T_CS!("\\>"), &T_CS!("\\@tabbing@nexttab"), None);
-  let_i(&T_CS!("\\\\"), &T_CS!("\\@tabbing@newline"), None);
+  // latex.ltx:16470 `\let\\=\@tabcr` (Perl pool:3574 binds `\\` to `\@tabbing@newline` alone): the kernel's
+  // `\@tabcr` (:16465 `\@stopline \@ifstar{\penalty\@M\@xtabcr}\@xtabcr`), a document's copy or `\gdef` of it, ends
+  // our row, its line end nothing and `\@xtabcr` our newline with its `[skip]` (2311.06609 2209.14247 2509.00495).
+  let_i(&T_CS!("\\@stopline"), &T_CS!("\\@tabbing@stopline"), None);
+  let_i(&T_CS!("\\@xtabcr"), &T_CS!("\\@tabbing@newline"), None);
+  let_i(&T_CS!("\\\\"), &T_CS!("\\@tabcr"), None);
   let_i(&T_CS!("\\kill"), &T_CS!("\\@tabbing@kill"), None);
   let_i(&T_CS!("\\+"), &T_CS!("\\@tabbing@increment"), None);
   let_i(&T_CS!("\\-"), &T_CS!("\\@tabbing@decrement"), None);
@@ -8718,7 +8723,11 @@ fn tabbing_bindings() -> Result<()> {
   // Save accent definitions before rebinding \' and \`
   let_i(&T_CS!("\\@tabbing@'"), &T_CS!("\\'"), None);
   let_i(&T_CS!("\\@tabbing@`"), &T_CS!("\\`"), None);
-  let_i(&T_CS!("\\a"), &T_CS!("\\@tabbing@accent"), None);
+  // latex.ltx's `\tabbing` (:16468-16480) never rebinds `\a`, globally `\@tabacckludge` (:10007): an author's
+  // `\def\a{\alpha}` holds inside it (2311.06609; Perl pool:3581 rebinds it unconditionally).
+  if lookup_definition(&T_CS!("\\a"))?.is_some_and(|defn| defn.get_cs_name() == "\\@tabacckludge") {
+    let_i(&T_CS!("\\a"), &T_CS!("\\@tabbing@accent"), None);
+  }
   // Rebind \' and \` to tabbing-specific (flush right / hfil)
   let_i(&T_CS!("\\'"), &T_CS!("\\@tabbing@flushright"), None);
   let_i(&T_CS!("\\`"), &T_CS!("\\@tabbing@hfil"), None);

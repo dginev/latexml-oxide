@@ -46,6 +46,14 @@ pub(crate) fn load() -> Result<()> {
     "\\@tabbing@newline OptionalMatch:* [Glue]",
     "\\@tabbing@newline@marker\\cr"
   );
+  // latex.ltx:16439 `\@stopline` boxes the line; here the alignment's `\cr` closes it (tabbing_bindings' `\@tabcr`).
+  DefMacro!("\\@tabbing@stopline", "");
+  // latex.ltx:16465, for the format-less (`LATEXML_NODUMP`) run; the kernel's own stands otherwise.
+  if !has_meaning(&T_CS!("\\@tabcr")) {
+    DefMacro!("\\@tabcr",
+      "\\@stopline\\@ifstar{\\penalty\\@M\\@xtabcr}\\@xtabcr",
+      protected => true);
+  }
   DefMacro!(
     "\\@tabbing@kill",
     "\\@tabbing@kill@marker\\cr\\@tabbing@start@tabs"
