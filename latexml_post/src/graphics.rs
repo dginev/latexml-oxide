@@ -4624,15 +4624,20 @@ endobj
     // A PDF is rasterized by mutool or pdftocairo; without either, only the ImageMagick/Ghostscript fallback is
     // left, which the PDF rows do not exercise (on Windows CI it left them unconverted). Those rows then SKIP visibly,
     // and fail where `LATEXML_SVG_TESTS` says the converters are installed (Linux CI); the EPS and PNG rows still run.
-    let pdf_rasterizer = ["mutool", "pdftocairo"]
-      .iter()
-      .any(|tool| std::process::Command::new(tool).arg("--version").output().is_ok());
+    let pdf_rasterizer = ["mutool", "pdftocairo"].iter().any(|tool| {
+      std::process::Command::new(tool)
+        .arg("--version")
+        .output()
+        .is_ok()
+    });
     if !pdf_rasterizer {
       assert!(
         std::env::var_os("LATEXML_SVG_TESTS").is_none(),
         "LATEXML_SVG_TESTS is set but neither mutool nor pdftocairo is on PATH"
       );
-      eprintln!("SKIP a_vector_render_is_cropped_at_its_density, PDF rows: neither mutool nor pdftocairo on PATH");
+      eprintln!(
+        "SKIP a_vector_render_is_cropped_at_its_density, PDF rows: neither mutool nor pdftocairo on PATH"
+      );
     }
     let rows: Vec<_> = rows
       .into_iter()
