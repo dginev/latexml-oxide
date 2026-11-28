@@ -1835,7 +1835,7 @@ Rules that keep this file honest and mergeable:
     warns about the loss. Bisect the 120 closed constructs on the unpatched witness to the closer that discards; every dropped box must
     be kept or counted by a Warning (root-cause `scratch_xydiag/`, 2026-11-28). Census 2026-11-28 (406 Fatal-ending papers + 100
     controls, main `0fd54d5405a` against 0.8.0): words 3.79M → 5.60M, Fatals 111 better / 0 worse, no paper loses author characters —
-    the closer stays a latent risk only on the unpatched 2508.07005 shape; 2
+    no census paper shows the loss, and the unpatched 2508.07005 is the only known shape (the closer is not yet bisected); 2
   - SALVAGEINLINE — in a formula a digestion Fatal leaves, a finished `\text`, `\mbox` or `\vbox` is handed out of the formula
     (`$a = \text{if } b \mbox{and also} c \lxmbf$` gives `[M:a=] if b and also c`) — on DIGCELLCOL and HANDBACKBLOCK alike, where main
     writes no XML at all for these probes (HANDBACKBLOCK round-1 review, `scratch_rev_hb1/p/b1.tex`, 2026-11-28); the text is kept, the
@@ -1957,7 +1957,9 @@ Rules that keep this file honest and mergeable:
     pdflatex prints ■ or "QED"; Perl the same (`amsthm.sty.ltxml:132` `\let`s `\qedsymbol` to `\qed`). 781 of a 30k sample mention
     `\qedsymbol` (a mention, not necessarily a redefinition — count redefinitions before ranking). Repro
     `package-bindings/amsthm_redefined_qedsymbol_is_ignored_red.tex` (lands with PR #1039). Fix: `\qedsymbol` a macro defaulting to
-    `\openbox`, `\qed` reads it, and in math only a redefined symbol is wrapped in `\hbox`; own A/B; 3
+    `\openbox`, `\qed` reads it, and in math only a redefined symbol is wrapped in `\hbox`. Mind that the binding `\let`s `\openbox` to
+    `\qed` too (`amsthm.sty.ltxml:133`), giving ∎ where pdflatex's default `\openbox` is □, so the default glyph needs its own
+    decision; own A/B; 3
   - SPLITFROMID — (issue 1032's writer) `latexml_post/src/scan.rs` `in_page_id` lacks Perl's `split_from_id` fallback (Scan.pm:191
     strips the id of the document a page was split from); our streamed pages never set `split_from_id`, so porting the fallback
     alone would make the two split paths disagree. It matters only when an id carries the root's prefix but not the page's (a root
@@ -1969,13 +1971,13 @@ Rules that keep this file honest and mergeable:
     no diagnostic; Perl nests it the same way, also silently (issue 1034's re-review probe, `scratch_rev1034/r1/`). The words are kept;
     a Warning naming the invalid nesting is the fix; 1
   - TITLEFMTNORMALFONT — `\titleformat{\chapter}{\normalfont\huge}…` (mythesis.cls:43-44, 1204.1953) prints a literal `\normalfont`
-    at each chapter title on 0.8.0 and main (the titlesec path); reach unknown — census before choosing between row R and LONG_TAIL;
-    3
+    at each chapter title on 0.8.0 and main (the titlesec path); reach unknown — census before choosing row R or LONG_TAIL; 3
   - WINCI-LABEL — (PR #1037's review, documented in the workflow) the top-level `paths` filter gates every `pull_request` event, so
     the `ci:windows` label does nothing on a PR that touches no listed file; and adding an unrelated label re-runs (and cancels) a
     matching PR's Windows run. Run the label path from its own trigger, and key the concurrency group so a label event cannot
     cancel a run in flight; 1
-  - REGTAIL — (back from LONG_TAIL 2026-11-28: ≈9k corpus reach, 12 Fatal; v0.8.1 plan group A/E; parked `pk/REGTAILD` holds
+  - REGTAIL — (back from LONG_TAIL 2026-11-28, v0.8.1 plan group A/E: 190 of the 60k sandbox still err, ≈9k if scaled to the corpus
+    (a Gemini estimate; the sandbox is recent months only and the 190 spread over ~45 classes); 12 Fatal as of run 399; parked `pk/REGTAILD` holds
     amsthm's `[\relax]` parent counter, sidecap's `SCfigure` and mathtools' robust paired delimiters) the v0.8.0 regression check's
     residue after REGFIX M-U (int/regfix6; run 372 → 399, tier 2): of the 497
     papers clean on run 372, 192 still err (343 before that round, 0 newly erring, 12 Fatal), ~45 classes of 2-9:
