@@ -6,7 +6,7 @@
 %          document's id table; rust 0.8.0 and Perl 0
 % expect:  0 Errors, 2 Warnings (`unparsed_math`, both formulas, as INT081PM); every XMRef's idref an xml:id
 % mechanism: document.rs `discard_subtree` drops the id-table entries that point into the freed subtree
-%          (`unrecord_owned_ids`)
+%          (`forget_freed_subtree`)
 % status:  RED (INT081PM) -> GREEN (SBX419B)
 % preload: ar5iv.sty
 \documentclass{article}

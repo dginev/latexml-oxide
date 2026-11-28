@@ -1180,7 +1180,8 @@ impl Mouth {
   /// character and the length of the run. pdfTeX reads bytes and utf8.def's lead byte gathers its continuation bytes
   /// (utf8.def:93-108); this mouth reads characters, so under utf8 input the run is gathered here. Under an 8-bit
   /// `inputenc` encoding, or the pdfTeX byte mouth (whose utf8.def does it), every `^^xx` stays its byte; so does an
-  /// incomplete or invalid sequence, which errs as in pdfTeX. Perl reads one character per byte (Core/Mouth.pm:164-175).
+  /// incomplete or invalid sequence (not quite pdfTeX's reading: OXIDIZED_DESIGN_DIVERGENCES #1176's residuals). Perl
+  /// reads one character per byte (Core/Mouth.pm:164-175). Witness: 2605.14761 (bibtex's caret en dash).
   fn caret_utf8_sequence(&self, caret: char, lead: u8) -> Option<(char, usize)> {
     let continuations = match lead {
       0xC2..=0xDF => 1,

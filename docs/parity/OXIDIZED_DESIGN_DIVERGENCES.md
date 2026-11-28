@@ -25812,8 +25812,14 @@ latin1 character ("13â18", 2 Errors for the undefined 0x80 and 0x93).
 **Rust behavior**: mouth.rs `caret_utf8_sequence`: where utf8.def's octet readers are defined (the format's or
 inputenc's), no 8-bit `inputenc` encoding is in force (`INPUT_ENCODING`) and the mouth is not the pdfTeX byte mouth
 (whose utf8.def gathers the bytes itself), a caret lead byte 0xC2-0xF4 followed by its caret continuation bytes is read
-as the one character they encode. An incomplete or invalid sequence keeps today's reading, one character per byte (a
-lone `^^80` errs as in pdflatex); plain TeX keeps its bytes. A literal control byte (U+000B in a `.bbl`, 2605.06913,
+as the one character they encode. An incomplete or invalid sequence keeps today's reading, one character per byte; plain
+TeX keeps its bytes. Residuals (not pdflatex's reading, all older than this entry or without a witness): a lone
+continuation byte errs as in pdflatex only under inputenc's utf8 — with the kernel's utf8 alone `a^^80b` keeps a hidden
+U+0080 and 0 Errors where pdflatex gives 1 (`Invalid UTF-8 byte "80`); an incomplete sequence (`13^^e2^^80x`,
+`^^e0^^80^^80y`) gives 3 Errors and prints the bytes where pdflatex gives 2 and drops them; the gate does not read the
+lead byte's catcode, so after `\catcode"E2=12` the run is still joined where pdflatex errs 3 times (this mouth reads
+128-255 as catcode other under utf8, so a catcode test cannot tell); a continuation `^^` written with another
+catcode-7 character than the lead's is not joined (TeX joins it). Row CARETUTF8-INVALID. A literal control byte (U+000B in a `.bbl`, 2605.06913,
 2606.03652) still errs, as in pdflatex.
 **Why**: the bytes are the author's character; witnesses 2605.14761 (main.bbl:48), 2605.21009 (zaibatsu_main.bbl:201).
 **Repros** `tools/perfect_kernel/repros/unicode-catcodes/{caret_utf8_bytes_are_one_character,
