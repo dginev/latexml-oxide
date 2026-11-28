@@ -1,0 +1,11 @@
+% Driver for `bib_ctl_identifiers.bib`: a C0, DEL or C1 control character in a field the bibliography reads as data (`doi`,
+% `url`: Verbatim/Semiverbatim) is dropped with one Warning per field, not inputenc's Error for a character the `.bst`
+% never prints (bibtex.rs `raw_field_data`; witness 2606.13031's U+0002 doi). A form feed no longer reads as `\par`.
+% pdflatex+bibtex (plain): 0 errors. Guard `06_cluster_bibliography::bib_control_characters_in_identifiers_are_dropped`.
+\documentclass{article}
+\usepackage[utf8]{inputenc}
+\begin{document}
+See \cite{N06,C1,FF,DEL}.
+\bibliographystyle{plain}
+\bibliography{bib_ctl_identifiers}
+\end{document}

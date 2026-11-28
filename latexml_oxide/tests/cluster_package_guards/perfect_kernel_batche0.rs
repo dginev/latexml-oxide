@@ -2020,7 +2020,16 @@ const TOKEN_READS: &[(&str, usize)] = &[
   // 534 -> 533: the split is `split_tokens_delimited`'s. The decision still reads tokens, through `insert.rs
   // address_line_reading`'s `printed_address_text` and `author_mark_position`, as the sibling `displaced_in_doubt` does,
   // or the text the pieces typeset where their tokens print no `@` (`typeset_pieces`))
-  ("frontmatter_stores", 533),
+  // (SBX419A, 533 -> 537: `markup_defined_anew` reads the class's title-page code — a definition's target and the
+  // brace or `\begingroup` group it is in force in (`read_in_scope`, two lines) —: melba.cls:289's
+  // `{\def\num{\bf}…\@affiliations}`, 2605.12753)
+  // (SBX419A r1, 537 -> 540: the name table retired for the new meaning, `presentation_only` — the definition's `*` and a
+  // control-sequence target (review SF1: a `*` or active `~` was recorded), and a body of parameters, `\relax`,
+  // `\noexpand`, `\protect` or the target itself read off the class's own definition; the three mark tests one helper)
+  // (SBX419A r2, 540 -> 543: the same body test reads a parameter read back as `#` and its digit, a title page's `##1`
+  // (review r1 B1), and a `\let` arm whose source means `\relax`, `\noexpand`, `\protect` or the target (S1) — the
+  // class's own code, not the document's)
+  ("frontmatter_stores", 543),
   ("gretsi_cls.rs", 14),
   // (CR10a, 119 -> 128: the class's author body is read as tokens before it is digested, as `author_block_body` reads it —
   // a names block nested in another's spliced in (`unnested_name_blocks`, 1511.03982), the alias `\authorblockN`'s grades,

@@ -1,0 +1,23 @@
+% A title page's `\let\protect\noexpand` gives `\protect` no entry meaning (a `\let` to `\relax`, `\noexpand`,
+%   `\protect` or itself passes on what follows): an argument holding `\protect\\` still routes (presentation_only;
+%   review REV_SBX419A r1 S1). `\let\url\nolinkurl` reformats and counts by design.
+% witness: synthetic (no corpus paper; TL lets `\protect` so only in mark/aux code, llncs.cls:710, amsart.cls:1830)
+% oracle:  pdflatex 0 errors: "T", "Ann A1, Bob B2", "1 Lab One, City" / "2 Lab Two, Town", "Body."
+% engines: INT081PM routes; SBX419A r1 = both contacts lost (`\protect` recorded as the class's markup)
+% expect:  0 errors, 0 warnings; Ann affiliation "1 Lab One, City", Bob affiliation "2 Lab Two, Town"
+% status:  GREEN (SBX419A r2: perfect_kernel_batchsbx419a::a_rebinding_that_is_no_entry_markup_routes)
+% preload: ar5iv.sty
+\begin{filecontents*}[overwrite]{rcpn.cls}
+\ProvidesClass{rcpn}\LoadClass{article}
+\def\affiliations#1{\gdef\@affiliations{#1}}
+\def\@maketitle{{\LARGE\bf\@title\par}{\@author\par}%
+ {\small \let\protect\noexpand\@affiliations\par}}
+\end{filecontents*}
+\documentclass{rcpn}
+\title{T}
+\author{Ann A\textsuperscript{1}, Bob B\textsuperscript{2}}
+\affiliations{\textsuperscript{1}Lab One, City\protect\\ \textsuperscript{2}Lab Two, Town}
+\begin{document}
+\maketitle
+Body.
+\end{document}

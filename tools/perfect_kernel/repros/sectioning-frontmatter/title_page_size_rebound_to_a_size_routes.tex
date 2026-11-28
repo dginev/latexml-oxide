@@ -1,0 +1,23 @@
+% A font size rebound to another size where the title page prints the store (`\let\small\scriptsize`) is presentation,
+%   not the class's entry markup: an argument holding `\small` still routes (presentation_only's font rule: the command
+%   meant a font switch before; melba's `\def\num{\bf}` gives one to a command that did not; review REV_SBX419A SF1 n2).
+% witness: synthetic (no corpus paper); siblings melba_entry_markup_defined_by_the_title_page_*
+% oracle:  pdflatex 0 errors: "T", "Ann A1, Bob B2", "1 Lab One, City" / "2 Lab Two, Town", "Body."
+% engines: INT081PM routes; SBX419A r0 = both contacts lost
+% expect:  0 errors, 0 warnings; Ann affiliation "1 Lab One, City", Bob affiliation "2 Lab Two, Town"
+% status:  GREEN (SBX419A r1: perfect_kernel_batchsbx419a::a_rebinding_that_is_no_entry_markup_routes)
+% preload: ar5iv.sty
+\begin{filecontents*}[overwrite]{rcsz.cls}
+\ProvidesClass{rcsz}\LoadClass{article}
+\def\affiliations#1{\gdef\@affiliations{#1}}
+\def\@maketitle{{\LARGE\bf\@title\par}{\@author\par}%
+ {\small\let\small\scriptsize\@affiliations\par}}
+\end{filecontents*}
+\documentclass{rcsz}
+\title{T}
+\author{Ann A\textsuperscript{1}, Bob B\textsuperscript{2}}
+\affiliations{\textsuperscript{1}Lab One, City\\ \small \textsuperscript{2}Lab Two, Town}
+\begin{document}
+\maketitle
+Body.
+\end{document}

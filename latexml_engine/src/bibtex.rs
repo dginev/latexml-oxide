@@ -28,7 +28,7 @@
 
 use std::{cell::RefCell, rc::Rc};
 
-use latexml_core::tokens::Tokens;
+use latexml_core::tokens::{BodyPiece, Tokens};
 use rustc_hash::FxHashSet;
 
 use crate::prelude::*;
@@ -595,17 +595,52 @@ fn copy_balanced_group(chars: &mut std::iter::Peekable<std::str::Chars>, out: &m
 /// L684/L750-783 `crossref`/`doi`/`isbn`/`issn`/`lccn`/`pii` **Semiverbatim**),
 /// and this reads that declaration back off the definition instead of keeping a
 /// second copy of the list that could drift from it.
-fn bib_field_source(value: &str, handler: &Rc<dyn Definition>) -> String {
+fn bib_field_source(key: &str, field: &str, value: &str, handler: &Rc<dyn Definition>) -> String {
   let first = handler
     .get_parameters()
     .and_then(|params| params.get_parameters().first());
   match first {
     Some(p) if reads_field_raw(p) && with(p.name, |name| name != "Verbatim") => {
-      identifier_data(value)
+      identifier_data(&raw_field_data(key, field, value))
     },
+    Some(p) if reads_field_raw(p) && uses_field(handler) => raw_field_data(key, field, value),
     Some(p) if reads_field_raw(p) => value.to_string(),
     _ => escape_bib_data_specials(value),
   }
+}
+
+/// Does `handler` digest the field it reads — a constructor, or a macro whose expansion holds its parameter — rather
+/// than drop it, as `\bib@field@default@abstract`'s `\bib@field@extract{abstract}` does (it stores the entry's raw
+/// value, biblatex.sty:7871; a C1 control there is stored text, perfect_kernel_batchencurl)?
+fn uses_field(handler: &Rc<dyn Definition>) -> bool {
+  match handler.get_expansion() {
+    Some(ExpansionBody::Tokens(body)) => body
+      .substitution_plan()
+      .iter()
+      .any(|piece| matches!(piece, BodyPiece::Parameter(1..))),
+    _ => true,
+  }
+}
+
+/// A field read and digested as data (`Verbatim`/`Semiverbatim`, [`bib_field_source`]) without its control characters
+/// (Unicode Cc: C0, DEL — pdflatex's catcode-15 invalid character — and C1) but tab, LF and CR, one Warning for the
+/// field: with inputenc they are active error characters (utf8.def:164-170; a form feed reads as `\par`), and LaTeXML
+/// digests fields the `.bst` may never print — a `doi` holding U+0002 that TeX never reads (2606.13031). XML 1.0 cannot
+/// carry C0 either. A field read as TeX is untouched (OXIDIZED_DESIGN #1177).
+fn raw_field_data(key: &str, field: &str, value: &str) -> String {
+  let control = |c: char| c.is_control() && !matches!(c, '\t' | '\n' | '\r');
+  let Some(first) = value.chars().find(|&c| control(c)) else {
+    return value.to_string();
+  };
+  Warn!(
+    "unexpected",
+    s!("U+{:04X}", u32::from(first)),
+    s!(
+      "The {field} field of the bibliography entry {key} holds the control character U+{:04X}, dropped",
+      u32::from(first)
+    )
+  );
+  value.chars().filter(|&c| !control(c)).collect()
 }
 
 /// An identifier field's value (`doi`, `isbn`, `issn`, `lccn`, `pii`, `crossref`: the `Semiverbatim` handlers) as
@@ -2879,7 +2914,7 @@ LoadDefinitions!({
       let value = &undouble_escaped_ampersand(value);
       match handler {
         Some((h, def)) => {
-          let v = bib_field_source(value, &def);
+          let v = bib_field_source(&key, field, value, &def);
           lines.push(format!("\\csname {}\\endcsname{{{}}}", &h[1..], v));
         },
         None => {
@@ -2887,7 +2922,9 @@ LoadDefinitions!({
           // Both of its slots are `Verbatim`, so the value is passed raw — the
           // same rule `bib_field_source` applies, reached without a lookup.
           lines.push(format!(
-            "\\csname bib@field@default@default\\endcsname{{{}}}{{{}}}", field, value));
+            "\\csname bib@field@default@default\\endcsname{{{}}}{{{}}}",
+            field, value
+          ));
         },
       }
     }

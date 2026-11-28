@@ -25801,6 +25801,21 @@ spnewtheorem_after_thmtools_is_not_patched}.tex`.
 **Guards** `perfect_kernel_batchcounterchain::{thmtools_sibling_of_a_sibling_shares_its_counter,
 newtheorem_over_an_aliascnt_alias_steps_its_root, theorem_sharing_a_counter_no_c_names_warns,
 thmtools_unnumbered_theorem_takes_no_sibling, spnewtheorem_after_thmtools_is_not_patched}`.
+### 1175. A diagnostic's `what` field never starts blank: leading blanks are dropped, an empty field falls back (SBX419A)
+
+**Rule**: the `<what>` of an `Error:<category>:<what>` line (every severity) loses its leading blanks, a non-blank
+field's too (`\GenericWarning{ (mycls) }{…}` logs `Warning:latex:(mycls) `, so a `<category>:<what>` reader never splits
+at a leading blank); any whitespace-only field, one blank or many, falls back: `make_generic_message`
+(`base_utilities/misc.rs`) uses its command name, as it already did for an empty prefix, and every other site `unknown`
+(`latexml_core::common::error::{message_object, record_target}`, under `emit_record`, the one emission primitive).
+Trailing blanks stay: `Warning:latex:(mycls)  Class mycls Warning: …` is Perl's text.
+**Perl behavior**: `make_message` (latex_constructs.pool.ltxml:5578-5583) removes only the `\@spaces`/`\space` spellings
+from the prefix, so an `\@latex@error` reached through an expanded indent printed `Error:latex:` and sixteen blanks before
+`LaTeX Error: …`; Error.pm:368 prints any object as it is.
+**Why**: log readers key on `Error:<category>:<what>`; a blank field hid an Error from cortex's parse (2606.13031: status
+error, no Error line).
+**Guard** `latexml_core common::error::tests::a_blank_what_field_is_never_logged`.
+
 ### 1176. A UTF-8 character written as caret bytes is one character under utf8 input (SBX419B)
 
 **Perl behavior**: Core/Mouth.pm:164-175 turns each `^^xx` into the code point U+00xx, so bibtex's en dash
@@ -25825,3 +25840,19 @@ catcode-7 character than the lead's is not joined (TeX joins it). Row CARETUTF8-
 **Repros** `tools/perfect_kernel/repros/unicode-catcodes/{caret_utf8_bytes_are_one_character,
 caret_utf8_bytes_without_inputenc,caret_utf8_bytes_latin1_stay_bytes}.tex`.
 **Guards** `perfect_kernel_batchsbx419b::{caret_utf8_bytes_are_one_character, caret_utf8_bytes_latin1_stay_bytes}`.
+
+### 1177. A control character in a bibliography field read and digested as data is dropped, one Warning (SBX419A)
+
+**Rule**: a field whose handler reads it as data (`Verbatim`/`Semiverbatim`: `doi`, `url`, `isbn`, `issn`, `lccn`,
+`pii`, `crossref`) and digests it (a constructor, or a macro whose expansion substitutes the argument) loses its
+control characters (Unicode Cc: C0 but tab, LF, CR; DEL, pdflatex's catcode-15 invalid character; C1), with one `Warning:unexpected:U+XXXX` per field naming the entry key and the field
+(`bibtex.rs` `raw_field_data`, `uses_field`). A form feed no longer reads as `\par` inside a doi. A field read as TeX,
+and a stored field the handler drops (`abstract`, `contents`, `keywords` through `\bib@field@extract`, which keep their
+text, perfect_kernel_batchencurl), are untouched.
+**Perl behavior**: no Error (inputenc's C0/C1 error characters, utf8.def:164-170, are not active in Perl); the byte
+stays in the identifier, where XML 1.0 cannot carry a C0.
+**Why**: LaTeXML digests identifier fields the `.bst` may never print; with ENCURL's active error characters a U+0002
+in a `doi` that TeX never reads raised `Error:latex` (2606.13031; pdflatex + bibtex clean). Ruling of the main session
+from "an Error wherever TeX or Perl errs": neither does here.
+**Guard** `06_cluster_bibliography::bib_control_characters_in_identifiers_are_dropped` (fixture
+`tests/cluster_regressions/bib_ctl_identifiers.{tex,bib}`: U+0002, U+0096 in a doi and a url, U+000C, U+007F in a doi and a url).

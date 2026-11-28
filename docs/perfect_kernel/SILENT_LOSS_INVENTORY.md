@@ -1930,7 +1930,7 @@ do not block the E/F rerun.
   an unread block stays whole.
 - The separator query (revP20b): jmlr's `\and` is redefined only inside `\maketitle` (`jmlr.cls:336`), so the call-site
   query answers `kernel` (repro `separators_query_jmlr_title_time_and_red`); a title-time reading builds on
-  `separators_redefined` / `title_page_readers` (`frontmatter_stores.rs:902-930`). A spent or inside-rehearsal query answers
+  `markup_defined_anew` / `title_page_readers` (`frontmatter_stores.rs`). A spent or inside-rehearsal query answers
   `None`/`unread`: a P2 caller keeps its old gate on `None`, never "no separator". The emitter's rehearsals advance the
   footnote counter and never restore it. amstex's `\and` (`amstex.rs:416`) unprobed.
 - The image before a URL (revIMG1c): `t9_web_imgafter` becomes an image-only note (pre-existing); the image the link label

@@ -1,4 +1,5 @@
 use std::{
+  borrow::Cow,
   cell::RefCell,
   error::Error as ErrorTrait,
   fmt, io,
@@ -253,6 +254,37 @@ pub fn note_consecutive_error(key: &str) -> usize {
   }
 }
 
+/// A diagnostic's `what` field as the log line carries it: without leading blanks, and `fallback` when that leaves
+/// nothing. A field of spaces (an `\@latex@error` prefix whose indent expanded, 2606.13031) leaves `Error:latex:`
+/// followed by blanks, which a log reader keyed on `Error:<category>:<what>` misses; Perl prints it as it is. Trailing
+/// blanks stay, as Perl's `(mycls)  Class mycls Warning` (OXIDIZED_DESIGN #1175).
+pub fn message_object<'a>(object: &'a str, fallback: &'a str) -> &'a str {
+  match object.trim_start() {
+    "" => fallback,
+    trimmed => trimmed,
+  }
+}
+
+/// `target` (`[Fatal:]<category>:<object>`) with its object put through [`message_object`] (fallback `unknown`): the
+/// net under every emission site.
+fn record_target(target: &str) -> Cow<'_, str> {
+  let body = target.strip_prefix("Fatal:").unwrap_or(target);
+  let Some((category, object)) = body.split_once(':') else {
+    return Cow::Borrowed(target);
+  };
+  let what = message_object(object, "unknown");
+  // (by content, not length: a seven-blank object and its fallback `unknown` are the same length)
+  if what == object {
+    return Cow::Borrowed(target);
+  }
+  let fatal = if body.len() < target.len() {
+    "Fatal:"
+  } else {
+    ""
+  };
+  Cow::Owned(format!("{fatal}{category}:{what}"))
+}
+
 /// The ONE emission primitive every diagnostic flows through (DRY pass,
 /// user directive 2026-08-02): count on the emitting thread's `REPORT`,
 /// then log with the pre-formatted `target`, respecting output suppression —
@@ -264,6 +296,7 @@ pub fn note_consecutive_error(key: &str) -> usize {
 /// count it a second time.
 pub fn emit_record(status: LogStatus, target: &str, message: &str) {
   let _diag_guard = macro_diag_guard();
+  let target = &*record_target(target);
   // Perl `IGNORE_ERRORS`: a probing scope drops the record whole (no line, no
   // count) — see `set_ignore_diagnostics`.
   if diagnostics_ignored() {
@@ -2078,6 +2111,44 @@ mod tests {
     assert_eq!(get_status(LogStatus::Error), 1);
     assert_eq!(get_status(LogStatus::Warning), 1);
     initialize_report();
+  }
+
+  /// A `what` field of spaces (an `\@latex@error` prefix whose indent expanded, 2606.13031) is never printed blank:
+  /// `make_generic_message` falls back to its command, every other site to `unknown` (OXIDIZED_DESIGN #1175).
+  #[test]
+  fn a_blank_what_field_is_never_logged() {
+    assert_eq!(
+      message_object("                ", "\\GenericError"),
+      "\\GenericError"
+    );
+    assert_eq!(message_object(" (mycls) ", "\\ClassError"), "(mycls) ");
+    assert_eq!(record_target("latex:   "), "latex:unknown");
+    assert_eq!(record_target("latex:       "), "latex:unknown");
+    assert_eq!(record_target("latex: "), "latex:unknown");
+    assert!(matches!(
+      record_target("latex:(mycls) "),
+      Cow::Borrowed("latex:(mycls) ")
+    ));
+    assert_eq!(record_target("Fatal:timeout: "), "Fatal:timeout:unknown");
+    assert!(matches!(
+      record_target("undefined:\\num"),
+      Cow::Borrowed("undefined:\\num")
+    ));
+    let _ = crate::util::logger::init(log::LevelFilter::Warn);
+    initialize_report();
+    crate::util::logger::bind_log();
+    emit_error(
+      "latex",
+      "                ",
+      "LaTeX Error: Unicode character ^^B (U+0002)",
+    );
+    let log = crate::util::logger::flush_log();
+    initialize_report();
+    let line = log
+      .lines()
+      .find(|l| l.starts_with("Error:"))
+      .unwrap_or_default();
+    assert!(line.starts_with("Error:latex:unknown LaTeX Error"), "{log}");
   }
 
   /// The function-form cap fires `Fatal:TooManyErrors` exactly once.

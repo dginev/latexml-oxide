@@ -336,7 +336,7 @@ struct ClassReaders {
 }
 
 /// Does `code` step a counter or print a mark — a superscript, math, `\textsuperscript`, a counter's value
-/// (`\the…`)? What makes a separator a class's numbering of its entries ([`ClassReaders::separators_redefined`]).
+/// (`\the…`)? What makes a separator a class's numbering of its entries ([`ClassReaders::markup_defined_anew`]).
 fn numbers_or_marks(code: &[Token]) -> bool {
   code.iter().any(|t| {
     matches!(t.get_catcode(), Catcode::SUPER | Catcode::MATH)
@@ -353,6 +353,67 @@ fn numbers_or_marks(code: &[Token]) -> bool {
           ) || s.starts_with("\\the")
         }))
   })
+}
+
+/// Is `t` a mark the readers read before an entry ([`leading_mark`]): `\inst`, `\textsuperscript`.
+fn mark_command(t: &Token) -> bool {
+  t.get_catcode() == Catcode::CS
+    && t.with_cs_name(|n| matches!(n, "\\inst" | "\\textsuperscript" | "\\@textsuperscript"))
+}
+
+/// Is a title page's new meaning for `target` — a `\let` to `let_to`, else a definition of body `meaning` (the `\let`'s
+/// source's when a macro) — no entry markup of the class's ([`ClassReaders::markup_defined_anew`]), the argument
+/// reading as well under the meaning `target` has outside it? A mark the readers read ([`mark_command`], rlj.sty's
+/// `\renewcommand{\textsuperscript}`); the kernel's `\and`, which `unnumbered_and_list` and `class_numbered_institutes`
+/// read (caosp.sty:519-527 numbers it); a font declaration rebound to font declarations ([`font_declaration`]:
+/// article's `\let\footnotesize\small`, a `\let\small\scriptsize`); a defined command whose new meaning drops or passes
+/// on what follows: a `\let` to `\relax`, `\noexpand`, `\protect` or itself, or a body of nothing but parameters (`#1`,
+/// or `#` and its digit read back from a title page's `##1`), `\relax`, `\noexpand`, `\protect` and itself
+/// (revtex4.cls:4332 `\let\href\@secondoftwo`, a `\def\href##1##2{##2}`, `\let\label\@gobble`, `\let\protect\noexpand`).
+/// A command given a font switch it did not mean before is the class's markup: melba.cls:289's `\def\num{\bf}`,
+/// `\def\addr{\reset@font}`.
+fn presentation_only(target: &Token, let_to: Option<&Token>, meaning: Option<&[Token]>) -> bool {
+  if mark_command(target) || *target == T_CS!("\\and") {
+    return true;
+  }
+  if lookup_meaning(target).is_none() {
+    return false;
+  }
+  let significant = || {
+    meaning
+      .into_iter()
+      .flatten()
+      .filter(|t| t.get_catcode() != Catcode::SPACE)
+  };
+  let font_switch = match let_to {
+    Some(source) => font_declaration(source),
+    None => significant().next().is_some() && significant().all(font_declaration),
+  };
+  if font_switch {
+    return font_declaration(target);
+  }
+  // (a `\let` to a primitive has no body to read; `\let\url\nolinkurl` reformats, so it counts by design)
+  let passes_on = |t: &Token| {
+    x_equals(t, target)
+      || ["\\relax", "\\noexpand", "\\protect"]
+        .iter()
+        .any(|cs| x_equals(t, &T_CS!(*cs)))
+  };
+  if let_to.is_some_and(passes_on) {
+    return true;
+  }
+  // (a parameter read back from the title page's own body is `#` then its digit, its `##1`)
+  let mut after_param = false;
+  meaning.is_some()
+    && significant().all(|t| {
+      let digit = after_param && t.with_str(|s| s.bytes().all(|b| b.is_ascii_digit()));
+      after_param = t.get_catcode() == Catcode::PARAM;
+      after_param
+        || digit
+        || t.get_catcode() == Catcode::ARG
+        || t == target
+        || cs_in(t, &["\\relax", "\\noexpand", "\\protect"])
+    })
 }
 
 /// The definers whose next control sequence is written, not read.
@@ -905,51 +966,69 @@ impl ClassReaders {
     })
   }
 
-  /// Which of `separators` a title-page macro reading `store` defines anew to number or mark the entry after it
-  /// ([`ClassReaders::title_page_readers`]: a [`WRITERS`] definer before it, braced or not, whose new meaning steps a
-  /// counter or prints a mark, [`numbers_or_marks`]) — `\def\\{\par\stepcounter{inst}$^{\theinst}$}`, as caosp.sty's
-  /// `\institutename` does to `\and` —, so the store's entries are labelled by the class where it prints the store,
-  /// which the kernel's lines do not carry (`displaced_argument_in_doubt`). A separator still a line break (`\let\\
-  /// \newline`, `\def\\{, }`) separates the lines as the kernel's does.
-  fn separators_redefined(&self, store: &Token, separators: &[Token]) -> Vec<Token> {
+  /// The control sequences a title-page macro reading `store` defines anew ([`ClassReaders::title_page_readers`]: the
+  /// control sequence a [`WRITERS`] definer writes, braced or not, `*` skipped) where the definition is in force when the
+  /// store is read ([`read_in_scope`]) — the class's own entry markup, which only that code gives its meaning, so an
+  /// argument holding one is in doubt (`displaced_argument_in_doubt`): melba.cls:289-290 prints `\@affiliations` in a
+  /// group that alone defines `\def\num{\bf}\def\addr{\reset@font}` (2605.12753, 2601.02447 with siunitx's `\num`).
+  /// The new meaning decides what is no entry markup ([`presentation_only`]); a line break ([`ends_a_line`]) counts only
+  /// when its new meaning steps a counter or prints a mark ([`numbers_or_marks`]) — `\def\\{\par\stepcounter{inst}
+  /// $^{\theinst}$}`, as caosp.sty's `\institutename` does to `\and` —, one still a line break (`\let\\ \newline`,
+  /// `\def\\{, }`) separating the lines as the kernel's does, wherever the title page defines it.
+  fn markup_defined_anew(&self, store: &Token) -> Vec<Token> {
     let mut redefined = Vec::new();
     for body in self.title_page_readers(store) {
       let body = body.unlist_ref();
       for (at, t) in body.iter().enumerate() {
-        if !(t.get_catcode() == Catcode::CS && t.with_str(|s| WRITERS.contains(&s))) {
+        if !cs_in(t, WRITERS) {
           continue;
         }
-        let next = skip_spaces(body, at + 1);
+        let mut next = skip_spaces(body, at + 1);
+        if cs_in(t, COMMAND_DEFINERS) && body.get(next) == Some(&T_OTHER!("*")) {
+          next = skip_spaces(body, next + 1);
+        }
         let (target, past) = match body.get(next) {
           Some(open) if open.get_catcode() == Catcode::BEGIN => (body.get(next + 1), next + 2),
           other => (other, next + 1),
         };
-        let Some(target) = target.filter(|target| separators.contains(target)) else {
+        let Some(target) = target
+          .filter(|target| target.get_catcode() == Catcode::CS && !redefined.contains(*target))
+        else {
           continue;
         };
         // (its new meaning: a `\let`'s right side, else the group the definition's parameter text leads to)
-        let meaning: Vec<Token> = if *t == T_CS!("\\let") {
+        let let_to = (*t == T_CS!("\\let")).then(|| {
           let k = skip_spaces(body, past);
           let k = if body.get(k) == Some(&T_OTHER!("=")) {
             skip_spaces(body, k + 1)
           } else {
             k
           };
-          match body.get(k).map(lookup_meaning) {
-            Some(Some(Stored::Expandable(defn))) => match defn.get_expansion() {
-              Some(ExpansionBody::Tokens(tokens)) => tokens.unlist_ref().to_vec(),
-              _ => Vec::new(),
+          body.get(k).copied()
+        });
+        let meaning: Option<Vec<Token>> = match let_to {
+          Some(Some(source)) => match lookup_meaning(&source) {
+            Some(Stored::Expandable(defn)) => match defn.get_expansion() {
+              Some(ExpansionBody::Tokens(tokens)) => Some(tokens.unlist_ref().to_vec()),
+              _ => None,
             },
-            _ => Vec::new(),
-          }
-        } else {
-          let open = (past..body.len()).find(|&k| body[k].get_catcode() == Catcode::BEGIN);
-          match open.and_then(|open| tokens_group_end(body, open).map(|end| (open, end))) {
-            Some((open, end)) => body[open + 1..end - 1].to_vec(),
-            None => Vec::new(),
-          }
+            _ => None,
+          },
+          Some(None) => None,
+          None => {
+            let open = (past..body.len()).find(|&k| body[k].get_catcode() == Catcode::BEGIN);
+            open
+              .and_then(|open| tokens_group_end(body, open).map(|end| (open, end)))
+              .map(|(open, end)| body[open + 1..end - 1].to_vec())
+          },
         };
-        if numbers_or_marks(&meaning) && !redefined.contains(target) {
+        let counts = if ends_a_line(target) {
+          numbers_or_marks(meaning.as_deref().unwrap_or_default())
+        } else {
+          read_in_scope(body, at, store)
+            && !presentation_only(target, let_to.flatten().as_ref(), meaning.as_deref())
+        };
+        if counts {
           redefined.push(*target);
         }
       }
@@ -2436,9 +2515,7 @@ fn leading_mark(line: &[Token]) -> Option<(Vec<Token>, Option<usize>)> {
     None
   };
   let first = line[at];
-  if first.get_catcode() == Catcode::CS
-    && first.with_cs_name(|n| matches!(n, "\\inst" | "\\textsuperscript" | "\\@textsuperscript"))
-  {
+  if mark_command(&first) {
     return operand(at + 1).map(|(operand, past)| (operand, Some(past)));
   }
   if first.get_catcode() != Catcode::MATH {
@@ -2576,11 +2653,9 @@ fn optional_contact(name: &str, in_place: bool, opt: Tokens, arg: Tokens) -> Res
   if trimmed.is_empty() {
     return decide(call("", arg));
   }
-  let mark = trimmed.iter().any(|t| {
-    t.get_catcode() == Catcode::SUPER
-      || (t.get_catcode() == Catcode::CS
-        && t.with_cs_name(|n| matches!(n, "\\inst" | "\\textsuperscript" | "\\@textsuperscript")))
-  });
+  let mark = trimmed
+    .iter()
+    .any(|t| t.get_catcode() == Catcode::SUPER || mark_command(t));
   if mark {
     // (a mark no author requests at the call is in doubt — review rev94b r3 B2: the address it labels a nameless
     // creator's; an in-place setter's line the class's, printed once, review rev94b r6 B1: [`class_contact`])
@@ -3521,16 +3596,15 @@ fn displaced_argument_in_doubt(
   // (the class's own entry separators: an `\and` list its title page does not number — `class_numbered_institutes`
   // reads one that it does —, whose `\and` the kernel prints " and " (astro-ph9805069's four institutes as one
   // contact of every author, "and" written three times; sifrev.cls's own `\split@rg`, 1704.03333; review rev99b B2), and
-  // a `\\` or `\par` the title page defines anew where it prints the store (`separators_redefined`))
+  // markup the title page defines anew where it prints the store, `\num` (melba.cls:289, 2605.12753), or a `\\` or
+  // `\par` it makes number the entries (`markup_defined_anew`))
   let toks = arg.unlist_ref();
   if unnumbered_and_list(toks, store)? || redefined.iter().any(|separator| toks.contains(separator))
   {
     return Ok(true);
   }
   Ok(toks.iter().any(|t| {
-    if t.get_catcode() != Catcode::CS
-      || t.with_cs_name(|n| matches!(n, "\\inst" | "\\textsuperscript" | "\\@textsuperscript"))
-    {
+    if t.get_catcode() != Catcode::CS || mark_command(t) {
       return false;
     }
     let setter = t.with_cs_name(|n| {
@@ -3693,7 +3767,7 @@ fn route_displaced(records: Vec<DisplacedRecord>, printed: &str) -> Result<()> {
       note_and_numbering(&record.store)?;
     }
     let entries = displaced_entries(&record.arg, Some(&store))?;
-    let redefined = readers.separators_redefined(&record.store, &[T_CS!("\\\\"), T_CS!("\\par")]);
+    let redefined = readers.markup_defined_anew(&record.store);
     if entries.iter().any(|entry| entry.block) {
       Info!(
         "frontmatter",
@@ -6691,6 +6765,25 @@ fn keywords_setters() -> impl Iterator<Item = (&'static str, &'static str)> {
     .iter()
     .copied()
     .filter(|(_, api)| api.starts_with("\\lx@add@keywords"))
+}
+
+/// Is `store` read after `body[at]` and before the group around `body[at]` closes (a brace or `\begingroup` group, else
+/// the body's end)? Where a definition there is in force: melba.cls:289's `{\def\num{\bf}…\@affiliations…}`.
+fn read_in_scope(body: &[Token], at: usize, store: &Token) -> bool {
+  let mut depth = 0usize;
+  for t in &body[at + 1..] {
+    if t.get_catcode() == Catcode::BEGIN || *t == T_CS!("\\begingroup") {
+      depth += 1;
+    } else if t.get_catcode() == Catcode::END || *t == T_CS!("\\endgroup") {
+      if depth == 0 {
+        return false;
+      }
+      depth -= 1;
+    } else if t == store {
+      return true;
+    }
+  }
+  false
 }
 
 /// The tokens of `body` from `i` on, spaces skipped.
