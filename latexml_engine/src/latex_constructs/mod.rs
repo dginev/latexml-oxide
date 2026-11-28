@@ -4282,6 +4282,10 @@ pub fn clear_theorem_within_display() {
 /// no number, so `\newtheorem*{rmk}[thm]{Remark}` takes a number from `thm` (1606.01585: five references one behind).
 /// Read where a theorem is declared ([`define_new_theorem`]). Global.
 pub const THEOREM_UNNUMBERED_STEPS: &str = "lx@theorem@unnumbered@steps";
+/// Set by a package whose `\newtheorem` reads a counter argument led by `\relax` as none: amsthm.sty:94 `\@ynthm` and
+/// :114 `\@xthm` test `\ifx\relax#2\relax`; the kernel's `\@xnthm`, ntheorem's and theorem.sty's err on it. Read where a
+/// theorem is declared ([`define_new_theorem`]). Global.
+pub const THEOREM_RELAX_NAMES_NO_COUNTER: &str = "lx@theorem@relax@names@no@counter";
 
 /// The list a theorem set's theorems are in (`inlist`), which `\\listoftheorems` names: `theorem:<set>`, spaces
 /// dropped and `'`, `?`, `#` spelled out (Perl latex_constructs.pool.ltxml:2893).
@@ -4363,17 +4367,29 @@ pub fn define_new_theorem(
   // (latex.ltx `\@xnthm`: `\@addtoreset{#1}{#3}`, `\csname the#3\endcsname`), so it is read through `\csname` too:
   // digested (Perl `DigestLiteral`), `\newtheorem{x}{X}[todo_counter]` raised "Script _ can only appear in math mode"
   // where pdflatex is silent (1307.7314). Guards `perfect_kernel_batch67s::newtheorem_*`.
-  let otherthmset_str = otherthmset
-    .map(|t| ::latexml_core::gullet::expand_as_csname_text(t).map(|e| e.to_string()))
-    .transpose()?
-    .filter(|s| !s.is_empty());
+  // Under amsthm a counter argument whose unexpanded first token means `\relax` names none
+  // ([`THEOREM_RELAX_NAMES_NO_COUNTER`]; amsthm.sty:94/:114 `\ifx\relax#2\relax`), as thm-kv.sty:395-401's edef passes
+  // AVT.sty:583's `numberwithin=\ifAVT@notes…\relax\else\relax\fi` (2208.14960, 2309.00854, 2409.18804). A macro
+  // expanding to `\relax` is no `\relax` there, and the kernel's `\@xnthm` errs on `\relax` ("No counter '\relax '").
+  // Guard `perfect_kernel_batchregtaild::amsthm_relax_counter_argument_names_no_counter`.
+  let relax_names_none = lookup_bool(THEOREM_RELAX_NAMES_NO_COUNTER);
+  let counter_name = |t: Tokens| -> Result<Option<String>> {
+    if relax_names_none
+      && t
+        .unlist_ref()
+        .first()
+        .is_some_and(|f| x_equals(f, &T_CS!("\\relax")))
+    {
+      return Ok(None);
+    }
+    let name = ::latexml_core::gullet::expand_as_csname_text(t)?;
+    Ok(Some(name.to_string()).filter(|s| !s.is_empty()))
+  };
+  let otherthmset_str = otherthmset.map(counter_name).transpose()?.flatten();
   let has_type = typ.as_ref().is_some_and(|t| !t.is_empty());
   let is_starred = flag.is_some();
 
-  let within_str = within
-    .map(|t| ::latexml_core::gullet::expand_as_csname_text(t).map(|e| e.to_string()))
-    .transpose()?
-    .filter(|s| !s.is_empty());
+  let within_str = within.map(counter_name).transpose()?.flatten();
 
   let counter = otherthmset_str
     .clone()

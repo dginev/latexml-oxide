@@ -835,6 +835,9 @@ mod perfect_kernel_batchregtailb;
 /// REGTAILC: a document only PDF output reads (`\begin{document}` in an open `\ifCLASSINFOpdf`/`\ifpdf` branch) is a
 /// pdflatex one; a phantom among siblings keeps its height.
 mod perfect_kernel_batchregtailc;
+/// REGTAILD: under amsthm a `\relax` counter argument names no counter; sidecap's floats are the kernel's figure and
+/// table; mathtools' paired delimiters are robust.
+mod perfect_kernel_batchregtaild;
 /// RELWF0: a conversion with no TeX tree, as a release artifact runs there (tools/artifact_check.sh `notex`); the RED
 /// row NOTEX-L3BACKEND.
 mod perfect_kernel_batchrelwf0;
