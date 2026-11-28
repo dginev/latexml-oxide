@@ -47,6 +47,12 @@ fn take_converter_diag() -> Option<String> { LAST_CONVERTER_DIAG.with(|c| c.borr
 /// program. ImageMagick 7's unified `magick` front-end accepts the same
 /// argument syntax, so use it on Windows. Unix keeps `convert` (matching
 /// Perl's Image::Magick-era delegate chain and ImageMagick 6 installs).
+/// Whether a converter child, between fork and exec, has lost the process that spawned it: its parent is no
+/// longer `spawner`. Comparing against PID 1 instead is wrong where the spawner is PID 1 (a container's entrypoint)
+/// and where a subreaper adopts orphans.
+#[cfg(target_os = "linux")]
+fn reparented(spawner: libc::pid_t, parent_now: libc::pid_t) -> bool { parent_now != spawner }
+
 fn im_convert_program() -> &'static str { if cfg!(windows) { "magick" } else { "convert" } }
 
 /// Program name for the Ghostscript CLI delegate. Unix installs `gs`.
@@ -2022,10 +2028,13 @@ impl Graphics {
     #[cfg(unix)]
     {
       use std::os::unix::process::CommandExt;
+      // The spawning process, read before the fork: the child below checks it is still its parent.
+      #[cfg(target_os = "linux")]
+      let spawner = std::process::id() as libc::pid_t;
       // SAFETY: setsid(2) is async-signal-safe and is the documented way
       // to make a child process group leader between fork() and exec().
       unsafe {
-        cmd.pre_exec(|| {
+        cmd.pre_exec(move || {
           // SAFETY: same as above — async-signal-safe call permitted here.
           if libc::setsid() == -1 {
             // Fall back: setpgid(0, 0). If both fail we proceed anyway.
@@ -2043,11 +2052,16 @@ impl Graphics {
           // elsewhere the orphan window simply remains. prctl is
           // async-signal-safe. Guard the fork→prctl race: if the watcher
           // died before prctl took effect we are already reparented (to
-          // init or a subreaper) — exit instead of running unwatched.
+          // init or a subreaper) — exit instead of running unwatched. The
+          // test is "is my parent still the spawner", not "is my parent 1":
+          // as a container's entrypoint `latexml_oxide` is itself PID 1, and
+          // `== 1` made every converter exit 127 there, so every PDF/EPS
+          // figure failed to convert in the 0.8.0 images (witness 1805.04904);
+          // a subreaper is not PID 1 either.
           #[cfg(target_os = "linux")]
           {
             libc::prctl(libc::PR_SET_PDEATHSIG, libc::SIGKILL);
-            if libc::getppid() == 1 {
+            if reparented(spawner, libc::getppid()) {
               libc::_exit(127);
             }
           }
@@ -4509,6 +4523,24 @@ endobj
     let size = |id: &str| (attr(id, "imagewidth"), attr(id, "imageheight"));
     assert_eq!(size("g1"), ("100".into(), "50".into()), "{out}");
     assert_eq!(size("g4"), ("100".into(), "200".into()), "{out}");
+  }
+
+  /// A converter is reparented only when its parent is no longer the process that spawned it: a spawner that is
+  /// itself PID 1 (`latexml_oxide` as a container's entrypoint) keeps its converters (every one exited 127 in the
+  /// 0.8.0 images, witness 1805.04904), and an orphan adopted by init or by a subreaper is caught.
+  #[cfg(target_os = "linux")]
+  #[test]
+  fn a_converter_whose_spawner_is_pid_one_runs() {
+    assert!(!reparented(1, 1), "a converter spawned by PID 1 must run");
+    assert!(!reparented(4242, 4242));
+    assert!(
+      reparented(4242, 1),
+      "an orphan adopted by init must not run unwatched"
+    );
+    assert!(
+      reparented(4242, 77),
+      "an orphan adopted by a subreaper must not run unwatched"
+    );
   }
 
   /// A PDF or EPS is cropped in the pixels it is rendered at, its render density over 72 per bp, and a raster in its
