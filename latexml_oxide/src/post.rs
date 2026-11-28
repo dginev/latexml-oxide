@@ -468,9 +468,10 @@ fn resolve_split_naming(split_naming: Option<&str>) -> latexml_post::split::Spli
 }
 
 /// Perl's `labelids` for Scan: `--splitnaming=label` or `labelrelative` also takes fragment ids from labels
-/// (`LaTeXML.pm` L462, `latexmlpost` L422).
+/// (`LaTeXML.pm` L462, `latexmlpost` L422). The same two values `resolve_split_naming` accepts, so an
+/// unknown value names pages and fragments by id alike.
 fn label_ids(split_naming: Option<&str>) -> bool {
-  split_naming.is_some_and(|n| n.starts_with("label"))
+  matches!(split_naming, Some("label" | "labelrelative"))
 }
 
 /// The destination's directory for the staged handoff and the page spill: "."
