@@ -16,12 +16,12 @@ branch, and the standards every change meets. The standards distill DG's standin
 | | v0.8.0 final | v0.8.1 |
 |---|---|---|
 | **When** | released 2026-11-28 UTC (tag `b954c9e5162`) | an 8-week sprint after v0.8.0 (DG 2026-11-27) |
-| **Branch** | `main` (the release line until the tag) | `int/towards_v0_8_1`, cut from `main` |
+| **Branch** | `main` (the release line until the tag) | `main`: `int/towards_v0_8_1` landed on it 2026-11-28 (a local `--no-ff` merge, DG) |
 | **What** | Small reviewed fixes only: regressions, crashes and Fatals, bugs rc2 and rc3 testers report, release docs | Everything else — most of the work: the row R tasks, the reviewed post-release branches, redesigns |
 | **Not allowed** | Redesigns, new CLI options or Cargo features, output changes without a reach-sized A/B | Nothing extra beyond the standards below |
-| **Landing** | One PR per change; a user-reported issue gets its own PR | Until the branch reaches `main`, batches merge into it and it lands as one PR; after that (DG 2026-11-27), one PR per feature or sprint against `main`, and the branch retires |
+| **Landing** | One PR per change; a user-reported issue gets its own PR | Until 2026-11-28 batches merged into `int/towards_v0_8_1`, which landed on `main` by a local `--no-ff` merge (DG 2026-11-28); since then (DG 2026-11-27), one PR per feature or sprint against `main`, and the branch retires |
 
-Every merge to `main` is merged into `int/towards_v0_8_1` the same day, with the full gates on the result. A task that
+Until the merge every merge to `main` was merged into `int/towards_v0_8_1` the same day; the branch is retired. A task that
 starts on one timeline and turns out to need a redesign moves to v0.8.1 with a row R note.
 
 ## Order of work
