@@ -530,6 +530,7 @@ LoadDefinitions!({
     "?#isMath(<ltx:XMTok role='PUNCT'>\u{220E}</ltx:XMTok>)(\u{220E})",
     enter_horizontal => true,
     reversion => "\\qed",
+    properties => sub[_args] { Ok(engine::latex_constructs::hbox_qed_properties()) },
     sizer => sub[whatsit] { Ok(engine::latex_constructs::sqcup_qed_size(whatsit)) });
   Let!("\\smartqed", "\\qed");
   Let!("\\squareforqed", "\\qed");

@@ -444,6 +444,7 @@ LoadDefinitions!({
   // sized; Perl aa_support.sty.ltxml:321-324 keeps them `\squareforqed`, a pre-existing difference).
   DefConstructor!("\\squareforqed",
     "?#isMath(<ltx:XMTok role='PUNCT'>\u{220E}</ltx:XMTok>)(\u{220E})",
+    properties => sub[_args] { Ok(engine::latex_constructs::hbox_qed_properties()) },
     sizer => sub[whatsit] { Ok(engine::latex_constructs::sqcup_qed_size(whatsit)) });
   Let!("\\sq", "\\squareforqed");
   Let!("\\qed", "\\squareforqed");

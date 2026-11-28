@@ -193,12 +193,7 @@ LoadDefinitions!({
   DefConstructor!("\\ltx@qed",
     "?#isMath(<ltx:XMTok role='PUNCT'>\u{220E}</ltx:XMTok>)(\u{220E})",
     enter_horizontal => true,
-    properties => sub[_args] {
-      Ok(match hbox_text_font() {
-        Some(font) => stored_map!("font" => Stored::Font(font)),
-        None => stored_map!(),
-      })
-    },
+    properties => sub[_args] { Ok(hbox_qed_properties()) },
     reversion => "\\qed",
     sizer => sub[whatsit] { Ok(openbox_size(whatsit)) }
   );
@@ -404,24 +399,6 @@ fn proof_hooks(points: &[&str]) -> Result<Vec<Digested>> {
 
 /// amsthm.sty:422-426 `\openbox`, the `\qedsymbol`: `\hbox to.77778em{…\vbox to.675em{…}…}` (see
 /// `symbol_box_size`). Shared with the bindings that install amsthm's `\qed` themselves (autart).
-/// In math, the font an `\hbox` would typeset in: the text font the math began in, with the current colour and
-/// size (Stomach.pm:530-537 `beginMode`, our `stomach::set_mode`); `None` outside math.
-fn hbox_text_font() -> Option<Rc<Font>> {
-  if !lookup_bool("IN_MATH") {
-    return None;
-  }
-  let Some(Stored::Font(text)) = lookup_value("savedfont") else {
-    return None;
-  };
-  let current = lookup_font()?;
-  Some(Rc::new(text.merge(Font {
-    color: current.color,
-    bg: current.bg,
-    size: current.size,
-    ..Font::default()
-  })))
-}
-
 pub fn openbox_size(whatsit: &Whatsit) -> (Dimension, Dimension, Dimension) {
   symbol_box_size(whatsit, 0.77778, 0.675, FontUnit::Em)
 }

@@ -21,7 +21,8 @@ use latexml_core::alignment::template::TemplateConfig;
 
 use crate::{
   engine::latex_constructs::{
-    FontUnit, eqnarray_bindings_with_columns, math_array_bindings, symbol_box_size,
+    FontUnit, eqnarray_bindings_with_columns, hbox_qed_properties, math_array_bindings,
+    symbol_box_size,
   },
   prelude::*,
 };
@@ -710,6 +711,7 @@ pub fn define_ieeeproof() -> Result<()> {
   DefConstructor!("\\IEEEQEDclosed",
     "?#isMath(<ltx:XMTok role='PUNCT'>\u{220E}</ltx:XMTok>)(\u{220E})",
     enter_horizontal => true,
+    properties => sub[_args] { Ok(hbox_qed_properties()) },
     sizer => sub[whatsit] { Ok(symbol_box_size(whatsit, 1.3, 1.3, FontUnit::Ex)) });
   Let!("\\IEEEQEDopen", "\\IEEEQEDclosed");
   Let!("\\IEEEQED", "\\IEEEQEDclosed");

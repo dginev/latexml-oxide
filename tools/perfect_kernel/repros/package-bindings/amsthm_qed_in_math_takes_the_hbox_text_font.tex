@@ -1,14 +1,17 @@
 % witness: issue 1033 (`\qedhere` in a display gave `<XMTok font="italic" role="PUNCT">∎`); Perl the same,
 %          LaTeXML#2894. amsthm.sty:306 `\mathqed` = `\quad\hbox{\qedsymbol}`: the symbol is set in an \hbox, in the
 %          text font, never the math italic
-% oracle:  pdflatex 0 errors; each proof ends in the upright box, in the display, align*, equation and inline math as in
-%          the text, the italic quote's too
+% oracle:  pdflatex 0 errors; each proof ends in the box in the text font, upright in the display, align*, equation and
+%          inline math as in the text, italic in the italic quote and in a theorem's inline math (OT1/cmr/m/it)
 % engines: perl = the math QEDs `font="italic"`; rust 0fd54d5405a the same
-% expect:  0 errors, 0 warnings; every math QED a font-less `<XMTok role="PUNCT">∎</XMTok>` after the period; the text
-%          QEDs (`\qedhere` in text, the proof's end, `\textit{… \qed}`) as before
-% status:  RED (0fd54d5405a) -> GREEN (ISSUE1033); guard perfect_kernel_batch65z::amsthm_qed_in_math_takes_the_hbox_text_font
+% expect:  0 errors, 0 warnings; every proof's math QED a font-less `<XMTok role="PUNCT">∎</XMTok>` after the
+%          period, the theorem's `<XMTok font="italic" role="PUNCT">∎</XMTok>` (its body's text font); the text QEDs
+%          (`\qedhere` in text, the proof's end, `\textit{… \qed}`) as before
+% status:  RED (0fd54d5405a) -> GREEN (ISSUE1033; the theorem row pins the text-font rule); guard
+%          perfect_kernel_batch65z::amsthm_qed_in_math_takes_the_hbox_text_font
 \documentclass{article}
 \usepackage{amsmath,amsthm}
+\newtheorem{thm}{Theorem}
 \begin{document}
 \begin{proof}
 Display \[ a = b. \qedhere \]
@@ -28,4 +31,7 @@ Text qedhere. \qedhere
 \begin{quote}
 \textit{In italic \qed}
 \end{quote}
+\begin{thm}
+Italic body $a=b. \qed$ end.
+\end{thm}
 \end{document}
