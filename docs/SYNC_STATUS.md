@@ -94,7 +94,7 @@ Rules that keep this file honest and mergeable:
 - **The BM Q&A rows** (QA01-QA93, `~/data/pk_agents/main/bruce_qa/ACTIONS.md`, which keeps each row's text and evidence; status and rank live here) are all catalogued: the open ones are the QA lines below (QA60 site 8 as SR4/SR5, QA27 within CSS, QA75's rest as QA75 and QA75M); their pre-merge work done (QA41 → RV1 and PSF1, QA46/QA47 → QA47A, QA60 site 2 → TP3, QA75's short look, the eight upstream patches QA08, QA35, QA36, QA39, QA50, QA56, QA62 and the Perl sides of QA30 and QA45 — submitted as QA80; QA92 awaits QA02's rest); not listed — 28 done (QA01, QA02, QA03, QA07, QA09, QA10, QA12, QA13, QA18, QA25, QA30, QA31, QA33, QA34, QA40, QA42, QA45, QA54, QA55, QA59, QA67, QA70, QA71, QA82, QA83, QA87, QA89, QA93) and 10 that need no work (QA04, QA16, QA21, QA38, QA49, QA65, QA68, QA72, QA74, QA78: confirmed or noted).
 - **Detail per row:** the batch reports in `~/data/pk_agents/main/agent_reports/`, the BM Q&A rows in the Q&A tracker, each deferred finding's `_red.tex` (`moves:` names its row), the moved SYNC rows' detail in [`perfect_kernel/OPEN_ROWS.md`](perfect_kernel/OPEN_ROWS.md) "Post-merge rows moved from SYNC_STATUS (SYNC3)" under the same id. DG's pragmatic bar (2026-11-12) still sorts new findings: regressions and high-frequency / high-impact gaps first, new edge cases into this list.
 
-  **The worklist** (505 items on 2026-11-28 on `int/towards_v0_8_1`: 505 open, weight 1067, 36 without a weight — counted as the `  - ID` bullets from here to "Silent-loss inventory", a trailing `; N` the weight; the arXiv long tail — items under 200 articles or synthetic-only — is in [`LONG_TAIL.md`](LONG_TAIL.md), v0.8.2+; id — task; weight — easy 1, medium 3, hard 5):
+  **The worklist** (510 items on 2026-11-28 on `int/towards_v0_8_1`: 510 open, weight 1072, 36 without a weight — counted as the `  - ID` bullets from here to "Silent-loss inventory", a trailing `; N` the weight; the arXiv long tail — items under 200 articles or synthetic-only — is in [`LONG_TAIL.md`](LONG_TAIL.md), v0.8.2+; id — task; weight — easy 1, medium 3, hard 5):
 
 
   - ODR6 — OD ruling 12 (recorded in OD #449): `dump_reader.rs`'s "add-only" docstrings (:365, :574) corrected, then a removal trial of the skip lists against CLAUDE.md rule 2; 1
@@ -1928,6 +1928,18 @@ Rules that keep this file honest and mergeable:
     figure, so the converters' PID-1 exit (0.8.0 images: every PDF/EPS figure failed, fixed on int) shipped unseen; the
     Dockerfiles' build-time self-tests run under `/bin/sh` and cannot see it. Add a `docker run` of the CLI and worker
     images on a document with a PDF and an EPS figure to `docker.yml`, asserting the PNGs exist; 1
+  - PHANTOMMID-Q1 — two operators around a phantom keep the padding reading: `$f(x)+\phantom{g(x)}+h(x)$` (an absent-
+    operand dual needs a lexing change; OD #1141 residual); 1
+  - PHANTOMMID-Q2 — a formula that fails to parse keeps its phantoms as padding (`$\left.\vphantom{\frac{a}{b}}\right|_{0}$`
+    is unparsed with or without the phantom); 1
+  - PHANTOMMID-S — `$f\vphantom{X}(x)$` gets no strut: the only free slot is before the opening parenthesis, where a sibling
+    would change the parenthesis's MathML form; 1
+  - PHANTOMSCRIPTEM — a phantom's or hint's em width inside a script is scaled twice (TeX already sized it at script size,
+    MathML scales `em` again): `x^{\phantom{a\,b}}y` draws 0.7 px (Chrome) / 2.9 px (Firefox) narrower than 0.8.0's, which
+    already lacked the thin space; `x_{\phantom{b\,c}d}` ~5.9pt vs TeX 8.46pt (Gemini PHANTOMMID.9 §5a, reviewer r1 N3).
+    Divide by the script scale when writing an em width at script level; RED repro first; 1
+  - PHANTOMONESIDE — an empty group on one side of a phantom's relation (`\phantom{{}=}b`) spaces both sides in MathML:
+    13.33pt where TeX gives 10.56pt (0.8.0 also 13.33pt); zero the space on the side without the empty group; 1
 
 ---
 

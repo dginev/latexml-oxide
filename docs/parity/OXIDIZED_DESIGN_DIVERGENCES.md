@@ -24786,8 +24786,10 @@ row above, as in pdflatex. A phantom whose items carry spacing (`\phantom{b\,c}`
 folded into its neighbour's padding), which a row of the phantom's items has no operator to set, takes TeX's width of
 its box, the hint's `width`, as `<mpadded width>` (`phantom_spacing_as_width`); otherwise the browser sizes the phantom
 by its font, as it does the visible twin a phantom is matched to (`\phantom{-}1` over `-1`). Residual: the hint's width
-is points at the phantom's own size, so in a script the em width is scaled twice (as every hint's `mspace`); a lone
-trailing `{}` (`\phantom{{}=}`) is spaced on both sides in MathML (the postfix `=` has no dictionary entry). **Cost** (instructions:u, best of
+is points at the phantom's own size, so in a script the em width is scaled twice (as every hint's `mspace`); an empty
+group on one side only (`\phantom{{}=}`, `\phantom{={}}`) is spaced on both sides in MathML (13.33pt, TeX 10.56pt: `=`
+has only an infix dictionary entry). A phantom of spacing in a script slot (`x^{\phantom{\quad}2}`) now draws its gap as
+an `<mspace>`, which Perl dropped (TeX prints it). **Cost** (instructions:u, best of
 3 vs INT081FI, XML / HTML): quant-ph0001103 +0.09 % / +0.13 % (its bra-ket `\left\langle x\vphantom{\psi}\,\right|`
 drawn), math0001084 +0.07 % / +0.12 %, 1806.07769 (no phantom) -0.00 % / +0.07 %.
 **Residual**: two operators around a phantom keep today's reading (`f(x)+\phantom{g(x)}+h(x)`; an absent-operand dual
