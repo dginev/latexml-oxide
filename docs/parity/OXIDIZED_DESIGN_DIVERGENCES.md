@@ -9652,7 +9652,7 @@ packages; SYNC 62u).
 own copy in `.` never stands for the tree's. Every loader passes over a dump this process's tree does not have the same
 files for (`dump_paths::dump_matches_tree`); when none matches, `latexml::format_dumps` builds the format once, in
 process and from a directory with no TeX files as fmtutil does, into a per-user cache (`$LATEXML_FORMAT_CACHE`, else
-`~/.cache/latexml-oxide/formats/<version>-<executable>-<tree>/`, under a file lock, owner-checked), keeps it only if
+`~/.cache/latexml-oxide/formats/<version>-<executable digest>-<tree>/`, under a file lock, owner-checked), keeps it only if
 the build logged no error (as `tools/make_formats.sh` requires), and loads it; a dump on disk the configuration names
 is used before the cache's. If the build fails, the base branch, Perl's branch for a missing dump; two failed builds of
 a format in a row mark it failed for a day (`.attempts.<kind>`, `.failed.<kind>`). A conversion whose format loaded
@@ -9662,7 +9662,50 @@ given for either format's failure, whichever the document loads). A release bina
 only a tree byte-identical (in those files) to the one they were built in; any other tree builds its format on the
 first conversion (~11 s release). Witnesses 2607.28725, 2609.40175.
 
-**Guard**: `dump_gate_init::a_dump_built_from_another_tree_is_not_used`.
+**The cache's key and pruning** (issue 1023). `<executable>` is the first 16 hex digits of the executable's SHA-256 (on
+Linux read through `/proc/self/exe`, so a binary replaced under its running process still names itself). The key was
+its size and modification time: a copy of the binary (fresh mtime) built its formats again, and two builds of one size
+under an mtime-normalising packager (Nix's 1970 mtimes, `SOURCE_DATE_EPOCH`) shared a key, one loading the other's dump
+(equal-size builds are common: 4 KiB section alignment). The digest is remembered in `<base>/.binaries/`, private like
+the cache, by the file's identity (Unix: device, inode, size, mtime, ctime; elsewhere path, size, mtime, creation
+time), so each file is read once (~40 ms for the 75 MB release binary) and then costs a stat and a 64-byte read. An
+executable this user cannot read (installed 0711) is keyed by `m<size>.<mtime>` in hex, the old key under a name no
+digest prefix takes; it brings back issue 1023's collision for such installs, two equal-size builds under an
+mtime-normalising packager sharing a key (row FMTCACHEKEY-RESIDUAL). No build-id fast path: Windows MSVC release builds carry none (`debug = false`, `strip`), and one
+mechanism serves every OS. Off Unix the memo's identity is path, size, mtime and creation time: NTFS file-system
+tunnelling (a file replaced under the same name within 15 s keeps its creation time) together with an mtime-normalising
+packager could hand a new build an old build's digest (also row FMTCACHEKEY-RESIDUAL). Each use stamps the directory's
+`.last_used` (at most once a day, under a shared lock on its `.lock`; a `--server` at every conversion), and a process
+holds a shared lock on its `.inuse` for its whole life (it reads its dumps again for each conversion), taken before
+it finds its dumps and checked to be still the directory's file (a pruner may rename the directory between the open
+and the lock). Every lock and stamp file (`.lock`, `.inuse`, `.last_used`, `.binaries/.prune.lock`, `.last_prune`) is
+opened following no link and waiting on no FIFO (`O_NOFOLLOW | O_NONBLOCK`), never truncated, and must be a regular
+file: a conversion goes on without one it cannot open (a build reports it cannot lock), and a pruner counts one it
+cannot open as held. Once a day
+(`.binaries/.last_prune`, one sweep at a time under `.binaries/.prune.lock`: nothing is opened directly in the base,
+which the umask often leaves group-writable, where a planted link would be followed) a process removes the directories
+of other builds or trees, this user's own only, unused for 30 days — never its own, never the three last used, never
+one whose `.lock` or `.inuse` another process holds (the pruner takes both exclusively without waiting and re-reads the
+use under them), a directory with no stamp (a new one, or a version before the stamp) counting from the later of its
+mtime and its dumps' last read (atime; on a `noatime` mount the atime never advances, so there it is the mtime alone);
+by renaming it to `.trash-<removal time>-<pid>-<name>` and then deleting it
+(trash a killed pruner left goes an hour after its removal time; the trash's contents are checked again before the
+delete, so a file put in the directory since the sweep looked stays, and the trash with it). A directory is the cache's only if its name parses as
+a key (the new one, the `m` one, or the old `<size>-<mtime>` one) AND it holds nothing but files the cache writes
+(`.lock`, `.last_used`, `.inuse`, `<kind>.<year>.dump.txt`, `.<dump>.<pid>.partial`, `.attempts.<kind>`,
+`.failed.<kind>`, `.failed`), as `$LATEXML_FORMAT_CACHE` may name a directory holding the user's own files; the trash
+is held to the same rule. Digests unread for 30 days go too (only digest names: the sweep's lock and stamp stay). The
+base is one user's: in a base several users share (a sticky `$LATEXML_FORMAT_CACHE` owned by root) `.binaries/` is the
+first user's, so the others hash the executable at every run (~40 ms) and never prune — their caches still work. Perl has no format cache (dumps ship with the install), so
+there is no Perl counterpart.
+
+**Guard**: `dump_gate_init::a_dump_built_from_another_tree_is_not_used` (a real build leaves only the files above);
+`format_dumps::tests::{a_copied_binary_keeps_its_cache_key, builds_of_one_size_and_time_have_their_own_cache_keys,
+an_unreadable_executable_keeps_a_cache_key, latexml_format_cache_places_the_cache, only_cache_keys_name_cache_directories,
+caches_unused_for_a_month_are_pruned, only_the_caches_own_directories_are_pruned, a_locked_cache_is_not_pruned,
+a_cache_in_use_is_not_pruned, a_cache_whose_use_cannot_be_read_is_not_pruned, an_unstamped_cache_read_lately_is_not_pruned, the_cache_is_pruned_once_a_day,
+links_in_the_base_are_not_followed, fifos_and_links_in_the_cache_directory_are_not_opened,
+a_file_put_in_a_cache_being_pruned_stays}`.
 
 **The dump apply's skip lists: a sanctioned exception to CLAUDE.md rule 2 (DG 2026-11-14, OD ruling 12).** Rule 2 says
 every dump record is applied (Perl `Core/Dumper.pm` L59-67). `dump_reader.rs` `load_value` still skips three lists of `V`

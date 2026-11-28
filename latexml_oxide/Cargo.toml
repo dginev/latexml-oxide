@@ -159,6 +159,8 @@ flate2 = "1"
 libc = "0.2"
 # A format build an interrupt cancels is undone, not counted as failed (format_dumps, #988).
 ctrlc = { version = "3.5", features = ["termination"] }
+# The format cache's key names the executable by its content (format_dumps, #1023); latexml_post's version.
+sha2 = { version = "0.11", default-features = false }
 serde_json = "1"
 # `default-features = false` drops tar's optional `xattr` extended-attribute
 # support — we only use `tar::Archive::new(...).unpack(dest)` for arxiv
