@@ -6,7 +6,7 @@
 # NOT part of required CI yet (Phase 4 promotes this into CI.yml once the
 # job is stably green).
 #
-# THREE jobs, three triggers:
+# The jobs and their triggers:
 #
 #   `build` + `test` — the full suite: MANUAL (`workflow_dispatch`), and called
 #             by release.yml (`workflow_call`) before anything is published.
@@ -20,6 +20,13 @@
 #             must pass, so no broken Windows build is published.
 #   `check` — a COMPILE ONLY (`cargo check`), fired automatically when a file
 #             carrying `#[cfg(windows)]` code changes, plus weekly.
+#   `test-pr-guards` — on a pull request that touches a path-sensitive file
+#             (the `win_guards` filter below), `build` runs and ONE job runs the
+#             path-sensitive tests from its archive (~20-30 runner-minutes; DG
+#             2026-11-25, WINCI Option 1). The rc3 release was the first run of
+#             three Windows-only assertions because pull requests only compiled.
+#             The `ci:windows` label runs the full 11 shards on a pull request
+#             instead.
 #
 # Why `check` exists: 0.7.5-rc4's release failed its Windows leg on a symbol
 # that windows-sys had renamed. That line had NEVER compiled — CI builds
@@ -69,6 +76,8 @@ on:
         type: boolean
         default: false
   pull_request:
+    # `labeled`: adding `ci:windows` to an open pull request re-runs this workflow.
+    types: [opened, synchronize, reopened, labeled]
     # Every file that carries Windows-only code — `#[cfg(windows)]`, `windows_sys`,
     # or a `#[cfg(not(unix))]` fallback (#935's archive links were never made off
     # Unix and their Warning was compiled out there) — plus the manifests that pin
@@ -85,11 +94,20 @@ on:
       - 'latexml_post/src/xslt.rs'
       - 'latexml_post/src/graphics.rs'
       - 'latexml_post/src/graphics_cache.rs'
+      - 'latexml_post/src/writer.rs'
+      - 'latexml_post/src/resource_cache.rs'
+      - 'latexml_post/src/sqlite_store.rs'
+      - 'latexml_oxide/src/post.rs'
+      - 'latexml_oxide/src/render_workers.rs'
+      - 'latexml_oxide/src/converter.rs'
+      - 'latexml_oxide/src/main_tex.rs'
       - 'latexml_oxide/src/util/test.rs'
       - 'latexml_oxide/src/util.rs'
       - 'latexml_oxide/src/lsp_server/mod.rs'
       - 'latexml_oxide/bin/latexml_oxide.rs'
       - 'latexml_oxide/tests/cluster_cli.rs'
+      - 'latexml_oxide/tests/cluster_xslt_split.rs'
+      - 'latexml_oxide/tests/cluster_package_guards/perfect_kernel_batchfix995.rs'
       - 'tools/make_formats.ps1'
       - '**/Cargo.toml'
       - '.github/workflows/windows-ci-manual-trigger.yml'
@@ -117,6 +135,36 @@ env:
   TEXLIVE_VERSION: "2026"
 
 jobs:
+  # Which pull requests run tests (DG 2026-11-25, WINCI Option 1): one that touches a
+  # path-sensitive file, where Windows paths, files and links differ from Unix. On a
+  # dispatch, a release's call or the schedule there is no diff: the step is skipped,
+  # the output is empty, and `build` runs on its event test alone.
+  changes:
+    name: detect changes
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      win_guards: ${{ steps.filter.outputs.win_guards }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            win_guards:
+              - 'latexml_core/src/util/pathname.rs'
+              - 'latexml_post/src/graphics.rs'
+              - 'latexml_post/src/writer.rs'
+              - 'latexml_post/src/resource_cache.rs'
+              - 'latexml_post/src/sqlite_store.rs'
+              - 'latexml_oxide/src/post.rs'
+              - 'latexml_oxide/src/render_workers.rs'
+              - 'latexml_oxide/src/converter.rs'
+              - 'latexml_oxide/src/main_tex.rs'
+              - 'latexml_oxide/tests/cluster_xslt_split.rs'
+              - 'latexml_oxide/tests/cluster_package_guards/perfect_kernel_batchfix995.rs'
+
   # ONE build for all 11 test shards (#916's macOS design). Each shard used to
   # pay the whole fixed cost for itself: vcpkg 4-7 min (its cache is evicted
   # from the over-full repo cache, so libiconv/zlib/libxml2/libxslt build from
@@ -129,8 +177,14 @@ jobs:
     # Full suite stays deliberate: a dispatch, or a release's call. Under a
     # call `github.event_name` is the caller's (`push` of a tag), so the
     # call is told apart by its input, which other triggers do not set.
-    # The test shards below run exactly when this job succeeds.
-    if: github.event_name == 'workflow_dispatch' || inputs.require_guards
+    # On a pull request it runs when `changes` finds a path-sensitive file or the
+    # pull request carries the `ci:windows` label. `!cancelled()` lets it run
+    # where `changes` was skipped (every event but a pull request).
+    needs: changes
+    if: >-
+      !cancelled() && (github.event_name == 'workflow_dispatch' || inputs.require_guards
+      || needs.changes.outputs.win_guards == 'true'
+      || contains(github.event.pull_request.labels.*.name, 'ci:windows'))
     name: build (x86_64-pc-windows-msvc)
     runs-on: windows-latest
     # Covers a COLD TeX Live install (see CI.yml macos-build): this workflow
@@ -251,6 +305,9 @@ jobs:
     # timeout.
     name: test (x86_64-pc-windows-msvc, ${{ matrix.part }} ${{ matrix.shard }}/${{ matrix.of }})
     needs: build
+    # The full 11 shards: a dispatch, a release's call, or a pull request labelled
+    # `ci:windows`; other pull requests run `test-pr-guards` instead.
+    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'ci:windows')
     runs-on: windows-latest
     timeout-minutes: 60
     # The guards' shards are optional to pass unless the caller requires them.
@@ -329,6 +386,58 @@ jobs:
 
       - name: skipped tests (requirements not met)
         # `check_requirements` skips (Perl's check_requirements); no log = none skipped.
+        if: always()
+        shell: bash
+        run: bash tools/test_skip_summary.sh
+
+  # The path-sensitive tests of a pull request on one runner (WINCI Option 1): the
+  # core and post crates, where pathname, graphics, the writer and the caches live, and
+  # the CLI, site and split guards that exercise them end to end. Must pass.
+  test-pr-guards:
+    name: test (x86_64-pc-windows-msvc, pull-request guards)
+    needs: build
+    if: github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'ci:windows')
+    runs-on: windows-latest
+    timeout-minutes: 60
+    env:
+      RUST_BACKTRACE: "1"
+    steps:
+      - uses: actions/checkout@v6
+      # The build job's package set, so this restores the same TeX Live cache.
+      - name: install TeX Live
+        uses: TeX-Live/setup-texlive-action@v4
+        with:
+          version: ${{ env.TEXLIVE_VERSION }}
+          packages: >-
+            scheme-medium
+            collection-latexextra
+            collection-mathscience
+            collection-bibtexextra
+            collection-publishers
+            collection-fontsextra
+            collection-langgerman
+            collection-langfrench
+            collection-langgreek
+            collection-langcyrillic
+            dvipng
+      - uses: actions/download-artifact@v6
+        with:
+          name: windows-test-archive
+          path: .
+      - name: install cargo-nextest
+        uses: taiki-e/install-action@nextest
+      - name: run the path-sensitive tests
+        # See `test`'s run step for the archive flags.
+        env:
+          LATEXML_TEST_SKIP_LOG: ${{ github.workspace }}/target/test-skips.log
+          RUSTUP_TOOLCHAIN: stable
+        run: >-
+          cargo nextest run --archive-file nextest-windows.tar.zst
+          --extract-to "${{ github.workspace }}" --extract-overwrite
+          --workspace-remap "${{ github.workspace }}"
+          --profile ci
+          -E 'package(latexml_core) | package(latexml_post) | binary(cluster_cli) | binary(cluster_xslt_split) | test(/batchfix995|sourcedirectory/)'
+      - name: skipped tests (requirements not met)
         if: always()
         shell: bash
         run: bash tools/test_skip_summary.sh
