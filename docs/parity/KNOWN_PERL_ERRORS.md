@@ -23323,7 +23323,7 @@ Perl 0.8.8: 0 errors, the text "pp. 13â" followed by the invisible C1 controls 
 such `.bbl` entries (2605.14761, 2605.21009). Fixed in Rust (OXIDIZED_DESIGN_DIVERGENCES #1176), not patched in Perl
 (DG 2026-11-25). Guard `perfect_kernel_batchsbx419b::caret_utf8_bytes_are_one_character`.
 
-## 1353. Perl sets amsthm's QED symbol in math in the math italic
+## 1353. Perl sets a boxed QED symbol in math (amsthm and the classes that box theirs) in the math italic
 
 amsthm.sty.ltxml:126-129 `\ltx@qed` emits `<ltx:XMTok role='PUNCT'>∎</ltx:XMTok>` in math with the current math font,
 so it serializes `font="italic"`; amsthm.sty:306 `\mathqed` is `\quad\hbox{\qedsymbol}`, a box in the surrounding

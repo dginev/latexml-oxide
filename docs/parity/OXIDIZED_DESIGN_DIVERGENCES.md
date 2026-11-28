@@ -25863,7 +25863,7 @@ from "an Error wherever TeX or Perl errs": neither does here.
 surrounding text font (`savedfont`, the text font the math began in) with the current colour and size, as
 `stomach::set_mode` restores it on leaving math (Stomach.pm:531-536); none in a proof, italic in a theorem's body.
 The bindings: amsthm's `\ltx@qed` (our `\qed`, `\qedhere`'s, `\openbox`, `\displaymath@qed`), IEEEtran's
-`\IEEEQEDclosed` (`\IEEEQED`, `\IEEEQEDhere`) and its `\qed` alias, and the `\squareforqed` of svjour3/svmult
+`\IEEEQEDclosed` (`\IEEEQED`, `\IEEEQEDhere`) and the binding's `\qed` fallback (IEEEtran.cls defines no `\qed`), and the `\squareforqed` of svjour3/svmult
 (`\qed`), aa, llncs and mn2e. The token stays the formula's trailing `<XMTok role="PUNCT">∎</XMTok>`, without the math
 `font="italic"`; the text QED is unchanged. One helper, `stomach::hbox_font_in_math` (also `set_mode`'s), read through
 `latex_constructs::hbox_qed_properties`. amsppt's `\qed` is a math `\square` (amsppt.sty:650-651) and elsart's
