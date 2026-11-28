@@ -1,0 +1,24 @@
+% witness: issue 1033's review twin: an author's `\renewcommand{\qedsymbol}{…}` (amsthm.sty:430 `\providecommand`)
+% oracle:  pdflatex 0 errors; ■ in the display and at the proof's end, then "QED" (italic) in both places
+% engines: perl = ∎ everywhere (the binding `\let`s `\qedsymbol` to its `\qed`, amsthm.sty.ltxml:132, and `\qed` never
+%          reads `\qedsymbol`); rust 0fd54d5405a and ISSUE1033 the same
+% expect:  0 errors, 0 warnings; ■ (amssymb `\blacksquare`) then an italic "QED", in math as an \hbox's text
+% status:  RED (catalog, no guard): honouring the redefinition is a separate mechanism, reported for a ruling
+\documentclass{article}
+\usepackage{amsmath,amssymb,amsthm}
+\begin{document}
+\renewcommand{\qedsymbol}{$\blacksquare$}
+\begin{proof}
+Black \[ a = b. \qedhere \]
+\end{proof}
+\begin{proof}
+Black end.
+\end{proof}
+\renewcommand{\qedsymbol}{\textit{QED}}
+\begin{proof}
+Ital \[ a = b. \qedhere \]
+\end{proof}
+\begin{proof}
+Ital end.
+\end{proof}
+\end{document}

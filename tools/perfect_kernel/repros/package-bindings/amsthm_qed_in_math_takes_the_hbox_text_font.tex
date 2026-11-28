@@ -1,0 +1,31 @@
+% witness: issue 1033 (`\qedhere` in a display gave `<XMTok font="italic" role="PUNCT">∎`); Perl the same,
+%          LaTeXML#2894. amsthm.sty:306 `\mathqed` = `\quad\hbox{\qedsymbol}`: the symbol is set in an \hbox, in the
+%          text font, never the math italic
+% oracle:  pdflatex 0 errors; each proof ends in the upright box, in the display, align*, equation and inline math as in
+%          the text, the italic quote's too
+% engines: perl = the math QEDs `font="italic"`; rust 0fd54d5405a the same
+% expect:  0 errors, 0 warnings; every math QED a font-less `<XMTok role="PUNCT">∎</XMTok>` after the period; the text
+%          QEDs (`\qedhere` in text, the proof's end, `\textit{… \qed}`) as before
+% status:  RED (0fd54d5405a) -> GREEN (ISSUE1033); guard perfect_kernel_batch65z::amsthm_qed_in_math_takes_the_hbox_text_font
+\documentclass{article}
+\usepackage{amsmath,amsthm}
+\begin{document}
+\begin{proof}
+Display \[ a = b. \qedhere \]
+\end{proof}
+\begin{proof}
+Align \begin{align*} a &= b. \qedhere \end{align*}
+\end{proof}
+\begin{proof}
+Equation \begin{equation} a = b. \qedhere \end{equation}
+\end{proof}
+\begin{proof}
+Inline $a=b. \qed$ and text end.
+\end{proof}
+\begin{proof}
+Text qedhere. \qedhere
+\end{proof}
+\begin{quote}
+\textit{In italic \qed}
+\end{quote}
+\end{document}

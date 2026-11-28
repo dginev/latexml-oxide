@@ -280,7 +280,33 @@ fn amsthm_internals_and_display_qed() {
   ));
   assert_contains(&xml, &[
     r#"<Math mode="display" tex="x=y.\qed""#,
-    r#"<XMTok font="italic" role="PUNCT">∎</XMTok>"#,
+    r#"<XMTok role="PUNCT">∎</XMTok>"#,
+  ]);
+}
+
+/// Issue 1033: amsthm.sty:306 `\mathqed` is `\quad\hbox{\qedsymbol}`, so a QED in math (`\qedhere` in a display,
+/// `align*`, `equation`; `\qed` inline) takes the `\hbox`'s upright text font, not the math italic, and stays the
+/// formula's trailing PUNCT token; the text QEDs keep theirs. Perl: LaTeXML#2894, KNOWN_PERL_ERRORS #1353.
+#[test]
+fn amsthm_qed_in_math_takes_the_hbox_text_font() {
+  let xml = convert(include_str!(
+    "../../../tools/perfect_kernel/repros/package-bindings/amsthm_qed_in_math_takes_the_hbox_text_font.tex"
+  ));
+  // (display, align* and its cell fork, equation, inline: each after the period, font-less)
+  let flat: String = xml.lines().map(str::trim).collect();
+  let qed = r#"<XMTok role="PUNCT">∎</XMTok>"#;
+  assert_eq!(
+    flat
+      .matches(&format!(r#"<XMTok role="PERIOD">.</XMTok>{qed}"#))
+      .count(),
+    5,
+    "{xml}"
+  );
+  assert_eq!(xml.matches(qed).count(), 5, "{xml}");
+  assert!(!xml.contains(r#"font="italic" role="PUNCT""#), "{xml}");
+  assert_contains(&xml, &[
+    "Text qedhere. ∎</text></p>",
+    r#"<text font="italic" xml:id="p6.1.1.1">In italic ∎</text></p>"#,
   ]);
 }
 

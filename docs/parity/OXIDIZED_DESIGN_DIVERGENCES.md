@@ -25856,3 +25856,17 @@ in a `doi` that TeX never reads raised `Error:latex` (2606.13031; pdflatex + bib
 from "an Error wherever TeX or Perl errs": neither does here.
 **Guard** `06_cluster_bibliography::bib_control_characters_in_identifiers_are_dropped` (fixture
 `tests/cluster_regressions/bib_ctl_identifiers.{tex,bib}`: U+0002, U+0096 in a doi and a url, U+000C, U+007F in a doi and a url).
+
+### 1178. A QED symbol in math is set in the text font, as amsthm's `\hbox` sets it (issue 1033)
+
+**Rule**: amsthm's `\ltx@qed` (our `\qed`, `\qedhere`'s, `\openbox`, `\displaymath@qed`), met in math, takes the font an
+`\hbox` would: the text font the math began in (`savedfont`) with the current colour and size, as `stomach::set_mode`
+restores it on leaving math (Stomach.pm:530-537). The token stays the formula's trailing `<XMTok role="PUNCT">∎</XMTok>`,
+now without `font="italic"`; the text QED is unchanged (`amsthm_sty.rs` `hbox_text_font`).
+**Perl behavior**: the XMTok takes the math font, `font="italic"` (amsthm.sty.ltxml:126-129; KNOWN_PERL_ERRORS #1353).
+**Why**: amsthm.sty:306 `\mathqed` is `\quad\hbox{\qedsymbol}` (:273-274, :311 the same): the symbol is text, never
+math italic. An author's redefined `\qedsymbol` is still not read (Perl the same; catalog repro
+`package-bindings/amsthm_redefined_qedsymbol_is_ignored_red.tex`).
+**Repro** `tools/perfect_kernel/repros/package-bindings/amsthm_qed_in_math_takes_the_hbox_text_font.tex`.
+**Guards** `perfect_kernel_batch65z::{amsthm_qed_in_math_takes_the_hbox_text_font, amsthm_internals_and_display_qed}`; the
+golden `tests/theorem/amstheorem.xml` (Perl's `t/theorem/amstheorem.xml` keeps `font="italic"`).

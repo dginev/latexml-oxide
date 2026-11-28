@@ -9,6 +9,11 @@ top of its group.
 
 ### Unreleased
 
+  - **A QED symbol in math is upright (issue 1033).** amsthm's `\qedhere` in a display or alignment, and `\qed` in
+    inline math, gave an italic ∎; amsthm sets the symbol in an `\hbox`, so it now takes the surrounding text font and
+    stays the formula's trailing punctuation. Guard `perfect_kernel_batch65z::amsthm_qed_in_math_takes_the_hbox_text_font`;
+    OXIDIZED_DESIGN_DIVERGENCES #1178.
+
   - **Figures convert in containers.** Where `latexml_oxide` is a container's entrypoint it runs as PID 1, and every
     image converter it started (mutool, pdftocairo, ImageMagick) exited at once with status 127, so each PDF or EPS
     figure failed with `Error:imageprocessing:failed_to_convert` and no image: the published 0.8.0 CLI image included,
