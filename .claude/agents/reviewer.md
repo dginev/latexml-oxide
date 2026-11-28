@@ -46,6 +46,13 @@ Your review is the writer's next brief: make every finding something a fix round
 - rust-libxml hazards on any DOM surgery: `rename_node` recreates the node (old handle
   dead), `unwrap_nodes`/`replace_node` splice children up, adjacent text nodes passed to
   `add_next_sibling` are merged and one is freed; iterate snapshots.
+- The writer's pre-commit checklist (payload-writer.md, WISDOM #109) is answered line by line;
+  a missing or hand-waved line is a finding. Spot-check its callers/siblings list with your own
+  `rg`, and run at least one of its probe rows yourself.
+- File-system code: symlinks followed (`File::create` truncates its target), paths deleted
+  that the code did not create, check-then-use races, unreadable/execute-only inputs. CI
+  workflows: an `if:` with no status function below a job that can be skipped is skipped
+  with it (GitHub's implicit `success()`), so trace the release and dispatch paths.
 - Guards assert whole-element structure or full semantic content (e.g. every creator's
   name and contacts, in order), never a substring that passes vacuously; fixtures are
   0-error AND 0-warning; a guard moved to new output says why.
