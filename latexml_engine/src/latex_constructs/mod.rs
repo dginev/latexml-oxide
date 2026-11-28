@@ -8725,7 +8725,7 @@ fn tabbing_bindings() -> Result<()> {
   let_i(&T_CS!("\\@tabbing@`"), &T_CS!("\\`"), None);
   // latex.ltx's `\tabbing` (:16468-16480) never rebinds `\a`, globally `\@tabacckludge` (:10007): an author's
   // `\def\a{\alpha}` holds inside it (2311.06609; Perl pool:3581 rebinds it unconditionally).
-  if lookup_definition(&T_CS!("\\a"))?.is_some_and(|defn| defn.get_cs_name() == "\\@tabacckludge") {
+  if T_CS!("\\a").defined_as(&T_CS!("\\@tabacckludge")) {
     let_i(&T_CS!("\\a"), &T_CS!("\\@tabbing@accent"), None);
   }
   // Rebind \' and \` to tabbing-specific (flush right / hfil)
