@@ -164,6 +164,8 @@ jobs:
               - 'latexml_oxide/src/main_tex.rs'
               - 'latexml_oxide/tests/cluster_xslt_split.rs'
               - 'latexml_oxide/tests/cluster_package_guards/perfect_kernel_batchfix995.rs'
+              # A change to this workflow runs its own pull-request path.
+              - '.github/workflows/windows-ci-manual-trigger.yml'
 
   # ONE build for all 11 test shards (#916's macOS design). Each shard used to
   # pay the whole fixed cost for itself: vcpkg 4-7 min (its cache is evicted
