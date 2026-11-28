@@ -87,6 +87,10 @@ jobs:
   # ---- CLI image: multi-arch (amd64 + arm64) on native runners ----
   cli:
     name: CLI ${{ matrix.arch }}
+    # Explicit status functions here and on `worker`/`cli-merge`: called from release.yml's `containers`, a job with
+    # no status function gets an implicit `success()`, which a skipped job anywhere upstream makes false (RELEASING.md
+    # "Container images"). No effect under workflow_dispatch or `release: published`.
+    if: ${{ !cancelled() }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 120
     strategy:
@@ -203,6 +207,7 @@ jobs:
     name: CLI manifest
     runs-on: ubuntu-22.04
     needs: cli
+    if: ${{ !cancelled() && needs.cli.result == 'success' }}
     steps:
       - name: resolve tag
         id: tag
@@ -241,6 +246,7 @@ jobs:
   # ---- CorTeX fleet worker: amd64 only (x86_64 fleet) ----
   worker:
     name: cortex-worker (amd64)
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-22.04
     timeout-minutes: 150
     steps:

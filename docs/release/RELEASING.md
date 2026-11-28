@@ -479,14 +479,16 @@ listens for `release: published` (the RC-draft path).
 > at all. If images ever go missing, check this first.
 
 > **Keep `!cancelled() && needs.release.result == 'success'` in the `containers` job's `if:`.** An `if:` with no
-> status function gets an implicit `success()`, which is false when any ancestor job was skipped, transitively. A
-> final that reuses its RC skips `ci` and `windows-ci`, so with a bare `!contains(...)` the job was skipped for 0.8.0
-> while `release` succeeded: a green run with no images (they were built afterwards by a `workflow_dispatch` with
-> `latest` ticked). The same applies to any job added downstream of `release`.
+> status function gets an implicit `success()`, which is false when any ancestor job was skipped, transitively,
+> including a job inside a called workflow. A final that reuses its RC skips `ci` and `windows-ci`, so with a bare
+> `!contains(...)` the job was skipped for 0.8.0 while `release` succeeded: a green run with no images (they were
+> built afterwards by a `workflow_dispatch` with `latest` ticked). The same applies to any job added downstream of
+> `release`, and to `docker.yml`'s own jobs, which carry explicit conditions for that reason. `verify-images` then
+> fails the run unless `containers` succeeded and both images carry the tag.
 
 **The `:latest` contract.** `docker.yml` only moves `:latest` when passed
-`latest: true`, which **only** `release.yml`'s `containers` job does, and only for a
-final tag whose release published. Every other path (dispatch, RC publish) pushes
+`latest: true`, which `release.yml`'s `containers` job does for a final tag whose release published, and a
+dispatch does only when `latest` is ticked (the recovery path for a final whose images are missing). Every other path (dispatch, RC publish) pushes
 `:X.Y.Z` and logs `:latest NOT moved`. This is deliberate: tagging `:latest`
 unconditionally would let **rebuilding an older tag drag `:latest` backwards** and
 an RC publish hand `:latest` to a prerelease. If you rebuild

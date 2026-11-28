@@ -1194,3 +1194,33 @@ jobs:
       latest: true
       toolchain: ${{ needs.prepare.outputs.toolchain }}
       use_build_inputs: true
+
+  # A final whose images did not publish must not go green (0.7.4's and 0.8.0's did): this fails unless `containers`
+  # succeeded and both images carry the tag.
+  verify-images:
+    name: Verify container images ${{ github.ref_name }}
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    needs: [release, containers]
+    if: ${{ !cancelled() && needs.release.result == 'success' && !contains(github.ref_name, '-') }}
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - name: containers succeeded and both images exist
+        env:
+          CONTAINERS_RESULT: ${{ needs.containers.result }}
+          TAG: ${{ github.ref_name }}
+          REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ACTOR: ${{ github.actor }}
+        run: |
+          if [ "$CONTAINERS_RESULT" != success ]; then
+            echo "::error::containers job result is '$CONTAINERS_RESULT': no images for $TAG (RELEASING.md, Container images)"
+            exit 1
+          fi
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
+          for img in "ghcr.io/$REPO:$TAG" "ghcr.io/$REPO/cortex-worker:$TAG"; do
+            docker buildx imagetools inspect "$img" > /dev/null || { echo "::error::$img not found"; exit 1; }
+            echo "found $img"
+          done
