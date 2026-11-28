@@ -11,10 +11,11 @@ top of its group.
 
   - **Figures convert in containers.** Where `latexml_oxide` is a container's entrypoint it runs as PID 1, and every
     image converter it started (mutool, pdftocairo, ImageMagick) exited at once with status 127, so each PDF or EPS
-    figure failed with `Error:imageprocessing:failed_to_convert` and no image: the published 0.8.0 container images
-    included, and the fleet worker image too. The converter's check that it has not been orphaned now compares its
-    parent with the process that started it instead of with PID 1 (which also catches an orphan a subreaper
-    adopts). For 0.8.0 images, `docker run --init` avoids it.
+    figure failed with `Error:imageprocessing:failed_to_convert` and no image: the published 0.8.0 CLI image included,
+    and `cortex_worker` run standalone in a container (its default `--harness` mode converts in child processes and
+    was not affected). The converter's check that it has not been orphaned now compares its parent with the process
+    that started it instead of with PID 1 (which also catches an orphan a subreaper adopts). For 0.8.0 images,
+    `docker run --init` (Compose `init: true`) avoids it.
 
   - **Math phantoms keep their content.** `\phantom`, `\hphantom` and `\vphantom` in math are a box of their
     argument, drawn as MathML `<mphantom>` where they stand: `\sqrt{\phantom{x}}` is an x-wide empty radical, a
