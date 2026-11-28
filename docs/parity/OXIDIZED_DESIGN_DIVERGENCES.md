@@ -25910,7 +25910,8 @@ amsfonts (AmSTeX.pool.ltxml:217-222) and never LaTeX.
 **TeX source**: TL amstex.ini is plain.tex + amstex.tex; amstex.tex:512-552's `\matrix … \endmatrix`, `\pmatrix`,
 `\cases` are the document's, never latex.ltx:15632-15638's `\matrix{…}`.
 **Why**: on the LaTeX route the pool loads anyway (the amsfonts binding's `\DeclareSymbolFont`); loaded after amsmath,
-the latex dump (applied unconditionally) replaced the matrix family and AMS-TeX's `\documentstyle` (math0312174 without
+the latex dump (applied unconditionally) replaced the matrix family, and `load_latex_pool`'s `\let` (`latex_kernel.rs`
+~:149) replaced AMS-TeX's `\documentstyle` (math0312174 without
 `--preload`: 27 Errors, 1 of 86 cells; 9 Errors, 86 cells after, the count with `--preload=ar5iv.sty`, whose LaTeX pool
 precedes `\input amstex` and whose output is unchanged). Reading amsppt plain instead raised Errors 192 → 319 (the
 `compile_route` comment). Witness 1409.5819 (a plain AMS-TeX document: unchanged).

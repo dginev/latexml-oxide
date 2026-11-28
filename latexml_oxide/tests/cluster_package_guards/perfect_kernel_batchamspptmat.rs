@@ -13,16 +13,18 @@ const TEXT: &str = "text=\"fragments@(matrix@(Array[[X, Y], [Z, W]]), matrix@(Ar
 /// loads the AmSTeX pool, `tex_job.rs`); and a plain AMS-TeX document (`\input amstex`, no style: no LaTeX pool, a
 /// no-regression row). Each: no Error or Warning, the three arrays' 12 cells, the formula read as three arrays. After
 /// `\input amstex` the `\documentstyle` is AMS-TeX's (its class PI), which the late LaTeX pool had replaced by LaTeX's.
+/// The class route's PI is not checked: Perl emits it there (TeX.pool.ltxml:60-65 re-emits `\documentstyle`), Rust
+/// does not yet (`tex_job.rs` returns no tokens) — row R AMSPPTCLASSPI.
 #[test]
 fn amsppt_matrix_without_preload() {
   let body = REPRO.split_once("\\document\n").unwrap().1;
   let no_style = format!("\\input amstex\n{}", body.replace("\\enddocument", "\\bye"));
   let class_route = format!("\\documentstyle{{amsppt}}\n\\document\n{body}");
   for (tex, preload, amstex_style) in [
-    (REPRO, None, true),
-    (REPRO, Some("ar5iv.sty"), true),
-    (class_route.as_str(), None, false),
-    (no_style.as_str(), None, false),
+    (REPRO, None, Some(true)),
+    (REPRO, Some("ar5iv.sty"), Some(true)),
+    (class_route.as_str(), None, None),
+    (no_style.as_str(), None, Some(false)),
   ] {
     let (log, xml) = latexml::util::test::convert_with(tex, preload);
     assert_eq!(
@@ -39,10 +41,12 @@ fn amsppt_matrix_without_preload() {
       "{preload:?}\n{tex}\n{xml}"
     );
     assert_eq!(xml.matches(TEXT).count(), 1, "{preload:?}\n{tex}\n{xml}");
-    assert_eq!(
-      xml.contains("<?latexml class=\"amsppt\" amstex=\"true\"?>"),
-      amstex_style,
-      "{preload:?}\n{tex}\n{xml}"
-    );
+    if let Some(amstex_style) = amstex_style {
+      assert_eq!(
+        xml.contains("<?latexml class=\"amsppt\" amstex=\"true\"?>"),
+        amstex_style,
+        "{preload:?}\n{tex}\n{xml}"
+      );
+    }
   }
 }

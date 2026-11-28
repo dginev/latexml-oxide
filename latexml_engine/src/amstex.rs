@@ -10,12 +10,8 @@ use crate::prelude::*;
 
 #[rustfmt::skip]
 LoadDefinitions!({
-  // A document read as LaTeX (amsppt's `\documentstyle`, `converter.rs` `compile_route`) gets the LaTeX pool later
-  // anyway (the amsfonts binding's `\DeclareSymbolFont`), and the latex dump's old-form `\matrix`, `\pmatrix`, `\cases`
-  // (latex.ltx:15632-15638) then overwrote amsmath's, loaded below for amstex.tex:512-552's `\matrix … \endmatrix`
-  // (math0312174: 18 Errors beyond the 9 Perl shares, 1 of 86 cells). Load it first, as the arXiv preload does (Perl
-  // loads none, AmSTeX.pool.ltxml:217-222). OXIDIZED_DESIGN_DIVERGENCES #1179; guard
-  // `perfect_kernel_batchamspptmat::amsppt_matrix_without_preload`.
+  // On the LaTeX route the LaTeX pool loads before amsmath, as the arXiv preload has it, so it cannot overwrite
+  // amstex.tex:512-552's matrix family (math0312174; Perl loads none, AmSTeX.pool.ltxml:217-222). OD #1179.
   if !plain_tex_document() && !lookup_bool("LaTeX.pool_loaded") {
     crate::latex_kernel::load_latex_pool()?;
   }
