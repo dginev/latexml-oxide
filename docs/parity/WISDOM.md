@@ -3244,18 +3244,18 @@ byte-identical output. Before landing a change that turns a native definition in
 classifiers that test meanings by shape (`cref_text_token`, `cref_format_is_text`, `classify/title_code.rs`) and convert
 a witness that exercises each. Guards `perfect_kernel_batchregfixw::latin1_char_before_utf8_inputenc_keeps_meaning`.
 
-## 109. The same ten defect classes cost most review rounds — a writer prevents them with one check each before committing
+## 109. The same ten defect classes cost most review rounds — a writer's pre-commit checklist covers each of them
 
 A mining of 291 BLOCKER/SHOULD-FIX findings in 132 review reports and fix briefs (78 batches, 2026-10-01 to 2026-11-28),
 cross-checked by an independent second pass over 229 reviews (Gemini, 2026-11-28), found that most rounds go to the same
 kinds of defect, in different batches. By findings (batches): nearby input shapes not probed 66 (34) — the top class in
 both passes, and what drove TEAMAUTH's nine rounds until a generated harness existed; the TeX, Perl or class source not
-read 31 (22); docs or OD claims the code does not make true 30 (26), rising; over-reach with no scope twin 27 (22) —
+read 31 (22); docs or OD claims the code does not make true 30 (26) (its trend is disputed: rising by share of batches in the first pass, falling by share of reviews in the second); over-reach with no scope twin 27 (22) —
 fix rounds over-correct in the reviewer's direction (DATEICML, SVGSCALE round 1); a name list, word list or position
-where a test of meaning belonged 24 (16) (SBX419A's three rounds); tree surgery or salvage losing material 13 (9);
+where a test of meaning belonged 24 (16) (AAAILABEL's twice-repeated B1); tree surgery or salvage losing material 13 (9);
 Error/Warning counts unlike TeX's 13 (12); guards that pass vacuously or were never red on the base 13 (11);
-file-system code that follows symlinks, races or deletes what it did not create 11 (2, new and rising: PARANOIDIN,
-SVGSCALE, issue 1023's pruning that deleted a user's files); sibling call sites, classes or consumers left unfixed 11
+file-system code that follows symlinks, races or deletes what it did not create 11 (2: PARANOIDIN, SVGSCALE; new, and
+repeated after the count in issue 1023's pruning that deleted a user's files); sibling call sites, classes or consumers left unfixed 11
 (10) (issue 1033's IEEEtran/svjour3/aa QEDs). A private copy of core logic (issue 1033 round 0, a copy of `set_mode`)
 and a workflow job whose `if:` lacked a status function below a skippable job (0.8.0's container job; the same shape
 again in the Windows pull-request guards, caught in review) recur too.
@@ -3263,9 +3263,11 @@ again in the Windows pull-request guards, caught in review) recur too.
 Most of these rules were already written (BRIEF_STANDARD_RULES, this file, the agent definitions). They were lost
 because each batch brief replaced the report contract with a one-line "Report:", and the reviewer's hazard checklist
 had no twin on the writer's side. The prevention is therefore structural: `.claude/agents/payload-writer.md` carries a
-ten-line pre-commit checklist — probe matrix, callers and siblings, source cited, scope twin, meaning over spelling,
-red line on base, counts against pdflatex, claims paired with tests, content kept through DOM surgery, files and CI —
+eight-line pre-commit checklist — a probe matrix (with the scope twin, pdflatex counts and a words-kept row for DOM
+surgery), callers and siblings, source cited, meaning over spelling, red line on base, claims paired with tests, files,
+and CI `needs:` graphs —
 that opens every writer report and that a brief may add to but never replace; `reviewer.md` checks it line by line.
 What stays reviewer-only: conflicts with a ruling, cross-subsystem interactions, adversarial C/FFI inputs,
 classifier blind spots in an A/B, and the deepest heuristic counter-examples. Evidence:
-`agent_reports/LESSONS_REVIEW_MINING_2026-11-28.md`, `GN_LESSONS_2026-11-28.md` (pk_agents, not in the repo).
+`agent_reports/LESSONS_REVIEW_MINING_2026-11-28.md`, `GN_LESSONS_2026-11-28.md`, `agent_reports/REV_WINCI_2026-11-28.md`,
+`agent_reports/ADV_AR5IVIST_RELWF_2026-11-28.md` (pk_agents, not in the repo).
