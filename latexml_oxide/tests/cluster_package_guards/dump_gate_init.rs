@@ -522,12 +522,24 @@ fn a_dump_built_from_another_tree_is_not_used() {
       "{stderr}"
     );
   }
-  let built_into: Vec<_> = std::fs::read_dir(cache.path())
+  let (bookkeeping, built_into): (Vec<_>, Vec<_>) = std::fs::read_dir(cache.path())
     .expect("read the cache")
     .flatten()
     .map(|entry| entry.path())
-    .collect();
+    .partition(|path| {
+      path
+        .file_name()
+        .is_some_and(|name| name.to_string_lossy().starts_with('.'))
+    });
   assert_eq!(built_into.len(), 1, "{built_into:?}");
+  // Beside it, the executable's digest and the pruning's stamp and lock (issue 1023).
+  let mut bookkeeping: Vec<_> = bookkeeping
+    .iter()
+    .filter_map(|path| path.file_name())
+    .map(|name| name.to_string_lossy().into_owned())
+    .collect();
+  bookkeeping.sort();
+  assert_eq!(bookkeeping, [".binaries", ".last_prune", ".prune.lock"]);
   let notes: Vec<String> = std::fs::read_dir(&built_into[0])
     .expect("read the cache directory")
     .flatten()
