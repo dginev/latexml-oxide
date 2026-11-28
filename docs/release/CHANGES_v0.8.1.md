@@ -23,11 +23,11 @@ top of its group.
 
   - **acmart's teaser and in-place title-block figures stand where `\maketitle` prints them.** acmart's
     `teaserfigure` follows the title and authors and comes before the abstract and keywords (under sigchi-a, before
-    the authors), where Perl put it first in the document. A figure LaTeX sets in place between `\maketitle` and a
+    the authors), where Perl put it first in the document (KNOWN_PERL_ERRORS #1319). A figure LaTeX sets in place between `\maketitle` and a
     later abstract (`\captionof`, `[H]`, the vgtc and egpubl teasers) joins the continued title page ahead of the
     abstract, in the PDF's order; a float that really floats stays in the body. A title page may now hold a figure,
     table, float or logical block (schema extension S14, `docs/parity/SCHEMA_EXTENSIONS.md`), and a stranded title
-    page holding only a float is unwrapped around it (KNOWN_PERL_ERRORS #1319). OXIDIZED_DESIGN_DIVERGENCES #1146,
+    page holding a float among other material is unwrapped around it, its other parts title-page paragraphs. OXIDIZED_DESIGN_DIVERGENCES #1146,
     #1149; guards `perfect_kernel_batchacmteaser::{acmart_teaserfigure_stands_where_maketitle_prints_it,
     a_float_in_a_titlepage_stays_in_it, a_centred_cover_holding_a_float_is_a_logical_block,
     a_stranded_titlepage_holding_a_float_is_unwrapped}`,
@@ -41,15 +41,15 @@ top of its group.
     identifier). A token that is no font gives TeX's "Missing font identifier" Error; `\pdffontname`,
     `\pdffontobjnum` and `\pdffontsize` return values (Perl: nothing), `\fontname\nullfont` is "nullfont", and
     `\DeclareFixedFont` selects its font, so a table set in such a font comes out at its declared size
-    (KNOWN_PERL_ERRORS #1312, #1315). The font-identifier test reads a token's meaning once per call, so expl3
-    documents, which read many font arguments, keep 0.8.0's speed. OXIDIZED_DESIGN_DIVERGENCES #1081; guards
+    (KNOWN_PERL_ERRORS #1312, #1315). The font-identifier test reads a token's meaning once per call, so it no
+    longer slows expl3 documents, which read many font arguments. OXIDIZED_DESIGN_DIVERGENCES #1081; guards
     `perfect_kernel_batchpdfprim::batchpdfprim_pdftex_operand_readers`,
     `perfect_kernel_batche0::kernel_token_spellings_only_fall`.
 
   - **URLs under babel keep their characters; utf8 control characters err as in pdflatex.** A babel shorthand
     (ngerman `"o`, spanish, slovak, dutch) in a `\url` or `\href` inside a footnote is its literal character. After
-    `[utf8]{inputenc}`, a C0 control character or one in U+0080–U+009F gives pdflatex's "Unicode character … not set
-    up for use with LaTeX" Error and is dropped, while a `\DeclareUnicodeCharacter` made before inputenc (or before a
+    `[utf8]{inputenc}`, a control character U+0001–U+0008, U+000B, U+000E–U+001F or U+0080–U+009F gives pdflatex's
+    "Unicode character … not set up for use with LaTeX" Error and is dropped, while a `\DeclareUnicodeCharacter` made before inputenc (or before a
     later `\inputencoding{utf8}`) keeps its meaning; inputenc also activates 0x1F and 0x7F. A `.bbl`'s stored
     abstract, keywords or contents is data, never typeset, so it raises no Error, and an xargs optional argument with
     no `[` puts back the spaces it skipped (KNOWN_PERL_ERRORS #1304, #1308, #1309). OXIDIZED_DESIGN_DIVERGENCES #1137;
@@ -82,19 +82,20 @@ top of its group.
   - **Eleven long-tail fixes.** A document that wraps a `\newtheorem` start and redefines `\endX` closes the theorem
     (OXIDIZED_DESIGN_DIVERGENCES #497); `\centering`, `\raggedright` and `\raggedleft` are robust, so siunitx `S` cells
     holding them convert (KNOWN_PERL_ERRORS #139); `\mathchoice` is sized by its current style's branch only, as TeX
-    does (#1152, KNOWN_PERL_ERRORS #1321); siunitx's `detect-weight`/`-family`/`-shape` carry the text's font onto a
-    number, and an `S` cell's `\pm` is the sign (#1153, KNOWN_PERL_ERRORS #1326); `\include{{./x}}` finds its file
+    does (OXIDIZED_DESIGN_DIVERGENCES #1152, KNOWN_PERL_ERRORS #1321); siunitx's `detect-weight`/`-family`/`-shape` carry the text's font onto a
+    number, and an `S` cell's `\pm` is the sign (OXIDIZED_DESIGN_DIVERGENCES #1153, KNOWN_PERL_ERRORS #1326); `\include{{./x}}` finds its file
     (KNOWN_PERL_ERRORS #1323); amsgen defines `\RIfM@` (Perl spelled it `\RifM@`, KNOWN_PERL_ERRORS #1324); breqn
     resets `^`/`_` to their script catcodes at load; a tipa accented letter in math is boxed; a list labelled by the
     author's own `\fnum@<counter>` no longer expands into itself (KNOWN_PERL_ERRORS #1325); a main file whose
-    `\begin{document}` sits in an unclosed `\ifpdf` branch converts as a pdflatex document (#1154). Guards in
+    `\begin{document}` sits in an unclosed `\ifpdf` branch converts as a pdflatex document (OXIDIZED_DESIGN_DIVERGENCES #1154). Guards in
     `perfect_kernel_batchregtaila`, `perfect_kernel_batchregtailb`, `perfect_kernel_batchregtailc` (one per fix, e.g.
     `mathchoice_sizes_only_its_style_branch`, `amsgen_defines_rifm`,
     `unclosed_pdf_switch_around_the_document_is_pdflatex`).
 
-  - **rust-libxml 0.3.28.** The wrapper's soundness round (refusals for a DTD default, an element under an attribute,
-    renames before libxml2 2.13, a NULL document's root) is never reached by latexml-oxide; output is byte-identical
-    to 0.3.27 and the speed unchanged.
+  - **rust-libxml 0.3.28.** The wrapper's soundness round: `set_name` leaves alone the node types libxml2 before
+    2.13 would not rename (declarations and the like), `set_content` on a processing instruction, comment or CDATA
+    section keeps their children, and linking under an attribute or a DTD is refused; latexml-oxide does none of
+    these. On a 2,000-paper sample its HTML is byte-identical to 0.3.27's, and instructions are unchanged.
 
   - **The lipics binding honours `thm-restate` only where the class declares it.** lipics-v2021 declares it, and
     lipics-v2019 from v2.2 (2019/07/19) on; v2.0 ignores it, so the binding now reads the paper's copy (without one, it
@@ -120,8 +121,8 @@ top of its group.
     before: a finite counter `\loop` past the 50,000-box activation that ends within the hold (`\loop
     abcdefghi…\ifnum\n<6000 \repeat`) now ends clear, and Paul Taylor's inline diagram macros (0805.0686, 0808.1477,
     1812.11491, math0609583) still stop with their content kept, a little later. A finite exact repeat of 11 to 32
-    boxes that outlasts the activation plus the 50,000-box hold now ends in the cycle Fatal where 0.8.0 converted it
-    (none in the A/B populations). OXIDIZED_DESIGN_DIVERGENCES #538; guards
+    boxes that outlasts the activation plus the 50,000-box hold now ends in the cycle Fatal where 0.8.0 converted it.
+    OXIDIZED_DESIGN_DIVERGENCES #538; guards
     `perfect_kernel_batchcyclewin::{an_eleven_box_digestion_loop_is_a_cycle_fatal, a_finite_counter_loop_of_boxes_is_no_cycle}`,
     `perfect_kernel_batchcyclepersist::{a_runaway_counter_loop_of_boxes_is_a_cycle_fatal, a_plot_of_repeated_rows_is_no_cycle,
     a_finite_twelve_box_counter_loop_is_no_cycle}`.

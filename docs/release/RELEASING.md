@@ -541,10 +541,10 @@ settings.
 
    No date in the heading. The section is a curated
    summary of at most ~100 lines: the headlines of the whole release
-   cycle, read across the commit history and not only the latest `## Unreleased`
-   entries (a long campaign may have merged as one entry), then the upgrade notes.
-   The detailed `## Unreleased` entries the pull requests wrote move, unchanged, into
-   `docs/release/CHANGES_vX.Y.Z.md` (a header, then the list); the per-release files
+   cycle, read across the commit history and the version's
+   `docs/release/CHANGES_vX.Y.Z.md` `### Unreleased` list (a long campaign may have merged as one entry), then the
+   upgrade notes. At the release that list becomes the version's list in its CHANGES file (a header, then the
+   list, unchanged); the per-release files
    are indexed in `docs/README.md`. A fix landing between the release candidates and
    the final tag adds its entry at the top of that file's list, and a line to the
    summary only when it changes a headline or an upgrade note. After the release, the
