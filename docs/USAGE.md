@@ -71,6 +71,13 @@ A conversion into a folder keeps the names given to its images in `LaTeXML-oxide
 none). [ENVIRONMENT.md](ENVIRONMENT.md) has the variables that tune both; [INTERMEDIATE_FILES.md](INTERMEDIATE_FILES.md)
 lists every file a conversion writes.
 
+`--splitnaming` names the pages: `id` (the default) after the unit's id (`S2.html`), `label` after its first
+`\label` (`\label{sec:intro}` gives `sec_intro.html`), `idrelative` and `labelrelative` relative to the parent page,
+in folders. `label` and `labelrelative` also give every labelled element its first label as its HTML `id`, so its
+links read `sec_intro.html#eq:one`, not `#E1`: stable fragments that survive renumbering. The label is used as
+written, relative to its page's own label (`\label{sec:intro.a}` on the page `sec:intro` is `#a`), and unlabelled
+elements keep `p1`, `E1` and the like. Perl LaTeXML does the same and leaves it undocumented.
+
 ## Your own bindings (`.rhai`)
 
 A binding tells the converter what a package's or class's commands mean. Add your own without a recompile as a Rhai

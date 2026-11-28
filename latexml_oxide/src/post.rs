@@ -467,6 +467,13 @@ fn resolve_split_naming(split_naming: Option<&str>) -> latexml_post::split::Spli
   }
 }
 
+/// Perl's `labelids` for Scan: `--splitnaming=label` or `labelrelative` also takes fragment ids from labels
+/// (`LaTeXML.pm` L462, `latexmlpost` L422). The same two values `resolve_split_naming` accepts, so an
+/// unknown value names pages and fragments by id alike.
+fn label_ids(split_naming: Option<&str>) -> bool {
+  matches!(split_naming, Some("label" | "labelrelative"))
+}
+
 /// The destination's directory for the staged handoff and the page spill: "."
 /// for a bare file name (`--dest=index.html`), whose empty parent would
 /// otherwise send them to the system temp dir (often a RAM-backed tmpfs).
@@ -593,7 +600,8 @@ fn try_streaming_front(
   // parent's `children` list follows scan order — all three feed CrossRef's
   // navigation.
   telemetry::phase_enter(Phase::PostScan);
-  let mut scanner = latexml_post::scan::Scan::new(ObjectDB::new());
+  let mut scanner =
+    latexml_post::scan::Scan::new(ObjectDB::new()).with_label_ids(label_ids(split_naming));
   let mut spilled: Vec<SpilledPage> = Vec::with_capacity(outcome.pages.len());
   for page in &outcome.pages {
     if let Err(e) = latexml_core::stomach::check_timeout() {
@@ -1193,7 +1201,8 @@ fn run_post_processing_inner(
     // Phase 2: Scan — runs on EACH sub-document so its entries register
     // the per-page `location` and `pageid`. Single shared ObjectDB so
     // the later CrossRef pass can resolve cross-doc refs.
-    let mut scanner = latexml_post::scan::Scan::new(ObjectDB::new());
+    let mut scanner =
+      latexml_post::scan::Scan::new(ObjectDB::new()).with_label_ids(label_ids(split_naming));
     telemetry::phase_enter(Phase::PostScan);
     let t_scan = audit_start("Scan");
     docs = match run_phase(docs, &mut scanner, "Scan") {

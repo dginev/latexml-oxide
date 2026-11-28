@@ -1,0 +1,28 @@
+% mechanism: latexml_post scan.rs in_page_id: under --splitnaming=label or labelrelative (Perl labelids,
+%   LaTeXML.pm L462, latexmlpost L422) a labelled element's fragment id (the HTML id and the #fragment of every
+%   link to it) is its first label, relative to its page's first label (Perl Scan.pm inPageID L171-194);
+%   unlabelled elements keep their xml:id-derived ids. Issue 1032.
+% witness: synthetic (issue 1032's report, extended: a figure, an item, two labels on one section, a label under
+%   its page's label, an unlabelled section)
+% oracle:  pdflatex 0 errors: "Text, see 2, 2, 1 and 3."
+% engines: perl latexmlc --splitat=section --splitnaming=label: sec_alt.html ids eq:one, rel, fig:a, it:a, sub:x
+%   beside p1, E2.m1, I1, SS1.p1; links sec_alt.html#eq:one, #it:a, sec_alt.html#sub:x; 0 errors;
+%   rust 0fd54d5405a = the same pages, ids E2, E3, F1, I1.i1, SS1 and links to them (the label ignored)
+% expect: rust = perl, ids and hrefs byte for byte, both split paths
+\documentclass{article}
+\begin{document}
+\section{Intro}\label{sec:intro}
+Text, see \ref{sec:second}, \ref{eq:one}, \ref{fig:a} and \ref{sec:alt.rel}.
+\begin{equation} x=y \end{equation}
+\section{Second}\label{sec:second}\label{sec:alt}
+See \ref{sec:intro} and \ref{it:a}.
+\begin{equation}\label{eq:one} a=b \end{equation}
+\begin{equation}\label{sec:alt.rel} e=f \end{equation}
+\begin{figure}\centering A box.\caption{Cap}\label{fig:a}\end{figure}
+\begin{enumerate}\item\label{it:a} One.\end{enumerate}
+\subsection{Sub}\label{sub:x}
+More.
+\section{Third}
+\begin{equation}\label{eq:two} c=d \end{equation}
+See \ref{eq:two}, \ref{sub:x} and \ref{sec:alt}.
+\end{document}
