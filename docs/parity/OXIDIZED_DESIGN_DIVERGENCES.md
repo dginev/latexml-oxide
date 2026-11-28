@@ -25899,3 +25899,31 @@ in a `doi` that TeX never reads raised `Error:latex` (2606.13031; pdflatex + bib
 from "an Error wherever TeX or Perl errs": neither does here.
 **Guard** `06_cluster_bibliography::bib_control_characters_in_identifiers_are_dropped` (fixture
 `tests/cluster_regressions/bib_ctl_identifiers.{tex,bib}`: U+0002, U+0096 in a doi and a url, U+000C, U+007F in a doi and a url).
+
+### 1180. A glossary's descriptions end with its `\glspostdescription` (GLSPOSTDOT)
+
+**Rule**: `\lx@printglossary` (`glossaries_sty.rs`) digests `\glspostdescription` (glossaries.sty:305-309: a period
+unless `\ifglsnopostdot`) in a group, under the call's own `nopostdot` key (:7587) and, when the call gives `style=`,
+that style (:7554); it is skipped when the style's `\glossentry` does not call it (glossary-long.sty:102-105
+`long3col`, 1410.5211; glosmathtools.sty:228). A `style=` that errs while applied (1409.6985's `\glossarystyle`, gone
+from glossaries.sty) is no answer: the list is not set in its style, so its diagnostics are dropped and the period
+kept. A non-empty result is carried in the `ltx:glossary` as a
+`<ltx:glossarydefinition class="ltx_glossary_postdescription">` holding a `postdescription` phrase (its text in an
+`ltx:text` forced to the list's font, so the descriptions, digested where defined, take none of it: 1806.05026's
+backmatter list is small sans). MakeIndex
+(`make_index.rs`) appends the text to every non-blank description, removes the carrier and skips its key-less
+`GLOSSARY:` entry. `\nopostdesc` (:1512-1518, appended by every `\longnewglossaryentry`, :2957) and glossaries-extra's
+`\glsxtrnopostpunc` (glossaries-extra.sty:6455) class the description phrase they sit in `ltx_glossary_nopostdesc`, and
+that entry gains none. glossaries-extra's default `nopostdot` (:57) and `postdot`/`postpunc` (:538-579) act through the
+same macro. nomencl's lists are untouched.
+**Perl behavior**: `glossaries.sty.ltxml:107-123` and `MakeIndex.pm:479-481` never print it: every description lacks
+its period.
+**Why**: pdflatex + makeglossaries prints "cat a small animal." (ar5iv #419; witnesses 2311.07621, 1401.6718,
+2110.15643, 2307.12187, 2510.21368; unchanged 2005.10027, 2107.03059, 2506.23665 with `nopostdot`, 2510.09447 renewed
+empty). Residuals: an empty description gains no lone period (pdflatex prints one); glossaries-extra's per-category
+`\glsxtrpostdesc<category>` hooks (glossaries-extra.sty:10770-10786) and a style that calls `\glspostdescription`
+only through another macro are not read; a renewal with its own markup (`\textbf{!}`) keeps its text, not its font.
+**Repro** `tools/perfect_kernel/repros/index-bib/glossary_post_description_period.tex`.
+**Guard** `perfect_kernel_batchglspostdot::glossary_descriptions_end_with_the_post_description` (15 rows); repinned
+`glossary_refs_post::{glossaries_fields_keep_their_markup, glossary_sort_key_is_its_string}`,
+`perfect_kernel_batch59::glossary_title_and_nomentbl_columns_are_kept`, `tests/structure/glossary.xml`.
