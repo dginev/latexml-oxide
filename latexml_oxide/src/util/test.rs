@@ -2047,9 +2047,11 @@ mod element_helper_tests {
     use super::shadow_dir;
     assert_eq!(shadow_dir(None), None);
     assert_eq!(shadow_dir(Some("".into())), None);
+    // An absolute path on this platform: `/tmp/shadow` is relative on Windows (no drive).
+    let absolute = std::env::temp_dir().join("shadow");
     assert_eq!(
-      shadow_dir(Some("/tmp/shadow".into())),
-      Some("/tmp/shadow".into())
+      shadow_dir(Some(absolute.clone().into_os_string())),
+      Some(absolute)
     );
     let relative = std::panic::catch_unwind(|| shadow_dir(Some("shadow".into())));
     assert!(relative.is_err(), "a relative directory must not be used");
