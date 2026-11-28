@@ -268,13 +268,23 @@ fn ensure() -> Result<(), String> {
     },
     Err(reason) => return Err(reason),
   };
-  // Before its dumps are read: a pruner re-reads the stamp under the lock the refresh takes.
+  // Before its dumps are found: a pruner re-reads the stamp under the lock the refresh takes, and
+  // removes no directory whose `.inuse` a process holds.
   refresh_last_used(&dir);
+  let mut in_use = if trusted_dir(&dir) {
+    hold_in_use(&dir)
+  } else {
+    None
+  };
   let ensured = ensure_in(&dir, year, wanted);
   if trusted_dir(&dir) {
     refresh_last_used(&dir);
+    // A directory this process has just made.
+    if in_use.is_none() {
+      in_use = hold_in_use(&dir);
+    }
     let _ = CACHE_IN_USE.set(CacheInUse {
-      _inuse: hold_in_use(&dir),
+      _inuse: in_use,
       dir:    dir.clone(),
     });
   }
@@ -813,14 +823,47 @@ fn lock_shared_waiting(file: &std::fs::File) {
 /// it to the process's end): a process that keeps reading the directory's dumps is never pruned,
 /// whatever its stamp (a version before the stamp, or a clock gone wrong).
 fn hold_in_use(dir: &Path) -> Option<std::fs::File> {
-  let file = std::fs::OpenOptions::new()
-    .write(true)
-    .create(true)
-    .truncate(false)
-    .open(dir.join(IN_USE))
-    .ok()?;
-  lock_shared_waiting(&file);
-  Some(file)
+  let path = dir.join(IN_USE);
+  // A pruner may move the directory to the trash between the open and the lock: the lock is then
+  // on the trashed file, and the directory, if made again, is opened afresh.
+  for _ in 0..3 {
+    let file = std::fs::OpenOptions::new()
+      .write(true)
+      .create(true)
+      .truncate(false)
+      .open(&path)
+      .ok()?;
+    lock_shared_waiting(&file);
+    if same_file(&file, &path) {
+      return Some(file);
+    }
+  }
+  None
+}
+
+/// Whether the open `file` is still the file at `path`.
+#[cfg(unix)]
+fn same_file(file: &std::fs::File, path: &Path) -> bool {
+  use std::os::unix::fs::MetadataExt;
+  match (file.metadata(), std::fs::symlink_metadata(path)) {
+    (Ok(open), Ok(named)) => open.dev() == named.dev() && open.ino() == named.ino(),
+    _ => false,
+  }
+}
+/// Off Unix a directory holding an open file is not renamed.
+#[cfg(not(unix))]
+fn same_file(_file: &std::fs::File, path: &Path) -> bool { path.is_file() }
+
+/// Opens the existing file at `path` to lock it, following no symbolic link and waiting on no FIFO.
+fn open_to_lock(path: &Path) -> std::io::Result<std::fs::File> {
+  let mut options = std::fs::OpenOptions::new();
+  options.write(true);
+  #[cfg(unix)]
+  {
+    use std::os::unix::fs::OpenOptionsExt;
+    options.custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK);
+  }
+  options.open(path)
 }
 
 /// Removes, at most once per [`PRUNE_EVERY`], the cache directories of other builds or trees in
@@ -949,16 +992,14 @@ fn remove_cache(
 ) {
   // Not created: opening a file the directory lacks would make it look new. A directory without an
   // `.inuse` has no process holding it (a version before it never makes one).
-  let Ok(lock) = std::fs::OpenOptions::new().write(true).open(dir.join(LOCK)) else {
+  let Ok(lock) = open_to_lock(&dir.join(LOCK)) else {
     return;
   };
   if lock.try_lock().is_err() {
     return;
   }
-  let in_use = match std::fs::OpenOptions::new()
-    .write(true)
-    .open(dir.join(IN_USE))
-  {
+  // Any other failure (no permission, a link) counts as held.
+  let in_use = match open_to_lock(&dir.join(IN_USE)) {
     Ok(in_use) => Some(in_use),
     Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
     Err(_) => return,
@@ -1457,7 +1498,26 @@ mod tests {
     ));
     private_dir(&fresh_trash).expect("create the trash");
     set_mtime(&fresh_trash, days_ago(60));
+    // In `.binaries`, a digest unread for 30 days goes; the sweep's own lock and stamp stay, however
+    // old (removing a held `.prune.lock` would let a second sweep run).
+    let binaries = base.join(BINARIES);
+    private_dir(&binaries).expect("create the digests");
+    let [old_digest, digest, prune_lock, last_prune] =
+      [&"a".repeat(32), &"b".repeat(32), PRUNE_LOCK, LAST_PRUNE].map(|name| binaries.join(name));
+    for (file, days) in [
+      (&old_digest, 40),
+      (&digest, 1),
+      (&prune_lock, 90),
+      (&last_prune, 90),
+    ] {
+      std::fs::write(file, "").expect("write the file");
+      set_mtime(file, days_ago(days));
+    }
     sweep(base, &current, std::time::SystemTime::now());
+    assert!(!old_digest.exists(), "a digest unread for 40 days was kept");
+    for file in [&digest, &prune_lock, &last_prune] {
+      assert!(file.is_file(), "{} was removed", file.display());
+    }
     // The three last used of the others are `new`, `recent` and `kept`.
     for dir in [&current, &new, &recent, &kept, &theirs, &fresh_trash] {
       assert!(dir.is_dir(), "{} was pruned", dir.display());
@@ -1490,9 +1550,19 @@ mod tests {
     private_dir(&their_trash).expect("create the user's directory");
     std::fs::write(their_trash.join("thesis.txt"), "a thesis").expect("write the user's file");
     set_mtime(&their_trash, std::time::UNIX_EPOCH + Duration::from_secs(1));
+    let named_as_trash = base.join(format!("{TRASH}1-1-{}", key("0.7.0", 4)));
+    private_dir(&named_as_trash).expect("create the user's directory");
+    std::fs::write(named_as_trash.join("thesis.txt"), "a thesis").expect("write the user's file");
     let pruned = cache(base, &key("0.7.0", 3), Some(300));
     sweep(base, &current, std::time::SystemTime::now());
-    for dir in [&notes, &only_cache_files, &beside, &nested, &their_trash] {
+    for dir in [
+      &notes,
+      &only_cache_files,
+      &beside,
+      &nested,
+      &their_trash,
+      &named_as_trash,
+    ] {
       assert!(dir.is_dir(), "{} was pruned", dir.display());
     }
     assert!(notes.join("thesis.txt").is_file());
@@ -1536,8 +1606,44 @@ mod tests {
     sweep(base, &current, std::time::SystemTime::now());
     assert!(in_use.is_dir(), "the cache in use was pruned");
     drop(held);
+    // A lock taken on a file since moved to the trash is not the directory's (Gemini, FMTCACHEKEY:
+    // a pruner may rename the directory between a reader's open and its lock).
+    let moved = cache(base, &key("0.7.6", 2), None);
+    let file = std::fs::File::create(moved.join(IN_USE)).expect("open .inuse");
+    assert!(same_file(&file, &moved.join(IN_USE)));
+    std::fs::rename(&moved, base.join("moved")).expect("move it");
+    std::fs::create_dir(&moved).expect("make it again");
+    std::fs::write(moved.join(IN_USE), "").expect("write .inuse");
+    assert!(
+      !same_file(&file, &moved.join(IN_USE)),
+      "a moved file is the directory's"
+    );
+    std::fs::remove_dir_all(&moved).expect("remove it");
     sweep(base, &current, std::time::SystemTime::now());
     assert!(!in_use.exists(), "the cache, no longer in use, was kept");
+  }
+
+  /// A cache directory whose `.inuse` the pruner cannot open counts as held, never as idle.
+  #[cfg(unix)]
+  #[test]
+  fn a_cache_whose_use_cannot_be_read_is_not_pruned() {
+    use std::os::unix::fs::PermissionsExt;
+    let base = tempfile::tempdir().expect("create tempdir");
+    let base = base.path();
+    let current = cache(base, &key("0.8.1", 1), None);
+    for i in 0..KEEP_NEWEST as u64 {
+      cache(base, &key("0.8.1", 10 + i), None);
+    }
+    let unreadable = cache(base, &key("0.7.6", 1), Some(60));
+    let in_use = unreadable.join(IN_USE);
+    std::fs::write(&in_use, "").expect("write .inuse");
+    std::fs::set_permissions(&in_use, std::fs::Permissions::from_mode(0o000)).expect("chmod");
+    sweep(base, &current, std::time::SystemTime::now());
+    assert!(
+      unreadable.is_dir(),
+      "a cache whose .inuse could not be opened was pruned"
+    );
+    std::fs::set_permissions(&in_use, std::fs::Permissions::from_mode(0o644)).expect("chmod");
   }
 
   /// A cache directory with no stamp (a version before it) counts as used when its dump was last

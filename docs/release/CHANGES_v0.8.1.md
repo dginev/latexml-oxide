@@ -20,6 +20,7 @@ top of its group.
     an_unreadable_executable_keeps_a_cache_key, latexml_format_cache_places_the_cache,
     only_cache_keys_name_cache_directories, caches_unused_for_a_month_are_pruned,
     only_the_caches_own_directories_are_pruned, a_locked_cache_is_not_pruned, a_cache_in_use_is_not_pruned,
+    a_cache_whose_use_cannot_be_read_is_not_pruned,
     an_unstamped_cache_read_lately_is_not_pruned, the_cache_is_pruned_once_a_day, links_in_the_base_are_not_followed}`.
 
   - **Figures convert in containers.** Where `latexml_oxide` is a container's entrypoint it runs as PID 1, and every

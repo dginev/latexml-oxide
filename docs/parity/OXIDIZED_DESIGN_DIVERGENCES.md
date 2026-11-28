@@ -9662,25 +9662,30 @@ mechanism serves every OS. Off Unix the memo's identity is path, size, mtime and
 tunnelling (a file replaced under the same name within 15 s keeps its creation time) together with an mtime-normalising
 packager could hand a new build an old build's digest (row FMTCACHEKEY-RESIDUAL). Each use stamps the directory's
 `.last_used` (at most once a day, under a shared lock on its `.lock`; a `--server` at every conversion), and a process
-holds a shared lock on its `.inuse` for its whole life (it reads its dumps again for each conversion). Once a day
+holds a shared lock on its `.inuse` for its whole life (it reads its dumps again for each conversion), taken before
+it finds its dumps and checked to be still the directory's file (a pruner may rename the directory between the open
+and the lock); a pruner opens `.lock` and `.inuse` following no link, and one it cannot open counts as held. Once a day
 (`.binaries/.last_prune`, one sweep at a time under `.binaries/.prune.lock`: nothing is opened directly in the base,
 which the umask often leaves group-writable, where a planted link would be followed) a process removes the directories
 of other builds or trees, this user's own only, unused for 30 days — never its own, never the three last used, never
 one whose `.lock` or `.inuse` another process holds (the pruner takes both exclusively without waiting and re-reads the
 use under them), a directory with no stamp (a new one, or a version before the stamp) counting from the later of its
-mtime and its dumps' last read (atime); by renaming it to `.trash-<removal time>-<pid>-<name>` and then deleting it
+mtime and its dumps' last read (atime; on a `noatime` mount the atime never advances, so there it is the mtime alone);
+by renaming it to `.trash-<removal time>-<pid>-<name>` and then deleting it
 (trash a killed pruner left goes an hour after its removal time). A directory is the cache's only if its name parses as
 a key (the new one, the `m` one, or the old `<size>-<mtime>` one) AND it holds nothing but files the cache writes
 (`.lock`, `.last_used`, `.inuse`, `<kind>.<year>.dump.txt`, `.<dump>.<pid>.partial`, `.attempts.<kind>`,
 `.failed.<kind>`, `.failed`), as `$LATEXML_FORMAT_CACHE` may name a directory holding the user's own files; the trash
-is held to the same rule. Digests unread for 30 days go too. Perl has no format cache (dumps ship with the install), so
+is held to the same rule. Digests unread for 30 days go too (only digest names: the sweep's lock and stamp stay). The
+base is one user's: in a base several users share (a sticky `$LATEXML_FORMAT_CACHE` owned by root) `.binaries/` is the
+first user's, so the others hash the executable at every run (~40 ms) and never prune — their caches still work. Perl has no format cache (dumps ship with the install), so
 there is no Perl counterpart.
 
 **Guard**: `dump_gate_init::a_dump_built_from_another_tree_is_not_used` (a real build leaves only the files above);
 `format_dumps::tests::{a_copied_binary_keeps_its_cache_key, builds_of_one_size_and_time_have_their_own_cache_keys,
 an_unreadable_executable_keeps_a_cache_key, latexml_format_cache_places_the_cache, only_cache_keys_name_cache_directories,
 caches_unused_for_a_month_are_pruned, only_the_caches_own_directories_are_pruned, a_locked_cache_is_not_pruned,
-a_cache_in_use_is_not_pruned, an_unstamped_cache_read_lately_is_not_pruned, the_cache_is_pruned_once_a_day,
+a_cache_in_use_is_not_pruned, a_cache_whose_use_cannot_be_read_is_not_pruned, an_unstamped_cache_read_lately_is_not_pruned, the_cache_is_pruned_once_a_day,
 links_in_the_base_are_not_followed}`.
 
 **The dump apply's skip lists: a sanctioned exception to CLAUDE.md rule 2 (DG 2026-11-14, OD ruling 12).** Rule 2 says
