@@ -4,7 +4,7 @@
 % witness: synthetic (no corpus paper; melba.cls:289 `\def\num{\bf}` is the unstarred form)
 % oracle:  pdflatex 0 errors: "T", "Ann A1, Bob B2", "1Lab One, City" / "2Lab Two, Town" in bold, "Body."
 % engines: INT081PM routes (bold lost); SBX419A r0 routes (`*` recorded instead of `\num`); r1 keeps the class's text
-% expect:  0 errors; names with their marks and no contact; the class's paragraph "Lab One, City" / "Lab Two, Town" bold
+% expect:  0 errors, 0 warnings; names with their marks and no contact; the class's paragraph "Lab One, City" / "Lab Two, Town" bold
 % status:  GREEN (SBX419A r2: perfect_kernel_batchsbx419a::a_starred_font_definition_stays_the_classs)
 % preload: ar5iv.sty
 \begin{filecontents*}[overwrite]{rcsf.cls}

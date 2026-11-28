@@ -76,8 +76,11 @@ top of its group.
     `[utf8]{inputenc}`, a control character U+0001–U+0008, U+000B, U+000E–U+001F or U+0080–U+009F gives pdflatex's
     "Unicode character … not set up for use with LaTeX" Error and is dropped, while a `\DeclareUnicodeCharacter` made before inputenc (or before a
     later `\inputencoding{utf8}`) keeps its meaning; inputenc also activates 0x1F and 0x7F. A `.bbl`'s stored
-    abstract, keywords or contents is data, never typeset, so it raises no Error, and an xargs optional argument with
-    no `[` puts back the spaces it skipped (KNOWN_PERL_ERRORS #1304, #1308, #1309). OXIDIZED_DESIGN_DIVERGENCES #1137;
+    abstract, keywords or contents is data, never typeset, so it raises no Error; a control character in a
+    bibliography identifier (`doi`, `url`, `isbn` …) that the `.bst` may never print is dropped with a Warning
+    (OXIDIZED_DESIGN_DIVERGENCES #1177); a character bibtex writes as caret bytes (`13^^e2^^80^^9318`) reads as the
+    one character pdflatex prints, "13–18" (0.8.0 printed the bytes; OXIDIZED_DESIGN_DIVERGENCES #1176); and an xargs
+    optional argument with no `[` puts back the spaces it skipped (KNOWN_PERL_ERRORS #1304, #1308, #1309). OXIDIZED_DESIGN_DIVERGENCES #1137;
     guards `perfect_kernel_batchencurl::{href_german_shorthand_in_a_footnote_is_its_character,
     url_readers_set_babel_safe_actives, utf8_control_character_errs_and_is_dropped,
     utf8_c1_declared_and_byte_line_keep_their_text, inputenc_activates_unit_separator_and_delete,

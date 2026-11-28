@@ -94,7 +94,7 @@ Rules that keep this file honest and mergeable:
 - **The BM Q&A rows** (QA01-QA93, `~/data/pk_agents/main/bruce_qa/ACTIONS.md`, which keeps each row's text and evidence; status and rank live here) are all catalogued: the open ones are the QA lines below (QA60 site 8 as SR4/SR5, QA27 within CSS, QA75's rest as QA75 and QA75M); their pre-merge work done (QA41 → RV1 and PSF1, QA46/QA47 → QA47A, QA60 site 2 → TP3, QA75's short look, the eight upstream patches QA08, QA35, QA36, QA39, QA50, QA56, QA62 and the Perl sides of QA30 and QA45 — submitted as QA80; QA92 awaits QA02's rest); not listed — 28 done (QA01, QA02, QA03, QA07, QA09, QA10, QA12, QA13, QA18, QA25, QA30, QA31, QA33, QA34, QA40, QA42, QA45, QA54, QA55, QA59, QA67, QA70, QA71, QA82, QA83, QA87, QA89, QA93) and 10 that need no work (QA04, QA16, QA21, QA38, QA49, QA65, QA68, QA72, QA74, QA78: confirmed or noted).
 - **Detail per row:** the batch reports in `~/data/pk_agents/main/agent_reports/`, the BM Q&A rows in the Q&A tracker, each deferred finding's `_red.tex` (`moves:` names its row), the moved SYNC rows' detail in [`perfect_kernel/OPEN_ROWS.md`](perfect_kernel/OPEN_ROWS.md) "Post-merge rows moved from SYNC_STATUS (SYNC3)" under the same id. DG's pragmatic bar (2026-11-12) still sorts new findings: regressions and high-frequency / high-impact gaps first, new edge cases into this list.
 
-  **The worklist** (511 items on 2026-11-28 on `int/towards_v0_8_1`: 511 open, weight 1075, 36 without a weight — counted as the `  - ID` bullets from here to "Silent-loss inventory", a trailing `; N` the weight; the arXiv long tail — items under 200 articles or synthetic-only — is in [`LONG_TAIL.md`](LONG_TAIL.md), v0.8.2+; id — task; weight — easy 1, medium 3, hard 5):
+  **The worklist** (515 items on 2026-11-28 on `int/towards_v0_8_1`: 515 open, weight 1081, 36 without a weight — counted as the `  - ID` bullets from here to "Silent-loss inventory", a trailing `; N` the weight; the arXiv long tail — items under 200 articles or synthetic-only — is in [`LONG_TAIL.md`](LONG_TAIL.md), v0.8.2+; id — task; weight — easy 1, medium 3, hard 5):
 
 
   - ODR6 — OD ruling 12 (recorded in OD #449): `dump_reader.rs`'s "add-only" docstrings (:365, :574) corrected, then a removal trial of the skip lists against CLAUDE.md rule 2; 1
@@ -1945,6 +1945,22 @@ Rules that keep this file honest and mergeable:
     byte "80`); an incomplete sequence (`13^^e2^^80x`) gives 3 Errors and prints the bytes (pdflatex 2, bytes dropped);
     after `\catcode"E2=12` a run is still joined (pdflatex errs 3 times); a continuation `^^` written with another
     catcode-7 character is not joined. No corpus witness (reviewer probes); 3
+  - SBX419A-O2 — a bib field the `.bst` never prints but LaTeXML digests as TeX still errs on a control character where
+    pdflatex is clean: `eprint` (`\bib@field@default@eprint` → `\bib@@field{ltx:bib-links}`; `eprint={2001.0<U+0002>12}`
+    under plain.bst: pdflatex 0 E, ours 1 E) and a `\url{…}` inside `howpublished`/`note` (bibtex.rs `copy_balanced_group`).
+    Extend OXIDIZED_DESIGN_DIVERGENCES #1177's Cc drop to fields read as TeX that no `.bst` prints, or keep the Error; 1
+  - SBX419A-MARKUP — the title-page entry-markup test (`markup_defined_anew`/`presentation_only`, frontmatter_stores.rs)
+    still keeps the class's text where int before it routed, on shapes no corpus paper shows: `\let\url\nolinkurl` counts
+    (dropping the link is the same kind of change as the exempt `\let\href\@secondoftwo`); a `\let` to an undefined
+    command counts; a package command defined globally and rebound to `\relax` on the title page (siunitx `\num` +
+    `{\let\num\relax\@affiliations}`) is exempt, so `\num *` routed outside errs (`Not matched in \num`); `read_in_scope`
+    counts a target whose own body holds the store and ignores `\bgroup`/`\egroup`; `title_page_readers` sees direct
+    readers only (a `{\def\num{\bf}\printaffiliations}` wrapper whose callee prints the store is missed); 1
+  - MELBA-AFFMARK — melba.cls's `\affiliations{\num 1 Lab One\\ \num 2 Lab Two}` stays the class's bold-numbered
+    paragraph (0.8.0's output); reading `\num N` as an entry mark would give each `\aff{N}` author its own affiliation
+    (melba.cls:267, :289-290); 3
+  - BIBTITLE-C0 — a C0 control in a bib `title` (U+0002) gives 0 Errors and prints Θ (OT1 slot 2) where pdflatex errs
+    ("Unicode character ^^B"); older than OXIDIZED_DESIGN_DIVERGENCES #1177, which leaves non-identifier fields to TeX; 1
 
 ---
 
