@@ -9,10 +9,98 @@ top of its group.
 
 ### Unreleased
 
+  - **Math phantoms keep their content.** `\phantom`, `\hphantom` and `\vphantom` in math are a box of their
+    argument, drawn as MathML `<mphantom>` where they stand: `\sqrt{\phantom{x}}` is an x-wide empty radical, a
+    `$\phantom{x}$` alone is a formula, a matrix cell's `\phantom{-}1` stays aligned, and `\mathstrut` is
+    `\vphantom(`. Perl kept only a phantom's sizes and dropped it when it stood alone in a slot or at a row's edge
+    (KNOWN_PERL_ERRORS #1316); 0.8.0 filled such a slot with an invisible placeholder. A phantom beside other material
+    keeps its declared height and depth, and `\hphantom` has none. OXIDIZED_DESIGN_DIVERGENCES #1141, #1155; guards
+    `perfect_kernel_batchphantom::{phantom_alone_in_a_slot_is_its_presentation, phantom_at_a_list_edge_keeps_its_place,
+    phantom_alone_is_a_formula, phantom_is_presentation_only_in_the_core, phantom_beside_a_quad_is_padding,
+    phantom_of_several_items_is_kludged, mathstrut_is_a_vphantom_of_a_parenthesis,
+    wrapped_item_beside_a_phantom_keeps_its_role}`, `perfect_kernel_batchregtailc::{phantom_keeps_its_height_among_siblings,
+    xy_circled_phantom_object_converts}`.
+
+  - **acmart's teaser and in-place title-block figures stand where `\maketitle` prints them.** acmart's
+    `teaserfigure` follows the title and authors and comes before the abstract and keywords (under sigchi-a, before
+    the authors), where Perl put it first in the document. A figure LaTeX sets in place between `\maketitle` and a
+    later abstract (`\captionof`, `[H]`, the vgtc and egpubl teasers) joins the continued title page ahead of the
+    abstract, in the PDF's order; a float that really floats stays in the body. A title page may now hold a figure,
+    table, float or logical block (schema extension S14, `docs/parity/SCHEMA_EXTENSIONS.md`), and a stranded title
+    page holding only a float is unwrapped around it (KNOWN_PERL_ERRORS #1319). OXIDIZED_DESIGN_DIVERGENCES #1146,
+    #1149; guards `perfect_kernel_batchacmteaser::{acmart_teaserfigure_stands_where_maketitle_prints_it,
+    a_float_in_a_titlepage_stays_in_it, a_centred_cover_holding_a_float_is_a_logical_block,
+    a_stranded_titlepage_holding_a_float_is_unwrapped}`,
+    `perfect_kernel_batchtitlefig::an_in_place_figure_in_the_title_block_joins_the_continued_title_page`,
+    `cluster_cli::split_release_core_after_bib::acmart_teaser_before_abstract_and_keywords`.
+
+  - **pdfTeX's primitives read their operands as pdfTeX does, and the font queries answer.** `\pdfobj`, `\pdfannot`,
+    `\pdfdest` and the actions read their operands as pdftex.web does, one optional space included (so
+    `A\pdf_object_new:n{x}B` is "AB"), and pdfTeX's operand complaints are Errors that name the primitive ("action type
+    missing", "identifier type missing", "destination type missing", "Color stack action is missing", an invalid font
+    identifier). A token that is no font gives TeX's "Missing font identifier" Error; `\pdffontname`,
+    `\pdffontobjnum` and `\pdffontsize` return values (Perl: nothing), `\fontname\nullfont` is "nullfont", and
+    `\DeclareFixedFont` selects its font, so a table set in such a font comes out at its declared size
+    (KNOWN_PERL_ERRORS #1312, #1315). The font-identifier test reads a token's meaning once per call, so expl3
+    documents, which read many font arguments, keep 0.8.0's speed. OXIDIZED_DESIGN_DIVERGENCES #1081; guards
+    `perfect_kernel_batchpdfprim::batchpdfprim_pdftex_operand_readers`,
+    `perfect_kernel_batche0::kernel_token_spellings_only_fall`.
+
+  - **URLs under babel keep their characters; utf8 control characters err as in pdflatex.** A babel shorthand
+    (ngerman `"o`, spanish, slovak, dutch) in a `\url` or `\href` inside a footnote is its literal character. After
+    `[utf8]{inputenc}`, a C0 control character or one in U+0080–U+009F gives pdflatex's "Unicode character … not set
+    up for use with LaTeX" Error and is dropped, while a `\DeclareUnicodeCharacter` made before inputenc (or before a
+    later `\inputencoding{utf8}`) keeps its meaning; inputenc also activates 0x1F and 0x7F. A `.bbl`'s stored
+    abstract, keywords or contents is data, never typeset, so it raises no Error, and an xargs optional argument with
+    no `[` puts back the spaces it skipped (KNOWN_PERL_ERRORS #1304, #1308, #1309). OXIDIZED_DESIGN_DIVERGENCES #1137;
+    guards `perfect_kernel_batchencurl::{href_german_shorthand_in_a_footnote_is_its_character,
+    url_readers_set_babel_safe_actives, utf8_control_character_errs_and_is_dropped,
+    utf8_c1_declared_and_byte_line_keep_their_text, inputenc_activates_unit_separator_and_delete,
+    xargs_later_optional_puts_spaces_back, utf8_declared_before_inputenc_keeps_its_meaning,
+    bbl_abstract_c1_is_stored_data}`.
+
+  - **A paper's wrapper around a TeX Live file reads the real file where TeX does.** A wrapper that loads the file it
+    stands in for again from inside (`\RequirePackageWithOptions`, `\LoadClassWithOptions`) gets TeX Live's file
+    read at that point, a deferred wrapper load is read after the real file, and a class that declares imsart reads
+    the paper's own imsart.sty. `\ProvidesPackage`/`\ProvidesClass` record the version under the requested name, and
+    a different declared name gives LaTeX's "You have requested …, but the … provides …" as a Warning; a
+    `\ProvidesPackage{foo}` read by a preamble `\input` marks foo as loaded, as Perl does (KNOWN_PERL_ERRORS #1307).
+    OXIDIZED_DESIGN_DIVERGENCES #1118, #1131; guards
+    `perfect_kernel_batchcopyroute::{class_wrapper_with_options_reads_the_class,
+    wrapper_renewing_a_command_reads_the_file, deferred_wrapper_load_reads_the_file,
+    deferred_class_wrapper_load_reads_the_class, class_declaring_imsart_reads_the_papers_imsart,
+    misdeclared_files_stay_their_own}`.
+
+  - **A paper's old copy of babel or expl3 no longer breaks the format.** While the LaTeX format holds babel.sty,
+    babel.def, expl3.sty, xparse.sty or l3keys2e.sty, the TeX tree's file is read in place of a paper's shipped copy,
+    so an old babel 3.9 or 2012 expl3 copy no longer ends in a recursion Fatal; each skipped copy is a
+    `Warning:shipped_copy:<file>`, and a byte-identical copy is read silently. Under `LATEXML_NODUMP`, or a legacy dump
+    whose format lacks the module, the copy is still read. OXIDIZED_DESIGN_DIVERGENCES #1142; guards
+    `perfect_kernel_batchltxown::{a_shipped_babel_3_9l_is_not_read, shipped_expl3_xparse_l3keys2e_are_not_read,
+    a_copy_identical_to_the_trees_is_read_silently}`.
+
+  - **Eleven long-tail fixes.** A document that wraps a `\newtheorem` start and redefines `\endX` closes the theorem
+    (OXIDIZED_DESIGN_DIVERGENCES #497); `\centering`, `\raggedright` and `\raggedleft` are robust, so siunitx `S` cells
+    holding them convert (KNOWN_PERL_ERRORS #139); `\mathchoice` is sized by its current style's branch only, as TeX
+    does (#1152, KNOWN_PERL_ERRORS #1321); siunitx's `detect-weight`/`-family`/`-shape` carry the text's font onto a
+    number, and an `S` cell's `\pm` is the sign (#1153, KNOWN_PERL_ERRORS #1326); `\include{{./x}}` finds its file
+    (KNOWN_PERL_ERRORS #1323); amsgen defines `\RIfM@` (Perl spelled it `\RifM@`, KNOWN_PERL_ERRORS #1324); breqn
+    resets `^`/`_` to their script catcodes at load; a tipa accented letter in math is boxed; a list labelled by the
+    author's own `\fnum@<counter>` no longer expands into itself (KNOWN_PERL_ERRORS #1325); a main file whose
+    `\begin{document}` sits in an unclosed `\ifpdf` branch converts as a pdflatex document (#1154). Guards in
+    `perfect_kernel_batchregtaila`, `perfect_kernel_batchregtailb`, `perfect_kernel_batchregtailc` (one per fix, e.g.
+    `mathchoice_sizes_only_its_style_branch`, `amsgen_defines_rifm`,
+    `unclosed_pdf_switch_around_the_document_is_pdflatex`).
+
+  - **rust-libxml 0.3.28.** The wrapper's soundness round (refusals for a DTD default, an element under an attribute,
+    renames before libxml2 2.13, a NULL document's root) is never reached by latexml-oxide; output is byte-identical
+    to 0.3.27 and the speed unchanged.
+
   - **The lipics binding honours `thm-restate` only where the class declares it.** lipics-v2021 declares it, and
     lipics-v2019 from v2.2 (2019/07/19) on; v2.0 ignores it, so the binding now reads the paper's copy (without one, it
     honours the option as the document asks): under `autoref` v2.0's theorem siblings stay aliascnt aliases of
-    `theorem`'s counter and the copy's `\aliascntresetthe{lemma}` holds, while a v2.2 copy keeps its restatements numbered as their originals (2007.09340).
+    `theorem`'s counter and the copy's `\aliascntresetthe{lemma}` holds, while a v2.2 copy keeps its restatements
+    numbered as their originals (2007.09340).
     Guards `perfect_kernel_batch66h::{lipics_v2019_ignores_thm_restate, lipics_v2019_copy_declares_thm_restate,
     lipics_v2019_without_a_copy_honours_thm_restate}`.
 
@@ -67,6 +155,7 @@ top of its group.
     `perfect_kernel_batchcounterchain::{thmtools_sibling_of_a_sibling_shares_its_counter,
     newtheorem_over_an_aliascnt_alias_steps_its_root, theorem_sharing_a_counter_no_c_names_warns,
     thmtools_unnumbered_theorem_takes_no_sibling, spnewtheorem_after_thmtools_is_not_patched}`.
+
   - **A `\bordermatrix`'s MathML lines its cells up under their column labels**: the rows below the first no longer
     carry the two empty cells its parentheses already span, which pushed every later cell one column right in a
     browser. Perl's own post skips such cells, and so loses real cells after a `\multirow` in a math array; ours keeps
@@ -78,17 +167,20 @@ top of its group.
     (`\checkmark` as "D", 2303.10475, ar5iv #408). A font family that TeX has, in an encoding no glyph map reaches, is
     now a Warning, as any text set in it is read as OT1 (OXIDIZED_DESIGN_DIVERGENCES #645). Guards
     `cluster_fontmap::dingbat_family_maps`.
+
   - **`\tablecomments` and `\tablerefs` outside a deluxetable print where their class prints them.** Their text was
     kept for the next deluxetable, so in a plain `{table}` it was lost with no message, or printed in the next
     deluxetable before that table's own note. Now emulateapj and AASTeX 6+ print it where it stands (emulateapj.cls,
     aastex701.cls), and AASTeX 5 and the standalone deluxetable.sty at the end of its `{table}` or of the next one
     (aastex.cls 5.x, deluxetable.sty) (1310.5776, ar5iv #637; KNOWN_PERL_ERRORS #1345). Guard
     `perfect_kernel_batch68y::tablecomments_print_where_each_class_prints_them`.
+
   - **ccicons and manfnt print their symbols.** The Creative Commons icons are their Unicode CC symbols (`\ccby` is
     🅭 🅯, where it printed "Γ Δ", 2602.07369), and manfnt's dangerous bend is ☡, both through manfnt.sty's `\dbend` (it
     printed "¨") and through plain's `\font\manual=manfnt` (`\char127` printed nothing, 1012.0265); the cubes stand in
     as ⧉ and the METAFONT logo's slots are its letters. Neither family warns any longer (OXIDIZED_DESIGN_DIVERGENCES
     #645). Guards `cluster_fontmap::dingbat_family_maps`.
+
   - **A frontmatter name with spacing in it is the text pdflatex prints, not its TeX spelling.** A renewed
     `\abstractname{\large\bfseries Abstract\vspace*{6pt}}` (sigsam.sty) gave `name="Abstract\vskip6.0pt"`, and
     `\textit{Abstract.}\hskip1em` (arxstspdf.cls) `Abstract.\quad`. Every value a frontmatter call or a default name
@@ -96,6 +188,7 @@ top of its group.
     `\vspace` is nothing, `\par` (also the paragraph end a raw `\vskip` makes) a space and `\kern` its spaces (1607.06945, 1502.02294, 1312.7183;
     OXIDIZED_DESIGN_DIVERGENCES #1170, KNOWN_PERL_ERRORS #1346). Guard
     `perfect_kernel_batchabsname::frontmatter_name_spacing_is_its_attribute_form`.
+
   - **After a digestion Fatal, an unfinished construct is closed as its own.** The salvage of the boxes digested
     before a Fatal spliced an unfinished construct's text into the running paragraph: a footnote's words fused with
     the sentence, an `\author{…}` became a body paragraph, a formula became italic text, a list left rootless items
@@ -113,6 +206,7 @@ top of its group.
     `rhai-bindings/digest_fatal_in_a_section_title_red`, `…_in_a_thanks_red`, `…_in_a_caption_red`,
     `…_in_a_caption_outside_a_float_red`; OXIDIZED_DESIGN_DIVERGENCES #251). Guard
     `fatal_salvages_partial_document::a_digestion_fatal_closes_each_unfinished_construct`.
+
   - **An unfinished formula closed after a Fatal keeps only its own math; what follows it is kept.** A formula left
     open by a stray `$` or an unfinished `multlined` cell took in the eqnarray, sections and appendices after it, where
     the formula dropped them; it now keeps the math up to the first non-math box and the rest goes back to the page in
@@ -121,17 +215,20 @@ top of its group.
     early"; 2203.12624, cond-mat9807003; OXIDIZED_DESIGN_DIVERGENCES #251). Guards
     `fatal_salvages_partial_document::{a_digestion_fatal_closes_each_unfinished_construct,
     a_too_many_errors_fatal_in_unfinished_math_keeps_what_follows}`.
+
   - **A sub-float nested in another steps its float's number once, as caption.sty does.** A `{subfigure}` opened
     inside a `{subfigure}`, the first sub-float of its figure, stepped the figure counter a second time, so the figure
     and every later one were numbered one too high (2502.06601, 2308.06714, 2403.16442, 2008.08136); a `{subtable}`
     inside a `{subfigure}` stepped the table counter (KNOWN_PERL_ERRORS #324). Guard
     `caption_subtype_hook::nested_subfigure_steps_figure_once`.
+
   - **mathpartir's `\inferrule` lays out its conclusion's `\\`-separated pieces side by side, as it does the
     premises.** A conclusion's `\\` went raw into the stub's `\frac`; in a `p{}` table cell it ended the row with the
     math open, and the rest of the document piled into one unclosed cell (1706.02701, a proof table, its closing
     paragraph and the bibliography). A `\\` inside a group or an environment (a premise's unbraced `array`, which the
     stub used to split) stays that environment's row break. Guard
     `perfect_kernel_batch69a::mathpartir_splits_only_its_own_row_breaks`.
+
   - **A PDF figure converted to SVG at an author's size shows at that size under any stylesheet.** The SVG file kept
     the converter's size and only the `<object>` carried the requested one, which a stylesheet sizing the object
     `auto` (ar5iv.css) overrides, so `\includegraphics[height=170pt]` showed at the PDF's own size and labels a
@@ -143,12 +240,14 @@ top of its group.
     (OXIDIZED_DESIGN_DIVERGENCES #1034). Converting in place again reads the author's PDF, not the SVG the earlier run
     wrote beside it, so the names, sizes and crops stay those of the first run (OXIDIZED_DESIGN_DIVERGENCES #1157). Guards `latexml_post
     graphics::tests::{a_sized_vector_render_carries_its_display_size, a_figure_converted_in_place_again_reads_the_authors_source}`.
+
   - **KOMA-Script, versioned SIAM and dmtcs title notes print their fnsymbol marks and step the footnote counter, as the
     classes do.** A binding now answers for the class it actually serves — its own name, the request a versioned or prefix
     fallback answered with it (`siamltex1213`, `siamonline220329`), or the base a raw class file `\LoadClass`es while leaving
     the title block alone — so `scrartcl`/`scrarticle`, `scrreprt`, `scrbook`, `siamart`/`siamonline` and `dmtcs-episciences`
     title notes are marked ∗, †, ‡ … where they were unmarked or arabic, and `\footremember`/`\footrecall` keep their notes
     (OXIDIZED_DESIGN_DIVERGENCES #851). Guard `perfect_kernel_batchomnt`.
+
   - **autart's title page keeps no stray separators and no split `\thanks`.** The ", ", "and" and `\and` a template
     types between and after its `\author` and `\ead` calls, which autart.cls prints between the names, were text after
     the creators; they are now dropped as the names line's separators, while any other text there stays
@@ -156,12 +255,14 @@ top of its group.
     `\thanksref` names it, as elsart's binding links them, where the `[` was a note and the label and text ran into the
     title page, and `\thanksref` printed the key (2505.13064, 1105.0629); an unlabelled `\thanks` stays a document
     note. Guard `perfect_kernel_batchblockplace::autart_names_line_and_thanks_labels`.
+
   - **A `trim`/`viewport` crop of a rasterized PDF, EPS or PS keeps the region the PDF shows.** The crop was cut at
     72 pixels per inch whatever density the figure was rendered at, so at the default 120 dpi a `trim` removed 60 %
     of what it asked for, and a large figure rendered at the 2048-pixel cap (26 dpi for a 5669 bp page) lost 2.8 times
     too much (ar5iv issue 220, 2011.13011). It is now cut at the render density, the same value the render and its cache
     key use; a PNG or JPEG keeps its own resolution (OXIDIZED_DESIGN_DIVERGENCES #337). Guard
     `latexml_post graphics::tests::a_vector_render_is_cropped_at_its_density`.
+
   - **A delimited argument that runs off the end of the document no longer ends the conversion (`Fatal:Mouth:EoF`).**
     As in LaTeXML's Perl original, the tokens read go back to the input, the miss is an Error ("Missing argument
     Until:…") and the macro runs on an empty argument, so the text after the call is kept. A plain `{}` argument
@@ -181,6 +282,7 @@ top of its group.
     `perfect_kernel_batch48::until_miss_at_true_eof_fancyvrb_loop_is_abandoned`,
     `perfect_kernel_batch52::until_miss_at_eof_l3prg_loop_is_abandoned`,
     `perfect_kernel_batcheofrunaway::true_end_rerequest_is_abandoned`.
+
   - **Four bindings no longer read a delimited argument to the end of the file (`Fatal:Mouth:EoF`).** algpseudocodex
     loads algorithmicx and its own `pseudocodex` language, as the package does, with its keywords and blocks, so a
     nested `\Call` no longer runs ifthen's `\equal` loop off the end and its commands no longer give way to
@@ -190,6 +292,7 @@ top of its group.
     it splits at (1409.6572), and a two-column document's longtable logs longtable.sty's Error as an Info, the table
     kept; jmlr's `\addr` text ends at the `}` of `{\addr …}` (2409.18592). Guard
     `perfect_kernel_batcheofbind::eofbind_rows`.
+
   - **bmvc2k's institutions, bytedance_seed's affiliation and contribution lists, wlpeerj's affiliation and
     corresponding e-mail lines and sn-jnl's present address sit under the names, before the abstract, where each class
     prints them.** They were notes after the abstract, Perl's place for every note; each binding now declares them under
@@ -198,6 +301,7 @@ top of its group.
     OXIDIZED_DESIGN_DIVERGENCES #1074). On the page, a contribution or present-address note with no mark shows its text
     as a line, where it was a lone `†` (bytedance_seed, elife's `\contrib`, 2311.00616; #1063). Guard
     `perfect_kernel_batchblockplace::a_block_contact_note_sits_under_the_names`.
+
   - **A Fatal during digestion keeps the text digested before it; the run stays Fatal.** A delimited argument that
     runs off the end of the input (`Fatal:Mouth:EoF`), an unbalanced definition (`Stomach:Misdefined`), a parameter or
     group Fatal, or a binding's own `Fatal()` wrote a 39-byte document, because a `document` environment is one
@@ -207,6 +311,7 @@ top of its group.
     they fire (OXIDIZED_DESIGN_DIVERGENCES #251). Guards:
     `fatal_salvages_partial_document::a_digestion_fatal_keeps_the_text_before_it`,
     `30_script_bindings::a_rhai_fatal_is_logged_once`.
+
   - **arydshln's dashed rules are drawn dashed.** A translation of upstream LaTeXML PR 2889 by Christopher Smolen:
     `\hdashline`, `\firsthdashline`, `\lasthdashline`, `\cdashline{a-b}` and the `:` and `;{dash/gap}` column rules
     are borders of the cells they rule, as `\hline`, `\cline` and `|` are, and each dashed side also gets the class
@@ -219,6 +324,7 @@ top of its group.
     (OXIDIZED_DESIGN_DIVERGENCES #1025, KNOWN_PERL_ERRORS #291). Guards
     `perfect_kernel_batcharydshln::{arydshln_dashed_borders_reach_the_html, arydshln_colortbl_rows}`, the
     `contrib/arydshln` golden.
+
   - **icml's notice legends are the notes of the names that show their mark.**
     `\printAffiliationsAndNotice{\icmlEqualContribution}` gave a note no author held, and each `equal` author an empty
     mark-only `*`; now each such author holds the legend as a note marked `*` ("Equal contribution"). Each legend of
@@ -230,6 +336,7 @@ top of its group.
     every icml20xx.sty gives it ("Equal contribution First", 2502.09860). 2602.04557, 1904.07793 (the
     corresponding author's e-mail kept), 2106.09776 (OXIDIZED_DESIGN_DIVERGENCES #1063, #954). Guards
     `perfect_kernel_batchdateicml::{icml_notice_legends_are_the_marked_names_notes, icml_notice_read_by_meaning}`.
+
   - **AAAI's `\affiliations` lines are the authors' affiliations.** aaai21-aaai2027's `\affiliations` redefines itself
     as its store, `\affiliations_`, which the raw class's title page prints; its lines stayed a block under the names.
     Each line now goes to the names whose marks request its label, an unlabelled institution to every author, as do
@@ -246,6 +353,7 @@ top of its group.
     affiliation store that no author carries (naverlabseurope.cls's `\affiliations` beside its own `\authors`,
     2408.05088) is counted in `Warning:frontmatter:unclaimed_store` instead of dropped silently. Guards
     `perfect_kernel_batchaaailabel::aaai_affiliations_rows`, `perfect_kernel_batch108b::a_store_of_a_refused_replay_is_counted`.
+
   - **A line of the author block no name claims is a note of the document, not a nameless author.** AAAI's closing
     e-mail lines no name spells (2109.05257, 2508.16571), its lines of addresses
     the reader cannot read (2511.21717), its affiliations marked after their text (2501.02471) and autart's
@@ -255,6 +363,7 @@ top of its group.
     write the document's notes as the article's author notes (`<author-notes>`, `<notesStmt>`), no longer as body text
     (OXIDIZED_DESIGN_DIVERGENCES #1063, #767; KNOWN_PERL_ERRORS #1350). Guards
     `perfect_kernel_batchaaailabel::aaai_affiliations_rows`, `integration::document_notes_are_author_notes_not_body_text`.
+
   - **The MSC edition of an AMS class's or amsppt's `\subjclass` follows its codes.** The call's year, or the
     author's own `\subjclassname` (or amsppt `\subjclassyear`) that the class discards, stands when every code is in
     that edition; codes that fit one edition name it; a printed year the codes refute gives the edition current at the
@@ -264,12 +373,14 @@ top of its group.
     full list of MSC1991, 2000, 2010 and 2020 codes (identifiers only, with attribution). 1501.02464: 2020 → 2010 (its
     renewal); 0904.0450: 2020 → 2000; 2111.04526: 2010 → 2020 (57K12); 1204.4468: 2000 → 2010; dg-ga9604003:
     2020 → 1991 (OXIDIZED_DESIGN_DIVERGENCES #1168). Guard `perfect_kernel_batchmscinfer::mscinfer_rows`.
+
   - **An AMS class's `\subjclass` sets `\subjclassname` at the call, as amsart.cls does.** Each call names its
     edition's "Mathematics Subject Classification", over a `\subjclassname` the preamble renewed, which the class never
     prints (1501.02464 and 2503.20773 named the renewal's year); an edition the class does not know (`\subjclass[]`,
     `\subjclass[1985]`) keeps the name in force with the class's Warning "Unknown edition (…)" (1001.1600,
     1601.08172). A renewal after the call is still the name `\maketitle` prints (0811.1789). KNOWN_PERL_ERRORS #1341;
     guard `perfect_kernel_batchthmedpsres::thmedpsres_rows`.
+
   - **An `\halign` in a TikZ node's text or formula is set as outside a picture: a Young diagram or an `\ooalign`
     symbol in a tikz-cd cell or label keeps its place.** Inside a picture `\halign` was the SVG matrix everywhere, so
     ytableau's `\vtop{…\halign…}` or an `\ooalign` in a node's text opened SVG groups in the node's content: the
@@ -281,6 +392,7 @@ top of its group.
     Errors and a Fatal → 0; 2409.06632: 28 → 0; 2409.04903: 20 → 0 (OXIDIZED_DESIGN_DIVERGENCES #1167,
     KNOWN_PERL_ERRORS #1340). Guards `perfect_kernel_batchhalignint::text_leaving_a_picture_sets_halign_as_tex`,
     `perfect_kernel_batchpanic397::a_nested_ooalign_in_node_math_reverts`.
+
   - **thmtools' list filters, edpsmath's keywords, amsart's default MSC edition, and an `\item[…]` label that steps
     its own counter.** Under thmtools, thm-listof's `\showtheorems`, `\ignoretheorems`, `\onlynamedtheorems` and
     `\setlisttheoremstyle` are defined and `\listoftheorems[…]` reads its keys (`ignoreall`, `show`, `ignore`,
@@ -292,6 +404,7 @@ top of its group.
     the year an earlier call gave; KNOWN_PERL_ERRORS #1337). `\item[\refstepcounter{\@listctr}…]`, which made its
     tags from itself without end, converts (1704.06431: `Fatal:Stomach:Recursion`, now 0 errors; KNOWN_PERL_ERRORS
     #1338). Guard: `perfect_kernel_batchthmedpsres::thmedpsres_rows`.
+
   - **A list's `\linewidth` is its line, as LaTeX sets it.** `\list` and every environment that is a list in LaTeX
     (itemize, enumerate, description, quote, quotation, verse, changepage's `{adjustwidth}`) now set latex.ltx's list
     registers: `\leftmargin` from `\@list<depth>`, the line narrowed by both margins, `\@totalleftmargin`; the standard
@@ -311,6 +424,7 @@ top of its group.
     (2206.12224's `\item[-]`), a document's own two-argument `\makelabel` no longer reaches list items, and an
     enumitem `\newlist{…}{description}` list without a `font`/`format` key is bold.
     Guard `perfect_kernel_batchqa14k2::list_registers_set_the_line_width` (OXIDIZED_DESIGN_DIVERGENCES #29).
+
   - **Rhai bindings: a register getter's or a `fontTest`'s `Fatal()` stops the conversion, a rewrite's keeps the
     document, and ligature code may assign values.** A getter's Fatal was logged but dropped (the register read unset
     and the whole document was built), and so was a `fontTest`'s Fatal raised while a `\footnote` closed the text before
@@ -324,12 +438,14 @@ top of its group.
     does (`Document.pm:1174-1183`). Without a script binding, the output measured byte-identical (the four
     `docs/examples` fixtures, 2103.04797, math0211159), at most +0.06 % instructions. Guards:
     `30_script_bindings::a_rhai_fatal_is_logged_once`, `perfect_kernel_batchw3rd::rhai_thin_wrappers`.
+
   - **Tests: guards read whole elements.** The shared test helpers (`latexml_oxide/src/util/test.rs`) gain
     `xml_elements`, `element_count`, `assert_all_elements`, `assert_no_element` and `markup_text`, which match an
     attribute at its start (`id="p1"` is not `xml:id="p1"`), skip comments, CDATA and processing instructions, and read
     an element whole; `assert_no_element` also fails on a matching start tag left open. Listing guards pin whole
     `<listingline>` elements. `LATEXML_TEST_SHADOW=<absolute dir>` logs every `xml_element` call that disagrees with the
     new reading (0 on the whole suite) and fails when it cannot write. No conversion output changes.
+
   - **amsppt (AMS-TeX preprint) references keep their fields.** Each `\ref` field is digested as amsppt's `\makerefbox`
     boxes it, so field macros that assign (math0610862's `\noOf`) no longer misfire: math0610862 and math0205237 no
     longer end in `Fatal:TooManyErrors` (101 Errors → 2; +1,985 and +2,144 words), and math9204232's 5 references are
@@ -337,6 +453,7 @@ top of its group.
     or `\endRefs` with AMS-TeX's Error and every field kept; `\newline` in a reference is a line break; a field marker
     inside a group the field opened no longer invents a picture; the `\paper` italic no longer leaks over the journal
     and year. Guards: `perfect_kernel_batchamsppt`.
+
   - **hyperref keeps the kernel's `\refstepcounter` on a format from 2024-11-01, as hyperref.sty does, and sets
     cleveref's label data through its `hyperref/fixcleveref` plug.** A document's
     `\let\H@refstepcounter\refstepcounter` no longer loops (2609.30372: a `Timeout:Recursion` Fatal, now no Fatal);
@@ -344,14 +461,17 @@ top of its group.
     1909.08399), and its typed `\refstepcounter[thm]{myc}` no longer prints `thm]myc`. Such documents now run cleveref's
     own `\refstepcounter`, as pdflatex does (1811.08194: +7.3 % instructions, the cost the other load order already
     paid). Guard: `perfect_kernel_batchloopfix::hyperref_leaves_refstepcounter_to_the_kernel`.
+
   - **Fewer `unsafe` blocks (issue 937, phase 2 step 1).** The glibc heap statistics (`mallinfo2`) and mimalloc's page
     purge (`mi_collect`) are each called from one safe function in `heap_trim.rs` (`c_heap_mb`, `collect_rust_heap`);
     their other call sites are safe code: 69 → 65 `unsafe` keywords. Output byte-identical; instructions and syscalls
     unchanged.
+
   - **An `\item[label]` in `{thebibliography}` is an entry labelled as written,** as LaTeX prints it (asl.cls author
     groups, backref's `\item[\@biblabel{1}]`, `\item[]`, footnote marks): the label was printed twice ("[1] [[A1]] …")
     and each later entry, and its citations, numbered one too high, as in Perl (KNOWN_PERL_ERRORS #1335). Witnesses
     1005.4193, 0705.0395, 1211.3435, quant-ph0409153 (`\cite{audenaert}` now [25], as the PDF).
+
   - **manyfoot, nccfoots and bigfoot are bound.** A declared series' `\footnote<X>` is a footnote marked as the series
     prints it (its counter and `\thefootnote<X>` style, `[<n>]`, a minipage too); `\footnotetext<X>` and
     `\Footnotetext<X>{<mark>}` are footnote texts marked as given, never taken for the text of a main `\footnotemark` of
@@ -359,15 +479,19 @@ top of its group.
     manyfoot's begin-document definitions (`\MFL@fudgefactor`, `\MFL@paraskip`, `\defaultfootnoterule`) are kept for the
     packages that read them. Witnesses 2511.01971 (an e-mail line in `\author`, lost before), 2609.01974. Guard:
     `footnote_series::footnote_series_rows`.
+
   - **Identical images keep their own paths.** Two `\includegraphics` of different files with the same bytes each
     link their own file, as Perl does (`Post/Graphics.pm` L289-300), also under `--sitedirectory`; before, both linked
     the first file's path, so a page silently depended on another folder's file. Converted images and generated `xN`
     copies still share one file per content (OXIDIZED_DESIGN_DIVERGENCES #24).
+
   - **One longtable caption.** A `\caption[]{… (continued)}` in `\endhead` no longer shows as a second caption at the
     table's foot, and a `\endfoot` caption after `\endlastfoot` no longer moves to the head (Perl does both;
     KNOWN_PERL_ERRORS #1333).
+
   - **`\usepackage[svgpath={figs/}]{svg}` finds its SVGs,** reading the option as svg.sty's `\svgpath{{…}}`
     (svg.sty:546-556). As in pdflatex, the option holds one path: `svgpath={{a/}{b/}}` is not a list.
+
   - **Split pages no longer overwrite each other or leave the destination.** Under `--splitnaming=label`/
     `labelrelative`, two labels that name the same file (`dup` and `dup/`, `./x` and `x`, or `index` beside
     `index.html`) wrote both pages to one file, losing one (1502.05726 lost two appendix subsections); the second page
@@ -375,27 +499,34 @@ top of its group.
     (`\label{../esc}`) is an Error, and the page is written inside under its id. Under `labelrelative` an unlabelled
     page is named relative to its parent's id, as in LaTeXML (`sec/SS1.html`, was `sec/S1.SS1.html`). One page namer
     serves both split paths (OXIDIZED_DESIGN_DIVERGENCES #1164).
+
   - **Split pages are named in Perl's order, each page before its children,** on both split paths: when two labels
     give the same file, the earlier page in the document keeps it and the later one takes its id (Perl writes both to
     one file, which keeps the later page). Under `--splitnaming=labelrelative`, a page whose label climbs out of its
     parent's folder (`\label{../up}`) now gets links that resolve. Collision and escape messages print page paths
     relative to the destination, EPUB included, and print a bare destination's directory as `.`.
+
   - **Eleven fewer `unsafe` sites (issue 937, phases 1 and 3):** the cortex log mirror, the crash-cause record, `getpid`
     and the watchdog's stderr line use safe `rustix` calls; `getrusage` has one call site; `--init` no longer writes
     `LATEXML_INI_MODE` into the process environment (an in-process switch; the variable is still read). 69 `unsafe`
     keywords remain (80 before). Output is byte-identical; user instructions −0.4/−0.5 %, task-clock and system-call
     counts unchanged.
+
   - **`\graphicspath` and `svgpath` entries that are absolute on Windows (`C:/figs/`) are searched as written.** They
     were recognized by a leading `/`, so a drive-letter entry was joined under the source directory and its figures
     went missing; both now ask `pathname::is_absolute`, Perl's `pathname_is_absolute`. Guard:
     `perfect_kernel_batch79g::an_absolute_graphics_path_is_searched_as_written` (red on Windows).
+
   - **The graphics cache delivers its images by copy, not hard link, and prunes to 90 % of its cap.** An output image
     edited in place no longer rewrites the cache entry and every other document's copy; an insertion no longer walks
     the whole cache (only past the cap, by a usage tally). Output byte-identical. Guards:
     `graphics_cache::tests::{an_output_edited_in_place_leaves_the_cache_and_its_siblings,
     a_prune_leaves_the_low_water_mark_and_a_later_insertion_walks_nothing}`.
+
   - **Three fewer `unsafe` sites (issue 937, phase 5):** the `unsafe impl Send/Sync` markers on `State` and `Stored` are
-    gone; the ratchet `unsafe_sites_ratchet::unsafe_sites_only_fall` falls 80 → 77. Output byte-identical.
+    gone. Output byte-identical. (The `unsafe` counts in these entries are of every `unsafe` keyword in code, as the
+    ratchet `unsafe_sites_ratchet::unsafe_sites_only_fall` counts them: 80 → 69 → 65.)
+
   - **cortex_worker: `--max-rss-mb` sets the cooperative memory fuse and the streaming watermarks for standalone and
     pool workers, as it already did for harness children; `LATEXML_RSS_CAP_BYTES` no longer overrides the flag.** A
     worker's memory messages name `--max-rss-mb`, or no flag, where they advised `--max-memory`, which `cortex_worker`
