@@ -1982,7 +1982,7 @@ Rules that keep this file honest and mergeable:
     cancel a run in flight; 1
   - REGTAIL — (REGTAILD landed 2026-11-28 on branch `fix-regtaild`: amsthm's `[\relax]` parent counter names no counter —
     2208.14960 E 902 → 0, 2309.00854, 2409.18804; sidecap's floats are the kernel's — 2006.04669, 1510.03282, 1511.05217,
-    2202.13838; mathtools' paired delimiters are robust — 2408.12455, 24 → 0; OD #1156, KPE #1328/#1353.) (back from LONG_TAIL 2026-11-28, v0.8.1 plan group A/E: 190 of the 60k sandbox still err, ≈9k if scaled to the corpus
+    2202.13838; mathtools' paired delimiters are robust — 2408.12455, 24 → 0; OD #1156, KPE #1328/#1354.) (back from LONG_TAIL 2026-11-28, v0.8.1 plan group A/E: 190 of the 60k sandbox still err, ≈9k if scaled to the corpus
     (a Gemini estimate; the sandbox is recent months only and the 190 spread over ~45 classes); 12 Fatal as of run 399; parked `pk/REGTAILD` holds
     amsthm's `[\relax]` parent counter, sidecap's `SCfigure` and mathtools' robust paired delimiters) the v0.8.0 regression check's
     residue after REGFIX M-U (int/regfix6; run 372 → 399, tier 2): of the 497

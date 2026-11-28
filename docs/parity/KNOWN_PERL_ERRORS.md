@@ -23344,7 +23344,7 @@ Perl 0.8.8: 0 errors, the text "pp. 13â" followed by the invisible C1 controls 
 such `.bbl` entries (2605.14761, 2605.21009). Fixed in Rust (OXIDIZED_DESIGN_DIVERGENCES #1176), not patched in Perl
 (DG 2026-11-25). Guard `perfect_kernel_batchsbx419b::caret_utf8_bytes_are_one_character`.
 
-## 1353. Perl's amsthm takes a `\relax` shared-counter argument as a counter named `\relax`
+## 1354. Perl's amsthm takes a `\relax` shared-counter argument as a counter named `\relax`
 
 amsthm.sty:94 `\@ynthm` tests `\ifx\relax#2\relax`, so `\newtheorem{lemma}[\relax]{Lemma}` shares no counter and
 numbers the lemma by its own (:114 `\@xthm` reads the trailing `[within]` the same way). amsthm.sty.ltxml uses the
