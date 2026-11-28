@@ -25926,4 +25926,5 @@ only through another macro are not read; a renewal with its own markup (`\textbf
 **Repro** `tools/perfect_kernel/repros/index-bib/glossary_post_description_period.tex`.
 **Guard** `perfect_kernel_batchglspostdot::glossary_descriptions_end_with_the_post_description` (15 rows); repinned
 `glossary_refs_post::{glossaries_fields_keep_their_markup, glossary_sort_key_is_its_string}`,
-`perfect_kernel_batch59::glossary_title_and_nomentbl_columns_are_kept`, `tests/structure/glossary.xml`.
+`perfect_kernel_batch59::glossary_title_and_nomentbl_columns_are_kept`, `stream_a_recall::{glsaddall_lists_every_entry,
+preamble_glsadd_opens_no_paragraph, gls_in_math_typesets_the_term_alone}`, `tests/structure/glossary.xml`.
