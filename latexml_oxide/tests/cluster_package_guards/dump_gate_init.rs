@@ -532,14 +532,27 @@ fn a_dump_built_from_another_tree_is_not_used() {
         .is_some_and(|name| name.to_string_lossy().starts_with('.'))
     });
   assert_eq!(built_into.len(), 1, "{built_into:?}");
-  // Beside it, the executable's digest and the pruning's stamp and lock (issue 1023).
-  let mut bookkeeping: Vec<_> = bookkeeping
+  // Beside it, the executable's digest and the pruning's stamp and lock, in `.binaries` (issue 1023).
+  let bookkeeping: Vec<_> = bookkeeping
     .iter()
     .filter_map(|path| path.file_name())
     .map(|name| name.to_string_lossy().into_owned())
     .collect();
-  bookkeeping.sort();
-  assert_eq!(bookkeeping, [".binaries", ".last_prune", ".prune.lock"]);
+  assert_eq!(bookkeeping, [".binaries"]);
+  // The directory holds only the files a pruner removes with it (`format_dumps::is_cache_file`).
+  let mut held: Vec<String> = std::fs::read_dir(&built_into[0])
+    .expect("read the cache directory")
+    .flatten()
+    .map(|entry| entry.file_name().to_string_lossy().into_owned())
+    .collect();
+  held.sort();
+  assert_eq!(held, [
+    ".inuse".to_string(),
+    ".last_used".to_string(),
+    ".lock".to_string(),
+    format!("latex.{year}.dump.txt"),
+    format!("plain.{year}.dump.txt"),
+  ]);
   let notes: Vec<String> = std::fs::read_dir(&built_into[0])
     .expect("read the cache directory")
     .flatten()

@@ -14,9 +14,13 @@ top of its group.
     different builds an mtime-normalising packager gave one time and size could share a cache directory. The key is
     now the executable's SHA-256, computed once per file and remembered in the cache. A cache directory of another
     build or TeX tree unused for 30 days is removed (the three last used are kept, and one a running process holds is
-    not touched). `LATEXML_FORMAT_CACHE` still places the cache. OXIDIZED_DESIGN_DIVERGENCES #449; guards
+    not touched); only a directory named as a cache key and holding nothing but the cache's own files is ever removed.
+    `LATEXML_FORMAT_CACHE` still places the cache. OXIDIZED_DESIGN_DIVERGENCES #449; guards
     `format_dumps::tests::{a_copied_binary_keeps_its_cache_key, builds_of_one_size_and_time_have_their_own_cache_keys,
-    latexml_format_cache_places_the_cache, caches_unused_for_a_month_are_pruned, a_locked_cache_is_not_pruned}`.
+    an_unreadable_executable_keeps_a_cache_key, latexml_format_cache_places_the_cache,
+    only_cache_keys_name_cache_directories, caches_unused_for_a_month_are_pruned,
+    only_the_caches_own_directories_are_pruned, a_locked_cache_is_not_pruned, a_cache_in_use_is_not_pruned,
+    an_unstamped_cache_read_lately_is_not_pruned, the_cache_is_pruned_once_a_day, links_in_the_base_are_not_followed}`.
 
   - **Figures convert in containers.** Where `latexml_oxide` is a container's entrypoint it runs as PID 1, and every
     image converter it started (mutool, pdftocairo, ImageMagick) exited at once with status 127, so each PDF or EPS
