@@ -981,13 +981,17 @@ Rules that keep this file honest and mergeable:
     inferred, not run); `KPSEWHICH` not honoured by our own kpsewhich probes (`pathname.rs:377,412`). Stale docs:
     PERFORMANCE.md says `LATEXML_TELEMETRY_OUT` truncates (it appends), `graphics.rs:1422` says 100 dpi (120). One
     convention per kind, documented in ENVIRONMENT.md; 1
-  - FMTCACHEKEY — (issue 1023, replied 2026-11-27; 0.8.1) the format cache key (`latexml_oxide/src/format_dumps.rs` `cache_dir`
-    ~:423-454) is `VERSION-<exe size>-<exe mtime>-<tree checksums>`: a copied binary with a fresh mtime rebuilds its formats, and an
-    mtime-normalising packager (Nix's 1970 mtimes, `SOURCE_DATE_EPOCH` pipelines) can make two different equal-size builds share
-    a key — one engine loading another's dump, silently. Key on a fast content hash of the executable (xxh3/blake3), memoised per
-    (dev, inode, size, mtime) in the cache base; and prune build directories unused for 30 days (keep the newest few) — this host
-    held 2,147 dirs / 7.8 GB back to 0.7.6. Guards: a copy reuses the cache; two builds with forced equal mtime+size do not share;
-    stale dirs are pruned (the cache base walk: `format_dumps.rs` ~:281-315; absorbs FMTCACHE-PRUNE); 2
+  - FMTCACHEKEY-RESIDUAL — (issue 1023's fix, OD #449: the format cache keys on the executable's SHA-256, memoised in the private
+    `.binaries/`, and prunes only key-named, cache-only directories; lock and stamp files open with `O_NOFOLLOW|O_NONBLOCK`) what is
+    left: (a) an execute-only install falls back to the `m<size>.<mtime>` key, which brings back issue 1023's collision when a
+    packager normalises mtimes across equal-size builds; (b) off unix the memo's identity is path + size + mtime + creation time, so
+    a binary replaced in place with equal size and both times (NTFS creation-time tunnelling) reuses the old digest — accept, or hash
+    on every run off unix (+~40 ms); (c) the cache's other reads still follow a link and wait on a FIFO: `.attempts.<kind>` /
+    `.failed.<kind>` (`format_dumps.rs` ~:190, :453, :475, :483, :1034; a FIFO as `.failed.latex` with the dumps missing ran past
+    `--timeout`), the digest memo (~:664, a 0644 FIFO passes `private_to_user`), and likely the dump header read
+    (`dump_paths.rs:526-541`) — the directories are 0700, so only the same user can plant one; one read helper (`O_RDONLY|O_NOFOLLOW|
+    O_NONBLOCK`, regular files only) covers them; (d) Windows: the default cache sits under the per-user `%TEMP%`, not `LOCALAPPDATA`
+    (Gemini FMTCACHEKEY.2c), a gap only for a shared `LATEXML_FORMAT_CACHE`; 2
   - DUMPTRIM (post-0.8.0, DG 2026-11-23) — embed one TeX Live year's formats instead of the 5-year window (2022–2026,
     `parity/DUMP_DESIGN.md` "Distribution"). An embedded format is used only with no TeX tree, or on a tree whose
     `latex.ltx` + `expl3-code.tex` (or `plain.tex`) match its `# source` stamps (DUMP_DESIGN "Tree match",
