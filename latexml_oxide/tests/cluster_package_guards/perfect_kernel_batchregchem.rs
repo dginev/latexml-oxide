@@ -33,15 +33,26 @@ fn mhchem_macro_math_shift_is_mhchems_own_output() {
     .match_indices("<p ")
     .map(|(at, _)| {
       let p = &html[at..at + html[at..].find("</p>").expect("a closed <p>")];
-      // The visible text: a `<math>`'s own, not its `<annotation>`.
+      // The visible text: a `<math>`'s own, not its `<annotation>` nor an `<mphantom>`'s (mhchem's `{\vphantom{X}}`
+      // before a script, drawn since PHANTOMMID; mhchem writes no phantom inside a phantom).
       let mut visible = String::new();
       let mut rest = p;
-      while let Some(open) = rest.find("<annotation") {
+      while let Some(open) = rest
+        .find("<annotation")
+        .into_iter()
+        .chain(rest.find("<mphantom"))
+        .min()
+      {
         visible.push_str(&rest[..open]);
+        let close = if rest[open..].starts_with("<mphantom") {
+          "</mphantom>"
+        } else {
+          "</annotation>"
+        };
         rest = &rest[open
           + rest[open..]
-            .find("</annotation>")
-            .expect("a closed annotation")..];
+            .find(close)
+            .expect("a closed annotation or phantom")..];
       }
       visible.push_str(rest);
       text(&visible)

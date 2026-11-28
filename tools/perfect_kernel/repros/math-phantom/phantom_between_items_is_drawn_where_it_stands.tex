@@ -1,0 +1,53 @@
+% witness: none yet (the idiom of a strut inside a fence: `\vphantom` in 1,417 of 30k papers, 1,201 of them with `\left`)
+% oracle:  pdflatex 0 errors; the strut makes the fence as tall as an integral ([14.88,8.50,3.50] vs \left(x\right)
+%          [13.49,7.5,2.5]), a\vphantom{\frac12}b is [9.58,8.45,3.45] vs ab [9.58,6.94,0], a+\phantom{xyz}b as wide as a+xyzb
+% engines: rust PHANTOM = a phantom between two items is their spacing only (filter_hints padding): the fence keeps
+%          x's height, the vphantom is gone; Perl 0.8.8 = the same
+% expect:  <mpadded width="0pt"><mphantom>…</mphantom></mpadded> where the strut stands: a sibling in a fence's row (A-F),
+%          with an operand in an <mrow> (G-N); its padding gone, content and text unchanged; a lone operator inside a
+%          phantom unspaced (lspace/rspace 0, a fence not stretchy; O-Q); no place beside two operators (R) or before an
+%          opening parenthesis (S), or in a failed parse (T): padding as before
+% status:  RED (PHANTOM) -> GREEN (PHANTOMMID)
+% preload: ar5iv.sty
+\documentclass{article}
+\begin{document}
+A $\left(\vphantom{\int}x\right)$
+
+B $\left(x\vphantom{\int}\right)$
+
+C $\left(\phantom{\frac{1}{2}}\right)$
+
+D $\left(\hphantom{\int}x\right)$
+
+E $\left.f\vphantom{\frac{a}{b}}\right|_{0}$
+
+F $\left(x\,\vphantom{\int}\right)$ $\left(\vphantom{\int}-x\right)$ $\Bigl(\vphantom{\int}x\Bigr)$
+
+G $a\vphantom{\frac{1}{2}}b$
+
+H $a+\phantom{xyz}b$
+
+I $\sqrt{a\phantom{x}b}$
+
+J $\left(a\mathstrut b\right)$
+
+K $x^{a\vphantom{2}b}$
+
+L $a\,\phantom{x}b$
+
+M $\sum_{i}\phantom{x}b$ $a\phantom{x}\sum_{i}b$
+
+N $a\phantom{x}\vphantom{y}b$
+
+O $a\vphantom{=}b$
+
+P $\sqrt{\vphantom{\int}x}$
+
+Q $\left(\mathstrut\frac{1}{2}\right)$ $\begin{array}{c}\phantom{-}1\end{array}$
+
+R $f(x)+\phantom{g(x)}+h(x)$
+
+S $f\vphantom{X}(x)$
+
+T $a\phantom{x}b\biggr]$
+\end{document}

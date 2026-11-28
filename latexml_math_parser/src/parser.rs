@@ -619,13 +619,14 @@ fn is_absent(node: &Node) -> bool {
 }
 
 /// The phantoms among the hints before a list's first item and after its last (all of them when the list holds only
-/// hints), in order. `filter_hints` folds a hint into its neighbour's padding, which MathML spaces only between
-/// siblings, so a phantom there was lost (`\phantom{-}1` in a matrix cell, `\sqrt{a\phantom{x}}`, `\vphantom{\int}a`;
-/// witness 2603.21852).
+/// hints), in order, and those between its items. `filter_hints` folds a hint into its neighbour's padding, which MathML
+/// spaces only between siblings, so a phantom there was lost (`\phantom{-}1` in a matrix cell, `\sqrt{a\phantom{x}}`,
+/// `\vphantom{\int}a`; witness 2603.21852), and between items a strut no fence grew to (`\left(\vphantom{\int}x\right)`).
 #[derive(Default)]
 struct EdgePhantoms {
   leading:        Vec<Node>,
   trailing:       Vec<Node>,
+  between:        Vec<BetweenPhantom>,
   /// The widths, in points, of every hint before the first item and after the last: the padding `filter_hints` gives
   /// those items with the phantoms still among the hints, which a failed parse keeps (astro-ph0111392).
   leading_width:  f64,
@@ -666,15 +667,55 @@ impl EdgePhantoms {
     } else {
       (Vec::new(), 0.0)
     };
+    let mut between = Vec::new();
+    if last > first {
+      // The neighbours `filter_hints` pads: the items beside the phantom but hints and APPLYOPs (its `$prev`).
+      let is_item = |node: &&Node| {
+        !is_hint(node)
+          && !(get_node_qname(node) == pin!("ltx:XMTok")
+            && node.get_attribute("role").as_deref() == Some("APPLYOP"))
+      };
+      for (at, hint) in items.iter().enumerate().take(last).skip(first) {
+        if !is_phantom_box(hint) {
+          continue;
+        }
+        let index = between.len().to_string();
+        let prev = items[..at].iter().rev().find(is_item).cloned();
+        let next = items[at + 1..].iter().find(is_item).cloned();
+        // The width goes to the item before, but to the one after an opening fence (`filter_hints`).
+        let padded_prev = prev
+          .as_ref()
+          .is_some_and(|prev| crate::data::get_grammatical_role(prev) != "OPEN");
+        for (neighbour, mark) in [(prev, PHANTOMS_AFTER), (next, PHANTOMS_BEFORE)] {
+          if let Some(mut neighbour) = neighbour {
+            let marks = neighbour
+              .get_attribute(mark)
+              .map_or_else(|| index.clone(), |marks| format!("{marks} {index}"));
+            let _ = neighbour.set_attribute(mark, &marks);
+          }
+        }
+        let share = hint
+          .get_attribute("width")
+          .map_or(0.0, |width| get_xmhint_spacing(&width));
+        between.push(BetweenPhantom {
+          hint: hint.clone(),
+          share,
+          padded_prev,
+        });
+      }
+    }
     Self {
       leading: phantoms(&items[..first]),
       trailing,
+      between,
       leading_width: width(&items[..first]),
       trailing_width,
     }
   }
 
-  fn is_empty(&self) -> bool { self.leading.is_empty() && self.trailing.is_empty() }
+  fn is_empty(&self) -> bool {
+    self.leading.is_empty() && self.trailing.is_empty() && self.between.is_empty()
+  }
 
   /// After a failed parse, the phantoms are spacing again, as `filter_hints` makes them: their widths join the other
   /// edge hints' in the first item's `lpadding` and the last's `rpadding` (Perl MathParser.pm:456-487, which reads the
@@ -705,8 +746,128 @@ impl EdgePhantoms {
         crate::data::defer_discard(phantom);
       }
     }
+    drop_between_phantoms(self.between, mathnode);
   }
 }
+
+/// Between-items phantoms not drawn stay the padding `filter_hints` made them: their neighbours' marks under `root` are
+/// removed and the phantoms dropped, as `filter_hints` drops any hint.
+fn drop_between_phantoms(between: Vec<BetweenPhantom>, root: &Node) {
+  if between.is_empty() {
+    return;
+  }
+  for mut node in marked_neighbours(root) {
+    let _ = node.remove_attribute(PHANTOMS_AFTER);
+    let _ = node.remove_attribute(PHANTOMS_BEFORE);
+  }
+  for BetweenPhantom { hint, .. } in between {
+    if !hint.has_attribute_ns("id", XML_NS) {
+      crate::data::defer_discard(hint);
+    }
+  }
+}
+
+/// Where a between-items phantom is drawn beside an `item` of a parsed list (`MathParser::place_between_phantoms`).
+#[derive(PartialEq, Eq, Clone, Copy)]
+enum PhantomPlace {
+  /// Its sibling, in a row presentation draws.
+  Sibling,
+  /// With it in an XMArg, in its place.
+  Wrap,
+}
+
+/// The place beside `item` for a phantom after it (`after`) or before it: its row's (an XMWrap, an XMArg, the XMath), or
+/// an XMArg of it when it is an application's argument drawn as an operand (`renders_as_operand`). None in an XMDual's
+/// content branch, which is not drawn, beside an application's head, and outside an operator that opens or closes its
+/// row, whose form (MathML Core §3.2.4.2) the phantom would change (`f\vphantom{X}(x)`).
+fn phantom_place(item: &Node, after: bool) -> Option<PhantomPlace> {
+  let parent = item.get_parent()?;
+  let mut child = item.clone();
+  while let Some(up) = child.get_parent() {
+    let tag = get_node_qname(&up);
+    if tag == pin!("ltx:XMath") {
+      break;
+    }
+    if tag == pin!("ltx:XMDual") && up.get_first_element_child().as_ref() == Some(&child) {
+      return None;
+    }
+    child = up;
+  }
+  let tag = get_node_qname(&parent);
+  if tag == pin!("ltx:XMWrap") || tag == pin!("ltx:XMArg") || tag == pin!("ltx:XMath") {
+    let outer = if after {
+      item.get_next_element_sibling().is_none()
+    } else {
+      item.get_prev_element_sibling().is_none()
+    };
+    (!outer || renders_as_operand(item)).then_some(PhantomPlace::Sibling)
+  } else if tag == pin!("ltx:XMApp")
+    && parent.get_first_element_child().as_ref() != Some(item)
+    && renders_as_operand(item)
+  {
+    Some(PhantomPlace::Wrap)
+  } else {
+    None
+  }
+}
+
+/// Is `node` drawn as an operand (an `mi`, an `mn`, a composite), not an operator: an identifier, a number, a function,
+/// or a structure whose role is none of an operator's; a scripted item is its base's (`\sum_i` is an operator).
+fn renders_as_operand(node: &Node) -> bool {
+  let tag = get_node_qname(node);
+  if tag == pin!("ltx:XMRef") {
+    return crate::data::resolve_xmref(node).is_some_and(|target| renders_as_operand(&target));
+  }
+  if tag == pin!("ltx:XMTok") && node.get_attribute("meaning").as_deref() == Some("absent") {
+    return false;
+  }
+  if tag == pin!("ltx:XMApp") {
+    let children = element_nodes(node);
+    if let [head, base, ..] = &children[..]
+      && matches!(
+        head.get_attribute("role").as_deref(),
+        Some("SUBSCRIPTOP" | "SUPERSCRIPTOP")
+      )
+    {
+      return renders_as_operand(base);
+    }
+  }
+  let role = crate::data::get_grammatical_role(node);
+  matches!(
+    role.as_str(),
+    "ATOM" | "UNKNOWN" | "ID" | "NUMBER" | "FUNCTION" | "OPFUNCTION" | "TRIGFUNCTION"
+  )
+}
+
+/// The nodes under `root` (itself included) marked as a between-items phantom's neighbours, in document order.
+fn marked_neighbours(root: &Node) -> Vec<Node> {
+  let mut marked = Vec::new();
+  let mut stack = vec![root.clone()];
+  while let Some(node) = stack.pop() {
+    if node.has_attribute(PHANTOMS_AFTER) || node.has_attribute(PHANTOMS_BEFORE) {
+      marked.push(node.clone());
+    }
+    let mut children = node.get_child_elements();
+    children.reverse();
+    stack.extend(children);
+  }
+  marked
+}
+
+/// A phantom between two items of a list (`EdgePhantoms::between`): padding as before while the list is parsed, its
+/// neighbours marked `PHANTOMS_AFTER` (the item before) and `PHANTOMS_BEFORE` (after) with its index, so that once the
+/// parse is placed it is drawn where it stood (`MathParser::place_between_phantoms`; OXIDIZED_DESIGN_DIVERGENCES #1141).
+struct BetweenPhantom {
+  hint:        Node,
+  /// Its width, in points, in the padding `filter_hints` gave a neighbour: the one before, or after when that is an
+  /// opening fence (`padded_prev` false).
+  share:       f64,
+  padded_prev: bool,
+}
+
+/// The internal marks of a between-items phantom's neighbours (`BetweenPhantom`), removed once it is placed.
+const PHANTOMS_AFTER: &str = "_phantoms_after";
+const PHANTOMS_BEFORE: &str = "_phantoms_before";
 
 pub struct MathParser {
   grammar:                   ThinGrammar,
@@ -754,6 +915,8 @@ pub struct MathParser {
   in_phantom:                bool,
   /// The edge phantoms `parse_single` kept for `parse_rec` to put back beside the parsed item of a list that stays.
   kept_phantoms:             Option<(Vec<Node>, Vec<Node>)>,
+  /// The between-items phantoms of the list `parse_single` parsed, for `parse_rec` to draw once the result is placed.
+  between_phantoms:          Vec<BetweenPhantom>,
   // xnode: Option<Node>,
 }
 /// Perl `is_genuinely_unparsed` (MathParser.pm:997-1027): an unparsed fragment — an XMWrap or
@@ -872,6 +1035,7 @@ impl MathParser {
       unparsed: false,
       in_phantom: false,
       kept_phantoms: None,
+      between_phantoms: Vec::new(),
       // xnode: None,
     }
   }
@@ -1712,6 +1876,7 @@ impl MathParser {
         Some(mut result) => {
           *self.passed.entry_sym(tag).or_insert(0) += 1;
           let kept_phantoms = self.kept_phantoms.take();
+          let between = std::mem::take(&mut self.between_phantoms);
           if tag == pin!("ltx:XMath") || kept_phantoms.is_some() {
             // Replace the content of XMath (or of an XMArg keeping its edge phantoms) with parsed result. The `[N]`
             // progress markers count CONVERSION-wide, not per parser
@@ -1761,6 +1926,7 @@ impl MathParser {
                 anchor = phantom;
               }
             }
+            self.place_between_phantoms(between, &node, document)?;
           } else {
             // Replace the whole node for XMArg, XMWrap; preserve some attributes
             //ProgressStep() if ($$self{progress}++ % $MATHPARSE_PROGRESS_QUANTUM) == 0;
@@ -1825,6 +1991,7 @@ impl MathParser {
                 tref.set_attribute("idref", &nid)?;
               }
             }
+            self.place_between_phantoms(between, &result, document)?;
           }
           Ok(Some(result))
         },
@@ -2083,10 +2250,11 @@ impl MathParser {
     rule: &str,
   ) -> Result<Option<Node>> {
     // The phantoms at the list's edges are set aside, as its trailing punctuation is below, and come back beside the
-    // result (below); those between items stay spacing (`filter_hints`).
+    // result (below); those between items are spacing while the list is parsed, and drawn once it is placed
+    // (`parse_rec`, `place_between_phantoms`).
     let edges = EdgePhantoms::of(mathnode);
     if edges.is_empty() {
-      return self.parse_single_list(mathnode, document, rule, &[]);
+      return self.parse_single_list(mathnode, document, rule, &[], &[]);
     }
     for phantom in edges.leading.iter().chain(&edges.trailing) {
       self.parse_phantom(phantom, document)?;
@@ -2097,11 +2265,20 @@ impl MathParser {
       .chain(&edges.trailing)
       .cloned()
       .collect();
-    let Some(result) = self.parse_single_list(mathnode, document, rule, &aside)? else {
+    let kept: Vec<Node> = edges
+      .between
+      .iter()
+      .map(|phantom| phantom.hint.clone())
+      .collect();
+    let Some(result) = self.parse_single_list(mathnode, document, rule, &aside, &kept)? else {
       edges.fold_into_padding(mathnode);
       return Ok(None);
     };
-    let EdgePhantoms { leading, trailing, .. } = edges;
+    let EdgePhantoms { leading, trailing, between, .. } = edges;
+    self.between_phantoms = between;
+    if leading.is_empty() && trailing.is_empty() {
+      return Ok(Some(result));
+    }
     // A slot holding only phantoms: absent content, the phantoms its presentation (`\sqrt{\phantom{x}}`).
     if (leading.is_empty() || trailing.is_empty())
       && is_absent(&result)
@@ -2134,8 +2311,8 @@ impl MathParser {
 
   /// A phantom's invisible argument, given the kludge's structure where it holds several items (`in_phantom`); one item
   /// is itself. It neither warns nor marks the formula unparsed (as an XMWrap's, Perl MathParser.pm:387 STRICT = 0).
-  /// Only an edge phantom's: one between items is dropped (`filter_hints`), and its parse's ids with it would orphan the
-  /// formula's references (tests/math/sampler.tex `+\phantom{g(x)}+`).
+  /// Only a phantom drawn: one between items is parsed once placed, as one dropped (`filter_hints`) would take its
+  /// parse's ids with it and orphan the formula's references (tests/math/sampler.tex `+\phantom{g(x)}+`).
   fn parse_phantom(&mut self, phantom: &Node, document: &mut Document) -> Result<()> {
     let outer_strict = std::mem::replace(&mut self.strict, false);
     let outer_unparsed = self.unparsed;
@@ -2147,16 +2324,123 @@ impl MathParser {
     parsed
   }
 
-  /// `parse_single` on a list whose edge phantoms are set `aside` (`filter_hints_beside`).
+  /// Draws the between-items phantoms where they stood, once the list's parse is placed under `root`: beside the item
+  /// before (or else after) them in a row that presentation draws (an XMWrap, an XMArg), or with that item in an XMArg
+  /// when it is an operand of an application, which content, OpenMath and text read as the item (`item_beside_phantoms`).
+  /// The phantom's width leaves its neighbour's padding. Without such a place (both neighbours operators,
+  /// `f(x)+\phantom{g(x)}+h(x)`), it stays that padding.
+  fn place_between_phantoms(
+    &mut self,
+    between: Vec<BetweenPhantom>,
+    root: &Node,
+    document: &mut Document,
+  ) -> Result<()> {
+    if between.is_empty() {
+      return Ok(());
+    }
+    let mut after: Vec<Option<Node>> = vec![None; between.len()];
+    let mut before: Vec<Option<Node>> = vec![None; between.len()];
+    for mut node in marked_neighbours(root) {
+      for (mark, slots) in [(PHANTOMS_AFTER, &mut after), (PHANTOMS_BEFORE, &mut before)] {
+        if let Some(marks) = node.get_attribute(mark) {
+          for index in marks
+            .split(' ')
+            .filter_map(|index| index.parse::<usize>().ok())
+          {
+            if let Some(slot @ None) = slots.get_mut(index) {
+              *slot = Some(node.clone());
+            }
+          }
+          let _ = node.remove_attribute(mark);
+        }
+      }
+    }
+    // The last phantom drawn after an item, which the next one after it follows.
+    let mut drawn_after: Vec<(Node, Node)> = Vec::new();
+    for (index, phantom) in between.into_iter().enumerate() {
+      let BetweenPhantom { mut hint, share, padded_prev } = phantom;
+      let host = [(&after[index], true), (&before[index], false)]
+        .into_iter()
+        .find_map(|(item, is_prev)| {
+          let item = item.as_ref()?;
+          Some((item.clone(), is_prev, phantom_place(item, is_prev)?))
+        });
+      let Some((mut item, is_prev, place)) = host else {
+        if !hint.has_attribute_ns("id", XML_NS) {
+          crate::data::defer_discard(hint);
+        }
+        continue;
+      };
+      // Its width leaves the padding of the neighbour that took it; one the parse rebuilt (a script, whose padding its
+      // application takes: `\sum_i\phantom{x}b`) is the item beside where the phantom is drawn.
+      let (padded, side) = if padded_prev {
+        (&after[index], "rpadding")
+      } else {
+        (&before[index], "lpadding")
+      };
+      let padded = padded.clone().or_else(|| match (padded_prev, is_prev) {
+        (true, false) => item.get_prev_element_sibling(),
+        (false, true) => item.get_next_element_sibling(),
+        _ => None,
+      });
+      if share != 0.0
+        && let Some(mut padded) = padded
+        && let Some(padding) = padded.get_attribute(side)
+      {
+        let left = get_xmhint_spacing(&padding) - share;
+        if left.abs() < 0.05 {
+          let _ = padded.remove_attribute(side);
+        } else if left > 0.0 {
+          let _ = padded.set_attribute(side, &format!("{left:.1}pt"));
+        }
+      }
+      if place == PhantomPlace::Wrap {
+        let mut parent = item.get_parent().expect("an argument has its application");
+        let mut arg = document.open_element_at(&mut parent, "ltx:XMArg", None, None)?;
+        document.close_element_at(&mut arg)?;
+        arg.unlink();
+        item.add_prev_sibling(&mut arg).ok();
+        item.unlink();
+        arg.add_child(&mut item).ok();
+      }
+      // The padding left on the phantom's side moves to it, which then faces that neighbour: MathML spaces only the
+      // items of a row it walks, an XMArg's row unwrapped into its parent's (`a\,\phantom{x}b`, `\left(x\,\vphantom{\int}\right)`).
+      let (mut facing, side) = if is_prev {
+        let anchor = drawn_after
+          .iter()
+          .find(|(drawn, _)| *drawn == item)
+          .map_or_else(|| item.clone(), |(_, last)| last.clone());
+        (anchor, "rpadding")
+      } else {
+        (item.clone(), "lpadding")
+      };
+      if let Some(padding) = facing.get_attribute(side) {
+        let _ = facing.remove_attribute(side);
+        let _ = hint.set_attribute(side, &padding);
+      }
+      if is_prev {
+        facing.add_next_sibling(&mut hint).ok();
+        drawn_after.retain(|(drawn, _)| *drawn != item);
+        drawn_after.push((item, hint.clone()));
+      } else {
+        facing.add_prev_sibling(&mut hint).ok();
+      }
+      self.parse_phantom(&hint, document)?;
+    }
+    Ok(())
+  }
+
+  /// `parse_single` on a list whose edge phantoms are set `aside` and between-items phantoms `kept` (`filter_hints_beside`).
   fn parse_single_list(
     &mut self,
     mathnode: &mut Node,
     document: &mut Document,
     rule: &str,
     aside: &[Node],
+    kept: &[Node],
   ) -> Result<Option<Node>> {
     let mut idx = 0;
-    let mut content_nodes = filter_hints_beside(mathnode.get_child_nodes(), aside);
+    let mut content_nodes = filter_hints_beside(mathnode.get_child_nodes(), aside, kept);
     let expectation_operators = expectation_operators(&content_nodes, document);
 
     // Extract trailing PUNCT/PERIOD nodes if rule ends with ',' (Perl: $rule =~ s/,$// )

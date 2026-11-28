@@ -9,6 +9,18 @@ top of its group.
 
 ### Unreleased
 
+  - **A math phantom between two items is drawn where it stands.** `\left(\vphantom{\int}x\right)` now draws the strut
+    beside x, so the fences grow to an integral's height, and `a\vphantom{\frac12}b`, `a+\phantom{xyz}b` or
+    `\sqrt{a\phantom{x}b}` keep the phantom's box (`<mpadded width="0pt"><mphantom>…`, `<mphantom>`) where its width
+    was padding before, as in Perl: in a fence's row beside its neighbour, beside an operand in an `<mrow>` (an
+    `<XMArg>` the content MathML, OpenMath and `text=` read as the operand). Between two operators, before an opening
+    parenthesis, and in a formula that fails to parse it stays the padding it was. A phantom of a lone operator
+    (`\vphantom{\int}`, `\phantom{=}`, `\mathstrut`), at an edge too, gives that operator no spacing and no stretch, as
+    TeX's box of it, where browsers spaced it around the phantom's zero width. OXIDIZED_DESIGN_DIVERGENCES #1141; guards
+    `perfect_kernel_batchphantom::{phantom_between_items_in_a_row_is_its_sibling,
+    phantom_beside_an_operand_joins_it_in_an_xmarg, phantom_of_a_lone_operator_is_unspaced,
+    phantom_without_a_place_stays_padding}`.
+
   - **The lipics binding honours `thm-restate` only where the class declares it.** lipics-v2021 declares it, and
     lipics-v2019 from v2.2 (2019/07/19) on; v2.0 ignores it, so the binding now reads the paper's copy (without one, it
     honours the option as the document asks): under `autoref` v2.0's theorem siblings stay aliascnt aliases of

@@ -1636,10 +1636,14 @@ fn pmml_hint(doc: &PostDocument, node: &Node) -> NodeData {
 /// height and depth, `\vphantom` the width, through `<mpadded>` (§3.3.6).
 fn pmml_phantom(doc: &PostDocument, node: &Node) -> NodeData {
   let content: Vec<NodeData> = element_children_iter(node).map(|c| pmml(doc, &c)).collect();
+  let mut content = pmml_row(content);
+  if is_embellished_operator(&content) {
+    quiet_phantom_operator(&mut content);
+  }
   let phantom = NodeData::Element {
     tag:        "m:mphantom".to_string(),
     attributes: None,
-    children:   vec![pmml_row(content)],
+    children:   vec![content],
   };
   // With a unit: the XSLT's styling of a size reads its unit (LaTeXML-common.xsl `f:adddim` knows pt and px; a bare `0` gave NaN).
   let zero = || "0pt".to_string();
@@ -1655,6 +1659,37 @@ fn pmml_phantom(doc: &PostDocument, node: &Node) -> NodeData {
     tag:        "m:mpadded".to_string(),
     attributes: Some(padded),
     children:   vec![phantom],
+  }
+}
+
+/// The core `mo` of a phantom's lone operator: a phantom of it is an embellished operator (MathML Core §3.2.4), which the
+/// row around it spaces by the `mo`'s `lspace`/`rspace` and, a fence, stretches; TeX's box of it is an Ord, unspaced and
+/// of its own size (`a\vphantom{=}b`, `\sqrt{\vphantom{\int}x}`, `\left(\mathstrut\frac12\right)`). A sized delimiter
+/// (`minsize`/`maxsize`) keeps its stretch, which they fix.
+fn quiet_phantom_operator(node: &mut NodeData) {
+  let text = get_node_text(node);
+  let NodeData::Element { tag, attributes, children } = node else {
+    return;
+  };
+  if is_embellisher_tag(tag) {
+    if let Some(base) = children.first_mut() {
+      quiet_phantom_operator(base);
+    }
+    return;
+  }
+  if tag != "m:mo" {
+    return;
+  }
+  let attrs = attributes.get_or_insert_with(HashMap::default);
+  attrs.insert("lspace".to_string(), "0em".to_string());
+  attrs.insert("rspace".to_string(), "0em".to_string());
+  let role = attrs.get("_role").map_or("ATOM", String::as_str);
+  let stretchy = match attrs.get("stretchy").map(String::as_str) {
+    Some(stretchy) => stretchy == "true",
+    None => operator_dictionary::opdict_lookup(&text, role).stretchy,
+  };
+  if stretchy && !attrs.contains_key("maxsize") {
+    attrs.insert("stretchy".to_string(), "false".to_string());
   }
 }
 

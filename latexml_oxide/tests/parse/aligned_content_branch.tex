@@ -22,7 +22,8 @@
 %          `lpadding="-1.7pt"` on the gathered x and y; `formulae@(a, b)` for the gathered `a.\ b` (the
 %          separator read through its XMRef, 57ag; `a@.@b` before)
 % expect:  0 errors, 0 warnings; absolute-value@(y), floor@(x), set@(a, b), open-closed-interval@(a, b),
-%          formulae@(a = b, c = d) in the gathered row as inline, x * y, x and y at lpadding -1.7pt
+%          formulae@(a = b, c = d) in the gathered row as inline, x * y (the \hphantom drawn beside x in an XMArg,
+%          OXIDIZED_DESIGN_DIVERGENCES #1141; was x's rpadding 40.6pt), x and y at lpadding -1.7pt
 % Perl amsmath.sty.ltxml rearrangeAMSSplit :372-381 (createXMRefs, Package.pm:1544-1561); Fence reads through
 % realizeXMNode (MathParser.pm:1398-1402); filter_hints MathParser.pm:443, :466, :482-483, t/ams/mathtools S8.Ex62.
 % Perl reads the XMRef's own role for `,\quad` (KNOWN_PERL_ERRORS #365); here the realized role (OXIDIZED_DESIGN #349).

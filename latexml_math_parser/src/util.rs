@@ -2365,12 +2365,13 @@ const LEFT_DELIMITER: &str = "_left_delimiter";
 /// gathered/split row's content branch the nodes are XMRefs, and Perl's `,\quad` there became
 /// two punctuations, leaving the formula unparsed (KNOWN_PERL_ERRORS #365, OXIDIZED_DESIGN
 /// #349; golden tests/parse/aligned_content_branch.tex#content_branch_reads_its_delimiters).
-pub fn filter_hints(nodes: Vec<Node>) -> Vec<Node> { filter_hints_beside(nodes, &[]) }
+pub fn filter_hints(nodes: Vec<Node>) -> Vec<Node> { filter_hints_beside(nodes, &[], &[]) }
 
 /// [`filter_hints`] with the phantoms set `aside` (a list's edge phantoms, kept as boxes in its presentation;
 /// OXIDIZED_DESIGN_DIVERGENCES #1141): unlinked, not freed, and of no width, but still a phantom where they stand, so a
-/// `\quad` beside one stays padding, never a PUNCT (`a\quad\phantom{x}`, as before the phantom kept its box).
-pub(crate) fn filter_hints_beside(nodes: Vec<Node>, aside: &[Node]) -> Vec<Node> {
+/// `\quad` beside one stays padding, never a PUNCT (`a\quad\phantom{x}`, as before the phantom kept its box). The
+/// `kept` hints (the phantoms between items, which the parser may yet draw) pad as any, but are not freed.
+pub(crate) fn filter_hints_beside(nodes: Vec<Node>, aside: &[Node], kept: &[Node]) -> Vec<Node> {
   const HINT_PUNCT_THRESHOLD: f64 = 10.0;
   let mut prefiltered: Vec<Node> = Vec::new();
   // Perl's `$prev`: the last kept node that is not an APPLYOP.
@@ -2511,7 +2512,10 @@ pub(crate) fn filter_hints_beside(nodes: Vec<Node>, aside: &[Node]) -> Vec<Node>
   // A hint that did not become a PUNCT is garbage (Perl drops it with the replaced children); unlinked, it leaked. One
   // with an `xml:id` may be named by an XMRef (Perl MathParser.pm:453-457), so it is not freed.
   for (hint, reused) in hints {
-    if !reused && !hint.has_attribute_ns("id", latexml_core::common::xml::XML_NS) {
+    if !reused
+      && !kept.contains(&hint)
+      && !hint.has_attribute_ns("id", latexml_core::common::xml::XML_NS)
+    {
       crate::data::defer_discard(hint);
     }
   }

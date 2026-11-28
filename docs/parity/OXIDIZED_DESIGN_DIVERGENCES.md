@@ -24734,7 +24734,7 @@ LaTeXML-math.rnc/.rng and LaTeXML.model). `parse_single` sets aside the phantoms
 its last, as it does trailing punctuation (`filter_hints_beside`: of no width, still a phantom, so a `\quad` beside one
 stays padding, never a PUNCT), gives an argument of several items the kludge's structure, not the grammar's
 (`in_phantom`; an invisible box's structure only spaces it; it neither warns nor marks the formula unparsed; a phantom
-between items is never parsed, its ids would orphan the formula's references, tests/math/sampler.tex
+between items is parsed only once drawn, as a dropped one's ids would orphan the formula's references, tests/math/sampler.tex
 `+\phantom{g(x)}+`) and puts them back where they stood: a list that stays, the `XMath` or a slot's `XMArg` (which
 the parse otherwise replaces by its item), holds the hints beside its one parsed item (`<XMArg>a<XMHint>x</XMHint></XMArg>`,
 `document::item_beside_phantoms`); content MathML, OpenMath, `text=` and a parent's grammar (a script's argument is
@@ -24756,15 +24756,36 @@ and text mode (`ltx_phantom`) are unchanged. **Cost** (instructions:u, best of 3
 +0.23 % / +0.43 %, 1806.07769 (no phantom) +0.02 % / +0.05 %, quant-ph0001103 +0.85 % / +1.21 %: its 46 script phantoms
 (`\hus`, `x_{\mathrm H\vphantom{\overline{\mathrm H}}}`) cost ≈1.0M each in XML (the argument's XML and its copies)
 and ≈1.1M more in HTML, which is the post-processing of the six MathML nodes the phantom draws, as any formula's.
-**Residual**: a phantom between two items stays their spacing, as in Perl: `a\phantom{x}b`'s width is right, but a
-`\vphantom` there (`\left(\vphantom{\int}x\right)`, `a\vphantom{\frac12}b`) adds no height (catalog repro
-math-phantom/phantom_between_items_keeps_only_its_width). **Why**: witness 2603.21852 (EML.tex:63 `$\sqrt{\phantom{x}}$`,
+**Between items** (PHANTOMMID, DG ruling 2026-11-28): a phantom between two items is padding while its list is
+parsed, as in Perl (`filter_hints`; the grammar reads the same stream), its neighbours marked (`EdgePhantoms::between`);
+once the parse is placed, `place_between_phantoms` draws it where it stood: beside the item before it, or else after it,
+as a sibling in a row presentation draws (a fence's XMWrap, an XMArg, the XMath: `\left(\vphantom{\int}x\right)`'s
+fences grow to the strut), or, beside an operand of an application, with it in an `<XMArg>item, phantom</XMArg>`
+(`a\vphantom{\frac12}b`, `a+\phantom{xyz}b`), which content MathML, OpenMath, `text=` and the unparsed check read as the
+item (`item_beside_phantoms`); no XMDual, no existing id moved. Its width leaves the padding of the neighbour that took
+it (a script's, which its application takes, the item beside it), and padding left on its side moves to the phantom,
+which then faces that neighbour (`a\,\phantom{x}b`: MathML spaces the items of a row it walks, an XMArg's row unwrapped).
+Never in an XMDual's content branch, beside an application's head, or outside an operator that opens or closes its row,
+whose form (MathML Core §3.2.4.2) it would change (`f\vphantom{X}(x)`); with no place it stays that padding, unparsed.
+A phantom of a lone operator is an embellished operator (Core §3.2.4), which browsers space by the operator's
+`lspace`/`rspace` around its zero width (Chrome 158, Firefox 158: `a\vphantom{=}b` +11.1px, `(\vphantom{\int}x)`
++6.7px) and Firefox stretched to a fence (`\mathstrut`); TeX's box of it is an Ord. Its core `<mo>` takes
+`lspace="0em" rspace="0em"` and, stretchy, `stretchy="false"` (a `minsize`/`maxsize` delimiter keeps its fixed stretch),
+at an edge too (`\phantom{-}1`, `\sqrt{\vphantom{\int}x}`; `quiet_phantom_operator`). **Cost** (instructions:u, best of
+3 vs INT081FI, XML / HTML): quant-ph0001103 +0.09 % / +0.13 % (its bra-ket `\left\langle x\vphantom{\psi}\,\right|`
+drawn), math0001084 +0.07 % / +0.12 %, 1806.07769 (no phantom) -0.00 % / +0.07 %.
+**Residual**: two operators around a phantom keep today's reading (`f(x)+\phantom{g(x)}+h(x)`; an absent-operand dual
+needs a lexing change), and a formula that fails to parse keeps its phantoms as padding (`\left.\vphantom{\frac{a}{b}}\right|_{0}`
+is unparsed with or without it). **Why**: witness 2603.21852 (EML.tex:63 `$\sqrt{\phantom{x}}$`,
 an x-wide empty radical). **Guards** `perfect_kernel_batchphantom::{phantom_alone_in_a_slot_is_its_presentation,
 phantom_at_a_list_edge_keeps_its_place, phantom_alone_is_a_formula, phantom_is_presentation_only_in_the_core,
 phantom_beside_a_quad_is_padding, phantom_of_several_items_is_kludged, mathstrut_is_a_vphantom_of_a_parenthesis,
-wrapped_item_beside_a_phantom_keeps_its_role}` (repros math-phantom/phantom_is_a_box_of_its_content, control twin
+wrapped_item_beside_a_phantom_keeps_its_role, phantom_between_items_in_a_row_is_its_sibling,
+phantom_beside_an_operand_joins_it_in_an_xmarg, phantom_of_a_lone_operator_is_unspaced,
+phantom_without_a_place_stays_padding}` (repros math-phantom/phantom_is_a_box_of_its_content, control twin
 phantom_is_a_box_of_its_content_control, phantom_beside_a_quad_is_padding, mathstrut_is_a_vphantom_of_a_parenthesis,
-wrapped_item_beside_a_phantom_keeps_its_role).
+wrapped_item_beside_a_phantom_keeps_its_role, phantom_between_items_is_drawn_where_it_stands), golden
+tests/parse/aligned_content_branch.tex (`x\hphantom{abcdefgh}y`).
 
 ### 1142. The format's own modules are read from the format's tree, not a paper's copy (LTXOWN)
 
