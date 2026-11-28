@@ -3306,7 +3306,10 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // (CRASH397B +1: `catcode_of` reads `BIB_DATA_LITERALS` by catcode, as the mouth's other catcode reads do)
   // (ENCURL +2: a C1 byte of a byte-decoded line under [utf8] reads as other, a catcode decision on the character, OD #481)
   // (ATNOTE +1: `initialize`'s ` w/@ other` note reads `@`'s catcode, a catcode read and no spelling; issue #1024)
-  ("latexml_core/src/mouth.rs", 50),
+  // (SBX419B +1: `caret_utf8_sequence` asks whether utf8.def's own octet reader `\UTFviii@two@octets` is defined, the
+  // utf8-input gate the dump leaves (it drops `INPUT_ENCODING` and the `*_loaded` flags); a meaning read of the kernel's
+  // macro, no decision on a spelling the author wrote)
+  ("latexml_core/src/mouth.rs", 51),
   ("latexml_core/src/parameter.rs", 34),
   ("latexml_core/src/rewrite/declare.rs", 7),
   // (PRESBX +2: `note_redefined` records the file whose load made a refused definition, `\@currname.\@currext`, as
