@@ -2725,3 +2725,45 @@ Verbatim from `docs/SYNC_STATUS.md` row R when it became the post-merge worklist
     Error, the sites were byte-identical (84 files) and no spill or handoff file was left. Re-run the workflow on
     every later RC. The fleet stays the default on every platform. Residual, unchanged: macOS has no RSS reading, so
     a worker's watchdog memory share is not enforced there; 0
+- Lifted out of row R on 2026-11-28 (row R hygiene after int landed on main; done, or folded into the row named), verbatim:
+  - INTFATALREG — two int-only defects in how a digestion Fatal is caught and salvaged (bisected 2026-11-27 with the staged INT081
+    binaries). (A) CYCLEWIN `604b59a6457`'s register-value salt hides a runaway whose counter moves, which the old 9-box window
+    caught as a cycle Fatal: the conversion now runs to the deadline and keeps nothing (0805.0686, 0808.1477, 1812.11491,
+    math0609583: Paul Taylor's inline diagram macros, `\reformatmatrix`'s `\setbox…\lastbox` loop; Perl loops too, pdflatex is
+    clean). (B) its window 10 → 32 reads a pgfplots table's repeated rows inside a box as a cycle (2210.07754, a false Fatal; Perl
+    and pdflatex clean). (A) and (B) FIXED by CYCLEPERSIST: a period Fatals only once it has held (OD #538; guards
+    `perfect_kernel_batchcyclepersist::{a_runaway_counter_loop_of_boxes_is_a_cycle_fatal, a_finite_twelve_box_counter_loop_is_no_cycle,
+    a_plot_of_repeated_rows_is_no_cycle}` and the ignored RED `a_long_finite_two_box_counter_loop_is_no_cycle_red`; leftovers
+    CYCLEPERSIST-RESIDUAL). (C) DIGFATALCLOSE `e064b7f3dca`'s math-cell closer in `digest_alignment_body`
+    (`tex_tables.rs` ~:1200-1218) reads `alignmentStartColumn`/`IN_MATH` at salvage time from the innermost cell's frame (Perl
+    reads them at the cell's own end, `TeX_Tables.pool.ltxml:471`, `Alignment.pm:252`), and a missing column returns an empty
+    success, so the cell and everything spliced into it vanish with no diagnostic (2508.07005, 1903.08357, 2512.02946, 2308.08362,
+    2003.09520, 2605.27225, 2604.12070; repro `\begin{tabular}{l} outer words \begin{tabular}{lll} a & b & Beta words \lxmbf`: the
+    pre-DIGFATALCLOSE binary keeps both phrases, int neither). (C) FIXED by DIGCELLCOL: a salvaged cell reads its own
+    `Alignment::{cell_start_column, cell_in_math}`, and a cell with no column is kept (OD #251; guard rows in
+    `fatal_salvages_partial_document::a_digestion_fatal_closes_each_unfinished_construct`). Open: the block content such a cell
+    hands back inside a formula: FIXED by HANDBACKBLOCK (leftovers FATALSALVAGE-HANDBACK-B); 2508.07005's own cause was a
+    non-robust `\substack` in an `\xymatrix` cell, FIXED by SUBSTACKROBUST (KNOWN_PERL_ERRORS #1351).
+    - EOFPUTBACK (`b5719f2c5bc`, Perl's put-back) turns `Fatal:Mouth:EoF … Until:` with no content into `Error:expected:Until:`
+      with the content kept (hep-th9308151, 2012.04400, math0404023, 0811.2708, 2206.12726, math0312174, 2302.01695, 2001.01619,
+      1906.11114, chao-dyn9912038, math9201259, 1404.5770; 1805.11392, cond-mat9709326, 1602.06861 and 1709.05045 then reach
+      TooManyErrors(100) with their text kept): a gain, recorded here so an A/B tally does not count it as worse; 5
+  - ICONFONTS — (ccicons + manfnt DONE on int 2026-11-27, see ICONFONTS-RESIDUAL) icon fonts read through OT1 print wrong glyphs (DINGBAT now warns; Perl the same with `--includestyles`, an
+    error without): ccicons `\ccby` → "Γ Δ" (2602.07369; map from `ccicons-u.enc` to the Unicode 13 CC symbols 🅭 🅯 🄎 ⊜ 🄏 🅮 🄍);
+    manfnt `\dbend` → "¨" on the NFSS path (`U/manual`) and dropped silently on the plain `\font\x=manfnt` path (encoding
+    `manfnt`, `font.rs:155`; 1012.0265, 2008.09297, 2410.22549, 2004.07097, 2105.09724) — one map from `manfnt.mf` under both
+    names (bends → ☡ U+2621). EASY/LOW, one batch (~100 + ~500 arXiv). Deferred: academicons (`\aiOrcid` → "˙"; 1/30k prints an
+    icon; a binding mapping orcid to `\lx@orcidlogo`), 2505.06393's shipped XeLaTeX academicons losing an `\href` iD in `\affil`;
+    eulerpx `\sum` → "X" (2501.18458, RED `fonts-nfss/eulerpx_sum_reads_as_its_slot_letter_red`, ~480); arabtex utf8 prints Arabic
+    reversed (2310.14819, RED `package-bindings/arabtex_utf8_keeps_logical_order_red`); the DINGBAT Warning does not check a
+    per-family `{enc}_{family}_fontmap` (sect13.rs ~:2624; no family hits it today); 3
+  - ISSUE716 — issue #716 (RFC): a `.rhai` binding API consistency pass before stabilization. Check what the Rhai
+    faithfulness rounds (#829, #906, #914) already covered, then close or narrow it; 1
+  - GFXTEMPS (post-0.8.0) — a SIGKILLed render worker leaves its pid-tagged `.…tmp.<pid>.…` staging files in a
+    directory output (the cache's `STALE_TMP_AGE` sweep reclaims the cache's; zips skip dotfiles): the parent could
+    sweep a dead worker's temps after abandoning the fleet. Also ImageMagick's PNG `date:*` chunks make raster bytes
+    differ run to run; 1
+  - FMTCACHE-PRUNE (post-0.8.0) — the per-user format cache (`~/.cache/latexml-oxide/formats/<version>-<executable>-
+    <tree>/`, ~4 MB an entry, OXIDIZED_DESIGN_DIVERGENCES #449) is never pruned: a developer host holds 1,843 entries
+    (7 GB; earlier 6.6 GB in 1,734; `latexml_oxide/src/format_dumps.rs` ~:281-315; the fleet's dumps match its tree, so it does not use them). Drop entries whose executable hash no longer exists, or keep the newest few per tree, or document a cleanup (FMTCACHE folded in 2026-11-23); 1
+  - CMTLEN — comment length: 4.8k lines of latexml_core sit in 6+-line comment blocks (BM's "short comments"); the narrative to OD entries, every witness id kept (`2026-11-13_CORE0_report.md`); 2
