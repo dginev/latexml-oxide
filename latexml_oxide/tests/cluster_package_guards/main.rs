@@ -426,6 +426,7 @@ mod perfect_kernel_batchabsname;
 mod perfect_kernel_batchacmteaser;
 mod perfect_kernel_batchalgo397;
 mod perfect_kernel_batchamsppt;
+mod perfect_kernel_batchamspptmat;
 /// ARYDSHLN: arydshln's dashed rules are each border side's, drawn dashed in the HTML (upstream PR 2889); OD #1025.
 mod perfect_kernel_batcharydshln;
 mod perfect_kernel_batchaut1;

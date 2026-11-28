@@ -25899,3 +25899,20 @@ in a `doi` that TeX never reads raised `Error:latex` (2606.13031; pdflatex + bib
 from "an Error wherever TeX or Perl errs": neither does here.
 **Guard** `06_cluster_bibliography::bib_control_characters_in_identifiers_are_dropped` (fixture
 `tests/cluster_regressions/bib_ctl_identifiers.{tex,bib}`: U+0002, U+0096 in a doi and a url, U+000C, U+007F in a doi and a url).
+
+### 1178. An AMS-TeX document read as LaTeX loads the LaTeX pool before the AmSTeX pool (Perl: no LaTeX pool)
+
+**Rule**: when the converter reads a document as LaTeX (`converter.rs` `compile_route`: amsppt's `\documentstyle`
+counts) and the LaTeX pool is not yet loaded, the AmSTeX pool loads it first (`latexml_engine/src/amstex.rs`, the
+pool's start). A plain AMS-TeX document (`\input amstex`, no `\documentstyle`) loads none.
+**Perl behavior**: `\documentstyle{amsppt}` loads the AmSTeX pool alone (TeX.pool.ltxml:60-65), which loads amsmath and
+amsfonts (AmSTeX.pool.ltxml:217-222) and never LaTeX.
+**TeX source**: TL amstex.ini is plain.tex + amstex.tex; amstex.tex:512-552's `\matrix … \endmatrix`, `\pmatrix`,
+`\cases` are the document's, never latex.ltx:15632-15638's `\matrix{…}`.
+**Why**: on the LaTeX route the pool loads anyway (the amsfonts binding's `\DeclareSymbolFont`); loaded after amsmath,
+the latex dump (applied unconditionally) replaced the matrix family and AMS-TeX's `\documentstyle` (math0312174 without
+`--preload`: 27 Errors, 1 of 86 cells; 9 Errors, 86 cells after, the count with `--preload=ar5iv.sty`, whose LaTeX pool
+precedes `\input amstex` and whose output is unchanged). Reading amsppt plain instead raised Errors 192 → 319 (the
+`compile_route` comment). Witness 1409.5819 (a plain AMS-TeX document: unchanged).
+**Repro** `tools/perfect_kernel/repros/amstex/amsppt_matrix_without_preload.tex`.
+**Guard** `perfect_kernel_batchamspptmat::amsppt_matrix_without_preload`.
