@@ -15,13 +15,15 @@ top of its group.
     now the executable's SHA-256, computed once per file and remembered in the cache. A cache directory of another
     build or TeX tree unused for 30 days is removed (the three last used are kept, and one a running process holds is
     not touched); only a directory named as a cache key and holding nothing but the cache's own files is ever removed.
+    The cache's lock and stamp files are opened following no link and waiting on no FIFO.
     `LATEXML_FORMAT_CACHE` still places the cache. OXIDIZED_DESIGN_DIVERGENCES #449; guards
     `format_dumps::tests::{a_copied_binary_keeps_its_cache_key, builds_of_one_size_and_time_have_their_own_cache_keys,
     an_unreadable_executable_keeps_a_cache_key, latexml_format_cache_places_the_cache,
     only_cache_keys_name_cache_directories, caches_unused_for_a_month_are_pruned,
     only_the_caches_own_directories_are_pruned, a_locked_cache_is_not_pruned, a_cache_in_use_is_not_pruned,
     a_cache_whose_use_cannot_be_read_is_not_pruned,
-    an_unstamped_cache_read_lately_is_not_pruned, the_cache_is_pruned_once_a_day, links_in_the_base_are_not_followed}`.
+    an_unstamped_cache_read_lately_is_not_pruned, the_cache_is_pruned_once_a_day, links_in_the_base_are_not_followed,
+    fifos_and_links_in_the_cache_directory_are_not_opened, a_file_put_in_a_cache_being_pruned_stays}`.
 
   - **Figures convert in containers.** Where `latexml_oxide` is a container's entrypoint it runs as PID 1, and every
     image converter it started (mutool, pdftocairo, ImageMagick) exited at once with status 127, so each PDF or EPS

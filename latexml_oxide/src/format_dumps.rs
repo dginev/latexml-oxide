@@ -744,11 +744,7 @@ fn touch_if_stale(path: &Path) -> bool {
   if age(path).is_some_and(|age| age < STAMP_REFRESH) {
     return true;
   }
-  std::fs::OpenOptions::new()
-    .write(true)
-    .create(true)
-    .truncate(false)
-    .open(path)
+  open_to_lock(path, true)
     .and_then(|file| file.set_modified(std::time::SystemTime::now()))
     .is_ok()
 }
@@ -785,23 +781,19 @@ fn last_used(dir: &Path) -> Option<std::time::SystemTime> {
 /// Marks the cache directory `dir` used now, if it is this user's and its stamp is older than
 /// [`STAMP_REFRESH`]. Under a shared lock on `dir`'s `.lock`, which a pruner holds exclusively while
 /// it reads the stamp and removes the directory: so a directory is either removed before this
-/// process reads its dumps, which it then does not find, or stamped, and not removed.
+/// process reads its dumps, which it then does not find, or stamped, and not removed. A `.lock` it
+/// cannot open (a link, a FIFO) it stamps without: a pruner cannot open it either, and leaves `dir`.
 fn refresh_last_used(dir: &Path) {
   let stamp = dir.join(LAST_USED);
   if age(&stamp).is_some_and(|age| age < STAMP_REFRESH) || !trusted_dir(dir) {
     return;
   }
-  let Ok(lock) = std::fs::OpenOptions::new()
-    .write(true)
-    .create(true)
-    .truncate(false)
-    .open(dir.join(LOCK))
-  else {
-    return;
-  };
+  let lock = open_to_lock(&dir.join(LOCK), true);
   // Held exclusively by a pruner for an instant, or by a build into `dir`, which this waits for as
   // `lock_dir` does.
-  lock_shared_waiting(&lock);
+  if let Ok(lock) = &lock {
+    lock_shared_waiting(lock);
+  }
   if dir.is_dir() {
     touch_if_stale(&stamp);
   }
@@ -821,18 +813,14 @@ fn lock_shared_waiting(file: &std::fs::File) {
 
 /// Opens the cache directory `dir`'s [`IN_USE`] file and holds it shared ([`CACHE_IN_USE`] keeps
 /// it to the process's end): a process that keeps reading the directory's dumps is never pruned,
-/// whatever its stamp (a version before the stamp, or a clock gone wrong).
+/// whatever its stamp (a version before the stamp, or a clock gone wrong). One it cannot open (a
+/// link, a FIFO) it goes on without: a pruner cannot open it either, and leaves `dir`.
 fn hold_in_use(dir: &Path) -> Option<std::fs::File> {
   let path = dir.join(IN_USE);
   // A pruner may move the directory to the trash between the open and the lock: the lock is then
   // on the trashed file, and the directory, if made again, is opened afresh.
   for _ in 0..3 {
-    let file = std::fs::OpenOptions::new()
-      .write(true)
-      .create(true)
-      .truncate(false)
-      .open(&path)
-      .ok()?;
+    let file = open_to_lock(&path, true).ok()?;
     lock_shared_waiting(&file);
     if same_file(&file, &path) {
       return Some(file);
@@ -854,16 +842,25 @@ fn same_file(file: &std::fs::File, path: &Path) -> bool {
 #[cfg(not(unix))]
 fn same_file(_file: &std::fs::File, path: &Path) -> bool { path.is_file() }
 
-/// Opens the existing file at `path` to lock it, following no symbolic link and waiting on no FIFO.
-fn open_to_lock(path: &Path) -> std::io::Result<std::fs::File> {
+/// Opens the file at `path` to lock or stamp it, made if `create` and never truncated, following no
+/// symbolic link and waiting on no FIFO: anything but a regular file is an error.
+fn open_to_lock(path: &Path, create: bool) -> std::io::Result<std::fs::File> {
   let mut options = std::fs::OpenOptions::new();
-  options.write(true);
+  options.write(true).create(create).truncate(false);
   #[cfg(unix)]
   {
     use std::os::unix::fs::OpenOptionsExt;
     options.custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK);
   }
-  options.open(path)
+  let file = options.open(path)?;
+  if file.metadata()?.is_file() {
+    Ok(file)
+  } else {
+    Err(std::io::Error::other(format!(
+      "{} is not a regular file",
+      path.display()
+    )))
+  }
 }
 
 /// Removes, at most once per [`PRUNE_EVERY`], the cache directories of other builds or trees in
@@ -880,12 +877,7 @@ fn prune(base: &Path, current: &Path) {
   if private_dir(&binaries).is_err() {
     return;
   }
-  let Ok(lock) = std::fs::OpenOptions::new()
-    .write(true)
-    .create(true)
-    .truncate(false)
-    .open(binaries.join(PRUNE_LOCK))
-  else {
+  let Ok(lock) = open_to_lock(&binaries.join(PRUNE_LOCK), true) else {
     return;
   };
   if lock.try_lock().is_err()
@@ -992,14 +984,14 @@ fn remove_cache(
 ) {
   // Not created: opening a file the directory lacks would make it look new. A directory without an
   // `.inuse` has no process holding it (a version before it never makes one).
-  let Ok(lock) = open_to_lock(&dir.join(LOCK)) else {
+  let Ok(lock) = open_to_lock(&dir.join(LOCK), false) else {
     return;
   };
   if lock.try_lock().is_err() {
     return;
   }
   // Any other failure (no permission, a link) counts as held.
-  let in_use = match open_to_lock(&dir.join(IN_USE)) {
+  let in_use = match open_to_lock(&dir.join(IN_USE), false) {
     Ok(in_use) => Some(in_use),
     Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
     Err(_) => return,
@@ -1015,10 +1007,13 @@ fn remove_cache(
     .duration_since(std::time::UNIX_EPOCH)
     .map_or(0, |since| since.as_secs());
   let trash = base.join(format!("{TRASH}{removed}-{}-{name}", std::process::id()));
-  // (On Windows a directory a process has a file open in is not renamed; it stays.)
+  // (On Windows a directory a process has a file open in is not renamed; it stays.) Its contents are
+  // checked again in the trash: a file put in `dir` since the sweep looked stays, and the trash with it.
   if std::fs::rename(dir, &trash).is_ok() {
     drop((lock, in_use));
-    let _ = std::fs::remove_dir_all(&trash);
+    if holds_only_cache_files_or_nothing(&trash) {
+      let _ = std::fs::remove_dir_all(&trash);
+    }
   }
 }
 
@@ -1051,7 +1046,7 @@ fn failed_before(dir: &Path, kind: &str) -> Option<String> {
 
 /// Takes `dir`'s build lock, waiting up to [`LOCK_WAIT`] for a process building there.
 fn lock_dir(dir: &Path) -> Result<std::fs::File, String> {
-  let file = std::fs::File::create(dir.join(LOCK))
+  let file = open_to_lock(&dir.join(LOCK), true)
     .map_err(|e| format!("cannot lock {}: {e}", dir.display()))?;
   let deadline = Instant::now() + LOCK_WAIT;
   loop {
@@ -1734,6 +1729,112 @@ mod tests {
         .expect("stat the victim"),
       old,
       "the victim was touched"
+    );
+  }
+
+  /// A FIFO or a link planted as the cache directory's `.lock`, `.inuse` or `.last_used` neither
+  /// stops a conversion nor is followed: each is opened as the pruner opens it, a regular file or
+  /// nothing (issue 1023 re-review: a FIFO `.inuse` hung a conversion past `--timeout`; a linked
+  /// `.lock` was truncated by a build).
+  #[cfg(unix)]
+  #[test]
+  fn fifos_and_links_in_the_cache_directory_are_not_opened() {
+    let victims = tempfile::tempdir().expect("create tempdir");
+    let victim = victims.path().join("victim.txt");
+    std::fs::write(&victim, "precious").expect("write the victim");
+    let old = std::time::UNIX_EPOCH + Duration::from_secs(1);
+    set_mtime(&victim, old);
+    let dangling = victims.path().join("made.txt");
+    let fifo = |path: &Path| {
+      let made = std::process::Command::new("mkfifo").arg(path).status();
+      assert!(
+        made.is_ok_and(|status| status.success()),
+        "mkfifo {}",
+        path.display()
+      );
+    };
+    let link = |target: &Path, path: &Path| {
+      std::os::unix::fs::symlink(target, path).expect("plant the link");
+    };
+    type Plant<'a> = &'a dyn Fn(&Path);
+    let plants: [(&str, Plant); 3] = [
+      ("FIFOs", &|dir| {
+        fifo(&dir.join(LOCK));
+        fifo(&dir.join(IN_USE));
+      }),
+      ("links", &|dir| {
+        link(&victim, &dir.join(LOCK));
+        link(&victim, &dir.join(IN_USE));
+        link(&victim, &dir.join(LAST_USED));
+      }),
+      ("dangling links", &|dir| {
+        link(&dangling, &dir.join(LOCK));
+        link(&dangling, &dir.join(IN_USE));
+      }),
+    ];
+    for (what, plant) in plants {
+      let base = tempfile::tempdir().expect("create tempdir");
+      let dir = cache(base.path(), &key("0.8.1", 1), None);
+      std::fs::remove_file(dir.join(LOCK)).expect("remove the lock");
+      plant(&dir);
+      let (done, finished) = std::sync::mpsc::channel();
+      let in_thread = dir.clone();
+      std::thread::spawn(move || {
+        refresh_last_used(&in_thread);
+        let held = hold_in_use(&in_thread).is_some();
+        let locked = lock_dir(&in_thread).is_ok();
+        let _ = done.send((held, locked));
+      });
+      let (held, locked) = finished
+        .recv_timeout(Duration::from_secs(20))
+        .unwrap_or_else(|_| panic!("{what}: a lock or stamp file was waited on"));
+      assert!(!held && !locked, "{what}: a file not regular was locked");
+      assert_eq!(
+        std::fs::read_to_string(&victim).expect("read the victim"),
+        "precious",
+        "{what}"
+      );
+      assert_eq!(
+        std::fs::metadata(&victim)
+          .and_then(|meta| meta.modified())
+          .expect("stat the victim"),
+        old,
+        "{what}: the victim was touched"
+      );
+      assert!(!dangling.exists(), "{what}: a dangling link was followed");
+    }
+  }
+
+  /// A file put in a cache directory after the sweep found it holding only the cache's files stays,
+  /// and the trash with it: the trash is checked again before it is removed (re-review nit).
+  #[test]
+  fn a_file_put_in_a_cache_being_pruned_stays() {
+    let base = tempfile::tempdir().expect("create tempdir");
+    let base = base.path();
+    let current = cache(base, &key("0.8.1", 1), None);
+    let name = key("0.7.6", 1);
+    let old = cache(base, &name, Some(60));
+    assert!(holds_only_cache_files(&old));
+    let now = std::time::SystemTime::now();
+    // Under the pruner's locks, just before the rename.
+    remove_cache(base, &old, &name, now, |dir| {
+      std::fs::write(dir.join("thesis.txt"), "a thesis").is_ok()
+    });
+    let trash: Vec<PathBuf> = std::fs::read_dir(base)
+      .expect("read the base")
+      .flatten()
+      .filter(|entry| entry.file_name().to_string_lossy().starts_with(TRASH))
+      .map(|entry| entry.path())
+      .collect();
+    assert_eq!(
+      trash.len(),
+      1,
+      "the trash holding the user's file was removed"
+    );
+    sweep(base, &current, now + TRASH_LAPSE * 2);
+    assert_eq!(
+      std::fs::read_to_string(trash[0].join("thesis.txt")).expect("read the user's file"),
+      "a thesis"
     );
   }
 }
