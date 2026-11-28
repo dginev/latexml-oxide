@@ -1177,7 +1177,11 @@ jobs:
   containers:
     name: Container images ${{ github.ref_name }}
     needs: [prepare, release]
-    if: ${{ !contains(github.ref_name, '-') }}
+    # `!cancelled()` and the explicit result are load-bearing: an `if:` that calls no status function is wrapped in
+    # an implicit `success()`, which is false once ANY ancestor was skipped, transitively — and a final that reuses
+    # its RC skips `ci` and `windows-ci` (`skip_tests`), so 0.8.0's `release` succeeded and this job was skipped,
+    # with no image built and no failure shown.
+    if: ${{ !cancelled() && needs.release.result == 'success' && !contains(github.ref_name, '-') }}
     # The workflow-level grant is `contents: write`; pushing to GHCR additionally
     # needs `packages: write`, and a called workflow cannot escalate past what the
     # calling job hands it — so it must be granted right here.

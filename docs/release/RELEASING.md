@@ -104,7 +104,8 @@ prerelease: ${{ contains(github.ref_name, '-') }}
 Two consequences worth knowing before you plan an RC:
 
 * **Targets 2-5 do not happen for an RC.** The `containers` job is gated
-  `if: ${{ !contains(github.ref_name, '-') }}`, so an RC tag skips it; `docker.yml`'s
+  `if: ${{ !cancelled() && needs.release.result == 'success' && !contains(github.ref_name, '-') }}`,
+  so an RC tag skips it; `docker.yml`'s
   other trigger, `release: published`, does not fire for a draft. To exercise the
   container path from an RC, publish its draft or use `docker.yml`'s
   `workflow_dispatch`. Both build `:X.Y.Z-rcN` only — **an RC never takes `:latest`**.
@@ -476,6 +477,12 @@ listens for `release: published` (the RC-draft path).
 > `repository_dispatch` are exempt). The `published` path works for an RC precisely
 > because a *human* clicks Publish. A release built that way goes green with no images
 > at all. If images ever go missing, check this first.
+
+> **Keep `!cancelled() && needs.release.result == 'success'` in the `containers` job's `if:`.** An `if:` with no
+> status function gets an implicit `success()`, which is false when any ancestor job was skipped, transitively. A
+> final that reuses its RC skips `ci` and `windows-ci`, so with a bare `!contains(...)` the job was skipped for 0.8.0
+> while `release` succeeded: a green run with no images (they were built afterwards by a `workflow_dispatch` with
+> `latest` ticked). The same applies to any job added downstream of `release`.
 
 **The `:latest` contract.** `docker.yml` only moves `:latest` when passed
 `latest: true`, which **only** `release.yml`'s `containers` job does, and only for a
