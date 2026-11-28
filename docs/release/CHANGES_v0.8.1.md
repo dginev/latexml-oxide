@@ -25,6 +25,12 @@ top of its group.
     an_unstamped_cache_read_lately_is_not_pruned, the_cache_is_pruned_once_a_day, links_in_the_base_are_not_followed,
     fifos_and_links_in_the_cache_directory_are_not_opened, a_file_put_in_a_cache_being_pruned_stays}`.
 
+  - **`--splitnaming=label` gives labelled elements their label as `id`.** With `label` or `labelrelative` naming, a
+    labelled section, equation, figure, item and the like takes its first `\label` as its HTML `id` and as the
+    fragment of every link to it (`sec_second.html#eq:one`), relative to its page's label, as Perl does
+    (`Post/Scan.pm` `inPageID`); 0.8.0 changed only the page names. The default `id` naming is unchanged. Issue
+    #1032; guard `cluster_xslt_split::split_label_naming_takes_fragment_ids_from_labels`.
+
   - **Figures convert in containers.** Where `latexml_oxide` is a container's entrypoint it runs as PID 1, and every
     image converter it started (mutool, pdftocairo, ImageMagick) exited at once with status 127, so each PDF or EPS
     figure failed with `Error:imageprocessing:failed_to_convert` and no image: the published 0.8.0 CLI image included,

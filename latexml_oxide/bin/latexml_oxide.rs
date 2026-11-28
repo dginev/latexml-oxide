@@ -548,7 +548,8 @@ struct Cli {
   splitat: Option<String>,
 
   /// Naming strategy for split files: id, idrelative, label or labelrelative,
-  /// or a prefix of one (default: id).
+  /// or a prefix of one (default: id). label and labelrelative also make a
+  /// labelled element's first label its HTML id (Perl's labelids).
   #[arg(long, value_name = "STRATEGY")]
   splitnaming: Option<String>,
 
