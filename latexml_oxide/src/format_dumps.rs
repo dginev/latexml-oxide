@@ -53,6 +53,38 @@ const FAILED_LAPSE: Duration = Duration::from_secs(24 * 60 * 60);
 /// build takes, even on a loaded host.
 const LOCK_WAIT: Duration = Duration::from_secs(300);
 
+/// Stamps a cache directory with when it was last used, for [`prune`].
+const LAST_USED: &str = ".last_used";
+
+/// How stale a use stamp (a cache directory's [`LAST_USED`], an executable's digest) may grow
+/// before a use refreshes it: a file is written once a day, not by every process.
+const STAMP_REFRESH: Duration = Duration::from_secs(24 * 60 * 60);
+
+/// Holds the executables' digests, by file identity ([`executable_digest`]).
+const BINARIES: &str = ".binaries";
+
+/// How long a cache directory of another build or tree may go unused before it is pruned.
+const PRUNE_AFTER: Duration = Duration::from_secs(30 * 24 * 60 * 60);
+
+/// The cache directories of other builds or trees kept however long unused: the last used, as a
+/// user switching between a few binaries or trees keeps them.
+const KEEP_NEWEST: usize = 3;
+
+/// How often the cache is pruned: [`LAST_PRUNE`] stamps the last sweep, [`PRUNE_LOCK`] keeps it to
+/// one process at a time.
+const PRUNE_EVERY: Duration = Duration::from_secs(24 * 60 * 60);
+const LAST_PRUNE: &str = ".last_prune";
+const PRUNE_LOCK: &str = ".prune.lock";
+
+/// The prefix of a pruned directory on its way out; one a killed pruner left is removed after
+/// [`TRASH_LAPSE`].
+const TRASH: &str = ".trash-";
+const TRASH_LAPSE: Duration = Duration::from_secs(60 * 60);
+
+/// The cache directory this process uses, stamped again at each later conversion (a long-running
+/// `--server`'s is not pruned while it runs).
+static CACHE_IN_USE: OnceLock<PathBuf> = OnceLock::new();
+
 /// The exit status of a process an interrupt ends while it builds a format: a shell's for Ctrl+C
 /// (128 + SIGINT).
 const INTERRUPTED: i32 = 130;
@@ -181,6 +213,9 @@ pub fn ensure_format_dumps() {
       dump_paths::set_format_build_failure(reason);
     }
   });
+  if let Some(dir) = CACHE_IN_USE.get() {
+    refresh_last_used(dir);
+  }
 }
 
 fn ensure() -> Result<(), String> {
@@ -216,8 +251,23 @@ fn ensure() -> Result<(), String> {
     },
     Err(reason) => return Err(reason),
   };
+  // Before its dumps are read: a pruner re-reads the stamp under the lock the refresh takes.
+  refresh_last_used(&dir);
+  let ensured = ensure_in(&dir, year, wanted);
+  if trusted_dir(&dir) {
+    refresh_last_used(&dir);
+    let _ = CACHE_IN_USE.set(dir.clone());
+  }
+  if let Some(base) = dir.parent() {
+    prune(base, &dir);
+  }
+  ensured
+}
+
+/// Finds the `wanted` dumps in the cache directory `dir`, building those it does not hold.
+fn ensure_in(dir: &Path, year: u32, wanted: Vec<&'static str>) -> Result<(), String> {
   // Each kind uses the cache's dump on its own merits.
-  let use_cached = |kind: &str| match cached_dump(&dir, kind, year) {
+  let use_cached = |kind: &str| match cached_dump(dir, kind, year) {
     Some((path, found_year)) => {
       dump_paths::set_rebuilt_dump(kind, path, found_year);
       true
@@ -231,11 +281,11 @@ fn ensure() -> Result<(), String> {
   if missing.is_empty() {
     return Ok(());
   }
-  private_dir(&dir)?;
+  private_dir(dir)?;
   let mut reasons = Vec::new();
   let missing: Vec<&'static str> = missing
     .into_iter()
-    .filter(|kind| match failed_before(&dir, kind) {
+    .filter(|kind| match failed_before(dir, kind) {
       Some(reason) => {
         reasons.push(reason);
         false
@@ -249,10 +299,10 @@ fn ensure() -> Result<(), String> {
     // the few instructions between its last write and its unlock.)
     let seen: Vec<Option<String>> = missing
       .iter()
-      .map(|kind| attempts_text(&dir, kind))
+      .map(|kind| attempts_text(dir, kind))
       .collect();
     // One process builds; the others wait for it and find the dump, or its failure.
-    let _lock = match lock_dir(&dir) {
+    let _lock = match lock_dir(dir) {
       Ok(lock) => lock,
       Err(reason) => {
         reasons.push(reason);
@@ -261,24 +311,24 @@ fn ensure() -> Result<(), String> {
     };
     // No other process builds here while this one holds the lock: a partial dump is a killed
     // build's.
-    remove_partial_dumps(&dir);
+    remove_partial_dumps(dir);
     for (kind, seen) in missing.into_iter().zip(seen) {
       // Built by the process this one waited for.
       if use_cached(kind) {
         continue;
       }
-      if let Some(reason) = failed_before(&dir, kind) {
+      if let Some(reason) = failed_before(dir, kind) {
         reasons.push(reason);
         continue;
       }
       // A build that failed while this process waited is not tried again at once: a passing
       // failure would likely recur, and a later process retries it.
-      let now = attempts_text(&dir, kind);
+      let now = attempts_text(dir, kind);
       if now.is_some() && now != seen {
-        reasons.push(previous_attempts(&dir, kind).1);
+        reasons.push(previous_attempts(dir, kind).1);
         continue;
       }
-      if let Err(reason) = attempt(kind, year, &dir, &use_cached) {
+      if let Err(reason) = attempt(kind, year, dir, &use_cached) {
         reasons.push(reason);
       }
     }
@@ -417,22 +467,11 @@ fn failure_message(path: &Path, reason: &str) -> String {
 /// Where dumps built here go: `$LATEXML_FORMAT_CACHE`, else the user's cache directory
 /// (`$XDG_CACHE_HOME`, `~/.cache`, when absolute), else the temp dir under the user's id — one
 /// directory per engine build and TeX tree, so a process reuses what an earlier one built. The build
-/// is the executable's size and modification time beside the version: the embedded git revision is
-/// the one `build.rs` last saw, and a dump is the engine's as much as the tree's. Absolute, as the
+/// is the executable's content ([`executable_digest`]) beside the version: the embedded git revision
+/// is the one `build.rs` last saw, and a dump is the engine's as much as the tree's. Absolute, as the
 /// build runs in it.
 fn cache_dir() -> Result<PathBuf, String> {
-  let absolute_var = |name: &str| {
-    std::env::var_os(name)
-      .map(PathBuf::from)
-      .filter(|dir| dir.is_absolute())
-  };
-  let base = std::env::var_os("LATEXML_FORMAT_CACHE")
-    .map(PathBuf::from)
-    .or_else(|| absolute_var("XDG_CACHE_HOME").map(|dir| dir.join("latexml-oxide/formats")))
-    .or_else(|| absolute_var("HOME").map(|dir| dir.join(".cache/latexml-oxide/formats")))
-    .unwrap_or_else(|| std::env::temp_dir().join(format!("latexml-oxide-formats-{}", user_id())));
-  let base = std::path::absolute(&base)
-    .map_err(|e| format!("cannot place the format cache {}: {e}", base.display()))?;
+  let base = cache_base(|name| std::env::var_os(name))?;
   let tree: String = ["plain", "latex"]
     .into_iter()
     .filter_map(dump_paths::runtime_source_stamps)
@@ -440,18 +479,295 @@ fn cache_dir() -> Result<PathBuf, String> {
     .map(|stamp| format!("{:08x}", stamp.checksum))
     .collect::<Vec<_>>()
     .join("-");
-  let build = std::env::current_exe()
-    .and_then(std::fs::metadata)
-    .map(|meta| {
-      let modified = meta
-        .modified()
+  let build = executable_digest(&base, &running_executable()?)?;
+  Ok(base.join(format!(
+    "{}-{}-{tree}",
+    crate::identity::VERSION,
+    &build[..16]
+  )))
+}
+
+/// The directory holding the cache's directories, from the environment `var` reads.
+fn cache_base(var: impl Fn(&str) -> Option<std::ffi::OsString>) -> Result<PathBuf, String> {
+  let absolute_var = |name: &str| var(name).map(PathBuf::from).filter(|dir| dir.is_absolute());
+  let base = var("LATEXML_FORMAT_CACHE")
+    .map(PathBuf::from)
+    .or_else(|| absolute_var("XDG_CACHE_HOME").map(|dir| dir.join("latexml-oxide/formats")))
+    .or_else(|| absolute_var("HOME").map(|dir| dir.join(".cache/latexml-oxide/formats")))
+    .unwrap_or_else(|| std::env::temp_dir().join(format!("latexml-oxide-formats-{}", user_id())));
+  std::path::absolute(&base)
+    .map_err(|e| format!("cannot place the format cache {}: {e}", base.display()))
+}
+
+/// The file this process runs from. On Linux `/proc/self/exe`, which still opens the running image
+/// after the file was replaced or removed (a fleet binary swapped under its workers).
+fn running_executable() -> Result<PathBuf, String> {
+  if cfg!(target_os = "linux") && Path::new("/proc/self/exe").exists() {
+    return Ok(PathBuf::from("/proc/self/exe"));
+  }
+  std::env::current_exe().map_err(|e| format!("cannot find this executable: {e}"))
+}
+
+/// The SHA-256 of the executable at `exe`, in hex: a copy keeps it, and two builds differ in it
+/// whatever their size and modification time (issue 1023; mtime-normalising packagers give every
+/// file one time). Remembered in `<base>/.binaries`, by the file's identity
+/// ([`file_identity`]), so each file is read once.
+fn executable_digest(base: &Path, exe: &Path) -> Result<String, String> {
+  use std::io::Read;
+
+  use sha2::{Digest, Sha256};
+  let unreadable = |e: std::io::Error| format!("cannot read {}: {e}", exe.display());
+  let mut file = std::fs::File::open(exe).map_err(unreadable)?;
+  // The identity of the file read here, not of a path that may meanwhile name another.
+  let meta = file.metadata().map_err(unreadable)?;
+  let memo_dir = base.join(BINARIES);
+  let memo = memo_dir.join(file_identity(exe, &meta));
+  if trusted_dir(&memo_dir) && private_to_user(&memo) {
+    let remembered = std::fs::read_to_string(&memo).unwrap_or_default();
+    if remembered.len() == 64 && remembered.bytes().all(|b| b.is_ascii_hexdigit()) {
+      touch_if_stale(&memo);
+      return Ok(remembered);
+    }
+  }
+  let mut hasher = Sha256::new();
+  let mut buf = vec![0u8; 1 << 20];
+  loop {
+    match file.read(&mut buf).map_err(unreadable)? {
+      0 => break,
+      n => hasher.update(&buf[..n]),
+    }
+  }
+  let digest = hex(&hasher.finalize());
+  // Remembered where it can be; a cache it cannot write hashes the executable each time.
+  if private_dir(&memo_dir).is_ok() {
+    let partial = memo.with_extension(format!("{}.partial", std::process::id()));
+    // Not under the umask: a file another user could write is not read back (`private_to_user`).
+    let written = std::fs::write(&partial, &digest)
+      .and_then(|()| publish_read_only(&partial))
+      .and_then(|()| std::fs::rename(&partial, &memo));
+    if written.is_err() {
+      let _ = std::fs::remove_file(&partial);
+    }
+  }
+  Ok(digest)
+}
+
+/// Names a file by what changes when it is replaced or rewritten: on Unix its device, inode, size,
+/// modification and change times; elsewhere the fields std exposes there (path, size, modification
+/// and creation times). Hashed, to make a file name.
+fn file_identity(exe: &Path, meta: &std::fs::Metadata) -> String {
+  use sha2::{Digest, Sha256};
+  #[cfg(unix)]
+  let identity = {
+    use std::os::unix::fs::MetadataExt;
+    let _ = exe;
+    format!(
+      "{}:{}:{}:{}.{}:{}.{}",
+      meta.dev(),
+      meta.ino(),
+      meta.size(),
+      meta.mtime(),
+      meta.mtime_nsec(),
+      meta.ctime(),
+      meta.ctime_nsec()
+    )
+  };
+  #[cfg(not(unix))]
+  let identity = {
+    let nanos = |time: std::io::Result<std::time::SystemTime>| {
+      time
         .ok()
         .and_then(|time| time.duration_since(std::time::UNIX_EPOCH).ok())
-        .map_or(0, |since| since.as_nanos());
-      format!("{:x}-{modified:x}", meta.len())
-    })
-    .unwrap_or_default();
-  Ok(base.join(format!("{}-{build}-{tree}", crate::identity::VERSION)))
+        .map_or(0, |since| since.as_nanos())
+    };
+    format!(
+      "{}:{}:{}:{}",
+      exe.display(),
+      meta.len(),
+      nanos(meta.modified()),
+      nanos(meta.created())
+    )
+  };
+  hex(&Sha256::digest(identity.as_bytes()))[..32].to_string()
+}
+
+/// Lowercase hex of `bytes`.
+fn hex(bytes: &[u8]) -> String {
+  use std::fmt::Write as _;
+  bytes.iter().fold(String::new(), |mut out, byte| {
+    let _ = write!(out, "{byte:02x}");
+    out
+  })
+}
+
+/// Sets the modification time of `path` to now when it is older than [`STAMP_REFRESH`]: one write
+/// a day marks a file in use. Whether `path` is now fresh.
+fn touch_if_stale(path: &Path) -> bool {
+  if age(path).is_some_and(|age| age < STAMP_REFRESH) {
+    return true;
+  }
+  std::fs::OpenOptions::new()
+    .write(true)
+    .create(true)
+    .truncate(false)
+    .open(path)
+    .and_then(|file| file.set_modified(std::time::SystemTime::now()))
+    .is_ok()
+}
+
+/// How long ago `path` was modified.
+fn age(path: &Path) -> Option<Duration> {
+  std::fs::metadata(path)
+    .and_then(|meta| meta.modified())
+    .ok()
+    .and_then(|time| time.elapsed().ok())
+}
+
+/// When the cache directory `dir` was last used: its [`LAST_USED`] stamp, or, before its first
+/// stamp, the directory's own modification time (a directory being built is new).
+fn last_used(dir: &Path) -> Option<std::time::SystemTime> {
+  let modified = |path: &Path| {
+    std::fs::metadata(path)
+      .and_then(|meta| meta.modified())
+      .ok()
+  };
+  modified(&dir.join(LAST_USED)).or_else(|| modified(dir))
+}
+
+/// Marks the cache directory `dir` used now, if it is this user's and its stamp is older than
+/// [`STAMP_REFRESH`]. Under a shared lock on `dir`'s `.lock`, which a pruner holds exclusively while
+/// it reads the stamp and removes the directory: so a directory is either removed before this
+/// process reads its dumps, which it then does not find, or stamped, and not removed.
+fn refresh_last_used(dir: &Path) {
+  let stamp = dir.join(LAST_USED);
+  if age(&stamp).is_some_and(|age| age < STAMP_REFRESH) || !trusted_dir(dir) {
+    return;
+  }
+  let Ok(lock) = std::fs::OpenOptions::new()
+    .write(true)
+    .create(true)
+    .truncate(false)
+    .open(dir.join(".lock"))
+  else {
+    return;
+  };
+  let deadline = Instant::now() + LOCK_WAIT;
+  // Held exclusively by a pruner for an instant, or by a build into `dir`, which this waits for as
+  // `lock_dir` does.
+  while let Err(std::fs::TryLockError::WouldBlock) = lock.try_lock_shared() {
+    if Instant::now() >= deadline {
+      break;
+    }
+    std::thread::sleep(Duration::from_millis(100));
+  }
+  if dir.is_dir() {
+    touch_if_stale(&stamp);
+  }
+}
+
+/// Removes, at most once per [`PRUNE_EVERY`], the cache directories of other builds or trees in
+/// `base` that have gone unused for [`PRUNE_AFTER`] ([`sweep`]). One process sweeps at a time
+/// (`.prune.lock`); a cache directory this user does not own, or one another user could write to,
+/// is left alone. `base` need only be this user's: it is made under the umask, often group-writable.
+fn prune(base: &Path, current: &Path) {
+  let last_prune = base.join(LAST_PRUNE);
+  if !owned_by_user(base) || age(&last_prune).is_some_and(|age| age < PRUNE_EVERY) {
+    return;
+  }
+  let Ok(lock) = std::fs::File::create(base.join(PRUNE_LOCK)) else {
+    return;
+  };
+  if lock.try_lock().is_err()
+    || age(&last_prune).is_some_and(|age| age < PRUNE_EVERY)
+    || !touch_if_stale(&last_prune)
+  {
+    return;
+  }
+  sweep(base, current, std::time::SystemTime::now());
+}
+
+/// Whether `path` is a directory of this user's, not a symbolic link.
+#[cfg(unix)]
+fn owned_by_user(path: &Path) -> bool {
+  use std::os::unix::fs::MetadataExt;
+  std::fs::symlink_metadata(path).is_ok_and(|meta| meta.is_dir() && meta.uid() == user_id())
+}
+/// No ownership to check off Unix.
+#[cfg(not(unix))]
+fn owned_by_user(path: &Path) -> bool { path.is_dir() }
+
+/// Removes from `base`, as of `now`: the cache directories other than `current` unused for
+/// [`PRUNE_AFTER`], except the [`KEEP_NEWEST`] last used; the executables' digests
+/// ([`executable_digest`]) unread for as long; and the trash a pruner killed mid-removal left.
+fn sweep(base: &Path, current: &Path, now: std::time::SystemTime) {
+  let older_than = |time: Option<std::time::SystemTime>, lapse: Duration| {
+    time.is_some_and(|time| now.duration_since(time).is_ok_and(|age| age > lapse))
+  };
+  let modified = |path: &Path| {
+    std::fs::symlink_metadata(path)
+      .and_then(|meta| meta.modified())
+      .ok()
+  };
+  let Ok(entries) = std::fs::read_dir(base) else {
+    return;
+  };
+  let mut caches = Vec::new();
+  for entry in entries.flatten() {
+    let path = entry.path();
+    let name = entry.file_name().to_string_lossy().into_owned();
+    if !private_to_user(&path) || path == current {
+      continue;
+    }
+    if name.starts_with(TRASH) {
+      if older_than(modified(&path), TRASH_LAPSE) {
+        let _ = std::fs::remove_dir_all(&path);
+      }
+    } else if name == BINARIES {
+      for memo in std::fs::read_dir(&path).into_iter().flatten().flatten() {
+        if older_than(modified(&memo.path()), PRUNE_AFTER) {
+          let _ = std::fs::remove_file(memo.path());
+        }
+      }
+    } else if path.is_dir()
+      // Only what this cache made (`<version>-<build>-<tree>`, built under a `.lock`), when
+      // `$LATEXML_FORMAT_CACHE` names a directory holding more.
+      && name.starts_with(|c: char| c.is_ascii_digit())
+      && (path.join(".lock").is_file() || path.join(LAST_USED).is_file())
+    {
+      caches.push((last_used(&path), path, name));
+    }
+  }
+  caches.sort_by_key(|cache| std::cmp::Reverse(cache.0));
+  for (used, dir, name) in caches.into_iter().skip(KEEP_NEWEST) {
+    if older_than(used, PRUNE_AFTER) {
+      remove_cache(base, &dir, &name, |dir| {
+        older_than(last_used(dir), PRUNE_AFTER)
+      });
+    }
+  }
+}
+
+/// Removes the cache directory `dir` (named `name`, in `base`) if no process holds its `.lock` and
+/// it is still `unused` under the lock; renamed into the trash first, so no process finds it half
+/// removed.
+fn remove_cache(base: &Path, dir: &Path, name: &str, unused: impl Fn(&Path) -> bool) {
+  let Ok(lock) = std::fs::OpenOptions::new()
+    .write(true)
+    .create(true)
+    .truncate(false)
+    .open(dir.join(".lock"))
+  else {
+    return;
+  };
+  if lock.try_lock().is_err() || !unused(dir) {
+    return;
+  }
+  let trash = base.join(format!("{TRASH}{name}.{}", std::process::id()));
+  // (On Windows a directory a process has a file open in is not renamed; it stays.)
+  if std::fs::rename(dir, &trash).is_ok() {
+    drop(lock);
+    let _ = std::fs::remove_dir_all(&trash);
+  }
 }
 
 /// The cache's `kind` dump for this tree and its year, if this user built it: a dump is loaded as
@@ -680,5 +996,229 @@ mod tests {
       Some("2\tthe latex format build died with its process")
     );
     assert!(dest.is_file());
+  }
+
+  /// An executable of `len` bytes from `seed`, at `dir/name`.
+  fn executable(dir: &Path, name: &str, seed: u8, len: usize) -> PathBuf {
+    let path = dir.join(name);
+    let bytes: Vec<u8> = (0..len)
+      .map(|i| (i as u8).wrapping_mul(31) ^ seed)
+      .collect();
+    std::fs::write(&path, bytes).expect("write the executable");
+    path
+  }
+
+  /// Sets the modification time of the file or directory at `path`.
+  fn set_mtime(path: &Path, time: std::time::SystemTime) {
+    std::fs::File::open(path)
+      .and_then(|file| file.set_modified(time))
+      .unwrap_or_else(|e| panic!("set the time of {}: {e}", path.display()));
+  }
+
+  /// A copy of the binary, with a modification time of its own, has the original's key (issue 1023:
+  /// the same binary run from two paths built its formats twice; red on c5ca6e2ae1f, whose key held
+  /// the executable's size and modification time). Each file is hashed once, then found by its
+  /// identity in `.binaries`.
+  #[test]
+  fn a_copied_binary_keeps_its_cache_key() {
+    let base = tempfile::tempdir().expect("create tempdir");
+    let bin = tempfile::tempdir().expect("create tempdir");
+    let original = executable(bin.path(), "latexml_oxide", 1, 3 << 20);
+    let copy = bin.path().join("copy");
+    std::fs::copy(&original, &copy).expect("copy the executable");
+    set_mtime(
+      &copy,
+      std::time::SystemTime::now() - Duration::from_secs(3600),
+    );
+    let digest = executable_digest(base.path(), &original).expect("hash the original");
+    assert_eq!(
+      executable_digest(base.path(), &copy).expect("hash the copy"),
+      digest
+    );
+    let memos = std::fs::read_dir(base.path().join(BINARIES))
+      .expect("read the digests")
+      .count();
+    assert_eq!(memos, 2, "one digest per file");
+    // Read back, not hashed again (a digest written under a 002 umask was not trusted).
+    let identity = file_identity(&original, &std::fs::metadata(&original).expect("stat"));
+    let memo = base.path().join(BINARIES).join(identity);
+    assert!(
+      private_to_user(&memo),
+      "the digest is written for this user alone"
+    );
+    let remembered = "ab".repeat(32);
+    std::fs::remove_file(&memo).expect("remove the digest");
+    std::fs::write(&memo, &remembered).expect("write the digest");
+    publish_read_only(&memo).expect("publish the digest");
+    assert_eq!(
+      executable_digest(base.path(), &original).expect("hash the original again"),
+      remembered
+    );
+    // One another user could write is not.
+    #[cfg(unix)]
+    {
+      use std::os::unix::fs::PermissionsExt;
+      std::fs::set_permissions(&memo, std::fs::Permissions::from_mode(0o666)).expect("chmod");
+      assert_eq!(
+        executable_digest(base.path(), &original).expect("hash the original again"),
+        digest
+      );
+    }
+  }
+
+  /// Two builds of one size and modification time have keys of their own, as a packager that gives
+  /// every file one time makes them (Nix's 1970 mtime; red on c5ca6e2ae1f: one key, so one build
+  /// loaded the other's dump).
+  #[test]
+  fn builds_of_one_size_and_time_have_their_own_cache_keys() {
+    let base = tempfile::tempdir().expect("create tempdir");
+    let bin = tempfile::tempdir().expect("create tempdir");
+    let nix_time = std::time::UNIX_EPOCH + Duration::from_secs(1);
+    let one = executable(bin.path(), "one", 1, 1 << 20);
+    let two = executable(bin.path(), "two", 2, 1 << 20);
+    set_mtime(&one, nix_time);
+    set_mtime(&two, nix_time);
+    assert_ne!(
+      executable_digest(base.path(), &one).expect("hash one"),
+      executable_digest(base.path(), &two).expect("hash two")
+    );
+  }
+
+  /// `$LATEXML_FORMAT_CACHE` places the cache, before `$XDG_CACHE_HOME` and `$HOME`; a relative
+  /// `$XDG_CACHE_HOME` is passed over (issue 1023's workaround keeps working).
+  #[test]
+  fn latexml_format_cache_places_the_cache() {
+    let env = |vars: &'static [(&'static str, &'static str)]| {
+      move |name: &str| {
+        vars
+          .iter()
+          .find(|(var, _)| *var == name)
+          .map(|(_, value)| std::ffi::OsString::from(value))
+      }
+    };
+    const ALL: &[(&str, &str)] = &[
+      ("LATEXML_FORMAT_CACHE", "/pinned/cache"),
+      ("XDG_CACHE_HOME", "/xdg"),
+      ("HOME", "/home/u"),
+    ];
+    assert_eq!(
+      cache_base(env(ALL)).expect("place the cache"),
+      PathBuf::from("/pinned/cache")
+    );
+    assert_eq!(
+      cache_base(env(&ALL[1..])).expect("place the cache"),
+      PathBuf::from("/xdg/latexml-oxide/formats")
+    );
+    assert_eq!(
+      cache_base(env(&[("XDG_CACHE_HOME", "xdg"), ("HOME", "/home/u")])).expect("place the cache"),
+      PathBuf::from("/home/u/.cache/latexml-oxide/formats")
+    );
+  }
+
+  /// A cache directory `name` in `base`, last used `days` ago (`None`: never stamped, so as old as
+  /// the directory).
+  fn cache(base: &Path, name: &str, days: Option<u64>) -> PathBuf {
+    let dir = base.join(name);
+    private_dir(&dir).expect("create the cache directory");
+    std::fs::write(dir.join(".lock"), "").expect("write the lock");
+    if let Some(days) = days {
+      let stamp = dir.join(LAST_USED);
+      std::fs::write(&stamp, "").expect("write the stamp");
+      set_mtime(
+        &stamp,
+        std::time::SystemTime::now() - Duration::from_secs(days * 24 * 60 * 60),
+      );
+    }
+    dir
+  }
+
+  /// The sweep removes the cache directories of other builds or trees unused for 30 days, but the
+  /// three last used; never the current one, however old its stamp, nor a new one with no stamp yet,
+  /// nor a directory the cache did not make; and the trash a killed pruner left after an hour.
+  #[test]
+  fn caches_unused_for_a_month_are_pruned() {
+    let base = tempfile::tempdir().expect("create tempdir");
+    let base = base.path();
+    let current = cache(base, "0.8.1-current-00000001", Some(90));
+    let new = cache(base, "0.8.1-new-00000001", None);
+    let kept = cache(base, "0.8.0-kept40-00000001", Some(40));
+    let pruned: Vec<PathBuf> = [50, 60, 70]
+      .iter()
+      .map(|days| cache(base, &format!("0.7.6-pruned{days}-00000001"), Some(*days)))
+      .collect();
+    let recent = cache(base, "0.8.0-recent-00000001", Some(1));
+    let theirs = base.join("notes");
+    private_dir(&theirs).expect("create a directory of the user's");
+    std::fs::write(theirs.join(".lock"), "").expect("write a file of the user's");
+    set_mtime(&theirs, std::time::UNIX_EPOCH + Duration::from_secs(1));
+    let trash = base.join(format!("{TRASH}0.7.4-x-00000001.1"));
+    private_dir(&trash).expect("create the trash");
+    set_mtime(
+      &trash,
+      std::time::SystemTime::now() - Duration::from_secs(2 * 60 * 60),
+    );
+    sweep(base, &current, std::time::SystemTime::now());
+    // The three last used of the others are `new`, `recent` and `kept`.
+    for dir in [&current, &new, &recent, &kept, &theirs] {
+      assert!(dir.is_dir(), "{} was pruned", dir.display());
+    }
+    for dir in pruned.iter().chain([&trash]) {
+      assert!(!dir.exists(), "{} was kept", dir.display());
+    }
+    let left: Vec<String> = std::fs::read_dir(base)
+      .expect("read the cache")
+      .map(|entry| {
+        entry
+          .expect("an entry")
+          .file_name()
+          .to_string_lossy()
+          .into_owned()
+      })
+      .filter(|name| name.starts_with(TRASH))
+      .collect();
+    assert!(left.is_empty(), "trash left: {left:?}");
+  }
+
+  /// A cache directory a process holds the lock of — building into it, or stamping it — is not
+  /// pruned, however old its stamp.
+  #[test]
+  fn a_locked_cache_is_not_pruned() {
+    let base = tempfile::tempdir().expect("create tempdir");
+    let base = base.path();
+    let current = cache(base, "0.8.1-current-00000001", None);
+    let others: Vec<PathBuf> = (0..KEEP_NEWEST)
+      .map(|i| cache(base, &format!("0.8.1-other{i}-00000001"), None))
+      .collect();
+    let locked = cache(base, "0.7.6-locked-00000001", Some(60));
+    let held = std::fs::File::open(locked.join(".lock")).expect("open the lock");
+    held.lock_shared().expect("take the lock");
+    sweep(base, &current, std::time::SystemTime::now());
+    assert!(locked.is_dir(), "the locked cache was pruned");
+    drop(held);
+    sweep(base, &current, std::time::SystemTime::now());
+    assert!(!locked.exists(), "the cache, unlocked, was kept");
+    assert!(others.iter().all(|dir| dir.is_dir()));
+  }
+
+  /// A process prunes the cache once a day, in a cache it owns though the umask made it
+  /// group-writable (0775; a check for a private base kept it from ever pruning there).
+  #[cfg(unix)]
+  #[test]
+  fn the_cache_is_pruned_once_a_day() {
+    use std::os::unix::fs::PermissionsExt;
+    let base = tempfile::tempdir().expect("create tempdir");
+    let base = base.path();
+    std::fs::set_permissions(base, std::fs::Permissions::from_mode(0o775)).expect("chmod");
+    let current = cache(base, "0.8.1-current-00000001", None);
+    let others: Vec<PathBuf> = (0..=KEEP_NEWEST as u64)
+      .map(|i| cache(base, &format!("0.8.0-other{i}-00000001"), Some(40 + i)))
+      .collect();
+    prune(base, &current);
+    assert!(base.join(LAST_PRUNE).is_file(), "no sweep");
+    assert!(!others[KEEP_NEWEST].exists(), "the oldest cache was kept");
+    assert!(others[..KEEP_NEWEST].iter().all(|dir| dir.is_dir()));
+    let later = cache(base, "0.7.6-later-00000001", Some(90));
+    prune(base, &current);
+    assert!(later.is_dir(), "swept twice in a day");
   }
 }

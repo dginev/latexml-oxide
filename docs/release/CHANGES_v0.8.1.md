@@ -9,6 +9,15 @@ top of its group.
 
 ### Unreleased
 
+  - **A copied binary reuses its formats; the format cache is pruned** (issue 1023). The format cache keyed a binary
+    by its size and modification time, so the same binary run from a second path built its formats again, and two
+    different builds an mtime-normalising packager gave one time and size could share a cache directory. The key is
+    now the executable's SHA-256, computed once per file and remembered in the cache. A cache directory of another
+    build or TeX tree unused for 30 days is removed (the three last used are kept, and one a running process holds is
+    not touched). `LATEXML_FORMAT_CACHE` still places the cache. OXIDIZED_DESIGN_DIVERGENCES #449; guards
+    `format_dumps::tests::{a_copied_binary_keeps_its_cache_key, builds_of_one_size_and_time_have_their_own_cache_keys,
+    latexml_format_cache_places_the_cache, caches_unused_for_a_month_are_pruned, a_locked_cache_is_not_pruned}`.
+
   - **Figures convert in containers.** Where `latexml_oxide` is a container's entrypoint it runs as PID 1, and every
     image converter it started (mutool, pdftocairo, ImageMagick) exited at once with status 127, so each PDF or EPS
     figure failed with `Error:imageprocessing:failed_to_convert` and no image: the published 0.8.0 CLI image included,
