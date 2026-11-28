@@ -1,0 +1,28 @@
+% witness: none (the alignment idiom &\phantom{{}={}} and the struts of PHANTOMMID's review, 2026-11-28)
+% oracle:  pdflatex 0 errors; \phantom{{}={}} 13.33pt (= 7.78pt and two thick spaces), \phantom{=} 7.78pt,
+%          \phantom{{}+{}} 12.22pt; \phantom{b\,c} 10.29pt (bc 8.62pt), \phantom{b\phantom{c}d} 13.82pt, \phantom{x\!}
+%          4.05pt, \phantom{\mathrm{d}x\,} 12.94pt; a\vphantom{\displaystyle\int}b as wide as ab (9.58pt);
+%          \left(\vphantom{\Bigl(}x\right) 11.50+6.50pt tall (\left(x\right) 7.5+2.5pt), with \big( 8.50+3.50pt
+% engines: rust PHANTOMMID round 0 = {}={} and = alike, <mphantom><mo lspace="0em" rspace="0em">=</mo></mphantom>
+%          (the relation's spaces lost); the spacing inside a phantom lost (<mrow><mi>b</mi><mi>c</mi></mrow>); a
+%          \displaystyle operator inside <mstyle> left an embellished operator (spaced); a \Bigl( kept stretchy, so the
+%          fences did not grow; Perl 0.8.8 = the phantom only padding
+% expect:  A: an empty group beside a phantom's operator is an Ord (absent), so its <mo> keeps its infix spacing, a lone
+%          operator none; B: the phantom's own spacing as <mpadded width> of its TeX width; C: an operator under
+%          <mstyle> unspaced; D: a sized delimiter in an <mrow> after U+2060, its min/maxsize kept
+% status:  RED (PHANTOMMID round 0) -> GREEN (PHANTOMMID round 1)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+A $a\phantom{{}={}}b$ $a\phantom{{}+{}}b$ $a\phantom{=}b$ $a\hphantom{{}={}}b$
+\begin{align*}x&= y\\&\phantom{{}={}} z\end{align*}
+
+B $a\phantom{b\,c}d$ $a\phantom{b\phantom{c}d}e$ $a\phantom{x\!}b$ $a\phantom{\mathrm{d}x\,}b$
+
+C $a\vphantom{\displaystyle\int}b$
+\begin{align*}x &= \left(\vphantom{\int} y\right)\\ z &= u\vphantom{\int}v\end{align*}
+\begin{eqnarray*}s\vphantom{\sum}t\end{eqnarray*}
+
+D $\left(\vphantom{\Bigl(}x\right)$ $\left(\vphantom{\big(}x\right)$
+\end{document}

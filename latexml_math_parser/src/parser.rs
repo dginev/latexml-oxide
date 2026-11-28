@@ -612,6 +612,21 @@ fn holds_several_items(node: &Node) -> bool {
     .is_some()
 }
 
+/// Does a phantom hold more than spacing: an item but an `absent` token (`\phantom{}`, an empty group beside nothing),
+/// a hint or a phantom of those?
+fn holds_more_than_space(hint: &Node) -> bool {
+  element_nodes(hint).iter().any(|child| {
+    let tag = get_node_qname(child);
+    if tag == pin!("ltx:XMArg") {
+      holds_more_than_space(child)
+    } else if tag == pin!("ltx:XMHint") {
+      is_phantom_box(child) && holds_more_than_space(child)
+    } else {
+      !is_absent(child)
+    }
+  })
+}
+
 /// An `absent` token: an empty slot (Perl MathParser.pm:683 `Absent()`).
 fn is_absent(node: &Node) -> bool {
   get_node_qname(node) == pin!("ltx:XMTok")
@@ -634,7 +649,8 @@ struct EdgePhantoms {
 }
 
 impl EdgePhantoms {
-  fn of(mathnode: &Node) -> Self {
+  /// `generation` tells this list's marks on its neighbours from those of a list inside or around it.
+  fn of(mathnode: &Node, generation: usize) -> Self {
     let items = element_nodes(mathnode);
     let is_hint = |node: &Node| get_node_qname(node) == pin!("ltx:XMHint");
     if !items.iter().any(is_phantom_box) {
@@ -676,10 +692,12 @@ impl EdgePhantoms {
             && node.get_attribute("role").as_deref() == Some("APPLYOP"))
       };
       for (at, hint) in items.iter().enumerate().take(last).skip(first) {
-        if !is_phantom_box(hint) {
+        // A phantom of spacing alone (`a\phantom{\quad}b`) is that spacing: once parsed its content is `absent`, no
+        // box an XMArg could hold beside its item.
+        if !is_phantom_box(hint) || !holds_more_than_space(hint) {
           continue;
         }
-        let index = between.len().to_string();
+        let index = format!("{generation}.{}", between.len());
         let prev = items[..at].iter().rev().find(is_item).cloned();
         let next = items[at + 1..].iter().find(is_item).cloned();
         // The width goes to the item before, but to the one after an opening fence (`filter_hints`).
@@ -699,6 +717,7 @@ impl EdgePhantoms {
           .map_or(0.0, |width| get_xmhint_spacing(&width));
         between.push(BetweenPhantom {
           hint: hint.clone(),
+          mark: index,
           share,
           padded_prev,
         });
@@ -756,10 +775,7 @@ fn drop_between_phantoms(between: Vec<BetweenPhantom>, root: &Node) {
   if between.is_empty() {
     return;
   }
-  for mut node in marked_neighbours(root) {
-    let _ = node.remove_attribute(PHANTOMS_AFTER);
-    let _ = node.remove_attribute(PHANTOMS_BEFORE);
-  }
+  take_marks(&between, root);
   for BetweenPhantom { hint, .. } in between {
     if !hint.has_attribute_ns("id", XML_NS) {
       crate::data::defer_discard(hint);
@@ -839,6 +855,37 @@ fn renders_as_operand(node: &Node) -> bool {
   )
 }
 
+/// The neighbours under `root` of each of the `between` phantoms, the one before and the one after, by its marks, which
+/// leave them; another list's marks stay.
+fn take_marks(between: &[BetweenPhantom], root: &Node) -> (Vec<Option<Node>>, Vec<Option<Node>>) {
+  let mut after: Vec<Option<Node>> = vec![None; between.len()];
+  let mut before: Vec<Option<Node>> = vec![None; between.len()];
+  for mut node in marked_neighbours(root) {
+    for (mark, slots) in [(PHANTOMS_AFTER, &mut after), (PHANTOMS_BEFORE, &mut before)] {
+      let Some(marks) = node.get_attribute(mark) else {
+        continue;
+      };
+      let mut others = Vec::new();
+      for token in marks.split(' ') {
+        match between.iter().position(|phantom| phantom.mark == token) {
+          Some(index) => {
+            if slots[index].is_none() {
+              slots[index] = Some(node.clone());
+            }
+          },
+          None => others.push(token),
+        }
+      }
+      let _ = if others.is_empty() {
+        node.remove_attribute(mark)
+      } else {
+        node.set_attribute(mark, &others.join(" "))
+      };
+    }
+  }
+  (after, before)
+}
+
 /// The nodes under `root` (itself included) marked as a between-items phantom's neighbours, in document order.
 fn marked_neighbours(root: &Node) -> Vec<Node> {
   let mut marked = Vec::new();
@@ -859,6 +906,8 @@ fn marked_neighbours(root: &Node) -> Vec<Node> {
 /// parse is placed it is drawn where it stood (`MathParser::place_between_phantoms`; OXIDIZED_DESIGN_DIVERGENCES #1141).
 struct BetweenPhantom {
   hint:        Node,
+  /// Its mark on its neighbours, `<generation>.<index>`: the parse's generation and its place in the list's phantoms.
+  mark:        String,
   /// Its width, in points, in the padding `filter_hints` gave a neighbour: the one before, or after when that is an
   /// opening fence (`padded_prev` false).
   share:       f64,
@@ -917,6 +966,8 @@ pub struct MathParser {
   kept_phantoms:             Option<(Vec<Node>, Vec<Node>)>,
   /// The between-items phantoms of the list `parse_single` parsed, for `parse_rec` to draw once the result is placed.
   between_phantoms:          Vec<BetweenPhantom>,
+  /// The count of lists `parse_single` read, which tells their phantoms' marks apart (`EdgePhantoms::of`).
+  phantom_generation:        usize,
   // xnode: Option<Node>,
 }
 /// Perl `is_genuinely_unparsed` (MathParser.pm:997-1027): an unparsed fragment — an XMWrap or
@@ -1036,6 +1087,7 @@ impl MathParser {
       in_phantom: false,
       kept_phantoms: None,
       between_phantoms: Vec::new(),
+      phantom_generation: 0,
       // xnode: None,
     }
   }
@@ -2252,7 +2304,8 @@ impl MathParser {
     // The phantoms at the list's edges are set aside, as its trailing punctuation is below, and come back beside the
     // result (below); those between items are spacing while the list is parsed, and drawn once it is placed
     // (`parse_rec`, `place_between_phantoms`).
-    let edges = EdgePhantoms::of(mathnode);
+    self.phantom_generation += 1;
+    let edges = EdgePhantoms::of(mathnode, self.phantom_generation);
     if edges.is_empty() {
       return self.parse_single_list(mathnode, document, rule, &[], &[]);
     }
@@ -2338,27 +2391,13 @@ impl MathParser {
     if between.is_empty() {
       return Ok(());
     }
-    let mut after: Vec<Option<Node>> = vec![None; between.len()];
-    let mut before: Vec<Option<Node>> = vec![None; between.len()];
-    for mut node in marked_neighbours(root) {
-      for (mark, slots) in [(PHANTOMS_AFTER, &mut after), (PHANTOMS_BEFORE, &mut before)] {
-        if let Some(marks) = node.get_attribute(mark) {
-          for index in marks
-            .split(' ')
-            .filter_map(|index| index.parse::<usize>().ok())
-          {
-            if let Some(slot @ None) = slots.get_mut(index) {
-              *slot = Some(node.clone());
-            }
-          }
-          let _ = node.remove_attribute(mark);
-        }
-      }
-    }
+    let (after, before) = take_marks(&between, root);
     // The last phantom drawn after an item, which the next one after it follows.
     let mut drawn_after: Vec<(Node, Node)> = Vec::new();
     for (index, phantom) in between.into_iter().enumerate() {
-      let BetweenPhantom { mut hint, share, padded_prev } = phantom;
+      let BetweenPhantom {
+        mut hint, share, padded_prev, ..
+      } = phantom;
       let host = [(&after[index], true), (&before[index], false)]
         .into_iter()
         .find_map(|(item, is_prev)| {

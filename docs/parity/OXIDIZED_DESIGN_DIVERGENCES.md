@@ -24767,11 +24767,27 @@ it (a script's, which its application takes, the item beside it), and padding le
 which then faces that neighbour (`a\,\phantom{x}b`: MathML spaces the items of a row it walks, an XMArg's row unwrapped).
 Never in an XMDual's content branch, beside an application's head, or outside an operator that opens or closes its row,
 whose form (MathML Core §3.2.4.2) it would change (`f\vphantom{X}(x)`); with no place it stays that padding, unparsed.
+A phantom of spacing alone (`a\phantom{\quad}b`, `\phantom{~}`, `\phantom{\hspace{1em}}`) is that spacing: it is not
+drawn between items (`holds_more_than_space`; once parsed its content is `absent`), and beside a slot's item any phantom
+is no item (`item_beside_phantoms`, `\sqrt{\phantom{\quad}x}`). Each list's marks carry its parse's generation
+(`<generation>.<index>`), so one list never reads another's.
 A phantom of a lone operator is an embellished operator (Core §3.2.4), which browsers space by the operator's
 `lspace`/`rspace` around its zero width (Chrome 158, Firefox 158: `a\vphantom{=}b` +11.1px, `(\vphantom{\int}x)`
 +6.7px) and Firefox stretched to a fence (`\mathstrut`); TeX's box of it is an Ord. Its core `<mo>` takes
-`lspace="0em" rspace="0em"` and, stretchy, `stretchy="false"` (a `minsize`/`maxsize` delimiter keeps its fixed stretch),
-at an edge too (`\phantom{-}1`, `\sqrt{\vphantom{\int}x}`; `quiet_phantom_operator`). **Cost** (instructions:u, best of
+`lspace="0em" rspace="0em"` and, stretchy, `stretchy="false"`, at an edge too (`\phantom{-}1`, `\sqrt{\vphantom{\int}x}`;
+`quiet_phantom_operator`), under an `<mstyle>` too (`\displaystyle`, every alignment cell's: `is_phantom_operator`).
+A `minsize`/`maxsize` delimiter (`\vphantom{\Bigl(}`) keeps its fixed stretch, after U+2060 in an `<mrow>`, so the
+phantom is no embellished stretchy operator, which a row's fences leave out of the height they grow to (both browsers:
+`\left(\vphantom{\Bigl(}x\right)`'s fences x's height before). An empty group beside the operator is TeX's Ord atom
+(TeXbook ch. 17), which LaTeXML absorbs as nothing: in a math phantom's argument, beside other items, it becomes
+`\lx@phantom@ord` (`<XMTok meaning="absent"/>`, reverting to `{}`; `phantom_empty_groups_as_ords`), drawn as the invisible
+operand, so `&\phantom{{}={}} z` keeps the relation's thick spaces (13.33pt, `\phantom{=}` 7.78pt) and lines up with the
+row above, as in pdflatex. A phantom whose items carry spacing (`\phantom{b\,c}`, `\phantom{x\!}`, an inner phantom
+folded into its neighbour's padding), which a row of the phantom's items has no operator to set, takes TeX's width of
+its box, the hint's `width`, as `<mpadded width>` (`phantom_spacing_as_width`); otherwise the browser sizes the phantom
+by its font, as it does the visible twin a phantom is matched to (`\phantom{-}1` over `-1`). Residual: the hint's width
+is points at the phantom's own size, so in a script the em width is scaled twice (as every hint's `mspace`); a lone
+trailing `{}` (`\phantom{{}=}`) is spaced on both sides in MathML (the postfix `=` has no dictionary entry). **Cost** (instructions:u, best of
 3 vs INT081FI, XML / HTML): quant-ph0001103 +0.09 % / +0.13 % (its bra-ket `\left\langle x\vphantom{\psi}\,\right|`
 drawn), math0001084 +0.07 % / +0.12 %, 1806.07769 (no phantom) -0.00 % / +0.07 %.
 **Residual**: two operators around a phantom keep today's reading (`f(x)+\phantom{g(x)}+h(x)`; an absent-operand dual
@@ -24782,9 +24798,12 @@ phantom_at_a_list_edge_keeps_its_place, phantom_alone_is_a_formula, phantom_is_p
 phantom_beside_a_quad_is_padding, phantom_of_several_items_is_kludged, mathstrut_is_a_vphantom_of_a_parenthesis,
 wrapped_item_beside_a_phantom_keeps_its_role, phantom_between_items_in_a_row_is_its_sibling,
 phantom_beside_an_operand_joins_it_in_an_xmarg, phantom_of_a_lone_operator_is_unspaced,
-phantom_without_a_place_stays_padding}` (repros math-phantom/phantom_is_a_box_of_its_content, control twin
+phantom_without_a_place_stays_padding, phantom_of_an_operator_between_empty_groups_keeps_its_spacing,
+phantom_with_spacing_inside_takes_its_tex_width, phantom_of_a_styled_operator_is_unspaced,
+phantom_of_a_sized_delimiter_lets_the_fences_grow}` (repros math-phantom/phantom_is_a_box_of_its_content, control twin
 phantom_is_a_box_of_its_content_control, phantom_beside_a_quad_is_padding, mathstrut_is_a_vphantom_of_a_parenthesis,
-wrapped_item_beside_a_phantom_keeps_its_role, phantom_between_items_is_drawn_where_it_stands), golden
+wrapped_item_beside_a_phantom_keeps_its_role, phantom_between_items_is_drawn_where_it_stands,
+phantom_width_is_its_box_spacing_included), golden
 tests/parse/aligned_content_branch.tex (`x\hphantom{abcdefgh}y`).
 
 ### 1142. The format's own modules are read from the format's tree, not a paper's copy (LTXOWN)

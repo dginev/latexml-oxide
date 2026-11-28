@@ -16,10 +16,15 @@ top of its group.
     `<XMArg>` the content MathML, OpenMath and `text=` read as the operand). Between two operators, before an opening
     parenthesis, and in a formula that fails to parse it stays the padding it was. A phantom of a lone operator
     (`\vphantom{\int}`, `\phantom{=}`, `\mathstrut`), at an edge too, gives that operator no spacing and no stretch, as
-    TeX's box of it, where browsers spaced it around the phantom's zero width. OXIDIZED_DESIGN_DIVERGENCES #1141; guards
-    `perfect_kernel_batchphantom::{phantom_between_items_in_a_row_is_its_sibling,
+    TeX's box of it, where browsers spaced it around the phantom's zero width; a sized delimiter (`\vphantom{\Bigl(}`)
+    keeps its size and lets the fences around it grow. An empty group beside a phantom's operator is TeX's Ord, so the
+    alignment idiom `&\phantom{{}={}} z` keeps the relation's spaces and lines up with the row above; a phantom with
+    spacing inside (`\phantom{b\,c}`) takes TeX's width of its box; a phantom of spacing alone stays that spacing.
+    OXIDIZED_DESIGN_DIVERGENCES #1141; guards `perfect_kernel_batchphantom::{phantom_between_items_in_a_row_is_its_sibling,
     phantom_beside_an_operand_joins_it_in_an_xmarg, phantom_of_a_lone_operator_is_unspaced,
-    phantom_without_a_place_stays_padding}`.
+    phantom_without_a_place_stays_padding, phantom_of_an_operator_between_empty_groups_keeps_its_spacing,
+    phantom_with_spacing_inside_takes_its_tex_width, phantom_of_a_styled_operator_is_unspaced,
+    phantom_of_a_sized_delimiter_lets_the_fences_grow}`.
 
   - **The lipics binding honours `thm-restate` only where the class declares it.** lipics-v2021 declares it, and
     lipics-v2019 from v2.2 (2019/07/19) on; v2.0 ignores it, so the binding now reads the paper's copy (without one, it

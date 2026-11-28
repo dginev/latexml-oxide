@@ -6,8 +6,10 @@
 % expect:  <mpadded width="0pt"><mphantom>…</mphantom></mpadded> where the strut stands: a sibling in a fence's row (A-F),
 %          with an operand in an <mrow> (G-N); its padding gone, content and text unchanged; a lone operator inside a
 %          phantom unspaced (lspace/rspace 0, a fence not stretchy; O-Q); no place beside two operators (R) or before an
-%          opening parenthesis (S), or in a failed parse (T): padding as before
-% status:  RED (PHANTOM) -> GREEN (PHANTOMMID)
+%          opening parenthesis (S), or in a failed parse (T): padding as before; a phantom of spacing alone is that
+%          spacing, its neighbours' content and text= as without it (U, V; a slot's edge too, `\sqrt{\phantom{\quad}x}`)
+% status:  RED (PHANTOM) -> GREEN (PHANTOMMID); U, V RED (PHANTOMMID round 0: `text="aphantom * b"`, content
+%          <cerror>fragments</cerror>) -> GREEN (PHANTOMMID round 1)
 % preload: ar5iv.sty
 \documentclass{article}
 \begin{document}
@@ -50,4 +52,8 @@ R $f(x)+\phantom{g(x)}+h(x)$
 S $f\vphantom{X}(x)$
 
 T $a\phantom{x}b\biggr]$
+
+U $a\phantom{\quad}b$ $a\hphantom{\;\;}b$ $a\phantom{\,}b$ $a\phantom{\quad}+b$ $a+\phantom{\quad}b$
+
+V $a\phantom{\hspace{1em}}b$ $a\phantom{~}b$ $\sqrt{\phantom{\quad}x}$
 \end{document}

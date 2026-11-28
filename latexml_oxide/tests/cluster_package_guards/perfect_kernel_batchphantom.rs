@@ -299,9 +299,12 @@ const BETWEEN_ITEMS: &str = include_str!(
 
 /// The repro of between-items phantoms converted to HTML with content MathML (`--cmml`), its one Warning the
 /// unparsed `a\phantom{x}b\biggr]` (T).
-fn between_items_html() -> String {
+fn between_items_html() -> String { cmml_html_of(BETWEEN_ITEMS, 1) }
+
+/// `source` converted to HTML with content MathML (`--cmml`), free of errors, its Warnings `warnings`.
+fn cmml_html_of(source: &str, warnings: usize) -> String {
   let workdir = tempfile::tempdir().expect("create tempdir");
-  std::fs::write(workdir.path().join("t.tex"), BETWEEN_ITEMS).expect("write t.tex");
+  std::fs::write(workdir.path().join("t.tex"), source).expect("write t.tex");
   let output = std::process::Command::new(env!("CARGO_BIN_EXE_latexml_oxide"))
     .args([
       "t.tex",
@@ -316,7 +319,11 @@ fn between_items_html() -> String {
     .output()
     .expect("spawn latexml_oxide");
   let log = String::from_utf8_lossy(&output.stderr).replace('\u{1b}', "");
-  assert_eq!((error_count(&log), warning_count(&log)), (0, 1), "{log}");
+  assert_eq!(
+    (error_count(&log), warning_count(&log)),
+    (0, warnings),
+    "{log}"
+  );
   std::fs::read_to_string(workdir.path().join("t.html")).expect("read t.html")
 }
 
@@ -489,7 +496,10 @@ fn phantom_of_a_lone_operator_is_unspaced() {
 
 /// A phantom with no place stays the padding it was (Perl's output): between two operators (R, the second `+`'s
 /// rpadding), before an opening parenthesis whose form it would change (S), in a formula that fails to parse (T, `a`'s
-/// rpadding). Distinct from the guards above: `place_between_phantoms` finds no host, the phantom is not parsed.
+/// rpadding). Distinct from the guards above: `place_between_phantoms` finds no host, the phantom is not parsed. A
+/// phantom of spacing alone is that spacing between items (U, V: `holds_more_than_space`), and beside a slot's item it
+/// is still no item (`\sqrt{\phantom{\quad}x}`, `item_beside_phantoms`): content and `text=` as without it. Red
+/// (PHANTOMMID round 0): `text="aphantom * b"`, `<cerror><csymbol cd="ambiguous">fragments</csymbol>…`.
 #[test]
 fn phantom_without_a_place_stays_padding() {
   let html = between_items_html();
@@ -512,6 +522,267 @@ fn phantom_without_a_place_stays_padding() {
     (
       "p20.m1",
       r#"<Math class="ltx_math_unparsed" mode="inline" tex="a\phantom{x}b\biggr]" xml:id="p20.m1"><XMath xml:id="p20.m1.1"><XMTok font="italic" role="UNKNOWN" rpadding="5.7pt">a</XMTok><XMTok font="italic" role="UNKNOWN">b</XMTok><XMTok fontsize="210%" role="CLOSE" stretchy="false">]</XMTok></XMath></Math>"#,
+    ),
+  ]);
+  let spacing = [
+    (
+      "p21.m1",
+      r"a\phantom{\quad}b",
+      r#"<mrow><mi>a</mi><mo lspace="1.000em">⁢</mo><mi>b</mi></mrow>"#,
+      "<apply><times></times><ci>𝑎</ci><ci>𝑏</ci></apply>",
+      "a * b",
+    ),
+    (
+      "p21.m2",
+      r"a\hphantom{\;\;}b",
+      r#"<mrow><mi>a</mi><mo lspace="0.560em">⁢</mo><mi>b</mi></mrow>"#,
+      "<apply><times></times><ci>𝑎</ci><ci>𝑏</ci></apply>",
+      "a * b",
+    ),
+    (
+      "p21.m3",
+      r"a\phantom{\,}b",
+      r#"<mrow><mi>a</mi><mo lspace="0.170em">⁢</mo><mi>b</mi></mrow>"#,
+      "<apply><times></times><ci>𝑎</ci><ci>𝑏</ci></apply>",
+      "a * b",
+    ),
+    (
+      "p21.m4",
+      r"a\phantom{\quad}+b",
+      r#"<mrow><mi>a</mi><mo lspace="1.222em">+</mo><mi>b</mi></mrow>"#,
+      "<apply><plus></plus><ci>𝑎</ci><ci>𝑏</ci></apply>",
+      "a + b",
+    ),
+    (
+      "p21.m5",
+      r"a+\phantom{\quad}b",
+      r#"<mrow><mi>a</mi><mo rspace="1.222em">+</mo><mi>b</mi></mrow>"#,
+      "<apply><plus></plus><ci>𝑎</ci><ci>𝑏</ci></apply>",
+      "a + b",
+    ),
+    (
+      "p22.m1",
+      r"a\phantom{\hskip 10.00002pt}b",
+      r#"<mrow><mi>a</mi><mo lspace="1.000em">⁢</mo><mi>b</mi></mrow>"#,
+      "<apply><times></times><ci>𝑎</ci><ci>𝑏</ci></apply>",
+      "a * b",
+    ),
+    (
+      "p22.m2",
+      r"a\phantom{~}b",
+      r#"<mrow><mi>a</mi><mo lspace="0.330em">⁢</mo><mi>b</mi></mrow>"#,
+      "<apply><times></times><ci>𝑎</ci><ci>𝑏</ci></apply>",
+      "a * b",
+    ),
+    (
+      "p22.m3",
+      r"\sqrt{\phantom{\quad}x}",
+      r#"<msqrt><mrow><mspace style="width:1em;" width="1em"></mspace><mi>x</mi></mrow></msqrt>"#,
+      "<apply><root></root><ci>𝑥</ci></apply>",
+      "square-root@(x)",
+    ),
+  ];
+  for (id, tex, pmml, cmml, _) in spacing {
+    assert_math(
+      &html,
+      id,
+      tex,
+      &format!(
+        "<semantics>{pmml}<annotation-xml encoding=\"MathML-Content\">{cmml}</annotation-xml></semantics>"
+      ),
+    );
+  }
+  for (id, tex, _, _, text) in spacing {
+    let math = format!(r#"<Math mode="inline" tex="{tex}" text="{text}" xml:id="{id}">"#);
+    assert!(xml.contains(&math), "{math}\n{xml}");
+  }
+}
+
+const BOX_WIDTH: &str = include_str!(
+  "../../../tools/perfect_kernel/repros/math-phantom/phantom_width_is_its_box_spacing_included.tex"
+);
+
+/// Each `(id, alttext, semantics)` of `html` (`--cmml`) a whole inline `<math>` of that `<semantics>`.
+fn assert_semantics(html: &str, expected: &[(&str, &str, &str)]) {
+  for (id, alttext, semantics) in expected {
+    assert_math(
+      html,
+      id,
+      alttext,
+      &format!("<semantics>{semantics}</semantics>"),
+    );
+  }
+}
+
+/// An empty group beside a phantom's operator is TeX's Ord (`phantom_empty_groups_as_ords`: an `absent` token, drawn as
+/// the invisible operand), so the operator keeps the spacing TeX's box has, a relation its thick spaces: the alignment
+/// idiom `&\phantom{{}={}} z` lines `z` up with the row above's `y`, whose `=` has the cell's `{}` before it (A). A lone
+/// operator stays unspaced (`\phantom{=}`). Content and `text=` unchanged. Red (PHANTOMMID round 0): `{}={}` and `=`
+/// alike, `<mphantom><mo lspace="0em" rspace="0em">=</mo></mphantom>`.
+#[test]
+fn phantom_of_an_operator_between_empty_groups_keeps_its_spacing() {
+  let html = cmml_html_of(BOX_WIDTH, 0);
+  let times = r#"<annotation-xml encoding="MathML-Content"><apply><times></times><ci>𝑎</ci><ci>𝑏</ci></apply></annotation-xml>"#;
+  let ord = "<mphantom><mi>\u{2060}</mi></mphantom>";
+  assert_semantics(&html, &[
+    (
+      "p1.m1",
+      r"a\phantom{{}={}}b",
+      &format!(
+        "<mrow><mrow><mi>a</mi><mphantom><mrow>{ord}<mo>=</mo>{ord}</mrow></mphantom></mrow><mo>⁢</mo><mi>b</mi></mrow>{times}"
+      ),
+    ),
+    (
+      "p1.m2",
+      r"a\phantom{{}+{}}b",
+      &format!(
+        "<mrow><mrow><mi>a</mi><mphantom><mrow>{ord}<mo>+</mo>{ord}</mrow></mphantom></mrow><mo>⁢</mo><mi>b</mi></mrow>{times}"
+      ),
+    ),
+    (
+      "p1.m3",
+      r"a\phantom{=}b",
+      &format!(
+        r#"<mrow><mrow><mi>a</mi><mphantom><mo lspace="0em" rspace="0em">=</mo></mphantom></mrow><mo>⁢</mo><mi>b</mi></mrow>{times}"#
+      ),
+    ),
+    (
+      "p1.m4",
+      r"a\hphantom{{}={}}b",
+      &format!(
+        r#"<mrow><mrow><mi>a</mi><mpadded style="height:0pt;vertical-align:-0pt;" depth="0pt" height="0pt"><mphantom><mrow>{ord}<mo>=</mo>{ord}</mrow></mphantom></mpadded></mrow><mo>⁢</mo><mi>b</mi></mrow>{times}"#
+      ),
+    ),
+    (
+      "S0.Ex1.m2",
+      r"\displaystyle=y",
+      &format!(
+        r#"<mrow>{ord}<mo>=</mo><mi>y</mi></mrow><annotation-xml encoding="MathML-Content"><apply><eq></eq><csymbol cd="latexml">absent</csymbol><ci>𝑦</ci></apply></annotation-xml>"#
+      ),
+    ),
+    (
+      "S0.Ex2.m1",
+      r"\displaystyle\phantom{{}={}}z",
+      &format!(
+        r#"<mrow><mphantom><mrow>{ord}<mo>=</mo>{ord}</mrow></mphantom><mi>z</mi></mrow><annotation-xml encoding="MathML-Content"><ci>𝑧</ci></annotation-xml>"#
+      ),
+    ),
+  ]);
+  let (log, xml) = convert_with(BOX_WIDTH, Some("ar5iv.sty"));
+  assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");
+  assert_elements(&xml, "Math", "xml:id", &[(
+    "p1.m1",
+    r#"<Math mode="inline" tex="a\phantom{{}={}}b" text="a * b" xml:id="p1.m1"><XMath xml:id="p1.m1.1"><XMApp xml:id="p1.m1.1.1"><XMTok meaning="times" role="MULOP">⁢</XMTok><XMArg xml:id="p1.m1.1.1.2"><XMTok font="italic" role="UNKNOWN">a</XMTok><XMHint depth="0.0pt" height="3.7pt" name="phantom" width="7.8pt" xml:id="p1.m1.1.1.2.2"><XMArg xml:id="p1.m1.1.1.2.2.1"><XMTok meaning="absent"/><XMTok meaning="equals" role="RELOP">=</XMTok><XMTok meaning="absent"/></XMArg></XMHint></XMArg><XMTok font="italic" role="UNKNOWN">b</XMTok></XMApp></XMath></Math>"#,
+  )]);
+}
+
+/// A phantom whose items carry spacing takes TeX's width of its box (`phantom_spacing_as_width`: `<mpadded width>`
+/// from the hint's width): a thin space inside (B, 10.29pt), a phantom inside folded into its neighbour's padding
+/// (13.82pt), a negative space (4.05pt), a trailing thin space (12.94pt). Content unchanged. Red (PHANTOMMID round 0):
+/// `<mphantom><mrow><mi>b</mi><mi>c</mi></mrow></mphantom>`, the spacing lost.
+#[test]
+fn phantom_with_spacing_inside_takes_its_tex_width() {
+  let html = cmml_html_of(BOX_WIDTH, 0);
+  let content = |a: &str, b: &str| {
+    format!(
+      r#"<annotation-xml encoding="MathML-Content"><apply><times></times><ci>{a}</ci><ci>{b}</ci></apply></annotation-xml>"#
+    )
+  };
+  let row = |width: &str, inner: &str, last: &str| {
+    format!(
+      r#"<mrow><mrow><mi>a</mi><mpadded style="width:{width};" width="{width}"><mphantom>{inner}</mphantom></mpadded></mrow><mo>⁢</mo><mi>{last}</mi></mrow>"#
+    )
+  };
+  assert_semantics(&html, &[
+    (
+      "p2.m1",
+      r"a\phantom{b\,c}d",
+      &(row("1.030em", "<mrow><mi>b</mi><mi>c</mi></mrow>", "d") + content("𝑎", "𝑑").as_str()),
+    ),
+    (
+      "p2.m2",
+      r"a\phantom{b\phantom{c}d}e",
+      &(row("1.380em", "<mrow><mi>b</mi><mi>d</mi></mrow>", "e") + content("𝑎", "𝑒").as_str()),
+    ),
+    (
+      "p2.m3",
+      r"a\phantom{x\!}b",
+      &(row("0.400em", "<mi>x</mi>", "b") + content("𝑎", "𝑏").as_str()),
+    ),
+    (
+      "p2.m4",
+      r"a\phantom{\mathrm{d}x\,}b",
+      &(row(
+        "1.290em",
+        r#"<mrow><mi mathvariant="normal">d</mi><mi>x</mi></mrow>"#,
+        "b",
+      ) + content("𝑎", "𝑏").as_str()),
+    ),
+  ]);
+}
+
+/// A phantom's lone operator under `<mstyle>` (`\displaystyle`, which every alignment cell starts with) is still an
+/// embellished operator (MathML Core §3.2.4), unspaced as a bare one (`is_phantom_operator`): inline (C), in an `align*`
+/// cell's fence and between items, an `eqnarray*` cell's `\sum`. Content unchanged. Red (PHANTOMMID round 0):
+/// `<mstyle displaystyle="true"><mo>∫</mo></mstyle>`, the integral's spacing around the strut.
+#[test]
+fn phantom_of_a_styled_operator_is_unspaced() {
+  let html = cmml_html_of(BOX_WIDTH, 0);
+  let int = r#"<mpadded style="width:0pt;" width="0pt"><mphantom><mstyle displaystyle="true"><mo lspace="0em" rspace="0em">∫</mo></mstyle></mphantom></mpadded>"#;
+  let ord = "<mphantom><mi>\u{2060}</mi></mphantom>";
+  assert_semantics(&html, &[
+    (
+      "p3.m1",
+      r"a\vphantom{\displaystyle\int}b",
+      &format!(
+        r#"<mrow><mrow><mi>a</mi>{int}</mrow><mo>⁢</mo><mi>b</mi></mrow><annotation-xml encoding="MathML-Content"><apply><times></times><ci>𝑎</ci><ci>𝑏</ci></apply></annotation-xml>"#
+      ),
+    ),
+    (
+      "S0.Ex3.m2",
+      r"\displaystyle=\left(\vphantom{\int}y\right)",
+      &format!(
+        r#"<mrow>{ord}<mo>=</mo><mrow><mo>(</mo>{int}<mi>y</mi><mo>)</mo></mrow></mrow><annotation-xml encoding="MathML-Content"><apply><eq></eq><csymbol cd="latexml">absent</csymbol><ci>𝑦</ci></apply></annotation-xml>"#
+      ),
+    ),
+    (
+      "S0.Ex4.m2",
+      r"\displaystyle=u\vphantom{\int}v",
+      &format!(
+        r#"<mrow>{ord}<mo>=</mo><mrow><mrow><mi>u</mi>{int}</mrow><mo>⁢</mo><mi>v</mi></mrow></mrow><annotation-xml encoding="MathML-Content"><apply><eq></eq><csymbol cd="latexml">absent</csymbol><apply><times></times><ci>𝑢</ci><ci>𝑣</ci></apply></apply></annotation-xml>"#
+      ),
+    ),
+    (
+      "S0.Ex5.m1",
+      r"\displaystyle s\vphantom{\sum}t",
+      r#"<mrow><mrow><mi>s</mi><mpadded style="width:0pt;" width="0pt"><mphantom><mstyle displaystyle="true"><mo lspace="0em" movablelimits="false" rspace="0em">∑</mo></mstyle></mphantom></mpadded></mrow><mo>⁢</mo><mi>t</mi></mrow><annotation-xml encoding="MathML-Content"><apply><times></times><ci>𝑠</ci><ci>𝑡</ci></apply></annotation-xml>"#,
+    ),
+  ]);
+}
+
+/// A phantom's sized delimiter (`\Bigl(`, `\big(`: `minsize`/`maxsize`) keeps its size, but follows U+2060 in an
+/// `<mrow>`, so the phantom is no embellished stretchy operator, which a row's fences leave out of the height they grow
+/// to (MathML Core §3.3.1.2): `\left(\vphantom{\Bigl(}x\right)`'s fences grow (D). Red (PHANTOMMID round 0): a bare
+/// `<mo maxsize="1.600em">(</mo>` in the phantom, the fences x's height.
+#[test]
+fn phantom_of_a_sized_delimiter_lets_the_fences_grow() {
+  let html = cmml_html_of(BOX_WIDTH, 0);
+  let fenced = |size: &str| {
+    format!(
+      r#"<mrow><mo>(</mo><mpadded style="width:0pt;" width="0pt"><mphantom><mrow><mi>{}</mi><mo lspace="0em" maxsize="{size}" minsize="{size}" rspace="0em">(</mo></mrow></mphantom></mpadded><mi>x</mi><mo>)</mo></mrow><annotation-xml encoding="MathML-Content"><ci>𝑥</ci></annotation-xml>"#,
+      '\u{2060}'
+    )
+  };
+  assert_semantics(&html, &[
+    (
+      "p4.m1",
+      r"\left(\vphantom{\Bigl(}x\right)",
+      &fenced("1.600em"),
+    ),
+    (
+      "p4.m2",
+      r"\left(\vphantom{\big(}x\right)",
+      &fenced("1.200em"),
     ),
   ]);
 }
