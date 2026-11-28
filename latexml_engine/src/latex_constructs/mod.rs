@@ -476,6 +476,16 @@ pub fn sqcup_qed_size(whatsit: &Whatsit) -> (Dimension, Dimension, Dimension) {
   symbol_box_size(whatsit, 0.666669, 0.555557, FontUnit::Em)
 }
 
+/// The properties of a QED symbol a class sets in an `\hbox` (amsthm.sty:306 `\mathqed`, IEEEtran.cls:5533's
+/// `\mbox`, the `\squareforqed` above): in math, the font that `\hbox` gets, the surrounding text font, never the
+/// math italic (issue 1033; Perl's defect, LaTeXML#2894); nothing outside math.
+pub fn hbox_qed_properties() -> SymHashMap<Stored> {
+  match lookup_bool("IN_MATH").then(hbox_font_in_math).flatten() {
+    Some(font) => stored_map!("font" => Stored::Font(font)),
+    None => stored_map!(),
+  }
+}
+
 /// The size in its line of material set out of it: a `\footnotetext`/`\endnotetext` (an
 /// insertion with no mark there) or a `\marginpar` (a float insertion, tex.web §1100) — nothing.
 pub fn out_of_line_size() -> (Dimension, Dimension, Dimension) {

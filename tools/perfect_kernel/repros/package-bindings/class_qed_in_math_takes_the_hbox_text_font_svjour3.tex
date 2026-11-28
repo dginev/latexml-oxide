@@ -1,0 +1,14 @@
+% witness: issue 1033's class sibling: svjour3.cls:959 `\squareforqed` is `\hbox{\rlap{$\sqcap$}$\sqcup$}`, :960
+%          `\qed` in math sets it, so in
+%          math it is text in the surrounding text font, never the math italic (amsthm's `\mathqed` the same,
+%          amsthm_qed_in_math_takes_the_hbox_text_font.tex)
+% oracle:  pdflatex 0 errors (svjour3.cls v3.2 and svglov3.clo from an arXiv source; TL lacks them)
+% engines: perl = the math QED `font="italic"`; rust 3f55e3855b6 the same
+% expect:  0 errors, 0 warnings; the math QED a font-less `<XMTok role="PUNCT">∎</XMTok>`, the text QED as before
+% status:  RED (3f55e3855b6) -> GREEN (ISSUE1033); guard
+%          perfect_kernel_batch65z::class_qed_in_math_takes_the_hbox_text_font
+\documentclass{svjour3}
+\begin{document}
+Display \[ a = b. \qed \]
+Text end.\qed
+\end{document}

@@ -7,7 +7,9 @@ use crate::{
       prints_marks_alone, prints_nothing, reading_author_fields, rehearsing_author_fields,
       split_top_level_lines,
     },
-    latex_constructs::{FontUnit, set_theorem_within_display, symbol_box_size},
+    latex_constructs::{
+      FontUnit, hbox_qed_properties, set_theorem_within_display, symbol_box_size,
+    },
   },
   package::caption_sty,
   prelude::*,
@@ -834,6 +836,7 @@ LoadDefinitions!({
   DefConstructor!("\\ltx@qed",
     "?#isMath(<ltx:XMTok role='PUNCT'>\u{220E}</ltx:XMTok>)(\u{220E})",
     enter_horizontal => true, reversion => "\\qed",
+    properties => sub[_args] { Ok(hbox_qed_properties()) },
     sizer => sub[whatsit] { Ok(symbol_box_size(whatsit, 1.3, 1.3, FontUnit::Ex)) });
   // Perl L423-424 `\proof` → `\IEEEproof`: IEEEtran 1.8b defines no `\proof` (IEEEtran.cls:6332, commented
   // out with the V1.7 aliases), so the alias is a fallback a document's own `\newenvironment{proof}` replaces

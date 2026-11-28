@@ -25900,6 +25900,27 @@ from "an Error wherever TeX or Perl errs": neither does here.
 **Guard** `06_cluster_bibliography::bib_control_characters_in_identifiers_are_dropped` (fixture
 `tests/cluster_regressions/bib_ctl_identifiers.{tex,bib}`: U+0002, U+0096 in a doi and a url, U+000C, U+007F in a doi and a url).
 
+### 1178. A QED symbol in math is set in the text font, as amsthm's `\hbox` sets it (issue 1033)
+
+**Rule**: a QED symbol its package or class sets in a box, met in math, takes the font that `\hbox` gets: the
+surrounding text font (`savedfont`, the text font the math began in) with the current colour and size, as
+`stomach::set_mode` restores it on leaving math (Stomach.pm:531-536); none in a proof, italic in a theorem's body.
+The bindings: amsthm's `\ltx@qed` (our `\qed`, `\qedhere`'s, `\openbox`, `\displaymath@qed`), IEEEtran's
+`\IEEEQEDclosed` (`\IEEEQED`, `\IEEEQEDhere`) and the binding's `\qed` fallback (IEEEtran.cls defines no `\qed`), and the `\squareforqed` of svjour3/svmult
+(`\qed`), aa, llncs and mn2e. The token stays the formula's trailing `<XMTok role="PUNCT">∎</XMTok>`, without the math
+`font="italic"`; the text QED is unchanged. One helper, `stomach::hbox_font_in_math` (also `set_mode`'s), read through
+`latex_constructs::hbox_qed_properties`. amsppt's `\qed` is a math `\square` (amsppt.sty:650-651) and elsart's
+`$\Box$`: math symbols, left in the math font.
+**Perl behavior**: the XMTok takes the math font, `font="italic"` (amsthm.sty.ltxml:126-129; KNOWN_PERL_ERRORS #1353).
+**Why**: amsthm.sty:306 `\mathqed` is `\quad\hbox{\qedsymbol}` (:273-274, :311 the same), IEEEtran.cls:5533
+`\mbox{\rule…}`, svjour3.cls:959 / aa.cls v6.1 :905 / llncs.cls:400 / mn2e.cls:410 `\hbox{\rlap{$\sqcap$}$\sqcup$}`:
+the symbol is text, never math italic. An author's redefined `\qedsymbol` is still not read (Perl the same; catalog
+repro `package-bindings/amsthm_redefined_qedsymbol_is_ignored_red.tex`).
+**Repro** `tools/perfect_kernel/repros/package-bindings/{amsthm,class}_qed_in_math_takes_the_hbox_text_font*.tex`.
+**Guards** `perfect_kernel_batch65z::{amsthm_qed_in_math_takes_the_hbox_text_font,
+class_qed_in_math_takes_the_hbox_text_font, amsthm_internals_and_display_qed}`; the golden
+`tests/theorem/amstheorem.xml` (Perl's `t/theorem/amstheorem.xml` keeps `font="italic"`).
+
 ### 1179. An AMS-TeX document read as LaTeX loads the LaTeX pool before the AmSTeX pool (Perl: no LaTeX pool)
 
 **Rule**: when the converter reads a document as LaTeX (`converter.rs` `compile_route`: amsppt's `\documentstyle`
