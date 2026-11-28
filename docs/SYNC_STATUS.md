@@ -332,8 +332,8 @@ Rules that keep this file honest and mergeable:
   - TOKLOCLINT — under the `token-locators` feature (ar5iv-editor's build; CI never enables it)
     `latexml_core/src/definition/constructor.rs:49` trips `unused-qualifications` (`crate::token::TokenStart`): drop the
     qualification, and add a CI `cargo check --features token-locators`; 1
-  - CORTEXTESTS — cortex_worker's own unit tests (`archive_tests` among them) run neither in CI nor in the gates, which
-    run only `--test cortex_worker_exit_reports` under `--features cortex`: add `--bin cortex_worker`; and
+  - CORTEXTESTS — cortex_worker's own unit tests (`archive_tests` among them) now run in CI (`--bin cortex_worker`,
+    CORTEXRSS) and in the gates (`gates_pk.sh` CORTEX_TESTS); left:
     `cortex_worker.rs` keeps its own `find_main_tex`/`collect_tex_files` (:1158, :1190) beside
     `latexml::main_tex::find_main_tex` — call the library's; 1
   - TESTTMPLEAK — tests leak temp dirs: `latexml_post/src/graphics_cache.rs:807` makes a `gcache-shared-<nanos>` per
@@ -1587,7 +1587,7 @@ Rules that keep this file honest and mergeable:
     +0.08 % to +0.38 %. Lever: skip the second (unpromoted) resolve when no line holds a team word, or reuse more of the first
     resolve's work; 1
   - TEAMAUTH-RESIDUALS — the final gate's small items:
-    - add the e-mail case (`… \\ $^{2}$CERN, gaps@cern.ch` gives gaps@ to the person) to RED `author_team_own_column_line_under_red`;
+    - add the e-mail case (`… \\ $^{2}$CERN, team@example.org` gives the address to the person) to RED `author_team_own_column_line_under_red`;
     - one charter sentence on "after two names": `A, B, Team1 and Team2` gives 4 authors but `A, Team1 and Team2` keeps the
       unpromoted reading;
     - the picks' doc wording (`perfect_kernel_batchteamauth.rs` ~:2242: one pick is red only against rc6);

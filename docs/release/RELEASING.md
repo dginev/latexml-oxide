@@ -547,9 +547,10 @@ settings.
    `docs/release/CHANGES_vX.Y.Z.md` (a header, then the list); the per-release files
    are indexed in `docs/README.md`. A fix landing between the release candidates and
    the final tag adds its entry at the top of that file's list, and a line to the
-   summary only when it changes a headline or an upgrade note. After the release, a
-   new `## Unreleased` section opens at the top of `CHANGELOG.md` for the next
-   cycle's detailed entries.
+   summary only when it changes a headline or an upgrade note. After the release, the
+   next cycle's detailed entries go under `### Unreleased` in the next version's
+   `docs/release/CHANGES_vX.Y.Z.md` (each pull request adds its entry there, as
+   `docs/README.md` says); `CHANGELOG.md` gets only the release's summary at its tag.
 
    `tools/make_release.sh` slices this section (from `^## [X.Y.Z]` to the next
    `## [` heading) into the GitHub release body; an `X.Y.Z-rcN` tag falls back to

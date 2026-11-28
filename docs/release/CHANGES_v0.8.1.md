@@ -12,15 +12,14 @@ top of its group.
   - **The lipics binding honours `thm-restate` only where the class declares it.** lipics-v2021 declares it, and
     lipics-v2019 from v2.2 (2019/07/19) on; v2.0 ignores it, so the binding now reads the paper's copy (without one, it
     honours the option as the document asks): under `autoref` v2.0's theorem siblings stay aliascnt aliases of
-    `theorem`'s counter and the copy's `\aliascntresetthe{lemma}` holds (1811.04136: 9 errors on the development
-    branch, 0 in 0.8.0 and now), while a v2.2 copy keeps its restatements numbered as their originals (2007.09340).
+    `theorem`'s counter and the copy's `\aliascntresetthe{lemma}` holds, while a v2.2 copy keeps its restatements numbered as their originals (2007.09340).
     Guards `perfect_kernel_batch66h::{lipics_v2019_ignores_thm_restate, lipics_v2019_copy_declares_thm_restate,
     lipics_v2019_without_a_copy_honours_thm_restate}`.
 
   - **`\substack`, `\cfrac` and `\MultiIntegral` are robust, as amsmath declares them.** An `\xymatrix` cell opening
     with `\substack{a \\ b}` keeps its `\\` inside the subarray: the alignment's look-ahead for `\omit` stops at the
     command's `\protect`, where it expanded the plain macro and the `\\`, xymatrix's `\cr`, ended the cell and left a
-    group open that every later alignment nested in (2508.07005: 379 errors and a recursion Fatal). `\cfrac` in a
+    group open that every later alignment nested in. `\cfrac` in a
     `\protected@edef` stays as written instead of expanding without end. Perl's binding uses plain macros
     (KNOWN_PERL_ERRORS #1351). Guards `perfect_kernel_batch81::an_xymatrix_cell_may_open_with_substack`,
     `perfect_kernel_batch71a::cfrac_is_robust_in_a_protected_edef`.
@@ -142,7 +141,7 @@ top of its group.
     others take `xN`), as
     LaTeXML's Perl original scales its PNG to the size; a negative scale keeps the natural render
     (OXIDIZED_DESIGN_DIVERGENCES #1034). Converting in place again reads the author's PDF, not the SVG the earlier run
-    wrote beside it, so the names, sizes and crops stay those of the first run (#1157). Guards `latexml_post
+    wrote beside it, so the names, sizes and crops stay those of the first run (OXIDIZED_DESIGN_DIVERGENCES #1157). Guards `latexml_post
     graphics::tests::{a_sized_vector_render_carries_its_display_size, a_figure_converted_in_place_again_reads_the_authors_source}`.
   - **KOMA-Script, versioned SIAM and dmtcs title notes print their fnsymbol marks and step the footnote counter, as the
     classes do.** A binding now answers for the class it actually serves — its own name, the request a versioned or prefix
@@ -303,23 +302,14 @@ top of its group.
     minipage or a `p` cell inside a list sets its own line; panels in an `{adjustwidth}` share its line (2405.20768,
     2408.06972); enumitem's stated `leftmargin`/`rightmargin` and its `wide` are read; a label's leading glue nets
     against `\labelsep`, as LaTeX's `\@item` cancels it (a syntax.sty grammar's tags open with no space, 2605.07451);
-    a footnote's or a `p` cell's paragraphs in a list are unspaced. An A/B of 212 papers that use lists with `\linewidth` or `{adjustwidth}`
-    moved 22, with equal errors, warnings and words: 19 in widths, heights, `panelwidth`/`panelline` and SVG geometry
-    only; 1703.00699's figure is one row, as in the PDF; 2306.09542 sets one more line mark in a narrower list item;
-    1508.03599's proof heads lose a leading space. With 39 enumitem `wide` users and the witnesses, 252 papers moved 55,
-    errors and words equal: the 22 above as they were, 2605.07451 unchanged, 31 `wide` users' lists
-    `--ltx-enum-leftmargin:0pt` (1810.12214's `\setlist{leftmargin=5em,…,wide}` too; 2503.04577's description heads
-    also without a leading en space), 2404.15303's table heights, 1907.01194's blank `\item[~]` labels dropped as an
-    `\item[]`'s. A description label's opening `\hspace\labelsep` is the skip that nets away, its own `~` or
+    a footnote's or a `p` cell's paragraphs in a list are unspaced; an enumitem `wide` list has no left margin,
+    and a blank `\item[~]` label is dropped as an `\item[]`'s. A description label's opening `\hspace\labelsep` is the skip that nets away, its own `~` or
     `\quad` kept, and an itemize or enumerate nested in a description labels with its own label, not the
     description's bold one (a paralist `{compactenum}`, 1406.1992). `\list` resets `\makelabel` after the class's
     `\@list<depth>`, as LaTeX's does: a class that sets it there (tlp.cls) no longer gives every bullet and number a
-    zero-width box (1210.0368: none of its tags, 34 on the base), a kernel `\list` inside a description is not bold
+    zero-width box, a kernel `\list` inside a description is not bold
     (2206.12224's `\item[-]`), a document's own two-argument `\makelabel` no longer reaches list items, and an
-    enumitem `\newlist{…}{description}` list without a `font`/`format` key is bold. With tlp.cls papers, enumitem
-    `\newlist` users and documents with a `{list}` and a `{description}`, 769 papers moved 87, errors, Fatals and
-    warnings equal or fewer, two words more (0907.4547's "Proof: The"); of them, the 60 of 411 above byte-identical
-    but 1210.0368.
+    enumitem `\newlist{…}{description}` list without a `font`/`format` key is bold.
     Guard `perfect_kernel_batchqa14k2::list_registers_set_the_line_width` (OXIDIZED_DESIGN_DIVERGENCES #29).
   - **Rhai bindings: a register getter's or a `fontTest`'s `Fatal()` stops the conversion, a rewrite's keeps the
     document, and ligature code may assign values.** A getter's Fatal was logged but dropped (the register read unset
