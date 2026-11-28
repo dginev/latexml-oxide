@@ -592,5 +592,5 @@ top of its group.
     AmSTeX pool (the amsfonts binding's `\DeclareSymbolFont`), after amsmath's, and LaTeX's `\matrix{…}` forms
     replaced the `\matrix … \endmatrix` family: the rows ran out of the arrays with an Error each. The LaTeX pool now
     loads before the AmSTeX pool, as the arXiv preload already had it (output with `--preload=ar5iv.sty` unchanged);
-    such a document's `\documentstyle` is again AMS-TeX's. OXIDIZED_DESIGN_DIVERGENCES #1178; guard
+    such a document's `\documentstyle` is again AMS-TeX's. OXIDIZED_DESIGN_DIVERGENCES #1179; guard
     `perfect_kernel_batchamspptmat::amsppt_matrix_without_preload`.

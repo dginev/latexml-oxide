@@ -25900,7 +25900,7 @@ from "an Error wherever TeX or Perl errs": neither does here.
 **Guard** `06_cluster_bibliography::bib_control_characters_in_identifiers_are_dropped` (fixture
 `tests/cluster_regressions/bib_ctl_identifiers.{tex,bib}`: U+0002, U+0096 in a doi and a url, U+000C, U+007F in a doi and a url).
 
-### 1178. An AMS-TeX document read as LaTeX loads the LaTeX pool before the AmSTeX pool (Perl: no LaTeX pool)
+### 1179. An AMS-TeX document read as LaTeX loads the LaTeX pool before the AmSTeX pool (Perl: no LaTeX pool)
 
 **Rule**: when the converter reads a document as LaTeX (`converter.rs` `compile_route`: amsppt's `\documentstyle`
 counts) and the LaTeX pool is not yet loaded, the AmSTeX pool loads it first (`latexml_engine/src/amstex.rs`, the
