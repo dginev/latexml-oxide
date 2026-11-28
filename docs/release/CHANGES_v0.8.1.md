@@ -15,6 +15,22 @@ top of its group.
     box their QED the same (IEEEtran's `\IEEEQEDhere`, svjour3, aa, llncs, mn2e) likewise. Guards
     `perfect_kernel_batch65z::{amsthm,class}_qed_in_math_takes_the_hbox_text_font`; OXIDIZED_DESIGN_DIVERGENCES #1178.
 
+  - **A copied binary reuses its formats; the format cache is pruned** (issue 1023). The format cache keyed a binary
+    by its size and modification time, so the same binary run from a second path built its formats again, and two
+    different builds an mtime-normalising packager gave one time and size could share a cache directory. The key is
+    now the executable's SHA-256, computed once per file and remembered in the cache. A cache directory of another
+    build or TeX tree unused for 30 days is removed (the three last used are kept, and one a running process holds is
+    not touched); only a directory named as a cache key and holding nothing but the cache's own files is ever removed.
+    The cache's lock and stamp files are opened following no link and waiting on no FIFO.
+    `LATEXML_FORMAT_CACHE` still places the cache. OXIDIZED_DESIGN_DIVERGENCES #449; guards
+    `format_dumps::tests::{a_copied_binary_keeps_its_cache_key, builds_of_one_size_and_time_have_their_own_cache_keys,
+    an_unreadable_executable_keeps_a_cache_key, latexml_format_cache_places_the_cache,
+    only_cache_keys_name_cache_directories, caches_unused_for_a_month_are_pruned,
+    only_the_caches_own_directories_are_pruned, a_locked_cache_is_not_pruned, a_cache_in_use_is_not_pruned,
+    a_cache_whose_use_cannot_be_read_is_not_pruned,
+    an_unstamped_cache_read_lately_is_not_pruned, the_cache_is_pruned_once_a_day, links_in_the_base_are_not_followed,
+    fifos_and_links_in_the_cache_directory_are_not_opened, a_file_put_in_a_cache_being_pruned_stays}`.
+
   - **`--splitnaming=label` gives labelled elements their label as `id`.** With `label` or `labelrelative` naming, a
     labelled section, equation, figure, item and the like takes its first `\label` as its HTML `id` and as the
     fragment of every link to it (`sec_second.html#eq:one`), relative to its page's label, as Perl does
