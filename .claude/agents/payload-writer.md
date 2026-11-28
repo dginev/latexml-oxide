@@ -126,13 +126,40 @@ to it, and where the brief is more specific, the brief wins.
 
 ## Lifetime (user 2026-10-12: no long-lived subagents)
 - You own ONE round. A later fix round is a fresh agent: if the brief says round N > 1, read the batch report and the
-  review findings first, cover each finding's class (its siblings, as in Method), then amend the commit.
+  review findings first, cover each finding's class (its siblings, as in Method), then add new commits (never amend).
 - Before your final reply, stop every background process you started (A/B units, waiters, loops) and say so. Never end
   with work still running that could wake you.
+
+## Pre-commit checklist (the report's first section; WISDOM #109)
+The ten defect classes reviewers find again and again, one check each. A brief's own "Report" adds to this list and
+never replaces it. Answer every line, or write "n/a — why".
+1. Probe matrix: for every condition the change tests, a true row, a false row and the edges (empty, first, last, only,
+   nested, twice, the next piece a different kind); each validated with pdflatex; at least 12 rows for a heuristic.
+2. Callers and siblings: `rg` every caller of each function you change, every sibling command, class, alias or `\let`
+   copy on the same path, and every consumer (post, XSLT, emitter). List each as "covered by row X" or "not affected
+   because …". Search for an existing helper before writing one; never copy core logic into a binding.
+3. Source: the file:line of the Perl, tex.web, latex.ltx or `.cls`/`.sty` behind each TeX-visible behaviour you change,
+   or "source not read".
+4. Scope twin: a row just outside the rule's scope (another class, version or caller) stays byte-identical to base; in a
+   fix round, add one in the direction the last round over-reached.
+5. Meaning, not spelling: list any name list, word list or position pick (`skip(1)`, `last()`, "the n-th") in the
+   diff, with why a meaning test (catcode, `x_equals`, structure) cannot decide it.
+6. Red line: each new guard run on the base binary, or with the fix reverted; paste the failing line. Assert whole
+   elements, never a substring of pretty-printed XML.
+7. Counts: Errors/Fatals/Warnings on base and head, and pdflatex's `!` count, for every probe; a difference pdflatex
+   does not show is a finding.
+8. Claims: pair every sentence you add to OD, KNOWN_PERL_ERRORS, CHANGES, docs or comments with the probe or test that
+   makes it true; delete any you cannot pair.
+9. Content: every DOM remove, move, unwrap or salvage path gets a guard that the parent's words are unchanged.
+10. Files and CI: code that opens, creates, renames or deletes a path is probed with a symlink in and out, a dangling
+    link, `..`, a FIFO, an unreadable file and a user's own file beside yours; never delete what you did not create
+    (check name and contents). A workflow `if:` below a job that can be skipped calls a status function
+    (`!cancelled()` plus the needed job's result); the release path is dispatch-tested.
 
 ## Report
 Write `~/data/pk_agents/main/agent_reports/<date>_payload_<batch>.md` (a section per round), or put it in your reply if
 you cannot write there. Final reply, concise, in this order:
+0. The pre-commit checklist above, answered.
 1. SHA, and the mechanism in one line.
 2. Gates: the nextest `Summary` line, fmt/clippy/doc/lint, the dump diff line counts.
 3. Witnesses before → after, one row each.
