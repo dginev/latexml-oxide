@@ -24,6 +24,8 @@ pub struct Scan {
   pub db:           ObjectDB,
   /// Root document id for the current scan.
   page_id:          Option<String>,
+  /// Perl's `labelids`: fragment ids are taken from the element's first label (`--splitnaming=label*`).
+  label_ids:        bool,
   /// Object-count threshold at which the next `Scan: DBStatus:` line is due —
   /// the line logs when the count PASSES a power of two, not per page. A
   /// per-page line (Perl's verbosity-gated `NoteProgressDetailed`) wrote
@@ -59,10 +61,18 @@ impl Scan {
       name: "Scan".to_string(),
       db,
       page_id: None,
+      label_ids: false,
       db_status_due_at: 1,
       page_needs_index: false,
       page_needs_bib: false,
     }
+  }
+
+  /// Perl `Scan->new(labelids => …)`, set from `--splitnaming=label*` (`LaTeXML.pm` L462,
+  /// `latexmlpost` L422).
+  pub fn with_label_ids(mut self, label_ids: bool) -> Self {
+    self.label_ids = label_ids;
+    self
   }
 
   /// Placeholder flags observed during the most recent `process()` call:
@@ -180,11 +190,25 @@ impl Scan {
     })
   }
 
-  /// Compute the fragment ID for a node within its page.
+  /// Compute the fragment ID for a node within its page: Perl `inPageID` (`Scan.pm` L171-194).
+  /// With `labelids` a labelled node's id is its first label, relative to the page root's first
+  /// label; a label is used as is (no NCName cleaning, no clash check — Perl the same).
   fn in_page_id(&self, doc: &PostDocument, node: &Node) -> Option<String> {
-    let id = get_xml_id(node)?;
-    let base_id = self.page_id(doc).unwrap_or_default();
-
+    let mut id = get_xml_id(node);
+    let mut base_id = self.page_id(doc).unwrap_or_default();
+    // Perl L176-185: label-based ids in the target document.
+    if self.label_ids {
+      if let Some(label) = first_label(node.get_attribute("labels").as_deref()) {
+        id = Some(label);
+        if let Some(base_label) = doc
+          .get_document_element()
+          .and_then(|root| first_label(root.get_attribute("labels").as_deref()))
+        {
+          base_id = base_label;
+        }
+      }
+    }
+    let id = id?;
     if id == base_id {
       None
     } else if !base_id.is_empty() {
@@ -972,6 +996,12 @@ impl Scan {
       self.register_scanned(&nkey, sp);
     }
   }
+}
+
+/// The first of a `labels` attribute's labels, its `LABEL:` prefix dropped (Perl `Scan.pm` L178-179).
+fn first_label(labels: Option<&str>) -> Option<String> {
+  let first = labels?.split_whitespace().next()?;
+  Some(first.strip_prefix("LABEL:").unwrap_or(first).to_string())
 }
 
 impl Processor for Scan {

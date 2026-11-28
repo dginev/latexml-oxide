@@ -94,7 +94,7 @@ Rules that keep this file honest and mergeable:
 - **The BM Q&A rows** (QA01-QA93, `~/data/pk_agents/main/bruce_qa/ACTIONS.md`, which keeps each row's text and evidence; status and rank live here) are all catalogued: the open ones are the QA lines below (QA60 site 8 as SR4/SR5, QA27 within CSS, QA75's rest as QA75 and QA75M); their pre-merge work done (QA41 → RV1 and PSF1, QA46/QA47 → QA47A, QA60 site 2 → TP3, QA75's short look, the eight upstream patches QA08, QA35, QA36, QA39, QA50, QA56, QA62 and the Perl sides of QA30 and QA45 — submitted as QA80; QA92 awaits QA02's rest); not listed — 28 done (QA01, QA02, QA03, QA07, QA09, QA10, QA12, QA13, QA18, QA25, QA30, QA31, QA33, QA34, QA40, QA42, QA45, QA54, QA55, QA59, QA67, QA70, QA71, QA82, QA83, QA87, QA89, QA93) and 10 that need no work (QA04, QA16, QA21, QA38, QA49, QA65, QA68, QA72, QA74, QA78: confirmed or noted).
 - **Detail per row:** the batch reports in `~/data/pk_agents/main/agent_reports/`, the BM Q&A rows in the Q&A tracker, each deferred finding's `_red.tex` (`moves:` names its row), the moved SYNC rows' detail in [`perfect_kernel/OPEN_ROWS.md`](perfect_kernel/OPEN_ROWS.md) "Post-merge rows moved from SYNC_STATUS (SYNC3)" under the same id. DG's pragmatic bar (2026-11-12) still sorts new findings: regressions and high-frequency / high-impact gaps first, new edge cases into this list.
 
-  **The worklist** (517 items on 2026-11-28, as `int/towards_v0_8_1` merged into `main`: 517 open, weight 1085, 36 without a weight — counted as the `  - ID` bullets from here to "Silent-loss inventory", a trailing `; N` the weight; the arXiv long tail — items under 200 articles or synthetic-only — is in [`LONG_TAIL.md`](LONG_TAIL.md), v0.8.2+; id — task; weight — easy 1, medium 3, hard 5):
+  **The worklist** (519 items on 2026-11-28, after `int/towards_v0_8_1` merged into `main` (517, weight 1085), the tidy-up that lifted six done or folded rows and added AR5IVOPEN (512, weight 1079), and the W1 rows — QEDSYMBOL, SPLITFROMID, INSERTXML-QNAME, INSERTXML-BLOCK, TITLEFMTNORMALFONT, WINCI-LABEL, and REGTAIL back from LONG_TAIL: 519 open, weight 1094, 36 without a weight; 41 rows carry weight 2 — counted as the `  - ID` bullets from here to "Silent-loss inventory", a trailing `; N` the weight; the arXiv long tail — items under 200 articles or synthetic-only — is in [`LONG_TAIL.md`](LONG_TAIL.md), v0.8.2+; id — task; weight — easy 1, medium 3, hard 5):
 
 
   - ODR6 — OD ruling 12 (recorded in OD #449): `dump_reader.rs`'s "add-only" docstrings (:365, :574) corrected, then a removal trial of the skip lists against CLAUDE.md rule 2; 1
@@ -309,7 +309,7 @@ Rules that keep this file honest and mergeable:
   - QA80 — the upstream LaTeXML patches (8 prepared: QA08, QA30, QA35, QA36, QA39, QA50, QA56, QA62; `/home/deyan/data/pk_wt/latexml_upstream`, `~/data/pk_agents/main/upstream_patches/`; summary e-mailed to BM 2026-11-12) — HELD: BM asked us to wait; none submitted; each goes upstream at BM's go and DG's OK; no merge gate (DG 2026-11-12); 3
   - QA92 — the reply owed to BM (Q3.9, Q4.6, Q3.13; QA02's rest awaited from BM) — any time, no merge gate (DG 2026-11-12); 1
   - CSS — the sizing CSS (QA27: BM's em-of-parent lengths as input) — DG 2026-11-12: after the merge; + RBXB — the stock LaTeXML.css transform model lays resized tables over their captions (79 % of resizebox+tabular papers with the stock CSS, 0 with ar5iv.css; witnesses 2606.15594, scratch_RBX0/m/fl.tex; `2026-11-13_RBX0_report.md`); 3
-  - QA84 — comment compaction across the crates — DG 2026-11-12: after the merge (on main); DG 2026-11-15: deferred until after the cutoff ("it can wait"); 5
+  - QA84 — comment compaction across the crates — DG 2026-11-12: after the merge (on main); DG 2026-11-15: deferred until after the cutoff ("it can wait"); in latexml_core 4.8k lines sit in 6+-line comment blocks (BM's "short comments"): the narrative to OD entries, every witness id kept (`2026-11-13_CORE0_report.md`; was CMTLEN); 5
   - QA75 — eyeball review of rendered HTML (a short look folded into SWEEP before the merge: QA75S, 2026-11-13 — LOGO1 and MEM1 fixed, the minor patterns QA75M) — DG 2026-11-12; 3
   - CLEAN — workspace cleanup (keep-list to DG) — DG 2026-11-12: after the merge; 1
   - ARXIV — L7, the full arXiv rerun on the merged head (stream G; ~2.96M papers, ~3 days; the last complete one run 397, November 2026, on the cutoff; run 336, 2026-10-10, before it) — DG 2026-11-12: after the merge, from main; its new Error/Fatal clusters classified into this list; 5
@@ -360,7 +360,6 @@ Rules that keep this file honest and mergeable:
   - REPOTRIM — the repository's local-only files out of the tree (DG 2026-11-13: after the merge; "keep all repro files in the repository … The process and session history is likely not useful and can be local-only"): process and session docs (`docs/archive` session logs, `docs/perfect_kernel` archive and worklists, dated audits, ≈22.2k lines), `bin/ab_audit` + `bin/binding_audit` (5.7k), `tools/perfect_kernel` scripts and tsv with local paths (3.9k), `docs/parity/*_AT_EMIT2.tsv` (0.8k) → out of tree on this machine; every repro and NOTES.md stays (`2026-11-13_REPO0_report.md`); 3
   - GUARDC — the guards as table rows with one shared helper set (`cluster_package_guards` 177k lines, ~32 per test; `convert_clean` ×48, `convert_counted` ×32): −40..−60k lines and CI time (the visible skip done in #826: `util::test::Requirements`, one `skip()`; `2026-11-13_REPO0_report.md`); 3
   - CORERES — latexml_core residue (`2026-11-13_CORE0_report.md`): uncalled `dump_frame_bindings` (stomach.rs), `merge_selected_font` (content.rs; sect13.rs:2568's stale comment), `memory_fatal_seen` (watchdog.rs; check MEMORY_FATAL_SEEN's reader first); cache `LXML_TRACE_NODE_BOXES` / `LATEXML_EXPL_TRACE`; arena.rs `first_bytes` aliasing → through `with`; one frame-id counter (`NEXT_FRAME_ID` / `FRAME_SERIAL`); 2
-  - CMTLEN — comment length: 4.8k lines of latexml_core sit in 6+-line comment blocks (BM's "short comments"); the narrative to OD entries, every witness id kept (`2026-11-13_CORE0_report.md`); 2
   - MATHAB — A/B analysis: skip parsed-math-only changes when the `tex=` attributes are equal — the math parser's limits are wall-clock, 25 of int171a's 81 changed papers flipped under load (`2026-11-13_CL171b_report.md`); 1
 
   - WIN1R — WIN1's post-merge rows (WIN1 done in #833: the suite green on TL 2025, the distro TL and TL 2026; its TL 2026 install recipe and resolution in `archive/SYNC_SESSIONS_2026-11.md` "WIN1"): `\pdftexrevision` is Perl's 19 where TL 2025 runs 1.40.28, so latex.ltx takes the `\everyjob` glyphtounicode branch (needs a full A/B); an undefined `\if…` recovery swallows the rest (`parameter-conditional/undefined_if_name_swallows_the_rest_red`); biblatex's `\blx@blxinit` hooks never run (sbl's `\lno` …); `\Umathcode` defined under the pdfTeX persona; asmejour's `\arabic*` "Missing number" our Warning, TeX's Error; a fill glue at a box's end prints a space (`boxes-groups/fill_glue_at_box_end_prints_a_space_red`); csvsimple 3.0's l3 code in an siunitx column (`package-bindings/csvsimple_l3/csvsimple_l3_siunitx_column_red`); keytheorems custom `thmstyle` → `\newtheoremstyle`; Verbatim `numbers=left` trailing spaces; `latexml_tests_internal` ignores `golden_variant`; the circuitikz predicate could key on `transistors/rounded caps`; 3
@@ -920,10 +919,6 @@ Rules that keep this file honest and mergeable:
     pid: between the drain thread's `wait()` and `is_finished()` the pid is free and could be reused (a microsecond
     window, now on every abandoned fleet); signal through a pidfd opened at spawn. Also a child whose drain thread fails
     to spawn is killed and dropped unwaited, a zombie until the parent exits; 1
-  - GFXTEMPS (post-0.8.0) — a SIGKILLed render worker leaves its pid-tagged `.…tmp.<pid>.…` staging files in a
-    directory output (the cache's `STALE_TMP_AGE` sweep reclaims the cache's; zips skip dotfiles): the parent could
-    sweep a dead worker's temps after abandoning the fleet. Also ImageMagick's PNG `date:*` chunks make raster bytes
-    differ run to run; 1
   - SPILLSEG (post-0.8.0) — output can depend on where the streaming core spills: issue 777's 2,400-problem slice at
     `--max-memory=3700` (RSS ≈ the 925 MB watermark) wraps `\date` in an extra `<span id="id2" class="ltx_text">` when
     pass 1 stages 7 segments instead of 5; pinning `LATEXML_SPILL_AT_MIB` makes two builds agree. Find the yield-point
@@ -956,7 +951,7 @@ Rules that keep this file honest and mergeable:
     byte-identical. Fix: workers as process-group leaders (`CommandExt::process_group(0)`) killed as a group, a parent
     sweep of the killed pids' staging names on abandon (output and graphics cache; matcher built from
     `unique_staging_tag`), and `install_panic_sweep` before the worker-mode return (`bin/latexml_oxide.rs:799/803`,
-    maxperf `panic=abort`). Supersedes GFXTEMPS' "lever" line; 2
+    maxperf `panic=abort`). Supersedes GFXTEMPS' "lever" line; ImageMagick's PNG `date:*` chunks make raster bytes differ run to run (was GFXTEMPS); 2
   - ALLOCOPTS (after 0.8.0, portable, DG 2026-11-22) — the fleet's children get `MALLOC_ARENA_MAX=2` and
     `MIMALLOC_ARENA_RESERVE=128MiB` by environment (PR fix/worker-malloc-arenas). The `latexml_oxide` CLI sets no
     address-space limit and does not need them (2605.22454: VmPeak 4.7-5.8 -> 2.1-2.4 GB, resident 472-479 MB either way,
@@ -986,16 +981,13 @@ Rules that keep this file honest and mergeable:
     inferred, not run); `KPSEWHICH` not honoured by our own kpsewhich probes (`pathname.rs:377,412`). Stale docs:
     PERFORMANCE.md says `LATEXML_TELEMETRY_OUT` truncates (it appends), `graphics.rs:1422` says 100 dpi (120). One
     convention per kind, documented in ENVIRONMENT.md; 1
-  - FMTCACHE-PRUNE (post-0.8.0) — the per-user format cache (`~/.cache/latexml-oxide/formats/<version>-<executable>-
-    <tree>/`, ~4 MB an entry, OXIDIZED_DESIGN_DIVERGENCES #449) is never pruned: a developer host holds 1,843 entries
-    (7 GB; earlier 6.6 GB in 1,734; `latexml_oxide/src/format_dumps.rs` ~:281-315; the fleet's dumps match its tree, so it does not use them). Drop entries whose executable hash no longer exists, or keep the newest few per tree, or document a cleanup (FMTCACHE folded in 2026-11-23); 1
   - FMTCACHEKEY — (issue 1023, replied 2026-11-27; 0.8.1) the format cache key (`latexml_oxide/src/format_dumps.rs` `cache_dir`
     ~:423-454) is `VERSION-<exe size>-<exe mtime>-<tree checksums>`: a copied binary with a fresh mtime rebuilds its formats, and an
     mtime-normalising packager (Nix's 1970 mtimes, `SOURCE_DATE_EPOCH` pipelines) can make two different equal-size builds share
     a key — one engine loading another's dump, silently. Key on a fast content hash of the executable (xxh3/blake3), memoised per
     (dev, inode, size, mtime) in the cache base; and prune build directories unused for 30 days (keep the newest few) — this host
     held 2,147 dirs / 7.8 GB back to 0.7.6. Guards: a copy reuses the cache; two builds with forced equal mtime+size do not share;
-    stale dirs are pruned; 2
+    stale dirs are pruned (the cache base walk: `format_dumps.rs` ~:281-315; absorbs FMTCACHE-PRUNE); 2
   - DUMPTRIM (post-0.8.0, DG 2026-11-23) — embed one TeX Live year's formats instead of the 5-year window (2022–2026,
     `parity/DUMP_DESIGN.md` "Distribution"). An embedded format is used only with no TeX tree, or on a tree whose
     `latex.ltx` + `expl3-code.tex` (or `plain.tex`) match its `# source` stamps (DUMP_DESIGN "Tree match",
@@ -1298,8 +1290,6 @@ Rules that keep this file honest and mergeable:
   - ISSUE585 — issue #585 (nasser1): `\bar`'s `<mo>¯</mo>` looks small. Parity with Perl (`math_common.pool.ltxml`
     :522-523 non-stretchy; ours `math_common.rs` ~:944); the size is the browser's math font (w3c/mathml-core#254). DG
     2026-08-16: await MathML Core; 1
-  - ISSUE716 — issue #716 (RFC): a `.rhai` binding API consistency pass before stabilization. Check what the Rhai
-    faithfulness rounds (#829, #906, #914) already covered, then close or narrow it; 1
   - ISSUE715 — issue #715 (xworld21): telling Perl LaTeXML, latexml-oxide, TeX and the XSLT apart from inside a
     document. The reporter is decoupling his post-processing first (2026-08-22); answer with what exists today; 1
   - ISSUE670 — issue #670: minted Tier-2, pygmentize highlighting (surpass-Perl, shell-escape tooling); design and DG
@@ -1420,6 +1410,17 @@ Rules that keep this file honest and mergeable:
     U-encoded family a Warning rather than `Info:unexpected` (`sect13.rs` ~:2616-2626; A/B the noise first); (j) #419
     2311.07621: glossaries' `\glspostdescription` period is never printed (SHARED, Perl's binding omits it; ~465 papers): print
     it from `glossaries_sty.rs` `\lx@printglossary` (~:418), honouring `nopostdot` and `\nopostdesc` (a surpass → OD); 5
+  - AR5IVOPEN — (DG 2026-11-28: every open dginev/ar5iv issue is in v0.8.1 scope) 378 open on 2026-11-28; on main
+    `0fd54d5405a` with ar5iv's flags 336 convert error-free (whether each reporter's fidelity complaint is fixed is checked
+    per issue), 24 with Errors, 5 Fatal, 13 site or feature requests; none worse than 0.8.0 (the 29 erring re-run on 0.8.0: equal
+    counts). Screen `/home/deyan/data/ar5iv_triage/OPEN378_REPORT_2026-11-28.md`, `open378_main081.tsv`. Erring clusters
+    (classify vs pdflatex and Perl first): `Error:unexpected:_` subscript in text (8 papers); `Error:malformed:ltx` (4: `g` in a
+    figure, `description` in a bibblock, `text` in an svg listing, `XMDual` in a para); TooManyErrors (puclassicthesis/KOMA
+    `\GenericError`; a `\relax`/`\endcsname` storm); `\noalign` in display math → Stomach recursion Fatal; `\medbullet`/`\medcirc`;
+    threeparttable `\par`; listofitems (365 Errors); quantikz pgf; one undefined macro each (polytable `\@Thm`, changes
+    `\setremarkmarkup`, picins `\parpic`, `\Citet`, `\Cref`, `\printindex`); ctex `fandol`; packaging (2); a ConTeXt source (out of
+    scope). Closing: audit each complaint on main's output, close per batch with DG's approval once the deploy makes it live
+    (the batch 1/2 procedure); site/feature requests are DG's product calls in the ar5iv repository; 5
   - GFXTRIM-RESIDUAL — after GFXTRIM (OD #337): `.postscript` still has no type properties (`graphics.rs` ~:374, and the
     density reader's own extension list ~:2182, while ~:430 accepts it), so it is cropped at 72 dpi and a byte-identical
     `.eps` in the same document inherits that output file (review probe `scratch_revGFXTRIM/`; one shared `drawn` predicate
@@ -1507,15 +1508,6 @@ Rules that keep this file honest and mergeable:
     conclusion draws a fraction where mathpartir draws no rule (mathpartir.sty:296-301; suspected, 1909.03523); `\\\\` as two
     `\quad`s (mathpartir: a forced new line, :193-196); `\mpr@inferrule` undefined (2403.15122); the parser cannot read
     `X \quad \sim Y` (math parked); 2
-  - ICONFONTS — (ccicons + manfnt DONE on int 2026-11-27, see ICONFONTS-RESIDUAL) icon fonts read through OT1 print wrong glyphs (DINGBAT now warns; Perl the same with `--includestyles`, an
-    error without): ccicons `\ccby` → "Γ Δ" (2602.07369; map from `ccicons-u.enc` to the Unicode 13 CC symbols 🅭 🅯 🄎 ⊜ 🄏 🅮 🄍);
-    manfnt `\dbend` → "¨" on the NFSS path (`U/manual`) and dropped silently on the plain `\font\x=manfnt` path (encoding
-    `manfnt`, `font.rs:155`; 1012.0265, 2008.09297, 2410.22549, 2004.07097, 2105.09724) — one map from `manfnt.mf` under both
-    names (bends → ☡ U+2621). EASY/LOW, one batch (~100 + ~500 arXiv). Deferred: academicons (`\aiOrcid` → "˙"; 1/30k prints an
-    icon; a binding mapping orcid to `\lx@orcidlogo`), 2505.06393's shipped XeLaTeX academicons losing an `\href` iD in `\affil`;
-    eulerpx `\sum` → "X" (2501.18458, RED `fonts-nfss/eulerpx_sum_reads_as_its_slot_letter_red`, ~480); arabtex utf8 prints Arabic
-    reversed (2310.14819, RED `package-bindings/arabtex_utf8_keeps_logical_order_red`); the DINGBAT Warning does not check a
-    per-family `{enc}_{family}_fontmap` (sect13.rs ~:2624; no family hits it today); 3
   - BLKFENCE — blkarray `block` delimiters (`(` `)` `[` `]` `\{` `\}`, `\Left`/`\Right` labels) are dropped silently: the binding sets
     them to empty column types (`blkarray_sty.rs` ~:134, OD #771's simplification); TeX draws a `\left(…\right.` beside the block's
     columns over its rows (blkarray.sty:1556-1566, :1726-1737, :1998-2003). Every `block` user in the 30k sample loses its fences
@@ -1608,7 +1600,11 @@ Rules that keep this file honest and mergeable:
     from the glyph it maps to, not the font's TFM (`\textdbend` raised 10.3pt vs TeX 11pt; RED
     `fonts-nfss/u_family_char_metrics_are_not_its_tfm_red`); plain `\font` with `lcircle` may drop `\char` with no Warning
     (suspected, as manfnt did); ccicons' EU/JP non-commercial icons print the dollar form 🄏 (no Unicode €/¥ forms);
-    academicons, eulerpx, arabtex deferred; 1
+    deferred from ICONFONTS: academicons (`\aiOrcid` → "˙"; 1/30k prints an icon; a binding mapping orcid to
+    `\lx@orcidlogo`; 2505.06393's shipped XeLaTeX academicons losing an `\href` iD in `\affil`); eulerpx `\sum` → "X"
+    (2501.18458, RED `fonts-nfss/eulerpx_sum_reads_as_its_slot_letter_red`, ~480); arabtex utf8 prints Arabic reversed (2310.14819,
+    RED `package-bindings/arabtex_utf8_keeps_logical_order_red`); the DINGBAT Warning does not check a per-family
+    `{enc}_{family}_fontmap` (sect13.rs ~:2624; no family hits it today); 3
   - MPRCONCL-QUAD — (from the ICONFONTS review) MPRCONCL's `\\` → `\quad` in an `\inferrule` conclusion leaves
     `X \longmapsto \quad Y` unparsed by the math parser (1712.01800: +1 unparsed formula per such conclusion, content kept);
     math is parked — the parser should treat `\quad` after a relation as space; 1
@@ -1792,28 +1788,6 @@ Rules that keep this file honest and mergeable:
     - PR-5: FMTCACHEKEY/PRUNE + trigger files (language.dat, hyphen.cfg, firstaid);
     - PR-6: RELEASING.md + the Homebrew formula's `test do`.
     The Windows artifact check first runs at the next RC; 3
-  - INTFATALREG — two int-only defects in how a digestion Fatal is caught and salvaged (bisected 2026-11-27 with the staged INT081
-    binaries). (A) CYCLEWIN `604b59a6457`'s register-value salt hides a runaway whose counter moves, which the old 9-box window
-    caught as a cycle Fatal: the conversion now runs to the deadline and keeps nothing (0805.0686, 0808.1477, 1812.11491,
-    math0609583: Paul Taylor's inline diagram macros, `\reformatmatrix`'s `\setbox…\lastbox` loop; Perl loops too, pdflatex is
-    clean). (B) its window 10 → 32 reads a pgfplots table's repeated rows inside a box as a cycle (2210.07754, a false Fatal; Perl
-    and pdflatex clean). (A) and (B) FIXED by CYCLEPERSIST: a period Fatals only once it has held (OD #538; guards
-    `perfect_kernel_batchcyclepersist::{a_runaway_counter_loop_of_boxes_is_a_cycle_fatal, a_finite_twelve_box_counter_loop_is_no_cycle,
-    a_plot_of_repeated_rows_is_no_cycle}` and the ignored RED `a_long_finite_two_box_counter_loop_is_no_cycle_red`; leftovers
-    CYCLEPERSIST-RESIDUAL). (C) DIGFATALCLOSE `e064b7f3dca`'s math-cell closer in `digest_alignment_body`
-    (`tex_tables.rs` ~:1200-1218) reads `alignmentStartColumn`/`IN_MATH` at salvage time from the innermost cell's frame (Perl
-    reads them at the cell's own end, `TeX_Tables.pool.ltxml:471`, `Alignment.pm:252`), and a missing column returns an empty
-    success, so the cell and everything spliced into it vanish with no diagnostic (2508.07005, 1903.08357, 2512.02946, 2308.08362,
-    2003.09520, 2605.27225, 2604.12070; repro `\begin{tabular}{l} outer words \begin{tabular}{lll} a & b & Beta words \lxmbf`: the
-    pre-DIGFATALCLOSE binary keeps both phrases, int neither). (C) FIXED by DIGCELLCOL: a salvaged cell reads its own
-    `Alignment::{cell_start_column, cell_in_math}`, and a cell with no column is kept (OD #251; guard rows in
-    `fatal_salvages_partial_document::a_digestion_fatal_closes_each_unfinished_construct`). Open: the block content such a cell
-    hands back inside a formula: FIXED by HANDBACKBLOCK (leftovers FATALSALVAGE-HANDBACK-B); 2508.07005's own cause was a
-    non-robust `\substack` in an `\xymatrix` cell, FIXED by SUBSTACKROBUST (KNOWN_PERL_ERRORS #1351).
-    - EOFPUTBACK (`b5719f2c5bc`, Perl's put-back) turns `Fatal:Mouth:EoF … Until:` with no content into `Error:expected:Until:`
-      with the content kept (hep-th9308151, 2012.04400, math0404023, 0811.2708, 2206.12726, math0312174, 2302.01695, 2001.01619,
-      1906.11114, chao-dyn9912038, math9201259, 1404.5770; 1805.11392, cond-mat9709326, 1602.06861 and 1709.05045 then reach
-      TooManyErrors(100) with their text kept): a gain, recorded here so an A/B tally does not count it as worse; 5
   - CYCLEPERSIST-RESIDUAL — (CYCLEPERSIST 2026-11-27: the stomach's box-cycle Fatal comes only after a hold — 50,000 boxes for an
     exact repeat, 2,000,000 tokens when only register values move; OD #538; witnesses 0805.0686, 0808.1477, 1812.11491, math0609583,
     2210.07754) five leftovers:
@@ -1850,13 +1824,18 @@ Rules that keep this file honest and mergeable:
       between-`$` text past the formula as the `\vbox` case does.
     - (e) known escapes, not seen as a paragraph end: algorithm2e's `\lx@algo@par`, bindings that let `\par` to `\relax`/`\save@par`.
     - (f) judge salvage A/Bs by prose words: the A/B words column counts each math letter (2203.12624: 43,932 -> 38,869 with 0 letters
-      lost); 5
+      lost; in the SALVAGECLOSE census 1204.1953 −4.5 % and 1903.08357 −3.1 % keep every character — 48,617 alphanumerics on both
+      sides for 1903.08357 — where main moves runaway-math letters into prose);
+    - (g) a salvaged array left in a sectioning element: 1204.1953 ends with 18 `XMArray isn't allowed in <ltx:subsection>` /
+      `<ltx:section>` malformed Errors after its Fatal (reported, not silent); 5
   - SALVAGECLOSE-SILENT — a digestion Fatal's closers (`stomach.rs` `salvage_pending_box_lists`, DIGFATALCLOSE) can drop salvaged
     content with no Warning: on 2508.07005 without SUBSTACKROBUST (an unclosed `\text` group from a non-robust `\substack` in an
     `\xymatrix` cell, every later align nested inside it, a recursion Fatal at `main.tex:1681`) main kept 36,143 words (3,656 boxes
     salvaged), DIGFATALCLOSE 7,585 (654 boxes, 120 constructs closed), DIGCELLCOL 32,573, HANDBACKBLOCK round 0 35,886 — and no binary
     warns about the loss. Bisect the 120 closed constructs on the unpatched witness to the closer that discards; every dropped box must
-    be kept or counted by a Warning (root-cause `scratch_xydiag/`, 2026-11-28); 2
+    be kept or counted by a Warning (root-cause `scratch_xydiag/`, 2026-11-28). Census 2026-11-28 (406 Fatal-ending papers + 100
+    controls, main `0fd54d5405a` against 0.8.0): words 3.79M → 5.60M, Fatals 111 better / 0 worse, no paper loses author characters —
+    no census paper shows the loss, and the unpatched 2508.07005 is the only known shape (the closer is not yet bisected); 2
   - SALVAGEINLINE — in a formula a digestion Fatal leaves, a finished `\text`, `\mbox` or `\vbox` is handed out of the formula
     (`$a = \text{if } b \mbox{and also} c \lxmbf$` gives `[M:a=] if b and also c`) — on DIGCELLCOL and HANDBACKBLOCK alike, where main
     writes no XML at all for these probes (HANDBACKBLOCK round-1 review, `scratch_rev_hb1/p/b1.tex`, 2026-11-28); the text is kept, the
@@ -1974,6 +1953,54 @@ Rules that keep this file honest and mergeable:
     `Instant::now()` (`__vdso_clock_gettime`) on every call, 1.26 % of instructions on pst-calendar-doc (Gemini Neon,
     `perf record`); as in 0.8.0. Gate it behind the existing 1024-call tick (the RSS check's cadence), keeping the
     timeout's granularity well under a second; 1
+  - QEDSYMBOL — (issue 1033's writer, 2026-11-28) amsthm ignores an author's `\renewcommand{\qedsymbol}{…}`: ∎ is printed where
+    pdflatex prints ■ or "QED"; Perl the same (`amsthm.sty.ltxml:132` `\let`s `\qedsymbol` to `\qed`). 781 of a 30k sample mention
+    `\qedsymbol` (a mention, not necessarily a redefinition — count redefinitions before ranking). Repro
+    `package-bindings/amsthm_redefined_qedsymbol_is_ignored_red.tex` (lands with PR #1039). Fix: `\qedsymbol` a macro defaulting to
+    `\openbox`, `\qed` reads it, and in math only a redefined symbol is wrapped in `\hbox`. Mind that the binding `\let`s `\openbox` to
+    `\qed` too (`amsthm.sty.ltxml:133`), giving ∎ where pdflatex's default `\openbox` is □, so the default glyph needs its own
+    decision; own A/B; 3
+  - SPLITFROMID — (issue 1032's writer) `latexml_post/src/scan.rs` `in_page_id` lacks Perl's `split_from_id` fallback (Scan.pm:191
+    strips the id of the document a page was split from); our streamed pages never set `split_from_id`, so porting the fallback
+    alone would make the two split paths disagree. It matters only when an id carries the root's prefix but not the page's (a root
+    with its own `xml:id`); port it together with `split_from_id` on streamed pages once a witness appears; 1
+  - INSERTXML-QNAME — (issue 1034's review, pre-existing) `Document::append_tree` copies an inserted element's attributes by local
+    name: `xml:lang` is dropped and `xlink:href` becomes `href`; Perl keys them by `getNodeQName` (Document.pm:2108). Repro
+    `rhai-bindings/insertxml_copies_attributes_by_qname_red.tex` (lands with PR #1041); 1
+  - INSERTXML-BLOCK — a block chunk (`<ltx:p>`) inserted by `insertXML` at a text point nests a `p` inside a `p`, schema-invalid with
+    no diagnostic; Perl nests it the same way, also silently (issue 1034's re-review probe, `scratch_rev1034/r1/`). The words are kept;
+    a Warning naming the invalid nesting is the fix; 1
+  - TITLEFMTNORMALFONT — `\titleformat{\chapter}{\normalfont\huge}…` (mythesis.cls:43-44, 1204.1953) prints a literal `\normalfont`
+    at each chapter title on 0.8.0 and main (the titlesec path); reach unknown — census before choosing row R or LONG_TAIL; 3
+  - WINCI-LABEL — (PR #1037's review, documented in the workflow) the top-level `paths` filter gates every `pull_request` event, so
+    the `ci:windows` label does nothing on a PR that touches no listed file; and adding an unrelated label re-runs (and cancels) a
+    matching PR's Windows run. Run the label path from its own trigger, and key the concurrency group so a label event cannot
+    cancel a run in flight; 1
+  - REGTAIL — (back from LONG_TAIL 2026-11-28, v0.8.1 plan group A/E: 190 of the 60k sandbox still err, ≈9k if scaled to the corpus
+    (a Gemini estimate; the sandbox is recent months only and the 190 spread over ~45 classes); 12 Fatal as of run 399; parked `pk/REGTAILD` holds
+    amsthm's `[\relax]` parent counter, sidecap's `SCfigure` and mathtools' robust paired delimiters) the v0.8.0 regression check's
+    residue after REGFIX M-U (int/regfix6; run 372 → 399, tier 2): of the 497
+    papers clean on run 372, 192 still err (343 before that round, 0 newly erring, 12 Fatal), ~45 classes of 2-9:
+    `unexpected:\endgroup` 9 (2110.03080, 1907.13475, 2502.02871), `expected:<dimen>` 7 (xy `\ar` labels, 1504.04186,
+    1809.00682), `Fatal:oom:alloc_failed` 6, `unexpected:}`/`&` 6 each (ANONSTR), `expected:Match` 5, `\end{center}` 5,
+    `\lx@personname` 5 (1207.5684, 1906.11649), `toccaption` 5 (solarphysics, svjour3; 1510.03282, 1511.05217),
+    `TooManyErrors` 5, `\ordinal` 5 (1112.4346), `\@metaauthor` 5 (snapshotmfo.cls), `\email` 4 (cccconf.cls), old pgf
+    1.x trees' `expected:conditional` 4 (0704.2264, cond-mat0610559), pgfmath overflow (2007.09944, 2201.10213),
+    `\@end@tabular` 4 (0708.3763, 1107.1010), `\omit`/`\noalign` (2601.10115, 2609.04552, 2408.07095), `\relax` in
+    `\csname` (2205.09553, 2208.14960); traced: THEAPABCA, NOLTAAUTHOR, IEEEDVI, CREFCAPS, EXPANDCUT, NEURIPSACK,
+    TBLRADJ. From REGFIX G-L still: aastex631 2211.00793, 2502.03242's `\the@toks`. Unexplained on rc1 code (T2R):
+    jcappub + translations `\spacefactor` (2008.10659, 2008.12721), 2507.12047 (`keyvals.rs:313`), thmtools
+    prelude.sty:664 (2110.06326), `\@no@sparg`/`\@citea` (2209.13209), TooManyErrors 1507.00508, 1210.5701 (xy frames,
+    Dimension too large), 1310.2513 (extraipa), 1701.06055 (`\RIfM@`), 2406.05605 (`\enquote` in a `.bbl`),
+    circuits' wall clock (2506.09686), astro-ph0012068,
+    `\rcite` recursion (cond-mat9505034), 2402.13372 (flaky?); Theorems.sty's `\newtheorem{\theoremcommand}` (2) Re-tallied on INT081G (2026-11-23): 190 of 192 still err, E 6321 → 5996, 0 worse; REGTAILA fixed 5 (1907.13475,
+    2110.03080, 2203.16677, 2410.11591, 1504.04186), REGTAILC 4 (2105.10205, 2502.09129, 1210.5701, 2503.14426) and
+    REGTAILB 7 (2406.05605, 2408.05715, 2309.07288, 1701.06055, 2402.13372, 1310.2513, cond-mat9505034; archive). Traced, open:
+    `\endgroup` later in the log (0708.3763, 2012.08010, 1908.02166, 2006.02670, 2307.08421, 2307.12529, 2604.21274),
+    `expected:<dimen>` (2410.03560, 2412.03297, 2604.08953, 2609.20331; 1809.00682 is pdflatex-faithful),
+    kluwer's typo'd `\bibitem[\protect\citeauthoryear…]` runs natbib's
+    `#3(@)(@)\@nil` to EOF (astro-ph0012068, `kluwer_cls.rs:138`), 1507.00508 (`\let\OLDsection*\section*`; HARD),
+    2209.13209 (6 GB pushback after nameref redeclares `\Ref`; likely legacy-TL); 5
 
 ---
 

@@ -3,7 +3,8 @@
 **The assignment (DG 2026-11-23).** Solve all planned tasks in [`SYNC_STATUS.md`](SYNC_STATUS.md). The arXiv long tail —
 tasks affecting fewer than 200 articles, or synthetic-only — is out of scope: it lives in [`LONG_TAIL.md`](LONG_TAIL.md)
 for v0.8.2 and later (DG 2026-11-23). Land the work
-on the integration branch `int/towards_v0_8_1`. Then work through the open user-reported issues and pull requests.
+on the integration branch `int/towards_v0_8_1`. Then work through the open user-reported issues and pull requests,
+including every open `dginev/ar5iv` issue (DG 2026-11-28: in v0.8.1 scope whatever its reach; row R AR5IVOPEN).
 Work carefully and honestly: every claim backed by a run, every miss named.
 
 This page is the contract for that work: the two timelines, the order, what "solved" means, the bar for merging the
