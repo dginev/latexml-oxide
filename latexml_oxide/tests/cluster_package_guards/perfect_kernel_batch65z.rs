@@ -280,8 +280,90 @@ fn amsthm_internals_and_display_qed() {
   ));
   assert_contains(&xml, &[
     r#"<Math mode="display" tex="x=y.\qed""#,
-    r#"<XMTok font="italic" role="PUNCT">∎</XMTok>"#,
+    r#"<XMTok role="PUNCT">∎</XMTok>"#,
   ]);
+}
+
+/// Issue 1033: amsthm.sty:306 `\mathqed` is `\quad\hbox{\qedsymbol}`, so a QED in math (`\qedhere` in a display,
+/// `align*`, `equation`; `\qed` inline) takes the `\hbox`'s font, the surrounding text font, not the math italic:
+/// none in a proof, italic in a theorem's body (TeX's OT1/cmr/m/it); it stays the formula's trailing PUNCT token,
+/// and the text QEDs keep theirs. Perl: LaTeXML#2894, KNOWN_PERL_ERRORS #1353.
+#[test]
+fn amsthm_qed_in_math_takes_the_hbox_text_font() {
+  let xml = convert(include_str!(
+    "../../../tools/perfect_kernel/repros/package-bindings/amsthm_qed_in_math_takes_the_hbox_text_font.tex"
+  ));
+  // (display, align* and its cell fork, equation, inline in a proof: each after the period, font-less; the
+  // theorem's inline one italic)
+  let flat: String = xml.lines().map(str::trim).collect();
+  let qed = r#"<XMTok role="PUNCT">∎</XMTok>"#;
+  let italic_qed = r#"<XMTok font="italic" role="PUNCT">∎</XMTok>"#;
+  for (token, count) in [(qed, 5), (italic_qed, 1)] {
+    assert_eq!(
+      flat
+        .matches(&format!(r#"<XMTok role="PERIOD">.</XMTok>{token}"#))
+        .count(),
+      count,
+      "{xml}"
+    );
+    assert_eq!(xml.matches(token).count(), count, "{xml}");
+  }
+  assert_contains(&xml, &[
+    "Text qedhere. ∎</text></p>",
+    r#"<text font="italic" xml:id="p6.1.1.1">In italic ∎</text></p>"#,
+  ]);
+}
+
+/// Issue 1033's class siblings: each class sets its QED in a box (IEEEtran.cls:5533 `\mbox`, and the `\squareforqed`
+/// `\hbox` of svjour3.cls:959, aa.cls v6.1 :905, llncs.cls:400, mn2e.cls:410), so in math it takes the surrounding
+/// text font as amsthm's does (`hbox_qed_properties`): one row per class binding's constructor, each the display's
+/// trailing font-less PUNCT token and the text QED unchanged.
+#[test]
+fn class_qed_in_math_takes_the_hbox_text_font() {
+  for (class, tex, text_qed) in [
+    (
+      "IEEEtran",
+      include_str!(
+        "../../../tools/perfect_kernel/repros/package-bindings/class_qed_in_math_takes_the_hbox_text_font_ieeetran.tex"
+      ),
+      r#"<p xml:id="p2.1"><text xml:id="p2.1.1">Text end.∎</text></p>"#,
+    ),
+    (
+      "svjour3",
+      include_str!(
+        "../../../tools/perfect_kernel/repros/package-bindings/class_qed_in_math_takes_the_hbox_text_font_svjour3.tex"
+      ),
+      r#"<p xml:id="p1.2">Text end.∎</p>"#,
+    ),
+    (
+      "aa",
+      include_str!(
+        "../../../tools/perfect_kernel/repros/package-bindings/class_qed_in_math_takes_the_hbox_text_font_aa.tex"
+      ),
+      r#"<p xml:id="p1.2">Text end.∎</p>"#,
+    ),
+    (
+      "llncs",
+      include_str!(
+        "../../../tools/perfect_kernel/repros/package-bindings/class_qed_in_math_takes_the_hbox_text_font_llncs.tex"
+      ),
+      r#"<p xml:id="p1.2">Text end.∎</p>"#,
+    ),
+    (
+      "mn2e",
+      include_str!(
+        "../../../tools/perfect_kernel/repros/package-bindings/class_qed_in_math_takes_the_hbox_text_font_mn2e.tex"
+      ),
+      r#"<p xml:id="p1.2">Text end.∎</p>"#,
+    ),
+  ] {
+    let xml = convert(tex);
+    let flat: String = xml.lines().map(str::trim).collect();
+    let qed = r#"<XMTok role="PERIOD">.</XMTok><XMTok role="PUNCT">∎</XMTok>"#;
+    assert_eq!(flat.matches(qed).count(), 1, "{class}\n{xml}");
+    assert_eq!(xml.matches("∎").count(), 2, "{class}\n{xml}");
+    assert!(xml.contains(text_qed), "{class}\n{xml}");
+  }
 }
 
 /// feynmf.sty:182 `\fmfkeep` in a graph, :239 `\fmfreuse` sets it again. Witnesses hep-lat0210017, hep-th9805098.
