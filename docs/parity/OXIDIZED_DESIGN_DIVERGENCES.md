@@ -25920,3 +25920,30 @@ repro `package-bindings/amsthm_redefined_qedsymbol_is_ignored_red.tex`).
 **Guards** `perfect_kernel_batch65z::{amsthm_qed_in_math_takes_the_hbox_text_font,
 class_qed_in_math_takes_the_hbox_text_font, amsthm_internals_and_display_qed}`; the golden
 `tests/theorem/amstheorem.xml` (Perl's `t/theorem/amstheorem.xml` keeps `font="italic"`).
+
+### 1182. theapa.sty's citation forms are bound onto natbib; a `\BCAY{full}{short}{year}` label is natbib's `\citeauthoryear` (THEAPA)
+
+**Rule**: the contributed binding `latexml_contrib/src/theapa_sty.rs` defines theapa v3.0's citation forms over
+natbib's private copies, as apacite's are (the shared `apacite_sty::angled_delegate`): `\cite`/`\fullcite`/`\shortcite`
+`<pre>[post]{keys}` parenthetical, `\citeR` and its two without parentheses (`\citealp`), `\citeA` and its two textual,
+`\citeS` and its two possessive (each key its `\citeauthor`, "'s", its `\citeyearpar`), `\citeauthor` and its two,
+`\citeyear` the year in parentheses (`\citeyearpar`), `\citeyearR` without; the punctuation and label strings
+(theapa.sty:41-93, `\Bem` the declaration `\itshape`) and the skips (:430-437) are the package's own TeX. Under the
+binding (`NATBIB_BCAY_LABEL`, as njdnatbib sets `NATBIB_SUPER_POSTNOTE_INSIDE`) natbib's `\lx@NAT@parselabel` reads a
+label opening with `\BCAY` as the three-argument `\citeauthoryear` (full authors, authors, year), the label theapa.bst
+writes. An apacite document's pre-2012 `.bbl`, which writes the same label, keeps Perl's bare-label reading, no year
+(`perfect_kernel_batch56::apacite_old_bbl_keeps_its_declared_italics`).
+**Perl behavior**: no theapa binding, and the paper's copy unread (no `--includestyles`): `\cite<see e.g.,>{a,b}`
+reads `<` as the key (3 `Error:unexpected:_` in 2201.03916), the other forms are undefined. Ours raw-loaded the copy,
+refused its `\DeclareRobustCommand{\cite}` under the locked `\cite` (#88) with the same 3 Errors, typeset the other
+forms from theapa's `\b@key` cache, "? (?)", and digested a `\BCAY` label after a `\cite` into `\BCA`, defined only
+inside `\@@cite` (`Error:undefined:\BCA`: 1109.6618, 1111.0053, 1405.3608, 2111.08066, 2304.01300; the long-tail row
+THEAPABCA, retired). natbib.sty.ltxml:540-561 knows only
+`\citeauthoryear`, `\astroncite` and `\citename` labels.
+**Why**: theapa.sty:107-109 caches `\BCAY{full}{short}{year}` as the entry's names and `\@year@\BCAY#1#2#3{#3}` its
+year — the triple natbib's `\citeauthoryear{full}{short}{year}` carries. At a first citation theapa prints the full
+authors (`flag@key`), here the short ones, as under the apacite binding; a textual form's `\BBAB` "and" is the label's
+`\BBAA` "&", and `\citeauthor`'s keys are separated by natbib's "; " (theapa ", ").
+**Repro** `tools/perfect_kernel/repros/package-bindings/theapa_citation_{forms,shapes}.tex`.
+**Guards** `perfect_kernel_batchtheapa::{theapa_forms_are_natbib_citations, theapa_bcay_label_is_citeauthoryear,
+theapa_citation_shapes}`.

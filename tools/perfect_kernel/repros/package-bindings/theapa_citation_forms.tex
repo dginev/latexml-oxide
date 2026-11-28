@@ -1,0 +1,23 @@
+% witness: 2201.03916 (`\cite<see e.g.,>{ddpg,a3c_mnih_icml_16}`), 2304.11127 (theapa `.bbl`); jair.sty template users
+% oracle:  pdflatex 0 errors (the paper's own theapa.sty v3.0 beside it, two passes): "A (see e.g., Smith, Jones, & Doe,
+%          2001; Roe, 1999). B (p Smith et al., 2001, q). C (Smith et al., 2001). D Smith et al. (2001, q). E (1999).
+%          F (Roe, 1999). G (Roe, 1999). H see Smith et al., 2001. I Roe's (1999). J Roe. K 1999, q."
+% engines: rust main a6c2e47396c = 3 `Error:unexpected:_` (the locked `\cite` refused theapa.sty:122-133 and read `<` as
+%          the key) and every other form typeset as text, "? (?)"; Perl 0.8.8 the same 3 Errors (no theapa binding)
+% expect:  0 errors, 0 warnings; every form one `ltx:cite` over its keys, the `<pre>` the pre-note; each entry's
+%          `\BCAY{full}{short}{year}` label its full authors, authors and year; A's first citation prints the short
+%          authors, "Smith et al.", as the apacite binding does
+% status:  RED (main a6c2e47396c) -> GREEN (THEAPA)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{theapa}
+\begin{document}
+A \cite<see e.g.,>{a,b}. B \cite<p>[q]{a}. C \cite{a}. D \citeA[q]{a}. E \citeyear{b}.
+F \fullcite{b}. G \shortcite{b}. H \citeR<see>{a}. I \citeS{b}. J \citeauthor{b}. K \citeyearR[q]{b}.
+\begin{thebibliography}{}
+\bibitem[\protect\BCAY{Smith, Jones,\ \BBA\ Doe}{Smith et~al.}{2001}]{a}
+Smith, A., Jones, B.,\ \BBA\ Doe, C. \BBOP2001\BBCP. \newblock \BBOQ A title\BBCQ. \newblock {\Bem Journal}, {\Bem 3}.
+\bibitem[\protect\BCAY{Roe}{Roe}{1999}]{b}
+Roe, R. \BBOP1999\BBCP. \newblock {\Bem A book}.
+\end{thebibliography}
+\end{document}

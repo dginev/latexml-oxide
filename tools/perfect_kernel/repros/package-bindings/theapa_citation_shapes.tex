@@ -1,0 +1,27 @@
+% witness: 2201.03916 (theapa siblings of `\cite<pre>{keys}`); `\citeS` 1105.2432, 1109.6033, 1110.0023
+% oracle:  pdflatex 0 errors (the paper's own theapa.sty v3.0 beside it, two passes): "A (Roe, 1999). B Roe's (1999),
+%          Smith, Jones, and Doe's (2001, p. 3). C Smith, Jones, and Doe (2001). D Roe, Smith et al.. E (cf. Roe,
+%          1999)1 F (Roe, 1999) Table 1: G (cf. Roe, 1999) ... 1 (see Smith et al., 2001)"; ours differs in the
+%          short authors at a first citation (B), "&" for a textual form's "and" (C) and natbib's "; " between
+%          `\citeauthor`'s keys (D)
+% engines: rust main a6c2e47396c = undefined `\citeS`/`\fullciteA`/`\citeauthor` (theapa.sty absent) or every form text
+%          "? (?)" (the paper's copy raw-loaded); Perl 0.8.8 has no theapa binding
+% expect:  0 errors, 0 warnings; the empty `<>` no pre-note; `\citeS` over two keys two possessives, the post-note on
+%          the last; the forms in a footnote, a table cell and a caption one `ltx:cite` each
+% status:  RED (main a6c2e47396c) -> GREEN (THEAPA)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{theapa}
+\NoCommaBetweenTwoAuthors
+\begin{document}
+A \cite<>{b}. B \citeS[p.~3]{b,a}. C \fullciteA{a}. D \citeauthor{b,a}.
+E \cite<cf.>{b}\footnote{\cite<see>{a}}
+\begin{tabular}{l}F \cite{b}\end{tabular}
+\begin{table}[h]\caption{G \cite<cf.>{b}}\end{table}
+\begin{thebibliography}{}
+\bibitem[\protect\BCAY{Smith, Jones,\ \BBA\ Doe}{Smith et~al.}{2001}]{a}
+Smith, A., Jones, B.,\ \BBA\ Doe, C. \BBOP2001\BBCP. \newblock {\Bem Journal}.
+\bibitem[\protect\BCAY{Roe}{Roe}{1999}]{b}
+Roe, R. \BBOP1999\BBCP. \newblock {\Bem A book}.
+\end{thebibliography}
+\end{document}

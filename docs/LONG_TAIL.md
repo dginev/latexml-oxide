@@ -327,10 +327,6 @@ bullets below; moved from row R by DG's ruling of 2026-11-23, in row R's order):
     `figure_output_cue`) picks DVI, `\ifCLASSINFOpdf` is false (ieeetran_cls.rs ~170) and graphicx never loads (3
     papers; 2112.07932 ships `-eps-converted-to.pdf`, so arXiv ran pdflatex): the cue should not pick DVI where the DVI
     branch cannot load graphicx; 3
-  - THEAPABCA — theapa.sty read raw: after a `\cite`, `\BCAY` calls `\BCA`, defined only inside `\@@cite`, as our
-    `\bibitem` digests the `\protect\BCAY{…}` label theapa's `\@biblabel` gobbles (:429) (1109.6618, 1111.0053,
-    1405.3608, 2111.08066, 2304.01300; Perl 8 errors, it never reads theapa.sty): honour a raw `\@biblabel`, or bind
-    theapa; 3
   - CREFCAPS — (ruling pending; (a), build the capitalised name lazily on its first use, recommended) a cleveref
     capitalised name with a leading command (`\MakeUppercase{\color{black} Section}`) is typeset at every `\label`
     (cleveref_sty.rs ~913-1000, CREF_TAG_ROLES): "Can't find color BLACK" though `\Cref` is unused (2402.05459,
