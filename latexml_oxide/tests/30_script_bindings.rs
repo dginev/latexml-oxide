@@ -2511,3 +2511,94 @@ DefConstructor("\\pm{}", "<ltx:text class=\"#cls\">#1</ltx:text>", #{
     assert_element(&xml, "para", &[&format!("xml:id=\"{id}\"")], para);
   }
 }
+
+/// #1034: `insertXML` right after text, where the insertion point is the open TEXT node. The chunk goes in where
+/// Perl's `openElement` would put it (`find_insertion_point` closes the text first, Document.pm:787-797); it was lost
+/// with no message (an element of text only) or gave a NULL-pointer script error (an element with element children).
+/// Siblings: bare text, a fragment of element, text, element. Twin: `openElement` first with a declared prefix (its
+/// bare `ltx:text` unwrapped, as before). The empty `checked=""` is dropped, as Perl's `setAttribute` drops it
+/// (Document.pm:1381-1382), pending DG's ruling on #1034's own report.
+#[test]
+fn insert_xml_at_a_text_point_keeps_the_chunk() {
+  use latexml::util::test::{assert_element, error_count, warning_count};
+  let rhai = r##"
+DefConstructor("\\rc", |document| { document.insertXML("<text xmlns=\"http://dlmf.nist.gov/LaTeXML\" class=\"x\">t3</text>"); });
+DefConstructor("\\rb", |document| {
+  let n = ParseXML("<rawhtml xmlns=\"http://dlmf.nist.gov/LaTeXML\"><input xmlns=\"http://www.w3.org/1999/xhtml\" type=\"checkbox\" checked=\"\"/></rawhtml>");
+  document.insertXML(n);
+});
+DefConstructor("\\rt", |document| { document.insertXML("tx"); });
+DefConstructor("\\rg", |document| {
+  document.insertXML("<text xmlns=\"http://dlmf.nist.gov/LaTeXML\" class=\"y\">g1</text> mid <text xmlns=\"http://dlmf.nist.gov/LaTeXML\" class=\"z\">g2</text>");
+});
+DefConstructor("\\re", |document| {
+  document.openElement("ltx:text");
+  document.insertXML("<ltx:emph xmlns:ltx=\"http://dlmf.nist.gov/LaTeXML\">t5</ltx:emph>");
+  document.closeElement("ltx:text");
+});
+"##;
+  let tex = "\\documentclass{article}\\usepackage{rb}\\begin{document}\n\
+             C \\rc{} D.\n\nB \\rb{} b.\n\nT \\rt{} t.\n\nE \\re{} e.\n\nG \\rg{} g.\n\\end{document}";
+  let (log, xml) = latexml::util::test::convert_files_with(tex, &[("rb.sty.rhai", rhai)], None);
+  assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");
+  for (id, para) in [
+    (
+      "p1",
+      r#"<para xml:id="p1"><p>C <text class="x">t3</text> D.</p></para>"#,
+    ),
+    (
+      "p2",
+      r#"<para xml:id="p2"><p>B <rawhtml><xhtml:input type="checkbox"/></rawhtml> b.</p></para>"#,
+    ),
+    ("p3", r#"<para xml:id="p3"><p>T tx t.</p></para>"#),
+    (
+      "p4",
+      r#"<para xml:id="p4"><p>E <emph>t5</emph> e.</p></para>"#,
+    ),
+    (
+      "p5",
+      r#"<para xml:id="p5"><p>G <text class="y">g1</text> mid <text class="z">g2</text> g.</p></para>"#,
+    ),
+  ] {
+    assert_element(&xml, "para", &[&format!("xml:id=\"{id}\"")], para);
+  }
+}
+
+/// #1034: a chunk using a prefix it does not declare is refused with one `Error:malformed` and inserts nothing, as
+/// Perl's parser dies (`Namespace prefix ltx on emph is not defined`); libxml2 reports it only as a namespace warning,
+/// which left an element literally named `ltx:emph` in no namespace. On an element and on an attribute, through
+/// `insertXML` and through `ParseXML`.
+#[test]
+fn insert_xml_refuses_an_undeclared_prefix() {
+  use latexml::util::test::{assert_element, error_count, warning_count};
+  let rhai = r##"
+DefConstructor("\\ra", |document| {
+  document.openElement("ltx:text");
+  document.insertXML("<ltx:emph>t1</ltx:emph>");
+  document.closeElement("ltx:text");
+});
+DefConstructor("\\rf", |document| {
+  document.openElement("ltx:text");
+  document.insertXML("<emph xmlns=\"http://dlmf.nist.gov/LaTeXML\" foo:bar=\"1\">t2</emph>");
+  document.closeElement("ltx:text");
+});
+DefConstructor("\\rd", |document| {
+  let n = ParseXML("<ltx:rawhtml><input xmlns=\"http://www.w3.org/1999/xhtml\" type=\"checkbox\"/></ltx:rawhtml>");
+  document.insertXML(n);
+});
+"##;
+  let tex = "\\documentclass{article}\\usepackage{rp}\\begin{document}\n\
+             A \\ra{} a.\n\nF \\rf{} f.\n\nD \\rd{} d.\n\\end{document}";
+  let (log, xml) = latexml::util::test::convert_files_with(tex, &[("rp.sty.rhai", rhai)], None);
+  assert_eq!((error_count(&log), warning_count(&log)), (3, 0), "{log}");
+  assert_eq!(log.matches("Error:malformed:insertXML").count(), 2, "{log}");
+  assert_eq!(log.matches("Error:malformed:ParseXML").count(), 1, "{log}");
+  assert_eq!(log.matches("is not declared").count(), 3, "{log}");
+  for (id, para) in [
+    ("p1", r#"<para xml:id="p1"><p>A  a.</p></para>"#),
+    ("p2", r#"<para xml:id="p2"><p>F  f.</p></para>"#),
+    ("p3", r#"<para xml:id="p3"><p>D  d.</p></para>"#),
+  ] {
+    assert_element(&xml, "para", &[&format!("xml:id=\"{id}\"")], para);
+  }
+}

@@ -7261,6 +7261,14 @@ impl Document {
     // I have "hacked together" a working flow for now, but I expect to
     // encounter bugs related to the shortcuts taken here. I would welcome a
     // redesign       that simplifies the namespace logic dramatically.
+
+    // An element added to a text node is merged away and freed by libxml, losing
+    // it and its subtree silently; Perl dies here (no `addNewChild` on a Text, #1034).
+    if point.get_type() == Some(NodeType::TextNode) {
+      let message = s!("cannot insert element {tag:?} into a text node");
+      Error!("malformed", tag, message.clone());
+      return Err(message.into());
+    }
     let new_ns = match ns_opt {
       Some(ns_uri) => {
         match point.lookup_namespace_prefix(&ns_uri) {
@@ -8874,9 +8882,27 @@ impl Document {
   /// The caller must keep whatever owns `nodes` alive across this call: libxml
   /// nodes are pointers into their document. [`crate::common::xml::ParsedFragment`]
   /// exists to make that ownership explicit rather than a comment.
+  ///
+  /// Each top-level element goes where Perl's `openElement` would open it
+  /// (Document.pm:787-797, `find_insertion_point`): after text the point is the
+  /// open text node, which must be closed first — libxml frees an element added
+  /// to a text node (#1034). Bare text goes into the element the text closed to.
   pub fn insert_nodes(&mut self, nodes: Vec<Node>) -> Result<()> {
-    let mut point = self.get_node().clone();
-    self.append_tree(&mut point, nodes)
+    for node in nodes {
+      match node.get_type() {
+        Some(NodeType::ElementNode) => {
+          let qname = model::get_foreign_node_qname(&node);
+          let mut point = self.find_insertion_point_qsym(qname, None)?;
+          self.append_tree(&mut point, vec![node])?;
+        },
+        Some(NodeType::DocumentFragNode) => self.insert_nodes(node.get_child_nodes())?,
+        _ => {
+          let mut point = self.close_text_internal()?;
+          self.append_tree(&mut point, vec![node])?;
+        },
+      }
+    }
+    Ok(())
   }
 }
 
