@@ -1,0 +1,8 @@
+package LaTeXML::Package::Pool;
+use strict; use warnings; use LaTeXML::Package;
+use LaTeXML::Common::XML;
+DefConstructor('\ixq', sub {
+  my ($document) = @_;
+  my $chunk = LaTeXML::Common::XML::Parser->new()->parseChunk('<text xmlns="http://dlmf.nist.gov/LaTeXML" xml:lang="de"><rawhtml><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"><use xlink:href="#a"/></svg></rawhtml>q</text>');
+  $document->appendTree($document->getElement, $chunk); });
+1;
