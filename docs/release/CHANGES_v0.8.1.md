@@ -29,6 +29,23 @@ top of its group.
     wrapped_item_beside_a_phantom_keeps_its_role}`, `perfect_kernel_batchregtailc::{phantom_keeps_its_height_among_siblings,
     xy_circled_phantom_object_converts}`.
 
+  - **A math phantom between two items is drawn where it stands.** `\left(\vphantom{\int}x\right)` now draws the strut
+    beside x, so the fences grow to an integral's height, and `a\vphantom{\frac12}b`, `a+\phantom{xyz}b` or
+    `\sqrt{a\phantom{x}b}` keep the phantom's box (`<mpadded width="0pt"><mphantom>…`, `<mphantom>`) where its width
+    was padding before, as in Perl: in a fence's row beside its neighbour, beside an operand in an `<mrow>` (an
+    `<XMArg>` the content MathML, OpenMath and `text=` read as the operand). Between two operators, before an opening
+    parenthesis, and in a formula that fails to parse it stays the padding it was. A phantom of a lone operator
+    (`\vphantom{\int}`, `\phantom{=}`, `\mathstrut`), at an edge too, gives that operator no spacing and no stretch, as
+    TeX's box of it, where browsers spaced it around the phantom's zero width; a sized delimiter (`\vphantom{\Bigl(}`)
+    keeps its size and lets the fences around it grow. An empty group beside a phantom's operator is TeX's Ord, so the
+    alignment idiom `&\phantom{{}={}} z` keeps the relation's spaces and lines up with the row above; a phantom with
+    spacing inside (`\phantom{b\,c}`) takes TeX's width of its box; a phantom of spacing alone stays that spacing.
+    OXIDIZED_DESIGN_DIVERGENCES #1141; guards `perfect_kernel_batchphantom::{phantom_between_items_in_a_row_is_its_sibling,
+    phantom_beside_an_operand_joins_it_in_an_xmarg, phantom_of_a_lone_operator_is_unspaced,
+    phantom_without_a_place_stays_padding, phantom_of_an_operator_between_empty_groups_keeps_its_spacing,
+    phantom_with_spacing_inside_takes_its_tex_width, phantom_of_a_styled_operator_is_unspaced,
+    phantom_of_a_sized_delimiter_lets_the_fences_grow}`.
+
   - **acmart's teaser and in-place title-block figures stand where `\maketitle` prints them.** acmart's
     `teaserfigure` follows the title and authors and comes before the abstract and keywords (under sigchi-a, before
     the authors), where Perl put it first in the document (KNOWN_PERL_ERRORS #1319). A figure LaTeX sets in place between `\maketitle` and a

@@ -105,11 +105,18 @@ pub fn is_phantom_box(node: &Node) -> bool {
 }
 
 /// The parsed item of a list (an `XMath`, or an `XMArg` slot) that keeps its edge phantoms beside it (the math parser's
-/// `parse_single`; OXIDIZED_DESIGN_DIVERGENCES #1141): its one element child but hints, when one of them is a phantom
-/// box. Content, OpenMath and text read the list as that item; presentation draws the row.
+/// `parse_single`; OXIDIZED_DESIGN_DIVERGENCES #1141): its one element child but hints, when one of them is a phantom.
+/// Content, OpenMath and text read the list as that item; presentation draws the row. Any phantom, not only a box: once
+/// parsed, a phantom of spacing holds `absent` (`\sqrt{\phantom{\quad}x}`), and is still no item.
 pub fn item_beside_phantoms(node: &Node) -> Option<Node> {
   let children = node.get_child_elements();
-  if !children.iter().any(is_phantom_box) {
+  let is_phantom = |child: &Node| {
+    child.get_name() == "XMHint"
+      && child
+        .get_attribute("name")
+        .is_some_and(|name| name.ends_with("phantom"))
+  };
+  if !children.iter().any(is_phantom) {
     return None;
   }
   let mut items = children

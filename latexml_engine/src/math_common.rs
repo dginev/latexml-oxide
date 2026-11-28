@@ -211,6 +211,40 @@ fn hphantom_size(whatsit: &mut Whatsit) -> Result<()> {
   Ok(())
 }
 
+/// An empty group among a math phantom's items is TeX's Ord atom of an empty nucleus (TeXbook ch. 17, p. 291), so a
+/// relation or binary beside it keeps its spacing in the phantom's box (`&\phantom{{}={}}`, 13.33pt where `\phantom{=}`
+/// is 7.78pt): it becomes `\lx@phantom@ord`, the absent operand that presentation draws as an Ord. Elsewhere it is
+/// absorbed as nothing (Perl's reading), the parser supplying the absent operand where a relation lacks one.
+fn phantom_empty_groups_as_ords(whatsit: &Whatsit) -> Result<()> {
+  let Some(arg) = whatsit.get_arg(1).filter(|_| whatsit.is_math()) else {
+    return Ok(());
+  };
+  let DigestedData::List(list) = arg.data() else {
+    return Ok(());
+  };
+  // `{` and `}` digest to empty boxes, kept for the reversion.
+  let is_empty_group = |item: &Digested| {
+    matches!(item.data(), DigestedData::List(group) if group.borrow().boxes.iter().all(|brace| {
+      matches!(brace.data(), DigestedData::TBox(_)) && brace.is_empty().unwrap_or(false)
+    }))
+  };
+  let groups: Vec<usize> = list
+    .borrow()
+    .boxes
+    .iter()
+    .enumerate()
+    .filter_map(|(at, item)| is_empty_group(item).then_some(at))
+    .collect();
+  if groups.is_empty() || groups.len() == list.borrow().boxes.len() {
+    return Ok(());
+  }
+  for at in groups {
+    let ord = Digest!("\\lx@phantom@ord")?;
+    list.borrow_mut().boxes[at] = ord;
+  }
+  Ok(())
+}
+
 /// latex.ltx:15613-15617 `\finph@nt`: a `\vphantom` box has its argument's height and depth and no width (`\ifh@` is
 /// false); Perl gave it the argument's width too (math_common.pool.ltxml:684-687, KNOWN_PERL_ERRORS #433).
 fn vphantom_size(whatsit: &mut Whatsit) -> Result<()> {
@@ -1165,6 +1199,7 @@ LoadDefinitions!({
     // paragraph-mode/phantom_starts_the_paragraph).
     properties => { stored_map!("isSpace" => true) },
     after_digest => sub[whatsit] {
+      phantom_empty_groups_as_ords(whatsit)?;
       if let Some(arg) = whatsit.get_arg_mut(1) {
         let (w, h, d, _, _, _) = arg.get_size(None)?;
         whatsit.set_property("width", Stored::Dimension(w));
@@ -1237,7 +1272,12 @@ LoadDefinitions!({
     "<ltx:XMHint width='#width' name='hphantom'><ltx:XMArg>#1</ltx:XMArg></ltx:XMHint>",
     alias => "\\hphantom",
     properties => { stored_map!("isSpace" => true) },
-    after_digest => sub[whatsit] { hphantom_size(whatsit)?; });
+    after_digest => sub[whatsit] {
+      phantom_empty_groups_as_ords(whatsit)?;
+      hphantom_size(whatsit)?;
+    });
+  // An empty group in a phantom beside its operator (`phantom_empty_groups_as_ords`).
+  DefConstructor!("\\lx@phantom@ord", "<ltx:XMTok meaning='absent'/>", reversion => "{}");
   DefConstructor!(
     "\\lx@text@hphantom{}",
     "<ltx:text class='ltx_phantom'>#1</ltx:text>",

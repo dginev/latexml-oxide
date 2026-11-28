@@ -181,6 +181,8 @@ const BOX_HEIGHT_TAGS: &[&str] = &[
   r#"<span class="ltx_transformed_inner" style="--ltx-box-width:28.9pt;transform:translate(-11.0pt,-11.0pt) rotate(-90deg) ;">"#,
   r#"<span class="ltx_rule" style="width:28.5pt;height:2.0pt;position:relative; bottom:-1.0pt;--ltx-bg-color:black;display:inline-block;">"#,
   r#"<span class="ltx_rule" style="width:0.0pt;height:12.9pt;position:relative; bottom:-4.3pt;--ltx-bg-color:black;display:inline-block;">"#,
+  // The `\vphantom{\int}` between `y` and the space, drawn where it stands (OXIDIZED_DESIGN_DIVERGENCES #1141, PHANTOMMID).
+  r#"<mpadded style="width:0pt;" width="0pt">"#,
   r#"<mspace style="width:2.85em;" width="2.85em">"#,
 ];
 
