@@ -1803,6 +1803,96 @@ mod split_nav_relations {
     }
   }
 
+  /// `--splitnaming=label` and `labelrelative` also take a labelled element's fragment id (its HTML `id` and the
+  /// `#fragment` of every link to it) from its first label, relative to its page's first label: Perl's `labelids`
+  /// (`LaTeXML.pm` L462, `latexmlpost` L422) read by `inPageID` (`Post/Scan.pm` L171-194). Unlabelled elements keep
+  /// their `xml:id`-derived ids, and `id` naming none of it. Every page's ids and fragment links, in order, are
+  /// Perl's (same-host `latexmlc`), on both split paths (issue 1032; red at 0fd54d5405a: `E2`, `F1`, `I1.i1`, `SS1`
+  /// and `S2.html#E2`-style links under `label`). pdflatex 0 `!`.
+  #[test]
+  fn split_label_naming_takes_fragment_ids_from_labels() {
+    const DOC: &str = include_str!(
+      "../../tools/perfect_kernel/repros/split-navigation/split_label_naming_takes_fragment_ids_from_labels.tex"
+    );
+    let labelled = [
+      (
+        "S3.html",
+        r##"id="p1" id="eq:two" id="E4.m1" href="#eq:two" href="sec_alt.html#sub:x""##,
+      ),
+      (
+        "sec_alt.html",
+        r##"id="p1" href="#it:a" id="eq:one" id="E2.m1" id="rel" id="E3.m1" id="fig:a" id="p2" id="I1" id="it:a" id="I1.i1.p1" id="sub:x" id="SS1.p1""##,
+      ),
+      (
+        "sec_intro.html",
+        r##"id="p1" href="sec_alt.html#eq:one" href="sec_alt.html#fig:a" href="sec_alt.html#rel" id="E1" id="E1.m1""##,
+      ),
+    ];
+    let by_id = [
+      (
+        "S1.html",
+        r##"id="p1" href="S2.html#E2" href="S2.html#F1" href="S2.html#E3" id="E1" id="E1.m1""##,
+      ),
+      (
+        "S2.html",
+        r##"id="p1" href="#I1.i1" id="E2" id="E2.m1" id="E3" id="E3.m1" id="F1" id="p2" id="I1" id="I1.i1" id="I1.i1.p1" id="SS1" id="SS1.p1""##,
+      ),
+      (
+        "S3.html",
+        r##"id="p1" id="E4" id="E4.m1" href="#E4" href="S2.html#SS1""##,
+      ),
+    ];
+    let token = regex::Regex::new(r#"\b(?:id|href)="[^"]*""#).unwrap();
+    for (naming, expected) in [
+      ("label", labelled),
+      ("labelrelative", labelled),
+      ("id", by_id),
+    ] {
+      for stream in ["1", "0"] {
+        let case = format!("{naming}, stream {stream}");
+        let work = tempfile::tempdir().expect("tempdir");
+        std::fs::write(work.path().join("doc.tex"), DOC).unwrap();
+        let naming_arg = format!("--splitnaming={naming}");
+        let output = Command::new(env!("CARGO_BIN_EXE_latexml_oxide"))
+          .args([
+            "doc.tex",
+            "--splitat=section",
+            &naming_arg,
+            "--format=html5",
+            "--dest=index.html",
+          ])
+          .env("LATEXML_POST_STREAM_SPLIT", stream)
+          .current_dir(work.path())
+          .output()
+          .expect("spawn latexml_oxide");
+        assert!(
+          output.status.success(),
+          "{case}: {}",
+          String::from_utf8_lossy(&output.stderr)
+        );
+        assert_eq!(
+          error_warning_lines(&output.stderr),
+          Vec::<String>::new(),
+          "{case}"
+        );
+        let mut files: Vec<&str> = expected.iter().map(|(f, _)| *f).collect();
+        files.push("index.html");
+        files.sort();
+        assert_eq!(html_files(work.path()), files, "{case}");
+        for (page, ids) in expected {
+          let html = std::fs::read_to_string(work.path().join(page)).unwrap();
+          let found: Vec<&str> = token
+            .find_iter(&html)
+            .map(|m| m.as_str())
+            .filter(|t| t.starts_with("id=") || t.contains('#'))
+            .collect();
+          assert_eq!(found.join(" "), ids, "{case}, {page}");
+        }
+        assert_split_links_resolve(work.path(), &case);
+      }
+    }
+  }
+
   /// The `Error:` and `Warning:` lines of a run's log, in order.
   fn error_warning_lines(stderr: &[u8]) -> Vec<String> {
     String::from_utf8_lossy(stderr)
