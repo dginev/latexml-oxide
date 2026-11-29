@@ -59,16 +59,17 @@ env:
 jobs:
   # Path gate. Emits two booleans the expensive jobs branch on, so that a PR
   # only pays for what its diff can actually affect. The `main`-push run
-  # (trigger above) is the safety net: anything a PR skips is re-checked in
-  # full at most one merge later, so a miss is recoverable, never silent.
+  # (trigger above) filters the same way against the previous main commit.
   #
   #  * not_docs — false ONLY when every changed file is prose documentation
-  #    (top-level `*.md`, all of `docs/**`, `.github/**/*.md`, LICENSE). It is
+  #    (top-level `*.md`, `docs/**/*.md`, `.github/**/*.md`, LICENSE). It is
   #    computed as "`**` minus those", so ANY other path — a `.rs`, a `.tex`/
-  #    `.xml` fixture, a `.rng`/`.xsl`/`.css`, a `Cargo.toml`, even a stray
-  #    crate-level `notes.md` — flips it true and runs CI. Deliberately NOT
-  #    excluded: `**/src/**/*.md`, because `latexml_contrib/src/script_bindings/
-  #    API.md` is `#[doc = include_str!()]`-compiled and IS a rustdoc input.
+  #    `.xml` fixture, a `.rng`/`.xsl`/`.css`, a `Cargo.toml`, a `docs/examples/`
+  #    input, even a stray crate-level `notes.md` — flips it true and runs CI.
+  #    Deliberately NOT excluded: `**/src/**/*.md`, because `latexml_contrib/src/
+  #    script_bindings/API.md` is `#[doc = include_str!()]`-compiled and IS a
+  #    rustdoc input. The tests that READ prose run on a docs-only diff in
+  #    `docs-guards`; a new test that reads an excluded file must join it there.
   #  * macos — the code whose behaviour can differ by PLATFORM, by concern
   #    (DG 2026-11-14: macOS is the slow, queued leg; the engine's own logic —
   #    expansion, digestion, frontmatter, bindings — is deterministic Rust that
@@ -113,17 +114,15 @@ jobs:
         id: filter
         if: (github.event_name == 'pull_request' || github.event_name == 'push') && !inputs.full
         with:
-          # A file matches a filter when it matches one of its patterns and none of its `!` negations. That
-          # needs `some-with-excludes` (v4): under the default `some` a file matches when it matches ANY
-          # pattern, a negation included, so `**` plus negations matched every file and `not_docs` and `macos`
-          # were always true (every PR ran macOS; a docs-only PR ran the whole suite). `!*.md` is top-level
-          # only (`*` does not cross `/`), so `.../src/**/API.md` stays code.
+          # A file matches a filter when it matches a pattern and none of its `!` negations (`some-with-excludes`,
+          # v4; the default `some` matches `**` + negations for every file). A negated file cannot be re-included
+          # by another pattern. `!*.md` is top-level only (`*` does not cross `/`), so `.../src/**/API.md` is code.
           predicate-quantifier: some-with-excludes
           filters: |
             not_docs:
               - '**'
               - '!*.md'
-              - '!docs/**'
+              - '!docs/**/*.md'
               - '!.github/**/*.md'
               - '!LICENSE'
             macos:
@@ -156,6 +155,7 @@ jobs:
               - 'Cargo.lock'
               - '.cargo/**'
               - '.config/nextest.toml'
+              - 'rust-toolchain.toml'
               - '.github/workflows/CI.yml'
 
   # Quality gate, running the SAME script as the local pre-push hook
@@ -348,6 +348,43 @@ jobs:
           cargo build ${locked[@]+"${locked[@]}"} --profile ci --bin latexml_oxide
       - name: convert without TeX Live
         run: tools/notex_smoke.sh target/ci/latexml_oxide
+
+  # A docs-only diff skips every job above, but these tests READ prose: the byte-copies of
+  # docs/ENVIRONMENT.md and docs/INTERMEDIATE_FILES.md, the docs tree's reachability and link check from
+  # README.md (cluster_cli), and docs/SUPPORTED_PACKAGES.md against the binding tables (latexml_contrib).
+  # They run here when `not_docs` is false; on any other diff the full suite runs them. No TeX Live needed.
+  docs-guards:
+    name: docs guards
+    needs: changes
+    if: needs.changes.outputs.not_docs == 'false'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 45
+    env:
+      CARGO_NET_GIT_FETCH_WITH_CLI: "true"
+      RUST_BACKTRACE: "1"
+    steps:
+      - uses: actions/checkout@v6
+      - name: install dependencies (no TeX Live)
+        timeout-minutes: 20
+        run: tools/ci_apt_install.sh pkg-config libxml2-dev libxslt1-dev mold
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ needs.changes.outputs.toolchain }}
+      # Only `main` saves; see the lint job's rust-cache note.
+      - uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: true
+          key: docs-guards
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: install cargo-nextest
+        uses: taiki-e/install-action@nextest
+      # nextest fails when a filter matches no test, so a renamed guard cannot pass here by vanishing.
+      - name: docs guards
+        run: |
+          cargo nextest run --cargo-profile ci --profile ci -p latexml_oxide --test cluster_cli \
+            -E 'test(/^(environment_doc|intermediate_files_doc|docs_tree)::/)'
+          cargo nextest run --cargo-profile ci --profile ci -p latexml_contrib --lib \
+            -E 'test(=supported_packages_doc::supported_packages_doc_is_up_to_date)'
 
   # AddressSanitizer lane — the deterministic net for heap memory-safety bugs
   # (use-after-free, double-free, out-of-bounds) that neither the plain Linux
@@ -1100,14 +1137,14 @@ jobs:
   # The required check. `nightly-lint`/`nightly-test` are deliberately absent: they report, they do not block.
   ci-success:
     name: CI success
-    needs: [changes, lint, miri, notex, asan, test, cortex, macos-build, macos]
+    needs: [changes, lint, miri, notex, docs-guards, asan, test, cortex, macos-build, macos]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - name: verify no required job failed
         run: |
-          results='${{ needs.changes.result }} ${{ needs.lint.result }} ${{ needs.miri.result }} ${{ needs.notex.result }} ${{ needs.asan.result }} ${{ needs.test.result }} ${{ needs.cortex.result }} ${{ needs.macos-build.result }} ${{ needs.macos.result }}'
+          results='${{ needs.changes.result }} ${{ needs.lint.result }} ${{ needs.miri.result }} ${{ needs.notex.result }} ${{ needs.docs-guards.result }} ${{ needs.asan.result }} ${{ needs.test.result }} ${{ needs.cortex.result }} ${{ needs.macos-build.result }} ${{ needs.macos.result }}'
           echo "upstream job results: $results"
           for r in $results; do
             case "$r" in
