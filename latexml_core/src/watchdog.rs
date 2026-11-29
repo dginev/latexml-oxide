@@ -1392,7 +1392,8 @@ mod tests {
   /// With the watchdog on the same deadline (cortex_worker, the LSP child), the watchdog gives the check a full poll
   /// before its breach: a hot loop raises the graceful Fatal, also after a setup run off the clock (a format build)
   /// has moved both deadlines, where the poll that first published the moved deadline was the one that breached it.
-  /// Each "step" there spins 200 µs, a digestion step's work between checks. Run here, it is the child.
+  /// Each "step" there spins 200 µs, a digestion step's work between checks. Run here, it is the child; the children
+  /// run one at a time, so two spinning ones never starve each other's watchdog on a small CI runner.
   #[test]
   fn the_cooperative_check_fires_on_the_watchdog_clock() {
     const CHILD: &str = "LATEXML_WATCHDOG_COARSE_CHILD";
@@ -1429,26 +1430,19 @@ mod tests {
       ));
       exit_now(0);
     }
-    let children: Vec<_> = [("slow", 1000), ("hot", 1000), ("setup", 1000 + SETUP_MS)]
-      .into_iter()
-      .map(|(mode, from)| {
-        let child = std::process::Command::new(std::env::current_exe().unwrap())
-          .args([
-            "watchdog::tests::the_cooperative_check_fires_on_the_watchdog_clock",
-            "--exact",
-            "--nocapture",
-            "--test-threads=1",
-          ])
-          .env(CHILD, mode)
-          .stdout(std::process::Stdio::null())
-          .stderr(std::process::Stdio::piped())
-          .spawn()
-          .unwrap();
-        (mode, from, child)
-      })
-      .collect();
-    for (mode, from, child) in children {
-      let out = child.wait_with_output().unwrap();
+    for (mode, from) in [("slow", 1000), ("hot", 1000), ("setup", 1000 + SETUP_MS)] {
+      let out = std::process::Command::new(std::env::current_exe().unwrap())
+        .args([
+          "watchdog::tests::the_cooperative_check_fires_on_the_watchdog_clock",
+          "--exact",
+          "--nocapture",
+          "--test-threads=1",
+        ])
+        .env(CHILD, mode)
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::piped())
+        .output()
+        .unwrap();
       let stderr = String::from_utf8_lossy(&out.stderr);
       assert_eq!(out.status.code(), Some(0), "{mode}: {stderr}");
       assert!(stderr.contains("Conversion timed out"), "{mode}: {stderr}");

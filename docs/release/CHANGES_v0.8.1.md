@@ -13,10 +13,15 @@ top of its group.
     `clock_gettime`) on every call. A running watchdog now keeps a coarse clock, published at its 100 ms poll and as the
     cooperative deadline passes, so the check reads two atomics and a thread-local, and the exact clock only once the
     coarse one reads past the deadline. Where the two deadlines coincide (`cortex_worker`, the LSP server's conversion
-    child) the watchdog gives the check a full poll before its breach, after a format build run off the clock too, so
-    the graceful `Fatal:Timeout:Convert` still comes first. Without a watchdog (the LSP server's in-process path, tests,
+    child) the watchdog gives the check a full poll before its breach, after a format build run off the clock too, so a
+    conversion that keeps checking still ends in the graceful `Fatal:Timeout:Convert`; one blocked for longer than a
+    poll still meets the watchdog's exit 124. The `latexml_oxide` CLI arms its watchdog before engine startup and sets
+    the cooperative deadline after it, so its timeout now ends in that graceful Fatal (exit 1) when startup took less
+    than about a poll, and in the watchdog's `Fatal:timeout:wallclock` (exit 124) when it took longer (a very large
+    archive); before, it was almost always exit 124. Without a watchdog (the LSP server's in-process path, tests,
     embedders) it reads the exact clock on every call, as before; the five callers that poll rarely (post-processing's
-    per-page checks, the render workers' 10 Hz wait) read the exact clock even under a watchdog (`check_timeout_now`).
+    per-page and per-phase checks, the render workers' spawn check and 10 Hz wait) read the exact clock even under a
+    watchdog (`check_timeout_now`).
     Output byte-identical; user instructions −0.58 % on pst-calendar-doc, −0.25 to −0.39 % on three arXiv papers. Guards
     `watchdog::tests::the_cooperative_check_fires_on_the_watchdog_clock`,
     `stomach::memory_cap_tests::check_timeout_now_stops_on_its_first_call_past_the_deadline`.
