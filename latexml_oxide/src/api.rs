@@ -631,8 +631,8 @@ mod tests {
   }
 
   /// The API reuses its workers: sequential calls run on a pooled thread, not a thread each, so a long-lived host does
-  /// not grow per call (a thread per call left ~36 MB of engine per call on its exited thread; 635db17b4d8 grew
-  /// 13.7 MB of RSS per call, measured over 300 calls). Other tests of this binary may hold a worker at the same time,
+  /// not grow per call (a thread per call left ~36 MB of engine on each exited thread, 13.7 MB of it
+  /// resident: RSS measured over 300 calls). Other tests of this binary may hold a worker at the same time,
   /// hence a bound on the threads, not one thread.
   #[test]
   fn sequential_calls_reuse_their_workers() {
@@ -746,9 +746,9 @@ mod tests {
 
   /// A caller converting less often than every `IDLE_TIMEOUT` keeps one worker: the newest parked worker does not
   /// evict, so 20 calls, each after an idle wait past the timeout, run on one thread: no worker starts or retires, so
-  /// none leaves heap behind. When every idle worker evicted (f2fdadbd2fb), each such call started a worker and each
+  /// none leaves heap behind. When every idle worker evicted, each such call started a worker and each
   /// retired one left ~0.37 MB of heap behind (release), without bound for a long-running host. The thread identity is
-  /// the check: an RSS bound here (+2-3 MiB kept vs +19 MiB per-call) failed under a loaded full-suite run (+18 MiB).
+  /// the check: an RSS bound here (+2-3 MiB kept vs +19 MiB per call) failed under a loaded full-suite run (+18 MiB).
   #[test]
   fn a_sporadic_caller_keeps_one_worker() {
     let _pool = pool_to_myself();
@@ -819,7 +819,7 @@ mod tests {
   }
 
   /// A worker whose job panics (after a conversion) empties its engine before it exits: 50 panicking calls leave the
-  /// host's resident set within 128 MiB of where it was. c04ac0f2676 left each exited worker's reset engine behind
+  /// host's resident set within 128 MiB of where it was. Without the shrink each exited worker left its reset engine
   /// (36.5 MB of heap, ~13.7 MB of it resident: ~600 MiB over 45 calls). Where the platform reports RSS.
   #[test]
   fn panicking_calls_do_not_grow_the_host() {
