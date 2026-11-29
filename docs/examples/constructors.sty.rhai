@@ -20,3 +20,4 @@ DefConstructor("\\tagged{}", "<ltx:text class=\"#kind\">#1</ltx:text>", #{
 
 // An environment: #body is its digested content.
 DefEnvironment("{boxed}", "<ltx:block class=\"boxed\">#body</ltx:block>");
+// ci filter probe (throwaway)
