@@ -461,6 +461,8 @@ pub fn shrink() {
   reset();
   *arena_root().borrow_mut() =
     StringInterner::with_hasher(BuildHasherDefault::<FxHasher>::default());
+  // `reset` drains the `pin!` site list but keeps its capacity, a slot per site the thread reached.
+  *PINNED_SITES.borrow_mut() = Vec::new();
 }
 
 /// The bytes the buffer holds, for a test of what a mechanism costs the arena.
