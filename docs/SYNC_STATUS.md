@@ -94,7 +94,7 @@ Rules that keep this file honest and mergeable:
 - **The BM Q&A rows** (QA01-QA93, `~/data/pk_agents/main/bruce_qa/ACTIONS.md`, which keeps each row's text and evidence; status and rank live here) are all catalogued: the open ones are the QA lines below (QA60 site 8 as SR4/SR5, QA27 within CSS, QA75's rest as QA75 and QA75M); their pre-merge work done (QA41 → RV1 and PSF1, QA46/QA47 → QA47A, QA60 site 2 → TP3, QA75's short look, the eight upstream patches QA08, QA35, QA36, QA39, QA50, QA56, QA62 and the Perl sides of QA30 and QA45 — submitted as QA80; QA92 awaits QA02's rest); not listed — 28 done (QA01, QA02, QA03, QA07, QA09, QA10, QA12, QA13, QA18, QA25, QA30, QA31, QA33, QA34, QA40, QA42, QA45, QA54, QA55, QA59, QA67, QA70, QA71, QA82, QA83, QA87, QA89, QA93) and 10 that need no work (QA04, QA16, QA21, QA38, QA49, QA65, QA68, QA72, QA74, QA78: confirmed or noted).
 - **Detail per row:** the batch reports in `~/data/pk_agents/main/agent_reports/`, the BM Q&A rows in the Q&A tracker, each deferred finding's `_red.tex` (`moves:` names its row), the moved SYNC rows' detail in [`perfect_kernel/OPEN_ROWS.md`](perfect_kernel/OPEN_ROWS.md) "Post-merge rows moved from SYNC_STATUS (SYNC3)" under the same id. DG's pragmatic bar (2026-11-12) still sorts new findings: regressions and high-frequency / high-impact gaps first, new edge cases into this list.
 
-  **The worklist** (522 items on 2026-11-28 after the W1 landings: NATBIBPOSTNOTE, LONGNAMESFIRST and COPYREQUIREPKG added, THMTOOLSSIBLING moved to LONG_TAIL by the residual rule (520 before); after `int/towards_v0_8_1` merged into `main` (517, weight 1085), the tidy-up that lifted six done or folded rows and added AR5IVOPEN (512, weight 1079), and the W1 rows — QEDSYMBOL, SPLITFROMID, INSERTXML-QNAME, INSERTXML-BLOCK, TITLEFMTNORMALFONT, WINCI-LABEL, and REGTAIL back from LONG_TAIL: 522 open, weight 1101, 36 without a weight; 41 rows carry weight 2 — counted as the `  - ID` bullets from here to "Silent-loss inventory", a trailing `; N` the weight; the arXiv long tail — items under 200 articles or synthetic-only — is in [`LONG_TAIL.md`](LONG_TAIL.md), v0.8.2+; residual rule (DG 2026-11-28): a review residual under ~200 articles or
+  **The worklist** (525 items on 2026-11-28 after the W1 landings: NATBIBPOSTNOTE, LONGNAMESFIRST and COPYREQUIREPKG added, the review residuals THMTOOLSSIBLING, APACITEBCAY, TABBINGKILL and AMSPPTCLASSPI kept here (a diagnostic regression, two silent losses, a reach not censused), TP2 moved to LONG_TAIL (DG) (520 before); after `int/towards_v0_8_1` merged into `main` (517, weight 1085), the tidy-up that lifted six done or folded rows and added AR5IVOPEN (512, weight 1079), and the W1 rows — QEDSYMBOL, SPLITFROMID, INSERTXML-QNAME, INSERTXML-BLOCK, TITLEFMTNORMALFONT, WINCI-LABEL, and REGTAIL back from LONG_TAIL: 525 open, weight 1102, 36 without a weight; 41 rows carry weight 2 — counted as the `  - ID` bullets from here to "Silent-loss inventory", a trailing `; N` the weight; the arXiv long tail — items under 200 articles or synthetic-only — is in [`LONG_TAIL.md`](LONG_TAIL.md), v0.8.2+; residual rule (DG 2026-11-28): a review residual under ~200 articles or
   synthetic-only goes straight to LONG_TAIL.md, while row R keeps at any reach ar5iv open issues, regressions, silent losses and
   approach-breakers, user issues, and security, crash, performance and infrastructure items; id — task; weight — easy 1, medium 3, hard 5):
 
@@ -172,7 +172,6 @@ Rules that keep this file honest and mergeable:
   - SMB3 — Separator meaning B3: emitter `before` from the ink; 3
   - SR2 — SR2: a marked net note on the author block keeps its marks/markup or routes to the authors (SR1b open a; 2405.12817; pre-existing); 3
   - SR3 — SR3: the block note keeps _net on the creator route (floor + Warning; SR1 open c); 1
-  - TP2 — TP2: title_and for pasj00/interact/l_aa/jmlr; Reach (census 2026-11-24): 36/30k ≈ 3348 papers; 3
   - ARAB — \arabic etc. on an undefined counter (DG ruling); 1
   - FOC1 — FOC1: 0-wide foreignObject (\rlap in a node) browser render check; CSS nowrap if text breaks (DTL1a Q7); 1
   - RAWS — On-disk raw-class dependency-scan RED; 1
@@ -1416,7 +1415,7 @@ Rules that keep this file honest and mergeable:
     `\checkmark` = `\dingbat@sym{'104}` in a U-encoded font with no fontmap → a silent "D" (Rust-only silent wrong glyph,
     ~279 papers; Perl has no dingbat binding and errs): `ark`/`dingbat` fontmaps like `ding_fontmap.rs`, and an unmapped
     U-encoded family a Warning rather than `Info:unexpected` (`sect13.rs` ~:2616-2626; A/B the noise first); (j) → GLSPOSTDOT
-    (branch `fix-glossaries-postdot`, in review 2026-11-28; OD #1180) — #419
+    (branch `fix-glossaries-postdot`, in review 2026-11-28; OD #1180 reserved) — #419
     2311.07621: glossaries' `\glspostdescription` period is never printed (SHARED, Perl's binding omits it; ~465 papers): print
     it from `glossaries_sty.rs` `\lx@printglossary` (~:418), honouring `nopostdot` and `\nopostdesc` (a surpass → OD); 5
   - AR5IVOPEN — (DG 2026-11-28: every open dginev/ar5iv issue is in v0.8.1 scope) 378 open on 2026-11-28; on main
@@ -1429,7 +1428,7 @@ Rules that keep this file honest and mergeable:
     threeparttable `\par`; listofitems (365 Errors); quantikz pgf; one undefined macro each (polytable `\@Thm`, changes
     `\setremarkmarkup`, picins `\parpic`, `\Citet`, `\Cref`, `\printindex`); ctex `fandol`; packaging (2); a ConTeXt source (out of
     scope). E2 classification (2026-11-28): the 6 `_`-in-text papers — 2201.03916 → THEAPA (theapa `\cite<…>`, in review),
-    2311.06609 → TABBINGA (tabbing `\@tabcr`/`\a`, in review; KPE #1355), 1308.2118 SHARED with Perl (an `\item[\gamma_n(L)]` label
+    2311.06609 → TABBINGA (tabbing `\@tabcr`/`\a`, PR #1047; KPE #1355 reserved), 1308.2118 SHARED with Perl (an `\item[\gamma_n(L)]` label
     re-digested in text for `typerefnum`), 2203.10632 SHARED with pdflatex (TL 2025 quantikz 2 sets `\meter{$k_0$}` in math),
     2604.16007 SHARED with Perl and DG decision #9 (its own acmart.cls v2.14 adds `\RequirePackage{cleveref}`; the binding wins
     over a copy), math0608040 → LONG_TAIL MULTIND; others — 2211.11671 SHARED with Perl, math9902004 SHARED with pdflatex
@@ -2020,17 +2019,32 @@ Rules that keep this file honest and mergeable:
     kluwer's typo'd `\bibitem[\protect\citeauthoryear…]` runs natbib's
     `#3(@)(@)\@nil` to EOF (astro-ph0012068, `kluwer_cls.rs:138`), 1507.00508 (`\let\OLDsection*\section*`; HARD),
     2209.13209 (6 GB pushback after nameref redeclares `\Ref`; likely legacy-TL); 5
-
----
+  - THMTOOLSSIBLING — (REGTAILD review; row R: a diagnostic regression — an Error became a Warning where pdflatex errs) a theorem counter thmtools cannot find is a Warning where TeX errs: amsthm + thmtools
+    `\declaretheorem[sibling=\relax]{theorem}` gives 0 Errors, 1 Warning and "Theorem 1" (main before REGTAILD: 1 Error); pdflatex
+    107 `!` (aliasctr `\@nocounterr`); a robust `sibling=\mythm` the same, and the Warning stringifies the name (`\protectlemma`);
+    the Warning is `thmtools_sty.rs` ~:84-91's choice (witness 2107.02579). A robust `numberwithin=\mysec` hides pdflatex's 1 error
+    likewise (the number matches). Probes `scratch_revregtaild/r1/p/` c12, t6, t1; no corpus witness; 1
+  - APACITEBCAY — (THEAPA reviews; row R: a silent loss, 0 Warnings) an old apacite `.bbl` (`\BCAY` labels, the 1994 apacite.sty:130-134 caches the year) loses the
+    year at citations: "(Bond & DePaulo, )" (1407.4240); fix by reading `\BCAY` without THEAPA's flag, a KPE for Perl's bare
+    label, repin `batch56::apacite_old_bbl_keeps_its_declared_italics`; 0 of 15k sampled papers pair apacite with `\BCAY`; 1
+  - TABBINGKILL — (TABBINGA reviews; row R: a silent loss, Perl-shared: latex_constructs.pool.ltxml:3575, ours `mod.rs` ~:8730) `\kill`, `\pushtabs`, `\poptabs` are global `\DeclareRobustCommand`s in latex.ltx
+    (:16532-16547) that `\tabbing` never rebinds, but `tabbing_bindings` rebinds them, overriding an author's redefinition
+    (`\renewcommand\kill{K}` loses "a b K" silently); 30k census: one `\kill` redefinition, none with tabbing; needs a saved kernel
+    copy to compare against; RED repro lands with TABBINGA; 1
+  - AMSPPTCLASSPI — (AMSPPTMAT review; row R: reach unknown — 2,602 of the 5,200 amsppt papers name `\documentstyle` (CorTeX), the class route's share not censused; the PI is invisible in HTML) `\documentstyle{amsppt}` alone (the class route; `tex_job.rs` ~:210-216 returns `Tokens!()`)
+    emits no `<?latexml class="amsppt" amstex="true"?>` where Perl does (TeX.pool.ltxml:60-65); now cheap since AmSTeX's
+    `\documentstyle` survives the pool load (OD #1179); 1
   - NATBIBPOSTNOTE — (THEAPA review, 2026-11-28) natbib textual citations repeat a post-note on every key: `\citet[p.~5]{a,b}` →
     "Smith et al. (2001, p. 5); Roe (1999, p. 5)" where pdflatex prints "Smith et al. (2001); Roe (1999, p. 5)"; Perl the same
     (KPE #1358); theapa's `\citeA[q]{a,b}` inherits it; census the shape before ranking; 1
-  - LONGNAMESFIRST — (THEAPA review) natbib's `longnamesfirst` is a no-op (`natbib_sty.rs` ~:619): the first citation of a key
+  - LONGNAMESFIRST — (THEAPA review) natbib's `longnamesfirst` is a no-op (`natbib_sty.rs` :614): the first citation of a key
     should print the full author list (fixes theapa's first-cite full names, apacite and natbib together); census first; 3
   - COPYREQUIREPKG — (E2, 2604.16007; DG decision #9 pending) a shipped class copy that adds a `\RequirePackage` beyond what our
     binding loads (acmart.cls v2.14:673 `\RequirePackage{cleveref}`) loses it, since the binding wins over the copy
     (FIDELITY_CHARTER:283-288): `\Cref` undefined, 57 Errors (Perl 94, the same cause), pdflatex clean; recommendation: honour a
     copy's extra `\RequirePackage` lines as part of the copy-routing design (COPYTHENREAL), not per class; 3
+
+---
 
 ## Silent-loss inventory — blocks the 98 % claim (user 2026-10-18)
 

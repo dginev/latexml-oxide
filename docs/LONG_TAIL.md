@@ -22,7 +22,7 @@ Rules:
    `pk/REGTAILD` at `b0f34364ecb` (on `int/towards_v0_8_1` `35a85b96669`), gates green (8786 tests), A/B 502 papers:
    E 7031 → 5071, 11 changed, 0 worse; OD #1156 and KPE #1328 reserved; guards `perfect_kernel_batchregtaild::*`.
 
-**The long-tail list** (236 items on 2026-11-28 after the W1 review residuals — AMSPPTCLASSPI, AMSTEXHATWARN, IEEEAPPXSPLIT, REGTAILD-RESIDUAL, TABBINGKILL, APACITEBCAY, MULTIND, THMTOOLSSIBLING — came in under the residual rule (228 before, when REGTAIL moved back to row R): weight 355, 15 without a weight — counted as the `  - ID`
+**The long-tail list** (233 items on 2026-11-28 after the W1 review residuals — AMSTEXHATWARN, IEEEAPPXSPLIT, REGTAILD-RESIDUAL, MULTIND — came in under the residual rule and TP2 moved from row R by DG (228 before, when REGTAIL moved back to row R): weight 354, 15 without a weight — counted as the `  - ID`
 bullets below; moved from row R by DG's ruling of 2026-11-23, in row R's order):
 
   - ODR1 — OD #973's pgfmath residuals (moved from OD by the 2026-11-14 rationalization): string operands, units after array primaries, grouping, out-of-bounds indexing (repro `graphics-tikz/pgfmath_string_and_units_in_arithmetic_red`; every case's pgf-vs-ours values: OPEN_ROWS ODR1); 3
@@ -584,28 +584,15 @@ bullets below; moved from row R by DG's ruling of 2026-11-23, in row R's order):
     theorem `DefConstructor!`s → one loop; 3
   - SPCONF-ISCLS — (moved from row R 2026-11-26: 0 of the 23 Interspeech papers in 30k show it; interspeech_cls.rs:119-162 already reads `\name[affiliation=…]`; Gemini REACH2, checked) Interspeech.cls does not share spconf's `\maketitle` address decision: key-marked names `\name[affiliation=1]` are unseen by the line reader.; Reach (census 2026-11-24): 23/30k ≈ 2139 papers; 1
   - GTPART — (moved from row R 2026-11-26: 2 of 30k, the papers that ship no gtpart.cls, 1108.0474 and 1512.00353; ≈ 190; Gemini REACH2) gtpart.cls `\urladdr`, `\subject` undefined (MTREDUCE residual; `\corresponding` bound).; Reach (census 2026-11-24): 9/30k ≈ 837 papers; 1
-  - AMSPPTCLASSPI — (AMSPPTMAT review) `\documentstyle{amsppt}` alone (the class route; `tex_job.rs` ~:210-216 returns `Tokens!()`)
-    emits no `<?latexml class="amsppt" amstex="true"?>` where Perl does (TeX.pool.ltxml:60-65); now cheap since AmSTeX's
-    `\documentstyle` survives the pool load (OD #1179); 1
   - AMSTEXHATWARN — (AMSPPTMAT review) under `\input amstex` + amsppt, `\hat\bold x` gives a false "where TeX errs" Warning
     (`amsmath_sty.rs` ~:2765 ignores `lx@amstex@format`; AMS-TeX's `\hat` is an argument-less `\mathaccent`, amstex.tex:1533;
-    pdftex 0 `!`, Perl W=0); the reading is right; 2 of 80 papers (0709.1460, alg-geom9604016); 1
+    pdftex 0 `!`, Perl W=0); the reading is right; 2 of 80 papers (popAMSPPTMATnp: a seeded 80 of the 2,602 amsppt papers that name
+    `\documentstyle`, AMSPPTMAT's A/B; 0709.1460, alg-geom9604016); 1
   - IEEEAPPXSPLIT — (IEEEAPPX review, pre-existing) `\appendix{` then `\section{Proof of Q}\label{a:q}` gives two appendices and
     `\ref` "B" where pdflatex gives one and "A"; also `\appendix{\section{T}}`; the look-ahead stops at a non-empty `{`
     (`ieeetran_cls.rs` ~:706-707); no corpus shape in 773 IEEEtran zips; 1
   - REGTAILD-RESIDUAL — (REGTAILD review) sidecap's environments copy sect09.rs's kernel float definitions (share one helper);
     the no-amsthm control pins 17 Errors where pdflatex gives 6; 1
-  - TABBINGKILL — (TABBINGA reviews) `\kill`, `\pushtabs`, `\poptabs` are global `\DeclareRobustCommand`s in latex.ltx
-    (:16532-16547) that `\tabbing` never rebinds, but `tabbing_bindings` rebinds them, overriding an author's redefinition
-    (`\renewcommand\kill{K}` loses "a b K" silently); 30k census: one `\kill` redefinition, none with tabbing; needs a saved kernel
-    copy to compare against; RED repro lands with TABBINGA; 1
-  - APACITEBCAY — (THEAPA reviews) an old apacite `.bbl` (`\BCAY` labels, the 1994 apacite.sty:130-134 caches the year) loses the
-    year at citations: "(Bond & DePaulo, )" (1407.4240); fix by reading `\BCAY` without THEAPA's flag, a KPE for Perl's bare
-    label, repin `batch56::apacite_old_bbl_keeps_its_declared_italics`; 0 of 15k sampled papers pair apacite with `\BCAY`; 1
   - MULTIND — (E2, math0608040) multind.sty (not in TL 2025) gives `\index` two arguments; our core `\index` takes one, so
     `{|S|_C@$…$}` lands in text (12 Errors; pdflatex Fatal on the missing file); 2 of 30k; a legacy-TL binding; 1
-  - THMTOOLSSIBLING — (moved from row R 2026-11-28, residual rule: synthetic, no corpus witness; REGTAILD review) a theorem counter thmtools cannot find is a Warning where TeX errs: amsthm + thmtools
-    `\declaretheorem[sibling=\relax]{theorem}` gives 0 Errors, 1 Warning and "Theorem 1" (main before REGTAILD: 1 Error); pdflatex
-    107 `!` (aliasctr `\@nocounterr`); a robust `sibling=\mythm` the same, and the Warning stringifies the name (`\protectlemma`);
-    the Warning is `thmtools_sty.rs` ~:84-91's choice (witness 2107.02579). A robust `numberwithin=\mysec` hides pdflatex's 1 error
-    likewise (the number matches). Probes `scratch_revregtaild/r1/p/` c12, t6, t1; no corpus witness; 1
+  - TP2 — (moved from row R 2026-11-28, DG; Gemini TP2PLAN.1 census, 15,000 zips: 369 papers use the 9 TP2 classes, 0 of them redefine or alias `\and`; the one user-visible case is synthetic, lipics `\renewcommand\and{ \& }`; plan in `GN_TP2PLAN_2026-11-28.md` §3) TP2: title_and for pasj00/interact/l_aa/jmlr; Reach (census 2026-11-24): 36/30k ≈ 3348 papers of these classes, none affected; 3
