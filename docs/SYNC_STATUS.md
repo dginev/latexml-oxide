@@ -1119,17 +1119,13 @@ Rules that keep this file honest and mergeable:
     variable shifts `branches:u` with `instructions:u` (real branch-executing work, not counter skid); not mimalloc's
     purge; the swing is in latexml_oxide/libc. Recipe: `setarch -R`, two env sizes on opposite plateaus,
     `perf record -e branches:u` + `perf diff` by symbol on a `--profile bench` build; 3
-  - CHECKTIMEOUT-CLOCK — `stomach::check_timeout` (stomach.rs ~:496) calls `conversion_deadline_passed()` →
-    `Instant::now()` (`__vdso_clock_gettime`) on every call, 1.26 % of instructions on pst-calendar-doc (Gemini Neon,
-    `perf record`); as in 0.8.0. A blanket 1024-call gate is wrong: `render_workers.rs:598, 686` and `post.rs:607, 1179, 1740`
-    poll `check_timeout()` at 10 Hz or once per page (Gemini CHECKTIMEOUT.1, verified). Design: a watchdog-maintained coarse
-    clock (`AtomicU64`, updated by `Watchdog::run`'s 100 ms tick) read with one Relaxed load while a watchdog runs, the exact
-    `deadline_passed` only once it reads past the deadline (keeps `off_the_clock`); with no watchdog the tick-gated
-    `Instant::now()` plus an ungated `check_timeout_now()` at the five cold sites; no new `unsafe`; closes on an
-    `instructions:u` drop, byte-identical A/B and a 10 Hz render-worker stop guard; 1
   - INSERTXML-QNAME — (issue 1034's review, pre-existing) `Document::append_tree` copies an inserted element's attributes by local
     name: `xml:lang` is dropped and `xlink:href` becomes `href`; Perl keys them by `getNodeQName` (Document.pm:2108). Repro
     `rhai-bindings/insertxml_copies_attributes_by_qname_red.tex` (lands with PR #1041); 1
+  - INSERTXML-PREFIX — (issue 1034's review, pre-existing) an `insertXML` chunk whose element has a prefixed namespace
+    (`<h:span xmlns:h="http://www.w3.org/1999/xhtml">`) gives `Error:malformed`, the element lands in `example.com/namespace1` and
+    its attributes are lost: `model.rs` ~:781 `get_foreign_node_qname` maps only a default namespace, where Perl's `getNodeQName`
+    maps by URI. Fix with INSERTXML-QNAME (one qname rule for elements and attributes); 3
   - INSERTXML-BLOCK — a block chunk (`<ltx:p>`) inserted by `insertXML` at a text point nests a `p` inside a `p`, schema-invalid with
     no diagnostic; Perl nests it the same way, also silently (issue 1034's re-review probe, `scratch_rev1034/r1/`). The words are kept;
     a Warning naming the invalid nesting is the fix; 1
@@ -1175,6 +1171,14 @@ Rules that keep this file honest and mergeable:
     (:16532-16547) that `\tabbing` never rebinds, but `tabbing_bindings` rebinds them, overriding an author's redefinition
     (`\renewcommand\kill{K}` loses "a b K" silently); 30k census: one `\kill` redefinition, none with tabbing; needs a saved kernel
     copy to compare against; RED repro lands with TABBINGA; 1
+  - THEAPANEST — (THEAPA review; row R: a regression the THEAPA change introduced, reach likely 0) a `\cite` inside the post-note of
+    `\citeA`/`\citeyear`/`\citeyearR` prints its keys with "," where pdflatex prints "; ": `theapa_sty.rs` `commas()` digests the
+    note inside its comma group (~:28-41, :103-105). Fix: the parenthetical forms set ";" in their own group; probe
+    `scratch_revtheapa1/p/nest.tex`; 1
+  - NODUMPPOSTWARN — (test portability, found 2026-11-29) without `LATEXML_DUMP_DIR` and the gates' TeX Live env,
+    `perfect_kernel_batch56::biber_bib_percent_comments_keep_the_entry` fails: its post step (`--whatsin=xml`) warns
+    `Binding-load re-entrance for 'LaTeX.pool'`; it passes with TL 2025 and the prebuilt dumps. Decide whether the no-dump path
+    really re-enters LaTeX.pool (a defect) or the test needs the dump env (skip it visibly otherwise); 1
 
 ---
 
@@ -2060,6 +2064,30 @@ The row R items outside v0.8.1's ≈ 500-point budget, in row R's order (D-30): 
     binding loads (acmart.cls v2.14:673 `\RequirePackage{cleveref}`) loses it, since the binding wins over the copy
     (FIDELITY_CHARTER:283-288): `\Cref` undefined, 57 Errors (Perl 94, the same cause), pdflatex clean; recommendation: honour a
     copy's extra `\RequirePackage` lines as part of the copy-routing design (COPYTHENREAL), not per class; 3
+  - THEAPAAND — (THEAPA review; Gemini THEAPA.1, verified by the writer) theapa/apacite textual citations (`\citeA`, `\citeS`,
+    `\citeauthor`) print the bibliography label's "&" where pdflatex prints "and" (theapa.sty:259/305/347 `\def\BBA{\BBAB}`): the
+    author label is built once, in the bibliography. Options: (a) a textual-author variant on the entry, (b) re-read it at the
+    citation; OD #1182 records it; 3
+  - CITEWIDTH — (THEAPA review) the class name of `\lx@@cite[citep]` seems to count toward a box's estimated width: 2304.11127's
+    `\resizebox` scale moves 0.7175 → 0.7241 when `citep` becomes `cite` (5.56pt, one cmr10 "p"); 1
+  - INSERTXML-CLONE — (issue 1034's review, suspected) `append_clone` (`document.rs` ~:7480) re-creates an element through
+    `open_element_internal`, so a clone of an `insertXML` chunk (the math main-fork XMText clone, `base_xmath.rs` ~:1777; XMRef/
+    XMDual copies) drops the empty attributes the original keeps; route it through `set_copied_attribute`; 1
+  - CLITIMEOUTGRACE — (CHECKTIMEOUT review; DG D-32 shipped the timing dependence documented) the `latexml_oxide` CLI arms its
+    watchdog (`latexml_oxide.rs` ~:1240) before archive unpacking and engine startup and sets the cooperative deadline after them
+    (~:1556), so its timeout ends in the graceful `Fatal:Timeout:Convert` (exit 1) only when startup took under about a 100 ms poll,
+    else in the watchdog's exit 124. Fix: record the arm instant and pass it to the cooperative deadline; the exit code a caller
+    sees changes (DG call). Also: the graceful path writes an XML holding only the declaration, the text before the loop lost; 2
+  - RHAISTRBODY-NOPACK — (RHAISTRBODY review, pre-existing) `expandable.rs` ~:808 couples the balance check to
+    `nopack_parameters`, so a Tokens body given `nopackParameters` explicitly skips the Fatal Perl still raises
+    (Expandable.pm:33-35); 1
+  - RHAIDEFMACROTOKENS — (Rhai API gap) `DefMacro("\\x", Tokens([...]))` is "Function not found: DefMacro (string, Tokens)", where
+    Perl's `DefMacro` takes a Tokens body (Package.pm) and our `DefMacroI` does; add the overload (one name, one meaning across
+    Perl, the Rust macro and Rhai); 1
+  - PGFTAN90 — (PGF259 review, pre-existing) pgf's `tan` is sin × `reciprocal`(cos) (pgfmathfunctions.trigonometric.code.tex:188-200),
+    so pdflatex prints tan(90) = 1.0; ours uses f64 `tan` and clamps to 16383.99998 with `Error:pgfmath:overflow`. Fix:
+    `pgfmath_divide(sin, cos)`, after checking byte identity on pgfplots papers (f64 `tan` and sin/cos may differ in the last
+    digit); census first; 1
 
 ---
 
