@@ -162,3 +162,34 @@ fn null_delimiter_draws_nothing() {
     )
   );
 }
+
+/// A bare `(` in one `align*` cell closed by a bare `)` in the next (issue 1052): each cell is its own formula, so the
+/// fence retry re-supplies the missing side in both, and neither may be drawn. The words are pdflatex's and Perl's
+/// (Perl leaves both cells unparsed); the invisible operators between them are the parse's and not pinned here.
+/// Base 0.8.0-rc1: `P(CLOSE` / `OPENX1∧X2)`. Repro
+/// `tools/perfect_kernel/repros/math-parse/bare_paren_split_across_align_cells.tex`.
+#[test]
+fn bare_paren_split_across_align_cells_draws_no_fence_word() {
+  const SPLIT: &str = include_str!(
+    "../../../tools/perfect_kernel/repros/math-parse/bare_paren_split_across_align_cells.tex"
+  );
+  let (log, xml) = convert_with(SPLIT, Some("ar5iv.sty"));
+  assert_eq!(error_count(&log), 0, "{log}");
+  assert_eq!(warning_count(&log), 0, "{log}");
+  for empty in [r#"<XMTok role="CLOSE"/>"#, r#"<XMTok role="OPEN"/>"#] {
+    assert!(!xml.contains(empty), "{empty}: {xml}");
+  }
+  let html = latexml::util::test::convert_to_html_page(SPLIT).expect("HTML");
+  let words: Vec<String> = math_elements(&html)
+    .iter()
+    .map(|math| {
+      math
+        .split('<')
+        .filter_map(|s| s.split_once('>'))
+        .flat_map(|(_, t)| t.chars())
+        .filter(|c| !('\u{2060}'..='\u{2064}').contains(c))
+        .collect()
+    })
+    .collect();
+  assert_eq!(words, ["P(", "X1∧X2)", "=P(X2∣X1)∗P(X1)"], "{html}");
+}
