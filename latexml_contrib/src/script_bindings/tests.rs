@@ -645,6 +645,26 @@ fn m1_script_macro_expands_through_real_gullet() {
   latexml_core::reset_thread_engine();
 }
 
+/// A string body is packed unchecked, as Perl's `Expandable->new` takes it (Expandable.pm:29-31): the
+/// unbalanced-brace Fatal (:33-35) is for a Tokens body only, so `\lb` / `\rb` define and expand to their
+/// braces, through both the plain and the option-bag string forms; parameters are still packed.
+#[test]
+fn string_body_macro_is_packed_without_a_balance_check() {
+  fresh_state();
+  let n = load_script(
+    r#"
+        DefMacro("\\lb", "{");
+        DefMacro("\\rb", "}", #{ long: true });
+        DefMacro("\\pair{}", "(#1)", #{ long: true });
+      "#,
+  )
+  .expect("an unbalanced string body defines, as in Perl");
+  assert_eq!(n, 3);
+  let out = gullet::do_expand(mouth::tokenize_internal(r"\lb x\rb\pair{ab}")).expect("expand");
+  assert_eq!(out.to_string(), "{x}(ab)");
+  latexml_core::reset_thread_engine();
+}
+
 #[test]
 fn m1_expansion_to_control_sequence_is_faithful() {
   fresh_state();

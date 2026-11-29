@@ -189,12 +189,28 @@ pub(super) fn wire_macro_string(proto: &str, body: &str) -> Result<()> {
   def_macro(
     cs,
     paramlist,
-    ExpansionBody::Tokens(mouth::tokenize_internal(TeXString::assembled(
-      body.to_string(),
-    ))),
-    None,
+    string_expansion(body)?,
+    Some(string_expansion_options(ExpandableOptions::default())),
   )?;
   Ok(())
+}
+
+/// A string body as Perl's `Expandable->new` takes it (Expandable.pm:29-31):
+/// `TokenizeInternal($expansion)->packParameters`, with no balance check — Perl
+/// Fatals on unbalanced braces only for a Tokens body (:33-35), so `DefMacro("\lb",
+/// "{")` defines. Rust's own string-body `DefMacro!` packs at compile time the same way.
+fn string_expansion(body: &str) -> Result<ExpansionBody> {
+  Ok(ExpansionBody::Tokens(
+    mouth::tokenize_internal(TeXString::assembled(body.to_string())).pack_parameters()?,
+  ))
+}
+
+/// The options for a [`string_expansion`]: already packed, so `Expandable::new`
+/// neither packs again nor applies the Tokens body's balance check. Perl's string
+/// branch packs whatever `nopackParameters` says, so the flag is set either way.
+fn string_expansion_options(mut options: ExpandableOptions) -> ExpandableOptions {
+  options.nopack_parameters = true;
+  options
 }
 
 /// String-body `DefMacro` with a trailing option bag (`DefMacro($proto, $string,
@@ -205,10 +221,10 @@ pub(super) fn wire_macro_string_opts(proto: &str, body: &str, opts: Map) -> Resu
   def_macro(
     cs,
     paramlist,
-    ExpansionBody::Tokens(mouth::tokenize_internal(TeXString::assembled(
-      body.to_string(),
-    ))),
-    Some(expandable_options_from_map(proto, opts)?),
+    string_expansion(body)?,
+    Some(string_expansion_options(expandable_options_from_map(
+      proto, opts,
+    )?)),
   )?;
   Ok(())
 }

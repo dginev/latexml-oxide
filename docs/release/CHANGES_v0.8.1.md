@@ -9,6 +9,12 @@ top of its group.
 
 ### Unreleased
 
+  - **A Rhai string-body macro may hold one brace of a pair.** `DefMacro("\\lb", "{")` ended the conversion with
+    `Fatal:misdefined` (an unbalanced expansion); Perl checks the balance only of a macro whose body is already
+    tokens (`Core/Definition/Expandable.pm`), and our own string-body `DefMacro!` never checked it, so a Rhai string
+    body is now tokenized and its parameters packed, unchecked, through both the plain and the option-bag forms.
+    Guard `script_bindings::tests::string_body_macro_is_packed_without_a_balance_check`.
+
   - **A QED symbol in math takes the text font (issue 1033).** amsthm's `\qedhere` in a display or alignment, and
     `\qed` in inline math, gave a math-italic ∎; amsthm sets the symbol in an `\hbox`, so it now takes the surrounding
     text font (upright in a proof, italic in a theorem) and stays the formula's trailing punctuation. The classes that
