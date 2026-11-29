@@ -124,7 +124,13 @@ has Perl's `getGullet()`, `bgroup()`, `egroup()`, `begingroup()`, `endgroup()`, 
 
 `Warn(category, object, message)`, `Error(…)`, `Info(…)` and `Fatal(…)` are Perl's (also Perl's `(category, object, (),
 message, details…)` form), with the same severities: a
-`Fatal` stops the conversion, an `Error` marks the output as likely wrong, a `Warning` notes a recovered problem.
+`Fatal` fails the conversion, an `Error` marks the output as likely wrong, a `Warning` notes a recovered problem.
+A `Fatal` stops reading the document where it is raised: nothing after it is digested, but what was digested before it
+is still built, post-processed and written, and the run ends as failed (`Conversion failed: … fatal error`, a non-zero
+exit status). A Fatal the engine raises behaves the same way. Perl's `latexmlc` does likewise — after a Fatal it finishes
+digestion with the boxes made so far and still writes them (`LaTeXML.pm` `convert`), though it keeps less than we do
+([OXIDIZED_DESIGN_DIVERGENCES #251](OXIDIZED_DESIGN_DIVERGENCES.md)) — while plain `latexml` writes nothing. So the page
+you get is partial: check the exit status, or the `Fatal:` lines in the log, before you use it.
 A Rhai error in a body (a `throw`, a typo'd function) is reported as an `Error:script:` naming the binding, and that
 binding contributes nothing; the conversion goes on.
 

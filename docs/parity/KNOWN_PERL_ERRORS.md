@@ -23416,3 +23416,44 @@ patched in Perl (DG 2026-11-25): `tabbing_bindings` lets `\\` be `\@tabcr` with 
 star, so `\\**` keeps its second `*` and `\\ *x` loses its one, as in LaTeX), and rebinds `\a` only while its meaning is the kernel's
 `\@tabacckludge`. Guards `perfect_kernel_batchtabbinga::{tabbing_line_end_is_the_kernels_tabcr,
 tabbing_keeps_an_authors_a}`.
+
+## 1357. Perl's listings binding cannot keep a string style open across a line break
+
+A `listings` string styled with `stringstyle=\color{…}` that runs across a line break closes its `ltx:text` twice:
+listings.sty.ltxml:1508-1517 (`\@listingGroup`) opens an `ltx:text` for the string's style that may not stay open across lines.
+Minimal trigger (pdflatex 0 `!`):
+
+```latex
+\documentclass{article}
+\usepackage{listings,xcolor}
+\lstset{stringstyle=\color{blue}}
+\begin{document}
+\begin{lstlisting}[language=HTML]
+<img src="a/
+b" alt="O">
+\end{lstlisting}
+\end{document}
+```
+
+Perl 0.8.8 (same host, 2026-11-28): 1 Error, `Error:malformed:ltx:text Attempt to close </ltx:text>, which isn't open`; ours the
+same. Witness 2312.11805 (via its own listings-rust.sty, whose `style=boxed` sets a string style). Not fixed; row R AR5IVOPEN.
+
+## 1358. Perl's natbib repeats a textual citation's post-note on every key
+
+`\citet[p.~5]{a,b}` prints the post-note once, after the last key, in natbib.sty; natbib.sty.ltxml's textual citation attaches it to
+every key. Minimal trigger:
+
+```latex
+\documentclass{article}
+\usepackage{natbib}
+\begin{document}
+\citet[p.~5]{smith01,roe99}.
+\begin{thebibliography}{2}
+\bibitem[Smith et~al.(2001)]{smith01} A. Smith, B. Jones and C. Lee. Title. 2001.
+\bibitem[Roe(1999)]{roe99} R. Roe. Title. 1999.
+\end{thebibliography}
+\end{document}
+```
+
+pdflatex (two runs): "Smith et al. (2001); Roe (1999, p. 5)." Perl 0.8.8 + latexmlpost (same host, 2026-11-28): "Smith et al.
+(2001, p. 5); Roe (1999, p. 5)"; ours the same. Not fixed; row R NATBIBPOSTNOTE.
