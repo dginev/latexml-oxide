@@ -24,3 +24,4 @@ channel = "1.100.1"
 # `cargo fmt` fails instead of reformatting the tree without rustfmt.toml's nightly-only options (rustup keeps a rustfmt it
 # installed earlier: `rustup component remove rustfmt --toolchain 1.100.1` removes it).
 components = ["clippy", "rust-src"]
+# ci filter probe (throwaway)
