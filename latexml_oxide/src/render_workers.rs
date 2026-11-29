@@ -595,7 +595,7 @@ pub(crate) fn parallel_render(
   // Parent-side deadline check before committing to the spawn (the workers
   // carry no deadline of their own; the parent polls between waits below and
   // kills the fleet on a breach).
-  if let Err(e) = latexml_core::stomach::check_timeout() {
+  if let Err(e) = latexml_core::stomach::check_timeout_now() {
     e.log_fatal();
     cleanup_handoff(&dbfile, &manifest_paths);
     return Some(ParallelResult {
@@ -683,7 +683,7 @@ pub(crate) fn parallel_render(
     if failure.is_some() || slots.iter().all(Option::is_none) {
       break failure;
     }
-    if let Err(e) = latexml_core::stomach::check_timeout() {
+    if let Err(e) = latexml_core::stomach::check_timeout_now() {
       e.log_fatal();
       break None;
     }

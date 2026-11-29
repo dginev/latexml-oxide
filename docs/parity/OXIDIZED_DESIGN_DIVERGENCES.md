@@ -25984,6 +25984,43 @@ precedes `\input amstex` and whose output is unchanged). Reading amsppt plain in
 **Repro** `tools/perfect_kernel/repros/amstex/amsppt_matrix_without_preload.tex`.
 **Guard** `perfect_kernel_batchamspptmat::amsppt_matrix_without_preload`.
 
+### 1180. A glossary's descriptions end with its `\glspostdescription` (GLSPOSTDOT)
+
+**Rule**: `\lx@printglossary` (`glossaries_sty.rs`) digests `\glspostdescription` (glossaries.sty:305-309: a period
+unless `\ifglsnopostdot`) in a group, under the call's own `nopostdot` key (`\setkeys{printgloss}`, :7587) and, when
+the call gives `style=`, that style (:7554). It is skipped when the style's `\glossentry` reaches no
+`\glspostdescription`, in its body or in a macro it calls, three levels down: `\glslistdesc`
+(glossaries-extra-stylemods.sty:110), `\glslongextraDescFmt` (glossary-longextra.sty:50) and `tree*`'s
+`\__glossaries_tree_gloss_desc:n` (glossary-tree.sty:619-621) reach it; `long3col` (glossary-long.sty:102-105,
+1410.5211), `long4col`, `altlong4col`, `super3col`, `listdotted` and glosmathtools.sty:228 do not. A `style=` that errs
+while applied (an undefined style; 1409.6985's `\glossarystyle`, gone from glossaries.sty) raises its Errors as
+pdflatex does, and the list stays in the current style, whose `\glossentry` then decides the period, as
+pdflatex prints it; Warnings do not decide. A non-empty
+result is carried in the `ltx:glossary` as a `<ltx:glossarydefinition class="ltx_glossary_postdescription">` holding
+a `postdescription` phrase: an `ltx:text` forced to the list's font, which the descriptions, digested where defined,
+do not carry (1806.05026's backmatter list is small sans), around an `ltx:text` forced to it again, which so holds the
+renewal's own font relative to the list's (`\textbf{!}`). MakeIndex (`make_index.rs`) appends the inner text to every
+description (an empty one too, as pdflatex: "yak ."), as a wrapper when it has a font and as its children
+otherwise, copied without ids (Perl clones a glossary's phrases with `cloneNode($_, 'glo')`); it removes the carrier
+and skips its key-less `GLOSSARY:` entry. `\nopostdesc` (:1512-1518, appended by every `\longnewglossaryentry`, :2957)
+and glossaries-extra's `\glsxtrnopostpunc` (glossaries-extra.sty:6455) class the description phrase they sit in
+`ltx_glossary_nopostdesc`, and that entry gains none. glossaries-extra's default `nopostdot` (:57) and
+`postdot`/`postpunc` (:538-579) act through the same macro. nomencl's lists are untouched.
+**Perl behavior**: `glossaries.sty.ltxml:107-123` and `MakeIndex.pm:479-481` never print it: every description lacks
+its period.
+**Why**: pdflatex + makeglossaries prints "cat a small animal." (ar5iv #419; witnesses 2311.07621, 1401.6718,
+2110.15643, 2307.12187, 2510.21368; unchanged 2005.10027, 2107.03059, 2506.23665 with `nopostdot`, 2510.09447 renewed
+empty). Residuals: glossaries-extra's per-category `\glsxtrpostdesc<category>` hooks (glossaries-extra.sty:10770-10786)
+are not read; the `inline` style, whose one period ends the run-in list (`\glspostinline`, glossary-inline.sty:109),
+is listed entry by entry with none; an invalid `nopostdot=maybe` raises nothing where xkeyval errs, as this binding's
+`\define@choicekey` (like Perl's, KeyVal.pm:136-166) runs no error for a value outside its choices.
+**Repro** `tools/perfect_kernel/repros/index-bib/glossary_post_description_period.tex`,
+`glossary_post_description_helper_styles.tex`.
+**Guard** `perfect_kernel_batchglspostdot::glossary_descriptions_end_with_the_post_description` (20 rows); repinned
+`glossary_refs_post::{glossaries_fields_keep_their_markup, glossary_sort_key_is_its_string}`,
+`perfect_kernel_batch59::glossary_title_and_nomentbl_columns_are_kept`, `stream_a_recall::{glsaddall_lists_every_entry,
+preamble_glsadd_opens_no_paragraph, gls_in_math_typesets_the_term_alone}`, `tests/structure/glossary.xml`.
+
 ### 1182. theapa.sty's citation forms are bound onto natbib; a `\BCAY{full}{short}{year}` label is natbib's `\citeauthoryear` (THEAPA)
 
 **Rule**: the contributed binding `latexml_contrib/src/theapa_sty.rs` defines theapa v3.0's citation forms over
@@ -26017,3 +26054,23 @@ theapa.sty, read after the binding (#731), redefines none of its forms nor natbi
 `theapa_shipped_copy.tex`.
 **Guards** `perfect_kernel_batchtheapa::{theapa_forms_are_natbib_citations, theapa_bcay_label_is_citeauthoryear,
 theapa_citation_shapes, theapa_list_separators, theapa_shipped_copy_changes_nothing}`.
+
+### 1184. `insertXML` keeps an empty attribute on an element outside the ltx namespace (issue 1034)
+
+**Rule**: when `Document::append_tree` copies an element from another tree (`insertXML`, `ParseXML` + `insertXML`), an
+attribute whose value is empty is kept if the new element is outside the ltx namespace (`<xhtml:input
+disabled=""/>`, `<xhtml:img alt=""/>`, `<xhtml:td hidden="">`); on an ltx element it is dropped as before. Empty ids
+(`xml:id`, our bare `id`) and internal `_` attributes are dropped everywhere. One decision, `set_copied_attribute`
+(`latexml_core/src/document.rs`), keyed on the element's namespace, never on the attribute's name. A value a binding
+or constructor computes (`openElement`, `setAttribute`, a constructor's `key='#arg'`) still drops an empty value, on
+any element: there an empty value means "none" (`<svg:g transform='#transform'>` in `tex_kern.rs` with no shift).
+**Perl behavior**: `setAttribute` drops every empty value, "Useless value, after all" (Core/Document.pm:1381-1382),
+including the ones `appendTree` copies (:2109, :2117). Perl 0.8.8 on the guard's chunk through a `.ltxml` binding
+(`appendTree($document->getElement, parseChunk(...))`): `<xhtml:span class="c">t</xhtml:span><xhtml:input/>`, HTML
+`<span class="c">t</span><input>`, 0 errors.
+**Why**: in a foreign vocabulary an empty value is data: HTML's boolean attributes (`disabled`, `hidden`, `checked`)
+are true when present with any value, and `alt=""` marks an image as decorative. Dropping them changes the page
+(issue 1034, DG ruling D-27 2026-11-28). The HTML keeps them: `ltx:rawhtml` passes its content through, and the HTML
+serializer writes a boolean one short (`<input disabled>`).
+**Guards** `30_script_bindings::insert_xml_keeps_empty_attributes_outside_the_ltx_namespace` (core XML and HTML; the
+ltx and computed rows still drop) and `insert_xml_at_a_text_point_keeps_the_chunk` (its `checked=""` now kept).

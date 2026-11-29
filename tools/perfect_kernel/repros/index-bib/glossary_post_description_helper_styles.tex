@@ -1,0 +1,22 @@
+% A style may print `\glspostdescription` through a helper its `\glossentry` calls: `tree*`'s
+% `\__glossaries_tree_gloss_desc:n` (glossary-tree.sty:619-621), glossaries-extra's stylemods `\glslistdesc`
+% (glossaries-extra-stylemods.sty:110), glossary-longextra's `\glslongextraDescFmt` (glossary-longextra.sty:50), a
+% user's `\mydesc`. The style check read only `\glossentry`'s own body and printed no period there; it now follows the
+% macros `\glossentry` calls, three levels down (OXIDIZED_DESIGN_DIVERGENCES #1180).
+% status:  GREEN GLSPOSTDOT; guard perfect_kernel_batchglspostdot::glossary_descriptions_end_with_the_post_description
+% oracle:  pdflatex → makeglossaries → pdflatex, 0 errors: "cat a small animal. 1" / "dog a loyal animal. 1" in each list
+% engines: Perl 0.8.8: no period anywhere; rust before: a period in A only
+% expect:  0 errors, 0 warnings; six descriptions, each ending in "."
+\documentclass{article}
+\usepackage{glossaries}
+\makeglossaries
+\newglossaryentry{cat}{name=cat,description={a small animal}}
+\newglossaryentry{dog}{name=dog,description={a loyal animal}}
+\newcommand{\mydesc}[1]{\glossentrydesc{#1}\glspostdescription}
+\newglossarystyle{mine}{\setglossarystyle{list}\renewcommand*{\glossentry}[2]{\item[\glossentryname{##1}] \mydesc{##1}\space ##2}}
+\begin{document}
+\gls{cat} and \gls{dog}.
+\printglossary[style=super,title=A]
+\printglossary[style=tree*,title=B]
+\printglossary[style=mine,title=C]
+\end{document}

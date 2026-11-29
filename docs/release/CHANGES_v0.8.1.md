@@ -18,6 +18,29 @@ top of its group.
     floats, only 0 is zero. OXIDIZED_DESIGN_DIVERGENCES #259; guard
     `perfect_kernel_batch56::pgfmath_division_by_zero_returns_the_dividend`.
 
+  - **`insertXML` keeps empty attributes on HTML and other non-LaTeXML elements (issue 1034).** Raw HTML a binding
+    inserts with `insertXML` lost `disabled=""`, `hidden=""`, `alt=""` and every other empty attribute, as Perl's
+    `setAttribute` drops them; on an element outside the LaTeXML namespace they are now kept, in the XML and in the
+    HTML. LaTeXML elements still drop them. OXIDIZED_DESIGN_DIVERGENCES #1184; guard
+    `30_script_bindings::insert_xml_keeps_empty_attributes_outside_the_ltx_namespace`.
+
+  - **The timeout check reads no clock on its hot path.** `stomach::check_timeout` read `Instant::now` (a vDSO
+    `clock_gettime`) on every call. A running watchdog now keeps a coarse clock, published at its 100 ms poll and as the
+    cooperative deadline passes, so the check reads two atomics and a thread-local, and the exact clock only once the
+    coarse one reads past the deadline. Where the two deadlines coincide (`cortex_worker`, the LSP server's conversion
+    child) the watchdog gives the check a full poll before its breach, after a format build run off the clock too, so a
+    conversion that keeps checking still ends in the graceful `Fatal:Timeout:Convert`; one blocked for longer than a
+    poll still meets the watchdog's exit 124. The `latexml_oxide` CLI arms its watchdog before engine startup and sets
+    the cooperative deadline after it, so its timeout now ends in that graceful Fatal (exit 1) when startup took less
+    than about a poll, and in the watchdog's `Fatal:timeout:wallclock` (exit 124) when it took longer (a very large
+    archive); before, it was almost always exit 124. Without a watchdog (the LSP server's in-process path, tests,
+    embedders) it reads the exact clock on every call, as before; the five callers that poll rarely (post-processing's
+    per-page and per-phase checks, the render workers' spawn check and 10 Hz wait) read the exact clock even under a
+    watchdog (`check_timeout_now`).
+    Output byte-identical; user instructions −0.58 % on pst-calendar-doc, −0.25 to −0.39 % on three arXiv papers. Guards
+    `watchdog::tests::the_cooperative_check_fires_on_the_watchdog_clock`,
+    `stomach::memory_cap_tests::check_timeout_now_stops_on_its_first_call_past_the_deadline`.
+
   - **A QED symbol in math takes the text font (issue 1033).** amsthm's `\qedhere` in a display or alignment, and
     `\qed` in inline math, gave a math-italic ∎; amsthm sets the symbol in an `\hbox`, so it now takes the surrounding
     text font (upright in a proof, italic in a theorem) and stays the formula's trailing punctuation. The classes that
@@ -68,6 +91,14 @@ top of its group.
     was not affected). The converter's check that it has not been orphaned now compares its parent with the process
     that started it instead of with PID 1 (which also catches an orphan a subreaper adopts). For 0.8.0 images,
     `docker run --init` (Compose `init: true`) avoids it.
+
+  - **`tabbing` keeps a document's line end and `\a`.** Inside `tabbing`, `\\` is now the kernel's `\@tabcr`, as
+    in LaTeX, so a document that saves it (`\let\oldtabcr\@tabcr`) or redefines it to number its lines converts: the
+    saved copy erred about `\@itemfudge` and left a group open, which could unbalance the math of the rest of the
+    paper, and the line numbers were dropped. As in LaTeX, `\\ *` now takes the `*` as its star rather than
+    printing it, and `\\**` prints the second `*`. A document's own `\a` (`\def\a{\alpha}`) is no longer replaced by the
+    tabbing accent command inside `tabbing`; the kernel's `\a=o`, `\a'e` still accent. KNOWN_PERL_ERRORS #1355;
+    guards `perfect_kernel_batchtabbinga::{tabbing_line_end_is_the_kernels_tabcr, tabbing_keeps_an_authors_a}`.
 
   - **Math phantoms keep their content.** `\phantom`, `\hphantom` and `\vphantom` in math are a box of their
     argument, drawn as MathML `<mphantom>` where they stand: `\sqrt{\phantom{x}}` is an x-wide empty radical, a
@@ -257,6 +288,17 @@ top of its group.
     browser. Perl's own post skips such cells, and so loses real cells after a `\multirow` in a math array; ours keeps
     them. OXIDIZED_DESIGN_DIVERGENCES #1171, KNOWN_PERL_ERRORS #1347; guard
     `perfect_kernel_batchspanned::math_rowspan_covered_cells_are_omitted_once`.
+
+  - **A glossary's descriptions end with its period.** glossaries' list styles print `\glspostdescription` after each
+    entry's description — a period, unless `nopostdot` is given to the package or the `\printglossary` call (the
+    default of glossaries-extra, whose `postdot` restores it for the styles that print it) — and the glossary list
+    printed none. Each listed description, an empty one too, now ends with it, digested where the glossary is printed:
+    a renewed `\glspostdescription` (`;`, `\textbf{!}`, or empty) prints as renewed; a style prints it where its
+    `\glossentry` calls it, directly or through a helper (`tree*`, glossaries-extra's stylemods, glossary-longextra),
+    and one that prints none (`long3col`, glosmathtools' styles) adds none; an entry whose description holds
+    `\nopostdesc` or `\glsxtrnopostpunc` (every `\longnewglossaryentry`) keeps none. A `style=` that is undefined, or
+    errs while applied, now raises its Error, as pdflatex does. ar5iv issue 419. OXIDIZED_DESIGN_DIVERGENCES #1180;
+    guard `perfect_kernel_batchglspostdot::glossary_descriptions_end_with_the_post_description`.
 
   - **dingbat.sty's symbols are their glyphs.** Its `ark` and `dingbat` fonts have glyph maps, so `\checkmark` is ✓,
     `\anchor` ⚓, `\eye` 👁 and the hands, pencils and thumbs their Unicode characters, where each printed an OT1 letter

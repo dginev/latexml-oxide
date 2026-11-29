@@ -30,7 +30,8 @@ pub(crate) fn load() -> Result<()> {
   // PA/MPA gate relaxation nor the deferred-alias retry pass in
   // `dump_reader.rs` applies, so we keep this alias hand-written
   // to match latex.ltx source. Inside a `tabbing` environment,
-  // tabbing_bindings() overrides this local to `\@tabbing@accent`.
+  // tabbing_bindings() overrides this local to `\@tabbing@accent`,
+  // and leaves an author's `\a` alone (2311.06609).
   // Found in arxiv 1611.05395.
   //
   // **Lazy-pool-load guard (2026-05-01)**: in Perl, the kernel
