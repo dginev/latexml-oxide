@@ -47,6 +47,10 @@ option; [docs/USAGE.md](https://github.com/dginev/latexml-oxide/blob/main/docs/U
 Self-contained binaries for Linux, macOS and Windows are on the
 [Releases page](https://github.com/dginev/latexml-oxide/releases); Homebrew, a `.deb`, Docker and
 `cargo install latexml` work too. Raw packages, `expl3` and fonts need a TeX installation (TeX Live or MiKTeX).
+Minimum supported Rust version (MSRV): 1.100 (stable); nightly also supported. To build from source, rustup's default stable is enough (the
+checkout's pinned stable installs itself); the nightly aliases (`cargo +nightly nightly-build`) give the fastest local
+builds today, as stable has no parallel compiler frontend
+([Toolchains](https://github.com/dginev/latexml-oxide/blob/main/docs/BUILDING.md#toolchains-stable-and-nightly)).
 Steps per platform, including how to run the unsigned Windows binary: [docs/INSTALL.md](https://github.com/dginev/latexml-oxide/blob/main/docs/INSTALL.md).
 
 ## Extending with Rhai

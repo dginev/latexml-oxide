@@ -1,6 +1,14 @@
-# Floating stable (DG 2026-11-29, D-34): the project builds, tests, lints and documents on stable Rust. CI resolves
-# its toolchain through this file, so every leg tracks the same stable; a release pins the exact version it resolved
-# (`tools/check_rc_reuse.sh --resolve-stable`) and records it as `TOOLCHAIN=` in its BUILD-INPUTS asset.
+# Pinned stable (DG 2026-11-29, D-34): the project builds, tests, lints and documents on this exact stable Rust. A
+# floating `stable` would let each new release's clippy lints break CI every six weeks; the pin moves by a reviewed PR.
+# CI reads its stable toolchain from this file (CI.yml's `changes` job), and a release builds on it too
+# (`tools/check_rc_reuse.sh --resolve-stable <pin>` checks its dist manifest), recording it as `TOOLCHAIN=` in its
+# BUILD-INPUTS asset.
+#
+# Bump (one PR): `tools/check_rc_reuse.sh --resolve-stable` prints the current stable; set `channel` to it and the
+# workspace `Cargo.toml`'s `rust-version` (the MSRV, `X.Y`) to match; then
+# `cargo clippy --workspace --all-targets -- -D warnings`, `RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps`
+# and `cargo nextest run --workspace` on it, and the same on nightly (`cargo +nightly nightly-clippy`,
+# `cargo +nightly nightly-test`); fix what a new lint flags in that PR (CI runs both toolchains on it).
 #
 # Two tools stay on nightly, each run with an explicit `+nightly`, never through this file:
 # - `cargo +nightly fmt`: rustfmt.toml sets unstable options (`imports_granularity`, `group_imports`, `fn_single_line`,
@@ -9,7 +17,7 @@
 #
 # History (issue #512): when the project floated nightly, nightlies in the window (2026-07-27, 2026-08-04] regressed
 # fat-LTO rustc RSS to >200 GB and OOM-killed the `maxperf` release build (fixed upstream by nightly-2026-08-15). If a
-# stable release regresses fat-LTO RSS, pin the last good version here (`channel = "1.99.1"`) and reopen #512.
+# stable release regresses fat-LTO RSS, keep the last good version here and reopen #512.
 [toolchain]
-channel = "stable"
+channel = "1.100.1"
 components = ["rustfmt", "clippy", "rust-src"]

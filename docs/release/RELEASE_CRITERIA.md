@@ -18,7 +18,7 @@ the release commit, which the tag's `ci` and `windows-ci` jobs rerun on every pl
 | Tail latency / RSS | P50/P90/P99 + RSS dashboard and growth gate built (`tools/telemetry_dashboard.py`); its absolute red lines gate today | §5: commit a fleet baseline and wire `--gate --baseline` into the release |
 | Binary size (`maxperf`) | x86_64 Linux tarball 24.1 MB at 0.8.0-rc5 (GitHub asset size; 20.7 MB at 0.7.6); both Linux legs check the stripped binary against a 64 MB budget | budget + growth alarm (§2) |
 | OS/arch | `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu`, `aarch64-apple-darwin`, `x86_64-apple-darwin`, `x86_64-pc-windows-msvc`, and the GHCR images (CLI amd64/arm64, worker amd64) | the §3 ladder; next rungs: a macOS universal binary, then musl |
-| Toolchain | nightly, floating in `rust-toolchain.toml`; each release pins one dated nightly and one `Cargo.lock` for every leg and attaches both (`BUILD-INPUTS`, `Cargo.lock`) | reproducible per release (#143) — met |
+| Toolchain | stable, pinned in `rust-toolchain.toml`; each release builds on that exact stable (or the dated nightly `RELEASE_TOOLCHAIN` names, built with one frontend thread) and one `Cargo.lock` for every leg and attaches both (`BUILD-INPUTS`, `Cargo.lock`) | reproducible per release (#143, D-34) — met |
 | License inventory | inventoried and gated ([`LICENSE_INVENTORY.md`](LICENSE_INVENTORY.md)); notices assembled by the release workflow | §4 — met |
 | Safety | local-CLI model ([`SAFETY.md`](SAFETY.md)); Lua sandbox, archive and stylesheet containment in place | the remaining §6 items, scoped to 1.0 |
 
@@ -62,9 +62,10 @@ which ships no libkpathsea); the library stays linked either way. The default de
 dynamically; static linking is the release path only.
 
 **Toolchain (#143, D-34).** Stable Rust; nightly is maintained beside it but not required (no `#![feature]`). Each
-release resolves the exact current stable in its `prepare` job (`tools/check_rc_reuse.sh --resolve-stable`) and builds
-every leg with it, or the dated nightly the repository variable `RELEASE_TOOLCHAIN` names; `rust-toolchain.toml` floats
-on stable for development. The shipped `maxperf` binary must be at least as fast on stable as on nightly.
+release builds on the exact stable `rust-toolchain.toml` pins, checked in its `prepare` job
+(`tools/check_rc_reuse.sh --resolve-stable <pin>`), and builds
+every leg with it, or the dated nightly the repository variable `RELEASE_TOOLCHAIN` names (then with rustc's frontend
+on one thread, `--jobs-frontend=1`, for a reproducible binary); development uses the same pin. The shipped `maxperf` binary must be at least as fast on stable as on nightly.
 
 Deferred: musl; a macOS `lipo` universal binary (due when the Intel runner retires). The editor-distribution bar
 (§11) is met by these same assets.

@@ -24,13 +24,30 @@ TARGET_CXXFLAGS = "-DHAVE_POSIX_MEMALIGN=1 -DZMQ_CACHELINE_SIZE=64"
 # read this file.
 KPATHSEA_SKIP_TOOLCHAIN_CHECK = "1"
 
-# Nightly fast-compile paths, run from the workspace root (the `--config` path is relative to it): `cargo +nightly
-# nightly-build [--release …]`, `cargo +nightly nightly-test [filters]`, `cargo +nightly nightly-clippy`. Each adds
-# `.cargo/nightly.toml`'s `-Z` flags to this file's rustflags (merged, not replaced). Stable needs no alias.
+# Nightly fast-compile paths, from any directory of the workspace: `cargo +nightly nightly-build [--release …]`,
+# `cargo +nightly nightly-test [filters]`, `cargo +nightly nightly-clippy`. Each adds the nightly-only parallel rustc
+# frontend (parser, borrow checker, type checker) to this file's rustflags: cargo joins every matching
+# `target.<triple>` / `target.<cfg>` rustflags array, `--config` last. Stable needs no alias and rejects the flags.
+# - `--jobs-frontend=8`: 8 threads is the sweet spot (more plateau on lock contention inside rustc); the per-crate
+#   frontend phase is 20-40 % faster on a 28-thread CPU. It replaces `-Zthreads=8`, which nightly 1.102 deprecates
+#   (`rustc -Z help`); nightly needs `-Zunstable-options` with it.
+# - The key is inline, not a `--config <file>`: a file path is relative to the working directory and breaks the
+#   aliases outside the root. nextest takes the `--config` after `nextest run`: before it (`cargo --config …
+#   nextest run`) it never reaches the `cargo test` nextest runs (0 of 85 rustc invocations carried the flags).
+# - Development builds only: a parallel frontend is not guaranteed to give bit-identical output, so a release built
+#   on nightly runs one frontend thread (tools/release_frontend_flags.sh), and CI's nightly jobs set their own count.
+# Any other command: `CARGO_TARGET_<TRIPLE>_RUSTFLAGS="-Zunstable-options --jobs-frontend=8" cargo +nightly <cmd>`
+# (`<TRIPLE>` upper-case with `_`, e.g. `X86_64_UNKNOWN_LINUX_GNU`), which cargo also joins with these rustflags.
 [alias]
-nightly-build = "build --config .cargo/nightly.toml"
-nightly-test = "nextest run --config .cargo/nightly.toml --workspace"
-nightly-clippy = "clippy --config .cargo/nightly.toml --workspace --all-targets -- -D warnings"
+nightly-build = ["build", "--config", "target.'cfg(all())'.rustflags = ['-Zunstable-options', '--jobs-frontend=8']"]
+nightly-test = [
+  "nextest", "run", "--config", "target.'cfg(all())'.rustflags = ['-Zunstable-options', '--jobs-frontend=8']",
+  "--workspace",
+]
+nightly-clippy = [
+  "clippy", "--config", "target.'cfg(all())'.rustflags = ['-Zunstable-options', '--jobs-frontend=8']",
+  "--workspace", "--all-targets", "--", "-D", "warnings",
+]
 
 # Linker and call tuning for x86_64 Linux. Every flag here is a stable `-C` flag: the build needs no nightly.
 #

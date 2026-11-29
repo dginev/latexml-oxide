@@ -1,9 +1,9 @@
 # Resolve and pin a release's build inputs ONCE (called by release.yml as its first job):
-#   - the exact stable Rust (`1.100.1`, overriding rust-toolchain.toml's floating `stable`; the current release,
-#     checked to ship every component and host toolchain the release and CI use, see
-#     tools/check_rc_reuse.sh --resolve-stable). To build a release on nightly instead, set the repository
-#     variable `RELEASE_TOOLCHAIN` to a dated nightly (`nightly-2026-11-20`): it replaces the resolved stable for every
-#     leg (docs/release/RELEASING.md);
+#   - the exact stable Rust rust-toolchain.toml pins (`1.100.1`), checked to ship every component and host toolchain
+#     the release and CI use (tools/check_rc_reuse.sh --resolve-stable <pin>). To build a release on nightly instead,
+#     set the repository variable `RELEASE_TOOLCHAIN` to a dated nightly (`nightly-2026-11-20`;
+#     `tools/check_rc_reuse.sh --resolve-nightly` names the newest complete one): it replaces the pin for every leg,
+#     and the build runs rustc's frontend on one thread (tools/release_frontend_flags.sh) (docs/release/RELEASING.md);
 #   - `Cargo.lock` (consumed with `--locked` by every build and test leg);
 #   - `BUILD-INPUTS` (toolchain, lockfile SHA-256, the bundled ar5iv.css's tag, commit and SHA-256, tag, commit,
 #     the RC it reuses, `rustc -vV`).
@@ -139,7 +139,8 @@ jobs:
               fi
               toolchain="$RELEASE_TOOLCHAIN"
             else
-              toolchain="$(bash tools/check_rc_reuse.sh --resolve-stable)"
+              pin="$(sed -n 's/^channel = "\(.*\)"$/\1/p' rust-toolchain.toml)"
+              toolchain="$(bash tools/check_rc_reuse.sh --resolve-stable "$pin")"
             fi
             rustup toolchain install "$toolchain" --profile minimal --no-self-update
             rm -f Cargo.lock

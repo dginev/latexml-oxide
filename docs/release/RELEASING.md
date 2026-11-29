@@ -61,9 +61,9 @@ prerelease: ${{ contains(github.ref_name, '-') }}
 * **`X.Y.Z-rcN`** → a **DRAFT prerelease**. Artifacts only, for cross-OS testing.
 * **`X.Y.Z`** → a **public** Release, auto-published.
 * **Pinned build inputs & fast RC → final promotion (`prepare`):** Every release
-  run (RC or final) resolves the exact stable Rust (`1.100.1`, the current
-  stable release, whose manifest must ship `clippy` and all 5 platform
-  toolchains: `tools/check_rc_reuse.sh --resolve-stable`) and `Cargo.lock` **once** in the
+  run (RC or final) takes the exact stable Rust `rust-toolchain.toml` pins
+  (`1.100.1`; its manifest must ship `clippy` and all 5 platform toolchains:
+  `tools/check_rc_reuse.sh --resolve-stable <pin>`) and `Cargo.lock` **once** in the
   `prepare` job and shares them across every leg (all legs — including CI,
   Windows CI, dumps, notices, all 5 platform binaries, and the Docker images —
   compile with `RUSTUP_TOOLCHAIN` and `--locked`, so every shipped artifact and
@@ -71,11 +71,15 @@ prerelease: ${{ contains(github.ref_name, '-') }}
   The CI jobs that need nightly (fmt, miri, ASan, the nightly leg) keep a
   floating nightly whatever the pin. **To build a release on nightly**, set the
   repository variable `RELEASE_TOOLCHAIN` (Settings → Secrets and variables →
-  Actions → Variables) to a dated nightly (`nightly-2026-11-20`) before tagging:
+  Actions → Variables) to a dated nightly (`nightly-2026-11-20`;
+  `tools/check_rc_reuse.sh --resolve-nightly` names the newest complete one) before tagging:
   `prepare` takes it instead of the resolved stable, for every leg, and records
-  it in `BUILD-INPUTS`; delete the variable afterwards. The shipped `maxperf`
-  binary must be at least as fast on stable as on nightly (D-34), so measure
-  both before choosing nightly for speed.
+  it in `BUILD-INPUTS`; delete the variable afterwards. A build on nightly runs
+  rustc's frontend on one thread (`--jobs-frontend=1`,
+  `tools/release_frontend_flags.sh`, sourced by `make_release.sh` and the
+  Dockerfile): nightly's parallel frontend is not guaranteed to give
+  bit-identical output. The shipped `maxperf` binary must be at least as fast on
+  stable as on nightly (D-34), so measure both before choosing nightly for speed.
   Every release attaches `BUILD-INPUTS` and `Cargo.lock` as permanent release
   assets. When tagging a final `X.Y.Z` after a passing, published `X.Y.Z-rcN`
   prerelease, `tools/check_rc_reuse.sh` checks that:

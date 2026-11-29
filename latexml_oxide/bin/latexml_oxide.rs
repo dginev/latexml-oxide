@@ -626,8 +626,8 @@ fn custom_alloc_error_hook(layout: Layout) -> ! {
   let site = if layout.align() == 4 {
     "likely runaway macro expansion (gullet pushback Vec<Token> growth)"
   } else {
-    "allocation site unknown for this alignment — break on `__rust_alloc_error_handler` in a \
-     debugger to find it"
+    "allocation site unknown for this alignment — break on `latexml_core::watchdog::alloc_failed` \
+     in a debugger to find it"
   };
   latexml_core::watchdog::write_stderr_unlocked(format_args!(
     "Fatal:oom:alloc_failed allocation of {} bytes (align {}) failed; {}. \

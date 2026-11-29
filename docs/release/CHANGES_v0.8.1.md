@@ -10,17 +10,23 @@ top of its group.
 ### Unreleased
 
   - **latexml-oxide builds on stable Rust; nightly stays supported (issue 143, DG ruling D-34).** `rust-toolchain.toml`
-    selects stable, and `cargo install latexml` needs no `+nightly`. The engine's per-thread roots are `thread_local!`
+    pins an exact stable (1.100.1; a PR running both toolchains bumps it), and `cargo install latexml` needs no `+nightly`. The engine's per-thread roots are `thread_local!`
     slots holding a leaked value (`thread_root!`, `thread_static!`), so nothing drops at thread exit, as with the
     `#[thread_local]` attribute before. Stable has no `set_alloc_error_hook`, so both binaries' global allocator is a
     wrapper (`alloc_hook::HookedAlloc`) that hands a null allocation to the same allocation-failure hook (the same
     `Fatal:oom:alloc_failed` line, exit 137); a fallible allocation (std's `fs::read`) now ends there too instead of
     returning an error. `.cargo/config.toml` replaces nightly's `-Zplt=yes` with `-Crelro-level=partial
     -Clink-arg=-Wl,-z,now`: the same direct calls, a PIE with full RELRO, on both toolchains. Nightly is opt-in
-    (`cargo +nightly nightly-build`, `nightly-test`, `nightly-clippy`, adding `.cargo/nightly.toml`'s `-Zthreads=8`);
-    formatting (`cargo +nightly fmt`), miri and the ASan job stay on nightly. CI runs on stable plus a nightly leg; a
-    release builds on the exact stable it resolves and records it in `BUILD-INPUTS` (or on the nightly the repository
-    variable `RELEASE_TOOLCHAIN` names). No output change. Guards `unsafe_sites_ratchet::unsafe_sites_only_fall`,
+    (`cargo +nightly nightly-build`, `nightly-test`, `nightly-clippy`, adding the parallel rustc frontend,
+    `-Zunstable-options --jobs-frontend=8`) and gives the fastest local builds; formatting (`cargo +nightly fmt`), miri
+    and the ASan job stay on nightly. CI runs on stable, plus nightly clippy and rustdoc per pull request and the
+    nightly test suite on `main`, weekly and on demand; a release builds on the exact stable it resolves and records it
+    in `BUILD-INPUTS` (or on the nightly the repository variable `RELEASE_TOOLCHAIN` names, with one frontend thread).
+    Minimum supported Rust version (MSRV): 1.100 (stable); nightly also supported (`rust-version` in every crate).
+    The nightly aliases work from any directory of the workspace; `tools/lint.sh` skips formatting visibly where no
+    nightly rustfmt is installed (and fails under `LINT_STRICT`); `tools/check_rc_reuse.sh --resolve-nightly` stays
+    beside `--resolve-stable [<X.Y.Z>]`. The out-of-memory line's debugger hint names `latexml_core::watchdog::alloc_failed`, the frame every allocation
+    failure passes. No output change. Guards `unsafe_sites_ratchet::unsafe_sites_only_fall`,
     `cortex_worker_exit_reports::an_allocation_past_rlimit_as_is_reported_as_fatal_oom`; `tools/release_alloc_check.sh`
     checks each shipped Linux binary is a PIE with full RELRO and direct calls.
 

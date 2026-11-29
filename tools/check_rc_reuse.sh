@@ -7,14 +7,23 @@
 #   --verify-lock-diff <old.lock> <new.lock>
 #       Prove `cargo update --workspace` touched ONLY `latexml*` workspace
 #       package versions.
-#   --resolve-stable
-#       Print the exact version (`1.100.1`) of the current stable Rust release,
-#       read from its dist manifest (`[pkg.rust] version`), after checking that
-#       the manifest advertises `available = true` for every component/target
-#       our release + CI pipeline builds with (rustc/cargo on all 5 release
-#       triples plus clippy on x86_64-unknown-linux-gnu). rustfmt and miri run
-#       on a floating nightly (`+nightly`, see rust-toolchain.toml), so they are
-#       not checked.
+#   --resolve-stable [<X.Y.Z>]
+#       Print the exact version (`1.100.1`) of the stable Rust release <X.Y.Z>
+#       (release-prepare.yml passes rust-toolchain.toml's pin), or of the current
+#       stable without one, read from its dist manifest (`[pkg.rust] version`),
+#       after checking that the manifest advertises `available = true` for every
+#       component/target our release + CI pipeline builds with (rustc/cargo on
+#       all 5 release triples plus clippy on x86_64-unknown-linux-gnu). rustfmt
+#       and miri run on a floating nightly (`+nightly`, see rust-toolchain.toml),
+#       so they are not checked.
+#   --resolve-nightly
+#       Resolve the newest `nightly-YYYY-MM-DD` whose Rust dist manifest
+#       advertises `available = true` for every component/target required by
+#       our release + CI pipeline (rustc/cargo on all 5 release triples plus
+#       rustfmt, clippy, and miri on x86_64-unknown-linux-gnu). Steps back
+#       day-by-day up to NIGHTLY_LOOKBACK_DAYS (default 14). For a release built
+#       on nightly (`RELEASE_TOOLCHAIN`) and for rebuilding a release made before
+#       0.8.1, when the project floated nightly.
 #   --fetch-release-inputs <tag> <dir>
 #       Download <tag>'s `BUILD-INPUTS` + `Cargo.lock` release assets into <dir>,
 #       verify the lock's SHA-256 against BUILD-INPUTS and the toolchain's shape
@@ -114,6 +123,18 @@ verify_lock_diff() {
   return 0
 }
 
+parse_manifest_date() {
+  awk '
+    { sub(/\r$/, "") }
+    /^date[[:space:]]*=[[:space:]]*"[0-9]{4}-[0-9]{2}-[0-9]{2}"[[:space:]]*$/ {
+      sub(/^[^"]*"/, "")
+      sub(/"[^"]*$/, "")
+      print
+      exit
+    }
+  ' "$1"
+}
+
 # The release's version from a channel manifest's `[pkg.rust]` table: `version = "1.100.1 (20ddd0171 2026-11-25)"`
 # gives `1.100.1`.
 parse_manifest_version() {
@@ -132,9 +153,14 @@ parse_manifest_version() {
   ' "$1"
 }
 
+# manifest_has_components <manifest> stable|nightly: a nightly also needs rustfmt and miri (fmt and miri run on it).
 manifest_has_components() {
-  awk '
+  awk -v channel="$2" '
     BEGIN {
+      if (channel == "nightly") {
+        need["pkg.rustfmt-preview.target.x86_64-unknown-linux-gnu"] = 1
+        need["pkg.miri-preview.target.x86_64-unknown-linux-gnu"] = 1
+      }
       need["pkg.rustc.target.x86_64-unknown-linux-gnu"] = 1
       need["pkg.cargo.target.x86_64-unknown-linux-gnu"] = 1
       need["pkg.clippy-preview.target.x86_64-unknown-linux-gnu"] = 1
@@ -159,7 +185,7 @@ manifest_has_components() {
       missing = 0
       for (s in need) {
         if (!(s in ok)) {
-          printf("resolve-stable: missing or unavailable [%s]\n", s) > "/dev/stderr"
+          printf("resolve-%s: missing or unavailable [%s]\n", channel, s) > "/dev/stderr"
           missing = 1
         }
       }
@@ -168,31 +194,101 @@ manifest_has_components() {
   ' "$1"
 }
 
+# resolve_stable [<X.Y.Z>]: the pinned release's manifest (`channel-rust-1.100.1.toml`), else the current stable's.
 resolve_stable() {
   local base_url="${STABLE_BASE_URL:-https://static.rust-lang.org/dist}"
-  local tmp_dir manifest version
+  local want="${1:-}"
+  local tmp_dir manifest version name
 
+  name="channel-rust-${want:-stable}.toml"
   tmp_dir="$(mktemp -d)"
   # shellcheck disable=SC2064
   trap "rm -rf '$tmp_dir'" RETURN
-  manifest="$tmp_dir/channel-rust-stable.toml"
+  manifest="$tmp_dir/$name"
 
   # Save the manifest to a file before parsing (never pipe curl into an
   # early-exiting reader under pipefail, which triggers curl exit 23 / SIGPIPE).
-  if ! curl -fsSL -o "$manifest" "${base_url}/channel-rust-stable.toml"; then
-    echo "resolve-stable: failed to download ${base_url}/channel-rust-stable.toml" >&2
+  if ! curl -fsSL -o "$manifest" "${base_url}/${name}"; then
+    echo "resolve-stable: failed to download ${base_url}/${name}" >&2
     return 1
   fi
   version="$(parse_manifest_version "$manifest")"
   if ! printf '%s\n' "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
-    echo "resolve-stable: could not parse [pkg.rust] version from ${base_url}/channel-rust-stable.toml" >&2
+    echo "resolve-stable: could not parse [pkg.rust] version from ${base_url}/${name}" >&2
     return 1
   fi
-  if ! manifest_has_components "$manifest"; then
+  if [ -n "$want" ] && [ "$version" != "$want" ]; then
+    echo "resolve-stable: ${base_url}/${name} is version ${version}, not ${want}" >&2
+    return 1
+  fi
+  if ! manifest_has_components "$manifest" stable; then
     echo "resolve-stable: stable ${version} is missing required component(s)" >&2
     return 1
   fi
   printf '%s\n' "$version"
+}
+
+date_minus_days() {
+  local base_date="$1"
+  local days="$2"
+  if [ "$days" -eq 0 ]; then
+    printf '%s\n' "$base_date"
+    return 0
+  fi
+  date -u -d "${base_date} - ${days} days" +%Y-%m-%d 2>/dev/null \
+    || date -u -j -v-"${days}"d -f %Y-%m-%d "$base_date" +%Y-%m-%d 2>/dev/null
+}
+
+resolve_nightly() {
+  local base_url="${NIGHTLY_BASE_URL:-https://static.rust-lang.org/dist}"
+  local max_lookback="${NIGHTLY_LOOKBACK_DAYS:-14}"
+  local tmp_dir manifest base_date offset day url
+
+  tmp_dir="$(mktemp -d)"
+  # shellcheck disable=SC2064
+  trap "rm -rf '$tmp_dir'" RETURN
+  manifest="$tmp_dir/channel-rust-nightly.toml"
+
+  # Save the manifest to a file before parsing (never pipe curl into an
+  # early-exiting reader under pipefail, which triggers curl exit 23 / SIGPIPE).
+  if ! curl -fsSL -o "$manifest" "${base_url}/channel-rust-nightly.toml"; then
+    echo "resolve-nightly: failed to download ${base_url}/channel-rust-nightly.toml" >&2
+    return 1
+  fi
+
+  base_date="$(parse_manifest_date "$manifest")"
+  if ! printf '%s\n' "$base_date" | grep -Eq '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'; then
+    echo "resolve-nightly: could not parse date from ${base_url}/channel-rust-nightly.toml" >&2
+    return 1
+  fi
+
+  offset=0
+  while [ "$offset" -le "$max_lookback" ]; do
+    if [ "$offset" -eq 0 ]; then
+      day="$base_date"
+    else
+      if ! day="$(date_minus_days "$base_date" "$offset")"; then
+        echo "resolve-nightly: date arithmetic failed for ${base_date} - ${offset} days" >&2
+        return 1
+      fi
+      url="${base_url}/${day}/channel-rust-nightly.toml"
+      if ! curl -fsSL -o "$manifest" "$url"; then
+        echo "resolve-nightly: nightly-${day} manifest unavailable at ${url}; stepping back" >&2
+        offset=$((offset + 1))
+        continue
+      fi
+    fi
+
+    if manifest_has_components "$manifest" nightly; then
+      printf 'nightly-%s\n' "$day"
+      return 0
+    fi
+    echo "resolve-nightly: nightly-${day} is missing required component(s); stepping back" >&2
+    offset=$((offset + 1))
+  done
+
+  echo "resolve-nightly: no complete nightly found within ${max_lookback} days of ${base_date}" >&2
+  return 1
 }
 
 # Set RELEASE_BI_ID / RELEASE_LOCK_ID to the asset ids of the `BUILD-INPUTS` and
@@ -266,11 +362,20 @@ if [ "${1:-}" = "--verify-lock-diff" ]; then
 fi
 
 if [ "${1:-}" = "--resolve-stable" ]; then
-  if [ $# -ne 1 ]; then
-    echo "usage: $0 --resolve-stable" >&2
+  if [ $# -gt 2 ] || { [ $# -eq 2 ] && ! printf '%s\n' "$2" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; }; then
+    echo "usage: $0 --resolve-stable [<X.Y.Z>]" >&2
     exit 2
   fi
-  resolve_stable
+  resolve_stable "${2:-}"
+  exit $?
+fi
+
+if [ "${1:-}" = "--resolve-nightly" ]; then
+  if [ $# -ne 1 ]; then
+    echo "usage: $0 --resolve-nightly" >&2
+    exit 2
+  fi
+  resolve_nightly
   exit $?
 fi
 

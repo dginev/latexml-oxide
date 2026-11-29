@@ -3,6 +3,9 @@
 The crates.io side of a release: `cargo publish`, docs.rs, and use as a library. The GitHub Release binaries are
 [`RELEASING.md`](RELEASING.md)'s.
 
+Minimum supported Rust version (MSRV): 1.100 (stable); nightly also supported. Every crate declares it (`rust-version`, inherited from the workspace
+`Cargo.toml`, equal to `rust-toolchain.toml`'s pinned stable), so cargo tells an older toolchain why it cannot build.
+
 **Status.** All 8 workspace crates are on crates.io and are published at every stable release, first at 0.7.4; the last
 published line is 0.7.6 (2026-08-23). From 0.8.0, an install from crates.io carries no format dumps and builds them on
 its first conversion into a per-user cache (`LATEXML_FORMAT_CACHE`, `latexml_oxide/src/format_dumps.rs`;

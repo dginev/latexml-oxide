@@ -291,21 +291,25 @@ fi
 
 # 14. --resolve-stable: prints [pkg.rust]'s exact version (CRLF-safe, other tables' `version` keys ignored), and
 #     fails when a required component is unavailable or the version cannot be read.
+# write_manifest <path> <version> [<missing section>] [<date>]
 write_manifest() {
   local path="$1"
   local version="$2"
   local missing_sec="${3:-}"
+  local mdate="${4:-2026-11-25}"
   mkdir -p "$(dirname "$path")"
   {
     printf 'manifest-version = "2"\r\n'
-    printf 'date = "2026-11-25"\r\n\r\n'
+    printf 'date = "%s"\r\n\r\n' "$mdate"
     printf '[pkg.cargo]\r\nversion = "0.101.0 (abcdef012 2026-11-20)"\r\n\r\n'
     [ -n "$version" ] && printf '[pkg.rust]\r\nversion = "%s (20ddd0171 2026-11-25)"\r\n\r\n' "$version"
     local sec avail
     for sec in \
       pkg.rustc.target.x86_64-unknown-linux-gnu \
       pkg.cargo.target.x86_64-unknown-linux-gnu \
+      pkg.rustfmt-preview.target.x86_64-unknown-linux-gnu \
       pkg.clippy-preview.target.x86_64-unknown-linux-gnu \
+      pkg.miri-preview.target.x86_64-unknown-linux-gnu \
       pkg.rustc.target.aarch64-unknown-linux-gnu \
       pkg.cargo.target.aarch64-unknown-linux-gnu \
       pkg.rustc.target.aarch64-apple-darwin \
@@ -387,6 +391,74 @@ if ! PATH="$cb4:$PATH" STABLE_BASE_URL="https://fake.dist" "$CHECKER" --resolve-
   ok "resolve-stable exits non-zero without a [pkg.rust] version or a manifest"
 else
   not_ok "resolve-stable exits non-zero without a [pkg.rust] version or a manifest" "unexpectedly succeeded"
+fi
+
+# 14e. A pinned version reads that release's manifest and must match it; a missing miri does not matter on stable
+d5="$TMP_ROOT/dist5"; cb5="$TMP_ROOT/cb5"
+write_manifest "$d5/channel-rust-1.100.1.toml" "1.100.1" "pkg.miri-preview.target.x86_64-unknown-linux-gnu"
+write_manifest "$d5/channel-rust-1.99.0.toml" "1.99.1" ""
+make_fake_curl "$cb5" "$d5"
+got="$(PATH="$cb5:$PATH" STABLE_BASE_URL="https://fake.dist" "$CHECKER" --resolve-stable 1.100.1 2>/dev/null || true)"
+if [ "$got" = "1.100.1" ] &&
+  ! PATH="$cb5:$PATH" STABLE_BASE_URL="https://fake.dist" "$CHECKER" --resolve-stable 1.99.0 >/dev/null 2>&1 &&
+  ! PATH="$cb5:$PATH" STABLE_BASE_URL="https://fake.dist" "$CHECKER" --resolve-stable 1.98.0 >/dev/null 2>&1 &&
+  ! "$CHECKER" --resolve-stable stable >/dev/null 2>&1; then
+  ok "resolve-stable <X.Y.Z> checks the pinned release's manifest and its version"
+else
+  not_ok "resolve-stable <X.Y.Z> checks the pinned release's manifest and its version" "got '$got'"
+fi
+
+# 15. --resolve-nightly: parses line-2 date (CRLF-safe), steps back over missing
+#     components (miri/clippy/rustfmt/target rustc) or 404 days, and fails when
+#     no complete nightly exists in the lookback window.
+# 15a. Complete day-0 manifest (with CRLF + line-1 manifest-version) resolves directly
+n1="$TMP_ROOT/ndist1"; nb1="$TMP_ROOT/nb1"
+write_manifest "$n1/channel-rust-nightly.toml" "1.102.0-nightly" "" "2026-11-20"
+make_fake_curl "$nb1" "$n1"
+got="$(PATH="$nb1:$PATH" NIGHTLY_BASE_URL="https://fake.dist" "$CHECKER" --resolve-nightly 2>/dev/null || true)"
+if [ "$got" = "nightly-2026-11-20" ]; then
+  ok "resolve-nightly parses line-2 date and accepts complete day-0 manifest"
+else
+  not_ok "resolve-nightly parses line-2 date and accepts complete day-0 manifest" "got '$got'"
+fi
+
+# 15b. Day 0 missing miri, day -1 missing clippy, day -2 404, day -3 complete => picks day -3
+n2="$TMP_ROOT/ndist2"; nb2="$TMP_ROOT/nb2"
+write_manifest "$n2/channel-rust-nightly.toml" "1.102.0-nightly" "pkg.miri-preview.target.x86_64-unknown-linux-gnu" "2026-11-20"
+write_manifest "$n2/2026-11-19/channel-rust-nightly.toml" "1.102.0-nightly" "pkg.clippy-preview.target.x86_64-unknown-linux-gnu" "2026-11-19"
+# 2026-11-18 intentionally absent (simulates 404 / no nightly published)
+write_manifest "$n2/2026-11-17/channel-rust-nightly.toml" "1.102.0-nightly" "" "2026-11-17"
+make_fake_curl "$nb2" "$n2"
+got="$(PATH="$nb2:$PATH" NIGHTLY_BASE_URL="https://fake.dist" "$CHECKER" --resolve-nightly 2>/dev/null || true)"
+if [ "$got" = "nightly-2026-11-17" ]; then
+  ok "resolve-nightly steps back over missing miri/clippy and 404 days"
+else
+  not_ok "resolve-nightly steps back over missing miri/clippy and 404 days" "got '$got'"
+fi
+
+# 15c. Day 0 missing rustfmt, day -1 missing windows rustc, day -2 complete => picks day -2
+n3="$TMP_ROOT/ndist3"; nb3="$TMP_ROOT/nb3"
+write_manifest "$n3/channel-rust-nightly.toml" "1.102.0-nightly" "pkg.rustfmt-preview.target.x86_64-unknown-linux-gnu" "2026-11-20"
+write_manifest "$n3/2026-11-19/channel-rust-nightly.toml" "1.102.0-nightly" "pkg.rustc.target.x86_64-pc-windows-msvc" "2026-11-19"
+write_manifest "$n3/2026-11-18/channel-rust-nightly.toml" "1.102.0-nightly" "" "2026-11-18"
+make_fake_curl "$nb3" "$n3"
+got="$(PATH="$nb3:$PATH" NIGHTLY_BASE_URL="https://fake.dist" "$CHECKER" --resolve-nightly 2>/dev/null || true)"
+if [ "$got" = "nightly-2026-11-18" ]; then
+  ok "resolve-nightly steps back over missing rustfmt and platform rustc"
+else
+  not_ok "resolve-nightly steps back over missing rustfmt and platform rustc" "got '$got'"
+fi
+
+# 15d. No complete nightly in lookback window => fails non-zero
+n4="$TMP_ROOT/ndist4"; nb4="$TMP_ROOT/nb4"
+write_manifest "$n4/channel-rust-nightly.toml" "1.102.0-nightly" "pkg.miri-preview.target.x86_64-unknown-linux-gnu" "2026-11-20"
+write_manifest "$n4/2026-11-19/channel-rust-nightly.toml" "1.102.0-nightly" "pkg.miri-preview.target.x86_64-unknown-linux-gnu" "2026-11-19"
+make_fake_curl "$nb4" "$n4"
+if ! PATH="$nb4:$PATH" NIGHTLY_BASE_URL="https://fake.dist" NIGHTLY_LOOKBACK_DAYS=2 \
+    "$CHECKER" --resolve-nightly >/dev/null 2>&1; then
+  ok "resolve-nightly exits non-zero when lookback window has no complete nightly"
+else
+  not_ok "resolve-nightly exits non-zero when lookback window has no complete nightly" "unexpectedly succeeded"
 fi
 
 # 16. --fetch-release-inputs: downloads the tag's BUILD-INPUTS + Cargo.lock, checks the lock's SHA-256 against

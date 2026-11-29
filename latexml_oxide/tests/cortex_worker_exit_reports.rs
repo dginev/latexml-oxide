@@ -560,8 +560,8 @@ fn an_allocation_past_rlimit_as_exits_137_through_the_hook() {
     fatal,
     [
       "Fatal:oom:alloc_failed allocation of 1099511627776 bytes (align 1) failed; allocation site unknown for this \
-      alignment — break on `__rust_alloc_error_handler` in a debugger to find it. Witness: paper 2305.16331 + \
-      `\\u\\i` under `mathtext + T2A`. Exiting with code 137."
+      alignment — break on `latexml_core::watchdog::alloc_failed` in a debugger to find it. Witness: paper \
+      2305.16331 + `\\u\\i` under `mathtext + T2A`. Exiting with code 137."
     ],
     "{stderr}"
   );

@@ -111,7 +111,9 @@ RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
 # `prepare` job). When set, overrides `rust-toolchain.toml` via
 # `RUSTUP_TOOLCHAIN` and pre-installs once for all downstream build stages
 # (`notices`, `build-worker`, `build-cli`). When unset (local `docker build`),
-# rustup reads `rust-toolchain.toml` as before.
+# rustup reads `rust-toolchain.toml` as before. On a dated nightly (a release
+# built on `RELEASE_TOOLCHAIN`) the two image builds run rustc's frontend on one
+# thread, for reproducible binaries (tools/release_frontend_flags.sh).
 ARG RUST_TOOLCHAIN=""
 ENV RUSTUP_TOOLCHAIN=${RUST_TOOLCHAIN}
 RUN if [ -n "$RUST_TOOLCHAIN" ]; then \
@@ -203,6 +205,7 @@ ENV LATEXML_GIT_SHA=${GITSHA}
 RUN set -ex \
  && locked="" \
  && if [ "$CARGO_LOCKED" = "1" ]; then test -s Cargo.lock; locked="--locked"; fi \
+ && . tools/release_frontend_flags.sh \
  && cargo build $locked --profile maxperf-cortex --no-default-features --features cortex \
       --bin cortex_worker --bin latexml_oxide
 
@@ -274,6 +277,7 @@ RUN set -ex \
  && locked="" \
  && if [ "$CARGO_LOCKED" = "1" ]; then test -s Cargo.lock; locked="--locked"; fi \
  && tools/make_formats.sh \
+ && . tools/release_frontend_flags.sh \
  && cargo build $locked --no-default-features --features runtime-bindings \
       --profile maxperf --bin latexml_oxide \
  && strip --strip-all target/maxperf/latexml_oxide \

@@ -70,7 +70,7 @@ on:
         type: boolean
         default: true
       toolchain:
-        description: Pinned Rust stable toolchain (e.g. 1.100.1); defaults to floating stable
+        description: The release's Rust toolchain (e.g. 1.100.1); defaults to rust-toolchain.toml's pin
         type: string
         default: ''
       use_build_inputs:
@@ -223,9 +223,14 @@ jobs:
         with:
           name: build-inputs
           path: .
+      # The stable toolchain, rust-toolchain.toml's pin (one source for every leg).
+      - name: pinned toolchain
+        id: pin
+        shell: bash
+        run: echo "toolchain=$(sed -n 's/^channel = "\(.*\)"$/\1/p' rust-toolchain.toml)" >> "$GITHUB_OUTPUT"
       - uses: dtolnay/rust-toolchain@master
         with:
-          toolchain: ${{ inputs.toolchain || 'stable' }}
+          toolchain: ${{ inputs.toolchain || steps.pin.outputs.toolchain }}
       # Only `main` saves (CI.yml's lint job explains the cache budget).
       - uses: Swatinem/rust-cache@v2
         with:

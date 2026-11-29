@@ -795,7 +795,11 @@ pub fn set_alloc_failure_hook(hook: fn(std::alloc::Layout) -> !) {
 }
 
 /// Ends the process for an allocation of `layout` that failed: through the registered hook, or where none is (a test
-/// binary, an embedder) through std's default (`handle_alloc_error`: one line, then abort). Allocates nothing.
+/// binary, an embedder) through std's default (`handle_alloc_error`: one line, then abort). Allocates nothing. Never
+/// inlined: every allocation failure passes this frame (the global allocator's and libxml2's XPath one), so the hooks'
+/// line names it as the debugger breakpoint.
+#[cold]
+#[inline(never)]
 pub fn alloc_failed(layout: std::alloc::Layout) -> ! {
   match ALLOC_FAILURE_HOOK.get() {
     Some(hook) => hook(layout),
