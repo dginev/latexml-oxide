@@ -1,0 +1,13 @@
+% witness: synthetic (TABBINGA review; 30k census: 1 paper redefines \kill, 0 with tabbing; \pushtabs/\poptabs 0)
+% oracle:  pdflatex 0 errors; rows "a bK" / "c d" (latex.ltx's \tabbing, :16468-16480, never rebinds \kill, \pushtabs, \poptabs)
+% engines: rust (TABBINGA r1) = 0 errors, "a b K" silently lost (tabbing_bindings lets \kill be \@tabbing@kill unconditionally); perl = same (pool:3575)
+% expect:  0 errors, 0 warnings; 2 rows, "a" "bK" then "c" "d"
+% status:  RED, a known row (author-redefined \kill/\pushtabs/\poptabs inside tabbing: needs a saved kernel copy to test the meaning against)
+\documentclass{article}
+\renewcommand\kill{K}
+\begin{document}
+\begin{tabbing}
+a \= b \kill\\
+c \> d
+\end{tabbing}
+\end{document}

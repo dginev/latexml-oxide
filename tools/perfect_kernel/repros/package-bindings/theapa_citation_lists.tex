@@ -1,0 +1,25 @@
+% witness: 2201.03916 (theapa.sty v3.0); multi-key `\citeA`/`\citeyear` in 12 and 16 of 42 theapa papers (reviewer census)
+% oracle:  pdflatex 0 errors (the paper's own theapa.sty v3.0 beside it, two passes): "A Smith, Jones, and Doe (2001),
+%          Roe (1999). B (2001, 1999). C 2001, 1999. D Smith et al., Roe. E (2001, 1999, q). F (Smith et al., 2001;
+%          Roe, 1999). G Smith et al., 2001; Roe, 1999. H Smith, Jones, and Doe (2003). I (Smith et al., 2001, 2003)."
+% engines: rust THEAPA r0 aa5a743123d = "; " between the keys of A-E (natbib's separator); Perl 0.8.8 has no theapa
+%          binding
+% expect:  0 errors, 0 warnings; the textual and year forms (A-E) separate their keys with ", " (`separator=","`), the
+%          parenthetical ones (F, G) with "; "; I's two keys of one author print one name (natbib's merge, theapa's
+%          too); ours print the short authors at a first citation (A, H) and "&" for a textual form's "and" (A)
+% status:  RED (THEAPA r0 aa5a743123d) -> GREEN (THEAPA r1)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{theapa}
+\begin{document}
+A \citeA{a,b}. B \citeyear{a,b}. C \citeyearR{a,b}. D \citeauthor{a,b}. E \citeyear[q]{a,b}. F \cite{a,b}.
+G \citeR{a,b}. H \citeA{c}. I \cite{a,c}.
+\begin{thebibliography}{}
+\bibitem[\protect\BCAY{Smith, Jones,\ \BBA\ Doe}{Smith et~al.}{2001}]{a}
+Smith, A., Jones, B.,\ \BBA\ Doe, C. \BBOP2001\BBCP. \newblock {\Bem Journal}.
+\bibitem[\protect\BCAY{Roe}{Roe}{1999}]{b}
+Roe, R. \BBOP1999\BBCP. \newblock {\Bem A book}.
+\bibitem[\protect\BCAY{Smith, Jones,\ \BBA\ Doe}{Smith et~al.}{2003}]{c}
+Smith, A., Jones, B.,\ \BBA\ Doe, C. \BBOP2003\BBCP. \newblock {\Bem Journal}.
+\end{thebibliography}
+\end{document}

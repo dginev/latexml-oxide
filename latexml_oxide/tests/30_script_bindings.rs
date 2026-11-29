@@ -2517,8 +2517,8 @@ DefConstructor("\\pm{}", "<ltx:text class=\"#cls\">#1</ltx:text>", #{
 /// check; it was lost with no message (an element of text only) or gave a NULL-pointer script error (an
 /// element with element children). Siblings: bare text, a fragment of element, text, element, an element the model
 /// does not admit in `<ltx:p>` (no Error), text absorbed inside an opened element. Twin: `openElement` first with a
-/// declared prefix (its bare `ltx:text` unwrapped, as before). The empty `checked=""` is dropped, as Perl's
-/// `setAttribute` drops it (Document.pm:1381-1382), pending DG's ruling on #1034's own report.
+/// declared prefix (its bare `ltx:text` unwrapped, as before). The empty `checked=""` is kept, on an xhtml element
+/// (OXIDIZED_DESIGN_DIVERGENCES #1184; `insert_xml_keeps_empty_attributes_outside_the_ltx_namespace`).
 #[test]
 fn insert_xml_at_a_text_point_keeps_the_chunk() {
   use latexml::util::test::{assert_element, error_count, warning_count};
@@ -2557,7 +2557,7 @@ DefConstructor("\\rj", |document| {
     ),
     (
       "p2",
-      r#"<para xml:id="p2"><p>B <rawhtml><xhtml:input type="checkbox"/></rawhtml> b.</p></para>"#,
+      r#"<para xml:id="p2"><p>B <rawhtml><xhtml:input type="checkbox" checked=""/></rawhtml> b.</p></para>"#,
     ),
     ("p3", r#"<para xml:id="p3"><p>T tx t.</p></para>"#),
     (
@@ -2684,5 +2684,64 @@ DefConstructor("\\rd", |document| {
     ("p3", r#"<para xml:id="p3"><p>D  d.</p></para>"#),
   ] {
     assert_element(&xml, "para", &[&format!("xml:id=\"{id}\"")], para);
+  }
+}
+
+/// #1034 (OXIDIZED_DESIGN_DIVERGENCES #1184): `insertXML` keeps a copied attribute's EMPTY value on an element outside
+/// the ltx namespace, where it is data (HTML's `hidden=""`, `disabled=""`, `alt=""`), into the core XML and the HTML.
+/// Perl's `setAttribute` drops every empty value (Document.pm:1381), which stays the rule for a copied ltx element
+/// (`class=""` in the same chunk) and for a value a binding computes (`openElement` with `disabled: ""`).
+/// Rows: the issue's rawhtml shape, a nested element (`td` in `tr` in `table`), a void element.
+#[test]
+fn insert_xml_keeps_empty_attributes_outside_the_ltx_namespace() {
+  use latexml::util::test::{assert_element, error_count, warning_count};
+  let rhai = r##"
+DefConstructor("\\rk", |document| {
+  let nodes = ParseXML("<emph xmlns=\"http://dlmf.nist.gov/LaTeXML\" class=\"\">e</emph><rawhtml xmlns=\"http://dlmf.nist.gov/LaTeXML\"><span xmlns=\"http://www.w3.org/1999/xhtml\" hidden=\"\" data-x=\"\" class=\"c\">t</span><input xmlns=\"http://www.w3.org/1999/xhtml\" disabled=\"\"/><table xmlns=\"http://www.w3.org/1999/xhtml\"><tr><td hidden=\"\">c</td></tr></table><img xmlns=\"http://www.w3.org/1999/xhtml\" src=\"i.png\" alt=\"\"/></rawhtml>");
+  document.insertXML(nodes);
+});
+DefConstructor("\\ro", |document| {
+  document.openElement("ltx:rawhtml");
+  document.openElement("xhtml:input", #{ disabled: "", type: "text" });
+  document.closeElement("xhtml:input");
+  document.closeElement("ltx:rawhtml");
+});
+"##;
+  let tex = "\\documentclass{article}\\usepackage{rk}\\begin{document}\n\
+             K \\rk{} k.\n\nO \\ro{} o.\n\\end{document}";
+  let (log, xml) = latexml::util::test::convert_files_with(tex, &[("rk.sty.rhai", rhai)], None);
+  assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");
+  for (id, para) in [
+    (
+      "p1",
+      concat!(
+        r#"<para xml:id="p1"><p>K <emph>e</emph><rawhtml><xhtml:span class="c" data-x="" hidden="">t</xhtml:span>"#,
+        r#"<xhtml:input disabled=""/><xhtml:table><xhtml:tr><xhtml:td hidden="">c</xhtml:td></xhtml:tr></xhtml:table>"#,
+        r#"<xhtml:img src="i.png" alt=""/></rawhtml> k.</p></para>"#
+      ),
+    ),
+    (
+      "p2",
+      r#"<para xml:id="p2"><p>O <rawhtml><xhtml:input type="text"/></rawhtml> o.</p></para>"#,
+    ),
+  ] {
+    assert_element(&xml, "para", &[&format!("xml:id=\"{id}\"")], para);
+  }
+  // The HTML keeps them (`ltx:rawhtml` passes its content through); the HTML serializer writes `disabled=""` short.
+  let html = latexml::post::run_post_processing(&xml, &latexml::post::PostOptions {
+    stylesheet: latexml::post::default_stylesheet(Some("html5")),
+    is_html: Some(true),
+    default_resources: false,
+    graphicimages: false,
+    ..latexml::post::PostOptions::default()
+  });
+  for kept in [
+    r#"<span class="c" data-x="" hidden="">t</span>"#,
+    r#"<input disabled>"#,
+    r#"<td hidden="">c</td>"#,
+    r#"<img alt="" src="i.png">"#,
+    r#"<input type="text">"#,
+  ] {
+    assert_eq!(html.matches(kept).count(), 1, "{kept}\n{html}");
   }
 }

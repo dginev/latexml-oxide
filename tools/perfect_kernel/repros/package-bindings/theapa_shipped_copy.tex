@@ -1,0 +1,102 @@
+% witness: 2201.03916, 2304.11127 (each ships theapa.sty v3.0, as the jair.sty template's papers do)
+% oracle:  pdflatex 0 errors (the copy below, the theapa.sty v3.0 lines it quotes, two passes): "A (see e.g., Smith,
+%          Jones, & Doe, 2001; Roe, 1999). B Smith et al. (2001, q). C Smith et al. (2001), Roe (1999)."
+% engines: rust THEAPA r0 aa5a743123d = the same as without the copy (no guard pinned it)
+% expect:  0 errors, 0 warnings; the paper's copy, read after the binding (OXIDIZED_DESIGN_DIVERGENCES #731), redefines
+%          neither the binding's citation forms nor its `.bbl` reading: the paragraph and the bibliography are those of
+%          the same document without the copy; ours print "Smith et al." at A's first citation and "&" for C's "and"
+% status:  GREEN (THEAPA r1; guard added by the review)
+% preload: ar5iv.sty
+\documentclass{article}
+\begin{filecontents*}{theapa.sty}
+\ProvidesPackage{theapa}[1997/06/03 Version 3.0 APA Citation Style]
+\def\BBOP{(}\def\BBAA{\&}\def\BBAB{and}\def\BBAY{, }\def\BBC{; }\def\BBN{, }\def\BBCP{)}\def\BBOQ{}\def\BBCQ{.}
+\def\BBA{\BBAA}\def\Bem{\it}
+\def\@lbibitem[#1]#2{\def\BBA{\BBAA}\item[\@biblabel{#1}]\if@filesw
+      { \def\BBA{\string\BBA}%
+        \def\protect##1{\string ##1\space}\immediate
+        \write\@auxout{\string\bibcite{#2}{#1}}%
+        \def\BBA{\BBAA}}\fi\ignorespaces}
+
+% Year is separately handled by \Y<citation key>
+\def\bibcite#1#2{\global\expandafter\def\csname b@#1\endcsname{#2}% names
+    \global\expandafter\def\csname Y@#1\endcsname{\@year@#2}}% year
+\def\@year@\BCAY#1#2#3{#3}
+
+% first author of a multi-author reference?
+\newif\if@F@cite\@F@citetrue
+\DeclareRobustCommand{\cite}{\def\BCAY##1##2##3{\BCA{##1}{##2}}%
+    \@ifnextchar<{\@cite}{\@cite<\relax>}}
+\def\@cite<#1>{\@ifnextchar[{\def\@BBN{\BBN}\@@cite<#1>}%
+                             {\def\@BBN{\ignorespaces}\@@cite<#1>[]}}
+\def\@@cite<#1>[#2]#3{%
+    \if@filesw\immediate\write\@auxout{\string\citation{#3}}\fi%
+    \edef\@citeP{}%
+%    \BBOP{\ignorespaces#1\space}%
+    \BBOP{\if#1\relax\else#1\ \fi}%
+    \@for\@citeb:=#3\do{%
+    \@ifundefined{b@\@citeb}%
+     {\expandafter\def\csname b@\@citeb\endcsname{?}%
+      \expandafter\def\csname Y@\@citeb\endcsname{?}%
+      \@warning{Citation `\@citeb' on page \thepage\space undefined.}%
+     }%
+     {\@ifundefined{flag@\@citeb}%
+      {\global\expandafter\def\csname flag@\@citeb\endcsname{DUMMY}%
+       \def\BCA##1##2{##1}}%
+      {\def\BCA##1##2{##2}}%
+     }%
+    \edef\B@my@dummy{\csname b@\@citeb\endcsname}%
+    \ifx\@citeP\B@my@dummy%
+        \if@F@cite\@F@citefalse\else{,\ }\fi%
+        \csname Y@\@citeb\endcsname%
+    \else%
+        \if@F@cite\@F@citefalse\else{\BBC}\fi%
+        \edef\@cite@undefined{?}%
+        \ifx\@cite@undefined\B@my@dummy%
+          \csname Y@\@citeb\endcsname%
+        \else%
+          \def\BBA{\BBAA}%
+          \csname b@\@citeb\endcsname\BBAY\csname Y@\@citeb\endcsname%
+        \fi%
+    \fi%
+    \edef\@citeP{\csname b@\@citeb\endcsname}%
+    }\@F@citetrue{\@BBN #2}\BBCP}
+\DeclareRobustCommand{\citeA}{\def\BCAY##1##2##3{\BCA{##1}{##2}}%
+           \@ifnextchar[{\def\@BBN{\BBN}\@citeA}%
+                        {\def\@BBN{\ignorespaces}\@citeA[]}}
+\def\@citeA[#1]#2{%
+    \if@filesw\immediate\write\@auxout{\string\citation{#2}}\fi%
+    \edef\@citeP{}%
+    \@for\@citeb:=#2\do{%
+    \@ifundefined{b@\@citeb}%
+     {\expandafter\def\csname b@\@citeb\endcsname{?}%
+      \expandafter\def\csname Y@\@citeb\endcsname{?}%
+      \@warning{Citation `\@citeb' on page \thepage\space undefined.}%
+     }%
+     {\@ifundefined{flag@\@citeb}%
+      {\global\expandafter\def\csname flag@\@citeb\endcsname{DUMMY}%
+       \def\BCA##1##2{##1}}%
+      {\def\BCA##1##2{##2}}%
+     }%
+    \edef\B@my@dummy{\csname b@\@citeb\endcsname}%
+    \ifx\@citeP\B@my@dummy%
+        \if@F@cite\@F@citefalse\else{,\ }\fi%
+        \csname Y@\@citeb\endcsname%
+    \else%
+        \if@F@cite\@F@citefalse\else{\BBCP,\ }\fi%
+        \def\BBA{\BBAB}%
+        \csname b@\@citeb\endcsname\ \BBOP\csname Y@\@citeb\endcsname%
+    \fi%
+    \edef\@citeP{\csname b@\@citeb\endcsname}%
+    }\@F@citetrue{\@BBN #1}\BBCP}
+\end{filecontents*}
+\usepackage{theapa}
+\begin{document}
+A \cite<see e.g.,>{a,b}. B \citeA[q]{a}. C \citeA{a,b}.
+\begin{thebibliography}{}
+\bibitem[\protect\BCAY{Smith, Jones,\ \BBA\ Doe}{Smith et~al.}{2001}]{a}
+Smith, A., Jones, B.,\ \BBA\ Doe, C. \BBOP2001\BBCP. \newblock {\Bem Journal}.
+\bibitem[\protect\BCAY{Roe}{Roe}{1999}]{b}
+Roe, R. \BBOP1999\BBCP. \newblock {\Bem A book}.
+\end{thebibliography}
+\end{document}

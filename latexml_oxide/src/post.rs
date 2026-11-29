@@ -604,7 +604,7 @@ fn try_streaming_front(
     latexml_post::scan::Scan::new(ObjectDB::new()).with_label_ids(label_ids(split_naming));
   let mut spilled: Vec<SpilledPage> = Vec::with_capacity(outcome.pages.len());
   for page in &outcome.pages {
-    if let Err(e) = latexml_core::stomach::check_timeout() {
+    if let Err(e) = latexml_core::stomach::check_timeout_now() {
       // FATAL, not Error: a scan stopped partway means the delivered site
       // would be silently truncated (user decision 2026-08-02 — a resource
       // stop that truncates the deliverable carries fatal severity).
@@ -1176,7 +1176,7 @@ fn run_post_processing_inner(
         // cooperative check inside the phases can catch that; bounding it is
         // task #147 (streaming the split parse). What this DOES cover is the
         // document whose growth happens across the phase itself.
-        if let Err(e) = latexml_core::stomach::check_timeout() {
+        if let Err(e) = latexml_core::stomach::check_timeout_now() {
           // FATAL, not Error — see the render-loop stop below.
           Info!("post", "stopped", s!("{label} stopped mid-phase"));
           e.log_fatal();
@@ -1737,7 +1737,7 @@ fn run_post_processing_inner(
     //
     // Stopping HERE is cheap and honest: pages already rendered are already
     // written, so the run ends with a real, if partial, site.
-    let stop = latexml_core::stomach::check_timeout();
+    let stop = latexml_core::stomach::check_timeout_now();
     #[cfg(feature = "test-utils")]
     let stop = stop.and_then(|()| serial_stop_hook(pages_rendered));
     if let Err(e) = stop {

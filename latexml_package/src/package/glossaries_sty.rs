@@ -34,6 +34,60 @@ fn glossary_entry_referenced(key: &str) -> Result<()> {
   Ok(())
 }
 
+/// Does the glossary's style print `\glspostdescription`? The style is the call's `style=` (glossaries.sty:7554) or the
+/// current one, whose `\glossentry` calls it directly (glossary-list.sty:74-77) or through a helper
+/// (`\glslistdesc`, glossaries-extra-stylemods.sty:110; glossary-longextra.sty:50; `tree*`, glossary-tree.sty:619-621);
+/// `long3col` (glossary-long.sty:102-105) and glosmathtools' `glosmath@glostyle` (glosmathtools.sty:228) print none.
+/// A style that errs while applied (pdflatex errs too: an undefined style, 1409.6985's `\glossarystyle`, gone from
+/// glossaries.sty) leaves the list in the current style, whose `\glossentry` then decides, as pdflatex prints it.
+fn glossary_style_prints_postdescription(style: Option<Tokens>) -> Result<bool> {
+  if let Some(style) = style {
+    let mut set = vec![T_CS!("\\setglossarystyle"), T_BEGIN!()];
+    set.extend(style.unlist());
+    set.push(T_END!());
+    let hold = util::logger::DiagnosticsHold::begin();
+    let applied = digest(Tokens::new(set));
+    let errors = hold.errors_raised();
+    let fatal = hold.fatal_raised();
+    hold.commit();
+    let failed = applied.is_err();
+    if fatal || (failed && errors == 0) {
+      applied?;
+    }
+  }
+  let mut seen = Vec::new();
+  macro_calls_postdescription(&T_CS!("\\glossentry"), 0, &mut seen)
+    .map(|calls| calls.unwrap_or(true))
+}
+
+/// Does the macro `cs` call `\glspostdescription`, in its body or in the body of a macro it calls (three levels
+/// down)? `None` when `cs` is no macro with a token body.
+fn macro_calls_postdescription(
+  cs: &Token,
+  depth: usize,
+  seen: &mut Vec<Token>,
+) -> Result<Option<bool>> {
+  let Some(definition) = lookup_definition(cs)? else {
+    return Ok(None);
+  };
+  let Some(ExpansionBody::Tokens(body)) = definition.get_expansion() else {
+    return Ok(None);
+  };
+  let call = T_CS!("\\glspostdescription");
+  for token in body.unlist_ref() {
+    if *token == call {
+      return Ok(Some(true));
+    }
+    if depth < 3 && token.is_executable() && !seen.contains(token) {
+      seen.push(*token);
+      if macro_calls_postdescription(token, depth + 1, seen)? == Some(true) {
+        return Ok(Some(true));
+      }
+    }
+  }
+  Ok(Some(false))
+}
+
 #[rustfmt::skip]
 LoadDefinitions!({
   // Pre-define \@gls@removedoption BEFORE glossaries.sty raw-loads.
@@ -204,6 +258,25 @@ LoadDefinitions!({
 
   // Perl L45: This seems necessary, although it ought to be built in???
   DefMacro!("\\glspostlinkhook", "\\xspace");
+
+  // `\\nopostdesc` in a description prints nothing and drops that entry's `\\glspostdescription`
+  // (glossaries.sty:1512-1518, made active by `\\printglossary`, :6558); glossaries-extra's `\\glsxtrnopostpunc`
+  // likewise (glossaries-extra.sty:6455). Digested in a definition's description phrase, it classes the phrase, which
+  // the list then ends without one (`\\lx@printglossary`).
+  DefConstructor!("\\lx@glossaries@nopostdesc", sub[document, _args, _props] {
+    let mut node = document.get_element();
+    while let Some(element) = node {
+      if with(document::get_node_qname(&element), |q| q == "ltx:glossaryphrase") {
+        if element.get_attribute("role").as_deref() == Some("description") {
+          document.add_class(&mut element.clone(), "ltx_glossary_nopostdesc")?;
+        }
+        break;
+      }
+      node = element.get_parent();
+    }
+  }, reversion => "\\nopostdesc");
+  Let!("\\nopostdesc", "\\lx@glossaries@nopostdesc");
+  RawTeX!(r"\AddToHook{package/glossaries-extra/after}{\let\glsxtrnopostpunc\lx@glossaries@nopostdesc}");
 
   //======================================================================
   // Perl L52-83: hook `\@newglossaryentryposthook` so each entry produces
@@ -415,9 +488,18 @@ LoadDefinitions!({
   // Perl L107-117: emit `<ltx:glossary>` placeholder with computed id,
   // list, and title. The XSLT pipeline later expands it into the actual
   // rendered glossary entries.
+  // The list's styles print `\\glspostdescription` after each entry's description (glossaries.sty:305-309: a period
+  // unless `nopostdot`; glossaries-extra.sty:57 passes `nopostdot`, :538-554 `postdot`/`postpunc`). It is digested
+  // here, under the call's own `nopostdot` key (:7587) and style, and carried in a `ltx_glossary_postdescription`
+  // definition the post-processor appends to each description and removes (MakeIndex). Perl prints none
+  // (glossaries.sty.ltxml:107-123, MakeIndex.pm:479-481; OXIDIZED_DESIGN_DIVERGENCES #1180). Witnesses 2311.07621,
+  // 2510.09447 (renewed to empty).
   DefConstructor!("\\lx@printglossary OptionalKeyVals",
     "<ltx:glossary xml:id='#id' lists='#list'>\
 <ltx:title font='#titlefont' _force_font='true'>#title</ltx:title>\
+?#postdesc(<ltx:glossarydefinition class='ltx_glossary_postdescription'>\
+<ltx:glossaryphrase role='postdescription'><ltx:text font='#postdescfont' _force_font='true'>\
+<ltx:text font='#postdescfont' _force_font='true'>#postdesc</ltx:text></ltx:text></ltx:glossaryphrase></ltx:glossarydefinition>)()\
 </ltx:glossary>",
     properties => sub[args] {
       // Perl L113-117 — compute type (default 'main'), title (digest
@@ -442,7 +524,38 @@ LoadDefinitions!({
       } else {
         format!("{docid}.glo.{cleaned}")
       };
-      Ok(stored_map!("list" => typ, "id" => id, "title" => title))
+      let mut props = stored_map!("list" => typ, "id" => id, "title" => title);
+      begin_mode("restricted_horizontal")?;
+      let postdesc = (|| {
+        // the call's `nopostdot` through glossaries' own choice key (:7587; xkeyval errs on a value other than
+        // true/false, our `\define@choicekey` does not, as Perl's: OD #1180)
+        if let Some(value) = keyval("nopostdot") {
+          let mut set = TokenizeInternal!("\\setkeys{printgloss}{nopostdot").unlist();
+          if !value.to_string().trim().is_empty() {
+            set.push(T_OTHER!("="));
+            set.extend(value.unlist());
+          }
+          set.push(T_END!());
+          digest(Tokens::new(set))?;
+        }
+        if glossary_style_prints_postdescription(keyval("style"))? {
+          digest(Tokens!(T_CS!("\\glspostdescription"))).map(Some)
+        } else {
+          Ok(None)
+        }
+      })();
+      end_mode("restricted_horizontal")?;
+      if let Some(postdesc) = postdesc?
+        && !postdesc.to_string().trim().is_empty()
+      {
+        // (the list's font is the outer text's, which the descriptions, digested where defined, do not carry: 1806.05026's
+        // backmatter list is small sans; the inner text holds the renewal's own font, `\textbf{!}`, relative to it)
+        if let Some(font) = lookup_font() {
+          props.insert("postdescfont", Stored::Font(font));
+        }
+        props.insert("postdesc", Stored::from(postdesc));
+      }
+      Ok(props)
     },
     after_digest => sub[whatsit] {
       // Perl L114: noteBackmatterElement(<whatsit>, 'ltx:glossary');
