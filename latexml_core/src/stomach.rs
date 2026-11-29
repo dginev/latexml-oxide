@@ -33,21 +33,27 @@ static TRACE_TERMINAL: LazyLock<bool> =
 // Conversion timeout: thread-local deadline, with the setup time kept off the clock when it was set
 // (`watchdog::off_the_clock`). When set, digest loops check it.
 thread_local! {
-  static CONVERSION_DEADLINE: Cell<Option<(Instant, Duration)>> = const { Cell::new(None) };
+  static CONVERSION_DEADLINE: Cell<Option<ConversionDeadline>> = const { Cell::new(None) };
+}
+
+#[derive(Clone, Copy)]
+struct ConversionDeadline {
+  at:         Instant,
+  off_at_set: Duration,
+  /// Until the watchdog's coarse clock reads past this, the deadline has not passed (`watchdog::coarse_now_ns`).
+  coarse_ns:  u64,
 }
 
 /// Set a conversion timeout (seconds from now). 0 = no timeout.
 pub fn set_timeout(seconds: u64) {
-  if seconds > 0 {
-    CONVERSION_DEADLINE.with(|d| {
-      d.set(Some((
-        Instant::now() + Duration::from_secs(seconds),
-        crate::watchdog::time_off_the_clock(),
-      )))
-    });
-  } else {
-    CONVERSION_DEADLINE.with(|d| d.set(None));
-  }
+  let deadline = (seconds > 0).then(|| {
+    let at = Instant::now() + Duration::from_secs(seconds);
+    let off_at_set = crate::watchdog::time_off_the_clock();
+    let coarse_ns = crate::watchdog::nanos_since_epoch(at);
+    ConversionDeadline { at, off_at_set, coarse_ns }
+  });
+  crate::watchdog::note_cooperative_deadline(deadline.map(|d| d.at));
+  CONVERSION_DEADLINE.with(|d| d.set(deadline));
 }
 
 // A logged Fatal raised where no `Result` reaches the caller: [`check_timeout`] raises it at the next step (OD #1028).
@@ -94,10 +100,28 @@ pub(crate) fn restore_stashed_fatal(outer: Option<Error>, keep_scope: bool) {
 
 /// Whether the conversion's deadline ([`set_timeout`]) has passed — for a reader that may never return to a digestion
 /// loop (the gullet's token reads).
-pub fn conversion_deadline_passed() -> bool {
+pub fn conversion_deadline_passed() -> bool { deadline_passed_on(crate::watchdog::coarse_now_ns()) }
+
+/// The deadline test, on the watchdog's coarse clock when one runs (`coarse_now`), confirmed on the exact clock once
+/// that reads past it; `None`: the exact clock only.
+fn deadline_passed_on(coarse_now: Option<u64>) -> bool {
   CONVERSION_DEADLINE.with(|d| {
-    d.get()
-      .is_some_and(|(deadline, off)| crate::watchdog::deadline_passed(deadline, off))
+    let Some(mut deadline) = d.get() else {
+      return false;
+    };
+    let passed = || crate::watchdog::deadline_passed(deadline.at, deadline.off_at_set);
+    match coarse_now {
+      None => passed(),
+      Some(now) if now <= deadline.coarse_ns => false,
+      Some(_) if passed() => true,
+      Some(_) => {
+        // Setup run off the clock moved it: wait for the coarse clock to pass the moved deadline.
+        deadline.coarse_ns =
+          crate::watchdog::deadline_ns_lower_bound(deadline.at, deadline.off_at_set);
+        d.set(Some(deadline));
+        false
+      },
+    }
   })
 }
 
@@ -464,6 +488,9 @@ pub fn resolve_rss_cap() -> Option<u64> {
 
 /// Check if conversion has timed out. Returns Err if deadline exceeded.
 ///
+/// The deadline is read on the watchdog's coarse clock (one atomic load) while a watchdog runs, else on the exact
+/// clock every 1024 calls; a caller that polls rarely uses [`check_timeout_now`].
+///
 /// Also samples RSS via /proc/self/status every ~1024 calls and raises
 /// `Fatal:oom:memory_budget` if the process is approaching the worker
 /// memory cap. R35.A witnesses (plain-TeX `$$\displaylines{ … \picture
@@ -472,7 +499,13 @@ pub fn resolve_rss_cap() -> Option<u64> {
 /// ~5+ GB; that hook can't easily walk back the call site under
 /// `panic="unwind"`. Sampling RSS here at well below the OS ulimit
 /// gives us a clean diagnostic and a unwound stack via `fatal!`.
-pub fn check_timeout() -> Result<()> {
+pub fn check_timeout() -> Result<()> { check_timeout_on(false) }
+
+/// [`check_timeout`] reading the deadline on the exact clock, for a caller that polls rarely (once a page, the render
+/// workers' parent at 10 Hz), where a 1024-call gate could defer it without bound.
+pub fn check_timeout_now() -> Result<()> { check_timeout_on(true) }
+
+fn check_timeout_on(exact: bool) -> Result<()> {
   if let Some(fatal) = take_stashed_fatal() {
     return Err(fatal);
   }
@@ -493,12 +526,6 @@ pub fn check_timeout() -> Result<()> {
       message: msg,
     }));
   }
-  if conversion_deadline_passed() {
-    fatal!(Timeout, Convert, "Conversion timed out!");
-  }
-  // Soft memory budget: every ~1024 calls, peek at our own RSS.
-  // 1024-call cadence keeps overhead negligible on the hot path
-  // (each call reads /proc/self/statm — a single syscall).
   std::thread_local! {
     static MEM_TICK: Cell<usize> = const { Cell::new(0) };
   }
@@ -507,6 +534,17 @@ pub fn check_timeout() -> Result<()> {
     t.set(v);
     v
   });
+  let passed = match crate::watchdog::coarse_now_ns() {
+    Some(coarse_now) if !exact => deadline_passed_on(Some(coarse_now)),
+    // No watchdog keeps the coarse clock: `Instant::now` (a vDSO call) every 1024 calls.
+    _ => (exact || tick & 0x3FF == 0) && deadline_passed_on(None),
+  };
+  if passed {
+    fatal!(Timeout, Convert, "Conversion timed out!");
+  }
+  // Soft memory budget: every ~1024 calls, peek at our own RSS.
+  // 1024-call cadence keeps overhead negligible on the hot path
+  // (each call reads /proc/self/statm — a single syscall).
   if tick & 0x3FF == 0 {
     // Single RSS-reading seam: `watchdog::process_rss_kb` (this was a second
     // hand-rolled /proc parser; PR #249 review P3-12). When the watchdog
@@ -5387,10 +5425,13 @@ mod resource_fatal_teardown_tests {
 
 #[cfg(test)]
 mod memory_cap_tests {
+  use std::time::{Duration, Instant};
+
   use super::{
-    apply_memory_ceiling, box_bytes_budget, box_bytes_runaway_message, box_count_cap,
-    box_count_runaway_message, check_timeout, resolve_rss_cap, set_memory_cap,
-    soft_cap_from_ceiling, soft_yield_urgency, spill_mark, take_streaming_restart_signal,
+    CONVERSION_DEADLINE, ConversionDeadline, apply_memory_ceiling, box_bytes_budget,
+    box_bytes_runaway_message, box_count_cap, box_count_runaway_message, check_timeout,
+    check_timeout_now, resolve_rss_cap, set_memory_cap, set_timeout, soft_cap_from_ceiling,
+    soft_yield_urgency, spill_mark, take_streaming_restart_signal,
   };
   use crate::common::error::initialize_report;
 
@@ -5462,6 +5503,29 @@ mod memory_cap_tests {
     assert_eq!(resolve_rss_cap(), Some(1500 * 1024 * 1024));
 
     set_memory_cap(None);
+  }
+
+  /// A rare poller's check (once a page, the render workers' parent at 10 Hz) reads the exact clock on every call: past
+  /// the deadline, its first call stops, with or without a watchdog's coarse clock, where a call count could defer it.
+  #[test]
+  fn check_timeout_now_stops_on_its_first_call_past_the_deadline() {
+    initialize_report();
+    let at = Instant::now() - Duration::from_millis(1);
+    CONVERSION_DEADLINE.with(|d| {
+      d.set(Some(ConversionDeadline {
+        at,
+        off_at_set: crate::watchdog::time_off_the_clock(),
+        coarse_ns: crate::watchdog::nanos_since_epoch(at),
+      }))
+    });
+    let stop = check_timeout_now().map_err(|e| format!("{e:?}"));
+    set_timeout(0);
+    assert!(
+      stop
+        .as_ref()
+        .is_err_and(|e| e.contains("Conversion timed out")),
+      "{stop:?}"
+    );
   }
 
   /// The fuse's Fatal names `--max-memory` only when that flag set the fuse: `cortex_worker`'s fuse is its
