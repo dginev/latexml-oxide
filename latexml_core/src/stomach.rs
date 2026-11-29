@@ -52,7 +52,7 @@ pub fn set_timeout(seconds: u64) {
     let coarse_ns = crate::watchdog::nanos_since_epoch(at);
     ConversionDeadline { at, off_at_set, coarse_ns }
   });
-  crate::watchdog::note_cooperative_deadline(deadline.map(|d| d.at));
+  crate::watchdog::note_cooperative_deadline(deadline.map(|d| (d.at, d.off_at_set)));
   CONVERSION_DEADLINE.with(|d| d.set(deadline));
 }
 
@@ -5506,26 +5506,64 @@ mod memory_cap_tests {
     set_memory_cap(None);
   }
 
-  /// A rare poller's check (once a page, the render workers' parent at 10 Hz) reads the exact clock on every call: past
-  /// the deadline, its first call stops, with or without a watchdog's coarse clock, where a call count could defer it.
+  /// A rare poller's check (once a page, the render workers' parent at 10 Hz) reads the exact clock even while a
+  /// watchdog keeps the coarse one: just past the deadline, before the watchdog's next publish, `check_timeout` (coarse)
+  /// still passes and `check_timeout_now` stops. Run here, it is the child (a watchdog of its own).
   #[test]
   fn check_timeout_now_stops_on_its_first_call_past_the_deadline() {
-    initialize_report();
-    let at = Instant::now() - Duration::from_millis(1);
-    CONVERSION_DEADLINE.with(|d| {
-      d.set(Some(ConversionDeadline {
-        at,
-        off_at_set: crate::watchdog::time_off_the_clock(),
-        coarse_ns: crate::watchdog::nanos_since_epoch(at),
-      }))
-    });
-    let stop = check_timeout_now().map_err(|e| format!("{e:?}"));
-    set_timeout(0);
+    const CHILD: &str = "LATEXML_CHECK_TIMEOUT_NOW_CHILD";
+    if std::env::var_os(CHILD).is_some() {
+      initialize_report();
+      let _watchdog = crate::watchdog::Watchdog::new(60);
+      let started = Instant::now();
+      while crate::watchdog::coarse_now_ns().is_none() {
+        assert!(started.elapsed() < Duration::from_secs(10), "no watchdog");
+        std::thread::sleep(Duration::from_millis(1));
+      }
+      // Set behind the watchdog's back (no wake at it); retried when a publish lands between, at most once a poll.
+      for _ in 0..20 {
+        let published = crate::watchdog::coarse_now_ns();
+        let at = Instant::now() + Duration::from_millis(1);
+        CONVERSION_DEADLINE.with(|d| {
+          d.set(Some(ConversionDeadline {
+            at,
+            off_at_set: crate::watchdog::time_off_the_clock(),
+            coarse_ns: crate::watchdog::nanos_since_epoch(at),
+          }))
+        });
+        std::thread::sleep(Duration::from_millis(5));
+        let coarse = check_timeout().map_err(|e| format!("{e:?}"));
+        let exact = check_timeout_now().map_err(|e| format!("{e:?}"));
+        set_timeout(0);
+        if crate::watchdog::coarse_now_ns() == published {
+          assert!(coarse.is_ok(), "the coarse check stopped early: {coarse:?}");
+          assert!(
+            exact
+              .as_ref()
+              .is_err_and(|e| e.contains("Conversion timed out")),
+            "{exact:?}"
+          );
+          eprintln!("checked: coarse passes, exact stops");
+          return;
+        }
+      }
+      panic!("the coarse clock moved under every try");
+    }
+    let out = std::process::Command::new(std::env::current_exe().unwrap())
+      .args([
+        "stomach::memory_cap_tests::check_timeout_now_stops_on_its_first_call_past_the_deadline",
+        "--exact",
+        "--nocapture",
+        "--test-threads=1",
+      ])
+      .env(CHILD, "1")
+      .output()
+      .unwrap();
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert_eq!(out.status.code(), Some(0), "{stderr}");
     assert!(
-      stop
-        .as_ref()
-        .is_err_and(|e| e.contains("Conversion timed out")),
-      "{stop:?}"
+      stderr.contains("checked: coarse passes, exact stops"),
+      "{stderr}"
     );
   }
 
