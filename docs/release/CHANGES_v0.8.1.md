@@ -9,6 +9,12 @@ top of its group.
 
 ### Unreleased
 
+  - **pgfmath's `reciprocal`, `sec`, `cosec` and `cot` divide by zero as pgf does.** A zero divisor gave the
+    port's epsilon quotient (clamped to 16383.99998); pgf divides with TeX's `\divide`, which leaves the
+    dividend, so `reciprocal(0)`, `cosec(0)` and `cot(0)` are 1, as pdflatex prints them, with the zero-divisor
+    Warning `divide` already gave. OXIDIZED_DESIGN_DIVERGENCES #259; guard
+    `perfect_kernel_batch56::pgfmath_division_by_zero_returns_the_dividend`.
+
   - **A QED symbol in math takes the text font (issue 1033).** amsthm's `\qedhere` in a display or alignment, and
     `\qed` in inline math, gave a math-italic ∎; amsthm sets the symbol in an `\hbox`, so it now takes the surrounding
     text font (upright in a proof, italic in a theorem) and stays the formula's trailing punctuation. The classes that

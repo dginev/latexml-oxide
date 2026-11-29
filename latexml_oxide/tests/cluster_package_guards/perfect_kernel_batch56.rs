@@ -8583,6 +8583,22 @@ fn pgfmath_division_by_zero_returns_the_dividend() {
   );
   // TeX gobbles the space after `\pgfmathresult`.
   assert!(xml.contains("A16.61B16C"), "{xml}");
+  // `reciprocal` divides `1pt` with `\divide` (pgfmathfunctions.trigonometric.code.tex:212-217), so a zero
+  // leaves 1; `cosec` is `reciprocal(sin)`, `cot` is `reciprocal(sin)` times `cos` (:209-238). pdflatex prints
+  // R1.0 C1.0 T1.0 Q1.0 (with its recoverable "Arithmetic overflow"); the epsilon divisor gave 16383.99998.
+  let tex = "\\documentclass{article}\n\\usepackage{tikz}\n\\begin{document}\n\
+               \\pgfmathparse{reciprocal(0)}R\\pgfmathresult;\\pgfmathparse{cosec(0)}C\\pgfmathresult;\
+               \\pgfmathparse{cot(0)}T\\pgfmathresult;\\pgfmathreciprocal{0}Q\\pgfmathresult;\n\\end{document}\n";
+  let (stderr, xml) = convert(tex, false);
+  assert_eq!(error_count(&stderr), 0, "{stderr}");
+  assert_eq!(
+    stderr
+      .matches("Warning:unexpected:<number> pgfmath: divisor should never be zero!")
+      .count(),
+    4,
+    "{stderr}"
+  );
+  assert!(xml.contains("R1.0;C1.0;T1.0;Q1.0;"), "{xml}");
   let tex = "\\documentclass{article}\n\\usepackage{tikz}\n\\usetikzlibrary{decorations}\n\
                \\pgfdeclaredecoration{cf loop}{initial}{\n\
                \\state{initial}[width=+0pt,next state=seg,persistent precomputation={\n\
