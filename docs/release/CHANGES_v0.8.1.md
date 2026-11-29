@@ -58,7 +58,8 @@ top of its group.
     Two per-thread counters that outlived a conversion now restart with each one, so a persistent worker
     (`cortex_worker`, the API's) matches the CLI: Content MathML's share ids on a formula with no ancestor id
     (`sh<n>`, now per document, as Perl's idcache probe) and the Rhai closure-macro names (`\CODE(n)`, a new
-    `latexml_contrib::reset_conversion_state` called at each session's start). Guards
+    `latexml_contrib::reset_conversion_state` called at each session's start); that reset also clears the minted
+    cache index, so a reused worker never reads entries of a `_minted/` directory pdflatex has since rewritten. Guards
     `api::tests::a_reused_worker_converts_as_a_fresh_one`, `api::tests::sequential_calls_reuse_their_workers`,
     `api::tests::a_panicked_worker_is_not_reused`, `api::tests::an_idle_worker_exits_after_the_timeout`,
     `api::tests::the_idle_workers_are_capped`, `api::tests::panicking_calls_do_not_grow_the_host`,
