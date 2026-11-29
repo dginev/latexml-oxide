@@ -137,3 +137,4 @@ equivalent of (source provenance, the schema documentation site).
 *Keep this index current when adding, renaming, merging or archiving a doc. The rules for what belongs where are
 in `CLAUDE.md` ("Rules for these docs"). Diagnostic snapshots (`*_TRIAGE`, `*_AUDIT`, `*_ANALYSIS`, …) carry a date
 in the filename; living worklists do not.*
+
