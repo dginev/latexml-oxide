@@ -272,8 +272,9 @@ jobs:
     env:
       CARGO_NET_GIT_FETCH_WITH_CLI: "true"
       RUST_BACKTRACE: "1"
-      # Miri ships with nightly only: this job alone runs a floating nightly, whatever the release pins.
-      RUSTUP_TOOLCHAIN: nightly
+      # Miri ships with nightly only: a release pinned on a nightly runs it on that nightly; otherwise (pull requests,
+      # `main`, a release on the pinned stable) it runs a floating nightly.
+      RUSTUP_TOOLCHAIN: ${{ contains(inputs.toolchain, 'nightly') && inputs.toolchain || 'nightly' }}
       CARGO_LOCKED: ${{ inputs.use_build_inputs && '1' || '0' }}
     steps:
       - uses: actions/checkout@v6
@@ -290,7 +291,7 @@ jobs:
             libxml2-dev libxml2-utils libxslt1-dev libkpathsea-dev libkpathsea6
       - uses: dtolnay/rust-toolchain@master
         with:
-          toolchain: nightly
+          toolchain: ${{ contains(inputs.toolchain, 'nightly') && inputs.toolchain || 'nightly' }}
           components: miri
       # Only `main` saves; see the lint job's rust-cache note.
       - uses: Swatinem/rust-cache@v2
@@ -367,8 +368,9 @@ jobs:
       CARGO_INCREMENTAL: "0"
       CARGO_NET_GIT_FETCH_WITH_CLI: "true"
       RUST_BACKTRACE: "1"
-      # `-Zsanitizer` is nightly-only: this job alone runs a floating nightly, whatever the release pins.
-      RUSTUP_TOOLCHAIN: nightly
+      # `-Zsanitizer` is nightly-only: a release pinned on a nightly runs it on that nightly; otherwise (pull requests,
+      # `main`, a release on the pinned stable) it runs a floating nightly.
+      RUSTUP_TOOLCHAIN: ${{ contains(inputs.toolchain, 'nightly') && inputs.toolchain || 'nightly' }}
       CARGO_LOCKED: ${{ inputs.use_build_inputs && '1' || '0' }}
     steps:
       - uses: actions/checkout@v6
@@ -393,7 +395,7 @@ jobs:
           # already install it; the asan job had been the lone omission.
       - uses: dtolnay/rust-toolchain@master
         with:
-          toolchain: nightly
+          toolchain: ${{ contains(inputs.toolchain, 'nightly') && inputs.toolchain || 'nightly' }}
       # Only `main` saves; see the lint job's rust-cache note.
       - uses: Swatinem/rust-cache@v2
         with:
@@ -643,11 +645,14 @@ jobs:
   # `nightly-lint` runs wherever `lint` does (every code PR): a nightly-only compile or lint break shows there.
   # `nightly-test` costs ≈ 230 runner-minutes, so it runs on pushes to `main`, weekly and on a manual run, not per
   # PR. Half the stable shards: the suite is the same code, so a nightly-only break shows on any shard.
-  # Neither is in `ci-success`'s `needs` on purpose: an upstream nightly regression must not block a merge.
+  # Neither is in `ci-success`'s `needs` on purpose: an upstream nightly regression must not block a merge (miri and
+  # the ASan job still do: they exist only on nightly).
   nightly-lint:
     name: nightly (clippy + rustdoc)
     needs: changes
-    if: needs.changes.outputs.not_docs == 'true'
+    # Not in a release's call (`inputs.full`): a called workflow fails when any job fails, so a floating nightly's
+    # break would stop the release from publishing.
+    if: needs.changes.outputs.not_docs == 'true' && !inputs.full
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
@@ -1066,7 +1071,7 @@ jobs:
           LATEXML_TEST_SKIP_LOG: ${{ github.workspace }}/target/test-skips.log
           # Only runs prebuilt binaries: the runner's stable cargo suffices, and
           # it keeps rustup from fetching rust-toolchain.toml's components
-          # (rustfmt/clippy/rust-src) in every shard. No test spawns cargo/rustc.
+          # (clippy/rust-src) in every shard. No test spawns cargo/rustc.
           RUSTUP_TOOLCHAIN: stable
         run: >-
           cargo nextest run --archive-file nextest-macos.tar.zst

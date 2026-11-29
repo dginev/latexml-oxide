@@ -23,15 +23,20 @@ top of its group.
     (`cargo +nightly nightly-build`, `nightly-test`, `nightly-clippy`, adding the parallel rustc frontend,
     `-Zunstable-options --jobs-frontend=8`) and gives the fastest local builds; formatting (`cargo +nightly fmt`), miri
     and the ASan job stay on nightly. CI runs on stable, plus nightly clippy and rustdoc per pull request and the
-    nightly test suite on `main`, weekly and on demand (the nightly jobs report and do not block a merge, so an upstream
-    nightly regression cannot stall a pull request); a release builds on the exact stable it resolves and records it
+    nightly test suite on `main`, weekly and on demand (`nightly-lint` and `nightly-test` report and do not block a merge or
+    a release; miri and the ASan job exist only on nightly and stay required, on a floating nightly as before, or on
+    the release's own nightly when it pins one); a release builds on the exact stable it resolves and records it
     in `BUILD-INPUTS` (or on the nightly the repository variable `RELEASE_TOOLCHAIN` names, with one frontend thread).
     Minimum supported Rust version (MSRV): 1.100 (stable); nightly also supported (`rust-version` in every crate).
     The nightly aliases work from any directory of the workspace; `tools/lint.sh` skips formatting visibly where no
     nightly rustfmt is installed (and fails under `LINT_STRICT`); `tools/check_rc_reuse.sh --resolve-nightly` stays
     beside `--resolve-stable [<X.Y.Z>]`. The out-of-memory line's debugger hint names `latexml_core::watchdog::alloc_failed`, the frame every allocation
-    failure passes. No output change. Guards `unsafe_sites_ratchet::unsafe_sites_only_fall`,
-    `cortex_worker_exit_reports::an_allocation_past_rlimit_as_is_reported_as_fatal_oom`; `tools/release_alloc_check.sh`
+    failure passes. For embedders of `latexml_core`: `GULLET` and `STOMACH` are reached through `gullet_root()` and
+    `stomach_root()`, and `REPORT`, `MODEL` and the `TOKEN_*` constants are `ThreadRoot` handles that deref to this
+    thread's value; `rust-toolchain.toml` lists no rustfmt (formatting is `cargo +nightly fmt` only). No output
+    change. Guards `unsafe_sites_ratchet::unsafe_sites_only_fall`,
+    `cortex_worker_exit_reports::an_allocation_past_rlimit_as_is_reported_as_fatal_oom`,
+    `cortex_worker_exit_reports::an_allocation_past_rlimit_as_exits_137_through_the_hook`; `tools/release_alloc_check.sh`
     checks each shipped Linux binary is a PIE with full RELRO and direct calls.
 
   - **A choice key no longer leaks its choice strings.** xkeyval choice keys (`\define@choicekey`) and Rhai

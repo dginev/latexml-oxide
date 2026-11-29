@@ -459,10 +459,10 @@ pub fn reset() {
 #[cfg(test)]
 pub(crate) fn buffer_len() -> usize { BUFFER_LEN.get() }
 
-/// Eagerly initialize this thread's per-thread `ARENA` LazyLock.
+/// Eagerly initialize this thread's per-thread `ARENA` root.
 ///
 /// `ARENA` is the *leaf* of the engine's thread-local dependency graph:
-/// every other root's `LazyLock` initializer interns symbols via [`pin`], so it
+/// every other root's initializer interns symbols via [`pin`], so it
 /// reaches into `ARENA`. Calling this at conversion entry (see
 /// `Core::new`), before any other root is touched, guarantees those later
 /// initializers find a fully-constructed `ARENA` instead of triggering its

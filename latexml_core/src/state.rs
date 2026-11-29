@@ -660,7 +660,7 @@ fn state_root() -> RefCell<State> = RefCell::new(State::new(StateOptions {
 
 /// Eagerly initialize this thread's `STD_STATE`/`STY_STATE` catcode-regime
 /// templates. They are accessed mid-conversion on catcode switches
-/// (`\makeatletter`, verbatim, …); each one's `LazyLock` initializer runs
+/// (`\makeatletter`, verbatim, …); each one's initializer runs
 /// `State::new`, which interns via the arena. Forcing them at conversion
 /// entry — AFTER [`arena::force_init`](crate::common::arena::force_init) —
 /// keeps them from initializing re-entrantly mid-expansion, the macOS

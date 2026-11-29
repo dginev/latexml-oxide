@@ -353,13 +353,13 @@ impl Core {
   pub fn new(options: CoreOptions) -> Self {
     // Eagerly initialize the engine's per-thread roots, LEAVES-FIRST,
     // on THIS thread before any of them is touched re-entrantly. ARENA is the
-    // universal leaf (every root's LazyLock initializer interns via arena::pin);
+    // universal leaf (every root's initializer interns via arena::pin);
     // the token constants, MODEL, the gullet roots and the STD/STY catcode
     // templates all reach into ARENA (and the gullet/template roots build
     // tokens). Forcing them in dependency order up front — before
     // `set_stomach`/`set_state` below trigger their own initializers, and
     // before expansion lazily touches the gullet/catcode roots mid-run —
-    // guarantees no root's `LazyLock` init ever runs another root's init
+    // guarantees no root's init (`thread_root!`/`thread_static!`) ever runs another root's init
     // *re-entrantly*. That cross-root-during-init pattern is
     // benign on Linux/ELF TLS but is the documented macOS hazard
     // (rust-lang/rust#29594) behind the macOS worker-thread memory

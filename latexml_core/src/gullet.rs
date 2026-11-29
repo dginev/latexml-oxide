@@ -4097,8 +4097,10 @@ fn read_cs_name_inner(quiet: bool) -> Result<Token> {
 }
 
 thread_local! {
-  /// The buffer [`read_cs_name_inner`] spells a name in, kept across `\csname`s.
-  static CS_NAME_BUFFER: Cell<String> = const { Cell::new(String::new()) };
+  /// The buffer [`read_cs_name_inner`] spells a name in, kept across `\csname`s. `ManuallyDrop`: no TLS
+  /// destructor to register or check on this hot path; the buffer goes with the thread, as the roots do.
+  static CS_NAME_BUFFER: std::mem::ManuallyDrop<Cell<String>> =
+    const { std::mem::ManuallyDrop::new(Cell::new(String::new())) };
 }
 
 /// reads and discards tokens, until it encounters a conditional, if any.

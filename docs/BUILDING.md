@@ -5,7 +5,7 @@
 ## Build from source
 
 **1. Prerequisites.** Rust via [rustup](https://rustup.rs): its default stable is enough — the checked-in
-`rust-toolchain.toml` pins the exact stable (with rustfmt and clippy), which rustup installs by itself on the first
+`rust-toolchain.toml` pins the exact stable (with clippy; formatting is `cargo +nightly fmt` only), which rustup installs by itself on the first
 `cargo` command; nightly works too, see [Toolchains](#toolchains-stable-and-nightly). Minimum supported Rust version (MSRV): 1.100 (stable); nightly also supported. Plus libxml2, libxslt
 and a TeX Live installation:
 
@@ -74,7 +74,8 @@ also validate the `.epub` they write; without it they print `SKIP epubcheck …`
 
 latexml-oxide builds, lints and tests on both stable and nightly Rust; both are maintained (DG 2026-11-29, D-34).
 Minimum supported Rust version (MSRV): 1.100 (stable); nightly also supported. The MSRV is the stable `rust-toolchain.toml` pins (`rust-version` in the workspace `Cargo.toml`, inherited
-by every crate): a pin bump (below) raises both in the same PR, so the declared minimum is always a tested one.
+by every crate) at minor-release precision: CI tests the pinned patch release (1.100.1), and a pin bump (below) raises
+both in the same PR, so the declared minor release is always a tested one.
 
 **Which to use.** Measured 2026-11-29 (stable 1.100.1, nightly 1.102; numbers for that day, not a promise):
 * the shipped `maxperf` binary is built on **stable**, and is as fast or faster than the nightly one (≈ 5 % fewer

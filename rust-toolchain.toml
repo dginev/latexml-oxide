@@ -20,4 +20,6 @@
 # stable release regresses fat-LTO RSS, keep the last good version here and reopen #512.
 [toolchain]
 channel = "1.100.1"
-components = ["rustfmt", "clippy", "rust-src"]
+# No `rustfmt` here: formatting runs only as `cargo +nightly fmt` (above), so a plain `cargo fmt` fails loudly instead of
+# reformatting the tree without rustfmt.toml's nightly-only options.
+components = ["clippy", "rust-src"]

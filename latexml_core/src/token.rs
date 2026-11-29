@@ -542,7 +542,7 @@ thread_static! {
 }
 
 /// Eagerly initialize this thread's pre-built per-thread token
-/// constants. Each one's `LazyLock` initializer interns its control-sequence
+/// constants. Each one's initializer interns its control-sequence
 /// name via `arena::pin_static`, so they must be forced AFTER
 /// [`arena::force_init`](crate::common::arena::force_init) and before any
 /// code accesses them during another root's initialization — otherwise the

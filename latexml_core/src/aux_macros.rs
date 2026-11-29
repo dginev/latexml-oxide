@@ -169,6 +169,8 @@ macro_rules! thread_root {
       #[inline(never)]
       fn init() -> &'static $ty {
         let root: &'static $ty = Box::leak(Box::new($init));
+        // An initializer that reaches its own root would build a second value here and lose one.
+        debug_assert!(SLOT.get().is_none(), "a thread root's initializer re-entered its own root");
         SLOT.set(Some(root));
         root
       }
@@ -206,6 +208,8 @@ macro_rules! thread_static {
         #[inline(never)]
         fn init() -> &'static $ty {
           let root: &'static $ty = Box::leak(Box::new($init));
+          // An initializer that reaches its own root would build a second value here and lose one.
+          debug_assert!(SLOT.get().is_none(), "a thread root's initializer re-entered its own root");
           SLOT.set(Some(root));
           root
         }

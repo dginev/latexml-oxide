@@ -85,10 +85,10 @@ pub fn initialize_model() {
   *global_model = Model::new();
 }
 
-/// Eagerly initialize this thread's per-thread `MODEL` LazyLock.
+/// Eagerly initialize this thread's per-thread `MODEL` root.
 ///
 /// `Model::new()` interns the `xml` namespace prefix/URI via `arena::pin`,
-/// so its `LazyLock` initializer reaches into the `ARENA` thread-local. Forcing
+/// so its initializer reaches into the `ARENA` thread-local. Forcing
 /// it at conversion entry — *after* [`arena::force_init`](crate::common::arena::force_init)
 /// and before `STATE`/`STOMACH` are built — keeps that init from running
 /// re-entrantly from within another root's initialization, the macOS
