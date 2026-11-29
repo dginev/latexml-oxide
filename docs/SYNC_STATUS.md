@@ -94,7 +94,9 @@ Rules that keep this file honest and mergeable:
 - **The BM Q&A rows** (QA01-QA93, `~/data/pk_agents/main/bruce_qa/ACTIONS.md`, which keeps each row's text and evidence; status and rank live here) are all catalogued: the open ones are the QA lines below (QA60 site 8 as SR4/SR5, QA27 within CSS, QA75's rest as QA75 and QA75M); their pre-merge work done (QA41 → RV1 and PSF1, QA46/QA47 → QA47A, QA60 site 2 → TP3, QA75's short look, the eight upstream patches QA08, QA35, QA36, QA39, QA50, QA56, QA62 and the Perl sides of QA30 and QA45 — submitted as QA80; QA92 awaits QA02's rest); not listed — 28 done (QA01, QA02, QA03, QA07, QA09, QA10, QA12, QA13, QA18, QA25, QA30, QA31, QA33, QA34, QA40, QA42, QA45, QA54, QA55, QA59, QA67, QA70, QA71, QA82, QA83, QA87, QA89, QA93) and 10 that need no work (QA04, QA16, QA21, QA38, QA49, QA65, QA68, QA72, QA74, QA78: confirmed or noted).
 - **Detail per row:** the batch reports in `~/data/pk_agents/main/agent_reports/`, the BM Q&A rows in the Q&A tracker, each deferred finding's `_red.tex` (`moves:` names its row), the moved SYNC rows' detail in [`perfect_kernel/OPEN_ROWS.md`](perfect_kernel/OPEN_ROWS.md) "Post-merge rows moved from SYNC_STATUS (SYNC3)" under the same id. DG's pragmatic bar (2026-11-12) still sorts new findings: regressions and high-frequency / high-impact gaps first, new edge cases into this list.
 
-  **The worklist** (520 items on 2026-11-28 with THMTOOLSSIBLING (519 before), after `int/towards_v0_8_1` merged into `main` (517, weight 1085), the tidy-up that lifted six done or folded rows and added AR5IVOPEN (512, weight 1079), and the W1 rows — QEDSYMBOL, SPLITFROMID, INSERTXML-QNAME, INSERTXML-BLOCK, TITLEFMTNORMALFONT, WINCI-LABEL, and REGTAIL back from LONG_TAIL: 520 open, weight 1095, 36 without a weight; 41 rows carry weight 2 — counted as the `  - ID` bullets from here to "Silent-loss inventory", a trailing `; N` the weight; the arXiv long tail — items under 200 articles or synthetic-only — is in [`LONG_TAIL.md`](LONG_TAIL.md), v0.8.2+; id — task; weight — easy 1, medium 3, hard 5):
+  **The worklist** (525 items on 2026-11-28 after the W1 landings: NATBIBPOSTNOTE, LONGNAMESFIRST and COPYREQUIREPKG added, the review residuals THMTOOLSSIBLING, APACITEBCAY, TABBINGKILL and AMSPPTCLASSPI kept here (a diagnostic regression, two silent losses, a reach not censused), TP2 moved to LONG_TAIL (DG) (520 before); after `int/towards_v0_8_1` merged into `main` (517, weight 1085), the tidy-up that lifted six done or folded rows and added AR5IVOPEN (512, weight 1079), and the W1 rows — QEDSYMBOL, SPLITFROMID, INSERTXML-QNAME, INSERTXML-BLOCK, TITLEFMTNORMALFONT, WINCI-LABEL, and REGTAIL back from LONG_TAIL: 525 open, weight 1102, 36 without a weight; 41 rows carry weight 2 — counted as the `  - ID` bullets from here to "Silent-loss inventory", a trailing `; N` the weight; the arXiv long tail — items under 200 articles or synthetic-only — is in [`LONG_TAIL.md`](LONG_TAIL.md), v0.8.2+; residual rule (DG 2026-11-28): a review residual under ~200 articles or
+  synthetic-only goes straight to LONG_TAIL.md, while row R keeps at any reach ar5iv open issues, regressions, silent losses and
+  approach-breakers, user issues, and security, crash, performance and infrastructure items; id — task; weight — easy 1, medium 3, hard 5):
 
 
   - ODR6 — OD ruling 12 (recorded in OD #449): `dump_reader.rs`'s "add-only" docstrings (:365, :574) corrected, then a removal trial of the skip lists against CLAUDE.md rule 2; 1
@@ -126,8 +128,9 @@ Rules that keep this file honest and mergeable:
     delimited (2-3, MED, needs a design for hidden text across cells); SHARED: PiCTeX `\put` ` at ` (7),
     `\endcaption` (3), nath ` \@nil` (3); FAITHFUL: plain `\\#1pt` stubs (7), old ebproof copies on a removed
     `\__int_value:w` (6+1); amsppt `\endtopmatter` is `\outer` (amsppt.sty:515, TeX §336; HARD: hep-th9210069,
-    hep-th9310045, math9504204, nlin0306053); Perl recovers where we Fatal: 2501.11844, 2607.19246, astro-ph0012068,
-    math0312174. EOFBIND REDs: `noskipsec_reset_by_document_red`, `multicols_col_number_red`, amstex midspace,
+    hep-th9310045, math9504204, nlin0306053); none of the four papers once listed as Perl-recovers-where-we-Fatal Fatals on main any more (2026-11-28):
+    2607.19246 0/0 with more words than Perl, astro-ph0012068 SHARED (1 Error, Perl 4), 2501.11844 fixed by IEEEAPPX
+    (PR #1045), math0312174 fixed by AMSPPTMAT (PR #1046; its 9 `\enddiagram` Errors are SHARED). EOFBIND REDs: `noskipsec_reset_by_document_red`, `multicols_col_number_red`, amstex midspace,
     `jmlr_braced_addr_marks_shared_red` (2409.18592: Zöllner's FZI), jmlr marks leak; 3
   - LTERRSEV — longtable's `\LT@err` is an Info (`longtable_sty.rs:27`) for EVERY caller, where longtable.sty:47 errs;
     a Warning or Error would be false today: revtex4-2 `twocolumn` swaps in its own `\longtable@new` and pdflatex prints
@@ -169,7 +172,6 @@ Rules that keep this file honest and mergeable:
   - SMB3 — Separator meaning B3: emitter `before` from the ink; 3
   - SR2 — SR2: a marked net note on the author block keeps its marks/markup or routes to the authors (SR1b open a; 2405.12817; pre-existing); 3
   - SR3 — SR3: the block note keeps _net on the creator route (floor + Warning; SR1 open c); 1
-  - TP2 — TP2: title_and for pasj00/interact/l_aa/jmlr; Reach (census 2026-11-24): 36/30k ≈ 3348 papers; 3
   - ARAB — \arabic etc. on an undefined counter (DG ruling); 1
   - FOC1 — FOC1: 0-wide foreignObject (\rlap in a node) browser render check; CSS nowrap if text breaks (DTL1a Q7); 1
   - RAWS — On-disk raw-class dependency-scan RED; 1
@@ -1406,12 +1408,14 @@ Rules that keep this file honest and mergeable:
     unverified: ACL/COLM parenthetical citations rendering bare, 1908.05686 losing 36 % of its words at 0 errors, empty
     `{forest}`/`tcolorbox` figures (`/home/deyan/data/ar5iv_triage/master_open_witnesses.tsv`). Batch 2 (2026-11-26,
     Gemini `GN_AR5IVBUGS2_2026-11-26.md`, anchors checked): (g) #220 PDF/EPS `trim`+`clip` crop scale — FIXED by GFXTRIM;
-    (h) #127 1607.06945: sigsam's `\renewcommand\abstractname{\large\bfseries Abstract\vspace*{6pt}}` prints
+    (h) DONE on main (OD #1170: a frontmatter name's `\vspace` is nothing, its `\hskip` its spaces; 1607.06945 prints
+    "Abstract"; main-binary probe 2026-11-28) — was: #127 1607.06945: sigsam's `\renewcommand\abstractname{\large\bfseries Abstract\vspace*{6pt}}` prints
     `Abstract\vskip6.0pt` (SHARED with Perl; ~930 papers): `queue_digest.rs:976,986` digest the name to text, so the glue
     reverts — skip glue/kern whatsits, keep `TBox` text and the no-break space (OD #121); (i) DONE by DINGBAT on int (ark/dingbat maps; a family no map reaches is a Warning, OD #645) — was: #408 2303.10475: dingbat.sty's
     `\checkmark` = `\dingbat@sym{'104}` in a U-encoded font with no fontmap → a silent "D" (Rust-only silent wrong glyph,
     ~279 papers; Perl has no dingbat binding and errs): `ark`/`dingbat` fontmaps like `ding_fontmap.rs`, and an unmapped
-    U-encoded family a Warning rather than `Info:unexpected` (`sect13.rs` ~:2616-2626; A/B the noise first); (j) #419
+    U-encoded family a Warning rather than `Info:unexpected` (`sect13.rs` ~:2616-2626; A/B the noise first); (j) → GLSPOSTDOT
+    (branch `fix-glossaries-postdot`, in review 2026-11-28; OD #1180 reserved) — #419
     2311.07621: glossaries' `\glspostdescription` period is never printed (SHARED, Perl's binding omits it; ~465 papers): print
     it from `glossaries_sty.rs` `\lx@printglossary` (~:418), honouring `nopostdot` and `\nopostdesc` (a surpass → OD); 5
   - AR5IVOPEN — (DG 2026-11-28: every open dginev/ar5iv issue is in v0.8.1 scope) 378 open on 2026-11-28; on main
@@ -1423,7 +1427,12 @@ Rules that keep this file honest and mergeable:
     `\GenericError`; a `\relax`/`\endcsname` storm); `\noalign` in display math → Stomach recursion Fatal; `\medbullet`/`\medcirc`;
     threeparttable `\par`; listofitems (365 Errors); quantikz pgf; one undefined macro each (polytable `\@Thm`, changes
     `\setremarkmarkup`, picins `\parpic`, `\Citet`, `\Cref`, `\printindex`); ctex `fandol`; packaging (2); a ConTeXt source (out of
-    scope). Closing: audit each complaint on main's output, close per batch with DG's approval once the deploy makes it live
+    scope). E2 classification (2026-11-28): the 6 `_`-in-text papers — 2201.03916 → THEAPA (theapa `\cite<…>`, in review),
+    2311.06609 → TABBINGA (tabbing `\@tabcr`/`\a`, PR #1047; KPE #1355 reserved), 1308.2118 SHARED with Perl (an `\item[\gamma_n(L)]` label
+    re-digested in text for `typerefnum`), 2203.10632 SHARED with pdflatex (TL 2025 quantikz 2 sets `\meter{$k_0$}` in math),
+    2604.16007 SHARED with Perl and DG decision #9 (its own acmart.cls v2.14 adds `\RequirePackage{cleveref}`; the binding wins
+    over a copy), math0608040 → LONG_TAIL MULTIND; others — 2211.11671 SHARED with Perl, math9902004 SHARED with pdflatex
+    (KPE #993), 2312.11805 SHARED with Perl (KPE #1357), 1007.1727 → PICCAP (third round, DG 2026-11-28). Closing: audit each complaint on main's output, close per batch with DG's approval once the deploy makes it live
     (the batch 1/2 procedure); site/feature requests are DG's product calls in the ar5iv repository; 5
   - GFXTRIM-RESIDUAL — after GFXTRIM (OD #337): `.postscript` still has no type properties (`graphics.rs` ~:374, and the
     density reader's own extension list ~:2182, while ~:430 accepts it), so it is cropped at 72 dpi and a byte-identical
@@ -1955,8 +1964,12 @@ Rules that keep this file honest and mergeable:
     `perf record -e branches:u` + `perf diff` by symbol on a `--profile bench` build; 3
   - CHECKTIMEOUT-CLOCK — `stomach::check_timeout` (stomach.rs ~:496) calls `conversion_deadline_passed()` →
     `Instant::now()` (`__vdso_clock_gettime`) on every call, 1.26 % of instructions on pst-calendar-doc (Gemini Neon,
-    `perf record`); as in 0.8.0. Gate it behind the existing 1024-call tick (the RSS check's cadence), keeping the
-    timeout's granularity well under a second; 1
+    `perf record`); as in 0.8.0. A blanket 1024-call gate is wrong: `render_workers.rs:598, 686` and `post.rs:607, 1179, 1740`
+    poll `check_timeout()` at 10 Hz or once per page (Gemini CHECKTIMEOUT.1, verified). Design: a watchdog-maintained coarse
+    clock (`AtomicU64`, updated by `Watchdog::run`'s 100 ms tick) read with one Relaxed load while a watchdog runs, the exact
+    `deadline_passed` only once it reads past the deadline (keeps `off_the_clock`); with no watchdog the tick-gated
+    `Instant::now()` plus an ungated `check_timeout_now()` at the five cold sites; no new `unsafe`; closes on an
+    `instructions:u` drop, byte-identical A/B and a 10 Hz render-worker stop guard; 1
   - QEDSYMBOL — (issue 1033's writer, 2026-11-28) amsthm ignores an author's `\renewcommand{\qedsymbol}{…}`: ∎ is printed where
     pdflatex prints ■ or "QED"; Perl the same (`amsthm.sty.ltxml:132` `\let`s `\qedsymbol` to `\qed`). 781 of a 30k sample mention
     `\qedsymbol` (a mention, not necessarily a redefinition — count redefinitions before ranking). Repro
@@ -1980,11 +1993,10 @@ Rules that keep this file honest and mergeable:
     the `ci:windows` label does nothing on a PR that touches no listed file; and adding an unrelated label re-runs (and cancels) a
     matching PR's Windows run. Run the label path from its own trigger, and key the concurrency group so a label event cannot
     cancel a run in flight; 1
-  - REGTAIL — (REGTAILD landed 2026-11-28 on branch `fix-regtaild`: amsthm's `[\relax]` parent counter names no counter —
+  - REGTAIL — (REGTAILD landed 2026-11-28, PR #1044 `99fc7b7092d`: amsthm's `[\relax]` parent counter names no counter —
     2208.14960 E 902 → 0, 2309.00854, 2409.18804; sidecap's floats are the kernel's — 2006.04669, 1510.03282, 1511.05217,
     2202.13838; mathtools' paired delimiters are robust — 2408.12455, 24 → 0; OD #1156, KPE #1328/#1354.) (back from LONG_TAIL 2026-11-28, v0.8.1 plan group A/E: 190 of the 60k sandbox still err, ≈9k if scaled to the corpus
-    (a Gemini estimate; the sandbox is recent months only and the 190 spread over ~45 classes); 12 Fatal as of run 399; parked `pk/REGTAILD` holds
-    amsthm's `[\relax]` parent counter, sidecap's `SCfigure` and mathtools' robust paired delimiters) the v0.8.0 regression check's
+    (a Gemini estimate; the sandbox is recent months only and the 190 spread over ~45 classes); 12 Fatal as of run 399) the v0.8.0 regression check's
     residue after REGFIX M-U (int/regfix6; run 372 → 399, tier 2): of the 497
     papers clean on run 372, 192 still err (343 before that round, 0 newly erring, 12 Fatal), ~45 classes of 2-9:
     `unexpected:\endgroup` 9 (2110.03080, 1907.13475, 2502.02871), `expected:<dimen>` 7 (xy `\ar` labels, 1504.04186,
@@ -2007,11 +2019,30 @@ Rules that keep this file honest and mergeable:
     kluwer's typo'd `\bibitem[\protect\citeauthoryear…]` runs natbib's
     `#3(@)(@)\@nil` to EOF (astro-ph0012068, `kluwer_cls.rs:138`), 1507.00508 (`\let\OLDsection*\section*`; HARD),
     2209.13209 (6 GB pushback after nameref redeclares `\Ref`; likely legacy-TL); 5
-  - THMTOOLSSIBLING — (REGTAILD review) a theorem counter thmtools cannot find is a Warning where TeX errs: amsthm + thmtools
+  - THMTOOLSSIBLING — (REGTAILD review; row R: a diagnostic regression — an Error became a Warning where pdflatex errs) a theorem counter thmtools cannot find is a Warning where TeX errs: amsthm + thmtools
     `\declaretheorem[sibling=\relax]{theorem}` gives 0 Errors, 1 Warning and "Theorem 1" (main before REGTAILD: 1 Error); pdflatex
     107 `!` (aliasctr `\@nocounterr`); a robust `sibling=\mythm` the same, and the Warning stringifies the name (`\protectlemma`);
     the Warning is `thmtools_sty.rs` ~:84-91's choice (witness 2107.02579). A robust `numberwithin=\mysec` hides pdflatex's 1 error
     likewise (the number matches). Probes `scratch_revregtaild/r1/p/` c12, t6, t1; no corpus witness; 1
+  - APACITEBCAY — (THEAPA reviews; row R: a silent loss, 0 Warnings) an old apacite `.bbl` (`\BCAY` labels, the 1994 apacite.sty:130-134 caches the year) loses the
+    year at citations: "(Bond & DePaulo, )" (1407.4240); fix by reading `\BCAY` without THEAPA's flag, a KPE for Perl's bare
+    label, repin `batch56::apacite_old_bbl_keeps_its_declared_italics`; 0 of 15k sampled papers pair apacite with `\BCAY`; 1
+  - TABBINGKILL — (TABBINGA reviews; row R: a silent loss, Perl-shared: latex_constructs.pool.ltxml:3575, ours `mod.rs` ~:8730) `\kill`, `\pushtabs`, `\poptabs` are global `\DeclareRobustCommand`s in latex.ltx
+    (:16532-16547) that `\tabbing` never rebinds, but `tabbing_bindings` rebinds them, overriding an author's redefinition
+    (`\renewcommand\kill{K}` loses "a b K" silently); 30k census: one `\kill` redefinition, none with tabbing; needs a saved kernel
+    copy to compare against; RED repro lands with TABBINGA; 1
+  - AMSPPTCLASSPI — (AMSPPTMAT review; row R: reach unknown — of the 5,200 amsppt papers (CorTeX) at least 2,602 name `\documentstyle` (those that also use the matrix family), the class route's share not censused; the PI is invisible in HTML) `\documentstyle{amsppt}` alone (the class route; `tex_job.rs` ~:210-216 returns `Tokens!()`)
+    emits no `<?latexml class="amsppt" amstex="true"?>` where Perl does (TeX.pool.ltxml:60-65); now cheap since AmSTeX's
+    `\documentstyle` survives the pool load (OD #1179); 1
+  - NATBIBPOSTNOTE — (THEAPA review, 2026-11-28) natbib textual citations repeat a post-note on every key: `\citet[p.~5]{a,b}` →
+    "Smith et al. (2001, p. 5); Roe (1999, p. 5)" where pdflatex prints "Smith et al. (2001); Roe (1999, p. 5)"; Perl the same
+    (KPE #1358); theapa's `\citeA[q]{a,b}` inherits it; census the shape before ranking; 1
+  - LONGNAMESFIRST — (THEAPA review) natbib's `longnamesfirst` is a no-op (`natbib_sty.rs` :614): the first citation of a key
+    should print the full author list (fixes theapa's first-cite full names, apacite and natbib together); census first; 3
+  - COPYREQUIREPKG — (E2, 2604.16007; DG decision #9 pending) a shipped class copy that adds a `\RequirePackage` beyond what our
+    binding loads (acmart.cls v2.14:673 `\RequirePackage{cleveref}`) loses it, since the binding wins over the copy
+    (FIDELITY_CHARTER:283-288): `\Cref` undefined, 57 Errors (Perl 94, the same cause), pdflatex clean; recommendation: honour a
+    copy's extra `\RequirePackage` lines as part of the copy-routing design (COPYTHENREAL), not per class; 3
 
 ---
 
