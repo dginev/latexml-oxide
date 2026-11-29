@@ -155,17 +155,20 @@ pub(super) fn wire_macro_i(
   opts: Option<Map>,
 ) -> Result<()> {
   let cs_name = cs.to_string();
+  // Expandable.pm:29-36: a string is packed and a Token wrapped, both unchecked; only a Tokens body is
+  // balance-checked (and packed unless `nopackParameters`).
+  let mut unchecked = false;
   let body = if let Some(fp) = body.clone().try_cast::<FnPtr>() {
     ExpansionBody::Closure(macro_closure(engine, ast, cs_name.clone(), fp))
   } else if body.is_unit() {
     ExpansionBody::Tokens(Tokens::default())
   } else if body.is_string() {
-    ExpansionBody::Tokens(mouth::tokenize_internal(TeXString::assembled(
-      body.into_string().unwrap_or_default(),
-    )))
+    unchecked = true;
+    string_expansion(&body.into_string().unwrap_or_default())?
   } else if let Some(t) = body.clone().try_cast::<Tokens>() {
     ExpansionBody::Tokens(t)
   } else if let Some(t) = body.clone().try_cast::<Token>() {
+    unchecked = true;
     ExpansionBody::Tokens(Tokens::new(vec![t]))
   } else {
     return Err(Error::from(format!(
@@ -173,9 +176,12 @@ pub(super) fn wire_macro_i(
       type_label(&body)
     )));
   };
-  let options = opts
+  let mut options = opts
     .map(|o| expandable_options_from_map(&cs_name, o))
     .transpose()?;
+  if unchecked {
+    options = Some(string_expansion_options(options.unwrap_or_default()));
+  }
   def_macro(cs, paramlist, body, options)?;
   Ok(())
 }
@@ -205,9 +211,10 @@ fn string_expansion(body: &str) -> Result<ExpansionBody> {
   ))
 }
 
-/// The options for a [`string_expansion`]: already packed, so `Expandable::new`
-/// neither packs again nor applies the Tokens body's balance check. Perl's string
-/// branch packs whatever `nopackParameters` says, so the flag is set either way.
+/// The options for a [`string_expansion`] (or a single-Token body, which Perl wraps
+/// unchecked and unpacked): already packed, so `Expandable::new` neither packs again nor
+/// applies the Tokens body's balance check. Perl's string branch packs whatever
+/// `nopackParameters` says, so the flag is set either way.
 fn string_expansion_options(mut options: ExpandableOptions) -> ExpandableOptions {
   options.nopack_parameters = true;
   options
@@ -1420,13 +1427,12 @@ pub(super) fn wire_option(
 /// `@declaredoptions` and define `\ds@<opt>` (`\default@ds` for an empty name)
 /// as a plain token-expansion macro (NOT a Rhai closure).
 pub(super) fn wire_option_string(opt: &str, body: &str) -> Result<()> {
+  // Perl's `DeclareOption` hands a string to `DefMacroI` (Package.pm:2427-2428): packed, unchecked.
   def_macro(
     declare_option_cs(opt)?,
     None,
-    ExpansionBody::Tokens(mouth::tokenize_internal(TeXString::assembled(
-      body.to_string(),
-    ))),
-    None,
+    string_expansion(body)?,
+    Some(string_expansion_options(ExpandableOptions::default())),
   )?;
   Ok(())
 }
