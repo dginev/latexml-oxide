@@ -12,9 +12,9 @@ top of its group.
   - **The timeout check reads no clock on its hot path.** `stomach::check_timeout` read `Instant::now` (a vDSO
     `clock_gettime`) on every call. A running watchdog now keeps a coarse clock, published at its 100 ms poll and as
     the cooperative deadline passes, so the check is one atomic load and still fires before the watchdog's breach of
-    the same deadline. Without a watchdog (the LSP server's in-process path, tests, embedders) the exact clock is read
-    every 1024 calls; the five callers that poll rarely (post-processing's per-page checks, the render workers' 10 Hz
-    wait) read it on every call (`check_timeout_now`). Output byte-identical; user instructions −0.58 % on
+    the same deadline. Without a watchdog (the LSP server's in-process path, tests, embedders) it reads the exact clock
+    on every call, as before; the five callers that poll rarely (post-processing's per-page checks, the render workers'
+    10 Hz wait) read the exact clock even under a watchdog (`check_timeout_now`). Output byte-identical; user instructions −0.58 % on
     pst-calendar-doc, −0.25 to −0.36 % on three arXiv papers. Guards
     `watchdog::tests::the_cooperative_check_fires_on_the_watchdog_clock`,
     `stomach::memory_cap_tests::check_timeout_now_stops_on_its_first_call_past_the_deadline`.

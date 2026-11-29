@@ -489,7 +489,7 @@ pub fn resolve_rss_cap() -> Option<u64> {
 /// Check if conversion has timed out. Returns Err if deadline exceeded.
 ///
 /// The deadline is read on the watchdog's coarse clock (one atomic load) while a watchdog runs, else on the exact
-/// clock every 1024 calls; a caller that polls rarely uses [`check_timeout_now`].
+/// clock; a caller that polls rarely uses [`check_timeout_now`].
 ///
 /// Also samples RSS via /proc/self/status every ~1024 calls and raises
 /// `Fatal:oom:memory_budget` if the process is approaching the worker
@@ -501,8 +501,8 @@ pub fn resolve_rss_cap() -> Option<u64> {
 /// gives us a clean diagnostic and a unwound stack via `fatal!`.
 pub fn check_timeout() -> Result<()> { check_timeout_on(false) }
 
-/// [`check_timeout`] reading the deadline on the exact clock, for a caller that polls rarely (once a page, the render
-/// workers' parent at 10 Hz), where a 1024-call gate could defer it without bound.
+/// [`check_timeout`] reading the deadline on the exact clock even while a watchdog runs, for a caller that polls rarely
+/// (once a page, the render workers' parent at 10 Hz) and so should not wait for the watchdog's next 100 ms publish.
 pub fn check_timeout_now() -> Result<()> { check_timeout_on(true) }
 
 fn check_timeout_on(exact: bool) -> Result<()> {
@@ -536,8 +536,9 @@ fn check_timeout_on(exact: bool) -> Result<()> {
   });
   let passed = match crate::watchdog::coarse_now_ns() {
     Some(coarse_now) if !exact => deadline_passed_on(Some(coarse_now)),
-    // No watchdog keeps the coarse clock: `Instant::now` (a vDSO call) every 1024 calls.
-    _ => (exact || tick & 0x3FF == 0) && deadline_passed_on(None),
+    // No watchdog keeps the coarse clock (the LSP server's in-process path, tests, embedders): the exact clock on
+    // every call, as before — a gate here could defer the deadline by that many slow steps.
+    _ => deadline_passed_on(None),
   };
   if passed {
     fatal!(Timeout, Convert, "Conversion timed out!");
