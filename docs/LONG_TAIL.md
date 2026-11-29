@@ -587,7 +587,7 @@ bullets below; moved from row R by DG's ruling of 2026-11-23, in row R's order):
   - AMSTEXHATWARN — (AMSPPTMAT review) under `\input amstex` + amsppt, `\hat\bold x` gives a false "where TeX errs" Warning
     (`amsmath_sty.rs` ~:2765 ignores `lx@amstex@format`; AMS-TeX's `\hat` is an argument-less `\mathaccent`, amstex.tex:1533;
     pdftex 0 `!`, Perl W=0); the reading is right; 2 of 80 papers (popAMSPPTMATnp: a seeded 80 of the 2,602 amsppt papers that name
-    `\documentstyle`, AMSPPTMAT's A/B; 0709.1460, alg-geom9604016); 1
+    `\documentstyle` and use the matrix family, AMSPPTMAT's A/B; 0709.1460, alg-geom9604016); 1
   - IEEEAPPXSPLIT — (IEEEAPPX review, pre-existing) `\appendix{` then `\section{Proof of Q}\label{a:q}` gives two appendices and
     `\ref` "B" where pdflatex gives one and "A"; also `\appendix{\section{T}}`; the look-ahead stops at a non-empty `{`
     (`ieeetran_cls.rs` ~:706-707); no corpus shape in 773 IEEEtran zips; 1
@@ -595,4 +595,4 @@ bullets below; moved from row R by DG's ruling of 2026-11-23, in row R's order):
     the no-amsthm control pins 17 Errors where pdflatex gives 6; 1
   - MULTIND — (E2, math0608040) multind.sty (not in TL 2025) gives `\index` two arguments; our core `\index` takes one, so
     `{|S|_C@$…$}` lands in text (12 Errors; pdflatex Fatal on the missing file); 2 of 30k; a legacy-TL binding; 1
-  - TP2 — (moved from row R 2026-11-28, DG; Gemini TP2PLAN.1 census, 15,000 zips: 369 papers use the 9 TP2 classes, 0 of them redefine or alias `\and`; the one user-visible case is synthetic, lipics `\renewcommand\and{ \& }`; plan in `GN_TP2PLAN_2026-11-28.md` §3) TP2: title_and for pasj00/interact/l_aa/jmlr; Reach (census 2026-11-24): 36/30k ≈ 3348 papers of these classes, none affected; 3
+  - TP2 — (moved from row R 2026-11-28, DG; Gemini TP2PLAN.1 census, 15,000 zips: 369 papers use the 9 TP2 classes, 0 of them redefine or alias `\and`; the one user-visible case is synthetic, lipics `\renewcommand\and{ \& }`; plan in `GN_TP2PLAN_2026-11-28.md` §3) TP2: title_and for pasj00/interact/l_aa/jmlr; Reach (census 2026-11-24, pasj00/interact/l_aa/jmlr only): 36/30k ≈ 3348 papers, none affected; 3

@@ -2031,7 +2031,7 @@ Rules that keep this file honest and mergeable:
     (:16532-16547) that `\tabbing` never rebinds, but `tabbing_bindings` rebinds them, overriding an author's redefinition
     (`\renewcommand\kill{K}` loses "a b K" silently); 30k census: one `\kill` redefinition, none with tabbing; needs a saved kernel
     copy to compare against; RED repro lands with TABBINGA; 1
-  - AMSPPTCLASSPI — (AMSPPTMAT review; row R: reach unknown — 2,602 of the 5,200 amsppt papers name `\documentstyle` (CorTeX), the class route's share not censused; the PI is invisible in HTML) `\documentstyle{amsppt}` alone (the class route; `tex_job.rs` ~:210-216 returns `Tokens!()`)
+  - AMSPPTCLASSPI — (AMSPPTMAT review; row R: reach unknown — of the 5,200 amsppt papers (CorTeX) at least 2,602 name `\documentstyle` (those that also use the matrix family), the class route's share not censused; the PI is invisible in HTML) `\documentstyle{amsppt}` alone (the class route; `tex_job.rs` ~:210-216 returns `Tokens!()`)
     emits no `<?latexml class="amsppt" amstex="true"?>` where Perl does (TeX.pool.ltxml:60-65); now cheap since AmSTeX's
     `\documentstyle` survives the pool load (OD #1179); 1
   - NATBIBPOSTNOTE — (THEAPA review, 2026-11-28) natbib textual citations repeat a post-note on every key: `\citet[p.~5]{a,b}` →
