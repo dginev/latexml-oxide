@@ -330,6 +330,11 @@ fn cite_by_flags(
 /// (latexml_contrib njdnatbib_sty.rs; the reviewer's probe njd_direct_v2: pdflatex "2, p. 5" raised).
 fn super_postnote_inside() -> bool { lookup_bool("NATBIB_SUPER_POSTNOTE_INSIDE") }
 
+/// Is a bibitem label opening with `\BCAY{full}{short}{year}` the three-argument `\citeauthoryear`? The label theapa.bst
+/// writes, which theapa.sty:107-109 `\bibcite` caches as the names and `\@year@\BCAY#1#2#3{#3}` the year; set by the
+/// theapa binding (latexml_contrib theapa_sty.rs; 2304.11127), where Perl reads it as a bare label (no year).
+fn bcay_label() -> bool { lookup_bool("NATBIB_BCAY_LABEL") }
+
 /// natbib.sty:1135-1160 `\NAT@star@cite`, with `\NAT@merge` above zero (the `mcite`, `merge` and `elide` options,
 /// :272-274, at `level` `\@ne`, `\tw@`, `\thr@@`; revtex4-1.cls:7046 and revtex4-2.cls:7067 `\let\NAT@merge\thr@@`): a key
 /// written `*key` in a citation's list is `key`. Perl's natbib binding never merges, and cites the key "*b": "missing
@@ -1498,7 +1503,7 @@ LoadDefinitions!({
     // Check if first token is a CS
     if !tokens.is_empty() && tokens[0].get_catcode() == Catcode::CS {
       let cs = tokens[0];
-      if cs == T_CS!("\\citeauthoryear") {
+      if cs == T_CS!("\\citeauthoryear") || (cs == T_CS!("\\BCAY") && bcay_label()) {
         tokens.remove(0);
         let (a1, rest) = nat_peel_arg(tokens);
         let (a2, rest) = nat_peel_arg(rest);

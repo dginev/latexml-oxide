@@ -265,7 +265,7 @@ raw mode.
 | `ws-procs9x6` | `.cls` | contributed | *alias of* `ws-rv9x6.cls` |
 | `ws-rv9x6` | `.cls` | contributed |  |
 
-## Packages (690)
+## Packages (691)
 
 | Name | Kind | Support | Note |
 |---|---|---|---|
@@ -878,6 +878,7 @@ raw mode.
 | `textpos` | `.sty` | contributed, raw + overrides |  |
 | `texvc` | `.sty` | ported |  |
 | `tgpagella` | `.sty` | contributed, raw + overrides |  |
+| `theapa` | `.sty` | contributed |  |
 | `theorem` | `.sty` | ported |  |
 | `theoremref` | `.sty` | contributed, raw + overrides |  |
 | `thm-restate` | `.sty` | ported |  |
