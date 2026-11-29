@@ -15,7 +15,7 @@ top of its group.
     `#[thread_local]` attribute before; access is a pointer load, and the shipped `maxperf` binary built on stable is as
     fast as nightly's or faster. The cost: each thread that runs the engine leaves ≈ 7.7 KB of these boxes behind when it
     exits (they used to live in the thread's TLS block). `latexml::api` reuses its worker threads (below), so a
-    long-running embedder keeps one set per worker, bounded by the most calls made at once. Stable has no `set_alloc_error_hook`, so both binaries' global allocator is a
+    long-running embedder keeps one set per parked worker (at most one per core) and one per worker that has exited. Stable has no `set_alloc_error_hook`, so both binaries' global allocator is a
     wrapper (`alloc_hook::HookedAlloc`) that hands a null allocation to the same allocation-failure hook (the same
     `Fatal:oom:alloc_failed` line, exit 137); a fallible allocation (std's `fs::read`) now ends there too instead of
     returning an error. `.cargo/config.toml` replaces nightly's `-Zplt=yes` with `-Crelro-level=partial
@@ -43,12 +43,21 @@ top of its group.
     `convert_to_xml`/`convert_to_html`/`convert_to_html_with` ran each call on a new 256 MiB-stack thread, and the
     engine's per-thread roots, which no thread exit frees, stayed behind: 36.4 MB of heap per call (measured over 300
     calls, 0.8.0 and this branch alike; RSS +13.7 MB per call). Calls now take an idle worker from a pool or start one,
-    so calls from several threads still convert in parallel and the pool grows to the most calls made at once; after
-    each call the worker's engine is reset (heap flat over 300 calls). `latexml_core::reset_thread_engine` rebuilds the
-    roots in the new arena and returns whether the thread may convert again (`latexml_core::init_thread_engine` first
-    makes that so); a call that panics returns `Err` and its worker exits. Guards
+    so calls from several threads still convert in parallel; after each call the worker's engine is reset (heap flat
+    over 300 calls). The pool is bounded: at most one idle worker per available core stays parked (~39 MB of reset
+    engine each), and an idle worker exits after 5 s without a call. A worker that exits — beyond the cap, idle, or
+    after a panicking call, which returns `Err` — first empties its engine to zero capacity
+    (`latexml_core::shrink_thread_engine`, new): it leaves ~0.4 MB of heap behind where it left 36.5 MB (measured, release). The embedded dump's decompressed text, leaked once per thread that loaded it, is now leaked once per process. The call blocks;
+    an async caller wraps it in `spawn_blocking`. `latexml_core::reset_thread_engine` rebuilds the roots in the new
+    arena and returns whether the thread may convert again (`latexml_core::init_thread_engine` first makes that so).
+    Two per-thread counters that outlived a conversion now restart with each one, so a persistent worker
+    (`cortex_worker`, the API's) matches the CLI: Content MathML's share ids on a formula with no ancestor id
+    (`sh<n>`, now per document, as Perl's idcache probe) and the Rhai closure-macro names (`\CODE(n)`, a new
+    `latexml_contrib::reset_conversion_state` called at each session's start). Guards
     `api::tests::a_reused_worker_converts_as_a_fresh_one`, `api::tests::sequential_calls_reuse_their_workers`,
-    `api::tests::a_panicked_worker_is_not_reused`.
+    `api::tests::a_panicked_worker_is_not_reused`, `api::tests::an_idle_worker_exits_after_the_timeout`,
+    `api::tests::the_idle_workers_are_capped`, `api::tests::panicking_calls_do_not_grow_the_host`,
+    `latexml_post` `tests::content_share_ids_restart_per_document`.
 
   - **A choice key no longer leaks its choice strings.** xkeyval choice keys (`\define@choicekey`) and Rhai
     `DefKeyVal` choices leaked their choice strings once per definition; `KeyvalConfig.choices` and the

@@ -597,6 +597,12 @@ pub(crate) fn repin_constants() -> bool {
   same
 }
 
+/// An empty gullet and no `\csname` buffer, for a thread about to exit (`crate::shrink_thread_engine`).
+pub(crate) fn shrink() {
+  *gullet_root().borrow_mut() = Gullet::default();
+  CS_NAME_BUFFER.with(|buffer| drop(buffer.take()));
+}
+
 macro_rules! gullet {
   () => {
     gullet_root().borrow()

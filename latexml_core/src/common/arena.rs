@@ -455,6 +455,14 @@ pub fn reset() {
   *SUFFIXED_KEY.borrow_mut() = String::new();
 }
 
+/// [`reset`] to a zero-capacity interner, for a thread about to exit (`latexml_core::shrink_thread_engine`): the
+/// arena is a leaked root, so a 2^17-slot interner left in it would outlive the thread.
+pub fn shrink() {
+  reset();
+  *arena_root().borrow_mut() =
+    StringInterner::with_hasher(BuildHasherDefault::<FxHasher>::default());
+}
+
 /// The bytes the buffer holds, for a test of what a mechanism costs the arena.
 #[cfg(test)]
 pub(crate) fn buffer_len() -> usize { BUFFER_LEN.get() }

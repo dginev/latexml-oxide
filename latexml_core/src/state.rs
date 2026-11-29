@@ -555,7 +555,13 @@ pub struct CopyProvidesFrame {
   pub assigned:  rustc_hash::FxHashSet<SymStr>,
 }
 impl Default for State {
-  fn default() -> Self {
+  fn default() -> Self { State::with_table_capacity(8_192, 131_072, 512) }
+}
+
+impl State {
+  /// An empty State whose `value`, `meaning` and character-keyed tables are pre-sized as given ([`Default`]'s sizes
+  /// absorb the dump load; [`shrink_thread_state`] gives zero).
+  fn with_table_capacity(value: usize, meaning: usize, chars: usize) -> Self {
     let top_frame = UndoFrame {
       locked: true,
       ..UndoFrame::default()
@@ -570,20 +576,20 @@ impl Default for State {
       // dump load (each rehash is O(N)). `value` receives several
       // thousand register/state-key entries through the lifecycle.
       // Effective capacity (FxHashMap, 0.875 load factor): 131072 → ~115k.
-      value:                   HashMap::with_capacity_and_hasher(8_192, Default::default()),
-      meaning:                 HashMap::with_capacity_and_hasher(131_072, Default::default()),
+      value:                   HashMap::with_capacity_and_hasher(value, Default::default()),
+      meaning:                 HashMap::with_capacity_and_hasher(meaning, Default::default()),
       stash:                   HashMap::default(),
       stash_active:            HashMap::default(),
       // Char-keyed tables: ASCII alphabet + a smattering of high-codepoint
       // entries get installed (textcomp + ts1enc.dfu populate ~200-300
       // entries each). Pre-size to 512 to skip the 8→16→…→256→512
       // doubling chain on startup.
-      catcode:                 HashMap::with_capacity_and_hasher(512, Default::default()),
-      mathcode:                HashMap::with_capacity_and_hasher(512, Default::default()),
-      sfcode:                  HashMap::with_capacity_and_hasher(512, Default::default()),
-      lccode:                  HashMap::with_capacity_and_hasher(512, Default::default()),
-      uccode:                  HashMap::with_capacity_and_hasher(512, Default::default()),
-      delcode:                 HashMap::with_capacity_and_hasher(512, Default::default()),
+      catcode:                 HashMap::with_capacity_and_hasher(chars, Default::default()),
+      mathcode:                HashMap::with_capacity_and_hasher(chars, Default::default()),
+      sfcode:                  HashMap::with_capacity_and_hasher(chars, Default::default()),
+      lccode:                  HashMap::with_capacity_and_hasher(chars, Default::default()),
+      uccode:                  HashMap::with_capacity_and_hasher(chars, Default::default()),
+      delcode:                 HashMap::with_capacity_and_hasher(chars, Default::default()),
       // Table bookkeeping
       undo:                    undo_vdq,
       // stateful runtime - data structures
@@ -1678,6 +1684,17 @@ pub fn reset_thread_state() {
   });
   STATE_IN_USE.set(RotateState::Main);
   STAGED_SNAPSHOTS.with(|m| m.borrow_mut().clear());
+}
+
+/// Empty this thread's three States to zero-capacity tables, for a thread about to exit
+/// (`latexml_core::shrink_thread_engine`): they are leaked roots, so what they hold outlives the thread.
+pub fn shrink_thread_state() {
+  use_main_state();
+  for root in [state_root(), std_state_root(), sty_state_root()] {
+    *root.borrow_mut() = State::with_table_capacity(0, 0, 0);
+  }
+  STATE_IN_USE.set(RotateState::Main);
+  STAGED_SNAPSHOTS.with(|m| *m.borrow_mut() = Default::default());
 }
 
 /// A refused redefinition of a locked `\<name>` that EXTENDS the meaning it read — the locked binding's replacement

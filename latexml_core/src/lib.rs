@@ -110,8 +110,9 @@ pub fn ensure_libxml_init() { libxml::init_parser(); }
 /// aux_macros.rs): they run no destructor at thread exit, so a thread that converts and exits leaks its engine
 /// (~110 MB for a typical document) unless it resets first. The test harness (a fresh libtest thread per test), the
 /// render and dump workers reset before their thread exits; the library API (`latexml::api`) resets after each call
-/// and keeps the thread for the next one, so a long-lived host holds one rebuilt engine (~36 MB) per worker, not one per
-/// call. The persistent `cortex_worker` never resets: it keeps the dump definitions across papers.
+/// and keeps the thread for the next one, so a long-lived host holds one rebuilt engine (~36 MB) per parked worker, not
+/// one per call, and a worker about to exit runs [`shrink_thread_engine`] instead. The persistent `cortex_worker`
+/// never resets: it keeps the dump definitions across papers.
 ///
 /// **Returns** whether the thread may convert again. The per-thread token and gullet symbol constants (`TOKEN_BEGIN`,
 /// …, token.rs; `DEFERRED_COMMANDS`, `COLUMN_ENDS`) are built once and hold arena symbols; they are pinned again in
@@ -145,6 +146,27 @@ pub fn reset_thread_engine() -> bool {
   binding::content::reset_fontmap_key_memo();
   reset_conversion_state();
   reusable
+}
+
+/// Empty this thread's engine roots to their smallest values, for a thread about to exit: the roots are leaked
+/// statics (no destructor at thread exit), so a thread that exits after [`reset_thread_engine`] leaves its rebuilt
+/// engine behind (~36 MB: the 2^17-slot interner, the three dump-sized States); after this, little more than the
+/// roots' boxes. The thread must not convert again. The library API's workers run it before they exit (retired,
+/// evicted, or after a panic); allocation-light, it needs no destructor and no `unsafe` (STABLE1 APIPOOL).
+pub fn shrink_thread_engine() {
+  common::local_assignments::initialize_localized();
+  stomach::set_stomach(Stomach::default());
+  gullet::shrink();
+  state::shrink_thread_state();
+  *common::model::MODEL.borrow_mut() = Model::default();
+  reset_arena_keyed_reports();
+  *REPORT.borrow_mut() = LogState::default();
+  util::logger::shrink();
+  token::reset_noexpand_family_memo();
+  binding::content::reset_fontmap_key_memo();
+  reset_conversion_state();
+  // Last: the roots above held symbols of the arena it replaces.
+  common::arena::shrink();
 }
 
 /// Build this thread's engine roots in dependency order (arena, token constants, model, gullet, catcode templates),
