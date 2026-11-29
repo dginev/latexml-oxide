@@ -41,9 +41,10 @@ top of its group.
     `\citeR`, `\citeS`, `\citeyear`, …) has a binding: each form is one linked citation, its `<pre>` the pre-note,
     where the locked `\cite` read `<` as the key (three errors in a paper) and every other form printed "? (?)". The
     bibliography label `\BCAY{full}{short}{year}` of theapa's `.bbl` gives the entry its year and full authors, so its
-    citations print "(Smith et al., 2001)". OXIDIZED_DESIGN_DIVERGENCES #1182; guards
-    `perfect_kernel_batchtheapa::{theapa_forms_are_natbib_citations, theapa_bcay_label_is_citeauthoryear,
-    theapa_citation_shapes}`.
+    citations print "(Smith et al., 2001)"; `\citeA{a,b}` and `\citeyear{a,b}` separate their keys with ", " as theapa
+    does. OXIDIZED_DESIGN_DIVERGENCES #1182; guards `perfect_kernel_batchtheapa::{theapa_forms_are_natbib_citations,
+    theapa_bcay_label_is_citeauthoryear, theapa_citation_shapes, theapa_list_separators,
+    theapa_shipped_copy_changes_nothing}`.
 
   - **Figures convert in containers.** Where `latexml_oxide` is a container's entrypoint it runs as PID 1, and every
     image converter it started (mutool, pdftocairo, ImageMagick) exited at once with status 127, so each PDF or EPS

@@ -25927,7 +25927,9 @@ class_qed_in_math_takes_the_hbox_text_font, amsthm_internals_and_display_qed}`; 
 natbib's private copies, as apacite's are (the shared `apacite_sty::angled_delegate`): `\cite`/`\fullcite`/`\shortcite`
 `<pre>[post]{keys}` parenthetical, `\citeR` and its two without parentheses (`\citealp`), `\citeA` and its two textual,
 `\citeS` and its two possessive (each key its `\citeauthor`, "'s", its `\citeyearpar`), `\citeauthor` and its two,
-`\citeyear` the year in parentheses (`\citeyearpar`), `\citeyearR` without; the punctuation and label strings
+`\citeyear` the year in parentheses (`\citeyearpar`), `\citeyearR` without. The textual and year forms separate their
+keys with ", " (theapa.sty:258 `\BBCP,\ `, :346, :377, :407 `{,\ }`), the parenthetical ones with `\BBC` "; " (:154,
+:207): natbib's separator, set to "," in a group around the former (`\lx@theapa@commas`). The punctuation and label strings
 (theapa.sty:41-93, `\Bem` the declaration `\itshape`) and the skips (:430-437) are the package's own TeX. Under the
 binding (`NATBIB_BCAY_LABEL`, as njdnatbib sets `NATBIB_SUPER_POSTNOTE_INSIDE`) natbib's `\lx@NAT@parselabel` reads a
 label opening with `\BCAY` as the three-argument `\citeauthoryear` (full authors, authors, year), the label theapa.bst
@@ -25943,7 +25945,12 @@ THEAPABCA, retired). natbib.sty.ltxml:540-561 knows only
 **Why**: theapa.sty:107-109 caches `\BCAY{full}{short}{year}` as the entry's names and `\@year@\BCAY#1#2#3{#3}` its
 year — the triple natbib's `\citeauthoryear{full}{short}{year}` carries. At a first citation theapa prints the full
 authors (`flag@key`), here the short ones, as under the apacite binding; a textual form's `\BBAB` "and" is the label's
-`\BBAA` "&", and `\citeauthor`'s keys are separated by natbib's "; " (theapa ", ").
-**Repro** `tools/perfect_kernel/repros/package-bindings/theapa_citation_{forms,shapes}.tex`.
+`\BBAA` "&" (the label is digested once, in the bibliography, as under apacite). Consecutive keys whose printed authors
+are the same print them once, "(Smith et al., 2001, 2003)": theapa's `\ifx\@citeP\B@my@dummy` (:150, :254) compares the
+names its `\edef` expands, natbib its author names, so the two agree, except where theapa prints one key's names full
+at its first citation and so does not merge them ("(Smith et al., 2001; Smith, Jones, & Doe, 2003)"). The paper's own
+theapa.sty, read after the binding (#731), redefines none of its forms nor natbib's `\@lbibitem`.
+**Repro** `tools/perfect_kernel/repros/package-bindings/theapa_citation_{forms,shapes,lists}.tex`,
+`theapa_shipped_copy.tex`.
 **Guards** `perfect_kernel_batchtheapa::{theapa_forms_are_natbib_citations, theapa_bcay_label_is_citeauthoryear,
-theapa_citation_shapes}`.
+theapa_citation_shapes, theapa_list_separators, theapa_shipped_copy_changes_nothing}`.

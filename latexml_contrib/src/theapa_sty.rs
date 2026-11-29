@@ -22,13 +22,23 @@ fn angled(cs: &str, full: bool, args: Vec<ArgWrap>) -> Result<Tokens> {
 }
 
 /// A theapa form `\<form> [post] {keys}` (theapa.sty:227-239, 359-363: a lone `[note]` is the post-note) as natbib's
-/// `cs`.
+/// `cs`, its keys separated by commas.
 fn bracketed(cs: &str, full: bool, args: Vec<ArgWrap>) -> Result<Tokens> {
   let mut it = args.into_iter();
   let post: Option<Tokens> = it.next().unwrap().into();
   let keys: Tokens = it.next().unwrap().into();
   let star = full.then(|| Tokens::new(vec![T_OTHER!("*")]));
-  Ok(natbib_invocation(cs, star, None, post, keys))
+  Ok(commas(natbib_invocation(cs, star, None, post, keys)))
+}
+
+/// A citation whose keys are separated by ", ", as theapa's textual and year forms print them (theapa.sty:258
+/// `\BBCP,\ `, :346, :377, :407 `{,\ }`), where its parenthetical ones print `\BBC`, "; " (:154, :207): natbib's
+/// separator, set in a group around it.
+fn commas(citation: Tokens) -> Tokens {
+  let mut out = vec![T_CS!("\\begingroup"), T_CS!("\\lx@theapa@commas")];
+  out.extend(citation.unlist());
+  out.push(T_CS!("\\endgroup"));
+  Tokens::new(out)
 }
 
 /// `\citeS[post]{keys}`, "Author1's (Year1), …, AuthorN's (YearN, post)" (theapa.sty:273-318): natbib has no possessive
@@ -90,11 +100,16 @@ LoadDefinitions!({
 \newskip\bibparsep \bibparsep\z@"
   );
 
+  DefPrimitive!("\\lx@theapa@commas", {
+    assign_value("CITE_SEPARATOR", Stored::Token(T_OTHER!(",")), None);
+  });
+
   // `\BCAY` outside a citation, which defines it (theapa.sty:122): `\cite`'s, the first citation's full authors.
   RawTeX!(r"\def\BCAY#1#2#3{\BCA{#1}{#2}}\def\BCA#1#2{#1}");
 
   // `\cite`, `\fullcite`, `\shortcite` (theapa.sty:122-173): "(pre A, Y; B, Y, post)", parenthetical with or without
-  // notes; `\citeR` and its two (:175-225) the same without the parentheses. 2201.03916.
+  // notes, all one `\@cite` (the `cite` class); `\citeR` and its two (:175-225) the same without the parentheses.
+  // 2201.03916.
   DefMacro!("\\cite OptionalAngled [] Semiverbatim", sub[args] {
     angled("\\lx@natbib@cite@parenthetical", false, args)
   });
@@ -102,7 +117,7 @@ LoadDefinitions!({
     angled("\\lx@natbib@cite@parenthetical", true, args)
   });
   DefMacro!("\\shortcite OptionalAngled [] Semiverbatim", sub[args] {
-    angled("\\lx@natbib@citep", false, args)
+    angled("\\lx@natbib@cite@parenthetical", false, args)
   });
   DefMacro!("\\citeR OptionalAngled [] Semiverbatim", sub[args] {
     angled("\\lx@natbib@citealp", false, args)
@@ -113,7 +128,7 @@ LoadDefinitions!({
   DefMacro!("\\shortciteR OptionalAngled [] Semiverbatim", sub[args] {
     angled("\\lx@natbib@citealp", false, args)
   });
-  // `\citeA` and its two (:227-271): "A (Y, post)"; `\citeS` and its two (:273-318): "A's (Y, post)".
+  // `\citeA` and its two (:227-271): "A (Y), B (Y, post)"; `\citeS` and its two (:273-318): "A's (Y), B's (Y, post)".
   DefMacro!("\\citeA [] Semiverbatim", sub[args] { bracketed("\\lx@natbib@citet", false, args) });
   DefMacro!("\\fullciteA [] Semiverbatim", sub[args] { bracketed("\\lx@natbib@citet", true, args) });
   DefMacro!("\\shortciteA [] Semiverbatim", sub[args] { bracketed("\\lx@natbib@citet", false, args) });
@@ -122,15 +137,16 @@ LoadDefinitions!({
   DefMacro!("\\shortciteS [] Semiverbatim", sub[args] { possessive(false, args) });
   // `\citeauthor` and its two (:320-357), no note: "A, B".
   DefMacro!("\\citeauthor Semiverbatim", sub[(keys)] {
-    Ok(natbib_invocation("\\lx@natbib@citeauthor", None, None, None, keys))
+    Ok(commas(natbib_invocation("\\lx@natbib@citeauthor", None, None, None, keys)))
   });
   DefMacro!("\\fullciteauthor Semiverbatim", sub[(keys)] {
-    Ok(natbib_invocation("\\lx@natbib@citeauthor", Some(Tokens::new(vec![T_OTHER!("*")])), None, None, keys))
+    let star = Some(Tokens::new(vec![T_OTHER!("*")]));
+    Ok(commas(natbib_invocation("\\lx@natbib@citeauthor", star, None, None, keys)))
   });
   DefMacro!("\\shortciteauthor Semiverbatim", sub[(keys)] {
-    Ok(natbib_invocation("\\lx@natbib@citeauthor", None, None, None, keys))
+    Ok(commas(natbib_invocation("\\lx@natbib@citeauthor", None, None, None, keys)))
   });
-  // `\citeyear` (:359-387), "(Y1, Y2, post)"; `\citeyearR` (:389-410), "Y1, Y2, post".
+  // `\citeyear` (:359-387), "(Y1, Y2, post)"; `\citeyearR` (:389-410), "Y1, Y2, post"; ", " between the years.
   DefMacro!("\\citeyear [] Semiverbatim", sub[args] { bracketed("\\lx@natbib@citeyearpar", false, args) });
   DefMacro!("\\citeyearR [] Semiverbatim", sub[args] { bracketed("\\lx@natbib@citeyear", false, args) });
 });
