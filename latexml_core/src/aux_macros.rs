@@ -180,7 +180,7 @@ macro_rules! thread_root {
   };
 }
 
-/// The handle of a [`thread_static!`] value: it derefs to this thread's value, so the call sites of a former
+/// The handle of a `thread_static!` value: it derefs to this thread's value, so the call sites of a former
 /// `#[thread_local]` static (`REPORT.borrow_mut()`, `*TOKEN_RELAX`) read as before (issue #143).
 pub struct ThreadRoot<T: 'static>(pub fn() -> &'static T);
 
