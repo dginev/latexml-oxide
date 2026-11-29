@@ -100,13 +100,13 @@ However, how about <glossaryref inlist="main" key="fishage"/>?</p>
     <glossary lists="main" xml:id="glo.main">
       <title>Glossary</title>
       <glossarydefinition class="ltx_glossary_postdescription">
-        <glossaryphrase role="postdescription"><text>.</text></glossaryphrase>
+        <glossaryphrase role="postdescription"><text><text>.</text></text></glossaryphrase>
       </glossarydefinition>
     </glossary>
     <glossary lists="acronym" xml:id="glo.acronym">
       <title>Acronyms</title>
       <glossarydefinition class="ltx_glossary_postdescription">
-        <glossaryphrase role="postdescription"><text>.</text></glossaryphrase>
+        <glossaryphrase role="postdescription"><text><text>.</text></text></glossaryphrase>
       </glossarydefinition>
     </glossary>
   </section>

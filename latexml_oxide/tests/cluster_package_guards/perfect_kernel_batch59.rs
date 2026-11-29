@@ -1101,7 +1101,7 @@ fn glossary_title_and_nomentbl_columns_are_kept() {
         "glossary",
         "glo.main",
         // the list's post-description, which MakeIndex appends to each description (OD #1180)
-        r##"<glossary lists="main" xml:id="glo.main"><title>Symbols</title><glossarydefinition class="ltx_glossary_postdescription"><glossaryphrase role="postdescription"><text>.</text></glossaryphrase></glossarydefinition></glossary>"##,
+        r##"<glossary lists="main" xml:id="glo.main"><title>Symbols</title><glossarydefinition class="ltx_glossary_postdescription"><glossaryphrase role="postdescription"><text><text>.</text></text></glossaryphrase></glossarydefinition></glossary>"##,
       ),
       (
         "para",

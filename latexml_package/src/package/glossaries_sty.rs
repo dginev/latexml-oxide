@@ -35,10 +35,11 @@ fn glossary_entry_referenced(key: &str) -> Result<()> {
 }
 
 /// Does the glossary's style print `\glspostdescription`? The style is the call's `style=` (glossaries.sty:7554) or the
-/// current one, whose `\glossentry` holds the call where it does (glossary-list.sty:74-77); `long3col`
-/// (glossary-long.sty:102-105) and glosmathtools' `glosmath@glostyle` (glosmathtools.sty:228) print none.
-/// The list is not set in the style, so a style that errs (1409.6985's `\glossarystyle`, gone from glossaries.sty)
-/// is no answer and raises nothing here: its diagnostics are dropped and the period kept.
+/// current one, whose `\glossentry` calls it directly (glossary-list.sty:74-77) or through a helper
+/// (`\glslistdesc`, glossaries-extra-stylemods.sty:110; glossary-longextra.sty:50; `tree*`, glossary-tree.sty:619-621);
+/// `long3col` (glossary-long.sty:102-105) and glosmathtools' `glosmath@glostyle` (glosmathtools.sty:228) print none.
+/// A style that errs while applied (pdflatex errs too: an undefined style, 1409.6985's `\glossarystyle`, gone from
+/// glossaries.sty) leaves the list in the current style, which keeps the period.
 fn glossary_style_prints_postdescription(style: Option<Tokens>) -> Result<bool> {
   if let Some(style) = style {
     let mut set = vec![T_CS!("\\setglossarystyle"), T_BEGIN!()];
@@ -46,24 +47,48 @@ fn glossary_style_prints_postdescription(style: Option<Tokens>) -> Result<bool> 
     set.push(T_END!());
     let hold = util::logger::DiagnosticsHold::begin();
     let applied = digest(Tokens::new(set));
-    if hold.fatal_raised()
-      || (applied.is_ok() && hold.errors_raised() + hold.warnings_raised() == 0)
-    {
-      hold.commit();
+    let errors = hold.errors_raised();
+    let fatal = hold.fatal_raised();
+    hold.commit();
+    let failed = applied.is_err();
+    if fatal || (failed && errors == 0) {
       applied?;
-    } else {
-      hold.discard();
+    }
+    if errors > 0 || failed {
       return Ok(true);
     }
   }
+  let mut seen = Vec::new();
+  macro_calls_postdescription(&T_CS!("\\glossentry"), 0, &mut seen)
+    .map(|calls| calls.unwrap_or(true))
+}
+
+/// Does the macro `cs` call `\glspostdescription`, in its body or in the body of a macro it calls (three levels
+/// down)? `None` when `cs` is no macro with a token body.
+fn macro_calls_postdescription(
+  cs: &Token,
+  depth: usize,
+  seen: &mut Vec<Token>,
+) -> Result<Option<bool>> {
+  let Some(definition) = lookup_definition(cs)? else {
+    return Ok(None);
+  };
+  let Some(ExpansionBody::Tokens(body)) = definition.get_expansion() else {
+    return Ok(None);
+  };
   let call = T_CS!("\\glspostdescription");
-  Ok(match lookup_definition(&T_CS!("\\glossentry"))? {
-    Some(entry) => match entry.get_expansion() {
-      Some(ExpansionBody::Tokens(body)) => body.clone().unlist().contains(&call),
-      _ => true,
-    },
-    None => true,
-  })
+  for token in body.unlist_ref() {
+    if *token == call {
+      return Ok(Some(true));
+    }
+    if depth < 3 && token.is_executable() && !seen.contains(token) {
+      seen.push(*token);
+      if macro_calls_postdescription(token, depth + 1, seen)? == Some(true) {
+        return Ok(Some(true));
+      }
+    }
+  }
+  Ok(Some(false))
 }
 
 #[rustfmt::skip]
@@ -476,8 +501,8 @@ LoadDefinitions!({
     "<ltx:glossary xml:id='#id' lists='#list'>\
 <ltx:title font='#titlefont' _force_font='true'>#title</ltx:title>\
 ?#postdesc(<ltx:glossarydefinition class='ltx_glossary_postdescription'>\
-<ltx:glossaryphrase role='postdescription'><ltx:text font='#postdescfont' _force_font='true'>#postdesc</ltx:text>\
-</ltx:glossaryphrase></ltx:glossarydefinition>)()\
+<ltx:glossaryphrase role='postdescription'><ltx:text font='#postdescfont' _force_font='true'>\
+<ltx:text font='#postdescfont' _force_font='true'>#postdesc</ltx:text></ltx:text></ltx:glossaryphrase></ltx:glossarydefinition>)()\
 </ltx:glossary>",
     properties => sub[args] {
       // Perl L113-117 — compute type (default 'main'), title (digest
@@ -503,25 +528,31 @@ LoadDefinitions!({
         format!("{docid}.glo.{cleaned}")
       };
       let mut props = stored_map!("list" => typ, "id" => id, "title" => title);
-      let mut post = Vec::new();
-      // a bare `nopostdot` is `nopostdot=true`; any other value is no choice of the key
-      if let Some(choice) = keyval("nopostdot") {
-        let choice = choice.to_string();
-        let choice = match choice.trim() { "" => "true", other => other };
-        if matches!(choice, "true" | "false") {
-          post.push(T_CS!(s!("\\glsnopostdot{choice}")));
-        }
-      }
-      post.push(T_CS!("\\glspostdescription"));
       begin_mode("restricted_horizontal")?;
-      let postdesc = glossary_style_prints_postdescription(keyval("style"))
-        .and_then(|prints| if prints { digest(Tokens::new(post)).map(Some) } else { Ok(None) });
+      let postdesc = (|| {
+        // the call's `nopostdot` through glossaries' own choice key (:7587; xkeyval errs on a value other than
+        // true/false, our `\define@choicekey` does not, as Perl's: OD #1180)
+        if let Some(value) = keyval("nopostdot") {
+          let mut set = TokenizeInternal!("\\setkeys{printgloss}{nopostdot").unlist();
+          if !value.to_string().trim().is_empty() {
+            set.push(T_OTHER!("="));
+            set.extend(value.unlist());
+          }
+          set.push(T_END!());
+          digest(Tokens::new(set))?;
+        }
+        if glossary_style_prints_postdescription(keyval("style"))? {
+          digest(Tokens!(T_CS!("\\glspostdescription"))).map(Some)
+        } else {
+          Ok(None)
+        }
+      })();
       end_mode("restricted_horizontal")?;
       if let Some(postdesc) = postdesc?
         && !postdesc.to_string().trim().is_empty()
       {
-        // (the font the list is printed in is the carrier's own, so the text carries none of it: the descriptions it
-        // follows were digested where defined; 1806.05026's backmatter list is small sans)
+        // (the list's font is the outer text's, which the descriptions, digested where defined, do not carry: 1806.05026's
+        // backmatter list is small sans; the inner text holds the renewal's own font, `\textbf{!}`, relative to it)
         if let Some(font) = lookup_font() {
           props.insert("postdescfont", Stored::Font(font));
         }
