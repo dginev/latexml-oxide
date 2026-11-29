@@ -880,6 +880,9 @@ mod perfect_kernel_batchst3;
 /// STRMWARN: a streamed conversion warns once per failing formula, as the eager one does (OD #1132).
 mod perfect_kernel_batchstrmwarn;
 mod perfect_kernel_batchta1;
+/// TABBINGA: inside `tabbing`, `\\` is the kernel's `\@tabcr` with our row end, and `\a` is rebound only while it is
+/// the kernel's (KPE #1355).
+mod perfect_kernel_batchtabbinga;
 /// TEAMAUTH: a team the author line enumerates is an author (DG 2026-11-27, OD #459).
 mod perfect_kernel_batchteamauth;
 mod perfect_kernel_batchtheapa;

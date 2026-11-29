@@ -1,0 +1,17 @@
+% witness: 2311.06609 (also 2209.14247, 2509.00495: `\let\oldtabcr\@tabcr` + `\gdef\@tabcr{\@stopline…\@xtabcr\mynewline}`)
+% oracle:  pdflatex 0 errors; three lines "Compute x", " by substitutions.", "c = 1"
+% engines: rust main = 9 errors (first `\@itemfudge` undefined: the kernel's \@stopline closes a box tabbing never opened); perl = same family (latex_constructs.pool.ltxml:3574 binds \\ only, never \@tabcr)
+% expect:  0 errors, 0 warnings; one ltx_tabbing tabular with 3 rows; the text and the math kept
+% status:  GREEN (TABBINGA: tabbing binds latex.ltx:16470 `\let\\=\@tabcr` and models \@stopline / \@xtabcr; guard perfect_kernel_batchtabbinga)
+\documentclass{article}
+\makeatletter
+\let\oldtabcr\@tabcr
+\def\nonumberbreak{\oldtabcr\hspace{3.5pt}}
+\makeatother
+\begin{document}
+\begin{tabbing}
+Compute \= $x$\nonumberbreak
+by substitutions.\\
+$c = 1$
+\end{tabbing}
+\end{document}
