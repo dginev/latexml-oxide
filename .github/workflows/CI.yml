@@ -643,6 +643,7 @@ jobs:
   # `nightly-lint` runs wherever `lint` does (every code PR): a nightly-only compile or lint break shows there.
   # `nightly-test` costs ≈ 230 runner-minutes, so it runs on pushes to `main`, weekly and on a manual run, not per
   # PR. Half the stable shards: the suite is the same code, so a nightly-only break shows on any shard.
+  # Neither is in `ci-success`'s `needs` on purpose: an upstream nightly regression must not block a merge.
   nightly-lint:
     name: nightly (clippy + rustdoc)
     needs: changes
@@ -1088,6 +1089,7 @@ jobs:
   # job either succeeded or was legitimately skipped — a real failure or
   # cancellation fails it. Repointing branch protection to `CI success` is a
   # repo-settings change that must land WITH this workflow.
+  # The required check. `nightly-lint`/`nightly-test` are deliberately absent: they report, they do not block.
   ci-success:
     name: CI success
     needs: [changes, lint, miri, notex, asan, test, cortex, macos-build, macos]
