@@ -1,0 +1,15 @@
+% mechanism: `insertXML` re-creates each copied element through `Document::append_tree`, which keys the copied
+%   attributes by LOCAL name (`for_each_property`), so `xml:lang` is dropped and `xlink:href` becomes `href`; Perl's
+%   `appendTree` keys them by `getNodeQName` (Document.pm:2108-2109) and keeps both
+% witness: synthetic (#1034 review P1; the binding lxixq.sty.rhai, lxixq.sty.ltxml for Perl, lxixq.sty for pdflatex)
+% oracle:  pdflatex (TL 2025, -no-shell-escape) 0 errors: "A q a."; Perl 0.8.8 (`appendTree` on `getElement`):
+%   <text xml:lang="de"><rawhtml><svg:svg><svg:use xlink:href="#a"/></svg:svg></rawhtml>q</text>, 0 errors (placed
+%   after " a.": Perl leaves the text node open)
+% engines: ISSUE1034 r1: <p>A <text><rawhtml><svg:svg><svg:use href="#a"/></svg:svg></rawhtml>q</text> a.</p>, 0 errors
+% expect:  0 errors, 0 warnings; <text xml:lang="de"> and <svg:use xlink:href="#a"/>
+% status:  RED
+\documentclass{article}
+\usepackage{lxixq}
+\begin{document}
+A \ixq{} a.
+\end{document}

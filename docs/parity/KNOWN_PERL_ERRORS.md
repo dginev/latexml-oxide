@@ -22766,6 +22766,27 @@ Fixed in Rust (OXIDIZED_DESIGN_DIVERGENCES #1155): a space-like box with height 
 `\hphantom` has its argument's width alone. Witnesses 1210.5701 (xy's `*[o]{\phantom{s}}`: "Dimension too large"), 2503.14426;
 guards `perfect_kernel_batchregtailc::{phantom_keeps_its_height_among_siblings, xy_circled_phantom_object_converts}`.
 
+## 1328. Perl's mathtools paired delimiters are not robust: `\csname cmd \endcsname` is `\relax`
+
+mathtools.sty:905/:983 defines each `\DeclarePairedDelimiter`, `\DeclarePairedDelimiterX` and
+`\DeclarePairedDelimiterXPP` command with `\DeclareRobustCommand`, so its body is `\cmd␣` and a document may call that
+name; mathtools.sty.ltxml:663-708 defines `\cmd` alone. Minimal trigger:
+
+```tex
+\documentclass{article}
+\usepackage{mathtools}
+\DeclarePairedDelimiter{\squarep}{[}{]}
+\begin{document}
+$\csname squarep \endcsname*{a \middle| b}$ and $\csname squarep \endcsname{c}$
+\end{document}
+```
+
+pdflatex prints "[a|b] and [c]"; Perl (same host): "*a|b and c", the brackets lost and the formula unparsed (the Rust
+port the same, with "Extra \middle"). Fixed in Rust: mathtools_sty.rs defines the three forms robust (`robust => true`:
+the body under `\cmd␣`, `\cmd` its `\protect` wrapper). Witness 2408.12455 (common.sty `\expandafter \csname squarep
+\endcsname #1{#2}`: 24 → 0 Errors); guard `perfect_kernel_batchregtaild::paired_delimiter_is_robust` (repro
+`package-bindings/mathtools_paired_delimiter_is_robust`).
+
 ## 1329. Perl's `pathname_is_contained` counts the base's parent as contained
 
 `Util/Pathname.pm` L179-186 tests the relative path against `^\.\.(?:/|SEP)`, so a bare `..` (the pathname is the
@@ -23340,6 +23361,29 @@ LaTeXML#2894 (issue 1033). Minimal trigger (pdflatex 0 errors, an upright box, t
 
 Perl 0.8.8: `<XMTok font="italic" role="PUNCT">∎</XMTok>`. Fixed in Rust (OXIDIZED_DESIGN_DIVERGENCES #1178), not
 patched in Perl (DG 2026-11-25). Guards `perfect_kernel_batch65z::{amsthm,class}_qed_in_math_takes_the_hbox_text_font`.
+
+## 1354. Perl's amsthm takes a `\relax` shared-counter argument as a counter named `\relax`
+
+amsthm.sty:94 `\@ynthm` tests `\ifx\relax#2\relax`, so `\newtheorem{lemma}[\relax]{Lemma}` shares no counter and
+numbers the lemma by its own (:114 `\@xthm` reads the trailing `[within]` the same way). amsthm.sty.ltxml uses the
+kernel's `defineNewTheorem` (latex_constructs.pool.ltxml:2899 `ToString($otherthmset)`), which takes the string `\relax`
+as the counter; its `[within]` is digested (:2901 `DigestLiteral`) to nothing and comes out right. Minimal trigger:
+
+```latex
+\documentclass{article}
+\usepackage{amsthm}
+\newtheorem{lemma}[\relax]{Lemma}
+\begin{document}
+\begin{lemma}Body.\end{lemma}
+\end{document}
+```
+
+pdflatex: 0 `!`, "Lemma 1." Perl 0.8.8 (same host): 1 Error (`\the\relax` undefined), 3 Warnings (`\c@\relax is not a
+register`, "Counter '\relax' was not defined"), and the lemma has no number (its `<tags>` read "Lemma " with an empty refnum, and no `xml:id`). Ours before the fix: 1 Error, 2
+Warnings, and 17 for a `\relax` `[within]`, which thm-kv.sty:395-401's `\declaretheorem[numberwithin=…]` passes
+(AVT.sty:583; 2208.14960, 2309.00854, 2409.18804). Fixed in Rust: under amsthm (`THEOREM_RELAX_NAMES_NO_COUNTER`) an
+argument whose unexpanded first token means `\relax` names no counter; a macro expanding to `\relax` still names one and
+errs, as in pdflatex. Guard `perfect_kernel_batchregtaild::amsthm_relax_counter_argument_names_no_counter`.
 
 ## 1355. Perl's tabbing binds `\\` past the kernel's `\@tabcr`, and rebinds a document's `\a`
 

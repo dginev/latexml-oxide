@@ -17,8 +17,8 @@ Rules:
 4. **Closing:** a closed task moves, in conclusion form, to the month's `archive/SYNC_SESSIONS_YYYY-MM.md`.
 5. **Parked work:** branch `pk/REGTAILD` (amsthm's `[\relax]` parent counter, sidecap's `SCfigure` running the
    class's `\figure`, mathtools' robust paired delimiters; REGTAIL papers 2208.14960, 2309.00854, 2409.18804,
-   1510.03282, 1511.05217, 2006.04669, 2202.13838, 2408.12455) is finished and unmerged — REGTAIL itself moved back to row R
-   on 2026-11-28 (v0.8.1 plan), so the branch is a v0.8.1 candidate there: origin
+   1510.03282, 1511.05217, 2006.04669, 2202.13838, 2408.12455) landed for v0.8.1 on branch `fix-regtaild` (2026-11-28,
+   reviewed, two review fix items folded in) — REGTAIL itself is back in row R; its record: origin
    `pk/REGTAILD` at `b0f34364ecb` (on `int/towards_v0_8_1` `35a85b96669`), gates green (8786 tests), A/B 502 papers:
    E 7031 → 5071, 11 changed, 0 worse; OD #1156 and KPE #1328 reserved; guards `perfect_kernel_batchregtaild::*`.
 

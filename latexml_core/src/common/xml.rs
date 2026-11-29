@@ -47,12 +47,51 @@ pub fn parse_chunk(markup: &str) -> std::result::Result<Document, String> {
     no_def_dtd: true,
     ..libxml::parser::ParserOptions::default()
   };
-  libxml::parser::Parser::default()
+  let doc = libxml::parser::Parser::default()
     .parse_string_with_options(markup, options)
     .map_err(|e| match e {
       libxml::parser::XmlParseError::DocumentTooLarge => String::from("markup too large to parse"),
       _ => ill_formed_markup_hint(),
-    })
+    })?;
+  match doc
+    .get_root_element()
+    .and_then(|root| undeclared_prefix(root.as_readonly()))
+  {
+    Some((prefix, name)) => Err(format!(
+      "namespace prefix `{prefix}` is not declared (on `{name}`); declare it with \
+       xmlns:{prefix}=\"…\""
+    )),
+    None => Ok(doc),
+  }
+}
+
+/// The first prefix used but not declared under `element` (an element's or an attribute's), with the name that uses
+/// it. libxml2 reports an undeclared prefix only as a namespace error, so a `recover: false` parse still succeeds,
+/// with the node named `ltx:emph` in no namespace; Perl's parser dies (`Namespace prefix ltx on emph is not
+/// defined`, #1034).
+fn undeclared_prefix(element: libxml::readonly::RoNode) -> Option<(String, String)> {
+  let unbound = |name: &str| {
+    name
+      .split_once(':')
+      .map(|(p, _)| (p.to_owned(), name.to_owned()))
+  };
+  if element.get_namespace().is_none()
+    && let Some(found) = element.with_name(unbound)
+  {
+    return Some(found);
+  }
+  let mut found = None;
+  element.for_each_property_ns(|name, ns, _| {
+    if found.is_none() && ns.is_none() {
+      found = unbound(name);
+    }
+  });
+  found.or_else(|| {
+    element
+      .get_child_elements()
+      .into_iter()
+      .find_map(undeclared_prefix)
+  })
 }
 
 /// What we can honestly say when libxml refuses a chunk.
