@@ -1255,9 +1255,20 @@ mod tests {
     path
   }
 
-  /// Sets the modification time of the file or directory at `path`.
+  /// Sets the modification time of the file or directory at `path`. Windows refuses to set the time
+  /// through a read-only handle, and opens a directory only with backup semantics: the handle asks for
+  /// `FILE_WRITE_ATTRIBUTES` (0x100) with `FILE_FLAG_BACKUP_SEMANTICS` (0x0200_0000) there.
   fn set_mtime(path: &Path, time: std::time::SystemTime) {
-    std::fs::File::open(path)
+    let mut options = std::fs::OpenOptions::new();
+    #[cfg(windows)]
+    {
+      use std::os::windows::fs::OpenOptionsExt;
+      options.access_mode(0x0100).custom_flags(0x0200_0000);
+    }
+    #[cfg(not(windows))]
+    options.read(true);
+    options
+      .open(path)
       .and_then(|file| file.set_modified(time))
       .unwrap_or_else(|e| panic!("set the time of {}: {e}", path.display()));
   }
@@ -1335,30 +1346,46 @@ mod tests {
   /// `$XDG_CACHE_HOME` is passed over (issue 1023's workaround keeps working).
   #[test]
   fn latexml_format_cache_places_the_cache() {
-    let env = |vars: &'static [(&'static str, &'static str)]| {
+    // An absolute path on this platform: `/x` on Unix, `C:\x` on Windows (where `/x` has no drive,
+    // so `$XDG_CACHE_HOME=/x` would be passed over as relative).
+    let abs = |unix: &str| {
+      if cfg!(windows) {
+        PathBuf::from(format!("C:{}", unix.replace('/', "\\")))
+      } else {
+        PathBuf::from(unix)
+      }
+    };
+    let env = |vars: Vec<(&'static str, PathBuf)>| {
       move |name: &str| {
         vars
           .iter()
           .find(|(var, _)| *var == name)
-          .map(|(_, value)| std::ffi::OsString::from(value))
+          .map(|(_, value)| value.clone().into_os_string())
       }
     };
-    const ALL: &[(&str, &str)] = &[
-      ("LATEXML_FORMAT_CACHE", "/pinned/cache"),
-      ("XDG_CACHE_HOME", "/xdg"),
-      ("HOME", "/home/u"),
+    let all = vec![
+      ("LATEXML_FORMAT_CACHE", abs("/pinned/cache")),
+      ("XDG_CACHE_HOME", abs("/xdg")),
+      ("HOME", abs("/home/u")),
     ];
     assert_eq!(
-      cache_base(env(ALL)).expect("place the cache"),
-      PathBuf::from("/pinned/cache")
+      cache_base(env(all.clone())).expect("place the cache"),
+      abs("/pinned/cache")
     );
     assert_eq!(
-      cache_base(env(&ALL[1..])).expect("place the cache"),
-      PathBuf::from("/xdg/latexml-oxide/formats")
+      cache_base(env(all[1..].to_vec())).expect("place the cache"),
+      abs("/xdg").join("latexml-oxide").join("formats")
     );
     assert_eq!(
-      cache_base(env(&[("XDG_CACHE_HOME", "xdg"), ("HOME", "/home/u")])).expect("place the cache"),
-      PathBuf::from("/home/u/.cache/latexml-oxide/formats")
+      cache_base(env(vec![
+        ("XDG_CACHE_HOME", PathBuf::from("xdg")),
+        ("HOME", abs("/home/u"))
+      ]))
+      .expect("place the cache"),
+      abs("/home/u")
+        .join(".cache")
+        .join("latexml-oxide")
+        .join("formats")
     );
   }
 
