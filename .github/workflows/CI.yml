@@ -378,11 +378,12 @@ jobs:
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: install cargo-nextest
         uses: taiki-e/install-action@nextest
-      # nextest fails when a filter matches no test, so a renamed guard cannot pass here by vanishing.
+      # nextest fails when a filter matches no test; one call per guard module, so a renamed one cannot pass by vanishing.
       - name: docs guards
         run: |
-          cargo nextest run --cargo-profile ci --profile ci -p latexml --test cluster_cli \
-            -E 'test(/^(environment_doc|intermediate_files_doc|docs_tree)::/)'
+          for module in environment_doc intermediate_files_doc docs_tree; do
+            cargo nextest run --cargo-profile ci --profile ci -p latexml --test cluster_cli -E "test(/^${module}::/)"
+          done
           cargo nextest run --cargo-profile ci --profile ci -p latexml_contrib --lib \
             -E 'test(=supported_packages_doc::supported_packages_doc_is_up_to_date)'
 
