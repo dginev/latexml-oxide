@@ -26009,3 +26009,23 @@ theapa.sty, read after the binding (#731), redefines none of its forms nor natbi
 `theapa_shipped_copy.tex`.
 **Guards** `perfect_kernel_batchtheapa::{theapa_forms_are_natbib_citations, theapa_bcay_label_is_citeauthoryear,
 theapa_citation_shapes, theapa_list_separators, theapa_shipped_copy_changes_nothing}`.
+
+### 1184. `insertXML` keeps an empty attribute on an element outside the ltx namespace (issue 1034)
+
+**Rule**: when `Document::append_tree` copies an element from another tree (`insertXML`, `ParseXML` + `insertXML`), an
+attribute whose value is empty is kept if the new element is outside the ltx namespace (`<xhtml:input
+disabled=""/>`, `<xhtml:img alt=""/>`, `<xhtml:td hidden="">`); on an ltx element it is dropped as before. Empty ids
+(`xml:id`, our bare `id`) and internal `_` attributes are dropped everywhere. One decision, `set_copied_attribute`
+(`latexml_core/src/document.rs`), keyed on the element's namespace, never on the attribute's name. A value a binding
+or constructor computes (`openElement`, `setAttribute`, a constructor's `key='#arg'`) still drops an empty value, on
+any element: there an empty value means "none" (`<svg:g transform='#transform'>` in `tex_kern.rs` with no shift).
+**Perl behavior**: `setAttribute` drops every empty value, "Useless value, after all" (Core/Document.pm:1381-1382),
+including the ones `appendTree` copies (:2109, :2117). Perl 0.8.8 on the guard's chunk through a `.ltxml` binding
+(`appendTree($document->getElement, parseChunk(...))`): `<xhtml:span class="c">t</xhtml:span><xhtml:input/>`, HTML
+`<span class="c">t</span><input>`, 0 errors.
+**Why**: in a foreign vocabulary an empty value is data: HTML's boolean attributes (`disabled`, `hidden`, `checked`)
+are true when present with any value, and `alt=""` marks an image as decorative. Dropping them changes the page
+(issue 1034, DG ruling D-27 2026-11-28). The HTML keeps them: `ltx:rawhtml` passes its content through, and the HTML
+serializer writes a boolean one short (`<input disabled>`).
+**Guards** `30_script_bindings::insert_xml_keeps_empty_attributes_outside_the_ltx_namespace` (core XML and HTML; the
+ltx and computed rows still drop) and `insert_xml_at_a_text_point_keeps_the_chunk` (its `checked=""` now kept).
