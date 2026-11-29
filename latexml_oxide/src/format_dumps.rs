@@ -1255,21 +1255,10 @@ mod tests {
     path
   }
 
-  /// Sets the modification time of the file or directory at `path`. Windows refuses to set the time
-  /// through a read-only handle, and opens a directory only with backup semantics: the handle asks for
-  /// `FILE_WRITE_ATTRIBUTES` (0x100) with `FILE_FLAG_BACKUP_SEMANTICS` (0x0200_0000) there.
+  /// Sets the modification time of the file or directory at `path` (`std::fs::set_times` opens a directory with backup
+  /// semantics on Windows, and asks for write-attributes access, which a read-only handle lacks there).
   fn set_mtime(path: &Path, time: std::time::SystemTime) {
-    let mut options = std::fs::OpenOptions::new();
-    #[cfg(windows)]
-    {
-      use std::os::windows::fs::OpenOptionsExt;
-      options.access_mode(0x0100).custom_flags(0x0200_0000);
-    }
-    #[cfg(not(windows))]
-    options.read(true);
-    options
-      .open(path)
-      .and_then(|file| file.set_modified(time))
+    std::fs::set_times(path, std::fs::FileTimes::new().set_modified(time))
       .unwrap_or_else(|e| panic!("set the time of {}: {e}", path.display()));
   }
 
@@ -1488,6 +1477,10 @@ mod tests {
   /// nor a directory the cache did not make; and the trash a killed pruner left an hour after its
   /// removal.
   #[test]
+  #[cfg_attr(
+    not(unix),
+    ignore = "Windows never prunes the format cache: it will not rename a directory a file is open in (row R FMTCACHE-WINPRUNE)"
+  )]
   fn caches_unused_for_a_month_are_pruned() {
     let base = tempfile::tempdir().expect("create tempdir");
     let base = base.path();
@@ -1554,6 +1547,10 @@ mod tests {
   /// `$LATEXML_FORMAT_CACHE` named, was removed with what it held); a user's `.trash-` directory is
   /// not the cache's trash.
   #[test]
+  #[cfg_attr(
+    not(unix),
+    ignore = "Windows never prunes the format cache: it will not rename a directory a file is open in (row R FMTCACHE-WINPRUNE)"
+  )]
   fn only_the_caches_own_directories_are_pruned() {
     let base = tempfile::tempdir().expect("create tempdir");
     let base = base.path();
@@ -1595,6 +1592,10 @@ mod tests {
   /// A cache directory a process holds the lock of — building into it, or stamping it — or holds
   /// in use is not pruned, however old its stamp.
   #[test]
+  #[cfg_attr(
+    not(unix),
+    ignore = "Windows never prunes the format cache: it will not rename a directory a file is open in (row R FMTCACHE-WINPRUNE)"
+  )]
   fn a_locked_cache_is_not_pruned() {
     let base = tempfile::tempdir().expect("create tempdir");
     let base = base.path();
@@ -1616,6 +1617,10 @@ mod tests {
   /// A cache directory a running process holds `.inuse` of is not pruned, however old its stamp
   /// (review S3: a `--server` reads its dumps again for each conversion).
   #[test]
+  #[cfg_attr(
+    not(unix),
+    ignore = "Windows never prunes the format cache: it will not rename a directory a file is open in (row R FMTCACHE-WINPRUNE)"
+  )]
   fn a_cache_in_use_is_not_pruned() {
     let base = tempfile::tempdir().expect("create tempdir");
     let base = base.path();
@@ -1671,6 +1676,10 @@ mod tests {
   /// A cache directory with no stamp (a version before it) counts as used when its dump was last
   /// read, though the directory is old (review S3).
   #[test]
+  #[cfg_attr(
+    not(unix),
+    ignore = "Windows never prunes the format cache: it will not rename a directory a file is open in (row R FMTCACHE-WINPRUNE)"
+  )]
   fn an_unstamped_cache_read_lately_is_not_pruned() {
     let base = tempfile::tempdir().expect("create tempdir");
     let base = base.path();
@@ -1835,6 +1844,10 @@ mod tests {
   /// A file put in a cache directory after the sweep found it holding only the cache's files stays,
   /// and the trash with it: the trash is checked again before it is removed (re-review nit).
   #[test]
+  #[cfg_attr(
+    not(unix),
+    ignore = "Windows never prunes the format cache: it will not rename a directory a file is open in (row R FMTCACHE-WINPRUNE)"
+  )]
   fn a_file_put_in_a_cache_being_pruned_stays() {
     let base = tempfile::tempdir().expect("create tempdir");
     let base = base.path();
