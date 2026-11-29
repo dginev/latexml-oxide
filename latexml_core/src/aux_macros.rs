@@ -179,3 +179,42 @@ macro_rules! thread_root {
     }
   };
 }
+
+/// The handle of a [`thread_static!`] value: it derefs to this thread's value, so the call sites of a former
+/// `#[thread_local]` static (`REPORT.borrow_mut()`, `*TOKEN_RELAX`) read as before (issue #143).
+pub struct ThreadRoot<T: 'static>(pub fn() -> &'static T);
+
+impl<T: 'static> std::ops::Deref for ThreadRoot<T> {
+  type Target = T;
+  #[inline(always)]
+  fn deref(&self) -> &T { (self.0)() }
+}
+
+/// A per-thread static on stable Rust: built on first use and leaked, so, like the `#[thread_local]` attribute it
+/// replaces, it runs no destructor at thread exit; the `thread_local!` slot is `const`-initialized and needs no `Drop`.
+macro_rules! thread_static {
+  ($(#[$meta:meta])* $vis:vis static $name:ident: $ty:ty = $init:expr_2021;) => {
+    $(#[$meta])*
+    $vis static $name: $crate::aux_macros::ThreadRoot<$ty> = $crate::aux_macros::ThreadRoot({
+      #[inline(always)]
+      fn root() -> &'static $ty {
+        ::std::thread_local! {
+          static SLOT: ::std::cell::Cell<Option<&'static $ty>> =
+            const { ::std::cell::Cell::new(None) };
+        }
+        #[cold]
+        #[inline(never)]
+        fn init() -> &'static $ty {
+          let root: &'static $ty = Box::leak(Box::new($init));
+          SLOT.set(Some(root));
+          root
+        }
+        match SLOT.get() {
+          Some(root) => root,
+          None => init(),
+        }
+      }
+      root
+    });
+  };
+}

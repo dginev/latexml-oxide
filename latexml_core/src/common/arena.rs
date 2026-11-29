@@ -55,10 +55,11 @@ const OVERFLOW_SLOTS: usize = 1 << 24;
 /// holds ~4 GiB as in 0.7.6 (issue 1011: a 26,000-page book passed the former 2 GiB).
 const OVERFLOW_BASE: usize = u32::MAX as usize - OVERFLOW_SLOTS;
 
-/// The bytes the buffer holds. A new string's symbol is this offset cast `as u32`, unchecked (string-interner 0.20
-/// `buffer.rs:81`, `symbol.rs:79`), so [`push`] keeps it at most `OVERFLOW_BASE`.
-#[thread_local]
-static BUFFER_LEN: Cell<usize> = Cell::new(0);
+thread_local! {
+  /// The bytes the buffer holds. A new string's symbol is this offset cast `as u32`, unchecked (string-interner 0.20
+  /// `buffer.rs:81`, `symbol.rs:79`), so [`push`] keeps it at most `OVERFLOW_BASE`.
+  static BUFFER_LEN: Cell<usize> = const { Cell::new(0) };
+}
 
 /// The strings interned while a lend was live, which the arena's buffer could not take without moving.
 #[derive(Default)]
@@ -212,13 +213,14 @@ fn page_text(sym: SymStr) -> Rc<str> {
 /// Assign a static str into the arena, returning a unique symbol.
 pub fn pin_static(text: &'static str) -> SymStr { intern(text) }
 
-/// The [`pin!`] call sites that cached a symbol on this thread: [`reset`]
-/// replaces the arena and clears each, so a cached symbol never indexes the
-/// replaced arena. A site registers on its first (cold) pin, so the hot path
-/// stays one thread-local load.
-#[thread_local]
-static PINNED_SITES: RefCell<Vec<&'static std::thread::LocalKey<Cell<Option<SymStr>>>>> =
-  RefCell::new(Vec::new());
+thread_static! {
+  /// The [`pin!`] call sites that cached a symbol on this thread: [`reset`]
+  /// replaces the arena and clears each, so a cached symbol never indexes the
+  /// replaced arena. A site registers on its first (cold) pin, so the hot path
+  /// stays one thread-local load.
+  static PINNED_SITES: RefCell<Vec<&'static std::thread::LocalKey<Cell<Option<SymStr>>>>> =
+    RefCell::new(Vec::new());
+}
 
 /// A [`pin!`] call site's first pin after a [`reset`] (the cold path): pin the
 /// literal, cache it in the site and register the site for the next reset.
@@ -298,10 +300,11 @@ pub fn get<S: AsRef<str>>(text: S) -> Option<SymStr> {
   found.or_else(|| page_symbol(text))
 }
 
-/// The buffer [`get_suffixed`] and [`pin_qname`] spell their key in. Freed by [`reset`], as a `#[thread_local]` has no
-/// destructor.
-#[thread_local]
-static SUFFIXED_KEY: RefCell<String> = RefCell::new(String::new());
+thread_static! {
+  /// The buffer [`get_suffixed`] and [`pin_qname`] spell their key in. Freed by [`reset`], as a `#[thread_local]` has no
+  /// destructor.
+  static SUFFIXED_KEY: RefCell<String> = RefCell::new(String::new());
+}
 
 /// [`get`] of `name` with `suffix` appended, without formatting a string: every definition asks this of its side keys
 /// (`"{cs}:locked"`, `"{cs}:error@stub"`), and almost none of them exists.
@@ -324,16 +327,17 @@ pub fn pin_qname(prefix: &str, local: &str) -> SymStr {
   pin(key.as_str())
 }
 
-/// ASCII char-pin cache: every unique ASCII byte resolves to a single
-/// SymStr for the lifetime of the thread's arena (append-only between
-/// [`reset`]s, which clears the cache with it). Cache entries use `u32::MAX` as the "not yet pinned"
-/// sentinel — every symbol value, the overflow page's included, is strictly below that.
-/// Called from `lookup_catcode` / `assign_catcode` on every token,
-/// so the RefCell + hashmap overhead on `pin` is a measurable cost
-/// (1.4% Ir per callgrind on siunitx-heavy fixtures). The fast path
-/// avoids the arena entirely for the common ASCII case.
-#[thread_local]
-static ASCII_CHAR_SYM: [Cell<u32>; 128] = [const { Cell::new(u32::MAX) }; 128];
+thread_static! {
+  /// ASCII char-pin cache: every unique ASCII byte resolves to a single
+  /// SymStr for the lifetime of the thread's arena (append-only between
+  /// [`reset`]s, which clears the cache with it). Cache entries use `u32::MAX` as the "not yet pinned"
+  /// sentinel — every symbol value, the overflow page's included, is strictly below that.
+  /// Called from `lookup_catcode` / `assign_catcode` on every token,
+  /// so the RefCell + hashmap overhead on `pin` is a measurable cost
+  /// (1.4% Ir per callgrind on siunitx-heavy fixtures). The fast path
+  /// avoids the arena entirely for the common ASCII case.
+  static ASCII_CHAR_SYM: [Cell<u32>; 128] = [const { Cell::new(u32::MAX) }; 128];
+}
 
 pub fn pin_char(c: char) -> SymStr {
   let code = c as u32;
@@ -442,7 +446,7 @@ pub fn reset() {
   // The cached symbols index the replaced arena: a character or literal first
   // pinned mid-document would otherwise resolve to another string in the next
   // conversion on this thread.
-  for cached in &ASCII_CHAR_SYM {
+  for cached in &*ASCII_CHAR_SYM {
     cached.set(u32::MAX);
   }
   for site in PINNED_SITES.borrow_mut().drain(..) {

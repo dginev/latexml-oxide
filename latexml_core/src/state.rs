@@ -1609,8 +1609,10 @@ enum RotateState {
 // Perf/safety: `Cell<RotateState>` instead of `static mut` — RotateState is
 // Copy, so Cell gives us Get/Set with no unsafe, preserving the thread_local
 // single-threaded access guarantee without requiring unsafe at each call site.
-#[thread_local]
-static STATE_IN_USE: std::cell::Cell<RotateState> = std::cell::Cell::new(RotateState::Main);
+thread_local! {
+  static STATE_IN_USE: std::cell::Cell<RotateState> =
+    const { std::cell::Cell::new(RotateState::Main) };
+}
 
 pub fn use_sty_state() {
   if STATE_IN_USE.get() != RotateState::Sty {
@@ -4730,10 +4732,11 @@ pub fn input_stream_to_change(key: &str) -> Option<Rc<RefCell<mouth::Mouth>>> {
 /// Undo-stack depth (open TeX groups) — pass-1 streaming telemetry.
 pub fn undo_depth() -> usize { state!().undo.len() }
 
-/// The save-stack depth at which an interleaved build step began (`None` =
-/// not building, or building after digestion the eager way).
-#[thread_local]
-static BUILD_FLOOR: std::cell::Cell<Option<usize>> = std::cell::Cell::new(None);
+thread_local! {
+  /// The save-stack depth at which an interleaved build step began (`None` =
+  /// not building, or building after digestion the eager way).
+  static BUILD_FLOOR: std::cell::Cell<Option<usize>> = const { std::cell::Cell::new(None) };
+}
 
 /// Run a build step (a fragment's `Document::absorb`) that the streaming
 /// driver interleaves with digestion. Eager Rust and Perl build AFTER
@@ -6539,18 +6542,21 @@ pub fn swap_meaning_log(buffer: &mut Vec<MeaningAssigned>) {
   }
 }
 
-#[thread_local]
-/// Whether an [`AssignmentJournalGuard`] is live: one that dropped while the state was borrowed leaves its journal
-/// for the next [`begin_assignment_journal`] to discard.
-static JOURNAL_GUARD_LIVE: std::cell::Cell<bool> = std::cell::Cell::new(false);
+thread_local! {
+  /// Whether an [`AssignmentJournalGuard`] is live: one that dropped while the state was borrowed leaves its journal
+  /// for the next [`begin_assignment_journal`] to discard.
+  static JOURNAL_GUARD_LIVE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
 
-#[thread_local]
-/// The watch held on the state ([`watch_state`]): its number, 0 when none is or the state changed since.
-static WATCH: std::cell::Cell<u64> = std::cell::Cell::new(0);
+thread_local! {
+  /// The watch held on the state ([`watch_state`]): its number, 0 when none is or the state changed since.
+  static WATCH: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
+}
 
-#[thread_local]
-/// Whether a write is noted: a journal's guard is live or a watch is held. The one test a write pays.
-static WRITES_WATCHED: std::cell::Cell<bool> = std::cell::Cell::new(false);
+thread_local! {
+  /// Whether a write is noted: a journal's guard is live or a watch is held. The one test a write pays.
+  static WRITES_WATCHED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
 
 /// Set the watch held ([`WATCH`]), 0 to end it.
 fn set_watch(watch: u64) {
@@ -6564,9 +6570,10 @@ fn end_journal_guard() {
   WRITES_WATCHED.set(WATCH.get() != 0);
 }
 
-#[thread_local]
-/// The last watch begun: numbers only grow, so none is begun twice.
-static LAST_WATCH: std::cell::Cell<u64> = std::cell::Cell::new(0);
+thread_local! {
+  /// The last watch begun: numbers only grow, so none is begun twice.
+  static LAST_WATCH: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
+}
 
 /// A write to `key` of `table_name`, in place or not ([`State::journal_touch`]): it ends the watch held, but a
 /// LaTeXML-internal value's (a key `lx…` in the value table: a frontmatter flag, which no TeX code reads).

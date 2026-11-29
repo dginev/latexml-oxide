@@ -65,8 +65,9 @@ pub struct Model {
   pub tagprop:                     SymHashMap<TagFrame>,
 }
 
-#[thread_local]
-pub static MODEL: LazyLock<RefCell<Model>> = LazyLock::new(|| RefCell::new(Model::new()));
+thread_static! {
+  pub static MODEL: RefCell<Model> = RefCell::new(Model::new());
+}
 
 macro_rules! model {
   () => {
@@ -93,7 +94,7 @@ pub fn initialize_model() {
 /// re-entrantly from within another root's initialization, the macOS
 /// `#[thread_local]` hazard behind issue #217. No behavioral change on
 /// Linux (a later `set_model` for a schema-driven model still replaces it).
-pub(crate) fn force_init() { LazyLock::force(&MODEL); }
+pub(crate) fn force_init() { let _ = &*MODEL; }
 
 impl Model {
   pub fn new() -> Self {

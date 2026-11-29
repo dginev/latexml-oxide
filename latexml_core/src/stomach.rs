@@ -150,15 +150,16 @@ pub fn set_memory_cap(bytes: Option<u64>) {
   MEMORY_CEILING_MIB.set(None);
 }
 
-/// The streaming-restart watermark (bytes of RSS): set by the CLI for an
-/// EAGER run that may be rerun under `--streaming`. Crossing it stops
-/// digestion with `ErrorCategory::StreamingRestart` — an Info, not a Fatal —
-/// just below the fuse, so the abandoned attempt leaves no Fatal line and no
-/// salvaged partial document behind (`streaming_restart::restart_watermark`
-/// sets where). `None` (the default, and every path that does not rerun) = no
-/// watermark.
-#[thread_local]
-static STREAMING_RESTART_WATERMARK: Cell<Option<u64>> = Cell::new(None);
+thread_local! {
+  /// The streaming-restart watermark (bytes of RSS): set by the CLI for an
+  /// EAGER run that may be rerun under `--streaming`. Crossing it stops
+  /// digestion with `ErrorCategory::StreamingRestart` — an Info, not a Fatal —
+  /// just below the fuse, so the abandoned attempt leaves no Fatal line and no
+  /// salvaged partial document behind (`streaming_restart::restart_watermark`
+  /// sets where). `None` (the default, and every path that does not rerun) = no
+  /// watermark.
+  static STREAMING_RESTART_WATERMARK: Cell<Option<u64>> = const { Cell::new(None) };
+}
 
 /// Arm (or clear) the streaming-restart watermark for this thread.
 pub fn set_streaming_restart_watermark(bytes: Option<u64>) {
@@ -174,11 +175,12 @@ pub enum RestartSignal {
   Fuse,
 }
 
-/// Thread-local, so a worker with several conversion threads never restarts
-/// one paper on another's stop (the watchdog's process-wide memory latch is
-/// for the end-of-run report only).
-#[thread_local]
-static STREAMING_RESTART_SIGNAL: Cell<Option<RestartSignal>> = Cell::new(None);
+thread_local! {
+  /// Thread-local, so a worker with several conversion threads never restarts
+  /// one paper on another's stop (the watchdog's process-wide memory latch is
+  /// for the end-of-run report only).
+  static STREAMING_RESTART_SIGNAL: Cell<Option<RestartSignal>> = const { Cell::new(None) };
+}
 
 /// Record a memory stop for the restart decision (`take_streaming_restart_signal`).
 pub fn note_streaming_restart_signal(signal: RestartSignal) {
@@ -783,51 +785,59 @@ pub fn stomach_root() -> RefCell<Stomach> = RefCell::new(Stomach::default());
 // state between documents but must not forget that the driver asked for
 // fragmented digestion.
 
-/// When `Some(n)`, `digest_next_body` may YIELD — return the boxes accumulated
-/// so far, gullet and State untouched — once the current level holds `n` boxes
-/// AND the position is a legal fragment seam. `None` (default) = eager.
-#[thread_local]
-static FRAGMENT_YIELD_BUDGET: Cell<Option<usize>> = Cell::new(None);
-/// Set on yield; read-and-cleared by the streaming driver to distinguish
-/// "more to come" from EOF.
-#[thread_local]
-static FRAGMENT_YIELDED: Cell<bool> = Cell::new(false);
-/// A binding's request to yield at the NEXT legal seam regardless of the box
-/// budget (`request_fragment_yield`): the end of a picture. A tikzpicture's
-/// tens of thousands of path, coordinate and scope boxes sit at a deep group
-/// level with no seam until it closes, then reach the body as ONE box — the
-/// budget's count never sees them, and the RSS branch waits for its floor
-/// (pgf-PeriodicTable: ~47,000 boxes and ~106 MB per table on the release
-/// binary; the manual's 53 redraws peak at 24.8 GB eager, and an eight-table
-/// document streamed under a 1 GB cap tripped the fuse mid-table with a
-/// 39-byte output). The completed picture is the natural absorb-and-free
-/// unit. Cleared on yield and whenever a driver sets the budget; inert
-/// without a budget.
-#[thread_local]
-static FRAGMENT_YIELD_REQUESTED: Cell<bool> = Cell::new(false);
-/// Serial of the last stack frame pushed (`lx@frame@id`): the identity a
-/// box reader keys its terminal on (tex.web §1068 dispatches `}` on
-/// `cur_group`, the group itself, never on the save-stack depth).
-#[thread_local]
-static FRAME_SERIAL: Cell<u64> = Cell::new(0);
-/// Total yields this conversion (telemetry + test probe).
-#[thread_local]
-static FRAGMENT_YIELD_COUNT: Cell<usize> = Cell::new(0);
-/// Soft RSS threshold (KiB) above which the yield predicate fires regardless
-/// of the box count. The box budget alone assumes a per-box footprint; on
-/// content whose real cost per box is higher (math-dense trees, debug
-/// builds), RSS crosses the ceiling long before the box count does —
-/// measured on the 19.8 MB witness at cap 24 GB, where the fuse fired
-/// during early fragments while the 2.6M-box budget sat untouched.
-#[thread_local]
-static FRAGMENT_YIELD_RSS_SOFT_KB: Cell<Option<u64>> = Cell::new(None);
-/// Resolved-once floor for the soft-RSS branch — see [`soft_yield_min_boxes`].
-#[thread_local]
-static SOFT_YIELD_MIN_BOXES: Cell<Option<usize>> = Cell::new(None);
-/// The most recent RSS sample from `check_timeout`'s 1024-call cadence, so
-/// the yield predicate reads a cell instead of `/proc`.
-#[thread_local]
-static LAST_SAMPLED_RSS_KB: Cell<u64> = Cell::new(0);
+thread_local! {
+  /// When `Some(n)`, `digest_next_body` may YIELD — return the boxes accumulated
+  /// so far, gullet and State untouched — once the current level holds `n` boxes
+  /// AND the position is a legal fragment seam. `None` (default) = eager.
+  static FRAGMENT_YIELD_BUDGET: Cell<Option<usize>> = const { Cell::new(None) };
+}
+thread_local! {
+  /// Set on yield; read-and-cleared by the streaming driver to distinguish
+  /// "more to come" from EOF.
+  static FRAGMENT_YIELDED: Cell<bool> = const { Cell::new(false) };
+}
+thread_local! {
+  /// A binding's request to yield at the NEXT legal seam regardless of the box
+  /// budget (`request_fragment_yield`): the end of a picture. A tikzpicture's
+  /// tens of thousands of path, coordinate and scope boxes sit at a deep group
+  /// level with no seam until it closes, then reach the body as ONE box — the
+  /// budget's count never sees them, and the RSS branch waits for its floor
+  /// (pgf-PeriodicTable: ~47,000 boxes and ~106 MB per table on the release
+  /// binary; the manual's 53 redraws peak at 24.8 GB eager, and an eight-table
+  /// document streamed under a 1 GB cap tripped the fuse mid-table with a
+  /// 39-byte output). The completed picture is the natural absorb-and-free
+  /// unit. Cleared on yield and whenever a driver sets the budget; inert
+  /// without a budget.
+  static FRAGMENT_YIELD_REQUESTED: Cell<bool> = const { Cell::new(false) };
+}
+thread_local! {
+  /// Serial of the last stack frame pushed (`lx@frame@id`): the identity a
+  /// box reader keys its terminal on (tex.web §1068 dispatches `}` on
+  /// `cur_group`, the group itself, never on the save-stack depth).
+  static FRAME_SERIAL: Cell<u64> = const { Cell::new(0) };
+}
+thread_local! {
+  /// Total yields this conversion (telemetry + test probe).
+  static FRAGMENT_YIELD_COUNT: Cell<usize> = const { Cell::new(0) };
+}
+thread_local! {
+  /// Soft RSS threshold (KiB) above which the yield predicate fires regardless
+  /// of the box count. The box budget alone assumes a per-box footprint; on
+  /// content whose real cost per box is higher (math-dense trees, debug
+  /// builds), RSS crosses the ceiling long before the box count does —
+  /// measured on the 19.8 MB witness at cap 24 GB, where the fuse fired
+  /// during early fragments while the 2.6M-box budget sat untouched.
+  static FRAGMENT_YIELD_RSS_SOFT_KB: Cell<Option<u64>> = const { Cell::new(None) };
+}
+thread_local! {
+  /// Resolved-once floor for the soft-RSS branch — see [`soft_yield_min_boxes`].
+  static SOFT_YIELD_MIN_BOXES: Cell<Option<usize>> = const { Cell::new(None) };
+}
+thread_local! {
+  /// The most recent RSS sample from `check_timeout`'s 1024-call cadence, so
+  /// the yield predicate reads a cell instead of `/proc`.
+  static LAST_SAMPLED_RSS_KB: Cell<u64> = const { Cell::new(0) };
+}
 
 /// Set (or clear) the soft-RSS yield threshold, in KiB.
 pub fn set_fragment_yield_rss_soft_kb(kb: Option<u64>) { FRAGMENT_YIELD_RSS_SOFT_KB.set(kb); }

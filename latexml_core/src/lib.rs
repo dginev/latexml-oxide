@@ -9,7 +9,6 @@
 //!
 //! Most users want the `latexml` crate, which drives a whole conversion. For the Perl-to-Rust map, read
 //! [ORGANIZATION.md](https://github.com/dginev/latexml-oxide/blob/main/docs/parity/ORGANIZATION.md).
-#![feature(thread_local)]
 #![allow(missing_docs)]
 #![allow(clippy::invisible_characters)] // Font metrics contain real zero-width Unicode chars from TFM files
 extern crate rustc_hash;
