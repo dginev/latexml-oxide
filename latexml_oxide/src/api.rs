@@ -25,9 +25,11 @@
 //! ([`reset_thread_engine`](latexml_core::reset_thread_engine)): no definition,
 //! counter or cache of one call reaches the next. The pool is bounded: at most one
 //! idle worker per available core stays parked (a worker finishing beyond that
-//! exits), and an idle worker exits after a few seconds without a call. A parked
-//! worker holds one reset engine (~39 MB of heap) and the stack pages its deepest
-//! conversion touched. A worker that exits first empties its engine
+//! exits), and idle workers exit after a few seconds without a call, all but the
+//! newest: one worker stays parked, so a caller converting now and then reuses it
+//! instead of starting a worker per call. A parked worker holds one reset engine
+//! (~39 MB of heap) and the stack pages its deepest conversion touched. A worker
+//! that exits first empties its engine
 //! ([`shrink_thread_engine`](latexml_core::shrink_thread_engine)): the engine's
 //! per-thread roots do **not** run destructors at thread exit, so an exiting
 //! worker would otherwise leave its engine behind. A call that panics returns
@@ -85,10 +87,10 @@ fn library_config(format: OutputFormat) -> Config {
 /// the worker makes once it is back on the idle list (a sequential caller's next call then finds it there).
 type Job = Box<dyn FnOnce() -> (bool, Box<dyn FnOnce()>) + Send>;
 
-/// How long an idle worker waits for a job before it exits. A new worker costs ~0.3 ms (`init_thread_engine`, release)
-/// against at least ~60 ms for the smallest conversion, while a parked one holds ~39 MB of reset engine plus the
-/// stack its deepest conversion touched: a caller converting every few seconds keeps its worker, an idle host gives
-/// the memory back. Tests use a shorter wait.
+/// How long an idle worker waits for a job before it exits (the newest parked one waits again instead). A new worker
+/// costs ~0.3 ms (`init_thread_engine`, release) against at least ~60 ms for the smallest conversion, while a parked
+/// one holds ~39 MB of reset engine plus the stack its deepest conversion touched: a caller converting every few
+/// seconds keeps its workers, an idle host gives back all but one. Tests use a shorter wait.
 const IDLE_TIMEOUT: Duration = if cfg!(test) {
   Duration::from_millis(300)
 } else {
@@ -104,8 +106,8 @@ struct Idle {
   workers: Vec<(u64, mpsc::Sender<Job>)>,
 }
 
-/// The pool. A call takes an idle worker or spawns one, so calls made in parallel run in parallel; at most
-/// [`max_idle`] workers stay parked, each for at most [`IDLE_TIMEOUT`].
+/// The pool. A call takes the newest idle worker (the last listed) or spawns one, so calls made in parallel run in
+/// parallel; at most [`max_idle`] workers stay parked, each but the newest for at most [`IDLE_TIMEOUT`].
 static IDLE_WORKERS: Mutex<Idle> = Mutex::new(Idle {
   pid:     0,
   next_id: 0,
@@ -141,8 +143,8 @@ static MAX_IDLE_FOR_TESTS: std::sync::atomic::AtomicUsize = std::sync::atomic::A
 /// thread-local engine, and return `job`'s result. Workers are reused: the engine's per-thread roots are leaked
 /// statics that a thread exit does not free (`latexml_core::reset_thread_engine`), so a thread per call grew a
 /// long-lived host by ~36 MB per call; a parked worker keeps one reset engine. A worker that exits — the pool is
-/// full, it idled past [`IDLE_TIMEOUT`], its job panicked (the call returns `Err`), or its reset could not give its
-/// symbol constants back (`reset_thread_engine` returns `false`) — first empties its engine
+/// full, it idled past [`IDLE_TIMEOUT`] below a newer parked worker, its job panicked (the call returns `Err`), or its
+/// reset could not give its symbol constants back (`reset_thread_engine` returns `false`) — first empties its engine
 /// ([`latexml_core::shrink_thread_engine`]), so it leaves only the roots' boxes behind.
 fn on_worker<T: Send + 'static>(
   job: impl FnOnce() -> Result<T, String> + Send + 'static,
@@ -254,29 +256,33 @@ fn spawn_worker(first: Job) -> Result<(), String> {
 }
 
 /// A parked worker's next job, or `None` once it has idled past [`IDLE_TIMEOUT`] and left the idle list (its engine
-/// emptied). A caller that popped the worker just before it timed out has its job on the way: the worker takes it.
+/// emptied). The newest parked worker (the list's last, which a caller takes first) does not leave: it waits again,
+/// so a caller converting less often than the timeout keeps one worker instead of starting one per call. A caller
+/// that popped the worker just before it timed out has its job on the way: the worker takes it.
 fn next_job(worker: u64, jobs: &mpsc::Receiver<Job>) -> Option<Job> {
-  match jobs.recv_timeout(IDLE_TIMEOUT) {
-    Ok(job) => Some(job),
-    Err(_) => {
-      let mut idle = idle_workers();
-      match idle
-        .workers
-        .iter()
-        .position(|(listed, _)| *listed == worker)
-      {
-        Some(at) => {
-          idle.workers.remove(at);
-          drop(idle);
-          retire();
-          None
-        },
-        None => {
-          drop(idle);
-          jobs.recv().ok()
-        },
-      }
-    },
+  loop {
+    if let Ok(job) = jobs.recv_timeout(IDLE_TIMEOUT) {
+      return Some(job);
+    }
+    let mut idle = idle_workers();
+    let newest = idle.workers.len().checked_sub(1);
+    match idle
+      .workers
+      .iter()
+      .position(|(listed, _)| *listed == worker)
+    {
+      Some(at) if Some(at) == newest => {},
+      Some(at) => {
+        idle.workers.remove(at);
+        drop(idle);
+        retire();
+        return None;
+      },
+      None => {
+        drop(idle);
+        return jobs.recv().ok();
+      },
+    }
   }
 }
 
@@ -437,8 +443,16 @@ mod tests {
 
   const DOC: &str = r"\documentclass{article}\begin{document}Hello \(x^2\)\end{document}";
 
+  /// The pool to this test alone: the tests that call through it run one at a time under `cargo test` (one process),
+  /// so none takes, parks or kills another's worker. (nextest runs each test in its own process.)
+  fn pool_to_myself() -> MutexGuard<'static, ()> {
+    static POOL_TESTS: Mutex<()> = Mutex::new(());
+    POOL_TESTS.lock().unwrap_or_else(PoisonError::into_inner)
+  }
+
   #[test]
   fn xml_conversion_returns_content() {
+    let _pool = pool_to_myself();
     let xml = convert_to_xml(DOC).expect("convert_to_xml");
     assert!(
       xml.contains("Hello"),
@@ -453,6 +467,7 @@ mod tests {
   /// #782: a post Fatal (here a sheet that terminates) is an `Err` carrying the log, not `Ok("")`.
   #[test]
   fn a_post_fatal_is_an_err() {
+    let _pool = pool_to_myself();
     let _ = latexml_core::util::logger::init(log::LevelFilter::Warn);
     let dir = tempfile::tempdir().expect("tempdir");
     let xsl = dir.path().join("terminate.xsl");
@@ -479,6 +494,7 @@ mod tests {
   /// returned, as Perl's convert and the CLI do (LaTeXML.pm L277-337); the Fatal is in the core log.
   #[test]
   fn a_core_fatal_keeps_its_rescued_document() {
+    let _pool = pool_to_myself();
     let tex = format!(
       "\\documentclass{{article}}\\begin{{document}}Kept text.\n\n{}\\end{{document}}",
       (0..101u8)
@@ -514,6 +530,7 @@ mod tests {
 
   #[test]
   fn html_conversion_returns_page() {
+    let _pool = pool_to_myself();
     let html = convert_to_html_with(DOC, &HtmlOptions::default().with_default_resources(false))
       .expect("convert_to_html_with");
     assert!(html.contains("Hello"), "HTML should contain the body text");
@@ -553,6 +570,7 @@ mod tests {
   /// so does the first after it. The reset rebuilds the arena; the token constants keep their symbols (STABLE1 r3).
   #[test]
   fn a_reused_worker_converts_as_a_fresh_one() {
+    let _pool = pool_to_myself();
     let a = r"\documentclass{article}\newtheorem{thm}{Theorem}\newcounter{cnt}\setcounter{cnt}{41}
 \newcommand\foo{Defined in A}\def\aonly{A's macro}
 \begin{document}\section{First}\label{s:x}\foo, \aonly, \stepcounter{cnt}\thecnt.
@@ -602,6 +620,7 @@ mod tests {
   /// hence a bound on the threads, not one thread.
   #[test]
   fn sequential_calls_reuse_their_workers() {
+    let _pool = pool_to_myself();
     const CALLS: usize = 60;
     let mut threads = std::collections::HashSet::new();
     let mut rss_after_warm_up = None;
@@ -635,6 +654,7 @@ mod tests {
   /// A job that panics ends its worker: the next call runs on another thread.
   #[test]
   fn a_panicked_worker_is_not_reused() {
+    let _pool = pool_to_myself();
     let (tx, rx) = mpsc::channel();
     let err = on_worker::<()>(move || {
       tx.send(std::thread::current().id()).unwrap();
@@ -667,32 +687,91 @@ mod tests {
     done()
   }
 
-  /// A parked worker idle past `IDLE_TIMEOUT` exits: the mark it holds is dropped with its thread. (Other tests of
-  /// this binary may take the worker in between, which only delays its exit, hence the generous wait.)
+  /// Two workers parked at once: the one below idles past `IDLE_TIMEOUT` and exits (the mark it holds is dropped with
+  /// its thread), and the newest stays parked, so eviction never empties the idle list.
   #[test]
   fn an_idle_worker_exits_after_the_timeout() {
+    let _pool = pool_to_myself();
     let mark = Arc::new(());
-    let held = mark.clone();
-    on_worker(move || {
-      WORKER_MARK.with(|m| *m.borrow_mut() = Some(held));
-      Ok(())
-    })
-    .expect("a worker");
+    let both_in = Arc::new(Barrier::new(2));
+    let callers: Vec<_> = (0..2)
+      .map(|_| {
+        let (held, both_in) = (mark.clone(), both_in.clone());
+        std::thread::spawn(move || {
+          on_worker(move || {
+            WORKER_MARK.with(|m| *m.borrow_mut() = Some(held));
+            both_in.wait();
+            Ok(())
+          })
+          .expect("a worker")
+        })
+      })
+      .collect();
+    callers
+      .into_iter()
+      .for_each(|c| c.join().expect("a caller"));
+    assert_eq!(
+      Arc::strong_count(&mark),
+      3,
+      "both parked workers hold the mark"
+    );
+    assert!(
+      eventually(60, || Arc::strong_count(&mark) <= 2),
+      "both workers are still alive after {IDLE_TIMEOUT:?} idle"
+    );
+    std::thread::sleep(IDLE_TIMEOUT * 3);
     assert_eq!(
       Arc::strong_count(&mark),
       2,
-      "the parked worker holds the mark"
+      "the newest parked worker stays"
     );
-    assert!(
-      eventually(60, || Arc::strong_count(&mark) == 1),
-      "the worker is still alive after {IDLE_TIMEOUT:?} idle"
+    assert_eq!(idle_workers().workers.len(), 1, "one worker stays parked");
+  }
+
+  /// A caller converting less often than every `IDLE_TIMEOUT` keeps one worker: the newest parked worker does not
+  /// evict, so 20 calls, each after an idle wait past the timeout, run on one thread and the host's resident set stays
+  /// where it was. When every idle worker evicted (f2fdadbd2fb), each such call started a worker and each retired one
+  /// left ~0.37 MB of heap behind (release), without bound for a long-running host.
+  #[test]
+  fn a_sporadic_caller_keeps_one_worker() {
+    let _pool = pool_to_myself();
+    let call =
+      || on_worker(|| Ok((xml_job(DOC)?, std::thread::current().id()))).expect("a conversion");
+    // Warm-up: the allocator's arenas reach their working size over the first few calls.
+    (0..7).for_each(|_| drop(call()));
+    let (_, warm) = call();
+    // A worker an earlier test parked below this one evicts meanwhile.
+    std::thread::sleep(IDLE_TIMEOUT * 2);
+    let before = latexml_core::watchdog::process_rss_kb();
+    let mut threads = std::collections::HashSet::new();
+    for _ in 0..20 {
+      std::thread::sleep(IDLE_TIMEOUT + Duration::from_millis(100));
+      let (xml, thread) = call();
+      assert!(xml.contains("Hello"), "{xml}");
+      threads.insert(thread);
+    }
+    assert_eq!(
+      threads,
+      std::collections::HashSet::from([warm]),
+      "20 sporadic calls ran on {} threads",
+      threads.len()
     );
+    // Debug build, after the warm-up: one kept worker +2.3-3.2 MiB of RSS over the 20 calls; a worker per call
+    // (f2fdadbd2fb) +19 MiB, a fresh worker's heap and then ~170 KiB per retired one.
+    if let (Some(before), Some(after)) = (before, latexml_core::watchdog::process_rss_kb()) {
+      assert!(
+        after.saturating_sub(before) < 8 * 1024,
+        "RSS grew {} KiB over 20 sporadic calls",
+        after.saturating_sub(before)
+      );
+    }
   }
 
   /// `max_idle() + 2` calls at once run on as many workers; afterwards at most `max_idle()` stay parked, and the
   /// others have exited. The cap lowered to 2 for this binary (another test may park a worker too, never past it).
   #[test]
   fn the_idle_workers_are_capped() {
+    let _pool = pool_to_myself();
     let cap = 2;
     MAX_IDLE_FOR_TESTS.store(cap, std::sync::atomic::Ordering::Relaxed);
     let calls = cap + 2;
@@ -726,6 +805,7 @@ mod tests {
       "{} workers alive, cap {cap}",
       Arc::strong_count(&mark) - 1
     );
+    MAX_IDLE_FOR_TESTS.store(0, std::sync::atomic::Ordering::Relaxed);
   }
 
   /// A worker whose job panics (after a conversion) empties its engine before it exits: 50 panicking calls leave the
@@ -733,6 +813,7 @@ mod tests {
   /// (36.5 MB of heap, ~13.7 MB of it resident: ~600 MiB over 45 calls). Where the platform reports RSS.
   #[test]
   fn panicking_calls_do_not_grow_the_host() {
+    let _pool = pool_to_myself();
     let panic_once = || {
       let err = on_worker::<()>(|| {
         assert!(xml_job(DOC)?.contains("Hello"));
@@ -755,6 +836,7 @@ mod tests {
 
   #[test]
   fn worker_panic_returns_err_instead_of_crashing_caller() {
+    let _pool = pool_to_myself();
     let err =
       on_worker::<()>(|| panic!("boom in worker")).expect_err("worker panic should surface as Err");
     assert!(

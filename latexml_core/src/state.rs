@@ -566,7 +566,8 @@ impl State {
       locked: true,
       ..UndoFrame::default()
     };
-    let mut undo_vdq = VecDeque::new();
+    // Room for the top frame alone: a shrunk State (`shrink_thread_state`) holds no more; a converting one grows.
+    let mut undo_vdq = VecDeque::with_capacity(1);
     undo_vdq.push_front(top_frame);
 
     State {

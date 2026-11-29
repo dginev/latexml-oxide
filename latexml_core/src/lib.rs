@@ -161,6 +161,7 @@ pub fn shrink_thread_engine() {
   *common::model::MODEL.borrow_mut() = Model::default();
   reset_arena_keyed_reports();
   *REPORT.borrow_mut() = LogState::default();
+  shrink_error_notes();
   util::logger::shrink();
   token::reset_noexpand_family_memo();
   binding::content::reset_fontmap_key_memo();

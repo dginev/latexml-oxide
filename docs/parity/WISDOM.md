@@ -2336,7 +2336,8 @@ statics (`thread_root!`/`thread_static!`; `#[thread_local]` attribute statics un
 (which since 2026-11-29 rebuilds them and returns `true` only on a thread that ran `init_thread_engine` before its first
 conversion, as `latexml::api`'s pooled workers do; the rule below is kept for the harness, not re-tested against it;
 a thread that will not convert again and is about to exit runs `shrink_thread_engine` instead, which empties the roots
-to zero capacity so the exited thread leaves only their boxes)
+to zero capacity so the exited thread leaves only their boxes and the States' top undo frames, ~10 KB; the API keeps
+its newest parked worker, so a caller converting now and then retires none)
 (WISDOM: `feedback_test_oom_leak`), so the second `initialize_singletons()` in
 the same thread re-runs the engine's `Let!`s against interner ids from the first
 one. That trips `slice::get_unchecked`'s precondition inside `state::let_i` — a
