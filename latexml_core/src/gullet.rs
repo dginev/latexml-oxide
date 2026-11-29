@@ -3894,7 +3894,7 @@ fn read_cs_name_inner(quiet: bool) -> Result<Token> {
   // legitimate CS name, just a runaway. Emit one clear error and break.
   const MAX_CS_NAME_BYTES: usize = 4096;
   // A nested `\csname` (read while expanding this one's name) takes an empty buffer.
-  let mut cs = CS_NAME_BUFFER.take();
+  let mut cs = CS_NAME_BUFFER.with(|buffer| buffer.take());
   cs.clear();
   cs.push('\\');
   // keep newlines from having \n inside!
@@ -4092,7 +4092,7 @@ fn read_cs_name_inner(quiet: bool) -> Result<Token> {
     std::borrow::Cow::Borrowed(name) => T_CS!(name),
     std::borrow::Cow::Owned(decoded) => T_CS!(decoded),
   };
-  CS_NAME_BUFFER.set(cs);
+  CS_NAME_BUFFER.with(|buffer| buffer.set(cs));
   Ok(token)
 }
 
