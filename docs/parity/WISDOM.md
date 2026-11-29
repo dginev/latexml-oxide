@@ -2331,8 +2331,8 @@ says do, but only past a bracket that is ours.
 
 `latexml_tests_internal(dir, …)` (`latexml_oxide/src/util/test.rs`) globs a
 directory and converts every `.tex`/`.xml` pair **inside a single `#[test]`
-fn**, i.e. one libtest thread. The engine's roots are `#[thread_local]`
-*attribute* statics that are torn down per test by `reset_thread_engine`
+fn**, i.e. one libtest thread. The engine's roots are leaked per-thread
+statics (`thread_root!`/`thread_static!`; `#[thread_local]` attribute statics until 2026-11-29) that are torn down per test by `reset_thread_engine`
 (WISDOM: `feedback_test_oom_leak`), so the second `initialize_singletons()` in
 the same thread re-runs the engine's `Let!`s against interner ids from the first
 one. That trips `slice::get_unchecked`'s precondition inside `state::let_i` — a

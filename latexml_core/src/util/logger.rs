@@ -85,10 +85,11 @@ pub fn stderr_shows_info() -> bool { stderr_admits(Level::Info) }
 struct LatexmlLogger;
 static LOGGER: LatexmlLogger = LatexmlLogger;
 
-/// Thread-local log capture buffer. When enabled, log messages are
-/// appended here (without ANSI colors) in addition to stderr.
-#[thread_local]
-static LOG_BUFFER: RefCell<Option<String>> = RefCell::new(None);
+thread_static! {
+  /// Thread-local log capture buffer. When enabled, log messages are
+  /// appended here (without ANSI colors) in addition to stderr.
+  static LOG_BUFFER: RefCell<Option<String>> = RefCell::new(None);
+}
 
 /// A file that receives a copy of every text appended to a bound [`LOG_BUFFER`]: the log of a
 /// conversion, kept on disk as it is written, for a process whose log buffer dies with it.
@@ -184,7 +185,7 @@ fn write_file(_file: &File, _bytes: &[u8]) {}
 ///
 /// Tracking line-start state reproduces the guarantee at half the bytes.
 ///
-/// **Process-global, not `#[thread_local]`, and mutated under the stderr lock.**
+/// **Process-global, not per-thread, and mutated under the stderr lock.**
 /// stderr is one shared descriptor: `cortex_worker --pool-size N` runs N
 /// conversion threads in one process, and `logger::capture` exists precisely to
 /// run conversions on worker threads. A per-thread flag would let thread A skip
@@ -262,7 +263,7 @@ pub fn note_to_log(msg: &str) {
 /// Diagnostics captured from a worker thread by [`capture`], for the main thread
 /// to fold back in via [`replay_captured`]. Carries both the already-formatted
 /// log text AND the `REPORT` count deltas — `LOG_BUFFER` and `REPORT` are BOTH
-/// `#[thread_local]`, so forwarding only the text would still leave
+/// per-thread, so forwarding only the text would still leave
 /// `status_code` blind to a worker's failures.
 pub struct CapturedDiagnostics {
   pub log:    String,
@@ -586,14 +587,16 @@ fn write_record(level: Level, painted_message: String) {
   }
 }
 
-/// Diagnostic records held back by an active [`DiagnosticsHold`], in order.
-#[thread_local]
-static HELD: RefCell<Option<Vec<(Level, String)>>> = RefCell::new(None);
+thread_static! {
+  /// Diagnostic records held back by an active [`DiagnosticsHold`], in order.
+  static HELD: RefCell<Option<Vec<(Level, String)>>> = RefCell::new(None);
+}
 
-/// The control sequences an active [`DiagnosticsHold`]'s scope stubbed as undefined
-/// ([`crate::state::generate_error_stub`]): the stub stands in for the error, so it goes with it.
-#[thread_local]
-static HELD_STUBS: RefCell<Option<Vec<crate::token::Token>>> = RefCell::new(None);
+thread_static! {
+  /// The control sequences an active [`DiagnosticsHold`]'s scope stubbed as undefined
+  /// ([`crate::state::generate_error_stub`]): the stub stands in for the error, so it goes with it.
+  static HELD_STUBS: RefCell<Option<Vec<crate::token::Token>>> = RefCell::new(None);
+}
 
 /// Record that `token` was just stubbed as undefined, when a [`DiagnosticsHold`] is active.
 pub fn note_held_stub(token: crate::token::Token) {
@@ -912,17 +915,20 @@ impl DeferredDiagnostics {
   }
 }
 
-/// The job's deferred diagnostics by id, until replayed or dropped.
-#[thread_local]
-static DEFERRED: RefCell<Vec<Option<DeferredDiagnostics>>> = RefCell::new(Vec::new());
+thread_static! {
+  /// The job's deferred diagnostics by id, until replayed or dropped.
+  static DEFERRED: RefCell<Vec<Option<DeferredDiagnostics>>> = RefCell::new(Vec::new());
+}
 /// Label → (role of the held tag, deferred id) its target answers for.
 type HeldByLabel = rustc_hash::FxHashMap<String, Vec<(String, usize)>>;
-/// The deferred diagnostics each label's target answers for.
-#[thread_local]
-static DEFERRED_AT_LABEL: RefCell<Option<HeldByLabel>> = RefCell::new(None);
-/// Every reference to a label, with the `show` that prints its target's tags.
-#[thread_local]
-static LABEL_USES: RefCell<Vec<(String, String)>> = RefCell::new(Vec::new());
+thread_static! {
+  /// The deferred diagnostics each label's target answers for.
+  static DEFERRED_AT_LABEL: RefCell<Option<HeldByLabel>> = RefCell::new(None);
+}
+thread_static! {
+  /// Every reference to a label, with the `show` that prints its target's tags.
+  static LABEL_USES: RefCell<Vec<(String, String)>> = RefCell::new(Vec::new());
+}
 
 /// Keep deferred diagnostics; their id.
 pub fn keep_deferred(deferred: DeferredDiagnostics) -> usize {
@@ -989,10 +995,11 @@ pub fn reset_deferred_diagnostics() {
   EMPTY_HELD_TAGS.set(0);
 }
 
-/// How many empty held tags are kept in the document, waiting for their target to settle them
-/// ([`note_empty_held_tag`]).
-#[thread_local]
-static EMPTY_HELD_TAGS: Cell<usize> = Cell::new(0);
+thread_local! {
+  /// How many empty held tags are kept in the document, waiting for their target to settle them
+  /// ([`note_empty_held_tag`]).
+  static EMPTY_HELD_TAGS: Cell<usize> = const { Cell::new(0) };
+}
 
 /// A held tag (`\lx@tag@intags@held`, latexml_engine tags_refnums.rs) that typeset nothing but holds diagnostics
 /// (`_deferred`) is kept, empty, until its target closes, which ties them to its labels (latex_constructs sect11.rs

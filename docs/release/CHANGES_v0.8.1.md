@@ -9,6 +9,41 @@ top of its group.
 
 ### Unreleased
 
+  - **latexml-oxide builds on stable Rust; nightly stays supported (issue 143, DG ruling D-34).** `rust-toolchain.toml`
+    pins an exact stable (1.100.1; a PR running both toolchains bumps it), and `cargo install latexml` needs no `+nightly`. The engine's per-thread roots are `thread_local!`
+    slots holding a leaked value (`thread_root!`, `thread_static!`), so nothing drops at thread exit, as with the
+    `#[thread_local]` attribute before; access is a pointer load, and the shipped `maxperf` binary built on stable is as
+    fast as nightly's or faster. The cost: each thread that runs the engine leaves ≈ 7.7 KB of these boxes behind when it
+    exits (they used to live in the thread's TLS block). `latexml::api` starts a thread per call, so a long-running
+    embedder grows by that much per call, on top of the larger per-call leak the library API already had. Stable has no `set_alloc_error_hook`, so both binaries' global allocator is a
+    wrapper (`alloc_hook::HookedAlloc`) that hands a null allocation to the same allocation-failure hook (the same
+    `Fatal:oom:alloc_failed` line, exit 137); a fallible allocation (std's `fs::read`) now ends there too instead of
+    returning an error. `.cargo/config.toml` replaces nightly's `-Zplt=yes` with `-Crelro-level=partial
+    -Clink-arg=-Wl,-z,now`: the same direct calls, a PIE with full RELRO, on both toolchains. Nightly is opt-in
+    (`cargo +nightly nightly-build`, `nightly-test`, `nightly-clippy`, adding the parallel rustc frontend,
+    `-Zunstable-options --jobs-frontend=8`) and gives the fastest local builds; formatting (`cargo +nightly fmt`), miri
+    and the ASan job stay on nightly. CI runs on stable, plus nightly clippy and rustdoc per pull request and the
+    nightly test suite on `main`, weekly and on demand (`nightly-lint` and `nightly-test` report and do not block a merge or
+    a release; miri and the ASan job exist only on nightly and stay required, on a floating nightly as before, or on
+    the release's own nightly when it pins one); a release builds on the exact stable it resolves and records it
+    in `BUILD-INPUTS` (or on the nightly the repository variable `RELEASE_TOOLCHAIN` names, with one frontend thread).
+    Minimum supported Rust version (MSRV): 1.100 (stable); nightly also supported (`rust-version` in every crate).
+    The nightly aliases work from any directory of the workspace; `tools/lint.sh` skips formatting visibly where no
+    nightly rustfmt is installed (and fails under `LINT_STRICT`); `tools/check_rc_reuse.sh --resolve-nightly` stays
+    beside `--resolve-stable [<X.Y.Z>]`. The out-of-memory line's debugger hint names `latexml_core::watchdog::alloc_failed`, the frame every allocation
+    failure passes. For embedders of `latexml_core`: `GULLET` and `STOMACH` are reached through `gullet_root()` and
+    `stomach_root()`, and `REPORT`, `MODEL` and the `TOKEN_*` constants are `ThreadRoot` handles that deref to this
+    thread's value; `rust-toolchain.toml` lists no rustfmt (formatting is `cargo +nightly fmt` only). No output
+    change. Guards `unsafe_sites_ratchet::unsafe_sites_only_fall`,
+    `cortex_worker_exit_reports::an_allocation_past_rlimit_as_is_reported_as_fatal_oom`,
+    `cortex_worker_exit_reports::an_allocation_past_rlimit_as_exits_137_through_the_hook`; `tools/release_alloc_check.sh`
+    checks each shipped Linux binary is a PIE with full RELRO and direct calls.
+
+  - **A choice key no longer leaks its choice strings.** xkeyval choice keys (`\define@choicekey`) and Rhai
+    `DefKeyVal` choices leaked their choice strings once per definition; `KeyvalConfig.choices` and the
+    choice definer now own them (`Vec<String>`; an embedder that builds a `KeyvalConfig` passes `String`s). No output
+    change.
+
   - **`insertXML` keeps empty attributes on HTML and other non-LaTeXML elements (issue 1034).** Raw HTML a binding
     inserts with `insertXML` lost `disabled=""`, `hidden=""`, `alt=""` and every other empty attribute, as Perl's
     `setAttribute` drops them; on an element outside the LaTeXML namespace they are now kept, in the XML and in the

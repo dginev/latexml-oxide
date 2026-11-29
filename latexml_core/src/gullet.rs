@@ -94,29 +94,31 @@ use crate::pin;
 fn special_relax_matches(token: &Token, target: &Token) -> bool {
   token.noexpand_shadowed().as_ref() == Some(target)
 }
-#[thread_local]
-static DEFERRED_COMMANDS: LazyLock<HashSet<SymStr>> = LazyLock::new(|| {
-  set!(
-    pin!("\\the"),
-    pin!("\\showthe"),
-    pin!("\\unexpanded"),
-    pin!("\\detokenize")
-  )
-});
+thread_static! {
+  static DEFERRED_COMMANDS: HashSet<SymStr> = {
+    set!(
+      pin!("\\the"),
+      pin!("\\showthe"),
+      pin!("\\unexpanded"),
+      pin!("\\detokenize")
+    )
+  };
+}
 
 // If it is a column ending token, Returns the token, a keyword and whether it is "hidden"
-#[thread_local]
-static COLUMN_ENDS: LazyLock<[(Token, &'static str, bool); 6]> = LazyLock::new(|| {
-  [
-    // besides T_ALIGN
-    (T_CS!("\\cr"), "cr", false),
-    (T_CS!("\\crcr"), "crcr", false),
-    (T_CS!("\\lx@hidden@cr"), "cr", true),
-    (T_CS!("\\lx@hidden@crcr"), "crcr", true),
-    (T_CS!("\\lx@hidden@align"), "insert", true),
-    (T_CS!("\\span"), "span", false),
-  ]
-});
+thread_static! {
+  static COLUMN_ENDS: [(Token, &'static str, bool); 6] = {
+    [
+      // besides T_ALIGN
+      (T_CS!("\\cr"), "cr", false),
+      (T_CS!("\\crcr"), "crcr", false),
+      (T_CS!("\\lx@hidden@cr"), "cr", true),
+      (T_CS!("\\lx@hidden@crcr"), "crcr", true),
+      (T_CS!("\\lx@hidden@align"), "insert", true),
+      (T_CS!("\\span"), "span", false),
+    ]
+  };
+}
 
 /// What a balanced read ([`read_balanced`]) does when it exhausts a mouth before
 /// the braces balance.
@@ -212,7 +214,7 @@ impl ScannerStatusGuard {
   /// for [`abandon_runaway_call`]. A `macro_call` abandons itself then
   /// (tex.web §392; `Expandable::read_call_arguments`).
   pub fn end_taking_runaway_argument(mut self) -> Option<Runaway> {
-    let mut gullet = GULLET.borrow_mut();
+    let mut gullet = gullet_root().borrow_mut();
     gullet.scanner_status = self.status;
     gullet.warning_index = self.warning_index.take();
     PAR_ENDS_ARGUMENT.with(|c| c.set(self.par_ends_argument));
@@ -228,7 +230,7 @@ impl Drop for ScannerStatusGuard {
     }
     // `try_`: a guard dropped while unwinding from a panic that holds the
     // gullet must not panic again; `initialize_gullet` resets the status.
-    if let Ok(mut gullet) = GULLET.try_borrow_mut() {
+    if let Ok(mut gullet) = gullet_root().try_borrow_mut() {
       gullet.scanner_status = self.status;
       gullet.warning_index = self.warning_index.take();
       gullet.runaway_argument = self.runaway_argument.take();
@@ -490,13 +492,15 @@ impl Drop for NumberScanSuspended {
 }
 fn in_number_scan() -> bool { NUMBER_SCAN_DEPTH.with(|c| c.get() > 0) }
 
-/// Control sequences emptied for printing whose value a quantity's operand still reads (tex.web §441: the token after
-/// the signs), with that value: the title-page deposit's fields (`\lx@deposit@maketitle`), set for its run.
-#[thread_local]
-static OPERAND_VALUES: RefCell<Vec<(Token, Tokens)>> = RefCell::new(Vec::new());
-/// Whether the scan is reading its operand's first token ([`OperandRead`]).
-#[thread_local]
-static READING_OPERAND: Cell<bool> = Cell::new(false);
+thread_static! {
+  /// Control sequences emptied for printing whose value a quantity's operand still reads (tex.web §441: the token after
+  /// the signs), with that value: the title-page deposit's fields (`\lx@deposit@maketitle`), set for its run.
+  static OPERAND_VALUES: RefCell<Vec<(Token, Tokens)>> = RefCell::new(Vec::new());
+}
+thread_local! {
+  /// Whether the scan is reading its operand's first token ([`OperandRead`]).
+  static READING_OPERAND: Cell<bool> = const { Cell::new(false) };
+}
 
 /// RAII marker for the read of a quantity's operand head (`READING_OPERAND`): `scan_optional_signs`'s, and the
 /// eTeX expression's factor (etex.ch `scan_expr`).
@@ -551,8 +555,8 @@ fn operand_value(token: &Token, defn: &dyn Definition) -> Option<Tokens> {
 /// `common::error`; read once so the per-token hot path pays one bool test).
 static DEBUG_FATAL: LazyLock<bool> = LazyLock::new(debug_fatal_enabled);
 
-#[thread_local]
-pub static GULLET: LazyLock<RefCell<Gullet>> = LazyLock::new(|| {
+thread_root! {
+pub fn gullet_root() -> RefCell<Gullet> = {
   RefCell::new(Gullet {
     token_limit: default_token_limit(),
     // Explicit: `#[derive(Default)]` would set this to 0 (guard active from the
@@ -561,30 +565,31 @@ pub static GULLET: LazyLock<RefCell<Gullet>> = LazyLock::new(|| {
     cycle_guard_activate: CYCLE_GUARD_ACTIVATE,
     ..Gullet::default()
   })
-});
+};
+}
 
-/// Eagerly initialize this thread's gullet-phase `#[thread_local]` roots
+/// Eagerly initialize this thread's gullet-phase per-thread roots
 /// (`DEFERRED_COMMANDS`, `COLUMN_ENDS`, `GULLET`). Their initializers intern
 /// `SymStr`s / build `Token`s via the arena, so force them AFTER
 /// [`arena::force_init`](crate::common::arena::force_init) /
 /// [`token::force_init`](crate::token::force_init). Forcing them at
 /// conversion entry keeps them from initializing re-entrantly from within
-/// another root's init mid-conversion — the macOS `#[thread_local]` hazard
+/// another root's init mid-conversion — the macOS thread-local hazard
 /// behind issue #217. No behavioral change on Linux.
 pub(crate) fn force_init() {
-  LazyLock::force(&DEFERRED_COMMANDS);
-  LazyLock::force(&COLUMN_ENDS);
-  LazyLock::force(&GULLET);
+  let _ = &*DEFERRED_COMMANDS;
+  let _ = &*COLUMN_ENDS;
+  gullet_root();
 }
 
 macro_rules! gullet {
   () => {
-    (*GULLET).borrow()
+    gullet_root().borrow()
   };
 }
 macro_rules! gullet_mut {
   () => {
-    (*GULLET).borrow_mut()
+    gullet_root().borrow_mut()
   };
 }
 
@@ -748,7 +753,7 @@ pub fn restore_token_limit(saved: (Option<usize>, usize)) {
 
 macro_rules! runtime {
   () => {
-    (*GULLET).borrow_mut().runtime
+    gullet_root().borrow_mut().runtime
   };
 }
 
@@ -1921,7 +1926,7 @@ fn cycle_trip_fatal(period: usize, nextt: &Token) -> Result<CheckedRead> {
   if *DEBUG_FATAL {
     eprintln!("[debug-fatal] gullet cycle guard tripping on token {nextt:?}: {msg}");
     {
-      let g = GULLET.borrow();
+      let g = gullet_root().borrow();
       eprintln!(
         "[debug-fatal] pushback backlog samples (oldest first): {:?}; pushback now {}",
         g.cycle_guard.backlog_trace(),
@@ -2226,10 +2231,12 @@ pub fn raise_cycle_guard_activate(floor: usize) {
 // `\csname`/`\number`/`\romannumeral` — raises a fast `Fatal:Timeout:Recursion`
 // rather than grinding to the watchdog / RSS fuse. Legit docs nest ≲20; the cap
 // is 12_000. Env override `LATEXML_EXPAND_DEPTH_LIMIT` (0 disables).
-#[thread_local]
-static EXPAND_DEPTH: Cell<usize> = Cell::new(0);
-#[thread_local]
-static EXPAND_DEPTH_LIMIT: Cell<usize> = Cell::new(12_000);
+thread_local! {
+  static EXPAND_DEPTH: Cell<usize> = const { Cell::new(0) };
+}
+thread_local! {
+  static EXPAND_DEPTH_LIMIT: Cell<usize> = const { Cell::new(12_000) };
+}
 
 /// Reset the counter + re-read the env limit each conversion (the thread-local
 /// engine is reused; a caught unwind could otherwise leave the counter high).
@@ -3829,13 +3836,14 @@ pub fn read_cs_name() -> Result<Token> { read_cs_name_inner(false) }
 /// without emitting errors (unlike \csname which DOES emit errors).
 pub fn read_cs_name_quiet() -> Result<Token> { read_cs_name_inner(true) }
 
-/// e-TeX `\ifincsname` (etex.ch "Implement \ifincsname"): depth of the
-/// `\csname…\endcsname` scans in progress. utf8.def:55-90's octet handlers
-/// test it to keep a non-ASCII character LITERAL in a name instead of
-/// expanding to its LICR (clefval's `\csname V@a§b\endcsname`). Nest-safe
-/// via `CsnameScope`'s `Drop`, so an early error return still unwinds it.
-#[thread_local]
-static CSNAME_DEPTH: Cell<u32> = Cell::new(0);
+thread_local! {
+  /// e-TeX `\ifincsname` (etex.ch "Implement \ifincsname"): depth of the
+  /// `\csname…\endcsname` scans in progress. utf8.def:55-90's octet handlers
+  /// test it to keep a non-ASCII character LITERAL in a name instead of
+  /// expanding to its LICR (clefval's `\csname V@a§b\endcsname`). Nest-safe
+  /// via `CsnameScope`'s `Drop`, so an early error return still unwinds it.
+  static CSNAME_DEPTH: Cell<u32> = const { Cell::new(0) };
+}
 struct CsnameScope;
 impl Drop for CsnameScope {
   fn drop(&mut self) { CSNAME_DEPTH.set(CSNAME_DEPTH.get().saturating_sub(1)); }
@@ -3886,7 +3894,7 @@ fn read_cs_name_inner(quiet: bool) -> Result<Token> {
   // legitimate CS name, just a runaway. Emit one clear error and break.
   const MAX_CS_NAME_BYTES: usize = 4096;
   // A nested `\csname` (read while expanding this one's name) takes an empty buffer.
-  let mut cs = CS_NAME_BUFFER.take();
+  let mut cs = CS_NAME_BUFFER.with(|buffer| buffer.take());
   cs.clear();
   cs.push('\\');
   // keep newlines from having \n inside!
@@ -4084,13 +4092,16 @@ fn read_cs_name_inner(quiet: bool) -> Result<Token> {
     std::borrow::Cow::Borrowed(name) => T_CS!(name),
     std::borrow::Cow::Owned(decoded) => T_CS!(decoded),
   };
-  CS_NAME_BUFFER.set(cs);
+  CS_NAME_BUFFER.with(|buffer| buffer.set(cs));
   Ok(token)
 }
 
-/// The buffer [`read_cs_name_inner`] spells a name in, kept across `\csname`s.
-#[thread_local]
-static CS_NAME_BUFFER: Cell<String> = Cell::new(String::new());
+thread_local! {
+  /// The buffer [`read_cs_name_inner`] spells a name in, kept across `\csname`s. `ManuallyDrop`: no TLS
+  /// destructor to register or check on this hot path; the buffer goes with the thread, as the roots do.
+  static CS_NAME_BUFFER: std::mem::ManuallyDrop<Cell<String>> =
+    const { std::mem::ManuallyDrop::new(Cell::new(String::new())) };
+}
 
 /// reads and discards tokens, until it encounters a conditional, if any.
 /// Perl: skipConditionalBody inner loop (Conditional.pm L127-133) reads tokens directly
@@ -4350,8 +4361,9 @@ pub fn read_value(value_type: RegisterType) -> Result<RegisterValue> {
     RegisterType::Tokens => Ok(read_tokens_value()?.into()),
     RegisterType::Token => {
       // Perl: readValue('Token') checks for \csname (Gullet.pm line 770-775)
-      #[thread_local]
-      static TOKEN_CSNAME: LazyLock<Token> = LazyLock::new(|| T_CS!("\\csname"));
+      thread_static! {
+        static TOKEN_CSNAME: Token = T_CS!("\\csname");
+      }
       let token = read_non_space()?.unwrap_or(*TOKEN_RELAX);
       if token.defined_as(&TOKEN_CSNAME) {
         return Ok(read_cs_name()?.into());
@@ -6294,13 +6306,19 @@ mod token_limit_tests {
     }
     initialize_gullet();
     scale_token_limit_to_source(15_000);
-    assert_eq!(GULLET.borrow().token_limit, Some(DEFAULT_TOKEN_LIMIT));
+    assert_eq!(
+      gullet_root().borrow().token_limit,
+      Some(DEFAULT_TOKEN_LIMIT)
+    );
     for _ in 0..40 {
       scale_token_limit_to_source(500_000);
     }
-    assert_eq!(GULLET.borrow().token_limit, Some(20_015_000 * 1000));
+    assert_eq!(gullet_root().borrow().token_limit, Some(20_015_000 * 1000));
     // A fresh conversion starts over.
     initialize_gullet();
-    assert_eq!(GULLET.borrow().token_limit, Some(DEFAULT_TOKEN_LIMIT));
+    assert_eq!(
+      gullet_root().borrow().token_limit,
+      Some(DEFAULT_TOKEN_LIMIT)
+    );
   }
 }

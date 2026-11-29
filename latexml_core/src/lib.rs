@@ -9,7 +9,6 @@
 //!
 //! Most users want the `latexml` crate, which drives a whole conversion. For the Perl-to-Rust map, read
 //! [ORGANIZATION.md](https://github.com/dginev/latexml-oxide/blob/main/docs/parity/ORGANIZATION.md).
-#![feature(thread_local)]
 #![allow(missing_docs)]
 #![allow(clippy::invisible_characters)] // Font metrics contain real zero-width Unicode chars from TFM files
 extern crate rustc_hash;
@@ -78,7 +77,8 @@ pub mod stomach;
 /// B1). Test-only; the real path is libxml2-backed and cannot be Miri-checked.
 #[cfg(test)]
 mod runtime_bindings_reentrancy_model;
-/// Streaming XML substrate for fragmented (bounded-memory) conversion.
+// sxml and watchdog are documented by their own `//!` alone: an outer doc here as well made stable rustdoc (1.100)
+// resolve the module docs' intra-doc links in this scope, where they fail.
 pub mod sxml;
 /// A TeX-like digested Box
 pub mod tbox;
@@ -87,9 +87,6 @@ pub mod tbox;
 pub mod telemetry;
 /// Auxilary utilities that do not participate in the main conversion abstraction
 pub mod util;
-/// Main-level wall-clock watchdog that forcibly aborts the process after a deadline.
-/// Complements the cooperative `stomach::check_timeout` polling for native-code hotspots
-/// (Marpa, libxml2, libxslt) that don't return to the digestion loop.
 pub mod watchdog;
 /// A TeX-like digested Whatsit
 pub mod whatsit;
@@ -110,8 +107,8 @@ pub fn ensure_libxml_init() { libxml::init_parser(); }
 /// string-interner arena — returning them to a fresh baseline.
 ///
 /// **Why this exists.** The engine's roots (`STATE`, `arena::ARENA`, …)
-/// are `#[thread_local]` *attribute* statics. Unlike the `thread_local!`
-/// macro, the attribute does **not** run destructors on thread exit, so a
+/// are leaked per-thread statics (`thread_root!`/`thread_static!`, aux_macros.rs). Unlike a plain
+/// `thread_local!` value, a leaked one does **not** run destructors on thread exit, so a
 /// thread that builds a full engine and then exits *leaks* it (~110 MB
 /// for a typical document). The single-conversion `latexml_oxide` binary
 /// never notices — it runs one conversion and the process exits. But any
@@ -140,9 +137,9 @@ pub fn ensure_libxml_init() { libxml::init_parser(); }
 /// pre-reset symbol again. The test harness satisfies this (each test
 /// serializes to owned `String`s, then resets before its thread exits).
 /// What it does **not** reclaim (measured 2026-09-19, heaptrack + the
-/// glibc-allocator test binary): the `#[thread_local]` `MODEL`, `GULLET`,
+/// glibc-allocator test binary): the per-thread `MODEL`, `GULLET`,
 /// `STOMACH`, the token constants and the fresh interner — ~37 MB of RUST
-/// state leaked per fresh test thread (attribute statics run no destructor;
+/// state leaked per fresh test thread (leaked statics run no destructor;
 /// it counts on glibc only because test binaries link no mimalloc) — and
 /// kpathsea's ls-R/cnf hash tables, 8.6 MB of C heap allocated once per
 /// process. The libxml2 document tree itself is fully freed. A persistent
@@ -151,7 +148,7 @@ pub fn ensure_libxml_init() { libxml::init_parser(); }
 /// THREAD-LIFECYCLE CONTRACT (PR_READINESS review): `arena::reset()` clears the
 /// `pin!` call-site caches (each registers on its first pin) and the ASCII
 /// char-pin cache, so those re-pin after a reset. Other SymStr-holding statics are
-/// NOT reset here — the `#[thread_local]` token constants (`TOKEN_BEGIN`, …,
+/// NOT reset here — the per-thread token constants (`TOKEN_BEGIN`, …,
 /// token.rs), gullet `DEFERRED_COMMANDS`, dump-reader `CURRENT_LOAD_CTX`,
 /// package-local caches. They are safe only because no thread READS such a
 /// pre-reset SymStr after `arena::reset()`: the persistent cortex_worker never
@@ -354,16 +351,16 @@ pub fn stored_dimension(s: Option<&Stored>) -> Option<Dimension> {
 impl Core {
   /// instantiate a new Core processor
   pub fn new(options: CoreOptions) -> Self {
-    // Eagerly initialize the engine's `#[thread_local]` roots, LEAVES-FIRST,
+    // Eagerly initialize the engine's per-thread roots, LEAVES-FIRST,
     // on THIS thread before any of them is touched re-entrantly. ARENA is the
-    // universal leaf (every root's LazyLock initializer interns via arena::pin);
+    // universal leaf (every root's initializer interns via arena::pin);
     // the token constants, MODEL, the gullet roots and the STD/STY catcode
     // templates all reach into ARENA (and the gullet/template roots build
     // tokens). Forcing them in dependency order up front — before
     // `set_stomach`/`set_state` below trigger their own initializers, and
     // before expansion lazily touches the gullet/catcode roots mid-run —
-    // guarantees no root's `LazyLock` init ever runs another root's init
-    // *re-entrantly*. That cross-`#[thread_local]`-during-init pattern is
+    // guarantees no root's init (`thread_root!`/`thread_static!`) ever runs another root's init
+    // *re-entrantly*. That cross-root-during-init pattern is
     // benign on Linux/ELF TLS but is the documented macOS hazard
     // (rust-lang/rust#29594) behind the macOS worker-thread memory
     // corruption in issue #217 (varying garbage node types → panics /

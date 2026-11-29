@@ -21,7 +21,7 @@
 //!
 //! For diagnostics raised on a post-processing WORKER THREAD (the graphics
 //! conversion pool), both the log text AND these counter bumps are
-//! `#[thread_local]`, so they are captured per-worker and replayed on the
+//! per-thread, so they are captured per-worker and replayed on the
 //! main thread via `latexml_core::util::logger::capture`/`replay_captured`.
 //!
 //! `Info!`/`Warn!`/`Error!` forward to the SINGLE diagnostic vehicle

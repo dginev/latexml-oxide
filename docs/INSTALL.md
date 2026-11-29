@@ -154,8 +154,13 @@ The `.deb` declares all of these, so `apt install ./latexml-oxide_*.deb` pulls t
 ## From crates.io (`cargo install`)
 
 ```
-$ cargo +nightly install latexml
+$ cargo install latexml
 ```
+
+Minimum supported Rust version (MSRV): 1.100 (stable); nightly also supported. Stable Rust from [rustup](https://rustup.rs) is all `cargo install` needs (no `+nightly`);
+in a checkout, the pinned stable of `rust-toolchain.toml` installs itself on the first `cargo` command, and the
+nightly aliases (`cargo +nightly nightly-build`, [Toolchains](BUILDING.md#toolchains-stable-and-nightly)) give the
+fastest local builds today: a clean build is ≈ 46 % slower on stable, which has no parallel compiler frontend.
 
 This builds the `latexml_oxide` CLI from source, so it needs the prerequisites under
 [Build from source](BUILDING.md#build-from-source), and a TeX distribution at runtime.

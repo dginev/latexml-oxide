@@ -2,6 +2,7 @@
 name = "latexml_core"
 version = "0.7.0"
 edition = "2024"
+rust-version.workspace = true
 license = "CC0-1.0"
 authors = ["Deyan Ginev <deyan.ginev@gmail.com>"]
 description = "Core conversion capabilities of latexml_oxide"

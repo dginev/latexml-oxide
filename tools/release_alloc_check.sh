@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# release_alloc_check.sh <latexml_oxide binary> — fail unless the shipped Linux binary's allocator initialises.
+# release_alloc_check.sh <latexml_oxide binary> — fail unless the shipped Linux binary's allocator initialises and it
+# keeps the link flags.
 #
 # mimalloc starts through an ELF constructor in `.init_array`. mold 1.0.3 (Ubuntu 22.04's apt package) leaves Rust
 # std's `#[used]` init entry in an `.init_array` output section of its own and points DT_INIT_ARRAY at that one only,
@@ -8,6 +9,10 @@
 # `MIMALLOC_*`. 0.7.6 and 0.8.0-rc1's x86_64 Linux binaries shipped it. Two checks:
 #   1. structural — DT_INIT_ARRAYSZ covers every `.init_array` section (the loader runs only that range);
 #   2. behavioural — `MIMALLOC_SHOW_STATS=1` prints mimalloc's `reserved` line, which only an initialised mimalloc does.
+# And the link flags (`.cargo/config.toml`'s relro pair, restated by every leg that replaces RUSTFLAGS):
+#   3. a PIE with full RELRO (`FLAGS_1` PIE and NOW, `BIND_NOW`, a `GNU_RELRO` segment);
+#   4. x86_64: calls to the binary's own functions are direct. Without the pair ~518 K calls go through the GOT
+#      (`call *…(%rip)`); with it ~82 K, nearly all in the precompiled std (STABLE143 spike, 2026-11-29).
 set -uo pipefail
 
 BIN="${1:?usage: $0 <latexml_oxide binary>}"
@@ -27,5 +32,18 @@ if ! MIMALLOC_SHOW_STATS=1 "$BIN" --version 2>&1 | grep -qE '^ *reserved *:'; th
   echo "::error::MIMALLOC_SHOW_STATS=1 printed no mimalloc statistics: the allocator never initialised"
   status=1
 fi
-[ "$status" -eq 0 ] && echo "OK: allocator initialises (${sections} .init_array section(s), DT_INIT_ARRAYSZ=${dt}, mimalloc stats printed)"
+dyn=$(readelf -dW "$BIN")
+if ! grep -q 'FLAGS_1.*PIE' <<<"$dyn" || ! grep -qE 'BIND_NOW|FLAGS_1.*NOW' <<<"$dyn" || ! readelf -lW "$BIN" | grep -q GNU_RELRO; then
+  echo "::error::not a PIE with full RELRO (FLAGS_1 PIE, BIND_NOW and a GNU_RELRO segment): a leg dropped -Crelro-level=partial -Clink-arg=-Wl,-z,now"
+  status=1
+fi
+got_calls=""
+if readelf -hW "$BIN" | grep -q 'X86-64'; then
+  got_calls=$(objdump -d --no-show-raw-insn "$BIN" | grep -cE 'call +\*0x[0-9a-f]+\(%rip\)')
+  if [ "$got_calls" -gt 250000 ]; then
+    echo "::error::${got_calls} calls go through the GOT (~82 K expected): a leg dropped -Crelro-level=partial, so calls to the binary's own functions are indirect"
+    status=1
+  fi
+fi
+[ "$status" -eq 0 ] && echo "OK: allocator initialises (${sections} .init_array section(s), DT_INIT_ARRAYSZ=${dt}, mimalloc stats printed); PIE, full RELRO${got_calls:+, ${got_calls} GOT calls}"
 exit "$status"

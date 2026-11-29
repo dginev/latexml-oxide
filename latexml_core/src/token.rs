@@ -1,4 +1,4 @@
-use std::{borrow::Cow, fmt, fmt::Display, rc::Rc, sync::LazyLock};
+use std::{borrow::Cow, fmt, fmt::Display, rc::Rc};
 
 use crate::{
   Digested,
@@ -374,17 +374,21 @@ impl std::hash::Hash for Token {
 // the worker's whole lifetime. Ordinary papers' arenas are 8-21 MB, inside the
 // span, so for them the memo is as before. A map keyed by symbol bounds it
 // too, but costs +0.5 % instructions on typical papers (the 24-paper C2 set).
-#[thread_local]
-static NOEXPAND_FAMILY_MEMO: std::cell::RefCell<Vec<u8>> = std::cell::RefCell::new(Vec::new());
+thread_local! {
+  static NOEXPAND_FAMILY_MEMO: std::mem::ManuallyDrop<std::cell::RefCell<Vec<u8>>> =
+    const { std::mem::ManuallyDrop::new(std::cell::RefCell::new(Vec::new())) };
+}
 /// The arena byte span the [`Token::is_noexpand_family`] memo covers (64 MiB).
 const NOEXPAND_MEMO_SPAN: usize = 1 << 26;
 
 /// Clear the [`Token::is_noexpand_family`] per-symbol memo. Companion to
 /// `arena::reset()` — symbol indices are reused after a reset, so stale
 /// entries would alias unrelated strings (same bug class as the REPORT-map
-/// fix, `7b64a48ad1`). The storage is freed, not only emptied: a `#[thread_local]` has no destructor, so what a
+/// fix, `7b64a48ad1`). The storage is freed, not only emptied: a leaked per-thread static has no destructor, so what a
 /// reset keeps would outlive a thread that exits (the memo runs to megabytes, one byte per arena byte).
-pub fn reset_noexpand_family_memo() { *NOEXPAND_FAMILY_MEMO.borrow_mut() = Vec::new(); }
+pub fn reset_noexpand_family_memo() {
+  NOEXPAND_FAMILY_MEMO.with(|memo| *memo.borrow_mut() = Vec::new());
+}
 
 /// Name of the bare no-op control sequence `\noexpand` collapses to, and the
 /// prefix of every member of the no-expand family. See [`Token::is_noexpand_family`].
@@ -416,136 +420,148 @@ pub fn noexpand_family(shadowed: &Token) -> Token {
 //  a known token than it is to build a new one
 //  (as the arena lookup is a hair slower than copying a u32)
 
-/// constant for a BEGIN "{" token
-#[thread_local]
-pub static TOKEN_BEGIN: LazyLock<Token> = LazyLock::new(|| Token {
-  text: arena::pin_static("{"),
-  code: Catcode::BEGIN,
-  prov: 0,
-  #[cfg(feature = "token-locators")]
-  loc: 0,
-});
-/// constant for an END "}" token
-#[thread_local]
-pub static TOKEN_END: LazyLock<Token> = LazyLock::new(|| Token {
-  text: arena::pin_static("}"),
-  code: Catcode::END,
-  prov: 0,
-  #[cfg(feature = "token-locators")]
-  loc: 0,
-});
-/// constant for a MATH "$" token
-#[thread_local]
-pub static TOKEN_MATH: LazyLock<Token> = LazyLock::new(|| Token {
-  text: arena::pin_static("$"),
-  code: Catcode::MATH,
-  prov: 0,
-  #[cfg(feature = "token-locators")]
-  loc: 0,
-});
-/// constant for an ALIGN "&" token
-#[thread_local]
-pub static TOKEN_ALIGN: LazyLock<Token> = LazyLock::new(|| Token {
-  text: arena::pin_static("&"),
-  code: Catcode::ALIGN,
-  prov: 0,
-  #[cfg(feature = "token-locators")]
-  loc: 0,
-});
-/// constant for a PARAM "#" token
-#[thread_local]
-pub static TOKEN_PARAM: LazyLock<Token> = LazyLock::new(|| Token {
-  text: arena::pin_static("#"),
-  code: Catcode::PARAM,
-  prov: 0,
-  #[cfg(feature = "token-locators")]
-  loc: 0,
-});
-/// constant for a SUPER "^" token
-#[thread_local]
-pub static TOKEN_SUPER: LazyLock<Token> = LazyLock::new(|| Token {
-  text: arena::pin_static("^"),
-  code: Catcode::SUPER,
-  prov: 0,
-  #[cfg(feature = "token-locators")]
-  loc: 0,
-});
-/// constant for a SUB "_" token
-#[thread_local]
-pub static TOKEN_SUB: LazyLock<Token> = LazyLock::new(|| Token {
-  text: arena::pin_static("_"),
-  code: Catcode::SUB,
-  prov: 0,
-  #[cfg(feature = "token-locators")]
-  loc: 0,
-});
-/// constant for a SPACE " " token
-#[thread_local]
-pub static TOKEN_SPACE: LazyLock<Token> = LazyLock::new(|| Token {
-  text: arena::pin_static(" "),
-  code: Catcode::SPACE,
-  prov: 0,
-  #[cfg(feature = "token-locators")]
-  loc: 0,
-});
-/// constant for a CR "\n" token
-#[thread_local]
-pub static TOKEN_CR: LazyLock<Token> = LazyLock::new(|| Token {
-  text: arena::pin_static("\n"),
-  code: Catcode::SPACE,
-  prov: 0,
-  #[cfg(feature = "token-locators")]
-  loc: 0,
-});
-/// constant for T_CS("\relax")
-#[thread_local]
-pub static TOKEN_RELAX: LazyLock<Token> = LazyLock::new(|| Token {
-  text: arena::pin_static("\\relax"),
-  code: Catcode::CS,
-  prov: 0,
-  #[cfg(feature = "token-locators")]
-  loc: 0,
-});
-/// constant for T_CS("\expandafter")
-#[thread_local]
-pub static TOKEN_EXPANDAFTER: LazyLock<Token> = LazyLock::new(|| Token {
-  text: arena::pin_static("\\expandafter"),
-  code: Catcode::CS,
-  prov: 0,
-  #[cfg(feature = "token-locators")]
-  loc: 0,
-});
-/// constant for T_CS("\endcsname")
-#[thread_local]
-pub static TOKEN_ENDCSNAME: LazyLock<Token> = LazyLock::new(|| Token {
-  text: arena::pin_static("\\endcsname"),
-  code: Catcode::CS,
-  prov: 0,
-  #[cfg(feature = "token-locators")]
-  loc: 0,
-});
+thread_static! {
+  /// constant for a BEGIN "{" token
+  pub static TOKEN_BEGIN: Token = Token {
+    text: arena::pin_static("{"),
+    code: Catcode::BEGIN,
+    prov: 0,
+    #[cfg(feature = "token-locators")]
+    loc: 0,
+  };
+}
+thread_static! {
+  /// constant for an END "}" token
+  pub static TOKEN_END: Token = Token {
+    text: arena::pin_static("}"),
+    code: Catcode::END,
+    prov: 0,
+    #[cfg(feature = "token-locators")]
+    loc: 0,
+  };
+}
+thread_static! {
+  /// constant for a MATH "$" token
+  pub static TOKEN_MATH: Token = Token {
+    text: arena::pin_static("$"),
+    code: Catcode::MATH,
+    prov: 0,
+    #[cfg(feature = "token-locators")]
+    loc: 0,
+  };
+}
+thread_static! {
+  /// constant for an ALIGN "&" token
+  pub static TOKEN_ALIGN: Token = Token {
+    text: arena::pin_static("&"),
+    code: Catcode::ALIGN,
+    prov: 0,
+    #[cfg(feature = "token-locators")]
+    loc: 0,
+  };
+}
+thread_static! {
+  /// constant for a PARAM "#" token
+  pub static TOKEN_PARAM: Token = Token {
+    text: arena::pin_static("#"),
+    code: Catcode::PARAM,
+    prov: 0,
+    #[cfg(feature = "token-locators")]
+    loc: 0,
+  };
+}
+thread_static! {
+  /// constant for a SUPER "^" token
+  pub static TOKEN_SUPER: Token = Token {
+    text: arena::pin_static("^"),
+    code: Catcode::SUPER,
+    prov: 0,
+    #[cfg(feature = "token-locators")]
+    loc: 0,
+  };
+}
+thread_static! {
+  /// constant for a SUB "_" token
+  pub static TOKEN_SUB: Token = Token {
+    text: arena::pin_static("_"),
+    code: Catcode::SUB,
+    prov: 0,
+    #[cfg(feature = "token-locators")]
+    loc: 0,
+  };
+}
+thread_static! {
+  /// constant for a SPACE " " token
+  pub static TOKEN_SPACE: Token = Token {
+    text: arena::pin_static(" "),
+    code: Catcode::SPACE,
+    prov: 0,
+    #[cfg(feature = "token-locators")]
+    loc: 0,
+  };
+}
+thread_static! {
+  /// constant for a CR "\n" token
+  pub static TOKEN_CR: Token = Token {
+    text: arena::pin_static("\n"),
+    code: Catcode::SPACE,
+    prov: 0,
+    #[cfg(feature = "token-locators")]
+    loc: 0,
+  };
+}
+thread_static! {
+  /// constant for T_CS("\relax")
+  pub static TOKEN_RELAX: Token = Token {
+    text: arena::pin_static("\\relax"),
+    code: Catcode::CS,
+    prov: 0,
+    #[cfg(feature = "token-locators")]
+    loc: 0,
+  };
+}
+thread_static! {
+  /// constant for T_CS("\expandafter")
+  pub static TOKEN_EXPANDAFTER: Token = Token {
+    text: arena::pin_static("\\expandafter"),
+    code: Catcode::CS,
+    prov: 0,
+    #[cfg(feature = "token-locators")]
+    loc: 0,
+  };
+}
+thread_static! {
+  /// constant for T_CS("\endcsname")
+  pub static TOKEN_ENDCSNAME: Token = Token {
+    text: arena::pin_static("\\endcsname"),
+    code: Catcode::CS,
+    prov: 0,
+    #[cfg(feature = "token-locators")]
+    loc: 0,
+  };
+}
 
-/// Eagerly initialize this thread's pre-built `#[thread_local]` token
-/// constants. Each one's `LazyLock` initializer interns its control-sequence
+/// Eagerly initialize this thread's pre-built per-thread token
+/// constants. Each one's initializer interns its control-sequence
 /// name via `arena::pin_static`, so they must be forced AFTER
 /// [`arena::force_init`](crate::common::arena::force_init) and before any
 /// code accesses them during another root's initialization — otherwise the
 /// first access re-entrantly initializes the token from within that other
-/// root's init, the macOS `#[thread_local]` hazard (rust-lang/rust#29594,
+/// root's init, the macOS thread-local hazard (rust-lang/rust#29594,
 /// issue #217). No behavioral change on Linux.
 pub(crate) fn force_init() {
-  LazyLock::force(&TOKEN_BEGIN);
-  LazyLock::force(&TOKEN_END);
-  LazyLock::force(&TOKEN_MATH);
-  LazyLock::force(&TOKEN_ALIGN);
-  LazyLock::force(&TOKEN_PARAM);
-  LazyLock::force(&TOKEN_SUPER);
-  LazyLock::force(&TOKEN_SUB);
-  LazyLock::force(&TOKEN_SPACE);
-  LazyLock::force(&TOKEN_CR);
-  LazyLock::force(&TOKEN_RELAX);
-  LazyLock::force(&TOKEN_EXPANDAFTER);
-  LazyLock::force(&TOKEN_ENDCSNAME);
+  let _ = &*TOKEN_BEGIN;
+  let _ = &*TOKEN_END;
+  let _ = &*TOKEN_MATH;
+  let _ = &*TOKEN_ALIGN;
+  let _ = &*TOKEN_PARAM;
+  let _ = &*TOKEN_SUPER;
+  let _ = &*TOKEN_SUB;
+  let _ = &*TOKEN_SPACE;
+  let _ = &*TOKEN_CR;
+  let _ = &*TOKEN_RELAX;
+  let _ = &*TOKEN_EXPANDAFTER;
+  let _ = &*TOKEN_ENDCSNAME;
 }
 
 #[macro_export]
@@ -910,12 +926,13 @@ pub struct FieldCover {
   pub end:   u16,
 }
 
-/// The cover of a field token's invocation that produced no box (a font switch, `\relax`, a macro's expansion still
-/// to be digested): the next box digested from that field's tokens within it takes it (a field's print covers its
-/// font switches and the arguments a macro or primitive consumed, OXIDIZED_DESIGN #715).
-#[thread_local]
-static FIELD_COVER_PENDING: std::cell::Cell<FieldCover> =
-  std::cell::Cell::new(FieldCover { field: 0, start: 0, end: 0 });
+thread_local! {
+  /// The cover of a field token's invocation that produced no box (a font switch, `\relax`, a macro's expansion still
+  /// to be digested): the next box digested from that field's tokens within it takes it (a field's print covers its
+  /// font switches and the arguments a macro or primitive consumed, OXIDIZED_DESIGN #715).
+  static FIELD_COVER_PENDING: std::cell::Cell<FieldCover> =
+    const { std::cell::Cell::new(FieldCover { field: 0, start: 0, end: 0 }) };
+}
 
 /// Merge `cover` with the pending cover of a boxless invocation when they touch (the same field, `cover` starting
 /// inside or at the end of the pending one), clearing the pending cover either way: what a box digested from a field
@@ -960,10 +977,11 @@ thread_local! {
   static FIELD_LEDGER: std::cell::RefCell<Vec<FieldLedgerEntry>> =
     const { std::cell::RefCell::new(Vec::new()) };
 }
-/// Set once the frontmatter placement settled the field ink (core `Document::settle_field_ink`): the ledger records
-/// nothing more, and nothing digested after it carries a field provenance property.
-#[thread_local]
-static FIELD_LEDGER_SETTLED: std::cell::Cell<bool> = std::cell::Cell::new(false);
+thread_local! {
+  /// Set once the frontmatter placement settled the field ink (core `Document::settle_field_ink`): the ledger records
+  /// nothing more, and nothing digested after it carries a field provenance property.
+  static FIELD_LEDGER_SETTLED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
 /// The most covers the ledger keeps (a full ledger records no more: a print digested past it is no whole print).
 const FIELD_LEDGER_CAP: usize = 1 << 16;
 
@@ -1071,8 +1089,10 @@ pub enum FieldInvocation<'a> {
   /// the gullet expanded it, to these tokens, about to go on the input
   Expanded(&'a Tokens),
 }
-#[thread_local]
-static FIELD_NOTES_HOOK: std::cell::Cell<Option<FieldNotesHook>> = std::cell::Cell::new(None);
+thread_local! {
+  static FIELD_NOTES_HOOK: std::cell::Cell<Option<FieldNotesHook>> =
+    const { std::cell::Cell::new(None) };
+}
 
 /// Set (or, with `None`, clear) the hook [`FieldNotesHook`] names.
 pub fn set_field_notes_hook(hook: Option<FieldNotesHook>) { FIELD_NOTES_HOOK.set(hook); }
@@ -1274,7 +1294,7 @@ impl Token {
     use string_interner::Symbol;
     let idx = self.text.to_usize();
     if idx < NOEXPAND_MEMO_SPAN {
-      let cached = NOEXPAND_FAMILY_MEMO.borrow().get(idx).copied().unwrap_or(0);
+      let cached = NOEXPAND_FAMILY_MEMO.with(|memo| memo.borrow().get(idx).copied().unwrap_or(0));
       if cached != 0 {
         return cached == 2;
       }
@@ -1292,11 +1312,13 @@ impl Token {
         && (s.len() == NOEXPAND_PREFIX.len() || s.as_bytes()[NOEXPAND_PREFIX.len()] == NOEXPAND_SEP)
     });
     if idx < NOEXPAND_MEMO_SPAN {
-      let mut memo = NOEXPAND_FAMILY_MEMO.borrow_mut();
-      if memo.len() <= idx {
-        memo.resize(idx + 1, 0);
-      }
-      memo[idx] = if is_family { 2 } else { 1 };
+      NOEXPAND_FAMILY_MEMO.with(|memo| {
+        let mut memo = memo.borrow_mut();
+        if memo.len() <= idx {
+          memo.resize(idx + 1, 0);
+        }
+        memo[idx] = if is_family { 2 } else { 1 };
+      });
     }
     is_family
   }
@@ -1686,7 +1708,7 @@ mod tests {
       assert!(early.is_noexpand_family());
       assert!(late_family.is_noexpand_family());
       assert!(!late_other.is_noexpand_family());
-      let len = NOEXPAND_FAMILY_MEMO.borrow().len();
+      let len = NOEXPAND_FAMILY_MEMO.with(|memo| memo.borrow().len());
       assert!(len <= NOEXPAND_MEMO_SPAN, "memo grew to {len} bytes");
       reset_noexpand_family_memo();
       arena::reset();

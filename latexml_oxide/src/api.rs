@@ -14,7 +14,7 @@
 //! The engine is a **thread-local singleton**, so each call runs on its own
 //! worker thread with a large (256 MiB) stack — matching the `latexml_oxide`
 //! binary — so deeply nested math can't overflow the 8 MiB default stack, and
-//! the thread's `#[thread_local]` engine roots (~110 MiB) are released via
+//! the thread's per-thread engine roots (~110 MiB) are released via
 //! [`reset_thread_engine`](latexml_core::reset_thread_engine) before the thread
 //! exits (those roots do **not** run destructors on a bare thread exit). The
 //! standard package + contrib binding-dispatch chain is wired for you.
@@ -76,7 +76,7 @@ fn on_worker<T: Send + 'static>(
       if std::env::var_os("LATEXML_NO_DEFAULT_PUSHBACK_LIMIT").is_none() {
         latexml_core::gullet::set_pushback_limit(Some(5_000_000));
       }
-      // `#[thread_local]` engine roots don't Drop on thread exit; free the
+      // per-thread engine roots don't Drop on thread exit; free the
       // ~110 MiB explicitly (including on unwind) so repeated calls don't accumulate.
       struct EngineResetGuard;
       impl Drop for EngineResetGuard {

@@ -7,10 +7,8 @@
 //! - Worker mode (default): connects to CorTeX dispatcher via ZMQ
 //! - Standalone mode (--standalone): single ZIP-to-ZIP conversion
 
-#![feature(alloc_error_hook)]
-
 use std::{
-  alloc::{Layout, set_alloc_error_hook},
+  alloc::{GlobalAlloc, Layout},
   borrow::Cow,
   cell::{Cell, RefCell},
   error::Error,
@@ -22,6 +20,7 @@ use std::{
   sync::atomic::{AtomicBool, AtomicU64, Ordering},
 };
 
+use latexml::alloc_hook::HookedAlloc;
 use latexml_core::common::error::{emit_error, emit_warn};
 
 /// Per-process allocator. Default is **mimalloc** (lock-free per-thread heaps,
@@ -31,12 +30,14 @@ use latexml_core::common::error::{emit_error, emit_warn};
 /// rather than retaining the high-water of the heaviest paper it has processed —
 /// the disposition a persistent one-conversion-per-process worker needs (tune
 /// the decay via `_RJEM_MALLOC_CONF`, set on children by `run_harness`).
+/// Either way a null result ends in [`custom_alloc_error_hook`] ([`HookedAlloc`]).
 #[cfg(not(feature = "jemalloc"))]
 #[global_allocator]
-static GLOBAL: mimalloc::MiMalloc = mimalloc::MiMalloc;
+static GLOBAL: HookedAlloc<mimalloc::MiMalloc> = HookedAlloc::new(mimalloc::MiMalloc);
 #[cfg(feature = "jemalloc")]
 #[global_allocator]
-static GLOBAL: tikv_jemallocator::Jemalloc = tikv_jemallocator::Jemalloc;
+static GLOBAL: HookedAlloc<tikv_jemallocator::Jemalloc> =
+  HookedAlloc::new(tikv_jemallocator::Jemalloc);
 use std::{process, rc::Rc};
 
 use clap::Parser;
@@ -725,14 +726,14 @@ fn inject_test_fault() -> Result<(), String> {
       std::hint::black_box(huge);
     },
     "alloc_exhausted" => {
-      // Fill the address space under `RLIMIT_AS` through the raw allocator, which returns null
+      // Fill the address space under `RLIMIT_AS` through the wrapped allocator, which returns null
       // rather than calling the allocation-failure hook, down to its smallest blocks; then fail
       // one allocation through the hook, which now fails every allocation of its own too.
       let mut size = 1usize << 26;
       while size >= 16 {
         let layout = Layout::from_size_align(size, 16).unwrap();
         // SAFETY: a layout of non-zero size; the blocks are leaked on purpose.
-        while !unsafe { std::alloc::alloc(layout) }.is_null() {}
+        while !unsafe { GLOBAL.inner().alloc(layout) }.is_null() {}
         size /= 2;
       }
       let last: Vec<u8> = Vec::with_capacity(64);
@@ -1797,7 +1798,7 @@ fn write_exit_placeholder_zip(
 // --- Main ---
 
 /// Custom allocation-failure hook: detects the runaway-macro-expansion
-/// pathology at the moment it manifests (Rust's `alloc::handle_alloc_error`)
+/// pathology at the moment it manifests (an allocation returning null, handed here by [`HookedAlloc`])
 /// and emits a `Fatal:` line matching the project's logging convention so
 /// aggregation tooling (`grep Fatal:`, `tools/parity_stats.sh`,
 /// `tools/benchmark_canvas.sh`, telemetry's `fatal_errors` field) records
@@ -1815,7 +1816,7 @@ fn write_exit_placeholder_zip(
 /// backtrace (capturing one allocates under the standard library's backtrace lock). A re-entry —
 /// the sweep of the run's trees failing to allocate — ends the process at once
 /// (`watchdog::enter_alloc_failure_hook`, which records the fleet's re-entry deadlock).
-fn custom_alloc_error_hook(layout: Layout) {
+fn custom_alloc_error_hook(layout: Layout) -> ! {
   latexml_core::watchdog::enter_alloc_failure_hook();
   // A harness child tells the harness why it is exiting (allocation-free).
   exit_report::record_cause(b"alloc", Some(layout.size() as u64));
@@ -1832,8 +1833,8 @@ fn custom_alloc_error_hook(layout: Layout) {
   let site = if layout.align() == 4 {
     "likely runaway macro expansion (gullet pushback Vec<Token> growth)"
   } else {
-    "allocation site unknown for this alignment — break on `__rust_alloc_error_handler` in a \
-     debugger to find it"
+    "allocation site unknown for this alignment — break on `latexml_core::watchdog::alloc_failed` \
+     in a debugger to find it"
   };
   latexml_core::watchdog::write_stderr_unlocked(format_args!(
     "Fatal:oom:alloc_failed allocation of {} bytes (align {}) failed; {}. \
@@ -1851,7 +1852,7 @@ fn main() -> Result<(), Box<dyn Error>> {
   // The worker converts untrusted arXiv sources: a `<pkg>.sty.rhai` shipped in one never loads, in any build
   // (SAFETY.md, "Runtime bindings"). Every child it spawns re-executes this `main`, so the switch holds there too.
   latexml::converter::forbid_runtime_bindings();
-  set_alloc_error_hook(custom_alloc_error_hook);
+  latexml_core::watchdog::set_alloc_failure_hook(custom_alloc_error_hook);
   // Capture panic location + full backtrace for every panic (the conversion
   // catch_unwind only sees the bare payload otherwise). Process-wide, so it also
   // covers the harness supervisor.

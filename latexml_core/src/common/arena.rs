@@ -18,7 +18,6 @@ use std::{
   hash::BuildHasherDefault,
   ops::Deref,
   rc::Rc,
-  sync::LazyLock,
 };
 
 use rustc_hash::{FxHashMap, FxHasher};
@@ -29,8 +28,8 @@ pub use data::{SymHashMap, SymStr};
 
 type Interner = StringInterner<BufferBackend, BuildHasherDefault<FxHasher>>;
 
-#[thread_local]
-static ARENA: LazyLock<RefCell<Interner>> = LazyLock::new(|| {
+thread_root! {
+fn arena_root() -> RefCell<Interner> = {
   // 131,072 = 2^17 — sized to absorb the latex.dump (109,863 entries)
   // plus a typical conversion's content (~15k more), so the hot path
   // hits no reallocation. Profiled 2026-05-12: a representative
@@ -42,7 +41,8 @@ static ARENA: LazyLock<RefCell<Interner>> = LazyLock::new(|| {
   // BufferBackend Vec realloc + HashMap rehash per process startup);
   // negligible on a single short-lived run.
   RefCell::new(new_interner())
-});
+};
+}
 
 fn new_interner() -> Interner {
   StringInterner::with_capacity_and_hasher(131_072, BuildHasherDefault::<FxHasher>::default())
@@ -55,10 +55,11 @@ const OVERFLOW_SLOTS: usize = 1 << 24;
 /// holds ~4 GiB as in 0.7.6 (issue 1011: a 26,000-page book passed the former 2 GiB).
 const OVERFLOW_BASE: usize = u32::MAX as usize - OVERFLOW_SLOTS;
 
-/// The bytes the buffer holds. A new string's symbol is this offset cast `as u32`, unchecked (string-interner 0.20
-/// `buffer.rs:81`, `symbol.rs:79`), so [`push`] keeps it at most `OVERFLOW_BASE`.
-#[thread_local]
-static BUFFER_LEN: Cell<usize> = Cell::new(0);
+thread_local! {
+  /// The bytes the buffer holds. A new string's symbol is this offset cast `as u32`, unchecked (string-interner 0.20
+  /// `buffer.rs:81`, `symbol.rs:79`), so [`push`] keeps it at most `OVERFLOW_BASE`.
+  static BUFFER_LEN: Cell<usize> = const { Cell::new(0) };
+}
 
 /// The strings interned while a lend was live, which the arena's buffer could not take without moving.
 #[derive(Default)]
@@ -69,12 +70,13 @@ struct Overflow {
   fresh:   usize,
 }
 
-#[thread_local]
-static OVERFLOW: LazyLock<RefCell<Overflow>> = LazyLock::new(Default::default);
+thread_root! {
+fn overflow_root() -> RefCell<Overflow> = RefCell::default();
+}
 
 /// The overflow page's symbol for `text`, if the page holds it.
 #[inline(never)]
-fn page_symbol(text: &str) -> Option<SymStr> { OVERFLOW.borrow().symbols.get(text).copied() }
+fn page_symbol(text: &str) -> Option<SymStr> { overflow_root().borrow().symbols.get(text).copied() }
 
 /// A symbol of the arena's buffer, never one of the overflow page's: [`push`] keeps the buffer below them.
 #[inline]
@@ -123,7 +125,7 @@ fn buffer_full() -> ! {
 
 #[inline]
 fn intern(text: &str) -> SymStr {
-  if let Ok(mut arena) = ARENA.try_borrow_mut() {
+  if let Ok(mut arena) = arena_root().try_borrow_mut() {
     if let Some(sym) = arena.get(text) {
       return in_buffer(sym);
     }
@@ -138,10 +140,10 @@ fn intern(text: &str) -> SymStr {
 #[cold]
 #[inline(never)]
 fn intern_cold(text: &str) -> SymStr {
-  if let Some(sym) = ARENA.borrow().get(text) {
+  if let Some(sym) = arena_root().borrow().get(text) {
     return in_buffer(sym);
   }
-  let mut overflow = OVERFLOW.borrow_mut();
+  let mut overflow = overflow_root().borrow_mut();
   if let Some(&sym) = overflow.symbols.get(text) {
     return sym;
   }
@@ -205,19 +207,20 @@ fn buffer_text(arena: &Interner, sym: SymStr) -> &str {
 #[cold]
 #[inline(never)]
 fn page_text(sym: SymStr) -> Rc<str> {
-  Rc::clone(&OVERFLOW.borrow().texts[sym.to_usize() - OVERFLOW_BASE])
+  Rc::clone(&overflow_root().borrow().texts[sym.to_usize() - OVERFLOW_BASE])
 }
 
 /// Assign a static str into the arena, returning a unique symbol.
 pub fn pin_static(text: &'static str) -> SymStr { intern(text) }
 
-/// The [`pin!`] call sites that cached a symbol on this thread: [`reset`]
-/// replaces the arena and clears each, so a cached symbol never indexes the
-/// replaced arena. A site registers on its first (cold) pin, so the hot path
-/// stays one thread-local load.
-#[thread_local]
-static PINNED_SITES: RefCell<Vec<&'static std::thread::LocalKey<Cell<Option<SymStr>>>>> =
-  RefCell::new(Vec::new());
+thread_static! {
+  /// The [`pin!`] call sites that cached a symbol on this thread: [`reset`]
+  /// replaces the arena and clears each, so a cached symbol never indexes the
+  /// replaced arena. A site registers on its first (cold) pin, so the hot path
+  /// stays one thread-local load.
+  static PINNED_SITES: RefCell<Vec<&'static std::thread::LocalKey<Cell<Option<SymStr>>>>> =
+    RefCell::new(Vec::new());
+}
 
 /// A [`pin!`] call site's first pin after a [`reset`] (the cold path): pin the
 /// literal, cache it in the site and register the site for the next reset.
@@ -293,14 +296,15 @@ pub fn pin<S: AsRef<str>>(text: S) -> SymStr { intern(text.as_ref()) }
 /// with one probe-key twin per defined control sequence (2026-08-23 audit R6).
 pub fn get<S: AsRef<str>>(text: S) -> Option<SymStr> {
   let text = text.as_ref();
-  let found = ARENA.borrow().get(text).map(in_buffer);
+  let found = arena_root().borrow().get(text).map(in_buffer);
   found.or_else(|| page_symbol(text))
 }
 
-/// The buffer [`get_suffixed`] and [`pin_qname`] spell their key in. Freed by [`reset`], as a `#[thread_local]` has no
-/// destructor.
-#[thread_local]
-static SUFFIXED_KEY: RefCell<String> = RefCell::new(String::new());
+thread_static! {
+  /// The buffer [`get_suffixed`] and [`pin_qname`] spell their key in. Freed by [`reset`], as a leaked per-thread static has no
+  /// destructor.
+  static SUFFIXED_KEY: RefCell<String> = RefCell::new(String::new());
+}
 
 /// [`get`] of `name` with `suffix` appended, without formatting a string: every definition asks this of its side keys
 /// (`"{cs}:locked"`, `"{cs}:error@stub"`), and almost none of them exists.
@@ -323,16 +327,17 @@ pub fn pin_qname(prefix: &str, local: &str) -> SymStr {
   pin(key.as_str())
 }
 
-/// ASCII char-pin cache: every unique ASCII byte resolves to a single
-/// SymStr for the lifetime of the thread's arena (append-only between
-/// [`reset`]s, which clears the cache with it). Cache entries use `u32::MAX` as the "not yet pinned"
-/// sentinel — every symbol value, the overflow page's included, is strictly below that.
-/// Called from `lookup_catcode` / `assign_catcode` on every token,
-/// so the RefCell + hashmap overhead on `pin` is a measurable cost
-/// (1.4% Ir per callgrind on siunitx-heavy fixtures). The fast path
-/// avoids the arena entirely for the common ASCII case.
-#[thread_local]
-static ASCII_CHAR_SYM: [Cell<u32>; 128] = [const { Cell::new(u32::MAX) }; 128];
+thread_static! {
+  /// ASCII char-pin cache: every unique ASCII byte resolves to a single
+  /// SymStr for the lifetime of the thread's arena (append-only between
+  /// [`reset`]s, which clears the cache with it). Cache entries use `u32::MAX` as the "not yet pinned"
+  /// sentinel — every symbol value, the overflow page's included, is strictly below that.
+  /// Called from `lookup_catcode` / `assign_catcode` on every token,
+  /// so the RefCell + hashmap overhead on `pin` is a measurable cost
+  /// (1.4% Ir per callgrind on siunitx-heavy fixtures). The fast path
+  /// avoids the arena entirely for the common ASCII case.
+  static ASCII_CHAR_SYM: [Cell<u32>; 128] = [const { Cell::new(u32::MAX) }; 128];
+}
 
 pub fn pin_char(c: char) -> SymStr {
   let code = c as u32;
@@ -361,7 +366,7 @@ pub fn pin_char(c: char) -> SymStr {
 #[inline]
 pub fn with<R, FnR>(sym: SymStr, caller: FnR) -> R
 where FnR: FnOnce(&str) -> R {
-  let arena = ARENA.borrow();
+  let arena = arena_root().borrow();
   // (one branch, not `text()`'s two: the hottest lend)
   let page;
   let text = if is_paged(sym) {
@@ -381,13 +386,13 @@ pub fn first_bytes<const N: usize>(sym: SymStr) -> Option<[u8; N]> {
 
 pub fn with2<R, FnR>(sym1: SymStr, sym2: SymStr, caller: FnR) -> R
 where FnR: FnOnce(&str, &str) -> R {
-  let arena = ARENA.borrow();
+  let arena = arena_root().borrow();
   caller(&text(&arena, sym1), &text(&arena, sym2))
 }
 
 pub fn with3<R, FnR>(sym1: SymStr, sym2: SymStr, sym3: SymStr, caller: FnR) -> R
 where FnR: FnOnce(&str, &str, &str) -> R {
-  let arena = ARENA.borrow();
+  let arena = arena_root().borrow();
   caller(
     &text(&arena, sym1),
     &text(&arena, sym2),
@@ -397,7 +402,7 @@ where FnR: FnOnce(&str, &str, &str) -> R {
 
 pub fn with_many<R, FnR>(syms: &[SymStr], caller: FnR) -> R
 where FnR: FnOnce(Vec<&str>) -> R {
-  let arena = ARENA.borrow();
+  let arena = arena_root().borrow();
   let texts: Vec<Text> = syms.iter().map(|sym| text(&arena, *sym)).collect();
   caller(texts.iter().map(|text| &**text).collect())
 }
@@ -406,11 +411,11 @@ pub fn to_string(sym: SymStr) -> String { with(sym, str::to_owned) }
 
 pub fn join(syms: &[SymStr], sep: &str) -> String { with_many(syms, |strs| strs.join(sep)) }
 
-pub fn len() -> usize { ARENA.borrow().len() + OVERFLOW.borrow().texts.len() }
+pub fn len() -> usize { arena_root().borrow().len() + overflow_root().borrow().texts.len() }
 
 /// The number of strings the overflow page took (interned while a lend was live) since the last call: every conversion
 /// entry point takes it at its start, and the conversion's end reports it as a Debug line.
-pub fn take_overflow_interns() -> usize { std::mem::take(&mut OVERFLOW.borrow_mut().fresh) }
+pub fn take_overflow_interns() -> usize { std::mem::take(&mut overflow_root().borrow_mut().fresh) }
 
 /// Free every interned string on this thread, returning the arena to a
 /// fresh, empty state.
@@ -425,23 +430,23 @@ pub fn take_overflow_interns() -> usize { std::mem::take(&mut OVERFLOW.borrow_mu
 /// that re-initializes the engine afterward. The single-conversion
 /// `latexml_oxide` binary never calls this — it exits instead.
 ///
-/// Needed because the engine's roots are `#[thread_local]` *attribute*
-/// statics, which (unlike the `thread_local!` macro) do **not** run
+/// Needed because the engine's roots are leaked per-thread
+/// statics (`thread_root!`/`thread_static!`), which (unlike a plain `thread_local!` value) do **not** run
 /// destructors on thread exit. Without an explicit reset, every reused
 /// thread leaks its interner (~tens of MB for a full document). See
 /// `latexml_core::reset_thread_engine`.
 pub fn reset() {
   // A lend holds a shared borrow until its closure returns, so a reset from inside one finds the arena borrowed.
-  *ARENA
+  *arena_root()
     .try_borrow_mut()
     .expect("arena::reset inside a lend (`arena::with`): the lent text would dangle") =
     new_interner();
-  *OVERFLOW.borrow_mut() = Overflow::default();
+  *overflow_root().borrow_mut() = Overflow::default();
   BUFFER_LEN.set(0);
   // The cached symbols index the replaced arena: a character or literal first
   // pinned mid-document would otherwise resolve to another string in the next
   // conversion on this thread.
-  for cached in &ASCII_CHAR_SYM {
+  for cached in &*ASCII_CHAR_SYM {
     cached.set(u32::MAX);
   }
   for site in PINNED_SITES.borrow_mut().drain(..) {
@@ -454,20 +459,20 @@ pub fn reset() {
 #[cfg(test)]
 pub(crate) fn buffer_len() -> usize { BUFFER_LEN.get() }
 
-/// Eagerly initialize this thread's `#[thread_local]` `ARENA` LazyLock.
+/// Eagerly initialize this thread's per-thread `ARENA` root.
 ///
 /// `ARENA` is the *leaf* of the engine's thread-local dependency graph:
-/// every other root's `LazyLock` initializer interns symbols via [`pin`], so it
+/// every other root's initializer interns symbols via [`pin`], so it
 /// reaches into `ARENA`. Calling this at conversion entry (see
 /// `Core::new`), before any other root is touched, guarantees those later
 /// initializers find a fully-constructed `ARENA` instead of triggering its
 /// initialization *re-entrantly from within their own*. That re-entrant
-/// cross-`#[thread_local]` initialization is benign on Linux/ELF TLS but is
+/// cross-root initialization is benign on Linux/ELF TLS but is
 /// the documented macOS hazard (rust-lang/rust#29594) behind the macOS
 /// worker-thread memory corruption in issue #217. `ARENA`'s own initializer
 /// touches no other thread-local, so forcing it first is always safe.
 /// No behavioral change on Linux.
-pub(crate) fn force_init() { LazyLock::force(&ARENA); }
+pub(crate) fn force_init() { arena_root(); }
 
 #[cfg(test)]
 mod tests {

@@ -40,7 +40,7 @@
 //! use with a prelude that loops over length-framed requests on stdin and
 //! answers `OK`/`ERR` length-framed responses on stdout, each header carrying
 //! the nonce the bridge sent as the child's first line. A std
-//! `thread_local!` (destructor RUNS at thread exit, unlike `#[thread_local]`)
+//! `thread_local!` (destructor RUNS at thread exit, unlike the engine's leaked roots)
 //! drops the pipes so the child's `io.read` returns nil and it exits.
 
 use std::{

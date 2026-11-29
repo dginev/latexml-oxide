@@ -53,7 +53,7 @@ on:
         default: false
         type: boolean
       toolchain:
-        description: 'Pinned Rust nightly toolchain (e.g. nightly-2026-11-20); defaults to rust-toolchain.toml'
+        description: 'Pinned Rust stable toolchain (e.g. 1.100.1); defaults to rust-toolchain.toml'
         required: false
         default: ''
         type: string

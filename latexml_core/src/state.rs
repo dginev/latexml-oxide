@@ -639,60 +639,57 @@ impl Default for State {
   }
 }
 
-#[thread_local]
-static STD_STATE: LazyLock<RefCell<State>> = LazyLock::new(|| {
-  RefCell::new(State::new(StateOptions {
-    catcodes: Some(Catcodes::Standard),
-    ..StateOptions::default()
-  }))
-});
-#[thread_local]
-static STY_STATE: LazyLock<RefCell<State>> = LazyLock::new(|| {
-  RefCell::new(State::new(StateOptions {
-    catcodes: Some(Catcodes::Style),
-    ..StateOptions::default()
-  }))
-});
-#[thread_local]
-static STATE: LazyLock<RefCell<State>> = LazyLock::new(|| {
-  RefCell::new(State::new(StateOptions {
-    catcodes: Some(Catcodes::Standard),
-    ..StateOptions::default()
-  }))
-});
+thread_root! {
+fn std_state_root() -> RefCell<State> = RefCell::new(State::new(StateOptions {
+  catcodes: Some(Catcodes::Standard),
+  ..StateOptions::default()
+}));
+}
+thread_root! {
+fn sty_state_root() -> RefCell<State> = RefCell::new(State::new(StateOptions {
+  catcodes: Some(Catcodes::Style),
+  ..StateOptions::default()
+}));
+}
+thread_root! {
+fn state_root() -> RefCell<State> = RefCell::new(State::new(StateOptions {
+  catcodes: Some(Catcodes::Standard),
+  ..StateOptions::default()
+}));
+}
 
 /// Eagerly initialize this thread's `STD_STATE`/`STY_STATE` catcode-regime
 /// templates. They are accessed mid-conversion on catcode switches
-/// (`\makeatletter`, verbatim, …); each one's `LazyLock` initializer runs
+/// (`\makeatletter`, verbatim, …); each one's initializer runs
 /// `State::new`, which interns via the arena. Forcing them at conversion
 /// entry — AFTER [`arena::force_init`](crate::common::arena::force_init) —
 /// keeps them from initializing re-entrantly mid-expansion, the macOS
-/// `#[thread_local]` hazard behind issue #217. (The active `STATE` is
+/// thread-local hazard behind issue #217. (The active `STATE` is
 /// already forced by `set_state` in `Core::new`.) No behavioral change on
 /// Linux.
 pub(crate) fn force_init() {
-  LazyLock::force(&STD_STATE);
-  LazyLock::force(&STY_STATE);
+  std_state_root();
+  sty_state_root();
 }
 
 macro_rules! state {
   () => {
-    (*STATE).borrow()
+    state_root().borrow()
   };
 }
 macro_rules! state_mut {
   () => {
-    (*STATE).borrow_mut()
+    state_root().borrow_mut()
   };
 }
 macro_rules! sty_state_mut {
   () => {
-    (*STY_STATE).borrow_mut()
+    sty_state_root().borrow_mut()
   };
 }
 macro_rules! std_state_mut {
   () => {
-    (*STD_STATE).borrow_mut()
+    std_state_root().borrow_mut()
   };
 }
 
@@ -1612,8 +1609,10 @@ enum RotateState {
 // Perf/safety: `Cell<RotateState>` instead of `static mut` — RotateState is
 // Copy, so Cell gives us Get/Set with no unsafe, preserving the thread_local
 // single-threaded access guarantee without requiring unsafe at each call site.
-#[thread_local]
-static STATE_IN_USE: std::cell::Cell<RotateState> = std::cell::Cell::new(RotateState::Main);
+thread_local! {
+  static STATE_IN_USE: std::cell::Cell<RotateState> =
+    const { std::cell::Cell::new(RotateState::Main) };
+}
 
 pub fn use_sty_state() {
   if STATE_IN_USE.get() != RotateState::Sty {
@@ -1660,20 +1659,20 @@ pub fn use_main_state() {
 /// that re-initializes afterward. The single-conversion binary never
 /// calls this; it exits instead. Pairs with [`crate::common::arena::reset`]
 /// — see [`crate::reset_thread_engine`] for the combined entry point and
-/// the `#[thread_local]`-no-drop rationale.
+/// the leaked-root no-drop rationale.
 pub fn reset_thread_state() {
   // Make sure STATE holds the main state (not swapped out with std/sty)
   // before we replace it, so all three slots are freed for real.
   use_main_state();
-  *STATE.borrow_mut() = State::new(StateOptions {
+  *state_root().borrow_mut() = State::new(StateOptions {
     catcodes: Some(Catcodes::Standard),
     ..StateOptions::default()
   });
-  *STD_STATE.borrow_mut() = State::new(StateOptions {
+  *std_state_root().borrow_mut() = State::new(StateOptions {
     catcodes: Some(Catcodes::Standard),
     ..StateOptions::default()
   });
-  *STY_STATE.borrow_mut() = State::new(StateOptions {
+  *sty_state_root().borrow_mut() = State::new(StateOptions {
     catcodes: Some(Catcodes::Style),
     ..StateOptions::default()
   });
@@ -4733,10 +4732,11 @@ pub fn input_stream_to_change(key: &str) -> Option<Rc<RefCell<mouth::Mouth>>> {
 /// Undo-stack depth (open TeX groups) — pass-1 streaming telemetry.
 pub fn undo_depth() -> usize { state!().undo.len() }
 
-/// The save-stack depth at which an interleaved build step began (`None` =
-/// not building, or building after digestion the eager way).
-#[thread_local]
-static BUILD_FLOOR: std::cell::Cell<Option<usize>> = std::cell::Cell::new(None);
+thread_local! {
+  /// The save-stack depth at which an interleaved build step began (`None` =
+  /// not building, or building after digestion the eager way).
+  static BUILD_FLOOR: std::cell::Cell<Option<usize>> = const { std::cell::Cell::new(None) };
+}
 
 /// Run a build step (a fragment's `Document::absorb`) that the streaming
 /// driver interleaves with digestion. Eager Rust and Perl build AFTER
@@ -4924,7 +4924,7 @@ pub fn lookup_int_sym(key: SymStr) -> i64 {
 /// The error reporter must be re-entrancy-safe regardless of what borrows are
 /// held — degrade to "unknown" on contention rather than crash.
 pub fn try_lookup_int(key: &str) -> Option<i64> {
-  let state = (*STATE).try_borrow().ok()?;
+  let state = state_root().try_borrow().ok()?;
   Some(match state.lookup_value(key) {
     Some(Stored::Int(i)) => *i,
     Some(Stored::Bool(true)) => 1,
@@ -4935,7 +4935,7 @@ pub fn try_lookup_int(key: &str) -> Option<i64> {
 
 /// [`try_lookup_int`]'s string counterpart: the string at `key`, `None` when it holds none or the state is borrowed.
 pub fn try_lookup_string(key: &str) -> Option<String> {
-  let state = (*STATE).try_borrow().ok()?;
+  let state = state_root().try_borrow().ok()?;
   match state.lookup_value(key) {
     Some(Stored::String(s)) => Some(arena::with(*s, str::to_owned)),
     _ => None,
@@ -4945,7 +4945,7 @@ pub fn try_lookup_string(key: &str) -> Option<String> {
 /// [`assign_value`] globally on the reporting path, where the state may be borrowed (as [`try_lookup_int`]): whether
 /// it was assigned.
 pub fn try_assign_value_global(key: &str, value: Stored) -> bool {
-  let Ok(mut state) = (*STATE).try_borrow_mut() else {
+  let Ok(mut state) = state_root().try_borrow_mut() else {
     return false;
   };
   state.assign_value(key, value, Some(Scope::Global));
@@ -4977,7 +4977,7 @@ pub fn lookup_font() -> Option<Rc<Font>> {
   // turn it into invisible wrong-font drift in the XML. If you add a caller,
   // pick deliberately: `.unwrap()` on digestion paths, graceful None only
   // where the font is presentational.
-  let Ok(st) = (*STATE).try_borrow() else {
+  let Ok(st) = state_root().try_borrow() else {
     return None;
   };
   match st.lookup_value_sym(pin!("font")) {
@@ -6542,18 +6542,21 @@ pub fn swap_meaning_log(buffer: &mut Vec<MeaningAssigned>) {
   }
 }
 
-#[thread_local]
-/// Whether an [`AssignmentJournalGuard`] is live: one that dropped while the state was borrowed leaves its journal
-/// for the next [`begin_assignment_journal`] to discard.
-static JOURNAL_GUARD_LIVE: std::cell::Cell<bool> = std::cell::Cell::new(false);
+thread_local! {
+  /// Whether an [`AssignmentJournalGuard`] is live: one that dropped while the state was borrowed leaves its journal
+  /// for the next [`begin_assignment_journal`] to discard.
+  static JOURNAL_GUARD_LIVE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
 
-#[thread_local]
-/// The watch held on the state ([`watch_state`]): its number, 0 when none is or the state changed since.
-static WATCH: std::cell::Cell<u64> = std::cell::Cell::new(0);
+thread_local! {
+  /// The watch held on the state ([`watch_state`]): its number, 0 when none is or the state changed since.
+  static WATCH: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
+}
 
-#[thread_local]
-/// Whether a write is noted: a journal's guard is live or a watch is held. The one test a write pays.
-static WRITES_WATCHED: std::cell::Cell<bool> = std::cell::Cell::new(false);
+thread_local! {
+  /// Whether a write is noted: a journal's guard is live or a watch is held. The one test a write pays.
+  static WRITES_WATCHED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
 
 /// Set the watch held ([`WATCH`]), 0 to end it.
 fn set_watch(watch: u64) {
@@ -6567,9 +6570,10 @@ fn end_journal_guard() {
   WRITES_WATCHED.set(WATCH.get() != 0);
 }
 
-#[thread_local]
-/// The last watch begun: numbers only grow, so none is begun twice.
-static LAST_WATCH: std::cell::Cell<u64> = std::cell::Cell::new(0);
+thread_local! {
+  /// The last watch begun: numbers only grow, so none is begun twice.
+  static LAST_WATCH: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
+}
 
 /// A write to `key` of `table_name`, in place or not ([`State::journal_touch`]): it ends the watch held, but a
 /// LaTeXML-internal value's (a key `lx…` in the value table: a frontmatter flag, which no TeX code reads).
@@ -6690,7 +6694,7 @@ impl Drop for AssignmentJournalGuard {
   fn drop(&mut self) {
     if self.open {
       end_journal_guard();
-      if let Ok(mut state) = STATE.try_borrow_mut() {
+      if let Ok(mut state) = state_root().try_borrow_mut() {
         state.journal = None;
       }
     }
@@ -8797,7 +8801,7 @@ mod reentrancy_tests {
     // Absent key, no contention → Some(0), matching lookup_int's default.
     assert_eq!(try_lookup_int("p1a_absent_key_xyz"), Some(0));
     // A live mutable borrow → None (cannot read), no panic.
-    let _guard = (*STATE).borrow_mut();
+    let _guard = state_root().borrow_mut();
     assert_eq!(try_lookup_int("MAX_ERRORS"), None);
   }
 
@@ -9103,7 +9107,7 @@ mod assignment_journal_tests {
   fn stale_journal_records_nothing_and_is_discarded() {
     let journal = begin_assignment_journal().expect("no journal open");
     {
-      let _held = STATE.borrow_mut();
+      let _held = state_root().borrow_mut();
       drop(journal);
     }
     assert!(state!().journal.is_some(), "the guard could not close it");
