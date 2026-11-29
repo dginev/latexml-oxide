@@ -33,7 +33,9 @@
 //! ([`shrink_thread_engine`](latexml_core::shrink_thread_engine)): the engine's
 //! per-thread roots do **not** run destructors at thread exit, so an exiting
 //! worker would otherwise leave its engine behind. A call that panics returns
-//! `Err`, and its worker exits. A forked child starts with an empty pool. The
+//! `Err`, and its worker exits. A child forked while no call is in flight starts
+//! with an empty pool (one forked mid-call may inherit a held pool or dump-cache
+//! lock). The
 //! standard package + contrib binding-dispatch chain is wired for you.
 //!
 //! Like the `latexml_oxide` binary, these calls interpret a `.sty`/`.cls` that has no binding raw
@@ -132,7 +134,9 @@ fn max_idle() -> usize {
   if let n @ 1.. = MAX_IDLE_FOR_TESTS.load(std::sync::atomic::Ordering::Relaxed) {
     return n;
   }
-  std::thread::available_parallelism().map_or(1, std::num::NonZeroUsize::get)
+  // Read once: on Linux `available_parallelism` reads the cgroup files, and this runs under the pool lock.
+  static CORES: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
+  *CORES.get_or_init(|| std::thread::available_parallelism().map_or(1, std::num::NonZeroUsize::get))
 }
 
 /// A lower cap for the cap's test, which would otherwise start a worker (~38 MB) per core and two more.
@@ -445,6 +449,18 @@ mod tests {
 
   /// The pool to this test alone: the tests that call through it run one at a time under `cargo test` (one process),
   /// so none takes, parks or kills another's worker. (nextest runs each test in its own process.)
+  /// The process's resident set, where it measures only this test: under nextest (one process per test). Under
+  /// `cargo test` the binary's other converting tests run alongside and grow the same resident set, so the bound is
+  /// skipped there (visibly); the thread-identity asserts still tell a reused worker from a worker per call.
+  fn rss_kb_if_alone(test: &str) -> Option<u64> {
+    if std::env::var_os("NEXTEST_EXECUTION_MODE").is_some_and(|mode| mode == "process-per-test") {
+      latexml_core::watchdog::process_rss_kb()
+    } else {
+      eprintln!("SKIP {test}: RSS bound checked only under nextest (one process per test)");
+      None
+    }
+  }
+
   fn pool_to_myself() -> MutexGuard<'static, ()> {
     static POOL_TESTS: Mutex<()> = Mutex::new(());
     POOL_TESTS.lock().unwrap_or_else(PoisonError::into_inner)
@@ -630,7 +646,7 @@ mod tests {
       assert!(xml.contains("Hello"), "{xml}");
       threads.insert(thread);
       if call == 9 {
-        rss_after_warm_up = latexml_core::watchdog::process_rss_kb();
+        rss_after_warm_up = rss_kb_if_alone("sequential_calls_reuse_their_workers");
       }
     }
     assert!(
@@ -742,7 +758,7 @@ mod tests {
     let (_, warm) = call();
     // A worker an earlier test parked below this one evicts meanwhile.
     std::thread::sleep(IDLE_TIMEOUT * 2);
-    let before = latexml_core::watchdog::process_rss_kb();
+    let before = rss_kb_if_alone("a_sporadic_caller_keeps_one_worker");
     let mut threads = std::collections::HashSet::new();
     for _ in 0..20 {
       std::thread::sleep(IDLE_TIMEOUT + Duration::from_millis(100));
@@ -774,6 +790,12 @@ mod tests {
     let _pool = pool_to_myself();
     let cap = 2;
     MAX_IDLE_FOR_TESTS.store(cap, std::sync::atomic::Ordering::Relaxed);
+    // The cap goes back to the core count however this test ends.
+    struct RestoreCap;
+    impl Drop for RestoreCap {
+      fn drop(&mut self) { MAX_IDLE_FOR_TESTS.store(0, std::sync::atomic::Ordering::Relaxed); }
+    }
+    let _restore = RestoreCap;
     let calls = cap + 2;
     let mark = Arc::new(());
     let all_in = Arc::new(Barrier::new(calls));
@@ -805,7 +827,6 @@ mod tests {
       "{} workers alive, cap {cap}",
       Arc::strong_count(&mark) - 1
     );
-    MAX_IDLE_FOR_TESTS.store(0, std::sync::atomic::Ordering::Relaxed);
   }
 
   /// A worker whose job panics (after a conversion) empties its engine before it exits: 50 panicking calls leave the
@@ -823,7 +844,7 @@ mod tests {
       assert!(err.contains("a panicking job"), "{err}");
     };
     (0..5).for_each(|_| panic_once());
-    let before = latexml_core::watchdog::process_rss_kb();
+    let before = rss_kb_if_alone("panicking_calls_do_not_grow_the_host");
     (5..50).for_each(|_| panic_once());
     if let (Some(before), Some(after)) = (before, latexml_core::watchdog::process_rss_kb()) {
       assert!(

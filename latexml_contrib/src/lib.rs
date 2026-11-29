@@ -33,6 +33,7 @@ pub mod script_bindings;
 /// beside `latexml_engine`'s and `latexml_package`'s `reset_conversion_state`: the names of the Rhai closures
 /// installed as macros (`\CODE(n)`) count from one again in each conversion.
 pub fn reset_conversion_state() {
+  minted_frozencache::reset_cache();
   #[cfg(feature = "runtime-bindings")]
   script_bindings::reset_conversion_state();
 }

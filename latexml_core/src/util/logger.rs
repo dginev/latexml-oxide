@@ -986,8 +986,6 @@ pub fn replay_shown_deferred() {
   }
 }
 
-/// Forget the job's deferred diagnostics (each conversion's `initialize_report`), the empty held tags it was waiting
-/// on too: a persistent worker's next paper starts at none.
 /// Free the log capture buffer, the held records and the deferred diagnostics, for a thread about to exit
 /// (`crate::shrink_thread_engine`): they are leaked per-thread statics.
 pub(crate) fn shrink() {
@@ -999,6 +997,8 @@ pub(crate) fn shrink() {
   *LABEL_USES.borrow_mut() = Vec::new();
 }
 
+/// Forget the job's deferred diagnostics (each conversion's `initialize_report`), the empty held tags it was waiting
+/// on too: a persistent worker's next paper starts at none.
 pub fn reset_deferred_diagnostics() {
   DEFERRED.borrow_mut().clear();
   DEFERRED_AT_LABEL.borrow_mut().take();

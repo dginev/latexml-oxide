@@ -131,8 +131,9 @@ let opts = latexml::api::HtmlOptions::default().with_default_resources(false);
 let html = latexml::api::convert_to_html_with(tex, &opts)?; // no CSS/JS links, nothing written
 ```
 `convert_to_html` links the bundled CSS/JS and, with no destination, writes them into the working directory;
-`with_default_resources(false)` is the `--nodefaultresources` equivalent. Each call runs on its own 256 MiB-stack worker
-thread and frees the thread-local engine (`reset_thread_engine`) before the thread exits. For finer control (preloads,
+`with_default_resources(false)` is the `--nodefaultresources` equivalent. Each call runs on a 256 MiB-stack worker
+thread from a small pool (parallel calls run in parallel), and the worker resets its engine before it takes the next
+call. For finer control (preloads,
 search paths, `--whatsin`, split, encoding, …) drive `latexml::converter::Converter` and `latexml::post` directly. A TeX
 distribution must be on `PATH` at runtime, as for the binary.
 

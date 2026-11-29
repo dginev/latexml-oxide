@@ -2332,12 +2332,7 @@ says do, but only past a bracket that is ours.
 `latexml_tests_internal(dir, …)` (`latexml_oxide/src/util/test.rs`) globs a
 directory and converts every `.tex`/`.xml` pair **inside a single `#[test]`
 fn**, i.e. one libtest thread. The engine's roots are leaked per-thread
-statics (`thread_root!`/`thread_static!`; `#[thread_local]` attribute statics until 2026-11-29) that are torn down per test by `reset_thread_engine`
-(which since 2026-11-29 rebuilds them and returns `true` only on a thread that ran `init_thread_engine` before its first
-conversion, as `latexml::api`'s pooled workers do; the rule below is kept for the harness, not re-tested against it;
-a thread that will not convert again and is about to exit runs `shrink_thread_engine` instead, which empties the roots
-to zero capacity so the exited thread leaves only their boxes and the States' top undo frames, ~10 KB; the API keeps
-its newest parked worker, so a caller converting now and then retires none)
+statics (`thread_root!`/`thread_static!`) that are torn down per test by `reset_thread_engine`
 (WISDOM: `feedback_test_oom_leak`), so the second `initialize_singletons()` in
 the same thread re-runs the engine's `Let!`s against interner ids from the first
 one. That trips `slice::get_unchecked`'s precondition inside `state::let_i` — a
@@ -2363,6 +2358,11 @@ a directory is what surfaces this** — if a suite still calls
 Note the compile-time glob: a new pair needs the test target rebuilt (touching
 the suite's `.rs` suffices; `cargo clean` is the sledgehammer) or it is simply
 not discovered.
+
+Since 2026-11-29 `reset_thread_engine` rebuilds the roots and returns `true` on a thread that ran
+`init_thread_engine` before its first conversion, as `latexml::api`'s pooled workers do; the rule above stays for the
+harness. A thread that will not convert again runs `shrink_thread_engine` before it exits, which empties the roots to
+zero capacity, so the exited thread leaves only their boxes and the States' top undo frames (~10 KB).
 
 ## #68 Porting a Perl `while (defined($x = read()))` loop: a post-loop test on `$x` means "the read ran out", NOT "we never read"
 
