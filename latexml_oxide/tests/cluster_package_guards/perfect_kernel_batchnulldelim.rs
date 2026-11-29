@@ -175,9 +175,17 @@ fn bare_paren_split_across_align_cells_draws_no_fence_word() {
   );
   let (log, xml) = convert_with(SPLIT, Some("ar5iv.sty"));
   assert_eq!(error_count(&log), 0, "{log}");
-  assert_eq!(warning_count(&log), 0, "{log}");
-  for empty in [r#"<XMTok role="CLOSE"/>"#, r#"<XMTok role="OPEN"/>"#] {
-    assert!(!xml.contains(empty), "{empty}: {xml}");
+  // Whether a lone `P(` parses is the parser's reading, not pinned: the only Warning allowed is an unparsed cell.
+  assert_eq!(
+    warning_count(&log),
+    log.matches("Warning:unparsed_math:").count(),
+    "{log}"
+  );
+  // No empty fence token, whatever other attributes it carries.
+  for token in xml.split("<XMTok").skip(1) {
+    let tag = &token[..token.find('>').expect("a closed XMTok tag") + 1];
+    let fence = tag.contains(r#"role="OPEN""#) || tag.contains(r#"role="CLOSE""#);
+    assert!(!(fence && tag.ends_with("/>")), "<XMTok{tag}: {xml}");
   }
   let html = latexml::util::test::convert_to_html_page(SPLIT).expect("HTML");
   let words: Vec<String> = math_elements(&html)

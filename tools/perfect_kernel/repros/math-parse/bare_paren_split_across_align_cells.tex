@@ -3,7 +3,7 @@
 % engines: rust 0.7.6 and 0.8.0-rc1 = the fence retry's empty tokens drawn as `P(CLOSE` / `OPENX1∧X2)`;
 %          0.8.0 (NULLDELIM) = `P(` / `X1∧X2)`, no OPEN/CLOSE; Perl 0.8.8 = the same words, both cells unparsed
 %          (two not_parsed Warnings)
-% expect:  no OPEN/CLOSE text in any <math>; each cell keeps its written paren
+% expect:  no OPEN/CLOSE text in any <math>; each cell keeps its written paren; whether a lone `P(` parses is not pinned
 % status:  RED (0.8.0-rc1) -> GREEN (NULLDELIM, 0.8.0); a guard only
 \documentclass{article}
 \usepackage{amsmath}
