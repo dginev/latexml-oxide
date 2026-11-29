@@ -37,6 +37,12 @@ top of its group.
     (`Post/Scan.pm` `inPageID`); 0.8.0 changed only the page names. The default `id` naming is unchanged. Issue
     #1032; guard `cluster_xslt_split::split_label_naming_takes_fragment_ids_from_labels`.
 
+  - **Three bindings follow their packages (REGTAIL residue).** Under amsthm a `\newtheorem` counter argument of `\relax`
+    (thmtools' `numberwithin=\relax`) names no counter, as amsthm.sty:94/:114's `\ifx\relax#2\relax` decides; sidecap's
+    `SCfigure`/`SCtable` are the kernel's floats, not a class's own `\figure` (sidecap.sty:225); mathtools' paired
+    delimiters are robust commands (mathtools.sty:905/:983). OXIDIZED_DESIGN_DIVERGENCES #1156, KNOWN_PERL_ERRORS #1328,
+    #1354; guards `perfect_kernel_batchregtaild::*`.
+
   - **Figures convert in containers.** Where `latexml_oxide` is a container's entrypoint it runs as PID 1, and every
     image converter it started (mutool, pdftocairo, ImageMagick) exited at once with status 127, so each PDF or EPS
     figure failed with `Error:imageprocessing:failed_to_convert` and no image: the published 0.8.0 CLI image included,

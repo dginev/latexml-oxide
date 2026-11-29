@@ -252,6 +252,8 @@ continuing\fi\ from p.\,\pageref{#1}}");
     // Read sibling/numberlike/sharenumber and parent/numberwithin/within: an unnumbered theorem takes neither
     // (thm-kv.sty:394-404 `\declaretheorem@iii` declares it `*{name}{heading}`), so `[numbered=no,sibling=theorem]`
     // shares no counter. Guard `perfect_kernel_batchcounterchain::thmtools_unnumbered_theorem_takes_no_sibling`.
+    // Each is expanded first, by :395 `\protected@edef\thmt@tmp` (AVT.sty:583's `numberwithin=\ifAVT@notes…\relax…`,
+    // 2208.14960). Guard `perfect_kernel_batchregtaild::amsthm_relax_counter_argument_names_no_counter`.
     let other: Option<Tokens> = kv.as_ref()
       .filter(|_| !unnumbered)
       .and_then(|k| {
@@ -259,7 +261,8 @@ continuing\fi\ from p.\,\pageref{#1}}");
           .or_else(|| k.get_value("numberlike"))
           .or_else(|| k.get_value("sharenumber"))
       })
-      .map(|v| v.revert().unwrap_or_default());
+      .map(|v| do_expand(v.revert().unwrap_or_default()))
+      .transpose()?;
 
     let within: Option<Tokens> = kv.as_ref()
       .filter(|_| !unnumbered)
@@ -268,7 +271,8 @@ continuing\fi\ from p.\,\pageref{#1}}");
           .or_else(|| k.get_value("numberwithin"))
           .or_else(|| k.get_value("within"))
       })
-      .map(|v| v.revert().unwrap_or_default());
+      .map(|v| do_expand(v.revert().unwrap_or_default()))
+      .transpose()?;
 
     // thmtools' `bodyfont=` keyval is applied via \thm@bodyfont before this
     // call, so no per-theorem override is threaded here.
