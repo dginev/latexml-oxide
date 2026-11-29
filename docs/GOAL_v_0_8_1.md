@@ -48,8 +48,9 @@ Each task ends in exactly one of these states, recorded in its row R line and mo
 - **Moved:** to a parked family doc (`parity/DEFERRED_FAMILIES.md`, `math/…`) with witnesses, marked "decided by
   difficulty; DG may overrule".
 
-"Solve all" is measured on row R itself: the count of open items, with its weight (1 easy, 3 medium, 5 hard), drops to
-zero. Report progress as "X of Y remain", never as "fixed" by cluster coverage.
+"Solve all" is measured on row R's v0.8.1 list: the count of open items, with its weight (1 easy, 3 medium, 5 hard),
+drops to zero. The list holds ≈ 500 points (DG 2026-11-28, D-30: a patch release takes about 500 points, no separate cap
+on hard items); row R's other items wait in the ranked v0.8.2 worklist in `SYNC_STATUS.md`. Report progress as "X of Y remain", never as "fixed" by cluster coverage.
 
 ## The bar for merging `int/towards_v0_8_1` into `main`
 
