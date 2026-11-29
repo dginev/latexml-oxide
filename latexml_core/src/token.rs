@@ -384,7 +384,7 @@ const NOEXPAND_MEMO_SPAN: usize = 1 << 26;
 /// Clear the [`Token::is_noexpand_family`] per-symbol memo. Companion to
 /// `arena::reset()` — symbol indices are reused after a reset, so stale
 /// entries would alias unrelated strings (same bug class as the REPORT-map
-/// fix, `7b64a48ad1`). The storage is freed, not only emptied: a `#[thread_local]` has no destructor, so what a
+/// fix, `7b64a48ad1`). The storage is freed, not only emptied: a leaked per-thread static has no destructor, so what a
 /// reset keeps would outlive a thread that exits (the memo runs to megabytes, one byte per arena byte).
 pub fn reset_noexpand_family_memo() {
   NOEXPAND_FAMILY_MEMO.with(|memo| *memo.borrow_mut() = Vec::new());
@@ -541,13 +541,13 @@ thread_static! {
   };
 }
 
-/// Eagerly initialize this thread's pre-built `#[thread_local]` token
+/// Eagerly initialize this thread's pre-built per-thread token
 /// constants. Each one's `LazyLock` initializer interns its control-sequence
 /// name via `arena::pin_static`, so they must be forced AFTER
 /// [`arena::force_init`](crate::common::arena::force_init) and before any
 /// code accesses them during another root's initialization — otherwise the
 /// first access re-entrantly initializes the token from within that other
-/// root's init, the macOS `#[thread_local]` hazard (rust-lang/rust#29594,
+/// root's init, the macOS thread-local hazard (rust-lang/rust#29594,
 /// issue #217). No behavioral change on Linux.
 pub(crate) fn force_init() {
   let _ = &*TOKEN_BEGIN;

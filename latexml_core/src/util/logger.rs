@@ -185,7 +185,7 @@ fn write_file(_file: &File, _bytes: &[u8]) {}
 ///
 /// Tracking line-start state reproduces the guarantee at half the bytes.
 ///
-/// **Process-global, not `#[thread_local]`, and mutated under the stderr lock.**
+/// **Process-global, not per-thread, and mutated under the stderr lock.**
 /// stderr is one shared descriptor: `cortex_worker --pool-size N` runs N
 /// conversion threads in one process, and `logger::capture` exists precisely to
 /// run conversions on worker threads. A per-thread flag would let thread A skip
@@ -263,7 +263,7 @@ pub fn note_to_log(msg: &str) {
 /// Diagnostics captured from a worker thread by [`capture`], for the main thread
 /// to fold back in via [`replay_captured`]. Carries both the already-formatted
 /// log text AND the `REPORT` count deltas — `LOG_BUFFER` and `REPORT` are BOTH
-/// `#[thread_local]`, so forwarding only the text would still leave
+/// per-thread, so forwarding only the text would still leave
 /// `status_code` blind to a worker's failures.
 pub struct CapturedDiagnostics {
   pub log:    String,

@@ -4095,10 +4095,12 @@ fn lookahead_command(token: &Token, depth: usize, budget: &mut usize) -> Lookahe
         *budget -= 1;
         match inner.get_catcode() {
           Catcode::MATH | Catcode::ALIGN => return GiveUp,
-          code if code.is_active_or_cs() && inner != token => {
-            if lookahead_command(inner, depth + 1, budget) == GiveUp {
-              return GiveUp;
-            }
+          code
+            if code.is_active_or_cs()
+              && inner != token
+              && lookahead_command(inner, depth + 1, budget) == GiveUp =>
+          {
+            return GiveUp;
           },
           _ => {},
         }

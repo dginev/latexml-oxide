@@ -415,7 +415,7 @@ fn process_texfile(
   };
   // Drop the engine, then free this thread's accumulated thread-local
   // state. libtest spawns a fresh thread per test, and the engine's
-  // roots are `#[thread_local]` *attribute* statics, which do NOT run
+  // roots are leaked per-thread statics (`thread_root!`), which do NOT run
   // destructors on thread exit — so without this each test would leak
   // its ~110 MB engine, accumulating to ~4.9 GB across the suite. The
   // output is already owned `String`s by now, so no live `SymStr`

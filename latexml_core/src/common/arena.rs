@@ -301,7 +301,7 @@ pub fn get<S: AsRef<str>>(text: S) -> Option<SymStr> {
 }
 
 thread_static! {
-  /// The buffer [`get_suffixed`] and [`pin_qname`] spell their key in. Freed by [`reset`], as a `#[thread_local]` has no
+  /// The buffer [`get_suffixed`] and [`pin_qname`] spell their key in. Freed by [`reset`], as a leaked per-thread static has no
   /// destructor.
   static SUFFIXED_KEY: RefCell<String> = RefCell::new(String::new());
 }
@@ -430,8 +430,8 @@ pub fn take_overflow_interns() -> usize { std::mem::take(&mut overflow_root().bo
 /// that re-initializes the engine afterward. The single-conversion
 /// `latexml_oxide` binary never calls this — it exits instead.
 ///
-/// Needed because the engine's roots are `#[thread_local]` *attribute*
-/// statics, which (unlike the `thread_local!` macro) do **not** run
+/// Needed because the engine's roots are leaked per-thread
+/// statics (`thread_root!`/`thread_static!`), which (unlike a plain `thread_local!` value) do **not** run
 /// destructors on thread exit. Without an explicit reset, every reused
 /// thread leaks its interner (~tens of MB for a full document). See
 /// `latexml_core::reset_thread_engine`.
@@ -459,7 +459,7 @@ pub fn reset() {
 #[cfg(test)]
 pub(crate) fn buffer_len() -> usize { BUFFER_LEN.get() }
 
-/// Eagerly initialize this thread's `#[thread_local]` `ARENA` LazyLock.
+/// Eagerly initialize this thread's per-thread `ARENA` LazyLock.
 ///
 /// `ARENA` is the *leaf* of the engine's thread-local dependency graph:
 /// every other root's `LazyLock` initializer interns symbols via [`pin`], so it
@@ -467,7 +467,7 @@ pub(crate) fn buffer_len() -> usize { BUFFER_LEN.get() }
 /// `Core::new`), before any other root is touched, guarantees those later
 /// initializers find a fully-constructed `ARENA` instead of triggering its
 /// initialization *re-entrantly from within their own*. That re-entrant
-/// cross-`#[thread_local]` initialization is benign on Linux/ELF TLS but is
+/// cross-root initialization is benign on Linux/ELF TLS but is
 /// the documented macOS hazard (rust-lang/rust#29594) behind the macOS
 /// worker-thread memory corruption in issue #217. `ARENA`'s own initializer
 /// touches no other thread-local, so forcing it first is always safe.

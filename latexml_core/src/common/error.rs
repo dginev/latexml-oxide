@@ -891,7 +891,7 @@ pub fn get_status_code() -> usize {
 /// (everything EXCEPT the arena-`SymStr`-keyed `undefined`/`missing` maps,
 /// whose keys are interner ids local to one thread's arena). Used to forward a
 /// worker thread's diagnostic tally back to the main thread: `REPORT` is
-/// `#[thread_local]`, so an `Error!`/`Warn!` raised on a spawned post-processing
+/// per-thread, so an `Error!`/`Warn!` raised on a spawned post-processing
 /// worker increments only that worker's counters and is invisible to the
 /// main-thread `status_code` unless merged here. See
 /// [`crate::util::logger::capture`] / [`crate::util::logger::replay_captured`].

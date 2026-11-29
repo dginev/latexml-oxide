@@ -568,13 +568,13 @@ pub fn gullet_root() -> RefCell<Gullet> = {
 };
 }
 
-/// Eagerly initialize this thread's gullet-phase `#[thread_local]` roots
+/// Eagerly initialize this thread's gullet-phase per-thread roots
 /// (`DEFERRED_COMMANDS`, `COLUMN_ENDS`, `GULLET`). Their initializers intern
 /// `SymStr`s / build `Token`s via the arena, so force them AFTER
 /// [`arena::force_init`](crate::common::arena::force_init) /
 /// [`token::force_init`](crate::token::force_init). Forcing them at
 /// conversion entry keeps them from initializing re-entrantly from within
-/// another root's init mid-conversion — the macOS `#[thread_local]` hazard
+/// another root's init mid-conversion — the macOS thread-local hazard
 /// behind issue #217. No behavioral change on Linux.
 pub(crate) fn force_init() {
   let _ = &*DEFERRED_COMMANDS;

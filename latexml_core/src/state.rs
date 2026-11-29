@@ -664,7 +664,7 @@ fn state_root() -> RefCell<State> = RefCell::new(State::new(StateOptions {
 /// `State::new`, which interns via the arena. Forcing them at conversion
 /// entry — AFTER [`arena::force_init`](crate::common::arena::force_init) —
 /// keeps them from initializing re-entrantly mid-expansion, the macOS
-/// `#[thread_local]` hazard behind issue #217. (The active `STATE` is
+/// thread-local hazard behind issue #217. (The active `STATE` is
 /// already forced by `set_state` in `Core::new`.) No behavioral change on
 /// Linux.
 pub(crate) fn force_init() {
@@ -1659,7 +1659,7 @@ pub fn use_main_state() {
 /// that re-initializes afterward. The single-conversion binary never
 /// calls this; it exits instead. Pairs with [`crate::common::arena::reset`]
 /// — see [`crate::reset_thread_engine`] for the combined entry point and
-/// the `#[thread_local]`-no-drop rationale.
+/// the leaked-root no-drop rationale.
 pub fn reset_thread_state() {
   // Make sure STATE holds the main state (not swapped out with std/sty)
   // before we replace it, so all three slots are freed for real.

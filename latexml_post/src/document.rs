@@ -45,7 +45,7 @@ fn end_on_libxml_oom(xpath: &str, e: &XPathError) {
       "Warning:post:xpath libxml2 could not allocate evaluating `{xpath}` (XML_ERR_NO_MEMORY): ending as an \
        allocation failure\n"
     ));
-    std::alloc::handle_alloc_error(std::alloc::Layout::new::<u8>());
+    latexml_core::watchdog::alloc_failed(std::alloc::Layout::new::<u8>());
   }
 }
 

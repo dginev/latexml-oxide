@@ -531,6 +531,42 @@ fn an_allocation_past_rlimit_as_is_reported_as_fatal_oom() {
   );
 }
 
+/// The child's own end, without a harness: an allocation past `RLIMIT_AS` reaches the allocation-failure hook through
+/// the global allocator (`alloc_hook::HookedAlloc`, stable Rust's stand-in for `set_alloc_error_hook`, DG D-34), which
+/// prints its one Fatal line and exits 137.
+#[test]
+fn an_allocation_past_rlimit_as_exits_137_through_the_hook() {
+  let dir = tempfile::tempdir().unwrap();
+  let input = dir.path().join("paper.zip");
+  fs::write(&input, task_archive()).unwrap();
+  let run = Command::new("sh")
+    .arg("-c")
+    .arg("ulimit -v 4194304; exec \"$0\" \"$@\"")
+    .arg(env!("CARGO_BIN_EXE_cortex_worker"))
+    .args(["--standalone", "--input"])
+    .arg(&input)
+    .arg("--output")
+    .arg(dir.path().join("result.zip"))
+    .env("CORTEX_WORKER_TEST_FAULT", "alloc")
+    .output()
+    .unwrap();
+  let stderr = String::from_utf8_lossy(&run.stderr);
+  assert_eq!(run.status.code(), Some(137), "{stderr}");
+  let fatal: Vec<&str> = stderr
+    .lines()
+    .filter(|line| line.starts_with("Fatal:"))
+    .collect();
+  assert_eq!(
+    fatal,
+    [
+      "Fatal:oom:alloc_failed allocation of 1099511627776 bytes (align 1) failed; allocation site unknown for this \
+      alignment — break on `__rust_alloc_error_handler` in a debugger to find it. Witness: paper 2305.16331 + \
+      `\\u\\i` under `mathtext + T2A`. Exiting with code 137."
+    ],
+    "{stderr}"
+  );
+}
+
 /// An allocation that fails once the address space is spent: the hook's own allocations fail too
 /// (the fleet sets `RUST_BACKTRACE=1`, whose value alone is an allocation). Its re-entry must not
 /// run it again. Fleet children did: one printed 6,048 nested `Fatal:oom:alloc_failed` lines in a
