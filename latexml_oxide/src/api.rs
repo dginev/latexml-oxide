@@ -745,20 +745,18 @@ mod tests {
   }
 
   /// A caller converting less often than every `IDLE_TIMEOUT` keeps one worker: the newest parked worker does not
-  /// evict, so 20 calls, each after an idle wait past the timeout, run on one thread and the host's resident set stays
-  /// where it was. When every idle worker evicted (f2fdadbd2fb), each such call started a worker and each retired one
-  /// left ~0.37 MB of heap behind (release), without bound for a long-running host.
+  /// evict, so 20 calls, each after an idle wait past the timeout, run on one thread: no worker starts or retires, so
+  /// none leaves heap behind. When every idle worker evicted (f2fdadbd2fb), each such call started a worker and each
+  /// retired one left ~0.37 MB of heap behind (release), without bound for a long-running host. The thread identity is
+  /// the check: an RSS bound here (+2-3 MiB kept vs +19 MiB per-call) failed under a loaded full-suite run (+18 MiB).
   #[test]
   fn a_sporadic_caller_keeps_one_worker() {
     let _pool = pool_to_myself();
     let call =
       || on_worker(|| Ok((xml_job(DOC)?, std::thread::current().id()))).expect("a conversion");
-    // Warm-up: the allocator's arenas reach their working size over the first few calls.
-    (0..7).for_each(|_| drop(call()));
     let (_, warm) = call();
     // A worker an earlier test parked below this one evicts meanwhile.
     std::thread::sleep(IDLE_TIMEOUT * 2);
-    let before = rss_kb_if_alone("a_sporadic_caller_keeps_one_worker");
     let mut threads = std::collections::HashSet::new();
     for _ in 0..20 {
       std::thread::sleep(IDLE_TIMEOUT + Duration::from_millis(100));
@@ -772,15 +770,6 @@ mod tests {
       "20 sporadic calls ran on {} threads",
       threads.len()
     );
-    // Debug build, after the warm-up: one kept worker +2.3-3.2 MiB of RSS over the 20 calls; a worker per call
-    // (f2fdadbd2fb) +19 MiB, a fresh worker's heap and then ~170 KiB per retired one.
-    if let (Some(before), Some(after)) = (before, latexml_core::watchdog::process_rss_kb()) {
-      assert!(
-        after.saturating_sub(before) < 8 * 1024,
-        "RSS grew {} KiB over 20 sporadic calls",
-        after.saturating_sub(before)
-      );
-    }
   }
 
   /// `max_idle() + 2` calls at once run on as many workers; afterwards at most `max_idle()` stay parked, and the
