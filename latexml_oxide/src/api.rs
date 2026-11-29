@@ -447,8 +447,6 @@ mod tests {
 
   const DOC: &str = r"\documentclass{article}\begin{document}Hello \(x^2\)\end{document}";
 
-  /// The pool to this test alone: the tests that call through it run one at a time under `cargo test` (one process),
-  /// so none takes, parks or kills another's worker. (nextest runs each test in its own process.)
   /// The process's resident set, where it measures only this test: under nextest (one process per test). Under
   /// `cargo test` the binary's other converting tests run alongside and grow the same resident set, so the bound is
   /// skipped there (visibly); the thread-identity asserts still tell a reused worker from a worker per call.
@@ -461,6 +459,8 @@ mod tests {
     }
   }
 
+  /// The pool to this test alone: the tests that call through it run one at a time under `cargo test` (one process),
+  /// so none takes, parks or kills another's worker. (nextest runs each test in its own process.)
   fn pool_to_myself() -> MutexGuard<'static, ()> {
     static POOL_TESTS: Mutex<()> = Mutex::new(());
     POOL_TESTS.lock().unwrap_or_else(PoisonError::into_inner)

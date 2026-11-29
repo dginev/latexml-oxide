@@ -133,9 +133,8 @@ let html = latexml::api::convert_to_html_with(tex, &opts)?; // no CSS/JS links, 
 `convert_to_html` links the bundled CSS/JS and, with no destination, writes them into the working directory;
 `with_default_resources(false)` is the `--nodefaultresources` equivalent. Each call runs on a 256 MiB-stack worker
 thread from a small pool (parallel calls run in parallel), and the worker resets its engine before it takes the next
-call. For finer control (preloads,
-search paths, `--whatsin`, split, encoding, …) drive `latexml::converter::Converter` and `latexml::post` directly. A TeX
-distribution must be on `PATH` at runtime, as for the binary.
+call. For finer control (preloads, search paths, `--whatsin`, split, encoding, …) drive `latexml::converter::Converter`
+and `latexml::post` directly. A TeX distribution must be on `PATH` at runtime, as for the binary.
 
 **One engine, two front ends.** `api` and the binary share the engine (`Converter` + `post::run_post_processing`) and
 the per-format stylesheet choice (`post::default_stylesheet`). `PostOptions` implements `Default`, so a new field does
