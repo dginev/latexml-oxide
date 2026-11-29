@@ -181,11 +181,12 @@ fn bare_paren_split_across_align_cells_draws_no_fence_word() {
     log.matches("Warning:unparsed_math:").count(),
     "{log}"
   );
-  // No empty fence token, whatever other attributes it carries.
+  // No empty fence token, whatever other attributes it carries: self-closing, or holding only whitespace.
   for token in xml.split("<XMTok").skip(1) {
     let tag = &token[..token.find('>').expect("a closed XMTok tag") + 1];
     let fence = tag.contains(r#"role="OPEN""#) || tag.contains(r#"role="CLOSE""#);
-    assert!(!(fence && tag.ends_with("/>")), "<XMTok{tag}: {xml}");
+    let empty = tag.ends_with("/>") || token[tag.len()..].trim_start().starts_with("</XMTok>");
+    assert!(!(fence && empty), "<XMTok{tag}: {xml}");
   }
   let html = latexml::util::test::convert_to_html_page(SPLIT).expect("HTML");
   let words: Vec<String> = math_elements(&html)
