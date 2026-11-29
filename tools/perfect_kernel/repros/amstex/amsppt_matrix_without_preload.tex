@@ -1,0 +1,15 @@
+% witness: math0312174 (amsppt, run without --preload: 27 Errors and 1 of 86 cells; 9 Errors and 86 cells with it)
+% oracle:  pdftex (\input amstex, \documentstyle{amsppt}) this file: 0 errors; the 2x2 matrix, the pmatrix and the cases
+% engines: Perl 0.8.8 = 0 errors, 12 cells; rust 07f3eeb1b2f without --preload = 4 errors, 4 of 12 cells (the LaTeX pool,
+%          autoloaded by the amsfonts binding after amsmath's, overwrote `\matrix`/`\pmatrix`/`\cases` with
+%          latex.ltx:15632-15638's); with --preload=ar5iv.sty = 0 errors, 12 cells
+% expect:  0 errors, 0 warnings, with and without the preload; 3 `XMArray`, 12 `XMCell`; the formula's text
+%          `fragments@(matrix@(Array[[X, Y], [Z, W]]), matrix@(Array[[a, b], [c, d]]), f = cases@(1, x > 0, 0, [else]))`
+% status:  RED (07f3eeb1b2f) -> GREEN (fix-amsppt-matrix-order; guard perfect_kernel_batchamspptmat::amsppt_matrix_without_preload)
+\input amstex
+\documentstyle{amsppt}
+\document
+$$ \matrix X & Y \cr Z & W \cr \endmatrix \qquad
+   \pmatrix a & b \cr c & d \endpmatrix \qquad
+   f=\cases 1 & x>0 \cr 0 & \text{else} \endcases $$
+\enddocument

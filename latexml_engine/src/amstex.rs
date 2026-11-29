@@ -10,6 +10,11 @@ use crate::prelude::*;
 
 #[rustfmt::skip]
 LoadDefinitions!({
+  // On the LaTeX route the LaTeX pool loads before amsmath, as the arXiv preload has it, so it cannot overwrite
+  // amstex.tex:512-552's matrix family (math0312174; Perl loads none, AmSTeX.pool.ltxml:217-222). OD #1179.
+  if !plain_tex_document() && !lookup_bool("LaTeX.pool_loaded") {
+    crate::latex_kernel::load_latex_pool()?;
+  }
   // ltx-amsart.css — close enough for AmSTeX too (Perl L32).
   RequireResource!("ltx-amsart.css");
 
