@@ -514,7 +514,7 @@ fn check_timeout_on(exact: bool) -> Result<()> {
   // (The `stomach_mut!` macro is defined textually below; use STOMACH
   // directly, with a try-borrow so a transient borrow just defers to the
   // next tick.)
-  let pending = STOMACH
+  let pending = stomach_root()
     .try_borrow_mut()
     .ok()
     .and_then(|mut s| s.pending_cycle_fatal.take());
@@ -617,7 +617,7 @@ fn check_timeout_on(exact: bool) -> Result<()> {
               // Permanent LATEXML_DEBUG_MEMBUDGET diagnostic: which
               // accumulating list is growing? (MEMORY.md's OOM-diagnosis
               // recipe depends on this dump — do not remove as "temp".)
-              if let Ok(st) = STOMACH.try_borrow() {
+              if let Ok(st) = stomach_root().try_borrow() {
                 eprintln!(
                   "[membudget] box_list={} (~{} MB est) token_stack={} boxing={} localized_box_list_total={}",
                   st.box_list.len(),
@@ -630,7 +630,7 @@ fn check_timeout_on(exact: bool) -> Result<()> {
                     .sum::<usize>(),
                 );
               }
-              if let Ok(g) = gullet::GULLET.try_borrow() {
+              if let Ok(g) = gullet::gullet_root().try_borrow() {
                 let pb = g.runtime.as_ref().map(|r| r.pushback.len()).unwrap_or(0);
                 eprintln!("[membudget] gullet pushback={pb} progress={}", g.progress);
               }
@@ -772,8 +772,9 @@ pub struct Stomach {
   pending_cycle_fatal: Option<(ErrorCategory, String)>,
 }
 
-#[thread_local]
-pub static STOMACH: LazyLock<RefCell<Stomach>> = LazyLock::new(|| RefCell::new(Stomach::default()));
+thread_root! {
+pub fn stomach_root() -> RefCell<Stomach> = RefCell::new(Stomach::default());
+}
 
 // ---- Fragment yield (streaming mode) -------------------------------------
 //
@@ -876,12 +877,12 @@ pub fn fragment_yield_count() -> usize { FRAGMENT_YIELD_COUNT.get() }
 
 macro_rules! stomach {
   () => {
-    (*STOMACH).borrow()
+    stomach_root().borrow()
   };
 }
 macro_rules! stomach_mut {
   () => {
-    (*STOMACH).borrow_mut()
+    stomach_root().borrow_mut()
   };
 }
 

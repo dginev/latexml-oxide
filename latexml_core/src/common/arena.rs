@@ -18,7 +18,6 @@ use std::{
   hash::BuildHasherDefault,
   ops::Deref,
   rc::Rc,
-  sync::LazyLock,
 };
 
 use rustc_hash::{FxHashMap, FxHasher};
@@ -29,8 +28,8 @@ pub use data::{SymHashMap, SymStr};
 
 type Interner = StringInterner<BufferBackend, BuildHasherDefault<FxHasher>>;
 
-#[thread_local]
-static ARENA: LazyLock<RefCell<Interner>> = LazyLock::new(|| {
+thread_root! {
+fn arena_root() -> RefCell<Interner> = {
   // 131,072 = 2^17 — sized to absorb the latex.dump (109,863 entries)
   // plus a typical conversion's content (~15k more), so the hot path
   // hits no reallocation. Profiled 2026-05-12: a representative
@@ -42,7 +41,8 @@ static ARENA: LazyLock<RefCell<Interner>> = LazyLock::new(|| {
   // BufferBackend Vec realloc + HashMap rehash per process startup);
   // negligible on a single short-lived run.
   RefCell::new(new_interner())
-});
+};
+}
 
 fn new_interner() -> Interner {
   StringInterner::with_capacity_and_hasher(131_072, BuildHasherDefault::<FxHasher>::default())
@@ -69,12 +69,13 @@ struct Overflow {
   fresh:   usize,
 }
 
-#[thread_local]
-static OVERFLOW: LazyLock<RefCell<Overflow>> = LazyLock::new(Default::default);
+thread_root! {
+fn overflow_root() -> RefCell<Overflow> = RefCell::default();
+}
 
 /// The overflow page's symbol for `text`, if the page holds it.
 #[inline(never)]
-fn page_symbol(text: &str) -> Option<SymStr> { OVERFLOW.borrow().symbols.get(text).copied() }
+fn page_symbol(text: &str) -> Option<SymStr> { overflow_root().borrow().symbols.get(text).copied() }
 
 /// A symbol of the arena's buffer, never one of the overflow page's: [`push`] keeps the buffer below them.
 #[inline]
@@ -123,7 +124,7 @@ fn buffer_full() -> ! {
 
 #[inline]
 fn intern(text: &str) -> SymStr {
-  if let Ok(mut arena) = ARENA.try_borrow_mut() {
+  if let Ok(mut arena) = arena_root().try_borrow_mut() {
     if let Some(sym) = arena.get(text) {
       return in_buffer(sym);
     }
@@ -138,10 +139,10 @@ fn intern(text: &str) -> SymStr {
 #[cold]
 #[inline(never)]
 fn intern_cold(text: &str) -> SymStr {
-  if let Some(sym) = ARENA.borrow().get(text) {
+  if let Some(sym) = arena_root().borrow().get(text) {
     return in_buffer(sym);
   }
-  let mut overflow = OVERFLOW.borrow_mut();
+  let mut overflow = overflow_root().borrow_mut();
   if let Some(&sym) = overflow.symbols.get(text) {
     return sym;
   }
@@ -205,7 +206,7 @@ fn buffer_text(arena: &Interner, sym: SymStr) -> &str {
 #[cold]
 #[inline(never)]
 fn page_text(sym: SymStr) -> Rc<str> {
-  Rc::clone(&OVERFLOW.borrow().texts[sym.to_usize() - OVERFLOW_BASE])
+  Rc::clone(&overflow_root().borrow().texts[sym.to_usize() - OVERFLOW_BASE])
 }
 
 /// Assign a static str into the arena, returning a unique symbol.
@@ -293,7 +294,7 @@ pub fn pin<S: AsRef<str>>(text: S) -> SymStr { intern(text.as_ref()) }
 /// with one probe-key twin per defined control sequence (2026-08-23 audit R6).
 pub fn get<S: AsRef<str>>(text: S) -> Option<SymStr> {
   let text = text.as_ref();
-  let found = ARENA.borrow().get(text).map(in_buffer);
+  let found = arena_root().borrow().get(text).map(in_buffer);
   found.or_else(|| page_symbol(text))
 }
 
@@ -361,7 +362,7 @@ pub fn pin_char(c: char) -> SymStr {
 #[inline]
 pub fn with<R, FnR>(sym: SymStr, caller: FnR) -> R
 where FnR: FnOnce(&str) -> R {
-  let arena = ARENA.borrow();
+  let arena = arena_root().borrow();
   // (one branch, not `text()`'s two: the hottest lend)
   let page;
   let text = if is_paged(sym) {
@@ -381,13 +382,13 @@ pub fn first_bytes<const N: usize>(sym: SymStr) -> Option<[u8; N]> {
 
 pub fn with2<R, FnR>(sym1: SymStr, sym2: SymStr, caller: FnR) -> R
 where FnR: FnOnce(&str, &str) -> R {
-  let arena = ARENA.borrow();
+  let arena = arena_root().borrow();
   caller(&text(&arena, sym1), &text(&arena, sym2))
 }
 
 pub fn with3<R, FnR>(sym1: SymStr, sym2: SymStr, sym3: SymStr, caller: FnR) -> R
 where FnR: FnOnce(&str, &str, &str) -> R {
-  let arena = ARENA.borrow();
+  let arena = arena_root().borrow();
   caller(
     &text(&arena, sym1),
     &text(&arena, sym2),
@@ -397,7 +398,7 @@ where FnR: FnOnce(&str, &str, &str) -> R {
 
 pub fn with_many<R, FnR>(syms: &[SymStr], caller: FnR) -> R
 where FnR: FnOnce(Vec<&str>) -> R {
-  let arena = ARENA.borrow();
+  let arena = arena_root().borrow();
   let texts: Vec<Text> = syms.iter().map(|sym| text(&arena, *sym)).collect();
   caller(texts.iter().map(|text| &**text).collect())
 }
@@ -406,11 +407,11 @@ pub fn to_string(sym: SymStr) -> String { with(sym, str::to_owned) }
 
 pub fn join(syms: &[SymStr], sep: &str) -> String { with_many(syms, |strs| strs.join(sep)) }
 
-pub fn len() -> usize { ARENA.borrow().len() + OVERFLOW.borrow().texts.len() }
+pub fn len() -> usize { arena_root().borrow().len() + overflow_root().borrow().texts.len() }
 
 /// The number of strings the overflow page took (interned while a lend was live) since the last call: every conversion
 /// entry point takes it at its start, and the conversion's end reports it as a Debug line.
-pub fn take_overflow_interns() -> usize { std::mem::take(&mut OVERFLOW.borrow_mut().fresh) }
+pub fn take_overflow_interns() -> usize { std::mem::take(&mut overflow_root().borrow_mut().fresh) }
 
 /// Free every interned string on this thread, returning the arena to a
 /// fresh, empty state.
@@ -432,11 +433,11 @@ pub fn take_overflow_interns() -> usize { std::mem::take(&mut OVERFLOW.borrow_mu
 /// `latexml_core::reset_thread_engine`.
 pub fn reset() {
   // A lend holds a shared borrow until its closure returns, so a reset from inside one finds the arena borrowed.
-  *ARENA
+  *arena_root()
     .try_borrow_mut()
     .expect("arena::reset inside a lend (`arena::with`): the lent text would dangle") =
     new_interner();
-  *OVERFLOW.borrow_mut() = Overflow::default();
+  *overflow_root().borrow_mut() = Overflow::default();
   BUFFER_LEN.set(0);
   // The cached symbols index the replaced arena: a character or literal first
   // pinned mid-document would otherwise resolve to another string in the next
@@ -467,7 +468,7 @@ pub(crate) fn buffer_len() -> usize { BUFFER_LEN.get() }
 /// worker-thread memory corruption in issue #217. `ARENA`'s own initializer
 /// touches no other thread-local, so forcing it first is always safe.
 /// No behavioral change on Linux.
-pub(crate) fn force_init() { LazyLock::force(&ARENA); }
+pub(crate) fn force_init() { arena_root(); }
 
 #[cfg(test)]
 mod tests {

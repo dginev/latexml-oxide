@@ -639,27 +639,24 @@ impl Default for State {
   }
 }
 
-#[thread_local]
-static STD_STATE: LazyLock<RefCell<State>> = LazyLock::new(|| {
-  RefCell::new(State::new(StateOptions {
-    catcodes: Some(Catcodes::Standard),
-    ..StateOptions::default()
-  }))
-});
-#[thread_local]
-static STY_STATE: LazyLock<RefCell<State>> = LazyLock::new(|| {
-  RefCell::new(State::new(StateOptions {
-    catcodes: Some(Catcodes::Style),
-    ..StateOptions::default()
-  }))
-});
-#[thread_local]
-static STATE: LazyLock<RefCell<State>> = LazyLock::new(|| {
-  RefCell::new(State::new(StateOptions {
-    catcodes: Some(Catcodes::Standard),
-    ..StateOptions::default()
-  }))
-});
+thread_root! {
+fn std_state_root() -> RefCell<State> = RefCell::new(State::new(StateOptions {
+  catcodes: Some(Catcodes::Standard),
+  ..StateOptions::default()
+}));
+}
+thread_root! {
+fn sty_state_root() -> RefCell<State> = RefCell::new(State::new(StateOptions {
+  catcodes: Some(Catcodes::Style),
+  ..StateOptions::default()
+}));
+}
+thread_root! {
+fn state_root() -> RefCell<State> = RefCell::new(State::new(StateOptions {
+  catcodes: Some(Catcodes::Standard),
+  ..StateOptions::default()
+}));
+}
 
 /// Eagerly initialize this thread's `STD_STATE`/`STY_STATE` catcode-regime
 /// templates. They are accessed mid-conversion on catcode switches
@@ -671,28 +668,28 @@ static STATE: LazyLock<RefCell<State>> = LazyLock::new(|| {
 /// already forced by `set_state` in `Core::new`.) No behavioral change on
 /// Linux.
 pub(crate) fn force_init() {
-  LazyLock::force(&STD_STATE);
-  LazyLock::force(&STY_STATE);
+  std_state_root();
+  sty_state_root();
 }
 
 macro_rules! state {
   () => {
-    (*STATE).borrow()
+    state_root().borrow()
   };
 }
 macro_rules! state_mut {
   () => {
-    (*STATE).borrow_mut()
+    state_root().borrow_mut()
   };
 }
 macro_rules! sty_state_mut {
   () => {
-    (*STY_STATE).borrow_mut()
+    sty_state_root().borrow_mut()
   };
 }
 macro_rules! std_state_mut {
   () => {
-    (*STD_STATE).borrow_mut()
+    std_state_root().borrow_mut()
   };
 }
 
@@ -1665,15 +1662,15 @@ pub fn reset_thread_state() {
   // Make sure STATE holds the main state (not swapped out with std/sty)
   // before we replace it, so all three slots are freed for real.
   use_main_state();
-  *STATE.borrow_mut() = State::new(StateOptions {
+  *state_root().borrow_mut() = State::new(StateOptions {
     catcodes: Some(Catcodes::Standard),
     ..StateOptions::default()
   });
-  *STD_STATE.borrow_mut() = State::new(StateOptions {
+  *std_state_root().borrow_mut() = State::new(StateOptions {
     catcodes: Some(Catcodes::Standard),
     ..StateOptions::default()
   });
-  *STY_STATE.borrow_mut() = State::new(StateOptions {
+  *sty_state_root().borrow_mut() = State::new(StateOptions {
     catcodes: Some(Catcodes::Style),
     ..StateOptions::default()
   });
@@ -4924,7 +4921,7 @@ pub fn lookup_int_sym(key: SymStr) -> i64 {
 /// The error reporter must be re-entrancy-safe regardless of what borrows are
 /// held — degrade to "unknown" on contention rather than crash.
 pub fn try_lookup_int(key: &str) -> Option<i64> {
-  let state = (*STATE).try_borrow().ok()?;
+  let state = state_root().try_borrow().ok()?;
   Some(match state.lookup_value(key) {
     Some(Stored::Int(i)) => *i,
     Some(Stored::Bool(true)) => 1,
@@ -4935,7 +4932,7 @@ pub fn try_lookup_int(key: &str) -> Option<i64> {
 
 /// [`try_lookup_int`]'s string counterpart: the string at `key`, `None` when it holds none or the state is borrowed.
 pub fn try_lookup_string(key: &str) -> Option<String> {
-  let state = (*STATE).try_borrow().ok()?;
+  let state = state_root().try_borrow().ok()?;
   match state.lookup_value(key) {
     Some(Stored::String(s)) => Some(arena::with(*s, str::to_owned)),
     _ => None,
@@ -4945,7 +4942,7 @@ pub fn try_lookup_string(key: &str) -> Option<String> {
 /// [`assign_value`] globally on the reporting path, where the state may be borrowed (as [`try_lookup_int`]): whether
 /// it was assigned.
 pub fn try_assign_value_global(key: &str, value: Stored) -> bool {
-  let Ok(mut state) = (*STATE).try_borrow_mut() else {
+  let Ok(mut state) = state_root().try_borrow_mut() else {
     return false;
   };
   state.assign_value(key, value, Some(Scope::Global));
@@ -4977,7 +4974,7 @@ pub fn lookup_font() -> Option<Rc<Font>> {
   // turn it into invisible wrong-font drift in the XML. If you add a caller,
   // pick deliberately: `.unwrap()` on digestion paths, graceful None only
   // where the font is presentational.
-  let Ok(st) = (*STATE).try_borrow() else {
+  let Ok(st) = state_root().try_borrow() else {
     return None;
   };
   match st.lookup_value_sym(pin!("font")) {
@@ -6690,7 +6687,7 @@ impl Drop for AssignmentJournalGuard {
   fn drop(&mut self) {
     if self.open {
       end_journal_guard();
-      if let Ok(mut state) = STATE.try_borrow_mut() {
+      if let Ok(mut state) = state_root().try_borrow_mut() {
         state.journal = None;
       }
     }
@@ -8797,7 +8794,7 @@ mod reentrancy_tests {
     // Absent key, no contention → Some(0), matching lookup_int's default.
     assert_eq!(try_lookup_int("p1a_absent_key_xyz"), Some(0));
     // A live mutable borrow → None (cannot read), no panic.
-    let _guard = (*STATE).borrow_mut();
+    let _guard = state_root().borrow_mut();
     assert_eq!(try_lookup_int("MAX_ERRORS"), None);
   }
 
@@ -9103,7 +9100,7 @@ mod assignment_journal_tests {
   fn stale_journal_records_nothing_and_is_discarded() {
     let journal = begin_assignment_journal().expect("no journal open");
     {
-      let _held = STATE.borrow_mut();
+      let _held = state_root().borrow_mut();
       drop(journal);
     }
     assert!(state!().journal.is_some(), "the guard could not close it");

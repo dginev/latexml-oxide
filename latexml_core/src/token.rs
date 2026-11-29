@@ -374,8 +374,10 @@ impl std::hash::Hash for Token {
 // the worker's whole lifetime. Ordinary papers' arenas are 8-21 MB, inside the
 // span, so for them the memo is as before. A map keyed by symbol bounds it
 // too, but costs +0.5 % instructions on typical papers (the 24-paper C2 set).
-#[thread_local]
-static NOEXPAND_FAMILY_MEMO: std::cell::RefCell<Vec<u8>> = std::cell::RefCell::new(Vec::new());
+thread_local! {
+  static NOEXPAND_FAMILY_MEMO: std::mem::ManuallyDrop<std::cell::RefCell<Vec<u8>>> =
+    const { std::mem::ManuallyDrop::new(std::cell::RefCell::new(Vec::new())) };
+}
 /// The arena byte span the [`Token::is_noexpand_family`] memo covers (64 MiB).
 const NOEXPAND_MEMO_SPAN: usize = 1 << 26;
 
@@ -384,7 +386,9 @@ const NOEXPAND_MEMO_SPAN: usize = 1 << 26;
 /// entries would alias unrelated strings (same bug class as the REPORT-map
 /// fix, `7b64a48ad1`). The storage is freed, not only emptied: a `#[thread_local]` has no destructor, so what a
 /// reset keeps would outlive a thread that exits (the memo runs to megabytes, one byte per arena byte).
-pub fn reset_noexpand_family_memo() { *NOEXPAND_FAMILY_MEMO.borrow_mut() = Vec::new(); }
+pub fn reset_noexpand_family_memo() {
+  NOEXPAND_FAMILY_MEMO.with(|memo| *memo.borrow_mut() = Vec::new());
+}
 
 /// Name of the bare no-op control sequence `\noexpand` collapses to, and the
 /// prefix of every member of the no-expand family. See [`Token::is_noexpand_family`].
@@ -1274,7 +1278,7 @@ impl Token {
     use string_interner::Symbol;
     let idx = self.text.to_usize();
     if idx < NOEXPAND_MEMO_SPAN {
-      let cached = NOEXPAND_FAMILY_MEMO.borrow().get(idx).copied().unwrap_or(0);
+      let cached = NOEXPAND_FAMILY_MEMO.with(|memo| memo.borrow().get(idx).copied().unwrap_or(0));
       if cached != 0 {
         return cached == 2;
       }
@@ -1292,11 +1296,13 @@ impl Token {
         && (s.len() == NOEXPAND_PREFIX.len() || s.as_bytes()[NOEXPAND_PREFIX.len()] == NOEXPAND_SEP)
     });
     if idx < NOEXPAND_MEMO_SPAN {
-      let mut memo = NOEXPAND_FAMILY_MEMO.borrow_mut();
-      if memo.len() <= idx {
-        memo.resize(idx + 1, 0);
-      }
-      memo[idx] = if is_family { 2 } else { 1 };
+      NOEXPAND_FAMILY_MEMO.with(|memo| {
+        let mut memo = memo.borrow_mut();
+        if memo.len() <= idx {
+          memo.resize(idx + 1, 0);
+        }
+        memo[idx] = if is_family { 2 } else { 1 };
+      });
     }
     is_family
   }
@@ -1686,7 +1692,7 @@ mod tests {
       assert!(early.is_noexpand_family());
       assert!(late_family.is_noexpand_family());
       assert!(!late_other.is_noexpand_family());
-      let len = NOEXPAND_FAMILY_MEMO.borrow().len();
+      let len = NOEXPAND_FAMILY_MEMO.with(|memo| memo.borrow().len());
       assert!(len <= NOEXPAND_MEMO_SPAN, "memo grew to {len} bytes");
       reset_noexpand_family_memo();
       arena::reset();

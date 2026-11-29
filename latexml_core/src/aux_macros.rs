@@ -151,3 +151,31 @@ macro_rules! set {
         }
     };
 }
+
+/// A thread's engine root (`arena_root()`, `state_root()`, …): a `&'static` to the value, built on first use and
+/// leaked, kept in a stable `thread_local!` slot. Like the `#[thread_local]` static it replaces, it runs no destructor
+/// at thread exit (`reset_thread_engine` frees the contents); the slot is `const`-initialized and needs no `Drop`, so
+/// an access is one TLS load and a null test, and the `Ref` guards stay `'static` (issue #143).
+macro_rules! thread_root {
+  ($(#[$meta:meta])* $vis:vis fn $name:ident() -> $ty:ty = $init:expr_2021;) => {
+    $(#[$meta])*
+    #[inline(always)]
+    $vis fn $name() -> &'static $ty {
+      ::std::thread_local! {
+        static SLOT: ::std::cell::Cell<Option<&'static $ty>> =
+          const { ::std::cell::Cell::new(None) };
+      }
+      #[cold]
+      #[inline(never)]
+      fn init() -> &'static $ty {
+        let root: &'static $ty = Box::leak(Box::new($init));
+        SLOT.set(Some(root));
+        root
+      }
+      match SLOT.get() {
+        Some(root) => root,
+        None => init(),
+      }
+    }
+  };
+}

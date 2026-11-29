@@ -212,7 +212,7 @@ impl ScannerStatusGuard {
   /// for [`abandon_runaway_call`]. A `macro_call` abandons itself then
   /// (tex.web §392; `Expandable::read_call_arguments`).
   pub fn end_taking_runaway_argument(mut self) -> Option<Runaway> {
-    let mut gullet = GULLET.borrow_mut();
+    let mut gullet = gullet_root().borrow_mut();
     gullet.scanner_status = self.status;
     gullet.warning_index = self.warning_index.take();
     PAR_ENDS_ARGUMENT.with(|c| c.set(self.par_ends_argument));
@@ -228,7 +228,7 @@ impl Drop for ScannerStatusGuard {
     }
     // `try_`: a guard dropped while unwinding from a panic that holds the
     // gullet must not panic again; `initialize_gullet` resets the status.
-    if let Ok(mut gullet) = GULLET.try_borrow_mut() {
+    if let Ok(mut gullet) = gullet_root().try_borrow_mut() {
       gullet.scanner_status = self.status;
       gullet.warning_index = self.warning_index.take();
       gullet.runaway_argument = self.runaway_argument.take();
@@ -551,8 +551,8 @@ fn operand_value(token: &Token, defn: &dyn Definition) -> Option<Tokens> {
 /// `common::error`; read once so the per-token hot path pays one bool test).
 static DEBUG_FATAL: LazyLock<bool> = LazyLock::new(debug_fatal_enabled);
 
-#[thread_local]
-pub static GULLET: LazyLock<RefCell<Gullet>> = LazyLock::new(|| {
+thread_root! {
+pub fn gullet_root() -> RefCell<Gullet> = {
   RefCell::new(Gullet {
     token_limit: default_token_limit(),
     // Explicit: `#[derive(Default)]` would set this to 0 (guard active from the
@@ -561,7 +561,8 @@ pub static GULLET: LazyLock<RefCell<Gullet>> = LazyLock::new(|| {
     cycle_guard_activate: CYCLE_GUARD_ACTIVATE,
     ..Gullet::default()
   })
-});
+};
+}
 
 /// Eagerly initialize this thread's gullet-phase `#[thread_local]` roots
 /// (`DEFERRED_COMMANDS`, `COLUMN_ENDS`, `GULLET`). Their initializers intern
@@ -574,17 +575,17 @@ pub static GULLET: LazyLock<RefCell<Gullet>> = LazyLock::new(|| {
 pub(crate) fn force_init() {
   LazyLock::force(&DEFERRED_COMMANDS);
   LazyLock::force(&COLUMN_ENDS);
-  LazyLock::force(&GULLET);
+  gullet_root();
 }
 
 macro_rules! gullet {
   () => {
-    (*GULLET).borrow()
+    gullet_root().borrow()
   };
 }
 macro_rules! gullet_mut {
   () => {
-    (*GULLET).borrow_mut()
+    gullet_root().borrow_mut()
   };
 }
 
@@ -748,7 +749,7 @@ pub fn restore_token_limit(saved: (Option<usize>, usize)) {
 
 macro_rules! runtime {
   () => {
-    (*GULLET).borrow_mut().runtime
+    gullet_root().borrow_mut().runtime
   };
 }
 
@@ -1921,7 +1922,7 @@ fn cycle_trip_fatal(period: usize, nextt: &Token) -> Result<CheckedRead> {
   if *DEBUG_FATAL {
     eprintln!("[debug-fatal] gullet cycle guard tripping on token {nextt:?}: {msg}");
     {
-      let g = GULLET.borrow();
+      let g = gullet_root().borrow();
       eprintln!(
         "[debug-fatal] pushback backlog samples (oldest first): {:?}; pushback now {}",
         g.cycle_guard.backlog_trace(),
@@ -6294,13 +6295,19 @@ mod token_limit_tests {
     }
     initialize_gullet();
     scale_token_limit_to_source(15_000);
-    assert_eq!(GULLET.borrow().token_limit, Some(DEFAULT_TOKEN_LIMIT));
+    assert_eq!(
+      gullet_root().borrow().token_limit,
+      Some(DEFAULT_TOKEN_LIMIT)
+    );
     for _ in 0..40 {
       scale_token_limit_to_source(500_000);
     }
-    assert_eq!(GULLET.borrow().token_limit, Some(20_015_000 * 1000));
+    assert_eq!(gullet_root().borrow().token_limit, Some(20_015_000 * 1000));
     // A fresh conversion starts over.
     initialize_gullet();
-    assert_eq!(GULLET.borrow().token_limit, Some(DEFAULT_TOKEN_LIMIT));
+    assert_eq!(
+      gullet_root().borrow().token_limit,
+      Some(DEFAULT_TOKEN_LIMIT)
+    );
   }
 }
