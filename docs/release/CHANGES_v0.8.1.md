@@ -13,8 +13,9 @@ top of its group.
     port's epsilon quotient (clamped to 16383.99998); pgf divides with TeX's `\divide`, which leaves the
     dividend, so `reciprocal(0)`, `cosec(0)` and `cot(0)` are 1, as pdflatex prints them, with the zero-divisor
     Warning `divide` already gave. A divisor counts as zero when it rounds to 0 sp, as pgf's length divisor does,
-    so `5/0.000001` is 5.0, `sec(90)` is 1.0 and `cot(180)` is -1.0, where each clamped to 16383.99998 with an
-    `Error:pgfmath:overflow` before. OXIDIZED_DESIGN_DIVERGENCES #259; guard
+    so `5/0.000001` is 5.0, `mod(5,0.000001)` is 5.0, `sec(90)` is 1.0 and `cot(180)` is -1.0, where each clamped
+    to 16383.99998 with an `Error:pgfmath:overflow` (`mod`: about 0) before; under the fpu library, which divides
+    floats, only 0 is zero. OXIDIZED_DESIGN_DIVERGENCES #259; guard
     `perfect_kernel_batch56::pgfmath_division_by_zero_returns_the_dividend`.
 
   - **A QED symbol in math takes the text font (issue 1033).** amsthm's `\qedhere` in a display or alignment, and

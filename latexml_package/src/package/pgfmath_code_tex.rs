@@ -23,6 +23,19 @@ fn exceeds_max_dimen(points: f64) -> bool { (points * 65536.0).round().abs() >= 
 /// pgf's fpu computes in floats (pgflibraryfpu.code.tex:29-46): no TeX dimension holds its result (2109.14286).
 fn fpu_active() -> bool { pgfkeys_code_tex::newif_true("\\ifpgfmathfloatparseactive") }
 
+/// Whether pgf's division sees `b` as zero. pgf divides dimensions: the divisor is a length first (`\pgfmath@y=#2pt`,
+/// basic.code.tex:66-80; `\pgfmath@x#1pt`, trigonometric.code.tex:206-217; `mod` divides sp counts, :271-281), so one
+/// that rounds to 0 sp is zero to it — `reciprocal(0.000001)`, `5/0.000001` and `mod(5,0.000001)` are 1.0, 5.0 and 5.0
+/// in pdflatex, and `sec(90)` and `cot(180)` are 1.0 and -1.0, where pgf's sine table gives an exact 0 and `f64` a
+/// ~1e-16. The fpu divides floats, where only 0 is zero (`1/0.000001` is 1e6 there).
+fn zero_divisor(b: f64) -> bool {
+  if fpu_active() {
+    b == 0.0
+  } else {
+    (b * 65536.0).round() == 0.0
+  }
+}
+
 /// `<number><unit>` as pgf's scan into `\pgfmath@x` reads it, in the fpu too: past `\maxdimen` "Dimension too large"
 /// (tex.web §460) and `\maxdimen` kept.
 fn scanned_dimension(number: f64, unit: &str) -> f64 {
@@ -189,11 +202,11 @@ fn set_pgfmath_result_str(s: &str) -> Result<()> {
 /// floor mod (pgfmath.code.tex.ltxml:196-200) makes it the divisor, and its second `\pgfmathmod@` (:206) defines
 /// `mod` as that floor mod (KNOWN_PERL_ERRORS #944). Guard `perfect_kernel_batch71a::pgfmath_mod_of_a_multiple_is_zero`.
 fn pgfmath_mod(a: f64, b: f64, never_negative: bool) -> f64 {
-  let truncated = if b == 0.0 {
-    pgfmath_divide(a, b)
-  } else {
-    a % b
-  } + 0.0;
+  if zero_divisor(b) {
+    // `\divide` leaves the dividend, and `Mod` adds the divisor, which is 0 sp here (pdflatex: `Mod(-5,0.000001)` is -5.0).
+    return pgfmath_divide(a, 0.0) + 0.0;
+  }
+  let truncated = a % b + 0.0;
   if never_negative && truncated < 0.0 {
     truncated + b
   } else {
@@ -219,13 +232,8 @@ fn pgfmath_mod(a: f64, b: f64, never_negative: bool) -> f64 {
 /// (`reciprocal(sin)` times `cos`, :227-238). Perl's port returned `x / epsilon`
 /// for all of these (and warned, pgfmath.code.tex.ltxml:255); the dividend is the
 /// pgf/pdflatex value — OXIDIZED_DESIGN #259.
-/// pgf divides dimensions: the divisor is a length first (`\pgfmath@y=#2pt`,
-/// basic.code.tex:66-80; `\pgfmath@x#1pt`, trigonometric.code.tex:206-217), so one
-/// that rounds to 0 sp is zero to it — `reciprocal(0.000001)` and `5/0.000001` are 1.0
-/// and 5.0 in pdflatex, and so are `sec(90)` and `cot(180)` (-1.0), where pgf's table
-/// gives an exact 0 and `f64` trigonometry a ~1e-16.
 fn pgfmath_divide(a: f64, b: f64) -> f64 {
-  if (b * 65536.0).round() == 0.0 {
+  if zero_divisor(b) {
     Warn!(
       "unexpected",
       "<number>",

@@ -8615,6 +8615,22 @@ fn pgfmath_division_by_zero_returns_the_dividend() {
     "{stderr}"
   );
   assert!(xml.contains("S1.0;K-1.0;U1.0;V5.0;"), "{xml}");
+  // `mod` divides sp counts (basic.code.tex:271-281): the same rule, and `Mod` adds the 0 sp divisor. The fpu divides
+  // floats, where only 0 is zero: `1/0.000001` is 1e6 there. pdflatex: M5.0 N-5.0 F1Y1.0e6].
+  let tex = "\\documentclass{article}\n\\usepackage{tikz}\n\\usetikzlibrary{fpu}\n\\begin{document}\n\
+               \\pgfmathparse{mod(5,0.000001)}M\\pgfmathresult;\\pgfmathparse{Mod(-5,0.000001)}N\\pgfmathresult;\
+               {\\pgfkeys{/pgf/fpu=true}\\pgfmathparse{1/0.000001}\\xdef\\F{\\pgfmathresult}}F\\F;\n\
+               \\end{document}\n";
+  let (stderr, xml) = convert(tex, false);
+  assert_eq!(error_count(&stderr), 0, "{stderr}");
+  assert_eq!(
+    stderr
+      .matches("Warning:unexpected:<number> pgfmath: divisor should never be zero!")
+      .count(),
+    2,
+    "{stderr}"
+  );
+  assert!(xml.contains("M5.0;N-5.0;F1Y1.0e6];"), "{xml}");
   let tex = "\\documentclass{article}\n\\usepackage{tikz}\n\\usetikzlibrary{decorations}\n\
                \\pgfdeclaredecoration{cf loop}{initial}{\n\
                \\state{initial}[width=+0pt,next state=seg,persistent precomputation={\n\
