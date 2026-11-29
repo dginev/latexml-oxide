@@ -140,6 +140,14 @@ top of its group.
     deferred_class_wrapper_load_reads_the_class, class_declaring_imsart_reads_the_papers_imsart,
     misdeclared_files_stay_their_own}`.
 
+  - **An amsppt document converted without `--preload` keeps AMS-TeX's `\matrix`, `\pmatrix` and `\cases`.** An
+    `\input amstex` + `\documentstyle{amsppt}` document, read as LaTeX, loaded the LaTeX pool in the middle of the
+    AmSTeX pool (the amsfonts binding's `\DeclareSymbolFont`), after amsmath's, and LaTeX's `\matrix{…}` forms
+    replaced the `\matrix … \endmatrix` family: the rows ran out of the arrays with an Error each. The LaTeX pool now
+    loads before the AmSTeX pool, as the arXiv preload already had it (output with `--preload=ar5iv.sty` unchanged);
+    such a document's `\documentstyle` is again AMS-TeX's. OXIDIZED_DESIGN_DIVERGENCES #1179; guard
+    `perfect_kernel_batchamspptmat::amsppt_matrix_without_preload`.
+
   - **A paper's old copy of babel or expl3 no longer breaks the format.** While the LaTeX format holds babel.sty,
     babel.def, expl3.sty, xparse.sty or l3keys2e.sty, the TeX tree's file is read in place of a paper's shipped copy,
     so an old babel 3.9 or 2012 expl3 copy no longer ends in a recursion Fatal; each skipped copy is a

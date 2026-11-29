@@ -198,7 +198,8 @@ LoadDefinitions!({
     // (only `amsppt` today), Perl LoadPool's AmSTeX and *re-emits*
     // `\documentstyle{class}` so the AmSTeX-pool-defined `\documentstyle`
     // (amstex.rs L40) takes over. Critically, Perl never loads the LaTeX
-    // pool (`latex_constructs.pool.ltxml`) on the amsppt path, so its
+    // pool (`latex_constructs.pool.ltxml`) on the amsppt path (Rust loads
+    // it first on this route, OXIDIZED_DESIGN_DIVERGENCES #1179), so its
     // `Let('\magnification', '\@undefined')` (L56) never fires and plain
     // TeX's `\magnification = \magstep N` keeps working. The Rust
     // implementation previously fell through to the article.cls +
