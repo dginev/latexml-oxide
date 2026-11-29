@@ -68,8 +68,10 @@ prerelease: ${{ contains(github.ref_name, '-') }}
   Windows CI, dumps, notices, all 5 platform binaries, and the Docker images —
   compile with `RUSTUP_TOOLCHAIN` and `--locked`, so every shipped artifact and
   test suite sees the exact same compiler and dependency graph).
-  The CI jobs that need nightly (fmt, miri, ASan, the nightly leg) keep a
-  floating nightly whatever the pin. **To build a release on nightly**, set the
+  Of the CI jobs that need nightly, fmt keeps a floating nightly; miri and ASan
+  run on the release's nightly when one is pinned (below), otherwise on a
+  floating nightly, and stay required; `nightly-lint` and `nightly-test` do not
+  run in a release. **To build a release on nightly**, set the
   repository variable `RELEASE_TOOLCHAIN` (Settings → Secrets and variables →
   Actions → Variables) to a dated nightly (`nightly-2026-11-20`;
   `tools/check_rc_reuse.sh --resolve-nightly` names the newest complete one) before tagging:

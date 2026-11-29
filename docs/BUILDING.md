@@ -109,10 +109,11 @@ both in the same PR, so the declared minor release is always a tested one.
 The code uses no `#![feature]`; a future nightly-only feature goes behind a cfg the build script sets. Both toolchains
 get the same machine code for calls: `.cargo/config.toml`'s `-Crelro-level=partial -Clink-arg=-Wl,-z,now` make
 calls to the binary's own functions direct (what nightly's `-Zplt=yes` did) and keep a PIE with full RELRO. CI runs
-its full matrix on stable and fmt and miri on nightly; its nightly leg runs clippy and rustdoc on every pull request,
-and the test suite (four shards) on pushes to `main`, weekly and on a manual run. Neither nightly job is required
-for a merge (`ci-success` does not wait for them): a regression in an upstream nightly must not block a pull request;
-a red nightly job shows on the pull request and is fixed on its own. **The shipped `maxperf` binary must
+its full matrix on stable, and fmt, miri and ASan on nightly (miri and ASan exist only there and stay required); its
+nightly leg runs clippy and rustdoc on every pull request, and the test suite (four shards) on pushes to `main`, weekly
+and on a manual run. Neither nightly-leg job is required for a merge (`ci-success` does not wait for them) or runs in a
+release: a regression in an upstream nightly must not block a pull request or a release; a red nightly job shows on
+the pull request and is fixed on its own. **The shipped `maxperf` binary must
 be at least as fast on stable as on nightly** (D-34). A release can be built on nightly by setting the repository
 variable `RELEASE_TOOLCHAIN` ([RELEASING](release/RELEASING.md)); its build then runs rustc's frontend on one thread
 (`--jobs-frontend=1`, `tools/release_frontend_flags.sh`), since a parallel frontend is not guaranteed to give
