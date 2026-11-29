@@ -23365,9 +23365,10 @@ $\a = 1$
 
 Perl 0.8.8 (same host): 10 errors, the first `undefined:\@itemfudge` (the saved `\@tabcr` alone: 9; the unclosed
 group desyncs `$` for the rest of a paper: 2311.06609, 24 errors), and `$\a = 1$` becomes `\@tabbing@=1` with an
-error, α lost; a `\gdef\@tabcr` line marker is silently dropped. Witnesses 2311.06609, 2209.14247, 2509.00495 (the same
-`\oldtabcr`/`\gdef\@tabcr` preamble). Fixed in Rust, not patched in
-Perl (DG 2026-11-25): `tabbing_bindings` lets `\\` be `\@tabcr` with `\@stopline` nothing and `\@xtabcr` our
-`\@tabbing@newline` inside the tabbing group, and rebinds `\a` only while its meaning is the kernel's
+error, α lost; a `\gdef\@tabcr` line marker is silently dropped. Witnesses 2311.06609, 2509.00495 (the same
+`\oldtabcr`/`\gdef\@tabcr` preamble; 2209.14247 has it in the preamble only, its output unchanged). Fixed in Rust, not
+patched in Perl (DG 2026-11-25): `tabbing_bindings` lets `\\` be `\@tabcr` with `\@stopline` nothing and `\@xtabcr` our
+`\@tabbing@newline` inside the tabbing group, each reading no more than the kernel macro it replaces (`\@xtabcr` no
+star, so `\\**` keeps its second `*` and `\\ *x` loses its one, as in LaTeX), and rebinds `\a` only while its meaning is the kernel's
 `\@tabacckludge`. Guards `perfect_kernel_batchtabbinga::{tabbing_line_end_is_the_kernels_tabcr,
 tabbing_keeps_an_authors_a}`.

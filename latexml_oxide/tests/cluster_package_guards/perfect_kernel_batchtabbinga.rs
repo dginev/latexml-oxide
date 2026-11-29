@@ -86,6 +86,31 @@ e \> f\\
     <tr><td align="left">c</td><td align="left">d</td></tr>
     <tr><td align="left">e</td><td align="left">f</td></tr>"#,
   );
+
+  // `\@xtabcr` peeks only at `[` (:16466): after `\@ifstar` took the one star, `\\**` prints the second, even
+  // before a `[5pt]` (both lost in round 0 of this batch, our `\@xtabcr` reading a second star), and `\\ *` takes
+  // the `*` as its star, `\@ifstar` skipping the space (Perl and the base printed it); pdflatex the same.
+  let xml = clean(
+    r"\documentclass{article}
+\begin{document}
+\begin{tabbing}
+a \= b \\** note \> c \\** [5pt] h \> i\\
+\> x \\**b\\
+y \\ *star line
+\end{tabbing}
+\end{document}
+",
+  );
+  assert_tabbing(
+    &xml,
+    r#"<tr><td align="left">a</td><td align="left">b</td></tr>
+    <tr><td align="left">* note</td><td align="left">c</td></tr>
+    <tr><td align="left">* [5pt] h</td><td align="left">i</td></tr>
+    <tr><td/><td align="left">x</td></tr>
+    <tr><td align="left">*b</td></tr>
+    <tr><td align="left">y</td></tr>
+    <tr><td align="left">star line</td></tr>"#,
+  );
 }
 
 /// An author's `\def\a{\alpha}` holds inside tabbing (2311.06609: `$\a = 1$` became `\={1}`, α lost silently, and

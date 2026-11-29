@@ -8712,7 +8712,8 @@ fn tabbing_bindings() -> Result<()> {
   let_i(&T_CS!("\\>"), &T_CS!("\\@tabbing@nexttab"), None);
   // latex.ltx:16470 `\let\\=\@tabcr` (Perl pool:3574 binds `\\` to `\@tabbing@newline` alone): the kernel's
   // `\@tabcr` (:16465 `\@stopline \@ifstar{\penalty\@M\@xtabcr}\@xtabcr`), a document's copy or `\gdef` of it, ends
-  // our row, its line end nothing and `\@xtabcr` our newline with its `[skip]` (2311.06609 2209.14247 2509.00495).
+  // our row, its line end nothing and `\@xtabcr` our star-less newline with its `[skip]`: each stand-in reads no more
+  // than the kernel macro it replaces (2311.06609 2509.00495; 2209.14247 preamble only).
   let_i(&T_CS!("\\@stopline"), &T_CS!("\\@tabbing@stopline"), None);
   let_i(&T_CS!("\\@xtabcr"), &T_CS!("\\@tabbing@newline"), None);
   let_i(&T_CS!("\\\\"), &T_CS!("\\@tabcr"), None);

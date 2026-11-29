@@ -2,7 +2,7 @@
 % oracle:  pdflatex 0 errors; rows "a b" / "[1]c d" / "[2][2pt] e f" / "[3]* g h" (\\ is \@tabcr, latex.ltx:16470; the marker follows \@xtabcr, so this \@ifstar and \@ifnextchar[ peek at \stepcounter and the "[2pt]" and "*" are typeset)
 % engines: rust main = 0 errors, the markers silently lost (\\ never reached \@tabcr); perl 0.8.8 = the same
 % expect:  0 errors, 0 warnings; 4 rows; [1] [2] [3] each once, in order, as the first text of rows 2-4; "[2pt]" and "*" typeset as pdflatex does
-% status:  GREEN (TABBINGA: inside tabbing \\ is \@tabcr, its \@stopline / \@xtabcr our row end; guard perfect_kernel_batchTABBINGA)
+% status:  GREEN (TABBINGA: inside tabbing \\ is \@tabcr, its \@stopline / \@xtabcr our row end; guard perfect_kernel_batchtabbinga)
 \documentclass{article}
 \newcounter{ln}
 \makeatletter
