@@ -9,6 +9,12 @@ top of its group.
 
 ### Unreleased
 
+  - **`insertXML` keeps empty attributes on HTML and other non-LaTeXML elements (issue 1034).** Raw HTML a binding
+    inserts with `insertXML` lost `disabled=""`, `hidden=""`, `alt=""` and every other empty attribute, as Perl's
+    `setAttribute` drops them; on an element outside the LaTeXML namespace they are now kept, in the XML and in the
+    HTML. LaTeXML elements still drop them. OXIDIZED_DESIGN_DIVERGENCES #1184; guard
+    `30_script_bindings::insert_xml_keeps_empty_attributes_outside_the_ltx_namespace`.
+
   - **A QED symbol in math takes the text font (issue 1033).** amsthm's `\qedhere` in a display or alignment, and
     `\qed` in inline math, gave a math-italic ∎; amsthm sets the symbol in an `\hbox`, so it now takes the surrounding
     text font (upright in a proof, italic in a theorem) and stays the formula's trailing punctuation. The classes that
