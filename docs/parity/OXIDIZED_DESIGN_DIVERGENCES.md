@@ -25986,7 +25986,8 @@ the call gives `style=`, that style (:7554). It is skipped when the style's `\gl
 `\__glossaries_tree_gloss_desc:n` (glossary-tree.sty:619-621) reach it; `long3col` (glossary-long.sty:102-105,
 1410.5211), `long4col`, `altlong4col`, `super3col`, `listdotted` and glosmathtools.sty:228 do not. A `style=` that errs
 while applied (an undefined style; 1409.6985's `\glossarystyle`, gone from glossaries.sty) raises its Errors as
-pdflatex does, and the period is kept, as the list stays in the current style; Warnings do not decide. A non-empty
+pdflatex does, and the list stays in the current style, whose `\glossentry` then decides the period, as
+pdflatex prints it; Warnings do not decide. A non-empty
 result is carried in the `ltx:glossary` as a `<ltx:glossarydefinition class="ltx_glossary_postdescription">` holding
 a `postdescription` phrase: an `ltx:text` forced to the list's font, which the descriptions, digested where defined,
 do not carry (1806.05026's backmatter list is small sans), around an `ltx:text` forced to it again, which so holds the

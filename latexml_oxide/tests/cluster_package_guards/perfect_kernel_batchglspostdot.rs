@@ -160,6 +160,15 @@ fn glossary_descriptions_end_with_the_post_description() {
       (2, 0),
       raw,
     ),
+    // pdflatex: `! Package glossaries Error: Glossary style `nosuch' undefined`; the list stays in the current style,
+    // `long3col`, which prints no period
+    (
+      "erring style over long3col",
+      glossary(plain, r"\setglossarystyle{long3col}", r"\printglossary[style=nosuch]"),
+      none.to_vec(),
+      (1, 0),
+      raw,
+    ),
     // a style that only warns while applied (pdflatex: the one Warning) is read: `long3col` prints none
     (
       "warning style",

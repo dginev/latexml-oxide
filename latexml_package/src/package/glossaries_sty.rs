@@ -39,7 +39,7 @@ fn glossary_entry_referenced(key: &str) -> Result<()> {
 /// (`\glslistdesc`, glossaries-extra-stylemods.sty:110; glossary-longextra.sty:50; `tree*`, glossary-tree.sty:619-621);
 /// `long3col` (glossary-long.sty:102-105) and glosmathtools' `glosmath@glostyle` (glosmathtools.sty:228) print none.
 /// A style that errs while applied (pdflatex errs too: an undefined style, 1409.6985's `\glossarystyle`, gone from
-/// glossaries.sty) leaves the list in the current style, which keeps the period.
+/// glossaries.sty) leaves the list in the current style, whose `\glossentry` then decides, as pdflatex prints it.
 fn glossary_style_prints_postdescription(style: Option<Tokens>) -> Result<bool> {
   if let Some(style) = style {
     let mut set = vec![T_CS!("\\setglossarystyle"), T_BEGIN!()];
@@ -53,9 +53,6 @@ fn glossary_style_prints_postdescription(style: Option<Tokens>) -> Result<bool> 
     let failed = applied.is_err();
     if fatal || (failed && errors == 0) {
       applied?;
-    }
-    if errors > 0 || failed {
-      return Ok(true);
     }
   }
   let mut seen = Vec::new();
