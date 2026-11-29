@@ -9,6 +9,12 @@ top of its group.
 
 ### Unreleased
 
+  - **A QED symbol in math takes the text font (issue 1033).** amsthm's `\qedhere` in a display or alignment, and
+    `\qed` in inline math, gave a math-italic ∎; amsthm sets the symbol in an `\hbox`, so it now takes the surrounding
+    text font (upright in a proof, italic in a theorem) and stays the formula's trailing punctuation. The classes that
+    box their QED the same (IEEEtran's `\IEEEQEDhere`, svjour3, aa, llncs, mn2e) likewise. Guards
+    `perfect_kernel_batch65z::{amsthm,class}_qed_in_math_takes_the_hbox_text_font`; OXIDIZED_DESIGN_DIVERGENCES #1178.
+
   - **A copied binary reuses its formats; the format cache is pruned** (issue 1023). The format cache keyed a binary
     by its size and modification time, so the same binary run from a second path built its formats again, and two
     different builds an mtime-normalising packager gave one time and size could share a cache directory. The key is
@@ -30,6 +36,12 @@ top of its group.
     fragment of every link to it (`sec_second.html#eq:one`), relative to its page's label, as Perl does
     (`Post/Scan.pm` `inPageID`); 0.8.0 changed only the page names. The default `id` naming is unchanged. Issue
     #1032; guard `cluster_xslt_split::split_label_naming_takes_fragment_ids_from_labels`.
+
+  - **Three bindings follow their packages (REGTAIL residue).** Under amsthm a `\newtheorem` counter argument of `\relax`
+    (thmtools' `numberwithin=\relax`) names no counter, as amsthm.sty:94/:114's `\ifx\relax#2\relax` decides; sidecap's
+    `SCfigure`/`SCtable` are the kernel's floats, not a class's own `\figure` (sidecap.sty:225); mathtools' paired
+    delimiters are robust commands (mathtools.sty:905/:983). OXIDIZED_DESIGN_DIVERGENCES #1156, KNOWN_PERL_ERRORS #1328,
+    #1354; guards `perfect_kernel_batchregtaild::*`.
 
   - **Figures convert in containers.** Where `latexml_oxide` is a container's entrypoint it runs as PID 1, and every
     image converter it started (mutool, pdftocairo, ImageMagick) exited at once with status 127, so each PDF or EPS
@@ -67,6 +79,13 @@ top of its group.
     phantom_without_a_place_stays_padding, phantom_of_an_operator_between_empty_groups_keeps_its_spacing,
     phantom_with_spacing_inside_takes_its_tex_width, phantom_of_a_styled_operator_is_unspaced,
     phantom_of_a_sized_delimiter_lets_the_fences_grow}`.
+
+  - **IEEEtran: a `{` after `\appendix` opens a group, as in the class.** IEEEtran's `\appendix` reads only its
+    optional title, but the binding's look-ahead for the `\section` that titles the appendix read a following group
+    as an argument: an unclosed `\appendix{` ran to the end of the file (5 Errors, the appendix and its subsections
+    lost) and a `\verb` inside a closed group erred. The look-ahead now only checks for an empty group; any other
+    group stays a plain group after the "Appendix" heading. OXIDIZED_DESIGN_DIVERGENCES #793; guard
+    `perfect_kernel_batchieeeappx::ieeetran_appendix_brace_opens_a_plain_group`.
 
   - **acmart's teaser and in-place title-block figures stand where `\maketitle` prints them.** acmart's
     `teaserfigure` follows the title and authors and comes before the abstract and keywords (under sigchi-a, before
@@ -120,6 +139,14 @@ top of its group.
     wrapper_renewing_a_command_reads_the_file, deferred_wrapper_load_reads_the_file,
     deferred_class_wrapper_load_reads_the_class, class_declaring_imsart_reads_the_papers_imsart,
     misdeclared_files_stay_their_own}`.
+
+  - **An amsppt document converted without `--preload` keeps AMS-TeX's `\matrix`, `\pmatrix` and `\cases`.** An
+    `\input amstex` + `\documentstyle{amsppt}` document, read as LaTeX, loaded the LaTeX pool in the middle of the
+    AmSTeX pool (the amsfonts binding's `\DeclareSymbolFont`), after amsmath's, and LaTeX's `\matrix{…}` forms
+    replaced the `\matrix … \endmatrix` family: the rows ran out of the arrays with an Error each. The LaTeX pool now
+    loads before the AmSTeX pool, as the arXiv preload already had it (output with `--preload=ar5iv.sty` unchanged);
+    such a document's `\documentstyle` is again AMS-TeX's. OXIDIZED_DESIGN_DIVERGENCES #1179; guard
+    `perfect_kernel_batchamspptmat::amsppt_matrix_without_preload`.
 
   - **A paper's old copy of babel or expl3 no longer breaks the format.** While the LaTeX format holds babel.sty,
     babel.def, expl3.sty, xparse.sty or l3keys2e.sty, the TeX tree's file is read in place of a paper's shipped copy,
@@ -597,3 +624,12 @@ top of its group.
     `cortex_worker_untrusted_bindings::a_standalone_workers_max_rss_mb_sets_its_fuse`, `stomach::memory_cap_tests::
     {the_fuse_fatal_names_the_knob_that_set_it, the_box_cap_fatals_name_the_knob_that_set_it}`,
     `watchdog::tests::the_oom_fatal_names_the_knob_that_set_it`.
+
+  - **A Rhai binding's `insertXML` right after text keeps its markup** (#1034, in part). The open text is closed and
+    the chunk goes into its element, as at an element point (unchanged there); an element holding only text was lost
+    with no message, one with element children gave a NULL-pointer script error. A chunk using a namespace prefix it
+    does not declare (`<ltx:emph>` without `xmlns:ltx`) is refused with an `Error:malformed` and inserts nothing,
+    where it made a schema-invalid element literally named `ltx:emph`. OXIDIZED_DESIGN_DIVERGENCES #66; guards
+    `30_script_bindings::{insert_xml_at_a_text_point_keeps_the_chunk, insert_xml_at_an_element_point_inserts_in_place,
+    insert_xml_refuses_an_undeclared_prefix}`.
+

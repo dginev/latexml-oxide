@@ -1318,6 +1318,19 @@ branch in Perl, faithfully ported in `document.rs::append_tree`. Perl simply nev
 chains its parser to it. Accepting fragments therefore inserts more of the author's
 content correctly and can never emit *fewer* errors than Perl.
 
+**Where it goes, and an undeclared prefix (#1034).** Two chunks Perl's analog dies on are handled here. Inserted
+right after text, `appendTree` on `getNode` (a Text node) dies with `Can't locate object method "addNewChild" via
+package "XML::LibXML::Text"`. `Document::insert_nodes` inserts at the element instead, as `appendTree` on
+`getElement` (Document.pm:98, a text node's parent) does, with no model check: no auto-open or auto-close, no
+"isn't allowed" Error, so at an element point the output is unchanged. It closes the open text node first, so text
+the source puts after the chunk follows it; on `getElement` Perl leaves the text node open and appends that text
+before the chunk. A chunk using an undeclared prefix (`<ltx:emph>`) makes Perl's parser die with `Namespace prefix
+ltx on emph is not defined`; libxml2 calls it only a namespace error, so `parse_chunk` checks every element and
+attribute name itself and refuses the chunk with one `Error:malformed:insertXML` (or `:ParseXML`), inserting
+nothing. `open_element_internal` refuses a text-node point with `Error:malformed` where libxml would free the new
+element. Guards `30_script_bindings::{insert_xml_at_a_text_point_keeps_the_chunk,
+insert_xml_at_an_element_point_inserts_in_place, insert_xml_refuses_an_undeclared_prefix}`.
+
 ### 67. → OXIDIZED_DESIGN_MATH #22 (A fence split by TeX's null delimiter is re-balanced before it is given up on)
 
 ### 68. → KNOWN_PERL_ERRORS #58 (Trimming a listing's trailing empty lines re-closes what the trim cut open)
@@ -15220,7 +15233,11 @@ where pdflatex prints nothing of it and a `\ref` to a label in it prints "A" —
 after `\appendix` numbers its appendices from "A" with their letters, as the class (pdflatex "APPENDIX", "APPENDIX A",
 "APPENDIX B"). Authored content first: the destroyed argument is the author's text. Repro
 sectioning-frontmatter/ieeetran_appendix_with_a_title_is_one_appendix; guard
-`perfect_kernel_batch78d::ieeetran_appendix_with_a_title_is_one_appendix` (KNOWN_PERL_ERRORS #1022).
+`perfect_kernel_batch78d::ieeetran_appendix_with_a_title_is_one_appendix` (KNOWN_PERL_ERRORS #1022). The look-ahead
+reads no group as an argument: it `\let`s a `{` away and, unless `}` follows (an empty group, skipped), puts a `\bgroup`
+back after the "Appendix" heading, so a non-empty group stays the plain group IEEEtran.cls:5719 leaves it — an unclosed
+`\appendix{` (2501.11844) keeps the appendix and its subsections, a `\verb` in a closed group reads. Guard
+`perfect_kernel_batchieeeappx::ieeetran_appendix_brace_opens_a_plain_group`.
 ### 800. → Bindings beyond Perl's tree: webofc.cls (`webofc_cls.rs`)
 
 ### 801. → Bindings beyond Perl's tree: jinstpub.sty (`jinstpub_sty.rs`)
@@ -25283,6 +25300,26 @@ with a height at `\footnotesize`, and going by it set a `\parbox` paragraph on o
 `cluster_schema::empty_node_foreign_object_is_sized` (quantikz's `{\phantom{H}}`), `box_primitives::tikz_align_line_padding`
 (c2/c3, pdflatex's +1.5pt), `86_tikz` `ac-drive-components.xml` (circuitikz's `\vphantom{+}-` label).
 
+### 1156. sidecap's `SCfigure`/`SCtable` are the kernel's figure and table floats, not the `\figure` in force (REGTAILD)
+
+**Perl behavior**: sidecap.sty.ltxml maps `\SCfigure[][]` to `\figure[#2]` (and `SCtable`, the starred forms, alike).
+Perl's `{figure}`/`{table}` are locked (latex_constructs.pool.ltxml:3409-3437), so a class's `\def\figure` never takes
+effect and the call stays the kernel's float.
+**pdflatex**: sidecap.sty:177-182 `\SC@float[<vpos>]{figure}` (`\SC@dblfloat` for the starred) builds the float with
+`\@float{figure}[<placement>]` (:225, `\SC@zfloat`) and never calls `\figure`; the first optional is the caption's
+relative width, the second the placement.
+**Rust behavior**: the kernel's `{figure}`/`{table}` are not locked against a raw class, so `\figure[#2]` ran the
+class's own: solarphysics.cls:1714-1726 boxes the body (`\setbox\figtabbox\vbox\bgroup`), "<ltx:caption> isn't allowed
+in <ltx:block>" and an `ltx:float` with the figure inside a block. sidecap_sty.rs defines the four environments as the
+kernel's floats (`before_xfloat`, `after_float`, the `^^` float-up template), the second optional the placement. The
+first is read undigested, as :228 stores it in `\SC@fraction` and the HTML has no side caption to size, and :41's
+default `\sidecaptionrelwidth` (1.0) is defined: `[\sidecaptionrelwidth][b]` is clean, as in pdflatex.
+
+**Witnesses** 2006.04669 (solarphysics, 3 → 0 Errors), 1510.03282 (6 → 0), 1511.05217 (6 → 0), 2202.13838 (24 → 0,
+9 `ltx:float` → 8 `ltx:figure` + 1 `ltx:table`); 1302.0875, 2408.08435 unchanged. **Guard**
+`perfect_kernel_batchregtaild::sidecap_float_is_the_kernel_float` (repro
+`package-bindings/sidecap_float_over_a_class_figure`).
+
 ### 1157. An image keeps its path inside `--sitedirectory`; image names come from Perl's document cache, persisted as `LaTeXML-oxide.cache` (issue 995)
 
 **Perl.** `Post/Graphics.pm` L292-300 keeps an image's source-relative path when, taken from the destination
@@ -25899,6 +25936,45 @@ in a `doi` that TeX never reads raised `Error:latex` (2606.13031; pdflatex + bib
 from "an Error wherever TeX or Perl errs": neither does here.
 **Guard** `06_cluster_bibliography::bib_control_characters_in_identifiers_are_dropped` (fixture
 `tests/cluster_regressions/bib_ctl_identifiers.{tex,bib}`: U+0002, U+0096 in a doi and a url, U+000C, U+007F in a doi and a url).
+
+### 1178. A QED symbol in math is set in the text font, as amsthm's `\hbox` sets it (issue 1033)
+
+**Rule**: a QED symbol its package or class sets in a box, met in math, takes the font that `\hbox` gets: the
+surrounding text font (`savedfont`, the text font the math began in) with the current colour and size, as
+`stomach::set_mode` restores it on leaving math (Stomach.pm:531-536); none in a proof, italic in a theorem's body.
+The bindings: amsthm's `\ltx@qed` (our `\qed`, `\qedhere`'s, `\openbox`, `\displaymath@qed`), IEEEtran's
+`\IEEEQEDclosed` (`\IEEEQED`, `\IEEEQEDhere`) and the binding's `\qed` fallback (IEEEtran.cls defines no `\qed`), and the `\squareforqed` of svjour3/svmult
+(`\qed`), aa, llncs and mn2e. The token stays the formula's trailing `<XMTok role="PUNCT">∎</XMTok>`, without the math
+`font="italic"`; the text QED is unchanged. One helper, `stomach::hbox_font_in_math` (also `set_mode`'s), read through
+`latex_constructs::hbox_qed_properties`. amsppt's `\qed` is a math `\square` (amsppt.sty:650-651) and elsart's
+`$\Box$`: math symbols, left in the math font.
+**Perl behavior**: the XMTok takes the math font, `font="italic"` (amsthm.sty.ltxml:126-129; KNOWN_PERL_ERRORS #1353).
+**Why**: amsthm.sty:306 `\mathqed` is `\quad\hbox{\qedsymbol}` (:273-274, :311 the same), IEEEtran.cls:5533
+`\mbox{\rule…}`, svjour3.cls:959 / aa.cls v6.1 :905 / llncs.cls:400 / mn2e.cls:410 `\hbox{\rlap{$\sqcap$}$\sqcup$}`:
+the symbol is text, never math italic. An author's redefined `\qedsymbol` is still not read (Perl the same; catalog
+repro `package-bindings/amsthm_redefined_qedsymbol_is_ignored_red.tex`).
+**Repro** `tools/perfect_kernel/repros/package-bindings/{amsthm,class}_qed_in_math_takes_the_hbox_text_font*.tex`.
+**Guards** `perfect_kernel_batch65z::{amsthm_qed_in_math_takes_the_hbox_text_font,
+class_qed_in_math_takes_the_hbox_text_font, amsthm_internals_and_display_qed}`; the golden
+`tests/theorem/amstheorem.xml` (Perl's `t/theorem/amstheorem.xml` keeps `font="italic"`).
+
+### 1179. An AMS-TeX document read as LaTeX loads the LaTeX pool before the AmSTeX pool (Perl: no LaTeX pool)
+
+**Rule**: when the converter reads a document as LaTeX (`converter.rs` `compile_route`: amsppt's `\documentstyle`
+counts) and the LaTeX pool is not yet loaded, the AmSTeX pool loads it first (`latexml_engine/src/amstex.rs`, the
+pool's start). A plain AMS-TeX document (`\input amstex`, no `\documentstyle`) loads none.
+**Perl behavior**: `\documentstyle{amsppt}` loads the AmSTeX pool alone (TeX.pool.ltxml:60-65), which loads amsmath and
+amsfonts (AmSTeX.pool.ltxml:217-222) and never LaTeX.
+**TeX source**: TL amstex.ini is plain.tex + amstex.tex; amstex.tex:512-552's `\matrix … \endmatrix`, `\pmatrix`,
+`\cases` are the document's, never latex.ltx:15632-15638's `\matrix{…}`.
+**Why**: on the LaTeX route the pool loads anyway (the amsfonts binding's `\DeclareSymbolFont`); loaded after amsmath,
+the latex dump (applied unconditionally) replaced the matrix family, and `load_latex_pool`'s `\let` (`latex_kernel.rs`
+~:149) replaced AMS-TeX's `\documentstyle` (math0312174 without
+`--preload`: 27 Errors, 1 of 86 cells; 9 Errors, 86 cells after, the count with `--preload=ar5iv.sty`, whose LaTeX pool
+precedes `\input amstex` and whose output is unchanged). Reading amsppt plain instead raised Errors 192 → 319 (the
+`compile_route` comment). Witness 1409.5819 (a plain AMS-TeX document: unchanged).
+**Repro** `tools/perfect_kernel/repros/amstex/amsppt_matrix_without_preload.tex`.
+**Guard** `perfect_kernel_batchamspptmat::amsppt_matrix_without_preload`.
 
 ### 1180. A glossary's descriptions end with its `\glspostdescription` (GLSPOSTDOT)
 

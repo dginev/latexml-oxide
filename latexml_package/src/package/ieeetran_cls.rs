@@ -7,7 +7,9 @@ use crate::{
       prints_marks_alone, prints_nothing, reading_author_fields, rehearsing_author_fields,
       split_top_level_lines,
     },
-    latex_constructs::{FontUnit, set_theorem_within_display, symbol_box_size},
+    latex_constructs::{
+      FontUnit, hbox_qed_properties, set_theorem_within_display, symbol_box_size,
+    },
   },
   package::caption_sty,
   prelude::*,
@@ -676,6 +678,10 @@ LoadDefinitions!({
   // as its refnum (pdflatex drops its title, and a `\ref` to it prints "A"). `\appendices` after `\appendix` numbers
   // its appendices from "A" again with the kernel's tag (probe ie_appendices: "Appendix A", "Appendix B"). Guard
   // `perfect_kernel_batch78d::ieeetran_appendix_with_a_title_is_one_appendix`.
+  // A non-empty group after `\appendix` stays the plain group the class leaves it (:5719 reads only `[…]`): the
+  // look-ahead `\let`s its `{` away to test for `}` and puts back a `\bgroup`, never reading the group as an argument,
+  // so an unclosed one (2501.11844) or a `\verb` in it reads as in pdflatex. Guard
+  // `perfect_kernel_batchieeeappx::ieeetran_appendix_brace_opens_a_plain_group`.
   // Both save the kernel's `\section` once as `\@IEEEappendixsavesection` (:5695-5696 `\@IEEEsaveoriginalsectiononce`),
   // which documents' own appendix-like commands copied from the class's `\appendix` call, with its
   // `\@IEEEprocessthesectionargument`/`\@IEEEdestroythesectionargument` (:5701-5713; 1907.08915's `\suppl`).
@@ -698,7 +704,9 @@ LoadDefinitions!({
 \@ifnextchar\bgroup{\lx@IEEE@appendix@group}{%
 \@ifnextchar\section{\expandafter\lx@IEEE@appendix@section\@gobble}{\lx@IEEE@appendix@heading}}}}}
 \def\lx@IEEE@appendix@label#1{\g@addto@macro\lx@IEEE@appendix@labels{\label{#1}}\lx@IEEE@appendix@next}
-\long\def\lx@IEEE@appendix@group#1{\@ifmtarg{#1}{\lx@IEEE@appendix@next}{\lx@IEEE@appendix@heading{#1}}}
+\def\lx@IEEE@appendix@group{\afterassignment\lx@IEEE@appendix@group@\let\lx@IEEE@appendix@brace= }
+\def\lx@IEEE@appendix@group@{\@ifnextchar\egroup{\afterassignment\lx@IEEE@appendix@next
+\let\lx@IEEE@appendix@brace= }{\lx@IEEE@appendix@heading\bgroup}}
 \def\lx@IEEE@appendix@heading{\section{}\lx@IEEE@appendix@labels}
 \def\lx@IEEE@appendix@section{\@ifstar{\lx@IEEE@appendix@heading\section*}{\@ifnextchar[%
 {\lx@IEEE@appendix@titled}{\lx@IEEE@appendix@titled@}}}
@@ -834,6 +842,7 @@ LoadDefinitions!({
   DefConstructor!("\\ltx@qed",
     "?#isMath(<ltx:XMTok role='PUNCT'>\u{220E}</ltx:XMTok>)(\u{220E})",
     enter_horizontal => true, reversion => "\\qed",
+    properties => sub[_args] { Ok(hbox_qed_properties()) },
     sizer => sub[whatsit] { Ok(symbol_box_size(whatsit, 1.3, 1.3, FontUnit::Ex)) });
   // Perl L423-424 `\proof` → `\IEEEproof`: IEEEtran 1.8b defines no `\proof` (IEEEtran.cls:6332, commented
   // out with the V1.7 aliases), so the alias is a fallback a document's own `\newenvironment{proof}` replaces

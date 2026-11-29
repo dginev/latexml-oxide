@@ -17,12 +17,12 @@ Rules:
 4. **Closing:** a closed task moves, in conclusion form, to the month's `archive/SYNC_SESSIONS_YYYY-MM.md`.
 5. **Parked work:** branch `pk/REGTAILD` (amsthm's `[\relax]` parent counter, sidecap's `SCfigure` running the
    class's `\figure`, mathtools' robust paired delimiters; REGTAIL papers 2208.14960, 2309.00854, 2409.18804,
-   1510.03282, 1511.05217, 2006.04669, 2202.13838, 2408.12455) is finished and unmerged — REGTAIL itself moved back to row R
-   on 2026-11-28 (v0.8.1 plan), so the branch is a v0.8.1 candidate there: origin
+   1510.03282, 1511.05217, 2006.04669, 2202.13838, 2408.12455) landed on main via PR #1044 `99fc7b7092d` (2026-11-28,
+   reviewed, two review fix items folded in) — REGTAIL itself is back in row R; its record: origin
    `pk/REGTAILD` at `b0f34364ecb` (on `int/towards_v0_8_1` `35a85b96669`), gates green (8786 tests), A/B 502 papers:
    E 7031 → 5071, 11 changed, 0 worse; OD #1156 and KPE #1328 reserved; guards `perfect_kernel_batchregtaild::*`.
 
-**The long-tail list** (228 items on 2026-11-28, after REGTAIL moved back to row R: weight 347, 15 without a weight — counted as the `  - ID`
+**The long-tail list** (233 items on 2026-11-28 after the W1 review residuals — AMSTEXHATWARN, IEEEAPPXSPLIT, REGTAILD-RESIDUAL, MULTIND — came in under the residual rule and TP2 moved from row R by DG (228 before, when REGTAIL moved back to row R): weight 354, 15 without a weight — counted as the `  - ID`
 bullets below; moved from row R by DG's ruling of 2026-11-23, in row R's order):
 
   - ODR1 — OD #973's pgfmath residuals (moved from OD by the 2026-11-14 rationalization): string operands, units after array primaries, grouping, out-of-bounds indexing (repro `graphics-tikz/pgfmath_string_and_units_in_arithmetic_red`; every case's pgf-vs-ours values: OPEN_ROWS ODR1); 3
@@ -584,3 +584,15 @@ bullets below; moved from row R by DG's ruling of 2026-11-23, in row R's order):
     theorem `DefConstructor!`s → one loop; 3
   - SPCONF-ISCLS — (moved from row R 2026-11-26: 0 of the 23 Interspeech papers in 30k show it; interspeech_cls.rs:119-162 already reads `\name[affiliation=…]`; Gemini REACH2, checked) Interspeech.cls does not share spconf's `\maketitle` address decision: key-marked names `\name[affiliation=1]` are unseen by the line reader.; Reach (census 2026-11-24): 23/30k ≈ 2139 papers; 1
   - GTPART — (moved from row R 2026-11-26: 2 of 30k, the papers that ship no gtpart.cls, 1108.0474 and 1512.00353; ≈ 190; Gemini REACH2) gtpart.cls `\urladdr`, `\subject` undefined (MTREDUCE residual; `\corresponding` bound).; Reach (census 2026-11-24): 9/30k ≈ 837 papers; 1
+  - AMSTEXHATWARN — (AMSPPTMAT review) under `\input amstex` + amsppt, `\hat\bold x` gives a false "where TeX errs" Warning
+    (`amsmath_sty.rs` ~:2765 ignores `lx@amstex@format`; AMS-TeX's `\hat` is an argument-less `\mathaccent`, amstex.tex:1533;
+    pdftex 0 `!`, Perl W=0); the reading is right; 2 of 80 papers (popAMSPPTMATnp: a seeded 80 of the 2,602 amsppt papers that name
+    `\documentstyle` and use the matrix family, AMSPPTMAT's A/B; 0709.1460, alg-geom9604016); 1
+  - IEEEAPPXSPLIT — (IEEEAPPX review, pre-existing) `\appendix{` then `\section{Proof of Q}\label{a:q}` gives two appendices and
+    `\ref` "B" where pdflatex gives one and "A"; also `\appendix{\section{T}}`; the look-ahead stops at a non-empty `{`
+    (`ieeetran_cls.rs` ~:706-707); no corpus shape in 773 IEEEtran zips; 1
+  - REGTAILD-RESIDUAL — (REGTAILD review) sidecap's environments copy sect09.rs's kernel float definitions (share one helper);
+    the no-amsthm control pins 17 Errors where pdflatex gives 6; 1
+  - MULTIND — (E2, math0608040) multind.sty (not in TL 2025) gives `\index` two arguments; our core `\index` takes one, so
+    `{|S|_C@$…$}` lands in text (12 Errors; pdflatex Fatal on the missing file); 2 of 30k; a legacy-TL binding; 1
+  - TP2 — (moved from row R 2026-11-28, DG; Gemini TP2PLAN.1 census, 15,000 zips: 369 papers use the 9 TP2 classes, 0 of them redefine or alias `\and`; the one user-visible case is synthetic, lipics `\renewcommand\and{ \& }`; plan in `GN_TP2PLAN_2026-11-28.md` §3) TP2: title_and for pasj00/interact/l_aa/jmlr; Reach (census 2026-11-24, pasj00/interact/l_aa/jmlr only): 36/30k ≈ 3348 papers, none affected; 3
