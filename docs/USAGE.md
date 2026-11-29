@@ -6,7 +6,7 @@
 see the converted document live.
 
 There are two binaries: `latexml_oxide` converts documents and ships in every prebuilt release; `latexmlmath_oxide`
-converts a single formula and comes with `cargo +nightly install latexml` or a build from source. `--help` lists every
+converts a single formula and comes with `cargo install latexml` or a build from source. `--help` lists every
 option. From a checkout, prefix a command with `cargo run --bin latexml_oxide --`.
 
 ```bash

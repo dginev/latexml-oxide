@@ -61,8 +61,10 @@ libxml2 dependency. At runtime `select_kpaths` may still choose the subprocess `
 which ships no libkpathsea); the library stays linked either way. The default dev build (`cargo build`) links
 dynamically; static linking is the release path only.
 
-**Nightly (#143).** Required (`#![feature(thread_local)]`). Each release resolves one dated nightly in its `prepare`
-job and builds every leg with it; `rust-toolchain.toml` keeps floating for development.
+**Toolchain (#143, D-34).** Stable Rust; nightly is maintained beside it but not required (no `#![feature]`). Each
+release resolves the exact current stable in its `prepare` job (`tools/check_rc_reuse.sh --resolve-stable`) and builds
+every leg with it, or the dated nightly the repository variable `RELEASE_TOOLCHAIN` names; `rust-toolchain.toml` floats
+on stable for development. The shipped `maxperf` binary must be at least as fast on stable as on nightly.
 
 Deferred: musl; a macOS `lipo` universal binary (due when the Intel runner retires). The editor-distribution bar
 (§11) is met by these same assets.

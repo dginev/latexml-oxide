@@ -158,7 +158,14 @@ checkout's path.
 
 ## Build & Test
 
-Requires **Rust nightly**.
+Builds on **stable and nightly Rust**, both first-class (DG 2026-11-29, D-34). `rust-toolchain.toml` selects
+floating stable; nightly is opt-in with `+nightly`. The code needs no `#![feature]` — a future nightly-only feature
+goes behind a cfg the build script sets, never unconditionally — and `.cargo/config.toml` carries only flags valid on
+both. Nightly adds compile-speed flags from `.cargo/nightly.toml` (`cargo +nightly nightly-build`, `nightly-test`,
+`nightly-clippy`), and three tools run on nightly only: `cargo +nightly fmt` (rustfmt.toml's options are unstable),
+miri (`tools/miri_check.sh`) and the ASan CI job. CI runs its full matrix on stable plus a nightly leg; a release
+builds `maxperf` on the exact stable it resolves. **The shipped `maxperf` binary must be at least as fast on stable as
+on nightly** (D-34). Commands and details: [`docs/BUILDING.md`](docs/BUILDING.md) "Toolchains: stable and nightly".
 
 | Profile | Use | Tuned for |
 |---------|-----|-----------|
@@ -223,7 +230,8 @@ Formatting is configured in `rustfmt.toml` — run `cargo +nightly fmt --all`.
 **No `unsafe` in our main code** (user 2026-11-08): a performance need is met by a better algorithm or data design, never by `unsafe`. Existing `unsafe` sits only at FFI/OS boundaries (libxml/XSLT, signals, sockets, the arena) and is not grown.
 
 ```bash
-rustup component add rust-analyzer rustfmt clippy --toolchain nightly
+rustup component add rust-analyzer rustfmt clippy --toolchain stable
+rustup component add rustfmt --toolchain nightly   # `cargo +nightly fmt`
 ```
 
 `latexml_oxide/build.rs` points `core.hooksPath` at `.githooks/` on first build; no

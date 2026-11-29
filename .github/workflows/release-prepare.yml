@@ -1,6 +1,9 @@
 # Resolve and pin a release's build inputs ONCE (called by release.yml as its first job):
-#   - the Rust nightly (`nightly-YYYY-MM-DD`, overriding rust-toolchain.toml; the newest one that ships
-#     every component and host toolchain the release and CI use, see tools/check_rc_reuse.sh --resolve-nightly);
+#   - the exact stable Rust (`1.100.1`, overriding rust-toolchain.toml's floating `stable`; the current release,
+#     checked to ship every component and host toolchain the release and CI use, see
+#     tools/check_rc_reuse.sh --resolve-stable). To build a release on nightly instead, set the repository
+#     variable `RELEASE_TOOLCHAIN` to a dated nightly (`nightly-2026-11-20`): it replaces the resolved stable for every
+#     leg (docs/release/RELEASING.md);
 #   - `Cargo.lock` (consumed with `--locked` by every build and test leg);
 #   - `BUILD-INPUTS` (toolchain, lockfile SHA-256, the bundled ar5iv.css's tag, commit and SHA-256, tag, commit,
 #     the RC it reuses, `rustc -vV`).
@@ -13,7 +16,7 @@
 # records its SHA-256; a final reusing that RC's inputs refetches the same pinned commit and checks both match.
 #
 # On a final `X.Y.Z` whose diff since the latest green, published `X.Y.Z-rcN` touches only version pins and
-# docs (tools/check_rc_reuse.sh), it reuses that RC's nightly and `Cargo.lock` (only the workspace crates'
+# docs (tools/check_rc_reuse.sh), it reuses that RC's toolchain and `Cargo.lock` (only the workspace crates'
 # own versions rewritten by `cargo update --workspace`, checked by `--verify-lock-diff`) and reports
 # `skip_tests=true`, so release.yml skips the `ci` + `windows-ci` suites the RC already passed. Any error
 # or mismatch falls back to fresh inputs and the full pipeline.
@@ -35,7 +38,7 @@ on:
         description: true when this final reuses a green RC's inputs and skips the test suites
         value: ${{ jobs.prepare.outputs.skip_tests }}
       toolchain:
-        description: The pinned nightly, e.g. nightly-2026-11-20
+        description: The pinned toolchain, the exact stable (e.g. 1.100.1) unless RELEASE_TOOLCHAIN names a nightly
         value: ${{ jobs.prepare.outputs.toolchain }}
       source_rc:
         description: The RC whose inputs were reused (empty otherwise)
@@ -81,6 +84,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RC_SKIP: ${{ steps.rc.outputs.skip_tests }}
           RC_TAG: ${{ steps.rc.outputs.source_rc }}
+          RELEASE_TOOLCHAIN: ${{ vars.RELEASE_TOOLCHAIN }}
         run: |
           set -euo pipefail
 
@@ -128,7 +132,15 @@ jobs:
           fi
 
           if [ "$skip_tests" != "true" ]; then
-            toolchain="$(bash tools/check_rc_reuse.sh --resolve-nightly)"
+            if [ -n "${RELEASE_TOOLCHAIN:-}" ]; then
+              if ! printf '%s\n' "$RELEASE_TOOLCHAIN" | grep -Eq '^([0-9]+\.[0-9]+\.[0-9]+|nightly-[0-9]{4}-[0-9]{2}-[0-9]{2})$'; then
+                echo "::error::RELEASE_TOOLCHAIN '${RELEASE_TOOLCHAIN}' is neither an exact stable (1.100.1) nor a dated nightly"
+                exit 1
+              fi
+              toolchain="$RELEASE_TOOLCHAIN"
+            else
+              toolchain="$(bash tools/check_rc_reuse.sh --resolve-stable)"
+            fi
             rustup toolchain install "$toolchain" --profile minimal --no-self-update
             rm -f Cargo.lock
             RUSTUP_TOOLCHAIN="$toolchain" cargo generate-lockfile

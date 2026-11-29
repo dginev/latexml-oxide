@@ -94,8 +94,8 @@ RUN set -e; P=/etc/ImageMagick-6/policy.xml; if [ -f "$P" ]; then \
 # libxml2/libxslt/kpathsea headers, plus the worker-only clang+libclang (a
 # `cortex`-feature dep runs bindgen) and libzmq3-dev (pericortex → zmq). The
 # worker-only deps are harmless for the CLI build and cost nothing in the final
-# CLI image (build stages are discarded). rustup installs the exact nightly
-# pinned by rust-toolchain.toml on the first cargo invocation.
+# CLI image (build stages are discarded). rustup installs the stable Rust
+# rust-toolchain.toml names on the first cargo invocation.
 # ===========================================================================
 FROM texbase AS toolchain
 RUN set -ex && apt-get update -qq && apt-get install -qy --no-install-recommends \
@@ -107,7 +107,7 @@ ENV RUSTUP_HOME=/usr/local/rustup CARGO_HOME=/usr/local/cargo \
     PATH=/usr/local/cargo/bin:$PATH
 RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
       | sh -s -- -y --no-modify-path --default-toolchain none
-# Optional pinned nightly (e.g. `nightly-2026-11-20` from release.yml's
+# Optional pinned toolchain (the exact stable, e.g. `1.100.1`, from release.yml's
 # `prepare` job). When set, overrides `rust-toolchain.toml` via
 # `RUSTUP_TOOLCHAIN` and pre-installs once for all downstream build stages
 # (`notices`, `build-worker`, `build-cli`). When unset (local `docker build`),

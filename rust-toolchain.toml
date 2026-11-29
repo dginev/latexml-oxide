@@ -1,14 +1,15 @@
-# Floating nightly. The project requires nightly — latexml_core uses
-# #![feature(thread_local)] (see CLAUDE.md). CI and the tag-triggered release
-# resolve their toolchain through this file, so every leg tracks the same nightly.
+# Floating stable (DG 2026-11-29, D-34): the project builds, tests, lints and documents on stable Rust. CI resolves
+# its toolchain through this file, so every leg tracks the same stable; a release pins the exact version it resolved
+# (`tools/check_rc_reuse.sh --resolve-stable`) and records it as `TOOLCHAIN=` in its BUILD-INPUTS asset.
 #
-# History (issue #512): nightlies in the window (2026-07-27, 2026-08-04] regressed
-# fat-LTO rustc RSS to >200 GB and OOM-killed the `maxperf` release build. We pinned
-# to nightly-2026-07-27 (last good, 5.3 GB) to unblock the 0.7.5 release. The
-# regression is fixed upstream by nightly-2026-08-15 (67854e511): a cold fat-LTO
-# build peaks at 3.4-3.6 GB again (latexml_oxide maxperf 3.36 GB, ar5iv-editor-server
-# 3.57 GB) — so we float again. If a future nightly re-regresses fat-LTO RSS, pin to
-# the last good date here and reopen #512.
+# Two tools stay on nightly, each run with an explicit `+nightly`, never through this file:
+# - `cargo +nightly fmt`: rustfmt.toml sets unstable options (`imports_granularity`, `group_imports`, `fn_single_line`,
+#   …) that stable rustfmt ignores, so formatting on stable would rewrite the tree;
+# - miri (`tools/miri_check.sh`): miri ships with nightly only.
+#
+# History (issue #512): when the project floated nightly, nightlies in the window (2026-07-27, 2026-08-04] regressed
+# fat-LTO rustc RSS to >200 GB and OOM-killed the `maxperf` release build (fixed upstream by nightly-2026-08-15). If a
+# stable release regresses fat-LTO RSS, pin the last good version here (`channel = "1.99.1"`) and reopen #512.
 [toolchain]
-channel = "nightly"
+channel = "stable"
 components = ["rustfmt", "clippy", "rust-src"]

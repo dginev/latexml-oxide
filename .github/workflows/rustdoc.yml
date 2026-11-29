@@ -35,9 +35,9 @@ jobs:
                   libxml2-dev libxslt1-dev libkpathsea-dev libkpathsea6 mold
 
             - name: Install Rust toolchain
-              uses: dtolnay/rust-toolchain@nightly
+              uses: dtolnay/rust-toolchain@stable
               with:
-                components: rustfmt, rust-src
+                components: rust-src
 
             # `-D warnings` because a broken rustdoc link is INVISIBLE in the
             # deployed site — it renders as dead text, not as an error — so a

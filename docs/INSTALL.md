@@ -154,7 +154,7 @@ The `.deb` declares all of these, so `apt install ./latexml-oxide_*.deb` pulls t
 ## From crates.io (`cargo install`)
 
 ```
-$ cargo +nightly install latexml
+$ cargo install latexml
 ```
 
 This builds the `latexml_oxide` CLI from source, so it needs the prerequisites under

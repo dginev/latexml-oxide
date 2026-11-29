@@ -152,10 +152,11 @@ run "release_notes_details.sh self-test" \
   "fix tools/release_notes_details.sh (its self-test prints the expected and actual notes)" -- \
   tools/release_notes_details_test.sh
 
-# 2. Formatting must already be applied (check, don't rewrite).
+# 2. Formatting must already be applied (check, don't rewrite). Nightly rustfmt: rustfmt.toml's options are
+#    nightly-only, the one tool besides miri the stable build leaves on nightly (rust-toolchain.toml).
 run "rustfmt (check)" \
-  "run: cargo fmt --all" -- \
-  cargo fmt --all --check
+  "run: cargo +nightly fmt --all" -- \
+  cargo +nightly fmt --all --check
 
 # 3. Clippy across the whole workspace and all targets (tests/benches/bins).
 run "clippy (deny warnings, workspace + all targets)" \

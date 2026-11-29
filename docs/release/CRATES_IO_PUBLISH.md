@@ -101,7 +101,7 @@ latexml_oxide --init=latex.ltx` writes `~/.cargo/resources/dumps/`, the loader's
 
 ## 3. docs.rs and the `documentation` link
 
-docs.rs builds the docs on publish (nothing to upload), with a nightly compiler (so `#![feature(…)]` is fine), in a
+docs.rs builds the docs on publish (nothing to upload), with a nightly compiler (the crates use no `#![feature]`, so stable builds them too), in a
 no-network sandbox that sets `DOCS_RS=1`. Our `build.rs` scripts are docs.rs-safe: git calls are no-ops without `.git`,
 `latex_dump.rs`/`plain_dump.rs` are committed, and a missing resource directory compiles to an empty embed.
 libxml2/libxslt come from the docs.rs image, and `kpathsea` 0.3 falls back to its subprocess backend without
@@ -157,5 +157,5 @@ Per release, on the **stable** `X.Y.Z` tag, never an `-rc`:
 4. `cargo publish --workspace` (background it: the index waits are long), then confirm each crate's `max_version`
    against the crates.io API — exit 0 alone is not proof.
 5. Confirm docs.rs built `latexml` (the `documentation` link is the fallback).
-6. Check that the `cargo install latexml` note (`docs/INSTALL.md` "From crates.io") still carries the nightly,
-   build-dependency and first-run dump caveats.
+6. Check that the `cargo install latexml` note (`docs/INSTALL.md` "From crates.io") still carries the
+   build-dependency and first-run dump caveats (no `+nightly`: the crates build on stable since 0.8.1).

@@ -5,8 +5,8 @@
 ## Build from source
 
 **1. Prerequisites.** Rust via [rustup](https://rustup.rs) — the checked-in
-`rust-toolchain.toml` selects the nightly toolchain (with rustfmt and clippy) the project
-needs — plus libxml2, libxslt and a TeX Live installation:
+`rust-toolchain.toml` selects stable Rust (with rustfmt and clippy); nightly works too, see
+[Toolchains](#toolchains-stable-and-nightly) — plus libxml2, libxslt and a TeX Live installation:
 
 * **Ubuntu / Debian**
   ```
@@ -68,6 +68,33 @@ several times faster: `cargo nextest run --workspace`.
 With [EPUBCheck](https://www.w3.org/publishing/epubcheck/) installed (`apt install epubcheck`), the EPUB tests
 also validate the `.epub` they write; without it they print `SKIP epubcheck …`, and
 `LATEXML_EPUBCHECK_TESTS=1` turns that skip into a failure.
+
+## Toolchains: stable and nightly
+
+latexml-oxide builds, lints and tests on both stable and nightly Rust; both are maintained (DG 2026-11-29, D-34).
+
+* **Stable** is the default (`rust-toolchain.toml`, floating stable) and what the releases ship: a plain `cargo build`,
+  `cargo nextest run --workspace` or `cargo build --profile maxperf` uses it. A release pins the exact stable version
+  it resolved (`TOOLCHAIN=` in its `BUILD-INPUTS` asset).
+* **Nightly** is opt-in with `+nightly`. From the repository root, the aliases in `.cargo/config.toml` add the
+  nightly-only compile-speed flags of `.cargo/nightly.toml` (`-Zthreads=8`, the parallel rustc frontend):
+  ```
+  cargo +nightly nightly-build [--release | --profile maxperf]
+  cargo +nightly nightly-test [filters]        # cargo nextest run --workspace
+  cargo +nightly nightly-clippy                # --workspace --all-targets -- -D warnings
+  ```
+  or pass the file to any command: `cargo +nightly --config .cargo/nightly.toml <command>` (nextest:
+  `cargo +nightly nextest run --config .cargo/nightly.toml …`). Cargo merges the file's rustflags with
+  `.cargo/config.toml`'s; a `RUSTFLAGS` environment variable would replace both.
+* **Nightly only:** formatting (`cargo +nightly fmt --all`: `rustfmt.toml` sets unstable options), miri
+  (`tools/miri_check.sh`) and the AddressSanitizer CI job (`-Zsanitizer`).
+
+The code uses no `#![feature]`; a future nightly-only feature goes behind a cfg the build script sets. Both toolchains
+get the same machine code for calls: `.cargo/config.toml`'s `-Crelro-level=partial -Clink-arg=-Wl,-z,now` make
+calls to the binary's own functions direct (what nightly's `-Zplt=yes` did) and keep a PIE with full RELRO. CI runs
+its full matrix on stable, plus a nightly leg (clippy, rustdoc and the test suite on four shards) and fmt and miri on
+nightly. **The shipped `maxperf` binary must be at least as fast on stable as on nightly** (D-34); a release can be
+built on nightly by setting the repository variable `RELEASE_TOOLCHAIN` ([RELEASING](release/RELEASING.md)).
 
 ## Build profiles
 
