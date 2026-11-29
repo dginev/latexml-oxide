@@ -32,7 +32,7 @@ fn acronym_refs_show_their_phrase() {
 /// glossaries.sty.ltxml:96 inserts `$value` after KeyVals::beDigested): a
 /// `$\alpha$` name is math and an `\emph` description emphasis. The binding
 /// absorbed each value's string, so the definition, the glossary list and the
-/// `\gls` tooltip carried the TeX source (`angle \emph{in} radians`).
+/// `\gls` tooltip carried the TeX source (`angle \emph{in} radians`). The list's period follows (OD #1180).
 #[test]
 fn glossaries_fields_keep_their_markup() {
   if !check_requirements(loads::GLOSSARIES) {
@@ -44,7 +44,7 @@ fn glossaries_fields_keep_their_markup() {
     &xml,
     "glossaryentry",
     &[],
-    r##"<glossaryentry fragid="glo.main.al" key="al" lists="main" xml:id="glo.main.al"><glossaryphrase key="al" role="label"><Math mode="inline" tex="\alpha" text="alpha" xml:id="m1a"><XMath><XMTok font="italic" name="alpha" role="UNKNOWN">α</XMTok></XMath></Math></glossaryphrase><glossaryphrase role="definition">angle <emph font="italic">in</emph> radians</glossaryphrase></glossaryentry>"##,
+    r##"<glossaryentry fragid="glo.main.al" key="al" lists="main" xml:id="glo.main.al"><glossaryphrase key="al" role="label"><Math mode="inline" tex="\alpha" text="alpha" xml:id="m1a"><XMath><XMTok font="italic" name="alpha" role="UNKNOWN">α</XMTok></XMath></Math></glossaryphrase><glossaryphrase role="definition">angle <emph font="italic">in</emph> radians.</glossaryphrase></glossaryentry>"##,
   );
 }
 
@@ -121,7 +121,8 @@ fn glossary_user_keys_and_parents() {
 /// 60i r2: a glossary sorts by its entries' sort strings, as makeindex: `$\alpha $` before `$x$` (`\` before `x`),
 /// symbols before letters — under OT1, where the digested sort phrase was the font's `“` `”` and sorted after every
 /// letter — and without glossaries' makeindex escapes (`a+e` before `a|d`, escaped `a"|d`). pdflatex +
-/// makeglossaries: α, x, ape, apd, b, q”x. Repro index-bib/glossary_sort_key_is_its_string.
+/// makeglossaries: α, x, ape, apd, b, q”x, each description ending with the list's period (OD #1180). Repro
+/// index-bib/glossary_sort_key_is_its_string.
 #[test]
 fn glossary_sort_key_is_its_string() {
   if !check_requirements(loads::GLOSSARIES) {
@@ -137,7 +138,7 @@ fn glossary_sort_key_is_its_string() {
   };
   let entry = |key: &str, label: &str, description: &str| {
     format!(
-      r#"<dt class="ltx_glossaryentry ltx_list_main" id="glo.main.{key}">{label}</dt><dd>{description}</dd>"#
+      r#"<dt class="ltx_glossaryentry ltx_list_main" id="glo.main.{key}">{label}</dt><dd>{description}.</dd>"#
     )
   };
   let expected = [

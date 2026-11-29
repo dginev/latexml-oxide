@@ -263,6 +263,17 @@ top of its group.
     them. OXIDIZED_DESIGN_DIVERGENCES #1171, KNOWN_PERL_ERRORS #1347; guard
     `perfect_kernel_batchspanned::math_rowspan_covered_cells_are_omitted_once`.
 
+  - **A glossary's descriptions end with its period.** glossaries' list styles print `\glspostdescription` after each
+    entry's description — a period, unless `nopostdot` is given to the package or the `\printglossary` call (the
+    default of glossaries-extra, whose `postdot` restores it for the styles that print it) — and the glossary list
+    printed none. Each listed description, an empty one too, now ends with it, digested where the glossary is printed:
+    a renewed `\glspostdescription` (`;`, `\textbf{!}`, or empty) prints as renewed; a style prints it where its
+    `\glossentry` calls it, directly or through a helper (`tree*`, glossaries-extra's stylemods, glossary-longextra),
+    and one that prints none (`long3col`, glosmathtools' styles) adds none; an entry whose description holds
+    `\nopostdesc` or `\glsxtrnopostpunc` (every `\longnewglossaryentry`) keeps none. A `style=` that is undefined, or
+    errs while applied, now raises its Error, as pdflatex does. ar5iv issue 419. OXIDIZED_DESIGN_DIVERGENCES #1180;
+    guard `perfect_kernel_batchglspostdot::glossary_descriptions_end_with_the_post_description`.
+
   - **dingbat.sty's symbols are their glyphs.** Its `ark` and `dingbat` fonts have glyph maps, so `\checkmark` is ✓,
     `\anchor` ⚓, `\eye` 👁 and the hands, pencils and thumbs their Unicode characters, where each printed an OT1 letter
     (`\checkmark` as "D", 2303.10475, ar5iv #408). A font family that TeX has, in an encoding no glyph map reaches, is
