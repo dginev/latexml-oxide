@@ -80,6 +80,13 @@ top of its group.
     phantom_with_spacing_inside_takes_its_tex_width, phantom_of_a_styled_operator_is_unspaced,
     phantom_of_a_sized_delimiter_lets_the_fences_grow}`.
 
+  - **IEEEtran: a `{` after `\appendix` opens a group, as in the class.** IEEEtran's `\appendix` reads only its
+    optional title, but the binding's look-ahead for the `\section` that titles the appendix read a following group
+    as an argument: an unclosed `\appendix{` ran to the end of the file (5 Errors, the appendix and its subsections
+    lost) and a `\verb` inside a closed group erred. The look-ahead now only checks for an empty group; any other
+    group stays a plain group after the "Appendix" heading. OXIDIZED_DESIGN_DIVERGENCES #793; guard
+    `perfect_kernel_batchieeeappx::ieeetran_appendix_brace_opens_a_plain_group`.
+
   - **acmart's teaser and in-place title-block figures stand where `\maketitle` prints them.** acmart's
     `teaserfigure` follows the title and authors and comes before the abstract and keywords (under sigchi-a, before
     the authors), where Perl put it first in the document (KNOWN_PERL_ERRORS #1319). A figure LaTeX sets in place between `\maketitle` and a

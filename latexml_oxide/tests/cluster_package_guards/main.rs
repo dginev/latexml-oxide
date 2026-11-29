@@ -547,6 +547,8 @@ mod perfect_kernel_batchhyperprov;
 mod perfect_kernel_batchi736;
 mod perfect_kernel_batchi802;
 mod perfect_kernel_batchicmlsym;
+/// IEEEAPPX: a `{` after IEEEtran's argument-less `\appendix` opens a plain group, not an argument; OD #793.
+mod perfect_kernel_batchieeeappx;
 /// IEEEROUTE: IEEEtran's block notes routed by kind (`\thanks` "<names> is/are with …"); OD #1072.
 mod perfect_kernel_batchieeeroute;
 mod perfect_kernel_batchimg1;
