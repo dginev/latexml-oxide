@@ -353,6 +353,7 @@ jobs:
   # docs/ENVIRONMENT.md and docs/INTERMEDIATE_FILES.md, the docs tree's reachability and link check from
   # README.md (cluster_cli), and docs/SUPPORTED_PACKAGES.md against the binding tables (latexml_contrib).
   # They run here when `not_docs` is false; on any other diff the full suite runs them. No TeX Live needed.
+  # Never in a release's call (`full: true` makes `not_docs` true), hence the pinned toolchain and no --locked.
   docs-guards:
     name: docs guards
     needs: changes
