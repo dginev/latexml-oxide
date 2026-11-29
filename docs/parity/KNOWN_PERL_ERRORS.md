@@ -23384,3 +23384,44 @@ Warnings, and 17 for a `\relax` `[within]`, which thm-kv.sty:395-401's `\declare
 (AVT.sty:583; 2208.14960, 2309.00854, 2409.18804). Fixed in Rust: under amsthm (`THEOREM_RELAX_NAMES_NO_COUNTER`) an
 argument whose unexpanded first token means `\relax` names no counter; a macro expanding to `\relax` still names one and
 errs, as in pdflatex. Guard `perfect_kernel_batchregtaild::amsthm_relax_counter_argument_names_no_counter`.
+
+## 1357. Perl's listings binding cannot keep a string style open across a line break
+
+A `listings` string styled with `stringstyle=\color{…}` that runs across a line break closes its `ltx:text` twice:
+listings.sty.ltxml:1508-1517 (`\@listingGroup`) opens an `ltx:text` for the string's style that may not stay open across lines.
+Minimal trigger (pdflatex 0 `!`):
+
+```latex
+\documentclass{article}
+\usepackage{listings,xcolor}
+\lstset{stringstyle=\color{blue}}
+\begin{document}
+\begin{lstlisting}[language=HTML]
+<img src="a/
+b" alt="O">
+\end{lstlisting}
+\end{document}
+```
+
+Perl 0.8.8 (same host, 2026-11-28): 1 Error, `Error:malformed:ltx:text Attempt to close </ltx:text>, which isn't open`; ours the
+same. Witness 2312.11805 (via its own listings-rust.sty, whose `style=boxed` sets a string style). Not fixed; row R AR5IVOPEN.
+
+## 1358. Perl's natbib repeats a textual citation's post-note on every key
+
+`\citet[p.~5]{a,b}` prints the post-note once, after the last key, in natbib.sty; natbib.sty.ltxml's textual citation attaches it to
+every key. Minimal trigger:
+
+```latex
+\documentclass{article}
+\usepackage{natbib}
+\begin{document}
+\citet[p.~5]{smith01,roe99}.
+\begin{thebibliography}{2}
+\bibitem[Smith et~al.(2001)]{smith01} A. Smith, B. Jones and C. Lee. Title. 2001.
+\bibitem[Roe(1999)]{roe99} R. Roe. Title. 1999.
+\end{thebibliography}
+\end{document}
+```
+
+pdflatex (two runs): "Smith et al. (2001); Roe (1999, p. 5)." Perl 0.8.8 + latexmlpost (same host, 2026-11-28): "Smith et al.
+(2001, p. 5); Roe (1999, p. 5)"; ours the same. Not fixed; row R NATBIBPOSTNOTE.
