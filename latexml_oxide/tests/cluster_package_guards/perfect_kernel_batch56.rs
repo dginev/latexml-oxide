@@ -8599,6 +8599,22 @@ fn pgfmath_division_by_zero_returns_the_dividend() {
     "{stderr}"
   );
   assert!(xml.contains("R1.0;C1.0;T1.0;Q1.0;"), "{xml}");
+  // pgf's divisor is a length (`\pgfmath@y=#2pt`), so one below half a scaled point is zero to `\divide`; pgf's sine
+  // table is exactly 0 at 90° multiples where f64 gives ~1e-16. pdflatex: S1.0 K-1.0 U1.0 V5.0.
+  let tex = "\\documentclass{article}\n\\usepackage{tikz}\n\\begin{document}\n\
+               \\pgfmathparse{sec(90)}S\\pgfmathresult;\\pgfmathparse{cot(180)}K\\pgfmathresult;\
+               \\pgfmathparse{reciprocal(0.000001)}U\\pgfmathresult;\\pgfmathparse{5/0.000001}V\\pgfmathresult;\n\
+               \\end{document}\n";
+  let (stderr, xml) = convert(tex, false);
+  assert_eq!(error_count(&stderr), 0, "{stderr}");
+  assert_eq!(
+    stderr
+      .matches("Warning:unexpected:<number> pgfmath: divisor should never be zero!")
+      .count(),
+    4,
+    "{stderr}"
+  );
+  assert!(xml.contains("S1.0;K-1.0;U1.0;V5.0;"), "{xml}");
   let tex = "\\documentclass{article}\n\\usepackage{tikz}\n\\usetikzlibrary{decorations}\n\
                \\pgfdeclaredecoration{cf loop}{initial}{\n\
                \\state{initial}[width=+0pt,next state=seg,persistent precomputation={\n\

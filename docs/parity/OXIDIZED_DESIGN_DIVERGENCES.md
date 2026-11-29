@@ -6493,9 +6493,10 @@ The same rule covers `reciprocal`, which divides `1pt` with `\divide`
 with it `sec`/`cosec` (`reciprocal` of `cos`/`sin`) and `cot` (`reciprocal(sin)`
 times `cos`, :209-238): `cosec(0)` and `cot(0)` are 1, as pdflatex prints them
 (DG 2026-11-15: one rule, pgf's `\divide`, for every native division by zero).
-Not covered: pgf reads `sin`/`cos` of a whole degree from a table, exact 0 at
-90° multiples, where `f64` gives ~1e-16, so `sec(90)` and `cot(180)` still
-clamp to ±16383.99998 where pdflatex prints 1.0 and -1.0. Guard
+pgf's divisor is a length (`\pgfmath@y=#2pt`), so "zero" means one that rounds to
+0 sp: `reciprocal(0.000001)` is 1.0 and `5/0.000001` is 5.0 in pdflatex, and
+`sec(90)` (1.0) and `cot(180)` (-1.0) follow, where pgf's sine table gives an
+exact 0 and `f64` a ~1e-16. Guard
 `perfect_kernel_batch56::pgfmath_division_by_zero_returns_the_dividend`.
 **Upstream**: worth proposing (the epsilon is the port's invention).
 

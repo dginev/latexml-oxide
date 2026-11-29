@@ -219,8 +219,13 @@ fn pgfmath_mod(a: f64, b: f64, never_negative: bool) -> f64 {
 /// (`reciprocal(sin)` times `cos`, :227-238). Perl's port returned `x / epsilon`
 /// for all of these (and warned, pgfmath.code.tex.ltxml:255); the dividend is the
 /// pgf/pdflatex value — OXIDIZED_DESIGN #259.
+/// pgf divides dimensions: the divisor is a length first (`\pgfmath@y=#2pt`,
+/// basic.code.tex:66-80; `\pgfmath@x#1pt`, trigonometric.code.tex:206-217), so one
+/// that rounds to 0 sp is zero to it — `reciprocal(0.000001)` and `5/0.000001` are 1.0
+/// and 5.0 in pdflatex, and so are `sec(90)` and `cot(180)` (-1.0), where pgf's table
+/// gives an exact 0 and `f64` trigonometry a ~1e-16.
 fn pgfmath_divide(a: f64, b: f64) -> f64 {
-  if b == 0.0 {
+  if (b * 65536.0).round() == 0.0 {
     Warn!(
       "unexpected",
       "<number>",
