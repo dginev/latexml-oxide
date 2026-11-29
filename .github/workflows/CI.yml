@@ -109,13 +109,16 @@ jobs:
       # On `schedule`/`workflow_dispatch` there is no diff to filter: the step
       # is skipped, both outputs are empty, every not_docs-gated job skips, and
       # the macos and nightly-test jobs run on their event tests alone.
-      - uses: dorny/paths-filter@v3
+      - uses: dorny/paths-filter@v4
         id: filter
         if: (github.event_name == 'pull_request' || github.event_name == 'push') && !inputs.full
         with:
-          # micromatch semantics: a file matches when it matches a positive
-          # pattern and none of the `!` negations. `!*.md` is top-level only
-          # (`*` does not cross `/`), so `.../src/**/API.md` stays code.
+          # A file matches a filter when it matches one of its patterns and none of its `!` negations. That
+          # needs `some-with-excludes` (v4): under the default `some` a file matches when it matches ANY
+          # pattern, a negation included, so `**` plus negations matched every file and `not_docs` and `macos`
+          # were always true (every PR ran macOS; a docs-only PR ran the whole suite). `!*.md` is top-level
+          # only (`*` does not cross `/`), so `.../src/**/API.md` stays code.
+          predicate-quantifier: some-with-excludes
           filters: |
             not_docs:
               - '**'
