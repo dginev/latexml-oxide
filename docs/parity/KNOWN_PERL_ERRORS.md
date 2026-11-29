@@ -23385,6 +23385,38 @@ Warnings, and 17 for a `\relax` `[within]`, which thm-kv.sty:395-401's `\declare
 argument whose unexpanded first token means `\relax` names no counter; a macro expanding to `\relax` still names one and
 errs, as in pdflatex. Guard `perfect_kernel_batchregtaild::amsthm_relax_counter_argument_names_no_counter`.
 
+## 1355. Perl's tabbing binds `\\` past the kernel's `\@tabcr`, and rebinds a document's `\a`
+
+latex.ltx's `\tabbing` (:16468-16480) makes `\\` the kernel's `\@tabcr` (:16470, `\let\\=\@tabcr`; :16465
+`\@stopline \@ifstar{\penalty\@M\@xtabcr}\@xtabcr`) and never touches `\a`, which :10007 makes `\@tabacckludge`
+globally. `latex_constructs.pool.ltxml:3574` binds `\\` to `\@tabbing@newline` alone, so a document's copy of
+`\@tabcr` (`\let\oldtabcr\@tabcr`) runs the kernel's `\@stopline`, which closes a box tabbing never opened
+(`\@itemfudge`, defined only inside latex.ltx's `\tabbing`, is undefined), and a `\gdef\@tabcr{…}` that numbers the
+lines is never reached; :3581 `Let('\a','\@tabbing@accent')` overrides a document's `\def\a{\alpha}`. Minimal
+triggers (pdflatex 0 errors each; "α=1"):
+
+```latex
+\documentclass{article}
+\makeatletter\let\oldtabcr\@tabcr\makeatother
+\def\a{\alpha}
+\begin{document}
+\begin{tabbing}
+Compute \= $x$\oldtabcr
+$\a = 1$
+\end{tabbing}
+\end{document}
+```
+
+Perl 0.8.8 (same host): 10 errors, the first `undefined:\@itemfudge` (the saved `\@tabcr` alone: 9; the unclosed
+group desyncs `$` for the rest of a paper: 2311.06609, 24 errors), and `$\a = 1$` becomes `\@tabbing@=1` with an
+error, α lost; a `\gdef\@tabcr` line marker is silently dropped. Witnesses 2311.06609, 2509.00495 (the same
+`\oldtabcr`/`\gdef\@tabcr` preamble; 2209.14247 has it in the preamble only, its output unchanged). Fixed in Rust, not
+patched in Perl (DG 2026-11-25): `tabbing_bindings` lets `\\` be `\@tabcr` with `\@stopline` nothing and `\@xtabcr` our
+`\@tabbing@newline` inside the tabbing group, each reading no more than the kernel macro it replaces (`\@xtabcr` no
+star, so `\\**` keeps its second `*` and `\\ *x` loses its one, as in LaTeX), and rebinds `\a` only while its meaning is the kernel's
+`\@tabacckludge`. Guards `perfect_kernel_batchtabbinga::{tabbing_line_end_is_the_kernels_tabcr,
+tabbing_keeps_an_authors_a}`.
+
 ## 1357. Perl's listings binding cannot keep a string style open across a line break
 
 A `listings` string styled with `stringstyle=\color{…}` that runs across a line break closes its `ltx:text` twice:

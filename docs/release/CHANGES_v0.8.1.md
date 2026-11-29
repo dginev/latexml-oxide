@@ -9,6 +9,12 @@ top of its group.
 
 ### Unreleased
 
+  - **`insertXML` keeps empty attributes on HTML and other non-LaTeXML elements (issue 1034).** Raw HTML a binding
+    inserts with `insertXML` lost `disabled=""`, `hidden=""`, `alt=""` and every other empty attribute, as Perl's
+    `setAttribute` drops them; on an element outside the LaTeXML namespace they are now kept, in the XML and in the
+    HTML. LaTeXML elements still drop them. OXIDIZED_DESIGN_DIVERGENCES #1184; guard
+    `30_script_bindings::insert_xml_keeps_empty_attributes_outside_the_ltx_namespace`.
+
   - **The timeout check reads no clock on its hot path.** `stomach::check_timeout` read `Instant::now` (a vDSO
     `clock_gettime`) on every call. A running watchdog now keeps a coarse clock, published at its 100 ms poll and as the
     cooperative deadline passes, so the check reads two atomics and a thread-local, and the exact clock only once the
@@ -60,6 +66,15 @@ top of its group.
     delimiters are robust commands (mathtools.sty:905/:983). OXIDIZED_DESIGN_DIVERGENCES #1156, KNOWN_PERL_ERRORS #1328,
     #1354; guards `perfect_kernel_batchregtaild::*`.
 
+  - **theapa's citations are citations.** The JAIR template's theapa.sty (`\cite<see e.g.,>[p.~5]{a,b}`, `\citeA`,
+    `\citeR`, `\citeS`, `\citeyear`, …) has a binding: each form is one linked citation, its `<pre>` the pre-note,
+    where the locked `\cite` read `<` as the key (three errors in a paper) and every other form printed "? (?)". The
+    bibliography label `\BCAY{full}{short}{year}` of theapa's `.bbl` gives the entry its year and full authors, so its
+    citations print "(Smith et al., 2001)"; `\citeA{a,b}` and `\citeyear{a,b}` separate their keys with ", " as theapa
+    does. OXIDIZED_DESIGN_DIVERGENCES #1182; guards `perfect_kernel_batchtheapa::{theapa_forms_are_natbib_citations,
+    theapa_bcay_label_is_citeauthoryear, theapa_citation_shapes, theapa_list_separators,
+    theapa_shipped_copy_changes_nothing}`.
+
   - **Figures convert in containers.** Where `latexml_oxide` is a container's entrypoint it runs as PID 1, and every
     image converter it started (mutool, pdftocairo, ImageMagick) exited at once with status 127, so each PDF or EPS
     figure failed with `Error:imageprocessing:failed_to_convert` and no image: the published 0.8.0 CLI image included,
@@ -67,6 +82,14 @@ top of its group.
     was not affected). The converter's check that it has not been orphaned now compares its parent with the process
     that started it instead of with PID 1 (which also catches an orphan a subreaper adopts). For 0.8.0 images,
     `docker run --init` (Compose `init: true`) avoids it.
+
+  - **`tabbing` keeps a document's line end and `\a`.** Inside `tabbing`, `\\` is now the kernel's `\@tabcr`, as
+    in LaTeX, so a document that saves it (`\let\oldtabcr\@tabcr`) or redefines it to number its lines converts: the
+    saved copy erred about `\@itemfudge` and left a group open, which could unbalance the math of the rest of the
+    paper, and the line numbers were dropped. As in LaTeX, `\\ *` now takes the `*` as its star rather than
+    printing it, and `\\**` prints the second `*`. A document's own `\a` (`\def\a{\alpha}`) is no longer replaced by the
+    tabbing accent command inside `tabbing`; the kernel's `\a=o`, `\a'e` still accent. KNOWN_PERL_ERRORS #1355;
+    guards `perfect_kernel_batchtabbinga::{tabbing_line_end_is_the_kernels_tabcr, tabbing_keeps_an_authors_a}`.
 
   - **Math phantoms keep their content.** `\phantom`, `\hphantom` and `\vphantom` in math are a box of their
     argument, drawn as MathML `<mphantom>` where they stand: `\sqrt{\phantom{x}}` is an x-wide empty radical, a
@@ -256,6 +279,17 @@ top of its group.
     browser. Perl's own post skips such cells, and so loses real cells after a `\multirow` in a math array; ours keeps
     them. OXIDIZED_DESIGN_DIVERGENCES #1171, KNOWN_PERL_ERRORS #1347; guard
     `perfect_kernel_batchspanned::math_rowspan_covered_cells_are_omitted_once`.
+
+  - **A glossary's descriptions end with its period.** glossaries' list styles print `\glspostdescription` after each
+    entry's description — a period, unless `nopostdot` is given to the package or the `\printglossary` call (the
+    default of glossaries-extra, whose `postdot` restores it for the styles that print it) — and the glossary list
+    printed none. Each listed description, an empty one too, now ends with it, digested where the glossary is printed:
+    a renewed `\glspostdescription` (`;`, `\textbf{!}`, or empty) prints as renewed; a style prints it where its
+    `\glossentry` calls it, directly or through a helper (`tree*`, glossaries-extra's stylemods, glossary-longextra),
+    and one that prints none (`long3col`, glosmathtools' styles) adds none; an entry whose description holds
+    `\nopostdesc` or `\glsxtrnopostpunc` (every `\longnewglossaryentry`) keeps none. A `style=` that is undefined, or
+    errs while applied, now raises its Error, as pdflatex does. ar5iv issue 419. OXIDIZED_DESIGN_DIVERGENCES #1180;
+    guard `perfect_kernel_batchglspostdot::glossary_descriptions_end_with_the_post_description`.
 
   - **dingbat.sty's symbols are their glyphs.** Its `ark` and `dingbat` fonts have glyph maps, so `\checkmark` is ✓,
     `\anchor` ⚓, `\eye` 👁 and the hands, pencils and thumbs their Unicode characters, where each printed an OT1 letter

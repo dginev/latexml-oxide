@@ -538,6 +538,8 @@ mod perfect_kernel_batchga1;
 mod perfect_kernel_batchga2;
 mod perfect_kernel_batchga5;
 mod perfect_kernel_batchgl1;
+/// GLSPOSTDOT: a glossary's descriptions end with its `\glspostdescription` (the period); OD #1180.
+mod perfect_kernel_batchglspostdot;
 /// HALIGNINT: a picture's text sets `\halign` as TeX does; `align=` lines and pgf matrices stay SVG; OD #1167.
 mod perfect_kernel_batchhalignint;
 /// HG1: the guards DEL1 left hollow asserting again — rows of one table, the wrong ones `_red.tex` catalog repros.
@@ -880,8 +882,12 @@ mod perfect_kernel_batchst3;
 /// STRMWARN: a streamed conversion warns once per failing formula, as the eager one does (OD #1132).
 mod perfect_kernel_batchstrmwarn;
 mod perfect_kernel_batchta1;
+/// TABBINGA: inside `tabbing`, `\\` is the kernel's `\@tabcr` with our row end, and `\a` is rebound only while it is
+/// the kernel's (KPE #1355).
+mod perfect_kernel_batchtabbinga;
 /// TEAMAUTH: a team the author line enumerates is an author (DG 2026-11-27, OD #459).
 mod perfect_kernel_batchteamauth;
+mod perfect_kernel_batchtheapa;
 mod perfect_kernel_batchthmedpsres;
 mod perfect_kernel_batchtitlefig;
 /// TITLESEC: a titlesec format applies only while titlesec holds the command; a later `\@startsection` definition or

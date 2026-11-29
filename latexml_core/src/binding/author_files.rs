@@ -325,6 +325,7 @@ pub const AUTHOR_FILE_STAND_INS: &[&str] = &[
   "tac.cls",
   "tacl.sty",
   "tcilatex.tex",
+  "theapa.sty",
   "tlp.cls",
   "tmlr.sty",
   "turing.sty",

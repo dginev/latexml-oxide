@@ -331,6 +331,7 @@ pub mod tagpdf_sty;
 pub mod tex_label_sty;
 pub mod textpos_sty;
 pub mod tgpagella_sty;
+pub mod theapa_sty;
 pub mod theoremref_sty;
 pub mod titleps_sty;
 pub mod titleref_sty;
@@ -759,6 +760,7 @@ pub const BINDINGS: &[(&str, &str, BindingLoader)] = &[
   ("aguplus", "cls", aguplus_cls::load_definitions),
   ("aomart", "cls", aomart_cls::load_definitions),
   ("apacite", "sty", apacite_sty::load_definitions),
+  ("theapa", "sty", theapa_sty::load_definitions),
   ("appolb", "cls", appolb_cls::load_definitions),
   ("asme2ej", "cls", asme2ej_cls::load_definitions),
   ("autart", "cls", autart_cls::load_definitions),

@@ -54,7 +54,8 @@ const GLSADD_EXTRA: &str =
 /// `\glsaddall` writes every entry to the glossary file (glossaries.sty:5295,
 /// through `\glsadd` :5280 and `\@@do@wrglossary` :6299), so makeindex lists
 /// the entries no `\gls` names: Strength in the glossary, AC in the acronyms.
-/// The location-only reference it leaves in the paragraph prints nothing.
+/// The location-only reference it leaves in the paragraph prints nothing. Each description ends with the list's
+/// period (OD #1180).
 #[test]
 fn glsaddall_lists_every_entry() {
   if !check_requirements(loads::GLOSSARIES) {
@@ -71,9 +72,9 @@ fn glsaddall_lists_every_entry() {
 <h2 class="ltx_title ltx_title_glossary">Glossary</h2>
 <dl class="ltx_glossarylist">
 <dt class="ltx_glossaryentry ltx_list_main" id="glo.main.dex">Dexterity</dt>
-<dd>Agility and accuracy</dd>
+<dd>Agility and accuracy.</dd>
 <dt class="ltx_glossaryentry ltx_list_main" id="glo.main.str">Strength</dt>
-<dd>Physical power of a character</dd></dl>
+<dd>Physical power of a character.</dd></dl>
 </section>"#,
   );
   assert_element(
@@ -84,7 +85,7 @@ fn glsaddall_lists_every_entry() {
 <h2 class="ltx_title ltx_title_glossary">Acronyms</h2>
 <dl class="ltx_glossarylist">
 <dt class="ltx_glossaryentry ltx_list_acronym" id="glo.acronym.ac">AC</dt>
-<dd>Armor Class</dd></dl>
+<dd>Armor Class.</dd></dl>
 </section>"#,
   );
   assert_element(
@@ -142,7 +143,7 @@ const GLSADD_PREAMBLE: &str =
 /// A preamble `\glsaddall`'s references ride into the first paragraph that
 /// opens, the abstract's, instead of opening one at `\begin{document}`: the body
 /// starts with `\maketitle`, so that paragraph was an empty `ltx:para` p1 and
-/// "Opening words." became p2. Both entries are still listed.
+/// "Opening words." became p2. Both entries are still listed, each with the list's period (OD #1180).
 #[test]
 fn preamble_glsadd_opens_no_paragraph() {
   if !check_requirements(loads::GLOSSARIES) {
@@ -175,9 +176,9 @@ fn preamble_glsadd_opens_no_paragraph() {
 <h2 class="ltx_title ltx_title_glossary">Glossary</h2>
 <dl class="ltx_glossarylist">
 <dt id="glo.main.dex" class="ltx_glossaryentry ltx_list_main">Dexterity</dt>
-<dd>Agility</dd>
+<dd>Agility.</dd>
 <dt id="glo.main.str" class="ltx_glossaryentry ltx_list_main">Strength</dt>
-<dd>Physical power</dd></dl>
+<dd>Physical power.</dd></dl>
 </section>
 </section>"#,
   );
@@ -212,21 +213,23 @@ const GLS_MATH_EXTRA: &str =
 /// term's TeX and its MathML the term's `<mi>`, where the reference wrap was an
 /// `XMText` atom (`\lx@glossaries@gls@link{main}{v}{…}` in `alttext`, an
 /// `<mtext>` holding a nested `<math>`; Perl identical, KNOWN_PERL_ERRORS #276).
-/// The location-only reference after the inline formula lists the entry.
+/// The location-only reference after the inline formula lists the entry, its description ending with the list's period
+/// (glossaries; glossaries-extra's default `nopostdot` has none, OD #1180).
 #[test]
 fn gls_in_math_typesets_the_term_alone() {
   if !check_requirements(loads::GLOSSARIES) {
     return;
   }
-  // (document, glossary type, glossary title, inline alttext, display alttext)
+  // (document, glossary type, glossary title, inline alttext, display alttext, description)
   // (`\frac{d\mathbf v}{dt}` is a Leibniz quotient: its `d`s are differentials, user ruling 2026-10-01d)
-  for (tex, list, title, inline_tex, display_tex) in [
+  for (tex, list, title, inline_tex, display_tex, description) in [
     (
       GLS_MATH,
       "main",
       "Glossary",
       r"{{}}\mathbf{v}=\frac{d{{}}\mathbf{v}}{dt}",
       r"E={{}}\mathbf{v}^{2}",
+      "velocity.",
     ),
     (
       GLS_MATH_EXTRA,
@@ -234,6 +237,7 @@ fn gls_in_math_typesets_the_term_alone() {
       "Symbols",
       r"{{}}{\mathbf{v}}=\frac{d{{}}{\mathbf{v}}}{dt}",
       r"E={{}}{\mathbf{v}}^{2}",
+      "velocity",
     ),
   ] {
     let (stderr, html) = convert_html(tex, &[]);
@@ -264,7 +268,7 @@ fn gls_in_math_typesets_the_term_alone() {
 <h2 class="ltx_title ltx_title_glossary">{title}</h2>
 <dl class="ltx_glossarylist">
 <dt id="glo.{list}.v" class="ltx_glossaryentry ltx_list_{list}"><math class="ltx_Math" alttext="\mathbf{{v}}" display="inline"><mi>𝐯</mi></math></dt>
-<dd>velocity</dd></dl>
+<dd>{description}</dd></dl>
 </section>"#
       ),
     );

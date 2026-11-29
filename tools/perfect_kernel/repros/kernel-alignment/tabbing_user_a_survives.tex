@@ -1,0 +1,15 @@
+% witness: 2311.06609 (`\def\a{\alpha}` in the preamble, `$\a$` in its algorithm tabbings)
+% oracle:  pdflatex 0 errors; "If A is known" / "α = 1" / "c = αβ" (latex.ltx's \tabbing, 16468-16480, never rebinds \a; :10007 `\let\a=\@tabacckludge` is global)
+% engines: rust main = 1 error (`\b` read as an accent's argument) and α silently lost (`$\a = 1$` became `\={1}`); perl = same (pool:3581 `Let('\a','\@tabbing@accent')` unconditionally)
+% expect:  0 errors, 0 warnings; α twice, β once; the kernel's \a still accents in tabbing (perfect_kernel_batch54::tabbing_accent_kludge_recovers_rebound_accents)
+% status:  GREEN (TABBINGA: \a is rebound only while it is the kernel's \@tabacckludge; guard perfect_kernel_batchtabbinga)
+\documentclass{article}
+\def\a{\alpha}
+\def\b{\beta}
+\begin{document}
+\begin{tabbing}
+If \= $A$ is known\\
+  \> $\a = 1$\\
+$c = \a \b$
+\end{tabbing}
+\end{document}
