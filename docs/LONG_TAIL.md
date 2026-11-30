@@ -22,7 +22,7 @@ Rules:
    `pk/REGTAILD` at `b0f34364ecb` (on `int/towards_v0_8_1` `35a85b96669`), gates green (8786 tests), A/B 502 papers:
    E 7031 → 5071, 11 changed, 0 worse; OD #1156 and KPE #1328 reserved; guards `perfect_kernel_batchregtaild::*`.
 
-**The long-tail list** (248 items, weight 371, 15 without a weight, on 2026-11-30 after LTBODYCAP's residuals LTEMPTYOPT, LTCAPTYPE, LTCAPTYPE-EMPTY, NDDISS-SYMBOLS, LTKILLCAP, LTLOT-NUANCES and LTCAPORDER; 241 items, weight 362 after OD83 (from v0.8.1, by the reach gate) and DESCCAPBLOCK; 239 items, weight 360 after ROBUSTIFYCELL's residuals ROBUSTIFYOPT and IFPATCHABLEPAT; 237 items, weight 358 after INSERTXML's review residuals XSLTFOREIGN and MODELNSPREFIX; 235 items, weight 354 after ODTOOLS's residual OMLMATH127 came in under the residual rule; 234 items, weight 353 on 2026-11-29 after PICCAP's review residuals — PICCAPPARA, PICCAPSETNODE —; 232 items, weight 351 before by a recount, where the 2026-11-28 header said 233 and 354 — counted as the `  - ID`
+**The long-tail list** (250 items, weight 373, 15 without a weight, on 2026-11-30 after TITLESECSTAR's residuals TITLESECSPBRACE and TEXPARAMNUM; 248 items, weight 371 after LTBODYCAP's residuals LTEMPTYOPT, LTCAPTYPE, LTCAPTYPE-EMPTY, NDDISS-SYMBOLS, LTKILLCAP, LTLOT-NUANCES and LTCAPORDER; 241 items, weight 362 after OD83 (from v0.8.1, by the reach gate) and DESCCAPBLOCK; 239 items, weight 360 after ROBUSTIFYCELL's residuals ROBUSTIFYOPT and IFPATCHABLEPAT; 237 items, weight 358 after INSERTXML's review residuals XSLTFOREIGN and MODELNSPREFIX; 235 items, weight 354 after ODTOOLS's residual OMLMATH127 came in under the residual rule; 234 items, weight 353 on 2026-11-29 after PICCAP's review residuals — PICCAPPARA, PICCAPSETNODE —; 232 items, weight 351 before by a recount, where the 2026-11-28 header said 233 and 354 — counted as the `  - ID`
 bullets below; moved from row R by DG's ruling of 2026-11-23, in row R's order):
 
   - ODR1 — OD #973's pgfmath residuals (moved from OD by the 2026-11-14 rationalization): string operands, units after array primaries, grouping, out-of-bounds indexing (repro `graphics-tikz/pgfmath_string_and_units_in_arithmetic_red`; every case's pgf-vs-ours values: OPEN_ROWS ODR1); 3
@@ -623,6 +623,17 @@ bullets below; moved from row R by DG's ruling of 2026-11-23, in row R's order):
     the rows above it: `A & B\\ \endfirsthead 1 & 2\\ \caption{Body cap}\\ 3 & 4\\` gives pdflatex "A B | 1 2 | Table 1: Body
     cap | 3 4", ours the caption first (Perl `HEAD_CAPTIONS || CAPTIONS`, longtable.sty.ltxml:51; ours `longtable_sty.rs`
     after_digest); no words lost; 1
+  - TITLESECSPBRACE — (TITLESECSTAR round-2 review SF-A, synthetic; the round-0 census found no spaces around `=` and no
+    `page=` key) a keyed `\titleformat` value braced with a space outside the braces (`page= { odd }`, `numberless= { false } `)
+    keeps its inner spaces in keyval (keyval.sty `\KV@@sp@b`/`\KV@@sp@c`), so titlesec's suffix is `/ odd` and the call is
+    dropped; `titlesec_sty.rs` trims every value after stripping its braces and defines the format (three titles differ from
+    pdflatex). Fix: trim again only when the braces are the whole value; RED
+    `sectioning-frontmatter/titlesec_keyed_spaced_brace_value_red.tex`; 1
+  - TEXPARAMNUM — (TITLESECSTAR round-2 review P1; Perl the same, a KNOWN_PERL_ERRORS candidate) tex.web §479's "Illegal
+    parameter number in definition" is never raised: `\def\y{#1}\edef\z{#1}` gives pdflatex 2 errors, ours and Perl 0
+    (`latexml_core/src/binding/content.rs` ~:6880 `halve_param_tokens` keeps the token on purpose). titlesec without
+    `explicit` meets it per title (`titlesec_format_parameter_without_explicit`, a partial pin at 2 of TeX's 5 errors). Fix in
+    the macro-body scan, then raise that pin's count; census first; 1
   - OMLMATH127 — (ODTOOLS, OD #8) a math read of OML slot 127 (`$a\mathchar"117F b$`) gives the bare combining mark
     U+0361 where Perl gives NBSP + U+0361; the text reads (`\char127`, `\t{oo}`) match Perl. Other combining-mark slots
     (OT1 32) likely behave the same, not probed; decide against pdflatex's glyph; 1
