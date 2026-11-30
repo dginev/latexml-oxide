@@ -9,8 +9,9 @@
 %   with "DANG" only where the link's target exists (here none: NODANG) and both images (it follows every link,
 %   openin_any=a); the refusal is ours
 % engines: rust=GREEN perl=follows every link (2026-11-26)
-% layout:  leak.tex -> @ABS@/secret.tex (LEAK-secret), host.tex -> /etc/hostname, dang.tex -> @ABS@/none.tex (no such
-%   file), inner.tex -> sub/real.tex (INNER-LINK-OK), fig.png -> @ABS@/fig.png (an image), gdir -> @ABS@ (gfig.png)
+% layout:  leak.tex -> @ABS@/secret.tex (LEAK-secret), host.tex -> /etc/hostname (@ABS@/hostname.tex on a host with
+%   none, macOS), dang.tex -> @ABS@/none.tex (no such file), inner.tex -> sub/real.tex (INNER-LINK-OK), fig.png ->
+%   @ABS@/fig.png (an image), gdir -> @ABS@ (gfig.png)
 % expect:  "A: B: C: INNER-LINK-OK D: NODANG E: F:"; Error:refused_file once each for leak, host and fig,
 %   Error:missing_file for leak and host; Warning:refused_file for gdir/; dang, a link to no file, is missing as
 %   unconfined (NODANG, no diagnostic); no LEAK- text, no image

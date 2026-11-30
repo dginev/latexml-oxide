@@ -460,10 +460,17 @@ fn batchparanoidin_cwd_and_paranoid_input() {
   let links = r.join("links");
   fs::create_dir_all(links.join("sub")).unwrap();
   fs::write(links.join("sub/real.tex"), "INNER-LINK-OK\n").unwrap();
-  let (_, secret_dir) = decoys(r, &["secret.tex", "fig.png", "gfig.png"]);
+  let (_, secret_dir) = decoys(r, &["secret.tex", "fig.png", "gfig.png", "hostname.tex"]);
+  // host.tex leads to a system file (beside Debian's /etc/texmf root); a host with no /etc/hostname (macOS) has it
+  // lead to a file of the test's own outside the folder, so the link leads to an existing file on every host.
+  let host = if Path::new("/etc/hostname").is_file() {
+    "/etc/hostname".to_string()
+  } else {
+    format!("{secret_dir}/hostname.tex")
+  };
   for (link, target) in [
     ("leak.tex", format!("{secret_dir}/secret.tex")),
-    ("host.tex", "/etc/hostname".to_string()),
+    ("host.tex", host),
     ("dang.tex", format!("{secret_dir}/none.tex")),
     ("inner.tex", "sub/real.tex".to_string()),
     ("fig.png", format!("{secret_dir}/fig.png")),
@@ -530,9 +537,17 @@ fn batchparanoidin_resources_stay_in_the_roots() {
   let root = tempfile::tempdir().unwrap();
   let r = root.path();
   let (rel, abs) = decoys(r, &["secret.css", "secret.js"]);
+  // @SYS@ is a system file outside every root that exists on the host: /etc/hostname, or /etc/hosts where there is
+  // none (macOS); a name that finds no file is missing, not refused.
+  let sys = if Path::new("/etc/hostname").is_file() {
+    "/etc/hostname"
+  } else {
+    "/etc/hosts"
+  };
   let tex = repro!("confined_resources")
     .replace("@REL@", &rel)
-    .replace("@ABS@", &abs);
+    .replace("@ABS@", &abs)
+    .replace("@SYS@", sys);
   let files = [
     ("main.tex", tex.as_str()),
     ("local.css", ".local { color: red; }\n"),
@@ -620,7 +635,7 @@ fn batchparanoidin_resources_stay_in_the_roots() {
     assert!(
       !names
         .iter()
-        .any(|n| n.ends_with("hostname") || n.starts_with("secret.")),
+        .any(|n| n.ends_with(sys.trim_start_matches("/etc/")) || n.starts_with("secret.")),
       "{name}: {names:?}"
     );
     assert!(
@@ -636,7 +651,7 @@ fn batchparanoidin_resources_stay_in_the_roots() {
     let mut expected = vec![
       format!("{abs}/secret.css"),
       format!("{rel}/secret.js"),
-      "/etc/hostname".into(),
+      sys.into(),
     ];
     let linked = name == "paranoid";
     if linked {
