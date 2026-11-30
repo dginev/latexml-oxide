@@ -59,13 +59,21 @@ outputs) stays a Rust guard.
 A row converts the repro in-process (`latexml::util::test::convert_with`: XML, comments off) under its `% preload:`
 (`none` for none; no line, the raw preload above). A fragment is the literal text between the line's first and last
 backtick, matched against the XML (the XML only, never HTML) with its `<!--…-->` comments removed and every whitespace
-run collapsed to one space, so it is written collapsed: a fragment that is empty or all whitespace, or holds two spaces
-in a row or any whitespace but a space (a tab, a no-break space), fails its row; one edge space is legal
-(`` count 2 `<bibliography ` ``). No XML fails a row. Warnings count as `warning_count` counts them (a TeX Live
-obsolescence notice aside). A row line is a `%` line whose first word, in any case, is `row` before a colon, or starts
-with `row` before a row verb (`% row has`, `% Row:`, `% rows: errors 0`); one out of the leading comment block, not
-written `% row:`, or with an unknown verb, a bad count or a class counted twice fails its row. Prose that begins with "row" and the
-`% rows:` sub-case key are not row lines. A repro holding a row line outside a listed concern fails
+run collapsed to one space, so it is written collapsed and escaped. A fragment that could never match fails its row:
+one that is empty or all whitespace, holds two spaces in a row or any whitespace but a space (a tab, a no-break space),
+holds `<!--`, or holds an `&` that begins no `&amp;`, `&lt;`, `&gt;`, `&quot;`, `&apos;` or character reference
+(`&#10;`, `&#x2014;`), as the XML escapes a bare `&`; one edge space is legal (`` count 2 `<bibliography ` ``). No XML
+fails a row. Warnings count as `warning_count` counts them (a TeX Live obsolescence notice aside).
+
+A row line is a `%` line, indented or not (an indented one reads as one without), whose first word, in any case,
+starts with `row` and, past any run of punctuation, digits and whitespace, goes on with a row verb (`% row has`,
+`% Rows: errors 0`, `% row1; has`, `% row - has`). For the word `row` alone it is also one followed by a colon
+(`% row: hass`) or, past whitespace only, by a backtick or a verb misspelt by one letter in a word of four or more
+letters (``% row `x` ``, `% row hass`); after punctuation a backtick is prose (``% row, `Ehsan` ``), as is a
+word more than one letter from a verb or shorter than four letters (`% row was`). A row line out of the leading
+comment block, not written `% row:` followed by a verb, or with an unknown verb, a bad count or a class counted twice
+fails its row, naming the line. Other prose that begins with "row" (`% row-head peek`, `% row lines = …`) and the
+`% rows:` sub-case key (no verb after it) are not row lines. A repro holding a row line outside a listed concern fails
 `guard_rows::every_row_has_a_runner`.
 
 Name files `<mechanism>_<witness>.tex`; a topic `NOTES.md` holds the root-cause

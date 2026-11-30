@@ -41,36 +41,78 @@ struct Row {
 /// The row verbs.
 const VERBS: &[&str] = &["errors", "warnings", "fatals", "has", "lacks", "count"];
 
-/// Whether `line` is a row line, well written or not: a `%` line whose first word, any case, is `row` before a colon,
-/// or starts with `row` before a row verb (`% row has`, `% Rows: errors`). Prose starting with "row" and the
-/// `% rows:` sub-case key some repros carry (`boxes-groups/unskip_horizontal_glue.tex`) are neither.
+/// Whether `line` is a row line, well written or not: a `%` line, indented or not, whose first word, any case, starts
+/// with `row` and, past any run of punctuation, digits and whitespace, goes on with a row verb (`% row has`,
+/// `% Rows: errors`, `% row1; has`); for the word `row` alone, also with a colon (`% row: hass`) or, past whitespace
+/// only, a backtick or a verb misspelt by one letter (``% row `x` ``, `% row hass`). Prose (`% row-head peek`,
+/// `% row lines = …`) and the `% rows:` sub-case key some repros carry (`boxes-groups/unskip_horizontal_glue.tex`) are
+/// neither.
 fn is_row_line(line: &str) -> bool {
-  let Some(bare) = line.strip_prefix('%') else {
+  let Some(bare) = line.trim_start().strip_prefix('%') else {
     return false;
   };
   let bare = bare
     .trim_start_matches('%')
     .trim_start()
     .to_ascii_lowercase();
-  let word_end = bare
-    .find(|c: char| !c.is_ascii_alphabetic())
-    .unwrap_or(bare.len());
-  let (word, rest) = bare.split_at(word_end);
-  let rest = rest.trim_start();
-  if word == "row" && rest.starts_with(':') {
+  let Some(tail) = bare.strip_prefix("row") else {
+    return false;
+  };
+  let after_word = tail.trim_start_matches(|c: char| c.is_ascii_alphabetic());
+  let word_is_row = after_word.len() == tail.len();
+  if word_is_row && after_word.trim_start().starts_with(':') {
     return true;
   }
-  let rest = rest.strip_prefix(':').unwrap_or(rest).trim_start();
-  let next = rest
-    .split(|c: char| c.is_whitespace() || c == '`' || c == ':')
-    .next()
-    .unwrap_or("");
-  word.starts_with("row") && VERBS.contains(&next)
+  let rest = after_word.trim_start_matches(|c: char| {
+    c != '`' && (c.is_ascii_punctuation() || c.is_ascii_digit() || c.is_whitespace())
+  });
+  let next = &rest[..rest
+    .find(|c: char| !c.is_ascii_alphabetic())
+    .unwrap_or(rest.len())];
+  // A backtick or a near-verb counts only past spaces: prose writes ``row) = 6, `\frac`'s`` and ``row, `Ehsan``
+  // (`kernel-alignment/eqnarray_cell_braces_balance_across_the_template.tex`,
+  // `sectioning-frontmatter/author_mark_operand_labels.tex`).
+  let gap = &after_word[..after_word.len() - rest.len()];
+  let spaced = word_is_row && !gap.is_empty() && gap.chars().all(char::is_whitespace);
+  VERBS.contains(&next)
+    || (spaced
+      && (rest.starts_with('`')
+        || (next.len() >= 4 && VERBS.iter().any(|verb| one_edit(next, verb)))))
+}
+
+/// Whether `a` is `b` with one letter inserted, dropped, changed or swapped with its neighbour.
+fn one_edit(a: &str, b: &str) -> bool {
+  let (a, b) = (a.as_bytes(), b.as_bytes());
+  let head = a.iter().zip(b).take_while(|(x, y)| x == y).count();
+  let (a, b) = (&a[head..], &b[head..]);
+  match a.len().abs_diff(b.len()) {
+    0 => {
+      a.get(1..) == b.get(1..) || a.len() >= 2 && a[0] == b[1] && a[1] == b[0] && a[2..] == b[2..]
+    },
+    1 => a.get(1..) == Some(b) || b.get(1..) == Some(a),
+    _ => false,
+  }
+}
+
+/// Whether `s`, which starts with `&`, starts with an entity the XML serializer writes: `&amp;`, `&lt;`, `&gt;`,
+/// `&quot;`, `&apos;` or a character reference (`&#10;`, `&#x2014;`).
+fn starts_entity(s: &str) -> bool {
+  let Some((name, _)) = s[1..].split_once(';') else {
+    return false;
+  };
+  let digits = |n: &str, radix| !n.is_empty() && n.chars().all(|c: char| c.is_digit(radix));
+  ["amp", "lt", "gt", "quot", "apos"].contains(&name)
+    || name.strip_prefix("#x").map_or_else(
+      || name.strip_prefix('#').is_some_and(|n| digits(n, 10)),
+      |n| digits(n, 16),
+    )
 }
 
 /// The fragment between the first and the last backtick of `rest`, which must open and close it. The XML is read
-/// collapsed, so a fragment holding what the collapse removes (a whitespace character other than a space, two spaces
-/// in a row) or only whitespace could never match, and is refused; one edge space is legal (`<bibliography `).
+/// without comments and collapsed, so a fragment could never match, and is refused, when it holds only whitespace,
+/// what the collapse removes (a whitespace character other than a space, two spaces in a row), `<!--`, or an `&` that
+/// begins no entity the serializer writes ([`starts_entity`]; it writes a bare `&` as `&amp;`); one edge space is
+/// legal (`<bibliography `).
 fn fragment(rest: &str) -> Result<String, &'static str> {
   let rest = rest.trim_end();
   let Some(f) = rest.strip_prefix('`').and_then(|r| r.strip_suffix('`')) else {
@@ -82,19 +124,27 @@ fn fragment(rest: &str) -> Result<String, &'static str> {
     Err(
       "a fragment holding two spaces, or a whitespace other than a space, never matches the collapsed XML",
     )
+  } else if f.contains("<!--") {
+    Err("a fragment holding `<!--` never matches: comments are removed before matching")
+  } else if f.match_indices('&').any(|(i, _)| !starts_entity(&f[i..])) {
+    Err(
+      "a fragment holding an `&` that begins no `&amp;`, `&lt;`, `&gt;`, `&quot;`, `&apos;` or `&#…;` never matches the escaped XML",
+    )
   } else {
     Ok(f.to_string())
   }
 }
 
 /// The row of a repro, `None` when it has no row line ([`is_row_line`]). A row line out of the leading `%` block, one
-/// not written `% row:` (`% row has`, `% Row:`, `% rows:`), or one that does not parse makes the row fail.
+/// not written `% row:` (`% row has`, `% Row:`, `% rows: errors`), or one that does not parse makes the row fail; a
+/// line indented before its `%` reads as one without.
 fn parse_row(text: &str) -> Option<Result<Row, String>> {
   let mut preload = None;
   let mut checks = Vec::new();
   let mut errors = Vec::new();
   let mut in_header = true;
-  for line in text.lines() {
+  for raw in text.lines() {
+    let line = raw.trim_start();
     in_header &= line.starts_with('%');
     if !is_row_line(line) {
       if preload.is_none()
@@ -106,12 +156,12 @@ fn parse_row(text: &str) -> Option<Result<Row, String>> {
     }
     let Some(spec) = line.strip_prefix("% row:").filter(|_| in_header) else {
       errors.push(format!(
-        "a row line outside the header or not written `% row:`: {line:?}"
+        "a row line outside the header or not written `% row:`: {raw:?}"
       ));
       continue;
     };
     let spec = spec.trim_start();
-    let quoted = |rest| fragment(rest).map_err(|why| format!("{why}: {line:?}"));
+    let quoted = |rest| fragment(rest).map_err(|why| format!("{why}: {raw:?}"));
     let (verb, rest) = spec.split_once(' ').unwrap_or((spec, ""));
     let check = match verb {
       "errors" | "warnings" | "fatals" => {
@@ -124,18 +174,18 @@ fn parse_row(text: &str) -> Option<Result<Row, String>> {
           .trim()
           .parse()
           .map(|n| Check::Lines(class, n))
-          .map_err(|_| format!("{verb} takes a count: {line:?}"))
+          .map_err(|_| format!("{verb} takes a count: {raw:?}"))
       },
       "has" => quoted(rest).map(Check::Has),
       "lacks" => quoted(rest).map(Check::Lacks),
       "count" => match rest.split_once(' ') {
         Some((n, f)) => match n.parse() {
           Ok(n) => quoted(f).map(|f| Check::Count(n, f)),
-          Err(_) => Err(format!("count takes a number, then a fragment: {line:?}")),
+          Err(_) => Err(format!("count takes a number, then a fragment: {raw:?}")),
         },
-        None => Err(format!("count takes a number, then a fragment: {line:?}")),
+        None => Err(format!("count takes a number, then a fragment: {raw:?}")),
       },
-      _ => Err(format!("unknown row verb {verb:?}: {line:?}")),
+      _ => Err(format!("unknown row verb {verb:?}: {raw:?}")),
     };
     match check {
       Ok(Check::Lines(class, _))
@@ -143,7 +193,7 @@ fn parse_row(text: &str) -> Option<Result<Row, String>> {
           .iter()
           .any(|c| matches!(c, Check::Lines(seen, _) if *seen == class)) =>
       {
-        errors.push(format!("a second {class} count: {line:?}"));
+        errors.push(format!("a second {class} count: {raw:?}"));
       },
       Ok(check) => checks.push(check),
       Err(e) => errors.push(e),
@@ -354,8 +404,9 @@ fn row_grammar_fails_what_it_cannot_check() {
   let header = |rows: &str| format!("% expect:  0 errors\n{rows}\n\\documentclass{{article}}\n");
   let refused = |rows: &str| match parse_row(&header(rows)) {
     Some(Err(e)) => e,
-    _ => panic!("not refused: {rows:?}"),
+    _ => format!("not refused: {rows:?}"),
   };
+  let mut not_refused = Vec::new();
   for rows in [
     "% row has `x`",
     "% Row:     has `x`",
@@ -367,9 +418,27 @@ fn row_grammar_fails_what_it_cannot_check() {
     "% row:     lacks `a  b`",
     "% row:     count 0 `a\tb`",
     "% row:     has `a\u{a0}b`",
+    "% row; has `x`",
+    "% row1: has `x`",
+    "% row - has `x`",
+    "% rows -   lacks `x`",
+    "% row, errors 0",
+    "% row hass `x`",
+    "% row `x`",
+    "% row:     lacks `<!-- x`",
+    "% row:     has `a & b`",
+    "% row:     has `&nbsp;`",
+    "% row:     has `&#x;`",
   ] {
-    assert!(refused(rows).contains(&format!("{rows:?}")), "{rows:?}");
+    let e = refused(rows);
+    if e.starts_with("not refused") || !e.contains(&format!("{rows:?}")) {
+      not_refused.push(rows);
+    }
   }
+  assert!(
+    not_refused.is_empty(),
+    "not refused, or not named: {not_refused:#?}"
+  );
   assert!(
     refused("% row:     errors 0\n%\n\\relax\n% row:     warnings 0")
       .contains("outside the header")
@@ -379,8 +448,18 @@ fn row_grammar_fails_what_it_cannot_check() {
     "%          row lines = Bob Baker",
     "% row-head peek (tex.web §785)",
     "% rows would have no height",
+    "%   row) = 6, `\\frac`'s argument read past the template",
+    "%          row, `Ehsan Shareghi`: in the `c`",
   ] {
     assert!(parse_row(&header(prose)).is_none(), "{prose:?}");
+  }
+  match parse_row(&header("  % row:   has `&lt;a&amp;b&#10;&#x2014;&quot;`")) {
+    Some(Ok(Row { checks, .. })) => {
+      assert!(
+        matches!(checks.as_slice(), [Check::Has(f)] if f == "&lt;a&amp;b&#10;&#x2014;&quot;")
+      );
+    },
+    _ => panic!("a row line indented before `%`, with well-formed entities, is read"),
   }
   match parse_row(&header("% row:     count 2 `<bibliography `")) {
     Some(Ok(Row { checks, .. })) => {
