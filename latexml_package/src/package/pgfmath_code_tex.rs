@@ -2244,36 +2244,45 @@ fn format_parse_result(result: f64, input: &str) -> String {
   s
 }
 
-/// The seven calc-package names pgf `\let`s to its own for a parse (pgfmathparser.code.tex:124-130).
-const CALC_COMPAT: [(&str, &str); 7] = [
-  ("\\real", "\\pgfmath@calc@real"),
-  ("\\minof", "\\pgfmath@calc@minof"),
-  ("\\maxof", "\\pgfmath@calc@maxof"),
-  ("\\ratio", "\\pgfmath@calc@ratio"),
-  ("\\widthof", "\\pgfmath@calc@widthof"),
-  ("\\heightof", "\\pgfmath@calc@heightof"),
-  ("\\depthof", "\\pgfmath@calc@depthof"),
+/// The seven calc-package names pgf `\let`s to its own for a parse (pgfmathparser.code.tex:124-130), with the
+/// message TL 2025's pgf prints for each ("Unknown function `xx'" for `\widthof{xx}`, "Unknown operator `2'" for
+/// `\real{2.5}`).
+const CALC_COMPAT: [(&str, &str, &str); 7] = [
+  ("\\real", "\\pgfmath@calc@real", "operator"),
+  ("\\minof", "\\pgfmath@calc@minof", "operator"),
+  ("\\maxof", "\\pgfmath@calc@maxof", "operator"),
+  ("\\ratio", "\\pgfmath@calc@ratio", "operator"),
+  ("\\widthof", "\\pgfmath@calc@widthof", "function"),
+  ("\\heightof", "\\pgfmath@calc@heightof", "function"),
+  ("\\depthof", "\\pgfmath@calc@depthof", "function"),
 ];
 
 /// pgf `\let`s the calc names in `\pgfmathparse@@` (pgfmathparser.code.tex:124-130), after its edef expanded the
 /// argument (:54): a user's `\newcommand\ratio{0.5}` reads as 0.5, and only a calc name the edef left reads as pgf's.
 /// Perl lets them first (KNOWN_PERL_ERRORS #1225). Per parse, never for the document: `\real` as ℝ (1608.06741).
-/// TL 2025's pgf errs on every such name ("Unknown function", "Unknown operator"); calc's value is semantic: a Warning.
+/// TL 2025's pgf errs on such a name and computes 0: pgf's Error, with calc's value kept (OXIDIZED_DESIGN #1007).
 fn calc_compat_expand(expanded: Tokens) -> Result<Tokens> {
-  let names: [Token; 7] = CALC_COMPAT.map(|(cs, _)| T_CS!(cs));
-  let Some(name) = expanded.unlist_ref().iter().find(|t| names.contains(t)) else {
+  let names: [Token; 7] = CALC_COMPAT.map(|(cs, ..)| T_CS!(cs));
+  let Some(i) = expanded
+    .unlist_ref()
+    .iter()
+    .find_map(|t| names.iter().position(|n| n == t))
+  else {
     return Ok(expanded);
   };
-  Warn!(
+  let (name, _, kind) = CALC_COMPAT[i];
+  Error!(
     "unexpected",
-    name.to_string(),
-    s!("pgf's parser errs on calc's {name} in an expression; calc's value is used")
+    name,
+    s!(
+      "PGF Math Error: Unknown {kind} `{name}' (calc's, which pgf's parser cannot read); calc's value is used"
+    )
   );
   let saved: Vec<(Token, Stored)> = names
     .iter()
     .map(|t| (*t, lookup_meaning(t).unwrap_or(Stored::None)))
     .collect();
-  for (name, (_, helper)) in names.iter().zip(CALC_COMPAT) {
+  for (name, (_, helper, _)) in names.iter().zip(CALC_COMPAT) {
     let_i(name, &T_CS!(helper), None);
   }
   let reexpanded = do_expand(expanded);
@@ -2685,14 +2694,8 @@ LoadDefinitions!({
   DefMacro!("\\pgfmath@calc@heightof{}", "height(\"#1\")");
   DefMacro!("\\pgfmath@calc@depthof{}", "depth(\"#1\")");
 
-  // Perl pgfmath.code.tex.ltxml L320-327: the seven calc-package CSes
-  // (`\real`, `\minof`, `\maxof`, `\ratio`, `\widthof`, `\heightof`,
-  // `\depthof`) are `Let` to the `\pgfmath@calc@*` internals *inside*
-  // `sub pgfmathparse` — transiently, per parse, with local scope. They are
-  // deliberately NOT bound at package-load time: doing so globally clobbers
-  // `\real` (commonly `\mathbb{R}`) and friends for the whole document. See
-  // `calc_compat_expand`, which binds them for the one parse, after its
-  // expansion as pgf does.
+  // Perl `Let`s the calc names to these per parse (pgfmath.code.tex.ltxml:320-327); `calc_compat_expand` lets them
+  // only for a parse whose expansion left one, as pgf, and raises pgf's Error.
 
   // ==================== pgfmathparse override ====================
   // Perl L401-403: DefMacro('\lx@pgfmath@parse{}', sub { ... }), a primitive here (`def_pgfmath_result`); pgf's

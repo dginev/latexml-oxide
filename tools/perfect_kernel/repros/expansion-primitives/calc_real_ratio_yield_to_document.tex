@@ -1,0 +1,27 @@
+% mechanism: calc `\let`s `\real` and `\ratio` to `\relax` only when undefined (calc.sty:170-171), so a document's
+%   `\newcommand\real{\mathbb{R}}` or `\newcommand\ratio{0.2}` takes effect (`\@ifdefinable`, latex.ltx:1296), and
+%   calc still reads `*\real{…}`, `/\real{…}` and `*\ratio{…}{…}` by name, unexpanded (`\calc@multiplyx`,
+%   `\calc@dividex`, calc.sty:174-187). Perl defines both as primitives (calc.sty.ltxml:23-28): the document's
+%   macros were refused with an Info, ℝ and 0.2 lost, and pgf read `\ratio*2` as calc's `\ratio` (KNOWN_PERL_ERRORS
+%   #1225, OD #1007).
+% witness: 1805.06061, 2501.13830 (a document's own `\newcommand\ratio` under standalone + tikz)
+% oracle:  pdflatex 0 `!`: "x ∈ R [0.2]", "[3.0pt][18.0pt][2.0pt]", "[0.4]"
+% engines: rust OD83DESC0: `\real` empty ("absent"), "[]", "[0.0]", 0 errors, 1 warning (pgf's parse of calc's
+%   `\ratio`); PGF1007: as pdflatex, 0 errors, 0 warnings; perl `\real` empty, "[]/", "[2.0pt][32.0pt][2.0pt]",
+%   "[0]", 1 error (pgfparse "Parse of '*/2' failed")
+% expect:  0 errors, 0 warnings; ℝ in the formula, [0.2], calc's values, [0.4]
+% status:  RED (OD83DESC0) -> GREEN (PGF1007), `perfect_kernel_batchpgf1007::batchpgf1007_calc_real_ratio_yield`
+\documentclass{article}
+\usepackage{calc}
+\usepackage{amssymb}
+\usepackage{pgf}
+\newcommand\real{\mathbb{R}}
+\newcommand\ratio{0.2}
+\newdimen\mydim
+\begin{document}
+$x\in\real$ [\ratio]
+
+\setlength\mydim{2pt*\real{1.5}}[\the\mydim]\addtolength\mydim{10pt * \ratio{3pt}{2pt}}[\the\mydim]\setlength\mydim{4pt/\real{2}}[\the\mydim]
+
+\pgfmathparse{\ratio*2}[\pgfmathresult]
+\end{document}

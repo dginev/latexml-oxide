@@ -1,0 +1,25 @@
+% mechanism: pgf `\let`s calc's seven names to its own for a parse (pgfmathparser.code.tex:124-130), after its edef
+%   expanded the argument (:54), yet TL 2025's pgf errs on every one, calc loaded or not (`\widthof{xx}` read as a
+%   function `xx`, `\maxof{1}{3}` as an operator `1`) and the parse is 0. A run after an earlier failed parse reads
+%   them, as its group never closed: TeX's error recovery, not followed. Perl evaluates them silently (calc's
+%   meaning: 2 × the width of "xx", max, the number; KNOWN_PERL_ERRORS #1225). OD #1007 (DG 2026-11-30, D-41): pgf's
+%   Error per parse, calc's value kept, so the figure stays as its author saw it.
+% witness: synthetic
+% oracle:  pdflatex each paragraph alone: [0][0] (9 `!`), [0.0pt] (4), [0][0] (9), "Unknown function"/"Unknown
+%   operator" in each; together 7 `!`, the later ones with calc's value; Perl 0 E, 0 W, [10.56][21.12] [10.56pt] [6.0][5.0]
+% engines: rust DTL1f, DTL1g: [21.11121][21.11121] [21.1112pt] [6.0][5.0], 0 errors, 0 warnings; EB1: the same
+%   values, 0 errors, 5 warnings; PGF1007: the same values, 5 errors, 0 warnings
+% expect:  calc's value and a counted Error per parse
+% status:  RED (DTL1f, DTL1g) -> GREEN (EB1, a Warning) -> GREEN (PGF1007, the Error), a row of
+%   `perfect_kernel_error_boundary` (Error side)
+\documentclass{article}
+\usepackage{calc}
+\usepackage{pgf}
+\newdimen\mydim
+\begin{document}
+\pgfmathparse{2*\widthof{xx}}[\pgfmathresult]\pgfmathsetmacro\m{2*\widthof{xx}}[\m]
+
+\pgfmathsetlength\mydim{2*\widthof{xx}}[\the\mydim]
+
+\pgfmathsetmacro\g{\maxof{1}{3}*2}[\g]\pgfmathsetmacro\h{\real{2.5}*2}[\h]
+\end{document}
