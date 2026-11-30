@@ -436,9 +436,10 @@ check_eligibility() {
     return 0
   fi
 
-  # (a) File-list check: only Cargo.toml files (M), CHANGELOG.md, README.md, docs/** (A/M).
+  # (a) File-list check: only Cargo.toml files (M), CHANGELOG.md, README.md, docs/** (A/M), and the changelog entry
+  # files the promotion folds (D under docs/release/unreleased/). No rename detection: a fold reads as D + M.
   local diff_ns
-  if ! diff_ns="$(git diff --name-status "${rc_tag}..${head_ref}" 2>/dev/null)"; then
+  if ! diff_ns="$(git diff --no-renames --name-status "${rc_tag}..${head_ref}" 2>/dev/null)"; then
     emit_output false "$rc_tag" "" "" "git diff --name-status failed; running full pipeline"
     return 0
   fi
@@ -454,6 +455,12 @@ check_eligibility() {
           return 0
         fi
         cargo_files+=("$path")
+        ;;
+      docs/release/unreleased/*)
+        if [ "$status" != "M" ] && [ "$status" != "A" ] && [ "$status" != "D" ]; then
+          emit_output false "$rc_tag" "" "" "disallowed status '$status' on doc $path; running full pipeline"
+          return 0
+        fi
         ;;
       CHANGELOG.md|README.md|docs/*)
         if [ "$status" != "M" ] && [ "$status" != "A" ]; then
