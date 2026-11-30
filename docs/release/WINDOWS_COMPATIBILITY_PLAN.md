@@ -26,7 +26,7 @@ Linux/macOS assets. No MinGW/GNU bring-up phase.
 |---|---|
 | Target | `x86_64-pc-windows-msvc` (MSVC; no MinGW/GNU) |
 | vcpkg triplet | **release:** `x64-windows-static` (static C libs + static CRT `/MT`) · **dev/CI:** `x64-windows-static-md` (static libs, dynamic CRT `/MD`) |
-| Build env | `VCPKG_ROOT`, `LIBCLANG_PATH` (bindgen), nightly MSVC toolchain |
+| Build env | `VCPKG_ROOT`, `LIBCLANG_PATH` (bindgen), stable (or nightly) MSVC toolchain |
 | C deps | libxml2 + libxslt via vcpkg; libmarpa via a `cc`-port; kpathsea via `build_from_source`. **All four are the project author's own crates — Windows fixes land upstream in the crate (branch + `[patch]` while iterating, then publish + re-point), never as workspace-side forks/hacks.** |
 
 Upstream one-liners that unblocked the compile (witnesses): libmarpa `cc`-port

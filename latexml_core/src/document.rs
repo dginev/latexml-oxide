@@ -323,18 +323,20 @@ impl Default for Document {
   fn default() -> Self { Self::new() }
 }
 
-/// Number of subtree runs spilled to disk this conversion (streaming mode;
-/// telemetry + test probe). Thread-local like the engine itself.
-#[thread_local]
-static SPILLED_SEGMENTS: std::cell::Cell<usize> = std::cell::Cell::new(0);
+thread_local! {
+  /// Number of subtree runs spilled to disk this conversion (streaming mode;
+  /// telemetry + test probe). Thread-local like the engine itself.
+  static SPILLED_SEGMENTS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
 
 /// How many segment runs the current conversion has spilled (0 = eager).
 pub fn spilled_segment_count() -> usize { SPILLED_SEGMENTS.get() }
 
-/// Segments spliced back from inside another segment at final assembly (a test probe, reset with
-/// [`spilled_segment_count`]'s).
-#[thread_local]
-static NESTED_SPLICES: std::cell::Cell<usize> = std::cell::Cell::new(0);
+thread_local! {
+  /// Segments spliced back from inside another segment at final assembly (a test probe, reset with
+  /// [`spilled_segment_count`]'s).
+  static NESTED_SPLICES: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
 
 /// How many nested segments the current conversion's assembly spliced back.
 pub fn nested_splice_count() -> usize { NESTED_SPLICES.get() }
@@ -377,11 +379,12 @@ fn within_math(node: &Node) -> bool {
 /// drops a stray one).
 pub const FIELD_MARK_TARGET: &str = "ltx-field-mark";
 
-/// Has this conversion stamped any token with a field provenance (latexml_engine `\lx@field@mark`)? Only a gate:
-/// while false, [`Document::absorb`] does no field-ink work at all. Cleared at every conversion's start
-/// ([`reset_field_provenance`]).
-#[thread_local]
-static FIELD_PROV_STAMPED: std::cell::Cell<bool> = std::cell::Cell::new(false);
+thread_local! {
+  /// Has this conversion stamped any token with a field provenance (latexml_engine `\lx@field@mark`)? Only a gate:
+  /// while false, [`Document::absorb`] does no field-ink work at all. Cleared at every conversion's start
+  /// ([`reset_field_provenance`]).
+  static FIELD_PROV_STAMPED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
 /// Note that a field's stored tokens now carry their provenance (`FIELD_PROV_STAMPED`).
 pub fn note_field_prov_stamped() { FIELD_PROV_STAMPED.set(true); }
 /// The `FIELD_PROV_STAMPED` gate as it stands (to put it back after a rehearsal the document never keeps,

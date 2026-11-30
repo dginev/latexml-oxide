@@ -29,6 +29,15 @@ use latexml_core::common::error::*;
 #[cfg(feature = "runtime-bindings")]
 pub mod script_bindings;
 
+/// Forgets what one conversion leaves on its thread for the next (a persistent worker converts many on one thread),
+/// beside `latexml_engine`'s and `latexml_package`'s `reset_conversion_state`: the names of the Rhai closures
+/// installed as macros (`\CODE(n)`) count from one again in each conversion.
+pub fn reset_conversion_state() {
+  minted_frozencache::reset_cache();
+  #[cfg(feature = "runtime-bindings")]
+  script_bindings::reset_conversion_state();
+}
+
 // =======================
 // Adding custom bindings:
 // =======================

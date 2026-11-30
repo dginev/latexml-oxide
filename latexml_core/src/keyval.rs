@@ -138,7 +138,7 @@ pub struct KeyvalConfig<'a> {
   pub mismatch:    Option<ExpansionBody>,
   pub normalize:   Option<bool>,
   pub bin:         Option<Tokens>,
-  pub choices:     Vec<&'static str>,
+  pub choices:     Vec<String>,
 }
 
 /// Register a keyval qname in the global registry for enumeration by \xkvview.
@@ -451,7 +451,7 @@ fn define_choice(
   qname: &str,
   code_opt: Option<ExpansionBody>,
   mismatch_opt: Option<ExpansionBody>,
-  choices: Vec<&'static str>,
+  choices: Vec<String>,
   normalize: bool,
   bin: Option<Tokens>,
 ) -> Result<()> {
@@ -574,7 +574,7 @@ fn define_boolean(
     qname,
     Some(ExpansionBody::Closure(closure)),
     mismatch,
-    vec!["true", "false"],
+    vec!["true".to_string(), "false".to_string()],
     true,
     None,
   )

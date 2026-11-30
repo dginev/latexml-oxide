@@ -15,11 +15,11 @@
 //!
 //! Two-layer cache:
 //!
-//! 1. **Per-thread** `thread_local!(RefCell<HashMap<(year, kind), &'static str>>)` populated via
-//!    `Box::leak`. Avoids re-decompressing or even re-reading the disk file when the same
-//!    `embedded_*_dump` is called twice (e.g. probe-then-load: `*_embedded_available()` followed by
-//!    the actual loader). Matches the project's thread-local-state idiom — no `Mutex` on the hot
-//!    path.
+//! 1. **In-process** `Mutex<Vec<((year, kind), &'static str)>>` populated via `Box::leak`. Avoids
+//!    re-decompressing or even re-reading the disk file when the same `embedded_*_dump` is called
+//!    twice (e.g. probe-then-load: `*_embedded_available()` followed by the actual loader), and
+//!    leaks one copy per process, not one per thread (the library API's workers). Taken once or
+//!    twice per conversion, off the hot path.
 //! 2. **Cross-process** disk cache at `$TMPDIR/latexml-oxide-dumps-<hash>/`. First process per
 //!    machine-boot decompresses and atomically writes the plain-text dump; every subsequent process
 //!    reads the file directly (~1 ms on tmpfs) instead of gunzipping again.
@@ -42,29 +42,22 @@
 //! using a stale embedded snapshot.
 
 use std::{
-  cell::RefCell,
   io::{Read, Write},
   path::PathBuf,
-  sync::LazyLock,
+  sync::{LazyLock, Mutex, PoisonError},
 };
 
 use latexml_core::{common::error::emit_warn, util::private_files};
-use rustc_hash::FxHashMap as HashMap;
 
 include!(concat!(env!("OUT_DIR"), "/embedded_dumps_manifest.rs"));
 
 static NO_EMBEDDED: LazyLock<bool> =
   LazyLock::new(|| std::env::var_os("LATEXML_NO_EMBEDDED_DUMP").is_some());
 
-thread_local! {
-  /// In-thread dedupe so the same `(year, kind)` is decompressed (or
-  /// disk-read) at most once per thread. Keyed by `(year, kind)` where
-  /// `kind` is the static string `"plain"` or `"latex"`. Matches the
-  /// project's thread-local-state convention (see CLAUDE.md "State is
-  /// a thread-local, global, mutable singleton").
-  static IN_THREAD_CACHE: RefCell<HashMap<(u32, &'static str), &'static str>> =
-    RefCell::new(HashMap::default());
-}
+/// The dumps decompressed (or disk-read) so far, keyed by `(year, kind)` (`kind` is `"plain"` or `"latex"`), each at
+/// most once per process: the text is leaked (`&'static str`), so a per-thread cache leaked it again on every thread
+/// that loads a dump (each `latexml::api` worker; STABLE1 APIPOOL).
+static DECOMPRESSED: Mutex<Vec<((u32, &'static str), &'static str)>> = Mutex::new(Vec::new());
 
 /// Per-machine cache dir for decompressed embedded dumps, keyed by the
 /// build-time content hash. Under the system temp dir
@@ -115,7 +108,7 @@ fn non_empty_entries() -> Vec<&'static EmbeddedDumpYear> {
 
 /// Resolve the cached-decompressed dump for `(year, kind)`. Tiered lookup:
 ///
-/// 0. **In-process cache** — `Mutex<HashMap>` keyed by `(year, kind)`. Avoids re-allocating on
+/// 0. **In-process cache** — a `Mutex`-guarded list keyed by `(year, kind)`. Avoids re-allocating on
 ///    repeated calls within one process (e.g. `*_embedded_available()` probe followed by the actual
 ///    loader).
 /// 1. **Disk cache** at `$TMPDIR/latexml-oxide-dumps-<hash>/<kind>.<year>.dump.txt` (set up on a
@@ -132,8 +125,9 @@ fn decompressed_dump(year: u32, kind: &'static str, gz: &[u8]) -> Option<&'stati
     return None;
   }
 
-  // Tier 0: per-thread cache.
-  if let Some(cached) = IN_THREAD_CACHE.with(|c| c.borrow().get(&(year, kind)).copied()) {
+  // Tier 0: this process's copy. Held while decompressing, so threads loading at once leak one copy.
+  let mut decompressed = DECOMPRESSED.lock().unwrap_or_else(PoisonError::into_inner);
+  if let Some(&(_, cached)) = decompressed.iter().find(|(key, _)| *key == (year, kind)) {
     return Some(cached);
   }
 
@@ -181,9 +175,8 @@ fn decompressed_dump(year: u32, kind: &'static str, gz: &[u8]) -> Option<&'stati
     }
   };
 
-  // Publish into the per-thread cache so subsequent calls on this
-  // thread (probe-then-load) skip even the disk read.
-  IN_THREAD_CACHE.with(|c| c.borrow_mut().insert((year, kind), leaked));
+  // Later calls (probe-then-load, other threads) skip even the disk read.
+  decompressed.push(((year, kind), leaked));
 
   Some(leaked)
 }

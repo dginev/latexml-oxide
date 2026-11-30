@@ -7,15 +7,27 @@
 #   --verify-lock-diff <old.lock> <new.lock>
 #       Prove `cargo update --workspace` touched ONLY `latexml*` workspace
 #       package versions.
+#   --resolve-stable [<X.Y.Z>]
+#       Print the exact version (`1.100.1`) of the stable Rust release <X.Y.Z>
+#       (release-prepare.yml passes rust-toolchain.toml's pin), or of the current
+#       stable without one, read from its dist manifest (`[pkg.rust] version`),
+#       after checking that the manifest advertises `available = true` for every
+#       component/target our release + CI pipeline builds with (rustc/cargo on
+#       all 5 release triples plus clippy on x86_64-unknown-linux-gnu). rustfmt
+#       and miri run on a floating nightly (`+nightly`, see rust-toolchain.toml),
+#       so they are not checked.
 #   --resolve-nightly
 #       Resolve the newest `nightly-YYYY-MM-DD` whose Rust dist manifest
 #       advertises `available = true` for every component/target required by
 #       our release + CI pipeline (rustc/cargo on all 5 release triples plus
 #       rustfmt, clippy, and miri on x86_64-unknown-linux-gnu). Steps back
-#       day-by-day up to NIGHTLY_LOOKBACK_DAYS (default 14).
+#       day-by-day up to NIGHTLY_LOOKBACK_DAYS (default 14). For a release built
+#       on nightly (`RELEASE_TOOLCHAIN`) and for rebuilding a release made before
+#       0.8.1, when the project floated nightly.
 #   --fetch-release-inputs <tag> <dir>
 #       Download <tag>'s `BUILD-INPUTS` + `Cargo.lock` release assets into <dir>,
-#       verify the lock's SHA-256 against BUILD-INPUTS and the toolchain's shape,
+#       verify the lock's SHA-256 against BUILD-INPUTS and the toolchain's shape
+#       (a stable `X.Y.Z`, or the dated nightly of a release before 0.8.1),
 #       and print the toolchain. Non-zero, with neither file left in <dir>, on any
 #       failure. Used by release-prepare.yml (the RC's inputs on a final) and
 #       docker.yml (a published tag's inputs).
@@ -123,14 +135,35 @@ parse_manifest_date() {
   ' "$1"
 }
 
-manifest_has_components() {
+# The release's version from a channel manifest's `[pkg.rust]` table: `version = "1.100.1 (20ddd0171 2026-11-25)"`
+# gives `1.100.1`.
+parse_manifest_version() {
   awk '
+    { sub(/\r$/, "") }
+    /^\[[^]]+\][[:space:]]*$/ {
+      sec = substr($0, 2, length($0) - 2)
+      next
+    }
+    sec == "pkg.rust" && /^version[[:space:]]*=[[:space:]]*"/ {
+      sub(/^[^"]*"/, "")
+      sub(/[ "].*$/, "")
+      print
+      exit
+    }
+  ' "$1"
+}
+
+# manifest_has_components <manifest> stable|nightly: a nightly also needs rustfmt and miri (fmt and miri run on it).
+manifest_has_components() {
+  awk -v channel="$2" '
     BEGIN {
+      if (channel == "nightly") {
+        need["pkg.rustfmt-preview.target.x86_64-unknown-linux-gnu"] = 1
+        need["pkg.miri-preview.target.x86_64-unknown-linux-gnu"] = 1
+      }
       need["pkg.rustc.target.x86_64-unknown-linux-gnu"] = 1
       need["pkg.cargo.target.x86_64-unknown-linux-gnu"] = 1
-      need["pkg.rustfmt-preview.target.x86_64-unknown-linux-gnu"] = 1
       need["pkg.clippy-preview.target.x86_64-unknown-linux-gnu"] = 1
-      need["pkg.miri-preview.target.x86_64-unknown-linux-gnu"] = 1
       need["pkg.rustc.target.aarch64-unknown-linux-gnu"] = 1
       need["pkg.cargo.target.aarch64-unknown-linux-gnu"] = 1
       need["pkg.rustc.target.aarch64-apple-darwin"] = 1
@@ -152,13 +185,47 @@ manifest_has_components() {
       missing = 0
       for (s in need) {
         if (!(s in ok)) {
-          printf("resolve-nightly: missing or unavailable [%s]\n", s) > "/dev/stderr"
+          printf("resolve-%s: missing or unavailable [%s]\n", channel, s) > "/dev/stderr"
           missing = 1
         }
       }
       exit missing
     }
   ' "$1"
+}
+
+# resolve_stable [<X.Y.Z>]: the pinned release's manifest (`channel-rust-1.100.1.toml`), else the current stable's.
+resolve_stable() {
+  local base_url="${STABLE_BASE_URL:-https://static.rust-lang.org/dist}"
+  local want="${1:-}"
+  local tmp_dir manifest version name
+
+  name="channel-rust-${want:-stable}.toml"
+  tmp_dir="$(mktemp -d)"
+  # shellcheck disable=SC2064
+  trap "rm -rf '$tmp_dir'" RETURN
+  manifest="$tmp_dir/$name"
+
+  # Save the manifest to a file before parsing (never pipe curl into an
+  # early-exiting reader under pipefail, which triggers curl exit 23 / SIGPIPE).
+  if ! curl -fsSL -o "$manifest" "${base_url}/${name}"; then
+    echo "resolve-stable: failed to download ${base_url}/${name}" >&2
+    return 1
+  fi
+  version="$(parse_manifest_version "$manifest")"
+  if ! printf '%s\n' "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+    echo "resolve-stable: could not parse [pkg.rust] version from ${base_url}/${name}" >&2
+    return 1
+  fi
+  if [ -n "$want" ] && [ "$version" != "$want" ]; then
+    echo "resolve-stable: ${base_url}/${name} is version ${version}, not ${want}" >&2
+    return 1
+  fi
+  if ! manifest_has_components "$manifest" stable; then
+    echo "resolve-stable: stable ${version} is missing required component(s)" >&2
+    return 1
+  fi
+  printf '%s\n' "$version"
 }
 
 date_minus_days() {
@@ -212,7 +279,7 @@ resolve_nightly() {
       fi
     fi
 
-    if manifest_has_components "$manifest"; then
+    if manifest_has_components "$manifest" nightly; then
       printf 'nightly-%s\n' "$day"
       return 0
     fi
@@ -268,7 +335,7 @@ fetch_release_inputs() {
   tc="$(sed -n 's/^TOOLCHAIN=//p' "$dir/BUILD-INPUTS" | head -n1)"
   want="$(sed -n 's/^CARGO_LOCK_SHA256=//p' "$dir/BUILD-INPUTS" | head -n1)"
   got="$(sha256sum "$dir/Cargo.lock" | awk '{print $1}')"
-  if ! printf '%s\n' "$tc" | grep -Eq '^nightly-[0-9]{4}-[0-9]{2}-[0-9]{2}$' || [ -z "$want" ] || [ "$want" != "$got" ]; then
+  if ! printf '%s\n' "$tc" | grep -Eq '^([0-9]+\.[0-9]+\.[0-9]+|nightly-[0-9]{4}-[0-9]{2}-[0-9]{2})$' || [ -z "$want" ] || [ "$want" != "$got" ]; then
     rm -f "$dir/BUILD-INPUTS" "$dir/Cargo.lock"
     echo "fetch-release-inputs: ${tag}'s BUILD-INPUTS/Cargo.lock failed verification (toolchain '${tc}', lock sha256 ${got} vs recorded '${want}')" >&2
     return 1
@@ -291,6 +358,15 @@ if [ "${1:-}" = "--verify-lock-diff" ]; then
     exit 2
   fi
   verify_lock_diff "$2" "$3"
+  exit $?
+fi
+
+if [ "${1:-}" = "--resolve-stable" ]; then
+  if [ $# -gt 2 ] || { [ $# -eq 2 ] && ! printf '%s\n' "$2" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; }; then
+    echo "usage: $0 --resolve-stable [<X.Y.Z>]" >&2
+    exit 2
+  fi
+  resolve_stable "${2:-}"
   exit $?
 fi
 

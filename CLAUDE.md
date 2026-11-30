@@ -158,7 +158,20 @@ checkout's path.
 
 ## Build & Test
 
-Requires **Rust nightly**.
+Builds on **stable and nightly Rust**, both first-class (DG 2026-11-29, D-34). Minimum supported Rust version (MSRV): 1.100 (stable); nightly also supported. (`rust-version` in the
+workspace `Cargo.toml`, equal to the pinned stable.) `rust-toolchain.toml` pins
+an exact stable, bumped by a PR that runs both toolchains (its header); nightly is opt-in with `+nightly`. The code needs no `#![feature]` — a future nightly-only feature
+goes behind a cfg the build script sets, never unconditionally — and `.cargo/config.toml` carries only flags valid on
+both. Nightly adds the parallel rustc frontend through the aliases `cargo +nightly nightly-build`, `nightly-test`,
+`nightly-clippy` (any directory of the workspace; by hand, nextest takes a `--config` after `nextest run` — before it,
+the build silently goes without), and three tools run on nightly only:
+`cargo +nightly fmt` (rustfmt.toml's options are unstable), miri (`tools/miri_check.sh`) and the ASan CI job. The
+shipped `maxperf` is built on the exact stable a release resolves, as fast or faster than nightly's; the nightly
+aliases give the fastest local builds (a clean test build is ≈ 46 % slower on stable, which has no parallel
+frontend; measured 2026-11-29). CI runs its full matrix on stable, nightly clippy + rustdoc per PR and the nightly
+test suite on `main` pushes, weekly and on a manual run. **The shipped `maxperf` binary must be at least as fast on
+stable as on nightly** (D-34). Commands and details: [`docs/BUILDING.md`](docs/BUILDING.md) "Toolchains: stable and
+nightly".
 
 | Profile | Use | Tuned for |
 |---------|-----|-----------|
@@ -223,7 +236,8 @@ Formatting is configured in `rustfmt.toml` — run `cargo +nightly fmt --all`.
 **No `unsafe` in our main code** (user 2026-11-08): a performance need is met by a better algorithm or data design, never by `unsafe`. Existing `unsafe` sits only at FFI/OS boundaries (libxml/XSLT, signals, sockets, the arena) and is not grown.
 
 ```bash
-rustup component add rust-analyzer rustfmt clippy --toolchain nightly
+rustup component add rust-analyzer rustfmt clippy --toolchain stable
+rustup component add rustfmt --toolchain nightly   # `cargo +nightly fmt`
 ```
 
 `latexml_oxide/build.rs` points `core.hooksPath` at `.githooks/` on first build; no

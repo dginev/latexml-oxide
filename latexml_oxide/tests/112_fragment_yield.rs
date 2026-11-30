@@ -153,7 +153,7 @@ fn removed_subtrees_leave_no_c_heap_residue() {
   assert!(first.contains("<svg:path"), "the fixture must draw");
   // Every conversion here leaves a constant ~37 MB regardless of the
   // document (73.3 MB over two prose-only conversions): the fresh thread's
-  // `#[thread_local]` engine roots, which are RUST memory that this test
+  // per-thread engine roots, which are RUST memory that this test
   // binary counts only because it links no mimalloc (see
   // `latexml_core::reset_thread_engine`). The leak this guards is the
   // per-picture surplus over that floor: with a bare `unlink` the 2,000

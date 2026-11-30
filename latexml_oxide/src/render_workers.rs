@@ -911,7 +911,7 @@ pub fn worker_main(manifest_path: &str) -> i32 {
   };
   // Mirror `api.rs::on_worker`: a 256 MiB-stack thread for deeply nested
   // math, and an explicit engine reset before the thread exits (the
-  // `#[thread_local]` roots do not Drop on a bare thread exit).
+  // per-thread roots do not Drop on a bare thread exit).
   #[cfg(feature = "test-utils")]
   let first_worker = manifest_path.ends_with("render-manifest-0.json");
   std::thread::Builder::new()

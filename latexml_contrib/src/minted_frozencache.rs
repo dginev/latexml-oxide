@@ -65,6 +65,11 @@ thread_local! {
   static CACHE: RefCell<Option<Rc<CacheData>>> = const { RefCell::new(None) };
 }
 
+/// Forget the loaded `_minted/` cache at a conversion's start (`crate::reset_conversion_state`): the cache is keyed on
+/// the directory only, so a reused thread (an API worker, a persistent cortex worker) would otherwise keep the entries
+/// of a `_minted/` that pdflatex has since rewritten.
+pub(crate) fn reset_cache() { CACHE.with(|c| c.borrow_mut().take()); }
+
 /// Map `\PYGZxx` escape names to the literal character they stand for
 /// (`default.style.minted` L81-99).
 fn pygz_char(name: &str) -> Option<&'static str> {

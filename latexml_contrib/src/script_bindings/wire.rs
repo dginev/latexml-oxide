@@ -1488,10 +1488,7 @@ pub(super) fn keyval_define_from_map(
   let mut prefix = String::from("KV");
   let mut kind: Option<String> = None;
   let mut macroprefix: Option<String> = None;
-  // `choices` requires `Vec<&'static str>`; key definitions persist for the
-  // program lifetime, so leaking the split entries is acceptable (mirrors the
-  // prior `xkvview_sty`/`myxkeyval_sty` compiled bindings).
-  let mut choices: Vec<&'static str> = Vec::new();
+  let mut choices: Vec<String> = Vec::new();
   for (k, v) in opts {
     match k.as_str() {
       "prefix" => prefix = dynamic_to_string(v),
@@ -1499,10 +1496,7 @@ pub(super) fn keyval_define_from_map(
       "macroprefix" => macroprefix = Some(dynamic_to_string(v)),
       "choices" => {
         if let Some(arr) = v.try_cast::<rhai::Array>() {
-          choices = arr
-            .into_iter()
-            .map(|d| &*Box::leak(dynamic_to_string(d).into_boxed_str()))
-            .collect();
+          choices = arr.into_iter().map(dynamic_to_string).collect();
         }
       },
       _ => {},

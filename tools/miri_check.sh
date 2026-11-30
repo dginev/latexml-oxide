@@ -29,6 +29,7 @@
 set -euo pipefail
 
 export MIRIFLAGS="${MIRIFLAGS:-} -Zmiri-disable-isolation -Zmiri-ignore-leaks"
+# Miri ships with nightly only; the project builds on stable (rust-toolchain.toml), so a nightly is named here.
 TOOLCHAIN="${RUSTUP_TOOLCHAIN:-nightly}"
 locked_args=()
 if [ "${CARGO_LOCKED:-0}" = "1" ]; then

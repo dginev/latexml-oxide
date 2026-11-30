@@ -1,14 +1,26 @@
-# Floating nightly. The project requires nightly — latexml_core uses
-# #![feature(thread_local)] (see CLAUDE.md). CI and the tag-triggered release
-# resolve their toolchain through this file, so every leg tracks the same nightly.
+# Pinned stable (DG 2026-11-29, D-34): the project builds, tests, lints and documents on this exact stable Rust. A
+# floating `stable` would let each new release's clippy lints break CI every six weeks; the pin moves by a reviewed PR.
+# CI reads its stable toolchain from this file (CI.yml's `changes` job), and a release builds on it too
+# (`tools/check_rc_reuse.sh --resolve-stable <pin>` checks its dist manifest), recording it as `TOOLCHAIN=` in its
+# BUILD-INPUTS asset.
 #
-# History (issue #512): nightlies in the window (2026-07-27, 2026-08-04] regressed
-# fat-LTO rustc RSS to >200 GB and OOM-killed the `maxperf` release build. We pinned
-# to nightly-2026-07-27 (last good, 5.3 GB) to unblock the 0.7.5 release. The
-# regression is fixed upstream by nightly-2026-08-15 (67854e511): a cold fat-LTO
-# build peaks at 3.4-3.6 GB again (latexml_oxide maxperf 3.36 GB, ar5iv-editor-server
-# 3.57 GB) — so we float again. If a future nightly re-regresses fat-LTO RSS, pin to
-# the last good date here and reopen #512.
+# Bump (one PR): `tools/check_rc_reuse.sh --resolve-stable` prints the current stable; set `channel` to it and the
+# workspace `Cargo.toml`'s `rust-version` (the MSRV, `X.Y`) to match; then
+# `cargo clippy --workspace --all-targets -- -D warnings`, `RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps`
+# and `cargo nextest run --workspace` on it, and the same on nightly (`cargo +nightly nightly-clippy`,
+# `cargo +nightly nightly-test`); fix what a new lint flags in that PR (CI runs both toolchains on it).
+#
+# Two tools stay on nightly, each run with an explicit `+nightly`, never through this file:
+# - `cargo +nightly fmt`: rustfmt.toml sets unstable options (`imports_granularity`, `group_imports`, `fn_single_line`,
+#   …) that stable rustfmt ignores, so formatting on stable would rewrite the tree;
+# - miri (`tools/miri_check.sh`): miri ships with nightly only.
+#
+# History (issue #512): when the project floated nightly, nightlies in the window (2026-07-27, 2026-08-04] regressed
+# fat-LTO rustc RSS to >200 GB and OOM-killed the `maxperf` release build (fixed upstream by nightly-2026-08-15). If a
+# stable release regresses fat-LTO RSS, keep the last good version here and reopen #512.
 [toolchain]
-channel = "nightly"
-components = ["rustfmt", "clippy", "rust-src"]
+channel = "1.100.1"
+# No `rustfmt` here: formatting runs only as `cargo +nightly fmt` (above), so on a fresh toolchain install a plain
+# `cargo fmt` fails instead of reformatting the tree without rustfmt.toml's nightly-only options (rustup keeps a rustfmt it
+# installed earlier: `rustup component remove rustfmt --toolchain 1.100.1` removes it).
+components = ["clippy", "rust-src"]
