@@ -1,0 +1,17 @@
+% witness: synthetic (THMTOOLSSIBLING, REGTAILD review; census 2026-11-30 REACH5: 155 `\declaretheorem` counter-key users in
+%          ~60k papers, none names a counter undefined in TeX; the Warning fires only on 2105.04240's `numberlike=theo`, a
+%          COUNTERCHAIN-RESIDUAL case, and 2107.02579 is the Warning's own witness)
+% oracle:  pdflatex 101 errors (aliasctr `\@nocounterr`: "No counter '\relax ' defined"), "Theorem 1"
+% engines: rust main (OD83DESC0) = 0 errors, 1 warning (`No counter '\relax' defined`, thmtools_sty.rs ~:84-91); Perl 1 error,
+%          3 warnings
+% expect:  1 error (as aliasctr's `\@nocounterr`). The faithful fix waits on COUNTERCHAIN-RESIDUAL defining `theo`, or
+%          2107.02579 and 2105.04240 gain false Errors. Rows for the fix (written as `% row:` when it lands): errors 1
+% status:  RED (SYNC_STATUS v0.8.1 THMTOOLSSIBLING, a regression; held at RED by the main session 2026-11-30)
+% moves:   THMTOOLSSIBLING
+\documentclass{article}
+\usepackage{amsthm}
+\usepackage{thmtools}
+\declaretheorem[sibling=\relax]{theorem}
+\begin{document}
+\begin{theorem}Body.\end{theorem}
+\end{document}
