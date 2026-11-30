@@ -6439,7 +6439,15 @@ mod docs_tree {
             "line {n}: neither an entry start (`  - **`) nor a line indented by 4"
           ));
         }
-        let mut rest = line;
+        let mut in_code = false;
+        let prose: String = line
+          .chars()
+          .filter(|&c| {
+            in_code ^= c == '`';
+            !in_code && c != '`'
+          })
+          .collect();
+        let mut rest = prose.as_str();
         while let Some(at) = rest.find("](") {
           rest = &rest[at + 2..];
           if !(rest.starts_with("https://") || rest.starts_with("http://")) {
@@ -6483,8 +6491,13 @@ mod docs_tree {
         } else if let Some(group) = out.last_mut() {
           if want_count && !line.trim().is_empty() {
             want_count = false;
-            if (0..100_000).map(count_comment).any(|c| c == line) {
-              group.1 = line.split(' ').nth(1).and_then(|n| n.parse().ok());
+            let stated = line
+              .strip_prefix("<!-- ")
+              .and_then(|rest| rest.split(' ').next())
+              .and_then(|n| n.parse().ok())
+              .filter(|&n| count_comment(n) == line);
+            if stated.is_some() {
+              group.1 = stated;
               continue;
             }
           }
@@ -6492,6 +6505,21 @@ mod docs_tree {
         }
       }
       out
+    }
+
+    /// The entries of `## Changes` above its first `###`, which belong to no group.
+    fn ungrouped_entries(text: &str) -> usize {
+      let (mut above_groups, mut n) = (false, 0);
+      for line in text.lines() {
+        if let Some(heading) = line.strip_prefix("## ") {
+          above_groups = heading == "Changes";
+        } else if line.starts_with("### ") {
+          above_groups = false;
+        } else if above_groups && line.starts_with("  - **") {
+          n += 1;
+        }
+      }
+      n
     }
 
     /// `changes` with `entries` (newest first) as a new group `### heading` at the top of `## Changes`.
@@ -6558,7 +6586,8 @@ mod docs_tree {
           .to_string_lossy()
           .into_owned();
         if file.is_dir() || !is_entry_name(&name) {
-          problems.push(format!("{name}: not an entry file `YYYY-MM-DD-<branch>.md` (lowercase; no README, no directory)"));
+          problems.push(format!("{name}: not an entry file `YYYY-MM-DD-<slug>.md` (the branch name after its last `/`, lowercase, \
+             any other character as `-`; no README, no directory)"));
         } else {
           let text = std::fs::read_to_string(&file).expect("read an entry file");
           problems.extend(
@@ -6586,6 +6615,12 @@ mod docs_tree {
           .to_string_lossy()
           .into_owned();
         let text = std::fs::read_to_string(&file).expect("read a CHANGES file");
+        let ungrouped = ungrouped_entries(&text);
+        if ungrouped > 0 {
+          problems.push(format!(
+            "{name}: {ungrouped} entries above the first `###` of `## Changes`"
+          ));
+        }
         for (heading, stated, held) in groups(&text) {
           if !is_group_heading(&heading) {
             problems.push(format!(
@@ -6629,6 +6664,13 @@ mod docs_tree {
       assert!(fold(&folded, "0.9.0-rc1", &entries).is_err());
       assert!(entry_problems("  - **Fine.** [a](https://example.org) b\n    c.\n").is_empty());
       assert_eq!(entry_problems("- **Bad.** [a](../x.md)\n\n").len(), 4);
+      assert!(entry_problems("  - **Code.** `[a](../x.md)` is code.\n").is_empty());
+      assert_eq!(
+        ungrouped_entries(
+          "## Changes\n\n  - **Orphan.** x\n\n### 0.9.0-rc1\n<!-- 1 entry -->\n\n  - **A.** y\n"
+        ),
+        1
+      );
       assert!(is_entry_name("2026-11-29-changelog-fragments.md"));
       assert!(
         !is_entry_name("2026-11-29-Upper.md")
@@ -6653,6 +6695,7 @@ mod docs_tree {
       let root = repo_root();
       let mut files = entry_files(&root);
       files.reverse(); // newest first: the names start with their date
+      assert!(!files.is_empty(), "no entry files in {UNRELEASED}/ to fold");
       let entries: Vec<String> = files
         .iter()
         .map(|f| std::fs::read_to_string(f).expect("read an entry file"))

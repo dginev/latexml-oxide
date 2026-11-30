@@ -570,7 +570,8 @@ settings.
    tag.
 
    **Changelog entries.** A pull request never edits a `CHANGES_vX.Y.Z.md`: it adds its detailed entry as a new file,
-   `docs/release/unreleased/<YYYY-MM-DD>-<branch>.md` (the day it was written, the branch name in lowercase). No other
+   `docs/release/unreleased/<YYYY-MM-DD>-<slug>.md`: the day it was written, and the branch's slug — its name after the
+   last `/`, lowercased, any character outside `[a-z0-9._-]` written as `-` (`pk/PARANOIDIN` gives `paranoidin`). No other
    pull request touches that path, so any number of pull requests from the same base merge cleanly, in any order. The
    file holds the entry exactly as it will stand in the list — `  - **Title.** body`, continuation lines indented by 4,
    several entries separated by a blank line — with no heading and no relative link (the fold moves the text up a
@@ -589,7 +590,9 @@ settings.
    It writes them, newest first, as a counted `### X.Y.Z-rcN` group (`### X.Y.Z` at the promotion) at the top of
    `## Changes` in `docs/release/CHANGES_vX.Y.Z.md` — creating that file for a new version, which then gets its row in
    `docs/README.md` — and removes them, keeping `.gitkeep`; `LATEXML_FOLD_CHANGES=preview` with `--no-capture` prints
-   the group instead. Commit the result. `tools/check_rc_reuse.sh` accepts the promotion's deletions under
+   the group instead; entries of one day fold in reverse name order, and a run with no files refuses. The CHANGES file
+   is written before any entry file is removed: if the removal stops part-way, delete the folded files by hand (a
+   second run refuses, the group being there already). Commit the result. `tools/check_rc_reuse.sh` accepts the promotion's deletions under
    `docs/release/unreleased/`, so a fold there still reuses the release candidate's binaries.
 
    `tools/make_release.sh` slices this section (from `^## [X.Y.Z]` to the next

@@ -2,8 +2,8 @@
 
 The release summary is the `## [0.8.0]` section of [`CHANGELOG.md`](../../CHANGELOG.md). This file keeps every entry
 the release's pull requests wrote, with its guard tests and design references (`OXIDIZED_DESIGN_DIVERGENCES #N` is
-[`docs/parity/OXIDIZED_DESIGN_DIVERGENCES.md`](../parity/OXIDIZED_DESIGN_DIVERGENCES.md)). A fix that lands between
-the release candidates and 0.8.0 adds its entry to the current candidate's group at the top of the list below.
+[`docs/parity/OXIDIZED_DESIGN_DIVERGENCES.md`](../parity/OXIDIZED_DESIGN_DIVERGENCES.md)). A fix that landed between
+the release candidates and 0.8.0 added its entry to the current candidate's group at the top of the list below.
 
 ## The perfect-kernel campaign (2026-08-31 to 2026-11-13)
 
