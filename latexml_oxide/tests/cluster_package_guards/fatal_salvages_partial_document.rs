@@ -500,7 +500,7 @@ fn a_digestion_fatal_closes_each_unfinished_construct() {
     ),
     (
       // a caption's text is digested first for its list entry, which the HTML does not show: the salvage makes the
-      // printed caption from it, in its format, without the entry's number (DIGCAP)
+      // printed caption from it, in its format, without the entry's number (DIGCAP); a `\label` after it too (r2)
       "a caption: its list entry, then the caption made from it",
       include_str!(
         "../../../tools/perfect_kernel/repros/rhai-bindings/digest_fatal_in_a_caption.tex"
@@ -509,6 +509,17 @@ fn a_digestion_fatal_closes_each_unfinished_construct() {
       0,
       &[("figure", &[
         r#"<figure placement="h" xml:id="fig1"><p>X</p><toccaption><tag close=" ">1</tag>Cap </toccaption><caption><tag close=": ">Figure 1</tag>Cap </caption></figure>"#,
+      ])],
+    ),
+    (
+      "a caption before cleveref's \\label[type]: the caption made",
+      include_str!(
+        "../../../tools/perfect_kernel/repros/rhai-bindings/digest_fatal_in_a_caption_before_a_typed_label.tex"
+      ),
+      0,
+      0,
+      &[("table", &[
+        r#"<table placement="h" xml:id="tab1"><toccaption><tag close=" ">1</tag>Cap </toccaption><caption><tag close=": ">Table 1</tag>Cap </caption></table>"#,
       ])],
     ),
     (

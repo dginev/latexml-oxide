@@ -39,6 +39,18 @@ use crate::{
 /// The property of `\lx@toc@copy@caption`'s mark: the list entry is the caption's own text.
 pub const TOC_COPY_OF_CAPTION: &str = "lx@toc@copy@caption";
 
+/// A caption's text without the `\lx@label@type{…}\lx@caption@postlabel{…}` `\@caption@postlabel` put before it.
+fn without_postlabel(mut tokens: &[Token]) -> &[Token] {
+  for cs in [T_CS!("\\lx@label@type"), T_CS!("\\lx@caption@postlabel")] {
+    if tokens.first() == Some(&cs)
+      && let Some(end) = tokens_group_end(tokens, 1)
+    {
+      tokens = &tokens[end..];
+    }
+  }
+  tokens
+}
+
 /// Is there an expl3 layer for our expl3-syntax code to extend: the dump's, or the `expl3-code.tex` latex.ltx reads
 /// for it (latex.ltx:1147 `\input expl3.ltx`, expl3.ltx:70 `\input expl3-code.tex`; TL 2025), which `\ExplSyntaxOn`'s
 /// `expl3` autoload (tex.rs) raw-loads without a dump?
@@ -121,6 +133,9 @@ LoadDefinitions!({
       let mut tokens = vec![T_CS!("\\lx@toc@copy@caption"), T_CS!("\\lx@reread@copy")];
       tokens.extend(caption.unlist());
       Tokens::new(tokens)
+    } else if short.unlist_ref() == without_postlabel(caption.unlist_ref()) {
+      // (the caption's text, but the `\label` `\@caption@postlabel` put before it alone: read as is, marked, OD #1185)
+      Tokens::new(std::iter::once(T_CS!("\\lx@toc@copy@caption")).chain(short.unlist()).collect())
     } else {
       short
     }

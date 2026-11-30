@@ -8,7 +8,8 @@
 % engines: INT081AU (= INT081EP): 1 fatal error, E=1 ("<ltx:tag> isn't allowed in <ltx:p>"), <p>X 1Cap </p> (no figure);
 %   DIGFATALCLOSE: 1 fatal error, E=0, <figure><p>X</p><toccaption>1 Cap </toccaption></figure>;
 %   DIGFATALCLOSE fix 1: the same, and W=1 counting the hidden words ("A Fatal ended a caption in its list entry, which
-%   the HTML does not show: 1 word(s): 1Cap"); DIGCAP: 1 fatal error, E=0 W=0, the caption "Figure 1: Cap" after the entry
+%   the HTML does not show: 1 word(s): 1Cap"); DIGCAP: 1 fatal error, E=0 W=0, the caption "Figure 1: Cap" after the entry;
+%   DIGCAP r1: with the `\label` after it, W=1 and no caption (`\@caption@postlabel` put the label before the text only)
 % expect:  1 fatal error, E=0 W=0; <figure>…<caption><tag close=": ">Figure 1</tag>Cap </caption></figure>
 % status:  RED (DIGFATALCLOSE) -> GREEN (DIGCAP; guard fatal_salvages_partial_document::a_digestion_fatal_closes_each_unfinished_construct)
 \documentclass{article}
@@ -16,7 +17,7 @@
 \begin{document}
 First paragraph.
 
-\begin{figure}[h] \centering X \caption{Cap \lxmbf\ tail} \end{figure}
+\begin{figure}[h] \centering X \caption{Cap \lxmbf\ tail}\label{f:x} \end{figure}
 
 Second paragraph.
 \end{document}

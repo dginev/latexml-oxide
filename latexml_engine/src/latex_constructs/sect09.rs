@@ -473,7 +473,7 @@ pub(crate) fn load() -> Result<()> {
       );
       // (in the caption's font, its number's, not the one at the Fatal; one that fails too leaves the entry alone, its
       // words counted, and the lists it opened go)
-      let mark = box_lists_mark();
+      let (mark, depth) = (box_lists_mark(), get_frame_depth());
       begingroup();
       if let Ok(Some(font)) = tag.get_font() {
         assign_font(font, Some(Scope::Local));
@@ -485,6 +485,8 @@ pub(crate) fn load() -> Result<()> {
         Err(_) => {
           unwind_box_lists_to(mark);
           clear_token_stack();
+          // (and the groups it left open, its font's with them)
+          while get_frame_depth() > depth && pop_frame().is_ok() {}
         },
       }
     }
