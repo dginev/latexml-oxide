@@ -1,0 +1,100 @@
+% mechanism: latexml_package longtable_sty.rs `\lx@longtable@grab`: longtable's `\endfirsthead`/`\endhead`/`\endfoot`/
+%   `\endlastfoot` take every row and caption since the previous one (longtable.sty:520-557 `\LT@end@hd@ft`), but the
+%   grab took only the last caption; the one before it, set aside as a body caption, came out after the tabular
+%   (a hidden head's: a second "Table 2: Main"). The grab now takes every standing caption: a shown group keeps them
+%   all, in order, and replaces its part's (none clears it: an empty `\endlastfoot` after a "Cont next page"
+%   `\endfoot`), a later group of the same kind replacing an earlier one (`\setbox#1\box\z@`, longtable.sty:554);
+%   only `\endfirsthead` hides `\endhead` and only `\endlastfoot` hides `\endfoot`, such a group dropped whole, also
+%   when its part has none (after a captionless `\endfirsthead`, whose empty box page 1 prints, :239) (OD #1187).
+% witness: 0904.2362 (a firsthead's `\caption[…]{Discovery of Krypton isotopes}\\[0pt] \caption*{See page …}`);
+%          synthetic r01, r06, r07 (REV_LTBODYCAP); hidden.tex, lastfoot.tex (main session + Gemini, round 1);
+%          s04, s05 (REV_LTBODYCAP round 1: two `\endhead`, two `\endfoot`)
+% oracle:  pdflatex 0 errors: "Table 1: Alpha", "Beta note", A B, 1 2; "Table 2: Main", A B, 1 2; "Table 3: Third",
+%          A B, 1 2, "Body note", "Note one", "Note two"; A B, 1 2 (no caption); "Table 5: Fifth", A B, 1 2;
+%          "Table 6: Second head", C D, 1 2; "Table 7: Seventh", A B, 1 2, "Second foot"
+% engines: rust 722efd87714 = "Beta note" before the tabular and "Table 1: Alpha" after it; a second "Table 2: Main"
+%          after the second tabular; "Note one" before "Body note"; base INT081P = "Alpha", "Note one", "Body note"
+%          lost; Perl the same as base (read: longtable.sty.ltxml:101-121 grabs the last caption only); 597389d7d8e
+%          (and base) = "Table 4: Hidden cont" on the fourth table, "Cont next page" after the fifth; 2fe1eb089ec =
+%          the sixth table captionless with A B, the seventh with X Y and no "Second foot"; base = the sixth with A B,
+%          the seventh with X Y
+% expect:  each table's head captions in order before its tabular, the hidden "(continued)" head's two not shown,
+%          the body note then both foot notes after the third tabular; no caption on the fourth table; only
+%          "Table 5: Fifth" on the fifth; the second head's caption and rows on the sixth, the second foot alone
+%          after the seventh; 0 errors, 0 warnings
+% status:  RED (722efd87714; rows 7-8 597389d7d8e; rows 9-13 base, rows 12-13 2fe1eb089ec) -> GREEN (LTBODYCAP round 2)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<caption><tag close=": ">Table 1</tag>Alpha</caption> <toccaption><tag close=" ">1</tag>Alpha</toccaption> <caption>Beta note</caption> <tabular`
+% row:     count 1 `Main</caption>`
+% row:     lacks `continued`
+% row:     has `</tabular> <caption>Body note</caption> <caption>Note one</caption> <caption>Note two</caption> </table>`
+% row:     lacks `Hidden cont`
+% row:     lacks `Cont next page`
+% row:     has `<table inlist="lot" xml:id="S0.T3"> <tags> <tag>Table 3</tag> <tag role="refnum">3</tag> <tag role="typerefnum">Table 3</tag> </tags> <caption><tag close=": ">Table 3</tag>Third</caption> <toccaption><tag close=" ">3</tag>Third</toccaption> <tabular> <thead> <tr> <td align="center" thead="column">A</td> <td align="center" thead="column">B</td> </tr> </thead> <tbody> <tr> <td align="center">1</td> <td align="center">2</td> </tr> </tbody> </tabular> <caption>Body note</caption> <caption>Note one</caption> <caption>Note two</caption> </table>`
+% row:     has `<table inlist="lot" xml:id="S0.T4"> <tags> <tag>Table 4</tag> <tag role="refnum">4</tag> <tag role="typerefnum">Table 4</tag> </tags> <tabular> <thead> <tr> <td align="center" thead="column">A</td> <td align="center" thead="column">B</td> </tr> </thead> <tbody> <tr> <td align="center">1</td> <td align="center">2</td> </tr> </tbody> </tabular> </table>`
+% row:     has `<table inlist="lot" xml:id="S0.T5"> <tags> <tag>Table 5</tag> <tag role="refnum">5</tag> <tag role="typerefnum">Table 5</tag> </tags> <caption><tag close=": ">Table 5</tag>Fifth</caption> <toccaption><tag close=" ">5</tag>Fifth</toccaption> <tabular> <thead> <tr> <td align="center" thead="column">A</td> <td align="center" thead="column">B</td> </tr> </thead> <tbody> <tr> <td align="center">1</td> <td align="center">2</td> </tr> </tbody> </tabular> </table>`
+% row:     has `<table inlist="lot" xml:id="S0.T6"> <tags> <tag>Table 6</tag> <tag role="refnum">6</tag> <tag role="typerefnum">Table 6</tag> </tags> <caption><tag close=": ">Table 6</tag>Second head</caption> <toccaption><tag close=" ">6</tag>Second head</toccaption> <tabular> <thead> <tr> <td align="center" thead="column">C</td> <td align="center" thead="column">D</td> </tr> </thead> <tbody> <tr> <td align="center">1</td> <td align="center">2</td> </tr> </tbody> </tabular> </table>`
+% row:     has `<table inlist="lot" xml:id="S0.T7"> <tags> <tag>Table 7</tag> <tag role="refnum">7</tag> <tag role="typerefnum">Table 7</tag> </tags> <caption><tag close=": ">Table 7</tag>Seventh</caption> <toccaption><tag close=" ">7</tag>Seventh</toccaption> <tabular> <thead> <tr> <td align="center" thead="column">A</td> <td align="center" thead="column">B</td> </tr> </thead> <tbody> <tr> <td align="center">1</td> <td align="center">2</td> </tr> </tbody> </tabular> <caption>Second foot</caption> </table>`
+\documentclass{article}
+\usepackage{longtable}
+\begin{document}
+\begin{longtable}{cc}
+\caption{Alpha}\\
+\caption*{Beta note}\\
+A & B\\
+\endfirsthead
+\caption[]{Alpha (continued)}\\
+A & B\\
+\endhead
+1 & 2\\
+\end{longtable}
+\begin{longtable}{cc}
+\caption{Main}\\ A & B\\
+\endfirsthead
+\caption[]{Main}\\
+\caption*{(continued)}\\ A & B\\
+\endhead
+1 & 2\\
+\end{longtable}
+\begin{longtable}{cc}
+\caption{Third}\\ A & B\\
+\endfirsthead
+\caption*{Note one}\\
+\caption*{Note two}\\
+\endlastfoot
+1 & 2\\
+\caption*{Body note}\\
+\end{longtable}
+\begin{longtable}{cc}
+A & B\\
+\endfirsthead
+\caption[]{Hidden cont}\\ A & B\\
+\endhead
+1 & 2\\
+\end{longtable}
+\begin{longtable}{cc}
+\caption{Fifth}\\ A & B\\
+\endfirsthead
+\caption*{Cont next page}\\
+\endfoot
+\endlastfoot
+1 & 2\\
+\end{longtable}
+\begin{longtable}{cc}
+A & B\\
+\endhead
+\caption{Second head}\\ C & D\\
+\endhead
+1 & 2\\
+\end{longtable}
+\begin{longtable}{cc}
+\caption{Seventh}\\ A & B\\
+\endfirsthead
+X & Y\\
+\endfoot
+\caption*{Second foot}\\
+\endfoot
+1 & 2\\
+\end{longtable}
+\end{document}
