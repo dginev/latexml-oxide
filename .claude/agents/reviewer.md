@@ -49,7 +49,9 @@ Your review is the writer's next brief: make every finding something a fix round
   `add_next_sibling` are merged and one is freed; iterate snapshots.
 - The writer's pre-commit checklist (payload-writer.md, WISDOM #109) is answered line by line;
   a missing or hand-waved line is a finding. Spot-check its callers/siblings list with your own
-  `rg`, and run at least one of its probe rows yourself.
+  `rg`, and run at least one of its probe rows yourself. For a package or class construct,
+  check its user-layer table (checklist line 9) against the package's manual yourself: a
+  documented form the table omits is a finding.
 - File-system code: symlinks followed (`File::create` truncates its target), paths deleted
   that the code did not create, check-then-use races, unreadable/execute-only inputs. CI
   workflows: an `if:` with no status function below a job that can be skipped is skipped
