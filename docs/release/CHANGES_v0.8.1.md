@@ -12,13 +12,6 @@ and each release preparation folds those files in here as a counted `### 0.8.1-r
 ### Earlier entries
 <!-- 76 entries -->
 
-  - **`cargo install latexml` installs two binaries, `latexml_oxide` and `latexmlmath_oxide` (DG ruling D-36).**
-    0.8.0 also installed `genschema_oxide`, and its crates.io page listed `ab_audit`, `binding_audit` and
-    `cortex_worker` too (crates.io lists every `[[bin]]`, whatever its `required-features`). The four developer
-    binaries are now left out of the published package and install from a checkout with the new `extended-install`
-    feature (`test-utils` + `cortex`); `genschema_oxide` joins the audits behind `test-utils`, which the workspace's
-    tests and clippy keep enabling, so CI still builds it (rustdoc, like the audits', no longer covers it).
-
   - **A Rhai string-body macro may hold one brace of a pair.** `DefMacro("\\lb", "{")` ended the conversion with
     `Fatal:misdefined` (an unbalanced expansion); Perl checks the balance only of a macro whose body is already
     tokens (`Core/Definition/Expandable.pm`), and our own string-body `DefMacro!` never checked it, so a Rhai string
