@@ -10,8 +10,8 @@
 %   --css=<operator>/op.css (@import "op_part.css") outside every root;
 %   @SYS@ a system file outside every root that exists: /etc/hostname, or /etc/hosts where there is none (macOS)
 % expect:  Error:refused_file once each for @ABS@/secret.css, @REL@/secret.js and @SYS@ (@ABS@/missing.css, no file,
-%   is missing as unconfined: its Warning only), and for leak.css in the folder, no decoy text and no hostname in any
-%   output; local.css, op.css, op_part.css (and the archive's leak.css) copied
+%   is missing as unconfined: its Warning only), and for leak.css in the folder, no decoy text and no @SYS@ text in
+%   any output; local.css, op.css, op_part.css (and the archive's leak.css) copied
 % status:  GREEN
 \documentclass{article}
 \usepackage{latexml}
