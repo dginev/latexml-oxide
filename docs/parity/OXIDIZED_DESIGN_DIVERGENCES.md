@@ -1885,7 +1885,7 @@ argument, so authors leave `\Description{Complaint_Loss}` unescaped, 2502.07049)
 printed its markup as raw TeX (`\sysname{}`, 2403.09168; 2401.04997, 2304.01062, 2312.11013). Digested, an undefined
 command inside a description is an Error, as in Perl: 2607.21760's `\D1 … \D5` (a copy-paste slip) gives
 `Error:undefined:\D`, an `<ltx:ERROR>` in the block and the image's `aria-describedby` (probed). **Target (DG
-2026-11-15, post-cutoff code; SYNC row R line OD83):** acmart.cls:895 discards the argument, so pdflatex never meets that
+2026-11-15, post-cutoff code; LONG_TAIL.md line OD83):** acmart.cls:895 discards the argument, so pdflatex never meets that
 undefined command — keep digesting `\Description`, but report an error inside it as a Warning (KNOWN_PERL_ERRORS #66,
 point 2); today's code still raises the Error.
 
