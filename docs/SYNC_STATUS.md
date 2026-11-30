@@ -95,7 +95,7 @@ Rules that keep this file honest and mergeable:
 - **The BM Q&A rows** (QA01-QA93, `~/data/pk_agents/main/bruce_qa/ACTIONS.md`, which keeps each row's text and evidence; status and rank live here) are all catalogued: the open ones are the QA lines below (QA60 site 8 as SR4/SR5, QA27 within CSS, QA75's rest as QA75 and QA75M); their pre-merge work done (QA41 → RV1 and PSF1, QA46/QA47 → QA47A, QA60 site 2 → TP3, QA75's short look, the eight upstream patches QA08, QA35, QA36, QA39, QA50, QA56, QA62 and the Perl sides of QA30 and QA45 — submitted as QA80; QA92 awaits QA02's rest); not listed — 28 done (QA01, QA02, QA03, QA07, QA09, QA10, QA12, QA13, QA18, QA25, QA30, QA31, QA33, QA34, QA40, QA42, QA45, QA54, QA55, QA59, QA67, QA70, QA71, QA82, QA83, QA87, QA89, QA93) and 10 that need no work (QA04, QA16, QA21, QA38, QA49, QA65, QA68, QA72, QA74, QA78: confirmed or noted).
 - **Detail per row:** the batch reports in `~/data/pk_agents/main/agent_reports/`, the BM Q&A rows in the Q&A tracker, each deferred finding's `_red.tex` (`moves:` names its row), the moved SYNC rows' detail in [`perfect_kernel/OPEN_ROWS.md`](perfect_kernel/OPEN_ROWS.md) "Post-merge rows moved from SYNC_STATUS (SYNC3)" under the same id. DG's pragmatic bar (2026-11-12) still sorts new findings: regressions and high-frequency / high-impact gaps first, new edge cases into this list.
 
-  **The worklist — v0.8.1** (223 items, weight 502, on 2026-11-29 — ISSUE143 closed by the stable-Rust PR, FMTCACHE-WINPRUNE added; 223 / 500 at the split on 2026-11-28; DG's patch-release budget is ≈ 500 points with no separate cap on hard items, D-30). Row R (525 items; 1,102 points plus 84 for the 36 items weighted on 2026-11-28 = 1,186) was split in its own order: v0.8.1 keeps the carve-out classes — regressions (12 items, 27 points), silent losses (48, 107), user-reported issues (8, 18), ar5iv open issues (4, 14), and security, crash (the Fatal-salvage family included), performance and infrastructure items (114, 258) — and then row R's first 37 other items (76 points, through QA47R); the other 302 items (686 points) are the ranked [v0.8.2 worklist](#v082-worklist--ranked-untouched-until-v081-ships-dg-2026-11-28) below, untouched until v0.8.1 ships (the per-item classes: `~/data/pk_agents/main/agent_reports/ROWRSPLIT_class_2026-11-28.tsv`). Counted as the `  - ID` bullets from here to the `---` before the v0.8.2 heading, a trailing `; N` the weight; the arXiv long tail — items under 200 articles or synthetic-only — is in [`LONG_TAIL.md`](LONG_TAIL.md), v0.8.2+; residual rule (DG 2026-11-28): a review residual under ~200 articles or
+  **The worklist — v0.8.1** (224 items, weight 505, on 2026-11-29 — ISSUE143 closed by the stable-Rust PR; CHECKTIMEOUT-CLOCK (#1055), PGF259 (#1056) and RHAISTRBODY (#1057) done; FMTCACHE-WINPRUNE, INSERTXML-PREFIX, THEAPANEST, NODUMPPOSTWARN and CIMACNET added; 223 / 500 at the split on 2026-11-28; DG's patch-release budget is ≈ 500 points with no separate cap on hard items, D-30). Row R (525 items; 1,102 points plus 84 for the 36 items weighted on 2026-11-28 = 1,186) was split in its own order: v0.8.1 keeps the carve-out classes — regressions (12 items, 27 points), silent losses (48, 107), user-reported issues (8, 18), ar5iv open issues (4, 14), and security, crash (the Fatal-salvage family included), performance and infrastructure items (114, 258) — and then row R's first 37 other items (76 points, through QA47R); the other 302 items (686 points) are the ranked [v0.8.2 worklist](#v082-worklist--ranked-untouched-until-v081-ships-dg-2026-11-28) below, untouched until v0.8.1 ships (the per-item classes: `~/data/pk_agents/main/agent_reports/ROWRSPLIT_class_2026-11-28.tsv`). Counted as the `  - ID` bullets from here to the `---` before the v0.8.2 heading, a trailing `; N` the weight; the arXiv long tail — items under 200 articles or synthetic-only — is in [`LONG_TAIL.md`](LONG_TAIL.md), v0.8.2+; residual rule (DG 2026-11-28): a review residual under ~200 articles or
   synthetic-only goes straight to LONG_TAIL.md, while row R keeps at any reach ar5iv open issues, regressions, silent losses and
   approach-breakers, user issues, and security, crash, performance and infrastructure items — a new item of those classes (approach-breakers included) joins v0.8.1, any other the v0.8.2 list; id — task; weight — easy 1, medium 3, hard 5):
 
@@ -156,10 +156,7 @@ Rules that keep this file honest and mergeable:
     pdflatex prints 12/12; rc6 and Perl 11/11 (Perl `Package.pm:2286-2288`, `:2346`). Fix: an `\input` (not
     `\RequirePackage`/`\usepackage`) of a binding-extension file inside a package reads under the current catcodes and keeps the
     binding dispatch; take a reach census first. RED beside `perfect_kernel_batch61::input_from_a_package_keeps_the_catcodes`; 2
-  - RHAISTRBODY — a Rhai `DefMacro` whose string body is unbalanced (`"{"`) is a Fatal here; Perl checks the balance
-    only for a Tokens body (Expandable.pm:30-35); 1
   - OD83 — OD #83 (DG 2026-11-15): keep digesting acmart's `\Description`, but report an error inside it as a Warning (acmart.cls:895 discards the argument, so pdflatex never meets it; 2607.21760's `\D1 … \D5`; KNOWN_PERL_ERRORS #66 point 2) — post-cutoff; 1
-  - PGF259 — OD #259 (DG 2026-11-15): one rule, pgf's `\divide`, for every native division by zero — `pgfmath_divisor` (pgfmath_code_tex.rs:208) returns the dividend as `pgfmath_divide` (:235) does, not EPSILON — post-cutoff code + guard rows; 1
   - PGF1007 — OD #1007 (DG 2026-11-15): follow pgf — an unparseable expression raises pgf's "Unknown function" Error and computes 0; `calc_compat_expand` (pgfmath_code_tex.rs:2247) retired — post-cutoff, with an A/B sizing the papers that lose a value; 3
   - DEFER — label forms deferred too (DG 2026-11-15): typeset where printed through `defer_print` (stomach.rs:2778, :2828), one rule for every deferred form (index, glossary, bibitem, label); retires #748's `\ensuremath` retry and the 2026-10-02 option A (#418) — post-cutoff, MED, with an A/B (#778, #845 shapes); 3
   - NATBIB — #123 (DG 2026-11-15): faithful to pdflatex's decision boundary — the citation mode decided ONCE, as early as our stages allow, and recorded as metadata (an XML attribute or a processing instruction) where post-processing needs it; replaces the per-cite post-pass (crossref.rs:2182 `make_bibcite`) — post-cutoff code target; 3
@@ -565,11 +562,20 @@ Rules that keep this file honest and mergeable:
     (`dump_paths.rs:526-541`) — the directories are 0700, so only the same user can plant one; one read helper (`O_RDONLY|O_NOFOLLOW|
     O_NONBLOCK`, regular files only) covers them; (d) Windows: the default cache sits under the per-user `%TEMP%`, not `LOCALAPPDATA`
     (Gemini FMTCACHEKEY.2c), a gap only for a shared `LATEXML_FORMAT_CACHE`; 2
-  - FMTCACHE-WINPRUNE — Windows never prunes the format cache: `remove_cache` (`latexml_oxide/src/format_dumps.rs` ~:1010)
+  - FMTCACHE-WINPRUNE — Windows never prunes the format cache: `remove_cache` (`latexml_oxide/src/format_dumps.rs` ~:978)
     renames a stale cache directory into the trash while it holds that directory's `.lock` (and `.inuse`) open, and Windows will
-    not rename a directory a process has a file open in, so the rename fails and every cache stays. Found by the first full
-    Windows suite since #1043 (2026-11-29); the six pruning tests are `#[cfg_attr(not(unix), ignore = …)]` until it is fixed
-    (release the handles and re-check before the rename, or rename the lock file out first); 3
+    not rename a directory a process has a file open in, so the rename fails and every cache stays.
+    `a_cache_in_use_is_not_pruned` also assumes Unix: off Unix `same_file` is `path.is_file()` (~:843), which cannot tell a
+    moved `.inuse` from a new one, though if the rename fails (above) the test stops there first — a Windows run shows
+    which line fails. The six pruning tests are `#[cfg_attr(not(unix), ignore = …)]` until it is fixed. Options: rename
+    the lock file out first, or release the handles and re-check before the rename (that drops the lock across the
+    rename, so it needs its own race review); 3
+  - CIMACNET — (CIFILTER review, pre-existing) `.github/workflows/CI.yml` ~:86-88 and ~:912-913 call the `main`-push
+    macOS run the net that catches what a PR's narrow filter let through, "at most one merge late". It is not: the
+    workflow's `cancel-in-progress` group cancels a `main` run when the next merge lands, and the next run's path filter
+    diffs only that newer merge, so after a docs-only second merge (a `main` push runs macOS for any other change) the
+    first merge's macOS check waits for the daily `schedule` run. Fix: say so in both comments, or diff a `main` push
+    against the last commit whose macOS run completed; 1
   - DUMPTRIM (post-0.8.0, DG 2026-11-23) — embed one TeX Live year's formats instead of the 5-year window (2022–2026,
     `parity/DUMP_DESIGN.md` "Distribution"). An embedded format is used only with no TeX tree, or on a tree whose
     `latex.ltx` + `expl3-code.tex` (or `plain.tex`) match its `# source` stamps (DUMP_DESIGN "Tree match",
@@ -1123,17 +1129,13 @@ Rules that keep this file honest and mergeable:
     variable shifts `branches:u` with `instructions:u` (real branch-executing work, not counter skid); not mimalloc's
     purge; the swing is in latexml_oxide/libc. Recipe: `setarch -R`, two env sizes on opposite plateaus,
     `perf record -e branches:u` + `perf diff` by symbol on a `--profile bench` build; 3
-  - CHECKTIMEOUT-CLOCK — `stomach::check_timeout` (stomach.rs ~:496) calls `conversion_deadline_passed()` →
-    `Instant::now()` (`__vdso_clock_gettime`) on every call, 1.26 % of instructions on pst-calendar-doc (Gemini Neon,
-    `perf record`); as in 0.8.0. A blanket 1024-call gate is wrong: `render_workers.rs:598, 686` and `post.rs:607, 1179, 1740`
-    poll `check_timeout()` at 10 Hz or once per page (Gemini CHECKTIMEOUT.1, verified). Design: a watchdog-maintained coarse
-    clock (`AtomicU64`, updated by `Watchdog::run`'s 100 ms tick) read with one Relaxed load while a watchdog runs, the exact
-    `deadline_passed` only once it reads past the deadline (keeps `off_the_clock`); with no watchdog the tick-gated
-    `Instant::now()` plus an ungated `check_timeout_now()` at the five cold sites; no new `unsafe`; closes on an
-    `instructions:u` drop, byte-identical A/B and a 10 Hz render-worker stop guard; 1
   - INSERTXML-QNAME — (issue 1034's review, pre-existing) `Document::append_tree` copies an inserted element's attributes by local
     name: `xml:lang` is dropped and `xlink:href` becomes `href`; Perl keys them by `getNodeQName` (Document.pm:2108). Repro
     `rhai-bindings/insertxml_copies_attributes_by_qname_red.tex` (lands with PR #1041); 1
+  - INSERTXML-PREFIX — (issue 1034's review, pre-existing) an `insertXML` chunk whose element has a prefixed namespace
+    (`<h:span xmlns:h="http://www.w3.org/1999/xhtml">`) gives `Error:malformed`, the element lands in `example.com/namespace1` and
+    its attributes are lost: `model.rs` ~:781 `get_foreign_node_qname` maps only a default namespace, where Perl's `getNodeQName`
+    maps by URI. Fix with INSERTXML-QNAME (one qname rule for elements and attributes); 3
   - INSERTXML-BLOCK — a block chunk (`<ltx:p>`) inserted by `insertXML` at a text point nests a `p` inside a `p`, schema-invalid with
     no diagnostic; Perl nests it the same way, also silently (issue 1034's re-review probe, `scratch_rev1034/r1/`). The words are kept;
     a Warning naming the invalid nesting is the fix; 1
@@ -1179,12 +1181,20 @@ Rules that keep this file honest and mergeable:
     (:16532-16547) that `\tabbing` never rebinds, but `tabbing_bindings` rebinds them, overriding an author's redefinition
     (`\renewcommand\kill{K}` loses "a b K" silently); 30k census: one `\kill` redefinition, none with tabbing; needs a saved kernel
     copy to compare against; RED repro lands with TABBINGA; 1
+  - THEAPANEST — (THEAPA review; row R: a regression the THEAPA change introduced, reach likely 0) a `\cite` inside the post-note of
+    `\citeA`/`\citeyear`/`\citeyearR` prints its keys with "," where pdflatex prints "; ": `theapa_sty.rs` `commas()` digests the
+    note inside its comma group (~:28-41, :103-105). Fix: the parenthetical forms set ";" in their own group; probe
+    `scratch_revtheapa1/p/nest.tex`; 1
+  - NODUMPPOSTWARN — (test portability, found 2026-11-29) without `LATEXML_DUMP_DIR` and the gates' TeX Live env,
+    `perfect_kernel_batch56::biber_bib_percent_comments_keep_the_entry` fails: its post step (`--whatsin=xml`) warns
+    `Binding-load re-entrance for 'LaTeX.pool'`; it passes with TL 2025 and the prebuilt dumps. Decide whether the no-dump path
+    really re-enters LaTeX.pool (a defect) or the test needs the dump env (skip it visibly otherwise); 1
 
 ---
 
 ## v0.8.2 worklist — ranked, untouched until v0.8.1 ships (DG 2026-11-28)
 
-The row R items outside v0.8.1's ≈ 500-point budget, in row R's order (D-30): every item that is not a regression, a silent loss, a user-reported issue, an ar5iv open issue or a security, crash, performance or infrastructure item, after row R's first 37 such items (through QA47R). Counted like row R (302 items, weight 686, 0 without a weight); it becomes row R when v0.8.1 ships. A new finding of those classes, or an approach-breaker, joins v0.8.1; any other lands here.
+The row R items outside v0.8.1's ≈ 500-point budget, in row R's order (D-30): every item that is not a regression, a silent loss, a user-reported issue, an ar5iv open issue or a security, crash, performance or infrastructure item, after row R's first 37 such items (through QA47R). Counted like row R (309 items, weight 696, 0 without a weight); it becomes row R when v0.8.1 ships. A new finding of those classes, or an approach-breaker, joins v0.8.1; any other lands here.
 
   - QA61 — Unknown classes' title-page stores as frontmatter items — DG 2026-11-15: **D1, a labelled pubnote** (`<ltx:pubnote name="Course: ">MATH 410</ltx:pubnote>`, the centred body line removed; title/author stores under other names kept out of pubnotes — SelfArx `\PaperTitle`, smj, Epigenetics, ametsocV6.1 `\authors`; glued labels, fundam's DOI before `\publyear`, 2006.07415; HTML visibility through PNOTEA's titleless head block, #881); the batch in flight (study `agent_reports/report_QA61D.md`, 58 of 2,929 raw-class papers, ≈5.4k arXiv); 3
   - QA76 — the upstream-issues survey's post-merge rows (done 2026-11-14: `agent_reports/report_QA76.tsv`, repros `scratch_QA76/min/`; 314 open, 60 run: 45 fixed in oxide (7 only under raw loading), 12 same as Perl, 1 oxide-worse; #2263 llncs keywords and #711 apacite `\fullcite` are QA76A, PR #871 merged): upstream #2714 `\ExplSyntaxOn` across `\begin{document}` — sect02.rs:356-368 forces `\ExplSyntaxOff` at `\begin{document}` where latex.ltx:18364-18378 restores per file (E=7 vs Perl/pdflatex 0; 0 of 442 census users; RED `m2714a.tex`); #2797 `\cellcolor` in a nested tabular colours the outer cell (≤64k); #2417 listings `morestring=[b]` `\lstinline!B!` prints "BB" (invented, ≤12k); #2674 thmtools `sharenumber=`+`numberlike=` (≈230); #2084 combelow raw (≈1k); #2371 siunitx `\micro` invisible times (cosmetic); #2096 amsart `\thanks` → acknowledgements (markup); #1763 block content in `\marginpar`; 3
@@ -2064,6 +2074,31 @@ The row R items outside v0.8.1's ≈ 500-point budget, in row R's order (D-30): 
     binding loads (acmart.cls v2.14:673 `\RequirePackage{cleveref}`) loses it, since the binding wins over the copy
     (FIDELITY_CHARTER:283-288): `\Cref` undefined, 57 Errors (Perl 94, the same cause), pdflatex clean; recommendation: honour a
     copy's extra `\RequirePackage` lines as part of the copy-routing design (COPYTHENREAL), not per class; 3
+  - THEAPAAND — (THEAPA review; Gemini THEAPA.1, verified by the writer) theapa/apacite textual citations (`\citeA`, `\citeS`,
+    `\citeauthor`) print the bibliography label's "&" where pdflatex prints "and" (theapa.sty:259/305/347 `\def\BBA{\BBAB}`): the
+    author label is built once, in the bibliography. Options: (a) a textual-author variant on the entry, (b) re-read it at the
+    citation; OD #1182 records it; 3
+  - CITEWIDTH — (THEAPA review) the class name of `\lx@@cite[citep]` seems to count toward a box's estimated width: 2304.11127's
+    `\resizebox` scale moves 0.7175 → 0.7241 when `citep` becomes `cite` (5.56pt, one cmr10 "p"); 1
+  - INSERTXML-CLONE — (issue 1034's review, suspected) `append_clone` (`document.rs` ~:7480) re-creates an element through
+    `open_element_internal`, so a clone of an `insertXML` chunk (the math main-fork XMText clone, `base_xmath.rs` ~:1777; XMRef/
+    XMDual copies) drops the empty attributes the original keeps; route it through `set_copied_attribute`; 1
+  - CLITIMEOUTGRACE — (CHECKTIMEOUT review; DG D-32 shipped the timing dependence documented) the `latexml_oxide` CLI arms its
+    watchdog (`latexml_oxide.rs` ~:1240) before archive unpacking and engine startup and sets the cooperative deadline after them
+    (~:1556), so its timeout ends in the graceful `Fatal:Timeout:Convert` (exit 1) only when startup took under about a 100 ms poll,
+    else in the watchdog's exit 124. Fix: record the arm instant and pass it to the cooperative deadline; the exit code a caller
+    sees changes (DG call). Also: the graceful path writes an XML holding only the declaration, the text before the loop lost; 2
+  - RHAISTRBODY-NOPACK — (RHAISTRBODY review, pre-existing) `expandable.rs` ~:808 couples the balance check to
+    `nopack_parameters`, so a Tokens body given `nopackParameters` explicitly skips the Fatal Perl still raises
+    (Expandable.pm:33-35); 1
+  - RHAIDEFMACROTOKENS — (Rhai API gap) `DefMacro("\\x", Tokens([...]))` is "Function not found: DefMacro (string, Tokens)", where
+    Perl's `DefMacro` takes a Tokens body (Package.pm) and our `DefMacroI` does; add the overload (one name, one meaning across
+    Perl, the Rust macro and Rhai); 1
+  - PGFTAN90 — (PGF259 review, pre-existing) pgf's `tan` is sin × `reciprocal`(cos) (pgfmathfunctions.trigonometric.code.tex:188-200),
+    so pdflatex prints tan(90) = 1.0, after `! Package PGF Math Error: … 1/0.0` and `! Arithmetic overflow` (pgf 3.1.11a);
+    ours uses f64 `tan` and clamps to 16383.99998 with `Error:pgfmath:overflow`. Fix (keeping an Error):
+    `pgfmath_divide(sin, cos)`, after checking byte identity on pgfplots papers (f64 `tan` and sin/cos may differ in the last
+    digit); census first; 1
 
 ---
 

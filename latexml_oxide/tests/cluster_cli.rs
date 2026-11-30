@@ -6392,4 +6392,362 @@ mod docs_tree {
       missing.join("\n")
     );
   }
+
+  /// The changelog: a pull request adds its entry as a new file in `docs/release/unreleased/`, a path no other pull
+  /// request touches, so entries written from the same base merge in any order; the release preparation folds them into
+  /// `CHANGES_vX.Y.Z.md` as a counted `### X.Y.Z-rcN` group (`docs/release/RELEASING.md` step 2).
+  mod changelog {
+    use std::path::{Path, PathBuf};
+
+    use super::repo_root;
+
+    const UNRELEASED: &str = "docs/release/unreleased";
+
+    /// `YYYY-MM-DD-<slug>.md`, the slug (the branch name after its last `/`) lowercase `[a-z0-9._-]`.
+    fn is_entry_name(name: &str) -> bool {
+      let Some(stem) = name.strip_suffix(".md") else {
+        return false;
+      };
+      let Some((date, branch)) = stem.split_at_checked(11) else {
+        return false;
+      };
+      date.bytes().enumerate().all(|(i, b)| match i {
+        4 | 7 | 10 => b == b'-',
+        _ => b.is_ascii_digit(),
+      }) && !branch.is_empty()
+        && branch
+          .bytes()
+          .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b"._-".contains(&b))
+    }
+
+    /// What keeps an entry file's text from standing as it is in a CHANGES list.
+    fn entry_problems(text: &str) -> Vec<String> {
+      let mut out = Vec::new();
+      if !text.starts_with("  - **") {
+        out.push("does not start with an entry, `  - **Title.** …`".to_string());
+      }
+      if !text.ends_with('\n') || text.ends_with("\n\n") {
+        out.push("does not end with exactly one newline".to_string());
+      }
+      // Code spans may wrap across lines: strip them over the whole text, keeping every newline.
+      let mut in_code = false;
+      let prose: String = text
+        .chars()
+        .filter(|&c| {
+          in_code ^= c == '`';
+          c == '\n' || (!in_code && c != '`')
+        })
+        .collect();
+      // An unmatched backtick is literal (CommonMark), so then nothing is code.
+      let prose = if in_code { text.to_string() } else { prose };
+      for (i, (line, prose_line)) in text.lines().zip(prose.lines()).enumerate() {
+        let n = i + 1;
+        if line.contains('\t') {
+          out.push(format!("line {n}: a tab"));
+        }
+        if !(line.is_empty() || line.starts_with("  - **") || line.starts_with("    ")) {
+          out.push(format!(
+            "line {n}: neither an entry start (`  - **`) nor a line indented by 4"
+          ));
+        }
+        let mut rest = prose_line;
+        while let Some(at) = rest.find("](") {
+          rest = &rest[at + 2..];
+          if !(rest.starts_with("https://") || rest.starts_with("http://")) {
+            out.push(format!(
+              "line {n}: a relative link (the fold moves the text up a directory; link by URL)"
+            ));
+          }
+        }
+      }
+      out
+    }
+
+    /// `X.Y.Z`, `X.Y.Z-rcN` or `Earlier entries`.
+    fn is_group_heading(heading: &str) -> bool {
+      let digits = |s: &str| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit());
+      let (version, rc) = match heading.split_once("-rc") {
+        Some((version, n)) => (version, Some(n)),
+        None => (heading, None),
+      };
+      heading == "Earlier entries"
+        || (version.split('.').count() == 3
+          && version.split('.').all(digits)
+          && rc.is_none_or(digits))
+    }
+
+    fn count_comment(n: usize) -> String {
+      format!("<!-- {n} {} -->", if n == 1 { "entry" } else { "entries" })
+    }
+
+    /// The groups of a CHANGES file's `## Changes` section: heading, the count its comment states, the entries it holds.
+    fn groups(text: &str) -> Vec<(String, Option<usize>, usize)> {
+      let mut out: Vec<(String, Option<usize>, usize)> = Vec::new();
+      let (mut in_changes, mut want_count) = (false, false);
+      for line in text.lines() {
+        if let Some(heading) = line.strip_prefix("## ") {
+          in_changes = heading == "Changes";
+        } else if !in_changes {
+        } else if let Some(heading) = line.strip_prefix("### ") {
+          out.push((heading.to_string(), None, 0));
+          want_count = true;
+        } else if let Some(group) = out.last_mut() {
+          if want_count && !line.trim().is_empty() {
+            want_count = false;
+            let stated = line
+              .strip_prefix("<!-- ")
+              .and_then(|rest| rest.split(' ').next())
+              .and_then(|n| n.parse().ok())
+              .filter(|&n| count_comment(n) == line);
+            if stated.is_some() {
+              group.1 = stated;
+              continue;
+            }
+          }
+          group.2 += usize::from(line.starts_with("  - **"));
+        }
+      }
+      out
+    }
+
+    /// The entries of `## Changes` above its first `###`, which belong to no group.
+    fn ungrouped_entries(text: &str) -> usize {
+      let (mut above_groups, mut n) = (false, 0);
+      for line in text.lines() {
+        if let Some(heading) = line.strip_prefix("## ") {
+          above_groups = heading == "Changes";
+        } else if line.starts_with("### ") {
+          above_groups = false;
+        } else if above_groups && line.starts_with("  - **") {
+          n += 1;
+        }
+      }
+      n
+    }
+
+    /// `changes` with `entries` (newest first) as a new group `### heading` at the top of `## Changes`.
+    fn fold(changes: &str, heading: &str, entries: &[String]) -> Result<String, String> {
+      if groups(changes).iter().any(|(h, ..)| h == heading) {
+        return Err(format!("`### {heading}` exists already"));
+      }
+      let at = changes
+        .find("\n## Changes\n")
+        .ok_or("no `## Changes` section")?
+        + "\n## Changes\n".len();
+      let body = entries
+        .iter()
+        .map(|e| e.trim_end_matches('\n'))
+        .collect::<Vec<_>>()
+        .join("\n\n");
+      let count = count_comment(body.lines().filter(|l| l.starts_with("  - **")).count());
+      Ok(format!(
+        "{}\n### {heading}\n{count}\n\n{body}\n{}",
+        &changes[..at],
+        &changes[at..]
+      ))
+    }
+
+    fn entry_files(root: &Path) -> Vec<PathBuf> {
+      let mut files: Vec<PathBuf> = std::fs::read_dir(root.join(UNRELEASED))
+        .expect("read docs/release/unreleased")
+        .flatten()
+        .map(|e| e.path())
+        .filter(|p| p.file_name().is_some_and(|n| n != ".gitkeep"))
+        .collect();
+      files.sort();
+      files
+    }
+
+    fn changes_files(root: &Path) -> Vec<PathBuf> {
+      let mut files: Vec<PathBuf> = std::fs::read_dir(root.join("docs/release"))
+        .expect("read docs/release")
+        .flatten()
+        .map(|e| e.path())
+        .filter(|p| {
+          p.file_name()
+            .and_then(|n| n.to_str())
+            .is_some_and(|n| n.starts_with("CHANGES_v") && n.ends_with(".md"))
+        })
+        .collect();
+      files.sort();
+      files
+    }
+
+    #[test]
+    fn unreleased_entries_are_well_formed() {
+      let root = repo_root();
+      let mut problems = Vec::new();
+      if !root.join(UNRELEASED).join(".gitkeep").is_file() {
+        problems.push(
+          ".gitkeep is missing (an emptied directory leaves git, and its links break)".to_string(),
+        );
+      }
+      for file in entry_files(&root) {
+        let name = file
+          .file_name()
+          .unwrap_or_default()
+          .to_string_lossy()
+          .into_owned();
+        if file.is_dir() || !is_entry_name(&name) {
+          problems.push(format!("{name}: not an entry file `YYYY-MM-DD-<slug>.md` (the branch name after its last `/`, lowercase, \
+             any other character as `-`; no README, no directory)"));
+        } else {
+          let text = std::fs::read_to_string(&file).expect("read an entry file");
+          problems.extend(
+            entry_problems(&text)
+              .into_iter()
+              .map(|p| format!("{name}: {p}")),
+          );
+        }
+      }
+      assert!(
+        problems.is_empty(),
+        "{UNRELEASED}/ (docs/release/RELEASING.md step 2):\n{}",
+        problems.join("\n")
+      );
+    }
+
+    #[test]
+    fn each_changes_group_states_its_entry_count() {
+      let root = repo_root();
+      let mut problems = Vec::new();
+      for file in changes_files(&root) {
+        let name = file
+          .file_name()
+          .unwrap_or_default()
+          .to_string_lossy()
+          .into_owned();
+        let text = std::fs::read_to_string(&file).expect("read a CHANGES file");
+        let ungrouped = ungrouped_entries(&text);
+        if ungrouped > 0 {
+          problems.push(format!(
+            "{name}: {ungrouped} {} above the first `###` of `## Changes`",
+            if ungrouped == 1 { "entry" } else { "entries" }
+          ));
+        }
+        for (heading, stated, held) in groups(&text) {
+          if !is_group_heading(&heading) {
+            problems.push(format!(
+              "{name}: `### {heading}` is not `X.Y.Z`, `X.Y.Z-rcN` or `Earlier entries`"
+            ));
+          }
+          if stated != Some(held) {
+            problems.push(format!(
+              "{name}: `### {heading}` holds {held} entries; its next line should be `{}`",
+              count_comment(held)
+            ));
+          }
+        }
+      }
+      assert!(
+        problems.is_empty(),
+        "a pull request adds its entry as a new file in {UNRELEASED}/, not to a CHANGES file; the release preparation \
+         folds the files in (docs/release/RELEASING.md step 2):\n{}",
+        problems.join("\n")
+      );
+    }
+
+    #[test]
+    fn the_fold_adds_a_counted_group_above_the_others() {
+      let changes =
+        "# T\n\n## Changes\n\n### Earlier entries\n<!-- 1 entry -->\n\n  - **Old.** Body.\n";
+      let entries = [
+        "  - **Newer.** One\n    two.\n".to_string(),
+        "  - **Older.** Three.\n\n  - **Also.** Four.\n".to_string(),
+      ];
+      let folded = fold(changes, "0.9.0-rc1", &entries).expect("fold");
+      assert_eq!(
+        folded,
+        "# T\n\n## Changes\n\n### 0.9.0-rc1\n<!-- 3 entries -->\n\n  - **Newer.** One\n    two.\n\n  - **Older.** \
+         Three.\n\n  - **Also.** Four.\n\n### Earlier entries\n<!-- 1 entry -->\n\n  - **Old.** Body.\n"
+      );
+      assert_eq!(groups(&folded), [
+        ("0.9.0-rc1".to_string(), Some(3), 3),
+        ("Earlier entries".to_string(), Some(1), 1)
+      ]);
+      assert!(fold(&folded, "0.9.0-rc1", &entries).is_err());
+      assert!(entry_problems("  - **Fine.** [a](https://example.org) b\n    c.\n").is_empty());
+      assert_eq!(entry_problems("- **Bad.** [a](../x.md)\n\n").len(), 4);
+      assert!(entry_problems("  - **Code.** `[a](../x.md)` is code.\n").is_empty());
+      assert_eq!(
+        entry_problems("  - **Wrap.** see `foo\n    bar` and [a](../x.md)\n").len(),
+        1
+      );
+      assert_eq!(
+        entry_problems("  - **Tick.** a ` tick then [a](../x.md)\n").len(),
+        1
+      );
+      assert!(is_entry_name("2026-11-29-_x.md"));
+      assert_eq!(
+        ungrouped_entries(
+          "## Changes\n\n  - **Orphan.** x\n\n### 0.9.0-rc1\n<!-- 1 entry -->\n\n  - **A.** y\n"
+        ),
+        1
+      );
+      assert!(is_entry_name("2026-11-29-changelog-fragments.md"));
+      assert!(
+        !is_entry_name("2026-11-29-Upper.md")
+          && !is_entry_name("README.md")
+          && !is_entry_name("2026-11-29-.md")
+      );
+      assert!(
+        is_group_heading("0.8.1-rc2")
+          && is_group_heading("0.8.1")
+          && !is_group_heading("Unreleased")
+      );
+    }
+
+    /// The release fold, run by hand (`RELEASING.md` step 2): `LATEXML_FOLD_CHANGES=X.Y.Z-rcN cargo nextest run -p
+    /// latexml --test cluster_cli --run-ignored only -E 'test(=docs_tree::changelog::fold_unreleased_entries)'` writes
+    /// the group and removes the files (`=preview` with `--no-capture` prints it instead); then commit `docs/`.
+    #[test]
+    #[ignore = "the release fold: run by hand with LATEXML_FOLD_CHANGES"]
+    fn fold_unreleased_entries() {
+      let heading = std::env::var("LATEXML_FOLD_CHANGES")
+        .expect("set LATEXML_FOLD_CHANGES=X.Y.Z-rcN, X.Y.Z or preview");
+      let root = repo_root();
+      let mut files = entry_files(&root);
+      files.reverse(); // newest first: the names start with their date
+      assert!(!files.is_empty(), "no entry files in {UNRELEASED}/ to fold");
+      let entries: Vec<String> = files
+        .iter()
+        .map(|f| std::fs::read_to_string(f).expect("read an entry file"))
+        .collect();
+      for (file, text) in files.iter().zip(&entries) {
+        let problems = entry_problems(text);
+        assert!(problems.is_empty(), "{}: {problems:?}", file.display());
+      }
+      if heading == "preview" {
+        println!(
+          "{}",
+          fold("\n## Changes\n", "X.Y.Z-rcN", &entries).expect("fold")
+        );
+        return;
+      }
+      assert!(
+        is_group_heading(&heading) && heading != "Earlier entries",
+        "not X.Y.Z-rcN or X.Y.Z: {heading}"
+      );
+      let version = heading.split("-rc").next().unwrap_or(&heading);
+      let path = root.join(format!("docs/release/CHANGES_v{version}.md"));
+      let current = std::fs::read_to_string(&path).unwrap_or_else(|_| {
+        format!(
+          "# latexml-oxide {version}: the full list of changes\n\nThe release summary is the `## [{version}]` section of \
+           [`CHANGELOG.md`](../../CHANGELOG.md). This file keeps every entry the release's pull requests wrote; a pull \
+           request adds its entry as a new file in [`unreleased/`](unreleased/), and the release preparation folds \
+           those files in here (`RELEASING.md` step 2).\n\n## Changes\n"
+        )
+      });
+      std::fs::write(&path, fold(&current, &heading, &entries).expect("fold"))
+        .expect("write the CHANGES file");
+      for file in &files {
+        std::fs::remove_file(file).expect("remove a folded entry file");
+      }
+      println!(
+        "folded {} entry files into {} as `### {heading}`",
+        files.len(),
+        path.display()
+      );
+    }
+  }
 }
