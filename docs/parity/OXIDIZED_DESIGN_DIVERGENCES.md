@@ -20915,6 +20915,7 @@ a_given_mark_on_no_name_keeps_the_creators}`, `perfect_kernel_batchfmmarks::a_ma
 (S1, S2), a_note_between_two_names_is_the_name_befores}`; the unit tests
 `resolver::mark_ledger::tests::{a_piece_between_two_names_is_the_name_befores,
 the_edge_proof_gives_the_pieces_between_two_names_to_the_name_after, a_key_the_name_before_carries_goes_to_the_next_name}`.
+
 ---
 
 ### 1058. A footnote mark answers its note by the number it shows, never by its glyph alone (DG 2026-11-16, MARKKEY)
