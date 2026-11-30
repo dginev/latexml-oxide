@@ -16,6 +16,15 @@ top of its group.
     feature (`test-utils` + `cortex`); `genschema_oxide` joins the audits behind `test-utils`, which the workspace's
     tests and clippy keep enabling, so CI still builds it (rustdoc, like the audits', no longer covers it).
 
+  - **pgfmath's `reciprocal`, `sec`, `cosec` and `cot` divide by zero as pgf does.** A zero divisor gave the
+    port's epsilon quotient (clamped to 16383.99998); pgf divides with TeX's `\divide`, which leaves the
+    dividend, so `reciprocal(0)`, `cosec(0)` and `cot(0)` are 1, as pdflatex prints them, with the zero-divisor
+    Warning `divide` already gave. A divisor counts as zero when it rounds to 0 sp, as pgf's length divisor does,
+    so `5/0.000001` is 5.0, `mod(5,0.000001)` is 5.0, `sec(90)` is 1.0 and `cot(180)` is -1.0, where each clamped
+    to 16383.99998 with an `Error:pgfmath:overflow` (`mod`: about 0) before; under the fpu library, which divides
+    floats, only 0 is zero. OXIDIZED_DESIGN_DIVERGENCES #259; guard
+    `perfect_kernel_batch56::pgfmath_division_by_zero_returns_the_dividend`.
+
   - **latexml-oxide builds on stable Rust; nightly stays supported (issue 143, DG ruling D-34).** `rust-toolchain.toml`
     pins an exact stable (1.100.1; a PR running both toolchains bumps it), and `cargo install latexml` needs no `+nightly`. The engine's per-thread roots are `thread_local!`
     slots holding a leaked value (`thread_root!`, `thread_static!`), so nothing drops at thread exit, as with the
