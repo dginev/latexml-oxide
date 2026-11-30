@@ -6,6 +6,10 @@
 % expect:  0 errors, 0 warnings; the reference prints "doi: 10.1145/12345"
 % status:  RED (68a r1) -> GREEN (68a r2)
 % preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<bibblock> A. Author. Title. doi: 10.1145/12345. </bibblock>`
+% row:     count 0 `role="doi"`
 \begin{filecontents*}[overwrite]{aamas.cls}
 \ProvidesClass{aamas}[2021/02/03 v1.78 cut]
 \LoadClassWithOptions{acmart}

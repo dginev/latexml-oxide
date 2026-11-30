@@ -12712,7 +12712,7 @@ load (`\edef` of the current meanings), so a paper or package that calls it (psc
 punctuation. `\switcht@deutsch`/`\switcht@francais` give the class's German and French names (:121-197) in the same
 forms (`\keywordname` without the colon, `\abstractname`/`\ackname` without the run-in period). Taking the class's
 names at load would be a separate change to every llncs paper's headings (not made). Repro
-class-bindings/llncs_class_internals; guard `perfect_kernel_batch68a::llncs_class_internals`.
+class-bindings/llncs_class_internals; guard row `class-bindings/llncs_class_internals.tex` (`guard_rows`).
 
 ### 614. llncs's `\@spothm` alias counter is emulated, not aliascnt's; the paper's copy picks the version
 

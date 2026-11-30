@@ -12,6 +12,11 @@
 % expect:  0 errors, 0 warnings; the conference parts and the received history printed, the title font sized
 % status:  RED (67int6) -> GREEN (68a)
 % preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<pubnote role="conference">The Conference; August 2026; Toronto, Canada</pubnote>`
+% row:     has `<p xml:id="p1.1">Date August 2026; short KDD ’26; venue Toronto, Canada. History: Received 20 February 2007; revised 12 March 2009. Sub: Sub. <text font="sansserif bold" fontsize="298%" xml:id="p1.1.1">Big title</text> <text fontsize="173%" xml:id="p1.1.2">Au</text> <text fontsize="120%" xml:id="p1.1.3">Af</text> [inside]</p>`
+% row:     has `<section xml:id="Sx1"> <title>Acknowledgments</title>`
 \documentclass[sigconf]{acmart}
 \makeatletter
 \newcommand{\confdate}{\acmConference@date}

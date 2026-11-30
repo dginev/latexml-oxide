@@ -7,7 +7,8 @@ to green at a time and re-checked as a unit. Run a topic with
 
 This directory is deliberately outside `latexml_oxide/tests/` — a `.tex` under a
 fixture root without a golden `.xml` silently passes. A repro that turns green
-gets a real guard test (`cluster_package_guards/`, module `perfect_kernel_batchNN`)
+gets a guard (`% row:` lines in its header, "Guard rows" below, when one conversion
+checked by counts and fragments suffices; else a Rust test in `cluster_package_guards/`)
 and STAYS here as a topic regression check — except a green `math-parse/` repro
 whose guard only asserts whole `<Math>` elements: it moves into a grouped golden
 pair `latexml_oxide/tests/parse/<phenomenon>.tex` + `.xml` (one `\section` per
@@ -37,6 +38,43 @@ The header comment block is machine-read by `repros.sh`:
 keep producing an error and documents the boundary of the mechanism.
 `RETIRED` marks a RED whose expected output a ruling withdrew (today's output accepted); the file stays while a
 guard row reads it (`include_str!`), and `repros.sh` treats it as informational, as RED.
+
+## Guard rows
+
+A green repro whose guard is one conversion checked by diagnostic counts and XML fragments carries the guard itself,
+as `% row:` lines in its header (DG ruling D-35c), instead of a Rust test; `cluster_package_guards/guard_rows.rs` runs
+every row of a concern directory listed in its `concerns!` (one test per directory) and fails once with every failing
+row and its failed expectations. A structured oracle (whole elements compared by a helper, several conversions, other
+outputs) stays a Rust guard.
+
+```latex
+% preload: ar5iv.sty                                  <- the conversion's preload, as repros.sh reads it
+% row:     errors 0                                   <- lines of `Error:<category>:`; also `warnings`, `fatals`
+% row:     warnings 0                                 <-   (a class not stated expects 0)
+% row:     has `<pubnote role="doi">10.65109/X</pubnote>`   <- the XML holds the fragment
+% row:     lacks `role="dedication"`                  <- the XML never holds it
+% row:     count 1 `role="doi"`                       <- the XML holds it exactly N times
+```
+
+A row converts the repro in-process (`latexml::util::test::convert_with`: XML, comments off) under its `% preload:`
+(`none` for none; no line, the raw preload above). A fragment is the literal text between the line's first and last
+backtick, matched against the XML (the XML only, never HTML) with its `<!--…-->` comments removed and every whitespace
+run collapsed to one space, so it is written collapsed and escaped. A fragment that could never match fails its row:
+one that is empty or all whitespace, holds two spaces in a row or any whitespace but a space (a tab, a no-break space),
+holds `<!--`, or holds an `&` that begins no `&amp;`, `&lt;`, `&gt;`, `&quot;`, `&apos;` or character reference
+(`&#10;`, `&#x2014;`), as the XML escapes a bare `&`; one edge space is legal (`` count 2 `<bibliography ` ``). No XML
+fails a row. Warnings count as `warning_count` counts them (a TeX Live obsolescence notice aside).
+
+A row line is a `%` line, indented or not (an indented one reads as one without), whose first word, in any case,
+starts with `row` and, past any run of punctuation, digits and whitespace, goes on with a row verb (`% row has`,
+`% Rows: errors 0`, `% row1; has`, `% row - has`). For the word `row` alone it is also one followed by a colon
+(`% row: hass`) or, past whitespace only, by a backtick or a verb misspelt by one letter in a word of four or more
+letters (``% row `x` ``, `% row hass`); after punctuation a backtick is prose (``% row, `Ehsan` ``), as is a
+word more than one letter from a verb or shorter than four letters (`% row was`). A row line out of the leading
+comment block, not written `% row:` followed by a verb, or with an unknown verb, a bad count or a class counted twice
+fails its row, naming the line. Other prose that begins with "row" (`% row-head peek`, `% row lines = …`) and the
+`% rows:` sub-case key (no verb after it) are not row lines. A repro holding a row line outside a listed concern fails
+`guard_rows::every_row_has_a_runner`.
 
 Name files `<mechanism>_<witness>.tex`; a topic `NOTES.md` holds the root-cause
 summary per repro (mechanism with `file:line` into latex.ltx / the `.sty` /

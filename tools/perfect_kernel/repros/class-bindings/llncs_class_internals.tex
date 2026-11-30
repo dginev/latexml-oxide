@@ -12,6 +12,13 @@
 % expect:  0 errors, 0 warnings; the Fact and the Assumption share the theorem counter
 % status:  RED (67int6) -> GREEN (68a; the numbers 68g)
 % preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p xml:id="p1.1">SUB:S</p>`
+% row:     has `<p xml:id="p2.1">RH SAME</p>`
+% row:     has `<theorem class="ltx_theorem_fact" inlist="thm theorem:fact" xml:id="Thmtheorem2"> <tags> <tag>Fact 2</tag>`
+% row:     has `<theorem class="ltx_theorem_assumption" inlist="thm theorem:assumption" xml:id="Thmtheorem3"> <tags> <tag>Assumption 3</tag>`
+% row:     has `<p xml:id="p3.1">Abstract/Proof</p>`
 \documentclass[runningheads,envcountsame]{llncs}
 \makeatletter
 \if@runhead\newcommand{\rh}{RH}\else\newcommand{\rh}{NORH}\fi
