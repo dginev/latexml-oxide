@@ -151,3 +151,74 @@ macro_rules! set {
         }
     };
 }
+
+/// A thread's engine root (`arena_root()`, `state_root()`, …): a `&'static` to the value, built on first use and
+/// leaked, kept in a stable `thread_local!` slot. Like the `#[thread_local]` static it replaces, it runs no destructor
+/// at thread exit (`reset_thread_engine` frees the contents); the slot is `const`-initialized and needs no `Drop`, so
+/// an access is one TLS load and a null test, and the `Ref` guards stay `'static` (issue #143).
+macro_rules! thread_root {
+  ($(#[$meta:meta])* $vis:vis fn $name:ident() -> $ty:ty = $init:expr_2021;) => {
+    $(#[$meta])*
+    #[inline(always)]
+    $vis fn $name() -> &'static $ty {
+      ::std::thread_local! {
+        static SLOT: ::std::cell::Cell<Option<&'static $ty>> =
+          const { ::std::cell::Cell::new(None) };
+      }
+      #[cold]
+      #[inline(never)]
+      fn init() -> &'static $ty {
+        let root: &'static $ty = Box::leak(Box::new($init));
+        // An initializer that reaches its own root would build a second value here and lose one.
+        debug_assert!(SLOT.get().is_none(), "a thread root's initializer re-entered its own root");
+        SLOT.set(Some(root));
+        root
+      }
+      match SLOT.get() {
+        Some(root) => root,
+        None => init(),
+      }
+    }
+  };
+}
+
+/// The handle of a `thread_static!` value: it derefs to this thread's value, so the call sites of a former
+/// `#[thread_local]` static (`REPORT.borrow_mut()`, `*TOKEN_RELAX`) read as before (issue #143).
+pub struct ThreadRoot<T: 'static>(pub fn() -> &'static T);
+
+impl<T: 'static> std::ops::Deref for ThreadRoot<T> {
+  type Target = T;
+  #[inline(always)]
+  fn deref(&self) -> &T { (self.0)() }
+}
+
+/// A per-thread static on stable Rust: built on first use and leaked, so, like the `#[thread_local]` attribute it
+/// replaces, it runs no destructor at thread exit; the `thread_local!` slot is `const`-initialized and needs no `Drop`.
+macro_rules! thread_static {
+  ($(#[$meta:meta])* $vis:vis static $name:ident: $ty:ty = $init:expr_2021;) => {
+    $(#[$meta])*
+    $vis static $name: $crate::aux_macros::ThreadRoot<$ty> = $crate::aux_macros::ThreadRoot({
+      #[inline(always)]
+      fn root() -> &'static $ty {
+        ::std::thread_local! {
+          static SLOT: ::std::cell::Cell<Option<&'static $ty>> =
+            const { ::std::cell::Cell::new(None) };
+        }
+        #[cold]
+        #[inline(never)]
+        fn init() -> &'static $ty {
+          let root: &'static $ty = Box::leak(Box::new($init));
+          // An initializer that reaches its own root would build a second value here and lose one.
+          debug_assert!(SLOT.get().is_none(), "a thread root's initializer re-entered its own root");
+          SLOT.set(Some(root));
+          root
+        }
+        match SLOT.get() {
+          Some(root) => root,
+          None => init(),
+        }
+      }
+      root
+    });
+  };
+}

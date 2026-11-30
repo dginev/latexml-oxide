@@ -31,15 +31,16 @@ pub enum LogStatus {
   Missing,
 }
 
-#[thread_local]
-pub static REPORT: LazyLock<RefCell<LogState>> =
-  LazyLock::new(|| RefCell::new(LogState::default()));
+thread_static! {
+  pub static REPORT: RefCell<LogState> = RefCell::new(LogState::default());
+}
 
-/// Depth of diagnostic-macro emission on this thread (see [`macro_diag_guard`]).
-/// A depth counter, not a bool: `Error!` can raise `Fatal!` inside its own
-/// scope (the too-many-errors escalation), nesting two guards.
-#[thread_local]
-static MACRO_DIAG_DEPTH: std::cell::Cell<u32> = std::cell::Cell::new(0);
+thread_local! {
+  /// Depth of diagnostic-macro emission on this thread (see [`macro_diag_guard`]).
+  /// A depth counter, not a bool: `Error!` can raise `Fatal!` inside its own
+  /// scope (the too-many-errors escalation), nesting two guards.
+  static MACRO_DIAG_DEPTH: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
+}
 
 /// RAII marker: "the log record currently being emitted comes from a
 /// diagnostic macro that already counted itself via [`note_status`]".
@@ -73,13 +74,14 @@ pub fn note_status_from_logger(status: LogStatus) {
   note_status(status, None);
 }
 
-/// When true, Debug!/Info!/Warn! (and their emit_* forms) still count in
-/// the report but do **not** emit anything to stderr/log. `Error!`/`Fatal!`
-/// are NOT suppressible — they emit unconditionally (user decision
-/// 2026-08-03), so success-rate aggregation (cortex) never loses them.
-/// Used by tests/dump-builds that deliberately exercise noisy paths.
-#[thread_local]
-static SUPPRESS_LOG_OUTPUT: std::cell::Cell<bool> = std::cell::Cell::new(false);
+thread_local! {
+  /// When true, Debug!/Info!/Warn! (and their emit_* forms) still count in
+  /// the report but do **not** emit anything to stderr/log. `Error!`/`Fatal!`
+  /// are NOT suppressible — they emit unconditionally (user decision
+  /// 2026-08-03), so success-rate aggregation (cortex) never loses them.
+  /// Used by tests/dump-builds that deliberately exercise noisy paths.
+  static SUPPRESS_LOG_OUTPUT: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
 
 /// Set or clear the log-output suppression flag. Returns the previous value.
 pub fn set_suppress_log_output(suppress: bool) -> bool {
@@ -118,6 +120,12 @@ pub fn reset_suppress_log_output() {
   DEFERRED_NOTES.borrow_mut().clear();
 }
 
+/// Free the [`DeferredNote`] stack and the last error's key, for a thread about to exit (`crate::shrink_thread_engine`).
+pub(crate) fn shrink_error_notes() {
+  *DEFERRED_NOTES.borrow_mut() = Vec::new();
+  *LAST_ERROR_KEY.borrow_mut() = None;
+}
+
 // Thread-local FATAL DEMOTION for bibliography post-processing (user
 // policy 2026-07-04): with the live-state field interpretation, Warn!/
 // Error! report at NATIVE severity and count normally (matching Perl's
@@ -146,8 +154,9 @@ pub fn is_demote_fatals() -> bool { DEMOTE_FATALS.with(|c| c.get()) }
 /// Returns true if log output is currently suppressed.
 pub fn is_log_output_suppressed() -> bool { SUPPRESS_LOG_OUTPUT.get() }
 
-#[thread_local]
-static IGNORE_DIAGNOSTICS: std::cell::Cell<bool> = std::cell::Cell::new(false);
+thread_local! {
+  static IGNORE_DIAGNOSTICS: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
 
 /// Perl `$LaTeXML::IGNORE_ERRORS` (Common/Error.pm L362/L380/L396: `Error`,
 /// `Warn` and `Info` all `return if $LaTeXML::IGNORE_ERRORS`): inside a probing
@@ -165,10 +174,11 @@ pub fn set_ignore_diagnostics(ignore: bool) -> bool {
 /// `set_ignore_diagnostics`).
 pub fn diagnostics_ignored() -> bool { IGNORE_DIAGNOSTICS.get() }
 
-/// The Error and Fatal records an ignoring scope has dropped on this thread, so far.
-#[thread_local]
-static IGNORED_RECORDS: std::cell::Cell<IgnoredRecords> =
-  std::cell::Cell::new(IgnoredRecords { errors: 0, fatals: 0 });
+thread_local! {
+  /// The Error and Fatal records an ignoring scope has dropped on this thread, so far.
+  static IGNORED_RECORDS: std::cell::Cell<IgnoredRecords> =
+    const { std::cell::Cell::new(IgnoredRecords { errors: 0, fatals: 0 }) };
+}
 
 /// A tally of the Error and Fatal records an ignoring scope dropped.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -215,17 +225,19 @@ thread_local! {
   static LAST_FATAL_LOGGED: RefCell<Option<String>> = const { RefCell::new(None) };
 }
 
-/// Per-thread tracker for the most recently emitted error's
-/// `category:object` signature, plus the count of how many
-/// consecutive errors share the same signature. Used to detect
-/// runaway loops where a single pathological control-sequence (like
-/// plain-TeX `\tabalign` invoked in math mode → unbounded `\halign`
-/// cell loop) keeps emitting the same error indefinitely. See
-/// `wisdom_tabalign_math_runaway.md` for the canonical witness.
-#[thread_local]
-static LAST_ERROR_KEY: RefCell<Option<String>> = RefCell::new(None);
-#[thread_local]
-static CONSECUTIVE_ERROR_COUNT: std::cell::Cell<usize> = std::cell::Cell::new(0);
+thread_static! {
+  /// Per-thread tracker for the most recently emitted error's
+  /// `category:object` signature, plus the count of how many
+  /// consecutive errors share the same signature. Used to detect
+  /// runaway loops where a single pathological control-sequence (like
+  /// plain-TeX `\tabalign` invoked in math mode → unbounded `\halign`
+  /// cell loop) keeps emitting the same error indefinitely. See
+  /// `wisdom_tabalign_math_runaway.md` for the canonical witness.
+  static LAST_ERROR_KEY: RefCell<Option<String>> = RefCell::new(None);
+}
+thread_local! {
+  static CONSECUTIVE_ERROR_COUNT: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
 
 /// Threshold for "same error fired this many times in a row → bail."
 /// Set well above any legitimate same-error pattern (a paper with
@@ -472,8 +484,9 @@ fn reset_consecutive_error_tracker() {
   TOO_MANY_ERRORS_SPENT.set(false);
 }
 
-#[thread_local]
-static TOO_MANY_ERRORS_LATCHED: std::cell::Cell<bool> = std::cell::Cell::new(false);
+thread_local! {
+  static TOO_MANY_ERRORS_LATCHED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
 
 /// Latch the too-many-errors state: `emit_record` drops further Error-level
 /// records until the next conversion resets the report. Set by the
@@ -483,8 +496,9 @@ pub fn latch_too_many_errors() { TOO_MANY_ERRORS_LATCHED.set(true); }
 /// Whether the too-many-errors latch is set (see `latch_too_many_errors`).
 pub fn too_many_errors_latched() -> bool { TOO_MANY_ERRORS_LATCHED.get() }
 
-#[thread_local]
-static TOO_MANY_ERRORS_SPENT: std::cell::Cell<bool> = std::cell::Cell::new(false);
+thread_local! {
+  static TOO_MANY_ERRORS_SPENT: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
 
 /// The digestion's end has taken the latched error cap's Fatal (`core_interface::finish_digestion_fatal`, OD #251): an
 /// `Error!` of the phases after it (the build of what was kept, the rewrites, the math) no longer raises it again, as
@@ -883,7 +897,7 @@ pub fn get_status_code() -> usize {
 /// (everything EXCEPT the arena-`SymStr`-keyed `undefined`/`missing` maps,
 /// whose keys are interner ids local to one thread's arena). Used to forward a
 /// worker thread's diagnostic tally back to the main thread: `REPORT` is
-/// `#[thread_local]`, so an `Error!`/`Warn!` raised on a spawned post-processing
+/// per-thread, so an `Error!`/`Warn!` raised on a spawned post-processing
 /// worker increments only that worker's counters and is invisible to the
 /// main-thread `status_code` unless merged here. See
 /// [`crate::util::logger::capture`] / [`crate::util::logger::replay_captured`].
@@ -1694,12 +1708,13 @@ impl From<ParseFloatError> for Error {
 //**********************************************************************
 // Progress reporting.
 
-/// When true, the progress notes ([`note_begin`]/[`note_end`], [`note_progress`], [`note_progress_detailed`]) log
-/// nothing: a digestion the conversion discards reads a file (an `\input` in an author field rehearsed by the
-/// frontmatter observer, OXIDIZED_DESIGN_DIVERGENCES #837) or skips a `{comment}`, and its log must be the one without
-/// the rehearsal. Not Perl's (it has no rehearsal).
-#[thread_local]
-static SILENCE_PROGRESS_NOTES: std::cell::Cell<bool> = std::cell::Cell::new(false);
+thread_local! {
+  /// When true, the progress notes ([`note_begin`]/[`note_end`], [`note_progress`], [`note_progress_detailed`]) log
+  /// nothing: a digestion the conversion discards reads a file (an `\input` in an author field rehearsed by the
+  /// frontmatter observer, OXIDIZED_DESIGN_DIVERGENCES #837) or skips a `{comment}`, and its log must be the one without
+  /// the rehearsal. Not Perl's (it has no rehearsal).
+  static SILENCE_PROGRESS_NOTES: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
 
 /// The progress notes silenced for a scope and put back as they were when the guard is dropped (a panic unwinding
 /// included).
@@ -1789,9 +1804,10 @@ pub fn note_end(_stage: &str) {
   info!(target: "note", " )");
 }
 
-/// A stage of a [`DeferredNote`]: its text, and whether its `(stage...` is printed (`None`: silenced when it began).
-#[thread_local]
-static DEFERRED_NOTES: RefCell<Vec<(String, Option<bool>)>> = RefCell::new(Vec::new());
+thread_static! {
+  /// A stage of a [`DeferredNote`]: its text, and whether its `(stage...` is printed (`None`: silenced when it began).
+  static DEFERRED_NOTES: RefCell<Vec<(String, Option<bool>)>> = RefCell::new(Vec::new());
+}
 
 /// A progress stage that may not happen: a binding load, whose dispatcher both finds the binding and runs it, where
 /// Perl opens `(Loading <path>...` once `FindFile` found the `.ltxml` (`Core/Mouth/Binding.pm:31`, `Package.pm:2336`).

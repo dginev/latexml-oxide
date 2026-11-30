@@ -3308,7 +3308,7 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   ("latexml_core/src/dump_reader.rs", 7),
   ("latexml_core/src/dump_writer.rs", 17),
   // (MEMA, 155 -> 154: `read_cs_name_inner` tests `\lx@applyaccent` as a pinned symbol, the same name test without a String)
-  ("latexml_core/src/gullet.rs", 154),
+  ("latexml_core/src/gullet.rs", 153),
   ("latexml_core/src/keyval.rs", 1),
   ("latexml_core/src/keyvals.rs", 22),
   // (MEMA, 47 -> 46: `handle_escape` spells the name in a reused buffer instead of `s!("\\{}", ch)`, which counted)

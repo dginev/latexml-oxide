@@ -1,0 +1,21 @@
+% A glossary's style prints `\glspostdescription` after each entry's description (glossaries.sty:305-309: a period
+% unless `nopostdot`; glossaries-extra.sty:57 passes `nopostdot`, :538-554 `postdot`/`postpunc`; `\nopostdesc` drops it
+% for one entry, :1512-1518). The glossary list printed none (Perl glossaries.sty.ltxml:107-123, MakeIndex.pm:479-481;
+% SHARED). Now `\lx@printglossary` digests it under the call's `nopostdot` and style and MakeIndex appends it to each
+% description without `\nopostdesc` (OXIDIZED_DESIGN_DIVERGENCES #1180). Witnesses 2311.07621 (ar5iv #419),
+% 1401.6718, 2110.15643, 2307.12187, 2510.21368; unchanged 2005.10027, 2107.03059, 2506.23665 (nopostdot), 2510.09447
+% (renewed empty).
+% status:  GREEN GLSPOSTDOT; guard perfect_kernel_batchglspostdot::glossary_descriptions_end_with_the_post_description
+% oracle:  pdflatex → makeglossaries → pdflatex, 0 errors: "cat a small animal." / "dog a loyal animal." / "eel a long fish"
+% engines: Perl 0.8.8 and rust before: "a small animal" / "a loyal animal" / "a long fish"
+% expect:  0 errors, 0 warnings; descriptions "a small animal.", "a loyal animal.", "a long fish"
+\documentclass{article}
+\usepackage{glossaries}
+\makeglossaries
+\newglossaryentry{cat}{name=cat,description={a small animal}}
+\newglossaryentry{dog}{name=dog,description={a loyal animal}}
+\newglossaryentry{eel}{name=eel,description={a long fish\nopostdesc}}
+\begin{document}
+\gls{cat}, \gls{dog} and \gls{eel}.
+\printglossaries
+\end{document}

@@ -33,21 +33,27 @@ static TRACE_TERMINAL: LazyLock<bool> =
 // Conversion timeout: thread-local deadline, with the setup time kept off the clock when it was set
 // (`watchdog::off_the_clock`). When set, digest loops check it.
 thread_local! {
-  static CONVERSION_DEADLINE: Cell<Option<(Instant, Duration)>> = const { Cell::new(None) };
+  static CONVERSION_DEADLINE: Cell<Option<ConversionDeadline>> = const { Cell::new(None) };
+}
+
+#[derive(Clone, Copy)]
+struct ConversionDeadline {
+  at:         Instant,
+  off_at_set: Duration,
+  /// Until the watchdog's coarse clock reads past this, the deadline has not passed (`watchdog::coarse_now_ns`).
+  coarse_ns:  u64,
 }
 
 /// Set a conversion timeout (seconds from now). 0 = no timeout.
 pub fn set_timeout(seconds: u64) {
-  if seconds > 0 {
-    CONVERSION_DEADLINE.with(|d| {
-      d.set(Some((
-        Instant::now() + Duration::from_secs(seconds),
-        crate::watchdog::time_off_the_clock(),
-      )))
-    });
-  } else {
-    CONVERSION_DEADLINE.with(|d| d.set(None));
-  }
+  let deadline = (seconds > 0).then(|| {
+    let at = Instant::now() + Duration::from_secs(seconds);
+    let off_at_set = crate::watchdog::time_off_the_clock();
+    let coarse_ns = crate::watchdog::nanos_since_epoch(at);
+    ConversionDeadline { at, off_at_set, coarse_ns }
+  });
+  crate::watchdog::note_cooperative_deadline(deadline.map(|d| (d.at, d.off_at_set)));
+  CONVERSION_DEADLINE.with(|d| d.set(deadline));
 }
 
 // A logged Fatal raised where no `Result` reaches the caller: [`check_timeout`] raises it at the next step (OD #1028).
@@ -94,10 +100,28 @@ pub(crate) fn restore_stashed_fatal(outer: Option<Error>, keep_scope: bool) {
 
 /// Whether the conversion's deadline ([`set_timeout`]) has passed — for a reader that may never return to a digestion
 /// loop (the gullet's token reads).
-pub fn conversion_deadline_passed() -> bool {
+pub fn conversion_deadline_passed() -> bool { deadline_passed_on(crate::watchdog::coarse_now_ns()) }
+
+/// The deadline test, on the watchdog's coarse clock when one runs (`coarse_now`), confirmed on the exact clock once
+/// that reads past it; `None`: the exact clock only.
+fn deadline_passed_on(coarse_now: Option<u64>) -> bool {
   CONVERSION_DEADLINE.with(|d| {
-    d.get()
-      .is_some_and(|(deadline, off)| crate::watchdog::deadline_passed(deadline, off))
+    let Some(mut deadline) = d.get() else {
+      return false;
+    };
+    let passed = || crate::watchdog::deadline_passed(deadline.at, deadline.off_at_set);
+    match coarse_now {
+      None => passed(),
+      Some(now) if now <= deadline.coarse_ns => false,
+      Some(_) if passed() => true,
+      Some(_) => {
+        // Setup run off the clock moved it: wait for the coarse clock to pass the moved deadline.
+        deadline.coarse_ns =
+          crate::watchdog::deadline_ns_lower_bound(deadline.at, deadline.off_at_set);
+        d.set(Some(deadline));
+        false
+      },
+    }
   })
 }
 
@@ -126,15 +150,16 @@ pub fn set_memory_cap(bytes: Option<u64>) {
   MEMORY_CEILING_MIB.set(None);
 }
 
-/// The streaming-restart watermark (bytes of RSS): set by the CLI for an
-/// EAGER run that may be rerun under `--streaming`. Crossing it stops
-/// digestion with `ErrorCategory::StreamingRestart` — an Info, not a Fatal —
-/// just below the fuse, so the abandoned attempt leaves no Fatal line and no
-/// salvaged partial document behind (`streaming_restart::restart_watermark`
-/// sets where). `None` (the default, and every path that does not rerun) = no
-/// watermark.
-#[thread_local]
-static STREAMING_RESTART_WATERMARK: Cell<Option<u64>> = Cell::new(None);
+thread_local! {
+  /// The streaming-restart watermark (bytes of RSS): set by the CLI for an
+  /// EAGER run that may be rerun under `--streaming`. Crossing it stops
+  /// digestion with `ErrorCategory::StreamingRestart` — an Info, not a Fatal —
+  /// just below the fuse, so the abandoned attempt leaves no Fatal line and no
+  /// salvaged partial document behind (`streaming_restart::restart_watermark`
+  /// sets where). `None` (the default, and every path that does not rerun) = no
+  /// watermark.
+  static STREAMING_RESTART_WATERMARK: Cell<Option<u64>> = const { Cell::new(None) };
+}
 
 /// Arm (or clear) the streaming-restart watermark for this thread.
 pub fn set_streaming_restart_watermark(bytes: Option<u64>) {
@@ -150,11 +175,12 @@ pub enum RestartSignal {
   Fuse,
 }
 
-/// Thread-local, so a worker with several conversion threads never restarts
-/// one paper on another's stop (the watchdog's process-wide memory latch is
-/// for the end-of-run report only).
-#[thread_local]
-static STREAMING_RESTART_SIGNAL: Cell<Option<RestartSignal>> = Cell::new(None);
+thread_local! {
+  /// Thread-local, so a worker with several conversion threads never restarts
+  /// one paper on another's stop (the watchdog's process-wide memory latch is
+  /// for the end-of-run report only).
+  static STREAMING_RESTART_SIGNAL: Cell<Option<RestartSignal>> = const { Cell::new(None) };
+}
 
 /// Record a memory stop for the restart decision (`take_streaming_restart_signal`).
 pub fn note_streaming_restart_signal(signal: RestartSignal) {
@@ -464,6 +490,9 @@ pub fn resolve_rss_cap() -> Option<u64> {
 
 /// Check if conversion has timed out. Returns Err if deadline exceeded.
 ///
+/// The deadline is read on the watchdog's coarse clock (one atomic load) while a watchdog runs, else on the exact
+/// clock; a caller that polls rarely uses [`check_timeout_now`].
+///
 /// Also samples RSS via /proc/self/status every ~1024 calls and raises
 /// `Fatal:oom:memory_budget` if the process is approaching the worker
 /// memory cap. R35.A witnesses (plain-TeX `$$\displaylines{ … \picture
@@ -472,7 +501,13 @@ pub fn resolve_rss_cap() -> Option<u64> {
 /// ~5+ GB; that hook can't easily walk back the call site under
 /// `panic="unwind"`. Sampling RSS here at well below the OS ulimit
 /// gives us a clean diagnostic and a unwound stack via `fatal!`.
-pub fn check_timeout() -> Result<()> {
+pub fn check_timeout() -> Result<()> { check_timeout_on(false) }
+
+/// [`check_timeout`] reading the deadline on the exact clock even while a watchdog runs, for a caller that polls rarely
+/// (once a page, the render workers' parent at 10 Hz) and so should not wait for the watchdog's next 100 ms publish.
+pub fn check_timeout_now() -> Result<()> { check_timeout_on(true) }
+
+fn check_timeout_on(exact: bool) -> Result<()> {
   if let Some(fatal) = take_stashed_fatal() {
     return Err(fatal);
   }
@@ -481,7 +516,7 @@ pub fn check_timeout() -> Result<()> {
   // (The `stomach_mut!` macro is defined textually below; use STOMACH
   // directly, with a try-borrow so a transient borrow just defers to the
   // next tick.)
-  let pending = STOMACH
+  let pending = stomach_root()
     .try_borrow_mut()
     .ok()
     .and_then(|mut s| s.pending_cycle_fatal.take());
@@ -493,12 +528,6 @@ pub fn check_timeout() -> Result<()> {
       message: msg,
     }));
   }
-  if conversion_deadline_passed() {
-    fatal!(Timeout, Convert, "Conversion timed out!");
-  }
-  // Soft memory budget: every ~1024 calls, peek at our own RSS.
-  // 1024-call cadence keeps overhead negligible on the hot path
-  // (each call reads /proc/self/statm — a single syscall).
   std::thread_local! {
     static MEM_TICK: Cell<usize> = const { Cell::new(0) };
   }
@@ -507,6 +536,18 @@ pub fn check_timeout() -> Result<()> {
     t.set(v);
     v
   });
+  let passed = match crate::watchdog::coarse_now_ns() {
+    Some(coarse_now) if !exact => deadline_passed_on(Some(coarse_now)),
+    // No watchdog keeps the coarse clock (the LSP server's in-process path, tests, embedders): the exact clock on
+    // every call, as before — a gate here could defer the deadline by that many slow steps.
+    _ => deadline_passed_on(None),
+  };
+  if passed {
+    fatal!(Timeout, Convert, "Conversion timed out!");
+  }
+  // Soft memory budget: every ~1024 calls, peek at our own RSS.
+  // 1024-call cadence keeps overhead negligible on the hot path
+  // (each call reads /proc/self/statm — a single syscall).
   if tick & 0x3FF == 0 {
     // Single RSS-reading seam: `watchdog::process_rss_kb` (this was a second
     // hand-rolled /proc parser; PR #249 review P3-12). When the watchdog
@@ -578,7 +619,7 @@ pub fn check_timeout() -> Result<()> {
               // Permanent LATEXML_DEBUG_MEMBUDGET diagnostic: which
               // accumulating list is growing? (MEMORY.md's OOM-diagnosis
               // recipe depends on this dump — do not remove as "temp".)
-              if let Ok(st) = STOMACH.try_borrow() {
+              if let Ok(st) = stomach_root().try_borrow() {
                 eprintln!(
                   "[membudget] box_list={} (~{} MB est) token_stack={} boxing={} localized_box_list_total={}",
                   st.box_list.len(),
@@ -591,7 +632,7 @@ pub fn check_timeout() -> Result<()> {
                     .sum::<usize>(),
                 );
               }
-              if let Ok(g) = gullet::GULLET.try_borrow() {
+              if let Ok(g) = gullet::gullet_root().try_borrow() {
                 let pb = g.runtime.as_ref().map(|r| r.pushback.len()).unwrap_or(0);
                 eprintln!("[membudget] gullet pushback={pb} progress={}", g.progress);
               }
@@ -733,8 +774,9 @@ pub struct Stomach {
   pending_cycle_fatal: Option<(ErrorCategory, String)>,
 }
 
-#[thread_local]
-pub static STOMACH: LazyLock<RefCell<Stomach>> = LazyLock::new(|| RefCell::new(Stomach::default()));
+thread_root! {
+pub fn stomach_root() -> RefCell<Stomach> = RefCell::new(Stomach::default());
+}
 
 // ---- Fragment yield (streaming mode) -------------------------------------
 //
@@ -743,51 +785,59 @@ pub static STOMACH: LazyLock<RefCell<Stomach>> = LazyLock::new(|| RefCell::new(S
 // state between documents but must not forget that the driver asked for
 // fragmented digestion.
 
-/// When `Some(n)`, `digest_next_body` may YIELD — return the boxes accumulated
-/// so far, gullet and State untouched — once the current level holds `n` boxes
-/// AND the position is a legal fragment seam. `None` (default) = eager.
-#[thread_local]
-static FRAGMENT_YIELD_BUDGET: Cell<Option<usize>> = Cell::new(None);
-/// Set on yield; read-and-cleared by the streaming driver to distinguish
-/// "more to come" from EOF.
-#[thread_local]
-static FRAGMENT_YIELDED: Cell<bool> = Cell::new(false);
-/// A binding's request to yield at the NEXT legal seam regardless of the box
-/// budget (`request_fragment_yield`): the end of a picture. A tikzpicture's
-/// tens of thousands of path, coordinate and scope boxes sit at a deep group
-/// level with no seam until it closes, then reach the body as ONE box — the
-/// budget's count never sees them, and the RSS branch waits for its floor
-/// (pgf-PeriodicTable: ~47,000 boxes and ~106 MB per table on the release
-/// binary; the manual's 53 redraws peak at 24.8 GB eager, and an eight-table
-/// document streamed under a 1 GB cap tripped the fuse mid-table with a
-/// 39-byte output). The completed picture is the natural absorb-and-free
-/// unit. Cleared on yield and whenever a driver sets the budget; inert
-/// without a budget.
-#[thread_local]
-static FRAGMENT_YIELD_REQUESTED: Cell<bool> = Cell::new(false);
-/// Serial of the last stack frame pushed (`lx@frame@id`): the identity a
-/// box reader keys its terminal on (tex.web §1068 dispatches `}` on
-/// `cur_group`, the group itself, never on the save-stack depth).
-#[thread_local]
-static FRAME_SERIAL: Cell<u64> = Cell::new(0);
-/// Total yields this conversion (telemetry + test probe).
-#[thread_local]
-static FRAGMENT_YIELD_COUNT: Cell<usize> = Cell::new(0);
-/// Soft RSS threshold (KiB) above which the yield predicate fires regardless
-/// of the box count. The box budget alone assumes a per-box footprint; on
-/// content whose real cost per box is higher (math-dense trees, debug
-/// builds), RSS crosses the ceiling long before the box count does —
-/// measured on the 19.8 MB witness at cap 24 GB, where the fuse fired
-/// during early fragments while the 2.6M-box budget sat untouched.
-#[thread_local]
-static FRAGMENT_YIELD_RSS_SOFT_KB: Cell<Option<u64>> = Cell::new(None);
-/// Resolved-once floor for the soft-RSS branch — see [`soft_yield_min_boxes`].
-#[thread_local]
-static SOFT_YIELD_MIN_BOXES: Cell<Option<usize>> = Cell::new(None);
-/// The most recent RSS sample from `check_timeout`'s 1024-call cadence, so
-/// the yield predicate reads a cell instead of `/proc`.
-#[thread_local]
-static LAST_SAMPLED_RSS_KB: Cell<u64> = Cell::new(0);
+thread_local! {
+  /// When `Some(n)`, `digest_next_body` may YIELD — return the boxes accumulated
+  /// so far, gullet and State untouched — once the current level holds `n` boxes
+  /// AND the position is a legal fragment seam. `None` (default) = eager.
+  static FRAGMENT_YIELD_BUDGET: Cell<Option<usize>> = const { Cell::new(None) };
+}
+thread_local! {
+  /// Set on yield; read-and-cleared by the streaming driver to distinguish
+  /// "more to come" from EOF.
+  static FRAGMENT_YIELDED: Cell<bool> = const { Cell::new(false) };
+}
+thread_local! {
+  /// A binding's request to yield at the NEXT legal seam regardless of the box
+  /// budget (`request_fragment_yield`): the end of a picture. A tikzpicture's
+  /// tens of thousands of path, coordinate and scope boxes sit at a deep group
+  /// level with no seam until it closes, then reach the body as ONE box — the
+  /// budget's count never sees them, and the RSS branch waits for its floor
+  /// (pgf-PeriodicTable: ~47,000 boxes and ~106 MB per table on the release
+  /// binary; the manual's 53 redraws peak at 24.8 GB eager, and an eight-table
+  /// document streamed under a 1 GB cap tripped the fuse mid-table with a
+  /// 39-byte output). The completed picture is the natural absorb-and-free
+  /// unit. Cleared on yield and whenever a driver sets the budget; inert
+  /// without a budget.
+  static FRAGMENT_YIELD_REQUESTED: Cell<bool> = const { Cell::new(false) };
+}
+thread_local! {
+  /// Serial of the last stack frame pushed (`lx@frame@id`): the identity a
+  /// box reader keys its terminal on (tex.web §1068 dispatches `}` on
+  /// `cur_group`, the group itself, never on the save-stack depth).
+  static FRAME_SERIAL: Cell<u64> = const { Cell::new(0) };
+}
+thread_local! {
+  /// Total yields this conversion (telemetry + test probe).
+  static FRAGMENT_YIELD_COUNT: Cell<usize> = const { Cell::new(0) };
+}
+thread_local! {
+  /// Soft RSS threshold (KiB) above which the yield predicate fires regardless
+  /// of the box count. The box budget alone assumes a per-box footprint; on
+  /// content whose real cost per box is higher (math-dense trees, debug
+  /// builds), RSS crosses the ceiling long before the box count does —
+  /// measured on the 19.8 MB witness at cap 24 GB, where the fuse fired
+  /// during early fragments while the 2.6M-box budget sat untouched.
+  static FRAGMENT_YIELD_RSS_SOFT_KB: Cell<Option<u64>> = const { Cell::new(None) };
+}
+thread_local! {
+  /// Resolved-once floor for the soft-RSS branch — see [`soft_yield_min_boxes`].
+  static SOFT_YIELD_MIN_BOXES: Cell<Option<usize>> = const { Cell::new(None) };
+}
+thread_local! {
+  /// The most recent RSS sample from `check_timeout`'s 1024-call cadence, so
+  /// the yield predicate reads a cell instead of `/proc`.
+  static LAST_SAMPLED_RSS_KB: Cell<u64> = const { Cell::new(0) };
+}
 
 /// Set (or clear) the soft-RSS yield threshold, in KiB.
 pub fn set_fragment_yield_rss_soft_kb(kb: Option<u64>) { FRAGMENT_YIELD_RSS_SOFT_KB.set(kb); }
@@ -837,12 +887,12 @@ pub fn fragment_yield_count() -> usize { FRAGMENT_YIELD_COUNT.get() }
 
 macro_rules! stomach {
   () => {
-    (*STOMACH).borrow()
+    stomach_root().borrow()
   };
 }
 macro_rules! stomach_mut {
   () => {
-    (*STOMACH).borrow_mut()
+    stomach_root().borrow_mut()
   };
 }
 
@@ -4045,10 +4095,12 @@ fn lookahead_command(token: &Token, depth: usize, budget: &mut usize) -> Lookahe
         *budget -= 1;
         match inner.get_catcode() {
           Catcode::MATH | Catcode::ALIGN => return GiveUp,
-          code if code.is_active_or_cs() && inner != token => {
-            if lookahead_command(inner, depth + 1, budget) == GiveUp {
-              return GiveUp;
-            }
+          code
+            if code.is_active_or_cs()
+              && inner != token
+              && lookahead_command(inner, depth + 1, budget) == GiveUp =>
+          {
+            return GiveUp;
           },
           _ => {},
         }
@@ -5387,10 +5439,13 @@ mod resource_fatal_teardown_tests {
 
 #[cfg(test)]
 mod memory_cap_tests {
+  use std::time::{Duration, Instant};
+
   use super::{
-    apply_memory_ceiling, box_bytes_budget, box_bytes_runaway_message, box_count_cap,
-    box_count_runaway_message, check_timeout, resolve_rss_cap, set_memory_cap,
-    soft_cap_from_ceiling, soft_yield_urgency, spill_mark, take_streaming_restart_signal,
+    CONVERSION_DEADLINE, ConversionDeadline, apply_memory_ceiling, box_bytes_budget,
+    box_bytes_runaway_message, box_count_cap, box_count_runaway_message, check_timeout,
+    check_timeout_now, resolve_rss_cap, set_memory_cap, set_timeout, soft_cap_from_ceiling,
+    soft_yield_urgency, spill_mark, take_streaming_restart_signal,
   };
   use crate::common::error::initialize_report;
 
@@ -5462,6 +5517,67 @@ mod memory_cap_tests {
     assert_eq!(resolve_rss_cap(), Some(1500 * 1024 * 1024));
 
     set_memory_cap(None);
+  }
+
+  /// A rare poller's check (once a page, the render workers' parent at 10 Hz) reads the exact clock even while a
+  /// watchdog keeps the coarse one: just past the deadline, before the watchdog's next publish, `check_timeout` (coarse)
+  /// still passes and `check_timeout_now` stops. Run here, it is the child (a watchdog of its own).
+  #[test]
+  fn check_timeout_now_stops_on_its_first_call_past_the_deadline() {
+    const CHILD: &str = "LATEXML_CHECK_TIMEOUT_NOW_CHILD";
+    if std::env::var_os(CHILD).is_some() {
+      initialize_report();
+      let _watchdog = crate::watchdog::Watchdog::new(60);
+      let started = Instant::now();
+      while crate::watchdog::coarse_now_ns().is_none() {
+        assert!(started.elapsed() < Duration::from_secs(10), "no watchdog");
+        std::thread::sleep(Duration::from_millis(1));
+      }
+      // Set behind the watchdog's back (no wake at it); retried when a publish lands between, at most once a poll.
+      for _ in 0..20 {
+        let published = crate::watchdog::coarse_now_ns();
+        let at = Instant::now() + Duration::from_millis(1);
+        CONVERSION_DEADLINE.with(|d| {
+          d.set(Some(ConversionDeadline {
+            at,
+            off_at_set: crate::watchdog::time_off_the_clock(),
+            coarse_ns: crate::watchdog::nanos_since_epoch(at),
+          }))
+        });
+        std::thread::sleep(Duration::from_millis(5));
+        let coarse = check_timeout().map_err(|e| format!("{e:?}"));
+        let exact = check_timeout_now().map_err(|e| format!("{e:?}"));
+        set_timeout(0);
+        if crate::watchdog::coarse_now_ns() == published {
+          assert!(coarse.is_ok(), "the coarse check stopped early: {coarse:?}");
+          assert!(
+            exact
+              .as_ref()
+              .is_err_and(|e| e.contains("Conversion timed out")),
+            "{exact:?}"
+          );
+          eprintln!("checked: coarse passes, exact stops");
+          return;
+        }
+      }
+      panic!("the coarse clock moved under every try");
+    }
+    let out = std::process::Command::new(std::env::current_exe().unwrap())
+      .args([
+        "stomach::memory_cap_tests::check_timeout_now_stops_on_its_first_call_past_the_deadline",
+        "--exact",
+        "--nocapture",
+        "--test-threads=1",
+      ])
+      .env(CHILD, "1")
+      .output()
+      .unwrap();
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert_eq!(out.status.code(), Some(0), "{stderr}");
+    assert!(
+      stderr.contains("checked: coarse passes, exact stops"),
+      "{stderr}"
+    );
   }
 
   /// The fuse's Fatal names `--max-memory` only when that flag set the fuse: `cortex_worker`'s fuse is its

@@ -152,10 +152,26 @@ run "release_notes_details.sh self-test" \
   "fix tools/release_notes_details.sh (its self-test prints the expected and actual notes)" -- \
   tools/release_notes_details_test.sh
 
-# 2. Formatting must already be applied (check, don't rewrite).
-run "rustfmt (check)" \
-  "run: cargo fmt --all" -- \
-  cargo fmt --all --check
+# 2. Formatting must already be applied (check, don't rewrite). Nightly rustfmt: rustfmt.toml's options are
+#    nightly-only, the one tool besides miri the stable build leaves on nightly (rust-toolchain.toml).
+#    A host with no nightly rustfmt (a stable-only setup) gets a loud skip naming the install command; under
+#    LINT_STRICT (CI, whose lint job installs it) its absence fails the gate.
+if cargo +nightly fmt --version >/dev/null 2>&1; then
+  run "rustfmt (check)" \
+    "run: cargo +nightly fmt --all" -- \
+    cargo +nightly fmt --all --check
+elif [ "${LINT_STRICT:-0}" = 1 ]; then
+  step=$((step + 1))
+  printf '%s\n' "${BOLD}[$step] rustfmt (check)${OFF}"
+  printf '%s\n\n' "    ${RED}FAILED${OFF} — nightly rustfmt not installed (LINT_STRICT=1): rustup toolchain install nightly --component rustfmt"
+  failed+=("rustfmt (check)")
+  if [ "$fail_fast" = 1 ]; then
+    summarize
+    exit 1
+  fi
+else
+  skip "rustfmt (check)" "nightly rustfmt not installed (rustfmt.toml's options are nightly-only) — rustup toolchain install nightly --component rustfmt"
+fi
 
 # 3. Clippy across the whole workspace and all targets (tests/benches/bins).
 run "clippy (deny warnings, workspace + all targets)" \

@@ -1,21 +1,15 @@
-#![feature(alloc_error_hook)]
 // clap's `derive(Parser)` builds the whole CLI (~150 options) in one generated function: one large frame at opt-level 0,
-// once per process. A lint attribute on `Cli` does not reach the derived impl, hence the crate level.
-#![allow(clippy::large_unopt_stack_frames)]
+// once per process. A lint attribute on `Cli` does not reach the derived impl, hence the crate level. The lint is nightly
+// clippy's; `unknown_lints` keeps stable clippy quiet about it.
+#![allow(unknown_lints, clippy::large_unopt_stack_frames)]
 
 use std::{
-  alloc::{Layout, set_alloc_error_hook},
-  cell::RefCell,
-  error::Error,
-  fs::File,
-  io::prelude::*,
-  path::Path,
-  process,
-  rc::Rc,
+  alloc::Layout, cell::RefCell, error::Error, fs::File, io::prelude::*, path::Path, process, rc::Rc,
 };
 
 use clap::Parser;
 use latexml::{
+  alloc_hook::HookedAlloc,
   converter::Converter,
   streaming_restart::{release_before_rerun, resolve_streaming, restart_budget, restart_watermark},
 };
@@ -26,15 +20,16 @@ use latexml_core::common::{
 
 /// Per-process allocator: mimalloc avoids glibc's arena-mutex contention
 /// which dominates multi-process workloads (seen as 3.4x slowdown at 16 workers).
+/// A null result ends in [`custom_alloc_error_hook`] ([`HookedAlloc`]).
 #[cfg(not(feature = "dhat-heap"))]
 #[global_allocator]
-static GLOBAL: mimalloc::MiMalloc = mimalloc::MiMalloc;
+static GLOBAL: HookedAlloc<mimalloc::MiMalloc> = HookedAlloc::new(mimalloc::MiMalloc);
 
 /// Heap-profiling allocator (`--features dhat-heap`): replaces mimalloc so dhat
 /// can attribute every allocation to its call site. Diagnostic only.
 #[cfg(feature = "dhat-heap")]
 #[global_allocator]
-static GLOBAL: dhat::Alloc = dhat::Alloc;
+static GLOBAL: HookedAlloc<dhat::Alloc> = HookedAlloc::new(dhat::Alloc);
 
 /// `--xsltparameter` is checked as it is read, as bin/latexmlpost L354-356 fails on a malformed one (#803).
 fn xslt_parameter_arg(param: &str) -> Result<String, String> {
@@ -621,7 +616,7 @@ struct Cli {
 /// exits with code 137. See `cortex_worker.rs::custom_alloc_error_hook`
 /// for full rationale + witness paper; like it, it allocates nothing, takes no lock and ends at
 /// once on a re-entry (`watchdog::enter_alloc_failure_hook`).
-fn custom_alloc_error_hook(layout: Layout) {
+fn custom_alloc_error_hook(layout: Layout) -> ! {
   latexml_core::watchdog::enter_alloc_failure_hook();
   // Attribute by alignment: the gullet pushback is a Vec<Token> (4-byte
   // items); any other alignment is a DIFFERENT runaway (align 8 = Vec of
@@ -631,8 +626,8 @@ fn custom_alloc_error_hook(layout: Layout) {
   let site = if layout.align() == 4 {
     "likely runaway macro expansion (gullet pushback Vec<Token> growth)"
   } else {
-    "allocation site unknown for this alignment — break on `__rust_alloc_error_handler` in a \
-     debugger to find it"
+    "allocation site unknown for this alignment — break on `latexml_core::watchdog::alloc_failed` \
+     in a debugger to find it"
   };
   latexml_core::watchdog::write_stderr_unlocked(format_args!(
     "Fatal:oom:alloc_failed allocation of {} bytes (align {}) failed; {}. \
@@ -902,7 +897,7 @@ fn streaming_restart_budget(cli: &Cli, opts: &Config, source: &str) -> Option<us
 }
 
 fn main() -> Result<(), Box<dyn Error>> {
-  set_alloc_error_hook(custom_alloc_error_hook);
+  latexml_core::watchdog::set_alloc_failure_hook(custom_alloc_error_hook);
 
   // Hidden page-render worker mode (streaming-post design §6): a parent
   // conversion doing process-parallel page rendering re-invokes this very

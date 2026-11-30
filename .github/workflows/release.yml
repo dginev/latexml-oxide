@@ -31,7 +31,7 @@ permissions:
   contents: write
 
 jobs:
-  # Resolve and pin the build inputs ONCE for this release run (RC or final): the nightly, `Cargo.lock` and
+  # Resolve and pin the build inputs ONCE for this release run (RC or final): the exact stable Rust, `Cargo.lock` and
   # `BUILD-INPUTS`, shared with every leg through the `build-inputs` artifact. On a final whose diff since a
   # green, published RC is version pins + docs only, it reuses that RC's inputs and sets `skip_tests=true`.
   # The job lives in release-prepare.yml so it can also be dry-run by hand (see that file's header).
@@ -757,9 +757,8 @@ jobs:
           # Windows with no VC++ redistributable. MUST pair with the
           # x64-windows-static vcpkg triplet above (one CRT model across Rust
           # std + the C libs; mixing /MT and /MD is unsupported). RUSTFLAGS env
-          # REPLACES `.cargo/config.toml` rustflags, so re-list the
-          # frontend-parallelism flags to keep them.
-          RUSTFLAGS: "-Zthreads=8 -Zunstable-options -C target-feature=+crt-static"
+          # REPLACES `.cargo/config.toml` rustflags (it sets none for Windows).
+          RUSTFLAGS: "-C target-feature=+crt-static"
 
       # Launch smoke + self-containment guard. `--version` alone is NOT enough:
       # the runner has the VC++ redist, so even a dynamic-CRT `.exe` would launch
@@ -977,10 +976,11 @@ jobs:
           RELEASE_LOCKED: "1"
           # `.cargo/config.toml`'s x86_64 flags without `-fuse-ld=mold`: jammy's mold 1.0.3 leaves Rust std's init
           # entry in an `.init_array` of its own and DT_INIT_ARRAY covers only that one, so mimalloc's constructor never
-          # ran and every 64 KiB page came straight from the OS (0.7.6, 0.8.0-rc1, rc2). The default ld merges them.
+          # ran and every 64 KiB page came straight from the OS (0.7.6, 0.8.0-rc1, rc2). The default ld merges them,
+          # and like mold turns the relro pair's PLT calls to our own functions into direct calls (a PIE, full RELRO).
           # RUSTFLAGS replaces the config's target rustflags; a CARGO_TARGET_<triple>_RUSTFLAGS env is merged with them
           # and keeps the mold flag (checked with `cargo build -v`).
-          RUSTFLAGS: "-Zthreads=8 -Zunstable-options -Zplt=yes"
+          RUSTFLAGS: "-Crelro-level=partial -Clink-arg=-Wl,-z,now"
           # Include the macOS install sections in the shared release body. The
           # tarball files themselves are collected from the build-macos /
           # build-macos-intel artifacts in a later step — make_release.sh wipes

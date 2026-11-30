@@ -595,7 +595,7 @@ pub(crate) fn parallel_render(
   // Parent-side deadline check before committing to the spawn (the workers
   // carry no deadline of their own; the parent polls between waits below and
   // kills the fleet on a breach).
-  if let Err(e) = latexml_core::stomach::check_timeout() {
+  if let Err(e) = latexml_core::stomach::check_timeout_now() {
     e.log_fatal();
     cleanup_handoff(&dbfile, &manifest_paths);
     return Some(ParallelResult {
@@ -683,7 +683,7 @@ pub(crate) fn parallel_render(
     if failure.is_some() || slots.iter().all(Option::is_none) {
       break failure;
     }
-    if let Err(e) = latexml_core::stomach::check_timeout() {
+    if let Err(e) = latexml_core::stomach::check_timeout_now() {
       e.log_fatal();
       break None;
     }
@@ -911,7 +911,7 @@ pub fn worker_main(manifest_path: &str) -> i32 {
   };
   // Mirror `api.rs::on_worker`: a 256 MiB-stack thread for deeply nested
   // math, and an explicit engine reset before the thread exits (the
-  // `#[thread_local]` roots do not Drop on a bare thread exit).
+  // per-thread roots do not Drop on a bare thread exit).
   #[cfg(feature = "test-utils")]
   let first_worker = manifest_path.ends_with("render-manifest-0.json");
   std::thread::Builder::new()
