@@ -22,7 +22,7 @@ top of its group.
     Warning `divide` already gave. A divisor counts as zero when it rounds to 0 sp, as pgf's length divisor does,
     so `5/0.000001` is 5.0, `mod(5,0.000001)` is 5.0, `sec(90)` is 1.0 and `cot(180)` is -1.0, where each clamped
     to 16383.99998 with an `Error:pgfmath:overflow` (`mod`: about 0) before; the fpu library's division divides
-    floats, so there only 0 is zero (its `reciprocal(0.000001)` is still 1.0). OXIDIZED_DESIGN_DIVERGENCES #259; guard
+    floats, so there only 0 is zero. OXIDIZED_DESIGN_DIVERGENCES #259; guard
     `perfect_kernel_batch56::pgfmath_division_by_zero_returns_the_dividend`.
 
   - **latexml-oxide builds on stable Rust; nightly stays supported (issue 143, DG ruling D-34).** `rust-toolchain.toml`

@@ -564,16 +564,16 @@ Rules that keep this file honest and mergeable:
     (Gemini FMTCACHEKEY.2c), a gap only for a shared `LATEXML_FORMAT_CACHE`; 2
   - FMTCACHE-WINPRUNE — Windows never prunes the format cache: `remove_cache` (`latexml_oxide/src/format_dumps.rs` ~:978)
     renames a stale cache directory into the trash while it holds that directory's `.lock` (and `.inuse`) open, and Windows will
-    not rename a directory a process has a file open in, so the rename fails and every cache stays. Second cause, for
-    `a_cache_in_use_is_not_pruned`: off Unix `same_file` is `path.is_file()` (~:843), so `hold_in_use` cannot tell a moved
-    `.inuse` from a new one. The six pruning tests are `#[cfg_attr(not(unix), ignore = …)]` until both are fixed. Options:
+    not rename a directory a process has a file open in, so the rename fails and every cache stays. `a_cache_in_use_is_not_pruned`
+    also assumes Unix: off Unix `same_file` is `path.is_file()` (~:843), which cannot tell a moved `.inuse` from a new
+    one, though if the rename itself fails (above) the test stops there first — a Windows run shows which line fails. The six pruning tests are `#[cfg_attr(not(unix), ignore = …)]` until both are fixed. Options:
     rename the lock file out first, or release the handles and re-check before the rename (that drops the lock across the
     rename, so it needs its own race review); 3
   - CIMACNET — (CIFILTER review, pre-existing) `.github/workflows/CI.yml` ~:86-88 and ~:912-913 call the `main`-push macOS
     run the net that catches what a PR's narrow filter let through, "at most one merge late". It is not: the workflow's
     `cancel-in-progress` group cancels a `main` run when the next merge lands, and the next run's path filter diffs only that
-    newer merge, so after a docs-only or non-macOS second merge the first merge's macOS check waits for the daily `schedule`
-    run. Fix: say so in both comments, or diff a `main` push against the last commit whose macOS run completed; 1
+    newer merge, so after a docs-only second merge (a `main` push runs macOS for any other change) the first merge's macOS
+    check waits for the daily `schedule` run. Fix: say so in both comments, or diff a `main` push against the last commit whose macOS run completed; 1
   - DUMPTRIM (post-0.8.0, DG 2026-11-23) — embed one TeX Live year's formats instead of the 5-year window (2022–2026,
     `parity/DUMP_DESIGN.md` "Distribution"). An embedded format is used only with no TeX tree, or on a tree whose
     `latex.ltx` + `expl3-code.tex` (or `plain.tex`) match its `# source` stamps (DUMP_DESIGN "Tree match",
@@ -2093,7 +2093,8 @@ The row R items outside v0.8.1's ≈ 500-point budget, in row R's order (D-30): 
     Perl's `DefMacro` takes a Tokens body (Package.pm) and our `DefMacroI` does; add the overload (one name, one meaning across
     Perl, the Rust macro and Rhai); 1
   - PGFTAN90 — (PGF259 review, pre-existing) pgf's `tan` is sin × `reciprocal`(cos) (pgfmathfunctions.trigonometric.code.tex:188-200),
-    so pdflatex prints tan(90) = 1.0; ours uses f64 `tan` and clamps to 16383.99998 with `Error:pgfmath:overflow`. Fix:
+    so pdflatex prints tan(90) = 1.0, after `! Package PGF Math Error: … 1/0.0` and `! Arithmetic overflow` (pgf 3.1.11a);
+    ours uses f64 `tan` and clamps to 16383.99998 with `Error:pgfmath:overflow`. Fix (keeping an Error):
     `pgfmath_divide(sin, cos)`, after checking byte identity on pgfplots papers (f64 `tan` and sin/cos may differ in the last
     digit); census first; 1
 

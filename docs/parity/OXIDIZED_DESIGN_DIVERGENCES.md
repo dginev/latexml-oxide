@@ -6498,7 +6498,7 @@ pgf's divisor is a length (`\pgfmath@y=#2pt`), so "zero" means one that rounds t
 `sec(90)` (1.0) and `cot(180)` (-1.0) follow, where pgf's sine table gives an
 exact 0 and `f64` a ~1e-16; `mod` divides sp counts, so `mod(5,0.000001)` is 5.0.
 Under the fpu library pgf's division divides floats, where only 0 is zero
-(`1/0.000001` is 1e6 there; `reciprocal(0.000001)` is still 1.0). Guard
+(`1/0.000001` is 1e6 there). Guard
 `perfect_kernel_batch56::pgfmath_division_by_zero_returns_the_dividend`.
 **Upstream**: worth proposing (the epsilon is the port's invention).
 
