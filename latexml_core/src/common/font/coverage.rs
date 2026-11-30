@@ -44,8 +44,16 @@ thread_local! {
 }
 
 /// Coverage of the font file at `path` (`.tfm`, `.otf`, `.ttf`, `.ttc`);
-/// `None` when the file is missing or unparseable. Cached per path.
+/// `None` when the file is missing or unparseable. Cached per path. A confined conversion reads only a file its
+/// roots admit (`\lx@fontspec@usefile` takes any name): a refused one is a test's Warning and has no coverage
+/// (OXIDIZED_DESIGN_DIVERGENCES #1183).
 pub fn coverage_for_file(path: &str) -> Option<Rc<GlyphCoverage>> {
+  if !crate::util::pathname::read_allowed(path) {
+    if crate::util::pathname::refused_exists(path) {
+      crate::util::pathname::probing(|| crate::util::pathname::refuse(path));
+    }
+    return None;
+  }
   COVERAGE_CACHE.with(|cache| {
     if let Some(hit) = cache.borrow().get(path) {
       return hit.clone();

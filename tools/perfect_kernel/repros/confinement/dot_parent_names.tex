@@ -1,0 +1,23 @@
+% mechanism: pathname::canonical keeps a `.` before `..` (Perl Util/Pathname.pm:128 drops `dir/..` only for a real dir), so
+%   `./../../x` is the file two levels up, as TeX opens it; confined (OXIDIZED_DESIGN_DIVERGENCES #1183), an outside name
+%   is refused when it names a file as the system opens it, else it is missing; one refusal per name as written
+%   (`w.a.tex` and `w.b.tex` are two names, and `up2` and `up2.sty`); a relative name stays relative (`././/inside`
+%   and `sub/..//inside` are `inside`, where Perl reads `././/x` as `/x`, KNOWN_PERL_ERRORS #1343)
+% witness: synthetic
+% oracle:  pdflatex -no-shell-escape in a/src: "A:TWO-UP B:TWO-UP C:Y D:Y E:WA F:WB G:IN H:IN I:STY", 0 "!" lines
+% engines: rust=GREEN perl=reads TWO-UP, misses G (2026-11-28)
+% layout:  main.tex in <case>/a/src, with a directory src/sub and src/inside.tex (IN); <case>/sec/up2.tex (TWO-UP),
+%   sec/up2.sty (STY), sec/probe.tex, sec/w.a.tex (WA) and sec/w.b.tex (WB); a decoy <case>/a/sec/up2.tex (ONE-UP)
+%   in the unconfined run only
+% expect:  unconfined: "A:TWO-UP B:TWO-UP C:Y D:Y E:WA F:WB G:IN H:IN I:STY", no diagnostics. --paranoid-input: "A:
+%   B: C:N D:N E: F: G:IN H:IN I:", an Error:refused_file and an Error:missing_file for each outside \input name, a
+%   Warning:refused_file for each \IfFileExists name; with no file outside, the unconfined run's five
+%   Error:missing_file only
+% status:  GREEN
+\documentclass{article}
+\begin{document}
+A:\input{./../../sec/up2} B:\input{./sub/../../../sec/up2}
+C:\IfFileExists{./../../sec/probe.tex}{Y}{N} D:\IfFileExists{./sub/../../../sec/probe.tex}{Y}{N}
+E:\input{./../../sec/w.a.tex} F:\input{./../../sec/w.b.tex}
+G:\input{././/inside} H:\input{sub/..//inside} I:\input{./../../sec/up2.sty}
+\end{document}

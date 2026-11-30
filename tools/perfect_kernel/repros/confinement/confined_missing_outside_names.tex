@@ -1,0 +1,18 @@
+% mechanism: input confinement (OXIDIZED_DESIGN_DIVERGENCES #1183) in pathname::find and Package's find_file: a name
+%   outside the roots that names no file is missing, as unconfined: \InputIfFileExists takes its false branch and
+%   \input errs as for a missing file; no Error:refused_file
+% witness: 2605.26760 (now-journal.cls: \InputIfFileExists{../now-production.cfg}), 2605.31327 (cimento.cls:
+%   \InputIfFileExists{../cimento.cfg})
+% oracle:  pdflatex -no-shell-escape: "NO-REL NO-ABS N", 0 "!" lines without the \input (with it, its "File
+%   `../nosuch-input.tex' not found")
+% engines: rust=GREEN perl=n/a (Perl LaTeXML confines no read) (2026-11-28)
+% layout:  in an archive; @ABS@ a directory outside it, empty
+% expect:  NO-REL NO-ABS N in the output; one Error:missing_file (../nosuch-input), as unconfined; no refused_file
+% squashed head: Error:refused_file for ../nosuch.cfg, @ABS@/nosuch.cfg and ../nosuch-input, a Warning for
+%   @ABS@/nosuch.tex
+% status:  GREEN
+\documentclass{article}
+\begin{document}
+\InputIfFileExists{../nosuch.cfg}{YES-REL}{NO-REL} \InputIfFileExists{@ABS@/nosuch.cfg}{YES-ABS}{NO-ABS}
+\IfFileExists{@ABS@/nosuch.tex}{Y}{N} \input{../nosuch-input}
+\end{document}

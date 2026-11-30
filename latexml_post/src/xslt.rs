@@ -822,7 +822,8 @@ impl Processor for XSLT {
       ("ICON", None),
     ] {
       if let Some(value) = self.parameters.get(key) {
-        let copied = self.copy_param_resources(&doc, value, resource_type);
+        // (the operator's --css/--javascript/--icon files: read on its behalf, never confined, OD #1183)
+        let copied = pathname::own_behalf(|| self.copy_param_resources(&doc, value, resource_type));
         per_doc_params.insert(key.to_string(), copied);
       }
     }
@@ -1417,23 +1418,38 @@ fn find_resource_file(
     );
     None
   };
-  for candidate in &candidates {
-    if Path::new(candidate).is_file()
-      && let Some(found) = found_under(candidate, ".")
-    {
-      return Some(found);
+  // A confined conversion never looks outside its roots (OXIDIZED_DESIGN_DIVERGENCES #1183): a name that points out
+  // of them (absolute, or with a `..` part), or through a link in a root that leads out, and is found nowhere inside
+  // is refused when it names a file, else missing.
+  let points_out = pathname::is_absolute(src) || src.split(['/', '\\']).any(|part| part == "..");
+  let readable = |path: &str| {
+    if pathname::read_allowed(path) {
+      return Path::new(path).is_file();
     }
-    for (i, sp) in search_paths.iter().enumerate() {
-      let p = format!("{}/{}", sp, candidate);
-      if !search_paths[..i].contains(sp)
-        && Path::new(&p).is_file()
-        && let Some(found) = found_under(&p, sp)
+    if (points_out || pathname::refused_inside(path)) && pathname::refused_exists(path) {
+      pathname::refuse(src);
+    }
+    false
+  };
+  pathname::requested_as(src, || {
+    for candidate in &candidates {
+      if readable(candidate)
+        && let Some(found) = found_under(candidate, ".")
       {
         return Some(found);
       }
+      for (i, sp) in search_paths.iter().enumerate() {
+        let p = format!("{}/{}", sp, candidate);
+        if !search_paths[..i].contains(sp)
+          && readable(&p)
+          && let Some(found) = found_under(&p, sp)
+        {
+          return Some(found);
+        }
+      }
     }
-  }
-  None
+    None
+  })
 }
 
 /// Whether the file a read of `path` opens lies in `root`: an existing one as the system opens it

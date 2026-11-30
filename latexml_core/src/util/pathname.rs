@@ -10,6 +10,13 @@ use std::{
 use kpathsea::Kpaths;
 use regex::Regex;
 
+mod confinement;
+pub use confinement::{
+  ConfinementGuard, ConfinementSnapshot, InputConfinement, confine, confinement_snapshot,
+  cwd_allowed, is_confined, is_kpse_path_var, own_behalf, probing, read_allowed, read_roots,
+  refuse, refused_exists, refused_inside, requested_as, resume, search_dir_allowed,
+};
+
 /// configuration for filesystem search.
 /// Mirrors Perl `LaTeXML::Util::Pathname::pathname_find`'s named-arg options;
 /// kpsewhich-fallback is NOT one of them — that lives in higher-level
@@ -720,46 +727,48 @@ pub fn canonical(pathname: &str) -> String {
   // Collapse /foo/.. patterns but not /../..
   // Implemented without lookahead since the regex crate doesn't support it.
   loop {
-    let mut changed = false;
-    // Find /component/.. where component is not ".."
-    if let Some(dotdot_pos) = pathname.find("/..") {
-      // Check this is actually /../ or /..$ (end of string)
+    // The first /component/.. whose component is a directory: neither ".." nor a leading "." (`./../../x` is
+    // `../../x`, as Perl and TeX read it).
+    let collapsed = pathname.match_indices("/..").find_map(|(dotdot_pos, _)| {
       let after = dotdot_pos + 3;
-      if after == pathname.len() || pathname.as_bytes().get(after) == Some(&b'/') {
-        // Find the preceding component: look backwards from dotdot_pos for '/'
-        if dotdot_pos > 0 {
-          let prefix = &pathname[..dotdot_pos];
-          if let Some(slash_pos) = prefix.rfind('/') {
-            let component = &pathname[slash_pos + 1..dotdot_pos];
-            if component != ".." && !component.is_empty() {
-              // Replace /component/.. with the trailing part
-              let trail = &pathname[after..];
-              pathname = format!("{}{}", &pathname[..slash_pos], trail);
-              changed = true;
-            }
-          } else if prefix != ".." {
-            // No leading slash, e.g. "foo/.."
-            let trail = &pathname[after..];
-            pathname = if let Some(stripped) = trail.strip_prefix('/') {
-              stripped.to_string()
-            } else {
-              trail.to_string()
-            };
-            if pathname.is_empty() {
-              pathname = ".".to_string();
-            }
-            changed = true;
-          }
-        }
+      if dotdot_pos == 0 || (after < pathname.len() && pathname.as_bytes()[after] != b'/') {
+        return None;
       }
-    }
-    if !changed {
-      break;
+      let (prefix, trail) = (&pathname[..dotdot_pos], &pathname[after..]);
+      match prefix.rfind('/') {
+        Some(slash_pos) => {
+          let component = &prefix[slash_pos + 1..];
+          (component != ".." && !component.is_empty()).then(|| match &pathname[..slash_pos] {
+            // (`/a/..` is the root)
+            "" if trail.is_empty() => "/".to_string(),
+            head => format!("{head}{trail}"),
+          })
+        },
+        // No leading slash, e.g. "foo/.." (and `foo/..//x` is the relative `x`)
+        None => (prefix != ".." && prefix != ".").then(|| {
+          let rest = trail.trim_start_matches('/');
+          if rest.is_empty() {
+            ".".to_string()
+          } else {
+            rest.to_string()
+          }
+        }),
+      }
+    });
+    match collapsed {
+      Some(shorter) => pathname = shorter,
+      None => break,
     }
   }
-  // Perl: $pathname =~ s|^\./(.)|$1|; — reduce ./foo to foo, but preserve ./
-  if pathname.starts_with("./") && pathname.len() > 2 {
-    pathname = pathname[2..].to_string();
+  // Perl: $pathname =~ s|^\./(.)|$1|; — reduce ./foo to foo, but preserve ./. A relative name stays relative:
+  // `.//x` (and `././/x`, `y/..//x`) is TeX's `./x`, where Perl reads `/x` (KNOWN_PERL_ERRORS #1343).
+  if let Some(rest) = pathname.strip_prefix("./")
+    && !rest.is_empty()
+  {
+    pathname = match rest.trim_start_matches('/') {
+      "" => "./".to_string(),
+      rest => rest.to_string(),
+    };
   }
   match url_prefix {
     Some(prefix) => format!("{}{}", prefix, pathname),
@@ -841,11 +850,41 @@ fn expand_recursive_dirs(base: &str) -> Vec<String> {
   out
 }
 
+/// `.//x` (and `././/x`) as TeX opens it: `x`, relative to the working directory, as [`canonical`] reads it, where
+/// Perl's `pathname_canonical` reads the absolute `/x` (KNOWN_PERL_ERRORS #1343; 1801.09240's `\input{\djfolder /dj}`).
+pub fn dot_relative(pathname: &str) -> &str {
+  let Some(mut rest) = pathname.strip_prefix("./") else {
+    return pathname;
+  };
+  let mut doubled = false;
+  loop {
+    if let Some(shorter) = rest.strip_prefix('/') {
+      (rest, doubled) = (shorter, true);
+    } else if let Some(shorter) = rest.strip_prefix("./") {
+      rest = shorter;
+    } else {
+      break;
+    }
+  }
+  if doubled && !rest.is_empty() {
+    rest
+  } else {
+    pathname
+  }
+}
+
 /// It's presumably cheep to concatinate all the pathnames,
 /// relative to the cost of testing for files,
 /// and this simplifies overall.
 pub fn candidate_pathnames(pathname: &str, options: PathnameFindOptions) -> Vec<String> {
+  candidates(pathname, options, false)
+}
+
+/// The candidates `as_written`: the name as the system opens it under each search directory, not [`canonical`], so
+/// that `sub/../x` climbs only through a real `sub`.
+fn candidates(pathname: &str, options: PathnameFindOptions, as_written: bool) -> Vec<String> {
   let mut dirs: Vec<String> = Vec::new();
+  let pathname = dot_relative(pathname);
   let canonical_pathname = if pathname != "*" {
     canonical(pathname)
   } else {
@@ -864,8 +903,17 @@ pub fn candidate_pathnames(pathname: &str, options: PathnameFindOptions) -> Vec<
   let cwd = cwd();
 
   // generate the set of search paths we'll use.
+  let written: &str = if pathname.starts_with('~') {
+    &canonical_pathname
+  } else {
+    pathname
+  };
   if is_absolute(&canonical_pathname) {
-    dirs.push(pathdir.clone());
+    dirs.push(if as_written {
+      String::new()
+    } else {
+      pathdir.clone()
+    });
   } else if let Some(paths) = options.paths {
     for p in paths {
       // kpsewhich convention: a search path ending in `//` is searched
@@ -889,7 +937,11 @@ pub fn candidate_pathnames(pathname: &str, options: PathnameFindOptions) -> Vec<
         vec![pp_base]
       };
       for root in roots {
-        let pp = concat(&root, &pathdir);
+        let pp = if as_written {
+          root
+        } else {
+          concat(&root, &pathdir)
+        };
         // but only include each dir ONCE
         if !dirs.contains(&pp) {
           dirs.push(pp);
@@ -900,7 +952,11 @@ pub fn candidate_pathnames(pathname: &str, options: PathnameFindOptions) -> Vec<
   // Perl: push(@dirs, pathname_concat($cwd, $pathdir)) unless @dirs;
   // Only add cwd if no search paths were given (fallback)
   if dirs.is_empty() {
-    let from_cwd = concat(&cwd, &pathdir);
+    let from_cwd = if as_written {
+      cwd.clone()
+    } else {
+      concat(&cwd, &pathdir)
+    };
     if !dirs.contains(&from_cwd) {
       dirs.push(from_cwd);
     }
@@ -958,6 +1014,11 @@ pub fn candidate_pathnames(pathname: &str, options: PathnameFindOptions) -> Vec<
     for ext in &exts {
       if name == "*" {
         // TODO: wildcard directory listing support
+      } else if as_written {
+        paths.push(match dir.as_str() {
+          "" => format!("{written}{ext}"),
+          dir => format!("{dir}/{written}{ext}"),
+        });
       } else {
         paths.push(concat(dir, &(name.clone() + ext)));
       }
@@ -1117,7 +1178,37 @@ pub fn find(pathname: &str, options: PathnameFindOptions) -> Option<String> {
   if pathname.is_empty() {
     return None;
   }
-  let paths = candidate_pathnames(pathname, options);
+  let no_paths = options.paths.as_ref().is_none_or(|paths| paths.is_empty());
+  let opened_options = is_confined().then(|| options.clone());
+  let mut paths = candidate_pathnames(pathname, options);
+  // A confined conversion never looks for a file outside its roots: a name no candidate inside them finds is refused
+  // when an outside one names a file as the system opens it ([`refused_exists`]), else it is missing. With no search
+  // path to look in (a `literal:` input), a plain name is the installation's.
+  let mut refused_outside = None;
+  if let Some(opened_options) = opened_options {
+    let (inside, outside): (Vec<String>, Vec<String>) =
+      paths.into_iter().partition(|path| read_allowed(path));
+    paths = inside;
+    if !outside.is_empty()
+      && !(no_paths && !is_absolute(pathname) && confinement::kpse_name_ok(pathname))
+    {
+      let all_outside = paths.is_empty();
+      let names_a_file = move || {
+        candidates(pathname, opened_options, true)
+          .iter()
+          .any(|path| (all_outside || !read_allowed(path)) && refused_exists(path))
+      };
+      if all_outside {
+        if names_a_file() {
+          refuse(pathname);
+        }
+        return None;
+      }
+      refused_outside = Some(names_a_file);
+    } else if paths.is_empty() {
+      return None;
+    }
+  }
   // Pass 1: strict-case existence check (the fast path; matches Perl's
   // `$local_file =~ m/$regex/` strict regex). A directory is no candidate: kpathsea's `READABLE` (`!S_ISDIR`) never
   // takes one, so `\input{intro}` beside a directory `intro/` looks further (2408.09583's
@@ -1130,7 +1221,9 @@ pub fn find(pathname: &str, options: PathnameFindOptions) -> Option<String> {
   }
   // Pass 2: case-insensitive directory scan (Perl's `/i` regex fallback).
   // Only fired when no strict match existed; mirrors Perl's
-  // `return @paths ? @paths : @nocase_paths` ordering.
+  // `return @paths ? @paths : @nocase_paths` ordering. Confined, the file it finds is judged as the system opens it
+  // (`lsec2.tex` for `LSEC2`, a link out of the folder), and a refused one is refused when nothing else is found.
+  let mut refused_hit = false;
   for path in &paths {
     let p = Path::new(path);
     let dir = match p.parent() {
@@ -1142,8 +1235,15 @@ pub fn find(pathname: &str, options: PathnameFindOptions) -> Option<String> {
       None => continue,
     };
     if let Some(found) = nocase_dir_cache::lookup(dir, target) {
-      return Some(found);
+      if read_allowed(&found) {
+        return Some(found);
+      }
+      refused_hit = true;
     }
+  }
+  // (a `--path` directory's missing candidate, the source folder's a link out: the outside file is refused)
+  if refused_hit || refused_outside.is_some_and(|names_a_file| names_a_file()) {
+    refuse(pathname);
   }
   None
 }
@@ -1389,6 +1489,21 @@ pub fn clear_kpsewhich_memo() {}
 /// so a resolver that never came up is not mistaken for a missing file (issue #304).
 #[cfg(feature = "kpathsea")]
 pub fn kpsewhich(candidates: &[&str]) -> Option<String> {
+  // Confined: kpathsea is never asked for a `..` or out-of-root name, and a hit outside the roots (kpathsea's `.`, the
+  // working directory, or an environment TEXINPUTS directory) is no hit. The memo keeps kpathsea's own answers.
+  if is_confined() {
+    return candidates
+      .iter()
+      .filter(|name| confinement::kpse_name_ok(name))
+      .find_map(|name| {
+        kpsewhich_memo(&[name]).filter(|found| confinement::kpse_hit_allowed(name, found))
+      });
+  }
+  kpsewhich_memo(candidates)
+}
+
+#[cfg(feature = "kpathsea")]
+fn kpsewhich_memo(candidates: &[&str]) -> Option<String> {
   let key = candidates.join("\x1f");
   if let Some(cached) = KPSE_MEMO.with(|m| m.borrow().get(&key).cloned()) {
     return cached;
@@ -1473,6 +1588,81 @@ pub fn cwd() -> String { env::current_dir().unwrap().to_string_lossy().to_string
 #[cfg(test)]
 mod tests {
   use super::*;
+
+  /// Every search-path variable of the installed kpathsea's format table is an override the confinement checks
+  /// (`TEXMFCNF`, the configuration file's own path, aside); without `kpsewhich` the test says so and passes.
+  #[test]
+  fn every_kpathsea_format_variable_is_a_search_path() {
+    let Ok(out) = tex_tool_command("kpsewhich").arg("--help-formats").output() else {
+      eprintln!("SKIP every_kpathsea_format_variable_is_a_search_path: no kpsewhich");
+      return;
+    };
+    let text = String::from_utf8_lossy(&out.stdout);
+    let vars: Vec<&str> = text
+      .lines()
+      .filter_map(|line| line.split_once("[variables:").map(|(_, rest)| rest))
+      .flat_map(|rest| rest.trim_end_matches(']').split_whitespace())
+      .filter(|var| *var != "TEXMFCNF")
+      .collect();
+    assert!(
+      vars.len() > 40,
+      "kpsewhich --help-formats listed {} variables",
+      vars.len()
+    );
+    let missed: Vec<&&str> = vars.iter().filter(|var| !is_kpse_path_var(var)).collect();
+    assert!(
+      missed.is_empty(),
+      "search-path variables the confinement does not check: {missed:?}"
+    );
+    for var in [
+      "TEXMFDOTDIR",
+      "VARTEXFONTS",
+      "TEXINPUTS_latex",
+      "TEXBIB.bibtex",
+    ] {
+      assert!(is_kpse_path_var(var), "{var}");
+    }
+    for var in [
+      "TEXMFCNF",
+      "TEXMFHOME",
+      "TEXMFROOT",
+      "TEXMFDIST",
+      "XDG_CONFIG_HOME",
+      "PATH",
+    ] {
+      assert!(!is_kpse_path_var(var), "{var}");
+    }
+  }
+
+  /// The confinement is the guard's while it lives, restored when it drops (a persistent worker converts its next
+  /// paper on the same thread under other roots): a file under the first roots is refused under the second, then
+  /// readable again unconfined; a refusal is decided without a stat (the names do not exist).
+  #[test]
+  fn confinement_follows_its_guard() {
+    let tmp = env::temp_dir().to_string_lossy().into_owned();
+    let (a, b) = (
+      format!("{tmp}/confine_a_{}", std::process::id()),
+      format!("{tmp}/confine_b_{}", std::process::id()),
+    );
+    let in_a = format!("{a}/x.tex");
+    let in_b = format!("{b}/missing/y.tex");
+    assert!(!is_confined() && read_allowed(&in_a));
+    {
+      let _first = confine(InputConfinement {
+        source: Some(a.clone()),
+        ..InputConfinement::default()
+      });
+      assert!(is_confined() && read_allowed(&in_a) && !read_allowed(&in_b));
+      assert!(!read_allowed(&format!("{a}/../escape.tex")));
+    }
+    assert!(!is_confined());
+    let _second = confine(InputConfinement {
+      source: Some(b.clone()),
+      ..InputConfinement::default()
+    });
+    assert!(!read_allowed(&in_a) && read_allowed(&in_b));
+    assert!(own_behalf(|| read_allowed(&in_a)));
+  }
 
   /// Issue #950: the local copy of the kpathsea crate's rule, for a build without it.
   #[cfg(not(feature = "kpathsea"))]
@@ -1910,6 +2100,42 @@ mod tests {
   fn concat_joins_with_slash() {
     assert_eq!(concat("path", "foo.tex"), "path/foo.tex");
     assert_eq!(concat("a/b", "c.tex"), "a/b/c.tex");
+  }
+
+  /// Perl `pathname_canonical` (Util/Pathname.pm:128) drops `dir/..` only for a real `dir`: a leading `./` is no
+  /// directory (repro confinement/dot_parent_names).
+  #[test]
+  fn canonical_drops_only_a_real_directory_before_dotdot() {
+    for (written, expected) in [
+      ("./../../x", "../../x"),
+      ("./sub/../../../x", "../../x"),
+      ("./..", ".."),
+      ("../a/b/../c", "../a/c"),
+      ("/a/./b/../c", "/a/c"),
+      ("/a/..", "/"),
+      // (a relative name stays relative)
+      (".//x", "x"),
+      ("././/etc/x", "etc/x"),
+      ("./././/x", "x"),
+      ("x/..//etc/x", "etc/x"),
+      ("./x/..//etc/x", "etc/x"),
+      (".//../x", "../x"),
+      (".//", "./"),
+      // (an empty component is no directory: `doc//..` stays for the system to climb)
+      ("/t/doc//../x", "/t/doc//../x"),
+    ] {
+      assert_eq!(canonical(written), expected, "{written}");
+    }
+    for (written, expected) in [
+      (".//x", "x"),
+      ("././/x", "x"),
+      (".//./x", "x"),
+      ("./x", "./x"),
+      ("././x", "././x"),
+      (".//", ".//"),
+    ] {
+      assert_eq!(dot_relative(written), expected, "{written}");
+    }
   }
 
   #[test]

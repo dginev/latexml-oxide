@@ -1,0 +1,20 @@
+% mechanism: input confinement (OXIDIZED_DESIGN_DIVERGENCES #1183) in the main-file detection of a directory input
+%   (main_tex.rs find_top_level_texs / find_main_tex, cortex_worker's find_main_tex): confined, a candidate `.tex`
+%   or its sibling `.bbl` counts only when it opens inside the folder; unconfined, a link is followed as Perl's
+%   detection follows it (Util/Pack.pm detect_source)
+% witness: synthetic
+% oracle:  pdflatex -no-shell-escape on each candidate: "CHOSE-@NAME@", 0 "!" lines (the detection is ours; Perl
+%   follows every link)
+% engines: rust=GREEN perl=follows every link (2026-11-29)
+% layout:  (a) <case>/src/main.tex -> ../elsewhere/real.tex (this file, @NAME@ = LINKED), nothing else in src;
+%   (b) <case>/src/{alpha.tex (@NAME@ = ALPHA), zeta.tex (@NAME@ = ZETA)}, src/zeta.bbl -> ../far/secret.bbl, the
+%   target present or absent; each converted as `src/` (--whatsin=directory)
+% expect:  (a) unconfined: CHOSE-LINKED, 0 errors, 0 warnings; --paranoid-input: no candidate in the folder,
+%   Fatal:invalid:no_tex_source (an archive holding only a link out errs alike), no CHOSE- text; (b) --paranoid-input:
+%   CHOSE-ALPHA whether far/secret.bbl exists or not (the outside file's existence picks nothing), 0 errors,
+%   0 warnings; unconfined with the target present: CHOSE-ZETA (the `.bbl` heuristic, OXIDIZED_DESIGN #132)
+% status:  GREEN
+\documentclass{article}
+\begin{document}
+CHOSE-@NAME@
+\end{document}

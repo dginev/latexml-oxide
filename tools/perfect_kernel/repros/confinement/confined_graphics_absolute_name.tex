@@ -1,0 +1,22 @@
+% mechanism: input confinement (OXIDIZED_DESIGN_DIVERGENCES #1183) in the image search (latexml_core util/image.rs):
+%   an absolute name outside the roots is read under each \graphicspath directory as TeX glues it (figs/ +
+%   /x.png = figs//x.png); it is refused only when that finds nothing and the name is a file, and a missing one
+%   keeps the missing image's outcome
+% witness: 2605.05563 (/Gap_post.pdf), 2605.19326 (/Figures/refractive_index.pdf), 2605.23388
+%   (\newcommand{\figpath}{} ... {\figpath/trainset_density.pdf}), 2605.30797 (/bub-tube.pdf)
+% oracle:  pdflatex -no-shell-escape: 0 "!" lines with the outside line removed and nosuch.png absent: it finds
+%   fig.png through ./ and figs2.png through figs/ (the outside file, given, it reads)
+% engines: rust=GREEN perl=n/a (Perl LaTeXML confines no read) (2026-11-28)
+% layout:  fig.png beside this file, figs/figs2.png, in an archive; @ABS@ a directory outside it holding outside.png
+% expect:  fig.png and figs2.png in the output; the missing image's Warning for /nosuch.png as unconfined; one
+%   Error:refused_file for @ABS@/outside.png
+% squashed head: an Error:refused_file for each of /fig.png, /figs2.png and /nosuch.png too, both images lost
+% status:  GREEN
+\documentclass{article}
+\usepackage{graphicx}
+\graphicspath{{./}{figs/}}
+\newcommand{\figpath}{}
+\begin{document}
+A \includegraphics[width=2cm]{\figpath/fig.png} B \includegraphics[width=2cm]{/figs2.png}
+C \includegraphics[width=2cm]{/nosuch.png} D \includegraphics[width=2cm]{@ABS@/outside.png} E
+\end{document}

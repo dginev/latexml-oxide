@@ -185,6 +185,8 @@ fn eps_file(
     .map(str::trim)
     .filter(|c| !c.is_empty())
     .map(|c| source.join(c))
+    // (a confined conversion reads a candidate only as opened, OXIDIZED_DESIGN_DIVERGENCES #1183)
+    .filter(|path| pathname::read_allowed(&path.to_string_lossy()))
     .find(|path| {
       let mut header = [0u8; 4];
       let read =

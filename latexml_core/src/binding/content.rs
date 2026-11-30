@@ -5687,6 +5687,19 @@ pub struct FindFileOptions {
 
 /// search for a file as prescribed by a `FindFileOptions` configuration
 pub fn find_file(file: &str, options: Option<FindFileOptions>) -> Option<String> {
+  // (a lookup of a type looks for the name with that extension, the file a refusal names: `\usepackage{x}` and
+  // `\bibliography{x}` ask for `x.sty` and `x.bib` more than once)
+  let requested = match options.as_ref().and_then(|o| o.ext_type.as_deref()) {
+    Some(ext) if pathname::is_confined() && !ext.is_empty() && !file.ends_with(&s!(".{}", ext)) => {
+      Cow::Owned(s!("{}.{}", file, ext))
+    },
+    _ => Cow::Borrowed(file),
+  };
+  pathname::requested_as(&requested, || find_file_requested(file, options))
+}
+
+fn find_file_requested(file: &str, options: Option<FindFileOptions>) -> Option<String> {
+  let file = pathname::dot_relative(file);
   let options = options.unwrap_or_default();
   if pathname::is_literaldata(file) {
     // If literal protocol return immediately (unless notex!)
@@ -5912,9 +5925,12 @@ fn find_file_aux(file: &str, options: &FindFileOptions) -> Option<String> {
     // LaTeXML binding latexml-oxide can never read. Binding availability is
     // decided by the DISPATCHER (compiled + Rhai) in the relative-path branch's
     // `notex` fast-path, not by a file on disk.
-    if pathname::is_readable_file(file) {
-      Some(file.to_string())
+    if pathname::read_allowed(file) {
+      pathname::is_readable_file(file).then(|| file.to_string())
     } else {
+      if pathname::refused_exists(file) {
+        pathname::refuse(file);
+      }
       None
     }
   } else if pathname::is_nasty(file) {
@@ -6068,6 +6084,9 @@ fn find_on_input_path(file: &str) -> Option<String> {
   }
   let paths = get_search_paths();
   entries.into_iter().find_map(|dir| {
+    if !input_path_entry_allowed(&dir, &paths) {
+      return None;
+    }
     // (l3file makes an empty entry `/`, the filesystem root; the local paths, searched already, stand in for it)
     let candidate = if dir.is_empty() || dir.ends_with('/') {
       s!("{dir}{file}")
@@ -6082,6 +6101,21 @@ fn find_on_input_path(file: &str) -> Option<String> {
       ..PathnameFindOptions::default()
     })
   })
+}
+
+/// Whether a confined conversion searches the `\input@path` entry `dir` (absolute, or under one of `paths`); one
+/// Warning per entry outside every root, which is then dropped.
+pub fn input_path_entry_allowed(dir: &str, paths: &[String]) -> bool {
+  if dir.is_empty() || !pathname::is_confined() {
+    return true;
+  }
+  if pathname::is_absolute(dir) {
+    return pathname::search_dir_allowed(dir, dir);
+  }
+  paths
+    .iter()
+    .any(|path| pathname::read_allowed(&pathname::concat(path, dir)))
+    || pathname::search_dir_allowed(dir, &pathname::absolute(dir))
 }
 
 /// The entries of `\input@path` (each brace group one directory, as `\tl_map_tokens:Nn` takes them; latex.ltx's

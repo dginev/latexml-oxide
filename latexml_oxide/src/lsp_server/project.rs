@@ -187,7 +187,7 @@ impl RootCache {
       return cached.root.clone();
     }
     let root = if dir_has_tex(dir) {
-      crate::main_tex::main_tex_in(dir, false)
+      crate::main_tex::main_tex_in(dir, false, false)
         .ok()
         .map(|p| normalize_path(&p))
     } else {

@@ -183,6 +183,9 @@ pub struct Config {
   /// and the prefix of every other id. In State before the pools load, as Base_Schema reads it to define
   /// `\thedocument@ID`.
   pub documentid:              Option<String>,
+  /// A confined conversion's read roots (`crate::util::pathname::confine`; OXIDIZED_DESIGN_DIVERGENCES #1183): every
+  /// archive input, and `--paranoid-input`. The front end holds the guard across the core, a restart and post.
+  pub confinement:             Option<crate::util::pathname::InputConfinement>,
 }
 /// The front ends' default `\if` runaway ceiling, which ar5iv.sty's `iflimit` also passes (`latexml_contrib/src/
 /// ar5iv_sty.rs`, the arXiv fleet's profile). The counter accumulates over the whole document, so a long pgf-heavy
@@ -218,6 +221,7 @@ impl Default for Config {
       source_date_epoch:       None,
       handoff_file:            None,
       documentid:              None,
+      confinement:             None,
     }
   }
 }

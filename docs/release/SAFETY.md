@@ -27,29 +27,48 @@ runtime-bindings section below.
 
 ## Untrusted input stays in the job
 
-- **Document Lua is sandboxed** (OXIDIZED_DESIGN_DIVERGENCES #1081). `\directlua`, `\luaexec` and `{luacode}`
-  chunks run in `texlua` under TeX's own defaults for untrusted input, set by the bridge's prelude before any
-  document chunk: `shell_escape=f` (no program runs, no C module or network library loads) and `openout_any=p`
-  (writes only to a relative path below the job directory, no `..`, no dotfile, no symbolic link on the way; on
-  Unix no `\` in the name). A refused call never takes effect. A call lualatex refuses too returns what lualatex
-  `-no-shell-escape` returns (`os.execute("…")`: `nil, "All command execution disabled."`; `io.popen`: `nil, "all
-  command execution is disabled"`; a forbidden `io.open` write: `nil`; `os.execute()`: 0, no shell) and is a
-  `Warning`; one only the sandbox refuses (lualatex would perform it) is an `Error` and a Lua error. A C module, a
-  network library and `package.loadlib` are that `Error` too, though lualatex refuses them as well (its
-  `luatex-core.lua` empties `package.loadlib` and drops the C searchers without shell escape): no manual needs them,
-  so they keep the stricter answer. A chunk that fails after a refusal (it used the refused call's `nil`) is an
-  `Error`, as lualatex stops with an error there. The record is reported on a best-effort basis: the
-  checks use functions held before any document code runs, and the bridge accepts only frames carrying a nonce the
-  interpreter read before any other code loaded, so a refusal record cannot be forged and a chunk's
+- **Document Lua is sandboxed** (OXIDIZED_DESIGN_DIVERGENCES #1081). `\directlua`, `\luaexec` and `{luacode}` chunks
+  run in `texlua` under TeX's own defaults for untrusted input, set by the bridge's prelude before any document chunk:
+  `shell_escape=f` (no program runs, no C module or network library loads) and `openout_any=p` (writes only to a
+  relative path below the job directory, no `..`, no dotfile, no symbolic link on the way; on Unix no `\` in the
+  name). Every mode but a read mode is held to the write rule. A refused call never takes effect. A call lualatex
+  refuses too returns what lualatex `-no-shell-escape` returns (`os.execute("…")`: `nil, "All command execution
+  disabled."`; `io.popen`: `nil, "all command execution is disabled"`; a forbidden `io.open` write: `nil`;
+  `os.execute()`: 0, no shell) and is a `Warning`; one only the sandbox refuses (lualatex would perform it) is an
+  `Error` and a Lua error. A C module, a network library and `package.loadlib` are that `Error` too, though lualatex
+  refuses them as well (its `luatex-core.lua` empties `package.loadlib` and drops the C searchers without shell
+  escape): no manual needs them, so they keep the stricter answer. A chunk that fails after a refusal (it used the
+  refused call's `nil`) is an `Error`, as lualatex stops with an error there. The record is reported on a best-effort
+  basis: the checks use functions held before any document code runs, and the bridge accepts only frames carrying a
+  nonce the interpreter read before any other code loaded, so a refusal record cannot be forged and a chunk's
   `print`/`io.write`/`texio.write` reach the null device; but a chunk can suppress its OWN record (exhausting its C
   stack just before the record is written, or reading its own pipe through `/proc/self/fd`), so the record is
-  evidence, not a guarantee — the guarantee is that the call was refused. A chunk lists at
-  most 20 refusals of each severity, the rest in one summary per severity. An interpreter that ends or sends anything but a frame
-  mid-chunk is an `Error` (its output is lost); the next chunk starts a fresh one, up to 3 times per conversion.
-  Each conversion gets its own interpreter, in its source directory, with an environment reduced to the texmf
-  search, library path, locale, date and temp-dir variables; a timeout or memory exit kills it. Not covered: a link
-  created between the check and the write by another process; and reads, which stay open as under TeX
-  (`openin_any=a`), so a chunk can read any file the user can, its own process memory (and so the nonce) included.
+  evidence, not a guarantee — the guarantee is that the call was refused. A chunk lists at most 20 refusals of each
+  severity, the rest in one summary per severity. An interpreter that ends or sends anything but a frame mid-chunk is
+  an `Error` (its output is lost); the next chunk starts a fresh one, up to 3 times per conversion. Each conversion
+  gets its own interpreter, in its source directory, with an environment reduced to the texmf search, library path,
+  locale, date and temp-dir variables; a timeout or memory exit kills it. Not covered: a link created between the
+  check and the write by another process; and, in a conversion that is not confined (next bullets), reads, which stay
+  open as under TeX (`openin_any=a`), so a chunk can read any file the user can, its own process memory (and so the
+  nonce) included. A confined conversion's chunk reads as it writes: a relative name below the job directory (no `..`,
+  no dotfile, no symbolic link) or an absolute name below a read root (below the source, destination, site and
+  `--path` roots, through no symbolic link); `io.open`, `io.lines`, `io.input`, `gzip.open`, `gzip.lines`, `zip.open`,
+  `zip.openfile`, `pdfe.open`, `fontloader.open`/`info`/`apply_afmfile`/`apply_featurefile`, `loadfile`/`dofile`,
+  `require` (a document-set `package.path` included), `package.searchpath` (each file as filled in),
+  `kpse.find_file`/`lookup`/`readable_file`/`expand_path` and a `kpse.new` object's, `font.read_tfm`/`read_vf` (which
+  find their file first and read it by that path), mplib's file finder (`readfrom`, `input`) and the path-taking `lfs`
+  functions refuse any other name with an `Error:refused_file` (none for a `package.searchpath` or `require` template,
+  left out of the search; a `Warning:refused_file` for a test of whether a file exists: the `kpse` lookups and the
+  `lfs` functions but `lfs.dir`). Document Lua judges a name by its spelling, so it refuses every outside name,
+  existing or not, and a link out and a dangling link answer alike. For `io.open`, `io.lines`, `io.input`,
+  `lfs.attributes`, `lfs.dir`, `loadfile`, `dofile` and `font.read_tfm`/`read_vf` a refused name gets the function's
+  own answer for a missing file (`io.lines`: the error `cannot open file 'x' (No such file or directory)` at the
+  document's call; `lfs.attributes`: `nil`, its message, 2; `font.read_tfm`: `font loading failed`), so a missing name
+  answers alike too; `zip.open`, `zip.openfile`, `gzip.open`, `gzip.lines`, `package.searchpath`, `require` and
+  `pdfe.open` answer a refusal with a refusal's message, which a missing name's differs from. A kpathsea hit or an
+  `expand_path` directory outside the roots is none, whether or not it exists. The list is an allowlist: every other C
+  function texlua gives a document that is not known to name no file (one a later texlua adds) answers an
+  `Error:lua:sandbox`, and no environment search path (`TEXINPUTS`, `TFMFONTS`, ...) reaches the interpreter.
   kpathsea's own font generation (`mktextfm` and METAFONT) never runs: the interpreter's environment carries no
   `MKTEX*` variable, and the prelude sets them all to 0 so that kpathsea ignores a `texmf.cnf` that enables them (one
   an operator's `TEXMFCNF` reaches included). This is stricter than lualatex, which may run `mktextfm` for a missing
@@ -66,9 +85,55 @@ runtime-bindings section below.
   archive `Warning`s of a job that failed before its report. A `00README` main file that is absolute, has a `..` or
   resolves (symbolic links followed) outside the source is ignored with a `Warning:archive:path`, and one that is not a
   file is passed over, for an archive and a local folder alike (OXIDIZED_DESIGN_DIVERGENCES #1166).
-- **Fully untrusted sources belong in a container or VM.** TeX itself, and Perl LaTeXML, can read any file the
-  invoking user can read, and so can a conversion: run sources you do not trust inside a container or virtual
-  machine.
+- **A confined conversion reads only from its roots** (OXIDIZED_DESIGN_DIVERGENCES #1183). Every archive input is
+  confined (`latexml_oxide paper.zip`, `--whatsin=archive`, and every `cortex_worker` job), and so is a `.tex` file or
+  a source directory under `--paranoid-input`. Such a conversion reads from:
+  1. its source directory: the unpacked archive, the input directory, or the `.tex` file's own folder (and a
+     `--sourcedirectory`), which stands in for TeX's working directory: a run started elsewhere searches it, not the
+     directory it started in;
+  2. the whole destination directory and the whole site directory (`--sitedirectory`, else the destination's). A
+     `--dest=out.html` run from a directory that holds other files lets the document read them: put the output in a
+     directory of its own. With no `--dest` (standard output) there is no destination root; an archive output
+     (`--whatsout=archive`, a `.zip` or `.epub` destination) is assembled in a fresh staging directory, which is the
+     destination root;
+  3. the TeX installation, read-only: the trees of kpathsea's `$TEXMF` (user trees included, as kpathsea expands
+     them) and `OSFONTDIR`, matched by name (a distribution's tree links to files outside it);
+  4. the `--path` directories given on the command line or in the worker's configuration, never one a document adds.
+
+  Any other name, system directories included, is never searched for. When it names a file (in any letter case, for
+  every name alike, so that the outcome does not depend on the file system's case sensitivity), a read is refused with one `Error:refused_file` per name (`\input`,
+  `\includegraphics`, ...) and a test of whether a file exists with one `Warning:refused_file` (`\IfFileExists`,
+  `\openin`, `\pdffilesize`, l3file's `\file_if_exist:nTF`), which then takes its not-found branch; a name that names no
+  file is missing, as in a conversion that is not confined (document Lua, above, refuses every outside name, existing or
+  not). An image name such as `/fig.pdf` is looked for under each `\graphicspath` directory as TeX looks for it, and
+  refused only when it is found nowhere there. A `\graphicspath` or `\input@path` directory outside the roots (a
+  `\graphicspath` link leading out included) is dropped with one `Warning:refused_file`, and kept out of the
+  `graphicspath` processing instruction. A `literal:` input has no source directory: its plain names are looked up in
+  the TeX installation only. The process's working directory is no root unless it is one of the above (a confined run
+  never searches `.`, nor kpathsea's `.`), and an environment `TEXINPUTS` directory outside the TeX installation is not
+  read (one `Warning:refused_file` per directory: give it with `--path`). A file is judged where it is opened, whatever
+  built its name (a package's internal command, a macro), and so are the reads beside TeX's: the source's `.latexml`
+  rules file, a font file whose glyph coverage `\iffontchar` reads, the scan of the source for its compile route and
+  the choice of the main file of a directory or archive (a link leading out of the source is no candidate). A
+  parallel render's workers are confined as the conversion is. The engine's reads on its own behalf (its
+  dumps, the compiled schema, `ls-R`, `pdftex.map`, its caches) are not documents' and stay unchecked, and so are the
+  operator's own `--css`, `--javascript` and `--icon` files. A resource the document asks post to copy
+  (`\lxRequireResource`) is held to the same roots, a link leading out refused as a name outside. Inside the source,
+  destination, site and `--path` roots a file that is a symbolic link is read only when it leads to an existing file
+  inside the same root (an archive never unpacks a link that leads out). In every root, a name with a `..` part is
+  judged where the system opens it, symbolic links followed. Readable by design: the TeX installation as its
+  configuration sets it up (`texmf.cnf`, `TEXMFCNF`, `OSFONTDIR` and the `TEXMF…` tree variables, so a user's own
+  trees such as `TEXMFHOME`, `~/texmf` too): the operator's configuration is trusted as the installation. A search path set in the
+  environment (`TEXINPUTS`, `TEXBIB`, `TEXMFDOTDIR`, every other search-path variable of kpathsea's format table) is
+  not the installation, and what kpathsea finds through it is judged against the roots. On Windows the confinement does not yet cover every form of file name: run untrusted
+  sources there in a container or VM. Not covered: a hard link, which names the same file as its target and
+  cannot be told from a file of the folder (an archive unpacks one only to a file inside it; a `--paranoid-input` folder
+  must not hold one to a file outside); external converters' reads of references inside an in-tree EPS, SVG or PDF
+  (Ghostscript runs `-dSAFER`); and the log, which tells whether an outside
+  name names a regular file (symbolic links followed), though the document's output does not differ. A conversion that
+  is not confined reads any file the user can, as TeX does.
+- **Fully untrusted sources belong in a container or VM.** The confinement above is a guard on file names, not an
+  operating-system sandbox: run sources you do not trust inside a container or virtual machine.
 - **Image copies stay under `--dest`.** A graphic whose source-relative path would leave the destination
   directory is copied under a generated `xN` name inside it (Perl `Post/Graphics.pm`'s `pathname_is_contained`
   fallback).

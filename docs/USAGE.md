@@ -63,6 +63,19 @@ Runaway input stops at these limits:
 The first conversion on a TeX tree the binary has no precompiled format for builds the format once (about 10 s) and
 caches it; see [INSTALL.md](INSTALL.md#prebuilt-binaries).
 
+## Sources you did not write
+
+An archive input (`paper.zip`, a `.tar.gz`, `--whatsin=archive`) is always **confined**, and `--paranoid-input`
+confines a `.tex` file or a source directory the same way: the document reads only from its own folder (or the
+unpacked archive), the destination and site directories, the `--path` directories and the TeX installation. Any other
+file it names, by `../` or an absolute path, is refused with an `Error:refused_file` (a `Warning:refused_file` when
+the document only tests whether it exists, as `\IfFileExists` does; a name that names no file is missing as before,
+but document Lua refuses every outside name),
+and the current directory answers no bare name; a symbolic link in the folder is followed only to a file inside it. Every file in the
+destination's directory is readable too, so give `--dest` a directory of its own: `--dest=out/paper.html`, not a
+`--dest=paper.html` run from your home directory. The rule and what it leaves out:
+[release/SAFETY.md](release/SAFETY.md#untrusted-input-stays-in-the-job).
+
 ## Large documents
 
 `--splitat=chapter` (or `section`, …) writes one page per unit. Every split run streams its pages from the converted

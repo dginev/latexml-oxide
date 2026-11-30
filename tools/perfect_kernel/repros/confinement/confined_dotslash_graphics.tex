@@ -1,0 +1,15 @@
+% mechanism: input confinement (OXIDIZED_DESIGN_DIVERGENCES #1183) in the image search (latexml_core util/image.rs):
+%   a graphic named .//x, which TeX opens as ./x (KNOWN_PERL_ERRORS #1343), is the source directory's x
+% witness: 2605.12577 (\newcommand{\wdir}{./} ... \includegraphics{\wdir/circula-decomposition.pdf}, 11 figures)
+% oracle:  pdflatex -no-shell-escape: 0 "!" lines, both images included
+% engines: rust=GREEN perl=n/a (Perl LaTeXML confines no read) (2026-11-28)
+% layout:  fig.png and figb.pdf beside this file, in an archive
+% expect:  0 Errors, 0 Warnings, both images in the output
+% squashed head: Error:refused_file:.//fig.png and :.//figb.pdf (the images kept by post)
+% status:  GREEN
+\documentclass{article}
+\usepackage{graphicx}
+\newcommand{\wdir}{./}
+\begin{document}
+A \includegraphics[width=2cm]{\wdir/fig.png} B \includegraphics[width=2cm]{\wdir/figb} C
+\end{document}

@@ -1661,6 +1661,7 @@ fn run_post_processing_inner(
         .map(latexml_post::graphics::Graphics::planned_names)
         .unwrap_or_default(),
       log_level: latexml_core::util::logger::stderr_level().to_string(),
+      confinement: latexml_core::util::pathname::confinement_snapshot(),
     };
     // The names are stored: the workers open the cache file themselves, so this process holds no handle across.
     run_cache.close_files();

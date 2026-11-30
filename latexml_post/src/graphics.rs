@@ -41,18 +41,24 @@ fn record_converter_diag(msg: String) { LAST_CONVERTER_DIAG.with(|c| *c.borrow_m
 /// Take (read + clear) this thread's latest converter diagnostic.
 fn take_converter_diag() -> Option<String> { LAST_CONVERTER_DIAG.with(|c| c.borrow_mut().take()) }
 
-/// Program name for the ImageMagick CLI delegate. On Windows, `convert.exe`
-/// is the system FAT→NTFS conversion utility in `System32`, which shadows
-/// ImageMagick's legacy name — invoking bare `convert` there runs the wrong
-/// program. ImageMagick 7's unified `magick` front-end accepts the same
-/// argument syntax, so use it on Windows. Unix keeps `convert` (matching
-/// Perl's Image::Magick-era delegate chain and ImageMagick 6 installs).
 /// Whether a converter child, between fork and exec, has lost the process that spawned it: its parent is no
 /// longer `spawner`. Comparing against PID 1 instead is wrong where the spawner is PID 1 (a container's entrypoint)
 /// and where a subreaper adopts orphans.
 #[cfg(target_os = "linux")]
 fn reparented(spawner: libc::pid_t, parent_now: libc::pid_t) -> bool { parent_now != spawner }
 
+/// Whether `path` names an existing file or directory this conversion may read: a confined one asks only inside its
+/// roots, never the file system first (`pathname::read_allowed`).
+fn readable(path: &str) -> bool {
+  latexml_core::util::pathname::read_allowed(path) && Path::new(path).exists()
+}
+
+/// Program name for the ImageMagick CLI delegate. On Windows, `convert.exe`
+/// is the system FAT→NTFS conversion utility in `System32`, which shadows
+/// ImageMagick's legacy name — invoking bare `convert` there runs the wrong
+/// program. ImageMagick 7's unified `magick` front-end accepts the same
+/// argument syntax, so use it on Windows. Unix keeps `convert` (matching
+/// Perl's Image::Magick-era delegate chain and ImageMagick 6 installs).
 fn im_convert_program() -> &'static str { if cfg!(windows) { "magick" } else { "convert" } }
 
 /// Program name for the Ghostscript CLI delegate. Unix installs `gs`.
@@ -485,7 +491,7 @@ impl Graphics {
     self
   }
 
-  /// Find the graphics source file for a node.
+  /// Find the graphics source file for a node; a confined conversion looks only inside its roots ([`readable`]).
   ///
   /// Port of `Graphics::findGraphicFile`. A file `ours` names (an earlier run's output in the destination) ranks below
   /// every other: converted in place, our `<stem>.svg` outranked the author's PDF (OD #1157 (7)).
@@ -509,12 +515,12 @@ impl Graphics {
           continue;
         }
         // Try the path directly, then in each search directory
-        let resolved = if Path::new(path).exists() {
+        let resolved = if readable(path) {
           Some(path.to_string())
         } else {
           search_paths.iter().find_map(|sp| {
             let candidate = format!("{}/{}", sp, path);
-            if Path::new(&candidate).exists() {
+            if readable(&candidate) {
               Some(candidate)
             } else {
               None
@@ -587,7 +593,7 @@ impl Graphics {
       } else {
         format!("{}/{}", search_path, source)
       };
-      if Path::new(&candidate).exists() {
+      if readable(&candidate) {
         let ext = Path::new(&candidate)
           .extension()
           .and_then(|e| e.to_str())
@@ -606,7 +612,7 @@ impl Graphics {
       // Try each extension
       for ext in &types {
         let candidate = format!("{}/{}.{}", search_path, file_base, ext);
-        if Path::new(&candidate).exists() {
+        if readable(&candidate) {
           let props = self.type_properties.get(&ext.to_lowercase());
           let d = props.map(|p| p.desirability as i32).unwrap_or(0);
           let is_same_type = props
@@ -638,7 +644,7 @@ impl Graphics {
       } else {
         format!("{}/{}", sp, source)
       };
-      if let Some(found) = Self::casefold_resolve(&cand) {
+      if let Some(found) = Self::casefold_resolve(&cand, &source) {
         Info!(
           "graphics",
           "casefold",
@@ -653,8 +659,12 @@ impl Graphics {
   }
 
   /// Case-insensitive filename resolution within the path's directory.
-  /// Returns the unique match, or None when absent or ambiguous.
-  fn casefold_resolve(path: &str) -> Option<String> {
+  /// Returns the unique match, or None when absent or ambiguous. Confined, the match is judged as the system opens it
+  /// (`lsec.png` for `LSEC.png`, a link out of the folder): a refused one is the graphic `source`'s refusal.
+  fn casefold_resolve(path: &str, source: &str) -> Option<String> {
+    if !latexml_core::util::pathname::read_allowed(path) {
+      return None;
+    }
     let p = Path::new(path);
     if p.exists() {
       return Some(path.to_string());
@@ -675,6 +685,13 @@ impl Graphics {
         }
         hit = Some(entry.path().to_string_lossy().to_string());
       }
+    }
+    if hit
+      .as_deref()
+      .is_some_and(|hit| !latexml_core::util::pathname::read_allowed(hit))
+    {
+      latexml_core::util::pathname::refuse(source);
+      return None;
     }
     hit
   }
@@ -742,7 +759,9 @@ impl Graphics {
     let mut paths = Vec::new();
     for pi in doc.findnodes("//processing-instruction('latexml')") {
       let text = pi.get_content();
-      if let Some(cap) = GRAPHICSPATH_RE.captures(&text) {
+      if let Some(cap) = GRAPHICSPATH_RE.captures(&text)
+        && latexml_core::util::pathname::search_dir_allowed(&cap[1], &cap[1])
+      {
         paths.push(cap[1].to_string());
       }
     }
@@ -1083,8 +1102,8 @@ impl Graphics {
     if !source_dir.is_empty() && !search_paths.contains(&source_dir) {
       search_paths.push(source_dir.clone());
     }
-    // Add current directory as fallback
-    if !search_paths.iter().any(|p| p == ".") {
+    // Add current directory as fallback (never for a confined conversion, unless it is one of the roots)
+    if !search_paths.iter().any(|p| p == ".") && latexml_core::util::pathname::cwd_allowed() {
       search_paths.push(".".to_string());
     }
     let dest_dir = doc.get_destination_directory().unwrap_or(".").to_string();

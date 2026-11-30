@@ -427,10 +427,13 @@ pub fn load_schema(search_paths: &[&str]) -> Result<()> {
     } else {
       Some(search_paths.iter().map(ToString::to_string).collect())
     };
-    let pathname_opt = pathname::find(&name, pathname::PathnameFindOptions {
-      paths,
-      extensions: Some(vec![s!("model")]),
-      installation_subdir: Some(s!("resources/RelaxNG")),
+    // The engine's own schema, read on its own behalf (never a document's name).
+    let pathname_opt = pathname::own_behalf(|| {
+      pathname::find(&name, pathname::PathnameFindOptions {
+        paths,
+        extensions: Some(vec![s!("model")]),
+        installation_subdir: Some(s!("resources/RelaxNG")),
+      })
     });
 
     match pathname_opt {
