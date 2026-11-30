@@ -570,11 +570,12 @@ Rules that keep this file honest and mergeable:
     which line fails. The six pruning tests are `#[cfg_attr(not(unix), ignore = …)]` until it is fixed. Options: rename
     the lock file out first, or release the handles and re-check before the rename (that drops the lock across the
     rename, so it needs its own race review); 3
-  - CIMACNET — (CIFILTER review, pre-existing) `.github/workflows/CI.yml` ~:86-88 and ~:912-913 call the `main`-push macOS
-    run the net that catches what a PR's narrow filter let through, "at most one merge late". It is not: the workflow's
-    `cancel-in-progress` group cancels a `main` run when the next merge lands, and the next run's path filter diffs only that
-    newer merge, so after a docs-only second merge (a `main` push runs macOS for any other change) the first merge's macOS
-    check waits for the daily `schedule` run. Fix: say so in both comments, or diff a `main` push against the last commit whose macOS run completed; 1
+  - CIMACNET — (CIFILTER review, pre-existing) `.github/workflows/CI.yml` ~:86-88 and ~:912-913 call the `main`-push
+    macOS run the net that catches what a PR's narrow filter let through, "at most one merge late". It is not: the
+    workflow's `cancel-in-progress` group cancels a `main` run when the next merge lands, and the next run's path filter
+    diffs only that newer merge, so after a docs-only second merge (a `main` push runs macOS for any other change) the
+    first merge's macOS check waits for the daily `schedule` run. Fix: say so in both comments, or diff a `main` push
+    against the last commit whose macOS run completed; 1
   - DUMPTRIM (post-0.8.0, DG 2026-11-23) — embed one TeX Live year's formats instead of the 5-year window (2022–2026,
     `parity/DUMP_DESIGN.md` "Distribution"). An embedded format is used only with no TeX tree, or on a tree whose
     `latex.ltx` + `expl3-code.tex` (or `plain.tex`) match its `# source` stamps (DUMP_DESIGN "Tree match",
