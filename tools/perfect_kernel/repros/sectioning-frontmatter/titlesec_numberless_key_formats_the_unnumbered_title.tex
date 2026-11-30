@@ -1,0 +1,30 @@
+% witness: wiley-article.cls:247-256 `\titleformat{name=\section,numberless}[block]…{}{0pt}{\textsc{#1}}` (1911.06213,
+%          2001.11582, 2102.09955, 2203.03068); 2112.09709 `\titleformat{name=\paragraph,numberless}[runin]…{{#1.}}`;
+%          titlesec.sty:1425-1471 `\ttl@getkeys`, manual titlesec.tex:795-851 (label and separator kept, :849-850)
+% oracle:  pdflatex 0 errors; "1 [Num a]", "STAR B", "N: (Star d)", "N: (Star e)" (`\titleformat*` leaves the
+%          numberless variant), "{Run}" (`name=\paragraph` alone is the plain form)
+% engines: rust main 82ab80c3312 = "Star b]", "Star d¿", "Run" (the keyed forms defined a junk macro); with the
+%          starred before-code alone the numbered before-code ("|" in wiley-article's starred headings)
+% expect:  0 errors, 0 warnings; every title as pdflatex sets it
+% status:  RED (82ab80c3312) -> GREEN (TITLESECSTAR)
+% row:     has `<title font="bold">1 [Num a]</title>`
+% row:     has `<title font="bold">STAR B</title>`
+% row:     has `<title font="bold">N: (Star d)</title>`
+% row:     has `<title font="bold">N: (Star e)</title>`
+% row:     has `<title class="ltx_runin" font="bold">{Run}</title>`
+\documentclass{article}
+\usepackage{titlesec}
+\titleformat{name=\section,numberless}[block]{\bfseries}{}{0pt}{\MakeUppercase}
+\titleformat{\section}{\bfseries}{\thesection}{1em}{[}[{]}]
+\titleformat{\subsection}{\itshape}{\thesubsection}{1em}{<}[>]
+\titleformat{name=\subsection,numberless}{\bfseries}{N:}{1em}{(}[)]
+\titleformat{name=\paragraph}[runin]{\bfseries}{\theparagraph}{1em}{\{}[\}]
+\begin{document}
+\section{Num a}
+\section*{Star b}
+\subsection{Num c}
+\subsection*{Star d}
+\titleformat*{\subsection}{\scshape}
+\subsection*{Star e}
+\paragraph*{Run} Text.
+\end{document}
