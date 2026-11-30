@@ -128,7 +128,7 @@ const ROWS: &[Row] = &[
   },
   // One parse for `\pgfmathparse` and `\pgfmathsetmacro` (DTL1f, revDTL1e B1): pdflatex [114.59155] on both sides
   // (our last digit is f64 arithmetic, pgf's TeX's fixed-point dimens); read apart, [0.0].
-  // The `\widthof` twins err in TeX: `pgfmath_calc_names_warn.tex`, a Warning each (revDTL1f S1, EB1).
+  // The `\widthof` twins err in TeX: `pgfmath_calc_names_err.tex`, pgf's Error each (revDTL1f S1, EB1, PGF1007).
   Row {
     name:     "pgfmath_setmacro_parses_as_pgfmathparse",
     tex:      include_str!(

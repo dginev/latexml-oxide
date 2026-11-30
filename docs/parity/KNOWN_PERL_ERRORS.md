@@ -20680,10 +20680,9 @@ on any LaTeX document. Upstream fix: `exists $LaTeXML::Debuggable{$feature}`.
 `\heightof`, `\depthof` to `\pgfmath@calc@*` before it expands its argument. pgf expands first
 (pgfmathparser.code.tex:54) and lets them only in `\pgfmathparse@@` (:124-130), so a user's `\ratio` or `\real`
 reads as the user defined it. Perl gives `[0][1][0.0pt][0][0]` and 4 Errors (pgfparse "Parse of '*/10' failed");
-pdflatex `[5.0][4.0][5.0pt][5][5.0]`, 0 `!`. PERL-ORIGIN. Rust:
-`pgfmath_code_tex::calc_compat_expand` expands without them and binds them only when one of the seven survives the
-expansion, then expands again. Guard `perfect_kernel_batchdtl1::batchdtl1_pgfmath_rows` row
-`pgfmath_expands_before_calc_lets`. Minimal trigger:
+pdflatex `[5.0][4.0][5.0pt][5][5.0]`, 0 `!`. PERL-ORIGIN. Rust: `pgfmath_code_tex::calc_compat_expand` expands
+without them, as pgf; a calc name the expansion leaves raises pgf's Error and keeps calc's value (OXIDIZED_DESIGN #1007).
+Guard `perfect_kernel_batchdtl1::batchdtl1_pgfmath_rows` row `pgfmath_expands_before_calc_lets`. Minimal trigger:
 
 ```latex
 \documentclass{article}
@@ -20694,6 +20693,26 @@ expansion, then expands again. Guard `perfect_kernel_batchdtl1::batchdtl1_pgfmat
 \begin{document}
 \pgfmathsetmacro\w{\ratio*10}[\w]\pgfmathsetmacro\v{\real+1}[\v]\pgfmathsetlength\myl{\ratio*10pt}[\the\myl]%
 \pgfmathtruncatemacro\t{\ratio*10}[\t]\pgfmathparse{\ratio*10}[\pgfmathresult]
+\end{document}
+```
+
+The calc binding has the same order defect at load: calc.sty.ltxml:23-28 defines `\ratio` and `\real` as primitives,
+where calc.sty:170-171 `\let`s each to `\relax` only when undefined. A document's later `\newcommand\real{\mathbb{R}}`
+is then refused ("Ignoring redefinition", an Info), so ℝ is lost, and pgf reads a document's `\ratio*2` as calc's:
+Perl gives `$x\in$`, `[]/[0]` and 1 Error (pgfparse "Parse of '*/2' failed"); pdflatex ℝ, `[0.2]`, `[0.4]`, 0 `!`.
+PERL-ORIGIN. Rust (`calc_sty.rs`): calc.sty's `\let`, and calc's parser reads `*\real{…}`/`*\ratio{…}{…}` by name,
+unexpanded (calc.sty:174-187). Guard `perfect_kernel_batchpgf1007::batchpgf1007_calc_real_ratio_yield` (repro
+`expansion-primitives/calc_real_ratio_yield_to_document.tex`). Minimal trigger:
+
+```latex
+\documentclass{article}
+\usepackage{calc}
+\usepackage{amssymb}
+\usepackage{pgf}
+\newcommand\real{\mathbb{R}}
+\newcommand\ratio{0.2}
+\begin{document}
+$x\in\real$ [\ratio] \pgfmathparse{\ratio*2}[\pgfmathresult]
 \end{document}
 ```
 
