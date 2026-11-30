@@ -125,6 +125,8 @@ if [[ "${RELEASE_LOCKED:-0}" == "1" ]]; then
 else
   bash tools/fetch_ar5iv_css.sh
 fi
+# On a nightly rustc, its frontend on one thread, for a reproducible binary (tools/release_frontend_flags.sh).
+. tools/release_frontend_flags.sh
 echo "make_release: cargo build ${locked_args[*]} --no-default-features --features ${features} --profile maxperf --bin latexml_oxide"
 cargo build ${locked_args[@]+"${locked_args[@]}"} --no-default-features --features "${features}" --profile maxperf --bin latexml_oxide
 

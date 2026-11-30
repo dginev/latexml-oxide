@@ -5483,7 +5483,8 @@ parser reads it (pgfmathparser.code.tex) and returns the value and the form live
 erring where pgf errs; probes against pdflatex/lualatex with TL 2025 pgf. **Perl**'s binding evaluates with Perl `eval`
 (pgfmath.code.tex.ltxml:363-382), prints every number as a real, uses Perl's precedences, and its grammar (:696-711) has
 no space in a number, no `\dimexpr`, multiplies by any register and declares units for every one. Not in this entry,
-because the code departs from pgf there: #259 (a zero divisor; `reciprocal`/`sec`/`cosec`/`cot` keep Perl's epsilon) and
+because the code departs from pgf there: #259 (a zero divisor leaves the dividend, as pgf's `\divide` does, but with Perl's
+Warning where pgf errs) and
 #1007 (calc's names: calc's value and a Warning, where pgf errs and computes 0).
 
 - **Precedence and result form** (ex-#404; pgfmathparser.code.tex:898-916): `?:` binds looser than `&&`/`||`, which bind
@@ -6487,12 +6488,19 @@ step from `len / int(len / segmentlength)` with a segment length that degraded
 to 0 (chemfig renamed `\CF@atom@sep`), pdflatex's step is ≈ 1 pt (16 automaton
 steps), the epsilon step ≈ 1 sp walked pgf's automaton into the 5,000,000
 pushback limit (carbohydrates_en, a pdflatex-clean manual; Perl never draws it).
-`reciprocal`, `sec`, `cosec`, `cot` keep the epsilon (pgf: `reciprocal(0)` is 1
-by the same mechanism; no witness). Guard
+The same rule covers `reciprocal`, which divides `1pt` with `\divide`
+(pgfmathfunctions.trigonometric.code.tex:212-217), so `reciprocal(0)` is 1, and
+with it `sec`/`cosec` (`reciprocal` of `cos`/`sin`) and `cot` (`reciprocal(sin)`
+times `cos`, :209-238): `cosec(0)` and `cot(0)` are 1, as pdflatex prints them
+(DG 2026-11-15: one rule, pgf's `\divide`, for every native division by zero).
+pgf's divisor is a length (`\pgfmath@y=#2pt`), so "zero" means one that rounds to
+0 sp: `reciprocal(0.000001)` is 1.0 and `5/0.000001` is 5.0 in pdflatex, and
+`sec(90)` (1.0) and `cot(180)` (-1.0) follow, where pgf's sine table gives an
+exact 0 and `f64` a ~1e-16; `mod` divides sp counts, so `mod(5,0.000001)` is 5.0.
+Under the fpu library pgf divides floats, where only 0 is zero (`1/0.000001` is
+1e6 there). Guard
 `perfect_kernel_batch56::pgfmath_division_by_zero_returns_the_dividend`.
 **Upstream**: worth proposing (the epsilon is the port's invention).
-**Target (DG 2026-11-15, post-cutoff; SYNC row R line PGF259):** one rule, pgf's `\divide`, for every native division by
-zero — `pgfmath_divisor` (pgfmath_code_tex.rs:208) still returns EPSILON today.
 
 ### 260. A space token's character code is 32, an end-of-line space included (Perl: 10)
 

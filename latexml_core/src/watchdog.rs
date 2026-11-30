@@ -784,6 +784,29 @@ fn remove_paths(paths: Vec<(u64, std::path::PathBuf)>) {
 /// Set by the first allocation failure that reaches a binary's allocation-failure hook.
 static ALLOC_FAILURE: AtomicBool = AtomicBool::new(false);
 
+/// The binary's allocation-failure hook, which ends the process. Stable Rust has no `set_alloc_error_hook`, so the
+/// binaries' global allocator (`latexml::alloc_hook::HookedAlloc`) calls it through [`alloc_failed`].
+static ALLOC_FAILURE_HOOK: std::sync::OnceLock<fn(std::alloc::Layout) -> !> =
+  std::sync::OnceLock::new();
+
+/// Registers the binary's allocation-failure hook, first thing in `main`; a second registration is ignored.
+pub fn set_alloc_failure_hook(hook: fn(std::alloc::Layout) -> !) {
+  let _ = ALLOC_FAILURE_HOOK.set(hook);
+}
+
+/// Ends the process for an allocation of `layout` that failed: through the registered hook, or where none is (a test
+/// binary, an embedder) through std's default (`handle_alloc_error`: one line, then abort). Allocates nothing. Never
+/// inlined: every allocation failure passes this frame (the global allocator's and libxml2's XPath one), so the hooks'
+/// line names it as the debugger breakpoint.
+#[cold]
+#[inline(never)]
+pub fn alloc_failed(layout: std::alloc::Layout) -> ! {
+  match ALLOC_FAILURE_HOOK.get() {
+    Some(hook) => hook(layout),
+    None => std::alloc::handle_alloc_error(layout),
+  }
+}
+
 std::thread_local! {
   /// Whether this thread is inside the allocation-failure hook (const-initialized, no destructor:
   /// reading it allocates nothing).

@@ -790,6 +790,7 @@ mod engine;
 mod values;
 mod wire;
 use engine::make_engine;
+pub(crate) use engine::reset_conversion_state;
 #[allow(unused_imports)]
 use wire::*;
 

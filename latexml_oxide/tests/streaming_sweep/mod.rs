@@ -72,7 +72,7 @@ pub fn convert_preloaded(
         r.result.unwrap_or_default(),
         latexml::util::test::error_count(&r.log) + r.log.matches("Fatal:").count(),
       );
-      // Free this thread's engine before it exits: `#[thread_local]` statics
+      // Free this thread's engine before it exits: per-thread statics
       // run no destructors, so WITHOUT this every conversion leaks its engine
       // (~110 MB) and a few hundred sweep conversions trip the process-wide
       // RSS fuse — surfacing as phantom `Timeout/MemoryBudget` fatals in

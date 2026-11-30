@@ -3300,7 +3300,7 @@ impl Processor for Graphics {
               .stack_size(2 * 1024 * 1024)
               .spawn_scoped(s, || {
                 // Capture this worker's diagnostics and hand them back on join.
-                // LOG_BUFFER + REPORT are #[thread_local], so an Error!/Warn! a
+                // LOG_BUFFER + REPORT are per-thread, so an Error!/Warn! a
                 // conversion raises on this worker would otherwise be lost from
                 // cortex.log AND from status_code. The main thread replays them
                 // (text + count deltas) in worker order after the scope joins.
@@ -5532,7 +5532,7 @@ endobj
 
   /// A post-processing diagnostic raised on a WORKER THREAD must reach the MAIN
   /// thread's bound log AND register in the main `REPORT` status counters — both
-  /// `LOG_BUFFER` and `REPORT` are `#[thread_local]`, so a worker's `Error!`
+  /// `LOG_BUFFER` and `REPORT` are per-thread, so a worker's `Error!`
   /// would otherwise be lost from cortex.log and from `status_code`. This
   /// exercises the exact "thread join + fold" the graphics pool uses: each
   /// worker returns its [`CapturedDiagnostics`] from `logger::capture`, and the

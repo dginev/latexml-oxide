@@ -1,0 +1,16 @@
+% witness: issue 1052 (a bare `(` in one align* cell closed by a bare `)` in the next)
+% oracle:  pdflatex 0 errors; prints "P(X1 ∧ X2)" over the alignment point, then "= P(X2 | X1) * P(X1)"
+% engines: rust 0.7.6 and 0.8.0-rc1 = the fence retry's empty tokens drawn as `P(CLOSE` / `OPENX1∧X2)`;
+%          0.8.0 (NULLDELIM) = `P(` / `X1∧X2)`, no OPEN/CLOSE; Perl 0.8.8 = the same words, both cells unparsed
+%          (two not_parsed Warnings)
+% expect:  no OPEN/CLOSE text in any <math>; each cell keeps its written paren; whether a lone `P(` parses is not pinned
+% status:  RED (0.8.0-rc1) -> GREEN (NULLDELIM, 0.8.0); a guard only
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+\begin{align*}
+  P(&X_1\land X_2)\\
+  &= P(X_2\mid
+    X_1) * P(X_1)
+\end{align*}
+\end{document}

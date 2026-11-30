@@ -4,9 +4,10 @@
 
 ## Build from source
 
-**1. Prerequisites.** Rust via [rustup](https://rustup.rs) — the checked-in
-`rust-toolchain.toml` selects the nightly toolchain (with rustfmt and clippy) the project
-needs — plus libxml2, libxslt and a TeX Live installation:
+**1. Prerequisites.** Rust via [rustup](https://rustup.rs): its default stable is enough — the checked-in
+`rust-toolchain.toml` pins the exact stable (with clippy; formatting is `cargo +nightly fmt` only), which rustup installs by itself on the first
+`cargo` command; nightly works too, see [Toolchains](#toolchains-stable-and-nightly). Minimum supported Rust version (MSRV): 1.100 (stable); nightly also supported. Plus libxml2, libxslt
+and a TeX Live installation:
 
 * **Ubuntu / Debian**
   ```
@@ -68,6 +69,55 @@ several times faster: `cargo nextest run --workspace`.
 With [EPUBCheck](https://www.w3.org/publishing/epubcheck/) installed (`apt install epubcheck`), the EPUB tests
 also validate the `.epub` they write; without it they print `SKIP epubcheck …`, and
 `LATEXML_EPUBCHECK_TESTS=1` turns that skip into a failure.
+
+## Toolchains: stable and nightly
+
+latexml-oxide builds, lints and tests on both stable and nightly Rust; both are maintained (DG 2026-11-29, D-34).
+Minimum supported Rust version (MSRV): 1.100 (stable); nightly also supported. The MSRV is the stable `rust-toolchain.toml` pins (`rust-version` in the workspace `Cargo.toml`, inherited
+by every crate) at minor-release precision: CI tests the pinned patch release (1.100.1), and a pin bump (below) raises
+both in the same PR, so the declared minor release is always a tested one.
+
+**Which to use.** Measured 2026-11-29 (stable 1.100.1, nightly 1.102; numbers for that day, not a promise):
+* the shipped `maxperf` binary is built on **stable**, and is as fast or faster than the nightly one (≈ 5 % fewer
+  cycles on a long document, `pst-calendar-doc`; no slower on short ones, within their measurement noise);
+* for the fastest local builds use the **nightly aliases** below: a clean test build is ≈ 46 % slower on stable
+  (155 s vs 106 s on 64 threads; an incremental one ≈ 15 %), because stable has no parallel rustc frontend; running
+  the suite takes the same time on both;
+* both toolchains are tested in CI.
+
+* **Stable** is the default and what the releases ship: `rust-toolchain.toml` pins an exact stable (`1.100.1`), so a
+  new stable's lints cannot break CI unannounced; a plain `cargo build`, `cargo nextest run --workspace` or
+  `cargo build --profile maxperf` uses it, and a release records it (`TOOLCHAIN=` in its `BUILD-INPUTS` asset). The
+  pin moves by one PR: `tools/check_rc_reuse.sh --resolve-stable` prints the current stable; set it as `channel` and
+  as the workspace `Cargo.toml`'s `rust-version`, then
+  run clippy, rustdoc and the suite on it and on nightly (the file's header has the commands); CI runs both.
+* **Nightly** is opt-in with `+nightly`. The aliases in `.cargo/config.toml` add the nightly-only parallel rustc
+  frontend (`-Zunstable-options --jobs-frontend=8`) to the build's rustflags, from any directory of the workspace:
+  ```
+  cargo +nightly nightly-build [--release | --profile maxperf]
+  cargo +nightly nightly-test [filters]        # cargo nextest run --workspace
+  cargo +nightly nightly-clippy                # --workspace --all-targets -- -D warnings
+  ```
+  For any other command set the flags through the environment, which cargo joins with `.cargo/config.toml`'s
+  rustflags: `CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUSTFLAGS="-Zunstable-options --jobs-frontend=8" cargo +nightly
+  doc …` (a `RUSTFLAGS` variable would replace them instead). Passed as `--config`, nextest needs it **after**
+  `nextest run`, as the alias has it: `cargo --config … nextest run` never reaches the `cargo test` nextest runs, and
+  the build silently goes without the flags (0 of 85 rustc invocations carried them).
+* **Nightly only:** formatting (`cargo +nightly fmt --all`: `rustfmt.toml` sets unstable options), miri
+  (`tools/miri_check.sh`) and the AddressSanitizer CI job (`-Zsanitizer`).
+
+The code uses no `#![feature]`; a future nightly-only feature goes behind a cfg the build script sets. Both toolchains
+get the same machine code for calls: `.cargo/config.toml`'s `-Crelro-level=partial -Clink-arg=-Wl,-z,now` make
+calls to the binary's own functions direct (what nightly's `-Zplt=yes` did) and keep a PIE with full RELRO. CI runs
+its full matrix on stable, and fmt, miri and ASan on nightly (miri and ASan exist only there and stay required); its
+nightly leg runs clippy and rustdoc on every pull request, and the test suite (four shards) on pushes to `main`, weekly
+and on a manual run. Neither nightly-leg job is required for a merge (`ci-success` does not wait for them) or runs in a
+release: a regression in an upstream nightly must not block a pull request or a release; a red nightly job shows on
+the pull request and is fixed on its own. **The shipped `maxperf` binary must
+be at least as fast on stable as on nightly** (D-34). A release can be built on nightly by setting the repository
+variable `RELEASE_TOOLCHAIN` ([RELEASING](release/RELEASING.md)); its build then runs rustc's frontend on one thread
+(`--jobs-frontend=1`, `tools/release_frontend_flags.sh`), since a parallel frontend is not guaranteed to give
+bit-identical output.
 
 ## Build profiles
 

@@ -80,15 +80,15 @@ runtime-bindings section below.
 
 ## `unsafe` budget
 
-Reconciled **2026-11-25** (issue #937 Phases 1 and 3, and Phase 2's first step): the workspace contains **62 `unsafe {}`
-blocks + 0 `unsafe impl Send/Sync` + 0 `unsafe fn` = 62 non-comment sites**, plus 3 the ratchet also counts (it counts every
-`unsafe` keyword in code): two `unsafe extern "C"` blocks (`latexml_post/src/xslt.rs`,
-`latexml_oxide/src/util/test.rs`) and one `#[unsafe(link_section)]` (`util/test.rs`) — **65 in all**: 34 in shipped
-code, 5 in the `test-utils`-gated `latexml_oxide/src/util/test.rs`, and 26 test-only (`latexml_oxide/tests/`,
+Reconciled **2026-11-29** (issue #937 Phases 1 and 3, Phase 2's first step, and D-34's allocator): the workspace contains
+**62 `unsafe {}` blocks + 0 `unsafe impl Send/Sync` + 1 `unsafe impl GlobalAlloc` with its 4 `unsafe fn` = 67 non-comment
+sites**, plus 3 the ratchet also counts (it counts every `unsafe` keyword in code): two `unsafe extern "C"` blocks
+(`latexml_post/src/xslt.rs`, `latexml_oxide/src/util/test.rs`) and one `#[unsafe(link_section)]` (`util/test.rs`) —
+**70 in all**: 39 in shipped code, 5 in the `test-utils`-gated `latexml_oxide/src/util/test.rs`, and 26 test-only (`latexml_oxide/tests/`,
 `latexml_post/src/test_env.rs`, `latexml_contrib/src/script_bindings/tests.rs`, the `#[cfg(test)]` code of
 `graphics_cache.rs`, `xslt.rs` and `runtime_bindings_reentrancy_model.rs`).
 
-The 34 shipped sites, each with its contract (a `// SAFETY:` comment at the site says it in context):
+The 39 shipped sites, each with its contract (a `// SAFETY:` comment at the site says it in context):
 
 | File | Sites | What | Contract / why no safe API | Phase |
 |---|---|---|---|---|
@@ -100,7 +100,8 @@ The 34 shipped sites, each with its contract (a `// SAFETY:` comment at the site
 | `latexml_core/src/util/pathname.rs` | 1 | `set_var("TEXMFROOT")` in `select_kpaths` | category D | stays |
 | `latexml_core/src/common/arena.rs` | 1 | `resolve_unchecked` | category B | perf |
 | `latexml_oxide/bin/cortex_worker/exit_report.rs` | 2 | `sigaction` installation; the handler's chain call, `signal`, `raise` | async-signal-safe; the handler table is written once at start-up | 6 |
-| `latexml_oxide/bin/cortex_worker.rs` | 3 | `mmap(PROT_NONE)`, `std::alloc::alloc`, `raise(SIGSEGV)` | debug-assertion builds only (the harness tests' fault injection); `rustix::mm::mmap_anonymous` is itself `unsafe`, `raise` is thread-directed (`tgkill`), which `rustix` 1.1 lacks | stays |
+| `latexml_oxide/src/alloc_hook.rs` | 5 | `unsafe impl GlobalAlloc for HookedAlloc<A>`: the impl and its `alloc`, `alloc_zeroed`, `dealloc`, `realloc` | the binaries' global allocator: each method forwards to the wrapped allocator (mimalloc; jemalloc or dhat under their features) under the caller's contract and returns its pointer; a null result ends in the binary's allocation-failure hook (`watchdog::alloc_failed`). `GlobalAlloc` is an `unsafe trait` whose methods are `unsafe fn`, so no safe spelling exists; it replaces nightly's `set_alloc_error_hook` (DG D-34, the one approved new `unsafe impl`) | stays |
+| `latexml_oxide/bin/cortex_worker.rs` | 3 | `mmap(PROT_NONE)`, the wrapped allocator's `alloc` (`GLOBAL.inner()`, which returns null), `raise(SIGSEGV)` | debug-assertion builds only (the harness tests' fault injection); `rustix::mm::mmap_anonymous` is itself `unsafe`, `raise` is thread-directed (`tgkill`), which `rustix` 1.1 lacks | stays |
 | `latexml_oxide/src/heap_trim.rs` | 3 | `mallinfo2` (`c_heap_mb`), `mi_collect` (`collect_rust_heap`), `malloc_trim` (`release_free_heap`) | allocator queries and trims, the only shipped callers of these three (`tests/112_fragment_yield.rs` reads `mallinfo2` itself); live allocations stay valid. the `mimalloc` crate exposes no collect, and `mallinfo2`/`malloc_trim` have no safe wrapper in `libc` or `rustix` (the C heap is glibc's) | 2 |
 | `latexml_oxide/src/lsp_server/unix.rs` | 1 | `fork` | category G | stays |
 | `latexml_post/src/graphics.rs` | 1 | `pre_exec(setsid, setpgid, prctl(PR_SET_PDEATHSIG), getppid, _exit)` | category E | stays |
@@ -114,6 +115,14 @@ removes sites lowers its file's pin (the failure prints the table to paste); one
 raising a pin is an exception its commit argues.
 
 Major changes since the 2026-07-20 reconciliation (55 sites):
+- **2026-11-29 (DG D-34, stable Rust), 65 → 70 counting every `unsafe` keyword, no output change:** stable Rust has no
+  `std::alloc::set_alloc_error_hook`, so both binaries' `#[global_allocator]` is `alloc_hook::HookedAlloc<mimalloc>`,
+  which hands a null result to the hook each binary registers with `watchdog::set_alloc_failure_hook` (the same
+  `Fatal:oom:alloc_failed` line, exit 137; cortex_worker's `RLIMIT_AS` cap reaches it as before). One `unsafe impl`
+  with the four `unsafe fn` the trait requires (`alloc_hook.rs` 0 → 5). A fallible allocation (`try_reserve`, std's
+  `fs::read`) now ends there too instead of returning `ErrorKind::OutOfMemory`; the tree has no `try_reserve` of its
+  own. Guards: `cortex_worker_exit_reports::an_allocation_past_rlimit_as_is_reported_as_fatal_oom` and
+  `an_allocation_failing_inside_the_hook_still_ends_in_one_fatal_oom`.
 - **2026-11-25 (issue #937 Phase 2, first step), 66 → 62 blocks (69 → 65 counting every `unsafe` keyword), no
   behaviour change:** the allocator calls sit behind two safe functions in `heap_trim.rs`, the one shipped caller of each:
   `c_heap_mb()` (`mallinfo2`; the streaming spill trace and fragment telemetry, `core_interface.rs` 3 → 0, and the render loop's
@@ -133,7 +142,7 @@ Major changes since the 2026-07-20 reconciliation (55 sites):
 - **2026-11-25 (issue #937 Phase 5), 80 → 77 blocks/impls (83 → 80 counting every `unsafe` keyword), no behaviour
   change:** the 3 `unsafe impl Send/Sync` markers are gone (`common/store.rs` 2 → 0, `state.rs` 1 → 0); `State` and
   `Stored` are now `!Send + !Sync`, as their `Rc`s and libxml nodes make them. No `State` ever crossed a thread (each
-  is built inside its `#[thread_local]` static), and no error type carries a `Stored`: the one bound that needed the
+  is built inside its per-thread static), and no error type carries a `Stored`: the one bound that needed the
   markers was the `static NO_PROPERTIES: LazyLock<HashMap<Stored>>` (a `static` must be `Sync`), now a `const`
   reference to an empty map, which needs neither.
 - **2026-11-24 (issue #937 Phases 0 and 1, first part), 106 → 80 blocks/impls (83 counting every `unsafe` keyword),
@@ -170,7 +179,8 @@ production `unsafe` block carries a `// SAFETY:` comment at the call site.
 
 `State` (`latexml_core/src/state.rs`) and `Stored` (`latexml_core/src/common/store.rs`) hold `Rc`/`RefCell` and
 `libxml::tree::Node`, so the compiler makes them `!Send + !Sync`, which matches the design: each conversion's engine
-state lives in `#[thread_local]` statics (`STATE`, `STD_STATE`, `STY_STATE`) and is built on the thread that uses it.
+state lives in per-thread roots (`STATE`, `STD_STATE`, `STY_STATE`: `thread_root!`, a `thread_local!` slot holding a
+leaked value) and is built on the thread that uses it.
 Errors carry no `Stored` (`Error` is `Send + Sync` by construction since 2026-11-20, through
 `ErrorCategory::Generic`'s `Box<dyn Error + Send + Sync>`). A shared empty value is a `const` reference
 (`NO_PROPERTIES`), never a `static`, which would need `Sync`.

@@ -8,7 +8,7 @@
 // This used to call the RUNTIME `latexml_tests_internal("tests/contrib", …)`,
 // which globs and converts every pair inside a SINGLE #[test] fn, i.e. a single
 // libtest thread. That is fine for one fixture and aborts on two: the engine's
-// `#[thread_local]` state is built for one conversion per thread, so the second
+// per-thread state is built for one conversion per thread, so the second
 // `initialize_singletons` in the same thread re-runs `Let!` against stale
 // interner ids and trips a `slice::get_unchecked` precondition (SIGABRT, not a
 // catchable panic). `tex_tests!` gives every pair its own #[test] — libtest runs
