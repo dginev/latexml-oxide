@@ -982,6 +982,7 @@ fn rhai_err<E: std::fmt::Display + 'static>(e: E) -> Box<EvalAltResult> {
   if let Ok(err) = (Box::new(e) as Box<dyn std::any::Any>).downcast::<Error>()
     && err.is_logged_fatal()
   {
+    latexml_core::common::error::unmute_errors_after_caught_fatal(&err);
     RAISED_FATAL.with(|r| *r.borrow_mut() = Some((*err, text.clone())));
   }
   Box::<EvalAltResult>::from(text)

@@ -321,32 +321,15 @@ pub fn emit_record(status: LogStatus, target: &str, message: &str) {
     IGNORED_RECORDS.set(tally);
     return;
   }
-  // After a `TooManyErrors` Fatal or a RESOURCE Fatal has latched, drop
-  // further Error-level records entirely (don't log, don't count). Perl dies
-  // at the Fatal so nothing ever logs past it; our recovery machinery keeps
-  // converting, and paths that swallow the `Error!` macro's Err (e.g.
-  // tex_logic::compare inside a bool-returning conditional) otherwise churn
-  // tens of thousands of post-cap records — gckanbun 12.8k, panda-doc 3.6k,
-  // past the tikz 1000-cap (perfect-kernel sweep 13). Once a resource Fatal
-  // (MemoryBudget, Timeout) is latched, the document is aborted and the
-  // recovery pass only drains what is pending: every Error that draining
-  // raises is teardown noise, not a finding — the group closers
-  // (`stomach::egroup` / `endgroup` / `end_mode_opt`, sweep 82) and, past
-  // those six site guards, the gullet's own drain errors (`conditional
-  // fell off end`, `unexpected \fi`, recursion of an interrupted pgf path:
-  // glossaries-extra-manual 5 → 6 → 27 errors from one RSS-fuse trip a
-  // megabyte apart, sweep 96). The Fatal line and every pre-Fatal error
-  // still report; Warnings and Info (the `recovery` notes) still do too.
-  // (The `Error!` macro's escalation bookkeeping still runs at the site — a
-  // drain that trips the consecutive-error or MAX_ERRORS check returns
-  // `Err(TooManyErrors)`, which cannot displace the latched resource Fatal:
-  // `record_last_fatal` keeps only `ErrorTarget::Timeout`.)
-  // After a resource Fatal or the error cap has latched, Error records are
-  // dropped (Perl `Fatal` sets `$LaTeXML::IGNORE_ERRORS = 1` after
-  // `hardYankProcessing`, Common/Error.pm L315, and `Error` returns at L362).
-  // Digestion stops at the Fatal (`core_interface::hard_yank_processing`), so
-  // what still reaches this gate is teardown noise, never a finding.
-  if matches!(status, LogStatus::Error) && (too_many_errors_latched() || resource_fatal_latched()) {
+  // After any Fatal, Error records are dropped, neither logged nor counted (Perl `Fatal` sets
+  // `$LaTeXML::IGNORE_ERRORS = 1` after `hardYankProcessing`, Common/Error.pm L315; `Error` returns at L362).
+  // Perl dies at the Fatal; our recovery keeps converting, so what still reaches this gate is teardown noise:
+  // the group closers (sweep 82), the gullet's drain after an RSS-fuse trip (glossaries-extra-manual, sweep 96),
+  // the 96 closers after 1702.08816's `Fatal:Stomach:Recursion`, the churn past the error cap (gckanbun 12.8k,
+  // panda-doc 3.6k, sweep 13). The Fatal line, every pre-Fatal Error, Warnings and Info still report. (The
+  // `Error!` macro's escalation still runs at the site: a drain that trips a cap returns `Err(TooManyErrors)`.)
+  if matches!(status, LogStatus::Error) && errors_ignored_after_fatal() {
+    MUTED_ERRORS.set(MUTED_ERRORS.get() + 1);
     return;
   }
   let level = match status {
@@ -426,7 +409,7 @@ pub fn emit_error(category: &str, object: &str, message: &str) {
 pub fn note_error_cap(key: &str) {
   // Perl `IGNORE_ERRORS` (Error.pm L362): an ignored record does nothing,
   // not even cap bookkeeping.
-  if is_demote_fatals() || diagnostics_ignored() {
+  if is_demote_fatals() || diagnostics_ignored() || FATAL_MUTE.with(|m| m.borrow().is_some()) {
     return;
   }
   let maxerrors = match crate::state::try_lookup_int("MAX_ERRORS") {
@@ -469,6 +452,7 @@ pub fn note_error_cap(key: &str) {
 /// `Fatal!` returns its own `PostError` after this) — a fatal, unlike an
 /// error, needs no cap bookkeeping.
 pub fn emit_fatal(category: &str, object: &str, message: &str) {
+  mute_errors_after_fatal(format!("{category}:{object}:{message}"));
   emit_record(
     LogStatus::Fatal,
     &format!("Fatal:{category}:{object}"),
@@ -527,6 +511,9 @@ pub struct DiagnosticGates {
   too_many_errors:   bool,
   too_many_spent:    bool,
   last_fatal_logged: Option<String>,
+  fatal_mute:        Option<String>,
+  /// The Errors dropped after a Fatal so far: a speculative run still sees its own as failures.
+  pub muted_errors:  usize,
 }
 
 /// Snapshot this thread's [`DiagnosticGates`].
@@ -538,6 +525,8 @@ pub fn save_diagnostic_gates() -> DiagnosticGates {
     too_many_errors:   TOO_MANY_ERRORS_LATCHED.get(),
     too_many_spent:    TOO_MANY_ERRORS_SPENT.get(),
     last_fatal_logged: LAST_FATAL_LOGGED.with(|c| c.borrow().clone()),
+    fatal_mute:        FATAL_MUTE.with(|m| m.borrow().clone()),
+    muted_errors:      MUTED_ERRORS.get(),
   }
 }
 
@@ -549,6 +538,7 @@ pub fn restore_diagnostic_gates(gates: DiagnosticGates) {
   TOO_MANY_ERRORS_LATCHED.set(gates.too_many_errors);
   TOO_MANY_ERRORS_SPENT.set(gates.too_many_spent);
   LAST_FATAL_LOGGED.with(|c| *c.borrow_mut() = gates.last_fatal_logged);
+  FATAL_MUTE.with(|m| *m.borrow_mut() = gates.fatal_mute);
 }
 #[macro_export]
 macro_rules! report {
@@ -637,6 +627,7 @@ pub fn initialize_report() {
   LAST_RESOURCE_FATAL.with(|c| *c.borrow_mut() = None);
   RESOURCE_FATAL_SEEN.with(|c| c.set(false));
   LAST_FATAL_LOGGED.with(|c| *c.borrow_mut() = None);
+  FATAL_MUTE.with(|m| *m.borrow_mut() = None);
   // A probing scope that unwound without its restore must not silence the
   // next conversion.
   IGNORE_DIAGNOSTICS.set(false);
@@ -742,6 +733,43 @@ thread_local! {
 /// Whether a resource-class Fatal (timeout, memory budget, runaway limits)
 /// has been raised in this conversion — see `RESOURCE_FATAL_SEEN`.
 pub fn resource_fatal_latched() -> bool { RESOURCE_FATAL_SEEN.with(|c| c.get()) }
+
+thread_local! {
+  /// Perl's `$LaTeXML::IGNORE_ERRORS = 1` once a Fatal is printed (Common/Error.pm:315): the key of that Fatal.
+  /// Separate from the resource latch, which the frontmatter probes unlatch; a discarded probe restores it with its
+  /// `DiagnosticGates`; cleared in `initialize_report`.
+  static FATAL_MUTE: RefCell<Option<String>> = const { RefCell::new(None) };
+  static MUTED_ERRORS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+/// The Errors dropped after a Fatal on this thread so far (see `DiagnosticGates::muted_errors`).
+pub fn muted_errors() -> usize { MUTED_ERRORS.get() }
+
+fn mute_errors_after_fatal(key: String) {
+  if !diagnostics_ignored() {
+    FATAL_MUTE.with(|m| {
+      m.borrow_mut().get_or_insert(key);
+    });
+  }
+}
+
+/// Whether Error records are dropped: after any Fatal (Perl `Error` returns at Common/Error.pm:362), or once the error
+/// cap or a resource Fatal latched (those latch under an ignoring scope too).
+pub fn errors_ignored_after_fatal() -> bool {
+  FATAL_MUTE.with(|m| m.borrow().is_some()) || too_many_errors_latched() || resource_fatal_latched()
+}
+
+/// A Fatal a script binding catches is the script's to handle (DG 2026-11-14, OD #1028): when it set the mute, the
+/// later Errors print again; a Fatal the script lets through mutes them at its sink's `log_fatal`.
+pub fn unmute_errors_after_caught_fatal(e: &Error) {
+  let key = e.fatal_key();
+  FATAL_MUTE.with(|m| {
+    let mut mute = m.borrow_mut();
+    if mute.as_deref() == Some(key.as_str()) {
+      *mute = None;
+    }
+  });
+}
 
 /// Record a fatal into the resource-fatal latch — only Timeout-target fatals
 /// with payload-free categories are kept (the latch exists for resource
@@ -1573,10 +1601,11 @@ impl Error {
     // converter/post sinks call this again on the propagated `Err`; the
     // same `target:category:message` prints once. A fatal built by hand
     // (`Error { .. }` literals) is logged here for the first time.
+    let key = self.fatal_key();
+    mute_errors_after_fatal(key.clone());
     if self.is_logged_fatal() {
       return;
     }
-    let key = self.fatal_key();
     emit_record(
       LogStatus::Fatal,
       &s!(
@@ -2020,6 +2049,55 @@ mod tests {
       after_fatal,
       "not counted after the latch"
     );
+    initialize_report();
+  }
+
+  /// Any Fatal mutes the Errors after it (Perl Common/Error.pm:315, :362), but a Fatal of a discarded probe
+  /// (`DiagnosticsHold::discard`, the frontmatter rehearsal's) or of an ignoring scope does not outlive it.
+  #[test]
+  fn any_fatal_mutes_later_errors_unless_its_probe_is_discarded() {
+    fn raise(message: &str) -> Result<()> {
+      Fatal!(Stomach, Recursion, message);
+    }
+    let error_counted = || {
+      let before = get_status(LogStatus::Error);
+      emit_error("expected:\\fi", "x", "Missing \\fi (synthetic)");
+      get_status(LogStatus::Error) > before
+    };
+    initialize_report();
+    let hold = crate::util::logger::DiagnosticsHold::begin();
+    let _ = raise("in a discarded probe");
+    assert!(!error_counted(), "muted inside the probe");
+    hold.discard();
+    assert!(
+      error_counted(),
+      "a discarded probe's Fatal does not mute the document's Errors"
+    );
+    {
+      let _scope = IgnoreDiagnosticsScope::new();
+      let _ = raise("in an ignoring scope");
+    }
+    assert!(error_counted(), "an ignored Fatal does not mute");
+    // (a Fatal a script catches, `script_bindings::rhai_err`; one it lets through reaches its sink's `log_fatal`)
+    let caught = raise("caught by a script").unwrap_err();
+    unmute_errors_after_caught_fatal(&caught);
+    assert!(error_counted(), "a caught Fatal does not mute");
+    caught.log_fatal();
+    assert!(!error_counted(), "a Fatal let through mutes at its sink");
+    initialize_report();
+    let _ = raise("the document's");
+    assert!(
+      !resource_fatal_latched() && !error_counted(),
+      "any Fatal mutes"
+    );
+    let hold = crate::util::logger::DiagnosticsHold::begin();
+    assert!(
+      !error_counted() && hold.errors_raised() == 1,
+      "a probe still sees its own muted Error"
+    );
+    hold.discard();
+    initialize_report();
+    assert!(error_counted(), "cleared per conversion");
     initialize_report();
   }
 

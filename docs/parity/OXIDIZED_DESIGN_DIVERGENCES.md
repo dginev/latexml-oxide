@@ -6361,10 +6361,18 @@ the pipeline Perl-shaped rather than by admitting more post-Fatal messages:
    texproposal aborted with a bare `worker thread panicked`, visible only to
    the exit code).
 
-The post-Fatal Error mute itself stays (Perl `IGNORE_ERRORS`); with the yank,
-what reaches it is teardown noise. Warnings are not muted (fail toward
-flagging). Measured on s107 (2,371 logs): zero counted-but-unlogged Errors or
-Warnings and zero fatal counters without a `Fatal:` line — the code defects were
+The post-Fatal Error mute follows Perl's `IGNORE_ERRORS` after **any** Fatal
+(`error::errors_ignored_after_fatal`), not only after a resource Fatal or the
+error cap: 1702.08816's `Fatal:Stomach:Recursion` was followed by 96 group-closer
+Errors from the unwinding, 1111.1264's `Fatal:Document:Generic` by 4
+`Error:xpath:findnodes`; Perl prints none. The latch is apart from the resource
+latch the frontmatter probes unlatch; a discarded probe (`DiagnosticsHold`) or an
+ignoring scope does not set it; a Fatal a script binding catches clears it (#1028).
+A speculative run after the Fatal still counts its own dropped Errors as failures
+(`DiagnosticsHold::errors_raised`). The `Error!` macro's cap re-raise stays as the
+build's loop breaker. Warnings and Info are not muted (fail toward flagging: a
+salvage's lost-content Warning). Measured on s107 (2,371 logs): zero
+counted-but-unlogged Errors or Warnings and zero fatal counters without a `Fatal:` line — the code defects were
 latent; the observed gaps were the continuation (jlreq family) and the panic.
 **Guards**: `perfect_kernel_batch56::a_resource_fatal_rescues_the_digested_bodies_and_reads_no_further_input`,
 `fatal_salvages_partial_document::{a_digestion_fatal_keeps_the_text_before_it,
@@ -6374,7 +6382,10 @@ an_unfinished_math_cell_hands_back_its_text_as_text_red}` (RED, row R FATALSALVA
 `common::error::tests::{fatal_macro_logs_its_line_at_the_raise_exactly_once,
 ignored_diagnostics_scope_drops_line_and_count_together,
 emit_error_fires_the_too_many_errors_fatal_once,
-errors_are_silent_once_a_resource_fatal_is_latched}`,
+errors_are_silent_once_a_resource_fatal_is_latched,
+any_fatal_mutes_later_errors_unless_its_probe_is_discarded}`,
+`stomach::resource_fatal_teardown_tests::non_resource_fatals_mute_closers_too`,
+`perfect_kernel_batchdigfatalmute::any_fatal_mutes_the_errors_after_it`,
 `cluster_cli::worker_panic_ends_with_a_fatal_line_and_the_verdict`.
 **Upstream**: not filed (Rust recovers where Perl dies).
 

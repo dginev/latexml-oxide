@@ -668,11 +668,12 @@ impl DiagnosticsHold {
     }
   }
 
-  /// Errors (a Fatal counts as one) raised since [`begin`](Self::begin).
+  /// Errors (a Fatal counts as one) raised since [`begin`](Self::begin), those dropped after a Fatal too.
   pub fn errors_raised(&self) -> usize {
     let now = crate::common::error::REPORT.borrow();
     let then = &self.snapshot.report;
-    now.error.saturating_sub(then.error) + usize::from(now.fatal && !then.fatal)
+    let muted = crate::common::error::muted_errors().saturating_sub(self.snapshot.muted_errors);
+    now.error.saturating_sub(then.error) + usize::from(now.fatal && !then.fatal) + muted
   }
 
   /// Whether a Fatal was raised since [`begin`](Self::begin): counted (the report's flag set) or held as a record — what
@@ -864,13 +865,12 @@ pub struct DeferredDiagnostics {
 }
 
 impl DeferredDiagnostics {
-  /// Write the records as if raised now, through the accounting of a live diagnostic: an Error is dropped once the
-  /// error cap or a resource Fatal has latched, counted, and checked against the cap; an undefined command is
-  /// reported once per document (`undefined` names already replayed, as its error stub makes it in LaTeXML). The
+  /// Write the records as if raised now, through the accounting of a live diagnostic: an Error is dropped after a
+  /// Fatal, else counted and checked against the cap; an undefined command is reported once per document (`undefined` names already replayed, as its error stub makes it in LaTeXML). The
   /// records keep the target's location.
   fn replay(mut self, undefined_seen: &mut rustc_hash::FxHashSet<String>) {
     use crate::common::error::{
-      LogStatus, note_error_cap, note_status, resource_fatal_latched, too_many_errors_latched,
+      LogStatus, errors_ignored_after_fatal, note_error_cap, note_status,
     };
     for (level, message) in self.records {
       let plain = strip_ansi(&message);
@@ -882,7 +882,7 @@ impl DeferredDiagnostics {
         parts.next().unwrap_or(""),
       );
       if level == Level::Error {
-        if too_many_errors_latched() || resource_fatal_latched() {
+        if errors_ignored_after_fatal() {
           continue;
         }
         if category == "undefined" && !undefined_seen.insert(object.to_string()) {
