@@ -7,7 +7,8 @@ to green at a time and re-checked as a unit. Run a topic with
 
 This directory is deliberately outside `latexml_oxide/tests/` — a `.tex` under a
 fixture root without a golden `.xml` silently passes. A repro that turns green
-gets a real guard test (`cluster_package_guards/`, module `perfect_kernel_batchNN`)
+gets a guard (`% row:` lines in its header, "Guard rows" below, when one conversion
+checked by counts and fragments suffices; else a Rust test in `cluster_package_guards/`)
 and STAYS here as a topic regression check — except a green `math-parse/` repro
 whose guard only asserts whole `<Math>` elements: it moves into a grouped golden
 pair `latexml_oxide/tests/parse/<phenomenon>.tex` + `.xml` (one `\section` per
@@ -37,6 +38,30 @@ The header comment block is machine-read by `repros.sh`:
 keep producing an error and documents the boundary of the mechanism.
 `RETIRED` marks a RED whose expected output a ruling withdrew (today's output accepted); the file stays while a
 guard row reads it (`include_str!`), and `repros.sh` treats it as informational, as RED.
+
+## Guard rows
+
+A green repro whose guard is one conversion checked by diagnostic counts and XML fragments carries the guard itself,
+as `% row:` lines in its header (DG ruling D-35c), instead of a Rust test; `cluster_package_guards/guard_rows.rs` runs
+every row of a concern directory listed in its `concerns!` (one test per directory) and fails once with every failing
+row and its failed expectations. A structured oracle (whole elements compared by a helper, several conversions, other
+outputs) stays a Rust guard.
+
+```latex
+% preload: ar5iv.sty                                  <- the conversion's preload, as repros.sh reads it
+% row:     errors 0                                   <- lines of `Error:<category>:`; also `warnings`, `fatals`
+% row:     warnings 0                                 <-   (a class not stated expects 0)
+% row:     has `<pubnote role="doi">10.65109/X</pubnote>`   <- the XML holds the fragment
+% row:     lacks `role="dedication"`                  <- the XML never holds it
+% row:     count 1 `role="doi"`                       <- the XML holds it exactly N times
+```
+
+A row converts the repro in-process (`latexml::util::test::convert_with`: XML, comments off) under its `% preload:`
+(`none` for none; no line, the raw preload above). A fragment is literal text between the line's first and last
+backtick, matched against the XML with every whitespace run collapsed to one space (the XML only, never HTML), so it
+is written collapsed. No XML fails a row. Warnings count as `warning_count` counts them (a TeX Live obsolescence notice
+aside). A `% row:` line out of the leading comment block, a misspelt one or an unknown verb fails its row, and a repro
+with rows outside a listed concern fails `guard_rows::every_row_has_a_runner`.
 
 Name files `<mechanism>_<witness>.tex`; a topic `NOTES.md` holds the root-cause
 summary per repro (mechanism with `file:line` into latex.ltx / the `.sty` /

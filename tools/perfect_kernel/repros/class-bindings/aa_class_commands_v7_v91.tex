@@ -10,6 +10,12 @@
 % expect:  0 errors, 0 warnings; the topics note, the arXiv identifier in typewriter type, Theorem 1
 % status:  RED (67int6) -> GREEN (68a)
 % preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<note role="topics" xml:id="id1">The XXL Survey: second series</note>`
+% row:     has `<p xml:id="p1.1">Mode REF cols 2. See <text font="typewriter" xml:id="p1.1.1">arXiv:2101.00001</text> and Res. Astron. Astrophys., J. Phys. B. <text color="#FF0000" font="bold" xml:id="p1.1.2">[Note 1: check this] </text></p>`
+% row:     has `<theorem class="ltx_theorem_theorem" inlist="thm theorem:theorem" xml:id="Thmtheorem1"> <tags> <tag>Theorem 1</tag>`
+% row:     has `<p xml:id="p2.1">et al.</p>`
 \documentclass[referee]{aa}
 \makeatletter
 \if@referee\newcommand{\com}{REF}\else\newcommand{\com}{NOREF}\fi

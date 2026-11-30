@@ -15035,9 +15035,9 @@ undefined (with a `Counter 'theorem' was not defined` warning) and every `\arxiv
 Minimal trigger: tools/perfect_kernel/repros/class-bindings/aa_class_commands_v7_v91.tex (`\documentclass{aa}` …
 `\arxiv{2101.00001}` `\begin{theorem}…\end{theorem}`): pdflatex clean with 2008.09582's aa.cls, Rust 67int6 12 errors
 (Perl the same two gaps). Witnesses 1601.05309, 1805.03673, 2509.20613 (`{theorem}`); 1604.01307, 1809.05581,
-2103.09505 (`\arxiv`). Fixed in aa_support_sty.rs / aa_cls.rs; guard `perfect_kernel_batch68a::aa_class_commands_v7_v91`.
+2103.09505 (`\arxiv`). Fixed in aa_support_sty.rs / aa_cls.rs; guard row `class-bindings/aa_class_commands_v7_v91.tex` (`guard_rows`).
 `\arxiv` is defined as a fallback guess (v8.2 and later only; 1201.4282's v7.0 has none), so a paper's own
-`\newcommand\arxiv` wins: guard `perfect_kernel_batch68a::aa_class_newer_commands_yield`.
+`\newcommand\arxiv` wins: guard row `class-bindings/aa_class_newer_commands_yield.tex` (`guard_rows`).
 
 ## 741. acmart's binding does not load environ, which acmart.cls loads
 
@@ -15049,7 +15049,7 @@ so `\NewEnviron` is undefined. Minimal trigger: tools/perfect_kernel/repros/clas
 (`\acmConference@date`, `\@received`, `\@titlefont`…; Perl's `\acmConference`/`\received`, L58-61, keep no parts).
 Fixed in acmart_cls.rs where styles are read raw (`INCLUDE_STYLES`, the ar5iv profile: environ has no binding;
 without it the load would only warn `missing_file:environ`); guard
-`perfect_kernel_batch68a::acmart_conference_parts_and_title_fonts`.
+row `class-bindings/acmart_conference_parts_and_title_fonts.tex` (`guard_rows`).
 
 ## 742. mnras's binding lacks the class's `\doi`, `\eprint` and `\mniiiauthor`
 
@@ -15060,7 +15060,7 @@ mnras.cls.ltxml (89 lines) has only the journal abbreviations, so each `\doi` er
 print. Minimal trigger: tools/perfect_kernel/repros/class-bindings/mnras_reference_links.tex: pdflatex clean, Rust
 67int6 5 errors. Witnesses 1609.03154, 2008.09832, 2104.08053 (`\doi`, 37 papers); 1709.09375, 1809.04269 (`\eprint`);
 1507.08002, 1703.04544, 1806.09815 (`\mniiiauthor`). Fixed in mnras_cls.rs; guard
-`perfect_kernel_batch68a::mnras_reference_links`.
+row `class-bindings/mnras_reference_links.tex` (`guard_rows`).
 
 ## 743. llncs's binding lacks the class's option switches, `\spn@wtheorem` and `\@spothm`
 
@@ -15072,7 +15072,7 @@ options (L18-20) and defines none of these, so a paper's `\spn@wtheorem{fact}{Fa
 (pscproc2.sty:19) errs. Minimal trigger: tools/perfect_kernel/repros/class-bindings/llncs_class_internals.tex: pdflatex
 clean, Rust 67int6 11 errors. Witnesses 0906.4121, 1003.2851 (`\spn@wtheorem`); 2202.10090, 2601.04573 (`\@spothm`);
 0905.3107, 0908.0239, 1006.0809 (pscproc2.sty); 1812.03939, 1812.03953 (`\switcht@deutsch`). Fixed in llncs_cls.rs;
-guard `perfect_kernel_batch68a::llncs_class_internals`. The binding's theorem set (Perl llncs.cls.ltxml L170-202)
+guard row `class-bindings/llncs_class_internals.tex` (`guard_rows`). The binding's theorem set (Perl llncs.cls.ltxml L170-202)
 also ignored the numbering options: `{theorem}` numbered within the section and every other environment on its own
 counter whatever the options ("Theorem 0.1", "Fact 0.2" where pdflatex prints "Theorem 1", "Fact 2"), and
 `{definition}`'s body upright. llncs.cls:1142-1174, alike in every shipped copy v2.2-v2.26, numbers `{theorem}` by
@@ -15083,7 +15083,7 @@ sets `{definition}` `{\bfseries}{\itshape}`. Minimal trigger: `\documentclass{ll
 `envcountsame` pdflatex "Lemma 2". Fixed in Rust (68g): llncs_cls.rs installs the set with the class's own code, over
 `\@spynthm`/`\@spxnthm`/`\@spothm` mapped onto `\spnewtheorem`. Repros
 class-bindings/llncs_theorem_numbering_{default,envcountsame,envcountsect,envcountsame_envcountsect,envcountreset};
-guards `perfect_kernel_batch68g::llncs_numbering_*` (5) and the flipped `perfect_kernel_batch68a::llncs_class_internals`
+guards `perfect_kernel_batch68g::llncs_numbering_*` (5) and the flipped row `class-bindings/llncs_class_internals.tex` (`guard_rows`)
 ("Fact 2", "Assumption 3"). Round 2: `\spnewtheorem` dispatches as the class's (llncs.cls:1061, block :1060-1125) to its
 branches, which refuse an env already defined (`\@ifdefinable`, an Info here) and define `\<env>name`; `\@spothm`
 follows the paper's copy (OXIDIZED_DESIGN_DIVERGENCES #614): v2.16+'s alias counter makes the env hyperref's type
