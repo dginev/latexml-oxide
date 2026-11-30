@@ -211,6 +211,28 @@ fb="$TMP_ROOT/fb11"; make_fake_gh "$fb" "$rc1_sha" "0.8.0-rc1" "success" "both"
 out="$(run_check "$r" "$fb" "0.8.0")"
 assert_skip "latest RC selected over older green RC" "$out" "false"
 
+# 12a. A promotion that folds the changelog entry files (deletes under docs/release/unreleased/) => skip_tests=true
+r="$TMP_ROOT/r12a"; make_repo "$r"
+mkdir -p "$r/docs/release/unreleased"
+printf '  - **An entry.** Body.\n' >"$r/docs/release/unreleased/2026-11-29-x.md"
+printf '# Changes\n\n## Changes\n' >"$r/docs/release/CHANGES_v0.8.0.md"
+printf 'A page.\n' >"$r/docs/page.md"
+git -C "$r" add . && git -C "$r" commit -q -m "entries" && git -C "$r" tag -f 0.8.0-rc1 >/dev/null
+sha="$(git -C "$r" rev-parse 0.8.0-rc1^{commit})"
+fb="$TMP_ROOT/fb12a"; make_fake_gh "$fb" "$sha" "0.8.0-rc1" "success" "both"
+sed -i 's/0\.7\.0-rc1/0.7.0/g' "$r/latexml_core/Cargo.toml" "$r/latexml_oxide/Cargo.toml"
+sed -i 's/0\.8\.0-rc1/0.8.0/g' "$r/latexml_oxide/Cargo.toml"
+printf '\n### 0.8.0\n<!-- 1 entry -->\n\n  - **An entry.** Body.\n' >>"$r/docs/release/CHANGES_v0.8.0.md"
+git -C "$r" rm -q docs/release/unreleased/2026-11-29-x.md
+git -C "$r" add . && git -C "$r" commit -q -m "0.8.0"
+out="$(run_check "$r" "$fb" "0.8.0")"
+assert_skip "promotion folding the changelog entry files approves reuse" "$out" "true"
+
+# 12b. Deleting any other doc still refuses reuse
+git -C "$r" rm -q docs/page.md && git -C "$r" commit -q -m "drop a page"
+out="$(run_check "$r" "$fb" "0.8.0")"
+assert_skip "deleting another doc refuses reuse" "$out" "false"
+
 # 12. Shell-metacharacter tag safety
 sentinel="$TMP_ROOT/pwned"
 out="$(run_check "$r" "$fb" "0.8.0-\$(touch $sentinel)")"

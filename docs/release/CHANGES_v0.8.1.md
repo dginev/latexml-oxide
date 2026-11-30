@@ -2,12 +2,15 @@
 
 The release summary will be the `## [0.8.1]` section of [`CHANGELOG.md`](../../CHANGELOG.md). This file keeps every
 entry the release's pull requests wrote, with its guard tests and design references (`OXIDIZED_DESIGN_DIVERGENCES #N`
-is [`docs/parity/OXIDIZED_DESIGN_DIVERGENCES.md`](../parity/OXIDIZED_DESIGN_DIVERGENCES.md)); a new entry goes at the
-top of its group.
+is [`docs/parity/OXIDIZED_DESIGN_DIVERGENCES.md`](../parity/OXIDIZED_DESIGN_DIVERGENCES.md)). A pull request does not
+edit this file: it adds its entry as a new file in [`unreleased/`](unreleased/), a path no other pull request touches,
+and each release preparation folds those files in here as a counted `### 0.8.1-rcN` group
+([`RELEASING.md`](RELEASING.md) step 2). `### Earlier entries` holds the entries written here before that rule.
 
 ## Changes
 
-### Unreleased
+### Earlier entries
+<!-- 76 entries -->
 
   - **A Rhai string-body macro may hold one brace of a pair.** `DefMacro("\\lb", "{")` ended the conversion with
     `Fatal:misdefined` (an unbalanced expansion); Perl checks the balance only of a macro whose body is already

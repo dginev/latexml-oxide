@@ -2,8 +2,8 @@
 
 The release summary is the `## [0.8.0]` section of [`CHANGELOG.md`](../../CHANGELOG.md). This file keeps every entry
 the release's pull requests wrote, with its guard tests and design references (`OXIDIZED_DESIGN_DIVERGENCES #N` is
-[`docs/parity/OXIDIZED_DESIGN_DIVERGENCES.md`](../parity/OXIDIZED_DESIGN_DIVERGENCES.md)). A fix that lands between
-the release candidates and 0.8.0 adds its entry to the current candidate's group at the top of the list below.
+[`docs/parity/OXIDIZED_DESIGN_DIVERGENCES.md`](../parity/OXIDIZED_DESIGN_DIVERGENCES.md)). A fix that landed between
+the release candidates and 0.8.0 added its entry to the current candidate's group at the top of the list below.
 
 ## The perfect-kernel campaign (2026-08-31 to 2026-11-13)
 
@@ -44,6 +44,7 @@ usenix, versonotes, wacv, wrapstuff, ws-rv-har, xeCJK, xkeymask.
 ## Changes
 
 ### 0.8.0-rc6
+<!-- 4 entries -->
 
   - **A display in a table cell, `\parbox` or minipage shows no scrollbar** (issue 972): Chrome drew an empty vertical
     one and both browsers cut off a lowered `\raisebox`; the box now widens to fit its display, and a footnote scrolls
@@ -68,6 +69,7 @@ usenix, versonotes, wacv, wrapstuff, ws-rv-har, xeCJK, xkeymask.
     OXIDIZED_DESIGN_DIVERGENCES #1172; guard `cluster_cli::log_note_nesting::definitions_note_says_at_other_only_where_it_is`.
 
 ### 0.8.0-rc5
+<!-- 9 entries -->
 
   - **The first conversion's format build no longer counts towards `--timeout`.** On a TeX tree the bundled formats
     don't match, the first conversion builds them once. That build ran on the conversion's clock: on a busy host a slow
@@ -146,6 +148,7 @@ usenix, versonotes, wacv, wrapstuff, ws-rv-har, xeCJK, xkeymask.
     `cortex_worker_ignores_a_readme_main_outside_the_source`.
 
 ### 0.8.0-rc4
+<!-- 3 entries -->
 
   - **A `--sitedirectory` named through a symbolic link is accepted again.** rc3 (#1001) took Perl's check that the
     destination lies in the site directory, and with it Perl's flaw: a relative destination is completed from the
@@ -175,6 +178,7 @@ usenix, versonotes, wacv, wrapstuff, ws-rv-har, xeCJK, xkeymask.
     `\jyear` lose that paragraph and nothing else (ar5iv issues 353 and 301; witness 2103.04081).
 
 ### 0.8.0-rc3
+<!-- 20 entries -->
 
   - **natbib reads an apalike label `[Author, Year]` as author and year.** A bare `\bibitem[Maes, 1995]{m}` label
     printed "(Maes,, 1995)" and "Maes, (1995)", where pdflatex prints "(Maes, 1995)" and "Maes (1995)": the label is now
@@ -354,6 +358,7 @@ usenix, versonotes, wacv, wrapstuff, ws-rv-har, xeCJK, xkeymask.
     `sysconf` value and cannot fail on any kernel.
 
 ### 0.8.0-rc2
+<!-- 21 entries -->
 
   - **0.8.0-rc2: a display in a table cell, `\parbox`, minipage or note lays out its rows as outside (issue 972).**
     The XSLT writes such a display as `<span>`s that LaTeXML.css did not style, so an `aligned` display's rows ran
@@ -537,6 +542,7 @@ usenix, versonotes, wacv, wrapstuff, ws-rv-har, xeCJK, xkeymask.
       (about 11 s, OXIDIZED_DESIGN_DIVERGENCES #449). Loaded 56 conversions at a time, the paper gain is 1.2×.
 
 ### Earlier entries
+<!-- 145 entries -->
 
   - **Regressions from the per-paper check of the November run (#954, #958, #960, and the follow-up integration).** Every paper that converted with
     no Error on 2026-11-05 and erred in the November run was classified (pdflatex, Perl, a bisect); the
