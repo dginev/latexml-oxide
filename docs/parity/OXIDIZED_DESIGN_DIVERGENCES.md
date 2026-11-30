@@ -11100,17 +11100,26 @@ in, read in the same order. All of these must hold (`caption_hoist_is_safe`):
 
 Witnesses heria/heria-proposal (heria.cls:737-745 `SidewaysFigure`), 1810.08269.
 
-**Boundary — a caption this vetting did not choose never leaves a LaTeX picture's drawing** (a minipage holding only
-its caption, which no box candidate holds in the `ltx:g` of a picture's `\put`, `\makebox(w,h)` or `\framebox(w,h)`):
-the climb would cross an `ltx:g` or `ltx:picture` its constructor still closes, so the caption stays in its box as a
-figure panel, Perl's place (Perl never hoists and ends where it began, TeX_Box.pool.ltxml:477
-`closeToNode($context, 1)`). The hoist left the insertion point at the figure: `\makebox`'s own close found no
-`ltx:g` (`Attempt to close </ltx:g>`, 1007.1727: 8 Errors) and the next `\put` opened a second picture after the
-caption. A pgf drawing (an `svg:*` node met first on the climb) keeps its hoist (`\captionof` in a TikZ node,
-2008.05535), as does every hoist out of a box in a flow (fbox, rotatebox, minipage). The vetting itself never passes
-there (the `ltx:picture` is not built from the box alone), so on 1007.1727 the 8 captions are panels in their
-pictures rather than the figure's own captions: words kept, the HTML's figures show their images uncaptioned.
-Guard `perfect_kernel_batchpiccap::caption_in_a_picture_box_stays_in_the_picture`.
+**Boundary — a caption leaving a LaTeX picture's drawing goes only to its own float, and the insertion point stays
+in the drawing** (a minipage holding only its caption, which no box candidate holds in the `ltx:g` of a picture's
+`\put`, `\makebox(w,h)` or `\framebox(w,h)`). The hoist left the insertion point at the figure while those `ltx:g`
+were still open: `\makebox`'s own close found none (`Attempt to close </ltx:g>`, 1007.1727: 8 Errors) and the next
+`\put` opened a second picture after the caption. Where the climb crosses an `ltx:g` or `ltx:picture`
+(`climb_crosses_drawing`) and the vetting above did not choose the hoist, the caption moves to the figure, after the
+picture, only when all of these hold (`picture_caption_hoist_is_safe`):
+- the hoisted nodes are captions only (`ltx:caption`, `ltx:toccaption`), never text after a caption;
+- the climb's home is a float, or an alignment environment's capture holding the box alone right in one;
+- that float is of the caption's type (`end_caption_box`'s `caption_type`: a `\subcaption` or a `\captionof{table}`
+  in a figure refuses);
+- it holds no `ltx:caption` yet, and its digested content holds this caption alone (one `\lx@@caption`: two captioned
+  boxes in one picture keep two numbers).
+
+The insertion point then returns to the box's context, inside the drawing, where Perl's ends (TeX_Box.pool.ltxml:477
+`closeToNode($context, 1)`): the picture stays whole and the figure's caption is the box's (on 1007.1727 the 8 side
+captions are the figures' own, 12 HTML `<figcaption>`s, 0 Errors). Otherwise the caption stays in its box as a numbered
+figure panel, Perl's place (Perl never hoists). A pgf drawing (an `svg:*` node met first on the climb) keeps its hoist
+(`\captionof` in a TikZ node, 2008.05535), as does every hoist out of a box in a flow (fbox, rotatebox, minipage).
+Guards `perfect_kernel_batchpiccap::{caption_in_a_picture_box_moves_to_its_float, caption_in_a_picture_box_refusals}`.
 
 **Limit — these keep Perl's schema-invalid nesting:**
 - a box that opens with its caption;

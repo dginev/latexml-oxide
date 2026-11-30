@@ -2,20 +2,23 @@
 % the caption, which no box candidate holds in the drawing's ltx:g, and the hoist (insert_block_as, tail_home) climbed
 % out of the drawing to the figure and left the insertion point there, while \put's and \makebox's ltx:g were still
 % being built: `Attempt to close </ltx:g>, which isn't open` per \makebox (1007.1727: 8 Errors), and the next \put
-% landed in a second picture after the caption, with no diagnostic. A caption hoist that is not vetted by
-% caption_hoist_is_safe now never crosses a LaTeX picture's ltx:g or ltx:picture (a pgf drawing's svg:* keeps its
-% hoist): the caption stays in its box as a figure panel, Perl's place (TeX_Box.pool.ltxml:477
-% closeToNode($context, 1)), numbered and labelled.
+% landed in a second picture after the caption, with no diagnostic. A caption that leaves a LaTeX picture's drawing
+% now goes to its own float only when picture_caption_hoist_is_safe holds (captions only, a float of the caption's
+% type with no caption yet and this one caption in its content), and the insertion point stays in the drawing, where
+% Perl's ends (TeX_Box.pool.ltxml:477 closeToNode($context, 1)): the picture stays whole, the caption is the
+% figure's. Two captioned boxes in one picture keep Perl's panels (two numbers, source order); the other refusals
+% are caption_in_a_picture_box_refusals.tex.
 % witness: 1007.1727 (ar5iv; Perl 0 errors, pdflatex 0 `!`).
 % oracle:  pdflatex 0 errors: "See Figure 1. / Figure 1: Boxed. / LATER Figure 2: Bare. / LATER Figure 3: Framed. /
 %          Figure 4: 5: First. Second."
 % engines: rust main: 4 x `Attempt to close </ltx:g>`, 7 pictures for 4: Figures 2-3 split their picture at the
 %          caption; Figure 4's two captions in one float. perl: each caption in a figure.ltx_minipage in the box's g (0 errors).
-% expect:  0 errors, 0 warnings; each picture whole, each caption a numbered figure panel in its box; the HTML
-%          holds every caption's text.
+% expect:  0 errors, 0 warnings; 4 pictures, each whole (LATER in Figures 2-3's); Figures 1-3 each the figure's own
+%          caption after its picture (Figure 1 labelled); Figure 4's two captions numbered panels in their boxes; the
+%          HTML holds every caption's text.
 % status:  RED (main) -> GREEN (PICCAP)
 % preload: ar5iv.sty
-% Guard: perfect_kernel_batchpiccap::caption_in_a_picture_box_stays_in_the_picture.
+% Guard: perfect_kernel_batchpiccap::caption_in_a_picture_box_moves_to_its_float.
 \documentclass{article}
 \begin{document}
 See Figure~\ref{f:boxed}.

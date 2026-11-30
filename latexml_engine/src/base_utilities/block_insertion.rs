@@ -15,12 +15,16 @@ use super::*;
 /// `boxed`: the block is a TeX box (a `\vbox`, `\vtop`, `\parbox`, a minipage, a `p` column, a framed box), its
 /// capture marked for a frontmatter field's print (core `Document::mark_field_box`, OXIDIZED_DESIGN #715); not an
 /// aligning list environment's (`{center}`, `{flushright}`: [`aligning_environment`]).
+///
+/// `caption_type`: the type of the caption closing the box (`end_caption_box`'s `caption_type`), which a caption
+/// leaving a picture's drawing must share with its float ([`picture_caption_hoist_is_safe`]).
 pub(super) fn insert_block_as(
   document: &mut Document,
   contents: &Digested,
   block_attr: HashMap<String, String>,
   in_paragraph: bool,
   boxed: bool,
+  caption_type: Option<&str>,
 ) -> Result<Vec<Node>> {
   // Perl #2829 (TeX_Box.pool insertBlock L449-456): callers may (sloppily)
   // pass ALL Whatsit properties, but only SOME are intended as attributes.
@@ -398,15 +402,22 @@ pub(super) fn insert_block_as(
     // where it is; Perl's `adjustBackmatterElement` cannot cross at all —
     // `ltx:bibliography` isn't allowed in `ltx:block`, SHARED; batch 56bq).
     let kept_empty = kept.iter().all(|n| n.get_content().trim().is_empty());
-    // A caption the hoist did not vet never climbs out of a picture's drawing (`ltx:picture`, the `ltx:g` of a `\put`
-    // or `\makebox(w,h)`, which their constructors still close; the moved insertion point split the picture): it
-    // stays in its box as a figure panel, Perl's place (Perl never hoists and ends where it began,
-    // TeX_Box.pool.ltxml:477 `closeToNode($context, 1)`). Witness 1007.1727.
+    // A caption the hoist did not vet climbs out of a picture's drawing (`ltx:picture`, the `ltx:g` of a `\put` or
+    // `\makebox(w,h)`, which their constructors still close) only to its own float, alone
+    // ([`picture_caption_hoist_is_safe`]), and the insertion point stays in the drawing, where Perl's ends
+    // (TeX_Box.pool.ltxml:477 `closeToNode($context, 1)`): the next `\put` stays in the picture. Otherwise it stays in
+    // its box as a figure panel, Perl's place (Perl never hoists). Witness 1007.1727.
     let carries_caption = tail_tags
       .iter()
       .any(|t| with(*t, |s| s == "ltx:caption" || s == "ltx:toccaption"));
-    let home = tail_home(&context, &container, &tail_tags, kept_empty).filter(|(_, ancestor)| {
-      hoist_vetted || !carries_caption || !climb_crosses_drawing(&context, ancestor)
+    let home = tail_home(&context, &container, &tail_tags, kept_empty);
+    let leaves_drawing = !hoist_vetted
+      && carries_caption
+      && home
+        .as_ref()
+        .is_some_and(|(_, ancestor)| climb_crosses_drawing(&context, ancestor));
+    let home = home.filter(|(_, ancestor)| {
+      !leaves_drawing || picture_caption_hoist_is_safe(document, ancestor, &tail_tags, caption_type)
     });
     if let Some((anchor, ancestor)) = home {
       // `anchor` is an element and a box's content nodes are already
@@ -418,7 +429,7 @@ pub(super) fn insert_block_as(
         prev.add_next_sibling(&mut n)?;
         prev = n;
       }
-      document.set_node(&ancestor);
+      document.set_node(if leaves_drawing { &context } else { &ancestor });
       nodes = kept;
       node_tags = kept_tags;
       if nodes.is_empty() {

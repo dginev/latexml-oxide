@@ -723,7 +723,7 @@ mod perfect_kernel_batchpc3;
 /// font identifier.
 mod perfect_kernel_batchpdfprim;
 mod perfect_kernel_batchphantom;
-/// PICCAP: a caption in a box in a picture stays in the drawing; the picture stays whole (OD #529).
+/// PICCAP: a caption in a box in a picture goes to its own float when it alone can; the picture stays whole (OD #529).
 mod perfect_kernel_batchpiccap;
 /// PLACEFIX: run 397's placement rulings — a BibTeX month macro warns, a theorem in an abstract dissolves, a nomenclature
 /// keeps its box, a bibliography floats out of a float or heading (OD #1096-#1099).
