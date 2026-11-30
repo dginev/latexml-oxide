@@ -38,17 +38,57 @@ struct Row {
   checks:  Vec<Check>,
 }
 
-/// The fragment between the first and the last backtick of `rest`, which must open and close it.
-fn fragment(rest: &str) -> Result<String, String> {
+/// The row verbs.
+const VERBS: &[&str] = &["errors", "warnings", "fatals", "has", "lacks", "count"];
+
+/// Whether `line` is a row line, well written or not: a `%` line whose first word, any case, is `row` before a colon,
+/// or starts with `row` before a row verb (`% row has`, `% Rows: errors`). Prose starting with "row" and the
+/// `% rows:` sub-case key some repros carry (`boxes-groups/unskip_horizontal_glue.tex`) are neither.
+fn is_row_line(line: &str) -> bool {
+  let Some(bare) = line.strip_prefix('%') else {
+    return false;
+  };
+  let bare = bare
+    .trim_start_matches('%')
+    .trim_start()
+    .to_ascii_lowercase();
+  let word_end = bare
+    .find(|c: char| !c.is_ascii_alphabetic())
+    .unwrap_or(bare.len());
+  let (word, rest) = bare.split_at(word_end);
+  let rest = rest.trim_start();
+  if word == "row" && rest.starts_with(':') {
+    return true;
+  }
+  let rest = rest.strip_prefix(':').unwrap_or(rest).trim_start();
+  let next = rest
+    .split(|c: char| c.is_whitespace() || c == '`' || c == ':')
+    .next()
+    .unwrap_or("");
+  word.starts_with("row") && VERBS.contains(&next)
+}
+
+/// The fragment between the first and the last backtick of `rest`, which must open and close it. The XML is read
+/// collapsed, so a fragment holding what the collapse removes (a whitespace character other than a space, two spaces
+/// in a row) or only whitespace could never match, and is refused; one edge space is legal (`<bibliography `).
+fn fragment(rest: &str) -> Result<String, &'static str> {
   let rest = rest.trim_end();
-  match rest.strip_prefix('`').and_then(|r| r.strip_suffix('`')) {
-    Some(f) if !f.is_empty() => Ok(f.to_string()),
-    _ => Err(format!("a fragment is written in backticks: {rest:?}")),
+  let Some(f) = rest.strip_prefix('`').and_then(|r| r.strip_suffix('`')) else {
+    return Err("a fragment is written in backticks");
+  };
+  if f.trim().is_empty() {
+    Err("an empty or all-whitespace fragment")
+  } else if f.contains("  ") || f.chars().any(|c| c.is_whitespace() && c != ' ') {
+    Err(
+      "a fragment holding two spaces, or a whitespace other than a space, never matches the collapsed XML",
+    )
+  } else {
+    Ok(f.to_string())
   }
 }
 
-/// The row of a repro, `None` when it has no `% row:` line. A row line out of the leading `%` block, a line that
-/// reads like one but is not written `% row:`, or one that does not parse makes the row fail.
+/// The row of a repro, `None` when it has no row line ([`is_row_line`]). A row line out of the leading `%` block, one
+/// not written `% row:` (`% row has`, `% Row:`, `% rows:`), or one that does not parse makes the row fail.
 fn parse_row(text: &str) -> Option<Result<Row, String>> {
   let mut preload = None;
   let mut checks = Vec::new();
@@ -56,12 +96,7 @@ fn parse_row(text: &str) -> Option<Result<Row, String>> {
   let mut in_header = true;
   for line in text.lines() {
     in_header &= line.starts_with('%');
-    let bare = line.trim_start_matches('%').trim_start();
-    let row_like = line.starts_with('%')
-      && bare
-        .strip_prefix("row")
-        .is_some_and(|r| r.trim_start().starts_with(':'));
-    if !row_like {
+    if !is_row_line(line) {
       if preload.is_none()
         && let Some(value) = line.strip_prefix("% preload:")
       {
@@ -71,11 +106,12 @@ fn parse_row(text: &str) -> Option<Result<Row, String>> {
     }
     let Some(spec) = line.strip_prefix("% row:").filter(|_| in_header) else {
       errors.push(format!(
-        "a row line outside the header or misspelt: {line:?}"
+        "a row line outside the header or not written `% row:`: {line:?}"
       ));
       continue;
     };
     let spec = spec.trim_start();
+    let quoted = |rest| fragment(rest).map_err(|why| format!("{why}: {line:?}"));
     let (verb, rest) = spec.split_once(' ').unwrap_or((spec, ""));
     let check = match verb {
       "errors" | "warnings" | "fatals" => {
@@ -90,11 +126,11 @@ fn parse_row(text: &str) -> Option<Result<Row, String>> {
           .map(|n| Check::Lines(class, n))
           .map_err(|_| format!("{verb} takes a count: {line:?}"))
       },
-      "has" => fragment(rest).map(Check::Has),
-      "lacks" => fragment(rest).map(Check::Lacks),
+      "has" => quoted(rest).map(Check::Has),
+      "lacks" => quoted(rest).map(Check::Lacks),
       "count" => match rest.split_once(' ') {
         Some((n, f)) => match n.parse() {
-          Ok(n) => fragment(f).map(|f| Check::Count(n, f)),
+          Ok(n) => quoted(f).map(|f| Check::Count(n, f)),
           Err(_) => Err(format!("count takes a number, then a fragment: {line:?}")),
         },
         None => Err(format!("count takes a number, then a fragment: {line:?}")),
@@ -145,8 +181,9 @@ fn class_lines(log: &str, class: &str) -> usize {
     .count()
 }
 
-/// Converts the row's repro and returns its failed expectations; the XML is read with every whitespace run collapsed
-/// to one space, as the fragments are written.
+/// Converts the row's repro and returns its failed expectations; the XML is read without its comments (no fragment
+/// can match the repro's own header echoed into one) and with every whitespace run collapsed to one space, as the
+/// fragments are written.
 fn failures(text: &str, row: &Row) -> Vec<String> {
   let preload = match row.preload.as_deref() {
     Some("none") => None,
@@ -157,7 +194,10 @@ fn failures(text: &str, row: &Row) -> Vec<String> {
     Ok(run) => run,
     Err(_) => return vec!["the conversion panicked".to_string()],
   };
-  let xml = xml.split_whitespace().collect::<Vec<_>>().join(" ");
+  let xml = strip_comments(&xml)
+    .split_whitespace()
+    .collect::<Vec<_>>()
+    .join(" ");
   let mut failed = Vec::new();
   if xml.is_empty() {
     failed.push("no XML".to_string());
@@ -212,6 +252,20 @@ fn failures(text: &str, row: &Row) -> Vec<String> {
   failed
 }
 
+/// `xml` without its `<!--…-->` comments (an unclosed one runs to the end).
+fn strip_comments(xml: &str) -> String {
+  let mut kept = String::with_capacity(xml.len());
+  let mut rest = xml;
+  while let Some(open) = rest.find("<!--") {
+    kept.push_str(&rest[..open]);
+    rest = rest[open..]
+      .find("-->")
+      .map_or("", |close| &rest[open + close + 3..]);
+  }
+  kept.push_str(rest);
+  kept
+}
+
 /// The repros of `concern` (its top-level `.tex` files), sorted.
 fn repros(concern: &str) -> Vec<PathBuf> {
   let dir = Path::new(REPROS).join(concern);
@@ -261,8 +315,8 @@ concerns! {
   class_bindings => "class-bindings",
 }
 
-/// Every `.tex` under the corpus holding a `% row:` line is a row a runner above reads: a top-level repro of a
-/// listed concern. Without this a row added elsewhere would never run.
+/// Every `.tex` under the corpus holding a row line ([`is_row_line`], well written or not) is a row a runner above
+/// reads: a top-level repro of a listed concern. Without this a row added elsewhere would never run.
 #[test]
 fn every_row_has_a_runner() {
   fn walk(dir: &Path, found: &mut Vec<PathBuf>) {
@@ -271,7 +325,7 @@ fn every_row_has_a_runner() {
       if path.is_dir() {
         walk(&path, found);
       } else if path.extension().is_some_and(|x| x == "tex")
-        && std::fs::read_to_string(&path).is_ok_and(|t| t.lines().any(|l| l.starts_with("% row:")))
+        && std::fs::read_to_string(&path).is_ok_and(|t| t.lines().any(is_row_line))
       {
         found.push(path);
       }
@@ -290,5 +344,52 @@ fn every_row_has_a_runner() {
   assert!(
     orphans.is_empty(),
     "guard rows no runner reads (add their concern to `concerns!`): {orphans:#?}"
+  );
+}
+
+/// The grammar fails what it cannot check: a row line not written `% row:`, a fragment the collapsed XML can never
+/// hold; header prose and the `% rows:` sub-case key are no row lines; comments are out of the matched XML.
+#[test]
+fn row_grammar_fails_what_it_cannot_check() {
+  let header = |rows: &str| format!("% expect:  0 errors\n{rows}\n\\documentclass{{article}}\n");
+  let refused = |rows: &str| match parse_row(&header(rows)) {
+    Some(Err(e)) => e,
+    _ => panic!("not refused: {rows:?}"),
+  };
+  for rows in [
+    "% row has `x`",
+    "% Row:     has `x`",
+    "% rows:    errors 3",
+    "%row :    errors 0",
+    "% row:     hass `x`",
+    "% row:     has ` `",
+    "% row:     lacks ``",
+    "% row:     lacks `a  b`",
+    "% row:     count 0 `a\tb`",
+    "% row:     has `a\u{a0}b`",
+  ] {
+    assert!(refused(rows).contains(&format!("{rows:?}")), "{rows:?}");
+  }
+  assert!(
+    refused("% row:     errors 0\n%\n\\relax\n% row:     warnings 0")
+      .contains("outside the header")
+  );
+  for prose in [
+    "% rows:    c1 GREEN 59z (glue marked `isSkip`)",
+    "%          row lines = Bob Baker",
+    "% row-head peek (tex.web §785)",
+    "% rows would have no height",
+  ] {
+    assert!(parse_row(&header(prose)).is_none(), "{prose:?}");
+  }
+  match parse_row(&header("% row:     count 2 `<bibliography `")) {
+    Some(Ok(Row { checks, .. })) => {
+      assert!(matches!(checks.as_slice(), [Check::Count(2, f)] if f == "<bibliography "));
+    },
+    _ => panic!("an edge space is legal"),
+  }
+  assert_eq!(
+    strip_comments("<p>a<!-- % row: has `b` -->c</p><!-- open"),
+    "<p>ac</p>"
   );
 }

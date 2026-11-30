@@ -57,11 +57,16 @@ outputs) stays a Rust guard.
 ```
 
 A row converts the repro in-process (`latexml::util::test::convert_with`: XML, comments off) under its `% preload:`
-(`none` for none; no line, the raw preload above). A fragment is literal text between the line's first and last
-backtick, matched against the XML with every whitespace run collapsed to one space (the XML only, never HTML), so it
-is written collapsed. No XML fails a row. Warnings count as `warning_count` counts them (a TeX Live obsolescence notice
-aside). A `% row:` line out of the leading comment block, a misspelt one or an unknown verb fails its row, and a repro
-with rows outside a listed concern fails `guard_rows::every_row_has_a_runner`.
+(`none` for none; no line, the raw preload above). A fragment is the literal text between the line's first and last
+backtick, matched against the XML (the XML only, never HTML) with its `<!--…-->` comments removed and every whitespace
+run collapsed to one space, so it is written collapsed: a fragment that is empty or all whitespace, or holds two spaces
+in a row or any whitespace but a space (a tab, a no-break space), fails its row; one edge space is legal
+(`` count 2 `<bibliography ` ``). No XML fails a row. Warnings count as `warning_count` counts them (a TeX Live
+obsolescence notice aside). A row line is a `%` line whose first word, in any case, is `row` before a colon, or starts
+with `row` before a row verb (`% row has`, `% Row:`, `% rows: errors 0`); one out of the leading comment block, not
+written `% row:`, or with an unknown verb, a bad count or a class counted twice fails its row. Prose that begins with "row" and the
+`% rows:` sub-case key are not row lines. A repro holding a row line outside a listed concern fails
+`guard_rows::every_row_has_a_runner`.
 
 Name files `<mechanism>_<witness>.tex`; a topic `NOTES.md` holds the root-cause
 summary per repro (mechanism with `file:line` into latex.ltx / the `.sty` /
