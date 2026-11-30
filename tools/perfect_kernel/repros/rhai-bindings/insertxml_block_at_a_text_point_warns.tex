@@ -4,7 +4,7 @@
 % oracle:  pdflatex (TL 2025) 0 errors: "I ii i. / B bb b. / pp"; Perl 0.8.8: <p>B b.<p>bb</p></p>, 0 warnings
 % engines: INSERTXML (2026-11-30): base <p>B <p>bb</p> b.</p>, 0 warnings; head the same, 1 warning
 % expect:  1 warning (the block at a text point); the inline chunk and the para at a block point stay silent
-% status:  GREEN
+% status:  GREEN (guard: these rows, `guard_rows::rhai_bindings`)
 % row:     warnings 1
 % row:     has `<p>I ii i.</p>`
 % row:     has `<p>B <p>bb</p> b.</p>`

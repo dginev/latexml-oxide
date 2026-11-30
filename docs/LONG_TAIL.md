@@ -22,7 +22,7 @@ Rules:
    `pk/REGTAILD` at `b0f34364ecb` (on `int/towards_v0_8_1` `35a85b96669`), gates green (8786 tests), A/B 502 papers:
    E 7031 → 5071, 11 changed, 0 worse; OD #1156 and KPE #1328 reserved; guards `perfect_kernel_batchregtaild::*`.
 
-**The long-tail list** (235 items, weight 354, 15 without a weight, on 2026-11-30 after ODTOOLS's residual OMLMATH127 came in under the residual rule; 234 items, weight 353 on 2026-11-29 after PICCAP's review residuals — PICCAPPARA, PICCAPSETNODE —; 232 items, weight 351 before by a recount, where the 2026-11-28 header said 233 and 354 — counted as the `  - ID`
+**The long-tail list** (237 items, weight 358, 15 without a weight, on 2026-11-30 after INSERTXML's review residuals XSLTFOREIGN and MODELNSPREFIX; 235 items, weight 354 after ODTOOLS's residual OMLMATH127 came in under the residual rule; 234 items, weight 353 on 2026-11-29 after PICCAP's review residuals — PICCAPPARA, PICCAPSETNODE —; 232 items, weight 351 before by a recount, where the 2026-11-28 header said 233 and 354 — counted as the `  - ID`
 bullets below; moved from row R by DG's ruling of 2026-11-23, in row R's order):
 
   - ODR1 — OD #973's pgfmath residuals (moved from OD by the 2026-11-14 rationalization): string operands, units after array primaries, grouping, out-of-bounds indexing (repro `graphics-tikz/pgfmath_string_and_units_in_arithmetic_red`; every case's pgf-vs-ours values: OPEN_ROWS ODR1); 3
@@ -604,3 +604,10 @@ bullets below; moved from row R by DG's ruling of 2026-11-23, in row R's order):
   - OMLMATH127 — (ODTOOLS, OD #8) a math read of OML slot 127 (`$a\mathchar"117F b$`) gives the bare combining mark
     U+0361 where Perl gives NBSP + U+0361; the text reads (`\char127`, `\t{oo}`) match Perl. Other combining-mark slots
     (OT1 32) likely behave the same, not probed; decide against pdflatex's glyph; 1
+  - XSLTFOREIGN — (INSERTXML review, pre-existing, Perl the same) foreign markup an `insertXML` chunk places loses its element
+    in the HTML: `LaTeXML-picture-xhtml.xsl:185` (Perl `:186`) copies an `svg:svg` inside `ltx:rawhtml` without its root
+    (a bare `<rect>`), and an `xhtml:span` directly in `ltx:p` keeps only its text (tag and class dropped); the XML is
+    right. Trigger: a rhai `insertXML` of `<rawhtml><svg:svg><svg:rect/></svg:svg></rawhtml>` at a text point; fix the
+    `copy-foreign` rule to copy the svg element itself; 3
+  - MODELNSPREFIX — (INSERTXML) `model::get_namespace_prefix`'s non-probe branch (`model.rs` ~:646) inverts Model.pm:197-207
+    and never warns; no caller today (the probe branch, which `append_tree` uses, follows Perl); 1
