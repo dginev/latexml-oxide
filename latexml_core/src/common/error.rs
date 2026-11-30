@@ -327,7 +327,8 @@ pub fn emit_record(status: LogStatus, target: &str, message: &str) {
   // the group closers (sweep 82), the gullet's drain after an RSS-fuse trip (glossaries-extra-manual, sweep 96),
   // the 96 closers after 1702.08816's `Fatal:Stomach:Recursion`, the churn past the error cap (gckanbun 12.8k,
   // panda-doc 3.6k, sweep 13). The Fatal line, every pre-Fatal Error, Warnings and Info still report; a pre-Fatal Error
-  // a hold deferred (an `\autoref` name's) replays at its use after the build (logger.rs `DeferredDiagnostics::replay`).
+  // a hold deferred (an `\autoref` name's) replays at its use after the build (logger.rs `DeferredDiagnostics::replay`),
+  // unless the error cap or a resource Fatal latched (replay keeps base's gate; row DEFERCAP).
   // (The `Error!` macro's escalation still runs at the site; with the count frozen only its consecutive-key branch can
   // return `Err(TooManyErrors)`: an alternating-key loop has no cap, as in Perl, Error.pm:362.)
   if matches!(status, LogStatus::Error) && errors_ignored_after_fatal() {

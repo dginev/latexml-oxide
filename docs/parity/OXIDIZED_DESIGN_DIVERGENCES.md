@@ -6376,9 +6376,9 @@ hold. A speculative run after the Fatal still counts its own dropped Errors as f
 the Errors dropped after a resource Fatal or the cap, which counted 0 before. With the
 Error count frozen, only the consecutive-key branch of the `Error!` macro's cap re-raise
 still breaks a loop; an alternating-key loop after a swallowed Fatal has no cap, as in
-Perl (Error.pm:362). Warnings, Info and a later Fatal still print (Perl's
-second `Fatal` dies silently, Error.pm:282; fail toward flagging: a salvage's
-lost-content Warning), and the mute resets per conversion (`initialize_report`),
+Perl (Error.pm:362). Warnings, Info and a later Fatal still print, where Perl's
+second `Fatal` dies silently (Error.pm:282): we fail toward flagging, and a salvage's
+lost-content Warning is its only signal. The mute resets per conversion (`initialize_report`),
 where Perl's global `IGNORE_ERRORS` carries into a daemon's next job. Measured on s107 (2,371 logs): zero
 counted-but-unlogged Errors or Warnings and zero fatal counters without a `Fatal:` line — the code defects were
 latent; the observed gaps were the continuation (jlreq family) and the panic.

@@ -869,7 +869,8 @@ pub struct DeferredDiagnostics {
 
 impl DeferredDiagnostics {
   /// Write the records as if raised now, through the accounting of a live diagnostic: an Error is dropped once the
-  /// error cap or a resource Fatal has latched, counted, and checked against the cap; an undefined command is
+  /// error cap or a resource Fatal has latched, counted, and checked against the cap (after any Fatal only counted:
+  /// `note_error_cap` returns early on the mute); an undefined command is
   /// reported once per document (`undefined` names already replayed, as its error stub makes it in LaTeXML). The
   /// records keep the target's location.
   fn replay(mut self, undefined_seen: &mut rustc_hash::FxHashSet<String>) {

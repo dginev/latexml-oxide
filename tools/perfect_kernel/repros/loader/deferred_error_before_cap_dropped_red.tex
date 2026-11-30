@@ -1,0 +1,87 @@
+% witness: none (review of DIGFATALMUTE round 1; the guard repro's `\autoref` followed by an error cap instead of a recursion)
+% oracle:  pdflatex reports "Undefined control sequence" (\undefinedname, at the \autoref) first, then the `^`/`_` errors
+% engines: perl digests the name eagerly at the target (hyperref.sty.ltxml:373-387), so its Error comes first;
+%          rust OD83DESC0 and DIGFATALMUTE both F1 E101 `Fatal:TooManyErrors`, no `Error:undefined:\undefinedname` and no
+%          undefined tally: the deferred Error is dropped by replay's cap/resource gate (logger.rs DeferredDiagnostics::replay)
+%          and never counts toward the cap where TeX raises it (pre-existing on base; cleveref and glossaries the same)
+% expect:  `Error:undefined:\undefinedname` reported (counted before the cap) and its tally
+% status:  RED (row DEFERCAP; held at RED by the main session 2026-11-30)
+% moves:   DEFERCAP
+\documentclass{article}
+\usepackage{capt-of}
+\usepackage{hyperref}
+\renewcommand\figureautorefname{\undefinedname Fig}
+\begin{document}
+\begin{minipage}{4cm}x\captionof{figure}{c}\label{f1}\end{minipage}
+A \autoref{f1}.
+a^b c_d
+a^b c_d
+a^b c_d
+a^b c_d
+a^b c_d
+a^b c_d
+a^b c_d
+a^b c_d
+a^b c_d
+a^b c_d
+a^b c_d
+a^b c_d
+a^b c_d
+a^b c_d
+a^b c_d
+a^b c_d
+a^b c_d
+a^b c_d
+a^b c_d
+a^b c_d
+a^b c_d
+a^b c_d
+a^b c_d
+a^b c_d
+a^b c_d
+a^b c_d
+a^b c_d
+a^b c_d
+a^b c_d
+a^b c_d
+a^b c_d
+a^b c_d
+a^b c_d
+a^b c_d
+a^b c_d
+a^b c_d
+a^b c_d
+a^b c_d
+a^b c_d
+a^b c_d
+a^b c_d
+a^b c_d
+a^b c_d
+a^b c_d
+a^b c_d
+a^b c_d
+a^b c_d
+a^b c_d
+a^b c_d
+a^b c_d
+a^b c_d
+a^b c_d
+a^b c_d
+a^b c_d
+a^b c_d
+a^b c_d
+a^b c_d
+a^b c_d
+a^b c_d
+a^b c_d
+a^b c_d
+a^b c_d
+a^b c_d
+a^b c_d
+a^b c_d
+a^b c_d
+a^b c_d
+a^b c_d
+a^b c_d
+a^b c_d
+\end{document}
