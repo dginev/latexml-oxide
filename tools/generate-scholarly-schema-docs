@@ -38,7 +38,8 @@ Per-module narratives are sourced from `## comments` at the head of
 each RNC file (which trang preserves as `<a:documentation>`); no
 separate metadata file is needed.
 
-Requires `trang`, `latexml_oxide`, and `genschema_oxide` on $PATH.
+Requires `trang`, `latexml_oxide`, and `genschema_oxide` on $PATH
+(`cargo install --path latexml_oxide --features test-utils` installs both).
 genschema_oxide is the native Rust replacement for the legacy Perl
 `tools/genschema` script — same RNG → schema.tex translation, no Perl
 LaTeXML dependency.
