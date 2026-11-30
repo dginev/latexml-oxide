@@ -564,16 +564,33 @@ settings.
 
    No date in the heading. The section is a curated
    summary of at most ~100 lines: the headlines of the whole release
-   cycle, read across the commit history and the version's
-   `docs/release/CHANGES_vX.Y.Z.md` `### Unreleased` list (a long campaign may have merged as one entry), then the
-   upgrade notes. At the release that list becomes the version's list in its CHANGES file (a header, then the
-   list, unchanged); the per-release files
-   are indexed in `docs/README.md`. A fix landing between the release candidates and
-   the final tag adds its entry at the top of that file's list, and a line to the
-   summary only when it changes a headline or an upgrade note. After the release, the
-   next cycle's detailed entries go under `### Unreleased` in the next version's
-   `docs/release/CHANGES_vX.Y.Z.md` (each pull request adds its entry there, as
-   `docs/README.md` says); `CHANGELOG.md` gets only the release's summary at its tag.
+   cycle, read across the commit history and the version's changelog entries (a long campaign may have merged as one
+   entry), then the upgrade notes. A fix landing between the release candidates and the final tag adds a line to the
+   summary only when it changes a headline or an upgrade note; `CHANGELOG.md` gets only the release's summary at its
+   tag.
+
+   **Changelog entries.** A pull request never edits a `CHANGES_vX.Y.Z.md`: it adds its detailed entry as a new file,
+   `docs/release/unreleased/<YYYY-MM-DD>-<branch>.md` (the day it was written, the branch name in lowercase). No other
+   pull request touches that path, so any number of pull requests from the same base merge cleanly, in any order. The
+   file holds the entry exactly as it will stand in the list — `  - **Title.** body`, continuation lines indented by 4,
+   several entries separated by a blank line — with no heading and no relative link (the fold moves the text up a
+   directory). A correction is a new file, or an edit after the fold, never an edit to another pull request's file.
+   `docs_tree::changelog` (`latexml_oxide/tests/cluster_cli.rs`, run on docs-only diffs too) checks the files, and each
+   CHANGES group states its entry count, so a pull request that adds to a group instead fails it.
+
+   **The fold.** The release-prep pull request of each candidate folds the files into the version's list, and so does
+   the promotion pull request when entries landed after the last candidate:
+
+    ```bash
+    LATEXML_FOLD_CHANGES=X.Y.Z-rcN cargo nextest run -p latexml --test cluster_cli --run-ignored only \
+      -E 'test(=docs_tree::changelog::fold_unreleased_entries)'
+    ```
+
+   It writes them, newest first, as a counted `### X.Y.Z-rcN` group (`### X.Y.Z` at the promotion) at the top of
+   `## Changes` in `docs/release/CHANGES_vX.Y.Z.md` — creating that file for a new version, which then gets its row in
+   `docs/README.md` — and removes them, keeping `.gitkeep`; `LATEXML_FOLD_CHANGES=preview` with `--no-capture` prints
+   the group instead. Commit the result. `tools/check_rc_reuse.sh` accepts the promotion's deletions under
+   `docs/release/unreleased/`, so a fold there still reuses the release candidate's binaries.
 
    `tools/make_release.sh` slices this section (from `^## [X.Y.Z]` to the next
    `## [` heading) into the GitHub release body; an `X.Y.Z-rcN` tag falls back to

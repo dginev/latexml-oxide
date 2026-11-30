@@ -62,7 +62,7 @@ on hard items); row R's other items wait in the ranked v0.8.2 worklist in `SYNC_
   semantic markup); every changed paper byte-diffed and classified.
 - A 2605/2606 sandbox rerun with no new Fatal cluster against the last baseline.
 - Performance: ≤ +0.5 % instructions:u per document on the measured set, no superlinear cost.
-- Docs current: `release/CHANGES_v0.8.1.md`, row R, OD entries, `README.md` indexes.
+- Docs current: changelog entries (`release/unreleased/`, folded into `release/CHANGES_v0.8.1.md`), row R, OD entries, `README.md` indexes.
 - A reviewer's SHIP on the branch diff, then DG's go.
 
 ## Method: isolate, test, then fix faithfully (DG 2026-11-23)
