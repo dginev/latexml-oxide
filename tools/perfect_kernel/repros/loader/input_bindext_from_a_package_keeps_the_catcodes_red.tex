@@ -1,13 +1,13 @@
 % witness: synthetic (INPUTCATCODE-BINDEXT; census 2026-11-30: 0 genuine witnesses in a systematic 10 % sample of 298,786
 %          papers and 0 in popint125a_s10k; flagged files set `@` themselves, contain no `@`, or are replaced by a binding)
 % oracle:  pdflatex 0 errors, "Mail: me @ example.org." — TeX's `\input` never touches catcodes; only a package load forces
-%          `@` to letter (latex.ltx:18766, `\makeatletter` in `\@onefilewithoptions`), so `icq.tex` reads with `@` other
-% engines: rust main (OD83DESC0) = 1 error, `Error:undefined:\space@`, `<p>Mail: me<ERROR class="undefined">\space@</ERROR>
-%          example.org.</p>`; Perl the same (Package.pm:2287-2288 sends the `\input` to InputDefinitions, at_letter => 1 at
+%          `@` to letter (latex.ltx:18764, `\makeatletter` in `\@onefilewithoptions`), so `icq.tex` reads with `@` other
+% engines: rust main (OD83DESC0) = 1 error, `Error:undefined:\space@`, `<p xml:id="p1.1">Mail: me<ERROR class="undefined"
+%          xml:id="p1.1.1">\space@</ERROR> example.org.</p>`; Perl the same (id-less) (Package.pm:2287-2288 sends the `\input` to InputDefinitions, at_letter => 1 at
 %          :2346; Mouth.pm:98-100). Ours: the binding-extension branch of `input()` (latexml_core/src/binding/content.rs
 %          ~:2335-2349) takes InputDefinitionOptions::default(), whose at_letter is true (:146)
 % expect:  0 errors and `<p>Mail: me @ example.org.</p>`. Rows for the fix (written as `% row:` when it lands; a red row fails
-%          the runner): errors 0 | has `<p>Mail: me @ example.org.</p>`. Check too that the restore of `@`'s catcode when
+%          the runner): errors 0 | has `<p xml:id="p1.1">Mail: me @ example.org.</p>`. Check too that the restore of `@`'s catcode when
 %          an at-letter read ends (mouth.rs ~:869) does not undo a catcode the file itself sets
 % status:  RED (LONG_TAIL.md INPUTCATCODE-BINDEXT; held at RED by the main session 2026-11-30)
 % moves:   LONG_TAIL INPUTCATCODE-BINDEXT
