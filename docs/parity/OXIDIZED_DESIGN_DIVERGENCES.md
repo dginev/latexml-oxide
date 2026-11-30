@@ -21751,6 +21751,8 @@ bindings_start_the_paragraph, rhai_constructor_entering_horizontal_keeps_the_spa
 `rhai-bindings/constructor_opening_the_paragraph_keeps_the_space`, formerly `imperative_constructor_drops_space_red`,
 whose note blamed the imperative `\lxb`).
 
+### 1080. → Bindings beyond Perl's tree: raw-loading of unbound `.sty`/`.cls` files (`common.rs` `include_styles`)
+
 ### 1081. Untrusted input stays in the job: document Lua is sandboxed; an image copy never leaves the site directory (SECLUA)
 
 **Perl.** No Lua bridge. `Post/Graphics.pm` L292-300 copies an image to its source-relative path only when
