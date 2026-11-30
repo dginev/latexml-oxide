@@ -858,9 +858,9 @@ do not block the E/F rerun.
 - `\author{…$^{1,2 \ast}$}` under article or TL nature keeps only `<sup>1</sup>`.
 - State: OPEN (residual)
 
-### A body `\ref` to an `\institute` entry's `\label` prints nothing (found 2026-10-30)
+### A body `\ref` to an `\institute` entry's `\label` prints the key, not the number (found 2026-10-30)
 
-- **A body `\ref` to an `\institute` entry's `\label` prints nothing (found 2026-10-30)**: aa's `\institute{Univ X\label{ia} \and Univ Y\label{ib}}` keys `\inst{\ref{ib}}` correctly (the observer's `ref:` keys, OD #913), but a body "Univ Y is institute `\ref{ib}`." gives `<ref labelref="LABEL:ib"/>` with no target — our HTML an empty `ltx_missing_label` span, Perl's the red key "LABEL:ib";
+- **A body `\ref` to an `\institute` entry's `\label` prints the key, not the number (found 2026-10-30)**: aa's `\institute{Univ X\label{ia} \and Univ Y\label{ib}}` keys `\inst{\ref{ib}}` correctly (the observer's `ref:` keys, OD #913), but a body "Univ Y is institute `\ref{ib}`." gives `<ref labelref="LABEL:ib"/>` with no target — an `ltx_missing_label` span showing the key "LABEL:ib", ours as Perl's;
 - pdflatex prints 2 (the label is the institute counter's, which is why the same `\ref` inside `\inst` prints the number).
 - The affiliation contact carries no label or refnum.
 - Content loss shared with Perl;

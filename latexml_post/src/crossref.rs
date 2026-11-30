@@ -2039,6 +2039,12 @@ impl CrossRef {
           if id.is_none() && !external {
             self.note_missing("warn", "Target for Label", &label);
             PostDocument::add_class(&mut ref_mut, "ltx_missing_label");
+            // An empty reference shows its label key, `broken` (Perl CrossRef.pm:346-348); text "0" is not empty
+            // (KNOWN_PERL_ERRORS #1360).
+            if ref_mut.get_content().is_empty() {
+              doc.add_nodes(&mut ref_mut, &[NodeData::Text(label.clone())]);
+              ref_mut.set_attribute("broken", "1").ok();
+            }
           } else if id.is_some() && external {
             let kept: Vec<&str> = classes
               .split_whitespace()

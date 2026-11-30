@@ -1,0 +1,12 @@
+% witness: 0801.2274, math0509535, math0511748, math0605416 (a `\ref` to a label no element holds)
+% oracle:  pdflatex 0 errors, "See Theorem ?? and Section 1. 1 Intro": an unresolved `\ref` prints `??`
+% engines: rust (main b378fde) = `<span class="ltx_ref ltx_missing_label">` empty ("See Theorem ."); Perl
+%          (Post/CrossRef.pm:342-348) prints the label key `LABEL:nosuch` and marks the ref `broken="1"`
+% expect:  1 warning (the missing label); the unresolved ref shows `LABEL:nosuch`, the resolved one `1`
+% status:  RED (main b378fde) -> GREEN (REFMISSINGTEXT)
+% preload: ar5iv.sty
+\documentclass{article}
+\begin{document}
+\section{Intro}\label{sec:intro}
+See Theorem~\ref{nosuch} and Section~\ref{sec:intro}.
+\end{document}
