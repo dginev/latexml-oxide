@@ -10,7 +10,8 @@
 > entry keeps a one-line stub under its number: a Perl defect → [KNOWN_PERL_ERRORS.md](KNOWN_PERL_ERRORS.md), a math-parse
 > divergence → [OXIDIZED_DESIGN_MATH.md](../math/OXIDIZED_DESIGN_MATH.md) ("formerly OD #N"), a binding Perl lacks → the
 > "Bindings beyond Perl's tree" table at the end, a port-bug fix → SYNC_STATUS "Rust Error Fixes", a gap or residual
-> list → SYNC_STATUS row R. `tools/perfect_kernel/od_anchors.sh` checks that every cited number still resolves.
+> list → SYNC_STATUS row R. `tools/perfect_kernel/od_anchors.sh`, a `tools/lint.sh` step, checks that every cited number
+> still resolves.
 >
 > **The admission gate (DG 2026-11-14, OD rationalization ruling 14; reviewers check it):** an OD entry is admitted only if it (1) names the
 > Perl behaviour it departs from (file:line) and the TeX/package/standard source that decides (file:line); (2) states a RULE (≤ 2 sentences),
@@ -120,12 +121,18 @@ objects — reference identity — so equal-valued colours built separately diff
 
 ### 7. (retired: superseded by the SVG port — `collapse_svg_group`, tex_box.rs:495 (Perl TeX_Box.pool.ltxml:199-271), and pgfsys's `svg:g`/`svg:foreignObject` output, pgfsys_latexml_def.rs; nothing of the deferral remains)
 
-### 8. OML slot 127 (the tie accent) is U+0361 alone (Perl: NBSP + U+0361)
+### 8. OML slot 127 (the tie accent) is stored as U+0361 alone; read in math it is the bare mark (Perl: NBSP + U+0361)
 
-**Rule.** The OML font map's slot 127 is the combining double inverted breve U+0361 by itself
-(`latexml_engine/src/tex_fonts.rs:395`, the `DeclareFontMap!("OML", …)` table); Perl stores the two-character string
-`UTF(0xA0) . "\x{0361}"` (TeX_Fonts.pool.ltxml:272). The slot is an accent, applied to the base it is given, so the
-mark is stored without a carrier.
+**Rule.** A font map slot holds one character unless the multi-character override table names it
+(`content::font_decode`, `latexml_core/src/binding/content.rs:7027`; `lookup_multichar_override`, `font.rs:2438`), and
+OML slot 127 is not in that table, so the OML map's slot 127 is the combining double inverted breve U+0361 alone (`latexml_engine/src/tex_fonts.rs:363`, the
+`DeclareFontMap!("OML", …)` table); Perl stores `UTF(0xA0) . "\x{0361}"` (TeX_Fonts.pool.ltxml:272).
+- Text is Perl's: `\char127` and `\symbol{127}` decode through `font::decode_str`, which puts the NBSP carrier back
+  before a combining mark (`latexml_core/src/common/font.rs:2425-2428`), and `\accent127` (`\t{oo}`) finds the tie
+  entry by its combiner (`latexml_engine/src/tex_character.rs:535-541`), as Perl's lookup is keyed by both forms
+  (Util/Unicode.pm:84-85).
+- Math is not: `\mathchar"117F` decodes through `font::decode_in_font` (`latexml_core/src/common/mathchar.rs:859`,
+  :905) to an `XMTok` of U+0361 alone, where Perl's holds NBSP + U+0361 (same-host probe 2026-11-30).
 
 ### 9. A constructor's `font` attribute pair is not an XML attribute; the element's font is the whatsit's `font` property
 
@@ -20909,6 +20916,7 @@ a_given_mark_on_no_name_keeps_the_creators}`, `perfect_kernel_batchfmmarks::a_ma
 (S1, S2), a_note_between_two_names_is_the_name_befores}`; the unit tests
 `resolver::mark_ledger::tests::{a_piece_between_two_names_is_the_name_befores,
 the_edge_proof_gives_the_pieces_between_two_names_to_the_name_after, a_key_the_name_before_carries_goes_to_the_next_name}`.
+
 ---
 
 ### 1058. A footnote mark answers its note by the number it shows, never by its glyph alone (DG 2026-11-16, MARKKEY)
@@ -21745,6 +21753,8 @@ bindings_start_the_paragraph, rhai_constructor_entering_horizontal_keeps_the_spa
 `paragraph-mode/*_starts_the_paragraph`; `orcidlink_starts_the_paragraph` is a catalog repro, Perl's gap only,
 `rhai-bindings/constructor_opening_the_paragraph_keeps_the_space`, formerly `imperative_constructor_drops_space_red`,
 whose note blamed the imperative `\lxb`).
+
+### 1080. → Bindings beyond Perl's tree: raw-loading of unbound `.sty`/`.cls` files (`common.rs` `include_styles`)
 
 ### 1081. Untrusted input stays in the job: document Lua is sandboxed; an image copy never leaves the site directory (SECLUA)
 

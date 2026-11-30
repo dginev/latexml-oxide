@@ -56,4 +56,4 @@ awk -v odf="$tmp/od" -v mf="$tmp/math" -v kf="$tmp/kpe" -v cf="$tmp/catalog" -v 
     if (cite ~ /_MATH/) { if (!(n in m)) { print loc ": OXIDIZED_DESIGN_MATH #" n " has no heading"; bad++ } }
     else if (!(n in od)) { print loc ": OXIDIZED_DESIGN #" n " has no heading or stub"; bad++ }
     total++ }
-  END { printf "od_anchors: %d citations, %d stubs, %d unresolved\n", total, stubs, bad + 0; exit (bad > 0) }' "$tmp/cites"
+  END { printf "od_anchors: %d citations, %d stubs, %d unresolved\n", total, stubs, bad + 0; if (total == 0) { print "od_anchors: no citations found (a broken scan?)"; exit 1 }; exit (bad > 0) }' "$tmp/cites"

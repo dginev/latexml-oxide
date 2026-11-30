@@ -4484,6 +4484,7 @@ Perl-origin, upstream filing pending). Minimal trigger:
 grid to row-major before emitting creators, guarded so single-row `\and` lists and
 `\\` inside `\IEEEauthorblockA` are never reordered. Guard:
 `06_cluster_frontmatter::frontmatter_ieee_author_grid_transpose`.
+
 ---
 
 ## 95. Nested inline-math superscript author markers desync math mode (Rust surpasses)

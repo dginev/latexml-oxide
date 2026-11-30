@@ -6256,7 +6256,8 @@ mod docs_tree {
     let mut out = Vec::new();
     let mut in_fence = false;
     for line in text.lines() {
-      if line.trim_start().starts_with("```") {
+      let trimmed = line.trim_start();
+      if trimmed.starts_with("```") || trimmed.starts_with("~~~") {
         in_fence = !in_fence;
         continue;
       }
@@ -6272,6 +6273,12 @@ mod docs_tree {
       }
     }
     out
+  }
+
+  #[test]
+  fn link_targets_skip_fenced_code() {
+    let text = "[a](one.md)\n```\n[b](two.md)\n```\n~~~sh\n[c](three.md)\n~~~\n  ~~~\n[d](four.md)\n  ~~~\n[e](five.md)\n";
+    assert_eq!(link_targets(text), ["one.md", "five.md"]);
   }
 
   /// The repository-relative path a link in `from` names, when it names a path in this repository.
@@ -6736,6 +6743,11 @@ mod docs_tree {
         for appended in super::registries::preview(&root) {
           println!("appended to {appended}");
         }
+        if let Err(problems) = super::registries::prepare_fold(&root) {
+          for problem in problems {
+            println!("the fold would refuse: {problem}");
+          }
+        }
         return;
       }
       let super::registries::Fold {
@@ -6853,6 +6865,8 @@ mod docs_tree {
       }
       let level = registry.heading.len() - 1;
       let mut in_fence = false;
+      // The line before is paragraph text, which an underline of `=` or `-` makes a setext heading (level 1 or 2).
+      let mut after_text = false;
       for (i, line) in text.lines().enumerate().skip(1) {
         let line_no = i + 1;
         // The registry tools grep every line, fenced or not.
@@ -6861,22 +6875,40 @@ mod docs_tree {
             "line {line_no}: a second entry heading `{}N.`",
             registry.heading
           ));
+          after_text = false;
           continue;
         }
         let trimmed = line.trim_start();
         if trimmed.starts_with("```") || trimmed.starts_with("~~~") {
           in_fence = !in_fence;
+          after_text = false;
           continue;
         }
-        let hashes = line.bytes().take_while(|&b| b == b'#').count();
-        if !in_fence
-          && (1..=level).contains(&hashes)
-          && line[hashes..].chars().next().is_none_or(|c| c == ' ')
-        {
+        if in_fence {
+          continue;
+        }
+        // CommonMark: an ATX heading or a setext underline may be indented up to 3 spaces.
+        let indented = line.len() - line.trim_start_matches(' ').len() <= 3;
+        let body = line.trim_start_matches(' ');
+        let hashes = body.bytes().take_while(|&b| b == b'#').count();
+        let underline = body.trim_end();
+        let dashes = !underline.is_empty() && underline.bytes().all(|b| b == b'-');
+        let equals = !underline.is_empty() && underline.bytes().all(|b| b == b'=');
+        let heading_level =
+          if indented && hashes > 0 && body[hashes..].chars().next().is_none_or(|c| c == ' ') {
+            hashes
+          } else if indented && after_text && (dashes || equals) {
+            if equals { 1 } else { 2 }
+          } else {
+            0
+          };
+        if (1..=level).contains(&heading_level) {
           out.push(format!(
-            "line {line_no}: a heading of level {hashes}, which would end the entry in the registry"
+            "line {line_no}: a heading of level {heading_level}, which would end the entry in the registry"
           ));
         }
+        // A line of dashes after no text is a thematic break.
+        after_text = heading_level == 0 && !trimmed.is_empty() && !dashes;
       }
       out
     }
@@ -7147,6 +7179,32 @@ mod docs_tree {
         3
       );
       assert_eq!(entry_problems(kpe, 9, "## 9. T\n# Top\n").len(), 1);
+      // A setext heading (text underlined by `=` or `-`) and an ATX heading indented 1-3 spaces end the entry too; a
+      // rule after a blank line or a heading, a deeper heading and a 4-space indent (code) do not.
+      assert_eq!(
+        entry_problems(
+          od,
+          9,
+          "### 9. T\nText.\n---\nMore.\n===\n   ## Indented\n  ### Indented\n"
+        )
+        .len(),
+        4
+      );
+      assert_eq!(
+        entry_problems(kpe, 9, "## 9. T\nText.\n  --\n #  Top\n").len(),
+        2
+      );
+      assert!(
+        entry_problems(
+          od,
+          9,
+          "### 9. T\n---\nText.\n\n---\n===\n#### Sub\n---\n    ## Code\n"
+        )
+        .is_empty()
+      );
+      assert!(
+        entry_problems(kpe, 9, "## 9. T\nText.\n```\nCode\n---\n```\n   ### Sub\n").is_empty()
+      );
       assert_eq!(entry_problems(kpe, 9, "## 9. T\n\n").len(), 1);
       assert_eq!(entry_problems(kpe, 9, "## 9. T").len(), 1);
       let source = |label: &str, numbering, numbers: &[u64], fragment| Source {

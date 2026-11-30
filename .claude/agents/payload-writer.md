@@ -121,6 +121,7 @@ to it, and where the brief is more specific, the brief wins.
   a stub and adding a row to the "Bindings beyond Perl's tree" catalog stay edits in place; and every doc site you made
   false. A number beyond the brief's is `OD #NEW1` / `KPE #NEW1`: write that entry's text in the report under its
   placeholder, with no file; the main session stamps it (`next_entry_numbers.sh --renumber`) and writes the file.
+  `tools/lint.sh` fails on an `OD #N` that resolves to no entry: write a number reserved but not yet in a file as `OD N`.
   **Never edit `docs/SYNC_STATUS.md`** (workflow the user agreed to 2026-11-09; the main session's reason: its one-line rows
   conflicted on nearly every merge): write the row text under a
   "SYNC note" heading in your report; the main session folds it in at bundle time. Record the conclusion, not the play-by-play (CLAUDE.md doc rules).
