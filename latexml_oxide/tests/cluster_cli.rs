@@ -6403,7 +6403,7 @@ mod docs_tree {
 
     const UNRELEASED: &str = "docs/release/unreleased";
 
-    /// `YYYY-MM-DD-<branch>.md`, the branch part lowercase `[a-z0-9._-]`.
+    /// `YYYY-MM-DD-<slug>.md`, the slug (the branch name after its last `/`) lowercase `[a-z0-9._-]`.
     fn is_entry_name(name: &str) -> bool {
       let Some(stem) = name.strip_suffix(".md") else {
         return false;
@@ -6414,7 +6414,7 @@ mod docs_tree {
       date.bytes().enumerate().all(|(i, b)| match i {
         4 | 7 | 10 => b == b'-',
         _ => b.is_ascii_digit(),
-      }) && branch.starts_with(|c: char| c.is_ascii_lowercase() || c.is_ascii_digit())
+      }) && !branch.is_empty()
         && branch
           .bytes()
           .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b"._-".contains(&b))
@@ -6429,7 +6429,18 @@ mod docs_tree {
       if !text.ends_with('\n') || text.ends_with("\n\n") {
         out.push("does not end with exactly one newline".to_string());
       }
-      for (i, line) in text.lines().enumerate() {
+      // Code spans may wrap across lines: strip them over the whole text, keeping every newline.
+      let mut in_code = false;
+      let prose: String = text
+        .chars()
+        .filter(|&c| {
+          in_code ^= c == '`';
+          c == '\n' || (!in_code && c != '`')
+        })
+        .collect();
+      // An unmatched backtick is literal (CommonMark), so then nothing is code.
+      let prose = if in_code { text.to_string() } else { prose };
+      for (i, (line, prose_line)) in text.lines().zip(prose.lines()).enumerate() {
         let n = i + 1;
         if line.contains('\t') {
           out.push(format!("line {n}: a tab"));
@@ -6439,15 +6450,7 @@ mod docs_tree {
             "line {n}: neither an entry start (`  - **`) nor a line indented by 4"
           ));
         }
-        let mut in_code = false;
-        let prose: String = line
-          .chars()
-          .filter(|&c| {
-            in_code ^= c == '`';
-            !in_code && c != '`'
-          })
-          .collect();
-        let mut rest = prose.as_str();
+        let mut rest = prose_line;
         while let Some(at) = rest.find("](") {
           rest = &rest[at + 2..];
           if !(rest.starts_with("https://") || rest.starts_with("http://")) {
@@ -6618,7 +6621,8 @@ mod docs_tree {
         let ungrouped = ungrouped_entries(&text);
         if ungrouped > 0 {
           problems.push(format!(
-            "{name}: {ungrouped} entries above the first `###` of `## Changes`"
+            "{name}: {ungrouped} {} above the first `###` of `## Changes`",
+            if ungrouped == 1 { "entry" } else { "entries" }
           ));
         }
         for (heading, stated, held) in groups(&text) {
@@ -6665,6 +6669,15 @@ mod docs_tree {
       assert!(entry_problems("  - **Fine.** [a](https://example.org) b\n    c.\n").is_empty());
       assert_eq!(entry_problems("- **Bad.** [a](../x.md)\n\n").len(), 4);
       assert!(entry_problems("  - **Code.** `[a](../x.md)` is code.\n").is_empty());
+      assert_eq!(
+        entry_problems("  - **Wrap.** see `foo\n    bar` and [a](../x.md)\n").len(),
+        1
+      );
+      assert_eq!(
+        entry_problems("  - **Tick.** a ` tick then [a](../x.md)\n").len(),
+        1
+      );
+      assert!(is_entry_name("2026-11-29-_x.md"));
       assert_eq!(
         ungrouped_entries(
           "## Changes\n\n  - **Orphan.** x\n\n### 0.9.0-rc1\n<!-- 1 entry -->\n\n  - **A.** y\n"
