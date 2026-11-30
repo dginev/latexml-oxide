@@ -415,12 +415,16 @@ pub(crate) fn load() -> Result<()> {
   DefConstructor!("\\@@toccaption PBoxContents", sub[document, args, props] {
     let body = args[0].clone();
     // A Fatal in the caption's text, read first for this entry (`\@caption@@@`), ended it here (OD #251): the typeset
-    // caption is never made.
+    // caption is the one the salvage made from its text (below), if it could.
     let salvaged = props.get(SALVAGED) == Some(&Stored::Bool(true));
+    let caption = match props.get(SALVAGED_CAPTION) {
+      Some(Stored::Digested(caption)) => Some(caption.clone()),
+      _ => None,
+    };
     if caption_can_float(document, "ltx:toccaption") {
-      // (the HTML does not show the entry, LaTeXML-para-xhtml.xsl:221: its words are counted)
-      let words = body.as_ref().map(|body| ink_words(std::slice::from_ref(body))).unwrap_or_default();
-      if salvaged && !words.is_empty() {
+      // (the HTML does not show the entry, LaTeXML-para-xhtml.xsl:221: its words, without its number, are counted)
+      let words = body.as_ref().map(|body| ink_words(&caption_text_without_tag(body))).unwrap_or_default();
+      if salvaged && caption.is_none() && !words.is_empty() {
         let first = words.iter().take(8).map(String::as_str).collect::<Vec<_>>().join(" ");
         let more = if words.len() > 8 { " …" } else { "" };
         Warn!("unexpected", "caption", s!(
@@ -438,12 +442,49 @@ pub(crate) fn load() -> Result<()> {
         document.set_node(&save);
       }
     } else if let Some(body) = body {
-      if salvaged {
+      if salvaged && caption.is_none() {
         // (the caption it would wait for never comes: its text stays where it stands)
         document.absorb(&body, None)?;
       } else {
         assign_value("lx@unplaced@toccaption", Stored::Digested(body), Some(Scope::Global));
       }
+    }
+    if let Some(caption) = caption {
+      document.absorb(&caption, None)?;
+    }
+  },
+  // The salvage (OD #251, #1185) makes the caption `\@caption@@@` never reached, in its format, from the entry's text
+  // without the entry's number (`\lx@format@toctitle@@`'s tag): the typeset caption's words are the ones the HTML shows.
+  properties => sub[args] {
+    let mut map = stored_map!();
+    if let Some(Some(text)) = args.first()
+      && text.get_property_bool(SALVAGED)
+      && lookup_definition(&T_CS!("\\@captype")).ok().flatten().is_some()
+    {
+      let text: Digested = List::new(caption_text_without_tag(text)).into();
+      assign_value(SALVAGED_CAPTION_TEXT, Stored::Digested(text), Some(Scope::Local));
+      // (the type as `\caption` hands it on: `\expandafter{\@captype}`, latex.ltx:17391-17400)
+      let tokens = TokenizeInternal!(
+        r"\lx@@caption{\expandafter\lx@format@caption@@\expandafter{\@captype}{\lx@caption@salvaged@text}}"
+      );
+      // (one that fails too leaves the entry alone, its words counted, and the lists it opened go)
+      let mark = box_lists_mark();
+      match digest(tokens) {
+        Ok(caption) => {
+          map.insert(SALVAGED_CAPTION, Stored::Digested(caption));
+        },
+        Err(_) => {
+          unwind_box_lists_to(mark);
+          clear_token_stack();
+        },
+      }
+    }
+    Ok(map)
+  });
+  DefPrimitive!("\\lx@caption@salvaged@text", {
+    match lookup_value(SALVAGED_CAPTION_TEXT) {
+      Some(Stored::Digested(text)) => Ok(vec![text]),
+      _ => Ok(vec![]),
     }
   });
 
@@ -689,4 +730,30 @@ pub(crate) fn load() -> Result<()> {
   DefRegister!("\\marginparpush", Dimension::new(0));
 
   Ok(())
+}
+
+/// The caption a salvage made from a caption's list entry (`\@@toccaption`'s properties, OD #251).
+const SALVAGED_CAPTION: &str = "lx@salvaged@caption";
+/// The entry's text it is made from, which `\lx@caption@salvaged@text` gives.
+const SALVAGED_CAPTION_TEXT: &str = "lx@salvaged@caption@text";
+
+/// A caption's list entry's text without its number: the boxes before the Fatal, but the `\lx@tag` its format began
+/// with (`\lx@@compose@title`, tags_refnums.rs), whose number the typeset caption's own format gives.
+fn caption_text_without_tag(text: &Digested) -> Vec<Digested> {
+  // (by its definition, the meaning `\lx@tag` has)
+  let tag = lookup_definition(&T_CS!("\\lx@tag")).ok().flatten();
+  let is_tag = |item: &Digested| {
+    matches!((item.data(), &tag), (DigestedData::Whatsit(whatsit), Some(tag))
+      if Rc::ptr_eq(tag, &whatsit.borrow().get_definition()))
+  };
+  match text.data() {
+    DigestedData::List(list) => list
+      .borrow()
+      .boxes
+      .iter()
+      .filter(|item| !is_tag(item))
+      .cloned()
+      .collect(),
+    _ => vec![text.clone()],
+  }
 }

@@ -283,7 +283,7 @@ type ClosedRow<'a> = (
 /// end before them), a finished construct's own `\par` ends none (a box in a fraction, in an `\overset`), and a
 /// vertical list in a formula keeps its own (a `p` cell, a `\parbox`'s display). A construct that
 /// closes nothing of its own clears the closers inside it (an item's label); a closed whatsit is not `UNENDED` (a note's
-/// `\par` and display); a caption's list entry counts the words the HTML hides, or keeps them in place outside a float.
+/// `\par` and display); a caption's list entry makes the caption the Fatal never reached (in a float, and as its float outside one).
 /// A Fatal outside any construct keeps the text as it was: `a_digestion_fatal_keeps_the_text_before_it`'s rows. (row,
 /// repro, `Error:` and `Warning:` lines, every element of each tag; one `Fatal:` line each, status 3)
 #[test]
@@ -499,28 +499,29 @@ fn a_digestion_fatal_closes_each_unfinished_construct() {
       ])],
     ),
     (
-      // a caption's list entry, which the HTML does not show, counts the words kept only there (RED for the caption)
-      "a caption: its list entry, counted",
+      // a caption's text is digested first for its list entry, which the HTML does not show: the salvage makes the
+      // printed caption from it, in its format, without the entry's number (DIGCAP)
+      "a caption: its list entry, then the caption made from it",
       include_str!(
-        "../../../tools/perfect_kernel/repros/rhai-bindings/digest_fatal_in_a_caption_red.tex"
+        "../../../tools/perfect_kernel/repros/rhai-bindings/digest_fatal_in_a_caption.tex"
       ),
       0,
-      1,
+      0,
       &[("figure", &[
-        r#"<figure placement="h" xml:id="fig1"><p>X</p><toccaption><tag close=" ">1</tag>Cap </toccaption></figure>"#,
+        r#"<figure placement="h" xml:id="fig1"><p>X</p><toccaption><tag close=" ">1</tag>Cap </toccaption><caption><tag close=": ">Figure 1</tag>Cap </caption></figure>"#,
       ])],
     ),
     (
-      // outside a float the entry waits for a caption that never comes: its text stays where it stands (round 0 dropped
-      // it); the base's Error for its `<tag>` in a `<p>` (RED for the caption)
-      "a caption outside a float: its text kept",
+      // outside a float the entry waits for the caption, which the salvage makes: the caption becomes its float, as
+      // without the Fatal (DIGCAP; before, the text stood in the minipage's paragraph with an Error for its `<tag>`)
+      "a caption outside a float: its float, made from the entry",
       include_str!(
-        "../../../tools/perfect_kernel/repros/rhai-bindings/digest_fatal_in_a_caption_outside_a_float_red.tex"
+        "../../../tools/perfect_kernel/repros/rhai-bindings/digest_fatal_in_a_caption_outside_a_float.tex"
       ),
-      1,
       0,
-      &[("inline-block", &[
-        r#"<inline-block class="ltx_minipage" vattach="middle" width="142.3pt"><p>X <tag close=" ">1</tag>Mini</p></inline-block>"#,
+      0,
+      &[("figure", &[
+        r#"<figure inlist="lof" xml:id="S0.F1"><tags><tag>Figure 1</tag><tag role="refnum">1</tag><tag role="typerefnum">Figure 1</tag></tags><toccaption><tag close=" ">1</tag>Mini </toccaption><caption><tag close=": ">Figure 1</tag>Mini </caption></figure>"#,
       ])],
     ),
     (
@@ -859,6 +860,51 @@ fn a_digestion_fatal_closes_each_unfinished_construct() {
     }
   }
   assert!(failures.is_empty(), "{}", failures.join("\n\n"));
+}
+
+/// A Fatal in a caption's text whose format fails too (a label format calling the failing command): the salvage cannot
+/// make the printed caption, so the list entry keeps the words, counted without the entry's number (`1Cap` before).
+/// (whole figure; one `Fatal:`, no `Error:`, the one `Warning:` line)
+#[test]
+fn a_caption_whose_format_fails_too_counts_its_words() {
+  let tex = include_str!(
+    "../../../tools/perfect_kernel/repros/rhai-bindings/digest_fatal_in_a_caption_and_its_format.tex"
+  );
+  let files: &[(&str, &str)] = &[(
+    "lxmbf.sty.rhai",
+    include_str!("../../../tools/perfect_kernel/repros/rhai-bindings/lxmbf.sty.rhai"),
+  )];
+  let (log, xml, _, code) = latexml::util::test::convert_files_with_status(tex, files, None);
+  let lines = |prefix: &str| {
+    log
+      .lines()
+      .filter(|l| l.starts_with(prefix))
+      .collect::<Vec<_>>()
+  };
+  assert_eq!(
+    (
+      lines("Fatal:").len(),
+      lines("Error:").len(),
+      lines("Warning:"),
+      code
+    ),
+    (
+      1,
+      0,
+      vec![
+        "Warning:unexpected:caption A Fatal ended a caption in its list entry, which the HTML does not show: 2 word(s): Cap more"
+      ],
+      3
+    ),
+    "{log}"
+  );
+  assert_eq!(
+    latexml::util::test::xml_elements(&xml, "figure", &[]),
+    vec![latexml::util::test::normalize_markup(
+      r#"<figure placement="h" xml:id="fig1"><p>X</p><toccaption><tag close=" ">1</tag>Cap more </toccaption></figure>"#
+    )],
+    "{xml}"
+  );
 }
 
 type HandedBackRow<'a> = (
