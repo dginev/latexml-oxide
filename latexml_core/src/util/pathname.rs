@@ -1593,10 +1593,7 @@ mod tests {
   /// (`TEXMFCNF`, the configuration file's own path, aside); without `kpsewhich` the test says so and passes.
   #[test]
   fn every_kpathsea_format_variable_is_a_search_path() {
-    let Ok(out) = std::process::Command::new("kpsewhich")
-      .arg("--help-formats")
-      .output()
-    else {
+    let Ok(out) = tex_tool_command("kpsewhich").arg("--help-formats").output() else {
       eprintln!("SKIP every_kpathsea_format_variable_is_a_search_path: no kpsewhich");
       return;
     };

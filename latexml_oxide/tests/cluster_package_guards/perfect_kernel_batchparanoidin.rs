@@ -1107,7 +1107,7 @@ fn batchparanoidin_dot_parent_names_climb_as_written() {
   assert_eq!(missing(absent), missing(unconfined), "{unconfined}");
 }
 
-/// A search path set in the environment (`TEXPSHEADERS`, `TEXBIB`, `TEXMFDOTDIR`: kpathsea format-table variables
+/// A search path set in the environment (`TEXPSHEADERS`, `TEXBIB`, `TEXMFDOTDIR`, `TEXPICTS`: kpathsea format-table variables
 /// beyond the `…INPUTS`/`…FONTS` families) is not the installation: a confined conversion reads nothing outside its
 /// roots through it, and refuses and misses exactly what it does with no such variable set (\input, an absolute name,
 /// \bibliography).
@@ -1120,12 +1120,16 @@ fn batchparanoidin_every_kpathsea_search_path_override_is_judged() {
     ("secret.pro", "SECRETPRO\n"),
     ("secret.tex", "SECRETTEX\n"),
     ("secret.bib", "@misc{s, title={SECRETBIB}}\n"),
+    (
+      "secretfig.eps",
+      "%!PS-Adobe-3.0 EPSF-3.0\n%%BoundingBox: 0 0 10 10\n%%Title: SECRETFIG\nnewpath 0 0 moveto 10 10 lineto stroke\n",
+    ),
   ] {
     fs::write(outside.join(name), body).unwrap();
   }
   let body = format!(
-    "\\documentclass{{article}}\n\\begin{{document}}\nA \\input{{secret.pro}} B \\input{{secret}} C \\input{{{}/secret.tex}} \
-     D \\cite{{s}}\n\\bibliographystyle{{plain}}\\bibliography{{secret}}\n\\end{{document}}\n",
+    "\\documentclass{{article}}\n\\usepackage{{graphicx}}\n\\begin{{document}}\nA \\input{{secret.pro}} B \\input{{secret}} C \\input{{{}/secret.tex}} \
+     D \\cite{{s}} \\includegraphics{{secretfig.eps}}\n\\bibliographystyle{{plain}}\\bibliography{{secret}}\n\\end{{document}}\n",
     outside.display()
   );
   let run = |label: &str, envs: &[(&str, &Path)]| -> (String, String) {
@@ -1141,12 +1145,28 @@ fn batchparanoidin_every_kpathsea_search_path_override_is_judged() {
     ];
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
     let log = convert_with(&src, &args, &case.join("main.log"), envs);
-    (log, outputs(&out))
+    // the text of every output, and every output's name (a converted image holds no secret text)
+    fn names(dir: &Path, into: &mut String) {
+      for entry in fs::read_dir(dir).unwrap().flatten() {
+        into.push_str(&entry.file_name().to_string_lossy());
+        into.push('\n');
+        if entry.path().is_dir() {
+          names(&entry.path(), into);
+        }
+      }
+    }
+    let mut text = outputs(&out);
+    names(&out, &mut text);
+    (log, text.to_uppercase())
   };
   let missing = |log: &str| -> Vec<String> {
     log
       .lines()
-      .filter_map(|line| line.strip_prefix("Error:missing_file:"))
+      .filter_map(|line| {
+        line
+          .strip_prefix("Error:missing_file:")
+          .or_else(|| line.strip_prefix("Warning:missing_file:"))
+      })
       .map(|rest| rest.split(' ').next().unwrap_or_default().to_string())
       .collect()
   };
@@ -1158,6 +1178,7 @@ fn batchparanoidin_every_kpathsea_search_path_override_is_judged() {
     ("TEXPSHEADERS", list.as_path()),
     ("TEXBIB", list.as_path()),
     ("TEXMFDOTDIR", outside.as_path()),
+    ("TEXPICTS", list.as_path()),
   ] {
     let (log, text) = run(var, &[(var, value)]);
     assert!(!text.contains("SECRET"), "{var}:\n{log}\n{text}");

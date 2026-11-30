@@ -552,7 +552,7 @@ fn tex_roots() -> &'static [String] {
 /// table (`kpsewhich --help-formats`: the `…INPUTS` and `…FONTS` families, `TEXBIB`, `TEXPICTS`, `TEXPSHEADERS`, …),
 /// `TEXMFDOTDIR` and `VARTEXFONTS` (which the format paths expand outside the `$TEXMF` trees), and each of them in
 /// kpathsea's per-program form (`TEXINPUTS_latex`, `TEXINPUTS.latex`). `TEXMFCNF` and the `TEXMF…` tree variables are
-/// the installation's configuration, which the roots follow (`tex_roots`).
+/// the installation's own configuration, trusted as the installation (docs/release/SAFETY.md).
 pub fn is_kpse_path_var(name: &str) -> bool {
   const OTHER: &[&str] = &[
     "TEXBIB",

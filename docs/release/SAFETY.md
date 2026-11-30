@@ -121,10 +121,11 @@ runtime-bindings section below.
   (`\lxRequireResource`) is held to the same roots, a link leading out refused as a name outside. Inside the source,
   destination, site and `--path` roots a file that is a symbolic link is read only when it leads to an existing file
   inside the same root (an archive never unpacks a link that leads out). In every root, a name with a `..` part is
-  judged where the system opens it, symbolic links followed. Readable by design: a user's own TeX trees (`TEXMFHOME`,
-  `~/texmf`), as kpathsea's `$TEXMF` names them; a search path set in the environment (`TEXINPUTS`, `TEXBIB`,
-  `TEXMFDOTDIR`, any variable of kpathsea's format table) is not the installation, and what kpathsea finds through it
-  is judged against the roots. On Windows the confinement does not yet cover every form of file name: run untrusted
+  judged where the system opens it, symbolic links followed. Readable by design: the TeX installation as its
+  configuration sets it up (`texmf.cnf`, `TEXMFCNF` and the `TEXMF…` tree variables, so a user's own trees such as
+  `TEXMFHOME`, `~/texmf` too): the operator's configuration is trusted as the installation. A search path set in the
+  environment (`TEXINPUTS`, `TEXBIB`, `TEXMFDOTDIR`, every other search-path variable of kpathsea's format table) is
+  not the installation, and what kpathsea finds through it is judged against the roots. On Windows the confinement does not yet cover every form of file name: run untrusted
   sources there in a container or VM. Not covered: a hard link, which names the same file as its target and
   cannot be told from a file of the folder (an archive unpacks one only to a file inside it; a `--paranoid-input` folder
   must not hold one to a file outside); external converters' reads of references inside an in-tree EPS, SVG or PDF
