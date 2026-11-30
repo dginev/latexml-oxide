@@ -726,7 +726,7 @@ impl DiagnosticsHold {
   }
 
   /// The scope raised no diagnostic since [`begin`](Self::begin): nothing held, nothing counted (a suppressed
-  /// Warning is counted without a record).
+  /// Warning is counted without a record), no Error dropped after a Fatal.
   pub fn is_empty(&self) -> bool {
     let report = crate::common::error::REPORT.borrow();
     let then = &self.snapshot.report;
@@ -738,11 +738,14 @@ impl DiagnosticsHold {
         report.error,
         report.fatal,
       ) == (then.debug, then.info, then.warning, then.error, then.fatal)
+      && crate::common::error::muted_errors() == self.snapshot.muted_errors
   }
 
   /// The scope raised nothing but Debug messages (counted, never written): [`is_empty`](Self::is_empty) but for those.
   /// A held tag whose typesetting only traced itself holds nothing to defer (latexml_engine tags_refnums.rs
   /// `\lx@tag@intags@held`).
+  /// (An Error dropped after a Fatal is not counted here, unlike [`is_empty`](Self::is_empty): it left nothing to
+  /// defer.)
   pub fn is_empty_but_debug(&self) -> bool {
     let report = crate::common::error::REPORT.borrow();
     let then = &self.snapshot.report;
@@ -865,12 +868,13 @@ pub struct DeferredDiagnostics {
 }
 
 impl DeferredDiagnostics {
-  /// Write the records as if raised now, through the accounting of a live diagnostic: an Error is dropped after a
-  /// Fatal, else counted and checked against the cap; an undefined command is reported once per document (`undefined` names already replayed, as its error stub makes it in LaTeXML). The
+  /// Write the records as if raised now, through the accounting of a live diagnostic: an Error is dropped once the
+  /// error cap or a resource Fatal has latched, counted, and checked against the cap; an undefined command is
+  /// reported once per document (`undefined` names already replayed, as its error stub makes it in LaTeXML). The
   /// records keep the target's location.
   fn replay(mut self, undefined_seen: &mut rustc_hash::FxHashSet<String>) {
     use crate::common::error::{
-      LogStatus, errors_ignored_after_fatal, note_error_cap, note_status,
+      LogStatus, note_error_cap, note_status, resource_fatal_latched, too_many_errors_latched,
     };
     for (level, message) in self.records {
       let plain = strip_ansi(&message);
@@ -882,7 +886,9 @@ impl DeferredDiagnostics {
         parts.next().unwrap_or(""),
       );
       if level == Level::Error {
-        if errors_ignored_after_fatal() {
+        // Not the after-Fatal mute: a held record was raised before any Fatal (one after it never reaches a hold,
+        // `error::emit_record`; a Fatal in the hold commits it, `defer`), and the replay comes after the build.
+        if too_many_errors_latched() || resource_fatal_latched() {
           continue;
         }
         if category == "undefined" && !undefined_seen.insert(object.to_string()) {

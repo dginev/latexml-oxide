@@ -326,8 +326,10 @@ pub fn emit_record(status: LogStatus, target: &str, message: &str) {
   // Perl dies at the Fatal; our recovery keeps converting, so what still reaches this gate is teardown noise:
   // the group closers (sweep 82), the gullet's drain after an RSS-fuse trip (glossaries-extra-manual, sweep 96),
   // the 96 closers after 1702.08816's `Fatal:Stomach:Recursion`, the churn past the error cap (gckanbun 12.8k,
-  // panda-doc 3.6k, sweep 13). The Fatal line, every pre-Fatal Error, Warnings and Info still report. (The
-  // `Error!` macro's escalation still runs at the site: a drain that trips a cap returns `Err(TooManyErrors)`.)
+  // panda-doc 3.6k, sweep 13). The Fatal line, every pre-Fatal Error, Warnings and Info still report; a pre-Fatal Error
+  // a hold deferred (an `\autoref` name's) replays at its use after the build (logger.rs `DeferredDiagnostics::replay`).
+  // (The `Error!` macro's escalation still runs at the site; with the count frozen only its consecutive-key branch can
+  // return `Err(TooManyErrors)`: an alternating-key loop has no cap, as in Perl, Error.pm:362.)
   if matches!(status, LogStatus::Error) && errors_ignored_after_fatal() {
     MUTED_ERRORS.set(MUTED_ERRORS.get() + 1);
     return;
@@ -539,6 +541,7 @@ pub fn restore_diagnostic_gates(gates: DiagnosticGates) {
   TOO_MANY_ERRORS_SPENT.set(gates.too_many_spent);
   LAST_FATAL_LOGGED.with(|c| *c.borrow_mut() = gates.last_fatal_logged);
   FATAL_MUTE.with(|m| *m.borrow_mut() = gates.fatal_mute);
+  MUTED_ERRORS.set(gates.muted_errors);
 }
 #[macro_export]
 macro_rules! report {
@@ -628,6 +631,7 @@ pub fn initialize_report() {
   RESOURCE_FATAL_SEEN.with(|c| c.set(false));
   LAST_FATAL_LOGGED.with(|c| *c.borrow_mut() = None);
   FATAL_MUTE.with(|m| *m.borrow_mut() = None);
+  MUTED_ERRORS.set(0);
   // A probing scope that unwound without its restore must not silence the
   // next conversion.
   IGNORE_DIAGNOSTICS.set(false);
@@ -2099,6 +2103,37 @@ mod tests {
     initialize_report();
     assert!(error_counted(), "cleared per conversion");
     initialize_report();
+  }
+
+  /// The Errors a hold drops after a Fatal are its own like its counted ones: a discarded inner hold takes them back
+  /// from an enclosing hold's `errors_raised`, and `is_empty` sees them (`footnote_number`); `is_empty_but_debug`
+  /// does not, as they leave nothing to defer. The count resets per conversion.
+  #[test]
+  fn a_discarded_inner_hold_takes_back_its_muted_errors() {
+    use crate::util::logger::DiagnosticsHold;
+    fn raise() -> Result<()> {
+      Fatal!(Stomach, Recursion, "the document's");
+    }
+    let muted_error = || emit_error("expected:\\fi", "x", "Missing \\fi (synthetic)");
+    initialize_report();
+    let _ = raise();
+    let outer = DiagnosticsHold::begin();
+    let inner = DiagnosticsHold::begin();
+    muted_error();
+    assert!(!inner.is_empty() && inner.is_empty_but_debug());
+    inner.discard();
+    assert_eq!(
+      outer.errors_raised(),
+      0,
+      "the inner hold's muted Error is taken back"
+    );
+    muted_error();
+    assert_eq!(outer.errors_raised(), 1);
+    outer.discard();
+    muted_error();
+    assert_eq!(muted_errors(), 1);
+    initialize_report();
+    assert_eq!(muted_errors(), 0, "reset per conversion");
   }
 
   fn fatal_lines(log: &str) -> usize { log.matches("Fatal:").count() }

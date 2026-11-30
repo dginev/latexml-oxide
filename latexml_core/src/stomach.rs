@@ -5428,11 +5428,15 @@ mod resource_fatal_teardown_tests {
       "a Stomach-target Fatal is not a resource Fatal"
     );
     let before = get_status(LogStatus::Error);
+    let muted_before = crate::common::error::muted_errors();
     let _ = egroup();
     assert_eq!(
-      get_status(LogStatus::Error),
-      before,
-      "closers are silent after any Fatal"
+      (
+        get_status(LogStatus::Error),
+        crate::common::error::muted_errors()
+      ),
+      (before, muted_before + 1),
+      "the closer errs, silently, after any Fatal"
     );
     initialize_report();
   }
