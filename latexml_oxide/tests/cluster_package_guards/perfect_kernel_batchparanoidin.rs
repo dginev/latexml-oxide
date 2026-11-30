@@ -1159,19 +1159,27 @@ fn batchparanoidin_every_kpathsea_search_path_override_is_judged() {
     names(&out, &mut text);
     (log, text.to_uppercase())
   };
+  // what a run could not find: missing files, and graphics with no source
   let missing = |log: &str| -> Vec<String> {
     log
       .lines()
       .filter_map(|line| {
+        if let Some(graphic) = line.strip_prefix("Warning:expected:source") {
+          return Some(graphic.to_string());
+        }
         line
           .strip_prefix("Error:missing_file:")
           .or_else(|| line.strip_prefix("Warning:missing_file:"))
+          .map(|rest| rest.split(' ').next().unwrap_or_default().to_string())
       })
-      .map(|rest| rest.split(' ').next().unwrap_or_default().to_string())
       .collect()
   };
   let (clean, clean_text) = run("clean", &[]);
   assert!(!clean_text.contains("SECRET"), "{clean}\n{clean_text}");
+  assert!(
+    missing(&clean).iter().any(|m| m.contains("secretfig.eps")),
+    "{clean}"
+  );
   let separator = if cfg!(windows) { ';' } else { ':' };
   let list = PathBuf::from(format!("{}{separator}", outside.display()));
   for (var, value) in [
