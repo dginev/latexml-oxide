@@ -6318,6 +6318,15 @@ mod docs_tree {
     pages
   }
 
+  /// The page a link in `page` is read from: a registry entry file in `docs/parity/unreleased/` holds its entry as it
+  /// will stand in its registry, so its relative links are read from `docs/parity/`.
+  fn link_base(page: &Path) -> PathBuf {
+    match (page.strip_prefix(registries::UNRELEASED), page.file_name()) {
+      (Ok(_), Some(name)) => Path::new("docs/parity").join(name),
+      _ => page.to_path_buf(),
+    }
+  }
+
   fn docs_pages(root: &Path) -> BTreeSet<PathBuf> {
     let mut pages = BTreeSet::new();
     let mut dirs = vec![PathBuf::from("docs")];
@@ -6347,7 +6356,7 @@ mod docs_tree {
         continue;
       };
       for link in link_targets(&text) {
-        let Some(target) = local_path(&page, link) else {
+        let Some(target) = local_path(&link_base(&page), link) else {
           continue;
         };
         for reached in pages_reached(&root, &target) {
@@ -6379,7 +6388,7 @@ mod docs_tree {
         if !(path_part.ends_with(".md") || path_part.ends_with('/')) {
           continue;
         }
-        if let Some(target) = local_path(&page, link)
+        if let Some(target) = local_path(&link_base(&page), link)
           && !root.join(&target).exists()
         {
           missing.push(format!("{}: {link}", page.display()));
@@ -6699,7 +6708,9 @@ mod docs_tree {
 
     /// The release fold, run by hand (`RELEASING.md` step 2): `LATEXML_FOLD_CHANGES=X.Y.Z-rcN cargo nextest run -p
     /// latexml --test cluster_cli --run-ignored only -E 'test(=docs_tree::changelog::fold_unreleased_entries)'` writes
-    /// the group and removes the files (`=preview` with `--no-capture` prints it instead); then commit `docs/`.
+    /// the group, appends the registry entry files of `docs/parity/unreleased/` to their registries, and removes the
+    /// files (`=preview` with `--no-capture` prints it instead); then commit `docs/`. It checks every file first and
+    /// writes nothing when one fails.
     #[test]
     #[ignore = "the release fold: run by hand with LATEXML_FOLD_CHANGES"]
     fn fold_unreleased_entries() {
@@ -6722,8 +6733,16 @@ mod docs_tree {
           "{}",
           fold("\n## Changes\n", "X.Y.Z-rcN", &entries).expect("fold")
         );
+        for appended in super::registries::preview(&root) {
+          println!("appended to {appended}");
+        }
         return;
       }
+      let super::registries::Fold {
+        writes: registry_writes,
+        folded: registry_files,
+      } = super::registries::prepare_fold(&root)
+        .unwrap_or_else(|problems| panic!("nothing written:\n{}", problems.join("\n")));
       assert!(
         is_group_heading(&heading) && heading != "Earlier entries",
         "not X.Y.Z-rcN or X.Y.Z: {heading}"
@@ -6740,14 +6759,436 @@ mod docs_tree {
       });
       std::fs::write(&path, fold(&current, &heading, &entries).expect("fold"))
         .expect("write the CHANGES file");
-      for file in &files {
+      for (registry, text) in &registry_writes {
+        std::fs::write(registry, text).expect("write a registry");
+      }
+      for file in files.iter().chain(&registry_files) {
         std::fs::remove_file(file).expect("remove a folded entry file");
       }
       println!(
-        "folded {} entry files into {} as `### {heading}`",
+        "folded {} entry files into {} as `### {heading}`, and {} registry entry files into {}",
         files.len(),
-        path.display()
+        path.display(),
+        registry_files.len(),
+        registry_writes
+          .iter()
+          .map(|(registry, _)| registry.display().to_string())
+          .collect::<Vec<_>>()
+          .join(" and ")
       );
+    }
+  }
+
+  /// The numbered registries: a pull request adds each new `OXIDIZED_DESIGN_DIVERGENCES.md` or `KNOWN_PERL_ERRORS.md`
+  /// entry as its own file, `docs/parity/unreleased/OD-<N>.md` or `KPE-<N>.md`, under the number its brief reserved,
+  /// so entries written from the same base merge in any order and a number taken twice is an add/add conflict; the
+  /// release preparation appends them to their registry (`docs/release/RELEASING.md` step 2). The parked math file,
+  /// `docs/math/OXIDIZED_DESIGN_MATH.md`, takes no fragments.
+  mod registries {
+    use std::{
+      collections::BTreeMap,
+      path::{Path, PathBuf},
+    };
+
+    use super::repo_root;
+
+    pub(super) const UNRELEASED: &str = "docs/parity/unreleased";
+    const MATH_OD: &str = "docs/math/OXIDIZED_DESIGN_MATH.md";
+
+    #[derive(Clone, Copy, Debug, PartialEq)]
+    struct Registry {
+      /// The fragment name's prefix, and the registry's name in a citation: `OD`, `KPE`.
+      name:    &'static str,
+      /// An entry heading's marks: `### `, `## `.
+      heading: &'static str,
+      /// The file the fold appends to.
+      file:    &'static str,
+    }
+
+    const REGISTRIES: [Registry; 2] = [
+      Registry {
+        name:    "OD",
+        heading: "### ",
+        file:    "docs/parity/OXIDIZED_DESIGN_DIVERGENCES.md",
+      },
+      Registry {
+        name:    "KPE",
+        heading: "## ",
+        file:    "docs/parity/KNOWN_PERL_ERRORS.md",
+      },
+    ];
+
+    /// `OD-<N>.md` or `KPE-<N>.md`, N without a leading zero: the registry and N.
+    fn parse_name(name: &str) -> Option<(Registry, u64)> {
+      let (prefix, n) = name.strip_suffix(".md")?.split_once('-')?;
+      let registry = REGISTRIES.into_iter().find(|r| r.name == prefix)?;
+      if n.is_empty() || n.starts_with('0') || !n.bytes().all(|b| b.is_ascii_digit()) {
+        return None;
+      }
+      Some((registry, n.parse().ok()?))
+    }
+
+    /// N of a line `<heading>N.…`: an entry heading as the registry tools grep it (`^### [0-9]+\.`).
+    fn entry_number(line: &str, heading: &str) -> Option<u64> {
+      let (n, _) = line.strip_prefix(heading)?.split_once('.')?;
+      if n.is_empty() || !n.bytes().all(|b| b.is_ascii_digit()) {
+        return None;
+      }
+      n.parse().ok()
+    }
+
+    /// What keeps a fragment's text from standing as entry `n` at the end of its registry.
+    fn entry_problems(registry: Registry, n: u64, text: &str) -> Vec<String> {
+      let mut out = Vec::new();
+      let heading = format!("{}{n}. ", registry.heading);
+      let first = text.lines().next().unwrap_or("");
+      if first
+        .strip_prefix(&heading)
+        .is_none_or(|title| title.trim().is_empty())
+      {
+        out.push(format!("line 1 is not `{heading}<title>`"));
+      }
+      if !text.ends_with('\n') || text.ends_with("\n\n") {
+        out.push("does not end with exactly one newline".to_string());
+      }
+      let level = registry.heading.len() - 1;
+      let mut in_fence = false;
+      for (i, line) in text.lines().enumerate().skip(1) {
+        let line_no = i + 1;
+        // The registry tools grep every line, fenced or not.
+        if entry_number(line, registry.heading).is_some() {
+          out.push(format!(
+            "line {line_no}: a second entry heading `{}N.`",
+            registry.heading
+          ));
+          continue;
+        }
+        let trimmed = line.trim_start();
+        if trimmed.starts_with("```") || trimmed.starts_with("~~~") {
+          in_fence = !in_fence;
+          continue;
+        }
+        let hashes = line.bytes().take_while(|&b| b == b'#').count();
+        if !in_fence
+          && (1..=level).contains(&hashes)
+          && line[hashes..].chars().next().is_none_or(|c| c == ' ')
+        {
+          out.push(format!(
+            "line {line_no}: a heading of level {hashes}, which would end the entry in the registry"
+          ));
+        }
+      }
+      out
+    }
+
+    /// `registry` with `entries` appended in number order, each after a blank line, as the registries separate theirs.
+    fn fold(registry: &str, entries: &[(u64, &str)]) -> String {
+      let mut entries = entries.to_vec();
+      entries.sort_by_key(|&(n, _)| n);
+      let mut out = registry.trim_end_matches('\n').to_string();
+      for (_, text) in entries {
+        out.push_str("\n\n");
+        out.push_str(text.trim_end_matches('\n'));
+      }
+      out.push('\n');
+      out
+    }
+
+    /// Where entry numbers are defined: a file's label, its numbering (`OD`, `OD-math`, `KPE`), its heading numbers,
+    /// and whether it is a fragment.
+    struct Source {
+      label:     String,
+      numbering: &'static str,
+      numbers:   Vec<u64>,
+      fragment:  bool,
+    }
+
+    /// Every number defined twice in one numbering, and every OD fragment's number the math file defines too. The math
+    /// file's own numbers collide by value with the divergences' `#7`-`#63` on purpose (`OXIDIZED_DESIGN.md`).
+    fn clashes(sources: &[Source]) -> Vec<String> {
+      let mut defined: BTreeMap<(&str, u64), Vec<&str>> = BTreeMap::new();
+      for source in sources {
+        for &n in &source.numbers {
+          defined
+            .entry((source.numbering, n))
+            .or_default()
+            .push(&source.label);
+        }
+      }
+      let mut out: Vec<String> = defined
+        .iter()
+        .filter(|(_, labels)| labels.len() > 1)
+        .map(|((numbering, n), labels)| {
+          format!(
+            "{} #{n} is defined by {}",
+            numbering.trim_end_matches("-math"),
+            labels.join(" and ")
+          )
+        })
+        .collect();
+      for source in sources.iter().filter(|s| s.fragment && s.numbering == "OD") {
+        for &n in &source.numbers {
+          if let Some(labels) = defined.get(&("OD-math", n)) {
+            out.push(format!(
+              "OD #{n} is defined by {} and {}",
+              source.label,
+              labels.join(" and ")
+            ));
+          }
+        }
+      }
+      out
+    }
+
+    struct Fragment {
+      path:     PathBuf,
+      registry: Registry,
+      n:        u64,
+      text:     String,
+    }
+
+    /// The fragments, and every name or text that keeps one from folding.
+    fn fragments(root: &Path) -> (Vec<Fragment>, Vec<String>) {
+      let (mut out, mut problems) = (Vec::new(), Vec::new());
+      if !root.join(UNRELEASED).join(".gitkeep").is_file() {
+        problems.push(
+          ".gitkeep is missing (an emptied directory leaves git, and its links break)".to_string(),
+        );
+      }
+      let mut paths: Vec<PathBuf> = std::fs::read_dir(root.join(UNRELEASED))
+        .expect("read docs/parity/unreleased")
+        .flatten()
+        .map(|e| e.path())
+        .filter(|p| p.file_name().is_some_and(|n| n != ".gitkeep"))
+        .collect();
+      paths.sort();
+      for path in paths {
+        let name = path
+          .file_name()
+          .unwrap_or_default()
+          .to_string_lossy()
+          .into_owned();
+        let parsed = parse_name(&name).filter(|_| path.is_file());
+        let Some((registry, n)) = parsed else {
+          problems.push(format!(
+            "{name}: not an entry file `OD-<N>.md` or `KPE-<N>.md` (no README, no directory)"
+          ));
+          continue;
+        };
+        let text = std::fs::read_to_string(&path).expect("read an entry file");
+        problems.extend(
+          entry_problems(registry, n, &text)
+            .into_iter()
+            .map(|p| format!("{name}: {p}")),
+        );
+        out.push(Fragment { path, registry, n, text });
+      }
+      (out, problems)
+    }
+
+    /// The numbers the registry files and the fragments define, by file.
+    fn sources(root: &Path, fragments: &[Fragment]) -> Vec<Source> {
+      let mut files: Vec<(PathBuf, &str, &str)> = std::fs::read_dir(root.join("docs/parity"))
+        .expect("read docs/parity")
+        .flatten()
+        .map(|e| e.path())
+        .filter(|p| {
+          p.file_name()
+            .and_then(|n| n.to_str())
+            .is_some_and(|n| n.starts_with("OXIDIZED_DESIGN") && n.ends_with(".md"))
+        })
+        .map(|p| (p, "OD", "### "))
+        .collect();
+      files.sort();
+      files.push((root.join(MATH_OD), "OD-math", "### "));
+      files.push((root.join(REGISTRIES[1].file), "KPE", "## "));
+      let mut out: Vec<Source> = files
+        .into_iter()
+        .map(|(path, numbering, heading)| {
+          let text = std::fs::read_to_string(&path).expect("read a registry file");
+          Source {
+            label: path
+              .strip_prefix(root)
+              .unwrap_or(&path)
+              .display()
+              .to_string(),
+            numbering,
+            numbers: text
+              .lines()
+              .filter_map(|l| entry_number(l, heading))
+              .collect(),
+            fragment: false,
+          }
+        })
+        .collect();
+      out.extend(fragments.iter().map(|f| Source {
+        label:     format!("{UNRELEASED}/{}-{}.md", f.registry.name, f.n),
+        numbering: f.registry.name,
+        numbers:   vec![f.n],
+        fragment:  true,
+      }));
+      out
+    }
+
+    /// The release fold's share: each registry's new text, and the fragment files to remove once it is written.
+    pub(super) struct Fold {
+      pub(super) writes: Vec<(PathBuf, String)>,
+      pub(super) folded: Vec<PathBuf>,
+    }
+
+    /// The fold, refused before anything is written on any problem the guards below report.
+    pub(super) fn prepare_fold(root: &Path) -> Result<Fold, Vec<String>> {
+      let (fragments, mut problems) = fragments(root);
+      problems.extend(clashes(&sources(root, &fragments)));
+      if !problems.is_empty() {
+        return Err(problems);
+      }
+      let mut writes = Vec::new();
+      for registry in REGISTRIES {
+        let entries: Vec<(u64, &str)> = fragments
+          .iter()
+          .filter(|f| f.registry == registry)
+          .map(|f| (f.n, f.text.as_str()))
+          .collect();
+        if entries.is_empty() {
+          continue;
+        }
+        let path = root.join(registry.file);
+        let current = std::fs::read_to_string(&path).expect("read a registry file");
+        writes.push((path, fold(&current, &entries)));
+      }
+      Ok(Fold {
+        writes,
+        folded: fragments.into_iter().map(|f| f.path).collect(),
+      })
+    }
+
+    /// The entry headings the fold would append, for the preview.
+    pub(super) fn preview(root: &Path) -> Vec<String> {
+      let (mut fragments, _) = fragments(root);
+      fragments.sort_by_key(|f| (f.registry.name, f.n));
+      fragments
+        .iter()
+        .map(|f| {
+          format!(
+            "{}: {}",
+            f.registry.file,
+            f.text.lines().next().unwrap_or("")
+          )
+        })
+        .collect()
+    }
+
+    #[test]
+    fn unreleased_registry_entries_are_well_formed() {
+      let (_, problems) = fragments(&repo_root());
+      assert!(
+        problems.is_empty(),
+        "{UNRELEASED}/ (docs/release/RELEASING.md step 2):\n{}",
+        problems.join("\n")
+      );
+    }
+
+    #[test]
+    fn no_entry_number_is_defined_twice() {
+      let root = repo_root();
+      let (fragments, _) = fragments(&root);
+      let problems = clashes(&sources(&root, &fragments));
+      assert!(
+        problems.is_empty(),
+        "a number is the brief's reservation; a writer needing more writes `OD #NEW1` / `KPE #NEW1`, which the main \
+         session stamps with tools/perfect_kernel/next_entry_numbers.sh --renumber:\n{}",
+        problems.join("\n")
+      );
+    }
+
+    #[test]
+    fn the_registry_fold_appends_entries_in_number_order() {
+      let od = REGISTRIES[0];
+      let kpe = REGISTRIES[1];
+      assert_eq!(
+        fold("# T\n\n### 5. Old\nBody.\n\n", &[
+          (7, "### 7. Second\n"),
+          (6, "### 6. First\nLine.\n")
+        ]),
+        "# T\n\n### 5. Old\nBody.\n\n### 6. First\nLine.\n\n### 7. Second\n"
+      );
+      assert_eq!(parse_name("OD-1185.md"), Some((od, 1185)));
+      assert_eq!(parse_name("KPE-7.md"), Some((kpe, 7)));
+      for bad in [
+        "OD-01.md",
+        "OD-.md",
+        "od-5.md",
+        "OD-5.txt",
+        "MATH-5.md",
+        "README.md",
+        "OD-5a.md",
+        "KPE--5.md",
+      ] {
+        assert_eq!(parse_name(bad), None, "{bad}");
+      }
+      let fine =
+        "### 9. Title\n\n```sh\n# a shell comment\n## and another\n```\n#### A subheading\nBody.\n";
+      assert!(entry_problems(od, 9, fine).is_empty());
+      assert!(entry_problems(kpe, 9, "## 9. Title\n### A subheading\n").is_empty());
+      assert_eq!(entry_problems(od, 9, "### 8. Wrong number\n").len(), 1);
+      assert_eq!(entry_problems(od, 9, "## 9. Wrong level\n").len(), 1);
+      assert_eq!(entry_problems(od, 9, "### 9. \n").len(), 1);
+      assert_eq!(
+        entry_problems(od, 9, "### 9. Two\n\n### 10. Entries\n").len(),
+        1
+      );
+      assert_eq!(
+        entry_problems(od, 9, "### 9. T\n```\n### 10. Fenced\n```\n").len(),
+        1
+      );
+      assert_eq!(
+        entry_problems(od, 9, "### 9. T\n### Sub\n## Section\n#\n").len(),
+        3
+      );
+      assert_eq!(entry_problems(kpe, 9, "## 9. T\n# Top\n").len(), 1);
+      assert_eq!(entry_problems(kpe, 9, "## 9. T\n\n").len(), 1);
+      assert_eq!(entry_problems(kpe, 9, "## 9. T").len(), 1);
+      let source = |label: &str, numbering, numbers: &[u64], fragment| Source {
+        label: label.to_string(),
+        numbering,
+        numbers: numbers.to_vec(),
+        fragment,
+      };
+      let base = || {
+        vec![
+          source("divergences", "OD", &[1, 7, 18], false),
+          source("math", "OD-math", &[7, 18], false),
+          source("kpe", "KPE", &[1, 7], false),
+        ]
+      };
+      assert!(
+        clashes(&base()).is_empty(),
+        "by-value collisions across numberings are not clashes"
+      );
+      let with = |extra: Source| {
+        let mut sources = base();
+        sources.push(extra);
+        clashes(&sources)
+      };
+      assert!(with(source("OD-19.md", "OD", &[19], true)).is_empty());
+      assert!(with(source("KPE-18.md", "KPE", &[18], true)).is_empty());
+      assert_eq!(with(source("OD-1.md", "OD", &[1], true)), [
+        "OD #1 is defined by divergences and OD-1.md"
+      ]);
+      assert_eq!(with(source("OD-18.md", "OD", &[18], true)), [
+        "OD #18 is defined by divergences and OD-18.md",
+        "OD #18 is defined by OD-18.md and math"
+      ]);
+      assert_eq!(with(source("KPE-7.md", "KPE", &[7], true)), [
+        "KPE #7 is defined by kpe and KPE-7.md"
+      ]);
+      assert_eq!(with(source("future", "OD", &[2, 2], false)), [
+        "OD #2 is defined by future and future"
+      ]);
+      assert_eq!(with(source("math2", "OD-math", &[7], false)), [
+        "OD #7 is defined by math and math2"
+      ]);
     }
   }
 }

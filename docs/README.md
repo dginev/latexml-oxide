@@ -85,6 +85,7 @@ Strict parity at the dump/format boundary, plus corpus-driven parity mining.
 |-----|------------|
 | [`parity/WISDOM.md`](parity/WISDOM.md) | Tactical insights about system internals — check here to avoid re-introducing known bugs. |
 | [`parity/KNOWN_PERL_ERRORS.md`](parity/KNOWN_PERL_ERRORS.md) | Upstream Perl LaTeXML issues; check first when investigating a test failure. |
+| [`parity/unreleased/`](parity/unreleased/) | The new OXIDIZED_DESIGN_DIVERGENCES and KNOWN_PERL_ERRORS entries not yet in their registry: each is its own file, `OD-<N>.md` or `KPE-<N>.md`, so pull requests from the same base merge cleanly; the release preparation appends them ([`release/RELEASING.md`](release/RELEASING.md) step 2). |
 | [`parity/UPSTREAM_SYNC_2833_to_0db6f47e.md`](parity/UPSTREAM_SYNC_2833_to_0db6f47e.md) | The upstream LaTeXML commits after #2833 through `0db6f47e`: each one's state here (ported or superseded) and its guard. |
 | [`parity/DUMP_DESIGN.md`](parity/DUMP_DESIGN.md) | The kernel format dumps (strict LoadFormat mutual exclusivity, unconditional apply). |
 | [`parity/BINDING_DSL_ARCHITECTURE.md`](parity/BINDING_DSL_ARCHITECTURE.md) | The binding-definition DSL: the shared `ConstructorBuilder` spine, its compile-time and runtime front-ends. |

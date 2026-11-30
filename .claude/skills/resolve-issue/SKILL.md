@@ -134,7 +134,8 @@ half — the fix repaired both, and both now have guards.)
 - Perl parity re-confirmed on the witness (verbose, same host).
 - **Docs:** if the root cause was an upstream Perl bug, record it in
   `KNOWN_PERL_ERRORS.md`; a sanctioned divergence ⇒ add the `OXIDIZED_DESIGN.md`
-  entry in the same change. (Per-issue outcomes are NOT logged in a doc — the
+  entry in the same change — either as its own file, `docs/parity/unreleased/KPE-<N>.md`
+  or `OD-<N>.md`, never an edit to the registry (`docs/release/RELEASING.md` step 2). (Per-issue outcomes are NOT logged in a doc — the
   merged PR + closed GitHub issue are the record.)
 - Commit on the ticket branch (Step 0), message referencing the issue
   (`fix #N: …`). Delete/park `TICKET_APPROACH.md` — it does not ship.

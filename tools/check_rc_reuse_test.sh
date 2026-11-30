@@ -233,6 +233,28 @@ git -C "$r" rm -q docs/page.md && git -C "$r" commit -q -m "drop a page"
 out="$(run_check "$r" "$fb" "0.8.0")"
 assert_skip "deleting another doc refuses reuse" "$out" "false"
 
+# 12c. A promotion that also folds the registry entry files (deletes under docs/parity/unreleased/) => skip_tests=true
+r="$TMP_ROOT/r12c"; make_repo "$r"
+mkdir -p "$r/docs/release/unreleased" "$r/docs/parity/unreleased"
+printf '  - **An entry.** Body.\n' >"$r/docs/release/unreleased/2026-11-29-x.md"
+printf '### 1185. An entry\n' >"$r/docs/parity/unreleased/OD-1185.md"
+printf '## 1359. A Perl error\n' >"$r/docs/parity/unreleased/KPE-1359.md"
+printf '# Changes\n\n## Changes\n' >"$r/docs/release/CHANGES_v0.8.0.md"
+printf '# OD\n\n### 1184. Old\n' >"$r/docs/parity/OXIDIZED_DESIGN_DIVERGENCES.md"
+printf '# KPE\n\n## 1358. Old\n' >"$r/docs/parity/KNOWN_PERL_ERRORS.md"
+git -C "$r" add . && git -C "$r" commit -q -m "entries" && git -C "$r" tag -f 0.8.0-rc1 >/dev/null
+sha="$(git -C "$r" rev-parse 0.8.0-rc1^{commit})"
+fb="$TMP_ROOT/fb12c"; make_fake_gh "$fb" "$sha" "0.8.0-rc1" "success" "both"
+sed -i 's/0\.7\.0-rc1/0.7.0/g' "$r/latexml_core/Cargo.toml" "$r/latexml_oxide/Cargo.toml"
+sed -i 's/0\.8\.0-rc1/0.8.0/g' "$r/latexml_oxide/Cargo.toml"
+printf '\n### 0.8.0\n<!-- 1 entry -->\n\n  - **An entry.** Body.\n' >>"$r/docs/release/CHANGES_v0.8.0.md"
+printf '\n### 1185. An entry\n' >>"$r/docs/parity/OXIDIZED_DESIGN_DIVERGENCES.md"
+printf '\n## 1359. A Perl error\n' >>"$r/docs/parity/KNOWN_PERL_ERRORS.md"
+git -C "$r" rm -q docs/release/unreleased/2026-11-29-x.md docs/parity/unreleased/OD-1185.md docs/parity/unreleased/KPE-1359.md
+git -C "$r" add . && git -C "$r" commit -q -m "0.8.0"
+out="$(run_check "$r" "$fb" "0.8.0")"
+assert_skip "promotion folding the registry entry files approves reuse" "$out" "true"
+
 # 12. Shell-metacharacter tag safety
 sentinel="$TMP_ROOT/pwned"
 out="$(run_check "$r" "$fb" "0.8.0-\$(touch $sentinel)")"

@@ -579,6 +579,19 @@ settings.
    `docs_tree::changelog` (`latexml_oxide/tests/cluster_cli.rs`, run on docs-only diffs too) checks the files, and each
    CHANGES group states its entry count, so a pull request that adds to a group instead fails it.
 
+   **Registry entries.** The two numbered registries, `docs/parity/OXIDIZED_DESIGN_DIVERGENCES.md` (`### N. Title`) and
+   `docs/parity/KNOWN_PERL_ERRORS.md` (`## N. Title`), take new entries the same way: each is its own file,
+   `docs/parity/unreleased/OD-<N>.md` or `KPE-<N>.md`, holding the entry exactly as it will stand at the end of its
+   registry, its first line the entry's heading and its relative links read from `docs/parity/`. The number is one the
+   main session reserved (`tools/perfect_kernel/next_entry_numbers.sh` reads the registries, these files and every open
+   pull request's head); two pull requests taking one number add the same path, so the second to merge conflicts
+   instead of landing a duplicate.
+   `docs_tree::registries` checks the names (`^(OD|KPE)-[1-9][0-9]*\.md$`), that the first line is the file's number
+   at the registry's heading level, that no other heading of that level or above stands outside a code fence, and that
+   no number is defined twice across the registry files and the entry files (OD across every `OXIDIZED_DESIGN*.md` and
+   the math file, whose own numbers collide by value with the divergences' `#7`-`#63` on purpose; the math file is
+   parked and takes no entry files).
+
    **The fold.** The release-prep pull request of each candidate folds the files into the version's list, and so does
    the promotion pull request when entries landed after the last candidate:
 
@@ -590,10 +603,15 @@ settings.
    It writes them, newest first, as a counted `### X.Y.Z-rcN` group (`### X.Y.Z` at the promotion) at the top of
    `## Changes` in `docs/release/CHANGES_vX.Y.Z.md` — creating that file for a new version, which then gets its row in
    `docs/README.md` — and removes them, keeping `.gitkeep`; `LATEXML_FOLD_CHANGES=preview` with `--no-capture` prints
-   the group instead; entries of one day fold in reverse name order, and a run with no files refuses. The CHANGES file
-   is written before any entry file is removed: if the removal stops part-way, delete the folded files by hand (a
-   second run refuses, the group being there already). Commit the result. `tools/check_rc_reuse.sh` accepts the promotion's deletions under
-   `docs/release/unreleased/`, so a fold there still reuses the release candidate's binaries.
+   the group instead; entries of one day fold in reverse name order, and a run with no changelog entry files refuses.
+   The same run appends the registry entry files to the end of their registry, in number order, each after a blank
+   line as the registries separate their entries, and removes them (the preview lists their headings). Every file is
+   checked first, and a registry entry whose number is already a heading in any OD file (the math file included) or
+   in KNOWN_PERL_ERRORS.md stops the run before anything is written. The CHANGES file and the registries are written
+   before any entry file is removed: if the removal stops part-way, delete the folded files by hand (a second run
+   refuses, the group being there already). Commit the result. `tools/check_rc_reuse.sh` accepts the promotion's
+   deletions under `docs/release/unreleased/` and `docs/parity/unreleased/`, so a fold there still reuses the release
+   candidate's binaries.
 
    `tools/make_release.sh` slices this section (from `^## [X.Y.Z]` to the next
    `## [` heading) into the GitHub release body; an `X.Y.Z-rcN` tag falls back to

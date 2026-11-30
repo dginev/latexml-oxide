@@ -19,7 +19,18 @@
 > port-bug fix (→ SYNC "Rust Error Fixes"), a gap or residual list (→ SYNC row R), a math-parse divergence (→ `docs/math/OXIDIZED_DESIGN_MATH.md`).
 > A WORKAROUND entry must name the principled mechanism that would replace it and open a SYNC row for it. Entry shape: rule · Perl ref · TeX
 > source:line · sub-rules as bullets · witnesses · guards · upstream status; no batch history (git keeps it); about 60 lines at most. OD
-> numbers are permanent anchors (cited from code): never renumber; a moved entry leaves a one-line stub. Next free number: **#1138** (2026-11-23; allocate at integration with `tools/perfect_kernel/next_entry_numbers.sh`, which also counts the numbers every open PR's head holds and flags a number two branches define as `CLASH`; `--local-only` reads the working tree alone).
+> numbers are permanent anchors (cited from code): never renumber; a moved entry leaves a one-line stub.
+>
+> **Where a new entry goes (DG D-38).** Not into this file: a pull request adds each new entry as its own file,
+> [`unreleased/OD-<N>.md`](unreleased/), holding the entry as it will stand here (first line `### <N>. <title>`, no
+> other heading of level 1-3 outside a code fence; its relative links are read from this directory). No other pull
+> request touches that path, so pull requests from the same base merge cleanly; the release preparation appends the
+> files here in number order (`docs/release/RELEASING.md` step 2). `<N>` is a number the brief reserved: only the main
+> session allocates, with `tools/perfect_kernel/next_entry_numbers.sh`, which reads this file, the entry files and every
+> open PR's head. A writer needing more numbers writes `OD #NEW1`, `OD #NEW2` … and the main session stamps them with
+> `next_entry_numbers.sh --renumber`. `docs_tree::registries` (`latexml_oxide/tests/cluster_cli.rs`) checks the entry
+> files and that no number is defined twice. The math file, [OXIDIZED_DESIGN_MATH.md](../math/OXIDIZED_DESIGN_MATH.md),
+> is parked and takes no entry files.
 
 ---
 
