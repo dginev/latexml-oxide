@@ -1,0 +1,26 @@
+% witness: synthetic (TITLESECSTAR round-2 review SF-A; the round-0 census found no spaces around `=` and no `page=` key)
+% oracle:  pdflatex 0 errors; "1 (Num a)", "(Star b)", "1.1 (Num c)", "(Star d)", "1.1.1 Y:Num e", "Y:Star f": keyval
+%          strips the braces of `= { odd }` but keeps the spaces inside them when a space stands outside the braces
+%          (keyval.sty `\KV@@sp@b`/`\KV@@sp@c`), so the suffixes are `/ odd` and `/*/*` and both keyed calls are dropped
+% engines: rust TITLESECSTAR 35a2383bb63 = 0 errors; "1 ODD:Num a", "ODD:Star b", "1.1 (Num c)", "1.1 N:Star d" (the
+%          binding trims every value after stripping its braces); the third call, braces-free, matches pdflatex
+% expect:  pdflatex's six titles. Rows for the fix (written as `% row:` when it lands; a red row fails the runner):
+%          has `(Num a)` | lacks `ODD:` | lacks `N:Star d`
+% status:  RED (LONG_TAIL.md TITLESECSPBRACE; synthetic, held at RED by the main session 2026-11-30)
+% moves:   LONG_TAIL TITLESECSPBRACE
+\documentclass{article}
+\usepackage{titlesec}
+\titleformat{\section}{\bfseries}{\thesection}{1em}{(}[)]
+\titleformat{name=\section,page= { odd }}{\bfseries}{\thesection}{1em}{ODD:}
+\titleformat{\subsection}{\bfseries}{\thesubsection}{1em}{(}[)]
+\titleformat{name=\subsection,numberless,numberless= { false } }{\bfseries}{\thesubsection}{1em}{N:}
+\titleformat{\subsubsection}{\bfseries}{\thesubsubsection}{1em}{(}[)]
+\titleformat{name=\subsubsection,numberless=false,numberless=yes,page=odd}{\bfseries}{\thesubsubsection}{1em}{Y:}
+\begin{document}
+\section{Num a}
+\section*{Star b}
+\subsection{Num c}
+\subsection*{Star d}
+\subsubsection{Num e}
+\subsubsection*{Star f}
+\end{document}

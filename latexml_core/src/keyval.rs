@@ -657,13 +657,21 @@ mod tests {
 /// level of outer braces stripped from values, whitespace trimmed, empty
 /// keys dropped (keyval semantics).
 pub fn split_keyval_source(kv: &str) -> Vec<(String, String)> {
+  split_keyval_items(kv)
+    .into_iter()
+    .map(|(k, v)| (k, v.unwrap_or_default()))
+    .collect()
+}
+
+/// [`split_keyval_source`], a value-less key (`k`, which takes keyval's default) told from an empty value (`k=`).
+pub fn split_keyval_items(kv: &str) -> Vec<(String, Option<String>)> {
   use winnow::{
     combinator::{opt, separated},
     prelude::*,
   };
 
   /// One item: everything up to a depth-0 comma (consumed by the separator).
-  fn item(input: &mut &str) -> ModalResult<(String, String)> {
+  fn item(input: &mut &str) -> ModalResult<(String, Option<String>)> {
     let mut depth = 0usize;
     let mut split = None; // byte offset of the depth-0 `=`, if any
     let mut end = input.len();
@@ -681,20 +689,19 @@ pub fn split_keyval_source(kv: &str) -> Vec<(String, String)> {
     }
     let (raw, rest) = input.split_at(end);
     *input = rest;
-    let (k, v) = match split.filter(|s| *s < end) {
-      Some(eq) => (&raw[..eq], &raw[eq + 1..]),
-      None => (raw, ""),
+    let Some(eq) = split.filter(|s| *s < end) else {
+      return Ok((raw.trim().to_string(), None));
     };
-    let v = v.trim();
+    let v = raw[eq + 1..].trim();
     let v = v
       .strip_prefix('{')
       .and_then(|s| s.strip_suffix('}'))
       .unwrap_or(v);
-    Ok((k.trim().to_string(), v.to_string()))
+    Ok((raw[..eq].trim().to_string(), Some(v.to_string())))
   }
 
   let mut parser = (separated(0.., item, ","), opt(","));
-  let items: Vec<(String, String)> = match parser.parse(kv) {
+  let items: Vec<(String, Option<String>)> = match parser.parse(kv) {
     Ok((items, _)) => items,
     Err(_) => Vec::new(), // total parser: `item` consumes anything, so unreachable
   };

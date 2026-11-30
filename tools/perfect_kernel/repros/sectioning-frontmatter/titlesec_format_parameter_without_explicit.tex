@@ -1,0 +1,22 @@
+% witness: synthetic, Gemini TITLESECSTAR.4 (titlesec.sty:719-723 define `\ttlf@<sec>` without a parameter when
+%          `explicit` is off; the format's `#1` stays a parameter token, tex.web §479 "Illegal parameter number")
+% oracle:  pdflatex 5 errors (the definition of \ttlf@section, then per title "Illegal parameter number in definition
+%          of \mytitle" and "You can't use `macro parameter character #'"); "1 1Num", "1Star": TeX prints the digit
+% engines: rust main 82ab80c3312 / TITLESECSTAR0 = 1 error, "1 1Num", "Star" (the starred title skipped the format);
+%          TITLESECSTAR 326e0cfd44f and round 2 = 2 errors (the `#1` reaching the stomach, once per title),
+%          "1 1Num", "1Star". Forcing `explicit` for a format's `#1`, as for the before-code
+%          (titlesec_before_code_parameter_needs_explicit.tex), loses the title when the before-code is empty
+%          ({\bfseries\edef\mytitle{#1}}{\thesection}{1em}{}: pdflatex "1 Num a", ours then "1 ")
+% expect:  2 errors (Error:misdefined:#1, one per title); the text as pdflatex prints it
+% note:    a partial pin: TeX gives 5 errors; raise `errors` when the kernel raises tex.web §479 (LONG_TAIL TEXPARAMNUM)
+% status:  RED (TITLESECSTAR0) -> GREEN (TITLESECSTAR round 0); kept by round 2
+% row:     errors 2
+% row:     has `<title font="bold">1 1Num</title>`
+% row:     has `<title font="bold">1Star</title>`
+\documentclass{article}
+\usepackage{titlesec}
+\titleformat{\section}{\bfseries\edef\mytitle{#1}}{\thesection}{1em}{\mytitle}
+\begin{document}
+\section{Num}
+\section*{Star}
+\end{document}

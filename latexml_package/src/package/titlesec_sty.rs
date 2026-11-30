@@ -1,3 +1,5 @@
+use latexml_core::keyval::split_keyval_items;
+
 use crate::prelude::*;
 
 // Perl titlesec.sty.ltxml L35-40: titlesec "shape" option → CSS class.
@@ -204,8 +206,32 @@ LoadDefinitions!({
   });
   DefPrimitive!("\\lx@titleformat@define {}{}{}{}{}{}{}",
     sub[(cmd, shape, format, label, sep, before, after)] {
+    // The keyed name, `name=\cmd`, `numberless` (titlesec.sty:1425-1471 `\ttl@getkeys`; manual titlesec.tex:795-851):
+    // `numberless` stores the numberless variant `\ttlf@<sec>/*`, its label and separator kept (titlesec.tex:849-850);
+    // wiley-article.cls:247-256 (1911.06213, 2001.11582), 2112.09709. In key order (:1446-1456): the last `name` wins,
+    // `numberless` (`\csname @tempswa<v>\endcsname`, default `true`; other values keep the switch) appends `/*`,
+    // `page=v` puts `/v` first. The ambient switch is taken as false.
     let cs_str = cmd.to_string();
-    let sec = cs_str.strip_prefix('\\').unwrap_or(&cs_str);
+    let (mut named, mut suffix, mut swa) = (cs_str.clone(), String::new(), false);
+    for (k, v) in split_keyval_items(&cs_str) {
+      let v = v.map(|v| v.trim().to_string()); // keyval strips spaces again inside a stripped brace pair (`page={ odd }`)
+      match (k.as_str(), v.as_deref()) {
+        ("name", Some(v)) => named = v.to_string(),
+        ("numberless", None | Some("true" | "false")) => swa = v.as_deref() != Some("false"),
+        ("page", Some(v)) => suffix.insert_str(0, &s!("/{v}")),
+        _ => {},
+      }
+      suffix.push_str(if k == "numberless" && swa { "/*" } else { "" });
+    }
+    // Only "", `/*`, `/odd` and `/odd/*` are looked up (`\ttl@trylist` :1462-1471); a page has no parity in HTML and
+    // one-sided titlesec fetches only `/odd` (`\ttlp@fetch`, :1497): any other suffix is never used.
+    let numberless_key = match suffix.strip_prefix("/odd").unwrap_or(&suffix) {
+      "" => false,
+      "/*" => true,
+      _ => return Ok(vec![]),
+    };
+    let named = named.trim();
+    let sec = named.strip_prefix('\\').unwrap_or(named);
     // (titlesec stores a format for a command it no longer holds, which nothing reads)
     if !titlesec_holds(sec) {
       return Ok(vec![]);
@@ -214,8 +240,7 @@ LoadDefinitions!({
     let after = Some(after);
     let shape_str = shape.as_ref().map(|s| s.to_string()).unwrap_or_default();
     let class = titlesec_shape_class(&shape_str);
-    let label = label.unlist();
-    let before = before.unlist();
+    let (format, label, before) = (format.unlist(), label.unlist(), before.unlist());
     let after = after.map(|a| a.unlist()).unwrap_or_default();
     let mut explicit = lookup_bool("titlesec_explicit");
     if !explicit && [&label, &before, &after].iter().any(|part| has_parameter_reference(part)) {
@@ -231,7 +256,7 @@ LoadDefinitions!({
     }
 
     // \format@title@font@<sec>
-    let font_target = s!("\\format@title@font@{sec}");
+    let font_target = s!("\\format@title@font@{sec}{}", if numberless_key { "/*" } else { "" });
     // The shape's class goes first: a format may end in a macro that takes the title's next
     // token (`{\bfseries\MakeUppercase}`), which would otherwise take `\lx@add@cssclass`.
     let mut font_body: Vec<Token> = Vec::new();
@@ -239,11 +264,14 @@ LoadDefinitions!({
       font_body.push(T_CS!("\\lx@add@cssclass"));
       font_body.push(T_OTHER!(cls));
     }
-    font_body.extend(format.unlist());
-    // A later `\titleformat*` keeps this shape (and a shape without a class clears an earlier one).
-    assign_value(&s!("titlesec_shape_class@{sec}"), class.unwrap_or("").to_string(), None);
-    assign_value(&s!("titlesec_formatted@{sec}"), true, None);
-    def_macro(T_CS!(&font_target), None, held_by_titlesec(sec, font_body, vec![]), None)?;
+    font_body.extend(format.iter().copied());
+    // A later `\titleformat*` keeps this shape (and a shape without a class clears an earlier one); it changes the
+    // numbered format only (titlesec.sty:676-683 `\ttlf@<sec>`).
+    if !numberless_key {
+      assign_value(&s!("titlesec_shape_class@{sec}"), class.unwrap_or("").to_string(), None);
+      assign_value(&s!("titlesec_formatted@{sec}"), true, None);
+    }
+    def_macro(T_CS!(&font_target), None, held_by_titlesec(sec, font_body.clone(), vec![]), None)?;
 
     // \format@title@<sec>   (1 arg body)
     let body_target = s!("\\format@title@{sec}");
@@ -260,11 +288,13 @@ LoadDefinitions!({
     // ("XX1 XXIntro"), an alignment in the format dropped from numbered titles (KPE #327). Run it
     // from a copy and empty the font macro for the rest of this title's group; the copy keeps a
     // format ending in an argument-taking macro (`{\bfseries\MakeUppercase}`) off the `\let`.
-    body.extend([
-      T_CS!("\\let"), T_CS!("\\lx@titlesec@format"), T_CS!(&font_target),
-      T_CS!("\\let"), T_CS!(&font_target), T_CS!("\\@empty"),
-      T_CS!("\\lx@titlesec@format"),
-    ]);
+    // Under `explicit` a format naming the title (`\edef\mytitle{#1}`) is `\ttlf@<sec>#1`'s (:715-718): set in place.
+    let in_place = explicit && has_parameter_reference(&format);
+    if !in_place {
+      body.extend([T_CS!("\\let"), T_CS!("\\lx@titlesec@format"), T_CS!(&font_target)]);
+    }
+    body.extend([T_CS!("\\let"), T_CS!(&font_target), T_CS!("\\@empty")]);
+    if in_place { body.extend(font_body) } else { body.push(T_CS!("\\lx@titlesec@format")) }
     // The `hang` (default) and `runin` shapes hand the format label, separator and title as one
     // group (titlesec.sty:767 `#1{…}`, :788), so a format ending in `\MakeUppercase` takes them
     // all; `display` and `block` set them after it (:748, :806).
@@ -278,6 +308,7 @@ LoadDefinitions!({
     // own above the title (:752, the separator a `\vspace`; :837-846), the others
     // `\hspace{sep}` before the title. Ungrouped, a display label's `\Large` sized the title and
     // ran into it ("Chapter 1Introducción", unamth-template tesis).
+    let label_at = body.len();
     if matches!(shape_str.as_str(), "display" | "frame") {
       body.extend([T_CS!("\\lx@titleline"), T_BEGIN!(), T_BEGIN!()]);
       body.extend(label.iter().copied());
@@ -291,6 +322,7 @@ LoadDefinitions!({
       body.extend(sep.unlist());
       body.push(T_END!());
     }
+    let label_end = body.len();
     // The before-code takes the title as its argument, `#4{#8}` (:754, :777, :792, :814, :857,
     // :880, :954, :1004); under the `explicit` option the title is the before-code's own `#1` and
     // `#8` is empty (:296-299, :714-719). Perl ignores the before-code (titlesec.sty.ltxml:42-57),
@@ -311,16 +343,7 @@ LoadDefinitions!({
     // resets, an `\endlist` closes the list its before-code opened (AVT.sty's `\part`, 2605.05095);
     // a rule after a display title sits at the title's end. `rightmargin`, `wrap` and `drop` never
     // use it (:901-1029). A run-in title ends `#4{#8}#5\unskip` (:792), after-code or none.
-    let after_target = s!("\\format@title@after@{sec}");
-    if matches!(shape_str.as_str(), "rightmargin" | "wrap" | "drop") {
-      def_macro(T_CS!(&after_target), None, Tokens!(), None)?;
-    } else {
-      // An unnumbered title runs it too (`\lx@format@title@after@@`, base_utilities.rs; 1905.13490's run-in
-      // `\subsection*{Basic notation}` ends with its `[.]`; guard
-      // `perfect_kernel_batch78a::titlesec_after_code_closes_an_unnumbered_title`).
-      // (An `explicit` after-code naming the title, `#1`, has no title to name there.)
-      let after_alone = if has_parameter_reference(&after) { Tokens!() } else { Tokens::new(after.clone()) };
-      def_macro(T_CS!(&after_target), None, held_by_titlesec(sec, after_alone.unlist(), vec![]), None)?;
+    if !matches!(shape_str.as_str(), "rightmargin" | "wrap" | "drop") {
       body.extend(after);
     }
     if shape_str == "runin" {
@@ -328,6 +351,22 @@ LoadDefinitions!({
     }
     if grouped {
       body.push(T_END!());
+    }
+    // A numberless title (starred, or past `secnumdepth`: `\ttl@labelling`, :368-381) is the same, without the label
+    // (`\ifttl@label`, :751, :771, :791, :809, :916, :953, :1003; manual titlesec.tex:345-347; 1905.13490, 2208.03566).
+    // A numberless variant, once given, is used rather than the numbered format (`\ttl@trylist`, :69, :1462-1471).
+    let mut numberless = body.clone();
+    if !numberless_key {
+      numberless.drain(label_at..label_end);
+    }
+    let released = mouth::tokenize_internal(TeXString::assembled(s!("\\lx@format@title@font@@{{{sec}}}{{#1}}")));
+    if numberless_key || !lookup_bool(&s!("titlesec_numberless@{sec}")) {
+      def_macro(T_CS!(s!("\\format@title@numberless@{sec}")), convert_latex_args(1, None)?,
+        held_by_titlesec(sec, numberless, released.unlist()), None)?;
+    }
+    if numberless_key {
+      assign_value(&s!("titlesec_numberless@{sec}"), true, None);
+      return Ok(vec![]);
     }
     // The before-code takes the author's title, as titlesec's `#4{#8}` does, not the kernel's
     // `{\lx@format@title@font@@{<sec>}…}` (`\lx@titlesec@title`).

@@ -68,11 +68,17 @@ here is open unless its status says otherwise; when a row closes, delete it here
   verify each against the real `.sty` before fixing). K13 stage 3 (environments' `\endX`, classes, the allowlist) not started.
   - *setspace/titlesec*: RED `block-model/setspace_display_math_in_doublespace`; titlesec — an alignment switch in the
     before-code aligns an inner `<text>` (#344), a `leftmargin` after-code ends the title where TeX starts the next
-    paragraph with it, `explicit` as a global class option unseen, `uppercase` (`\ttl@case`) unread, keyed
-    `\titleformat{name=\section,numberless}` defines a junk macro (13 A/B papers: googledeepmind.cls, mystyle.cls);
+    paragraph with it, `explicit` as a global class option unseen, `uppercase` (`\ttl@case`) and the easy-setup options
+    (`rm sf tt md bf up it sl sc`, sizes, alignment; manual §2.1) unread, a `page=odd` format is not tried first
+    (`\ttl@trylist`, :1462-1471: a later plain or numberless format replaces it, it leaves an earlier numberless one), a titlesec format does not reach `\appendix` sections, under `explicit` a
+    `\titleformat*` after a format naming `#1` does not change the font (pdflatex errs on it; OD #785), the ambient
+    `@tempswa` a non-`true`/`false` `numberless` value keeps is taken as false, a value braced with a space outside the
+    braces keeps its inner spaces in keyval (`page= { odd }`, LONG_TAIL TITLESECSPBRACE), keyval's "No value specified" and
+    undefined-key Errors (`name=\section,page`) are not raised, the
+    `\tableofcontents` and `thebibliography` titles do not take the `\section*` format;
     `sectioning-frontmatter/unnumbered_section_takes_the_title_font` GREEN 78a (`\@@unnumbered@section` applies
-    `\lx@format@title@font@@`, Perl latex_constructs.pool.ltxml:666-670, and titlesec's after-code,
-    `\lx@format@title@after@@`, OXIDIZED_DESIGN_DIVERGENCES #785, so tufte's `\begin{fullwidth}` format closes).
+    `\lx@format@title@font@@`, Perl latex_constructs.pool.ltxml:666-670, and titlesec's format without the label,
+    `\lx@format@title@numberless@@`, OXIDIZED_DESIGN_DIVERGENCES #785, so tufte's `\begin{fullwidth}` format closes).
   - *floats/captions*: RED `captions-floats/par_breaks_a_panel_row`; GREEN 78o
     `captions-floats/continuedfloat_minipage_subcaption_continues_the_letters` (`\subcaption` pre-steps the float's
     counter as `\caption@subtypehook` does, caption.sty:642; OD #853); under subfig a third continued part keeps the first continuation's sub-float id suffix (`S0.F1a.sf4`

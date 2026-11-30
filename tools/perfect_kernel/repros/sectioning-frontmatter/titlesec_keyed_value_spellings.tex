@@ -1,0 +1,43 @@
+% witness: synthetic (titlesec.sty:1446-1456 + keyval.sty `\KV@split`: a valueless `numberless` takes the default
+%          `true`; `\csname @tempswa<v>\endcsname` sets the switch only for lowercase `true`/`false`, so `False` and an
+%          empty value keep it (false here) and give the plain form; `{ false }` and `{ odd }` lose the braces as a
+%          delimited argument, then the spaces (`\KV@@sp@def`)); Gemini TITLESECSTAR.4 on 326e0cfd44f
+% oracle:  pdflatex 0 errors; "1 ODD:Num a", "ODD:Star b", "1.1 F:Num c", "F:Star d", "1.1.1 E:Num e", "E:Star f",
+%          "1.1.1.1 B:Num g", "B:Star h", "(Star i)" (`numberless,numberless=yes`: the second keeps the switch set, `/*/*`)
+% engines: TITLESECSTAR 326e0cfd44f = "(Num a)", "(Star b)" (`page={ odd }` dropped), "1.1 F:Star d",
+%          "1.1.1 E:Star f", "1.1.1.1 B:Star h" (each spelling read as true: the numbered format kept), "A:Star i"
+% expect:  0 errors, 0 warnings; every title as pdflatex sets it
+% status:  RED (326e0cfd44f) -> GREEN (TITLESECSTAR round 2)
+% row:     has `<title font="bold">1 ODD:Num a</title>`
+% row:     has `<title font="bold">ODD:Star b</title>`
+% row:     has `<title font="bold">1.1 F:Num c</title>`
+% row:     has `<title font="bold">F:Star d</title>`
+% row:     has `<title font="bold">1.1.1 E:Num e</title>`
+% row:     has `<title font="bold">E:Star f</title>`
+% row:     has `<title class="ltx_runin" font="bold">1.1.1.1 B:Num g</title>`
+% row:     has `<title class="ltx_runin" font="bold">B:Star h</title>`
+% row:     has `<title class="ltx_runin" font="bold">(Star i)</title>`
+\documentclass{article}
+\usepackage{titlesec}
+\titleformat{\section}{\bfseries}{\thesection}{1em}{(}[)]
+\titleformat{name=\section,page={ odd }}{\bfseries}{\thesection}{1em}{ODD:}
+\titleformat{\subsection}{\bfseries}{\thesubsection}{1em}{(}[)]
+\titleformat{name=\subsection,numberless=False}{\bfseries}{\thesubsection}{1em}{F:}
+\titleformat{\subsubsection}{\bfseries}{\thesubsubsection}{1em}{(}[)]
+\titleformat{name=\subsubsection,numberless=}{\bfseries}{\thesubsubsection}{1em}{E:}
+\titleformat{\paragraph}[runin]{\bfseries}{\theparagraph}{1em}{(}[)]
+\titleformat{name=\paragraph,numberless={ false }}[runin]{\bfseries}{\theparagraph}{1em}{B:}
+\titleformat{\subparagraph}[runin]{\bfseries}{\thesubparagraph}{1em}{(}[)]
+\titleformat{name=\subparagraph,numberless,numberless=yes}[runin]{\bfseries}{}{0pt}{A:}
+\begin{document}
+\section{Num a}
+\section*{Star b}
+\subsection{Num c}
+\subsection*{Star d}
+\subsubsection{Num e}
+\subsubsection*{Star f}
+\setcounter{secnumdepth}{4}
+\paragraph{Num g} x
+\paragraph*{Star h} y
+\subparagraph*{Star i} z
+\end{document}

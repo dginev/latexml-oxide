@@ -1,0 +1,31 @@
+% witness: 2208.03566 (`\titleformat{\subsection}{\normalfont\large}{\bfseries\thesubsection}{1em}{\bfseries}`, its
+%          `\subsection*{Books}`); synthetic shapes: titlesec.sty:740-818 set a numberless title (starred, or past
+%          `secnumdepth`: `\ttl@labelling`, :368-381) with the same format, `#4{#8}` and after-code, without the label
+% oracle:  pdflatex 0 errors; "1 [Numbered A]", "[Starred B]", "1.1 NUMBERED C", "STARRED D", "Star.", "(Deep)",
+%          "[Short e]"
+% engines: rust main 82ab80c3312 = "Starred B]", "Starred d", "Deep)", "Short e]" (the before-code lost); 0 errors
+% expect:  0 errors, 0 warnings; every title as pdflatex sets it, the numbered ones unchanged
+% status:  RED (82ab80c3312) -> GREEN (TITLESECSTAR)
+% row:     has `<title font="bold">1 [Numbered A]</title>`
+% row:     has `<title font="bold">[Starred B]</title>`
+% row:     has `<title font="italic">1.1 NUMBERED C</title>`
+% row:     has `<title font="italic">STARRED D</title>`
+% row:     has `<title>Star.</title>`
+% row:     has `<title class="ltx_runin" font="bold">(Deep)</title>`
+% row:     has `<title font="italic">[Short e]</title>`
+\documentclass{article}
+\usepackage{titlesec}
+\titleformat{\section}{\bfseries}{\thesection}{1em}{[}[{]}]
+\titleformat{\subsection}[block]{\itshape}{\thesubsection}{1em}{\MakeUppercase}
+\titleformat{\subsubsection}[display]{}{\thesubsubsection}{0pt}{}[.]
+\titleformat{\paragraph}[runin]{\bfseries}{\theparagraph}{1em}{(}[)]
+\begin{document}
+\section{Numbered A}
+\section*{Starred B}
+\subsection{Numbered c}
+\subsection*{Starred d}
+\subsubsection*{Star}
+\paragraph{Deep} Text.
+\titleformat*{\section}{\itshape}
+\section*{Short e}
+\end{document}

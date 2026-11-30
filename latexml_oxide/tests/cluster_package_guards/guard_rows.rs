@@ -346,10 +346,12 @@ fn check_concern(concern: &str) {
   let mut report = String::new();
   for path in repros(concern, "tex") {
     let name = format!("{concern}/{}", path.file_name().unwrap().to_string_lossy());
-    let text =
-      std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("read {}: {e}", path.display()));
+    let bytes = std::fs::read(&path).unwrap_or_else(|e| panic!("read {}: {e}", path.display()));
+    // A repro in another encoding (`wrongfix_cjk_gb_name_bytes_are_no_mark.tex`) holds no rows.
+    let text = String::from_utf8_lossy(&bytes);
     let failed = match parse_row(&text) {
       None => continue,
+      Some(_) if std::str::from_utf8(&bytes).is_err() => vec!["the file is not UTF-8".to_string()],
       Some(Err(e)) => vec![e],
       Some(Ok(row)) => failures(&text, &row, &bindings),
     };
@@ -378,6 +380,7 @@ concerns! {
   class_bindings => "class-bindings",
   package_bindings => "package-bindings",
   rhai_bindings => "rhai-bindings",
+  sectioning_frontmatter => "sectioning-frontmatter",
 }
 
 /// Every `.tex` under the corpus holding a row line ([`is_row_line`], well written or not) is a row a runner above
@@ -390,7 +393,7 @@ fn every_row_has_a_runner() {
       if path.is_dir() {
         walk(&path, found);
       } else if path.extension().is_some_and(|x| x == "tex")
-        && std::fs::read_to_string(&path).is_ok_and(|t| t.lines().any(is_row_line))
+        && std::fs::read(&path).is_ok_and(|b| String::from_utf8_lossy(&b).lines().any(is_row_line))
       {
         found.push(path);
       }

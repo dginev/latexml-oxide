@@ -425,16 +425,11 @@ pub(crate) fn load() -> Result<()> {
         // latex_constructs.pool.ltxml:666-670 (IEEEtran's small-caps `\section*{Acknowledgment}`, sectsty's
         // `\allsectionsfont`; witnesses 2605.04767, 2605.05014, 2605.13768). Guard
         // `perfect_kernel_batch78a::unnumbered_section_takes_the_title_font`.
-        // A format that opens what its after-code closes (tufte-common.def:1613-1619's `\chapter`,
-        // `\begin{fullwidth}` … `\end{fullwidth}`) has that closed after the title too
-        // (`\lx@format@title@after@@`, titlesec_sty.rs).
-        let font = Invocation!(T_CS!("\\lx@format@title@font@@"), vec![Tokens::new(Explode!(&stype_str))]);
-        let after = Invocation!(T_CS!("\\lx@format@title@after@@"), vec![Tokens::new(Explode!(&stype_str))]);
-        // The title braced, as a numbered unit's (`\lx@format@title@@`'s `{#2}`): a format ending in an
-        // argument-taking macro (`{\bfseries\MakeUppercase}`) takes the whole title.
-        digest(Tokens!(
-          T_CS!("\\lx@hidden@bgroup"), font, T_BEGIN!(), tokens.clone().unlist(), T_END!(), after,
-          T_CS!("\\lx@hidden@egroup")))?
+        // A titlesec format sets a numberless title whole, without the label (`\lx@format@title@numberless@@`,
+        // titlesec_sty.rs): its before-code and after-code (tufte-common.def:1613-1619's `\begin{fullwidth}` …).
+        let format = Invocation!(T_CS!("\\lx@format@title@numberless@@"),
+          vec![Tokens::new(Explode!(&stype_str)), tokens.clone()]);
+        digest(Tokens!(T_CS!("\\lx@hidden@bgroup"), format, T_CS!("\\lx@hidden@egroup")))?
       } else {
         title.clone()
       };
