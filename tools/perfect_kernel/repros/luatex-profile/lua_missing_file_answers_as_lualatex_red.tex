@@ -1,0 +1,16 @@
+% mechanism: lua_bridge.rs runs document Lua in texlua, whose io.open is the C library's; lualatex replaces it
+%   (luatex-core.lua, built into the engine: luatex_io_open returns the file alone), so a missing file answers a
+%   lone nil there and nil, message, errno here (a refusal answers as the missing file does, so it differs too)
+% witness: synthetic (2026-11-26)
+% oracle:  lualatex -no-shell-escape: 0 "!" lines, "O:1"
+% engines: rust=RED perl=n/a (Perl LaTeXML has no Lua bridge)
+%   (2026-11-26)
+% expect:  "O:1" (io.open answers a lone nil)
+% ours:    "O:3" (texlua's nil, "nosuchfile.txt: No such file or directory", 2)
+% status:  RED
+% moves:   post-merge (the prelude's io.open would mirror luatex-core.lua's, its refusals with it)
+\documentclass{article}
+\usepackage{luacode}
+\begin{document}
+O:\luaexec{tex.sprint(select('#', io.open('nosuchfile.txt')))}
+\end{document}

@@ -203,3 +203,49 @@ fn cortex_worker_ignores_a_readme_main_outside_the_source() {
     warnings[0]
   );
 }
+
+/// Every paper the worker converts is confined (OXIDIZED_DESIGN_DIVERGENCES #1183): a file outside its tree is refused
+/// whatever its spelling, and the worker's working directory answers no bare name. Base: both decoys in the HTML.
+#[cfg(unix)]
+#[test]
+fn cortex_worker_reads_only_from_the_papers_roots() {
+  let dir = tempfile::tempdir().unwrap();
+  let decoys = dir.path().join("decoys");
+  fs::create_dir_all(&decoys).unwrap();
+  fs::write(decoys.join("outside.tex"), "LEAK-outside\n").unwrap();
+  fs::write(dir.path().join("cwd_decoy.tex"), "LEAK-cwd\n").unwrap();
+  let main = format!(
+    "\\documentclass{{article}}\n\\begin{{document}}\nX\\input{{cwd_decoy}} \\input{{{}/outside}}Y\n\\end{{document}}\n",
+    decoys.display()
+  );
+  let input = dir.path().join("paper.zip");
+  let output = dir.path().join("result.zip");
+  write_zip(&input, &[("main.tex", &main)]);
+  let run = Command::new(env!("CARGO_BIN_EXE_cortex_worker"))
+    .arg("--standalone")
+    .arg("--input")
+    .arg(&input)
+    .arg("--output")
+    .arg(&output)
+    .current_dir(dir.path())
+    .output()
+    .unwrap();
+  assert!(
+    run.status.success(),
+    "{}",
+    String::from_utf8_lossy(&run.stderr)
+  );
+  let log = zip_member(&output, "cortex.log");
+  let html = zip_member(&output, "main.html");
+  assert!(!html.contains("LEAK-"), "a decoy reached the HTML:\n{log}");
+  let refused: Vec<&str> = log
+    .lines()
+    .filter(|line| line.starts_with("Error:refused_file:"))
+    .collect();
+  assert_eq!(refused.len(), 1, "{log}");
+  assert!(
+    refused[0].contains(&format!("{}/outside", decoys.display())),
+    "{log}"
+  );
+  assert!(log.contains("Error:missing_file:cwd_decoy"), "{log}");
+}

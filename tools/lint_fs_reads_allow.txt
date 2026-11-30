@@ -1,0 +1,312 @@
+# tools/lint_fs_reads_allow.txt — the file-system reads tools/lint_fs_reads.sh admits in the document-facing crates
+# and binaries.
+# `<file>:<count>:<the line, trimmed>  # <reason>`; the rows are those of the read-confinement site table
+# (OXIDIZED_DESIGN_DIVERGENCES #1183): each names the judgement that admits the name read, or "own behalf: <why>".
+
+latexml_contrib/src/bibentry_sty.rs:1:std::fs::read(&path)  # row 9: find_file's judged answer
+latexml_contrib/src/biblatex_sty.rs:1:std::fs::read(&path)  # row 9: find_file's judged answer
+latexml_contrib/src/interspeech_cls.rs:1:.and_then(|path| std::fs::read(path).ok())  # row 9: find_file's judged answer
+latexml_contrib/src/minted_frozencache.rs:1:&& let Ok(text) = std::fs::read_to_string(entry.path())  # row 20: find_file's judged style file, its directory listed, each entry judged (read_allowed) before it is read
+latexml_contrib/src/minted_frozencache.rs:1:if let Ok(entries) = std::fs::read_dir(&dir) {  # row 20: find_file's judged style file, its directory listed, each entry judged (read_allowed) before it is read
+latexml_contrib/src/minted_frozencache.rs:1:let styles = std::fs::read_to_string(&style_path)  # row 20: find_file's judged style file, its directory listed, each entry judged (read_allowed) before it is read
+latexml_contrib/src/nicematrix_sty.rs:1:&& let Ok(src) = std::fs::read_to_string(&path)  # row 9: find_file's judged answer
+latexml_contrib/src/script_bindings/api_doc.rs:*:*  # documentation generator (the Rhai API page), never a conversion
+latexml_contrib/src/script_bindings/mod.rs:1:let src = std::fs::read_to_string(path)?;  # row 4: a .rhai binding pathname::find returned (find_rhai_binding)
+latexml_contrib/src/script_bindings/tests.rs:*:*  # test module (`#[cfg(test)] mod tests;` in script_bindings/mod.rs), never a conversion
+latexml_contrib/src/supported_packages_doc.rs:*:*  # documentation generator (a test writes the supported-packages page), never a conversion
+latexml_contrib/src/xr_sty.rs:1:let Some(text) = found.and_then(|path| std::fs::read_to_string(path).ok()) else {  # row 9: find_file's judged answer
+latexml_core/src/binding/content.rs:1:&& std::fs::canonicalize(&directory).is_ok_and(|directory| {  # row 9: find_file's judged answer (read as found, or a containment test of it; no bytes of another file)
+latexml_core/src/binding/content.rs:1:.or_else(|| std::fs::read(&path).ok());  # row 9: find_file's judged answer (read as found, or a containment test of it; no bytes of another file)
+latexml_core/src/binding/content.rs:1:None => match std::fs::read(&path) {  # row 9: find_file's judged answer (read as found, or a containment test of it; no bytes of another file)
+latexml_core/src/binding/content.rs:1:Some(p) if Path::new(&p).exists() => Some(p),  # row 9: find_file's judged answer (read as found, or a containment test of it; no bytes of another file)
+latexml_core/src/binding/content.rs:1:if copy.is_some_and(|copy| std::fs::read(&tree).is_ok_and(|text| text == copy)) {  # row 9: find_file's judged answer (read as found, or a containment test of it; no bytes of another file)
+latexml_core/src/binding/content.rs:1:if path.with_file_name(format!("{binding}.cls")).exists() {  # row 9: an existence test of the sibling `{binding}.cls` beside find_file's judged answer, not that answer itself (only whether the file exists, for is_unrelated_distribution_class; no bytes read)
+latexml_core/src/binding/content.rs:1:let Ok(path) = std::fs::canonicalize(&path) else {  # row 9: find_file's judged answer (read as found, or a containment test of it; no bytes of another file)
+latexml_core/src/binding/content.rs:1:let canonical = |p: &str| std::fs::canonicalize(p).unwrap_or_else(|_| Path::new(p).to_path_buf());  # row 9: find_file's judged answer (read as found, or a containment test of it; no bytes of another file)
+latexml_core/src/binding/content.rs:1:let text = std::fs::read(&path).ok()?;  # row 9: find_file's judged answer (read as found, or a containment test of it; no bytes of another file)
+latexml_core/src/binding/content.rs:1:match std::fs::read(&path) {  # row 9: find_file's judged answer (read as found, or a containment test of it; no bytes of another file)
+latexml_core/src/binding/content.rs:1:std::fs::canonicalize(pathname)  # row 9: find_file's judged answer (read as found, or a containment test of it; no bytes of another file)
+latexml_core/src/binding/content.rs:1:std::fs::canonicalize(pathname).is_ok_and(|path| path.starts_with(directory))  # row 9: find_file's judged answer (read as found, or a containment test of it; no bytes of another file)
+latexml_core/src/binding/content.rs:1:std::fs::read(path)  # row 9: find_file's judged answer (read as found, or a containment test of it; no bytes of another file)
+latexml_core/src/binding/content.rs:1:|p: &str| std::fs::canonicalize(p).unwrap_or_else(|_| Path::new(p).to_path_buf());  # row 9: find_file's judged answer (read as found, or a containment test of it; no bytes of another file)
+latexml_core/src/binding/content.rs:1:|| std::fs::canonicalize(&directory).is_ok_and(|directory| !path.starts_with(directory))  # row 9: find_file's judged answer (read as found, or a containment test of it; no bytes of another file)
+latexml_core/src/common/font/coverage.rs:1:if !dir.is_empty() && std::path::Path::new(&format!("{dir}/ls-R")).exists() {  # own behalf: the installation's ls-R font index ($TEXMFDIST, $TEXMFLOCAL)
+latexml_core/src/common/font/coverage.rs:1:let Ok(text) = std::fs::read_to_string(format!("{tree}/ls-R")) else {  # own behalf: the installation's ls-R font index ($TEXMFDIST, $TEXMFLOCAL)
+latexml_core/src/common/font/coverage.rs:1:let mut f = std::fs::File::open(path).ok()?;  # own behalf: the installation's ls-R font index ($TEXMFDIST, $TEXMFLOCAL)
+latexml_core/src/common/font/coverage.rs:1:let parsed = std::fs::read(path).ok().and_then(|bytes| {  # row 37: read_allowed on the font file before it is read (coverage_for_file)
+latexml_core/src/common/font/tfm.rs:1:.and_then(|path| std::fs::read(path).ok())  # row 18: kpathsea's judged answer (kpse_hit_allowed)
+latexml_core/src/common/model.rs:1:let compiled_fh = File::open(path).unwrap();  # own behalf: the compiled schema (own_behalf, model.rs)
+latexml_core/src/common/relaxng/scan.rs:1:.parse_file(p.to_str().unwrap_or(""))  # own behalf: the schema a binding names (read under own_behalf, model.rs)
+latexml_core/src/common/relaxng/scan.rs:1:if asis.is_file() {  # own behalf: the schema a binding names (read under own_behalf, model.rs)
+latexml_core/src/common/relaxng/scan.rs:1:if joined.is_file() {  # own behalf: the schema a binding names (read under own_behalf, model.rs)
+latexml_core/src/dump_codegen.rs:1:std::fs::read_to_string(dump_path).map_err(|e| format!("Failed to read dump: {}", e))?;  # own behalf: the engine dump (build tooling)
+latexml_core/src/dump_reader.rs:1:let content = std::fs::read_to_string(path)  # own behalf: the engine dump (LATEXML_DUMP_DIR, the dump cache)
+latexml_core/src/mouth.rs:1:&& let Ok(mut f) = File::open(pathname)  # row 36: Mouth::open_file judges every file a mouth opens (read_allowed, refuse); copy_for_a_rollback re-judges
+latexml_core/src/mouth.rs:1:.then(|| File::open(&source).ok())  # row 36: Mouth::open_file judges every file a mouth opens (read_allowed, refuse); copy_for_a_rollback re-judges
+latexml_core/src/mouth.rs:1:let f = match File::open(pathname) {  # row 36: Mouth::open_file judges every file a mouth opens (read_allowed, refuse); copy_for_a_rollback re-judges
+latexml_core/src/mouth.rs:1:let metadata = std::fs::metadata(pathname);  # row 36: Mouth::open_file judges every file a mouth opens (read_allowed, refuse); copy_for_a_rollback re-judges
+latexml_core/src/sxml/fragment_index.rs:1:fs::read_to_string(path).map_err(|e| index_error(format!("read {}: {e}", path.display())))?;  # own behalf: the streaming spill index
+latexml_core/src/sxml/fragment_reader.rs:1:let reader = TextReader::from_file(&path.to_string_lossy(), 0)  # own behalf: the streaming spill segments and core XML the engine wrote
+latexml_core/src/sxml/segment_store.rs:1:fs::read_to_string(&path).map_err(|e| store_error(format!("read {}: {e}", path.display())))  # own behalf: the streaming spill store
+latexml_core/src/sxml/segment_store.rs:1:let parent = if dest.is_dir() {  # own behalf: the streaming spill store
+latexml_core/src/util/image.rs:1:.then(|| std::fs::read_dir(parent).into_iter().flatten().flatten())  # row 11: the parent judged (read_allowed) before it is listed
+latexml_core/src/util/image.rs:1:Some(rest) if !(crate::util::pathname::read_allowed(path) && Path::new(path).exists()) => rest,  # row 10-11: read_allowed on the name (image_candidates)
+latexml_core/src/util/image.rs:1:if !full.is_file() {  # row 12: each listed entry judged (read_allowed) before this test
+latexml_core/src/util/image.rs:1:let file_len = file.metadata().ok()?.len();  # row 15: a judged image candidate (image_candidates; first_natural_size re-judges the joined name)
+latexml_core/src/util/image.rs:1:let mut file = std::fs::File::open(path).ok()?;  # row 15: a judged image candidate (image_candidates; first_natural_size re-judges the joined name)
+latexml_core/src/util/image.rs:1:link_refused.set(link_refused.get() || full.is_file());  # row 12: an entry read_allowed refused, tested only for whether it names a file (a link out to one refused, a dangling one missing, as refused_exists)
+latexml_core/src/util/image.rs:1:std::fs::File::open(path)  # row 15: a judged image candidate (image_candidates; first_natural_size re-judges the joined name)
+latexml_core/src/util/image.rs:1:with_transient_retry(|| std::fs::File::open(path))  # row 15: a judged image candidate (image_candidates; first_natural_size re-judges the joined name)
+latexml_core/src/util/image.rs:1:with_transient_retry(|| std::fs::read(path))  # row 15: a judged image candidate (image_candidates; first_natural_size re-judges the joined name)
+latexml_core/src/util/logger.rs:1:if self.enabled(record.metadata()) {  # not a file read: log::Record::metadata
+latexml_core/src/util/pathname.rs:1:.filter(|p| p.is_dir())  # row 5: the lookup machinery (case-insensitive listing of a judged candidate's parent; the match is judged)
+latexml_core/src/util/pathname.rs:1:Ok(ft) if ft.is_dir() => true,  # row 5: the lookup machinery (case-insensitive listing of a judged candidate's parent; the match is judged)
+latexml_core/src/util/pathname.rs:1:Ok(ft) if ft.is_file() => false,  # row 5: the lookup machinery (case-insensitive listing of a judged candidate's parent; the match is judged)
+latexml_core/src/util/pathname.rs:1:Path::new(root).join("texmf-dist").is_dir().then_some(root)  # own behalf: the TeX installation root (TEXMFROOT selection)
+latexml_core/src/util/pathname.rs:1:_ => entry.path().is_dir(),  # row 5: the lookup machinery (case-insensitive listing of a judged candidate's parent; the match is judged)
+latexml_core/src/util/pathname.rs:1:fs::{self, Metadata},  # an import of std::fs itself (its reads are listed by line)
+latexml_core/src/util/pathname.rs:1:if !meta.is_dir() {  # row 5: the lookup machinery (case-insensitive listing of a judged candidate's parent; the match is judged)
+latexml_core/src/util/pathname.rs:1:if Path::new(&full_subdir).exists() {  # row 5: the lookup machinery (case-insensitive listing of a judged candidate's parent; the match is judged)
+latexml_core/src/util/pathname.rs:1:if Path::new(&full_subdir_oneup).exists() {  # row 5: the lookup machinery (case-insensitive listing of a judged candidate's parent; the match is judged)
+latexml_core/src/util/pathname.rs:1:if let Ok(canon) = std::fs::canonicalize(&child)  # row 5: the lookup machinery (case-insensitive listing of a judged candidate's parent; the match is judged)
+latexml_core/src/util/pathname.rs:1:if let Ok(canon) = std::fs::canonicalize(base) {  # row 5: the lookup machinery (case-insensitive listing of a judged candidate's parent; the match is judged)
+latexml_core/src/util/pathname.rs:1:let Ok(entries) = std::fs::read_dir(&dir) else {  # row 5: the lookup machinery (case-insensitive listing of a judged candidate's parent; the match is judged)
+latexml_core/src/util/pathname.rs:1:let canonical = std::fs::canonicalize(path)?;  # row 5: the lookup machinery (case-insensitive listing of a judged candidate's parent; the match is judged)
+latexml_core/src/util/pathname.rs:1:let meta = fs::metadata(dir).ok()?;  # row 5: the lookup machinery (case-insensitive listing of a judged candidate's parent; the match is judged)
+latexml_core/src/util/pathname.rs:1:let rd = fs::read_dir(dir).ok()?;  # row 5: the lookup machinery (case-insensitive listing of a judged candidate's parent; the match is judged)
+latexml_core/src/util/pathname.rs:1:match (std::fs::canonicalize(path), std::fs::canonicalize(dir)) {  # row 5: the lookup machinery (case-insensitive listing of a judged candidate's parent; the match is judged)
+latexml_core/src/util/pathname.rs:1:pub fn is_readable_file(path: &str) -> bool { std::fs::metadata(path).is_ok_and(|m| !m.is_dir()) }  # row 4: pathname::find opens only candidates read_allowed admits
+latexml_core/src/util/pathname/confinement.rs:1:if entry.is_empty() || !Path::new(entry).is_absolute() || !Path::new(entry).is_dir() {  # the judge itself (row 0): link and root tests of a name it judges; refused_exists learns only a file or none
+latexml_core/src/util/pathname/confinement.rs:1:let is_link = std::fs::symlink_metadata(path).is_ok_and(|meta| meta.file_type().is_symlink());  # the judge itself (row 0): link and root tests of a name it judges; refused_exists learns only a file or none
+latexml_core/src/util/pathname/confinement.rs:1:path.is_file()  # the judge itself (row 0): link and root tests of a name it judges; refused_exists learns only a file or none
+latexml_core/src/util/private_files.rs:1:.and_then(|parent| std::fs::metadata(parent).ok())  # own behalf: the permissions of its own temp and cache directories
+latexml_core/src/util/private_files.rs:1:std::fs::metadata(&dir).unwrap().permissions().mode() & 0o777 & 0o022,  # own behalf: the permissions of its own temp and cache directories
+latexml_core/src/util/private_files.rs:1:std::fs::symlink_metadata(dir).map_err(|e| format!("cannot read {}: {e}", dir.display()))?;  # own behalf: the permissions of its own temp and cache directories
+latexml_core/src/util/private_files.rs:1:std::fs::symlink_metadata(path).is_ok_and(|meta| {  # own behalf: the permissions of its own temp and cache directories
+latexml_core/src/watchdog.rs:1:let _ = if path.is_dir() {  # own behalf: process memory (/proc, cgroup) and removing its own temp directories
+latexml_core/src/watchdog.rs:1:let meminfo = std::fs::read_to_string("/proc/meminfo").ok()?;  # own behalf: process memory (/proc, cgroup) and removing its own temp directories
+latexml_core/src/watchdog.rs:1:let v1 = || std::fs::read_to_string("/sys/fs/cgroup/memory/memory.limit_in_bytes").ok();  # own behalf: process memory (/proc, cgroup) and removing its own temp directories
+latexml_core/src/watchdog.rs:1:let v2 = std::fs::read_to_string("/sys/fs/cgroup/memory.max").ok();  # own behalf: process memory (/proc, cgroup) and removing its own temp directories
+latexml_core/src/watchdog.rs:2:let status = std::fs::read_to_string("/proc/self/status").ok()?;  # own behalf: process memory (/proc, cgroup) and removing its own temp directories
+latexml_engine/src/amstex.rs:1:let Ok(bytes) = std::fs::read(path) else {  # row 9: find_file's judged answer
+latexml_engine/src/amstex.rs:1:let bytes = std::fs::read(path).ok()?;  # row 9: find_file's judged answer
+latexml_engine/src/base_utilities/defs/author_macros/ijcai.rs:1:let text = mouth::decode_input_bytes(&std::fs::read(&path).ok()?);  # row 9: find_file's judged answer
+latexml_engine/src/base_utilities/frontmatter/title_page_check.rs:1:&& path.is_file()  # row 9: raw_read_paths (files already read, find_file-judged) and SOURCEDIRECTORY containment
+latexml_engine/src/base_utilities/frontmatter/title_page_check.rs:1:.then(|| std::fs::canonicalize(&source_directory).ok())  # row 9: raw_read_paths (files already read, find_file-judged) and SOURCEDIRECTORY containment
+latexml_engine/src/base_utilities/frontmatter/title_page_check.rs:1:let bytes = std::fs::read(path).ok()?;  # row 9: raw_read_paths (files already read, find_file-judged) and SOURCEDIRECTORY containment
+latexml_engine/src/base_utilities/frontmatter/title_page_check.rs:1:std::fs::canonicalize(file).is_ok_and(|path| path.starts_with(directory))  # row 9: raw_read_paths (files already read, find_file-judged) and SOURCEDIRECTORY containment
+latexml_engine/src/bibtex.rs:1:let bytes = std::fs::read(path).ok()?;  # row 9: find_file's judged answer (.bst)
+latexml_engine/src/dump_paths.rs:1:let Ok(entries) = std::fs::read_dir(dir) else {  # own behalf: the engine dumps (LATEXML_DUMP_DIR, the dump cache)
+latexml_engine/src/dump_paths.rs:1:let Ok(file) = std::fs::File::open(path) else {  # own behalf: the engine dumps (LATEXML_DUMP_DIR, the dump cache)
+latexml_engine/src/dump_paths.rs:1:let data = std::fs::read(path).ok()?;  # own behalf: the engine dumps (LATEXML_DUMP_DIR, the dump cache)
+latexml_engine/src/embedded_dumps.rs:1:if let Ok(disk_text) = std::fs::read_to_string(&cache_path)  # own behalf: the engine dump cache
+latexml_engine/src/latex.rs:1:&& Path::new(p).is_file()  # own behalf: the LaTeX dump
+latexml_engine/src/latex.rs:1:dev.is_dir() && crate::dump_paths::resolve_versioned_in_dir(dev, "latex", prefer).is_some()  # own behalf: the LaTeX dump
+latexml_engine/src/latex_constructs_rust_only.rs:1:.is_some_and(|path| vfs_exists(&path) || std::path::Path::new(&path).is_file())  # row 9: find_file's judged answer (filecontents target test)
+latexml_engine/src/lua_bridge.rs:1:if !source_dir.is_empty() && std::path::Path::new(&source_dir).is_dir() {  # own behalf: the Lua prelude file it writes in its own temp directory; the source directory test (row 23)
+latexml_engine/src/lua_bridge.rs:1:if !std::path::Path::new(&source_dir).is_dir()  # own behalf: the Lua prelude file it writes in its own temp directory; the source directory test (row 23)
+latexml_engine/src/lua_bridge.rs:1:if is_ours(&shared) && std::fs::read(&shared).is_ok_and(|bytes| bytes == LUA_PRELUDE.as_bytes()) {  # own behalf: the Lua prelude file it writes in its own temp directory; the source directory test (row 23)
+latexml_engine/src/lua_bridge.rs:1:let mut options = std::fs::OpenOptions::new();  # own behalf: the Lua prelude file it writes in its own temp directory; the source directory test (row 23)
+latexml_engine/src/lua_bridge.rs:1:meta.is_file() && same_owner  # own behalf: the Lua prelude file it writes in its own temp directory; the source directory test (row 23)
+latexml_engine/src/lua_bridge.rs:1:std::fs::symlink_metadata(&own).ok()?.uid()  # own behalf: the Lua prelude file it writes in its own temp directory; the source directory test (row 23)
+latexml_engine/src/lua_bridge.rs:1:std::fs::symlink_metadata(path).is_ok_and(|meta| {  # own behalf: the Lua prelude file it writes in its own temp directory; the source directory test (row 23)
+latexml_engine/src/pdftex.rs:1:.and_then(|p| std::fs::metadata(&p).ok())  # row 9: find_file's judged answer (\pdffilesize, \pdfmdfivesum, \pdfximage)
+latexml_engine/src/pdftex.rs:1:match find_file(&text, None).and_then(|p| std::fs::read(&p).ok()) {  # row 9: find_file's judged answer (\pdffilesize, \pdfmdfivesum, \pdfximage)
+latexml_engine/src/pdftex.rs:1:match std::fs::metadata(&path) {  # row 9: find_file's judged answer (\pdffilesize, \pdfmdfivesum, \pdfximage)
+latexml_engine/src/pdftex.rs:1:|| std::fs::File::open(path)  # row 9: find_file's judged answer (\pdffilesize, \pdfmdfivesum, \pdfximage)
+latexml_engine/src/plain_dump.rs:1:if dev.is_dir()  # own behalf: the plain dump
+latexml_engine/src/plain_dump.rs:1:if pb.is_file() && crate::dump_paths::dump_file_matches_tree(&pb, "plain") {  # own behalf: the plain dump
+latexml_engine/src/plain_dump.rs:1:match std::fs::read_to_string(&path) {  # own behalf: the plain dump
+latexml_engine/src/pre_bibtex.rs:1:let bytes = std::fs::read(path).ok()?;  # row 9: find_file's judged answer (.bib, .bst)
+latexml_engine/src/pre_bibtex.rs:1:let content = latexml_core::mouth::decode_input_bytes(&std::fs::read(path)?);  # row 9: find_file's judged answer (.bib, .bst)
+latexml_engine/src/tex_file_io.rs:1:None if std::path::Path::new(&path).is_file() => None,  # row 9: find_file's judged answer (\openin), opened by a judged Mouth
+latexml_oxide/bin/ab_audit/report.rs:*:*  # the ab_audit binary (an A/B comparator of two builds' outputs), never a conversion
+latexml_oxide/bin/ab_audit/runner.rs:*:*  # the ab_audit binary (an A/B comparator of two builds' outputs), never a conversion
+latexml_oxide/bin/ab_audit/tree.rs:*:*  # the ab_audit binary (an A/B comparator of two builds' outputs), never a conversion
+latexml_oxide/bin/cortex_worker.rs:1:&fs::read_to_string("/proc/self/limits").ok()?,  # own behalf: the process's own limits (/proc/self)
+latexml_oxide/bin/cortex_worker.rs:1:&fs::read_to_string("/proc/self/status").ok()?,  # own behalf: the process's own memory status (/proc/self)
+latexml_oxide/bin/cortex_worker.rs:1:File::open(&result_path)?.read_to_end(&mut result_data)?;  # own behalf: the job's result archive the worker wrote
+latexml_oxide/bin/cortex_worker.rs:1:fs::read(f).ok().is_some_and(|raw| {  # row 34: main-file detection, confined: only files that open inside the unpacked tree (opens_inside; collect_tex_files, readme_text, entry_in, the `.bbl` test)
+latexml_oxide/bin/cortex_worker.rs:1:fs::read_to_string("/proc/self/status")  # own behalf: the process's own memory status (/proc/self)
+latexml_oxide/bin/cortex_worker.rs:1:fs::{self, File},  # an import of std::fs itself (its reads are listed by line)
+latexml_oxide/bin/cortex_worker.rs:1:if !tex_file.exists() {  # row 34: main-file detection, confined: only files that open inside the unpacked tree (opens_inside; collect_tex_files, readme_text, entry_in, the `.bbl` test)
+latexml_oxide/bin/cortex_worker.rs:1:if entry.file_type().is_ok_and(|kind| kind.is_dir()) {  # row 34: main-file detection, confined: only files that open inside the unpacked tree (opens_inside; collect_tex_files, readme_text, entry_in, the `.bbl` test)
+latexml_oxide/bin/cortex_worker.rs:1:if let Ok(entries) = fs::read_dir(dir) {  # row 34: main-file detection, confined: only files that open inside the unpacked tree (opens_inside; collect_tex_files, readme_text, entry_in, the `.bbl` test)
+latexml_oxide/bin/cortex_worker.rs:1:if let Ok(mut f) = File::open(path) {  # row 34: main-file detection, confined: only files that open inside the unpacked tree (opens_inside; collect_tex_files, readme_text, entry_in, the `.bbl` test)
+latexml_oxide/bin/cortex_worker.rs:1:let Ok(raw) = fs::read(tex_file) else {  # row 34: main-file detection, confined: only files that open inside the unpacked tree (opens_inside; collect_tex_files, readme_text, entry_in, the `.bbl` test)
+latexml_oxide/bin/cortex_worker.rs:1:let file = File::open(&output_path)?;  # own behalf: the job's output archive the worker wrote (unique_output_path)
+latexml_oxide/bin/cortex_worker.rs:1:} else if path.is_dir() {  # row 34: main-file detection, confined: only files that open inside the unpacked tree (opens_inside; collect_tex_files, readme_text, entry_in, the `.bbl` test)
+latexml_oxide/bin/cortex_worker.rs:3:let file = File::open(archive_path)?;  # own behalf: the job's input archive the dispatcher sent (unpacked by unpack_zip/unpack_tar, no link out)
+latexml_oxide/bin/cortex_worker/exit_report.rs:*:*  # own behalf: the worker's exit reports and their lock in its own harness directory; no document names a path here
+latexml_oxide/bin/genschema_oxide.rs:*:*  # the schema documentation generator, never a conversion
+latexml_oxide/bin/latexml_oxide.rs:1:&& Path::new(lp).is_file()  # own behalf: the operator's --log file (kept or replaced)
+latexml_oxide/bin/latexml_oxide.rs:1:.filter(|lp| !(is_archive_out && Path::new(lp).is_file()));  # own behalf: the operator's --log file (kept or replaced)
+latexml_oxide/bin/latexml_oxide.rs:1:if !is_archive_mode && !is_directory_mode && Path::new(&source).is_file() {  # own behalf: the operator's input file, as named on the command line
+latexml_oxide/bin/latexml_oxide.rs:1:if Path::new(&source).is_file() && latexml::main_tex::is_pdf_magic(Path::new(&source)) {  # own behalf: the operator's input file, as named on the command line (its first five bytes)
+latexml_oxide/bin/latexml_oxide.rs:1:if let Ok(mut fh) = std::fs::OpenOptions::new()  # own behalf: the operator's LATEXML_TELEMETRY_OUT file, appended to
+latexml_oxide/bin/latexml_oxide.rs:1:std::fs::read_to_string("/etc/hostname").map(|s| s.trim().to_string())  # own behalf: the host name for telemetry
+latexml_oxide/bin/latexml_oxide.rs:1:std::fs::read_to_string("/proc/self/status")  # own behalf: the process's own memory status (/proc/self)
+latexml_oxide/bin/latexml_oxide.rs:1:std::fs::read_to_string(&source_for_post)?  # own behalf: the operator's --whatsin=xml input file, as named on the command line
+latexml_oxide/bin/latexml_oxide.rs:3:let file = File::open(archive_path)?;  # own behalf: the operator's input archive (unpacked by unpack_zip/unpack_tar, no link out)
+latexml_oxide/src/bib_session.rs:1:RawBibSource::Path(path) => match std::fs::read(path) {  # row 28: a .bib path the bibliography lookup returned (requested_as + pathname::find)
+latexml_oxide/src/converter.rs:1:&& std::fs::metadata(candidate).is_ok_and(|m| m.is_file() && m.len() <= MAX_SOURCE_BYTES)  # row 35: the compile-route and figure pre-scan, read_allowed on the name opened (read_source_file, is_file)
+latexml_oxide/src/converter.rs:1:.and_then(|candidate| std::fs::read(candidate).ok())  # row 35: the compile-route and figure pre-scan, read_allowed on the name opened (read_source_file, is_file)
+latexml_oxide/src/converter.rs:1:pathname::read_allowed(&path.to_string_lossy()) && path.is_file()  # row 35: the compile-route and figure pre-scan, read_allowed on the name opened (read_source_file, is_file)
+latexml_oxide/src/core_interface.rs:1:arena::with(f, |f| std::fs::metadata(f).map(|m| m.len()).unwrap_or(0))  # row 9: the sizes of files already opened (opened sources)
+latexml_oxide/src/core_interface.rs:1:if entry.file_type().is_ok_and(|t| t.is_dir()) {  # own behalf: the source tree inventory by name (source_figures_are_postscript_only; links not followed, no bytes read)
+latexml_oxide/src/core_interface.rs:1:if path.exists() {  # own behalf: the engine dump
+latexml_oxide/src/core_interface.rs:1:let Ok(entries) = std::fs::read_dir(&path) else {  # own behalf: the source tree inventory by name (source_figures_are_postscript_only; links not followed, no bytes read)
+latexml_oxide/src/core_interface.rs:1:let content = match std::fs::read_to_string(path) {  # row 38: load_latexml_file, whose one caller judges the name
+latexml_oxide/src/core_interface.rs:1:} else if Path::new(&latexml_path).exists() {  # row 38: the .latexml rules file, read_allowed then exists (load_source_latexml_rules)
+latexml_oxide/src/format_dumps.rs:*:*  # own behalf: the format dumps and their cache (--init, XDG_CACHE_HOME, the embedded dumps); reached from a conversion through converter.rs ensure_format_dumps, with no name a document gives
+latexml_oxide/src/lsp_server/diagnostics.rs:*:*  # own behalf: the language server's workspace (an editor's own files; it never confines, document.rs confinement: None)
+latexml_oxide/src/lsp_server/document.rs:*:*  # own behalf: the language server's workspace (an editor's own files; it never confines, document.rs confinement: None)
+latexml_oxide/src/lsp_server/generic.rs:*:*  # own behalf: the language server's workspace (an editor's own files; it never confines, document.rs confinement: None)
+latexml_oxide/src/lsp_server/overlay.rs:*:*  # own behalf: the language server's workspace (an editor's own files; it never confines, document.rs confinement: None)
+latexml_oxide/src/lsp_server/project.rs:*:*  # own behalf: the language server's workspace (an editor's own files; it never confines, document.rs confinement: None)
+latexml_oxide/src/lsp_server/unix.rs:*:*  # own behalf: the language server's workspace (an editor's own files; it never confines, document.rs confinement: None)
+latexml_oxide/src/main_tex.rs:1:.then(|| std::fs::read_to_string(&path).ok())  # row 34: main-file detection; confined, only files that open inside the source folder (opens_in/opens_inside: collect_tex_files, readme_text, has_bbl, entry_in); unconfined, a link is followed as Perl's detection does
+latexml_oxide/src/main_tex.rs:1:bbl.exists()  # row 34: main-file detection, unconfined only (a confined detection asks opens_inside, has_bbl); unconfined, a link is followed as Perl's detection does
+latexml_oxide/src/main_tex.rs:1:if !climbs && !path.is_file() {  # row 34: main-file detection; entry_in stats the 00README entry it names (a link followed) before opens_inside judges it, so a confined detection learns only whether that entry exists (the refused_exists design); unconfined, a link is followed as Perl's detection does
+latexml_oxide/src/main_tex.rs:1:if !tex_file.exists() {  # row 34: main-file detection; confined, only files that open inside the source folder (opens_in/opens_inside: collect_tex_files, readme_text, has_bbl, entry_in); unconfined, a link is followed as Perl's detection does
+latexml_oxide/src/main_tex.rs:1:if entry.file_type().is_ok_and(|kind| kind.is_dir()) {  # row 34: main-file detection; confined, only files that open inside the source folder (opens_in/opens_inside: collect_tex_files, readme_text, has_bbl, entry_in); unconfined, a link is followed as Perl's detection does
+latexml_oxide/src/main_tex.rs:1:if let Ok(entries) = std::fs::read_dir(dir) {  # row 34: main-file detection; confined, only files that open inside the source folder (opens_in/opens_inside: collect_tex_files, readme_text, has_bbl, entry_in); unconfined, a link is followed as Perl's detection does
+latexml_oxide/src/main_tex.rs:1:if let Ok(mut f) = std::fs::File::open(path) {  # row 34: main-file detection; confined, only files that open inside the source folder (opens_in/opens_inside: collect_tex_files, readme_text, has_bbl, entry_in); unconfined, a link is followed as Perl's detection does
+latexml_oxide/src/main_tex.rs:1:let Ok(raw) = std::fs::read(tex_file) else {  # row 34: main-file detection; confined, only files that open inside the source folder (opens_in/opens_inside: collect_tex_files, readme_text, has_bbl, entry_in); unconfined, a link is followed as Perl's detection does
+latexml_oxide/src/main_tex.rs:1:let raw = std::fs::read(path).ok()?;  # row 34: main-file detection; confined, only files that open inside the source folder (opens_in/opens_inside: collect_tex_files, readme_text, has_bbl, entry_in); unconfined, a link is followed as Perl's detection does
+latexml_oxide/src/main_tex.rs:1:} else if path.is_dir() {  # row 34: main-file detection; confined, only files that open inside the source folder (opens_in/opens_inside: collect_tex_files, readme_text, has_bbl, entry_in); unconfined, a link is followed as Perl's detection does
+latexml_oxide/src/main_tex.rs:3:let Ok(raw) = std::fs::read(path) else {  # row 34: main-file detection; confined, only files that open inside the source folder (opens_in/opens_inside: collect_tex_files, readme_text, has_bbl, entry_in); unconfined, a link is followed as Perl's detection does
+latexml_oxide/src/post.rs:1:let file_len = |path: &str| std::fs::metadata(path).map(|m| m.len()).ok();  # own behalf: the staged pages in the page-spill directory
+latexml_oxide/src/post.rs:1:let len = std::fs::metadata(&staged.path).map_or(0, |m| m.len());  # own behalf: the staged pages in the page-spill directory
+latexml_oxide/src/post.rs:1:let page_spill = match staging_dir_of(destination).filter(|p| p.is_dir()) {  # own behalf: the staged pages in the page-spill directory
+latexml_oxide/src/post.rs:1:match std::fs::read_to_string(&staged.path) {  # own behalf: the staged pages in the page-spill directory
+latexml_oxide/src/render_workers.rs:1:let db_bytes = std::fs::metadata(&dbfile).map(|m| m.len()).unwrap_or(0);  # own behalf: the render manifest, database and pages in the page-spill directory
+latexml_oxide/src/render_workers.rs:1:let main_output = first_destination.and_then(|d| std::fs::read_to_string(&d).ok());  # own behalf: the render manifest, database and pages in the page-spill directory
+latexml_oxide/src/render_workers.rs:1:let manifest: RenderManifest = match std::fs::read_to_string(manifest_path)  # own behalf: the render manifest, database and pages in the page-spill directory
+latexml_oxide/src/source_date.rs:1:if entry.is_file() && entry.name().is_ok_and(|name| counts(&name)) {  # own behalf: the input the operator named (archive headers, the main file's or the folder's own .tex entries, links not followed)
+latexml_oxide/src/source_date.rs:1:if kind.is_dir() {  # own behalf: the input the operator named (archive headers, the main file's or the folder's own .tex entries, links not followed)
+latexml_oxide/src/source_date.rs:1:let Ok(entries) = std::fs::read_dir(dir) else {  # own behalf: the input the operator named (archive headers, the main file's or the folder's own .tex entries, links not followed)
+latexml_oxide/src/source_date.rs:1:let is_file = header.entry_type().is_file();  # own behalf: the input the operator named (archive headers, the main file's or the folder's own .tex entries, links not followed)
+latexml_oxide/src/source_date.rs:1:let modified = path.metadata().ok()?.modified().ok()?;  # own behalf: the input the operator named (archive headers, the main file's or the folder's own .tex entries, links not followed)
+latexml_oxide/src/source_date.rs:1:let mut zip = zip::ZipArchive::new(File::open(archive).ok()?).ok()?;  # own behalf: the input the operator named (archive headers, the main file's or the folder's own .tex entries, links not followed)
+latexml_oxide/src/source_date.rs:1:tar::Archive::new(flate2::read::GzDecoder::new(File::open(archive).ok()?)),  # own behalf: the input the operator named (archive headers, the main file's or the folder's own .tex entries, links not followed)
+latexml_oxide/src/source_date.rs:1:tar_newest(tar::Archive::new(File::open(archive).ok()?), &counts)  # own behalf: the input the operator named (archive headers, the main file's or the folder's own .tex entries, links not followed)
+latexml_oxide/src/source_date.rs:1:} else if kind.is_file() && is_tex_source(&entry.file_name().to_string_lossy()) {  # own behalf: the input the operator named (archive headers, the main file's or the folder's own .tex entries, links not followed)
+latexml_oxide/src/streaming_restart.rs:1:.find(|p| latexml_core::util::pathname::read_allowed(&p.to_string_lossy()) && p.is_file())  # row 19: the main source (the input) and judged candidates (read_allowed and is_file, kpathsea)
+latexml_oxide/src/streaming_restart.rs:1:Ok(t) if t.is_dir() => stack.push(entry.path()),  # row 19: the main source (the input) and judged candidates (read_allowed and is_file, kpathsea)
+latexml_oxide/src/streaming_restart.rs:1:Ok(t) if t.is_file() => {  # row 19: the main source (the input) and judged candidates (read_allowed and is_file, kpathsea)
+latexml_oxide/src/streaming_restart.rs:1:if File::open(&path)  # row 19: the main source (the input) and judged candidates (read_allowed and is_file, kpathsea)
+latexml_oxide/src/streaming_restart.rs:1:if File::open(source)  # row 19: the main source (the input) and judged candidates (read_allowed and is_file, kpathsea)
+latexml_oxide/src/streaming_restart.rs:1:let Ok(entries) = std::fs::read_dir(&d) else {  # row 19: the main source (the input) and judged candidates (read_allowed and is_file, kpathsea)
+latexml_oxide/src/streaming_restart.rs:1:let own = std::fs::metadata(source).map(|m| m.len()).unwrap_or(0);  # row 19: the main source (the input) and judged candidates (read_allowed and is_file, kpathsea)
+latexml_oxide/src/streaming_restart.rs:1:total = total.saturating_add(entry.metadata().map(|m| m.len()).unwrap_or(0));  # row 19: the main source (the input) and judged candidates (read_allowed and is_file, kpathsea)
+latexml_oxide/src/streaming_restart.rs:1:total = total.saturating_add(std::fs::metadata(&found).map(|m| m.len()).unwrap_or(0));  # row 19: the main source (the input) and judged candidates (read_allowed and is_file, kpathsea)
+latexml_oxide/src/util.rs:1:Ok(meta) if meta.file_type().is_symlink() => match current.canonicalize() {  # own behalf: destination and staging checks of the output side
+latexml_oxide/src/util.rs:1:if entry.is_dir() {  # own behalf: destination and staging checks of the output side
+latexml_oxide/src/util.rs:1:if ft.is_dir() {  # own behalf: destination and staging checks of the output side
+latexml_oxide/src/util.rs:1:if let Ok(real_parent) = parent_dir.canonicalize()  # own behalf: destination and staging checks of the output side
+latexml_oxide/src/util.rs:1:let Ok(entries) = std::fs::read_dir(dir) else {  # own behalf: destination and staging checks of the output side
+latexml_oxide/src/util.rs:1:let Ok(mut current) = parent.canonicalize() else {  # own behalf: destination and staging checks of the output side
+latexml_oxide/src/util.rs:1:match std::fs::symlink_metadata(&current) {  # own behalf: destination and staging checks of the output side
+latexml_oxide/src/util.rs:1:} else if ft.is_file() {  # own behalf: destination and staging checks of the output side
+latexml_oxide/src/util.rs:2:let root = dest.canonicalize()?;  # own behalf: destination and staging checks of the output side
+latexml_oxide/src/util.rs:4:if let Ok(meta) = std::fs::symlink_metadata(path) {  # own behalf: destination and staging checks of the output side
+latexml_oxide/src/util/test.rs:*:*  # test-utils only: the generated test harness, never a conversion of the binaries
+latexml_oxide/src/util/test/requirements.rs:*:*  # test-utils only: test requirement probes
+latexml_package/src/package/aastex_cls.rs:1:.and_then(|path| std::fs::read(path).ok())  # row 9: find_file's judged answer
+latexml_package/src/package/amsrefs_sty.rs:1:.and_then(|path| std::fs::read(path).ok())  # row 9: find_file's judged answer
+latexml_package/src/package/datatool_sty.rs:1:let Ok(text) = std::fs::read_to_string(&path) else {  # row 9: find_file's judged answer
+latexml_package/src/package/fontspec_sty.rs:1:if let Ok(text) = std::fs::read_to_string(format!("{dist}/ls-R")) {  # own behalf: fontspec's $TEXMFDIST/ls-R index of the installation
+latexml_package/src/package/latex_lab_testphase_block_sty.rs:1:.and_then(|path| std::fs::read_to_string(path).ok())  # row 9: find_file's judged answer
+latexml_package/src/package/listings_sty.rs:1:match std::fs::read(&path) {  # row 9: find_file's judged answer
+latexml_package/src/package/mathenv_sty.rs:1:.and_then(|p| std::fs::read_to_string(&p).ok())  # row 9: find_file's judged answer
+latexml_package/src/package/pdfpages_sty.rs:1:(pathname::read_allowed(&path.to_string_lossy()) && path.is_file()).then_some(path)  # row 17: read_allowed on the joined name, then is_file
+latexml_package/src/package/psfrag_sty.rs:1:let content = eps.unwrap_or_else(|file| std::fs::read(file).unwrap_or_default());  # row 16: read_allowed on the joined name before it opens
+latexml_package/src/package/psfrag_sty.rs:1:std::fs::File::open(path).and_then(|mut f| std::io::Read::read(&mut f, &mut header));  # row 16: read_allowed on the joined name before it opens
+latexml_package/src/shipped_class.rs:1:std::fs::read(path)  # row 9: find_file's judged answer
+latexml_post/src/build_rerun.rs:1:.chain(existing.iter().copied().filter(|p| p.exists()))  # own behalf: the outputs of the previous build in the destination
+latexml_post/src/document.rs:1:.parse_file_with_options(path, huge_parse_options())  # PostDocument::new_from_file: post's input (the core XML the engine wrote, its split pages) or a .bib.xml make_bibliography takes from find_file's judged answer (row 9)
+latexml_post/src/graphics.rs:1:&& std::fs::metadata(&tmp_actual).is_ok_and(|md| md.len() <= Self::MAX_SVG_OUTPUT_BYTES);  # own behalf: a converter's output in its own staging file
+latexml_post/src/graphics.rs:1:&& tmp_pdf.exists();  # own behalf: a converter's output in its own staging file
+latexml_post/src/graphics.rs:1:for entry in std::fs::read_dir(parent).ok()? {  # row 26: casefold_resolve lists the parent of a judged name; the match is judged before it is returned
+latexml_post/src/graphics.rs:1:if !(status.success() && Path::new(dest).exists()) {  # own behalf: a converter's output in the destination or its own staging file
+latexml_post/src/graphics.rs:1:if !ran || !tmp.exists() || staged.install(Path::new(dest)).is_err() {  # own behalf: a converter's output in its own staging file
+latexml_post/src/graphics.rs:1:if name.eq_ignore_ascii_case(want) && entry.path().is_file() {  # row 26: casefold_resolve, the match judged before it is returned
+latexml_post/src/graphics.rs:1:if p.exists() {  # row 26: casefold_resolve, the name judged (read_allowed) first
+latexml_post/src/graphics.rs:1:latexml_core::util::pathname::read_allowed(path) && Path::new(path).exists()  # rows 24-25: readable = read_allowed && exists, the same string
+latexml_post/src/graphics.rs:1:let Ok(file) = std::fs::File::open(source) else {  # rows 24-26: the source find_graphic_file judged
+latexml_post/src/graphics.rs:1:let bytes = match std::fs::read(&stage) {  # own behalf: a converter's output in the destination or its own staging file
+latexml_post/src/graphics.rs:1:let len = match std::fs::metadata(source) {  # rows 24-26: the source find_graphic_file judged
+latexml_post/src/graphics.rs:1:let present = |part: &str| std::fs::symlink_metadata(file(part)).is_ok();  # own behalf: holds_output/vouch, a destination file the cache names (digest equality only)
+latexml_post/src/graphics.rs:1:let size = imagesize::blob_size(&base64_prefix(data, limit)).ok()?;  # not a file read: the size of in-memory image bytes
+latexml_post/src/graphics.rs:1:match imagesize::size(path) {  # rows 24-26: the source find_graphic_file judged (read_source_dimensions), or own behalf: a converter's output in the destination or its own staging file
+latexml_post/src/graphics.rs:1:match std::fs::copy(source, &stage)  # rows 24-26: the source find_graphic_file judged
+latexml_post/src/graphics.rs:1:match std::fs::metadata(&abs).map(|meta| meta.is_file()) {  # own behalf: holds_output/vouch, a destination file the cache names (digest equality only)
+latexml_post/src/graphics.rs:1:return match std::fs::metadata(source) {  # rows 24-26: the source find_graphic_file judged
+latexml_post/src/graphics.rs:1:std::fs::metadata(dest)  # own behalf: a converter's output in the destination or its own staging file
+latexml_post/src/graphics.rs:1:std::fs::metadata(path)  # own behalf: a converter's output in the destination or its own staging file
+latexml_post/src/graphics.rs:2:&& tmp.exists();  # own behalf: a converter's output in its own staging file
+latexml_post/src/graphics.rs:2:&& tmp_png.exists();  # own behalf: a converter's output in its own staging file
+latexml_post/src/graphics_cache.rs:1:.metadata()  # own behalf: the graphics cache (XDG_CACHE_HOME) and the source file it hashes, judged at rows 24-26
+latexml_post/src/graphics_cache.rs:1:cached.exists().then_some(cached)  # own behalf: the graphics cache (XDG_CACHE_HOME) and the source file it hashes, judged at rows 24-26
+latexml_post/src/graphics_cache.rs:1:cached.is_file().then_some(0)  # own behalf: the graphics cache (XDG_CACHE_HOME) and the source file it hashes, judged at rows 24-26
+latexml_post/src/graphics_cache.rs:1:if !cached.exists() {  # own behalf: the graphics cache (XDG_CACHE_HOME) and the source file it hashes, judged at rows 24-26
+latexml_post/src/graphics_cache.rs:1:if !meta.is_dir() {  # own behalf: the graphics cache (XDG_CACHE_HOME) and the source file it hashes, judged at rows 24-26
+latexml_post/src/graphics_cache.rs:1:if cached.exists() {  # own behalf: the graphics cache (XDG_CACHE_HOME) and the source file it hashes, judged at rows 24-26
+latexml_post/src/graphics_cache.rs:1:if cached.is_file() {  # own behalf: the graphics cache (XDG_CACHE_HOME) and the source file it hashes, judged at rows 24-26
+latexml_post/src/graphics_cache.rs:1:let Ok(entry_iter) = fs::read_dir(&path) else {  # own behalf: the graphics cache (XDG_CACHE_HOME) and the source file it hashes, judged at rows 24-26
+latexml_post/src/graphics_cache.rs:1:let Ok(meta) = entry.metadata() else { continue };  # own behalf: the graphics cache (XDG_CACHE_HOME) and the source file it hashes, judged at rows 24-26
+latexml_post/src/graphics_cache.rs:1:let Ok(meta) = shard.metadata() else { continue };  # own behalf: the graphics cache (XDG_CACHE_HOME) and the source file it hashes, judged at rows 24-26
+latexml_post/src/graphics_cache.rs:1:let Ok(shard_iter) = fs::read_dir(root) else {  # own behalf: the graphics cache (XDG_CACHE_HOME) and the source file it hashes, judged at rows 24-26
+latexml_post/src/graphics_cache.rs:1:let f = fs::File::options().write(true).open(p)?;  # own behalf: the graphics cache (XDG_CACHE_HOME), an entry's time touched
+latexml_post/src/graphics_cache.rs:1:let mut file = fs::File::open(source_path).ok()?;  # own behalf: the graphics cache (XDG_CACHE_HOME) and the source file it hashes, judged at rows 24-26
+latexml_post/src/graphics_cache.rs:1:let raw = fs::read_to_string(sidecar).ok()?;  # own behalf: the graphics cache (XDG_CACHE_HOME) and the source file it hashes, judged at rows 24-26
+latexml_post/src/graphics_cache.rs:1:return Some(fs::metadata(cached).map_or(0, |meta| meta.len()));  # own behalf: the graphics cache (XDG_CACHE_HOME) and the source file it hashes, judged at rows 24-26
+latexml_post/src/graphics_cache.rs:2:let file = fs::File::options()  # own behalf: the graphics cache (XDG_CACHE_HOME), an entry written or its lock
+latexml_post/src/make_bibliography.rs:1:.and_then(|path| std::fs::read(path).ok())  # row 29: pathname::find / kpathsea judged .bst
+latexml_post/src/manifest/epub.rs:1:if content_path.is_file() {  # own behalf: the EPUB it assembles in the destination
+latexml_post/src/manifest/epub.rs:1:if path.is_dir() {  # own behalf: the EPUB it assembles in the destination
+latexml_post/src/manifest/epub.rs:1:let Ok(doc) = libxml::parser::Parser::default().parse_file(&path.to_string_lossy()) else {  # own behalf: the EPUB it assembles in the destination
+latexml_post/src/manifest/epub.rs:1:let Ok(entries) = fs::read_dir(dir) else {  # own behalf: the EPUB it assembles in the destination
+latexml_post/src/manifest/epub.rs:1:} else if path.is_file() {  # own behalf: the EPUB it assembles in the destination
+latexml_post/src/object_db.rs:1:if options.clean && dbfile.exists() {  # own behalf: the render database in the destination
+latexml_post/src/object_db.rs:1:if path.exists() {  # own behalf: the render database in the destination
+latexml_post/src/object_db.rs:1:let mut conn = rusqlite::Connection::open(path)  # own behalf: the object database saved to the operator's --dbfile (save_as)
+latexml_post/src/object_db.rs:1:rusqlite::Connection::open(dbfile)  # own behalf: the operator's --dbfile object database
+latexml_post/src/object_db.rs:1:rusqlite::Connection::open_with_flags(dbfile, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)  # own behalf: the operator's --dbfile object database
+latexml_post/src/pack.rs:1:if dir.exists() {  # own behalf: packs the destination it wrote
+latexml_post/src/pack.rs:1:if path.is_dir() {  # own behalf: packs the destination it wrote
+latexml_post/src/pack.rs:1:io::copy(&mut File::open(dir.join(name))?, &mut zip)?;  # own behalf: packs the destination it wrote
+latexml_post/src/pack.rs:1:io::copy(&mut File::open(entry.path())?, zip)?;  # own behalf: packs the destination it wrote
+latexml_post/src/pack.rs:1:let f = File::open(&path)?;  # own behalf: packs the destination it wrote
+latexml_post/src/pack.rs:1:let mut entries: Vec<_> = std::fs::read_dir(dir)?.collect::<io::Result<_>>()?;  # own behalf: packs the destination it wrote
+latexml_post/src/pack.rs:1:} else if entry.path().is_file() && !is_excluded_archive_entry(&name) {  # own behalf: packs the destination it wrote
+latexml_post/src/pack.rs:2:for entry in std::fs::read_dir(dir)? {  # own behalf: packs the destination it wrote
+latexml_post/src/pack.rs:2:if entry.path().is_dir() {  # own behalf: packs the destination it wrote
+latexml_post/src/postscript_fonts.rs:1:&mut std::io::Read::take(std::fs::File::open(source).ok()?, HEADER_BYTES),  # own behalf: pdftex.map and its fonts via kpathsea; a figure source judged at rows 24-26
+latexml_post/src/postscript_fonts.rs:1:.and_then(|path| std::fs::read_to_string(path).ok())  # own behalf: pdftex.map and its fonts via kpathsea; a figure source judged at rows 24-26
+latexml_post/src/postscript_fonts.rs:1:let bytes = std::fs::read(source).ok()?;  # own behalf: pdftex.map and its fonts via kpathsea; a figure source judged at rows 24-26
+latexml_post/src/postscript_fonts.rs:1:prolog.push_str(&pfb_to_pfa(&std::fs::read(path).ok()?)?);  # own behalf: pdftex.map and its fonts via kpathsea; a figure source judged at rows 24-26
+latexml_post/src/sqlite_store.rs:1:Ok(kind) if !kind.is_file() => return Err("not a regular file".to_string()),  # own behalf: the render database in the destination
+latexml_post/src/sqlite_store.rs:1:if let Ok(conn) = Connection::open_with_flags(file, flags)  # own behalf: post's document cache in the destination directory (CACHE_FILE)
+latexml_post/src/sqlite_store.rs:1:let mut conn = Connection::open(file)?;  # own behalf: post's document cache in the destination directory (CACHE_FILE)
+latexml_post/src/sqlite_store.rs:1:match std::fs::symlink_metadata(file).map(|meta| meta.file_type()) {  # own behalf: the render database in the destination
+latexml_post/src/sqlite_store.rs:2:if !Path::new(&wal).exists() {  # own behalf: the render database in the destination
+latexml_post/src/stream_split.rs:1:let content = std::fs::read_to_string(file).map_err(|e| {  # own behalf: the split pages it spilled
+latexml_post/src/stream_split.rs:1:let reader = TextReader::from_file(source_path, OPTIONS)  # own behalf: the core XML the engine wrote, split as it streams
+latexml_post/src/writer.rs:1:!fs::metadata(dest).is_ok_and(|m| m.is_file() && m.len() > 0)  # own behalf: the outputs it writes into the destination
+latexml_post/src/writer.rs:1:(Ok(ma), Ok(mb)) if ma.is_file() && mb.is_file() && ma.len() == mb.len() => {  # own behalf: the outputs it writes into the destination
+latexml_post/src/writer.rs:1:fs::copy(src, alias.path())?;  # own behalf: the outputs it writes into the destination
+latexml_post/src/writer.rs:1:fs::copy(src, staged.path())?;  # own behalf: the outputs it writes into the destination
+latexml_post/src/writer.rs:1:match (fs::metadata(a), fs::metadata(b)) {  # own behalf: the outputs it writes into the destination
+latexml_post/src/writer.rs:1:match fs::OpenOptions::new()  # own behalf: the outputs it writes into the destination
+latexml_post/src/writer.rs:1:match fs::hard_link(src, &path) {  # rows 24-26: an alias of the source find_graphic_file judged, for a converter (Staged::alias)
+latexml_post/src/writer.rs:1:matches!((fs::read(a), fs::read(b)), (Ok(x), Ok(y)) if x == y)  # own behalf: the outputs it writes into the destination
+latexml_post/src/writer.rs:2:if fs::symlink_metadata(&path).is_err() {  # own behalf: the outputs it writes into the destination
+latexml_post/src/xslt.rs:1:fs::canonicalize(path)  # own behalf: the stylesheet the operator names (--stylesheet) or the embedded one
+latexml_post/src/xslt.rs:1:if !import_src.is_file() {  # row 31: an @import target resolves_inside admitted (copy_css_imports)
+latexml_post/src/xslt.rs:1:if candidate.is_file() {  # own behalf: the stylesheet the operator names (--stylesheet) or the embedded one
+latexml_post/src/xslt.rs:1:let content = match fs::read_to_string(src) {  # row 31: a resource find_resource_file judged; its imports judged by resolves_inside (copy_css_imports)
+latexml_post/src/xslt.rs:1:libxslt::parser::parse_file(path)  # own behalf: the stylesheet the operator names (--stylesheet) or the embedded one
+latexml_post/src/xslt.rs:1:return Path::new(path).is_file();  # row 30: readable = read_allowed && is_file, the same string (find_resource_file)
+latexml_post/src/xslt.rs:1:url_path(url).filter(|path| path.is_absolute() && path.is_file())  # own behalf: the stylesheet the operator names (--stylesheet) or the embedded one

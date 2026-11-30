@@ -814,7 +814,10 @@ impl State {
     let cwd = pathname::canonicalize(".")
       .map(|cwd| cwd.to_string_lossy().into_owned())
       .unwrap_or_else(|_| String::from("."));
-    let search_paths: VecDeque<String> = std::iter::once(cwd)
+    // A confined conversion never searches the working directory unless it is one of its roots.
+    let cwd = pathname::cwd_allowed().then_some(cwd);
+    let search_paths: VecDeque<String> = cwd
+      .into_iter()
       .chain(options.search_paths.into_iter().flatten())
       .map(|p| match p.strip_suffix("//") {
         Some(base) => format!("{}//", pathname::absolute(&pathname::canonical(base))),

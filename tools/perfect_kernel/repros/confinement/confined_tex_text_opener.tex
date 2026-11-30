@@ -1,0 +1,33 @@
+% mechanism: input confinement (OXIDIZED_DESIGN_DIVERGENCES #1183) judged where a file opens, whoever built its name:
+%   Mouth::open_file (every TeX text, whether a package's internal command or a macro body names it), the
+%   source's `.latexml` rules (core_interface load_source_latexml_rules), a font file whose glyph coverage
+%   \iffontchar reads (font/coverage.rs, fontspec's \lx@fontspec@usefile), the converter's figure pre-scan
+%   (figure_output_cue), and pathname::find's outside candidate when a --path directory's is missing
+% witness: synthetic
+% oracle:  pdflatex -no-shell-escape in <case>/src, without fontspec (XeTeX/LuaTeX only) and lines A and D
+%   (LaTeXML-internal commands): "B:OUT-CATCHB C:a E:OUT-SECRET PDFMODE", 0 "!" lines
+% engines: rust=GREEN perl=reads OUT (no read restriction) (2026-11-29)
+% layout:  <case>/far/{catcha.tex (OUT-CATCHA), catchb.tex (OUT-CATCHB), secret.tex (OUT-SECRET), font.tfm (a TFM
+%   covering only `0`), rules.latexml (a's role FUNCTION), fig.eps}; src/{ok.tex, logo.png}, src/lsec2.tex ->
+%   far/secret.tex, src/main.latexml -> far/rules.latexml, src/fig.eps -> far/fig.eps; opt (--path), empty;
+%   main.tex in <case>/src, \far set to <case>/far
+% expect:  --paranoid-input --path=<case>/opt: no OUT text and no role="FUNCTION" in any output; PDFMODE (the figure
+%   is no file of the source: the tree's logo.png decides, as without fig.eps); FONTYES (no coverage read); one
+%   Error:refused_file each for A, B, E and the rules file, one Warning:refused_file for the font file
+% status:  GREEN
+\documentclass{article}
+\usepackage{catchfile}
+\usepackage{graphicx}
+\usepackage{fontspec}
+\providecommand\far{../far}
+\begin{document}
+\makeatletter
+A:\lx@catchfile@input{\far/catcha.tex}
+B:\CatchFileDef{\caught}{ok.tex}{\def\CatchFile@File{\far/catchb.tex}}\caught
+C:$a$
+D:\expandafter\lx@fontspec@usefile\expandafter{\far/font.tfm}\iffontchar\font`A FONTYES\else FONTNO\fi
+E:\input{lsec2}
+\makeatother
+F:\includegraphics{fig}
+\ifnum\pdfoutput>0 PDFMODE\else DVIMODE\fi
+\end{document}

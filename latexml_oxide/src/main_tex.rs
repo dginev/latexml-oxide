@@ -31,15 +31,21 @@ use regex::Regex;
 /// `--whatsin=directory` heuristic. The returned path is rooted at
 /// `dir`. Errors carry a human-readable diagnostic on `Fatal:` failure
 /// modes (PDF mis-named as TeX, only `%auto-ignore` files, no TeX at
-/// all).
-pub fn find_main_tex(dir: &Path) -> Result<PathBuf, String> { main_tex_in(dir, true) }
+/// all). `confined` is whether the conversion will read confined (OXIDIZED_DESIGN_DIVERGENCES #1183: an archive input,
+/// `--paranoid-input`, the cortex worker): then only a file that opens inside `dir` is a candidate or a `.bbl`, and a
+/// link leading out of it counts for nothing; unconfined, a link is followed, as Perl's detection does.
+pub fn find_main_tex(dir: &Path, confined: bool) -> Result<PathBuf, String> {
+  main_tex_in(dir, true, confined)
+}
 
 /// [`find_main_tex`]; `report` warns of a `00README` entry outside `dir` ([`readme_entry`]) — the language server's
 /// detection passes false, as its warnings would only pile up unreported.
-pub fn main_tex_in(dir: &Path, report: bool) -> Result<PathBuf, String> {
+pub fn main_tex_in(dir: &Path, report: bool, confined: bool) -> Result<PathBuf, String> {
   // Phase I.1: Check 00README.json (2025 arXiv format)
   // Format: { "sources": [{"filename": "main.tex", "usage": "toplevel"}, ...] }
-  if let Some(main_path) = parse_readme_json(dir).and_then(|name| entry_in(dir, &name, report)) {
+  if let Some(main_path) =
+    parse_readme_json(dir, confined).and_then(|name| entry_in(dir, &name, report))
+  {
     return Ok(main_path);
   }
 
@@ -52,10 +58,7 @@ pub fn main_tex_in(dir: &Path, report: bool) -> Result<PathBuf, String> {
   // the names through as a Phase-I.2 filter set — safer (no
   // filesystem mutation in case the directory isn't a sandbox).
   let mut ignored_names: rustc_hash::FxHashSet<PathBuf> = rustc_hash::FxHashSet::default();
-  let readme_xxx = dir.join("00README.XXX");
-  if readme_xxx.exists()
-    && let Ok(content) = std::fs::read_to_string(&readme_xxx)
-  {
+  if let Some(content) = readme_text(dir, "00README.XXX", confined) {
     for line in content.lines() {
       let parts: Vec<&str> = line.split_whitespace().collect();
       if parts.len() < 2 {
@@ -77,7 +80,7 @@ pub fn main_tex_in(dir: &Path, report: bool) -> Result<PathBuf, String> {
 
   // Phase I.2: Heuristic detection (ported from arXiv::FileGuess via Pack.pm)
   let mut tex_files: Vec<PathBuf> = Vec::new();
-  collect_tex_files(dir, &mut tex_files, false);
+  collect_tex_files(dir, &mut tex_files, false, confined);
   if !ignored_names.is_empty() {
     tex_files.retain(|p| !ignored_names.contains(p));
   }
@@ -89,7 +92,7 @@ pub fn main_tex_in(dir: &Path, report: bool) -> Result<PathBuf, String> {
     ));
   }
   if tex_files.is_empty() {
-    collect_tex_files(dir, &mut tex_files, true);
+    collect_tex_files(dir, &mut tex_files, true, confined);
     tex_files.retain(|p| !is_pdf_magic(p));
     if !ignored_names.is_empty() {
       tex_files.retain(|p| !ignored_names.contains(p));
@@ -313,7 +316,7 @@ pub fn main_tex_in(dir: &Path, report: bool) -> Result<PathBuf, String> {
   if candidates.len() > 1 {
     let bbl_candidates: Vec<PathBuf> = candidates
       .iter()
-      .filter(|f| f.with_extension("bbl").exists())
+      .filter(|f| has_bbl(f, dir, confined))
       .cloned()
       .collect();
     if !bbl_candidates.is_empty() {
@@ -377,18 +380,19 @@ pub fn main_tex_in(dir: &Path, report: bool) -> Result<PathBuf, String> {
 /// that does not self-identify, is not auto-detected.
 ///
 /// [`submit_legacy_differences`]: https://info.arxiv.org/help/submit_legacy_differences.html
-pub fn find_top_level_texs(dir: &Path) -> Result<Vec<PathBuf>, String> {
+/// `confined` as for [`find_main_tex`].
+pub fn find_top_level_texs(dir: &Path, confined: bool) -> Result<Vec<PathBuf>, String> {
   // An explicit multi-file 00README designation wins over the heuristic.
-  let explicit = explicit_top_levels(dir);
+  let explicit = explicit_top_levels(dir, confined);
   if explicit.len() >= 2 {
     return Ok(order_main_first(explicit, dir));
   }
   // `explicit_top_levels` has warned of every `00README` entry outside `dir` already.
-  let main = main_tex_in(dir, false)?;
+  let main = main_tex_in(dir, false, confined)?;
   // The set of `.bbl`-backed top-level documents at the main's depth — arXiv's
   // multi-top-level fingerprint. Include `main` even if it ships no `.bbl`
   // (inline bibliography) so a `.bbl`-backed supplement can still attach to it.
-  let mut set = top_level_bbl_docs(dir, &main);
+  let mut set = top_level_bbl_docs(dir, &main, confined);
   if !set.contains(&main) {
     set.push(main.clone());
   }
@@ -452,17 +456,16 @@ fn entry_in(dir: &Path, name: &str, report: bool) -> Option<PathBuf> {
 /// All files a `00README.json`/`00README.XXX` explicitly marks as top-level, in
 /// listed order, restricted to those that exist (main-first ordering applied by
 /// the caller). Empty when there is no explicit designation.
-fn explicit_top_levels(dir: &Path) -> Vec<PathBuf> {
+fn explicit_top_levels(dir: &Path, confined: bool) -> Vec<PathBuf> {
   let mut out: Vec<PathBuf> = Vec::new();
-  for name in parse_readme_json_all(dir) {
+  for name in parse_readme_json_all(dir, confined) {
     if let Some(p) = readme_entry(dir, &name)
       && !out.contains(&p)
     {
       out.push(p);
     }
   }
-  let readme_xxx = dir.join("00README.XXX");
-  if let Ok(content) = std::fs::read_to_string(&readme_xxx) {
+  if let Some(content) = readme_text(dir, "00README.XXX", confined) {
     for line in content.lines() {
       let parts: Vec<&str> = line.split_whitespace().collect();
       if parts.len() >= 2
@@ -481,26 +484,26 @@ fn explicit_top_levels(dir: &Path) -> Vec<PathBuf> {
 /// class files that carry their own sibling `.bbl` (arXiv's own top-level
 /// fingerprint, which bundled templates lack), excluding `%auto-ignore` and
 /// `00README` `ignore` files. `main` itself is included when it qualifies.
-fn top_level_bbl_docs(dir: &Path, main: &Path) -> Vec<PathBuf> {
+fn top_level_bbl_docs(dir: &Path, main: &Path, confined: bool) -> Vec<PathBuf> {
   let main_depth = main.strip_prefix(dir).unwrap_or(main).components().count();
-  let ignored = readme_ignored(dir);
+  let ignored = readme_ignored(dir, confined);
   let mut tex_files: Vec<PathBuf> = Vec::new();
-  collect_tex_files(dir, &mut tex_files, false);
+  collect_tex_files(dir, &mut tex_files, false, confined);
   tex_files
     .into_iter()
     .filter(|f| f.strip_prefix(dir).unwrap_or(f).components().count() == main_depth)
     .filter(|f| !ignored.contains(f))
     .filter(|f| !has_auto_ignore(f))
-    .filter(|f| f.with_extension("bbl").exists())
+    .filter(|f| has_bbl(f, dir, confined))
     .filter(|f| file_has_documentclass(f))
     .collect()
 }
 
 /// Files a `00README.XXX` marks `ignore` (Perl `Pack.pm` `unlink`s them; we
 /// exclude by set — see `find_main_tex`).
-fn readme_ignored(dir: &Path) -> rustc_hash::FxHashSet<PathBuf> {
+fn readme_ignored(dir: &Path, confined: bool) -> rustc_hash::FxHashSet<PathBuf> {
   let mut ignored = rustc_hash::FxHashSet::default();
-  if let Ok(content) = std::fs::read_to_string(dir.join("00README.XXX")) {
+  if let Some(content) = readme_text(dir, "00README.XXX", confined) {
     for line in content.lines() {
       let parts: Vec<&str> = line.split_whitespace().collect();
       if parts.len() >= 2 && parts[1] == "ignore" {
@@ -600,9 +603,9 @@ fn first_title(path: &Path) -> Option<String> {
 /// Parse `00README.json` and return the filenames of **every** `usage ==
 /// "toplevel"` source, in document order. `parse_readme_json` returns only the
 /// first; this drives multi-top-level detection.
-fn parse_readme_json_all(dir: &Path) -> Vec<String> {
+fn parse_readme_json_all(dir: &Path, confined: bool) -> Vec<String> {
   let mut out = Vec::new();
-  let Ok(content) = std::fs::read_to_string(dir.join("00README.json")) else {
+  let Some(content) = readme_text(dir, "00README.json", confined) else {
     return out;
   };
   let Some(sources_start) = content.find("\"sources\"") else {
@@ -641,14 +644,51 @@ fn parse_readme_json_all(dir: &Path) -> Vec<String> {
 // → .tex, .txt, .ltx (case-insensitive). The `fallback` arm matches Perl
 // Pack/Dir.pm L47: `!/\./ || /\.[^.]{4,}$/` — extension-less or extension
 // ≥4 chars, used when nothing TeX-shaped surfaces in the strict pass.
-fn collect_tex_files(dir: &Path, files: &mut Vec<PathBuf>, fallback: bool) {
+/// The candidate files under `dir`; `confined`, those that open inside it: a link leading out of the source directory
+/// is no candidate, as a `00README` entry outside it is none ([`entry_in`]), so a top-level guess never reads outside.
+fn collect_tex_files(dir: &Path, files: &mut Vec<PathBuf>, fallback: bool, confined: bool) {
+  let mut found = Vec::new();
+  collect_tex_files_under(dir, &mut found, fallback);
+  files.extend(
+    found
+      .into_iter()
+      .filter(|file| opens_in(file, dir, confined)),
+  );
+}
+
+/// Whether `file` may be read for the detection: always unconfined, else when it opens inside `dir`.
+fn opens_in(file: &Path, dir: &Path, confined: bool) -> bool {
+  !confined || latexml_core::util::pathname::opens_inside(file, dir) == Some(true)
+}
+
+/// Whether `file` ships its sibling `.bbl`; `confined`, one that opens inside `dir`, so that the existence of a file
+/// outside it never picks the main file.
+fn has_bbl(file: &Path, dir: &Path, confined: bool) -> bool {
+  let bbl = file.with_extension("bbl");
+  if confined {
+    opens_in(&bbl, dir, true)
+  } else {
+    bbl.exists()
+  }
+}
+
+/// The text of the `00README` file `name` in `dir`; `confined`, only when it opens inside it (as `collect_tex_files`
+/// keeps a file).
+pub fn readme_text(dir: &Path, name: &str, confined: bool) -> Option<String> {
+  let path = dir.join(name);
+  opens_in(&path, dir, confined)
+    .then(|| std::fs::read_to_string(&path).ok())
+    .flatten()
+}
+
+fn collect_tex_files_under(dir: &Path, files: &mut Vec<PathBuf>, fallback: bool) {
   if let Ok(entries) = std::fs::read_dir(dir) {
     for entry in entries.flatten() {
       let path = entry.path();
       // Recurse into real directories only, as Perl's walk does (Util/Pack/Dir.pm:45, File::Find without `follow`):
       // a link to a directory (an archive's `a -> .`) would cycle without end.
       if entry.file_type().is_ok_and(|kind| kind.is_dir()) {
-        collect_tex_files(&path, files, fallback);
+        collect_tex_files_under(&path, files, fallback);
       } else if path.is_dir() {
         continue;
       } else if !fallback {
@@ -716,7 +756,9 @@ pub fn is_pdf_magic(path: &Path) -> bool {
 /// toplevel source. Perl Pack.pm L68-80: scans `sources[]` for the
 /// entry tagged `usage == "toplevel"`. Minimal hand-rolled JSON
 /// scanner — we don't pull a full JSON dep just for this.
-fn parse_readme_json(dir: &Path) -> Option<String> { parse_readme_json_all(dir).into_iter().next() }
+fn parse_readme_json(dir: &Path, confined: bool) -> Option<String> {
+  parse_readme_json_all(dir, confined).into_iter().next()
+}
 
 // ---------------------------------------------------------------------------
 // Pre-compiled regexes used by `find_main_tex`. Parking these as module-
@@ -795,7 +837,7 @@ mod tests {
       "\\documentclass{article}\n\\begin{document}x\\end{document}",
     );
     write(d.path(), "intro.tex", "\\input{intro_body}\n");
-    let pick = find_main_tex(d.path()).unwrap();
+    let pick = find_main_tex(d.path(), false).unwrap();
     assert_eq!(pick.file_name().unwrap(), "main.tex");
   }
 
@@ -815,7 +857,7 @@ mod tests {
       "preamble.tex",
       "\\documentclass{article}\n\\usepackage{amsmath}\n",
     );
-    let pick = find_main_tex(d.path()).unwrap();
+    let pick = find_main_tex(d.path(), false).unwrap();
     assert_eq!(pick.file_name().unwrap(), "paper.tex");
   }
 
@@ -828,14 +870,14 @@ mod tests {
       "main.tex",
       "\\documentclass{article}\n\\begin{document}x\\end{document}\n",
     );
-    let pick = find_main_tex(d.path()).unwrap();
+    let pick = find_main_tex(d.path(), false).unwrap();
     assert_eq!(pick.file_name().unwrap(), "main.tex");
   }
 
   #[test]
   fn errors_when_directory_has_no_tex() {
     let d = tempdir().unwrap();
-    let err = find_main_tex(d.path()).unwrap_err();
+    let err = find_main_tex(d.path(), false).unwrap_err();
     assert!(err.contains("No .tex files"));
   }
 
@@ -844,7 +886,7 @@ mod tests {
     let d = tempdir().unwrap();
     write(d.path(), "draft.tex", "\\documentclass{article}\n");
     write(d.path(), "main.tex", "\\documentclass{article}\n");
-    let pick = find_main_tex(d.path()).unwrap();
+    let pick = find_main_tex(d.path(), false).unwrap();
     assert_eq!(pick.file_name().unwrap(), "main.tex");
   }
 
@@ -856,7 +898,7 @@ mod tests {
     write(d.path(), "draft.tex", "\\documentclass{article}\n");
     write(d.path(), "main.tex", "\\documentclass{article}\n");
     write(d.path(), "00README.XXX", "draft.tex toplevelfile\n");
-    let pick = find_main_tex(d.path()).unwrap();
+    let pick = find_main_tex(d.path(), false).unwrap();
     assert_eq!(pick.file_name().unwrap(), "draft.tex");
   }
 
@@ -870,7 +912,7 @@ mod tests {
     write(d.path(), "old.tex", "\\documentclass{article}\n");
     write(d.path(), "main.tex", "\\documentclass{article}\n");
     write(d.path(), "00README.XXX", "main.tex ignore\n");
-    let pick = find_main_tex(d.path()).unwrap();
+    let pick = find_main_tex(d.path(), false).unwrap();
     assert_eq!(pick.file_name().unwrap(), "old.tex");
   }
 
@@ -888,7 +930,7 @@ mod tests {
       "00README.XXX",
       "junk.tex ignore\npaper.tex toplevelfile\n",
     );
-    let pick = find_main_tex(d.path()).unwrap();
+    let pick = find_main_tex(d.path(), false).unwrap();
     assert_eq!(pick.file_name().unwrap(), "paper.tex");
   }
 
@@ -916,7 +958,7 @@ mod tests {
       "main.bbl",
       "\\begin{thebibliography}{1}\\end{thebibliography}\n",
     );
-    let pick = find_main_tex(d.path()).unwrap();
+    let pick = find_main_tex(d.path(), false).unwrap();
     assert_eq!(pick.file_name().unwrap(), "main.tex");
   }
 
@@ -938,7 +980,7 @@ mod tests {
     );
     write(d.path(), "aaa.bbl", "");
     write(d.path(), "main.bbl", "");
-    let pick = find_main_tex(d.path()).unwrap();
+    let pick = find_main_tex(d.path(), false).unwrap();
     assert_eq!(pick.file_name().unwrap(), "main.tex");
   }
 
@@ -1006,14 +1048,14 @@ mod tests {
     );
     write(d.path(), "main.bbl", "");
     write(d.path(), "supplement.bbl", "");
-    let tops = find_top_level_texs(d.path()).unwrap();
+    let tops = find_top_level_texs(d.path(), false).unwrap();
     let names: Vec<_> = tops
       .iter()
       .map(|p| p.file_name().unwrap().to_str().unwrap())
       .collect();
     assert_eq!(names, vec!["main.tex", "supplement.tex"]);
     // `find_main_tex` stays the first entry.
-    assert_eq!(find_main_tex(d.path()).unwrap(), tops[0]);
+    assert_eq!(find_main_tex(d.path(), false).unwrap(), tops[0]);
   }
 
   // Main first even when the supplement sorts alphabetically before it
@@ -1033,7 +1075,7 @@ mod tests {
     );
     write(d.path(), "Note.bbl", "");
     write(d.path(), "Appendix.bbl", "");
-    let tops = find_top_level_texs(d.path()).unwrap();
+    let tops = find_top_level_texs(d.path(), false).unwrap();
     let names: Vec<_> = tops
       .iter()
       .map(|p| p.file_name().unwrap().to_str().unwrap())
@@ -1057,7 +1099,7 @@ mod tests {
       "\\documentclass{IEEEtran}\n\\includegraphics{fig1.png}\n\\title{How to Use the IEEEtran Templates}\n",
     );
     write(d.path(), "main.bbl", "");
-    let tops = find_top_level_texs(d.path()).unwrap();
+    let tops = find_top_level_texs(d.path(), false).unwrap();
     let names: Vec<_> = tops
       .iter()
       .map(|p| p.file_name().unwrap().to_str().unwrap())
@@ -1081,7 +1123,7 @@ mod tests {
       "\\documentclass{article}\n\\title{Supplementary Information}\n",
     );
     write(d.path(), "main.bbl", "");
-    let tops = find_top_level_texs(d.path()).unwrap();
+    let tops = find_top_level_texs(d.path(), false).unwrap();
     assert_eq!(tops.len(), 1);
     assert_eq!(tops[0].file_name().unwrap(), "main.tex");
   }
@@ -1106,7 +1148,7 @@ mod tests {
       "00README.XXX",
       "si.tex toplevelfile\nmain.tex toplevelfile\n",
     );
-    let tops = find_top_level_texs(d.path()).unwrap();
+    let tops = find_top_level_texs(d.path(), false).unwrap();
     let names: Vec<_> = tops
       .iter()
       .map(|p| p.file_name().unwrap().to_str().unwrap())
@@ -1190,9 +1232,9 @@ mod tests {
       write(&src.join("sub"), "paper.tex", "\\input{x}\n");
       write(&src, readme, &body);
       let before = get_status(LogStatus::Warning);
-      let main = find_main_tex(&src).unwrap();
+      let main = find_main_tex(&src, true).unwrap();
       // `find_top_level_texs` reads the entries twice and warns once.
-      let tops = find_top_level_texs(&src).unwrap();
+      let tops = find_top_level_texs(&src, true).unwrap();
       log_session_warnings();
       assert_eq!(main, src.join(pick), "{readme}: {body}");
       assert_eq!(tops, vec![main], "{readme}: {body}");

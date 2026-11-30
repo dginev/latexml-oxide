@@ -551,7 +551,12 @@ fn load_source_latexml_rules() {
     } else {
       format!("{}.latexml", source_path)
     };
-    if Path::new(&latexml_path).exists() {
+    // (a confined conversion reads it only where its roots admit it, OXIDIZED_DESIGN_DIVERGENCES #1183)
+    if !pathname::read_allowed(&latexml_path) {
+      if pathname::refused_exists(&latexml_path) {
+        pathname::refuse(&latexml_path);
+      }
+    } else if Path::new(&latexml_path).exists() {
       let _ = load_latexml_file(&latexml_path);
     }
   }

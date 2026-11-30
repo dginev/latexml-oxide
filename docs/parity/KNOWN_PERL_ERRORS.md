@@ -23125,6 +23125,28 @@ Claim 21 lands outside it. Rust (`amsppt_sty.rs`, `DigestUntil:\enddemo` on the 
 `\let\endpro=\endproclaim` (1403.0435), which Rust does not (LONG_TAIL AMSPR): a fix that compares by meaning must
 first give `\enddemo`/`\endproclaim` definitions of their own. Found by Gemini (AMSPR.1), checked on the trigger.
 
+## 1343. Perl reads `.//x` as the absolute `/x`, so finds it only from the working directory
+
+`pathname_canonical`'s `s|^\./(.)|$1|` (Util/Pathname.pm:130, "reduce ./foo to foo") strips `./` from `.//x` and
+leaves `/x`, so `pathname_is_absolute` holds and `FindFile_aux` (Package.pm:2106-2110) tests the name as written
+against the working directory and searches no other directory. TeX opens `.//x` as `./x`. Minimal trigger, with
+`dj.tex` beside it:
+
+```latex
+\documentclass{article}
+\begin{document}
+A: \input{.//dj}
+\end{document}
+```
+
+pdflatex: "A:" and `dj.tex`'s text. Perl (same host): the text when run in the file's folder; run from another
+directory, `Error:missing_file:.//dj` and "A:". Rust reads `.//x` (and `././/x`) as `x`
+(`pathname::canonical` keeps a relative name relative; `pathname::dot_relative`, at `find_file`,
+`candidate_pathnames` and `image_candidates`), searched like any relative name, from any directory and in a confined
+conversion (OXIDIZED_DESIGN_DIVERGENCES #1183). Witnesses 1801.09240 (`\input{\djfolder /dj}`, `\djfolder` renewed to
+`./`; 28 words), 2605.12577 (`\includegraphics{\wdir/x.pdf}`, `\wdir` = `./`). Repro `tools/perfect_kernel/repros/confinement/confined_reads_legit.tex`; guard
+`perfect_kernel_batchparanoidin::batchparanoidin_confined_reads_keep_the_roots`.
+
 ## 1344. Perl's amsppt `\subheading` reads to `\endsubheading` unless a `{` follows
 
 amsppt.sty.ltxml:125-133 dispatches `\subheading` on the next token: a `{` reads one argument, anything else

@@ -1,0 +1,25 @@
+% mechanism: input confinement (OXIDIZED_DESIGN_DIVERGENCES #1183): what a confined conversion still reads — the TeX
+%   installation (lmodern, example-image-a found by kpathsea and resolved again by post as ../../usr/share/...), an
+%   operator --path style file, a file in the destination's directory, an in-tree ../ from a main file in a
+%   subdirectory, a .bib beside the main file, and .//dotslash, which TeX opens as ./dotslash (1801.09240).
+% witness: synthetic; the TeX-installation reads are every paper's (the A/B controls)
+% oracle:  pdflatex -no-shell-escape: 0 "!" lines (with oppath.sty on TEXINPUTS and the dest file present)
+% engines: rust=GREEN (2026-11-26)
+% layout:  paper/main.tex (this file), common/defs.tex (\def\defs{IN-TREE-DEFS}), paper/refs.bib, paper/dotslash.tex
+%   (DOTSLASH-OK); @PATH@ holds oppath.sty (\def\oppath{OPERATOR-PATH}); @DEST@ holds destfile.tex (DEST-DIR-FILE);
+%   its sibling @SIBLING@ holds sibling.tex (LEAK-sibling)
+% expect:  0 Errors but one: Error:refused_file for the sibling; IN-TREE-DEFS, OPERATOR-PATH, DEST-DIR-FILE,
+%   DOTSLASH-OK and the citation's title in the output, example-image-a rendered, no LEAK-sibling
+% status:  GREEN
+\documentclass{article}
+\usepackage{lmodern}
+\usepackage{graphicx}
+\usepackage{oppath}
+\begin{document}
+\input{../common/defs}\defs\ \oppath\ \input{@DEST@/destfile} \input{.//dotslash}
+\input{@SIBLING@/sibling}
+\includegraphics{example-image-a}
+\cite{k5}
+\bibliographystyle{plain}
+\bibliography{refs}
+\end{document}

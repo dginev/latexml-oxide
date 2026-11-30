@@ -154,8 +154,9 @@ pdf = setmetatable({}, {
 texio = { write = function() end, write_nl = function() end }
 status = setmetatable({}, {__index = function() return 0 end})
 token = token or {}
--- require('texio') and the like answer the shims, not texlua's originals (whose texio.write reached the pipe).
+-- A document's require of an engine library gets the prelude's own.
 package.loaded.texio, package.loaded.pdf, package.loaded.status, package.loaded.token = texio, pdf, status, token
+package.loaded.tex = tex
 package.loaded.node = nil
 -- Sandbox (OXIDIZED_DESIGN_DIVERGENCES #1081): document Lua is untrusted input,
 -- held to TeX's defaults for it, shell_escape=f (no process runs) and
@@ -223,7 +224,97 @@ local function out_name_ok(name)
   if strict then return false, true end
   return true
 end
-local function writes(mode) return type(mode) == 'string' and s_find(mode, '[wa+]') ~= nil end
+-- The name a check judges, for the value a document passes a guarded function.
+local function coerced(value, cut)
+  if type(value) == 'number' then return tostring(value) end
+  local nul = cut and type(value) == 'string' and s_find(value, '\0', 1, true)
+  if nul then return s_sub(value, 1, nul - 1) end
+  return value
+end
+-- Whether a mode is held to the write rule: every mode but a read mode ('r', 'rb') or none.
+local function writes(mode)
+  mode = coerced(mode, true)
+  return mode ~= nil and (type(mode) ~= 'string' or s_find(mode, '[wa+]') ~= nil)
+end
+-- A confined conversion's reads (OXIDIZED_DESIGN_DIVERGENCES #1183) mirror the write rule: a name out_name_ok admits,
+-- or an absolute name with no '..' part below one of the read roots the bridge passes; any other is refused ('R').
+-- The document's and operator's roots (TREE_ROOTS: no link below them may be followed, as out_name_ok's rule) and the
+-- TeX installation's (matched by spelling: a distribution's tree links outside it).
+local READ_ROOTS, TREE_ROOTS = nil, nil
+do
+  local function roots(var)
+    local spec = os.getenv(var)
+    if not spec then return nil end
+    local list = {}
+    for root in s_gmatch(spec, '[^\n]+') do list[#list + 1] = root end
+    return list
+  end
+  TREE_ROOTS = roots('LATEXML_LUA_READ_ROOTS')
+  if TREE_ROOTS then
+    READ_ROOTS = {}
+    for _, root in ipairs(TREE_ROOTS) do READ_ROOTS[#READ_ROOTS + 1] = root end
+    for _, root in ipairs(roots('LATEXML_LUA_TEX_ROOTS') or {}) do READ_ROOTS[#READ_ROOTS + 1] = root end
+  end
+end
+-- (a relative name is the job directory's, which is a root unless the bridge says otherwise)
+local RELATIVE_OK = os.getenv('LATEXML_LUA_NO_RELATIVE') == nil
+local function below(path, root)
+  local n = #root
+  return s_sub(path, 1, n) == root and (#path == n or s_sub(path, n + 1, n + 1) == '/')
+end
+-- Whether a component of rest below prefix (nil: rest is relative) is a symbolic link.
+local function link_below(prefix, rest)
+  if not symlinkattributes then return false end
+  for part in s_gmatch(rest, '[^/]+') do
+    prefix = prefix and (prefix .. '/' .. part) or part
+    if symlinkattributes(prefix, 'mode') == 'link' then return true end
+  end
+  return false
+end
+local function in_name_ok(name)
+  if not READ_ROOTS or booting then return true end
+  if type(name) ~= 'string' or name == '' or s_find(name, '\0', 1, true) then return false end
+  if RELATIVE_OK and out_name_ok(name) then return true end
+  local path = CRLF and s_gsub(name, '\\', '/') or name
+  if not (s_sub(path, 1, 1) == '/' or (CRLF and s_find(path, '^%a:/'))) then return false end
+  for part in s_gmatch(path, '[^/]+') do
+    if part == '..' then return false end
+  end
+  for _, root in ipairs(TREE_ROOTS) do
+    -- no component below the root may be a link
+    if below(path, root) then return not link_below(root, s_sub(path, #root + 1)) end
+  end
+  for _, root in ipairs(READ_ROOTS) do
+    if below(path, root) then return true end
+  end
+  return false
+end
+-- A refused read answers as a missing file does, so a refusal says nothing of what exists; a refused test of whether
+-- a file exists (kpse.find_file, lfs.attributes) is a Warning, as TeX's \IfFileExists is ('P').
+local ENOENT = 'No such file or directory'
+local function refused(name, probe)
+  frame(probe and 'P' or 'R', shown(name))
+  return nil, shown(name) .. ': ' .. ENOENT
+end
+local io_type = io.type
+-- (nil and a file handle name no file)
+local function name_ok(name)
+  return name == nil or io_type(name) ~= nil or in_name_ok(coerced(name))
+end
+-- A refused name as a C function's message for a missing file spells it.
+local function given(name) return type(name) == 'string' and name or shown(name) end
+-- A C function places a missing file's error at its caller, a wrapper here; tail-called, this places it at the
+-- document's call instead, as a direct call and a refusal do.
+local function raised(ok, ...)
+  if ok then return ... end
+  error((...), 2)
+end
+-- A name kpathsea may be asked for: one with no '..' part that is relative or below a read root.
+local function kpse_name_ok(name)
+  if not READ_ROOTS or booting then return true end
+  if s_find(name, '..', 1, true) then return false end
+  return in_name_ok(name) or not (s_sub(name, 1, 1) == '/' or (CRLF and s_find(name, '^%a:')))
+end
 -- A program call answers as lualatex --no-shell-escape does (shell_escape=f, which \pdfshellescape and
 -- status.shell_escape also read; measured on TL 2025): nil and its message, and os.execute() asks whether a shell
 -- exists, 0 (pdftexcmds' \pdf@shellescape, imakeidx: TL manuals derivative, wheelchart, xassoccnt_doc).
@@ -250,12 +341,17 @@ local io_open, io_output, io_input = io.open, io.output, io.input
 -- lualatex's io.open answers a write openout_any=p forbids with a lone nil; a name only the sandbox refuses (a
 -- symbolic link, a '\' name) and io.output and gzip.open, which lualatex does not check, are denied.
 io.open = function(name, mode)
+  local spelled = coerced(name)
+  if not writes(mode) and not in_name_ok(spelled) then
+    refused(spelled)
+    return nil, given(spelled) .. ': ' .. ENOENT, 2
+  end
   if writes(mode) then
-    local ok, strict = out_name_ok(name)
-    if strict then deny('writing ' .. shown(name)) end
+    local ok, strict = out_name_ok(spelled)
+    if strict then deny('writing ' .. shown(spelled)) end
     if not ok then
       if not booting then
-        frame('W', 'writing ' .. shown(name) .. ' was refused (document Lua writes only below the job directory, as lualatex under openout_any=p)')
+        frame('W', 'writing ' .. shown(spelled) .. ' was refused (document Lua writes only below the job directory, as lualatex under openout_any=p)')
       end
       return nil
     end
@@ -263,14 +359,64 @@ io.open = function(name, mode)
   return io_open(name, mode)
 end
 io.output = function(file)
-  if type(file) == 'string' and not out_name_ok(file) then deny('writing ' .. shown(file)) end
+  local spelled = coerced(file)
+  if file ~= nil and not io_type(file) and not out_name_ok(spelled) then deny('writing ' .. shown(spelled)) end
   return io_output(file)
+end
+-- (liolib's opencheckfile: the error for a missing file)
+local function not_opened(name)
+  return "cannot open file '" .. given(name) .. "' (" .. ENOENT .. ')'
+end
+io.input = function(file)
+  if not name_ok(file) then
+    refused(coerced(file))
+    error(not_opened(coerced(file)), 2)
+  end
+  return raised(pcall(io_input, file))
+end
+local io_lines = io.lines
+io.lines = function(name, ...)
+  if not name_ok(name) then
+    refused(coerced(name))
+    error(not_opened(coerced(name)), 2)
+  end
+  return raised(pcall(io_lines, name, ...))
 end
 if gzip and gzip.open then
   local gzip_open = gzip.open
   gzip.open = function(name, mode)
-    if writes(mode) and not out_name_ok(name) then deny('writing ' .. shown(name)) end
+    local spelled = coerced(name)
+    if writes(mode) and not out_name_ok(spelled) then deny('writing ' .. shown(spelled)) end
+    if not writes(mode) and not in_name_ok(spelled) then return refused(spelled) end
     return gzip_open(name, mode)
+  end
+end
+-- Confined, the other library functions that read a named file check its name (the C sweep before lualibs refuses
+-- every function not known to name none).
+if READ_ROOTS then
+  local function reads(lib, fname, at)
+    local original = lib and lib[fname]
+    if type(original) ~= 'function' then return end
+    lib[fname] = function(...)
+      local name = coerced((select(at, ...)))
+      if not in_name_ok(name) then return refused(name) end
+      return original(...)
+    end
+  end
+  reads(gzip, 'lines', 1)
+  reads(zip, 'open', 1)
+  reads(pdfe, 'open', 1)
+  reads(fontloader, 'open', 1)
+  reads(fontloader, 'info', 1)
+  reads(fontloader, 'apply_afmfile', 2)
+  reads(fontloader, 'apply_featurefile', 2)
+  -- (zip.openfile reads the file the name spells, no other)
+  if zip and type(zip.openfile) == 'function' then
+    local openfile = zip.openfile
+    zip.openfile = function(name)
+      if not in_name_ok(coerced(name)) then return refused(coerced(name)) end
+      return openfile(name, {})
+    end
   end
 end
 -- mplib takes its file finder in the options table: a copy, read raw, carries the
@@ -284,13 +430,20 @@ if mplib and mplib.new then
     local find = copy.find_file
     if type(find) ~= 'function' then find = nil end
     copy.find_file = function(name, mode, kind)
-      local found = name
-      if find then found = find(name, mode, kind) end
-      if writes(mode) and found and not out_name_ok(found) then
+      local answer = name
+      if find then answer = find(name, mode, kind) end
+      local found = coerced(answer)
+      -- (an answer that is no name finds no file)
+      if type(found) ~= 'string' then return nil end
+      if writes(mode) and not out_name_ok(found) then
         frame('D', 'writing ' .. shown(found) .. ' is not allowed (document Lua runs sandboxed)')
         return nil
       end
-      return found
+      if not writes(mode) and not in_name_ok(found) then
+        refused(found)
+        return nil
+      end
+      return answer
     end
     return mplib_new(copy)
   end
@@ -304,7 +457,7 @@ end
 -- texlua has no engine fonts or typesetter: font mirrors the current font (hologo.sty:1298: hvlogos-doc, derivative);
 -- font.id, lang, vf crashed it (babel-bidi-basic.lua:44: lettrine-demo-arabic); other answers warn (OD #1081).
 local CURRENT_FONT = 1
-local kpse_ready = false
+local kpse_ready, font_file = false, nil
 local function engine_warning(msg)
   gap(msg .. ' (texlua has no TeX engine fonts or typesetter)')
 end
@@ -365,10 +518,19 @@ font = {
 }
 -- read_tfm and read_vf read a TFM or VF through kpathsea, as lualatex does, once the program name is set (texlua
 -- aborts without one); getparameters and frozen answer nil, as in texlua; define, setfont, ... are a Lua error.
-local function after_kpse(what, original)
-  return function(...)
+-- Confined, the file is found first (font_file) and read by its path: a refused one answers as a missing one.
+local function after_kpse(what, original, formats, missing)
+  return function(name, ...)
     if not kpse_ready then return needs_engine(what)() end
-    return original(...)
+    -- (the C function answers any other argument itself)
+    if READ_ROOTS and font_file and type(name) == 'string' then
+      local found = font_file(name, formats)
+      if not found then return missing() end
+      local loaded = original(found, ...)
+      if type(loaded) == 'table' and loaded.name == found then loaded.name = name end
+      return loaded
+    end
+    return original(name, ...)
   end
 end
 local function answers_nil(what)
@@ -380,8 +542,11 @@ end
 if type(engine_font) == 'table' then
   for name, value in pairs(engine_font) do
     if font[name] == nil and type(value) == 'function' then
-      if name == 'read_tfm' or name == 'read_vf' then
-        font[name] = after_kpse('font.' .. name, value)
+      if name == 'read_tfm' then
+        font[name] = after_kpse('font.read_tfm', value, {'ofm', 'tfm'},
+          function() error('font loading failed', 3) end)
+      elseif name == 'read_vf' then
+        font[name] = after_kpse('font.read_vf', value, {'ovf', 'vf'}, function() return nil end)
       elseif name == 'getparameters' or name == 'frozen' then
         font[name] = answers_nil('font.' .. name)
       else
@@ -400,13 +565,36 @@ for _, lib in ipairs({'lang', 'vf'}) do
   end
   _G[lib], package.loaded[lib] = shim, shim
 end
--- texlua's own tex.run and tex.finish (the engine's main loop and its end) crash it too.
-tex.run, tex.finish = needs_engine('tex.run'), needs_engine('tex.finish')
+-- tex.initialize, tex.run and tex.finish (the engine's start, main loop and end) need the engine too.
+tex.initialize, tex.run, tex.finish = needs_engine('tex.initialize'), needs_engine('tex.run'), needs_engine('tex.finish')
 if lfs then
-  local read_only = {attributes = true, currentdir = true, dir = true, isdir = true, isfile = true,
-    readlink = true, shortname = true, symlinkattributes = true}
+  -- Each path-taking function's answer for a missing file (LuaTeX's lfs.c), which a refusal gives.
+  local function no_information(path)
+    return nil, "cannot obtain information from file '" .. given(path) .. "': " .. ENOENT, 2
+  end
+  local missing = {attributes = no_information, symlinkattributes = no_information,
+    isdir = function() return false end, isfile = function() return false end,
+    readlink = function() return nil end, shortname = function(path) return path end}
   for name, value in pairs(lfs) do
-    if type(value) == 'function' and not read_only[name] then lfs[name] = denier('lfs.' .. name, value) end
+    if type(value) == 'function' and name == 'dir' then
+      lfs.dir = function(path, ...)
+        if not name_ok(path) then
+          refused(coerced(path))
+          error('cannot open ' .. given(coerced(path)) .. ': ' .. ENOENT, 2)
+        end
+        return raised(pcall(value, path, ...))
+      end
+    elseif type(value) == 'function' and missing[name] then
+      lfs[name] = function(path, ...)
+        if not name_ok(path) then
+          refused(coerced(path), true)
+          return missing[name](coerced(path))
+        end
+        return value(path, ...)
+      end
+    elseif type(value) == 'function' and name ~= 'currentdir' then
+      lfs[name] = denier('lfs.' .. name, value)
+    end
   end
 end
 -- lualatex without shell escape refuses native code too (luatex-core.lua L195-200: an empty loadlib, no C
@@ -432,16 +620,51 @@ local function load_text(chunk, name, mode, ...)
   return base_load(chunk, name, 't')
 end
 local function loadfile_text(file, mode, ...)
+  if file == nil then return load_text('', '=stdin', mode, ...) end
+  if not name_ok(file) then
+    refused(coerced(file))
+    return nil, 'cannot open ' .. given(coerced(file)) .. ': ' .. ENOENT
+  end
   if select('#', ...) > 0 then return base_loadfile(file, 't', ...) end
   return base_loadfile(file, 't')
 end
 load = load_text
 loadstring = function(chunk, name) return base_load(chunk, name, 't') end
 loadfile = loadfile_text
-dofile = function(file) return assert(loadfile_text(file))() end
+-- (lbaselib's dofile raises the load's message as it is)
+dofile = function(file)
+  local chunk, message = loadfile_text(file)
+  if not chunk then error(message, 0) end
+  return chunk()
+end
 -- require: the preload table, then Lua files on package.path and (below) the
 -- texmf tree via kpse, all text-only; a C module or a network library is denied.
-local searchpath = package.searchpath
+local raw_searchpath = package.searchpath
+local DIRSEP = s_sub(package.config, 1, 1)
+-- (a template outside the read roots is never searched; each file is judged as searchpath fills it in)
+local function searchpath(name, path, sep, rep, ...)
+  local file = 'x'
+  if READ_ROOTS and type(coerced(name)) ~= 'string' then
+    file = nil
+  elseif READ_ROOTS then
+    file = coerced(name)
+    if sep == nil then sep = '.' end
+    if rep == nil then rep = DIRSEP end
+    local s, r = coerced(sep, true), coerced(rep, true)
+    if type(s) ~= 'string' or type(r) ~= 'string' then
+      file = nil
+    elseif s ~= '' then
+      file = s_gsub(file, s_gsub(s, '%p', '%%%0'), function() return r end)
+    end
+  end
+  local templates = {}
+  local spec = coerced(path, true)
+  for template in s_gmatch(file and type(spec) == 'string' and spec or '', '[^;]+') do
+    if in_name_ok((s_gsub(template, '%?', function() return file end))) then templates[#templates + 1] = template end
+  end
+  return raw_searchpath(name, t_concat(templates, ';'), sep, rep, ...)
+end
+package.searchpath = searchpath
 local preload = (package.searchers or package.loaders)[1]
 local searchers = {
   function(name)
@@ -474,6 +697,7 @@ print = function() end
 -- Rebind require through texlua's built-in kpse so texmf-shipped Lua modules
 -- resolve (newpax, tkz-elements, ...), and load lualibs, which supplies the
 -- 'file'/'string'/'table' library extensions lualatex gets via luaotfload.
+local load_lualibs = false
 if kpse and kpse.set_program_name then
   -- kpathsea runs mktextfm & co for a missing TFM, PK or MF when a texmf.cnf's MKTEX* asks it to; 0 here overrides
   -- that file: no program runs (stricter than lualatex, fail-safe).
@@ -481,6 +705,137 @@ if kpse and kpse.set_program_name then
     os.setenv(var, '0')
   end
   kpse_ready = pcall(kpse.set_program_name, 'luatex')
+  if READ_ROOTS then
+    -- The file font.read_tfm or read_vf reads, found as LuaTeX's luatex_find_file does (ofm then tfm, ovf then vf):
+    -- one through a link in a root that leads out or dangles is refused; one in no root is none, as a missing one.
+    local raw_find = kpse.find_file
+    local function in_tree(path)
+      if not (s_sub(path, 1, 1) == '/' or (CRLF and s_find(path, '^%a:'))) then return RELATIVE_OK end
+      for _, root in ipairs(TREE_ROOTS) do
+        if below(CRLF and s_gsub(path, '\\', '/') or path, root) then return true end
+      end
+      return false
+    end
+    -- (below the job directory, or below the document or operator root an absolute name is under)
+    local function through_link(name)
+      local path = CRLF and s_gsub(name, '\\', '/') or name
+      if not (s_sub(path, 1, 1) == '/' or (CRLF and s_find(path, '^%a:'))) then
+        return RELATIVE_OK and link_below(nil, path)
+      end
+      for _, root in ipairs(TREE_ROOTS) do
+        if below(path, root) then return link_below(root, s_sub(path, #root + 1)) end
+      end
+      return false
+    end
+    font_file = function(name, formats)
+      if not kpse_name_ok(name) then
+        refused(name)
+        return nil
+      end
+      for _, format in ipairs(formats) do
+        local hit = raw_find(name, format, format == 'ofm' or format == 'tfm')
+        if hit then
+          if in_name_ok(hit) then return hit end
+          if in_tree(hit) then
+            refused(name)
+            return nil
+          end
+          return nil
+        end
+      end
+      for _, format in ipairs(formats) do
+        if through_link(name) or through_link(name .. '.' .. format) then
+          refused(name)
+          return nil
+        end
+      end
+      return nil
+    end
+  end
+  -- kpathsea is asked for no '..' or out-of-root name, and a hit outside the roots is none.
+  -- (each answer: lookup's all = true gives several, a list is filtered too)
+  local function kept_hits(...)
+    local kept, n = {}, 0
+    for i = 1, select('#', ...) do
+      local found = select(i, ...)
+      if type(found) == 'table' then
+        local list = {}
+        for _, file in ipairs(found) do
+          if in_name_ok(file) then list[#list + 1] = file end
+        end
+        found = list
+      elseif type(found) == 'string' and not in_name_ok(found) then
+        found = nil
+      end
+      if found ~= nil then
+        n = n + 1
+        kept[n] = found
+      end
+    end
+    if n == 0 then return nil end
+    return t_unpack(kept, 1, n)
+  end
+  local function kpse_reads(original)
+    return function(name, ...)
+      if not READ_ROOTS then return original(name, ...) end
+      local spelled = coerced(name)
+      if spelled ~= nil and (type(spelled) ~= 'string' or not kpse_name_ok(spelled)) then
+        return refused(spelled, true)
+      end
+      return kept_hits(original(name, ...))
+    end
+  end
+  for _, fname in ipairs({'find_file', 'lookup', 'readable_file'}) do
+    local original = kpse[fname]
+    if type(original) == 'function' then kpse[fname] = kpse_reads(original) end
+  end
+  if READ_ROOTS then
+    -- expand_path lists the directories that exist: one the document spells outside the roots is refused, and one
+    -- a variable leads outside them is left out, whether or not it exists.
+    local function expand_reads(original)
+      return function(spec, ...)
+        local spelled = coerced(spec)
+        if spelled == nil then return original(spec, ...) end
+        if type(spelled) ~= 'string' then
+          refused(spelled, true)
+          return ''
+        end
+        for element in s_gmatch(spelled, CRLF and '[^;]+' or '[^:;]+') do
+          local dir = s_gsub(s_gsub(element, '^!!', ''), '/+$', '')
+          if dir ~= '' and not s_find(dir, '[$~{]') and not kpse_name_ok(dir) then
+            refused(element, true)
+            return ''
+          end
+        end
+        local kept = {}
+        for dir in s_gmatch(original(spec, ...) or '', CRLF and '[^;]+' or '[^:]+') do
+          if in_name_ok(dir) then kept[#kept + 1] = dir end
+        end
+        return t_concat(kept, CRLF and ';' or ':')
+      end
+    end
+    if type(kpse.expand_path) == 'function' then kpse.expand_path = expand_reads(kpse.expand_path) end
+    -- kpse.new's object answers through the same checks; its other methods name no file.
+    local kpse_new = kpse.new
+    if type(kpse_new) == 'function' then
+      local pure = {'default_texmfcnf', 'expand_braces', 'expand_var', 'in_name_ok', 'in_name_ok_silent_extended',
+        'init_prog', 'out_name_ok', 'out_name_ok_silent_extended', 'record_input_file', 'record_output_file',
+        'show_path', 'var_value', 'version'}
+      kpse.new = function(...)
+        local raw = kpse_new(...)
+        if raw == nil then return nil end
+        local object = {}
+        local function call(fname) return function(...) return raw[fname](raw, ...) end end
+        local function method(f) return function(_, ...) return f(...) end end
+        for _, fname in ipairs(pure) do object[fname] = method(call(fname)) end
+        for _, fname in ipairs({'find_file', 'lookup', 'readable_file'}) do
+          object[fname] = method(kpse_reads(call(fname)))
+        end
+        object.expand_path = method(expand_reads(call('expand_path')))
+        return object
+      end
+    end
+  end
   local find_file = kpse.find_file
   t_insert(searchers, function(name)
     -- LuaTeX's own kpse loader reads a dotted name as a path (pgf.gd.trees.library).
@@ -488,8 +843,90 @@ if kpse and kpse.set_program_name then
     if f then return assert(loadfile_text(f)), f end
     return "\n\tno texmf module '" .. shown(name) .. "' (kpse)"
   end)
-  pcall(require, 'lualibs')
+  load_lualibs = true
 end
+-- Confined (OXIDIZED_DESIGN_DIVERGENCES #1183), a C function texlua gives a document stays only when it names no file
+-- (KEEP; the ones that do are wrapped above, in Lua): any other answers an Error, so a function a later texlua adds
+-- reads nothing. lualibs, loaded next, captures the same functions.
+if READ_ROOTS then
+  local getinfo, s_dump = debug and debug.getinfo, string.dump
+  local function is_c(f)
+    if getinfo then return getinfo(f, 'S').what == 'C' end
+    return not pcall(s_dump, f)
+  end
+  local function unconfined(what, original)
+    return function(...)
+      if booting then return original(...) end
+      local msg = what .. ' is not available in a confined conversion (it could read outside the read roots)'
+      frame('D', msg)
+      error(msg, 2)
+    end
+  end
+  local function set(names)
+    local t = {}
+    for name in s_gmatch(names, '%S+') do t[name] = true end
+    return t
+  end
+  local ALL = {}
+  local KEEP = {
+    _G = set('assert collectgarbage error getmetatable ipairs module next pairs pcall rawequal rawget rawlen rawset '
+      .. 'require select setmetatable tonumber tostring type unpack xpcall'),
+    io = set('close flush read type write'),
+    os = set('clock date difftime exit getenv gettimeofday setlocale sleep socketgettime socketsleep time times uname'),
+    kpse = set('check_permission default_texmfcnf expand_braces expand_var in_name_ok in_name_ok_silent_extended '
+      .. 'init_prog out_name_ok out_name_ok_silent_extended record_input_file record_output_file set_program_name '
+      .. 'show_path var_value version'),
+    lfs = set('currentdir'),
+    package = set('seeall'),
+    zip = set('close type'),
+    gzip = set('close'),
+    fontloader = set('close fields to_table'),
+    pdfe = set('arraytotable close closestream dictionarytotable getarray getboolean getbox getcatalog getdictionary '
+      .. 'getfromarray getfromdictionary getfromreference getfromstream getinfo getinteger getmemoryusage getname '
+      .. 'getnofobjects getnofpages getnumber getpage getpages getsize getstatus getstream getstring gettrailer '
+      .. 'getversion new openstream pagestotable readfromstream readwholestream type unencrypt'),
+    mplib = set('char_depth char_height char_width execute fields finish get_boolean get_number get_numeric get_path '
+      .. 'get_string pen_info solve_path statistics version'),
+  }
+  for name in s_gmatch('bit32 callback coroutine fio lpeg lua math mbox md5 pdfscanner sha2 sio string table unicode '
+    .. 'utf8 zlib', '%S+') do
+    KEEP[name] = ALL
+  end
+  local seen, lib_of = {[_G] = true}, {}
+  if debug then seen[debug] = true end
+  -- (a library is known by its table, under _G or package.loaded)
+  for name in next, KEEP do
+    for _, t in ipairs({rawget(_G, name), package.loaded[name]}) do
+      if type(t) == 'table' then lib_of[t] = lib_of[t] or name end
+    end
+  end
+  local function sweep(lib, t)
+    if seen[t] then return end
+    seen[t] = true
+    lib = lib_of[t] or lib
+    local keep = KEEP[lib]
+    if keep == ALL then return end
+    for key, value in next, t do
+      if type(value) == 'function' then
+        if not (keep and keep[key]) and is_c(value) then t[key] = unconfined(lib .. '.' .. tostring(key), value) end
+      elseif type(value) == 'table' and type(key) == 'string' then
+        sweep(lib .. '.' .. key, value)
+      end
+    end
+  end
+  for lib in next, KEEP do
+    if lib ~= '_G' and type(_G[lib]) == 'table' then sweep(lib, _G[lib]) end
+  end
+  for key, value in next, _G do
+    if type(value) == 'function' then
+      if not KEEP._G[key] and is_c(value) then _G[key] = unconfined(tostring(key), value) end
+    elseif type(value) == 'table' and type(key) == 'string' and key ~= 'package' then
+      sweep(key, value)
+    end
+  end
+  sweep('package', package)
+end
+if load_lualibs then pcall(require, 'lualibs') end
 -- debug reaches the upvalues the wrappers above hold (the raw io.open, ...).
 debug, package.loaded.debug = nil, nil
 -- An error value's text, asked of no metamethod (tostring would run the document's __tostring).
@@ -744,6 +1181,25 @@ fn spawn() -> Option<LuaProc> {
   let source_dir = latexml_core::state::lookup_string("SOURCEDIRECTORY");
   if !source_dir.is_empty() && std::path::Path::new(&source_dir).is_dir() {
     cmd.current_dir(&source_dir);
+  }
+  // A confined conversion's read roots (OXIDIZED_DESIGN_DIVERGENCES #1183), which the prelude holds its reads to; no
+  // environment search path (`TEXINPUTS`, `TFMFONTS`, ...) is passed on, as kpathsea would search it.
+  if let Some((tree, tex)) = latexml_core::util::pathname::read_roots() {
+    for (name, _) in std::env::vars_os() {
+      let name = name.to_string_lossy();
+      if name.ends_with("INPUTS") || name.ends_with("FONTS") {
+        cmd.env_remove(name.as_ref());
+      }
+    }
+    cmd
+      .env("LATEXML_LUA_READ_ROOTS", tree.join("\n"))
+      .env("LATEXML_LUA_TEX_ROOTS", tex.join("\n"));
+    // (relative names are the job directory's, a root unless it is missing)
+    if !std::path::Path::new(&source_dir).is_dir()
+      || !latexml_core::util::pathname::read_allowed(&source_dir)
+    {
+      cmd.env("LATEXML_LUA_NO_RELATIVE", "1");
+    }
   }
   let Ok(mut child) = cmd.spawn() else {
     if let Some(path) = prelude {
@@ -1033,6 +1489,8 @@ fn exchange(
       "D" => denials.push(Refused::Sandbox, body),
       "W" => denials.push(Refused::AsLualatex, body),
       "G" => denials.push(Refused::EngineGap, body),
+      "R" => latexml_core::util::pathname::refuse(&body),
+      "P" => latexml_core::util::pathname::probing(|| latexml_core::util::pathname::refuse(&body)),
       "Q" => {
         let answer = service_query(&body);
         p.stdin

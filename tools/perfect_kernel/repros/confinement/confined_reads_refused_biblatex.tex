@@ -1,0 +1,16 @@
+% mechanism: input confinement (OXIDIZED_DESIGN_DIVERGENCES #1183): biblatex's \addbibresource and an absolute
+%   \documentclass, the shapes confined_reads_refused.tex cannot hold beside its own class and \bibliography.
+% witness: synthetic
+% oracle:  pdflatex -no-shell-escape reads both files (openin_any=a); the refusal is ours
+% engines: rust=GREEN perl=reads both (2026-11-26)
+% layout:  as confined_reads_refused.tex (@REL@, @ABS@ the decoy directory)
+% expect:  Error:refused_file for the class, the two .bib resources, once each; no LEAK- text in any output
+% status:  GREEN
+\documentclass{@ABS@/class_abs}
+\usepackage{biblatex}
+\addbibresource{@REL@/biblatex_rel.bib}
+\addbibresource{@ABS@/biblatex_abs.bib}
+\begin{document}
+Hello \cite{k3}\cite{k4}.
+\printbibliography
+\end{document}

@@ -581,6 +581,14 @@ struct Cli {
   #[arg(long, value_name = "DIR")]
   sourcedirectory: Option<String>,
 
+  /// Confine the conversion's reads as an archive input's always are: the document reads only from its source
+  /// directory (the input's folder), the whole destination and site directories, the --path directories and the TeX
+  /// installation; any other file it names is refused with an Error (a Warning when the document only tests whether
+  /// it exists, as \IfFileExists does), and a name naming no file is missing as usual. Every file in the
+  /// destination's directory is readable too: a --dest in a directory holding other files exposes them.
+  #[arg(long)]
+  paranoid_input: bool,
+
   /// Additional XSLT parameters (repeatable; Perl's name:value, or name=value)
   #[arg(long = "xsltparameter", value_name = "NAME:VALUE", value_parser = xslt_parameter_arg)]
   xslt_parameters: Vec<String>,
@@ -1253,6 +1261,8 @@ fn real_main() -> Result<(), Box<dyn Error>> {
     || source.ends_with(".tar");
   // The source's date (`latexml::source_date`): ar5iv's archival clock for `\today`.
   let mut source_date_epoch = None;
+  // The confined source root (OXIDIZED_DESIGN_DIVERGENCES #1183): an archive's unpacked tree, an input directory.
+  let mut source_root: Option<String> = None;
   let source = if is_archive_mode {
     let (tempdir, on_exit, main_tex) = match unpack_archive(&source) {
       Ok(r) => r,
@@ -1268,6 +1278,7 @@ fn real_main() -> Result<(), Box<dyn Error>> {
     source_date_epoch =
       latexml::source_date::of_archive(Path::new(&source), main_in_archive.as_deref());
     let dir_str = tempdir.path().to_string_lossy().to_string();
+    source_root = Some(dir_str.clone());
     path_flags.push(dir_str);
     _archive_on_exit = Some(on_exit);
     archive_tempdir = Some(tempdir);
@@ -1285,9 +1296,10 @@ fn real_main() -> Result<(), Box<dyn Error>> {
     } else {
       path_flags.push(source.clone());
     }
+    source_root.get_or_insert_with(|| path_flags[path_flags.len() - 1].clone());
     // Find the ordered top-level file(s): the main first, then any detected
-    // Supplementary-Material documents (joined onto the output below).
-    match latexml::main_tex::find_top_level_texs(dir_path) {
+    // Supplementary-Material documents (joined onto the output below). Unconfined, a link out of the folder is followed.
+    match latexml::main_tex::find_top_level_texs(dir_path, cli.paranoid_input) {
       Ok(mut tops) => {
         source_date_epoch = latexml::source_date::of_directory(dir_path, Some(&tops[0]));
         let main_tex = tops.remove(0).to_string_lossy().to_string();
@@ -1309,6 +1321,65 @@ fn real_main() -> Result<(), Box<dyn Error>> {
   if !is_archive_mode && !is_directory_mode && Path::new(&source).is_file() {
     source_date_epoch = latexml::source_date::of_file(Path::new(&source));
   }
+
+  // A confined `.tex`'s folder stands in for TeX's working directory from the start, as an archive's tree does: the
+  // lookups before the main file opens (TeX.pool, --preload) search it, never the process's (Perl Core.pm:146 unshifts
+  // it onto SEARCHPATHS once the file opens). Run from that folder, the working directory is it already.
+  if cli.paranoid_input && cli.init.is_none() && source_root.is_none() {
+    use latexml_core::util::pathname;
+    if !pathname::is_literaldata(&source) {
+      let dir = pathname::directory(&pathname::absolute(&source));
+      let is_cwd = pathname::canonicalize(".").ok() == pathname::canonicalize(&dir).ok();
+      if !is_cwd && !path_flags.contains(&dir) {
+        path_flags.insert(0, dir.clone());
+      }
+      source_root = Some(dir);
+    }
+  }
+  // An archive output is assembled in a staging directory, its destination directory (made here so the confinement
+  // below knows it; post fills it, and `pack_archive` packs it).
+  let mut resource_tempdir: Option<tempfile::TempDir> = if is_archive_out && cli.init.is_none() {
+    Some(tempfile::tempdir()?)
+  } else {
+    None
+  };
+  let mut _resources_on_exit = resource_tempdir
+    .as_ref()
+    .map(|t| latexml_core::watchdog::remove_on_exit(t.path()));
+  // Confined reads (OXIDIZED_DESIGN_DIVERGENCES #1183): every archive input, and a file or directory under
+  // --paranoid-input. Held across the core, a streaming restart and post.
+  let confinement = (cli.init.is_none() && (is_archive_mode || cli.paranoid_input)).then(|| {
+    use latexml_core::util::pathname;
+    let source = source_root.clone().or_else(|| {
+      (!pathname::is_literaldata(&source))
+        .then(|| pathname::directory(&pathname::absolute(&source)))
+    });
+    let destination = match resource_tempdir.as_ref() {
+      Some(staging) => Some(staging.path().to_string_lossy().into_owned()),
+      None => target
+        .as_deref()
+        .map(|dest| pathname::directory(&pathname::absolute(dest))),
+    };
+    let site = cli
+      .sitedirectory
+      .as_deref()
+      .map(pathname::absolute)
+      .or_else(|| destination.clone());
+    pathname::InputConfinement {
+      source,
+      destination,
+      site,
+      paths: cli
+        .search_paths
+        .iter()
+        .chain(&cli.sourcedirectory)
+        .cloned()
+        .collect(),
+    }
+  });
+  let _confined = confinement
+    .clone()
+    .map(latexml_core::util::pathname::confine);
 
   if let Some(ref lp) = cli_log
     && !is_archive_out
@@ -1456,6 +1527,7 @@ fn real_main() -> Result<(), Box<dyn Error>> {
       .map(|staged| staged.path().to_string()),
     // Perl Core.pm L48: in State before Base_Schema defines `\thedocument@ID` from it.
     documentid: cli.documentid.clone(),
+    confinement,
   };
   let mut converter = Converter::from_config(opts.clone());
   // Skip engine init for already-converted XML input: post-processing is pure
@@ -1812,14 +1884,8 @@ fn real_main() -> Result<(), Box<dyn Error>> {
         // Without this, the Graphics post-processor wrote PNGs next to
         // `target` on the filesystem but the zip only carried HTML+log+status —
         // confirmed-bug 2026-05-18 on 1910.01256.
-        let resource_tempdir: Option<tempfile::TempDir> = if is_archive_out {
-          Some(tempfile::tempdir()?)
-        } else {
-          None
-        };
-        let _resources_on_exit = resource_tempdir
-          .as_ref()
-          .map(|t| latexml_core::watchdog::remove_on_exit(t.path()));
+        let resource_tempdir = resource_tempdir.take();
+        let _resources_on_exit = _resources_on_exit.take();
         let dest_for_post: Option<String> = if let Some(tmp) = resource_tempdir.as_ref() {
           // Use a stable HTML filename derived from the zip stem so the
           // Graphics processor's relative paths resolve naturally.
@@ -2463,7 +2529,8 @@ fn unpack_archive(
   let (tempdir, on_exit, dest) = unpack_archive_files(archive_path).map_err(|e| unreadable(&e))?;
   // Find main .tex file (Perl: LaTeXML::Util::Pack looks for the largest .tex file
   // or one containing \documentclass)
-  let main_tex = latexml::main_tex::find_main_tex(&dest)
+  // (an archive input is always read confined)
+  let main_tex = latexml::main_tex::find_main_tex(&dest, true)
     .map_err(|e| InputFailure::no_main_tex(archive_path, &e))?;
   Ok((tempdir, on_exit, main_tex.to_string_lossy().to_string()))
 }
@@ -2522,7 +2589,7 @@ mod input_failure_tests {
       for (name, bytes) in files {
         std::fs::write(dir.path().join(name), bytes).expect("write fixture");
       }
-      let reason = latexml::main_tex::find_main_tex(dir.path()).expect_err("no main file");
+      let reason = latexml::main_tex::find_main_tex(dir.path(), true).expect_err("no main file");
       let failure = InputFailure::no_main_tex("src.zip", &reason);
       (failure.category, failure.object)
     };

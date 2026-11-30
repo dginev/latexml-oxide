@@ -278,7 +278,8 @@ fn load_cache() -> Option<Rc<CacheData>> {
       if !name.ends_with(".highlight.minted") {
         continue;
       }
-      if let Ok(text) = std::fs::read_to_string(entry.path())
+      if pathname::read_allowed(&entry.path().to_string_lossy())
+        && let Ok(text) = std::fs::read_to_string(entry.path())
         && let Some(lines) = parse_highlight(&text)
         && !lines.is_empty()
       {

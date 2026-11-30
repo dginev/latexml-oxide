@@ -1,0 +1,28 @@
+% mechanism: input confinement (OXIDIZED_DESIGN_DIVERGENCES #1183) in confinement.rs Active::allows (and
+%   image.rs image_candidates' listing): a file in a --paranoid-input folder that is a symbolic link is read only when
+%   it leads to an existing file inside the folder; a directory link that leads out, named with its trailing `/`
+%   (\graphicspath{{gdir/}}), is a search directory dropped with a Warning
+%   (archives make no link that leads out: util.rs unpack_tar); TeX.pool and the main file's lookups need no working
+%   directory, so a run from an unrelated one is clean
+% witness: synthetic
+% oracle:  pdflatex -no-shell-escape, 0 "!" lines: "A: LEAK-secret B: <host name> C: INNER-LINK-OK D: DANG E: F:"
+%   with "DANG" only where the link's target exists (here none: NODANG) and both images (it follows every link,
+%   openin_any=a); the refusal is ours
+% engines: rust=GREEN perl=follows every link (2026-11-26)
+% layout:  leak.tex -> @ABS@/secret.tex (LEAK-secret), host.tex -> /etc/hostname, dang.tex -> @ABS@/none.tex (no such
+%   file), inner.tex -> sub/real.tex (INNER-LINK-OK), fig.png -> @ABS@/fig.png (an image), gdir -> @ABS@ (gfig.png)
+% expect:  "A: B: C: INNER-LINK-OK D: NODANG E: F:"; Error:refused_file once each for leak, host and fig,
+%   Error:missing_file for leak and host; Warning:refused_file for gdir/; dang, a link to no file, is missing as
+%   unconfined (NODANG, no diagnostic); no LEAK- text, no image
+% status:  GREEN
+\documentclass{article}
+\usepackage{graphicx}
+\graphicspath{{gdir/}}
+\begin{document}
+A: \input{leak}
+B: \input{host}
+C: \input{inner}
+D: \IfFileExists{dang}{DANG}{NODANG}
+E: \includegraphics[width=1cm]{fig}
+F: \includegraphics[width=1cm]{gfig}
+\end{document}

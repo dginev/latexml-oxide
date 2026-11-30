@@ -415,6 +415,18 @@ impl LatexmlWorker {
       .map(|p| p.to_string_lossy().into_owned());
     let bundle_date = latexml::source_date::of_archive(input_path, main_in_archive.as_deref());
     let source_dir = tempdir.path().to_string_lossy().to_string();
+    // The destination, made now so the confinement knows it: a paper reads only from its tree, its destination, the
+    // worker's --path directories and the TeX installation (OXIDIZED_DESIGN_DIVERGENCES #1183).
+    let dest_dir = TempDir::new()?;
+    let _dest_on_exit = latexml_core::watchdog::remove_on_exit(dest_dir.path());
+    let dest = dest_dir.path().to_string_lossy().into_owned();
+    let confinement = latexml_core::util::pathname::InputConfinement {
+      source:      Some(source_dir.clone()),
+      destination: Some(dest.clone()),
+      site:        Some(dest),
+      paths:       self.search_paths.clone(),
+    };
+    let _confined = latexml_core::util::pathname::confine(confinement.clone());
 
     // 2. Set up the converter with the profile
     // Source dir first (per-job temp), then user --path entries.
@@ -448,6 +460,7 @@ impl LatexmlWorker {
       source_date_epoch:       bundle_date,
       handoff_file:            None,
       documentid:              None,
+      confinement:             Some(confinement),
     };
 
     let mut converter = Converter::from_config(opts.clone());
@@ -523,8 +536,6 @@ impl LatexmlWorker {
       .and_then(|s| s.to_str())
       .unwrap_or("document");
     let html_filename = format!("{}.html", source_name);
-    let dest_dir = TempDir::new()?;
-    let _dest_on_exit = latexml_core::watchdog::remove_on_exit(dest_dir.path());
     let dest_html = dest_dir.path().join(&html_filename);
     let dest_html_str = dest_html.to_string_lossy().to_string();
 
@@ -1189,10 +1200,7 @@ fn find_main_tex(dir: &Path) -> Result<String, Box<dyn Error>> {
   }
 
   // Phase I.1.2: Check 00README.XXX (legacy arXiv format)
-  let readme_xxx = dir.join("00README.XXX");
-  if readme_xxx.exists()
-    && let Ok(content) = fs::read_to_string(&readme_xxx)
-  {
+  if let Some(content) = latexml::main_tex::readme_text(dir, "00README.XXX", true) {
     for line in content.lines() {
       let parts: Vec<&str> = line.split_whitespace().collect();
       if parts.len() >= 2
@@ -1257,8 +1265,11 @@ fn find_main_tex(dir: &Path) -> Result<String, Box<dyn Error>> {
     false
   }
 
+  // (a link leading out of the source is no candidate, as `latexml::main_tex`'s collection rules)
+  let inside = |file: &PathBuf| latexml_core::util::pathname::opens_inside(file, dir) == Some(true);
   let mut tex_files: Vec<PathBuf> = Vec::new();
   collect_tex_files(dir, &mut tex_files, false);
+  tex_files.retain(inside);
   let candidates_before_pdf_filter = tex_files.len();
   tex_files.retain(|p| !is_pdf_magic(p));
   if tex_files.is_empty() && candidates_before_pdf_filter > 0 {
@@ -1269,7 +1280,7 @@ fn find_main_tex(dir: &Path) -> Result<String, Box<dyn Error>> {
   }
   if tex_files.is_empty() {
     collect_tex_files(dir, &mut tex_files, true);
-    tex_files.retain(|p| !is_pdf_magic(p));
+    tex_files.retain(|p| inside(p) && !is_pdf_magic(p));
   }
   if tex_files.is_empty() {
     return Err("invalid:no_tex_source: no .tex files found in archive".into());
@@ -1545,7 +1556,8 @@ fn find_main_tex(dir: &Path) -> Result<String, Box<dyn Error>> {
   if candidates.len() > 1 {
     let bbl_candidates: Vec<PathBuf> = candidates
       .iter()
-      .filter(|f| f.with_extension("bbl").exists())
+      // (a `.bbl` that opens outside the tree is none: its existence there never picks the main file)
+      .filter(|f| inside(&f.with_extension("bbl")))
       .cloned()
       .collect();
     if !bbl_candidates.is_empty() {
@@ -1614,7 +1626,7 @@ fn find_main_tex(dir: &Path) -> Result<String, Box<dyn Error>> {
 
 /// Parse 00README.json for toplevel source filename.
 fn parse_readme_json(dir: &Path) -> Option<String> {
-  let content = fs::read_to_string(dir.join("00README.json")).ok()?;
+  let content = latexml::main_tex::readme_text(dir, "00README.json", true)?;
   let sources_start = content.find("\"sources\"")?;
   let rest = &content[sources_start..];
   let arr_start = rest.find('[')?;
