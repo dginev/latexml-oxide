@@ -22,7 +22,7 @@ Rules:
    `pk/REGTAILD` at `b0f34364ecb` (on `int/towards_v0_8_1` `35a85b96669`), gates green (8786 tests), A/B 502 papers:
    E 7031 → 5071, 11 changed, 0 worse; OD #1156 and KPE #1328 reserved; guards `perfect_kernel_batchregtaild::*`.
 
-**The long-tail list** (241 items, weight 362, 15 without a weight, on 2026-11-30 after OD83 (from v0.8.1, by the reach gate) and DESCCAPBLOCK; 239 items, weight 360 after ROBUSTIFYCELL's residuals ROBUSTIFYOPT and IFPATCHABLEPAT; 237 items, weight 358 after INSERTXML's review residuals XSLTFOREIGN and MODELNSPREFIX; 235 items, weight 354 after ODTOOLS's residual OMLMATH127 came in under the residual rule; 234 items, weight 353 on 2026-11-29 after PICCAP's review residuals — PICCAPPARA, PICCAPSETNODE —; 232 items, weight 351 before by a recount, where the 2026-11-28 header said 233 and 354 — counted as the `  - ID`
+**The long-tail list** (248 items, weight 371, 15 without a weight, on 2026-11-30 after LTBODYCAP's residuals LTEMPTYOPT, LTCAPTYPE, LTCAPTYPE-EMPTY, NDDISS-SYMBOLS, LTKILLCAP, LTLOT-NUANCES and LTCAPORDER; 241 items, weight 362 after OD83 (from v0.8.1, by the reach gate) and DESCCAPBLOCK; 239 items, weight 360 after ROBUSTIFYCELL's residuals ROBUSTIFYOPT and IFPATCHABLEPAT; 237 items, weight 358 after INSERTXML's review residuals XSLTFOREIGN and MODELNSPREFIX; 235 items, weight 354 after ODTOOLS's residual OMLMATH127 came in under the residual rule; 234 items, weight 353 on 2026-11-29 after PICCAP's review residuals — PICCAPPARA, PICCAPSETNODE —; 232 items, weight 351 before by a recount, where the 2026-11-28 header said 233 and 354 — counted as the `  - ID`
 bullets below; moved from row R by DG's ruling of 2026-11-23, in row R's order):
 
   - ODR1 — OD #973's pgfmath residuals (moved from OD by the 2026-11-14 rationalization): string operands, units after array primaries, grouping, out-of-bounds indexing (repro `graphics-tikz/pgfmath_string_and_units_in_arithmetic_red`; every case's pgf-vs-ours values: OPEN_ROWS ODR1); 3
@@ -601,6 +601,28 @@ bullets below; moved from row R by DG's ruling of 2026-11-23, in row R's order):
   - PICCAPSETNODE — (PICCAP review, suspected, no case built) `block_insertion.rs` `leaves_drawing` is gated on
     `!hoist_vetted`, so a vetted hoist whose climb crosses a drawing would put the insertion point at the ancestor; choose
     `set_node` on `climb_crosses_drawing` alone (Perl always `closeToNode($context,1)`, `TeX_Box.pool.ltxml:477`); 1
+  - LTEMPTYOPT — (LTBODYCAP review) longtable `\caption[]{c}` makes a toccaption, though longtable writes no List of Tables
+    line for an empty optional (longtable.sty:463-469; Perl `\ifx.#1.#2\else#1\fi`, longtable.sty.ltxml:129, the same):
+    `\begin{longtable}{c}\caption[]{c}\\ x\\ \endhead\end{longtable}` gives `<toccaption>1 c</toccaption>`. Fix:
+    `\lx@longtable@caption@nostar` tells an explicit empty `[]` from none and passes an empty toc; 1
+  - LTCAPTYPE — (LTBODYCAP, longtable manual §3, longtable ≥ 4.21) `\renewcommand\LTcaptype{figure}` is ignored: still "Table
+    1" and an `ltx:table` in the List of Tables, where pdflatex prints "Figure 1" and lists it in the List of Figures; 2
+  - LTCAPTYPE-EMPTY — (LTBODYCAP) `\renewcommand\LTcaptype{}`: pdflatex steps no counter, prints "No number" without a number
+    and an empty List of Tables; ours "Table 1: No number" and a toccaption (`\renewcommand\LTcaptype{}
+    \begin{longtable}{c}\caption{No number}\\ x\\ \endfirsthead y\\ \end{longtable}`); 1
+  - NDDISS-SYMBOLS — (LTBODYCAP) nddiss2e.cls `{symbols}` (2304.12955, 05-symbols.tex:88) calls longtable internals
+    (`\LT@save@row`, `\LT@start`, …) our binding lacks: 30 Errors, the longtable never closes and swallows the rest of the
+    thesis (base the same); 2
+  - LTKILLCAP — (LTBODYCAP reviews) `\caption{X}\kill` in a longtable: pdflatex drops the caption and its List of Tables line
+    (`\kill` discards the row); ours keeps "X"; 1
+  - LTLOT-NUANCES — (LTBODYCAP reviews) List of Tables lines: a hidden head's caption writes one per page it prints on;
+    `\caption{}` with an empty mandatory argument writes none; caption's `list=no` and `\captionlistentry`; a shown head with
+    no caption still gets "Table 1" tags and `inlist="lot"` where pdflatex prints no number and an empty List of Tables
+    (reviewer u03/u06; base the same). Ours: one toccaption per non-starred caption; 1
+  - LTCAPORDER — (LTBODYCAP round-2 review, pre-existing) after a captionless `\endfirsthead`, a body `\caption` moves before
+    the rows above it: `A & B\\ \endfirsthead 1 & 2\\ \caption{Body cap}\\ 3 & 4\\` gives pdflatex "A B | 1 2 | Table 1: Body
+    cap | 3 4", ours the caption first (Perl `HEAD_CAPTIONS || CAPTIONS`, longtable.sty.ltxml:51; ours `longtable_sty.rs`
+    after_digest); no words lost; 1
   - OMLMATH127 — (ODTOOLS, OD #8) a math read of OML slot 127 (`$a\mathchar"117F b$`) gives the bare combining mark
     U+0361 where Perl gives NBSP + U+0361; the text reads (`\char127`, `\t{oo}`) match Perl. Other combining-mark slots
     (OT1 32) likely behave the same, not probed; decide against pdflatex's glyph; 1

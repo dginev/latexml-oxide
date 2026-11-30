@@ -1,0 +1,32 @@
+% mechanism: latexml_package longtable_sty.rs `\@@longtable` after_digest: the head's caption is the table's, and a
+%   `\caption` left in the body after it (LONGTABLE_CAPTIONS at the end) was dropped; longtable prints both (the body
+%   caption as a row, LoT entries for both). Perl the same (longtable.sty.ltxml:51 `HEAD_CAPTIONS || CAPTIONS`).
+%   Now the body caption follows the tabular, a further caption of the table (OD #1187).
+% witness: synthetic (found probing LTCAPDUP's siblings, FILL1); 1601.05028, 2507.21077 (a second caption at the
+%          table's end); 2405.15968, 2512.11409 (a `\caption*` table note at the end); not 0904.2362, whose two
+%          captions are one firsthead's (longtable_group_captions_all_kept.tex)
+% oracle:  pdflatex 0 errors: "Table 1: Main title", A B, 1 2, "Table 1: Bottom", 1 2
+% engines: rust INT081P and FILL1 = "Bottom" lost, 0 warnings (a silent loss); Perl the same (read: the after_digest
+%          takes HEAD_CAPTIONS before CAPTIONS)
+% expect:  both captions kept, the head caption "Main title" before the tabular, "Bottom" after it, with its List of
+%          Tables entry; the "(continued)" head caption not shown; 0 errors, 0 warnings
+% status:  RED (INT081P) -> GREEN (LTBODYCAP)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 2 `<caption>`
+% row:     has `<caption><tag close=": ">Table 1</tag>Main title</caption> <toccaption><tag close=" ">1</tag>Main title</toccaption> <tabular`
+% row:     has `</tabular> <caption><tag close=": ">Table 1</tag>Bottom</caption> <toccaption><tag close=" ">1</tag>Bottom</toccaption> </table>`
+% row:     lacks `continued`
+\documentclass{article}
+\usepackage{longtable}
+\begin{document}
+\begin{longtable}{cc}
+\caption{Main title}\label{t}\\ A & B\\
+\endfirsthead
+\caption[]{Main title (continued)}\\ A & B\\
+\endhead
+1 & 2\\
+\caption{Bottom}\\
+1 & 2\\
+\end{longtable}
+\end{document}
