@@ -159,6 +159,31 @@ fn xr_yields_to_a_label_of_this_document() {
   assert!(!html.contains("ltx_missing_label"), "{html}");
 }
 
+/// An empty reference to a label no element holds shows the label key and is marked `broken` (Perl
+/// Post/CrossRef.pm:346-348); a resolved one beside it keeps its number. Red (main b378fde): the missing reference was
+/// left empty ("See Theorem ."). Witnesses 0801.2274, math0509535, math0511748, math0605416. Repro
+/// cross-references/unresolved_ref_shows_its_label (batch REFMISSINGTEXT).
+#[test]
+fn an_unresolved_ref_shows_its_label_key() {
+  let dir = tempfile::tempdir().expect("create tempdir");
+  let tex = repro!("cross-references/unresolved_ref_shows_its_label.tex");
+  std::fs::write(dir.path().join("t.tex"), tex).expect("write t.tex");
+  let args = "t.tex --post --dest=t.xml --nocomments --preload=ar5iv.sty --timeout=110";
+  let output = std::process::Command::new(env!("CARGO_BIN_EXE_latexml_oxide"))
+    .args(args.split(' '))
+    .current_dir(dir.path())
+    .output()
+    .expect("spawn latexml_oxide");
+  let log = String::from_utf8_lossy(&output.stderr).replace('\u{1b}', "");
+  assert_eq!((error_count(&log), warning_count(&log)), (0, 1), "{log}");
+  let xml = std::fs::read_to_string(dir.path().join("t.xml")).expect("read t.xml");
+  let missing =
+    r#"<ref labelref="LABEL:nosuch" class="ltx_missing_label" broken="1">LABEL:nosuch</ref>"#;
+  assert_element(&xml, "ref", &[r#"labelref="LABEL:nosuch""#], missing);
+  let resolved = r##"<ref labelref="LABEL:sec:intro" idref="S1" href="#S1" title="1 Intro"><text class="ltx_ref_tag">1</text></ref>"##;
+  assert_element(&xml, "ref", &[r#"labelref="LABEL:sec:intro""#], resolved);
+}
+
 /// `tex` (and `files`) converted to HTML by the binary in a directory of their own, as a paper is (the `\ref` text is
 /// the post-processor's): its HTML, the conversion free of errors and warnings.
 fn html_of(tex: &str, files: &[(&str, &str)]) -> String {
