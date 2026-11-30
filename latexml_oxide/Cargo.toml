@@ -43,7 +43,18 @@ default-run = "latexml_oxide"
 # the packaged crate stays green (issue #301). Do NOT exclude the fixture subdirs
 # while keeping `tests/*.rs`: the `testable` proc-macro scans the corpus at compile
 # time, so a half-excluded tree would fail `cargo test` on the packaged crate.
-exclude = ["tests/"]
+# The published package carries only the two default binaries (DG 2026-11-29): crates.io lists every
+# `[[bin]]` it finds, whatever its `required-features`, so the four `extended-install` binaries
+# below are left out of the package (cargo drops a target whose source is excluded) and install
+# from a source or git checkout only.
+exclude = [
+  "tests/",
+  "bin/ab_audit/",
+  "bin/binding_audit.rs",
+  "bin/cortex_worker.rs",
+  "bin/cortex_worker/",
+  "bin/genschema_oxide.rs",
+]
 
 [lints]
 workspace = true
@@ -74,6 +85,7 @@ path = "bin/latexmlmath_oxide.rs"
 [[bin]]
 name = "genschema_oxide"
 path = "bin/genschema_oxide.rs"
+required-features = ["test-utils"]
 
 [[bin]]
 name = "binding_audit"
@@ -120,13 +132,18 @@ jemalloc = ["dep:tikv-jemallocator"]
 # off by default, slows execution. Build: `--features dhat-heap`.
 dhat-heap = ["dep:dhat"]
 # Compile the integration-test harness (`src/util/test.rs`, `src/conformance`)
-# and audit binaries (`binding_audit`, `ab_audit`). Off by default so
-# `cargo install latexml` and downstream library consumers don't pull in
-# `glob`/`roxmltree`/`similar`, internal audit binaries, or the Linux
+# and the developer binaries `binding_audit`, `ab_audit` and `genschema_oxide`. Off by default
+# so `cargo install latexml` and downstream library consumers don't pull in
+# `glob`/`roxmltree`/`similar`, those binaries, or the Linux
 # `.init_array` SIGSEGV diagnostic hook; enabled automatically for workspace
 # tests via `[dev-dependencies]` below. Pass `--features test-utils` when
-# building `binding_audit` or `ab_audit` directly.
+# building one of those binaries directly.
 test-utils = ["dep:glob", "dep:roxmltree", "dep:similar"]
+# Every developer binary: `binding_audit`, `ab_audit` and `genschema_oxide` (with `test-utils`)
+# and `cortex_worker` (with `cortex`, which builds libzmq from source). A plain install gives
+# `latexml_oxide` and `latexmlmath_oxide` only. Source or git installs only (the published
+# package leaves these binaries out): `cargo install --path latexml_oxide --features extended-install`.
+extended-install = ["test-utils", "cortex"]
 # Source-map precision build (docs/performance/SOURCE_PROVENANCE.md §3.1.1): widen `Token`
 # with a per-token origin handle (8→12) so each token carries its exact source
 # start through expansion to digestion. OFF by default. Propagates to every

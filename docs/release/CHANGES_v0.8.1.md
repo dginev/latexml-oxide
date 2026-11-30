@@ -9,6 +9,13 @@ top of its group.
 
 ### Unreleased
 
+  - **`cargo install latexml` installs two binaries, `latexml_oxide` and `latexmlmath_oxide` (DG ruling D-36).**
+    0.8.0 also installed `genschema_oxide`, and its crates.io page listed `ab_audit`, `binding_audit` and
+    `cortex_worker` too (crates.io lists every `[[bin]]`, whatever its `required-features`). The four developer
+    binaries are now left out of the published package and install from a checkout with the new `extended-install`
+    feature (`test-utils` + `cortex`); `genschema_oxide` joins the audits behind `test-utils`, which the workspace's
+    tests and lints keep enabling, so CI still builds it.
+
   - **latexml-oxide builds on stable Rust; nightly stays supported (issue 143, DG ruling D-34).** `rust-toolchain.toml`
     pins an exact stable (1.100.1; a PR running both toolchains bumps it), and `cargo install latexml` needs no `+nightly`. The engine's per-thread roots are `thread_local!`
     slots holding a leaked value (`thread_root!`, `thread_static!`), so nothing drops at thread exit, as with the

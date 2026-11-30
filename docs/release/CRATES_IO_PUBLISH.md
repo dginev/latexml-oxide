@@ -78,6 +78,11 @@ These keep the crates publishable; each was a blocker once, and code comments ci
   fail. The two explicit `[[test]]` targets (`cortex_worker_exit_reports`, `cortex_worker_untrusted_bindings`, both
   `cortex`-gated) are new since the last publish; `cargo publish --workspace --dry-run` shows how cargo treats them with
   their files excluded.
+- **B7b — only two binaries are published** (DG D-36). crates.io lists every `[[bin]]` in the package, ignoring
+  `required-features`, so `bin/ab_audit/`, `bin/binding_audit.rs`, `bin/cortex_worker*` and `bin/genschema_oxide.rs`
+  are excluded too; cargo drops their targets ("ignoring binary … not included in the published package"), and the
+  packaged manifest keeps `latexml_oxide` and `latexmlmath_oxide`. The four install from a checkout with
+  `--features extended-install`.
 
 **Why the dumps are not built in `build.rs`.** A dump comes from running the fully linked binary (`make_formats.sh`
 builds `latexml_oxide`, then runs `--init`), but a build script runs before its own crate compiles: an ordering cycle.

@@ -162,11 +162,17 @@ in a checkout, the pinned stable of `rust-toolchain.toml` installs itself on the
 nightly aliases (`cargo +nightly nightly-build`, [Toolchains](BUILDING.md#toolchains-stable-and-nightly)) give the
 fastest local builds today: a clean build is ≈ 46 % slower on stable, which has no parallel compiler frontend.
 
-This builds the `latexml_oxide` CLI from source, so it needs the prerequisites under
+This builds and installs two binaries from source, the `latexml_oxide` CLI and `latexmlmath_oxide`, so it
+needs the prerequisites under
 [Build from source](BUILDING.md#build-from-source), and a TeX distribution at runtime.
 The crate ships no TeX format dumps: the first conversion builds them for your TeX Live
 (about 10 s) into a per-user cache directory (`LATEXML_FORMAT_CACHE` to choose it), and
 later runs reuse them until TeX Live changes.
+
+The developer binaries (`genschema_oxide`, `binding_audit`, `ab_audit`, `cortex_worker`) are not in the
+published crate. Install them from a checkout with the `extended-install` feature:
+`cargo install --path latexml_oxide --features extended-install` (it also builds libzmq for `cortex_worker`;
+`--features test-utils` installs the other three without it).
 
 **As a library:**
 
