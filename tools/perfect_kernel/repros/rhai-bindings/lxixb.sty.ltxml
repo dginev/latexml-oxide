@@ -1,0 +1,7 @@
+package LaTeXML::Package::Pool;
+use strict; use warnings; use LaTeXML::Package; use LaTeXML::Common::XML;
+sub ixb { my ($xml) = @_; return sub { $_[0]->appendTree($_[0]->getElement, LaTeXML::Common::XML::Parser->new()->parseChunk($xml)); }; }
+DefConstructor('\ixi', ixb('<text xmlns="http://dlmf.nist.gov/LaTeXML">ii</text>'));
+DefConstructor('\ixb', ixb('<p xmlns="http://dlmf.nist.gov/LaTeXML">bb</p>'));
+DefConstructor('\ixp', ixb('<para xmlns="http://dlmf.nist.gov/LaTeXML"><p>pp</p></para>'));
+1;

@@ -44,6 +44,8 @@ Rules that keep this file honest and mergeable:
    `docs/` and leave a one-line pointer.
 6. **Compaction moves only closed history.** An open row stays whole and live (here or in its own doc); only its closed
    facts may go to the archive (SYNC1c, 2026-11-09).
+7. **`OD #N` must resolve.** `tools/lint.sh` fails on an `OD #N` citation with no entry or entry file; a number reserved
+   for a branch that has not landed is written `OD N`.
 
 *Last compaction: 2026-11-14 (DOCSPM, after the merge) — row R became the post-merge worklist: the pre-merge table (GOAL, MPR), its counters, the road's conclusions and the done WIN1 section moved to [`archive/SYNC_SESSIONS_2026-11.md`](archive/SYNC_SESSIONS_2026-11.md); the PRs of 2026-11-14 added their residual lines. Before it, 2026-11-12 (SYNC3): the ranked rows folded into row R (detail in [`perfect_kernel/OPEN_ROWS.md`](perfect_kernel/OPEN_ROWS.md) "Post-merge rows moved from SYNC_STATUS (SYNC3)"); the closed rows (0, 0b, R8, XP, R3, R4), the old index table and row R's history in [`archive/SYNC_SESSIONS_2026-11.md`](archive/SYNC_SESSIONS_2026-11.md#moved-from-sync_status-by-the-2026-11-12-compaction-sync3), with the earlier compactions' log.*
 
@@ -95,15 +97,13 @@ Rules that keep this file honest and mergeable:
 - **The BM Q&A rows** (QA01-QA93, `~/data/pk_agents/main/bruce_qa/ACTIONS.md`, which keeps each row's text and evidence; status and rank live here) are all catalogued: the open ones are the QA lines below (QA60 site 8 as SR4/SR5, QA27 within CSS, QA75's rest as QA75 and QA75M); their pre-merge work done (QA41 → RV1 and PSF1, QA46/QA47 → QA47A, QA60 site 2 → TP3, QA75's short look, the eight upstream patches QA08, QA35, QA36, QA39, QA50, QA56, QA62 and the Perl sides of QA30 and QA45 — submitted as QA80; QA92 awaits QA02's rest); not listed — 28 done (QA01, QA02, QA03, QA07, QA09, QA10, QA12, QA13, QA18, QA25, QA30, QA31, QA33, QA34, QA40, QA42, QA45, QA54, QA55, QA59, QA67, QA70, QA71, QA82, QA83, QA87, QA89, QA93) and 10 that need no work (QA04, QA16, QA21, QA38, QA49, QA65, QA68, QA72, QA74, QA78: confirmed or noted).
 - **Detail per row:** the batch reports in `~/data/pk_agents/main/agent_reports/`, the BM Q&A rows in the Q&A tracker, each deferred finding's `_red.tex` (`moves:` names its row), the moved SYNC rows' detail in [`perfect_kernel/OPEN_ROWS.md`](perfect_kernel/OPEN_ROWS.md) "Post-merge rows moved from SYNC_STATUS (SYNC3)" under the same id. DG's pragmatic bar (2026-11-12) still sorts new findings: regressions and high-frequency / high-impact gaps first, new edge cases into this list.
 
-  **The worklist — v0.8.1** (227 items, weight 504, on 2026-11-29 — ISSUE143 closed by the stable-Rust PR; CHECKTIMEOUT-CLOCK (#1055), PGF259 (#1056), RHAISTRBODY (#1057) and PARANOIDIN (#1074; four residual rows: PARANOIDTREEVARS, PARANOIDPATHROOT, PARANOIDLINT, WINNAMES) done; FMTCACHE-WINPRUNE, INSERTXML-PREFIX, THEAPANEST, NODUMPPOSTWARN and CIMACNET added; 223 / 500 at the split on 2026-11-28; DG's patch-release budget is ≈ 500 points with no separate cap on hard items, D-30). Row R (525 items; 1,102 points plus 84 for the 36 items weighted on 2026-11-28 = 1,186) was split in its own order: v0.8.1 keeps the carve-out classes — regressions (12 items, 27 points), silent losses (48, 107), user-reported issues (8, 18), ar5iv open issues (4, 14), and security, crash (the Fatal-salvage family included), performance and infrastructure items (114, 258) — and then row R's first 37 other items (76 points, through QA47R); the other 302 items (686 points) are the ranked [v0.8.2 worklist](#v082-worklist--ranked-untouched-until-v081-ships-dg-2026-11-28) below, untouched until v0.8.1 ships (the per-item classes: `~/data/pk_agents/main/agent_reports/ROWRSPLIT_class_2026-11-28.tsv`). Counted as the `  - ID` bullets from here to the `---` before the v0.8.2 heading, a trailing `; N` the weight; the arXiv long tail — items under 200 articles or synthetic-only — is in [`LONG_TAIL.md`](LONG_TAIL.md), v0.8.2+; residual rule (DG 2026-11-28): a review residual under ~200 articles or
+  **The worklist — v0.8.1** (223 items, weight 500, on 2026-11-30 — INSERTXML-QNAME and INSERTXML-BLOCK done (INSERTXML, OD #1186); ODR8 and ODR9 done (ODTOOLS); ISSUE143 closed by the stable-Rust PR; CHECKTIMEOUT-CLOCK (#1055), PGF259 (#1056), RHAISTRBODY (#1057) and PARANOIDIN (#1074; four residual rows: PARANOIDTREEVARS, PARANOIDPATHROOT, PARANOIDLINT, WINNAMES) done; FMTCACHE-WINPRUNE, INSERTXML-PREFIX, THEAPANEST, NODUMPPOSTWARN and CIMACNET added; 223 / 500 at the split on 2026-11-28; DG's patch-release budget is ≈ 500 points with no separate cap on hard items, D-30). Row R (525 items; 1,102 points plus 84 for the 36 items weighted on 2026-11-28 = 1,186) was split in its own order: v0.8.1 keeps the carve-out classes — regressions (12 items, 27 points), silent losses (48, 107), user-reported issues (8, 18), ar5iv open issues (4, 14), and security, crash (the Fatal-salvage family included), performance and infrastructure items (114, 258) — and then row R's first 37 other items (76 points, through QA47R); the other 302 items (686 points) are the ranked [v0.8.2 worklist](#v082-worklist--ranked-untouched-until-v081-ships-dg-2026-11-28) below, untouched until v0.8.1 ships (the per-item classes: `~/data/pk_agents/main/agent_reports/ROWRSPLIT_class_2026-11-28.tsv`). Counted as the `  - ID` bullets from here to the `---` before the v0.8.2 heading, a trailing `; N` the weight; the arXiv long tail — items under 200 articles or synthetic-only — is in [`LONG_TAIL.md`](LONG_TAIL.md), v0.8.2+; residual rule (DG 2026-11-28): a review residual under ~200 articles or
   synthetic-only goes straight to LONG_TAIL.md, while row R keeps at any reach ar5iv open issues, regressions, silent losses and
   approach-breakers, user issues, and security, crash, performance and infrastructure items — a new item of those classes (approach-breakers included) joins v0.8.1, any other the v0.8.2 list; id — task; weight — easy 1, medium 3, hard 5):
 
 
   - ODR6 — OD ruling 12 (recorded in OD #449): `dump_reader.rs`'s "add-only" docstrings (:365, :574) corrected, then a removal trial of the skip lists against CLAUDE.md rule 2; 1
   - ODR7 — OD ruling 6: each "Bindings beyond Perl's tree" body (end of OD) into its binding module's `//!` doc comment, then trim the catalog to its table — the 19 CLSFM bodies ODDOC-E moved there from #460 (#412 … #912) included; 3
-  - ODR8 — OD docs: #8 (the OML slot-127 claim unconfirmed in code), #26 (mdframed now inserts through `insert_block`, `mdframed_sty.rs`); 1
-  - ODR9 — wire `tools/perfect_kernel/od_anchors.sh` into `tools/lint.sh`; 1
   - DIGFATAL-CLOSE — (DIGFATAL residual) a digestion Fatal now closes each pending level as its construct would (OD #251;
     DIGFATALCLOSE on int): footnotes (with a `\par`, display or list inside), authors, lists, item and description labels,
     math, abstracts, tabular cells — 13 guard rows in `fatal_salvages_partial_document`. Left: a Fatal in a caption keeps its
@@ -1124,16 +1124,10 @@ Rules that keep this file honest and mergeable:
     variable shifts `branches:u` with `instructions:u` (real branch-executing work, not counter skid); not mimalloc's
     purge; the swing is in latexml_oxide/libc. Recipe: `setarch -R`, two env sizes on opposite plateaus,
     `perf record -e branches:u` + `perf diff` by symbol on a `--profile bench` build; 3
-  - INSERTXML-QNAME — (issue 1034's review, pre-existing) `Document::append_tree` copies an inserted element's attributes by local
-    name: `xml:lang` is dropped and `xlink:href` becomes `href`; Perl keys them by `getNodeQName` (Document.pm:2108). Repro
-    `rhai-bindings/insertxml_copies_attributes_by_qname_red.tex` (lands with PR #1041); 1
   - INSERTXML-PREFIX — (issue 1034's review, pre-existing) an `insertXML` chunk whose element has a prefixed namespace
     (`<h:span xmlns:h="http://www.w3.org/1999/xhtml">`) gives `Error:malformed`, the element lands in `example.com/namespace1` and
     its attributes are lost: `model.rs` ~:781 `get_foreign_node_qname` maps only a default namespace, where Perl's `getNodeQName`
-    maps by URI. Fix with INSERTXML-QNAME (one qname rule for elements and attributes); 3
-  - INSERTXML-BLOCK — a block chunk (`<ltx:p>`) inserted by `insertXML` at a text point nests a `p` inside a `p`, schema-invalid with
-    no diagnostic; Perl nests it the same way, also silently (issue 1034's re-review probe, `scratch_rev1034/r1/`). The words are kept;
-    a Warning naming the invalid nesting is the fix; 1
+    maps by URI. Attributes are keyed by qualified name since INSERTXML (OD #1186); elements still need the same URI map; 3
   - WINCI-LABEL — (PR #1037's review, documented in the workflow) the top-level `paths` filter gates every `pull_request` event, so
     the `ci:windows` label does nothing on a PR that touches no listed file; and adding an unrelated label re-runs (and cancels) a
     matching PR's Windows run. Run the label path from its own trigger, and key the concurrency group so a label event cannot
@@ -1189,7 +1183,7 @@ Rules that keep this file honest and mergeable:
 
 ## v0.8.2 worklist — ranked, untouched until v0.8.1 ships (DG 2026-11-28)
 
-The row R items outside v0.8.1's ≈ 500-point budget, in row R's order (D-30): every item that is not a regression, a silent loss, a user-reported issue, an ar5iv open issue or a security, crash, performance or infrastructure item, after row R's first 37 such items (through QA47R). Counted like row R (309 items, weight 696, 0 without a weight); it becomes row R when v0.8.1 ships. A new finding of those classes, or an approach-breaker, joins v0.8.1; any other lands here.
+The row R items outside v0.8.1's ≈ 500-point budget, in row R's order (D-30): every item that is not a regression, a silent loss, a user-reported issue, an ar5iv open issue or a security, crash, performance or infrastructure item, after row R's first 37 such items (through QA47R). Counted like row R (312 items, weight 699, 0 without a weight); it becomes row R when v0.8.1 ships. A new finding of those classes, or an approach-breaker, joins v0.8.1; any other lands here.
 
   - QA61 — Unknown classes' title-page stores as frontmatter items — DG 2026-11-15: **D1, a labelled pubnote** (`<ltx:pubnote name="Course: ">MATH 410</ltx:pubnote>`, the centred body line removed; title/author stores under other names kept out of pubnotes — SelfArx `\PaperTitle`, smj, Epigenetics, ametsocV6.1 `\authors`; glued labels, fundam's DOI before `\publyear`, 2006.07415; HTML visibility through PNOTEA's titleless head block, #881); the batch in flight (study `agent_reports/report_QA61D.md`, 58 of 2,929 raw-class papers, ≈5.4k arXiv); 3
   - QA76 — the upstream-issues survey's post-merge rows (done 2026-11-14: `agent_reports/report_QA76.tsv`, repros `scratch_QA76/min/`; 314 open, 60 run: 45 fixed in oxide (7 only under raw loading), 12 same as Perl, 1 oxide-worse; #2263 llncs keywords and #711 apacite `\fullcite` are QA76A, PR #871 merged): upstream #2714 `\ExplSyntaxOn` across `\begin{document}` — sect02.rs:356-368 forces `\ExplSyntaxOff` at `\begin{document}` where latex.ltx:18364-18378 restores per file (E=7 vs Perl/pdflatex 0; 0 of 442 census users; RED `m2714a.tex`); #2797 `\cellcolor` in a nested tabular colours the outer cell (≤64k); #2417 listings `morestring=[b]` `\lstinline!B!` prints "BB" (invented, ≤12k); #2674 thmtools `sharenumber=`+`numberlike=` (≈230); #2084 combelow raw (≈1k); #2371 siunitx `\micro` invisible times (cosmetic); #2096 amsart `\thanks` → acknowledgements (markup); #1763 block content in `\marginpar`; 3
@@ -1364,8 +1358,8 @@ The row R items outside v0.8.1's ≈ 500-point budget, in row R's order (D-30): 
     eager internal tag formatter at preload (an autoref tag on every target of every paper) or a post-processor fallback
     to `typerefnum`. Post-release; 3
   - READARG395 — (study, DG 2026-11-23) tex.web §395 ("Argument of \x has an extra }", `\par` inserted, the call
-    ended) for a `}` read as a macro argument. Branch `pk/READARG` (382885e58aa, cb5d679984b, c3cc7f3ba48; OD #1140, KPE
-    #1314 reserved). `A{a\x}b` with `\def\x#1{[#1]}`: pdflatex 2 errors ("Aa" / "b"), Perl and ours 0 ("Aa[]b"). Blockers
+    ended) for a `}` read as a macro argument. Branch `pk/READARG` (382885e58aa, cb5d679984b, c3cc7f3ba48; OD 1140 and KPE
+    1314 reserved). `A{a\x}b` with `\def\x#1{[#1]}`: pdflatex 2 errors ("Aa" / "b"), Perl and ours 0 ("Aa[]b"). Blockers
     found: 9 guards (batch77r nine-arguments and siunitx, batch66h caption and svjour3, pgfkeys `closing_brace_is_not_a_list`,
     batchregfixj `\@firstoffive`, batch56 noligs `<`, batchp26, batche0 pin) and cs0308004 (33 → 101 Errors + Fatal via
     fancyvrb's `\FancyVerbGetVerb`): each a binding that puts a macro before a `}` where TeX's code does not. Audit the
@@ -2094,6 +2088,13 @@ The row R items outside v0.8.1's ≈ 500-point budget, in row R's order (D-30): 
     ours uses f64 `tan` and clamps to 16383.99998 with `Error:pgfmath:overflow`. Fix (keeping an Error):
     `pgfmath_divide(sin, cos)`, after checking byte identity on pgfplots papers (f64 `tan` and sin/cos may differ in the last
     digit); census first; 1
+  - KPE119HEAD — KNOWN_PERL_ERRORS #119: a wrapped line starting `# BUT collapse whitespace!` renders as a top-level
+    heading mid-entry; re-wrap or indent it; 1
+  - OD1080PLACE — OD #1080 (raw `.sty`/`.cls` reading by default) is a front-end divergence filed in the "Bindings beyond
+    Perl's tree" catalog; give it a full `### 1080.` entry in place of the stub ODTOOLS added; 1
+  - GUARDROWS-TYPO — (GUARDROWS review) guard-row typos still read as prose and drop their check silently: a misspelt
+    `row` (`% rw:`, `% raw:`, `% r0w:`), two typos at once (`% row; hass`), a Unicode dash (`% row—has`), ``% row.`x` ``;
+    catch them only where prose stays prose (re-scan the repros); 1
 
 ---
 

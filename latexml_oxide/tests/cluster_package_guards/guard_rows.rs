@@ -1,14 +1,14 @@
 //! Guard rows: single-conversion guards written as data, `% row:` lines in their repro's header
 //! (`tools/perfect_kernel/repros/README.md`, "Guard rows"; DG ruling D-35c). One test per concern directory converts
-//! every row's repro as [`convert_with`] does under the repro's `% preload:`, checks every row, and fails once,
-//! naming each failing row with all its failed expectations.
+//! every row's repro as [`convert_files_with`] does, its concern's `.rhai` bindings beside it, under the repro's
+//! `% preload:`, checks every row, and fails once, naming each failing row with all its failed expectations.
 use std::{
   fmt::Write as _,
   panic::{AssertUnwindSafe, catch_unwind},
   path::{Path, PathBuf},
 };
 
-use latexml::util::test::{convert_with, warning_count};
+use latexml::util::test::{convert_files_with, warning_count};
 
 /// The repro corpus, read at run time: CI's test shards run from a checkout of the tree.
 const REPROS: &str = concat!(
@@ -231,16 +231,18 @@ fn class_lines(log: &str, class: &str) -> usize {
     .count()
 }
 
-/// Converts the row's repro and returns its failed expectations; the XML is read without its comments (no fragment
-/// can match the repro's own header echoed into one) and with every whitespace run collapsed to one space, as the
-/// fragments are written.
-fn failures(text: &str, row: &Row) -> Vec<String> {
+/// Converts the row's repro, `bindings` beside it, and returns its failed expectations; the XML is read without its
+/// comments (no fragment can match the repro's own header echoed into one) and with every whitespace run collapsed to
+/// one space, as the fragments are written.
+fn failures(text: &str, row: &Row, bindings: &[(&str, &str)]) -> Vec<String> {
   let preload = match row.preload.as_deref() {
     Some("none") => None,
     Some(p) => Some(p),
     None => Some(RAW_PRELOAD),
   };
-  let (log, xml) = match catch_unwind(AssertUnwindSafe(|| convert_with(text, preload))) {
+  let (log, xml) = match catch_unwind(AssertUnwindSafe(|| {
+    convert_files_with(text, bindings, preload)
+  })) {
     Ok(run) => run,
     Err(_) => return vec!["the conversion panicked".to_string()],
   };
@@ -316,13 +318,13 @@ fn strip_comments(xml: &str) -> String {
   kept
 }
 
-/// The repros of `concern` (its top-level `.tex` files), sorted.
-fn repros(concern: &str) -> Vec<PathBuf> {
+/// The repros of `concern` (its top-level `.tex` files, or of another extension), sorted.
+fn repros(concern: &str, extension: &str) -> Vec<PathBuf> {
   let dir = Path::new(REPROS).join(concern);
   let mut found: Vec<PathBuf> = std::fs::read_dir(&dir)
     .unwrap_or_else(|e| panic!("read {}: {e}", dir.display()))
     .filter_map(|entry| entry.ok().map(|e| e.path()))
-    .filter(|p| p.extension().is_some_and(|x| x == "tex"))
+    .filter(|p| p.extension().is_some_and(|x| x == extension))
     .collect();
   found.sort();
   found
@@ -330,16 +332,26 @@ fn repros(concern: &str) -> Vec<PathBuf> {
 
 /// Checks every row of `concern`, then fails once with each failing row and its failed expectations.
 fn check_concern(concern: &str) {
+  let rhai: Vec<(String, String)> = repros(concern, "rhai")
+    .iter()
+    .map(|p| {
+      (
+        p.file_name().unwrap().to_string_lossy().into(),
+        std::fs::read_to_string(p).unwrap(),
+      )
+    })
+    .collect();
+  let bindings: Vec<(&str, &str)> = rhai.iter().map(|(n, t)| (n.as_str(), t.as_str())).collect();
   let mut rows = 0;
   let mut report = String::new();
-  for path in repros(concern) {
+  for path in repros(concern, "tex") {
     let name = format!("{concern}/{}", path.file_name().unwrap().to_string_lossy());
     let text =
       std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("read {}: {e}", path.display()));
     let failed = match parse_row(&text) {
       None => continue,
       Some(Err(e)) => vec![e],
-      Some(Ok(row)) => failures(&text, &row),
+      Some(Ok(row)) => failures(&text, &row, &bindings),
     };
     rows += 1;
     if !failed.is_empty() {
@@ -363,6 +375,7 @@ macro_rules! concerns {
 
 concerns! {
   class_bindings => "class-bindings",
+  rhai_bindings => "rhai-bindings",
 }
 
 /// Every `.tex` under the corpus holding a row line ([`is_row_line`], well written or not) is a row a runner above
