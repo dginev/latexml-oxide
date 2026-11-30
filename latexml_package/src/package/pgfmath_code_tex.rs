@@ -12,7 +12,6 @@ const PI: f64 = std::f64::consts::PI;
 const E_CONST: f64 = std::f64::consts::E;
 const LOG2: f64 = std::f64::consts::LN_2;
 const LOG10: f64 = std::f64::consts::LN_10;
-const EPSILON: f64 = 0.00001;
 const MAX_PGF_NUMBER: f64 = 16383.99998;
 /// `\maxdimen` in points, 2^30−1 sp (tex.web §421).
 const MAX_DIMEN_POINTS: f64 = 1_073_741_823.0 / 65536.0;
@@ -23,6 +22,19 @@ fn exceeds_max_dimen(points: f64) -> bool { (points * 65536.0).round().abs() >= 
 
 /// pgf's fpu computes in floats (pgflibraryfpu.code.tex:29-46): no TeX dimension holds its result (2109.14286).
 fn fpu_active() -> bool { pgfkeys_code_tex::newif_true("\\ifpgfmathfloatparseactive") }
+
+/// Whether pgf's division sees `b` as zero. pgf divides dimensions: the divisor is a length first (`\pgfmath@y=#2pt`,
+/// basic.code.tex:66-80; `\pgfmath@x#1pt`, trigonometric.code.tex:206-217; `mod` divides sp counts, :271-281), so one
+/// that rounds to 0 sp is zero to it — `reciprocal(0.000001)`, `5/0.000001` and `mod(5,0.000001)` are 1.0, 5.0 and 5.0
+/// in pdflatex, and `sec(90)` and `cot(180)` are 1.0 and -1.0, where pgf's sine table gives an exact 0 and `f64` a
+/// ~1e-16. The fpu divides floats, where only 0 is zero (`1/0.000001` is 1e6 there).
+fn zero_divisor(b: f64) -> bool {
+  if fpu_active() {
+    b == 0.0
+  } else {
+    (b * 65536.0).round() == 0.0
+  }
+}
 
 /// `<number><unit>` as pgf's scan into `\pgfmath@x` reads it, in the fpu too: past `\maxdimen` "Dimension too large"
 /// (tex.web §460) and `\maxdimen` kept.
@@ -190,31 +202,15 @@ fn set_pgfmath_result_str(s: &str) -> Result<()> {
 /// floor mod (pgfmath.code.tex.ltxml:196-200) makes it the divisor, and its second `\pgfmathmod@` (:206) defines
 /// `mod` as that floor mod (KNOWN_PERL_ERRORS #944). Guard `perfect_kernel_batch71a::pgfmath_mod_of_a_multiple_is_zero`.
 fn pgfmath_mod(a: f64, b: f64, never_negative: bool) -> f64 {
-  let truncated = if b == 0.0 {
-    pgfmath_divide(a, b)
-  } else {
-    a % b
-  } + 0.0;
+  if zero_divisor(b) {
+    // `\divide` leaves the dividend, and `Mod` adds the divisor, which is 0 sp here (pdflatex: `Mod(-5,0.000001)` is -5.0).
+    return pgfmath_divide(a, 0.0) + 0.0;
+  }
+  let truncated = a % b + 0.0;
   if never_negative && truncated < 0.0 {
     truncated + b
   } else {
     truncated
-  }
-}
-
-/// Safe divisor — avoid division by zero. Perl `pgfmath.code.tex.ltxml:255`
-/// warns on every zero divisor ("pgfmath: divisor should never be zero!"),
-/// as pgf itself raises a Math Error; this port had gone silent.
-fn pgfmath_divisor(v: f64) -> f64 {
-  if v == 0.0 {
-    Warn!(
-      "unexpected",
-      "<number>",
-      "pgfmath: divisor should never be zero!"
-    );
-    EPSILON
-  } else {
-    v
   }
 }
 
@@ -223,17 +219,21 @@ fn pgfmath_divisor(v: f64) -> f64 {
 /// leaves the register UNCHANGED — tex.web §107 `x_over_n` sets `arith_error`
 /// and §1240 `do_register_command` returns after the error without storing —
 /// so `divide(x, 0)` is `x` (pdflatex: "You've asked me to divide 'x' by
-/// '0.0'", recoverable). The EPSILON divisor gave `x / 0.00001` instead: a
+/// '0.0'", recoverable). Perl's epsilon divisor gave `x / 0.00001` instead: a
 /// decoration whose `segment length` had degraded to 0 (carbohydrates.sty:158
 /// reads chemfig's renamed `\CF@atom@sep`) then set its step from
 /// `len / int(len / 0)` — ~1 sp instead of pgf's ~1 pt — and pgf's decoration
 /// automaton walked a 16 pt path a million steps into the pushback limit
 /// (batch 56gb; RUST-ONLY, Perl never draws it).
-/// Also pgf's `mod`: the same `\divide` leaves its dividend, so `mod(x, 0)` is `x`.
-/// Perl's port returned `x / epsilon` here (and warned); the dividend is the
+/// Also pgf's `mod`: the same `\divide` leaves its dividend, so `mod(x, 0)` is `x`;
+/// and `reciprocal`, which divides `1pt` with `\divide`
+/// (pgfmathfunctions.trigonometric.code.tex:212-217), so `reciprocal(0)` is 1 —
+/// and with it `sec`, `cosec` (`reciprocal` of `cos`/`sin`, :209-221) and `cot`
+/// (`reciprocal(sin)` times `cos`, :227-238). Perl's port returned `x / epsilon`
+/// for all of these (and warned, pgfmath.code.tex.ltxml:255); the dividend is the
 /// pgf/pdflatex value — OXIDIZED_DESIGN #259.
 fn pgfmath_divide(a: f64, b: f64) -> f64 {
-  if b == 0.0 {
+  if zero_divisor(b) {
     Warn!(
       "unexpected",
       "<number>",
@@ -678,10 +678,10 @@ fn pgfmath_apply_fn(name: &str, args: &[f64]) -> f64 {
     "tan" => pgfmath_arg_radians(a).tan(),
     "cot" => {
       let r = pgfmath_arg_radians(a);
-      r.cos() / pgfmath_divisor(r.sin())
+      pgfmath_divide(r.cos(), r.sin())
     },
-    "sec" => 1.0 / pgfmath_divisor(pgfmath_arg_radians(a).cos()),
-    "cosec" => 1.0 / pgfmath_divisor(pgfmath_arg_radians(a).sin()),
+    "sec" => pgfmath_divide(1.0, pgfmath_arg_radians(a).cos()),
+    "cosec" => pgfmath_divide(1.0, pgfmath_arg_radians(a).sin()),
     "asin" => a.asin().to_degrees(),
     "acos" => a.acos().to_degrees(),
     "atan" => a.atan().to_degrees(),
@@ -2616,13 +2616,13 @@ LoadDefinitions!({
   });
   DefPrimitive!("\\pgfmathcot@ {}", sub[(a)] {
     let r = pgfmath_arg_radians(parse_pgf_number(&a));
-    set_pgfmath_result(r.cos() / pgfmath_divisor(r.sin()))?;
+    set_pgfmath_result(pgfmath_divide(r.cos(), r.sin()))?;
   });
   DefPrimitive!("\\pgfmathsec@ {}", sub[(a)] {
-    set_pgfmath_result(1.0 / pgfmath_divisor(pgfmath_arg_radians(parse_pgf_number(&a)).cos()))?;
+    set_pgfmath_result(pgfmath_divide(1.0, pgfmath_arg_radians(parse_pgf_number(&a)).cos()))?;
   });
   DefPrimitive!("\\pgfmathcosec@ {}", sub[(a)] {
-    set_pgfmath_result(1.0 / pgfmath_divisor(pgfmath_arg_radians(parse_pgf_number(&a)).sin()))?;
+    set_pgfmath_result(pgfmath_divide(1.0, pgfmath_arg_radians(parse_pgf_number(&a)).sin()))?;
   });
 
   // Exponential and logarithmic
@@ -2648,7 +2648,7 @@ LoadDefinitions!({
   });
 
   DefPrimitive!("\\pgfmathreciprocal@ {}", sub[(a)] {
-    set_pgfmath_result(1.0 / pgfmath_divisor(parse_pgf_number(&a)))?;
+    set_pgfmath_result(pgfmath_divide(1.0, parse_pgf_number(&a)))?;
   });
 
   // Modular arithmetic
