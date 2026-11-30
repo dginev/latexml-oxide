@@ -8583,6 +8583,54 @@ fn pgfmath_division_by_zero_returns_the_dividend() {
   );
   // TeX gobbles the space after `\pgfmathresult`.
   assert!(xml.contains("A16.61B16C"), "{xml}");
+  // `reciprocal` divides `1pt` with `\divide` (pgfmathfunctions.trigonometric.code.tex:212-217), so a zero
+  // leaves 1; `cosec` is `reciprocal(sin)`, `cot` is `reciprocal(sin)` times `cos` (:209-238). pdflatex prints
+  // R1.0 C1.0 T1.0 Q1.0 (with its recoverable "Arithmetic overflow"); the epsilon divisor gave 16383.99998.
+  let tex = "\\documentclass{article}\n\\usepackage{tikz}\n\\begin{document}\n\
+               \\pgfmathparse{reciprocal(0)}R\\pgfmathresult;\\pgfmathparse{cosec(0)}C\\pgfmathresult;\
+               \\pgfmathparse{cot(0)}T\\pgfmathresult;\\pgfmathreciprocal{0}Q\\pgfmathresult;\n\\end{document}\n";
+  let (stderr, xml) = convert(tex, false);
+  assert_eq!(error_count(&stderr), 0, "{stderr}");
+  assert_eq!(
+    stderr
+      .matches("Warning:unexpected:<number> pgfmath: divisor should never be zero!")
+      .count(),
+    4,
+    "{stderr}"
+  );
+  assert!(xml.contains("R1.0;C1.0;T1.0;Q1.0;"), "{xml}");
+  // pgf's divisor is a length (`\pgfmath@y=#2pt`), so one below half a scaled point is zero to `\divide`; pgf's sine
+  // table is exactly 0 at 90° multiples where f64 gives ~1e-16. pdflatex: S1.0 K-1.0 U1.0 V5.0.
+  let tex = "\\documentclass{article}\n\\usepackage{tikz}\n\\begin{document}\n\
+               \\pgfmathparse{sec(90)}S\\pgfmathresult;\\pgfmathparse{cot(180)}K\\pgfmathresult;\
+               \\pgfmathparse{reciprocal(0.000001)}U\\pgfmathresult;\\pgfmathparse{5/0.000001}V\\pgfmathresult;\n\
+               \\end{document}\n";
+  let (stderr, xml) = convert(tex, false);
+  assert_eq!(error_count(&stderr), 0, "{stderr}");
+  assert_eq!(
+    stderr
+      .matches("Warning:unexpected:<number> pgfmath: divisor should never be zero!")
+      .count(),
+    4,
+    "{stderr}"
+  );
+  assert!(xml.contains("S1.0;K-1.0;U1.0;V5.0;"), "{xml}");
+  // `mod` divides sp counts (basic.code.tex:271-281): the same rule, and `Mod` adds the 0 sp divisor. The fpu divides
+  // floats, where only 0 is zero: `1/0.000001` is 1e6 there. pdflatex: M5.0 N-5.0 F1Y1.0e6].
+  let tex = "\\documentclass{article}\n\\usepackage{tikz}\n\\usetikzlibrary{fpu}\n\\begin{document}\n\
+               \\pgfmathparse{mod(5,0.000001)}M\\pgfmathresult;\\pgfmathparse{Mod(-5,0.000001)}N\\pgfmathresult;\
+               {\\pgfkeys{/pgf/fpu=true}\\pgfmathparse{1/0.000001}\\xdef\\F{\\pgfmathresult}}F\\F;\n\
+               \\end{document}\n";
+  let (stderr, xml) = convert(tex, false);
+  assert_eq!(error_count(&stderr), 0, "{stderr}");
+  assert_eq!(
+    stderr
+      .matches("Warning:unexpected:<number> pgfmath: divisor should never be zero!")
+      .count(),
+    2,
+    "{stderr}"
+  );
+  assert!(xml.contains("M5.0;N-5.0;F1Y1.0e6];"), "{xml}");
   let tex = "\\documentclass{article}\n\\usepackage{tikz}\n\\usetikzlibrary{decorations}\n\
                \\pgfdeclaredecoration{cf loop}{initial}{\n\
                \\state{initial}[width=+0pt,next state=seg,persistent precomputation={\n\
