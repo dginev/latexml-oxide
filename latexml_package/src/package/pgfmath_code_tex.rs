@@ -2244,23 +2244,22 @@ fn format_parse_result(result: f64, input: &str) -> String {
   s
 }
 
-/// The seven calc-package names pgf `\let`s to its own for a parse (pgfmathparser.code.tex:124-130), with the
-/// message TL 2025's pgf prints for each ("Unknown function `xx'" for `\widthof{xx}`, "Unknown operator `2'" for
-/// `\real{2.5}`).
-const CALC_COMPAT: [(&str, &str, &str); 7] = [
-  ("\\real", "\\pgfmath@calc@real", "operator"),
-  ("\\minof", "\\pgfmath@calc@minof", "operator"),
-  ("\\maxof", "\\pgfmath@calc@maxof", "operator"),
-  ("\\ratio", "\\pgfmath@calc@ratio", "operator"),
-  ("\\widthof", "\\pgfmath@calc@widthof", "function"),
-  ("\\heightof", "\\pgfmath@calc@heightof", "function"),
-  ("\\depthof", "\\pgfmath@calc@depthof", "function"),
+/// The seven calc-package names pgf `\let`s to its own for a parse (pgfmathparser.code.tex:124-130).
+const CALC_COMPAT: [(&str, &str); 7] = [
+  ("\\real", "\\pgfmath@calc@real"),
+  ("\\minof", "\\pgfmath@calc@minof"),
+  ("\\maxof", "\\pgfmath@calc@maxof"),
+  ("\\ratio", "\\pgfmath@calc@ratio"),
+  ("\\widthof", "\\pgfmath@calc@widthof"),
+  ("\\heightof", "\\pgfmath@calc@heightof"),
+  ("\\depthof", "\\pgfmath@calc@depthof"),
 ];
 
 /// pgf `\let`s the calc names in `\pgfmathparse@@` (pgfmathparser.code.tex:124-130), after its edef expanded the
 /// argument (:54): a user's `\newcommand\ratio{0.5}` reads as 0.5, and only a calc name the edef left reads as pgf's.
 /// Perl lets them first (KNOWN_PERL_ERRORS #1225). Per parse, never for the document: `\real` as ℝ (1608.06741).
-/// TL 2025's pgf errs on such a name and computes 0: pgf's Error, with calc's value kept (OXIDIZED_DESIGN #1007).
+/// TL 2025's pgf errs on such a name ("Missing number", usually "Unknown operator" or "Unknown function" by its
+/// position) and computes 0 or a partial value: one neutral Error, with calc's value kept (OXIDIZED_DESIGN #1007).
 fn calc_compat_expand(expanded: Tokens) -> Result<Tokens> {
   let names: [Token; 7] = CALC_COMPAT.map(|(cs, ..)| T_CS!(cs));
   let Some(i) = expanded
@@ -2270,19 +2269,17 @@ fn calc_compat_expand(expanded: Tokens) -> Result<Tokens> {
   else {
     return Ok(expanded);
   };
-  let (name, _, kind) = CALC_COMPAT[i];
+  let (name, _) = CALC_COMPAT[i];
   Error!(
     "unexpected",
     name,
-    s!(
-      "PGF Math Error: Unknown {kind} `{name}' (calc's, which pgf's parser cannot read); calc's value is used"
-    )
+    s!("PGF Math Error: pgf's parser cannot read calc's `{name}'; calc's value is used")
   );
   let saved: Vec<(Token, Stored)> = names
     .iter()
     .map(|t| (*t, lookup_meaning(t).unwrap_or(Stored::None)))
     .collect();
-  for (name, (_, helper, _)) in names.iter().zip(CALC_COMPAT) {
+  for (name, (_, helper)) in names.iter().zip(CALC_COMPAT) {
     let_i(name, &T_CS!(helper), None);
   }
   let reexpanded = do_expand(expanded);

@@ -5504,7 +5504,8 @@ erring where pgf errs; probes against pdflatex/lualatex with TL 2025 pgf. **Perl
 no space in a number, no `\dimexpr`, multiplies by any register and declares units for every one. Not in this entry,
 because the code departs from pgf there: #259 (a zero divisor leaves the dividend, as pgf's `\divide` does, but with Perl's
 Warning where pgf errs) and
-#1007 (calc's names: pgf's Error, and calc's value where pgf computes 0).
+#1007 (calc's names: pgf errs, a TeX "Missing number", usually a PGF Math "Unknown operator/function", and computes 0
+or a partial value; Rust raises an Error and keeps calc's value).
 
 - **Precedence and result form** (ex-#404; pgfmathparser.code.tex:898-916): `?:` binds looser than `&&`/`||`, which bind
   looser than comparisons; chained ternaries group left (`1?2:3?4:5` is 4). An integer literal (`7`, `(7)`, `0x1F` 31), a
@@ -19396,14 +19397,16 @@ either way, where Perl's `Debug` prints unconditionally. Guards
 ### 1007. calc's names inside a pgfmath expression: pgf's Error, and calc's value (EB1, PGF1007)
 
 **TeX.** pgf `\let`s calc's `\widthof`, `\heightof`, `\depthof`, `\maxof`, `\minof`, `\real`, `\ratio` to its own in
-`\pgfmathparse@@` (pgfmathparser.code.tex:124-130), after its edef expanded the argument (:54), yet TL 2025's parser reads
-such a name as a register: pdflatex reports "Missing number", then PGF Math "Unknown function `xx'" (`\widthof{xx}`) or
-"Unknown operator `2'" (`\real{2.5}`), 2 to 5 `!` per parse, and the result is 0; a TikZ key (`text width=\widthof{…}`)
-gives 13 to 19 `!`. **Perl.** Binds the seven names before expanding and returns calc's value silently (KNOWN_PERL_ERRORS
-#1225). **Rust** (DG 2026-11-30, D-41): a calc name left by the expansion raises one `Error:unexpected` per parse with
-pgf's message ("Unknown function" for `\widthof`, `\heightof`, `\depthof`; "Unknown operator" for the rest), and the parse
-keeps calc's value (`pgfmath_code_tex::calc_compat_expand`), so the figure stays as its author saw it: pgf's 0 shrank 8
-of 118 census papers' figures (a vertex of radius 0, a 1×1 picture) and kept every word. A user's `\newcommand\ratio{0.5}`,
+`\pgfmathparse@@` (pgfmathparser.code.tex:124-130), after its edef expanded the argument (:54), yet TL 2025's pgf errs
+on such a name (a TeX "Missing number", usually a PGF Math "Unknown operator/function", which of the two by the name's
+position: `\widthof{xx}` first gives "Unknown operator", `2*\widthof{xx}` "Unknown function `xx'"; `2*\real{2.5}` gives
+only "Missing number" and "Illegal unit"), 2 to 5 `!` per parse, and computes 0 or a partial value (2.5 for
+`2*\real{2.5}`); a TikZ key (`text width=\widthof{…}`) gives 13 to 19 `!`. **Perl.** Binds the seven names before
+expanding and returns calc's value silently (KNOWN_PERL_ERRORS #1225). **Rust** (DG 2026-11-30, D-41): a calc name
+left by the expansion raises one `Error:unexpected` per parse with one neutral text ("PGF Math Error: pgf's parser cannot
+read calc's `\widthof'; calc's value is used"), and the parse keeps calc's value
+(`pgfmath_code_tex::calc_compat_expand`), so the figure stays as its author saw it: pgf's 0 shrank 8 of 118 census
+papers' figures (a vertex of radius 0, a 1×1 picture) and kept every word. A user's `\newcommand\ratio{0.5}`,
 or `\real` as ℝ (1608.06741), is expanded first and reads as the user wrote it (pgf's order, DTL1g). calc itself `\let`s
 `\real` and `\ratio` to `\relax` only when undefined (calc.sty:170-171), so a document's own `\real` or `\ratio` stands
 (1805.06061, 2501.13830; Perl defines both as primitives, KNOWN_PERL_ERRORS #1225), and calc reads them after `*` and `/`

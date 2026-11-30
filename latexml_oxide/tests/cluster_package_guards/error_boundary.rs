@@ -50,8 +50,7 @@ const SEE_PDF: &str = r#"<p xml:id="p1.1">See [pdf x].</p>"#;
 const REFS: &str =
   include_str!("../../../tools/perfect_kernel/repros/index-bib/bibunits_chapterbib/refs.bib");
 
-const CALC_WIDTHOF: &str = "Error:unexpected:\\widthof PGF Math Error: Unknown function `\\widthof' (calc's, which pgf's \
-                            parser cannot read); calc's value is used";
+const CALC_WIDTHOF: &str = "Error:unexpected:\\widthof PGF Math Error: pgf's parser cannot read calc's `\\widthof'; calc's value is used";
 
 const TCB_TITLE: &str =
   r##"<p xml:id="p1.pic1.1.1"><text color="#FFFFFF" xml:id="p1.pic1.1.1.1">Prompt</text></p>"##;
@@ -571,10 +570,8 @@ const BOUNDARY: &[Row] = &[
       CALC_WIDTHOF,
       CALC_WIDTHOF,
       CALC_WIDTHOF,
-      "Error:unexpected:\\maxof PGF Math Error: Unknown operator `\\maxof' (calc's, which pgf's parser cannot read); \
-       calc's value is used",
-      "Error:unexpected:\\real PGF Math Error: Unknown operator `\\real' (calc's, which pgf's parser cannot read); \
-       calc's value is used",
+      "Error:unexpected:\\maxof PGF Math Error: pgf's parser cannot read calc's `\\maxof'; calc's value is used",
+      "Error:unexpected:\\real PGF Math Error: pgf's parser cannot read calc's `\\real'; calc's value is used",
     ],
     &[
       ("p", "p1.1", r#"<p xml:id="p1.1">[21.11121][21.11121]</p>"#),
