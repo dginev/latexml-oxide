@@ -1589,6 +1589,54 @@ pub fn cwd() -> String { env::current_dir().unwrap().to_string_lossy().to_string
 mod tests {
   use super::*;
 
+  /// Every search-path variable of the installed kpathsea's format table is an override the confinement checks
+  /// (`TEXMFCNF`, the configuration file's own path, aside); without `kpsewhich` the test says so and passes.
+  #[test]
+  fn every_kpathsea_format_variable_is_a_search_path() {
+    let Ok(out) = std::process::Command::new("kpsewhich")
+      .arg("--help-formats")
+      .output()
+    else {
+      eprintln!("SKIP every_kpathsea_format_variable_is_a_search_path: no kpsewhich");
+      return;
+    };
+    let text = String::from_utf8_lossy(&out.stdout);
+    let vars: Vec<&str> = text
+      .lines()
+      .filter_map(|line| line.split_once("[variables:").map(|(_, rest)| rest))
+      .flat_map(|rest| rest.trim_end_matches(']').split_whitespace())
+      .filter(|var| *var != "TEXMFCNF")
+      .collect();
+    assert!(
+      vars.len() > 40,
+      "kpsewhich --help-formats listed {} variables",
+      vars.len()
+    );
+    let missed: Vec<&&str> = vars.iter().filter(|var| !is_kpse_path_var(var)).collect();
+    assert!(
+      missed.is_empty(),
+      "search-path variables the confinement does not check: {missed:?}"
+    );
+    for var in [
+      "TEXMFDOTDIR",
+      "VARTEXFONTS",
+      "TEXINPUTS_latex",
+      "TEXBIB.bibtex",
+    ] {
+      assert!(is_kpse_path_var(var), "{var}");
+    }
+    for var in [
+      "TEXMFCNF",
+      "TEXMFHOME",
+      "TEXMFROOT",
+      "TEXMFDIST",
+      "XDG_CONFIG_HOME",
+      "PATH",
+    ] {
+      assert!(!is_kpse_path_var(var), "{var}");
+    }
+  }
+
   /// The confinement is the guard's while it lives, restored when it drops (a persistent worker converts its next
   /// paper on the same thread under other roots): a file under the first roots is refused under the second, then
   /// readable again unconfined; a refusal is decided without a stat (the names do not exist).

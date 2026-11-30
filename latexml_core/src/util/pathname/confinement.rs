@@ -548,15 +548,22 @@ fn tex_roots() -> &'static [String] {
   })
 }
 
-/// Whether `name` is an environment variable that sets a kpathsea search path: the `…INPUTS` and `…FONTS` families,
-/// the other format paths of kpathsea's `tex-file.c` (`TEXPSHEADERS`, `INDEXSTYLE`, `TEXMFSCRIPTS`, …), and each of
-/// them in kpathsea's per-program form (`TEXINPUTS_latex`, `TEXINPUTS.latex`).
+/// Whether `name` is an environment variable that sets a kpathsea search path: every variable of kpathsea's format
+/// table (`kpsewhich --help-formats`: the `…INPUTS` and `…FONTS` families, `TEXBIB`, `TEXPICTS`, `TEXPSHEADERS`, …),
+/// `TEXMFDOTDIR` and `VARTEXFONTS` (which the format paths expand outside the `$TEXMF` trees), and each of them in
+/// kpathsea's per-program form (`TEXINPUTS_latex`, `TEXINPUTS.latex`). `TEXMFCNF` and the `TEXMF…` tree variables are
+/// the installation's configuration, which the roots follow (`tex_roots`).
 pub fn is_kpse_path_var(name: &str) -> bool {
   const OTHER: &[&str] = &[
+    "TEXBIB",
+    "TEXPICTS",
+    "TEXPKS",
+    "TEXMFINI",
+    "TEXINDEXSTYLE",
+    "INDEXSTYLE",
     "TEXPSHEADERS",
     "PSHEADERS",
     "DVIPSHEADERS",
-    "INDEXSTYLE",
     "TEXMFSCRIPTS",
     "TEXCONFIG",
     "PDFTEXCONFIG",
@@ -574,6 +581,8 @@ pub fn is_kpse_path_var(name: &str) -> bool {
     "MPPOOL",
     "TEXMFDBS",
     "WEB2C",
+    "TEXMFDOTDIR",
+    "VARTEXFONTS",
   ];
   let base = name.split(['_', '.']).next().unwrap_or(name);
   [name, base]

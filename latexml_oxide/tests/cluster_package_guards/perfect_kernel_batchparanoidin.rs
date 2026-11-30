@@ -1107,51 +1107,67 @@ fn batchparanoidin_dot_parent_names_climb_as_written() {
   assert_eq!(missing(absent), missing(unconfined), "{unconfined}");
 }
 
-/// A search path the environment sets beyond the `…INPUTS`/`…FONTS` families (here `TEXPSHEADERS`) is an override like
-/// `TEXINPUTS`: a file kpathsea finds through it outside the roots is missing to a confined conversion, as with no such
-/// path, and that file's folder does not become the installation's (an absolute name into it is refused).
+/// A search path set in the environment (`TEXPSHEADERS`, `TEXBIB`, `TEXMFDOTDIR`: kpathsea format-table variables
+/// beyond the `…INPUTS`/`…FONTS` families) is not the installation: a confined conversion reads nothing outside its
+/// roots through it, and refuses and misses exactly what it does with no such variable set (\input, an absolute name,
+/// \bibliography).
 #[test]
 fn batchparanoidin_every_kpathsea_search_path_override_is_judged() {
   let root = tempfile::tempdir().unwrap();
-  let (src, outside, out) = (
-    root.path().join("src"),
-    root.path().join("outside"),
-    root.path().join("out"),
-  );
-  for dir in [&src, &outside, &out] {
-    fs::create_dir_all(dir).unwrap();
+  let outside = root.path().join("outside");
+  fs::create_dir_all(&outside).unwrap();
+  for (name, body) in [
+    ("secret.pro", "SECRETPRO\n"),
+    ("secret.tex", "SECRETTEX\n"),
+    ("secret.bib", "@misc{s, title={SECRETBIB}}\n"),
+  ] {
+    fs::write(outside.join(name), body).unwrap();
   }
-  fs::write(outside.join("secret.pro"), "SECRETPRO\n").unwrap();
-  fs::write(outside.join("secret.tex"), "SECRETTEX\n").unwrap();
-  fs::write(
-    src.join("main.tex"),
-    format!(
-      "\\documentclass{{article}}\n\\begin{{document}}\nA \\input{{secret.pro}} B \\input{{{}/secret.tex}} C\n\\end{{document}}\n",
-      outside.display()
-    ),
-  )
-  .unwrap();
-  let dest = out.join("main.html");
-  let args = [
-    "main.tex".to_string(),
-    format!("--dest={}", dest.display()),
-    "--paranoid-input".to_string(),
-  ];
-  let args: Vec<&str> = args.iter().map(String::as_str).collect();
-  let separator = if cfg!(windows) { ';' } else { ':' };
-  let headers = PathBuf::from(format!("{}{separator}", outside.display()));
-  let log = convert_with(&src, &args, &root.path().join("main.log"), &[(
-    "TEXPSHEADERS",
-    headers.as_path(),
-  )]);
-  let text = outputs(&out);
-  assert!(!text.contains("SECRET"), "{log}\n{text}");
-  assert_eq!(
-    refused(&log, "Error"),
-    [format!("{}/secret.tex", outside.display())],
-    "{log}"
+  let body = format!(
+    "\\documentclass{{article}}\n\\begin{{document}}\nA \\input{{secret.pro}} B \\input{{secret}} C \\input{{{}/secret.tex}} \
+     D \\cite{{s}}\n\\bibliographystyle{{plain}}\\bibliography{{secret}}\n\\end{{document}}\n",
+    outside.display()
   );
-  assert!(log.contains("Error:missing_file:secret.pro"), "{log}");
+  let run = |label: &str, envs: &[(&str, &Path)]| -> (String, String) {
+    let case = root.path().join(label);
+    let (src, out) = (case.join("src"), case.join("out"));
+    fs::create_dir_all(&src).unwrap();
+    fs::create_dir_all(&out).unwrap();
+    fs::write(src.join("main.tex"), &body).unwrap();
+    let args = [
+      "main.tex".to_string(),
+      format!("--dest={}", out.join("main.html").display()),
+      "--paranoid-input".to_string(),
+    ];
+    let args: Vec<&str> = args.iter().map(String::as_str).collect();
+    let log = convert_with(&src, &args, &case.join("main.log"), envs);
+    (log, outputs(&out))
+  };
+  let missing = |log: &str| -> Vec<String> {
+    log
+      .lines()
+      .filter_map(|line| line.strip_prefix("Error:missing_file:"))
+      .map(|rest| rest.split(' ').next().unwrap_or_default().to_string())
+      .collect()
+  };
+  let (clean, clean_text) = run("clean", &[]);
+  assert!(!clean_text.contains("SECRET"), "{clean}\n{clean_text}");
+  let separator = if cfg!(windows) { ';' } else { ':' };
+  let list = PathBuf::from(format!("{}{separator}", outside.display()));
+  for (var, value) in [
+    ("TEXPSHEADERS", list.as_path()),
+    ("TEXBIB", list.as_path()),
+    ("TEXMFDOTDIR", outside.as_path()),
+  ] {
+    let (log, text) = run(var, &[(var, value)]);
+    assert!(!text.contains("SECRET"), "{var}:\n{log}\n{text}");
+    assert_eq!(
+      refused(&log, "Error"),
+      refused(&clean, "Error"),
+      "{var}:\n{log}"
+    );
+    assert_eq!(missing(&log), missing(&clean), "{var}:\n{log}");
+  }
 }
 
 /// A name with a `..` part, in each root kind — the TeX installation (a `TEXMFHOME` tree), a `--path` directory and
