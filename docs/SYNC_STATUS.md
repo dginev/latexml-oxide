@@ -95,7 +95,7 @@ Rules that keep this file honest and mergeable:
 - **The BM Q&A rows** (QA01-QA93, `~/data/pk_agents/main/bruce_qa/ACTIONS.md`, which keeps each row's text and evidence; status and rank live here) are all catalogued: the open ones are the QA lines below (QA60 site 8 as SR4/SR5, QA27 within CSS, QA75's rest as QA75 and QA75M); their pre-merge work done (QA41 → RV1 and PSF1, QA46/QA47 → QA47A, QA60 site 2 → TP3, QA75's short look, the eight upstream patches QA08, QA35, QA36, QA39, QA50, QA56, QA62 and the Perl sides of QA30 and QA45 — submitted as QA80; QA92 awaits QA02's rest); not listed — 28 done (QA01, QA02, QA03, QA07, QA09, QA10, QA12, QA13, QA18, QA25, QA30, QA31, QA33, QA34, QA40, QA42, QA45, QA54, QA55, QA59, QA67, QA70, QA71, QA82, QA83, QA87, QA89, QA93) and 10 that need no work (QA04, QA16, QA21, QA38, QA49, QA65, QA68, QA72, QA74, QA78: confirmed or noted).
 - **Detail per row:** the batch reports in `~/data/pk_agents/main/agent_reports/`, the BM Q&A rows in the Q&A tracker, each deferred finding's `_red.tex` (`moves:` names its row), the moved SYNC rows' detail in [`perfect_kernel/OPEN_ROWS.md`](perfect_kernel/OPEN_ROWS.md) "Post-merge rows moved from SYNC_STATUS (SYNC3)" under the same id. DG's pragmatic bar (2026-11-12) still sorts new findings: regressions and high-frequency / high-impact gaps first, new edge cases into this list.
 
-  **The worklist — v0.8.1** (224 items, weight 505, on 2026-11-29 — ISSUE143 closed by the stable-Rust PR; CHECKTIMEOUT-CLOCK (#1055), PGF259 (#1056) and RHAISTRBODY (#1057) done; FMTCACHE-WINPRUNE, INSERTXML-PREFIX, THEAPANEST, NODUMPPOSTWARN and CIMACNET added; 223 / 500 at the split on 2026-11-28; DG's patch-release budget is ≈ 500 points with no separate cap on hard items, D-30). Row R (525 items; 1,102 points plus 84 for the 36 items weighted on 2026-11-28 = 1,186) was split in its own order: v0.8.1 keeps the carve-out classes — regressions (12 items, 27 points), silent losses (48, 107), user-reported issues (8, 18), ar5iv open issues (4, 14), and security, crash (the Fatal-salvage family included), performance and infrastructure items (114, 258) — and then row R's first 37 other items (76 points, through QA47R); the other 302 items (686 points) are the ranked [v0.8.2 worklist](#v082-worklist--ranked-untouched-until-v081-ships-dg-2026-11-28) below, untouched until v0.8.1 ships (the per-item classes: `~/data/pk_agents/main/agent_reports/ROWRSPLIT_class_2026-11-28.tsv`). Counted as the `  - ID` bullets from here to the `---` before the v0.8.2 heading, a trailing `; N` the weight; the arXiv long tail — items under 200 articles or synthetic-only — is in [`LONG_TAIL.md`](LONG_TAIL.md), v0.8.2+; residual rule (DG 2026-11-28): a review residual under ~200 articles or
+  **The worklist — v0.8.1** (227 items, weight 504, on 2026-11-29 — ISSUE143 closed by the stable-Rust PR; CHECKTIMEOUT-CLOCK (#1055), PGF259 (#1056), RHAISTRBODY (#1057) and PARANOIDIN (#1074; four residual rows: PARANOIDTREEVARS, PARANOIDPATHROOT, PARANOIDLINT, WINNAMES) done; FMTCACHE-WINPRUNE, INSERTXML-PREFIX, THEAPANEST, NODUMPPOSTWARN and CIMACNET added; 223 / 500 at the split on 2026-11-28; DG's patch-release budget is ≈ 500 points with no separate cap on hard items, D-30). Row R (525 items; 1,102 points plus 84 for the 36 items weighted on 2026-11-28 = 1,186) was split in its own order: v0.8.1 keeps the carve-out classes — regressions (12 items, 27 points), silent losses (48, 107), user-reported issues (8, 18), ar5iv open issues (4, 14), and security, crash (the Fatal-salvage family included), performance and infrastructure items (114, 258) — and then row R's first 37 other items (76 points, through QA47R); the other 302 items (686 points) are the ranked [v0.8.2 worklist](#v082-worklist--ranked-untouched-until-v081-ships-dg-2026-11-28) below, untouched until v0.8.1 ships (the per-item classes: `~/data/pk_agents/main/agent_reports/ROWRSPLIT_class_2026-11-28.tsv`). Counted as the `  - ID` bullets from here to the `---` before the v0.8.2 heading, a trailing `; N` the weight; the arXiv long tail — items under 200 articles or synthetic-only — is in [`LONG_TAIL.md`](LONG_TAIL.md), v0.8.2+; residual rule (DG 2026-11-28): a review residual under ~200 articles or
   synthetic-only goes straight to LONG_TAIL.md, while row R keeps at any reach ar5iv open issues, regressions, silent losses and
   approach-breakers, user issues, and security, crash, performance and infrastructure items — a new item of those classes (approach-breakers included) joins v0.8.1, any other the v0.8.2 list; id — task; weight — easy 1, medium 3, hard 5):
 
@@ -339,24 +339,21 @@ Rules that keep this file honest and mergeable:
     killer) orphans a spinning texlua (`PR_SET_PDEATHSIG` needs `pre_exec`); defence in depth (LUAOSBOX): an OS sandbox
     of the texlua child — Linux Landlock (read texmf and the source, write the job dir) + seccomp (no
     execve/fork/socket), a macOS sandbox-exec profile, a Windows Job object (no child processes) + a restricted token; 5
-  - PARANOIDIN — (DG 2026-11-25: v0.8.1; "not now" 2026-11-18) a document reads any file the user can read, as under
-    TeX's default `openin_any=a`; confirmed for an archive (CLI `.zip`, and `cortex_worker` by its code): all
-    19 read paths leak a file outside the unpacked tree by `../` or an absolute name with Status OK (`\input`,
-    `\include`, `\IfFileExists`, `\openin`, verbatim/listings/fancyvrb, `\includegraphics` copying it, `\graphicspath`,
-    `.bib`/biblatex, `\import`, `\usepackage{../x}`, `\pdfmdfivesum`, Lua `io.open`), and a bare name is answered from
-    the process cwd (`SEARCHPATHS` puts it first, `state.rs:800-812`; kpathsea's `.`). DG rulings: archives always
-    confined, `--paranoid-input` opt-in for plain `.tex`; `Error:refused_file` once per name, one Warning per
-    out-of-tree `\graphicspath`/`\input@path` directory. Rule study (advisor, `agent_reports/2026-11-25_ARCHJAIL_rule_study.md`):
-    roots = the unpack root (lexical then resolved), `--path` and the TeX installation from kpathsea's `$TEXMF`
-    expansion + `OSFONTDIR` (lexical + same-file, not resolved: the distro tree's symlinks point outside it), never cwd (unless it
-    is one of the roots), `$HOME` or `SELFAUTO*`; checked inside `pathname::find`/`pathname::kpsewhich` before any stat (no
-    existence oracle); post `graphics.rs:495`'s cwd try; Lua's whole read surface (`io.lines`, `loadfile`, `dofile`,
-    `package.path`, `lfs.dir`). DG 2026-11-26: a confined conversion reads from the source directory,
-    the whole destination and site directories, the TeX installation (read-only) and the `--path` directories given
-    on the command line or in the fleet config (never ones a document adds); everything else, system directories
-    included, is refused (one Error per name); writes go only into the destination and site. User trees as `$TEXMF`
-    expands them; env `TEXINPUTS` directories outside `$TEXMF` refused (the message points to `--path`); Lua reads
-    mirror the write rule. Repro probes `~/data/pk_wt/scratch_PARANOID/`; 5
+  - PARANOIDTREEVARS — (confinement review, pre-existing) the operator's tree variables (`TEXMFHOME`, `OSFONTDIR`, a
+    `TEXMFCNF` of their own) are trusted as the installation (docs/release/SAFETY.md), and `confinement.rs`
+    `kpse_hit_allowed`'s fast path trusts an absolute kpathsea hit without consulting `tex_roots()`, which drops a tree
+    holding `$HOME` or `/`. Fix: on the fast path require the hit under a tree `tex_roots` keeps, or treat a tree variable
+    `tex_roots` rejects as an override (cost: one kpsewhich, only then); 1
+  - PARANOIDPATHROOT — (confinement review) under `--paranoid-input --path=X`, a source directory whose main file links
+    into X is `Fatal:invalid:no_tex_source` although X is a root: main-file detection judges against the source folder
+    only (OXIDIZED_DESIGN_DIVERGENCES #1183's wording). Align detection with the conversion's roots, or keep the safe
+    side — DG; 1
+  - PARANOIDLINT — (confinement review) widen `tools/lint_fs_reads.sh`'s patterns to the spellings the round-4b review
+    listed (method references, `PathBuf::` and aliased paths, UFCS `<…>::`, raw identifiers, `.is_symlink()`, a one-line
+    `#[cfg(test)]` module, compiled `src/**/tests/`), each with a bite test; 0 live sites; 1
+  - WINNAMES — (Gemini PARANOIDIN.19) on Windows, judge in the confinement's opener the file-name forms SAFETY.md's
+    Windows line leaves out, with a guard run on Windows (PR CI runs no Windows tests: dispatch the full Windows suite);
+    the details stay in the main session's notes until v0.8.1 ships; 1
   - IMGINTENT — after v0.8.0, a dedicated sprint (DG 2026-11-20: "addressing the full challenge and complexity, and
     testing against the full diversity of arXiv"): image sizing that keeps the source's width intent (issue #721,
     ar5iv#83). Today `width=7in`, `0.8\linewidth`, a length register and a macro all reach the XML as pt
@@ -841,7 +838,7 @@ Rules that keep this file honest and mergeable:
     re-digested in text for `typerefnum`), 2203.10632 SHARED with pdflatex (TL 2025 quantikz 2 sets `\meter{$k_0$}` in math),
     2604.16007 SHARED with Perl and DG decision #9 (its own acmart.cls v2.14 adds `\RequirePackage{cleveref}`; the binding wins
     over a copy), math0608040 → LONG_TAIL MULTIND; others — 2211.11671 SHARED with Perl, math9902004 SHARED with pdflatex
-    (KPE #993), 2312.11805 SHARED with Perl (KPE #1357), 1007.1727 → PICCAP (third round, DG 2026-11-28). Closing: audit each complaint on main's output, close per batch with DG's approval once the deploy makes it live
+    (KPE #993), 2312.11805 SHARED with Perl (KPE #1357), 1007.1727 → PICCAP (#1073). Closing: audit each complaint on main's output, close per batch with DG's approval once the deploy makes it live
     (the batch 1/2 procedure); site/feature requests are DG's product calls in the ar5iv repository; 5
   - GFXCROPLEVER — (DG 2026-11-26: GFXTRIM's crop cost accepted, "lever later") render only the `trim`/`viewport` region
     of a drawn source (mutool's / pdftocairo's own clip box at the same density) instead of rendering the whole page and

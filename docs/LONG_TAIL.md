@@ -22,7 +22,7 @@ Rules:
    `pk/REGTAILD` at `b0f34364ecb` (on `int/towards_v0_8_1` `35a85b96669`), gates green (8786 tests), A/B 502 papers:
    E 7031 → 5071, 11 changed, 0 worse; OD #1156 and KPE #1328 reserved; guards `perfect_kernel_batchregtaild::*`.
 
-**The long-tail list** (233 items on 2026-11-28 after the W1 review residuals — AMSTEXHATWARN, IEEEAPPXSPLIT, REGTAILD-RESIDUAL, MULTIND — came in under the residual rule and TP2 moved from row R by DG (228 before, when REGTAIL moved back to row R): weight 354, 15 without a weight — counted as the `  - ID`
+**The long-tail list** (234 items on 2026-11-29 after PICCAP's review residuals — PICCAPPARA, PICCAPSETNODE — came in under the residual rule; 232 before by a recount, where the 2026-11-28 header said 233 and weight 354: weight 353, 15 without a weight — counted as the `  - ID`
 bullets below; moved from row R by DG's ruling of 2026-11-23, in row R's order):
 
   - ODR1 — OD #973's pgfmath residuals (moved from OD by the 2026-11-14 rationalization): string operands, units after array primaries, grouping, out-of-bounds indexing (repro `graphics-tikz/pgfmath_string_and_units_in_arithmetic_red`; every case's pgf-vs-ours values: OPEN_ROWS ODR1); 3
@@ -592,3 +592,12 @@ bullets below; moved from row R by DG's ruling of 2026-11-23, in row R's order):
   - MULTIND — (E2, math0608040) multind.sty (not in TL 2025) gives `\index` two arguments; our core `\index` takes one, so
     `{|S|_C@$…$}` lands in text (12 Errors; pdflatex Fatal on the missing file); 2 of 30k; a legacy-TL binding; 1
   - TP2 — (moved from row R 2026-11-28, DG; Gemini TP2PLAN.1 census, 15,000 zips: 369 papers use the 9 TP2 classes, 0 of them redefine or alias `\and`; the one user-visible case is synthetic, lipics `\renewcommand\and{ \& }`; plan in `GN_TP2PLAN_2026-11-28.md` §3) TP2: title_and for pasj00/interact/l_aa/jmlr; Reach (census 2026-11-24, pasj00/interact/l_aa/jmlr only): 36/30k ≈ 3348 papers, none affected; 3
+  - PICCAPPARA — (PICCAP review, synthetic; 0 of 37 papers with a picture and a caption have the shape) `blocks.rs`
+    `picture_caption_hoist_is_safe` does not refuse a climb that crosses a paragraph or a box that is not the caption's sole
+    content (the non-picture rule does): `\begin{figure}Lead words \begin{picture}(10,5)\put(9,0){\begin{minipage}{5cm}
+    \caption{InPara.}\end{minipage}}\put(1,1){LATER}\end{picture} trailing words.\end{figure}` puts the caption after the
+    paragraph (pdflatex: inside the picture, before "trailing words"); `\resizebox` with text beside likewise. Fix: refuse as
+    the non-picture rule does; siblings `\scalebox`, `\fbox` with text beside, a center holding picture and text; 1
+  - PICCAPSETNODE — (PICCAP review, suspected, no case built) `block_insertion.rs` `leaves_drawing` is gated on
+    `!hoist_vetted`, so a vetted hoist whose climb crosses a drawing would put the insertion point at the ancestor; choose
+    `set_node` on `climb_crosses_drawing` alone (Perl always `closeToNode($context,1)`, `TeX_Box.pool.ltxml`); 1
