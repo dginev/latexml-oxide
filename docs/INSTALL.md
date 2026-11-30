@@ -172,7 +172,7 @@ later runs reuse them until TeX Live changes.
 The developer binaries (`genschema_oxide`, `binding_audit`, `ab_audit`, `cortex_worker`) are not in the
 published crate. Install them from a checkout with the `extended-install` feature:
 `cargo install --path latexml_oxide --features extended-install` (it also builds libzmq for `cortex_worker`;
-`--features test-utils` installs the other three without it).
+`--features test-utils` installs the other three without it). From crates.io these features add no binary.
 
 **As a library:**
 

@@ -76,8 +76,7 @@ These keep the crates publishable; each was a blocker once, and code comments ci
   `build.rs` only wires git hooks (a no-op without `.git`). Do **not** exclude the fixture subdirectories while keeping
   `tests/*.rs`: the `testable` proc-macro scans the corpus at compile time, so the packaged crate's `cargo test` would
   fail. The two explicit `[[test]]` targets (`cortex_worker_exit_reports`, `cortex_worker_untrusted_bindings`, both
-  `cortex`-gated) are new since the last publish; `cargo publish --workspace --dry-run` shows how cargo treats them with
-  their files excluded.
+  `cortex`-gated) are dropped with their files: the packaged manifest carries no `[[test]]` entry.
 - **B7b — only two binaries are published** (DG D-36). crates.io lists every `[[bin]]` in the package, ignoring
   `required-features`, so `bin/ab_audit/`, `bin/binding_audit.rs`, `bin/cortex_worker*` and `bin/genschema_oxide.rs`
   are excluded too; cargo drops their targets ("ignoring binary … not included in the published package"), and the
@@ -161,7 +160,7 @@ Per release, on the **stable** `X.Y.Z` tag, never an `-rc`:
 1. Bump every crate changed since the last release and every intra-workspace `path`+`version` pin (`RELEASING.md` step
    1).
 2. `cargo check -p latexml --features cortex` (§2).
-3. `cargo publish --workspace --dry-run` clean.
+3. `cargo publish --workspace --dry-run` clean, apart from the B7/B7b "ignoring … not included" warnings.
 4. `cargo publish --workspace` (background it: the index waits are long), then confirm each crate's `max_version`
    against the crates.io API — exit 0 alone is not proof.
 5. Confirm docs.rs built `latexml` (the `documentation` link is the fallback).

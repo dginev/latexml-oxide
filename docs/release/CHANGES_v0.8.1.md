@@ -14,7 +14,7 @@ top of its group.
     `cortex_worker` too (crates.io lists every `[[bin]]`, whatever its `required-features`). The four developer
     binaries are now left out of the published package and install from a checkout with the new `extended-install`
     feature (`test-utils` + `cortex`); `genschema_oxide` joins the audits behind `test-utils`, which the workspace's
-    tests and lints keep enabling, so CI still builds it.
+    tests and clippy keep enabling, so CI still builds it (rustdoc, like the audits', no longer covers it).
 
   - **latexml-oxide builds on stable Rust; nightly stays supported (issue 143, DG ruling D-34).** `rust-toolchain.toml`
     pins an exact stable (1.100.1; a PR running both toolchains bumps it), and `cargo install latexml` needs no `+nightly`. The engine's per-thread roots are `thread_local!`

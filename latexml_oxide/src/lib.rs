@@ -1,7 +1,7 @@
 //! latexml-oxide converts LaTeX documents into HTML5 with MathML, XML and EPUB 3: a Rust port of
 //! [LaTeXML](https://github.com/brucemiller/latexml). This crate, published as `latexml`, holds the command-line
-//! binaries (`latexml_oxide`, `latexmlmath_oxide`, `genschema_oxide`, and `cortex_worker` with the `cortex` feature)
-//! and the library that drives a conversion.
+//! binaries `latexml_oxide` and `latexmlmath_oxide` and the library that drives a conversion. Its developer binaries
+//! (`genschema_oxide`, the audits, `cortex_worker`) install from a source checkout with `--features extended-install`.
 //!
 //! - [`api`]: the stable entry points, `convert_to_xml`, `convert_to_html` and `convert_to_html_with`.
 //! - [`converter::Converter`]: a full conversion with its own configuration (preloads, search paths, split, …).
