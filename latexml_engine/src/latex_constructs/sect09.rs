@@ -4,6 +4,7 @@
 //! definitions run in the original order from `super::load_definitions`.
 
 use super::*;
+use crate::latex_constructs_rust_only::TOC_COPY_OF_CAPTION;
 
 #[rustfmt::skip]
 pub(crate) fn load() -> Result<()> {
@@ -423,7 +424,7 @@ pub(crate) fn load() -> Result<()> {
     };
     if caption_can_float(document, "ltx:toccaption") {
       // (the HTML does not show the entry, LaTeXML-para-xhtml.xsl:221: its words, without its number, are counted)
-      let words = body.as_ref().map(|body| ink_words(&caption_text_without_tag(body))).unwrap_or_default();
+      let words = body.as_ref().map(|body| ink_words(&caption_text_without_tag(body).0)).unwrap_or_default();
       if salvaged && caption.is_none() && !words.is_empty() {
         let first = words.iter().take(8).map(String::as_str).collect::<Vec<_>>().join(" ");
         let more = if words.len() > 8 { " …" } else { "" };
@@ -455,21 +456,29 @@ pub(crate) fn load() -> Result<()> {
   },
   // The salvage (OD #251, #1185) makes the caption `\@caption@@@` never reached, in its format, from the entry's text
   // without the entry's number (`\lx@format@toctitle@@`'s tag): the typeset caption's words are the ones the HTML shows.
+  // Only from the kernel's copy of the caption's text, after its number: not a `[short]` (no `\lx@toc@copy@caption`
+  // mark) nor an entry with no number (listings' title, algorithm2e's procedure), whose caption is another text.
   properties => sub[args] {
     let mut map = stored_map!();
     if let Some(Some(text)) = args.first()
       && text.get_property_bool(SALVAGED)
       && lookup_definition(&T_CS!("\\@captype")).ok().flatten().is_some()
+      && let (text, Some(tag), true) = caption_text_without_tag(text)
     {
-      let text: Digested = List::new(caption_text_without_tag(text)).into();
+      let text: Digested = List::new(text).into();
       assign_value(SALVAGED_CAPTION_TEXT, Stored::Digested(text), Some(Scope::Local));
       // (the type as `\caption` hands it on: `\expandafter{\@captype}`, latex.ltx:17391-17400)
       let tokens = TokenizeInternal!(
         r"\lx@@caption{\expandafter\lx@format@caption@@\expandafter{\@captype}{\lx@caption@salvaged@text}}"
       );
-      // (one that fails too leaves the entry alone, its words counted, and the lists it opened go)
+      // (in the caption's font, its number's, not the one at the Fatal; one that fails too leaves the entry alone, its
+      // words counted, and the lists it opened go)
       let mark = box_lists_mark();
-      match digest(tokens) {
+      begingroup();
+      if let Ok(Some(font)) = tag.get_font() {
+        assign_font(font, Some(Scope::Local));
+      }
+      match digest(tokens).and_then(|caption| endgroup().map(|()| caption)) {
         Ok(caption) => {
           map.insert(SALVAGED_CAPTION, Stored::Digested(caption));
         },
@@ -738,22 +747,22 @@ const SALVAGED_CAPTION: &str = "lx@salvaged@caption";
 const SALVAGED_CAPTION_TEXT: &str = "lx@salvaged@caption@text";
 
 /// A caption's list entry's text without its number: the boxes before the Fatal, but the `\lx@tag` its format began
-/// with (`\lx@@compose@title`, tags_refnums.rs), whose number the typeset caption's own format gives.
-fn caption_text_without_tag(text: &Digested) -> Vec<Digested> {
+/// with (`\lx@@compose@title`, tags_refnums.rs), whose number the typeset caption's own format gives; with that tag, and
+/// whether the text is the caption's own (`\lx@toc@copy@caption`'s mark, latex_constructs_rust_only.rs).
+fn caption_text_without_tag(text: &Digested) -> (Vec<Digested>, Option<Digested>, bool) {
   // (by its definition, the meaning `\lx@tag` has)
   let tag = lookup_definition(&T_CS!("\\lx@tag")).ok().flatten();
   let is_tag = |item: &Digested| {
     matches!((item.data(), &tag), (DigestedData::Whatsit(whatsit), Some(tag))
       if Rc::ptr_eq(tag, &whatsit.borrow().get_definition()))
   };
-  match text.data() {
-    DigestedData::List(list) => list
-      .borrow()
-      .boxes
-      .iter()
-      .filter(|item| !is_tag(item))
-      .cloned()
-      .collect(),
-    _ => vec![text.clone()],
-  }
+  let DigestedData::List(list) = text.data() else {
+    return (vec![text.clone()], None, false);
+  };
+  let (tags, boxes): (Vec<Digested>, Vec<Digested>) =
+    list.borrow().boxes.iter().cloned().partition(is_tag);
+  let copy = boxes
+    .iter()
+    .any(|item| item.get_property_bool(TOC_COPY_OF_CAPTION));
+  (boxes, tags.into_iter().next(), copy)
 }

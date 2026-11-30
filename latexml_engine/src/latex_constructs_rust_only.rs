@@ -36,6 +36,9 @@ use crate::{
   prelude::*,
 };
 
+/// The property of `\lx@toc@copy@caption`'s mark: the list entry is the caption's own text.
+pub const TOC_COPY_OF_CAPTION: &str = "lx@toc@copy@caption";
+
 /// Is there an expl3 layer for our expl3-syntax code to extend: the dump's, or the `expl3-code.tex` latex.ltx reads
 /// for it (latex.ltx:1147 `\input expl3.ltx`, expl3.ltx:70 `\input expl3-code.tex`; TL 2025), which `\ExplSyntaxOn`'s
 /// `expl3` autoload (tex.rs) raw-loads without a dump?
@@ -115,12 +118,18 @@ LoadDefinitions!({
   // expanding either (a `[short]` opening with a conditional, KNOWN_PERL_ERRORS #468).
   DefMacro!("\\lx@toc@copy@text{}{}", sub[(short, caption)] {
     if short.is_empty() || short == caption {
-      let mut tokens = vec![T_CS!("\\lx@reread@copy")];
+      let mut tokens = vec![T_CS!("\\lx@toc@copy@caption"), T_CS!("\\lx@reread@copy")];
       tokens.extend(caption.unlist());
       Tokens::new(tokens)
     } else {
       short
     }
+  });
+  // (an empty box marks the copy the caption's own text: a salvage makes the caption from it, OD #1185)
+  DefPrimitive!("\\lx@toc@copy@caption", {
+    let mut mark = List::new(Vec::new());
+    mark.set_property(TOC_COPY_OF_CAPTION, true);
+    Ok(vec![mark.into()])
   });
   DefMacro!(
     "\\lx@toc@copy@neutralize",

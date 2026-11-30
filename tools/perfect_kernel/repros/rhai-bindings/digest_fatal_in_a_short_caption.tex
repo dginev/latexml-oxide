@@ -1,0 +1,12 @@
+% mechanism: a Fatal in a caption's `[short]` ends its list entry, which is not the caption's text: no printed caption
+%   is made from it, the entry keeps the words, counted (OD #1185, sect09.rs `\@@toccaption`)
+% witness: synthetic (DIGCAP review a4; the binding lxmbf.sty.rhai, lxmbf.sty.ltxml, lxmbf.sty)
+% oracle:  pdflatex (TL 2025, -no-shell-escape) 0 errors: "X Figure 1: Long caption words"
+% engines: GUARDROWSM: 1 fatal error, E=0 W=1 "… 1 word(s): 1Sh"; DIGCAP round 0: W=0, the caption "Figure 1: Sh"
+% expect:  1 fatal error, E=0 W=1 "A Fatal ended a caption in its list entry, which the HTML does not show: 1 word(s): Sh"
+% status:  GREEN (DIGCAP r1; guard fatal_salvages_partial_document::a_digestion_fatal_closes_each_unfinished_construct)
+\documentclass{article}
+\usepackage{lxmbf}
+\begin{document}
+\begin{figure}[h] X \caption[Sh \lxmbf]{Long caption words} \end{figure}
+\end{document}

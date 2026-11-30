@@ -525,6 +525,30 @@ fn a_digestion_fatal_closes_each_unfinished_construct() {
       ])],
     ),
     (
+      // not from an entry that is not the kernel's copy of the caption's text: listings' unnumbered title (no number
+      // invented) and a `[short]` keep the entry alone, its words counted (DIGCAP round 1)
+      "a listings title: its entry alone",
+      include_str!(
+        "../../../tools/perfect_kernel/repros/rhai-bindings/digest_fatal_in_a_listings_title.tex"
+      ),
+      0,
+      1,
+      &[("float", &[
+        r#"<float class="ltx_lstlisting" xml:id="LSTx1"><toccaption>Ttl </toccaption></float>"#,
+      ])],
+    ),
+    (
+      "a [short] caption: its entry alone",
+      include_str!(
+        "../../../tools/perfect_kernel/repros/rhai-bindings/digest_fatal_in_a_short_caption.tex"
+      ),
+      0,
+      1,
+      &[("figure", &[
+        r#"<figure placement="h" xml:id="fig1"><p>X</p><toccaption><tag close=" ">1</tag>Sh </toccaption></figure>"#,
+      ])],
+    ),
+    (
       // an unfinished MATH construct keeps the leading math it owns, the rest goes back in order (FATALSALVAGE): the
       // body closer, after `\pmb{$\Gamma$}` left an inline math open (cond-mat9807003's shape; INT081TA kept the
       // eqnarray and the text inside an unparsed inline formula, E=7)
