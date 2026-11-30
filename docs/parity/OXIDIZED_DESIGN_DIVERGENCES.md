@@ -123,8 +123,9 @@ objects — reference identity — so equal-valued colours built separately diff
 
 ### 8. OML slot 127 (the tie accent) is stored as U+0361 alone; read in math it is the bare mark (Perl: NBSP + U+0361)
 
-**Rule.** A font map slot holds one character (`content::font_decode`, `latexml_core/src/binding/content.rs:7027`), so
-the OML map's slot 127 is the combining double inverted breve U+0361 alone (`latexml_engine/src/tex_fonts.rs:363`, the
+**Rule.** A font map slot holds one character unless the multi-character override table names it
+(`content::font_decode`, `latexml_core/src/binding/content.rs:7027`; `lookup_multichar_override`, `font.rs:2438`), and
+OML slot 127 is not in that table, so the OML map's slot 127 is the combining double inverted breve U+0361 alone (`latexml_engine/src/tex_fonts.rs:363`, the
 `DeclareFontMap!("OML", …)` table); Perl stores `UTF(0xA0) . "\x{0361}"` (TeX_Fonts.pool.ltxml:272).
 - Text is Perl's: `\char127` and `\symbol{127}` decode through `font::decode_str`, which puts the NBSP carrier back
   before a combining mark (`latexml_core/src/common/font.rs:2425-2428`), and `\accent127` (`\t{oo}`) finds the tie

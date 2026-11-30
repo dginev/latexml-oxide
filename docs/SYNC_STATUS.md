@@ -44,6 +44,8 @@ Rules that keep this file honest and mergeable:
    `docs/` and leave a one-line pointer.
 6. **Compaction moves only closed history.** An open row stays whole and live (here or in its own doc); only its closed
    facts may go to the archive (SYNC1c, 2026-11-09).
+7. **`OD #N` must resolve.** `tools/lint.sh` fails on an `OD #N` citation with no entry or entry file; a number reserved
+   for a branch that has not landed is written `OD N`.
 
 *Last compaction: 2026-11-14 (DOCSPM, after the merge) — row R became the post-merge worklist: the pre-merge table (GOAL, MPR), its counters, the road's conclusions and the done WIN1 section moved to [`archive/SYNC_SESSIONS_2026-11.md`](archive/SYNC_SESSIONS_2026-11.md); the PRs of 2026-11-14 added their residual lines. Before it, 2026-11-12 (SYNC3): the ranked rows folded into row R (detail in [`perfect_kernel/OPEN_ROWS.md`](perfect_kernel/OPEN_ROWS.md) "Post-merge rows moved from SYNC_STATUS (SYNC3)"); the closed rows (0, 0b, R8, XP, R3, R4), the old index table and row R's history in [`archive/SYNC_SESSIONS_2026-11.md`](archive/SYNC_SESSIONS_2026-11.md#moved-from-sync_status-by-the-2026-11-12-compaction-sync3), with the earlier compactions' log.*
 
@@ -1187,7 +1189,7 @@ Rules that keep this file honest and mergeable:
 
 ## v0.8.2 worklist — ranked, untouched until v0.8.1 ships (DG 2026-11-28)
 
-The row R items outside v0.8.1's ≈ 500-point budget, in row R's order (D-30): every item that is not a regression, a silent loss, a user-reported issue, an ar5iv open issue or a security, crash, performance or infrastructure item, after row R's first 37 such items (through QA47R). Counted like row R (313 items, weight 700, 0 without a weight); it becomes row R when v0.8.1 ships. A new finding of those classes, or an approach-breaker, joins v0.8.1; any other lands here.
+The row R items outside v0.8.1's ≈ 500-point budget, in row R's order (D-30): every item that is not a regression, a silent loss, a user-reported issue, an ar5iv open issue or a security, crash, performance or infrastructure item, after row R's first 37 such items (through QA47R). Counted like row R (312 items, weight 699, 0 without a weight); it becomes row R when v0.8.1 ships. A new finding of those classes, or an approach-breaker, joins v0.8.1; any other lands here.
 
   - QA61 — Unknown classes' title-page stores as frontmatter items — DG 2026-11-15: **D1, a labelled pubnote** (`<ltx:pubnote name="Course: ">MATH 410</ltx:pubnote>`, the centred body line removed; title/author stores under other names kept out of pubnotes — SelfArx `\PaperTitle`, smj, Epigenetics, ametsocV6.1 `\authors`; glued labels, fundam's DOI before `\publyear`, 2006.07415; HTML visibility through PNOTEA's titleless head block, #881); the batch in flight (study `agent_reports/report_QA61D.md`, 58 of 2,929 raw-class papers, ≈5.4k arXiv); 3
   - QA76 — the upstream-issues survey's post-merge rows (done 2026-11-14: `agent_reports/report_QA76.tsv`, repros `scratch_QA76/min/`; 314 open, 60 run: 45 fixed in oxide (7 only under raw loading), 12 same as Perl, 1 oxide-worse; #2263 llncs keywords and #711 apacite `\fullcite` are QA76A, PR #871 merged): upstream #2714 `\ExplSyntaxOn` across `\begin{document}` — sect02.rs:356-368 forces `\ExplSyntaxOff` at `\begin{document}` where latex.ltx:18364-18378 restores per file (E=7 vs Perl/pdflatex 0; 0 of 442 census users; RED `m2714a.tex`); #2797 `\cellcolor` in a nested tabular colours the outer cell (≤64k); #2417 listings `morestring=[b]` `\lstinline!B!` prints "BB" (invented, ≤12k); #2674 thmtools `sharenumber=`+`numberlike=` (≈230); #2084 combelow raw (≈1k); #2371 siunitx `\micro` invisible times (cosmetic); #2096 amsart `\thanks` → acknowledgements (markup); #1763 block content in `\marginpar`; 3
@@ -2092,6 +2094,13 @@ The row R items outside v0.8.1's ≈ 500-point budget, in row R's order (D-30): 
     ours uses f64 `tan` and clamps to 16383.99998 with `Error:pgfmath:overflow`. Fix (keeping an Error):
     `pgfmath_divide(sin, cos)`, after checking byte identity on pgfplots papers (f64 `tan` and sin/cos may differ in the last
     digit); census first; 1
+  - KPE119HEAD — KNOWN_PERL_ERRORS #119: a wrapped line starting `# BUT collapse whitespace!` renders as a top-level
+    heading mid-entry; re-wrap or indent it; 1
+  - OD1080PLACE — OD #1080 (raw `.sty`/`.cls` reading by default) is a front-end divergence filed in the "Bindings beyond
+    Perl's tree" catalog; give it a full `### 1080.` entry in place of the stub ODTOOLS added; 1
+  - GUARDROWS-TYPO — (GUARDROWS review) guard-row typos still read as prose and drop their check silently: a misspelt
+    `row` (`% rw:`, `% raw:`, `% r0w:`), two typos at once (`% row; hass`), a Unicode dash (`% row—has`), ``% row.`x` ``;
+    catch them only where prose stays prose (re-scan the repros); 1
 
 ---
 
@@ -2199,16 +2208,6 @@ measured the program; the cortex reruns of sandboxes 2605/2606 (runs 325-328, 20
 | Multi-document streaming post-join | [`performance/MULTIDOC_JOIN.md`](performance/MULTIDOC_JOIN.md) |
 
 ---
-  - OMLMATH127 — (ODTOOLS, OD #8) a math read of OML slot 127 (`$a\mathchar"117F b$`) gives the bare combining mark
-    U+0361 where Perl gives NBSP + U+0361; the text reads (`\char127`, `\t{oo}`) match Perl. Other combining-mark slots
-    (OT1 32) likely behave the same, not probed; decide against pdflatex's glyph; 1
-  - KPE119HEAD — KNOWN_PERL_ERRORS #119: a wrapped line starting `# BUT collapse whitespace!` renders as a top-level
-    heading mid-entry; re-wrap or indent it; 1
-  - OD1080PLACE — OD #1080 (raw `.sty`/`.cls` reading by default) is a front-end divergence filed in the "Bindings beyond
-    Perl's tree" catalog; give it a full `### 1080.` entry in place of the stub ODTOOLS added; 1
-  - GUARDROWS-TYPO — (GUARDROWS review) guard-row typos still read as prose and drop their check silently: a misspelt
-    `row` (`% rw:`, `% raw:`, `% r0w:`), two typos at once (`% row; hass`), a Unicode dash (`% row—has`), ``% row.`x` ``;
-    catch them only where prose stays prose (re-scan the repros); 1
 
 ## Reference & stable notes
 

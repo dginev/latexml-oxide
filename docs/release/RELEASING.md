@@ -586,7 +586,8 @@ settings.
    main session reserved (`tools/perfect_kernel/next_entry_numbers.sh` reads the registries, these files and every open
    pull request's head); two pull requests taking one number add the same path, so the second to merge conflicts
    instead of landing a duplicate. Only new entries take a file: extending or correcting an existing entry stays an
-   edit in its registry.
+   edit in its registry. `tools/lint.sh` fails on an `OD #N` citation that resolves to no entry or entry file, so a
+   number reserved but not yet in a file is written `OD N`.
    `docs_tree::registries` checks the names (`^(OD|KPE)-[1-9][0-9]*\.md$`), that the first line is the file's number
    at the registry's heading level, that no other heading of that level or above stands outside a code fence, and that
    no number is defined twice across the registry files and the entry files (OD across every `OXIDIZED_DESIGN*.md` and
