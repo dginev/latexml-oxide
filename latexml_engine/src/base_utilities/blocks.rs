@@ -284,7 +284,7 @@ pub fn insert_block(
   contents: &Digested,
   block_attr: HashMap<String, String>,
 ) -> Result<Vec<Node>> {
-  insert_block_as(document, contents, block_attr, false, true)
+  insert_block_as(document, contents, block_attr, false, true, None)
 }
 
 /// [`insert_block`] for a box that is paragraph material: its definition's `\leavevmode`
@@ -301,7 +301,7 @@ pub fn insert_block_in_paragraph(
 ) -> Result<Vec<Node>> {
   let in_paragraph = matches!(props.get("in_paragraph"), Some(Stored::Bool(true)));
   let Some(id) = props.get("caption_id").map(|id| id.to_string()) else {
-    return insert_block_as(document, contents, block_attr, in_paragraph, true);
+    return insert_block_as(document, contents, block_attr, in_paragraph, true, None);
   };
   let captype = props
     .get("caption_type")
@@ -330,7 +330,14 @@ pub fn insert_block_in_paragraph(
     _ => None,
   };
   let open = ancestor_labels(document);
-  let mut nodes = insert_block_as(document, contents, block_attr, in_paragraph, true)?;
+  let mut nodes = insert_block_as(
+    document,
+    contents,
+    block_attr,
+    in_paragraph,
+    true,
+    Some(&captype),
+  )?;
   adopt_box_caption(document, &mut nodes, props, &id, provisional, open)?;
   Ok(nodes)
 }
@@ -628,6 +635,49 @@ fn environment_is_sole_content(document: &Document, capture: &Node) -> bool {
 /// `caption_hoist_never_merges_two_captions`, `caption_hoist_never_moves_content_beside_the_box`.
 /// OXIDIZED_DESIGN #529.
 pub(super) fn caption_hoist_is_safe(document: &Document, context: &Node, home: &Node) -> bool {
+  let Some(float) = caption_home_float(document, home) else {
+    return false;
+  };
+  let mut node = Some(context.clone());
+  while let Some(n) = node {
+    if &n == home {
+      return holds_one_caption(document, &float);
+    }
+    // A paragraph on the way is open to what follows the box in it (`\fbox{\rotatebox…} trailing text`): its
+    // node box is only what opened it, so nothing tells the rest of it is not there.
+    if with(document::get_node_qname(&n), |q| {
+      q == "ltx:p" || q == "ltx:para"
+    }) {
+      return false;
+    }
+    if !box_is_sole_content(document, &n) {
+      return false;
+    }
+    node = n.get_parent();
+  }
+  false
+}
+
+/// The float whose captions count for a caption hoisted to `home`: `home` itself, or the float right above an
+/// alignment environment's capture block (`{center}`, `{flushleft}`, `{flushright}` around the box: the caption lands
+/// in what the environment builds, which its float then holds) when the environment holds the box alone.
+fn caption_home_float(document: &Document, home: &Node) -> Option<Node> {
+  let is_float = |n: &Node| with(document::get_node_qname(n), |q| PANEL_FLOATS.contains(&q));
+  if is_float(home) {
+    Some(home.clone())
+  } else if with(document::get_node_qname(home), |q| {
+    q == "ltx:_CaptureBlock_"
+  }) && environment_is_sole_content(document, home)
+  {
+    home.get_parent().filter(is_float)
+  } else {
+    None
+  }
+}
+
+/// Whether the float's own content, as digested, holds exactly one caption (one `\lx@@caption`, at any depth: in a
+/// box, a `\put`, an environment's body).
+fn holds_one_caption(document: &Document, float: &Node) -> bool {
   fn captions(d: &Digested) -> usize {
     match d.data() {
       DigestedData::List(l) => l.borrow().boxes.iter().map(captions).sum(),
@@ -644,41 +694,40 @@ pub(super) fn caption_hoist_is_safe(document: &Document, context: &Node, home: &
       _ => 0,
     }
   }
-  let is_float = |n: &Node| with(document::get_node_qname(n), |q| PANEL_FLOATS.contains(&q));
-  // The home an alignment environment's capture block (`{center}`, `{flushleft}`, `{flushright}` around the
-  // transform: the caption lands in what the environment builds, which its float then holds): the environment holds
-  // the transform alone, and the float right above it is the one whose captions count.
-  let float = if is_float(home) {
-    home.clone()
-  } else if with(document::get_node_qname(home), |q| {
-    q == "ltx:_CaptureBlock_"
-  }) && environment_is_sole_content(document, home)
-    && let Some(parent) = home.get_parent().filter(is_float)
-  {
-    parent
-  } else {
+  document
+    .get_node_box(float)
+    .is_some_and(|float| captions(&float) == 1)
+}
+
+/// Whether a box's closing caption may leave a LaTeX picture's drawing for the float `home` its climb found, the
+/// insertion point staying in the drawing ([`insert_block_as`]: the caption is all the hoist moves, and the drawing's
+/// `\put`s and `\makebox(w,h)`s go on where they were): the hoisted nodes are captions only, `home` resolves to a float
+/// ([`caption_home_float`]) of the caption's type (`caption_type`; a `\subcaption` or a `\captionof` of another type
+/// refuses) that holds no caption yet and whose content holds this one alone ([`holds_one_caption`]: two captioned
+/// boxes in one picture keep Perl's panels, two numbers). Witness 1007.1727 (a side-caption minipage `\put` beside each
+/// plot). OXIDIZED_DESIGN_DIVERGENCES #529.
+pub(super) fn picture_caption_hoist_is_safe(
+  document: &Document,
+  home: &Node,
+  tail_tags: &[SymStr],
+  caption_type: Option<&str>,
+) -> bool {
+  let caption = pin_static("ltx:caption");
+  let Some(captype) = caption_type else {
     return false;
   };
-  let mut node = Some(context.clone());
-  while let Some(n) = node {
-    if &n == home {
-      return document
-        .get_node_box(&float)
-        .is_some_and(|float| captions(&float) == 1);
-    }
-    // A paragraph on the way is open to what follows the box in it (`\fbox{\rotatebox…} trailing text`): its
-    // node box is only what opened it, so nothing tells the rest of it is not there.
-    if with(document::get_node_qname(&n), |q| {
-      q == "ltx:p" || q == "ltx:para"
-    }) {
-      return false;
-    }
-    if !box_is_sole_content(document, &n) {
-      return false;
-    }
-    node = n.get_parent();
-  }
-  false
+  !tail_tags.is_empty()
+    && tail_tags
+      .iter()
+      .all(|t| with(*t, |q| q == "ltx:caption" || q == "ltx:toccaption"))
+    && caption_home_float(document, home).is_some_and(|float| {
+      is_float_of_type(&float, captype)
+        && !float
+          .get_child_elements()
+          .iter()
+          .any(|c| document::get_node_qname(c) == caption)
+        && holds_one_caption(document, &float)
+    })
 }
 
 /// Where the content a box cannot hold is placed after it ([`insert_block_as`]'s hoist): the nearest ancestor of

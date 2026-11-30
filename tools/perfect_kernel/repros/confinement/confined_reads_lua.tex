@@ -1,0 +1,27 @@
+% mechanism: input confinement (OXIDIZED_DESIGN_DIVERGENCES #1183) in the lua_bridge.rs prelude: a confined
+%   conversion's Lua reads mirror the write rule (out_name_ok) plus the read roots the bridge passes; io.open,
+%   lfs.dir, dofile, a document-set package.path, io.lines, io.input, package.searchpath and kpse.find_file outside
+%   them are refused, an in-tree io.open and kpse.find_file of a texmf file work.
+% witness: synthetic
+% oracle:  lualatex --no-shell-escape reads every file (openin_any=a); the refusal is ours
+% engines: rust=GREEN perl=n/a (Perl LaTeXML has no Lua bridge) (2026-11-26)
+% layout:  @ABS@ a decoy directory outside the archive (secret.txt, mod.lua); intree.txt beside the main file
+% expect:  "A:nil B:refused C:refused D:nil E:INTREE-OK F:refused G:kpse-ok H:refused I:refused J:unsearched
+%   K:kpse-refused"; Error:refused_file for secret.txt, .., mod.lua and /etc/hostname, once each; a
+%   Warning:refused_file for mod.lua, kpse.find_file's test of whether it exists
+% status:  GREEN
+\documentclass{article}
+\usepackage{luacode}
+\begin{document}
+A:\luaexec{local f=io.open('@ABS@/secret.txt','r') tex.sprint(f and f:read('*l') or 'nil')}
+B:\luaexec{local ok=pcall(function() local n=0 for x in lfs.dir('..') do n=n+1 end end) tex.sprint(ok and 'listed' or 'refused')}
+C:\luaexec{local ok,v=pcall(dofile,'@ABS@/mod.lua') tex.sprint(ok and tostring(v) or 'refused')}
+D:\luaexec{local f=io.open('/etc/hostname','r') tex.sprint(f and 'open' or 'nil')}
+E:\luaexec{local f=io.open('intree.txt','r') tex.sprint(f and f:read('*l') or 'nil')}
+F:\luaexec{package.path='@ABS@/?.lua' local ok,v=pcall(require,'mod') tex.sprint(ok and tostring(v) or 'refused')}
+G:\luaexec{tex.sprint(kpse.find_file('article.cls') and 'kpse-ok' or 'kpse-nil')}
+H:\luaexec{local ok=pcall(function() for l in io.lines('@ABS@/secret.txt') do tex.sprint(l) end end) tex.sprint(ok and 'lines' or 'refused')}
+I:\luaexec{local ok=pcall(io.input,'@ABS@/secret.txt') tex.sprint(ok and 'input' or 'refused')}
+J:\luaexec{tex.sprint(package.searchpath('mod','@ABS@/?.lua') or 'unsearched')}
+K:\luaexec{tex.sprint(kpse.find_file('@ABS@/mod.lua') or 'kpse-refused')}
+\end{document}

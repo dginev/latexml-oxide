@@ -715,6 +715,9 @@ mod perfect_kernel_batchp5c;
 mod perfect_kernel_batchp6b;
 mod perfect_kernel_batchp6e2;
 mod perfect_kernel_batchpanic397;
+/// RG1: a `\par` in a text group opened mid-paragraph keeps the paragraph, as Perl's open-brace box.
+/// PARANOIDIN: a confined conversion (an archive input, `--paranoid-input`) reads only from its roots; OD #1183.
+mod perfect_kernel_batchparanoidin;
 mod perfect_kernel_batchpb;
 /// PC3: two false undefined-command Errors of the frontmatter rehearsal — a title-code command after an e-mail
 /// keeps its argument (pazh), a class's own `\email` reads its argument unexpanded (1802.01191); OD #983.
@@ -723,6 +726,8 @@ mod perfect_kernel_batchpc3;
 /// font identifier.
 mod perfect_kernel_batchpdfprim;
 mod perfect_kernel_batchphantom;
+/// PICCAP: a caption in a box in a picture goes to its own float when it alone can; the picture stays whole (OD #529).
+mod perfect_kernel_batchpiccap;
 /// PLACEFIX: run 397's placement rulings — a BibTeX month macro warns, a theorem in an abstract dissolves, a nomenclature
 /// keeps its box, a bibliography floats out of a float or heading (OD #1096-#1099).
 mod perfect_kernel_batchplacefix;

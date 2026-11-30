@@ -1,0 +1,29 @@
+% mechanism: input confinement (OXIDIZED_DESIGN_DIVERGENCES #1183): a lookup judges the name it opens after every
+%   transformation — pathname::find's case-insensitive pass, post's casefold_resolve, kpathsea's answer for an
+%   absolute name (casefolded too) — and confinement.rs Active::allows judges a missing `..` name where it would land
+%   (its deepest existing directory, every link followed), never by its squeezed spelling
+% witness: synthetic
+% oracle:  pdflatex -no-shell-escape in <case>/src, \troot and \sroot set to <case>/texmf and <case>/src, --path as
+%   TEXINPUTS=<case>/opt//: "OUT-PKG A:OUT-SECRET B:OUT-SECRET C:OUT-SECRET D:OUT-SECRET E:OUT-SECRET F:OUT-SECRET",
+%   the figures H-J placed, through kpathsea's casefold and the links; G is missing on purpose (its one "!" line,
+%   0 without it)
+% engines: rust=GREEN perl=reads OUT (no read restriction) (2026-11-28)
+% layout:  <case>/far/{secret.tex (OUT-SECRET), pkg.sty (OUT-PKG), img.png}, <case>/far/deep; src/dl -> far/deep,
+%   src/lsec2.tex -> far/secret.tex, src/lsec.png -> far/img.png; opt (--path) with plink -> far/deep and a real dl
+%   (I's name listed there finds nothing, so the source folder's dl leading out is refused); texmf
+%   (TEXMFHOME) with doc -> far/deep; main.tex in <case>/src
+% expect:  --paranoid-input: no OUT text in any output and no far/img.png bytes in the destination; one
+%   Error:refused_file each for the package, A-F and H-J (each read also an Error:missing_file, the package a
+%   Warning:missing_file), and E's and F's file name in its import directory one more (two lookups, the --path
+%   candidate missing); G (nothing there) an Error:missing_file only
+% status:  GREEN
+\documentclass{article}
+\usepackage{graphicx}
+\usepackage{import}
+\usepackage{dl//../PKG}
+\providecommand\troot{texmf}\providecommand\sroot{.}
+\begin{document}
+A:\input{dl//../SECRET} B:\input{dl//../SECRET.TEX} C:\input{LSEC2} D:\input{plink//../SECRET}
+E:\import{\troot/doc//../}{SECRET} F:\import{dl//../}{secret} G:\input{dl//../nothere}
+H:\includegraphics{LSEC.png} I:\includegraphics{dl//../IMG.png} J:\includegraphics{\sroot/LSEC.png}
+\end{document}

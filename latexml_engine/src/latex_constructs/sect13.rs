@@ -1801,8 +1801,9 @@ pub(crate) fn load() -> Result<()> {
     let file_string = file_string.trim().to_string();
     // latex.ltx:19794 file substitution applies before the existence test.
     let file_string = substitute_file_request(&file_string).unwrap_or(file_string);
-    // Disk-search variant first (matches Perl FindFile default).
-    let found = find_file(&file_string, None).is_some()
+    // Disk-search variant first (matches Perl FindFile default); confined, a refused name is a probe's Warning
+    // (OXIDIZED_DESIGN_DIVERGENCES #1183: gitinfo2's `../../.git`, 2405.13308).
+    let found = ::latexml_core::util::pathname::probing(|| find_file(&file_string, None).is_some()
       // Then binding-only fallback (notex=true): pgf's
       // `\IfFileExists{pgfsys-latexml.def}` and similar driver-file probes
       // need to discover compiled-in bindings (.def/.sty/.cls registered
@@ -1813,7 +1814,7 @@ pub(crate) fn load() -> Result<()> {
       // pgf-using papers). A binding standing in for an author's file does
       // not count: `\IfFileExists{arxiv.sty}` is false unless the paper
       // ships it, as in TeX (`binding_counts_as_file`, 2606.27281).
-      || binding_counts_as_file(&file_string);
+      || binding_counts_as_file(&file_string));
     // latex.ltx:9670 `\IfFileExists@` re-`\def`s the selected branch
     // (`\expandafter\def\expandafter\reserved@a\expandafter{\reserved@a{#2}{#3}}`),
     // so a `\def\x##1{…}` written inside it is scanned as a replacement text

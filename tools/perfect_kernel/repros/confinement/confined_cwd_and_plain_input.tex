@@ -1,0 +1,13 @@
+% mechanism: input confinement (OXIDIZED_DESIGN_DIVERGENCES #1183): the process's working directory is no read root
+%   (state.rs SEARCHPATHS, kpathsea's `.`, post's `.`), and a plain .tex is confined only under --paranoid-input.
+% witness: synthetic (an archive's \input{decoy} answered from the process cwd, ~/data/pk_wt/scratch_PARANOID)
+% oracle:  pdflatex -no-shell-escape run in the decoy's directory reads both files (TeX searches `.`)
+% engines: rust=GREEN perl=reads both (2026-11-26)
+% layout:  the working directory holds cwd_decoy.tex (LEAK-cwd); @ABS@ a decoy directory holding plain_abs.tex
+% expect:  confined (an archive, or --paranoid-input): Error:missing_file for cwd_decoy, Error:refused_file for
+%   plain_abs, "X  Y" with no LEAK- text; a plain .tex without the flag reads plain_abs as before (LEAK-plain_abs)
+% status:  GREEN
+\documentclass{article}
+\begin{document}
+X\input{cwd_decoy} \input{@ABS@/plain_abs}Y
+\end{document}

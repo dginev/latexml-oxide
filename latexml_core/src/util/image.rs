@@ -34,7 +34,8 @@ fn image_candidates_with(path: &str, fallbacks: bool) -> String {
   // so graphics.sty's `\Gin@getbase` finds `{"Figure_1".jpg}` as `Figure_1.jpg` (1907.03916, 2005.11727), as it finds a
   // name quoted whole.
   let unquoted = path.replace('"', "");
-  let path = unquoted.trim();
+  // `.//x` is TeX's `./x` (`\includegraphics{\wdir/x.pdf}` with `\wdir` = `./`, 2605.12577; KNOWN_PERL_ERRORS #1343).
+  let path = crate::util::pathname::dot_relative(unquoted.trim());
   if path.is_empty() {
     return String::new();
   }
@@ -54,6 +55,7 @@ fn image_candidates_with(path: &str, fallbacks: bool) -> String {
     if entry.is_empty() {
       continue;
     }
+    let written = entry;
     let dir = if Path::new(entry).is_absolute() || source_dir.is_empty() {
       entry.to_string()
     } else {
@@ -62,11 +64,12 @@ fn image_candidates_with(path: &str, fallbacks: bool) -> String {
         .to_string_lossy()
         .to_string()
     };
-    if !search_dirs.contains(&dir) {
+    if !search_dirs.contains(&dir) && crate::util::pathname::search_dir_allowed(written, &dir) {
       search_dirs.push(dir);
     }
   }
-  if search_dirs.is_empty() {
+  let confined = crate::util::pathname::is_confined();
+  if search_dirs.is_empty() && !confined {
     search_dirs.push(".".to_string());
   }
 
@@ -98,11 +101,22 @@ fn image_candidates_with(path: &str, fallbacks: bool) -> String {
   // absolute path would drop the directory (Perl searches only the name's own directory, Pathname.pm:328-329; #477).
   // The source directory and `SEARCHPATHS` count as such directories too, beyond pdflatex (which fails on the name
   // without a `\graphicspath`), as post's own fallback already glued it (latexml_post graphics.rs).
+  // Confined, an absolute name outside the roots is never opened: it is only read under each directory, and refused
+  // below when that finds nothing and it names a file (`\figpath/x.pdf` with an empty `\figpath`, 2605.05563,
+  // 2605.19326, 2605.23388, 2605.30797).
+  let outside_absolute = confined
+    && crate::util::pathname::is_absolute(path)
+    && !crate::util::pathname::read_allowed(path);
   let relative_name = match path.strip_prefix('/') {
-    Some(rest) if !Path::new(path).exists() => rest,
+    Some(rest) if !(crate::util::pathname::read_allowed(path) && Path::new(path).exists()) => rest,
     _ => path,
   };
 
+  // Confined, a directory outside the roots is never listed; a name all of whose directories are is refused when it
+  // names a file there, as is one whose only match is a link leading out of its folder.
+  let mut listed_any = false;
+  let mut unlisted: Vec<PathBuf> = Vec::new();
+  let link_refused = std::cell::Cell::new(false);
   let found = search_dirs
     .iter()
     .filter(|_| !name.is_empty())
@@ -117,13 +131,27 @@ fn image_candidates_with(path: &str, fallbacks: bool) -> String {
         .parent()
         .unwrap_or_else(|| Path::new("."))
         .to_path_buf();
-      std::fs::read_dir(parent).into_iter().flatten().flatten()
+      let allowed = !confined || crate::util::pathname::read_allowed(&parent.to_string_lossy());
+      listed_any |= allowed;
+      if !allowed {
+        unlisted.push(base.clone());
+      }
+      allowed
+        .then(|| std::fs::read_dir(parent).into_iter().flatten().flatten())
+        .into_iter()
+        .flatten()
     })
     .filter_map(|entry| {
       // the name first, so that only an entry named as the image costs a `stat`
       let fname = entry.file_name().to_string_lossy().to_string();
       image_file_name_match(&fname, &name, &name_lower)?;
       let full = entry.path();
+      // Confined, judged before any test: a refused entry is tested only for whether it names a file (a link out to
+      // one is refused, a dangling one is missing, as `refused_exists` decides).
+      if confined && !crate::util::pathname::read_allowed(&full.to_string_lossy()) {
+        link_refused.set(link_refused.get() || full.is_file());
+        return None;
+      }
       if !full.is_file() {
         return None;
       }
@@ -144,6 +172,14 @@ fn image_candidates_with(path: &str, fallbacks: bool) -> String {
     mut nocase_exact_names,
     nocase_candidates,
   } = image_candidate_lists(found, &name);
+  // (an extensionless name is the file a search would take with a graphics extension)
+  let names_a_file = |base: &Path| {
+    crate::util::pathname::refused_exists(&base.to_string_lossy())
+      || !has_extension
+        && GRAPHICS_EXTENSIONS.iter().any(|ext| {
+          crate::util::pathname::refused_exists(&format!("{}.{ext}", base.to_string_lossy()))
+        })
+  };
   let graphics_name = has_graphics_rule(&name);
   let mut candidates: Vec<String> = if graphics_name && !exact_names.is_empty() {
     exact_names
@@ -165,6 +201,18 @@ fn image_candidates_with(path: &str, fallbacks: bool) -> String {
         .collect()
     };
   }
+  // (an unlisted directory's file is refused when the listed ones find nothing, as `pathname::find` refuses an outside
+  // candidate: `src/d -> ../far/deep` beside a real `--path` `opt/d` for `d/../img.png`)
+  let unlisted_out = confined
+    && candidates.is_empty()
+    && !name.is_empty()
+    && unlisted.iter().any(|base| names_a_file(base));
+  let link_out = link_refused.get() && candidates.is_empty();
+  let absolute_out = outside_absolute && candidates.is_empty() && names_a_file(Path::new(path));
+  if unlisted_out || link_out || (absolute_out && fallbacks) {
+    crate::util::pathname::refuse(path);
+  }
+  let refused = unlisted_out || link_out || absolute_out;
 
   // Perl image_candidates (Util/Image.pm L49-53): when the search-dir lookup
   // finds nothing, consult kpsewhich for `<path>.png` / `<path>.pdf` (Perl
@@ -221,6 +269,7 @@ fn image_candidates_with(path: &str, fallbacks: bool) -> String {
   // (1408.2843 Fig 1-2, 1503.04804 Fig 3; KNOWN_PERL_ERRORS #1137, where Perl's Image.pm:43-56 and post both lose it). A
   // requested file that exists, on the search paths or in the texmf tree, is found above and stays the only one.
   if fallbacks
+    && !refused
     && candidates.is_empty()
     && has_graphics_extension(&name)
     && path.ends_with(&name)
@@ -902,8 +951,10 @@ fn natural_size(path: &Path) -> Option<Natural> {
 fn first_natural_size(candidates: &str, source_dir: &str) -> Option<Natural> {
   candidates.split(',').find_map(|candidate| {
     let candidate = candidate.trim();
-    (!candidate.is_empty())
-      .then(|| natural_size(&resolve_candidate(candidate, source_dir)))
+    // (judged as opened: the candidate is a lexical form of the file the search judged)
+    let path = resolve_candidate(candidate, source_dir);
+    (!candidate.is_empty() && crate::util::pathname::read_allowed(&path.to_string_lossy()))
+      .then(|| natural_size(&path))
       .flatten()
   })
 }

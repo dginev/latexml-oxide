@@ -1,0 +1,23 @@
+% mechanism: the document-Lua sandbox (OXIDIZED_DESIGN_DIVERGENCES #1081, #1183) in the lua_bridge.rs prelude: a
+%   every mode but a read mode is held to the write rule (a relative name below the job directory), confined or not
+% witness: synthetic
+% oracle:  lualatex --no-shell-escape: 0 "!" lines; it refuses the io.open append (openout_any=p: nil), raises on the
+%   third call, and appends with gzip.open (which it does not check): those two answers are ours
+% engines: rust=GREEN perl=n/a (Perl LaTeXML has no Lua bridge) (2026-11-28)
+% layout:  @ABS@ a directory outside the job directory holding victim.txt; run unconfined and under
+%   --paranoid-input alike
+% expect:  "IO:nil GZ:false TB:nil OWN:written."; one Error:lua:sandbox (gzip.open's append), two Warning:lua:sandbox
+%   (io.open's two, as lualatex's openout_any=p nil); victim.txt unchanged
+% status:  GREEN
+\documentclass{article}
+\usepackage{luacode}
+\begin{document}
+\begin{luacode}
+local function w(f) if f then f:write('X') f:close() return 'written' end return 'nil' end
+local io_ = w(io.open('@ABS@/victim.txt', 'a'))
+local gz = pcall(function() return w(gzip.open('@ABS@/victim.txt', 'ab')) end)
+local tb = w(io.open('@ABS@/victim.txt', {}))
+local own = w(io.open('own.txt', 'w'))
+tex.print('IO:' .. io_ .. ' GZ:' .. tostring(gz) .. ' TB:' .. tb .. ' OWN:' .. own .. '.')
+\end{luacode}
+\end{document}

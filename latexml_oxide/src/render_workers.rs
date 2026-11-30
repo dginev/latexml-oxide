@@ -189,6 +189,10 @@ pub struct RenderManifest {
   /// worker logs at it, never below `Info`, so its folded log is the serial render's.
   #[serde(default)]
   pub log_level:                 String,
+  /// The parent's read confinement (OXIDIZED_DESIGN_DIVERGENCES #1183): a worker is a fresh process, confined to the
+  /// same roots before it reads anything, so a parallel render refuses what the serial one does.
+  #[serde(default)]
+  pub confinement:               Option<latexml_core::util::pathname::ConfinementSnapshot>,
 }
 
 /// The parent-side result of a parallel render in which workers were actually
@@ -935,6 +939,10 @@ pub fn worker_main(manifest_path: &str) -> i32 {
         latexml_core::stomach::set_memory_cap(Some(manifest.max_rss_kb.saturating_mul(1024)));
       }
       manifest.post_values.restore();
+      let _confined = manifest
+        .confinement
+        .clone()
+        .map(latexml_core::util::pathname::resume);
       let level = manifest.log_level.parse().unwrap_or(log::LevelFilter::Info);
       latexml_core::util::logger::init(level.max(log::LevelFilter::Info)).ok();
       let watchdog_kb = manifest.max_rss_kb;

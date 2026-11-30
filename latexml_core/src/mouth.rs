@@ -164,7 +164,10 @@ impl Mouth {
     let source = self.source.clone();
     let reader = self.reader.as_mut().and_then(|reader| {
       let at = reader.stream_position().ok()?;
-      let mut file = File::open(&source).ok()?;
+      // (the name `open_file` judged, judged again as it is opened again)
+      let mut file = pathname::read_allowed(&source)
+        .then(|| File::open(&source).ok())
+        .flatten()?;
       file.seek(SeekFrom::Start(at)).ok()?;
       Some(BufReader::new(file))
     });
@@ -656,6 +659,22 @@ impl Mouth {
 
   fn open_file(&mut self, pathname: &str) -> Result<()> {
     if self.foodtype == FoodType::File {
+      // Every TeX text a confined conversion reads opens here, whoever built the name (a package's internal command,
+      // a macro body): judged as opened, refused an Error and read as empty
+      // (OXIDIZED_DESIGN_DIVERGENCES #1183).
+      if !pathname::read_allowed(pathname) {
+        if pathname::refused_exists(pathname) {
+          pathname::refuse(pathname);
+        } else {
+          Error!(
+            "I/O",
+            pathname,
+            s!("Can't find file {}", pathname),
+            "Reading it as empty"
+          );
+        }
+        return Ok(());
+      }
       // Perl: check readable, then check binary (non-empty), then open
       let metadata = std::fs::metadata(pathname);
       match &metadata {

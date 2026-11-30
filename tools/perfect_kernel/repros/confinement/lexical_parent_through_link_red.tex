@@ -1,0 +1,13 @@
+% mechanism: pathname::canonical squeezes `dir/..` lexically, as Perl's pathname_canonical does
+%   (Util/Pathname.pm:128), so `lnk/../x` is `x` beside the document even where `lnk` is a symbolic link to a
+%   directory elsewhere; TeX opens the name through the link and climbs from where it leads
+% witness: synthetic
+% oracle:  pdflatex -no-shell-escape in <case>/src: "A:FAR", 0 "!" lines
+% engines: rust=RED perl=RED ("A:NEAR", both squeeze lexically) (2026-11-28)
+% layout:  main.tex in <case>/src with src/x.tex (NEAR) and src/lnk -> <case>/far/deep; <case>/far/x.tex (FAR)
+% expect:  unconfined: "A:FAR", no diagnostics (ours: "A:NEAR")
+% status:  RED
+\documentclass{article}
+\begin{document}
+A:\input{lnk/../x}
+\end{document}

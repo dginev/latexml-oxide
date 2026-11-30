@@ -605,17 +605,30 @@ LoadDefinitions!({
     // graphics.sty:156 `\def\graphicspath#1{\def\Ginput@path{#1}}` — the
     // TeX-visible search-path macro (upmethodology reads it back), each directory in its braces
     // (`{nonexist/}{figs/}`; the DirectoryList hands them over joined by `,`).
+    let root = with_value("SOURCEDIRECTORY",
+      |v| v.map(|s| s.to_string()).unwrap_or_default());
+    // A confined conversion drops a directory outside its roots, with one Warning (OXIDIZED_DESIGN_DIVERGENCES #1183).
+    let allowed = |dir: &str| {
+      let dir = dir.trim().trim_matches('"').trim();
+      if dir.is_empty() || !pathname::is_confined() {
+        return true;
+      }
+      let path = if pathname::is_absolute(dir) || root.is_empty() {
+        pathname::canonical(dir)
+      } else {
+        s!("{}/{}", root, dir)
+      };
+      pathname::search_dir_allowed(dir, &path)
+    };
     let mut input_path: Vec<Token> = Vec::new();
-    for dir in arg.split(',').filter(|d| !d.is_empty()) {
+    for dir in arg.split(',').filter(|d| !d.is_empty() && allowed(d)) {
       input_path.push(T_BEGIN!());
       input_path.extend(ExplodeText!(dir));
       input_path.push(T_END!());
     }
     def_macro(T_CS!("\\Ginput@path"), None, Tokens::new(input_path), None)?;
-    let root = with_value("SOURCEDIRECTORY",
-      |v| v.map(|s| s.to_string()).unwrap_or_default());
     let mut collected: Vec<String> = Vec::new();
-    for dir in arg.split(',') {
+    for dir in arg.split(',').filter(|d| allowed(d)) {
       // Beyond-Perl (OXIDIZED_DESIGN #55): strip surrounding double-quotes
       // from each directory entry. pdflatex/kpathsea tolerate quoted paths
       // such as `\graphicspath{{"./figures"}}` — the quotes guard embedded

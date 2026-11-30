@@ -334,9 +334,10 @@ LoadDefinitions!({
     Tokens!(Explode!(digest))
   });
   DefMacro!("\\pdffilesize GeneralText", sub[(file)] {
-    // used in expl3's \__file_full_name:n , among others
+    // used in expl3's \__file_full_name:n , among others: l3file's existence test, so a refused name is a probe's
+    // Warning when confined (OXIDIZED_DESIGN_DIVERGENCES #1183; ctex's `\file_if_exist:nTF` of Menlo.ttc, 1311.4402)
     let filepath = Expand!(file).to_string();
-    if let Some(path) = find_file(&filepath, None) {
+    if let Some(path) = ::latexml_core::util::pathname::probing(|| find_file(&filepath, None)) {
       // A `filecontents`-written file is VIRTUAL here (pdfTeX sees a real
       // one): expl3's `\file_full_name:n` existence test is this size, so an
       // `\ior_open:Nn` of such a file found nothing. Guard:
@@ -357,7 +358,7 @@ LoadDefinitions!({
   DefMacro!("\\pdffilemoddate GeneralText", sub[(file)] {
     use chrono::{DateTime, Local};
     let filepath = Expand!(file).to_string();
-    let formatted = find_file(&filepath, None)
+    let formatted = ::latexml_core::util::pathname::probing(|| find_file(&filepath, None))
       .and_then(|p| std::fs::metadata(&p).ok())
       .and_then(|m| m.modified().ok())
       .map(|t| {

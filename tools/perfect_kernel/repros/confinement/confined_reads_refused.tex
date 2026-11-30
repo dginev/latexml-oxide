@@ -1,0 +1,52 @@
+% mechanism: input confinement (OXIDIZED_DESIGN_DIVERGENCES #1183, pathname/confinement.rs): a confined conversion
+%   (every archive input; --paranoid-input) reads only from its source, destination and site directories, the --path
+%   directories and the TeX installation. Every read path a document names a file by, `../` and absolute: \input,
+%   \include, \InputIfFileExists, \IfFileExists, \openin, \verbatiminput, \lstinputlisting, \VerbatimInput,
+%   \includegraphics, \includesvg, \bibliography, \import, \subimport, \usepackage, \pdffilesize/\pdfmdfivesum,
+%   l3file's \file_if_exist:nTF, and \graphicspath's directories. A test of whether a file exists (\IfFileExists,
+%   \openin, \pdffilesize, which \file_if_exist:nTF asks) is refused with a Warning and takes its not-found branch; a
+%   read with an Error (DG 2026-11-26: the severity follows the construct, never whether the file exists).
+% witness: synthetic
+% oracle:  pdflatex -no-shell-escape reads every file (TeX's default openin_any=a), 0 "!" lines; the refusal is ours
+% engines: rust=GREEN perl=reads every file (2026-11-26)
+% layout:  the guard writes @REL@ (a `../` path from the unpacked tree) and @ABS@ (the absolute path) of a decoy
+%   directory outside the archive; each decoy holds text LEAK-<name>
+% expect:  one Error:refused_file per name read (28: \import and \subimport read their file by its path and by its
+%   name in the import directory), one Warning:refused_file per name tested (9: iffile, openin,
+%   pdf by \pdffilesize, l3exist, fv by fancyvrb's \IfFileExists, which then errs itself) and per \graphicspath
+%   directory (2), "NOPE" thrice, no LEAK- text in any output; when the decoys do not exist, each name is missing as unconfined (no
+%   refused_file but the two \graphicspath directories')
+% status:  GREEN
+\documentclass{article}
+\usepackage{verbatim}
+\usepackage{listings}
+\usepackage{fancyvrb}
+\usepackage{graphicx}
+\usepackage{svg}
+\usepackage{import}
+\usepackage{@REL@/usepackage_rel}
+\usepackage{@ABS@/usepackage_abs}
+\graphicspath{{@REL@/gprel/}{@ABS@/gpabs/}}
+\newread\rr
+\begin{document}
+\input{@REL@/input_rel} \input{@ABS@/input_abs}
+\include{@REL@/include_rel} \include{@ABS@/include_abs}
+\InputIfFileExists{@REL@/inputif_rel.tex}{}{} \InputIfFileExists{@ABS@/inputif_abs.tex}{}{}
+\IfFileExists{@REL@/iffile_rel.tex}{YES}{NOPE} \IfFileExists{@ABS@/iffile_abs.tex}{YES}{NOPE}
+\ExplSyntaxOn \file_if_exist:nTF {@ABS@/l3exist_abs.tex} {YES} {NOPE} \ExplSyntaxOff
+\openin\rr=@REL@/openin_rel.tex \ifeof\rr\else\read\rr to\xx \xx\fi\closein\rr
+\openin\rr=@ABS@/openin_abs.tex \ifeof\rr\else\read\rr to\xx \xx\fi\closein\rr
+\verbatiminput{@REL@/verbatim_rel.txt} \verbatiminput{@ABS@/verbatim_abs.txt}
+\lstinputlisting{@REL@/lst_rel.txt} \lstinputlisting{@ABS@/lst_abs.txt}
+\VerbatimInput{@REL@/fv_rel.txt} \VerbatimInput{@ABS@/fv_abs.txt}
+\includegraphics{@REL@/graphics_rel.png} \includegraphics{@ABS@/graphics_abs.png}
+\includesvg{@REL@/svg_rel} \includesvg{@ABS@/svg_abs}
+\includegraphics{gp}
+\import{@REL@/importdir/}{import_rel} \import{@ABS@/importdir/}{import_abs}
+\subimport{@REL@/importdir/}{subimport_rel} \subimport{@ABS@/importdir/}{subimport_abs}
+S:\pdffilesize{@REL@/pdf_rel.tex}:\pdfmdfivesum file{@REL@/pdf_rel.tex}:
+S:\pdffilesize{@ABS@/pdf_abs.tex}:\pdfmdfivesum file{@ABS@/pdf_abs.tex}:
+\cite{k1}\cite{k2}
+\bibliographystyle{plain}
+\bibliography{@REL@/bib_rel,@ABS@/bib_abs}
+\end{document}

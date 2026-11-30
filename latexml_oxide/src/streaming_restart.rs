@@ -261,7 +261,7 @@ fn included_heads(head: &str, dir: &Path) -> Vec<String> {
       let candidates = [dir.join(name), dir.join(format!("{name}.tex"))];
       let path = candidates
         .iter()
-        .find(|p| p.is_file())
+        .find(|p| latexml_core::util::pathname::read_allowed(&p.to_string_lossy()) && p.is_file())
         .map(|p| p.to_string_lossy().into_owned())
         .or_else(|| {
           let with_ext = format!("{name}.tex");
