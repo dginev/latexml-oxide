@@ -96,6 +96,10 @@ See `docs/performance/PERFORMANCE.md` for the full perf-track methodology.
   (the embedded dump), `tex` gives a fresh format cache (the format built for the
   tree); both run `release_smoke.sh`. Every release leg and
   `release-platform-check.yml` run it (docs/release/RELEASING.md).
+- **`release_frontend_flags.sh`** — sourced before a release build's
+  `cargo build` (`make_release.sh`, the Dockerfile): on a nightly rustc it adds
+  `-Zunstable-options --jobs-frontend=1`, a one-thread frontend for a
+  reproducible binary; on stable it does nothing.
 
 ### AI agent tools (`claude_` prefix)
 

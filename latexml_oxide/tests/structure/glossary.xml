@@ -27,7 +27,7 @@
     <glossaryphrase key="nothing" role="sort">nothing</glossaryphrase>
   </glossarydefinition>
   <glossarydefinition inlist="main" key="fishage">
-    <glossaryphrase key="fishage" role="description">A common name for the Devonian geologic period
+    <glossaryphrase class="ltx_glossary_nopostdesc" key="fishage" role="description">A common name for the Devonian geologic period
 spanning from the end of the Silurian Period to
 the beginning of the Carboniferous Period.
 This age was known for its remarkable variety of
@@ -99,9 +99,15 @@ However, how about <glossaryref inlist="main" key="fishage"/>?</p>
     </para>
     <glossary lists="main" xml:id="glo.main">
       <title>Glossary</title>
+      <glossarydefinition class="ltx_glossary_postdescription">
+        <glossaryphrase role="postdescription"><text><text>.</text></text></glossaryphrase>
+      </glossarydefinition>
     </glossary>
     <glossary lists="acronym" xml:id="glo.acronym">
       <title>Acronyms</title>
+      <glossarydefinition class="ltx_glossary_postdescription">
+        <glossaryphrase role="postdescription"><text><text>.</text></text></glossaryphrase>
+      </glossarydefinition>
     </glossary>
   </section>
 </document>

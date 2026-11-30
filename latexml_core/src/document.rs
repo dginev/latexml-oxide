@@ -323,18 +323,20 @@ impl Default for Document {
   fn default() -> Self { Self::new() }
 }
 
-/// Number of subtree runs spilled to disk this conversion (streaming mode;
-/// telemetry + test probe). Thread-local like the engine itself.
-#[thread_local]
-static SPILLED_SEGMENTS: std::cell::Cell<usize> = std::cell::Cell::new(0);
+thread_local! {
+  /// Number of subtree runs spilled to disk this conversion (streaming mode;
+  /// telemetry + test probe). Thread-local like the engine itself.
+  static SPILLED_SEGMENTS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
 
 /// How many segment runs the current conversion has spilled (0 = eager).
 pub fn spilled_segment_count() -> usize { SPILLED_SEGMENTS.get() }
 
-/// Segments spliced back from inside another segment at final assembly (a test probe, reset with
-/// [`spilled_segment_count`]'s).
-#[thread_local]
-static NESTED_SPLICES: std::cell::Cell<usize> = std::cell::Cell::new(0);
+thread_local! {
+  /// Segments spliced back from inside another segment at final assembly (a test probe, reset with
+  /// [`spilled_segment_count`]'s).
+  static NESTED_SPLICES: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
 
 /// How many nested segments the current conversion's assembly spliced back.
 pub fn nested_splice_count() -> usize { NESTED_SPLICES.get() }
@@ -377,11 +379,12 @@ fn within_math(node: &Node) -> bool {
 /// drops a stray one).
 pub const FIELD_MARK_TARGET: &str = "ltx-field-mark";
 
-/// Has this conversion stamped any token with a field provenance (latexml_engine `\lx@field@mark`)? Only a gate:
-/// while false, [`Document::absorb`] does no field-ink work at all. Cleared at every conversion's start
-/// ([`reset_field_provenance`]).
-#[thread_local]
-static FIELD_PROV_STAMPED: std::cell::Cell<bool> = std::cell::Cell::new(false);
+thread_local! {
+  /// Has this conversion stamped any token with a field provenance (latexml_engine `\lx@field@mark`)? Only a gate:
+  /// while false, [`Document::absorb`] does no field-ink work at all. Cleared at every conversion's start
+  /// ([`reset_field_provenance`]).
+  static FIELD_PROV_STAMPED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
 /// Note that a field's stored tokens now carry their provenance (`FIELD_PROV_STAMPED`).
 pub fn note_field_prov_stamped() { FIELD_PROV_STAMPED.set(true); }
 /// The `FIELD_PROV_STAMPED` gate as it stands (to put it back after a rehearsal the document never keeps,
@@ -4911,6 +4914,28 @@ impl Document {
   /// than emitted, which is what keeps a binding from producing a document that
   /// fails validation.
   pub fn set_attribute(&mut self, node: &mut Node, key: &str, value: &str) -> Result<()> {
+    self.set_attribute_internal(node, key, value, false)
+  }
+
+  /// [`Document::set_attribute`] of an attribute COPIED from another tree ([`Document::append_tree`]): an empty
+  /// value is kept on an element outside the ltx namespace, where it is data (HTML's `disabled=""`, `alt=""`;
+  /// #1034, OXIDIZED_DESIGN_DIVERGENCES #1184). Perl's `setAttribute` drops every empty value (Document.pm:1381).
+  fn set_copied_attribute(&mut self, node: &mut Node, key: &str, value: &str) -> Result<()> {
+    let keep_empty = !node
+      .as_readonly()
+      .with_namespace_href(|href| href == Some(model::LTX_NAMESPACE));
+    self.set_attribute_internal(node, key, value, keep_empty)
+  }
+
+  fn set_attribute_internal(
+    &mut self,
+    node: &mut Node,
+    key: &str,
+    value: &str,
+    keep_empty: bool,
+  ) -> Result<()> {
+    // An empty id (`id` is this port's spelling of `xml:id`) is no id, and an `_` attribute is internal.
+    let keep_empty = keep_empty && key != "xml:id" && key != "id" && !key.starts_with('_');
     // Sanitize BEFORE the empty check: a value of only invalid chars (e.g. a
     // lone NUL) must degrade to the skip path, not reach libxml. Without this
     // an interior NUL panics in libxml's `CString::new(value).unwrap()`
@@ -4936,7 +4961,7 @@ impl Document {
       _ => value_sanitized,
     };
     let value: &str = &value_sanitized;
-    if value.is_empty() {
+    if value.is_empty() && !keep_empty {
       return Ok(()); // skip if empty
     }
     // Normalise the key first, then run Perl's plain `setAttribute`
@@ -7261,6 +7286,14 @@ impl Document {
     // I have "hacked together" a working flow for now, but I expect to
     // encounter bugs related to the shortcuts taken here. I would welcome a
     // redesign       that simplifies the namespace logic dramatically.
+
+    // An element added to a text node is merged away and freed by libxml, losing
+    // it and its subtree silently; Perl dies here (no `addNewChild` on a Text, #1034).
+    if point.get_type() == Some(NodeType::TextNode) {
+      let message = s!("cannot insert element {tag:?} into a text node");
+      Error!("malformed", tag, message.clone());
+      return Err(message.into());
+    }
     let new_ns = match ns_opt {
       Some(ns_uri) => {
         match point.lookup_namespace_prefix(&ns_uri) {
@@ -8782,8 +8815,19 @@ impl Document {
           // new parent's: a foreignObject re-created by the math parser is
           // sized from its own box again (tests/graphics/xytest).
           let child_box = self.get_node_box(&child);
+          let mut empty_keys: Vec<String> = attributes
+            .iter()
+            .filter(|(key, value)| value.is_empty() && *key != "font" && *key != "locator")
+            .map(|(key, _)| key.clone())
+            .collect();
+          empty_keys.sort_unstable();
           let mut new =
             self.open_element_at_with_box(node, &tag, Some(attributes), None, child_box)?;
+          // The empty values `open_element_at` dropped, kept outside the ltx namespace (#1034; it skips
+          // `font` and `locator` whatever their value).
+          for key in empty_keys {
+            self.set_copied_attribute(&mut new, &key, "")?;
+          }
           self.append_tree(&mut new, child.get_child_nodes())?;
           self.close_element_at(&mut new)?;
         },
@@ -8874,8 +8918,12 @@ impl Document {
   /// The caller must keep whatever owns `nodes` alive across this call: libxml
   /// nodes are pointers into their document. [`crate::common::xml::ParsedFragment`]
   /// exists to make that ownership explicit rather than a comment.
+  ///
+  /// As Perl's `appendTree` on `getElement` (Document.pm:2093, :98), with no
+  /// model check. After text the point is the open text node: it is closed
+  /// first, since libxml frees an element added to a text node (#1034).
   pub fn insert_nodes(&mut self, nodes: Vec<Node>) -> Result<()> {
-    let mut point = self.get_node().clone();
+    let mut point = self.close_text_internal()?;
     self.append_tree(&mut point, nodes)
   }
 }

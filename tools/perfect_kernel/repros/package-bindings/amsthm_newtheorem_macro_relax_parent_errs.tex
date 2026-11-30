@@ -1,0 +1,16 @@
+% witness: the scope twin of amsthm_newtheorem_relax_names_no_counter: amsthm.sty:94/:114 `\ifx\relax#2\relax` tests
+%          the unexpanded first token, so a macro expanding to `\relax` is a counter name (REGTAILD review)
+% oracle:  pdflatex 6 errors ("Missing \endcsname inserted", "No counter '\relax ' defined", "You can't use `\relax'
+%          after \the"), "Theorem 0.1."
+% engines: rust REGTAILD 0 errors, "Theorem 1" (the argument expanded before the test); perl 1 error, "Theorem 1"
+% expect:  17 errors (as the no-amsthm control newtheorem_relax_parent_without_amsthm_errs), tag "Theorem 0.1"
+% status:  RED (REGTAILD) -> GREEN (REGTAILD round 1); guard
+%          perfect_kernel_batchregtaild::amsthm_relax_counter_argument_names_no_counter
+\documentclass{article}
+\usepackage{amsthm}
+\def\myparent{\relax}
+\newtheorem{theorem}{Theorem}[\myparent]
+\begin{document}
+\section{One}
+\begin{theorem}Body.\end{theorem}
+\end{document}

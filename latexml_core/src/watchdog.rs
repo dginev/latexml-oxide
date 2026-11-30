@@ -26,7 +26,7 @@
 //! - The existing cooperative `stomach::check_timeout()` path is retained: on most conversions it
 //!   fires before the hard abort, giving callers a nice `Err(Fatal)` with proper error propagation.
 //!   The watchdog is a safety net for the pathological cases where cooperative polling doesn't
-//!   happen.
+//!   happen. While it runs it also keeps the coarse clock that check reads ([`coarse_now_ns`]).
 //!
 //! # Resource limits
 //!
@@ -59,7 +59,7 @@
 use std::{
   sync::{
     Arc,
-    atomic::{AtomicBool, AtomicI32, AtomicU64, Ordering},
+    atomic::{AtomicBool, AtomicI32, AtomicU64, AtomicUsize, Ordering},
   },
   thread,
   time::{Duration, Instant},
@@ -784,6 +784,29 @@ fn remove_paths(paths: Vec<(u64, std::path::PathBuf)>) {
 /// Set by the first allocation failure that reaches a binary's allocation-failure hook.
 static ALLOC_FAILURE: AtomicBool = AtomicBool::new(false);
 
+/// The binary's allocation-failure hook, which ends the process. Stable Rust has no `set_alloc_error_hook`, so the
+/// binaries' global allocator (`latexml::alloc_hook::HookedAlloc`) calls it through [`alloc_failed`].
+static ALLOC_FAILURE_HOOK: std::sync::OnceLock<fn(std::alloc::Layout) -> !> =
+  std::sync::OnceLock::new();
+
+/// Registers the binary's allocation-failure hook, first thing in `main`; a second registration is ignored.
+pub fn set_alloc_failure_hook(hook: fn(std::alloc::Layout) -> !) {
+  let _ = ALLOC_FAILURE_HOOK.set(hook);
+}
+
+/// Ends the process for an allocation of `layout` that failed: through the registered hook, or where none is (a test
+/// binary, an embedder) through std's default (`handle_alloc_error`: one line, then abort). Allocates nothing. Never
+/// inlined: every allocation failure passes this frame (the global allocator's and libxml2's XPath one), so the hooks'
+/// line names it as the debugger breakpoint.
+#[cold]
+#[inline(never)]
+pub fn alloc_failed(layout: std::alloc::Layout) -> ! {
+  match ALLOC_FAILURE_HOOK.get() {
+    Some(hook) => hook(layout),
+    None => std::alloc::handle_alloc_error(layout),
+  }
+}
+
 std::thread_local! {
   /// Whether this thread is inside the allocation-failure hook (const-initialized, no destructor:
   /// reading it allocates nothing).
@@ -956,8 +979,77 @@ fn epoch() -> Instant {
   *EPOCH.get_or_init(Instant::now)
 }
 
-fn nanos_since_epoch(at: Instant) -> u64 {
+pub(crate) fn nanos_since_epoch(at: Instant) -> u64 {
   u64::try_from(at.saturating_duration_since(epoch()).as_nanos()).unwrap_or(u64::MAX)
+}
+
+/// The coarse clock running watchdogs keep for `stomach::check_timeout`, which reads it on its hot path instead of
+/// `Instant::now` (a vDSO call): nanoseconds from [`epoch`], published at each poll while [`ACTIVE_WATCHDOGS`] > 0.
+static WATCHDOG_NOW_NS: AtomicU64 = AtomicU64::new(0);
+static ACTIVE_WATCHDOGS: AtomicUsize = AtomicUsize::new(0);
+/// The cooperative deadline last set (`stomach::set_timeout`) and the time off the clock then: the watchdog publishes
+/// the clock as it passes (moved by setup since, as `stomach` reads it) and gives the cooperative check a poll before
+/// it breaches the same deadline. Taken by `set_timeout` and the poll, never by a check.
+static COOPERATIVE_DEADLINE: std::sync::Mutex<Option<(Instant, Duration)>> =
+  std::sync::Mutex::new(None);
+
+/// The coarse clock's last reading, at most one poll old, while a watchdog runs; `None` without one (the LSP
+/// server's in-process path, the tests, an embedder), where the caller reads `Instant::now`.
+pub fn coarse_now_ns() -> Option<u64> {
+  (ACTIVE_WATCHDOGS.load(Ordering::Acquire) > 0).then(|| WATCHDOG_NOW_NS.load(Ordering::Relaxed))
+}
+
+/// Records the cooperative deadline, set when [`time_off_the_clock`] read `off_at_set`, for the watchdog's poll; `None`
+/// clears it.
+pub(crate) fn note_cooperative_deadline(deadline: Option<(Instant, Duration)>) {
+  *COOPERATIVE_DEADLINE
+    .lock()
+    .unwrap_or_else(std::sync::PoisonError::into_inner) = deadline;
+}
+
+/// The cooperative deadline as the check reads it now, moved by the setup since it was set ([`deadline_ns_lower_bound`]).
+fn cooperative_deadline_ns() -> Option<u64> {
+  let deadline = *COOPERATIVE_DEADLINE
+    .lock()
+    .unwrap_or_else(std::sync::PoisonError::into_inner);
+  deadline.map(|(at, off_at_set)| deadline_ns_lower_bound(at, off_at_set))
+}
+
+/// Publishes the clock; returns the coarse clock's reading after it.
+fn publish_now() -> u64 {
+  let now = nanos_since_epoch(Instant::now());
+  WATCHDOG_NOW_NS.fetch_max(now, Ordering::Relaxed).max(now)
+}
+
+/// One running watchdog's share of the coarse clock: it publishes before it counts (a reader that sees the count
+/// sees a reading), and stops counting on its return. (No watchdog runs across a `fork`: the LSP server's parent
+/// arms none, its body child its own.)
+struct CoarseClock;
+
+impl CoarseClock {
+  fn keep() -> Self {
+    publish_now();
+    ACTIVE_WATCHDOGS.fetch_add(1, Ordering::Release);
+    CoarseClock
+  }
+}
+
+impl Drop for CoarseClock {
+  fn drop(&mut self) { ACTIVE_WATCHDOGS.fetch_sub(1, Ordering::Release); }
+}
+
+/// Sleeps one poll, publishing the clock on the way as the (moved) cooperative deadline `cooperative_ns` passes.
+fn sleep_one_poll(poll_interval: Duration, cooperative_ns: Option<u64>) {
+  let wake = Instant::now() + poll_interval;
+  if let Some(ns) = cooperative_ns {
+    let at = epoch() + Duration::from_nanos(ns);
+    let now = Instant::now();
+    if now < at && at < wake {
+      thread::sleep(at - now);
+      publish_now();
+    }
+  }
+  thread::sleep(wake.saturating_duration_since(Instant::now()));
 }
 
 /// Runs `work`, one-time setup that is not the conversion's (`what`: the format build for the host's TeX tree), off
@@ -1018,6 +1110,13 @@ pub fn deadline_passed(deadline: Instant, off_at_set: Duration) -> bool {
   now > deadline && now > deadline + time_off_the_clock().saturating_sub(off_at_set)
 }
 
+/// The earliest the coarse clock can show `deadline` (as [`deadline_passed`] reads it) passed: moved by the setup so
+/// far, which only grows.
+pub(crate) fn deadline_ns_lower_bound(deadline: Instant, off_at_set: Duration) -> u64 {
+  let moved = time_off_the_clock().saturating_sub(off_at_set);
+  nanos_since_epoch(deadline).saturating_add(u64::try_from(moved.as_nanos()).unwrap_or(u64::MAX))
+}
+
 /// The running setup and its bound, once it has run past that bound (what the watchdog's breach line names).
 pub fn setup_past_bound() -> Option<(&'static str, Duration)> {
   let (depth, what, bound) = *setup_running();
@@ -1073,16 +1172,26 @@ impl Watchdog {
       )
     });
     let poll_interval = Duration::from_millis(100);
+    let poll_ns = u64::try_from(poll_interval.as_nanos()).unwrap_or(u64::MAX);
+    let _clock = CoarseClock::keep();
+    let mut cooperative_was_past = false;
     loop {
+      let now_ns = publish_now();
       if cancelled.load(Ordering::Relaxed) {
         return; // cancelled: graceful exit.
       }
+      // The cooperative check gets a full poll on the published clock before a breach of a deadline it shares
+      // (cortex_worker, the LSP child): no breach while it is passing, by the next poll, and was not at the last one.
+      let cooperative_ns = cooperative_deadline_ns();
+      let cooperative_grace = cooperative_ns
+        .is_some_and(|ns| !cooperative_was_past && ns <= now_ns.saturating_add(poll_ns));
+      cooperative_was_past = cooperative_ns.is_some_and(|ns| now_ns > ns);
       let breach = deadline.and_then(|(deadline, off_at_set)| match setup_past_bound() {
         Some((what, bound)) => Some(format!(
           "{what} ran past its own bound of {}s (kept off the {timeout_secs}s timeout)",
           bound.as_secs()
         )),
-        None => deadline_passed(deadline, off_at_set)
+        None => (deadline_passed(deadline, off_at_set) && !cooperative_grace)
           .then(|| format!("main-level wall-clock timeout after {timeout_secs}s")),
       });
       if let Some(breach) = breach {
@@ -1124,7 +1233,7 @@ impl Watchdog {
         remove_registered_paths();
         exit_now(EXIT_OOM);
       }
-      thread::sleep(poll_interval);
+      sleep_one_poll(poll_interval, cooperative_ns);
     }
   }
 
@@ -1297,6 +1406,79 @@ mod tests {
       assert!(
         took >= Duration::from_secs(at_least) && took < Duration::from_secs(below),
         "{mode}: the breach came after {took:?}"
+      );
+    }
+  }
+
+  /// The cooperative check reads the deadline on the coarse clock a running watchdog keeps, not on a call count: a
+  /// caller polling at 20 Hz (some 20 calls, far below a 1024-call gate) stops within a poll or two of its deadline.
+  /// With the watchdog on the same deadline (cortex_worker, the LSP child), the watchdog gives the check a full poll
+  /// before its breach: a hot loop raises the graceful Fatal, also after a setup run off the clock (a format build)
+  /// has moved both deadlines, where the poll that first published the moved deadline was the one that breached it.
+  /// Each "step" there spins 200 µs, a digestion step's work between checks. Run here, it is the child; the children
+  /// run one at a time, so two spinning ones never starve each other's watchdog on a small CI runner.
+  #[test]
+  fn the_cooperative_check_fires_on_the_watchdog_clock() {
+    const CHILD: &str = "LATEXML_WATCHDOG_COARSE_CHILD";
+    const SETUP_MS: u64 = 300;
+    if let Ok(mode) = std::env::var(CHILD) {
+      crate::common::error::initialize_report();
+      let _watchdog = Watchdog::new(if mode == "slow" { 60 } else { 1 });
+      let started = Instant::now();
+      crate::stomach::set_timeout(1);
+      if mode == "setup" {
+        off_the_clock("the test setup", Duration::from_secs(60), || {
+          thread::sleep(Duration::from_millis(SETUP_MS))
+        });
+      }
+      let stop = loop {
+        match mode.as_str() {
+          "slow" => thread::sleep(Duration::from_millis(50)),
+          "setup" => {
+            let step = Instant::now();
+            while step.elapsed() < Duration::from_micros(200) {
+              std::hint::spin_loop();
+            }
+          },
+          _ => {},
+        }
+        if let Err(stop) = crate::stomach::check_timeout() {
+          break stop;
+        }
+      };
+      claim_normal_end();
+      write_stderr_unlocked(format_args!(
+        "stopped after {}ms: {stop:?}\n",
+        started.elapsed().as_millis()
+      ));
+      exit_now(0);
+    }
+    for (mode, from) in [("slow", 1000), ("hot", 1000), ("setup", 1000 + SETUP_MS)] {
+      let out = std::process::Command::new(std::env::current_exe().unwrap())
+        .args([
+          "watchdog::tests::the_cooperative_check_fires_on_the_watchdog_clock",
+          "--exact",
+          "--nocapture",
+          "--test-threads=1",
+        ])
+        .env(CHILD, mode)
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::piped())
+        .output()
+        .unwrap();
+      let stderr = String::from_utf8_lossy(&out.stderr);
+      assert_eq!(out.status.code(), Some(0), "{mode}: {stderr}");
+      assert!(stderr.contains("Conversion timed out"), "{mode}: {stderr}");
+      let ms: u128 = stderr
+        .split("stopped after ")
+        .nth(1)
+        .and_then(|rest| rest.split("ms").next())
+        .and_then(|ms| ms.parse().ok())
+        .unwrap_or_else(|| panic!("{mode}: {stderr}"));
+      let from = u128::from(from);
+      assert!(
+        (from..from + 500).contains(&ms),
+        "{mode}: stopped after {ms}ms"
       );
     }
   }

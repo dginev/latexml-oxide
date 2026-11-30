@@ -30,6 +30,26 @@ fn apacite_delegate(cs: &str, full: bool, args: Vec<ArgWrap>) -> Result<Tokens> 
   let angled_pre: Option<Tokens> = it.next().unwrap().into();
   let post: Option<Tokens> = it.next().unwrap().into();
   let keys: Tokens = it.next().unwrap().into();
+  Ok(angled_delegate(
+    cs,
+    full,
+    bracket_pre,
+    angled_pre,
+    post,
+    keys,
+  ))
+}
+
+/// `apacite_delegate` over its arguments as read; theapa.sty's `\cite<pre>[post]{keys}` (theapa_sty.rs) has no
+/// `bracket_pre` slot.
+pub(crate) fn angled_delegate(
+  cs: &str,
+  full: bool,
+  bracket_pre: Option<Tokens>,
+  angled_pre: Option<Tokens>,
+  post: Option<Tokens>,
+  keys: Tokens,
+) -> Tokens {
   let angled = angled_pre.is_some();
   let pre = match (bracket_pre, angled_pre) {
     (Some(a), Some(b)) => Some(Tokens::new([a.unlist(), b.unlist()].concat())),
@@ -41,7 +61,7 @@ fn apacite_delegate(cs: &str, full: bool, args: Vec<ArgWrap>) -> Result<Tokens> 
     post
   };
   let star = full.then(|| Tokens::new(vec![T_OTHER!("*")]));
-  Ok(natbib_invocation(cs, star, pre, post, keys))
+  natbib_invocation(cs, star, pre, post, keys)
 }
 
 LoadDefinitions!({

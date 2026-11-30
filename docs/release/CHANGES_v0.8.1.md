@@ -18,11 +18,132 @@ top of its group.
     (OXIDIZED_DESIGN_DIVERGENCES #529) is unchanged. Guard
     `perfect_kernel_batchpiccap::caption_in_a_picture_box_stays_in_the_picture`.
 
+  - **latexml-oxide builds on stable Rust; nightly stays supported (issue 143, DG ruling D-34).** `rust-toolchain.toml`
+    pins an exact stable (1.100.1; a PR running both toolchains bumps it), and `cargo install latexml` needs no `+nightly`. The engine's per-thread roots are `thread_local!`
+    slots holding a leaked value (`thread_root!`, `thread_static!`), so nothing drops at thread exit, as with the
+    `#[thread_local]` attribute before; access is a pointer load, and the shipped `maxperf` binary built on stable is as
+    fast as nightly's or faster. The cost: each thread that runs the engine leaves ≈ 7.7 KB of these boxes behind when it
+    exits (they used to live in the thread's TLS block). `latexml::api` reuses its worker threads (below), so a
+    long-running embedder keeps one set per parked worker (at most one per core) and one per worker that has exited. Stable has no `set_alloc_error_hook`, so both binaries' global allocator is a
+    wrapper (`alloc_hook::HookedAlloc`) that hands a null allocation to the same allocation-failure hook (the same
+    `Fatal:oom:alloc_failed` line, exit 137); a fallible allocation (std's `fs::read`) now ends there too instead of
+    returning an error. `.cargo/config.toml` replaces nightly's `-Zplt=yes` with `-Crelro-level=partial
+    -Clink-arg=-Wl,-z,now`: the same direct calls, a PIE with full RELRO, on both toolchains. Nightly is opt-in
+    (`cargo +nightly nightly-build`, `nightly-test`, `nightly-clippy`, adding the parallel rustc frontend,
+    `-Zunstable-options --jobs-frontend=8`) and gives the fastest local builds; formatting (`cargo +nightly fmt`), miri
+    and the ASan job stay on nightly. CI runs on stable, plus nightly clippy and rustdoc per pull request and the
+    nightly test suite on `main`, weekly and on demand (`nightly-lint` and `nightly-test` report and do not block a merge or
+    a release; miri and the ASan job exist only on nightly and stay required, on a floating nightly as before, or on
+    the release's own nightly when it pins one); a release builds on the exact stable it resolves and records it
+    in `BUILD-INPUTS` (or on the nightly the repository variable `RELEASE_TOOLCHAIN` names, with one frontend thread).
+    Minimum supported Rust version (MSRV): 1.100 (stable); nightly also supported (`rust-version` in every crate).
+    The nightly aliases work from any directory of the workspace; `tools/lint.sh` skips formatting visibly where no
+    nightly rustfmt is installed (and fails under `LINT_STRICT`); `tools/check_rc_reuse.sh --resolve-nightly` stays
+    beside `--resolve-stable [<X.Y.Z>]`. The out-of-memory line's debugger hint names `latexml_core::watchdog::alloc_failed`, the frame every allocation
+    failure passes. For embedders of `latexml_core`: `GULLET` and `STOMACH` are reached through `gullet_root()` and
+    `stomach_root()`, and `REPORT`, `MODEL` and the `TOKEN_*` constants are `ThreadRoot` handles that deref to this
+    thread's value; `rust-toolchain.toml` lists no rustfmt (formatting is `cargo +nightly fmt` only). No output
+    change. Guards `unsafe_sites_ratchet::unsafe_sites_only_fall`,
+    `cortex_worker_exit_reports::an_allocation_past_rlimit_as_is_reported_as_fatal_oom`,
+    `cortex_worker_exit_reports::an_allocation_past_rlimit_as_exits_137_through_the_hook`; `tools/release_alloc_check.sh`
+    checks each shipped Linux binary is a PIE with full RELRO and direct calls.
+
+  - **The library API reuses its worker threads; a long-lived host no longer grows per call.** `latexml::api`'s
+    `convert_to_xml`/`convert_to_html`/`convert_to_html_with` ran each call on a new 256 MiB-stack thread, and the
+    engine's per-thread roots, which no thread exit frees, stayed behind: 36.4 MB of heap per call (measured over 300
+    calls, 0.8.0 and this branch alike; RSS +13.7 MB per call). Calls now take an idle worker from a pool or start one,
+    so calls from several threads still convert in parallel; after each call the worker's engine is reset (heap flat
+    over 300 calls). The pool is bounded: at most one idle worker per available core stays parked (~39 MB of reset
+    engine each), and idle workers exit after 5 s without a call, all but the newest: one stays parked, so a caller
+    converting less often than that reuses it instead of starting (and retiring) a worker per call. A worker that
+    exits — beyond the cap, idle below a newer one, or after a panicking call, which returns `Err` — first empties its
+    engine to zero capacity (`latexml_core::shrink_thread_engine`, new): it leaves ~10 KB of heap behind (the roots'
+    boxes and the States' top undo frames; the cycle guards' rings are now allocated at their first push) where it
+    left 36.5 MB (measured, release). A process's first ~8 engine threads also each leave ~0.3 MB of regex match
+    caches, which the `regex` crate's pool keeps process-wide for later threads (eight stripes, refilled only under
+    concurrency), not per thread. The embedded dump's decompressed text, leaked once per thread that loaded it, is now leaked once per process. The call blocks;
+    an async caller wraps it in `spawn_blocking`. `latexml_core::reset_thread_engine` rebuilds the roots in the new
+    arena and returns whether the thread may convert again (`latexml_core::init_thread_engine` first makes that so).
+    Two per-thread counters that outlived a conversion now restart with each one, so a persistent worker
+    (`cortex_worker`, the API's) matches the CLI: Content MathML's share ids on a formula with no ancestor id
+    (`sh<n>`, now per document, as Perl's idcache probe) and the Rhai closure-macro names (`\CODE(n)`, a new
+    `latexml_contrib::reset_conversion_state` called at each session's start); that reset also clears the minted
+    cache index, so a reused worker never reads entries of a `_minted/` directory pdflatex has since rewritten. Guards
+    `api::tests::a_reused_worker_converts_as_a_fresh_one`, `api::tests::sequential_calls_reuse_their_workers`,
+    `api::tests::a_panicked_worker_is_not_reused`, `api::tests::an_idle_worker_exits_after_the_timeout`,
+    `api::tests::the_idle_workers_are_capped`, `api::tests::panicking_calls_do_not_grow_the_host`,
+    `api::tests::a_sporadic_caller_keeps_one_worker`, `latexml_post` `tests::content_share_ids_restart_per_document`.
+
+  - **A choice key no longer leaks its choice strings.** xkeyval choice keys (`\define@choicekey`) and Rhai
+    `DefKeyVal` choices leaked their choice strings once per definition; `KeyvalConfig.choices` and the
+    choice definer now own them (`Vec<String>`; an embedder that builds a `KeyvalConfig` passes `String`s). No output
+    change.
+
+  - **`insertXML` keeps empty attributes on HTML and other non-LaTeXML elements (issue 1034).** Raw HTML a binding
+    inserts with `insertXML` lost `disabled=""`, `hidden=""`, `alt=""` and every other empty attribute, as Perl's
+    `setAttribute` drops them; on an element outside the LaTeXML namespace they are now kept, in the XML and in the
+    HTML. LaTeXML elements still drop them. OXIDIZED_DESIGN_DIVERGENCES #1184; guard
+    `30_script_bindings::insert_xml_keeps_empty_attributes_outside_the_ltx_namespace`.
+
+  - **The timeout check reads no clock on its hot path.** `stomach::check_timeout` read `Instant::now` (a vDSO
+    `clock_gettime`) on every call. A running watchdog now keeps a coarse clock, published at its 100 ms poll and as the
+    cooperative deadline passes, so the check reads two atomics and a thread-local, and the exact clock only once the
+    coarse one reads past the deadline. Where the two deadlines coincide (`cortex_worker`, the LSP server's conversion
+    child) the watchdog gives the check a full poll before its breach, after a format build run off the clock too, so a
+    conversion that keeps checking still ends in the graceful `Fatal:Timeout:Convert`; one blocked for longer than a
+    poll still meets the watchdog's exit 124. The `latexml_oxide` CLI arms its watchdog before engine startup and sets
+    the cooperative deadline after it, so its timeout now ends in that graceful Fatal (exit 1) when startup took less
+    than about a poll, and in the watchdog's `Fatal:timeout:wallclock` (exit 124) when it took longer (a very large
+    archive); before, it was almost always exit 124. Without a watchdog (the LSP server's in-process path, tests,
+    embedders) it reads the exact clock on every call, as before; the five callers that poll rarely (post-processing's
+    per-page and per-phase checks, the render workers' spawn check and 10 Hz wait) read the exact clock even under a
+    watchdog (`check_timeout_now`).
+    Output byte-identical; user instructions −0.58 % on pst-calendar-doc, −0.25 to −0.39 % on three arXiv papers. Guards
+    `watchdog::tests::the_cooperative_check_fires_on_the_watchdog_clock`,
+    `stomach::memory_cap_tests::check_timeout_now_stops_on_its_first_call_past_the_deadline`.
+
+  - **A QED symbol in math takes the text font (issue 1033).** amsthm's `\qedhere` in a display or alignment, and
+    `\qed` in inline math, gave a math-italic ∎; amsthm sets the symbol in an `\hbox`, so it now takes the surrounding
+    text font (upright in a proof, italic in a theorem) and stays the formula's trailing punctuation. The classes that
+    box their QED the same (IEEEtran's `\IEEEQEDhere`, svjour3, aa, llncs, mn2e) likewise. Guards
+    `perfect_kernel_batch65z::{amsthm,class}_qed_in_math_takes_the_hbox_text_font`; OXIDIZED_DESIGN_DIVERGENCES #1178.
+
+  - **A copied binary reuses its formats; the format cache is pruned** (issue 1023). The format cache keyed a binary
+    by its size and modification time, so the same binary run from a second path built its formats again, and two
+    different builds an mtime-normalising packager gave one time and size could share a cache directory. The key is
+    now the executable's SHA-256, computed once per file and remembered in the cache. A cache directory of another
+    build or TeX tree unused for 30 days is removed (the three last used are kept, and one a running process holds is
+    not touched); only a directory named as a cache key and holding nothing but the cache's own files is ever removed.
+    The cache's lock and stamp files are opened following no link and waiting on no FIFO.
+    `LATEXML_FORMAT_CACHE` still places the cache. OXIDIZED_DESIGN_DIVERGENCES #449; guards
+    `format_dumps::tests::{a_copied_binary_keeps_its_cache_key, builds_of_one_size_and_time_have_their_own_cache_keys,
+    an_unreadable_executable_keeps_a_cache_key, latexml_format_cache_places_the_cache,
+    only_cache_keys_name_cache_directories, caches_unused_for_a_month_are_pruned,
+    only_the_caches_own_directories_are_pruned, a_locked_cache_is_not_pruned, a_cache_in_use_is_not_pruned,
+    a_cache_whose_use_cannot_be_read_is_not_pruned,
+    an_unstamped_cache_read_lately_is_not_pruned, the_cache_is_pruned_once_a_day, links_in_the_base_are_not_followed,
+    fifos_and_links_in_the_cache_directory_are_not_opened, a_file_put_in_a_cache_being_pruned_stays}`.
+
   - **`--splitnaming=label` gives labelled elements their label as `id`.** With `label` or `labelrelative` naming, a
     labelled section, equation, figure, item and the like takes its first `\label` as its HTML `id` and as the
     fragment of every link to it (`sec_second.html#eq:one`), relative to its page's label, as Perl does
     (`Post/Scan.pm` `inPageID`); 0.8.0 changed only the page names. The default `id` naming is unchanged. Issue
     #1032; guard `cluster_xslt_split::split_label_naming_takes_fragment_ids_from_labels`.
+
+  - **Three bindings follow their packages (REGTAIL residue).** Under amsthm a `\newtheorem` counter argument of `\relax`
+    (thmtools' `numberwithin=\relax`) names no counter, as amsthm.sty:94/:114's `\ifx\relax#2\relax` decides; sidecap's
+    `SCfigure`/`SCtable` are the kernel's floats, not a class's own `\figure` (sidecap.sty:225); mathtools' paired
+    delimiters are robust commands (mathtools.sty:905/:983). OXIDIZED_DESIGN_DIVERGENCES #1156, KNOWN_PERL_ERRORS #1328,
+    #1354; guards `perfect_kernel_batchregtaild::*`.
+
+  - **theapa's citations are citations.** The JAIR template's theapa.sty (`\cite<see e.g.,>[p.~5]{a,b}`, `\citeA`,
+    `\citeR`, `\citeS`, `\citeyear`, …) has a binding: each form is one linked citation, its `<pre>` the pre-note,
+    where the locked `\cite` read `<` as the key (three errors in a paper) and every other form printed "? (?)". The
+    bibliography label `\BCAY{full}{short}{year}` of theapa's `.bbl` gives the entry its year and full authors, so its
+    citations print "(Smith et al., 2001)"; `\citeA{a,b}` and `\citeyear{a,b}` separate their keys with ", " as theapa
+    does. OXIDIZED_DESIGN_DIVERGENCES #1182; guards `perfect_kernel_batchtheapa::{theapa_forms_are_natbib_citations,
+    theapa_bcay_label_is_citeauthoryear, theapa_citation_shapes, theapa_list_separators,
+    theapa_shipped_copy_changes_nothing}`.
 
   - **Figures convert in containers.** Where `latexml_oxide` is a container's entrypoint it runs as PID 1, and every
     image converter it started (mutool, pdftocairo, ImageMagick) exited at once with status 127, so each PDF or EPS
@@ -31,6 +152,14 @@ top of its group.
     was not affected). The converter's check that it has not been orphaned now compares its parent with the process
     that started it instead of with PID 1 (which also catches an orphan a subreaper adopts). For 0.8.0 images,
     `docker run --init` (Compose `init: true`) avoids it.
+
+  - **`tabbing` keeps a document's line end and `\a`.** Inside `tabbing`, `\\` is now the kernel's `\@tabcr`, as
+    in LaTeX, so a document that saves it (`\let\oldtabcr\@tabcr`) or redefines it to number its lines converts: the
+    saved copy erred about `\@itemfudge` and left a group open, which could unbalance the math of the rest of the
+    paper, and the line numbers were dropped. As in LaTeX, `\\ *` now takes the `*` as its star rather than
+    printing it, and `\\**` prints the second `*`. A document's own `\a` (`\def\a{\alpha}`) is no longer replaced by the
+    tabbing accent command inside `tabbing`; the kernel's `\a=o`, `\a'e` still accent. KNOWN_PERL_ERRORS #1355;
+    guards `perfect_kernel_batchtabbinga::{tabbing_line_end_is_the_kernels_tabcr, tabbing_keeps_an_authors_a}`.
 
   - **Math phantoms keep their content.** `\phantom`, `\hphantom` and `\vphantom` in math are a box of their
     argument, drawn as MathML `<mphantom>` where they stand: `\sqrt{\phantom{x}}` is an x-wide empty radical, a
@@ -60,6 +189,13 @@ top of its group.
     phantom_without_a_place_stays_padding, phantom_of_an_operator_between_empty_groups_keeps_its_spacing,
     phantom_with_spacing_inside_takes_its_tex_width, phantom_of_a_styled_operator_is_unspaced,
     phantom_of_a_sized_delimiter_lets_the_fences_grow}`.
+
+  - **IEEEtran: a `{` after `\appendix` opens a group, as in the class.** IEEEtran's `\appendix` reads only its
+    optional title, but the binding's look-ahead for the `\section` that titles the appendix read a following group
+    as an argument: an unclosed `\appendix{` ran to the end of the file (5 Errors, the appendix and its subsections
+    lost) and a `\verb` inside a closed group erred. The look-ahead now only checks for an empty group; any other
+    group stays a plain group after the "Appendix" heading. OXIDIZED_DESIGN_DIVERGENCES #793; guard
+    `perfect_kernel_batchieeeappx::ieeetran_appendix_brace_opens_a_plain_group`.
 
   - **acmart's teaser and in-place title-block figures stand where `\maketitle` prints them.** acmart's
     `teaserfigure` follows the title and authors and comes before the abstract and keywords (under sigchi-a, before
@@ -113,6 +249,14 @@ top of its group.
     wrapper_renewing_a_command_reads_the_file, deferred_wrapper_load_reads_the_file,
     deferred_class_wrapper_load_reads_the_class, class_declaring_imsart_reads_the_papers_imsart,
     misdeclared_files_stay_their_own}`.
+
+  - **An amsppt document converted without `--preload` keeps AMS-TeX's `\matrix`, `\pmatrix` and `\cases`.** An
+    `\input amstex` + `\documentstyle{amsppt}` document, read as LaTeX, loaded the LaTeX pool in the middle of the
+    AmSTeX pool (the amsfonts binding's `\DeclareSymbolFont`), after amsmath's, and LaTeX's `\matrix{…}` forms
+    replaced the `\matrix … \endmatrix` family: the rows ran out of the arrays with an Error each. The LaTeX pool now
+    loads before the AmSTeX pool, as the arXiv preload already had it (output with `--preload=ar5iv.sty` unchanged);
+    such a document's `\documentstyle` is again AMS-TeX's. OXIDIZED_DESIGN_DIVERGENCES #1179; guard
+    `perfect_kernel_batchamspptmat::amsppt_matrix_without_preload`.
 
   - **A paper's old copy of babel or expl3 no longer breaks the format.** While the LaTeX format holds babel.sty,
     babel.def, expl3.sty, xparse.sty or l3keys2e.sty, the TeX tree's file is read in place of a paper's shipped copy,
@@ -205,6 +349,17 @@ top of its group.
     browser. Perl's own post skips such cells, and so loses real cells after a `\multirow` in a math array; ours keeps
     them. OXIDIZED_DESIGN_DIVERGENCES #1171, KNOWN_PERL_ERRORS #1347; guard
     `perfect_kernel_batchspanned::math_rowspan_covered_cells_are_omitted_once`.
+
+  - **A glossary's descriptions end with its period.** glossaries' list styles print `\glspostdescription` after each
+    entry's description — a period, unless `nopostdot` is given to the package or the `\printglossary` call (the
+    default of glossaries-extra, whose `postdot` restores it for the styles that print it) — and the glossary list
+    printed none. Each listed description, an empty one too, now ends with it, digested where the glossary is printed:
+    a renewed `\glspostdescription` (`;`, `\textbf{!}`, or empty) prints as renewed; a style prints it where its
+    `\glossentry` calls it, directly or through a helper (`tree*`, glossaries-extra's stylemods, glossary-longextra),
+    and one that prints none (`long3col`, glosmathtools' styles) adds none; an entry whose description holds
+    `\nopostdesc` or `\glsxtrnopostpunc` (every `\longnewglossaryentry`) keeps none. A `style=` that is undefined, or
+    errs while applied, now raises its Error, as pdflatex does. ar5iv issue 419. OXIDIZED_DESIGN_DIVERGENCES #1180;
+    guard `perfect_kernel_batchglspostdot::glossary_descriptions_end_with_the_post_description`.
 
   - **dingbat.sty's symbols are their glyphs.** Its `ark` and `dingbat` fonts have glyph maps, so `\checkmark` is ✓,
     `\anchor` ⚓, `\eye` 👁 and the hands, pencils and thumbs their Unicode characters, where each printed an OT1 letter
@@ -579,3 +734,12 @@ top of its group.
     `cortex_worker_untrusted_bindings::a_standalone_workers_max_rss_mb_sets_its_fuse`, `stomach::memory_cap_tests::
     {the_fuse_fatal_names_the_knob_that_set_it, the_box_cap_fatals_name_the_knob_that_set_it}`,
     `watchdog::tests::the_oom_fatal_names_the_knob_that_set_it`.
+
+  - **A Rhai binding's `insertXML` right after text keeps its markup** (#1034, in part). The open text is closed and
+    the chunk goes into its element, as at an element point (unchanged there); an element holding only text was lost
+    with no message, one with element children gave a NULL-pointer script error. A chunk using a namespace prefix it
+    does not declare (`<ltx:emph>` without `xmlns:ltx`) is refused with an `Error:malformed` and inserts nothing,
+    where it made a schema-invalid element literally named `ltx:emph`. OXIDIZED_DESIGN_DIVERGENCES #66; guards
+    `30_script_bindings::{insert_xml_at_a_text_point_keeps_the_chunk, insert_xml_at_an_element_point_inserts_in_place,
+    insert_xml_refuses_an_undeclared_prefix}`.
+

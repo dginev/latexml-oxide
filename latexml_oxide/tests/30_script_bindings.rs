@@ -2511,3 +2511,237 @@ DefConstructor("\\pm{}", "<ltx:text class=\"#cls\">#1</ltx:text>", #{
     assert_element(&xml, "para", &[&format!("xml:id=\"{id}\"")], para);
   }
 }
+
+/// #1034: `insertXML` right after text, where the insertion point is the open TEXT node. The text is closed and the
+/// chunk goes into its element, as Perl's `appendTree` on `getElement` (Document.pm:2093, :98), with no model
+/// check; it was lost with no message (an element of text only) or gave a NULL-pointer script error (an
+/// element with element children). Siblings: bare text, a fragment of element, text, element, an element the model
+/// does not admit in `<ltx:p>` (no Error), text absorbed inside an opened element. Twin: `openElement` first with a
+/// declared prefix (its bare `ltx:text` unwrapped, as before). The empty `checked=""` is kept, on an xhtml element
+/// (OXIDIZED_DESIGN_DIVERGENCES #1184; `insert_xml_keeps_empty_attributes_outside_the_ltx_namespace`).
+#[test]
+fn insert_xml_at_a_text_point_keeps_the_chunk() {
+  use latexml::util::test::{assert_element, error_count, warning_count};
+  let rhai = r##"
+DefConstructor("\\rc", |document| { document.insertXML("<text xmlns=\"http://dlmf.nist.gov/LaTeXML\" class=\"x\">t3</text>"); });
+DefConstructor("\\rb", |document| {
+  let n = ParseXML("<rawhtml xmlns=\"http://dlmf.nist.gov/LaTeXML\"><input xmlns=\"http://www.w3.org/1999/xhtml\" type=\"checkbox\" checked=\"\"/></rawhtml>");
+  document.insertXML(n);
+});
+DefConstructor("\\rt", |document| { document.insertXML("tx"); });
+DefConstructor("\\rg", |document| {
+  document.insertXML("<text xmlns=\"http://dlmf.nist.gov/LaTeXML\" class=\"y\">g1</text> mid <text xmlns=\"http://dlmf.nist.gov/LaTeXML\" class=\"z\">g2</text>");
+});
+DefConstructor("\\re", |document| {
+  document.openElement("ltx:text");
+  document.insertXML("<ltx:emph xmlns:ltx=\"http://dlmf.nist.gov/LaTeXML\">t5</ltx:emph>");
+  document.closeElement("ltx:text");
+});
+DefConstructor("\\rh", |document| { document.insertXML("<span xmlns=\"http://www.w3.org/1999/xhtml\" class=\"h\">ph</span>"); });
+DefConstructor("\\rj", |document| {
+  document.openElement("ltx:text", #{ class: "j" });
+  document.absorbString("j1 ");
+  document.insertXML("<emph xmlns=\"http://dlmf.nist.gov/LaTeXML\">pj</emph>");
+  document.closeElement("ltx:text");
+});
+"##;
+  let tex = "\\documentclass{article}\\usepackage{rb}\\begin{document}\n\
+             C \\rc{} D.\n\nB \\rb{} b.\n\nT \\rt{} t.\n\nE \\re{} e.\n\nG \\rg{} g.\n\n\
+             H \\rh{} h.\n\nJ \\rj{} j.\n\\end{document}";
+  let (log, xml) = latexml::util::test::convert_files_with(tex, &[("rb.sty.rhai", rhai)], None);
+  assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");
+  for (id, para) in [
+    (
+      "p1",
+      r#"<para xml:id="p1"><p>C <text class="x">t3</text> D.</p></para>"#,
+    ),
+    (
+      "p2",
+      r#"<para xml:id="p2"><p>B <rawhtml><xhtml:input type="checkbox" checked=""/></rawhtml> b.</p></para>"#,
+    ),
+    ("p3", r#"<para xml:id="p3"><p>T tx t.</p></para>"#),
+    (
+      "p4",
+      r#"<para xml:id="p4"><p>E <emph>t5</emph> e.</p></para>"#,
+    ),
+    (
+      "p5",
+      r#"<para xml:id="p5"><p>G <text class="y">g1</text> mid <text class="z">g2</text> g.</p></para>"#,
+    ),
+    (
+      "p6",
+      r#"<para xml:id="p6"><p>H <xhtml:span class="h">ph</xhtml:span> h.</p></para>"#,
+    ),
+    (
+      "p7",
+      r#"<para xml:id="p7"><p>J <text class="j">j1 <emph>pj</emph></text> j.</p></para>"#,
+    ),
+  ] {
+    assert_element(&xml, "para", &[&format!("xml:id=\"{id}\"")], para);
+  }
+}
+
+/// #1034 scope twin: at an ELEMENT point `insertXML` inserts in place, as before and as Perl's `appendTree` on
+/// `getElement` (Document.pm:2093, :98): no model check, so no auto-open, no auto-close of the script's own open
+/// element and no "isn't allowed" Error. Rows: an xhtml element in `<ltx:text>`, a block `<ltx:p>` in `<ltx:text>`
+/// followed by the script's `closeElement`, nested open elements, a fragment, and the point right after a closed
+/// element.
+#[test]
+fn insert_xml_at_an_element_point_inserts_in_place() {
+  use latexml::util::test::{assert_element, error_count, warning_count};
+  let rhai = r##"
+DefConstructor("\\pb", |document| {
+  document.openElement("ltx:text", #{ class: "b" });
+  document.insertXML("<span xmlns=\"http://www.w3.org/1999/xhtml\" class=\"h\">pb</span>");
+  document.closeElement("ltx:text");
+});
+DefConstructor("\\pc", |document| {
+  document.openElement("ltx:text", #{ class: "c" });
+  document.insertXML("<p xmlns=\"http://dlmf.nist.gov/LaTeXML\">pc para</p>");
+  document.closeElement("ltx:text");
+});
+DefConstructor("\\pd", |document| {
+  document.openElement("ltx:text", #{ class: "d" });
+  document.openElement("ltx:emph");
+  document.insertXML("<span xmlns=\"http://www.w3.org/1999/xhtml\">pd</span>");
+  document.closeElement("ltx:emph");
+  document.closeElement("ltx:text");
+});
+DefConstructor("\\pe", |document| {
+  document.openElement("ltx:text", #{ class: "e" });
+  document.closeElement("ltx:text");
+  document.insertXML("<emph xmlns=\"http://dlmf.nist.gov/LaTeXML\">pe</emph>");
+});
+DefConstructor("\\pf", |document| {
+  document.openElement("ltx:text", #{ class: "f" });
+  document.insertXML("f1 <emph xmlns=\"http://dlmf.nist.gov/LaTeXML\">f2</emph> f3");
+  document.closeElement("ltx:text");
+});
+"##;
+  let tex = "\\documentclass{article}\\usepackage{pe}\\begin{document}\n\
+             B \\pb{} b.\n\nC \\pc{} c.\n\nD \\pd{} d.\n\nE \\pe{} e.\n\nF \\pf{} f.\n\\end{document}";
+  let (log, xml) = latexml::util::test::convert_files_with(tex, &[("pe.sty.rhai", rhai)], None);
+  assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");
+  for (id, para) in [
+    (
+      "p1",
+      r#"<para xml:id="p1"><p>B <text class="b"><xhtml:span class="h">pb</xhtml:span></text> b.</p></para>"#,
+    ),
+    (
+      "p2",
+      r#"<para xml:id="p2"><p>C <text class="c"><p>pc para</p></text> c.</p></para>"#,
+    ),
+    (
+      "p3",
+      r#"<para xml:id="p3"><p>D <text class="d"><emph><xhtml:span>pd</xhtml:span></emph></text> d.</p></para>"#,
+    ),
+    (
+      "p4",
+      r#"<para xml:id="p4"><p>E <text class="e"/><emph>pe</emph> e.</p></para>"#,
+    ),
+    (
+      "p5",
+      r#"<para xml:id="p5"><p>F <text class="f">f1 <emph>f2</emph> f3</text> f.</p></para>"#,
+    ),
+  ] {
+    assert_element(&xml, "para", &[&format!("xml:id=\"{id}\"")], para);
+  }
+}
+
+/// #1034: a chunk using a prefix it does not declare is refused with one `Error:malformed` and inserts nothing, as
+/// Perl's parser dies (`Namespace prefix ltx on emph is not defined`); libxml2 reports it only as a namespace warning,
+/// which left an element literally named `ltx:emph` in no namespace. On an element and on an attribute, through
+/// `insertXML` and through `ParseXML`.
+#[test]
+fn insert_xml_refuses_an_undeclared_prefix() {
+  use latexml::util::test::{assert_element, error_count, warning_count};
+  let rhai = r##"
+DefConstructor("\\ra", |document| {
+  document.openElement("ltx:text");
+  document.insertXML("<ltx:emph>t1</ltx:emph>");
+  document.closeElement("ltx:text");
+});
+DefConstructor("\\rf", |document| {
+  document.openElement("ltx:text");
+  document.insertXML("<emph xmlns=\"http://dlmf.nist.gov/LaTeXML\" foo:bar=\"1\">t2</emph>");
+  document.closeElement("ltx:text");
+});
+DefConstructor("\\rd", |document| {
+  let n = ParseXML("<ltx:rawhtml><input xmlns=\"http://www.w3.org/1999/xhtml\" type=\"checkbox\"/></ltx:rawhtml>");
+  document.insertXML(n);
+});
+"##;
+  let tex = "\\documentclass{article}\\usepackage{rp}\\begin{document}\n\
+             A \\ra{} a.\n\nF \\rf{} f.\n\nD \\rd{} d.\n\\end{document}";
+  let (log, xml) = latexml::util::test::convert_files_with(tex, &[("rp.sty.rhai", rhai)], None);
+  assert_eq!((error_count(&log), warning_count(&log)), (3, 0), "{log}");
+  assert_eq!(log.matches("Error:malformed:insertXML").count(), 2, "{log}");
+  assert_eq!(log.matches("Error:malformed:ParseXML").count(), 1, "{log}");
+  assert_eq!(log.matches("is not declared").count(), 3, "{log}");
+  for (id, para) in [
+    ("p1", r#"<para xml:id="p1"><p>A  a.</p></para>"#),
+    ("p2", r#"<para xml:id="p2"><p>F  f.</p></para>"#),
+    ("p3", r#"<para xml:id="p3"><p>D  d.</p></para>"#),
+  ] {
+    assert_element(&xml, "para", &[&format!("xml:id=\"{id}\"")], para);
+  }
+}
+
+/// #1034 (OXIDIZED_DESIGN_DIVERGENCES #1184): `insertXML` keeps a copied attribute's EMPTY value on an element outside
+/// the ltx namespace, where it is data (HTML's `hidden=""`, `disabled=""`, `alt=""`), into the core XML and the HTML.
+/// Perl's `setAttribute` drops every empty value (Document.pm:1381), which stays the rule for a copied ltx element
+/// (`class=""` in the same chunk) and for a value a binding computes (`openElement` with `disabled: ""`).
+/// Rows: the issue's rawhtml shape, a nested element (`td` in `tr` in `table`), a void element.
+#[test]
+fn insert_xml_keeps_empty_attributes_outside_the_ltx_namespace() {
+  use latexml::util::test::{assert_element, error_count, warning_count};
+  let rhai = r##"
+DefConstructor("\\rk", |document| {
+  let nodes = ParseXML("<emph xmlns=\"http://dlmf.nist.gov/LaTeXML\" class=\"\">e</emph><rawhtml xmlns=\"http://dlmf.nist.gov/LaTeXML\"><span xmlns=\"http://www.w3.org/1999/xhtml\" hidden=\"\" data-x=\"\" class=\"c\">t</span><input xmlns=\"http://www.w3.org/1999/xhtml\" disabled=\"\"/><table xmlns=\"http://www.w3.org/1999/xhtml\"><tr><td hidden=\"\">c</td></tr></table><img xmlns=\"http://www.w3.org/1999/xhtml\" src=\"i.png\" alt=\"\"/></rawhtml>");
+  document.insertXML(nodes);
+});
+DefConstructor("\\ro", |document| {
+  document.openElement("ltx:rawhtml");
+  document.openElement("xhtml:input", #{ disabled: "", type: "text" });
+  document.closeElement("xhtml:input");
+  document.closeElement("ltx:rawhtml");
+});
+"##;
+  let tex = "\\documentclass{article}\\usepackage{rk}\\begin{document}\n\
+             K \\rk{} k.\n\nO \\ro{} o.\n\\end{document}";
+  let (log, xml) = latexml::util::test::convert_files_with(tex, &[("rk.sty.rhai", rhai)], None);
+  assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");
+  for (id, para) in [
+    (
+      "p1",
+      concat!(
+        r#"<para xml:id="p1"><p>K <emph>e</emph><rawhtml><xhtml:span class="c" data-x="" hidden="">t</xhtml:span>"#,
+        r#"<xhtml:input disabled=""/><xhtml:table><xhtml:tr><xhtml:td hidden="">c</xhtml:td></xhtml:tr></xhtml:table>"#,
+        r#"<xhtml:img src="i.png" alt=""/></rawhtml> k.</p></para>"#
+      ),
+    ),
+    (
+      "p2",
+      r#"<para xml:id="p2"><p>O <rawhtml><xhtml:input type="text"/></rawhtml> o.</p></para>"#,
+    ),
+  ] {
+    assert_element(&xml, "para", &[&format!("xml:id=\"{id}\"")], para);
+  }
+  // The HTML keeps them (`ltx:rawhtml` passes its content through); the HTML serializer writes `disabled=""` short.
+  let html = latexml::post::run_post_processing(&xml, &latexml::post::PostOptions {
+    stylesheet: latexml::post::default_stylesheet(Some("html5")),
+    is_html: Some(true),
+    default_resources: false,
+    graphicimages: false,
+    ..latexml::post::PostOptions::default()
+  });
+  for kept in [
+    r#"<span class="c" data-x="" hidden="">t</span>"#,
+    r#"<input disabled>"#,
+    r#"<td hidden="">c</td>"#,
+    r#"<img alt="" src="i.png">"#,
+    r#"<input type="text">"#,
+  ] {
+    assert_eq!(html.matches(kept).count(), 1, "{kept}\n{html}");
+  }
+}

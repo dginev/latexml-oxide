@@ -1,0 +1,14 @@
+% witness: issue 1033's class sibling: IEEEtran.cls:5533 `\IEEEQEDclosed` is `\mbox{\rule[0pt]{1.3ex}{1.3ex}}`
+%          and :5554 `\IEEEQEDhere` sets it where it stands, so in
+%          math it is text in the surrounding text font, never the math italic (amsthm's `\mathqed` the same,
+%          amsthm_qed_in_math_takes_the_hbox_text_font.tex)
+% oracle:  pdflatex 0 errors; the QED after the display's period
+% engines: perl = the math QED `font="italic"`; rust 3f55e3855b6 the same
+% expect:  0 errors, 0 warnings; the math QED a font-less `<XMTok role="PUNCT">∎</XMTok>`, the text QED as before
+% status:  RED (3f55e3855b6) -> GREEN (ISSUE1033); guard
+%          perfect_kernel_batch65z::class_qed_in_math_takes_the_hbox_text_font
+\documentclass{IEEEtran}
+\begin{document}
+\begin{IEEEproof}Display \[ a = b. \IEEEQEDhere \]\end{IEEEproof}
+\begin{IEEEproof}Text end.\end{IEEEproof}
+\end{document}

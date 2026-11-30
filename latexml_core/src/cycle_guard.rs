@@ -123,7 +123,9 @@ pub struct CycleGuard {
   /// Backlog sampled at the last `BACKLOG_SAMPLES` checks (newest last).
   backlog:      [usize; BACKLOG_SAMPLES],
   backlog_head: usize,
-  buf:          Box<[u64; CAP]>,
+  /// The ring, `CAP` items once the first [`Self::push`] allocates it: a guard never pushed to holds no buffer (the
+  /// gullet and stomach an exiting thread leaves behind, `crate::shrink_thread_engine`).
+  buf:          Box<[u64]>,
   /// next write position (ring)
   head:         usize,
   /// number of valid entries (saturates at CAP)
@@ -149,7 +151,7 @@ impl std::fmt::Debug for CycleGuard {
 impl CycleGuard {
   pub fn new() -> Self {
     CycleGuard {
-      buf:          Box::new([0u64; CAP]),
+      buf:          Box::default(),
       head:         0,
       len:          0,
       since:        0,
@@ -183,7 +185,13 @@ impl CycleGuard {
   /// constant, which never gates.
   #[inline]
   pub fn push(&mut self, fp: u64, backlog: usize) -> Option<usize> {
-    self.buf[self.head] = fp;
+    match self.buf.get_mut(self.head) {
+      Some(slot) => *slot = fp,
+      None => {
+        self.buf = vec![0; CAP].into_boxed_slice();
+        self.buf[self.head] = fp;
+      },
+    }
     self.head = if self.head + 1 == CAP {
       0
     } else {
@@ -235,20 +243,20 @@ impl CycleGuard {
       .collect()
   }
 
-  /// The `k`-th most recently pushed item (`k = 0` is newest).
+  /// The `k`-th most recently pushed item (`k = 0` is newest) in `buf`, the allocated ring.
   #[inline]
-  fn at_from_end(&self, k: usize) -> u64 {
+  fn at_from_end(&self, buf: &[u64; CAP], k: usize) -> u64 {
     // head points one past the newest, modulo CAP.
-    let idx = (self.head + CAP - 1 - k) % CAP;
-    self.buf[idx]
+    buf[(self.head + CAP - 1 - k) % CAP]
   }
 
   fn detect(&self) -> Option<usize> {
+    let buf: &[u64; CAP] = (*self.buf).try_into().ok()?;
     // The uniform tail, up to MAX_WINDOW: a period `w` no longer than it has a
     // uniform window, which the UNIFORM-run rule below rejects (periodic or not).
-    let first = self.at_from_end(0);
+    let first = self.at_from_end(buf, 0);
     let uniform = (1..MAX_WINDOW)
-      .find(|&k| self.at_from_end(k) != first)
+      .find(|&k| self.at_from_end(buf, k) != first)
       .unwrap_or(MAX_WINDOW);
     // Smallest period first, so a 2-cycle reports period 2, not 4/6/…
     for w in uniform + 1..=MAX_WINDOW {
@@ -261,7 +269,7 @@ impl CycleGuard {
       // item[i] == item[i-w] for every i in the most-recent `need - w`.
       let mut periodic = true;
       for k in 0..(need - w) {
-        if self.at_from_end(k) != self.at_from_end(k + w) {
+        if self.at_from_end(buf, k) != self.at_from_end(buf, k + w) {
           periodic = false;
           break;
         }
@@ -325,20 +333,12 @@ pub const MAX_SPAN_PERIOD: usize = SPAN_CAP / 8;
 /// the same input; a run over data repeats them from input of varying length.
 /// So a detected box period is a loop only when the spans repeat too, with a
 /// period that is a multiple of the box period ([`Self::input_period`]).
+#[derive(Default)]
 pub struct SpanHistory {
-  buf:  Box<[u32; SPAN_CAP]>,
+  /// The ring, `SPAN_CAP` spans once the first [`Self::push`] allocates it (as [`CycleGuard`]'s).
+  buf:  Box<[u32]>,
   head: usize,
   len:  usize,
-}
-
-impl Default for SpanHistory {
-  fn default() -> Self {
-    SpanHistory {
-      buf:  Box::new([0; SPAN_CAP]),
-      head: 0,
-      len:  0,
-    }
-  }
 }
 
 impl SpanHistory {
@@ -353,24 +353,34 @@ impl SpanHistory {
   #[inline]
   pub fn push(&mut self, span: usize, salt: u64) {
     let salt = (salt.wrapping_mul(0x9E37_79B9_7F4A_7C15) >> 32) as u32;
-    self.buf[self.head] = u32::try_from(span).unwrap_or(u32::MAX) ^ salt;
+    let span = u32::try_from(span).unwrap_or(u32::MAX) ^ salt;
+    match self.buf.get_mut(self.head) {
+      Some(slot) => *slot = span,
+      None => {
+        self.buf = vec![0; SPAN_CAP].into_boxed_slice();
+        self.buf[self.head] = span;
+      },
+    }
     self.head = (self.head + 1) % SPAN_CAP;
     self.len = (self.len + 1).min(SPAN_CAP);
   }
 
-  /// The `k`-th most recent span (`k = 0` is newest).
+  /// The `k`-th most recent span (`k = 0` is newest) in `buf`, the allocated ring.
   #[inline]
-  fn at_from_end(&self, k: usize) -> u32 { self.buf[(self.head + SPAN_CAP - 1 - k) % SPAN_CAP] }
+  fn at_from_end(&self, buf: &[u32; SPAN_CAP], k: usize) -> u32 {
+    buf[(self.head + SPAN_CAP - 1 - k) % SPAN_CAP]
+  }
 
   /// The smallest period, a multiple of `box_period` up to
   /// [`MAX_SPAN_PERIOD`], with which the recorded spans repeat over the whole
   /// history (at least eight repetitions of it); `None` when they do not.
   pub fn input_period(&self, box_period: usize) -> Option<usize> {
+    let buf: &[u32; SPAN_CAP] = (*self.buf).try_into().ok()?;
     let n = self.len;
     (box_period..=MAX_SPAN_PERIOD)
       .step_by(box_period.max(1))
       .filter(|&p| n >= 8 * p)
-      .find(|&p| (0..n - p).all(|k| self.at_from_end(k) == self.at_from_end(k + p)))
+      .find(|&p| (0..n - p).all(|k| self.at_from_end(buf, k) == self.at_from_end(buf, k + p)))
   }
 }
 
@@ -385,6 +395,24 @@ mod tests {
       h.push(s, 0);
     }
     h
+  }
+
+  /// A guard never pushed to holds no ring, so the gullet and stomach an exiting thread leaves behind
+  /// (`crate::shrink_thread_engine`) hold none (they held 59 KB, measured per retired API worker); the first push
+  /// allocates it, and a reset keeps it.
+  #[test]
+  fn the_rings_are_allocated_at_the_first_push() {
+    let (mut guard, mut history) = (CycleGuard::default(), SpanHistory::default());
+    assert!(guard.buf.is_empty() && history.buf.is_empty());
+    assert_eq!(guard.detect(), None);
+    assert_eq!(history.input_period(1), None);
+    guard.push(7, 0);
+    history.push(7, 0);
+    assert_eq!((guard.buf.len(), history.buf.len()), (CAP, SPAN_CAP));
+    assert_eq!((guard.buf[0], guard.len, guard.head), (7, 1, 1));
+    guard.reset();
+    history.reset();
+    assert_eq!((guard.buf.len(), history.buf.len()), (CAP, SPAN_CAP));
   }
 
   #[test]

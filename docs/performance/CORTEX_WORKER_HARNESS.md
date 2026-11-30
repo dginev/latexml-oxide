@@ -93,8 +93,8 @@ Guards 1–4 bound a **single conversion** (per-process); guard 5 bounds the
    often, a located `Fatal:Timeout:MemoryBudget`) and sets the streaming
    watermarks (restart at 9/10, spill at 1/3), in every worker mode —
    standalone, pool and harness child.
-3. **Alloc-error hook** (`custom_alloc_error_hook`) — when any *Rust* allocation
-   returns null (e.g. an `ENOMEM` from the hard cap below; C libraries such as libxml2 call `malloc` directly and never
+3. **Alloc-error hook** (`custom_alloc_error_hook`, reached through the global allocator `alloc_hook::HookedAlloc`) —
+   when any *Rust* allocation returns null (e.g. an `ENOMEM` from the hard cap below; C libraries such as libxml2 call `malloc` directly and never
    reach it), emits
    `Fatal:oom:alloc_failed` and exits `137`. Portable. The memory is spent, so the hook allocates nothing and takes no
    lock: its line is formatted on the stack and written straight to fd 2 (`watchdog::write_stderr_unlocked`), it prints

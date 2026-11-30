@@ -621,6 +621,7 @@ LoadDefinitions!({
   // repro alignment-bindings/llncs_qed_alone_in_a_cell).
   DefConstructor!("\\squareforqed",
     "?#isMath(<ltx:XMTok role='PUNCT'>\u{220E}</ltx:XMTok>)(\u{220E})",
+    properties => sub[_args] { Ok(engine::latex_constructs::hbox_qed_properties()) },
     sizer => sub[whatsit] { Ok(engine::latex_constructs::sqcup_qed_size(whatsit)) });
   DefMacro!("\\qed", "\\squareforqed");
 

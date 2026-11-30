@@ -704,9 +704,10 @@ impl Converter {
     // Per-conversion thread-local state owned by engine & package crates
     // (the core's is `latexml_core::reset_conversion_state`, run by
     // `initialize_singletons`): resets frontmatter/title-page/pdftex/lua/
-    // bibtex/splice/siunitx caches so persistent workers never leak across papers.
+    // bibtex/splice/siunitx caches and the contrib closure-macro names so persistent workers never leak across papers.
     latexml_engine::reset_conversion_state();
     latexml_package::reset_conversion_state();
+    latexml_contrib::reset_conversion_state();
     // The main source's kind, for the preloads below and the document's PDF mode
     // (`core_interface::establish_pdf_output_mode`).
     state::set_plain_tex_document(self.compile_route.plain_tex);

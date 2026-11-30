@@ -535,7 +535,7 @@ bad idea for the future.</text></p>
                     <XMTok meaning="2" role="NUMBER" rpadding="1.7pt">2</XMTok>
                   </XMApp>
                   <XMTok role="PERIOD">.</XMTok>
-                  <XMTok font="italic" role="PUNCT">∎</XMTok>
+                  <XMTok role="PUNCT">∎</XMTok>
                 </XMWrap>
               </XMDual>
             </XMath>

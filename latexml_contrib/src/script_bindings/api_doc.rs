@@ -2041,7 +2041,7 @@ const DOCS: &[(&str, Mirror, Doc)] = &[
   (
     "insertXML",
     Mirror(
-      "helper: $document->appendClone($document->getNode, @nodes)",
+      "helper: $document->appendTree($document->getElement, @nodes)",
       "",
     ),
     Doc::Rust(

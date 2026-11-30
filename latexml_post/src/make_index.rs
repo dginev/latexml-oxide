@@ -559,11 +559,13 @@ impl MakeIndex {
   /// lines that makeindex prints whole (nomencl.sty:227-245), with no
   /// `\gls`-style reference; a glossary lists only the referenced ones
   /// (Perl MakeIndex.pm:468 `next unless $refs && %{$refs}`).
+  /// `postdesc`: what the glossary's style prints after each description (glossaries' `\glspostdescription`).
   fn get_glossary_entries(
     &mut self,
     lists: &str,
     glossary_id: &str,
     list_unreferenced: bool,
+    postdesc: &[NodeData],
   ) -> Vec<GlossaryEntry> {
     let list_set: rustc_hash::FxHashSet<&str> = lists.split(',').collect();
     let mut entries = Vec::new();
@@ -577,7 +579,12 @@ impl MakeIndex {
     db_keys.sort();
     for db_key in db_keys {
       let parts: Vec<&str> = db_key.splitn(3, ':').collect();
-      if parts.len() < 3 || parts[0] != "GLOSSARY" || !list_set.contains(parts[1]) {
+      // (an entry needs its key: the glossary's own `ltx_glossary_postdescription` definition has none)
+      if parts.len() < 3
+        || parts[0] != "GLOSSARY"
+        || !list_set.contains(parts[1])
+        || parts[2].is_empty()
+      {
         continue;
       }
       let key = parts[2].to_string();
@@ -646,6 +653,15 @@ impl MakeIndex {
           _ => Vec::new(),
         };
         let mut desc = phrase_children("phrase:description", "");
+        // A description ends with the glossary's post-description unless it holds `\nopostdesc`
+        // (glossaries.sty:1512-1518); an empty one too, as pdflatex prints it. OXIDIZED_DESIGN_DIVERGENCES #1180.
+        let nopostdesc = matches!(entry.get_value("phrase:description"), Some(Value::Xml(node))
+        if node.get_attribute("class").is_some_and(|class| {
+          class.split_whitespace().any(|class| class == "ltx_glossary_nopostdesc")
+        }));
+        if !nopostdesc {
+          desc.extend(postdesc.iter().cloned());
+        }
         // nomencl's `nomentbl` entries carry `unit` and `note` columns
         // (nomencl.sty:228-235, the binding's `unit`/`note` phrases). The list
         // renders only a label and a definition, so they follow the
@@ -914,16 +930,57 @@ impl Processor for MakeIndex {
           .get_attribute("lists")
           .unwrap_or_else(|| "glossary".to_string());
         let list_unreferenced = node.with_attribute(c"role", |v| v == "nomenclature") == Some(true);
-        let entries = self.get_glossary_entries(&lists, &id, list_unreferenced);
-        if !entries.is_empty() {
-          let glist = self.make_glossary_list(&entries);
-          let mut node_mut = node.clone();
-          doc.add_nodes(&mut node_mut, &[glist]);
+        // The glossaries binding's post-description (`\lx@printglossary`), appended to each description: the inner
+        // text of its phrase, in the list's font (the outer text, which the descriptions do not carry), kept as a
+        // wrapper where the renewal has a font of its own (`\textbf{!}`). The carrier leaves the document, its ids the
+        // cache, before the list's ids are made; its nodes are copied without ids (Perl clones a glossary's phrases
+        // with `cloneNode($_, 'glo')`), and freed once copied.
+        let carrier = doc.findnode_at(
+          "ltx:glossarydefinition[contains(concat(' ', @class, ' '), ' ltx_glossary_postdescription ')]",
+          node,
+        );
+        let postdesc_text = carrier.as_ref().and_then(|carrier| {
+          doc.findnode_at(
+            "ltx:glossaryphrase[@role='postdescription']/ltx:text/ltx:text",
+            carrier,
+          )
+        });
+        if let Some(carrier) = &carrier {
+          doc.remove_nodes(std::slice::from_ref(carrier));
+        }
+        {
+          let postdesc = postdesc_text
+            .map(|mut text| {
+              strip_ids(&mut text);
+              if text
+                .get_properties()
+                .keys()
+                .any(|key| !key.starts_with('_'))
+              {
+                vec![NodeData::XmlNode(text)]
+              } else {
+                text
+                  .get_child_nodes()
+                  .into_iter()
+                  .map(NodeData::XmlNode)
+                  .collect()
+              }
+            })
+            .unwrap_or_default();
+          let entries = self.get_glossary_entries(&lists, &id, list_unreferenced, &postdesc);
+          if !entries.is_empty() {
+            let glist = self.make_glossary_list(&entries);
+            let mut node_mut = node.clone();
+            doc.add_nodes(&mut node_mut, &[glist]);
+          }
+        }
+        if let Some(carrier) = carrier {
+          doc.discard_subtree(carrier);
         }
       } else if tag == "ltx:description" {
         // nomencl's list in a box no glossary may open in (the binding's `ltx_nomenclature` description, OD #1098): the
         // same entries, each an item whose tag is the symbol and whose paragraph is the description.
-        let entries = self.get_glossary_entries("nomenclature", &id, true);
+        let entries = self.get_glossary_entries("nomenclature", &id, true, &[]);
         let glist = self.make_glossary_list(&entries);
         if let NodeData::Element { children, .. } = glist {
           let items: Vec<NodeData> = children.into_iter().map(glossary_entry_as_item).collect();
@@ -1152,6 +1209,17 @@ fn trimmed_child_nodes(node: &Node) -> Vec<NodeData> {
       .map(NodeData::XmlNode)
       .collect(),
     _ => vec![],
+  }
+}
+
+/// Drop the `xml:id` and `fragid` of `node` and its descendants: a copy made where the original leaves the document.
+fn strip_ids(node: &mut Node) {
+  if node.get_type() == Some(NodeType::ElementNode) {
+    let _ = node.remove_attribute_ns("id", latexml_core::common::xml::XML_NS);
+    let _ = node.remove_attribute("fragid");
+    for mut child in node.get_child_nodes() {
+      strip_ids(&mut child);
+    }
   }
 }
 

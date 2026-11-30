@@ -476,6 +476,16 @@ pub fn sqcup_qed_size(whatsit: &Whatsit) -> (Dimension, Dimension, Dimension) {
   symbol_box_size(whatsit, 0.666669, 0.555557, FontUnit::Em)
 }
 
+/// The properties of a QED symbol a class sets in an `\hbox` (amsthm.sty:306 `\mathqed`, IEEEtran.cls:5533's
+/// `\mbox`, the `\squareforqed` above): in math, the font that `\hbox` gets, the surrounding text font, never the
+/// math italic (issue 1033; Perl's defect, LaTeXML#2894); nothing outside math.
+pub fn hbox_qed_properties() -> SymHashMap<Stored> {
+  match lookup_bool("IN_MATH").then(hbox_font_in_math).flatten() {
+    Some(font) => stored_map!("font" => Stored::Font(font)),
+    None => stored_map!(),
+  }
+}
+
 /// The size in its line of material set out of it: a `\footnotetext`/`\endnotetext` (an
 /// insertion with no mark there) or a `\marginpar` (a float insertion, tex.web §1100) — nothing.
 pub fn out_of_line_size() -> (Dimension, Dimension, Dimension) {
@@ -4282,6 +4292,10 @@ pub fn clear_theorem_within_display() {
 /// no number, so `\newtheorem*{rmk}[thm]{Remark}` takes a number from `thm` (1606.01585: five references one behind).
 /// Read where a theorem is declared ([`define_new_theorem`]). Global.
 pub const THEOREM_UNNUMBERED_STEPS: &str = "lx@theorem@unnumbered@steps";
+/// Set by a package whose `\newtheorem` reads a counter argument led by `\relax` as none: amsthm.sty:94 `\@ynthm` and
+/// :114 `\@xthm` test `\ifx\relax#2\relax`; the kernel's `\@xnthm`, ntheorem's and theorem.sty's err on it. Read where a
+/// theorem is declared ([`define_new_theorem`]). Global.
+pub const THEOREM_RELAX_NAMES_NO_COUNTER: &str = "lx@theorem@relax@names@no@counter";
 
 /// The list a theorem set's theorems are in (`inlist`), which `\\listoftheorems` names: `theorem:<set>`, spaces
 /// dropped and `'`, `?`, `#` spelled out (Perl latex_constructs.pool.ltxml:2893).
@@ -4363,17 +4377,29 @@ pub fn define_new_theorem(
   // (latex.ltx `\@xnthm`: `\@addtoreset{#1}{#3}`, `\csname the#3\endcsname`), so it is read through `\csname` too:
   // digested (Perl `DigestLiteral`), `\newtheorem{x}{X}[todo_counter]` raised "Script _ can only appear in math mode"
   // where pdflatex is silent (1307.7314). Guards `perfect_kernel_batch67s::newtheorem_*`.
-  let otherthmset_str = otherthmset
-    .map(|t| ::latexml_core::gullet::expand_as_csname_text(t).map(|e| e.to_string()))
-    .transpose()?
-    .filter(|s| !s.is_empty());
+  // Under amsthm a counter argument whose unexpanded first token means `\relax` names none
+  // ([`THEOREM_RELAX_NAMES_NO_COUNTER`]; amsthm.sty:94/:114 `\ifx\relax#2\relax`), as thm-kv.sty:395-401's edef passes
+  // AVT.sty:583's `numberwithin=\ifAVT@notes…\relax\else\relax\fi` (2208.14960, 2309.00854, 2409.18804). A macro
+  // expanding to `\relax` is no `\relax` there, and the kernel's `\@xnthm` errs on `\relax` ("No counter '\relax '").
+  // Guard `perfect_kernel_batchregtaild::amsthm_relax_counter_argument_names_no_counter`.
+  let relax_names_none = lookup_bool(THEOREM_RELAX_NAMES_NO_COUNTER);
+  let counter_name = |t: Tokens| -> Result<Option<String>> {
+    if relax_names_none
+      && t
+        .unlist_ref()
+        .first()
+        .is_some_and(|f| x_equals(f, &T_CS!("\\relax")))
+    {
+      return Ok(None);
+    }
+    let name = ::latexml_core::gullet::expand_as_csname_text(t)?;
+    Ok(Some(name.to_string()).filter(|s| !s.is_empty()))
+  };
+  let otherthmset_str = otherthmset.map(counter_name).transpose()?.flatten();
   let has_type = typ.as_ref().is_some_and(|t| !t.is_empty());
   let is_starred = flag.is_some();
 
-  let within_str = within
-    .map(|t| ::latexml_core::gullet::expand_as_csname_text(t).map(|e| e.to_string()))
-    .transpose()?
-    .filter(|s| !s.is_empty());
+  let within_str = within.map(counter_name).transpose()?.flatten();
 
   let counter = otherthmset_str
     .clone()
@@ -8700,7 +8726,13 @@ fn tabbing_bindings() -> Result<()> {
   let_i(&T_CS!("\\@tabbing@>"), &T_CS!("\\>"), None);
   let_i(&T_CS!("\\="), &T_CS!("\\@tabbing@tabset"), None);
   let_i(&T_CS!("\\>"), &T_CS!("\\@tabbing@nexttab"), None);
-  let_i(&T_CS!("\\\\"), &T_CS!("\\@tabbing@newline"), None);
+  // latex.ltx:16470 `\let\\=\@tabcr` (Perl pool:3574 binds `\\` to `\@tabbing@newline` alone): the kernel's
+  // `\@tabcr` (:16465 `\@stopline \@ifstar{\penalty\@M\@xtabcr}\@xtabcr`), a document's copy or `\gdef` of it, ends
+  // our row, its line end nothing and `\@xtabcr` our star-less newline with its `[skip]`: each stand-in reads no more
+  // than the kernel macro it replaces (2311.06609 2509.00495; 2209.14247 preamble only).
+  let_i(&T_CS!("\\@stopline"), &T_CS!("\\@tabbing@stopline"), None);
+  let_i(&T_CS!("\\@xtabcr"), &T_CS!("\\@tabbing@newline"), None);
+  let_i(&T_CS!("\\\\"), &T_CS!("\\@tabcr"), None);
   let_i(&T_CS!("\\kill"), &T_CS!("\\@tabbing@kill"), None);
   let_i(&T_CS!("\\+"), &T_CS!("\\@tabbing@increment"), None);
   let_i(&T_CS!("\\-"), &T_CS!("\\@tabbing@decrement"), None);
@@ -8708,7 +8740,11 @@ fn tabbing_bindings() -> Result<()> {
   // Save accent definitions before rebinding \' and \`
   let_i(&T_CS!("\\@tabbing@'"), &T_CS!("\\'"), None);
   let_i(&T_CS!("\\@tabbing@`"), &T_CS!("\\`"), None);
-  let_i(&T_CS!("\\a"), &T_CS!("\\@tabbing@accent"), None);
+  // latex.ltx's `\tabbing` (:16468-16480) never rebinds `\a`, globally `\@tabacckludge` (:10007): an author's
+  // `\def\a{\alpha}` holds inside it (2311.06609; Perl pool:3581 rebinds it unconditionally).
+  if T_CS!("\\a").defined_as(&T_CS!("\\@tabacckludge")) {
+    let_i(&T_CS!("\\a"), &T_CS!("\\@tabbing@accent"), None);
+  }
   // Rebind \' and \` to tabbing-specific (flush right / hfil)
   let_i(&T_CS!("\\'"), &T_CS!("\\@tabbing@flushright"), None);
   let_i(&T_CS!("\\`"), &T_CS!("\\@tabbing@hfil"), None);

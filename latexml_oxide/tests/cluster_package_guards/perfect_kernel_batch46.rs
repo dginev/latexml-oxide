@@ -65,17 +65,16 @@ pub(crate) fn convert_with_budget(tex: &str, preload: Option<&str>, secs: u32) -
 /// Converts `tex` to HTML with the binary (`--dest t.html`, the full post
 /// stage and XSLT), returning (stderr, html).
 pub(crate) fn convert_html(tex: &str) -> (String, String) {
+  convert_html_with(tex, "--preload=[rawstyles,rawclasses]latexml.sty")
+}
+
+/// [`convert_html`] under `preload` (a `--preload=…` argument).
+pub(crate) fn convert_html_with(tex: &str, preload: &str) -> (String, String) {
   let bin = env!("CARGO_BIN_EXE_latexml_oxide");
   let workdir = tempfile::tempdir().expect("create tempdir");
   std::fs::write(workdir.path().join("t.tex"), tex).expect("write t.tex");
   let output = Command::new(bin)
-    .args([
-      "t.tex",
-      "--dest",
-      "t.html",
-      "--timeout=110",
-      "--preload=[rawstyles,rawclasses]latexml.sty",
-    ])
+    .args(["t.tex", "--dest", "t.html", "--timeout=110", preload])
     .current_dir(workdir.path())
     .output()
     .expect("spawn latexml_oxide");

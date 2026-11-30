@@ -302,13 +302,7 @@ LoadDefinitions!({
     let keyset = do_expand(keyset_tks)?.to_string();
     let key = do_expand(key_tks)?.to_string();
     let choices_str = choices_tks.to_string();
-    // Note: Perl uses Vec<&'static str> for choices. We can't do that easily.
-    // The keyval::define function takes Vec<&'static str>, so we need to leak
-    // the strings to create 'static references. This is intentional -- key definitions
-    // live for the entire program lifetime.
-    let choices: Vec<&'static str> = choices_str.split(',')
-      .map(|s| &*Box::leak(s.trim().to_string().into_boxed_str()))
-      .collect();
+    let choices: Vec<String> = choices_str.split(',').map(|s| s.trim().to_string()).collect();
     let normalize = star.is_some();
     let bin_tks = bin_opt.filter(|t: &Tokens| !t.is_empty());
 

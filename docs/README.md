@@ -21,7 +21,7 @@ The guides behind the root [`README.md`](../README.md), which is the short entry
 | [`USAGE.md`](USAGE.md) | The two binaries, output formats (HTML5, XHTML, XML, EPUB 3), stylesheets, raw package loading and its limits, split runs, your own `.rhai` bindings. |
 | [`ENVIRONMENT.md`](ENVIRONMENT.md) | Every environment variable read or set: values, defaults, effects, audience. Also the rustdoc page `latexml::environment` (a copy in `latexml_oxide/src/`, guarded by `cluster_cli::environment_doc`). |
 | [`INTERMEDIATE_FILES.md`](INTERMEDIATE_FILES.md) | Every file a conversion writes besides its output: caches, scratch files, locks — where each lives and who removes it. Also the rustdoc page `latexml::intermediate_files` (guarded by `cluster_cli::intermediate_files_doc`). |
-| [`BUILDING.md`](BUILDING.md) | Building from source per platform, the format dumps, build profiles, development tips (hooks, test requirements and skips), Cargo features. |
+| [`BUILDING.md`](BUILDING.md) | Building from source per platform, the format dumps, the two toolchains (stable and nightly), build profiles, development tips (hooks, test requirements and skips), Cargo features. |
 | [`SUPPORTED_PACKAGES.md`](SUPPORTED_PACKAGES.md) | Generated: every package and class binding (ported from Perl, beyond Perl, contributed, raw TeX with overrides) and the rule for the rest. |
 | [Rust API (rustdoc)](https://dginev.github.io/latexml-oxide/latexml/) | The crates' API documentation, including the Rhai binding interface and the Perl \| Rust \| Rhai cheat sheet. |
 

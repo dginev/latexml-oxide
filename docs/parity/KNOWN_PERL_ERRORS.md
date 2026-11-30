@@ -22766,6 +22766,27 @@ Fixed in Rust (OXIDIZED_DESIGN_DIVERGENCES #1155): a space-like box with height 
 `\hphantom` has its argument's width alone. Witnesses 1210.5701 (xy's `*[o]{\phantom{s}}`: "Dimension too large"), 2503.14426;
 guards `perfect_kernel_batchregtailc::{phantom_keeps_its_height_among_siblings, xy_circled_phantom_object_converts}`.
 
+## 1328. Perl's mathtools paired delimiters are not robust: `\csname cmd \endcsname` is `\relax`
+
+mathtools.sty:905/:983 defines each `\DeclarePairedDelimiter`, `\DeclarePairedDelimiterX` and
+`\DeclarePairedDelimiterXPP` command with `\DeclareRobustCommand`, so its body is `\cmd␣` and a document may call that
+name; mathtools.sty.ltxml:663-708 defines `\cmd` alone. Minimal trigger:
+
+```tex
+\documentclass{article}
+\usepackage{mathtools}
+\DeclarePairedDelimiter{\squarep}{[}{]}
+\begin{document}
+$\csname squarep \endcsname*{a \middle| b}$ and $\csname squarep \endcsname{c}$
+\end{document}
+```
+
+pdflatex prints "[a|b] and [c]"; Perl (same host): "*a|b and c", the brackets lost and the formula unparsed (the Rust
+port the same, with "Extra \middle"). Fixed in Rust: mathtools_sty.rs defines the three forms robust (`robust => true`:
+the body under `\cmd␣`, `\cmd` its `\protect` wrapper). Witness 2408.12455 (common.sty `\expandafter \csname squarep
+\endcsname #1{#2}`: 24 → 0 Errors); guard `perfect_kernel_batchregtaild::paired_delimiter_is_robust` (repro
+`package-bindings/mathtools_paired_delimiter_is_robust`).
+
 ## 1329. Perl's `pathname_is_contained` counts the base's parent as contained
 
 `Util/Pathname.pm` L179-186 tests the relative path against `^\.\.(?:/|SEP)`, so a bare `..` (the pathname is the
@@ -23322,3 +23343,117 @@ pp. 13^^e2^^80^^9318
 Perl 0.8.8: 0 errors, the text "pp. 13â" followed by the invisible C1 controls U+0080 U+0093 and "18". bibtex writes
 such `.bbl` entries (2605.14761, 2605.21009). Fixed in Rust (OXIDIZED_DESIGN_DIVERGENCES #1176), not patched in Perl
 (DG 2026-11-25). Guard `perfect_kernel_batchsbx419b::caret_utf8_bytes_are_one_character`.
+
+## 1353. Perl sets a boxed QED symbol in math (amsthm and the classes that box theirs) in the math italic
+
+amsthm.sty.ltxml:126-129 `\ltx@qed` emits `<ltx:XMTok role='PUNCT'>∎</ltx:XMTok>` in math with the current math font,
+so it serializes `font="italic"`; amsthm.sty:306 `\mathqed` is `\quad\hbox{\qedsymbol}`, a box in the surrounding
+text font. The classes that box their QED the same (IEEEtran, svjour3, aa, llncs, mn2e bindings) likewise.
+LaTeXML#2894 (issue 1033). Minimal trigger (pdflatex 0 errors, an upright box, the proof's text font):
+
+```latex
+\documentclass{article}
+\usepackage{amsthm}
+\begin{document}
+\begin{proof}Thus \[ a = b. \qedhere \]\end{proof}
+\end{document}
+```
+
+Perl 0.8.8: `<XMTok font="italic" role="PUNCT">∎</XMTok>`. Fixed in Rust (OXIDIZED_DESIGN_DIVERGENCES #1178), not
+patched in Perl (DG 2026-11-25). Guards `perfect_kernel_batch65z::{amsthm,class}_qed_in_math_takes_the_hbox_text_font`.
+
+## 1354. Perl's amsthm takes a `\relax` shared-counter argument as a counter named `\relax`
+
+amsthm.sty:94 `\@ynthm` tests `\ifx\relax#2\relax`, so `\newtheorem{lemma}[\relax]{Lemma}` shares no counter and
+numbers the lemma by its own (:114 `\@xthm` reads the trailing `[within]` the same way). amsthm.sty.ltxml uses the
+kernel's `defineNewTheorem` (latex_constructs.pool.ltxml:2899 `ToString($otherthmset)`), which takes the string `\relax`
+as the counter; its `[within]` is digested (:2901 `DigestLiteral`) to nothing and comes out right. Minimal trigger:
+
+```latex
+\documentclass{article}
+\usepackage{amsthm}
+\newtheorem{lemma}[\relax]{Lemma}
+\begin{document}
+\begin{lemma}Body.\end{lemma}
+\end{document}
+```
+
+pdflatex: 0 `!`, "Lemma 1." Perl 0.8.8 (same host): 1 Error (`\the\relax` undefined), 3 Warnings (`\c@\relax is not a
+register`, "Counter '\relax' was not defined"), and the lemma has no number (its `<tags>` read "Lemma " with an empty refnum, and no `xml:id`). Ours before the fix: 1 Error, 2
+Warnings, and 17 for a `\relax` `[within]`, which thm-kv.sty:395-401's `\declaretheorem[numberwithin=…]` passes
+(AVT.sty:583; 2208.14960, 2309.00854, 2409.18804). Fixed in Rust: under amsthm (`THEOREM_RELAX_NAMES_NO_COUNTER`) an
+argument whose unexpanded first token means `\relax` names no counter; a macro expanding to `\relax` still names one and
+errs, as in pdflatex. Guard `perfect_kernel_batchregtaild::amsthm_relax_counter_argument_names_no_counter`.
+
+## 1355. Perl's tabbing binds `\\` past the kernel's `\@tabcr`, and rebinds a document's `\a`
+
+latex.ltx's `\tabbing` (:16468-16480) makes `\\` the kernel's `\@tabcr` (:16470, `\let\\=\@tabcr`; :16465
+`\@stopline \@ifstar{\penalty\@M\@xtabcr}\@xtabcr`) and never touches `\a`, which :10007 makes `\@tabacckludge`
+globally. `latex_constructs.pool.ltxml:3574` binds `\\` to `\@tabbing@newline` alone, so a document's copy of
+`\@tabcr` (`\let\oldtabcr\@tabcr`) runs the kernel's `\@stopline`, which closes a box tabbing never opened
+(`\@itemfudge`, defined only inside latex.ltx's `\tabbing`, is undefined), and a `\gdef\@tabcr{…}` that numbers the
+lines is never reached; :3581 `Let('\a','\@tabbing@accent')` overrides a document's `\def\a{\alpha}`. Minimal
+triggers (pdflatex 0 errors each; "α=1"):
+
+```latex
+\documentclass{article}
+\makeatletter\let\oldtabcr\@tabcr\makeatother
+\def\a{\alpha}
+\begin{document}
+\begin{tabbing}
+Compute \= $x$\oldtabcr
+$\a = 1$
+\end{tabbing}
+\end{document}
+```
+
+Perl 0.8.8 (same host): 10 errors, the first `undefined:\@itemfudge` (the saved `\@tabcr` alone: 9; the unclosed
+group desyncs `$` for the rest of a paper: 2311.06609, 24 errors), and `$\a = 1$` becomes `\@tabbing@=1` with an
+error, α lost; a `\gdef\@tabcr` line marker is silently dropped. Witnesses 2311.06609, 2509.00495 (the same
+`\oldtabcr`/`\gdef\@tabcr` preamble; 2209.14247 has it in the preamble only, its output unchanged). Fixed in Rust, not
+patched in Perl (DG 2026-11-25): `tabbing_bindings` lets `\\` be `\@tabcr` with `\@stopline` nothing and `\@xtabcr` our
+`\@tabbing@newline` inside the tabbing group, each reading no more than the kernel macro it replaces (`\@xtabcr` no
+star, so `\\**` keeps its second `*` and `\\ *x` loses its one, as in LaTeX), and rebinds `\a` only while its meaning is the kernel's
+`\@tabacckludge`. Guards `perfect_kernel_batchtabbinga::{tabbing_line_end_is_the_kernels_tabcr,
+tabbing_keeps_an_authors_a}`.
+
+## 1357. Perl's listings binding cannot keep a string style open across a line break
+
+A `listings` string styled with `stringstyle=\color{…}` that runs across a line break closes its `ltx:text` twice:
+listings.sty.ltxml:1508-1517 (`\@listingGroup`) opens an `ltx:text` for the string's style that may not stay open across lines.
+Minimal trigger (pdflatex 0 `!`):
+
+```latex
+\documentclass{article}
+\usepackage{listings,xcolor}
+\lstset{stringstyle=\color{blue}}
+\begin{document}
+\begin{lstlisting}[language=HTML]
+<img src="a/
+b" alt="O">
+\end{lstlisting}
+\end{document}
+```
+
+Perl 0.8.8 (same host, 2026-11-28): 1 Error, `Error:malformed:ltx:text Attempt to close </ltx:text>, which isn't open`; ours the
+same. Witness 2312.11805 (via its own listings-rust.sty, whose `style=boxed` sets a string style). Not fixed; row R AR5IVOPEN.
+
+## 1358. Perl's natbib repeats a textual citation's post-note on every key
+
+`\citet[p.~5]{a,b}` prints the post-note once, after the last key, in natbib.sty; natbib.sty.ltxml's textual citation attaches it to
+every key. Minimal trigger:
+
+```latex
+\documentclass{article}
+\usepackage{natbib}
+\begin{document}
+\citet[p.~5]{smith01,roe99}.
+\begin{thebibliography}{2}
+\bibitem[Smith et~al.(2001)]{smith01} A. Smith, B. Jones and C. Lee. Title. 2001.
+\bibitem[Roe(1999)]{roe99} R. Roe. Title. 1999.
+\end{thebibliography}
+\end{document}
+```
+
+pdflatex (two runs): "Smith et al. (2001); Roe (1999, p. 5)." Perl 0.8.8 + latexmlpost (same host, 2026-11-28): "Smith et al.
+(2001, p. 5); Roe (1999, p. 5)"; ours the same. Not fixed; row R NATBIBPOSTNOTE.

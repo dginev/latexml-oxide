@@ -1,4 +1,7 @@
-use crate::prelude::*;
+use crate::{
+  engine::latex_constructs::{after_float, before_xfloat},
+  prelude::*,
+};
 
 #[rustfmt::skip]
 LoadDefinitions!({
@@ -6,14 +9,36 @@ LoadDefinitions!({
   // First draft stub; ignore sidecaption-ness and just make a regular table/figure
   RequirePackage!("ifthen");
 
-  DefMacro!("\\SCtable[][]", "\\table[#2]");
-  DefMacro!("\\endSCtable", "\\endtable");
-  DefMacro!("\\csname SCtable*\\endcsname[][]", "\\csname table*\\endcsname[#2]");
-  DefMacro!("\\csname endSCtable*\\endcsname", "\\csname endtable*\\endcsname");
-  DefMacro!("\\SCfigure[][]", "\\figure[#2]");
-  DefMacro!("\\endSCfigure", "\\endfigure");
-  DefMacro!("\\csname SCfigure*\\endcsname[][]", "\\csname figure*\\endcsname[#2]");
-  DefMacro!("\\csname endSCfigure*\\endcsname", "\\csname endfigure*\\endcsname");
+  // sidecap.sty:177-183, :217-248: the kernel's float, never a class's `\figure`; `[<relwidth>]` stored, never typeset
+  // (2006.04669, 1510.03282, 1511.05217, 2202.13838; OD #1156; `batchregtaild::sidecap_float_is_the_kernel_float`).
+  DefEnvironment!("{SCfigure} OptionalUndigested []",
+    "^^<ltx:figure xml:id='#id' inlist='#inlist' ?#2(placement='#2')>#tags#body</ltx:figure>",
+    properties => { stored_map!("layout" => "vertical") },
+    tex_group => { TexGroup::Box },
+    before_digest => { before_xfloat("figure", false)?; },
+    after_digest => sub[whatsit] { after_float(whatsit); },
+    mode => "internal_vertical");
+  DefEnvironment!("{SCfigure*} OptionalUndigested []",
+    "^^<ltx:figure xml:id='#id' inlist='#inlist' ?#2(placement='#2')>#tags#body</ltx:figure>",
+    properties => { stored_map!("layout" => "vertical") },
+    tex_group => { TexGroup::Box },
+    before_digest => { before_xfloat("figure", true)?; },
+    after_digest => sub[whatsit] { after_float(whatsit); },
+    mode => "internal_vertical");
+  DefEnvironment!("{SCtable} OptionalUndigested []",
+    "^^<ltx:table xml:id='#id' inlist='#inlist' ?#2(placement='#2')>#tags#body</ltx:table>",
+    properties => { stored_map!("layout" => "vertical") },
+    tex_group => { TexGroup::Box },
+    before_digest => { before_xfloat("table", false)?; },
+    after_digest => sub[whatsit] { after_float(whatsit); },
+    mode => "internal_vertical");
+  DefEnvironment!("{SCtable*} OptionalUndigested []",
+    "^^<ltx:table xml:id='#id' inlist='#inlist' ?#2(placement='#2')>#tags#body</ltx:table>",
+    properties => { stored_map!("layout" => "vertical") },
+    tex_group => { TexGroup::Box },
+    before_digest => { before_xfloat("table", true)?; },
+    after_digest => sub[whatsit] { after_float(whatsit); },
+    mode => "internal_vertical");
 
   // \sidecaptionvpos{<float type>}{<t|c|b>} — real sidecap.sty:
   // `\newcommand*\sidecaptionvpos[2]` — configures the vertical alignment of a
@@ -23,6 +48,9 @@ LoadDefinitions!({
   DefMacro!("\\sidecaptionvpos{}{}", "");
 
   DefEnvironment!("{wide}", "#body");
+
+  // sidecap.sty:41 the caption's default relative width, `\SC@xfloat`'s first optional (:218-228).
+  RawTeX!(r"\newcommand*\sidecaptionrelwidth{1.0}");
 
   // sidecap.sty:39-40 `\sidecaptionsep`, the gap between a float and its side caption (`\marginparsep`; 1302.0875).
   RawTeX!(r"\newcommand*\sidecaptionsep{}\edef\sidecaptionsep{\the\marginparsep}");

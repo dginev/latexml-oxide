@@ -357,6 +357,41 @@ mod tests {
     );
   }
 
+  /// Content MathML's share ids on a formula with no ancestor xml:id (a chained relation shares its middle operand,
+  /// `cmml_shared`) count per document, as Perl's `generateNodeID` probes the document's idcache (Post.pm:1475): the
+  /// same document converted twice on one thread (a persistent worker) gets the same ids, `sh1` to `sh3`, which the
+  /// kept XMath carries (`--keepXMath`).
+  #[test]
+  fn content_share_ids_restart_per_document() {
+    let convert = || {
+      let doc = PostDocument::new_from_string(
+        "<document xmlns='http://dlmf.nist.gov/LaTeXML'><para><p><Math mode='inline' tex='a&lt;b&lt;c&lt;d'>\
+           <XMath><XMApp><XMTok meaning='multirelation'/>\
+             <XMTok role='ID'>a</XMTok><XMTok meaning='less-than' role='RELOP'>&lt;</XMTok>\
+             <XMTok role='ID'>b</XMTok><XMTok meaning='less-than' role='RELOP'>&lt;</XMTok>\
+             <XMTok role='ID'>c</XMTok><XMTok meaning='less-than' role='RELOP'>&lt;</XMTok>\
+             <XMTok role='ID'>d</XMTok>\
+           </XMApp></XMath></Math></p></para></document>",
+        PostDocumentOptions::default(),
+      )
+      .unwrap();
+      let mut processors: Vec<Box<dyn Processor>> = vec![Box::new(
+        mathml::MathML::new_content().with_keep_xmath(true),
+      )];
+      let docs = Post::new()
+        .process_chain(vec![doc], &mut processors)
+        .expect("content MathML");
+      docs[0].to_xml_string()
+    };
+    let first = convert();
+    assert!(
+      first.contains("xml:id=\"sh1\"") && first.contains("xml:id=\"sh3\""),
+      "{first}"
+    );
+    assert!(!first.contains("\"sh4\""), "{first}");
+    assert_eq!(convert(), first);
+  }
+
   #[test]
   fn test_scan_pipeline() {
     let mut post = Post::new();

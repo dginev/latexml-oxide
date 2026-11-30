@@ -426,6 +426,7 @@ mod perfect_kernel_batchabsname;
 mod perfect_kernel_batchacmteaser;
 mod perfect_kernel_batchalgo397;
 mod perfect_kernel_batchamsppt;
+mod perfect_kernel_batchamspptmat;
 /// ARYDSHLN: arydshln's dashed rules are each border side's, drawn dashed in the HTML (upstream PR 2889); OD #1025.
 mod perfect_kernel_batcharydshln;
 mod perfect_kernel_batchaut1;
@@ -537,6 +538,8 @@ mod perfect_kernel_batchga1;
 mod perfect_kernel_batchga2;
 mod perfect_kernel_batchga5;
 mod perfect_kernel_batchgl1;
+/// GLSPOSTDOT: a glossary's descriptions end with its `\glspostdescription` (the period); OD #1180.
+mod perfect_kernel_batchglspostdot;
 /// HALIGNINT: a picture's text sets `\halign` as TeX does; `align=` lines and pgf matrices stay SVG; OD #1167.
 mod perfect_kernel_batchhalignint;
 /// HG1: the guards DEL1 left hollow asserting again — rows of one table, the wrong ones `_red.tex` catalog repros.
@@ -547,6 +550,8 @@ mod perfect_kernel_batchhyperprov;
 mod perfect_kernel_batchi736;
 mod perfect_kernel_batchi802;
 mod perfect_kernel_batchicmlsym;
+/// IEEEAPPX: a `{` after IEEEtran's argument-less `\appendix` opens a plain group, not an argument; OD #793.
+mod perfect_kernel_batchieeeappx;
 /// IEEEROUTE: IEEEtran's block notes routed by kind (`\thanks` "<names> is/are with …"); OD #1072.
 mod perfect_kernel_batchieeeroute;
 mod perfect_kernel_batchimg1;
@@ -837,6 +842,9 @@ mod perfect_kernel_batchregtailb;
 /// REGTAILC: a document only PDF output reads (`\begin{document}` in an open `\ifCLASSINFOpdf`/`\ifpdf` branch) is a
 /// pdflatex one; a phantom among siblings keeps its height.
 mod perfect_kernel_batchregtailc;
+/// REGTAILD: under amsthm a `\relax` counter argument names no counter; sidecap's floats are the kernel's figure and
+/// table; mathtools' paired delimiters are robust.
+mod perfect_kernel_batchregtaild;
 /// RELWF0: a conversion with no TeX tree, as a release artifact runs there (tools/artifact_check.sh `notex`); the RED
 /// row NOTEX-L3BACKEND.
 mod perfect_kernel_batchrelwf0;
@@ -876,8 +884,12 @@ mod perfect_kernel_batchst3;
 /// STRMWARN: a streamed conversion warns once per failing formula, as the eager one does (OD #1132).
 mod perfect_kernel_batchstrmwarn;
 mod perfect_kernel_batchta1;
+/// TABBINGA: inside `tabbing`, `\\` is the kernel's `\@tabcr` with our row end, and `\a` is rebound only while it is
+/// the kernel's (KPE #1355).
+mod perfect_kernel_batchtabbinga;
 /// TEAMAUTH: a team the author line enumerates is an author (DG 2026-11-27, OD #459).
 mod perfect_kernel_batchteamauth;
+mod perfect_kernel_batchtheapa;
 mod perfect_kernel_batchthmedpsres;
 mod perfect_kernel_batchtitlefig;
 /// TITLESEC: a titlesec format applies only while titlesec holds the command; a later `\@startsection` definition or

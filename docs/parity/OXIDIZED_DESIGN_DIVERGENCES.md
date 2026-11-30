@@ -1318,6 +1318,19 @@ branch in Perl, faithfully ported in `document.rs::append_tree`. Perl simply nev
 chains its parser to it. Accepting fragments therefore inserts more of the author's
 content correctly and can never emit *fewer* errors than Perl.
 
+**Where it goes, and an undeclared prefix (#1034).** Two chunks Perl's analog dies on are handled here. Inserted
+right after text, `appendTree` on `getNode` (a Text node) dies with `Can't locate object method "addNewChild" via
+package "XML::LibXML::Text"`. `Document::insert_nodes` inserts at the element instead, as `appendTree` on
+`getElement` (Document.pm:98, a text node's parent) does, with no model check: no auto-open or auto-close, no
+"isn't allowed" Error, so at an element point the output is unchanged. It closes the open text node first, so text
+the source puts after the chunk follows it; on `getElement` Perl leaves the text node open and appends that text
+before the chunk. A chunk using an undeclared prefix (`<ltx:emph>`) makes Perl's parser die with `Namespace prefix
+ltx on emph is not defined`; libxml2 calls it only a namespace error, so `parse_chunk` checks every element and
+attribute name itself and refuses the chunk with one `Error:malformed:insertXML` (or `:ParseXML`), inserting
+nothing. `open_element_internal` refuses a text-node point with `Error:malformed` where libxml would free the new
+element. Guards `30_script_bindings::{insert_xml_at_a_text_point_keeps_the_chunk,
+insert_xml_at_an_element_point_inserts_in_place, insert_xml_refuses_an_undeclared_prefix}`.
+
 ### 67. → OXIDIZED_DESIGN_MATH #22 (A fence split by TeX's null delimiter is re-balanced before it is given up on)
 
 ### 68. → KNOWN_PERL_ERRORS #58 (Trimming a listing's trailing empty lines re-closes what the trim cut open)
@@ -9639,7 +9652,7 @@ packages; SYNC 62u).
 own copy in `.` never stands for the tree's. Every loader passes over a dump this process's tree does not have the same
 files for (`dump_paths::dump_matches_tree`); when none matches, `latexml::format_dumps` builds the format once, in
 process and from a directory with no TeX files as fmtutil does, into a per-user cache (`$LATEXML_FORMAT_CACHE`, else
-`~/.cache/latexml-oxide/formats/<version>-<executable>-<tree>/`, under a file lock, owner-checked), keeps it only if
+`~/.cache/latexml-oxide/formats/<version>-<executable digest>-<tree>/`, under a file lock, owner-checked), keeps it only if
 the build logged no error (as `tools/make_formats.sh` requires), and loads it; a dump on disk the configuration names
 is used before the cache's. If the build fails, the base branch, Perl's branch for a missing dump; two failed builds of
 a format in a row mark it failed for a day (`.attempts.<kind>`, `.failed.<kind>`). A conversion whose format loaded
@@ -9649,7 +9662,50 @@ given for either format's failure, whichever the document loads). A release bina
 only a tree byte-identical (in those files) to the one they were built in; any other tree builds its format on the
 first conversion (~11 s release). Witnesses 2607.28725, 2609.40175.
 
-**Guard**: `dump_gate_init::a_dump_built_from_another_tree_is_not_used`.
+**The cache's key and pruning** (issue 1023). `<executable>` is the first 16 hex digits of the executable's SHA-256 (on
+Linux read through `/proc/self/exe`, so a binary replaced under its running process still names itself). The key was
+its size and modification time: a copy of the binary (fresh mtime) built its formats again, and two builds of one size
+under an mtime-normalising packager (Nix's 1970 mtimes, `SOURCE_DATE_EPOCH`) shared a key, one loading the other's dump
+(equal-size builds are common: 4 KiB section alignment). The digest is remembered in `<base>/.binaries/`, private like
+the cache, by the file's identity (Unix: device, inode, size, mtime, ctime; elsewhere path, size, mtime, creation
+time), so each file is read once (~40 ms for the 75 MB release binary) and then costs a stat and a 64-byte read. An
+executable this user cannot read (installed 0711) is keyed by `m<size>.<mtime>` in hex, the old key under a name no
+digest prefix takes; it brings back issue 1023's collision for such installs, two equal-size builds under an
+mtime-normalising packager sharing a key (row FMTCACHEKEY-RESIDUAL). No build-id fast path: Windows MSVC release builds carry none (`debug = false`, `strip`), and one
+mechanism serves every OS. Off Unix the memo's identity is path, size, mtime and creation time: NTFS file-system
+tunnelling (a file replaced under the same name within 15 s keeps its creation time) together with an mtime-normalising
+packager could hand a new build an old build's digest (also row FMTCACHEKEY-RESIDUAL). Each use stamps the directory's
+`.last_used` (at most once a day, under a shared lock on its `.lock`; a `--server` at every conversion), and a process
+holds a shared lock on its `.inuse` for its whole life (it reads its dumps again for each conversion), taken before
+it finds its dumps and checked to be still the directory's file (a pruner may rename the directory between the open
+and the lock). Every lock and stamp file (`.lock`, `.inuse`, `.last_used`, `.binaries/.prune.lock`, `.last_prune`) is
+opened following no link and waiting on no FIFO (`O_NOFOLLOW | O_NONBLOCK`), never truncated, and must be a regular
+file: a conversion goes on without one it cannot open (a build reports it cannot lock), and a pruner counts one it
+cannot open as held. Once a day
+(`.binaries/.last_prune`, one sweep at a time under `.binaries/.prune.lock`: nothing is opened directly in the base,
+which the umask often leaves group-writable, where a planted link would be followed) a process removes the directories
+of other builds or trees, this user's own only, unused for 30 days — never its own, never the three last used, never
+one whose `.lock` or `.inuse` another process holds (the pruner takes both exclusively without waiting and re-reads the
+use under them), a directory with no stamp (a new one, or a version before the stamp) counting from the later of its
+mtime and its dumps' last read (atime; on a `noatime` mount the atime never advances, so there it is the mtime alone);
+by renaming it to `.trash-<removal time>-<pid>-<name>` and then deleting it
+(trash a killed pruner left goes an hour after its removal time; the trash's contents are checked again before the
+delete, so a file put in the directory since the sweep looked stays, and the trash with it). A directory is the cache's only if its name parses as
+a key (the new one, the `m` one, or the old `<size>-<mtime>` one) AND it holds nothing but files the cache writes
+(`.lock`, `.last_used`, `.inuse`, `<kind>.<year>.dump.txt`, `.<dump>.<pid>.partial`, `.attempts.<kind>`,
+`.failed.<kind>`, `.failed`), as `$LATEXML_FORMAT_CACHE` may name a directory holding the user's own files; the trash
+is held to the same rule. Digests unread for 30 days go too (only digest names: the sweep's lock and stamp stay). The
+base is one user's: in a base several users share (a sticky `$LATEXML_FORMAT_CACHE` owned by root) `.binaries/` is the
+first user's, so the others hash the executable at every run (~40 ms) and never prune — their caches still work. Perl has no format cache (dumps ship with the install), so
+there is no Perl counterpart.
+
+**Guard**: `dump_gate_init::a_dump_built_from_another_tree_is_not_used` (a real build leaves only the files above);
+`format_dumps::tests::{a_copied_binary_keeps_its_cache_key, builds_of_one_size_and_time_have_their_own_cache_keys,
+an_unreadable_executable_keeps_a_cache_key, latexml_format_cache_places_the_cache, only_cache_keys_name_cache_directories,
+caches_unused_for_a_month_are_pruned, only_the_caches_own_directories_are_pruned, a_locked_cache_is_not_pruned,
+a_cache_in_use_is_not_pruned, a_cache_whose_use_cannot_be_read_is_not_pruned, an_unstamped_cache_read_lately_is_not_pruned, the_cache_is_pruned_once_a_day,
+links_in_the_base_are_not_followed, fifos_and_links_in_the_cache_directory_are_not_opened,
+a_file_put_in_a_cache_being_pruned_stays}`.
 
 **The dump apply's skip lists: a sanctioned exception to CLAUDE.md rule 2 (DG 2026-11-14, OD ruling 12).** Rule 2 says
 every dump record is applied (Perl `Core/Dumper.pm` L59-67). `dump_reader.rs` `load_value` still skips three lists of `V`
@@ -15189,7 +15245,11 @@ where pdflatex prints nothing of it and a `\ref` to a label in it prints "A" —
 after `\appendix` numbers its appendices from "A" with their letters, as the class (pdflatex "APPENDIX", "APPENDIX A",
 "APPENDIX B"). Authored content first: the destroyed argument is the author's text. Repro
 sectioning-frontmatter/ieeetran_appendix_with_a_title_is_one_appendix; guard
-`perfect_kernel_batch78d::ieeetran_appendix_with_a_title_is_one_appendix` (KNOWN_PERL_ERRORS #1022).
+`perfect_kernel_batch78d::ieeetran_appendix_with_a_title_is_one_appendix` (KNOWN_PERL_ERRORS #1022). The look-ahead
+reads no group as an argument: it `\let`s a `{` away and, unless `}` follows (an empty group, skipped), puts a `\bgroup`
+back after the "Appendix" heading, so a non-empty group stays the plain group IEEEtran.cls:5719 leaves it — an unclosed
+`\appendix{` (2501.11844) keeps the appendix and its subsections, a `\verb` in a closed group reads. Guard
+`perfect_kernel_batchieeeappx::ieeetran_appendix_brace_opens_a_plain_group`.
 ### 800. → Bindings beyond Perl's tree: webofc.cls (`webofc_cls.rs`)
 
 ### 801. → Bindings beyond Perl's tree: jinstpub.sty (`jinstpub_sty.rs`)
@@ -25252,6 +25312,26 @@ with a height at `\footnotesize`, and going by it set a `\parbox` paragraph on o
 `cluster_schema::empty_node_foreign_object_is_sized` (quantikz's `{\phantom{H}}`), `box_primitives::tikz_align_line_padding`
 (c2/c3, pdflatex's +1.5pt), `86_tikz` `ac-drive-components.xml` (circuitikz's `\vphantom{+}-` label).
 
+### 1156. sidecap's `SCfigure`/`SCtable` are the kernel's figure and table floats, not the `\figure` in force (REGTAILD)
+
+**Perl behavior**: sidecap.sty.ltxml maps `\SCfigure[][]` to `\figure[#2]` (and `SCtable`, the starred forms, alike).
+Perl's `{figure}`/`{table}` are locked (latex_constructs.pool.ltxml:3409-3437), so a class's `\def\figure` never takes
+effect and the call stays the kernel's float.
+**pdflatex**: sidecap.sty:177-182 `\SC@float[<vpos>]{figure}` (`\SC@dblfloat` for the starred) builds the float with
+`\@float{figure}[<placement>]` (:225, `\SC@zfloat`) and never calls `\figure`; the first optional is the caption's
+relative width, the second the placement.
+**Rust behavior**: the kernel's `{figure}`/`{table}` are not locked against a raw class, so `\figure[#2]` ran the
+class's own: solarphysics.cls:1714-1726 boxes the body (`\setbox\figtabbox\vbox\bgroup`), "<ltx:caption> isn't allowed
+in <ltx:block>" and an `ltx:float` with the figure inside a block. sidecap_sty.rs defines the four environments as the
+kernel's floats (`before_xfloat`, `after_float`, the `^^` float-up template), the second optional the placement. The
+first is read undigested, as :228 stores it in `\SC@fraction` and the HTML has no side caption to size, and :41's
+default `\sidecaptionrelwidth` (1.0) is defined: `[\sidecaptionrelwidth][b]` is clean, as in pdflatex.
+
+**Witnesses** 2006.04669 (solarphysics, 3 → 0 Errors), 1510.03282 (6 → 0), 1511.05217 (6 → 0), 2202.13838 (24 → 0,
+9 `ltx:float` → 8 `ltx:figure` + 1 `ltx:table`); 1302.0875, 2408.08435 unchanged. **Guard**
+`perfect_kernel_batchregtaild::sidecap_float_is_the_kernel_float` (repro
+`package-bindings/sidecap_float_over_a_class_figure`).
+
 ### 1157. An image keeps its path inside `--sitedirectory`; image names come from Perl's document cache, persisted as `LaTeXML-oxide.cache` (issue 995)
 
 **Perl.** `Post/Graphics.pm` L292-300 keeps an image's source-relative path when, taken from the destination
@@ -25868,3 +25948,133 @@ in a `doi` that TeX never reads raised `Error:latex` (2606.13031; pdflatex + bib
 from "an Error wherever TeX or Perl errs": neither does here.
 **Guard** `06_cluster_bibliography::bib_control_characters_in_identifiers_are_dropped` (fixture
 `tests/cluster_regressions/bib_ctl_identifiers.{tex,bib}`: U+0002, U+0096 in a doi and a url, U+000C, U+007F in a doi and a url).
+
+### 1178. A QED symbol in math is set in the text font, as amsthm's `\hbox` sets it (issue 1033)
+
+**Rule**: a QED symbol its package or class sets in a box, met in math, takes the font that `\hbox` gets: the
+surrounding text font (`savedfont`, the text font the math began in) with the current colour and size, as
+`stomach::set_mode` restores it on leaving math (Stomach.pm:531-536); none in a proof, italic in a theorem's body.
+The bindings: amsthm's `\ltx@qed` (our `\qed`, `\qedhere`'s, `\openbox`, `\displaymath@qed`), IEEEtran's
+`\IEEEQEDclosed` (`\IEEEQED`, `\IEEEQEDhere`) and the binding's `\qed` fallback (IEEEtran.cls defines no `\qed`), and the `\squareforqed` of svjour3/svmult
+(`\qed`), aa, llncs and mn2e. The token stays the formula's trailing `<XMTok role="PUNCT">∎</XMTok>`, without the math
+`font="italic"`; the text QED is unchanged. One helper, `stomach::hbox_font_in_math` (also `set_mode`'s), read through
+`latex_constructs::hbox_qed_properties`. amsppt's `\qed` is a math `\square` (amsppt.sty:650-651) and elsart's
+`$\Box$`: math symbols, left in the math font.
+**Perl behavior**: the XMTok takes the math font, `font="italic"` (amsthm.sty.ltxml:126-129; KNOWN_PERL_ERRORS #1353).
+**Why**: amsthm.sty:306 `\mathqed` is `\quad\hbox{\qedsymbol}` (:273-274, :311 the same), IEEEtran.cls:5533
+`\mbox{\rule…}`, svjour3.cls:959 / aa.cls v6.1 :905 / llncs.cls:400 / mn2e.cls:410 `\hbox{\rlap{$\sqcap$}$\sqcup$}`:
+the symbol is text, never math italic. An author's redefined `\qedsymbol` is still not read (Perl the same; catalog
+repro `package-bindings/amsthm_redefined_qedsymbol_is_ignored_red.tex`).
+**Repro** `tools/perfect_kernel/repros/package-bindings/{amsthm,class}_qed_in_math_takes_the_hbox_text_font*.tex`.
+**Guards** `perfect_kernel_batch65z::{amsthm_qed_in_math_takes_the_hbox_text_font,
+class_qed_in_math_takes_the_hbox_text_font, amsthm_internals_and_display_qed}`; the golden
+`tests/theorem/amstheorem.xml` (Perl's `t/theorem/amstheorem.xml` keeps `font="italic"`).
+
+### 1179. An AMS-TeX document read as LaTeX loads the LaTeX pool before the AmSTeX pool (Perl: no LaTeX pool)
+
+**Rule**: when the converter reads a document as LaTeX (`converter.rs` `compile_route`: amsppt's `\documentstyle`
+counts) and the LaTeX pool is not yet loaded, the AmSTeX pool loads it first (`latexml_engine/src/amstex.rs`, the
+pool's start). A plain AMS-TeX document (`\input amstex`, no `\documentstyle`) loads none.
+**Perl behavior**: `\documentstyle{amsppt}` loads the AmSTeX pool alone (TeX.pool.ltxml:60-65), which loads amsmath and
+amsfonts (AmSTeX.pool.ltxml:217-222) and never LaTeX.
+**TeX source**: TL amstex.ini is plain.tex + amstex.tex; amstex.tex:512-552's `\matrix … \endmatrix`, `\pmatrix`,
+`\cases` are the document's, never latex.ltx:15632-15638's `\matrix{…}`.
+**Why**: on the LaTeX route the pool loads anyway (the amsfonts binding's `\DeclareSymbolFont`); loaded after amsmath,
+the latex dump (applied unconditionally) replaced the matrix family, and `load_latex_pool`'s `\let` (`latex_kernel.rs`
+~:149) replaced AMS-TeX's `\documentstyle` (math0312174 without
+`--preload`: 27 Errors, 1 of 86 cells; 9 Errors, 86 cells after, the count with `--preload=ar5iv.sty`, whose LaTeX pool
+precedes `\input amstex` and whose output is unchanged). Reading amsppt plain instead raised Errors 192 → 319 (the
+`compile_route` comment). Witness 1409.5819 (a plain AMS-TeX document: unchanged).
+**Repro** `tools/perfect_kernel/repros/amstex/amsppt_matrix_without_preload.tex`.
+**Guard** `perfect_kernel_batchamspptmat::amsppt_matrix_without_preload`.
+
+### 1180. A glossary's descriptions end with its `\glspostdescription` (GLSPOSTDOT)
+
+**Rule**: `\lx@printglossary` (`glossaries_sty.rs`) digests `\glspostdescription` (glossaries.sty:305-309: a period
+unless `\ifglsnopostdot`) in a group, under the call's own `nopostdot` key (`\setkeys{printgloss}`, :7587) and, when
+the call gives `style=`, that style (:7554). It is skipped when the style's `\glossentry` reaches no
+`\glspostdescription`, in its body or in a macro it calls, three levels down: `\glslistdesc`
+(glossaries-extra-stylemods.sty:110), `\glslongextraDescFmt` (glossary-longextra.sty:50) and `tree*`'s
+`\__glossaries_tree_gloss_desc:n` (glossary-tree.sty:619-621) reach it; `long3col` (glossary-long.sty:102-105,
+1410.5211), `long4col`, `altlong4col`, `super3col`, `listdotted` and glosmathtools.sty:228 do not. A `style=` that errs
+while applied (an undefined style; 1409.6985's `\glossarystyle`, gone from glossaries.sty) raises its Errors as
+pdflatex does, and the list stays in the current style, whose `\glossentry` then decides the period, as
+pdflatex prints it; Warnings do not decide. A non-empty
+result is carried in the `ltx:glossary` as a `<ltx:glossarydefinition class="ltx_glossary_postdescription">` holding
+a `postdescription` phrase: an `ltx:text` forced to the list's font, which the descriptions, digested where defined,
+do not carry (1806.05026's backmatter list is small sans), around an `ltx:text` forced to it again, which so holds the
+renewal's own font relative to the list's (`\textbf{!}`). MakeIndex (`make_index.rs`) appends the inner text to every
+description (an empty one too, as pdflatex: "yak ."), as a wrapper when it has a font and as its children
+otherwise, copied without ids (Perl clones a glossary's phrases with `cloneNode($_, 'glo')`); it removes the carrier
+and skips its key-less `GLOSSARY:` entry. `\nopostdesc` (:1512-1518, appended by every `\longnewglossaryentry`, :2957)
+and glossaries-extra's `\glsxtrnopostpunc` (glossaries-extra.sty:6455) class the description phrase they sit in
+`ltx_glossary_nopostdesc`, and that entry gains none. glossaries-extra's default `nopostdot` (:57) and
+`postdot`/`postpunc` (:538-579) act through the same macro. nomencl's lists are untouched.
+**Perl behavior**: `glossaries.sty.ltxml:107-123` and `MakeIndex.pm:479-481` never print it: every description lacks
+its period.
+**Why**: pdflatex + makeglossaries prints "cat a small animal." (ar5iv #419; witnesses 2311.07621, 1401.6718,
+2110.15643, 2307.12187, 2510.21368; unchanged 2005.10027, 2107.03059, 2506.23665 with `nopostdot`, 2510.09447 renewed
+empty). Residuals: glossaries-extra's per-category `\glsxtrpostdesc<category>` hooks (glossaries-extra.sty:10770-10786)
+are not read; the `inline` style, whose one period ends the run-in list (`\glspostinline`, glossary-inline.sty:109),
+is listed entry by entry with none; an invalid `nopostdot=maybe` raises nothing where xkeyval errs, as this binding's
+`\define@choicekey` (like Perl's, KeyVal.pm:136-166) runs no error for a value outside its choices.
+**Repro** `tools/perfect_kernel/repros/index-bib/glossary_post_description_period.tex`,
+`glossary_post_description_helper_styles.tex`.
+**Guard** `perfect_kernel_batchglspostdot::glossary_descriptions_end_with_the_post_description` (20 rows); repinned
+`glossary_refs_post::{glossaries_fields_keep_their_markup, glossary_sort_key_is_its_string}`,
+`perfect_kernel_batch59::glossary_title_and_nomentbl_columns_are_kept`, `stream_a_recall::{glsaddall_lists_every_entry,
+preamble_glsadd_opens_no_paragraph, gls_in_math_typesets_the_term_alone}`, `tests/structure/glossary.xml`.
+
+### 1182. theapa.sty's citation forms are bound onto natbib; a `\BCAY{full}{short}{year}` label is natbib's `\citeauthoryear` (THEAPA)
+
+**Rule**: the contributed binding `latexml_contrib/src/theapa_sty.rs` defines theapa v3.0's citation forms over
+natbib's private copies, as apacite's are (the shared `apacite_sty::angled_delegate`): `\cite`/`\fullcite`/`\shortcite`
+`<pre>[post]{keys}` parenthetical, `\citeR` and its two without parentheses (`\citealp`), `\citeA` and its two textual,
+`\citeS` and its two possessive (each key its `\citeauthor`, "'s", its `\citeyearpar`), `\citeauthor` and its two,
+`\citeyear` the year in parentheses (`\citeyearpar`), `\citeyearR` without. The textual and year forms separate their
+keys with ", " (theapa.sty:258 `\BBCP,\ `, :346, :377, :407 `{,\ }`), the parenthetical ones with `\BBC` "; " (:154,
+:207): natbib's separator, set to "," in a group around the former (`\lx@theapa@commas`). The punctuation and label strings
+(theapa.sty:41-93, `\Bem` the declaration `\itshape`) and the skips (:430-437) are the package's own TeX. Under the
+binding (`NATBIB_BCAY_LABEL`, as njdnatbib sets `NATBIB_SUPER_POSTNOTE_INSIDE`) natbib's `\lx@NAT@parselabel` reads a
+label opening with `\BCAY` as the three-argument `\citeauthoryear` (full authors, authors, year), the label theapa.bst
+writes. An apacite document's pre-2012 `.bbl`, which writes the same label, keeps Perl's bare-label reading, no year
+(`perfect_kernel_batch56::apacite_old_bbl_keeps_its_declared_italics`).
+**Perl behavior**: no theapa binding, and the paper's copy unread (no `--includestyles`): `\cite<see e.g.,>{a,b}`
+reads `<` as the key (3 `Error:unexpected:_` in 2201.03916), the other forms are undefined. Ours raw-loaded the copy,
+refused its `\DeclareRobustCommand{\cite}` under the locked `\cite` (#88) with the same 3 Errors, typeset the other
+forms from theapa's `\b@key` cache, "? (?)", and digested a `\BCAY` label after a `\cite` into `\BCA`, defined only
+inside `\@@cite` (`Error:undefined:\BCA`: 1109.6618, 1111.0053, 1405.3608, 2111.08066, 2304.01300; the long-tail row
+THEAPABCA, retired). natbib.sty.ltxml:540-561 knows only
+`\citeauthoryear`, `\astroncite` and `\citename` labels.
+**Why**: theapa.sty:107-109 caches `\BCAY{full}{short}{year}` as the entry's names and `\@year@\BCAY#1#2#3{#3}` its
+year — the triple natbib's `\citeauthoryear{full}{short}{year}` carries. At a first citation theapa prints the full
+authors (`flag@key`), here the short ones, as under the apacite binding; a textual form's `\BBAB` "and" is the label's
+`\BBAA` "&" (the label is digested once, in the bibliography, as under apacite). Consecutive keys whose printed authors
+are the same print them once, "(Smith et al., 2001, 2003)": theapa's `\ifx\@citeP\B@my@dummy` (:150, :254) compares the
+names its `\edef` expands, natbib its author names, so the two agree, except where theapa prints one key's names full
+at its first citation and so does not merge them ("(Smith et al., 2001; Smith, Jones, & Doe, 2003)"). The paper's own
+theapa.sty, read after the binding (#731), redefines none of its forms nor natbib's `\@lbibitem`.
+**Repro** `tools/perfect_kernel/repros/package-bindings/theapa_citation_{forms,shapes,lists}.tex`,
+`theapa_shipped_copy.tex`.
+**Guards** `perfect_kernel_batchtheapa::{theapa_forms_are_natbib_citations, theapa_bcay_label_is_citeauthoryear,
+theapa_citation_shapes, theapa_list_separators, theapa_shipped_copy_changes_nothing}`.
+
+### 1184. `insertXML` keeps an empty attribute on an element outside the ltx namespace (issue 1034)
+
+**Rule**: when `Document::append_tree` copies an element from another tree (`insertXML`, `ParseXML` + `insertXML`), an
+attribute whose value is empty is kept if the new element is outside the ltx namespace (`<xhtml:input
+disabled=""/>`, `<xhtml:img alt=""/>`, `<xhtml:td hidden="">`); on an ltx element it is dropped as before. Empty ids
+(`xml:id`, our bare `id`) and internal `_` attributes are dropped everywhere. One decision, `set_copied_attribute`
+(`latexml_core/src/document.rs`), keyed on the element's namespace, never on the attribute's name. A value a binding
+or constructor computes (`openElement`, `setAttribute`, a constructor's `key='#arg'`) still drops an empty value, on
+any element: there an empty value means "none" (`<svg:g transform='#transform'>` in `tex_kern.rs` with no shift).
+**Perl behavior**: `setAttribute` drops every empty value, "Useless value, after all" (Core/Document.pm:1381-1382),
+including the ones `appendTree` copies (:2109, :2117). Perl 0.8.8 on the guard's chunk through a `.ltxml` binding
+(`appendTree($document->getElement, parseChunk(...))`): `<xhtml:span class="c">t</xhtml:span><xhtml:input/>`, HTML
+`<span class="c">t</span><input>`, 0 errors.
+**Why**: in a foreign vocabulary an empty value is data: HTML's boolean attributes (`disabled`, `hidden`, `checked`)
+are true when present with any value, and `alt=""` marks an image as decorative. Dropping them changes the page
+(issue 1034, DG ruling D-27 2026-11-28). The HTML keeps them: `ltx:rawhtml` passes its content through, and the HTML
+serializer writes a boolean one short (`<input disabled>`).
+**Guards** `30_script_bindings::insert_xml_keeps_empty_attributes_outside_the_ltx_namespace` (core XML and HTML; the
+ltx and computed rows still drop) and `insert_xml_at_a_text_point_keeps_the_chunk` (its `checked=""` now kept).
