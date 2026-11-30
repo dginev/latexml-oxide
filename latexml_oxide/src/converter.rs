@@ -16,6 +16,7 @@ use latexml_core::{
     self, add_binding_names, set_bindings_dispatch, source_map_enabled, source_table_snapshot,
   },
   telemetry::{self, Phase},
+  util::pathname,
 };
 use regex::Regex;
 
@@ -165,7 +166,8 @@ fn has_latex_cue(code: &str) -> bool {
 }
 
 /// The text of `path.tex` or, failing that, of `path` (TeX tries the `.tex` name first): a regular file of at most
-/// 4 MB, so a device or a FIFO named by an `\input` is never read.
+/// 4 MB, so a device or a FIFO named by an `\input` is never read. A confined conversion's pre-scan reads only what
+/// its roots admit, silently: the engine's own `\input` reports a refusal (OXIDIZED_DESIGN_DIVERGENCES #1183).
 fn read_source_file(path: &std::path::Path) -> Option<String> {
   const MAX_SOURCE_BYTES: u64 = 4 * 1024 * 1024;
   [
@@ -174,7 +176,8 @@ fn read_source_file(path: &std::path::Path) -> Option<String> {
   ]
   .into_iter()
   .find(|candidate| {
-    std::fs::metadata(candidate).is_ok_and(|m| m.is_file() && m.len() <= MAX_SOURCE_BYTES)
+    pathname::read_allowed(&candidate.to_string_lossy())
+      && std::fs::metadata(candidate).is_ok_and(|m| m.is_file() && m.len() <= MAX_SOURCE_BYTES)
   })
   .and_then(|candidate| std::fs::read(candidate).ok())
   .map(|bytes| String::from_utf8_lossy(&bytes).into_owned())
@@ -470,7 +473,12 @@ fn figure_output_cue(main_code: &str, dir: Option<&std::path::Path>) -> state::F
         }
       }
     }
-    let is_file = |name: &str| search.iter().any(|base| base.join(name).is_file());
+    let is_file = |name: &str| {
+      search.iter().any(|base| {
+        let path = base.join(name);
+        pathname::read_allowed(&path.to_string_lossy()) && path.is_file()
+      })
+    };
     for captures in codes.iter().flat_map(|code| FIGURE.captures_iter(code)) {
       for name in captures.iter().skip(1).flatten() {
         let name = name.as_str().trim_matches('"');
@@ -758,15 +766,15 @@ impl Converter {
     // one-conversion-per-process cortex fleet) are unaffected. Honours the
     // CLI's `LATEXML_NO_KPATHSEA_PREWARM` benchmarking opt-out.
     if std::env::var_os("LATEXML_NO_KPATHSEA_PREWARM").is_none() {
-      latexml_core::util::pathname::prewarm_kpathsea();
+      pathname::prewarm_kpathsea();
     }
     // Record which file-resolution backend this process resolved, so every log
     // carries it. A dead or degraded kpathsea is otherwise invisible — it looks
     // exactly like a document referencing files that do not exist — and issue
     // #304 cost days for want of this one line in the reporter's log.
-    let (backend, why) = latexml_core::util::pathname::kpathsea_backend();
+    let (backend, why) = pathname::kpathsea_backend();
     Info!("kpathsea", "backend", s!("{} ({why})", backend.as_str()));
-    for root in latexml_core::util::pathname::trimmed_texmf_roots() {
+    for root in pathname::trimmed_texmf_roots() {
       let (var, given, used) = (root.var, &root.given, &root.used);
       Info!("kpathsea", "texmf_root", s!("{var}={given} read as {used}"));
     }

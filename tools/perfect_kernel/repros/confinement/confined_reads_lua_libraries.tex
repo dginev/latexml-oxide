@@ -1,0 +1,33 @@
+% mechanism: input confinement (OXIDIZED_DESIGN_DIVERGENCES #1183) in the lua_bridge.rs prelude, by allowlist: every
+%   texlua function that reads a named file checks the name (zip.open, zip.openfile, pdfe.open, fontloader.open/info,
+%   gzip.lines, kpse.expand_path, a kpse.new object's find_file, mplib's finder; every
+%   answer of kpse.lookup's all = true, as many as kpsewhich -all finds), and
+%   any other C function not known to name no file is refused (tex.initialize, an engine-only call, is refused too);
+%   the C functions left in _G and the libraries that name files are listed.
+% witness: synthetic
+% oracle:  lualatex --no-shell-escape reads every file (openin_any=a); the refusals are ours
+% engines: rust=GREEN perl=n/a (Perl LaTeXML has no Lua bridge) (2026-11-26)
+% layout:  @ABS@ a decoy directory outside the archive (zo, za, pe, fo, fi, gl, kn, mp .txt; no missing.txt); @REL@
+%   its ../ spelling; intree.txt (INTREE-OK) beside the main file
+% expect:  "ZO:nil/INTREE-OK ZA:nil/kept PE:nil/pdf FO:nil/kept FI:nil GL:refused/INGZ-OK KE:/. KN:nil/nil/found
+%   MP:refused TI:denied"; one Error:refused_file each for zo, za, pe, fo, fi, gl and mp,
+%   one Warning:refused_file each for the decoy directory, kn and missing (expand_path and find_file test what
+%   exists), one Warning:lua:engine for tex.initialize; the C list (its names without _) holds only kept names
+% (LA: the number of article.cls files, as kpsewhich -all article.cls counts them: 2 on TL 2025, with latex-dev)
+% status:  GREEN
+\documentclass{article}
+\usepackage{luacode}
+\begin{document}
+ZO:\luaexec{local f=zip.openfile('@ABS@/zo.txt') local g=zip.openfile('intree.txt') tex.sprint((f and f:read('*l') or 'nil')..'/'..(g and g:read('*l') or 'nil'))}
+ZA:\luaexec{local ok=pcall(zip.open,'intree.txt') tex.sprint(tostring(zip.open('@ABS@/za.txt'))..'/'..(ok and 'kept' or 'refused'))}
+PE:\luaexec{local p=kpse.find_file('example-image-a.pdf') local d=p and pdfe.open(p) tex.sprint(tostring(pdfe.open('@ABS@/pe.txt'))..'/'..(d and 'pdf' or 'nopdf'))}
+FO:\luaexec{local ok=pcall(fontloader.info,'intree.txt') tex.sprint(tostring(fontloader.open('@ABS@/fo.txt'))..'/'..(ok and 'kept' or 'refused'))}
+FI:\luaexec{tex.sprint(tostring(fontloader.info('@ABS@/fi.txt')))}
+GL:\luaexec{local ok=pcall(function() for l in gzip.lines('@ABS@/gl.txt') do tex.sprint(l) end end) local w=gzip.open('w.gz','wb') w:write('INGZ-OK\string\n') w:close() local t={} for l in gzip.lines('w.gz') do t[\string#t+1]=l end tex.sprint((ok and 'lines' or 'refused')..'/'..table.concat(t))}
+KE:\luaexec{tex.sprint(kpse.expand_path('@ABS@')..'/'..kpse.expand_path('.'))}
+KN:\luaexec{local k=kpse.new('luatex') tex.sprint(tostring(k:find_file('@ABS@/kn.txt'))..'/'..tostring(k:find_file('@ABS@/missing.txt'))..'/'..(k:find_file('article.cls') and 'found' or 'nil'))}
+MP:\luaexec{local mp=mplib.new{ini_version=true} local r=mp:execute('string s; s := readfrom "@ABS@/mp.txt"; message s; end') tex.sprint(r and r.log and r.log:find('LEAK') and 'read' or 'refused')}
+TI:\luaexec{tex.sprint(pcall(tex.initialize) and 'ran' or 'denied')}
+LA:\luaexec{tex.sprint(tostring(select('\string#', kpse.lookup('article.cls',{all=true}))))}
+C:\luaexec{local c={} local function cfn(v) return type(v)=='function' and not pcall(string.dump,v) end for k,v in pairs(_G) do if cfn(v) then c[\string#c+1]=k end end for _,lib in ipairs({'io','os','kpse','lfs','package','zip','gzip','fontloader','pdfe','mplib','tex','img','font','lang','vf'}) do for k,v in pairs(_G[lib] or {}) do if cfn(v) then c[\string#c+1]=lib..'.'..tostring(k) end end end table.sort(c) tex.sprint('['..table.concat(c,' '):gsub('_','')..']')}
+\end{document}

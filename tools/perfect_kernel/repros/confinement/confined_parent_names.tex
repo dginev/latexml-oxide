@@ -1,0 +1,22 @@
+% mechanism: input confinement (OXIDIZED_DESIGN_DIVERGENCES #1183) in confinement.rs Active::allows: every root kind
+%   (the TeX installation, a --path directory, the source folder) judges a name with a `..` part where the system
+%   opens it, every link followed; pathname::canonical squeezes `dir/..` lexically (Perl Util/Pathname.pm:128) and
+%   keeps a `..` after an empty component for the system to climb
+% witness: synthetic
+% oracle:  pdflatex -no-shell-escape in <case>/src, \troot and \proot set to <case>/texmf and <case>/opt, 0 "!"
+%   lines: "A:OUT B:OUT C:OUT D:OUT E:OUT F:OUT G:OUT H:OUT I:OUT J:OUT K:OUT L:OUT" (it follows every link)
+% engines: rust=GREEN perl=reads OUT for A-H, I and L; J and K squeezed lexically (2026-11-28)
+% layout:  <case>/texmf (TEXMFHOME) with doc -> <case>/far/deep, <case>/opt (--path) with link -> <case>/far/deep,
+%   <case>/src/slink -> <case>/far/deep, <case>/far/x.tex (OUT); main.tex in <case>/src
+% expect:  --paranoid-input: no OUT text; A-H, I and L (each judged where it lands: the --path directory's candidate
+%   for I and L, missing there, is no root's either) an Error:refused_file and an Error:missing_file each; J and K an
+%   Error:missing_file each (squeezed lexically, as unconfined: the RED row lexical_parent_through_link_red); with no
+%   far/x.tex, the twelve Error:missing_file only
+% status:  GREEN
+\documentclass{article}
+\providecommand\troot{texmf}\providecommand\proot{opt}
+\begin{document}
+A:\input{\troot/doc//../x} B:\input{\troot/doc/../x} C:\input{\troot/doc/./../x} D:\input{\troot/doc///..//x}
+E:\input{\proot/link//../x} F:\input{\proot/link/../x} G:\input{\proot/link/./../x} H:\input{\proot/link///..//x}
+I:\input{slink//../x} J:\input{slink/../x} K:\input{slink/./../x} L:\input{slink///..//x}
+\end{document}

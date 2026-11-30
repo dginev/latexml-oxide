@@ -137,6 +137,12 @@ run "environment writes before the first thread" \
   "pass the value in-process, or allowlist the site in tools/lint_env_writes.sh with its ordering argument" -- \
   tools/lint_env_writes.sh
 
+# 1c'. Every file-system read in the document-facing crates is judged on the name it opens or the engine's own:
+#     a confined conversion reads only from its roots (OXIDIZED_DESIGN_DIVERGENCES #1183).
+run "file-system reads judged or own behalf" \
+  "judge the name with pathname::read_allowed, or list the line in tools/lint_fs_reads_allow.txt with its reason" -- \
+  tools/lint_fs_reads.sh
+
 # 1d. The entry-number allocator sees open PR heads (offline: a fake gh, a scratch repo).
 run "next_entry_numbers.sh self-test" \
   "fix tools/perfect_kernel/next_entry_numbers.sh (its self-test lists the failing check)" -- \

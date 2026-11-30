@@ -166,7 +166,7 @@ fn pdf_file(name: &str) -> Option<std::path::PathBuf> {
   } else {
     path.to_path_buf()
   };
-  path.is_file().then_some(path)
+  (pathname::read_allowed(&path.to_string_lossy()) && path.is_file()).then_some(path)
 }
 
 #[rustfmt::skip]

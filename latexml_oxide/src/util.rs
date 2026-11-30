@@ -463,7 +463,7 @@ mod archive_unpack_tests {
     );
 
     // `find_main_tex` tolerates `loopdir -> .` without cycling and locates `main.tex`.
-    let main = crate::main_tex::find_main_tex(&extract_dir).expect("find_main_tex");
+    let main = crate::main_tex::find_main_tex(&extract_dir, true).expect("find_main_tex");
     assert_eq!(main.file_name().and_then(|s| s.to_str()), Some("main.tex"));
 
     // Cleanup of read-only directory succeeds cleanly with zero leftovers.

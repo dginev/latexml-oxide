@@ -21757,7 +21757,8 @@ nothing; pdftexcmds' `\pdf@shellescape` and imakeidx.sty:54 ask it — the TL ma
 derivative, labyrinth, liftarm, polyomino, toptesi/FrontespizioScudo, wheelchart and xassoccnt_doc each erred on it).
 A call only the sandbox refuses — `os.remove`/`rename`/`tmpname`/`tmpdir`/`setenv`, `io.tmpfile`, the `lfs`
 writers, `io.output`/`gzip.open`/`mplib` writes and an `io.open` through a symbolic link or of a `\` name, all of
-which lualatex performs — is `Error:lua:sandbox` (a `D` frame) and a Lua error. A C module, a network library and
+which lualatex performs — is `Error:lua:sandbox` (a `D` frame) and a Lua error. Every mode but a read mode is held
+to the write rule (`confinement/lua_write_modes`). A C module, a network library and
 `package.loadlib` stay that Error too, though lualatex `-no-shell-escape` refuses them as well (`luatex-core.lua`
 L195-200 empties `package.loadlib` and drops `package.searchers[3]`/`[4]` when `shellescape ~= 1`; measured:
 `pcall(package.loadlib, './cmod.so', 'f')` is `true` with no value, `pcall(require, 'socket')` `false` and a
@@ -21777,9 +21778,9 @@ Every helper the checks and the frame protocol call (`string.*`, `next`, `type`,
 looked up through a table the document can change; `mplib.new` gets a raw copy (`next`) of its options carrying the
 sandbox's finder; every `img` function is refused (texlua has no backend: `img.new`, `img.scan`, `img.write`
 crashed it). texlua has LuaTeX's `font`, `lang` and `vf` libraries without the engine's font memory or
-typesetter: `font.current`, `font.id`, `font.define`, `lang.new`, `vf.char` and texlua's own `tex.run`/`tex.finish`
-crashed it (SIGSEGV), past any `pcall`, and `font.read_tfm`/`font.read_vf` abort it (SIGABRT, kpathsea's
-`kpse->program_name` assertion) when no kpathsea program name is set, which the prelude sets at boot (hologo.sty:1298-1320 `\HOLOGO@IfCharExists`, TL manuals
+typesetter: `font.current`, `font.id`, `font.define`, `lang.new`, `vf.char` and texlua's own
+`tex.initialize`/`run`/`finish` need the engine, so the prelude answers them (below), and `font.read_tfm`/`font.read_vf`
+need a kpathsea program name, which the prelude sets at boot (hologo.sty:1298-1320 `\HOLOGO@IfCharExists`, TL manuals
 derivative, hvlogos-doc, bxwareki, mfirstuc-manual and 9 more; babel-bidi-basic.lua:44 `font.id('tenln')`,
 lettrine-demo-arabic). The prelude replaces `font` with a pure-Lua mirror of one font, the current one (id 1:
 `font.current()`, `font.max()`, `font.nextid()` 2, `font.each`; `font.current(i)` is absorbed): `font.getfont(1)`,
@@ -21795,7 +21796,7 @@ field the mirror does not hold (`resources`, `fullname`: fontawesome5, texnegar)
 `font.frozen` (nil, texlua's answer; lualatex gives the parameters and `false`); `font.define`, `font.setfont`,
 `font.addcharacters`, `font.setexpansion` (a plain Lua error in texlua, `define` a crash), any `font` function texlua
 adds later, every `lang` and `vf` function (`lang.clean`, `lang.hyphenate`, `vf.fontid`, `vf.rule` crash texlua too)
-and `tex.run`/`tex.finish` are such a Warning and a Lua error (lualatex's `lang.new()` succeeds, and its
+and `tex.initialize`/`run`/`finish` are such a Warning and a Lua error (lualatex's `lang.new()` succeeds, and its
 `font.define{}` and `vf.char()` outside a virtual font end the run). `font.read_tfm` and `font.read_vf` are texlua's
 own, a TFM or VF read through kpathsea as lualatex reads it (`read_tfm('cmr10',655360).name` is `cmr10`,
 `read_vf('ptmr7t',655360).fonts[1].name` `ptmr8r`); the prelude sets `MKTEXTFM`, `MKTEXPK`, `MKTEXMF`, `MKTEXTEX`,
@@ -21806,8 +21807,9 @@ in is a `texmf.cnf`, one an operator's `TEXMFCNF` reaches included: with `MKTEXT
 `TEXMFVAR`). This is stricter than lualatex, which may run mktextfm for a missing TFM: fail-safe by choice. hologo's
 test reads only
 `characters` and counts nothing. A document that replaces `font` changes only its own answers. Before lualibs loads, `io.stdout`/`io.output()` are stderr (the null device), `io.stdin`/`io.input()`
-the null device and `print` a no-op, and `package.loaded.texio`/`pdf`/`status`/`token` are the shims (`node` is
-nil). Frames are authenticated: the bridge sends a 128-bit nonce (SipHash under the standard library's random
+the null device and `print` a no-op, and a document's `require` of an engine library gets the prelude's own. Frames
+are authenticated: the
+bridge sends a 128-bit nonce (SipHash under the standard library's random
 `RandomState` keys) as the interpreter's first line, the prelude reads it before any other code loads, and every
 header is `<tag> <nonce> <length>`, built by concatenation (a `%s` format would run a string `__tostring` the
 document set); an error value is shown without `tostring`. The bridge reads a frame header of at most 64 bytes and a
@@ -26078,6 +26080,130 @@ theapa.sty, read after the binding (#731), redefines none of its forms nor natbi
 `theapa_shipped_copy.tex`.
 **Guards** `perfect_kernel_batchtheapa::{theapa_forms_are_natbib_citations, theapa_bcay_label_is_citeauthoryear,
 theapa_citation_shapes, theapa_list_separators, theapa_shipped_copy_changes_nothing}`.
+
+### 1183. A confined conversion reads only from its roots
+
+Related: #1081 (untrusted input stays in the job: unpacking, Lua writes, image copies), #1166 (a path a source names
+stays in its directory). Principle: kpathsea's own read restriction (`openin_any=p`, kpathsea.info "Safe filenames":
+a name is judged by its spelling), widened to the conversion's roots (DG's rule D-23, 2026-11-26).
+**Rule**: a confined conversion — every archive input (CLI `.zip`/tar, `--whatsin=archive`, every `cortex_worker`
+job) and a `.tex` file or source directory under `--paranoid-input` — reads a document-named file only below its
+source directory, its destination and site directories, the operator's `--path` directories or the TeX installation.
+A name outside them is never searched for: when it names a file, a read is refused with one `Error:refused_file` per
+name and a test of existence with one `Warning:refused_file`, which takes its not-found branch (DG 2026-11-26); a name
+that names no file keeps the missing file's outcome of an unconfined run (DG 2026-11-28). Document Lua judges a name
+by its spelling alone, so it refuses every outside name, existing or not.
+**Perl behavior**: `pathname_find` searches the directories handed to it (`Util/Pathname.pm` L325-392),
+`FindFile_aux` takes an absolute name that exists (`Package.pm` L2106-2111), and the working directory is the first
+search path (`Core.pm` L50), as TeX reads.
+**TeX**: `texmf.cnf` L698 `openin_any = a`: TeX reads any file the user can; `p` refuses dotfiles, `..` and absolute
+names outside `TEXMFOUTPUT`.
+**Rust behavior** (`latexml_core::util::pathname` `confinement.rs`):
+- The roots: the source (the unpack root; the input directory or the `.tex` file's folder, and `--sourcedirectory`);
+  the whole destination directory and the whole site directory (`--sitedirectory`, else the destination's; for an
+  archive output the staging directory it is assembled in; none for standard output), so a `--dest=out.html` run
+  from a directory holding other files exposes them; the `--path` directories of the command line or the worker's
+  configuration; the TeX installation, read-only: `kpsewhich -expand-braces=$TEXMF` and `OSFONTDIR`, existing
+  absolute directories, never `/` nor a tree holding `$HOME`. Document, destination and operator roots match
+  lexically, then with the name's directory resolved (`is_contained_resolved`) and, when the file is itself a link,
+  its target existing inside the same root (`file_link_inside`, which `image_candidates` asks of each directory entry
+  it lists too); the installation matches lexically only (a distribution's tree links outside it). Every root kind
+  judges a name with a `..` part where the system opens it, every link followed — a missing one where it would land,
+  its deepest existing directory resolved and the rest joined (a case-insensitive lookup lists that directory), none
+  when a `..` follows a missing directory: admitted when that is where its squeezed spelling lands, else judged by
+  that real path (`Active::allows`, `landing`). A hard link cannot be told from the folder's own file (SAFETY.md).
+- A name outside the roots is judged by its spelling; only `refused_exists` (a file in any letter case, for every
+  refused name alike so that a refusal never depends on the file system's case sensitivity, or none) is asked of it,
+  as the system opens the name under each search directory (`candidates` as written: `./../x` and `sub/../x` climb as
+  TeX climbs), so a refusal is an Error only for a file that exists and a missing name is missing as unconfined. A
+  lookup whose inside candidates find nothing is refused when an outside one names a file (a `--path` directory's
+  missing candidate beside the source folder's link out), as when every candidate is outside.
+- A confined `.tex` input's folder stands in for TeX's working directory from the start: it heads `SEARCHPATHS`, as
+  an archive's tree does, so the lookups before the main file opens (`TeX.pool`, `--preload`) never fall back to the
+  process's directory (Perl `Core.pm` L146 unshifts it once the file opens). A `literal:` input has no folder: with
+  no search path, a plain name (no `..`, not absolute) is left to kpathsea's installation trees.
+- The installation costs no `kpsewhich` run on the common path (one costs ~311M instructions, 8 % of a small paper):
+  an absolute kpathsea hit for a relative name is the installation's, as kpathsea searches only its trees, `.` (a
+  relative hit) and an environment override of any kpathsea search path (`*INPUTS`, `*FONTS`, `TEXPSHEADERS`,
+  `INDEXSTYLE`, …, `pathname::is_kpse_path_var`; then the hit is checked against the trees); a hit for
+  an absolute name, kpathsea's match in that name's own directory (casefolded too), is judged as any name. The hit's
+  directory is
+  admitted for the conversion (`kpse_hit_allowed`), so post's `../../usr/share/…` candidate of it reads too. The trees
+  are asked of `kpsewhich` once per process, only for an absolute name outside every other root and for Lua's roots.
+- `InputConfinement` is computed once per conversion by the front end (`latexml_oxide.rs` after the archive or
+  directory is resolved; `cortex_worker.rs` after `unpack_archive`), carried on `Config::confinement`, and held by the
+  `ConfinementGuard` `confine` returns across the core, a streaming restart and post; dropping it restores the thread
+  (a worker's next paper starts clean).
+- The checks sit in the choke points: `pathname::find` (no candidate outside the roots is searched), `pathname::kpsewhich`
+  (no `..` or out-of-root name is asked; a hit outside the roots — kpathsea's `.`, an environment `TEXINPUTS`
+  directory — is no hit; the memo keeps kpathsea's own answers), `find_file_aux`'s absolute branch, `image_candidates`
+  (no directory outside the roots is listed; an absolute name outside them is read under each search directory as
+  TeX glues it, `figs/` + `/x.pdf`, and refused only when that finds nothing; `.//x` is `./x`), post
+  `find_graphic_file`/`casefold_resolve`, the streaming-restart size scan and minted's frozen cache. Each judges the
+  name it opens after every transformation: `pathname::find`'s case-insensitive pass and post's `casefold_resolve`
+  judge the file they match (a refused one is the lookup's refusal), and a candidate joined to the source directory
+  is judged again where it is opened (`image_graphicx_sizer`, psfrag, pdfpages). `State::new`
+  drops the working directory from `SEARCHPATHS` unless it is a root, as post drops `.`.
+- Every TeX text is judged where it opens, whoever built its name: `Mouth::open_file` refuses a file outside the roots
+  (one `Error:refused_file`, the mouth empty), so a name a package's internal command or a macro body builds reads
+  nothing outside. The reads beside the lookups judge the name they open too: the source's `.latexml`
+  rules, the font file `\lx@fontspec@usefile` names (`\iffontchar`'s coverage; a refusal is a test's Warning), the
+  converter's compile-route and figure pre-scans (silently: the engine's own `\input` reports). A render worker is
+  confined as its parent (`RenderManifest::confinement`, `pathname::resume`, with the names its parent refused), so a
+  parallel render refuses what the serial one does. Confined, main-file detection reads only files that open inside
+  the source folder (a link out is no candidate, as a `00README` entry outside it is none, and a candidate's `.bbl`
+  linking out counts for nothing), in both binaries; an unconfined directory input follows its links as Perl does
+  (guard `batchparanoidin_main_file_detection_follows_links_only_unconfined`).
+- `tools/lint_fs_reads.sh` (run by `tools/lint.sh`) fails on a raw file-system read in the document-facing crates
+  and the binaries (`latexml_oxide/bin`) unless `tools/lint_fs_reads_allow.txt` lists the line with the judgement that
+  admits its name or its own-behalf reason. It is an inventory aid, not a proof: it matches read primitives by spelling (an import
+  alias of one, a call split over lines and a crate loader included), and does not follow a path into a helper of a
+  listed file, through a macro, or into a subprocess.
+- A refusal names the document's name once per severity (`requested_as`: the variants a lookup tries, `x.tex`,
+  `x.sty.rhai`, are one name); its follow-on diagnostics (`missing_file`, a missing graphic) are a missing file's.
+  The tests of existence run under `pathname::probing`: `\IfFileExists`, `\openin`, `\pdffilesize` and
+  `\pdffilemoddate` (l3file's `\file_if_exist:nTF` asks `\pdffilesize`: ctex's Menlo probe, 1311.4402, 2606.05098;
+  gitinfo2's `\IfFileExists{../../.git/…}`, 2405.13308); `\InputIfFileExists` and `\pdfmdfivesum` read. A
+  `\graphicspath` or `\input@path` directory outside the roots (for `\graphicspath`, a link in a root leading out too)
+  is dropped with one `Warning:refused_file`, from `\Ginput@path` and the `graphicspath` PI too; an environment
+  `TEXINPUTS` directory outside the installation, one `Warning:refused_file` at session start pointing to `--path`.
+- Document Lua (`lua_bridge.rs`), by allowlist: the bridge passes the document and operator roots
+  (`LATEXML_LUA_READ_ROOTS`) and the installation's (`LATEXML_LUA_TEX_ROOTS`) and no environment kpathsea
+  search path; the prelude's `in_name_ok` admits what `out_name_ok` admits for a write, or an absolute name with no `..`
+  below a root, through no link below a document or operator root. Every texlua function that reads a named file is
+  wrapped with it (`io`, `gzip`, `zip`, `pdfe`, `fontloader`, `loadfile`/`dofile`, `package.searchpath` and the
+  `require` searchers, `kpse`'s lookups and a `kpse.new` object's, `font.read_tfm`/`read_vf`, mplib's finder and the
+  path-taking `lfs` functions); each checks the name before the function opens it, and every mode but a read mode
+  is held to the write rule. Every other C
+  function in `_G` and its libraries not on the prelude's `KEEP` list of functions naming no file answers an
+  `Error:lua:sandbox`. A refusal sends an `R` frame, the bridge's `Error:refused_file`, or for a test of existence a
+  `P` frame, its Warning; most refused reads answer as the C function answers a missing file.
+- Post's resource copies (`latexml_post` `xslt.rs` `find_resource_file`): a candidate outside the roots is never
+  searched, and a resource named outside them that is a file is refused, so `\lxRequireResource` copies nothing from
+  outside into the destination; the operator's `--css`/`--javascript`/`--icon` files are read on its behalf.
+- Own-behalf reads stay unchecked: the dumps, `LATEXML_DUMP_DIR`, the compiled schema (`own_behalf` in `model.rs`),
+  `ls-R`, `pdftex.map`, the caches, the render database and the operator's post resources.
+- `.//x` is TeX's `./x` (`pathname::canonical` keeps a relative name relative, `././/x` and `y/..//x` too;
+  `pathname::dot_relative`, at `find_file`, `candidate_pathnames` and `image_candidates`),
+  where Perl's `pathname_canonical` reads `/x` (KNOWN_PERL_ERRORS #1343; 1801.09240, 2605.12577), in every
+  conversion.
+- An unconfined conversion takes none of these paths: byte-identical, logs included, `.//x` and `./../x` aside (above).
+**Witnesses**: 1801.09240 (`.//dj`); the tests of existence 1311.4402, 2606.05098 (ctex's Menlo), 2405.13308
+(gitinfo2); names that keep their outcome: 2605.12577 (`\wdir/x.pdf`, `\wdir` = `./`), 2605.05563, 2605.19326,
+2605.23388, 2605.30797 (absolute image names found under `\graphicspath`), 2605.26760, 2605.31327 (a class's
+`\InputIfFileExists{../x.cfg}` of no file).
+**Guards**: `perfect_kernel_batchparanoidin::{batchparanoidin_archive_reads_outside_the_tree_are_refused,
+batchparanoidin_confined_reads_keep_the_roots, batchparanoidin_cwd_and_paranoid_input,
+batchparanoidin_lua_reads_stay_in_the_roots, batchparanoidin_resources_stay_in_the_roots,
+batchparanoidin_missing_and_inside_names_keep_their_outcome, batchparanoidin_dot_parent_names_climb_as_written,
+batchparanoidin_parent_names_are_judged_where_they_lead,
+batchparanoidin_case_folded_and_missing_parent_names_are_judged_as_opened,
+batchparanoidin_names_built_past_a_lookup_are_judged_where_they_open,
+batchparanoidin_render_workers_are_confined_as_the_parent, batchparanoidin_route_prescan_reads_only_the_roots}`
+(repros `confinement/`), `cortex_worker_untrusted_bindings::cortex_worker_reads_only_from_the_papers_roots`,
+`latexml_core` `util::pathname::tests::{confinement_follows_its_guard,
+canonical_drops_only_a_real_directory_before_dotdot}`.
+**Upstream**: Rust-only (DG 2026-11-25: no Perl patches for now).
 
 ### 1184. `insertXML` keeps an empty attribute on an element outside the ltx namespace (issue 1034)
 

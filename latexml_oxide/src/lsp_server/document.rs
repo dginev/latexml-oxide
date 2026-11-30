@@ -211,6 +211,7 @@ pub(crate) fn make_config(uri: &str) -> Config {
     source_date_epoch:       None,
     handoff_file:            None,
     documentid:              None,
+    confinement:             None,
   }
 }
 

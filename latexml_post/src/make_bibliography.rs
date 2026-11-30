@@ -423,10 +423,15 @@ impl MakeBibliography {
         if let Some(contents) = latexml_core::binding::virtual_files::vfs_read(&bib_file) {
           rawbibs.push(RawBibSource::Literal(contents));
           loaded = true;
-        } else if let Some(bib_path) = bib_lookup_candidates(&bib_file).iter().find_map(|c| {
-          find_file(c, search_paths)
-            .or_else(|| latexml_core::util::pathname::kpsewhich(&[c.as_str()]))
-        }) {
+        } else if let Some(bib_path) =
+          // (one lookup of the `.bib` the document named, a refusal named as the engine's lookup names it)
+          latexml_core::util::pathname::requested_as(&bib_file, || {
+              bib_lookup_candidates(&bib_file).iter().find_map(|c| {
+                find_file(c, search_paths)
+                  .or_else(|| latexml_core::util::pathname::kpsewhich(&[c.as_str()]))
+              })
+            })
+        {
           rawbibs.push(RawBibSource::Path(bib_path));
           loaded = true;
         } else if is_bib_style {

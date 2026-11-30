@@ -60,7 +60,8 @@ LoadDefinitions!({
     // Rely on FindFile to enforce any access restrictions
     // Perl: NOT noltxml! \openin is often used to check file existence,
     // and we SHOULD find .ltxml (binding) versions too.
-    if let Some(path) = find_file(&filename, None) {
+    // (confined, a refused name is a probe's Warning, OXIDIZED_DESIGN_DIVERGENCES #1183)
+    if let Some(path) = ::latexml_core::util::pathname::probing(|| find_file(&filename, None)) {
       // `\openin` is a PROBE (tex.web §1275: a file that cannot be opened
       // just leaves the stream closed, `\ifeof` true) — it must never reach
       // the mouth's open-failure diagnostics. A virtual file that `\openout`

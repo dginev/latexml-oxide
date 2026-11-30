@@ -1,0 +1,26 @@
+% mechanism: input confinement (OXIDIZED_DESIGN_DIVERGENCES #1183) in post's resource copies (latexml_post xslt.rs
+%   find_resource_file, copy_css_imports): a resource the document names outside the roots, absolute or by ../, is
+%   refused and not copied into the destination, as is one in the folder that is a link leading out; an in-tree
+%   stylesheet is copied, and the operator's --css (read on its behalf) with its @import.
+% witness: synthetic
+% oracle:  none in TeX: latexml.sty is LaTeXML's own (not in TeX Live) and \lxRequireResource only asks post to copy
+% engines: rust=GREEN perl=copies every resource it finds (2026-11-26)
+% layout:  @ABS@ a decoy directory outside the source (secret.css, secret.js); @REL@ its ../ spelling; local.css
+%   beside the main file; leak.css a file in the archive, a link to @ABS@/secret.css in the --paranoid-input folder;
+%   --css=<operator>/op.css (@import "op_part.css") outside every root;
+%   @SYS@ a system file outside every root that exists: /etc/hostname, or /etc/hosts where there is none (macOS)
+% expect:  Error:refused_file once each for @ABS@/secret.css, @REL@/secret.js and @SYS@ (@ABS@/missing.css, no file,
+%   is missing as unconfined: its Warning only), and for leak.css in the folder, no decoy text and no @SYS@ text in
+%   any output; local.css, op.css, op_part.css (and the archive's leak.css) copied
+% status:  GREEN
+\documentclass{article}
+\usepackage{latexml}
+\lxRequireResource{@ABS@/secret.css}
+\lxRequireResource{@REL@/secret.js}
+\lxRequireResource[type=text/css]{@SYS@}
+\lxRequireResource{@ABS@/missing.css}
+\lxRequireResource{local.css}
+\lxRequireResource{leak.css}
+\begin{document}
+Hello.
+\end{document}
