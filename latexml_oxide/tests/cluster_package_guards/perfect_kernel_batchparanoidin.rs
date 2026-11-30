@@ -1110,7 +1110,7 @@ fn batchparanoidin_dot_parent_names_climb_as_written() {
 /// A search path set in the environment (`TEXPSHEADERS`, `TEXBIB`, `TEXMFDOTDIR`, `TEXPICTS`: kpathsea format-table variables
 /// beyond the `…INPUTS`/`…FONTS` families) is not the installation: a confined conversion reads nothing outside its
 /// roots through it, and refuses and misses exactly what it does with no such variable set (\input, an absolute name,
-/// \bibliography).
+/// \bibliography, \includegraphics: a graphic with no source).
 #[test]
 fn batchparanoidin_every_kpathsea_search_path_override_is_judged() {
   let root = tempfile::tempdir().unwrap();

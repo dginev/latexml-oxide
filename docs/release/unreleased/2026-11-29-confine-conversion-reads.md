@@ -2,7 +2,8 @@
     directory the same way.** A confined conversion reads its source directory, the whole destination and site
     directories, the `--path` directories and the TeX installation (kpathsea's `$TEXMF` trees and `OSFONTDIR`); a file
     kpathsea finds through a search path set in the environment (`TEXINPUTS`, `BIBINPUTS`, every other variable of its
-    format table) is held to the same roots. A file a document names outside them, by `../` or an absolute path, is refused with one `Error:refused_file` per name read:
+    format table) is held to the same roots. A file a document names outside them, by `../` or an absolute path, is
+    refused with one `Error:refused_file` per name read:
     `\input`, `\include`, `\InputIfFileExists`, `\verbatiminput`, `\lstinputlisting`, `\VerbatimInput`,
     `\includegraphics`, `\includesvg`, `.bib` files and biblatex resources, `\import`/`\subimport`, `\usepackage`,
     `\documentclass`, `\pdfmdfivesum`, and document Lua's reads; a test of whether a file exists (`\IfFileExists`,
