@@ -120,12 +120,17 @@ objects — reference identity — so equal-valued colours built separately diff
 
 ### 7. (retired: superseded by the SVG port — `collapse_svg_group`, tex_box.rs:495 (Perl TeX_Box.pool.ltxml:199-271), and pgfsys's `svg:g`/`svg:foreignObject` output, pgfsys_latexml_def.rs; nothing of the deferral remains)
 
-### 8. OML slot 127 (the tie accent) is U+0361 alone (Perl: NBSP + U+0361)
+### 8. OML slot 127 (the tie accent) is stored as U+0361 alone; read in math it is the bare mark (Perl: NBSP + U+0361)
 
-**Rule.** The OML font map's slot 127 is the combining double inverted breve U+0361 by itself
-(`latexml_engine/src/tex_fonts.rs:395`, the `DeclareFontMap!("OML", …)` table); Perl stores the two-character string
-`UTF(0xA0) . "\x{0361}"` (TeX_Fonts.pool.ltxml:272). The slot is an accent, applied to the base it is given, so the
-mark is stored without a carrier.
+**Rule.** A font map slot holds one character (`content::font_decode`, `latexml_core/src/binding/content.rs:7027`), so
+the OML map's slot 127 is the combining double inverted breve U+0361 alone (`latexml_engine/src/tex_fonts.rs:363`, the
+`DeclareFontMap!("OML", …)` table); Perl stores `UTF(0xA0) . "\x{0361}"` (TeX_Fonts.pool.ltxml:272).
+- Text is Perl's: `\char127` and `\symbol{127}` decode through `font::decode_str`, which puts the NBSP carrier back
+  before a combining mark (`latexml_core/src/common/font.rs:2425-2428`), and `\accent127` (`\t{oo}`) finds the tie
+  entry by its combiner (`latexml_engine/src/tex_character.rs:535-541`), as Perl's lookup is keyed by both forms
+  (Util/Unicode.pm:84-85).
+- Math is not: `\mathchar"117F` decodes through `font::decode_in_font` (`latexml_core/src/common/mathchar.rs:859`,
+  :905) to an `XMTok` of U+0361 alone, where Perl's holds NBSP + U+0361 (same-host probe 2026-11-30).
 
 ### 9. A constructor's `font` attribute pair is not an XML attribute; the element's font is the whatsit's `font` property
 
