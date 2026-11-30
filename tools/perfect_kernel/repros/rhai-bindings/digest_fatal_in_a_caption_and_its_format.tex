@@ -1,0 +1,19 @@
+% mechanism: a Fatal in a caption's text ends its list entry (`\@@toccaption`, OD #251), and the salvage makes the
+%   printed caption from it in its format (`\@@toccaption`'s properties); a format that fails too leaves the entry
+%   alone, its words counted by a Warning without the entry's number (`caption_text_without_tag`, sect09.rs)
+% witness: synthetic (DIGCAP; the binding lxmbf.sty.rhai, lxmbf.sty.ltxml for Perl, lxmbf.sty for pdflatex)
+% oracle:  pdflatex (TL 2025, -no-shell-escape) 0 errors: "First paragraph. X Figure 1: Cap more tail"
+% engines: GUARDROWSM: 1 fatal error, E=0 W=1 "… 2 word(s): 1Cap more" (the number fused with the first word);
+%   DIGCAP: 1 fatal error, E=0 W=1 "… 2 word(s): Cap more"
+% expect:  1 fatal error, E=0 W=1 "A Fatal ended a caption in its list entry, which the HTML does not show: 2 word(s): Cap more"
+% status:  GREEN (DIGCAP; guard fatal_salvages_partial_document::a_caption_whose_format_fails_too_counts_its_words)
+\documentclass{article}
+\usepackage{lxmbf}
+\usepackage{caption}
+\DeclareCaptionLabelFormat{bad}{#1~#2\lxmbf}
+\captionsetup{labelformat=bad}
+\begin{document}
+First paragraph.
+
+\begin{figure}[h] \centering X \caption{Cap more \lxmbf\ tail} \end{figure}
+\end{document}

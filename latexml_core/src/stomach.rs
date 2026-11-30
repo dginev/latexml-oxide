@@ -3716,6 +3716,7 @@ thread_local! {
 
 /// The whatsit property of a construct a Fatal left unfinished, made by the salvage with what it had digested
 /// ([`close_pending_list_as`], OD #251): a binding whose element the HTML does not show counts the words it keeps there.
+/// The list a constructor's last argument closed carries it too, for the constructor's properties (OD #1185).
 pub const SALVAGED: &str = "lx@salvaged";
 /// Which part of a [`SALVAGED`] whatsit its closer filled with the boxes digested before the Fatal: `"argument"` (its
 /// last) or `"body"`; none where its after-digest code failed (its arguments are whole).

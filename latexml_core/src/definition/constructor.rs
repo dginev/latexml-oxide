@@ -422,7 +422,10 @@ impl Constructor {
           } else {
             Vec::new()
           };
-          let partial: Digested = crate::list::List::new(boxes).into();
+          // (marked, so a properties closure can tell a salvaged argument: `\@@toccaption` makes its caption from it)
+          let mut list = crate::list::List::new(boxes);
+          list.set_property(crate::stomach::SALVAGED, true);
+          let partial: Digested = list.into();
           let mut args = args;
           args.push(Some(partial.clone()));
           let parts = WhatsitParts {

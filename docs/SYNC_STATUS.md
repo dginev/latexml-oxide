@@ -106,13 +106,17 @@ Rules that keep this file honest and mergeable:
   - ODR7 — OD ruling 6: each "Bindings beyond Perl's tree" body (end of OD) into its binding module's `//!` doc comment, then trim the catalog to its table — the 19 CLSFM bodies ODDOC-E moved there from #460 (#412 … #912) included; 3
   - DIGFATAL-CLOSE — (DIGFATAL residual) a digestion Fatal now closes each pending level as its construct would (OD #251;
     DIGFATALCLOSE on int): footnotes (with a `\par`, display or list inside), authors, lists, item and description labels,
-    math, abstracts, tabular cells — 13 guard rows in `fatal_salvages_partial_document`. Left: a Fatal in a caption keeps its
-    words in the hidden `ltx:toccaption`, counted by a Warning (REDs `rhai-bindings/digest_fatal_in_a_caption{,_outside_a_float}_red`;
-    cheap fix: open `ltx:caption` in the salvaged case, `sect09.rs:420-430`), and that Warning counts the tag number fused with
-    the first word (`1Cap`; a `\caption{\lxmbf\ tail}` warns "1 word(s): 1" — count the body without its `ltx:tag`); a formula
-    or a footnote inside an item label is flattened to text (`x+`, `Lafn`; base the same; REDs
-    `digest_fatal_in_a_{formula,footnote}_in_an_item_label_red`); a closed `{array}`'s `tex=` loses its body; one paper gains an
-    empty 73pt picture (dg-ga9409002); a Fatal in a section title or a `\thanks` (REDs
+    math, abstracts, tabular cells and the caption (DIGCAP: the printed caption, number included, made from the kernel's copy
+    of its text in the number's font, OD #1185; a `[short]`, listings' title and algorithm2e's procedure keep the hidden entry
+    and the Warning, which counts the body without its number) — guard rows in `fatal_salvages_partial_document`. Left: a
+    salvaged float has no `labels=` or `<tags>` (a `\ref` to it points nowhere) and is missing from its list (`inlist`); the
+    salvaged text keeps the list entry's fonts (caption.sty `font=`, subcaption's size reach only the number); a `\label` inside
+    the caption text, which `\@@@hack@caption@` moves after it, keeps the base path; a Fatal in a `[short]` shows no caption
+    where TeX prints the long text; listings `caption={[Toc x]{}}` keeps the `[` in its counted text; a Fatal in an algorithm2e
+    procedure name drops a word uncounted, and one in a longtable caption gives 2 Errors and an `ltx:tag` in `<td>`; a
+    formula or a footnote inside an item label is flattened to text (`x+`, `Lafn`; base the same; REDs
+    `digest_fatal_in_a_{formula,footnote}_in_an_item_label_red`); a closed `{array}`'s `tex=` loses its body; one paper gains
+    an empty 73pt picture (dg-ga9409002); a Fatal in a section title or a `\thanks` (REDs
     `digest_fatal_in_a_{section_title,thanks}_red`); 2
   - DIGFATAL-EOF — (root-caused 2026-11-26) 84 of the 159 CorTeX Fatal papers end in `Fatal:Mouth:EoF`: 81 the Until
     reader (`base_parameter_types.rs:370`), 3 a `\read` from the terminal. EOFBIND landed the four Rust-only binding
