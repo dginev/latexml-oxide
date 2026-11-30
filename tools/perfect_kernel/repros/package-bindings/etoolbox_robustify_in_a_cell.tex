@@ -1,0 +1,27 @@
+% witness: 2606.11484 (eczhandbook.cls:285: `\robustify` of a macro with parameters in a `tabularx` cell)
+% oracle:  pdflatex (TL 2025) 0 errors; both cells read "B[x] \protected macro:#1->[#1]"
+% engines: rust base = 4 errors (the binding's compile-time `&` ends the column at `\etb@resrvdb`'s delimiter);
+%          Perl 0.8.8 = 6 errors, 1 warning (Perl's own `\robustify` path in a cell, cause undiagnosed; not the
+%          KNOWN_PERL_ERRORS #1359 stub, which `\robustify` never calls)
+% note:    the second `has` pins `thead="row"`: tabularx's `l` column read as a row header by the header guess — a
+%          change to that guess moves it, not this fix
+% expect:  0 errors, 0 warnings; two 2x2 tables, the robustified meaning in each
+% status:  RED -> GREEN (ROBUSTIFYCELL)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 8 `<td `
+% row:     has `<tbody> <tr> <td align="left">A</td> <td align="left">B[x] <text font="typewriter">\protected macro:#1-&gt;[#1]</text></td> </tr> <tr> <td align="left">C</td> <td align="left">D</td> </tr> </tbody>`
+% row:     has `<tbody> <tr> <td align="left" thead="row">A</td> <td align="left"><inline-block vattach="top"> <p>B[x] <text font="typewriter">\protected macro:#1-&gt;[#1]</text></p> </inline-block></td> </tr> <tr> <td align="left" thead="row">C</td> <td align="left"><inline-block vattach="top"> <p>D</p> </inline-block></td> </tr> </tbody>`
+\documentclass{article}
+\usepackage{etoolbox,tabularx}
+\def\foo#1{[#1]}
+\begin{document}
+\begin{tabular}{ll}
+A & \robustify\foo B\foo{x} \texttt{\meaning\foo} \\
+C & D \\
+\end{tabular}
+\begin{tabularx}{\linewidth}{lX}
+A & \robustify\foo B\foo{x} \texttt{\meaning\foo} \\
+C & D \\
+\end{tabularx}
+\end{document}

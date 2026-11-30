@@ -1,0 +1,21 @@
+% witness: 2606.11484 (the `\etb@ifpattern` stub, etoolbox.sty.ltxml:1181, leaks the `\begingroup` that
+%          etoolbox.sty:1238-1246 closes itself)
+% oracle:  pdflatex (TL 2025) 0 errors; "YES" in the cell and outside
+% engines: rust base = 5 errors in the cell ("Attempt to close boxing group"), an open-group warning outside;
+%          perl = 6 errors (KNOWN_PERL_ERRORS)
+% expect:  0 errors, 0 warnings
+% status:  RED -> GREEN (ROBUSTIFYCELL)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 2 `YES`
+% row:     lacks `NO`
+\documentclass{article}
+\usepackage{etoolbox}
+\def\foo#1{[#1]}
+\begin{document}
+\begin{tabular}{ll}
+A & \ifpatchable{\foo}{[}{YES}{NO} \\
+C & D \\
+\end{tabular}
+\ifpatchable{\foo}{[}{YES}{NO}\bfseries x
+\end{document}
