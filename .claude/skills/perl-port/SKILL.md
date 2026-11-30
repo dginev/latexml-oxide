@@ -59,8 +59,8 @@ WISDOM #38):
 
 - **Where Perl approximates TeX, follow TeX in both.** BM (Bruce Miller, LaTeXML's author, Q&A 2026-11-05): Perl
   "seldom (if ever?)" traded fidelity for speed; it "may more often be lost due to not understanding what TeX really is
-  doing", or to not finding readable code that does it. Fix toward TeX, record the divergence in
-  `OXIDIZED_DESIGN_DIVERGENCES.md`, and add the Perl side to the upstream patch list
+  doing", or to not finding readable code that does it. Fix toward TeX, record the divergence for
+  `OXIDIZED_DESIGN_DIVERGENCES.md` (as its own file `docs/parity/unreleased/OD-<N>.md`), and add the Perl side to the upstream patch list
   (`~/data/pk_agents/main/bruce_qa/ACTIONS.md` QA80; "We take patches!").
 
 ### 1c — The shape of a binding (BM's priorities)
@@ -119,7 +119,8 @@ Diverge **only** when documented in `OXIDIZED_DESIGN.md`. In particular, a chang
 that makes Rust emit *fewer* errors than Perl on the same input is a divergence,
 not a fix — it needs same-host parity proof or explicit surpass-Perl
 authorization (see the `canvas-triage` golden rules). When you do diverge with
-approval, add the entry to `OXIDIZED_DESIGN.md` in the same change.
+approval, add the entry in the same change, as its own file `docs/parity/unreleased/OD-<N>.md`
+(`docs/release/RELEASING.md` step 2).
 
 ## 6 — Validate, then ship
 

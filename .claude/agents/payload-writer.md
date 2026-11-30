@@ -114,12 +114,16 @@ to it, and where the brief is more specific, the brief wins.
 - Commits on the branch: add a new commit per round; never amend or rewrite an existing one (the reviewed commit must
   survive). Message: `fix(<batch>): <what>` + a body (what, why, witnesses,
   guards) + `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`. NEVER push.
-- Docs IN the commit, with the brief's reserved numbers: OXIDIZED_DESIGN_DIVERGENCES entries (append in number order at
-  the end), KNOWN_PERL_ERRORS only for Perl-origin defects (with a minimal trigger), and every doc site you made false.
+- Docs IN the commit, with the brief's reserved numbers: each OXIDIZED_DESIGN_DIVERGENCES entry as its own file
+  `docs/parity/unreleased/OD-<N>.md` (first line `### <N>. <title>`), KNOWN_PERL_ERRORS only for Perl-origin defects
+  (with a minimal trigger) as `docs/parity/unreleased/KPE-<N>.md` (first line `## <N>. <title>`); a NEW entry never goes
+  into the registry files themselves (RELEASING.md step 2), while extending or correcting an existing entry, re-pointing
+  a stub and adding a row to the "Bindings beyond Perl's tree" catalog stay edits in place; and every doc site you made
+  false. A number beyond the brief's is `OD #NEW1` / `KPE #NEW1`: write that entry's text in the report under its
+  placeholder, with no file; the main session stamps it (`next_entry_numbers.sh --renumber`) and writes the file.
   **Never edit `docs/SYNC_STATUS.md`** (workflow the user agreed to 2026-11-09; the main session's reason: its one-line rows
   conflicted on nearly every merge): write the row text under a
-  "SYNC note" heading in your report; the main session folds it in at bundle time. Record the conclusion, not the play-by-play (CLAUDE.md doc rules). Do
-  NOT edit the "next free number" index lines — the main session does at integration.
+  "SYNC note" heading in your report; the main session folds it in at bundle time. Record the conclusion, not the play-by-play (CLAUDE.md doc rules).
 - Rebases (only when the brief or the main session asks): keep both sides of appended doc blocks in number order; grep
   for conflict markers before every `git add`; keep a backup branch.
 - Never `git clean -fd`, `git checkout <file>` or `git stash`.
@@ -151,7 +155,9 @@ replaces it. Answer every line in the report file (one line each in the reply), 
 6. Claims: pair every sentence you add to OD, KNOWN_PERL_ERRORS, the changelog entry, docs or comments with the probe or
    test that makes it true; delete any you cannot pair. The changelog entry is its own new file,
    `docs/release/unreleased/<YYYY-MM-DD>-<slug>.md` (slug: the branch name after its last `/`, lowercase, any other
-   character as `-`), never an edit to a `CHANGES_v*.md` (RELEASING.md step 2).
+   character as `-`), never an edit to a `CHANGES_v*.md`; an OD or KNOWN_PERL_ERRORS entry is its own file,
+   `docs/parity/unreleased/OD-<N>.md` / `KPE-<N>.md`, never appended to the registry (RELEASING.md step 2); an existing
+   entry is still extended or corrected in place.
 7. Files: code that opens, creates, renames or deletes a path is probed with a symlink in and out, a dangling link,
    `..`, a FIFO, an unreadable file and a user's own file beside yours; never delete what you did not create (check
    name and contents).

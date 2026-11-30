@@ -1,14 +1,16 @@
 #!/usr/bin/env bash
-# next_entry_numbers.sh — the next free entry numbers of the numbered registries, read from the files at
-# integration time (entry numbers were renumbered three times when payloads guessed them: KPE #568→576,
-# OD #484→487, #493→#503+), and from every open PR's head (2026-11-14: four parallel branches each took
-# the working tree's next free number, so OD #1026 was claimed three times and #1032/#1035 twice).
+# next_entry_numbers.sh — the next free entry numbers of the numbered registries, for the main session, which
+# reserves the numbers each brief may use (entry numbers were renumbered three times when payloads guessed them:
+# KPE #568→576, OD #484→487, #493→#503+), read from the working tree and from every open PR's head (2026-11-14:
+# four parallel branches each took the working tree's next free number, so OD #1026 was claimed three times and
+# #1032/#1035 twice). A new entry is its own file, docs/parity/unreleased/OD-<N>.md or KPE-<N>.md, until the
+# release fold appends it to its registry (docs/release/RELEASING.md step 2); those files count too.
 #
 #   tools/perfect_kernel/next_entry_numbers.sh [--local-only]
-#       prints the next free OXIDIZED_DESIGN number (max `### N.` over docs/parity/OXIDIZED_DESIGN_*.md and
-#       docs/math/OXIDIZED_DESIGN_MATH.md, plus one), the next free KNOWN_PERL_ERRORS number (max `## N.`,
-#       plus one), and each "Next free number" line of the OD index with whether it is stale. The max is
-#       taken over the working tree AND every open PR's head (`gh pr list`, up to $NEXT_ENTRY_NUMBERS_PR_LIMIT,
+#       prints the next free OXIDIZED_DESIGN number (max `### N.` over docs/parity/OXIDIZED_DESIGN_*.md,
+#       docs/math/OXIDIZED_DESIGN_MATH.md and docs/parity/unreleased/OD-*.md, plus one) and the next free
+#       KNOWN_PERL_ERRORS number (max `## N.` over KNOWN_PERL_ERRORS.md and docs/parity/unreleased/KPE-*.md,
+#       plus one). The max is taken over the working tree AND every open PR's head (`gh pr list`, up to $NEXT_ENTRY_NUMBERS_PR_LIMIT,
 #       default 1000, warning when reached; each `refs/pull/<N>/head` is fetched from $NEXT_ENTRY_NUMBERS_REMOTE,
 #       default origin, into a per-run scratch ref deleted on exit; nothing is checked out), with the numbers each PR holds above the working tree's max (`OD #1037-#1038 held
 #       by #845`) and every number two sources define with different headings (`CLASH: OD #1037 defined
@@ -29,6 +31,11 @@ parity="$root/docs/parity"
 od_files=("$parity"/OXIDIZED_DESIGN_*.md)
 [ -f "$root/docs/math/OXIDIZED_DESIGN_MATH.md" ] && od_files+=("$root/docs/math/OXIDIZED_DESIGN_MATH.md")
 kpe_file="$parity/KNOWN_PERL_ERRORS.md"
+# The entry files not yet folded into their registry.
+shopt -s nullglob
+od_fragments=("$parity"/unreleased/OD-*.md)
+kpe_fragments=("$parity"/unreleased/KPE-*.md)
+shopt -u nullglob
 
 max_heading() { # <regex prefix> <files...>: the largest N of `<prefix>N.` headings
   local prefix=$1; shift
@@ -48,8 +55,8 @@ while [ $# -gt 0 ]; do
   shift
 done
 
-od_max=$(max_heading '### ' "${od_files[@]}")
-kpe_max=$(max_heading '## ' "$kpe_file")
+od_max=$(max_heading '### ' "${od_files[@]}" ${od_fragments[@]+"${od_fragments[@]}"})
+kpe_max=$(max_heading '## ' "$kpe_file" ${kpe_fragments[@]+"${kpe_fragments[@]}"})
 local_od_max=$od_max
 local_kpe_max=$kpe_max
 
@@ -98,17 +105,17 @@ if [ "$local_only" = 0 ]; then
       scanned+=" #$pr"
       while IFS= read -r path; do
         case $path in
-          docs/parity/OXIDIZED_DESIGN_*.md | docs/math/OXIDIZED_DESIGN_MATH.md)
+          docs/parity/OXIDIZED_DESIGN_*.md | docs/math/OXIDIZED_DESIGN_MATH.md | docs/parity/unreleased/OD-*.md)
             git -C "$root" show "$ref:$path" | headings OD "#$pr" '### ' >> "$table" ;;
-          docs/parity/KNOWN_PERL_ERRORS.md)
+          docs/parity/KNOWN_PERL_ERRORS.md | docs/parity/unreleased/KPE-*.md)
             git -C "$root" show "$ref:$path" | headings KPE "#$pr" '## ' >> "$table" ;;
         esac
       done < <(git -C "$root" ls-tree -r --name-only "$ref" -- docs/parity docs/math)
     done
   fi
 fi
-for f in "${od_files[@]}"; do headings OD working-tree '### ' < "$f" >> "$table"; done
-headings KPE working-tree '## ' < "$kpe_file" >> "$table"
+for f in "${od_files[@]}" ${od_fragments[@]+"${od_fragments[@]}"}; do headings OD working-tree '### ' < "$f" >> "$table"; done
+for f in "$kpe_file" ${kpe_fragments[@]+"${kpe_fragments[@]}"}; do headings KPE working-tree '## ' < "$f" >> "$table"; done
 
 # Per registry: the max over every source; the ranges each PR holds above the working tree's max; and every
 # number whose heading set differs between two sources that define it (equal sets are one inherited entry,
@@ -144,12 +151,12 @@ kpe_next=$((kpe_max + 1))
 
 # Duplicated numbers are a registry defect worth seeing at integration. The math file's #7-#18 collide by
 # value with the divergences' on purpose (OXIDIZED_DESIGN.md numbering note), so it is left out here.
-od_dups=$(grep -hoE '^### [0-9]+\.' "$parity"/OXIDIZED_DESIGN_*.md | grep -oE '[0-9]+' | sort -n | uniq -d | tr '\n' ' ')
-kpe_dups=$(grep -hoE '^## [0-9]+\.' "$kpe_file" | grep -oE '[0-9]+' | sort -n | uniq -d | tr '\n' ' ')
+od_dups=$(grep -hoE '^### [0-9]+\.' "$parity"/OXIDIZED_DESIGN_*.md ${od_fragments[@]+"${od_fragments[@]}"} | grep -oE '[0-9]+' | sort -n | uniq -d | tr '\n' ' ')
+kpe_dups=$(grep -hoE '^## [0-9]+\.' "$kpe_file" ${kpe_fragments[@]+"${kpe_fragments[@]}"} | grep -oE '[0-9]+' | sort -n | uniq -d | tr '\n' ' ')
 
 heads_note() { [ -n "$scanned" ] && [ "$1" != "$2" ] && echo "; $3$2. on an open PR head"; true; }
-echo "OD  next free: #$od_next  (max ### $local_od_max. over ${#od_files[@]} files$(heads_note "$local_od_max" "$od_max" '### '))${od_dups:+  DUPLICATES: $od_dups}"
-echo "KPE next free: #$kpe_next  (max ## $local_kpe_max. in KNOWN_PERL_ERRORS.md$(heads_note "$local_kpe_max" "$kpe_max" '## '))${kpe_dups:+  DUPLICATES: $kpe_dups}"
+echo "OD  next free: #$od_next  (max ### $local_od_max. over ${#od_files[@]} files and ${#od_fragments[@]} entry files$(heads_note "$local_od_max" "$od_max" '### '))${od_dups:+  DUPLICATES: $od_dups}"
+echo "KPE next free: #$kpe_next  (max ## $local_kpe_max. in KNOWN_PERL_ERRORS.md and ${#kpe_fragments[@]} entry files$(heads_note "$local_kpe_max" "$kpe_max" '## '))${kpe_dups:+  DUPLICATES: $kpe_dups}"
 if [ "$local_only" = 1 ]; then
   echo "open PR heads: not scanned (--local-only)"
 elif [ -n "$scanned" ]; then
@@ -161,16 +168,6 @@ elif [ "$gh_ok" = 1 ]; then
 fi
 printf '%s\n' "$summary" | awk -F'\t' '$1 == "HELD"' | sort -s -t'#' -k2,2n | cut -f3
 printf '%s\n' "$summary" | awk -F'\t' '$1 == "CLASH"' | sort -k2,2n | cut -f3
-grep -nH -E 'Next free[[:space:]]*$|Next free number' "$parity/OXIDIZED_DESIGN.md" "$parity/OXIDIZED_DESIGN_DIVERGENCES.md" 2>/dev/null |
-  while IFS= read -r hit; do
-    file=${hit%%:*}
-    line=$(echo "$hit" | cut -d: -f2)
-    # The number may sit on the next line (a wrapped "Next free\n> number: **#N**").
-    stated=$(sed -n "${line},$((line + 1))p" "$file" | tr '\n' ' ' | grep -oE 'Next free[^#]*#[0-9]+' | grep -oE '#[0-9]+$' | head -1)
-    state="stale (should be #$od_next)"
-    [ "$stated" = "#$od_next" ] && state="current"
-    echo "OD index ${file#"$root"/}:$line states ${stated:-?}: $state"
-  done
 
 [ -n "$renumber" ] || exit 0
 report=$renumber

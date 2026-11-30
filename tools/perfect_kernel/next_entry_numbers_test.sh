@@ -31,7 +31,7 @@ git init -q -b main "$tmp/work"
 w="$tmp/work"
 mkdir -p "$w/docs/parity" "$w/docs/math" "$w/tools/perfect_kernel"
 cp "$tool" "$w/tools/perfect_kernel/"
-printf '# OD index\n> Next free number: **#1035** (allocate at integration).\n' > "$w/docs/parity/OXIDIZED_DESIGN.md"
+printf '# OD index\n' > "$w/docs/parity/OXIDIZED_DESIGN.md"
 printf '### 1035. Old entry\n\n### 1036. Main entry\n' > "$w/docs/parity/OXIDIZED_DESIGN_DIVERGENCES.md"
 printf '### 7. Math entry\n' > "$w/docs/math/OXIDIZED_DESIGN_MATH.md"
 printf '## 1244. Main KPE\n' > "$w/docs/parity/KNOWN_PERL_ERRORS.md"
@@ -50,6 +50,14 @@ pr_branch() { # <pr> <OD headings...> -- <KPE headings...>
 }
 pr_branch 1 '### 1037. PR one entry' -- '## 1245. PR one KPE'
 pr_branch 2 '### 1037. PR two entry' '### 1038. PR two second' --
+# PR #4 writes its entries as entry files (docs/parity/unreleased/), as every PR does since the registries fold.
+git -C "$w" checkout -q -b pr4 main
+mkdir -p "$w/docs/parity/unreleased"
+printf '### 1041. PR four entry\n' > "$w/docs/parity/unreleased/OD-1041.md"
+printf '## 1250. PR four KPE\n' > "$w/docs/parity/unreleased/KPE-1250.md"
+git -C "$w" add -A && git -C "$w" commit -qm pr4
+git -C "$w" push -q origin HEAD:refs/pull/4/head
+git -C "$w" checkout -q main
 
 mkdir "$tmp/bin"
 cat > "$tmp/bin/gh" <<'EOF'
@@ -76,7 +84,6 @@ check "PR #1 holds KPE #1245" "$out" "KPE #1245 held by #1"
 check "two heads define OD #1037: CLASH" "$out" "CLASH: OD #1037 defined differently by #1 #2"
 check_not "main's own entries are not clashes" "$out" "CLASH: OD #1036"
 check_not "the math file's by-value collisions are not clashes" "$out" "CLASH: OD #7"
-check "the OD index is judged against the combined max" "$out" "states #1035: stale (should be #1039)"
 check_eq "no scratch refs of ours are left; another run's survives" \
   "$(git -C "$w" for-each-ref --format='%(refname)' refs/next-entry-numbers)" "refs/next-entry-numbers/pr/1"
 git -C "$w" update-ref -d refs/next-entry-numbers/pr/1
@@ -86,6 +93,26 @@ out=$(FAKE_GH_EXTRA=',{"headRefName":"gone","isCrossRepository":false,"number":3
 check "a failed fetch is loud" "$out" "WARNING: open PR #3 not scanned"
 check "the other heads are still read" "$out" "OD  next free: #1039"
 check_eq "a failed fetch leaves no scratch ref" "$(git -C "$w" for-each-ref refs/next-entry-numbers)" ""
+
+# Entry files: an open head's count toward the max, and a working-tree one clashes with a head's like an entry.
+pr4=',{"headRefName":"pr4","isCrossRepository":false,"number":4}'
+out=$(FAKE_GH_EXTRA=$pr4 run)
+check "an open head's OD entry file counts" "$out" "OD  next free: #1042"
+check "an open head's KPE entry file counts" "$out" "KPE next free: #1251"
+check "PR #4 holds OD #1041 by its entry file" "$out" "OD #1041 held by #4"
+check "PR #4 holds KPE #1250 by its entry file" "$out" "KPE #1250 held by #4"
+mkdir -p "$w/docs/parity/unreleased"
+printf '### 1041. Local writer entry file\n' > "$w/docs/parity/unreleased/OD-1041.md"
+printf '## 1247. Local KPE entry file\n' > "$w/docs/parity/unreleased/KPE-1247.md"
+out=$(FAKE_GH_EXTRA=$pr4 run)
+check "a working-tree entry file and a head's define OD #1041: CLASH" "$out" "CLASH: OD #1041 defined differently by #4 working-tree"
+out=$(run --local-only)
+check "--local-only reads the working tree's OD entry files" "$out" "OD  next free: #1042  (max ### 1041. over 2 files and 1 entry files)"
+check "--local-only reads the working tree's KPE entry files" "$out" "KPE next free: #1248"
+printf '### 1036. Taken again\n' > "$w/docs/parity/unreleased/OD-1036.md"
+out=$(run --local-only)
+check "an entry file taking a registry's number is a duplicate" "$out" "DUPLICATES: 1036"
+rm -r -- "$w/docs/parity/unreleased"
 
 out=$(NEXT_ENTRY_NUMBERS_PR_LIMIT=2 run)
 check "a PR list as long as its limit warns" "$out" "WARNING: gh pr list returned 2 open PRs, its --limit"

@@ -64,7 +64,8 @@ Bump `latexml_oxide/Cargo.toml` to `X.Y.Z-rcN`, add the CHANGELOG window (the 0.
 uses `## [X.Y.Z] (theme summary)` with **no date**; `make_release.sh` slices on `^## [X.Y.Z]`; from 0.8.0 the
 section is a ≤~100-line curated summary; the detailed entries are the version's
 entry files each PR adds to `docs/release/unreleased/`, folded into `docs/release/CHANGES_vX.Y.Z.md` as `### X.Y.Z-rcN` by this
-PR, per `docs/release/RELEASING.md` step 2),
+PR, per `docs/release/RELEASING.md` step 2; the same fold appends the OD and KNOWN_PERL_ERRORS entry files of
+`docs/parity/unreleased/` to their registries),
 land the subcrate bumps. PR → green CI (validates the pin resolves) → merge → tag `X.Y.Z-rcN`
 → `release.yml` builds a **draft** across all 5 platforms. This is the real risk gate:
 **macOS x86_64 (Intel) fat-LTO is the OOM long pole** — confirm it's green before promoting.

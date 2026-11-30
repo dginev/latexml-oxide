@@ -7,8 +7,18 @@ For Rust-specific error bookkeeping, see `docs/SYNC_STATUS.md`.
 > **Numbers #80–#86 occurred twice** (a historical merge). The first series, `pdfcol.sty` (#80) to `\@ifundefined{r@LABEL}`
 > forward references (#86), keeps its numbers; the second, `\define@cmdkey` (#80) to `\maketitle` inside box captures
 > (#86), is #1275–#1281 since 2026-11-15 (OD rationalization C21), each heading naming its old number, and every citation
-> of it was moved with it. Cite an entry by number *and* title. New entries take the next free number from
-> `tools/perfect_kernel/next_entry_numbers.sh` (it counts open PR heads too), allocated at integration.
+> of it was moved with it. Cite an entry by number *and* title.
+>
+> **Where a new entry goes (DG D-38).** Not into this file: a pull request adds each new entry as its own file,
+> [`unreleased/KPE-<N>.md`](unreleased/), holding the entry as it will stand here (first line `## <N>. <title>`, no other
+> heading of level 1-2 outside a code fence; its relative links are read from this directory). No other pull request
+> touches that path, so pull requests from the same base merge cleanly; the release preparation appends the files here
+> in number order (`docs/release/RELEASING.md` step 2). `<N>` is a number the brief reserved: only the main session
+> allocates, with `tools/perfect_kernel/next_entry_numbers.sh`, which reads this file, the entry files and every open
+> PR's head. A writer needing more numbers writes the entry's text in its report under `KPE #NEW1`, `KPE #NEW2` …, with
+> no file; the main session stamps them with `next_entry_numbers.sh --renumber` and writes `KPE-<N>.md`. Extending or
+> correcting an existing entry stays an edit in this file. `docs_tree::registries` (`latexml_oxide/tests/cluster_cli.rs`) checks the entry
+> files and that no number is defined twice.
 
 ---
 

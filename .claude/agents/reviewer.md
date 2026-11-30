@@ -39,7 +39,8 @@ Your review is the writer's next brief: make every finding something a fix round
   by reordering, dropping or inventing visible content. Check the CSS
   (`latexml_post/resources/CSS/LaTeXML.css`) when a claim rests on "renders the same".
 - Perl is ground truth (`LaTeXML/` — cite `file:line`); a divergence must be documented in
-  `docs/parity/OXIDIZED_DESIGN_DIVERGENCES.md`, and the entry must match the code. Ownership,
+  `docs/parity/OXIDIZED_DESIGN_DIVERGENCES.md` (a new entry: its own file, `docs/parity/unreleased/OD-<N>.md`), and the
+  entry must match the code. Ownership,
   keep and numbering calls follow `docs/parity/FIDELITY_CHARTER.md`.
 - Generalization: no package/class special case outside that package's own binding, no
   rule keyed to one witness's text.

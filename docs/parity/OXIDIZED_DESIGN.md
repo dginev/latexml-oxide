@@ -22,10 +22,10 @@ This file is the **index + overview**. The detail lives in a themed family:
 > are in DIVERGENCES, the math ones (incl. the code-referenced **`#18` = f(x)
 > "Speculative function application"**) are in MATH; (3) **`#76` is a retired
 > number** — its entry was consolidated into `#74` and the number was not
-> reused, so a gap in the sequence is expected, not a missing file. Next free
-> number: **#1138** (2026-11-23; allocate with
-> `tools/perfect_kernel/next_entry_numbers.sh`, which also reads every open PR's head). When in doubt,
-> `grep '### N\.' docs/parity/OXIDIZED_DESIGN_*.md docs/math/OXIDIZED_DESIGN_MATH.md`.
+> reused, so a gap in the sequence is expected, not a missing file. A new divergence
+> is its own file in [`unreleased/`](unreleased/) until the release preparation appends it to DIVERGENCES (the
+> header there says how). When in doubt,
+> `grep '### N\.' docs/parity/OXIDIZED_DESIGN_*.md docs/parity/unreleased/OD-*.md docs/math/OXIDIZED_DESIGN_MATH.md`.
 
 ---
 
