@@ -3269,10 +3269,10 @@ again in the Windows pull-request guards, caught in review) recur too.
 Most of these rules were already written (BRIEF_STANDARD_RULES, this file, the agent definitions). They were lost
 because each batch brief replaced the report contract with a one-line "Report:", and the reviewer's hazard checklist had
 no twin on the writer's side. The prevention is therefore structural: `.claude/agents/payload-writer.md` carries a
-eight-line pre-commit checklist — a probe matrix (with the scope twin, pdflatex counts and a words-kept row for DOM
+nine-line pre-commit checklist — a probe matrix (with the scope twin, pdflatex counts and a words-kept row for DOM
 surgery), callers and siblings, source cited, meaning over spelling, red line on base, claims paired with tests, files,
-and CI `needs:` graphs — that opens every writer report and that a brief may add to but never replace; `reviewer.md`
-checks it line by line. What stays reviewer-only: conflicts with a ruling, cross-subsystem interactions, adversarial
+CI `needs:` graphs and (DG 2026-11-30) the package manual's user layer — that opens every writer report and that a
+brief may add to but never replace; `reviewer.md` checks it line by line. What stays reviewer-only: conflicts with a ruling, cross-subsystem interactions, adversarial
 C/FFI inputs, classifier blind spots in an A/B, and the deepest heuristic counter-examples. Evidence:
 `agent_reports/LESSONS_REVIEW_MINING_2026-11-28.md`, `GN_LESSONS_2026-11-28.md`,
 `agent_reports/REV_WINCI_2026-11-28.md`, `agent_reports/ADV_AR5IVIST_RELWF_2026-11-28.md` (pk_agents, not in the repo).

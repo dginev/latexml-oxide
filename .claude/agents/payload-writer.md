@@ -165,6 +165,14 @@ replaces it. Answer every line in the report file (one line each in the reply), 
 8. CI: a workflow `if:` below a job that can be skipped calls a status function (`!cancelled()` plus the needed job's
    result); trace the `needs:` graph for every trigger (pull request, push, tag, dispatch, workflow_call) and list each
    skippable ancestor — the main session dispatch-tests the release path.
+9. User layer (DG 2026-11-30): a construct from a published package or class is checked against that package's own
+   manual: the path the brief names, else the TL doc tree (`find /usr/local/texlive/<year>/texmf-dist/doc -iname
+   '<pkg>*'`; read by absolute path, `pdftotext -layout` into scratch). Not on the host: write `manual not on host:
+   <pkg>` as an open question; the main session fetches it (CTAN, the publisher's site or GitHub) into the main
+   checkout's `background/` and names the path. Give a table: each user-layer form the manual documents for the
+   construct (starred/short variants, keys, documented idioms) · manual line or page · ours after the change (probed)
+   · covered or not. Then list the package's other documented user commands its binding lacks (or "not surveyed —
+   why" for a very large manual). Forms not covered are open questions or proposed rows, never silence.
 
 ## Report
 Write `~/data/pk_agents/main/agent_reports/<date>_payload_<batch>.md` (a section per round), or put it in your reply if

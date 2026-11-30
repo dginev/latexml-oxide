@@ -27,6 +27,16 @@ description: >
 | TeX ground truth (when Perl is itself emulating TeX) | `background/tex.web`, `background/texbook.tex` |
 | **Real LaTeX / package source** — LaTeXML's `.pool`/`.ltxml` is a *reimplementation*, occasionally **simplified** | `kpsewhich latex.ltx` (kernel) · `kpsewhich <pkg>.sty` — the actual `\def`s |
 
+For a package or class, also work through the author's **manual** (the user layer:
+every documented command, starred/short variant, key and idiom) so the binding supports
+that layer exhaustively and accurately (DG 2026-11-30). Find it in the TL doc tree
+(`find /usr/local/texlive/<year>/texmf-dist/doc -iname '<pkg>*'`, preferring `doc/latex/`
+over `doc/latex-dev/`; longtable's sits under `tools/`); `texdoc <pkg>.sty` finds only the
+source. Not on the host: a writer reports `manual not on host: <pkg>`, and the main session
+takes it from CTAN, or for a publisher's class bundled with an article, from the publisher's
+site or GitHub, into the main checkout's gitignored `background/` with a row in its
+`SOURCES.md`.
+
 Quote the Perl line range in a comment next to the Rust port (the codebase does
 this consistently, e.g. `// Perl L2734-2752`) so the next reader can diff against
 the source.
