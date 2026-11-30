@@ -11101,7 +11101,7 @@ in, read in the same order. All of these must hold (`caption_hoist_is_safe`):
 Witnesses heria/heria-proposal (heria.cls:737-745 `SidewaysFigure`), 1810.08269.
 
 **Boundary — a caption leaving a LaTeX picture's drawing goes only to its own float, and the insertion point stays
-in the drawing** (a minipage holding only its caption, which no box candidate holds in the `ltx:g` of a picture's
+in the drawing** (a `\caption` closing a minipage, alone or after a graphic that stays, which no box candidate holds in the `ltx:g` of a picture's
 `\put`, `\makebox(w,h)` or `\framebox(w,h)`). The hoist left the insertion point at the figure while those `ltx:g`
 were still open: `\makebox`'s own close found none (`Attempt to close </ltx:g>`, 1007.1727: 8 Errors) and the next
 `\put` opened a second picture after the caption. Where the climb crosses an `ltx:g` or `ltx:picture`
@@ -11119,6 +11119,9 @@ The insertion point then returns to the box's context, inside the drawing, where
 captions are the figures' own, 12 HTML `<figcaption>`s, 0 Errors). Otherwise the caption stays in its box as a numbered
 figure panel, Perl's place (Perl never hoists). A pgf drawing (an `svg:*` node met first on the climb) keeps its hoist
 (`\captionof` in a TikZ node, 2008.05535), as does every hoist out of a box in a flow (fbox, rotatebox, minipage).
+Known gap: unlike the rule above, this one does not refuse a climb that crosses a paragraph or a box holding other
+content, so a picture set inside a paragraph (`Lead words \begin{picture}…\end{picture} trailing words.`) or beside
+text in a `\resizebox` puts the caption after that text, where pdflatex prints it inside the picture (row PICCAPPARA).
 Guards `perfect_kernel_batchpiccap::{caption_in_a_picture_box_moves_to_its_float, caption_in_a_picture_box_refusals}`.
 
 **Limit — these keep Perl's schema-invalid nesting:**
