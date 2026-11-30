@@ -19419,7 +19419,7 @@ either way, where Perl's `Debug` prints unconditionally. Guards
 `cluster_cli::debug_feature_scope::debug_feature_prints_only_its_feature`,
 `script_bindings::tests::diagnostics_surface_info_notes_progress_and_fatal`.
 
-### 1007. calc's names inside a pgfmath expression: pgf's Error, and calc's value (EB1, PGF1007)
+### 1007. calc's names inside a pgfmath expression: an Error, and calc's value (EB1, PGF1007)
 
 **TeX.** pgf `\let`s calc's `\widthof`, `\heightof`, `\depthof`, `\maxof`, `\minof`, `\real`, `\ratio` to its own in
 `\pgfmathparse@@` (pgfmathparser.code.tex:124-130), after its edef expanded the argument (:54), yet TL 2025's pgf errs
