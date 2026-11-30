@@ -564,10 +564,11 @@ Rules that keep this file honest and mergeable:
     (Gemini FMTCACHEKEY.2c), a gap only for a shared `LATEXML_FORMAT_CACHE`; 2
   - FMTCACHE-WINPRUNE — Windows never prunes the format cache: `remove_cache` (`latexml_oxide/src/format_dumps.rs` ~:978)
     renames a stale cache directory into the trash while it holds that directory's `.lock` (and `.inuse`) open, and Windows will
-    not rename a directory a process has a file open in, so the rename fails and every cache stays. `a_cache_in_use_is_not_pruned`
-    also assumes Unix: off Unix `same_file` is `path.is_file()` (~:843), which cannot tell a moved `.inuse` from a new
-    one, though if the rename itself fails (above) the test stops there first — a Windows run shows which line fails. The six pruning tests are `#[cfg_attr(not(unix), ignore = …)]` until both are fixed. Options:
-    rename the lock file out first, or release the handles and re-check before the rename (that drops the lock across the
+    not rename a directory a process has a file open in, so the rename fails and every cache stays.
+    `a_cache_in_use_is_not_pruned` also assumes Unix: off Unix `same_file` is `path.is_file()` (~:843), which cannot tell a
+    moved `.inuse` from a new one, though if the rename fails (above) the test stops there first — a Windows run shows
+    which line fails. The six pruning tests are `#[cfg_attr(not(unix), ignore = …)]` until it is fixed. Options: rename
+    the lock file out first, or release the handles and re-check before the rename (that drops the lock across the
     rename, so it needs its own race review); 3
   - CIMACNET — (CIFILTER review, pre-existing) `.github/workflows/CI.yml` ~:86-88 and ~:912-913 call the `main`-push macOS
     run the net that catches what a PR's narrow filter let through, "at most one merge late". It is not: the workflow's
