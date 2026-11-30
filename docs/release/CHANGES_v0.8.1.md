@@ -9,6 +9,13 @@ top of its group.
 
 ### Unreleased
 
+  - **A Rhai string-body macro may hold one brace of a pair.** `DefMacro("\\lb", "{")` ended the conversion with
+    `Fatal:misdefined` (an unbalanced expansion); Perl checks the balance only of a macro whose body is already
+    tokens (`Core/Definition/Expandable.pm`), and our own string-body `DefMacro!` never checked it, so a Rhai string
+    body is now tokenized and its parameters packed, unchecked — through `DefMacro` (plain and option bag),
+    `DefMacroI` (a string, or a single Token, which Perl wraps unchecked) and `DeclareOption` with a string body.
+    Guard `script_bindings::tests::string_body_macro_is_packed_without_a_balance_check`.
+
   - **pgfmath's `reciprocal`, `sec`, `cosec` and `cot` divide by zero as pgf does.** A zero divisor gave the
     port's epsilon quotient (clamped to 16383.99998); pgf divides with TeX's `\divide`, which leaves the
     dividend, so `reciprocal(0)`, `cosec(0)` and `cot(0)` are 1, as pdflatex prints them, with the zero-divisor

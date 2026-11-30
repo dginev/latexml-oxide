@@ -645,6 +645,49 @@ fn m1_script_macro_expands_through_real_gullet() {
   latexml_core::reset_thread_engine();
 }
 
+/// A string body is packed unchecked, as Perl's `Expandable->new` takes it (Expandable.pm:29-31), and a
+/// single Token is wrapped unchecked (:31-32): the unbalanced-brace Fatal (:33-35) is for a Tokens body
+/// only. So `\lb` / `\rb` define and expand to their braces through `DefMacro` (plain and option bag),
+/// `DefMacroI` (a string or a Token) and `DeclareOption` (a string, which Perl hands to `DefMacroI`,
+/// Package.pm:2427-2428); parameters are still packed.
+#[test]
+fn string_body_macro_is_packed_without_a_balance_check() {
+  fresh_state();
+  let n = load_script(
+    r#"
+        DefMacro("\\lb", "{");
+        DefMacro("\\rb", "}", #{ long: true });
+        DefMacro("\\pair{}", "(#1)", #{ long: true });
+        DefMacroI("\\lbi", (), "{");
+        DefMacroI("\\rbt", (), Token("}", CC_END()));
+        DeclareOption("lbopt", "{");
+      "#,
+  )
+  .expect("an unbalanced string body defines, as in Perl");
+  assert_eq!(n, 6);
+  let out = gullet::do_expand(mouth::tokenize_internal(
+    r"\lb x\rb\pair{ab}\lbi y\rbt\ds@lbopt z\rb",
+  ))
+  .expect("expand");
+  assert_eq!(out.to_string(), "{x}(ab){y}{z}");
+  let braces: Vec<_> = out
+    .unlist_ref()
+    .iter()
+    .filter(|t| matches!(t.to_string().as_str(), "{" | "}"))
+    .map(|t| t.get_catcode())
+    .collect();
+  use latexml_core::token::Catcode;
+  assert!(
+    braces
+      .iter()
+      .zip([Catcode::BEGIN, Catcode::END].iter().cycle())
+      .all(|(got, want)| got == want),
+    "the braces keep their group catcodes: {braces:?}"
+  );
+  assert_eq!(braces.len(), 6);
+  latexml_core::reset_thread_engine();
+}
+
 #[test]
 fn m1_expansion_to_control_sequence_is_faithful() {
   fresh_state();
