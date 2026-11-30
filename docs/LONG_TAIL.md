@@ -22,7 +22,7 @@ Rules:
    `pk/REGTAILD` at `b0f34364ecb` (on `int/towards_v0_8_1` `35a85b96669`), gates green (8786 tests), A/B 502 papers:
    E 7031 → 5071, 11 changed, 0 worse; OD #1156 and KPE #1328 reserved; guards `perfect_kernel_batchregtaild::*`.
 
-**The long-tail list** (234 items on 2026-11-29 after PICCAP's review residuals — PICCAPPARA, PICCAPSETNODE — came in under the residual rule; 232 before by a recount, where the 2026-11-28 header said 233 and weight 354: weight 353, 15 without a weight — counted as the `  - ID`
+**The long-tail list** (234 items, weight 353, 15 without a weight, on 2026-11-29 after PICCAP's review residuals — PICCAPPARA, PICCAPSETNODE — came in under the residual rule; 232 items, weight 351 before by a recount, where the 2026-11-28 header said 233 and 354 — counted as the `  - ID`
 bullets below; moved from row R by DG's ruling of 2026-11-23, in row R's order):
 
   - ODR1 — OD #973's pgfmath residuals (moved from OD by the 2026-11-14 rationalization): string operands, units after array primaries, grouping, out-of-bounds indexing (repro `graphics-tikz/pgfmath_string_and_units_in_arithmetic_red`; every case's pgf-vs-ours values: OPEN_ROWS ODR1); 3
@@ -600,4 +600,4 @@ bullets below; moved from row R by DG's ruling of 2026-11-23, in row R's order):
     the non-picture rule does; siblings `\scalebox`, `\fbox` with text beside, a center holding picture and text; 1
   - PICCAPSETNODE — (PICCAP review, suspected, no case built) `block_insertion.rs` `leaves_drawing` is gated on
     `!hoist_vetted`, so a vetted hoist whose climb crosses a drawing would put the insertion point at the ancestor; choose
-    `set_node` on `climb_crosses_drawing` alone (Perl always `closeToNode($context,1)`, `TeX_Box.pool.ltxml`); 1
+    `set_node` on `climb_crosses_drawing` alone (Perl always `closeToNode($context,1)`, `TeX_Box.pool.ltxml:477`); 1

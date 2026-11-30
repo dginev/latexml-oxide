@@ -339,11 +339,9 @@ Rules that keep this file honest and mergeable:
     killer) orphans a spinning texlua (`PR_SET_PDEATHSIG` needs `pre_exec`); defence in depth (LUAOSBOX): an OS sandbox
     of the texlua child — Linux Landlock (read texmf and the source, write the job dir) + seccomp (no
     execve/fork/socket), a macOS sandbox-exec profile, a Windows Job object (no child processes) + a restricted token; 5
-  - PARANOIDTREEVARS — (confinement review, pre-existing) the operator's tree variables (`TEXMFHOME`, `OSFONTDIR`, a
-    `TEXMFCNF` of their own) are trusted as the installation (docs/release/SAFETY.md), and `confinement.rs`
-    `kpse_hit_allowed`'s fast path trusts an absolute kpathsea hit without consulting `tex_roots()`, which drops a tree
-    holding `$HOME` or `/`. Fix: on the fast path require the hit under a tree `tex_roots` keeps, or treat a tree variable
-    `tex_roots` rejects as an override (cost: one kpsewhich, only then); 1
+  - PARANOIDTREEVARS — (confinement review) `confinement.rs`: one definition of the installation —
+    `kpse_hit_allowed`'s absolute-hit path applies `tex_roots()`'s tree filter (SAFETY.md's operator-trees line); cost one
+    kpsewhich, only where they differ; 1
   - PARANOIDPATHROOT — (confinement review) under `--paranoid-input --path=X`, a source directory whose main file links
     into X is `Fatal:invalid:no_tex_source` although X is a root: main-file detection judges against the source folder
     only (OXIDIZED_DESIGN_DIVERGENCES #1183's wording). Align detection with the conversion's roots, or keep the safe
@@ -353,7 +351,7 @@ Rules that keep this file honest and mergeable:
     `#[cfg(test)]` module, compiled `src/**/tests/`), each with a bite test; 0 live sites; 1
   - WINNAMES — (Gemini PARANOIDIN.19) on Windows, judge in the confinement's opener the file-name forms SAFETY.md's
     Windows line leaves out, with a guard run on Windows (PR CI runs no Windows tests: dispatch the full Windows suite);
-    the details stay in the main session's notes until v0.8.1 ships; 1
+    the details stay in the main session's notes; 1
   - IMGINTENT — after v0.8.0, a dedicated sprint (DG 2026-11-20: "addressing the full challenge and complexity, and
     testing against the full diversity of arXiv"): image sizing that keeps the source's width intent (issue #721,
     ar5iv#83). Today `width=7in`, `0.8\linewidth`, a length register and a macro all reach the XML as pt
