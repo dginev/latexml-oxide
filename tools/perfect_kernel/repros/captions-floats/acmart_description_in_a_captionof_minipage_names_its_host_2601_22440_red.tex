@@ -1,0 +1,23 @@
+% witness: 2601.22440 (tables/appendix_personal_questions_1.tex:2-7, `\begin{minipage}{\textwidth}` with
+%          `\captionof{table}{…}`, `\Description{…}` and a `tabular*`, outside any float; 1 of the 6 papers of 161
+%          with a `\Description` in a minipage in a `.tex` file, the only one that warns)
+% oracle:  pdflatex 0 errors; the minipage typesets a captioned table (acmart.cls:895 `\Description` prints nothing)
+% engines: rust OD83DESC0 (origin/main 90dd36cb93c) = 0 errors, 1 warning: "\Description attached to the enclosing
+%          <_CaptureBlock_> as aria:describedby, because it is outside any figure or table"; the note is kept and the
+%          minipage's `<inline-logical-block>` references it (nothing lost)
+% expect:  0 errors, 1 warning that names the document's element, `<inline-logical-block>` (the minipage), never the
+%          internal `_CaptureBlock_`, and does not call a `\captionof{table}` block "outside any figure or table" (or an
+%          Info, as for a table float); `aria:describedby` on the minipage's block, as now
+% status:  RED (log text only; the XML is right)
+% moves:   LONG_TAIL DESCCAPBLOCK
+\documentclass[nonacm]{acmart}
+\begin{document}
+\title{T}
+\maketitle
+\noindent
+\begin{minipage}{\textwidth}
+\captionof{table}{Questions.}
+\Description{A table of three questions.}
+\begin{tabular}{l}a\end{tabular}
+\end{minipage}
+\end{document}

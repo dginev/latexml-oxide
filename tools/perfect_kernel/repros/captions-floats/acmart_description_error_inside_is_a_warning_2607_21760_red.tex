@@ -1,0 +1,24 @@
+% witness: 2607.21760 (sections/study.tex:14, `\Description{… \D1 … \D5 …}`, a copy-paste slip from the adjacent
+%          `alt=` text): `Error:undefined:\D`, though acmart.cls:895 gobbles both arguments unexpanded
+% oracle:  pdflatex 1 error, the body's `\D3` ("Undefined control sequence"); the description's `\E` and `\D` are never
+%          expanded (acmart.cls:895 `\newcommand\Description[2][]{\global\@Description@presenttrue\ignorespaces}`)
+% engines: rust OD83DESC0 (origin/main 90dd36cb93c) = 2 errors (`undefined:\E`, `undefined:\D`, both inside the
+%          description), 0 warnings; the body's `\D3` is silent (the global error stub the description's `\D` installed)
+% expect:  1 error (the body's `\D3`), 2 warnings (`undefined:\E` in the short, `undefined:\D` in the long description,
+%          each as a Warning; DG 2026-11-15, OD #83, KNOWN_PERL_ERRORS #66 point 2); the long note keeps its
+%          `<ERROR class="undefined">\D</ERROR>`. Rows for the fix (written as `% row:` when it lands; a red row fails
+%          the runner): errors 1 | warnings 2 | has `>The bars <ERROR class="undefined"`
+% status:  RED (LONG_TAIL.md OD83: reach 1 of 161 acmart papers with `\Description` in a `.tex` file, the witness; held at
+%          RED, main session 2026-11-30)
+% moves:   LONG_TAIL OD83
+\documentclass[nonacm]{acmart}
+\begin{document}
+\title{T}
+\maketitle
+\begin{table}
+  \caption{C.}
+  \Description[Short \E1]{The bars \D2 to \D5.}
+  \begin{tabular}{c}a\end{tabular}
+\end{table}
+Body \D3 here.
+\end{document}

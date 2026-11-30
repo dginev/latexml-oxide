@@ -22,7 +22,7 @@ Rules:
    `pk/REGTAILD` at `b0f34364ecb` (on `int/towards_v0_8_1` `35a85b96669`), gates green (8786 tests), A/B 502 papers:
    E 7031 → 5071, 11 changed, 0 worse; OD #1156 and KPE #1328 reserved; guards `perfect_kernel_batchregtaild::*`.
 
-**The long-tail list** (239 items, weight 360, 15 without a weight, on 2026-11-30 after ROBUSTIFYCELL's residuals ROBUSTIFYOPT and IFPATCHABLEPAT; 237 items, weight 358 after INSERTXML's review residuals XSLTFOREIGN and MODELNSPREFIX; 235 items, weight 354 after ODTOOLS's residual OMLMATH127 came in under the residual rule; 234 items, weight 353 on 2026-11-29 after PICCAP's review residuals — PICCAPPARA, PICCAPSETNODE —; 232 items, weight 351 before by a recount, where the 2026-11-28 header said 233 and 354 — counted as the `  - ID`
+**The long-tail list** (241 items, weight 362, 15 without a weight, on 2026-11-30 after OD83 (from v0.8.1, by the reach gate) and DESCCAPBLOCK; 239 items, weight 360 after ROBUSTIFYCELL's residuals ROBUSTIFYOPT and IFPATCHABLEPAT; 237 items, weight 358 after INSERTXML's review residuals XSLTFOREIGN and MODELNSPREFIX; 235 items, weight 354 after ODTOOLS's residual OMLMATH127 came in under the residual rule; 234 items, weight 353 on 2026-11-29 after PICCAP's review residuals — PICCAPPARA, PICCAPSETNODE —; 232 items, weight 351 before by a recount, where the 2026-11-28 header said 233 and 354 — counted as the `  - ID`
 bullets below; moved from row R by DG's ruling of 2026-11-23, in row R's order):
 
   - ODR1 — OD #973's pgfmath residuals (moved from OD by the 2026-11-14 rationalization): string operands, units after array primaries, grouping, out-of-bounds indexing (repro `graphics-tikz/pgfmath_string_and_units_in_arithmetic_red`; every case's pgf-vs-ours values: OPEN_ROWS ODR1); 3
@@ -617,3 +617,14 @@ bullets below; moved from row R by DG's ruling of 2026-11-23, in row R's order):
   - IFPATCHABLEPAT — (ROBUSTIFYCELL, Perl the same) `\etb@ifpattern` is Perl's stub that always answers true
     (etoolbox.sty.ltxml:1181), so `\ifpatchable{\foo}{ZZZ}` takes the true branch where pdflatex (etoolbox.sty:1238-1246)
     takes the false one. Synthetic; 1
+  - OD83 — OD #83 (DG 2026-11-15): keep digesting acmart's `\Description`, but report an error inside it as a Warning
+    (acmart.cls:895 gobbles both arguments, so pdflatex never meets them; KNOWN_PERL_ERRORS #66 point 2). Census
+    2026-11-30: 654 acmart papers mention `\Description`, 161 have it in a `.tex` file (1,045 occurrences, some in unused files or `\iffalse`); on main exactly
+    1 Error is raised inside one (2607.21760's `\D1 … \D5`). RED repro `captions-floats/acmart_description_error_inside_is_a_warning_2607_21760_red.tex`
+    (intended rows in its `% expect:`). Design ready (`~/data/pk_agents/main/agent_reports/2026-11-30_plan_OD83DESC.md` §5): demote only while the
+    description constructor digests its arguments, make the error stub local there, or a later real use goes silent, and group the description's digestion
+    so the stub ends with it (plan §5.3, probe p12); 1
+  - DESCCAPBLOCK — (OD83DESC census) `\Description` in a minipage holding `\captionof{table}`, outside any float, warns
+    "attached to the enclosing `<_CaptureBlock_>` … outside any figure or table", naming an internal element; the note is
+    kept and referenced, nothing lost (2601.22440, 1 of 161 papers; RED repro
+    `captions-floats/acmart_description_in_a_captionof_minipage_names_its_host_2601_22440_red.tex`); 1
