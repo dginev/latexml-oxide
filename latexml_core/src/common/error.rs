@@ -120,6 +120,12 @@ pub fn reset_suppress_log_output() {
   DEFERRED_NOTES.borrow_mut().clear();
 }
 
+/// Free the [`DeferredNote`] stack and the last error's key, for a thread about to exit (`crate::shrink_thread_engine`).
+pub(crate) fn shrink_error_notes() {
+  *DEFERRED_NOTES.borrow_mut() = Vec::new();
+  *LAST_ERROR_KEY.borrow_mut() = None;
+}
+
 // Thread-local FATAL DEMOTION for bibliography post-processing (user
 // policy 2026-07-04): with the live-state field interpretation, Warn!/
 // Error! report at NATIVE severity and count normally (matching Perl's

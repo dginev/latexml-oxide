@@ -986,6 +986,17 @@ pub fn replay_shown_deferred() {
   }
 }
 
+/// Free the log capture buffer, the held records and the deferred diagnostics, for a thread about to exit
+/// (`crate::shrink_thread_engine`): they are leaked per-thread statics.
+pub(crate) fn shrink() {
+  LOG_BUFFER.borrow_mut().take();
+  HELD.borrow_mut().take();
+  HELD_STUBS.borrow_mut().take();
+  *DEFERRED.borrow_mut() = Vec::new();
+  DEFERRED_AT_LABEL.borrow_mut().take();
+  *LABEL_USES.borrow_mut() = Vec::new();
+}
+
 /// Forget the job's deferred diagnostics (each conversion's `initialize_report`), the empty held tags it was waiting
 /// on too: a persistent worker's next paper starts at none.
 pub fn reset_deferred_diagnostics() {

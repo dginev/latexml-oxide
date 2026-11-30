@@ -550,18 +550,52 @@ thread_static! {
 /// root's init, the macOS thread-local hazard (rust-lang/rust#29594,
 /// issue #217). No behavioral change on Linux.
 pub(crate) fn force_init() {
-  let _ = &*TOKEN_BEGIN;
-  let _ = &*TOKEN_END;
-  let _ = &*TOKEN_MATH;
-  let _ = &*TOKEN_ALIGN;
-  let _ = &*TOKEN_PARAM;
-  let _ = &*TOKEN_SUPER;
-  let _ = &*TOKEN_SUB;
-  let _ = &*TOKEN_SPACE;
-  let _ = &*TOKEN_CR;
-  let _ = &*TOKEN_RELAX;
-  let _ = &*TOKEN_EXPANDAFTER;
-  let _ = &*TOKEN_ENDCSNAME;
+  for token in constants() {
+    let _ = &**token;
+  }
+}
+
+/// The token constants in their [`force_init`] order.
+fn constants() -> [&'static crate::aux_macros::ThreadRoot<Token>; 12] {
+  [
+    &TOKEN_BEGIN,
+    &TOKEN_END,
+    &TOKEN_MATH,
+    &TOKEN_ALIGN,
+    &TOKEN_PARAM,
+    &TOKEN_SUPER,
+    &TOKEN_SUB,
+    &TOKEN_SPACE,
+    &TOKEN_CR,
+    &TOKEN_RELAX,
+    &TOKEN_EXPANDAFTER,
+    &TOKEN_ENDCSNAME,
+  ]
+}
+
+/// After `arena::reset`, pin the constants' texts again in [`force_init`]'s order. On a thread whose engine was
+/// forced first (`init_thread_engine`) the empty arena gives back the same symbols, so the constants (built once per
+/// thread, never rebuilt) stay valid for the thread's next conversion; `false` if one differs.
+pub(crate) fn repin_constants() -> bool {
+  const TEXTS: [&str; 12] = [
+    "{",
+    "}",
+    "$",
+    "&",
+    "#",
+    "^",
+    "_",
+    " ",
+    "\n",
+    "\\relax",
+    "\\expandafter",
+    "\\endcsname",
+  ];
+  let mut same = true;
+  for (token, text) in constants().into_iter().zip(TEXTS) {
+    same &= arena::pin_static(text) == token.text;
+  }
+  same
 }
 
 #[macro_export]
