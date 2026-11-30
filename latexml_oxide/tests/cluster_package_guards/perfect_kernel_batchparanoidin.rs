@@ -866,11 +866,14 @@ fn batchparanoidin_lua_reads_stay_in_the_roots() {
 /// A row of [`batchparanoidin_missing_and_inside_names_keep_their_outcome`]: its name, its repro and the files beside it.
 type Row<'a> = (&'a str, &'a str, &'a [(&'a str, &'a [u8])]);
 
-/// The `Error:` and `Warning:` lines of `log`, with `dir` spelled `@DIR@`.
+/// The `Error:` and `Warning:` lines of `log`, with `dir` spelled `@DIR@`. A host with no PDF-to-SVG tool (macOS
+/// CI) adds `Warning:shell:svg` for a PDF figure, its raster fallback; that line depends on the host, not on the
+/// confinement, and is left out.
 fn diagnostics(log: &str, dir: &Path) -> Vec<String> {
   log
     .lines()
     .filter(|line| line.starts_with("Error:") || line.starts_with("Warning:"))
+    .filter(|line| !line.starts_with("Warning:shell:svg "))
     .map(|line| line.replace(&*dir.to_string_lossy(), "@DIR@"))
     .collect()
 }
