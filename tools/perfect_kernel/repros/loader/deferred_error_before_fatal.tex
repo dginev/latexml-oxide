@@ -1,0 +1,24 @@
+% witness: none (review of DIGFATALMUTE r0; the recursing amsthm head of 1702.08816 after an `\autoref`)
+% oracle:  pdflatex 102 `!` lines: first "Undefined control sequence" (\undefinedname, at the \autoref), then the
+%          remark's recursion and "TeX capacity exceeded"
+% engines: perl F1 E1, but `Error:undefined:\captionof` (capt-of not loaded), then `Fatal:perl:deep_recursion`;
+%          rust OD83DESC0 F1 E98 (97 closers after the Fatal); rust DIGFATALMUTE r0 F1 E0 (the deferred
+%          `\autoref` name's Error, replayed after the build, was muted)
+% expect:  1 fatal, 1 error (Error:undefined:\undefinedname), "1 undefined macro[\undefinedname]"
+% status:  GREEN (guard perfect_kernel_batchdigfatalmute::a_deferred_error_raised_before_the_fatal_still_reports)
+\documentclass{article}
+\usepackage{amsthm}
+\usepackage{capt-of}
+\usepackage{hyperref}
+\renewcommand\figureautorefname{\undefinedname Fig}
+\newtheoremstyle{misnotas}{12pt}{12pt}{}{}{\bfseries}{}{ }{\remark}
+\theoremstyle{misnotas}
+\newtheorem{remark}{Remark}
+\begin{document}
+\begin{minipage}{4cm}x\captionof{figure}{c}\label{f1}\end{minipage}
+A \autoref{f1}.
+\clearpage
+\begin{remark}
+Inside the remark.
+\end{remark}
+\end{document}

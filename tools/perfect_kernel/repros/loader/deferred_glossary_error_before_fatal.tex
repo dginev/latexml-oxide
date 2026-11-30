@@ -1,0 +1,25 @@
+% witness: none (review of DIGFATALMUTE r0; the recursing amsthm head of 1702.08816 after a \printglossary)
+% oracle:  pdflatex (the .gls from makeglossaries of this file without the remark) 102 `!` lines: first "Undefined
+%          control sequence" (\undefinedglo, in \printglossary), then the remark's recursion and "TeX capacity
+%          exceeded"; with the remark, makeglossaries finds no complete .aux
+% engines: perl F1 E1 (`Error:undefined:\undefinedglo`: glossaries.sty.ltxml digests the description at
+%          \newglossaryentry, before its `Fatal:perl:deep_recursion`);
+%          rust OD83DESC0 F1 E98 (97 closers after the Fatal); rust DIGFATALMUTE r0 F1 E0 (the deferred
+%          description's Error, replayed after the build, was muted)
+% expect:  1 fatal, 1 error (Error:undefined:\undefinedglo), "1 undefined macro[\undefinedglo]"
+% status:  GREEN (guard perfect_kernel_batchdigfatalmute::a_deferred_error_raised_before_the_fatal_still_reports)
+\documentclass{article}
+\usepackage{amsthm}
+\usepackage{glossaries}
+\makeglossaries
+\newglossaryentry{foo}{name={Foo},description={\undefinedglo Desc}}
+\newtheoremstyle{misnotas}{12pt}{12pt}{}{}{\bfseries}{}{ }{\remark}
+\theoremstyle{misnotas}
+\newtheorem{remark}{Remark}
+\begin{document}
+A \gls{foo}.
+\printglossary
+\begin{remark}
+Inside the remark.
+\end{remark}
+\end{document}

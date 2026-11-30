@@ -5411,11 +5411,11 @@ mod resource_fatal_teardown_tests {
     initialize_report();
   }
 
-  /// A non-resource Fatal (a Stomach-target box ceiling, recovered by
-  /// `digest_step_guarded`) does not set the latch: digestion goes on and a
-  /// closer on a mode-switch frame is still an error.
+  /// A non-resource Fatal (a Stomach-target box ceiling) does not set the resource latch the frontmatter probes
+  /// unlatch, but it mutes the closers all the same: Perl ignores every Error after any Fatal (Common/Error.pm:315,
+  /// :362; 1702.08816's 96 closer Errors after `Fatal:Stomach:Recursion`).
   #[test]
-  fn non_resource_fatals_keep_reporting_closers() {
+  fn non_resource_fatals_mute_closers_too() {
     initialize_report();
     push_frame();
     assign_value("BOUND_MODE", "restricted_horizontal", Some(Scope::Local));
@@ -5428,11 +5428,15 @@ mod resource_fatal_teardown_tests {
       "a Stomach-target Fatal is not a resource Fatal"
     );
     let before = get_status(LogStatus::Error);
+    let muted_before = crate::common::error::muted_errors();
     let _ = egroup();
     assert_eq!(
-      get_status(LogStatus::Error),
-      before + 1,
-      "closers still report"
+      (
+        get_status(LogStatus::Error),
+        crate::common::error::muted_errors()
+      ),
+      (before, muted_before + 1),
+      "the closer errs, silently, after any Fatal"
     );
     initialize_report();
   }

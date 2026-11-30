@@ -1,0 +1,18 @@
+% witness: 1702.08816 (amsthm `\newtheoremstyle` whose head spec is `\remark` itself: the head recurses)
+% oracle:  pdflatex 101 `!` lines, then "TeX capacity exceeded" ("Fatal error occurred, no output PDF file produced")
+% engines: perl F1 E0 (Common/Error.pm:315 sets IGNORE_ERRORS, :362 drops every later Error);
+%          rust OD83DESC0 F1 E97 (96 `\remark` + 1 `\begin{remark}` closer Errors after `Fatal:Stomach:Recursion`)
+% expect:  1 fatal, 0 errors; the text before the remark kept
+% status:  GREEN (guard perfect_kernel_batchdigfatalmute::any_fatal_mutes_the_errors_after_it)
+\documentclass{article}
+\usepackage{amsthm}
+\newtheoremstyle{misnotas}{12pt}{12pt}{}{}{\bfseries}{}{ }{\remark}
+\theoremstyle{misnotas}
+\newtheorem{remark}{Remark}
+\begin{document}
+Before the remark.
+\begin{remark}
+Inside the remark.
+\end{remark}
+After the remark.
+\end{document}
