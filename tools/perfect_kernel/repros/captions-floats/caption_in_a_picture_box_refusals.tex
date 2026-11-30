@@ -1,0 +1,39 @@
+% A \caption closing a minipage in a picture's \put leaves the drawing for the float only when
+% picture_caption_hoist_is_safe holds; each figure here fails one of its conditions and keeps Perl's shape, the caption
+% a numbered panel in its box (rule of caption_in_a_picture_box_moves_to_its_float.tex), the picture whole:
+% 1. the box holds more than its caption (text after it: the hoisted nodes are not captions only);
+% 2. the picture is in a minipage in the figure (the climb's home is that minipage, not a float);
+% 3. the figure's own \caption comes first (the float has a caption, and its content two);
+% 4. a \captionof{table} in a figure (not the float's type);
+% 5. a \subcaption (subcaption.sty's subfigure: not the float's type).
+% witness: 1007.1727 (the hoist these refuse).
+% oracle:  pdflatex 0 errors: "Figure 1: Leading. LATER Text after the caption. LATER Figure 2: Nested. Figure 3: Own.
+%          LATER Figure 4: After own. LATER Table 1: Mismatched. LATER (a) Sub."
+% engines: rust main: 9 pictures for 5, each split at its caption, the rest moved into a second picture.
+%          perl: each caption in a figure.ltx_minipage in its box's g, each picture whole (0 errors).
+% expect:  0 errors, 0 warnings; 5 pictures, each whole with its LATER; each caption a numbered panel in its box.
+% status:  RED (main) -> GREEN (PICCAP)
+% preload: ar5iv.sty
+% Guard: perfect_kernel_batchpiccap::caption_in_a_picture_box_refusals.
+\documentclass{article}
+\usepackage{subcaption}
+\begin{document}
+\begin{figure}
+\begin{picture}(10,5)\put(9,0){\begin{minipage}{5cm}\caption{Leading.}Text after the caption.\end{minipage}}\put(1,1){LATER}\end{picture}
+\end{figure}
+\begin{figure}
+\begin{minipage}{6cm}
+\begin{picture}(10,5)\put(9,0){\begin{minipage}{5cm}\caption{Nested.}\end{minipage}}\put(1,1){LATER}\end{picture}
+\end{minipage}
+\end{figure}
+\begin{figure}
+\caption{Own.}
+\begin{picture}(10,5)\put(9,0){\begin{minipage}{5cm}\caption{After own.}\end{minipage}}\put(1,1){LATER}\end{picture}
+\end{figure}
+\begin{figure}
+\begin{picture}(10,5)\put(9,0){\begin{minipage}{5cm}\captionof{table}{Mismatched.}\end{minipage}}\put(1,1){LATER}\end{picture}
+\end{figure}
+\begin{figure}
+\begin{picture}(10,5)\put(9,0){\begin{minipage}{5cm}\subcaption{Sub.}\end{minipage}}\put(1,1){LATER}\end{picture}
+\end{figure}
+\end{document}

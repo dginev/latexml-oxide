@@ -36,7 +36,7 @@ pub fn aligning_environment(
     // Add class attribute to new nodes.
     // (a list environment, no TeX box: its text is body text for a field's print, OXIDIZED_DESIGN #715)
     let nodes = crate::latex_constructs::in_aligning_capture(|| {
-      insert_block_as(document, body, HashMap::default(), false, false)
+      insert_block_as(document, body, HashMap::default(), false, false, None)
     })?;
     for mut node in nodes.into_iter() {
       set_align_or_class(document, &mut node, align, class)?;
