@@ -2582,7 +2582,7 @@ DefConstructor("\\rj", |document| {
 }
 
 /// #1034 scope twin: at an ELEMENT point `insertXML` inserts in place, as before and as Perl's `appendTree` on
-/// `getElement` (Document.pm:2093, :98): no model check, so no auto-open, no auto-close of the script's own open
+/// `getElement` (Document.pm:2093, :98): the model only warns (OD #1186), so no auto-open, no auto-close of the open
 /// element and no "isn't allowed" Error. Rows: an xhtml element in `<ltx:text>`, a block `<ltx:p>` in `<ltx:text>`
 /// followed by the script's `closeElement`, nested open elements, a fragment, and the point right after a closed
 /// element.
@@ -2621,7 +2621,11 @@ DefConstructor("\\pf", |document| {
   let tex = "\\documentclass{article}\\usepackage{pe}\\begin{document}\n\
              B \\pb{} b.\n\nC \\pc{} c.\n\nD \\pd{} d.\n\nE \\pe{} e.\n\nF \\pf{} f.\n\\end{document}";
   let (log, xml) = latexml::util::test::convert_files_with(tex, &[("pe.sty.rhai", rhai)], None);
-  assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");
+  assert_eq!((error_count(&log), warning_count(&log)), (0, 1), "{log}");
+  assert!(
+    log.contains("Warning:malformed:ltx:p <ltx:p> isn't allowed in <ltx:text>; inserted anyway"),
+    "{log}"
+  );
   for (id, para) in [
     (
       "p1",

@@ -5,9 +5,12 @@
 % oracle:  pdflatex (TL 2025, -no-shell-escape) 0 errors: "A q a."; Perl 0.8.8 (`appendTree` on `getElement`):
 %   <text xml:lang="de"><rawhtml><svg:svg><svg:use xlink:href="#a"/></svg:svg></rawhtml>q</text>, 0 errors (placed
 %   after " a.": Perl leaves the text node open)
-% engines: ISSUE1034 r1: <p>A <text><rawhtml><svg:svg><svg:use href="#a"/></svg:svg></rawhtml>q</text> a.</p>, 0 errors
+% engines: ISSUE1034 r1: <p>A <text><rawhtml><svg:svg><svg:use href="#a"/></svg:svg></rawhtml>q</text> a.</p>, 0 errors;
+%   INSERTXML (2026-11-30): base the same, xml:lang lost and the bare text unwrapped; head as Perl, 0 errors
 % expect:  0 errors, 0 warnings; <text xml:lang="de"> and <svg:use xlink:href="#a"/>
-% status:  RED
+% status:  GREEN
+% row:     has `<text xml:lang="de"><rawhtml>`
+% row:     has `<svg:use xlink:href="#a"/>`
 \documentclass{article}
 \usepackage{lxixq}
 \begin{document}
