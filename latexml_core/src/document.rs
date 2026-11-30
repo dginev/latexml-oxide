@@ -8785,23 +8785,30 @@ impl Document {
   }
 
   pub fn append_tree(&mut self, node: &mut Node, data: Vec<Node>) -> Result<()> {
+    self.append_tree_checked(node, data, false)
+  }
+
+  /// [`Document::append_tree`]; `checked` (an `insertXML` chunk) warns where an `ltx:` element is opened in a node the
+  /// model says cannot contain it, as a block `<ltx:p>` at a text point (OXIDIZED_DESIGN_DIVERGENCES #1186).
+  fn append_tree_checked(&mut self, node: &mut Node, data: Vec<Node>, checked: bool) -> Result<()> {
     for child in data {
       match child.get_type() {
         Some(NodeType::ElementNode) => {
-          // (as `get_attributes()` keys them: by local name, the last of a name wins)
+          // Keyed by qualified name, the namespace's code prefix (Perl `getNodeQName`, Document.pm:2108-2109;
+          // Model.pm:306-309), so `xml:lang` and `xlink:href` survive the copy.
           let mut attributes: HashMap<String, String> = HashMap::default();
-          child.as_readonly().for_each_property(|name, value| {
-            attributes.insert(name.to_owned(), value.to_owned());
+          child.for_each_property_ns(|name, ns, value| {
+            let prefix = ns.and_then(|ns| model::get_namespace_prefix(ns, false, true));
+            let key =
+              prefix.map_or_else(|| name.to_owned(), |p| arena::with(p, |p| s!("{p}:{name}")));
+            attributes.insert(key, value.to_owned());
           });
           // Perl appendTree: REMOVE xml:id from source node before re-creation.
           // This prevents duplicate ID registration. The ID will be re-registered
           // by open_element_at when the new node is created with the same ID.
-          if let Some(xmlid) = child.get_attribute_ns("id", XML_NS) {
-            attributes
-              .entry("xml:id".to_string())
-              .or_insert_with(|| xmlid.clone());
+          if let Some(xmlid) = attributes.get("xml:id") {
             // Unrecord before re-creation (Perl: $child->removeAttribute('xml:id') + unRecordID)
-            self.unrecord_id(&xmlid);
+            self.unrecord_id(xmlid);
           }
 
           // `get_FOREIGN_node_qname`: `data` may be a tree parsed elsewhere
@@ -8810,6 +8817,14 @@ impl Document {
           // that shape possible, and only here do we pay to resolve it.
           let tag_sym = model::get_foreign_node_qname(&child);
           let tag = arena::to_string(tag_sym);
+          if checked && tag.starts_with("ltx:") && !node_can_contain_sym(node, tag_sym) {
+            let parent = arena::to_string(get_node_qname(node));
+            Warn!(
+              "malformed",
+              &tag,
+              s!("<{tag}> isn't allowed in <{parent}>; inserted anyway")
+            );
+          }
           // Perl copies every attribute, `_box` included (Document.pm:2110-2116),
           // so the new node keeps the copied node's box rather than taking its
           // new parent's: a foreignObject re-created by the math parser is
@@ -8828,11 +8843,11 @@ impl Document {
           for key in empty_keys {
             self.set_copied_attribute(&mut new, &key, "")?;
           }
-          self.append_tree(&mut new, child.get_child_nodes())?;
+          self.append_tree_checked(&mut new, child.get_child_nodes(), checked)?;
           self.close_element_at(&mut new)?;
         },
         Some(NodeType::DocumentFragNode) => {
-          self.append_tree(node, child.get_child_nodes())?;
+          self.append_tree_checked(node, child.get_child_nodes(), checked)?;
         },
         Some(NodeType::TextNode) => {
           child
@@ -8919,12 +8934,12 @@ impl Document {
   /// nodes are pointers into their document. [`crate::common::xml::ParsedFragment`]
   /// exists to make that ownership explicit rather than a comment.
   ///
-  /// As Perl's `appendTree` on `getElement` (Document.pm:2093, :98), with no
-  /// model check. After text the point is the open text node: it is closed
-  /// first, since libxml frees an element added to a text node (#1034).
+  /// As Perl's `appendTree` on `getElement` (Document.pm:2093, :98); the model only warns (OXIDIZED_DESIGN_DIVERGENCES
+  /// #1186). After text the point is the open text node: it is closed first, since libxml frees an element added to a
+  /// text node (#1034).
   pub fn insert_nodes(&mut self, nodes: Vec<Node>) -> Result<()> {
     let mut point = self.close_text_internal()?;
-    self.append_tree(&mut point, nodes)
+    self.append_tree_checked(&mut point, nodes, true)
   }
 }
 

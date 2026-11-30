@@ -1,0 +1,20 @@
+% mechanism: `insertXML` copies a chunk with no model check (Perl `appendTree`, Document.pm:2093-2124): a block `<p>` at
+%   a text point nests `p` in `p`, schema-invalid, words kept; the copy warns, naming the element and parent (OD #1186)
+% witness: synthetic (INSERTXML-BLOCK; binding lxixb.sty.rhai, lxixb.sty.ltxml for Perl, lxixb.sty for pdflatex)
+% oracle:  pdflatex (TL 2025) 0 errors: "I ii i. / B bb b. / pp"; Perl 0.8.8: <p>B b.<p>bb</p></p>, 0 warnings
+% engines: INSERTXML (2026-11-30): base <p>B <p>bb</p> b.</p>, 0 warnings; head the same, 1 warning
+% expect:  1 warning (the block at a text point); the inline chunk and the para at a block point stay silent
+% status:  GREEN (guard: these rows, `guard_rows::rhai_bindings`)
+% row:     warnings 1
+% row:     has `<p>I ii i.</p>`
+% row:     has `<p>B <p>bb</p> b.</p>`
+% row:     has `<para xml:id="p3"> <p>pp</p> </para>`
+\documentclass{article}
+\usepackage{lxixb}
+\begin{document}
+I \ixi{} i.
+
+B \ixb{} b.
+
+\ixp
+\end{document}

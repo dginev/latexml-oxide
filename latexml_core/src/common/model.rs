@@ -636,6 +636,13 @@ pub fn get_document_namespace(docprefix: &str, probe: bool) -> Option<String> {
 /// non-empty prefix) $probe, if non 0, just test for namespace, without creating an entry
 /// if missing.
 pub fn get_namespace_prefix(namespace: &str, _forattribute: bool, probe: bool) -> Option<SymStr> {
+  if probe {
+    // Model.pm:196-197: a probe reads the registered code prefix and synthesizes none.
+    return model!()
+      .code_namespace_prefixes
+      .get_sym(arena::pin(namespace))
+      .copied();
+  }
   let mut codeprefix: Option<SymStr> = None;
   let ns_sym = arena::pin(namespace);
   let mut model = model_mut!();
