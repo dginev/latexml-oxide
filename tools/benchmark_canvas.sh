@@ -182,7 +182,8 @@ if command -v mold >/dev/null 2>&1; then
 else
   LINKER_FLAG="-Clinker-features=+lld"
 fi
-for flag in "$LINKER_FLAG" -Zunstable-options -Ctarget-cpu=native -Zthreads=8; do
+# RUSTFLAGS replaces .cargo/config.toml's rustflags, so its direct-call pair is restated (stable and nightly alike).
+for flag in "$LINKER_FLAG" -Crelro-level=partial -Clink-arg=-Wl,-z,now -Ctarget-cpu=native; do
   case " $BUILD_RUSTFLAGS " in
     *" $flag "*) ;;
     *) BUILD_RUSTFLAGS="${BUILD_RUSTFLAGS:+$BUILD_RUSTFLAGS }$flag" ;;

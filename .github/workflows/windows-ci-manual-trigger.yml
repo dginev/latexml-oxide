@@ -70,7 +70,7 @@ on:
         type: boolean
         default: true
       toolchain:
-        description: Pinned Rust nightly toolchain (e.g. nightly-2026-11-20); defaults to floating nightly
+        description: The release's Rust toolchain (e.g. 1.100.1); defaults to rust-toolchain.toml's pin
         type: string
         default: ''
       use_build_inputs:
@@ -223,9 +223,14 @@ jobs:
         with:
           name: build-inputs
           path: .
+      # The stable toolchain, rust-toolchain.toml's pin (one source for every leg).
+      - name: pinned toolchain
+        id: pin
+        shell: bash
+        run: echo "toolchain=$(sed -n 's/^channel = "\(.*\)"$/\1/p' rust-toolchain.toml)" >> "$GITHUB_OUTPUT"
       - uses: dtolnay/rust-toolchain@master
         with:
-          toolchain: ${{ inputs.toolchain || 'nightly' }}
+          toolchain: ${{ inputs.toolchain || steps.pin.outputs.toolchain }}
       # Only `main` saves (CI.yml's lint job explains the cache budget).
       - uses: Swatinem/rust-cache@v2
         with:
@@ -390,8 +395,8 @@ jobs:
         env:
           LATEXML_TEST_SKIP_LOG: ${{ github.workspace }}/target/test-skips.log
           # Only runs prebuilt binaries: the runner's stable cargo suffices, and
-          # it keeps rustup from fetching rust-toolchain.toml's nightly (plus
-          # rustfmt/clippy/rust-src) in every shard. No test spawns cargo/rustc.
+          # it keeps rustup from fetching rust-toolchain.toml's components
+          # (clippy/rust-src) in every shard. No test spawns cargo/rustc.
           RUSTUP_TOOLCHAIN: stable
         run: >-
           cargo nextest run --archive-file nextest-windows.tar.zst
@@ -486,7 +491,7 @@ jobs:
       KPATHSEA_SKIP_TOOLCHAIN_CHECK: "1"
     steps:
       - uses: actions/checkout@v6
-      - uses: dtolnay/rust-toolchain@nightly
+      - uses: dtolnay/rust-toolchain@stable
       # Only `main` saves (CI.yml's lint job explains the cache budget).
       - uses: Swatinem/rust-cache@v2
         with:

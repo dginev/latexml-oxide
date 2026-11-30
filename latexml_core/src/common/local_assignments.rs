@@ -54,9 +54,9 @@ macro_rules! locals_mut {
   };
 }
 
-#[thread_local]
-static LOCALIZED_VARS: LazyLock<RefCell<Localized>> =
-  LazyLock::new(|| RefCell::new(Localized::default()));
+thread_static! {
+  static LOCALIZED_VARS: RefCell<Localized> = RefCell::new(Localized::default());
+}
 
 /// Reset all localized variables to their default state.
 /// Must be called between conversion runs to prevent state pollution.

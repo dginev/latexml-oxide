@@ -24,11 +24,32 @@ TARGET_CXXFLAGS = "-DHAVE_POSIX_MEMALIGN=1 -DZMQ_CACHELINE_SIZE=64"
 # read this file.
 KPATHSEA_SKIP_TOOLCHAIN_CHECK = "1"
 
-# For fresh-test (regenerate kernel dump against ambient TeXLive, then test),
-# see `make fresh-test` in the top-level Makefile. Cargo aliases can't chain
-# shell commands, so that orchestration lives in make, not here.
+# Nightly fast-compile paths, from any directory of the workspace: `cargo +nightly nightly-build [--release …]`,
+# `cargo +nightly nightly-test [filters]`, `cargo +nightly nightly-clippy`. Each adds the nightly-only parallel rustc
+# frontend (parser, borrow checker, type checker) to this file's rustflags: cargo joins every matching
+# `target.<triple>` / `target.<cfg>` rustflags array, `--config` last. Stable needs no alias and rejects the flags.
+# - `--jobs-frontend=8`: 8 threads is the sweet spot (more plateau on lock contention inside rustc); the per-crate
+#   frontend phase is 20-40 % faster on a 28-thread CPU. It replaces `-Zthreads=8`, which nightly 1.102 deprecates
+#   (`rustc -Z help`); nightly needs `-Zunstable-options` with it.
+# - The key is inline, not a `--config <file>`: a file path is relative to the working directory and breaks the
+#   aliases outside the root. nextest takes the `--config` after `nextest run`: before it (`cargo --config …
+#   nextest run`) it never reaches the `cargo test` nextest runs (0 of 85 rustc invocations carried the flags).
+# - Development builds only: a parallel frontend is not guaranteed to give bit-identical output, so a release built
+#   on nightly runs one frontend thread (tools/release_frontend_flags.sh), and CI's nightly jobs set their own count.
+# Any other command: `CARGO_TARGET_<TRIPLE>_RUSTFLAGS="-Zunstable-options --jobs-frontend=8" cargo +nightly <cmd>`
+# (`<TRIPLE>` upper-case with `_`, e.g. `X86_64_UNKNOWN_LINUX_GNU`), which cargo also joins with these rustflags.
+[alias]
+nightly-build = ["build", "--config", "target.'cfg(all())'.rustflags = ['-Zunstable-options', '--jobs-frontend=8']"]
+nightly-test = [
+  "nextest", "run", "--config", "target.'cfg(all())'.rustflags = ['-Zunstable-options', '--jobs-frontend=8']",
+  "--workspace",
+]
+nightly-clippy = [
+  "clippy", "--config", "target.'cfg(all())'.rustflags = ['-Zunstable-options', '--jobs-frontend=8']",
+  "--workspace", "--all-targets", "--", "-D", "warnings",
+]
 
-# Linker + rustc parallel-frontend tuning for x86_64 Linux.
+# Linker and call tuning for x86_64 Linux. Every flag here is a stable `-C` flag: the build needs no nightly.
 #
 # Linker: `mold` (faster than `lld`, much faster than `bfd`). Use mold ≥ 2: mold 1.0.3
 # (Ubuntu 22.04's apt package) leaves Rust std's `.init_array` entry in a section of
@@ -39,31 +60,19 @@ KPATHSEA_SKIP_TOOLCHAIN_CHECK = "1"
 # Order of preference: mold > rust-lld > gold > bfd. Saves ~3-5× linker
 # wall-clock vs lld on our binary size.
 #
-# Parallel rustc frontend: `-Zthreads=8` enables the parallel parser /
-# borrow-checker / type-checker in nightly rustc, which is single-threaded
-# by default. 8 threads is a sweet spot — higher values plateau due to
-# lock contention inside rustc. Speeds up the per-crate frontend phase
-# 20-40% on this 28-thread CPU. Nightly-only; project already requires
-# nightly (CLAUDE.md).
-#
-# `-Zunstable-options` is the umbrella gate that enables `-Zthreads` as a
-# normal flag instead of erroring as unknown.
-#
-# `-Zplt=yes`: a call to a function in this binary is a direct call. Without it, half of the binary's call sites
-# (515 K of 1.04 M) load their target from the GOT and call through memory. Instructions within 0.2 %, same output; cycles
-# -1.5 to -2.2 % on TikZ, pgfplots and l3fp documents, median of 7 interleaved runs on a quiet core
-# (docs/performance/PERFORMANCE.md, 2026-11-06).
+# `-Crelro-level=partial` + `-Wl,-z,now`: a call to a function in this binary is a direct call, and the binary stays
+# a PIE with full RELRO. rustc emits calls through the PLT unless RELRO is full (`needs_plt` in rustc's codegen:
+# `plt_by_default || !full_relro`), and the linker turns a PLT call to a local symbol into a direct call; `-z now` then
+# restores the eager binding (BIND_NOW) that makes the RELRO full again: `readelf -d` shows `BIND_NOW` and `PIE`,
+# `readelf -lW` a `GNU_RELRO` over `.got`. The machine code is the nightly `-Zplt=yes`'s, instruction for instruction
+# (the 2026-11-29 spike, `objdump -d` streams identical). Without it, about half the binary's call sites (518 K GOT
+# calls, 473 K of them to its own functions) load their target from the GOT and call through memory: cycles -1.5 to -2.2 % with it on TikZ, pgfplots and l3fp
+# documents, median of 7 interleaved runs on a quiet core (docs/performance/PERFORMANCE.md, 2026-11-06). A build that
+# replaces these flags (`RUSTFLAGS`, the jammy release legs) restates the last two.
 [target.x86_64-unknown-linux-gnu]
-rustflags = ["-Clink-arg=-fuse-ld=mold", "-Zthreads=8", "-Zunstable-options", "-Zplt=yes"]
+rustflags = ["-Clink-arg=-fuse-ld=mold", "-Crelro-level=partial", "-Clink-arg=-Wl,-z,now"]
 
-# Windows/MSVC mirror of the Linux tuning above: the parallel rustc
-# frontend is platform-neutral, so carry it over. No mold equivalent
-# exists on Windows; the default link.exe is used unless a machine-local
-# config adds `-Clinker=lld-link` (LLVM's linker — worthwhile, but not
-# committed here because LLVM isn't a required toolchain component;
-# rustflags arrays from parent-directory configs MERGE with this one, so
-# a local override composes cleanly). See
-# docs/WINDOWS_COMPATIBILITY_PLAN.md for the full Windows build-speed
-# notes, including why `cargo test --release` should disable LTO.
-[target.x86_64-pc-windows-msvc]
-rustflags = ["-Zthreads=8", "-Zunstable-options"]
+# Windows/MSVC: no flags. No mold equivalent exists on Windows; the default link.exe is used unless a machine-local
+# config adds `-Clinker=lld-link` (LLVM's linker — worthwhile, but not committed here because LLVM isn't a required
+# toolchain component). See docs/release/WINDOWS_COMPATIBILITY_PLAN.md for the Windows build-speed notes, including why
+# `cargo test --release` should disable LTO.

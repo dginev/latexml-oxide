@@ -4,12 +4,17 @@ on:
   push:
     branches: [main]
   pull_request:
-  # Nightly: the macOS leg alone, on main's head, so a Homebrew libxml2/libxslt
-  # update or a runner-image change is caught even on a day nothing merged
-  # (every other job skips on `schedule`; see `changes`).
+  # Daily: the macOS leg alone, on main's head, so a Homebrew libxml2/libxslt
+  # update or a runner-image change is caught even on a day nothing merged.
+  # Weekly: the nightly-toolchain test suite alone (`nightly-test`), so a new
+  # nightly's break shows within a week when nothing merged. Every other job
+  # skips on `schedule` (see `changes`); each job tests `github.event.schedule`
+  # for its own cron.
   schedule:
     - cron: '23 4 * * *'
-  # Manual: the macOS leg alone on the chosen ref (Actions → CI → Run workflow).
+    - cron: '23 16 * * 0'
+  # Manual: the macOS leg and the nightly test suite on the chosen ref
+  # (Actions → CI → Run workflow).
   workflow_dispatch:
   # The release (release.yml) calls this workflow with `full: true`: every job
   # runs, macOS included, whatever the diff — all platforms are checked before
@@ -21,7 +26,7 @@ on:
         type: boolean
         default: false
       toolchain:
-        description: Pinned Rust nightly toolchain (e.g. nightly-2026-11-20); defaults to floating nightly
+        description: The release's Rust toolchain (e.g. 1.100.1); defaults to rust-toolchain.toml's pin
         type: string
         default: ''
       use_build_inputs:
@@ -32,10 +37,11 @@ on:
 name: CI
 
 # Cancel in-progress runs on the same branch when a new push arrives. The event
-# name keeps the nightly/manual macOS-only run from cancelling a `main` push's
-# full run (both are on refs/heads/main), and vice versa.
+# name keeps the scheduled/manual runs from cancelling a `main` push's full run
+# (both are on refs/heads/main), and vice versa; the cron keeps the daily macOS
+# run and the weekly nightly-test run apart.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.schedule }}-${{ github.ref }}
   cancel-in-progress: true
 
 # TeX Live in CI is always a RELEASED year the suite supports, never tlnet's latest state: a new year
@@ -53,16 +59,17 @@ env:
 jobs:
   # Path gate. Emits two booleans the expensive jobs branch on, so that a PR
   # only pays for what its diff can actually affect. The `main`-push run
-  # (trigger above) is the safety net: anything a PR skips is re-checked in
-  # full at most one merge later, so a miss is recoverable, never silent.
+  # (trigger above) filters the same way against the previous main commit.
   #
   #  * not_docs — false ONLY when every changed file is prose documentation
-  #    (top-level `*.md`, all of `docs/**`, `.github/**/*.md`, LICENSE). It is
+  #    (top-level `*.md`, `docs/**/*.md`, `.github/**/*.md`, LICENSE). It is
   #    computed as "`**` minus those", so ANY other path — a `.rs`, a `.tex`/
-  #    `.xml` fixture, a `.rng`/`.xsl`/`.css`, a `Cargo.toml`, even a stray
-  #    crate-level `notes.md` — flips it true and runs CI. Deliberately NOT
-  #    excluded: `**/src/**/*.md`, because `latexml_contrib/src/script_bindings/
-  #    API.md` is `#[doc = include_str!()]`-compiled and IS a rustdoc input.
+  #    `.xml` fixture, a `.rng`/`.xsl`/`.css`, a `Cargo.toml`, a `docs/examples/`
+  #    input, even a stray crate-level `notes.md` — flips it true and runs CI.
+  #    Deliberately NOT excluded: `**/src/**/*.md`, because `latexml_contrib/src/
+  #    script_bindings/API.md` is `#[doc = include_str!()]`-compiled and IS a
+  #    rustdoc input. The tests that READ prose run on a docs-only diff in
+  #    `docs-guards`; a new test that reads an excluded file must join it there.
   #  * macos — the code whose behaviour can differ by PLATFORM, by concern
   #    (DG 2026-11-14: macOS is the slow, queued leg; the engine's own logic —
   #    expansion, digestion, frontmatter, bindings — is deterministic Rust that
@@ -78,7 +85,7 @@ jobs:
   #    the `ci:macos` label (read at the run's start: label first, then push);
   #    on a `main` push it runs for ANY code change — the net, at most one
   #    merge late, under the workflow's cancel-in-progress group, so only the
-  #    newest main commit runs — and nightly on `schedule`.
+  #    newest main commit runs — and daily on `schedule`.
   #
   # This never SELECTS a test subset by path — that would hide regressions in a
   # coupled engine. It only skips WHOLE jobs when the diff cannot change their
@@ -93,23 +100,29 @@ jobs:
     outputs:
       not_docs: ${{ inputs.full && 'true' || steps.filter.outputs.not_docs }}
       macos: ${{ inputs.full && 'true' || steps.filter.outputs.macos }}
+      # The stable legs' toolchain when no release pins one (`inputs.toolchain`): rust-toolchain.toml's `channel`.
+      toolchain: ${{ steps.pin.outputs.toolchain }}
     steps:
       - uses: actions/checkout@v6
+      - name: pinned toolchain
+        id: pin
+        run: echo "toolchain=$(sed -n 's/^channel = "\(.*\)"$/\1/p' rust-toolchain.toml)" >> "$GITHUB_OUTPUT"
       # On `schedule`/`workflow_dispatch` there is no diff to filter: the step
       # is skipped, both outputs are empty, every not_docs-gated job skips, and
-      # the macos job runs on its event test alone.
-      - uses: dorny/paths-filter@v3
+      # the macos and nightly-test jobs run on their event tests alone.
+      - uses: dorny/paths-filter@v4
         id: filter
         if: (github.event_name == 'pull_request' || github.event_name == 'push') && !inputs.full
         with:
-          # micromatch semantics: a file matches when it matches a positive
-          # pattern and none of the `!` negations. `!*.md` is top-level only
-          # (`*` does not cross `/`), so `.../src/**/API.md` stays code.
+          # A file matches a filter when it matches a pattern and none of its `!` negations (`some-with-excludes`,
+          # v4; the default `some` matches `**` + negations for every file). A negated file cannot be re-included
+          # by another pattern. `!*.md` is top-level only (`*` does not cross `/`), so `.../src/**/API.md` is code.
+          predicate-quantifier: some-with-excludes
           filters: |
             not_docs:
               - '**'
               - '!*.md'
-              - '!docs/**'
+              - '!docs/**/*.md'
               - '!.github/**/*.md'
               - '!LICENSE'
             macos:
@@ -142,6 +155,7 @@ jobs:
               - 'Cargo.lock'
               - '.cargo/**'
               - '.config/nextest.toml'
+              - 'rust-toolchain.toml'
               - '.github/workflows/CI.yml'
 
   # Quality gate, running the SAME script as the local pre-push hook
@@ -188,10 +202,13 @@ jobs:
             libxml2-dev libxml2-utils libxslt1-dev libkpathsea-dev libkpathsea6 mold
       - uses: dtolnay/rust-toolchain@master
         with:
-          toolchain: ${{ inputs.toolchain || 'nightly' }}
-          components: rustfmt, clippy
-      # Only `main` saves Rust caches (pushes, and the nightly run that picks up
-      # each new nightly); a PR run restores main's and saves nothing. PR saves
+          toolchain: ${{ inputs.toolchain || needs.changes.outputs.toolchain }}
+          components: clippy
+      # tools/lint.sh formats with `cargo +nightly fmt`: rustfmt.toml's options are nightly-only (rust-toolchain.toml).
+      - name: install nightly rustfmt
+        run: rustup toolchain install nightly --profile minimal --component rustfmt --no-self-update
+      # Only `main` saves Rust caches (pushes, and the scheduled run); a PR run
+      # restores main's and saves nothing. PR saves
       # were 5.9 of the repo's 10.7 GB (2026-11-18), and at the 10 GB cap
       # GitHub evicts least-recently-read first: the cache kept ~6 h of
       # history, so the TeX Live, dumps and vcpkg entries were evicted too.
@@ -258,7 +275,9 @@ jobs:
     env:
       CARGO_NET_GIT_FETCH_WITH_CLI: "true"
       RUST_BACKTRACE: "1"
-      RUSTUP_TOOLCHAIN: ${{ inputs.toolchain }}
+      # Miri ships with nightly only: a release pinned on a nightly runs it on that nightly; otherwise (pull requests,
+      # `main`, a release on the pinned stable) it runs a floating nightly.
+      RUSTUP_TOOLCHAIN: ${{ contains(inputs.toolchain, 'nightly') && inputs.toolchain || 'nightly' }}
       CARGO_LOCKED: ${{ inputs.use_build_inputs && '1' || '0' }}
     steps:
       - uses: actions/checkout@v6
@@ -275,7 +294,7 @@ jobs:
             libxml2-dev libxml2-utils libxslt1-dev libkpathsea-dev libkpathsea6
       - uses: dtolnay/rust-toolchain@master
         with:
-          toolchain: ${{ inputs.toolchain || 'nightly' }}
+          toolchain: ${{ contains(inputs.toolchain, 'nightly') && inputs.toolchain || 'nightly' }}
           components: miri
       # Only `main` saves; see the lint job's rust-cache note.
       - uses: Swatinem/rust-cache@v2
@@ -315,7 +334,7 @@ jobs:
         run: tools/ci_apt_install.sh pkg-config libxml2-dev libxslt1-dev mold
       - uses: dtolnay/rust-toolchain@master
         with:
-          toolchain: ${{ inputs.toolchain || 'nightly' }}
+          toolchain: ${{ inputs.toolchain || needs.changes.outputs.toolchain }}
       # Only `main` saves; see the lint job's rust-cache note.
       - uses: Swatinem/rust-cache@v2
         with:
@@ -329,6 +348,45 @@ jobs:
           cargo build ${locked[@]+"${locked[@]}"} --profile ci --bin latexml_oxide
       - name: convert without TeX Live
         run: tools/notex_smoke.sh target/ci/latexml_oxide
+
+  # A docs-only diff skips every job above, but these tests READ prose: the byte-copies of
+  # docs/ENVIRONMENT.md and docs/INTERMEDIATE_FILES.md, the docs tree's reachability and link check from
+  # README.md (cluster_cli), and docs/SUPPORTED_PACKAGES.md against the binding tables (latexml_contrib).
+  # They run here when `not_docs` is false; on any other diff the full suite runs them. No TeX Live needed.
+  # Never in a release's call (`full: true` makes `not_docs` true), hence the pinned toolchain and no --locked.
+  docs-guards:
+    name: docs guards
+    needs: changes
+    if: needs.changes.outputs.not_docs == 'false'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 45
+    env:
+      CARGO_NET_GIT_FETCH_WITH_CLI: "true"
+      RUST_BACKTRACE: "1"
+    steps:
+      - uses: actions/checkout@v6
+      - name: install dependencies (no TeX Live)
+        timeout-minutes: 20
+        run: tools/ci_apt_install.sh pkg-config libxml2-dev libxslt1-dev mold
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ needs.changes.outputs.toolchain }}
+      # Only `main` saves; see the lint job's rust-cache note.
+      - uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: true
+          key: docs-guards
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: install cargo-nextest
+        uses: taiki-e/install-action@nextest
+      # nextest fails when a filter matches no test; one call per guard module, so a renamed one cannot pass by vanishing.
+      - name: docs guards
+        run: |
+          for module in environment_doc intermediate_files_doc docs_tree; do
+            cargo nextest run --cargo-profile ci --profile ci -p latexml --test cluster_cli -E "test(/^${module}::/)"
+          done
+          cargo nextest run --cargo-profile ci --profile ci -p latexml_contrib --lib \
+            -E 'test(=supported_packages_doc::supported_packages_doc_is_up_to_date)'
 
   # AddressSanitizer lane — the deterministic net for heap memory-safety bugs
   # (use-after-free, double-free, out-of-bounds) that neither the plain Linux
@@ -352,7 +410,9 @@ jobs:
       CARGO_INCREMENTAL: "0"
       CARGO_NET_GIT_FETCH_WITH_CLI: "true"
       RUST_BACKTRACE: "1"
-      RUSTUP_TOOLCHAIN: ${{ inputs.toolchain }}
+      # `-Zsanitizer` is nightly-only: a release pinned on a nightly runs it on that nightly; otherwise (pull requests,
+      # `main`, a release on the pinned stable) it runs a floating nightly.
+      RUSTUP_TOOLCHAIN: ${{ contains(inputs.toolchain, 'nightly') && inputs.toolchain || 'nightly' }}
       CARGO_LOCKED: ${{ inputs.use_build_inputs && '1' || '0' }}
     steps:
       - uses: actions/checkout@v6
@@ -377,7 +437,7 @@ jobs:
           # already install it; the asan job had been the lone omission.
       - uses: dtolnay/rust-toolchain@master
         with:
-          toolchain: ${{ inputs.toolchain || 'nightly' }}
+          toolchain: ${{ contains(inputs.toolchain, 'nightly') && inputs.toolchain || 'nightly' }}
       # Only `main` saves; see the lint job's rust-cache note.
       - uses: Swatinem/rust-cache@v2
         with:
@@ -413,14 +473,14 @@ jobs:
       # sanitizer, so they still load — a job-wide RUSTFLAGS instruments them and
       # rustc then can't load them (E0463), and it would also contaminate the
       # `make formats` build above. Setting RUSTFLAGS overrides config.toml's
-      # target rustflags, so the parallel-frontend flags are re-added; mold is
-      # dropped (the default linker links the sanitizer runtime fine). LSAN off
+      # target rustflags: mold is dropped (the default linker links the
+      # sanitizer runtime fine), and so are the direct-call flags. LSAN off
       # (detect_leaks=0): the engine leaks thread-local / arena state by design;
       # halt_on_error stays default 1, so a UAF / double-free / OOB fails the job.
       # `--cargo-profile ci` = fast build; `--profile ci` = nextest profile.
       - name: run memory-safety tests under ASAN
         env:
-          RUSTFLAGS: "-Zsanitizer=address -Zthreads=8 -Zunstable-options"
+          RUSTFLAGS: "-Zsanitizer=address"
           ASAN_OPTIONS: "detect_leaks=0"
         run: |
           locked=()
@@ -537,7 +597,7 @@ jobs:
             tex-gyre jing mupdf-tools poppler-utils
       - uses: dtolnay/rust-toolchain@master
         with:
-          toolchain: ${{ inputs.toolchain || 'nightly' }}
+          toolchain: ${{ inputs.toolchain || needs.changes.outputs.toolchain }}
       # Only `main` saves; see the lint job's rust-cache note.
       - uses: Swatinem/rust-cache@v2
         with:
@@ -616,6 +676,143 @@ jobs:
         shell: bash
         run: bash tools/test_skip_summary.sh
 
+  # The nightly toolchain, kept first-class beside stable (DG 2026-11-29, D-34): every job above runs on stable;
+  # these two build, lint, document and test the workspace on a floating nightly with the parallel rustc frontend.
+  # The job-wide CARGO_TARGET_<triple>_RUSTFLAGS reaches every cargo in the job (make_formats.sh's build, the
+  # `cargo test` nextest runs) and cargo joins it with `.cargo/config.toml`'s rustflags; a RUSTFLAGS would replace
+  # them. Two frontend threads, not the aliases' 8: the runner has 4 vCPUs and 16 GB at CARGO_BUILD_JOBS=2, and each
+  # frontend thread adds memory; 2 is nightly's own default since 2026-11-14, pinned here. No rust-cache: it keys on
+  # the rustc version, so a floating nightly would save a new multi-GB entry on each day's main push and press the
+  # repository's 10 GB cache budget (the lint job's note); these jobs build cold.
+  # `nightly-lint` runs wherever `lint` does (every code PR): a nightly-only compile or lint break shows there.
+  # `nightly-test` costs ≈ 230 runner-minutes, so it runs on pushes to `main`, weekly and on a manual run, not per
+  # PR. Half the stable shards: the suite is the same code, so a nightly-only break shows on any shard.
+  # Neither is in `ci-success`'s `needs` on purpose: an upstream nightly regression must not block a merge (miri and
+  # the ASan job still do: they exist only on nightly).
+  nightly-lint:
+    name: nightly (clippy + rustdoc)
+    needs: changes
+    # Not in a release's call (`inputs.full`): a called workflow fails when any job fails, so a floating nightly's
+    # break would stop the release from publishing.
+    if: needs.changes.outputs.not_docs == 'true' && !inputs.full
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      CARGO_BUILD_JOBS: "2"
+      CARGO_INCREMENTAL: "0"
+      CARGO_NET_GIT_FETCH_WITH_CLI: "true"
+      RUST_BACKTRACE: "1"
+      RUSTUP_TOOLCHAIN: nightly
+      CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUSTFLAGS: "-Zunstable-options --jobs-frontend=2"
+      CARGO_LOCKED: ${{ inputs.use_build_inputs && '1' || '0' }}
+    steps:
+      - uses: actions/checkout@v6
+      - name: fetch pinned Cargo.lock
+        if: ${{ inputs.use_build_inputs }}
+        uses: actions/download-artifact@v6
+        with:
+          name: build-inputs
+          path: .
+      - name: install dependencies
+        timeout-minutes: 20
+        run: |
+          tools/ci_apt_install.sh \
+            libxml2-dev libxml2-utils libxslt1-dev libkpathsea-dev libkpathsea6 mold
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: nightly
+          components: clippy
+      - name: clippy and rustdoc on nightly
+        run: |
+          locked=()
+          if [ "${CARGO_LOCKED:-0}" = "1" ]; then locked=(--locked); fi
+          cargo clippy ${locked[@]+"${locked[@]}"} --profile ci --workspace --all-targets -- -D warnings
+          RUSTDOCFLAGS="-D warnings" cargo doc ${locked[@]+"${locked[@]}"} --profile ci --workspace --no-deps
+
+  nightly-test:
+    name: nightly test (shard ${{ matrix.shard }}/4)
+    needs: changes
+    # A release's call reaches here as its tag's `push` (refs/tags/…), so the ref test keeps it out.
+    if: >-
+      (github.event_name == 'schedule' && github.event.schedule == '23 16 * * 0') ||
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'push' && github.ref == 'refs/heads/main' &&
+       needs.changes.outputs.not_docs == 'true')
+    # The `test` job's image, TeX Live, apt set and dump cache; see its notes.
+    runs-on: ubuntu-26.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    env:
+      CARGO_BUILD_JOBS: "2"
+      CARGO_INCREMENTAL: "0"
+      CARGO_NET_GIT_FETCH_WITH_CLI: "true"
+      RUST_BACKTRACE: "1"
+      RUSTUP_TOOLCHAIN: nightly
+      CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUSTFLAGS: "-Zunstable-options --jobs-frontend=2"
+      CARGO_LOCKED: ${{ inputs.use_build_inputs && '1' || '0' }}
+    steps:
+      - uses: actions/checkout@v6
+      - name: fetch pinned Cargo.lock
+        if: ${{ inputs.use_build_inputs }}
+        uses: actions/download-artifact@v6
+        with:
+          name: build-inputs
+          path: .
+      - name: install dependencies
+        timeout-minutes: 20
+        run: |
+          tools/ci_apt_install.sh \
+            libxml2-dev libxml2-utils libxslt1-dev libkpathsea-dev libkpathsea6 \
+            mold \
+            texlive texlive-latex-extra texlive-science \
+            texlive-bibtex-extra texlive-publishers \
+            texlive-lang-german texlive-lang-french texlive-lang-greek \
+            texlive-lang-cyrillic \
+            texlive-plain-generic tipa texlive-pstricks texlive-lang-other \
+            texlive-lang-arabic texlive-lang-european texlive-lang-spanish \
+            texlive-lang-czechslovak \
+            tex-gyre jing mupdf-tools poppler-utils
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: nightly
+      - name: TeX Live fingerprint (dump cache key)
+        id: tlfp
+        run: bash tools/ci_tex_fingerprint.sh
+      - name: cache engine dumps
+        id: dumps
+        uses: actions/cache@v4
+        with:
+          path: resources/dumps
+          key: dumps-v1-${{ runner.os }}-tl${{ steps.tlfp.outputs.year }}-${{ steps.tlfp.outputs.sources }}-${{ hashFiles('latexml_core/src/**', 'latexml_engine/src/**', 'latexml_codegen/src/**', 'latexml_oxide/src/ini_tex.rs') }}
+      # On a dump-cache miss: built with the job's rustflags, so the test build below reuses this one.
+      - name: make formats
+        if: steps.dumps.outputs.cache-hit != 'true'
+        env:
+          PROFILE: ci
+        run: tools/make_formats.sh
+      - name: install cargo-nextest
+        uses: taiki-e/install-action@nextest
+      - name: build test binaries
+        run: |
+          locked=()
+          if [ "${CARGO_LOCKED:-0}" = "1" ]; then locked=(--locked); fi
+          cargo nextest run ${locked[@]+"${locked[@]}"} --cargo-profile ci --profile ci --workspace --no-run
+      - name: run tests
+        env:
+          LATEXML_TEST_SKIP_LOG: ${{ github.workspace }}/target/test-skips.log
+          LATEXML_SVG_TESTS: "1"
+        run: |
+          locked=()
+          if [ "${CARGO_LOCKED:-0}" = "1" ]; then locked=(--locked); fi
+          cargo nextest run ${locked[@]+"${locked[@]}"} --cargo-profile ci --profile ci --workspace --partition hash:${{ matrix.shard }}/4
+      - name: skipped tests (requirements not met)
+        if: always()
+        shell: bash
+        run: bash tools/test_skip_summary.sh
+
   # cortex_worker, the fleet's binary: the `test` job leaves the `cortex` feature off, and `lint` never
   # compiles bin/cortex_worker.rs or the two test targets that need it. This job runs the binary's unit
   # tests, those two targets (they convert `article` documents, hence TeX Live and the dumps, keyed and
@@ -651,7 +848,7 @@ jobs:
             libxml2-dev libxml2-utils libxslt1-dev libkpathsea-dev libkpathsea6 mold texlive
       - uses: dtolnay/rust-toolchain@master
         with:
-          toolchain: ${{ inputs.toolchain || 'nightly' }}
+          toolchain: ${{ inputs.toolchain || needs.changes.outputs.toolchain }}
           components: clippy
       # Only `main` saves; see the lint job's rust-cache note.
       - uses: Swatinem/rust-cache@v2
@@ -714,11 +911,11 @@ jobs:
     # surface). On a PR run it only when that surface changed or the PR is
     # labelled `ci:macos`; on a `main` push run it for ANY code change — that
     # post-merge run is the net that catches a macOS regression a PR's narrow
-    # filter let through; and always on the nightly `schedule` and a manual
+    # filter let through; and always on the daily `schedule` and a manual
     # `workflow_dispatch`. Docs-only diffs skip it on PRs and pushes. The test
     # shards below run exactly when this job succeeds.
     if: >-
-      github.event_name == 'schedule' ||
+      (github.event_name == 'schedule' && github.event.schedule == '23 4 * * *') ||
       github.event_name == 'workflow_dispatch' ||
       (needs.changes.outputs.not_docs == 'true' &&
        (needs.changes.outputs.macos == 'true' ||
@@ -802,7 +999,7 @@ jobs:
           echo "KPATHSEA_STATIC=1" >> "$GITHUB_ENV"
       - uses: dtolnay/rust-toolchain@master
         with:
-          toolchain: ${{ inputs.toolchain || 'nightly' }}
+          toolchain: ${{ inputs.toolchain || needs.changes.outputs.toolchain }}
       # Only `main` saves; see the lint job's rust-cache note.
       - uses: Swatinem/rust-cache@v2
         with:
@@ -915,8 +1112,8 @@ jobs:
         env:
           LATEXML_TEST_SKIP_LOG: ${{ github.workspace }}/target/test-skips.log
           # Only runs prebuilt binaries: the runner's stable cargo suffices, and
-          # it keeps rustup from fetching rust-toolchain.toml's nightly (plus
-          # rustfmt/clippy/rust-src) in every shard. No test spawns cargo/rustc.
+          # it keeps rustup from fetching rust-toolchain.toml's components
+          # (clippy/rust-src) in every shard. No test spawns cargo/rustc.
           RUSTUP_TOOLCHAIN: stable
         run: >-
           cargo nextest run --archive-file nextest-macos.tar.zst
@@ -939,16 +1136,17 @@ jobs:
   # job either succeeded or was legitimately skipped — a real failure or
   # cancellation fails it. Repointing branch protection to `CI success` is a
   # repo-settings change that must land WITH this workflow.
+  # The required check. `nightly-lint`/`nightly-test` are deliberately absent: they report, they do not block.
   ci-success:
     name: CI success
-    needs: [changes, lint, miri, notex, asan, test, cortex, macos-build, macos]
+    needs: [changes, lint, miri, notex, docs-guards, asan, test, cortex, macos-build, macos]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - name: verify no required job failed
         run: |
-          results='${{ needs.changes.result }} ${{ needs.lint.result }} ${{ needs.miri.result }} ${{ needs.notex.result }} ${{ needs.asan.result }} ${{ needs.test.result }} ${{ needs.cortex.result }} ${{ needs.macos-build.result }} ${{ needs.macos.result }}'
+          results='${{ needs.changes.result }} ${{ needs.lint.result }} ${{ needs.miri.result }} ${{ needs.notex.result }} ${{ needs.docs-guards.result }} ${{ needs.asan.result }} ${{ needs.test.result }} ${{ needs.cortex.result }} ${{ needs.macos-build.result }} ${{ needs.macos.result }}'
           echo "upstream job results: $results"
           for r in $results; do
             case "$r" in

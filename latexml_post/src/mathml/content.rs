@@ -753,11 +753,14 @@ fn cmml_token_by_meaning(meaning: &str, _node: &Node) -> NodeData {
 // per-formula counter equivalent). Reset by `convert_to_cmml`.
 thread_local! {
   static SH_COUNTER: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
-  /// Monotonic (never reset): uniquifies share ids minted on formulas with
-  /// no ancestor xml:id, across the whole document/process.
+  /// Uniquifies share ids minted on formulas with no ancestor xml:id, across one document: Perl's
+  /// `generateNodeID` probes the document's idcache (Post.pm:1475-1493), so the scope is the document. Reset by
+  /// [`reset_document_share_counter`] (a persistent worker's next document starts from `sh1`, as the CLI's does).
   static SH_GLOBAL_COUNTER: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
 }
 pub(super) fn reset_share_counter() { SH_COUNTER.with(|c| c.set(0)); }
+/// Each document's ancestor-less share ids count from one again (`MathML::process`, once per document).
+pub(super) fn reset_document_share_counter() { SH_GLOBAL_COUNTER.with(|c| c.set(0)); }
 
 /// Port of Perl `generateNodeID` + `cmml_shared` (MathML.pm L1420-1424,
 /// Post.pm generateNodeID): make sure the XMath node has an xml:id (and a

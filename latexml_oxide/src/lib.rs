@@ -20,6 +20,7 @@
 extern crate latexml_engine;
 extern crate latexml_package;
 
+pub mod alloc_hook;
 pub mod api;
 // Every environment variable latexml-oxide reads or sets. The text is docs/ENVIRONMENT.md, copied beside this file so
 // the crate package (and docs.rs) has it; `cluster_cli::environment_doc` fails when the two differ.
@@ -55,8 +56,8 @@ pub mod util;
 /// instance in the final binary. Mirrors Perl
 /// `LaTeXML::Common::Model::compileSchema` (Model.pm L121-136).
 // The generated loader builds the whole schema in one frame (opt-level 0); it runs once per process at start-up. Splitting
-// it per element in the `load_model!` proc macro is a post-merge refactor.
-#[allow(clippy::large_unopt_stack_frames)]
+// it per element in the `load_model!` proc macro is a post-merge refactor. (A nightly clippy lint, hence `unknown_lints`.)
+#[allow(unknown_lints, clippy::large_unopt_stack_frames)]
 pub fn load_latexml_default_model() {
   use latexml_codegen::LoadModel;
   load_model!("LaTeXML");

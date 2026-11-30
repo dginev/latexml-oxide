@@ -34,10 +34,15 @@ jobs:
                 tools/ci_apt_install.sh \
                   libxml2-dev libxslt1-dev libkpathsea-dev libkpathsea6 mold
 
+            # rust-toolchain.toml's pinned stable.
+            - name: pinned toolchain
+              id: pin
+              run: echo "toolchain=$(sed -n 's/^channel = "\(.*\)"$/\1/p' rust-toolchain.toml)" >> "$GITHUB_OUTPUT"
             - name: Install Rust toolchain
-              uses: dtolnay/rust-toolchain@nightly
+              uses: dtolnay/rust-toolchain@master
               with:
-                components: rustfmt, rust-src
+                toolchain: ${{ steps.pin.outputs.toolchain }}
+                components: rust-src
 
             # `-D warnings` because a broken rustdoc link is INVISIBLE in the
             # deployed site — it renders as dead text, not as an error — so a

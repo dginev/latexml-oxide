@@ -11,6 +11,11 @@ members = [
 ]
 resolver = "2"
 
+# Minimum supported Rust version (MSRV): 1.100 (stable); nightly also supported. It is rust-toolchain.toml's pinned
+# stable, and moves with it (that file's header has the bump procedure); every member inherits it.
+[workspace.package]
+rust-version = "1.100"
+
 # Workspace-wide lint policy. Each member crate opts in with `[lints]
 # workspace = true`. The default `clippy::all` group (correctness + suspicious +
 # style + complexity + perf) is denied in CI and the pre-push hook via

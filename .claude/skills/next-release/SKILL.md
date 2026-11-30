@@ -43,11 +43,11 @@ crates.io is the LAST target and publishes only behind **both** gates on the FIN
 
 ### 0. Pre-flight
 - Green `main` (`cargo nextest run --workspace`, N/0).
-- **Toolchain check:** the fat-LTO `maxperf` release build OOMs on a nightly whose rustc
-  RSS has regressed (#512, closed). `rust-toolchain.toml` floats on `nightly`, and CI +
-  release resolve through it. Before cutting, confirm a cold `maxperf` build peaks in the
-  single-digit-GB range; if it doesn't, pin the last good dated nightly in that file (its
-  header comment gives the procedure) and reopen #512.
+- **Toolchain check:** the fat-LTO `maxperf` release build once OOMed on nightlies whose rustc
+  RSS regressed (#512, closed). `rust-toolchain.toml` pins an exact stable (D-34), and CI +
+  release build on it. Before cutting, confirm a cold `maxperf` build peaks in the
+  single-digit-GB range; if a pin bump broke that, keep the last good stable in that file (its
+  header comment gives the bump procedure) and reopen #512.
 
 ### 1. Subcrate version bumps (for the crates.io republish) — the easy-to-miss step
 crates.io is **immutable**: you cannot republish an existing version with new bytes. Every

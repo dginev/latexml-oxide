@@ -1255,10 +1255,10 @@ mod tests {
     path
   }
 
-  /// Sets the modification time of the file or directory at `path`.
+  /// Sets the modification time of the file or directory at `path` (`std::fs::set_times` opens a directory with backup
+  /// semantics on Windows, and asks for write-attributes access, which a read-only handle lacks there).
   fn set_mtime(path: &Path, time: std::time::SystemTime) {
-    std::fs::File::open(path)
-      .and_then(|file| file.set_modified(time))
+    std::fs::set_times(path, std::fs::FileTimes::new().set_modified(time))
       .unwrap_or_else(|e| panic!("set the time of {}: {e}", path.display()));
   }
 
@@ -1335,30 +1335,46 @@ mod tests {
   /// `$XDG_CACHE_HOME` is passed over (issue 1023's workaround keeps working).
   #[test]
   fn latexml_format_cache_places_the_cache() {
-    let env = |vars: &'static [(&'static str, &'static str)]| {
+    // An absolute path on this platform: `/x` on Unix, `C:\x` on Windows (where `/x` has no drive,
+    // so `$XDG_CACHE_HOME=/x` would be passed over as relative).
+    let abs = |unix: &str| {
+      if cfg!(windows) {
+        PathBuf::from(format!("C:{}", unix.replace('/', "\\")))
+      } else {
+        PathBuf::from(unix)
+      }
+    };
+    let env = |vars: Vec<(&'static str, PathBuf)>| {
       move |name: &str| {
         vars
           .iter()
           .find(|(var, _)| *var == name)
-          .map(|(_, value)| std::ffi::OsString::from(value))
+          .map(|(_, value)| value.clone().into_os_string())
       }
     };
-    const ALL: &[(&str, &str)] = &[
-      ("LATEXML_FORMAT_CACHE", "/pinned/cache"),
-      ("XDG_CACHE_HOME", "/xdg"),
-      ("HOME", "/home/u"),
+    let all = vec![
+      ("LATEXML_FORMAT_CACHE", abs("/pinned/cache")),
+      ("XDG_CACHE_HOME", abs("/xdg")),
+      ("HOME", abs("/home/u")),
     ];
     assert_eq!(
-      cache_base(env(ALL)).expect("place the cache"),
-      PathBuf::from("/pinned/cache")
+      cache_base(env(all.clone())).expect("place the cache"),
+      abs("/pinned/cache")
     );
     assert_eq!(
-      cache_base(env(&ALL[1..])).expect("place the cache"),
-      PathBuf::from("/xdg/latexml-oxide/formats")
+      cache_base(env(all[1..].to_vec())).expect("place the cache"),
+      abs("/xdg").join("latexml-oxide").join("formats")
     );
     assert_eq!(
-      cache_base(env(&[("XDG_CACHE_HOME", "xdg"), ("HOME", "/home/u")])).expect("place the cache"),
-      PathBuf::from("/home/u/.cache/latexml-oxide/formats")
+      cache_base(env(vec![
+        ("XDG_CACHE_HOME", PathBuf::from("xdg")),
+        ("HOME", abs("/home/u"))
+      ]))
+      .expect("place the cache"),
+      abs("/home/u")
+        .join(".cache")
+        .join("latexml-oxide")
+        .join("formats")
     );
   }
 
@@ -1461,6 +1477,10 @@ mod tests {
   /// nor a directory the cache did not make; and the trash a killed pruner left an hour after its
   /// removal.
   #[test]
+  #[cfg_attr(
+    not(unix),
+    ignore = "Windows never prunes the format cache: it will not rename a directory a file is open in (row R FMTCACHE-WINPRUNE)"
+  )]
   fn caches_unused_for_a_month_are_pruned() {
     let base = tempfile::tempdir().expect("create tempdir");
     let base = base.path();
@@ -1527,6 +1547,10 @@ mod tests {
   /// `$LATEXML_FORMAT_CACHE` named, was removed with what it held); a user's `.trash-` directory is
   /// not the cache's trash.
   #[test]
+  #[cfg_attr(
+    not(unix),
+    ignore = "Windows never prunes the format cache: it will not rename a directory a file is open in (row R FMTCACHE-WINPRUNE)"
+  )]
   fn only_the_caches_own_directories_are_pruned() {
     let base = tempfile::tempdir().expect("create tempdir");
     let base = base.path();
@@ -1568,6 +1592,10 @@ mod tests {
   /// A cache directory a process holds the lock of — building into it, or stamping it — or holds
   /// in use is not pruned, however old its stamp.
   #[test]
+  #[cfg_attr(
+    not(unix),
+    ignore = "Windows never prunes the format cache: it will not rename a directory a file is open in (row R FMTCACHE-WINPRUNE)"
+  )]
   fn a_locked_cache_is_not_pruned() {
     let base = tempfile::tempdir().expect("create tempdir");
     let base = base.path();
@@ -1589,6 +1617,10 @@ mod tests {
   /// A cache directory a running process holds `.inuse` of is not pruned, however old its stamp
   /// (review S3: a `--server` reads its dumps again for each conversion).
   #[test]
+  #[cfg_attr(
+    not(unix),
+    ignore = "Windows never prunes the format cache: it will not rename a directory a file is open in (row R FMTCACHE-WINPRUNE)"
+  )]
   fn a_cache_in_use_is_not_pruned() {
     let base = tempfile::tempdir().expect("create tempdir");
     let base = base.path();
@@ -1644,6 +1676,10 @@ mod tests {
   /// A cache directory with no stamp (a version before it) counts as used when its dump was last
   /// read, though the directory is old (review S3).
   #[test]
+  #[cfg_attr(
+    not(unix),
+    ignore = "Windows never prunes the format cache: it will not rename a directory a file is open in (row R FMTCACHE-WINPRUNE)"
+  )]
   fn an_unstamped_cache_read_lately_is_not_pruned() {
     let base = tempfile::tempdir().expect("create tempdir");
     let base = base.path();
@@ -1808,6 +1844,10 @@ mod tests {
   /// A file put in a cache directory after the sweep found it holding only the cache's files stays,
   /// and the trash with it: the trash is checked again before it is removed (re-review nit).
   #[test]
+  #[cfg_attr(
+    not(unix),
+    ignore = "Windows never prunes the format cache: it will not rename a directory a file is open in (row R FMTCACHE-WINPRUNE)"
+  )]
   fn a_file_put_in_a_cache_being_pruned_stays() {
     let base = tempfile::tempdir().expect("create tempdir");
     let base = base.path();

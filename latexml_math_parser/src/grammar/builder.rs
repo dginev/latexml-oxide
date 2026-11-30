@@ -9,8 +9,9 @@ use crate::semantics::*;
 // being re-flowed mid-rule.
 // One function by design (the macros share its registry): ~600 KB of frame at opt-level 0, built once per parser on the
 // converting thread's 256 MB stack. Splitting it per rule family is a post-merge refactor (the math parser is parked).
+// A nightly clippy lint, hence `unknown_lints`.
 #[rustfmt::skip]
-#[allow(clippy::large_unopt_stack_frames)]
+#[allow(unknown_lints, clippy::large_unopt_stack_frames)]
 pub fn init_grammar() -> Result<(MarpaGrammar, Actions, TreeBuilder)> {
   // We create a declarative macro language of our own, in the spirit of the Marpa SLIF
   default_registry!();

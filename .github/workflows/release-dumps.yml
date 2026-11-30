@@ -33,7 +33,7 @@
 # a 2026-07-25 host (glibc 2.43, libxml2.so.16) produced a binary the
 # `:2026` image cannot load at all (it has glibc 2.41 / libxml2.so.2),
 # which the gate reports as `exit=127 errors=0`, i.e. NOT as an init
-# failure. `rustlang/rust:nightly` (bookworm, glibc 2.36) works; add
+# failure. `rust:bookworm` (glibc 2.36) works; add
 # `clang libclang-dev` to the apt set below, which GitHub's runner image
 # preinstalls but a bare image does not (bindgen/libmarpa-asf-sys needs
 # it). `KPATHSEA_NO_LINK=1` is what keeps the binary kpathsea-free on a
@@ -54,7 +54,7 @@ on:
   workflow_call:
     inputs:
       toolchain:
-        description: Pinned Rust nightly toolchain (e.g. nightly-2026-11-20); defaults to floating nightly
+        description: The release's Rust toolchain (e.g. 1.100.1); defaults to rust-toolchain.toml's pin
         type: string
         default: ''
       use_build_inputs:
@@ -97,9 +97,14 @@ jobs:
         run: |
           tools/ci_apt_install.sh \
             libxml2-dev libxslt1-dev
+      # The stable toolchain, rust-toolchain.toml's pin (one source for every leg).
+      - name: pinned toolchain
+        id: pin
+        shell: bash
+        run: echo "toolchain=$(sed -n 's/^channel = "\(.*\)"$/\1/p' rust-toolchain.toml)" >> "$GITHUB_OUTPUT"
       - uses: dtolnay/rust-toolchain@master
         with:
-          toolchain: ${{ inputs.toolchain || 'nightly' }}
+          toolchain: ${{ inputs.toolchain || steps.pin.outputs.toolchain }}
       - uses: Swatinem/rust-cache@v2
         with:
           cache-on-failure: true
@@ -108,7 +113,7 @@ jobs:
         env:
           USE_LOCKED: ${{ inputs.use_build_inputs }}
           # Replaces `.cargo/config.toml`'s x86_64 rustflags (and its `-fuse-ld=mold`; see the install step).
-          RUSTFLAGS: "-Zthreads=8 -Zunstable-options -Zplt=yes"
+          RUSTFLAGS: "-Crelro-level=partial -Clink-arg=-Wl,-z,now"
         run: |
           locked=()
           if [ "${USE_LOCKED:-false}" = "true" ]; then locked=(--locked); fi

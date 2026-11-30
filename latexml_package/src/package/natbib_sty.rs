@@ -266,10 +266,8 @@ fn balance_math_shifts(piece: Option<Tokens>) -> Option<Tokens> {
       match token.get_catcode() {
         Catcode::MATH => *open_math.last_mut().unwrap() ^= true,
         Catcode::BEGIN => open_math.push(false),
-        Catcode::END if open_math.len() > 1 => {
-          if open_math.pop() == Some(true) {
-            close(&mut balanced);
-          }
+        Catcode::END if open_math.len() > 1 && open_math.pop() == Some(true) => {
+          close(&mut balanced)
         },
         _ => {},
       }
