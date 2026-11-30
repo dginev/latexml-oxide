@@ -648,7 +648,8 @@ bullets below; moved from row R by DG's ruling of 2026-11-23, in row R's order):
     ending in a control word, 2 take an argument and both are `\let` targets) a constructor's read at the end of an `\input` file is
     neither abandoned nor reported: 0 Errors where pdflatex and Perl give 1 each, the text right; put constructor argument reads in
     TeX's "matching" scanner state, or report a `None` read at any file level; RED `required_reader_input_file_end_silent_red`; 1
-  - TRUEENDREADERS-SCAN — (moved from v0.8.1 by the reach gate 2026-11-30; census REACH5: 54 `\scantokens` users in ~60k papers, the 3
+  - TRUEENDREADERS-SCAN — (TRUEENDREADERS landed 2026-11-27: the required `read_arg` readers err at the true end through
+    `gullet::read_required_arg`, OD #304; moved from v0.8.1 by the reach gate 2026-11-30; census REACH5: 54 `\scantokens` users in ~60k papers, the 3
     bodies ending in a control word end in `\noexpand`) a `\scantokens` pseudo-file's end stays quiet where TeX and Perl err
     (`\scantokens{\label}after`: 0 Errors, pdflatex and Perl 1 each; the text right); letting `note_missing_argument` err there changes
     the Until and token readers too (cprotect, `\everyeof` risk); RED `required_reader_scantokens_end_silent_red`; 1

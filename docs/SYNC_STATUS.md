@@ -1134,7 +1134,7 @@ Rules that keep this file honest and mergeable:
     2209.13209 (6 GB pushback after nameref redeclares `\Ref`; likely legacy-TL); 5
   - THMTOOLSSIBLING — (REGTAILD review; row R: a diagnostic regression — an Error became a Warning where pdflatex errs) a theorem counter thmtools cannot find is a Warning where TeX errs: amsthm + thmtools
     `\declaretheorem[sibling=\relax]{theorem}` gives 0 Errors, 1 Warning and "Theorem 1" (main before REGTAILD: 1 Error); pdflatex
-    107 `!` (aliasctr `\@nocounterr`); a robust `sibling=\mythm` the same, and the Warning stringifies the name (`\protectlemma`);
+    stops at its 100-error cap with no PDF (aliasctr `\@nocounterr` the second error); a robust `sibling=\mythm` the same, and the Warning stringifies the name (`\protectlemma`);
     the Warning is `thmtools_sty.rs` ~:84-91's choice (witness 2107.02579). A robust `numberwithin=\mysec` hides pdflatex's 1 error
     likewise (the number matches). Probes `scratch_revregtaild/r1/p/` c12, t6, t1; no corpus witness (REACH5: 0 of 155 counter-key users in ~60k papers name an undefined counter);
     RED `macro-state/thmtools_unknown_sibling_errs_red.tex`; the faithful Error waits on COUNTERCHAIN-RESIDUAL (v0.8.2) defining
