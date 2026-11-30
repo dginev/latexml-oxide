@@ -22921,9 +22921,9 @@ discards (a `\endhead` after `\endfirsthead`, a `\endfoot` after `\endlastfoot`)
 
 pdflatex prints "Table 1: Main title" once on its one page; Perl (same host) and the Rust port before the fix add a
 foot caption "Table 1: Main title (continued)"; a `\endfoot` after a captioned `\endlastfoot` put its caption at the
-head. Fixed in Rust (`longtable_sty.rs` `\lx@longtable@grab`): every grab takes the captions since the previous one,
-the first head's and the last foot's win, and another group's caption fills in only where its part has none (a
-caption printed on the other pages only, kept as Perl keeps it). The Rust port also read a head as not yet grabbed when
+head. Fixed in Rust (`longtable_sty.rs` `\lx@longtable@grab`): every grab takes the captions since the previous one;
+a shown group's rows and captions replace its part's (only `\endfirsthead` hides `\endhead`, only `\endlastfoot` hides
+`\endfoot`) and a hidden group's are dropped, none passing to the next (OD #1187). The Rust port also read a head as not yet grabbed when
 its rows were empty (a first head of its caption alone, the caption row dropped, OD #103), where Perl tests
 `LONGTABLE_HEAD` set. Synthetic (row R LTCAPDUP); guard
 `perfect_kernel_batchga5::batchga5_meaning_rows` row `longtable_continued_caption_stays_out_of_the_foot`.

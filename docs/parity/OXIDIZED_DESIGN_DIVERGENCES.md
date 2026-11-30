@@ -15188,22 +15188,47 @@ jfm_copy_captions_end_the_label_with_a_period, jfm_copy_caption_package_keeps_it
 jfm_copy_caption_yields_to_caption_loaders, jfm_copy_caption_kept_with_subfigure, jfm_copy_caption_kept_with_floatrow,
 jfm_copy_caption_kept_with_subfig_without_caption, jfm_copy_caption_yields_to_caption_loaders_after_floatrow}`.
 
-### 785. An unnumbered heading runs its title format's after-code (Perl: the title font alone, titlesec's after-code dropped)
+### 785. An unnumbered heading runs its titlesec format whole, without the label, or the keyed numberless variant with its label (Perl: the title font alone, titlesec's before- and after-code dropped)
 
 **LaTeX**: titlesec typesets a starred title with the same `\ttlf@<sec>` as a numbered one, without the label: the
 format, `<before>{title}` and the after-code (titlesec.sty:740-818). tufte-common.def:1613-1619's `\chapter` format
-opens `\begin{fullwidth}` in the format and closes it in the after-code.
+opens `\begin{fullwidth}` in the format and closes it in the after-code. A keyed `\titleformat{name=\cmd,numberless}`
+stores a numberless variant that keeps its label (`\ttl@extra@numberless{\ttl@labeltrue}`, :1450, :317).
 
 **Perl**: `\@@unnumbered@section` digests `\lx@format@title@font@@{type}` before the title
-(latex_constructs.pool.ltxml:666-670); titlesec.sty.ltxml:42-57 drops the after-code.
+(latex_constructs.pool.ltxml:666-670); titlesec.sty.ltxml:42-57 drops the before- and after-code.
 
-**Rust** (78a): the starred title runs `\lx@format@title@font@@{type}` before it (as Perl; the port had lost it, a
-Rust-only defect — SYNC "Rust Error Fixes") and `\lx@format@title@after@@{type}` after it (base_utilities/defs/tags_refnums.rs:
-`\format@title@after@<type>` when defined). titlesec_sty.rs defines `\format@title@after@<sec>` as its after-code
-(empty for `rightmargin`/`wrap`/`drop`, and for an `explicit` after-code that names the title): the format's
-`\begin{fullwidth}` is closed in the title (the tufte manuals: 0 errors, the starred titles in the class's italics).
-Guards `perfect_kernel_batch78a::{unnumbered_section_takes_the_title_font,
-titlesec_after_code_closes_an_unnumbered_title}`.
+**Rust** (78a; TITLESECSTAR): the starred title runs `\lx@format@title@numberless@@{type}{title}`
+(base_utilities/defs/tags_refnums.rs): `\format@title@numberless@<type>` when defined, else the title font before it
+(as Perl; the port had lost it, a Rust-only defect — SYNC "Rust Error Fixes"). titlesec_sty.rs defines
+`\format@title@numberless@<sec>` as its numbered title format without the label and separator (titlesec.sty:751,
+:771, :791, :809, :916, :953, :1003 `\ifttl@label`), for a starred title and one past `secnumdepth`: the before-code
+takes the title (`[Starred B]`, `STARRED D` under `\MakeUppercase`; under `explicit` an after-code naming the title,
+`(#1)`, prints it), the after-code closes what the format opened (the tufte manuals' `\begin{fullwidth}`: 0 errors,
+the starred titles in the class's italics). Witness 2208.03566 (its `\subsection*` bold, `\subsubsection*` italic,
+as its before-codes set them). The keyed `\titleformat{name=\section,numberless}` (titlesec.sty:1425-1471, manual
+titlesec.tex:795-851) defines that hook alone, its label and separator kept, and a later plain `\titleformat` or
+`\titleformat*` leaves it (wiley-article.cls:247-256: 1911.06213, 2001.11582, 2102.09955; 2112.09709); `name=\cmd`
+alone is the plain form (Perl: a macro under the literal key text). The keys are read as keyval reads them (spaces
+around `=`, one brace pair stripped from a value, then its spaces; keyval keeps those spaces when a space stands
+outside the braces, `page= { odd }`, ours not: LONG_TAIL TITLESECSPBRACE) and in order, building titlesec's suffix
+(:1446-1456): the last `name` wins; a valueless `numberless` or `numberless=true` sets the switch and `=false` clears
+it (`\csname @tempswa<v>\endcsname`; any other value, `False` or empty, keeps it, taken as false at the list's start),
+and each `numberless` appends `/*` while it is set; `page=v` puts `/v` in front. Only `""`, `/*`, `/odd` and `/odd/*`
+are ever looked up (`\ttl@trylist`, :1462-1471); a page has no parity in HTML and one-sided titlesec fetches only
+`/odd` (`\ttlp@fetch`, :1497), so `page=odd` is the plain (or numberless) form and any other suffix
+(`page=even,page=odd` is `/odd/even`, `numberless=true,numberless` is `/*/*`) drops the `\titleformat`. Under `explicit` a format naming the title (`\edef\mytitle{#1}`, the
+title as `\ttlf@<sec>`'s `#1`, :715-718) is set in place in the title's body; a later `\titleformat*` there does not
+change the font (open: pdflatex errs on any `\titleformat*` under `explicit`). Without `explicit` a format's `#1` that is typeset
+(`{\mytitle}` in the before-code) reaches the stomach, one Error per title, and prints TeX's "1Num" (pdflatex: 5
+errors; tex.web §479's "Illegal parameter number in definition", of `\ttlf@section` and per title of the macro holding
+the `#1`, is never raised, kernel-wide and as in Perl: LONG_TAIL TEXPARAMNUM; forcing `explicit` for it loses the title
+of a format whose before-code is empty). Guards
+`perfect_kernel_batch78a::{unnumbered_section_takes_the_title_font, titlesec_after_code_closes_an_unnumbered_title}`;
+guard rows `sectioning-frontmatter/titlesec_{,explicit_}numberless_title_takes_the_before_code`,
+`sectioning-frontmatter/titlesec_numberless_key_formats_the_unnumbered_title`,
+`sectioning-frontmatter/titlesec_keyed_page_and_keyval_keys`, `sectioning-frontmatter/titlesec_keyed_value_spellings`,
+`sectioning-frontmatter/titlesec_format_parameter_without_explicit`.
 
 ### 786. biblatex's `\citeauthor` and a numeric style's `\textcite` print the name, and a nameless entry in a textual numeric citation keeps its brackets, natbib's too (Perl: no biblatex binding; CrossRef.pm:541 drops every bracket of the citation)
 

@@ -1,0 +1,24 @@
+% witness: synthetic (titlesec.sty:296-299 `\ttl@c{#4}{#2}{#3}{}` under `explicit`: the title is the before- and
+%          after-code's `#1`, for a numberless title too; :715-718 `\ttlf@<sec>#1`: the format's `#1` too)
+% oracle:  pdflatex 0 errors; "1 NUMBERED A.", "STARRED B.", "(Run) Text.", "1.0.1 Num c", "Star d"
+% engines: rust main 82ab80c3312 = "Starred b", "Run" (before-code lost; an after-code naming the title dropped),
+%          "1.0.1 1" (E=1, the format's `#1` reached the stomach); TITLESECSTAR 24ecbb1c002 = "Star d" -> "1" (E=2)
+% expect:  0 errors, 0 warnings; the starred titles as pdflatex sets them
+% status:  RED (82ab80c3312) -> GREEN (TITLESECSTAR); the format's `#1` RED (24ecbb1c002) -> GREEN (round 1)
+% row:     has `<title font="bold">1 NUMBERED A.</title>`
+% row:     has `<title font="bold">STARRED B.</title>`
+% row:     has `<title class="ltx_runin" font="bold">(Run)</title>`
+% row:     has `<title font="bold">1.0.1 Num c</title>`
+% row:     has `<title font="bold">Star d</title>`
+\documentclass{article}
+\usepackage[explicit]{titlesec}
+\titleformat{\section}{\bfseries}{\thesection}{1em}{\MakeUppercase{#1}.}
+\titleformat{\subsection}[runin]{\bfseries}{\thesubsection}{1em}{}[(#1)]
+\titleformat{\subsubsection}{\bfseries\edef\mytitle{#1}}{\thesubsubsection}{1em}{\mytitle}
+\begin{document}
+\section{Numbered a}
+\section*{Starred b}
+\subsection*{Run} Text.
+\subsubsection{Num c}
+\subsubsection*{Star d}
+\end{document}

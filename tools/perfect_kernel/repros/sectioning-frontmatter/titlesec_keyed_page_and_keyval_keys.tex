@@ -1,0 +1,64 @@
+% witness: synthetic (titlesec.sty:1425-1471 `\ttl@getkeys`: keyval reads `name = \cmd`, strips one brace pair from a
+%          value, :1438, and `numberless=false` is the plain form, :1449; one-sided titlesec fetches only `/odd`,
+%          `\ttlp@fetch` :1497, so a `page=even` format is never used); manual titlesec.tex:795-851
+% oracle:  pdflatex 0 errors; "1 +Num a+", "+Star b+", "1.1 (Num c)", "N: +Star d+", "1.1.1 [Num e]", "STAR F",
+%          "RUN Text.", "{Sub} Text."
+% engines: rust main 82ab80c3312 = "Star b]", "Star d)", "Star f]", "Run]", "Sub" (keys read as a literal name);
+%          TITLESECSTAR 24ecbb1c002 = "1 *Num a*", "E: Star b", "E: *Star d*", "NUM E" (a `page=even` format and
+%          `numberless={true}` replaced the numbered one), "[Run]", "Sub" (spaced keys unread)
+% expect:  0 errors, 0 warnings; every title as pdflatex sets it
+% status:  RED (24ecbb1c002) -> GREEN (TITLESECSTAR round 1); repeated keys RED (326e0cfd44f) -> GREEN (round 2)
+% row:     has `<title font="bold">1 +Num a+</title>`
+% row:     has `<title font="bold">+Star b+</title>`
+% row:     has `<title font="bold">1.1 (Num c)</title>`
+% row:     has `<title font="bold">N: +Star d+</title>`
+% row:     has `<title font="bold">1.1.1 [Num e]</title>`
+% row:     has `<title font="bold">STAR F</title>`
+% row:     has `<title class="ltx_runin" font="bold">RUN</title>`
+% row:     has `<title class="ltx_runin" font="bold">{Sub}</title>`
+% repeated keys append in order (:1446-1456, round 2): `page=even,page=odd` is `/odd/even`, never used;
+%          `numberless,numberless=false` is `/*`; `numberless=true,numberless` is `/*/*`, never used; `numberless=yes`
+%          leaves the switch false (the key before it set it so), the plain form. pdflatex 0 errors: "2 +Num g+",
+%          "2.0.1 [Num h]", "N: Star i", "2.0.1.1 Y: Num k", "RUN L", "N: Star j"; TITLESECSTAR 326e0cfd44f (the last
+%          key wins) = "2 *Num g*", "N: Num h", "STAR I", "2.0.1.1 [Num k]", "2.0.1.1 Y: Run l", "M: Star j"
+% row:     has `<title font="bold">2 +Num g+</title>`
+% row:     has `<title font="bold">2.0.1 [Num h]</title>`
+% row:     has `<title font="bold">N: Star i</title>`
+% row:     has `<title class="ltx_runin" font="bold">2.0.1.1 Y: Num k</title>`
+% row:     has `<title class="ltx_runin" font="bold">RUN L</title>`
+% row:     has `<title font="bold">N: Star j</title>`
+\documentclass{article}
+\usepackage{titlesec}
+\titleformat{\section}{\bfseries}{\thesection}{1em}{[}[{]}]
+\titleformat{name=\section,page=odd}{\bfseries}{\thesection}{1em}{+}[+]
+\titleformat{name=\section,page=even}{\itshape}{\thesection}{1em}{*}[*]
+\titleformat{name=\section, page=even, numberless}{\itshape}{}{0pt}{E: }
+\titleformat{\subsection}{\bfseries}{\thesubsection}{1em}{(}[)]
+\titleformat{name=\subsection,page=odd,numberless}{\bfseries}{N:}{1em}{+}[+]
+\titleformat{numberless,name=\subsection,page=even}{\itshape}{E:}{1em}{*}[*]
+\titleformat{\subsubsection}{\bfseries}{\thesubsubsection}{1em}{[}[{]}]
+\titleformat{name=\subsubsection, numberless={true}}{\bfseries}{}{0pt}{\MakeUppercase}
+\titleformat{\paragraph}[runin]{\bfseries}{\theparagraph}{1em}{[}[{]}]
+\titleformat{name = \paragraph , numberless = true}[runin]{\bfseries}{}{0pt}{\MakeUppercase}
+\titleformat{name = {\subparagraph} , numberless = false}[runin]{\bfseries}{\thesubparagraph}{1em}{\{}[\}]
+\begin{document}
+\section{Num a}
+\section*{Star b}
+\subsection{Num c}
+\subsection*{Star d}
+\subsubsection{Num e}
+\subsubsection*{Star f}
+\paragraph*{Run} Text.
+\subparagraph*{Sub} Text.
+\titleformat{name=\section,page=even,page=odd}{\bfseries}{\thesection}{1em}{*}[*]
+\section{Num g}
+\titleformat{name=\subsubsection,numberless,numberless=false}{\bfseries}{}{0pt}{N: }
+\subsubsection{Num h}
+\subsubsection*{Star i}
+\setcounter{secnumdepth}{4}
+\titleformat{name=\paragraph,numberless=yes}[runin]{\bfseries}{\theparagraph}{1em}{Y: }
+\paragraph{Num k} Text.
+\paragraph*{Run l} Text.
+\titleformat{name=\subsubsection,numberless=true,numberless}{\bfseries}{}{0pt}{M: }
+\subsubsection*{Star j}
+\end{document}

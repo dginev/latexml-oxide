@@ -56,7 +56,7 @@ LoadDefinitions!({
   DefMacro!("\\lx@LT@newpage", "\\noalign{\\break}");
 
   DefConstructor!("\\@@longtable OptionalPosition Undigested DigestedBody",
-    "<ltx:table xml:id='#id' inlist='lot' labels='#label'>#tags?#headcaption(<ltx:caption>#headcaption</ltx:caption>)?#headtoccaption(<ltx:toccaption>#headtoccaption</ltx:toccaption>)#3?#footcaption(<ltx:caption>#footcaption</ltx:caption>)?#foottoccaption(<ltx:toccaption>#foottoccaption</ltx:toccaption>)</ltx:table>",
+    "<ltx:table xml:id='#id' inlist='lot' labels='#label'>#tags#headcaptions#3#bodycaptions#footcaptions</ltx:table>",
     reversion => r"\begin{longtable}[#1]{#2}#3\end{longtable}",
     before_digest => {
       bgroup();
@@ -78,28 +78,28 @@ LoadDefinitions!({
           with(*k, |key| whatsit.set_property(key, v.clone()));
         }
       }
-      // Insert head captions (from \endfirsthead or \endhead)
-      let head_captions = lookup_value("LONGTABLE_HEAD_CAPTIONS")
-        .or_else(|| lookup_value("LONGTABLE_CAPTIONS"));
-      if let Some(Stored::VecDigested(ref captions)) = head_captions
-        && captions.len() >= 2 {
-          if !captions[1].to_string().is_empty() {
-            whatsit.set_property("headcaption", captions[1].clone());
-          }
-          if !captions[0].to_string().is_empty() {
-            whatsit.set_property("headtoccaption", captions[0].clone());
-          }
+      // The shown head's captions (else the body's first), the body's others, the foot's, each group's in order
+      // (0904.2362). Perl's `HEAD_CAPTIONS || CAPTIONS` (longtable.sty.ltxml:51) dropped the body's others, which longtable
+      // prints as table rows (longtable.sty:458-469 `\LT@c@ption`; OD #1187; 1601.05028, 2512.11409's `\caption*` note).
+      let mut body = take_standing_captions();
+      let head = match lookup_value("LONGTABLE_HEAD_CAPTIONS") {
+        Some(Stored::VecDigested(captions)) => captions,
+        _ => body.drain(..body.len().min(2)).collect(),
+      };
+      let foot = match lookup_value("LONGTABLE_FOOT_CAPTIONS") {
+        Some(Stored::VecDigested(captions)) => captions,
+        _ => Vec::new(),
+      };
+      for (part, pairs) in [("headcaptions", head), ("bodycaptions", body), ("footcaptions", foot)] {
+        let mut boxes = Vec::new();
+        for pair in pairs.as_chunks::<2>().0 {
+          assign_value("LONGTABLE_BODY_CAPTION", Stored::VecDigested(pair.to_vec()), Some(Scope::Global));
+          boxes.push(digest_text(Tokens!(T_CS!("\\lx@longtable@bodycaption")))?);
         }
-      // Insert foot captions
-      if let Some(Stored::VecDigested(ref captions)) = lookup_value("LONGTABLE_FOOT_CAPTIONS")
-        && captions.len() >= 2 {
-          if !captions[1].to_string().is_empty() {
-            whatsit.set_property("footcaption", captions[1].clone());
-          }
-          if !captions[0].to_string().is_empty() {
-            whatsit.set_property("foottoccaption", captions[0].clone());
-          }
+        if !boxes.is_empty() {
+          whatsit.set_property(part, Digested::from(List::new(boxes)));
         }
+      }
       // Insert label
       if let Some(Stored::String(label)) = lookup_value("LONGTABLE_LABEL") {
         whatsit.set_property("label", to_string(label));
@@ -120,6 +120,14 @@ LoadDefinitions!({
       Ok(Vec::new())
     },
     mode => "restricted_horizontal");
+
+  DefConstructor!("\\lx@longtable@bodycaption", "?#caption(<ltx:caption>#caption</ltx:caption>)?#toccaption(<ltx:toccaption>#toccaption</ltx:toccaption>)",
+    after_digest => sub[whatsit] {
+      if let Some(Stored::VecDigested(captions)) = lookup_value("LONGTABLE_BODY_CAPTION") {
+        set_captions(whatsit, &captions);
+      }
+      Ok(Vec::new())
+    });
 
   DefPrimitive!("\\lx@longtable@bindings AlignmentTemplate", sub[(template)] {
     longtable_bindings(template)?;
@@ -159,34 +167,27 @@ LoadDefinitions!({
           rows.push(row);
         }
         rows.reverse(); // restore original order (remove_row pops from back)
-        // HTML shows the first head and the last foot: their group's rows, and their caption, else one another group
-        // of that part printed on the other pages. A group's captions never pass to the next: a `\endhead` after
-        // `\endfirsthead` gave its "(continued)" caption to the foot (LTCAPDUP; KNOWN_PERL_ERRORS #1333). Grabbed is
-        // Perl's `LONGTABLE_HEAD` set, rows or none (a first head of its caption alone has none, the row dropped).
-        let caption = lookup_value("LONGTABLE_CAPTIONS");
-        assign_value("LONGTABLE_CAPTIONS", Stored::None, Some(Scope::Global));
-        let free = |part: &str| lookup_value(part).is_none();
+        // A group's rows and captions (each since the last `\endX`; two in 0904.2362's first head) replace its part's:
+        // a later `\endhead`/`\endfoot` replaces the earlier (OD #1187; Perl keeps the first) unless `\endfirsthead`/
+        // `\endlastfoot` set it (longtable.sty:520-557, :554, :239). None pass on (KNOWN_PERL_ERRORS #1333).
+        let group_captions = take_standing_captions();
+        let shown = |part: &str, hider: &str| !matches!(lookup_value(part), Some(Stored::String(by)) if by == pin(hider));
         let group = match name.as_str() {
           "FIRSTHEAD" => Some(("LONGTABLE_HEAD", "LONGTABLE_HEAD_CAPTIONS", true)),
-          "HEAD" => Some(("LONGTABLE_HEAD", "LONGTABLE_HEAD_CAPTIONS", free("LONGTABLE_HEAD"))),
+          "HEAD" => Some(("LONGTABLE_HEAD", "LONGTABLE_HEAD_CAPTIONS", shown("LONGTABLE_HEAD", "FIRSTHEAD"))),
           "LASTFOOT" => Some(("LONGTABLE_FOOT", "LONGTABLE_FOOT_CAPTIONS", true)),
-          "FOOT" => Some(("LONGTABLE_FOOT", "LONGTABLE_FOOT_CAPTIONS", free("LONGTABLE_FOOT"))),
+          "FOOT" => Some(("LONGTABLE_FOOT", "LONGTABLE_FOOT_CAPTIONS", shown("LONGTABLE_FOOT", "LASTFOOT"))),
           _ => None,
         };
-        if let Some((part, captions, shown)) = group {
-          if shown {
-            if part == "LONGTABLE_HEAD" {
-              al.head_rows = rows;
-            } else {
-              al.foot_rows = rows;
-            }
-            assign_value(part, Stored::Bool(true), Some(Scope::Global));
+        if let Some((part, captions, true)) = group {
+          if part == "LONGTABLE_HEAD" {
+            al.head_rows = rows;
+          } else {
+            al.foot_rows = rows;
           }
-          if let Some(caption) = caption
-            && (shown || lookup_value(captions).is_none())
-          {
-            assign_value(captions, caption, Some(Scope::Global));
-          }
+          assign_value(part, Stored::String(pin(&name)), Some(Scope::Global));
+          let value = if group_captions.is_empty() { Stored::None } else { Stored::VecDigested(group_captions) };
+          assign_value(captions, value, Some(Scope::Global));
         }
       }
     Ok(())
@@ -274,6 +275,10 @@ LoadDefinitions!({
     let toccap_digested = digest_text(toccap)?;
     let cap_digested = digest_text(cap)?;
     assign_value("lx@caption@auto", Stored::None, Some(Scope::Global));
+    // A caption no head or foot took before this one stays in the body (LTBODYCAP).
+    if let Some(Stored::VecDigested(standing)) = lookup_value("LONGTABLE_CAPTIONS") {
+      standing.into_iter().for_each(|caption| push_digested("LONGTABLE_BODY_CAPTIONS", caption));
+    }
     let captions = Stored::VecDigested(vec![toccap_digested, cap_digested]);
     assign_value("LONGTABLE_CAPTIONS", captions, Some(Scope::Global));
     Ok(())
@@ -414,6 +419,7 @@ fn longtable_bindings(template: Template) -> Result<()> {
   assign_value("LONGTABLE_LABEL", Stored::None, Some(Scope::Global));
   assign_value("LONGTABLE_LABEL_TYPE", Stored::None, Some(Scope::Global));
   assign_value("LONGTABLE_CAPTIONS", Stored::None, Some(Scope::Global));
+  assign_value("LONGTABLE_BODY_CAPTIONS", Stored::None, Some(Scope::Global));
   assign_value("LONGTABLE_HEAD_CAPTIONS", Stored::None, Some(Scope::Global));
   assign_value("LONGTABLE_FOOT_CAPTIONS", Stored::None, Some(Scope::Global));
   assign_value("LONGTABLE_HEAD", Stored::None, Some(Scope::Global));
@@ -430,6 +436,32 @@ fn longtable_bindings(template: Template) -> Result<()> {
   );
 
   Ok(())
+}
+
+/// Sets `caption` and `toccaption` from a `[toccaption, caption]` pair, each that shows any text.
+fn set_captions(whatsit: &mut Whatsit, captions: &[Digested]) {
+  if let [toccaption, caption] = captions {
+    for (name, value) in [("caption", caption), ("toccaption", toccaption)] {
+      if !value.to_string().is_empty() {
+        whatsit.set_property(name, value.clone());
+      }
+    }
+  }
+}
+
+/// Every caption standing, oldest first, as `[toccaption, caption]` pairs; both slots are emptied.
+fn take_standing_captions() -> Vec<Digested> {
+  ["LONGTABLE_BODY_CAPTIONS", "LONGTABLE_CAPTIONS"]
+    .into_iter()
+    .flat_map(|key| {
+      let standing = lookup_value(key);
+      assign_value(key, Stored::None, Some(Scope::Global));
+      match standing {
+        Some(Stored::VecDigested(captions)) => captions,
+        _ => Vec::new(),
+      }
+    })
+    .collect()
 }
 
 /// Ask the current alignment for its row's disposition at the row's end.

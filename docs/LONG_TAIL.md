@@ -22,7 +22,7 @@ Rules:
    `pk/REGTAILD` at `b0f34364ecb` (on `int/towards_v0_8_1` `35a85b96669`), gates green (8786 tests), A/B 502 papers:
    E 7031 → 5071, 11 changed, 0 worse; OD #1156 and KPE #1328 reserved; guards `perfect_kernel_batchregtaild::*`.
 
-**The long-tail list** (241 items, weight 362, 15 without a weight, on 2026-11-30 after OD83 (from v0.8.1, by the reach gate) and DESCCAPBLOCK; 239 items, weight 360 after ROBUSTIFYCELL's residuals ROBUSTIFYOPT and IFPATCHABLEPAT; 237 items, weight 358 after INSERTXML's review residuals XSLTFOREIGN and MODELNSPREFIX; 235 items, weight 354 after ODTOOLS's residual OMLMATH127 came in under the residual rule; 234 items, weight 353 on 2026-11-29 after PICCAP's review residuals — PICCAPPARA, PICCAPSETNODE —; 232 items, weight 351 before by a recount, where the 2026-11-28 header said 233 and 354 — counted as the `  - ID`
+**The long-tail list** (253 items, weight 376, 15 without a weight, on 2026-11-30 after TRUEENDREADERS-FILE and TRUEENDREADERS-SCAN (from v0.8.1, by the reach gate); 251 items, weight 374 after INPUTCATCODE-BINDEXT (from v0.8.1, by the reach gate; re-weighted 2 → 1, EASY); 250 items, weight 373 after TITLESECSTAR's residuals TITLESECSPBRACE and TEXPARAMNUM; 248 items, weight 371 after LTBODYCAP's residuals LTEMPTYOPT, LTCAPTYPE, LTCAPTYPE-EMPTY, NDDISS-SYMBOLS, LTKILLCAP, LTLOT-NUANCES and LTCAPORDER; 241 items, weight 362 after OD83 (from v0.8.1, by the reach gate) and DESCCAPBLOCK; 239 items, weight 360 after ROBUSTIFYCELL's residuals ROBUSTIFYOPT and IFPATCHABLEPAT; 237 items, weight 358 after INSERTXML's review residuals XSLTFOREIGN and MODELNSPREFIX; 235 items, weight 354 after ODTOOLS's residual OMLMATH127 came in under the residual rule; 234 items, weight 353 on 2026-11-29 after PICCAP's review residuals — PICCAPPARA, PICCAPSETNODE —; 232 items, weight 351 before by a recount, where the 2026-11-28 header said 233 and 354 — counted as the `  - ID`
 bullets below; moved from row R by DG's ruling of 2026-11-23, in row R's order):
 
   - ODR1 — OD #973's pgfmath residuals (moved from OD by the 2026-11-14 rationalization): string operands, units after array primaries, grouping, out-of-bounds indexing (repro `graphics-tikz/pgfmath_string_and_units_in_arithmetic_red`; every case's pgf-vs-ours values: OPEN_ROWS ODR1); 3
@@ -601,6 +601,58 @@ bullets below; moved from row R by DG's ruling of 2026-11-23, in row R's order):
   - PICCAPSETNODE — (PICCAP review, suspected, no case built) `block_insertion.rs` `leaves_drawing` is gated on
     `!hoist_vetted`, so a vetted hoist whose climb crosses a drawing would put the insertion point at the ancestor; choose
     `set_node` on `climb_crosses_drawing` alone (Perl always `closeToNode($context,1)`, `TeX_Box.pool.ltxml:477`); 1
+  - LTEMPTYOPT — (LTBODYCAP review) longtable `\caption[]{c}` makes a toccaption, though longtable writes no List of Tables
+    line for an empty optional (longtable.sty:463-469; Perl `\ifx.#1.#2\else#1\fi`, longtable.sty.ltxml:129, the same):
+    `\begin{longtable}{c}\caption[]{c}\\ x\\ \endhead\end{longtable}` gives `<toccaption>1 c</toccaption>`. Fix:
+    `\lx@longtable@caption@nostar` tells an explicit empty `[]` from none and passes an empty toc; 1
+  - LTCAPTYPE — (LTBODYCAP, longtable manual §3, longtable ≥ 4.21) `\renewcommand\LTcaptype{figure}` is ignored: still "Table
+    1" and an `ltx:table` in the List of Tables, where pdflatex prints "Figure 1" and lists it in the List of Figures; 2
+  - LTCAPTYPE-EMPTY — (LTBODYCAP) `\renewcommand\LTcaptype{}`: pdflatex steps no counter, prints "No number" without a number
+    and an empty List of Tables; ours "Table 1: No number" and a toccaption (`\renewcommand\LTcaptype{}
+    \begin{longtable}{c}\caption{No number}\\ x\\ \endfirsthead y\\ \end{longtable}`); 1
+  - NDDISS-SYMBOLS — (LTBODYCAP) nddiss2e.cls `{symbols}` (2304.12955, 05-symbols.tex:88) calls longtable internals
+    (`\LT@save@row`, `\LT@start`, …) our binding lacks: 30 Errors, the longtable never closes and swallows the rest of the
+    thesis (base the same); 2
+  - LTKILLCAP — (LTBODYCAP reviews) `\caption{X}\kill` in a longtable: pdflatex drops the caption and its List of Tables line
+    (`\kill` discards the row); ours keeps "X"; 1
+  - LTLOT-NUANCES — (LTBODYCAP reviews) List of Tables lines: a hidden head's caption writes one per page it prints on;
+    `\caption{}` with an empty mandatory argument writes none; caption's `list=no` and `\captionlistentry`; a shown head with
+    no caption still gets "Table 1" tags and `inlist="lot"` where pdflatex prints no number and an empty List of Tables
+    (reviewer u03/u06; base the same). Ours: one toccaption per non-starred caption; 1
+  - LTCAPORDER — (LTBODYCAP round-2 review, pre-existing) after a captionless `\endfirsthead`, a body `\caption` moves before
+    the rows above it: `A & B\\ \endfirsthead 1 & 2\\ \caption{Body cap}\\ 3 & 4\\` gives pdflatex "A B | 1 2 | Table 1: Body
+    cap | 3 4", ours the caption first (Perl `HEAD_CAPTIONS || CAPTIONS`, longtable.sty.ltxml:51; ours `longtable_sty.rs`
+    after_digest); no words lost; 1
+  - TITLESECSPBRACE — (TITLESECSTAR round-2 review SF-A, synthetic; the round-0 census found no spaces around `=` and no
+    `page=` key) a keyed `\titleformat` value braced with a space outside the braces (`page= { odd }`, `numberless= { false } `)
+    keeps its inner spaces in keyval (keyval.sty `\KV@@sp@b`/`\KV@@sp@c`), so titlesec's suffix is `/ odd` and the call is
+    dropped; `titlesec_sty.rs` trims every value after stripping its braces and defines the format (three titles differ from
+    pdflatex). Fix: trim again only when the braces are the whole value; RED
+    `sectioning-frontmatter/titlesec_keyed_spaced_brace_value_red.tex`; 1
+  - TEXPARAMNUM — (TITLESECSTAR round-2 review P1; Perl the same, a KNOWN_PERL_ERRORS candidate) tex.web §479's "Illegal
+    parameter number in definition" is never raised: `\def\y{#1}\edef\z{#1}` gives pdflatex 2 errors, ours and Perl 0
+    (`latexml_core/src/binding/content.rs` ~:6880 `halve_param_tokens` keeps the token on purpose). titlesec without
+    `explicit` meets it per title (`titlesec_format_parameter_without_explicit`, a partial pin at 2 of TeX's 5 errors). Fix in
+    the macro-body scan, then raise that pin's count; census first; 1
+  - INPUTCATCODE-BINDEXT — (SHARED with Perl, a TeX-fidelity gap; moved from v0.8.1 by the reach gate 2026-11-30) inside a raw
+    package that changed `@`'s catcode, `\input{q.tex}` / `\input{p.sty}` still reads with `@` forced to letter: the
+    binding-extension branch of `input()` (`latexml_core/src/binding/content.rs` ~:2335-2349, default `at_letter: true`; Perl
+    Package.pm:2287-2288, :2346; TeX forces letter only for package loads, latex.ltx:18764). Census: 0 genuine witnesses in a
+    10 % systematic sample (298,786 papers) and in popint125a_s10k (≤ ~30 corpus-wide at 95 %); flagged files set `@`
+    themselves (cyracc.def, commands.tex), contain no `@` (axodraw's rotate.tex), are replaced by a binding (axodraw, epsf,
+    amsgen), are read from a directory (already current catcodes), are input from a macro run in the body (jgdcode), or sit in
+    a package the paper never loads (insdljs); an `\InputIfFileExists` variant found 0 in a subsample. Fix when demand appears (EASY): `at_letter: false` in that branch, binding dispatch and `\RequirePackage`/
+    `\usepackage` unchanged; check the at-letter restore (mouth.rs ~:869) keeps a catcode the file sets. RED
+    `loader/input_bindext_from_a_package_keeps_the_catcodes_red.tex`; 1
+  - TRUEENDREADERS-FILE — (moved from v0.8.1 by the reach gate 2026-11-30; census REACH5: 0 in ~60k papers — of 820 `.tex` tails
+    ending in a control word, 2 take an argument and both are `\let` targets) a constructor's read at the end of an `\input` file is
+    neither abandoned nor reported: 0 Errors where pdflatex and Perl give 1 each, the text right; put constructor argument reads in
+    TeX's "matching" scanner state, or report a `None` read at any file level; RED `required_reader_input_file_end_silent_red`; 1
+  - TRUEENDREADERS-SCAN — (TRUEENDREADERS landed 2026-11-27: the required `read_arg` readers err at the true end through
+    `gullet::read_required_arg`, OD #304; moved from v0.8.1 by the reach gate 2026-11-30; census REACH5: 54 `\scantokens` users in ~60k papers, the 3
+    bodies ending in a control word end in `\noexpand`) a `\scantokens` pseudo-file's end stays quiet where TeX and Perl err
+    (`\scantokens{\label}after`: 0 Errors, pdflatex and Perl 1 each; the text right); letting `note_missing_argument` err there changes
+    the Until and token readers too (cprotect, `\everyeof` risk); RED `required_reader_scantokens_end_silent_red`; 1
   - OMLMATH127 — (ODTOOLS, OD #8) a math read of OML slot 127 (`$a\mathchar"117F b$`) gives the bare combining mark
     U+0361 where Perl gives NBSP + U+0361; the text reads (`\char127`, `\t{oo}`) match Perl. Other combining-mark slots
     (OT1 32) likely behave the same, not probed; decide against pdflatex's glyph; 1

@@ -97,7 +97,7 @@ Rules that keep this file honest and mergeable:
 - **The BM Q&A rows** (QA01-QA93, `~/data/pk_agents/main/bruce_qa/ACTIONS.md`, which keeps each row's text and evidence; status and rank live here) are all catalogued: the open ones are the QA lines below (QA60 site 8 as SR4/SR5, QA27 within CSS, QA75's rest as QA75 and QA75M); their pre-merge work done (QA41 → RV1 and PSF1, QA46/QA47 → QA47A, QA60 site 2 → TP3, QA75's short look, the eight upstream patches QA08, QA35, QA36, QA39, QA50, QA56, QA62 and the Perl sides of QA30 and QA45 — submitted as QA80; QA92 awaits QA02's rest); not listed — 28 done (QA01, QA02, QA03, QA07, QA09, QA10, QA12, QA13, QA18, QA25, QA30, QA31, QA33, QA34, QA40, QA42, QA45, QA54, QA55, QA59, QA67, QA70, QA71, QA82, QA83, QA87, QA89, QA93) and 10 that need no work (QA04, QA16, QA21, QA38, QA49, QA65, QA68, QA72, QA74, QA78: confirmed or noted).
 - **Detail per row:** the batch reports in `~/data/pk_agents/main/agent_reports/`, the BM Q&A rows in the Q&A tracker, each deferred finding's `_red.tex` (`moves:` names its row), the moved SYNC rows' detail in [`perfect_kernel/OPEN_ROWS.md`](perfect_kernel/OPEN_ROWS.md) "Post-merge rows moved from SYNC_STATUS (SYNC3)" under the same id. DG's pragmatic bar (2026-11-12) still sorts new findings: regressions and high-frequency / high-impact gaps first, new edge cases into this list.
 
-  **The worklist — v0.8.1** (220 items, weight 495, on 2026-11-30 — OD83 moved to LONG_TAIL.md by the reach gate (of 161 acmart papers with `\Description` in a `.tex` file, 1 errs inside one; RED repros); ROBUSTIFYCELL done (KPE #1359; Rust-only — the row's "Perl the same" was wrong); REFMISSINGTEXT done (KPE #1360); INSERTXML-QNAME and INSERTXML-BLOCK done (INSERTXML, OD #1186); ODR8 and ODR9 done (ODTOOLS); ISSUE143 closed by the stable-Rust PR; CHECKTIMEOUT-CLOCK (#1055), PGF259 (#1056), RHAISTRBODY (#1057) and PARANOIDIN (#1074; four residual rows: PARANOIDTREEVARS, PARANOIDPATHROOT, PARANOIDLINT, WINNAMES) done; FMTCACHE-WINPRUNE, INSERTXML-PREFIX, THEAPANEST, NODUMPPOSTWARN and CIMACNET added; 223 / 500 at the split on 2026-11-28; DG's patch-release budget is ≈ 500 points with no separate cap on hard items, D-30). Row R (525 items; 1,102 points plus 84 for the 36 items weighted on 2026-11-28 = 1,186) was split in its own order: v0.8.1 keeps the carve-out classes — regressions (12 items, 27 points), silent losses (48, 107), user-reported issues (8, 18), ar5iv open issues (4, 14), and security, crash (the Fatal-salvage family included), performance and infrastructure items (114, 258) — and then row R's first 37 other items (76 points, through QA47R); the other 302 items (686 points) are the ranked [v0.8.2 worklist](#v082-worklist--ranked-untouched-until-v081-ships-dg-2026-11-28) below, untouched until v0.8.1 ships (the per-item classes: `~/data/pk_agents/main/agent_reports/ROWRSPLIT_class_2026-11-28.tsv`). Counted as the `  - ID` bullets from here to the `---` before the v0.8.2 heading, a trailing `; N` the weight; the arXiv long tail — items under 200 articles or synthetic-only — is in [`LONG_TAIL.md`](LONG_TAIL.md), v0.8.2+; residual rule (DG 2026-11-28): a review residual under ~200 articles or
+  **The worklist — v0.8.1** (215 items, weight 489, on 2026-11-30 — TRUEENDREADERS-FILE and TRUEENDREADERS-SCAN moved to LONG_TAIL.md by the reach gate (REACH5 census: 0 papers in ~60k each); CHARNONBMP (a silent loss, ~100-150 papers) and THMTOOLSSIBLING (a regression) stay at any reach, with RED repros; INPUTCATCODE-BINDEXT moved to LONG_TAIL.md by the reach gate (0 genuine witnesses in a 10 % systematic sample of 298,786 papers; RED repro); TITLESECSTAR done (a numberless titlesec title takes its format's before-code; keyed formats build titlesec's suffix in key order, OD #785, KNOWN_PERL_ERRORS #1361; residuals TITLESECSPBRACE and TEXPARAMNUM to LONG_TAIL.md); LTBODYCAP done (a later longtable `\endhead`/`\endfoot` replaces an earlier one as TeX does, OD #1187; 1 of 860 longtable papers with `\endhead`/`\endfoot` repeats one; six residuals to LONG_TAIL.md); OD83 moved to LONG_TAIL.md by the reach gate (of 161 acmart papers with `\Description` in a `.tex` file, 1 errs inside one; RED repros); ROBUSTIFYCELL done (KPE #1359; Rust-only — the row's "Perl the same" was wrong); REFMISSINGTEXT done (KPE #1360); INSERTXML-QNAME and INSERTXML-BLOCK done (INSERTXML, OD #1186); ODR8 and ODR9 done (ODTOOLS); ISSUE143 closed by the stable-Rust PR; CHECKTIMEOUT-CLOCK (#1055), PGF259 (#1056), RHAISTRBODY (#1057) and PARANOIDIN (#1074; four residual rows: PARANOIDTREEVARS, PARANOIDPATHROOT, PARANOIDLINT, WINNAMES) done; FMTCACHE-WINPRUNE, INSERTXML-PREFIX, THEAPANEST, NODUMPPOSTWARN and CIMACNET added; 223 / 500 at the split on 2026-11-28; DG's patch-release budget is ≈ 500 points with no separate cap on hard items, D-30). Row R (525 items; 1,102 points plus 84 for the 36 items weighted on 2026-11-28 = 1,186) was split in its own order: v0.8.1 keeps the carve-out classes — regressions (12 items, 27 points), silent losses (48, 107), user-reported issues (8, 18), ar5iv open issues (4, 14), and security, crash (the Fatal-salvage family included), performance and infrastructure items (114, 258) — and then row R's first 37 other items (76 points, through QA47R); the other 302 items (686 points) are the ranked [v0.8.2 worklist](#v082-worklist--ranked-untouched-until-v081-ships-dg-2026-11-28) below, untouched until v0.8.1 ships (the per-item classes: `~/data/pk_agents/main/agent_reports/ROWRSPLIT_class_2026-11-28.tsv`). Counted as the `  - ID` bullets from here to the `---` before the v0.8.2 heading, a trailing `; N` the weight; the arXiv long tail — items under 200 articles or synthetic-only — is in [`LONG_TAIL.md`](LONG_TAIL.md), v0.8.2+; residual rule (DG 2026-11-28): a review residual under ~200 articles or
   synthetic-only goes straight to LONG_TAIL.md, while row R keeps at any reach ar5iv open issues, regressions, silent losses and
   approach-breakers, user issues, and security, crash, performance and infrastructure items — a new item of those classes (approach-breakers included) joins v0.8.1, any other the v0.8.2 list; id — task; weight — easy 1, medium 3, hard 5):
 
@@ -144,22 +144,6 @@ Rules that keep this file honest and mergeable:
   - DIGFATAL-MUTE — after a Fatal the build's malformed-markup Errors are muted for some Fatal kinds and printed for a
     binding's Fatal (E=2 in the list RED); the `Mouth:EoF` latch is gone with EOFPUTBACK — re-check the premise, then one
     rule for all; 1
-  - TRUEENDREADERS-SCAN — (TRUEENDREADERS landed 2026-11-27: the required `read_arg` readers err at the true end through
-    `gullet::read_required_arg`, OD #304) a `\scantokens` pseudo-file's end stays quiet where TeX and Perl err
-    (`\scantokens{\label}after`: 0 Errors, pdflatex and Perl 1 each; the text already right): letting
-    `note_missing_argument` err at a pseudo-file's end changes the Until and token readers too (cprotect, `\everyeof`
-    risk); RED `required_reader_scantokens_end_silent_red`; 1
-  - TRUEENDREADERS-FILE — a constructor's read at the end of an `\input` file is neither abandoned nor reported (not in
-    TeX's "matching" scanner state): 0 Errors where pdflatex and Perl give 1 each, the text right; put constructor
-    argument reads in that state, or report a `None` read at any file level; RED
-    `required_reader_input_file_end_silent_red`; 1
-  - INPUTCATCODE-BINDEXT — (PARITY with Perl, a TeX-fidelity gap; issue-1024 reply review 2026-11-27) inside a raw package that
-    changed `@`'s catcode (`\catcode`\@=12`), `\input{p.sty}` / `\input{q.tex}` still read with `@` forced to letter: the
-    binding-extension branch (`latexml_core/src/binding/content.rs` ~:2335-2349, `input_definitions(stem, …default())`) keeps
-    `at_letter: true`. Only a non-binding extension (`.clo`), no extension or a directory reads `at_letter: false` (~:2361-2367).
-    pdflatex prints 12/12; rc6 and Perl 11/11 (Perl `Package.pm:2286-2288`, `:2346`). Fix: an `\input` (not
-    `\RequirePackage`/`\usepackage`) of a binding-extension file inside a package reads under the current catcodes and keeps the
-    binding dispatch; take a reach census first. RED beside `perfect_kernel_batch61::input_from_a_package_keeps_the_catcodes`; 2
   - PGF1007 — OD #1007 (DG 2026-11-15): follow pgf — an unparseable expression raises pgf's "Unknown function" Error and computes 0; `calc_compat_expand` (pgfmath_code_tex.rs:2247) retired — post-cutoff, with an A/B sizing the papers that lose a value; 3
   - DEFER — label forms deferred too (DG 2026-11-15): typeset where printed through `defer_print` (stomach.rs:2778, :2828), one rule for every deferred form (index, glossary, bibitem, label); retires #748's `\ensuremath` retry and the 2026-10-02 option A (#418) — post-cutoff, MED, with an A/B (#778, #845 shapes); 3
   - NATBIB — #123 (DG 2026-11-15): faithful to pdflatex's decision boundary — the citation mode decided ONCE, as early as our stages allow, and recorded as metadata (an XML attribute or a processing instruction) where post-processing needs it; replaces the per-cite post-pass (crossref.rs:2182 `make_bibcite`) — post-cutoff code target; 3
@@ -298,9 +282,6 @@ Rules that keep this file honest and mergeable:
     and latexml.sty's `tokenlimit` (`latexml_sty/mod.rs:730-731`) set it, then every file open (`mouth.rs:694`,
     `core_interface.rs:1276`) runs `scale_token_limit_to_source` (`gullet.rs:793-807`), which lifts any limit to at
     least `DEFAULT_TOKEN_LIMIT` unless `LATEXML_TOKEN_LIMIT` is set: scale the default only, never a user's limit; 1
-  - TITLESECSTAR — starred (numberless) titlesec headings drop the before-code: titlesec applies `#4{#8}` to numberless
-    titles too, our unnumbered path runs only the font and the after-code (`sect04.rs` ~423-431): pdflatex `[Starred D]`
-    / `Star.`, ours `Starred D` / `Star` (brackets, a period, `\MakeUppercase` lost; synthetic); 1
   - FMTSIGNAL — after a first-run format build, a later SIGTERM/SIGHUP still exits 130, not the true signal status:
     re-exec after the build, or build in a child process (Gemini's CLIHARD review, GEMINI_ARCHIVE_2026-11-25.md L367); 1
   - LSTDISPLAYINIT — (LISTINLINE) display listings (`lstlisting`, `\lstinputlisting`, `\lstnewenvironment`) never run
@@ -654,11 +635,6 @@ Rules that keep this file honest and mergeable:
     working directory (`$PWD` when it names the same directory as `current_dir()`, as `pwd -L`; `current_dir()`
     otherwise, e.g. a child started with a working directory), then grep every `absolute(` caller for a comparison with
     a resolved path; drop #1009's resolved fallback only if the rule then holds for programmatic callers too; 3
-  - LTBODYCAP — a longtable `\caption{Bottom}` in the body after the head's `\caption` is dropped without a Warning
-    (pdflatex prints it as a row, with a List of Tables entry): `longtable_sty.rs` `\@@longtable` after_digest takes
-    the head's captions before the body's (Perl `longtable.sty.ltxml` `HEAD_CAPTIONS || CAPTIONS` alike). Keep the
-    body caption where it stands; repro `alignment-bindings/longtable_body_caption_after_a_head_caption_red.tex`
-    (synthetic, found probing LTCAPDUP's siblings in FILL1); 1
   - POSTRESID — after the core, ~190 MB of C heap stays live into post (pass B 12.69 s vs 11.26 s on a clean heap at
     n1600): core nodes unlinked and never freed, ~98 KB a subsection (heaptrack, n100: `insert_math_token` ~52 %, the
     amsmath rearrangement `ams_rearrangeable_bindings`/`equationgroup_join_cols` ~15 %, `tex_math`, `sect07`,
@@ -959,7 +935,9 @@ Rules that keep this file honest and mergeable:
     never wrap; 3
   - CHARNONBMP — (INTW5 review P2, PARITY with Perl's silence) `\char"20AC`, `\char"20041` and `\symbol{"10000}` vanish
     with 0 E/0 W; pdflatex says "Bad character code". A silent content loss: at least a Warning naming the code (or keep
-    the character, as XeTeX would); RED post-merge; 1
+    the character, as XeTeX would); RED `unicode-catcodes/char_above_255_vanishes_silently_red.tex`;
+    census REACH5 ~100-150 papers corpus-wide (witnesses 2607.25581, an xelatex paper losing a Devanagari nuqta; 2307.15241,
+    an academicons icon); the larger lever is that xelatex papers run under the pdfTeX persona; 1
 
   - WINLONGOUT — (PR #1014 residual, pre-existing) on Windows, `Graphics::reachable_source` gives the converters a short
     alias of a figure whose source path reaches MAX_PATH, but the staged output path (`writer.rs` `staged_path`, `<dest
@@ -1156,9 +1134,11 @@ Rules that keep this file honest and mergeable:
     2209.13209 (6 GB pushback after nameref redeclares `\Ref`; likely legacy-TL); 5
   - THMTOOLSSIBLING — (REGTAILD review; row R: a diagnostic regression — an Error became a Warning where pdflatex errs) a theorem counter thmtools cannot find is a Warning where TeX errs: amsthm + thmtools
     `\declaretheorem[sibling=\relax]{theorem}` gives 0 Errors, 1 Warning and "Theorem 1" (main before REGTAILD: 1 Error); pdflatex
-    107 `!` (aliasctr `\@nocounterr`); a robust `sibling=\mythm` the same, and the Warning stringifies the name (`\protectlemma`);
+    stops at its 100-error cap with no PDF (aliasctr `\@nocounterr` the second error); a robust `sibling=\mythm` the same, and the Warning stringifies the name (`\protectlemma`);
     the Warning is `thmtools_sty.rs` ~:84-91's choice (witness 2107.02579). A robust `numberwithin=\mysec` hides pdflatex's 1 error
-    likewise (the number matches). Probes `scratch_revregtaild/r1/p/` c12, t6, t1; no corpus witness; 1
+    likewise (the number matches). Probes `scratch_revregtaild/r1/p/` c12, t6, t1; no corpus witness (REACH5: 0 of 155 counter-key users in ~60k papers name an undefined counter);
+    RED `macro-state/thmtools_unknown_sibling_errs_red.tex`; the faithful Error waits on COUNTERCHAIN-RESIDUAL (v0.8.2) defining
+    `theo`, else 2107.02579 and 2105.04240 gain false Errors; 1
   - APACITEBCAY — (THEAPA reviews; row R: a silent loss, 0 Warnings) an old apacite `.bbl` (`\BCAY` labels, the 1994 apacite.sty:130-134 caches the year) loses the
     year at citations: "(Bond & DePaulo, )" (1407.4240); fix by reading `\BCAY` without THEAPA's flag, a KPE for Perl's bare
     label, repin `batch56::apacite_old_bbl_keeps_its_declared_italics`; 0 of 15k sampled papers pair apacite with `\BCAY`; 1
@@ -1179,7 +1159,7 @@ Rules that keep this file honest and mergeable:
 
 ## v0.8.2 worklist — ranked, untouched until v0.8.1 ships (DG 2026-11-28)
 
-The row R items outside v0.8.1's ≈ 500-point budget, in row R's order (D-30): every item that is not a regression, a silent loss, a user-reported issue, an ar5iv open issue or a security, crash, performance or infrastructure item, after row R's first 37 such items (through QA47R). Counted like row R (312 items, weight 699, 0 without a weight); it becomes row R when v0.8.1 ships. A new finding of those classes, or an approach-breaker, joins v0.8.1; any other lands here.
+The row R items outside v0.8.1's ≈ 500-point budget, in row R's order (D-30): every item that is not a regression, a silent loss, a user-reported issue, an ar5iv open issue or a security, crash, performance or infrastructure item, after row R's first 37 such items (through QA47R). Counted like row R (313 items, weight 700, 0 without a weight); it becomes row R when v0.8.1 ships. A new finding of those classes, or an approach-breaker, joins v0.8.1; any other lands here.
 
   - QA61 — Unknown classes' title-page stores as frontmatter items — DG 2026-11-15: **D1, a labelled pubnote** (`<ltx:pubnote name="Course: ">MATH 410</ltx:pubnote>`, the centred body line removed; title/author stores under other names kept out of pubnotes — SelfArx `\PaperTitle`, smj, Epigenetics, ametsocV6.1 `\authors`; glued labels, fundam's DOI before `\publyear`, 2006.07415; HTML visibility through PNOTEA's titleless head block, #881); the batch in flight (study `agent_reports/report_QA61D.md`, 58 of 2,929 raw-class papers, ≈5.4k arXiv); 3
   - QA76 — the upstream-issues survey's post-merge rows (done 2026-11-14: `agent_reports/report_QA76.tsv`, repros `scratch_QA76/min/`; 314 open, 60 run: 45 fixed in oxide (7 only under raw loading), 12 same as Perl, 1 oxide-worse; #2263 llncs keywords and #711 apacite `\fullcite` are QA76A, PR #871 merged): upstream #2714 `\ExplSyntaxOn` across `\begin{document}` — sect02.rs:356-368 forces `\ExplSyntaxOff` at `\begin{document}` where latex.ltx:18364-18378 restores per file (E=7 vs Perl/pdflatex 0; 0 of 442 census users; RED `m2714a.tex`); #2797 `\cellcolor` in a nested tabular colours the outer cell (≤64k); #2417 listings `morestring=[b]` `\lstinline!B!` prints "BB" (invented, ≤12k); #2674 thmtools `sharenumber=`+`numberlike=` (≈230); #2084 combelow raw (≈1k); #2371 siunitx `\micro` invisible times (cosmetic); #2096 amsart `\thanks` → acknowledgements (markup); #1763 block content in `\marginpar`; 3
@@ -2091,6 +2071,10 @@ The row R items outside v0.8.1's ≈ 500-point budget, in row R's order (D-30): 
   - GUARDROWS-TYPO — (GUARDROWS review) guard-row typos still read as prose and drop their check silently: a misspelt
     `row` (`% rw:`, `% raw:`, `% r0w:`), two typos at once (`% row; hass`), a Unicode dash (`% row—has`), ``% row.`x` ``;
     catch them only where prose stays prose (re-scan the repros); 1
+  - ODFRAG-NITS — (ODFRAG review NITs 4-6) `registries::preview` drops `prepare_fold`'s problems; `entry_problems` misses
+    setext headings (text over `---`) and 1-3-space-indented ones; `link_targets` toggles fences on ``` only, not `~~~`;
+    `#### N.` catalog numbers are unseen by the clash guard and the allocation; `od_anchors` leaves 18 anchors unresolved on
+    main; docs/README's OD row says the file "ends with the catalog", no longer true; 1
 
 ---
 
