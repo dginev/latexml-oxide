@@ -548,16 +548,47 @@ fn tex_roots() -> &'static [String] {
   })
 }
 
-/// Whether the environment overrides a kpathsea search path (`TEXINPUTS`, `BIBINPUTS`, `TFMFONTS`, …): a hit may then
-/// come from a directory outside the installation.
+/// Whether `name` is an environment variable that sets a kpathsea search path: the `…INPUTS` and `…FONTS` families,
+/// the other format paths of kpathsea's `tex-file.c` (`TEXPSHEADERS`, `INDEXSTYLE`, `TEXMFSCRIPTS`, …), and each of
+/// them in kpathsea's per-program form (`TEXINPUTS_latex`, `TEXINPUTS.latex`).
+pub fn is_kpse_path_var(name: &str) -> bool {
+  const OTHER: &[&str] = &[
+    "TEXPSHEADERS",
+    "PSHEADERS",
+    "DVIPSHEADERS",
+    "INDEXSTYLE",
+    "TEXMFSCRIPTS",
+    "TEXCONFIG",
+    "PDFTEXCONFIG",
+    "TEXDOCS",
+    "TEXSOURCES",
+    "TEXFONTMAPS",
+    "FONTCIDMAPS",
+    "FONTFEATURES",
+    "MFBASES",
+    "TEXFORMATS",
+    "MPMEMS",
+    "MPSUPPORT",
+    "MFPOOL",
+    "TEXPOOL",
+    "MPPOOL",
+    "TEXMFDBS",
+    "WEB2C",
+  ];
+  let base = name.split(['_', '.']).next().unwrap_or(name);
+  [name, base]
+    .iter()
+    .any(|n| n.ends_with("INPUTS") || n.ends_with("FONTS") || OTHER.contains(n))
+}
+
+/// Whether the environment overrides a kpathsea search path ([`is_kpse_path_var`]): a hit may then come from a
+/// directory outside the installation.
 #[cfg_attr(not(feature = "kpathsea"), allow(dead_code))]
 fn env_path_overrides() -> bool {
   static OVERRIDES: OnceLock<bool> = OnceLock::new();
   *OVERRIDES.get_or_init(|| {
-    std::env::vars_os().any(|(name, value)| {
-      let name = name.to_string_lossy();
-      !value.is_empty() && (name.ends_with("INPUTS") || name.ends_with("FONTS"))
-    })
+    std::env::vars_os()
+      .any(|(name, value)| !value.is_empty() && is_kpse_path_var(&name.to_string_lossy()))
   })
 }
 

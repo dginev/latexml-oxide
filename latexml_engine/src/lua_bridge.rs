@@ -1183,11 +1183,11 @@ fn spawn() -> Option<LuaProc> {
     cmd.current_dir(&source_dir);
   }
   // A confined conversion's read roots (OXIDIZED_DESIGN_DIVERGENCES #1183), which the prelude holds its reads to; no
-  // environment search path (`TEXINPUTS`, `TFMFONTS`, ...) is passed on, as kpathsea would search it.
+  // environment search path (`TEXINPUTS`, `TFMFONTS`, `TEXPSHEADERS`, ...) is passed on, as kpathsea would search it.
   if let Some((tree, tex)) = latexml_core::util::pathname::read_roots() {
     for (name, _) in std::env::vars_os() {
       let name = name.to_string_lossy();
-      if name.ends_with("INPUTS") || name.ends_with("FONTS") {
+      if latexml_core::util::pathname::is_kpse_path_var(&name) {
         cmd.env_remove(name.as_ref());
       }
     }

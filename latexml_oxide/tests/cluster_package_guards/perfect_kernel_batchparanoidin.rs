@@ -1107,6 +1107,53 @@ fn batchparanoidin_dot_parent_names_climb_as_written() {
   assert_eq!(missing(absent), missing(unconfined), "{unconfined}");
 }
 
+/// A search path the environment sets beyond the `…INPUTS`/`…FONTS` families (here `TEXPSHEADERS`) is an override like
+/// `TEXINPUTS`: a file kpathsea finds through it outside the roots is missing to a confined conversion, as with no such
+/// path, and that file's folder does not become the installation's (an absolute name into it is refused).
+#[test]
+fn batchparanoidin_every_kpathsea_search_path_override_is_judged() {
+  let root = tempfile::tempdir().unwrap();
+  let (src, outside, out) = (
+    root.path().join("src"),
+    root.path().join("outside"),
+    root.path().join("out"),
+  );
+  for dir in [&src, &outside, &out] {
+    fs::create_dir_all(dir).unwrap();
+  }
+  fs::write(outside.join("secret.pro"), "SECRETPRO\n").unwrap();
+  fs::write(outside.join("secret.tex"), "SECRETTEX\n").unwrap();
+  fs::write(
+    src.join("main.tex"),
+    format!(
+      "\\documentclass{{article}}\n\\begin{{document}}\nA \\input{{secret.pro}} B \\input{{{}/secret.tex}} C\n\\end{{document}}\n",
+      outside.display()
+    ),
+  )
+  .unwrap();
+  let dest = out.join("main.html");
+  let args = [
+    "main.tex".to_string(),
+    format!("--dest={}", dest.display()),
+    "--paranoid-input".to_string(),
+  ];
+  let args: Vec<&str> = args.iter().map(String::as_str).collect();
+  let separator = if cfg!(windows) { ';' } else { ':' };
+  let headers = PathBuf::from(format!("{}{separator}", outside.display()));
+  let log = convert_with(&src, &args, &root.path().join("main.log"), &[(
+    "TEXPSHEADERS",
+    headers.as_path(),
+  )]);
+  let text = outputs(&out);
+  assert!(!text.contains("SECRET"), "{log}\n{text}");
+  assert_eq!(
+    refused(&log, "Error"),
+    [format!("{}/secret.tex", outside.display())],
+    "{log}"
+  );
+  assert!(log.contains("Error:missing_file:secret.pro"), "{log}");
+}
+
 /// A name with a `..` part, in each root kind — the TeX installation (a `TEXMFHOME` tree), a `--path` directory and
 /// the source folder — through a directory link that leads out (repro confinement/confined_parent_names): never read;
 /// each is refused when it names a file where the link leads, else missing; a relative one whose `--path` candidate is

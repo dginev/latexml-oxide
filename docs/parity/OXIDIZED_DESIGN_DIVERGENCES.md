@@ -26100,7 +26100,8 @@ names outside `TEXMFOUTPUT`.
   no search path, a plain name (no `..`, not absolute) is left to kpathsea's installation trees.
 - The installation costs no `kpsewhich` run on the common path (one costs ~311M instructions, 8 % of a small paper):
   an absolute kpathsea hit for a relative name is the installation's, as kpathsea searches only its trees, `.` (a
-  relative hit) and an environment `*INPUTS`/`*FONTS` override (then the hit is checked against the trees); a hit for
+  relative hit) and an environment override of any kpathsea search path (`*INPUTS`, `*FONTS`, `TEXPSHEADERS`,
+  `INDEXSTYLE`, …, `pathname::is_kpse_path_var`; then the hit is checked against the trees); a hit for
   an absolute name, kpathsea's match in that name's own directory (casefolded too), is judged as any name. The hit's
   directory is
   admitted for the conversion (`kpse_hit_allowed`), so post's `../../usr/share/…` candidate of it reads too. The trees
@@ -26143,8 +26144,8 @@ names outside `TEXMFOUTPUT`.
   is dropped with one `Warning:refused_file`, from `\Ginput@path` and the `graphicspath` PI too; an environment
   `TEXINPUTS` directory outside the installation, one `Warning:refused_file` at session start pointing to `--path`.
 - Document Lua (`lua_bridge.rs`), by allowlist: the bridge passes the document and operator roots
-  (`LATEXML_LUA_READ_ROOTS`) and the installation's (`LATEXML_LUA_TEX_ROOTS`) and no environment `*INPUTS`/`*FONTS`
-  path; the prelude's `in_name_ok` admits what `out_name_ok` admits for a write, or an absolute name with no `..`
+  (`LATEXML_LUA_READ_ROOTS`) and the installation's (`LATEXML_LUA_TEX_ROOTS`) and no environment kpathsea
+  search path; the prelude's `in_name_ok` admits what `out_name_ok` admits for a write, or an absolute name with no `..`
   below a root, through no link below a document or operator root. Every texlua function that reads a named file is
   wrapped with it (`io`, `gzip`, `zip`, `pdfe`, `fontloader`, `loadfile`/`dofile`, `package.searchpath` and the
   `require` searchers, `kpse`'s lookups and a `kpse.new` object's, `font.read_tfm`/`read_vf`, mplib's finder and the
@@ -26162,7 +26163,7 @@ names outside `TEXMFOUTPUT`.
   `pathname::dot_relative`, at `find_file`, `candidate_pathnames` and `image_candidates`),
   where Perl's `pathname_canonical` reads `/x` (KNOWN_PERL_ERRORS #1343; 1801.09240, 2605.12577), in every
   conversion.
-- An unconfined conversion takes none of these paths: byte-identical, logs included, `.//x` aside (above).
+- An unconfined conversion takes none of these paths: byte-identical, logs included, `.//x` and `./../x` aside (above).
 **Witnesses**: 1801.09240 (`.//dj`); the tests of existence 1311.4402, 2606.05098 (ctex's Menlo), 2405.13308
 (gitinfo2); names that keep their outcome: 2605.12577 (`\wdir/x.pdf`, `\wdir` = `./`), 2605.05563, 2605.19326,
 2605.23388, 2605.30797 (absolute image names found under `\graphicspath`), 2605.26760, 2605.31327 (a class's

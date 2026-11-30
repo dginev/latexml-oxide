@@ -125,7 +125,7 @@ runtime-bindings section below.
   `~/texmf`), as kpathsea's `$TEXMF` names them. Not covered: a hard link, which names the same file as its target and
   cannot be told from a file of the folder (an archive unpacks one only to a file inside it; a `--paranoid-input` folder
   must not hold one to a file outside); external converters' reads of references inside an in-tree EPS, SVG or PDF
-  (Ghostscript runs `-dSAFER`); Windows drive-relative and stream names; and the log, which tells whether an outside
+  (Ghostscript runs `-dSAFER`); and the log, which tells whether an outside
   name names a regular file (symbolic links followed), though the document's output does not differ. A conversion that
   is not confined reads any file the user can, as TeX does.
 - **Fully untrusted sources belong in a container or VM.** The confinement above is a guard on file names, not an
