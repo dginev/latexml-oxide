@@ -79,6 +79,7 @@ Strict parity at the dump/format boundary, plus corpus-driven parity mining.
 | [`parity/FRONTMATTER_CONTENT_RESIDUAL_AT_EMIT2.tsv`](parity/FRONTMATTER_CONTENT_RESIDUAL_AT_EMIT2.tsv) | The content the frontmatter emitter still lost at that switch, per paper; fixed after it (OD #981). |
 | [`parity/ALGORITHM_RENDERING.md`](parity/ALGORITHM_RENDERING.md) | **In-progress worklist:** algorithm2e/algorithmicx golden matches, completed fixes, open follow-ups and the markup-unification plan. |
 | [`parity/ENV_MARKUP_DESIGN.md`](parity/ENV_MARKUP_DESIGN.md) | Design brief: the `ltx_env_<name>` environment class for responsive CSS, and its test plan. |
+| [`parity/FIGURE_MODEL.md`](parity/FIGURE_MODEL.md) | **The figure model (ruled 2026-11-30, not yet implemented):** floats, panels and their sizes from the printed page to a responsive page — one `panelwidth` fraction per sized thing, line boxes, natural size at TeX's 72 dpi, the XSLT and CSS contracts, the retirement list and the batches with their gates. |
 
 ### Engine internals and known issues
 | Doc | What it is |
