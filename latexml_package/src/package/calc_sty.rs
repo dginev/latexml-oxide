@@ -151,7 +151,18 @@ fn read_term(expr_type: &str) -> Result<RegisterValue> {
   skip_spaces()?;
   let mut factor = read_value(expr_type)?.into_regval(expr_type);
   while let Some(op) = read_keyword(&["*", "/"])? {
-    let factor2 = read_value("Number")?;
+    // calc.sty:174-187 tests the token after `*`/`/` unexpanded and by name (`\calc@real@x`), so a `\real` the
+    // document or physics.sty defined still reads as calc's.
+    skip_spaces()?;
+    let factor2 = match read_token()? {
+      Some(t) if t == T_CS!("\\real") || t == T_CS!("\\ratio") => read_real_or_ratio(t)?,
+      other => {
+        if let Some(t) = other {
+          unread_one(t);
+        }
+        read_value("Number")?
+      },
+    };
     factor = match factor2 {
       CalcValue::Flt(f) => apply_float_op(&factor, op, f),
       CalcValue::Reg(rv) => {
@@ -328,6 +339,28 @@ mod tests {
   }
 }
 
+/// calc's `\real{<decimal>}` or `\ratio{<dimen expr>}{<dimen expr>}`, after its name: a Float factor.
+fn read_real_or_ratio(peek: Token) -> Result<CalcValue> {
+  if peek == T_CS!("\\real") {
+    let arg = read_arg(ExpansionLevel::Off)?;
+    let reader_mouth = Mouth::new("", None)?;
+    let float = reading_from_mouth(reader_mouth, move || {
+      unread(arg);
+      let f = read_float()?;
+      // Round as fixpoint, matching Perl calc.sty.ltxml line 164
+      Ok(kround(f.value_f64() * UNITY as f64) as f64 / UNITY as f64)
+    })?;
+    return Ok(CalcValue::Flt(float));
+  }
+  let arg_x = read_arg(ExpansionLevel::Off)?;
+  let arg_y = read_arg(ExpansionLevel::Off)?;
+  let x = read_expression("Glue", arg_x)?;
+  let y = read_expression("Glue", arg_y)?;
+  let y_val = y.value_of() as f64;
+  let y_pt = if y_val == 0.0 { 1.0 } else { y_val };
+  Ok(CalcValue::Flt(x.value_of() as f64 / y_pt))
+}
+
 /// Perl calc.sty.ltxml:140-155 measures every `\widthof`/`\heightof`/
 /// `\depthof`/`\totalheightof` argument via
 /// `readBoxContents($gullet, undef, 'restricted_horizontal')` — a fresh
@@ -441,27 +474,8 @@ fn read_value(expr_type: &str) -> Result<CalcValue> {
       .unwrap_or_else(|| RegisterValue::Dimension(Dimension::new(0)));
     return Ok(CalcValue::Reg(height.add(depth)));
   }
-  // \real{<decimal>} — returns a Float factor for multiplication
-  if peek == T_CS!("\\real") {
-    let arg = read_arg(ExpansionLevel::Off)?;
-    let reader_mouth = Mouth::new("", None)?;
-    let float = reading_from_mouth(reader_mouth, move || {
-      unread(arg);
-      let f = read_float()?;
-      // Round as fixpoint, matching Perl calc.sty.ltxml line 164
-      Ok(kround(f.value_f64() * UNITY as f64) as f64 / UNITY as f64)
-    })?;
-    return Ok(CalcValue::Flt(float));
-  }
-  // \ratio{<dimen expr>}{<dimen expr>} — returns a Float factor
-  if peek == T_CS!("\\ratio") {
-    let arg_x = read_arg(ExpansionLevel::Off)?;
-    let arg_y = read_arg(ExpansionLevel::Off)?;
-    let x = read_expression("Glue", arg_x)?;
-    let y = read_expression("Glue", arg_y)?;
-    let y_val = y.value_of() as f64;
-    let y_pt = if y_val == 0.0 { 1.0 } else { y_val };
-    return Ok(CalcValue::Flt(x.value_of() as f64 / y_pt));
+  if peek == T_CS!("\\real") || peek == T_CS!("\\ratio") {
+    return read_real_or_ratio(peek);
   }
   // \minof{<expr>}{<expr>}
   if peek == T_CS!("\\minof") {
@@ -563,8 +577,9 @@ LoadDefinitions!({
   def_primitive_noop("\\heightof")?;
   def_primitive_noop("\\depthof")?;
   def_primitive_noop("\\totalheightof")?;
-  def_primitive_noop("\\ratio")?;
-  def_primitive_noop("\\real")?;
+  // calc.sty:170-171 (Perl calc.sty.ltxml:23-28 defines them, so a later `\newcommand\real` was refused;
+  // 1805.06061, 2501.13830; KNOWN_PERL_ERRORS #1225).
+  RawTeX!(r"\ifx\real\@undefined\let\real\relax\fi \ifx\ratio\@undefined\let\ratio\relax\fi");
   // calc.sty:281-284; `\lx@calc@error` keeps calc's own for `calc_post_scan`
   // to tell a package's redefinition (picture.sty:82) from it.
   DefPrimitive!("\\calc@error{}", sub[(token)] {

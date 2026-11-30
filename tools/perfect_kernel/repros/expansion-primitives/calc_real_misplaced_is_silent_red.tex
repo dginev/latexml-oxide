@@ -1,0 +1,25 @@
+% mechanism: calc reads `\real` only right after `*` or `/`, by name, unexpanded (calc.sty:172-191, `\calc@multiplyx`,
+%   `\calc@dividex` test `\def\calc@tmp{#1}\ifx\calc@tmp\calc@real@x`); anywhere else `\real` is the `\relax` of
+%   calc.sty:170-171 and calc errs: at the operand start (`\setcounter{cc}{\real{2}}`), braced after `*`
+%   (`4pt*{\real{0.5}}`), or behind a macro (`\def\half{\real{0.5}}` then `4pt*\half`). calc_sty.rs `read_value`
+%   reads all three as calc's real and accepts them silently (pre-existing; revPGF1007 P1).
+% witness: synthetic (revPGF1007 P1)
+% oracle:  pdflatex (TL 2025, -no-shell-escape) 6 `!`, 2 per form ("Missing number, treated as zero", then "Package calc
+%   Error: `2' invalid at this point" / "`0' invalid"): "![0]", ".5![0.0pt]", ".5![0.0pt]"; each form alone 2 `!`
+% engines: rust OD83DESC0, PGF1007: [2] [2.0pt] [2.0pt], 0 errors, 0 warnings; perl [2] [0.0pt] [2.0pt], 0 errors,
+%   1 warning (Missing number, the braced form only)
+% expect:  a counted Error for each form (TeX's "Missing number" and calc's "invalid at this point"), calc's value 0:
+%   [0] [0.0pt] [0.0pt]
+% status:  RED (OD83DESC0, PGF1007)
+% moves:   CALCREALMISPLACED
+\documentclass{article}
+\usepackage{calc}
+\newcounter{cc}\newlength\la\newlength\lb
+\def\half{\real{0.5}}
+\begin{document}
+\setcounter{cc}{\real{2}}[\arabic{cc}]
+
+\setlength\la{4pt*{\real{0.5}}}[\the\la]
+
+\setlength\lb{4pt*\half}[\the\lb]
+\end{document}

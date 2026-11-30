@@ -727,6 +727,8 @@ mod perfect_kernel_batchpc3;
 /// PDFPRIM: pdfTeX's operand readers — optional spaces, `scan_action`, the font queries, the missing colour stack action and
 /// font identifier.
 mod perfect_kernel_batchpdfprim;
+/// PGF1007: calc `\let`s `\real` and `\ratio` to `\relax` only when undefined, so a document's own stands (OD #1007).
+mod perfect_kernel_batchpgf1007;
 mod perfect_kernel_batchphantom;
 /// PICCAP: a caption in a box in a picture goes to its own float when it alone can; the picture stays whole (OD #529).
 mod perfect_kernel_batchpiccap;
