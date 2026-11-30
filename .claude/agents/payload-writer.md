@@ -148,8 +148,10 @@ replaces it. Answer every line in the report file (one line each in the reply), 
 5. Red line: each new guard run on the base binary, or with the fix reverted; paste the failing line. A guard that
    passes on base is a no-regression guard — label it so, and add one only where the brief asks (tests are for
    failures, DG 2026-11-13). Assert whole elements, never a substring of pretty-printed XML.
-6. Claims: pair every sentence you add to OD, KNOWN_PERL_ERRORS, CHANGES, docs or comments with the probe or test that
-   makes it true; delete any you cannot pair.
+6. Claims: pair every sentence you add to OD, KNOWN_PERL_ERRORS, the changelog entry, docs or comments with the probe or
+   test that makes it true; delete any you cannot pair. The changelog entry is its own new file,
+   `docs/release/unreleased/<YYYY-MM-DD>-<slug>.md` (slug: the branch name after its last `/`, lowercase, any other
+   character as `-`), never an edit to a `CHANGES_v*.md` (RELEASING.md step 2).
 7. Files: code that opens, creates, renames or deletes a path is probed with a symlink in and out, a dangling link,
    `..`, a FIFO, an unreadable file and a user's own file beside yours; never delete what you did not create (check
    name and contents).
