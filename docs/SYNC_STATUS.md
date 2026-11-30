@@ -2076,8 +2076,9 @@ The row R items outside v0.8.1's ≈ 500-point budget, in row R's order (D-30): 
     main; docs/README's OD row says the file "ends with the catalog", no longer true; 1
   - RENEWUNDEF — (PGF1007 residual, Perl parity) `\renewcommand\foo{x}` on an undefined (or `\relax`) `\foo` gives 0 Errors where
     pdflatex says "Command \foo undefined", and a second `\newcommand\foo` gives an Info where pdflatex errs "already defined".
-    Perl is as lenient on purpose: a binding that lacks a class's command would turn the author's `\renewcommand` into a false
-    Error. Needs a census of the false-positive risk and a ruling (the Error policy says Error where TeX errs); 3
+    Perl the same (`\renewcommand` has no check, Engine/latex_constructs.pool.ltxml:2537-2539; `\newcommand` gives an Info,
+    :2526). Our hypothesis, unmeasured: an Error risks false positives both ways — a binding that lacks a class's command
+    (`\renewcommand`) or predefines one (`\newcommand`). Needs a census and a ruling (the Error policy says Error where TeX errs); 3
 
 ---
 
