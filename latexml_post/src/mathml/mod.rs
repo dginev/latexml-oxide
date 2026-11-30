@@ -180,6 +180,7 @@ impl Processor for MathML {
   fn process(&mut self, mut doc: PostDocument, nodes: Vec<Node>) -> ProcessResult {
     // Register the MathML namespace so add_nodes can create m: elements
     doc.add_namespace("m", MML_URI);
+    content::reset_document_share_counter();
 
     // Process all math nodes
     process_math(self, &mut doc, nodes, self.keep_xmath)?;

@@ -102,63 +102,39 @@ use libxml::tree::Node;
 /// See: <https://dev.w3.org/XInclude-Test-Suite/libxml2-2.4.24/doc/threads.html>
 pub fn ensure_libxml_init() { libxml::init_parser(); }
 
-/// Free this thread's accumulated engine state — the three `State`
-/// singletons (`STATE`, `STD_STATE`, `STY_STATE`) **and** the
-/// string-interner arena — returning them to a fresh baseline.
+/// Free this thread's accumulated engine state — the three `State` singletons (`STATE`, `STD_STATE`, `STY_STATE`),
+/// the string-interner arena, the model, gullet, stomach and local assignments, and the per-conversion caches — and
+/// rebuild them empty, as a fresh thread's [`init_thread_engine`] leaves them.
 ///
-/// **Why this exists.** The engine's roots (`STATE`, `arena::ARENA`, …)
-/// are leaked per-thread statics (`thread_root!`/`thread_static!`, aux_macros.rs). Unlike a plain
-/// `thread_local!` value, a leaked one does **not** run destructors on thread exit, so a
-/// thread that builds a full engine and then exits *leaks* it (~110 MB
-/// for a typical document). The single-conversion `latexml_oxide` binary
-/// never notices — it runs one conversion and the process exits. But any
-/// process that runs **many** conversions across **many** threads
-/// (notably the test harness, where libtest spawns a fresh thread per
-/// test) accumulates one leaked engine per conversion (measured: ~4.9 GB
-/// across `50_structure`, which then trips the per-process RSS fuse in
-/// `stomach::check_timeout`). Resetting between conversions frees that
-/// memory before the thread exits (peak fell ~4.9 GB → ~2.9 GB at -j20).
+/// **Why this exists.** The engine's roots are leaked per-thread statics (`thread_root!`/`thread_static!`,
+/// aux_macros.rs): they run no destructor at thread exit, so a thread that converts and exits leaks its engine
+/// (~110 MB for a typical document) unless it resets first. The test harness (a fresh libtest thread per test), the
+/// render and dump workers reset before their thread exits; the library API (`latexml::api`) resets after each call
+/// and keeps the thread for the next one, so a long-lived host holds one rebuilt engine (~36 MB) per parked worker, not
+/// one per call, and a worker about to exit runs [`shrink_thread_engine`] instead. The persistent `cortex_worker`
+/// never resets: it keeps the dump definitions across papers.
 ///
-/// **Why reset the interner here.** The interner *could* be kept across
-/// conversions — that is the faithful daemon design (Perl keeps its
-/// symbol table and resets only the binding stack via
-/// `pushDaemonFrame`/`popDaemonFrame` in `LaTeXML.pm`), and re-interning
-/// the same ~110k base symbols next conversion is deduped. But that only
-/// pays off when the **same thread** handles multiple conversions. The
-/// test harness gets a **fresh thread per test**, so its interner can
-/// never be reused — keeping it would just leak it on thread exit. So we
-/// reset it too. A future *thread-reusing* daemon should instead keep the
-/// interner by calling [`state::reset_thread_state`] alone (State only).
+/// **Returns** whether the thread may convert again. The per-thread token and gullet symbol constants (`TOKEN_BEGIN`,
+/// …, token.rs; `DEFERRED_COMMANDS`, `COLUMN_ENDS`) are built once and hold arena symbols; they are pinned again in
+/// creation order into the new arena, and `true` means every one got its old symbol back — always so on a thread that
+/// ran [`init_thread_engine`] before anything else touched the arena. `false`: the thread must not convert again (a
+/// stale constant would alias another string, the phantom-symbol bug class of the REPORT-map fix, 7b64a48ad1).
 ///
-/// **Soundness.** Resetting the interner invalidates *every* live
-/// `SymStr` on the thread, so this is sound only between fully
-/// independent conversions — when the prior conversion's output has
-/// already been serialized to owned data and nothing will read a
-/// pre-reset symbol again. The test harness satisfies this (each test
-/// serializes to owned `String`s, then resets before its thread exits).
-/// What it does **not** reclaim (measured 2026-09-19, heaptrack + the
-/// glibc-allocator test binary): the per-thread `MODEL`, `GULLET`,
-/// `STOMACH`, the token constants and the fresh interner — ~37 MB of RUST
-/// state leaked per fresh test thread (leaked statics run no destructor;
-/// it counts on glibc only because test binaries link no mimalloc) — and
-/// kpathsea's ls-R/cnf hash tables, 8.6 MB of C heap allocated once per
-/// process. The libxml2 document tree itself is fully freed. A persistent
-/// worker (`cortex_worker`) reuses its thread and pays neither per paper.
-///
-/// THREAD-LIFECYCLE CONTRACT (PR_READINESS review): `arena::reset()` clears the
-/// `pin!` call-site caches (each registers on its first pin) and the ASCII
-/// char-pin cache, so those re-pin after a reset. Other SymStr-holding statics are
-/// NOT reset here — the per-thread token constants (`TOKEN_BEGIN`, …,
-/// token.rs), gullet `DEFERRED_COMMANDS`, dump-reader `CURRENT_LOAD_CTX`,
-/// package-local caches. They are safe only because no thread READS such a
-/// pre-reset SymStr after `arena::reset()`: the persistent cortex_worker never
-/// resets, and the render/api workers reset just before their thread exits.
-/// Any future daemon/thread-pool that resets AND reuses a thread must reset
-/// those too, or it resurrects the phantom-symbol-aliasing bug class (see the
-/// REPORT-map fix, 7b64a48ad1).
-pub fn reset_thread_engine() {
-  state::reset_thread_state();
+/// **Soundness.** Resetting the interner invalidates every live `SymStr` on the thread, so call this only between
+/// fully independent conversions, once the previous conversion's output is owned data. Other symbol-holding
+/// thread-locals are reset here (`reset_conversion_state`, the arena-keyed reports and memos, `pin!` site caches) or
+/// at a conversion's start, or are scoped to a call (stacks popped by guards). Not reclaimed: kpathsea's ls-R/cnf hash
+/// tables, 8.6 MB of C heap allocated once per process.
+pub fn reset_thread_engine() -> bool {
   common::arena::reset();
+  // The roots rebuilt in the new arena first, in `init_thread_engine`'s order (the States after it: their catcode
+  // templates hold symbols); the per-thread symbol constants, never rebuilt, checked to have their symbols back.
+  let reusable = token::repin_constants();
+  common::model::initialize_model();
+  let reusable = gullet::repin_constants() && reusable;
+  state::reset_thread_state();
+  stomach::set_stomach(Stomach::default());
+  common::local_assignments::initialize_localized();
   // The error REPORT's `undefined`/`missing` maps are keyed by arena `SymStr`s,
   // so they MUST be cleared together with the arena — otherwise a stale key
   // resolves, in the renumbered arena, to a different string (phantom undefined).
@@ -169,6 +145,40 @@ pub fn reset_thread_engine() {
   token::reset_noexpand_family_memo();
   binding::content::reset_fontmap_key_memo();
   reset_conversion_state();
+  reusable
+}
+
+/// Empty this thread's engine roots to their smallest values, for a thread about to exit: the roots are leaked
+/// statics (no destructor at thread exit), so a thread that exits after [`reset_thread_engine`] leaves its rebuilt
+/// engine behind (~36 MB: the 2^17-slot interner, the three dump-sized States); after this, little more than the
+/// roots' boxes. The thread must not convert again. The library API's workers run it before they exit (retired,
+/// evicted, or after a panic); allocation-light, it needs no destructor and no `unsafe` (STABLE1 APIPOOL).
+pub fn shrink_thread_engine() {
+  common::local_assignments::initialize_localized();
+  stomach::set_stomach(Stomach::default());
+  gullet::shrink();
+  state::shrink_thread_state();
+  *common::model::MODEL.borrow_mut() = Model::default();
+  reset_arena_keyed_reports();
+  *REPORT.borrow_mut() = LogState::default();
+  shrink_error_notes();
+  util::logger::shrink();
+  token::reset_noexpand_family_memo();
+  binding::content::reset_fontmap_key_memo();
+  reset_conversion_state();
+  // Last: the roots above held symbols of the arena it replaces.
+  common::arena::shrink();
+}
+
+/// Build this thread's engine roots in dependency order (arena, token constants, model, gullet, catcode templates),
+/// as every conversion's `Core::new` does first. A thread that runs this before its first conversion may run more
+/// after [`reset_thread_engine`] (which returns `true` there): the constants get back the symbols they hold.
+pub fn init_thread_engine() {
+  common::arena::force_init(); // leaf
+  token::force_init(); // token constants -> arena
+  common::model::force_init(); // Model::new -> arena
+  gullet::force_init(); // DEFERRED_COMMANDS / COLUMN_ENDS / GULLET -> arena
+  state::force_init(); // STD_STATE / STY_STATE templates -> arena
 }
 
 /// Release the TeX engine's thread-local state (`STATE`, `STOMACH`, `GULLET`,
@@ -188,7 +198,7 @@ pub fn reset_thread_engine() {
 ///    digestion against live `STATE` (author preamble macros and
 ///    `lx@bibliography@normalfont`, OD #779).
 /// 2. Call ONLY in a one-shot process/thread that will NOT re-enter the TeX
-///    engine afterward (see the `THREAD-LIFECYCLE CONTRACT` on
+///    engine afterward (see the reuse contract on
 ///    [`reset_thread_engine`]).
 pub fn release_core_state_for_post() {
   let post_values = PostStateValues::capture();
@@ -369,11 +379,7 @@ impl Core {
     // just ARENA+MODEL cut the failures 4→1; this completes the set. No
     // behavioral change on Linux (these all initialize during any
     // conversion anyway — this only fixes the ORDER).
-    common::arena::force_init(); // leaf
-    token::force_init(); // token constants -> arena
-    common::model::force_init(); // Model::new -> arena
-    gullet::force_init(); // DEFERRED_COMMANDS / COLUMN_ENDS / GULLET -> arena
-    state::force_init(); // STD_STATE / STY_STATE templates -> arena
+    init_thread_engine();
     let preload = options.preload.unwrap_or_default();
     // pass on the state::options, defaults are handled in state::new
     let state_options = StateOptions {

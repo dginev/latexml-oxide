@@ -3577,6 +3577,10 @@ thread_local! {
   static CODE_MACROS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
 
+/// The closure-macro names count from one again (`crate::reset_conversion_state`): a conversion's `\CODE(n)` names do
+/// not depend on the conversions its thread ran before.
+pub(crate) fn reset_conversion_state() { CODE_MACROS.with(|c| c.set(0)); }
+
 /// A fresh name for a closure installed as a macro, as Perl's `T_CS(ToString($code))` (`\CODE(0x…)`).
 fn code_macro_name() -> String {
   let n = CODE_MACROS.with(|c| {

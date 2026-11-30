@@ -94,30 +94,32 @@ use crate::pin;
 fn special_relax_matches(token: &Token, target: &Token) -> bool {
   token.noexpand_shadowed().as_ref() == Some(target)
 }
+fn deferred_commands() -> HashSet<SymStr> {
+  set!(
+    pin!("\\the"),
+    pin!("\\showthe"),
+    pin!("\\unexpanded"),
+    pin!("\\detokenize")
+  )
+}
 thread_static! {
-  static DEFERRED_COMMANDS: HashSet<SymStr> = {
-    set!(
-      pin!("\\the"),
-      pin!("\\showthe"),
-      pin!("\\unexpanded"),
-      pin!("\\detokenize")
-    )
-  };
+  static DEFERRED_COMMANDS: HashSet<SymStr> = deferred_commands();
 }
 
 // If it is a column ending token, Returns the token, a keyword and whether it is "hidden"
+fn column_ends() -> [(Token, &'static str, bool); 6] {
+  [
+    // besides T_ALIGN
+    (T_CS!("\\cr"), "cr", false),
+    (T_CS!("\\crcr"), "crcr", false),
+    (T_CS!("\\lx@hidden@cr"), "cr", true),
+    (T_CS!("\\lx@hidden@crcr"), "crcr", true),
+    (T_CS!("\\lx@hidden@align"), "insert", true),
+    (T_CS!("\\span"), "span", false),
+  ]
+}
 thread_static! {
-  static COLUMN_ENDS: [(Token, &'static str, bool); 6] = {
-    [
-      // besides T_ALIGN
-      (T_CS!("\\cr"), "cr", false),
-      (T_CS!("\\crcr"), "crcr", false),
-      (T_CS!("\\lx@hidden@cr"), "cr", true),
-      (T_CS!("\\lx@hidden@crcr"), "crcr", true),
-      (T_CS!("\\lx@hidden@align"), "insert", true),
-      (T_CS!("\\span"), "span", false),
-    ]
-  };
+  static COLUMN_ENDS: [(Token, &'static str, bool); 6] = column_ends();
 }
 
 /// What a balanced read ([`read_balanced`]) does when it exhausts a mouth before
@@ -555,17 +557,18 @@ fn operand_value(token: &Token, defn: &dyn Definition) -> Option<Tokens> {
 /// `common::error`; read once so the per-token hot path pays one bool test).
 static DEBUG_FATAL: LazyLock<bool> = LazyLock::new(debug_fatal_enabled);
 
-thread_root! {
-pub fn gullet_root() -> RefCell<Gullet> = {
-  RefCell::new(Gullet {
+fn fresh_gullet() -> Gullet {
+  Gullet {
     token_limit: default_token_limit(),
     // Explicit: `#[derive(Default)]` would set this to 0 (guard active from the
     // first token). Graphics packages raise it at load (see
     // `raise_cycle_guard_activate`).
     cycle_guard_activate: CYCLE_GUARD_ACTIVATE,
     ..Gullet::default()
-  })
-};
+  }
+}
+thread_root! {
+pub fn gullet_root() -> RefCell<Gullet> = RefCell::new(fresh_gullet());
 }
 
 /// Eagerly initialize this thread's gullet-phase per-thread roots
@@ -580,6 +583,24 @@ pub(crate) fn force_init() {
   let _ = &*DEFERRED_COMMANDS;
   let _ = &*COLUMN_ENDS;
   gullet_root();
+}
+
+/// After `arena::reset`, in [`force_init`]'s order: the symbol constants pinned again (`false` if one differs, as
+/// `token::repin_constants`), and a fresh gullet in place of the last conversion's.
+pub(crate) fn repin_constants() -> bool {
+  let same = deferred_commands() == *DEFERRED_COMMANDS
+    && column_ends()
+      .iter()
+      .zip(COLUMN_ENDS.iter())
+      .all(|(new, old)| new.0 == old.0);
+  *gullet_root().borrow_mut() = fresh_gullet();
+  same
+}
+
+/// An empty gullet and no `\csname` buffer, for a thread about to exit (`crate::shrink_thread_engine`).
+pub(crate) fn shrink() {
+  *gullet_root().borrow_mut() = Gullet::default();
+  CS_NAME_BUFFER.with(|buffer| drop(buffer.take()));
 }
 
 macro_rules! gullet {
@@ -4361,11 +4382,9 @@ pub fn read_value(value_type: RegisterType) -> Result<RegisterValue> {
     RegisterType::Tokens => Ok(read_tokens_value()?.into()),
     RegisterType::Token => {
       // Perl: readValue('Token') checks for \csname (Gullet.pm line 770-775)
-      thread_static! {
-        static TOKEN_CSNAME: Token = T_CS!("\\csname");
-      }
       let token = read_non_space()?.unwrap_or(*TOKEN_RELAX);
-      if token.defined_as(&TOKEN_CSNAME) {
+      // `T_CS!`'s `pin!` cache is cleared by `arena::reset`; a per-thread token constant would outlive it.
+      if token.defined_as(&T_CS!("\\csname")) {
         return Ok(read_cs_name()?.into());
       }
       // tex.web §577 `scan_font_ident`'s `def_family` branch: `\textfont9=\textfont1` is family 1's font (the
