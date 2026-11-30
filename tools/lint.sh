@@ -148,6 +148,11 @@ run "next_entry_numbers.sh self-test" \
   "fix tools/perfect_kernel/next_entry_numbers.sh (its self-test lists the failing check)" -- \
   tools/perfect_kernel/next_entry_numbers_test.sh
 
+# 1d'. Every OXIDIZED_DESIGN citation and stub resolves: the numbers are permanent anchors, cited from code.
+run "OD citations resolve" \
+  "cite an entry that exists, or leave a stub under a moved entry's number (od_anchors.sh lists each miss)" -- \
+  tools/perfect_kernel/od_anchors.sh
+
 # 1e. Release RC-promotion reuse checker (offline scratch-repo unit tests, bash).
 run "check_rc_reuse.sh self-test" \
   "fix tools/check_rc_reuse.sh (its self-test lists the failing check)" -- \

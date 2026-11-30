@@ -10,7 +10,8 @@
 > entry keeps a one-line stub under its number: a Perl defect → [KNOWN_PERL_ERRORS.md](KNOWN_PERL_ERRORS.md), a math-parse
 > divergence → [OXIDIZED_DESIGN_MATH.md](../math/OXIDIZED_DESIGN_MATH.md) ("formerly OD #N"), a binding Perl lacks → the
 > "Bindings beyond Perl's tree" table at the end, a port-bug fix → SYNC_STATUS "Rust Error Fixes", a gap or residual
-> list → SYNC_STATUS row R. `tools/perfect_kernel/od_anchors.sh` checks that every cited number still resolves.
+> list → SYNC_STATUS row R. `tools/perfect_kernel/od_anchors.sh`, a `tools/lint.sh` step, checks that every cited number
+> still resolves.
 >
 > **The admission gate (DG 2026-11-14, OD rationalization ruling 14; reviewers check it):** an OD entry is admitted only if it (1) names the
 > Perl behaviour it departs from (file:line) and the TeX/package/standard source that decides (file:line); (2) states a RULE (≤ 2 sentences),
