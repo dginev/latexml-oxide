@@ -585,7 +585,8 @@ settings.
    registry, its first line the entry's heading and its relative links read from `docs/parity/`. The number is one the
    main session reserved (`tools/perfect_kernel/next_entry_numbers.sh` reads the registries, these files and every open
    pull request's head); two pull requests taking one number add the same path, so the second to merge conflicts
-   instead of landing a duplicate.
+   instead of landing a duplicate. Only new entries take a file: extending or correcting an existing entry stays an
+   edit in its registry.
    `docs_tree::registries` checks the names (`^(OD|KPE)-[1-9][0-9]*\.md$`), that the first line is the file's number
    at the registry's heading level, that no other heading of that level or above stands outside a code fence, and that
    no number is defined twice across the registry files and the entry files (OD across every `OXIDIZED_DESIGN*.md` and

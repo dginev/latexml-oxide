@@ -27,8 +27,9 @@
 > request touches that path, so pull requests from the same base merge cleanly; the release preparation appends the
 > files here in number order (`docs/release/RELEASING.md` step 2). `<N>` is a number the brief reserved: only the main
 > session allocates, with `tools/perfect_kernel/next_entry_numbers.sh`, which reads this file, the entry files and every
-> open PR's head. A writer needing more numbers writes `OD #NEW1`, `OD #NEW2` … and the main session stamps them with
-> `next_entry_numbers.sh --renumber`. `docs_tree::registries` (`latexml_oxide/tests/cluster_cli.rs`) checks the entry
+> open PR's head. A writer needing more numbers writes the entry's text in its report under `OD #NEW1`, `OD #NEW2` …,
+> with no file; the main session stamps them with `next_entry_numbers.sh --renumber` and writes `OD-<N>.md`. Extending
+> or correcting an existing entry, re-pointing a stub and adding a catalog row stay edits in this file. `docs_tree::registries` (`latexml_oxide/tests/cluster_cli.rs`) checks the entry
 > files and that no number is defined twice. The math file, [OXIDIZED_DESIGN_MATH.md](../math/OXIDIZED_DESIGN_MATH.md),
 > is parked and takes no entry files.
 
