@@ -22,7 +22,7 @@ Rules:
    `pk/REGTAILD` at `b0f34364ecb` (on `int/towards_v0_8_1` `35a85b96669`), gates green (8786 tests), A/B 502 papers:
    E 7031 → 5071, 11 changed, 0 worse; OD #1156 and KPE #1328 reserved; guards `perfect_kernel_batchregtaild::*`.
 
-**The long-tail list** (237 items, weight 358, 15 without a weight, on 2026-11-30 after INSERTXML's review residuals XSLTFOREIGN and MODELNSPREFIX; 235 items, weight 354 after ODTOOLS's residual OMLMATH127 came in under the residual rule; 234 items, weight 353 on 2026-11-29 after PICCAP's review residuals — PICCAPPARA, PICCAPSETNODE —; 232 items, weight 351 before by a recount, where the 2026-11-28 header said 233 and 354 — counted as the `  - ID`
+**The long-tail list** (239 items, weight 360, 15 without a weight, on 2026-11-30 after ROBUSTIFYCELL's residuals ROBUSTIFYOPT and IFPATCHABLEPAT; 237 items, weight 358 after INSERTXML's review residuals XSLTFOREIGN and MODELNSPREFIX; 235 items, weight 354 after ODTOOLS's residual OMLMATH127 came in under the residual rule; 234 items, weight 353 on 2026-11-29 after PICCAP's review residuals — PICCAPPARA, PICCAPSETNODE —; 232 items, weight 351 before by a recount, where the 2026-11-28 header said 233 and 354 — counted as the `  - ID`
 bullets below; moved from row R by DG's ruling of 2026-11-23, in row R's order):
 
   - ODR1 — OD #973's pgfmath residuals (moved from OD by the 2026-11-14 rationalization): string operands, units after array primaries, grouping, out-of-bounds indexing (repro `graphics-tikz/pgfmath_string_and_units_in_arithmetic_red`; every case's pgf-vs-ours values: OPEN_ROWS ODR1); 3
@@ -611,3 +611,9 @@ bullets below; moved from row R by DG's ruling of 2026-11-23, in row R's order):
     `copy-foreign` rule to copy the svg element itself; 3
   - MODELNSPREFIX — (INSERTXML) `model::get_namespace_prefix`'s non-probe branch (`model.rs` ~:646) inverts Model.pm:197-207
     and never warns; no caller today (the probe branch, which `append_tree` uses, follows Perl); 1
+  - ROBUSTIFYOPT — (ROBUSTIFYCELL, Perl the same) `\newcommand\opt[2][o]{(#1,#2)}\robustify\opt` loses the optional
+    argument: our `\newcommand` is a plain `macro:#1#2`, so etoolbox's meaning scan rebuilds a two-mandatory macro;
+    pdflatex prints "(o,x)", ours "(x,…)". Synthetic; 1
+  - IFPATCHABLEPAT — (ROBUSTIFYCELL, Perl the same) `\etb@ifpattern` is Perl's stub that always answers true
+    (etoolbox.sty.ltxml:1181), so `\ifpatchable{\foo}{ZZZ}` takes the true branch where pdflatex (etoolbox.sty:1238-1246)
+    takes the false one. Synthetic; 1

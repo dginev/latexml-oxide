@@ -3276,3 +3276,14 @@ brief may add to but never replace; `reviewer.md` checks it line by line. What s
 C/FFI inputs, classifier blind spots in an A/B, and the deepest heuristic counter-examples. Evidence:
 `agent_reports/LESSONS_REVIEW_MINING_2026-11-28.md`, `GN_LESSONS_2026-11-28.md`,
 `agent_reports/REV_WINCI_2026-11-28.md`, `agent_reports/ADV_AR5IVIST_RELWF_2026-11-28.md` (pk_agents, not in the repo).
+
+## 110. A binding that changes catcodes at load keeps its TeX bodies in `RawTeX!` — a compile-time `TeX!` body reads them with default catcodes
+
+`TeX!(…)` tokenizes when the binding is compiled, with plain catcodes; `RawTeX!(…)` tokenizes when the binding loads, after any
+`\catcode` change the package made first — which is what Perl's `RawTeX` does. etoolbox.sty:36-42 sets `\catcode`\&=3`
+so its meaning scans can use `&` as a delimiter that no alignment sees; a `TeX!` body keeps `&` at catcode 4, and the
+first use inside a table cell ends the column at the delimiter (tex.web §342 keys on `tab_mark`, token lists included).
+The same defect cost four rounds in this one binding (2210.13325 `\gls` in a `p` cell, 1904.02116, 2108.09184,
+2606.11484 `\robustify` in a `tabularx` cell). Rule: when a package changes a catcode at load, port every TeX body
+after that point as `RawTeX!`; a spot check of xcolor, jhep and revtex4_support found no `&`/`|`/`~` delimiter in
+their remaining `TeX!` bodies. Guards `guard_rows::package_bindings` (`etoolbox_robustify_in_a_cell.tex`).

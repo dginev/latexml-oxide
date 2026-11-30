@@ -375,6 +375,7 @@ macro_rules! concerns {
 
 concerns! {
   class_bindings => "class-bindings",
+  package_bindings => "package-bindings",
   rhai_bindings => "rhai-bindings",
 }
 

@@ -1374,10 +1374,13 @@ LoadDefinitions!({
   //
   // An observation from studying etoolbox.sty is that this macro is both internal (not meant for
   // authors), and is only used as a error-handling guard for \patchcmd and similar, i.e. it
-  // returns the "true" case in all intended correct uses. Hence:
-  DefMacro!("\\etb@ifpattern DefToken {}", "\\begingroup\\@firstoftwo", protected => true);
+  // returns the "true" case in all intended correct uses. Hence (without Perl's `\begingroup`, which the real
+  // macro closes itself, etoolbox.sty:1238-1246; KNOWN_PERL_ERRORS #1359):
+  DefMacro!("\\etb@ifpattern DefToken {}", "\\@firstoftwo", protected => true);
 
-  TeX!(
+  // RawTeX! (not TeX!), as the blocks above: `\etb@robustify`'s `&` delimiter must be etoolbox's catcode 3, or
+  // `\robustify` of a macro with parameters in a cell ends the column there (2606.11484, eczhandbook.cls:285).
+  RawTeX!(
     r"
 % {<string>}{<true}{<false>}
 
