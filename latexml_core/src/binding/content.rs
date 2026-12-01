@@ -5911,6 +5911,12 @@ fn find_file_aux(file: &str, options: &FindFileOptions) -> Option<String> {
   // expl3's `\file_full_name:n` (and `\input{./x}`) hand a `./`-prefixed
   // name to `\openin`; the cache key is the name `filecontents` was given.
   let vkey = file.strip_prefix("./").unwrap_or(file);
+  // A NUL would cut the name at kpathsea's C string (pdflatex reads `n^^@x` as `n.tex`); a CR or LF is refused with
+  // it, as the confinement's `allows` refuses all three. Every other character is looked for as pdflatex and Perl's
+  // FindFile_aux look for it (`\input{a>b/part}`; `|cmd.tex` a file's name without shell escape).
+  if file.contains(['\0', '\r', '\n']) {
+    return None;
+  }
   if crate::binding::virtual_files::vfs_exists(vkey) {
     return Some(vkey.to_string());
   }
@@ -5933,10 +5939,6 @@ fn find_file_aux(file: &str, options: &FindFileOptions) -> Option<String> {
       }
       None
     }
-  } else if pathname::is_nasty(file) {
-    // If it is a nasty filename, we won't touch it.
-    // we DO NOT want to pass this to kpathse or such!
-    None
   } else {
     // Note that the strategy is complicated by the fact that
     // (1) we prefer .ltxml bindings, if present

@@ -631,6 +631,8 @@ mod perfect_kernel_batchn1;
 mod perfect_kernel_batchn2;
 mod perfect_kernel_batchn2r2;
 mod perfect_kernel_batchn2r3;
+/// NASTYFIND: the file finder looks for a name holding `` ` $ ; | < > " `` as pdflatex does; a `|`-led name runs nothing.
+mod perfect_kernel_batchnastyfind;
 /// NATBIB: natbib's apalike label `[Maes, 1995]` split at its first `, ` (`\NAT@apalk`), not at its trailing digits.
 mod perfect_kernel_batchnatbib;
 mod perfect_kernel_batchne1;
