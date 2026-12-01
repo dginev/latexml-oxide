@@ -26068,7 +26068,7 @@ The same rule, through the same Warning (`bibtex::warn_dropped_control`), drops 
 (2405.13505's U+000B from a mangled `{\v{S}}umak`, 2407.20216's U+0087; 91 papers of run 423). The short part keeps
 its Error, as pdflatex errs at the citation. Every other active character keeps its meaning: a
 `\DeclareUnicodeCharacter`'d one, a document's own definition, the bytes 0x80-0x9F of the pdfTeX byte mouth (CJKutf8:
-`王, 张, and 李`) and an 8-bit encoding's letters (cp1252's, cp1250's 0x8A `Š`, applemac's 0x80 `Ä`). Residual:
+`王, 张, and 李`; 2409.14445's "Pińska") and an 8-bit encoding's letters (cp1252's, cp1250's 0x8A `Š`, applemac's 0x80 `Ä`). Residual:
 a `\citet*`/`\citeauthor*` (or `longnamesfirst`), which prints the full part, errs in pdflatex and warns here.
 Guard `perfect_kernel_batchreg423a::natbib_full_author_control_character_dropped`.
 

@@ -249,7 +249,8 @@ pub fn natbib_invocation(
 /// The label's full-author part without the characters that still mean utf8.def's undeclared-character error
 /// (`utf8_def::is_undeclared_error_char`), one Warning for the entry: a `\citet`/`\citep` prints only the short part,
 /// so pdflatex never typesets the part a mangled `.bbl` carries them in (2405.13505's U+000B, 2407.20216's U+0087);
-/// the short part still errs, as it does at pdflatex's citation. A letter of the byte mouth or an 8-bit `.def` is kept.
+/// the short part still errs, as it does at pdflatex's citation. A letter of the byte mouth (2409.14445's CJKutf8
+/// "Pińska") or of an 8-bit `.def` is kept.
 /// SBX419A's rule for a `.bib` field read as data (`bibtex::is_dropped_control`).
 fn full_authors_without_controls(full: Tokens, key: &Tokens) -> Tokens {
   let undeclared = |t: &Token| {
