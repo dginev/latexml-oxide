@@ -3,7 +3,10 @@
 //! arximspdf.
 use latexml::util::test::{assert_element, check_requirements, loads};
 
-use super::perfect_kernel_batch57::{RAW, assert_elements};
+use super::{
+  perfect_kernel_batch46::skip_without_mwe,
+  perfect_kernel_batch57::{RAW, assert_elements},
+};
 
 /// 63a: arxbj.cls:930-958 makes `{longlist}` a `\list` counted `longlist` and labelled "(i)", "(ii)" (:1070); the
 /// binding's `\let\longlist\list` took the first `\item` as the label argument, every label `\item` again: an endless
@@ -224,6 +227,9 @@ fn pictex_finite_dots_are_not_a_loop() {
 /// #520). Repro macro-state/openin_closes_the_stream_first.
 #[test]
 fn openin_closes_the_stream_first() {
+  if skip_without_mwe(&["example-image.eps"]) {
+    return;
+  }
   assert_elements(
     include_str!(
       "../../../tools/perfect_kernel/repros/macro-state/openin_closes_the_stream_first.tex"
@@ -239,6 +245,9 @@ fn openin_closes_the_stream_first() {
 /// expansion-primitives/pdfximagebbox_reads_the_cropbox.
 #[test]
 fn pdfximagebbox_reads_the_cropbox() {
+  if skip_without_mwe(&["example-image.pdf"]) {
+    return;
+  }
   assert_elements(
     include_str!(
       "../../../tools/perfect_kernel/repros/expansion-primitives/pdfximagebbox_reads_the_cropbox.tex"
@@ -258,6 +267,9 @@ fn pdfximagebbox_reads_the_cropbox() {
 /// `\labellist`/`\pinlabel` undefined). Repro graphics-tikz/pinlabel_labels_every_figure.
 #[test]
 fn pinlabel_labels_every_figure() {
+  if skip_without_mwe(&["example-image-a.pdf", "example-image-b.pdf"]) {
+    return;
+  }
   let xml = assert_elements(
     include_str!(
       "../../../tools/perfect_kernel/repros/graphics-tikz/pinlabel_labels_every_figure.tex"

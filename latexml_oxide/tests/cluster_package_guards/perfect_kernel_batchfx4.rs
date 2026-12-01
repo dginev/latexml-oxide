@@ -5,6 +5,7 @@ use latexml::util::test::{error_count, warning_count};
 use regex::Regex;
 
 use super::{
+  perfect_kernel_batch46::skip_without_mwe,
   perfect_kernel_batch84b::creators,
   perfect_kernel_batchz4::{creators_xml, run},
 };
@@ -29,6 +30,9 @@ macro_rules! repro {
 /// link that is no ORCID is the name alone, no contact made).
 #[test]
 fn an_orcid_link_printing_the_name_is_written_once() {
+  if skip_without_mwe(&["example-image.pdf"]) {
+    return;
+  }
   // (an icon's `candidates` path is the TeX tree's: its directories masked, its file name kept)
   let tree_path = Regex::new(r#"candidates="[^"]*/"#).expect("regex");
   for (tex, whole) in [

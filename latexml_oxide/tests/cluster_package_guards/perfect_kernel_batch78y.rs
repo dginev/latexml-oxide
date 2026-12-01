@@ -9,7 +9,7 @@
 //! every `<caption>` whole, after 0 errors and 0 warnings.
 use latexml::util::test::{assert_all_elements, convert_files_with};
 
-use super::perfect_kernel_batch46::{error_count, warning_count};
+use super::perfect_kernel_batch46::{error_count, skip_without_mwe, warning_count};
 
 const PRELOAD: &str = "ar5iv.sty";
 
@@ -384,6 +384,9 @@ fn ieeetran_restylefloat_table_keeps_float_sty_format() {
 /// class-bindings/ieeeaccess_caption_names.
 #[test]
 fn ieeeaccess_caption_names() {
+  if skip_without_mwe(&["example-image-a.png"]) {
+    return;
+  }
   assert_captions(repro!("ieeeaccess_caption_names.tex"), &[
     r#"<caption class="ltx_centering"><tag close=". ">FIGURE 1</tag>Fig one.</caption>"#,
     r#"<caption><tag close=". ">TABLE 1</tag>Tab one.</caption>"#,

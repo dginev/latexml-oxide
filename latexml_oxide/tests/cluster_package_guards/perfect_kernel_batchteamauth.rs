@@ -7,7 +7,10 @@
 use latexml::util::test::{error_count, warning_count};
 use regex::Regex;
 
-use super::{perfect_kernel_batch84b::text, perfect_kernel_batchz4::run};
+use super::{
+  perfect_kernel_batch46::skip_without_mwe, perfect_kernel_batch84b::text,
+  perfect_kernel_batchz4::run,
+};
 
 macro_rules! repro {
   ($name:literal) => {
@@ -1778,6 +1781,9 @@ fn a_listed_group_owns_no_address_of_the_person() {
 /// promotes only part of a run, or reads a revtex `\collaboration` (advisor TEAMAUTH6 A-C). Each pdflatex-clean.
 #[test]
 fn a_promotion_no_check_finds_worse_than_rc6() {
+  if skip_without_mwe(&["example-image.pdf"]) {
+    return;
+  }
   let ann = |label: &str| {
     doc(
       ARTICLE,

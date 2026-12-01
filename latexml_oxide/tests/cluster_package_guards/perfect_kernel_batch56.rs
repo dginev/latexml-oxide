@@ -6,7 +6,7 @@ use latexml::util::test::{check_all_requirements, check_requirements, loads};
 
 use super::perfect_kernel_batch46::{
   convert, convert_args, convert_files, convert_files_with, convert_html, convert_with,
-  convert_with_then, error_count, warning_count,
+  convert_with_then, error_count, skip_without_mwe, warning_count,
 };
 
 /// Perl `State.pm:113-115` letters only ASCII and pdfTeX never letters a
@@ -295,6 +295,9 @@ fn umathcodenum_is_an_internal_integer() {
 /// (witness sidenotes caesar_example, 42 errors; RUST-ONLY, Perl and pdflatex clean).
 #[test]
 fn marginpar_ignores_a_class_redefined_ympar() {
+  if skip_without_mwe(&["example-image-a.pdf"]) {
+    return;
+  }
   let tex = r"\documentclass{article}
 \usepackage{graphicx}
 \usepackage{sidenotes}
@@ -797,6 +800,9 @@ After.
 /// constructor.
 #[test]
 fn ginclude_graphics_internal_routes_to_the_constructor() {
+  if skip_without_mwe(&["example-image.pdf"]) {
+    return;
+  }
   let tex = r"\documentclass{article}
 \usepackage{graphicx}
 \makeatletter
@@ -7085,6 +7091,9 @@ Text.
 /// PDF mode, whose l3backend-pdftex never runs the hook.
 #[test]
 fn dvips_backend_pagecount_reads_back_the_count() {
+  if skip_without_mwe(&["example-image-a4.pdf"]) {
+    return;
+  }
   if !check_requirements(&["notebeamer.sty"]) {
     return;
   }

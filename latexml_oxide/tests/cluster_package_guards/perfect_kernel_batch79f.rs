@@ -12,7 +12,7 @@
 //! OXIDIZED_DESIGN_DIVERGENCES #885, #887.
 use latexml::util::test::{assert_element, convert_with, xml_element};
 
-use super::perfect_kernel_batch46::{error_count, warning_count};
+use super::perfect_kernel_batch46::{error_count, skip_without_mwe, warning_count};
 
 const PRELOAD: &str = "ar5iv.sty";
 
@@ -77,6 +77,9 @@ fn gallery(id: &str, cols: u32) -> String {
 /// popint70a), 2109.08525 (iopart). Repro captions-floats/declared_class_pages.
 #[test]
 fn each_class_declares_its_page() {
+  if skip_without_mwe(&["example-image.pdf"]) {
+    return;
+  }
   const PAGES: &[(&str, f64, f64)] = &[
     (r"\documentclass[twocolumn]{article}", 229.5, 469.0),
     (r"\documentclass[a4paper,twocolumn]{article}", 221.0, 452.0),

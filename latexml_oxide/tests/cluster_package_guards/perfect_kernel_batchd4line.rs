@@ -8,7 +8,7 @@
 //! OXIDIZED_DESIGN_DIVERGENCES #1190.
 use latexml::util::test::convert_with;
 
-use super::perfect_kernel_batch46::{error_count, warning_count};
+use super::perfect_kernel_batch46::{error_count, skip_without_mwe, warning_count};
 
 const PRELOAD: &str = "ar5iv.sty";
 
@@ -65,6 +65,9 @@ fn inexact_line(n: usize) -> String {
 /// no column in em (batch 2b's). Red (main 22fa3276e98: no line on a float of one panel).
 #[test]
 fn a_sole_graphic_states_its_line_by_the_relative_chain() {
+  if skip_without_mwe(&["example-image-a.pdf"]) {
+    return;
+  }
   let (log, xml) = convert_clean(repro!("float_line_of_a_sole_graphic.tex"));
   assert_eq!(figures(&xml), vec![vec![
     "id=S0.F1",
@@ -80,6 +83,9 @@ fn a_sole_graphic_states_its_line_by_the_relative_chain() {
 /// each with `panelcolumn` 22.95; main 22fa3276e98: 1 and 2.044, nothing counted).
 #[test]
 fn an_absolute_width_or_a_two_column_star_float_states_no_line_on_any_page() {
+  if skip_without_mwe(&["example-image-a.pdf", "example-image.pdf"]) {
+    return;
+  }
   let (log, xml) = convert_clean(repro!("float_line_undeclared_absolute.tex"));
   assert_eq!(figures(&xml), vec![vec!["id=S0.F1", "inlist=lof"]]);
   assert_eq!(inexact_lines(&log), vec![inexact_line(1)]);
@@ -105,6 +111,9 @@ fn an_absolute_width_or_a_two_column_star_float_states_no_line_on_any_page() {
 
 #[test]
 fn a_wholly_relative_chain_on_an_undeclared_page_states_its_line_without_a_column() {
+  if skip_without_mwe(&["example-image-a.pdf"]) {
+    return;
+  }
   let (log, xml) = convert_clean(repro!("float_line_undeclared_relative.tex"));
   assert_eq!(figures(&xml), vec![vec![
     "id=S0.F1",
@@ -116,6 +125,9 @@ fn a_wholly_relative_chain_on_an_undeclared_page_states_its_line_without_a_colum
 
 #[test]
 fn a_wrap_float_states_its_line_beside_its_share_and_a_0pt_one_none() {
+  if skip_without_mwe(&["example-image-a.pdf", "example-image-b.pdf"]) {
+    return;
+  }
   let (log, xml) = convert_clean(repro!("float_line_of_wrap_floats.tex"));
   assert_eq!(figures(&xml), vec![
     vec![
@@ -132,6 +144,13 @@ fn a_wrap_float_states_its_line_beside_its_share_and_a_0pt_one_none() {
 
 #[test]
 fn a_lone_inner_float_is_annotated_once_and_a_matrix_keeps_its_columns() {
+  if skip_without_mwe(&[
+    "example-image-a.pdf",
+    "example-image-b.pdf",
+    "example-image-c.pdf",
+  ]) {
+    return;
+  }
   let (log, xml) = convert_clean(repro!("float_line_of_a_lone_inner_float.tex"));
   assert_eq!(figures(&xml), vec![
     vec![
@@ -162,6 +181,9 @@ fn a_lone_inner_float_is_annotated_once_and_a_matrix_keeps_its_columns() {
 /// (D4LINE 7e936977118): the margin figure `panelline` 1 (review blocker 1).
 #[test]
 fn a_margin_float_states_no_line() {
+  if skip_without_mwe(&["example-image.pdf"]) {
+    return;
+  }
   let (log, xml) = convert_clean(repro!("float_line_of_a_margin_float.tex"));
   assert_eq!(figures(&xml), vec![
     vec!["class=ltx_marginfigure", "id=S0.F1", "inlist=lof"],
@@ -176,6 +198,9 @@ fn a_margin_float_states_no_line() {
 /// it states 1. Witness 2309.09944. Red (D4LINE a671b5b6917: the sigconf teaser `panelline` 1).
 #[test]
 fn a_teaser_across_two_columns_is_no_relative_chain() {
+  if skip_without_mwe(&["example-image.pdf"]) {
+    return;
+  }
   let tex = repro!("float_line_of_a_teaser_across_columns.tex");
   let (log, xml) = convert_clean(tex);
   assert_eq!(figures(&xml), vec![
@@ -201,6 +226,9 @@ fn a_teaser_across_two_columns_is_no_relative_chain() {
 /// not. Red (D4LINE 7e936977118): F1 `panelline` 1, one counted (review blocker 2).
 #[test]
 fn a_text_width_share_in_two_columns_is_no_relative_chain() {
+  if skip_without_mwe(&["example-image.pdf"]) {
+    return;
+  }
   let (log, xml) = convert_clean(repro!("float_line_two_column_text_width.tex"));
   assert_eq!(figures(&xml), vec![
     vec![
@@ -249,6 +277,9 @@ fn a_float_of_words_or_tabulars_states_no_line() {
 /// 0.2 (review rev D4LINE r1 B1, S4).
 #[test]
 fn a_wrap_float_of_an_absolute_width_on_an_undeclared_page_states_no_line() {
+  if skip_without_mwe(&["example-image.pdf"]) {
+    return;
+  }
   let (log, xml) = convert_clean(repro!("float_line_of_a_wrap_width.tex"));
   let lines: Vec<Vec<String>> = figures(&xml)
     .into_iter()
@@ -281,6 +312,9 @@ fn a_wrap_float_of_an_absolute_width_on_an_undeclared_page_states_no_line() {
 /// no `panelline`; D4LINE b68a09c9364: F1 `panelline` 1 and `panelcolumn` 34.5 from the declared page).
 #[test]
 fn an_exact_float_is_never_counted_and_a_tables_icons_size_nothing() {
+  if skip_without_mwe(&["example-image.pdf"]) {
+    return;
+  }
   let (log, xml) = convert_clean(repro!("float_line_exact_beside_an_unsized_panel.tex"));
   assert_eq!(figures(&xml), vec![
     vec![
@@ -311,6 +345,9 @@ fn an_exact_float_is_never_counted_and_a_tables_icons_size_nothing() {
 /// keep the column's line. Red (D4LINE eb89f26a525: F1-F2 1.165, F3-F5 1; fullpage 1.165; REVTeX 1.116).
 #[test]
 fn a_line_a_list_moves_is_no_relative_chain() {
+  if skip_without_mwe(&["example-image.pdf"]) {
+    return;
+  }
   let (log, xml) = convert_clean(repro!("float_line_moved_by_a_list.tex"));
   assert_eq!(figures(&xml), vec![
     vec!["id=S0.F1", "inlist=lof"],
@@ -355,6 +392,9 @@ fn a_line_a_list_moves_is_no_relative_chain() {
 /// and a `[H]` one in multicols keep 1. Red (D4LINE eb89f26a525: every one of them `panelline` 1).
 #[test]
 fn a_starred_float_states_no_line() {
+  if skip_without_mwe(&["example-image.pdf"]) {
+    return;
+  }
   let (log, xml) = convert_clean(repro!("float_line_of_starred_floats.tex"));
   assert_eq!(figures(&xml), vec![
     vec!["id=S0.F1", "inlist=lof"],
@@ -386,6 +426,9 @@ fn a_starred_float_states_no_line() {
 /// (sidecap's float box is `\columnwidth`, sidecap.sty:253) state 1, a wrap float of `{0.5\linewidth}` 0.5.
 #[test]
 fn a_float_at_the_column_keeps_its_relative_line() {
+  if skip_without_mwe(&["example-image.pdf"]) {
+    return;
+  }
   let (log, xml) = convert_clean(repro!("float_line_stays_at_the_column.tex"));
   assert_eq!(figures(&xml), vec![
     vec!["id=S0.F1", "inlist=lof", "panelline=1"],

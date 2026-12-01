@@ -21,7 +21,7 @@
 use latexml::util::test::convert_with;
 
 use super::{
-  perfect_kernel_batch46::{error_count, warning_count},
+  perfect_kernel_batch46::{error_count, skip_without_mwe, warning_count},
   perfect_kernel_batch77d::{assert_no_merged_names, author_line, creator, creators, squash},
   perfect_kernel_batchcr8::without_candidates,
 };
@@ -197,6 +197,9 @@ fn symbol_line_in_a_font_command_goes_by_its_marks() {
 /// join past the `\quad`'s gap, the image nested in its `\raisebox`).
 #[test]
 fn icon_parted_from_its_link_goes_with_it() {
+  if skip_without_mwe(&["example-image.pdf"]) {
+    return;
+  }
   let xml = convert_repro!("author_icon_macro_quad_before_url.tex");
   assert_no_merged_names(&xml);
   // (the icon's file as the TeX tree holds it: where that tree is, aside)

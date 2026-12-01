@@ -15,7 +15,7 @@
 //! 2008.12750, 2604.24399 (cleveref formats), 2608.05327 (natbib).
 use latexml::util::test::{assert_element, convert_with};
 
-use super::perfect_kernel_batch46::{error_count, warning_count};
+use super::perfect_kernel_batch46::{error_count, skip_without_mwe, warning_count};
 
 const PRELOAD: &str = "ar5iv.sty";
 
@@ -270,6 +270,9 @@ fn multirow_negative_over_content_stays() {
 /// pdfpages.sty.ltxml:30-36 alike; OXIDIZED_DESIGN_DIVERGENCES #846). Repro singletons/includepdf_places_its_pages.
 #[test]
 fn includepdf_places_its_pages() {
+  if skip_without_mwe(&["example-image-a4-numbered.pdf"]) {
+    return;
+  }
   let (log, xml) = convert_with(
     repro!("singletons/includepdf_places_its_pages.tex"),
     Some(PRELOAD),
@@ -298,6 +301,9 @@ fn includepdf_places_its_pages() {
 /// Red (78j r1): "See pages 3 of ⟨link⟩". Repro singletons/includepdf_expands_its_arguments.
 #[test]
 fn includepdf_expands_its_arguments() {
+  if skip_without_mwe(&["example-image-a4-numbered.pdf"]) {
+    return;
+  }
   let (log, xml) = convert_with(
     repro!("singletons/includepdf_expands_its_arguments.tex"),
     Some(PRELOAD),
@@ -421,6 +427,9 @@ fn cleveref_label_format_expanded_once() {
 /// pages 13 and 14 placed (the last page again), no error. Repro singletons/includepdf_page_past_the_last.
 #[test]
 fn includepdf_page_past_the_last() {
+  if skip_without_mwe(&["example-image-a4-numbered.pdf"]) {
+    return;
+  }
   let (log, xml) = convert_with(
     repro!("singletons/includepdf_page_past_the_last.tex"),
     Some(PRELOAD),

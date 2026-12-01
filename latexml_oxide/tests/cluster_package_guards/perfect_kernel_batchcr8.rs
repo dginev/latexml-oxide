@@ -5,6 +5,7 @@
 //! that line's entry; inside a `\thanks` it stays that note's. A pgf/TikZ picture and an `\includegraphics` alike.
 //! OXIDIZED_DESIGN_DIVERGENCES #989.
 use super::{
+  perfect_kernel_batch46::skip_without_mwe,
   perfect_kernel_batch64::post_with,
   perfect_kernel_batchcr2::{convert_clean, elements},
 };
@@ -96,6 +97,13 @@ fn picture_inside_an_affiliation_line_stays_in_place() {
 /// sectioning-frontmatter/fm_includegraphics_in_author.
 #[test]
 fn includegraphics_in_author_is_kept() {
+  if skip_without_mwe(&[
+    "example-image-a.pdf",
+    "example-image-b.pdf",
+    "example-image.pdf",
+  ]) {
+    return;
+  }
   let xml = convert_clean(repro!("fm_includegraphics_in_author"));
   let creators: Vec<String> = elements(&xml, "creator")
     .iter()
@@ -111,6 +119,9 @@ fn includegraphics_in_author_is_kept() {
 /// which `events::place_pictures` now looks past. Repro sectioning-frontmatter/fm_image_first_marked_line_after_bold_names.
 #[test]
 fn image_on_the_first_marked_line_is_kept() {
+  if skip_without_mwe(&["example-image-a.pdf", "example-image.pdf"]) {
+    return;
+  }
   let xml = convert_clean(repro!("fm_image_first_marked_line_after_bold_names"));
   let creators: Vec<String> = elements(&xml, "creator")
     .iter()

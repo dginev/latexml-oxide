@@ -3,7 +3,7 @@
 //! (OXIDIZED_DESIGN_DIVERGENCES #738), and aastex701's `\tablecaption` before `\begin{deluxetable}` is kept (#739).
 use latexml::util::test::{assert_element, check_requirements, loads};
 
-use super::perfect_kernel_batch46::{error_count, warning_count};
+use super::perfect_kernel_batch46::{error_count, skip_without_mwe, warning_count};
 
 fn convert_counted(tex: &str) -> (String, String) {
   latexml::util::test::convert_with(tex, Some("ar5iv.sty"))
@@ -174,6 +174,9 @@ fn cnodeput_reads_its_coordinate() {
 /// "FIGURE" (:261; "Fig." before 78y r2).
 #[test]
 fn ieeeaccess_figure_is_a_figure() {
+  if skip_without_mwe(&["example-image-a.png"]) {
+    return;
+  }
   let xml = clean(include_str!(
     "../../../tools/perfect_kernel/repros/class-bindings/ieeeaccess_figure_is_a_figure.tex"
   ));

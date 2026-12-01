@@ -13,7 +13,7 @@
 //! OXIDIZED_DESIGN_DIVERGENCES #887, KNOWN_PERL_ERRORS #1144.
 use latexml::util::test::{assert_element, convert_with, rng_error_count};
 
-use super::perfect_kernel_batch46::{error_count, warning_count};
+use super::perfect_kernel_batch46::{error_count, skip_without_mwe, warning_count};
 
 const PRELOAD: &str = "ar5iv.sty";
 
@@ -69,6 +69,9 @@ const CENTRED_BREAK: &str = "<break class=\"ltx_centering\"/>";
 /// markup). Repro captions-floats/panel_grid_markup (F1).
 #[test]
 fn a_gallery_states_its_rows_columns_and_panel_widths() {
+  if skip_without_mwe(&["example-image.pdf"]) {
+    return;
+  }
   let xml = convert_clean(repro!("captions-floats/panel_grid_markup.tex"));
   let panel = |n: u32, letter: char, text: &str| {
     format!(
@@ -103,6 +106,9 @@ fn a_gallery_states_its_rows_columns_and_panel_widths() {
 /// each panel 0.3 of the line. Red (int71a: no grid markup). Repro captions-floats/panel_grid_markup (F2).
 #[test]
 fn equal_rows_of_equal_panels_are_a_matrix() {
+  if skip_without_mwe(&["example-image.pdf"]) {
+    return;
+  }
   let xml = convert_clean(repro!("captions-floats/panel_grid_markup.tex"));
   let row = rule_panel("103.5pt", " panelwidth=\"0.3\"").repeat(3);
   assert_element(
@@ -125,6 +131,9 @@ fn equal_rows_of_equal_panels_are_a_matrix() {
 /// captions-floats/panel_grid_markup (F3).
 #[test]
 fn ragged_rows_are_a_gallery() {
+  if skip_without_mwe(&["example-image.pdf"]) {
+    return;
+  }
   let xml = convert_clean(repro!("captions-floats/panel_grid_markup.tex"));
   assert_element(
     &xml,
@@ -145,6 +154,9 @@ fn ragged_rows_are_a_gallery() {
 /// stated, `panelspan`, retired by D4LINE). Red (int71a: no grid markup). Repro captions-floats/panel_grid_markup (F4).
 #[test]
 fn a_matrix_panel_spans_whole_columns() {
+  if skip_without_mwe(&["example-image.pdf"]) {
+    return;
+  }
   let xml = convert_clean(repro!("captions-floats/panel_grid_markup.tex"));
   let row = rule_panel("103.5pt", " panelwidth=\"0.3\"").repeat(3);
   assert_element(
@@ -167,6 +179,9 @@ fn a_matrix_panel_spans_whole_columns() {
 /// captions-floats/panel_grid_markup (F5, F6).
 #[test]
 fn a_tabular_of_panels_is_a_matrix_and_one_panel_no_grid() {
+  if skip_without_mwe(&["example-image.pdf"]) {
+    return;
+  }
   let xml = convert_clean(repro!("captions-floats/panel_grid_markup.tex"));
   let graphic = |row: u32, cell: u32, n: u32| {
     format!(
@@ -249,6 +264,9 @@ fn an_unevaluable_width_states_no_panel_width() {
 /// Witness 0809.3275 Figs 2-6. Repro captions-floats/a_label_makes_no_box.
 #[test]
 fn a_label_makes_no_box() {
+  if skip_without_mwe(&["example-image.pdf"]) {
+    return;
+  }
   let xml = convert_clean(repro!("captions-floats/a_label_makes_no_box.tex"));
   let panel = |n: u32, letter: char, label: &str| {
     format!(
@@ -287,6 +305,9 @@ fn a_label_makes_no_box() {
 /// Figs 1, 2, S2, S5. Repro captions-floats/a_label_only_sub_float_is_no_panel.
 #[test]
 fn a_label_only_sub_float_is_no_panel() {
+  if skip_without_mwe(&["example-image.pdf"]) {
+    return;
+  }
   let xml = convert_clean(repro!(
     "captions-floats/a_label_only_sub_float_is_no_panel.tex"
   ));
@@ -347,6 +368,9 @@ fn sub_figure_panel(
 /// S4.F6/F8, 2008.05524 T11-16, 0908.0534, 1104.5469 (matrices). Repro captions-floats/panel_grid_matrix_signals (T1, F1).
 #[test]
 fn a_data_table_is_no_matrix_and_a_tabular_of_panels_is() {
+  if skip_without_mwe(&["example-image.pdf"]) {
+    return;
+  }
   let xml = convert_clean(repro!("captions-floats/panel_grid_matrix_signals.tex"));
   let icon = |n: u32| {
     format!(
@@ -412,6 +436,9 @@ fn a_data_table_is_no_matrix_and_a_tabular_of_panels_is() {
 /// 1811.02385 S4.F3-F6. Repro captions-floats/panel_grid_matrix_signals (F2).
 #[test]
 fn captions_on_one_whole_row_label_a_matrixs_columns() {
+  if skip_without_mwe(&["example-image.pdf"]) {
+    return;
+  }
   let xml = convert_clean(repro!("captions-floats/panel_grid_matrix_signals.tex"));
   let width = "103.50105pt";
   let top = |n: u32| {
@@ -449,6 +476,9 @@ fn captions_on_one_whole_row_label_a_matrixs_columns() {
 /// panel captioned: `a_gallery_states_its_rows_columns_and_panel_widths`. Repro captions-floats/panel_grid_matrix_signals (F3).
 #[test]
 fn captions_on_part_of_a_row_make_a_gallery() {
+  if skip_without_mwe(&["example-image.pdf"]) {
+    return;
+  }
   let xml = convert_clean(repro!("captions-floats/panel_grid_matrix_signals.tex"));
   let width = "155.24895pt";
   assert_element(
@@ -511,6 +541,9 @@ fn a_float_states_its_line_of_the_column_and_its_fill() {
 /// captions-floats/panel_grid_markup (F7).
 #[test]
 fn a_wrapfigure_line_is_under_one_column() {
+  if skip_without_mwe(&["example-image.pdf"]) {
+    return;
+  }
   let xml = convert_clean(repro!("captions-floats/panel_grid_markup.tex"));
   let text = "A wrapped figure of two panels.";
   assert_element(

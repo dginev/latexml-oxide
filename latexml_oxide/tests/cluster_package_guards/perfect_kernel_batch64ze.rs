@@ -4,7 +4,9 @@
 //! `kernel-alignment/noalign_tabularcr.tex`.
 use latexml::util::test::{assert_element, xml_element};
 
-use super::perfect_kernel_batch46::{convert_files_with, convert_with, error_count, warning_count};
+use super::perfect_kernel_batch46::{
+  convert_files_with, convert_with, error_count, skip_without_mwe, warning_count,
+};
 
 /// The XML of `tex` converted under ar5iv, which must give no error and no warning.
 fn convert_clean(tex: &str) -> String {
@@ -192,6 +194,9 @@ fn class_defined_bm_is_bold_math() {
 /// small caps).
 #[test]
 fn ieeeaerospace_acknowledgements_and_biography() {
+  if skip_without_mwe(&["example-image.pdf"]) {
+    return;
+  }
   let xml = convert_clean(repro!(
     "class-bindings",
     "ieeeaerospace_acknowledgements_biography"

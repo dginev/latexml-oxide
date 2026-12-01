@@ -3,10 +3,14 @@
 //! (empty `<ltx:picture tex=.../>` for the unwired LaTeX-image renderer), so
 //! it emitted NO graphic and dropped `#body` — 37 arXiv papers reported the
 //! missing overpic figure. See `overpic_sty.rs` (the surpass-perl divergence).
+use super::perfect_kernel_batch46::skip_without_mwe;
 use crate::cluster::convert_to_xml;
 
 #[test]
 fn overpic_emits_populated_sized_picture_with_graphic_and_overlays() {
+  if skip_without_mwe(&["example-image.pdf"]) {
+    return;
+  }
   let xml = convert_to_xml("tests/cluster_regressions/overpic_render.tex");
   // Emitted and SIZED (the empty binding produced a `<ltx:picture/>` with no
   // `unitlength`).
