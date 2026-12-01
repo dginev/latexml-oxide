@@ -437,6 +437,8 @@ mod perfect_kernel_batchblockplace;
 mod perfect_kernel_batchbmcart;
 mod perfect_kernel_batchc1;
 mod perfect_kernel_batchcau1;
+/// CHARNONBMP: a character code above 255 keeps its character, with a Warning under the pdfTeX persona (D-42).
+mod perfect_kernel_batchcharnonbmp;
 mod perfect_kernel_batchck2b;
 mod perfect_kernel_batchcl1;
 mod perfect_kernel_batchcl2;

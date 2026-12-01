@@ -1,0 +1,17 @@
+% witness: 2607.25581 (an xelatex paper: "the nuqta (◌़)" became "the nuqta ()"), 2307.15241 (academicons `\aiOrcid` icon
+%          lost); census 2026-11-30 (REACH5): 0 in popint125a_s10k, 2-3 in a 1-in-60 corpus sample (~100-150 corpus-wide)
+% oracle:  pdflatex 4 errors "Bad character code (8364)" etc. (tex.web:8629-8635 scan_char_num sets the code to 0) and prints
+%          `Γ` (OT1 slot 0) for each; xelatex 0 errors, "A€B 𠁁C 𐀀 D €E"
+% engines: before: rust and Perl 0 errors, 0 warnings, `<p>AB C  D E</p>` (the characters dropped silently; PARITY).
+%          Ours now (ruling D-42, OXIDIZED_DESIGN_DIVERGENCES #1191): the pdfTeX persona keeps each code point, as XeTeX
+%          does, with one Warning naming its code (`font::decode_char_code`, latexml_core/src/common/font.rs)
+% expect:  0 errors
+% row:     errors 0
+% row:     warnings 4
+% row:     has `<p>A€B 𠁁C 𐀀 D €E</p>`
+% status:  RED (held at RED by the main session 2026-11-30) -> GREEN (CHARNONBMP)
+% moves:   CHARNONBMP
+\documentclass{article}
+\begin{document}
+A\char"20AC B \char"20041 C \symbol{"10000} D \char8364 E
+\end{document}
