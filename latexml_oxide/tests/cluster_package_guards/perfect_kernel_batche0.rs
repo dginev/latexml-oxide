@@ -3407,7 +3407,7 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   ("latexml_engine/src/latex_constructs/sect10.rs", 3),
   ("latexml_engine/src/latex_constructs/sect11.rs", 28),
   ("latexml_engine/src/latex_constructs/sect12.rs", 4),
-  ("latexml_engine/src/latex_constructs/sect13.rs", 34),
+  ("latexml_engine/src/latex_constructs/sect13.rs", 33),
   // (QAB4c +1: `title_mark` builds the reading's `\@title` mark, `\def\@title{\lx@title@page@title…}`, as `author_marks`
   // builds `\@author`'s; a construction, no decision on a spelling)
   (

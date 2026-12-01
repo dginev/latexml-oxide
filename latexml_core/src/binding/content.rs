@@ -31,8 +31,6 @@ use crate::{
   util::pathname::{self, PathnameFindOptions},
 };
 
-static QUOTE_WRAPPED: LazyLock<Regex> = LazyLock::new(|| Regex::new("^\"(.+)\"$").unwrap());
-
 /// Maximum nesting depth for package/class loading to prevent infinite recursion.
 /// Perl LaTeXML has no explicit limit but rarely exceeds 20 levels in practice.
 const MAX_INPUT_DEPTH: usize = 500;
@@ -2249,17 +2247,13 @@ pub fn substitute_file_request(request: &str) -> Option<String> {
 /// in which case we may really want to load a binding.
 /// Note that generic style files (non-latex) often have a .tex extension.
 pub fn input(request: &str, options: InputOptions) -> Result<()> {
-  // A name's surrounding blanks are no part of it: tex.web §526 `scan_file_name` skips the leading ones and a blank
-  // ends the name, and LaTeX's `\input{ x.tex}` / `\input{dir/x }` read `x.tex` and `dir/x.tex` (pdflatex finds both).
-  // Perl's `Input` keeps them and finds no file (2109.01356 `\input{ data_table.tex}`, 2509.24347 `\input{paper/encoding
-  // }`; KNOWN_PERL_ERRORS #1151).
-  let request = request.trim();
-  // unwrap if in quotes \input{"file name"} — Perl parity:
-  // `$request =~ s/^("+)(.+)\g1$/$2/;` (single-pass strip of a matching
-  // leading+trailing run of quotes). The previous `while` loop checked
-  // the unchanged `request`, which spun forever on any quoted input
-  // since the replacement only touches `clean_req`.
-  let clean_req = QUOTE_WRAPPED.replace(request, "$1");
+  // A `"` quotes and is no part of a name, and then a name's surrounding blanks are no part of it either: l3file's
+  // `\__kernel_file_name_sanitize:n` strips the quotes, then trims (expl3-code.tex:12431-12438), so pdflatex reads
+  // `x;y.tex` for `\input{" x;y"}`, `\input{ x.tex}` and `\input{dir/x }` (tex.web §526 skips leading blanks too).
+  // Perl's `Input` strips only a wrapping run of quotes and keeps the blanks (2109.01356 `\input{ data_table.tex}`,
+  // 2509.24347 `\input{paper/encoding }`; KNOWN_PERL_ERRORS #1151, #425).
+  let unquoted = request.replace('"', "");
+  let clean_req: Cow<str> = Cow::Borrowed(unquoted.trim());
   let clean_req: Cow<str> = match substitute_file_request(&clean_req) {
     Some(subst) => Cow::Owned(subst),
     None => clean_req,
@@ -5911,9 +5905,9 @@ fn find_file_aux(file: &str, options: &FindFileOptions) -> Option<String> {
   // expl3's `\file_full_name:n` (and `\input{./x}`) hand a `./`-prefixed
   // name to `\openin`; the cache key is the name `filecontents` was given.
   let vkey = file.strip_prefix("./").unwrap_or(file);
-  // A NUL would cut the name at kpathsea's C string (pdflatex reads `n^^@x` as `n.tex`); a CR or LF is refused with
-  // it, as the confinement's `allows` refuses all three. Every other character is looked for as pdflatex and Perl's
-  // FindFile_aux look for it (`\input{a>b/part}`; `|cmd.tex` a file's name without shell escape).
+  // A NUL makes the system open another file (pdflatex reads `n^^@x` as `n.tex`); a CR or LF is refused with it, so
+  // the finder and the confinement's `allows` apply one rule (OXIDIZED_DESIGN_DIVERGENCES #1193). Every other character
+  // is looked for as pdflatex and Perl's FindFile_aux look for it (`\input{a>b/part}`; `|cmd.tex` a file's name).
   if file.contains(['\0', '\r', '\n']) {
     return None;
   }

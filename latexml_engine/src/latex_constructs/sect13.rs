@@ -1798,8 +1798,9 @@ pub(crate) fn load() -> Result<()> {
   // undelimited argument, and pdflatex finds `x.tex` for `\input{ x.tex}` and `\input{dir/x }`; `content::input`).
   DefMacro!("\\IfFileExists{}{}{}", sub[(file, if_tks, else_tks)] {
     let file_string = ::latexml_core::gullet::expand_as_file_name(file)?.to_string();
-    // (a `"` quotes and is no part of the name: l3file's `\__file_name_strip_quotes:n`, expl3-code.tex:12468)
-    let file_string = file_string.trim().replace('"', "");
+    // (a `"` quotes and is no part of the name, nor are the blanks then around it: l3file's
+    // `\__kernel_file_name_sanitize:n` strips the quotes first, then trims, expl3-code.tex:12431-12438)
+    let file_string = file_string.replace('"', "").trim().to_string();
     // latex.ltx:19794 file substitution applies before the existence test.
     let file_string = substitute_file_request(&file_string).unwrap_or(file_string);
     // Disk-search variant first (matches Perl FindFile default); confined, a refused name is a probe's Warning
@@ -1838,8 +1839,8 @@ pub(crate) fn load() -> Result<()> {
 
   DefMacro!("\\InputIfFileExists{}{}{}", sub[(file, if_tks, else_tks)] {
     let file_tks = ::latexml_core::gullet::expand_as_file_name(file)?;
-    // (surrounding blanks and `"` no part of the name, as `\IfFileExists`)
-    let file_string = file_tks.to_string().trim().replace('"', "");
+    // (`"` and then the surrounding blanks no part of the name, as `\IfFileExists`)
+    let file_string = file_tks.to_string().replace('"', "").trim().to_string();
     // latex.ltx:19794 file substitution applies before the existence test;
     // `input()` re-applies it to the name we hand `\ltx@input`.
     let file_string = substitute_file_request(&file_string).unwrap_or(file_string);

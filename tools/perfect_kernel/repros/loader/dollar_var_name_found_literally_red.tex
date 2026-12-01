@@ -1,0 +1,19 @@
+% mechanism: a relative TeX input name holding `$VAR` is looked for in the source directories first
+%   (latexml_core binding/content.rs find_file_aux: pathname::find before pathname::kpsewhich), where `$PROBEV/zz`
+%   matches a directory literally named `$PROBEV`; kpathsea, which expands `$PROBEV` before it searches, is asked only
+%   when that fails. TeX hands every name to kpathsea, so it never sees the literal directory. Perl's FindFile_aux
+%   (Package.pm:2100-2140) searches in the same order: KNOWN_PERL_ERRORS #1364. No containment impact (the literal
+%   file is inside the source; a confined conversion never asks kpathsea for a `$` name).
+% witness: synthetic (the NASTYFIND review, S3)
+% layout:  run with PROBEV=<abs dir> holding zz.tex (EXPANDED), and beside this file a directory literally named
+%   `$PROBEV` holding zz.tex (LITERAL)
+% oracle:  pdflatex -no-shell-escape: D1[EXPANDED] end, 0 "!" lines (TL 2025, 2026-12-01)
+% engines: rust=D1[LITERAL] end, 0 errors; perl=D1[LITERAL] end (0.8.8, same host, 2026-12-01)
+% expect:  D1[EXPANDED] end
+% status:  RED
+% moves:   post-merge (ask kpathsea to expand a `$` name before the source search, as TeX does)
+\documentclass{article}
+\begin{document}
+D1[{\catcode`\$=12 \input{$PROBEV/zz}}]
+end
+\end{document}

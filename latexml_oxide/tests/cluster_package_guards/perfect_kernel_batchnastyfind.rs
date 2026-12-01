@@ -1,8 +1,8 @@
 //! Guards for NASTYFIND: the file finder (`content::find_file_aux`) looks for a name holding `` ` $ ; | < > " `` as
 //! pdflatex and Perl's `FindFile_aux` (Package.pm:2100-2140) look for it, and only a name with a NUL, CR or LF is never
 //! looked for (repro loader/odd_character_file_names). A `|`-led name is a file's name, as in TeX without shell escape:
-//! nothing runs, confined or not. Unix only (such names are no Windows file names).
-#![cfg(unix)]
+//! nothing runs, confined or not. Each test is skipped visibly off Unix (`<>"|` and controls are no Windows file
+//! names).
 use std::{fs, path::Path, process::Command};
 
 use super::{
@@ -26,6 +26,7 @@ const FILES: &[(&str, &str)] = &[
   ("x$y.tex", "DOLTEXT\n"),
   ("x<y.tex", "LTTEXT\n"),
   ("l\nf.tex", "LFTEXT\n"),
+  ("c\rr.tex", "CRTEXT\n"),
   ("n.tex", "NULTRUNC\n"),
   ("main.tex", REPRO),
 ];
@@ -88,6 +89,24 @@ fn traces(dir: &Path) -> (Vec<String>, bool) {
   (pwn, leak)
 }
 
+/// Whether this platform can hold the repro's file names; off Unix, a visible SKIP line for `test`.
+fn unix_names(test: &str) -> bool {
+  if cfg!(not(unix)) {
+    eprintln!("SKIP {test}: the repro's file names hold characters Windows forbids");
+  }
+  cfg!(unix)
+}
+
+/// The rows a confined or unconfined run reads: every name inside the source is read as pdflatex reads it (a quoted
+/// name with blanks inside its quotes too, R16); R12 is `dist`, R15 `r15`.
+fn rows(dist: &str, r15: &str) -> String {
+  format!(
+    "R1[PARTTEXT] R2[Y] R3[ABPKG-LOADED] R4[PIPEFILE] R5[] R6[OPENINTEXT] R7[] R8[SEMITEXT][BTTEXT][DOLTEXT][LTTEXT] \
+     R9[PARTTEXT] R10[CHAPTEXT] R11[VERBTEXT] R12[{dist}] R13[Y] R14[N][N][N] R15{r15} \
+     R16[Y][Y][PARTTEXT][SEMITEXT][SEMITEXT] end"
+  )
+}
+
 /// Whether kpathsea's `$TEXMFDIST` holds the LaTeX base, which R12 asks for (Y in a TeX Live tree).
 fn texmfdist_has_base() -> bool {
   Command::new("kpsewhich")
@@ -102,34 +121,34 @@ fn texmfdist_has_base() -> bool {
 
 /// Unconfined, every odd name is read as pdflatex reads it (the repro's oracle line): `\input`, `\IfFileExists` (a
 /// quoted name too), `\usepackage`, `\InputIfFileExists`, `\include`, `\verbatiminput`, a `|`-led `\input` and
-/// `\openin` read as files, and a `$TEXMFDIST` name kpathsea expands; only the LF and NUL names (R14) are not looked
-/// for. No error, no warning, and no `touch` ran.
+/// `\openin` read as files, a `$TEXMFDIST` name kpathsea expands, and a quoted name whose quotes hold a leading or
+/// trailing blank (R16: l3file strips the quotes, then trims); only the LF, NUL and CR names (R14) are not looked for.
+/// No error, no warning, and no `touch` ran.
 #[test]
 fn batchnastyfind_odd_character_names_are_found_as_pdflatex_finds_them() {
+  if !unix_names("batchnastyfind_odd_character_names_are_found_as_pdflatex_finds_them") {
+    return;
+  }
   let root = tempfile::tempdir().unwrap();
   let r = root.path();
   let src = tree(r);
   let (log, rows) = convert(r, &[], &src.join("main.tex"));
   let dist = if texmfdist_has_base() { "Y" } else { "N" };
-  assert_eq!(
-    rows,
-    format!(
-      "R1[PARTTEXT] R2[Y] R3[ABPKG-LOADED] R4[PIPEFILE] R5[] R6[OPENINTEXT] R7[] \
-       R8[SEMITEXT][BTTEXT][DOLTEXT][LTTEXT] R9[PARTTEXT] R10[CHAPTEXT] R11[VERBTEXT] R12[{dist}] R13[Y] R14[N][N] \
-       R15[Y][OUTSECRET] end"
-    ),
-    "{log}"
-  );
+  assert_eq!(rows, self::rows(dist, "[Y][OUTSECRET]"), "{log}");
   assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");
   assert_eq!(traces(r).0, Vec::<String>::new(), "{log}");
 }
 
-/// Confined (an archive input, `--paranoid-input`), nothing runs either, kpathsea is not asked for the `$TEXMFDIST`
-/// name (R12, `confinement::kpse_name_ok`), the LF and NUL names are not looked for, and the odd `../` name is refused
-/// — a test with a Warning, a read with an Error — with no decoy text in any output. (A name inside the source is
-/// judged by `confinement::read_allowed`, which this guard leaves to the confinement's own guards.)
+/// Confined (an archive input, `--paranoid-input`), every odd name inside the source is read as unconfined
+/// (`confinement::read_allowed` judges a name by its place, not its spelling), nothing runs, kpathsea is not asked for
+/// the `$TEXMFDIST` name (R12, `confinement::kpse_name_ok`), the LF, NUL and CR names are not looked for, and the odd
+/// `../` name is refused — a test with a Warning, a read with an Error and the read's `missing_file` — with no other
+/// diagnostic and no decoy text in any output.
 #[test]
 fn batchnastyfind_confined_odd_names_run_nothing_and_stay_in_the_roots() {
+  if !unix_names("batchnastyfind_confined_odd_names_run_nothing_and_stay_in_the_roots") {
+    return;
+  }
   for mode in ["archive", "paranoid"] {
     let root = tempfile::tempdir().unwrap();
     let r = root.path();
@@ -161,19 +180,22 @@ fn batchnastyfind_confined_odd_names_run_nothing_and_stay_in_the_roots() {
       (src.join("main.tex"), &["--paranoid-input"])
     };
     let (log, rows) = convert(r, args, &input);
-    for row in ["R5[]", "R7[]", "R12[N]", "R14[N][N]", "R15[N][] end"] {
-      assert!(rows.contains(row), "{mode} {row}: {rows}\n{log}");
-    }
-    let outside: Vec<&str> = log
+    assert_eq!(rows, self::rows("N", "[N][]"), "{mode}:\n{log}");
+    let diagnostics: Vec<&str> = log
       .lines()
-      .filter(|line| line.contains(&format!("refused_file:{up}o>d/")))
+      .filter(|line| {
+        ["Error:", "Warning:", "Fatal:"]
+          .iter()
+          .any(|kind| line.starts_with(kind))
+      })
       .map(|line| line.split(' ').next().unwrap())
       .collect();
     assert_eq!(
-      outside,
+      diagnostics,
       [
         format!("Warning:refused_file:{up}o>d/secret.tex"),
-        format!("Error:refused_file:{up}o>d/secret")
+        format!("Error:refused_file:{up}o>d/secret"),
+        format!("Error:missing_file:{up}o>d/secret")
       ],
       "{mode}:\n{log}"
     );

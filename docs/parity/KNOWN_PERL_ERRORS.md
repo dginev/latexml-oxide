@@ -10060,8 +10060,12 @@ LaTeX.pool for a braced name, as Perl does), `\openin`, `\openout` and `\font`.
 Repro singletons/file_names_versions_fonts_textblocks (p1); guard
 `perfect_kernel_batch59::file_names_versions_fonts_and_textblocks_are_kept`. `\IfFileExists` and `\InputIfFileExists`
 drop `"` too, as l3file's `\__file_name_strip_quotes:n` (expl3-code.tex:12468) does for latex.ltx's `\IfFileExists`:
-`\IfFileExists{"a>b/part"}{Y}{N}` is Perl `N`, pdflatex and Rust (NASTYFIND) `Y`. Repro loader/odd_character_file_names
-(R13); guard `perfect_kernel_batchnastyfind::batchnastyfind_odd_character_names_are_found_as_pdflatex_finds_them`.
+`\IfFileExists{"a>b/part"}{Y}{N}` is Perl `N`, pdflatex and Rust (NASTYFIND) `Y`. l3file strips the quotes first and
+then trims (`\__kernel_file_name_sanitize:n`, expl3-code.tex:12431-12438), so a blank inside the quotes is no part of the
+name either: `\IfFileExists{" x;y.tex"}`, `\IfFileExists{"x;y.tex "}`, `\InputIfFileExists{" a>b/part"}`,
+`\input{" x;y"}` and `\input{"x;y "}` are Perl `N`, `N`, NOFILE and two `Error:missing_file`, pdflatex and Rust `Y`, `Y`
+and the files read (`content::input` strips, then trims). Repro loader/odd_character_file_names (R13, R16); guard
+`perfect_kernel_batchnastyfind::batchnastyfind_odd_character_names_are_found_as_pdflatex_finds_them`.
 
 ## 426. A document's own `\fileversion` and `\filedate` are refused
 
