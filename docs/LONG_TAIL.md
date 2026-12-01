@@ -22,7 +22,7 @@ Rules:
    `pk/REGTAILD` at `b0f34364ecb` (on `int/towards_v0_8_1` `35a85b96669`), gates green (8786 tests), A/B 502 papers:
    E 7031 → 5071, 11 changed, 0 worse; OD #1156 and KPE #1328 reserved; guards `perfect_kernel_batchregtaild::*`.
 
-**The long-tail list** (268 items, weight 395, 15 without a weight, on 2026-11-30 after D4 UNITS's residuals PDFIMGRES-POST, IMGREUSE, XIMAGEBBOX, CROPXDENSITY, LOCALVSTREE, JPEGTOOSMALL, EXIFNEG, PNGPHYSFAR and CONTENTROUTE (synthetic); 259 items, weight 382 after DIGFATALMUTE's residuals DEFERCAP, RHAICAUGHTMUTE and ALTKEYLOOP (synthetic); 256 items, weight 379 after PGF1007's residuals CALCREALMISPLACED, CALCGLUEREAL and CALCRATIODIGITS (synthetic); 253 items, weight 376 after TRUEENDREADERS-FILE and TRUEENDREADERS-SCAN (from v0.8.1, by the reach gate); 251 items, weight 374 after INPUTCATCODE-BINDEXT (from v0.8.1, by the reach gate; re-weighted 2 → 1, EASY); 250 items, weight 373 after TITLESECSTAR's residuals TITLESECSPBRACE and TEXPARAMNUM; 248 items, weight 371 after LTBODYCAP's residuals LTEMPTYOPT, LTCAPTYPE, LTCAPTYPE-EMPTY, NDDISS-SYMBOLS, LTKILLCAP, LTLOT-NUANCES and LTCAPORDER; 241 items, weight 362 after OD83 (from v0.8.1, by the reach gate) and DESCCAPBLOCK; 239 items, weight 360 after ROBUSTIFYCELL's residuals ROBUSTIFYOPT and IFPATCHABLEPAT; 237 items, weight 358 after INSERTXML's review residuals XSLTFOREIGN and MODELNSPREFIX; 235 items, weight 354 after ODTOOLS's residual OMLMATH127 came in under the residual rule; 234 items, weight 353 on 2026-11-29 after PICCAP's review residuals — PICCAPPARA, PICCAPSETNODE —; 232 items, weight 351 before by a recount, where the 2026-11-28 header said 233 and 354 — counted as the `  - ID`
+**The long-tail list** (274 items, weight 401, 15 without a weight, on 2026-12-01 after CHARNONBMP's residuals CHARMARKSPLIT, MATHCHARVANISH, CHARFFFE, CHARDOUBLEDIGEST, DELCODEREAD and CHARGUARDPIN (synthetic); 268 items, weight 395, on 2026-11-30 after D4 UNITS's residuals PDFIMGRES-POST, IMGREUSE, XIMAGEBBOX, CROPXDENSITY, LOCALVSTREE, JPEGTOOSMALL, EXIFNEG, PNGPHYSFAR and CONTENTROUTE (synthetic); 259 items, weight 382 after DIGFATALMUTE's residuals DEFERCAP, RHAICAUGHTMUTE and ALTKEYLOOP (synthetic); 256 items, weight 379 after PGF1007's residuals CALCREALMISPLACED, CALCGLUEREAL and CALCRATIODIGITS (synthetic); 253 items, weight 376 after TRUEENDREADERS-FILE and TRUEENDREADERS-SCAN (from v0.8.1, by the reach gate); 251 items, weight 374 after INPUTCATCODE-BINDEXT (from v0.8.1, by the reach gate; re-weighted 2 → 1, EASY); 250 items, weight 373 after TITLESECSTAR's residuals TITLESECSPBRACE and TEXPARAMNUM; 248 items, weight 371 after LTBODYCAP's residuals LTEMPTYOPT, LTCAPTYPE, LTCAPTYPE-EMPTY, NDDISS-SYMBOLS, LTKILLCAP, LTLOT-NUANCES and LTCAPORDER; 241 items, weight 362 after OD83 (from v0.8.1, by the reach gate) and DESCCAPBLOCK; 239 items, weight 360 after ROBUSTIFYCELL's residuals ROBUSTIFYOPT and IFPATCHABLEPAT; 237 items, weight 358 after INSERTXML's review residuals XSLTFOREIGN and MODELNSPREFIX; 235 items, weight 354 after ODTOOLS's residual OMLMATH127 came in under the residual rule; 234 items, weight 353 on 2026-11-29 after PICCAP's review residuals — PICCAPPARA, PICCAPSETNODE —; 232 items, weight 351 before by a recount, where the 2026-11-28 header said 233 and 354 — counted as the `  - ID`
 bullets below; moved from row R by DG's ruling of 2026-11-23, in row R's order):
 
   - ODR1 — OD #973's pgfmath residuals (moved from OD by the 2026-11-14 rationalization): string operands, units after array primaries, grouping, out-of-bounds indexing (repro `graphics-tikz/pgfmath_string_and_units_in_arithmetic_red`; every case's pgf-vs-ours values: OPEN_ROWS ODR1); 3
@@ -727,3 +727,19 @@ bullets below; moved from row R by DG's ruling of 2026-11-23, in row R's order):
   - CONTENTROUTE — (D4 UNITS advisor check, pre-existing) post routes a graphic to its converter by extension, not by the
     content `graphic_content` reads: a PNG named `.pdf` goes through mutool to a 150x75 SVG where its box gives 267x133,
     and a PDF named `.png` is copied as is, a broken `<img>` counted by one Warning; synthetic; 3
+  - CHARFFFE — (CHARNONBMP review) `\char"FFFE`/`"FFFF` raise the D-42 Warning "kept as U+FFFE" but the XML drops the
+    character (not an XML character): treat them as surrogates are treated, or say "dropped"; synthetic; 1
+  - CHARDOUBLEDIGEST — (CHARNONBMP review) the D-42 Warning counts digestions, not occurrences: a `\section` title is
+    digested twice (2 Warnings where pdflatex has 1 error), tabularx's trial runs likewise; synthetic; 1
+  - DELCODEREAD — (CHARNONBMP writer) ``\delcode`A="161301 \the\delcode`A`` gives 4865 here, 1446657 in pdflatex;
+    synthetic; 1
+  - CHARGUARDPIN — (CHARNONBMP review NIT) `cluster_fontmap`'s `char_font_decode` fixture now raises 2 Warnings by design;
+    pin them (2 × `Warning:unexpected:\char`); synthetic; 1
+  - CHARMARKSPLIT — (CHARNONBMP review, pre-existing) the frontmatter mark reader takes a `\char` number's trailing
+    digits for an affiliation mark when the `\char` ends an `\author` argument: `\author{Au\char65}` gives
+    `<personname>AuΣ</personname>` (base and head) with 2 frontmatter content Warnings, `\author{Au\char"2713}` gives
+    `AuΓ` and no D-42 Warning; followed by a space the code is kept. Fix: the mark reader must not split a `\char`'s
+    number; synthetic; 1
+  - MATHCHARVANISH — (CHARNONBMP writer) `$\mathchar"20AC$` comes out as an empty `<p/>` with no message: the formula's
+    math element is dropped. pdflatex has 0 errors and prints nothing either (cmr10 has no slot "AC: a "Missing
+    character" log line), so no content is lost against TeX; keep the formula's (empty) math element; synthetic; 1
