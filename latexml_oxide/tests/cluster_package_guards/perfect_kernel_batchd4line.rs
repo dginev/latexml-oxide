@@ -368,12 +368,7 @@ fn a_starred_float_states_no_line() {
   ));
   assert_eq!(figures(&xml), vec![vec!["id=S0.F1", "inlist=lof"]]);
   assert_eq!(inexact_lines(&log), vec![inexact_line(1)]);
-  // (bibentry's own `\nobibliography*` warning, on main too)
-  let (log, xml) = convert_with(
-    repro!("float_line_of_a_tufte_wide_float.tex"),
-    Some(PRELOAD),
-  );
-  assert_eq!((error_count(&log), warning_count(&log)), (0, 1), "{log}");
+  let (log, xml) = convert_clean(repro!("float_line_of_a_tufte_wide_float.tex"));
   assert_eq!(figures(&xml), vec![
     vec!["class=ltx_align_left", "id=S0.F1", "inlist=lof"],
     vec![

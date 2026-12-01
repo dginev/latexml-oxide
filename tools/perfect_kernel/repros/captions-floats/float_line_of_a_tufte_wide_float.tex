@@ -3,11 +3,11 @@
 % oracle:  pdflatex 0 errors (`\typeout`: F1 `\linewidth` 480pt, F2 312pt)
 % engines: rust main APAYEAR0 = none (one panel each); D4LINE eb89f26a525 = F1 and F2 `panelline` 1 (F1 wrong); Perl
 %          0.8.8 = no grid markup
-% expect:  0 errors, 1 warning (bibentry's own `\nobibliography*`, on main too); F1 no `panelline`,
+% expect:  0 errors, 0 warnings (`[nobib]` keeps bibentry's own warning out); F1 no `panelline`,
 %          `Info:figure:panelline 1 sized float(s)`; F2 (a `figure`) `panelline` 1
 % status:  RED (D4LINE eb89f26a525) -> GREEN (D4LINE round 2a fix round 1)
 % preload: ar5iv.sty
-\documentclass{tufte-handout}
+\documentclass[nobib]{tufte-handout}
 \usepackage{graphicx}
 \begin{document}
 Lorem ipsum dolor sit amet, consectetur adipiscing elit.

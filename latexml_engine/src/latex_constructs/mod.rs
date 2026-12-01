@@ -5582,7 +5582,7 @@ pub fn list_sets_the_panel_line() -> Result<()> {
 /// is no longer the column, so no relative chain states it (FIGURE_MODEL.md rule 14): amsart's
 /// `{adjustwidth}{-1cm}{-1cm}` is 416.9/360pt in TeX, 401.9/345pt in the engine.
 fn panel_line_moved() {
-  while lookup_bool(PANEL_LINE_RELATIVE)
+  if lookup_bool(PANEL_LINE_RELATIVE)
     && let Some(frame) = frame_of_binding(PANEL_LINE_RELATIVE, 0)
   {
     replace_value_in_frame(PANEL_LINE_RELATIVE, frame, Stored::Bool(false));
