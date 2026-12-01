@@ -125,44 +125,61 @@ LoadDefinitions!({
 
   // `\cite`, `\fullcite`, `\shortcite` (theapa.sty:122-173): "(pre A, Y; B, Y, post)", parenthetical with or without
   // notes, all one `\@cite` (the `cite` class); `\citeR` and its two (:175-225) the same without the parentheses.
-  // 2201.03916.
+  // 2201.03916. Every form is a `\DeclareRobustCommand` (theapa.sty:122-410), so each is bound protected: a
+  // `\protected@edef` stores the call, which reads its notes and `\BBC` where it is used.
   DefMacro!("\\cite OptionalAngled [] Semiverbatim", sub[args] {
     angled("\\lx@natbib@cite@parenthetical", false, args)
-  });
+  }, protected => true);
   DefMacro!("\\fullcite OptionalAngled [] Semiverbatim", sub[args] {
     angled("\\lx@natbib@cite@parenthetical", true, args)
-  });
+  }, protected => true);
   DefMacro!("\\shortcite OptionalAngled [] Semiverbatim", sub[args] {
     angled("\\lx@natbib@cite@parenthetical", false, args)
-  });
+  }, protected => true);
   DefMacro!("\\citeR OptionalAngled [] Semiverbatim", sub[args] {
     angled("\\lx@natbib@citealp", false, args)
-  });
+  }, protected => true);
   DefMacro!("\\fullciteR OptionalAngled [] Semiverbatim", sub[args] {
     angled("\\lx@natbib@citealp", true, args)
-  });
+  }, protected => true);
   DefMacro!("\\shortciteR OptionalAngled [] Semiverbatim", sub[args] {
     angled("\\lx@natbib@citealp", false, args)
-  });
+  }, protected => true);
   // `\citeA` and its two (:227-271): "A (Y), B (Y, post)"; `\citeS` and its two (:273-318): "A's (Y), B's (Y, post)".
-  DefMacro!("\\citeA [] Semiverbatim", sub[args] { bracketed("\\lx@natbib@citet", false, args) });
-  DefMacro!("\\fullciteA [] Semiverbatim", sub[args] { bracketed("\\lx@natbib@citet", true, args) });
-  DefMacro!("\\shortciteA [] Semiverbatim", sub[args] { bracketed("\\lx@natbib@citet", false, args) });
-  DefMacro!("\\citeS [] Semiverbatim", sub[args] { possessive(false, args) });
-  DefMacro!("\\fullciteS [] Semiverbatim", sub[args] { possessive(true, args) });
-  DefMacro!("\\shortciteS [] Semiverbatim", sub[args] { possessive(false, args) });
+  DefMacro!("\\citeA [] Semiverbatim", sub[args] {
+    bracketed("\\lx@natbib@citet", false, args)
+  }, protected => true);
+  DefMacro!("\\fullciteA [] Semiverbatim", sub[args] {
+    bracketed("\\lx@natbib@citet", true, args)
+  }, protected => true);
+  DefMacro!("\\shortciteA [] Semiverbatim", sub[args] {
+    bracketed("\\lx@natbib@citet", false, args)
+  }, protected => true);
+  DefMacro!("\\citeS [] Semiverbatim", sub[args] {
+    possessive(false, args)
+  }, protected => true);
+  DefMacro!("\\fullciteS [] Semiverbatim", sub[args] {
+    possessive(true, args)
+  }, protected => true);
+  DefMacro!("\\shortciteS [] Semiverbatim", sub[args] {
+    possessive(false, args)
+  }, protected => true);
   // `\citeauthor` and its two (:320-357), no note: "A, B".
   DefMacro!("\\citeauthor Semiverbatim", sub[(keys)] {
     Ok(commas(natbib_invocation("\\lx@natbib@citeauthor", None, None, None, keys)))
-  });
+  }, protected => true);
   DefMacro!("\\fullciteauthor Semiverbatim", sub[(keys)] {
     let star = Some(Tokens::new(vec![T_OTHER!("*")]));
     Ok(commas(natbib_invocation("\\lx@natbib@citeauthor", star, None, None, keys)))
-  });
+  }, protected => true);
   DefMacro!("\\shortciteauthor Semiverbatim", sub[(keys)] {
     Ok(commas(natbib_invocation("\\lx@natbib@citeauthor", None, None, None, keys)))
-  });
+  }, protected => true);
   // `\citeyear` (:359-387), "(Y1, Y2, post)"; `\citeyearR` (:389-410), "Y1, Y2, post"; ", " between the years.
-  DefMacro!("\\citeyear [] Semiverbatim", sub[args] { bracketed("\\lx@natbib@citeyearpar", false, args) });
-  DefMacro!("\\citeyearR [] Semiverbatim", sub[args] { bracketed("\\lx@natbib@citeyear", false, args) });
+  DefMacro!("\\citeyear [] Semiverbatim", sub[args] {
+    bracketed("\\lx@natbib@citeyearpar", false, args)
+  }, protected => true);
+  DefMacro!("\\citeyearR [] Semiverbatim", sub[args] {
+    bracketed("\\lx@natbib@citeyear", false, args)
+  }, protected => true);
 });

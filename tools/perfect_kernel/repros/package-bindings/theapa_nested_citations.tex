@@ -3,14 +3,19 @@
 %          Jones, & Doe, 2001; Roe, 1999)). B (2003, (Smith et al., 2001; Roe, 1999)). C 2003, (Smith et al., 2001;
 %          Roe, 1999). D Smith et al., Roe [footnote: E (Smith et al., 2001; Roe, 1999).] F (Smith et al., 2003, (2001,
 %          1999)). G Smith et al. (2003, (2001, 1999)). H (Smith et al., 2001: Roe, 1999). I Smith et al., 2001:
-%          Roe, 1999. J Smith et al. (2001), Roe (1999)."
+%          Roe, 1999. J Smith et al. (2001), Roe (1999). K [(Smith et al., 2001; Roe, 1999)]. L [Smith et al. (2003, see
+%          (Smith et al., 2001; Roe, 1999))]. M [(Smith et al., 2001: Roe, 1999)]. N [(Smith et al., 2001; Roe,
+%          1999)]."
 % engines: rust APAYEAR0 (7b2c86fa91c) = "," between the keys of the `\cite` in A-C's notes and "; " in H, I
+% engines: rust NASTYFIND (42b94c5d609) = L 3 errors and raw `\@@bibref` text, M ";", N ":"
 % expect:  0 errors, 0 warnings; each citation separates its keys as its own form does, wherever it stands: a `\cite`
 %          in a textual or year form's note with `\BBC` (theapa.sty:154), a year form in a `\cite`'s note with ", "
 %          (:377); `\citepunct`'s fifth argument is `\BBC` (:53-58) for `\cite` and `\citeR` (H, I), not for `\citeA`
 %          (J); ours print "Smith et al." at A's first citation; K, a `\cite` stored by `\protected@edef`, keeps no
-%          space before its parenthesis (pdflatex "K [(Smith et al., 2001; Roe, 1999)].")
-% status:  RED (APAYEAR0) -> GREEN (APAYEAR)
+%          space before its parenthesis; theapa's forms are robust (`\DeclareRobustCommand`, :122-410), so a stored
+%          call keeps a nested `\cite` in its note whole (L) and reads `\BBC` where it is used, not where it is defined
+%          (pdflatex: M ":", N ";")
+% status:  RED (APAYEAR0) -> GREEN (APAYEAR); L-N RED (NASTYFIND) -> GREEN (THEAPAROBUST)
 % preload: ar5iv.sty
 \documentclass{article}
 \usepackage{theapa}
@@ -21,6 +26,11 @@ D \citeauthor{a,b}\footnote{E \cite{a,b}.} F \cite[\citeyear{a,b}]{c}. G \citeA[
 
 \makeatletter\protected@edef\x{\cite{a,b}}\makeatother
 K [\x].
+
+\makeatletter\protected@edef\y{\citeA[{see \cite{a,b}}]{c}}\makeatother
+L [\y]. M {\citepunct{(}{\&}{and}{, }{: }{, }{)}{}{.}[\x].}
+{\citepunct{(}{\&}{and}{, }{: }{, }{)}{}{.}\makeatletter\protected@edef\w{\cite{a,b}}\makeatother\global\let\v\w}%
+N [\v].
 \begin{thebibliography}{}
 \bibitem[\protect\BCAY{Smith, Jones,\ \BBA\ Doe}{Smith et~al.}{2001}]{a}
 Smith, A., Jones, B.,\ \BBA\ Doe, C. \BBOP2001\BBCP. \newblock {\Bem Journal}.

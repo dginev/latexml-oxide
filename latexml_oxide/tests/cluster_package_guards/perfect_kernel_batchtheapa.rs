@@ -195,9 +195,19 @@ fn theapa_nested_citations_keep_their_separators() {
     ab_colon = paren("a,b", ":"),
   );
   assert!(xml.contains(&p), "{p}\n{xml}");
-  // K: the separator is passed braced, so a `\BBC` stored by `\protected@edef` leaves no space before the citation.
-  let k = format!("K [{}].", cite("a,b"));
+  // K-N: the forms are robust (theapa.sty:122-410 `\DeclareRobustCommand`), so `\protected@edef` stores the call: K
+  // keeps no space before its parenthesis, L's nested `\cite` stays whole in its note (3 Errors and raw text when the
+  // edef expanded it), M reads the `\citepunct` in force where it is used, and N, stored inside such a group and used
+  // after it, the default.
+  let k = format!(r#"<p xml:id="p2.1">K [{}].</p>"#, cite("a,b"));
   assert!(xml.contains(&k), "{k}\n{xml}");
+  let lmn = format!(
+    r#"<p xml:id="p3.1">L [{l}]. M [<cite class="ltx_citemacro_cite">({m})</cite>]. N [{n}].</p>"#,
+    l = textual(&format!(", see {}", cite("a,b"))),
+    m = paren("a,b", ":"),
+    n = cite("a,b"),
+  );
+  assert!(xml.contains(&lmn), "{lmn}\n{xml}");
 }
 
 /// A paper ships theapa.sty (the jair.sty template's papers do), read after the binding (OXIDIZED_DESIGN_DIVERGENCES

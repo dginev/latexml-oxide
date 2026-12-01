@@ -26169,7 +26169,10 @@ natbib's private copies, as apacite's are (the shared `apacite_sty::angled_deleg
 `\citeyear` the year in parentheses (`\citeyearpar`), `\citeyearR` without. The textual and year forms separate their
 keys with ", " (theapa.sty:258 `\BBCP,\ `, :346, :377, :407 `{,\ }`), the parenthetical ones with `\BBC` "; " (:154,
 :207): natbib's separator, set in a group around each citation (`\lx@theapa@sep`, the parenthetical forms' from
-`\BBC`), so a citation in another's note keeps its own (`\citeA[see \cite{a,b}]{c}`). The punctuation and label strings
+`\BBC`), so a citation in another's note keeps its own (`\citeA[see \cite{a,b}]{c}`). Each form is bound protected, as theapa
+declares it robust (`\DeclareRobustCommand`, :122-410): a `\protected@edef` stores the call, which reads its notes and
+`\BBC` where it is used (THEAPAROBUST); protected rather than LaTeX's robust mechanism, since the two differ only
+under a plain `\edef` or `\write`, where pdflatex stops and we keep the call. The punctuation and label strings
 (theapa.sty:41-93, `\Bem` the declaration `\itshape`) and the skips (:430-437) are the package's own TeX. Under the
 binding natbib's `\lx@NAT@parselabel` reads a label opening with `\BCAY` as the three-argument `\citeauthoryear` (full
 authors, authors, year), the label theapa.bst writes; it does wherever `\BCAY` is a three-argument macro, so an apacite
