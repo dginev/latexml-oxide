@@ -76,7 +76,8 @@ LoadDefinitions!({
     enter_horizontal();
     let number_tks = number.revert().unwrap_or_default().unlist();
     // A code above 255 is its code point under every persona, with a Warning under pdfTeX's (D-42,
-    // `font::decode_char_code`; witness 2607.25581's nuqta; 2307.15241 ships academicons.sty unused).
+    // `font::decode_char_code`; witnesses 2607.25581's nuqta, 2609.12972's academicons ORCID icon; 2307.15241 ships
+    // academicons.sty unused).
     // Never a truncating cast: `\char300` once came out as `,` (300 & 0xFF = 44).
     //
     // The encoding stays `None` on purpose. Passing it explicitly would
