@@ -1,0 +1,18 @@
+% witness: cond-mat0003158 (line 156, `\sum\Sb \alpha =1 \\ \sigma \in [-S,S] \endSb ^{L-1}` in an `eqnarray`; the
+%          witness Perl's AmSTeX.pool.ltxml:382 names for its `\lx@generalized@over` reading)
+% oracle:  amstex (TL 2025) this file: 0 errors; each sum and product carries its rows as a centred subscript
+%          (superscript) stack, the `^{L}` after `\endSb` a superscript of the same sum
+% engines: Perl 0.8.8 = 0 errors, a generalized fraction "substack" over the rest of the formula; rust NASTYFIND = 0
+%          errors, the `\\` in `\Sb` ends the `\align` row ("x * ((absent = sum) substack (i element-of I))", then a row
+%          "j < k * a _ (i * j)")
+% expect:  0 errors, 0 warnings; the rows' formulas read "x = (sum _ (list@(Array[[i element-of I], [j < k]])))@(a _
+%          (i * j))" and "y = (product ^ (list@(Array[[n]])))@(b _ n) + ((sum _ (list@(Array[[p]]))) ^ L)@(c _ p)"
+% preload: ar5iv.sty
+% status:  RED (NASTYFIND) -> GREEN (AMSTEXW; guard perfect_kernel_batchamstexw::batchamstexw_sb_is_a_script_of_its_own)
+\input amstex
+\documentstyle{amsppt}
+\document
+$$\align x &= \sum\Sb i\in I\\ j<k\endSb a_{ij},\\
+y &= \prod\Sp n\endSp b_n + \sum\Sb p\endSb^{L} c_p\endalign$$
+Inline $\sum\Sb i\\ j\endSb x_{ij}$ ends.
+\enddocument

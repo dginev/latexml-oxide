@@ -1,0 +1,20 @@
+% witness: math0606311 (line 124, Degtyarev's pasted label.def: `\edef\temp{\the\everyjob\W@{\labelmesg@<\stydate>}}`,
+%          then a PushbackLimit Fatal), 1004.3941 (an amsppt.sty copy's `\W@{\styname.STY - Version \styversion}`)
+% oracle:  amstex (TL 2025) this file: 0 errors; the terminal shows "LABEL.DEF: loaded", the version line and "No file
+%          `nonexistent-file.aux'."; the page "Text after the messages."
+% engines: Perl 0.8.8 = 2 errors (`\W@`, `\CR@` undefined; AmSTeX.pool.ltxml defines neither); rust NASTYFIND = the same
+% expect:  0 errors, 0 warnings; the paragraph "Text after the messages."
+% preload: ar5iv.sty
+% status:  RED (NASTYFIND) -> GREEN (AMSTEXW; guard perfect_kernel_batchamstexw::batchamstexw_w_at_writes_to_the_terminal)
+\input amstex
+\documentstyle{amsppt}
+\catcode`\@=11
+\def\labelmesg@ {LABEL.DEF: }
+{\edef\temp{\the\everyjob\W@{\labelmesg@<1997>}}\global\everyjob\expandafter{\temp}}
+\W@{}\W@{\labelmesg@ loaded}\CR@
+\def\@input#1{\openin15 #1 \ifeof15 \W@{No file `#1'.}\else\closein15 \input #1 \fi}
+\@input{nonexistent-file.aux}
+\catcode`\@=12
+\document
+Text after the messages.
+\enddocument

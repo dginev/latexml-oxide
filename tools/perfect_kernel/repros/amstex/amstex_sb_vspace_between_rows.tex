@@ -1,0 +1,14 @@
+% witness: review of the AMSTEXW batch (REV_AMSTEXW finding 1): amstex.tex:489 opens `\multilimits@` with `\vspace@`, so a
+%          `\vspace` between an `\Sb`'s rows is amstex.tex's `\crcr\noalign{\vskip#1\relax}`
+% oracle:  amstex (TL 2025) this file: 0 errors; the sum's subscript is two rows with a 2pt skip between them
+% engines: rust AMSTEXW f82408559e5 = 1 error (`\vspace` undefined) and "2 p t" typeset into the second row
+% expect:  0 errors, 0 warnings; the rows i and j, no stray "2 p t" (the `\noalign` still opens an empty row, as in any
+%          math array: row NOALIGNROW)
+% preload: ar5iv.sty
+% status:  GREEN (AMSTEXW round 2; guard perfect_kernel_batchamstexw::batchamstexw_sb_takes_a_vspace_between_rows)
+\input amstex
+\documentstyle{amsppt}
+\document
+$$\sum\Sb i\\ \vspace{2pt} j\endSb c$$
+Text.
+\enddocument

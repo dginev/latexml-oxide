@@ -38,6 +38,9 @@ LoadDefinitions!({
   DefMacro!("\\predefine{}{}", "\\let#1#2");
   // \undefine \foo  ≡  \let\foo\relax  (Perl L58-60)
   DefMacro!("\\undefine Token", "\\let#1\\relax");
+  // amstex.tex:51-52, the terminal write that styles and macro files pasted after `\input amstex` call (Degtyarev's
+  // label.def, math0606311; an amsppt.sty copy, 1004.3941); Perl's pool lacks both (KNOWN_PERL_ERRORS #1366).
+  RawTeX!(r"\def\W@{\immediate\write\sixt@@n}\def\CR@{\W@{^^J\fmtname - Version \fmtversion^^J}}");
   // amstex.tex:80-85 the error reporter its packages call (amsppt.sty's `\add@missing`); `\errhelp\defaulthelp@` left out.
   RawTeX!(r"\def\err@#1{\errmessage{AmS-TeX error: #1}}\def\Err@{\err@}");
   // amstex.tex:251-252, which a style marks the commands it does not allow with (amams.sty:63-64 `\Invalid@\nofrills`;
@@ -669,15 +672,7 @@ LoadDefinitions!({
   Let!("\\topfoldedtext", "\\text");
   Let!("\\botfoldedtext", "\\text");
 
-  // \Sb / \Sp — generalized over (substack/superstack). Uses internal
-  // \lx@generalized@over machinery. (Perl L386-389)
-  // `protected` matches TeX-primitive semantics — see tex_math.rs.
-  DefMacro!("\\Sb", "\\lx@generalized@over{\\Sb}{meaning=substack}",
-    protected => true);
-  DefMacro!("\\Sp", "\\lx@generalized@over{\\Sp}{meaning=superstack}",
-    protected => true);
-  Let!("\\endSb", "\\relax");
-  Let!("\\endSp", "\\relax");
+  define_multilimits(true)?;
 
   DefMacro!("\\thetag", sub[_args] {
     let v = lookup_value("EQUATIONROW_NUMBER")
@@ -745,6 +740,25 @@ LoadDefinitions!({
   def_macro_noop("\\showallocations")?;
   def_macro_noop("\\syntax")?;
 });
+
+/// amstex.tex:491-498 (amstex.sty:855-867 alike): `\Sb … \endSb` (`\Sp`) is a sub- (super-)script whose rows are a
+/// centred one-column alignment of its own in `\scriptstyle` (`\multilimits@`), the `{subarray}{c}` of amsmath's
+/// binding; so the script ends at `\endSb` and its `\\` ends its own row, not an enclosing alignment's (cond-mat0003158
+/// in an `eqnarray`, 1111.3091 and q-alg9603025 `\begin{Sb}` in an `align`). Perl's `\lx@generalized@over`
+/// (AmSTeX.pool.ltxml:383-386, amstex.sty.ltxml) took the rest of the math list as the script (KNOWN_PERL_ERRORS #1365).
+/// `vspace`: amstex.tex:489 opens with `\vspace@` (a `\vspace` between the rows); amstex.sty:855 does not.
+pub fn define_multilimits(vspace: bool) -> Result<()> {
+  if vspace {
+    RawTeX!(r"\def\multilimits@{\bgroup\vspace@\lx@multilimits@}");
+  } else {
+    RawTeX!(r"\def\multilimits@{\bgroup\lx@multilimits@}");
+  }
+  RawTeX!(
+    r"\def\lx@multilimits@{\lx@ams@matrix{name=subarray,style=\scriptstyle,datameaning=list,rowsep=0pt,alignment=c,alignment-required=true}}
+\def\Sb{_\multilimits@}\def\Sp{^\multilimits@}\def\endSb{\lx@end@ams@matrix\egroup}\let\endSp\endSb"
+  );
+  Ok(())
+}
 
 /// The document is an AMS-TeX one: its format is plain.tex + amstex.tex (TL amstex.ini: `\input plain \input amstex`),
 /// so plain's tabbing shorthand `\+` (plain.tex:608 `\outer\def\+{\tabalign}`; Perl plain_dump.pool.ltxml:104) is the

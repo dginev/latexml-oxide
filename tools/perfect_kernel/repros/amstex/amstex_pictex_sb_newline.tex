@@ -2,7 +2,10 @@
 % oracle:  pdftex (\input amstex + \input pictex) 0 errors
 % engines: rust 66d6 and 66e = "Extra }, or forgotten $" + "Attempt to close a group that switched to mode vertical" (the `\\` in \Sb ends the display once pictex.tex is raw-loaded; without pictex, 0 errors); perl not run
 % expect:  0 errors; a substack under the sum
-% status:  RED (follow-up after 66e: what pictex.tex changes that `\Sb … \\ … \endSb` reads)
+% status:  RED (follow-up after 66e: what pictex.tex changes that `\Sb … \\ … \endSb` reads) -> GREEN (AMSTEXW: 0 errors
+%          on NASTYFIND already, but `\Sb` was a generalized fraction, "(sum _ (absent substack (x * y)))"; now the rows
+%          are a script of their own, `\sum_{{}_{\begin{subarray}{c}x\\y\end{subarray}}}`, as amstex.tex sets them; the
+%          path is guarded by perfect_kernel_batchamstexw::batchamstexw_sb_is_a_script_of_its_own)
 \input amstex
 \documentstyle{amsppt}
 \input pictex
