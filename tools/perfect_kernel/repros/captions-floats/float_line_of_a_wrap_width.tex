@@ -1,0 +1,28 @@
+% witness: FIGURE_MODEL.md rules 14, 20 (batch LINE, review rev D4LINE r1 B1, S4): on a page no class declares (amsart) a
+%          wrap float's own width is its line: a share of the column (`{0.4\textwidth}`, `{0.4\linewidth}`) states it,
+%          an absolute one (`{5cm}`: pdflatex 142.26pt of 360pt = 0.395) states none and is counted; a `{0pt}` wrap
+%          float's sub-floats state none. Witnesses 2109.08655 (`{5.5cm}`), 1201.0130 (`{8.8cm}`)
+% oracle:  pdflatex 0 errors
+% engines: rust D4LINE 86f5131d640 = F1 `panelline` 0.412, F3 none, F5's sub-floats 0.2; Perl 0.8.8 = no grid markup
+% expect:  0 errors, 0 warnings; F2 and F3 `panelline` 0.4, F1 and F4 none, F5 and its sub-floats none;
+%          `Info:figure:panelline 2 sized float(s)`
+% status:  RED (D4LINE 86f5131d640) -> GREEN (D4LINE round 2, OXIDIZED_DESIGN_DIVERGENCES #1190)
+% preload: ar5iv.sty
+\documentclass{amsart}
+\usepackage{graphicx,wrapfig,subcaption}
+\begin{document}
+Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip.
+\begin{wrapfigure}{r}{5cm}Some words in a wrap figure.\caption{Absolute}\end{wrapfigure}
+Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip.
+\begin{wrapfigure}{r}{0.4\textwidth}Some words in a wrap figure.\caption{Relative}\end{wrapfigure}
+Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip.
+\begin{wrapfigure}{r}{0.4\linewidth}\includegraphics[width=\linewidth]{example-image}\caption{Its line}\end{wrapfigure}
+Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip.
+\begin{wrapfigure}{r}{5cm}\includegraphics[width=\linewidth]{example-image}\caption{Absolute line}\end{wrapfigure}
+Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip.
+\begin{wrapfigure}{r}{0pt}
+\begin{subfigure}{0.2\textwidth}\includegraphics[width=0.45\linewidth]{example-image}\includegraphics[width=0.45\linewidth]{example-image}\caption{a}\end{subfigure}
+\begin{subfigure}{0.2\textwidth}\includegraphics[width=0.45\linewidth]{example-image}\includegraphics[width=0.45\linewidth]{example-image}\caption{b}\end{subfigure}
+\caption{Of its content's width}\end{wrapfigure}
+Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip.
+\end{document}

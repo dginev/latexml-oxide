@@ -54,7 +54,7 @@
     <caption fontsize="80%"><tag close=": ">Table 1</tag>table with two resized, minipage, tabulars</caption>
   </table>
   <pagination role="newpage"/>
-  <figure class="ltx_panels_gallery" inlist="lof" labels="LABEL:array:fig" panelcols="2" xml:id="S0.F1">
+  <figure class="ltx_panels_gallery" inlist="lof" labels="LABEL:array:fig" panelcols="2" panelcolumn="34.5" panelline="1" xml:id="S0.F1">
     <tags>
       <tag>Figure 1</tag>
       <tag role="refnum">1</tag>
@@ -152,7 +152,7 @@
       <caption class="ltx_centering"><tag close=": ">Figure 2</tag>a tabular + resizebox</caption>
     </figure>
     <pagination role="newpage"/>
-    <figure class="ltx_panels_gallery" inlist="lof" panelcols="2" xml:id="S0.F3">
+    <figure class="ltx_panels_gallery" inlist="lof" panelcols="2" panelcolumn="34.5" panelline="1" xml:id="S0.F3">
       <tags>
         <tag>Figure 3</tag>
         <tag role="refnum">3</tag>
@@ -401,7 +401,7 @@
           </tags>note1</note></caption>
     </figure>
     <pagination role="newpage"/>
-    <figure class="ltx_panels_gallery" inlist="lof" panelcols="2" xml:id="S0.F5">
+    <figure class="ltx_panels_gallery" inlist="lof" panelcols="2" panelcolumn="34.5" panelline="1" xml:id="S0.F5">
       <tags>
         <tag>Figure 5</tag>
         <tag role="refnum">5</tag>

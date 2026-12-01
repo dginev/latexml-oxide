@@ -820,7 +820,7 @@ fn floatrow_keeps_an_object_it_measures_empty() {
   assert_elements(tex, RAW, (0, 0), &[(
     "figure",
     "S0.F1",
-    r##"<figure inlist="lof" xml:id="S0.F1"><tags><tag>Figure 1</tag><tag role="refnum">1</tag><tag role="typerefnum">Figure 1</tag></tags><p vattach="bottom" width="345.0pt"><inline-logical-block><figure vattach="top" xml:id="S0.F1.fig1"><block vattach="bottom"><picture class="ltx_centering" fill="none" height="284.53pt" stroke="none" unitlength="28.45pt" width="284.53pt" xml:id="S0.F1.pic1"><line fill="none" points="0,0 196.85,196.85" stroke="black" stroke-width="0.8"/></picture></block><rule depth="0.0pt" height="0.0pt" width="100%"/><toccaption><tag close=" ">1</tag>CapX</toccaption><caption><tag close=": ">Figure 1</tag>CapX</caption></figure></inline-logical-block></p></figure>"##,
+    r##"<figure inlist="lof" panelcolumn="34.5" panelline="1" xml:id="S0.F1"><tags><tag>Figure 1</tag><tag role="refnum">1</tag><tag role="typerefnum">Figure 1</tag></tags><p vattach="bottom" width="345.0pt"><inline-logical-block><figure vattach="top" xml:id="S0.F1.fig1"><block vattach="bottom"><picture class="ltx_centering" fill="none" height="284.53pt" stroke="none" unitlength="28.45pt" width="284.53pt" xml:id="S0.F1.pic1"><line fill="none" points="0,0 196.85,196.85" stroke="black" stroke-width="0.8"/></picture></block><rule depth="0.0pt" height="0.0pt" width="100%"/><toccaption><tag close=" ">1</tag>CapX</toccaption><caption><tag close=": ">Figure 1</tag>CapX</caption></figure></inline-logical-block></p></figure>"##,
   )]);
 }
 

@@ -14,4 +14,7 @@ LoadDefinitions!({
   def_macro_noop("\\setmargrb{}{}{}{}")?;
   def_macro_noop("\\margin@offset")?;
   def_macro_noop("\\shiftmargins")?;
+  // vmargin.sty sets `\textwidth` as it loads (`\setpapersize{A4}`, `\setmarginsrb{35mm}{20mm}…`), which this binding
+  // does not: no float's line claims the declared page (OXIDIZED_DESIGN_DIVERGENCES #1190).
+  withdraw_exact_panel_page();
 });

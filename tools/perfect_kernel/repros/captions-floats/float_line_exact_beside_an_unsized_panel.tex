@@ -1,0 +1,17 @@
+% witness: FIGURE_MODEL.md rules 1, 11, 14 (batch LINE, review rev D4LINE r1 S1): an exact float states its line though
+%          one panel states no width (a graphic beside a bare tabular) and is not counted; a data table's icons in its
+%          cells make it no sized float, so it states nothing and is not counted
+% oracle:  pdflatex 0 errors
+% engines: rust D4LINE 86f5131d640 = F1 no `panelline`, counted (Info 1); Perl 0.8.8 = no grid markup
+% expect:  0 errors, 0 warnings; F1 `panelline` 1, `panelcolumn` 34.5; T1 nothing; no Info line
+% status:  RED (D4LINE 86f5131d640) -> GREEN (D4LINE round 2, OXIDIZED_DESIGN_DIVERGENCES #1190)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{graphicx}
+\begin{document}
+Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip.
+\begin{figure}\includegraphics[width=0.4\linewidth]{example-image}\hfill\begin{tabular}{cc}1&2\\3&4\end{tabular}\caption{Beside}\end{figure}
+Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip.
+\begin{table}\begin{tabular}{lc}A & \includegraphics[height=1em]{example-image}\\ B & \includegraphics[height=1em]{example-image}\\ C & \includegraphics[height=1em]{example-image}\end{tabular}\caption{Icons}\end{table}
+Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip.
+\end{document}

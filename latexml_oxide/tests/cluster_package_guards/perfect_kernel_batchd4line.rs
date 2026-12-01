@@ -7,7 +7,7 @@
 //! retired (R9, R10). Each guard converts its repro under `tools/perfect_kernel/repros/captions-floats/`
 //! (pdflatex-checked), asserts the diagnostics by count and each float's attributes whole.
 //! OXIDIZED_DESIGN_DIVERGENCES #1190.
-use latexml::util::test::{convert_with, convert_with_then};
+use latexml::util::test::convert_with;
 
 use super::perfect_kernel_batch46::{error_count, warning_count};
 
@@ -30,11 +30,14 @@ fn convert_clean(tex: &str) -> (String, String) {
 }
 
 /// Every `ltx:figure`'s attributes, in document order, as `name=value` sorted by name.
-fn figures(xml: &str) -> Vec<Vec<String>> {
+fn figures(xml: &str) -> Vec<Vec<String>> { elements(xml, "figure") }
+
+/// Every `tag` element's attributes, in document order, as `name=value` sorted by name.
+fn elements(xml: &str, tag: &str) -> Vec<Vec<String>> {
   let doc = roxmltree::Document::parse(xml).expect("well-formed XML");
   doc
     .descendants()
-    .filter(|n| n.has_tag_name("figure"))
+    .filter(|n| n.has_tag_name(tag))
     .map(|n| {
       let mut attrs: Vec<String> = n
         .attributes()
@@ -115,7 +118,9 @@ fn a_lone_inner_float_is_annotated_once_and_a_matrix_keeps_its_columns() {
       "class=ltx_panels_gallery",
       "id=S0.F1",
       "inlist=lof",
-      "panelcols=2"
+      "panelcols=2",
+      "panelcolumn=22.95",
+      "panelline=1"
     ],
     vec![
       "class=ltx_panels_matrix",
@@ -130,8 +135,8 @@ fn a_lone_inner_float_is_annotated_once_and_a_matrix_keeps_its_columns() {
     !xml.contains("panelrows") && !xml.contains("panelspan"),
     "{xml}"
   );
-  // (the gallery's panels state no line of their own: it is counted)
-  assert_eq!(inexact_lines(&log), vec![inexact_line(1)]);
+  // (an exact float of graphics states its line, its panels' fill none: nothing is counted, D4LINE round 2)
+  assert!(inexact_lines(&log).is_empty(), "{log}");
 }
 
 /// A margin float is not of the model (FIGURE_MODEL.md rule 27): acmart's `{marginfigure}` marks its whatsit
@@ -193,10 +198,10 @@ fn a_float_of_words_or_tabulars_states_no_line() {
   assert!(inexact_lines(&log).is_empty(), "{log}");
 }
 
-/// `panelcolumn` is the column in em of the class's body font where its binding states it (`declare_panel_page`):
-/// mnras 9pt (244pt, 27.111), `[preprint]{revtex4-1}` 12pt (468pt, 39); svjour3, whose class file TeX Live lacks,
-/// states none, so its float carries `panelline` alone. Red (D4LINE 7e936977118): 24.4, 46.8 and 23.896, a 10pt guess
-/// (review blocker 4).
+/// `panelcolumn` is the column in em of the class's body font where its binding states it for the options given
+/// (`declare_panel_page`): mnras 9pt (244pt, 27.111), `[preprint]{revtex4-1}` 12pt (468pt, 39); svjour3, whose class
+/// file TeX Live lacks, states none, so its float carries `panelline` alone; so do REVTeX's options whose page or font
+/// the binding does not state. Red (D4LINE 7e936977118): 24.4, 46.8 and 23.896, a 10pt guess (review blocker 4).
 #[test]
 fn the_column_is_in_em_of_the_class_body_font() {
   let tex = repro!("float_line_column_of_the_class_font.tex");
@@ -222,22 +227,126 @@ fn the_column_is_in_em_of_the_class_body_font() {
     "inlist=lof",
     "panelline=1",
   ]);
+  // (round 2, review rev D4LINE r1 B2, S2: only the options a class file states; pdflatex 468pt at 12pt for aip's
+  // default and `[12pt]` where the binding declares 510pt, mnras `referee` 468pt in one column at 12pt, IEEEtran
+  // `compsoc` 9.5bp = 9.536pt. Red: 51, 42.5, 20.333, 25.295)
+  for class in ["[aip]{revtex4-1}", "[12pt]{revtex4-1}"] {
+    column(class, vec!["id=S0.F1", "inlist=lof", "panelline=1"]);
+  }
+  column("[referee]{mnras}", vec![
+    "id=S0.F1",
+    "inlist=lof",
+    "panelcolumn=39",
+    "panelline=1",
+  ]);
+  column("[compsoc]{IEEEtran}", vec![
+    "id=S0.F1",
+    "inlist=lof",
+    "panelcolumn=26.526",
+    "panelline=1",
+  ]);
 }
 
-/// The page height a declared page gives a stated length (FIGURE_MODEL.md rule 16): `0.3\textheight` at a declared
-/// height of 592pt is TeX's 592pt × 19661/65536 on article's page, and nothing on amsart's, which no class declares.
+/// A wrap float's own width is its line (FIGURE_MODEL.md rules 14, 20): on amsart's undeclared page `{0.4\textwidth}`
+/// and `{0.4\linewidth}` (its `width=\linewidth` graphic then at that line) state 0.4, the absolute `{5cm}` none and
+/// are counted (pdflatex 0.395 of the 360pt column, ours 0.412 of 345pt); a `{0pt}` wrap float's sub-floats state no
+/// line. Witnesses 2109.08655, 1201.0130. Red (D4LINE 86f5131d640): F1 `panelline` 0.412, F3 none, F5's sub-floats
+/// 0.2 (review rev D4LINE r1 B1, S4).
 #[test]
-fn a_page_height_is_read_only_on_a_declared_page() {
-  let read = |class: &'static str| {
-    let tex = format!("\\documentclass{{{class}}}\\begin{{document}}x\\end{{document}}");
-    let (log, _, value) = convert_with_then(&tex, Some(PRELOAD), move |_| {
-      latexml_engine::latex_constructs::declare_panel_page_height(592.0);
-      let tokens = latexml_core::mouth::tokenize_internal("0.3\\textheight");
-      latexml_engine::latex_constructs::evaluate_page_length(&tokens, [0; 4])
-    });
-    assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");
-    value
+fn a_wrap_float_of_an_absolute_width_on_an_undeclared_page_states_no_line() {
+  let (log, xml) = convert_clean(repro!("float_line_of_a_wrap_width.tex"));
+  let lines: Vec<Vec<String>> = figures(&xml)
+    .into_iter()
+    .map(|attrs| {
+      attrs
+        .into_iter()
+        .filter(|a| {
+          ["panelline=", "panelcolumn=", "panelfill="]
+            .iter()
+            .any(|k| a.starts_with(k))
+        })
+        .collect()
+    })
+    .collect();
+  assert_eq!(lines, vec![
+    vec![],
+    vec!["panelline=0.4"],
+    vec!["panelline=0.4"],
+    vec![],
+    vec![],
+    vec!["panelfill=0.9"],
+    vec!["panelfill=0.9"],
+  ]);
+  assert_eq!(inexact_lines(&log), vec![inexact_line(2)], "{log}");
+}
+
+/// The standard class's declared page holds only while the engine's page is it (FIGURE_MODEL.md rule 14): fullpage,
+/// geometry's `total=` (pdflatex 469.755pt where the engine keeps 345pt), `\twocolumn` in one column (167.5pt), geometry
+/// `margin=1in` on `[a4paper]` (452.968pt, the kernel's paper letter's) and an author's `\textwidth` withdraw it: the
+/// relative chain's `panelline` alone. geometry's `margin=1in` on letter keeps it, 469.755pt = 46.976em. Red (D4LINE
+/// 86f5131d640): `panelcolumn` 34.5, 32.877, 34.5, 46.976 (review rev D4LINE r1 B3).
+#[test]
+fn the_declared_page_holds_only_while_the_engine_has_it() {
+  let tex = repro!("float_line_on_a_page_changed_after_its_class.tex");
+  let page = |(from, to): (&str, &str), column: Option<&str>| {
+    let (log, xml) = convert_clean(&tex.replacen(from, to, 1));
+    let mut expected = vec!["id=S0.F1", "inlist=lof", "panelline=1"];
+    if let Some(column) = column {
+      expected.insert(2, column);
+    }
+    assert_eq!(figures(&xml), vec![expected], "{to}");
+    assert!(inexact_lines(&log).is_empty(), "{log}");
   };
-  assert_eq!(read("article"), Some(592 * 19661));
-  assert_eq!(read("amsart"), None);
+  let graphicx = "\\usepackage{graphicx}";
+  page((graphicx, graphicx), Some("panelcolumn=34.5"));
+  page((graphicx, "\\usepackage{graphicx,fullpage}"), None);
+  page(
+    (
+      graphicx,
+      "\\usepackage{graphicx}\\usepackage[letterpaper,total={6.5in,9in}]{geometry}",
+    ),
+    None,
+  );
+  page(
+    (
+      graphicx,
+      "\\usepackage{graphicx}\\setlength{\\textwidth}{6.5in}",
+    ),
+    None,
+  );
+  page(("\\begin{figure}", "\\twocolumn\\begin{figure}"), None);
+  let margins = "\\usepackage{graphicx}\\usepackage[margin=1in]{geometry}";
+  page((graphicx, margins), Some("panelcolumn=46.976"));
+  let (log, xml) = convert_clean(&tex.replacen(graphicx, margins, 1).replacen(
+    "{article}",
+    "[a4paper]{article}",
+    1,
+  ));
+  assert_eq!(figures(&xml), vec![vec![
+    "id=S0.F1",
+    "inlist=lof",
+    "panelline=1"
+  ]]);
+  assert!(inexact_lines(&log).is_empty(), "{log}");
+}
+
+/// An exact float states its line though a panel beside its graphic states no width, and is not counted; a data
+/// table's icons in its cells make it no sized float (FIGURE_MODEL.md rules 1, 11). Red (D4LINE 86f5131d640): F1 no
+/// `panelline`, counted (review rev D4LINE r1 S1).
+#[test]
+fn an_exact_float_is_never_counted_and_a_tables_icons_size_nothing() {
+  let (log, xml) = convert_clean(repro!("float_line_exact_beside_an_unsized_panel.tex"));
+  assert_eq!(figures(&xml), vec![vec![
+    "class=ltx_panels_gallery",
+    "id=S0.F1",
+    "inlist=lof",
+    "panelcols=2",
+    "panelcolumn=34.5",
+    "panelline=1",
+  ]]);
+  assert_eq!(elements(&xml, "table"), vec![vec![
+    "id=S0.T1",
+    "inlist=lot"
+  ]]);
+  assert!(inexact_lines(&log).is_empty(), "{log}");
 }

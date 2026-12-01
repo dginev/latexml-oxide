@@ -1,0 +1,18 @@
+% witness: FIGURE_MODEL.md rule 14 (batch LINE, review rev D4LINE r1 B3): the standard class's declared page holds only
+%          while the engine's page is it. Varied by the guard: `fullpage` (pdflatex 469.755pt, ours 345pt), geometry
+%          `total=` (469.755pt), `\twocolumn` (167.5pt), `[a4paper]` with geometry `margin=1in` (452.968pt), an
+%          author's `\textwidth` withdraw it (`panelline` alone, from the relative chain); geometry `margin=1in`
+%          (469.755pt, 46.976em) keeps it
+% oracle:  pdflatex 0 errors (each variant)
+% engines: rust D4LINE 86f5131d640 = `panelcolumn` 34.5 under fullpage and `\twocolumn`, 32.877 under `total=`;
+%          Perl 0.8.8 = no grid markup
+% expect:  0 errors, 0 warnings; as written: `panelcolumn` 34.5, `panelline` 1; no Info line
+% status:  RED (D4LINE 86f5131d640) -> GREEN (D4LINE round 2, OXIDIZED_DESIGN_DIVERGENCES #1190)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{graphicx}
+\begin{document}
+Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip.
+\begin{figure}\includegraphics[width=0.5\linewidth]{example-image}\caption{F}\end{figure}
+Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip.
+\end{document}

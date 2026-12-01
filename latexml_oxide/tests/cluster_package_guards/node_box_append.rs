@@ -376,15 +376,15 @@ fn a_panel_merged_into_a_block_keeps_its_place() {
   let line = r#"<p class="ltx_figure_panel">A long line of text that spans most of the line width in the figure, filling it up.</p><break class="ltx_break"/>"#;
   let figure = |n: usize, lead: &str, class: &str, body: &str, cap: &str| {
     // A figure of one panel marks none (Perl L3346-3348), and states no grid (batch 79c: two rows, the text's and
-    // the merged block's, its stated width 0.514 of the line, the text's none); the one panel, a block of a graphic, is
-    // the float's sole sized thing and states its line (OXIDIZED_DESIGN_DIVERGENCES #1190).
-    let (grid, panel, line) = if lead.is_empty() {
-      ("", "", r#" panelcolumn="34.5" panelline="1""#)
+    // the merged block's, its stated width 0.514 of the line, the text's none); the float holds a graphic on article's
+    // declared page, so it states its line either way (OXIDIZED_DESIGN_DIVERGENCES #1190).
+    let line = r#" panelcolumn="34.5" panelline="1""#;
+    let (grid, panel) = if lead.is_empty() {
+      ("", "")
     } else {
       (
         r#" class="ltx_panels_gallery" panelcols="1""#,
         r#" class="ltx_figure_panel" panelwidth="0.514""#,
-        "",
       )
     };
     format!(

@@ -236,12 +236,18 @@ LoadDefinitions!({
     };
     let one_column = last_declared_class_option(&["onecolumn", "twocolumn"]) == Some("onecolumn")
       || matches!(mode, Some("peerreview" | "peerreviewca"));
-    // (its body: IEEEtran.cls:627, 650, 673, 696 `\normalsize` 9, 10, 11, 12pt)
-    let font = match last_declared_class_option(&["9pt", "10pt", "11pt", "12pt"]) {
+    // (its body: IEEEtran.cls:627, 650, 673, 696 `\normalsize` 9, 10, 11, 12pt; under `compsoc` in bp, :818-848 a
+    // conference's 9-12bp, :861-895 a journal's 9, 9.5, 11, 12bp)
+    let size = match last_declared_class_option(&["9pt", "10pt", "11pt", "12pt"]) {
       Some("9pt") => 9.0,
       Some("11pt") => 11.0,
       Some("12pt") => 12.0,
       _ => 10.0,
+    };
+    let font = match (compsoc, conference) {
+      (false, _) => size,
+      (true, false) if size == 10.0 => 9.5 * 72.27 / 72.0,
+      (true, _) => size * 72.27 / 72.0,
     };
     declare_panel_page((text - columnsep) / 2.0, text, !one_column, Some(font));
   }

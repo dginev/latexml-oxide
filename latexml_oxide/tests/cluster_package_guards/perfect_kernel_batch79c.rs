@@ -302,7 +302,7 @@ fn a_label_only_sub_float_is_no_panel() {
     "figure",
     &["xml:id=\"S0.F1\""],
     &format!(
-      "<figure inlist=\"lof\" placement=\"htb!\" xml:id=\"S0.F1\"><tags><tag>Figure 1</tag><tag role=\"autoref\">Figure\u{a0}1<text xml:id=\"S0.F1.1\"/></tag><tag role=\"refnum\">1</tag><tag role=\"typerefnum\">Figure \
+      "<figure inlist=\"lof\" panelcolumn=\"24.6\" panelline=\"1\" placement=\"htb!\" xml:id=\"S0.F1\"><tags><tag>Figure 1</tag><tag role=\"autoref\">Figure\u{a0}1<text xml:id=\"S0.F1.1\"/></tag><tag role=\"refnum\">1</tag><tag role=\"typerefnum\">Figure \
        1</tag></tags>{}{}{}<graphics class=\"ltx_centering\" graphic=\"example-image\" \
        options=\"width=345.0pt,keepaspectratio=true\" xml:id=\"S0.F1.g1\"/>{}</figure>",
       anchor(1, 'a'),

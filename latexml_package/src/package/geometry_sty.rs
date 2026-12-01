@@ -69,15 +69,15 @@ LoadDefinitions!({
 % operands (\spinewidth became 0: the cover's spine and flaps vanished).
 % (geometry defers each \setlength to \Gm@expandlengths; here it runs at the key.)
 % Paper sizes
-\define@key{Gm}{paperwidth}{\setlength\Gm@ppw{#1}\Gm@setpaper}
-\define@key{Gm}{paperheight}{\setlength\Gm@pph{#1}\Gm@setpaper}
-\define@key{Gm}{papersize}{\Gm@pair{#1}\setlength\Gm@ppw{\Gm@vA}\setlength\Gm@pph{\Gm@vB}\Gm@setpaper}
-\define@key{Gm}{letterpaper}[]{\Gm@ppw=8.5in\Gm@pph=11in \Gm@setpaper}
-\define@key{Gm}{legalpaper}[]{\Gm@ppw=8.5in\Gm@pph=14in \Gm@setpaper}
-\define@key{Gm}{executivepaper}[]{\Gm@ppw=7.25in\Gm@pph=10.5in \Gm@setpaper}
-\define@key{Gm}{a4paper}[]{\Gm@ppw=210mm\Gm@pph=297mm \Gm@setpaper}
-\define@key{Gm}{a5paper}[]{\Gm@ppw=148mm\Gm@pph=210mm \Gm@setpaper}
-\define@key{Gm}{b5paper}[]{\Gm@ppw=176mm\Gm@pph=250mm \Gm@setpaper}
+\define@key{Gm}{paperwidth}{\Gm@papersettrue\setlength\Gm@ppw{#1}\Gm@setpaper}
+\define@key{Gm}{paperheight}{\Gm@papersettrue\setlength\Gm@pph{#1}\Gm@setpaper}
+\define@key{Gm}{papersize}{\Gm@papersettrue\Gm@pair{#1}\setlength\Gm@ppw{\Gm@vA}\setlength\Gm@pph{\Gm@vB}\Gm@setpaper}
+\define@key{Gm}{letterpaper}[]{\Gm@papersettrue\Gm@ppw=8.5in\Gm@pph=11in \Gm@setpaper}
+\define@key{Gm}{legalpaper}[]{\Gm@papersettrue\Gm@ppw=8.5in\Gm@pph=14in \Gm@setpaper}
+\define@key{Gm}{executivepaper}[]{\Gm@papersettrue\Gm@ppw=7.25in\Gm@pph=10.5in \Gm@setpaper}
+\define@key{Gm}{a4paper}[]{\Gm@papersettrue\Gm@ppw=210mm\Gm@pph=297mm \Gm@setpaper}
+\define@key{Gm}{a5paper}[]{\Gm@papersettrue\Gm@ppw=148mm\Gm@pph=210mm \Gm@setpaper}
+\define@key{Gm}{b5paper}[]{\Gm@papersettrue\Gm@ppw=176mm\Gm@pph=250mm \Gm@setpaper}
 \define@key{Gm}{landscape}[true]{\csname Gm@landscape#1\endcsname\Gm@setpaper}
 \define@key{Gm}{portrait}[true]{\ifx f#1\Gm@landscapetrue\else\Gm@landscapefalse\fi\Gm@setpaper}
 % Margins (each with the aliases geometry accepts)
@@ -103,9 +103,9 @@ LoadDefinitions!({
 \define@key{Gm}{vmargin}{\Gm@pair{#1}%
   \setlength\Gm@t{\Gm@vA}\Gm@tsettrue \setlength\Gm@b{\Gm@vB}\Gm@bsettrue}
 % Body dimensions given directly
-\define@key{Gm}{textwidth}{\setlength\Gm@tw{#1}\Gm@twsettrue}
-\define@key{Gm}{width}{\setlength\Gm@tw{#1}\Gm@twsettrue}
-\define@key{Gm}{totalwidth}{\setlength\Gm@tw{#1}\Gm@twsettrue}
+\define@key{Gm}{textwidth}{\setlength\Gm@tw{#1}\Gm@twsettrue\Gm@widthsettrue}
+\define@key{Gm}{width}{\setlength\Gm@tw{#1}\Gm@twsettrue\Gm@widthsettrue}
+\define@key{Gm}{totalwidth}{\setlength\Gm@tw{#1}\Gm@twsettrue\Gm@widthsettrue}
 \define@key{Gm}{textheight}{\setlength\Gm@th{#1}\Gm@thsettrue}
 \define@key{Gm}{height}{\setlength\Gm@th{#1}\Gm@thsettrue}
 \define@key{Gm}{totalheight}{\setlength\Gm@th{#1}\Gm@thsettrue}
@@ -127,19 +127,33 @@ LoadDefinitions!({
     \fi\fi
   \fi}
 
+% The page a float's line is a share of (OXIDIZED_DESIGN_DIVERGENCES #1190): the class's declared page, as TeX's,
+% only where every key given is one computed here and a text width was (\Gm@recalc), on a paper given here or the
+% class's ([a4paper]{article}: the kernel's \paperwidth stays letter's). Any other key, or none setting
+% the width, leaves geometry's own (geometry.sty's default `scale=0.7': pdflatex 430pt for an article), not known here.
+\newif\ifGm@exact \Gm@exacttrue \newif\ifGm@widthset \newif\ifGm@paperset
+\def\Gm@checkkeys#1{\@for\Gm@kv:=#1\do{\expandafter\Gm@checkkey\Gm@kv=\@nil}}
+\def\Gm@checkkey#1=#2\@nil{\edef\Gm@key{\zap@space#1 \@empty}%
+  \ifx\Gm@key\@empty\else\@ifundefined{KV@Gm@\Gm@key}{\global\Gm@exactfalse}{}\fi}
+\def\Gm@declarepage{\lx@panel@page@inexact
+  \ifGm@exact\ifGm@widthset\lx@panel@page@exact\else\ifGm@twset\Gm@paperpage\else
+    \ifGm@lset\ifGm@rset\Gm@paperpage\fi\fi\fi\fi\fi}
+% (a width from the paper, the margins' or `scale''s: TeX's on a paper given here or on the class's)
+\def\Gm@paperpage{\ifGm@paperset\lx@panel@page@exact\else\lx@panel@page@exact@paper\Gm@pw\fi}
+
 % \geometry{keys} — parse (ignoring unimplemented keys) and recompute.
-\def\geometry#1{\setkeys*{Gm}{#1}\Gm@recalc}
-\def\newgeometry#1{\setkeys*{Gm}{#1}\Gm@recalc}
+\def\geometry#1{\Gm@checkkeys{#1}\setkeys*{Gm}{#1}\Gm@recalc\Gm@declarepage}
+\def\newgeometry#1{\Gm@checkkeys{#1}\setkeys*{Gm}{#1}\Gm@recalc\Gm@declarepage}
 \let\restoregeometry\@empty
 \def\savegeometry#1{}
 \def\loadgeometry#1{}
 
 % Package options — `\usepackage[left=...,margin=...]{geometry}` — are routed
 % through the same key parser; each comma item arrives as \CurrentOption.
-\def\Gm@opt#1{\setkeys*{Gm}{#1}}
+\def\Gm@opt#1{\Gm@checkkeys{#1}\setkeys*{Gm}{#1}}
 \DeclareOption*{\expandafter\Gm@opt\expandafter{\CurrentOption}}
 \ProcessOptions*\relax
-\Gm@recalc
+\Gm@recalc\Gm@declarepage
 
 %% ---- SVG-scope injection -------------------------------------------------
 % Applied at the start of an SVG-producing picture: raise \linewidth (and the
