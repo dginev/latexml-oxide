@@ -24917,7 +24917,8 @@ role, which a dual otherwise reads from its content branch (MathParser.pm:851-85
 drawn phantoms as that operator (no `⁡` after `\mathop{\vphantom{X}\sum}`). An item its list's grammar takes apart
 (a script, lexed between `start_ROLE` and `end_ROLE`; `util::is_lexed_apart`) gets no dual, which that grammar cannot
 lex and whose XMRef the kludge kept without its target: the phantoms join the list beside the XMWrap and its parse places
-them (`\hbox{${\phantom{\big|}}{}^{F}$}X`, math9909071, math0210427, 1712.06512, 1905.11733 and four more; PHANTOMIDS,
+them: drawn at the list's edge or beside an item, spacing after an operator
+(`\hbox{${\phantom{\big|}}{}^{F}$}X`, math9909071, math0210427, 1712.06512, 1905.11733 and four more; PHANTOMIDS,
 guard `perfect_kernel_batchphantom::phantom_beside_a_boxed_script_keeps_its_ids`); an application's slot keeps the
 dual. A slot of phantoms alone is
 `<XMDual><XMTok meaning="absent"/>phantom</XMDual>`, whose content branch is the absent token. The kept hints take no

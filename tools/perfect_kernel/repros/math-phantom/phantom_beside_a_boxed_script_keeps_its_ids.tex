@@ -8,7 +8,7 @@
 %          (`Warning:expected:node`, post `Error:expected:id`); v0.8.0 and Perl 0.8.8 drop the phantom as padding
 % expect:  every formula parsed as v0.8.0 reads it (`^ F X …`; D and E stay unparsed, as in v0.8.0 and Perl's E),
 %          every idref names a node, each phantom an `<mphantom>` beside the scripted item where it stood (A-C, F, G's
-%          `\hphantom`, I), padding between two operators (G's `\mathstrut`, H) or in a formula left unparsed (D, E);
+%          `\hphantom`, I), padding after an operator (G's `\mathstrut` between `+` and the script, H) or in a formula left unparsed (D, E);
 %          J, an application's slot, keeps its XMDual (no grammar lexes it)
 % status:  RED (main 9386004dca0) -> GREEN (PHANTOMIDS)
 % preload: ar5iv.sty
