@@ -26307,36 +26307,43 @@ ltx and computed rows still drop) and `insert_xml_at_a_text_point_keeps_the_chun
 
 ### 1190. A sized float states its line exactly or not at all, the column in em beside it (FIGURE_MODEL.md batch 2 LINE)
 
-**Rule** (FIGURE_MODEL.md rules 2, 3, 7, 8, 14-16, 20, 27; §3.1, §3.2): the outermost float that is *sized* — it holds a
-graphic or a picture outside its captions, or it is a wrap float of a declared width (its `width="NN%"`, wrapfig,
-wrapstuff, floatflt, floatfig), whatever it holds — states its line as a fraction of the running-text column at the
-float (`panelline`), as a float of panels did (#887): now also for one sized thing (a graphic, a picture, a box of a
-stated width holding them, a `tabular` of panels) and for the wrap float. Beside it, where the class declares its
-page, `panelcolumn`: that column in em of the document font (22.95 for article's 229.5pt two-column column at 10pt,
-34.5 for its one-column 345pt). Both are written only where exact (`annotate_float_line`, latexml_engine
-`latex_constructs/mod.rs`):
+**Rule** (FIGURE_MODEL.md rules 2, 3, 7, 8, 14-16, 20, 27; §3.1, §3.2): a float is *sized* when it holds a graphic or
+a picture outside its captions (`sized_things`), or is a wrap float of a declared width (its `width="NN%"`: wrapfig,
+wrapstuff, floatflt, floatfig) whatever it holds. Only a sized float carries `panelline` (its line as a fraction of
+the running-text column at the float), `panelfill` and `panelcolumn` (`annotate_float_line`, latexml_engine
+`latex_constructs/mod.rs`): a float of panels as before (#887), and now also the outermost float of one sized thing (a
+graphic, a picture, a box of a stated width holding them, a `tabular` of panels) and the wrap float. A float of text,
+tabulars or rules alone carries none of them (a float of two text minipages loses the `panelline`/`panelfill` #887
+gave it; no sheet read them). Margin floats are not of the model (rule 27): acmart's `{marginfigure}`/`{margintable}`
+mark their whatsit (`declare_margin_float`), and such a float states nothing and is not counted. tufte-latex,
+sidenotes, marginnote, marginfix and mparhack create no float element of their own (a captioned box inside
+`\marginpar`, tufte-common.def:1110-1123, sidenotes.sty:110-120). A wrap float of `{0pt}` (a `float` placement and no
+`%` width) is excluded alike.
 
+The outermost sized float's line is written only where exact:
 - **a declared page**: a class binding's `declare_panel_page`, or a standard class (article, report, book) as the
   document's class in one column, whose `\textwidth` its binding sets from size1x.clo (`declare_standard_class_page`);
-- **a wholly relative chain** on any other page: the float is set at the column (its line is the column, a line of
-  1), every width its body states is a multiple of its line (`stated_widths_relative`: each is evaluated again with
-  the line registers doubled and must double; one it cannot evaluate is not), and every graphic states a `width`,
-  `height` or `totalheight` (`states_relative_sizes`). It states `panelline` without `panelcolumn` (rule 15). A
-  graphic of its natural size or a `scale`, a picture and a `tabular`'s cells are sizes of no line: such a float is not
-  relative.
+- **a wholly relative chain** on any other page: the float is set at the column, every width its body states doubles
+  when its line does (`stated_widths_relative`: `\columnwidth`, `\linewidth` and `\hsize` doubled, `\textwidth` only
+  where it is the line, one column — in two columns `0.45\textwidth` is 0.926 of amsart's 175pt column, no multiple
+  of it), and every graphic states a `width`, `height` or `totalheight` (a natural size, a `scale`, a picture or a
+  `tabular`'s cells are sizes of no line). It states `panelline` without `panelcolumn` (rule 15).
 
-Otherwise nothing is written — a float of panels' own `panelline` and its sub-floats' are removed — and the document
-counts the float: one `Info:missing:panelline N sized float(s) state no exact line and keep today's sizing` line at
-its end (`report_inexact_panel_lines`, the `ltx:document` close). A float of text or tabulars alone, a sub-float that
-owns no row, a wrap float of `{0pt}` and a margin float (a `float` placement and no `%` width) state none and are not
-counted. The column's font is the document's (`panel_page_font`): a standard class's size option (10, 10.95, 12pt;
-its binding's `\normalsize` is always 10pt), else `NOMINAL_FONT_SIZE`, as the HTML's `em` is the body text's.
-`\textheight` joins the declared page (rule 16): `declare_panel_page_height` stores a class's height, and
-`evaluate_page_length` reads `\textheight` as it, `None` on a page that declares none; no class declares one yet and no
-markup reads it. **Retired** (R9, R10): `panelrows` (its re-entry guard for a lone inner float now reads `panelcols`)
-and `panelspan`, from the engine, the schema (`LaTeXML-common.rnc` `Panel.attributes`, `PanelGrid.attributes`, its
-`.rng` and the runtime `LaTeXML.model`, edited to match: 154 elements lose `panelspan`, the 3 floats lose `panelrows`
-and gain `panelcolumn`) and the XSLT (`--ltx-panel-rows`, `--ltx-panel-span`); `@panelcolumn` maps to
-`--ltx-panel-column` (LaTeXML-common.xsl), numeric values only. No CSS reads it yet (batch CSS).
+Otherwise nothing is written — the float's `panelline`/`panelcolumn` and its sub-floats' are removed (`panelfill`
+stays) — and the document counts it: one `Info:figure:panelline N sized float(s) state no exact line and keep today's
+sizing` line at its end (`report_inexact_panel_lines`). `panelcolumn` is the column in em of the class's body font, and
+only where the binding states that size (`declare_panel_page`'s `font_pt`): the standard classes from their size option
+(size10.clo, size11.clo, size12.clo `\normalsize`: 10, 10.95, 12pt), elsarticle article's alike, mnras 9pt
+(`referee` 12pt, mnras.cls:145-161), IEEEtran its size option (IEEEtran.cls:627-696), REVTeX 4.x a size option or
+`preprint`'s 12pt else 10pt (none where they disagree), acmart a size option else its format's (acmart.cls:255-280),
+aa 10pt, emulateapj 10pt, iopart 10pt or 12pt; the bindings whose class file is not in TeX Live (ieeeconf, REVTeX 3,
+mn2e, AASTeX, svjour, svjour3) state none, and their floats carry `panelline` alone. `\textheight` joins the declared
+page (rule 16): `declare_panel_page_height` stores a class's height and `evaluate_page_length` reads `\textheight` as
+it, `None` on a page that declares none; no class declares one yet and no markup reads it. **Retired** (R9, R10):
+`panelrows` (the lone inner float's re-entry guard now reads `panelcols`) and `panelspan`, from the engine, the schema
+(`LaTeXML-common.rnc` `Panel.attributes`, `PanelGrid.attributes`, its `.rng` and the runtime `LaTeXML.model`, edited
+to match: 154 elements lose `panelspan`, the 3 floats lose `panelrows` and gain `panelcolumn`) and the XSLT
+(`--ltx-panel-rows`, `--ltx-panel-span`); `@panelcolumn` maps to `--ltx-panel-column` (LaTeXML-common.xsl), numeric
+values only. No CSS reads it yet (batch CSS).
 **Perl behavior**: no grid markup at all (#887).
 **Guards** `perfect_kernel_batchd4line::*` (repros `captions-floats/float_line_*`).

@@ -33,7 +33,7 @@ type Case = (
 /// standard_class_list_margins_follow_the_size: at 12pt the ems are cmr12's. Red (QA14K2 round 1): A "25.00003pt 5.0pt
 /// 20.00003pt", at the binding's 10pt em.
 /// adjustwidth_panels_share_the_line: panels in an `{adjustwidth}` are a row of its line. Red (QA14K2 round 1):
-/// `panelwidth="0.349"`, `panelrows="2"`. Witnesses 2405.20768, 2408.06972.
+/// `panelwidth="0.349"`, two rows. Witnesses 2405.20768, 2408.06972.
 /// label_opening_glue_nets_against_labelsep: a label's leading glue nets against `\labelsep` on every label path, a
 /// trailing one stays, a `\usebox`ed register keeps its own. Red (QA14K2 eb92bd5ebc9): `<tag> x</tag>` (U+2002),
 /// `<tag> •</tag>`, the typerefnum's ` k`. Witnesses 2605.07451, 1508.03599.
@@ -269,7 +269,7 @@ fn list_registers_set_the_line_width() {
       &[(
         "figure",
         "S0.F1",
-        "<figure class=\"ltx_panels_gallery\" inlist=\"lof\" panelcols=\"3\" panelfill=\"0.9\" panelline=\"1.165\" placement=\"h\" xml:id=\"S0.F1\">\
+        "<figure class=\"ltx_panels_gallery\" inlist=\"lof\" panelcols=\"3\" panelcolumn=\"34.5\" panelfill=\"0.9\" panelline=\"1.165\" placement=\"h\" xml:id=\"S0.F1\">\
            <tags><tag>Figure 1</tag><tag role=\"refnum\">1</tag><tag role=\"typerefnum\">Figure 1</tag></tags>\
            <figure align=\"center\" class=\"ltx_figure_panel\" inlist=\"lof\" panelwidth=\"0.3\" xml:id=\"S0.F1.sf1\">\
            <tags><tag><text fontsize=\"90%\" xml:id=\"S0.F1.sf1.1\">(a)</text></tag>\

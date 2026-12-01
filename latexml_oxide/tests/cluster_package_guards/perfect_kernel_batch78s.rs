@@ -186,8 +186,7 @@ fn wrapfloat_of_a_newfloat_type() {
     &xml,
     "float",
     &["xml:id=\"listing1\""],
-    "<float class=\"ltx_float_listing\" float=\"right\" inlist=\"lolisting\" labels=\"LABEL:l\" width=\"30%\" \
-     xml:id=\"listing1\"><tags><tag>Listing 1</tag><tag role=\"refnum\">1</tag><tag role=\"typerefnum\">Listing \
+    "<float class=\"ltx_float_listing\" float=\"right\" inlist=\"lolisting\" labels=\"LABEL:l\" panelcolumn=\"34.5\" panelline=\"0.3\" width=\"30%\" xml:id=\"listing1\"><tags><tag>Listing 1</tag><tag role=\"refnum\">1</tag><tag role=\"typerefnum\">Listing \
      1</tag></tags><p xml:id=\"listing1.1\">int x;</p><toccaption><tag close=\" \">1</tag>Code.</toccaption>\
      <caption><tag close=\": \">Listing 1</tag>Code.</caption></float>",
   );
@@ -195,8 +194,7 @@ fn wrapfloat_of_a_newfloat_type() {
     &xml,
     "float",
     &["xml:id=\"program1\""],
-    "<float class=\"ltx_float_program\" float=\"right\" inlist=\"lop\" labels=\"LABEL:m\" width=\"30%\" \
-     xml:id=\"program1\"><tags><tag>Program 1</tag><tag role=\"refnum\">1</tag><tag role=\"typerefnum\">Program \
+    "<float class=\"ltx_float_program\" float=\"right\" inlist=\"lop\" labels=\"LABEL:m\" panelcolumn=\"34.5\" panelline=\"0.3\" width=\"30%\" xml:id=\"program1\"><tags><tag>Program 1</tag><tag role=\"refnum\">1</tag><tag role=\"typerefnum\">Program \
      1</tag></tags><p xml:id=\"program1.1\">int y;</p><toccaption><tag close=\" \">1</tag>More.</toccaption>\
      <caption><tag close=\": \">Program 1</tag> More.</caption></float>",
   );
@@ -213,8 +211,7 @@ fn wrapfloat_of_figure_is_a_figure() {
     &xml,
     "figure",
     &[],
-    "<figure float=\"left\" inlist=\"lof\" labels=\"LABEL:f\" width=\"50%\" \
-     xml:id=\"S0.F1\"><tags><tag>Figure 1</tag><tag role=\"refnum\">1</tag><tag role=\"typerefnum\">Figure \
+    "<figure float=\"left\" inlist=\"lof\" labels=\"LABEL:f\" panelcolumn=\"34.5\" panelline=\"0.5\" width=\"50%\" xml:id=\"S0.F1\"><tags><tag>Figure 1</tag><tag role=\"refnum\">1</tag><tag role=\"typerefnum\">Figure \
      1</tag></tags><p xml:id=\"S0.F1.1\">X</p><toccaption><tag close=\" \">1</tag>C.</toccaption><caption>\
      <tag close=\": \">Figure 1</tag>C.</caption></figure>",
   );
@@ -319,7 +316,9 @@ fn minted_listing_is_a_float_of_its_own() {
      Listing 1</tag>Code.</caption></float>",
   );
   assert!(
-    xml.contains("labels=\"LABEL:m\" width=\"30%\" xml:id=\"listing2\""),
+    xml.contains(
+      "labels=\"LABEL:m\" panelcolumn=\"34.5\" panelline=\"0.3\" width=\"30%\" xml:id=\"listing2\""
+    ),
     "{xml}"
   );
   assert!(

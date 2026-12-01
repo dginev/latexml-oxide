@@ -76,9 +76,11 @@ pub(crate) fn declare_revtex3_page() {
   let preprint = lookup_bool("revtex3@preprint");
   let text = if preprint { 468.0 } else { 510.0 };
   let column = if preprint { 229.0 } else { 246.0 };
+  // (revtex.cls is not in TeX Live: no body size, so no column in em)
   declare_panel_page(
     column,
     text,
     last_class_option(&["onecolumn", "twocolumn"]) == Some("twocolumn"),
+    None,
   );
 }

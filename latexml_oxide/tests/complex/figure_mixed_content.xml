@@ -15,7 +15,7 @@
   <resource src="LaTeXML.css" type="text/css"/>
   <resource src="ltx-article.css" type="text/css"/>
   <resource src="ltx-listings.css" type="text/css"/>
-  <table class="ltx_panels_gallery" inlist="lot" panelcols="1" panelcolumn="34.5" panelfill="0.36" panelline="1" placement="t" xml:id="S0.T1">
+  <table class="ltx_panels_gallery" inlist="lot" panelcols="1" placement="t" xml:id="S0.T1">
     <tags>
       <tag>Table 1</tag>
       <tag role="refnum">1</tag>
@@ -453,7 +453,7 @@
       <caption><tag close=": ">Figure 9</tag>trailing caption</caption>
     </figure>
     <pagination role="newpage"/>
-    <figure class="ltx_panels_gallery" panelcols="1" panelcolumn="34.5" panelfill="0.56" panelline="1" placement="tb" xml:id="S0.SS0.SSS0.Px1.fig3">
+    <figure class="ltx_panels_gallery" panelcols="1" placement="tb" xml:id="S0.SS0.SSS0.Px1.fig3">
       <float class="ltx_figure_panel ltx_float_algorithm ltx_minipage" framed="top" inlist="loa" labels="LABEL:alg:main" panelwidth="0.56" placement="H" vattach="middle" width="193.2pt" xml:id="alg2">
         <tags>
           <tag><text font="bold">Algorithm 2</text></tag>

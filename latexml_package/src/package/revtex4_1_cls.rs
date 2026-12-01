@@ -137,7 +137,7 @@ LoadDefinitions!({
     let preprint = matches!(last_class_option(&["preprint", "manuscript", "reprint"]), Some("preprint" | "manuscript"));
     let twocolumn = matches!(last_class_option(&["twocolumn", "onecolumn", "reprint"]), Some("twocolumn" | "reprint"));
     let (column, text) = if preprint { (229.0, 468.0) } else { (246.0, 510.0) };
-    declare_panel_page(column, text, twocolumn);
+    declare_panel_page(column, text, twocolumn, revtex4_cls::revtex_font(preprint));
   }
   // REVTeX's floats are centred (revtex4-1.cls:6749-6751 `\appdef\@xfloat@prep{\appdef\@parboxrestore{\centering}}`):
   // a `\\` in them is `\@centercr` (`declare_panel_floats_centred`).

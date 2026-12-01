@@ -58,17 +58,17 @@ fn rule_panel(width: &str, panelwidth: &str) -> String {
   )
 }
 
-/// A float's opening tag of a gallery: its columns, line, column in em (OD #1190) and fill.
-fn gallery(id: &str, cols: u32, line: &str, column: &str, fill: &str) -> String {
+/// A float's opening tag of a gallery of rules: its columns (rules are no sized thing, so no line, column or fill:
+/// OXIDIZED_DESIGN_DIVERGENCES #1190).
+fn gallery(id: &str, cols: u32) -> String {
   format!(
-    "<figure class=\"ltx_panels_gallery\" inlist=\"lof\" panelcols=\"{cols}\" panelcolumn=\"{column}\" \
-     panelfill=\"{fill}\" panelline=\"{line}\" xml:id=\"{id}\">"
+    "<figure class=\"ltx_panels_gallery\" inlist=\"lof\" panelcols=\"{cols}\" xml:id=\"{id}\">"
   )
 }
 
 /// Each class's page as pdflatex gives it (`\the\columnwidth`, `\the\textwidth` in a float; the class's own file, TL
 /// 2025's or the copy papers ship): the class line put in the repro's place, the column and the text width in points.
-/// The figure of two 100pt rules states 100pt of the column, the `figure*` of the text, and its line the text over the
+/// The figure of two 100pt graphics states 100pt of the column, the `figure*` of the text, and its line the text over the
 /// column. Red (int75a: every class the registers' 345pt line, a two-column one 345pt as the column and 690pt as the
 /// text, `figure*` `panelline` 2, or 1 where the binding keeps `\if@twocolumn` false — acmart, elsarticle `5p`,
 /// emulateapj, mn2e; ieeeconf IEEEtran's 252/516pt). Witnesses: review rev79c2 finding 1 (acmart `[sigconf]` 30 papers /
@@ -91,7 +91,7 @@ fn each_class_declares_its_page() {
     ),
     (r"\documentclass[twocolumn]{report}", 229.5, 469.0),
     (r"\documentclass[twocolumn]{book}", 229.5, 469.0),
-    (r"\documentstyle[twocolumn]{article}", 200.0, 410.0),
+    (r"\documentstyle[twocolumn,graphicx]{article}", 200.0, 410.0),
     (r"\documentclass[sigconf]{acmart}", 241.14749, 506.295),
     (r"\documentclass[sigplan]{acmart}", 240.94499, 505.89),
     (r"\documentclass[acmtog]{acmart}", 243.14749, 510.295),
@@ -122,7 +122,7 @@ fn each_class_declares_its_page() {
     ),
     (r"\documentclass[aps,twocolumn]{revtex}", 246.0, 510.0),
     (
-      r"\documentstyle[aps,preprint,twocolumn]{revtex}",
+      r"\documentstyle[aps,preprint,twocolumn,graphicx]{revtex}",
       229.0,
       468.0,
     ),
@@ -131,6 +131,11 @@ fn each_class_declares_its_page() {
   ];
   let template = repro!("captions-floats/declared_class_pages.tex");
   for (class, column, text) in PAGES {
+    // (a 2.09 document loads graphicx as a style option: `\RequirePackage` before `\documentstyle` errs in LaTeX)
+    let template = match class.starts_with(r"\documentstyle") {
+      true => template.replace("\\RequirePackage{graphicx}\n", ""),
+      false => template.to_string(),
+    };
     let xml = convert_clean(&template.replace(r"\documentclass[twocolumn]{article}", class));
     // (`S0.F1`, or a class with chapters' `Ch0.F1`)
     for (id, line) in [(".F1", column), (".F2", text)] {
@@ -165,7 +170,7 @@ fn a_twocolumn_article_sets_its_rows_against_its_page() {
     &["xml:id=\"S0.F1\""],
     &format!(
       "{}{}{}<break class=\"ltx_break\"/>{}{}</figure>",
-      gallery("S0.F1", 1, "1", "COL", "0.523"),
+      gallery("S0.F1", 1),
       figure_tags(1),
       rule_panel("120.0pt", "0.523"),
       rule_panel("120.0pt", "0.523"),
@@ -178,7 +183,7 @@ fn a_twocolumn_article_sets_its_rows_against_its_page() {
     &["xml:id=\"S0.F2\""],
     &format!(
       "{}{}{}{}{}</figure>",
-      gallery("S0.F2", 2, "2.044", "COL", "0.852"),
+      gallery("S0.F2", 2),
       figure_tags(2),
       rule_panel("200.0pt", "0.426"),
       rule_panel("200.0pt", "0.426"),
@@ -202,7 +207,7 @@ fn onecolumn_sets_the_declared_page_in_one_column() {
     &["xml:id=\"S0.F1\""],
     &format!(
       "{}{}{}<break class=\"ltx_break\"/>{}{}</figure>",
-      gallery("S0.F1", 1, "1", "COL", "0.523"),
+      gallery("S0.F1", 1),
       figure_tags(1),
       rule_panel("120.0pt", "0.523"),
       rule_panel("120.0pt", "0.523"),
@@ -215,7 +220,7 @@ fn onecolumn_sets_the_declared_page_in_one_column() {
     &["xml:id=\"S0.F2\""],
     &format!(
       "{}{}{}{}{}</figure>",
-      gallery("S0.F2", 2, "1", "COL", "0.512"),
+      gallery("S0.F2", 2),
       figure_tags(2),
       rule_panel("120.0pt", "0.256"),
       rule_panel("120.0pt", "0.256"),
@@ -237,7 +242,7 @@ fn a_style_sets_its_own_column_separation() {
     &["xml:id=\"S0.F1\""],
     &format!(
       "{}{}{}<break class=\"ltx_break\"/>{}{}</figure>",
-      gallery("S0.F1", 1, "1", "COL", "0.493"),
+      gallery("S0.F1", 1),
       figure_tags(1),
       rule_panel("117.0pt", "0.493"),
       rule_panel("117.0pt", "0.493"),
@@ -262,9 +267,7 @@ fn a_float_in_a_minipage_is_a_fraction_of_the_page_outside_it() {
     "figure",
     &["xml:id=\"S0.F1\""],
     &format!(
-      "<figure class=\"ltx_minipage ltx_panels_gallery\" inlist=\"lof\" panelcols=\"2\" panelfill=\"0.9\" \
-       panelline=\"0.5\" placement=\"H\" vattach=\"middle\" width=\"172.5pt\" \
-       xml:id=\"S0.F1\">{}{panel}{panel}{}</figure>",
+      "<figure class=\"ltx_minipage ltx_panels_gallery\" inlist=\"lof\" panelcols=\"2\" placement=\"H\" vattach=\"middle\" width=\"172.5pt\" xml:id=\"S0.F1\">{}{panel}{panel}{}</figure>",
       figure_tags(1),
       figure_captions(1, "Two panels in a half-width minipage.")
     ),
@@ -291,7 +294,7 @@ fn a_subfig_body_states_its_glue() {
     &["xml:id=\"S0.F1\""],
     &format!(
       "{}{}{}{}{}{}</figure>",
-      gallery("S0.F1", 3, "1", "COL", "0.975"),
+      gallery("S0.F1", 3),
       figure_tags(1),
       sub(1, 'a'),
       sub(2, 'b'),
@@ -338,7 +341,10 @@ fn an_aastex_plot_is_set_at_the_line() {
      \\caption{Two plots.}\n\\end{figure}\n\\end{document}\n",
   );
   assert!(
-    xml.contains(&gallery("S0.F1", 1, "1", "COL", "1")),
+    xml.contains(
+      "<figure class=\"ltx_panels_gallery\" inlist=\"lof\" panelcols=\"1\" panelcolumn=\"24.527\" \
+       panelfill=\"1\" panelline=\"1\" xml:id=\"S0.F1\">"
+    ),
     "two rows of one column: {xml}"
   );
   for (n, name) in [(1, "a.png"), (2, "b.png")] {

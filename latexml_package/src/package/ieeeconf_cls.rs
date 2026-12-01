@@ -21,7 +21,8 @@ LoadDefinitions!({
     );
     let text = if draft { paper - 144.54 } else { 505.89 };
     let twocolumn = last_declared_class_option(&["onecolumn", "twocolumn"]) != Some("onecolumn");
-    declare_panel_page((text - 14.454) / 2.0, text, twocolumn);
+    // (ieeeconf.cls is not in TeX Live: its body size is not stated here, so no column in em)
+    declare_panel_page((text - 14.454) / 2.0, text, twocolumn, None);
   }
   // ieeeconf.cls:4096-4118: the switch between "Appendix I" (the default) and "Appendix A" numbering, which
   // documents set (2609.16300), read by its own `\appendices` in place of IEEEtran's `romanappendices` option. Perl

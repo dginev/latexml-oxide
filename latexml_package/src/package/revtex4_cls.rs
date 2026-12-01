@@ -158,7 +158,7 @@ LoadDefinitions!({
       Some("twocolumn" | "reprint")
     );
     let (column, text) = if preprint { (229.0, 468.0) } else { (246.0, 510.0) };
-    declare_panel_page(column, text, twocolumn);
+    declare_panel_page(column, text, twocolumn, revtex_font(preprint));
   }
   // REVTeX's floats are centred (revtex4-2.cls:6770-6772, revtex4.cls:5355-5357
   // `\appdef\@xfloat@prep{\appdef\@parboxrestore{\centering}}`): a `\\` in them is `\@centercr`
@@ -257,6 +257,28 @@ LoadDefinitions!({
 
 /// REVTeX's front matter note lists, which a document extends before `\maketitle` (2605.00976, 2606.06621): defined
 /// where REVTeX defines them (revtex4-2.cls:2497-2499, :7201) and printed by `\lx@frontmatter@footnotes` (OD #1036).
+/// REVTeX's body size (`declare_panel_page`): a size option's (aps10pt4-1.rtx, aps11pt4-1.rtx, aps12pt4-1.rtx:32 10,
+/// 10.95, 12pt), else `preprint`'s 12pt or the 10pt default (revtex4-1.cls:5871-5878, aps4-1.rtx:521); none where a
+/// size option and `preprint`/`reprint` disagree, which the class's order of reading decides.
+pub(crate) fn revtex_font(preprint: bool) -> Option<f64> {
+  let given = given_class_options();
+  let size = given.iter().rev().find_map(|option| match option.as_str() {
+    "10pt" => Some(10.0),
+    "11pt" => Some(10.95),
+    "12pt" => Some(12.0),
+    _ => None,
+  });
+  let implied = if preprint { 12.0 } else { 10.0 };
+  let stated = given
+    .iter()
+    .any(|option| matches!(option.as_str(), "preprint" | "manuscript" | "reprint"));
+  match size {
+    Some(size) if stated && size != implied => None,
+    Some(size) => Some(size),
+    None => Some(implied),
+  }
+}
+
 pub(crate) fn define_frontmatter_note_lists() -> Result<()> {
   RawTeX!(
     r"\let\mini@notes\@empty\AtBeginDocument{\global\let\@FMN@list\@empty}

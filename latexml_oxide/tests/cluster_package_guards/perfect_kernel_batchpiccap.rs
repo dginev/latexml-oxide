@@ -34,7 +34,7 @@ fn caption_in_a_picture_box_moves_to_its_float() {
     &xml,
     "figure",
     &[r#"xml:id="S0.F1""#],
-    r##"<figure inlist="lof" labels="LABEL:f:boxed" placement="htbp" xml:id="S0.F1">
+    r##"<figure inlist="lof" labels="LABEL:f:boxed" panelcolumn="34.5" panelline="1" placement="htbp" xml:id="S0.F1">
       <tags>
         <tag>Figure 1</tag>
         <tag role="refnum">1</tag>
@@ -53,7 +53,7 @@ fn caption_in_a_picture_box_moves_to_its_float() {
     &xml,
     "figure",
     &[r#"xml:id="S0.F2""#],
-    r##"<figure inlist="lof" xml:id="S0.F2">
+    r##"<figure inlist="lof" panelcolumn="34.5" panelline="1" xml:id="S0.F2">
       <tags>
         <tag>Figure 2</tag>
         <tag role="refnum">2</tag>
@@ -73,7 +73,7 @@ fn caption_in_a_picture_box_moves_to_its_float() {
     &xml,
     "figure",
     &[r#"xml:id="S0.F3""#],
-    r##"<figure inlist="lof" xml:id="S0.F3">
+    r##"<figure inlist="lof" panelcolumn="34.5" panelline="1" xml:id="S0.F3">
       <tags>
         <tag>Figure 3</tag>
         <tag role="refnum">3</tag>
@@ -96,7 +96,7 @@ fn caption_in_a_picture_box_moves_to_its_float() {
     &xml,
     "figure",
     &[r#"xml:id="fig1""#],
-    r##"<figure xml:id="fig1">
+    r##"<figure panelcolumn="34.5" panelline="1" xml:id="fig1">
       <picture fill="none" height="5.0pt" stroke="none" unitlength="1.0pt" width="10.0pt" xml:id="pic4">
         <g innerdepth="1.9pt" innerheight="18.8pt" innerwidth="85.4pt" transform="translate(0,0)">
           <g class="makebox" innerdepth="1.9pt" innerheight="18.8pt" innerwidth="85.4pt" transform="translate(-55.6,0)">
@@ -161,7 +161,7 @@ fn caption_in_a_picture_box_refusals() {
     &xml,
     "figure",
     &[r#"xml:id="fig1""#],
-    r##"<figure xml:id="fig1">
+    r##"<figure panelcolumn="34.5" panelline="1" xml:id="fig1">
       <picture fill="none" height="5.0pt" stroke="none" unitlength="1.0pt" width="10.0pt" xml:id="pic1">
         <g innerdepth="13.9pt" innerheight="18.9pt" innerwidth="142.3pt" transform="translate(12.45,0)">
           <inline-logical-block class="ltx_minipage" vattach="middle" width="142.3pt" xml:id="pic1.1">
@@ -187,7 +187,7 @@ fn caption_in_a_picture_box_refusals() {
     &xml,
     "figure",
     &[r#"xml:id="fig2""#],
-    r##"<figure xml:id="fig2">
+    r##"<figure panelcolumn="34.5" panelline="1" xml:id="fig2">
       <block class="ltx_minipage" vattach="middle" width="170.7pt" xml:id="fig2.1">
         <picture fill="none" height="5.0pt" stroke="none" unitlength="1.0pt" width="10.0pt" xml:id="pic2">
           <g innerdepth="7.9pt" innerheight="12.9pt" innerwidth="142.3pt" transform="translate(12.45,0)">
@@ -214,7 +214,7 @@ fn caption_in_a_picture_box_refusals() {
     &xml,
     "figure",
     &[r#"xml:id="S0.F3""#],
-    r##"<figure inlist="lof" xml:id="S0.F3">
+    r##"<figure inlist="lof" panelcolumn="34.5" panelline="1" xml:id="S0.F3">
       <tags>
         <tag>Figure 3</tag>
         <tag role="refnum">3</tag>
@@ -246,7 +246,7 @@ fn caption_in_a_picture_box_refusals() {
     &xml,
     "figure",
     &[r#"xml:id="fig3""#],
-    r##"<figure xml:id="fig3">
+    r##"<figure panelcolumn="34.5" panelline="1" xml:id="fig3">
       <picture fill="none" height="5.0pt" stroke="none" unitlength="1.0pt" width="10.0pt" xml:id="pic3">
         <g innerdepth="12.0pt" innerheight="6.9pt" innerwidth="142.3pt" transform="translate(12.45,0)">
           <inline-logical-block class="ltx_minipage" vattach="middle" width="142.3pt" xml:id="pic3.1">
@@ -271,7 +271,7 @@ fn caption_in_a_picture_box_refusals() {
     &xml,
     "figure",
     &[r#"xml:id="fig4""#],
-    r##"<figure xml:id="fig4">
+    r##"<figure panelcolumn="34.5" panelline="1" xml:id="fig4">
       <picture fill="none" height="5.0pt" stroke="none" unitlength="1.0pt" width="10.0pt" xml:id="pic4">
         <g innerdepth="8.1pt" innerheight="13.1pt" innerwidth="142.3pt" transform="translate(12.45,0)">
           <inline-logical-block class="ltx_minipage" vattach="middle" width="142.3pt" xml:id="pic4.1">

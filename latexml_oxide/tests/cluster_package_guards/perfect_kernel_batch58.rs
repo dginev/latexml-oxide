@@ -259,7 +259,7 @@ fn only_floats_reset_the_size() {
     (
       "figure",
       "fig3",
-      r##"<figure float="right" width="24%" xml:id="fig3"><p><text fontsize="90%">[W 11.0pt]</text></p></figure>"##,
+      r##"<figure float="right" panelcolumn="34.5" panelline="0.247" width="24%" xml:id="fig3"><p><text fontsize="90%">[W 11.0pt]</text></p></figure>"##,
     ),
     (
       "float",

@@ -1,0 +1,21 @@
+% witness: FIGURE_MODEL.md rules 3, 14 (batch LINE): `panelcolumn` is the column in em of the class's body font where
+%          the binding states it (review REV_D4LINE_design blocker 4, its p7: mnras's 9pt); the classes below in
+%          one file each, the class line swapped by the guard
+% oracle:  pdflatex 0 errors (`\typeout`: mnras `\f@size` 9, `\columnwidth` 244pt; revtex4-1 `[preprint]` 12, one
+%          column of 468pt); svjour3 is not in TeX Live 2025 (no oracle: its body size is not stated, so none)
+% engines: rust main 4934fd91618 = `panelline` only for two or more panels; D4LINE 7e936977118 = mnras `panelcolumn`
+%          24.4 (a 10pt guess); Perl 0.8.8 = no grid markup
+% expect:  0 errors, 0 warnings; mnras F1 `panelline` 1, `panelcolumn` 27.111; `[preprint]{revtex4-1}` 1, 39;
+%          `[twocolumn]{svjour3}` `panelline` 1, no `panelcolumn`
+% status:  RED (D4LINE 7e936977118) -> GREEN (D4LINE round 1)
+% preload: ar5iv.sty
+\documentclass{mnras}
+\usepackage{graphicx}
+\begin{document}
+\begin{figure}
+\includegraphics[width=0.5\columnwidth]{example-image}
+\caption{A graphic.}
+\end{figure}
+Text.
+\makeatletter\typeout{FONT=\f@size\space COL=\the\columnwidth}\makeatother
+\end{document}

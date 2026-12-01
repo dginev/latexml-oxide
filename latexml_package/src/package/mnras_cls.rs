@@ -14,8 +14,10 @@ LoadDefinitions!({
   mn_cls::load_definitions()?;
   // The page a float's panels are set in rows against (the panel grid rule, `declare_panel_page`): mnras.cls's, as
   // pdflatex gives it — 508pt in two 244pt columns, one column under `onecolumn` — where the `mn` → article chain
-  // keeps article's one-column `\if@twocolumn`. Witness 1902.04580 Figs.
-  declare_panel_page(244.0, 508.0, last_class_option(&["onecolumn", "twocolumn"]) != Some("onecolumn"));
+  // keeps article's one-column `\if@twocolumn`; its body 9pt, `referee`'s 12pt (mnras.cls:145-161). Witness 1902.04580.
+  let twocolumn = last_class_option(&["onecolumn", "twocolumn"]) != Some("onecolumn");
+  let font = if given_class_options().iter().any(|option| option == "referee") { 12.0 } else { 9.0 };
+  declare_panel_page(244.0, 508.0, twocolumn, Some(font));
   RequirePackage!("hyperref");
   // MNRAS papers often use \color{ForestGreen} / \color{NavyBlue}
   // from the dvipsnames palette AND \cellcolor (colortbl, loaded via

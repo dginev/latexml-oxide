@@ -309,7 +309,7 @@ fn subfigure_panel_is_as_wide_as_its_body() {
     "figure",
     &["xml:id=\"S0.F2\""],
     &format!(
-      "<figure class=\"ltx_panels_gallery\" inlist=\"lof\" panelcols=\"2\" panelfill=\"0.9\" panelline=\"1\" xml:id=\"S0.F2\"><tags><tag>Figure 2</tag><tag role=\"refnum\">2</tag>\
+      "<figure class=\"ltx_panels_gallery\" inlist=\"lof\" panelcols=\"2\" xml:id=\"S0.F2\"><tags><tag>Figure 2</tag><tag role=\"refnum\">2</tag>\
        <tag role=\"typerefnum\">Figure 2</tag></tags>{}{}<break class=\"ltx_break\"/>{}\
        <toccaption><tag close=\" \">2</tag>Two.</toccaption><caption><tag close=\": \">Figure 2</tag>Two.</caption>\
        </figure>",
@@ -453,7 +453,7 @@ fn a_label_between_spaces_counts_one() {
     "figure",
     &["xml:id=\"S0.F1\""],
     &format!(
-      "<figure class=\"ltx_panels_gallery\" inlist=\"lof\" labels=\"LABEL:f1\" panelcols=\"2\" panelfill=\"0.95\" panelline=\"2.044\" xml:id=\"S0.F1\"><tags><tag>Figure 1</tag>\
+      "<figure class=\"ltx_panels_gallery\" inlist=\"lof\" labels=\"LABEL:f1\" panelcols=\"2\" xml:id=\"S0.F1\"><tags><tag>Figure 1</tag>\
        <tag role=\"refnum\">1</tag><tag role=\"typerefnum\">Figure 1</tag></tags>{}{}\
        <toccaption class=\"ltx_centering\"><tag close=\" \">1</tag>A label between two spaces.</toccaption>\
        <caption class=\"ltx_centering\"><tag close=\": \">Figure 1</tag>A label between two spaces.</caption></figure>",
@@ -490,7 +490,7 @@ fn psfig_panels_are_as_wide_as_their_keys() {
     "figure",
     &["xml:id=\"S0.F1\""],
     &format!(
-      "<figure class=\"ltx_panels_gallery\" inlist=\"lof\" labels=\"LABEL:f1\" panelcols=\"2\" panelfill=\"0.8\" panelline=\"1\" xml:id=\"S0.F1\"><tags><tag>Figure 1</tag>\
+      "<figure class=\"ltx_panels_gallery\" inlist=\"lof\" labels=\"LABEL:f1\" panelcols=\"2\" panelcolumn=\"34.5\" panelfill=\"0.8\" panelline=\"1\" xml:id=\"S0.F1\"><tags><tag>Figure 1</tag>\
        <tag role=\"refnum\">1</tag><tag role=\"typerefnum\">Figure 1</tag></tags>{}{}<break class=\"ltx_break\"/>{}\
        <toccaption class=\"ltx_centering\"><tag close=\" \">1</tag>Three psfig panels.</toccaption>\
        <caption class=\"ltx_centering\"><tag close=\": \">Figure 1</tag>Three psfig panels.</caption></figure>",

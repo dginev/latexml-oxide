@@ -265,7 +265,7 @@ fn floatingtable_keeps_its_table() {
     &xml,
     "table",
     &[r#"xml:id="S0.T1""#],
-    r#"<table float="right" inlist="lot" width="20%" xml:id="S0.T1">
+    r#"<table float="right" inlist="lot" panelcolumn="34.5" panelline="1" width="20%" xml:id="S0.T1">
     <tags>
       <tag>Table 1</tag>
       <tag role="refnum">1</tag>

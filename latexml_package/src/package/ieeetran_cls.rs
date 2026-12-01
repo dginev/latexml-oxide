@@ -236,7 +236,14 @@ LoadDefinitions!({
     };
     let one_column = last_declared_class_option(&["onecolumn", "twocolumn"]) == Some("onecolumn")
       || matches!(mode, Some("peerreview" | "peerreviewca"));
-    declare_panel_page((text - columnsep) / 2.0, text, !one_column);
+    // (its body: IEEEtran.cls:627, 650, 673, 696 `\normalsize` 9, 10, 11, 12pt)
+    let font = match last_declared_class_option(&["9pt", "10pt", "11pt", "12pt"]) {
+      Some("9pt") => 9.0,
+      Some("11pt") => 11.0,
+      Some("12pt") => 12.0,
+      _ => 10.0,
+    };
+    declare_panel_page((text - columnsep) / 2.0, text, !one_column, Some(font));
   }
 
   // `\@ptsize` as the size options set it (IEEEtran.cls:290-293), which article's own setting replaced.

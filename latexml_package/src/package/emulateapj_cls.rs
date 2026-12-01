@@ -18,11 +18,9 @@ LoadDefinitions!({
   // binding's withdrawn one: emulateapj.cls:334-335 `\textwidth=7.1in`, `\columnsep=0.3125in`, as pdflatex gives it —
   // 513.117pt in two 245.267pt columns, one column under `onecolumn` (:81-82, the later declared of the two;
   // `preprint`, `apjl`, `iop` and the size options alike). `\onecolumngrid` regions follow (revtex4_support_sty.rs).
-  declare_panel_page(
-    245.26653,
-    513.11743,
-    last_declared_class_option(&["twocolumn", "onecolumn"]) != Some("onecolumn"),
-  );
+  // (its body 10pt, emulateapj.cls:210-211)
+  let twocolumn = last_declared_class_option(&["twocolumn", "onecolumn"]) != Some("onecolumn");
+  declare_panel_page(245.26653, 513.11743, twocolumn, Some(10.0));
   RequireResource!("ltx-apj.css");
   // emulateapj.cls loads no emulateapj.sty (the AASTeX 4/5 `\documentstyle[emulateapj]{aastex}` option, not in TeX Live),
   // so its commands are defined here without that file's load (Perl emulateapj.cls.ltxml:26 `RequirePackage('emulateapj')`,
