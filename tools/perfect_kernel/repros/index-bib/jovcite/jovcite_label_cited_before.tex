@@ -1,0 +1,22 @@
+% mechanism: jovcite.sty:1258-1265 (as apacite.sty:259-261) `\def\cite{\def\citeauthoryear##1##2##3{\BCA{##1}{##2}}…}`;
+%   `\BCA` is made only per key inside `\@@cite` (:1643-1645) and `\let` to `\relax` after it (:1667). The lock refuses
+%   that `\cite`; the kernel `\cite` ran its leading definitions (sect11.rs `label_macros_from_refused_cite`), so the
+%   label's reference forms called `\BCA` outside the package's citation code
+% witness: 2202.08103, 1609.04757 (jovcite.sty; 1 error each)
+% oracle:  pdflatex (two runs, jovcite.sty beside): 0 errors, "See (Smith, 2000)."
+% engines: rust NASTYFIND (main 20d399a7e65) 1 error `undefined:\BCA`, refnum "\BCA SmithSmith" (the year lost); rust
+%          MAIN935 (e361cc7be99, before the leading definitions ran) 0 errors, refnum "SmithSmith2000"; Perl: jovcite.sty
+%          not read (2 undefined)
+% expect:  0 errors, 0 warnings; refnum "SmithSmith2000" (the definition calling `\BCA` not run: the name keeps the
+%          lock's placeholder, so every argument prints; the citation is the kernel's)
+% status:  RED (NASTYFIND) -> GREEN (JOVCITEBCA); guard perfect_kernel_batchjovcitebca::jovcite_label_macro_calling_package_internals
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{jovcite}
+\begin{document}
+See \cite{k}.
+\begin{thebibliography}{}
+\bibitem[\protect\citeauthoryear{Smith}{Smith}{{\protect\APACyear{2000}}}]{k}
+Smith, A. (2000). A paper.
+\end{thebibliography}
+\end{document}

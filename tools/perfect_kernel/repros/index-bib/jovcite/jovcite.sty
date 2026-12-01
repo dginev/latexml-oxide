@@ -1,0 +1,34 @@
+%% jovcite.sty (Tobias Elze, 2008), based on apacite.sty: Copyright (C) 1994-2007 Erik Meijer and any individual
+%% authors listed elsewhere in apacite.sty. It may be distributed and/or modified under the conditions of the LaTeX
+%% Project Public License, either version 1.3 of this license or (at your option) any later version. The latest
+%% version of this license is in http://www.latex-project.org/lppl.txt
+%%
+%% MODIFIED: a reduced model of the jovcite.sty that 2202.08103 and 1609.04757 ship (its citation layer: :69, :794-823,
+%% :1258-1265, :1324-1340, :1569-1667, :1758), made for latexml-oxide's repros
+%% (tools/perfect_kernel/repros/index-bib/jovcite/), not the original work.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{jovcite}
+\newcommand{\APACyear}[1]{{#1}}
+\def\BBOP{(}\def\BBCP{)}\def\BBAY{, }\def\BAstyle{}
+\def\@year@\citeauthoryear#1#2#3{#3}
+\def\@lbibitem[#1]#2{\item[\@biblabel{#1}]\if@filesw{\let\protect\noexpand
+  \immediate\write\@auxout{\string\bibcite{#2}{#1}}}\fi\ignorespaces}
+\def\bibcite#1#2{\global\expandafter\def\csname b@#1\endcsname{#2}%
+  \global\expandafter\def\csname Y@#1\endcsname{\@year@#2}}
+\def\cite{%
+    \def\BCAY##1##2##3{\BCA{##1}{##2}}%
+    \def\citeauthoryear##1##2##3{\BCA{##1}{##2}}%
+    \def\@BBOP{\BBOP}%
+    \def\@BBCP{\BBCP}%
+    \@ifnextchar<{\@cite}{\@cite<>}}
+\def\@cite<#1>#2{\nocite{#2}\@BBOP
+  \@for\@citeb:=#2\do{%
+    \@ifundefined{b@\@citeb}{?}{%
+      \@ifundefined{flag@\@citeb}%
+        {\global\expandafter\def\csname flag@\@citeb\endcsname{DUMMY}%
+         \def\BCA##1##2{{\BAstyle ##1}}}%
+        {\def\BCA##1##2{{\BAstyle ##2}}}%
+      \csname b@\@citeb\endcsname\BBAY\csname Y@\@citeb\endcsname}%
+    \let\BCA\relax}%
+  \@BBCP}
+\def\@biblabel#1{}

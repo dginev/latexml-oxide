@@ -1,0 +1,19 @@
+% mechanism: TeX's `\cite` expands `\b@key` in its own context: `\klu@cite` (SolarPhysics.cls:2048-2101) makes
+%   `\citeauthoryear` locally, over the class's aux writer `\def\citeauthoryear#1#2{\string\citeauthoryear{#1}{#2}}`.
+%   A citation in a group (a footnote, braces) before the bibliography: the entry's reference forms were digested at
+%   the `\bibitem`, with the writer form back in force
+% witness: synthetic (the REGFIXF Kluwer shape, 1312.4435, with the citations in a group)
+% oracle:  pdflatex (two runs, klucite.cls beside): 0 errors, "See (Aly, 1991) and text1." and the note "Also
+%          (Lighthill, 1951)."; the list's own labels "[“citeauthoryearAly1991]", "[“citeauthoryearLighthill1951]"
+% engines: rust NASTYFIND (main 20d399a7e65) 0 errors, refnum "“citeauthoryearAly1991", "“citeauthoryearLighthill1951"
+% expect:  0 errors, 0 warnings; refnum "Aly, 1991", "Lighthill, 1951"; the role-less tags as pdflatex's list
+% status:  RED (NASTYFIND) -> GREEN (JOVCITEBCA); guard perfect_kernel_batchjovcitebca::cite_in_a_group_sets_the_reference_forms
+% preload: ar5iv.sty
+\documentclass{klucite}
+\begin{document}
+See {\cite{a}} and text\footnote{Also \cite{b}.}.
+\begin{thebibliography}{9}
+\bibitem[\protect\citeauthoryear{Aly}{1991}]{a} J. Aly. A Title. 1991.
+\bibitem[\protect\citeauthoryear{Lighthill}{1951}]{b} M. Lighthill. Another Title. 1951.
+\end{thebibliography}
+\end{document}

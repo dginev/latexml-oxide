@@ -1,0 +1,18 @@
+% mechanism: as head_relax, the label macro's body begins with a package hook `\let` to `\relax`
+% oracle:  pdflatex (two runs, lhhook.sty beside): 0 errors, "See [Short 2000]. … Also [Oth 1999]."
+% engines: rust MAINJB (main 94193c293a0) 0 errors, "Short 2000" / "Oth 1999"; rust 4f268b80f07 0 errors,
+%          "LongShort2000" / "OtherOth1999"; Perl not run
+% expect:  0 errors, 0 warnings; refnums "Short 2000", "Oth 1999"
+% status:  RED (4f268b80f07) -> GREEN (JOVCITEBCA r2); guard perfect_kernel_batchjovcitebca::label_macro_led_by_relax_or_protect_runs
+% preload: ar5iv.sty
+\documentclass{article}
+\makeatletter\let\@@cite@kernel\cite\makeatother
+\usepackage{lhhook}
+\begin{document}
+See \cite{a}.
+\begin{thebibliography}{9}
+\bibitem[\protect\citeauthoryear{Long}{Short}{2000}]{a} A.
+\bibitem[\protect\citeauthoryear{Other}{Oth}{1999}]{b} B.
+\end{thebibliography}
+Also \cite{b}.
+\end{document}

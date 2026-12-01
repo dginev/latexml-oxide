@@ -1,0 +1,16 @@
+% mechanism: as jovcite_label_cited_before, the entry before its citation: the forms are printed at the `\cite`
+% witness: 2202.08103, 1609.04757
+% oracle:  pdflatex (two runs, jovcite.sty beside): 0 errors, "See (Smith, 2000)."
+% engines: rust NASTYFIND (main 20d399a7e65) 1 error `undefined:\BCA`; rust MAIN935 0 errors, refnum "SmithSmith2000"
+% expect:  0 errors, 0 warnings; refnum "SmithSmith2000"
+% status:  RED (NASTYFIND) -> GREEN (JOVCITEBCA); guard perfect_kernel_batchjovcitebca::jovcite_label_macro_calling_package_internals
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{jovcite}
+\begin{document}
+\begin{thebibliography}{}
+\bibitem[\protect\citeauthoryear{Smith}{Smith}{{\protect\APACyear{2000}}}]{k}
+Smith, A. (2000). A paper.
+\end{thebibliography}
+See \cite{k}.
+\end{document}

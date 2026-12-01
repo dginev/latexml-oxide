@@ -1,0 +1,6 @@
+% A minimal package (latexml-oxide repro) whose own \cite the kernel's lock refuses: it begins with a label macro
+% definition, then runs the kernel's citation (saved by the document as \@@cite@kernel).
+\ProvidesPackage{lhnever}
+\def\cite{\def\citeauthoryear##1##2##3{{\BCAX{##1}{##2}}}\@internalcite}
+\let\@internalcite\@@cite@kernel
+\def\@biblabel#1{}

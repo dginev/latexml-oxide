@@ -2101,18 +2101,45 @@ wrapper and its inner `\cite␣` (OXIDIZED_DESIGN #568). Where the lock refused 
 the refused body as TeX would — the robust wrapper to its refused inner `\cite␣`, an `\@ifstar{…}{…}` to its unstarred
 branch, one call `\X<arguments>` of a macro with undelimited parameters to `\X`'s body with them substituted — and runs
 its leading `\def`/`\edef`/`\gdef`/`\xdef`s, to the first token that is not a definition (`sect11.rs`
-`label_macros_from_refused_cite`): as TeX's `\cite` does at each call, locally, so the labels take the form of the last
-citation command before the bibliography — over a name already defined too: Kluwer's `[namedreferences]` `\klu@cite`
-(SolarPhysics.cls:2048-2101 1312.4435, solarphysics.cls 0705.1246, SSRv.cls) redefines the class's own aux-writer
-`\citeauthoryear` (`\string\citeauthoryear{…}{…}`), aaai.sty:253 (1511.09009) the lock's empty placeholder for its
-refused setter's internals (state.rs), so its "Ali and Meilă 2012" kept its space. A name still undefined is defined
-`\global`ly, so a first citation inside a group still defines it for the bibliography. Nothing after the first
-non-definition is run: a branch that typesets or steps a counter first runs nothing. The full form throughout: the
-starred call's year-only form is the class's label style, which the lock does not keep. Guards
-`perfect_kernel_batchnext397::astroncite_label_under_the_lock` (repro `index-bib/astroncite`),
-`perfect_kernel_batchregfixa::{mlbib_citeauthoryear_label_under_the_lock, cite_branch_with_side_effects_is_not_run}`
-(repros `index-bib/mlbib`, `index-bib/sidecite`), `perfect_kernel_batchregfixf::{acm_robust_cite_label_under_the_lock,
-refused_cite_redefines_a_defined_label_macro}` (repros `index-bib/acmcite`, `index-bib/klucite`, `index-bib/aicite`).
+`label_macros_from_refused_cite`): as TeX's `\cite` does at each call, locally — over a name already defined too:
+Kluwer's `[namedreferences]` `\klu@cite` (SolarPhysics.cls:2048-2101 1312.4435, solarphysics.cls 0705.1246, SSRv.cls)
+redefines the class's own aux-writer `\citeauthoryear` (`\string\citeauthoryear{…}{…}`), aaai.sty:253 (1511.09009) the
+lock's empty placeholder for its refused setter's internals (state.rs), so its "Ali and Meilă 2012" kept its space. A
+name still undefined is defined `\global`ly, so a first citation inside a group still defines it for the bibliography.
+Nothing after the first non-definition is run: a branch that typesets or steps a counter first runs nothing. A
+definition whose replacement text's first command (past its braces and the space- or `\relax`-meaning no-ops such as
+`\protect` that no running definition of the run redefines — TeX makes every leading definition before
+`\@internalcite` calls a label macro, so a later one counts too) is a control sequence that has no meaning at the
+kernel `\cite`, and that no running definition gives one, is not run (a skipped definition defines nothing, so this
+is repeated until none more is skipped): TeX's "Undefined control sequence" is a name with no meaning (tex.web §370), so
+a body beginning
+`\relax ##2`, `\protect\textit` or with a `\let…\relax` hook followed by a defined command runs, and an error stub an
+earlier use left counts as no meaning; the macro hands its arguments to the package's own citation code, which the lock
+does not run, and its first call would err where pdflatex raises none (tex.web §389 `macro_call`). jovcite.sty:1259-1260
+(as apacite.sty:259-261) `\def\citeauthoryear##1##2##3{\BCA{##1}{##2}}`, whose `\BCA` exists only per key in `\@@cite`
+(:1643-1667): every label was `Error:undefined:\BCA` with its year lost (2202.08103, 1609.04757); the name keeps the
+lock's placeholder and the label prints every argument, as before the run existed ("SmithSmith2000", pdflatex "(Smith,
+2000)"). Residual: a head the package never defines (pdflatex 2 errors) or defines only after the first citation
+(pdflatex 1 error, "Short2000") is skipped silently here, and the entry takes the placeholder form (repros
+`index-bib/labelhead/head_never_defined`, `head_never_defined_after_empty_group`, `head_defined_after_first_cite`).
+TeX's `\cite` expands `\b@key` in its own
+context: the definitions the first kernel `\cite` of a key ran are kept for it (`note_cite_label_macros`), and an entry
+after that citation digests its reference forms under them, locally (#738), as an entry before its citations prints them
+at the first one; a citation in a group or a footnote no longer leaves the entry to the bibliography's meaning (Kluwer's
+writer form "“citeauthoryearAly1991" for "Aly, 1991"). A key that no kernel `\cite` printed takes the definitions in
+force at the bibliography, as before. The full form throughout: the starred call's year-only form is the class's label
+style, which the lock does not keep. Guards `perfect_kernel_batchnext397::astroncite_label_under_the_lock` (repro
+`index-bib/astroncite`), `perfect_kernel_batchregfixa::{mlbib_citeauthoryear_label_under_the_lock,
+cite_branch_with_side_effects_is_not_run}` (repros `index-bib/mlbib`, `index-bib/sidecite`),
+`perfect_kernel_batchregfixf::{acm_robust_cite_label_under_the_lock, refused_cite_redefines_a_defined_label_macro}`
+(repros `index-bib/acmcite`, `index-bib/klucite`, `index-bib/aicite`),
+`perfect_kernel_batchjovcitebca::{jovcite_label_macro_calling_package_internals,
+cite_in_a_group_sets_the_reference_forms, label_macro_led_by_relax_or_protect_runs,
+label_macro_head_is_the_first_command_run, label_macro_head_used_before_is_not_run}` (repros
+`index-bib/jovcite/jovcite_label_cited_{before,after}`, `index-bib/klucite/kluwer_cite_in_a_group_sets_the_labels`,
+`index-bib/labelhead/head_{relax,protect,let_relax_hook,hook_redefined_by_the_run,space_hook_redefined_by_the_run,
+hook_redefined_later_in_the_run,space_hook_redefined_later_in_the_run}`,
+`index-bib/jovcite/jovcite_label_head_{after_space,after_protect,after_relax,used_before}`).
 
 **Exception — non-destructive etoolbox hooks assign through the lock
 (2026-08-05).** `\pretocmd`/`\apptocmd` (and the param-branch `\etb@hooktocmd@i`)
@@ -14251,12 +14278,15 @@ rationalization (C, DEFER).
   base_utilities/util_text.rs): the role-less `\fnum@@bibitem` = `{\@biblabel{\the@bibitem}}` is digested at the
   `\bibitem` through the class's `\@biblabel`; refnum, typerefnum, autoref and the cleveref forms are deferred under `b@key`,
   resolved when a `\@@bibref` names the key (`sect11.rs:2475 cite_prints_keys`: the kernel's `\cite`, natbib's, biblatex's,
-  the `.bbl` styles'), at once when one already has. The deferred label is the one the `.aux` holds, expanded at the
-  `\bibitem` under `\let\protect\noexpand` as `\@lbibitem`'s `\write` does: an alpha.bst `\etalchar` defined by a `.bbl`
-  read in a group (`{\small\bibliography{…}}`) prints at a later `\cite` (REGFIXK; 1101.1169, 2402.10127, 2203.12786;
-  guard `perfect_kernel_batchregfixk::etalchar_label_cited_after_its_bbl_group`). `\nocite` prints nothing; the streaming yield typesets pending forms at
-  the spill, as Perl. Under mn2e/mnras without `usenatbib` (their bindings define the class's `\def\@biblabel#1{}`,
-  mn2e.cls:1370, mnras.cls:1636) a `\bibitem[\protect\citeauthoryear{…}{…}]{key}` errs only when cited (pdflatex 0 uncited,
+  the `.bbl` styles'), at once when one already has — under the label macros the first kernel `\cite` of the key ran
+  from a refused `\cite` (#88, `note_cite_label_macros`), as TeX's `\cite` expands `\b@key` in its own context. The
+  deferred label is the one the `.aux` holds, expanded at the `\bibitem` under `\let\protect\noexpand` as `\@lbibitem`'s
+  `\write` does: an alpha.bst `\etalchar` defined by a `.bbl` read in a group (`{\small\bibliography{…}}`) prints at a
+  later `\cite` (REGFIXK; 1101.1169, 2402.10127, 2203.12786; guard
+  `perfect_kernel_batchregfixk::etalchar_label_cited_after_its_bbl_group`). `\nocite` prints nothing; the streaming
+  yield typesets pending forms at the spill, as Perl. Under mn2e/mnras without `usenatbib` (their bindings define the
+  class's `\def\@biblabel#1{}`, mn2e.cls:1370, mnras.cls:1636) a `\bibitem[\protect\citeauthoryear{…}{…}]{key}` errs
+  only when cited (pdflatex 0 uncited,
   1 per citation). An uncited or keyless entry has no refnum tag; the bibliography XSLT shows the role-less tag, else the
   refnum. Unchanged: natbib's entries (`\lx@NAT@lbibitem`), unlabelled `\bibitem{key}`, and any `\bibitem[label]` while natbib
   (or a renamed copy: `\NAT@ifcmd`, natbib.sty:809) is loaded — natbib parses the label at the `\bibitem`, so it is digested
