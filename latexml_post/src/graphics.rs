@@ -706,7 +706,12 @@ impl Graphics {
   ///
   /// Port of `Graphics::setGraphicSrc`.
   fn set_graphic_src(node: &mut Node, src: &str, width: Option<u32>, height: Option<u32>) {
-    node.set_attribute("imagesrc", src).ok();
+    // A `:` in the first segment reads as a URL scheme (`png:c.svg` from a source's `png:c.pdf`): led by `./`, the file.
+    let src = match src.split('/').next() {
+      Some(first) if first.contains(':') => format!("./{src}"),
+      _ => src.to_string(),
+    };
+    node.set_attribute("imagesrc", &src).ok();
     // HTML width/height are in pixels (unitless)
     if let Some(w) = width {
       node.set_attribute("imagewidth", &w.to_string()).ok();
@@ -1898,10 +1903,13 @@ impl Graphics {
   /// through to the next converter, then to raster.
   fn convert_image_svg(source: &str, dest: &str, page: Option<u32>) -> bool {
     let alias = Self::reachable_source(source);
-    let source = alias
-      .as_ref()
-      .and_then(|a| a.path().to_str())
-      .unwrap_or(source);
+    let source = Self::file_arg(
+      alias
+        .as_ref()
+        .and_then(|a| a.path().to_str())
+        .unwrap_or(source),
+    );
+    let source = &*source;
     // Try the two fast vector converters in order of measured speed +
     // gzip-compressibility on the canvas slow-tail. Each is gated by
     // `MAX_SVG_OUTPUT_BYTES`; pathological vector-heavy PDFs (e.g.
@@ -2756,6 +2764,19 @@ impl Graphics {
   #[cfg(not(windows))]
   fn reachable_source(_source: &str) -> Option<crate::writer::Staged> { None }
 
+  /// `source` as a converter's argument: a relative name led by `./`, so that a source file named `-o.pdf` or
+  /// `|cmd.pdf` is a file to mutool, pdftocairo, Ghostscript and ps2pdf (no option) and to ImageMagick (no pipe).
+  fn file_arg(source: &str) -> std::borrow::Cow<'_, str> {
+    match Path::new(source).components().next() {
+      Some(std::path::Component::Normal(_)) => Path::new(".")
+        .join(source)
+        .to_string_lossy()
+        .into_owned()
+        .into(),
+      _ => source.into(),
+    }
+  }
+
   /// Convert a graphics file using ImageMagick's `convert` command.
   /// Perl: image_graphicx_complex via Image::Magick / convert CLI.
   /// `page` is 1-based (graphicx convention); converted to 0-based for ImageMagick.
@@ -2763,10 +2784,13 @@ impl Graphics {
   /// the converters write and remove it freely, and the worker installs it.
   fn convert_image(source: &str, dest: &str, density: u32, page: Option<u32>) -> bool {
     let alias = Self::reachable_source(source);
-    let source = alias
-      .as_ref()
-      .and_then(|a| a.path().to_str())
-      .unwrap_or(source);
+    let source = Self::file_arg(
+      alias
+        .as_ref()
+        .and_then(|a| a.path().to_str())
+        .unwrap_or(source),
+    );
+    let source = &*source;
     // A MetaPost figure that leaves its fonts to dvips is converted from a copy that holds them, as dvips would give
     // them (`postscript_fonts`, OXIDIZED_DESIGN #587; gr-qc0001079, math0102124).
     let with_fonts = crate::postscript_fonts::with_downloaded_fonts(source, dest);
@@ -3930,6 +3954,20 @@ mod tests {
     let short = tmp.path().join("figure.pdf");
     std::fs::write(&short, b"%PDF-1.4").unwrap();
     assert!(Graphics::reachable_source(short.to_str().unwrap()).is_none());
+  }
+
+  /// A source file named like an option or an ImageMagick pipe (`-o.pdf`, `|x.pdf`, `png:c.pdf`) reaches the converters
+  /// led by `./` (head 427e6ac8095 handed mutool `-o.pdf`, an option); a name already led by a directory is kept.
+  #[test]
+  fn a_relative_source_reaches_the_converters_as_a_file() {
+    let dot = |name: &str| Path::new(".").join(name).to_string_lossy().into_owned();
+    for name in ["-o.pdf", "|x.pdf", "png:c.pdf", "fig.eps", "a>b/x.pdf"] {
+      assert_eq!(Graphics::file_arg(name), dot(name), "{name}");
+    }
+    let absolute = std::env::temp_dir().join("-o.pdf");
+    for name in ["./-o.pdf", "../|x.pdf", absolute.to_str().unwrap()] {
+      assert_eq!(Graphics::file_arg(name), name, "{name}");
+    }
   }
 
   /// A conversion request for `source` to `ext` (no page, no transform: its stem is proposed).

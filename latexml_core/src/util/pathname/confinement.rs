@@ -223,7 +223,9 @@ pub fn cwd_allowed() -> bool {
 }
 
 /// Whether kpathsea may be asked for `name`: a plain relative name (no `..`, no `~` or `$`), or an absolute one
-/// [`read_allowed`] admits. kpathsea's `p` mode judges the name by its spelling too (kpathsea.info "Safe filenames").
+/// [`read_allowed`] admits. kpathsea's `p` mode judges the name by its spelling too (kpathsea.info "Safe filenames":
+/// `..`, absolute names), and kpathsea expands a name's `~` and `$VAR` (`kpsewhich '$TEXMFDIST/…'`); the rest of
+/// [`is_nasty`]'s characters are refused besides. The source's own files are found by the directory search first.
 pub(super) fn kpse_name_ok(name: &str) -> bool {
   let Some(active) = current() else {
     return true;
@@ -400,7 +402,9 @@ impl Active {
   }
 
   fn allows(&self, path: &str) -> bool {
-    if path.is_empty() || is_nasty(path) {
+    // Judged by where it lies, not by its spelling: a source's `pics/CAE_>2shapes_test/` is read (2204.02075,
+    // 2112.09412). A NUL, CR or LF would cut the name at the system call or split the log line.
+    if path.is_empty() || path.contains(['\0', '\r', '\n']) {
       return false;
     }
     let Some((written, squeezed)) = Self::as_opened(path) else {
