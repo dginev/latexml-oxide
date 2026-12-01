@@ -638,7 +638,7 @@ fn raw_field_data(key: &str, field: &str, value: &str) -> String {
   value.chars().filter(|&c| !is_dropped_control(c)).collect()
 }
 
-/// A control character bibliography data drops where TeX may never print it ([`raw_field_data`]; natbib's
+/// A control character bibliography data drops where TeX may never print it (`raw_field_data`; natbib's
 /// `\bibitem[...]` label): Unicode Cc but tab, LF and CR.
 pub fn is_dropped_control(c: char) -> bool { c.is_control() && !matches!(c, '\t' | '\n' | '\r') }
 
