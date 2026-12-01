@@ -1193,7 +1193,7 @@ Rules that keep this file honest and mergeable:
     2402.04763 (an FP error: `\lx@alignment@multicolumn@end` in a float number, 12 Errors) and 2101.01603 (collcell's
     column `R` on a `\multicolumn{2}{l}` cell: "Expected a relational token" at `\lx@alignment@multicolumn@end`, 501
     Errors), one family, 2109.07098 (`\protect` inside `\csname`, the PDF-string family; recheck
-    after #1097), astro-ph0207376 (undefined `\etal`, #962's `\etalchar` suspected), math0210278 (AmS-TeX `\endroster`,
+    on main), astro-ph0207376 (undefined `\etal`, #962's `\etalchar` suspected), math0210278 (AmS-TeX `\endroster`,
     #958/#960/#962) — window e361cc7be99..4a5aae128b2; 2303.14209 (aanda: a `}` closes a group switched to
     internal_vertical, #987 likely) and 1704.06338 (undefined `\lst@XPrintToken`, #989) — 4a5aae128b2..c53f1ad424a;
     1508.01879 (undefined `\glossarystyle`, #1054) and 1708.02153 (`\par` ended `\citename`, #1050) —

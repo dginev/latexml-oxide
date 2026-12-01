@@ -753,7 +753,8 @@ bullets below; moved from row R by DG's ruling of 2026-11-23, in row R's order):
   - LETBCAYCITEAUTHORYEAR — (APAYEAR review, Rust-only) natbib with `\let\BCAY\citeauthoryear` prints
     "(1 Roe Roe Roe (Roe) 1999, )"; pdflatex and Perl print "(Roe, 1999)"; synthetic; 1
   - FULLCITEAAND — (APAYEAR review) theapa's `\fullciteA` prints "&" where pdflatex prints "and"; synthetic; 1
-  - APACITEYEARPAREN — (APAYEAR review) apacite `[BCAY]`'s `\citeyear` prints "1999" where pdflatex prints "(1999)"; synthetic; 1
+  - APACITEYEARPAREN — (APAYEAR review) apacite `[BCAY]`'s `\citeyear` prints "1999" where pdflatex prints "(1999)";
+    synthetic; 1
   - APANOBCAYERR — (APAYEAR review, diagnostic) TeX Live's apacite without `[BCAY]` on an old `.bbl` errs 4 times in
     pdflatex; ours 0; synthetic; 1
   - NATUSERBCAY — (APAYEAR review, diagnostic) natbib alone with an author's three-argument `\BCAY`: pdflatex errs once,
@@ -781,12 +782,12 @@ bullets below; moved from row R by DG's ruling of 2026-11-23, in row R's order):
     lock; no visible harm found yet; synthetic; 1
   - PDFAUTHORERRS — (REG423A, diagnostic) article with `pdfauthor={\author}` or `pdftitle={\title}`: pdflatex 15 Errors,
     ours 0 (Perl and v0.8.0 silent too); synthetic; 1
-  - SIDEWAYSLINE — (D4 2a review) a `sidewaysfigure` states no `panelline` where TeX's line is 550/345 = 1.594, a true value the base wrote; FIGURE_MODEL's batch ROTATE plans
-    the rotated page; synthetic; 1
+  - SIDEWAYSLINE — (D4 2a review) a `sidewaysfigure` states no `panelline` where TeX's line is 550/345 = 1.594, a true
+    value the base wrote; FIGURE_MODEL's batch ROTATE plans the rotated page; synthetic; 1
   - WRAPINLIST — (D4 2a review) a wrap float inside an itemize states no line (TeX 0.464); synthetic; 1
   - NOTESLISTLINE — (D4 2a round 1) a list holding no panel (an itemize of notes after the panels) also withholds the
     float's true line (perfect-kernel figure_mixed_content S0.F3); option: mark the widths stated inside a moved list
-    and withhold only those; 1
+    and withhold only those; synthetic; 1
   - DOCSTYLEGRAPHICX — (D4 LINE round 1, diagnostic) `\RequirePackage{graphicx}` before `\documentstyle`: pdflatex errs,
     ours converts with 0 errors; synthetic; 1
   - WRAPFLOATLINE — (D4 2a writer) `\begin{wrapfloat}{figure}{l}{0.5\textwidth}…` (and a `\newfloat` type's
