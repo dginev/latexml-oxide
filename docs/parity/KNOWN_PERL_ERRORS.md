@@ -10064,7 +10064,9 @@ drop `"` too, as l3file's `\__file_name_strip_quotes:n` (expl3-code.tex:12468) d
 then trims (`\__kernel_file_name_sanitize:n`, expl3-code.tex:12431-12438), so a blank inside the quotes is no part of the
 name either: `\IfFileExists{" x;y.tex"}`, `\IfFileExists{"x;y.tex "}`, `\InputIfFileExists{" a>b/part"}`,
 `\input{" x;y"}` and `\input{"x;y "}` are Perl `N`, `N`, NOFILE and two `Error:missing_file`, pdflatex and Rust `Y`, `Y`
-and the files read (`content::input` strips, then trims). Repro loader/odd_character_file_names (R13, R16); guard
+and the files read (`content::input` strips, then trims). `content::input` drops every quote, not only a wrapping
+pair, as tex.ch's `more_name` does: `\input{my" "file}` reads `my file.tex` in pdflatex and Rust, where Perl, which
+strips only wrapping quotes, gives `Error:missing_file:my" "file`. Repro loader/odd_character_file_names (R13, R16); guard
 `perfect_kernel_batchnastyfind::batchnastyfind_odd_character_names_are_found_as_pdflatex_finds_them`.
 
 ## 426. A document's own `\fileversion` and `\filedate` are refused
