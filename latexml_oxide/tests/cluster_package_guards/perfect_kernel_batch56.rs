@@ -295,9 +295,7 @@ fn umathcodenum_is_an_internal_integer() {
 /// (witness sidenotes caesar_example, 42 errors; RUST-ONLY, Perl and pdflatex clean).
 #[test]
 fn marginpar_ignores_a_class_redefined_ympar() {
-  if skip_without_mwe("marginpar_ignores_a_class_redefined_ympar", &[
-    "example-image-a.pdf",
-  ]) {
+  if skip_without_mwe(&["example-image-a.pdf"]) {
     return;
   }
   let tex = r"\documentclass{article}
@@ -802,9 +800,7 @@ After.
 /// constructor.
 #[test]
 fn ginclude_graphics_internal_routes_to_the_constructor() {
-  if skip_without_mwe("ginclude_graphics_internal_routes_to_the_constructor", &[
-    "example-image.pdf",
-  ]) {
+  if skip_without_mwe(&["example-image.pdf"]) {
     return;
   }
   let tex = r"\documentclass{article}
@@ -7095,9 +7091,7 @@ Text.
 /// PDF mode, whose l3backend-pdftex never runs the hook.
 #[test]
 fn dvips_backend_pagecount_reads_back_the_count() {
-  if skip_without_mwe("dvips_backend_pagecount_reads_back_the_count", &[
-    "example-image-a4.pdf",
-  ]) {
+  if skip_without_mwe(&["example-image-a4.pdf"]) {
     return;
   }
   if !check_requirements(&["notebeamer.sty"]) {

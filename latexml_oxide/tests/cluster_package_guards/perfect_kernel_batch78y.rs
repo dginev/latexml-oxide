@@ -384,7 +384,7 @@ fn ieeetran_restylefloat_table_keeps_float_sty_format() {
 /// class-bindings/ieeeaccess_caption_names.
 #[test]
 fn ieeeaccess_caption_names() {
-  if skip_without_mwe("ieeeaccess_caption_names", &["example-image-a.png"]) {
+  if skip_without_mwe(&["example-image-a.png"]) {
     return;
   }
   assert_captions(repro!("ieeeaccess_caption_names.tex"), &[

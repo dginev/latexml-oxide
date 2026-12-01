@@ -9,9 +9,7 @@ use super::perfect_kernel_batch46::skip_without_mwe;
 
 #[test]
 fn extensioned_texmf_graphic_is_a_candidate() {
-  if skip_without_mwe("extensioned_texmf_graphic_is_a_candidate", &[
-    "example-image-a.pdf",
-  ]) {
+  if skip_without_mwe(&["example-image-a.pdf"]) {
     return;
   }
   let tex = "\\documentclass{article}\n\\usepackage{graphicx}\n\\begin{document}\n\\includegraphics{example-image-a.pdf}\n\\end{document}\n";

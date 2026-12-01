@@ -59,7 +59,7 @@ fn batchd4units_raster_box_is_its_pixels_at_their_density() {
 /// package-bindings/includegraphics_texmf_name_takes_the_first_gin_extension.
 #[test]
 fn batchd4units_texmf_name_takes_the_first_gin_extension() {
-  if skip_without_mwe("batchd4units_texmf_name_takes_the_first_gin_extension", &[
+  if skip_without_mwe(&[
     "example-image.pdf",
     "example-image.png",
     "example-image-a.pdf",

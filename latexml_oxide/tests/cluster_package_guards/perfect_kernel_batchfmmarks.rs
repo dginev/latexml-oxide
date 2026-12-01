@@ -1407,9 +1407,7 @@ const PURE: &[Row] = &[
 /// name's runs (revPURE, revPUREc; 2406.11149, 2506.02863, 0707.3527, 0801.1438, 2508.13181, 2011.00594).
 #[test]
 fn name_marks_live_outside_the_personname() {
-  if skip_without_mwe("name_marks_live_outside_the_personname", &[
-    "example-image.pdf",
-  ]) {
+  if skip_without_mwe(&["example-image.pdf"]) {
     return;
   }
   assert_green(PURE);
@@ -1417,7 +1415,12 @@ fn name_marks_live_outside_the_personname() {
 /// The known gaps of [`name_marks_live_outside_the_personname`].
 #[test]
 #[ignore = "RED: the row R lines its rows name"]
-fn name_marks_live_outside_the_personname_red() { assert_red_layers_now_green(PURE); }
+fn name_marks_live_outside_the_personname_red() {
+  if skip_without_mwe(&["example-image.pdf"]) {
+    return;
+  }
+  assert_red_layers_now_green(PURE);
+}
 
 /// The rows of [`a_mark_on_a_name_is_a_copy_of_its_note`] and its `_red` twin.
 const LINK: &[Row] = &[

@@ -1554,9 +1554,7 @@ hello
 /// l3backend-pdftex, which never runs the hook.
 #[test]
 fn notebeamer_pagecount_dvips_fallback() {
-  if skip_without_mwe("notebeamer_pagecount_dvips_fallback", &[
-    "example-image-a4.pdf",
-  ]) {
+  if skip_without_mwe(&["example-image-a4.pdf"]) {
     return;
   }
   let tex = r"\pdfoutput=0
@@ -1815,7 +1813,7 @@ fn pgfplots_scatter_marker_group_balance() {
 /// Exposes the frame count (RDFa `content`) on the wrapper block, avoiding memory budget exhaustion.
 #[test]
 fn animate_multiframe_single_frame() {
-  if skip_without_mwe("animate_multiframe_single_frame", &["example-image-a.pdf"]) {
+  if skip_without_mwe(&["example-image-a.pdf"]) {
     return;
   }
   let tex = r"\documentclass{article}

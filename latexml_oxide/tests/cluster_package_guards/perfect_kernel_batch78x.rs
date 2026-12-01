@@ -153,9 +153,7 @@ fn glue_between_panels_counts_towards_their_row() {
 /// and 2 before, against the registers' 345pt doubled). Repro captions-floats/two_column_floats_set_rows_against_the_column.
 #[test]
 fn two_column_floats_set_rows_against_the_column() {
-  if skip_without_mwe("two_column_floats_set_rows_against_the_column", &[
-    "example-image.pdf",
-  ]) {
+  if skip_without_mwe(&["example-image.pdf"]) {
     return;
   }
   let xml = convert_clean(repro!(
@@ -283,9 +281,7 @@ fn vskip_ends_a_panel_row_vspace_does_not() {
 /// captions-floats/geometry_text_width_sets_the_panel_rows.
 #[test]
 fn geometry_text_width_sets_the_panel_rows() {
-  if skip_without_mwe("geometry_text_width_sets_the_panel_rows", &[
-    "example-image.pdf",
-  ]) {
+  if skip_without_mwe(&["example-image.pdf"]) {
     return;
   }
   let xml = convert_clean(repro!(
@@ -373,9 +369,7 @@ fn float_panels(xml: &str, id: &str) -> usize {
 /// Fig 13, 2503.09651 Fig 1; review rev78x finding 1. Repro captions-floats/a_panel_states_its_width_not_its_height_or_body.
 #[test]
 fn a_panel_states_its_width_not_its_height_or_body() {
-  if skip_without_mwe("a_panel_states_its_width_not_its_height_or_body", &[
-    "example-image.pdf",
-  ]) {
+  if skip_without_mwe(&["example-image.pdf"]) {
     return;
   }
   let xml = convert_clean(repro!(
@@ -405,7 +399,7 @@ fn a_panel_states_its_width_not_its_height_or_body() {
 /// captions-floats/a_subfloat_states_no_width.
 #[test]
 fn a_subfloat_states_no_width() {
-  if skip_without_mwe("a_subfloat_states_no_width", &["example-image.pdf"]) {
+  if skip_without_mwe(&["example-image.pdf"]) {
     return;
   }
   let xml = convert_clean(repro!("captions-floats/a_subfloat_states_no_width.tex"));
@@ -441,7 +435,7 @@ fn a_subfloat_states_no_width() {
 /// captions-floats/stated_glue_at_the_real_geometry.
 #[test]
 fn stated_glue_at_the_real_geometry() {
-  if skip_without_mwe("stated_glue_at_the_real_geometry", &["example-image.pdf"]) {
+  if skip_without_mwe(&["example-image.pdf"]) {
     return;
   }
   let xml = convert_clean(repro!(
@@ -457,7 +451,7 @@ fn stated_glue_at_the_real_geometry() {
 /// captions-floats/a_later_text_width_is_the_page.
 #[test]
 fn a_later_text_width_is_the_page() {
-  if skip_without_mwe("a_later_text_width_is_the_page", &["example-image.pdf"]) {
+  if skip_without_mwe(&["example-image.pdf"]) {
     return;
   }
   let xml = convert_clean(repro!("captions-floats/a_later_text_width_is_the_page.tex"));
@@ -508,7 +502,7 @@ fn an_authors_spacing_commands_stand_in_a_float() {
 /// A7.F5/F6. Repros captions-floats/panels_in_one_hbox_share_a_row, subfigures_in_an_adjustbox_share_a_row.
 #[test]
 fn panels_in_one_hbox_share_a_row() {
-  if skip_without_mwe("panels_in_one_hbox_share_a_row", &["example-image.pdf"]) {
+  if skip_without_mwe(&["example-image.pdf"]) {
     return;
   }
   let xml = convert_clean(repro!("captions-floats/panels_in_one_hbox_share_a_row.tex"));
@@ -540,7 +534,7 @@ fn panels_in_one_hbox_share_a_row() {
 /// captions-floats/a_class_page_sets_the_panel_rows.
 #[test]
 fn a_class_page_sets_the_panel_rows() {
-  if skip_without_mwe("a_class_page_sets_the_panel_rows", &["example-image.pdf"]) {
+  if skip_without_mwe(&["example-image.pdf"]) {
     return;
   }
   let xml = convert_clean(repro!(
@@ -563,9 +557,7 @@ fn a_class_page_sets_the_panel_rows() {
 /// captions-floats/a_one_column_class_option_sets_the_panel_rows, an_authors_text_width_is_the_class_page.
 #[test]
 fn a_one_column_class_option_sets_the_panel_rows() {
-  if skip_without_mwe("a_one_column_class_option_sets_the_panel_rows", &[
-    "example-image.pdf",
-  ]) {
+  if skip_without_mwe(&["example-image.pdf"]) {
     return;
   }
   for xml in [
@@ -587,9 +579,7 @@ fn a_one_column_class_option_sets_the_panel_rows() {
 /// captions-floats/a_graphics_height_scales_its_width.
 #[test]
 fn a_graphics_height_scales_its_width() {
-  if skip_without_mwe("a_graphics_height_scales_its_width", &[
-    "example-image-a.pdf",
-  ]) {
+  if skip_without_mwe(&["example-image-a.pdf"]) {
     return;
   }
   let xml = convert_clean(repro!(
@@ -643,9 +633,7 @@ fn last_row_panels(xml: &str, id: &str) -> usize {
 /// `q2.tex`). Repro captions-floats/stated_widths_are_evaluated_in_the_float.
 #[test]
 fn stated_widths_are_evaluated_in_the_float() {
-  if skip_without_mwe("stated_widths_are_evaluated_in_the_float", &[
-    "example-image.pdf",
-  ]) {
+  if skip_without_mwe(&["example-image.pdf"]) {
     return;
   }
   let xml = convert_clean(repro!(
@@ -666,9 +654,7 @@ fn stated_widths_are_evaluated_in_the_float() {
 /// rev78x2 finding 1 (`q2.tex` Figs 1, 3). Repro captions-floats/a_width_read_through_a_length_register.
 #[test]
 fn a_width_read_through_a_length_register() {
-  if skip_without_mwe("a_width_read_through_a_length_register", &[
-    "example-image.pdf",
-  ]) {
+  if skip_without_mwe(&["example-image.pdf"]) {
     return;
   }
   let xml = convert_clean(repro!(
@@ -688,9 +674,7 @@ fn a_width_read_through_a_length_register() {
 /// captions-floats/a_transformed_panel_scales_its_width.
 #[test]
 fn a_transformed_panel_scales_its_width() {
-  if skip_without_mwe("a_transformed_panel_scales_its_width", &[
-    "example-image.pdf",
-  ]) {
+  if skip_without_mwe(&["example-image.pdf"]) {
     return;
   }
   let xml = convert_clean(repro!(
@@ -714,7 +698,7 @@ fn a_transformed_panel_scales_its_width() {
 /// captions-floats/subfloats_in_a_box_share_a_row.
 #[test]
 fn subfloats_in_a_box_share_a_row() {
-  if skip_without_mwe("subfloats_in_a_box_share_a_row", &["example-image.pdf"]) {
+  if skip_without_mwe(&["example-image.pdf"]) {
     return;
   }
   let xml = convert_clean(repro!("captions-floats/subfloats_in_a_box_share_a_row.tex"));
@@ -732,9 +716,7 @@ fn subfloats_in_a_box_share_a_row() {
 /// captions-floats/an_hspace_in_a_center_counts_towards_its_row.
 #[test]
 fn an_hspace_in_a_center_counts_towards_its_row() {
-  if skip_without_mwe("an_hspace_in_a_center_counts_towards_its_row", &[
-    "example-image.pdf",
-  ]) {
+  if skip_without_mwe(&["example-image.pdf"]) {
     return;
   }
   let xml = convert_clean(repro!(
@@ -752,7 +734,7 @@ fn an_hspace_in_a_center_counts_towards_its_row() {
 /// page's line). Witness 2609.34643 S3.SS3.fig1. Repro captions-floats/a_wrapfigure_keeps_its_own_line.
 #[test]
 fn a_wrapfigure_keeps_its_own_line() {
-  if skip_without_mwe("a_wrapfigure_keeps_its_own_line", &["example-image.pdf"]) {
+  if skip_without_mwe(&["example-image.pdf"]) {
     return;
   }
   let xml = convert_clean(repro!(
@@ -770,7 +752,7 @@ fn a_wrapfigure_keeps_its_own_line() {
 /// revtex_preprint_twocolumn_page.
 #[test]
 fn class_pages_follow_their_options() {
-  if skip_without_mwe("class_pages_follow_their_options", &["example-image.pdf"]) {
+  if skip_without_mwe(&["example-image.pdf"]) {
     return;
   }
   for xml in [
@@ -795,7 +777,7 @@ fn class_pages_follow_their_options() {
 /// captions-floats/glue_at_a_paragraph_start_counts.
 #[test]
 fn glue_at_a_paragraph_start_counts() {
-  if skip_without_mwe("glue_at_a_paragraph_start_counts", &["example-image.pdf"]) {
+  if skip_without_mwe(&["example-image.pdf"]) {
     return;
   }
   let xml = convert_clean(repro!(
@@ -820,10 +802,7 @@ fn glue_at_a_paragraph_start_counts() {
 /// `p8.tex` F1). Repro captions-floats/a_width_the_float_cannot_read_again_keeps_the_line_before_the_rule.
 #[test]
 fn a_width_the_float_cannot_read_again_keeps_the_line_before_the_rule() {
-  if skip_without_mwe(
-    "a_width_the_float_cannot_read_again_keeps_the_line_before_the_rule",
-    &["example-image.pdf"],
-  ) {
+  if skip_without_mwe(&["example-image.pdf"]) {
     return;
   }
   let xml = convert_clean(repro!(
@@ -843,9 +822,7 @@ fn a_width_the_float_cannot_read_again_keeps_the_line_before_the_rule() {
 /// captions-floats/an_unevaluable_width_keeps_the_geometry_line.
 #[test]
 fn an_unevaluable_width_keeps_the_geometry_line() {
-  if skip_without_mwe("an_unevaluable_width_keeps_the_geometry_line", &[
-    "example-image.pdf",
-  ]) {
+  if skip_without_mwe(&["example-image.pdf"]) {
     return;
   }
   let xml = convert_clean(repro!(
@@ -865,9 +842,7 @@ fn an_unevaluable_width_keeps_the_geometry_line() {
 /// captions-floats/an_hspace_after_a_centred_newline_begins_its_row.
 #[test]
 fn an_hspace_after_a_centred_newline_begins_its_row() {
-  if skip_without_mwe("an_hspace_after_a_centred_newline_begins_its_row", &[
-    "example-image.pdf",
-  ]) {
+  if skip_without_mwe(&["example-image.pdf"]) {
     return;
   }
   let xml = convert_clean(repro!(
@@ -887,7 +862,7 @@ fn an_hspace_after_a_centred_newline_begins_its_row() {
 /// 1). Review rev78x3 finding 3 (`p1.tex` F10). Repro captions-floats/revtex_floats_are_centred.
 #[test]
 fn revtex_floats_are_centred() {
-  if skip_without_mwe("revtex_floats_are_centred", &["example-image.pdf"]) {
+  if skip_without_mwe(&["example-image.pdf"]) {
     return;
   }
   let xml = convert_clean(repro!("captions-floats/revtex_floats_are_centred.tex"));
@@ -902,9 +877,7 @@ fn revtex_floats_are_centred() {
 /// Witness 1307.3388 Fig 3 (2+2 in the PDF). Repro captions-floats/a_sub_float_bodys_stated_glue_counts.
 #[test]
 fn a_sub_float_bodys_stated_glue_counts() {
-  if skip_without_mwe("a_sub_float_bodys_stated_glue_counts", &[
-    "example-image.pdf",
-  ]) {
+  if skip_without_mwe(&["example-image.pdf"]) {
     return;
   }
   let xml = convert_clean(repro!(
@@ -925,7 +898,7 @@ fn a_sub_float_bodys_stated_glue_counts() {
 /// F4, `n7.tex` F1). Repro captions-floats/a_newline_is_a_justified_break.
 #[test]
 fn a_newline_is_a_justified_break() {
-  if skip_without_mwe("a_newline_is_a_justified_break", &["example-image.pdf"]) {
+  if skip_without_mwe(&["example-image.pdf"]) {
     return;
   }
   let xml = convert_clean(repro!("captions-floats/a_newline_is_a_justified_break.tex"));
@@ -969,7 +942,7 @@ fn a_newline_is_a_justified_break() {
 /// (`n5.tex`). Repro captions-floats/aastex_floats_are_not_centred.
 #[test]
 fn aastex_floats_are_not_centred() {
-  if skip_without_mwe("aastex_floats_are_not_centred", &["example-image.pdf"]) {
+  if skip_without_mwe(&["example-image.pdf"]) {
     return;
   }
   let tex = repro!("captions-floats/aastex_floats_are_not_centred.tex");
@@ -987,9 +960,7 @@ fn aastex_floats_are_not_centred() {
 /// line). Review rev78x4 finding 3 (`n6.tex` F1). Repro captions-floats/subfloats_of_a_stated_width_in_a_revtex_column.
 #[test]
 fn subfloats_of_a_stated_width_in_a_revtex_column() {
-  if skip_without_mwe("subfloats_of_a_stated_width_in_a_revtex_column", &[
-    "example-image.pdf",
-  ]) {
+  if skip_without_mwe(&["example-image.pdf"]) {
     return;
   }
   let xml = convert_clean(repro!(

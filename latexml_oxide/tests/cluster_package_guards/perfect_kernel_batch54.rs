@@ -3443,9 +3443,7 @@ $\Uradical+0+8730\relax{x}$
 /// `\includegraphics`). Witness beamerthemeuantwerpenuserguide.
 #[test]
 fn beamer_font_theme_loads_and_ifempty_is_defined() {
-  if skip_without_mwe("beamer_font_theme_loads_and_ifempty_is_defined", &[
-    "example-image.pdf",
-  ]) {
+  if skip_without_mwe(&["example-image.pdf"]) {
     return;
   }
   let tex = r"\documentclass{beamer}

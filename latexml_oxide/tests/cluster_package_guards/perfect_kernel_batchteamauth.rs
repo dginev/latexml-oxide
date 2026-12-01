@@ -1781,9 +1781,7 @@ fn a_listed_group_owns_no_address_of_the_person() {
 /// promotes only part of a run, or reads a revtex `\collaboration` (advisor TEAMAUTH6 A-C). Each pdflatex-clean.
 #[test]
 fn a_promotion_no_check_finds_worse_than_rc6() {
-  if skip_without_mwe("a_promotion_no_check_finds_worse_than_rc6", &[
-    "example-image.pdf",
-  ]) {
+  if skip_without_mwe(&["example-image.pdf"]) {
     return;
   }
   let ann = |label: &str| {

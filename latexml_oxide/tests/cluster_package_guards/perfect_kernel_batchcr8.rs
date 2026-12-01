@@ -97,7 +97,7 @@ fn picture_inside_an_affiliation_line_stays_in_place() {
 /// sectioning-frontmatter/fm_includegraphics_in_author.
 #[test]
 fn includegraphics_in_author_is_kept() {
-  if skip_without_mwe("includegraphics_in_author_is_kept", &[
+  if skip_without_mwe(&[
     "example-image-a.pdf",
     "example-image-b.pdf",
     "example-image.pdf",
@@ -119,10 +119,7 @@ fn includegraphics_in_author_is_kept() {
 /// which `events::place_pictures` now looks past. Repro sectioning-frontmatter/fm_image_first_marked_line_after_bold_names.
 #[test]
 fn image_on_the_first_marked_line_is_kept() {
-  if skip_without_mwe("image_on_the_first_marked_line_is_kept", &[
-    "example-image-a.pdf",
-    "example-image.pdf",
-  ]) {
+  if skip_without_mwe(&["example-image-a.pdf", "example-image.pdf"]) {
     return;
   }
   let xml = convert_clean(repro!("fm_image_first_marked_line_after_bold_names"));

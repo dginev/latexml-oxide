@@ -174,7 +174,7 @@ fn cnodeput_reads_its_coordinate() {
 /// "FIGURE" (:261; "Fig." before 78y r2).
 #[test]
 fn ieeeaccess_figure_is_a_figure() {
-  if skip_without_mwe("ieeeaccess_figure_is_a_figure", &["example-image-a.png"]) {
+  if skip_without_mwe(&["example-image-a.png"]) {
     return;
   }
   let xml = clean(include_str!(

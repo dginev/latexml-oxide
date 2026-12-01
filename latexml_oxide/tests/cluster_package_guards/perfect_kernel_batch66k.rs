@@ -54,7 +54,7 @@ fn pstricks_scalerel_scaleobj_in_tabular() {
 /// graphicx's `alt` is a string, never typeset: a formula in it stays out of the alignment cell's math (2605.23217).
 #[test]
 fn includegraphics_alt_is_a_string() {
-  if skip_without_mwe("includegraphics_alt_is_a_string", &["example-image.pdf"]) {
+  if skip_without_mwe(&["example-image.pdf"]) {
     return;
   }
   let (log, xml) = convert_counted(include_str!(

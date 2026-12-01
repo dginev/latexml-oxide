@@ -155,9 +155,7 @@ fn wileynjd_state_address_part() {
 /// singletons/quantumarticle_loads_tikz_graphicx.
 #[test]
 fn quantumarticle_loads_tikz_graphicx() {
-  if skip_without_mwe("quantumarticle_loads_tikz_graphicx", &[
-    "example-image-a.pdf",
-  ]) {
+  if skip_without_mwe(&["example-image-a.pdf"]) {
     return;
   }
   let xml = convert_clean(include_str!(

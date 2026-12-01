@@ -270,9 +270,7 @@ fn multirow_negative_over_content_stays() {
 /// pdfpages.sty.ltxml:30-36 alike; OXIDIZED_DESIGN_DIVERGENCES #846). Repro singletons/includepdf_places_its_pages.
 #[test]
 fn includepdf_places_its_pages() {
-  if skip_without_mwe("includepdf_places_its_pages", &[
-    "example-image-a4-numbered.pdf",
-  ]) {
+  if skip_without_mwe(&["example-image-a4-numbered.pdf"]) {
     return;
   }
   let (log, xml) = convert_with(
@@ -303,9 +301,7 @@ fn includepdf_places_its_pages() {
 /// Red (78j r1): "See pages 3 of ⟨link⟩". Repro singletons/includepdf_expands_its_arguments.
 #[test]
 fn includepdf_expands_its_arguments() {
-  if skip_without_mwe("includepdf_expands_its_arguments", &[
-    "example-image-a4-numbered.pdf",
-  ]) {
+  if skip_without_mwe(&["example-image-a4-numbered.pdf"]) {
     return;
   }
   let (log, xml) = convert_with(
@@ -431,9 +427,7 @@ fn cleveref_label_format_expanded_once() {
 /// pages 13 and 14 placed (the last page again), no error. Repro singletons/includepdf_page_past_the_last.
 #[test]
 fn includepdf_page_past_the_last() {
-  if skip_without_mwe("includepdf_page_past_the_last", &[
-    "example-image-a4-numbered.pdf",
-  ]) {
+  if skip_without_mwe(&["example-image-a4-numbered.pdf"]) {
     return;
   }
   let (log, xml) = convert_with(

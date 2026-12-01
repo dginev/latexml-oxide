@@ -86,9 +86,10 @@ pub(crate) fn convert_html_with(tex: &str, preload: &str) -> (String, String) {
 /// True, after a visible skip ([`latexml::util::test::Requirements::check`]: a `Skip:` line and the skip log),
 /// when the host TeX tree lacks one of mwe's `files`: they are the tree's, never the repo's, and a minimal TeX Live
 /// has none.
-/// The guard form: `if skip_without_mwe("<test>", &["example-image.pdf"]) { return; }`.
-pub(crate) fn skip_without_mwe(test: &str, files: &[&str]) -> bool {
-  !latexml::util::test::Requirements::packages(files).check(test)
+/// The guard form: `if skip_without_mwe(&["example-image.pdf"]) { return; }`; the running test is named by its
+/// thread ([`latexml::util::test::check_requirements`]), so a renamed test keeps its skip-log row right.
+pub(crate) fn skip_without_mwe(files: &[&str]) -> bool {
+  !latexml::util::test::check_requirements(files)
 }
 
 pub(crate) fn error_count(stderr: &str) -> usize {

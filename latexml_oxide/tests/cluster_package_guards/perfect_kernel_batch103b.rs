@@ -57,7 +57,7 @@ fn clean_creators(repro: &str, files: &[(&str, &str)]) -> String {
 /// class-bindings/acmart_orcid_and_its_icon_link_one_contact.
 #[test]
 fn a_repeated_orcid_is_one_contact() {
-  if skip_without_mwe("a_repeated_orcid_is_one_contact", &["example-image.pdf"]) {
+  if skip_without_mwe(&["example-image.pdf"]) {
     return;
   }
   assert_eq!(

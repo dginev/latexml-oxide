@@ -227,7 +227,7 @@ fn pictex_finite_dots_are_not_a_loop() {
 /// #520). Repro macro-state/openin_closes_the_stream_first.
 #[test]
 fn openin_closes_the_stream_first() {
-  if skip_without_mwe("openin_closes_the_stream_first", &["example-image.eps"]) {
+  if skip_without_mwe(&["example-image.eps"]) {
     return;
   }
   assert_elements(
@@ -245,7 +245,7 @@ fn openin_closes_the_stream_first() {
 /// expansion-primitives/pdfximagebbox_reads_the_cropbox.
 #[test]
 fn pdfximagebbox_reads_the_cropbox() {
-  if skip_without_mwe("pdfximagebbox_reads_the_cropbox", &["example-image.pdf"]) {
+  if skip_without_mwe(&["example-image.pdf"]) {
     return;
   }
   assert_elements(
@@ -267,10 +267,7 @@ fn pdfximagebbox_reads_the_cropbox() {
 /// `\labellist`/`\pinlabel` undefined). Repro graphics-tikz/pinlabel_labels_every_figure.
 #[test]
 fn pinlabel_labels_every_figure() {
-  if skip_without_mwe("pinlabel_labels_every_figure", &[
-    "example-image-a.pdf",
-    "example-image-b.pdf",
-  ]) {
+  if skip_without_mwe(&["example-image-a.pdf", "example-image-b.pdf"]) {
     return;
   }
   let xml = assert_elements(

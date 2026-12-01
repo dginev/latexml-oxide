@@ -194,9 +194,7 @@ fn class_defined_bm_is_bold_math() {
 /// small caps).
 #[test]
 fn ieeeaerospace_acknowledgements_and_biography() {
-  if skip_without_mwe("ieeeaerospace_acknowledgements_and_biography", &[
-    "example-image.pdf",
-  ]) {
+  if skip_without_mwe(&["example-image.pdf"]) {
     return;
   }
   let xml = convert_clean(repro!(

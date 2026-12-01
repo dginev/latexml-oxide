@@ -197,9 +197,7 @@ fn symbol_line_in_a_font_command_goes_by_its_marks() {
 /// join past the `\quad`'s gap, the image nested in its `\raisebox`).
 #[test]
 fn icon_parted_from_its_link_goes_with_it() {
-  if skip_without_mwe("icon_parted_from_its_link_goes_with_it", &[
-    "example-image.pdf",
-  ]) {
+  if skip_without_mwe(&["example-image.pdf"]) {
     return;
   }
   let xml = convert_repro!("author_icon_macro_quad_before_url.tex");

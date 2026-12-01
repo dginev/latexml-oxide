@@ -152,9 +152,7 @@ const ROWS: &[Row] = &[
 
 #[test]
 fn batchpsf1_dropped_fragments_are_counted() {
-  if skip_without_mwe("batchpsf1_dropped_fragments_are_counted", &[
-    "example-image.png",
-  ]) {
+  if skip_without_mwe(&["example-image.png"]) {
     return;
   }
   for row in ROWS {

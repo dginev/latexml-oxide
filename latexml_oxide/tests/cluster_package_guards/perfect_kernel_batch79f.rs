@@ -77,7 +77,7 @@ fn gallery(id: &str, cols: u32) -> String {
 /// popint70a), 2109.08525 (iopart). Repro captions-floats/declared_class_pages.
 #[test]
 fn each_class_declares_its_page() {
-  if skip_without_mwe("each_class_declares_its_page", &["example-image.pdf"]) {
+  if skip_without_mwe(&["example-image.pdf"]) {
     return;
   }
   const PAGES: &[(&str, f64, f64)] = &[

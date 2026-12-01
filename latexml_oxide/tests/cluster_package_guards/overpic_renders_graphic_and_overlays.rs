@@ -8,10 +8,7 @@ use crate::cluster::convert_to_xml;
 
 #[test]
 fn overpic_emits_populated_sized_picture_with_graphic_and_overlays() {
-  if skip_without_mwe(
-    "overpic_emits_populated_sized_picture_with_graphic_and_overlays",
-    &["example-image.pdf"],
-  ) {
+  if skip_without_mwe(&["example-image.pdf"]) {
     return;
   }
   let xml = convert_to_xml("tests/cluster_regressions/overpic_render.tex");

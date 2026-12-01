@@ -126,9 +126,7 @@ fn null_cs_optional_internal_keeps_the_line_break() {
 /// links (2110.07418); a `;` the split leaves inside the link stays where it prints (`\lx@author@href`'s fail-safe).
 #[test]
 fn orcid_icon_link_closing_with_the_comma_parts_the_names() {
-  if skip_without_mwe("orcid_icon_link_closing_with_the_comma_parts_the_names", &[
-    "example-image.pdf",
-  ]) {
+  if skip_without_mwe(&["example-image.pdf"]) {
     return;
   }
   // (per creator: its personname's text, each contact's role and link)

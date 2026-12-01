@@ -440,9 +440,7 @@ fn store_read_as_a_number_is_not_printed() {
 /// not handed on; one typeset by `\url` is.
 #[test]
 fn store_in_an_image_path_or_link_target_is_not_printed() {
-  if skip_without_mwe("store_in_an_image_path_or_link_target_is_not_printed", &[
-    "example-image.pdf",
-  ]) {
+  if skip_without_mwe(&["example-image.pdf"]) {
     return;
   }
   let (xml, flat) = convert_clean(include_str!(
