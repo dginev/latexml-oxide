@@ -1,0 +1,56 @@
+% mechanism: the 2006 vgtc.cls centred teaser (titlefig_vgtc2006_centred_teaser_logical_block.tex) holding sub-figures
+%   (subcaption's `{subfigure}`; subfigure.sty's `\subfigure` alike): each sub-figure is a figure of the centre's logical
+%   block, which stays a logical block in the continued title page (SCHEMA_EXTENSIONS S14); only the caption's figure is
+%   the teaser (`ltx_teaserfigure`, vgtc_cls.rs `teaser_figures`). Witnesses 1803.04612 (subcaption, 14 errors before),
+%   1311.6996 (subfigure.sty, 4 errors before).
+% oracle:  pdflatex 0 errors; pdftotext order: "Teaser Title", "Ann Alpha", "Beta University", "(a) Left.",
+%   "(b) Right.", "Figure 1: The teaser.", "Abstract—Abstract text.", "1 Introduction"
+% engines: rust REG423B (TITLEFIG): titlepage > block > 3 figures, 3 `Error:malformed:ltx:figure`
+% expect:  0 errors, 0 warnings; title, creator, titlepage.ltx_titlepage_continued > logical-block > (para, figure,
+%   figure, figure.ltx_teaserfigure), abstract
+% status:  GREEN (VGTCTEASER)
+\begin{filecontents*}[overwrite]{vgtc.cls}
+\ProvidesClass{vgtc}[2006/05/21]
+\LoadClass{article}
+\newcommand{\vgtc@empty}{}
+\newcommand{\vgtc@teaser}{}
+\newcommand{\teaser}[1]{\renewcommand{\vgtc@teaser}{#1}}
+\newcommand{\vgtc@affiliation}{}
+\newcommand{\affiliation}[1]{\renewcommand{\vgtc@affiliation}{#1}}
+\newcommand{\vgtc@abstxt}{}
+\let\origabstract\abstract
+\let\endorigabstract\endabstract
+\renewcommand{\abstract}[1]{\renewcommand{\vgtc@abstxt}{#1}}
+\renewcommand{\@maketitle}{%
+  \begin{center}%
+    {\LARGE\@title\par}%
+    \vspace{1\baselineskip}%
+    \begin{tabular}[t]{c}\@author\end{tabular}%
+    \ifx\vgtc@affiliation\vgtc@empty\else
+      \par\vspace{1\baselineskip}%
+      \vgtc@affiliation\par
+    \fi
+    \vspace{0.25in}%
+    \ifx\vgtc@teaser\vgtc@empty\else
+      \begingroup\def\@captype{figure}\vgtc@teaser\endgroup\par
+      \vspace{0.25in}%
+    \fi
+  \end{center}\par
+  \ifx\vgtc@abstxt\vgtc@empty\else
+    \begingroup{\bfseries Abstract}---\vgtc@abstxt\endgroup\par
+  \fi}
+\end{filecontents*}
+\documentclass{vgtc}
+\usepackage{subcaption}
+\title{Teaser Title}
+\author{Ann Alpha}
+\affiliation{Beta University}
+\abstract{Abstract text.}
+\teaser{\begin{subfigure}[b]{0.3\textwidth}\rule{2cm}{1cm}\caption{Left.}\end{subfigure}
+\begin{subfigure}[b]{0.3\textwidth}\rule{2cm}{1cm}\caption{Right.}\end{subfigure}
+\caption{The teaser.}\label{fig:teaser}}
+\begin{document}
+\maketitle
+\section{Introduction}
+See Figure~\ref{fig:teaser}.
+\end{document}
