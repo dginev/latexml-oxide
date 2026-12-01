@@ -41,7 +41,13 @@ fn commas(citation: Tokens) -> Tokens { separated(T_OTHER!(","), citation) }
 /// prints its own between the keys; a citation in its notes sets its own (`\citeA[see \cite{a,b}]{c}`, "…; …").
 fn separated(sep: Token, citation: Tokens) -> Tokens {
   // The separator braced: a bare `\BBC` would expand in place inside an `\edef` and leave its space before the citation.
-  let mut out = vec![T_CS!("\\begingroup"), T_CS!("\\lx@theapa@sep"), T_BEGIN!(), sep, T_END!()];
+  let mut out = vec![
+    T_CS!("\\begingroup"),
+    T_CS!("\\lx@theapa@sep"),
+    T_BEGIN!(),
+    sep,
+    T_END!(),
+  ];
   out.extend(citation.unlist());
   out.push(T_CS!("\\endgroup"));
   Tokens::new(out)
