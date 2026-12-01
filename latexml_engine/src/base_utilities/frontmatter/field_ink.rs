@@ -116,7 +116,8 @@ fn titlepage_children(titlepage: &Node) -> Vec<Node> {
     .collect()
 }
 
-/// The layout wrappers `normalize_titlepage_layout_children` demotes to `ltx:block`.
+/// The layout wrappers `normalize_titlepage_layout_children` may demote to `ltx:block` (a logical-block only when a
+/// block can hold its content).
 fn is_titlepage_layout_qname(q: SymStr) -> bool {
   q == pin_static("ltx:logical-block") || q == pin_static("ltx:para")
 }

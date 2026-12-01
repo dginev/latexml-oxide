@@ -24927,7 +24927,13 @@ lexed as its item; the tree keeps the `XMArg`, semantics/tree.rs) read the list 
 replaces, gets `<XMDual><XMRef/><XMWrap>phantoms, item, phantoms</XMWrap></XMDual>` with the item's grammatical
 role, which a dual otherwise reads from its content branch (MathParser.pm:851-853), an XMRef of none, so an atom (math0004098
 `\raisebox{-12pt}{$\searrow\vphantom{…}$}` read `V _ 2 * searrow`); presentation reads an `<mrow>` of an operator and
-drawn phantoms as that operator (no `⁡` after `\mathop{\vphantom{X}\sum}`). A slot of phantoms alone is
+drawn phantoms as that operator (no `⁡` after `\mathop{\vphantom{X}\sum}`). An item its list's grammar takes apart
+(a script, lexed between `start_ROLE` and `end_ROLE`; `util::is_lexed_apart`) gets no dual, which that grammar cannot
+lex and whose XMRef the kludge kept without its target: the phantoms join the list beside the XMWrap and its parse places
+them: drawn at the list's edge or beside an item, spacing after an operator
+(`\hbox{${\phantom{\big|}}{}^{F}$}X`, math9909071, math0210427, 1712.06512, 1905.11733 and four more; PHANTOMIDS,
+guard `perfect_kernel_batchphantom::phantom_beside_a_boxed_script_keeps_its_ids`); an application's slot keeps the
+dual. A slot of phantoms alone is
 `<XMDual><XMTok meaning="absent"/>phantom</XMDual>`, whose content branch is the absent token. The kept hints take no
 XMDual, XMRef or extra id (an XMDual for every edge phantom, PHANTOM round 3, cost +1.12 % instructions:u on
 quant-ph0001103 and shifted the formula's ids). `\mathstrut` is latex.ltx:15602's `\vphantom(` (`\lx@mathstrut`,
@@ -25237,7 +25243,12 @@ ahead of the abstract, in the PDF's order. A float that floats stays in the body
   where the class printed it is not read (#262's store fail-safe). vgtc_cls.rs reads the shipped class raw and, as
   acmart's teasers (#1146, the shared `place_teasers_after_head`), sets the deposit's in-place figure
   (`deposit_in_place_floats`, cover_order.rs) after the authors in a continued title page, named `ltx_teaserfigure`
-  (2609.25700 and the 17 other vgtc papers of a 30k census sample).
+  (2609.25700 and the 17 other vgtc papers of a 30k census sample). The deposit's root child moves whole: the 2006
+  vgtc.cls (:526-570) sets the teaser in its `{center}` group, a logical block holding the affiliation, the graphics and
+  the caption's figure (and any sub-figures), which `normalize_titlepage_layout_children` keeps a logical block (S14)
+  rather than #244's `<block>` that cannot hold a figure: it demotes one only when a block holds all its content
+  (`subtree_is_block_demotable`), as `is_titlepage_layout` already reads the cover (1705.07640, 1311.6996,
+  1803.04612: one `Error:malformed` per figure before).
 - Upstream: not offered for now (DG 2026-11-23).
 
 **Witnesses** 2303.05007, 2312.02238 (CVPR idiom), 2510.22712 (egpubl), 2609.35408 (`\@maketitle` patch), 2112.02205
@@ -25247,7 +25258,8 @@ floats holding a `\captionof`: 2510.09001, 2609.21948, 2312.04564, 2401.16468, 2
 `sectioning-frontmatter/titlefig_{cvpr_twocolumn_captionof, capt_of_caption_in_center, float_here_after_maketitle,
 maketitle_patch_minipage_captionof, inplace_figure_between_two_abstracts, true_float_after_maketitle_stays,
 floating_figure_minipage_captionof_stays, floating_figure_star_captionof_stays,
-class_maketitle_teaser_before_store_abstract}`),
+class_maketitle_teaser_before_store_abstract, vgtc2006_centred_teaser_logical_block,
+vgtc2006_centred_subfigure_teaser}`),
 `perfect_kernel_batch61::class_bindings_2609_clusters` (egpubl's teaser before the abstract),
 `114_streaming_cluster_regressions_b::streaming_matches_eager_on_cluster_regressions_shard1` (the titlepic fixture's
 cover, streamed at fragment budget 3, as eager).

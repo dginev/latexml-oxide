@@ -1803,6 +1803,16 @@ pub(crate) struct OperandLevels {
   levels: Vec<usize>,
 }
 
+/// Does the lexer take `node` apart, its children between `start_ROLE` and `end_ROLE` (a script), rather than read it as
+/// one terminal (`node_to_grammar_lexemes_ctx`): a role-carrying XMApp but a decorated arrow or relation or a rewrite?
+pub(crate) fn is_lexed_apart(node: &Node) -> bool {
+  name_is(node, "XMApp")
+    && !node.has_attribute("_rewrite")
+    && node
+      .get_attribute("role")
+      .is_some_and(|role| !matches!(role.as_str(), "ARROW" | "METARELOP" | "RELOP"))
+}
+
 /// The nesting level of each node (`in_an_integral_operand`): an OPEN, a left bar (`\left|`, `role_side`) or, in the
 /// lexer's `stream`, a bracketing node's first occurrence (a script's or another role-carrying application's start, which
 /// the lexer recurses into: it occurs again as the end) opens a level its content is on; a CLOSE, a right bar or the
@@ -1831,12 +1841,7 @@ pub(crate) fn operand_levels(nodes: &[Node], stream: bool) -> OperandLevels {
       levels.push(open.len());
     } else if role == "OPEN"
       || side().as_deref() == Some("left")
-      || (stream
-        && name_is(node, "XMApp")
-        && !node.has_attribute("_rewrite")
-        && node
-          .get_attribute("role")
-          .is_some_and(|role| !matches!(role.as_str(), "ARROW" | "METARELOP" | "RELOP")))
+      || (stream && is_lexed_apart(node))
     {
       levels.push(open.len());
       open.push(name_is(node, "XMApp").then_some(node));

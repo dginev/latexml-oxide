@@ -1,0 +1,57 @@
+% mechanism: the 2006 vgtc.cls ("2006/05/21", :526-570 `\@maketitle`, abridged into the stand-in below) sets the teaser
+%   inside its `{center}` group, after the affiliation, with no minipage: the caption's figure opens in the centre's
+%   logical block, beside the paragraph of the affiliation and the graphics. The vgtc binding (vgtc_cls.rs) moves that
+%   root child into the continued title page; a logical block holding what a block cannot (a figure) stays a logical
+%   block there, which the title page admits (SCHEMA_EXTENSIONS S14), instead of the `<block>` demotion
+%   (titlepage_layout.rs `normalize_titlepage_layout_children`; OXIDIZED_DESIGN_DIVERGENCES #1149).
+%   Witness 1705.07640 (and 1311.6996, 1803.04612: sub-figures, titlefig_vgtc2006_centred_subfigure_teaser.tex).
+% oracle:  pdflatex 0 errors; pdftotext order: "Teaser Title", "Ann Alpha", "Beta University", "Figure 1: The teaser.",
+%   "Abstract—Abstract text.", "1 Introduction"
+% engines: Perl: no binding, OmniBus (a filecontents class is not read): `\teaser` undefined, `\caption` outside a float,
+%   2 errors, teaser lost; rust MAIN080: root logical-block (para, figure) after the abstract, 0 errors; rust REG423B
+%   (TITLEFIG): titlepage > block > figure, 1 `Error:malformed:ltx:figure`
+% expect:  0 errors, 0 warnings; title, creator, titlepage.ltx_titlepage_continued > logical-block > (para,
+%   figure.ltx_teaserfigure), abstract
+% status:  GREEN (VGTCTEASER)
+\begin{filecontents*}[overwrite]{vgtc.cls}
+\ProvidesClass{vgtc}[2006/05/21]
+\LoadClass{article}
+\newcommand{\vgtc@empty}{}
+\newcommand{\vgtc@teaser}{}
+\newcommand{\teaser}[1]{\renewcommand{\vgtc@teaser}{#1}}
+\newcommand{\vgtc@affiliation}{}
+\newcommand{\affiliation}[1]{\renewcommand{\vgtc@affiliation}{#1}}
+\newcommand{\vgtc@abstxt}{}
+\let\origabstract\abstract
+\let\endorigabstract\endabstract
+\renewcommand{\abstract}[1]{\renewcommand{\vgtc@abstxt}{#1}}
+\renewcommand{\@maketitle}{%
+  \begin{center}%
+    {\LARGE\@title\par}%
+    \vspace{1\baselineskip}%
+    \begin{tabular}[t]{c}\@author\end{tabular}%
+    \ifx\vgtc@affiliation\vgtc@empty\else
+      \par\vspace{1\baselineskip}%
+      \vgtc@affiliation\par
+    \fi
+    \vspace{0.25in}%
+    \ifx\vgtc@teaser\vgtc@empty\else
+      \begingroup\def\@captype{figure}\vgtc@teaser\endgroup\par
+      \vspace{0.25in}%
+    \fi
+  \end{center}\par
+  \ifx\vgtc@abstxt\vgtc@empty\else
+    \begingroup{\bfseries Abstract}---\vgtc@abstxt\endgroup\par
+  \fi}
+\end{filecontents*}
+\documentclass{vgtc}
+\title{Teaser Title}
+\author{Ann Alpha}
+\affiliation{Beta University}
+\abstract{Abstract text.}
+\teaser{\rule{2cm}{1cm}\rule{2cm}{1cm}\caption{The teaser.}\label{fig:teaser}}
+\begin{document}
+\maketitle
+\section{Introduction}
+See Figure~\ref{fig:teaser}.
+\end{document}

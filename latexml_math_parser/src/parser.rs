@@ -32,7 +32,10 @@ use crate::{
   grammar::builder::init_grammar,
   pragmatics::ValidationPragmatics,
   semantics::*,
-  util::{filter_hints, filter_hints_beside, get_xmhint_spacing, node_to_grammar_lexemes_from},
+  util::{
+    filter_hints, filter_hints_beside, get_xmhint_spacing, is_lexed_apart,
+    node_to_grammar_lexemes_from,
+  },
 };
 
 /// A formula's distinct parse trees in arrival order — what `Vec::contains` then `push` keeps,
@@ -2350,6 +2353,29 @@ impl MathParser {
     let tag = get_node_qname(mathnode);
     if tag == pin!("ltx:XMath") || tag == pin!("ltx:XMArg") {
       self.kept_phantoms = Some((leading, trailing));
+      return Ok(Some(result));
+    }
+    // An item its list's grammar takes apart (a script) gets no dual: the grammar cannot lex one, and its kludge kept the
+    // XMRef and dropped the dual (`\hbox{$\phantom{|}{}^{F}$}X`; math9909071, 1712.06512, 1905.11733). The phantoms join
+    // that list beside the item, where they stood, and its parse places them. An application's slot keeps the dual.
+    let in_list = mathnode.get_parent().is_some_and(|parent| {
+      [
+        pin!("ltx:XMath"),
+        pin!("ltx:XMArg"),
+        pin!("ltx:XMWrap"),
+        pin!("ltx:XMCell"),
+      ]
+      .contains(&get_node_qname(&parent))
+    });
+    if in_list && is_lexed_apart(&result) {
+      for mut phantom in leading {
+        mathnode.add_prev_sibling(&mut phantom).ok();
+      }
+      let mut anchor = mathnode.clone();
+      for mut phantom in trailing {
+        anchor.add_next_sibling(&mut phantom).ok();
+        anchor = phantom;
+      }
       return Ok(Some(result));
     }
     // The dual takes the item's slot, and the item's grammatical role: a dual's role is its content branch's
