@@ -1,0 +1,14 @@
+% witness: arXiv 2208.12850, 2003.03900 (8 papers of run 423: a template's `\let\footnote\footnoteA`)
+% oracle:  pdflatex 0 errors ("Text1 and1 end." and both notes)
+% engines: rust (APAYEAR0) = Fatal timeout (the series command called \footnote, now \footnoteA); Perl: no binding
+% expect:  0 errors, no Fatal; two footnotes, "A note." (series A) and "Remark." (series B)
+% status:  RED (APAYEAR0) -> GREEN (REG423A)
+\documentclass{article}
+\usepackage{manyfoot}
+\DeclareNewFootnote{A}
+\DeclareNewFootnote{B}
+\let\footnoteR\footnoteB
+\let\footnote\footnoteA
+\begin{document}
+Text\footnote{A note.} and\footnoteR{Remark.} end.
+\end{document}

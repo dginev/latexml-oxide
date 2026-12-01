@@ -22,7 +22,7 @@ Rules:
    `pk/REGTAILD` at `b0f34364ecb` (on `int/towards_v0_8_1` `35a85b96669`), gates green (8786 tests), A/B 502 papers:
    E 7031 → 5071, 11 changed, 0 worse; OD #1156 and KPE #1328 reserved; guards `perfect_kernel_batchregtaild::*`.
 
-**The long-tail list** (274 items, weight 401, 15 without a weight, on 2026-12-01 after CHARNONBMP's residuals CHARMARKSPLIT, MATHCHARVANISH, CHARFFFE, CHARDOUBLEDIGEST, DELCODEREAD and CHARGUARDPIN (synthetic); 268 items, weight 395, on 2026-11-30 after D4 UNITS's residuals PDFIMGRES-POST, IMGREUSE, XIMAGEBBOX, CROPXDENSITY, LOCALVSTREE, JPEGTOOSMALL, EXIFNEG, PNGPHYSFAR and CONTENTROUTE (synthetic); 259 items, weight 382 after DIGFATALMUTE's residuals DEFERCAP, RHAICAUGHTMUTE and ALTKEYLOOP (synthetic); 256 items, weight 379 after PGF1007's residuals CALCREALMISPLACED, CALCGLUEREAL and CALCRATIODIGITS (synthetic); 253 items, weight 376 after TRUEENDREADERS-FILE and TRUEENDREADERS-SCAN (from v0.8.1, by the reach gate); 251 items, weight 374 after INPUTCATCODE-BINDEXT (from v0.8.1, by the reach gate; re-weighted 2 → 1, EASY); 250 items, weight 373 after TITLESECSTAR's residuals TITLESECSPBRACE and TEXPARAMNUM; 248 items, weight 371 after LTBODYCAP's residuals LTEMPTYOPT, LTCAPTYPE, LTCAPTYPE-EMPTY, NDDISS-SYMBOLS, LTKILLCAP, LTLOT-NUANCES and LTCAPORDER; 241 items, weight 362 after OD83 (from v0.8.1, by the reach gate) and DESCCAPBLOCK; 239 items, weight 360 after ROBUSTIFYCELL's residuals ROBUSTIFYOPT and IFPATCHABLEPAT; 237 items, weight 358 after INSERTXML's review residuals XSLTFOREIGN and MODELNSPREFIX; 235 items, weight 354 after ODTOOLS's residual OMLMATH127 came in under the residual rule; 234 items, weight 353 on 2026-11-29 after PICCAP's review residuals — PICCAPPARA, PICCAPSETNODE —; 232 items, weight 351 before by a recount, where the 2026-11-28 header said 233 and 354 — counted as the `  - ID`
+**The long-tail list** (299 items, weight 428, 15 without a weight, on 2026-12-01 after the APAYEAR, REG423A, REG423B and D4 2a residuals (APAFIRSTFULL through ABSHEIGHTLINE); 274 items, weight 401, 15 without a weight, on 2026-12-01 after CHARNONBMP's residuals CHARMARKSPLIT, MATHCHARVANISH, CHARFFFE, CHARDOUBLEDIGEST, DELCODEREAD and CHARGUARDPIN (synthetic); 268 items, weight 395, on 2026-11-30 after D4 UNITS's residuals PDFIMGRES-POST, IMGREUSE, XIMAGEBBOX, CROPXDENSITY, LOCALVSTREE, JPEGTOOSMALL, EXIFNEG, PNGPHYSFAR and CONTENTROUTE (synthetic); 259 items, weight 382 after DIGFATALMUTE's residuals DEFERCAP, RHAICAUGHTMUTE and ALTKEYLOOP (synthetic); 256 items, weight 379 after PGF1007's residuals CALCREALMISPLACED, CALCGLUEREAL and CALCRATIODIGITS (synthetic); 253 items, weight 376 after TRUEENDREADERS-FILE and TRUEENDREADERS-SCAN (from v0.8.1, by the reach gate); 251 items, weight 374 after INPUTCATCODE-BINDEXT (from v0.8.1, by the reach gate; re-weighted 2 → 1, EASY); 250 items, weight 373 after TITLESECSTAR's residuals TITLESECSPBRACE and TEXPARAMNUM; 248 items, weight 371 after LTBODYCAP's residuals LTEMPTYOPT, LTCAPTYPE, LTCAPTYPE-EMPTY, NDDISS-SYMBOLS, LTKILLCAP, LTLOT-NUANCES and LTCAPORDER; 241 items, weight 362 after OD83 (from v0.8.1, by the reach gate) and DESCCAPBLOCK; 239 items, weight 360 after ROBUSTIFYCELL's residuals ROBUSTIFYOPT and IFPATCHABLEPAT; 237 items, weight 358 after INSERTXML's review residuals XSLTFOREIGN and MODELNSPREFIX; 235 items, weight 354 after ODTOOLS's residual OMLMATH127 came in under the residual rule; 234 items, weight 353 on 2026-11-29 after PICCAP's review residuals — PICCAPPARA, PICCAPSETNODE —; 232 items, weight 351 before by a recount, where the 2026-11-28 header said 233 and 354 — counted as the `  - ID`
 bullets below; moved from row R by DG's ruling of 2026-11-23, in row R's order):
 
   - ODR1 — OD #973's pgfmath residuals (moved from OD by the 2026-11-14 rationalization): string operands, units after array primaries, grouping, out-of-bounds indexing (repro `graphics-tikz/pgfmath_string_and_units_in_arithmetic_red`; every case's pgf-vs-ours values: OPEN_ROWS ODR1); 3
@@ -743,3 +743,59 @@ bullets below; moved from row R by DG's ruling of 2026-11-23, in row R's order):
   - MATHCHARVANISH — (CHARNONBMP writer) `$\mathchar"20AC$` comes out as an empty `<p/>` with no message: the formula's
     math element is dropped. pdflatex has 0 errors and prints nothing either (cmr10 has no slot "AC: a "Missing
     character" log line), so no content is lost against TeX; keep the formula's (empty) math element; synthetic; 1
+  - APAFIRSTFULL — (APAYEAR review) an old apacite or theapa first citation prints the short author list; pdflatex
+    prints the full list at an entry's first citation (with natbib's longnamesfirst row); old apacite `.bbl`s are rare
+    (0 of 15k sampled papers pair apacite with `\BCAY`); synthetic; 3
+  - APABIBLABEL — (APAYEAR review) an old apacite `.bbl` reference list labels entries "Author (Year)" in bold where
+    pdflatex prints no label (before APAYEAR it printed "(1)", also not pdflatex's); witness 1407.4240; 1
+  - CITEPUNCTEMPTY — (APAYEAR review) theapa's `\citepunct` set empty or to a space falls back to "," (crossref.rs:2345);
+    pdflatex prints "2001 Roe" or "2001Roe"; synthetic; 1
+  - LETBCAYCITEAUTHORYEAR — (APAYEAR review, Rust-only) natbib with `\let\BCAY\citeauthoryear` prints
+    "(1 Roe Roe Roe (Roe) 1999, )"; pdflatex and Perl print "(Roe, 1999)"; synthetic; 1
+  - FULLCITEAAND — (APAYEAR review) theapa's `\fullciteA` prints "&" where pdflatex prints "and"; synthetic; 1
+  - APACITEYEARPAREN — (APAYEAR review) apacite `[BCAY]`'s `\citeyear` prints "1999" where pdflatex prints "(1999)";
+    synthetic; 1
+  - APANOBCAYERR — (APAYEAR review, diagnostic) TeX Live's apacite without `[BCAY]` on an old `.bbl` errs 4 times in
+    pdflatex; ours 0; synthetic; 1
+  - NATUSERBCAY — (APAYEAR review, diagnostic) natbib alone with an author's three-argument `\BCAY`: pdflatex errs once,
+    ours 0; synthetic; 1
+  - TOCROBUSTCITE — (APAYEAR review r1, note) a table of contents placed before a `\citepunct` change shows the changed
+    separator; TeX re-reads the robust `\cite` from the `.toc` with the default; synthetic; 1
+  - LFNAME — (REG423B writer) `\includegraphics{a^^Jb.png}` looks for `ab.png`; pdflatex reads the name with its newline;
+    synthetic; 1
+  - FIFOHANG — (REG423B writer) a FIFO named as a graphic hangs post until the timeout (pdflatex blocks too);
+    synthetic; 1
+  - URLCHARS — (REG423B writer, Perl-shared) a `#` or `?` in an image name is not percent-encoded in the link, so the
+    browser reads a fragment or a query (OD #1192 covers the `:` case only); synthetic; 1
+  - PCTNAME — (REG423B review) a `%` in a figure name reaches ImageMagick and mutool, which read it as a printf-style
+    output pattern (`.f%d.tmp` becomes `.f0.tmp`, confirmed for ImageMagick): a stray file is left and the converter's
+    output check fails; the figure's loss is suspected, not yet shown end to end; synthetic; 1
+  - GRAPHICSPATHDOLLAR — (REG423B review) an unconfined `\graphicspath{{$DIR/}}` is not expanded where pdflatex expands
+    it through kpathsea; synthetic; 1
+  - NATCITESTARCTRL — (REG423A) `\citet*` or longnamesfirst with a control character in a natbib label's full-author
+    part: pdflatex 1 Error, ours 1 Warning (the character dropped); synthetic; 1
+  - LATIN1LABEL — (REG423A) a latin1 raw byte 0x85 in a label's full-author part: pdflatex is silent under `\citet` (3
+    Errors under `\citet*`), ours 1 Error (before REG423A too); widen the meaning test to inputenc's
+    `\@inpenc@undefined`; synthetic; 1
+  - PDFSTRSETTERS — (REG423A) other frontmatter setters in PDF strings (`pdfkeywords={\keywords}`) run inside the
+    expansion the same way, and the expansion's own `\let\footnote\@gobble`/`\let\thanks\@gobble` hit the definition
+    lock; no visible harm found yet; synthetic; 1
+  - PDFAUTHORERRS — (REG423A, diagnostic) article with `pdfauthor={\author}` or `pdftitle={\title}`: pdflatex 15 Errors,
+    ours 0 (Perl and v0.8.0 silent too); synthetic; 1
+  - SIDEWAYSLINE — (D4 2a review) a `sidewaysfigure` states no `panelline` where TeX's line is 550/345 = 1.594, a true
+    value the base wrote; FIGURE_MODEL's batch ROTATE plans the rotated page; synthetic; 1
+  - WRAPINLIST — (D4 2a review) a wrap float inside an itemize states no line (TeX 0.464); synthetic; 1
+  - NOTESLISTLINE — (D4 2a round 1) a list holding no panel (an itemize of notes after the panels) also withholds the
+    float's true line (perfect-kernel figure_mixed_content S0.F3); option: mark the widths stated inside a moved list
+    and withhold only those; synthetic; 1
+  - DOCSTYLEGRAPHICX — (D4 LINE round 1, diagnostic) `\RequirePackage{graphicx}` before `\documentstyle`: pdflatex errs,
+    ours converts with 0 errors; synthetic; 1
+  - WRAPFLOATLINE — (D4 2a writer) `\begin{wrapfloat}{figure}{l}{0.5\textwidth}…` (and a `\newfloat` type's
+    `wrap<type>`) states no `panelline`: its float begins in `after_digest_begin`, after the width is read, so no wrap
+    tokens are kept (wrapfig_sty.rs `{wrapfloat}`); a cheap `declare_panel_width` sibling had no effect. Fix: read the
+    type, then the width with the float begun between, or keep that argument's tokens unconditionally; synthetic; 1
+  - WRAPSTUFFLINE — (D4 2a writer) wrapstuff's `\begin{wrapstuff}[type=figure,width=0.4\linewidth]` states no line: its
+    width is a keyval, not a positional `declare_panel_width` argument, so no tokens are kept; synthetic; 1
+  - ABSHEIGHTLINE — (D4 2a writer) a relative-width graphic beside an absolute `height=`
+    (`width=0.5\linewidth,height=3cm`) states no line (conservative: the height is no multiple of the line), though
+    TeX's line is 1; synthetic; 1

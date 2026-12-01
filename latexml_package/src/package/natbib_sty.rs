@@ -1,4 +1,6 @@
-use crate::prelude::*;
+use latexml_engine::bibtex::warn_dropped_control;
+
+use crate::{package::utf8_def::is_undeclared_error_char, prelude::*};
 
 // Helper: set citation style values.
 // Perl natbib.sty.ltxml L379-405: sub setCitationStyle { while (@pairs) { ($key,$value)=... }
@@ -242,6 +244,31 @@ pub fn natbib_invocation(
   tokens.extend(keys.revert());
   tokens.push(T_END!());
   Tokens::new(tokens)
+}
+
+/// The label's full-author part without the characters that still mean utf8.def's undeclared-character error
+/// (`utf8_def::is_undeclared_error_char`), one Warning per entry; pdflatex typesets only the short part at a `\citet`
+/// (2405.13505's U+000B, 2407.20216's U+0087). A byte-mouth or 8-bit letter is kept (2409.14445's CJKutf8 "Pińska").
+fn full_authors_without_controls(full: Tokens, key: &Tokens) -> Tokens {
+  let undeclared = |t: &Token| {
+    is_undeclared_error_char(t)
+      .then(|| char::from_u32(t.get_charcode()))
+      .flatten()
+  };
+  let Some(first) = full.unlist_ref().iter().find_map(undeclared) else {
+    return full;
+  };
+  warn_dropped_control(
+    &s!("The full-author part of the label of the bibliography entry {key}"),
+    first,
+  );
+  Tokens::new(
+    full
+      .unlist()
+      .into_iter()
+      .filter(|t| undeclared(t).is_none())
+      .collect(),
+  )
 }
 
 /// A label piece whose math shifts are balanced within each brace group (see `\NAT@wrout`): a group (or the piece)
@@ -1643,6 +1670,7 @@ LoadDefinitions!({
     // All args for required {} params must be Some (even if empty) to ensure
     // revert produces {} braces. None would skip the arg entirely, causing arg-shifting.
     let empty = || Some(Tokens!());
+    let fullauthors = fullauthors.map(|full| full_authors_without_controls(full, &key));
     Ok(Invocation!(T_CS!("\\NAT@wrout"),
       vec![number_arg, year.or_else(empty), authors.or_else(empty),
            fullauthors.or_else(empty), Some(key)]))
