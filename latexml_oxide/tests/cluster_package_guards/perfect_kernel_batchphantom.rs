@@ -786,3 +786,117 @@ fn phantom_of_a_sized_delimiter_lets_the_fences_grow() {
     ),
   ]);
 }
+
+const BOXED_SCRIPT: &str = include_str!(
+  "../../../tools/perfect_kernel/repros/math-phantom/phantom_beside_a_boxed_script_keeps_its_ids.tex"
+);
+
+/// A box of a phantom and a script on an empty base (`\hbox{$\phantom{|}{}^{F}$}X`): an XMWrap whose item its list's
+/// grammar takes apart gets no XMDual, its phantoms join the list beside the item (`parse_single`, PHANTOMIDS). Every
+/// formula reads as v0.8.0 (D and E unparsed there too), every idref names a node, and each phantom is drawn where it
+/// stood: leading (A-C, G), trailing (F), in a script (I); J, an application's slot, keeps the dual. Distinct from
+/// `wrapped_item_beside_a_phantom_keeps_its_role`: a script, not an atom. Red (main 9386004dca0): A-I unparsed
+/// (`FLOATSUPERSCRIPT:|F`), A's and H's XMRef dangling (`Warning:expected:node`, post `Error:expected:id`). Witnesses
+/// math9909071, math0210427, 1712.06512, 1712.07932, 1903.09742, 1905.11733, 2208.10383, 2310.04690.
+#[test]
+fn phantom_beside_a_boxed_script_keeps_its_ids() {
+  let (log, xml) = convert_with(BOXED_SCRIPT, Some("ar5iv.sty"));
+  assert_eq!(
+    (
+      error_count(&log),
+      warning_count(&log),
+      log.matches("Warning:unparsed_math:").count()
+    ),
+    (0, 2, 2),
+    "{log}"
+  );
+  let doc = roxmltree::Document::parse(&xml).expect("well-formed XML");
+  const XML_NS: &str = "http://www.w3.org/XML/1998/namespace";
+  let ids: std::collections::HashSet<&str> = doc
+    .descendants()
+    .filter_map(|node| node.attribute((XML_NS, "id")))
+    .collect();
+  let dangling: Vec<&str> = doc
+    .descendants()
+    .filter_map(|node| node.attribute("idref"))
+    .filter(|idref| !ids.contains(idref))
+    .collect();
+  assert_eq!(dangling, Vec::<&str>::new(), "{xml}");
+  let readings: Vec<(&str, Option<&str>)> = doc
+    .descendants()
+    .filter(|node| node.has_tag_name("Math"))
+    .map(|math| {
+      (
+        math.attribute((XML_NS, "id")).unwrap_or(""),
+        math.attribute("text"),
+      )
+    })
+    .collect();
+  assert_eq!(readings, [
+    (
+      "p1.m1",
+      Some("^ F X assign Bbbk@(h) tensor-product _ (Bbbk@(delimited-[]@(delimited-[]@(h)))) X")
+    ),
+    ("p2.m1", Some("^ F X = 1")),
+    ("p3.m1", Some("(^ v (product _ (i = 1)) ^ k)@(a _ i) = b")),
+    ("p4.m1", None),
+    ("p5.m1", None),
+    ("p6.m1", Some("^ F X = 1")),
+    ("p7.m1", Some("^ F X + ^ G Y = 1")),
+    ("p8.m1", Some("absent subset-of-or-equals ^ F H")),
+    ("p9.m1", Some("Y ^ ^ F X = 1")),
+    ("p10.m1", Some("^F@(=)")),
+  ]);
+  let html = cmml_html_of(BOXED_SCRIPT, 2);
+  // H's one is its absent operand's (`<mphantom><mi>⁠</mi></mphantom>`, as v0.8.0); its phantom stays ⊆'s padding.
+  let phantoms: Vec<(String, usize)> = (1..=10)
+    .map(|n| {
+      let id = format!("p{n}.m1");
+      let start = html
+        .find(&format!("<math id=\"{id}\""))
+        .expect("the formula");
+      let end = start + html[start..].find("</math>").expect("its end");
+      let count = html[start..end].matches("<mphantom>").count();
+      (id, count)
+    })
+    .collect();
+  let expected: Vec<(String, usize)> = [1, 1, 1, 0, 0, 1, 1, 1, 1, 1]
+    .iter()
+    .enumerate()
+    .map(|(n, count)| (format!("p{}.m1", n + 1), *count))
+    .collect();
+  assert_eq!(phantoms, expected);
+  for (id, alttext, body) in [
+    (
+      "p6.m1",
+      r"\hbox{${}^{F}\phantom{x}$}X=1",
+      "<mrow><mmultiscripts><mrow><mphantom><mi>x</mi></mphantom><mi>X</mi></mrow><mprescripts></mprescripts><mrow>\
+       </mrow><mi>F</mi></mmultiscripts><mo>=</mo><mn>1</mn></mrow><annotation-xml encoding=\"MathML-Content\"><apply>\
+       <eq></eq><apply><csymbol cd=\"ambiguous\">superscript</csymbol><ci>𝑋</ci><ci>𝐹</ci></apply><cn type=\"integer\">\
+       1</cn></apply></annotation-xml>",
+    ),
+    (
+      "p9.m1",
+      r"Y^{\hbox{$\phantom{x}{}^{F}$}X}=1",
+      "<mrow><msup><mi>Y</mi><mrow><mphantom><mi>x</mi></mphantom><mmultiscripts><mi>X</mi><mprescripts></mprescripts>\
+       <mrow></mrow><mi mathsize=\"0.980em\">F</mi></mmultiscripts></mrow></msup><mo>=</mo><mn>1</mn></mrow>\
+       <annotation-xml encoding=\"MathML-Content\"><apply><eq></eq><apply><csymbol cd=\"ambiguous\">superscript</csymbol>\
+       <ci>𝑌</ci><apply><csymbol cd=\"ambiguous\">superscript</csymbol><ci>𝑋</ci><ci>𝐹</ci></apply></apply><cn \
+       type=\"integer\">1</cn></apply></annotation-xml>",
+    ),
+    (
+      "p10.m1",
+      r"\underset{\hbox{$\phantom{x}{}^{F}$}}{=}",
+      "<munder accentunder=\"true\"><mo>=</mo><mrow><mphantom><mi mathsize=\"0.700em\">x</mi></mphantom><msup><mrow>\
+       </mrow><mi mathsize=\"0.700em\">F</mi></msup></mrow></munder><annotation-xml encoding=\"MathML-Content\"><apply>\
+       <apply><ci>𝐹</ci></apply><eq></eq></apply></annotation-xml>",
+    ),
+  ] {
+    assert_math(
+      &html,
+      id,
+      alttext,
+      &format!("<semantics>{body}</semantics>"),
+    );
+  }
+}
