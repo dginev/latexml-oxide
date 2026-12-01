@@ -5,8 +5,8 @@
 %   pdflatex reads the `.pdf`. Now a vector candidate (EPS/PS, PDF, SVG) is sized by bp → pt and the first readable
 %   candidate decides, whatever its type; the BoundingBox is the `%%BoundingBox`, as graphics.sty's `\Gread@eps`
 %   (graphics.sty:391-399) and epstopdf read it, not a `%%HiResBoundingBox` beside it (`hiresbb` aside). A raster
-%   (PNG/JPEG) keeps Perl's DPI rule (OXIDIZED_DESIGN_DIVERGENCES #337): 200px at 100 DPI = 144.54pt, where pdflatex
-%   reads a PNG without a resolution at 72 DPI (200.7495pt). Found by 78w (side finding of det354 4b); the natural
+%   (PNG/JPEG) kept Perl's DPI rule until D4UNITS (200px at 100 DPI = 144.54pt); it is now its pixels at pdfTeX's 72
+%   DPI where it states no resolution (200.7495pt in pdflatex; OXIDIZED_DESIGN_DIVERGENCES #1188). Found by 78w (side finding of det354 4b); the natural
 %   `cssstyle` (4.015em) was right.
 % witness: 1106.2745 (the 78t SYNC row, OD #876; `\psfig` panels sized by this sizer); this shape is 78w's probe
 %   `scratch_78w/epsp/`
@@ -23,7 +23,7 @@
 %   99.7326pt 49.8663pt." (the PNG lines as now)
 % expect:  0 errors, 0 warnings; "natural 40.15pt 20.075pt." "scale 22.68475pt 11.34238pt." "width 100.0pt 50.0pt."
 %   "height 144.53998pt 72.26999pt." "viewport 20.075pt 10.03749pt." "angle 20.075pt 40.15pt." "hires 200.75pt
-%   100.375pt." "pdf beside ps 200.75pt 100.375pt." "png 144.54pt 72.27pt." "png scale 72.27pt 36.135pt." "psfig 100.0pt
+%   100.375pt." "pdf beside ps 200.75pt 100.375pt." "png 200.75pt 100.375pt." "png scale 100.375pt 50.1875pt." "psfig 100.0pt
 %   50.0pt."
 % files:   e.eps (a copy of eps_as_pdf_two.eps, %%BoundingBox: 0 0 40 20), hr.eps (eps_bounding_box_hires.eps:
 %   %%BoundingBox: 0 0 200 100 and %%HiResBoundingBox: 0.4 0.3 199.3 99.4), fig.pdf (eps_as_pdf_one.pdf, 200bp x 100bp) beside fig.ps (eps_as_pdf_two.eps),

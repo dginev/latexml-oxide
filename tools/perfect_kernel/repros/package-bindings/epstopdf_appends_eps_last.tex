@@ -10,7 +10,7 @@
 % witness: review rev79a finding 3 (Append/Prepend act as in TeX)
 % oracle:  pdflatex: 0 errors; "q 200.7495pt." (the png), both documents
 % engines: rust int68a: candidates "q.png,q.eps", "q 144.54pt."; 79a r1: "q.eps,q.png", "q 40.15pt."
-% expect:  0 errors, 0 warnings; candidates "q.png,q.eps", "q 144.54pt.", no cssstyle
+% expect:  0 errors, 0 warnings; candidates "q.png,q.eps", "q 200.75pt." (72 dpi, OD #1188; 144.54pt at 100 dpi before), no cssstyle
 % status:  RED (79a r1) -> GREEN (79a r2)
 % preload: ar5iv.sty
 \documentclass{article}

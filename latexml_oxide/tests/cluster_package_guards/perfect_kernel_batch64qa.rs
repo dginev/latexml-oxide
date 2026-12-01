@@ -165,7 +165,7 @@ fn quantumarticle_loads_tikz_graphicx() {
     &xml,
     "graphics",
     &[],
-    r#"<graphics candidates="TEXMF/example-image-a.png" graphic="example-image-a" options="width=56.9055pt,keepaspectratio=true" xml:id="p1.g1"/>"#,
+    r#"<graphics candidates="TEXMF/example-image-a.pdf" graphic="example-image-a" options="width=56.9055pt,keepaspectratio=true" xml:id="p1.g1"/>"#,
   );
 }
 

@@ -1,0 +1,35 @@
+% mechanism: a JPEG's density is read from the segment right after SOI only, as pdfTeX's `read_jpg_info`
+%   (pdftexdir/writejpg.c) reads it: a JFIF APP0 (a unit-0 one states none, and an Exif after it is not read) or an
+%   Exif APP1's IFD0 resolution; a density above 65535 is ignored with a warning (pdftex.web:34488-34491), and a raster
+%   stating none is read at `\pdfimageresolution` (pdftex.web:34511-34515: clamped to 65535, 0 meaning 72), the value
+%   at the `\includegraphics`. Ours (b8358aa0b28) read only a JFIF APP0, anywhere before the frame, without the cap, and
+%   72 dpi whatever the register. OXIDIZED_DESIGN_DIVERGENCES #1188.
+% witness: D4UNITS review S2, S3 (main session, pdflatex)
+% oracle:  pdflatex (TL 2025), 0 `!` lines, one "pdfTeX warning (ext1): too large image resolution ignored" per
+%   30000 px/cm file: "exif 72.2698pt." "jfif0 exif 301.12425pt." "jfif big 301.12425pt." "res300 48.17986pt."
+%   "res0 200.7495pt." "res96 150.56212pt." "res96 big 225.84319pt." "res70000 0.44104pt."
+% engines: perl: not run (its sizer needs ImageMagick, absent on this host); rust b8358aa0b28: "exif 301.125pt."
+%   "jfif0 exif 301.125pt." "jfif big 0.28453pt." "res300 200.75pt." "res0 200.75pt." "res96 200.75pt." "res96 big
+%   0.28453pt." "res70000 401.5pt."
+% expect:  0 errors, 2 warnings (the two 30000 px/cm files); "exif 72.27pt." "jfif0 exif 301.125pt." "jfif big
+%   301.125pt." "res300 48.18pt." "res0 200.75pt." "res96 150.5625pt." "res96 big 225.84375pt." "res70000 0.4411pt."
+% files:   e.jpg (raster_exif_300dpi_300x150.jpg: Exif 300 dpi, no JFIF), f.jpg (raster_jfif_unit0_exif_300dpi_300x150.jpg:
+%   JFIF unit 0, then that Exif), b.jpg and b96.jpg (raster_jfif_30000dpcm_300x150.jpg), p300.png, p0.png, p96.png and
+%   r.png (raster_densityless_200x100.png); one file per register value: pdfTeX reuses an image it has read
+% status:  RED (b8358aa0b28) -> GREEN (D4UNITS round 2, OXIDIZED_DESIGN_DIVERGENCES #1188)
+\documentclass{article}
+\usepackage{graphicx}
+\begin{document}
+\sbox0{\includegraphics{e.jpg}}exif \the\wd0.
+\sbox0{\includegraphics{f.jpg}}jfif0 exif \the\wd0.
+\sbox0{\includegraphics{b.jpg}}jfif big \the\wd0.
+\pdfimageresolution=300
+\sbox0{\includegraphics{p300.png}}res300 \the\wd0.
+\pdfimageresolution=0
+\sbox0{\includegraphics{p0.png}}res0 \the\wd0.
+\pdfimageresolution=96
+\sbox0{\includegraphics{p96.png}}res96 \the\wd0.
+\sbox0{\includegraphics{b96.jpg}}res96 big \the\wd0.
+\pdfimageresolution=70000
+\sbox0{\includegraphics[scale=2]{r.png}}res70000 \the\wd0.
+\end{document}

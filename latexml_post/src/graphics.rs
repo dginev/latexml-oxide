@@ -10,7 +10,7 @@ use std::{
   sync::LazyLock,
 };
 
-use latexml_core::util::image::GraphicxOp;
+use latexml_core::util::image::{GraphicContent, GraphicxOp};
 use libxml::tree::Node;
 use rustc_hash::FxHashMap as HashMap;
 
@@ -135,6 +135,9 @@ static SVG_CONVERT_TIMEOUT_SECS: LazyLock<Option<u64>> = LazyLock::new(|| {
     .filter(|&n| n > 0)
 });
 
+/// An SVG's lengths are CSS px, 96 to the inch.
+const SVG_PPI: (f64, f64) = (96.0, 96.0);
+
 /// Wall-clock timeout for the `convert` (ImageMagick / gs) subprocess.
 /// Defaults to 60 s; override via `LATEXML_CONVERT_TIMEOUT_SECS`. Same
 /// pattern as `SVG_CONVERT_TIMEOUT_SECS` — see WISDOM #56.
@@ -198,9 +201,9 @@ struct ConvertJob {
   /// The density the source is rendered at ([`Graphics::raster_density_for_source`]), read once for the render, its
   /// cache key and the crop.
   density:      u32,
-  /// The raster's pixels per bp: a drawn source's (PDF, EPS) render density over 72, a raster's own resolution (72 dpi
-  /// when it states none, as pdfTeX takes it).
-  px_per_bp:    f64,
+  /// The raster's pixels per inch, x and y: a drawn source's (PDF, PostScript by content) render density, a raster's
+  /// own resolution (72 dpi when it states none, as pdfTeX takes it).
+  ppi:          (f64, f64),
   /// The scaling ops (`width`, `height`, `scale`) a vector render's root `width`/`height` are set by, at `dpi`
   /// ([`Graphics::size_svg`]); empty when the render keeps its own size.
   sizing:       Vec<GraphicxOp>,
@@ -216,6 +219,8 @@ struct ConvertOutcome {
   /// Raw (pre-transform) dimensions read from whichever file we ended up
   /// with; after a crop, the cropped size (still before any turn).
   raw_dims: Option<(u32, u32)>,
+  /// The pixels per inch of `raw_dims`: the job's `ppi` for a raster, 96 for an SVG's CSS px.
+  ppi:      (f64, f64),
 }
 
 /// What phase 3 of [`Graphics::process`] does for one `ltx:graphics` node.
@@ -278,7 +283,8 @@ struct ConvertDesc {
   page:             Option<u32>,
   needs_conversion: bool,
   ops:              Vec<GraphicxOp>,
-  /// Whether the source is drawn (a `unit: "point"` type: PDF, PS, EPS, AI), so its pixels are the render density's.
+  /// Whether the source is drawn (PDF or PostScript by its content, else a `unit: "point"` type), so its pixels are the
+  /// render density's.
   drawn:            bool,
   /// The scaling ops a vector render's root is sized by ([`ConvertJob::sizing`]).
   sizing:           Vec<GraphicxOp>,
@@ -801,12 +807,13 @@ impl Graphics {
 
   /// The pixels per inch a size is shown at: DPI × magnify / zoomout, each from the document's processing
   /// instructions (set by latexml.sty), else the processor's (Perl `transformGraphic`, `Post/Graphics.pm` L232-236).
+  /// DPI defaults to the CSS inch's 96 px (OXIDIZED_DESIGN_DIVERGENCES #1189; Perl `$DPI = 100`, Util/Image.pm:37).
   fn effective_dpi(&self, doc: &PostDocument) -> u32 {
     let dpi = self
       .get_parameter(doc, "DPI")
       .map(|v| v as u32)
       .or(self.dpi)
-      .unwrap_or(100);
+      .unwrap_or(96);
     let magnify = self.get_parameter(doc, "magnify").unwrap_or(self.magnify);
     let zoomout = self.get_parameter(doc, "zoomout").unwrap_or(self.zoomout);
     ((dpi as f64) * magnify / zoomout) as u32
@@ -871,20 +878,29 @@ impl Graphics {
   /// 4:1 ribbons.
   fn apply_graphicx_transforms(raw_w: u32, raw_h: u32, options: &str, dpi: u32) -> (u32, u32) {
     let ops = latexml_core::util::image::parse_graphicx_options(options);
-    Self::apply_graphicx_op_list(raw_w, raw_h, &ops, dpi)
+    Self::apply_graphicx_op_list(raw_w, raw_h, (72.0, 72.0), &ops, dpi)
   }
 
-  /// [`Self::apply_graphicx_transforms`] over an already-parsed op list.
-  fn apply_graphicx_op_list(raw_w: u32, raw_h: u32, ops: &[GraphicxOp], dpi: u32) -> (u32, u32) {
+  /// [`Self::apply_graphicx_transforms`] over an already-parsed op list, for pixels at `ppi` per inch: shown at `dpi`,
+  /// the box pdfTeX sets (the pixels at their own density, OD #1188) is `dpi` px per inch, and so is an option's bp
+  /// (`dpi / 72`; Perl's `DPI/72.27`, Util/Image.pm:223, takes the bp for a pt, KNOWN_PERL_ERRORS #1142).
+  fn apply_graphicx_op_list(
+    raw_w: u32,
+    raw_h: u32,
+    ppi: (f64, f64),
+    ops: &[GraphicxOp],
+    dpi: u32,
+  ) -> (u32, u32) {
+    let dpi = dpi as f64;
     let (w, h) = latexml_core::util::image::apply_graphicx_ops(
-      raw_w as f64,
-      raw_h as f64,
+      raw_w as f64 * dpi / ppi.0,
+      raw_h as f64 * dpi / ppi.1,
       ops,
-      dpi as f64 / 72.27,
+      dpi / 72.0,
       true,
     );
-    // An image attribute of 0 is useless to a browser; keep at least one pixel.
-    (w.max(1.0) as u32, h.max(1.0) as u32)
+    // The nearest pixel; an image attribute of 0 is useless to a browser, so at least one.
+    (w.round().max(1.0) as u32, h.round().max(1.0) as u32)
   }
 
   /// Content fingerprint for graphics-asset deduplication: the SHA-256 of the
@@ -1290,8 +1306,13 @@ impl Graphics {
       // (warned in `Plan::Copy` below).
       let raster = props.as_ref().and_then(|p| p.raster).unwrap_or(true);
       // Perl's `raster` is "may be transformed as pixels" (`Post/Graphics.pm` L266), true for a PDF; its pixels are
-      // drawn at the render density when its size is in points (`unit`, L40).
-      let drawn = props.as_ref().is_some_and(|p| p.unit == "point");
+      // drawn at the render density when it is a PDF or PostScript by its content, whatever its name (a `.pstex`,
+      // cond-mat0603250's `loop.pstex`), else when its type's size is in points (`unit`, L40).
+      let drawn = match latexml_core::util::image::graphic_content(Path::new(&source)) {
+        Some(GraphicContent::Pdf | GraphicContent::PostScript) => true,
+        Some(GraphicContent::Raster) => false,
+        None => props.as_ref().is_some_and(|p| p.unit == "point"),
+      };
       let ops = if needs_conversion || raster {
         Self::physical_ops(&options)
       } else {
@@ -1559,11 +1580,10 @@ impl Graphics {
                 // A drawn source is cropped at the density it is rendered at (2011.13011 fig3.pdf, 26 dpi, was cropped
                 // at 72); a raster in its own pixels (a TIFF converted to PNG keeps them: `-density` does not resample).
                 let density = Self::raster_density_for_source(&source);
-                let px_per_bp = if drawn {
-                  density as f64 / 72.0
+                let ppi = if drawn {
+                  (density as f64, density as f64)
                 } else {
-                  latexml_core::util::image::raster_resolution_dpi(&source).map_or(72.0, |(x, _)| x)
-                    / 72.0
+                  Self::raster_ppi(&source)
                 };
                 let job = ConvertJob {
                   job_id,
@@ -1576,7 +1596,7 @@ impl Graphics {
                   svg_paths,
                   ops,
                   density,
-                  px_per_bp,
+                  ppi,
                   sizing,
                   dpi,
                 };
@@ -2260,6 +2280,11 @@ impl Graphics {
     latexml_core::util::image::read_svg_viewport_px(Path::new(path))
   }
 
+  /// A raster's pixels per inch as pdfTeX sizes it: its stated resolution, else 72 (`\pdfimageresolution`).
+  fn raster_ppi(source: &str) -> (f64, f64) {
+    latexml_core::util::image::raster_resolution_dpi(source).unwrap_or((72.0, 72.0))
+  }
+
   /// Decide whether the vector-SVG path should be attempted for this PDF
   /// source.
   ///
@@ -2322,25 +2347,31 @@ impl Graphics {
   fn raster_density_for_source(source: &str) -> u32 {
     // `LATEXML_RASTER_DENSITY` overrides the default DPI globally for
     // benchmarking and quality/perf tradeoff exploration. Clamped to
-    // [50, 600]. Unset → default (matches Perl `Util/Image.pm` 100).
+    // [50, 600]. Unset → `DEFAULT_RASTER_DENSITY` (120; Perl's `$DPI` is 100, `Util/Image.pm` L37).
     let base = std::env::var("LATEXML_RASTER_DENSITY")
       .ok()
       .and_then(|s| s.parse::<u32>().ok())
       .map(|d| d.clamp(50, 600))
       .unwrap_or(Self::DEFAULT_RASTER_DENSITY);
+    // The page box of a drawn source by its content, as `drawn` is decided (a PDF saved as `.pstex` is capped too),
+    // else by its name.
     let source_lc = source.to_lowercase();
-    let is_postscript = source_lc.ends_with(".eps")
-      || source_lc.ends_with(".epsi")
-      || source_lc.ends_with(".epsf")
-      || source_lc.ends_with(".ps")
-      || source_lc.ends_with(".ai");
-    let is_pdf = source_lc.ends_with(".pdf");
-    let page_box = if is_postscript {
-      read_postscript_bounding_box(source)
-    } else if is_pdf {
-      latexml_core::util::image::read_pdf_page_box(Path::new(source))
-    } else {
-      None
+    let content = latexml_core::util::image::graphic_content(Path::new(source)).or_else(|| {
+      if [".eps", ".epsi", ".epsf", ".ps", ".ai"]
+        .iter()
+        .any(|ext| source_lc.ends_with(ext))
+      {
+        Some(GraphicContent::PostScript)
+      } else if source_lc.ends_with(".pdf") {
+        Some(GraphicContent::Pdf)
+      } else {
+        None
+      }
+    });
+    let page_box = match content {
+      Some(GraphicContent::PostScript) => read_postscript_bounding_box(source),
+      Some(GraphicContent::Pdf) => latexml_core::util::image::read_pdf_page_box(Path::new(source)),
+      _ => None,
     };
     let Some((w_pt, h_pt)) = page_box else {
       return base;
@@ -3341,7 +3372,7 @@ impl Processor for Graphics {
                       copy_source,
                       ops,
                       density,
-                      px_per_bp,
+                      ppi,
                       sizing,
                       dpi,
                     } = jobs[i];
@@ -3458,7 +3489,7 @@ impl Processor for Graphics {
                       };
                       // The display size Plan::Convert gives the object, from the same size and ops.
                       if let Some((rw, rh)) = raw_dims.filter(|_| !sizing.is_empty()) {
-                        let (w, h) = Self::apply_graphicx_op_list(rw, rh, sizing, *dpi);
+                        let (w, h) = Self::apply_graphicx_op_list(rw, rh, SVG_PPI, sizing, *dpi);
                         // graphicx's two scales differ: `xscale`/`yscale`, or a box without `keepaspectratio`.
                         let stretch = sizing.iter().any(|op| match *op {
                           GraphicxOp::Scale { x, y } => x != y,
@@ -3514,6 +3545,7 @@ impl Processor for Graphics {
                         job_id: *job_id,
                         imagesrc: Some(rel_svg.clone()),
                         raw_dims,
+                        ppi: SVG_PPI,
                       })
                     };
                     // The raster: converted (or, for a web-native raster whose pixels change,
@@ -3561,7 +3593,7 @@ impl Processor for Graphics {
                       if let crate::graphics_cache::ConvertResult::Ok { dims } = raster_res {
                         let mut raw_dims = dims.map(|d| (d.width, d.height));
                         if !ops.is_empty() {
-                          match Self::transform_raster_inplace(&stage, ops, *px_per_bp) {
+                          match Self::transform_raster_inplace(&stage, ops, ppi.0 / 72.0) {
                             Ok(Some(size)) => raw_dims = Some(size),
                             Ok(None) => {},
                             Err(why) => Error!(
@@ -3599,6 +3631,7 @@ impl Processor for Graphics {
                         job_id: *job_id,
                         imagesrc: Some(rel_dest.clone()),
                         raw_dims,
+                        ppi: *ppi,
                       }
                     } else {
                       // Final-failure: every conversion path exhausted. Mirror
@@ -3638,6 +3671,7 @@ impl Processor for Graphics {
                         job_id:   *job_id,
                         imagesrc: None,
                         raw_dims: None,
+                        ppi:      *ppi,
                       }
                     };
                     local.push(outcome);
@@ -3756,6 +3790,11 @@ impl Processor for Graphics {
               .insert((dest_dir.clone(), planned), rel.clone());
           }
           let raw_dims = Self::read_source_dimensions(source);
+          let ppi = if ext_from_path(source).eq_ignore_ascii_case("svg") {
+            SVG_PPI
+          } else {
+            Self::raster_ppi(source)
+          };
           // Plan::Copy fires for web-native sources whose pixels stay as they
           // are: a raster to crop or turn took Plan::Convert above, so any trim
           // left here crops nothing (`trim=0 0 0 0`, or negative: Perl pads
@@ -3811,7 +3850,7 @@ impl Processor for Graphics {
           }
           let (w, h) = match raw_dims {
             Some((rw, rh)) => {
-              let (tw, th) = Self::apply_graphicx_op_list(rw, rh, &ops, effective_dpi);
+              let (tw, th) = Self::apply_graphicx_op_list(rw, rh, ppi, &ops, effective_dpi);
               (Some(tw), Some(th))
             },
             None => (None, None),
@@ -3834,7 +3873,7 @@ impl Processor for Graphics {
                 .collect();
               let (w, h) = match out.raw_dims {
                 Some((rw, rh)) => {
-                  let (tw, th) = Self::apply_graphicx_op_list(rw, rh, &ops, effective_dpi);
+                  let (tw, th) = Self::apply_graphicx_op_list(rw, rh, out.ppi, &ops, effective_dpi);
                   (Some(tw), Some(th))
                 },
                 None => (None, None),
@@ -4540,8 +4579,9 @@ endobj
       );
     }
     let size = |id: &str| (attr(id, "imagewidth"), attr(id, "imageheight"));
-    assert_eq!(size("g1"), ("100".into(), "50".into()), "{out}");
-    assert_eq!(size("g4"), ("100".into(), "200".into()), "{out}");
+    // 72 dpi pixels shown at 96: 100x50 px is 133.33x66.67.
+    assert_eq!(size("g1"), ("133".into(), "67".into()), "{out}");
+    assert_eq!(size("g4"), ("133".into(), "267".into()), "{out}");
   }
 
   /// A converter is reparented only when its parent is no longer the process that spawned it: a spawner that is
@@ -4899,14 +4939,14 @@ endobj
     // A non-positive factor's object is 1x1 (pre-existing); its file is the natural render.
     let natural = format!("x2.svg {nw}x{nh} viewBox=0 0 216 108 par=");
     let want: Vec<(String, bool)> = [
-      "trim_quadrants.svg 469x235 | trim_quadrants.svg 469x235 viewBox=0 0 216 108 par="
+      "trim_quadrants.svg 452x226 | trim_quadrants.svg 452x226 viewBox=0 0 216 108 par="
         .to_string(),
-      "trim_quadrants.svg 469x235 | trim_quadrants.svg 469x235 viewBox=0 0 216 108 par="
+      "trim_quadrants.svg 452x226 | trim_quadrants.svg 452x226 viewBox=0 0 216 108 par="
         .to_string(),
-      "x1.svg 476x238 | x1.svg 476x238 viewBox=0 0 216 108 par=".to_string(),
+      "x1.svg 459x230 | x1.svg 459x230 viewBox=0 0 216 108 par=".to_string(),
       format!("x2.svg {ow}x{oh} | {natural}"),
-      "x3.svg 138x69 | x3.svg 138x69 viewBox=108 54 108 54 par=".to_string(),
-      "x4.svg 138x138 | x4.svg 138x138 viewBox=0 0 216 108 par=none".to_string(),
+      "x3.svg 133x67 | x3.svg 133x67 viewBox=108 54 108 54 par=".to_string(),
+      "x4.svg 133x133 | x4.svg 133x133 viewBox=0 0 216 108 par=none".to_string(),
       format!(
         "x5.svg {0}x{1} | x5.svg {0}x{1} viewBox=0 0 216 108 par=",
         ow / 2,
@@ -4917,7 +4957,7 @@ endobj
         ow / 2,
         oh
       ),
-      "grid64.png 138x138".to_string(),
+      "grid64.png 133x133".to_string(),
       format!("x2.svg 1x1 | {natural}"),
       format!("x2.svg 1x1 | {natural}"),
     ]
@@ -4979,11 +5019,11 @@ endobj
       ("108", "54")
     };
     let want: Vec<(String, bool)> = [
-      "x1.svg 276x138 | x1.svg 276x138 viewBox=0 0 216 108 par=".to_string(),
+      "x1.svg 266x133 | x1.svg 266x133 viewBox=0 0 216 108 par=".to_string(),
       format!(
         "trim_quadrants.svg {ow}x{oh} | trim_quadrants.svg {nw}x{nh} viewBox=0 0 216 108 par="
       ),
-      "x2.svg 111x56 | x2.svg 111x56 viewBox=0 0 216 108 par=".to_string(),
+      "x2.svg 107x54 | x2.svg 107x54 viewBox=0 0 216 108 par=".to_string(),
       format!(
         "x3.svg {}x{} | x3.svg {cw}x{ch} viewBox=108 54 108 54 par=",
         ow / 2,
@@ -5098,10 +5138,11 @@ endobj
       invocations.contains("-crop 100x50+100+50 +repage"),
       "{invocations}"
     );
+    // 72 dpi pixels shown at 96.
     for (id, src, w, h) in [
-      ("g1", "x2.png", 100, 50),
-      ("g2", "img.png", 200, 100),
-      ("g3", "x1.png", 200, 100),
+      ("g1", "x2.png", 133, 67),
+      ("g2", "img.png", 267, 133),
+      ("g3", "x1.png", 267, 133),
     ] {
       let at = out.find(&format!(r#"xml:id="{id}""#)).unwrap();
       let element = &out[out[..at].rfind('<').unwrap()..at + out[at..].find('>').unwrap()];
@@ -5209,11 +5250,12 @@ endobj
     for id in ["g1", "g3"] {
       assert_eq!(element(id), svg_size, "{id}: as without page=; {out}");
     }
+    // 200x100 px stating no resolution: 72 dpi, shown at 96.
     let raster = |src: &str| {
       (
         Some(src.to_string()),
-        Some("200".to_string()),
-        Some("100".to_string()),
+        Some("267".to_string()),
+        Some("133".to_string()),
       )
     };
     assert_eq!(element("g4"), raster("img.png"), "{out}");
@@ -5322,49 +5364,40 @@ endobj
 
   /// Characterization matrix for the post-side graphicx algebra.
   ///
-  /// **Pins behaviour, not correctness.** `apply_graphicx_transforms` works in
-  /// device pixels at the effective DPI (100 unless a `<?latexml DPI=?>` PI
-  /// says otherwise) and is a *separate* implementation from the engine's
-  /// `image_graphicx_sizer`; the two disagree, and the disagreements are
-  /// recorded here so the planned unification has to resolve them deliberately.
+  /// `apply_graphicx_transforms` works in device pixels at the effective DPI (96, the CSS inch, unless a
+  /// `<?latexml DPI=?>` PI says otherwise; Perl's 100 until OD #1189). Each row is the box pdfTeX sets x 96/72.27, up to
+  /// Perl's `ceil` at a sizing step and the nearest pixel at the end.
   ///
-  /// Source is 200x100 px throughout, DPI 100. Notes on individual rows:
+  /// Source is 200x100 px at 72 dpi (it states none), so 200.75pt x 100.375pt as pdfTeX sets it. Notes on rows:
   ///
-  /// * `width=100pt` -> 138 px: 100pt = 99.6265bp, x 100/72.27 = 137.85, ceil.
-  ///   Until 2026-08-04 this read 139, because the local parser skipped Perl's
-  ///   pt->bp step and multiplied the raw 100 — so the HTML pixel count and the
-  ///   engine's reserved box disagreed by a pixel on every explicit size.
-  /// * `width=1in` / `width=2cm` are honoured since the same date; the local
-  ///   parser only knew `pt` and `px` and silently dropped anything else. This
-  ///   is unreachable from ordinary LaTeX either way — `graphicx_sty`
-  ///   normalizes to pt first (`width=2cm` arrives as `width=56.9055pt`,
-  ///   verified) — so it is defensive behaviour, pinned to stay honest about
+  /// * `width=100pt` -> 133 px: 100pt = 99.6264bp, x 96/72 = 132.84, ceil. A bp is 1/72 in: Perl's `DPI/72.27`
+  ///   (Util/Image.pm:223) made it 137.85 at DPI 100, 72/72.27 of the box (KNOWN_PERL_ERRORS #1142).
+  /// * `width=1in` -> 96 px, the CSS inch. `width=1in` / `width=2cm` are unreachable from ordinary LaTeX —
+  ///   `graphicx_sty` normalizes to pt first (`width=2cm` arrives as `width=56.9055pt`) — pinned to stay honest about
   ///   what the parser accepts.
-  /// * `angle=90` swaps the box, and now does so via the true rotated bounding
-  ///   box rather than a 90/270 special case, which is also what
-  ///   `convert -rotate` writes for an oblique angle.
-  /// * The `width=137.9979pt` row is issue 498's own witness: 191 px, unmoved
-  ///   by any of the above.
+  /// * `angle=90` swaps the box via the true rotated bounding box, which is also what `convert -rotate` writes for an
+  ///   oblique angle.
+  /// * The `width=137.9979pt` row is issue 498's own witness: 184 px (191 at Perl's 100 DPI and bp-as-pt).
   #[test]
   fn apply_graphicx_transforms_matrix() {
     #[rustfmt::skip]
     let matrix: &[(&str, u32, u32)] = &[
-      ("",                                     200, 100),
-      ("width=100pt",                          138,  69),
-      ("width=100pt,keepaspectratio=true",     138,  69),
-      ("scale=0.5",                            100,  50),
-      ("height=25pt,keepaspectratio=true",      69,  35),
-      ("width=100pt,height=80pt",              138, 111),
-      ("width=1in,keepaspectratio=true",       100,  50), // 1in at DPI 100
-      ("width=2cm",                             79,  40), // 2cm = 0.787in
-      ("angle=90",                             100, 200),
-      ("width=137.9979pt,keepaspectratio=true", 191,  96), // issue 498 witness
+      ("",                                     267, 133), // 200.75pt x 96/72.27 = 266.67
+      ("width=100pt",                          133,  67),
+      ("width=100pt,keepaspectratio=true",     133,  67),
+      ("scale=0.5",                            134,  67), // ceil(133.33)
+      ("height=25pt,keepaspectratio=true",      67,  34),
+      ("width=100pt,height=80pt",              133, 107),
+      ("width=1in,keepaspectratio=true",        96,  48), // the CSS inch
+      ("width=2cm",                             76,  38), // 2cm = 0.787in
+      ("angle=90",                             133, 267),
+      ("width=137.9979pt,keepaspectratio=true", 184,  92), // issue 498 witness
     ];
     // Report every divergence at once: when this matrix moves it is normally
     // because a shared rule changed, and the whole delta is the signal.
     let mut deltas = Vec::new();
     for (opts, want_w, want_h) in matrix {
-      let got = Graphics::apply_graphicx_transforms(200, 100, opts, 100);
+      let got = Graphics::apply_graphicx_transforms(200, 100, opts, 96);
       if got != (*want_w, *want_h) {
         deltas.push(format!(
           "  [{opts}] pinned ({want_w}, {want_h})  got {got:?}"
@@ -5377,6 +5410,199 @@ endobj
       deltas.len(),
       matrix.len(),
       deltas.join("\n")
+    );
+  }
+
+  /// One inch is 96 px whatever the source (OD #1189): a densityless PNG's 72 px (72 dpi, as pdfTeX sizes it), a 300 dpi
+  /// PNG's 300 px, an SVG's `1in`, and a PNG sized `width=72.27pt`; a `<?latexml DPI="100"?>` makes it 100. Red
+  /// (D4UNITS0, DPI 100 and a raster's natural size its pixel count): 72, 300, 96, 100.
+  #[test]
+  fn one_inch_is_96_px_whatever_the_source() {
+    use crate::{
+      document::{PostDocument, PostDocumentOptions},
+      graphics_cache::CachePolicy,
+    };
+    let tmp = TempDir::new("graphics_one_inch");
+    // A PNG head: IHDR, then a pHYs chunk when `per_metre` is given (CRCs are not read).
+    let png = |name: &str, w: u32, h: u32, per_metre: Option<u32>| {
+      let mut v = vec![0x89, b'P', b'N', b'G', 0x0d, 0x0a, 0x1a, 0x0a];
+      v.extend_from_slice(&13u32.to_be_bytes());
+      v.extend_from_slice(b"IHDR");
+      v.extend_from_slice(&w.to_be_bytes());
+      v.extend_from_slice(&h.to_be_bytes());
+      v.extend_from_slice(&[8, 2, 0, 0, 0, 0, 0, 0, 0]);
+      if let Some(m) = per_metre {
+        v.extend_from_slice(&9u32.to_be_bytes());
+        v.extend_from_slice(b"pHYs");
+        v.extend_from_slice(&m.to_be_bytes());
+        v.extend_from_slice(&m.to_be_bytes());
+        v.extend_from_slice(&[1, 0, 0, 0, 0]);
+      }
+      v.extend_from_slice(&[0u8; 16]);
+      let path = tmp.join(name);
+      std::fs::write(&path, v).unwrap();
+      path.display().to_string()
+    };
+    let p72 = png("p72.png", 72, 36, None);
+    let p300 = png("p300.png", 300, 150, Some(11811));
+    let wide = png("wide.png", 200, 100, None);
+    let svg = tmp.join("inch.svg");
+    std::fs::write(
+      &svg,
+      r#"<svg xmlns="http://www.w3.org/2000/svg" width="1in" height="0.5in"><rect/></svg>"#,
+    )
+    .unwrap();
+    let dest = tmp.join("out").join("out.html");
+    std::fs::create_dir_all(dest.parent().unwrap()).unwrap();
+    let sizes = |pi: &str| {
+      let xml = format!(
+        r#"<?xml version="1.0"?>{pi}
+<document xmlns="http://dlmf.nist.gov/LaTeXML" xml:id="d">
+  <graphics graphic="p72" candidates="{p72}" xml:id="g1"/>
+  <graphics graphic="p300" candidates="{p300}" xml:id="g2"/>
+  <graphics graphic="inch" candidates="{}" xml:id="g3"/>
+  <graphics graphic="wide" candidates="{wide}" options="width=72.27pt,keepaspectratio=true" xml:id="g4"/>
+</document>"#,
+        svg.display()
+      );
+      let doc_opts = PostDocumentOptions {
+        destination: Some(dest.display().to_string()),
+        source_directory: Some(tmp.path().display().to_string()),
+        ..Default::default()
+      };
+      let doc = PostDocument::new_from_string(&xml, doc_opts).unwrap();
+      let mut graphics = Graphics::new(None, true).with_cache_policy(CachePolicy::Bypass);
+      let nodes = graphics.to_process(&doc);
+      let doc = graphics.process(doc, nodes).unwrap().remove(0);
+      doc
+        .findnodes("//ltx:graphics")
+        .iter()
+        .map(|n| {
+          format!(
+            "{}x{}",
+            n.get_attribute("imagewidth").unwrap_or_default(),
+            n.get_attribute("imageheight").unwrap_or_default()
+          )
+        })
+        .collect::<Vec<_>>()
+    };
+    assert_eq!(sizes(""), ["96x48", "96x48", "96x48", "96x48"]);
+    assert_eq!(sizes(r#"<?latexml DPI="100"?>"#), [
+      "100x50", "100x50", "100x50", "100x50"
+    ]);
+  }
+
+  /// A source is drawn or a raster by its content, not its name (D4UNITS review B1): a PDF or an EPS saved as `.pstex`
+  /// (cond-mat0603250's xfig `loop.pstex`, 446x202 bp) is rendered at the density and its pixels read at it, so its hint
+  /// is its box at 96 px/in (a 200x100 bp PDF at `scale=0.5` is 133 px, as pdflatex's 100.375pt box); a big one has its
+  /// density capped as a `.pdf` has (`raster_density_for_source`: 2000 bp is 73 dpi); a 300 dpi PNG under an unknown
+  /// name keeps its own density. The stub `convert` copies `<source>.render`, the pixels a real one writes at 120 dpi.
+  /// Red (b8358aa0b28): ["222x112", "991x449", "2704x1352", "192x96"] (the big one at `-density 120`).
+  #[test]
+  fn a_drawn_source_is_read_at_its_render_density_whatever_its_name() {
+    use std::os::unix::fs::PermissionsExt;
+
+    use crate::{
+      document::{PostDocument, PostDocumentOptions},
+      graphics_cache::CachePolicy,
+    };
+    let tmp = TempDir::new("graphics_drawn_by_content");
+    // A PNG head: IHDR, then a pHYs chunk when `per_metre` is given (CRCs are not read).
+    let png = |w: u32, h: u32, per_metre: Option<u32>| {
+      let mut v = vec![0x89, b'P', b'N', b'G', 0x0d, 0x0a, 0x1a, 0x0a];
+      v.extend_from_slice(&13u32.to_be_bytes());
+      v.extend_from_slice(b"IHDR");
+      v.extend_from_slice(&w.to_be_bytes());
+      v.extend_from_slice(&h.to_be_bytes());
+      v.extend_from_slice(&[8, 2, 0, 0, 0, 0, 0, 0, 0]);
+      if let Some(m) = per_metre {
+        v.extend_from_slice(&9u32.to_be_bytes());
+        v.extend_from_slice(b"pHYs");
+        v.extend_from_slice(&m.to_be_bytes());
+        v.extend_from_slice(&m.to_be_bytes());
+        v.extend_from_slice(&[1, 0, 0, 0, 0]);
+      }
+      v.extend_from_slice(&[0u8; 16]);
+      v
+    };
+    let write = |name: &str, bytes: &[u8]| {
+      let path = tmp.join(name);
+      std::fs::write(&path, bytes).unwrap();
+      path.display().to_string()
+    };
+    let figx = write("figx.pstex", b"%PDF-1.4\n<< /MediaBox [0 0 200 100] >>\n");
+    write("figx.pstex.render", &png(333, 167, None));
+    let eps = b"%!PS-Adobe-2.0 EPSF-2.0\n%%BoundingBox: 0 0 446 202\n%%EndComments\n";
+    let lp = write("loop.pstex", eps);
+    write("loop.pstex.render", &png(743, 337, None));
+    let big = write("big.pstex", b"%PDF-1.4\n<< /MediaBox [0 0 2000 1000] >>\n");
+    write("big.pstex.render", &png(2028, 1014, None));
+    let scan = write("scan.dat", &png(600, 300, Some(11811)));
+    write("scan.dat.render", &png(600, 300, Some(11811)));
+    let fake_convert = tmp.join("convert");
+    std::fs::write(
+      &fake_convert,
+      "#!/bin/sh\nprintf '%s\\n' \"$*\" >> \"$(dirname \"$0\")/convert.log\"\n\
+       for a in \"$@\"; do s=\"$d\"; d=\"$a\"; done\ncp \"$s.render\" \"$d\"\n",
+    )
+    .unwrap();
+    let mut perms = std::fs::metadata(&fake_convert).unwrap().permissions();
+    perms.set_mode(0o755);
+    std::fs::set_permissions(&fake_convert, perms).unwrap();
+    let mut env = EnvGuard::acquire();
+    let old_path = std::env::var("PATH").unwrap_or_default();
+    env.set("PATH", &format!("{}:{}", tmp.path().display(), old_path));
+    let dest = tmp.join("out").join("out.html");
+    std::fs::create_dir_all(dest.parent().unwrap()).unwrap();
+    let xml = format!(
+      r#"<?xml version="1.0"?>
+<document xmlns="http://dlmf.nist.gov/LaTeXML" xml:id="d">
+  <graphics graphic="figx.pstex" candidates="{figx}" options="scale=0.5" xml:id="g1"/>
+  <graphics graphic="loop.pstex" candidates="{lp}" xml:id="g2"/>
+  <graphics graphic="big.pstex" candidates="{big}" xml:id="g3"/>
+  <graphics graphic="scan.dat" candidates="{scan}" xml:id="g4"/>
+</document>"#
+    );
+    let doc_opts = PostDocumentOptions {
+      destination: Some(dest.display().to_string()),
+      source_directory: Some(tmp.path().display().to_string()),
+      ..Default::default()
+    };
+    let doc = PostDocument::new_from_string(&xml, doc_opts).unwrap();
+    let mut graphics = Graphics::new(None, true).with_cache_policy(CachePolicy::Bypass);
+    let nodes = graphics.to_process(&doc);
+    let doc = graphics.process(doc, nodes).unwrap().remove(0);
+    let sizes: Vec<String> = doc
+      .findnodes("//ltx:graphics")
+      .iter()
+      .map(|n| {
+        format!(
+          "{}x{}",
+          n.get_attribute("imagewidth").unwrap_or_default(),
+          n.get_attribute("imageheight").unwrap_or_default()
+        )
+      })
+      .collect();
+    // 333 px at 120 dpi shown at 96, halved: ceil(133.2); 743x337 at 120 is 594x270 (the box: 595x269); 2028 px at
+    // 73 dpi is 2667x1333 (the box: 2000 bp, 2667x1333); 600 px at 300 dpi is 192.
+    assert_eq!(sizes, ["134x67", "594x270", "2667x1333", "192x96"]);
+    let log = std::fs::read_to_string(tmp.join("convert.log")).unwrap_or_default();
+    let density_of = |name: &str| {
+      let line = log.lines().find(|l| l.contains(name)).unwrap_or_default();
+      line
+        .split("-density ")
+        .nth(1)
+        .and_then(|r| r.split(' ').next())
+        .map(str::to_string)
+    };
+    assert_eq!(
+      ["figx", "loop", "big"].map(density_of),
+      [
+        Some("120".to_string()),
+        Some("120".to_string()),
+        Some("73".to_string())
+      ],
+      "{log}"
     );
   }
 

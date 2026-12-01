@@ -339,10 +339,17 @@ fn batchparanoidin_confined_reads_keep_the_roots() {
     assert!(html.contains(kept), "{kept} lost:\n{log}");
   }
   assert!(!outputs(&dest_dir).contains("LEAK-"), "{log}");
-  // example-image-a.pdf, found by kpathsea and rendered by post from its `../../usr/share/…` candidate
+  // example-image-a.pdf (pdftex.def's first extension, as pdflatex picks it), found by kpathsea and rendered by post
+  // from its `../../usr/share/…` candidate into the destination
+  let rendered = regex::Regex::new(r#"<(?:img src|object type="image/svg\+xml" data)="([^"]+)""#)
+    .unwrap()
+    .captures_iter(&html)
+    .map(|c| c[1].to_string())
+    .find(|src| !src.starts_with("data:"));
   assert!(
-    html.contains("<img src=\"x1.png\"") && dest_dir.join("x1.png").is_file(),
-    "{log}"
+    rendered
+      .is_some_and(|src| src.starts_with("example-image-a.") && dest_dir.join(&src).is_file()),
+    "{log}\n{html}"
   );
   assert_eq!(
     refused(&log, "Error"),

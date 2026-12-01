@@ -81,7 +81,8 @@ impl LaTeXImages {
       dvi_method,
       magnification: 1.33333,
       max_width: 800,
-      dpi: 100,
+      // The CSS inch (OXIDIZED_DESIGN_DIVERGENCES #1189; Perl LaTeXImages.pm:50 `DPI || 100`).
+      dpi: 96,
       background: "#FFFFFF".to_string(),
       padding: 2,
       clipping_fudge: 3,

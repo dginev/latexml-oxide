@@ -1,0 +1,37 @@
+% mechanism: a graphic named without an extension that the search directories do not hold is found in the TeX tree
+%   (kpathsea) with each of `\Gin@extensions` appended in turn, the first found the file (graphics.sty:206-209
+%   `\@for\Gin@temp:=\Gin@extensions` over `\Gin@getbase`'s `\IfFileExists`; pdftex.def:597-600 lists `.pdf` before
+%   `.png`). Ours asked kpsewhich for `.png` then `.pdf`, as Perl does (Util/Image.pm:49-53), so mwe's `example-image`
+%   was its `.png`, sized since OXIDIZED_DESIGN_DIVERGENCES #1188 at 401.5pt where pdflatex sets the `.pdf`, 321.2pt.
+%   A declared order (`\DeclareGraphicsExtensions{.png,.pdf}`) is TeX's too; a name with its extension and a local
+%   pair (foo.pdf beside foo.png) are unchanged.
+% witness: FIGURE_MODEL.md batch UNITS, round 0 report section 7 item 1 (main session: pdflatex 321.19922pt, base
+%   289.08pt, head 401.5pt for `\includegraphics{example-image}`)
+% oracle:  pdflatex (TL 2025), 0 `!` lines, on a copy whose `foo.pdf` is a real 200bp x 100bp page: "A 321.19922pt
+%   240.8994pt." "B 321.19922pt 240.8994pt." "C 200.7495pt 200.7495pt." "D 401.49901pt 301.12425pt." "F 401.49901pt
+%   301.12425pt." "H 321.19922pt 240.8994pt." "I 160.59961pt 120.44969pt." "J 200.7495pt 100.37474pt." "L 321.19922pt
+%   240.8994pt." "M 100.0pt 74.99802pt."
+% engines: perl: not run (its sizer needs ImageMagick, absent on this host); rust D4UNITS (4dda3004add): "A 401.5pt
+%   301.125pt." "B 401.5pt 301.125pt." "C 250.9375pt 250.9375pt." "D 401.5pt 301.125pt." "F 401.5pt 301.125pt." "H
+%   401.5pt 301.125pt." "I 200.75pt 150.5625pt." "J 200.75pt 100.375pt." "L 401.5pt 301.125pt." "M 100.0pt 75.0pt."
+%   (D4UNITS0, before #1188, sized the same `.png`s at 100 dpi: "A 289.08pt 216.81pt.")
+% expect:  0 errors, 0 warnings; "A 321.2pt 240.9pt." "B 321.2pt 240.9pt." "C 200.75pt 200.75pt." "D 401.5pt
+%   301.125pt." "F 401.5pt 301.125pt." "H 321.2pt 240.9pt." "I 160.6pt 120.45pt." "J 200.75pt 100.375pt." "L 321.2pt
+%   240.9pt." "M 100.0pt 75.0pt." (M's height is the box's ratio, 74.998pt in graphicx's own arithmetic)
+% files:   foo.png (raster_300dpi_600x300.png, 144.54pt), foo.pdf (eps_as_pdf_one.pdf, 200bp x 100bp); mwe's
+%   example-image{,-a,-1x1}.{pdf,png} from the TeX tree
+% status:  RED (D4UNITS 4dda3004add) -> GREEN (D4UNITS round 1, OXIDIZED_DESIGN_DIVERGENCES #1188)
+\documentclass{article}
+\usepackage{graphicx}
+\begin{document}
+\sbox0{\includegraphics{example-image}}A \the\wd0\ \the\ht0.
+\sbox0{\includegraphics{example-image-a}}B \the\wd0\ \the\ht0.
+\sbox0{\includegraphics{example-image-1x1}}C \the\wd0\ \the\ht0.
+\sbox0{\includegraphics{example-image.png}}D \the\wd0\ \the\ht0.
+{\DeclareGraphicsExtensions{.png,.pdf}\sbox0{\includegraphics{example-image}}F \the\wd0\ \the\ht0.}
+{\DeclareGraphicsExtensions{.gif,.pdf}\sbox0{\includegraphics{example-image}}H \the\wd0\ \the\ht0.}
+\sbox0{\includegraphics[scale=0.5]{example-image-a}}I \the\wd0\ \the\ht0.
+\sbox0{\includegraphics{foo}}J \the\wd0\ \the\ht0.
+\sbox0{\includegraphics{mwe/example-image}}L \the\wd0\ \the\ht0.
+\sbox0{\includegraphics[width=100pt]{example-image}}M \the\wd0\ \the\ht0.
+\end{document}

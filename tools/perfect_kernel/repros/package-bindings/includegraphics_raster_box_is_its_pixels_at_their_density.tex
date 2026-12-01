@@ -1,0 +1,40 @@
+% mechanism: a raster graphic's box at digestion (`\wd` of `\sbox0{\includegraphics{…}}`) is its pixels at the density
+%   the file states (a PNG's pHYs, a JPEG's JFIF), else at pdfTeX's `\pdfimageresolution` = 72 dpi, and graphicx's
+%   sizes act on it in pt, as pdfTeX's do. Ours (`image_graphicx_sizer`, util/image.rs) read the pixels at Perl's
+%   `$DPI = 100` (Util/Image.pm:37, :271), ignoring a stated density, and sized `width=`/`height=` in pixels with graphicx's
+%   bp read as pt and rounded up to a pixel (KNOWN_PERL_ERRORS #1142): a densityless 200px PNG was 144.54pt, a 300 dpi
+%   one 433.62pt, `width=100pt` 99.7326pt, a `trim` 44.8074pt. OXIDIZED_DESIGN_DIVERGENCES #1188. The two candidate
+%   rows pin the file pdfTeX picks (pdftex.def:597-600 `\Gin@extensions`: .pdf before .png, .eps only after them).
+% witness: FIGURE_MODEL.md batch UNITS (main session: pdflatex sets a densityless 200x100 PNG at 200.7495pt)
+% oracle:  pdflatex (TL 2025), 0 `!` lines, on a copy whose `fig.pdf` is a real 200bp x 100bp page: "natural 200.7495pt
+%   100.37474pt." "png 300dpi 144.53963pt 72.2698pt." "jpeg 150dpi 144.53963pt 72.2698pt." "width 100.0pt 50.0005pt."
+%   "height 50.00052pt 25.0pt." "scale 100.37474pt 50.18736pt." "inch 72.26999pt 36.1349pt." "angle 100.37474pt
+%   200.7495pt." "trim 100.3745pt 100.37474pt." "pdf beside png 200.7495pt 100.37474pt." "png beside eps 200.7495pt
+%   100.37474pt."
+% engines: perl: not run (its sizer needs ImageMagick, absent on this host); rust D4UNITS0 (origin/main 38017e4af59):
+%   "natural 144.54pt 72.27pt." "png 300dpi 433.62pt 216.81pt." "jpeg 150dpi 216.81pt 108.405pt." "width 99.7326pt
+%   49.8663pt." "height 49.8663pt 25.2945pt." "scale 72.27pt 36.135pt." "inch 72.26999pt 36.135pt." "angle 72.27pt
+%   144.54pt." "trim 44.8074pt 72.27pt." "pdf beside png 200.75pt 100.375pt." "png beside eps 144.54pt 72.27pt."
+% expect:  0 errors, 0 warnings; "natural 200.75pt 100.375pt." "png 300dpi 144.54pt 72.27pt." "jpeg 150dpi 144.54pt
+%   72.27pt." "width 100.0pt 50.0pt." "height 50.0pt 25.0pt." "scale 100.375pt 50.1875pt." "inch 72.26999pt 36.135pt."
+%   "angle 100.375pt 200.75pt." "trim 100.375pt 100.375pt." "pdf beside png 200.75pt 100.375pt." "png beside eps
+%   200.75pt 100.375pt."
+% files:   n.png and pic.png (raster_densityless_200x100.png), d.png and fig.png (raster_300dpi_600x300.png, 11811
+%   px/m), j.jpg (raster_150dpi_300x150.jpg, JFIF 150 dpi), fig.pdf (eps_as_pdf_one.pdf, 200bp x 100bp), pic.eps
+%   (eps_as_pdf_two.eps, 40bp x 20bp)
+% status:  RED (D4UNITS0) -> GREEN (D4UNITS, OXIDIZED_DESIGN_DIVERGENCES #1188)
+\documentclass{article}
+\usepackage{graphicx}
+\begin{document}
+\sbox0{\includegraphics{n.png}}natural \the\wd0\ \the\ht0.
+\sbox0{\includegraphics{d.png}}png 300dpi \the\wd0\ \the\ht0.
+\sbox0{\includegraphics{j.jpg}}jpeg 150dpi \the\wd0\ \the\ht0.
+\sbox0{\includegraphics[width=100pt]{n.png}}width \the\wd0\ \the\ht0.
+\sbox0{\includegraphics[height=25pt]{n.png}}height \the\wd0\ \the\ht0.
+\sbox0{\includegraphics[scale=0.5]{n.png}}scale \the\wd0\ \the\ht0.
+\sbox0{\includegraphics[width=1in]{d.png}}inch \the\wd0\ \the\ht0.
+\sbox0{\includegraphics[angle=90]{n.png}}angle \the\wd0\ \the\ht0.
+\sbox0{\includegraphics[trim=50 0 50 0,clip]{n.png}}trim \the\wd0\ \the\ht0.
+\sbox0{\includegraphics{fig}}pdf beside png \the\wd0\ \the\ht0.
+\sbox0{\includegraphics{pic}}png beside eps \the\wd0\ \the\ht0.
+\end{document}

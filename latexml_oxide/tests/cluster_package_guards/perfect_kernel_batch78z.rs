@@ -1,7 +1,7 @@
 //! Red/green guards for batch 78z (user ruling 2026-10-22 "fix to TeX's bp"): an EPS/PS graphic's box at digestion is
 //! its `%%BoundingBox` in bp, as latex and pdflatex read it, not pixels at `DPI` 100 (Perl Util/Image.pm:271); the
-//! first readable candidate sizes the box whatever its type; a raster keeps Perl's DPI rule (OXIDIZED_DESIGN_DIVERGENCES
-//! #886, #337). Side item B (review rev78y2): ar5iv.sty's `classcaptionfonts` option, and float.sty's `\restylefloat`
+//! first readable candidate sizes the box whatever its type (OXIDIZED_DESIGN_DIVERGENCES #886); a raster is its pixels
+//! at their density, else 72 dpi, since D4UNITS (#1188). Side item B (review rev78y2): ar5iv.sty's `classcaptionfonts` option, and float.sty's `\restylefloat`
 //! beside IEEEtran's caption format. Each guard converts its pdflatex-checked repro under `tools/perfect_kernel/repros/`
 //! and asserts the elements whole, after 0 errors and 0 warnings.
 use latexml::util::test::{
@@ -27,7 +27,8 @@ macro_rules! repro {
 /// `.pdf`'s box, as pdflatex reads `fig.pdf`; `\psfig` alike. latex + dvips: "natural 40.15pt 20.075pt." "scale
 /// 22.68483pt 11.3424pt." "width 100.0pt 50.00186pt." "height 144.5733pt 72.26999pt." "viewport 20.075pt 10.03749pt."
 /// "angle 20.075pt 40.15pt." "hires 200.75pt 100.375pt."; pdflatex 7sp under them and "pdf beside ps 200.7495pt
-/// 100.37474pt." The PNG control (200 x 100 px) keeps Perl's 100 DPI (OD #337; pdflatex 200.7495pt at 72 DPI). Red
+/// 100.37474pt." The PNG control (200 x 100 px, no density) is 200bp, as pdflatex's 72 dpi sets it (OD #1188; Perl's
+/// 100 DPI made it 144.54pt until D4UNITS). Red
 /// (int67a): "natural 28.908pt 14.454pt." … "pdf beside ps 28.908pt 14.454pt." "hires 143.8173pt 71.5473pt.". Witness
 /// 1106.2745. Repro package-bindings/includegraphics_eps_box_is_its_bounding_box.
 #[test]
@@ -62,7 +63,7 @@ fn includegraphics_eps_box_is_its_bounding_box() {
     &["xml:id=\"p1.1\""],
     "<p xml:id=\"p1.1\">natural 40.15pt 20.075pt.\nscale 22.68475pt 11.34238pt.\nwidth 100.0pt 50.0pt.\n\
      height 144.53998pt 72.26999pt.\nviewport 20.075pt 10.03749pt.\nangle 20.075pt 40.15pt.\nhires 200.75pt 100.375pt.\n\
-     pdf beside ps 200.75pt 100.375pt.\npng 144.54pt 72.27pt.\npng scale 72.27pt 36.135pt.\npsfig 100.0pt 50.0pt.</p>",
+     pdf beside ps 200.75pt 100.375pt.\npng 200.75pt 100.375pt.\npng scale 100.375pt 50.1875pt.\npsfig 100.0pt 50.0pt.</p>",
   );
 }
 
