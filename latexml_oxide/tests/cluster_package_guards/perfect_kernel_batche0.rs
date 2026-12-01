@@ -3405,7 +3405,9 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   ("latexml_engine/src/latex_constructs/sect08.rs", 68),
   ("latexml_engine/src/latex_constructs/sect09.rs", 1),
   ("latexml_engine/src/latex_constructs/sect10.rs", 3),
-  ("latexml_engine/src/latex_constructs/sect11.rs", 28),
+  // (JOVCITEBCA r2, 28 -> 29: `label_macros_from_refused_cite`'s head test, `has_meaning`; a definedness test reads the
+  // meaning, as TeX does, tex.web §370)
+  ("latexml_engine/src/latex_constructs/sect11.rs", 29),
   ("latexml_engine/src/latex_constructs/sect12.rs", 4),
   ("latexml_engine/src/latex_constructs/sect13.rs", 33),
   // (QAB4c +1: `title_mark` builds the reading's `\@title` mark, `\def\@title{\lx@title@page@title…}`, as `author_marks`

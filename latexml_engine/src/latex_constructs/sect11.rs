@@ -785,7 +785,9 @@ pub(crate) fn load() -> Result<()> {
         let_i(&T_CS!("\\protect"), &T_CS!("\\noexpand"), None);
         let written = do_expand_partially(Revert!(tag));
         egroup()?;
-        let mut printed_by_cite = vec![T_CS!("\\begingroup"), T_CS!("\\def"), T_CS!("\\the@bibitem"), T_BEGIN!()];
+        let mut printed_by_cite = vec![T_CS!("\\begingroup")];
+        printed_by_cite.extend(cited_label_macros(&key));
+        printed_by_cite.extend([T_CS!("\\def"), T_CS!("\\the@bibitem"), T_BEGIN!()]);
         printed_by_cite.extend(written?.unlist());
         printed_by_cite.push(T_END!());
         let mut cite_forms = false;
@@ -1177,7 +1179,15 @@ pub(crate) fn load() -> Result<()> {
   // style, and the lock (OXIDIZED_DESIGN_DIVERGENCES #88) refuses it, so the `*` was the key and the braced key text
   // (astro-ph0001290, astro-ph0008362, astro-ph0005563). Guard `perfect_kernel_batchclustfix::starred_cite_under_the_lock`.
   DefMacro!("\\cite OptionalMatch:* [] Semiverbatim", sub[(_star, post_opt, keys)] {
-    let labels = label_macros_from_refused_cite();
+    let label_macros = label_macros_from_refused_cite();
+    let mut labels = Vec::new();
+    for label_macro in &label_macros {
+      if !is_defined_token(&label_macro.name) {
+        labels.push(T_CS!("\\global"));
+      }
+      labels.extend_from_slice(&label_macro.tokens);
+    }
+    note_cite_label_macros(&keys.to_string(), &label_macros);
     // let style = state::lookup_tokens("CITE_STYLE").unwrap_or(NO_TOKENS);
     let open = lookup_tokens("CITE_OPEN");
     let open = open.unwrap_or(NO_TOKENS);
@@ -2536,11 +2546,53 @@ fn carries_nothing(item: &Digested) -> bool {
 /// writes to the .aux (latex.ltx:17746-17749 `\bibcite`) for a `\cite` to print.
 fn cite_list(key: &str) -> String { s!("b@{key}") }
 
+/// Keeps the label macros the first kernel `\cite` of each of `keys` ran, for an entry after it: TeX's `\cite` expands
+/// `\b@key` in its own context (OXIDIZED_DESIGN_DIVERGENCES #88; SolarPhysics.cls:2048-2101 `\klu@cite`).
+fn note_cite_label_macros(keys: &str, label_macros: &[LabelMacro]) {
+  if label_macros.is_empty() {
+    return;
+  }
+  for key in clean_bib_key(keys).split(',').filter(|key| !key.is_empty()) {
+    let slot = s!("lx@cite@label@macros@{key}");
+    if lookup_value(&slot).is_none() {
+      let tokens: Vec<Token> = label_macros
+        .iter()
+        .flat_map(|m| m.tokens.iter().copied())
+        .collect();
+      assign_value(
+        &slot,
+        Stored::Tokens(Tokens::new(tokens)),
+        Some(Scope::Global),
+      );
+    }
+  }
+}
+
+/// The label macros `note_cite_label_macros` kept for `key`, when a citation has already printed it; run (locally) in the
+/// group the entry's reference forms are digested in.
+fn cited_label_macros(key: &str) -> Vec<Token> {
+  if !deferred_list_is_printed(&cite_list(key)) {
+    return Vec::new();
+  }
+  match lookup_value(&s!("lx@cite@label@macros@{key}")) {
+    Some(Stored::Tokens(tokens)) => tokens.unlist(),
+    _ => Vec::new(),
+  }
+}
+
+/// One definition a refused `\cite` begins with (`label_macros_from_refused_cite`): its name, and its tokens as the
+/// refused body has them (no `\global` added).
+struct LabelMacro {
+  name:   Token,
+  tokens: Vec<Token>,
+}
+
 /// The definitions a refused `\cite` begins with, run at every kernel `\cite` as TeX's would, `\global` for names still
 /// undefined (OXIDIZED_DESIGN_DIVERGENCES #88). Witnesses 0812.2799, 0812.4839, astro-ph0001290, astro-ph0008362,
 /// cond-mat0011295, 1312.2098, 1703.08365, 1806.05694, 1312.4435, 0705.1246, 1511.09009; guards in
-/// `perfect_kernel_batch{next397,regfixa,regfixf}`.
-fn label_macros_from_refused_cite() -> Vec<Token> {
+/// `perfect_kernel_batch{next397,regfixa,regfixf,jovcitebca}`. A definition whose body's first command has no meaning
+/// is not run (jovcite.sty:1259-1260 `\BCA`, tex.web §370; 2202.08103, 1609.04757).
+fn label_macros_from_refused_cite() -> Vec<LabelMacro> {
   let Some(body) = refused_body(&T_CS!("\\lx@dropped@cite")) else {
     return Vec::new();
   };
@@ -2566,19 +2618,54 @@ fn label_macros_from_refused_cite() -> Vec<Token> {
     _ => body,
   };
   let body = expand_call(&body).unwrap_or(body);
-  let mut tokens = Vec::new();
+  // every leading definition of the run (name, start, body open, end): TeX makes them all before `\@internalcite`
+  // calls a label macro
+  let mut definitions: Vec<(Token, usize, usize, usize)> = Vec::new();
   let mut i = 0;
-  while let Some((name, end)) = definition_at(&body, i) {
-    if !is_defined_token(&name) {
-      tokens.push(T_CS!("\\global"));
-    }
-    tokens.extend_from_slice(&body[i..end]);
+  while let Some((name, open, end)) = definition_at(&body, i) {
+    definitions.push((name, i, open, end));
     i = end;
     while body.get(i).is_some_and(|t| t.defined_as(&T_SPACE!())) {
       i += 1;
     }
   }
-  tokens
+  // A definition runs unless its head (the first token TeX executes: past the body's braces and the space- or
+  // `\relax`-meaning no-ops, `\protect`, that no running definition redefines) is a name with no meaning (TeX's
+  // "Undefined control sequence", tex.web §370; an error stub stands for none) that no running definition gives one. A
+  // skipped definition defines nothing, so skip until none more is skipped (a skipped one never comes back: its head
+  // stays undefined).
+  let mut running = vec![true; definitions.len()];
+  loop {
+    let run_defines = |t: &Token| {
+      definitions
+        .iter()
+        .zip(&running)
+        .any(|((name, ..), runs)| *runs && name == t)
+    };
+    let next: Vec<bool> = definitions
+      .iter()
+      .map(|(_, _, open, end)| {
+        let head = body[*open..*end].iter().find(|t| {
+          t.group_step() == 0
+            && !((t.defined_as(&T_SPACE!()) || t.defined_as(&T_CS!("\\relax"))) && !run_defines(t))
+        });
+        !head.is_some_and(|head| (!has_meaning(head) || is_error_stub(head)) && !run_defines(head))
+      })
+      .collect();
+    if next == running {
+      break;
+    }
+    running = next;
+  }
+  definitions
+    .into_iter()
+    .zip(running)
+    .filter(|(_, runs)| *runs)
+    .map(|((name, start, _, end), _)| LabelMacro {
+      name,
+      tokens: body[start..end].to_vec(),
+    })
+    .collect()
 }
 
 /// The body of the macro `cs`, when it is one with a token body and no parameters (a parameter has no argument here).
@@ -2661,8 +2748,8 @@ fn expand_call(body: &[Token]) -> Option<Vec<Token>> {
 }
 
 /// The definition `\def\cs<parameter text>{<body>}` at `items[i]` (with `\edef`, `\gdef`, `\xdef`, after `\long` or
-/// `\global`): its name and the index past its body.
-fn definition_at(items: &[Token], mut i: usize) -> Option<(Token, usize)> {
+/// `\global`): its name, the index of its body's opening brace and the index past its body.
+fn definition_at(items: &[Token], mut i: usize) -> Option<(Token, usize, usize)> {
   while items
     .get(i)
     .is_some_and(|t| t.defined_as(&T_CS!("\\long")) || t.defined_as(&T_CS!("\\global")))
@@ -2679,7 +2766,7 @@ fn definition_at(items: &[Token], mut i: usize) -> Option<(Token, usize)> {
   }
   let name = *items.get(i + 1)?;
   let open = (i + 2..items.len()).find(|&at| items[at].group_step() == 1)?;
-  Some((name, group_end(items, open)?))
+  Some((name, open, group_end(items, open)?))
 }
 
 /// A citation prints its keys' labels (latex.ltx:17761-17771 `\@citex` reads each `\b@key`): the forms of each entry's

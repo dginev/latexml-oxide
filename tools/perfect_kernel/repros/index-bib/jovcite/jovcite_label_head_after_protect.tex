@@ -1,0 +1,19 @@
+% mechanism: as jovcite_label_head_after_space, `\protect` (`\relax` when typesetting) before `\BCA`: TeX runs the no-op,
+%   then `\BCA`, so the definition is not run
+% oracle:  pdflatex (two runs, jovcite.sty beside): 0 errors, "See (Smith, 2000)."
+% engines: rust MAINJB (main 94193c293a0) 1 error `undefined:\BCA`; 4f268b80f07 0 errors, "SmithSmith2000"; Perl not run
+% expect:  0 errors, 0 warnings; refnum "SmithSmith2000"
+% status:  RED (MAINJB) -> GREEN; guard perfect_kernel_batchjovcitebca::label_macro_head_is_the_first_command_run
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{jovcite}
+\makeatletter
+\def\cite{\def\citeauthoryear##1##2##3{\protect\BCA{##1}{##2}}\def\@BBOP{\BBOP}\def\@BBCP{\BBCP}\@ifnextchar<{\@cite}{\@cite<>}}
+\makeatother
+\begin{document}
+See \cite{k}.
+\begin{thebibliography}{}
+\bibitem[\protect\citeauthoryear{Smith}{Smith}{{\protect\APACyear{2000}}}]{k}
+Smith, A. (2000). A paper.
+\end{thebibliography}
+\end{document}

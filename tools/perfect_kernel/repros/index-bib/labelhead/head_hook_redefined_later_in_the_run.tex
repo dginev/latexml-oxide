@@ -1,0 +1,20 @@
+% witness: review of JOVCITEBCA rounds 3-4 (REV_JOVCITEBCA B1): a `\relax`-meaning hook that a LATER definition of the
+%          same refused `\cite` redefines is not a no-op either: TeX makes every leading definition before
+%          `\@internalcite` calls the label macro
+% oracle:  pdflatex (two runs, lhhooklater.sty beside): 0 errors, "See [2000]. … Also [1999]."
+% engines: rust MAINJB (main 94193c293a0) 0 errors, refnums "2000" / "1999"; rust 74636074146 (round 4) 0 errors,
+%          refnums "LongShort2000" / "1999" (only an earlier definition counted as the run's)
+% expect:  0 errors, 0 warnings; refnums "2000", "1999"
+% status:  RED (74636074146) -> GREEN (JOVCITEBCA r5); guard perfect_kernel_batchjovcitebca::label_macro_led_by_relax_or_protect_runs
+% preload: ar5iv.sty
+\documentclass{article}
+\makeatletter\let\@@cite@kernel\cite\makeatother
+\usepackage{lhhooklater}
+\begin{document}
+See \cite{a}.
+\begin{thebibliography}{9}
+\bibitem[\protect\citeauthoryear{Long}{Short}{2000}]{a} A.
+\bibitem[\protect\citeauthoryear{Other}{Oth}{1999}]{b} B.
+\end{thebibliography}
+Also \cite{b}.
+\end{document}

@@ -1,0 +1,19 @@
+% mechanism: as jovcite_label_cited_before, with `\BCA` used once in the text before the citation: that use is TeX's one
+%   "Undefined control sequence"; the error stub it leaves is no meaning TeX has, so the label definition is not run
+% oracle:  pdflatex (two runs, jovcite.sty beside): 1 error (`\BCA` at "Early"), "Early xy. See (Smith, 2000)."
+% engines: rust MAINJB (main 94193c293a0) and 4f268b80f07 1 error, refnum "\BCA SmithSmith" (the year lost); Perl not run
+% expect:  1 error (the use in the text), 0 warnings; refnum "SmithSmith2000"
+% status:  RED (4f268b80f07) -> GREEN (JOVCITEBCA r2); guard perfect_kernel_batchjovcitebca::label_macro_head_used_before_is_not_run
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{jovcite}
+\makeatletter
+\def\cite{\def\citeauthoryear##1##2##3{\BCA{##1}{##2}}\def\@BBOP{\BBOP}\def\@BBCP{\BBCP}\@ifnextchar<{\@cite}{\@cite<>}}
+\makeatother
+\begin{document}
+Early \BCA{x}{y}. See \cite{k}.
+\begin{thebibliography}{}
+\bibitem[\protect\citeauthoryear{Smith}{Smith}{{\protect\APACyear{2000}}}]{k}
+Smith, A. (2000). A paper.
+\end{thebibliography}
+\end{document}

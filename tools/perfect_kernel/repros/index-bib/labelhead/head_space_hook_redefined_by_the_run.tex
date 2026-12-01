@@ -1,0 +1,22 @@
+% witness: Gemini's check of JOVCITEBCA round 3 (GEMINI.md JOVCITEBCA.2 Q3; REV_JOVCITEBCA): the space sibling of
+%          R2-B1 -- a space-meaning hook (`\@sptoken`) that an earlier definition of the same refused `\cite` redefines
+%          is not a no-op when the label macro runs
+% oracle:  pdflatex (two runs, lhsphookrun.sty beside): 0 errors, "See [2000]. … Also [1999]." (`\hook` takes `\BCAX`
+%          and the year, and prints the year)
+% engines: rust MAINJB (main 94193c293a0) 0 errors, refnums "2000" / "1999"; rust a136f15a89b (round 2) 0 errors,
+%          refnum "LongShort2000" for the first entry (the hook skipped as a space, `\BCAX` read as the head, the
+%          definition dropped); 839ed4832fd skips a space-meaning token the same way
+% expect:  0 errors, 0 warnings; refnums "2000", "1999"
+% status:  RED (a136f15a89b) -> GREEN (JOVCITEBCA r4); guard perfect_kernel_batchjovcitebca::label_macro_led_by_relax_or_protect_runs
+% preload: ar5iv.sty
+\documentclass{article}
+\makeatletter\let\@@cite@kernel\cite\makeatother
+\usepackage{lhsphookrun}
+\begin{document}
+See \cite{a}.
+\begin{thebibliography}{9}
+\bibitem[\protect\citeauthoryear{Long}{Short}{2000}]{a} A.
+\bibitem[\protect\citeauthoryear{Other}{Oth}{1999}]{b} B.
+\end{thebibliography}
+Also \cite{b}.
+\end{document}

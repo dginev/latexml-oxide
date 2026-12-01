@@ -1,0 +1,20 @@
+% witness: review of JOVCITEBCA round 2 (REV_JOVCITEBCA R2-B1): a `\relax`-meaning hook that an earlier definition of
+%          the same refused `\cite` redefines is not a no-op when the label macro runs
+% oracle:  pdflatex (two runs, lhhookrun.sty beside): 0 errors, "See [2000]. … Also [1999]." (`\hook` takes `\BCAX` and
+%          the year, and prints the year)
+% engines: rust MAINJB (main 94193c293a0) 0 errors, "2000" / "1999"; rust a136f15a89b (round 2) 0 errors,
+%          "LongShort2000" / "1999" (the hook skipped as a no-op, `\BCAX` read as the head, the definition dropped)
+% expect:  0 errors, 0 warnings; refnums "2000", "1999"
+% status:  RED (a136f15a89b) -> GREEN (JOVCITEBCA r3); guard perfect_kernel_batchjovcitebca::label_macro_led_by_relax_or_protect_runs
+% preload: ar5iv.sty
+\documentclass{article}
+\makeatletter\let\@@cite@kernel\cite\makeatother
+\usepackage{lhhookrun}
+\begin{document}
+See \cite{a}.
+\begin{thebibliography}{9}
+\bibitem[\protect\citeauthoryear{Long}{Short}{2000}]{a} A.
+\bibitem[\protect\citeauthoryear{Other}{Oth}{1999}]{b} B.
+\end{thebibliography}
+Also \cite{b}.
+\end{document}

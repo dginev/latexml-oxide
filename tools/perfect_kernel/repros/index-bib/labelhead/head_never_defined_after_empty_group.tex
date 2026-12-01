@@ -1,0 +1,22 @@
+% mechanism: the label macro opens with an empty group `{}`, then a macro the package never defines: TeX errs at each
+%   citation; the head scan walks past the group's braces to `\BCAX`, which has no meaning, so the definition is not run
+%   and the entries keep the lock's placeholder form (the `head_never_defined` residual, reached through a group)
+% oracle:  pdflatex (two runs, lhemptygroup.sty beside): 2 errors (Undefined control sequence `\BCAX`), "See [2000]. …
+%          Also [1999]."
+% engines: rust MAINJB (main 94193c293a0) 1 error (`\BCAX`); rust a136f15a89b (round 2) 1 error; rust 74636074146 (round
+%          4) 0 errors, refnums "LongShort2000" / "OtherOth1999" (review REV_JOVCITEBCA S1)
+% expect:  2 errors (one per citation), refnums "2000", "1999" — TODAY 0 errors, "LongShort2000" / "OtherOth1999" (the
+%          fail-safe cannot tell "never defined" from "defined in the package's own citation code")
+% status:  RED (OXIDIZED_DESIGN_DIVERGENCES #88 residual); no guard
+% preload: ar5iv.sty
+\documentclass{article}
+\makeatletter\let\@@cite@kernel\cite\makeatother
+\usepackage{lhemptygroup}
+\begin{document}
+See \cite{a}.
+\begin{thebibliography}{9}
+\bibitem[\protect\citeauthoryear{Long}{Short}{2000}]{a} A.
+\bibitem[\protect\citeauthoryear{Other}{Oth}{1999}]{b} B.
+\end{thebibliography}
+Also \cite{b}.
+\end{document}

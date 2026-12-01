@@ -1,0 +1,7 @@
+% A minimal package (latexml-oxide repro) whose own \cite the kernel's lock refuses: its hook is `\let` to `\relax`,
+% and its \cite defines a label macro that runs the hook before an undefined name, then redefines the hook.
+\ProvidesPackage{lhhooklater}
+\let\hook\relax
+\def\cite{\def\citeauthoryear##1##2##3{\hook\BCAX{##3}}\def\hook##1##2{##2}\@internalcite}
+\let\@internalcite\@@cite@kernel
+\def\@biblabel#1{}

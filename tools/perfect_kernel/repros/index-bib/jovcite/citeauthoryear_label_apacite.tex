@@ -1,0 +1,21 @@
+% mechanism: control for batch JOVCITEBCA — apacite parses a `\citeauthoryear{full}{short}{year}` label at the `\bibitem`
+%   (natbib_sty.rs `\lx@NAT@parselabel`; OXIDIZED_DESIGN_DIVERGENCES #738's natbib branch), a citation before the entries
+%   and one after; no refused `\cite` is involved
+% witness: synthetic (the batch brief's apacite row)
+% oracle:  pdflatex (two runs): 0 errors, "See (Smith and Jones, 2000). Also (Brown, 1999)."
+% engines: rust NASTYFIND (main 20d399a7e65) and JOVCITEBCA the same: 0 errors, refnum "Smith (2000)", "Brown (1999)"
+% expect:  0 errors, 0 warnings; tags number/year/authors/fullauthors/refnum/key for both entries
+% status:  CONTROL; guard perfect_kernel_batchjovcitebca::citeauthoryear_labels_under_natbib_and_apacite
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{apacite}
+\begin{document}
+See \cite{k}.
+\begin{thebibliography}{}
+\bibitem[\protect\citeauthoryear{Smith and Jones}{Smith}{2000}]{k}
+Smith, A., and Jones, B. (2000). A paper.
+\bibitem[\protect\citeauthoryear{Brown}{Brown}{1999}]{b}
+Brown, C. (1999). Another.
+\end{thebibliography}
+Also \cite{b}.
+\end{document}
