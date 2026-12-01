@@ -405,7 +405,8 @@ impl Active {
 
   fn allows(&self, path: &str) -> bool {
     // Judged by where it lies, not by its spelling: a source's `pics/CAE_>2shapes_test/` is read (2204.02075,
-    // 2112.09412). A NUL, CR or LF would cut the name at the system call or split the log line.
+    // 2112.09412). A NUL would cut the name at the system call; a CR or LF is refused with it, one rule with the file
+    // finder (OXIDIZED_DESIGN_DIVERGENCES #1193).
     if path.is_empty() || path.contains(['\0', '\r', '\n']) {
       return false;
     }

@@ -45,13 +45,9 @@ static HOME_PATH: LazyLock<String> =
     },
   );
 static PROTOCOL_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(https|http|ftp):").unwrap());
-// Match Perl LaTeXML's permissive filename behavior: filenames may
-// contain commas, parens, ampersands, etc. that some user paths legitimately
-// use (e.g. `\input{5-Ack,terms}` resolving to `5-Ack,terms.tex`). Only
-// flag genuinely dangerous patterns: shell metacharacters that would
-// enable command injection via kpathsea or `\openin`. Driver: 2308.13679
-// `\input{5-Ack,terms}`. Mirrors Perl's missing nasty-check (Perl simply
-// passes filenames to kpathsea without a pre-filter).
+// The characters for which a confined conversion never asks kpathsea for a name (`confinement::kpse_name_ok`: it
+// expands `$VAR`). The file finder has no such filter, as Perl's FindFile has none: a name with commas, parens,
+// `>` or `|` is looked for as pdflatex looks for it (`\input{5-Ack,terms}`, 2308.13679; `\input{a>b/part}`).
 static PATHNAME_IS_NASTY_RE: LazyLock<Regex> =
   LazyLock::new(|| Regex::new(r#"[`$;|<>"\x00\n\r]"#).unwrap());
 // TODO: This is very pragmatic for now, we ought to use a real URL path library long-term

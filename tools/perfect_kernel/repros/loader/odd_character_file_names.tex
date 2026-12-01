@@ -1,0 +1,49 @@
+% mechanism: the file finder (latexml_core binding/content.rs find_file_aux) looks for a name holding ` $ ; | < > " as
+%   pdflatex and Perl's FindFile_aux (Package.pm:2100-2140, no such filter) look for it; only a name with a NUL, CR or
+%   LF is never looked for (R14; OXIDIZED_DESIGN_DIVERGENCES #1193). Without shell escape a `|`-led name is a file's
+%   name (pdflatex -no-shell-escape, measured: R4, R6): nothing runs, in TeX or here. A `"` quotes and is no part of a
+%   name, and then neither are the blanks around it, for \IfFileExists, \InputIfFileExists and \input alike (l3file's
+%   \__kernel_file_name_sanitize:n strips the quotes, then trims: expl3-code.tex:12431-12438; R13, R16).
+% witness: synthetic (the REG423B review, P1; the NASTYFIND review, S2 and N1)
+% oracle:  pdflatex -no-shell-escape: R1[PARTTEXT] R2[Y] R3[ABPKG-LOADED] R4[PIPEFILE] R5[] R6[OPENINTEXT] R7[]
+%   R8[SEMITEXT][BTTEXT][DOLTEXT][LTTEXT] R9[PARTTEXT] R10[CHAPTEXT] R11[VERBTEXT] R12[Y] R13[Y] R14[Y][Y][Y]
+%   R15[Y][OUTSECRET] R16[Y][Y][PARTTEXT][SEMITEXT][SEMITEXT], 0 "!" lines, no PWN file (TL 2025). R5: latex.ltx's
+%   \IfFileExists@@ takes any `|`-led name for an existing pipe; its branches here are empty. R12: kpathsea expands
+%   $TEXMFDIST. R14: the NUL cuts the name to n.tex.
+% engines: rust=GREEN perl=R1-R12 and R15 as the oracle but R3[\ABPKG] (no raw .sty), R13[N] (KNOWN_PERL_ERRORS #425),
+%   no PWN file (2026-12-01); R16 below
+% layout:  the guard writes beside it a>b/part.tex (PARTTEXT), a>b/chap.tex (CHAPTEXT), a>b/v.txt (VERBTEXT), a>b.sty
+%   (\def\ABPKG{ABPKG-LOADED}), "|touch PWN3.tex" (PIPEFILE), "|touchPWN6.tex" (OPENINTEXT), x;y.tex, x`y.tex, x$y.tex,
+%   x<y.tex (SEMITEXT, BTTEXT, DOLTEXT, LTTEXT), "l<LF>f.tex", "c<CR>r.tex" and n.tex; and ../o>d/secret.tex
+%   (OUTSECRET) outside the source
+% expect:  unconfined: the oracle's text but R14[N][N][N] (a name with a LF, NUL or CR is never looked for), 0 errors,
+%   0 warnings, no PWN file; confined (an archive, --paranoid-input): the same text but R12[N] (kpathsea is never asked
+%   for a `$` name) and R15[N][], the only diagnostics Warning:refused_file (R15's test), Error:refused_file and
+%   Error:missing_file (R15's read), no PWN file and no OUTSECRET in any output
+% base (b353651caee): R1[] R2[N] R3[\ABPKG] R4[] R6[EOF] R8[][][][] R9[NOFILE] R10[] R11[] R12[N] R13[N] R14[N][N]
+%   R15[N][], 8 Error:missing_file/undefined, 2 Warning:missing_file. Before NASTYFIND round 1 (a344c7ec043): R16[N][N]
+%   [NOFILE][][] with 2 Error:missing_file
+% status:  GREEN
+\documentclass{article}
+\usepackage{verbatim}
+\usepackage{a>b}
+\newread\rr
+\begin{document}
+R1[\input{a>b/part}]
+R2[\IfFileExists{a>b/part.tex}{Y}{N}]
+R3[\ABPKG]
+R4[\input{|touch PWN3}]
+R5[\IfFileExists{|touch PWN5}{}{}]
+R6[\openin\rr=|touchPWN6 \ifeof\rr EOF\else\read\rr to\xx \xx\fi\closein\rr]
+R7[\immediate\write18{touch PWN7}]
+R8[\input{x;y}][\input{x`y}][{\catcode`\$=12 \input{x$y}}][\input{x<y}]
+R9[\InputIfFileExists{a>b/part}{}{NOFILE}]
+R10[\include{a>b/chap}]
+R11[\verbatiminput{a>b/v.txt}]
+R12[{\catcode`\$=12 \IfFileExists{$TEXMFDIST/tex/latex/base/article.cls}{Y}{N}}]
+R13[\IfFileExists{"a>b/part"}{Y}{N}]
+R14[\IfFileExists{l^^Jf.tex}{Y}{N}][{\catcode0=12 \IfFileExists{n^^@x.tex}{Y}{N}}][{\catcode13=12 \IfFileExists{c^^Mr.tex}{Y}{N}}]
+R15[\IfFileExists{../o>d/secret.tex}{Y}{N}][\input{../o>d/secret}]
+R16[\IfFileExists{" x;y.tex"}{Y}{N}][\IfFileExists{"x;y.tex "}{Y}{N}][\InputIfFileExists{" a>b/part"}{}{NOFILE}][\input{" x;y"}][\input{"x;y "}]
+end
+\end{document}
