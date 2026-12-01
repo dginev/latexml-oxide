@@ -26133,12 +26133,13 @@ natbib's private copies, as apacite's are (the shared `apacite_sty::angled_deleg
 `\citeS` and its two possessive (each key its `\citeauthor`, "'s", its `\citeyearpar`), `\citeauthor` and its two,
 `\citeyear` the year in parentheses (`\citeyearpar`), `\citeyearR` without. The textual and year forms separate their
 keys with ", " (theapa.sty:258 `\BBCP,\ `, :346, :377, :407 `{,\ }`), the parenthetical ones with `\BBC` "; " (:154,
-:207): natbib's separator, set to "," in a group around the former (`\lx@theapa@commas`). The punctuation and label strings
+:207): natbib's separator, set in a group around each citation (`\lx@theapa@sep`, the parenthetical forms' from
+`\BBC`), so a citation in another's note keeps its own (`\citeA[see \cite{a,b}]{c}`). The punctuation and label strings
 (theapa.sty:41-93, `\Bem` the declaration `\itshape`) and the skips (:430-437) are the package's own TeX. Under the
-binding (`NATBIB_BCAY_LABEL`, as njdnatbib sets `NATBIB_SUPER_POSTNOTE_INSIDE`) natbib's `\lx@NAT@parselabel` reads a
-label opening with `\BCAY` as the three-argument `\citeauthoryear` (full authors, authors, year), the label theapa.bst
-writes. An apacite document's pre-2012 `.bbl`, which writes the same label, keeps Perl's bare-label reading, no year
-(`perfect_kernel_batch56::apacite_old_bbl_keeps_its_declared_italics`).
+binding natbib's `\lx@NAT@parselabel` reads a label opening with `\BCAY` as the three-argument `\citeauthoryear` (full
+authors, authors, year), the label theapa.bst writes; it does wherever `\BCAY` is a three-argument macro, so an apacite
+document's pre-2012 `.bbl`, which writes the same label, keeps its year too (APAYEAR, KNOWN_PERL_ERRORS #1363;
+`perfect_kernel_batch56::apacite_old_bbl_keeps_its_declared_italics`).
 **Perl behavior**: no theapa binding, and the paper's copy unread (no `--includestyles`): `\cite<see e.g.,>{a,b}`
 reads `<` as the key (3 `Error:unexpected:_` in 2201.03916), the other forms are undefined. Ours raw-loaded the copy,
 refused its `\DeclareRobustCommand{\cite}` under the locked `\cite` (#88) with the same 3 Errors, typeset the other
@@ -26155,9 +26156,10 @@ names its `\edef` expands, natbib its author names, so the two agree, except whe
 at its first citation and so does not merge them ("(Smith et al., 2001; Smith, Jones, & Doe, 2003)"). The paper's own
 theapa.sty, read after the binding (#731), redefines none of its forms nor natbib's `\@lbibitem`.
 **Repro** `tools/perfect_kernel/repros/package-bindings/theapa_citation_{forms,shapes,lists}.tex`,
-`theapa_shipped_copy.tex`.
+`theapa_shipped_copy.tex`, `theapa_nested_citations.tex`.
 **Guards** `perfect_kernel_batchtheapa::{theapa_forms_are_natbib_citations, theapa_bcay_label_is_citeauthoryear,
-theapa_citation_shapes, theapa_list_separators, theapa_shipped_copy_changes_nothing}`.
+theapa_citation_shapes, theapa_list_separators, theapa_shipped_copy_changes_nothing,
+theapa_nested_citations_keep_their_separators}`.
 
 ### 1183. A confined conversion reads only from its roots
 

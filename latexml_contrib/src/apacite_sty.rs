@@ -729,7 +729,8 @@ LoadDefinitions!({
   // uses these, so the binding just defines the superset.
   //   * `\def\BCAY##1##2##3{\BCA{##1}{##2}}` (apacite.sty L260) and
   //     `\def\BCA##1##2{{\@BAstyle ##1}}` (L496/854) with `\@BAstyle` empty by
-  //     default (L468/818) — i.e. the label is the full author.
+  //     default (L468/818) — i.e. the full author; a `\bibitem` label opening with it
+  //     is natbib's `\citeauthoryear` (natbib_sty.rs `bcay_label`; 1407.4240).
   //   * `\BBACOMMA` (older versions) = comma before the `\BBA` ampersand
   //     ("Smith, J.\BBACOMMA\ \BBA\ Doe").
   // Perl ships no apacite binding; Rust surpasses. Related html_feedback#6489
