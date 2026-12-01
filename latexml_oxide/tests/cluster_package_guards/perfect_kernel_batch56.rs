@@ -11372,7 +11372,7 @@ fn figure_box_lines_settle_when_the_paragraph_closes() {
     &xml,
     "para",
     &[r#"xml:id="p4""#],
-    r#"<para xml:id="p4"><p><inline-logical-block class="ltx_minipage" vattach="middle" width="138.0pt"><para xml:id="p4.p1"><graphics graphic="first" xml:id="g3"/></para><figure inlist="lof" panelcolumn="34.5" panelline="0.4" placement="H" xml:id="S0.F4"><tags><tag>Figure 4</tag><tag role="refnum">4</tag><tag role="typerefnum">Figure 4</tag></tags><graphics graphic="second" xml:id="S0.F4.g1"/><toccaption><tag close=" ">4</tag>Second</toccaption><caption><tag close=": ">Figure 4</tag>Second</caption></figure></inline-logical-block></p></para>"#,
+    r#"<para xml:id="p4"><p><inline-logical-block class="ltx_minipage" vattach="middle" width="138.0pt"><para xml:id="p4.p1"><graphics graphic="first" xml:id="g3"/></para><figure inlist="lof" placement="H" xml:id="S0.F4"><tags><tag>Figure 4</tag><tag role="refnum">4</tag><tag role="typerefnum">Figure 4</tag></tags><graphics graphic="second" xml:id="S0.F4.g1"/><toccaption><tag close=" ">4</tag>Second</toccaption><caption><tag close=": ">Figure 4</tag>Second</caption></figure></inline-logical-block></p></para>"#,
   );
 }
 
@@ -11483,7 +11483,7 @@ fn parbox_panels_stay_panels() {
     &xml,
     "figure",
     &[r#"xml:id="fig1""#],
-    r#"<figure class="ltx_panels_gallery" panelcols="2" panelcolumn="34.5" panelfill="0.9" panelline="1" xml:id="fig1"><figure align="center" class="ltx_figure_panel ltx_parbox" inlist="lof" panelwidth="0.45" vattach="middle" width="155.3pt" xml:id="S0.F2"><tags><tag>Figure 2</tag><tag role="refnum">2</tag><tag role="typerefnum">Figure 2</tag></tags><graphics graphic="a" xml:id="S0.F2.g1"/><toccaption><tag close=" ">2</tag>A</toccaption><caption><tag close=": ">Figure 2</tag>A</caption></figure><figure align="center" class="ltx_figure_panel ltx_parbox" inlist="lof" panelwidth="0.45" vattach="middle" width="155.3pt" xml:id="S0.F3"><tags><tag>Figure 3</tag><tag role="refnum">3</tag><tag role="typerefnum">Figure 3</tag></tags><graphics graphic="b" xml:id="S0.F3.g2"/><toccaption><tag close=" ">3</tag>B</toccaption><caption><tag close=": ">Figure 3</tag>B</caption></figure></figure>"#,
+    r#"<figure class="ltx_panels_gallery" panelcols="2" panelfill="0.9" xml:id="fig1"><figure align="center" class="ltx_figure_panel ltx_parbox" inlist="lof" panelwidth="0.45" vattach="middle" width="155.3pt" xml:id="S0.F2"><tags><tag>Figure 2</tag><tag role="refnum">2</tag><tag role="typerefnum">Figure 2</tag></tags><graphics graphic="a" xml:id="S0.F2.g1"/><toccaption><tag close=" ">2</tag>A</toccaption><caption><tag close=": ">Figure 2</tag>A</caption></figure><figure align="center" class="ltx_figure_panel ltx_parbox" inlist="lof" panelwidth="0.45" vattach="middle" width="155.3pt" xml:id="S0.F3"><tags><tag>Figure 3</tag><tag role="refnum">3</tag><tag role="typerefnum">Figure 3</tag></tags><graphics graphic="b" xml:id="S0.F3.g2"/><toccaption><tag close=" ">3</tag>B</toccaption><caption><tag close=": ">Figure 3</tag>B</caption></figure></figure>"#,
   );
 }
 
@@ -13096,7 +13096,7 @@ fn panel_merge_keeps_boxes_closed() {
     &xml,
     "figure",
     &[r#"xml:id="S0.F1""#],
-    r##"<figure inlist="lof" panelcolumn="34.5" panelline="1" xml:id="S0.F1"><tags><tag>Figure 1</tag><tag role="refnum">1</tag><tag role="typerefnum">Figure 1</tag></tags><block><block align="center" class="ltx_minipage" vattach="middle" width="241.5pt"><graphics class="ltx_centering" graphic="none.png" options="width=241.49895pt,keepaspectratio=true" xml:id="S0.F1.g1"/></block><p align="center" class="ltx_minipage" vattach="middle" width="13.8pt"><text fontsize="80%">(a)</text></p></block><toccaption class="ltx_centering"><tag close=" ">1</tag>Rows</toccaption><caption class="ltx_centering"><tag close=": ">Figure 1</tag>Rows</caption></figure>"##,
+    r##"<figure inlist="lof" panelline="1" xml:id="S0.F1"><tags><tag>Figure 1</tag><tag role="refnum">1</tag><tag role="typerefnum">Figure 1</tag></tags><block><block align="center" class="ltx_minipage" vattach="middle" width="241.5pt"><graphics class="ltx_centering" graphic="none.png" options="width=241.49895pt,keepaspectratio=true" xml:id="S0.F1.g1"/></block><p align="center" class="ltx_minipage" vattach="middle" width="13.8pt"><text fontsize="80%">(a)</text></p></block><toccaption class="ltx_centering"><tag close=" ">1</tag>Rows</toccaption><caption class="ltx_centering"><tag close=": ">Figure 1</tag>Rows</caption></figure>"##,
   );
   // Two rows: the second row's picture minipage (a row start, marked a panel by the overflow)
   // keeps no panel class inside its panel block.
@@ -13104,7 +13104,7 @@ fn panel_merge_keeps_boxes_closed() {
     &xml,
     "figure",
     &[r#"xml:id="S0.F2""#],
-    r##"<figure class="ltx_panels_gallery" inlist="lof" panelcols="1" panelcolumn="34.5" panelfill="0.74" panelline="1" xml:id="S0.F2"><tags><tag>Figure 2</tag><tag role="refnum">2</tag><tag role="typerefnum">Figure 2</tag></tags><block class="ltx_figure_panel" panelwidth="0.74"><block align="center" class="ltx_minipage" vattach="middle" width="241.5pt"><graphics class="ltx_centering" graphic="none.png" options="width=241.49895pt,keepaspectratio=true" xml:id="S0.F2.g1"/></block><p align="center" class="ltx_minipage" vattach="middle" width="13.8pt"><text fontsize="80%">(a)</text></p></block><break class="ltx_break"/><block class="ltx_figure_panel" panelwidth="0.74"><block align="center" class="ltx_minipage" vattach="middle" width="241.5pt"><graphics class="ltx_centering" graphic="none.png" options="width=241.49895pt,keepaspectratio=true" xml:id="S0.F2.g2"/></block><p align="center" class="ltx_minipage" vattach="middle" width="13.8pt"><text fontsize="80%">(b)</text></p></block><toccaption class="ltx_centering"><tag close=" ">2</tag>Two rows</toccaption><caption class="ltx_centering"><tag close=": ">Figure 2</tag>Two rows</caption></figure>"##,
+    r##"<figure class="ltx_panels_gallery" inlist="lof" panelcols="1" panelfill="0.74" panelline="1" xml:id="S0.F2"><tags><tag>Figure 2</tag><tag role="refnum">2</tag><tag role="typerefnum">Figure 2</tag></tags><block class="ltx_figure_panel" panelwidth="0.74"><block align="center" class="ltx_minipage" vattach="middle" width="241.5pt"><graphics class="ltx_centering" graphic="none.png" options="width=241.49895pt,keepaspectratio=true" xml:id="S0.F2.g1"/></block><p align="center" class="ltx_minipage" vattach="middle" width="13.8pt"><text fontsize="80%">(a)</text></p></block><break class="ltx_break"/><block class="ltx_figure_panel" panelwidth="0.74"><block align="center" class="ltx_minipage" vattach="middle" width="241.5pt"><graphics class="ltx_centering" graphic="none.png" options="width=241.49895pt,keepaspectratio=true" xml:id="S0.F2.g2"/></block><p align="center" class="ltx_minipage" vattach="middle" width="13.8pt"><text fontsize="80%">(b)</text></p></block><toccaption class="ltx_centering"><tag close=" ">2</tag>Two rows</toccaption><caption class="ltx_centering"><tag close=": ">Figure 2</tag>Two rows</caption></figure>"##,
   );
 }
 

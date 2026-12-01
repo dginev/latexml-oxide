@@ -638,7 +638,7 @@ Text.
     (
       "figure",
       "fig1",
-      r#"<figure float="right" panelcolumn="34.5" panelline="0.247" width="24%" xml:id="fig1"><p xml:id="fig1.1">v</p></figure>"#,
+      r#"<figure float="right" width="24%" xml:id="fig1"><p xml:id="fig1.1">v</p></figure>"#,
     ),
   ] {
     assert_element(&xml, tag, &[&format!("xml:id=\"{id}\"")], element);

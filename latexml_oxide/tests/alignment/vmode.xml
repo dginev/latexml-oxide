@@ -163,7 +163,7 @@ This is random text. This is random text. This is random text.</p>
           </Math>)</p>
       </para>
     </logical-block>
-    <figure inlist="lof" panelcolumn="34.5" panelline="1" xml:id="S3.F1">
+    <figure inlist="lof" xml:id="S3.F1">
       <tags>
         <tag>Figure 1</tag>
         <tag role="refnum">1</tag>

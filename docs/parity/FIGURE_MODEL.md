@@ -1,6 +1,6 @@
 # The figure model: floats, panels and their sizes, from the printed page to a responsive page
 
-Status: design ruled 2026-11-30 (D-39 v2, D-40, D-44, D-45, D-46, D-47); batch 2 LINE is implemented
+Status: design ruled 2026-11-30 (D-39 v2, D-40, D-44, D-45, D-46, D-47); batch 2a LINE-REL is implemented
 (OXIDIZED_DESIGN_DIVERGENCES #1190), the rest not yet. Section 7 is the worklist. Evidence: a 40-figure validation corpus (kept outside the repository) and 15 synthetic stress cases,
 rendered in a pinned Chrome 158 at 375 / 800 / 1400 px under ar5iv.css and LaTeXML.css, measured against the PDF.
 Labels: **V** verified (read in source or measured), **I** inferred, **A** assumed (with its check).
@@ -129,7 +129,7 @@ the row IMGINTENT of `docs/SYNC_STATUS.md`.
 | Attribute | On | Meaning | Site |
 |---|---|---|---|
 | `panelline` | every sized float; every sub-float that owns a row | line / column | `annotate_panel_grid` M:8086, 8159-8168 (widen to a sole graphic, M:8109-8116); wrap floats: wrapfig_sty.rs:141-146, wrapstuff_sty.rs:106-114, floatflt_sty.rs:35-47, floatfig_sty.rs:31-43, beside their `width="NN%"` |
-| `panelcolumn` (new) | the same floats, where the page is declared | real column / document font size | beside `panelline`, from `PANEL_COLUMN` (M:5611-5615, 6966-6971) |
+| `panelcolumn` (new, batch 2b) | the same floats, where the page is declared | real column / document font size | beside `panelline`, from `PANEL_COLUMN` (M:5611-5615, 6966-6971) |
 | `panelwidth` | every sized thing | width / line of its line box | `note_stated_widths_in` M:6458, `evaluate_stated_length` M:6276; written at M:8142 |
 | `panelfill`, `panelcols` | every element that owns a row | fullest row's sum of `panelwidth`; most panels in a row | M:8131-8138, 8156, 8161-8168 |
 | `cssstyle` `aspect-ratio:W/H` | graphic | requested box's aspect | `latexml_post/src/graphics.rs:727-740`; a missing image has one only when the source states both sizes |
@@ -138,15 +138,19 @@ the row IMGINTENT of `docs/SYNC_STATUS.md`.
 | class `ltx_sideways`, `ltx_landscape` (new) | section 3.5 | it was rotated in print | section 3.5 |
 | `panelrows`, `panelspan` | - | retired (R9, R10) | M:8112, 8145, 8155 |
 
-Schema: `panelcolumn` joins `LaTeXML-common.rnc:194-203`; `panelspan` leaves `Panel.attributes` (rnc:183-190) and
-`panelrows` leaves rnc:194-196; the embedded schema model is regenerated.
+Schema: `panelspan` leaves `Panel.attributes` (rnc:183-190) and `panelrows` leaves rnc:194-196 (batch 2a);
+`panelcolumn` joins `LaTeXML-common.rnc:194-203` with batch 2b; the embedded schema model is edited to match.
 
 ### 3.2 Exact or nothing
 
-`panelline` and `panelwidth` are emitted only where exact: the class declares its page (`declare_panel_page`), or
-the whole chain is relative (`width=0.5\linewidth` in `minipage{0.48\textwidth}`; `panelcolumn` is then omitted on
-an undeclared page, rule 15). Otherwise nothing is emitted, the float keeps today's rules, and the document counts
-it in its log: the code's standing rule ("never a guess", M:5585-5587, 8069, **V**). `\textheight` joins the
+`panelline` and `panelwidth` are emitted only where exact: the whole chain is relative (`width=0.5\linewidth` in
+`minipage{0.48\textwidth}`, a wrap float's `{0.4\textwidth}` in one column; `panelcolumn` is then omitted on an
+undeclared page, rule 15), or (batch 2b) the class declares its page (`declare_panel_page`) and nothing has changed it
+since. Otherwise nothing is emitted, the float keeps today's rules, and the document counts it in its log: the code's
+standing rule ("never a guess", M:5585-5587, 8069, **V**). Batch 2a writes the relative chain only (a `figure*` in two
+columns, an absolute width and a natural size state nothing on any page, OXIDIZED_DESIGN_DIVERGENCES #1190): the
+engine's page keeps Perl's registers and a bound class's 10pt `\normalsize`, so "the declared page" is TeX's only
+while no `\columnsep`, `\normalsize`, page package or multicol column has moved it, which 2b must record first. `\textheight` joins the
 declared page through an additive declarer beside `declare_panel_page`; `evaluate_stated_length` has no page height
 today (**V**). It serves `height=0.3\textheight` and the line of a sideways float.
 
@@ -370,8 +374,8 @@ visible: content that spills is better than content that is cut. **Not rendered 
 | R6 | `PANEL_WIDTH_DELTA`, `_panelwidthdelta`, `note_panel_width_delta`, `panel_width_delta` | retire | one real-width box property (M:5529, 6592, 6653, 7353-7389, 7871-7873; sect12.rs:754, 889) | FRACTION |
 | R7 | em `width` and `height` in the `cssstyle` of a natural-size graphic (graphicx_sty.rs:414-419) | reshape: every inline graphic gets `width` in em with `height:auto` (rule 11); a display graphic in a sized float gets none; display graphics outside floats as today until INTENT-TEXT | `panelwidth` for display graphics; the px hints are the fallback | FRACTION |
 | R8 | pt `--ltx-box-width` / `-height` / `-depth` of a box with `panelwidth` | keep | rule 25 and the fallback | - |
-| R9 | `panelrows`, `--ltx-panel-rows` | retire, after its two internal readers move | no CSS reads it. Core does: the re-entry guard for a lone inner float tests it (M:8092), and it is in `PANEL_GRID_ATTRIBUTES` (M:8059, read at M:8565). First the guard moves to `panelcols` (or a marker of its own) and the constant drops it; then the writers (M:8112, 8155) and common.xsl:669-671 go | LINE |
-| R10 | `panelspan`, `--ltx-panel-span` | retire | explicit widths (para-xhtml.xsl:330-332; M:8145, 8566, 8640) | LINE |
+| R9 | `panelrows`, `--ltx-panel-rows` | retire, after its two internal readers move | no CSS reads it. Core does: the re-entry guard for a lone inner float tests it (M:8092), and it is in `PANEL_GRID_ATTRIBUTES` (M:8059, read at M:8565). First the guard moves to `panelcols` (or a marker of its own) and the constant drops it; then the writers (M:8112, 8155) and common.xsl:669-671 go | 2a LINE-REL |
+| R10 | `panelspan`, `--ltx-panel-span` | retire | explicit widths (para-xhtml.xsl:330-332; M:8145, 8566, 8640) | 2a LINE-REL |
 | R11 | transform attributes of a `\resizebox` / `\scalebox` of graphics or pictures in a sized float | retire | the fold into `f` and the px hints (graphics_sty.rs:259-300, 514-548). Of a tabular: kept | FRACTION |
 | R12 | `sole_graphic_width` (M:7254-7277, 7859-7870), the `\columnwidth` placeholder (subcaption_sty.rs:505-508), the #339 and #529 workarounds | retire directly after ROWS | the body's natural width (M:7035-7099) and #193's rows | PANELS |
 | R13 | rotation attributes on `sidewaysfigure` / `sidewaystable` (rotating_sty.rs:102-124 and the table twins) | retire | class `ltx_sideways`, upright | ROTATE |
@@ -389,7 +393,8 @@ removed. Batches 2 to 4 only add to the HTML except where a row says "measured".
 |---|---|---|---|
 | 0 CORPUS (outside the repository) | the stress cases and the measure of this document (scroll inside a box, visible overflow, line shapes) join the validation corpus; a table slice (subtables, boxed and resized tabulars, a `wraptable`, an algorithm, a `sidewaystable`, a `landscape` longtable); a picture slice; an inline-icon slice; an "untouched" check (every unsized float box-identical under today's CSS and the model) | none | baseline recorded; the untouched check green on the table slice |
 | 1 UNITS | section 3.4: TeX's natural size; 96 px/in in every hint writer; the OXIDIZED_DESIGN_DIVERGENCES entries for 72 dpi and for 96 px/in | measured: every px hint moves by -4 %; a densityless natural-size raster's box grows x 1.39 | aspect error <= 2 % in every cell; no new overflow; a 1 in graphic, a 72 pt box and a 96 px picture measure the same; the candidate pick cross-checked with pdflatex; both divergence entries present |
-| 2 LINE | `panelline` (exact only, with the count), `panelcolumn`, wrap floats' `panelline` beside their `%`; R9 (the guard move first), R10; schema; XSLT | byte-identical stripped | the model's table with line and column injection off is unchanged; no text- or tabular-only float gains a line, other than a width-declared wrap float (rule 20); a lone inner float's grid is still annotated once |
+| 2a LINE-REL | `panelline` through the wholly relative chain only (exact, with the count), wrap floats' `panelline` beside their `%` where their own width is relative; R9 (the guard move first), R10; schema; XSLT (OXIDIZED_DESIGN_DIVERGENCES #1190) | byte-identical stripped | the model's table with line injection off is unchanged; no text- or tabular-only float gains a line, other than a width-declared wrap float (rule 20); a lone inner float's grid is still annotated once; a `figure*` in two columns and an absolute width state nothing and are counted |
+| 2b LINE-PAGE | the declared page's `panelline` (absolute widths, a two-column `figure*`) and `panelcolumn` (rules 3, 20), the classes' own option names in their bindings (round 2's page code, branch `pk/D4LINEPAGE`); `panelcolumn` in the schema and XSLT. Before it lands: a full "nothing changed since the class" page record at the float — `\textwidth`, `\columnsep`, the two-column flag, the meaning of `\normalsize`, a multicol column-context flag set as `declare_margin_float` is, the savetrees route (geometry with `lmargin=\st@margin@width`, savetrees.sty:186-191) root-caused — and no number where the class has no pdflatex oracle on a supported TeX Live | byte-identical stripped | a class x option pdflatex probe matrix (every declarer; the D4LINE advisor's 126 probes and the review probes are its seed), each row exact or nothing |
 | 3 FRACTION (D-39's INTENT-FLOAT) | `panelwidth` on every sized thing (3.3), `\textheight` in the declared page (rule 16: a `height=0.3\textheight` panel's fraction is FRACTION's first reader of it; LINE emits nothing from it, OXIDIZED_DESIGN_DIVERGENCES #1190), pictures with a `viewBox`, the fold with folded px hints; the inline test and its em writer (rule 11: the test that withholds `panelwidth` writes the em size, from the box UNITS settled); R6, R7, R11 | byte-identical stripped, except measured: folded boxes lose their transform, natural-size display graphics in sized floats lose their em style, sized inline graphics gain one | the table with graphic and box injection off is unchanged; under today's CSS the folded figures (2602.19755, 2606.20056) are no worse than today in any cell; a `height=1em` caption icon is 1em tall under both sheets (**V** with the style injected: 16 px in a 16 px caption font, both sheets, with and without the model) |
 | 4 ROWS = task #193 | a line of two or more sized boxes inside a wrapper box is a row (schema: a panel inside `ltx:inline-block`); `panelfill` + `panelcols` on every row owner; the line-box rule (I1). Follow-up row: one row container per TeX row (5.4) | measured (structure moves) | 2107.09731 and 2602.19755 pass with no injection; a test asserts both attributes on every row owner |
 | 4b PANELS | R12, directly after ROWS | measured | two unsized `\subcaptionbox`es of two 0.24 graphics: one row of four at 800 and 1400 px; the witnesses named in the retired comments re-converted |

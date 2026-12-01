@@ -5521,14 +5521,11 @@ const PANEL_LINE_HSIZE: &str = "lx@panel@line@hsize";
 /// The state value of the geometry a float's stated widths are evaluated at (`install_panel_line`): the registers' own
 /// values and the real ones, `\textwidth`, `\columnwidth`, the line (`\linewidth`, `\hsize`), in scaled points.
 const PANEL_GEOMETRY: &str = "lx@panel@geometry";
-/// The state values of a float on the page a class declared, still the engine's (`exact_panel_page`), and of one at
-/// the column of any other page (`install_panel_line`); the whatsit properties of one whose widths are all multiples
-/// of its line (`stated_widths_relative`), of one on a declared page, of a margin float (`declare_margin_float`) and
-/// of one that set its own line (a wrap float's `\hsize`), for `annotate_float_line`.
-const PANEL_LINE_EXACT: &str = "lx@panel@line@exact";
+/// The state value of a float set at the running-text column (`install_panel_line`); the whatsit properties of one
+/// whose widths are all multiples of its line (`stated_widths_relative`), of a margin float (`declare_margin_float`)
+/// and of one that set its own line (a wrap float's `\hsize`), for `annotate_float_line`.
 const PANEL_LINE_RELATIVE: &str = "lx@panel@line@relative";
 const PANEL_RELATIVE: &str = "panel_relative";
-const PANEL_DECLARED: &str = "panel_declared";
 const PANEL_MARGIN: &str = "panel_margin";
 const PANEL_OWN_LINE: &str = "panel_own_line";
 /// The whatsit property of a float whose panels' widths are the real ones though it has no real line of its own
@@ -5580,7 +5577,6 @@ pub fn list_sets_the_panel_line() -> Result<()> {
 }
 
 fn install_panel_line(double: bool) {
-  assign_value(PANEL_LINE_EXACT, false, Some(Scope::Local));
   let register = |name: &str| lookup_dimension(name).map(|d| d.value_of());
   let (Some(textwidth), Some(columnwidth), Some(hsize)) = (
     register("\\textwidth"),
@@ -5605,18 +5601,18 @@ fn install_panel_line(double: bool) {
     },
     _ => None,
   };
-  let (real_text, real_column, real_line, page_text, page_column) = match box_page {
+  let (real_text, real_column, real_line, page_column) = match box_page {
     Some((outer_text, outer_column)) => {
       let (page_text, page_column) = panel_page(outer_text);
       if page_text != outer_text || page_column != outer_column {
         return;
       }
-      (textwidth, columnwidth, hsize, page_text, page_column)
+      (textwidth, columnwidth, hsize, page_column)
     },
     None => {
       let (real_text, real_column) = panel_page(textwidth);
       let real_line = if double { real_text } else { real_column };
-      (real_text, real_column, real_line, real_text, real_column)
+      (real_text, real_column, real_line, real_column)
     },
   };
   assign_value(
@@ -5639,10 +5635,8 @@ fn install_panel_line(double: bool) {
     Stored::Dimension(Dimension::new(hsize)),
     Some(Scope::Local),
   );
-  // (on a page that is not the declared one, a float at the column keeps its widths to tell whether they are relative)
-  let exact = exact_panel_page(page_text, page_column);
-  assign_value(PANEL_LINE_EXACT, exact, Some(Scope::Local));
-  let relative = !exact && real_line == page_column;
+  // (a float at the column keeps its widths, to tell whether they are all relative to its line: FIGURE_MODEL.md §3.2)
+  let relative = real_line == page_column;
   assign_value(PANEL_LINE_RELATIVE, relative, Some(Scope::Local));
   // Where every register is already the real one, the stated widths add nothing.
   if !relative
@@ -5778,16 +5772,10 @@ fn panel_page(textwidth: i64) -> (i64, i64) {
 /// A class binding declares its real page for panel rows (§3 of the panel grid rule, OXIDIZED_DESIGN_DIVERGENCES
 /// #885): the column and text widths of the class's page in points (`column_pt`, `text_pt`, as pdflatex's
 /// `\the\columnwidth`/`\the\textwidth` in a two-column float give them for the options given), and whether the page
-/// is set in two columns now (`twocolumn`; `set_panel_page_twocolumn` follows a one-column region), and the class's body
-/// font size in points where its file states it (`font_pt`, for `panelcolumn`; none withholds it). The registers keep
+/// is set in two columns now (`twocolumn`; `set_panel_page_twocolumn` follows a one-column region). The registers keep
 /// the binding's values; only the rows are set against this page. Without a declaration the rows follow the registers
 /// (`panel_page`).
-pub fn declare_panel_page(column_pt: f64, text_pt: f64, twocolumn: bool, font_pt: Option<f64>) {
-  assign_value(
-    PANEL_PAGE_FONT,
-    font_pt.map_or(Stored::None, |pt| Stored::Float(Float(pt))),
-    Some(Scope::Global),
-  );
+pub fn declare_panel_page(column_pt: f64, text_pt: f64, twocolumn: bool) {
   let sp = |pt: f64| Stored::Dimension(Dimension::new((pt * 65536.0).round() as i64));
   // (and the binding's own `\textwidth`, while which the page is the declared one, and `\columnsep`, while which its
   // columns are the declared ones apart: `panel_page`)
@@ -5805,80 +5793,11 @@ pub fn declare_panel_page(column_pt: f64, text_pt: f64, twocolumn: bool, font_pt
   );
   assign_value(PANEL_PAGE_TWOCOLUMN_CLASS, twocolumn, Some(Scope::Global));
   set_panel_page_twocolumn(twocolumn);
-  let sp = |pt: f64| (pt * 65536.0).round() as i64;
-  record_exact_panel_page(sp(text_pt), if twocolumn { sp(column_pt) } else { 0 });
 }
 
 /// A class binding that loaded another's declaration (`declare_panel_page`; AASTeX over REVTeX's) whose page it does
 /// not know withdraws it: its rows follow the registers.
-pub fn withdraw_panel_page() {
-  for key in [PANEL_PAGE, PANEL_PAGE_EXACT, PANEL_PAGE_FONT] {
-    assign_value(key, Stored::None, Some(Scope::Global));
-  }
-  assign_value(PANEL_PAGE_EXACT_CLASS, false, Some(Scope::Global));
-}
-
-/// The state values of the page a class declared (`declare_panel_page`, a standard class's one-column registers) as
-/// the engine then had it, its text width and its two columns' width (scaled points; 0 in one column), and the class
-/// declared one; and the declared page's body font (points).
-const PANEL_PAGE_EXACT: &str = "lx@panel@page@exact";
-const PANEL_PAGE_EXACT_CLASS: &str = "lx@panel@page@exact@class";
-const PANEL_PAGE_FONT: &str = "lx@panel@page@font";
-
-fn record_exact_panel_page(text: i64, column: i64) {
-  assign_value(
-    PANEL_PAGE_EXACT,
-    Stored::VecDequeStored(VecDeque::from([
-      Stored::Dimension(Dimension::new(text)),
-      Stored::Dimension(Dimension::new(column)),
-    ])),
-    Some(Scope::Global),
-  );
-  assign_value(PANEL_PAGE_EXACT_CLASS, true, Some(Scope::Global));
-}
-
-/// Is the engine's page at a float (`panel_page`: its text and its column) the one the class declared, so the float's
-/// line is TeX's (FIGURE_MODEL.md §3.2)? An author's `\textwidth`, `\twocolumn` in one column, or a page package whose
-/// binding withdrew it (`withdraw_exact_panel_page`) makes it another.
-fn exact_panel_page(text: i64, column: i64) -> bool {
-  let Some(Stored::VecDequeStored(page)) = lookup_value(PANEL_PAGE_EXACT) else {
-    return false;
-  };
-  let value = |i: usize| match page.get(i) {
-    Some(Stored::Dimension(d)) => d.value_of(),
-    _ => -1,
-  };
-  text == value(0) && (column == text || column == value(1))
-}
-
-/// A page package whose binding does not set the registers as TeX does (fullpage, a4wide, vmargin; geometry for a key
-/// it does not compute) withdraws the declared page's exactness: the rows keep it, no float's line claims it.
-pub fn withdraw_exact_panel_page() {
-  assign_value(PANEL_PAGE_EXACT, Stored::None, Some(Scope::Global));
-}
-
-/// The state value of the paper a standard class's options set (`declare_standard_class_page`, points), which the
-/// kernel's `\paperwidth` does not follow: a page package's width taken from the paper is TeX's only on it.
-const PANEL_PAGE_PAPER: &str = "lx@panel@page@paper";
-
-/// A page package's text width taken from the paper (geometry's margins, `scale`) is TeX's where its paper (`paper`,
-/// scaled points) is the class's (`PANEL_PAGE_PAPER`): the engine's page is then the declared one.
-pub(crate) fn redeclare_exact_panel_page_on(paper: i64) {
-  if let Some(Stored::Dimension(class_paper)) = lookup_value(PANEL_PAGE_PAPER)
-    && (class_paper.value_of() - paper).abs() <= 2
-  {
-    redeclare_exact_panel_page();
-  }
-}
-
-/// A page package whose binding sets the page as TeX does (geometry's computed keys) makes the engine's page the
-/// declared one, where a class declared one.
-pub(crate) fn redeclare_exact_panel_page() {
-  if lookup_bool(PANEL_PAGE_EXACT_CLASS) {
-    let (text, column) = panel_page(lookup_dimension("\\textwidth").map_or(0, |d| d.value_of()));
-    record_exact_panel_page(text, if column < text { column } else { 0 });
-  }
-}
+pub fn withdraw_panel_page() { assign_value(PANEL_PAGE, Stored::None, Some(Scope::Global)); }
 
 /// A margin float's binding marks it (acmart's `{marginfigure}`): it states no line (FIGURE_MODEL.md rule 27).
 pub fn declare_margin_float() { assign_value(PANEL_MARGIN, true, Some(Scope::Local)); }
@@ -5985,12 +5904,6 @@ pub fn declare_standard_class_lists(class: &str) -> Result<()> {
   ))
 }
 
-/// A standard class's body font in points for the options it was given: size10.clo, size11.clo, size12.clo's
-/// `\normalsize` (`declare_panel_page`).
-pub fn standard_class_font(class: &str) -> f64 {
-  [10.0, 10.95, 12.0][usize::from(standard_class_ptsize(class).min(2))]
-}
-
 /// A standard class (article, report, book) given `twocolumn` (the last declared of `onecolumn`/`twocolumn`) that is
 /// the document's (`is_document_class`) declares its page in two columns (`standard_class_twocolumn_page`): its
 /// `figure` is set against the 229.5pt column, its `figure*` against the 469pt text on letter paper, where the
@@ -5998,21 +5911,12 @@ pub fn standard_class_font(class: &str) -> f64 {
 /// the PDF's 2.044). A class loading it (OmniBus, elsarticle, REVTeX) declares its own page. In one column it sets
 /// `\textwidth` from the options it was given, a loading class's own setting after it standing (llncs.cls:55).
 pub fn declare_standard_class_page(class: &str) -> Result<()> {
-  let font = standard_class_font(class);
-  if is_document_class(class) {
-    let paper = (standard_class_size_file(class).0 * 65536.0).round() as i64;
-    assign_value(
-      PANEL_PAGE_PAPER,
-      Stored::Dimension(Dimension::new(paper)),
-      Some(Scope::Global),
-    );
-  }
   if last_declared_option(&standard_class_options(class), &["onecolumn", "twocolumn"])
     == Some("twocolumn")
   {
     if is_document_class(class) {
       let (column, text) = standard_class_twocolumn_page(class);
-      declare_panel_page(column, text, true, Some(font));
+      declare_panel_page(column, text, true);
     }
   } else {
     // size1x.clo:101-126 in one column: the paper's width less 2in, at most the size's width, `\@settopoint`ed (issue
@@ -6030,14 +5934,6 @@ pub fn declare_standard_class_page(class: &str) -> Result<()> {
       (false, ..) => ((paper_width - 144.54_f64).min(one_column).floor() * 65536.0) as i64,
     };
     assign_register("\\textwidth", Dimension::new(sp).into(), None, Vec::new())?;
-    if is_document_class(class) {
-      record_exact_panel_page(sp, 0);
-      assign_value(
-        PANEL_PAGE_FONT,
-        Stored::Float(Float(font)),
-        Some(Scope::Global),
-      );
-    }
   }
   Ok(())
 }
@@ -7132,17 +7028,16 @@ pub fn after_float(whatsit: &mut Whatsit) {
   {
     whatsit.set_property(PANEL_REGISTERS_REAL, true);
   }
-  // Whether its line and widths are exact (FIGURE_MODEL.md §3.2), and whether it is a margin float (rule 27). A float
-  // that set its own `\hsize` (a wrap float's width) is relative only where that width is too, its body then at it.
+  // Whether its line and widths are exact, all relative to its line (FIGURE_MODEL.md §3.2), and whether it is a margin
+  // float (rule 27). A float that set its own `\hsize` (a wrap float's width) is relative only where that width is too,
+  // its body then at it.
   let own_line = lookup_value(PANEL_LINE_FRAME) == lookup_value("lx@float@frame")
     && matches!(lookup_value(PANEL_LINE_HSIZE), Some(Stored::Dimension(begun))
       if hsize.as_ref().is_some_and(|h| h.clone().value_of() != begun.value_of()));
   if own_line {
     whatsit.set_property(PANEL_OWN_LINE, true);
   }
-  if lookup_bool(PANEL_LINE_EXACT) {
-    whatsit.set_property(PANEL_DECLARED, true);
-  } else if lookup_bool(PANEL_LINE_RELATIVE)
+  if lookup_bool(PANEL_LINE_RELATIVE)
     && lookup_value(PANEL_LINE_FRAME) == lookup_value("lx@float@frame")
     && let Some((ours, real)) = panel_geometry()
   {
@@ -8224,7 +8119,6 @@ fn arrange_panels(
     line: float_width,
     column: panel_dimension_of(whatsit, PANEL_COLUMN).filter(|_| evaluated),
     evaluated,
-    declared: property(PANEL_DECLARED),
     relative: property(PANEL_RELATIVE),
     margin: property(PANEL_MARGIN),
     own_line: property(PANEL_OWN_LINE),
@@ -8234,14 +8128,13 @@ fn arrange_panels(
 /// panel's width (scaled points; a merged block's its parts'), the line its rows were set against, the real
 /// running-text column at the float (`PANEL_COLUMN`, where the widths are the real geometry's), whether those are
 /// the real geometry's (`evaluated`: the float's line is the class's real one, or the registers are it), whether they
-/// are exact (on a `declared` page, or all `relative` to the line), whether it is a `margin` float and whether it set
-/// its `own_line` (a wrap float's width).
+/// are exact (all `relative` to the line), whether it is a `margin` float and whether it set its `own_line` (a wrap
+/// float's width).
 pub(crate) struct PanelLayout {
   widths:    Vec<(Node, f64, bool)>,
   line:      f64,
   column:    Option<f64>,
   evaluated: bool,
-  declared:  bool,
   relative:  bool,
   margin:    bool,
   own_line:  bool,
@@ -8264,7 +8157,7 @@ fn holds_only_its_number(node: &Node) -> bool {
 }
 
 /// The panel grid's attributes on a float (`annotate_panel_grid`).
-const PANEL_GRID_ATTRIBUTES: [&str; 4] = ["panelcols", "panelline", "panelcolumn", "panelfill"];
+const PANEL_GRID_ATTRIBUTES: [&str; 3] = ["panelcols", "panelline", "panelfill"];
 
 /// The state value counting the document's sized floats left on today's rules (`annotate_panel_grid`), reported once
 /// at its end.
@@ -8280,13 +8173,10 @@ const PANEL_WIDTH_TOLERANCE: f64 = 0.01;
 /// a box's of a declared width, or theirs side by side; not a measure of our own setting of text, a tabular, a list)
 /// taken at the real geometry (none where the float could not take its widths there, `PanelLayout`: never a guess);
 /// where every panel states its width, the float its line as a fraction of the PDF's running-text column at the float
-/// (`panelline`: the class's real column in two columns, its text width in one; 1 for a `figure`, about 2.07 for a
-/// two-column class's `figure*`, under 1 for a wrapfigure), that column in em of the document font where the page is
-/// declared (`panelcolumn`), and its widest row's sum of `panelwidth` (`panelfill`, fractions of its own line).
-/// `panelline` and `panelcolumn` are also the sized float's of one sized thing and the width-declared wrap float's
-/// (`annotate_float_line`); all three are written only where exact (FIGURE_MODEL.md §3.2). A matrix only on strong
-/// signals: an
-/// author-built `tabular` of panels (`tabular_panel_grid`, its cells' `colspan` and `rowspan` kept), or 2 or more rows
+/// (`panelline`: the class's real column in two columns, its text width in one; 1 for a `figure`, under 1 for a
+/// wrapfigure) and its widest row's sum of `panelwidth` (`panelfill`, fractions of its own line). `panelline` is also
+/// the sized float's of one sized thing and the width-declared wrap float's (`annotate_float_line`); it is written only
+/// where exact (FIGURE_MODEL.md §3.2). A matrix only on strong signals: an author-built `tabular` of panels (`tabular_panel_grid`, its cells' `colspan` and `rowspan` kept), or 2 or more rows
 /// of the same columns — as many panels, each as wide as the other row's (within `PANEL_WIDTH_TOLERANCE`), another
 /// row's panel as wide as the columns it spans — whose panels' own captions are none or exactly one whole row's, its
 /// columns' labels (captioned panels elsewhere are a gallery's: independent, their order not their place;
@@ -8381,10 +8271,11 @@ fn annotate_panel_rows(
   }))
 }
 
-/// A sized float's line (FIGURE_MODEL.md rules 1, 7, 8, 14, 20, 27; OXIDIZED_DESIGN_DIVERGENCES #1190): `panelline`,
-/// `panelcolumn` and `panelfill` only on a float holding a sized thing or a wrap float of a declared width, never a
-/// margin or `{0pt}` one (nor their sub-floats); the outermost float's only where exact, else removed from it and its
-/// sub-floats and counted. A wrap float whose binding set no line of its own (floatflt's) states none.
+/// A sized float's line (FIGURE_MODEL.md rules 1, 7, 8, 14, 20, 27; OXIDIZED_DESIGN_DIVERGENCES #1190): `panelline`
+/// and `panelfill` only on a float holding a sized thing or a wrap float of a declared width, never a margin or `{0pt}`
+/// one (nor their sub-floats); the outermost float's `panelline` only where exact — every width it states a multiple
+/// of its line — else removed from it and its sub-floats and counted. A wrap float whose binding set no line of its own
+/// (floatflt's) states none.
 fn annotate_float_line(
   document: &mut Document,
   node: &mut Node,
@@ -8403,9 +8294,7 @@ fn annotate_float_line(
       node.get_child_elements()
     };
     while let Some(mut float) = floats.pop() {
-      for attribute in ["panelline", "panelcolumn"] {
-        float.remove_attribute(attribute).ok();
-      }
+      float.remove_attribute("panelline").ok();
       floats.extend(float.get_child_elements());
     }
   };
@@ -8419,18 +8308,11 @@ fn annotate_float_line(
   if !wrap && !sized {
     return Ok(());
   }
-  let exact = (layout.declared || layout.relative && sizes_stated) && (!wrap || layout.own_line);
+  let exact = layout.relative && sizes_stated && (!wrap || layout.own_line);
   if let Some(column) = layout.column.filter(|c| *c > 0.0)
     && (fill.is_some() || outer && exact)
   {
     document.set_attribute(node, "panelline", &panel_fraction(layout.line / column))?;
-    if let (true, Some(Stored::Float(font))) = (layout.declared, lookup_value(PANEL_PAGE_FONT)) {
-      document.set_attribute(
-        node,
-        "panelcolumn",
-        &panel_fraction(column / 65536.0 / font.0),
-      )?;
-    }
     if let Some(fill) = fill {
       document.set_attribute(node, "panelfill", &panel_fraction(fill))?;
     }

@@ -194,9 +194,6 @@ PanelGrid.attributes =
   ## the line the float is set at as a fraction of the running-text column at the float (where it is exact).
   attribute panelline { xsd:decimal }?,
 
-  ## the running-text column at the float in em of the document font (where the class declares its page).
-  attribute panelcolumn { xsd:decimal }?,
-
   ## the widest row's sum of its panels' panelwidth (where every panel states its width).
   attribute panelfill { xsd:decimal }?
 

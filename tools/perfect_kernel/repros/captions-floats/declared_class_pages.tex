@@ -13,10 +13,10 @@
 % engines: rust int75a = every class the registers' 345pt line (a two-column one 345pt as the column and 690pt as the
 %          text: `figure*` panelline 2, or 1 where the binding keeps \if@twocolumn false); ieeeconf IEEEtran's 252/516pt;
 %          Perl 0.8.8 = no grid markup (every float at the 345pt \hsize)
-% expect:  0 errors, 0 warnings; Figure 1's panels `panelwidth` 100pt of the column, Figure 2's of the text,
-%          Figure 2 `panelline` text/column (3 decimals); the panels are graphics, a sized thing (D4LINE: a float of
-%          rules states no line, OXIDIZED_DESIGN_DIVERGENCES #1190); a `\documentstyle` row loads graphicx as a
-%          style option (`[twocolumn,graphicx]`), the guard dropping the `\RequirePackage` line
+% expect:  0 errors, 0 warnings; Figure 1's panels `panelwidth` 100pt of the column, Figure 2's of the text; no
+%          `panelline` (absolute widths and a `figure*` state no line before batch 2b LINE-PAGE, D4LINE round 2a,
+%          OXIDIZED_DESIGN_DIVERGENCES #1190: `Info:figure:panelline 2 sized float(s)`); a `\documentstyle` row loads
+%          graphicx as a style option (`[twocolumn,graphicx]`), the guard dropping the `\RequirePackage` line
 % status:  RED (int75a) -> GREEN (79f: each class binding declares its page, `declare_panel_page`, OXIDIZED_DESIGN_DIVERGENCES #885)
 % preload: ar5iv.sty
 \RequirePackage{graphicx}

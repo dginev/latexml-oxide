@@ -5,7 +5,7 @@
 <document xmlns="http://dlmf.nist.gov/LaTeXML">
   <resource src="LaTeXML.css" type="text/css"/>
   <resource src="ltx-article.css" type="text/css"/>
-  <figure class="ltx_panels_gallery" inlist="lof" labels="LABEL:fig:native" panelcols="3" panelcolumn="34.5" panelfill="0.855" panelline="1" xml:id="S0.F1">
+  <figure class="ltx_panels_gallery" inlist="lof" labels="LABEL:fig:native" panelcols="3" panelfill="0.855" xml:id="S0.F1">
     <tags>
       <tag>Figure 1</tag>
       <tag role="refnum">1</tag>

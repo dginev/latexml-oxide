@@ -1,10 +1,10 @@
-% witness: FIGURE_MODEL.md rule 27 (batch LINE): a margin float is not of the model; acmart's `{marginfigure}`
+% witness: FIGURE_MODEL.md rule 27 (batch 2a LINE-REL): a margin float is not of the model; acmart's `{marginfigure}`
 %          (acmart.cls:991-1003, acmart_cls.rs) holding a `width=\linewidth` graphic (review REV_D4LINE_design
 %          blocker 1, its p11)
 % oracle:  pdflatex 0 errors; the graphic in the margin
 % engines: rust main 4934fd91618 = no `panelline`; D4LINE 7e936977118 = `panelline` 1; Perl 0.8.8 = no grid markup
 % expect:  0 errors, 0 warnings; F1 (the margin figure) states no `panelline` and is not counted; F2 (a body `figure`,
-%          `width=0.5\linewidth`, sigchi-a's undeclared page) `panelline` 1 without `panelcolumn`; no Info line
+%          `width=0.5\linewidth`, sigchi-a's undeclared page) `panelline` 1; no Info line
 % status:  RED (D4LINE 7e936977118) -> GREEN (D4LINE round 1)
 % preload: ar5iv.sty
 \documentclass[sigchi-a]{acmart}

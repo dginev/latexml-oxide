@@ -13,25 +13,9 @@ LoadDefinitions!({
   note_stand_in_file("mn");
   mn_cls::load_definitions()?;
   // The page a float's panels are set in rows against (the panel grid rule, `declare_panel_page`): mnras.cls's, as
-  // pdflatex gives it — 508pt in two 244pt columns 20pt apart, one column under `onecolumn` or `referee` (mnras.cls:83-86,
-  // the last of them given) — where the `mn` → article chain keeps article's one-column `\if@twocolumn`; `referee` sets
-  // 39pc (:616-618); its body 9pt, 12pt in one column under `referee` (:145-161). `landscape` (:612-615) states no body
-  // size. Witness 1902.04580.
-  let twocolumn = !matches!(
-    last_class_option(&["onecolumn", "twocolumn", "referee"]),
-    Some("onecolumn" | "referee")
-  );
-  let given = |name: &str| given_class_options().iter().any(|option| option == name);
-  let text = if given("referee") { 468.0 } else { 508.0 };
-  let font = match (given("landscape"), twocolumn, given("referee")) {
-    (true, ..) => None,
-    (false, false, true) => Some(12.0),
-    _ => Some(9.0),
-  };
-  declare_panel_page((text - 20.0) / 2.0, text, twocolumn, font);
-  if font.is_none() {
-    withdraw_exact_panel_page();
-  }
+  // pdflatex gives it — 508pt in two 244pt columns, one column under `onecolumn` — where the `mn` → article chain
+  // keeps article's one-column `\if@twocolumn`. Witness 1902.04580 Figs.
+  declare_panel_page(244.0, 508.0, last_class_option(&["onecolumn", "twocolumn"]) != Some("onecolumn"));
   RequirePackage!("hyperref");
   // MNRAS papers often use \color{ForestGreen} / \color{NavyBlue}
   // from the dvipsnames palette AND \cellcolor (colortbl, loaded via

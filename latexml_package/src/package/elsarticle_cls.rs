@@ -220,13 +220,12 @@ LoadDefinitions!({
   // are the geometry's page (`1p` 384pt, `3p` 468pt).
   if if_condition(&T_CS!("\\if@twocolumn"))?.unwrap_or(false) || jtype == 5 {
     match jtype {
-      // (its body is article's, the size options passed to it: elsarticle.cls:112-115)
-      5 => declare_panel_page(252.0, 522.0, true, Some(standard_class_font("article"))),
-      3 => declare_panel_page(222.0, 468.0, true, Some(standard_class_font("article"))),
+      5 => declare_panel_page(252.0, 522.0, true),
+      3 => declare_panel_page(222.0, 468.0, true),
       1 => {},
       _ => {
         let (column, text) = standard_class_twocolumn_page("article");
-        declare_panel_page(column, text, true, Some(standard_class_font("article")));
+        declare_panel_page(column, text, true);
       },
     }
   }

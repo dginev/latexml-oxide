@@ -15,7 +15,7 @@ LoadDefinitions!({
   // registers' 345pt read as the column and twice it as the text (review rev79c2 finding 1). One column (347pt,
   // `smallextended` 338pt, within 2% of the registers') is the registers' page.
   if is_document_class("svjour3") && given_class_options().iter().any(|option| option == "twocolumn") {
-    declare_panel_page(238.96417, 495.0, true, None); // (svjour3.cls is not in TeX Live: no body size)
+    declare_panel_page(238.96417, 495.0, true);
   }
   // What editions of svjour3.cls papers ship add (run 347: 42 svjour3 papers), a copy without one leaving it to the
   // paper (`DefinitionOrigin::Fallback`):

@@ -62,8 +62,8 @@ missing image, a broken `\ref` or `\cite`, and the like — the fixes are usuall
   whose position does not, so reflow by whole rows on a narrow screen is harmless — and a **matrix** — panels whose row
   and column carry meaning (uniform rows/columns, row or column labels, one caption, a `tabular`-built grid), which keep
   their columns at any width (cells shrink, then scroll) and never reflow.
-  Ruled 2026-10-22 (grid study questions; `panelspan`/`panelrows` retired and `panelline` written only where exact,
-  beside `panelcolumn`, by FIGURE_MODEL.md batch LINE, OD #1190): the markup is **today's elements plus attributes** —
+  Ruled 2026-10-22 (grid study questions; `panelspan`/`panelrows` retired and `panelline` written only where exact
+  by FIGURE_MODEL.md batch 2a LINE-REL, OD #1190): the markup is **today's elements plus attributes** —
   `panelwidth` on each panel, `panelcols` and a class `ltx_panels_gallery`/`ltx_panels_matrix` on the float, mapped by the
   XSLT to CSS custom properties (no row wrapper, no table for non-`tabular` grids); rows are computed against the class's
   **real line width** (a two-column `figure` → the column, `figure*` → the text width), the `\columnwidth` register

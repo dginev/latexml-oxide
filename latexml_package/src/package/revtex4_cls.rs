@@ -158,11 +158,7 @@ LoadDefinitions!({
       Some("twocolumn" | "reprint")
     );
     let (column, text) = if preprint { (229.0, 468.0) } else { (246.0, 510.0) };
-    let font = revtex_font(preprint);
-    declare_panel_page(column, text, twocolumn, font);
-    if font.is_none() {
-      withdraw_exact_panel_page();
-    }
+    declare_panel_page(column, text, twocolumn);
   }
   // REVTeX's floats are centred (revtex4-2.cls:6770-6772, revtex4.cls:5355-5357
   // `\appdef\@xfloat@prep{\appdef\@parboxrestore{\centering}}`): a `\\` in them is `\@centercr`
@@ -258,48 +254,6 @@ LoadDefinitions!({
   // `\bracketOpen` etc.) in this file via revtex's runtime convention.
   Digest!("\\InputIfFileExists{\\jobname.rty}{}{}")?;
 });
-
-/// REVTeX's body size where the page it declares (`declare_panel_page`) is the class's for the options given, else
-/// none, its exactness withdrawn (OXIDIZED_DESIGN_DIVERGENCES #1190). The size: the last size option given, else the
-/// last of `preprint`, `checkin` (12pt) and `reprint` (10pt), else the society's default (aps4-1.rtx:521, aps4-2.rtx:551
-/// 10pt; aip4-1.rtx:566, aip4-2.rtx:643, aapm4-2.rtx:611, sor4-2.rtx:606 12pt; revtex4-1.cls:5871-5878, 5914-5916), none
-/// where a size option and a mode disagree (REVTeX 4.0 reads them in declaration order, 4.1 in the given one). The page:
-/// aps's size file's, 42.5pc in two columns 1.5pc apart at 10pt (aps10pt4-1.rtx:105), 468pt at 11pt and 12pt
-/// (aps12pt4-1.rtx:110), declared as 10pt's without `preprint` and 12pt's with it; another society's files set their
-/// own page (aip4-2.rtx's per journal).
-pub(crate) fn revtex_font(preprint: bool) -> Option<f64> {
-  let given = given_class_options();
-  let last = |pick: &dyn Fn(&str) -> Option<u8>| given.iter().rev().find_map(|o| pick(o.as_str()));
-  let society = last(&|o| {
-    ["aps", "aip", "aapm", "sor"]
-      .iter()
-      .position(|s| *s == o)
-      .map(|i| i as u8)
-  })
-  .unwrap_or(0);
-  let size = last(&|o| match o {
-    "10pt" => Some(10),
-    "11pt" => Some(11),
-    "12pt" => Some(12),
-    _ => None,
-  });
-  let mode = last(&|o| match o {
-    "reprint" => Some(10),
-    "preprint" | "checkin" => Some(12),
-    _ => None,
-  });
-  let size = match (size, mode) {
-    (Some(size), Some(mode)) if size != mode => return None,
-    (Some(size), _) | (None, Some(size)) => size,
-    (None, None) if society == 0 => 10,
-    (None, None) => 12,
-  };
-  match (society, size, preprint) {
-    (0, 10, false) => Some(10.0),
-    (0, 12, true) => Some(12.0),
-    _ => None,
-  }
-}
 
 /// REVTeX's front matter note lists, which a document extends before `\maketitle` (2605.00976, 2606.06621): defined
 /// where REVTeX defines them (revtex4-2.cls:2497-2499, :7201) and printed by `\lx@frontmatter@footnotes` (OD #1036).

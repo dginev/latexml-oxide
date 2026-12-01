@@ -1,10 +1,10 @@
-% witness: FIGURE_MODEL.md R9 (batch LINE): a lone caption-less sub-figure collapses into its figure, whose grid is
+% witness: FIGURE_MODEL.md R9 (batch 2a LINE-REL): a lone caption-less sub-figure collapses into its figure, whose grid is
 %          the inner's, annotated once (the re-entry guard reads `panelcols`, `panelrows` retired); a tabular of
-%          panels keeps `ltx_panels_matrix` and `panelcols`, and states its line on a declared page
+%          panels keeps `ltx_panels_matrix` and `panelcols`; its cells' sizes are of no line, so it states none
 % oracle:  pdflatex 0 errors
 % engines: rust main 4934fd91618 = `panelrows`/`panelcols` 1x2 gallery, the matrix `panelrows` 2; Perl 0.8.8 = none
-% expect:  0 errors, 0 warnings; no `panelrows`/`panelspan`; F1 gallery `panelcols` 2, `panelline` 1, `panelcolumn`
-%          22.95 (an exact float of graphics, D4LINE round 2); the matrix `panelcols` 2, `panelline` 1, `panelcolumn` 22.95
+% expect:  0 errors, 0 warnings; no `panelrows`/`panelspan`; F1 gallery `panelcols` 2, `panelline` 1 (a wholly
+%          relative chain); the matrix `panelcols` 2, no `panelline`; `Info:figure:panelline 1 sized float(s)`
 % status:  RED (main) -> GREEN (D4LINE, OXIDIZED_DESIGN_DIVERGENCES #1190)
 % preload: ar5iv.sty
 \documentclass[twocolumn]{article}

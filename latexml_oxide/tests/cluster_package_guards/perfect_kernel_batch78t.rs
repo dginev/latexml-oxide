@@ -490,7 +490,7 @@ fn psfig_panels_are_as_wide_as_their_keys() {
     "figure",
     &["xml:id=\"S0.F1\""],
     &format!(
-      "<figure class=\"ltx_panels_gallery\" inlist=\"lof\" labels=\"LABEL:f1\" panelcols=\"2\" panelcolumn=\"34.5\" panelfill=\"0.8\" panelline=\"1\" xml:id=\"S0.F1\"><tags><tag>Figure 1</tag>\
+      "<figure class=\"ltx_panels_gallery\" inlist=\"lof\" labels=\"LABEL:f1\" panelcols=\"2\" panelfill=\"0.8\" panelline=\"1\" xml:id=\"S0.F1\"><tags><tag>Figure 1</tag>\
        <tag role=\"refnum\">1</tag><tag role=\"typerefnum\">Figure 1</tag></tags>{}{}<break class=\"ltx_break\"/>{}\
        <toccaption class=\"ltx_centering\"><tag close=\" \">1</tag>Three psfig panels.</toccaption>\
        <caption class=\"ltx_centering\"><tag close=\": \">Figure 1</tag>Three psfig panels.</caption></figure>",

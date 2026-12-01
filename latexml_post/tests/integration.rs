@@ -633,9 +633,9 @@ fn panel_grid_start_tags(xml: &str) -> Vec<String> {
 }
 
 /// The panel grid's markup reaches the HTML as CSS custom properties (OXIDIZED_DESIGN_DIVERGENCES #887; user rulings
-/// 2026-10-22 and 2026-10-23, grid study option (a); OD #1190): a float's `panelcols`/`panelline`/`panelcolumn`/
-/// `panelfill` on its own element (`--ltx-panel-cols`, `--ltx-panel-line`, `--ltx-panel-column`, `--ltx-panel-fill`,
-/// inherited by the flex rows and cells the para stylesheet builds in it), a panel's `panelwidth` on the
+/// 2026-10-22 and 2026-10-23, grid study option (a); OD #1190): a float's `panelcols`/`panelline`/`panelfill` on its
+/// own element (`--ltx-panel-cols`, `--ltx-panel-line`, `--ltx-panel-fill`, inherited by the flex rows and cells the
+/// para stylesheet builds in it), a panel's `panelwidth` on the
 /// `div.ltx_flex_cell` holding it (`--ltx-panel-width`), the class `ltx_panels_gallery` on the float as every class is;
 /// the flex markup is otherwise the same, and a panel's own element gets no style from them. Guard
 /// `perfect_kernel_batch79c` (the XML side).
@@ -644,7 +644,7 @@ fn panel_grid_markup_reaches_the_html_as_custom_properties() {
   const GALLERY: &str = r#"<?xml version="1.0" encoding="UTF-8"?>
 <?latexml RelaxNGSchema="LaTeXML"?>
 <document xmlns="http://dlmf.nist.gov/LaTeXML" xml:id="Document">
-  <figure class="ltx_panels_gallery" inlist="lof" panelcols="2" panelcolumn="34.5" panelfill="0.9" panelline="1" xml:id="S0.F1">
+  <figure class="ltx_panels_gallery" inlist="lof" panelcols="2" panelfill="0.9" panelline="1" xml:id="S0.F1">
     <tags><tag>Figure 1</tag><tag role="refnum">1</tag></tags>
     <rule class="ltx_figure_panel" height="28.5pt" panelwidth="0.45" width="155.3pt"/>
     <rule class="ltx_figure_panel" height="28.5pt" panelwidth="0.45" width="155.3pt"/>
@@ -655,7 +655,7 @@ fn panel_grid_markup_reaches_the_html_as_custom_properties() {
 </document>"#;
   assert_eq!(panel_grid_start_tags(GALLERY), [
     "<figure class=\"ltx_figure ltx_panels_gallery\" \
-       style=\"--ltx-panel-cols:2;--ltx-panel-line:1;--ltx-panel-column:34.5;--ltx-panel-fill:0.9;\">",
+       style=\"--ltx-panel-cols:2;--ltx-panel-line:1;--ltx-panel-fill:0.9;\">",
     "<div class=\"ltx_flex_figure\">",
     "<div class=\"ltx_flex_cell ltx_flex_size_2\" style=\"--ltx-panel-width:0.45;\">",
     "<span class=\"ltx_rule ltx_figure_panel\" style=\"width:155.3pt;height:28.5pt;--ltx-bg-color:black;display:inline-block;\">",
@@ -676,7 +676,7 @@ fn panel_grid_markup_states_only_numbers() {
   const CRAFTED: &str = r#"<?xml version="1.0" encoding="UTF-8"?>
 <?latexml RelaxNGSchema="LaTeXML"?>
 <document xmlns="http://dlmf.nist.gov/LaTeXML" xml:id="Document">
-  <figure class="ltx_panels_gallery" panelcols="2;x:y" panelcolumn="9;x" panelfill="0.90" panelline="x" xml:id="S0.F1">
+  <figure class="ltx_panels_gallery" panelcols="2;x:y" panelfill="0.90" panelline="x" xml:id="S0.F1">
     <rule class="ltx_figure_panel" height="28.5pt" panelwidth="1;color:red" width="155.3pt"/>
     <rule class="ltx_figure_panel" height="28.5pt" panelwidth="0.450" width="155.3pt"/>
     <caption>A crafted gallery.</caption>

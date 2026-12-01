@@ -54,10 +54,8 @@ LoadDefinitions!({
   ProcessOptions!();
   LoadClass!("article");
   // The page a float's panels are set in rows against (the panel grid rule, `declare_panel_page`): aa.cls's, as
-  // pdflatex gives it — 523.531pt in two 256.075pt columns, one column under `onecolumn` — its body 10pt (aa.cls 8.3
-  // :535-536, 1510.07016's copy). Witness 1510.07016.
-  let twocolumn = last_class_option(&["onecolumn", "twocolumn"]) != Some("onecolumn");
-  declare_panel_page(256.0748, 523.5307, twocolumn, Some(10.0));
+  // pdflatex gives it — 523.531pt in two 256.075pt columns, one column under `onecolumn`. Witness 1510.07016.
+  declare_panel_page(256.0748, 523.5307, last_class_option(&["onecolumn", "twocolumn"]) != Some("onecolumn"));
   RequirePackage!("aa_support");
   // aa.cls defines no `\author`: the kernel's `\def\author#1{\gdef\@author{#1}}` keeps the last call's names, so this
   // binding's `\author` clears the authors queued before it, then hands the whole list to the reading in one

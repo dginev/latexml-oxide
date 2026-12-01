@@ -383,12 +383,6 @@ pub(crate) fn load() -> Result<()> {
   DefPrimitive!("\\lx@panel@page@onecolumn", { set_panel_page_twocolumn(false); });
   DefPrimitive!("\\lx@panel@page@twocolumn", { set_panel_page_twocolumn(true); });
   DefPrimitive!("\\lx@panel@page@restore", { restore_panel_page_twocolumn(); });
-  // (a page package's binding: it sets the page as TeX does, or it does not: geometry_sty.rs)
-  DefPrimitive!("\\lx@panel@page@exact", { redeclare_exact_panel_page(); });
-  DefPrimitive!("\\lx@panel@page@exact@paper Dimension", sub[(paper)] {
-    redeclare_exact_panel_page_on(paper.value_of());
-  });
-  DefPrimitive!("\\lx@panel@page@inexact", { withdraw_exact_panel_page(); });
   // (a one-column passage, REVTeX's `{widetext}`: its end puts back the setting it began with)
   DefPrimitive!("\\lx@panel@page@push@onecolumn", {
     push_value("lx@panel@page@stack", Stored::Bool(lookup_bool("lx@panel@page@twocolumn")))?;

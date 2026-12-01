@@ -54,7 +54,7 @@
     <caption fontsize="80%"><tag close=": ">Table 1</tag>table with two resized, minipage, tabulars</caption>
   </table>
   <pagination role="newpage"/>
-  <figure class="ltx_panels_gallery" inlist="lof" labels="LABEL:array:fig" panelcols="2" panelcolumn="34.5" panelline="1" xml:id="S0.F1">
+  <figure class="ltx_panels_gallery" inlist="lof" labels="LABEL:array:fig" panelcols="2" panelline="1" xml:id="S0.F1">
     <tags>
       <tag>Figure 1</tag>
       <tag role="refnum">1</tag>
@@ -116,7 +116,7 @@
       <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Nibh sit amet commodo nulla. Id nibh tortor id aliquet lectus proin nibh. Quam quisque id diam vel quam elementum. Ut porttitor leo a diam sollicitudin tempor id. Pulvinar etiam non quam lacus suspendisse faucibus interdum posuere lorem. Magnis dis parturient montes nascetur ridiculus mus mauris. Quam nulla porttitor massa id. Mattis ullamcorper velit sed ullamcorper morbi tincidunt ornare massa eget. Fringilla urna porttitor rhoncus dolor. Eget mauris pharetra et ultrices neque ornare aenean. Lorem sed risus ultricies tristique nulla. Nunc lobortis mattis aliquam faucibus purus in massa. Purus ut faucibus pulvinar elementum integer enim neque. Cras sed felis eget velit aliquet sagittis. Odio aenean sed adipiscing diam donec adipiscing. Lacus sed turpis tincidunt id aliquet. Blandit volutpat maecenas volutpat blandit. Donec massa sapien faucibus et molestie. Blandit aliquam etiam erat velit.</p>
       <pagination role="newpage"/>
     </para>
-    <figure class="ltx_panels_matrix" inlist="lof" panelcols="3" panelcolumn="34.5" panelline="1" placement="htbp" xml:id="S0.F2">
+    <figure class="ltx_panels_matrix" inlist="lof" panelcols="3" placement="htbp" xml:id="S0.F2">
       <tags>
         <tag>Figure 2</tag>
         <tag role="refnum">2</tag>
@@ -152,7 +152,7 @@
       <caption class="ltx_centering"><tag close=": ">Figure 2</tag>a tabular + resizebox</caption>
     </figure>
     <pagination role="newpage"/>
-    <figure class="ltx_panels_gallery" inlist="lof" panelcols="2" panelcolumn="34.5" panelline="1" xml:id="S0.F3">
+    <figure class="ltx_panels_gallery" inlist="lof" panelcols="2" panelline="1" xml:id="S0.F3">
       <tags>
         <tag>Figure 3</tag>
         <tag role="refnum">3</tag>
@@ -401,7 +401,7 @@
           </tags>note1</note></caption>
     </figure>
     <pagination role="newpage"/>
-    <figure class="ltx_panels_gallery" inlist="lof" panelcols="2" panelcolumn="34.5" panelline="1" xml:id="S0.F5">
+    <figure class="ltx_panels_gallery" inlist="lof" panelcols="2" panelline="1" xml:id="S0.F5">
       <tags>
         <tag>Figure 5</tag>
         <tag role="refnum">5</tag>
@@ -419,7 +419,7 @@
           </tags>Note</note></caption>
     </figure>
     <pagination role="newpage"/>
-    <figure class="ltx_panels_matrix" inlist="lof" panelcols="2" panelcolumn="34.5" panelfill="0.66" panelline="1" xml:id="S0.F6">
+    <figure class="ltx_panels_matrix" inlist="lof" panelcols="2" panelfill="0.66" panelline="1" xml:id="S0.F6">
       <tags>
         <tag>Figure 6</tag>
         <tag role="refnum">6</tag>
@@ -434,7 +434,7 @@
       <graphics candidates="../graphics/none.png" class="ltx_figure_panel" graphic="../graphics/none.png" options="width=113.85063pt,keepaspectratio=true" panelwidth="0.33" xml:id="S0.F6.g4"/>
     </figure>
     <pagination role="newpage"/>
-    <figure class="ltx_panels_matrix" inlist="lof" panelcols="2" panelcolumn="34.5" panelfill="0.66" panelline="1" xml:id="S0.F9">
+    <figure class="ltx_panels_matrix" inlist="lof" panelcols="2" panelfill="0.66" panelline="1" xml:id="S0.F9">
       <tags>
         <tag>Figure 9</tag>
         <tag role="refnum">9</tag>

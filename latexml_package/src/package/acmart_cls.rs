@@ -949,20 +949,10 @@ yysep={,},notesep={, }}}
     // 241.147pt columns 2pc apart, sigplan 505.89pt in two of 240.945pt, acmtog 510.295pt in two of 243.147pt (24pt
     // apart). The registers' 345pt read as the page made a sigconf `figure*` one column wide where the PDF sets it 2.100
     // (review rev79c2 finding 1). The one-column formats are the registers' page.
-    // Its body: a size option, else the format's (acmart.cls:166-170, 255-280), amsart's `\normalsize` at it.
-    let font = match last_class_option(&["8pt", "9pt", "10pt", "11pt", "12pt"]) {
-      Some("8pt") => 8.0,
-      Some("9pt") => 9.0,
-      Some("11pt") => 10.95,
-      Some("12pt") => 12.0,
-      Some(_) => 10.0,
-      None if matches!(format.as_str(), "sigplan" | "acmengage") => 10.0,
-      None => 9.0,
-    };
     match format.as_str() {
-      "sigconf" | "siggraph" | "sigchi" | "acmengage" => declare_panel_page(241.14749, 506.295, true, Some(font)),
-      "sigplan" => declare_panel_page(240.94499, 505.89, true, Some(font)),
-      "acmtog" => declare_panel_page(243.14749, 510.295, true, Some(font)),
+      "sigconf" | "siggraph" | "sigchi" | "acmengage" => declare_panel_page(241.14749, 506.295, true),
+      "sigplan" => declare_panel_page(240.94499, 505.89, true),
+      "acmtog" => declare_panel_page(243.14749, 510.295, true),
       _ => {},
     }
     // sigchi-a sets `\@ACM@sigchiamodetrue` (acmart.cls:238-240) and with it a sans body (:888-890

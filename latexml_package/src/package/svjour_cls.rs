@@ -80,7 +80,7 @@ pub fn svjour_definitions(class: &str) -> Result<()> {
   // journal option papers use (72 of 97 svjour papers in the census), as pdflatex gives it: 512pt in two 250.309pt
   // columns. The other journal styles' pages are not known here: their rows follow the registers.
   if is_document_class("svjour") && given_class_options().iter().any(|option| option == "epj") {
-    declare_panel_page(250.30945, 512.0, true, None); // (svepj.clo is not in TeX Live: no body size)
+    declare_panel_page(250.30945, 512.0, true);
   }
   RequireResource!("ltx-svjour.css");
   // svjour.cls:89-99 (0710.3184's), svjour2.cls:142-152, svjour3.cls:147-157 (every census copy, after the journal option

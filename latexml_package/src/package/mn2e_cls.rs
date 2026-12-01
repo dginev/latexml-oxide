@@ -238,6 +238,5 @@ pub(crate) fn declare_mn_page() {
     last_class_option(&["onecolumn", "twocolumn", "referee"]),
     Some("onecolumn" | "referee")
   );
-  // (mn2e.cls is not in TeX Live: no body size, so no column in em)
-  declare_panel_page((text - 24.0) / 2.0, text, twocolumn, None);
+  declare_panel_page((text - 24.0) / 2.0, text, twocolumn);
 }

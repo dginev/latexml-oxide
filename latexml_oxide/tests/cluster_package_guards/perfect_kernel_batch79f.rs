@@ -58,7 +58,7 @@ fn rule_panel(width: &str, panelwidth: &str) -> String {
   )
 }
 
-/// A float's opening tag of a gallery of rules: its columns (rules are no sized thing, so no line, column or fill:
+/// A float's opening tag of a gallery of rules: its columns (rules are no sized thing, so no line or fill:
 /// OXIDIZED_DESIGN_DIVERGENCES #1190).
 fn gallery(id: &str, cols: u32) -> String {
   format!(
@@ -68,12 +68,13 @@ fn gallery(id: &str, cols: u32) -> String {
 
 /// Each class's page as pdflatex gives it (`\the\columnwidth`, `\the\textwidth` in a float; the class's own file, TL
 /// 2025's or the copy papers ship): the class line put in the repro's place, the column and the text width in points.
-/// The figure of two 100pt graphics states 100pt of the column, the `figure*` of the text, and its line the text over the
-/// column. Red (int75a: every class the registers' 345pt line, a two-column one 345pt as the column and 690pt as the
-/// text, `figure*` `panelline` 2, or 1 where the binding keeps `\if@twocolumn` false — acmart, elsarticle `5p`,
-/// emulateapj, mn2e; ieeeconf IEEEtran's 252/516pt). Witnesses: review rev79c2 finding 1 (acmart `[sigconf]` 30 papers /
-/// 90 floats, article `[twocolumn]` 21 / 84, of popint70a), 2109.08525 (iopart). Repro
-/// captions-floats/declared_class_pages.
+/// The figure of two 100pt graphics states 100pt of the column, the `figure*` of the text; neither states its line (an
+/// absolute width and a two-column `figure*` are batch 2b LINE-PAGE's, OXIDIZED_DESIGN_DIVERGENCES #1190). Red
+/// (int75a: every class the registers' 345pt line, a two-column one 345pt as the column and 690pt as the text,
+/// `figure*` `panelline` 2, or 1 where the binding keeps `\if@twocolumn` false — acmart, elsarticle `5p`, emulateapj,
+/// mn2e; ieeeconf IEEEtran's 252/516pt; D4LINE b68a09c9364: `panelline` 1 and the text over the column, exact).
+/// Witnesses: review rev79c2 finding 1 (acmart `[sigconf]` 30 papers / 90 floats, article `[twocolumn]` 21 / 84, of
+/// popint70a), 2109.08525 (iopart). Repro captions-floats/declared_class_pages.
 #[test]
 fn each_class_declares_its_page() {
   const PAGES: &[(&str, f64, f64)] = &[
@@ -143,8 +144,8 @@ fn each_class_declares_its_page() {
         .unwrap_or_else(|| panic!("{class}: no {id}\n{xml}"));
       let start = &figure[..=figure.find('>').unwrap()];
       assert!(
-        start.contains(&format!(" panelline=\"{}\"", decimal(line / column))),
-        "{class} {id}: line {line} of the {column}pt column\n{figure}"
+        !start.contains(" panelline="),
+        "{class} {id}: no line on the {column}pt column\n{figure}"
       );
       assert_eq!(
         figure
@@ -342,7 +343,7 @@ fn an_aastex_plot_is_set_at_the_line() {
   );
   assert!(
     xml.contains(
-      "<figure class=\"ltx_panels_gallery\" inlist=\"lof\" panelcols=\"1\" panelcolumn=\"24.527\" \
+      "<figure class=\"ltx_panels_gallery\" inlist=\"lof\" panelcols=\"1\" \
        panelfill=\"1\" panelline=\"1\" xml:id=\"S0.F1\">"
     ),
     "two rows of one column: {xml}"

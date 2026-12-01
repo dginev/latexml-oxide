@@ -70,9 +70,9 @@ LoadDefinitions!({
     AssignValue!(WRAPFIG_NEWFLOAT_WRAP => true, Some(Scope::Global));
   }
 
-  // The wrap width states the float's own line: on a page that is not the declared one its `panelline` is exact only
-  // where that width is a share of the column (`after_float`; OXIDIZED_DESIGN_DIVERGENCES #1190). Witnesses 2109.08655
-  // (`{5.5cm}`), 1201.0130 (`{8.8cm}`), no line.
+  // The wrap width states the float's own line: its `panelline` is exact only where that width is a share of the
+  // column (`after_float`; OXIDIZED_DESIGN_DIVERGENCES #1190). Witnesses 2109.08655 (`{5.5cm}`), 1201.0130 (`{8.8cm}`),
+  // no line.
   declare_panel_width("\\begin{wrapfigure}", 4, &[], &[]);
   declare_panel_width("\\begin{wraptable}", 4, &[], &[]);
 

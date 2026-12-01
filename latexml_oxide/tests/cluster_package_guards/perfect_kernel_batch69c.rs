@@ -57,7 +57,7 @@ fn para_level_block_in_note_and_wrapfigure_opens_an_inline_logical_block() {
     &xml,
     "figure",
     &[],
-    r#"<figure float="right" panelcolumn="34.5" panelline="0.412" width="41%" xml:id="fig1"><inline-logical-block><TOC lists="toc" scope="global" select="ltx:part | ltx:chapter | ltx:section | ltx:subsection | ltx:subsubsection | ltx:appendix | ltx:index | ltx:bibliography"><title>Contents</title></TOC></inline-logical-block></figure>"#,
+    r#"<figure float="right" width="41%" xml:id="fig1"><inline-logical-block><TOC lists="toc" scope="global" select="ltx:part | ltx:chapter | ltx:section | ltx:subsection | ltx:subsubsection | ltx:appendix | ltx:index | ltx:bibliography"><title>Contents</title></TOC></inline-logical-block></figure>"#,
   );
 }
 
