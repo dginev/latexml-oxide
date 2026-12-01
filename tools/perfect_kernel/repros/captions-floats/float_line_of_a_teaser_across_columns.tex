@@ -1,0 +1,29 @@
+% witness: FIGURE_MODEL.md rule 14 (batch 2a LINE-REL, D4LINEREL A/B): acmart's `{teaserfigure}` is set across the
+%          columns (`\maketitle`'s `\hsize=\textwidth`, acmart.cls:2238), its rows at the column: in sigconf its line is
+%          the 506.295pt text, not the 241.147pt column, so a `\linewidth` graphic is no relative chain of the column.
+%          Witness 2309.09944 (a sigconf teaser of `width=\linewidth`)
+% oracle:  pdflatex 0 errors (`\typeout`: in the teaser `\hsize`, `\linewidth`, `\columnwidth` 506.295pt; in the body
+%          figure `\columnwidth` 241.14749pt); `[acmsmall]` 395.8225pt in both
+% engines: rust main 22fa3276e98 = no `panelline` (one panel); D4LINE a671b5b6917 = `panelline` 1 (wrong: the text
+%          over the column is 2.1); Perl 0.8.8 = no grid markup
+% expect:  0 errors, 0 warnings; F1 (the teaser) no `panelline`; F2 (a body `figure` of `0.5\linewidth`) `panelline`
+%          1; `Info:figure:panelline 1 sized float(s)`; in one column (`[acmsmall]`) the teaser states 1
+% status:  RED (D4LINE a671b5b6917) -> GREEN (D4LINE round 2a)
+% preload: ar5iv.sty
+\documentclass[sigconf,nonacm]{acmart}
+\begin{document}
+\title{T}
+\author{A}
+\begin{teaserfigure}
+\includegraphics[width=\linewidth]{example-image}
+\typeout{HSIZE=\the\hsize\space LW=\the\linewidth\space CW=\the\columnwidth}
+\caption{A teaser.}
+\end{teaserfigure}
+\maketitle
+Some body text here.
+\begin{figure}
+\includegraphics[width=0.5\linewidth]{example-image}
+\typeout{BODYCW=\the\columnwidth}
+\caption{In the body.}
+\end{figure}
+\end{document}

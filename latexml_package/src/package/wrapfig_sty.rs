@@ -70,6 +70,12 @@ LoadDefinitions!({
     AssignValue!(WRAPFIG_NEWFLOAT_WRAP => true, Some(Scope::Global));
   }
 
+  // The wrap width states the float's own line: its `panelline` is exact only where that width is a share of the
+  // column (`after_float`; OXIDIZED_DESIGN_DIVERGENCES #1190). Witnesses 2109.08655 (`{5.5cm}`), 1201.0130 (`{8.8cm}`),
+  // no line.
+  declare_panel_width("\\begin{wrapfigure}", 4, &[], &[]);
+  declare_panel_width("\\begin{wraptable}", 4, &[], &[]);
+
   DefMacro!("\\WFclear", "\\par");
   DefRegister!("\\wrapoverhang", Dimension!("0pt"));
 });
@@ -79,6 +85,8 @@ pub(crate) const WRAPFIG_NEWFLOAT_WRAP: &str = "wrapfig_newfloat_wrap";
 
 /// The placement (argument `dir_arg`, `r` or `l`) and the wrap width (argument `width_arg`) of a wrapped float.
 fn set_wrap_float(whatsit: &mut Whatsit, dir_arg: usize, width_arg: usize) {
+  // (the wrap width's tokens, where kept: the float's own line, `declare_panel_width` below)
+  note_panel_own_width(whatsit);
   let dir = whatsit
     .get_arg(dir_arg)
     .map(|a| a.to_string())

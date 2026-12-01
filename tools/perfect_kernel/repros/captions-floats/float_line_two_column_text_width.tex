@@ -1,0 +1,31 @@
+% witness: FIGURE_MODEL.md rule 14 (batch 2a LINE-REL): in two columns `\textwidth` is not the line at a `figure`, so a width
+%          of it is no multiple of the line (review REV_D4LINE_design blocker 2, its p3); `\columnwidth` is
+% oracle:  pdflatex 0 errors (`\typeout`: `\textwidth` 360pt, `\columnwidth` 175pt; F1's 0.45\textwidth = 0.926 of the
+%          column); amsart declares no page
+% engines: rust main 4934fd91618 = F1, F2 `panelline` 1, `panelfill` 0.9; D4LINE 7e936977118 = the same, F1 counted
+%          exact; Perl 0.8.8 = no grid markup
+% expect:  0 errors, 0 warnings; F1 (two `0.45\textwidth`) no `panelline`, counted; F2 (two `0.45\columnwidth`)
+%          `panelline` 1, `panelfill` 0.9, no `panelcolumn`; F3 (`\dimexpr\linewidth-2cm\relax`) no `panelline`, counted; the Info
+%          line counts 2
+% status:  RED (D4LINE 7e936977118) -> GREEN (D4LINE round 1)
+% preload: ar5iv.sty
+\documentclass[twocolumn]{amsart}
+\usepackage{graphicx}
+\begin{document}
+\begin{figure}
+\includegraphics[width=0.45\textwidth]{example-image}\hfill
+\includegraphics[width=0.45\textwidth]{example-image}
+\caption{Two shares of the text width.}
+\end{figure}
+\begin{figure}
+\includegraphics[width=0.45\columnwidth]{example-image}\hfill
+\includegraphics[width=0.45\columnwidth]{example-image}
+\caption{Two shares of the column.}
+\end{figure}
+\begin{figure}
+\includegraphics[width=\dimexpr\linewidth-2cm\relax]{example-image}
+\caption{The line less 2cm.}
+\end{figure}
+Text.
+\typeout{TEXT=\the\textwidth\space COL=\the\columnwidth}
+\end{document}

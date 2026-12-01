@@ -1,0 +1,26 @@
+% witness: FIGURE_MODEL.md rules 20, 27 (batch 2a LINE-REL): a width-declared wrap float states its line beside its `%`
+%          width, whatever it holds; a `{0pt}` wrap float is not of the model
+% oracle:  pdflatex 0 errors (`\typeout`: `\textwidth` 345pt; the wrap's line 0.4 of it)
+% engines: rust main 4934fd91618 = `width="39%"`, no `panelline`; Perl 0.8.8 = no width, no grid markup
+% expect:  0 errors, 0 warnings; F1 `panelline` 0.4 beside `width="39%"`, no `panelcolumn`; F2 nothing
+% status:  RED (main) -> GREEN (D4LINE, OXIDIZED_DESIGN_DIVERGENCES #1190)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{graphicx}
+\usepackage{wrapfig}
+\begin{document}
+\begin{wrapfigure}{r}{0.4\textwidth}
+\centering
+\includegraphics[width=\linewidth]{example-image-a}
+\caption{A wrap figure.}
+\end{wrapfigure}
+Some text that wraps around the figure. Some text that wraps around the figure.
+Some text that wraps around the figure. Some text that wraps around the figure.
+\begin{wrapfigure}{r}{0pt}
+\includegraphics[width=3cm]{example-image-b}
+\caption{A natural-width wrap figure.}
+\end{wrapfigure}
+Some text that wraps around the figure. Some text that wraps around the figure.
+Some text that wraps around the figure. Some text that wraps around the figure.
+\typeout{TEXT=\the\textwidth}
+\end{document}

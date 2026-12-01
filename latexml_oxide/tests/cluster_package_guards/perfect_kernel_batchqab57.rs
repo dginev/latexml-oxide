@@ -114,7 +114,7 @@ const BOX_WIDTH_STYLES: &[&str] = &[
   "width:85.4pt;height:2.0pt;--ltx-bg-color:black;display:inline-block;",
   "width:2.85em;",
   "--ltx-box-width:22.3pt;width:max-content;max-width:227.6pt;",
-  "--ltx-box-width:30%;",
+  "--ltx-box-width:30%;--ltx-panel-line:0.3;",
   "--ltx-box-width:113.8pt;",
 ];
 

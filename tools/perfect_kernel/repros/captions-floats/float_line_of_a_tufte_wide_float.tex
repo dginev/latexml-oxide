@@ -1,0 +1,17 @@
+% witness: FIGURE_MODEL.md rule 14 (review REV_D4LINEREL B2, `r_tufte`): tufte-handout's raw `figure*` is
+%          `\@tufte@fullwidth`, 480pt over its 312pt column (1.538); the engine took it for the column
+% oracle:  pdflatex 0 errors (`\typeout`: F1 `\linewidth` 480pt, F2 312pt)
+% engines: rust main APAYEAR0 = none (one panel each); D4LINE eb89f26a525 = F1 and F2 `panelline` 1 (F1 wrong); Perl
+%          0.8.8 = no grid markup
+% expect:  0 errors, 0 warnings (`[nobib]` keeps bibentry's own warning out); F1 no `panelline`,
+%          `Info:figure:panelline 1 sized float(s)`; F2 (a `figure`) `panelline` 1
+% status:  RED (D4LINE eb89f26a525) -> GREEN (D4LINE round 2a fix round 1)
+% preload: ar5iv.sty
+\documentclass[nobib]{tufte-handout}
+\usepackage{graphicx}
+\begin{document}
+Lorem ipsum dolor sit amet, consectetur adipiscing elit.
+\begin{figure*}\includegraphics[width=\linewidth]{example-image}\caption{Wide.}\typeout{F1 LW=\the\linewidth\space CW=\the\columnwidth}\end{figure*}
+\begin{figure}\includegraphics[width=\linewidth]{example-image}\caption{Main.}\typeout{F2 LW=\the\linewidth}\end{figure}
+Lorem ipsum.
+\end{document}

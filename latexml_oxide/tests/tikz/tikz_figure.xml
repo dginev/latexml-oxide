@@ -6,7 +6,7 @@
 <document xmlns="http://dlmf.nist.gov/LaTeXML" xmlns:svg="http://www.w3.org/2000/svg">
   <resource src="LaTeXML.css" type="text/css"/>
   <resource src="ltx-article.css" type="text/css"/>
-  <figure class="ltx_panels_gallery" inlist="lof" panelcols="1" panelfill="0.267" panelline="1" panelrows="2" xml:id="S0.F1">
+  <figure class="ltx_panels_gallery" inlist="lof" panelcols="1" panelfill="0.267" xml:id="S0.F1">
     <tags>
       <tag>Figure 1</tag>
       <tag role="refnum">1</tag>

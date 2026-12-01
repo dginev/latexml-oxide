@@ -16825,9 +16825,9 @@ rows are only the runs between breaks, a panel's stated width is lost (subcaptio
 a matrix whose rows and columns mean something. Ours (79c), once `arrange_panels` set the rows and `collapse_float` ran
 (`annotate_panel_grid`, latex_constructs/mod.rs; the three float `after_close` tags, sect09.rs):
 
-- **On a float of two or more panels**: `panelrows` (the rows that hold a panel, as the HTML sets them: runs of
-  `ltx_figure_panel`s between breaks and captions), `panelcols` (the most columns a row takes) and the class
-  `ltx_panels_matrix` or `ltx_panels_gallery`. A float of one panel states none of it.
+- **On a float of two or more panels**: `panelcols` (the most columns a row takes; `panelrows`, the rows that hold a
+  panel, retired by #1190) and the class `ltx_panels_matrix` or `ltx_panels_gallery`. A float of one panel states none
+  of it (its line: #1190).
 - **On each panel**: `panelwidth`, the width the row rule set it at as a fraction of its row's line (3 decimals), only
   where that width is the real geometry's — the float's line is the class's real one with every stated width evaluated
   there (`install_panel_line`, `note_stated_widths`, OD #885), or the registers are the real geometry already
@@ -16839,7 +16839,8 @@ a matrix whose rows and columns mean something. Ours (79c), once `arrange_panels
   A graphic panel whose `\includegraphics` states only a `width=` takes that width, not its box's, where the two are
   within 1% and a point (`graphic_rounding`: a raster's box is 72/72.27 of it rounded up to a pixel, KNOWN_PERL_ERRORS
   #1142; 2208.08007 S0.F1.g1's `width=\linewidth` stated 0.997; review rev79c finding 4).
-- **The float's line and fill** (user ruling 2026-10-23), where every panel states its `panelwidth`: `panelline`, the
+- **The float's line and fill** (user ruling 2026-10-23; the line written only where exact, which a `figure*` in two
+  columns and an absolute width never are yet, #1190), where every panel states its `panelwidth`: `panelline`, the
   line its rows are set against as a fraction of the PDF's running-text column at the float (`PANEL_COLUMN`,
   `install_panel_line`: the class's real column in two columns, its text width in one — 1 for a `figure`, 2.073 for
   REVTeX's `figure*` (510pt of the 246pt column), 0.5 for a `{wrapfigure}{r}{0.5\textwidth}`; a float held in a `{minipage}` is set against the box's line as a
@@ -16851,13 +16852,13 @@ a matrix whose rows and columns mean something. Ours (79c), once `arrange_panels
   The column is OD #885's page model, declared by each class binding where its original sets its page (79f):
   article/report/book `[twocolumn]` as size10/11/12.clo set it for the paper and size options
   (`standard_class_twocolumn_page`: 469/229.5pt on letter, 452/221pt on A4, 410pt under `\documentstyle`; `figure*`
-  2.044 as the PDF, was 2), acmart's two-column formats (506.295/241.147pt; `figure*` 2.100, was 1), elsarticle
+  rows at 2.044 columns as the PDF, were 2), acmart's two-column formats (506.295/241.147pt; `figure*` 2.100, was 1), elsarticle
   `3p`/`5p`, emulateapj, ieeeconf, iopart, mn2e, REVTeX, svjour/svjour3, AASTeX; `\twocolumn`/`\onecolumn` switch the
   declared page, and a style that sets its own page over the class keeps its own `\columnsep` (2008.06630's 3dv.sty).
   A class with no declaration is still read against the binding's 345pt `\textwidth`.
 - **A matrix only on strong signals**: an author-built `tabular` of panels — the float's one content a `tabular` (or a
-  box holding only it: `\resizebox`, `adjustbox`) two or more of whose cells hold a graphic; `panelrows`/`panelcols`
-  are its rows and the most columns a row takes (`colspan` counted), its cells keep their `colspan`/`rowspan`
+  box holding only it: `\resizebox`, `adjustbox`) two or more of whose cells hold a graphic; `panelcols` is the most
+  columns a row takes (`colspan` counted; its rows, `panelrows`, retired by #1190), its cells keep their `colspan`/`rowspan`
   (`tabular_panel_grid`; 1403.6637 S4.F6/F8, 0908.0534 Figs 1-2, 2008.05524 Tables 11-16, 1104.5469). A cell counts
   only for a graphic or picture of a panel's size, 24pt or more both wide and tall (`is_panel_graphic`,
   `PANEL_GRAPHIC_LEAST`): a data table's icons, bars and sparklines make no matrix (review rev79c finding 1: 2608.05898
@@ -16866,8 +16867,8 @@ a matrix whose rows and columns mean something. Ours (79c), once `arrange_panels
   matrices in the 1,907-paper population; the larger dimension alone would keep the bars and sparklines; 2502.08151
   S7.T3's 491pt x 29pt image strips stay one) — or two or more rows that agree
   panel for panel (the most panels a row takes, two or more; each width within 0.01 of the line of the other row's),
-  every other row taking all those columns, each of its panels as wide as the columns it spans (`panelspan` when two or
-  more), and whose panels' own captions are none or exactly one whole row's (`matrix_spans`; main-session decision 3,
+  every other row taking all those columns, each of its panels as wide as the columns it spans (`panelspan`, retired by
+  #1190), and whose panels' own captions are none or exactly one whole row's (`matrix_spans`; main-session decision 3,
   2026-10-23, review rev79c finding 2, checked on the PDFs): captions on one whole row label its columns (2209.01559
   Figs 3, 5; 1404.0431 Fig 1; 2212.03198 Figs 7, 10, 13, 14; 1811.02385 S4.F3-F6); captions on every panel, on more
   than one row, or on some panels of a row make the panels a gallery's, independent, their order not their place
@@ -16880,16 +16881,15 @@ a matrix whose rows and columns mean something. Ours (79c), once `arrange_panels
   drops its panels' widths (fractions of the inner's line), the float's own grid made of its panels — also beside
   content of no width, where the inner was the float's only panel (review rev79c finding 3; repro
   `captions-floats/panel_grid_collapse_drops_inner_widths`).
-- **Schema**: `Panel.attributes` (`panelwidth` `xsd:decimal`, `panelspan` `xsd:nonNegativeInteger`) in
-  `Common.attributes` — a panel is any element a float sets in rows (`ltx:graphics`, `ltx:p`, `ltx:tabular`,
-  `ltx:block`, a sub-float…) — and `PanelGrid.attributes` (`panelrows`, `panelcols` `xsd:nonNegativeInteger`,
-  `panelline`, `panelfill` `xsd:decimal`) on `figure`, `table`, `float` (LaTeXML-common.rnc, LaTeXML-para.rnc, their
-  `.rng`, and the runtime `LaTeXML.model`, edited to match: 154 elements, 3 floats; the model carries no types).
-- **XSLT**: `base-styling` (LaTeXML-common.xsl) maps a float's `panelrows`/`panelcols`/`panelline`/`panelfill` to
-  `--ltx-panel-rows`/`--ltx-panel-cols`/`--ltx-panel-line`/`--ltx-panel-fill` on its own element, inherited by the flex
-  rows and cells inside (and present on a `tabular` matrix, which has none); `build_subfigure` (LaTeXML-para-xhtml.xsl)
-  maps a panel's `panelwidth`/`panelspan` to `--ltx-panel-width`/`--ltx-panel-span` on the `div.ltx_flex_cell` holding
-  it, the flex item they size. Each only for a numeric value, written as `number()` of it, never the attribute's text
+- **Schema** (as #1190 left it): `Panel.attributes` (`panelwidth` `xsd:decimal`) in `Common.attributes` — a panel is
+  any element a float sets in rows (`ltx:graphics`, `ltx:p`, `ltx:tabular`, `ltx:block`, a sub-float…) — and
+  `PanelGrid.attributes` (`panelcols` `xsd:nonNegativeInteger`, `panelline`, `panelfill` `xsd:decimal`)
+  on `figure`, `table`, `float` (LaTeXML-common.rnc, LaTeXML-para.rnc, their `.rng`, and the runtime `LaTeXML.model`,
+  edited to match: 154 elements, 3 floats; the model carries no types). `panelspan` and `panelrows` are retired.
+- **XSLT** (as #1190 left it): `base-styling` (LaTeXML-common.xsl) maps a float's `panelcols`/`panelline`/`panelfill`
+  to `--ltx-panel-cols`/`--ltx-panel-line`/`--ltx-panel-fill` on its own element, inherited by the flex rows and cells inside (and present on a `tabular` matrix, which has none);
+  `build_subfigure` (LaTeXML-para-xhtml.xsl) maps a panel's `panelwidth` to `--ltx-panel-width` on the
+  `div.ltx_flex_cell` holding it, the flex item it sizes. Each only for a numeric value, written as `number()` of it, never the attribute's text
   (review rev79c finding 5: crafted XML cannot inject into `style`). The classes pass through as every class does. No
   CSS rule reads them yet (the CSS is the goal-end item); the HTML is otherwise unchanged.
 

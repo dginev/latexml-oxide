@@ -686,10 +686,20 @@ pub(crate) fn load() -> Result<()> {
   );
   DefMacro!(
     r"\lx@list@margins",
-    r"\parskip\parsep\advance\linewidth-\rightmargin\advance\linewidth-\leftmargin\advance\@totalleftmargin\leftmargin"
+    r"\parskip\parsep\advance\linewidth-\rightmargin\advance\linewidth-\leftmargin\advance\@totalleftmargin\leftmargin\lx@panel@list"
   );
+  // (a list's margins that narrow or widen its line move a float's: `panel_line_moved`)
+  DefPrimitive!("\\lx@panel@list", {
+    let margin = |name: &str| lookup_dimension(name).map_or(0, |d| d.value_of());
+    if margin("\\leftmargin") + margin("\\rightmargin") != 0 {
+      panel_line_moved();
+    }
+  });
   // (`list_sets_the_panel_line`)
   DefPrimitive!("\\lx@panel@line Dimension", sub[(line)] {
+    if !matches!(lookup_value(PANEL_LINE), Some(Stored::Dimension(ref old)) if *old == line) {
+      panel_line_moved();
+    }
     assign_value(PANEL_LINE, Stored::Dimension(line), Some(Scope::Local));
   });
   DefMacro!(

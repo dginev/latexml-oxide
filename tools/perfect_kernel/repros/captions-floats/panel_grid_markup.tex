@@ -5,8 +5,11 @@
 % engines: rust int71a = the same rows, no grid markup; Perl 0.8.8 = the same rows (its 345pt line), no grid markup
 % expect:  0 errors, 0 warnings; F1 `ltx_panels_gallery` 2x2, `panelwidth` 0.45 (sub-captioned: a gallery); F2
 %          `ltx_panels_matrix` 3x3, 0.3; F3 gallery 2 rows x 3 (ragged); F4 matrix 3x3, the last row's first panel
-%          `panelspan` 2; F5 matrix 3 rows x 2 (the tabular's, cells unchanged, no `panelwidth`); F6 none; F1-F4
-%          `panelline` 1 (a one-column `figure`), `panelfill` 0.9; F7 gallery 1x2, `panelline` 0.5 (79c r2)
+%          spanning 2 columns (`panelspan` retired, D4LINE); F5 matrix 3 rows x 2 (the tabular's, cells unchanged, no
+%          `panelwidth`); F6 no grid; F1-F4 (rules, no sized thing) no `panelline`/`panelfill` (D4LINE, before it 1 and
+%          0.9); F5 (a tabular of graphics, sizes of no line) none, counted; F6 (a sole `0.5\textwidth` graphic)
+%          `panelline` 1; F7 gallery 1x2, `panelline` 0.5, `panelfill` 0.9 (a wrap float of a relative width; 79c r2,
+%          D4LINE round 2a)
 % status:  RED (int71a) -> GREEN (79c, OXIDIZED_DESIGN_DIVERGENCES #887)
 % preload: ar5iv.sty
 \documentclass{article}

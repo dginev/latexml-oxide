@@ -5,8 +5,8 @@
 %          figure) one line of two at \hsize = \columnwidth, F2 (`figure*`) one line of two at \hsize = \textwidth
 % engines: rust 79c r1 = both `ltx_panels_gallery` 1x2, `panelwidth` 0.45, no line or fill; Perl 0.8.8 = the same
 %          rows, no grid markup
-% expect:  0 errors, 0 warnings; F1 `panelline` 1 (the 246pt column), `panelfill` 0.9; F2 `panelline` 2.073 (510pt
-%          of the 246pt column), `panelfill` 0.9
+% expect:  0 errors, 0 warnings; F1, F2 galleries 1x2, `panelwidth` 0.45, no `panelline`/`panelfill`: rules are no
+%          sized thing (D4LINE, OXIDIZED_DESIGN_DIVERGENCES #1190; before it F1 1 and F2 2.073, fill 0.9)
 % status:  RED (79c r1) -> GREEN (79c r2, OXIDIZED_DESIGN_DIVERGENCES #887)
 % preload: ar5iv.sty
 \documentclass[aps,twocolumn]{revtex4-1}
