@@ -5802,6 +5802,17 @@ pub fn withdraw_panel_page() { assign_value(PANEL_PAGE, Stored::None, Some(Scope
 /// A margin float's binding marks it (acmart's `{marginfigure}`): it states no line (FIGURE_MODEL.md rule 27).
 pub fn declare_margin_float() { assign_value(PANEL_MARGIN, true, Some(Scope::Local)); }
 
+/// A float its class sets across the page's columns, at the text width, though its rows are set at the column
+/// (acmart's `{teaserfigure}`: `\maketitle`'s `\hsize=\textwidth`, acmart.cls:2238): no relative chain where the text is
+/// wider than the column, so it states no line there and is counted (2309.09944's sigconf teaser).
+pub fn declare_float_across_columns() {
+  let text = panel_page(lookup_dimension("\\textwidth").map_or(0, |d| d.value_of())).0;
+  if !matches!(lookup_value(PANEL_COLUMN), Some(Stored::Dimension(column)) if column.value_of() == text)
+  {
+    assign_value(PANEL_LINE_RELATIVE, false, Some(Scope::Local));
+  }
+}
+
 /// The two-column page of LaTeX's standard classes (`declare_panel_page`), as `size10.clo`/`size11.clo`/`size12.clo`
 /// (and `bk1x.clo`) set it for the options `class` was given (`standard_class_options`): in two columns `\textwidth`
 /// is the paper's width less 2in, at most twice the size's one-column 345/360/390pt, `\@settopoint`ed; `\columnwidth`

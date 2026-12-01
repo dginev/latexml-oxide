@@ -170,6 +170,32 @@ fn a_margin_float_states_no_line() {
   assert!(inexact_lines(&log).is_empty(), "{log}");
 }
 
+/// acmart's `{teaserfigure}` is set across the columns (`\maketitle`'s `\hsize=\textwidth`, acmart.cls:2238) though its
+/// rows are set at the column (`declare_float_across_columns`): in sigconf its line is the 506.295pt text, not the
+/// 241.147pt column, so its `\linewidth` graphic states no line and is counted; in one column (`acmsmall`, text = column)
+/// it states 1. Witness 2309.09944. Red (D4LINE a671b5b6917: the sigconf teaser `panelline` 1).
+#[test]
+fn a_teaser_across_two_columns_is_no_relative_chain() {
+  let tex = repro!("float_line_of_a_teaser_across_columns.tex");
+  let (log, xml) = convert_clean(tex);
+  assert_eq!(figures(&xml), vec![
+    vec!["class=ltx_teaserfigure", "id=S0.F1", "inlist=lof"],
+    vec!["id=S0.F2", "inlist=lof", "panelline=1"],
+  ]);
+  assert_eq!(inexact_lines(&log), vec![inexact_line(1)], "{log}");
+  let (log, xml) = convert_clean(&tex.replacen("sigconf,nonacm", "acmsmall,nonacm", 1));
+  assert_eq!(figures(&xml), vec![
+    vec![
+      "class=ltx_teaserfigure",
+      "id=S0.F1",
+      "inlist=lof",
+      "panelline=1"
+    ],
+    vec!["id=S0.F2", "inlist=lof", "panelline=1"],
+  ]);
+  assert!(inexact_lines(&log).is_empty(), "{log}");
+}
+
 /// In two columns `\textwidth` is not the line at a `figure`: two `0.45\textwidth` graphics (0.926 of amsart's 175pt
 /// column each) are no relative chain and are counted, two `0.45\columnwidth` ones are; a `\dimexpr` less 2cm is
 /// not. Red (D4LINE 7e936977118): F1 `panelline` 1, one counted (review blocker 2).
