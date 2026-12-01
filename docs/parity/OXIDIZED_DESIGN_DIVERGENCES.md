@@ -15689,6 +15689,15 @@ sequences. Repros sectioning-frontmatter/{hyperref_pdfinfo_expands_macros (red 6
 hyperref_pdfinfo_drops_notes_and_markup, hyperref_pdfinfo_text_symbols, hyperref_pdfinfo_gobbles_testopt_and_let};
 guards `perfect_kernel_batch78i::{hyperref_metadata_is_expanded, hyperref_metadata_drops_notes_and_markup,
 hyperref_metadata_text_symbols}`, `perfect_kernel_batchregfixo::hyperref_pdf_string_gobbles_testopt_and_let`.
+`\author` and `\title` are gobbled in the string (REG423A, `\lx@pdfstringdef@setters`), as :545-549 gobble the
+optional-argument setters of authblk.sty:114 and amsart.cls:457-459: the bindings' `\author[]{}` is no
+`\@protected@testopt` macro, and ran the frontmatter machinery inside the `\xdef` (`pdfauthor={\author}`: `\inst`
+undefined, up to TooManyErrors, 2106.01149, 2407.09052; amsart `pdftitle={\title}`, 1904.11039). They are locked, so
+the group lets them unlocked, the lock restored when the primitive returns. Residual: under a class with latex.ltx's
+`\author#1`/`\title#1` (article, also under authblk for `\title`) pdflatex errs on `pdfauthor={\author}` and on
+`pdftitle={\title}` ("Argument of \author has an extra }": 15 in all for both under article, 15 for `pdftitle` alone
+under authblk) and this is silent, as Perl and 0.8.0 were. Guard
+`perfect_kernel_batchreg423a::pdf_string_gobbles_frontmatter_setters`.
 
 ### 825. An AMS-TeX paper's own style is read raw unless it builds on another style
 
@@ -22219,6 +22228,10 @@ Guard `perfect_kernel_batchclustfix3::amsmath_display_brackets` (repro
 one unnumbered display and opens the next, as in TeX: the cheap intertext closes and reopens `{equation*}` when
 `\@currenvir` names it, not always `{equation}` (2606.13867; KNOWN_PERL_ERRORS #1295), guards
 `perfect_kernel_batchclustfix3::{amsmath_display_brackets_dollar_dollar, amsmath_equation_dollar_dollar_keeps_its_number}`.
+revtex3_support's own `\[` (Perl revtex3_support.sty.ltxml:90-101), defined after its `amsmath` option loads amsmath,
+captures the display up to the kernel's `\]` (latex_constructs.pool.ltxml:2078), so the binding defines that `\]` beside
+it (REG423A; 36 `\documentstyle[…,amsmath,…]{revtex}` papers of run 423 erred once per display, hep-ph9902257,
+cond-mat0011495). Guard `perfect_kernel_batchreg423a::revtex3_display_brackets_pair_under_amsmath`.
 
 ### 1092. etoolbox's `\robustify` leaves a native binding alone, unless it is a TeX primitive (CLUSTFIX3)
 
@@ -26048,6 +26061,16 @@ in a `doi` that TeX never reads raised `Error:latex` (2606.13031; pdflatex + bib
 from "an Error wherever TeX or Perl errs": neither does here.
 **Guard** `06_cluster_bibliography::bib_control_characters_in_identifiers_are_dropped` (fixture
 `tests/cluster_regressions/bib_ctl_identifiers.{tex,bib}`: U+0002, U+0096 in a doi and a url, U+000C, U+007F in a doi and a url).
+The same rule, through the same Warning (`bibtex::warn_dropped_control`), drops from the full-author part of a natbib
+`\bibitem[...]` label a character whose meaning is still utf8.def's undeclared-character error, the definition
+`utf8_def.rs` installs, no `\u8:` name declared (`utf8_def::is_undeclared_error_char`; REG423A, `natbib_sty.rs`
+`full_authors_without_controls`): a `\citet`/`\citep` prints only the short part, so pdflatex never typesets it
+(2405.13505's U+000B from a mangled `{\v{S}}umak`, 2407.20216's U+0087; 91 papers of run 423). The short part keeps
+its Error, as pdflatex errs at the citation. Every other active character keeps its meaning: a
+`\DeclareUnicodeCharacter`'d one, a document's own definition, the bytes 0x80-0x9F of the pdfTeX byte mouth (CJKutf8:
+`王, 张, and 李`; 2409.14445's "Pińska") and an 8-bit encoding's letters (cp1252's, cp1250's 0x8A `Š`, applemac's 0x80 `Ä`). Residual:
+a `\citet*`/`\citeauthor*` (or `longnamesfirst`), which prints the full part, errs in pdflatex and warns here.
+Guard `perfect_kernel_batchreg423a::natbib_full_author_control_character_dropped`.
 
 ### 1178. A QED symbol in math is set in the text font, as amsthm's `\hbox` sets it (issue 1033)
 

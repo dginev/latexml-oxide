@@ -768,6 +768,9 @@ mod perfect_kernel_batchrawdefw;
 /// `\author` on (revtex4_cls.rs `switch_off_author_block_after_maketitle`).
 mod perfect_kernel_batchrb1;
 mod perfect_kernel_batchrc1;
+/// REG423A: run 423's binding regressions: revtex3 `\]`, a natbib label's control character, manyfoot's series
+/// command, `\author`/`\title` in a PDF string.
+mod perfect_kernel_batchreg423a;
 /// REGBIND: bindings define the macros their class or package defines (OD #1036 keeps the Error for undefined ones);
 /// cleveref's first-aid `\ltx@label` repair; pdfcomment's soulpos registers.
 mod perfect_kernel_batchregbind;
