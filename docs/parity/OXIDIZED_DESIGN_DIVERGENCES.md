@@ -15693,8 +15693,10 @@ hyperref_metadata_text_symbols}`, `perfect_kernel_batchregfixo::hyperref_pdf_str
 optional-argument setters of authblk.sty:114 and amsart.cls:457-459: the bindings' `\author[]{}` is no
 `\@protected@testopt` macro, and ran the frontmatter machinery inside the `\xdef` (`pdfauthor={\author}`: `\inst`
 undefined, up to TooManyErrors, 2106.01149, 2407.09052; amsart `pdftitle={\title}`, 1904.11039). They are locked, so
-the group lets them unlocked. Residual: under article (latex.ltx `\author#1`) pdflatex errs on `pdfauthor={\author}`
-("Argument of \author has an extra }", 15 errors) and this is silent, as Perl and 0.8.0 were. Guard
+the group lets them unlocked, the lock restored when the primitive returns. Residual: under a class with latex.ltx's
+`\author#1`/`\title#1` (article, also under authblk for `\title`) pdflatex errs on `pdfauthor={\author}` and on
+`pdftitle={\title}` ("Argument of \author has an extra }": 15 errors for both under article, 15 for `pdftitle` alone
+under authblk) and this is silent, as Perl and 0.8.0 were. Guard
 `perfect_kernel_batchreg423a::pdf_string_gobbles_frontmatter_setters`.
 
 ### 825. An AMS-TeX paper's own style is read raw unless it builds on another style
@@ -26059,11 +26061,14 @@ in a `doi` that TeX never reads raised `Error:latex` (2606.13031; pdflatex + bib
 from "an Error wherever TeX or Perl errs": neither does here.
 **Guard** `06_cluster_bibliography::bib_control_characters_in_identifiers_are_dropped` (fixture
 `tests/cluster_regressions/bib_ctl_identifiers.{tex,bib}`: U+0002, U+0096 in a doi and a url, U+000C, U+007F in a doi and a url).
-The same rule, through the same helpers (`bibtex::is_dropped_control`, `warn_dropped_control`), drops an undeclared
-error character (active, no `\u8:` name) from the full-author part of a natbib `\bibitem[...]` label (REG423A,
-`natbib_sty.rs` `full_authors_without_controls`): a `\citet`/`\citep` prints only the short part, so pdflatex never
-typesets it (2405.13505's U+000B from a mangled `{\v{S}}umak`, 2407.20216's U+0087; 91 papers of run 423). The short
-part keeps its Error, as pdflatex errs at the citation; a `\DeclareUnicodeCharacter`'d character keeps its meaning. Residual:
+The same rule, through the same Warning (`bibtex::warn_dropped_control`), drops from the full-author part of a natbib
+`\bibitem[...]` label a character whose meaning is still utf8.def's undeclared-character error, the definition
+`utf8_def.rs` installs, no `\u8:` name declared (`utf8_def::is_undeclared_error_char`; REG423A, `natbib_sty.rs`
+`full_authors_without_controls`): a `\citet`/`\citep` prints only the short part, so pdflatex never typesets it
+(2405.13505's U+000B from a mangled `{\v{S}}umak`, 2407.20216's U+0087; 91 papers of run 423). The short part keeps
+its Error, as pdflatex errs at the citation. Every other active character keeps its meaning: a
+`\DeclareUnicodeCharacter`'d one, a document's own definition, the bytes 0x80-0x9F of the pdfTeX byte mouth (CJKutf8:
+`王, 张, and 李`) and an 8-bit encoding's letters (cp1252's, cp1250's 0x8A `Š`, applemac's 0x80 `Ä`). Residual:
 a `\citet*`/`\citeauthor*` (or `longnamesfirst`), which prints the full part, errs in pdflatex and warns here.
 Guard `perfect_kernel_batchreg423a::natbib_full_author_control_character_dropped`.
 

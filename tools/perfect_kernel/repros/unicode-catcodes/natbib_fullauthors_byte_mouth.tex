@@ -1,0 +1,19 @@
+% witness: REG423A review probe b4 (round 0 dropped every UTF-8 continuation byte 0x80-0x9F the pdfTeX byte mouth
+%          reads as an active character); natbib + CJKutf8/CJK/kotexutf/dhucs papers with non-ASCII label names
+% oracle:  pdflatex 0 errors ("见 王 et al. (2020) 和 王, 张, and 李 (2020)"); with the names "Kowalski, Łukasz, and
+%          Ćwik" 0 errors, `\citet*` prints them
+% engines: rust (APAYEAR0) = 0 errors, names kept; REG423A round 0 = 1 Warning "U+008E … dropped", fullauthors
+%          "ç,张, and æ"; Perl 0 errors, names kept
+% expect:  0 errors, 0 warnings; fullauthors tag "王, 张, and 李" (the bytes keep their meaning)
+% status:  RED (REG423A round 0) -> GREEN (REG423A round 1)
+\documentclass{article}
+\usepackage{CJKutf8}
+\usepackage{natbib}
+\begin{document}
+\begin{CJK}{UTF8}{gbsn}
+见 \citet{w} 和 \citet*{w}.
+\begin{thebibliography}{1}
+\bibitem[{王 et~al.(2020)王, 张, and 李}]{w} 王, 张, 李, 标题, 2020.
+\end{thebibliography}
+\end{CJK}
+\end{document}

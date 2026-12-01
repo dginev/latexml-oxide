@@ -74,7 +74,8 @@ fn revtex3_display_brackets_pair_under_amsmath() {
 
 /// A control character in natbib's full-author part (2405.13505's U+000B) is dropped with one Warning; one the
 /// document declared (`\DeclareUnicodeCharacter`) keeps its meaning, and one in the short part, which pdflatex prints
-/// at the `\citet`, still errs.
+/// at the `\citet`, still errs. The drop judges the meaning: the bytes 0x80-0x9F of the pdfTeX byte mouth (CJKutf8)
+/// and cp1252's `Š` are letters, kept; native `[utf8]` with the same names is the control row (green on round 0).
 #[test]
 fn natbib_full_author_control_character_dropped() {
   let tex = repro!("unicode-catcodes", "natbib_fullauthors_control_character");
@@ -116,6 +117,33 @@ fn natbib_full_author_control_character_dropped() {
     || !log.contains("Error:latex:\\GenericError LaTeX Error: Unicode character ^^K (U+000B)")
   {
     wrong.push(format!("short part: {log}"));
+  }
+  let byte_mouth = repro!("unicode-catcodes", "natbib_fullauthors_byte_mouth");
+  let polish = byte_mouth.replace(
+    "{王 et~al.(2020)王, 张, and 李}",
+    "{Kowalski et~al.(2020)Kowalski, Łukasz, and Ćwik}",
+  );
+  let native = polish
+    .replace("\\usepackage{CJKutf8}", "\\usepackage[utf8]{inputenc}")
+    .replace("\\begin{CJK}{UTF8}{gbsn}\n", "")
+    .replace("\\end{CJK}\n", "")
+    .replace("见 ", "See ")
+    .replace(" 和 ", " and ")
+    .replace("王, 张, 李, 标题", "Title");
+  for (row, tex, names) in [
+    ("CJKutf8", byte_mouth, "王, 张, and 李"),
+    ("CJKutf8 Polish", &polish, "Kowalski, Łukasz, and Ćwik"),
+    (
+      "cp1252",
+      repro!("unicode-catcodes", "natbib_fullauthors_cp1252"),
+      "Smith, Šumak, and Jones",
+    ),
+    ("native utf8 Polish", &native, "Kowalski, Łukasz, and Ćwik"),
+  ] {
+    let (log, xml) = convert_with(tex, Some("ar5iv.sty"));
+    if (error_count(&log), warning_count(&log)) != (0, 0) || full(&xml) != [names] {
+      wrong.push(format!("{row}: fullauthors {:?}\n{xml}\n{log}", full(&xml)));
+    }
   }
   assert!(wrong.is_empty(), "{}", wrong.join("\n\n"));
 }
@@ -161,6 +189,23 @@ fn pdf_string_gobbles_frontmatter_setters() {
     || found != [vec!["Ann Smith", "affiliation=Univ X"]]
   {
     wrong.push(format!("authblk: creators {found:?}\n{xml}\n{log}"));
+  }
+  // The lock is back once the PDF string is made: a document's later `\renewcommand\author` is refused as before.
+  let renewed = repro!("package-bindings", "hyperref_pdfauthor_frontmatter_setter").replace(
+    "\\hypersetup{pdfauthor={\\author}}\n",
+    "\\hypersetup{pdfauthor={\\author}}\n\\renewcommand{\\author}[2][]{HIJACK}\n",
+  );
+  let (log, xml) = convert_with(&renewed, Some("ar5iv.sty"));
+  let found = creators(&xml);
+  let refused = log
+    .matches("Info:ignore:\\author Ignoring redefinition of \\author")
+    .count();
+  if (error_count(&log), warning_count(&log), refused) != (0, 0, 1)
+    || found != [vec!["Ann Smith", "affiliation=Univ X"]]
+  {
+    wrong.push(format!(
+      "renewed after the PDF string: refusals {refused}, creators {found:?}\n{xml}\n{log}"
+    ));
   }
   let amsart = r"\documentclass{amsart}
 \usepackage{hyperref}

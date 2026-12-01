@@ -1,6 +1,6 @@
-use latexml_engine::bibtex::{is_dropped_control, warn_dropped_control};
+use latexml_engine::bibtex::warn_dropped_control;
 
-use crate::prelude::*;
+use crate::{package::utf8_def::is_undeclared_error_char, prelude::*};
 
 // Helper: set citation style values.
 // Perl natbib.sty.ltxml L379-405: sub setCitationStyle { while (@pairs) { ($key,$value)=... }
@@ -246,17 +246,16 @@ pub fn natbib_invocation(
   Tokens::new(tokens)
 }
 
-/// The label's full-author part without its undeclared control characters (utf8.def's error characters, no `\u8:`
-/// name), one Warning for the entry: a `\citet`/`\citep` prints only the short part, so pdflatex never typesets the
-/// part a mangled `.bbl` carries them in (2405.13505's U+000B, 2407.20216's U+0087); the short part still errs, as it
-/// does at pdflatex's citation. SBX419A's rule for a `.bib` field read as data (`bibtex::is_dropped_control`).
+/// The label's full-author part without the characters that still mean utf8.def's undeclared-character error
+/// (`utf8_def::is_undeclared_error_char`), one Warning for the entry: a `\citet`/`\citep` prints only the short part,
+/// so pdflatex never typesets the part a mangled `.bbl` carries them in (2405.13505's U+000B, 2407.20216's U+0087);
+/// the short part still errs, as it does at pdflatex's citation. A letter of the byte mouth or an 8-bit `.def` is kept.
+/// SBX419A's rule for a `.bib` field read as data (`bibtex::is_dropped_control`).
 fn full_authors_without_controls(full: Tokens, key: &Tokens) -> Tokens {
   let undeclared = |t: &Token| {
-    char::from_u32(t.get_charcode()).filter(|&c| {
-      t.get_catcode() == Catcode::ACTIVE
-        && is_dropped_control(c)
-        && !is_defined_token(&T_CS!(s!("\\u8:{c}")))
-    })
+    is_undeclared_error_char(t)
+      .then(|| char::from_u32(t.get_charcode()))
+      .flatten()
   };
   let Some(first) = full.unlist_ref().iter().find_map(undeclared) else {
     return full;

@@ -2410,10 +2410,9 @@ pub fn define_hypersetup() -> Result<()> {
 \def\lx@pdfstringdef@title{\HyPsd@protected@testopt\title\relax{}}"
   );
   DefPrimitive!("\\lx@pdfstringdef@setters", {
-    local_state_unlocked(true);
+    let _unlocked = local_state_unlocked_guard(true);
     Let!("\\author", "\\lx@pdfstringdef@author");
     Let!("\\title", "\\lx@pdfstringdef@title");
-    expire_state_unlocked();
   });
   // Digest & store the options
   // Perl: DefPrimitive('\hypersetup RequiredKeyVals:Hyp', sub {
