@@ -5561,7 +5561,8 @@ const PANEL_BOX_PAGE: &str = "lx@panel@box@page";
 /// OXIDIZED_DESIGN_DIVERGENCES #885.
 /// A list a float's panels are set in (`{adjustwidth}` around them, changepage_sty.rs): their row's line is the list's,
 /// the float's line moved by the list's margins (latex.ltx:15863-15867), put on the float once the list ends
-/// (`\lx@panel@line`). Witnesses 2405.20768 (`{adjustwidth}{-0.3in}{-0.3in}`), 2408.06972 (MDPI's `-\extralength`).
+/// (`\lx@panel@line`), which then states no line (`panel_line_moved`). Witnesses 2405.20768
+/// (`{adjustwidth}{-0.3in}{-0.3in}`), 2408.06972 (MDPI's `-\extralength`).
 pub fn list_sets_the_panel_line() -> Result<()> {
   if let Some(Stored::Dimension(line)) = lookup_value(PANEL_LINE)
     && lookup_value(PANEL_LINE_FRAME) == lookup_value("lx@float@frame")
@@ -5574,6 +5575,18 @@ pub fn list_sets_the_panel_line() -> Result<()> {
     push_value("afterGroup", Stored::Tokens(Tokens::new(tokens)))?;
   }
   Ok(())
+}
+
+/// A list in the outermost float (`\lx@list@margins`: any list, `{adjustwidth}`, KOMA's `{addmargin}`) or a binding
+/// (`\lx@panel@line`) moves the line its panels are set against by an absolute amount (latex.ltx:15863-15867): that line
+/// is no longer the column, so no relative chain states it (FIGURE_MODEL.md rule 14): amsart's
+/// `{adjustwidth}{-1cm}{-1cm}` is 416.9/360pt in TeX, 401.9/345pt in the engine.
+fn panel_line_moved() {
+  while lookup_bool(PANEL_LINE_RELATIVE)
+    && let Some(frame) = frame_of_binding(PANEL_LINE_RELATIVE, 0)
+  {
+    replace_value_in_frame(PANEL_LINE_RELATIVE, frame, Stored::Bool(false));
+  }
 }
 
 fn install_panel_line(double: bool) {
@@ -5635,8 +5648,10 @@ fn install_panel_line(double: bool) {
     Stored::Dimension(Dimension::new(hsize)),
     Some(Scope::Local),
   );
-  // (a float at the column keeps its widths, to tell whether they are all relative to its line: FIGURE_MODEL.md §3.2)
-  let relative = real_line == page_column;
+  // (a float at the column keeps its widths, to tell whether they are all relative to its line: FIGURE_MODEL.md §3.2;
+  // never a starred one, whose columns the engine cannot tell from TeX's — multicol, `[twocolumn]{geometry}`, tufte's
+  // wide `figure*`, 1505.01270 S2.F1 — until the page record of FIGURE_MODEL.md §7 row 2b)
+  let relative = !double && real_line == page_column;
   assign_value(PANEL_LINE_RELATIVE, relative, Some(Scope::Local));
   // Where every register is already the real one, the stated widths add nothing.
   if !relative

@@ -1,0 +1,28 @@
+% witness: FIGURE_MODEL.md rule 14 (review REV_D4LINEREL, the relative chain it found right): floats set at the column
+%          whose widths all double with the line keep `panelline` once starred floats and moved lines state none —
+%          nested minipages, sub-figures summing to 1.2, `\leftskip` with `width=\hsize`, a `\parbox`, SCfigure
+%          (sidecap's float box is `\columnwidth`, sidecap.sty:253), a wrap float of `{0.5\linewidth}`
+% oracle:  pdflatex 0 errors (`\typeout`: F3 `\hsize` 345pt, F5 `\linewidth` 345pt, F6 172.5pt; `\textwidth` 345pt)
+% engines: rust main APAYEAR0 = F2 `panelline` 1, the rest none (one panel each); D4LINE eb89f26a525 = as expected; Perl
+%          0.8.8 = no grid markup
+% expect:  0 errors, 0 warnings; F1-F5 `panelline` 1 (F2 `panelcols` 1, `panelfill` 0.6, its sub-figures `panelwidth`
+%          0.6), F6 `panelline` 0.5 beside `width="50%"`; no Info line
+% status:  GREEN (no-regression rows for D4LINE round 2a fix round 1)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{graphicx}\usepackage{subcaption}\usepackage{sidecap}\usepackage{wrapfig}
+\begin{document}
+Lorem ipsum.
+\begin{figure}\centering\begin{minipage}{0.5\linewidth}\begin{minipage}{\linewidth}\includegraphics[width=\linewidth]{example-image}\end{minipage}\end{minipage}\caption{Nested minipages.}\end{figure}
+\begin{figure}\centering
+\begin{subfigure}{0.6\linewidth}\includegraphics[width=\linewidth]{example-image}\caption{A}\end{subfigure}
+\begin{subfigure}{0.6\linewidth}\includegraphics[width=\linewidth]{example-image}\caption{B}\end{subfigure}
+\caption{Sub-figures summing to 1.2.}\end{figure}
+\begin{figure}\centering\leftskip=1cm
+\includegraphics[width=\hsize]{example-image}\caption{A left skip.}\typeout{F3 HS=\the\hsize}\end{figure}
+\begin{figure}\centering\parbox{0.5\linewidth}{\includegraphics[width=\linewidth]{example-image}}\caption{A parbox.}\end{figure}
+\begin{SCfigure}\centering\includegraphics[width=0.5\linewidth]{example-image}\caption{Beside its caption.}\typeout{F5 LW=\the\linewidth}\end{SCfigure}
+\begin{wrapfigure}{r}{0.5\linewidth}\centering\includegraphics[width=\linewidth]{example-image}\caption{Wrapped.}\typeout{F6 LW=\the\linewidth}\end{wrapfigure}
+Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit.
+\typeout{TW=\the\textwidth}
+\end{document}

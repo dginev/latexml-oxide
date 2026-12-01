@@ -1,8 +1,8 @@
 //! Red/green guards for batch D4LINE (FIGURE_MODEL.md §7 row "2a LINE-REL"): a sized float — one holding a graphic or
 //! a picture, or a wrap float of a declared width — states its line as a fraction of the running-text column
 //! (`panelline`) only where exact: it is set at the column and every width in it, a wrap float's own included, is a
-//! multiple of its line. An absolute width and a two-column `figure*` state none on any page, a declared one included
-//! (batch 2b LINE-PAGE's); a float of text or tabulars alone and a margin float state none; a document counts its sized
+//! multiple of its line. An absolute width, a starred float and a float whose line a list moved state none on any page,
+//! a declared one included (batch 2b LINE-PAGE's); a float of text or tabulars alone and a margin float state none; a document counts its sized
 //! floats left on today's rules in one Info line. `panelrows` and `panelspan` are retired (R9, R10). Each guard converts its repro under `tools/perfect_kernel/repros/captions-floats/`
 //! (pdflatex-checked), asserts the diagnostics by count and each float's attributes whole.
 //! OXIDIZED_DESIGN_DIVERGENCES #1190.
@@ -302,4 +302,130 @@ fn an_exact_float_is_never_counted_and_a_tables_icons_size_nothing() {
     "inlist=lot"
   ]]);
   assert_eq!(inexact_lines(&log), vec![inexact_line(1)], "{log}");
+}
+
+/// A list in a float moves its line by absolute margins (latex.ltx:15863-15867; `\lx@list@margins` →
+/// `panel_line_moved`), so the moved line is no fraction of the column and states nothing, counted: changepage's
+/// `{adjustwidth}` (amsart: TeX 416.9/360pt = 1.158, the engine 1.165; fullpage 1.121; REVTeX's column keeps 246pt),
+/// KOMA's `{addmargin}`, a raw `\list`, an itemize. Margins summing to zero, a center and a list around a `[H]` float
+/// keep the column's line. Red (D4LINE eb89f26a525: F1-F2 1.165, F3-F5 1; fullpage 1.165; REVTeX 1.116).
+#[test]
+fn a_line_a_list_moves_is_no_relative_chain() {
+  let (log, xml) = convert_clean(repro!("float_line_moved_by_a_list.tex"));
+  assert_eq!(figures(&xml), vec![
+    vec!["id=S0.F1", "inlist=lof"],
+    vec![
+      "class=ltx_panels_gallery",
+      "id=S0.F2",
+      "inlist=lof",
+      "panelcols=2",
+      "panelfill=0.772"
+    ],
+    vec!["id=S0.F3", "inlist=lof"],
+    vec!["id=S0.F4", "inlist=lof"],
+    vec!["id=S0.F5", "inlist=lof"],
+    vec!["id=S0.F6", "inlist=lof", "panelline=1"],
+    vec!["id=S0.F7", "inlist=lof", "panelline=1"],
+    vec!["id=S0.F8", "inlist=lof", "panelline=1"],
+    vec![
+      "class=ltx_panels_gallery",
+      "id=S0.F9",
+      "inlist=lof",
+      "panelcols=2",
+      "panelfill=0.9",
+      "panelline=1",
+      "placement=H"
+    ],
+    vec!["id=S0.F10", "inlist=lof", "panelline=1", "placement=H"],
+  ]);
+  assert_eq!(inexact_lines(&log), vec![inexact_line(5)]);
+  for tex in [
+    repro!("float_line_moved_by_a_list_fullpage.tex"),
+    repro!("float_line_moved_by_a_list_revtex.tex"),
+  ] {
+    let (log, xml) = convert_clean(tex);
+    assert_eq!(figures(&xml), vec![vec!["id=S0.F1", "inlist=lof"]]);
+    assert_eq!(inexact_lines(&log), vec![inexact_line(1)]);
+  }
+}
+
+/// No starred float states a line (`install_panel_line`: `!double`): the engine cannot tell its columns from TeX's —
+/// a `figure*` in `multicols{2}` (TeX 345/167.5pt = 2.06; 1505.01270 S2.F1), under `[twocolumn]{geometry}` (430/210pt),
+/// tufte-handout's raw wide `figure*` (480/312pt) — so it states nothing and is counted, in one column too; a `figure`
+/// and a `[H]` one in multicols keep 1. Red (D4LINE eb89f26a525: every one of them `panelline` 1).
+#[test]
+fn a_starred_float_states_no_line() {
+  let (log, xml) = convert_clean(repro!("float_line_of_starred_floats.tex"));
+  assert_eq!(figures(&xml), vec![
+    vec!["id=S0.F1", "inlist=lof"],
+    vec!["id=S0.F2", "inlist=lof", "panelline=1", "placement=H"],
+    vec!["id=S0.F3", "inlist=lof"],
+    vec!["id=S0.F4", "inlist=lof", "panelline=1"],
+  ]);
+  assert_eq!(inexact_lines(&log), vec![inexact_line(2)]);
+  let (log, xml) = convert_clean(repro!(
+    "float_line_of_a_star_float_under_twocolumn_geometry.tex"
+  ));
+  assert_eq!(figures(&xml), vec![vec!["id=S0.F1", "inlist=lof"]]);
+  assert_eq!(inexact_lines(&log), vec![inexact_line(1)]);
+  // (bibentry's own `\nobibliography*` warning, on main too)
+  let (log, xml) = convert_with(
+    repro!("float_line_of_a_tufte_wide_float.tex"),
+    Some(PRELOAD),
+  );
+  assert_eq!((error_count(&log), warning_count(&log)), (0, 1), "{log}");
+  assert_eq!(figures(&xml), vec![
+    vec!["class=ltx_align_left", "id=S0.F1", "inlist=lof"],
+    vec![
+      "class=ltx_align_left",
+      "id=S0.F2",
+      "inlist=lof",
+      "panelline=1"
+    ],
+  ]);
+  assert_eq!(inexact_lines(&log), vec![inexact_line(1)]);
+}
+
+/// The relative chain the starred and moved-line cases leave in place (no-regression rows the fix round's review asked
+/// for): nested minipages, sub-figures summing to 1.2, `\leftskip` with `width=\hsize`, a `\parbox`, SCfigure
+/// (sidecap's float box is `\columnwidth`, sidecap.sty:253) state 1, a wrap float of `{0.5\linewidth}` 0.5.
+#[test]
+fn a_float_at_the_column_keeps_its_relative_line() {
+  let (log, xml) = convert_clean(repro!("float_line_stays_at_the_column.tex"));
+  assert_eq!(figures(&xml), vec![
+    vec!["id=S0.F1", "inlist=lof", "panelline=1"],
+    vec![
+      "class=ltx_panels_gallery",
+      "id=S0.F2",
+      "inlist=lof",
+      "panelcols=1",
+      "panelfill=0.6",
+      "panelline=1"
+    ],
+    vec![
+      "align=center",
+      "class=ltx_figure_panel",
+      "id=S0.F2.sf1",
+      "inlist=lof",
+      "panelwidth=0.6"
+    ],
+    vec![
+      "align=center",
+      "class=ltx_figure_panel",
+      "id=S0.F2.sf2",
+      "inlist=lof",
+      "panelwidth=0.6"
+    ],
+    vec!["id=S0.F3", "inlist=lof", "panelline=1"],
+    vec!["id=S0.F4", "inlist=lof", "panelline=1"],
+    vec!["id=S0.F5", "inlist=lof", "panelline=1"],
+    vec![
+      "float=right",
+      "id=S0.F6",
+      "inlist=lof",
+      "panelline=0.5",
+      "width=50%"
+    ],
+  ]);
+  assert!(inexact_lines(&log).is_empty(), "{log}");
 }
