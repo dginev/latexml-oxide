@@ -1341,15 +1341,15 @@ pub(crate) fn load() -> Result<()> {
         unread(input);
         return Ok(Vec::new());
       }
-      let current = if is_defined_token(&assign) {
+      let mut toks = if is_defined_token(&assign) {
         ::latexml_core::binding::content::file_hook_names(&s!("{path_str}.tex")).0
       } else {
-        String::new()
+        Vec::new()
       };
       let internal = |text: String| mouth::tokenize_internal(TeXString::assembled(text)).unlist();
-      let mut toks = internal(s!(
-        "{current}\\lx@usehook{{include/before}}\\lx@useonetimehook{{include/{path_str}/before}}"
-      ));
+      toks.extend(internal(s!(
+        "\\lx@usehook{{include/before}}\\lx@useonetimehook{{include/{path_str}/before}}"
+      )));
       toks.extend(input.unlist());
       toks.extend(internal(s!(
         "\\lx@useonetimehook{{include/{path_str}/end}}\\lx@usehook{{include/end}}\\lx@useonetimehook{{include/{path_str}/after}}\\lx@usehook{{include/after}}"

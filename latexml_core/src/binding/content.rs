@@ -2517,19 +2517,11 @@ pub fn input(request: &str, options: InputOptions) -> Result<()> {
   }
 }
 
-/// latex.ltx:19646-19673 `\InputIfFileExists`, around a content file LaTeX's `\input{…}` reads (`\@iinput`; TeX's
-/// `\@@input` runs no hooks): the file's names are pushed on ltfilehook's stack and set (`\CurrentFile`, `\CurrentFilePath` and their `Used` twins), `file/before` and
-/// `file/<name>/before` run, the file is read, its names are set again for `file/<name>/after` and `file/after`, and
-/// the stack pops back to the enclosing file's. The hooks run where the file's tokens are read — the before part ahead
-/// of them in the file's own input level, the after part after them in the enclosing one — since `\input` expands.
-/// Package and class loads run the same hooks (`use_load_hooks`). Perl fires none (Package.pm `Input`), so
-/// filehook's `file/before` code never ran and currfile's `\currfiledir` stayed the main file's inside an `\input`
-/// file: 2110.08325's `\edef\path{\currfiledir}` + `\input{\path/settings}` read `/settings` (missing; its TikZ
-/// figures undefined).
 /// The assignment of a file's names (`\CurrentFile`, `\CurrentFilePath` and their `Used` twins) for `request`, and its
 /// name: `\__filehook_file_parse_full_name:nN`, the directory without its last `/`, the name with `.tex` when the
-/// request has no extension.
-pub fn file_hook_names(request: &str) -> (String, String) {
+/// request has no extension, each a string as `\file_parse_full_name:nN` makes it (`outer_text.tex`'s `_` no
+/// subscript).
+pub fn file_hook_names(request: &str) -> (Vec<Token>, String) {
   let (dir, base) = match request.rsplit_once('/') {
     Some((dir, base)) => (dir, base),
     None => ("", request),
@@ -2539,12 +2531,29 @@ pub fn file_hook_names(request: &str) -> (String, String) {
   } else {
     s!("{base}.tex")
   };
-  (
-    s!("\\@expl@@@filehook@file@pop@assign@@nnnn{{{dir}}}{{{name}}}{{{dir}}}{{{name}}}"),
-    name,
-  )
+  let mut set = vec![T_CS!("\\@expl@@@filehook@file@pop@assign@@nnnn")];
+  for part in [dir, &name, dir, &name] {
+    set.push(T_BEGIN!());
+    set.extend(Explode!(part));
+    set.push(T_END!());
+  }
+  (set, name)
 }
 
+/// `code` read with the internal catcodes, `\@`-letter (as the code above is written).
+fn internal_tokens(code: String) -> Vec<Token> {
+  crate::mouth::tokenize_internal(TeXString::assembled(code)).unlist()
+}
+
+/// latex.ltx:19646-19673 `\InputIfFileExists`, around a content file LaTeX's `\input{…}` reads (`\@iinput`; TeX's
+/// `\@@input` runs no hooks): the file's names are pushed on ltfilehook's stack and set (`\CurrentFile`,
+/// `\CurrentFilePath` and their `Used` twins), `file/before` and `file/<name>/before` run, the file is read, its names
+/// are set again for `file/<name>/after` and `file/after`, and the stack pops back to the enclosing file's. The before
+/// part runs ahead of the file's tokens in its own input level, the after part where the file ends
+/// ([`input_file_ended`]). Package and class loads run the same hooks (`use_load_hooks`). Perl fires none (Package.pm
+/// `Input`), so filehook's `file/before` code never ran and currfile's `\currfiledir` stayed the main file's inside an
+/// `\input` file: 2110.08325's `\edef\path{\currfiledir}` + `\input{\path/settings}` read `/settings` (missing; its
+/// TikZ figures undefined).
 fn input_content_with_file_hooks(request: &str, path: &str, options: InputOptions) -> Result<()> {
   let assign = T_CS!("\\@expl@@@filehook@file@pop@assign@@nnnn");
   if !options.file_hooks || !load_hooks_active(request)? || lookup_definition(&assign)?.is_none() {
@@ -2553,31 +2562,55 @@ fn input_content_with_file_hooks(request: &str, path: &str, options: InputOption
   let (set, name) = file_hook_names(request);
   let pop = lookup_definition(&T_CS!("\\@expl@@@filehook@file@pop@@"))?.is_some();
   let push = lookup_definition(&T_CS!("\\@expl@@@filehook@file@push@@"))?.is_some() && pop;
-  let after = s!(
-    "{set}{}{}{}",
-    use_hook(&s!("file/{name}/after"), false),
-    use_hook("file/after", false),
-    if push {
-      "\\@expl@@@filehook@file@pop@@"
-    } else {
-      ""
-    }
-  );
-  gullet::unread_expansion(crate::mouth::tokenize_internal(TeXString::assembled(after)));
   load_tex_content(path, options)?;
-  let before = s!(
-    "{}{set}{}{}",
-    if push {
-      "\\@expl@@@filehook@file@push@@"
-    } else {
-      ""
-    },
+  gullet::mark_file_hooks_mouth(gullet::FileHooksEnd {
+    request: request.to_string(),
+    pop:     push,
+  });
+  let mut before = Vec::new();
+  if push {
+    before.push(T_CS!("\\@expl@@@filehook@file@push@@"));
+  }
+  before.extend(set);
+  before.extend(internal_tokens(s!(
+    "{}{}",
     use_hook("file/before", false),
     use_hook(&s!("file/{name}/before"), false)
-  );
-  gullet::unread_expansion(crate::mouth::tokenize_internal(TeXString::assembled(
-    before,
   )));
+  gullet::unread_expansion(Tokens::new(before));
+  Ok(())
+}
+
+/// `\InputIfFileExists`' code after `\@@input` (latex.ltx:19670-19673, :19655), where a content file read with the
+/// hooks ends ([`gullet::close_mouth`]): its names set again, `file/<name>/after`, `file/after`, the stack's pop. With
+/// both hooks empty and the file at a real end, the names are popped here and no token is left
+/// (OXIDIZED_DESIGN_DIVERGENCES #1196, DG D-48): as LaTeX before 2020-10 read `\InputIfFileExists`, nothing follows
+/// the file, so a file ending a row (`a & b \\`) leaves the next `\hline`, `\toprule` or `\cline` at the row's start
+/// (0908.0798, 1106.3602, 1710.05930); TL 2025's non-expandable pop opens a row there ("Misplaced \noalign"). Code in
+/// a hook keeps TL 2025's reading.
+pub fn input_file_ended(end: &gullet::FileHooksEnd, forced: bool) -> Result<()> {
+  let (mut code, name) = file_hook_names(&end.request);
+  let named = s!("file/{name}/after");
+  let hooks_empty = [named.as_str(), "file/after"]
+    .iter()
+    .all(|hook| crate::binding::def::dialect::hook_use_tokens(hook, false).is_empty());
+  let digest_now =
+    hooks_empty && !forced && gullet::scanner_status() == gullet::ScannerStatus::Normal;
+  if !digest_now {
+    code.extend(internal_tokens(s!(
+      "{}{}",
+      use_hook(&named, false),
+      use_hook("file/after", false)
+    )));
+  }
+  if end.pop {
+    code.push(T_CS!("\\@expl@@@filehook@file@pop@@"));
+  }
+  if digest_now {
+    digest(Tokens::new(code))?;
+  } else {
+    gullet::unread_expansion(Tokens::new(code));
+  }
   Ok(())
 }
 

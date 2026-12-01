@@ -1,0 +1,19 @@
+% witness: none (Gemini's falsification rows `pre_lead`, `pre_nocr` for 0908.0798's `\input{file}\hline`;
+%          OXIDIZED_DESIGN_DIVERGENCES #1196)
+% oracle:  pdflatex with LaTeX before 2020-10 (`\RequirePackage[2020-02-02]{latexrelease}`): 8 `!`, one "Misplaced
+%          \noalign" per table: a file opening with `\hline` is read after `\@ifnextchar` opened the row's first cell; a
+%          file ending without `\\` leaves its row open. TL 2025: 12 `!`, the `\hline` after the first file misplaced too
+% engines: Perl errs; ours (42b94c5d609) 3 errors, TL 2025's
+% expect:  2 errors ("\noalign cannot be used here": the file's leading `\hline`, the one after the open row), 0 warnings
+% status:  RED (42b94c5d609: 3 errors, TL 2025's count) -> GREEN (INPUTHLINE: 2, the count before 2020-10)
+% preload: ar5iv.sty
+\documentclass{article}
+\begin{document}
+\begin{tabular}{|c|c|}
+\input{input_row_hline/lead}\hline
+\end{tabular}
+
+\begin{tabular}{|c|c|}\hline
+\input{input_row_hline/nocr}\hline
+\end{tabular}
+\end{document}

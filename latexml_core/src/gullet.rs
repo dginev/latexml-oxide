@@ -274,6 +274,8 @@ pub struct MouthRuntime {
   /// `\endinput` sets it too (eTeX's `force_eof` ends the file without the
   /// payload, §362).
   pub eof_seen:        bool,
+  /// The file's end runs `\InputIfFileExists`' code after `\@@input` ([`mark_file_hooks_mouth`]).
+  pub file_hooks:      Option<FileHooksEnd>,
   /// See [`BalancedBoundary`]. Only consulted when `autoclose` is set and the
   /// mouth is not a file.
   pub boundary:        BalancedBoundary,
@@ -291,6 +293,14 @@ pub struct MouthRuntime {
   /// How short the pushback has been since each input mark taken on this mouth ([`input_mark`]): every shortening of
   /// it tells the watch ([`PushbackWatch::note_len`]).
   watch:               PushbackWatch,
+}
+
+/// A content file read with latex.ltx's file hooks (`content::input_content_with_file_hooks`): its request, and
+/// whether its load pushed ltfilehook's file-name stack, which its end pops (`content::input_file_ended`).
+#[derive(PartialEq, Debug, Clone)]
+pub struct FileHooksEnd {
+  pub request: String,
+  pub pop:     bool,
 }
 
 /// The input marks' watch on one mouth's pushback ([`input_mark`], [`input_unread_since`]): for each mark taken on the
@@ -1024,7 +1034,7 @@ pub fn unread_expansion(tokens: Tokens) {
 }
 
 /// Push `tokens` to be read where the innermost `\input` file ([`mark_everyeof_mouth`]) ends, in its enclosing level,
-/// as `\InputIfFileExists` leaves its `file/after` hooks there (`content.rs`); false when no such file is open.
+/// after the file's own end code (`content::input_file_ended`); false when no such file is open.
 pub fn unread_after_current_file(tokens: Tokens) -> bool {
   let mut gullet = gullet_mut!();
   let gullet = &mut *gullet;
@@ -1167,6 +1177,7 @@ pub fn open_mouth_with(mouth: Mouth, autoclose: bool, boundary: BalancedBoundary
     boundary,
     insert_everyeof: false,
     eof_seen: false,
+    file_hooks: None,
     pushback: Vec::with_capacity(128),
     watch: PushbackWatch::default(),
   });
@@ -1204,6 +1215,14 @@ pub fn mark_everyeof_mouth() -> Result<()> {
   Ok(())
 }
 
+/// Mark the CURRENT mouth, a content file just opened, as one whose end runs `\InputIfFileExists`' code after
+/// `\@@input` (latex.ltx:19670-19673), decided when the file ends as TeX reads it then (`content::input_file_ended`).
+pub fn mark_file_hooks_mouth(end: FileHooksEnd) {
+  if let Some(ref mut runtime) = gullet_mut!().runtime {
+    runtime.file_hooks = Some(end);
+  }
+}
+
 pub fn close_mouth(forced: bool) -> Result<()> {
   let mut shift_from_mouthstack = false;
   let mut error_has_more_input = false;
@@ -1222,10 +1241,12 @@ pub fn close_mouth(forced: bool) -> Result<()> {
     Error!("unexpected", next, message);
   }
   let mut wants_everyeof = false;
+  let mut file_hooks = None;
   {
     let mut gullet = gullet_mut!();
     if let Some(ref mut runtime) = gullet.runtime {
       runtime.mouth.finish();
+      file_hooks = runtime.file_hooks.take();
       // A FORCED close is error-recovery/cleanup (`reading_from_mouth`
       // teardown) — never a file end, so it must not inject the payload
       // into a recovery stream.
@@ -1236,6 +1257,9 @@ pub fn close_mouth(forced: bool) -> Result<()> {
       gullet.runtime = gullet.mouthstack.pop_front();
       note_current_mouth(&gullet);
     }
+  }
+  if let Some(end) = file_hooks {
+    crate::binding::content::input_file_ended(&end, forced)?;
   }
   // Insurance for a marked mouth closed before it ever ran dry (a forced
   // teardown is excluded above, and `\endinput` sets `eof_seen`): insert the
@@ -5962,6 +5986,7 @@ pub fn flush() {
     boundary:        BalancedBoundary::Transparent,
     insert_everyeof: false,
     eof_seen:        false,
+    file_hooks:      None,
     watch:           PushbackWatch::default(),
   });
   g.mouthstack = VecDeque::new();
