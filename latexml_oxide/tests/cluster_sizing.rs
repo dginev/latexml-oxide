@@ -149,26 +149,26 @@ mod image_sizing_characterization {
   //! which format's typeset size moved.
   //!
   //! The same 200x100 figure is saved as PNG, EPS, PDF and SVG and included with
-  //! no graphicx options. Four containers, three answers (four until 78z), because the resolution
-  //! used to turn a source measurement into a TeX dimension is chosen per format
-  //! rather than once:
+  //! no graphicx options. Four containers, two answers (four until 78z, three until
+  //! OD #1188), because the resolution used to turn a source measurement into a TeX
+  //! dimension is chosen per format rather than once:
   //!
   //! | source              | pdflatex   | Perl LaTeXML | here       | implied dpi |
   //! |---------------------|------------|--------------|------------|-------------|
-  //! | PNG 200x100 px      | 200.7495pt | 144.54pt     | 144.54pt   | 100         |
+  //! | PNG 200x100 px      | 200.7495pt | 144.54pt     | 200.75pt   | 72          |
   //! | EPS BBox 200x100 bp | 200.7495pt | (no sizer)   | 200.75pt   | 72 (bp)     |
   //! | PDF 200x100 bp      | 200.7495pt | (no sizer)   | 200.75pt   | 72          |
   //! | SVG viewBox 200x100 | (n/a)      | (no sizer)   | 150.5625pt | 96          |
   //!
   //! The pdflatex and Perl columns were measured on the same fixtures on
   //! 2026-08-04 (Perl 0.8.8 lacks Image::Magick on this host, so it can only size
-  //! what `Image::Size` reads — hence "no sizer" for EPS/PDF/SVG; the PNG row is
-  //! exact parity with us; the EPS row's pdflatex figure measured 2026-10-22 through
-  //! epstopdf, latex + dvips 200.75pt; until 78z ours read its bp as 100-dpi pixels,
-  //! 144.54pt, DIVERGENCES #886). Perl's own convention is the 100 dpi one:
-  //! `Util/Image.pm:37 our $DPI = 100`, with the box derived as `w * 72.27 / $DPI`
-  //! (L271) — which is why an unscaled raster typesets 28% smaller than pdflatex
-  //! makes it.
+  //! what `Image::Size` reads — hence "no sizer" for EPS/PDF/SVG; the EPS row's
+  //! pdflatex figure measured 2026-10-22 through epstopdf, latex + dvips 200.75pt;
+  //! until 78z ours read its bp as 100-dpi pixels, 144.54pt, DIVERGENCES #886).
+  //! Perl's convention is the 100 dpi one: `Util/Image.pm:37 our $DPI = 100`, with
+  //! the box derived as `w * 72.27 / $DPI` (L271), so an unscaled raster typesets 28%
+  //! smaller than pdflatex makes it; ours was the same until OD #1188 took the PNG's
+  //! pixels at pdfTeX's 72 dpi (its own density when it states one).
   //!
   //! A fifth row covers a PDF whose page tree lives in a compressed object
   //! stream — the `%PDF-1.5` default, so most figures pdflatex produces. The
@@ -286,8 +286,9 @@ mod image_sizing_characterization {
       ("fig.svg", ""),
       ("objstm.pdf", ""),
     ]);
-    // 200 px read as 100 dpi.
-    assert_eq!(row(&xml, 0), "144.54pt 72.27pt", "PNG");
+    // 200 px at 72 dpi, pdfTeX's `\pdfimageresolution` (the PNG states none):
+    // pdflatex 200.7495pt. Until OD #1188: "144.54pt 72.27pt", 100 dpi as Perl.
+    assert_eq!(row(&xml, 0), "200.75pt 100.375pt", "PNG");
     // 200 bp converted as TeX reads a BoundingBox (latex 200.75pt, pdflatex
     // 200.7495pt). Until 78z: "144.54pt 72.27pt", the bp read as 200 px at 100 dpi
     // (OXIDIZED_DESIGN_DIVERGENCES #886).
@@ -305,13 +306,12 @@ mod image_sizing_characterization {
     );
   }
 
-  /// With an explicit `width=`, the two sizing algebras still disagree — the
-  /// raster branch quantizes the box to a whole device pixel at DPI 100
-  /// (100pt -> 99.6265bp -> 137.85 px -> ceil 138 -> 99.7326pt) while the page-box
-  /// branch stays in pt and returns the request unchanged. pdflatex: 100.0pt for
-  /// both. Perl agrees with us exactly on the PNG row (99.7326pt / 49.8663pt).
+  /// With an explicit `width=`, every source returns the request (pdflatex: 100.0pt
+  /// for all). Until OD #1188 the raster branch quantized the box to a whole device
+  /// pixel at DPI 100 with graphicx's bp read as pt (100pt -> 99.6265bp -> 137.85 px
+  /// -> ceil 138 -> 99.7326pt), as Perl does (KNOWN_PERL_ERRORS #1142).
   #[test]
-  fn an_explicit_width_is_quantized_on_the_raster_branch_only() {
+  fn an_explicit_width_is_the_box_on_every_branch() {
     let xml = sizes(&[
       ("fig.png", "width=100pt"),
       ("fig.pdf", "width=100pt"),
@@ -323,19 +323,16 @@ mod image_sizing_characterization {
       ("fig.png", "angle=90"),
       ("fig.png", "angle=45"),
     ]);
-    assert_eq!(row(&xml, 0), "99.7326pt 49.8663pt", "PNG width=100pt");
+    assert_eq!(row(&xml, 0), "100.0pt 50.0pt", "PNG width=100pt");
     assert_eq!(row(&xml, 1), "100.0pt 50.0pt", "PDF width=100pt");
     assert_eq!(row(&xml, 2), "100.0pt 50.0pt", "SVG width=100pt");
-    assert_eq!(row(&xml, 3), "72.27pt 36.135pt", "PNG scale=0.5");
-    assert_eq!(
-      row(&xml, 4),
-      "72.27pt 144.54pt",
-      "PNG angle=90 — Perl parity"
-    );
+    // (pdflatex: 100.37474pt 50.18736pt, 100.37474pt 200.7495pt.)
+    assert_eq!(row(&xml, 3), "100.375pt 50.1875pt", "PNG scale=0.5");
+    assert_eq!(row(&xml, 4), "100.375pt 200.75pt", "PNG angle=90");
     assert_eq!(
       row(&xml, 5),
-      "153.30782pt 153.30782pt",
-      "PNG angle=45 — the rotated bounding box, Perl parity"
+      "212.92754pt 212.92754pt",
+      "PNG angle=45 — the rotated bounding box"
     );
   }
 
@@ -344,8 +341,8 @@ mod image_sizing_characterization {
   /// it (`image_graphicx_parse` sets `$rotfirst` from the keys seen up to `angle`,
   /// L168). This is not a quirk to smooth over: pdflatex behaves the same way, so
   /// getting it wrong reserves visibly wrong space for every rotated-and-sized
-  /// figure. All four rows were verified against Perl 0.8.8 on the same input;
-  /// three match to the digit.
+  /// figure. The rows were verified against Perl 0.8.8 on the same input at its
+  /// 100 dpi (three to the digit); since OD #1188 the box is pdfTeX's 72 dpi one.
   #[test]
   fn rotation_order_depends_on_key_order_like_perl_and_pdflatex() {
     let xml = sizes(&[
@@ -355,23 +352,15 @@ mod image_sizing_characterization {
       ("fig.png", "angle=90,scale=0.5"),
     ]);
     // angle first: rotate 200x100 -> 100x200, then width=100pt scales it (aspect
-    // preserved) -> ~100x200pt. Perl: 99.7326 x 199.4652, exact.
-    assert_eq!(row(&xml, 0), "99.7326pt 199.4652pt", "angle then width");
-    // width first: scale to 100pt (-> ~138x69 px), then rotate -> swapped.
-    // Perl: 49.8663 x 99.7326, exact.
-    assert_eq!(row(&xml, 1), "49.8663pt 99.7326pt", "width then angle");
-    // Uniform scale commutes with rotation; both orders agree with Perl exactly.
-    assert_eq!(row(&xml, 2), "36.135pt 72.27pt", "scale then angle");
-    // angle then scale: rotate-then-scale. Width matches Perl (36.8577); the
-    // height is the one intentional sub-pixel divergence. Perl's truncated pi
-    // (3.1415926) leaves a ~2.7e-6 residual on the 200px edge that its ceil
-    // rounds UP to 101 px (72.9927pt); Rust's real pi keeps it at 100 px
-    // (72.27pt), the geometrically correct, pdflatex-consistent value.
-    assert_eq!(
-      row(&xml, 3),
-      "36.8577pt 72.27pt",
-      "angle then scale — real pi, not Perl's 72.9927"
-    );
+    // preserved) -> 100x200pt (Perl, at 100 dpi in pixels: 99.7326 x 199.4652).
+    assert_eq!(row(&xml, 0), "100.0pt 200.0pt", "angle then width");
+    // width first: scale to 100pt, then rotate -> swapped (Perl: 49.8663 x 99.7326).
+    assert_eq!(row(&xml, 1), "50.0pt 100.0pt", "width then angle");
+    // Uniform scale commutes with rotation: both orders are the 72 dpi box halved
+    // and turned (Perl: 36.135pt x 72.27pt and 36.8577pt x 72.9927pt, its pixel
+    // `ceil` and truncated pi).
+    assert_eq!(row(&xml, 2), "50.1875pt 100.375pt", "scale then angle");
+    assert_eq!(row(&xml, 3), "50.1875pt 100.375pt", "angle then scale");
   }
 }
 

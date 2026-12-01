@@ -179,8 +179,8 @@ fn a_store_in_one_line_with_a_document_value_stays_the_class_line() {
 
 /// package-bindings/natural_cssstyle_reads_the_box_candidate: an extensionless `\includegraphics{q}` beside `q.png`
 /// (200 x 100 px) and `q.eps` (40 x 20 bp) — candidates `q.png,q.eps` — is sized from the png, box and natural
-/// `cssstyle` alike: a raster has no `em` size, so no `cssstyle` (pdflatex sets the png 200.7495pt; the box keeps Perl's
-/// 100 DPI, OD #337). The control `m.pdf` (1cm square) before `m.png` keeps its `em` size. Red (a01d8b410f):
+/// `cssstyle` alike: a raster has no `em` size, so no `cssstyle` (pdflatex sets the png 200.7495pt, the box 200.75pt at
+/// 72 dpi since OD #1188; 144.54pt at Perl's 100 DPI before). The control `m.pdf` (1cm square) before `m.png` keeps its `em` size. Red (a01d8b410f):
 /// `cssstyle="width:4.015em; height:2.007em"`, the eps's size for the png post renders (review rev78z finding 1).
 #[test]
 fn natural_cssstyle_reads_the_candidate_the_box_is_sized_from() {
@@ -210,7 +210,7 @@ fn natural_cssstyle_reads_the_candidate_the_box_is_sized_from() {
     &xml,
     "p",
     &[r#"xml:id="p1.1""#],
-    r#"<p xml:id="p1.1">q 144.54pt.
+    r#"<p xml:id="p1.1">q 200.75pt.
 <graphics candidates="q.png,q.eps" graphic="q" xml:id="p1.g1"/>
 m 28.4523pt.
 <graphics candidates="m.pdf,m.png" cssstyle="width:2.845em; height:2.845em" graphic="m" xml:id="p1.g2"/></p>"#,
@@ -369,8 +369,8 @@ macro_rules! graphics_repro {
   };
 }
 
-/// The png's box at Perl's 100 DPI (OD #337), no natural `cssstyle`: the candidates `q.png,q.eps`.
-const PNG_FIRST: &str = r#"<p xml:id="p1.1">q 144.54pt.
+/// The png's box at 72 dpi (OD #1188; Perl's 100 DPI gave 144.54pt), no natural `cssstyle`: the candidates `q.png,q.eps`.
+const PNG_FIRST: &str = r#"<p xml:id="p1.1">q 200.75pt.
 <graphics candidates="q.png,q.eps" graphic="q" xml:id="p1.g1"/></p>"#;
 
 /// The eps's box (pdflatex 40.14989pt) and natural `cssstyle`: the candidates `q.eps,q.png`.
@@ -433,7 +433,7 @@ fn declared_graphics_extensions_fold_case() {
     &xml,
     "p",
     &[r#"xml:id="p1.1""#],
-    r#"<p xml:id="p1.1">q 144.54pt.
+    r#"<p xml:id="p1.1">q 200.75pt.
 <graphics candidates="q.PNG,q.eps" graphic="q" xml:id="p1.g1"/></p>"#,
   );
   let removed = tex.replace(

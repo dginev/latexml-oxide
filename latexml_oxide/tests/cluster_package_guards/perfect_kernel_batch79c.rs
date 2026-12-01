@@ -249,13 +249,14 @@ fn an_unevaluable_width_states_no_panel_width() {
 /// A `\label` makes no box (TeX's is a `\write`): four `\subfigure[]{\fbox{\label{…}\includegraphics[width=0.23
 /// \textwidth]{…}}}` in REVTeX's 246pt column, `\fboxsep` 0.3mm, are two rows of two 119.8pt boxes (pdflatex). Red
 /// (int71a: one per row, each `\fbox` measured with its label's key text, as Perl's `\lx@label`, Whatsit.pm:253-265).
+/// The example-image raster's `width=` box is the request since OD #1188 (0.488 and 0.976 before: a pixel's rounding up).
 /// Witness 0809.3275 Figs 2-6. Repro captions-floats/a_label_makes_no_box.
 #[test]
 fn a_label_makes_no_box() {
   let xml = convert_clean(repro!("captions-floats/a_label_makes_no_box.tex"));
   let panel = |n: u32, letter: char, label: &str| {
     format!(
-      "<figure class=\"ltx_figure_panel\" labels=\"LABEL:{label}\" panelwidth=\"0.488\" xml:id=\"S0.F1.sf{n}\"><tags><tag><text \
+      "<figure class=\"ltx_figure_panel\" labels=\"LABEL:{label}\" panelwidth=\"0.487\" xml:id=\"S0.F1.sf{n}\"><tags><tag><text \
        fontsize=\"80%\" xml:id=\"S0.F1.sf{n}.1\">({letter})</text></tag><tag role=\"autoref\">1({letter})<text \
        xml:id=\"S0.F1.sf{n}.2\"/></tag><tag role=\"refnum\">1({letter})</tag></tags><p xml:id=\"S0.F1.sf{n}.3\"><text \
        cssstyle=\"padding:0.9pt\" framecolor=\"#000000\" framed=\"rectangle\" xml:id=\"S0.F1.sf{n}.3.1\"><graphics \
@@ -271,7 +272,7 @@ fn a_label_makes_no_box() {
     &["xml:id=\"S0.F1\""],
     &format!(
       "<figure class=\"ltx_panels_gallery\" inlist=\"lof\" labels=\"LABEL:fig:mutualK1\" panelcols=\"2\" \
-       panelfill=\"0.976\" panelline=\"1\" panelrows=\"2\" xml:id=\"S0.F1\"><tags><tag>Figure 1</tag><tag role=\"autoref\">Figure\u{a0}1<text \
+       panelfill=\"0.974\" panelline=\"1\" panelrows=\"2\" xml:id=\"S0.F1\"><tags><tag>Figure 1</tag><tag role=\"autoref\">Figure\u{a0}1<text \
        xml:id=\"S0.F1.1\"/></tag><tag role=\"refnum\">1</tag><tag role=\"typerefnum\">Figure \
        1</tag></tags>{}{}<break class=\"ltx_break\"/>{}{}<toccaption><tag close=\" \">1</tag>{text}</toccaption><caption><tag \
        close=\": \">Figure 1</tag>{text}</caption></figure>",

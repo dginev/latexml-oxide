@@ -339,18 +339,39 @@ fn batchparanoidin_confined_reads_keep_the_roots() {
     assert!(html.contains(kept), "{kept} lost:\n{log}");
   }
   assert!(!outputs(&dest_dir).contains("LEAK-"), "{log}");
-  // example-image-a.pdf, found by kpathsea and rendered by post from its `../../usr/share/…` candidate
+  // example-image-a.pdf (pdftex.def's first extension, as pdflatex picks it), found by kpathsea and rendered by post
+  // from its `../../usr/share/…` candidate into the destination
+  let rendered = regex::Regex::new(r#"<(?:img src|object type="image/svg\+xml" data)="([^"]+)""#)
+    .unwrap()
+    .captures_iter(&html)
+    .map(|c| c[1].to_string())
+    .find(|src| !src.starts_with("data:"));
   assert!(
-    html.contains("<img src=\"x1.png\"") && dest_dir.join("x1.png").is_file(),
-    "{log}"
+    rendered
+      .is_some_and(|src| src.starts_with("example-image-a.") && dest_dir.join(&src).is_file()),
+    "{log}\n{html}"
   );
   assert_eq!(
     refused(&log, "Error"),
     [format!("{}/sibling", sibling.display())],
     "{log}"
   );
+  // post renders the tree's PDF through mutool or pdftocairo; a host with neither (macOS CI) falls back to raster with
+  // a `shell:svg` "vector-SVG path failed" Warning that follows the host, not the confinement under test. Where a
+  // converter runs, that Warning is a real failure and stays counted.
+  let no_converter = ["mutool", "pdftocairo"]
+    .iter()
+    .all(|tool| Command::new(tool).arg("-v").output().is_err());
+  let svg_fallbacks = if no_converter {
+    log
+      .lines()
+      .filter(|line| line.contains("Warning:shell:svg") && line.contains("vector-SVG path failed"))
+      .count()
+  } else {
+    0
+  };
   assert_eq!(
-    (error_count(&log), warning_count(&log)),
+    (error_count(&log), warning_count(&log) - svg_fallbacks),
     (2, 0),
     "the refusal and its missing_file:\n{log}"
   );
