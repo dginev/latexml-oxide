@@ -1,0 +1,21 @@
+% mechanism: under the ar5iv preload the LaTeX format is loaded before line 1 (pdflatex's order), so the format's locked
+%   `\LaTeX` (latex_bootstrap.rs, Perl latex_bootstrap.pool.ltxml L22-33) refused the paper's own pre-`\documentclass`
+%   `\def\LaTeX{…}`: `\salta`, `\Begin`, `\End` stayed undefined (Colli/Gilardi/Sprekels header; run 423: 41 papers, 40
+%   of them TooManyErrors). Before the class declaration a lock yields to the document's definition and the binding is
+%   put back at the class (DG D-49; state.rs `lock_waits_for_class`, OXIDIZED_DESIGN_DIVERGENCES #1195).
+% witness: 1307.1572, 0902.4741, 1103.4585
+% oracle:  pdflatex 0 errors: "Hi there. centered After the end."
+% Perl:    (no ar5iv binding: no format before \documentclass) 1 error: "Hi there. \begin centercentered", the rest lost
+% ours:    (base 42b94c5d609) 3 errors: undefined \salta, \Begin, \End
+% expect:  0 errors, 0 warnings; "Hi there.", the center environment's "centered", "After the end."
+% status:  RED -> GREEN (SALTA2; guard perfect_kernel_batchsalta2::a_document_definition_before_the_class_goes_through)
+% preload: ar5iv.sty
+\def\LaTeX{\let\Begin\begin\let\End\end\let\salta\relax}
+\LaTeX
+\salta
+\documentclass{article}
+\begin{document}
+\salta Hi there.
+\Begin{center}centered\End{center}
+After the end.
+\end{document}

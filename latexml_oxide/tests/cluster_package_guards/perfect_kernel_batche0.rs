@@ -3331,7 +3331,12 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // binding's own names, not the document's, and `same_copied_setter` unwraps the copy's body for `\ifx`)
   // (SETCOPYb +1: `frozen_setter_parts` knows the copy's own wrapper token, `\lx@setter@as@copied`, so that
   // `\let\author\orig@author` restores the setter unwrapped; the call parser is shared, `setter_call_name`; review B1)
-  ("latexml_core/src/state.rs", 173),
+  // (SALTA2, 173 -> 177: the lock that waits for the class keeps aside a binding read by meaning (`lookup_meaning`,
+  // `is_cleared_meaning`), asks the call owner's binding by meaning (`defines_owned_value`), and names the yielded
+  // command in its `Info:lock` (`ToString`); the `meaning(` and `ToString` patterns count them, no spelling is read)
+  // (SALTA2 round 2, 177 -> 178: an earlier value's override gives way to the binding OXIDIZED_DESIGN #500 kept under
+  // its own record name, `lookup_meaning(&locked_binding_token(token))`; LaTeXML's record, not a document spelling)
+  ("latexml_core/src/state.rs", 178),
   // (HANDBACKBLOCK, 84 -> 85: a salvaged box is a paragraph end by the definition that built it, `\lx@normal@par`, as
   // `is_list_tail_transparent` reads it; no token is read)
   // (HANDBACKBLOCK round 1, 85 -> 86: the text a `$` opened in math is known the same way, by its definition,

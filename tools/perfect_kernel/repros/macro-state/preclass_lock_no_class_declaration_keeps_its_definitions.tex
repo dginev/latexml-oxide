@@ -1,0 +1,13 @@
+% mechanism: a LaTeX-route document with no class declaration and no `\begin{document}` (a plain paper routed to LaTeX
+%   by a bare cue) never reaches the seam: its definitions run as plain TeX runs them, the oracle for such a document
+%   (DG D-49, OXIDIZED_DESIGN_DIVERGENCES #1195; review revSALTA2 S2, main-session decision).
+% oracle:  pdftex 0 errors: "SEC: One. Plain text."
+% Perl:    (not run)
+% ours:    (base 42b94c5d609) `<section><title>One</title>…`, the binding's markup; (SALTA2) the pdftex text
+% expect:  0 errors, 0 warnings; "SEC: One. Plain text.", no `<section>`
+% status:  GREEN (SALTA2 round 2; guard perfect_kernel_batchsalta2::a_document_with_no_class_declaration_keeps_its_definitions)
+% preload: ar5iv.sty
+\iffalse\documentclass{article}\fi
+\def\section#1{SEC: #1. }
+\section{One}Plain text.
+\bye

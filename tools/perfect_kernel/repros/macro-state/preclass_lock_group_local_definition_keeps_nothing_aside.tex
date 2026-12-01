@@ -1,0 +1,18 @@
+% mechanism: a definition local to a group before the class keeps no binding aside, since the group's end undoes it;
+%   a global one keeps the meaning outside every open group (state.rs `keep_binding_aside_before_class`,
+%   `meaning_outside_groups`). DG D-49, OXIDIZED_DESIGN_DIVERGENCES #1195; review revSALTA2 S1.
+% oracle:  pdflatex 0 errors: "Logos: [LaTeX] and [Y]." (the global `\gdef\TeX` stands; ours puts the binding back
+%   at the class, the residual DG D-49 accepts)
+% Perl:    (not run)
+% ours:    (SALTA2 round 1 d59159d469e) 0 errors, "Logos: [MYLOGO] and [MYLOGO]." (the group-local `\let` kept aside
+%   and put back globally)
+% expect:  0 errors, 0 warnings; both logos, one `Info:lock` (`\TeX`)
+% status:  RED -> GREEN (SALTA2 round 2; guard perfect_kernel_batchsalta2::a_group_local_definition_keeps_nothing_aside)
+% preload: ar5iv.sty
+\def\mylogo{MYLOGO}
+\begingroup\let\LaTeX\mylogo\def\LaTeX{X}\endgroup
+\begingroup\let\TeX\mylogo\gdef\TeX{Y}\endgroup
+\documentclass{article}
+\begin{document}
+Logos: [\LaTeX] and [\TeX].
+\end{document}

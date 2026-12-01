@@ -1,0 +1,18 @@
+% mechanism: a document's `\let` before the class stands, as it does with no definition before it: what a yield kept
+%   aside is not put back (`\LaTeX`), and after a clearing `\let` it waits where a clearing `\let` keeps a binding
+%   (`\TeX` stays `\relax`; the next definition of `\LaTeXe` finds it). State.rs `let_takes_binding_from_aside`; DG D-49,
+%   OXIDIZED_DESIGN_DIVERGENCES #1195; review revSALTA2 S1 (its sibling).
+% oracle:  pdflatex 0 errors: "Logos: [MYLOGO] [] [D]." (`\LaTeXe`: the binding back at the class, the D-49 residual)
+% Perl:    (not run)
+% ours:    (SALTA2 round 1 d59159d469e) 0 errors, "Logos: [LaTeX] [TeX] [LaTeX 2ε]."; (base 42b94c5d609) the expected text
+% expect:  0 errors, 0 warnings; "Logos: [MYLOGO] [] [" + the LaTeXe logo + "]."
+% status:  RED -> GREEN (SALTA2 round 2; guard perfect_kernel_batchsalta2::a_let_before_the_class_stands)
+% preload: ar5iv.sty
+\def\mylogo{MYLOGO}
+\def\LaTeX{A}\let\LaTeX\mylogo
+\def\TeX{B}\let\TeX\relax
+\def\LaTeXe{C}\let\LaTeXe\relax\def\LaTeXe{D}
+\documentclass{article}
+\begin{document}
+Logos: [\LaTeX] [\TeX] [\LaTeXe].
+\end{document}

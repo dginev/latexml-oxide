@@ -1443,12 +1443,18 @@ pub(crate) fn load() -> Result<()> {
   DefPrimitive!("\\renewenvironment OptionalMatch:* {}[Number][]{}{}",
   sub[(star, name, nargs, opt, begin, end)] {
     let name = Expand!(name).to_string();
-    let is_locked = (lock_holds_against(&s!("\\{name}"), || opt.as_ref().is_some_and(|d| !d.is_empty())) ||
+    let held = (lock_holds_against(&s!("\\{name}"), || opt.as_ref().is_some_and(|d| !d.is_empty())) ||
        lookup_bool(&s!("\\begin{{{}}}:locked",name)))
       && !document_redefines_guess(&T_CS!(s!("\\begin{{{name}}}")));
+    // Before the class declaration the definitions go through, the bindings back at it (`state::lock_waits_for_class`):
+    // the end half is kept aside with the begin half, whatever its own lock (`\endabstract`'s holds against files only).
+    let is_locked = held && !lock_waits_for_class();
     if !is_locked {
       let name_cs = T_CS!(s!("\\{}",name));
       let end_name_cs = T_CS!(s!("\\end{}",name));
+      if held {
+        keep_binding_aside_before_class(&end_name_cs, None, None);
+      }
       let nargs = nargs.value_of();
       let converted_args = optional_command_args(&name_cs, nargs, opt, &begin, star.is_some())?;
 

@@ -381,6 +381,8 @@ pub(crate) fn load() -> Result<()> {
       let class_name = sect05::requested_class_name(&requested);
       sect05::respell_file_argument(whatsit, 2)?;
       assign_value(CLASS_DECLARED, true, Some(Scope::Global));
+      // (the locks hold from the class declaration on: OXIDIZED_DESIGN_DIVERGENCES #1195)
+      locks_take_hold();
       retract_chapter_before_class_load();
       let omnibus_before = load_recorded("OmniBus.cls");
       note_document_class(&class_name);

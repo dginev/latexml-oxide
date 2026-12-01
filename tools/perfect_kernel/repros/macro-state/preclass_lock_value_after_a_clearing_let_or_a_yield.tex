@@ -1,0 +1,23 @@
+% mechanism: before the class declaration a value the document defines for a binding that owns its calls keeps
+%   OXIDIZED_DESIGN #500's path, judged against the binding the definition displaces (state.rs
+%   `keep_binding_aside_before_class`): the one a clearing `\let` set aside (`\let\title\undefined`,
+%   `\let\date\relax`, the robust `\cite`) or a yield kept aside (`\def\author#1{…}`), not the meaning of the moment.
+%   DG D-49, OXIDIZED_DESIGN_DIVERGENCES #1195; review revSALTA2 B1.
+% oracle:  pdflatex 0 errors: "Value: On Widgets. By Ann Author. Date: 4.4.2017. See CITE."
+% Perl:    (not run on this file; on the reviewer's clear_value.tex: `<title>.</title>`, the value lost)
+% ours:    (SALTA2 round 1 d59159d469e) 0 errors, `<title>.</title>`, "Value: By Date: 4.4.2017. See []"
+% expect:  0 errors, 0 warnings; the pdflatex text, no `<title>`
+% status:  RED -> GREEN (SALTA2 round 2; guard perfect_kernel_batchsalta2::a_value_after_a_clearing_let_or_a_yield_keeps_its_value)
+% preload: ar5iv.sty
+\let\title\undefined
+\newcommand\title{On Widgets}
+\def\author#1{\gdef\myauthor{#1}}
+\def\author{Ann Author}
+\let\date\relax
+\def\date{4.4.2017}
+\let\cite\relax
+\def\cite{CITE}
+\documentclass{article}
+\begin{document}
+Value: \title. By \author. Date: \date. See \cite.
+\end{document}

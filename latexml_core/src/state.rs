@@ -1800,7 +1800,10 @@ pub fn install_definition<T: Into<Stored>>(definition: T, scope: Option<Scope>) 
   // unlocked state reads no lock and allocates nothing here)
   let locked = !state_is_unlocked()
     && token.with_cs_name(|cs| redefinition_locked(cs, &definition))
-    && !document_redefines_guess(&token);
+    && !document_redefines_guess(&token)
+    // (before the class declaration the lock yields, except to a value the binding keeps owning the calls of below,
+    // OXIDIZED_DESIGN #500: `\def\title{On Widgets}`, 1704.01336's `\def\date{4.4.2017}`)
+    && !keep_binding_aside_before_class(&token, Some(&definition), scope.as_ref());
   // (a stand-in's copy's own write to LaTeX's document hooks is document-time code, which it does not register, as it
   // does not its `\AtBeginDocument` code: `copy_provides_defers`. ltxgrid's `\prepdef\@begindocumenthook{\open@column@one
   // \@ne\set@colht…}` in qm2008_abs.cls and snp.cls, REVTeX 4 copies routed to the revtex4 binding, ran its page
@@ -5929,9 +5932,14 @@ pub fn is_definition_locked(token: &Token) -> bool { token.with_cs_name(is_name_
 /// Whether `token` means nothing a lock protects: undefined, or `\relax`, what TeX's `\csname` makes of an undefined
 /// name (tex.web §372) on the way to every `\@namedef`, `\expandafter\def\csname…` and expl3 `\cs_set:cpn`/`…:cc`
 /// definition ([`restore_cleared_binding`]).
-fn is_cleared_meaning(token: &Token) -> bool {
-  matches!(lookup_meaning(token), None | Some(Stored::None))
-    || x_equals(token, &crate::T_CS!("\\relax"))
+fn is_cleared_meaning(token: &Token) -> bool { is_cleared(lookup_meaning(token).as_ref()) }
+
+/// [`is_cleared_meaning`] of a meaning.
+fn is_cleared(meaning: Option<&Stored>) -> bool {
+  meaning.is_none_or(|meaning| {
+    matches!(meaning, Stored::None)
+      || lookup_meaning(&crate::T_CS!("\\relax")).as_ref() == Some(meaning)
+  })
 }
 
 /// Puts back the binding of a locked name that a file's `\let` cleared ([`let_i`], `"{cs}:locked@cleared"`) when
@@ -6043,6 +6051,194 @@ fn copies_lock_in_force(cs: &str, protected: &Token) -> bool { x_equals(&T_CS!(c
 /// Whether a file's clearing `\let` has put the protected meaning of `cs` aside (`"{cs}:locked@cleared"`, [`let_i`]).
 fn copies_lock_kept_aside(cs: &str) -> bool {
   lookup_value(&s!("{cs}:locked@cleared")).is_some_and(|b| !matches!(b, Stored::None))
+}
+
+/// Whether `definition` is a value the document defines for `binding`, a locked binding that owns its calls
+/// ([`install_definition`]'s call owner, OXIDIZED_DESIGN #500).
+fn defines_owned_value(token: &Token, definition: &Stored, binding: &Stored) -> bool {
+  matches!(definition, Stored::Expandable(defn)
+    if crate::definition::origin::current_origin() == crate::definition::origin::DefinitionOrigin::Document
+      && defines_value(token, defn)
+      && owns_calls(token, binding))
+}
+
+/// Set at the document's class declaration (or, failing one, its `\begin{document}`): from here on the locks hold
+/// against the document too ([`locks_take_hold`]).
+const LOCKS_HOLD: &str = "lx@locks@hold";
+/// The names whose binding a definition before the class declaration displaced, each kept as `"{cs}:lock@aside"`.
+const LOCKS_ASIDE: &str = "lx@locks@aside";
+
+/// Whether a lock waits for the class declaration (DG D-49, OXIDIZED_DESIGN_DIVERGENCES #1195): a LaTeX-route
+/// document's own definition made before `\documentclass`/`\documentstyle` goes through, since a class's bindings
+/// arrive with the class (Perl's timeline: the author's meaning until the class pool loads, the binding after); a
+/// definition after the class stays refused. The Colli/Gilardi/Sprekels header
+/// `\def\LaTeX{\let\Begin\begin\let\End\end\let\salta\relax}\LaTeX` (1307.1572, 0902.4741, 1103.4585) runs before its
+/// class, after the preload has loaded the format with its locked `\LaTeX`. Not in a format build (`--init`), which
+/// reads plain.tex at the document's origin and has no class declaration.
+pub fn lock_waits_for_class() -> bool {
+  // (the two thread-local tests first: every `\let` asks, and most come from class and package files)
+  crate::definition::origin::current_origin()
+    == crate::definition::origin::DefinitionOrigin::Document
+    && !plain_tex_document()
+    && !lookup_bool(LOCKS_HOLD)
+    && !lookup_bool("INI_TEX_MODE")
+}
+
+/// Whether an assignment at `scope` is global, as [`State::assign_internal`] resolves it (`\globaldefs`, the `\global`
+/// prefix; tex.web §1214).
+fn assigns_globally(scope: Option<&Scope>) -> bool {
+  let globaldefs = match lookup_value("\\globaldefs") {
+    Some(Stored::Number(n)) => n.0,
+    Some(Stored::Int(v)) => v,
+    _ => 0,
+  };
+  match scope {
+    Some(Scope::Named(_) | Scope::InPlace) => false,
+    _ if globaldefs != 0 => globaldefs > 0,
+    Some(scope) => matches!(scope, Scope::Global),
+    None => get_prefix("global"),
+  }
+}
+
+/// Whether an assignment at `scope` is local to a group open now, which the group's end undoes.
+fn local_to_a_group(scope: Option<&Scope>) -> bool {
+  !assigns_globally(scope)
+    && !matches!(scope, Some(Scope::Named(_) | Scope::InPlace))
+    && get_frame_depth() > 0
+}
+
+/// The meaning `token` has outside every open group: what a global assignment replaces for good.
+fn meaning_outside_groups(token: &Token) -> Option<Stored> {
+  let key = meaning_key(token);
+  let state = state!();
+  let in_groups: usize = state
+    .undo
+    .iter()
+    .take_while(|frame| !frame.locked)
+    .filter_map(|frame| frame.meaning.get(&key))
+    .sum();
+  state
+    .meaning
+    .get(&key)
+    .and_then(|values| values.get(in_groups))
+    .filter(|meaning| !matches!(meaning, Stored::None))
+    .cloned()
+}
+
+/// [`lock_waits_for_class`] for `definition` of `token` at `scope` (`None` for an environment's end half, which
+/// follows its begin half), which the lock would refuse. The binding it displaces is read once, for the value test
+/// and for the aside: the one kept aside already, else the one a clearing `\let` set aside (`"{cs}:locked@cleared"`)
+/// when the name is cleared, else the meaning (outside every group, for a global definition). A value for a binding
+/// that owns its calls does not wait: the binding is back in place for OXIDIZED_DESIGN #500's call owner, and the
+/// value stands past the class (`\let\title\undefined` or `\def\title#1{…}`, then `\def\title{On Widgets}`). A
+/// definition local to a group keeps nothing aside, since the group's end undoes it (`\begingroup\let\LaTeX\mylogo
+/// \def\LaTeX{X}\endgroup`). Otherwise the binding is kept aside (once per name) for [`locks_take_hold`] to put back,
+/// with one `Info:lock`.
+pub fn keep_binding_aside_before_class(
+  token: &Token,
+  definition: Option<&Stored>,
+  scope: Option<&Scope>,
+) -> bool {
+  if !lock_waits_for_class() {
+    return false;
+  }
+  let global = assigns_globally(scope);
+  let in_group = local_to_a_group(scope);
+  let aside_key = token.with_cs_name(|cs| s!("{cs}:lock@aside"));
+  let cleared_key = token.with_cs_name(|cs| s!("{cs}:locked@cleared"));
+  let aside = lookup_value(&aside_key).filter(|b| !matches!(b, Stored::None));
+  let shadowed = if global {
+    meaning_outside_groups(token)
+  } else {
+    lookup_meaning(token)
+  };
+  let cleared = aside.is_none() && is_cleared(shadowed.as_ref());
+  let displaced = if aside.is_some() {
+    aside.clone()
+  } else if cleared {
+    lookup_value(&cleared_key).filter(|b| !matches!(b, Stored::None))
+  } else {
+    shadowed
+  };
+  if let (Some(definition), Some(binding)) = (definition, &displaced)
+    && defines_owned_value(token, definition, binding)
+  {
+    if lookup_meaning(token).as_ref() != Some(binding) {
+      state_mut!().assign_internal(
+        TableName::Meaning,
+        token.get_cs_name(),
+        binding.clone(),
+        Some(Scope::Global),
+      );
+    }
+    if aside.is_some() {
+      assign_value(&aside_key, Stored::None, Some(Scope::Global));
+    } else if cleared {
+      assign_value(&cleared_key, Stored::None, Some(Scope::Global));
+    }
+    return false;
+  }
+  if in_group || aside.is_some() {
+    return true;
+  }
+  let Some(binding) = displaced else {
+    return true;
+  };
+  if cleared {
+    assign_value(&cleared_key, Stored::None, Some(Scope::Global));
+  }
+  // (an earlier value's override, #500, gives way to the binding it kept: the definition replaced the value too,
+  // `\def\title{On Widgets}\def\title#1{…}`)
+  let binding = match binding {
+    Stored::Expandable(ref defn) if defn.yields_calls() => {
+      lookup_meaning(&locked_binding_token(token)).unwrap_or(binding)
+    },
+    binding => binding,
+  };
+  assign_value(&aside_key, binding, Some(Scope::Global));
+  let mut names = lookup_tokens(LOCKS_ASIDE)
+    .map(Tokens::unlist)
+    .unwrap_or_default();
+  // (once per name: a `\let` or a value may have taken an earlier aside back)
+  if names.contains(token) {
+    return true;
+  }
+  names.push(*token);
+  assign_value(LOCKS_ASIDE, Tokens::new(names), Some(Scope::Global));
+  let cs_name = token.with_cs_name(ToString::to_string);
+  Info!(
+    "lock",
+    cs_name,
+    s!(
+      "{cs_name} is locked from the class declaration on: the document's definition before it holds until then"
+    )
+  );
+  true
+}
+
+/// The class declaration (`\documentclass`, `\documentstyle`; `\begin{document}` without one): the locks hold from
+/// here on, and every binding a definition before it displaced ([`keep_binding_aside_before_class`]) is back in place.
+pub fn locks_take_hold() {
+  if lookup_bool(LOCKS_HOLD) {
+    return;
+  }
+  assign_value(LOCKS_HOLD, true, Some(Scope::Global));
+  let Some(names) = lookup_tokens(LOCKS_ASIDE) else {
+    return;
+  };
+  for token in names.unlist_ref() {
+    let aside_key = token.with_cs_name(|cs| s!("{cs}:lock@aside"));
+    if let Some(binding) = lookup_value(&aside_key).filter(|b| !matches!(b, Stored::None)) {
+      state_mut!().assign_internal(
+        TableName::Meaning,
+        token.get_cs_name(),
+        binding,
+        Some(Scope::Global),
+      );
+      assign_value(&aside_key, Stored::None, Some(Scope::Global));
+    }
+  }
+  assign_value(LOCKS_ASIDE, Stored::None, Some(Scope::Global));
 }
 
 /// Whether the document redefines a guess of the fallback class, which wins under OmniBus (BM Q3.12, DG 2026-11-14):
@@ -7888,8 +8084,33 @@ pub fn let_i(token1: &Token, token2: &Token, scope: Option<Scope>) {
   }
   let meaning = restored_setter(token1, meaning, scope).unwrap_or_else(setter_as_copied);
   carry_document_refusal_records(token1, token2, scope);
+  let clearing = matches!(meaning, Stored::None) || x_equals(token2, &crate::T_CS!("\\relax"));
+  let_takes_binding_from_aside(token1, clearing, scope.as_ref());
   assign_meaning(token1, meaning, scope);
   let _ = after_assignment();
+}
+
+/// A document's `\let` before the class stands, as it does with no definition before it (a plain `\let` is never
+/// refused): the binding a yield kept aside ([`keep_binding_aside_before_class`]) is not put back at the class
+/// (`\def\LaTeX{A}\let\LaTeX\mylogo` prints "MYLOGO", as pdflatex does), and a clearing `\let` keeps it where a clearing
+/// `\let` keeps a binding (`"{cs}:locked@cleared"`), for the next definition to find. A `\let` local to a group leaves
+/// it: the group's end undoes the `\let`.
+fn let_takes_binding_from_aside(token: &Token, clearing: bool, scope: Option<&Scope>) {
+  if !matches!(token.get_catcode(), Catcode::CS | Catcode::ACTIVE)
+    || !lock_waits_for_class()
+    || local_to_a_group(scope)
+  {
+    return;
+  }
+  let aside_key = token.with_cs_name(|cs| s!("{cs}:lock@aside"));
+  let Some(binding) = lookup_value(&aside_key).filter(|b| !matches!(b, Stored::None)) else {
+    return;
+  };
+  assign_value(&aside_key, Stored::None, Some(Scope::Global));
+  if clearing {
+    let cleared_key = token.with_cs_name(|cs| s!("{cs}:locked@cleared"));
+    assign_value(&cleared_key, binding, Some(Scope::Global));
+  }
 }
 
 /// A `\let` copy of a frontmatter setter that replays the class's refused definition of itself

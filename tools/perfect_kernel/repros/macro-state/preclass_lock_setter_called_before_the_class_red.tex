@@ -1,0 +1,19 @@
+% mechanism: a pre-class author setter called before the class sets its own internal (`\@title`); the binding is back
+%   at the class and its `\maketitle` reads its own title store, so the title is lost (DG D-49,
+%   OXIDIZED_DESIGN_DIVERGENCES #1195; review revSALTA2 S3, the accepted residual, reach 0 of 10k).
+% oracle:  pdflatex 0 errors: "PRE: X", Ann, the date, "Body."
+% Perl:    (not run)
+% ours:    (base 42b94c5d609) `<title>X</title>`; (SALTA2) no `<title>`, 1 Warning (frontmatter unclaimed)
+% expect:  (target) `<title>PRE: X</title>`, 0 warnings
+% status:  RED (no guard: an accepted residual, row R)
+% preload: ar5iv.sty
+\makeatletter
+\def\title#1{\gdef\@title{PRE: #1}}
+\makeatother
+\title{X}
+\documentclass{article}
+\author{Ann}
+\begin{document}
+\maketitle
+Body.
+\end{document}

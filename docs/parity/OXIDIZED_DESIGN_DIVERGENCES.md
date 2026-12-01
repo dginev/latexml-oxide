@@ -26372,3 +26372,57 @@ are true when present with any value, and `alt=""` marks an image as decorative.
 serializer writes a boolean one short (`<input disabled>`).
 **Guards** `30_script_bindings::insert_xml_keeps_empty_attributes_outside_the_ltx_namespace` (core XML and HTML; the
 ltx and computed rows still drop) and `insert_xml_at_a_text_point_keeps_the_chunk` (its `checked=""` now kept).
+
+### 1195. Before the class declaration a lock yields to the document's own definition; the binding is back at the class (DG D-49)
+
+**Rule**: in a LaTeX-route document (`!state::plain_tex_document()`), a definition the document's own source makes
+before its class declaration (`\documentclass`, `\documentstyle`) of a locked name goes through
+(`state::lock_waits_for_class`, read where `install_definition` decides the lock and at `\renewenvironment`'s
+verdict, sect08.rs). The binding it displaces is read once (`state::keep_binding_aside_before_class`): the one kept
+aside already, else the one a clearing `\let` set aside (`"{cs}:locked@cleared"`) when the name is cleared, else the
+meaning, outside every open group for a global definition. A value the document defines for a binding that owns its
+calls (`\def\title{On Widgets}`, 1704.01336's `\def\date{4.4.2017}`; after `\let\title\undefined`, `\let\author\relax`
+or a yielded `\def\title#1{…}` too) does not wait: that binding is put back and the value takes #500's path, standing
+past the class. Any other definition keeps the binding aside once per name, `"{cs}:lock@aside"` (a `\renewenvironment`
+its end half with its begin half; an earlier value's override gives way to the binding it kept, since the definition
+replaced the value too), with one `Info:lock` per name, unless it is local to a group, whose end undoes it
+(`\begingroup\let\LaTeX\mylogo\def\LaTeX{X}\endgroup` keeps the logo, and so does a group-local `\let\endabstract`
+under a `\renewenvironment{abstract}`). A document's `\let` before the class stands, as
+with no definition before it: what a yield kept aside is not put back (`\def\LaTeX{A}\let\LaTeX\mylogo` prints
+"MYLOGO"), and after a clearing `\let` it waits where a clearing `\let` keeps a binding, for the next definition
+(`state::let_takes_binding_from_aside`). At the class declaration (`\documentclass` in sect01.rs,
+`\lx@documentstyle@impl` in tex_job.rs, AmSTeX's `\documentstyle`), or at `\begin{document}` without one, every kept
+binding is put back and the locks hold from then on (`state::locks_take_hold`). A LaTeX-route document with neither (a
+plain paper routed to LaTeX by a bare cue, `\iffalse\documentclass{article}\fi … \bye`) has no class declaration and
+no restore: its definitions run as plain TeX runs them, the oracle for such a document. A class or package file's
+definition (origin `File`/`Binding`), a preamble definition after the class, a plain TeX document, a format build
+(`--init`, `INI_TEX_MODE`) and `\newcommand`/`\newenvironment` of a defined name are unchanged. The bindings come back
+before the class file loads, so a class's own binding replaces the author's (amsart's `\maketitle`). A pre-class
+author `\LaTeX` used in the body prints the binding, and so does a global one inside a group
+(`\begingroup…\gdef\LaTeX{X}\endgroup`; pdflatex "X"); a pre-class author setter called before the class
+(`\def\title#1{\gdef\@title{PRE: #1}}\title{X}`) loses its title at the binding's `\maketitle`, with one Warning;
+a pre-class author setter whose internal the document reads after the class (`\def\title#1{\gdef\mytitle{#1}}` …
+`\title{Z}\mytitle`) leaves that internal undefined, 1-2 Errors as in Perl (base kept it: the refusal's records let
+the binding replay the setter, #482; the restore at the class has no refusal to record); a robust command's `\let`
+after a yield goes through `install_definition` (the robust copy's wrapper), so the binding comes back at the class
+and prints, as on base (pdflatex prints what the `\let` copied): accepted residuals.
+**Perl behavior**: Perl loads the LaTeX pool at `\documentclass` (no ar5iv.sty binding preloads it), so before the class
+the author's definition stands and the pool's binding replaces it at the class ("author's definition until the pool
+loads, binding after"); its locks on `\LaTeX`, `\LaTeXe`, `\TeX` date from the dump commit eebb6cf5. The header
+`\def\LaTeX{\let\Begin\begin\let\End\end\let\salta\relax}\LaTeX` gives 1 error there (`\begin` undefined before the
+pool: "Hi there. \begin centercentered", the rest lost).
+**Why**: under the arXiv preload the format is loaded before line 1, pdflatex's order (deferring it, round 1 of the
+batch, lost a pre-class `\let\End\end`, `\let\myfootnote\footnote` or `\edef\fmt{\fmtname}`), so the format's locked
+`\LaTeX` refused that header: run 423 had 41 papers with it, 40 Fatal at TooManyErrors (1307.1572, 0902.4741,
+1103.4585). A class's bindings arrive with the class, so a definition before it displaces nothing the class has
+yet given (Perl's timeline), while a definition after it stays refused; restoring the binding at the class keeps a
+persistent displacement (a `\def\title#1{…}` taking `\title` away for the whole document) out. pdflatex keeps the author's pre-class `\LaTeX` in the body ("MINE"): the residual DG accepted.
+**Guards** `perfect_kernel_batchsalta2::{a_document_definition_before_the_class_goes_through,
+the_class_seam_on_each_path, renewcommand_and_group_local_definitions_before_the_class,
+a_cleared_binding_and_an_environment_end_come_back, the_binding_is_back_at_the_class,
+the_format_before_line_one_keeps_its_rows, a_preamble_definition_after_the_class_stays_refused,
+a_value_definition_before_the_class_keeps_its_value, the_class_binding_replaces_a_definition_before_the_class,
+a_value_after_a_clearing_let_or_a_yield_keeps_its_value, a_group_local_definition_keeps_nothing_aside,
+a_let_before_the_class_stands, a_document_with_no_class_declaration_keeps_its_definitions}`; repros
+`tools/perfect_kernel/repros/macro-state/preclass_lock_*.tex` (`preclass_lock_setter_called_before_the_class_red.tex`
+and `preclass_lock_setter_internal_after_the_class_red.tex` the two setter residuals).

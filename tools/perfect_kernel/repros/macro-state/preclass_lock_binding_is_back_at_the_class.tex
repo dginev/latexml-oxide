@@ -1,0 +1,15 @@
+% mechanism: a lock that yielded before the class declaration (state.rs `keep_binding_aside_before_class`) takes hold
+%   at it: the binding is put back (`locks_take_hold`), so the author's pre-class `\LaTeX` used in the body prints
+%   LaTeXML's logo. Perl's timeline ("author's definition until the pool loads, binding after"), not pdflatex's: an
+%   accepted residual of DG D-49 (OXIDIZED_DESIGN_DIVERGENCES #1195).
+% oracle:  pdflatex 0 errors: "Logo: MINE."
+% Perl:    0 errors: "Logo: LaTeX." (the logo)
+% ours:    (base 42b94c5d609) 0 errors, the logo (the definition refused)
+% expect:  0 errors, 0 warnings; the LaTeX logo (one Info:lock)
+% status:  GREEN, divergence pinned (guard perfect_kernel_batchsalta2::the_binding_is_back_at_the_class)
+% preload: ar5iv.sty
+\def\LaTeX{MINE}
+\documentclass{article}
+\begin{document}
+Logo: \LaTeX.
+\end{document}

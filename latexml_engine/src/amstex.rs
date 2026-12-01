@@ -80,6 +80,8 @@ LoadDefinitions!({
   DefConstructor!("\\documentstyle Semiverbatim",
     "<?latexml class='#1' amstex='true'?>",
     after_digest => sub[whatsit] {
+      // (the locks hold from the style declaration on: OXIDIZED_DESIGN_DIVERGENCES #1195)
+      locks_take_hold();
       let style = whatsit.get_arg(1).map(|d| d.to_string()).unwrap_or_default();
       let style = style.trim().to_string();
       let local = if style.is_empty() || binding_exists(&style, "sty") { None } else {
@@ -195,6 +197,7 @@ LoadDefinitions!({
     }
   },
     after_digest => sub[_w] {
+      locks_take_hold();
       assign_value("inPreamble", false, None);
     });
   DefConstructor!("\\enddocument", "</ltx:document>",
