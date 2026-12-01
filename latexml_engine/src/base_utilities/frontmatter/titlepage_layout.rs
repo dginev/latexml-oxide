@@ -13,8 +13,8 @@ pub(in crate::base_utilities) fn is_titlepage_layout(node: &Node) -> bool {
 }
 
 /// Move `run` (consecutive root children) into a new `<ltx:titlepage>` in place, in
-/// order; `para` → `block` as is (its content is already Block.model), `logical-block`
-/// demoted bottom-up then renamed. Returns the titlepage (its own handle stays live —
+/// order; `para` → `block` as is (its content is already Block.model), a demotable
+/// `logical-block` demoted bottom-up then renamed. Returns the titlepage (its own handle stays live —
 /// only children are renamed).
 pub(in crate::base_utilities) fn wrap_as_titlepage(
   document: &mut Document,
@@ -35,8 +35,11 @@ pub(in crate::base_utilities) fn wrap_as_titlepage(
 }
 
 /// The layout children of a title page as `ltx:para` and the schema's `titlepage_model`
-/// (`Block.class*`; a logical-block too since SCHEMA_EXTENSIONS S14) hold them: a `center`'s
-/// `logical-block` and a `para` become `block`s (#244's demotion, content first, rename after).
+/// (`Block.class*`; a logical-block too since SCHEMA_EXTENSIONS S14) hold them: a `para`, and a
+/// `center`'s `logical-block` whose content a block can hold (`subtree_is_block_demotable`), become
+/// `block`s (#244's demotion, content first, rename after). A logical-block holding what a block
+/// cannot stays one, which the title page admits (S14): the 2006 vgtc.cls centred group around a
+/// teaser figure, its sub-figures (1705.07640, 1311.6996, 1803.04612; vgtc_cls.rs).
 /// A paragraph of nothing but float-boxes gives way to its floats first, as in the body
 /// (`settle_float_paragraph`), which the title page holds (S14): a `\captionof` in a
 /// `\noindent` minipage that `\@maketitle` prints (2609.35408; OXIDIZED_DESIGN_DIVERGENCES #1149).
@@ -55,7 +58,7 @@ pub(in crate::base_utilities) fn normalize_titlepage_layout_children(
       continue;
     }
     let q = document::get_node_qname(&child);
-    if q == pin_static("ltx:logical-block") {
+    if q == pin_static("ltx:logical-block") && subtree_is_block_demotable(&child) {
       demote_para_class_content(document, &child)?;
       document.rename_node(child, "ltx:block", true)?;
     } else if q == pin_static("ltx:para") {

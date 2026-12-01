@@ -3,6 +3,7 @@
 //! title page (`ltx_titlepage_continued`), ahead of the abstract, as the PDF prints it; a float that floats stays in the
 //! body, a `\captionof` it holds included (`collapse_float` keeps the wrapper's in-place mark off it); vgtc's
 //! teaser joins it from the class's own `\@maketitle` (vgtc_cls.rs) (DG 2026-11-23, OXIDIZED_DESIGN_DIVERGENCES #1149).
+//! A centred group around the teaser (the 2006 vgtc.cls) comes along as the logical block it is (VGTCTEASER).
 //!
 //! Every repro is checked against pdflatex (its header holds the oracle).
 use latexml::util::test::{convert_with, error_count, rng_error_count, warning_count};
@@ -130,6 +131,83 @@ fn rows() -> Vec<(
         "The teaser.",
         false,
       )),
+    ),
+    // the 2006 vgtc.cls sets the teaser in its `{center}` group, no minipage: the caption's figure is a child of the
+    // centre's logical block, which the continued title page holds as it is (S14), never demoted to a `<block>` that
+    // cannot hold the figure (titlepage_layout.rs; 1705.07640)
+    (
+      "titlefig_vgtc2006_centred_teaser_logical_block",
+      include_str!(
+        "../../../tools/perfect_kernel/repros/sectioning-frontmatter/titlefig_vgtc2006_centred_teaser_logical_block.tex"
+      ),
+      vec![TITLE, AUTHOR, COVER, ABSTRACT, SECTION],
+      Some(
+        r#"<titlepage class="ltx_titlepage_continued">
+    <logical-block>
+      <para xml:id="p1">
+        <p align="center">Beta University</p>
+        <rule align="center" height="28.5pt" width="56.9pt"/>
+        <rule align="center" height="28.5pt" width="56.9pt"/>
+      </para>
+      <figure align="center" class="ltx_teaserfigure" inlist="lof" labels="LABEL:fig:teaser" xml:id="S0.F1">
+        <tags>
+          <tag>Figure 1</tag>
+          <tag role="refnum">1</tag>
+          <tag role="typerefnum">Figure 1</tag>
+        </tags>
+        <toccaption><tag close=" ">1</tag>The teaser.</toccaption>
+        <caption><tag close=": ">Figure 1</tag>The teaser.</caption>
+      </figure>
+    </logical-block>
+  </titlepage>"#
+          .to_string(),
+      ),
+    ),
+    // the same holding sub-figures, each a figure of the logical block; only the caption's figure is the teaser
+    // (1803.04612 subcaption, 1311.6996 subfigure.sty)
+    (
+      "titlefig_vgtc2006_centred_subfigure_teaser",
+      include_str!(
+        "../../../tools/perfect_kernel/repros/sectioning-frontmatter/titlefig_vgtc2006_centred_subfigure_teaser.tex"
+      ),
+      vec![TITLE, AUTHOR, COVER, ABSTRACT, SECTION],
+      Some(
+        r#"<titlepage class="ltx_titlepage_continued">
+    <logical-block>
+      <para xml:id="p1">
+        <p align="center">Beta University</p>
+      </para>
+      <figure align="center" inlist="lof" placement="b" xml:id="S0.F1.sf1">
+        <tags>
+          <tag><text fontsize="90%">(a)</text></tag>
+          <tag role="refnum">1a</tag>
+        </tags>
+        <rule height="28.5pt" width="56.9pt"/>
+        <toccaption><tag close=" ">a</tag>Left.</toccaption>
+        <caption><tag close=" "><text fontsize="90%">(a)</text></tag><text fontsize="90%">Left.</text></caption>
+      </figure>
+      <figure align="center" inlist="lof" placement="b" xml:id="S0.F1.sf2">
+        <tags>
+          <tag><text fontsize="90%">(b)</text></tag>
+          <tag role="refnum">1b</tag>
+        </tags>
+        <rule height="28.5pt" width="56.9pt"/>
+        <toccaption><tag close=" ">b</tag>Right.</toccaption>
+        <caption><tag close=" "><text fontsize="90%">(b)</text></tag><text fontsize="90%">Right.</text></caption>
+      </figure>
+      <figure align="center" class="ltx_teaserfigure" inlist="lof" labels="LABEL:fig:teaser" xml:id="S0.F1">
+        <tags>
+          <tag>Figure 1</tag>
+          <tag role="refnum">1</tag>
+          <tag role="typerefnum">Figure 1</tag>
+        </tags>
+        <toccaption><tag close=" ">1</tag>The teaser.</toccaption>
+        <caption><tag close=": ">Figure 1</tag>The teaser.</caption>
+      </figure>
+    </logical-block>
+  </titlepage>"#
+          .to_string(),
+      ),
     ),
     // a later late abstract (`place_later_abstract`): the figure between the two abstracts is its cover
     (
