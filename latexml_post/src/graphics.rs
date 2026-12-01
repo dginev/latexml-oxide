@@ -5499,6 +5499,7 @@ endobj
   /// name keeps its own density. The stub `convert` copies `<source>.render`, the pixels a real one writes at 120 dpi.
   /// Red (b8358aa0b28): ["222x112", "991x449", "2704x1352", "192x96"] (the big one at `-density 120`).
   #[test]
+  #[cfg(unix)]
   fn a_drawn_source_is_read_at_its_render_density_whatever_its_name() {
     use std::os::unix::fs::PermissionsExt;
 
