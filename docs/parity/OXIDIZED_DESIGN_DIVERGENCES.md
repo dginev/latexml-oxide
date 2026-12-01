@@ -4659,8 +4659,8 @@ graphics `util/image.rs:32 image_candidates_with`, `:356 in_graphics_type_order`
   kpathsea reaches first; the box's `cssstyle` comes from the first vector candidate (`natural_display_size_pt_of_candidates`)
   while post renders its best raster one.
 - **kpsewhich for an extensioned graphic** (ex-#230; user-approved surpass 2026-09-17). When the candidate list is empty,
-  `kpsewhich <name>` supplies the candidate (the `<path>.png`/`.pdf` query runs for any name without a graphics
-  extension): a package-shipped asset named in full, `\includegraphics[page=N]{openmoji-color-all.pdf}` — five icon
+  `kpsewhich <name>` supplies the candidate (a name without a graphics extension is asked with each of
+  `\Gin@extensions` in turn, the first found kept, #1188): a package-shipped asset named in full, `\includegraphics[page=N]{openmoji-color-all.pdf}` — five icon
   galleries, 97.8 % of the corpus's lost figures (~27,700). Guard
   `graphics_kpsewhich::extensioned_texmf_graphic_is_a_candidate`.
 - **An extension the file was not shipped under** (ex-#882, 78v). graphics.sty:205-231 takes `\includegraphics{recomb.eps}`
@@ -16692,9 +16692,8 @@ in a box (0809.3275) or as an empty sub-float (2208.08007; both fixed in 79c, KN
 (2008.06630), sub-figures in a `tabular` cell (1911.11519, 2502.05562), classes that declare no page (iopart 2109.08525,
 2310.04470), a plain `\hskip` at the registers' geometry; a width macro the float defines in a group of its own inside
 it (gone at its end: the float is arranged as before the rule, never worse, not as the PDF); a raster graphic's
-explicit `width=` sized 72/72.27 of it and rounded up to a pixel (`image_graphicx_sizer` reads graphicx's bp as pt, as
-Perl Util/Image.pm:230-237 `ceil($a1 * $dppt)` with `$dppt = DPI/72.27`: two `width=114.6pt` PNG panels are 2 ×
-114.187pt, one row of REVTeX's `[preprint,twocolumn]` 229pt column where pdflatex breaks them; review rev78x3 finding 6);
+explicit `width=` sized 72/72.27 of it and rounded up to a pixel (fixed by #1188: KNOWN_PERL_ERRORS #1142; review
+rev78x3 finding 6);
 a register a `\setlength` set in a region of another column setting (REVTeX's frontmatter before
 its two-column grid) evaluated at the float's geometry; a register the document assigned otherwise (its float at the
 registers' line, as int68a: never worse); graphicx's `keepaspectratio` with both keys, a `\resizebox{!}{h}`'s content
@@ -16733,8 +16732,8 @@ Perl's own rule (Util/Image.pm:259-272 returns on the first candidate whose widt
 reads the same one since 79a, below) — and sizes it by kind: `read_image_size` tells a raster's pixels
 (`ImageSize::Pixels`, PNG/JPEG) from a PostScript file's bp (`ImageSize::PostScriptBp`), and a PDF page box or an SVG is
 read by `natural_size_pt` as before. A vector size (EPS/PS, PDF, SVG) is bp → pt and goes through the graphicx algebra in
-pt without quantization (`graphicx_box_pt`, the PDF branch's); a raster keeps Perl's DPI rule (100 DPI, the pixel path's
-`ceil`; #337 for its crop). One code path, no package names: `\includegraphics`, `\psfig`/`\epsfig` (epsfig_sty.rs) and
+pt without quantization (`graphicx_box_pt`, the PDF branch's); a raster kept Perl's DPI rule (100 DPI, the pixel path's
+`ceil`; #337 for its crop) until #1188 made it its pixels at its density, else 72 dpi, through the same algebra. One code path, no package names: `\includegraphics`, `\psfig`/`\epsfig` (epsfig_sty.rs) and
 adjustbox's `\adjincludegraphics` share it. An EPS's size is its `%%BoundingBox` (`read_postscript_size_bp`), its
 `%%HiResBoundingBox` only when it has none, as post already read it (latexml_post graphics.rs
 `read_postscript_bounding_box_full`): the high-resolution box came first, rounded, so a file with a stale page-sized
@@ -16742,7 +16741,7 @@ HiRes box (hep-ex0703011's `eeggmet.eps`: BoundingBox 540x522, HiRes 612x792) ha
 for an image post renders at 54.2em x 52.4em. Measured (pdflatex / latex, TL 2025; ours): natural 40.14989 / 40.15 /
 40.15pt; `scale=0.565` 22.68478 / 22.68483 / 22.68475pt; `width=100pt` height 50.00171 / 50.00186 / 50.0pt; the HiRes
 file 200.7495 / 200.75 / 200.75pt; `fig` beside `fig.pdf` (200bp) and `fig.ps` (40bp) 200.7495 / - / 200.75pt; a
-200x100 px PNG 200.7495pt / - / 144.54pt (100 DPI, unchanged). Not read (Perl alike): graphicx's `bb=`/`bbllx=`…,
+200x100 px PNG 200.7495pt / - / 144.54pt (100 DPI; 200.75pt since #1188). Not read (Perl alike): graphicx's `bb=`/`bbllx=`…,
 `natwidth=`/`natheight=` and `hiresbb`, which set the natural size in TeX (cond-mat0610021's `bb=0in 0in 2in 2in`).
 
 A/B (release int67a vs 78z, both on int67a's dumps; census `package:epsfig|package:psfig|cs:psfig|cs:epsfbox|cs:epsffile|cs:epsfig`
@@ -16768,7 +16767,7 @@ is the first candidate any reader sizes, by its content (`natural_size`: `read_i
 both `image_graphicx_sizer` and `natural_display_size_pt_of_candidates` take it; when it is a raster there is no `em`
 size, as for any raster. 78z's `cssstyle` skipped a raster to the first vector by extension, so an extensionless
 `\includegraphics{q}` beside `q.png` (200 x 100 px) and `q.eps` (40 x 20 bp) — candidates `q.png,q.eps` — had the png's
-box (144.54pt, 100 DPI, #337) and the eps's `cssstyle` (`width:4.015em`), ~3.6 times smaller in the browser than the png
+box (144.54pt at 100 DPI then; 200.75pt since #1188) and the eps's `cssstyle` (`width:4.015em`), ~3.6 times smaller in the browser than the png
 post renders (pdflatex sets the png 200.7495pt); now no `cssstyle`. A vector first (`m.pdf` before `m.png`) keeps its
 `em` size. And the candidates follow `\Gin@extensions` (graphics.sty:206-224 tries it in turn):
 `declared_graphics_extensions` ranks its extensions first, in their order, before the driver's order (#883). The graphics

@@ -1488,7 +1488,16 @@ pub fn clear_kpsewhich_memo() {}
 /// here. Each conversion's log names the backend (`Info:kpathsea:backend`, `Converter::initialize_session`),
 /// so a resolver that never came up is not mistaken for a missing file (issue #304).
 #[cfg(feature = "kpathsea")]
-pub fn kpsewhich(candidates: &[&str]) -> Option<String> {
+pub fn kpsewhich(candidates: &[&str]) -> Option<String> { kpsewhich_in(candidates, false) }
+
+/// [`kpsewhich`] for names TeX opens with `\openin` (`\IfFileExists`, graphics.sty's `\Gin@getbase`): only TeX's
+/// input path is searched (web2c's `\openin` asks kpathsea's `kpse_tex_format`), not first the format a name's suffix
+/// suggests, which for a suffix kpathsea does not know (`.pdf`, `.png`) is that same search done twice.
+#[cfg(feature = "kpathsea")]
+pub fn kpsewhich_tex_input(candidates: &[&str]) -> Option<String> { kpsewhich_in(candidates, true) }
+
+#[cfg(feature = "kpathsea")]
+fn kpsewhich_in(candidates: &[&str], tex_only: bool) -> Option<String> {
   // Confined: kpathsea is never asked for a `..` or out-of-root name, and a hit outside the roots (kpathsea's `.`, the
   // working directory, or an environment TEXINPUTS directory) is no hit. The memo keeps kpathsea's own answers.
   if is_confined() {
@@ -1496,19 +1505,23 @@ pub fn kpsewhich(candidates: &[&str]) -> Option<String> {
       .iter()
       .filter(|name| confinement::kpse_name_ok(name))
       .find_map(|name| {
-        kpsewhich_memo(&[name]).filter(|found| confinement::kpse_hit_allowed(name, found))
+        kpsewhich_memo(&[name], tex_only).filter(|found| confinement::kpse_hit_allowed(name, found))
       });
   }
-  kpsewhich_memo(candidates)
+  kpsewhich_memo(candidates, tex_only)
 }
 
 #[cfg(feature = "kpathsea")]
-fn kpsewhich_memo(candidates: &[&str]) -> Option<String> {
-  let key = candidates.join("\x1f");
+fn kpsewhich_memo(candidates: &[&str], tex_only: bool) -> Option<String> {
+  let key = format!(
+    "{}{}",
+    if tex_only { "\x1etex\x1f" } else { "" },
+    candidates.join("\x1f")
+  );
   if let Some(cached) = KPSE_MEMO.with(|m| m.borrow().get(&key).cloned()) {
     return cached;
   }
-  let result = kpsewhich_uncached(candidates);
+  let result = kpsewhich_uncached(candidates, tex_only);
   KPSE_MEMO.with(|m| {
     let mut m = m.borrow_mut();
     // Long-lived processes (--server, test harness): bound the memo rather
@@ -1525,7 +1538,7 @@ fn kpsewhich_memo(candidates: &[&str]) -> Option<String> {
 /// hit. Skips bogus bare-extension names and guards the in-process
 /// `guess_format_from_filename` panic.
 #[cfg(feature = "kpathsea")]
-fn find_first_via(kpse: &Kpaths, candidates: &[&str]) -> Option<String> {
+fn find_first_via(kpse: &Kpaths, candidates: &[&str], tex_only: bool) -> Option<String> {
   for candidate in candidates {
     // kpathsea-0.2.3 panics with "attempt to subtract with overflow" in
     // `guess_format_from_filename` (lib.rs:92) when `filename.len()` is
@@ -1540,12 +1553,14 @@ fn find_first_via(kpse: &Kpaths, candidates: &[&str]) -> Option<String> {
     if basename.starts_with('.') && !basename[1..].contains('.') {
       continue;
     }
-    let result =
-      std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| kpse.find_file(candidate)));
-    if let Ok(Some(path)) = result {
-      return Some(path);
+    if !tex_only {
+      let result =
+        std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| kpse.find_file(candidate)));
+      if let Ok(Some(path)) = result {
+        return Some(path);
+      }
     }
-    // Extension-guessed lookup missed. The ENGINE's `\input`/`\openin`
+    // Extension-guessed lookup missed (or `tex_only`). The ENGINE's `\input`/`\openin`
     // always search the TEX format (TEXINPUTS includes `texmf-dist/tex//`),
     // regardless of extension — the guess-from-filename is a kpsewhich-CLI
     // convenience, not engine behavior. Retry with the explicit TEX format
@@ -1565,12 +1580,12 @@ fn find_first_via(kpse: &Kpaths, candidates: &[&str]) -> Option<String> {
 }
 
 #[cfg(feature = "kpathsea")]
-fn kpsewhich_uncached(candidates: &[&str]) -> Option<String> {
+fn kpsewhich_uncached(candidates: &[&str], tex_only: bool) -> Option<String> {
   KPSE
     .lock()
     .unwrap()
     .as_ref()
-    .and_then(|kpse| find_first_via(kpse, candidates))
+    .and_then(|kpse| find_first_via(kpse, candidates, tex_only))
 }
 
 /// Without the `kpathsea` feature, file resolution is unavailable — every lookup
@@ -1578,6 +1593,10 @@ fn kpsewhich_uncached(candidates: &[&str]) -> Option<String> {
 /// takes this path; it never resolves TeX files at compile time.
 #[cfg(not(feature = "kpathsea"))]
 pub fn kpsewhich(_candidates: &[&str]) -> Option<String> { None }
+
+/// Without the `kpathsea` feature, as [`kpsewhich`]: `None`.
+#[cfg(not(feature = "kpathsea"))]
+pub fn kpsewhich_tex_input(_candidates: &[&str]) -> Option<String> { None }
 
 /// check if pathname contains dangerous pieces
 pub fn is_nasty(file: &str) -> bool { PATHNAME_IS_NASTY_RE.is_match(file) }

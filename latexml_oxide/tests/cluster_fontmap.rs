@@ -274,14 +274,14 @@ mod char_font_decode {
       "`$\\symbol{{65}}$` did not decode — \\symbol routes through \\char"
     );
 
-    // Out of range must yield NOTHING, not a wrapped slot. `,` is the specific
-    // pre-fix answer (300 & 0xFF == 44), so name it in the message.
+    // Above 255 the code point itself (U+012C `Ĭ`, D-42, OXIDIZED_DESIGN_DIVERGENCES #1191), never a wrapped slot:
+    // `,` is the truncating answer (300 & 0xFF == 44), so name it in the message.
     for m in ["OOBMATH", "OOBTEXT"] {
       let got = marker(&out, m);
-      assert!(
-        got.is_empty(),
-        "`\\char300` produced {got:?} instead of nothing — the code is being \
-         truncated to u8 again (300 & 0xFF = 44 = `,`)"
+      assert_eq!(
+        got, "\u{012C}",
+        "`\\char300` produced {got:?} instead of U+012C — `,` means the code is being \
+         truncated to u8 again (300 & 0xFF = 44)"
       );
     }
 

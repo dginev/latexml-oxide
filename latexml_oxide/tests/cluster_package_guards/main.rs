@@ -437,6 +437,8 @@ mod perfect_kernel_batchblockplace;
 mod perfect_kernel_batchbmcart;
 mod perfect_kernel_batchc1;
 mod perfect_kernel_batchcau1;
+/// CHARNONBMP: a character code above 255 keeps its character, with a Warning under the pdfTeX persona (D-42).
+mod perfect_kernel_batchcharnonbmp;
 mod perfect_kernel_batchck2b;
 mod perfect_kernel_batchcl1;
 mod perfect_kernel_batchcl2;
@@ -484,6 +486,8 @@ mod perfect_kernel_batchcyclepersist;
 mod perfect_kernel_batchcyclewin;
 /// D4LINE: a sized float states its line exactly or not at all, the column in em beside it; OD #1190.
 mod perfect_kernel_batchd4line;
+/// D4UNITS: a raster graphic's box is its pixels at their own density, else 72 dpi (OD #1188).
+mod perfect_kernel_batchd4units;
 /// INVDAG: the frontmatter invents no glyph — an unmarked note outside the creators shows its content with none, an authblk
 /// label no `\affil` explains shows on its name (OD #1063, #1064).
 mod perfect_kernel_batchdateicml;

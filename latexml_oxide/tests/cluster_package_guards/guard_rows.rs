@@ -381,6 +381,7 @@ concerns! {
   package_bindings => "package-bindings",
   rhai_bindings => "rhai-bindings",
   sectioning_frontmatter => "sectioning-frontmatter",
+  unicode_catcodes => "unicode-catcodes",
 }
 
 /// Every `.tex` under the corpus holding a row line ([`is_row_line`], well written or not) is a row a runner above

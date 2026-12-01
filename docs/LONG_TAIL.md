@@ -22,7 +22,7 @@ Rules:
    `pk/REGTAILD` at `b0f34364ecb` (on `int/towards_v0_8_1` `35a85b96669`), gates green (8786 tests), A/B 502 papers:
    E 7031 → 5071, 11 changed, 0 worse; OD #1156 and KPE #1328 reserved; guards `perfect_kernel_batchregtaild::*`.
 
-**The long-tail list** (259 items, weight 382, 15 without a weight, on 2026-11-30 after DIGFATALMUTE's residuals DEFERCAP, RHAICAUGHTMUTE and ALTKEYLOOP (synthetic); 256 items, weight 379 after PGF1007's residuals CALCREALMISPLACED, CALCGLUEREAL and CALCRATIODIGITS (synthetic); 253 items, weight 376 after TRUEENDREADERS-FILE and TRUEENDREADERS-SCAN (from v0.8.1, by the reach gate); 251 items, weight 374 after INPUTCATCODE-BINDEXT (from v0.8.1, by the reach gate; re-weighted 2 → 1, EASY); 250 items, weight 373 after TITLESECSTAR's residuals TITLESECSPBRACE and TEXPARAMNUM; 248 items, weight 371 after LTBODYCAP's residuals LTEMPTYOPT, LTCAPTYPE, LTCAPTYPE-EMPTY, NDDISS-SYMBOLS, LTKILLCAP, LTLOT-NUANCES and LTCAPORDER; 241 items, weight 362 after OD83 (from v0.8.1, by the reach gate) and DESCCAPBLOCK; 239 items, weight 360 after ROBUSTIFYCELL's residuals ROBUSTIFYOPT and IFPATCHABLEPAT; 237 items, weight 358 after INSERTXML's review residuals XSLTFOREIGN and MODELNSPREFIX; 235 items, weight 354 after ODTOOLS's residual OMLMATH127 came in under the residual rule; 234 items, weight 353 on 2026-11-29 after PICCAP's review residuals — PICCAPPARA, PICCAPSETNODE —; 232 items, weight 351 before by a recount, where the 2026-11-28 header said 233 and 354 — counted as the `  - ID`
+**The long-tail list** (274 items, weight 401, 15 without a weight, on 2026-12-01 after CHARNONBMP's residuals CHARMARKSPLIT, MATHCHARVANISH, CHARFFFE, CHARDOUBLEDIGEST, DELCODEREAD and CHARGUARDPIN (synthetic); 268 items, weight 395, on 2026-11-30 after D4 UNITS's residuals PDFIMGRES-POST, IMGREUSE, XIMAGEBBOX, CROPXDENSITY, LOCALVSTREE, JPEGTOOSMALL, EXIFNEG, PNGPHYSFAR and CONTENTROUTE (synthetic); 259 items, weight 382 after DIGFATALMUTE's residuals DEFERCAP, RHAICAUGHTMUTE and ALTKEYLOOP (synthetic); 256 items, weight 379 after PGF1007's residuals CALCREALMISPLACED, CALCGLUEREAL and CALCRATIODIGITS (synthetic); 253 items, weight 376 after TRUEENDREADERS-FILE and TRUEENDREADERS-SCAN (from v0.8.1, by the reach gate); 251 items, weight 374 after INPUTCATCODE-BINDEXT (from v0.8.1, by the reach gate; re-weighted 2 → 1, EASY); 250 items, weight 373 after TITLESECSTAR's residuals TITLESECSPBRACE and TEXPARAMNUM; 248 items, weight 371 after LTBODYCAP's residuals LTEMPTYOPT, LTCAPTYPE, LTCAPTYPE-EMPTY, NDDISS-SYMBOLS, LTKILLCAP, LTLOT-NUANCES and LTCAPORDER; 241 items, weight 362 after OD83 (from v0.8.1, by the reach gate) and DESCCAPBLOCK; 239 items, weight 360 after ROBUSTIFYCELL's residuals ROBUSTIFYOPT and IFPATCHABLEPAT; 237 items, weight 358 after INSERTXML's review residuals XSLTFOREIGN and MODELNSPREFIX; 235 items, weight 354 after ODTOOLS's residual OMLMATH127 came in under the residual rule; 234 items, weight 353 on 2026-11-29 after PICCAP's review residuals — PICCAPPARA, PICCAPSETNODE —; 232 items, weight 351 before by a recount, where the 2026-11-28 header said 233 and 354 — counted as the `  - ID`
 bullets below; moved from row R by DG's ruling of 2026-11-23, in row R's order):
 
   - ODR1 — OD #973's pgfmath residuals (moved from OD by the 2026-11-14 rationalization): string operands, units after array primaries, grouping, out-of-bounds indexing (repro `graphics-tikz/pgfmath_string_and_units_in_arithmetic_red`; every case's pgf-vs-ours values: OPEN_ROWS ODR1); 3
@@ -700,3 +700,46 @@ bullets below; moved from row R by DG's ruling of 2026-11-23, in row R's order):
     "attached to the enclosing `<_CaptureBlock_>` … outside any figure or table", naming an internal element; the note is
     kept and referenced, nothing lost (2601.22440, 1 of 161 papers; RED repro
     `captions-floats/acmart_description_in_a_captionof_minipage_names_its_host_2601_22440_red.tex`); 1
+  - PDFIMGRES-POST — (D4 UNITS) post's px hints read a raster stating no density at 72 dpi, not at the document's
+    `\pdfimageresolution`, which the engine's box follows since D4 UNITS: `\pdfimageresolution=300` with a densityless
+    200-pixel PNG boxes at 48.18pt as pdflatex, but the `<img>` gets 267 px where 64 is right. Needs the value carried
+    per graphic (an attribute: a schema change); synthetic; 3
+  - IMGREUSE — (D4 UNITS) pdfTeX reads an image file once and reuses its box; our sizer reads it at each inclusion under
+    the `\pdfimageresolution` then in force: the same PNG under `=300` then `=96` gives pdflatex 48.18pt twice, ours
+    48.18pt then 150.56pt; synthetic; 1
+  - XIMAGEBBOX — (D4 UNITS) `\pdfximagebbox` of a raster is 0pt in pdfTeX (pdftex.web:11416-11426); ours is its pixel
+    box at 72 dpi (`pdftex.rs` `ximage_pages_and_box`); synthetic; 1
+  - CROPXDENSITY — (D4 UNITS review N5, pre-existing) `transform_raster_inplace` (latexml_post `graphics.rs`) crops at
+    the x density on both axes, so a raster whose x and y densities differ is cropped wrongly on y; synthetic; 1
+  - LOCALVSTREE — (D4 UNITS) `\includegraphics{example-image}` with only a local `example-image.png`: pdflatex takes the
+    tree's `example-image.pdf`, since graphics.sty tries each extension across every path, the tree included, before
+    the next (graphics.sty:206-208); we take the local PNG, asking kpathsea only when the source folder has nothing;
+    synthetic; 1
+  - JPEGTOOSMALL — (D4 UNITS review S-a) pdfTeX warns "too small image resolution ignored" when exactly one stated axis
+    is 0 (pdftex.web:34496-34502) — an Exif X=1/2 (integer 0) with Y=300 on a 300x150 JPEG, a PNG pHYs x=0 with
+    y=11811/m — and sizes it as we do (301.12425pt, 200.7495pt), but we give no Warning (`latexml_core/src/util/image.rs`
+    `stated_raster_resolution`, beside the "too large" warning); probes `scratch_revD4UNITS/r2/jp/`; synthetic; 1
+  - EXIFNEG — (D4 UNITS advisor check) a JPEG whose Exif resolution is negative (numerator at or above 2^31) is a
+    pdfTeX Fatal, "invalid image dimensions" (pdftex.web:34493); ours reads it as 72 dpi with no Error; synthetic; 1
+  - PNGPHYSFAR — (D4 UNITS advisor check) `stated_raster_resolution` (`latexml_core/src/util/image.rs`) reads the first
+    256 KiB and needs every chunk before `pHYs` inside it: a `pHYs` behind a 300 KB chunk is missed (pdflatex 144.54pt,
+    ours 602.25pt and 800 px; base 433.62pt and 600 px). Fix: walk the chunks by seeking past their data; synthetic; 1
+  - CONTENTROUTE — (D4 UNITS advisor check, pre-existing) post routes a graphic to its converter by extension, not by the
+    content `graphic_content` reads: a PNG named `.pdf` goes through mutool to a 150x75 SVG where its box gives 267x133,
+    and a PDF named `.png` is copied as is, a broken `<img>` counted by one Warning; synthetic; 3
+  - CHARFFFE — (CHARNONBMP review) `\char"FFFE`/`"FFFF` raise the D-42 Warning "kept as U+FFFE" but the XML drops the
+    character (not an XML character): treat them as surrogates are treated, or say "dropped"; synthetic; 1
+  - CHARDOUBLEDIGEST — (CHARNONBMP review) the D-42 Warning counts digestions, not occurrences: a `\section` title is
+    digested twice (2 Warnings where pdflatex has 1 error), tabularx's trial runs likewise; synthetic; 1
+  - DELCODEREAD — (CHARNONBMP writer) ``\delcode`A="161301 \the\delcode`A`` gives 4865 here, 1446657 in pdflatex;
+    synthetic; 1
+  - CHARGUARDPIN — (CHARNONBMP review NIT) `cluster_fontmap`'s `char_font_decode` fixture now raises 2 Warnings by design;
+    pin them (2 × `Warning:unexpected:\char`); synthetic; 1
+  - CHARMARKSPLIT — (CHARNONBMP review, pre-existing) the frontmatter mark reader takes a `\char` number's trailing
+    digits for an affiliation mark when the `\char` ends an `\author` argument: `\author{Au\char65}` gives
+    `<personname>AuΣ</personname>` (base and head) with 2 frontmatter content Warnings, `\author{Au\char"2713}` gives
+    `AuΓ` and no D-42 Warning; followed by a space the code is kept. Fix: the mark reader must not split a `\char`'s
+    number; synthetic; 1
+  - MATHCHARVANISH — (CHARNONBMP writer) `$\mathchar"20AC$` comes out as an empty `<p/>` with no message: the formula's
+    math element is dropped. pdflatex has 0 errors and prints nothing either (cmr10 has no slot "AC: a "Missing
+    character" log line), so no content is lost against TeX; keep the formula's (empty) math element; synthetic; 1

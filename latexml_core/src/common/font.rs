@@ -2410,6 +2410,31 @@ pub fn is_combining_mark(c: char) -> bool {
   )
 }
 
+/// The glyph `\char` and a text `\chardef` print for character code `code` (Perl `FontDecode`, Package.pm:2871-2891):
+/// up to 255 the current font's slot; above it the code point itself, as XeTeX and LuaTeX print it. The pdfTeX persona
+/// keeps it too, with a Warning naming `cs` where pdfTeX reports "Bad character code" and prints slot 0
+/// (tex.web:8629-8635 `scan_char_num`; ruling D-42, OXIDIZED_DESIGN_DIVERGENCES #1191). A negative code, a surrogate or
+/// one past U+10FFFF prints nothing. `cs: None` decodes without a Warning.
+pub fn decode_char_code(code: i64, cs: Option<&str>) -> Option<SymStr> {
+  if let Ok(byte) = u8::try_from(code) {
+    return decode_str(byte, None, false);
+  }
+  let c = u32::try_from(code).ok().and_then(char::from_u32)?;
+  if let Some(cs) = cs
+    && !unicode_engine_profile()
+  {
+    crate::Warn!(
+      "unexpected",
+      cs,
+      format!(
+        "Character code \"{code:X} ({code}) is above 255: kept as U+{code:04X} {c}, \
+         where pdfTeX reports \"Bad character code\""
+      )
+    );
+  }
+  Some(arena::pin_char(c))
+}
+
 /// Decode a codepoint, returning a SymStr that may contain multiple characters.
 /// This handles Perl font map entries like `UTF(0xA0)."\x{0335}"` (OT1 pos 32).
 pub fn decode_str(code: u8, encoding_opt: Option<String>, implicit: bool) -> Option<SymStr> {

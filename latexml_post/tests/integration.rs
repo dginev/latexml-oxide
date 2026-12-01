@@ -485,19 +485,16 @@ fn test_svg_source_sized_and_aspect_classed() {
       }),
       "{id}: imagesrc"
     );
-    // width=137.9979pt at DPI 100 → ceil(137.9979 * 100/72.27) = 191 px
-    // for BOTH images (the option pins the display width).
+    // width=137.9979pt at the CSS inch → ceil(137.9979 * 96/72.27) = 184 px
+    // for BOTH images (the option pins the display width; OD #1189).
     assert_eq!(
       node.get_attribute("imagewidth").as_deref(),
-      Some("191"),
+      Some("184"),
       "{id}: imagewidth must be the option-scaled width, not missing/intrinsic"
     );
-    // Heights auto-scale by each source's aspect ratio. These are
-    // Perl-with-ImageMagick's own numbers: since 2026-08-04 the post pass
-    // shares the engine's algebra, which includes Perl's pt→bp step in
-    // `image_graphicx_trivial`, so the one-pixel divergence this test used to
-    // record (243/247) is gone.
-    let want_h = if id == "g1" { "242" } else { "246" };
+    // Heights auto-scale by each source's aspect ratio: ceil(805 x 183.31/634)
+    // and ceil(80 x 183.31/62) (Perl-with-ImageMagick's 242/246 at its 100 DPI).
+    let want_h = if id == "g1" { "233" } else { "237" };
     assert_eq!(
       node.get_attribute("imageheight").as_deref(),
       Some(want_h),

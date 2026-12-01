@@ -214,25 +214,25 @@ fn image_candidates_with(path: &str, fallbacks: bool) -> String {
   }
   let refused = unlisted_out || link_out || absolute_out;
 
-  // Perl image_candidates (Util/Image.pm L49-53): when the search-dir lookup
-  // finds nothing, consult kpsewhich for `<path>.png` / `<path>.pdf` (Perl
-  // whatever the name's extension; here unless it is a graphics extension, for
-  // which the as-is query below is the one that can hit, #230) — this resolves
-  // TeX Live system images such as
-  // `example-image-a` (whose real file is a .pdf). Crucially, kpsewhich returns
-  // ONLY files that actually exist, so a missing image yields no candidate. The
-  // earlier Rust port instead SYNTHESIZED `<path>.png` unconditionally, so a
-  // missing extensionless image got a bogus `candidates="missing.png"` (Perl
-  // emits none) and `example-image-a` got the wrong `.png` instead of its `.pdf`.
+  // Perl image_candidates (Util/Image.pm L49-53): when the search directories hold nothing, kpsewhich finds the
+  // TeX tree's file (mwe's `example-image-a`; only files that exist, so a missing image has no candidate), Perl
+  // asking for `.png` then `.pdf`. Beyond Perl, the extensions are tried in `\Gin@extensions` order and the first
+  // found wins (graphics.sty:206-209 `\@for\Gin@temp:=\Gin@extensions` over `\Gin@getbase`'s `\IfFileExists`, whose
+  // `\openin` searches TeX's input path), so `example-image` is its `.pdf` (321.2pt, as pdflatex sets it), not the
+  // `.png` beside it (401.5pt). A name with a graphics extension is asked as-is below (#230).
   if fallbacks && candidates.is_empty() && !has_graphics_extension(&name) {
-    let png = format!("{path}.png");
-    let pdf = format!("{path}.pdf");
-    if let Some(found) = crate::util::pathname::kpsewhich(&[&png, &pdf]) {
-      // Perl relativizes every candidate to SOURCEDIRECTORY via pathname_relative,
-      // which yields a `../…`-style path for a kpsewhich hit in the texmf tree
-      // (e.g. `../usr/share/texlive/…/example-image-a.png`) — NOT an absolute
-      // machine path. `pathname::relative` now emits that `../…` form for a
-      // non-descendant tree (issue #698 fixed its strip_prefix leak).
+    let mut extensions = graphics_extensions_in_order();
+    if extensions.is_empty() {
+      extensions = PDFTEX_GIN_EXTENSIONS.map(str::to_string).to_vec();
+    }
+    let names: Vec<String> = extensions
+      .iter()
+      .map(|ext| format!("{path}{ext}"))
+      .collect();
+    let names: Vec<&str> = names.iter().map(String::as_str).collect();
+    if let Some(found) = crate::util::pathname::kpsewhich_tex_input(&names) {
+      // Perl relativizes every candidate to SOURCEDIRECTORY (pathname_relative): a `../…` path for a hit in the
+      // texmf tree, not an absolute machine path (issue #698).
       let rel = match &source_path {
         Some(sp) => crate::util::pathname::relative(&found, &sp.to_string_lossy()),
         None => found,
@@ -242,9 +242,9 @@ fn image_candidates_with(path: &str, fallbacks: bool) -> String {
   }
 
   // Beyond Perl (OXIDIZED_DESIGN_DIVERGENCES #230): a name WITH an extension
-  // that the search paths do not hold is asked of kpsewhich as-is. Perl (and
-  // the branch above) consults kpsewhich only with `.png`/`.pdf` appended
-  // (Util/Image.pm:49-53), so a package-shipped asset
+  // that the search paths do not hold is asked of kpsewhich as-is. Perl
+  // consults kpsewhich only with `.png`/`.pdf` appended (Util/Image.pm:49-53;
+  // the branch above, with `\Gin@extensions`), so a package-shipped asset
   // referenced by its full name — `\includegraphics[page=N]
   // {openmoji-color-all.pdf}` and the other icon galleries, 97.8 % of the
   // corpus's lost figures (~27,700) — never resolved although kpsewhich finds
@@ -387,23 +387,22 @@ const GRAPHICS_EXTENSIONS: [&str; 14] = [
 const GIN_EXTENSIONS: usize = 7;
 
 /// Whether `name` ends in an extension a graphics driver reads ([`GRAPHICS_EXTENSIONS`]), case aside — the names
-/// kpsewhich is not asked for with `.png`/`.pdf` appended.
+/// kpsewhich is not asked for with an extension appended.
 fn has_graphics_extension(name: &str) -> bool {
   graphics_type_rank(name) < 4 * GRAPHICS_EXTENSIONS.len()
 }
 
-/// `candidates` in TeX's order, not the directory's: by type ([`graphics_type_rank`]: pdftex.def's
-/// `\Gin@extensions` order, pdftex.def:597-600), then by search directory (each type is looked for along the
-/// `\graphicspath`/`\input@path` entries in turn, latex.ltx:9698 `\@iffileonpath`, so
-/// `\graphicspath{{new/}{figs/}}` takes `new/plot.pdf` before `figs/plot.pdf`; the directories in the order the
-/// search listed their hits), then by name within one directory. One difference stays: LaTeX's `\IfFileExists`
-/// tries the bare name in the working directory first (latex.ltx:1095-1102), where `search_dirs` lists the source
-/// directory last (review rev78v3 finding 2; a SYNC row). The base-name retry's hits were listed as `read_dir` gave
-/// them, so 0907.3747 had `nuebar.pdf,nuebar.ps` beside `nuebar_limit.ps,nuebar_limit.pdf`, and the sizer reads the
-/// first readable one (review rev78v finding 3; rev78v2 finding 2, where a tie-break by full path put `figs/`
-/// first).
+/// `candidates` in TeX's order, not the directory's: by type ([`graphics_extensions_in_order`], then
+/// [`graphics_type_rank`]: pdftex.def's `\Gin@extensions` order, pdftex.def:597-600), then by search directory (each
+/// type is looked for along the `\graphicspath`/`\input@path` entries in turn, latex.ltx:9698 `\@iffileonpath`, so
+/// `\graphicspath{{new/}{figs/}}` takes `new/plot.pdf` before `figs/plot.pdf`; the directories in the order the search
+/// listed their hits), then by name within one directory. One difference stays: LaTeX's `\IfFileExists` tries the bare
+/// name in the working directory first (latex.ltx:1095-1102), where `search_dirs` lists the source directory last
+/// (review rev78v3 finding 2; a SYNC row). The base-name retry's hits were listed as `read_dir` gave them, so 0907.3747
+/// had `nuebar.pdf,nuebar.ps` beside `nuebar_limit.ps,nuebar_limit.pdf`, and the sizer reads the first readable one
+/// (review rev78v finding 3; rev78v2 finding 2, where a tie-break by full path put `figs/` first).
 fn in_graphics_type_order(candidates: &mut [String]) {
-  let declared = declared_graphics_extensions();
+  let declared = graphics_extensions_in_order();
   let directory = |found: &str| {
     found
       .rsplit_once('/')
@@ -429,12 +428,14 @@ fn in_graphics_type_order(candidates: &mut [String]) {
   });
 }
 
-/// The extensions `\Gin@extensions` lists, in order, each as written with its dot (`.eps`): the driver's, which
-/// graphics_sty.rs seeds as pdftex.def:597-600 and epstopdf-base's `.eps` set it ([`GRAPHICS_EXTENSIONS`]' order), as
-/// the document declared them (graphics.sty:116-117 `\DeclareGraphicsExtensions`) or edited them (grfext's
-/// `\AppendGraphicsExtensions`, `\PrependGraphicsExtensions`, `\RemoveGraphicsExtensions`); empty without the
-/// graphics binding, and then the driver's order stands ([`graphics_type_rank`]).
-fn declared_graphics_extensions() -> Vec<String> {
+/// The extensions a name without one is tried with, in order, each as written with its dot (`.eps`): the live
+/// `\Gin@extensions` (graphics.sty:206-209), which graphics_sty.rs seeds as pdftex.def:597-600 and epstopdf-base's
+/// `.eps` set it ([`GRAPHICS_EXTENSIONS`]' order), as the document declared them (graphics.sty:116-117
+/// `\DeclareGraphicsExtensions`) or edited them (grfext's `\AppendGraphicsExtensions`, `\PrependGraphicsExtensions`,
+/// `\RemoveGraphicsExtensions`). One order for the search directories' candidates ([`in_graphics_type_order`]) and
+/// the TeX tree's (kpsewhich); empty without the graphics binding, where the driver's order stands
+/// ([`graphics_type_rank`], [`PDFTEX_GIN_EXTENSIONS`]).
+fn graphics_extensions_in_order() -> Vec<String> {
   let Some(Stored::Expandable(defn)) = state::lookup_meaning(&crate::T_CS!("\\Gin@extensions"))
   else {
     return Vec::new();
@@ -450,7 +451,13 @@ fn declared_graphics_extensions() -> Vec<String> {
     .collect()
 }
 
-/// The place of `name`'s extension among the `declared` ones ([`declared_graphics_extensions`]), its case aside: TeX
+/// pdftex.def's `\Gin@extensions` (pdftex.def:597-600), the list graphics_sty.rs seeds.
+const PDFTEX_GIN_EXTENSIONS: [&str; 13] = [
+  ".pdf", ".png", ".jpg", ".mps", ".jpeg", ".jbig2", ".jb2", ".PDF", ".PNG", ".JPG", ".JPEG",
+  ".JBIG2", ".JB2",
+];
+
+/// The place of `name`'s extension among the `declared` ones ([`graphics_extensions_in_order`]), its case aside: TeX
 /// tries a name without an extension with each of `\Gin@extensions` in turn (graphics.sty:206-224), so after
 /// `\DeclareGraphicsExtensions{.pdf,.eps,.png}` a `fig` beside `fig.png` and `fig.eps` is `fig.eps` (2107.02597's
 /// gnuplot figures); and kpathsea finds each name as written, then in another case (TL's `texmf_casefold_search=1`),
@@ -853,12 +860,69 @@ pub fn graphicx_crop_rect(
 
 /// A raster's own resolution in dots per inch, `(x, y)`, as pdfTeX reads it
 /// to size an image: a PNG's `pHYs` chunk (unit 1 is per metre), rounded to
-/// whole dpi, or a JPEG's JFIF `APP0` density (unit 1 per inch; 2 per
-/// centimetre, truncated to whole dpi) — pdflatex measures an 11811 px/m PNG
-/// at 300 dpi and a 118 px/cm JPEG at 299. `None` when the file states none,
-/// or only an aspect ratio (unit 0): pdfTeX then takes 72 dpi, its default
-/// `\pdfimageresolution`. Reads the head only: both come before the pixels.
+/// whole dpi, or a JPEG's density from the segment right after SOI
+/// (`jpeg_resolution_dpi`) — pdflatex measures an 11811 px/m PNG at 300 dpi
+/// and a 118 px/cm JPEG at 299. `None` when the file states none, only an
+/// aspect ratio (unit 0), a zero axis or one above 65535 (pdftex.web:34488-34491):
+/// pdfTeX then takes `\pdfimageresolution` ([`pdf_image_resolution`]).
+/// Reads the head only: both come before the pixels.
 pub fn raster_resolution_dpi(path: &str) -> Option<(f64, f64)> {
+  let (x, y) = stated_raster_resolution(path)?;
+  (x > 0.0 && y > 0.0 && x <= 65535.0 && y <= 65535.0).then_some((x, y))
+}
+
+/// `\pdfimageresolution` as pdftex.web:34511-34515 applies it to a raster stating no usable resolution: the register
+/// clamped to 0..65535, and 72 dpi when that is 0 (`ext_xn_over_d(one_hundred_inch, x, 7200)`).
+pub fn pdf_image_resolution() -> f64 {
+  let res = match state::lookup_register_quiet("\\pdfimageresolution") {
+    Some(crate::RegisterValue::Number(n)) => n.0.clamp(0, 65535),
+    _ => 72,
+  };
+  if res > 0 { res as f64 } else { 72.0 }
+}
+
+/// What a graphic file holds, by its first bytes: drawn (PDF, PostScript), so a converter renders it at a density, or
+/// a raster's pixels (PNG, JPEG, GIF, TIFF, BMP, WebP), which `-density` does not resample.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum GraphicContent {
+  Pdf,
+  PostScript,
+  Raster,
+}
+
+/// [`GraphicContent`] of the file at `path`, whatever its name (a PDF or EPS saved as `.pstex`, cond-mat0603250's
+/// `loop.pstex`); `None` when the head is none of them (a compressed `.eps.gz` among them).
+pub fn graphic_content(path: &Path) -> Option<GraphicContent> {
+  use std::io::Read;
+  let mut head = [0u8; 12];
+  let mut file = open_file_resilient(path)?;
+  let n = file.read(&mut head).ok()?;
+  let head = &head[..n];
+  if head.starts_with(b"%PDF") {
+    Some(GraphicContent::Pdf)
+  } else if is_postscript_head(head) {
+    Some(GraphicContent::PostScript)
+  } else if head.starts_with(b"\x89PNG\r\n\x1a\n")
+    || head.starts_with(&[0xFF, 0xD8])
+    || head.starts_with(b"GIF8")
+    || head.starts_with(b"II*\0")
+    || head.starts_with(b"MM\0*")
+    || head.starts_with(b"BM")
+    || (head.starts_with(b"RIFF") && head.get(8..12) == Some(b"WEBP"))
+  {
+    Some(GraphicContent::Raster)
+  } else {
+    None
+  }
+}
+
+/// A PostScript head: a DSC `%!` or `%%` line, or a DOS EPS binary header (read by [`read_postscript_boxes`]).
+fn is_postscript_head(head: &[u8]) -> bool {
+  head.starts_with(b"%!") || head.starts_with(b"%%") || head.starts_with(b"\xc5\xd0\xd3\xc6")
+}
+
+/// The resolution [`raster_resolution_dpi`] checks, as the file states it.
+fn stated_raster_resolution(path: &str) -> Option<(f64, f64)> {
   use std::io::Read;
   let mut bytes = Vec::new();
   std::fs::File::open(path)
@@ -877,7 +941,7 @@ pub fn raster_resolution_dpi(path: &str) -> Option<(f64, f64)> {
         b"pHYs" if len == 9 && data[8] == 1 => {
           let x = u32::from_be_bytes(data[0..4].try_into().ok()?) as f64;
           let y = u32::from_be_bytes(data[4..8].try_into().ok()?) as f64;
-          return (x > 0.0 && y > 0.0).then_some(((x * 0.0254).round(), (y * 0.0254).round()));
+          return Some(((x * 0.0254).round(), (y * 0.0254).round()));
         },
         b"IDAT" | b"IEND" => return None,
         _ => at += 12 + len,
@@ -885,32 +949,97 @@ pub fn raster_resolution_dpi(path: &str) -> Option<(f64, f64)> {
     }
     None
   } else if bytes.starts_with(&[0xFF, 0xD8]) {
-    // Marker segments after SOI; JFIF's APP0 comes before the frame.
-    let mut at = 2;
-    while at + 4 <= bytes.len() && bytes[at] == 0xFF {
-      let marker = bytes[at + 1];
-      let len = u16::from_be_bytes([bytes[at + 2], bytes[at + 3]]) as usize;
-      let data = bytes.get(at + 4..at + 2 + len)?;
-      if marker == 0xE0 && data.len() >= 12 && data.starts_with(b"JFIF\0") {
-        let x = u16::from_be_bytes([data[8], data[9]]) as f64;
-        let y = u16::from_be_bytes([data[10], data[11]]) as f64;
-        let (x, y) = match data[7] {
-          1 => (x, y),
-          2 => ((x * 2.54).trunc(), (y * 2.54).trunc()),
-          _ => return None,
-        };
-        return (x > 0.0 && y > 0.0).then_some((x, y));
-      }
-      let frame = (0xC0..=0xCF).contains(&marker) && ![0xC4, 0xC8, 0xCC].contains(&marker);
-      if marker == 0xDA || frame {
-        return None;
-      }
-      at += 2 + len;
-    }
-    None
+    jpeg_resolution_dpi(&bytes)
   } else {
     None
   }
+}
+
+/// A JPEG's density as pdfTeX's `read_jpg_info` reads it (pdftexdir/writejpg.c, TL 2025): only the segment right after
+/// SOI counts. A JFIF `APP0` gives its density (unit 1 per inch; 2 per centimetre, `img_xres *= 2.54` truncated to an
+/// int; any other unit none), a zero axis taking the other's value; an Exif `APP1` its IFD0 resolution
+/// ([`exif_resolution_dpi`]); anything else, or Exif after a JFIF segment, none.
+fn jpeg_resolution_dpi(bytes: &[u8]) -> Option<(f64, f64)> {
+  let len = u16::from_be_bytes([*bytes.get(4)?, *bytes.get(5)?]) as usize;
+  match bytes.get(2..4)? {
+    [0xFF, 0xE0] => {
+      let data = bytes.get(6..)?;
+      if !data.starts_with(b"JFIF\0") {
+        return None;
+      }
+      let x = u16::from_be_bytes([*data.get(8)?, *data.get(9)?]) as f64;
+      let y = u16::from_be_bytes([*data.get(10)?, *data.get(11)?]) as f64;
+      let (x, y) = match data[7] {
+        1 => (x, y),
+        2 => ((x * 2.54).trunc(), (y * 2.54).trunc()),
+        _ => (0.0, 0.0),
+      };
+      Some(match (x, y) {
+        (0.0, y) => (y, y),
+        (x, 0.0) => (x, x),
+        xy => xy,
+      })
+    },
+    [0xFF, 0xE1] => {
+      // `length = get_unsigned_pair(fp) - 2`, then the 5-byte signature.
+      let data = bytes.get(6..6 + len.checked_sub(2)?)?;
+      exif_resolution_dpi(data.strip_prefix(b"Exif\0")?)
+    },
+    _ => None,
+  }
+}
+
+/// An Exif segment's resolution as writejpg.c's `read_APP1_Exif` reads it: the TIFF header after any NUL padding, IFD0's
+/// `XResolution` (282) and `YResolution` (283) as an integer quotient, 72 when absent, times `ResolutionUnit` (296: 3
+/// is per centimetre), truncated to an int; a malformed header gives none.
+fn exif_resolution_dpi(data: &[u8]) -> Option<(f64, f64)> {
+  let tiff = data.get(data.iter().position(|&b| b != 0)?..)?;
+  let big = match tiff.get(..2)? {
+    b"MM" => true,
+    b"II" => false,
+    _ => return None,
+  };
+  let read = |at: usize, n: usize| -> Option<u32> {
+    let b = tiff.get(at..at + n)?;
+    Some(b.iter().enumerate().fold(0u32, |v, (i, &byte)| {
+      let shift = 8 * if big { n - 1 - i } else { i };
+      v | (u32::from(byte) << shift)
+    }))
+  };
+  if read(2, 2)? != 42 {
+    return None;
+  }
+  let mut at = read(4, 4)? as usize;
+  let fields = read(at, 2)?;
+  at += 2;
+  let (mut xres, mut yres, mut unit) = (72.0, 72.0, 1.0);
+  // (`num`/`den` keep the last rational read, as the C does)
+  let (mut num, mut den) = (0i32, 0i32);
+  let mut value = 0u32;
+  for _ in 0..fields {
+    let (tag, kind) = (read(at, 2)?, read(at + 2, 2)?);
+    let field = at + 8;
+    match kind {
+      1 | 7 => value = u32::from(*tiff.get(field)?),
+      3 => value = read(field, 2)?,
+      4 | 9 => value = read(field, 4)?,
+      5 | 10 => {
+        value = read(field, 4)?;
+        num = read(value as usize, 4)? as i32;
+        den = read(value as usize + 4, 4)? as i32;
+      },
+      _ => {},
+    }
+    match tag {
+      282 if den != 0 => xres = f64::from(num.wrapping_div(den)),
+      283 if den != 0 => yres = f64::from(num.wrapping_div(den)),
+      296 if value == 2 => unit = 1.0,
+      296 if value == 3 => unit = 2.54,
+      _ => {},
+    }
+    at += 12;
+  }
+  Some(((xres * unit).trunc(), (yres * unit).trunc()))
 }
 
 /// A graphic's natural size as its file gives it: a raster's in pixels, a vector's (EPS/PS, PDF, SVG) a physical length
@@ -948,7 +1077,7 @@ fn natural_size(path: &Path) -> Option<Natural> {
 /// graphic at (review rev78z finding 1). Post may render another candidate — it picks by desirability
 /// (latexml_post/src/graphics.rs:321-371) —, at that size: 2107.02597's 640x480 png at its eps's 36.135em x 25.294em,
 /// about 7 % out of proportion (a SYNC row).
-fn first_natural_size(candidates: &str, source_dir: &str) -> Option<Natural> {
+fn first_natural_size(candidates: &str, source_dir: &str) -> Option<(Natural, PathBuf)> {
   candidates.split(',').find_map(|candidate| {
     let candidate = candidate.trim();
     // (judged as opened: the candidate is a lexical form of the file the search judged)
@@ -956,6 +1085,7 @@ fn first_natural_size(candidates: &str, source_dir: &str) -> Option<Natural> {
     (!candidate.is_empty() && crate::util::pathname::read_allowed(&path.to_string_lossy()))
       .then(|| natural_size(&path))
       .flatten()
+      .map(|natural| (natural, path))
   })
 }
 
@@ -967,8 +1097,6 @@ fn first_natural_size(candidates: &str, source_dir: &str) -> Option<Natural> {
 /// whatsit so downstream getSize() consumers (pgf, tikz) see the correct
 /// box dimensions.
 pub fn image_graphicx_sizer(whatsit: &mut Whatsit) {
-  let dpi_val = state::lookup_int("DPI");
-  let dpi = if dpi_val > 0 { dpi_val as f64 } else { 100.0 }; // Perl: our $DPI = 100
   let candidates = whatsit
     .get_property("candidates")
     .map(|c| c.to_string())
@@ -982,18 +1110,27 @@ pub fn image_graphicx_sizer(whatsit: &mut Whatsit) {
   let source_dir = state::lookup_string("SOURCEDIRECTORY");
   let natural = first_natural_size(&candidates, &source_dir);
 
-  let (img_w, img_h) = match natural {
-    Some(Natural::Pixels(w, h)) => (w, h),
-    Some(Natural::Points(nw_pt, nh_pt)) => {
-      // pdfTeX/graphics.sty box sizing in pt (verified against `\the\wd` under
-      // pdflatex): with an explicit `width=`, the box width IS the request and
-      // the natural size only fills in the height via the aspect ratio.
-      let (bw, bh) = graphicx_box_pt(nw_pt, nh_pt, &options);
-      whatsit.set_property("cached_width", Stored::Dimension(bw));
-      whatsit.set_property("cached_height", Stored::Dimension(bh));
-      whatsit.set_property("cached_depth", Stored::Dimension(Dimension::default()));
-      return;
+  let (nw_pt, nh_pt) = match natural {
+    // Beyond Perl (OXIDIZED_DESIGN_DIVERGENCES #1188): a raster is as long as pdfTeX sets it, its pixels at its own
+    // density, else at `\pdfimageresolution` (72 dpi: a densityless 200 px PNG is 200bp), not at Perl's `$DPI = 100`
+    // (Util/Image.pm:37, :271).
+    Some((Natural::Pixels(w, h), path)) => {
+      let path = path.to_string_lossy();
+      // pdftex.web:34488-34491 warns as it ignores the file's resolution.
+      if stated_raster_resolution(&path).is_some_and(|(x, y)| x > 65535.0 || y > 65535.0) {
+        Warn!(
+          "unexpected",
+          "resolution",
+          s!("too large image resolution ignored in {path}")
+        );
+      }
+      let (x, y) = raster_resolution_dpi(&path).unwrap_or_else(|| {
+        let res = pdf_image_resolution();
+        (res, res)
+      });
+      (w * 72.27 / x, h * 72.27 / y)
     },
+    Some((Natural::Points(w, h), _)) => (w, h),
     None => {
       // Whatever we decide, we MUST set `cached_width`: without it, `compute_size`
       // falls through to summing the whatsit's ARGUMENT boxes — and one of them is
@@ -1024,30 +1161,11 @@ pub fn image_graphicx_sizer(whatsit: &mut Whatsit) {
       return;
     },
   };
-
-  // Apply graphicx options (height, width, scale, keepaspectratio)
-  // Perl: image_graphicx_size applies parsed transformations
-  // Perl `image_graphicx_size` (Util/Image.pm L221-256) works in device pixels
-  // with `$dppt = DPI/72.27`, and derives the box from it at L271.
-  let (w, h) = apply_graphicx_ops(
-    img_w,
-    img_h,
-    &parse_graphicx_options(&options),
-    dpi / 72.27,
-    true,
-  );
-
-  // Convert pixel dimensions back to points, then to scaled points (sp)
-  let width_pt = w * 72.27 / dpi;
-  let height_pt = h * 72.27 / dpi;
-
-  // Perl: Dimension($w * 72.27 / $dpi . 'pt') — parses via TeX fixed-point arithmetic
-  let w_dim =
-    <Dimension as std::str::FromStr>::from_str(&format!("{width_pt}pt")).unwrap_or_default();
-  let h_dim =
-    <Dimension as std::str::FromStr>::from_str(&format!("{height_pt}pt")).unwrap_or_default();
-  whatsit.set_property("cached_width", Stored::Dimension(w_dim));
-  whatsit.set_property("cached_height", Stored::Dimension(h_dim));
+  // pdfTeX/graphics.sty box sizing in pt (verified against `\the\wd` under pdflatex): with an explicit `width=`, the
+  // box width IS the request and the natural size only fills in the height via the aspect ratio.
+  let (bw, bh) = graphicx_box_pt(nw_pt, nh_pt, &options);
+  whatsit.set_property("cached_width", Stored::Dimension(bw));
+  whatsit.set_property("cached_height", Stored::Dimension(bh));
   whatsit.set_property("cached_depth", Stored::Dimension(Dimension::default()));
 }
 
@@ -1174,11 +1292,8 @@ fn read_image_size_uncached(path: &Path) -> Option<ImageSize> {
     return read_jpeg_frame_size(&mut file).map(|(w, h)| ImageSize::Pixels(w, h));
   }
 
-  // EPS: PostScript BoundingBox comment, in bp (1bp = 1/72").
-  if (header[0] == b'%' && (header[1] == b'!' || header[1] == b'%'))
-    || header.starts_with(b"\xc5\xd0\xd3\xc6")
-  // EPS with binary preview header
-  {
+  // EPS: PostScript BoundingBox comment, in bp (1bp = 1/72"), or a binary preview header.
+  if is_postscript_head(&header) {
     let (w, h) = read_postscript_size_bp(path)?;
     return Some(ImageSize::PostScriptBp(w, h));
   }
@@ -1409,8 +1524,8 @@ fn bp_to_pt(bp: f64) -> f64 { bp * 72.27 / 72.0 }
 /// For a vector format this is the natural size `image_graphicx_sizer` gives the
 /// box (since 78z an EPS/PS one too, OXIDIZED_DESIGN_DIVERGENCES #886), read by
 /// the same reader (`natural_size`, by the file's content); for a raster it is
-/// `None`, where the sizer's `cached_width` runs the pixels through a device-DPI
-/// round-trip (`×72.27/DPI`, Perl's rule, #337), which is not a physical length.
+/// `None`, though the sizer's box is its pixels at their density (#1188): the em
+/// path stays gated to vector figures (FIGURE_MODEL.md batch FRACTION widens it).
 /// This function is the size a browser should reproduce, used for the
 /// font-relative (`em`) sizing of natural-size figure inclusions (#562). Pure
 /// Rust, no external tool.
@@ -1431,7 +1546,7 @@ pub fn natural_display_size_pt_of_candidates(
   candidates: &str,
   source_dir: &str,
 ) -> Option<(f64, f64)> {
-  match first_natural_size(candidates, source_dir)? {
+  match first_natural_size(candidates, source_dir)?.0 {
     Natural::Points(w, h) => Some((w, h)),
     Natural::Pixels(..) => None,
   }
@@ -2885,15 +3000,16 @@ mod sizing_characterization_tests {
   ///
   /// What each surprising row records:
   ///
-  /// * **Four resolutions.** With no options the same figure is 144.54pt as a
-  ///   PNG (100 dpi), 200.75pt as a PDF or EPS (bp; the EPS was 144.54pt, read
-  ///   as 100 dpi pixels, until 78z), 150.5625pt as an SVG (96 dpi, CSS px), and
+  /// * **Three resolutions.** With no options the same figure is 200.75pt as a
+  ///   PNG (72 dpi, pdfTeX's `\pdfimageresolution`, where it states none; at
+  ///   100 dpi, 144.54pt, until OD #1188), a PDF or an EPS (bp; the EPS was read
+  ///   as 100 dpi pixels until 78z), 150.5625pt as an SVG (96 dpi, CSS px), and
   ///   0 as a PDF whose page box sits in an object stream. pdflatex says
-  ///   200.7495pt for the PNG, the EPS and the PDF alike.
-  /// * **Two algebras.** PNG takes the px-space branch, PDF/EPS/SVG the pt-space
-  ///   `graphicx_box_pt` one. They answer `width=100pt` differently:
-  ///   99.7326 vs 100.0, because the px branch quantizes the box to a whole
-  ///   device pixel (100pt -> 99.6265bp -> 137.848 px -> ceil 138 -> 99.7326pt).
+  ///   200.7495pt for the PNG, the EPS and the PDF alike. A PNG that states
+  ///   300 dpi is its pixels at 300 dpi.
+  /// * **One algebra**, `graphicx_box_pt`, in pt. Until OD #1188 a PNG took a
+  ///   px-space branch that read graphicx's bp as pt and quantized the box to a
+  ///   whole pixel: `width=100pt` was 99.7326pt (KNOWN_PERL_ERRORS #1142).
   /// * **A single dimension always preserves aspect**, on both branches, as
   ///   Perl does by compiling `width=` alone into a scale-to with a 999999
   ///   sentinel and `keep_aspect` forced on (`Util/Image.pm` L188-189). Until
@@ -2910,6 +3026,12 @@ mod sizing_characterization_tests {
   #[test]
   fn sizer_matrix_across_formats_and_options() {
     let png = fixture("m.png", &png_header(200, 100));
+    // 600x300 px at 300 dpi (11811 px/m): 2in x 1in.
+    let mut png300 = png_header(600, 300)[..33].to_vec();
+    png300.extend_from_slice(&9u32.to_be_bytes());
+    png300.extend_from_slice(b"pHYs");
+    png300.extend_from_slice(&[0, 0, 0x2e, 0x23, 0, 0, 0x2e, 0x23, 1, 0, 0, 0, 0]);
+    let png300 = fixture("m300.png", &png300);
     let eps = fixture(
       "m.eps",
       b"%!PS-Adobe-3.0 EPSF-3.0\n%%BoundingBox: 0 0 200 100\n",
@@ -2921,15 +3043,17 @@ mod sizing_characterization_tests {
     // (source, options, expected width pt, expected height pt)
     #[rustfmt::skip]
     let matrix: &[(&str, &str, f64, f64)] = &[
-      // px-space branch: raster pixels.
-      ("png", "",                                 144.5400,  72.2700),
-      ("png", "width=100pt,keepaspectratio=true",  99.7326,  49.8663),
-      ("png", "width=100pt",                       99.7326,  49.8663),
-      ("png", "scale=0.5",                         72.2700,  36.1350),
-      ("png", "height=25pt,keepaspectratio=true",  49.8663,  25.2945),
-      ("png", "width=100pt,height=80pt",           99.7326,  80.2197),
+      // A raster: its pixels at 72 dpi when it states no resolution, else at its own.
+      ("png", "",                                 200.7500, 100.3750),
+      ("png", "width=100pt,keepaspectratio=true", 100.0000,  50.0000),
+      ("png", "width=100pt",                      100.0000,  50.0000),
+      ("png", "scale=0.5",                        100.3750,  50.1875),
+      ("png", "height=25pt,keepaspectratio=true",  50.0000,  25.0000),
+      ("png", "width=100pt,height=80pt",          100.0000,  80.0000),
       ("png", "width=1in,keepaspectratio=true",    72.2700,  36.1350),
-      ("png", "angle=90",                          72.2700, 144.5400),
+      ("png", "angle=90",                         100.3750, 200.7500),
+      ("png300", "",                              144.5400,  72.2700),
+      ("png300", "scale=0.5",                      72.2700,  36.1350),
       // pt-space branch: the vector formats, no quantization — an EPS BoundingBox
       // in bp (78z; it was read as pixels, 144.54pt for the natural size).
       ("eps", "",                                 200.7500, 100.3750),
@@ -2974,6 +3098,7 @@ mod sizing_characterization_tests {
     for (src, opts, want_w, want_h) in matrix {
       let path = match *src {
         "png" => &png,
+        "png300" => &png300,
         "eps" => &eps,
         "pdf" => &pdf,
         "svg" => &svg,
@@ -3068,6 +3193,10 @@ mod sizing_characterization_tests {
       raster_resolution_dpi(png_path.to_str().unwrap()),
       Some((300.0, 300.0))
     );
+    // Above 65535 dpi pdfTeX ignores the resolution (pdftex.web:34488-34491): 3,000,000 px/m is 76200 dpi.
+    png[41..45].copy_from_slice(&3_000_000u32.to_be_bytes());
+    std::fs::write(&png_path, &png).unwrap();
+    assert_eq!(raster_resolution_dpi(png_path.to_str().unwrap()), None);
     let jfif = |unit: u8| {
       let mut v = vec![0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10];
       v.extend_from_slice(b"JFIF\0\x01\x02");
@@ -3083,6 +3212,110 @@ mod sizing_characterization_tests {
     );
     std::fs::write(&jpg_path, jfif(0)).unwrap();
     assert_eq!(raster_resolution_dpi(jpg_path.to_str().unwrap()), None);
+    std::fs::remove_dir_all(&dir).ok();
+  }
+
+  /// A JPEG's density as pdfTeX's `read_jpg_info` reads it (writejpg.c): the segment right after SOI only, a JFIF
+  /// `APP0` or an Exif `APP1` (IFD0's rational X/YResolution, an integer quotient, 72 when absent; unit 3 per cm), and
+  /// the 65535 cap of pdftex.web:34488 on both. pdflatex (TL 2025) on a 300x150 px JPEG: Exif-only 300 dpi 72.2698pt,
+  /// JFIF unit 0 then that Exif 301.12425pt, JFIF 30000 px/cm 301.12425pt ("too large image resolution ignored").
+  /// Red (b8358aa0b28): Exif-only None, 30000 px/cm `Some((76200.0, 76200.0))`.
+  #[test]
+  fn jpeg_resolution_is_the_first_segment_as_pdftex_reads_it() {
+    let dir = std::env::temp_dir().join(format!("jpeg_dpi_{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("r.jpg");
+    let dpi = |bytes: &[u8]| {
+      std::fs::write(&path, bytes).unwrap();
+      raster_resolution_dpi(path.to_str().unwrap())
+    };
+    let jfif = |unit: u8, x: u16, y: u16| {
+      let mut v = vec![0xFF, 0xE0, 0x00, 0x10];
+      v.extend_from_slice(b"JFIF\0\x01\x02");
+      v.push(unit);
+      v.extend_from_slice(&x.to_be_bytes());
+      v.extend_from_slice(&y.to_be_bytes());
+      v.extend_from_slice(&[0, 0]);
+      v
+    };
+    // An Exif APP1: a TIFF header (`II` little-endian or `MM`), IFD0 at 8 with the given (tag, rational) entries and a
+    // ResolutionUnit, the rationals after it.
+    let exif = |big: bool, res: &[(u16, u32, u32)], unit: Option<u16>| {
+      let u16b = |v: u16| {
+        if big {
+          v.to_be_bytes()
+        } else {
+          v.to_le_bytes()
+        }
+      };
+      let u32b = |v: u32| {
+        if big {
+          v.to_be_bytes()
+        } else {
+          v.to_le_bytes()
+        }
+      };
+      let n = res.len() + usize::from(unit.is_some());
+      let mut tiff = if big { b"MM".to_vec() } else { b"II".to_vec() };
+      tiff.extend_from_slice(&u16b(42));
+      tiff.extend_from_slice(&u32b(8));
+      tiff.extend_from_slice(&u16b(n as u16));
+      let mut rationals = Vec::new();
+      let base = 8 + 2 + 12 * n as u32 + 4;
+      for &(tag, num, den) in res {
+        tiff.extend_from_slice(&u16b(tag));
+        tiff.extend_from_slice(&u16b(5));
+        tiff.extend_from_slice(&u32b(1));
+        tiff.extend_from_slice(&u32b(base + rationals.len() as u32));
+        rationals.extend_from_slice(&u32b(num));
+        rationals.extend_from_slice(&u32b(den));
+      }
+      if let Some(unit) = unit {
+        tiff.extend_from_slice(&u16b(296));
+        tiff.extend_from_slice(&u16b(3));
+        tiff.extend_from_slice(&u32b(1));
+        tiff.extend_from_slice(&u16b(unit));
+        tiff.extend_from_slice(&[0, 0]);
+      }
+      tiff.extend_from_slice(&[0; 4]);
+      tiff.extend_from_slice(&rationals);
+      let mut v = vec![0xFF, 0xE1];
+      v.extend_from_slice(&((2 + 6 + tiff.len()) as u16).to_be_bytes());
+      v.extend_from_slice(b"Exif\0\0");
+      v.extend_from_slice(&tiff);
+      v
+    };
+    let soi = |segments: &[Vec<u8>]| [vec![0xFF, 0xD8], segments.concat()].concat();
+    let x300 = exif(false, &[(282, 300, 1), (283, 300, 1)], Some(2));
+    assert_eq!(dpi(&soi(std::slice::from_ref(&x300))), Some((300.0, 300.0)));
+    assert_eq!(
+      dpi(&soi(&[exif(
+        true,
+        &[(282, 300, 1), (283, 150, 1)],
+        Some(2)
+      )])),
+      Some((300.0, 150.0))
+    );
+    // An integer quotient, then the centimetre: 2999/10 = 299 px/cm, x 2.54 = 759.46, 759 dpi.
+    assert_eq!(
+      dpi(&soi(&[exif(
+        false,
+        &[(282, 2999, 10), (283, 2999, 10)],
+        Some(3)
+      )])),
+      Some((759.0, 759.0))
+    );
+    // No resolution tags: 72.
+    assert_eq!(dpi(&soi(&[exif(false, &[], None)])), Some((72.0, 72.0)));
+    // A JFIF segment first decides, even at unit 0; an Exif after it is not read.
+    assert_eq!(dpi(&soi(&[jfif(0, 1, 1), x300])), None);
+    // Any other first segment (an Adobe APP14) states none, though a JFIF follows.
+    let app14 = vec![0xFF, 0xEE, 0x00, 0x04, 0, 0];
+    assert_eq!(dpi(&soi(&[app14, jfif(1, 300, 300)])), None);
+    // 30000 px/cm = 76200 dpi, above 65535: ignored, as the PNG's.
+    assert_eq!(dpi(&soi(&[jfif(2, 30000, 30000)])), None);
+    // A zero axis takes the other's value.
+    assert_eq!(dpi(&soi(&[jfif(1, 0, 150)])), Some((150.0, 150.0)));
     std::fs::remove_dir_all(&dir).ok();
   }
 }

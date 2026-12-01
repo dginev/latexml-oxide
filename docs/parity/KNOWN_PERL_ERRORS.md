@@ -18915,8 +18915,8 @@ ImageMagick Perl reads no EPS size at all. Minimal trigger: `\documentclass{arti
 `\sbox0{\includegraphics{e.eps}}\showthe\wd0`, `e.eps` carrying `%%BoundingBox: 0 0 40 40`: pdflatex 40.14989pt, latex
 40.15pt, Perl 28.908pt (0pt without ImageMagick); `scale=0.565` of a larger EPS: latex 260.88pt, Perl 187.90pt. Since a
 `\psfig`/`\includegraphics` box sizes panel rows, natural-size EPS panels fit too many to a row (1106.2745 Figs 1-2, 7, 8,
-10). Fixed in Rust (78z; OXIDIZED_DESIGN_DIVERGENCES #886): a vector candidate is bp → pt, a raster keeps the DPI rule
-(#337). Repro package-bindings/includegraphics_eps_box_is_its_bounding_box; guards `perfect_kernel_batch78z::*`.
+10). Fixed in Rust (78z; OXIDIZED_DESIGN_DIVERGENCES #886): a vector candidate is bp → pt; a raster is its pixels at
+its density, else 72 dpi, since D4UNITS (#1188). Repro package-bindings/includegraphics_eps_box_is_its_bounding_box; guards `perfect_kernel_batch78z::*`.
 
 ## 1142. A raster graphic's stated size is graphicx's bp read as pt and rounded up to a whole pixel
 
@@ -18926,8 +18926,9 @@ explicit `width=`/`height=` box is 72/72.27 of TeX's plus up to one pixel: `\inc
 114.187pt (158 px at DPI 100) where TeX's box is 114.6pt. Two such panels then fit one row of REVTeX `[preprint,twocolumn]`'s 229pt
 column where pdflatex breaks them. Minimal trigger: `\documentclass[preprint,twocolumn]{revtex4-2}` with
 `\begin{figure}\includegraphics[width=114.6pt]{a.png}\includegraphics[width=114.6pt]{b.png}\end{figure}` (pdflatex: each box 114.6pt,
-2 rows; Perl: each box 114.187pt; ours the same box, so 1 row). Ours keeps Perl's rule for rasters (OD #337; the vector branch is TeX's since 78z, OD #886); SYNC row "A raster graphic's
-explicit size comes out at 72/72.27 of it" (review rev78x3 finding 6, probes `rvpt.tex`, `rvpt2.tex`).
+2 rows; Perl: each box 114.187pt). Fixed in Rust (D4UNITS, OXIDIZED_DESIGN_DIVERGENCES #1188): a raster's box goes
+through the pt algebra of the vector branch (78z, #886), so each box is 114.6pt; the px hints read the bp as bp too (#1189).
+Guard `perfect_kernel_batchd4units::batchd4units_raster_box_is_its_pixels_at_their_density` ("width 100.0pt 50.0pt.").
 
 ## 1143. The Springer classes' `\vec` is the kernel's arrow accent, not the class's bold vector
 
