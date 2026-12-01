@@ -1711,6 +1711,16 @@ mod tests {
       assert!(!read_allowed(&format!("{a}/{name}")), "{name:?}");
     }
     assert!(!read_allowed(""));
+    // kpathsea is never asked for a name a subprocess `kpsewhich` would read as an option, or one it would expand.
+    for name in [
+      "-var-value=HOME",
+      "-expand-braces={/etc,x}",
+      "$HOME/x.sty",
+      "~/x.sty",
+    ] {
+      assert!(!confinement::kpse_name_ok(name), "{name}");
+    }
+    assert!(confinement::kpse_name_ok("x.sty"));
   }
 
   /// Issue #950: the local copy of the kpathsea crate's rule, for a build without it.

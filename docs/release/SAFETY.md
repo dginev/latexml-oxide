@@ -17,8 +17,9 @@ fixtures.
   `texlua` (document Lua), `kpsewhich` and `pdflatex` (queries of the TeX tree), and the image converters
   Ghostscript (`gs`, `ps2pdf`), MuPDF (`mutool`), Poppler (`pdftocairo`) and ImageMagick (`convert`/`magick`). The
   image converters run under a timeout in their own process group (`Graphics::run_with_timeout` in
-  `latexml_post/src/graphics.rs`), with no shell, and take a relative source name led by `./`
-  (`Graphics::file_arg`), so that a file named `-o.pdf` or `|x.pdf` is no option and no ImageMagick pipe; `texlua`
+  `latexml_post/src/graphics.rs`), with no shell of ours (`ps2pdf` is itself a POSIX `sh` script that takes every
+  `-`-led argument as an option), and take a relative source name led by `./` (`Graphics::file_arg`), so that a file
+  named `-o.pdf` or `|x.pdf` is no option and no ImageMagick pipe; `texlua`
   is sandboxed as the next section describes.
 
 The output is HTML, MathML or XML rendered from LaTeX. Its *content* may need sanitising downstream (CSS or

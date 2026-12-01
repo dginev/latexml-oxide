@@ -185,7 +185,8 @@ fn current() -> Option<Rc<Active>> {
 }
 
 /// Whether this conversion may read `path` (relative to the working directory, as the system opens it). Always true
-/// when unconfined. A name is judged by its spelling and its root's links; one with a `..` part, where it lands.
+/// when unconfined. A name is judged by where it lies, as written, and by its root's links; one with a `..` part,
+/// where it lands.
 pub fn read_allowed(path: &str) -> bool { current().is_none_or(|active| active.allows(path)) }
 
 /// Whether this conversion may read `found`, a file kpathsea found. An absolute hit is the installation's (kpathsea
@@ -222,15 +223,16 @@ pub fn cwd_allowed() -> bool {
   })
 }
 
-/// Whether kpathsea may be asked for `name`: a plain relative name (no `..`, no `~` or `$`), or an absolute one
-/// [`read_allowed`] admits. kpathsea's `p` mode judges the name by its spelling too (kpathsea.info "Safe filenames":
-/// `..`, absolute names), and kpathsea expands a name's `~` and `$VAR` (`kpsewhich '$TEXMFDIST/…'`); the rest of
-/// [`is_nasty`]'s characters are refused besides. The source's own files are found by the directory search first.
+/// Whether kpathsea may be asked for `name`: a plain relative name (no `..`, no `~` or `$`, no leading `-`), or an
+/// absolute one [`read_allowed`] admits. kpathsea's `p` mode judges the name by its spelling too (kpathsea.info "Safe
+/// filenames": `..`, absolute names), kpathsea expands a name's `~` and `$VAR` (`kpsewhich '$TEXMFDIST/…'`), and a
+/// subprocess `kpsewhich` reads a leading `-` as an option (`-var-value=HOME`). The rest of [`is_nasty`]'s characters
+/// are refused besides, harmlessly: the source's own files are found by the directory search first.
 pub(super) fn kpse_name_ok(name: &str) -> bool {
   let Some(active) = current() else {
     return true;
   };
-  if is_nasty(name) || name.starts_with('~') {
+  if is_nasty(name) || name.starts_with(['~', '-']) {
     return false;
   }
   if is_absolute(name) {
