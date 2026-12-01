@@ -4,7 +4,8 @@
 //! locked `\cite` (OXIDIZED_DESIGN_DIVERGENCES #88), which read `\cite<see e.g.,>{a,b}`'s `<` as the key (2201.03916: 3
 //! `Error:unexpected:_`; Perl, which has no binding and reads no copy, the same), and its other forms printed "? (?)".
 //! They are bound onto natbib's private copies as apacite's are (apacite_sty.rs `angled_delegate`); the `.bbl` label
-//! `\BCAY{full}{short}{year}` is natbib's three-argument `\citeauthoryear` (natbib_sty.rs `bcay_label`; 2304.11127).
+//! `\BCAY{full}{short}{year}`, `\BCAY` being defined below, is natbib's `\citeauthoryear` (natbib_sty.rs `bcay_label`;
+//! 2304.11127).
 //! The punctuation and label strings are the package's own TeX. At a first citation theapa prints the full authors
 //! (`flag@key`); here, as under apacite, the short ones. OXIDIZED_DESIGN_DIVERGENCES #1182.
 use latexml_package::{package::natbib_sty::natbib_invocation, prelude::*};
@@ -12,13 +13,14 @@ use latexml_package::{package::natbib_sty::natbib_invocation, prelude::*};
 use crate::apacite_sty::angled_delegate;
 
 /// A theapa form `\<form> <pre> [post] {keys}` (theapa.sty:122-133, 175-186: `\@ifnextchar<`, then `\@cite<#1>`'s
-/// `\@ifnextchar[`) as natbib's `cs`.
+/// `\@ifnextchar[`) as natbib's `cs`, its keys separated by `\BBC`.
 fn angled(cs: &str, full: bool, args: Vec<ArgWrap>) -> Result<Tokens> {
   let mut it = args.into_iter();
   let pre: Option<Tokens> = it.next().unwrap().into();
   let post: Option<Tokens> = it.next().unwrap().into();
   let keys: Tokens = it.next().unwrap().into();
-  Ok(angled_delegate(cs, full, None, pre, post, keys))
+  let citation = angled_delegate(cs, full, None, pre, post, keys);
+  Ok(separated(T_CS!("\\BBC"), citation))
 }
 
 /// A theapa form `\<form> [post] {keys}` (theapa.sty:227-239, 359-363: a lone `[note]` is the post-note) as natbib's
@@ -32,10 +34,13 @@ fn bracketed(cs: &str, full: bool, args: Vec<ArgWrap>) -> Result<Tokens> {
 }
 
 /// A citation whose keys are separated by ", ", as theapa's textual and year forms print them (theapa.sty:258
-/// `\BBCP,\ `, :346, :377, :407 `{,\ }`), where its parenthetical ones print `\BBC`, "; " (:154, :207): natbib's
-/// separator, set in a group around it.
-fn commas(citation: Tokens) -> Tokens {
-  let mut out = vec![T_CS!("\\begingroup"), T_CS!("\\lx@theapa@commas")];
+/// `\BBCP,\ `, :346, :377, :407 `{,\ }`).
+fn commas(citation: Tokens) -> Tokens { separated(T_OTHER!(","), citation) }
+
+/// A citation whose keys are separated by `sep`: natbib's separator, set in a group around it, as each theapa form
+/// prints its own between the keys; a citation in its notes sets its own (`\citeA[see \cite{a,b}]{c}`, "…; …").
+fn separated(sep: Token, citation: Tokens) -> Tokens {
+  let mut out = vec![T_CS!("\\begingroup"), T_CS!("\\lx@theapa@sep"), sep];
   out.extend(citation.unlist());
   out.push(T_CS!("\\endgroup"));
   Tokens::new(out)
@@ -80,8 +85,6 @@ fn possessive(full: bool, args: Vec<ArgWrap>) -> Result<Tokens> {
 
 LoadDefinitions!({
   RequirePackage!("natbib");
-  // The `.bbl` label `\BCAY{full}{short}{year}` is natbib's `\citeauthoryear` (natbib_sty.rs `bcay_label`).
-  AssignValue!("NATBIB_BCAY_LABEL" => true, Some(Scope::Global));
   // theapa.sty:41-93, 430-437 verbatim: the citation punctuation, `\citepunct`, `\BBACOMMA`, `\Bem` (a declaration,
   // as the `.bbl`'s `{\Bem Biometrika}` uses it) and the reference-list labels.
   RawTeX!(
@@ -100,8 +103,14 @@ LoadDefinitions!({
 \newskip\bibparsep \bibparsep\z@"
   );
 
-  DefPrimitive!("\\lx@theapa@commas", {
-    assign_value("CITE_SEPARATOR", Stored::Token(T_OTHER!(",")), None);
+  // The separator as theapa prints it, `\BBC` "; " (theapa.sty:154, :207; `\citepunct`'s fifth argument, :53-58), less
+  // the space the post-processor puts after it.
+  DefPrimitive!("\\lx@theapa@sep Expanded", sub[(sep)] {
+    let mut sep: Vec<Token> = sep.unlist();
+    while sep.last() == Some(&T_SPACE!()) {
+      sep.pop();
+    }
+    assign_value("CITE_SEPARATOR", Stored::Tokens(Tokens::new(sep)), None);
   });
 
   // `\BCAY` outside a citation, which defines it (theapa.sty:122): `\cite`'s, the first citation's full authors.

@@ -1,6 +1,7 @@
 //! Red/green guards for batch THEAPA: theapa.sty's citation forms (theapa_sty.rs), refused under the locked `\cite` so
 //! `\cite<see e.g.,>{a,b}` read `<` as the key (2201.03916), and its `.bbl` label `\BCAY{full}{short}{year}`
-//! (natbib_sty.rs `bcay_label`, 2304.11127). Each repro's pdflatex reference text is in its header.
+//! (natbib_sty.rs `bcay_label`, 2304.11127); batch APAYEAR's nested citations. Each repro's pdflatex reference text is
+//! in its header.
 use latexml::util::test::convert_with;
 
 use super::perfect_kernel_batch46::{error_count, warning_count};
@@ -140,6 +141,58 @@ fn theapa_list_separators() {
     ab_p = paren("a,b"),
     c_t = textual("c"),
     ac_p = paren("a,c"),
+  );
+  assert!(xml.contains(&p), "{p}\n{xml}");
+}
+
+/// A citation in another's note separates its keys as its own form does (APAYEAR, THEAPANEST): a `\cite` in a
+/// textual or year form's post-note with `\BBC` "; " (theapa.sty:154), not the enclosing form's ", " (:258, :377); a
+/// year form in a `\cite`'s note with ", "; a footnote's `\cite` after `\citeauthor` with "; ". `\citepunct`'s fifth
+/// argument, `\BBC` (:53-58), is the separator of `\cite` and `\citeR` (H, I), not of `\citeA` (J).
+#[test]
+fn theapa_nested_citations_keep_their_separators() {
+  let xml = clean!("theapa_nested_citations.tex");
+  let paren = |keys: &str, sep: &str| {
+    format!(
+      r#"<bibref bibrefs="{keys}" separator="{sep}" show="AuthorsPhrase1Year" yyseparator=","> <bibrefphrase>, </bibrefphrase> </bibref>"#
+    )
+  };
+  let cite = |keys: &str| {
+    format!(
+      r#"<cite class="ltx_citemacro_cite">({})</cite>"#,
+      paren(keys, ";")
+    )
+  };
+  let textual = |note: &str| {
+    format!(
+      r#"<cite class="ltx_citemacro_citet"><bibref bibrefs="c" separator="," show="Authors Phrase1YearPhrase2" yyseparator=","> <bibrefphrase>(</bibrefphrase> <bibrefphrase>{note})</bibrefphrase> </bibref></cite>"#
+    )
+  };
+  let years =
+    |keys: &str| format!(r#"<bibref bibrefs="{keys}" separator="," show="Year" yyseparator=","/>"#);
+  let ab_years = format!(
+    r#"<cite class="ltx_citemacro_citeyearpar">({})</cite>"#,
+    years("a,b")
+  );
+  let p = format!(
+    concat!(
+      r#"<p xml:id="p1.1">A {a}. B <cite class="ltx_citemacro_citeyearpar">({c_y}, {ab})</cite>. "#,
+      r#"C <cite class="ltx_citemacro_citeyear">{c_y}, {ab}</cite>. "#,
+      r#"D <cite class="ltx_citemacro_citeauthor"><bibref bibrefs="a,b" separator="," show="Authors" yyseparator=","/></cite>"#,
+      r#"<note mark="1" role="footnote" xml:id="footnote1"><tags> <tag>1</tag> <tag role="refnum">1</tag> "#,
+      r#"<tag role="typerefnum">footnote 1</tag> </tags>E {ab}.</note> "#,
+      r#"F <cite class="ltx_citemacro_cite">({c_p}, {ab_years})</cite>. G {g}. "#,
+      r#"H <cite class="ltx_citemacro_cite">({ab_colon})</cite>. I <cite class="ltx_citemacro_citep">{ab_colon}</cite>. "#,
+      r#"J <cite class="ltx_citemacro_citet"><bibref bibrefs="a,b" separator="," show="Authors Phrase1YearPhrase2" "#,
+      r#"yyseparator=","> <bibrefphrase>(</bibrefphrase> <bibrefphrase>)</bibrefphrase> </bibref></cite>.</p>"#
+    ),
+    a = textual(&format!(", see also {}", cite("a,b"))),
+    ab = cite("a,b"),
+    c_y = years("c"),
+    c_p = paren("c", ";"),
+    ab_years = ab_years,
+    g = textual(&format!(", {ab_years}")),
+    ab_colon = paren("a,b", ":"),
   );
   assert!(xml.contains(&p), "{p}\n{xml}");
 }
