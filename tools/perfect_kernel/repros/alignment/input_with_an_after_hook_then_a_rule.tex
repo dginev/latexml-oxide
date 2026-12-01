@@ -1,0 +1,30 @@
+% witness: none (the after-hook edge of 0908.0798's `\input{file}\hline`; OXIDIZED_DESIGN_DIVERGENCES #1196; review
+%          REV_INPUTHLINE S1: the hooks print, so a lost hook shows)
+% oracle:  TL 2025 pdflatex: 8 `!` ("Misplaced \noalign" in each table): code in `file/<name>/after` or `file/after`
+%          runs after `\@@input` (latex.ltx:19672-19673), so the rule is misplaced whatever the pop does; "[A]" and "[B]"
+%          open a row after the file's row (pdflatex then prints a stray "height"). The paragraphs: "P1 In
+%          [addlate.tex] [LATE] next." (a hook the file adds to itself runs at its end) and "P2 Sub [s˙x.tex] [SX]
+%          back." (a per-file hook on a name with `_`, the name a string). LaTeX before 2020-10 ran no file hooks.
+% engines: Perl errs ("\noalign cannot be used here"); ours (42b94c5d609) 3 errors, "s_x.tex"
+% expect:  2 errors ("\noalign cannot be used here", one per table), 0 warnings; tables a|b then [A]|, c|d then [B]|;
+%          the paragraphs as pdflatex prints them (DG D-48: emulate the old reading only where both readings give a
+%          clean table)
+% status:  RED (42b94c5d609: 3 errors, "s_x.tex") -> GREEN (INPUTHLINE)
+% preload: ar5iv.sty
+\documentclass{article}
+\AddToHook{file/rows.tex/after}{[A]}
+\AddToHook{file/s_x.tex/after}{[SX]}
+\begin{document}
+\begin{tabular}{|c|c|}\hline
+\input{input_row_hline/rows}\hline
+\end{tabular}
+
+P1 \input{input_row_hline/addlate} next.
+
+P2 \input{input_row_hline/s_x} back.
+
+\AddToHook{file/after}{[B]}
+\begin{tabular}{|c|c|}\hline
+\input{input_row_hline/rows2}\hline
+\end{tabular}
+\end{document}

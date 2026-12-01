@@ -1,0 +1,57 @@
+% witness: 0908.0798 (mid-row `a & \input{..}\hline`), 1106.3602, 1710.05930 (`\input{file}\hline`, the file ending
+%          its row with `\\`)
+% oracle:  pdflatex with LaTeX before 2020-10 (`\RequirePackage[2020-02-02]{latexrelease}` first): 0 `!`, every rule
+%          where the author put it; TL 2025 pdflatex: 37 `!` ("Misplaced \noalign", a stray "height" row per table):
+%          latex.ltx:19655/19670 leave the non-expandable pop of ltfilehook's stack after `\@@input`
+% engines: Perl errs ("\noalign cannot be used here", TeX_Tables.pool.ltxml:122); ours (42b94c5d609) 14 errors and
+%          1 warning: 10 "\noalign cannot be used here" (an empty row and no bottom rule per table) and 4 "Script _"
+%          (`\CurrentFile` of outer_text.tex and of an `\include`d chap_one.tex, strings in pdflatex: "In
+%          [outer˙text.tex]", "Chapter [chap˙one.tex]")
+% expect:  0 errors, 0 warnings; each table its rows only, the rule under the file's row; `\CurrentFile` back to the
+%          enclosing file's after each file (OXIDIZED_DESIGN_DIVERGENCES #1196, DG D-48)
+% status:  RED (42b94c5d609) -> GREEN (INPUTHLINE)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{booktabs}
+\usepackage{longtable}
+\begin{document}
+\begin{tabular}{|c|c|}\hline
+\input{input_row_hline/rows}\hline
+\end{tabular}
+
+\begin{tabular}{|c|c|}\hline
+a & \input{input_row_hline/rows_mid}\hline
+\end{tabular}
+
+\begin{tabular}{|c|c|}\hline
+\input{input_row_hline/rows}\cline{1-2}
+\input{input_row_hline/rows2}\hline
+\end{tabular}
+
+\begin{tabular}{cc}\toprule
+\input{input_row_hline/rows}\midrule
+\input{input_row_hline/rows2}\bottomrule
+\end{tabular}
+
+\begin{tabular}{|c|c|}\hline
+\input{input_row_hline/outer}\hline
+\end{tabular}
+
+\begin{tabular}{|c|c|}\hline
+\InputIfFileExists{input_row_hline/rows}{}{}\hline
+\end{tabular}
+
+\halign{#&#\cr
+\input{input_row_hline/hrows}\noalign{\hrule}
+c&d\cr}
+
+\begin{longtable}{|c|c|}\hline
+\input{input_row_hline/rows}\hline
+\end{longtable}
+
+Main [\CurrentFile].
+\input{input_row_hline/outer_text}
+Back [\CurrentFile].
+\include{input_row_hline/chap_one}
+Included [\CurrentFile].
+\end{document}
