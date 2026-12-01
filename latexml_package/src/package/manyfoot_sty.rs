@@ -36,11 +36,13 @@ LoadDefinitions!({
 
   // manyfoot.sty:242-257: `\footnote<X>` is LaTeX's `\footnote` (latex.ltx:17649) stepping the series' counter, and
   // `\footnote<X>[<n>]` sets it, so `\@mpfn` and `\thempfn` name them for that note (`\lx@mf@series`, read as a
-  // minipage's are); the text's own notes keep the outer ones (`\lx@mf@outer`); each sets `\@thefnmark`.
+  // minipage's are); the text's own notes keep the outer ones (`\lx@mf@outer`); each sets `\@thefnmark`. It calls the
+  // kernel's `\footnote` by its target, `\lx@current@footnote`, as manyfoot.sty:242-251's series command calls no
+  // `\footnote`: a document's `\let\footnote\footnoteA` recursed (2208.12850, 2003.03900).
   RawTeX!(r"\def\lx@mf@footnote#1{\@ifnextchar[{\lx@mf@footnote@opt{#1}}{\lx@mf@footnote@noopt{#1}}}
-\long\def\lx@mf@footnote@opt#1[#2]#3{\begingroup\lx@mf@series{#1}\footnote[#2]{{\lx@mf@outer#3}}%
+\long\def\lx@mf@footnote@opt#1[#2]#3{\begingroup\lx@mf@series{#1}\lx@current@footnote[#2]{{\lx@mf@outer#3}}%
   \csname c@#1\endcsname#2\relax\protected@xdef\@thefnmark{\thempfn}\endgroup}
-\long\def\lx@mf@footnote@noopt#1#2{\begingroup\lx@mf@series{#1}\footnote{{\lx@mf@outer#2}}%
+\long\def\lx@mf@footnote@noopt#1#2{\begingroup\lx@mf@series{#1}\lx@current@footnote{{\lx@mf@outer#2}}%
   \protected@xdef\@thefnmark{\thempfn}\endgroup}
 \def\lx@mf@series#1{\let\lx@mf@mpfn\@mpfn\let\lx@mf@thempfn\thempfn\def\@mpfn{#1}\def\thempfn{\csname the#1\endcsname}}
 \def\lx@mf@outer{\let\@mpfn\lx@mf@mpfn\let\thempfn\lx@mf@thempfn}

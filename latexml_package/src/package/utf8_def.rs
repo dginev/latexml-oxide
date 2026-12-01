@@ -220,6 +220,21 @@ const PRECOMPUTED_UC_LC: [(char, u16, char, u16); 210] = [
   ('\u{00179}', 377, '\u{0017A}', 378),
 ];
 
+/// The value holding the undeclared-character error installed for `ch`, which only that definition matches.
+fn undeclared_error_key(ch: char) -> String { s!("utf8_def:undeclared:{:X}", ch as u32) }
+
+/// Whether `token` still means the undeclared-character error installed below (utf8.def:122-128, :164-170), no
+/// `\u8:` name declared: a character TeX errs on and drops. False under the pdfTeX byte mouth, an 8-bit inputenc's
+/// `.def` and any later definition of the character (natbib's label filter).
+pub fn is_undeclared_error_char(token: &Token) -> bool {
+  token.get_catcode() == Catcode::ACTIVE
+    && char::from_u32(token.get_charcode()).is_some_and(|ch| {
+      lookup_value(&undeclared_error_key(ch))
+        .is_some_and(|installed| lookup_meaning(token) == Some(installed))
+        && !is_defined_token(&T_CS!(s!("\\u8:{ch}")))
+    })
+}
+
 /// utf8.def:122-128 `\UTFviii@undefined@err`'s error for `ch`, named as TeX prints it (tex.web §49: `^^A` below
 /// U+0020, the character itself above U+007F).
 fn unicode_character_not_set_up(ch: char) -> Tokens {
@@ -292,6 +307,9 @@ LoadDefinitions!({
           undeclared.clone()
         })
       }, protected => true);
+      if let Some(installed) = lookup_meaning(&T_ACTIVE!(ch)) {
+        AssignValue!(&undeclared_error_key(ch) => installed);
+      }
     }
   }
   AssignValue!("INPUT_ENCODING" => Stored::None);

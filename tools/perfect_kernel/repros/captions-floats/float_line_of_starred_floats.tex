@@ -1,0 +1,26 @@
+% witness: FIGURE_MODEL.md rule 14 (review REV_D4LINEREL B2, `r_multicol_star`): the engine cannot tell a starred
+%          float's columns from TeX's — a `figure*` in `multicols{2}` is set at the 345pt text over the 167.5pt column
+%          (2.06) where the engine sees one column — so no starred float states a line until batch 2b's page record, in
+%          one column too. Witness 1505.01270 S2.F1 (a `figure*` of `0.85\textwidth` in multicols, TeX 2.086)
+% oracle:  pdflatex 0 errors (`\typeout`: multicol `\columnwidth` 167.5pt; F1 `\linewidth` 345pt, F2 167.5pt, F3 and F4
+%          345pt)
+% engines: rust main APAYEAR0 = none (one panel each); D4LINE eb89f26a525 = F1-F4 `panelline` 1 (F1 wrong); Perl 0.8.8 =
+%          no grid markup
+% expect:  0 errors, 0 warnings; F1 (`figure*` in multicols) and F3 (`figure*` in one column) no `panelline`,
+%          `Info:figure:panelline 2 sized float(s)`; F2 (`[H]` in multicols) and F4 (a `figure`) `panelline` 1
+% status:  RED (D4LINE eb89f26a525) -> GREEN (D4LINE round 2a fix round 1)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{graphicx}\usepackage{multicol}\usepackage{float}
+\begin{document}
+\begin{multicols}{2}
+Lorem ipsum dolor sit amet, consectetur adipiscing elit. \typeout{MCW=\the\columnwidth}
+\begin{figure*}\centering\includegraphics[width=\linewidth]{example-image}\caption{Starred, in columns.}\typeout{F1 LW=\the\linewidth}\end{figure*}
+Lorem ipsum dolor sit amet, consectetur adipiscing elit.
+\begin{figure}[H]\centering\includegraphics[width=\linewidth]{example-image}\caption{Here, in a column.}\typeout{F2 LW=\the\linewidth}\end{figure}
+Lorem ipsum dolor sit amet, consectetur adipiscing elit.
+\end{multicols}
+\begin{figure*}\centering\includegraphics[width=\linewidth]{example-image}\caption{Starred, in one column.}\typeout{F3 LW=\the\linewidth}\end{figure*}
+\begin{figure}\centering\includegraphics[width=\linewidth]{example-image}\caption{Plain.}\typeout{F4 LW=\the\linewidth}\end{figure}
+\typeout{TW=\the\textwidth\space CW=\the\columnwidth}
+\end{document}

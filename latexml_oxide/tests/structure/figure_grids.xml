@@ -7,20 +7,20 @@
 <document xmlns="http://dlmf.nist.gov/LaTeXML">
   <resource src="LaTeXML.css" type="text/css"/>
   <resource src="ltx-article.css" type="text/css"/>
-  <figure class="ltx_panels_gallery" panelcols="2" panelfill="0.984" panelline="1" panelrows="1" xml:id="fig1">
+  <figure class="ltx_panels_gallery" panelcols="2" panelfill="0.984" xml:id="fig1">
     <graphics candidates="../graphics/none.png" class="ltx_centering ltx_figure_panel" graphic="../graphics/none.png" options="width=169.65474pt,keepaspectratio=true" panelwidth="0.492" xml:id="g1"/>
     <graphics candidates="../graphics/none.png" class="ltx_centering ltx_figure_panel" graphic="../graphics/none.png" options="width=169.65474pt,keepaspectratio=true" panelwidth="0.492" xml:id="g2"/>
     <break class="ltx_centering" cssstyle="--ltx-break-space:5.7pt"/>
   </figure>
   <pagination role="newpage"/>
-  <figure class="ltx_panels_gallery" panelcols="1" panelfill="0.992" panelline="1" panelrows="2" xml:id="fig2">
+  <figure class="ltx_panels_gallery" panelcols="1" panelfill="0.992" xml:id="fig2">
     <graphics candidates="../graphics/none.png" class="ltx_centering ltx_figure_panel" graphic="../graphics/none.png" options="width=342.15474pt,keepaspectratio=true" panelwidth="0.992" xml:id="g3"/>
     <break class="ltx_centering" cssstyle="--ltx-break-space:5.7pt"/>
     <graphics candidates="../graphics/none.png" class="ltx_centering ltx_figure_panel" graphic="../graphics/none.png" options="width=342.15474pt,keepaspectratio=true" panelwidth="0.992" xml:id="g4"/>
     <break class="ltx_centering" cssstyle="--ltx-break-space:5.7pt"/>
   </figure>
   <pagination role="newpage"/>
-  <figure class="ltx_panels_matrix" panelcols="2" panelfill="0.984" panelline="1" panelrows="2" xml:id="fig3">
+  <figure class="ltx_panels_matrix" panelcols="2" panelfill="0.984" xml:id="fig3">
     <graphics candidates="../graphics/none.png" class="ltx_centering ltx_figure_panel" graphic="../graphics/none.png" options="width=169.65474pt,keepaspectratio=true" panelwidth="0.492" xml:id="g5"/>
     <graphics candidates="../graphics/none.png" class="ltx_centering ltx_figure_panel" graphic="../graphics/none.png" options="width=169.65474pt,keepaspectratio=true" panelwidth="0.492" xml:id="g6"/>
     <break class="ltx_centering" cssstyle="--ltx-break-space:5.7pt"/>
@@ -29,7 +29,7 @@
     <break class="ltx_centering" cssstyle="--ltx-break-space:5.7pt"/>
   </figure>
   <pagination role="newpage"/>
-  <figure class="ltx_panels_matrix" panelcols="3" panelfill="0.975" panelline="1" panelrows="3" xml:id="fig4">
+  <figure class="ltx_panels_matrix" panelcols="3" panelfill="0.975" xml:id="fig4">
     <graphics candidates="../graphics/none.png" class="ltx_centering ltx_figure_panel" graphic="../graphics/none.png" options="width=112.15474pt,keepaspectratio=true" panelwidth="0.325" xml:id="g9"/>
     <graphics candidates="../graphics/none.png" class="ltx_centering ltx_figure_panel" graphic="../graphics/none.png" options="width=112.15474pt,keepaspectratio=true" panelwidth="0.325" xml:id="g10"/>
     <graphics candidates="../graphics/none.png" class="ltx_centering ltx_figure_panel" graphic="../graphics/none.png" options="width=112.15474pt,keepaspectratio=true" panelwidth="0.325" xml:id="g11"/>
@@ -44,7 +44,7 @@
     <break class="ltx_centering" cssstyle="--ltx-break-space:5.7pt"/>
   </figure>
   <pagination role="newpage"/>
-  <figure class="ltx_panels_matrix" panelcols="4" panelfill="0.968" panelline="1" panelrows="4" xml:id="fig5">
+  <figure class="ltx_panels_matrix" panelcols="4" panelfill="0.968" xml:id="fig5">
     <graphics candidates="../graphics/none.png" class="ltx_centering ltx_figure_panel" graphic="../graphics/none.png" options="width=83.40474pt,keepaspectratio=true" panelwidth="0.242" xml:id="g18"/>
     <graphics candidates="../graphics/none.png" class="ltx_centering ltx_figure_panel" graphic="../graphics/none.png" options="width=83.40474pt,keepaspectratio=true" panelwidth="0.242" xml:id="g19"/>
     <graphics candidates="../graphics/none.png" class="ltx_centering ltx_figure_panel" graphic="../graphics/none.png" options="width=83.40474pt,keepaspectratio=true" panelwidth="0.242" xml:id="g20"/>
@@ -67,7 +67,7 @@
     <break class="ltx_centering" cssstyle="--ltx-break-space:5.7pt"/>
   </figure>
   <pagination role="newpage"/>
-  <figure class="ltx_panels_matrix" panelcols="4" panelfill="0.968" panelline="1" panelrows="2" xml:id="fig6">
+  <figure class="ltx_panels_matrix" panelcols="4" panelfill="0.968" xml:id="fig6">
     <graphics candidates="../graphics/none.png" class="ltx_centering ltx_figure_panel" graphic="../graphics/none.png" options="width=83.40474pt,keepaspectratio=true" panelwidth="0.242" xml:id="g34"/>
     <graphics candidates="../graphics/none.png" class="ltx_centering ltx_figure_panel" graphic="../graphics/none.png" options="width=83.40474pt,keepaspectratio=true" panelwidth="0.242" xml:id="g35"/>
     <graphics candidates="../graphics/none.png" class="ltx_centering ltx_figure_panel" graphic="../graphics/none.png" options="width=83.40474pt,keepaspectratio=true" panelwidth="0.242" xml:id="g36"/>
@@ -80,7 +80,7 @@
     <break class="ltx_centering" cssstyle="--ltx-break-space:5.7pt"/>
   </figure>
   <pagination role="newpage"/>
-  <figure class="ltx_panels_matrix" panelcols="2" panelfill="0.984" panelline="1" panelrows="4" xml:id="fig7">
+  <figure class="ltx_panels_matrix" panelcols="2" panelfill="0.984" xml:id="fig7">
     <graphics candidates="../graphics/none.png" class="ltx_centering ltx_figure_panel" graphic="../graphics/none.png" options="width=169.65474pt,keepaspectratio=true" panelwidth="0.492" xml:id="g42"/>
     <graphics candidates="../graphics/none.png" class="ltx_centering ltx_figure_panel" graphic="../graphics/none.png" options="width=169.65474pt,keepaspectratio=true" panelwidth="0.492" xml:id="g43"/>
     <break class="ltx_centering" cssstyle="--ltx-break-space:5.7pt"/>
@@ -95,7 +95,7 @@
     <break class="ltx_centering" cssstyle="--ltx-break-space:5.7pt"/>
   </figure>
   <pagination role="newpage"/>
-  <figure class="ltx_panels_matrix" panelcols="5" panelfill="0.96" panelline="1" panelrows="5" xml:id="fig8">
+  <figure class="ltx_panels_matrix" panelcols="5" panelfill="0.96" xml:id="fig8">
     <graphics candidates="../graphics/none.png" class="ltx_centering ltx_figure_panel" graphic="../graphics/none.png" options="width=66.15474pt,keepaspectratio=true" panelwidth="0.192" xml:id="g50"/>
     <graphics candidates="../graphics/none.png" class="ltx_centering ltx_figure_panel" graphic="../graphics/none.png" options="width=66.15474pt,keepaspectratio=true" panelwidth="0.192" xml:id="g51"/>
     <graphics candidates="../graphics/none.png" class="ltx_centering ltx_figure_panel" graphic="../graphics/none.png" options="width=66.15474pt,keepaspectratio=true" panelwidth="0.192" xml:id="g52"/>
@@ -128,7 +128,7 @@
     <break class="ltx_centering" cssstyle="--ltx-break-space:5.7pt"/>
   </figure>
   <pagination role="newpage"/>
-  <figure class="ltx_panels_matrix" panelcols="6" panelfill="0.948" panelline="1" panelrows="6" xml:id="fig9">
+  <figure class="ltx_panels_matrix" panelcols="6" panelfill="0.948" xml:id="fig9">
     <graphics candidates="../graphics/none.png" class="ltx_centering ltx_figure_panel" graphic="../graphics/none.png" options="width=54.65474pt,keepaspectratio=true" panelwidth="0.158" xml:id="g75"/>
     <graphics candidates="../graphics/none.png" class="ltx_centering ltx_figure_panel" graphic="../graphics/none.png" options="width=54.65474pt,keepaspectratio=true" panelwidth="0.158" xml:id="g76"/>
     <graphics candidates="../graphics/none.png" class="ltx_centering ltx_figure_panel" graphic="../graphics/none.png" options="width=54.65474pt,keepaspectratio=true" panelwidth="0.158" xml:id="g77"/>
@@ -173,7 +173,7 @@
     <break class="ltx_centering" cssstyle="--ltx-break-space:5.7pt"/>
   </figure>
   <pagination role="newpage"/>
-  <figure class="ltx_panels_gallery" panelcols="2" panelfill="0.984" panelline="1" panelrows="1" xml:id="fig10">
+  <figure class="ltx_panels_gallery" panelcols="2" panelfill="0.984" xml:id="fig10">
     <figure align="center" class="ltx_figure_panel" inlist="lof" panelwidth="0.492" xml:id="S0.F1.sf1">
       <tags>
         <tag><text fontsize="90%">(a)</text></tag>
@@ -195,7 +195,7 @@
     <break class="ltx_centering" cssstyle="--ltx-break-space:5.7pt"/>
   </figure>
   <pagination role="newpage"/>
-  <figure class="ltx_panels_gallery" panelcols="1" panelfill="0.992" panelline="1" panelrows="2" xml:id="fig11">
+  <figure class="ltx_panels_gallery" panelcols="1" panelfill="0.992" xml:id="fig11">
     <figure align="center" class="ltx_figure_panel" inlist="lof" panelwidth="0.992" xml:id="S0.F2.sf1">
       <tags>
         <tag><text fontsize="90%">(a)</text></tag>
@@ -218,7 +218,7 @@
     <break class="ltx_centering" cssstyle="--ltx-break-space:5.7pt"/>
   </figure>
   <pagination role="newpage"/>
-  <figure class="ltx_panels_gallery" panelcols="2" panelfill="0.984" panelline="1" panelrows="2" xml:id="fig12">
+  <figure class="ltx_panels_gallery" panelcols="2" panelfill="0.984" xml:id="fig12">
     <figure align="center" class="ltx_figure_panel" inlist="lof" panelwidth="0.492" xml:id="S0.F3.sf1">
       <tags>
         <tag><text fontsize="90%">(a)</text></tag>
@@ -259,7 +259,7 @@
     <break class="ltx_centering" cssstyle="--ltx-break-space:5.7pt"/>
   </figure>
   <pagination role="newpage"/>
-  <figure class="ltx_panels_gallery" panelcols="3" panelfill="0.975" panelline="1" panelrows="3" xml:id="fig13">
+  <figure class="ltx_panels_gallery" panelcols="3" panelfill="0.975" xml:id="fig13">
     <figure align="center" class="ltx_figure_panel" inlist="lof" panelwidth="0.325" xml:id="S0.F4.sf1">
       <tags>
         <tag><text fontsize="90%">(a)</text></tag>
@@ -346,7 +346,7 @@
     <break class="ltx_centering" cssstyle="--ltx-break-space:5.7pt"/>
   </figure>
   <pagination role="newpage"/>
-  <figure class="ltx_panels_gallery" panelcols="4" panelfill="0.968" panelline="1" panelrows="4" xml:id="fig14">
+  <figure class="ltx_panels_gallery" panelcols="4" panelfill="0.968" xml:id="fig14">
     <figure align="center" class="ltx_figure_panel" inlist="lof" panelwidth="0.242" xml:id="S0.F5.sf1">
       <tags>
         <tag><text fontsize="90%">(a)</text></tag>
@@ -497,7 +497,7 @@
     <break class="ltx_centering" cssstyle="--ltx-break-space:5.7pt"/>
   </figure>
   <pagination role="newpage"/>
-  <figure class="ltx_panels_gallery" panelcols="4" panelfill="0.968" panelline="1" panelrows="2" xml:id="fig15">
+  <figure class="ltx_panels_gallery" panelcols="4" panelfill="0.968" xml:id="fig15">
     <figure align="center" class="ltx_figure_panel" inlist="lof" panelwidth="0.242" xml:id="S0.F6.sf1">
       <tags>
         <tag><text fontsize="90%">(a)</text></tag>
@@ -574,7 +574,7 @@
     <break class="ltx_centering" cssstyle="--ltx-break-space:5.7pt"/>
   </figure>
   <pagination role="newpage"/>
-  <figure class="ltx_panels_gallery" panelcols="2" panelfill="0.984" panelline="1" panelrows="4" xml:id="fig16">
+  <figure class="ltx_panels_gallery" panelcols="2" panelfill="0.984" xml:id="fig16">
     <figure align="center" class="ltx_figure_panel" inlist="lof" panelwidth="0.492" xml:id="S0.F7.sf1">
       <tags>
         <tag><text fontsize="90%">(a)</text></tag>
@@ -653,7 +653,7 @@
     <break class="ltx_centering" cssstyle="--ltx-break-space:5.7pt"/>
   </figure>
   <pagination role="newpage"/>
-  <figure class="ltx_panels_gallery" panelcols="5" panelfill="0.96" panelline="1" panelrows="5" xml:id="fig17">
+  <figure class="ltx_panels_gallery" panelcols="5" panelfill="0.96" xml:id="fig17">
     <figure align="center" class="ltx_figure_panel" inlist="lof" panelwidth="0.192" xml:id="S0.F8.sf1">
       <tags>
         <tag><text fontsize="90%">(a)</text></tag>
@@ -886,7 +886,7 @@
     <break class="ltx_centering" cssstyle="--ltx-break-space:5.7pt"/>
   </figure>
   <pagination role="newpage"/>
-  <figure class="ltx_panels_gallery" panelcols="6" panelfill="0.948" panelline="1" panelrows="6" xml:id="fig18">
+  <figure class="ltx_panels_gallery" panelcols="6" panelfill="0.948" xml:id="fig18">
     <figure align="center" class="ltx_figure_panel" inlist="lof" panelwidth="0.158" xml:id="S0.F9.sf1">
       <tags>
         <tag><text fontsize="90%">(a)</text></tag>
@@ -1219,7 +1219,7 @@
     <break class="ltx_centering" cssstyle="--ltx-break-space:5.7pt"/>
   </figure>
   <pagination role="newpage"/>
-  <figure class="ltx_panels_gallery" panelcols="2" panelfill="0.984" panelline="1" panelrows="1" xml:id="fig19">
+  <figure class="ltx_panels_gallery" panelcols="2" panelfill="0.984" xml:id="fig19">
     <block align="center" class="ltx_figure_panel ltx_minipage" panelwidth="0.492" vattach="top" width="169.7pt">
       <graphics candidates="../graphics/none.png" class="ltx_centering" graphic="../graphics/none.png" options="width=135.7243pt,keepaspectratio=true" xml:id="g111"/>
     </block>
@@ -1229,7 +1229,7 @@
     <break class="ltx_centering" cssstyle="--ltx-break-space:5.7pt"/>
   </figure>
   <pagination role="newpage"/>
-  <figure class="ltx_panels_gallery" panelcols="1" panelfill="0.992" panelline="1" panelrows="2" xml:id="fig20">
+  <figure class="ltx_panels_gallery" panelcols="1" panelfill="0.992" xml:id="fig20">
     <block align="center" class="ltx_figure_panel ltx_minipage" panelwidth="0.992" vattach="top" width="342.2pt">
       <graphics candidates="../graphics/none.png" class="ltx_centering" graphic="../graphics/none.png" options="width=273.72482pt,keepaspectratio=true" xml:id="g113"/>
     </block>
@@ -1240,7 +1240,7 @@
     <break class="ltx_centering" cssstyle="--ltx-break-space:5.7pt"/>
   </figure>
   <pagination role="newpage"/>
-  <figure class="ltx_panels_matrix" panelcols="2" panelfill="0.984" panelline="1" panelrows="2" xml:id="fig21">
+  <figure class="ltx_panels_matrix" panelcols="2" panelfill="0.984" xml:id="fig21">
     <block align="center" class="ltx_figure_panel ltx_minipage" panelwidth="0.492" vattach="top" width="169.7pt">
       <graphics candidates="../graphics/none.png" class="ltx_centering" graphic="../graphics/none.png" options="width=135.7243pt,keepaspectratio=true" xml:id="g115"/>
     </block>
@@ -1257,7 +1257,7 @@
     <break class="ltx_centering" cssstyle="--ltx-break-space:5.7pt"/>
   </figure>
   <pagination role="newpage"/>
-  <figure class="ltx_panels_matrix" panelcols="3" panelfill="0.975" panelline="1" panelrows="3" xml:id="fig22">
+  <figure class="ltx_panels_matrix" panelcols="3" panelfill="0.975" xml:id="fig22">
     <block align="center" class="ltx_figure_panel ltx_minipage" panelwidth="0.325" vattach="top" width="112.2pt">
       <graphics candidates="../graphics/none.png" class="ltx_centering" graphic="../graphics/none.png" options="width=89.72412pt,keepaspectratio=true" xml:id="g119"/>
     </block>
@@ -1290,7 +1290,7 @@
     <break class="ltx_centering" cssstyle="--ltx-break-space:5.7pt"/>
   </figure>
   <pagination role="newpage"/>
-  <figure class="ltx_panels_matrix" panelcols="4" panelfill="0.968" panelline="1" panelrows="4" xml:id="fig23">
+  <figure class="ltx_panels_matrix" panelcols="4" panelfill="0.968" xml:id="fig23">
     <block align="center" class="ltx_figure_panel ltx_minipage" panelwidth="0.242" vattach="top" width="83.4pt">
       <graphics candidates="../graphics/none.png" class="ltx_centering" graphic="../graphics/none.png" options="width=66.72404pt,keepaspectratio=true" xml:id="g128"/>
     </block>
@@ -1345,7 +1345,7 @@
     <break class="ltx_centering" cssstyle="--ltx-break-space:5.7pt"/>
   </figure>
   <pagination role="newpage"/>
-  <figure class="ltx_panels_matrix" panelcols="4" panelfill="0.968" panelline="1" panelrows="2" xml:id="fig24">
+  <figure class="ltx_panels_matrix" panelcols="4" panelfill="0.968" xml:id="fig24">
     <block align="center" class="ltx_figure_panel ltx_minipage" panelwidth="0.242" vattach="top" width="83.4pt">
       <graphics candidates="../graphics/none.png" class="ltx_centering" graphic="../graphics/none.png" options="width=66.72404pt,keepaspectratio=true" xml:id="g144"/>
     </block>
@@ -1374,7 +1374,7 @@
     <break class="ltx_centering" cssstyle="--ltx-break-space:5.7pt"/>
   </figure>
   <pagination role="newpage"/>
-  <figure class="ltx_panels_matrix" panelcols="2" panelfill="0.984" panelline="1" panelrows="4" xml:id="fig25">
+  <figure class="ltx_panels_matrix" panelcols="2" panelfill="0.984" xml:id="fig25">
     <block align="center" class="ltx_figure_panel ltx_minipage" panelwidth="0.492" vattach="top" width="169.7pt">
       <graphics candidates="../graphics/none.png" class="ltx_centering" graphic="../graphics/none.png" options="width=135.7243pt,keepaspectratio=true" xml:id="g152"/>
     </block>
@@ -1405,7 +1405,7 @@
     <break class="ltx_centering" cssstyle="--ltx-break-space:5.7pt"/>
   </figure>
   <pagination role="newpage"/>
-  <figure class="ltx_panels_matrix" panelcols="5" panelfill="0.96" panelline="1" panelrows="5" xml:id="fig26">
+  <figure class="ltx_panels_matrix" panelcols="5" panelfill="0.96" xml:id="fig26">
     <block align="center" class="ltx_figure_panel ltx_minipage" panelwidth="0.192" vattach="top" width="66.2pt">
       <graphics candidates="../graphics/none.png" class="ltx_centering" graphic="../graphics/none.png" options="width=52.92398pt,keepaspectratio=true" xml:id="g160"/>
     </block>
@@ -1488,7 +1488,7 @@
     <break class="ltx_centering" cssstyle="--ltx-break-space:5.7pt"/>
   </figure>
   <pagination role="newpage"/>
-  <figure class="ltx_panels_matrix" panelcols="6" panelfill="0.954" panelline="1" panelrows="6" xml:id="fig27">
+  <figure class="ltx_panels_matrix" panelcols="6" panelfill="0.954" xml:id="fig27">
     <block align="center" class="ltx_figure_panel ltx_minipage" panelwidth="0.159" vattach="top" width="54.7pt">
       <graphics candidates="../graphics/none.png" class="ltx_centering" graphic="../graphics/none.png" options="width=43.72395pt,keepaspectratio=true" xml:id="g185"/>
     </block>

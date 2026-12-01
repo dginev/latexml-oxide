@@ -1,0 +1,16 @@
+% witness: FIGURE_MODEL.md rule 14 (review REV_D4LINEREL B1, `r_fullpage_adj`): fullpage's page with
+%          `{adjustwidth}{-1cm}{-1cm}` around a `\textwidth` graphic: TeX's line 526.66/469.755pt = 1.121, the engine's
+%          401.9/345pt = 1.165
+% oracle:  pdflatex 0 errors (`\typeout`: F1 `\linewidth` 526.6605pt; `\textwidth` 469.75502pt)
+% engines: rust main APAYEAR0 = no `panelline` (one panel); D4LINE eb89f26a525 = `panelline` 1.165 (wrong); Perl 0.8.8 =
+%          no grid markup
+% expect:  0 errors, 0 warnings; F1 no `panelline`; `Info:figure:panelline 1 sized float(s)`
+% status:  RED (D4LINE eb89f26a525) -> GREEN (D4LINE round 2a fix round 1)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{graphicx}\usepackage{changepage}\usepackage{fullpage}
+\begin{document}
+Lorem ipsum dolor sit amet, consectetur adipiscing elit.
+\begin{figure}\begin{adjustwidth}{-1cm}{-1cm}\includegraphics[width=\textwidth]{example-image}\typeout{F1 LW=\the\linewidth}\end{adjustwidth}\caption{Adjusted.}\end{figure}
+\typeout{TW=\the\textwidth\space CW=\the\columnwidth}
+\end{document}

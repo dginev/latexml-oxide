@@ -1,0 +1,17 @@
+% witness: FIGURE_MODEL.md rule 14 (batch 2a LINE-REL): on a page no class declares (amsart) a graphic's absolute width is no
+%          fraction of a known line: the float states none and the document counts it in one Info line
+% oracle:  pdflatex 0 errors
+% engines: rust main 4934fd91618 = no `panelline`, no Info; Perl 0.8.8 = no grid markup
+% expect:  0 errors, 0 warnings; no `panelline`; one `Info:figure:panelline 1 sized float(s)` line
+% status:  RED (main) -> GREEN (D4LINE, OXIDIZED_DESIGN_DIVERGENCES #1190)
+% preload: ar5iv.sty
+\documentclass{amsart}
+\usepackage{graphicx}
+\begin{document}
+\begin{figure}
+\centering
+\includegraphics[width=5cm]{example-image-a}
+\caption{An absolute width on an undeclared page.}
+\end{figure}
+Text.
+\end{document}

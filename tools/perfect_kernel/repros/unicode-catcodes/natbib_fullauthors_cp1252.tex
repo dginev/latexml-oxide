@@ -1,0 +1,16 @@
+% witness: REG423A review probe b5 (a raw 0x8A byte, cp1252.def's `Š`, in a natbib label's full-author part; `^^8a`
+%          here is the same active character, and the raw byte converts identically)
+% oracle:  pdflatex 0 errors ("See Smith et al. (2020) and Smith, Šumak, and Jones (2020)")
+% engines: rust (APAYEAR0) = 0 errors, "Šumak"; REG423A round 0 = 1 Warning "U+008A … dropped", "umak"
+% expect:  0 errors, 0 warnings; fullauthors tag "Smith, Šumak, and Jones" (the character keeps cp1252's meaning)
+% status:  RED (REG423A round 0) -> GREEN (REG423A round 1)
+\documentclass{article}
+\usepackage[T1]{fontenc}
+\usepackage[cp1252]{inputenc}
+\usepackage{natbib}
+\begin{document}
+See \citet{k} and \citet*{k}.
+\begin{thebibliography}{1}
+\bibitem[{Smith et~al.(2020)Smith, ^^8aumak, and Jones}]{k} A. Smith, Title, 2020.
+\end{thebibliography}
+\end{document}
