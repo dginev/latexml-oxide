@@ -15695,7 +15695,7 @@ optional-argument setters of authblk.sty:114 and amsart.cls:457-459: the binding
 undefined, up to TooManyErrors, 2106.01149, 2407.09052; amsart `pdftitle={\title}`, 1904.11039). They are locked, so
 the group lets them unlocked, the lock restored when the primitive returns. Residual: under a class with latex.ltx's
 `\author#1`/`\title#1` (article, also under authblk for `\title`) pdflatex errs on `pdfauthor={\author}` and on
-`pdftitle={\title}` ("Argument of \author has an extra }": 15 errors for both under article, 15 for `pdftitle` alone
+`pdftitle={\title}` ("Argument of \author has an extra }": 15 in all for both under article, 15 for `pdftitle` alone
 under authblk) and this is silent, as Perl and 0.8.0 were. Guard
 `perfect_kernel_batchreg423a::pdf_string_gobbles_frontmatter_setters`.
 
