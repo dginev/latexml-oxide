@@ -356,8 +356,17 @@ fn batchparanoidin_confined_reads_keep_the_roots() {
     [format!("{}/sibling", sibling.display())],
     "{log}"
   );
+  // post renders the tree's PDF through mutool or pdftocairo; a host without them (macOS CI) falls back to raster with a
+  // `shell:svg` Warning that follows the host, not the confinement under test
+  let svg_fallbacks = log
+    .lines()
+    .filter(|line| line.contains("Warning:shell:svg"))
+    .count();
   assert_eq!(
-    (error_count(&log), warning_count(&log)),
+    (
+      error_count(&log),
+      warning_count(&log).saturating_sub(svg_fallbacks)
+    ),
     (2, 0),
     "the refusal and its missing_file:\n{log}"
   );
