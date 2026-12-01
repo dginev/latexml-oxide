@@ -1685,7 +1685,7 @@ mod tests {
 
   /// A confined name is judged by where it lies, whatever characters it spells (2204.02075's
   /// `pics/CAE_>2shapes_test/`): only an empty name and one with a NUL, CR or LF, which cut a path or a log line, are
-  /// refused by spelling.
+  /// refused by spelling; and kpathsea is not asked for a `-`-, `~`- or `$`-led name.
   #[test]
   fn confinement_judges_a_name_by_where_it_lies() {
     let a = format!(
