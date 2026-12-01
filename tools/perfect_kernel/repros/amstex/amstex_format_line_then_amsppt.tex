@@ -1,0 +1,24 @@
+%&amstex
+% witness: q-alg9501008 (`%&amstex`, no `\input amstex`); this one the shape with `\documentstyle{amsppt}`, which
+%          reads as a LaTeX document (converter.rs `compile_route`), and AMS-TeX's commands before the style
+% oracle:  pdftex (TL 2025) this file: 0 errors; title, author, "Theorem 1. Every x ∈ R is x.", the sum's two-row
+%          subscript stack, its tag "(1)" on the right (`\TagsOnRight` before the style holds)
+% engines: Perl 0.8.8 not run; rust NASTYFIND = 0 errors, the sum a generalized fraction (KNOWN_PERL_ERRORS #1365);
+%          an AMSTEXW draft that loaded the format at the session, outside the document's scope, set the tags on
+%          the left (`ltx_leqno`)
+% expect:  0 errors, 0 warnings; the formula "(sum _ (list@(Array[[i], [j]])))@(a _ (i * j))"; no `ltx_leqno` class
+% preload: ar5iv.sty
+% status:  RED (NASTYFIND) -> GREEN (AMSTEXW; guard perfect_kernel_batchamstexw::batchamstexw_format_line_loads_amstex)
+\magnification=1200
+\NoBlackBoxes
+\TagsOnRight
+\define\R{\Bbb R}
+\documentstyle{amsppt}
+\topmatter
+\title A title\endtitle
+\author An Author\endauthor
+\endtopmatter
+\document
+\proclaim{Theorem 1} Every $x\in\R$ is $x$.\endproclaim
+$$\sum\Sb i\\ j\endSb a_{ij}\tag1$$
+\enddocument

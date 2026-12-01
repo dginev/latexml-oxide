@@ -1,0 +1,18 @@
+% witness: 1111.3091 (line 397), q-alg9603025 (line 5599): `\sum \begin{Sb} … \\ … \end{Sb}` in an `align` under
+%          `\documentstyle{amsart}`, which loads amstex.sty 1.2 (amsart.cls compatibility mode); E=101 and a TooManyErrors
+%          Fatal each
+% oracle:  pdflatex (TL 2025) this file: 2 errors, both amstex.sty 1999's `\newcommand` of `\negmedspace` and
+%          `\negthickspace`, which the 2025 kernel defines (a harness limit); each sum has its two-row subscript stack
+% engines: Perl 0.8.8 = 15 errors; rust NASTYFIND = 14 errors, 10 warnings (the `\\` in `{Sb}` ends the `align` row:
+%          "Attempt to close boxing group")
+% expect:  0 errors, 0 warnings; the rows' formulas read "x = (sum _ (list@(Array[[i element-of I], [j < k]])))@(a _ (i *
+%          j))," and "y = (sum _ (list@(Array[[p], [q]])))@(b _ (p * q))"
+% preload: ar5iv.sty
+% status:  RED (NASTYFIND) -> GREEN (AMSTEXW; guard perfect_kernel_batchamstexw::batchamstexw_sb_is_a_script_of_its_own)
+\documentstyle{amsart}
+\begin{document}
+\begin{align}
+x &= \sum \begin{Sb} i\in I\\ j<k \end{Sb} a_{ij}, \\
+y &= \sum\Sb p\\ q \endSb b_{pq}
+\end{align}
+\end{document}

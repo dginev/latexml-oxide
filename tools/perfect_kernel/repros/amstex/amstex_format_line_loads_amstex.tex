@@ -1,0 +1,14 @@
+%&amstex
+% witness: q-alg9501008 (first line `%&amstex`, no `\input amstex`; `\plainfootnote` undefined, TooManyErrors)
+% oracle:  pdftex (TL 2025; texmf.cnf `parse_first_line = t`) this file: 0 errors, the AMS-TeX format loaded from the first
+%          line: "x = Σ_{i,j} a_ij / y = one", "Text¹ ends." and the note "1 A note."; tex (`parse_first_line.tex = f`)
+%          reads the line as a comment: 6 errors
+% engines: Perl 0.8.8 = 10 errors (the line is a comment: `\align`, `\Sb`, `\plainfootnote`, `\text` undefined); rust
+%          NASTYFIND = 3 errors
+% expect:  0 errors, 0 warnings; the alignment's first row reads "x = (sum _ (list@(Array[[i], [j]])))@(a _ (i * j))",
+%          the footnote "A note."
+% preload: ar5iv.sty
+% status:  RED (NASTYFIND) -> GREEN (AMSTEXW; guard perfect_kernel_batchamstexw::batchamstexw_format_line_loads_amstex)
+$$\align x &= \sum\Sb i\\ j\endSb a_{ij}\\ y &= \text{one} \endalign$$
+Text\plainfootnote{$^1$}{A note.} ends.
+\bye

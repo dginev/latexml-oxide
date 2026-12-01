@@ -20,8 +20,6 @@ LoadDefinitions!({
   // Oddly, different defn than amsopn
   DefMacro!("\\qopname{}{}{}", "\\mathop{#3}\\csname #2limits@\\endcsname");
 
-  DefMacro!("\\Sb", "\\lx@generalized@over{\\Sb}{meaning=substack}");
-  DefMacro!("\\Sp", "\\lx@generalized@over{\\Sp}{meaning=superstack}");
-  Let!("\\endSb", "\\relax");
-  Let!("\\endSp", "\\relax");
+  // amstex.sty:855-867 `\Sb … \endSb`, `\begin{Sb} … \end{Sb}` (1111.3091, q-alg9603025)
+  latexml_engine::amstex::define_multilimits(false)?;
 });

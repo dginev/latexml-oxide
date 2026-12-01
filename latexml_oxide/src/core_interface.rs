@@ -1310,6 +1310,11 @@ impl DigestionAPI for Core {
     if let Some(preamble) = preamble {
       self.load_preamble(preamble);
     }
+    // The format a first line `%&amstex` requests (`converter::requests_amstex_format`, OD #1194) is read before the
+    // document, in its scope, as amstex.ini's `\input amstex`: a `\TagsOnRight` before `\documentstyle` holds.
+    if state::lookup_bool("lx@format@amstex") {
+      input_content("literal:\\input amstex ", InputOptions::default())?;
+    }
 
     // Now for the Hacky part for BibTeX!!!
     // Perl `Core.pm` L160-162: drain the .bib mouth via the Pre::BibTeX

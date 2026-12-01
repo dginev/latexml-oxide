@@ -196,6 +196,8 @@ pub struct CompileRoute {
   pub pdf:       bool,
   /// What the figures the source includes say of its output mode (`figure_output_cue`).
   pub figures:   state::FigureOutputCue,
+  /// The first line requests the AMS-TeX format, `%&amstex` (`requests_amstex_format`).
+  pub amstex:    bool,
 }
 
 /// The [`CompileRoute`] of the main file `source` (a path, `.tex` resolved as the Mouth does, or `literal:` content).
@@ -303,7 +305,20 @@ fn compile_route(source: &str) -> CompileRoute {
     dvi,
     pdf,
     figures,
+    amstex: requests_amstex_format(&text),
   }
+}
+
+/// Whether the first line of `text` is a format request (web2c's `parse_first_line`, on for pdftex and etex in TeX
+/// Live's texmf.cnf) naming AMS-TeX's format, amstex.ini's `\input plain` then `\input amstex` (q-alg9501008:
+/// `%&amstex`, no `\input amstex`). pdftex reads the name after `%&` and any spaces or tabs up to the next space: `%& amstex`
+/// and `%&amstex -translate-file=cp227.tcx` load it; `%&AMSTeX`, `%&amstex,` and a tab after the name do not.
+fn requests_amstex_format(text: &str) -> bool {
+  let first_line = text.split(['\n', '\r']).next().unwrap_or_default();
+  first_line
+    .strip_prefix("%&")
+    .and_then(|request| request.trim_start_matches([' ', '\t']).split(' ').next())
+    == Some("amstex")
 }
 
 /// Whether the main file's code `code` opens `\begin{document}` inside the true branch of an `\ifpdf` (ifpdf.sty,
@@ -752,6 +767,20 @@ impl Converter {
     };
     preloads.extend(self.core.preload.iter().cloned());
     self.core.initialize_singletons(preloads)?;
+    // A first line `%&amstex` makes TeX start from the AMS-TeX format: the document reads as one beginning with
+    // `\input amstex` (`digest_setup`). Perl reads the line as a comment (OD #1194).
+    if self.compile_route.amstex {
+      Info!(
+        "format",
+        "amstex",
+        "The first line `%&amstex` requests the AMS-TeX format: inputting amstex"
+      );
+    }
+    state::assign_value(
+      "lx@format@amstex",
+      self.compile_route.amstex,
+      Some(state::Scope::Global),
+    );
     // Warm libkpathsea's per-format lazy-init tables before the first file
     // lookup, matching the CLI binaries (`latexml_oxide.rs` / `cortex_worker.rs`
     // spawn this at startup). The library entry — tests via the trip harness,
@@ -1533,6 +1562,37 @@ mod tests {
     );
   }
 
+  /// A first-line format request as pdftex (TL 2025, `parse_first_line = t`) reads it: each row checked with pdftex
+  /// on a file printing `\fmtname` (AmS-TeX or plain).
+  #[test]
+  fn amstex_format_request_is_read_as_pdftex_reads_it() {
+    for (first_line, amstex) in [
+      ("%&amstex\n", true),
+      ("%&amstex\r\n", true),
+      ("%&amstex\r", true),
+      ("%&amstex  \n", true),
+      ("%& amstex\n", true),
+      ("%&\tamstex\n", true),
+      ("%&amstex -translate-file=cp227.tcx\n", true),
+      ("%&AMSTeX\n", false),
+      ("%&amstex,\n", false),
+      ("%&amstex\ttab\n", false),
+      ("%&-translate-file=cp227.tcx amstex\n", false),
+      ("\u{feff}%&amstex\n", false),
+      ("x %&amstex\n", false),
+      ("% a comment\n%&amstex\n", false),
+      ("%&latex\n", false),
+    ] {
+      let text = format!("{first_line}\\bye\n");
+      assert_eq!(requests_amstex_format(&text), amstex, "{first_line:?}");
+      assert_eq!(
+        compile_route(&format!("literal:{text}")).amstex,
+        amstex,
+        "{first_line:?}"
+      );
+    }
+  }
+
   /// `compile_route`'s tex-vs-latex and DVI cues (62a, stopped full-arXiv run 329; reviewer probes): a LaTeX
   /// document must never read as plain, which drops the preload-time format (ar5iv's locked `\today`).
   #[test]
@@ -1542,24 +1602,28 @@ mod tests {
       dvi:       false,
       pdf:       false,
       figures:   state::FigureOutputCue::Undecided,
+      amstex:    false,
     };
     const LATEX_PDF: CompileRoute = CompileRoute {
       plain_tex: false,
       dvi:       false,
       pdf:       false,
       figures:   state::FigureOutputCue::Undecided,
+      amstex:    false,
     };
     const LATEX_DVI: CompileRoute = CompileRoute {
       plain_tex: false,
       dvi:       true,
       pdf:       false,
       figures:   state::FigureOutputCue::Undecided,
+      amstex:    false,
     };
     const LATEX_PDF_OPTION: CompileRoute = CompileRoute {
       plain_tex: false,
       dvi:       false,
       pdf:       true,
       figures:   state::FigureOutputCue::Undecided,
+      amstex:    false,
     };
     let route_of = |code: &str| compile_route(&format!("literal:{code}"));
     assert_eq!(route_of("Hello.\n\\bye\n"), PLAIN_TEX);
