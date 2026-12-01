@@ -3,7 +3,7 @@
 %  - in MATH mode the encoding defaulted to nothing instead of OT1, so
 %    `$\char65$` produced NOTHING where Perl produces `A`;
 %  - the code was cast `as u8`, so an out-of-range `\char300` WRAPPED onto
-%    slot 44 and printed `,` instead of producing nothing.
+%    slot 44 and printed `,`; it prints U+012C, with a Warning (D-42).
 % Markers are prose so a failure shows which case broke.
 \documentclass{article}
 \begin{document}

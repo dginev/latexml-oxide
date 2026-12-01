@@ -75,28 +75,20 @@ LoadDefinitions!({
   DefPrimitive!("\\char Number", sub[(number)] {
     enter_horizontal();
     let number_tks = number.revert().unwrap_or_default().unlist();
-    // `u8::try_from`, not `as u8`: Perl guards `$code < 0` and then indexes
-    // `$$map[$code]`, so an out-of-range code yields no glyph. A truncating
-    // cast instead WRAPPED it onto a valid slot — `\char300` came out as `,`
-    // (300 & 0xFF = 44) rather than as nothing.
+    // A code above 255 is its code point under every persona, with a Warning under pdfTeX's (D-42,
+    // `font::decode_char_code`; witnesses 2607.25581's nuqta, 2609.12972's academicons ORCID icon; 2307.15241 ships
+    // academicons.sty unused).
+    // Never a truncating cast: `\char300` once came out as `,` (300 & 0xFF = 44).
     //
     // The encoding stays `None` on purpose. Passing it explicitly would
     // suppress the family-specific map: both Perl and `font::decode` consult
     // `<enc>_<family>_fontmap` only on the branch that looked the font up
     // itself (Perl assigns `$font` solely inside `if (!$encoding)`), so an
     // explicit encoding costs `\ttfamily\char11` its `OT1_typewriter` ↑.
-    // Under the `luatex`/`xetex` profiles the engine is Unicode: `\char"0329` is the
-    // code point itself (tuenc.def:108 `\add@unicode@accent` appends the
-    // combining mark that way; tipauni). pdfTeX-model stays 8-bit.
+    // Under the `luatex`/`xetex` profiles `\char"0329` is the code point itself (tuenc.def:108
+    // `\add@unicode@accent` appends the combining mark that way; tipauni).
     let value = number.value_of();
-    let decoded = if value > 255 && unicode_engine_profile() {
-      char::from_u32(value as u32).map(pin_char).unwrap_or_else(|| pin!(""))
-    } else {
-      u8::try_from(value)
-        .ok()
-        .and_then(|code| font::decode_str(code, None, false))
-        .unwrap_or_else(|| pin!(""))
-    };
+    let decoded = font::decode_char_code(value, Some("\\char")).unwrap_or_else(|| pin!(""));
     // A raw `\font`'s slot is measured from its TFM (`Tbox::with_tfm_slot`).
     let slot = u32::try_from(value).unwrap_or(u32::MAX);
     Tbox::new(

@@ -734,7 +734,8 @@ impl Definition for Register {
           )
         } else {
           let value = self.value.clone().unwrap().value_of();
-          let glyph = self.chardef_glyph().unwrap_or_else(|| pin!(""));
+          let glyph =
+            font::decode_char_code(value, Some(&self.get_cs_name())).unwrap_or_else(|| pin!(""));
           // Perl CharDef.pm L61-62: a TEXT \chardef invoked IN math still
           // gets its unicode math properties, so the dump's `\&` (CD 38)
           // in `$\&\&$` carries role/meaning instead of injecting a bare
@@ -840,8 +841,7 @@ impl Register {
     if let Some(glyph) = self.mathglyph {
       return Some(arena::pin_char(glyph));
     }
-    let value = self.value.clone()?.value_of();
-    font::decode_str(value as u8, None, false)
+    font::decode_char_code(self.value.clone()?.value_of(), None)
   }
   /// The State key of this register's value for `args` (Perl Register.pm:52-56, the address
   /// followed by the arguments' text). A number argument (`\count255`) is written as its
