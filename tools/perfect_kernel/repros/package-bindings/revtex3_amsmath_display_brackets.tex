@@ -1,0 +1,14 @@
+% witness: arXiv hep-ph9902257, cond-mat0011495 (36 `\documentstyle[...,amsmath,...]{revtex}` papers of run 423)
+% oracle:  REVTeX 3 is not in TL 2025 (no pdflatex run); Perl pairs revtex3_support's `\[` with the kernel `\]`, 0 errors
+% engines: rust (APAYEAR0) = "Can't close environment equation*" per `\[ ... \]` (2 Errors); Perl 0
+% expect:  0 errors; three ltx:equation, each holding one display ltx:Math
+% status:  RED (APAYEAR0) -> GREEN (REG423A)
+\documentstyle[aps,amsmath]{revtex}
+\begin{document}
+Text
+\[ a=b \]
+middle $x$ and
+\[ c=d \]
+\begin{equation*} e=f \end{equation*}
+more text.
+\end{document}

@@ -1,0 +1,16 @@
+% witness: arXiv 2405.13505 (aa.bst label `{{^^K{S}}umak}`, a mangled `{\v{S}}umak`), 2407.20216 (U+0087);
+%          91 papers of run 423 carry such a character in a natbib label, 87 only in its full-author part
+% oracle:  pdflatex 0 errors ("See Smith et al. (2020)"): a \citet prints the short part only
+% engines: rust (APAYEAR0) = 1 Error "Unicode character ^^K (U+000B)" at the bibliography; Perl 0
+% expect:  0 errors, 1 Warning (the control character dropped); fullauthors tag "Smith, Sumak, & Jones"
+% status:  RED (APAYEAR0) -> GREEN (REG423A)
+\documentclass{article}
+\usepackage[utf8]{inputenc}
+\usepackage{natbib}
+\begin{document}
+See \citet{k}.
+\begin{thebibliography}{1}
+\bibitem[{{Smith} {et~al.}(2020){Smith}, {^^K{S}}umak, \& {Jones}}]{k}
+{Smith}, A., {et~al.} 2020, A paper.
+\end{thebibliography}
+\end{document}

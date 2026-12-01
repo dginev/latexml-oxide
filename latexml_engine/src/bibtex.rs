@@ -628,19 +628,31 @@ fn uses_field(handler: &Rc<dyn Definition>) -> bool {
 /// digests fields the `.bst` may never print — a `doi` holding U+0002 that TeX never reads (2606.13031). XML 1.0 cannot
 /// carry C0 either. A field read as TeX is untouched (OXIDIZED_DESIGN #1177).
 fn raw_field_data(key: &str, field: &str, value: &str) -> String {
-  let control = |c: char| c.is_control() && !matches!(c, '\t' | '\n' | '\r');
-  let Some(first) = value.chars().find(|&c| control(c)) else {
+  let Some(first) = value.chars().find(|&c| is_dropped_control(c)) else {
     return value.to_string();
   };
+  warn_dropped_control(
+    &s!("The {field} field of the bibliography entry {key}"),
+    first,
+  );
+  value.chars().filter(|&c| !is_dropped_control(c)).collect()
+}
+
+/// A control character bibliography data drops where TeX may never print it ([`raw_field_data`]; natbib's
+/// `\bibitem[...]` label): Unicode Cc but tab, LF and CR.
+pub fn is_dropped_control(c: char) -> bool { c.is_control() && !matches!(c, '\t' | '\n' | '\r') }
+
+/// The one Warning for bibliography data (`what`: "The doi field of the bibliography entry k") whose control
+/// characters were dropped, `first` the first of them.
+pub fn warn_dropped_control(what: &str, first: char) {
   Warn!(
     "unexpected",
     s!("U+{:04X}", u32::from(first)),
     s!(
-      "The {field} field of the bibliography entry {key} holds the control character U+{:04X}, dropped",
+      "{what} holds the control character U+{:04X}, dropped",
       u32::from(first)
     )
   );
-  value.chars().filter(|&c| !control(c)).collect()
 }
 
 /// An identifier field's value (`doi`, `isbn`, `issn`, `lccn`, `pii`, `crossref`: the `Semiverbatim` handlers) as

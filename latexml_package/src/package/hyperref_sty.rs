@@ -2355,6 +2355,7 @@ pub fn define_hypersetup() -> Result<()> {
     r#"\long\def\lx@pdfstringdef#1#2{\begingroup
 \escapechar`\\\edef\0{\string\0}\edef\1{\string\1}\edef\2{\string\2}\edef\3{\string\3}\edef\8{\string\8}\edef\9{\string\9}%
 \let\thanks\@gobble\let\footnote\@gobble\let\footnotemark\@empty\let\footnotetext\@gobble
+\lx@pdfstringdef@setters
 \let\label\@gobble\let\index\@gobble\let\glossary\@gobble\long\def\texorpdfstring##1##2{##2}%
 \edef\{{\expandafter\@gobble\string\{}\edef\}{\expandafter\@gobble\string\}}\edef\#{\expandafter\@gobble\string\#}%
 \edef\${\expandafter\@gobble\string\$}\edef\%{\expandafter\@gobble\string\%}\edef\&{\expandafter\@gobble\string\&}%
@@ -2400,6 +2401,20 @@ pub fn define_hypersetup() -> Result<()> {
 \def\HyPsd@ifnextchar#1{\pdfstringdefWarn#1\expandafter\@gobbletwo\@gobble}
 \def\HyPsd@protected@testopt#1{\pdfstringdefWarn#1\@gobbletwo}"#
   );
+  // `\author`/`\title` are gobbled, as :545-549 gobble the optional-argument setters of authblk.sty:114 and
+  // amsart.cls:457-459: the bindings' `\author[]{}` ran the frontmatter machinery inside the `\xdef`
+  // (`pdfauthor={\author}`: 2106.01149, 2407.09052; amsart `pdftitle={\title}`: 1904.11039). They are locked, so
+  // the group's `\let`s are made unlocked, as a document's are not.
+  RawTeX!(
+    r"\def\lx@pdfstringdef@author{\HyPsd@protected@testopt\author\relax{}}
+\def\lx@pdfstringdef@title{\HyPsd@protected@testopt\title\relax{}}"
+  );
+  DefPrimitive!("\\lx@pdfstringdef@setters", {
+    local_state_unlocked(true);
+    Let!("\\author", "\\lx@pdfstringdef@author");
+    Let!("\\title", "\\lx@pdfstringdef@title");
+    expire_state_unlocked();
+  });
   // Digest & store the options
   // Perl: DefPrimitive('\hypersetup RequiredKeyVals:Hyp', sub {
   //   hyperref_setoption($key, Digest($value)); });

@@ -1,0 +1,16 @@
+% witness: arXiv 2106.01149, 2407.09052 (authblk `pdfauthor={\author}`), 1904.11039 (amsart `pdftitle={\title}`)
+% oracle:  pdflatex 0 errors (hyperref.sty:545-549 gobble authblk's `\@protected@testopt` `\author`, a warning)
+% engines: rust (APAYEAR0) = 54 Errors (`\inst` undefined, Missing argument): the binding's `\author` ran in the \xdef
+% expect:  0 errors; one creator "Ann Smith" with the affiliation
+% status:  RED (APAYEAR0) -> GREEN (REG423A)
+\documentclass{article}
+\usepackage{authblk}
+\usepackage{hyperref}
+\author[1]{Ann Smith}
+\affil[1]{Univ X}
+\hypersetup{pdfauthor={\author}}
+\title{T}
+\begin{document}
+\maketitle
+Text.
+\end{document}

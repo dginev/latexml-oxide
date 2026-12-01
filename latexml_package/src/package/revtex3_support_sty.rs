@@ -238,6 +238,10 @@ LoadDefinitions!({
     },
     properties => { ref_step_id("equation") },
     capture_body => true);
+  // Its closer is the kernel's `\]` (latex_constructs.pool.ltxml:2078), which the `amsmath` option's `\]` →
+  // `\end{equation*}` (#929, OXIDIZED_DESIGN #1091) replaced: "Can't close environment equation*" per display
+  // (hep-ph9902257, cond-mat0011495).
+  DefMacro!("\\]", "\\lx@end@display@math");
 
   // RevTeX3 decimal-alignment macros for tabular columns.
   //   \setdec 0.000   sets the format (read up to space)
