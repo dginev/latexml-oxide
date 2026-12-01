@@ -1186,11 +1186,12 @@ Rules that keep this file honest and mergeable:
     `\citeA` that leaves `\BCA` as `\relax` runs the label definition and drops the year silently; 3
   - AMSTEXWAT — (AMSTEXW batch; row R: Fatal papers stay at any reach, the residual rule) the AmS-TeX `\W@` cluster (34
     run-423 papers, 33 Fatal): amsppt.sty internals that one author's pasted `label.def` calls (`\eat@`, `\true@`,
-    `\false@`, `\envir@stack`, …) are undefined, then `Fatal:Timeout:PushbackLimit` (math0606311 at its line 363; Perl
-    0.8.8 raises the same 3 errors and then loops there). Minimal: `\input amstex \documentstyle{amsppt} \document
-    \catcode`\@=11 \if\false@ T\else F\fi \enddocument` (amstex 0 errors, "F"; ours 1 Error, `\false@` undefined).
-    Gemini AMSTEXW.1: defining those utilities alone cures none of the 33 Fatals; the faithful cure raw-reads amstex.tex
-    and amsppt.sty (3,080 lines). Witnesses math0606311, 1007.3028, 0902.2281; 5
+    `\false@`, `\envir@stack`, …) are undefined, then `Fatal:Timeout:PushbackLimit` (math0606311 on main after #1107: 2
+    Errors and the Fatal at its line 363; Perl 0.8.8 errs on `\W@`, `\false@` and `\wrn@option` and then loops there).
+    Minimal: `\input amstex \documentstyle{amsppt} \document \catcode`\@=11 \if\false@ T\else F\fi \enddocument` (amstex
+    0 errors, "F"; ours 1 Error, `\false@` undefined). Gemini AMSTEXW.1: defining those utilities alone cures none of
+    the 33 Fatals; raw-reading amstex.tex and amsppt.sty (3,080 lines) is the remaining option, untested (a partial try
+    still ended Fatal). Witnesses math0606311, 1007.3028, 0902.2281; 5
   - RUN423SINGLES — (RUN423WORSE §2.8; row R: regressions, one paper each, base 0 errors, solo) classify and fix each:
     2402.04763 (an FP error: `\lx@alignment@multicolumn@end` in a float number, 12 Errors) and 2101.01603 (collcell's
     column `R` on a `\multicolumn{2}{l}` cell: "Expected a relational token" at `\lx@alignment@multicolumn@end`, 501
