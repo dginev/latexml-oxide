@@ -16817,9 +16817,9 @@ rows are only the runs between breaks, a panel's stated width is lost (subcaptio
 a matrix whose rows and columns mean something. Ours (79c), once `arrange_panels` set the rows and `collapse_float` ran
 (`annotate_panel_grid`, latex_constructs/mod.rs; the three float `after_close` tags, sect09.rs):
 
-- **On a float of two or more panels**: `panelrows` (the rows that hold a panel, as the HTML sets them: runs of
-  `ltx_figure_panel`s between breaks and captions), `panelcols` (the most columns a row takes) and the class
-  `ltx_panels_matrix` or `ltx_panels_gallery`. A float of one panel states none of it.
+- **On a float of two or more panels**: `panelcols` (the most columns a row takes; `panelrows`, the rows that hold a
+  panel, retired by #1190) and the class `ltx_panels_matrix` or `ltx_panels_gallery`. A float of one panel states none
+  of it (its line: #1190).
 - **On each panel**: `panelwidth`, the width the row rule set it at as a fraction of its row's line (3 decimals), only
   where that width is the real geometry's — the float's line is the class's real one with every stated width evaluated
   there (`install_panel_line`, `note_stated_widths`, OD #885), or the registers are the real geometry already
@@ -16831,7 +16831,8 @@ a matrix whose rows and columns mean something. Ours (79c), once `arrange_panels
   A graphic panel whose `\includegraphics` states only a `width=` takes that width, not its box's, where the two are
   within 1% and a point (`graphic_rounding`: a raster's box is 72/72.27 of it rounded up to a pixel, KNOWN_PERL_ERRORS
   #1142; 2208.08007 S0.F1.g1's `width=\linewidth` stated 0.997; review rev79c finding 4).
-- **The float's line and fill** (user ruling 2026-10-23), where every panel states its `panelwidth`: `panelline`, the
+- **The float's line and fill** (user ruling 2026-10-23; only where exact, with `panelcolumn` beside it, #1190), where
+  every panel states its `panelwidth`: `panelline`, the
   line its rows are set against as a fraction of the PDF's running-text column at the float (`PANEL_COLUMN`,
   `install_panel_line`: the class's real column in two columns, its text width in one — 1 for a `figure`, 2.073 for
   REVTeX's `figure*` (510pt of the 246pt column), 0.5 for a `{wrapfigure}{r}{0.5\textwidth}`; a float held in a `{minipage}` is set against the box's line as a
@@ -16858,8 +16859,8 @@ a matrix whose rows and columns mean something. Ours (79c), once `arrange_panels
   matrices in the 1,907-paper population; the larger dimension alone would keep the bars and sparklines; 2502.08151
   S7.T3's 491pt x 29pt image strips stay one) — or two or more rows that agree
   panel for panel (the most panels a row takes, two or more; each width within 0.01 of the line of the other row's),
-  every other row taking all those columns, each of its panels as wide as the columns it spans (`panelspan` when two or
-  more), and whose panels' own captions are none or exactly one whole row's (`matrix_spans`; main-session decision 3,
+  every other row taking all those columns, each of its panels as wide as the columns it spans (`panelspan`, retired by
+  #1190), and whose panels' own captions are none or exactly one whole row's (`matrix_spans`; main-session decision 3,
   2026-10-23, review rev79c finding 2, checked on the PDFs): captions on one whole row label its columns (2209.01559
   Figs 3, 5; 1404.0431 Fig 1; 2212.03198 Figs 7, 10, 13, 14; 1811.02385 S4.F3-F6); captions on every panel, on more
   than one row, or on some panels of a row make the panels a gallery's, independent, their order not their place
@@ -26303,3 +26304,39 @@ are true when present with any value, and `alt=""` marks an image as decorative.
 serializer writes a boolean one short (`<input disabled>`).
 **Guards** `30_script_bindings::insert_xml_keeps_empty_attributes_outside_the_ltx_namespace` (core XML and HTML; the
 ltx and computed rows still drop) and `insert_xml_at_a_text_point_keeps_the_chunk` (its `checked=""` now kept).
+
+### 1190. A sized float states its line exactly or not at all, the column in em beside it (FIGURE_MODEL.md batch 2 LINE)
+
+**Rule** (FIGURE_MODEL.md rules 2, 3, 7, 8, 14-16, 20, 27; §3.1, §3.2): the outermost float that is *sized* — it holds a
+graphic or a picture outside its captions, or it is a wrap float of a declared width (its `width="NN%"`, wrapfig,
+wrapstuff, floatflt, floatfig), whatever it holds — states its line as a fraction of the running-text column at the
+float (`panelline`), as a float of panels did (#887): now also for one sized thing (a graphic, a picture, a box of a
+stated width holding them, a `tabular` of panels) and for the wrap float. Beside it, where the class declares its
+page, `panelcolumn`: that column in em of the document font (22.95 for article's 229.5pt two-column column at 10pt,
+34.5 for its one-column 345pt). Both are written only where exact (`annotate_float_line`, latexml_engine
+`latex_constructs/mod.rs`):
+
+- **a declared page**: a class binding's `declare_panel_page`, or a standard class (article, report, book) as the
+  document's class in one column, whose `\textwidth` its binding sets from size1x.clo (`declare_standard_class_page`);
+- **a wholly relative chain** on any other page: the float is set at the column (its line is the column, a line of
+  1), every width its body states is a multiple of its line (`stated_widths_relative`: each is evaluated again with
+  the line registers doubled and must double; one it cannot evaluate is not), and every graphic states a `width`,
+  `height` or `totalheight` (`states_relative_sizes`). It states `panelline` without `panelcolumn` (rule 15). A
+  graphic of its natural size or a `scale`, a picture and a `tabular`'s cells are sizes of no line: such a float is not
+  relative.
+
+Otherwise nothing is written — a float of panels' own `panelline` and its sub-floats' are removed — and the document
+counts the float: one `Info:missing:panelline N sized float(s) state no exact line and keep today's sizing` line at
+its end (`report_inexact_panel_lines`, the `ltx:document` close). A float of text or tabulars alone, a sub-float that
+owns no row, a wrap float of `{0pt}` and a margin float (a `float` placement and no `%` width) state none and are not
+counted. The column's font is the document's (`panel_page_font`): a standard class's size option (10, 10.95, 12pt;
+its binding's `\normalsize` is always 10pt), else `NOMINAL_FONT_SIZE`, as the HTML's `em` is the body text's.
+`\textheight` joins the declared page (rule 16): `declare_panel_page_height` stores a class's height, and
+`evaluate_page_length` reads `\textheight` as it, `None` on a page that declares none; no class declares one yet and no
+markup reads it. **Retired** (R9, R10): `panelrows` (its re-entry guard for a lone inner float now reads `panelcols`)
+and `panelspan`, from the engine, the schema (`LaTeXML-common.rnc` `Panel.attributes`, `PanelGrid.attributes`, its
+`.rng` and the runtime `LaTeXML.model`, edited to match: 154 elements lose `panelspan`, the 3 floats lose `panelrows`
+and gain `panelcolumn`) and the XSLT (`--ltx-panel-rows`, `--ltx-panel-span`); `@panelcolumn` maps to
+`--ltx-panel-column` (LaTeXML-common.xsl), numeric values only. No CSS reads it yet (batch CSS).
+**Perl behavior**: no grid markup at all (#887).
+**Guards** `perfect_kernel_batchd4line::*` (repros `captions-floats/float_line_*`).

@@ -269,7 +269,7 @@ fn list_registers_set_the_line_width() {
       &[(
         "figure",
         "S0.F1",
-        "<figure class=\"ltx_panels_gallery\" inlist=\"lof\" panelcols=\"3\" panelfill=\"0.9\" panelline=\"1.165\" panelrows=\"1\" placement=\"h\" xml:id=\"S0.F1\">\
+        "<figure class=\"ltx_panels_gallery\" inlist=\"lof\" panelcols=\"3\" panelfill=\"0.9\" panelline=\"1.165\" placement=\"h\" xml:id=\"S0.F1\">\
            <tags><tag>Figure 1</tag><tag role=\"refnum\">1</tag><tag role=\"typerefnum\">Figure 1</tag></tags>\
            <figure align=\"center\" class=\"ltx_figure_panel\" inlist=\"lof\" panelwidth=\"0.3\" xml:id=\"S0.F1.sf1\">\
            <tags><tag><text fontsize=\"90%\" xml:id=\"S0.F1.sf1.1\">(a)</text></tag>\

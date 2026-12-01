@@ -87,7 +87,7 @@ fn parbox_sets_only_the_line_width() {
           "figure",
           "S0.F1",
           "<figure class=\"ltx_panels_gallery\" inlist=\"lof\" panelcols=\"2\" panelfill=\"0.96\" panelline=\"1\" \
-           panelrows=\"1\" xml:id=\"S0.F1\"><tags><tag>Fig. 1</tag><tag role=\"refnum\">1</tag>\
+           xml:id=\"S0.F1\"><tags><tag>Fig. 1</tag><tag role=\"refnum\">1</tag>\
            <tag role=\"typerefnum\">Fig. 1</tag></tags>\
            <block class=\"ltx_figure_panel ltx_parbox\" panelwidth=\"0.48\" vattach=\"middle\" width=\"165.6pt\" \
            xml:id=\"S0.F1.1\"><graphics graphic=\"a.png\" options=\"width=155.24895pt,keepaspectratio=true\" \
@@ -102,7 +102,7 @@ fn parbox_sets_only_the_line_width() {
           "figure",
           "S0.F2",
           "<figure class=\"ltx_panels_gallery\" inlist=\"lof\" panelcols=\"3\" panelfill=\"0.9\" panelline=\"2.048\" \
-           panelrows=\"1\" xml:id=\"S0.F2\"><tags><tag>Fig. 2</tag><tag role=\"refnum\">2</tag>\
+           xml:id=\"S0.F2\"><tags><tag>Fig. 2</tag><tag role=\"refnum\">2</tag>\
            <tag role=\"typerefnum\">Fig. 2</tag></tags>\
            <block class=\"ltx_figure_panel ltx_parbox\" panelwidth=\"0.3\" vattach=\"middle\" width=\"103.5pt\" \
            xml:id=\"S0.F2.1\"><graphics graphic=\"a.png\" options=\"width=103.50105pt,keepaspectratio=true\" \
@@ -125,7 +125,7 @@ fn parbox_sets_only_the_line_width() {
           "figure",
           "S0.F1",
           "<figure class=\"ltx_panels_gallery\" inlist=\"lof\" panelcols=\"2\" panelfill=\"0.77\" panelline=\"1\" \
-           panelrows=\"1\" xml:id=\"S0.F1\"><tags><tag>Figure 1</tag><tag role=\"refnum\">1</tag>\
+           xml:id=\"S0.F1\"><tags><tag>Figure 1</tag><tag role=\"refnum\">1</tag>\
            <tag role=\"typerefnum\">Figure 1</tag></tags>\
            <figure class=\"ltx_figure_panel ltx_parbox\" inlist=\"lof\" panelwidth=\"0.23\" vattach=\"bottom\" \
            width=\"79.3pt\" xml:id=\"S0.F1.sf1\"><tags><tag><text fontsize=\"90%\" xml:id=\"S0.F1.sf1.1\">(a)</text>\

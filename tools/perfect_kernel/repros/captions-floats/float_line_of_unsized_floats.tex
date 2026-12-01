@@ -1,0 +1,22 @@
+% witness: FIGURE_MODEL.md rule 8 (batch LINE): a float of a tabular alone, or of words alone, is not sized
+% oracle:  pdflatex 0 errors
+% engines: rust main 4934fd91618 = no `panelline`; Perl 0.8.8 = no grid markup
+% expect:  0 errors, 0 warnings; neither float states `panelline`; no Info line
+% status:  GREEN (no-regression row of the batch's rule 8 check)
+% preload: ar5iv.sty
+\documentclass[twocolumn]{article}
+\begin{document}
+\begin{figure}
+\centering
+\begin{tabular}{cc}
+a & b\\
+c & d
+\end{tabular}
+\caption{Only a tabular.}
+\end{figure}
+\begin{figure}
+Only words in this figure.
+\caption{Only text.}
+\end{figure}
+Text.
+\end{document}

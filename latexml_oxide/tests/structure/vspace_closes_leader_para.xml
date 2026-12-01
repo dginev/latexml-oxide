@@ -4,17 +4,17 @@
 <document xmlns="http://dlmf.nist.gov/LaTeXML">
   <resource src="LaTeXML.css" type="text/css"/>
   <resource src="ltx-article.css" type="text/css"/>
-  <figure class="ltx_panels_gallery" panelcols="1" panelrows="2" xml:id="fig1">
+  <figure class="ltx_panels_gallery" panelcols="1" xml:id="fig1">
     <p class="ltx_figure_panel">Lead<rule class="ltx_leader" height="1px" width="100%"/></p>
     <break class="ltx_break"/>
     <p class="ltx_figure_panel">Second</p>
   </figure>
-  <figure class="ltx_panels_gallery" panelcols="1" panelrows="2" xml:id="fig2">
+  <figure class="ltx_panels_gallery" panelcols="1" xml:id="fig2">
     <p class="ltx_figure_panel">Lead<rule class="ltx_leader" height="1px" width="100%"/></p>
     <break class="ltx_break"/>
     <p class="ltx_figure_panel">Third</p>
   </figure>
-  <figure class="ltx_panels_gallery" panelcols="2" panelfill="0.96" panelline="1" panelrows="2" xml:id="fig3">
+  <figure class="ltx_panels_gallery" panelcols="2" panelcolumn="34.5" panelfill="0.96" panelline="1" xml:id="fig3">
     <figure class="ltx_figure_panel ltx_minipage" inlist="lof" panelwidth="0.48" vattach="middle" width="165.6pt" xml:id="S0.F1">
       <tags>
         <tag>Figure 1</tag>
@@ -55,7 +55,7 @@
       <caption><tag close=": ">Figure 4</tag>D</caption>
     </figure>
   </figure>
-  <figure class="ltx_panels_gallery" panelcols="2" panelfill="0.96" panelline="1" panelrows="2" xml:id="fig4">
+  <figure class="ltx_panels_gallery" panelcols="2" panelcolumn="34.5" panelfill="0.96" panelline="1" xml:id="fig4">
     <figure class="ltx_figure_panel ltx_minipage" inlist="lof" panelwidth="0.48" vattach="middle" width="165.6pt" xml:id="S0.F5">
       <tags>
         <tag>Figure 5</tag>

@@ -58,11 +58,11 @@ fn rule_panel(width: &str, panelwidth: &str) -> String {
   )
 }
 
-/// A float's opening tag of a gallery: its rows, columns, line and fill.
-fn gallery(id: &str, rows: u32, cols: u32, line: &str, fill: &str) -> String {
+/// A float's opening tag of a gallery: its columns, line, column in em (OD #1190) and fill.
+fn gallery(id: &str, cols: u32, line: &str, column: &str, fill: &str) -> String {
   format!(
-    "<figure class=\"ltx_panels_gallery\" inlist=\"lof\" panelcols=\"{cols}\" panelfill=\"{fill}\" \
-     panelline=\"{line}\" panelrows=\"{rows}\" xml:id=\"{id}\">"
+    "<figure class=\"ltx_panels_gallery\" inlist=\"lof\" panelcols=\"{cols}\" panelcolumn=\"{column}\" \
+     panelfill=\"{fill}\" panelline=\"{line}\" xml:id=\"{id}\">"
   )
 }
 
@@ -165,7 +165,7 @@ fn a_twocolumn_article_sets_its_rows_against_its_page() {
     &["xml:id=\"S0.F1\""],
     &format!(
       "{}{}{}<break class=\"ltx_break\"/>{}{}</figure>",
-      gallery("S0.F1", 2, 1, "1", "0.523"),
+      gallery("S0.F1", 1, "1", "COL", "0.523"),
       figure_tags(1),
       rule_panel("120.0pt", "0.523"),
       rule_panel("120.0pt", "0.523"),
@@ -178,7 +178,7 @@ fn a_twocolumn_article_sets_its_rows_against_its_page() {
     &["xml:id=\"S0.F2\""],
     &format!(
       "{}{}{}{}{}</figure>",
-      gallery("S0.F2", 1, 2, "2.044", "0.852"),
+      gallery("S0.F2", 2, "2.044", "COL", "0.852"),
       figure_tags(2),
       rule_panel("200.0pt", "0.426"),
       rule_panel("200.0pt", "0.426"),
@@ -202,7 +202,7 @@ fn onecolumn_sets_the_declared_page_in_one_column() {
     &["xml:id=\"S0.F1\""],
     &format!(
       "{}{}{}<break class=\"ltx_break\"/>{}{}</figure>",
-      gallery("S0.F1", 2, 1, "1", "0.523"),
+      gallery("S0.F1", 1, "1", "COL", "0.523"),
       figure_tags(1),
       rule_panel("120.0pt", "0.523"),
       rule_panel("120.0pt", "0.523"),
@@ -215,7 +215,7 @@ fn onecolumn_sets_the_declared_page_in_one_column() {
     &["xml:id=\"S0.F2\""],
     &format!(
       "{}{}{}{}{}</figure>",
-      gallery("S0.F2", 1, 2, "1", "0.512"),
+      gallery("S0.F2", 2, "1", "COL", "0.512"),
       figure_tags(2),
       rule_panel("120.0pt", "0.256"),
       rule_panel("120.0pt", "0.256"),
@@ -237,7 +237,7 @@ fn a_style_sets_its_own_column_separation() {
     &["xml:id=\"S0.F1\""],
     &format!(
       "{}{}{}<break class=\"ltx_break\"/>{}{}</figure>",
-      gallery("S0.F1", 2, 1, "1", "0.493"),
+      gallery("S0.F1", 1, "1", "COL", "0.493"),
       figure_tags(1),
       rule_panel("117.0pt", "0.493"),
       rule_panel("117.0pt", "0.493"),
@@ -263,7 +263,7 @@ fn a_float_in_a_minipage_is_a_fraction_of_the_page_outside_it() {
     &["xml:id=\"S0.F1\""],
     &format!(
       "<figure class=\"ltx_minipage ltx_panels_gallery\" inlist=\"lof\" panelcols=\"2\" panelfill=\"0.9\" \
-       panelline=\"0.5\" panelrows=\"1\" placement=\"H\" vattach=\"middle\" width=\"172.5pt\" \
+       panelline=\"0.5\" placement=\"H\" vattach=\"middle\" width=\"172.5pt\" \
        xml:id=\"S0.F1\">{}{panel}{panel}{}</figure>",
       figure_tags(1),
       figure_captions(1, "Two panels in a half-width minipage.")
@@ -291,7 +291,7 @@ fn a_subfig_body_states_its_glue() {
     &["xml:id=\"S0.F1\""],
     &format!(
       "{}{}{}{}{}{}</figure>",
-      gallery("S0.F1", 1, 3, "1", "0.975"),
+      gallery("S0.F1", 3, "1", "COL", "0.975"),
       figure_tags(1),
       sub(1, 'a'),
       sub(2, 'b'),
@@ -338,7 +338,7 @@ fn an_aastex_plot_is_set_at_the_line() {
      \\caption{Two plots.}\n\\end{figure}\n\\end{document}\n",
   );
   assert!(
-    xml.contains(&gallery("S0.F1", 2, 1, "1", "1")),
+    xml.contains(&gallery("S0.F1", 1, "1", "COL", "1")),
     "two rows of one column: {xml}"
   );
   for (n, name) in [(1, "a.png"), (2, "b.png")] {

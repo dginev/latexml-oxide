@@ -1,0 +1,20 @@
+% witness: FIGURE_MODEL.md rule 15 (batch LINE): on a page no class declares (amsart) a wholly relative chain (a
+%          0.5\linewidth graphic in a 0.8\linewidth minipage of a column figure) states its line without a column
+% oracle:  pdflatex 0 errors
+% engines: rust main 4934fd91618 = no `panelline`; Perl 0.8.8 = no grid markup
+% expect:  0 errors, 0 warnings; `panelline` 1, no `panelcolumn`, no Info line
+% status:  RED (main) -> GREEN (D4LINE, OXIDIZED_DESIGN_DIVERGENCES #1190)
+% preload: ar5iv.sty
+\documentclass{amsart}
+\usepackage{graphicx}
+\begin{document}
+\begin{figure}
+\centering
+\begin{minipage}{0.8\linewidth}
+\centering
+\includegraphics[width=0.5\linewidth]{example-image-a}
+\end{minipage}
+\caption{A wholly relative chain on an undeclared page.}
+\end{figure}
+Text.
+\end{document}

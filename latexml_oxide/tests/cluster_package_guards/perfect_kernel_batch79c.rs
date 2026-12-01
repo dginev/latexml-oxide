@@ -85,7 +85,7 @@ fn a_gallery_states_its_rows_columns_and_panel_widths() {
     &["xml:id=\"S0.F1\""],
     &format!(
       "<figure class=\"ltx_panels_gallery\" inlist=\"lof\" panelcols=\"2\" panelfill=\"0.9\" panelline=\"1\" \
-       panelrows=\"2\" xml:id=\"S0.F1\">{}{}{}<break class=\"ltx_break\"/>{}{}{}</figure>",
+       xml:id=\"S0.F1\">{}{}{}<break class=\"ltx_break\"/>{}{}{}</figure>",
       figure_tags(1),
       panel(1, 'a', "A"),
       panel(2, 'b', "B"),
@@ -111,7 +111,7 @@ fn equal_rows_of_equal_panels_are_a_matrix() {
     &["xml:id=\"S0.F2\""],
     &format!(
       "<figure class=\"ltx_panels_matrix\" inlist=\"lof\" panelcols=\"3\" panelfill=\"0.9\" panelline=\"1\" \
-       panelrows=\"3\" xml:id=\"S0.F2\">{}{row}{CENTRED_BREAK}{row}{CENTRED_BREAK}{row}{}</figure>",
+       xml:id=\"S0.F2\">{}{row}{CENTRED_BREAK}{row}{CENTRED_BREAK}{row}{}</figure>",
       figure_tags(2),
       figure_captions(
         2,
@@ -133,7 +133,7 @@ fn ragged_rows_are_a_gallery() {
     &["xml:id=\"S0.F3\""],
     &format!(
       "<figure class=\"ltx_panels_gallery\" inlist=\"lof\" panelcols=\"3\" panelfill=\"0.9\" panelline=\"1\" \
-       panelrows=\"2\" xml:id=\"S0.F3\">{}{}{CENTRED_BREAK}{}{}</figure>",
+       xml:id=\"S0.F3\">{}{}{CENTRED_BREAK}{}{}</figure>",
       figure_tags(3),
       rule_panel("103.5pt", " panelwidth=\"0.3\"").repeat(3),
       rule_panel("155.3pt", " panelwidth=\"0.45\"").repeat(2),
@@ -155,9 +155,9 @@ fn a_matrix_panel_spans_whole_columns() {
     &["xml:id=\"S0.F4\""],
     &format!(
       "<figure class=\"ltx_panels_matrix\" inlist=\"lof\" panelcols=\"3\" panelfill=\"0.9\" panelline=\"1\" \
-       panelrows=\"3\" xml:id=\"S0.F4\">{}{row}{CENTRED_BREAK}{row}{CENTRED_BREAK}{}{}{}</figure>",
+       xml:id=\"S0.F4\">{}{row}{CENTRED_BREAK}{row}{CENTRED_BREAK}{}{}{}</figure>",
       figure_tags(4),
-      rule_panel("207.0pt", " panelspan=\"2\" panelwidth=\"0.6\""),
+      rule_panel("207.0pt", " panelwidth=\"0.6\""),
       rule_panel("103.5pt", " panelwidth=\"0.3\""),
       figure_captions(4, "A matrix whose last row holds a panel two columns wide.")
     ),
@@ -182,7 +182,7 @@ fn a_tabular_of_panels_is_a_matrix_and_one_panel_no_grid() {
     "figure",
     &["xml:id=\"S0.F5\""],
     &format!(
-      "<figure class=\"ltx_panels_matrix\" inlist=\"lof\" panelcols=\"2\" panelrows=\"3\" xml:id=\"S0.F5\">{}<tabular \
+      "<figure class=\"ltx_panels_matrix\" inlist=\"lof\" panelcols=\"2\" xml:id=\"S0.F5\">{}<tabular \
        class=\"ltx_centering ltx_guessed_headers\" vattach=\"middle\" xml:id=\"S0.F5.1\"><tbody><tr \
        xml:id=\"S0.F5.1.1\"><td xml:id=\"S0.F5.1.1.1\"/><td align=\"center\" thead=\"column\" \
        xml:id=\"S0.F5.1.1.2\"><text font=\"bold\" xml:id=\"S0.F5.1.1.2.1\">after</text></td></tr><tr \
@@ -222,7 +222,7 @@ fn an_unevaluable_width_states_no_panel_width() {
     "figure",
     &["xml:id=\"S0.F1\""],
     &format!(
-      "<figure class=\"ltx_panels_gallery\" inlist=\"lof\" panelcols=\"2\" panelrows=\"1\" \
+      "<figure class=\"ltx_panels_gallery\" inlist=\"lof\" panelcols=\"2\" \
        xml:id=\"S0.F1\">{}{}<toccaption class=\"ltx_centering\"><tag close=\" \">1</tag>Two panels whose width is a \
        register the document assigned without <text font=\"typewriter\" \
        xml:id=\"S0.F1.1\">\\setlength</text>.</toccaption><caption class=\"ltx_centering\"><tag close=\": \">Figure \
@@ -238,7 +238,7 @@ fn an_unevaluable_width_states_no_panel_width() {
     &["xml:id=\"S0.F2\""],
     &format!(
       "<figure class=\"ltx_panels_gallery\" inlist=\"lof\" panelcols=\"2\" panelfill=\"0.9\" panelline=\"1\" \
-       panelrows=\"1\" xml:id=\"S0.F2\">{}{}{}</figure>",
+       xml:id=\"S0.F2\">{}{}{}</figure>",
       figure_tags(2),
       rule_panel("155.3pt", " panelwidth=\"0.45\"").repeat(2),
       figure_captions(2, "The same two panels, their width stated.")
@@ -271,7 +271,7 @@ fn a_label_makes_no_box() {
     &["xml:id=\"S0.F1\""],
     &format!(
       "<figure class=\"ltx_panels_gallery\" inlist=\"lof\" labels=\"LABEL:fig:mutualK1\" panelcols=\"2\" \
-       panelfill=\"0.976\" panelline=\"1\" panelrows=\"2\" xml:id=\"S0.F1\"><tags><tag>Figure 1</tag><tag role=\"autoref\">Figure\u{a0}1<text \
+       panelfill=\"0.976\" panelline=\"1\" xml:id=\"S0.F1\"><tags><tag>Figure 1</tag><tag role=\"autoref\">Figure\u{a0}1<text \
        xml:id=\"S0.F1.1\"/></tag><tag role=\"refnum\">1</tag><tag role=\"typerefnum\">Figure \
        1</tag></tags>{}{}<break class=\"ltx_break\"/>{}{}<toccaption><tag close=\" \">1</tag>{text}</toccaption><caption><tag \
        close=\": \">Figure 1</tag>{text}</caption></figure>",
@@ -395,7 +395,7 @@ fn a_data_table_is_no_matrix_and_a_tabular_of_panels_is() {
     "figure",
     &["xml:id=\"S0.F1\""],
     &format!(
-      "<figure class=\"ltx_panels_matrix\" inlist=\"lof\" panelcols=\"2\" panelrows=\"2\" xml:id=\"S0.F1\">{}<tabular \
+      "<figure class=\"ltx_panels_matrix\" inlist=\"lof\" panelcols=\"2\" xml:id=\"S0.F1\">{}<tabular \
        class=\"ltx_centering\" vattach=\"middle\" xml:id=\"S0.F1.1\"><tbody><tr xml:id=\"S0.F1.1.1\">{}{}</tr><tr \
        xml:id=\"S0.F1.1.2\">{}{}</tr></tbody></tabular>{}</figure>",
       figure_tags(1),
@@ -430,7 +430,7 @@ fn captions_on_one_whole_row_label_a_matrixs_columns() {
     &["xml:id=\"S0.F2\""],
     &format!(
       "<figure class=\"ltx_panels_matrix\" inlist=\"lof\" panelcols=\"3\" panelfill=\"0.9\" panelline=\"1\" \
-       panelrows=\"2\" xml:id=\"S0.F2\">{}{}{}{}{CENTRED_BREAK}{}{}{}{}</figure>",
+       xml:id=\"S0.F2\">{}{}{}{}{CENTRED_BREAK}{}{}{}{}</figure>",
       figure_tags(2),
       top(1),
       top(2),
@@ -461,7 +461,7 @@ fn captions_on_part_of_a_row_make_a_gallery() {
     &["xml:id=\"S0.F3\""],
     &format!(
       "<figure class=\"ltx_panels_gallery\" inlist=\"lof\" panelcols=\"2\" panelfill=\"0.9\" panelline=\"1\" \
-       panelrows=\"2\" xml:id=\"S0.F3\">{}{}{}{CENTRED_BREAK}{}{}{}</figure>",
+       xml:id=\"S0.F3\">{}{}{}{CENTRED_BREAK}{}{}{}</figure>",
       figure_tags(3),
       sub_figure_panel(3, 1, 'a', width, "0.45", "A"),
       sub_figure_panel(3, 2, 'b', width, "0.45", "B"),
@@ -496,7 +496,7 @@ fn a_float_states_its_line_of_the_column_and_its_fill() {
       &[&format!("xml:id=\"S0.F{n}\"")],
       &format!(
         "<figure class=\"ltx_panels_gallery\" inlist=\"lof\" panelcols=\"2\" panelfill=\"0.9\" panelline=\"{line}\" \
-         panelrows=\"1\" xml:id=\"S0.F{n}\"><tags><tag>Figure {n}</tag><tag role=\"autoref\">Figure\u{a0}{n}<text \
+         xml:id=\"S0.F{n}\"><tags><tag>Figure {n}</tag><tag role=\"autoref\">Figure\u{a0}{n}<text \
          xml:id=\"S0.F{n}.1\"/></tag><tag role=\"refnum\">{n}</tag><tag role=\"typerefnum\">Figure \
          {n}</tag></tags>{}{}</figure>",
         rule_panel("155.3pt", " panelwidth=\"0.45\"").repeat(2),
@@ -523,7 +523,7 @@ fn a_wrapfigure_line_is_under_one_column() {
     &["xml:id=\"S0.F7\""],
     &format!(
       "<figure class=\"ltx_panels_gallery\" float=\"right\" inlist=\"lof\" panelcols=\"2\" panelfill=\"0.9\" \
-       panelline=\"0.5\" panelrows=\"1\" width=\"50%\" xml:id=\"S0.F7\">{}{}{}</figure>",
+       panelline=\"0.5\" width=\"50%\" xml:id=\"S0.F7\">{}{}{}</figure>",
       figure_tags(7),
       rule_panel("77.6pt", " panelwidth=\"0.45\"").repeat(2),
       figure_captions(7, text)
@@ -559,7 +559,7 @@ fn a_collapsed_inner_beside_empty_content_leaves_no_widths() {
       "figure",
       &[&format!("xml:id=\"S0.F{n}\"")],
       &format!(
-        "<figure align=\"center\" class=\"ltx_panels_gallery\" inlist=\"lof\" panelcols=\"2\" panelrows=\"1\" \
+        "<figure align=\"center\" class=\"ltx_panels_gallery\" inlist=\"lof\" panelcols=\"2\" \
          xml:id=\"S0.F{n}\">{}{rule}{rule}<break class=\"ltx_break\"/><p align=\"center\" \
          xml:id=\"S0.F{n}.1\">{empty}</p>{}</figure>",
         figure_tags(n),

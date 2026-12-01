@@ -1,7 +1,7 @@
 # The figure model: floats, panels and their sizes, from the printed page to a responsive page
 
-Status: design ruled 2026-11-30 (D-39 v2, D-40, D-44, D-45, D-46, D-47); nothing of it is implemented yet. Section 7
-is the worklist. Evidence: a 40-figure validation corpus (kept outside the repository) and 15 synthetic stress cases,
+Status: design ruled 2026-11-30 (D-39 v2, D-40, D-44, D-45, D-46, D-47); batch 2 LINE is implemented
+(OXIDIZED_DESIGN_DIVERGENCES #1190), the rest not yet. Section 7 is the worklist. Evidence: a 40-figure validation corpus (kept outside the repository) and 15 synthetic stress cases,
 rendered in a pinned Chrome 158 at 375 / 800 / 1400 px under ar5iv.css and LaTeXML.css, measured against the PDF.
 Labels: **V** verified (read in source or measured), **I** inferred, **A** assumed (with its check).
 M = `latexml_engine/src/latex_constructs/mod.rs`.

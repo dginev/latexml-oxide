@@ -324,7 +324,7 @@ fn a_standalone_panel_row_starts_the_next_row_empty() {
   let line = r#"<p align="center" class="ltx_figure_panel"><text align="center" fontsize="90%" width="169.1pt">Left</text><text fontsize="90%">  <text align="center" width="169.1pt">Right</text></text></p>"#;
   let brk = r#"<break class="ltx_break"/>"#;
   let expected = format!(
-    r#"<figure class="ltx_panels_gallery" inlist="lof" panelcols="4" panelrows="4" xml:id="S0.F1"><tags><tag>Figure 1</tag><tag role="refnum">1</tag><tag role="typerefnum">Figure 1</tag></tags>{}{brk}{line}{brk}{}{brk}{line}<toccaption class="ltx_centering"><tag close=" ">1</tag>C</toccaption><caption class="ltx_centering"><tag close=": ">Figure 1</tag>C</caption></figure>"#,
+    r#"<figure class="ltx_panels_gallery" inlist="lof" panelcols="4" xml:id="S0.F1"><tags><tag>Figure 1</tag><tag role="refnum">1</tag><tag role="typerefnum">Figure 1</tag></tags>{}{brk}{line}{brk}{}{brk}{line}<toccaption class="ltx_centering"><tag close=" ">1</tag>C</toccaption><caption class="ltx_centering"><tag close=": ">Figure 1</tag>C</caption></figure>"#,
     (1..=4).map(panel).collect::<String>(),
     (5..=8).map(panel).collect::<String>(),
   );
@@ -381,7 +381,7 @@ fn a_panel_merged_into_a_block_keeps_its_place() {
       ("", "")
     } else {
       (
-        r#" class="ltx_panels_gallery" panelcols="1" panelrows="2""#,
+        r#" class="ltx_panels_gallery" panelcols="1""#,
         r#" class="ltx_figure_panel" panelwidth="0.514""#,
       )
     };

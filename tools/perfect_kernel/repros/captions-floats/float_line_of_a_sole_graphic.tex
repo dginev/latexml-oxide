@@ -1,0 +1,18 @@
+% witness: FIGURE_MODEL.md rules 2, 3, 7, 14 (batch LINE): a sized float of one sized thing states its line on a
+%          declared page, the column in em beside it; an undeclared page states it only for a wholly relative chain
+% oracle:  pdflatex 0 errors (`\typeout`: F1's `\linewidth` = `\columnwidth` 229.5pt of the 469pt text, letter paper)
+% engines: rust main 4934fd91618 = no `panelline` on a float of one panel; Perl 0.8.8 = no grid markup
+% expect:  0 errors, 0 warnings; F1 `panelline` 1, `panelcolumn` 22.95 (229.5pt of the 10pt font)
+% status:  RED (main) -> GREEN (D4LINE, OXIDIZED_DESIGN_DIVERGENCES #1190)
+% preload: ar5iv.sty
+\documentclass[twocolumn]{article}
+\usepackage{graphicx}
+\begin{document}
+\begin{figure}
+\centering
+\includegraphics[width=0.5\linewidth]{example-image-a}
+\typeout{LINE=\the\linewidth\space COL=\the\columnwidth\space TEXT=\the\textwidth}
+\caption{A sole graphic.}
+\end{figure}
+Text.
+\end{document}

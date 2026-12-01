@@ -95,7 +95,7 @@ fn par_breaks_a_panel_row() {
     "figure",
     &["xml:id=\"S0.F1\""],
     &format!(
-      "<figure class=\"ltx_panels_gallery\" inlist=\"lof\" panelcols=\"1\" panelfill=\"0.94\" panelline=\"1\" panelrows=\"2\" xml:id=\"S0.F1\">{}{}<break class=\"ltx_break\"/>{}{}</figure>",
+      "<figure class=\"ltx_panels_gallery\" inlist=\"lof\" panelcols=\"1\" panelfill=\"0.94\" panelline=\"1\" xml:id=\"S0.F1\">{}{}<break class=\"ltx_break\"/>{}{}</figure>",
       figure_tags(1),
       row(1, "a"),
       row(2, "b"),
@@ -118,7 +118,7 @@ fn glue_between_panels_counts_towards_their_row() {
     "figure",
     &["xml:id=\"S0.F1\""],
     &format!(
-      "<figure class=\"ltx_panels_gallery\" inlist=\"lof\" panelcols=\"1\" panelfill=\"0.45\" panelline=\"1\" panelrows=\"2\" xml:id=\"S0.F1\">{}{}<break class=\"ltx_break\"/>{}{}</figure>",
+      "<figure class=\"ltx_panels_gallery\" inlist=\"lof\" panelcols=\"1\" panelfill=\"0.45\" panelline=\"1\" xml:id=\"S0.F1\">{}{}<break class=\"ltx_break\"/>{}{}</figure>",
       figure_tags(1),
       rule_panel("155.3pt", "0.45"),
       rule_panel("155.3pt", "0.45"),
@@ -130,7 +130,7 @@ fn glue_between_panels_counts_towards_their_row() {
     "figure",
     &["xml:id=\"S0.F3\""],
     &format!(
-      "<figure class=\"ltx_panels_gallery\" inlist=\"lof\" panelcols=\"3\" panelfill=\"0.9\" panelline=\"1\" panelrows=\"1\" xml:id=\"S0.F3\">{}{}{}{}{}</figure>",
+      "<figure class=\"ltx_panels_gallery\" inlist=\"lof\" panelcols=\"3\" panelfill=\"0.9\" panelline=\"1\" xml:id=\"S0.F3\">{}{}{}{}{}</figure>",
       figure_tags(3),
       rule_panel("103.5pt", "0.3"),
       rule_panel("103.5pt", "0.3"),
@@ -161,7 +161,7 @@ fn two_column_floats_set_rows_against_the_column() {
     "figure",
     &["xml:id=\"S0.F1\""],
     &format!(
-      "<figure class=\"ltx_panels_gallery\" inlist=\"lof\" panelcols=\"2\" panelfill=\"0.724\" panelline=\"2.044\" panelrows=\"1\" xml:id=\"S0.F1\">{}{}{}{}</figure>",
+      "<figure class=\"ltx_panels_gallery\" inlist=\"lof\" panelcols=\"2\" panelfill=\"0.724\" panelline=\"2.044\" xml:id=\"S0.F1\">{}{}{}{}</figure>",
       figure_tags(1),
       rule_panel("255.3pt", "0.362"),
       rule_panel("255.3pt", "0.362"),
@@ -179,7 +179,7 @@ fn two_column_floats_set_rows_against_the_column() {
     "figure",
     &["xml:id=\"S0.F2\""],
     &format!(
-      "<figure class=\"ltx_panels_gallery\" inlist=\"lof\" panelcols=\"1\" panelfill=\"0.92\" panelline=\"1\" panelrows=\"2\" xml:id=\"S0.F2\">{}{}<break class=\"ltx_break\"/>{}{}</figure>",
+      "<figure class=\"ltx_panels_gallery\" inlist=\"lof\" panelcols=\"1\" panelfill=\"0.92\" panelline=\"1\" xml:id=\"S0.F2\">{}{}<break class=\"ltx_break\"/>{}{}</figure>",
       figure_tags(2),
       rule_panel("155.3pt", "0.92"),
       rule_panel("155.3pt", "0.92"),
@@ -213,7 +213,7 @@ fn a_center_and_its_breaks_end_a_panel_row() {
     "figure",
     &["xml:id=\"S0.F2\""],
     &format!(
-      "<figure class=\"ltx_panels_gallery\" inlist=\"lof\" panelcols=\"2\" panelfill=\"0.6\" panelline=\"1\" panelrows=\"2\" xml:id=\"S0.F2\">{}{}{}<break class=\"ltx_break\"/>{}{}</figure>",
+      "<figure class=\"ltx_panels_gallery\" inlist=\"lof\" panelcols=\"2\" panelfill=\"0.6\" panelline=\"1\" xml:id=\"S0.F2\">{}{}{}<break class=\"ltx_break\"/>{}{}</figure>",
       figure_tags(2),
       centred("103.5pt"),
       centred("103.5pt"),
@@ -226,7 +226,7 @@ fn a_center_and_its_breaks_end_a_panel_row() {
     "figure",
     &["xml:id=\"S0.F3\""],
     &format!(
-      "<figure class=\"ltx_panels_gallery\" inlist=\"lof\" panelcols=\"2\" panelfill=\"0.6\" panelline=\"1\" panelrows=\"2\" xml:id=\"S0.F3\">{}{}<break class=\"ltx_break\"/>{}{}{}</figure>",
+      "<figure class=\"ltx_panels_gallery\" inlist=\"lof\" panelcols=\"2\" panelfill=\"0.6\" panelline=\"1\" xml:id=\"S0.F3\">{}{}<break class=\"ltx_break\"/>{}{}{}</figure>",
       figure_tags(3),
       centred("103.5pt"),
       centred("103.5pt"),
@@ -260,7 +260,7 @@ fn vskip_ends_a_panel_row_vspace_does_not() {
     "figure",
     &["xml:id=\"S0.F2\""],
     &format!(
-      "<figure class=\"ltx_panels_gallery\" inlist=\"lof\" panelcols=\"1\" panelfill=\"0.3\" panelline=\"1\" panelrows=\"3\" xml:id=\"S0.F2\">{}{}<break class=\"ltx_break\"/>{}<break class=\"ltx_break\"/>{}{}\
+      "<figure class=\"ltx_panels_gallery\" inlist=\"lof\" panelcols=\"1\" panelfill=\"0.3\" panelline=\"1\" xml:id=\"S0.F2\">{}{}<break class=\"ltx_break\"/>{}<break class=\"ltx_break\"/>{}{}\
        </figure>",
       figure_tags(2),
       rule_panel("103.5pt", "0.3"),
@@ -286,7 +286,7 @@ fn geometry_text_width_sets_the_panel_rows() {
     "figure",
     &["xml:id=\"S0.F1\""],
     &format!(
-      "<figure class=\"ltx_panels_gallery\" inlist=\"lof\" panelcols=\"3\" panelfill=\"0.9\" panelline=\"1\" panelrows=\"2\" xml:id=\"S0.F1\">{}{}{}{}<break class=\"ltx_break\"/>{}{}</figure>",
+      "<figure class=\"ltx_panels_gallery\" inlist=\"lof\" panelcols=\"3\" panelfill=\"0.9\" panelline=\"1\" xml:id=\"S0.F1\">{}{}{}{}<break class=\"ltx_break\"/>{}{}</figure>",
       figure_tags(1),
       rule_panel("103.5pt", "0.3"),
       rule_panel("103.5pt", "0.3"),
@@ -324,7 +324,7 @@ fn an_uncaptioned_subfigure_is_as_wide_as_its_body() {
     "figure",
     &["xml:id=\"S0.F1\""],
     &format!(
-      "<figure class=\"ltx_panels_gallery\" inlist=\"lof\" panelcols=\"2\" panelfill=\"0.9\" panelline=\"1\" panelrows=\"1\" xml:id=\"S0.F1\">{}{}{}{}</figure>",
+      "<figure class=\"ltx_panels_gallery\" inlist=\"lof\" panelcols=\"2\" panelfill=\"0.9\" panelline=\"1\" xml:id=\"S0.F1\">{}{}{}{}</figure>",
       figure_tags(1),
       panel(1, "a", "left"),
       panel(2, "b", "right"),

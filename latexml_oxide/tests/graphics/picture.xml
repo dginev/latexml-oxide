@@ -698,7 +698,7 @@ vs. <picture fill="none" height="12.0pt" stroke="none" unitlength="1.0pt" width=
     <para xml:id="S3.p2">
       <p>Impressive, eh?</p>
     </para>
-    <figure inlist="lof" labels="LABEL:fg:kmap2" placement="!ht" xml:id="S3.F1">
+    <figure inlist="lof" labels="LABEL:fg:kmap2" panelcolumn="34.5" panelline="1" placement="!ht" xml:id="S3.F1">
       <tags>
         <tag>Figure 1</tag>
         <tag role="refnum">1</tag>
@@ -866,7 +866,7 @@ vs. <picture fill="none" height="12.0pt" stroke="none" unitlength="1.0pt" width=
       <tag role="typerefnum">§4</tag>
     </tags>
     <title><tag close=" ">4</tag>DLMF Examples</title>
-    <figure inlist="lof" placement="h" xml:id="S4.F2">
+    <figure inlist="lof" panelcolumn="34.5" panelline="1" placement="h" xml:id="S4.F2">
       <tags>
         <tag>Figure 2</tag>
         <tag role="refnum">2</tag>
@@ -1086,7 +1086,7 @@ for binary32, binary64 and binary128.</toccaption>
 interchange formats for binary32, binary64 and binary128
 (previously single, double and quad precision).</caption>
     </figure>
-    <table class="ltx_panels_matrix" inlist="lot" panelcols="4" panelrows="25" placement="h" xml:id="S4.T1">
+    <table class="ltx_panels_matrix" inlist="lot" panelcols="4" panelcolumn="34.5" panelline="1" placement="h" xml:id="S4.T1">
       <tags>
         <tag>Table 1</tag>
         <tag role="refnum">1</tag>
