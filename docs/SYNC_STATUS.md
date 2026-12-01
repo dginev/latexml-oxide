@@ -2112,8 +2112,8 @@ The row R items outside v0.8.1's ≈ 500-point budget, in row R's order (D-30): 
     tex.web:22911); `\accent` above 255; the `\catcode`/`\lccode`/`\uccode`/`\sfcode`/`\mathcode`/`\delcode` indices above
     255. A census and the Error policy decide each; 3
   - CHARMATHROLE — (CHARNONBMP review; math parked) a kept `\char"27E6` in math gets `role="UNKNOWN"` (Perl the same), so
-    `⟦ … ⟧` does not read as a fence (2608.07362, 25 times by the CHARNONBMP report); give `\char` above 255 in math the Unicode math properties a
-    text `\chardef` already gets; 3
+    `⟦ … ⟧` does not read as a fence (2608.07362, 25 times by the CHARNONBMP report); give `\char` above 255 in math the
+    Unicode math properties a text `\chardef` already gets; 3
 
 ---
 

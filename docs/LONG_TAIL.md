@@ -742,5 +742,4 @@ bullets below; moved from row R by DG's ruling of 2026-11-23, in row R's order):
     number; synthetic; 1
   - MATHCHARVANISH — (CHARNONBMP writer) `$\mathchar"20AC$` comes out as an empty `<p/>` with no message: the formula's
     math element is dropped. pdflatex has 0 errors and prints nothing either (cmr10 has no slot "AC: a "Missing
-    character" log line), so no content is lost against TeX; we should keep the formula's element (and its slot's
-    character); synthetic; 1
+    character" log line), so no content is lost against TeX; keep the formula's (empty) math element; synthetic; 1
