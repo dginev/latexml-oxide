@@ -22,7 +22,11 @@ Rules:
    `pk/REGTAILD` at `b0f34364ecb` (on `int/towards_v0_8_1` `35a85b96669`), gates green (8786 tests), A/B 502 papers:
    E 7031 → 5071, 11 changed, 0 worse; OD #1156 and KPE #1328 reserved; guards `perfect_kernel_batchregtaild::*`.
 
-**The long-tail list** (313 items, weight 442, 15 without a weight, on 2026-12-01 after the DOCS1201C review (MWESKIPROWS and TRIVLISTITEM to v0.8.1, JPEGTOOSMALL's size half to v0.8.1 as IMGONEDPI, re-weighted 3 → 1, DISPLAYINCELL 3 → 1); 315 items, weight 448, 15 without a weight, on 2026-12-01 after Gemini's D4UNITS.3 catches (JPEGTOOSMALL re-weighted 1 → 3 for its size error; PDFHEADJUNK added); 314 items, weight 445, 15 without a weight, on 2026-12-01 after the SALTA advisor's PREAMBLELOGO; 313 items, weight 444, 15 without a weight, on 2026-12-01 after the NASTYFIND, PHANTOMIDS, VGTCTEASER, MWESKIP and run-423 mechanism study residuals (IFFILEPIPE through LTCAPTOPRULE); 299 items, weight 428, 15 without a weight, on 2026-12-01 after the APAYEAR, REG423A, REG423B and D4 2a residuals (APAFIRSTFULL through ABSHEIGHTLINE); 274 items, weight 401, 15 without a weight, on 2026-12-01 after CHARNONBMP's residuals CHARMARKSPLIT, MATHCHARVANISH, CHARFFFE, CHARDOUBLEDIGEST, DELCODEREAD and CHARGUARDPIN (synthetic); 268 items, weight 395, on 2026-11-30 after D4 UNITS's residuals PDFIMGRES-POST, IMGREUSE, XIMAGEBBOX, CROPXDENSITY, LOCALVSTREE, JPEGTOOSMALL, EXIFNEG, PNGPHYSFAR and CONTENTROUTE (synthetic); 259 items, weight 382 after DIGFATALMUTE's residuals DEFERCAP, RHAICAUGHTMUTE and ALTKEYLOOP (synthetic); 256 items, weight 379 after PGF1007's residuals CALCREALMISPLACED, CALCGLUEREAL and CALCRATIODIGITS (synthetic); 253 items, weight 376 after TRUEENDREADERS-FILE and TRUEENDREADERS-SCAN (from v0.8.1, by the reach gate); 251 items, weight 374 after INPUTCATCODE-BINDEXT (from v0.8.1, by the reach gate; re-weighted 2 → 1, EASY); 250 items, weight 373 after TITLESECSTAR's residuals TITLESECSPBRACE and TEXPARAMNUM; 248 items, weight 371 after LTBODYCAP's residuals LTEMPTYOPT, LTCAPTYPE, LTCAPTYPE-EMPTY, NDDISS-SYMBOLS, LTKILLCAP, LTLOT-NUANCES and LTCAPORDER; 241 items, weight 362 after OD83 (from v0.8.1, by the reach gate) and DESCCAPBLOCK; 239 items, weight 360 after ROBUSTIFYCELL's residuals ROBUSTIFYOPT and IFPATCHABLEPAT; 237 items, weight 358 after INSERTXML's review residuals XSLTFOREIGN and MODELNSPREFIX; 235 items, weight 354 after ODTOOLS's residual OMLMATH127 came in under the residual rule; 234 items, weight 353 on 2026-11-29 after PICCAP's review residuals — PICCAPPARA, PICCAPSETNODE —; 232 items, weight 351 before by a recount, where the 2026-11-28 header said 233 and 354 — counted as the `  - ID`
+**The long-tail list** (326 items, weight 457, 15 without a weight, on 2026-12-01 after the residuals of THEAPAROBUST
+(#1105: THEAPAEMPTYNOTE, NATBIBPUNCT, CITEALPCELL, THEAPANOCITE, THEAPAVERBATIM), JOVCITEBCA (#1110: JOVCITEHEADRES),
+INPUTHLINE (#1108: INPUTIFEND, FILEHOOKDEPRECATED, INPUTENDDIGEST, INPUTEVERYEOF, INPUTHLINEPERL) and AMSTEXW (#1107:
+AMSTEXVSPACE, AMSTEXHCORR); 313 items, weight 442, 15 without a weight, on 2026-12-01 after the
+DOCS1201C review (MWESKIPROWS and TRIVLISTITEM to v0.8.1, JPEGTOOSMALL's size half to v0.8.1 as IMGONEDPI, re-weighted 3 → 1, DISPLAYINCELL 3 → 1); 315 items, weight 448, 15 without a weight, on 2026-12-01 after Gemini's D4UNITS.3 catches (JPEGTOOSMALL re-weighted 1 → 3 for its size error; PDFHEADJUNK added); 314 items, weight 445, 15 without a weight, on 2026-12-01 after the SALTA advisor's PREAMBLELOGO; 313 items, weight 444, 15 without a weight, on 2026-12-01 after the NASTYFIND, PHANTOMIDS, VGTCTEASER, MWESKIP and run-423 mechanism study residuals (IFFILEPIPE through LTCAPTOPRULE); 299 items, weight 428, 15 without a weight, on 2026-12-01 after the APAYEAR, REG423A, REG423B and D4 2a residuals (APAFIRSTFULL through ABSHEIGHTLINE); 274 items, weight 401, 15 without a weight, on 2026-12-01 after CHARNONBMP's residuals CHARMARKSPLIT, MATHCHARVANISH, CHARFFFE, CHARDOUBLEDIGEST, DELCODEREAD and CHARGUARDPIN (synthetic); 268 items, weight 395, on 2026-11-30 after D4 UNITS's residuals PDFIMGRES-POST, IMGREUSE, XIMAGEBBOX, CROPXDENSITY, LOCALVSTREE, JPEGTOOSMALL, EXIFNEG, PNGPHYSFAR and CONTENTROUTE (synthetic); 259 items, weight 382 after DIGFATALMUTE's residuals DEFERCAP, RHAICAUGHTMUTE and ALTKEYLOOP (synthetic); 256 items, weight 379 after PGF1007's residuals CALCREALMISPLACED, CALCGLUEREAL and CALCRATIODIGITS (synthetic); 253 items, weight 376 after TRUEENDREADERS-FILE and TRUEENDREADERS-SCAN (from v0.8.1, by the reach gate); 251 items, weight 374 after INPUTCATCODE-BINDEXT (from v0.8.1, by the reach gate; re-weighted 2 → 1, EASY); 250 items, weight 373 after TITLESECSTAR's residuals TITLESECSPBRACE and TEXPARAMNUM; 248 items, weight 371 after LTBODYCAP's residuals LTEMPTYOPT, LTCAPTYPE, LTCAPTYPE-EMPTY, NDDISS-SYMBOLS, LTKILLCAP, LTLOT-NUANCES and LTCAPORDER; 241 items, weight 362 after OD83 (from v0.8.1, by the reach gate) and DESCCAPBLOCK; 239 items, weight 360 after ROBUSTIFYCELL's residuals ROBUSTIFYOPT and IFPATCHABLEPAT; 237 items, weight 358 after INSERTXML's review residuals XSLTFOREIGN and MODELNSPREFIX; 235 items, weight 354 after ODTOOLS's residual OMLMATH127 came in under the residual rule; 234 items, weight 353 on 2026-11-29 after PICCAP's review residuals — PICCAPPARA, PICCAPSETNODE —; 232 items, weight 351 before by a recount, where the 2026-11-28 header said 233 and 354 — counted as the `  - ID`
 bullets below; moved from row R by DG's ruling of 2026-11-23, in row R's order):
 
   - ODR1 — OD #973's pgfmath residuals (moved from OD by the 2026-11-14 rationalization): string operands, units after array primaries, grouping, out-of-bounds indexing (repro `graphics-tikz/pgfmath_string_and_units_in_arithmetic_red`; every case's pgf-vs-ours values: OPEN_ROWS ODR1); 3
@@ -843,3 +847,50 @@ bullets below; moved from row R by DG's ruling of 2026-11-23, in row R's order):
   - PDFHEADJUNK — (Gemini D4UNITS.3) pdflatex accepts a PDF whose `%PDF` header follows a newline (200.7495pt x
     100.37474pt, 0 errors); we do under a `.pdf` name, but `image::graphic_content` looks for `%PDF` at byte 0 only under
     any other name (a `\DeclareGraphicsRule` extension); synthetic; 1
+  - AMSTEXVSPACE — (AMSTEXW batch) `\vspace{3truemm}` in an AmS-TeX `\pmatrix` row is undefined: amstex.tex:512's
+    `\matrix` runs `\vspace@`, the amsmath-binding forms the pool uses do not. Minimal `\input amstex $$\pmatrix 1&0\\
+    \vspace{2pt} 0&1\endpmatrix$$ \bye` (amstex 0 errors; ours 1 Error). Witness q-alg9501008; 1
+  - AMSTEXHCORR — (AMSTEXW batch; Rust-only, Perl reads `{Dimension}`) the AmS-TeX pool reads `\hcorrection`,
+    `\vcorrection`, `\pagewidth` and `\pageheight` with a bare `Dimension`, but amstex.tex:142-146 takes an undelimited
+    `#1`: `\input amstex \hcorrection{36pt} x \bye` prints "36pt x" with a Warning, where pdftex prints "x"
+    (gr-qc9311036). Fix: `{Dimension}`, as Perl; 1
+  - THEAPAEMPTYNOTE — (THEAPAROBUST writer; cosmetic, record only) `\citeA[]{a}`: pdflatex prints "Smith et al. (2001,
+    )" (theapa prints `\BBN` before an empty note), ours "(2001)"; probably keep ours; 1
+  - NATBIBPUNCT — (THEAPAROBUST review P1; Perl the same by reading) natbib's `\bibpunct` is global in TeX
+    (natbib.sty:292-294 `\gdef`) but local in ours (natbib_sty.rs:1212) and Perl's (natbib.sty.ltxml:410-421):
+    `{\bibpunct{(}{)}{:}{a}{,}{,}[\x].}` then `R [\y]` prints ";" where pdflatex prints ":"; synthetic; 1
+  - CITEALPCELL — (THEAPAROBUST review P2, confirmed by the DOCS1201E review; Perl 0.8.8 the same: a KNOWN_PERL_ERRORS
+    entry to write with the fix; reach not measured) natbib's `\citealp` in a tabular cell loses the space after the
+    author's comma: `\begin{tabular}{l}x \citealp{b}\end{tabular}` prints "Roe,1999" where pdflatex prints "Roe, 1999";
+    outside a cell, and `\citep` in a cell, keep it; theapa's `\citeR` inherits it; 1
+  - THEAPANOCITE — (THEAPAROBUST review P3, suspected) theapa's robust `\nocite` (theapa.sty:417) is the kernel's
+    expandable macro here (latex_constructs/sect11.rs:1223): under `\protected@edef` the key is marked when the edef
+    runs, even if the stored macro is never used; invisible with a hand-written `thebibliography`, so confirm with a
+    `.bib` run; 1
+  - THEAPAVERBATIM — (THEAPAROBUST review P4) theapa_sty.rs:99-101 calls its `\citepunct` one-liner verbatim, but
+    theapa.sty:53-62 ends its lines without `%`, so pdflatex typesets spaces the one-liner drops (HTML collapses them,
+    no visible difference); correct the comment; 1
+  - JOVCITEHEADRES — (JOVCITEBCA reviews; OD #88's residual) a refused `\cite`'s label macro whose head is defined only
+    after the first citation (`head_defined_after_first_cite`) or never (`head_never_defined`,
+    `head_never_defined_after_empty_group`; RED repros in `tools/perfect_kernel/repros/index-bib/labelhead/`) is not
+    run, silently, where pdflatex errs; a `\let` in the refused body ends the scan (Gemini JOVCITEBCA.2, pre-existing);
+    the skip between definitions passes a space-meaning name (`\hook` let to `\@sptoken`) without the same-run check and
+    does not end the run on it (rounds 3-4 review P1, suspected); and an `\edef`/`\xdef` label body, which TeX expands
+    at the `\cite` (an undefined name errs there), is scanned raw (P3); synthetic; 3
+  - INPUTIFEND — (INPUTHLINE review; base the same; re-measured by the main session) a file that ends inside an open
+    conditional: with `ifend.tex` = `X\iffalse`, `C \input{ifend} no \else yes \fi D` gives pdflatex 3 errors (an
+    incomplete `\iffalse` at the file's end, an extra `\else`, an extra `\fi`) and "C X no yes D", ours 1 Error and "C X
+    no D"; synthetic; 1
+  - FILEHOOKDEPRECATED — (INPUTHLINE review; base the same) lthooks' "Generic hook 'file/after/rows.tex' is deprecated"
+    Warning is not emitted for the old generic hook name; 1
+  - INPUTENDDIGEST — (INPUTHLINE review N3, not reproduced) `content::input_file_ended` digests the file-hook pop
+    through `stomach::digest`, which drains queued comments into a list the caller drops: a `--comments` comment queued
+    exactly at a file's end would be lost (a prefix pending there is cleared, as TL 2025 pdflatex clears it; Gemini
+    INPUTHLINE.2); 1
+  - INPUTHLINEPERL — (INPUTHLINE review; Perl-origin, a KNOWN_PERL_ERRORS entry once root-caused) after a file that ends
+    a table row, Perl 0.8.8 raises 3 errors, with `border="l r tt"`, on `\input rows \hline` (TeX's `\input`; pdflatex 0
+    in the TL 2025 and the 2020-02-02 kernels) and on `\input{rows}\hline` (TL 2025 pdflatex errs too, the pre-2020
+    kernel does not); ours sets one row and the rule in both; 1
+  - INPUTEVERYEOF — (INPUTHLINE review NIT 4; error-only path, no witness) `gullet::close_mouth`: when a marked `\input`
+    mouth is closed, not forced, before it runs dry (the `\everyeof` insurance path), the digested file-hook pop runs
+    before the `\everyeof` payload, where TeX reads the payload inside the file and then the pop; 1
