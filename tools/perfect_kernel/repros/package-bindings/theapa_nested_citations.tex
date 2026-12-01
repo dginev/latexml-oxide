@@ -1,0 +1,32 @@
+% witness: none in the corpus (reviewer's probe on THEAPA r1, nest.tex); theapa.sty v3.0 of 2201.03916, 2304.11127
+% oracle:  pdflatex 0 errors (theapa.sty v3.0 beside it, two passes): "A Smith, Jones, and Doe (2003, see also (Smith,
+%          Jones, & Doe, 2001; Roe, 1999)). B (2003, (Smith et al., 2001; Roe, 1999)). C 2003, (Smith et al., 2001;
+%          Roe, 1999). D Smith et al., Roe [footnote: E (Smith et al., 2001; Roe, 1999).] F (Smith et al., 2003, (2001,
+%          1999)). G Smith et al. (2003, (2001, 1999)). H (Smith et al., 2001: Roe, 1999). I Smith et al., 2001:
+%          Roe, 1999. J Smith et al. (2001), Roe (1999)."
+% engines: rust APAYEAR0 (7b2c86fa91c) = "," between the keys of the `\cite` in A-C's notes and "; " in H, I
+% expect:  0 errors, 0 warnings; each citation separates its keys as its own form does, wherever it stands: a `\cite`
+%          in a textual or year form's note with `\BBC` (theapa.sty:154), a year form in a `\cite`'s note with ", "
+%          (:377); `\citepunct`'s fifth argument is `\BBC` (:53-58) for `\cite` and `\citeR` (H, I), not for `\citeA`
+%          (J); ours print "Smith et al." at A's first citation; K, a `\cite` stored by `\protected@edef`, keeps no
+%          space before its parenthesis (pdflatex "K [(Smith et al., 2001; Roe, 1999)].")
+% status:  RED (APAYEAR0) -> GREEN (APAYEAR)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{theapa}
+\begin{document}
+A \citeA[see also \cite{a,b}]{c}. B \citeyear[\cite{a,b}]{c}. C \citeyearR[\cite{a,b}]{c}.
+D \citeauthor{a,b}\footnote{E \cite{a,b}.} F \cite[\citeyear{a,b}]{c}. G \citeA[\citeyear{a,b}]{c}.
+{\citepunct{(}{\&}{and}{, }{: }{, }{)}{}{.}H \cite{a,b}. I \citeR{a,b}. J \citeA{a,b}.}
+
+\makeatletter\protected@edef\x{\cite{a,b}}\makeatother
+K [\x].
+\begin{thebibliography}{}
+\bibitem[\protect\BCAY{Smith, Jones,\ \BBA\ Doe}{Smith et~al.}{2001}]{a}
+Smith, A., Jones, B.,\ \BBA\ Doe, C. \BBOP2001\BBCP. \newblock {\Bem Journal}.
+\bibitem[\protect\BCAY{Roe}{Roe}{1999}]{b}
+Roe, R. \BBOP1999\BBCP. \newblock {\Bem A book}.
+\bibitem[\protect\BCAY{Smith, Jones,\ \BBA\ Doe}{Smith et~al.}{2003}]{c}
+Smith, A., Jones, B.,\ \BBA\ Doe, C. \BBOP2003\BBCP. \newblock {\Bem Journal}.
+\end{thebibliography}
+\end{document}
