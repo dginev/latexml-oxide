@@ -8,7 +8,8 @@
 % expect:  0 errors, 0 warnings; each citation separates its keys as its own form does, wherever it stands: a `\cite`
 %          in a textual or year form's note with `\BBC` (theapa.sty:154), a year form in a `\cite`'s note with ", "
 %          (:377); `\citepunct`'s fifth argument is `\BBC` (:53-58) for `\cite` and `\citeR` (H, I), not for `\citeA`
-%          (J); ours print "Smith et al." at A's first citation
+%          (J); ours print "Smith et al." at A's first citation; K, a `\cite` stored by `\protected@edef`, keeps no
+%          space before its parenthesis (pdflatex "K [(Smith et al., 2001; Roe, 1999)].")
 % status:  RED (APAYEAR0) -> GREEN (APAYEAR)
 % preload: ar5iv.sty
 \documentclass{article}
@@ -17,6 +18,9 @@
 A \citeA[see also \cite{a,b}]{c}. B \citeyear[\cite{a,b}]{c}. C \citeyearR[\cite{a,b}]{c}.
 D \citeauthor{a,b}\footnote{E \cite{a,b}.} F \cite[\citeyear{a,b}]{c}. G \citeA[\citeyear{a,b}]{c}.
 {\citepunct{(}{\&}{and}{, }{: }{, }{)}{}{.}H \cite{a,b}. I \citeR{a,b}. J \citeA{a,b}.}
+
+\makeatletter\protected@edef\x{\cite{a,b}}\makeatother
+K [\x].
 \begin{thebibliography}{}
 \bibitem[\protect\BCAY{Smith, Jones,\ \BBA\ Doe}{Smith et~al.}{2001}]{a}
 Smith, A., Jones, B.,\ \BBA\ Doe, C. \BBOP2001\BBCP. \newblock {\Bem Journal}.

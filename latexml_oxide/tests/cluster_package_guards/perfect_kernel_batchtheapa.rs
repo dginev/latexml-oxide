@@ -195,6 +195,9 @@ fn theapa_nested_citations_keep_their_separators() {
     ab_colon = paren("a,b", ":"),
   );
   assert!(xml.contains(&p), "{p}\n{xml}");
+  // K: the separator is passed braced, so a `\BBC` stored by `\protected@edef` leaves no space before the citation.
+  let k = format!("K [{}].", cite("a,b"));
+  assert!(xml.contains(&k), "{k}\n{xml}");
 }
 
 /// A paper ships theapa.sty (the jair.sty template's papers do), read after the binding (OXIDIZED_DESIGN_DIVERGENCES
