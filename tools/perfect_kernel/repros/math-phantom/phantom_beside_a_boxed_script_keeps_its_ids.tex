@@ -1,0 +1,37 @@
+% witness: math9909071, math0210427 (A, H: `\hbox{${\phantom{\big|}}{}^{\scriptscriptstyle F\!\!}$}X`), 1712.06512 (C:
+%          `\raisebox{…}{$\vphantom{\prod}{}^{v}$}` in `\sideset`), 1712.07932, 1903.09742, 2208.10383 (D), 1905.11733
+%          (E), 2310.04690 (`\raisebox{…}{$\phantom{{\mathbf{x}}^{a}}{}^{\mathrm{T}}$}`)
+% oracle:  pdflatex 0 errors; each box sets an invisible strut, then a script on an empty base, which sits before the
+%          next letter
+% engines: rust main 0aa8a4f79dc = the box's XMWrap (A-I) became XMDual(XMRef, XMWrap(phantom, script)): its
+%          parent's grammar cannot read a script dual (A-I unparsed), and the kludge kept the XMRef and dropped the dual
+%          (`Warning:expected:node`, post `Error:expected:id`); v0.8.0 and Perl 0.8.8 drop the phantom as padding
+% expect:  every formula parsed as v0.8.0 reads it (`^ F X …`; D and E stay unparsed, as in v0.8.0 and Perl's E),
+%          every idref names a node, each phantom an `<mphantom>` beside the scripted item where it stood (A-C, F, G's
+%          `\hphantom`, I), padding between two operators (G's `\mathstrut`, H) or in a formula left unparsed (D, E);
+%          J, an application's slot, keeps its XMDual (no grammar lexes it)
+% status:  RED (main 9386004dca0) -> GREEN (PHANTOMIDS)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{amssymb,amsmath}
+\begin{document}
+A $\,\hbox{${\phantom{\big|}}{}^{\scriptscriptstyle F\!\!}$}X:=\Bbbk((h))\otimes_{\Bbbk[[h]]}X\,$
+
+B $\hbox{${\phantom{\big|}}{}^{F}$}X=1$
+
+C $\raisebox{2pt}{$\vphantom{\prod}{}^{v}$}\prod_{i=1}^{k}a_{i}=b$
+
+D $\raise 0.65pt\hbox{$\kern-2.0pt\phantom{.}{}^{-}$}\kern-4.0pt A_{n}=c$
+
+E $\hbox{$\vphantom{\leftarrow}{}_{a}$}\leftarrow x$
+
+F $\hbox{${}^{F}\phantom{x}$}X=1$
+
+G $\hbox{$\hphantom{x}{}^{F}$}X+\hbox{$\mathstrut{}^{G}$}Y=1$
+
+H $\big(\subseteq\hbox{${\phantom{\big|}}{}^{F}$}H\,\big)$
+
+I $Y^{\hbox{$\phantom{x}{}^{F}$}X}=1$
+
+J $\underset{\hbox{$\phantom{x}{}^{F}$}}{=}$
+\end{document}
