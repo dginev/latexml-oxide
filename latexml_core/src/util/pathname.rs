@@ -1683,6 +1683,46 @@ mod tests {
     assert!(own_behalf(|| read_allowed(&in_a)));
   }
 
+  /// A confined name is judged by where it lies, whatever characters it spells (2204.02075's
+  /// `pics/CAE_>2shapes_test/`): only an empty name and one with a NUL, CR or LF, which cut a path or a log line, are
+  /// refused by spelling; and kpathsea is not asked for a `-`-, `~`- or `$`-led name.
+  #[test]
+  fn confinement_judges_a_name_by_where_it_lies() {
+    let a = format!(
+      "{}/confine_c_{}",
+      env::temp_dir().to_string_lossy(),
+      std::process::id()
+    );
+    let _confined = confine(InputConfinement {
+      source: Some(a.clone()),
+      ..InputConfinement::default()
+    });
+    for name in [
+      "a>b/x.png",
+      "q;\"$ x/y.png",
+      "b`c|d<e/x.png",
+      "|x.pdf",
+      "-o.pdf",
+    ] {
+      assert!(read_allowed(&format!("{a}/{name}")), "{name}");
+      assert!(!read_allowed(&format!("{a}/../{name}")), "../{name}");
+    }
+    for name in ["a\nb.png", "a\rb.png", "a\0b.png"] {
+      assert!(!read_allowed(&format!("{a}/{name}")), "{name:?}");
+    }
+    assert!(!read_allowed(""));
+    // kpathsea is never asked for a name a subprocess `kpsewhich` would read as an option, or one it would expand.
+    for name in [
+      "-var-value=HOME",
+      "-expand-braces={/etc,x}",
+      "$HOME/x.sty",
+      "~/x.sty",
+    ] {
+      assert!(!confinement::kpse_name_ok(name), "{name}");
+    }
+    assert!(confinement::kpse_name_ok("x.sty"));
+  }
+
   /// Issue #950: the local copy of the kpathsea crate's rule, for a build without it.
   #[cfg(not(feature = "kpathsea"))]
   #[test]

@@ -1,0 +1,23 @@
+% mechanism: input confinement (OXIDIZED_DESIGN_DIVERGENCES #1183): confinement.rs Active::allows judges a name by
+%   where it lies, not how it is spelled (only NUL, CR and LF are refused by spelling); post's converters take a
+%   relative source led by ./ (graphics.rs file_arg), so a name led by - or | is no option or pipe to them, and an
+%   imagesrc whose first segment holds a : is led by ./ (set_graphic_src), so no browser reads it as a URL scheme
+% witness: 2204.02075 (pics/CAE_>2shapes_test/...pdf, 32 figures), 2112.09412 (Figures/Aux QD 1->3/...pdf)
+% oracle:  pdflatex -no-shell-escape: 0 "!" lines, all six images included; TeX drops the quotes of "q;$ x/x.png"
+% engines: rust=GREEN perl=reads them (no read restriction, no spelling filter) (2026-12-01)
+% layout:  a>b/x.png, q;$ x/x.png, b`c|d<e/x.png, -o.pdf, |x.pdf and png:c.pdf beside this file, in an archive and under
+%   --paranoid-input
+% expect:  0 Errors, 0 Warnings, six images in the output, as unconfined; png:c.pdf's image is ./png:c.svg (or .png)
+% squashed head (427e6ac8095): Error:refused_file for each of the first three, their images lost; mutool was handed
+%   -o.pdf as an option (its SVG came from pdftocairo); the HTML named png:c.pdf's image png:c.svg, a URL scheme
+% status:  GREEN
+\documentclass{article}
+\usepackage{graphicx}
+\begin{document}
+A \includegraphics[width=2cm]{a>b/x.png}
+B {\catcode`\$=12 \includegraphics[width=2cm]{"q;$ x/x.png"}}
+C \includegraphics[width=2cm]{b`c|d<e/x.png}
+D \includegraphics[width=2cm]{-o.pdf}
+E \includegraphics[width=2cm]{|x.pdf}
+F \includegraphics[width=2cm]{png:c.pdf}
+\end{document}

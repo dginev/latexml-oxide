@@ -923,7 +923,10 @@ fn diagnostics(log: &str, dir: &Path) -> Vec<String> {
 ///   Warning, and an outside file is refused (repro confinement/confined_graphics_absolute_name; 2605.05563,
 ///   2605.19326, 2605.23388, 2605.30797);
 /// - a missing `../` or absolute name takes `\InputIfFileExists`'s and `\IfFileExists`'s false branch and is
-///   `\input`'s missing file (repro confinement/confined_missing_outside_names; 2605.26760, 2605.31327).
+///   `\input`'s missing file (repro confinement/confined_missing_outside_names; 2605.26760, 2605.31327);
+/// - a name inside is read whatever it spells (`>`, `;`, `$`, a space, `` ` ``, `|`, `<`, a leading `-`, `:`), in an
+///   archive and under `--paranoid-input`, and an image whose name's first segment holds a `:` is linked as `./` it,
+///   no URL scheme (repro confinement/confined_names_any_spelling; 2204.02075, 2112.09412).
 #[test]
 fn batchparanoidin_missing_and_inside_names_keep_their_outcome() {
   let root = tempfile::tempdir().unwrap();
@@ -935,8 +938,10 @@ fn batchparanoidin_missing_and_inside_names_keep_their_outcome() {
     fs::read(String::from_utf8_lossy(&found.stdout).trim()).unwrap()
   };
   let (png, pdf) = (image("example-image-a.png"), image("example-image-b.pdf"));
+  // (distinct bytes: post converts one image per content)
+  let (pdf_a, pdf_c) = (image("example-image-a.pdf"), image("example-image-c.pdf"));
   fs::write(format!("{abs}/outside.png"), &png).unwrap();
-  let rows: [Row; 3] = [
+  let rows: [Row; 4] = [
     ("dotslash", repro!("confined_dotslash_graphics"), &[
       ("fig.png", &png),
       ("figb.pdf", &pdf),
@@ -946,6 +951,14 @@ fn batchparanoidin_missing_and_inside_names_keep_their_outcome() {
       ("figs/figs2.png", &png),
     ]),
     ("missing", repro!("confined_missing_outside_names"), &[]),
+    ("spelled", repro!("confined_names_any_spelling"), &[
+      ("a>b/x.png", &png),
+      ("q;$ x/x.png", &png),
+      ("b`c|d<e/x.png", &png),
+      ("-o.pdf", &pdf),
+      ("|x.pdf", &pdf_a),
+      ("png:c.pdf", &pdf_c),
+    ]),
   ];
   for (name, source, files) in rows {
     let case = r.join(name);
@@ -1012,6 +1025,35 @@ fn batchparanoidin_missing_and_inside_names_keep_their_outcome() {
         expected.push(format!(
           "Warning:expected:source No graphic source found; skipping (source was '{abs}/outside.png')"
         ));
+      },
+      "spelled" => {
+        assert_eq!(
+          html.matches("ltx_graphics ltx_img_").count(),
+          6,
+          "{log}\n{html}"
+        );
+        assert!(
+          html.matches("\"./png:c.").count() == 1 && html.matches("\"png:c.").count() == 0,
+          "{html}"
+        );
+        assert!(expected.is_empty(), "{unconfined}");
+        let dest = plain.join("paranoid/main.html");
+        let paranoid = convert(
+          &plain,
+          &[
+            plain.join("main.tex").to_str().unwrap(),
+            "--paranoid-input",
+            &format!("--dest={}", dest.display()),
+          ],
+          &case.join("paranoid.log"),
+        );
+        let html = fs::read_to_string(&dest).unwrap();
+        assert_eq!(
+          html.matches("ltx_graphics ltx_img_").count(),
+          6,
+          "{paranoid}\n{html}"
+        );
+        assert_eq!(diagnostics(&paranoid, &plain), expected, "{paranoid}");
       },
       _ => {
         let words = html.split_whitespace().collect::<Vec<_>>().join(" ");
