@@ -1,0 +1,15 @@
+% witness: FIGURE_MODEL.md rule 14 (review REV_D4LINEREL B2, `r_geomtwocol`): `[twocolumn]{geometry}` under article's
+%          declared one-column page: TeX sets the `figure*` at 430/210pt (2.048), the engine sees one column
+% oracle:  pdflatex 0 errors (`\typeout`: F1 `\linewidth` 430.00462pt, `\columnwidth` 210.0023pt)
+% engines: rust main APAYEAR0 = no `panelline` (one panel); D4LINE eb89f26a525 = `panelline` 1 (wrong); Perl 0.8.8 = no
+%          grid markup
+% expect:  0 errors, 0 warnings; F1 no `panelline`; `Info:figure:panelline 1 sized float(s)`
+% status:  RED (D4LINE eb89f26a525) -> GREEN (D4LINE round 2a fix round 1)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{graphicx}\usepackage[twocolumn]{geometry}
+\begin{document}
+Lorem ipsum dolor sit amet, consectetur adipiscing elit.
+\begin{figure*}\centering\includegraphics[width=\linewidth]{example-image}\caption{Starred.}\typeout{F1 LW=\the\linewidth\space CW=\the\columnwidth}\end{figure*}
+Lorem ipsum.
+\end{document}

@@ -431,7 +431,7 @@ yysep={,},notesep={, }}}
     "<ltx:figure xml:id='#id' inlist='#inlist' class='ltx_teaserfigure' ?#1(placement='#1')>#tags#body</ltx:figure>",
     // A plain closer runs away in TeX: `\Collect@Body` collects the body up to `\end{X}` (acmart.cls:991-1003, :2201-2202).
     tex_group => { TexGroup::Box },
-    before_digest => { before_xfloat("figure", false)?; },
+    before_digest => { before_xfloat("figure", false)?; declare_float_across_columns(); },
     after_digest => sub[whatsit] { after_float(whatsit); },
     mode => "internal_vertical"
   );
@@ -452,7 +452,7 @@ yysep={,},notesep={, }}}
     "<ltx:figure xml:id='#id' inlist='#inlist' class='ltx_marginfigure' ?#1(placement='#1')>#tags#body</ltx:figure>",
     // A plain closer runs away in TeX: `\Collect@Body` collects the body up to `\end{X}` (acmart.cls:991-1003, :2201-2202).
     tex_group => { TexGroup::Box },
-    before_digest => { before_xfloat("figure", false)?; },
+    before_digest => { before_xfloat("figure", false)?; declare_margin_float(); },
     after_digest => sub[whatsit] { after_float(whatsit); },
     mode => "internal_vertical"
   );
@@ -461,7 +461,7 @@ yysep={,},notesep={, }}}
     "<ltx:table xml:id='#id' inlist='#inlist' class='ltx_margintable' ?#1(placement='#1')>#tags#body</ltx:table>",
     // A plain closer runs away in TeX: `\Collect@Body` collects the body up to `\end{X}` (acmart.cls:991-1003, :2201-2202).
     tex_group => { TexGroup::Box },
-    before_digest => { before_xfloat("table", false)?; },
+    before_digest => { before_xfloat("table", false)?; declare_margin_float(); },
     after_digest => sub[whatsit] { after_float(whatsit); },
     mode => "internal_vertical"
   );

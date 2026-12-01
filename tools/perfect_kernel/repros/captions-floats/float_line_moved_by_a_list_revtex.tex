@@ -1,0 +1,16 @@
+% witness: FIGURE_MODEL.md rule 14 (review REV_D4LINEREL B1, `r_rev_adj`): REVTeX's reprint column with
+%          `{adjustwidth}{-0.5cm}{-0.5cm}` around a `\columnwidth` graphic: TeX's `\linewidth` stays 246pt (1), the engine
+%          moved its line by the margins (1.116)
+% oracle:  pdflatex 0 errors (`\typeout`: F1 `\linewidth` 246.0pt; `\textwidth` 510pt, `\columnwidth` 246pt)
+% engines: rust main APAYEAR0 = no `panelline` (one panel); D4LINE eb89f26a525 = `panelline` 1.116 (wrong); Perl 0.8.8 =
+%          no grid markup
+% expect:  0 errors, 0 warnings; F1 no `panelline`; `Info:figure:panelline 1 sized float(s)`
+% status:  RED (D4LINE eb89f26a525) -> GREEN (D4LINE round 2a fix round 1)
+% preload: ar5iv.sty
+\documentclass[aps,prl,reprint]{revtex4-2}
+\usepackage{graphicx}\usepackage{changepage}
+\begin{document}
+Lorem ipsum dolor sit amet, consectetur adipiscing elit.
+\begin{figure}\begin{adjustwidth}{-0.5cm}{-0.5cm}\includegraphics[width=\columnwidth]{example-image}\typeout{F1 LW=\the\linewidth}\end{adjustwidth}\caption{Adjusted.}\end{figure}
+\typeout{TW=\the\textwidth\space CW=\the\columnwidth}
+\end{document}

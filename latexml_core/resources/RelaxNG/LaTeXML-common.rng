@@ -244,21 +244,10 @@ OXIDIZED_DESIGN_DIVERGENCES #887.</a:documentation>
         <data type="decimal"/>
       </attribute>
     </optional>
-    <optional>
-      <attribute name="panelspan">
-        <a:documentation>the columns the panel spans in a matrix of panels, when 2 or more.</a:documentation>
-        <data type="nonNegativeInteger"/>
-      </attribute>
-    </optional>
   </define>
   <define name="PanelGrid.attributes">
-    <a:documentation>(latexml-oxide) Attributes of a float whose panels are set in rows (OXIDIZED_DESIGN_DIVERGENCES #887):
-its rows, and the most columns a row takes.</a:documentation>
-    <optional>
-      <attribute name="panelrows">
-        <data type="nonNegativeInteger"/>
-      </attribute>
-    </optional>
+    <a:documentation>(latexml-oxide) Attributes of a float whose panels are set in rows, or of a sized float
+(OXIDIZED_DESIGN_DIVERGENCES #887): the most columns a row takes.</a:documentation>
     <optional>
       <attribute name="panelcols">
         <data type="nonNegativeInteger"/>
@@ -266,8 +255,7 @@ its rows, and the most columns a row takes.</a:documentation>
     </optional>
     <optional>
       <attribute name="panelline">
-        <a:documentation>the line the float's rows are set against as a fraction of the running-text column at the float
-(where every panel states its width).</a:documentation>
+        <a:documentation>the line the float is set at as a fraction of the running-text column at the float (where it is exact).</a:documentation>
         <data type="decimal"/>
       </attribute>
     </optional>

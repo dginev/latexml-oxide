@@ -484,6 +484,8 @@ mod perfect_kernel_batchcrash397b;
 /// `cycle_guard.rs` `MAX_WINDOW` 10 → 32: loops of period 11 to 32 end as the cycle Fatal.
 mod perfect_kernel_batchcyclepersist;
 mod perfect_kernel_batchcyclewin;
+/// D4LINE: a sized float states its line only where it is wholly relative to it (batch 2a LINE-REL); OD #1190.
+mod perfect_kernel_batchd4line;
 /// D4UNITS: a raster graphic's box is its pixels at their own density, else 72 dpi (OD #1188).
 mod perfect_kernel_batchd4units;
 /// INVDAG: the frontmatter invents no glyph — an unmarked note outside the creators shows its content with none, an authblk

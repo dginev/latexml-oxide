@@ -141,7 +141,7 @@ fn subtype_hook_material_is_kept() {
     &xml,
     "figure",
     &[r#"xml:id="S0.F1""#],
-    r#"<figure class="ltx_panels_gallery" inlist="lof" panelcols="2" panelrows="1" xml:id="S0.F1">
+    r#"<figure class="ltx_panels_gallery" inlist="lof" panelcols="2" xml:id="S0.F1">
       <tags>
         <tag>Figure 1</tag>
         <tag role="refnum">1</tag>

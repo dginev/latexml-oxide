@@ -380,7 +380,7 @@ fn subfigure_sets_the_line_width() {
       (
         "figure",
         "S0.F1",
-        "<figure class=\"ltx_panels_gallery\" inlist=\"lof\" panelcols=\"2\" panelrows=\"1\" xml:id=\"S0.F1\"><tags><tag>Figure 1</tag><tag role=\"refnum\">1</tag>\
+        "<figure class=\"ltx_panels_gallery\" inlist=\"lof\" panelcols=\"2\" xml:id=\"S0.F1\"><tags><tag>Figure 1</tag><tag role=\"refnum\">1</tag>\
  <tag role=\"typerefnum\">Figure 1</tag></tags>\
  <figure class=\"ltx_figure_panel\" inlist=\"lof\" placement=\"t\" xml:id=\"S0.F1.sf1\"><tags><tag>\
  <text fontsize=\"90%\" xml:id=\"S0.F1.sf1.1\">(a)</text></tag><tag role=\"refnum\">1a</tag></tags>\
