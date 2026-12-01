@@ -56,9 +56,10 @@ fn a_char_code_above_255_keeps_its_character() {
       "<p>A€B€</p>",
     ),
   ];
+  let between_tags = regex::Regex::new(r">\s+<").unwrap();
   for (name, body, preload, want_warnings, object, want) in rows {
     let (log, xml) = convert_with(&format!("{DOC}{body}\n\\end{{document}}\n"), preload);
-    let xml = regex::Regex::new(r">\s+<").unwrap().replace_all(&xml, "><");
+    let xml = between_tags.replace_all(&xml, "><");
     let warnings: Vec<&str> = log.lines().filter(|l| l.starts_with("Warning:")).collect();
     let named = object.is_none_or(|cs| {
       warnings
