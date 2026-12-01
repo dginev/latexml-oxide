@@ -277,6 +277,10 @@ pub(crate) fn load() -> Result<()> {
     collapse_float(document, node)?;
     annotate_panel_grid(document, node, &layout)?;
   });
+  // The sized floats left on today's rules, once per document (FIGURE_MODEL.md §3.2).
+  Tag!("ltx:document", after_close => sub[_document, _node] {
+    report_inexact_panel_lines();
+  });
 
   // # These may need to float up to where they're allowed,
   // # or they may need to close <p> or similar.

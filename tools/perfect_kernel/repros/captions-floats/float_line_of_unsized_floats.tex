@@ -1,0 +1,30 @@
+% witness: FIGURE_MODEL.md rule 8, I7 (batch 2a LINE-REL): a float of a tabular alone, of words alone, or of two minipages of
+%          words side by side is not sized (review REV_D4LINE_design blocker 3, its p4)
+% oracle:  pdflatex 0 errors; F3 one row of two 0.45\textwidth minipages
+% engines: rust main 4934fd91618 = F3 `panelline` 1, `panelfill` 0.9; D4LINE 7e936977118 = F3 also `panelcolumn` 34.5
+%          (the review's p4 in one column); Perl 0.8.8 = no grid markup
+% expect:  0 errors, 0 warnings; no float states `panelline` or `panelfill`; F3 keeps its gallery
+%          (`panelcols` 2, each minipage `panelwidth` 0.45); no Info line
+% status:  RED (D4LINE 7e936977118) -> GREEN (D4LINE round 1)
+% preload: ar5iv.sty
+\documentclass[twocolumn]{article}
+\begin{document}
+\begin{figure}
+\centering
+\begin{tabular}{cc}
+a & b\\
+c & d
+\end{tabular}
+\caption{Only a tabular.}
+\end{figure}
+\begin{figure}
+Only words in this figure.
+\caption{Only text.}
+\end{figure}
+\begin{figure}
+\begin{minipage}{0.45\textwidth}Some words here.\end{minipage}\hfill
+\begin{minipage}{0.45\textwidth}Other words.\end{minipage}
+\caption{Two minipages of words.}
+\end{figure}
+Text.
+\end{document}

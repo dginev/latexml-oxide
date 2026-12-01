@@ -1,0 +1,33 @@
+% witness: FIGURE_MODEL.md rule 14 (batch 2a LINE-REL, review REV_D4LINEREL B1): a list in a float moves its line by
+%          absolute margins (latex.ltx:15863-15867), so the moved line is no fraction of the column: amsart's
+%          `{adjustwidth}{-1cm}{-1cm}` is 416.9/360pt = 1.158 in TeX, 401.9/345pt = 1.165 in the engine. KOMA's
+%          `{addmargin}` (scrextend), a raw `\list` and an itemize move it alike (`\lx@list@margins`); margins that sum
+%          to zero, a center (a trivlist) and a list around a `[H]` float do not
+% oracle:  pdflatex 0 errors (`\typeout`: F1-F4 `\linewidth` 416.90549pt, F5 325.22217pt, F6-F10 360pt; `\textwidth`
+%          = `\columnwidth` 360pt)
+% engines: rust main APAYEAR0 = F2 `panelline` 1.165 (wrong), F9 1, the rest none (a float of one panel); D4LINE
+%          eb89f26a525 = F1 and F2 1.165 (wrong), F3-F5 1 (the rows are set at the list's line); Perl 0.8.8 = no grid
+%          markup
+% expect:  0 errors, 0 warnings; F1-F5 no `panelline` (F2 keeps `panelcols` 2, `panelfill` 0.772),
+%          `Info:figure:panelline 5 sized float(s)`; F6 (`{adjustwidth}{}{}`), F7 (`{1cm}{-1cm}`), F8 (a center), F10
+%          (`[H]` in a quote) `panelline` 1, F9 (`[H]` in an itemize) 1 with `panelcols` 2
+% status:  RED (D4LINE eb89f26a525) -> GREEN (D4LINE round 2a fix round 1)
+% preload: ar5iv.sty
+\documentclass{amsart}
+\usepackage{graphicx}\usepackage{changepage}\usepackage{scrextend}\usepackage{float}
+\begin{document}
+Lorem ipsum dolor sit amet, consectetur adipiscing elit.
+\begin{figure}\begin{adjustwidth}{-1cm}{-1cm}\includegraphics[width=\textwidth]{example-image}\typeout{F1 LW=\the\linewidth}\end{adjustwidth}\caption{Adjusted.}\end{figure}
+\begin{figure}\begin{adjustwidth}{-1cm}{-1cm}\includegraphics[width=0.45\columnwidth]{example-image}\hfill\includegraphics[width=0.45\columnwidth]{example-image}\typeout{F2 LW=\the\linewidth}\end{adjustwidth}\caption{A pair.}\end{figure}
+\begin{figure}\begin{addmargin}[-1cm]{-1cm}\includegraphics[width=\textwidth]{example-image}\typeout{F3 LW=\the\linewidth}\end{addmargin}\caption{KOMA's margin.}\end{figure}
+\begin{figure}\list{}{\leftmargin-1cm\rightmargin-1cm}\item\includegraphics[width=\textwidth]{example-image}\typeout{F4 LW=\the\linewidth}\endlist\caption{A raw list.}\end{figure}
+\begin{figure}\begin{itemize}\item\includegraphics[width=0.4\textwidth]{example-image}\typeout{F5 LW=\the\linewidth}\end{itemize}\caption{An itemize.}\end{figure}
+\begin{figure}\begin{adjustwidth}{}{}\includegraphics[width=\textwidth]{example-image}\typeout{F6 LW=\the\linewidth}\end{adjustwidth}\caption{No margins.}\end{figure}
+\begin{figure}\begin{adjustwidth}{1cm}{-1cm}\includegraphics[width=\textwidth]{example-image}\typeout{F7 LW=\the\linewidth}\end{adjustwidth}\caption{Shifted, as wide.}\end{figure}
+\begin{figure}\begin{center}\includegraphics[width=0.5\linewidth]{example-image}\typeout{F8 LW=\the\linewidth}\end{center}\caption{A center.}\end{figure}
+\begin{itemize}\item Lorem ipsum.
+\begin{figure}[H]\centering\includegraphics[width=0.45\linewidth]{example-image}\hfill\includegraphics[width=0.45\linewidth]{example-image}\caption{Here, in a list.}\typeout{F9 LW=\the\linewidth}\end{figure}
+\item Lorem. \begin{quote}\begin{figure}[H]\includegraphics[width=\linewidth]{example-image}\caption{Here, in a quote.}\typeout{F10 LW=\the\linewidth}\end{figure}\end{quote}
+\end{itemize}
+\makeatletter\typeout{TW=\the\textwidth\space CW=\the\columnwidth}\makeatother
+\end{document}
