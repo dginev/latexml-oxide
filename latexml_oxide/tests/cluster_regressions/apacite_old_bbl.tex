@@ -1,6 +1,9 @@
 \documentclass{article}
 \usepackage{apacite}
 \bibliographystyle{apacite}
+% TeX-true with apacite's [BCAY] option or the 1994 apacite.sty such .bbl files shipped with; TL apacite without the
+% option errs in pdflatex (4 errors) where we give none (row APANOBCAYERR). The option is left out: the leak check of
+% 06_cluster_bibliography::cluster_apacite_old_bbl_format_renders would match its name in the package instruction.
 % Old-format apacite .bbl (pre-2012 apacite.bst): the \bibitem label uses
 % \BCAY{full}{short}{year} and the entries use \Bem (emphasis) + \BBACOMMA. The
 % modern format (\citeauthoryear + \APACrefauthors) already works; this pins the
