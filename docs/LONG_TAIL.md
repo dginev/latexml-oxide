@@ -22,7 +22,7 @@ Rules:
    `pk/REGTAILD` at `b0f34364ecb` (on `int/towards_v0_8_1` `35a85b96669`), gates green (8786 tests), A/B 502 papers:
    E 7031 → 5071, 11 changed, 0 worse; OD #1156 and KPE #1328 reserved; guards `perfect_kernel_batchregtaild::*`.
 
-**The long-tail list** (299 items, weight 428, 15 without a weight, on 2026-12-01 after the APAYEAR, REG423A, REG423B and D4 2a residuals (APAFIRSTFULL through ABSHEIGHTLINE); 274 items, weight 401, 15 without a weight, on 2026-12-01 after CHARNONBMP's residuals CHARMARKSPLIT, MATHCHARVANISH, CHARFFFE, CHARDOUBLEDIGEST, DELCODEREAD and CHARGUARDPIN (synthetic); 268 items, weight 395, on 2026-11-30 after D4 UNITS's residuals PDFIMGRES-POST, IMGREUSE, XIMAGEBBOX, CROPXDENSITY, LOCALVSTREE, JPEGTOOSMALL, EXIFNEG, PNGPHYSFAR and CONTENTROUTE (synthetic); 259 items, weight 382 after DIGFATALMUTE's residuals DEFERCAP, RHAICAUGHTMUTE and ALTKEYLOOP (synthetic); 256 items, weight 379 after PGF1007's residuals CALCREALMISPLACED, CALCGLUEREAL and CALCRATIODIGITS (synthetic); 253 items, weight 376 after TRUEENDREADERS-FILE and TRUEENDREADERS-SCAN (from v0.8.1, by the reach gate); 251 items, weight 374 after INPUTCATCODE-BINDEXT (from v0.8.1, by the reach gate; re-weighted 2 → 1, EASY); 250 items, weight 373 after TITLESECSTAR's residuals TITLESECSPBRACE and TEXPARAMNUM; 248 items, weight 371 after LTBODYCAP's residuals LTEMPTYOPT, LTCAPTYPE, LTCAPTYPE-EMPTY, NDDISS-SYMBOLS, LTKILLCAP, LTLOT-NUANCES and LTCAPORDER; 241 items, weight 362 after OD83 (from v0.8.1, by the reach gate) and DESCCAPBLOCK; 239 items, weight 360 after ROBUSTIFYCELL's residuals ROBUSTIFYOPT and IFPATCHABLEPAT; 237 items, weight 358 after INSERTXML's review residuals XSLTFOREIGN and MODELNSPREFIX; 235 items, weight 354 after ODTOOLS's residual OMLMATH127 came in under the residual rule; 234 items, weight 353 on 2026-11-29 after PICCAP's review residuals — PICCAPPARA, PICCAPSETNODE —; 232 items, weight 351 before by a recount, where the 2026-11-28 header said 233 and 354 — counted as the `  - ID`
+**The long-tail list** (313 items, weight 442, 15 without a weight, on 2026-12-01 after the DOCS1201C review (MWESKIPROWS and TRIVLISTITEM to v0.8.1, JPEGTOOSMALL's size half to v0.8.1 as IMGONEDPI, re-weighted 3 → 1, DISPLAYINCELL 3 → 1); 315 items, weight 448, 15 without a weight, on 2026-12-01 after Gemini's D4UNITS.3 catches (JPEGTOOSMALL re-weighted 1 → 3 for its size error; PDFHEADJUNK added); 314 items, weight 445, 15 without a weight, on 2026-12-01 after the SALTA advisor's PREAMBLELOGO; 313 items, weight 444, 15 without a weight, on 2026-12-01 after the NASTYFIND, PHANTOMIDS, VGTCTEASER, MWESKIP and run-423 mechanism study residuals (IFFILEPIPE through LTCAPTOPRULE); 299 items, weight 428, 15 without a weight, on 2026-12-01 after the APAYEAR, REG423A, REG423B and D4 2a residuals (APAFIRSTFULL through ABSHEIGHTLINE); 274 items, weight 401, 15 without a weight, on 2026-12-01 after CHARNONBMP's residuals CHARMARKSPLIT, MATHCHARVANISH, CHARFFFE, CHARDOUBLEDIGEST, DELCODEREAD and CHARGUARDPIN (synthetic); 268 items, weight 395, on 2026-11-30 after D4 UNITS's residuals PDFIMGRES-POST, IMGREUSE, XIMAGEBBOX, CROPXDENSITY, LOCALVSTREE, JPEGTOOSMALL, EXIFNEG, PNGPHYSFAR and CONTENTROUTE (synthetic); 259 items, weight 382 after DIGFATALMUTE's residuals DEFERCAP, RHAICAUGHTMUTE and ALTKEYLOOP (synthetic); 256 items, weight 379 after PGF1007's residuals CALCREALMISPLACED, CALCGLUEREAL and CALCRATIODIGITS (synthetic); 253 items, weight 376 after TRUEENDREADERS-FILE and TRUEENDREADERS-SCAN (from v0.8.1, by the reach gate); 251 items, weight 374 after INPUTCATCODE-BINDEXT (from v0.8.1, by the reach gate; re-weighted 2 → 1, EASY); 250 items, weight 373 after TITLESECSTAR's residuals TITLESECSPBRACE and TEXPARAMNUM; 248 items, weight 371 after LTBODYCAP's residuals LTEMPTYOPT, LTCAPTYPE, LTCAPTYPE-EMPTY, NDDISS-SYMBOLS, LTKILLCAP, LTLOT-NUANCES and LTCAPORDER; 241 items, weight 362 after OD83 (from v0.8.1, by the reach gate) and DESCCAPBLOCK; 239 items, weight 360 after ROBUSTIFYCELL's residuals ROBUSTIFYOPT and IFPATCHABLEPAT; 237 items, weight 358 after INSERTXML's review residuals XSLTFOREIGN and MODELNSPREFIX; 235 items, weight 354 after ODTOOLS's residual OMLMATH127 came in under the residual rule; 234 items, weight 353 on 2026-11-29 after PICCAP's review residuals — PICCAPPARA, PICCAPSETNODE —; 232 items, weight 351 before by a recount, where the 2026-11-28 header said 233 and 354 — counted as the `  - ID`
 bullets below; moved from row R by DG's ruling of 2026-11-23, in row R's order):
 
   - ODR1 — OD #973's pgfmath residuals (moved from OD by the 2026-11-14 rationalization): string operands, units after array primaries, grouping, out-of-bounds indexing (repro `graphics-tikz/pgfmath_string_and_units_in_arithmetic_red`; every case's pgf-vs-ours values: OPEN_ROWS ODR1); 3
@@ -718,7 +718,8 @@ bullets below; moved from row R by DG's ruling of 2026-11-23, in row R's order):
   - JPEGTOOSMALL — (D4 UNITS review S-a) pdfTeX warns "too small image resolution ignored" when exactly one stated axis
     is 0 (pdftex.web:34496-34502) — an Exif X=1/2 (integer 0) with Y=300 on a 300x150 JPEG, a PNG pHYs x=0 with
     y=11811/m — and sizes it as we do (301.12425pt, 200.7495pt), but we give no Warning (`latexml_core/src/util/image.rs`
-    `stated_raster_resolution`, beside the "too large" warning); probes `scratch_revD4UNITS/r2/jp/`; synthetic; 1
+    `stated_raster_resolution`, beside the "too large" warning); probes `scratch_revD4UNITS/r2/jp/`. Its size half
+    (a resolution too small for the pixel count) is v0.8.1's IMGONEDPI, a regression; synthetic; 1
   - EXIFNEG — (D4 UNITS advisor check) a JPEG whose Exif resolution is negative (numerator at or above 2^31) is a
     pdfTeX Fatal, "invalid image dimensions" (pdftex.web:34493); ours reads it as 72 dpi with no Error; synthetic; 1
   - PNGPHYSFAR — (D4 UNITS advisor check) `stated_raster_resolution` (`latexml_core/src/util/image.rs`) reads the first
@@ -799,3 +800,46 @@ bullets below; moved from row R by DG's ruling of 2026-11-23, in row R's order):
   - ABSHEIGHTLINE — (D4 2a writer) a relative-width graphic beside an absolute `height=`
     (`width=0.5\linewidth,height=3cm`) states no line (conservative: the height is no multiple of the line), though
     TeX's line is 1; synthetic; 1
+  - IFFILEPIPE — (NASTYFIND writer) latex.ltx answers `\IfFileExists{|x}` true for any `|`-led name (a `|` head is
+    taken as an existing pipe without a test, `\IfFileExists@@`); we and Perl answer false
+    (`\IfFileExists{|nosuch}{Y}{N}`: pdflatex `Y`, Perl and ours `N`, Perl re-run by the DOCS1201C reviewer); synthetic;
+    1
+  - UNREADABLEY — (NASTYFIND writer and review S4) an unreadable (mode 000) file answers `\IfFileExists` Y, where
+    pdflatex answers N: `is_readable_file` tests existence only (any name, pre-existing); synthetic; 1
+  - LSTNAMEOT1 — (NASTYFIND writer) `\lstinputlisting{a>b/l.txt}` prints the file name (`toccaption`/`dataname`) where
+    pdflatex prints none, and prints it in OT1 (`a¿b/l.txt`); synthetic; 1
+  - ATATINPUTQUOTE — (NASTYFIND round 1) plain `\@@input " x;y" `: pdflatex errs 3 times (file not found); we give 0
+    errors and read nothing (the name stops at the blank inside the quotes, a lone `"`). Option: the reader carries a
+    quoted name across blanks and warns on an empty name; synthetic; 1
+  - RAISEDSCRIPT — (PHANTOMIDS writer) `\raise0.65pt\hbox{$…{}^{-}$}` loses its raise when the script is rebuilt (as
+    v0.8.0; the dual kept it only by accident); 1712.07932's formula `$\raise 0.65pt\hbox{$\kern-2.0pt\phantom{.}{}^{-}$}
+    \kern-2.0ptE$` (probe `scratch_PHANTOMIDS/probes/s01_raise.tex`); reach unknown; 1
+  - PHANTOMSCRIPTNEIGHBOUR — (PHANTOMIDS review) a moved phantom whose other neighbour is the script itself becomes
+    spacing (the grammar rebuilds the script); `\mathstrut` there leaves nothing; as v0.8.0; synthetic; 1
+  - PHANTOMOPSCRIPT — (PHANTOMIDS review, since v0.8.0) `\operatorname`, `\mathop` or `\mathrel` around a boxed phantom
+    and script draws the script small on the baseline, not raised, with a doubled invisible apply; synthetic; 1
+  - CVPRCAPTIONOFCOVER — (VGTCTEASER writer) a CVPR `\captionof` inside a `{center}` that also holds text is not moved
+    into the cover, so it stays after the abstract where the PDF prints it before; 0 errors either way; the CVPR
+    `\twocolumn[{\maketitle\begin{center}…\captionof…}]` teaser idiom is common (2303.05007, 2312.02238): reach
+    unknown, census before ranking; 1
+  - VGTCSUBFIGS — (VGTCTEASER review, as v0.8.0) the 2006 vgtc teaser's sub-figures sit beside the teaser figure, not
+    inside it, where the PDF prints them as parts of Figure 1 (1803.04612, 1311.6996; guard row
+    `titlefig_vgtc2006_centred_subfigure_teaser`); 1
+  - CREFMATHNAME — (run-423 mechanism study, Perl-shared, pdflatex clean) a cleveref name holding math errs
+    (`\crefname{section}{$\S$}{…}`; repro `scratch_advRUN423MECH/min/t12.tex`); at most 17 papers; 1
+  - DISPLAYINCELL — (run-423 mechanism study; pdflatex clean, Perl errs) `\[` in an l/c/r table cell errs: in
+    restricted horizontal mode `$$` is an empty formula (astro-ph0401156), while in a p-cell `\[` is a real display; the
+    sampled paper ends Fatal (TooManyErrors); about 40 papers [7-218], within the 64 `expected:$` papers; repro
+    `scratch_advRUN423MECH/min/t1.tex`; 1
+  - LTCAPTOPRULE — (run-423 mechanism study, Rust-only: Perl and pdflatex clean) a longtable whose caption row is
+    followed by `\toprule` under `>{\centering}m{…}` columns raises `\noalign cannot be used here`; one sampled paper;
+    repro `scratch_advRUN423MECH/min/t7.tex`; 1
+  - PREAMBLELOGO — (SALTA advisor; Perl the same, re-run by the DOCS1201C reviewer) a preamble `\def\LaTeX{MINE}` after
+    `\documentclass` is refused by the lock, silently: we and Perl print the logo where pdflatex prints "MINE" (r12,
+    `\def\LaTeX{\let\salta\relax}\LaTeX…\salta`, is the erring sibling: 1 Error, `\salta` undefined, as Perl). 16 of
+    the 18 sampled after-class redefinitions of `\LaTeX`/`\LaTeXe` (10,547 papers) are kern logos the lock's logo
+    improves; what the other 2 print is unchecked — if visible text other than the logo, a silent loss of a few hundred
+    papers that belongs in v0.8.1; 1
+  - PDFHEADJUNK — (Gemini D4UNITS.3) pdflatex accepts a PDF whose `%PDF` header follows a newline (200.7495pt x
+    100.37474pt, 0 errors); we do under a `.pdf` name, but `image::graphic_content` looks for `%PDF` at byte 0 only under
+    any other name (a `\DeclareGraphicsRule` extension); synthetic; 1

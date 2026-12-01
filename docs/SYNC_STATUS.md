@@ -97,7 +97,7 @@ Rules that keep this file honest and mergeable:
 - **The BM Q&A rows** (QA01-QA93, `~/data/pk_agents/main/bruce_qa/ACTIONS.md`, which keeps each row's text and evidence; status and rank live here) are all catalogued: the open ones are the QA lines below (QA60 site 8 as SR4/SR5, QA27 within CSS, QA75's rest as QA75 and QA75M); their pre-merge work done (QA41 → RV1 and PSF1, QA46/QA47 → QA47A, QA60 site 2 → TP3, QA75's short look, the eight upstream patches QA08, QA35, QA36, QA39, QA50, QA56, QA62 and the Perl sides of QA30 and QA45 — submitted as QA80; QA92 awaits QA02's rest); not listed — 28 done (QA01, QA02, QA03, QA07, QA09, QA10, QA12, QA13, QA18, QA25, QA30, QA31, QA33, QA34, QA40, QA42, QA45, QA54, QA55, QA59, QA67, QA70, QA71, QA82, QA83, QA87, QA89, QA93) and 10 that need no work (QA04, QA16, QA21, QA38, QA49, QA65, QA68, QA72, QA74, QA78: confirmed or noted).
 - **Detail per row:** the batch reports in `~/data/pk_agents/main/agent_reports/`, the BM Q&A rows in the Q&A tracker, each deferred finding's `_red.tex` (`moves:` names its row), the moved SYNC rows' detail in [`perfect_kernel/OPEN_ROWS.md`](perfect_kernel/OPEN_ROWS.md) "Post-merge rows moved from SYNC_STATUS (SYNC3)" under the same id. DG's pragmatic bar (2026-11-12) still sorts new findings: regressions and high-frequency / high-impact gaps first, new edge cases into this list.
 
-  **The worklist — v0.8.1** (224 items, weight 524, on 2026-12-01 — APAYEAR done (#1095: an old apacite `.bbl` keeps its year, a theapa note keeps its separator; APACITEBCAY and THEAPANEST closed); run 423's regression check (RUN423WORSE; REG423A #1097 and REG423B #1096 fix its easy clusters) adds RUN423EQSTAR5, PHANTOMIDS, JOVCITEBCA, VGTCTEASER, CONVTIMEOUT2006, RUN423SINGLES and UNICTRL3, the APAYEAR reviews the regression THEAPAROBUST and the silent losses LOFCITE and NATNOTEBRACKET, and REG423A's A/B the silent loss MIDDLENAMESUBSTR; their other residuals, and those of REG423A, REG423B and D4 2a, to LONG_TAIL.md and v0.8.2 by the residual rule; 215 items, weight 491, on 2026-12-01 — CHARNONBMP done (#1093: a `\char` code above 255 keeps its character, with a Warning under the pdfTeX persona, D-42, OD #1191; residuals CHARSILENT and CHARMATHROLE to v0.8.2, CHARMARKSPLIT, MATHCHARVANISH, CHARFFFE, CHARDOUBLEDIGEST, DELCODEREAD and CHARGUARDPIN to LONG_TAIL.md); MWESKIP added (D4 UNITS review r3); 215 items, weight 491, on 2026-11-30 after D4 UNITS landed (natural size TeX's, px hints at 96 per inch, OD #1188/#1189; IMGINTENT stays open for the later batches; residuals PXDIMEN and PSJUNKHEAD added, MISSINGGRAPHIC, EPSGZ and POSTPICK to v0.8.2, PDFIMGRES-POST, IMGREUSE, XIMAGEBBOX, CROPXDENSITY, LOCALVSTREE, JPEGTOOSMALL, EXIFNEG, PNGPHYSFAR and CONTENTROUTE to LONG_TAIL.md); 213 items, weight 485, after DIGFATAL-MUTE done (after any Fatal, later Errors are dropped as Perl's `IGNORE_ERRORS` drops them, Error.pm:315/:362; a deferred Error raised before the Fatal still replays unless the error cap or a resource Fatal latched (DEFERCAP); OD #251; residuals DEFERCAP, RHAICAUGHTMUTE and ALTKEYLOOP to LONG_TAIL.md); PGF1007 done (D-41: a calc name left in a pgfmath expression raises an Error and keeps calc's value; calc's `\real`/`\ratio` yield to the document's own, calc.sty:170-191; OD #1007; residuals CALCREALMISPLACED, CALCGLUEREAL and CALCRATIODIGITS to LONG_TAIL.md, RENEWUNDEF to v0.8.2); TRUEENDREADERS-FILE and TRUEENDREADERS-SCAN moved to LONG_TAIL.md by the reach gate (REACH5 census: 0 papers in ~60k each); CHARNONBMP (a silent loss, ~100-150 papers) and THMTOOLSSIBLING (a regression) stay at any reach, with RED repros; INPUTCATCODE-BINDEXT moved to LONG_TAIL.md by the reach gate (0 genuine witnesses in a 10 % systematic sample of 298,786 papers; RED repro); TITLESECSTAR done (a numberless titlesec title takes its format's before-code; keyed formats build titlesec's suffix in key order, OD #785, KNOWN_PERL_ERRORS #1361; residuals TITLESECSPBRACE and TEXPARAMNUM to LONG_TAIL.md); LTBODYCAP done (a later longtable `\endhead`/`\endfoot` replaces an earlier one as TeX does, OD #1187; 1 of 860 longtable papers with `\endhead`/`\endfoot` repeats one; six residuals to LONG_TAIL.md); OD83 moved to LONG_TAIL.md by the reach gate (of 161 acmart papers with `\Description` in a `.tex` file, 1 errs inside one; RED repros); ROBUSTIFYCELL done (KPE #1359; Rust-only — the row's "Perl the same" was wrong); REFMISSINGTEXT done (KPE #1360); INSERTXML-QNAME and INSERTXML-BLOCK done (INSERTXML, OD #1186); ODR8 and ODR9 done (ODTOOLS); ISSUE143 closed by the stable-Rust PR; CHECKTIMEOUT-CLOCK (#1055), PGF259 (#1056), RHAISTRBODY (#1057) and PARANOIDIN (#1074; four residual rows: PARANOIDTREEVARS, PARANOIDPATHROOT, PARANOIDLINT, WINNAMES) done; FMTCACHE-WINPRUNE, INSERTXML-PREFIX, THEAPANEST, NODUMPPOSTWARN and CIMACNET added; 223 / 500 at the split on 2026-11-28; DG's patch-release budget is ≈ 500 points with no separate cap on hard items, D-30). Row R (525 items; 1,102 points plus 84 for the 36 items weighted on 2026-11-28 = 1,186) was split in its own order: v0.8.1 keeps the carve-out classes — regressions (12 items, 27 points), silent losses (48, 107), user-reported issues (8, 18), ar5iv open issues (4, 14), and security, crash (the Fatal-salvage family included), performance and infrastructure items (114, 258) — and then row R's first 37 other items (76 points, through QA47R); the other 302 items (686 points) are the ranked [v0.8.2 worklist](#v082-worklist--ranked-untouched-until-v081-ships-dg-2026-11-28) below, untouched until v0.8.1 ships (the per-item classes: `~/data/pk_agents/main/agent_reports/ROWRSPLIT_class_2026-11-28.tsv`). Counted as the `  - ID` bullets from here to the `---` before the v0.8.2 heading, a trailing `; N` the weight; the arXiv long tail — items under 200 articles or synthetic-only — is in [`LONG_TAIL.md`](LONG_TAIL.md), v0.8.2+; residual rule (DG 2026-11-28): a review residual under ~200 articles or
+  **The worklist — v0.8.1** (226 items, weight 526, on 2026-12-01 — the DOCS1201C review: IMGONEDPI added (a #1092 regression), MWESKIPROWS (infrastructure, like MINTLGUARDS) and TRIVLISTITEM (Rust-only, ends Fatal) moved from LONG_TAIL.md; 223 items, weight 523, on 2026-12-01 — NOPRELOADFORMAT added (the SALTA advisor's silent loss); 222 items, weight 520, on 2026-12-01 — PHANTOMIDS (#1100; OD #1141, guard `perfect_kernel_batchphantom::phantom_beside_a_boxed_script_keeps_its_ids`), VGTCTEASER (#1102; OD #1149, guard rows `titlefig_vgtc2006_centred_teaser_logical_block` and `_subfigure_teaser`) and MWESKIP (#1104; `skip_without_mwe`, 93 guards) done; NASTYFIND (#1103; OD #1193, KPE #425 extended, KPE #1364, guards `batchnastyfind_*`) closed a Rust-only file-finder miss that had no row; MINTLGUARDS added; 224 items, weight 524, on 2026-12-01 — APAYEAR done (#1095: an old apacite `.bbl` keeps its year, a theapa note keeps its separator; APACITEBCAY and THEAPANEST closed); run 423's regression check (RUN423WORSE; REG423A #1097 and REG423B #1096 fix its easy clusters) adds RUN423EQSTAR5, PHANTOMIDS, JOVCITEBCA, VGTCTEASER, CONVTIMEOUT2006, RUN423SINGLES and UNICTRL3, the APAYEAR reviews the regression THEAPAROBUST and the silent losses LOFCITE and NATNOTEBRACKET, and REG423A's A/B the silent loss MIDDLENAMESUBSTR; their other residuals, and those of REG423A, REG423B and D4 2a, to LONG_TAIL.md and v0.8.2 by the residual rule; 215 items, weight 491, on 2026-12-01 — CHARNONBMP done (#1093: a `\char` code above 255 keeps its character, with a Warning under the pdfTeX persona, D-42, OD #1191; residuals CHARSILENT and CHARMATHROLE to v0.8.2, CHARMARKSPLIT, MATHCHARVANISH, CHARFFFE, CHARDOUBLEDIGEST, DELCODEREAD and CHARGUARDPIN to LONG_TAIL.md); MWESKIP added (D4 UNITS review r3); 215 items, weight 491, on 2026-11-30 after D4 UNITS landed (natural size TeX's, px hints at 96 per inch, OD #1188/#1189; IMGINTENT stays open for the later batches; residuals PXDIMEN and PSJUNKHEAD added, MISSINGGRAPHIC, EPSGZ and POSTPICK to v0.8.2, PDFIMGRES-POST, IMGREUSE, XIMAGEBBOX, CROPXDENSITY, LOCALVSTREE, JPEGTOOSMALL, EXIFNEG, PNGPHYSFAR and CONTENTROUTE to LONG_TAIL.md); 213 items, weight 485, after DIGFATAL-MUTE done (after any Fatal, later Errors are dropped as Perl's `IGNORE_ERRORS` drops them, Error.pm:315/:362; a deferred Error raised before the Fatal still replays unless the error cap or a resource Fatal latched (DEFERCAP); OD #251; residuals DEFERCAP, RHAICAUGHTMUTE and ALTKEYLOOP to LONG_TAIL.md); PGF1007 done (D-41: a calc name left in a pgfmath expression raises an Error and keeps calc's value; calc's `\real`/`\ratio` yield to the document's own, calc.sty:170-191; OD #1007; residuals CALCREALMISPLACED, CALCGLUEREAL and CALCRATIODIGITS to LONG_TAIL.md, RENEWUNDEF to v0.8.2); TRUEENDREADERS-FILE and TRUEENDREADERS-SCAN moved to LONG_TAIL.md by the reach gate (REACH5 census: 0 papers in ~60k each); CHARNONBMP (a silent loss, ~100-150 papers) and THMTOOLSSIBLING (a regression) stay at any reach, with RED repros; INPUTCATCODE-BINDEXT moved to LONG_TAIL.md by the reach gate (0 genuine witnesses in a 10 % systematic sample of 298,786 papers; RED repro); TITLESECSTAR done (a numberless titlesec title takes its format's before-code; keyed formats build titlesec's suffix in key order, OD #785, KNOWN_PERL_ERRORS #1361; residuals TITLESECSPBRACE and TEXPARAMNUM to LONG_TAIL.md); LTBODYCAP done (a later longtable `\endhead`/`\endfoot` replaces an earlier one as TeX does, OD #1187; 1 of 860 longtable papers with `\endhead`/`\endfoot` repeats one; six residuals to LONG_TAIL.md); OD83 moved to LONG_TAIL.md by the reach gate (of 161 acmart papers with `\Description` in a `.tex` file, 1 errs inside one; RED repros); ROBUSTIFYCELL done (KPE #1359; Rust-only — the row's "Perl the same" was wrong); REFMISSINGTEXT done (KPE #1360); INSERTXML-QNAME and INSERTXML-BLOCK done (INSERTXML, OD #1186); ODR8 and ODR9 done (ODTOOLS); ISSUE143 closed by the stable-Rust PR; CHECKTIMEOUT-CLOCK (#1055), PGF259 (#1056), RHAISTRBODY (#1057) and PARANOIDIN (#1074; four residual rows: PARANOIDTREEVARS, PARANOIDPATHROOT, PARANOIDLINT, WINNAMES) done; FMTCACHE-WINPRUNE, INSERTXML-PREFIX, THEAPANEST, NODUMPPOSTWARN and CIMACNET added; 223 / 500 at the split on 2026-11-28; DG's patch-release budget is ≈ 500 points with no separate cap on hard items, D-30). Row R (525 items; 1,102 points plus 84 for the 36 items weighted on 2026-11-28 = 1,186) was split in its own order: v0.8.1 keeps the carve-out classes — regressions (12 items, 27 points), silent losses (48, 107), user-reported issues (8, 18), ar5iv open issues (4, 14), and security, crash (the Fatal-salvage family included), performance and infrastructure items (114, 258) — and then row R's first 37 other items (76 points, through QA47R); the other 302 items (686 points) are the ranked [v0.8.2 worklist](#v082-worklist--ranked-untouched-until-v081-ships-dg-2026-11-28) below, untouched until v0.8.1 ships (the per-item classes: `~/data/pk_agents/main/agent_reports/ROWRSPLIT_class_2026-11-28.tsv`). Counted as the `  - ID` bullets from here to the `---` before the v0.8.2 heading, a trailing `; N` the weight; the arXiv long tail — items under 200 articles or synthetic-only — is in [`LONG_TAIL.md`](LONG_TAIL.md), v0.8.2+; residual rule (DG 2026-11-28): a review residual under ~200 articles or
   synthetic-only goes straight to LONG_TAIL.md, while row R keeps at any reach ar5iv open issues, regressions, silent losses and
   approach-breakers, user issues, and security, crash, performance and infrastructure items — a new item of those classes (approach-breakers included) joins v0.8.1, any other the v0.8.2 list; id — task; weight — easy 1, medium 3, hard 5):
 
@@ -347,8 +347,19 @@ Rules that keep this file honest and mergeable:
     Progress (D4, `parity/FIGURE_MODEL.md` §7): batch 1 UNITS landed — natural size is TeX's (a raster's pixels at its
     stated density, else `\pdfimageresolution`, 72 dpi; a JPEG's density as pdfTeX reads it), px hints at 96 per inch
     (OD #1188, #1189), a PDF or PostScript figure under any name decided by its content, a TeX-tree name in
-    `\Gin@extensions` order (KNOWN_PERL_ERRORS #1362). Next: LINE, FRACTION (with PXDIMEN), ROWS (#193), PANELS, CSS,
-    ALIGN, ROTATE; 5
+    `\Gin@extensions` order (KNOWN_PERL_ERRORS #1362). Batch 2a LINE-REL landed (#1098, OD #1190): `panelline` only
+    through a wholly relative chain; a starred float, a line a list moves and an absolute width state none, counted in
+    one `Info:figure:panelline` line; `panelrows`/`panelspan` retired. Batch 2b LINE-PAGE is parked on branch
+    `pk/D4LINEPAGE` until its page record and class x option probe matrix (FIGURE_MODEL §7), which also carry starred
+    floats (multicol `figure*`, two-column geometry, tufte's raw `figure*`, a class's own wide `figure*`), lines moved
+    after the float opens (`{adjustwidth}`, KOMA `addmargin`, a raw `\list`), `panelwidth` in `{adjustwidth}` (0.386 vs
+    TeX 0.389), mnras `referee` (one column under a two-column binding), a redefined `\normalsize`, the bindings with no
+    TL class file (ieeeconf, REVTeX 3, mn2e, AASTeX, svjour, svjour3) and an `[H]` float in a relative minipage.
+    `panelfill`/`panelwidth` stay on a float whose line is withheld (#885's rule), for FRACTION to settle. FRACTION is
+    split by mechanism: 3a FRACTION-REL (exact `panelwidth` on every sized thing; writer running, also closing two 2a
+    gaps — a plain data tabular makes a float's chain "not stated", Gemini PR5AUDIT.1, and `\psfig`/`\epsfbox` with an
+    absolute width get `panelline="1"`), 3b FRACTION-FOLD (R11, the `picture` `viewBox`, PXDIMEN), 3c FRACTION-INLINE
+    (rule 11, R7); R6 and `\textheight` move to 2b. Then ROWS (#193), PANELS, CSS, ALIGN, ROTATE; 5
   - PXDIMEN — (D4 FRACTION) `\pdfpxdimen` reads 0.0pt where pdfTeX gives 1.00375pt (1 bp), and our `px` is a fixed 1 bp
     where pdfTeX reads it from the register: `\pdfpxdimen=2pt \dimen0=1px` gives 2.0pt in pdfTeX, 1.00374pt here. The
     engine's output `pxValue` (pgf, xy, pstricks, picture) converts at DPI 100. Target: the register set at 1 bp and `px`
@@ -946,10 +957,6 @@ Rules that keep this file honest and mergeable:
     (`mouth.rs:1134-1136`); `numeric_ops.rs:170-179,221-230` add/subtract skip TeX's `\maxdimen`/2^31 overflow checks
     (shared with Perl; SIGFPE CONTRADICTED — Rust panics, `divideround` makes d positive). Raise TeX's error and clamp,
     never wrap; 3
-  - MWESKIP — (D4 UNITS review r3, portability) the guards `perfect_kernel_batch{64qa,78x,79c,fx4,paranoidin}.rs` expect
-    mwe's `example-image(-a).pdf` from the TeX tree with no visible skip (DG 2026-11-13: green on every TeX Live, or
-    skipped visibly); add the `kpse_has` skip `perfect_kernel_batchd4units` uses, and add `mwe/example-image.pdf` to
-    that guard's own list (its row L); 1
 
   - WINLONGOUT — (PR #1014 residual, pre-existing) on Windows, `Graphics::reachable_source` gives the converters a short
     alias of a figure whose source path reaches MAX_PATH, but the staged output path (`writer.rs` `staged_path`, `<dest
@@ -1166,26 +1173,12 @@ Rules that keep this file honest and mergeable:
     an environment opened by its `\name` form sets no `current_environment` and `\end{name}` errs; Perl never raw-loads
     the class; HARD, prior art KPE #1148); 2106.02379 (amsart, inside `{appendix}`) and 1901.10094 (`\[ \vu=… \]` with
     `\lx@math@overrightarrow`'s boxing group), not isolated; 5
-  - PHANTOMIDS — (RUN423WORSE §2.6; row R: a regression, 8 papers, all using `\phantom`/`\vphantom`) under `--pmml --cmml`
-    an XMRef keeps an idref to a node the math no longer holds: core `Warning:expected:node No node found with id=…` at
-    Finalizing, then post `Error:expected:id` (latexml_post/src/document.rs:1806-1841). Repro (witness math9909071; also
-    1712.06512, 0 → 15 Errors): amssymb and
-    `$\,\hbox{${\phantom{\big|}}{}^{\scriptscriptstyle F\!\!}$}X:=\Bbbk((h))\otimes_{\Bbbk[[h]]}X\,$`; pdflatex 0, v0.8.0 0.
-    Window int ≤ 0381dda0a83; suspect PHANTOM (d021cfd367e, 2566a965319); SBX419B's freed-subtree id forgetting
-    (c594cdb85cc) does not cure it. Fix (MED): where PHANTOM rebuilds the phantom's box, keep or rewrite the XMRef targets;
-    guard: the repro with 0 errors and its `mphantom` kept; 3
   - JOVCITEBCA — (RUN423WORSE §2.5; row R: a regression from #962, b77c9754f49; 2 papers) the bibliography prints a
     bibitem label's cite forms outside a `\cite`: jovcite.sty (apacite-derived) defines `\citeauthoryear` inside every
     `\cite` (jovcite.sty:1259-1260, `\def\citeauthoryear##1##2##3{\BCA{##1}{##2}}`) but `\BCA` only within `\@cite`'s
     group (:1643-1667), and its `\def\@biblabel#1{}` (:1758) prints no label; ours gives `Error:undefined:\BCA` and
     `<tag role="refnum"><ERROR>\BCA</ERROR>…`. Witnesses 2202.08103, 1609.04757 (pdflatex 0, base 0; the repro needs the
     paper's `jovcite.sty` and `english.apc`). Fix: expand a label's cite forms only where pdflatex expands `\b@key`; 3
-  - VGTCTEASER — (RUN423WORSE §2.7; row R: a regression from TITLEFIG 18136a490d0; 3 papers) the 2006 vgtc.cls
-    ("2006/05/21", :526-570) teaser lands in a title-page `ltx:block` and leaves a malformed `ltx:figure`
-    (`\lx@float@inplace`, sect09.rs:506; cover_order.rs:55 `place_teasers_after_head`, :78 `deposit_in_place_floats`).
-    Witnesses 1705.07640 (0 → 1 Error), 1311.6996 (0 → 4), 1803.04612. Fix (MED): the in-place float opens at the nearest
-    ancestor that admits a figure, `titlepage/figure[@class='ltx_teaserfigure']` holding the three graphics and the
-    caption; census `--class vgtc`: 23; 3
   - CONVTIMEOUT2006 — (RUN423WORSE §1; row R: a regression, 1 paper) 2006.04387 converted in 2.8 s and now times out in
     Convert; window e361cc7be99..4a5aae128b2, not isolated (a minimal new_tlp `\protect\citeauthoryear` label does not
     reproduce it); bisect on the window's binaries; 3
@@ -1224,12 +1217,40 @@ Rules that keep this file honest and mergeable:
   - MIDDLENAMESUBSTR — (REG423A A/B; row R: a silent loss) stringstrings' `\substring{David}{1}{1}` prints "d " where
     pdflatex prints "D" (body probe `X\substring{David}{1}{1}.Y`: ours "Xd .Y", pdflatex "XD.Y", no message), and
     in smc2025template's `\middlename{David}` (`\substring{#1}{1}{1}.`) the initial is lost: "." for "D." (2505.05078); 3
+  - MINTLGUARDS — (MWESKIP writer and review, portability) many class and package guards load packages a minimal TeX
+    Live (scheme-basic) lacks without declaring a requirement, so they fail rather than skip there (DG's portable-tests
+    rule). Find them with a one-off run on a scheme-basic container, or a minimal-TeX-Live CI job, and give each a
+    `check_requirements` skip; 3
+  - NOPRELOADFORMAT — (SALTA advisor, `agent_reports/ADV_SALTA_2026-12-01.md` §2, §5 item 3; a silent loss) without a
+    preload, a LaTeX document's code before `\documentclass` runs before the format is loaded (the early load under the
+    fleet's `--preload=ar5iv.sty` is a side effect of latexml.sty's `\AddToHook`, not a stated mechanism):
+    `\let\End\end` copies TeX's primitive `\end` and the job stops at the first `\End` with 0 errors (probe e1), and a
+    pre-class `\let\myfootnote\footnote` loses the note (probe a2). Make the format-before-line-1 load explicit for every
+    LaTeX-route document, with a full-suite run. First (Gemini SALTA2.1 Q4): the main file's route test
+    (`converter.rs` `compile_route`, `has_latex_cue`) must strip `\iffalse…\fi`, use the subfile test `CLASS_IN_USE` and
+    ignore a document's own `\def\include`; its false positives already turn three plain probes into LaTeX documents under
+    the preload; 3
+  - MWESKIPROWS — (MWESKIP review) a multi-row guard table skips whole without mwe (fmmarks `PURE` 21 rows with 1 needing
+    mwe; psf1 `ROWS` 8 with 1; gemini's animate; paranoidin's multi-part tests); a per-row `needs` skip keeps the other
+    rows running on a minimal TeX Live; the `#[ignore]`d RED twin
+    (`perfect_kernel_batchfmmarks.rs:1420`) runs the PURE table unguarded (review N4); 1
+  - TRIVLISTITEM — (run-423 mechanism study, Rust-only: Perl and pdflatex clean; moved from LONG_TAIL.md: the sampled
+    paper ends Fatal, TooManyErrors, and the advisor ranks it first) a document's own `\def\item#1,#2{…}` before
+    `\begin{trivlist}` is replaced (0707.3313); about 40 papers [7-218] by the sample; repro
+    `scratch_advRUN423MECH/min/t4.tex`; 1
+  - IMGONEDPI — (DOCS1201C review B1, Gemini D4UNITS.3; a regression from #1092) a raster whose stated resolution is
+    too small for its pixel count (pixels/226 ≥ the resolution on either axis, pdftex.web:15812, :34499-34505; a 300x150
+    image at 1 dpi) is sized at that resolution: 28800x14400 px in the HTML, where pdfTeX warns "too small image
+    resolution ignored" and sets 72 dpi (301.12425pt, about 400 px) and the binary before #1092 gave 300x150 px
+    (verified by the main session on a PNG pHYs 39/m and a JPEG at 1 dpi; a JFIF density with unit 0 is unaffected,
+    400 px). Fix: `raster_resolution_dpi` (`latexml_core/src/util/image.rs` ~:869) applies pdfTeX's test, with its
+    Warning (JPEGTOOSMALL is the other half); reach unknown; 1
 
 ---
 
 ## v0.8.2 worklist — ranked, untouched until v0.8.1 ships (DG 2026-11-28)
 
-The row R items outside v0.8.1's ≈ 500-point budget, in row R's order (D-30): every item that is not a regression, a silent loss, a user-reported issue, an ar5iv open issue or a security, crash, performance or infrastructure item, after row R's first 37 such items (through QA47R). Counted like row R (321 items, weight 722, 0 without a weight, after D4 2a's RESIZEBOXLINE and CAPTIONOFGRID; 319, weight 718, after CHARNONBMP's CHARSILENT and CHARMATHROLE; 317, weight 712, after D4 UNITS's MISSINGGRAPHIC, EPSGZ and POSTPICK; 314, weight 703, before); it becomes row R when v0.8.1 ships. A new finding of those classes, or an approach-breaker, joins v0.8.1; any other lands here.
+The row R items outside v0.8.1's ≈ 500-point budget, in row R's order (D-30): every item that is not a regression, a silent loss, a user-reported issue, an ar5iv open issue or a security, crash, performance or infrastructure item, after row R's first 37 such items (through QA47R). Counted like row R (323 items, weight 726, 0 without a weight, on 2026-12-01 after INPUTHLINE was re-weighted 3 → 1 (a one-seam cure, Gemini INPUTHLINE.1); 323 items, weight 728, 0 without a weight, after the run-423 mechanism study's INPUTHLINE and SUPPCLASSTREE; 321, weight 722, after D4 2a's RESIZEBOXLINE and CAPTIONOFGRID; 319, weight 718, after CHARNONBMP's CHARSILENT and CHARMATHROLE; 317, weight 712, after D4 UNITS's MISSINGGRAPHIC, EPSGZ and POSTPICK; 314, weight 703, before); it becomes row R when v0.8.1 ships. A new finding of those classes, or an approach-breaker, joins v0.8.1; any other lands here.
 
   - QA61 — Unknown classes' title-page stores as frontmatter items — DG 2026-11-15: **D1, a labelled pubnote** (`<ltx:pubnote name="Course: ">MATH 410</ltx:pubnote>`, the centred body line removed; title/author stores under other names kept out of pubnotes — SelfArx `\PaperTitle`, smj, Epigenetics, ametsocV6.1 `\authors`; glued labels, fundam's DOI before `\publyear`, 2006.07415; HTML visibility through PNOTEA's titleless head block, #881); the batch in flight (study `agent_reports/report_QA61D.md`, 58 of 2,929 raw-class papers, ≈5.4k arXiv); 3
   - QA76 — the upstream-issues survey's post-merge rows (done 2026-11-14: `agent_reports/report_QA76.tsv`, repros `scratch_QA76/min/`; 314 open, 60 run: 45 fixed in oxide (7 only under raw loading), 12 same as Perl, 1 oxide-worse; #2263 llncs keywords and #711 apacite `\fullcite` are QA76A, PR #871 merged): upstream #2714 `\ExplSyntaxOn` across `\begin{document}` — sect02.rs:356-368 forces `\ExplSyntaxOff` at `\begin{document}` where latex.ltx:18364-18378 restores per file (E=7 vs Perl/pdflatex 0; 0 of 442 census users; RED `m2714a.tex`); #2797 `\cellcolor` in a nested tabular colours the outer cell (≤64k); #2417 listings `morestring=[b]` `\lstinline!B!` prints "BB" (invented, ≤12k); #2674 thmtools `sharenumber=`+`numberlike=` (≈230); #2084 combelow raw (≈1k); #2371 siunitx `\micro` invisible times (cosmetic); #2096 amsart `\thanks` → acknowledgements (markup); #1763 block content in `\marginpar`; 3
@@ -1565,10 +1586,15 @@ The row R items outside v0.8.1's ≈ 500-point budget, in row R's order (D-30): 
     drop their `\label`s (`p/t17`, `p/t18`), the one-left elimination row, the nested-brace title-page Warning pair
     (2412.03107), a lone address under one label keeps its comma (`p/t20`), and the single-cutter item (the route hands
     its list to `entry_calls` once that learns "an unread `@` line continues no entry"); 2
-  - ARYMATHROW (needs a ruling) — a math `array` keeps an empty `XMRow` at every `\hline`/`\hdashline` (Perl keeps
-    every inner row of a math alignment, Alignment.pm:768-769), and its `tex=` shows `\hdashline\cr`; text tables
-    prune it. RED `alignment-bindings/math_array_rule_keeps_an_empty_row_red.tex` (found by the arydshln port, upstream
-    PR 2889's expected output has it too); a math-row pruning batch would move many goldens; 2
+  - ARYMATHROW (DG 2026-11-26: a named exception to the math park) — a math `array` keeps an empty `XMRow` at every
+    `\hline`/`\hdashline` (Perl keeps every inner row of a math alignment, Alignment.pm:768-769), and its `tex=` shows
+    `\hdashline\cr`; text tables prune it. RED `alignment-bindings/math_array_rule_keeps_an_empty_row_red.tex` (found by
+    the arydshln port, upstream PR 2889's expected output has it too). The same cause opens an empty row at a
+    `\noalign{\vskip…}` (AmS-TeX's `\vspace`) in `matrix`/`cases`/`align` (Gemini NOALIGNROW.1): `normalize_prune_rows`
+    (`alignment/normalize.rs` ~:527-532) keeps every inner row of a math alignment, pseudorows included; one condition
+    (`!is_pseudo`) prunes the skippable `\noalign` rows, moving their rules and space to the neighbours, while an
+    author's empty row and a `\noalign` with content stay. Reach by Gemini's sample of 2,500: a math-env `\hline` 57
+    (2.3 %), a math-env `\noalign` skip 16 (0.6 %). Many goldens move (`arydshln.xml`, `perfect_kernel_batchw4`); 2
   - TITLENOTELAST — stopped, no binding, post-release: sig-alternate/acm_proc_article-sp title note order; 1003.2281 (70 census papers).; 3
   - JASAPACS — stopped, no binding, post-release: JASA PACS notes; 0803.0204 (4 papers).; Reach (census 2026-11-24): 3/30k ≈ 279 papers; 1
   - REVGRIDWARN — REVTeX twocolumn grid Warning wording; post-release.; 1
@@ -2176,6 +2202,23 @@ The row R items outside v0.8.1's ≈ 500-point budget, in row R's order (D-30): 
     `panelline` (counted as inexact) where TeX's line is 1: the scaled box's width is the line by construction; 1
   - CAPTIONOFGRID — (D4 2a review, pre-existing) a `\captionof{figure}` figure gets no grid markup at all, so FIGURE_MODEL's
     later batches cannot size its panels (perfect-kernel int74); 3
+  - INPUTHLINE — (run-423 mechanism study, `agent_reports/ADV_RUN423MECH_2026-12-01.md` §4; DG ruling D-48)
+    `\input{file}\hline` raises `\noalign cannot be used here`: 59 papers exactly, about 44 of them this shape. TL 2025
+    pdflatex errs "Misplaced \noalign" and Perl errs too; LaTeX before 2020 did not. D-48: be more permissive than
+    pdflatex only where the result is of high quality under both the legacy and the recent pdflatex behaviour. It
+    passes (Gemini INPUTHLINE.1; the pdflatex sides re-run by the DOCS1201C reviewer): LaTeX 2020-10's file hooks put
+    non-expandable pop and after-hook code after `\@@input` (latex.ltx:19645-19673), so a file that ends a row leaves it
+    before `\hline`; TL 2025 pdflatex errs and typesets a stray `height`, and pre-2020 LaTeX sets the table clean. We
+    already set `\@@input rows \hline` as pre-2020 LaTeX does (one row, rules above and below); `\input{rows}\hline`
+    errs only because
+    `input_content_with_file_hooks` (`latexml_core/src/binding/content.rs` ~:2555-2567) unreads the pop tokens even when
+    both after-hooks are empty. Fix: pop the file's hook state at its end in Rust when no after-hook is set, unread
+    tokens only for a non-empty one; a misplaced `\noalign` anywhere else stays an Error. Kept in v0.8.2 rather than
+    LONG_TAIL.md (about 44 papers, Perl-shared): DG ruled D-48 for it, the 59 is a first-Error floor, and a writer is
+    on it; 1
+  - SUPPCLASSTREE — (run-423 mechanism study; needs a DG decision) 9 of 80 sampled erroring papers (11 % [6-20], about
+    363 papers [194-645]) have as first Error a class or package missing from TL 2025 and from the source. Decide on a
+    census, then possibly a supplementary tree of arXiv-only classes and packages for the fleet; 3
 
 ---
 
