@@ -4,7 +4,7 @@
 //! quantumarticle's `\begin{document}` packages.
 use latexml::util::test::assert_element;
 
-use super::perfect_kernel_batch46::{error_count, warning_count};
+use super::perfect_kernel_batch46::{error_count, skip_without_mwe, warning_count};
 
 /// The XML of `tex` converted under ar5iv, which must give no error and no warning.
 fn convert_clean(tex: &str) -> String {
@@ -155,6 +155,11 @@ fn wileynjd_state_address_part() {
 /// singletons/quantumarticle_loads_tikz_graphicx.
 #[test]
 fn quantumarticle_loads_tikz_graphicx() {
+  if skip_without_mwe("quantumarticle_loads_tikz_graphicx", &[
+    "example-image-a.pdf",
+  ]) {
+    return;
+  }
   let xml = convert_clean(include_str!(
     "../../../tools/perfect_kernel/repros/singletons/quantumarticle_loads_tikz_graphicx.tex"
   ));

@@ -11,7 +11,7 @@ use std::{
   process::Command,
 };
 
-use super::perfect_kernel_batch46::{error_count, warning_count};
+use super::perfect_kernel_batch46::{error_count, skip_without_mwe, warning_count};
 
 macro_rules! repro {
   ($name:literal) => {
@@ -289,6 +289,11 @@ fn batchparanoidin_archive_reads_outside_the_tree_are_refused() {
 /// (TeX's `./dotslash`, 1801.09240); a file in a sibling of the destination is refused.
 #[test]
 fn batchparanoidin_confined_reads_keep_the_roots() {
+  if skip_without_mwe("batchparanoidin_confined_reads_keep_the_roots", &[
+    "example-image-a.pdf",
+  ]) {
+    return;
+  }
   let root = tempfile::tempdir().unwrap();
   let r = root.path();
   let (oppath, dest_dir, sibling) = (r.join("oppath"), r.join("dest"), r.join("sibling"));
@@ -712,6 +717,11 @@ fn walk(dir: &Path) -> Vec<PathBuf> {
 /// Self-skips without `texlua`.
 #[test]
 fn batchparanoidin_lua_reads_stay_in_the_roots() {
+  if skip_without_mwe("batchparanoidin_lua_reads_stay_in_the_roots", &[
+    "example-image-a.pdf",
+  ]) {
+    return;
+  }
   if Command::new("texlua")
     .arg("--version")
     .output()
@@ -929,6 +939,17 @@ fn diagnostics(log: &str, dir: &Path) -> Vec<String> {
 ///   no URL scheme (repro confinement/confined_names_any_spelling; 2204.02075, 2112.09412).
 #[test]
 fn batchparanoidin_missing_and_inside_names_keep_their_outcome() {
+  if skip_without_mwe(
+    "batchparanoidin_missing_and_inside_names_keep_their_outcome",
+    &[
+      "example-image-a.pdf",
+      "example-image-a.png",
+      "example-image-b.pdf",
+      "example-image-c.pdf",
+    ],
+  ) {
+    return;
+  }
   let root = tempfile::tempdir().unwrap();
   let r = root.path();
   let (_, abs) = decoys(r, &[]);
@@ -1366,6 +1387,12 @@ fn batchparanoidin_parent_names_are_judged_where_they_lead() {
 /// outside text in any output and no outside image bytes in the destination; a missing name stays missing.
 #[test]
 fn batchparanoidin_case_folded_and_missing_parent_names_are_judged_as_opened() {
+  if skip_without_mwe(
+    "batchparanoidin_case_folded_and_missing_parent_names_are_judged_as_opened",
+    &["example-image-a.png"],
+  ) {
+    return;
+  }
   let root = tempfile::tempdir().unwrap();
   let case = root.path();
   let (far, src, opt, texmf) = (
@@ -1464,6 +1491,12 @@ fn batchparanoidin_case_folded_and_missing_parent_names_are_judged_as_opened() {
 /// outside rule, one refusal each.
 #[test]
 fn batchparanoidin_names_built_past_a_lookup_are_judged_where_they_open() {
+  if skip_without_mwe(
+    "batchparanoidin_names_built_past_a_lookup_are_judged_where_they_open",
+    &["example-image-a.png"],
+  ) {
+    return;
+  }
   let root = tempfile::tempdir().unwrap();
   let case = root.path();
   let (far, src, opt) = (case.join("far"), case.join("src"), case.join("opt"));
@@ -1550,6 +1583,12 @@ fn batchparanoidin_names_built_past_a_lookup_are_judged_where_they_open() {
 /// refusal and post's source not found.
 #[test]
 fn batchparanoidin_render_workers_are_confined_as_the_parent() {
+  if skip_without_mwe(
+    "batchparanoidin_render_workers_are_confined_as_the_parent",
+    &["example-image-a.png"],
+  ) {
+    return;
+  }
   let root = tempfile::tempdir().unwrap();
   let case = root.path();
   let (far, src) = (case.join("far"), case.join("src"));

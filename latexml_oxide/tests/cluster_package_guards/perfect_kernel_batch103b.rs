@@ -10,7 +10,7 @@
 //! (2501.02380). Each guard converts its repro and asserts no Error or Warning and every creator whole.
 use super::{
   convert_files_with,
-  perfect_kernel_batch46::{error_count, warning_count},
+  perfect_kernel_batch46::{error_count, skip_without_mwe, warning_count},
 };
 
 const PRELOAD: &str = "ar5iv.sty";
@@ -57,6 +57,9 @@ fn clean_creators(repro: &str, files: &[(&str, &str)]) -> String {
 /// class-bindings/acmart_orcid_and_its_icon_link_one_contact.
 #[test]
 fn a_repeated_orcid_is_one_contact() {
+  if skip_without_mwe("a_repeated_orcid_is_one_contact", &["example-image.pdf"]) {
+    return;
+  }
   assert_eq!(
     clean_creators(
       include_str!(

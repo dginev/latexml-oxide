@@ -2,9 +2,9 @@
 //! digestion is its pixels at the density the file states, else at pdfTeX's `\pdfimageresolution` = 72 dpi, with
 //! graphicx's sizes applied in pt (OXIDIZED_DESIGN_DIVERGENCES #1188; Perl Util/Image.pm:37, :271 read them at 100 dpi).
 //! The px hints at 96 per inch (#1189) are guarded in `latexml_post` (`graphics::tests`).
-use latexml::util::test::{assert_element, convert_bytes_files_then, kpse_has};
+use latexml::util::test::{assert_element, convert_bytes_files_then};
 
-use super::perfect_kernel_batch46::{error_count, warning_count};
+use super::perfect_kernel_batch46::{error_count, skip_without_mwe, warning_count};
 
 macro_rules! repro {
   ($path:literal) => {
@@ -59,17 +59,12 @@ fn batchd4units_raster_box_is_its_pixels_at_their_density() {
 /// package-bindings/includegraphics_texmf_name_takes_the_first_gin_extension.
 #[test]
 fn batchd4units_texmf_name_takes_the_first_gin_extension() {
-  // mwe's images are the TeX tree's, not the repo's: a tree without them (a minimal TeX Live) skips visibly.
-  let mwe = [
+  if skip_without_mwe("batchd4units_texmf_name_takes_the_first_gin_extension", &[
     "example-image.pdf",
     "example-image.png",
     "example-image-a.pdf",
     "example-image-1x1.pdf",
-  ];
-  if let Some(missing) = mwe.iter().find(|file| !kpse_has(file)) {
-    eprintln!(
-      "SKIP batchd4units_texmf_name_takes_the_first_gin_extension: {missing} is not in this TeX tree"
-    );
+  ]) {
     return;
   }
   let (log, xml, ()) = convert_bytes_files_then(

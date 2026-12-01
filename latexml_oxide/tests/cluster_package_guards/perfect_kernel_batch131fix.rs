@@ -13,7 +13,7 @@
 //! One guard per code path. The R1 guards convert from the binary, eager and `--streaming` (the two recovery arms); the
 //! others through `perfect_kernel_batch99b::converted` (both modes, clean).
 use super::{
-  perfect_kernel_batch46::{error_count, warning_count},
+  perfect_kernel_batch46::{error_count, skip_without_mwe, warning_count},
   perfect_kernel_batch84b::text,
   perfect_kernel_batch89a::cli_conversion,
   perfect_kernel_batch99b::converted,
@@ -126,6 +126,11 @@ fn null_cs_optional_internal_keeps_the_line_break() {
 /// links (2110.07418); a `;` the split leaves inside the link stays where it prints (`\lx@author@href`'s fail-safe).
 #[test]
 fn orcid_icon_link_closing_with_the_comma_parts_the_names() {
+  if skip_without_mwe("orcid_icon_link_closing_with_the_comma_parts_the_names", &[
+    "example-image.pdf",
+  ]) {
+    return;
+  }
   // (per creator: its personname's text, each contact's role and link)
   let creators = |xml: &str| -> Vec<Vec<String>> {
     xml

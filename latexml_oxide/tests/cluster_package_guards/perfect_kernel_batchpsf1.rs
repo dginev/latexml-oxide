@@ -8,7 +8,7 @@ use std::io::Write;
 
 use latexml::util::test::{convert_bytes_files_then, xml_elements};
 
-use super::perfect_kernel_batch46::{error_count, warning_count};
+use super::perfect_kernel_batch46::{error_count, skip_without_mwe, warning_count};
 
 /// One repro: its source, its exact (errors, warnings), the Warning messages in order, and every `<graphics>`
 /// element whole (or, where its candidates name a host path, the attribute it holds); `gzip` files are written
@@ -152,6 +152,11 @@ const ROWS: &[Row] = &[
 
 #[test]
 fn batchpsf1_dropped_fragments_are_counted() {
+  if skip_without_mwe("batchpsf1_dropped_fragments_are_counted", &[
+    "example-image.png",
+  ]) {
+    return;
+  }
   for row in ROWS {
     let gzip: Vec<(&str, Vec<u8>)> = row
       .gzip

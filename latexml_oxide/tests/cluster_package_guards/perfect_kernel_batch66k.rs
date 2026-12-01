@@ -2,7 +2,7 @@
 //! `agent_reports/2026-10-14_k1_wordloss_triggers.md`): a `_`/`^` our engine read in text where pdflatex reads it in math.
 use latexml::util::test::{check_all_requirements, check_requirements, loads};
 
-use super::perfect_kernel_batch46::{error_count, warning_count};
+use super::perfect_kernel_batch46::{error_count, skip_without_mwe, warning_count};
 
 fn convert_counted(tex: &str) -> (String, String) {
   latexml::util::test::convert_with(tex, Some("ar5iv.sty"))
@@ -54,6 +54,9 @@ fn pstricks_scalerel_scaleobj_in_tabular() {
 /// graphicx's `alt` is a string, never typeset: a formula in it stays out of the alignment cell's math (2605.23217).
 #[test]
 fn includegraphics_alt_is_a_string() {
+  if skip_without_mwe("includegraphics_alt_is_a_string", &["example-image.pdf"]) {
+    return;
+  }
   let (log, xml) = convert_counted(include_str!(
     "../../../tools/perfect_kernel/repros/package-bindings/includegraphics_alt_is_a_string.tex"
   ));

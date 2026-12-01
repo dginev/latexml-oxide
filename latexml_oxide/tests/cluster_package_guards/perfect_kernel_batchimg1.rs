@@ -6,7 +6,7 @@
 use latexml::util::test::convert_with;
 
 use super::{
-  perfect_kernel_batch46::{error_count, warning_count},
+  perfect_kernel_batch46::{error_count, skip_without_mwe, warning_count},
   perfect_kernel_batchcr2::{convert_clean, elements},
   perfect_kernel_batchcr8::without_candidates,
 };
@@ -47,6 +47,9 @@ fn counted(tex: &str) -> String {
 /// the link, 0 Warnings. The URL join of `place_pictures`. Repro sectioning-frontmatter/fm_image_before_url_is_in_the_url.
 #[test]
 fn image_before_a_url_is_in_the_url() {
+  if skip_without_mwe("image_before_a_url_is_in_the_url", &["example-image.pdf"]) {
+    return;
+  }
   let xml = convert_clean(repro!("fm_image_before_url_is_in_the_url"));
   assert_eq!(
     creators(&xml),
@@ -63,6 +66,9 @@ fn image_before_a_url_is_in_the_url() {
 /// Repro sectioning-frontmatter/fm_image_before_mark_is_counted.
 #[test]
 fn image_before_a_mark_is_counted() {
+  if skip_without_mwe("image_before_a_mark_is_counted", &["example-image.pdf"]) {
+    return;
+  }
   assert_eq!(
     counted(repro!("fm_image_before_mark_is_counted")),
     r##"<creator role="author">
@@ -77,6 +83,9 @@ fn image_before_a_mark_is_counted() {
 /// run join's address exclusion in `place_pictures`. Repro sectioning-frontmatter/fm_image_before_address_is_counted.
 #[test]
 fn image_before_an_address_is_counted() {
+  if skip_without_mwe("image_before_an_address_is_counted", &["example-image.pdf"]) {
+    return;
+  }
   assert_eq!(
     counted(repro!("fm_image_before_address_is_counted")),
     r##"<creator role="author">
@@ -96,6 +105,9 @@ fn image_before_an_address_is_counted() {
 /// fm_picture_holding_image_before_labelled_url_is_counted_once.
 #[test]
 fn image_after_a_url_label_is_counted() {
+  if skip_without_mwe("image_after_a_url_label_is_counted", &["example-image.pdf"]) {
+    return;
+  }
   for tex in [
     repro!("fm_image_before_labelled_url_is_counted"),
     repro!("fm_picture_holding_image_before_labelled_url_is_counted_once"),
@@ -128,6 +140,11 @@ fn image_after_a_url_label_is_counted() {
 /// sectioning-frontmatter/fm_image{,_quad,_glued}_inside_affiliation_before_url_is_kept.
 #[test]
 fn image_inside_an_affiliation_before_a_url_is_kept() {
+  if skip_without_mwe("image_inside_an_affiliation_before_a_url_is_kept", &[
+    "example-image.pdf",
+  ]) {
+    return;
+  }
   let affiliation = |between: &str| {
     format!(
       r##"<creator role="author">
@@ -162,6 +179,11 @@ fn image_inside_an_affiliation_before_a_url_is_kept() {
 /// Repros sectioning-frontmatter/fm_image_{hfill,hspace_fill,hskip_fil}_before_url_is_kept.
 #[test]
 fn image_parted_from_a_url_by_fill_is_kept() {
+  if skip_without_mwe("image_parted_from_a_url_by_fill_is_kept", &[
+    "example-image.pdf",
+  ]) {
+    return;
+  }
   // (the contact as written: a space between the image and the link for `\hfill`, nothing for the other glue)
   for (tex, between) in [
     (repro!("fm_image_hfill_before_url_is_kept"), " "),

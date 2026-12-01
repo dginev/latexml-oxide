@@ -9,7 +9,7 @@
 //! none), its semantic element. Repros under `tools/perfect_kernel/repros/sectioning-frontmatter/`.
 use latexml::util::test::assert_element;
 
-use super::perfect_kernel_batch46::{convert_with, error_count, warning_count};
+use super::perfect_kernel_batch46::{convert_with, error_count, skip_without_mwe, warning_count};
 
 /// The XML of `tex` converted under ar5iv, which must give no error and no warning, with its whitespace between tags
 /// removed for counting.
@@ -440,6 +440,11 @@ fn store_read_as_a_number_is_not_printed() {
 /// not handed on; one typeset by `\url` is.
 #[test]
 fn store_in_an_image_path_or_link_target_is_not_printed() {
+  if skip_without_mwe("store_in_an_image_path_or_link_target_is_not_printed", &[
+    "example-image.pdf",
+  ]) {
+    return;
+  }
   let (xml, flat) = convert_clean(include_str!(
     "../../../tools/perfect_kernel/repros/sectioning-frontmatter/store_in_an_image_path_or_link_target_is_not_printed.tex"
   ));

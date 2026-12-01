@@ -38,7 +38,7 @@
 //! for each layer to promote (empty its `moves`/`page_moves`), and its report shows every RED layer's oracle and output.
 use latexml::util::test::{convert_with_setup_then, error_count, warning_count};
 
-use super::perfect_kernel_batch84b::text;
+use super::{perfect_kernel_batch46::skip_without_mwe, perfect_kernel_batch84b::text};
 
 macro_rules! repro {
   ($name:literal) => {
@@ -1406,7 +1406,14 @@ const PURE: &[Row] = &[
 /// a reference mark's number keys only the mark it printed; a note or a contact answers one printed mark across the
 /// name's runs (revPURE, revPUREc; 2406.11149, 2506.02863, 0707.3527, 0801.1438, 2508.13181, 2011.00594).
 #[test]
-fn name_marks_live_outside_the_personname() { assert_green(PURE); }
+fn name_marks_live_outside_the_personname() {
+  if skip_without_mwe("name_marks_live_outside_the_personname", &[
+    "example-image.pdf",
+  ]) {
+    return;
+  }
+  assert_green(PURE);
+}
 /// The known gaps of [`name_marks_live_outside_the_personname`].
 #[test]
 #[ignore = "RED: the row R lines its rows name"]

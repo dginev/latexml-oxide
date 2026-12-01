@@ -7,7 +7,7 @@ use latexml::util::test::{check_all_requirements, check_requirements, loads};
 
 use super::{
   perfect_kernel_batch40_43::convert_with_files,
-  perfect_kernel_batch46::{convert, convert_with, error_count, warning_count},
+  perfect_kernel_batch46::{convert, convert_with, error_count, skip_without_mwe, warning_count},
   perfect_kernel_batch53::convert_with_sty,
   perfect_kernel_batch57::{RAW, assert_elements},
 };
@@ -3443,6 +3443,11 @@ $\Uradical+0+8730\relax{x}$
 /// `\includegraphics`). Witness beamerthemeuantwerpenuserguide.
 #[test]
 fn beamer_font_theme_loads_and_ifempty_is_defined() {
+  if skip_without_mwe("beamer_font_theme_loads_and_ifempty_is_defined", &[
+    "example-image.pdf",
+  ]) {
+    return;
+  }
   let tex = r"\documentclass{beamer}
 \usepackage{tikz}
 \usepackage{graphbox}
