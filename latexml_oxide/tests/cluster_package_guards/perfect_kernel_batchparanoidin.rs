@@ -356,17 +356,22 @@ fn batchparanoidin_confined_reads_keep_the_roots() {
     [format!("{}/sibling", sibling.display())],
     "{log}"
   );
-  // post renders the tree's PDF through mutool or pdftocairo; a host without them (macOS CI) falls back to raster with a
-  // `shell:svg` Warning that follows the host, not the confinement under test
-  let svg_fallbacks = log
-    .lines()
-    .filter(|line| line.contains("Warning:shell:svg"))
-    .count();
+  // post renders the tree's PDF through mutool or pdftocairo; a host with neither (macOS CI) falls back to raster with
+  // a `shell:svg` "vector-SVG path failed" Warning that follows the host, not the confinement under test. Where a
+  // converter runs, that Warning is a real failure and stays counted.
+  let no_converter = ["mutool", "pdftocairo"]
+    .iter()
+    .all(|tool| Command::new(tool).arg("-v").output().is_err());
+  let svg_fallbacks = if no_converter {
+    log
+      .lines()
+      .filter(|line| line.contains("Warning:shell:svg") && line.contains("vector-SVG path failed"))
+      .count()
+  } else {
+    0
+  };
   assert_eq!(
-    (
-      error_count(&log),
-      warning_count(&log).saturating_sub(svg_fallbacks)
-    ),
+    (error_count(&log), warning_count(&log) - svg_fallbacks),
     (2, 0),
     "the refusal and its missing_file:\n{log}"
   );
