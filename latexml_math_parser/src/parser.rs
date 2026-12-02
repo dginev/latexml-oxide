@@ -1754,7 +1754,10 @@ impl MathParser {
     let outer_punctuation = std::mem::take(&mut self.punctuation);
     let outer_unparsed = std::mem::take(&mut self.unparsed);
     let math = xnode.get_parent();
-    let result = self.parse_formula(xnode.clone(), document);
+    let mut result = self.parse_formula(xnode.clone(), document);
+    if result.is_ok() && self.unparsed {
+      result = self.kludge_failed_parts(&xnode, document);
+    }
     // Perl MathParser.pm:300-303: a formula any of whose parses failed is `ltx_math_unparsed`
     // when the failure is genuine — not only in an XMDual's presentation branch (an author's
     // ungrammatical display form), but anywhere its content reaches: a gathered/split row's
@@ -2051,13 +2054,15 @@ impl MathParser {
           Ok(Some(result))
         },
         _ => {
-          // Parse failed — run kludge to wrap OPEN/CLOSE delimiters
           *self.failed.entry_sym(tag).or_insert(0) += 1;
           self.unparsed = true;
           if tag == pin!("ltx:XMath") {
+            // A failed formula is kludged by `parse_math`'s pass after every parse.
             self.failed_xmath_ids.push(node.to_hashable());
-            // Kludge (OPEN/CLOSE wrapping) runs post-parse in core_interface.rs
-            // using failed_xmath_ids to find the failed nodes.
+          } else {
+            // Perl kludges any failed node (MathParser.pm:373-376); an XMArg's or XMWrap's waits for its formula's
+            // end (`kludge_failed_parts`), as its parent's parse lexes an XMArg's items (issue 1101).
+            node.set_attribute(KLUDGE_PENDING, "1")?;
           }
           Ok(None)
         },
@@ -2142,10 +2147,23 @@ impl MathParser {
   //     (they're all the same size; big)
   // (2) un-attached sub/superscripts won't position correctly,
   //     unless they're attached to something plausible.
+  /// The XMArgs and XMWraps of a formula whose parse failed (`KLUDGE_PENDING`), kludged as Perl kludges each when it
+  /// fails (MathParser.pm:373-376), the innermost first.
+  fn kludge_failed_parts(&self, xnode: &Node, document: &mut Document) -> Result<()> {
+    let pending = document.findnodes(&s!("descendant::*[@{KLUDGE_PENDING}]"), Some(xnode));
+    for mut node in pending.into_iter().rev() {
+      node.remove_attribute(KLUDGE_PENDING)?;
+      self.parse_kludge(&mut node, document)?;
+    }
+    Ok(())
+  }
+
   /// Perl: parse_kludge (MathParser.pm L530-566)
   /// Stack-based matching of OPEN/CLOSE delimiter pairs + script attachment.
   fn parse_kludge(&self, mathnode: &mut Node, document: &mut Document) -> Result<()> {
     use crate::data::get_grammatical_role;
+    // Perl L565: marked unparsed, whatever the kludge does.
+    mathnode.set_attribute("_unparsed", "1")?;
     let children: Vec<Node> = filter_hints(mathnode.get_child_nodes());
     if children.is_empty() {
       return Ok(());
@@ -2162,6 +2180,8 @@ impl MathParser {
 
     // Perl: @stack = ([], []) — extra empty level handles unmatched leading CLOSEs.
     let mut stack: Vec<Vec<(Node, String)>> = vec![vec![], vec![]];
+    // The wrappers made here, the only ones unwrapped at the top (Perl L559-562 `ref $kludge eq 'ARRAY'`)
+    let mut fresh_wraps: Vec<Node> = Vec::new();
     let mut iter = pairs.into_iter().peekable();
 
     while iter.peek().is_some() || stack.len() > 1 {
@@ -2191,6 +2211,7 @@ impl MathParser {
                   n.unlink_node();
                   wrap.add_child(&mut n).ok();
                 }
+                fresh_wraps.push(wrap.clone());
                 (wrap, "FENCED".to_string())
               },
               Err(_) => {
@@ -2234,16 +2255,15 @@ impl MathParser {
       }
     }
 
-    // Perl L555: process remaining top-level items through kludge_scripts
+    // The top-level items, their scripts attached across an unmatched CLOSE too (Perl leaves those loose).
     let final_pairs = stack.into_iter().next().unwrap_or_default();
     let result_nodes = kludge_scripts_rec(final_pairs, document)?;
 
-    // Perl L558-563: at top level, unwrap top-level XMWraps (extract children).
-    // Perl iterates all pairs and extracts children of any array-rep XMWrap.
+    // Perl L558-563: each wrapper made here unwrapped at the top (an author's XMWrap stays).
     let mut replacements = Vec::new();
     let mut unwrapped_shells = Vec::new();
     for node in result_nodes {
-      if name_is(&node, "XMWrap") {
+      if fresh_wraps.contains(&node) {
         // Unwrap: extract children; the shell is garbage once they are
         // re-attached below (freed there, after the severing).
         for child in node.get_child_nodes() {
@@ -2277,11 +2297,8 @@ impl MathParser {
       }
     }
     for shell in unwrapped_shells {
-      // A fresh wrapper from the CLOSE branch; an ORIGINAL XMWrap child was
-      // already freed through `discarded` above — don't free it twice.
-      if !discarded.contains(&shell) {
-        crate::data::defer_discard(shell);
-      }
+      // A fresh wrapper from the CLOSE branch, never one of `discarded`.
+      crate::data::defer_discard(shell);
     }
     // D3b: the replacements re-parented above may carry xml:id attrs
     // whose idstore entries were cleared by the `unrecord_node_ids`
@@ -4011,8 +4028,8 @@ fn kludge_scripts_rec(pairs: Vec<(Node, String)>, document: &mut Document) -> Re
           // Perl L575-576: FLOAT + POST + more → combined pre-sub+super
           let mut rest = kludge_scripts_rec(more, document)?;
           if let Some(base) = rest.first_mut() {
-            let inner = new_script_node(base.clone(), &y, document)?;
-            let outer = new_script_node(inner, &x, document)?;
+            let inner = new_script_node(base.clone(), &y, Some("pre"), document)?;
+            let outer = new_script_node(inner, &x, Some("pre"), document)?;
             rest[0] = outer;
           }
           acc.extend(rest);
@@ -4022,8 +4039,8 @@ fn kludge_scripts_rec(pairs: Vec<(Node, String)>, document: &mut Document) -> Re
           let Some(absent) = new_absent_node(document)? else {
             break; // allocation failure already reported; drop the pair
           };
-          let inner = new_script_node(absent, &y, document)?;
-          let outer = new_script_node(inner, &x, document)?;
+          let inner = new_script_node(absent, &y, Some("post"), document)?;
+          let outer = new_script_node(inner, &x, Some("post"), document)?;
           acc.push(outer);
           break;
         }
@@ -4033,7 +4050,7 @@ fn kludge_scripts_rec(pairs: Vec<(Node, String)>, document: &mut Document) -> Re
         rest_pairs.extend(more);
         let mut rest = kludge_scripts_rec(rest_pairs, document)?;
         if let Some(base) = rest.first_mut() {
-          let scripted = new_script_node(base.clone(), &x, document)?;
+          let scripted = new_script_node(base.clone(), &x, Some("pre"), document)?;
           rest[0] = scripted;
         }
         acc.extend(rest);
@@ -4041,7 +4058,7 @@ fn kludge_scripts_rec(pairs: Vec<(Node, String)>, document: &mut Document) -> Re
       }
     } else if is_post_script(&y.1) {
       // Perl L583-584: POST script → attach to preceding, recurse with result
-      let scripted = new_script_node(x.0.clone(), &y, document)?;
+      let scripted = new_script_node(x.0.clone(), &y, None, document)?;
       let role = get_grammatical_role(&scripted);
       let mut rest_pairs = vec![(scripted, role)];
       rest_pairs.extend(more);
@@ -4063,10 +4080,12 @@ fn is_float_script(role: &str) -> bool { role == "FLOATSUPERSCRIPT" || role == "
 fn is_post_script(role: &str) -> bool { role == "POSTSUPERSCRIPT" || role == "POSTSUBSCRIPT" }
 
 /// Perl: NewScript (MathParser.pm L1597-1644)
-/// Creates XMApp(XMTok[role=SCRIPTOP, scriptpos=...], base, script_content).
+/// Creates XMApp(XMTok[role=SCRIPTOP, scriptpos=...], base, script_content); `pos` is Perl's `$pos`, the side the
+/// kludge puts the script on (L1622).
 fn new_script_node(
   base: Node,
   script_pair: &(Node, String),
+  pos: Option<&str>,
   document: &mut Document,
 ) -> Result<Node> {
   let (script_node, script_role) = script_pair;
@@ -4122,7 +4141,9 @@ fn new_script_node(
   }
 
   // Perl L1632: position from base or script, defaulting to "post"
-  let x = if is_float {
+  let x = if let Some(pos) = pos {
+    pos
+  } else if is_float {
     "pre"
   } else if bl == sl {
     if !bx.is_empty() { bx } else { "post" }
@@ -4409,6 +4430,10 @@ fn textrec(
 
 /// Marks a punctuation mark `parse_single` set aside (see `MathParser::punctuation`).
 const SET_ASIDE: &str = "_setaside";
+
+/// Marks an XMArg or XMWrap whose parse failed, for `kludge_failed_parts`; an attribute, so it rides along when an
+/// enclosing parse copies the node.
+const KLUDGE_PENDING: &str = "_kludgepending";
 
 /// Marks a fence token `balance_null_delimiters` supplied for TeX's null delimiter; `parse_single` drops it from the
 /// parsed tree.

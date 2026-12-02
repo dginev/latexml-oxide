@@ -1,0 +1,31 @@
+% witness: 2402.13753 (method.tex:16-29, a gathered equation: `\left[`...`\right]` and `\left(`...`\right)` flat, `\hat{\lambda}_{i}` unattached); issue 1101
+% oracle:  pdflatex 0 errors; every bracket text-size (the brackets of E1 and E2 enclose only `\cdot 67`)
+% engines: rust 4012815615e = a failed alignment cell (XMArg) or wrapped formula (XMWrap) is never kludged: its `[`, `]`
+%          sit beside the tall `<munder>` in one `<mrow>`, which MathML Core stretches them to; the cell's `_{i}` is
+%          `<msub><mrow></mrow><mi>i</mi></msub>`; the kludge dissolves an author's XMWrap (B, `\scalebox` lost) and
+%          puts `{}^{a}_{b}`'s `b` after the base (E3); Perl 0.8.8 = each fenced run its own `<mrow>`, the script on its
+%          base, the `<mpadded>` kept, both prescripts before
+% expect:  0 errors; A, B, E1, E2, E3 as Perl (MathParser.pm:373-376, :530-589)
+% status:  RED (4012815615e) -> GREEN (KLUDGE1101)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\begin{document}
+A $y + \scalebox{1}{$x = \left[\cdot 67\right]$}$
+
+B $\cdot\cdot\bigr) \scalebox{1}{$x = \left[\cdot 67\right]$}$
+\begin{equation}\begin{gathered} \frac{a}{b} = \left[\cdot \hat{\lambda}_{i}\right] \end{gathered}\end{equation}
+\begin{equation}
+\begin{gathered}
+\scalebox{1}{$
+    \underset{
+        \begin{subarray}{l} 91\\78\\13\end{subarray}
+    }{
+        676767
+    } = {\left[ \cdot 67 \right] }
+$}
+\end{gathered}
+\end{equation}
+\begin{equation}\begin{gathered} {}^{a}_{b} \left[\cdot \text{é}\right] \end{gathered}\end{equation}
+\end{document}
