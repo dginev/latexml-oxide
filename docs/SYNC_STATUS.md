@@ -97,7 +97,13 @@ Rules that keep this file honest and mergeable:
 - **The BM Q&A rows** (QA01-QA93, `~/data/pk_agents/main/bruce_qa/ACTIONS.md`, which keeps each row's text and evidence; status and rank live here) are all catalogued: the open ones are the QA lines below (QA60 site 8 as SR4/SR5, QA27 within CSS, QA75's rest as QA75 and QA75M); their pre-merge work done (QA41 → RV1 and PSF1, QA46/QA47 → QA47A, QA60 site 2 → TP3, QA75's short look, the eight upstream patches QA08, QA35, QA36, QA39, QA50, QA56, QA62 and the Perl sides of QA30 and QA45 — submitted as QA80; QA92 awaits QA02's rest); not listed — 28 done (QA01, QA02, QA03, QA07, QA09, QA10, QA12, QA13, QA18, QA25, QA30, QA31, QA33, QA34, QA40, QA42, QA45, QA54, QA55, QA59, QA67, QA70, QA71, QA82, QA83, QA87, QA89, QA93) and 10 that need no work (QA04, QA16, QA21, QA38, QA49, QA65, QA68, QA72, QA74, QA78: confirmed or noted).
 - **Detail per row:** the batch reports in `~/data/pk_agents/main/agent_reports/`, the BM Q&A rows in the Q&A tracker, each deferred finding's `_red.tex` (`moves:` names its row), the moved SYNC rows' detail in [`perfect_kernel/OPEN_ROWS.md`](perfect_kernel/OPEN_ROWS.md) "Post-merge rows moved from SYNC_STATUS (SYNC3)" under the same id. DG's pragmatic bar (2026-11-12) still sorts new findings: regressions and high-frequency / high-impact gaps first, new edge cases into this list.
 
-  **The worklist — v0.8.1** (225 items, weight 525, on 2026-12-02 — ODR6 done (#1121: the dump apply skips five
+  **The worklist — v0.8.1** (224 items, weight 523, on 2026-12-02 — WRITECLOSED and INCSTYSAVE done (#1125: a
+  `\write` to a closed stream reaches the log; the raw load puts `INCLUDE_STYLES` back unchanged; residual
+  INCSTYSKIPDROP to v0.8.2, four to LONG_TAIL.md); LTERRSEV narrowed to LTERRSEV-AA (DG 2026-12-02: `\LT@err`
+  stays an Info until the A&A column paths are faithful; LTERRPRE #1123 and multicols' `\col@number` #1128 done;
+  AASTEXPREPRINT2 added, eight residuals to LONG_TAIL.md); issue 1101 fixed (#1127, a named math-park exception;
+  KLUDGEXMATH, KLUDGETEXT and MATHDEADLINE to v0.8.2, two residuals to LONG_TAIL.md); 225 items, weight 525, on
+  2026-12-02 — ODR6 done (#1121: the dump apply skips five
   kinds of value record, each for a measured reason, OD #449; residuals WRITECLOSED, a silent loss, and INCSTYSAVE,
   dump infrastructure, here; DUMPCODEGENSKIP and OD23LOADHYPH to v0.8.2) and ODR7 done (#1120: each "Bindings
   beyond Perl's tree" body in its binding module's `//!` doc; OD1080PLACE done with it; its docs residuals to
@@ -120,16 +126,6 @@ Rules that keep this file honest and mergeable:
   approach-breakers, user issues, and security, crash, performance and infrastructure items — a new item of those classes (approach-breakers included) joins v0.8.1, any other the v0.8.2 list; id — task; weight — easy 1, medium 3, hard 5):
 
 
-  - WRITECLOSED — (ODR6 review, pre-existing, base the same) `\write` to a stream that `\closeout` closed loses its
-    text: `tex_file_io.rs` (~:187/199) takes any stored `output_file:<n>` value for a file, where Perl writes to a file
-    only when the value is true (`TeX_FileIO.pool.ltxml:142`); pdflatex logs the line, we drop it silently. Fixing it
-    lets the dump apply's `output_file:` skip go (OD #449); 1
-  - INCSTYSAVE — (ODR6 review and open questions 2-3) `content.rs` `input_definitions` saves and restores
-    `INCLUDE_STYLES` and `INTERPRETING_DEFINITIONS` as booleans (~:3555/3558/3669): a `"searchpaths"` setting
-    (`localrawstyles`) comes back as `true`, so after the first raw style load a system-tree `.sty` that was refused is
-    read raw; and the format dump carries `0` for both. Restore the saved value as Perl does (`Package.pm:2369/2391` for
-    `INTERPRETING_DEFINITIONS`, `:2372/2392` for `INCLUDE_STYLES`) and set `INCLUDE_STYLES` before the `--init` snapshot
-    as Perl does (`Core.pm` L55-57); once every dump in use is rebuilt, the two dump-apply skips can go; 3
   - DIGFATAL-CLOSE — (DIGFATAL residual) a digestion Fatal now closes each pending level as its construct would (OD #251;
     DIGFATALCLOSE on int): footnotes (with a `\par`, display or list inside), authors, lists, item and description labels,
     math, abstracts, tabular cells and the caption (DIGCAP: the printed caption, number included, made from the kernel's copy
@@ -161,12 +157,18 @@ Rules that keep this file honest and mergeable:
     `\__int_value:w` (6+1); amsppt `\endtopmatter` is `\outer` (amsppt.sty:515, TeX §336; HARD: hep-th9210069,
     hep-th9310045, math9504204, nlin0306053); none of the four papers once listed as Perl-recovers-where-we-Fatal Fatals on main any more (2026-11-28):
     2607.19246 0/0 with more words than Perl, astro-ph0012068 SHARED (1 Error, Perl 4), 2501.11844 fixed by IEEEAPPX
-    (PR #1045), math0312174 fixed by AMSPPTMAT (PR #1046; its 9 `\enddiagram` Errors are SHARED). EOFBIND REDs: `noskipsec_reset_by_document_red`, `multicols_col_number_red`, amstex midspace,
+    (PR #1045), math0312174 fixed by AMSPPTMAT (PR #1046; its 9 `\enddiagram` Errors are SHARED). EOFBIND REDs: `noskipsec_reset_by_document_red`, amstex midspace,
     `jmlr_braced_addr_marks_shared_red` (2409.18592: Zöllner's FZI), jmlr marks leak; 3
-  - LTERRSEV — longtable's `\LT@err` is an Info (`longtable_sty.rs:27`) for EVERY caller, where longtable.sty:47 errs;
-    a Warning or Error would be false today: revtex4-2 `twocolumn` swaps in its own `\longtable@new` and pdflatex prints
-    nothing (RED `revtex_twocolumn_longtable_is_quiet_red`), and IEEEtran keeps `\if@twocolumn` true under `onecolumn`
-    (RED `ieeetran_onecolumn_clears_twocolumn_red`). DG question queued (Info / Warning after those fixes / Error); 1
+  - LTERRSEV-AA — (LTERRSEV, DG 2026-12-02) longtable's `\LT@err` stays an Info (OD #1197; #1128 made multicols set
+    `\col@number`) until the A&A column paths are faithful: aa.cls's `\longtab`, `\longtabL`, `\onllongtab` and
+    `\onllongtabL` wrap the table in `\onecolumn…\twocolumn` (aa.cls v7 :958-965), which `aa_cls.rs` drops (~:198, a
+    deferred float), and a paper's own `aalongtable.sty` `\longtable` starts with `\onecolumn`, which the
+    locked-definition guard refuses. An Error trial added 25 Errors in a 216-paper A/B, all false (pdflatex clean on 22,
+    e.g. 1402.5526). Make both paths set one column as their sources do, then raise `\LT@err` as longtable.sty:47
+    does, after an A/B with 0 false Errors; 2
+  - AASTEXPREPRINT2 — (LTERRPRE review P2) AASTeX 5.x `preprint2` leaves `\if@twocolumn` false where aastex.cls 5.2:104
+    sets it true (`\if@twocolumn two\else one\fi` reads "one", pdflatex "two"), which hides the longtable column check
+    pdflatex raises there (26 aastex papers with longtable in the ~36k census); 1
   - DEFER — label forms deferred too (DG 2026-11-15): typeset where printed through `defer_print` (stomach.rs:2778, :2828), one rule for every deferred form (index, glossary, bibitem, label); retires #748's `\ensuremath` retry and the 2026-10-02 option A (#418) — post-cutoff, MED, with an A/B (#778, #845 shapes); 3
   - NATBIB — #123 (DG 2026-11-15): faithful to pdflatex's decision boundary — the citation mode decided ONCE, as early as our stages allow, and recorded as metadata (an XML attribute or a processing instruction) where post-processing needs it; replaces the per-cite post-pass (crossref.rs:2182 `make_bibcite`) — post-cutoff code target; 3
   - PANEL — #885 vs #138's `sole_graphic_width` (latex_constructs/mod.rs:5964) (DG 2026-11-15): wait for #193 — the entries stay separate as today's code; consolidate, retiring #529's and #339's workarounds, when #193 lands; 1
@@ -1282,7 +1284,9 @@ Rules that keep this file honest and mergeable:
 
 The row R items outside v0.8.1's ≈ 500-point budget, in row R's order (D-30): every item that is not a regression, a
 silent loss, a user-reported issue, an ar5iv open issue or a security, crash, performance or infrastructure item, after
-row R's first 37 such items (through QA47R). Counted like row R (328 items, weight 733, 0 without a weight, on
+row R's first 37 such items (through QA47R). Counted like row R (333 items, weight 743, 0 without a weight, on
+2026-12-02 after INCSTYSKIPDROP (#1125), KLUDGEXMATH, KLUDGETEXT and MATHDEADLINE (#1127) and TLPROTO (issue 1106,
+after v0.8.1 is finalized, DG 2026-12-02); 328 items, weight 733, 0 without a weight, on
 2026-12-02 after ODR6's and ODR7's docs and tooling residuals (ODCATCLASS, ODHEADINGS, ODSPLITCITES, SIUNITSDOC,
 DUMPCODEGENSKIP, OD23LOADHYPH; ODR7's od_anchors nits folded into ODFRAG-NITS) and OD1080PLACE done with ODR7 (#1120);
 323 items, weight 728, 0 without a weight, on 2026-12-01 after the DOCS1201F review's ADJBOXWIDTH (Perl-origin, reach to
@@ -2237,6 +2241,25 @@ v0.8.1 ships. A new finding of those classes, or an approach-breaker, joins v0.8
     align it with `dump_reader.rs`'s five; 1
   - OD23LOADHYPH — (ODR6 review) OD #23 still gives the old `loadhyph-*` reason for skipping `_loaded`; OD #449 records
     the measured one (the luatex/xetex personas, the shipped-expl3 guard); align OD #23; 1
+  - INCSTYSKIPDROP — (WRCLINC #1125, infrastructure) drop the dump apply's `INCLUDE_STYLES` and
+    `INTERPRETING_DEFINITIONS` skips (OD #449) once every dump in use is rebuilt after v0.8.1 ships: the user format
+    cache is keyed by the executable's SHA-256 and release dumps are built by their own code, so only a hand-set
+    `LATEXML_DUMP_DIR` (the fleet, `tenv.sh`) can still hold an older dump; 1
+  - KLUDGEXMATH — (#1127's residual; math park: needs a DG exception like issue 1101's) the end-of-formula pass kludges
+    a failed formula (XMath) only when an OPEN/CLOSE is a direct child or an array sits beside a token, where Perl
+    kludges every failed formula (MathParser.pm:373-376); the rest keep loose scripts on empty bases
+    (`$\cdot\cdot x_{i}$`); the change would move 564 of 2,766 unparsed formulas in 37 of #1127's 71 changed A/B
+    papers; 2
+  - KLUDGETEXT — (#1127 review Q3, math park) `text=` is the parser's reading, made before the kludge, where Perl's
+    comes after it, so one failed cell reads `provesReg@()Var@()` at top level and `(proves ^ Reg) _ Var` nested; the
+    batch57 guard pins `J@(i * j)@()` where Perl reads `J _ (i * j)`; its own A/B; 1
+  - MATHDEADLINE — (#1127 perf measurement, tooling) the math parser's wall-clock budgets (parser.rs: the tree sample's
+    2 s pruned-only budget, the ASF 5 s deadline) make instruction counts vary by ±7 % run to run on papers whose
+    enumeration is cut; only the in-process `set_parse_deadlines_override` pins them; add a measurement switch so
+    perf A/Bs are deterministic; 1
+  - TLPROTO — (issue 1106, DG 2026-12-02: after v0.8.1 is finalized) bring latexml-oxide into TeX Live's source tree
+    and annual release (a `texk/` directory, as bibtool's dev/bibtool commit, on a `dev/…` branch of
+    git.texlive.info), so its formats are built from the exact TeX and LaTeX that TeX Live ships; 5
   - RENEWUNDEF — (PGF1007 residual, Perl parity) `\renewcommand\foo{x}` on an undefined (or `\relax`) `\foo` gives 0 Errors where
     pdflatex says "Command \foo undefined", and a second `\newcommand\foo` gives an Info where pdflatex errs "already defined".
     Perl the same (`\renewcommand` has no check, Engine/latex_constructs.pool.ltxml:2537-2539; `\newcommand` gives an Info,
