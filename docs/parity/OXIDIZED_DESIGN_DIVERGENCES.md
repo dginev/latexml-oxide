@@ -8669,7 +8669,7 @@ graphicx's `trim=` and `viewport=` lengths are bp. pdfTeX sizes a raster by its 
 
 **Rust** (batch 56kx):
 - `latexml_core::util::image::graphicx_crop_rect` ports the crop arithmetic (Util/Image.pm:404-418), with pixels per bp the raster's dpi over 72 or, for a source drawn at a density (a `unit: "point"` type: PDF, PS, EPS, AI), the render density over 72 — Perl's `$imagedpi`, the density ImageMagick read it at. The job reads that density once (`raster_density_for_source`, capped at 2048 pixels) for the render, its cache key and the crop (2011.13011's 5669 bp fig3.pdf renders at 26 dpi).
-- `raster_resolution_dpi` reads the dpi as pdfTeX takes it: a PNG's per-metre value rounded, a per-centimetre JFIF value truncated (pdflatex sizes an 11811 px/m PNG at 300 dpi and a 118 px/cm JPEG at 299), 72 when none is stated.
+- `raster_resolution_dpi` reads the dpi as pdfTeX takes it: a PNG's per-metre value rounded, a per-centimetre JFIF value truncated (pdflatex sizes an 11811 px/m PNG at 300 dpi and a 118 px/cm JPEG at 299), 72 when none is stated or pdfTeX ignores the stated one (#1188).
 - A `viewport` reaching past the image's left or top edge keeps only its overlap with the image; Perl's crop width `min($ww, $w-$x0p)` (L417) runs that far past the box's right or bottom edge.
 - The displayed size applies every op but the crop to what the file holds: a crop that keeps the whole image, or a negative trim, sizes nothing (Perl shows the processed image at its own size; 2605.06510's colorbars, `trim=0cm -4cm 0cm 0cm`, were stretched 24 %).
 - A natural-size vector figure's `em` box (graphicx_sty.rs) is its natural size under the same crop and turn, clamped, so a cropped figure is not stretched back into the page's box.

@@ -175,8 +175,8 @@ on a box and `_panelwidthdelta` merge into one box property that holds the real 
 ### 3.4 One natural size, one px/in
 
 - Natural size is TeX's: a vector file's own box in bp; a raster's pixels at its stated density
-  (`raster_resolution_dpi`, image.rs:856-861), 72 dpi where it states none (**V**: pdflatex sets a densityless 200 px
-  PNG at 200 bp). `image_graphicx_sizer` (image.rs:969-1052) stops reading `DPI` for it. **A** (batch UNITS): the
+  (`raster_sizing_dpi`), 72 dpi where it states none or one pdfTeX ignores, above 65535 or too small for its pixels
+  (OD #1188) (**V**: pdflatex sets a densityless 200 px PNG at 200 bp, a 300 px one stating 1 dpi at 301.12425pt). `image_graphicx_sizer` (image.rs:969-1052) stops reading `DPI` for it. **A** (batch UNITS): the
   engine sizes the candidate file pdfTeX picks.
 - px hints are the TeX box x 96 / 72.27, for graphics and pictures alike: `effective_dpi` (graphics.rs:804) defaults
   to 96, as `latexml_post/src/svg.rs:23` already does (**V** both). An explicit document `DPI` PI still wins.

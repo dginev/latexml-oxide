@@ -2288,9 +2288,13 @@ impl Graphics {
     latexml_core::util::image::read_svg_viewport_px(Path::new(path))
   }
 
-  /// A raster's pixels per inch as pdfTeX sizes it: its stated resolution, else 72 (`\pdfimageresolution`).
+  /// A raster's pixels per inch as pdfTeX sizes it: the resolution it states and pdfTeX keeps for its pixel count, else
+  /// 72 (`\pdfimageresolution`; the core's sizer gives pdfTeX's Warning).
   fn raster_ppi(source: &str) -> (f64, f64) {
-    latexml_core::util::image::raster_resolution_dpi(source).unwrap_or((72.0, 72.0))
+    use latexml_core::util::image;
+    image::read_image_dimensions(Path::new(source))
+      .and_then(|(w, h)| image::raster_resolution_dpi(source, (f64::from(w), f64::from(h))))
+      .unwrap_or((72.0, 72.0))
   }
 
   /// Decide whether the vector-SVG path should be attempted for this PDF
@@ -5528,6 +5532,73 @@ endobj
     assert_eq!(sizes(r#"<?latexml DPI="100"?>"#), [
       "100x50", "100x50", "100x50", "100x50"
     ]);
+  }
+
+  /// A resolution pdfTeX ignores as too small for the pixel count (pdftex.web:34495-34505: one inch, 226 px, or more
+  /// per stated dot on either axis) is read at 72 dpi, as pdflatex sizes the box: a 300x150 PNG stating 1 dpi is
+  /// 400x200 px, as is one stating 0 x 300 dpi, where a 2 dpi one keeps its 2 dpi (300/226 < 2). Red (31b1d854284):
+  /// ["28800x14400", "400x200", "14400x7200"].
+  #[test]
+  fn a_too_small_resolution_is_read_at_72_dpi() {
+    use crate::{
+      document::{PostDocument, PostDocumentOptions},
+      graphics_cache::CachePolicy,
+    };
+    let tmp = TempDir::new("graphics_too_small_resolution");
+    // A 300x150 PNG head: IHDR, then a pHYs chunk (CRCs are not read).
+    let png = |name: &str, x: u32, y: u32| {
+      let mut v = vec![0x89, b'P', b'N', b'G', 0x0d, 0x0a, 0x1a, 0x0a];
+      v.extend_from_slice(&13u32.to_be_bytes());
+      v.extend_from_slice(b"IHDR");
+      v.extend_from_slice(&300u32.to_be_bytes());
+      v.extend_from_slice(&150u32.to_be_bytes());
+      v.extend_from_slice(&[8, 2, 0, 0, 0, 0, 0, 0, 0]);
+      v.extend_from_slice(&9u32.to_be_bytes());
+      v.extend_from_slice(b"pHYs");
+      v.extend_from_slice(&x.to_be_bytes());
+      v.extend_from_slice(&y.to_be_bytes());
+      v.extend_from_slice(&[1, 0, 0, 0, 0]);
+      v.extend_from_slice(&[0u8; 16]);
+      let path = tmp.join(name);
+      std::fs::write(&path, v).unwrap();
+      path.display().to_string()
+    };
+    let (one, zero, two) = (
+      png("one.png", 39, 39),
+      png("zero.png", 0, 11811),
+      png("two.png", 79, 79),
+    );
+    let dest = tmp.join("out").join("out.html");
+    std::fs::create_dir_all(dest.parent().unwrap()).unwrap();
+    let xml = format!(
+      r#"<?xml version="1.0"?>
+<document xmlns="http://dlmf.nist.gov/LaTeXML" xml:id="d">
+  <graphics graphic="one" candidates="{one}" xml:id="g1"/>
+  <graphics graphic="zero" candidates="{zero}" xml:id="g2"/>
+  <graphics graphic="two" candidates="{two}" xml:id="g3"/>
+</document>"#
+    );
+    let doc_opts = PostDocumentOptions {
+      destination: Some(dest.display().to_string()),
+      source_directory: Some(tmp.path().display().to_string()),
+      ..Default::default()
+    };
+    let doc = PostDocument::new_from_string(&xml, doc_opts).unwrap();
+    let mut graphics = Graphics::new(None, true).with_cache_policy(CachePolicy::Bypass);
+    let nodes = graphics.to_process(&doc);
+    let doc = graphics.process(doc, nodes).unwrap().remove(0);
+    let sizes: Vec<String> = doc
+      .findnodes("//ltx:graphics")
+      .iter()
+      .map(|n| {
+        format!(
+          "{}x{}",
+          n.get_attribute("imagewidth").unwrap_or_default(),
+          n.get_attribute("imageheight").unwrap_or_default()
+        )
+      })
+      .collect();
+    assert_eq!(sizes, ["400x200", "400x200", "14400x7200"]);
   }
 
   /// A source is drawn or a raster by its content, not its name (D4UNITS review B1): a PDF or an EPS saved as `.pstex`
