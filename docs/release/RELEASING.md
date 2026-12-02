@@ -42,7 +42,7 @@ The release page's body is `RELEASE_BODY.md` (install + the CHANGELOG slice, `to
 GitHub's generated notes, whose "What's Changed" pull-request list `release.yml` folds into a `<details>` block
 (`tools/release_notes_details.sh`) so a long list does not swamp the page.
 
-Also automatic, no action needed: `rustdoc.yml` republishes the gh-pages rustdoc on
+Also automatic, no action needed: `rustdoc.yml` republishes the GitHub Pages rustdoc on
 every push to `main` — that is what crates.io's `documentation` link points at.
 
 **Don't forget the tap.** `docs/INSTALL.md` tells macOS users `brew install

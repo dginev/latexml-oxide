@@ -36,8 +36,8 @@ from the 0.7.5 cut, with the exact commands and the failure modes that bite.
 
 crates.io is the LAST target and publishes only behind **both** gates on the FINAL tag:
 - **Gate A** — the public GitHub Release shows **all platform binaries built/generated**.
-- **Gate B** — the **gh-pages docs build is healthy** (`Deploy Docs to GitHub Pages`
-  green on the release commit; crates.io's `documentation` link points at gh-pages).
+- **Gate B** — the **GitHub Pages docs deploy is healthy** (`Deploy Docs to GitHub Pages`
+  green on the release commit; crates.io's `documentation` link points at that site).
 
 ## Sequence
 

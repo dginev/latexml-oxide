@@ -120,8 +120,8 @@ documentation = "https://dginev.github.io/latexml-oxide/latexml/"   # self-hoste
 [package.metadata.docs.rs]
 targets = ["x86_64-unknown-linux-gnu"]
 ```
-The `documentation` link points at the gh-pages rustdoc (deployed by `.github/workflows/rustdoc.yml` on every push to
-`main`), so the crate page links to working docs even if a docs.rs build regresses.
+The `documentation` link points at the GitHub Pages rustdoc (deployed by `.github/workflows/rustdoc.yml` on every push
+to `main`), so the crate page links to working docs even if a docs.rs build regresses.
 
 ---
 

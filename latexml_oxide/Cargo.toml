@@ -7,7 +7,7 @@ authors = ["Deyan Ginev <deyan.ginev@gmail.com>"]
 license = "CC0-1.0"
 repository = "https://github.com/dginev/latexml-oxide"
 # Point crates.io at the self-hosted rustdoc (deployed by .github/workflows/
-# rustdoc.yml to gh-pages) so the crate page always links to working docs,
+# rustdoc.yml to GitHub Pages) so the crate page always links to working docs,
 # independent of whether the docs.rs sandbox build succeeds. Served publicly
 # once the repo is public.
 documentation = "https://dginev.github.io/latexml-oxide/latexml/"
@@ -63,7 +63,7 @@ workspace = true
 # libxml2/libxslt come from that image, and kpathsea 0.3 falls back to its
 # subprocess backend when libkpathsea is absent, so the default feature set
 # builds there. Pin one target so docs build once. If a docs.rs build ever
-# regresses, `documentation` (above) still links to the gh-pages rustdoc.
+# regresses, `documentation` (above) still links to the GitHub Pages rustdoc.
 # See docs/release/CRATES_IO_PUBLISH.md.
 [package.metadata.docs.rs]
 targets = ["x86_64-unknown-linux-gnu"]
