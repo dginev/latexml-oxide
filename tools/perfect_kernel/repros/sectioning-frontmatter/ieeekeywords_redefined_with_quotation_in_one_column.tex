@@ -3,9 +3,14 @@
 % engines: rust (62zo) = 2 errors (`\endgroup` "Attempt to close a group that switched to mode horizontal",
 %          `ltx:section` not allowed in `ltx:quote`) + 1 warning: the document's `\IEEEkeywords` opens `\quotation`,
 %          which the binding's `\endIEEEkeywords` never closes, so the group `\begin{IEEEkeywords}` opens (62zo) cannot
-%          end. Unreached today: the binding pins `\if@twocolumn` true; honoring `onecolumn` would expose it
+%          end. Base c74e4def011 and LTERRPRE (whose `onecolumn` now clears `\if@twocolumn`, so the branch is reached
+%          without this file's `\@twocolumnfalse`): 0 errors, 0 warnings, the keywords' quotation closed before the
+%          section
 % expect:  0 errors; the section after is not in the quotation
-% status:  RED
+% status:  RED (62zo) -> GREEN (c74e4def011)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `</quote> </para> <section inlist="toc" xml:id="S1">`
 \documentclass[onecolumn,journal]{IEEEtran}
 \makeatletter
 \def\IEEEkeywords{\normalfont

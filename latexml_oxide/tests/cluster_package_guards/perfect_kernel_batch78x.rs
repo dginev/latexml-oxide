@@ -550,10 +550,10 @@ fn a_class_page_sets_the_panel_rows() {
   assert_eq!(float_panels(&xml, "Sx1.F2"), 3, "{xml}");
 }
 
-/// The declared page follows the class's one-column option: IEEEtran `onecolumn` (whose `\if@twocolumn` the binding
-/// keeps true) sets two `3.3in` graphics in one row of its 516pt page, and an author's `\textwidth 7.2in` is the page
-/// (pdflatex). Red (int67a and 78x r1: two rows in the first; 78x r1 two rows in the second). Witnesses 2211.03584,
-/// 1604.07648, 1404.3152, 1809.02562, 2103.06618; review rev78x §3. Repros
+/// The declared page follows the class's one-column option: IEEEtran `onecolumn` (`\if@twocolumn` false there,
+/// IEEEtran.cls:5652-5657) sets two `3.3in` graphics in one row of its 516pt page, and an author's `\textwidth 7.2in`
+/// is the page (pdflatex). Red (int67a and 78x r1: two rows in the first; 78x r1 two rows in the second). Witnesses
+/// 2211.03584, 1604.07648, 1404.3152, 1809.02562, 2103.06618; review rev78x §3. Repros
 /// captions-floats/a_one_column_class_option_sets_the_panel_rows, an_authors_text_width_is_the_class_page.
 #[test]
 fn a_one_column_class_option_sets_the_panel_rows() {

@@ -16674,7 +16674,8 @@ and its standalone blocks:
   `last_declared_class_option`) 43pc = 516pt in two 252pt columns, compsoc's 7in + 12bp = 517.935pt in two of 252.945pt,
   compsoc `conference` the paper less 1.5in (505.89pt in two of 243.911pt 0.25in apart on letter paper), a draft option
   the paper less 2in (469.755pt on letter, 452.968pt on A4) in two columns the mode's `\columnsep` apart, one column
-  under `onecolumn` or `peerreview` (whose `\if@twocolumn` the binding keeps true); REVTeX 4.x 246/510pt in two columns
+  under `onecolumn` or `peerreview` (`\if@twocolumn` false there too, IEEEtran.cls:5652-5657); REVTeX 4.x 246/510pt
+  in two columns
   under `twocolumn` (and `reprint` from 4.1 on), one column of 510pt otherwise, and `preprint` (`manuscript`) 468pt, in
   two 229pt columns where `twocolumn` (or an earlier `reprint`) sets two — the options as given, a later `reprint`
   undoing it (review rev78x2 finding 4, values by pdflatex `\showthe`); AASTeX 6.x 242.3/513.1pt under

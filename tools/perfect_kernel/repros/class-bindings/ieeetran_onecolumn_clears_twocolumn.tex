@@ -1,0 +1,14 @@
+% mechanism: IEEEtran's `onecolumn` option (IEEEtran.cls:328, `\CLASSOPTIONtwocolumnfalse`) leaves `\if@twocolumn`
+%   false in pdflatex: the class sets it only by its closing `\twocolumn` under `twocolumn` without `peerreview`
+%   (:5652-5657); our IEEEtran binding pinned it true, so a test of the flag read "two". One of the two prerequisites of
+%   row R LTERRSEV (longtable's two-column `\LT@err`; 1503.02372 is IEEEtran twocolumn)
+% witness: synthetic (the reviewer's probe for EOFBIND)
+% oracle:  pdflatex (TL 2025, -no-shell-escape) 0 errors: "Flag: one."
+% engines: EOFBIND (2c80d4e36e6), base c74e4def011: 0 errors, 0 warnings, "Flag: two."; LTERRPRE: "Flag: one."
+% expect:  0 errors, 0 warnings, "Flag: one."
+% status:  RED (EOFBIND) -> GREEN (LTERRPRE); guard perfect_kernel_batchlterrpre::ieeetran_onecolumn_clears_twocolumn
+\documentclass[onecolumn]{IEEEtran}
+\makeatletter
+\begin{document}
+Flag: \if@twocolumn two\else one\fi.
+\end{document}

@@ -206,6 +206,7 @@ LoadDefinitions!({
   revtex4_support_sty::define_section_numbers(if revtex4_0 { "" } else { "4-2" })?;
   revtex4_support_sty::record_implicit_bibstyle(if revtex4_0 { "" } else { "4-2" });
   revtex4_support_sty::retire_option_handlers();
+  revtex4_support_sty::switch_longtable(revtex4_0)?;
   if revtex4_0 {
     // revtex4.cls:4092-4094: REVTeX 4.0 groups the addresses unless an address option said otherwise.
     RawTeX!(r"\@ifxundefined\groupauthors@sw{\clo@groupedaddress}{}");

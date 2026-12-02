@@ -1,0 +1,20 @@
+% mechanism: revtex4-2 replaces longtable's `\longtable` with its own `\longtable@new` at `\begin{document}`
+%   (revtex4-2.cls:5258 `\let\longtable\longtable@new` in `\switch@longtable`, run from `\document@inithook` :5846-5849;
+%   :4992, no `\if@twocolumn` check, unlike `\longtable@longtable` :4985-4988; revtex4-1.cls and revtex4.cls the same),
+%   so a two-column revtex document's longtable is silent in pdflatex; our longtable binding's prefix
+%   (`longtable_sty.rs` `\longtable`) ran the check and logged longtable's `\LT@err` as an Info (row R LTERRSEV)
+% witness: synthetic (the reviewer's probe for EOFBIND)
+% oracle:  pdflatex (TL 2025, -no-shell-escape) 0 errors, no longtable message: "Text before. Text after." and the table
+% engines: EOFBIND (2c80d4e36e6), base c74e4def011: 0 errors, 0 warnings, "Package longtable Info: longtable not in
+%          1-column mode"; LTERRPRE: no longtable message, the same XML
+% expect:  0 errors, 0 warnings, no longtable message; "Text before.", the table, "Text after."
+% status:  RED (EOFBIND) -> GREEN (LTERRPRE); guard perfect_kernel_batchlterrpre::revtex_twocolumn_longtable_is_quiet
+\documentclass[twocolumn]{revtex4-2}
+\usepackage{longtable}
+\begin{document}
+Text before.
+\begin{longtable}{l}
+A\\
+\end{longtable}
+Text after.
+\end{document}
