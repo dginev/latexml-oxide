@@ -1,0 +1,29 @@
+% mechanism: `\longtable`'s prefix (longtable.sty:91-106) calls `\LT@err` while `\if@twocolumn` is true
+%   (longtable.sty:47 errs; an Info here by DG ruling 2026-12-02, OD #1197). latex.ltx's `\twocolumn` sets the flag
+%   and `\onecolumn` clears it, so of the two tables only the first reports; both convert whole
+% witness: synthetic (DG ruling 2026-12-02)
+% oracle:  pdflatex (TL 2025, -no-shell-escape) 1 error ("Package longtable Error: longtable not in 1-column mode",
+%   line 19): "One. Two. A C B D Three. A C B D Four."; Perl: no message (longtable.sty.ltxml has no check)
+% engines: LTERRSEVBASE (4012815615e) and LTERRSEV r2: 0 errors, 0 warnings, 1 Info "Package longtable Info:
+%   longtable not in 1-column mode"
+% expect:  0 errors, 0 warnings, 1 Info; two tables of two rows of two cells
+% status:  GREEN (no-regression; the class option's row is perfect_kernel_batcheofbind::eofbind_rows); guard
+%   perfect_kernel_batchlterrsev::longtable_after_twocolumn_reports_one_info
+\documentclass{article}
+\usepackage{longtable}
+\begin{document}
+One.
+\twocolumn
+Two.
+\begin{longtable}{ll}
+A & B\\
+C & D\\
+\end{longtable}
+\onecolumn
+Three.
+\begin{longtable}{ll}
+A & B\\
+C & D\\
+\end{longtable}
+Four.
+\end{document}

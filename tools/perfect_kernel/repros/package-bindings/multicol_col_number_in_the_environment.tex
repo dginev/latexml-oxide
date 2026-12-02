@@ -1,0 +1,18 @@
+% mechanism: multicol.sty:145 sets `\col@number` to the environment's column count, raised to 2 with a Warning and
+%   capped at 20 with an Error (:146-158), in the environment's group; the multicol binding left it 1, so code testing
+%   it (longtable.sty:95-99 `\ifnum\col@number>\@ne\@twocolumntrue`) saw one column
+% witness: synthetic (found porting longtable's `\longtable` prefix, EOFBIND)
+% oracle:  pdflatex (TL 2025, -no-shell-escape) 0 errors: "Columns: 3. Out: 1."
+% engines: EOFBIND: 0 errors, "Columns: 1."; LTERRSEV: 0 errors, "Columns: 3. Out: 1."
+% expect:  0 errors, 0 warnings; "Columns: 3.", "Out: 1." (and a longtable inside multicols reports longtable's check,
+%   repro longtable_in_multicols_reports_an_info.tex)
+% status:  RED (EOFBIND) -> GREEN (LTERRSEV); guard perfect_kernel_batchlterrsev::longtable_in_multicols_reports_an_info
+\documentclass{article}
+\usepackage{multicol}
+\makeatletter
+\begin{document}
+\begin{multicols}{3}
+Columns: \the\col@number.
+\end{multicols}
+Out: \the\col@number.
+\end{document}
