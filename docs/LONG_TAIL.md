@@ -22,7 +22,11 @@ Rules:
    `pk/REGTAILD` at `b0f34364ecb` (on `int/towards_v0_8_1` `35a85b96669`), gates green (8786 tests), A/B 502 papers:
    E 7031 → 5071, 11 changed, 0 worse; OD #1156 and KPE #1328 reserved; guards `perfect_kernel_batchregtaild::*`.
 
-**The long-tail list** (339 items, weight 470, 15 without a weight, on 2026-12-01 after the residuals of HOISTRE
+**The long-tail list** (353 items, weight 484, 15 without a weight, on 2026-12-02 after the residuals of LTERRPRE
+(#1123: IEEETECHNOTETWOCOL, IEEEPEERPANEL, REVTEXNOLONGTABLE), WRCLINC (#1125: DUMPNEWNONE, OPENOUT16, OPTIONCLASH,
+RAWLOADERRRESTORE), KLUDGE1101 (#1127: KLUDGECOLOR, KLUDGEPHANTOM) and LTERRSEV (#1128: MULTICOLHDR, DOUBLECOLNUM,
+REVTEXMULTICOL, MULTICOL0MARK, TWOCOLCOLNUM);
+339 items, weight 470, 15 without a weight, on 2026-12-01 after the residuals of HOISTRE
 (#1117: HOISTRELIMITS) and JOVDOC (#1118: JOVCITEBCA3, DOCMUTEAPPEND); 336 items, weight 467, 15 without
 a weight, on 2026-12-01 after the residuals of IMGONEDPI
 (#1113: JPEGTOOSMALL closed, IMGREUSE narrowed, IMGREADONCE-GAPS), SALTA2 (#1112: PRECLASSLOCK-PRINTS, PLAINCUEPARS)
@@ -964,3 +968,35 @@ bullets below; moved from row R by DG's ruling of 2026-11-23, in row R's order):
     `\theoremstyle{plain}` gives head "Proof" (amsthm's `\proofname` and natbib's `\bibfont` are unconditional in the
     bindings, so a level-0 load gives the same); and (b) values the load re-sets still pop with the group, since
     only meanings are hoisted; revisit with a level-0 load if a witness surfaces; synthetic; 1
+  - IEEETECHNOTETWOCOL — (LTERRPRE review P1, invented content) IEEEtran `[technote]` with a redefined `\twocolumn`
+    prints its block at `\maketitle`, where pdflatex prints none (IEEEtran.cls:4769-4770 calls no `\twocolumn` under
+    technote); synthetic; 1
+  - IEEEPEERPANEL — (LTERRPRE review P3) under `[peerreview]` the panel page stays one column after
+    `\IEEEpeerreviewmaketitle`, where pdflatex goes two-column; layout only; 1
+  - REVTEXNOLONGTABLE — (LTERRPRE review P4, Perl the same: revtex4_support.sty.ltxml:27 always loads longtable)
+    REVTeX without `\usepackage{longtable}` converts a longtable where pdflatex errs (environment undefined); 1
+  - DUMPNEWNONE — (WRCLINC #1125) a dump writes `V <key> N` for a key that was absent before the format load, where
+    Perl writes nothing (TeX_Job.pool.ltxml:162); the reader never applies `N` (dump_reader.rs:374); 1
+  - OPENOUT16 — (#1125 review, Perl the same) `\openout16` and `\openout-1` are "! Bad number" in pdflatex, the text
+    going to the log; we and Perl write a virtual file; `\write18` lacks pdflatex's `runsystem(…)...disabled.` line; 1
+  - OPTIONCLASH — (#1125 review) after an ar5iv/latexml.sty preload, a document's `\usepackage[localrawstyles]{latexml}`
+    logs no "Option clash" Info, where Perl does; 1
+  - RAWLOADERRRESTORE — (#1125 review, suspected, unprobed) the raw definitions load skips its restore of
+    `INCLUDE_STYLES`/`INTERPRETING_DEFINITIONS` on an early error return (content.rs); if a caller swallows the error,
+    raw loading stays on for the rest of the document; 1
+  - KLUDGECOLOR — (#1127 review) `new_script_node` drops the colour from the script node, so tokens moved by the
+    kludge emit their own `color="#000000"` where Perl keeps it on the script node; renders the same; 1
+  - KLUDGEPHANTOM — (#1127 review, suspected) `parse_phantom` restores the unparsed flag, so a one-item failed argument
+    inside a phantom is marked but never kludged; harmless; 1
+  - MULTICOLHDR — (#1128 review, two SHOULD-FIX) `multicols` sets `\col@number` after its optional `[header]` is
+    digested, so the header sees 1 where pdflatex sees N (a longtable in the header logs no Info where pdflatex errs),
+    and multicol's column Warning and Error say "at Anonymous String" (multicol_sty.rs:72-81); run
+    multicol.sty:145-159 as TeX at the start of `\begin{multicols}`; synthetic; 1
+  - DOUBLECOLNUM — (#1128 review) `\doublecol@number` stays 0 inside multicols (multicol.sty:230-232 sets 2N plus
+    `\mult@rightbox`); readers tcbbreakable.code.tex:282, footmisc.sty:324, multicol's nesting test :176; 1
+  - REVTEXMULTICOL — (#1128 review) REVTeX with multicol stops pdflatex at `\begin{document}` with the class's own
+    Error, "The multicol package cannot be used with revtex4-2" (`\incompatible@package{multicol}`: revtex4-2.cls:6455,
+    revtex4-1.cls:6434, revtex4.cls:4257); ours is silent and now counts the columns; 1
+  - MULTICOL0MARK — (#1128) `multicols{0}`'s pagination marker reads `start_0_columns` while the count is 2; 1
+  - TWOCOLCOLNUM — (LTERRSEV round 1) `article[twocolumn]` leaves `\col@number` 1 where pdflatex gives 2, and
+    multicol's "May not work with the twocolumn option" Warning is missing; 1
