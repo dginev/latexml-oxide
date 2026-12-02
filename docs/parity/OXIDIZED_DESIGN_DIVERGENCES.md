@@ -255,7 +255,7 @@ binding raw-load its own same-named file after its flag is set (`babel_sty.rs` â
 - **Readers:** "binding loaded?" `state::binding_loaded`, "raw read?" `state::raw_loaded` (state.rs:3953), "either?"
   `state::load_recorded`; "is the package loaded", as `\@ifpackageloaded` asks, reads `\ver@<file>`
   (`state::file_loaded`, #1015), not the flags.
-- **Dumps:** `dump_reader.rs:358` `SKIP_VALUE_CONTAINS = ["_loaded"]` keeps every load flag out of the state a dump
+- **Dumps:** `dump_reader.rs` `SKIP_VALUE_CONTAINS = ["_loaded"]` keeps every load flag out of the state a dump
   loads (a dumped `loadhyph-*.tex_loaded` skipped babel's later reads); a sanctioned exception to the unconditional
   dump apply, recorded in #449.
 
@@ -9802,14 +9802,50 @@ links_in_the_base_are_not_followed, fifos_and_links_in_the_cache_directory_are_n
 a_file_put_in_a_cache_being_pruned_stays}`.
 
 **The dump apply's skip lists: a sanctioned exception to CLAUDE.md rule 2 (DG 2026-11-14, OD ruling 12).** Rule 2 says
-every dump record is applied (Perl `Core/Dumper.pm` L59-67). `dump_reader.rs` `load_value` still skips three lists of `V`
-records: `SKIP_VALUE_KEYS` (runtime switches such as `INCLUDE_COMMENTS`, `INCLUDE_STYLES`, the input encoding, and Perl's
-`IGNORED_SYMBOLS` tables `DOCUMENT_REWRITE_RULES`, `PARAMETER_TYPES`, `TAG_PROPERTIES`, the ligature tables),
-`SKIP_VALUE_PREFIXES` (`input_file:`, `output_file:`, `texsys`) and `SKIP_VALUE_CONTAINS` (`_loaded`, so also
-`_raw_loaded`, #23 #25). Every other `V` record is a global write, as Perl's. The lists stay as an exception; queued: a
-removal trial after the cutoff (drop each list, regenerate both dumps, the full suite and a reach-sized A/B). Code
-queue: `load_value`'s docstring (and `:574`'s on meanings) still say "add-only policy", which the body (`:401`
-"unconditional global write") contradicts, and the `SKIP_VALUE_CONTAINS` comment's "until [exclusivity] lands" is met.
+every dump record is applied (Perl `Core/Dumper.pm` L59-67). `dump_reader.rs` `load_value` skips five kinds of `V`
+record and applies every other as a global write, as Perl's `V()`. The removal trial (2026-12-01) shrank the exception
+from 13 keys, 3 prefixes and 1 substring to the five below. Method: a binary with every list empty, given copies of its
+own dumps (byte-identical to the base's: the reader does not touch the format build) with the records of one list
+removed, so each list was applied on its own. Applying everything fails 139 of the 1,304 targeted dump/format/persona
+guards.
+- **Kept, `INCLUDE_STYLES`.** The `--init` run leaves it unset, so the format's raw load restores it to `0`
+  (content.rs `input_definitions`). Applied, every document loses raw `.sty` loading (a local `\usepackage` of a
+  package with no binding: 1 Warning `missing_file`, 1 Error `undefined`). Perl assigns it before its snapshot (Core.pm
+  L55-57), so its dump never holds it.
+- **Kept, `INTERPRETING_DEFINITIONS`,** the same leftover as `INCLUDE_STYLES`: the format's raw load saves and restores
+  it as a boolean (content.rs `input_definitions`), so the dump carries `0` where Perl restores the unset state and
+  dumps nothing. Applied when the dump loads inside a definitions file (a braced `\input` of a `.latexml` or raw
+  preload), the rest of that load reads as content ("Processing content" where the base logs "Processing
+  definitions"), which the raw-TeX search step tests; no probe's XML changed (review of the trial).
+- **Kept, `CURRENT_INPUT_ENCODING`** (Rust-only: `UTF8` from the format's utf8.def, utf8_def.rs). Applied, a code
+  point 0x80-0xFF that `\DeclareUnicodeCharacter` (sect08.rs) declares before the document's own `[utf8]{inputenc}`
+  stays at catcode 12, not pdflatex's 13 (`perfect_kernel_batchregfixw::latin1_char_before_utf8_inputenc_keeps_meaning`
+  fails).
+- **Kept, the prefix `output_file:`.** latex.ltx:178/213 `\immediate\closeout15` leaves `false` at port 15, and our
+  `\write` takes any value there for a file name. Applied, `\immediate\write15{â€¦}` goes to a file named `false`, not
+  the log (pdflatex logs it). Perl's `\closeout` assigns `undef` (TeX_FileIO.pool.ltxml:136), which its dump never
+  holds.
+- **Kept, the substring `_loaded`** (so `_raw_loaded` and `.ltxml_loaded`, #23 #25), though Perl dumps and applies the
+  flags (latex_dump.pool.ltxml). The format is built under the pdfTeX persona. Applied, the `luatex`/`xetex` personas
+  skip re-reading the engine's expl3 code (luatex: 1 Error, `\tex_pdfvariable:D`, which l3backend-luatex.def uses, is
+  undefined; xetex: 1 Error, "Backend request inconsistent with engine"), and an author's old `expl3.sty` copy is read
+  beside the format's (2 Errors, "Support package l3kernel too old"). The guards
+  `perfect_kernel_batch54::ltluatex_format_surface_under_luatex_profile`,
+  `unicode_format_encoding::{luatex,xetex}_profile_decodes_text_as_tu` and
+  `perfect_kernel_batchltxown::shipped_expl3_xparse_l3keys2e_are_not_read` fail.
+- **Dropped, written but harmless:** `SUPPRESS_UNDEFINED_ERRORS` and `SUPPRESS_UNEXPECTED_ERRORS` (both `0`), and the prefix `input_file:` (`false` from latex.ltx's `\closein`s, which
+  `\ifeof`, `\read` and `\closein` read as a closed stream, like an unset one). `INPUT_ENCODING` is dumped as `N`, which
+  is not applied.
+- **Dropped, never written:** `if_stack`, `INCLUDE_COMMENTS` and Perl's `IGNORED_SYMBOLS` tables
+  (`DOCUMENT_REWRITE_RULES`, `PARAMETER_TYPES`, `TAG_PROPERTIES`, `MATH_LIGATURES`, `TEXT_LIGATURES`, TeX_Job.pool.ltxml
+  L94-102, which `dump_writer.rs` skips too). The prefix `texsys` matched only `texsys.cfg_raw_loaded`, which `_loaded`
+  covers.
+
+The dropped records change no targeted guard (1,304 pass on the trial dumps), no probe's XML, and no paper of the
+200-control A/B. `load_value`'s and `load_meaning`'s docstrings now say "unconditional global write"; the "add-only"
+comments in dump_writer.rs, state.rs and latex_base.rs now say what the reader does: it skips a self-alias (`PA` to its
+own key). `"V" if key == "MAX_ERRORS"` (the reader's filter for dumps written before the writer dropped the key) is
+outside the trial.
 
 ### 450. AASTeX's math and decimal table columns follow the class (Perl: `C`/`L`/`R` undefined, `D` split by an undefined command)
 

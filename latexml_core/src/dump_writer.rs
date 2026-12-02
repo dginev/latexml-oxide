@@ -484,10 +484,9 @@ pub(crate) fn serialize_stored(stored: &Stored) -> Option<String> {
         // `\tex_unexpanded:D`, `\tex_the:D` being missing in
         // `latex.dump.txt` even though expl3-code.tex L357+ aliases them.
         //
-        // The dump_reader's add-only policy at load-time skips entries
-        // whose key is already defined (the canonical CS lives in the
-        // compiled engine), so self-aliases are no-ops. Real let-aliases
-        // (key != cs) replay via `state::let_i`.
+        // The dump_reader skips a self-alias (key == cs: the canonical CS
+        // lives in the compiled engine) and replays a real let-alias
+        // (key != cs) as Perl's `Lt()`.
         Some(crate::definition::ExpansionBody::Closure(_)) => Some(format!("PA\t{}", cs_name)),
       }
     },
@@ -611,11 +610,10 @@ pub(crate) fn serialize_stored(stored: &Stored) -> Option<String> {
       // silently dropped from the dump — the cause of `\tex_dimexpr:D`,
       // `\tex_cr:D`, `\tex_dp:D`, `\tex_ht:D`, `\tex_wd:D` (and ~430
       // engine-specific others) being missing in `latex.dump.txt` even
-      // though expl3-code.tex L280-700 aliases them. The dump_reader's
-      // add-only policy at load-time skips entries whose key is already
-      // defined (the canonical CS lives in the compiled engine), so
-      // self-aliases are no-ops. Real let-aliases (key != cs) replay via
-      // `state::let_i` — so the engine-only register's behavior follows.
+      // though expl3-code.tex L280-700 aliases them. The dump_reader
+      // skips a self-alias (key == cs: the canonical CS lives in the
+      // compiled engine) and replays a real let-alias (key != cs) as
+      // Perl's `Lt()`, so the engine-only register's behavior follows.
       if reg.getter.is_some() || reg.setter.is_some() {
         let target_cs = reg.cs.with_str(url_encode);
         return Some(format!("PA\t{}", target_cs));

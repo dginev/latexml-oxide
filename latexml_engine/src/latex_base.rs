@@ -125,8 +125,8 @@ LoadDefinitions!({
   DefMacro!("\\@thirdofthree{}{}{}", "#3");
   // Perl L48: `\@expandtwoargs{}{}{}` — closure body. Closures can't be
   // serialized into the dump, but `_base.rs` is always loaded before
-  // the dump, so the closure is always available. Dump's add-only
-  // policy then skips any same-named dump entry.
+  // the dump, so the closure is always available. The dump carries it
+  // as a self-alias (`PA`), which the dump reader skips.
   DefMacro!("\\@expandtwoargs{}{}{}", sub[(first,second,third)] {
     let mut tks = first.unlist();
     tks.push(T_BEGIN!());
