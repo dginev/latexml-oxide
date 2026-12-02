@@ -557,6 +557,8 @@ mod perfect_kernel_batchhalignint;
 /// HG1: the guards DEL1 left hollow asserting again — rows of one table, the wrong ones `_red.tex` catalog repros.
 mod perfect_kernel_batchharden397;
 mod perfect_kernel_batchhg1;
+/// HOISTRE: a package loaded inside a group keeps the meanings it re-binds there (natbib's `\bibitem`; OD #282).
+mod perfect_kernel_batchhoistre;
 /// HYPERPROV: the ar5iv preload provides `\texorpdfstring` and atbegshi's shipout hooks (OD #588).
 mod perfect_kernel_batchhyperprov;
 mod perfect_kernel_batchi736;

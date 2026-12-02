@@ -192,7 +192,7 @@ pub fn fire_autoload(cs: &Token, package: &str) -> Result<()> {
   // load). (1711.11576: cleanly converts post-fix.)
   let pre_keys = snapshot_top_frame_keys();
   require_package(package, RequireOptions::default())?;
-  hoist_top_frame_package_load(&pre_keys);
+  hoist_top_frame_package_load(pre_keys);
   Ok(())
 }
 
@@ -249,7 +249,7 @@ fn def_autoload_with(cs_name: &str, load: impl Fn() -> Result<()> + 'static) -> 
       assign_meaning(&cs_for_closure, Stored::None, Some(Scope::Global));
       let pre_keys = snapshot_top_frame_keys();
       load()?;
-      hoist_top_frame_package_load(&pre_keys);
+      hoist_top_frame_package_load(pre_keys);
       Ok(Tokens::new(vec![cs_for_closure]))
     })),
     None,

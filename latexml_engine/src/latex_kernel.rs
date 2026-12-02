@@ -247,7 +247,7 @@ pub fn autoload_latex_kernel(token: &Token) -> bool {
     );
     return false;
   }
-  hoist_top_frame_package_load(&pre_keys);
+  hoist_top_frame_package_load(pre_keys);
   // The format may still not define it (e.g. a dump key our own LaTeX pool
   // later clears). Then this was a no-op and the caller reports it undefined,
   // exactly as before.

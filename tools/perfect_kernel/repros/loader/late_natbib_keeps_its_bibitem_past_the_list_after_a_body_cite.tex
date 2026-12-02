@@ -1,0 +1,18 @@
+% witness: arXiv 2006.04387 (its body's `\shortcite` before two lists: the class's raw `\citeyear` stands, so natbib
+%   first loads inside the bibliography; r2006/t4.tex)
+% mechanism: as late_natbib_keeps_its_bibitem_past_the_list.tex, with a body citation before the lists that loads
+%   no natbib (kluwer[numreferences] `\let\shortcite\cite`).
+% oracle:  pdflatex 0 `!`; "Before [1993]. References 1993. Straccia, U. 1993. Default inheritance. References 2010. Kr, M. 2010. Efficient."
+% engines: rust HOISTREBASE (a85656ddac5): Fatal:timeout:wallclock at 180 s
+% expect:  0 errors, 0 warnings; one citation; two <biblist>s with one <bibitem> each; the second's tags carry "Kr" and "2010"
+% status:  RED (HOISTREBASE) -> GREEN (HOISTRE)
+\documentclass[numreferences]{kluwer}
+\begin{document}
+Before \cite{Str93}.
+\begin{thebibliography}{}
+\bibitem[\protect\citeauthoryear{Straccia}{Straccia}{1993}]{Str93} Straccia, U. 1993. Default inheritance.
+\end{thebibliography}
+\begin{thebibliography}{10}
+\bibitem[\protect\citeauthoryear{Kr}{Kr}{2010}]{jr} Kr, M. 2010. Efficient.
+\end{thebibliography}
+\end{document}

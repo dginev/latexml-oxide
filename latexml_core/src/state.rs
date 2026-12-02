@@ -7228,47 +7228,98 @@ pub fn top_group_frames_meanings(n: usize) -> Vec<(SymStr, Stored)> {
   chosen
 }
 
-/// The keys bound at the topmost frame for the Meaning and Value tables, taken
-/// before an autoloaded package loads; see [`hoist_top_frame_package_load`].
+/// The keys bound at the topmost frame for the Meaning and Value tables, taken before an autoloaded package loads,
+/// and the meaning recorder ([`begin_meaning_recorder`]) open over the load; see [`hoist_top_frame_package_load`],
+/// which closes it (as dropping it does: a load that fails).
 pub struct TopFrameKeys {
-  meaning: Vec<SymStr>,
-  value:   Vec<SymStr>,
+  meaning:  Vec<SymStr>,
+  value:    Vec<SymStr>,
+  recorder: Option<usize>,
 }
 pub fn snapshot_top_frame_keys() -> TopFrameKeys {
-  let state = state!();
-  let frame = state.undo.front();
+  let (meaning, value, locked) = {
+    let state = state!();
+    let frame = state.undo.front();
+    (
+      frame
+        .map(|f| f.meaning.keys().copied().collect())
+        .unwrap_or_default(),
+      frame
+        .map(|f| f.value.keys().copied().collect())
+        .unwrap_or_default(),
+      frame.is_none_or(|f| f.locked),
+    )
+  };
+  // (a locked frame is where a global assignment lands: nothing there to hoist, and the lazy LaTeX.pool load at the
+  // base frame records no 23,000 meanings)
   TopFrameKeys {
-    meaning: frame
-      .map(|f| f.meaning.keys().copied().collect())
-      .unwrap_or_default(),
-    value:   frame
-      .map(|f| f.value.keys().copied().collect())
-      .unwrap_or_default(),
+    meaning,
+    value,
+    recorder: (!locked).then(begin_meaning_recorder),
+  }
+}
+impl Drop for TopFrameKeys {
+  fn drop(&mut self) {
+    if let Some(depth) = self.recorder.take() {
+      end_meaning_recorder_at(depth);
+    }
   }
 }
 
-/// Hoist what an autoloaded package installed at the topmost frame since
-/// `pre` was taken — its meanings and its values — to GLOBAL scope. The
-/// trigger (`def_autoload`, OmniBus's `\lx@late@usepackage`, the LaTeX-pool
-/// autoload) is cleared and the package's loaded-flag set globally, so what the
-/// package defines must live as long. Fired inside a group, natbib's locked
-/// `\citep` was otherwise popped while its lock survived, every later `\citep`
-/// undefined (arXiv 2605.08349, 2605.10423, 2605.14513, 2605.04028:
-/// `Fatal:TooManyErrors`), and its citation style reverted after the group.
-pub fn hoist_top_frame_package_load(pre: &TopFrameKeys) {
-  hoist_top_frame_delta(TableName::Meaning, &pre.meaning, false);
-  hoist_top_frame_delta(TableName::Value, &pre.value, false);
+/// Hoist what an autoloaded package installed at the topmost frame since `pre` was taken — its meanings and its
+/// values — to GLOBAL scope. The trigger (`def_autoload`, OmniBus's `\lx@late@usepackage`, the LaTeX-pool autoload) is
+/// cleared and the package's loaded-flag set globally, so what the package defines must live as long. Fired inside a
+/// group, natbib's locked `\citep` was otherwise popped while its lock survived, every later `\citep` undefined (arXiv
+/// 2605.08349, 2605.10423, 2605.14513, 2605.04028: `Fatal:TooManyErrors`), and its citation style reverted after the
+/// group. A meaning the group had bound before the load and the load re-bound there goes too (the frame's count stays
+/// 1, a local assignment replacing its binding: State.pm:169-174): natbib's `\let\bibitem\lx@nat@bibitem`,
+/// loaded by OmniBus's hook in a `thebibliography` that had armed `\bibitem`, was popped at the list's end, and the
+/// next list's `\bibitem` ran the hook forever (arXiv 2006.04387, KNOWN_PERL_ERRORS #1367). A value the group had
+/// bound stays the group's: those are its own machinery (the mode, the font, the list's registers).
+pub fn hoist_top_frame_package_load(mut pre: TopFrameKeys) {
+  let recorded = pre
+    .recorder
+    .take()
+    .map(end_meaning_recorder_at)
+    .unwrap_or_default();
+  let rebound: Vec<SymStr> = {
+    let state = state!();
+    let before: rustc_hash::FxHashSet<SymStr> = pre.meaning.iter().copied().collect();
+    let frame = state.undo.front();
+    recorded
+      .into_iter()
+      .filter(|(key, then)| {
+        before.contains(key)
+          && frame.is_some_and(|f| f.meaning.get(key).is_some_and(|count| *count > 0))
+          && !matches!(
+            (state.meaning.get(key).and_then(|stack| stack.front()), then),
+            (Some(now), Some(then)) if same_meaning(now, then)
+          )
+      })
+      .map(|(key, _)| key)
+      .collect()
+  };
+  hoist_top_frame_delta(TableName::Meaning, &pre.meaning, &rebound, false);
+  hoist_top_frame_delta(TableName::Value, &pre.value, &[], false);
 }
 
 /// Hoist the conditionals installed at the topmost frame since `pre_snapshot`
 /// was taken to GLOBAL scope: for a package loaded inside a LaTeXML subfile
 /// bracket (`require_package`, OXIDIZED_DESIGN #65). Idempotent: keys already
-/// in `pre_snapshot` are skipped.
+/// in `pre_snapshot` are skipped, re-bound or not, so a conditional the child's
+/// own preamble set stays the child's.
 pub fn hoist_top_frame_conditional_delta(pre_snapshot: &[SymStr]) {
-  hoist_top_frame_delta(TableName::Meaning, pre_snapshot, true);
+  hoist_top_frame_delta(TableName::Meaning, pre_snapshot, &[], true);
 }
 
-fn hoist_top_frame_delta(table: TableName, pre_snapshot: &[SymStr], conditionals_only: bool) {
+/// Hoist to GLOBAL scope the keys of `table` the topmost frame bound since `pre_snapshot` (its keys then) was taken,
+/// and the keys in `rebound`.
+fn hoist_top_frame_delta(
+  table: TableName,
+  pre_snapshot: &[SymStr],
+  rebound: &[SymStr],
+  conditionals_only: bool,
+) {
   let pre: rustc_hash::FxHashSet<SymStr> = pre_snapshot.iter().copied().collect();
   let new_keys: Vec<SymStr> = {
     let state = state!();
@@ -7280,6 +7331,7 @@ fn hoist_top_frame_delta(table: TableName, pre_snapshot: &[SymStr], conditionals
           .keys()
           .copied()
           .filter(|k| !pre.contains(k))
+          .chain(rebound.iter().copied())
           .collect()
       })
       .unwrap_or_default()
@@ -9001,7 +9053,7 @@ mod reentrancy_tests {
     });
     let_i(&own, &T_LETTER!("y"), None);
     with_origin(DefinitionOrigin::Fallback, || {
-      hoist_top_frame_package_load(&pre)
+      hoist_top_frame_package_load(pre)
     });
     assert!(pop_frame().is_ok());
     assert!(
@@ -9012,6 +9064,39 @@ mod reentrancy_tests {
     assert!(
       !is_fallback_meaning(&own),
       "a hoist under a fallback origin makes nothing a guess"
+    );
+  }
+
+  /// A package-load hoist takes a meaning the frame had bound before the load and the load re-bound there (natbib's
+  /// `\let\bibitem\lx@nat@bibitem` in a `thebibliography` that had armed `\bibitem`, arXiv 2006.04387), not one the
+  /// load re-bound to the very same definition object, nor one it left alone.
+  #[test]
+  fn package_load_hoist_takes_a_rebound_meaning() {
+    let rebound = T_CS!("\\p1a_hoist_rebound_probe");
+    let restored = T_CS!("\\p1a_hoist_restored_probe");
+    let untouched = T_CS!("\\p1a_hoist_untouched_probe");
+    push_frame();
+    for cs in [&rebound, &restored, &untouched] {
+      let_i(cs, &T_LETTER!("a"), None);
+    }
+    let pre = snapshot_top_frame_keys();
+    let_i(&rebound, &T_LETTER!("b"), None);
+    let_i(&restored, &T_LETTER!("b"), None);
+    let_i(&restored, &T_LETTER!("a"), None);
+    hoist_top_frame_package_load(pre);
+    assert!(pop_frame().is_ok());
+    assert!(
+      matches!(lookup_meaning(&rebound), Some(Stored::Token(t)) if t == T_LETTER!("b")),
+      "the re-bound meaning outlives the group"
+    );
+    assert!(lookup_meaning(&restored).is_none(), "put back: the group's");
+    assert!(
+      lookup_meaning(&untouched).is_none(),
+      "untouched: the group's"
+    );
+    assert!(
+      state!().meaning_recorders.is_empty(),
+      "the hoist closes its recorder"
     );
   }
 
