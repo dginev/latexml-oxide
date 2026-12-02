@@ -1,0 +1,16 @@
+% witness: arXiv 2202.08103 (jovcite.sty:1688-1721, a renamed apacite: `\nocite` runs
+%          `\ifx\@onlypreamble\document … \else\AtBeginDocument{\nocite{#1}}\fi`; every raw
+%          `\citeA`/`\citeNP`/`\citeyear` goes through `\@@cite`'s `\nocite`)
+% oracle:  pdflatex 0 errors, "See cited key." (latex.ltx:1227 `\@onlypreamble\@onlypreamble`,
+%          :9537 `\@onlypreamble\document`: both are `\@notprerr` after the walk, :9521-9522)
+% engines: rust (main a85656ddac5) = Fatal:Timeout:Convert (the `\else` branch re-adds itself to the
+%          begin-document hook, which runs at once in the body); Perl "See ." (0 errors, the text dropped)
+% expect:  0 errors; <p>See cited key.</p>
+% status:  RED (a85656ddac5) -> GREEN (pk/JOVDOC)
+\documentclass{article}
+\makeatletter
+\def\jnocite#1{\ifx\@onlypreamble\document cited #1\else\AtBeginDocument{\jnocite{#1}}\fi}
+\makeatother
+\begin{document}
+See \jnocite{key}.
+\end{document}

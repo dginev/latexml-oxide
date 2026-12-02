@@ -1,0 +1,25 @@
+% mechanism: jovcite.sty:1346-1352 `\citeA` runs the package's own `\@@cite`, whose per-key loop ends in
+%   `\let\BCA\relax` (:1667), at the body's level. A later `\cite` is the kernel's (the lock refuses jovcite's); it runs
+%   the refused body's leading `\def\citeauthoryear##1##2##3{\BCA{##1}{##2}}` because `\BCA` now has a meaning
+%   (sect11.rs `label_macros_from_refused_cite`, the `\relax`-led rule of
+%   `perfect_kernel_batchjovcitebca::label_macro_led_by_relax_or_protect_runs`), so the label reads `\relax{Smith}{Smith}`
+%   and the year is lost. Reachable since JOVDOC: before it the `\citeA` looped (`\nocite`'s `\ifx\@onlypreamble\document`).
+% witness: 2202.08103 (jovcite.sty; a raw `\citeA` followed by `\cite`)
+% oracle:  pdflatex (two runs, this model beside): 0 errors, "See Smith, 2000. Also (Smith, 2000)."
+% engines: rust (main a85656ddac5) Fatal:Timeout (the `\citeA`'s `\nocite`); rust pk/JOVDOC 0 errors, 1 warning
+%          (the citation's `\b@k`, which only an .aux defines), "See ?. Also" + refnum "SmithSmith" (the year lost;
+%          without the `\citeA` the refnum is "SmithSmith2000", jovcite_label_cited_before.tex)
+% expect:  0 errors; refnum "SmithSmith2000" (every argument, as without the `\citeA`)
+% status:  RED (pk/JOVDOC): no guard. The cure is not one seam: `\BCA`'s `\relax` is the package's own leftover, which
+%          TeX's jovcite `\cite` redefines per key before the label runs; telling it from a `\relax` hook the label means
+%          to run needs a reading of `\@@cite`.
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{jovcite}
+\begin{document}
+See \citeA{k}. Also \cite{k}.
+\begin{thebibliography}{}
+\bibitem[\protect\citeauthoryear{Smith}{Smith}{{\protect\APACyear{2000}}}]{k}
+Smith, A. (2000). A paper.
+\end{thebibliography}
+\end{document}

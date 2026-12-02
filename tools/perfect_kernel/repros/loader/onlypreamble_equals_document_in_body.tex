@@ -1,0 +1,17 @@
+% witness: latex.ltx:17786 (the kernel's own `\nocite`), chapterbib.sty:69, jovcite.sty:1688 (2202.08103)
+% oracle:  pdflatex 0 errors, "Test: EQUAL." in the body; "Pre: UNEQUAL." in the preamble
+%          (latex.ltx:1227, :9537, :9521-9522: both `\@notprerr` after `\begin{document}`)
+% engines: rust (main a85656ddac5) = "UNEQUAL" in the body; Perl "UNEQUAL" (SHARED: Perl walks nothing)
+% expect:  0 errors; <p>Test: EQUAL.</p> and the preamble's \pre "UNEQUAL"
+% status:  RED (a85656ddac5) -> GREEN (pk/JOVDOC)
+\documentclass{article}
+\makeatletter
+\edef\pre{\ifx\@onlypreamble\document EQUAL\else UNEQUAL\fi}
+\makeatother
+\begin{document}
+\makeatletter
+Test: \ifx\@onlypreamble\document EQUAL\else UNEQUAL\fi.
+
+Pre: \pre.
+\makeatother
+\end{document}

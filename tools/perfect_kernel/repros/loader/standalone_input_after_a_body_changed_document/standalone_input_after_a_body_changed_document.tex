@@ -1,0 +1,16 @@
+% mechanism: as loader/subfile_after_a_body_changed_document, through standalone.sty's sub-file `\begin{document}`
+%            (standalone_sty.rs `\@standalone@start@input`)
+% witness: synthetic (REV_JOVDOC S1's sibling)
+% oracle:  pdflatex 0 `!`, "PRE Main. Sub. After." (sad.tex beside it)
+% engines: rust pk/JOVDOC 8d1c40c3c24 and main a85656ddac5 3 errors (Can be used only in preamble; twice \egroup
+%          Attempt to close boxing group), "X" printed
+% expect:  0 errors, 0 warnings; "PRE Main. Sub. After."
+% status:  RED (8d1c40c3c24) -> GREEN (pk/JOVDOC round 2)
+\documentclass{article}
+\usepackage{standalone}
+\let\olddocument\document
+\def\document{\olddocument PRE }
+\begin{document}
+\makeatletter\g@addto@macro\document{X}\makeatother
+Main. \input{sad} After.
+\end{document}

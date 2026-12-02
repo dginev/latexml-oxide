@@ -1,0 +1,18 @@
+% mechanism: `\end{document}` runs the preamble's `\enddocument` when `\begin{document}` left `\document` alone
+%            (sect01.rs, the begin's record `\lx@document@direct`), whatever the body does to `\document` after
+%            latex.ltx:9537 `\@onlypreamble\document` made it `\@notprerr`
+% witness: synthetic (REV_JOVDOC S1, P1); the body `\def\document` and `\let\document\relax` shapes are rows of the guard
+% oracle:  pdflatex 0 `!`, "Body. ENDHOOK" (all three shapes)
+% engines: rust pk/JOVDOC 8d1c40c3c24 "Body." (0 errors, 0 warnings: ENDHOOK lost silently); main a85656ddac5
+%          "Body. ENDHOOK" with 1 Warning (the addition refused), "Body." for the `\def`/`\let` shapes
+% expect:  0 errors, 0 warnings; <p>Body. ENDHOOK</p>
+% status:  RED (8d1c40c3c24) -> GREEN (pk/JOVDOC round 2)
+\documentclass{article}
+\makeatletter
+\let\oldenddocument\enddocument
+\def\enddocument{ENDHOOK\oldenddocument}
+\makeatother
+\begin{document}
+\makeatletter\g@addto@macro\document{X}\makeatother
+Body.
+\end{document}

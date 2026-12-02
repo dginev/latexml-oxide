@@ -5793,8 +5793,24 @@ listed command to `\@notprerr` (DG ruling (b), 2026-11-15), except Perl's 7 load
   imsart's `\doi` in 21, and the kernel's `\title`/`\author` under a raw class's `\@onlypreamble` in 8
   (cup-journal.cls, kaist-ucs.cls; cc.cls's 1507.02955).
 - A loader replaced by a binding (docmute_sty.rs, standalone_sty.rs `\documentclass`) stands for its package's re-let
-  after the walk (docmute.sty:19, standalone.sty:738). `\document` stays the constructor's alias, whose identity
-  `\begin`/`\end` read (sect01.rs): the constructor's second run raises the Error.
+  after the walk (docmute.sty:19, standalone.sty:738).
+- `\document` is walked too (latex.ltx:9537 `\@onlypreamble\document`): `\ifx\@onlypreamble\document` is how
+  latex.ltx:17787 (`\nocite`), chapterbib.sty:69, jovcite.sty:1693 and datatool's databib.sty:2686 (`\DTLnocite`) tell
+  the body from the preamble, and `\ifx\document\@notprerr` how babel's `\aliasshorthand` does (babel.sty:1416,
+  babel.def:1540, polyglossia's babelsh.def:494). jovcite's `\else` branch `\AtBeginDocument{\nocite{#1}}` runs at once
+  in the body, so with `\document` left the constructor every raw jovcite `\citeA` looped to the timeout (the
+  jovcite.sty 2202.08103 ships, whose raw citations are commented out; Perl walks nothing and drops the text, SHARED
+  test result). A body `\aliasshorthand` now raises babel's Error ("should be made a shorthand character") and keeps
+  the character, as pdflatex does (before: no Error, the alias made). A body `\g@addto@macro\document` now appends to
+  `\@notprerr` as in TeX (before: a Warning, the addition refused).
+- What reads `\document` after the walk reads the begin's record, not `\document` now, which the body may redefine or
+  append to: `\end{document}` runs a preamble `\enddocument` wrapper when the `\begin` saw `\document` the original or
+  `\@notprerr` (sect01.rs, `\lx@document@direct`'s argument; standalone.cls's self-referential wrapper is neither, and
+  its end wrapper is skipped), and a sub-file's `\begin{document}` (subfiles, standalone:
+  `lx@subpreamble@begindocument`) is its binding's, which the package gobbles in TeX, never the main document's
+  `\document`. A second `\begin{document}` runs the `\begin{document}` constructor, whose second run raises the Error.
+  The record is the last `\begin{document}`'s: a standalone-class document that begins twice also meets its end
+  wrapper's stray `\egroup`, where pdflatex reports the matching "Extra }".
 - The loaders are not `\@notprerr`: scrlttr2.cls:2313 `\ifx\RequirePackage\@notprerr` reads "no" in the body (RED
   `loader/loader_is_not_notprerr_red.tex`, the ruling's cost).
 **Why**: the observable side effect raw code tests for is part of the kernel contract (ltnews23.tex:42-43
@@ -5808,7 +5824,10 @@ Guards `preamblecmds_is_notprerr_inside_a_running_document`, `error_boundary::pe
 "a body \includeonly", "a package read in the body", "a locked preamble-only command redefined in the body", "a body
 load after the body redefined a preamble-only command", "a binding's lock round-trips through a body load", "a
 subfile's preamble", "a standalone sub-file's preamble",
-"a standalone sub-file with no \begin{document}", "a subfile with no \begin{document}").
+"a standalone sub-file with no \begin{document}", "a subfile with no \begin{document}"),
+`perfect_kernel_batchjovdoc::{onlypreamble_is_document_in_the_body,
+enddocument_wrapper_runs_after_a_body_change_to_document,
+subfile_begin_document_ignores_the_main_documents_document}`.
 
 ### 227. → SYNC_STATUS "Rust Error Fixes" (a port-bug fix: a `filecontents` capture ends at `\end{<current environment>}`)
 
@@ -5854,7 +5873,6 @@ Every ordinary document is unchanged (`sect01.rs`).
 generalized to other environments on purpose: a corpus-wide "user environment
 outranks the binding" rule would turn every `\renewenvironment{abstract}`
 into presentational markup. Guards `document_indirection::*`.
-\n
 
 The begin side's decision is recorded group-locally
 (`\lx@document@indirected` inside the `\begingroup` it opens,

@@ -584,6 +584,9 @@ mod perfect_kernel_batchio3b;
 /// JOVCITEBCA: a refused `\cite`'s label macro whose head has no meaning is not run; a citation's label macros print
 /// its entry's reference forms.
 mod perfect_kernel_batchjovcitebca;
+/// JOVDOC: `\begin{document}`'s walk lets `\document` to `\@notprerr` (latex.ltx:9537), so
+/// `\ifx\@onlypreamble\document` reads "in the body".
+mod perfect_kernel_batchjovdoc;
 mod perfect_kernel_batchkb1;
 mod perfect_kernel_batchkb2;
 mod perfect_kernel_batchkey1;

@@ -1,0 +1,17 @@
+% mechanism: a sub-file's `\begin{document}` is its binding's (sect01.rs `\begin`, `lx@subpreamble@begindocument`):
+%            subfiles.sty gobbles it, so the main document's `\document` (a preamble wrapper, then a body
+%            `\g@addto@macro` onto latex.ltx:9537's `\@notprerr`) never runs there
+% witness: synthetic (REV_JOVDOC S1); sibling: loader/standalone_input_after_a_body_changed_document
+% oracle:  pdflatex 0 `!`, "PRE Main. Sub NE. After." (subd.tex beside it)
+% engines: rust pk/JOVDOC 8d1c40c3c24 and main a85656ddac5 2 errors (Can be used only in preamble; \lx@finalize@document
+%          Attempt to end mode internal_vertical), "After." lost
+% expect:  0 errors, 0 warnings; "PRE Main." then "Sub NE. After."
+% status:  RED (8d1c40c3c24) -> GREEN (pk/JOVDOC round 2)
+\documentclass{article}
+\usepackage{subfiles}
+\let\olddocument\document
+\def\document{\olddocument PRE }
+\begin{document}
+\makeatletter\g@addto@macro\document{X}\makeatother
+Main. \subfile{subd} After.
+\end{document}

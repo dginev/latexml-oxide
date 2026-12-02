@@ -4,7 +4,7 @@
 %% version of this license is in http://www.latex-project.org/lppl.txt
 %%
 %% MODIFIED: a reduced model of the jovcite.sty that 2202.08103 and 1609.04757 ship (its citation layer: :69, :794-823,
-%% :1258-1265, :1324-1340, :1569-1667, :1758), made for latexml-oxide's repros
+%% :1258-1265, :1324-1340, :1346-1352, :1569-1667, :1689-1721, :1758), made for latexml-oxide's repros
 %% (tools/perfect_kernel/repros/index-bib/jovcite/), not the original work.
 \NeedsTeXFormat{LaTeX2e}
 \ProvidesPackage{jovcite}
@@ -31,4 +31,19 @@
       \csname b@\@citeb\endcsname\BBAY\csname Y@\@citeb\endcsname}%
     \let\BCA\relax}%
   \@BBCP}
+\def\citeA{%
+    \def\BCAY##1##2##3{\BCA{##1}{##2}}%
+    \def\citeauthoryear##1##2##3{\BCA{##1}{##2}}%
+    \def\@BBOP{}%
+    \def\@BBCP{}%
+    \@ifnextchar<{\@cite}{\@cite<>}}
+\def\nocite#1{\@bsphack
+  \ifx\@onlypreamble\document
+    \@for\@citeb:=#1\do{\edef\@citeb{\expandafter\@firstofone\@citeb}%
+      \if@filesw\immediate\write\@auxout{\string\citation{\@citeb}}\fi
+      \@ifundefined{b@\@citeb}{\G@refundefinedtrue\@latex@warning{Citation `\@citeb' undefined}}{}}%
+  \else
+    \AtBeginDocument{\nocite{#1}}%
+  \fi
+  \@esphack}
 \def\@biblabel#1{}
