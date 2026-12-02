@@ -16,6 +16,25 @@
 //! environment at all — the single largest `undefined` cluster in the sandbox
 //! corpora (94 papers in sandbox-arxiv-2605, 49 in 2606; witnesses 2605.00480,
 //! 2605.00698, 2605.00721, 2605.01187). See the `\keywords` binding below.
+//!
+//! `keywords` (spconf.sty L211-214, `\def\keywords{\vspace{.5em}{\bfseries\textit{Index Terms}---\,\relax}}`,
+//! `\def\endkeywords{\par}`) is `\lx@begin@keywords[name={\spconf@keywordsname:~}]` … `\lx@end@keywords`, a `\def` pair
+//! as in the `.sty`, so the two macros called directly work too; the label rides in `@name` and the XSLT renders it as
+//! the block's `<h6 class="ltx_title ltx_title_keywords">`. This follows Perl's own `IEEEtran.cls.ltxml` L147-148 for
+//! the same markup (spconf's section is "adapted from IEEEtrans", IEEEtran.cls L5286-5288
+//! `\textit{\IEEEkeywordsname}---`). `\keywords{a, b}` (legal: `\keywords` takes no argument) is peeked for and goes to
+//! a one-argument form, as Perl's `IEEEtran.cls.ltxml` L398-404 `\keywords@onearg`; routed to the opener it would scan
+//! to EOF. `\twoauthors{names1} {affil1}{names2}{affil2}` (L183-190) is `\author{#1 \\ #2 \and #3 \\ #4}`.
+//!
+//! The binding is registered unconditionally, not gated on `INCLUDE_STYLES` as `arxiv_sty.rs` is: Perl 0.8.8
+//! (2605.00480) errs 4 times bare (`\name`, `\address`, `\ninept`, `{keywords}`) and 0 times under `--includestyles`,
+//! where the block lands in the body as bold-italic "Index Terms—…" with no `ltx:keywords`, and either way gives no
+//! `<creator>` and no `<keywords>`: the locked `\maketitle` ignores spconf's `\def\maketitle`
+//! (`Info:ignore:\maketitle:locked`). 142 of the 143 `{keywords}` papers ship a byte-identical `spconf.sty`;
+//! `\twoauthors` adds 3. Measured, bare and `--preload=ar5iv.sty` alike: 2605.00480, 2605.00698, 2605.00721, 2605.18923
+//! 1 → 0 errors, 2605.05692 and 2605.26747 2 → 0, 2605.01187 2 → 1 (residual `undefined:\bstctlcite`, unrelated).
+//! Guards `06_cluster_frontmatter::frontmatter_spconf_keywords`, `frontmatter_spconf_keywords_braced`,
+//! `frontmatter_spconf_twoauthors` (via `convert_to_xml_contrib_clean`). (OD #82)
 use latexml_package::{
   engine::latex_constructs::{BoundMaketitle, declare_package_title_marks},
   prelude::*,

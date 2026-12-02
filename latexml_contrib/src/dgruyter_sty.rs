@@ -12,6 +12,10 @@
 //! `\subtitle`, `\keywords`, `\classification`, the history dates, `\communicated`, `\dedication`, `\DOI`) is
 //! declared here as the frontmatter's elements; the running heads and the journal's issue data are page furniture.
 //! Guard `perfect_kernel_batch80a::dgruyter_frontmatter_is_kept`.
+//!
+//! The title page maps onto the frontmatter API as the class prints it (OD #460's rule), as for fcs (`fcs_cls.rs`):
+//! `\author*[labels]` marks the corresponding author and requests its labelled affiliations; witnesses, guards and
+//! detail: `docs/archive/OD_FRONTMATTER_RECORDS_2026-11-15.md`, #905. (OD #905)
 use latexml_package::prelude::*;
 
 LoadDefinitions!({

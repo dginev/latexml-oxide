@@ -5,6 +5,10 @@
 //! (\corres, \authormark, \jnlcitation, \cname, \cyear, \vol, \DOI,
 //! \papertype, ...). Route to OmniBus and gobble the frontmatter so
 //! downstream content renders cleanly.
+//!
+//! The title page maps onto the frontmatter API as the class prints it (OD #460's rule): `\doiheadtext` is a DOI note
+//! (FURN); Perl has no Wiley binding. witnesses, guards and detail:
+//! `docs/archive/OD_FRONTMATTER_RECORDS_2026-11-15.md`, #602. (OD #602)
 use latexml_package::prelude::*;
 
 use crate::shipped_class::{

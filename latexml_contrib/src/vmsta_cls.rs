@@ -1,6 +1,11 @@
 //! vmsta.cls (Modern Stochastics: Theory and Applications, VTeX): the papers ship the class (it is not in TeX Live) and
 //! it is read raw, with the author name markup its title page prints. A paper whose source lacks the class falls to
 //! OmniBus, with the loader's missing-file Warning.
+//!
+//! The title page maps onto the frontmatter API as the class prints it (OD #460's rule): `\email`, `\ead`,
+//! `\address[label]` are their authors' contacts; witnesses, guards and detail:
+//! `docs/archive/OD_FRONTMATTER_RECORDS_2026-11-15.md`, #802. RED `vmsta_emails_and_addresses_are_contacts_red`.
+//! (OD #802)
 use latexml_package::prelude::*;
 
 const VMSTA: crate::shipped_class::RawRead = crate::shipped_class::RawRead {

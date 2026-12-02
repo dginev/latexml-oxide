@@ -1,3 +1,38 @@
+//! forest.sty: a tree is nested inline lists, with bounded key processing.
+//!
+//! Perl has no forest binding. This binding models the parts of forest that carry content and structure, and departs
+//! from forest.sty and pdflatex as follows:
+//! - Output: every form (`{forest}`, `\Forest`, `\Forest*`) is an `ltx:inline-block` of nested inline lists, so a tree
+//!   in running text stays in its paragraph; pdflatex draws every form as an inline box, the star only dropping
+//!   `\forest@group@env`'s group (forest.sty:8506-8514, :8528). The star is read and ignored: styles and names stay
+//!   local to a tree for every form.
+//! - Node keys: only `edge label`, `tier`, `phantom` and `name` are modelled. A node spec becomes `content=<spec>`
+//!   (forest.sty:1423-1426), processed by pgfkeys' rules (pgfkeys.code.tex:357, 369, 507-520).
+//!   - A phantom node hides its own edge label and its children's (forest.sty:7643-7651).
+//!   - Everything else is layout and ignored: the `+`/`'` forms (forest.sty:2413-2418), `.expanded`, `/.cd`,
+//!     `content=`, `delay`, `where`, `replace by`, `draw`.
+//!   - Afterthoughts are dropped, `(config)` is not interpreted, and edge labels keep only TikZ `node{…}` texts.
+//! - Styles: `\forestset` records `.style`, `.append style`, `.prefix style`, `.try` and `default preamble` (:3793,
+//!   :6045-6049). Bare node keys in `\forestset` are not tree-wide defaults (:130).
+//! - Action characters are not executed (:1598-1627). A tree whose text holds one is marked and its labels keep the raw
+//!   action text (forest-doc.tex:1784-1795 shows `@@[×1[f]]…` in one node where pdflatex draws 13); in a marked tree
+//!   `phantom` is not applied, so nothing pdflatex prints is hidden. The mark compares by token (charcode and catcode),
+//!   not by meaning as `\ifx` does (a control sequence `\let` to `[` does not match; forest.sty:1416). `\bracketResume`
+//!   is `\relax`.
+//! - Key runaway: one `Error` where pdflatex dies ("TeX capacity exceeded", or 100 errors). Style expansion stops after
+//!   64 nested styles. Keylist processing in a tree or `\forestset` stops when a work budget is spent: 1,000,000 units
+//!   plus 10,000 per node (1,000,000 per `\forestset` or per library's defaults), charged per key (name and value,
+//!   again for every replay from an ancestor's `for tree`) and per token an expansion or definition copies. Inherited
+//!   `for tree` keylists live on one stack shared by the tree, whose replay stops once the budget is spent. Measured
+//!   needs: forest-doc ≤ 1,206 per node, milsymb 12,534 per tree, prooftrees.sty 34,260 per `\forestset`.
+//! - Other: `\forestoption` and its relatives are `\relax`. `\useforestlibrary` loads the library as forest.sty:167-170
+//!   does (`\RequirePackage[<options>]{forest-lib-<name>}`, recorded, :173-177), except `linguistics` and `edges`, only
+//!   recorded (TikZ layout; prooftrees 0.9.2's `ext.tagging` socket, 2606.20837, `perfect_kernel_batchalgo397`). The
+//!   bare `\forest … \endforest` form emits `<ltx:ERROR>` and discards the body; prooftrees and neoschool reach forest
+//!   this way.
+//!
+//! Guards `forest_chemnum::*` (11), `perfect_kernel_batch56::forest_*`. chemnum's half of the entry is in
+//! `chemnum_sty.rs`. (OD #302)
 use std::{cell::RefCell, rc::Rc};
 
 use latexml_core::{common::cleaners::clean_class_name, digested::DigestedData};

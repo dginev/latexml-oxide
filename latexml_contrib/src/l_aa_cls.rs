@@ -9,6 +9,27 @@
 //! (latex_constructs.pool.ltxml:105-108).
 //! Rust-only: Perl has no `l-aa` binding. A paper shipping the file gets this binding too, as a binding outranks a raw
 //! file (astro-ph9601070, astro-ph9601165).
+//!
+//! Perl's OmniBus (latex_constructs.pool.ltxml:123-127) lacks `\thesaurus`, `\offprints`, `\la`, `\degr`, …. What L-AA
+//! adds, from the copy in astro-ph9601070:
+//! - `\thesaurus` (:453) is `ltx:classification[scheme=thesaurus]` (printed in the head box, :502-516; the aa binding
+//!   drops it, aa_support.sty.ltxml:160), read non-`\long` as the `\def` is: a `%`-commented closing brace ends the
+//!   argument at the blank line with pdflatex's `Paragraph ended before \thesaurus was complete` and the codes are
+//!   lost, as in the PDF (tex.web §396; astro-ph9405007);
+//! - `\keywords` with no argument (:648): the text after it to the paragraph's end, a `{keywords}` environment's body,
+//!   or a group (astro-ph9609156, astro-ph0001079), named "Key words:" as l-aa sets it;
+//! - an `\institute` of `$^n$`-marked entries, the names marked alike, is an affiliation list labelled by the marks
+//!   (atom-ph9605001, astro-ph9609131); a single institute (no `\and`), unnumbered in l-aa (:419-424), is every
+//!   author's though it carries a mark the names do not (astro-ph9405007, astro-ph9609156);
+//! - the captions "Fig. 1. text" / "Table 1. text", no colon (:381, :392, :371-377 `{\bf #1} #2`); `\picplace`
+//!   (:24-26).
+//!
+//! Plain TeX's `\matrix{…\cr}` keeps its plain reading (the aa binding's fix, KPE #608; astro-ph9609122,
+//! astro-ph9809009, astro-ph9503122, astro-ph0002500, astro-ph9901229, astro-ph9610167). A/B: 80 witnesses with errors
+//! 80 → 2 (185 → 2 errors), 20 shipping the file 20 → 2, the 29 keyword-form papers 29 → 1 with no keyword text lost.
+//! Guards `perfect_kernel_batch64u::{l_aa_documentstyle_is_the_aa_class, l_aa_thesaurus_ends_at_par,
+//! l_aa_keywords_without_argument, l_aa_keywords_text_to_paragraph_end, l_aa_marked_institute_names_its_authors,
+//! l_aa_caption_labels}`. `\documentstyle[l-aa]{article}` (l-aa as an option) still finds no style. (OD #493)
 use latexml_package::prelude::*;
 
 use crate::and_by_meaning::and_runs;

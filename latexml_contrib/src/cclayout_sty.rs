@@ -1,3 +1,8 @@
+//! cclayout.sty (the computational-complexity layout), read raw; its title-page stores are the frontmatter.
+//!
+//! cclayout.sty's `\Abstract`/`{subject}` are the frontmatter, mapped onto the frontmatter API as the package prints
+//! them (OD #460's rule; Perl: an Error on `{subject}`); witnesses, guards and detail:
+//! `docs/archive/OD_FRONTMATTER_RECORDS_2026-11-15.md`, #763. (OD #763)
 use latexml_package::prelude::*;
 
 const CCLAYOUT: crate::shipped_class::RawRead = crate::shipped_class::RawRead {

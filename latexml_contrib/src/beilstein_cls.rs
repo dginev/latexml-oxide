@@ -9,6 +9,12 @@
 //! starred author became an author named `*` with its name and e-mail as stray affiliations, and every affiliation
 //! was lost (2203.09951, 2604.06890). An author is handed on when the next one starts or at `\maketitle`, once the
 //! affiliations that follow it are known.
+//!
+//! OmniBus, and Perl, which has no binding, guess `\affiliation`/`\affil` only. Witnesses 2203.09951, 2604.06890,
+//! 2011.08032, 2506.23338, 2108.11247. Repro `class-bindings/beilstein_author_affiliation_numbers`; guards
+//! `perfect_kernel_batch68u::{beilstein_authors_carry_their_numbered_affiliations,
+//! beilstein_author_with_marks_and_email_options}` (:627 `\author[marks][e-mail]{name}`). The rule that a class a
+//! binding reads raw is a raw class to K11 is in `apa6_cls.rs`. (OD #644)
 use latexml_package::prelude::*;
 
 /// A stored token list (`lx_beilstein_<key>`), empty when unset.

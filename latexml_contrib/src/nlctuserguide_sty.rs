@@ -25,6 +25,12 @@
 //! defined from the same macros. A real bib2gls run with the `.glstex` took
 //! mfirstuc-manual from 76.6 % to 92.8 % recall
 //! (OXIDIZED_DESIGN_DIVERGENCES #292). Guard: `class_census::nlctuserguide_entries_defined_in_run`.
+//!
+//! The glossaries binding does not stub glossaries-extra's label-prefix commands
+//! (glossaries-extra-bib2gls.sty:430-452), through which `\dgls`, and so `\idx`, resolves a label (the deferred
+//! definitions are OD #293). Recall against the shipped PDFs (LuaTeX persona) with this binding:
+//! glossaries-extra-manual 50.9 → 86.6 %, datatool-user 67.4 → 90.6 %, glossaries-user 68.0 → 91.1 %, mfirstuc-manual
+//! 79.3 → 96.9 %. (OD #292)
 use latexml_package::prelude::*;
 
 #[rustfmt::skip]

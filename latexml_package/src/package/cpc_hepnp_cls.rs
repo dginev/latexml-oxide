@@ -1,3 +1,10 @@
+//! cpc-hepnp.cls, bound as just.cls.
+//!
+//! just.cls (Chinese Physics C's cpc-hepnp.cls under the PhiPsi15 name) is this binding, registered for just only
+//! (the `just` row of `latexml_package/src/lib.rs`'s registry); cpc-hepnp itself waits. The title page maps onto the
+//! frontmatter API as the class prints it (OD #460's rule): `\email` is the author's e-mail and an `\address` after
+//! `\maketitle` the names' affiliations (Perl: no binding; through OmniBus the list is one address of the last
+//! author). Witnesses, guards and detail: `docs/archive/OD_FRONTMATTER_RECORDS_2026-11-15.md`, #912. (OD #912)
 use crate::{
   prelude::*,
   shipped_class::{RawRead, read_raw},

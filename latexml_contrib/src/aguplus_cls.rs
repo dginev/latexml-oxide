@@ -12,6 +12,19 @@
 //! with square brackets (:864 `\NAT@open{[} \NAT@close{]}`): it loads natbib's binding with `square`, as the copy
 //! is natbib's. Without it `\citet`/`\citep` were the copy's, printing a bold "?" for every reference (the kernel's
 //! bibliography writes no `\bibcite`; 1010.3998: 75), and `\cite[][]{key}` the kernel's (1107.5305).
+//!
+//! Perl has no aguplus binding (OmniBus: `\authoraddr`, `\lefthead`, `\slugcomment` undefined). Read raw, the refused
+//! `\author`'s replay also set the box over the kernel's `\@title` text, a "Missing number" warning per author. Here
+//! the refused `\title`/`\author` are not replayed; `\affil` is the affiliation of the authors before it without one,
+//! with `\altaffilmark`/`\altaffiltext`, `\received`, `\revised`, `\accepted`, `\slugcomment` (and `\date`, :245) as
+//! the AAS binding's. `\authoraddr` is gathered as the class gathers it and handed on where the authors are queued (at
+//! `\maketitle`, else ahead of the frontmatter fallback at the first section, else at the end), each address placed
+//! with the author it spells, else the only author, else the block (`\lx@add@contact@placed`), as the class prints them
+//! together. Running heads and journal ids stay the class's (page furniture). 1010.3998: 104 → 1 warnings, the "?"
+//! gone, each address on its author. Repros `class-bindings/aguplus/{aguplus_author_block_and_citations,
+//! aguplus_altaffil_and_spelled_addresses}`; guards
+//! `perfect_kernel_batch68x::{aguplus_authors_carry_affiliations_and_addresses,
+//! aguplus_altaffiliations_and_addresses_go_to_their_authors}`. (OD #659)
 use latexml_package::prelude::*;
 
 LoadDefinitions!({

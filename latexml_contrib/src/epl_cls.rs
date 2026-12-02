@@ -5,6 +5,30 @@
 //! written from scratch after article.cls (:13-16); here the article class with the frontmatter routed to the
 //! frontmatter API. Rust-only: Perl has no EPL binding. A paper shipping the class gets this binding too, as a binding
 //! outranks a raw class.
+//!
+//! Under OmniBus `\Name`, `\REVIEW`, `\Book`, … were undefined, `\pacs{code}{description}` spilled the description into
+//! the body, the `\inst`-marked `\institute` became one affiliation and OmniBus's `\Section` a document section
+//! (1810.04508). Here:
+//! - article with color/graphicx/bm/cite per the options;
+//! - `\institute` is one line per entry, an entry beginning at its `\inst{n}` (or `\[n]`, :726) mark, a `\\` inside an
+//!   entry a line break that does not end it (1803.06254); an unmarked `\institute` is one institution of every author,
+//!   its `\\` lines breaks in it (:684-686, :788; 0802.1166, 0704.3325, 1110.0608);
+//! - `\pacs{}{}` is a classification "code – description";
+//! - `\abstract{}`, and under `comment`/`reply` (which print none, :817) the abstract as
+//!   `ltx:rdf[property=dcterms:abstract]` metadata (0907.0855);
+//! - a note that is only a label and an address (`\thanks{E-mail: \email{…}}`, `\footnote{\email{E-mail:…}}`, among the
+//!   names or in an unmarked `\institute`) is the author's email contact named by that label (1110.0608, 1212.3881,
+//!   1107.1575); an `\email` among the names after a comma, or with its address in markup
+//!   (`\email{\href{mailto:…}{…}}`, 0907.0855), is the author's email too; `\email` elsewhere is the class's `\texttt`
+//!   (:1332);
+//! - sections are unnumbered (:874); `\acknowledgments` opens the acknowledgements; `{widetext}` (a `figure*` in the
+//!   class, :1057) is the text where it stands; the bibliography macros are the class's (:1347-1377);
+//! - the class's `\renewcommand{\year}` (:545) is not followed: `\year` stays the TeX date parameter.
+//!
+//! A/B: 80 witnesses with errors 74 → 0 (346 → 0 errors), the 46 unmarked-institute papers 46 → 0, every affiliation on
+//! its authors. Guards `perfect_kernel_batch64u::{epl_class_frontmatter_and_bibliography,
+//! epl_unmarked_institute_one_entry, epl_comment_abstract_is_metadata, epl_email_forms_among_names}`. epl2's `\[n]`
+//! among the names (no corpus case) is display math. (OD #494)
 use latexml_package::prelude::*;
 
 LoadDefinitions!({

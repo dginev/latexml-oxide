@@ -5,6 +5,8 @@
 //! the head its `ltx:title`, before the box. So the macro has nothing to store and its title slot is empty, the head
 //! kept (tutodoc-en, tutodoc-fr: "\__keythms_thm_tcbtemphead: undefined"). Guard
 //! `perfect_kernel_batchm3::a_tcolorbox_keytheorem_keeps_its_head_and_body`.
+//!
+//! pdflatex sets the head as the box's title; here it is the theorem's `ltx:title`. (OD #975)
 use latexml_package::prelude::*;
 
 #[rustfmt::skip]

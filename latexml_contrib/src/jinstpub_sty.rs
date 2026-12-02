@@ -5,6 +5,10 @@
 //! paragraph and the author's `\note{Corresponding author.}` text in the personname (2006.05543, 2303.10224; 23 of
 //! the 30,000-paper sample). The older JINST class (`JINST.cls`, JHEP3-derived) has its own binding,
 //! latexml_contrib jinst_cls.rs. Neither Perl nor Rust had a jinstpub binding (so it is a contrib binding).
+//!
+//! The title page maps onto the frontmatter API as the class prints it (OD #460's rule): jheppub's plus JINST's extras,
+//! the e-mails by OD #805's chain; witnesses, guards and detail: `docs/archive/OD_FRONTMATTER_RECORDS_2026-11-15.md`,
+//! #801. (OD #801)
 use latexml_package::prelude::*;
 
 /// This binding's frontmatter conventions (the observer's, OXIDIZED_DESIGN_DIVERGENCES #837), declared at its load

@@ -29,6 +29,16 @@
 //!
 //! Witnesses: 2605.02338 (`arxiv.sty` + `\keywords{a \and b \and c}`),
 //! 2605.10111 (the `PRIMEarxiv.sty` fork — see `primearxiv_sty.rs`).
+//!
+//! Perl defines `\keywords` only inside class bindings (`OmniBus.cls.ltxml`, `llncs.cls.ltxml`, `sv_support.sty.ltxml`,
+//! …), none of which fires for `\documentclass{article}` + `\usepackage{arxiv}`. The bare-mode definitions are
+//! `\keywords`, `\keywordname`, `\headeright`, `\undertitle`, `\shorttitle` and the two `\RequirePackage`s a registered
+//! binding would otherwise skip past the dependency scan; `\keywords` keeps PRIMEarxiv's unbraced `\emph Keywords`, so
+//! bare mode renders what the raw load renders. Measured: 2605.02338 1 → 0 errors, 2605.10111 1 → 0; under
+//! `--preload=ar5iv.sty` the outputs are byte-identical before and after. `\keywords` is undefined in 428 tasks of the
+//! full-arXiv report. Guards `00_contrib::arxiv_keywords_test`, `00_contrib::primearxiv_keywords_test` (bare mode,
+//! golden pairs) and `106_arxiv_sty_defers_to_bundled` (the `INCLUDE_STYLES` gate: a bundled `arxiv.sty` with a
+//! distinctive keyword label still wins). The silence sibling is `silence_sty.rs`. (OD #77)
 use latexml_package::{
   prelude::*,
   shipped_class::{FNSYMBOL_TITLE_MARKS, read_copy_title_marks},

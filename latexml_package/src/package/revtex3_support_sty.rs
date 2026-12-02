@@ -1,3 +1,31 @@
+//! REVTeX 3 (and 2) support for `\documentstyle{revtex}`.
+//!
+//! REVTeX 3's own options, numbering and author lists. Perl's revtex3_support.sty.ltxml declares only
+//! `amsfonts`/`amssymb`/`amsmath`, so every `\documentstyle[aps,…]{revtex}` paper (29,730 in 92xx-99xx; `aps` 29,619,
+//! `preprint` 13,230, `prl` 7,170, `eqsecnum` 3,654) has a missing option and `\compat@loadpackages`
+//! (latex_constructs.pool.ltxml:137-153) loads OmniBus after the binding, whose `\author` keeps the last call (a paper
+//! with two author groups keeps one); sections number as article's ("II.1") and `eqsecnum` does nothing. Here:
+//! - revtex.sty v3.0's and v3.1's `\ds@` options are declared (astro-ph9601167, adap-org9608001): the society
+//!   `aps`/`osa`/`seg` (v3.1:24-27; under `osa` `figure` is never a float, osa.sty:554-566), `preprint`/`manuscript`/
+//!   `abstract` (`\ifpreprintsty`, `\ifsegabssty`), `eqsecnum` (equations reset by each section,
+//!   `\arabic{section}.\arabic{equation}`, aps.sty:358-365), the layout-only `tighten`, `legalsize` and journals (`pra`
+//!   … `prl`, `josaa`, `josab`, `aplop`, `geo`, `tle`), and the distribution's option files as no-ops (`version2`,
+//!   `rmp`, `prabib`, `prbbib`, `osabib`, `segbib`, `aps10/12`, `osa10/12`, `seg10/12`); a paper's shipped copy is not
+//!   raw-loaded (raw `rmp.sty` over the binding dropped every address: hep-lat9608098, cond-mat9804141, hep-ph9610451),
+//!   nor its shipped `aps.sty`;
+//! - the substyle's numbering (aps.sty:220-227, osa.sty:195-202 arabic sections, seg.sty:247-253 without
+//!   `\p@subsection`, the `rmp` option's dotted "II.A", rmp.sty:140-145): "II", "II A", "II A 1", in the appendix
+//!   (aps10.sty:178-186) "A 1" and equations A1 (seg A-1, seg10.sty:205-221); an unnumbered appendix steps the section
+//!   counter (aps.sty:280-295 `\@ssect`; cond-mat0006498, chao-dyn9906002, gr-qc9803087, hep-th9605027);
+//! - the author list of one `\author` splits into its names when they carry REVTeX 3's marks, through the
+//!   class-independent rules of OD #52(n);
+//! - an option revtex.sty does not declare still loads as a package, or OmniBus provide-only (OD #505) if missing.
+//!
+//! These follow the user's rulings (REVTeX 3's real options and no OmniBus for REVTeX 3; numbering as aps.sty, marked
+//! lists split). Witnesses hep-th9610203, cond-mat9403039 (grouping), hep-lat9608098 (numbering). A/B over 150 REVTeX
+//! 3, 40 REVTeX 2 `{instit}`, 149 other-class missing-option papers, 400 more option-stratified ones and 46 of the
+//! bound style families. Guards `perfect_kernel_batch64zd::{revtex3_*, revtex2_version2_instit_author_group,
+//! revtex_marked_author_list_splits_each_name}`. (OD #504)
 use crate::prelude::*;
 
 /// The option files of the REVTeX 3 distribution (v3.0 astro-ph9601167, v3.1 adap-org9608001) a paper may pass as

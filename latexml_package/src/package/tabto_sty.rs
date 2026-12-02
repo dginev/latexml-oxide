@@ -13,6 +13,11 @@
 //! use is exactly the right-justified algorithm comment, which `\hfill` renders as a
 //! `float:right` on the same line, matching the pdflatex golden. Surpass over Perl,
 //! which raw-loads the `$$` hack and stacks the comment. OXIDIZED_DESIGN #151.
+//!
+//! The raw hack is tabto.sty L85-120; its empty equation is KNOWN_PERL_ERRORS #108. `\tabto*` and `\tab` are `\hfill`
+//! too, and `\CurrentLineWidth`/`\TabPrevPos` exist for algpseudocodex's `\settowidth`/`\dimexpr` reads. A
+//! left-directed `\tabto{2cm}` also becomes a right fill, still better than the raw line break and empty equation.
+//! (OD #151)
 use crate::prelude::*;
 
 #[rustfmt::skip]

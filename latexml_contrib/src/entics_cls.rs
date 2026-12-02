@@ -6,6 +6,10 @@
 //! note, a contact of the authors who make it, not the key printed after the name (2212.08177 "Willem HeijltjesALL",
 //! the kernel's `\thanksref` a superscript; 1812.00040, entcs). A paper whose source lacks the class falls to OmniBus,
 //! with the loader's missing-file Warning.
+//!
+//! The title page maps onto the frontmatter API as the class prints it (OD #460's rule): read raw, with elsart's
+//! interface (`\thanksref` → `\thanks[key]`); witnesses, guards and detail:
+//! `docs/archive/OD_FRONTMATTER_RECORDS_2026-11-15.md`, #790. (OD #790)
 use latexml_package::prelude::*;
 
 LoadDefinitions!({

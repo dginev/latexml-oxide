@@ -55,6 +55,14 @@
 //! `\WarningFilter[captions]{caption}{...}` + `\ActivateWarningFilters`),
 //! 2504.08779 / 2509.17283 / 2512.12232 (ascelike-new.cls, whose
 //! `\RequirePackage{silence}` never runs).
+//!
+//! Measured: 2605.05327 1 → 0 errors; 2605.06624 4 → 1 (the residual `unexpected:&` is an unrelated cluster, in the
+//! ar5iv baseline too); under `--preload=ar5iv.sty` both outputs byte-identical before and after. 2504.08779
+//! (`ascelike-new.cls`) converts at 0 errors because the registered binding lets the class's dependency scan resolve
+//! `silence`. `\WarningFilter` witnesses in the full-arXiv report: 2010.00969, 2101.00910, 2504.08779, 2508.11482,
+//! 2509.17283, 2509.20705, 2509.20709, 2510.02612, 2512.12232, 2512.14031, 2601.01344, 2602.11517. Guards
+//! `00_contrib::silence_filters_test` (bare mode, golden pair) and `107_silence_keeps_diagnostics`. The arXiv-preprint
+//! sibling is `arxiv_sty.rs`. (OD #77)
 use latexml_package::prelude::*;
 
 LoadDefinitions!({

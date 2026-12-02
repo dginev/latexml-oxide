@@ -13,6 +13,14 @@
 //! `\affil`, a `\reference` keyed by the entry's first token, no `{answer}`); ours had mapped the
 //! name to the unrelated ICASSP spconf binding, which defines no `\affil` (~860 papers of arXiv
 //! run 336, 298 shipping the file). Witnesses astro-ph9712155, astro-ph9512088, astro-ph9605141.
+//!
+//! paspconf.sty v1.6's own `question`/`answer` (:163-170), `\mathwithsecnums` (:171-173), `\deg` (:228), `\upper` and
+//! `\loosenlines` are added; its `\keywords`/`\subjectheadings`, which the class gobbles (:121-122), are RDFa
+//! `dcterms:subject` (as icml_support). The old `("paspconf","sty",spconf_sty)` alias, on which no paspconf paper
+//! relied, is gone. aas_support's `\reference` is `\bibitem` in Perl (KPE #563); here a `\reference` with no braced key
+//! starts an unkeyed `\bibitem`, where Perl took the first letter as key. A/B over 332 papers: with errors 301 → 37,
+//! none worse, no creator or abstract lost. Guard `perfect_kernel_batch64qb::paspconf_revtex3_frontmatter`; caption2,
+//! the entry's other half, is `caption2_sty.rs`. (OD #483)
 use latexml_package::prelude::*;
 
 #[rustfmt::skip]

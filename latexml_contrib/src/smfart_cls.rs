@@ -7,6 +7,14 @@
 //! caption, the alternative title leading its text as on the page (a name is an attribute: its math and ligatures
 //! would be raw TeX there). Under the raw class the kernel's locked `\maketitle` never set the box, so the abstract was lost (2506.20120,
 //! smfbourbaki.cls `\LoadClass{smfart}`). The document's `{abstract}` stays the kernel's.
+//!
+//! Perl has no binding. `{altabstract}` is read to `\lx@end@abstract` as the kernel's `{abstract}`, not clearing the
+//! first; its name is the class's caption (:1232-1299), captured at the call because the class sets it at
+//! `\begin{document}` (:1306). An abstract of the same name in another `xml:lang` is another element, not a replacement
+//! (base_utilities/frontmatter/queue_digest.rs `frontmatter_clear_same_name`, OD #154: the kernel names the document's
+//! abstract "Abstract" too, before the class's captions are set). Repro `class-bindings/smfart_altabstract`; guard
+//! `perfect_kernel_batch68x::smfart_altabstract_is_a_second_abstract`; the projlib-author half of the entry is in
+//! `projlib_author_sty.rs`. (OD #661)
 use latexml_package::prelude::*;
 
 LoadDefinitions!({

@@ -1,5 +1,24 @@
 //! algorithm2e.sty — Algorithm typesetting package
 //! Perl: algorithm2e.sty.ltxml — complex package with custom line management
+//!
+//! ## `{procedure}` and `{function}`
+//!
+//! algorithm2e.sty:2786-2830 opens `algocf@algorithm` for these with `algocf@procenvironment` true; its
+//! `\algocf@setcaption` (:2428-2441) lets `\@caption` be `\algocf@caption@proc#1[#2]#3` (:2402), which assumes LaTeX's
+//! `\@dblarg` convention, so a `\caption` reaching `\@caption{<type>}{<text>}` with no `[short]` scanned to the end of
+//! the document (`Fatal:Mouth:EoF`, 2605.00743, 2605.06384; `\caption` goes through `\@dblarg` now, KNOWN_PERL_ERRORS
+//! #468). Perl raw-loads these environments, reaches the same scan (14 errors on the repro) and emits a flat float: no
+//! caption, the listing flattened into text. Here the four environments share `{algorithm}`'s `DefEnvironment`, with
+//! `algocf@procenvironment`/`algocf@func` set and `\caption` let to `\lx@algocf@proccaption`, which follows
+//! `\algocf@caption@proc` + `\algocf@captionproctext` (:2775-2785):
+//! - the name before the first `(` is declared a function keyword (`\SetKwFunction`, unless `nokwfunc`);
+//! - the caption reads "Procedure Name(args)rest", without the parentheses when the arguments are empty;
+//! - a trailing `\label` moves into the caption, as `\@caption@postlabel` does.
+//!
+//! A `procnumbered` procedure takes the float counter; otherwise the float gets an id and a `refnum` tag holding the
+//! name, as :2418 makes `\@currentlabel` the name, so `\ref` prints the name as in pdflatex. Guard
+//! `regress_2605_clusters::algorithm2e_procedure_caption_is_bound`; repro
+//! `repros/captions-floats/algorithm2e_procedure_caption.tex`. (OD #279)
 use crate::prelude::*;
 
 /// The `\Indp`/`\Indm` offset in levels (`\lx@algo@indentoffset`, algorithm2e.sty:1626-1629's `\leftskip`).

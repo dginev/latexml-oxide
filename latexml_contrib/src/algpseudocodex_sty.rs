@@ -23,6 +23,12 @@
 //!    `\BeginBox`, `\EndBox`, and `\BoxedString`. Multi-line boxes open only on the
 //!    pending->open transition to prevent double-opening.
 //! 6. Declares dummy counters and stubs for internal registers (`algpx@codeBoxCount`, etc.).
+//!
+//! Perl has no algpseudocodex binding; read raw, `\LComment`, `\BeginBox`, `\EndBox` and `\BoxedString` are undefined.
+//! Here a `\Comment` stays in its line's `<listingline>` and an `\LComment` gets its own; a box is `<ltx:text
+//! class='ltx_framed ltx_algpx_boxed …'>` with its options as CSS styles and classes. Witness 2511.21969. Guards
+//! (`cluster_package_guards`) `algpseudocodex_produces_clean_comments_and_boxes`, `statex_continues_the_open_line_box`.
+//! (OD #214)
 
 use latexml_package::prelude::*;
 use rustc_hash::FxHashMap;

@@ -1,3 +1,31 @@
+//! amsmath.sty, with the internals Perl's binding leaves undefined.
+//!
+//! ## `\ext@arrow` and `\arrowfill@`
+//!
+//! Perl's `amsmath.sty.ltxml` binds the public extensible arrows (`\xrightarrow`, `\xleftarrow`, …) as constructors and
+//! never the internals they are built from, `\ext@arrow` (amsmath.sty L1012, `\def\ext@arrow#1#2#3#4#5#6#7`) and
+//! `\arrowfill@` (L971, `\def\arrowfill@#1#2#3#4`). Whatever builds its own arrow on them (`extpfeil.sty`'s
+//! `\newextarrow`, mathtools' `\xhookrightarrow`, a preamble `\newcommand*{\xfoo}[2][]{\ext@arrow …}`) hits
+//! `undefined:\ext@arrow` and `undefined:\arrowfill@` there, its arguments leaking into the math as text.
+//!
+//! Here `\arrowfill@#1#2#3#4` relates by the arrow's heads #1 and #3, as amsmath.sty:971-976 draws them (`#4#1 …
+//! \cleaders #2 … #3`): an end that is exactly `\relbar`/`\Relbar` (the fill) is dropped, two equal ends count once
+//! (`\xlongequal` gives one `=`), a head pair TeX composes is one token (↔ ⇔ ⟷ ⟺ ↦), and the style argument #4 is
+//! consumed. `\ext@arrow` relates by its fill, set in `\hbox{#5\displaystyle}` as amsmath.sty:1014 does (a fill may
+//! open its own `$…$`: halloweenmath.sty:873-882), with the labels as scripts; so mhchem's `\ce{A <=> B}`
+//! (mhchem.sty:1251-1254) reads ⇀ over ↽ as pdflatex draws it, not "→→" (2405.01836). Stretchy rendering is not
+//! modelled. Residual: a pair outside the compose table, or a `\let` alias of a head, reads as `list@(…)`
+//! (`arrowfill/arrowfill_uncomposed_pair_red.tex`).
+//!
+//! All seven parameters of `\ext@arrow` and all four of `\arrowfill@` are undelimited (`{}`), each a token or a
+//! balanced group: read as `Token`, a braced argument spills its closing `}`, which closes the enclosing math group.
+//! The braced form is common: `\newextarrow` expands to `\ext@arrow #2{\arrowfill@#3}{##1}{##2}`, and
+//! `\newextarrow{\xtwoheadleftarrow}{500{40}}{…}` braces the 40 of the `\mkern` quadruple. Guard
+//! `06_cluster_math::cluster_ext_arrow_braced_mkern`.
+//!
+//! Witnesses 2411.17873 and 2412.00464 (amsmath's own `\ext@arrow 0359\rightarrowfill@…`), 1308.1071 (extpfeil's
+//! `\xmapsto`), 2606.01903 (extpfeil's `\xtwoheadleftarrow`: same-host Perl 0.8.8, ar5iv profile, 258 errors with
+//! `MAX_ERRORS` lifted, `Fatal:too_many_errors` at 102 under the cap of 100; here 0). (OD #81)
 use crate::prelude::*;
 //**********************************************************************
 // See amsldoc

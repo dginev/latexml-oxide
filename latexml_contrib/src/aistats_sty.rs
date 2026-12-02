@@ -25,6 +25,10 @@
 //! OXIDIZED_DESIGN_DIVERGENCES #772. Witnesses 1002.4058, 1302.5134, 1302.5348, 1303.0449, 1103.0941 (2e), 1202.1568
 //! (2eM), 1102.1492 (2012), 1311.1894 (2014), 1806.02924 (2019), 2604.21432 (2020), 1910.09056 (2022), 2405.15172 (2025),
 //! 2605.03921, 2510.09534 (2026), 2610.11580 (2027); 2101.00218 ships aistats2021.sty unused.
+//!
+//! The title page maps onto the frontmatter API as the class prints it (OD #460's rule):
+//! `\aistatstitle`/`\aistatsauthor`/`\aistatsaddress`, columns paired; witnesses, guards and detail:
+//! `docs/archive/OD_FRONTMATTER_RECORDS_2026-11-15.md`, #772. (OD #772)
 use latexml_engine::base_utilities::{distinct_author_marks, has_author_marks};
 use latexml_package::{
   prelude::*,

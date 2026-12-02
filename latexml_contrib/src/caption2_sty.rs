@@ -15,6 +15,11 @@
 //! delimiter shows as `\kern…` text there (Perl 0.8.8 the same); `\captionlabelfalse`
 //! (caption2.sty:144-149) is not honoured — the label is kept.
 //! Witnesses math0601389, 1307.4815, 1911.03646, 2507.04618.
+//!
+//! The binding stores caption2.sty v2.2's parameters and style registry (:46-142, options :179-224; layout, never
+//! typeset); `\captionlabeldelim`/`\captionlabelsep` close the caption tag (`\format@title@figure/table` =
+//! `\lx@tag[][…]`), so w-art.cls's `\captionlabeldelim{\enskip}` closes with an en space. Guard
+//! `perfect_kernel_batch64qb::caption2_interface`; paspconf, the entry's other half, is `paspconf_sty.rs`. (OD #483)
 use latexml_package::prelude::*;
 
 #[rustfmt::skip]

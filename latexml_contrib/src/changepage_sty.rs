@@ -1,3 +1,24 @@
+//! changepage.sty and chngpage.sty: `{adjustwidth}` keeps its body in the flow.
+//!
+//! changepage.sty's `{adjustwidth}` is a `\list` (changepage.sty:110-139). Perl has no binding, and `--includestyles`
+//! builds it from the raw file as a tagless one-item `<itemize>`, in which a bibliography is malformed
+//! (`<ltx:bibliography> isn't allowed in <ltx:item>`, the MDPI template's shape). The margins are layout; the body is
+//! the document's text. This binding loads the package's macros raw and defines `{adjustwidth}`/`{adjustwidth*}` (and
+//! chngpage's `{adjustwidth}[3]`) as a transparent body in internal vertical mode whose last paragraph closes before
+//! the end, as the list's `\endtrivlist` does (latex.ltx:15915-15926). Its arguments are the list's margins, not text:
+//! they set the list's registers (`adjustwidth_list`, OD #29), so `\linewidth` inside is the text's less both margins,
+//! MDPI's `{-\extralength}{0cm}` (mdpi.cls:1486-1487, 4.61cm, `mdpi_cls.rs`) widening it, and the panels of a float set
+//! in it are a row of that line (`list_sets_the_panel_line`; 2405.20768, 2408.06972). Under memoir, which provides
+//! changepage's commands (memoir.cls:12216) and whose `{adjustwidth}` is the same list (memoir.cls:11267-11297), the
+//! binding loads nothing and its environment replaces memoir's; memoir's `\checkoddpage` stays. `\ch@ngetext`, which
+//! `\changetext`/`\changepage` end with (changepage.sty:80-88, chngpage.sty:79-88, memoir.cls:11237-11245), halves
+//! `\columnwidth` under `\if@twocolumn`; one shared override (`ONE_COLUMN_CH_NGETEXT`, installed by the changepage,
+//! chngpage and memoir bindings) keeps LaTeXML's one column, so `\linewidth` follows the changed `\textwidth`.
+//! Witnesses 2605.02723 (a `width=\linewidth` figure, 0pt before), 2305.09826 (`$$` inside), 2006.09676
+//! (`{adjustwidth*}`). Guards `perfect_kernel_batch56::{adjustwidth_ends_its_paragraph,
+//! adjustwidth_margins_are_read_not_typeset, changepage_page_checks_are_the_packages,
+//! changepage_under_memoir_keeps_memoirs, chngpage_is_its_own_package, changetext_keeps_one_column,
+//! changetext_under_memoir_keeps_one_column}`. (OD #341)
 use latexml_package::prelude::*;
 
 /// `\ch@ngetext` in LaTeXML's one column. changepage's (changepage.sty:80-88), chngpage's

@@ -20,6 +20,10 @@
 //! environment of the paper's own that opens one (2409.15014's `{authors}{5}`, its `\institute` and `\email` lines
 //! spanning the columns) is read the same way: a column's names its cell, a full row's cell a line under its column,
 //! any other line under the table every name's. A block with none of these is the kernel's.
+//!
+//! The title page maps onto the frontmatter API as the class prints it (OD #460's rule): `\institute` and `\email`
+//! inside `\author` are each a line under the names; Perl has no binding. witnesses, guards and detail:
+//! `docs/archive/OD_FRONTMATTER_RECORDS_2026-11-15.md`, #898. (OD #898)
 use latexml_package::prelude::{
   tokens_environment_end as environment_end, tokens_read_argument as read_argument,
   tokens_unit_end as unit_end, *,

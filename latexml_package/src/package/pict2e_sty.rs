@@ -17,6 +17,18 @@
 //! converted with an empty picture. Here the path is accumulated per subpath
 //! and stroked/filled as `ltx:line` polylines (curves and arcs sampled), which
 //! renders what Perl drops. Witness 2503.14673 (pict2e error blocking 1 paper).
+//!
+//! pict2e before v0.4b (2020/09/30, "use of fewer system dimension registers", pict2e.dtx:3317-3318) allocated
+//! `\@tempdimd`; TeX Live's own ellipse.sty:95 and longfbox.sty:107, which load pict2e, still use it, so TL 2025
+//! pdflatex fails on both ("Undefined control sequence", 101 errors on a one-ellipse document; 0 with
+//! `\newdimen\@tempdimd`). This binding allocates it when undefined, loads trig as pict2e.sty:123 does in its mode > 0
+//! branch (`\CalculateSin`/`\UseCos`), and binds the graph-code layer ellipse.sty drives directly (pict2e.sty:164-217:
+//! `\pIIe@add@nums`, `\pIIe@add@CP`, `\pIIe@addtoGraph` with the pdftex operator names) onto the native path, so an
+//! ellipse's Bézier arcs are drawn; a path ended by `\pIIe@fillGraph` (`\fillpath`, `\ellipse*`, `\polygon*`) is one
+//! filled, unstroked `ltx:line` (`\lx@pic@polyline`'s mode `2`, as `\circle*` fills). Perl reads pict2e raw. Witness
+//! 2109.06028 (`\lfbox` around every hexdigest: run 349 Error with 643 errors, then Fatal at the same-error cap); run
+//! 349 had 23 papers with undefined `\CalculateSin`/`\UseCos` and 18 with undefined `\pIIe@addtoGraph`. Guard
+//! `perfect_kernel_batch67g::pict2e_ellipse_has_its_old_registers_and_trig`. (OD #590)
 use crate::prelude::*;
 
 /// The graph being built: what `\pIIe@GRAPH` holds. A global token register (pict2e.sty:186 `\global\pIIe@GRAPH`, :203
