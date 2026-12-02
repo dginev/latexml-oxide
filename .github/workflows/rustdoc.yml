@@ -4,18 +4,18 @@ on:
     push:
         branches:
             - main
+    # Republish without a push (the Pages artifact is kept for one day only).
+    workflow_dispatch:
 
-# Pages artifact flow: the build job uploads `target/doc` as the Pages artifact and the
-# deploy job publishes it, so each deploy serves exactly the current rustdoc tree and no
-# branch keeps the history of generated pages. The `gh-pages` branch this replaces grew
-# to most of every clone's size, because each deploy added a commit and old files
-# (rustdoc's hash-named search-index shards, dead crate dirs) were never deleted
-# (issue 1124).
+# Pages artifact flow: each deploy serves exactly the current `target/doc`, and no
+# branch keeps generated pages (issue 1124).
 permissions:
     contents: read
 
 # Only the newest commit's docs are wanted, so a newer deploy cancels an older one.
-# A Pages deployment is atomic: a cancelled one leaves the previous site live.
+# A Pages deployment is atomic: a cancelled one leaves the previous site live. (The
+# gh-pages ref-lock race this group first guarded, runs 30200330650 / 30200338975,
+# went with the branch.)
 concurrency:
     group: ${{ github.workflow }}-${{ github.ref }}
     cancel-in-progress: true
@@ -73,6 +73,16 @@ jobs:
               env:
                 RUSTDOCFLAGS: -D warnings
               run: cargo doc -p latexml_contrib --features runtime-bindings --no-deps
+
+            # rustdoc writes no root page; send the site root to the main crate's docs,
+            # where the repository's homepage link points.
+            - name: Root page
+              run: |
+                cat > target/doc/index.html <<'HTML'
+                <!doctype html>
+                <meta http-equiv="refresh" content="0; url=latexml/">
+                <a href="latexml/">latexml</a>
+                HTML
 
             - name: Upload the Pages artifact
               uses: actions/upload-pages-artifact@v5
