@@ -1045,6 +1045,23 @@ pub fn defer_bm_to_begin_document() -> Result<()> {
   Ok(())
 }
 
+/// REVTeX 4.x's `\switch@longtable` (revtex4-2.cls:5240-5270, :5846-5849; revtex4.cls:3553-3583, :3788-3790), with
+/// the `\begingroup` longtable_sty.rs's `\endlongtable` closes; none for AASTeX 5.x, built on article (OD #1197).
+pub(crate) fn switch_longtable(revtex4_0: bool) -> Result<()> {
+  if lookup_bool("lx@revtex@longtable@by@class") {
+    return Ok(());
+  }
+  let hook = if revtex4_0 {
+    r"\AtBeginDocument"
+  } else {
+    r"\AddToHook{begindocument/before}"
+  };
+  raw_tex(&s!(
+    r"\def\longtable@new{{\par\begingroup\@ifnextchar[\LT@array{{\LT@array[x]}}}}
+{hook}{{\@ifpackageloaded{{longtable}}{{\let\longtable\longtable@new}}{{}}}}"
+  ))
+}
+
 /// Whether the REVTeX 4 class prints a `\preprint` called now: its title page prints the stored numbers under
 /// `\preprint@sw` (aps4-1.rtx:216-221 `\ps@titlepage`, aip, aapm, sor alike; revtex4's aps.rtx:195, :208-209).
 /// - REVTeX 4.0 (`revtex@preprint@v4.0`, revtex4_cls.rs): `preprintnumbers`/`nopreprintnumbers` set the switch

@@ -22,8 +22,8 @@ LoadDefinitions!({
     \ifx\multicols\@undefined\else\ifnum\col@number>\@ne\@twocolumntrue\fi\fi
     \if@twocolumn\LT@err{longtable not in 1-column mode}\@ehc\fi
     \begingroup\@ifnextchar[\LT@array{\LT@array[x]}");
-  // longtable.sty:47 errs; its only caller here is the column check above, whose table converts whole, and IEEEtran's
-  // binding keeps `\if@twocolumn` true under `onecolumn`: an Info, as no Perl or earlier diagnostic
+  // longtable.sty:47 errs; its only caller here is the column check above, whose table converts whole: an Info, as no
+  // Perl or earlier diagnostic (REVTeX 4.x swaps in its own `\longtable`, revtex4_support_sty.rs `switch_longtable`)
   DefMacro!("\\LT@err{}{}", r"\PackageInfo{longtable}{#1}");
   // longtable.sty:487-517, never run (no output routine); the same patches split it at its `\@outputpage`s
   RawTeX!(r"\def\LT@output{\ifnum\outputpenalty<-\@Mi

@@ -45,6 +45,26 @@ LoadDefinitions!({
 
   ProcessOptions!();
 
+  // The AASTeX version the document asked for: a versioned fallback's request (`aastex701`, `aastex61` answered by this
+  // binding), else the name this class loads under (`aastex`, `aastex63`, `aastex7`; emulateapj_cls.rs loads it as
+  // `aastex`, then undefines both versions' own commands).
+  let request = lookup_string("fallback_request");
+  let requested = if request.is_empty() {
+    Expand!(Tokens!(T_CS!("\\@currname"))).to_string()
+  } else {
+    request.rsplit('/').next().unwrap_or_default().trim_end_matches(".cls").to_string()
+  };
+  // AASTeX 6 and later carry their version in the class name (aastex6, aastex61 … aastex701); plain `aastex` is 5.x,
+  // unless the paper ships its own `aastex.cls` that is a 6+ class under the old name (aastex6.cls:85
+  // `\ProvidesClass{aastex}`; a 6+ class has `\gridline`; 1810.04684, 2010.06977, 2103.01741).
+  let aastex6_plus = requested
+    .strip_prefix("aastex")
+    .is_some_and(|version| version.starts_with(|c: char| c.is_ascii_digit()))
+    || bundled_aastex_is_6_plus();
+  // AASTeX 5.x is built on article (aastex.cls 5.2:136, 0908.0069's copy), with no REVTeX `\switch@longtable`: its
+  // longtable keeps the column check (OD #1197). emulateapj and AASTeX 6+ are REVTeX underneath.
+  let aastex5 = is_document_class("aastex") && !aastex6_plus;
+  assign_value("lx@revtex@longtable@by@class", aastex5, Some(Scope::Global));
   // AASTeX sets its own section numbers, `secnumdepth` and `\appendix` over REVTeX's (aastex701.cls:7576
   // `\setcounter{secnumdepth}{3}`, :7629-7637 arabic numbers with empty `\p@<level>`, :7867-7895 `\appendix`; aastex.cls
   // 5.x:1076-1093, aastex63.cls:1117), so the REVTeX class's (`revtex4_support_sty::define_section_numbers`) are not set.
@@ -82,27 +102,11 @@ LoadDefinitions!({
   // emulateapj.cls:1011), where the REVTeX binding's are Roman (revtex4_support_sty.rs `\thetable`): 0709.1471's
   // "Table 1" and its `\ref`s, "I" without this.
   RawTeX!(r"\def\thetable{\arabic{table}}");
-  // The AASTeX version the document asked for: a versioned fallback's request (`aastex701`, `aastex61` answered by this
-  // binding), else the name this class loads under (`aastex`, `aastex63`, `aastex7`; emulateapj_cls.rs loads it as
-  // `aastex`, then undefines both versions' own commands).
-  let request = lookup_string("fallback_request");
-  let requested = if request.is_empty() {
-    Expand!(Tokens!(T_CS!("\\@currname"))).to_string()
-  } else {
-    request.rsplit('/').next().unwrap_or_default().trim_end_matches(".cls").to_string()
-  };
-  // AASTeX 6 and later carry their version in the class name (aastex6, aastex61 … aastex701); plain `aastex` is 5.x,
-  // unless the paper ships its own `aastex.cls` that is a 6+ class under the old name (aastex6.cls:85
-  // `\ProvidesClass{aastex}`; a 6+ class has `\gridline`; 1810.04684, 2010.06977, 2103.01741).
-  let aastex6_plus = requested
-    .strip_prefix("aastex")
-    .is_some_and(|version| version.starts_with(|c: char| c.is_ascii_digit()))
-    || bundled_aastex_is_6_plus();
   // AASTeX 5.x's page (aastex.cls:588 `\textwidth{6.5in}`; :93-95 `preprint2` sets two columns, :2026
   // `\columnsep{0.5in}`), as pdflatex gives it: 469.755pt, in two 216.81pt columns under `preprint2` (the last declared
   // of `manuscript`, `preprint`, `preprint2`). The registers' 345pt read as the page set its floats against a line 0.73
   // of the PDF's.
-  if is_document_class("aastex") && !aastex6_plus {
+  if aastex5 {
     let twocolumn = last_declared_class_option(&["manuscript", "preprint", "preprint2"]) == Some("preprint2");
     declare_panel_page(if twocolumn { 216.81 } else { 469.75499 }, 469.75499, twocolumn);
   }

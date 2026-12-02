@@ -203,7 +203,7 @@ LoadDefinitions!({
   // 517.935pt in two of 252.945pt (12bp apart), and with `conference` the paper less 1.5in (`\IEEEsettextwidth{0.75in}
   // {0.75in}`: 505.89pt on letter paper, in two of 243.911pt 0.25in apart); under a draft option the paper less 2in
   // (469.755pt on letter, 452.968pt on A4, 460.721pt on cspaper less 1.5in), its columns the mode's `\columnsep` apart —
-  // set in one column under `onecolumn`/`peerreview`, whose `\if@twocolumn` this binding keeps true (below). The class's
+  // set in one column under `onecolumn`/`peerreview` (`\if@twocolumn` false, below). The class's
   // `\ProcessOptions` (:376) runs the options in their declaration order. Witnesses 2211.03584, 1604.07648, 1404.3152,
   // 1809.02562, 2103.06618 (`onecolumn`), 1010.0060 (`conference`, absolute widths against the 252pt column); review
   // rev78x2 finding 4 (`[conference,compsoc]`, `draftcls` with `a4paper`).
@@ -278,18 +278,9 @@ LoadDefinitions!({
   // auto-define-as-iffalse path (works but emits an Error).
   Let!("\\if@technote", "\\iffalse");
   Let!("\\if@confmode", "\\iffalse");
-  // IEEEtran journal default is two-column. Real IEEEtran.cls invokes
-  // `\twocolumn` (in journal mode) which sets the LaTeX kernel
-  // `\@twocolumntrue`. Mirror by setting `\if@twocolumn` to `\iftrue`,
-  // even under `onecolumn` (not honored; honoring it would reach a
-  // document `\IEEEkeywords` that opens `\quotation`, RED repro
-  // sectioning-frontmatter/ieeekeywords_redefined_with_quotation_in_one_column). Witness: cs0502037
-  // user-installed `\def\endkeywords{\if@twocolumn\else\endquotation\fi}`
-  // wants the if-true branch (two-column → no `\endquotation`); without
-  // this, the `\else \endquotation` branch fires from `\keywords` opening
-  // `\quotation` (article default `\if@twocolumn=false`), producing an
-  // unmatched `\if`/`\fi` cascade by EOF.
-  Let!("\\if@twocolumn", "\\iftrue");
+  // IEEEtran.cls:5652-5657: `\@twocolumntrue` under `twocolumn` unless `peerreview` (OD #1197). Read by cs0502037's
+  // `\endkeywords`, 2609.13235's and 2609.16206's `\IEEEkeywords`.
+  RawTeX!(r"\global\@twocolumnfalse\ifCLASSOPTIONtwocolumn\ifCLASSOPTIONpeerreview\else\global\@twocolumntrue\fi\fi");
 
   // Front matter macros (Perl L134-165)
   DefMacro!("\\IEEEtitleabstractindextext{}", "#1");
@@ -308,7 +299,11 @@ LoadDefinitions!({
   // call before `\title` (1909.01874's journal paper) makes no title page there, and the title stays the
   // `\maketitle`'s (Perl IEEEtran.cls.ltxml:135 lets it to `\maketitle` in every mode, which flushed the frontmatter
   // before the title was given: no `<ltx:title>`; OXIDIZED_DESIGN_DIVERGENCES #950).
-  RawTeX!(r"\ifCLASSOPTIONpeerreview\let\IEEEpeerreviewmaketitle\maketitle\else\def\IEEEpeerreviewmaketitle{\relax}\fi");
+  // Under `twocolumn` the call is `\twocolumn[…]` (:4923-4924): the flag is set before the title, whose
+  // `\lx@maketitle@twocolumn` then calls a document's redefined `\twocolumn` once (OD #1197).
+  RawTeX!(r"\ifCLASSOPTIONpeerreview\let\lx@IEEE@peerreviewmaketitle\maketitle
+    \def\IEEEpeerreviewmaketitle{\ifCLASSOPTIONtwocolumn\global\@twocolumntrue\fi\lx@IEEE@peerreviewmaketitle}
+  \else\def\IEEEpeerreviewmaketitle{\relax}\fi");
   // IEEEtran.cls:6278-6288 lets the conference-mode lock-outs go (`\IEEEmembership` prints again).
   DefMacro!("\\IEEEoverridecommandlockouts", "\\global\\let\\iflx@IEEE@lockouts@overridden\\iftrue");
   RawTeX!(r"\newif\iflx@IEEE@lockouts@overridden");
