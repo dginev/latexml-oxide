@@ -1,4 +1,58 @@
 //! Stub for sn-jnl.cls (Springer Nature journal class).
+//!
+//! ## `\author*` and the author notes
+//!
+//! sn-jnl.cls (2412.01641's copy; the census's 165 copies alike) prints `\author*[labels]{name}` as the name with its
+//! labels and a `*` in one superscript (:487-516). Whether they print is decided as the names print, from the last
+//! `\author`: its test `\ifx\@authfrstarg\empty` (:498, :510) sits inside `\g@addto@macro\artauthors`, so where the
+//! last call has labels every name prints its labels and each starred name its `*`, a starred unlabelled one too; where
+//! it has none no name prints either. The `\email` after a starred name joins the corresponding list (`\if@corauemail`,
+//! :535-546), which `\@maketitle` prints once, `*Corresponding author(s). E-mail(s): …` (:749-751). An author note
+//! (`\equalcont{text}`, :584-586; some copies' `\intern`, `\equalsup`, `\equaladv`, `\equalcontribution`) stores its
+//! text and appends its glyph (`\g@addto@macro\artauthors{$^{\dagger}$}`) after the names printed so far; `\@maketitle`
+//! prints the last text once, under the addresses (:754). A note given inside a name runs as the names print, after
+//! every note outside: its text is the one printed, its glyph too late to print. Perl has no binding (OmniBus).
+//!
+//! The binding translates the class's commands into the frontmatter API's keys and lets the engine place them (formerly
+//! it collapsed the star and wrote each note as a detached `ltx:note` per call, its text twice and no mark on any name:
+//! 12 of 21 marked sn-jnl creators of the 3,000-paper dev sample lost):
+//! - a starred name has the label `*` in its `annotations`, as an `\author[*]` would, so an `\affil[*]` line answers it
+//!   as well (2305.11920's `*Corresponding author: …`); each name ends with a marks macro (`\lx@sn@marks@<n>`) that the
+//!   notes after it fill with their requests (`\lx@request@frontmatter@annotation[sn]{<command>}`); the names' requests
+//!   are made at the call, since a section before `\maketitle` flushes the names early (2510.03878);
+//! - as `\maketitle` begins (`\lx@maketitle@begin`, ahead of the flush) `print_notes` makes the class's print-time
+//!   decisions and queues each note once, labelled, so the relocation's copies are one note (`idref`, OD #1059),
+//!   printed once on the page;
+//! - the correspondent note is `[label={*},role=correspondent]`, in the copy's words where the class prints the line
+//!   (those after its `{\ifnum\aucount>1*\fi}`: "Corresponding author(s).", 2606.20205's "Correspondence:"), marked `*`
+//!   where the last `\author` has labels and the copy prints the `*` (2209.11450's prints `{}`), else unmarked; a
+//!   printed `*` that no line explains is shown on the name (`Policy::labels_print`, `declare_unexplained_name_labels`,
+//!   OD #1064; 2509.19318), and one the class prints no `*` for (an unlabelled last `\author`, or `{}`) with no line is
+//!   declared printing nothing, so the name shows none (2606.13079's `\author*[]{\fnm{Geng Hong$^{\dag}$}}`);
+//! - each author note given is `[label={sn:<command>},mark=<glyph>]` with its last text (a name's own call's:
+//!   `inner_notes`, whose call then emits nothing) and the glyph its copy appends, read as printed
+//!   (`printed_label_pieces`: † for `\equalcont`, ∗ for 2501.01157's math `$^{*}$`, distinct from the starred names'
+//!   text `*`, ‡ for `\intern`/`\equalsup`, § in 2307.08214's, `\textsuperscript{\dag}` †; † with no copy), flagged as
+//!   its command's (`_markfromcounter`, which the emitter's rekeying keeps), so it answers no glyph typed on a name nor
+//!   the star's; a glyph printing no one mark leaves the note unmarked, with a Warning;
+//! - a copy whose command appends nothing (2209.11450's `\equalcont`) marks no name: its note is the document's, as is
+//!   one given before any name; with no `\maketitle` the notes given are the document's, unmarked, queued at the
+//!   document's end (`\lx@sn@fallback@notes` first in `@at@end@document`), never at a section's fallback flush, which a
+//!   `\maketitle` may follow (each note would print twice); a note given after a section digested the names marks none
+//!   of them: it is the document's, unmarked (row R SNJNLAFTERSEC);
+//! - an `\email` inside a name runs as the names print, under the last author's star (2312.03687); e-mails and
+//!   affiliations stay their authors' contacts, the labels kept as their keys where the last `\author` has none.
+//!
+//! Residual: an ORCID link ending a name is followed by the marks macro, so the engine reads it as a mark (row R
+//! ORCIDNAME; repro `snjnl_orcid_superscript_link_in_name_red`); two starred names before a section share no note (two
+//! `correspondent` notes, no `idref`: row R SNJNLSPLIT, 2101.04281); a typed mark is folded into the class's identical
+//! mark on the same name (row R SNJNLTYPEDFOLD); a shown `*` is written ∗ (row R SNJNLSTARGLYPH). Witnesses 2412.01641,
+//! 2603.01834, 2312.03687, 2512.07346, 2401.11721, 2509.19318, 2305.11920, 2510.03878, 2304.08265 (an unlabelled last
+//! `\author`: no `*` printed), 2606.13079, 2501.01157. Guards: the `snjnl_*` rows of
+//! `perfect_kernel_batchfmmarks::notes_are_marked_only_where_the_class_prints_marks`,
+//! `perfect_kernel_batch67z::{snjnl_author_notes, snjnl_notes_take_the_copys_default,
+//! snjnl_notes_marking_no_name_are_the_documents, snjnl_notes_before_a_section_and_maketitle_print_once,
+//! snjnl_math_star_note_is_not_the_class_star, snjnl_copy_that_marks_no_name, sn_jnl_class_commands}`. (OD #1066)
 use latexml_engine::base_utilities::MARK_FROM_COUNTER;
 use latexml_package::prelude::*;
 

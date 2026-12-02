@@ -14,6 +14,19 @@
 //! Perl ships no apacite binding: its default run leaves every macro undefined, and
 //! `--includestyles` raw-loads apacite.sty, whose own `\cite`, `\@lbibitem` and
 //! `\thebibliography` (apacite.sty:259-470, 1152-1242) leave every citation unresolved.
+//!
+//! Three details differ from the raw package, none with reference-list text:
+//! - the `\hbox{}` after each abbreviation (`Vol.\hbox{}`, `pp.\hbox{}`, `et al.\hbox{}`, apacite.sty:2068-2156) is
+//!   dropped: it only resets the space factor (texbook.tex:4464-4466), which the XML does not carry, and would add an
+//!   empty `<ltx:text xml:id>` under `ids`;
+//! - `\Bem` is `\emph` before a brace (apacite.sty:1519) and the declaration `\em` otherwise, so a pre-2012 `.bbl`'s
+//!   `{\Bem Journal}` (theapa.sty:69 `\let\Bem\itshape`) italicizes its group, where today's apacite would italicize
+//!   one letter;
+//! - `\nocitemeta` sets its flag at once instead of writing it to the `.aux` for the next run (:1137-1149): the
+//!   asterisk prints when the call precedes the bibliography.
+//!
+//! Guards `perfect_kernel_batch56::{apacite_bem_reads_both_forms, apacite_old_bbl_keeps_its_declared_italics,
+//! apacite_bbl_formats_like_pdflatex}`. (OD #342)
 use latexml_package::{package::natbib_sty::natbib_invocation, prelude::*};
 
 /// An apacite citation form `\<form> [pre] <pre> [post] {keys}` (the signature below) as the natbib command `cs` over the

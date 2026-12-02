@@ -20,6 +20,19 @@
 //! columns (`>{}`/`<{}`, OXIDIZED_DESIGN_DIVERGENCES #771), but the block's delimiter
 //! parentheses are DROPPED. This is chosen deliberately over the raw `.sty`'s OOM
 //! — a matrix without its outer parens beats losing the whole document section.
+//!
+//! blkarray.sty:868-922 `\BA@beginblock` is a `\noalign` that parses the block's preamble; its rows use the block's
+//! columns (`\BA@col@use`, :838-839, keyed by the block) until `\BA@endblock` restores the blockarray's. A gobbled
+//! block preamble lost `\begin{block}{*{2}{>{$\footnotesize}c<{$}}}`'s `$` wrappers, and the cells' own `$x_{1}$` were
+//! text in the display (1706.05431, 2207.06508, 2210.16910). So `\begin{block}{spec}` is a hidden `\noalign` (no row of
+//! its own) that parses the spec with blkarray's `>{}`/`<{}` column types, local to it, and puts the block's columns in
+//! place of the alignment template's for the rows that follow; `\end{block}` puts the saved template back (a stack,
+//! `lx@blkarray@preambles`). The delimiters `(` `)` `[` `]` `\{` `\}` `\Left` `\Right` (:1998-2003) are read as no
+//! column and dropped, and with them the text arguments of `\Left{label}{delim}` and `\Right{delim}{label}`, the
+//! block's side labels pdflatex prints beside the bracket (SYNC_STATUS row "blkarray side labels"). Repro
+//! `alignment-bindings/blkarray_block_preamble_formats_its_rows_1706.05431` (control
+//! `blkarray_block_cells_in_text_control`); guards `perfect_kernel_batch77k::{blkarray_block_preamble_formats_its_rows,
+//! blkarray_block_text_cell_in_display_errs}`. (OD #771)
 use crate::prelude::*;
 
 LoadDefinitions!({

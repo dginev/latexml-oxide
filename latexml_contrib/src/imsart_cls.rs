@@ -3,6 +3,10 @@
 //! imsart.cls loads `article` + requires `imsart.sty` (support file with
 //! \startlocaldefs, \endlocaldefs, etc.). We fall back to OmniBus and raw-
 //! load imsart.sty so most user macros become available.
+//!
+//! The title page maps onto the frontmatter API as the class prints it (OD #460's rule): `\ead`, `\author[A]`,
+//! `\address[A]`, `\thanksref`, `\arxiv`; Perl loses or garbles them. witnesses, guards and detail:
+//! `docs/archive/OD_FRONTMATTER_RECORDS_2026-11-15.md`, #466. (OD #466)
 use latexml_package::{package::ims_support_sty::vtex_keyword_markup, prelude::*};
 
 LoadDefinitions!({

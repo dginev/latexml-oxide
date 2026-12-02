@@ -1,3 +1,36 @@
+//! minted.sty: code listings through the listings substrate.
+//!
+//! ## `escapeinside` and a `\label` in code
+//!
+//! Perl has no minted binding: the raw `minted.sty` (no shell escape) reads the body as LaTeX, so a `\label` in it runs
+//! but attaches to no line. Here minted goes through the listings substrate (`<ltx:listing>`, numbered
+//! `<ltx:listingline>`s), and `\begin{minted}[opts]{lang}` feeds `opts` through `\lstset{…}`, the activation
+//! `\begin{lstlisting}` uses, so `escapeinside`/`mathescape` (shared with listings) take effect and an inline
+//! `!$\label{line:x}$!` registers on its line, which `\ref` links to. Minted-only keys (`linenos`, `fontsize`, …) are
+//! stored and ignored; `{language}` is not applied. Residual, shared with Perl: the reference shows the line's
+//! `xml:id`, not its number, since `\@lst@startline` uses `RefStepID('lstnumber')` (id only) in both
+//! (`listings.sty.ltxml:1546`). Witness 2308.03276 (html_feedback #1028; `\begin{minted}[linenos,
+//! escapeinside=!!]{python}`, where `\ref{line:world}` was an empty `ltx_missing_label`). Guard
+//! `06_cluster_regressions::minted_escapeinside_label_registers_on_the_code_line`. (OD #127)
+//!
+//! ## Pygments colors from a `_minted/` frozencache
+//!
+//! With `\usepackage[frozencache]{minted}` and a committed `_minted/` beside the main `.tex`, `\begin{minted}`,
+//! `\inputminted` and `\mintinline` re-emit Pygments' colors (green bold keywords, teal italic comments, blue names,
+//! gray operators, purple decorators, …) from the cache, matched by content, not by minted's MD5 keying
+//! (`minted_frozencache.rs` holds the method). The plain-code map is built once per document, memoized by the resolved
+//! `_minted/` directory. Compound classes (`n+nf`, `l+m+mf`) resolve as `\PYG@toks` does: the color of the last
+//! sub-class that sets one, bold and italic accumulating. A block using `escapeinside` (its `@…@` markers absent from
+//! the highlight file) misses and keeps the listings path. Colored lines reuse the listings constructors
+//! (`\@lst@startline{}` … `\@lst@endline`, the special-char table: `<` → `\textless`, `_` → `\textunderscore`, …;
+//! `ltx_lst_space` runs, base64 `data`), through `listings_sty`'s `lst_process_display_with`/`lst_process_block_with`,
+//! which take built body tokens; the re-parsing entry points delegate to them, so the uncolored path is byte-identical.
+//! Active only where `find_file("_minted/default.style.minted")` resolves. Reading `_minted/` is allowed: it is the
+//! host's source tree, like a `.sty`; the self-contained-binary rule bans only reading latexml-oxide's own resources
+//! from disk. `\mintinline` snippets of classes `n`/`p` stay uncolored (as Pygments); `\newmintinline` aliases do
+//! not take the cache path. Witness 2605.03143. Guard
+//! `06_cluster_regressions::minted_frozencache_colors_from_pygments_cache_157` (a hand-built `_minted/`, the
+//! `#008000`/`#0000FF` spans, a no-cache control). (OD #157)
 use latexml_package::{
   package::listings_sty::{
     listings_read_raw_file, lst_group_opener, lst_process_display_scoped, lst_scoped,

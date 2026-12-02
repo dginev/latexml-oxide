@@ -1,3 +1,69 @@
+//! tabularray.sty: tblr tables reduced to the kernel's `tabular`/`array`.
+//!
+//! tabularray.sty: every tblr-family environment is reduced to the kernel's `tabular`/`array`. Perl has no binding
+//! beyond `\tblr` → `\tabular` (ar5iv's `tabularray.sty.ltxml`), which hands the key-value inner spec to the
+//! column-template parser; raw-loading tabularray.sty (its l3 table builder measures and typesets boxes) is no route
+//! for either engine.
+//! - Specs. The inner spec is a colspec or a key list by its first key name (tabularray.sty:4045-4057). The colspec is
+//!   read by characters (`\NewColumnType{é}`) and translated to a classic template (`Q`/`X` by their alignment,
+//!   `t`/`h`/`f` as `p`, `\NewColumnType`s expanded); a spec without one has its columns inferred (a wide `l` template
+//!   the text alignment prunes); a text table gets 16 margin columns for ragged rows, continuing the last column (`l`
+//!   with none: the initial `halign=j`, :3908-3910). A type tabularray does not know is its error ("Unknown Column type
+//!   S!", :3389-3410) for the first such type, where the template ends (the rest, stray text in tabularray, is
+//!   dropped). Table commands (`\NewTblrTableCommand`, tabularray's
+//!   `\hline[…]`/`\cline[…]`/`\pagebreak`/`\nopagebreak`) mean their body inside a table only. `\SetTblrInner[]{…}` (an
+//!   explicitly empty list) applies to no environment.
+//! - Math. A table in math mode is an `array` with math cells and no margin (math alignments are not pruned), as wide
+//!   as its widest row, read from the body ahead of time (tabularray's `+b`: a row wider than the colspec, a
+//!   colspec-less table): the table's own cells, not an unbraced environment's in a cell, up to the first `\end{…}`
+//!   that closes no `\begin{…}` of the body (an environment wrapping the table), at most 65,536 tokens. A long or tall
+//!   one there is an `\hbox` holding its box; its `tex=` holds the reduction, not the source.
+//! - Long and tall tables are one box placed where they are written (:6384-6474): the caption (the kernel's `\caption`,
+//!   saved at the document's start so longtable's row caption cannot take it), notes and remarks go into a `table`
+//!   inside the binding's own box (`{lx@tblr@box}`, the kernel's `insert_block`, as wide as the table: tabularray sets
+//!   caption and notes at the table's width, :6480-6508). The box stands as the table between paragraphs (ruling C); in
+//!   a float without a caption of its own the two are one float (`collapse_float`, with the table's id: a caption-less
+//!   `figure` holding one becomes `<figure xml:id="S1.T4" inlist="lot">`), beside other content the table stays one
+//!   panel of it, and beside the float's own `\caption`, before or after, each keeps its number; elsewhere (quote,
+//!   abstract, algorithm, threeparttable, footnote, cell, `\resizebox`, math) it stays in place, where a float opened
+//!   directly moved out. A long table ends the paragraph around it (:6550 `\par`), a tall one is a box in the line.
+//! - Captions and templates. `label=none` or an empty `caption-tag` prints the text alone; an empty
+//!   `firsthead`/`caption`/
+//!   `caption-text`/`lastfoot`/`note`/`note-tag`/`note-text`/`remark`/`remark-tag`/`remark-sep`/`remark-text` template
+//!   (a theme's too) drops what it prints; a numbered table whose caption does not print still carries its number for
+//!   `\ref`. The List of Tables line follows `entry` (:6459-6478): none for `entry=none`, one for a `label=none` table
+//!   (the counter as it stands) and for a hidden caption; a line with no text goes only on a table that has a float for
+//!   other reasons; an empty `caption-lot` unlists a table unless the document's own `firsthead`/`lastfoot` template,
+//!   or its `caption` template under a head that uses it (tabularray's own `firsthead`, :6276-6279, or a document head
+//!   calling `\UseTblrTemplate{caption}`, njuthesis.cls:1597-1602), calls `\caption` or `\captionof{table}` (not
+//!   starred; directly, as a `\let` copy or `\csname caption\endcsname`, or through the macros it calls to four levels,
+//!   looked up when the table is typeset; not seen: a star passed as a macro's argument or after its arguments, a
+//!   `\let` copy taken before a package redefines `\caption`, an `\endcsname` from a macro) and the table is numbered
+//!   (tblr-extras' `caption` library writes the line from its own head, which prints nothing under `label=none`,
+//!   tblr-extras.sty:47-50). The binding keeps each template's state (empty, tabularray's own, or the document's with
+//!   its code), and a template the document redeclares, `empty` included, is the document's. `\SetTblrTemplate` with a
+//!   name the element has no template of is an error (:5703-5718). A document template prints as tabularray's own
+//!   would: a custom `caption-tag`/`caption-sep` as the kernel's "Table N:" (tabularray-abnt's `quadro` theme prints
+//!   "Quadro N —" on its own counter), a formatting-only `caption` template with the tag, tblr-extras' head under
+//!   `label=none` the caption text (it prints nothing) and its `entry=none` line not at all (it lists "none"); a long
+//!   or tall table in a `figure`/`subfigure` with a caption of its own is a `table` inside it.
+//! - Libraries are reduced: amsmath's `+matrix` … `+cases` are amsmath's own matrices in math and a text table in text
+//!   (delimiters and options dropped); tikz's `tblrtikzbelow`/`tblrtikzabove` overlays are dropped with a warning (no
+//!   cell nodes to draw on); siunitx's `S`/`s` columns are centered columns (their `\TblrNum`/`\TblrUnit` cell
+//!   formatting, :8416-8425, is not applied).
+//!
+//! Not modelled: cell, row and column styles (`cell{…}={…}` with its spans, `row{…}`, fonts, colors, `cmd=`; the
+//! `\SetCell[c=…,r=…]` spans are, issue #834), `rowhead`/`rowfoot` repetition, the
+//! `rownum`/`colnum`/`rowcount`/`colcount` counters, `evaluate=`, the List of Tables line without text of a table with
+//! no float of its own (a caption-less long table). Witnesses: the tabularray manual (26 errors → 7 → 1), panda,
+//! pegmatch, circularglyphs, PixelArtTikz, tblr-extras, 2605.06284. Guards
+//! `perfect_kernel_batch57::{tabularray_libraries_and_public_variables, tabularray_long_table_caption_notes,
+//! tabularray_table_commands_and_key_lists, tabularray_unknown_column_type, tabularray_table_placement,
+//! tabularray_math_tables, tabularray_undefined_theme, tabularray_list_of_tables_entries,
+//! tabularray_box_is_as_wide_as_its_table, tabularray_template_names_and_environment_lists,
+//! tabularray_tall_table_in_a_captioned_float, tabularray_caption_library_lists_its_tables,
+//! tabularray_tall_table_in_a_captionless_float, tabularray_template_calling_caption_is_listed}`,
+//! `perfect_kernel_batch54::tabularray_*`, `perfect_kernel_batch56::tblr_*`. (OD #384)
 use latexml_core::{common::local_assignments::SuppressedTabMarks, keyval::split_keyval_source};
 use latexml_package::prelude::*;
 

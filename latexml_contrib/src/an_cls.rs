@@ -1,6 +1,11 @@
 //! an.cls (Astronomische Nachrichten, Wiley-VCH; January 2004, revised 2006-01-13): the papers ship the class (it is
 //! not in TeX Live), which is read raw. A paper whose source lacks the class falls to OmniBus, with the loader's
 //! missing-file Warning.
+//!
+//! The title page maps onto the frontmatter API as the class prints it (OD #460's rule): `\aaabstract`,
+//! `\acknowledgements` and the other title-page stores are the frontmatter (Perl: OmniBus); witnesses, guards and
+//! detail: `docs/archive/OD_FRONTMATTER_RECORDS_2026-11-15.md`, #763, shared with `apa_cls.rs` and `cclayout_sty.rs`.
+//! (OD #763)
 use latexml_package::prelude::*;
 
 const AN: crate::shipped_class::RawRead = crate::shipped_class::RawRead {

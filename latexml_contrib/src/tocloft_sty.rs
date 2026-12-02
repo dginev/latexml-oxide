@@ -3,6 +3,14 @@
 //! `\tableofcontents`, `\listoffigures` and `\listoftables`: those run `\@starttoc`, which reads a `.toc` LaTeXML never
 //! writes, so only their heading was left and the `<TOC>` was lost (Perl has no binding and the same loss under
 //! `rawstyles`; SciPost.cls loads it: 1811.09408, 2105.01655, 2203.11601).
+//!
+//! tocloft replaces the three lists in begin-document hooks unless `titles` (tocloft.sty:118-140, 536-538, 638-640).
+//! The kernel's lists, saved as `\lx@tableofcontents`, `\lx@listoffigures`, `\lx@listoftables` (sect04.rs), are put
+//! back under the same condition (with `titles` the class's lists stay) by a begin-document hook registered right after
+//! tocloft's, so a hook a class or document adds later still wins, as in TeX. `\newlistof` lists stay tocloft's (no
+//! kernel list to put back). Guards `perfect_kernel_batch61::tocloft_keeps_the_kernel_lists`,
+//! `tocloft_restores_where_tocloft_replaces`, `tocloft_reads_tocbibind_conditionals`; repro
+//! `singletons/tocloft_toc_entries`. (OD #446)
 use latexml_package::prelude::*;
 
 LoadDefinitions!({

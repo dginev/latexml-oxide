@@ -1,3 +1,31 @@
+//! nicematrix.sty: a `{<x>NiceMatrix}` is a real math array, with its `\CodeBefore` cell colors.
+//!
+//! Perl has no nicematrix binding. Each `\begin{<x>NiceMatrix}[opts]` (`NiceMatrix`, `pNiceMatrix`, `bNiceMatrix`,
+//! `BNiceMatrix`, `vNiceMatrix`, `VNiceMatrix`) is the amsmath matrix of its delimiter (`b` `[]`, `p` `()`, `B` `{}`,
+//! `v` `||`, `V` `‖‖`, plain none) through the shared `\lx@ams@matrix` path (`amsmath_sty.rs`, `base_xmath.rs:1151`),
+//! so the entries are a real `ltx:XMDual > XMWrap > XMArg > XMArray` (formerly a placeholder note, an `Error:undefined`
+//! and the body discarded):
+//! - `\CodeBefore … \Body`: the color commands (`\rectanglecolor`, `\cellcolor`, `\rowcolor`, `\columncolor`,
+//!   `\arraycolor`) record fill rectangles (1-based, over the main matrix) at digestion; a no-output
+//!   `\lx@nicematrix@applycolors` run after the matrix closes, as colortbl's `\lxsetcellcolor`, paints
+//!   `backgroundcolor` (`LaTeXML-math.rnc:330`) onto the covered `ltx:XMCell`s, the colors through
+//!   `color_sty::parse_color` (`blue!15`). Each call snapshots its rectangles and flags in its digest-time `properties`
+//!   closure, before the next `\begin` clears the thread-local. `pmml_array` carries `XMCell/@backgroundcolor` to
+//!   `mathbackground`, which the XSLT turns into the `--ltx-bg-color` variable the CSS paints.
+//! - `[first-row,first-col]` labels stay inside the array (row 0, column 0) as `thead='column'`/`'row'`
+//!   (`LaTeXML-math.rnc:352`), not outside the brackets.
+//! - The tabular-like family (`\NiceArray`, `pNiceArray`, …, `NiceTabular*`, `NiceTabularX`, with a `{colspec}`) still
+//!   degrades to a placeholder or `\tabular`.
+//!
+//! Only the color commands of `\CodeBefore` are read; other decorations (`\tikz`, `\SubMatrix`, …) may err, the matrix
+//! still rendering. Several matrices in one display work (the walk paints the last matrix-XMDual, guard
+//! `cluster_nicematrix_multi_matrix_no_color_leak_6569`); a matrix nested in another's cell does not: the inner
+//! `\begin` clears the outer's rectangles and both share one first-row/first-col flag pair. The ar5iv
+//! `nicematrix.sty.ltxml` stub still errs. Witness 2410.00317 (html_feedback #6569; 5
+//! `bNiceMatrix[first-row,first-col]`, each with `\CodeBefore … \Body` and `\rectanglecolor{blue!15}`). Guard
+//! `06_cluster_regressions::cluster_nicematrix_codebefore_6569` (the `XMArray`, exactly 6 `backgroundcolor` cells,
+//! `thead` labels, 0 errors). The bundled `c!p` mix-weight fix is `color_sty::try_color_algebra` (SYNC "Rust Error
+//! Fixes"). (OD #145)
 use std::cell::{Cell as StdCell, RefCell};
 
 use latexml_package::{package::color_sty::parse_color, prelude::*};

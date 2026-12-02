@@ -1,3 +1,10 @@
+//! url.sty, with `\Url@FormatString` as text.
+//!
+//! url.sty:127-133 `\Url@FormatString` sets `\Url@String` in math with the url font so that it may break at the
+//! `\Url…Breaks` characters; here, as the binding's `\url`, it is the url font's text (the JOSS/pandoc template's
+//! `\href@Urllike`, 1902.08702). Perl defines it not (KNOWN_PERL_ERRORS #752). Guard
+//! `perfect_kernel_batch68b::url_format_string_and_tilde`; hyperref's half of the entry is in `hyperref_sty.rs`.
+//! (OD #608)
 use crate::prelude::*;
 
 pub static LEADING_BACKSLASH_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^\\").unwrap());

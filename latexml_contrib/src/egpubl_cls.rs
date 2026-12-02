@@ -1,4 +1,8 @@
 //! Stub for egpubl.cls (Eurographics conference proceedings).
+//!
+//! The title page maps onto the frontmatter API as the class prints it (OD #460's rule): the title-page copyright line
+//! is the frontmatter copyright (FURN); Perl has no egpubl binding. witnesses, guards and detail:
+//! `docs/archive/OD_FRONTMATTER_RECORDS_2026-11-15.md`, #599. (OD #599)
 use latexml_core::definition::origin::{DefinitionOrigin, OriginGuard};
 use latexml_package::prelude::*;
 

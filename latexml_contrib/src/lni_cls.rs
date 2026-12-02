@@ -8,6 +8,12 @@
 //! left as stray preamble text (2608.21389). A paper's own older copy (v0.5, v1.7) loads no authblk and keeps LaTeX's
 //! `\author[]{}` (`\renewcommand{\author}{\@dblarg\@@author}`), which the kernel's reads (2203.09493, 1705.02823,
 //! 2210.04484).
+//!
+//! The binding restores authblk's binding's `\author`/`\affil` (`authblk_sty::define_author_and_affil`) after the
+//! class's copy; Perl has no binding and guesses `\affil` only. Read raw, lni.cls `\subtitle` was a bold paragraph, not
+//! `<subtitle>`, until a class a binding reads raw became a raw class to K11 (`apa6_cls.rs`). Witness 2608.21389. Repro
+//! `class-bindings/lni_author_email_orcid_affil`; guard
+//! `perfect_kernel_batch68u::lni_authors_carry_email_orcid_and_affiliation`. (OD #644)
 use latexml_package::{package::authblk_sty::define_author_and_affil, prelude::*};
 
 LoadDefinitions!({

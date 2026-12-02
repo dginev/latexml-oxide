@@ -7,6 +7,13 @@
 //! keywords, etc.) reaches the XML output.
 //!
 //! Witness: 2503.12978 (\\fcssetup, {acknowledgement} env); 2410.08723 (`\author*[1,2]`).
+//!
+//! The title page maps onto the frontmatter API as the class prints it (OD #460's rule): `\author*[labels]` marks the
+//! corresponding contact and `\address[n]` is labelled n (revtex4_support's `\affil` half: KNOWN_PERL_ERRORS #1199); a
+//! contact printing no letter or digit (fcs's "✉") is keyed by its symbol, so written (`emitter/plan.rs:63
+//! contact_key`, `:73 symbol_key`; PR #866). Perl has no fcs or dgruyter author binding, the authors mangled.
+//! witnesses, guards and detail: `docs/archive/OD_FRONTMATTER_RECORDS_2026-11-15.md`, #905, shared with
+//! `dgruyter_sty.rs`. (OD #905)
 use latexml_package::prelude::*;
 
 LoadDefinitions!({

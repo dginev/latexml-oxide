@@ -13,6 +13,10 @@
 //! ORCID-logo rendering (fails mid-load), so `\lmcsdoi`/`\lmcsheading`/
 //! `\lmcsorcid` get content-preserving stubs below. Witness 2305.14448,
 //! 2305.19985, 1607.04128 (graphicx).
+//!
+//! The title page maps onto the frontmatter API as the class prints it (OD #460's rule): an author's letters request
+//! the labelled addresses; `\lmcsorcid` is the author's ORCID; Perl has no binding. witnesses, guards and detail:
+//! `docs/archive/OD_FRONTMATTER_RECORDS_2026-11-15.md`, #899. (OD #899)
 use latexml_package::{package::omnibus_cls::provide_over_base_class, prelude::*};
 
 LoadDefinitions!({

@@ -13,6 +13,10 @@
 //! `\@makecaption` (:788-812) prints the label and its period bold, "**Figure 1.** …", the figure's and table's title
 //! format here (`caption_sty::class_makecaption_label`), unless the document loads caption, which replaces it. A paper
 //! whose source lacks the class falls to OmniBus, with the loader's missing-file Warning.
+//!
+//! The title page maps onto the frontmatter API as the class prints it (OD #460's rule): read raw,
+//! `\institute`/`\inst`, `\\`-split authors, the side caption; witnesses, guards and detail:
+//! `docs/archive/OD_FRONTMATTER_RECORDS_2026-11-15.md`, #800. (OD #800)
 use latexml_package::prelude::*;
 
 const WEBOFC: crate::shipped_class::RawRead = crate::shipped_class::RawRead {

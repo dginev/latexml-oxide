@@ -6,6 +6,10 @@
 //! an e-mail placed with its author, where read raw they were bullet lists after the abstract (0705.0202, 1011.0523).
 //! Perl has no binding: OmniBus's `\address` and `\email`. Guard
 //! `perfect_kernel_batch78m::jpconf_address_and_email_are_frontmatter`.
+//!
+//! The title page maps onto the frontmatter API as the class prints it (OD #460's rule): read raw, then
+//! iopart_support's `\address`/`\ead`; witnesses, guards and detail:
+//! `docs/archive/OD_FRONTMATTER_RECORDS_2026-11-15.md`, #841. (OD #841)
 use latexml_package::{
   prelude::*,
   shipped_class::{RawRead, read_raw},

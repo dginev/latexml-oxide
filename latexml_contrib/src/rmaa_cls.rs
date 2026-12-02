@@ -10,6 +10,11 @@
 //! reads rmaa through OmniBus, whose `\altaffilmark`/`\altaffiltext` and `\shorttitle` these are; it lacks
 //! `\addkeyword` (an undefined macro) and keeps the Spanish abstract in place of the English one. Witnesses 0903.4819,
 //! astro-ph0208329, 1301.7157 (OXIDIZED_DESIGN_DIVERGENCES #904).
+//!
+//! The title page maps onto the frontmatter API as the class prints it (OD #460's rule): the title-page setters are
+//! routed through the API before the raw read (Perl: OmniBus); witnesses, guards and detail:
+//! `docs/archive/OD_FRONTMATTER_RECORDS_2026-11-15.md`, #904, shared with `pos_sty.rs`. RED
+//! `rmaa_altaffiltext_marks_red`. (OD #904)
 use latexml_package::prelude::*;
 
 const RMAA: crate::shipped_class::RawRead = crate::shipped_class::RawRead {

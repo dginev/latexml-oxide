@@ -1,3 +1,12 @@
+//! hyperref.sty, with the internals papers call that Perl's binding leaves undefined.
+//!
+//! ## `\hyperpage`
+//!
+//! hyperref.sty:8019-8068 `\hyperpage{95}` (makeindex's encap under `hyperindex`) parses ranges and lists as hyperref
+//! does but sets each page number as text: `\HyInd@pagelink` (:8062) links it to the PDF page anchor `page.95`, which
+//! an XML document has none of, so the link would dangle. Perl defines it not (KNOWN_PERL_ERRORS #750). Witnesses
+//! 0712.1142, 1011.1558. Guard `perfect_kernel_batch68b::hyperref_internals_called_by_papers`; url's half of the entry
+//! is in `url_sty.rs`. (OD #608)
 use latexml_core::{
   binding::counter::dialect::is_counter_alias,
   common::error::Result as CoreResult,

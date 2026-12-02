@@ -1,3 +1,28 @@
+//! breqn.sty: its displays are equations and equation groups; the package is not read raw.
+//!
+//! breqn.sty (TL 2025 v0.98l) typesets each display by measuring and re-breaking boxes (:441-1700) and loads
+//! flexisym.sty, which replaces the math characters' mathcodes by macros (flexisym.sty:178-400): read raw, the formulas
+//! would lose their symbols' meaning, and the breaks are the renderer's to make. Perl has no breqn binding. This
+//! binding keeps the structure:
+//! - `{dmath}`/`{dmath*}` are `{equation}`/`{equation*}` with their keys (:383-436; `label` a `\label` with the pending
+//!   `labelprefix`, `number` a `\tag`, the layout keys ignored);
+//! - `{dgroup}` is the subequation group amsmath's `{subequations}` makes, its options the breqn keys (:1793, a `label`
+//!   the group's, :1808): numbered equations are (2a), (2b) and the group's own number is not printed; a group of
+//!   `{dmath*}` prints its number (2) once, as breqn prints the group number only when its equations are unnumbered
+//!   (:1861, :1880; the HTML checked against pdflatex); `{dgroup*}` is an unnumbered `ltx:equationgroup` of its
+//!   equations (:1778-1783);
+//! - `{dsuspend}` is text of the group (:2027-2041);
+//! - `{dseries}`/`{dseries*}` is one `ltx:equation`, numbered or not, holding the series' in-line formulas and the text
+//!   between them (:1724-1748);
+//! - the display parameters have breqn's types and values (:179-198: registers, `\eqindent` the macro `C`);
+//! - breqn.sty:47-48's amsmath and graphicx are loaded as it loads them.
+//!
+//! Divergences: no automatic line breaking; the punctuation breqn's `\end{dmath}` moves into the display
+//! (`\check@punct@or@qed`, :654-659) stays after it; blank `{dsuspend}` lines join the group's text paragraph. The
+//! stub's `missing_file` notice stays, saying so. Witnesses 0903.2087, 1008.1366, 1107.4667, 1111.2451, 1201.6197,
+//! 1606.07330, 1706.02708, 1811.11912, 2008.13194, 1805.03313, 2607.02409 (labelled `{dgroup}`s). Repros
+//! `package-bindings/{breqn_display_environments, breqn_group_label_and_parameters}`; guards
+//! `perfect_kernel_batch68b::{breqn_display_environments, breqn_group_label_and_parameters}`. (OD #607)
 use latexml_package::{
   engine::latex_constructs::{after_equation, before_equation, prepare_equation_counter},
   prelude::*,

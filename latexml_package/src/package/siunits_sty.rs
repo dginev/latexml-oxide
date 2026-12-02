@@ -1,3 +1,25 @@
+//! SIunits.sty over the siunitx shim.
+//!
+//! SIunits.sty's own commands and units over the siunitx shim. Perl's SIunits.sty.ltxml requires siunitx, lets `\unit`
+//! be `\SI` and defines `\squaren`; SIunits.sty's own commands (`\addunit`, `\usk`, `\per`, `\power`, `\reciprocal`,
+//! `\rp…`, `\SIunits[…]`, L51-193) and units (`\metre`, `\meter`, `\second`, `\kilo`, … `\addunit`/`\addprefix` at
+//! L195-543) are undefined there, and the shim leaves siunitx's unit names `\relax` outside `\si`, so `$221\usk\meter$`
+//! lost its unit (2103.01586; run 340: 440 first errors in SIunits' own commands). Here the commands, and the units and
+//! prefixes as a table of SIunits.sty's top-level calls, are defined by `\providecommand`, which replaces the shim's
+//! `\relax` and keeps a definition a paper or package made first; `\si`/`\SI` still rebind siunitx's names in their
+//! argument. Also: the `derived`/`derivedinbase` sets (L302-393) for those options and `\SIunits[…]`; `\micro`,
+//! `\square` (an amssymb `\square` is kept, SIunits' error for it not raised) and `\gray`/`\Gray` at the document's
+//! start as the options decide (L125-150, 201-209, 271-301); `\meter`/`\deka`/`\dekad` (L92-94); `\degree`,
+//! `\arcminute`, `\arcsecond` and `\degreecelsius` as their glyphs (° ′ ″ ℃) so a number before them parses. Left out:
+//! SIunits' global `\cdot` and `\stepcounter` redefinitions (L80-91, L104), the `italian` option's names, the
+//! `DeclareOption*` warning. As the real `\addunit` (`\newcommand`), a paper's later `\newcommand` of one of these
+//! names (`\rem`, `\rad`, `\gal`, `\are`, `\bel`, `\ton`, `\hour`, `\minute`, `\ohm`) keeps the unit: pdflatex stops on
+//! "already defined", here the paper's definition is dropped silently. The shim is siunitx's machinery only: real
+//! SIunits.sty loads no siunitx, so siunitx's free commands (`\Pa`, `\J`) are not made `\ERROR` at `\begin{document}`
+//! (`six_command_create`, skipped under `lx@six@no@command@create`), and a document's `\newcommand{\Pa}` stands
+//! (1301.1500, 1705.09090; guard `perfect_kernel_batchregfixp::siunits_leaves_siunitx_free_commands_free`). Witnesses
+//! 0709.1649, 2103.01586, 1904.06264, 2407.13230. Guard `perfect_kernel_batch65y::siunits_unit_commands`; repro
+//! `stub-dependencies/siunits_unit_commands`. (OD #565)
 use crate::prelude::*;
 
 #[rustfmt::skip]

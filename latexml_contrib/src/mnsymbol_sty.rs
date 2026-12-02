@@ -34,6 +34,46 @@
 //! before MnSymbol, whose `\DeclareMathAccent\vec` defines it again), 2508.12496 (`\checkmark`), 2609.07645
 //! (`\llangle`), 2604.25507 (`\upmodels`), atableau (`\bigcircle`), biblatex-apa6-test (`\rcurvearrowse`),
 //! univie-ling (`\blacktriangleright`).
+//!
+//! The former binding was a stub of four names over amssymb. Also bound: the `symbols` font's fixed `\t…`/`\d…`
+//! operators with `mathstyle` text/display, the delimiters of :1651-1710 (`\lsem`, `\rsem`, `\langlebar`, `\lwavy`, …
+//! OPEN/CLOSE, so they fence after `\left`/`\right`, OD #530), the brace pieces, the accents of :1822-1851, the spoon
+//! composites and `\coloneq`; the internal `\@cdots`/`\@vdots` are not. More `\let`s by slot and class: `\nin` →
+//! `\notin` with `meaning="not-element-of"`, `\meddiamond` → `\Diamond`, `\cupplus` → `\uplus`, `\lcurvearrowright` →
+//! `\curvearrowright` (the rule of OmniBus's theorem set, OD #533). `\Mn@Fake@Missing`'s `\let\eth\undefined`, `\mho`,
+//! `\Finv`, `\Game`, `\Bbbk`, `\digamma`, `\varkappa`, `\backepsilon` are not carried out, so a document using them
+//! keeps them where pdflatex reports them undefined; `\lneq`/`\gneq`/`\precneqq`/`\succneqq` keep amssymb's ⪇ ⪈ ⪵ ⪶
+//! instead of MnSymbol's stand-ins `\nleq` ≰, `\ngeq` ≱, `\npreceq`, `\nsucceq` (:57-60); `\not` stays the kernel's
+//! (SYNC_STATUS "Kept as is", 2605.05506).
+//!
+//! The declarators (`\Decl@Mn@Char`, `\Decl@Mn@Open`, …, :85-107) follow `\Mn@ifundefined` for the `\let#1\undefined`;
+//! the slot's font is one of `MnSyA` … `MnSyD`, `symbols`, `largesymbols` (`\Decl@Mn@Char\myrel{MnSyA}{\mathrel}` at
+//! the running `\Set@Mn@Sym` count, `\Decl@Mn@Open{\mylsem}{largesymbols}{'102}` ⟦); an unmapped slot (another font
+//! name, as 2410.20575's `MNlargesymbols`, or an unlisted position) goes to
+//! `\DeclareMathSymbol`/`\DeclareMathDelimiter` with an `Info:unmapped:MnSymbol.sty` naming the font and slot (the
+//! kernel's glyph for an unknown `U` font is the slot's code point, U+FFFD for a control position). `\Decl@Mn@Op` keeps
+//! amsmath's `\slimits@` (`\displaylimits`; MnSymbol.sty never sets it). Hand picks from MnSymbol.pdf: `\leftfootline`
+//! ⟝, `\upfootline` ⟙, `\downfootline` ⟘, `\downmodels` ⫪, `\upVdash` ⍊ / `\downVdash` ⍑ (the code points MnSymbol.pdf
+//! and TeX4ht both give), `\filledlargestar` ★. `\middlebar`, `\middleslash`, `\strokethrough` and `\underlinesegment`
+//! stay accents of their combining overlay character. MnSymbol's `l` curve-arrow family is clockwise
+//! (`\lcurvearrowright` is `\curvearrowright` ↷, :456-457); the former stub had it reversed.
+//!
+//! Approximations with no exact Unicode glyph: `\lessneqqgtr`/`\gtrneqqless` render as ⪋̸/⪌̸ (the U+0338 step, like
+//! `\nlesseqqgtr`); `\rightY`/`\leftY`/`\downY` and the smile/frown stacks (`\smileeq`, `\doublesmile`, `\frowneq`)
+//! collapse to the nearest single glyph; a document-declared `\mathord` takes `ID`, as the kernel's
+//! `\DeclareMathSymbol` does. Residual: the `\t…` text-size operators (`\tsum`, `\tbigcupdot`, …) keep
+//! `mathstyle="text"` in display math, where TeX's `NEXTLARGER` grows the glyph.
+//!
+//! Measured on the MnSymbol_err sample (40 papers of run 340): 30 Error → OK/Warning, 78 → 39 errors, the 10 left
+//! non-MnSymbol (`RedViolet`, `\numberofauthors`, `\declaretheorem`, …). More witnesses: 1012.3905, 2012.10201,
+//! 2503.13091 (`\nin`), 2608.11129, 2408.06194, 2510.15838 (`\sumint`), 1710.02994, 2305.00125 (`\strokedint`),
+//! 1505.03695, 2311.12218 (`\cupdot`), 2502.09381 (`\udots`), 2112.14729, 2410.20575 (`\lsem`), 2010.00736, 2306.06344
+//! (`\medstar`), 1704.05595, 2303.04612 (`\leftmapsto`). Guards
+//! `perfect_kernel_batch65l::{mnsymbol_symbols_are_defined, mnsymbol_declares_every_name,
+//! mnsymbol_delimiters_fence_after_left, mnsymbol_declares_an_undefined_vec, mnsymbol_own_declarators_keep_the_binding,
+//! mnsymbol_declarators_take_slot_glyphs}`, this module's `tests::{mnsymbol_table_glyphs_are_characters,
+//! mnsymbol_slots_resolve_to_glyphs}`, `perfect_kernel_batch56::{font_symbol_packages_carry_amssymb,
+//! sweep44_single_name_gaps}`; repros `tools/perfect_kernel/repros/class-bindings/mnsymbol_*`. (OD #545)
 use latexml_package::prelude::*;
 
 /// One `\Decl@Mn@Char`/`\Decl@Mn@Alias` name: the command, its glyph, its role (`""` for none), the names declared

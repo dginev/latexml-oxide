@@ -36,6 +36,65 @@
 //!   `\newarrowhead/tail/middle/filler`, `\newdiagramgrid`, `\HonV`, `\VonH`, `\HmeetV`. The
 //!   pullback corners `\SEpbk` etc. are a visible mark not emitted (open, OD #589;
 //!   math0203179, math0306018).
+//!
+//! The array is an `XMArray` (`name=diagram`, `datameaning=commutative-diagram`); `\\` is the package's `\cr`
+//! (diagrams.tex:729/739), and a row may begin with a bracket (math0109209, math0403203). Outside maths it is a `$$`
+//! display (plain TeX's `\input diagrams` too, math0105166), in restricted horizontal mode (a `c` cell, an LR box:
+//! math0010298, math0109209) or with `[inline]` an inline formula, with `[LaTeXeqno]` a numbered `equation`. An arrow
+//! reads what the source's reader reads: inside a diagram (`\CD@PB`, diagrams.tex:290-299) `[opts]`, a span `(x,y)`,
+//! the labels `^ _ < > ~`, a `.` and a positional `{f}{g}`; outside one (`\switch@arg`, :301-306) only `^ _ [ . ~` and
+//! `{`, so `$X\rTo (0,1)$` keeps its pair as pdflatex prints it (a diagonal shorthand in text, `\nNE` = `\ruTo(2,3)`,
+//! prints its span `(2,3)`, where TeX prints the default span as well, `(2, 2)(2, 3)`). A positional `{g}` after `^f`
+//! is the lower label; after a lower label it ends the arrow (`\positional@`, :578). A horizontal or diagonal arrow is
+//! a stretchy `ARROW` with its labels as scripts (amscd's `\lx@amscd@stack`, with the role `ARROW` on a
+//! superscript-only stack so `$A \rTo^f B$` parses as a relation); a vertical one has its labels beside it (amscd's
+//! `\lx@amscd@adjacent`). An arrow and `\diagram` test the mode when digested, not when expanded (the source's arrows
+//! begin with `\relax`), so one at an alignment cell's start, met by the look-ahead for `\omit`, is in that cell's
+//! maths (`&\rTo` in `align*`, math0404431). `\newarrow`'s directions take the Unicode arrow of their components
+//! (`|--->` ↦, `C--->` ↪, `>--->` ↣, `----{>>}` ↠, `===={=>}` ⇒, `<--->` ↔, `.....` ⋯/⋮, `33333` ≡, …; an unknown
+//! component the plain arrow, no component nothing, math0310311); inside maths it is ignored with a Warning; a synonym
+//! is defined under its own name. `\diagramstyle[opts]` or `\diagramstyle{opts}` (one argument when no `[` follows,
+//! :282-285; math0403203). The `amstex` option (`\cds@amstex`, diagrams.tex:627-628) is a substitution: the source
+//! makes `\CD` mean `\diagram[amstex]` and `@` active throughout the document, so `@>>>`, `@VVV` are read by the
+//! diagrams code; here they are amscd's, the same syntax, and `@` keeps its catcode outside `{CD}`.
+//!
+//! Recoveries and losses, each against what TeX does:
+//! - A horizontal arrow in text (`Text \rTo\ word`): TeX's `! Commutative Diagram: "$" inserted before horizontal map.`
+//!   (`\CD@nB` → `\CD@E`), its inserted `$` running on to the paragraph's end. Here that Error, and the arrow alone as
+//!   a `$…$` formula, the text after it staying text. After an earlier map TeX says `between vertical map and
+//!   horizontal map` (`\CD@YF` holds the previous map's name); here always `before`.
+//! - A vertical arrow outside a diagram, in maths or text (`$A \dTo B$`, `A \dTo{} B`): TeX's `! Commutative Diagram:
+//!   vertical map ignored outside diagram.` (`\CD@pB` sets `\CD@ZD` to `\CD@LK`, diagrams.tex:488; the message
+//!   :497-498), with no `$` test, and the arrow dropped. Here that one Error and the arrow kept, flagged by the Error
+//!   (content first: content TeX drops is kept, with the Error reporting it); in text it is a `$…$` formula without a
+//!   further Error.
+//! - A diagonal arrow outside a diagram (`A \ruTo{} B`): TeX raises nothing (diagonals go through
+//!   `\Vector@Map`/`\CD@HK`, not `\CD@nB`) and prints junk such as `(2, 2)`; here nothing is raised and the arrow is
+//!   drawn, in text as a `$…$` formula.
+//! - A `\pile` in text (`A \pile{\rTo^a\\ \lTo_b} B end.`): its cells are set in text mode, so each arrow is the
+//!   horizontal-arrow Error (2) and the paragraph's rest goes into the formula (`tex="$\rTo^{a}$\\ $\lTo_{b}$B end.
+//!   …"`); TeX's `"$" inserted between horizontal map and pile`, its maths running on too. No content lost either side.
+//!   Residual.
+//! - Inside a diagram, an `(x,y)` or `[opts]` after a label (`\rdTo^f(1,2)`) is not read (the `!any_label` test in
+//!   `read_arrow_labels`); the source's `\CD@PB` loop (:290-299) reads them anywhere. No witness; residual.
+//! - A text arrow's `[…]` that is no option list (`$f\colon X\rTo [0,1]$`; the test: it begins with a letter) and a
+//!   `(…)` in a diagram that is no span (`\rTo (B & C)`) stay in the formula; TeX reads them as options (warning
+//!   ``\relax inserted before `[0'``) and as a span.
+//! - The pullback corners `\SEpbk`, `\SWpbk`, `\NEpbk`, `\NWpbk` (diagrams.tex:1314-1331 `\make@pbk`), ⌟ ⌞ ⌝ ⌜ at the
+//!   cell's corner, are not emitted: the witnesses type them mid-expression (math0203179:674/848/1052 `X\times_Z\SEpbk
+//!   Y`, math0306018:825/1572), where an inline token would disturb the parse. Open; the proposal (a class on the cell,
+//!   the corner drawn by CSS) waits for the CSS review.
+//! - Not implemented: the `eqno=` option (its number dropped), `\diagraminline`, the dotted-shaft `.` after an arrow
+//!   (read, drawn solid), `\diagram[amstex]` inside one diagram (the `@` commands of `\CD@O`), `\puncture`,
+//!   `\lessthan`/`\greaterthan`, `\commdiag`, the `\HorizontalMap`/`\VerticalMap` family; the positional-label message
+//!   ("labels as positional arguments are obsolete") is not given.
+//! - The `tex` attribute is a reconstruction: a plain-TeX `\diagram … \enddiagram` reverts as `\begin{diagram} …
+//!   \end{diagram}`; `\nNE`-style shorthands revert to `\ruTo` without the span, an arrow's options are dropped, and
+//!   labels revert in the canonical syntax (`\uTo^m_n` as `\uTo<{m}>{n}`).
+//! - A `\\` inside braces in a cell (`{A \\ A'} & \rTo & C`) splits the row silently; TeX's `! Missing } inserted`.
+//!
+//! More witnesses: math0104206, math0203179, math0306018, math0403203. Repros `package-bindings/diagrams_*`; guards
+//! `perfect_kernel_batch67d`. (OD #589)
 use latexml_package::prelude::*;
 
 /// The eight arrow directions of `\newarrow` (manual "Defining arrow styles").

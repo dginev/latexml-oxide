@@ -4,8 +4,12 @@
 //! name, then a `contact` per foot block — the name lines, address, phone, internet and bank lines, each up to six
 //! (`\NameZeileA`…, :176-231), labelled as the class labels them (`\adresstext`, :57-60) — and the addressee's postal
 //! note and address. The internet block mixes mail addresses and URLs, so its role is `internet`, not `url` (whose
-//! XSLT makes the text a link). User ruling 2026-10-01: the sender's contact block is kept. OXIDIZED_DESIGN_DIVERGENCES
-//! #412. Witnesses g-brief/beispiel2 (recall 59.4 % at sweep #135), cv/ApplicationLetter.
+//! XSLT makes the text a link). User ruling 2026-10-01: the sender's contact block is kept.
+//! OXIDIZED_DESIGN_DIVERGENCES #412. Witnesses g-brief/beispiel2 (recall 59.4 % at sweep #135), cv/ApplicationLetter.
+//!
+//! The title page maps onto the frontmatter API as the class prints it (OD #460's rule), as for g-brief
+//! (`g_brief_cls.rs`); witnesses, guards and detail: `docs/archive/OD_FRONTMATTER_RECORDS_2026-11-15.md`, #412.
+//! (OD #412)
 use latexml_package::prelude::*;
 
 LoadDefinitions!({

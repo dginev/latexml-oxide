@@ -1,5 +1,24 @@
 //! Binding for appolb.cls (Acta Physica Polonica B; not in TeX Live, and the papers that use it do not ship it, so
 //! without a binding the class is OmniBus's; OXIDIZED_DESIGN_DIVERGENCES #719).
+//!
+//! 15 of the 17 sampled papers using the class do not ship it, so `\PACS` (appolb.cls:322, 2210.03396's v3.5 copy) was
+//! undefined (13 papers of the int19 census: 0712.3606, 1007.2277, 1101.3125, 1108.2782, 1605.06550, nucl-th0308018,
+//! physics0501160). As the bindings for absent journal styles (OD #493-496), the binding loads OmniBus, which serves
+//! the class's frontmatter as before, and adds what the class defines that the papers use or its template invites:
+//! `\PACS` as the pacs classification ("PACS numbers:"), `\received` as `\date`, `\eqsec` (:578-582, equations numbered
+//! within sections), `\headtitle`/`\headauthor` (:299, :304) as running-head notes, the text abbreviations
+//! `\ie`/`\eg`/`\cf`/`\etal`/`\ibid` (:1019-1033), `\e` (:1059) and `\lambdabar` (:1036-1048), and, as the binding
+//! replaces a shipped copy, the class's other public commands as it defines them: `\preprint` (:278-282, with
+//! `\ifPreprint`/`\prepNo`; a preprint note, made where `\maketitle` sets `\prepNo`, :399, so a `\preprint` after
+//! `\maketitle` shows none), the `\volume`/`\No` counts and `\pageno` (:283-285), `\ifRedakcja` (:83), `\WERS` (:311),
+//! `\anymode` (:1019), `\half`/`\Half` (:1053-1057), `\Tr` (:1061), `\Eq` (:1063), `\seteqprefix`/`\reseteqprefix`
+//! (:1065-1066). The lettered-equation environments `{eqletters}`/`{eqlettarray}` (:627-648, :1096-1112) are not bound
+//! (no paper uses them). The 2 papers that ship the class (0801.2427, cond-mat0205657) read it raw before with 0
+//! errors; now the address is a contact and the PACS a classification, where the raw class set the address inside the
+//! personname and the PACS as a paragraph (its empty "(Received )" line gone). It is a stand-in for the author's file
+//! (latexml_core binding/author_files.rs `AUTHOR_FILE_STAND_INS`): `\IfFileExists{appolb.cls}` finds it only where the
+//! paper ships it. Guards `perfect_kernel_batch71a::{appolb_pacs, appolb_running_heads_and_abbreviations,
+//! appolb_class_commands}`. (OD #719)
 use latexml_package::prelude::*;
 
 LoadDefinitions!({

@@ -17,6 +17,9 @@
 //! kernel's `\@title` and `\@author` instead (2509.08607, 2511.17720: `\title`/`\author`, no `\ADsetup`) keeps them.
 //! The class's own `\maketitle` is not replayed. `name` and `url` print only in the running head (:120-126), page
 //! furniture. OXIDIZED_DESIGN_DIVERGENCES #775.
+//!
+//! The title page maps onto the frontmatter API as the class prints it (OD #460's rule): the `\ADsetup` variables at
+//! `\maketitle`; witnesses, guards and detail: `docs/archive/OD_FRONTMATTER_RECORDS_2026-11-15.md`, #775. (OD #775)
 use latexml_package::prelude::*;
 
 /// The class's title-page variables (`\l_ADkeys_<key>_tl`) in the order its `\maketitle` prints them, each with the

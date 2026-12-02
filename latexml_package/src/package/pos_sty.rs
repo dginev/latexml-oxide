@@ -8,6 +8,10 @@
 //! LaTeXML defines (and its `\NewDocumentCommand\onbehalf`, :249). Perl has no binding: it does not read the package,
 //! keeps an empty name and raises an error for each `\affiliation` and `\emailAdd` (KNOWN_PERL_ERRORS #1198).
 //! Witnesses 2409.20413, 2512.14592, 2602.22379 (OXIDIZED_DESIGN_DIVERGENCES #904).
+//!
+//! The title page maps onto the frontmatter API as the class prints it (OD #460's rule): the title-page setters are
+//! routed through the API before the raw read (Perl: no binding, pos.sty unread, an empty name); witnesses, guards and
+//! detail: `docs/archive/OD_FRONTMATTER_RECORDS_2026-11-15.md`, #904, shared with `rmaa_cls.rs`. (OD #904)
 use crate::{
   package::{jheppub_sty::jhep_contact_markup, pos_cls::pos_title_page_fields},
   prelude::*,

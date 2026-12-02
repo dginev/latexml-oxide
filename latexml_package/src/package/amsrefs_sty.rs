@@ -1,3 +1,14 @@
+//! amsrefs.sty, with the `{bibsection}` environment Perl's binding lacks.
+//!
+//! amsrefs.sty L1251/L1265: `{bibsection}[⟨heading⟩]` is the section-heading wrapper around `{biblist}`, and `{bibdiv}`
+//! is defined as it in article mode (`\newenvironment{bibdiv}{\bibsection}{\endbibsection}`). Perl's
+//! `amsrefs.sty.ltxml` binds `{bibdiv}` and `{biblist}` but not `{bibsection}`, so `\begin{bibsection}` (common in AMS
+//! templates) errs there, the `<ltx:biblist>` floats in an `<ltx:p>` and the whole reference list is lost. Here
+//! `{bibsection}[Default:\refname]` is the same `<ltx:bibliography>` container with the same digest hooks as
+//! `{bibdiv}`, its optional argument the `<ltx:title>` (`\refname`, also `begin_bibliography_clean`'s fallback, so the
+//! two render alike). Witness 2405.18501 (html_feedback #1393; `amsart`, `\usepackage[numeric]{amsrefs}`,
+//! `\begin{bibsection}\begin{biblist}`): 2 errors and 0 bibitems before, 0 errors and 6 bibitems after. Guard
+//! `06_cluster_bibliography::amsrefs_bibsection_environment_renders`. (OD #118)
 use crate::prelude::*;
 
 #[rustfmt::skip]

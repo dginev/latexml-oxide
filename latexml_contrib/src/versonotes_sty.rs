@@ -7,6 +7,8 @@
 //! recall 61.5 %, sweep #121). Here the note is a margin note where it is
 //! written, as `\marginpar` is (OXIDIZED_DESIGN_DIVERGENCES #290). Guard:
 //! `class_census::versonote_is_a_margin_note`.
+//!
+//! The package loads raw, and `\versonote` is `\marginpar`, an `ltx:note role='margin'`. (OD #290)
 use latexml_package::prelude::*;
 
 #[rustfmt::skip]

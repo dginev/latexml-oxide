@@ -9,6 +9,10 @@
 //! `{abstract}`, the reference list as `{thebibliography}` or `{References}`, and the journal abbreviations of the
 //! references; one binding serves them, routing the frontmatter to the frontmatter API. Rust-only: Perl has no OSA
 //! binding.
+//!
+//! The title page maps onto the frontmatter API as the class prints it (OD #460's rule): groups, marked addresses,
+//! e-mails via `\lx@add@contact@placed`; witnesses, guards and detail:
+//! `docs/archive/OD_FRONTMATTER_RECORDS_2026-11-15.md`, #495. (OD #495)
 use latexml_package::prelude::*;
 
 /// The styles' common definitions; `name` is the style loaded.

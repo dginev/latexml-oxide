@@ -12,6 +12,10 @@
 //! letter; only a serial document's first letter is given (one frontmatter a document), and fields set inside
 //! `{g-brief}` are missed. OXIDIZED_DESIGN_DIVERGENCES #412.
 //! Witnesses g-brief/beispiel (g-brief.cls), g-brief/beispiel2 and cv/ApplicationLetter (g-brief2.cls).
+//!
+//! The title page maps onto the frontmatter API as the class prints it (OD #460's rule): the letter's sender and
+//! addressee are creators (FURN); witnesses, guards and detail: `docs/archive/OD_FRONTMATTER_RECORDS_2026-11-15.md`,
+//! #412. Guard `perfect_kernel_batch61::brief_letter_sender_is_frontmatter`. (OD #412)
 use latexml_package::prelude::*;
 
 /// The value of the store `\<name>` (a parameterless macro, `\def\name{#1}`, g-brief.cls:192-211): its expansion,

@@ -12,6 +12,17 @@
 //!
 //! Witness: 2305.01604 (significant 7-error gap on canvas, all from
 //! undefined pnas-new frontmatter macros).
+//!
+//! pnas-new.cls loads `[framemethod=tikz]{mdframed}` after xcolor and tikz (:53-55) and jabbrv (:173), and defines
+//! `\dates` (:270), `\dropcap` (:284), `\etal`, `\matmethods`/`\showmatmethods`, `\acknow`/`\showacknow` (:273-281,
+//! 402-428), `\verticaladjustment` (:321), `\numberthis`, `\addtabletext`, `\copyrightstatement`, the font commands
+//! (:61-68) and `{widetext}` (:441-450); Perl has no binding. This binding loads mdframed with `framemethod=tikz`
+//! (hence tikz), jabbrv when the paper ships it (else `\JournalTitle{…}` prints its argument; pnas-new.bst writes it
+//! into every `.bbl` entry), and defines the commands: `\dates` is a frontmatter `ltx:date` (role `dates`),
+//! `\dropcap{T}` the letter, `\etal` and `\verticaladjustment` no-ops (page furniture), the stored sections printed
+//! where `\show…` is called. Witnesses 2304.12786, 2402.03593, 2507.04951, 2002.07301, 2303.10311, 1612.08995,
+//! 1708.03990. Guards `perfect_kernel_batch65k::{pnas_new_dates_dropcap_and_tikz, pnas_new_show_matmethods_acknow}`;
+//! the achemso half of the entry is in `achemso_cls.rs`. (OD #548)
 use latexml_core::definition::origin::{DefinitionOrigin, OriginGuard};
 use latexml_package::{package::omnibus_cls::provide_over_base_class, prelude::*};
 

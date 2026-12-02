@@ -3,6 +3,21 @@
 //!
 //! Defines common frontmatter commands, theorem environments, natbib autoloads,
 //! and various compatibility macros encountered in real-world arxiv submissions.
+//!
+//! ## Beyond Perl's OmniBus: `\orcid`, `\lefttitle`, `\righttitle`
+//!
+//! Perl's `OmniBus.cls.ltxml` defines none of these, so each errs there and its content is dropped; pdflatex prints
+//! them (the ORCID as a link, the running heads in the page headers). `\orcid[name]{id}` (pasj02
+//! `\def\orcid#1{…ORCID: #1…}`) is `\lx@add@orcid`, a `<ltx:contact role="orcid">` with an `orcid.org` link (as
+//! `latexml_contrib/src/koma_script.rs` sends scrartcl's `\titlehead` to the frontmatter); the running-head registers
+//! `\lefttitle`/`\righttitle` (jfm `\lefttitle#1{\gdef\@lefttitle{#1}}`) and the journal year `\jyear{…}` are no-ops.
+//! Variant spellings (`\aff`, a superscript marker in jfm, not an affiliation; `\contribution`, `\correspondence`,
+//! `\data`, `\ack`, `\reportnumber`) stay unbound pending per-class review. Guard
+//! `omnibus_captures_orcid_and_drops_running_heads`. Witness 2402.19043 (WDM: 5 authors, one shared `\institute`, no
+//! `\inst`); must not regress: 2608.11332 (shared `\email` under `\inst{1}`), 2603.23669 (two-author-per-creator
+//! dedup), 2606.00313 (`\thanks`-abuse affiliations); the trailing-creator normalization is the markup the ar5iv CSS
+//! comment anticipates ("Ideally latexml's schema should evolve to handle this via differently organized markup").
+//! (OD #160)
 use latexml_core::definition::origin::{
   DefinitionOrigin, OriginGuard, ProvideOnlyGuard, provide_only, with_origin,
 };

@@ -9,6 +9,15 @@
 //! `itemjoin={{; }}`, `after={.}`). `{classification}` (:394-404, `[\CJS@defclassifname]` = "MSC2020" by default, its
 //! `\CJS@classiflist` joined and ended the same way, :401-404) is the same shape: the frontmatter's classification
 //! named by `\CJS@classifname`, as the class's `\maketitle` heads it (:474-478).
+//!
+//! Perl has no binding (OmniBus). The environments are `\RenewEnviron`s whose body goes to the frontmatter as its
+//! tokens: each abstract an `ltx:abstract` with its `xml:lang` and the heading babel gives it in that language
+//! (`\captions<language>`'s `\abstractname`: "Résumé"), not clearing the other (`\lx@add@frontmatter`, not
+//! `\lx@add@abstract`); the keywords `\lx@add@keywords`, their `\item`s joined by "; " in a group (the document's lists
+//! keep their `\item`). Not a K11 (frontmatter_stores.rs) reroute: the abstracts are no table names, and the keywords'
+//! items need the list the title page wraps them in. No witness uses `{classification}`. Repro
+//! `class-bindings/cjs_rcs_article_abstracts_keywords`; guard
+//! `perfect_kernel_batch68x::cjs_rcs_abstracts_and_keywords_are_frontmatter`. (OD #660)
 use latexml_package::prelude::*;
 
 LoadDefinitions!({

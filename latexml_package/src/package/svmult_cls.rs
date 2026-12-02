@@ -1,3 +1,9 @@
+//! svmult.cls, Springer's multi-author book class; also svmono.cls.
+//!
+//! svmono uses this binding: svmono.cls and svmult.cls are one Springer family (they share their sectioning,
+//! `\frontmatter`, `\preface`, `{svgraybox}`, `\svhline`), so svmono documents convert as books here; Perl has no
+//! svmono binding and raw-loads the class. Witnesses from the K22 census `\frontmatter` cluster (94 papers: 94 → 26
+//! with errors; svmult/svmono family 167 → 14). (OD #512)
 use latexml_core::definition::origin::{DefinitionOrigin, OriginGuard};
 
 use crate::prelude::*;

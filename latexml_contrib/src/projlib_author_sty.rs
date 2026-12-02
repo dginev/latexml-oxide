@@ -6,6 +6,12 @@
 //! never ran the hook, so the lines were lost (2609.02711, colorart.cls: "Laboratoire de Mathématiques Jean Leray …").
 //! Provided only as the package provides them: a command defined before the package loaded stays (an AMS class's
 //! `\address`; the package also ends at once under one, :38 `\cs_if_exist:NT \subjclass { \endinput }`).
+//!
+//! Perl has no binding. Each of the four lines is the frontmatter call of its kind (`\lx@add@affiliation`,
+//! `\lx@add@address`, `\lx@add@currentaddress`, `\lx@add@email`), given to the author it follows. Repro
+//! `class-bindings/projlib_author_address`; guard
+//! `perfect_kernel_batch68x::projlib_author_lines_are_the_authors_contacts`; the smfart half of the entry is in
+//! `smfart_cls.rs`. (OD #661)
 use latexml_package::prelude::*;
 
 /// The commands projlib-author.sty provides and the frontmatter call each line is.
