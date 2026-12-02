@@ -173,6 +173,13 @@ replaces it. Answer every line in the report file (one line each in the reply), 
    construct (starred/short variants, keys, documented idioms) · manual line or page · ours after the change (probed)
    · covered or not. Then list the package's other documented user commands its binding lacks (or "not surveyed —
    why" for a very large manual). Forms not covered are open questions or proposed rows, never silence.
+10. Relocated content: where a binding sets content at another point or in another group than its source does (a
+    deferred float or table set in place, a body moved into a box, an `\AtEndDocument` body run early), one sentinel
+    probe: the body holds a `\def`, a size switch read back through `\f@size`, and a flag, each printed before, inside
+    and after, against pdflatex. A leak pdflatex does not show is a finding (A&A v9 `\longtab`, the 2026-12-02 PR audit;
+    LTERRAA round 1's column flag).
+11. Moved expectations: every golden or existing guard expectation the change moves names the Perl or pdflatex output
+    that justifies its new value; a move with no oracle run is reported as such.
 
 ## Report
 Write `~/data/pk_agents/main/agent_reports/<date>_payload_<batch>.md` (a section per round), or put it in your reply if
@@ -182,6 +189,8 @@ you cannot write there. Final reply, concise, in this order:
 2. Gates: the nextest `Summary` line, fmt/clippy/doc/lint, the dump diff line counts.
 3. Witnesses before → after, one row each.
 4. A/B per population: papers, E/F/W both sides, changed, worse — each worse paper with its root cause or noise evidence.
+   A population with 0 changed papers proves no regression, not the new behaviour: say how many of its papers reach the
+   new path, and name the synthetic rows that carry the positive claim.
 5. Guards added, and guards changed with the reason.
 6. Decisions you took (and the rule that allowed each), and any departure from the brief.
 7. Open questions for the main session, each with evidence and 2–3 options; proposed deferrals with witnesses.

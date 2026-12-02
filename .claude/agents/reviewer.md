@@ -52,6 +52,13 @@ Your review is the writer's next brief: make every finding something a fix round
   `rg`, and run at least one of its probe rows yourself. For a package or class construct,
   check its user-layer table (checklist line 9) against the package's manual yourself: a
   documented form the table omits is a finding.
+- Content a binding sets at another point or group than its source (checklist line 10): run the
+  sentinel probe yourself on one such form — a `\def`, a size switch read through `\f@size` and a
+  flag, printed before, inside and after, against pdflatex. Ask what the moved body leaves behind,
+  not only the state the brief named.
+- Every finding you rank "row" (pre-existing, deferred, RED) is listed at the end of the review
+  under "Rows to carry", one line each with its evidence, so the main session puts it in the same
+  PR as the code it came from.
 - File-system code: symlinks followed (`File::create` truncates its target), paths deleted
   that the code did not create, check-then-use races, unreadable/execute-only inputs. CI
   workflows: an `if:` with no status function below a job that can be skipped is skipped
