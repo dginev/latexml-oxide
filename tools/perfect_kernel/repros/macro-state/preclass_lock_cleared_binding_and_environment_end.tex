@@ -1,0 +1,23 @@
+% mechanism: the binding kept aside before the class (state.rs `keep_binding_aside_before_class`) is the one a clearing
+%   `\let` already set aside (`\LaTeX:locked@cleared`), and a `\renewenvironment` keeps its end half aside with its
+%   begin half (sect08.rs; `\endabstract` is locked against files only), so both are back at the class (DG D-49,
+%   OXIDIZED_DESIGN_DIVERGENCES #1195).
+% oracle:  pdflatex 2 errors (article.cls: "Environment abstract undefined", "\abstract already defined"): "Mine:
+%   Abstract text. Hi. Logo: . Body: the class's." — the class's `\endabstract`, the author's `\LaTeX`
+% Perl:    (no ar5iv binding) 0 errors on each half alone: "Hi. Logo: LaTeX." and "Body: the class's."
+% ours:    (base 42b94c5d609) 1 error, `\salta` undefined; (the end half not kept aside) "Body: the document's."
+% expect:  0 errors, 0 warnings; "Hi. Logo:" + the logo, "Body: the class's."
+% status:  RED -> GREEN (SALTA2; guard perfect_kernel_batchsalta2::a_cleared_binding_and_an_environment_end_come_back)
+% preload: ar5iv.sty
+\let\LaTeX\undefined
+\def\LaTeX{\let\salta\relax}
+\LaTeX
+\renewenvironment{abstract}{\textbf{Mine:}}{\textbf{END}}
+\long\def\myend{\textbf{END}}
+\documentclass{article}
+\begin{document}
+\begin{abstract}
+Abstract text.
+\end{abstract}
+\salta Hi. Logo: \LaTeX. Body: \ifx\endabstract\myend the document's\else the class's\fi.
+\end{document}

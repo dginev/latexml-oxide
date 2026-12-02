@@ -877,6 +877,8 @@ mod perfect_kernel_batchrg1;
 mod perfect_kernel_batchrhaihook;
 mod perfect_kernel_batchrv1;
 mod perfect_kernel_batchs5;
+/// SALTA2 (DG D-49): a lock takes hold at the class declaration; before it the document's own definition goes through.
+mod perfect_kernel_batchsalta2;
 /// SBX1: the 2605/2606 sandbox reruns' regressions — linenoaa's `{multline}`, fairmeta's one `\author{}`, group authors.
 mod perfect_kernel_batchsbx1;
 /// SBX419A: a displaced store's argument holding entry markup its title page defines where it prints the store (melba's

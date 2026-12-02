@@ -1,0 +1,17 @@
+% mechanism: the yield is read where `install_definition` decides the lock (state.rs), so a `\renewcommand` and a
+%   group-local `\def` before the class go through as a top-level `\def` does (DG D-49, OXIDIZED_DESIGN_DIVERGENCES
+%   #1195). The group-local one ends with its group, as in TeX; `\TeX` (the plain pool's lock) yields the same way.
+% oracle:  pdflatex 0 errors: "Hi. Later. Logos: and ." (the global `\renewcommand` and `\TeX` stay the author's)
+% Perl:    (no ar5iv binding) the `\renewcommand` 1 error; `\later` undefined (plain's locked `\TeX` refused)
+% ours:    (base 42b94c5d609) 2 errors (`\salta`, `\saltb` undefined), "Later." lost (the `\TeX` refused)
+% expect:  0 errors, 0 warnings; "Hi. Later." and both logos (the bindings back at the class)
+% status:  RED -> GREEN (SALTA2; guard perfect_kernel_batchsalta2::renewcommand_and_group_local_definitions_before_the_class)
+% preload: ar5iv.sty
+\renewcommand\LaTeX{\let\salta\relax}
+\LaTeX
+{\def\LaTeX{\global\let\saltb\relax}\LaTeX}
+\def\TeX{\gdef\later{Later.}}\TeX
+\documentclass{article}
+\begin{document}
+\salta\saltb Hi. \later{} Logos: \LaTeX{} and \TeX.
+\end{document}

@@ -78,6 +78,8 @@ pub(crate) fn load() -> Result<()> {
     }}
   },
   after_digest => sub[whatsit] {
+    // (a document without a class declaration: the locks hold from its body on, OXIDIZED_DESIGN_DIVERGENCES #1195)
+    locks_take_hold();
     // Perl: beginMode('internal_vertical', 1) — noframe=1
     // Begin internal_vertical mode WITHOUT pushing a stack frame, keeping level=0
     begin_mode_opt("internal_vertical", true)?;

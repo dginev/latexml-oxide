@@ -1,0 +1,20 @@
+% mechanism: a pre-class author setter called after the class: base refused it and kept its records
+%   (`\title:redefined`, `\lx@dropped@title`), so the binding replayed it and `\mytitle`/`\myauthor` were set
+%   (OXIDIZED_DESIGN #482); since the class restore (DG D-49, OXIDIZED_DESIGN_DIVERGENCES #1195) the author's definition
+%   was never refused, no record exists and the internals stay undefined. Open question for the main session (a
+%   deferred refusal at the seam would bring back base's records, and with them amsart's "AUTHOR-MK" of
+%   perfect_kernel_batchsalta2::the_class_binding_replaces_a_definition_before_the_class).
+% oracle:  pdflatex 0 errors: "Title [Z] by [Ann]."
+% Perl:    (not run)
+% ours:    (base 42b94c5d609) 0 errors, the pdflatex text; (SALTA2 rounds 1 and 2) 2 errors, `\mytitle`, `\myauthor`
+%   undefined
+% expect:  0 errors, "Title [Z] by [Ann]."
+% status:  RED (no guard: open question)
+% preload: ar5iv.sty
+\def\title#1{\gdef\mytitle{#1}}
+\def\author#1{\gdef\myauthor{#1}}
+\documentclass{article}
+\author{Ann}
+\begin{document}
+\title{Z}Title [\mytitle] by [\myauthor].
+\end{document}

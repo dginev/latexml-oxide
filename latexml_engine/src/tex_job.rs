@@ -185,6 +185,8 @@ LoadDefinitions!({
         r"\@latex@error{Two \noexpand\documentclass or \noexpand\documentstyle commands}{The document may only declare one class.}"));
     }
     assign_value(crate::latex_constructs::CLASS_DECLARED, true, Some(Scope::Global));
+    // (the locks hold from the class declaration on: OXIDIZED_DESIGN_DIVERGENCES #1195)
+    locks_take_hold();
 
     let pool = if class == "amsppt" { "AmSTeX" } else { "LaTeX" };
     input_definitions(pool, InputDefinitionOptions {

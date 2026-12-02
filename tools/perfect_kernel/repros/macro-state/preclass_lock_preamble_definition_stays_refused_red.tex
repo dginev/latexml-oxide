@@ -1,0 +1,16 @@
+% mechanism: the lock yields only before the class declaration (DG D-49, OXIDIZED_DESIGN_DIVERGENCES #1195); a
+%   preamble `\def\LaTeX{…}` after `\documentclass` is refused as before, so `\salta` stays undefined. pdflatex takes
+%   it. Open row (r12 of SALTA): a lock against files only for the logos would take it (option A3 of
+%   ADV_SALTA, 18 of 10,547 sampled papers trading the CSS logo for a kern logo).
+% oracle:  pdflatex 0 errors: "Hi."
+% Perl:    1 error, `\salta` undefined
+% ours:    1 error, `\salta` undefined (base and SALTA2)
+% expect:  (pinned) 1 error; (target) 0 errors, "Hi."
+% status:  RED, pinned (guard perfect_kernel_batchsalta2::a_preamble_definition_after_the_class_stays_refused)
+% preload: ar5iv.sty
+\documentclass{article}
+\def\LaTeX{\let\salta\relax}
+\LaTeX
+\begin{document}
+\salta Hi.
+\end{document}
