@@ -8896,9 +8896,9 @@ pub fn is_serializable(stored: &Stored) -> bool {
     // body) ALSO pass — dump_writer's `serialize_stored` emits a PA
     // alias to the canonical CS so `\let \tex_expandafter:D
     // \expandafter`-style aliases survive the dump. (Bug C parity fix
-    // — see project_kernel_dump_tdd.md.) The writer's add-only policy
-    // at load time skips entries whose key is already defined in the
-    // compiled engine, so primary CSes don't double-bind.
+    // — see project_kernel_dump_tdd.md.) The dump reader skips a
+    // self-alias (the key is the canonical CS of the compiled engine),
+    // so primary CSes don't double-bind.
     Expandable(_) => true,
     // Register: serializable (stores value + type, no closures)
     Register(_) => true,

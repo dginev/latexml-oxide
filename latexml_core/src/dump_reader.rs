@@ -260,7 +260,7 @@ fn parse_and_load(line: &str) -> Result<bool, String> {
   match table {
     // V: Value entries (registers, font metadata; a legacy per-slot
     // `fontdimen_fontinfo_*_N` record goes into its font's array).
-    // Add-only policy: only loads if key has no existing value.
+    // An unconditional global write, bar `load_value`'s skip lists.
     //
     // Skip MAX_ERRORS: it was set to 1_000_000 in `ini_tex.rs` during
     // dump-build (to let raw latex.ltx run through transient errors)
@@ -310,56 +310,43 @@ fn parse_and_load(line: &str) -> Result<bool, String> {
   }
 }
 
-/// V entries to unconditionally skip (runtime state, never useful from dump).
+/// The `V` keys not applied (OXIDIZED_DESIGN_DIVERGENCES #449, OD ruling 12). Each is a run-time switch that the
+/// format build captures in a state no document has:
+/// - `INCLUDE_STYLES`, the run's `--includestyles` (`State::new`, before any dump): the `--init` run leaves it unset,
+///   so the format's raw load restores it to `0` (content.rs `input_definitions`), and applied it turns raw `.sty`
+///   loading off for every document. Perl assigns it before its snapshot (Core.pm L55-57), so its dump never holds it.
+/// - `INTERPRETING_DEFINITIONS`, the same leftover: the format's raw load saves and restores it as a boolean
+///   (content.rs `input_definitions`), so the dump carries `0` where Perl restores the unset state and dumps nothing.
+///   Applied when the dump loads inside a definitions file (a braced `\input` inside a `.latexml` file or a raw
+///   preload), the rest of that load reads as content ("Processing content"), and content.rs's raw-TeX search step
+///   (~:1236) tests the key.
+/// - `CURRENT_INPUT_ENCODING` (no Perl counterpart), `UTF8` from the format's utf8.def (`utf8_def.rs`): applied, a code
+///   point 0x80-0xFF that `\DeclareUnicodeCharacter` (sect08.rs) declares before the document loads utf8.def stays at
+///   catcode 12, where pdflatex has 13 (`perfect_kernel_batchregfixw::latin1_char_before_utf8_inputenc_keeps_meaning`).
 const SKIP_VALUE_KEYS: &[&str] = &[
-  "INTERPRETING_DEFINITIONS",
-  "if_stack", // a typed `State` field since 59a; kept for dumps written before it
-  "INCLUDE_COMMENTS",
   "INCLUDE_STYLES",
-  "INPUT_ENCODING",
+  "INTERPRETING_DEFINITIONS",
   "CURRENT_INPUT_ENCODING",
-  "SUPPRESS_UNEXPECTED_ERRORS",
-  "SUPPRESS_UNDEFINED_ERRORS",
-  // Upstream Perl IGNORED_SYMBOLS (TeX_Job.pool.ltxml): runtime-only
-  // tables that re-populate from the engine — can't meaningfully round-
-  // trip through the dump.
-  "DOCUMENT_REWRITE_RULES",
-  "PARAMETER_TYPES",
-  "TAG_PROPERTIES",
-  "MATH_LIGATURES",
-  "TEXT_LIGATURES",
 ];
 
-/// V entry key prefixes to skip.
-const SKIP_VALUE_PREFIXES: &[&str] = &["input_file:", "output_file:", "texsys"];
+/// The output streams (`output_file:<n>`). latex.ltx:178/213 `\immediate\closeout15` leaves `false` at port 15, and
+/// `\write` takes any value there for a file name: applied, `\write15` text goes to a file named `false`, not the log.
+/// Perl's `\closeout` assigns `undef` (TeX_FileIO.pool.ltxml:136), which its dump never holds. OD #449.
+const SKIP_VALUE_PREFIXES: &[&str] = &["output_file:"];
 
-/// V entry key substrings to skip.
-///
-/// Note: `_loaded` / `_raw_loaded` flags are present in the dump (correctly,
-/// since `--init=latex.ltx` sees expl3-code.tex, hyphenation patterns, and
-/// hundreds of other raw-loaded files). But carrying them through into state
-/// at dump-load time blows up in practice:
-///
-///  - Hyphenation `loadhyph-*.tex_loaded` flags make subsequent raw-loading of babel's language.def
-///    skip files that set `\l@<lang>` registers our engine then discovers aren't present,
-///    triggering a flood of error recovery that can consume gigabytes of RAM.
-///  - `expl3.ltx_loaded=1` plus `expl3.sty_loaded=` NOT being set means `\usepackage{expl3}`
-///    doesn't short-circuit AT the .sty layer, but the raw .ltx re-load now enters a stranger code
-///    path with partial flags.
-///
-/// The proper fix, tracked as the "dump/_base mutual-exclusivity" item in
-/// SYNC_STATUS D0, is to have exactly ONE loading path (dump-cache or raw-load)
-/// active at a time, mirroring Perl's `LoadFormat` branching. Until that lands,
-/// keep the skip list conservative so mixed paths don't trigger recovery loops.
-const SKIP_VALUE_CONTAINS: &[&str] = &[
-  "_loaded", /* Package loading flags — see doc comment above.
-             * Substring also matches `_raw_loaded` (OXIDIZED_DESIGN #23). */
-];
+/// The load flags (`<file>_loaded`, `.ltxml_loaded`, `_raw_loaded`, OXIDIZED_DESIGN_DIVERGENCES #23), which Perl dumps
+/// and applies (latex_dump.pool.ltxml). The format is built under the pdfTeX persona: applied, they keep the `luatex`
+/// and `xetex` personas from re-reading the engine's expl3 code (`perfect_kernel_batch54::
+/// ltluatex_format_surface_under_luatex_profile`: l3backend-luatex.def's `\tex_pdfvariable:D` is undefined), and an
+/// author's old `expl3.sty` copy is read beside the format's
+/// (`perfect_kernel_batchltxown::shipped_expl3_xparse_l3keys2e_are_not_read`). OD #449.
+const SKIP_VALUE_CONTAINS: &[&str] = &["_loaded"];
 
-/// Load a value entry: V\tKEY\tTYPE\tDATA
+/// Load a value entry: `V\tKEY\tTYPE\tDATA`.
 ///
-/// Uses add-only policy: only loads if the key does not already have a value.
-/// This ensures compiled engine state takes priority over dump state.
+/// An unconditional global write, as Perl's `V()` (`Core/Dumper.pm` L59): the dumped value replaces whatever the
+/// key holds, bar the keys of [`SKIP_VALUE_KEYS`], [`SKIP_VALUE_PREFIXES`] and [`SKIP_VALUE_CONTAINS`] and a `N`
+/// (none) value, which are not applied.
 fn load_value(key: &str, data: &str) -> Result<bool, String> {
   // A font parameter slot written as its own record (a dump from before the
   // arrays, or a sparse one): into the font's array, as `IA` loads it.
@@ -373,25 +360,14 @@ fn load_value(key: &str, data: &str) -> Result<bool, String> {
   {
     return Ok(state::set_font_parameter(font_key, p, sp));
   }
-  // Skip unconditional keys
-  for skip in SKIP_VALUE_KEYS {
-    if key == *skip {
-      return Ok(false);
-    }
+  if SKIP_VALUE_KEYS.contains(&key)
+    || SKIP_VALUE_PREFIXES
+      .iter()
+      .any(|prefix| key.starts_with(prefix))
+    || SKIP_VALUE_CONTAINS.iter().any(|part| key.contains(part))
+  {
+    return Ok(false);
   }
-  // Skip by prefix
-  for prefix in SKIP_VALUE_PREFIXES {
-    if key.starts_with(prefix) {
-      return Ok(false);
-    }
-  }
-  // Skip by substring.
-  for substr in SKIP_VALUE_CONTAINS {
-    if key.contains(substr) {
-      return Ok(false);
-    }
-  }
-
   // Perl `V()` parity (`Core/Dumper.pm` L59): every dumped Value entry
   // maps to `assign_internal($STATE, 'value', $key, $val, 'global')` —
   // unconditional global write. No skip-if-defined.
@@ -564,15 +540,10 @@ fn rle_decode_i64(s: &str) -> Result<Vec<i64>, String> {
   Ok(out)
 }
 
-/// Load a meaning entry: M\tKEY\tTYPE\t...
+/// Load a meaning entry: `M\tKEY\tTYPE\t...`.
 ///
-/// Uses add-only policy: skip if the CS already has a meaning.
-/// Additionally, only loads "safe" definitions — those that won't interfere
-/// with the compiled engine's processing during normal LaTeX operation:
-/// - expl3 internals (contain `:`) — safe because `:` is OTHER under normal catcodes
-/// - Private LaTeX internals (contain `@`) — only invoked by other macros
-/// - Skip all "public" macros that could be invoked during normal expansion and might reference
-///   hooks/primitives not supported by our engine
+/// An unconditional global write, as Perl's `I()`/`Im()` (`Core/Dumper.pm` L66-67): the dumped definition
+/// replaces any meaning the CS has, with no admission filter; a `N` (none) meaning is not applied.
 fn load_meaning(key: &str, data: &str) -> Result<bool, String> {
   let cs_tok = T_CS!(key);
 
