@@ -917,11 +917,11 @@ impl State {
     // and INCLUDE_CLASSES (both default 0), so it raw-loads .sty packages AND
     // .cls classes from the search path. Faithful to Perl — its own
     // `# … accept both classes and styles?` hedge notwithstanding, the code
-    // sets both, and INCLUDE_CLASSES is what unlocks raw .cls in LoadClass.
-    if let Some(include_styles) = options.include_styles {
-      state.assign_value("INCLUDE_STYLES", include_styles, Some(Scope::Global));
-      state.assign_value("INCLUDE_CLASSES", include_styles, Some(Scope::Global));
-    }
+    // sets both, and INCLUDE_CLASSES is what unlocks raw .cls in LoadClass. Assigned unset too (`|| 0`), before any
+    // load: a format build's raw load then puts back what it found, and its dump holds neither key.
+    let include_styles = options.include_styles.unwrap_or(false);
+    state.assign_value("INCLUDE_STYLES", include_styles, Some(Scope::Global));
+    state.assign_value("INCLUDE_CLASSES", include_styles, Some(Scope::Global));
     // Perl Core.pm L62: NOMATHPARSE
     state.assign_value("NOMATHPARSE", nomathparse, Some(Scope::Global));
     // Perl Core.pm L61: PERL_INPUT_ENCODING (default utf-8)

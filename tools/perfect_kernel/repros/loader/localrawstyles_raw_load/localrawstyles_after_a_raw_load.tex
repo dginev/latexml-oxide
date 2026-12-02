@@ -1,0 +1,18 @@
+% witness: synthetic (the ODR6 review, row INCSTYSAVE): latexml.sty's `localrawstyles` reads only the document's own
+%          `.sty` files raw; a TeX Live package without a binding (nextpage, tocvsec2) is refused before and after the
+%          raw load of a local one (locfoo.sty, beside this file)
+% oracle:  LaTeXML's own option (pdflatex reads every package: "LOCFOO DEFINED", 0 errors, with a copy of latexml.sty)
+% engines: rust WRCLINCBASE (604620c97dc) = 1 Warning:missing_file (nextpage), then tocvsec2 read raw ("DEFINED"): the
+%          raw load put `INCLUDE_STYLES` back as `true`, not "searchpaths"; Perl 0.8.8 = 2 Warning:missing_file
+%          (nextpage, tocvsec2), "LOCFOO UNDEFINED" (Package.pm:2369-2392 puts the value back unchanged)
+% expect:  2 Warning:missing_file (nextpage, tocvsec2), 0 errors; "LOCFOO UNDEFINED"
+% status:  RED (WRCLINCBASE) -> GREEN (WRCLINC)
+% preload: none
+\documentclass{article}
+\usepackage[localrawstyles]{latexml}
+\usepackage{nextpage}
+\usepackage{locfoo}
+\usepackage{tocvsec2}
+\begin{document}
+\locfoo{} \ifdefined\settocdepth DEFINED\else UNDEFINED\fi
+\end{document}

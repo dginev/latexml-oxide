@@ -312,14 +312,13 @@ fn parse_and_load(line: &str) -> Result<bool, String> {
 
 /// The `V` keys not applied (OXIDIZED_DESIGN_DIVERGENCES #449, OD ruling 12). Each is a run-time switch that the
 /// format build captures in a state no document has:
-/// - `INCLUDE_STYLES`, the run's `--includestyles` (`State::new`, before any dump): the `--init` run leaves it unset,
-///   so the format's raw load restores it to `0` (content.rs `input_definitions`), and applied it turns raw `.sty`
-///   loading off for every document. Perl assigns it before its snapshot (Core.pm L55-57), so its dump never holds it.
-/// - `INTERPRETING_DEFINITIONS`, the same leftover: the format's raw load saves and restores it as a boolean
-///   (content.rs `input_definitions`), so the dump carries `0` where Perl restores the unset state and dumps nothing.
-///   Applied when the dump loads inside a definitions file (a braced `\input` inside a `.latexml` file or a raw
-///   preload), the rest of that load reads as content ("Processing content"), and content.rs's raw-TeX search step
-///   (~:1236) tests the key.
+/// - `INCLUDE_STYLES` and `INTERPRETING_DEFINITIONS`, for the dumps built before `State::new` assigned the first
+///   (Perl Core.pm L55-57) and the format's raw load put both back unchanged (content.rs `input_definitions`, Perl
+///   Package.pm:2369-2392): those carry `0` for each, where Perl's dump holds neither. Applied, `0` turns raw `.sty`
+///   loading off for every document, and inside a definitions file (a braced `\input` in a `.latexml` file or a raw
+///   preload) the rest of that load reads as content. A dump built now holds no `INCLUDE_STYLES` and an unapplied `N`
+///   for `INTERPRETING_DEFINITIONS`; the skips go once no stale dump is in use (a hand-set `LATEXML_DUMP_DIR`, a
+///   checkout's `resources/dumps`).
 /// - `CURRENT_INPUT_ENCODING` (no Perl counterpart), `UTF8` from the format's utf8.def (`utf8_def.rs`): applied, a code
 ///   point 0x80-0xFF that `\DeclareUnicodeCharacter` (sect08.rs) declares before the document loads utf8.def stays at
 ///   catcode 12, where pdflatex has 13 (`perfect_kernel_batchregfixw::latin1_char_before_utf8_inputenc_keeps_meaning`).
@@ -328,11 +327,6 @@ const SKIP_VALUE_KEYS: &[&str] = &[
   "INTERPRETING_DEFINITIONS",
   "CURRENT_INPUT_ENCODING",
 ];
-
-/// The output streams (`output_file:<n>`). latex.ltx:178/213 `\immediate\closeout15` leaves `false` at port 15, and
-/// `\write` takes any value there for a file name: applied, `\write15` text goes to a file named `false`, not the log.
-/// Perl's `\closeout` assigns `undef` (TeX_FileIO.pool.ltxml:136), which its dump never holds. OD #449.
-const SKIP_VALUE_PREFIXES: &[&str] = &["output_file:"];
 
 /// The load flags (`<file>_loaded`, `.ltxml_loaded`, `_raw_loaded`, OXIDIZED_DESIGN_DIVERGENCES #23), which Perl dumps
 /// and applies (latex_dump.pool.ltxml). The format is built under the pdfTeX persona: applied, they keep the `luatex`
@@ -345,8 +339,8 @@ const SKIP_VALUE_CONTAINS: &[&str] = &["_loaded"];
 /// Load a value entry: `V\tKEY\tTYPE\tDATA`.
 ///
 /// An unconditional global write, as Perl's `V()` (`Core/Dumper.pm` L59): the dumped value replaces whatever the
-/// key holds, bar the keys of [`SKIP_VALUE_KEYS`], [`SKIP_VALUE_PREFIXES`] and [`SKIP_VALUE_CONTAINS`] and a `N`
-/// (none) value, which are not applied.
+/// key holds, bar the keys of [`SKIP_VALUE_KEYS`] and [`SKIP_VALUE_CONTAINS`] and a `N` (none) value, which are not
+/// applied.
 fn load_value(key: &str, data: &str) -> Result<bool, String> {
   // A font parameter slot written as its own record (a dump from before the
   // arrays, or a sparse one): into the font's array, as `IA` loads it.
@@ -360,12 +354,7 @@ fn load_value(key: &str, data: &str) -> Result<bool, String> {
   {
     return Ok(state::set_font_parameter(font_key, p, sp));
   }
-  if SKIP_VALUE_KEYS.contains(&key)
-    || SKIP_VALUE_PREFIXES
-      .iter()
-      .any(|prefix| key.starts_with(prefix))
-    || SKIP_VALUE_CONTAINS.iter().any(|part| key.contains(part))
-  {
+  if SKIP_VALUE_KEYS.contains(&key) || SKIP_VALUE_CONTAINS.iter().any(|part| key.contains(part)) {
     return Ok(false);
   }
   // Perl `V()` parity (`Core/Dumper.pm` L59): every dumped Value entry

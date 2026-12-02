@@ -3552,10 +3552,13 @@ fn load_tex_definitions(
   let ver_before = lookup_meaning(&ver_cs);
 
   // Note that we are reading definitions (and recursive input is assumed also definitions)
-  let was_interpreting = lookup_bool_sym(crate::pin!("INTERPRETING_DEFINITIONS"));
+  // (both saved as they are and put back unchanged, unset included, as Perl Package.pm:2369-2392 does:
+  // `localrawstyles`' "searchpaths" survives the load, and the format build's raw load dumps no `0` for either,
+  // OD #449)
+  let was_interpreting = lookup_value("INTERPRETING_DEFINITIONS").unwrap_or_default();
   // And that if we're interpreting this TeX file of definitions,
   // we probably should interpret any TeX files IT loads.
-  let was_including_styles = lookup_bool("INCLUDE_STYLES");
+  let was_including_styles = lookup_value("INCLUDE_STYLES").unwrap_or_default();
   assign_value_sym(crate::pin!("INTERPRETING_DEFINITIONS"), true, None);
   // If we're reading in these definitions, probaly will accept included ones?
   // (but not forbid ltxml ?)

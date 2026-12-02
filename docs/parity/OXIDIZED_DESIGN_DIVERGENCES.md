@@ -9802,29 +9802,29 @@ links_in_the_base_are_not_followed, fifos_and_links_in_the_cache_directory_are_n
 a_file_put_in_a_cache_being_pruned_stays}`.
 
 **The dump apply's skip lists: a sanctioned exception to CLAUDE.md rule 2 (DG 2026-11-14, OD ruling 12).** Rule 2 says
-every dump record is applied (Perl `Core/Dumper.pm` L59-67). `dump_reader.rs` `load_value` skips five kinds of `V`
+every dump record is applied (Perl `Core/Dumper.pm` L59-67). `dump_reader.rs` `load_value` skips four kinds of `V`
 record and applies every other as a global write, as Perl's `V()`. The removal trial (2026-12-01) shrank the exception
-from 13 keys, 3 prefixes and 1 substring to the five below. Method: a binary with every list empty, given copies of its
-own dumps (byte-identical to the base's: the reader does not touch the format build) with the records of one list
-removed, so each list was applied on its own. Applying everything fails 139 of the 1,304 targeted dump/format/persona
-guards.
-- **Kept, `INCLUDE_STYLES`.** The `--init` run leaves it unset, so the format's raw load restores it to `0`
-  (content.rs `input_definitions`). Applied, every document loses raw `.sty` loading (a local `\usepackage` of a
-  package with no binding: 1 Warning `missing_file`, 1 Error `undefined`). Perl assigns it before its snapshot (Core.pm
-  L55-57), so its dump never holds it.
-- **Kept, `INTERPRETING_DEFINITIONS`,** the same leftover as `INCLUDE_STYLES`: the format's raw load saves and restores
-  it as a boolean (content.rs `input_definitions`), so the dump carries `0` where Perl restores the unset state and
-  dumps nothing. Applied when the dump loads inside a definitions file (a braced `\input` inside a `.latexml` file or
-  a raw preload), the rest of that load reads as content ("Processing content" where the base logs "Processing
-  definitions"), and content.rs's raw-TeX search step (~:1236) tests the key; no probe's XML changed.
+from 13 keys, 3 prefixes and 1 substring to five kinds; batch WRCLINC dropped the prefix `output_file:`. Method: a
+binary with every list empty, given copies of its own dumps (byte-identical to the base's: the reader does not touch the
+format build) with the records of one list removed, so each list was applied on its own. Applying everything fails 139
+of the 1,304 targeted dump/format/persona guards.
+- **Kept, `INCLUDE_STYLES` and `INTERPRETING_DEFINITIONS`, for stale dumps.** A dump built before batch WRCLINC
+  carries `0` for each: the `--init` run left `INCLUDE_STYLES` unset, and the format's raw load saved both as booleans
+  and restored `0` (content.rs `input_definitions`). Perl assigns `INCLUDE_STYLES` (`|| 0`) before its snapshot
+  (Core.pm L55-57) and puts both back unchanged (Package.pm:2369-2392), so its dump holds neither. Ours now does the
+  same (`State::new` assigns both include switches; the raw load restores the saved value, unset included): a dump
+  built now holds no `INCLUDE_STYLES` and `INTERPRETING_DEFINITIONS N`, which the reader never applies. Applied, the
+  stale `0`s turn raw `.sty` loading off for every document (a local `\usepackage` of a package with no binding: 1
+  Warning `missing_file`, 1 Error `undefined`), and inside a definitions file (a braced `\input` in a `.latexml` file or
+  a raw preload) the rest of that load reads as content ("Processing content" where the base logs "Processing
+  definitions"; content.rs's raw-TeX search step, ~:1236, tests the key). A stale dump stays in use where a
+  `LATEXML_DUMP_DIR` is set by hand (the fleet, the test environment) or a checkout's `resources/dumps` was built
+  before; the per-user format cache is keyed by the executable's digest, so a new binary builds its own, and a
+  release embeds dumps its own code built. The skips can go once those dumps are rebuilt.
 - **Kept, `CURRENT_INPUT_ENCODING`** (Rust-only: `UTF8` from the format's utf8.def, utf8_def.rs). Applied, a code
   point 0x80-0xFF that `\DeclareUnicodeCharacter` (sect08.rs) declares before the document's own `[utf8]{inputenc}`
   stays at catcode 12, not pdflatex's 13 (`perfect_kernel_batchregfixw::latin1_char_before_utf8_inputenc_keeps_meaning`
   fails).
-- **Kept, the prefix `output_file:`.** latex.ltx:178/213 `\immediate\closeout15` leaves `false` at port 15, and our
-  `\write` takes any value there for a file name. Applied, `\immediate\write15{…}` goes to a file named `false`, not
-  the log (pdflatex logs it). Perl's `\closeout` assigns `undef` (TeX_FileIO.pool.ltxml:136), which its dump never
-  holds.
 - **Kept, the substring `_loaded`** (so `_raw_loaded` and `.ltxml_loaded`, #23 #25), though Perl dumps and applies the
   flags (latex_dump.pool.ltxml). The format is built under the pdfTeX persona. Applied, the `luatex`/`xetex` personas
   skip re-reading the engine's expl3 code (luatex: 1 Error, `\tex_pdfvariable:D`, which l3backend-luatex.def uses, is
@@ -9834,8 +9834,12 @@ guards.
   `unicode_format_encoding::{luatex,xetex}_profile_decodes_text_as_tu` and
   `perfect_kernel_batchltxown::shipped_expl3_xparse_l3keys2e_are_not_read` fail.
 - **Dropped, written but harmless:** `SUPPRESS_UNDEFINED_ERRORS` and `SUPPRESS_UNEXPECTED_ERRORS` (both `0`), and the
-  prefix `input_file:` (`false` from latex.ltx's `\closein`s, which `\ifeof`, `\read` and `\closein` read as a closed
-  stream, like an unset one). `INPUT_ENCODING` is dumped as `N`, which is not applied.
+  prefixes `input_file:` and `output_file:` (latex.ltx's `\closein`s and its `\immediate\closeout15`, :178/213).
+  `\closein` and `\closeout` now assign undef, as Perl's do (TeX_FileIO.pool.ltxml:72, :136), so a dump built now holds
+  `N` for those streams, which is not applied; an older dump's `false` reads as a closed stream too: `\ifeof`, `\read`,
+  `\readline` and `\closein` need a mouth, and `\write` takes only a file name, as Perl's truth test (:142) does
+  (`perfect_kernel_batchwrclinc::write_to_a_stale_false_stream_goes_to_the_log`). `INPUT_ENCODING` is dumped as `N`,
+  which is not applied.
 - **Dropped, never written:** `if_stack`, `INCLUDE_COMMENTS` and Perl's `IGNORED_SYMBOLS` tables
   (`DOCUMENT_REWRITE_RULES`, `PARAMETER_TYPES`, `TAG_PROPERTIES`, `MATH_LIGATURES`, `TEXT_LIGATURES`, TeX_Job.pool.ltxml
   L94-102, which `dump_writer.rs` skips too). The prefix `texsys` matched only `texsys.cfg_raw_loaded`, which `_loaded`
@@ -12441,8 +12445,8 @@ a preload that is at `\documentclass` (TeX.pool.ltxml:33-39), after `\jobname` i
 in-memory `.aux` (TeX_FileIO.pool.ltxml:120-126) is found by a later `\input` (Package.pm:2104). With the format
 preloaded (a preload such as `ar5iv.sty`, as on arXiv) it runs when the state is initialized (Core.pm:143), before
 `\jobname`, so the stream is not under the job's name. Ours (latex_base.rs:743) ran at that early point too, or, under a
-dump, at the dump's build, whose `output_file:*` streams the dump does not keep. A class or package `\enddocument` that does `\input
-\jobname.aux` under `\if@filesw` (jpsj3.cls:90-96, bio.cls, lamuphys.sty:1240-1247, caosp.sty:916) then met
+dump, at the dump's build, which keeps no open `output_file:*` stream. A class or package `\enddocument` that does
+`\input \jobname.aux` under `\if@filesw` (jpsj3.cls:90-96, bio.cls, lamuphys.sty:1240-1247, caosp.sty:916) then met
 `Error:missing_file:<jobname>.aux`. Ours opens it in `\begin{document}`'s after-digest (latex_constructs/sect02.rs) in
 latex.ltx's place, so the `\input` reads the in-memory `.aux` (its `\relax` and whatever the document wrote). `\nofiles`
 stays Perl's no-op (latex_constructs.pool.ltxml:3773, sect11.rs), so `\if@filesw` stays true. Witnesses 2605.24927,

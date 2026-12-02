@@ -1,0 +1,17 @@
+% mechanism: `\write` takes only a file name for an open stream; a `false` at the stream (a stale dump's
+%   `output_file:15 B 0`, which the dump apply no longer skips) is a closed stream, as Perl's truth test
+%   (TeX_FileIO.pool.ltxml:142) reads it
+% witness: synthetic (row WRITECLOSED; the binding lxstalewrite.sty.rhai stands in for the stale dump; for pdflatex an
+%          empty lxstalewrite.sty)
+% oracle:  pdflatex (TL 2025, -no-shell-escape) 0 errors: STALE in the log (stream 15 is not open, tex.web §1370)
+% engines: WRCLINCBASE (604620c97dc) = 0 errors, STALE written to a virtual file named `false`, not to the log
+% expect:  0 errors, 0 warnings; STALE in the log
+% status:  RED (WRCLINCBASE) -> GREEN (WRCLINC; guard
+%          perfect_kernel_batchwrclinc::write_to_a_stale_false_stream_goes_to_the_log)
+% preload: none
+\documentclass{article}
+\usepackage{lxstalewrite}
+\begin{document}
+\immediate\write15{STALE}
+Body.
+\end{document}
