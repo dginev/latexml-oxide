@@ -80,6 +80,7 @@ jobs:
               run: |
                 cat > target/doc/index.html <<'HTML'
                 <!doctype html>
+                <title>latexml-oxide docs</title>
                 <meta http-equiv="refresh" content="0; url=latexml/">
                 <a href="latexml/">latexml</a>
                 HTML
