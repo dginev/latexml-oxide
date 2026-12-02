@@ -1,0 +1,29 @@
+% witness: synthetic (the ODR6 review, row WRITECLOSED): a `\write` to a stream after `\closeout`, to one never opened,
+%          to a negative stream and to 16/15, then a stream reopened after its `\closeout`
+% oracle:  pdflatex 0 errors: the log has AFTERCLOSE, NEVEROPENED, NEGATIVE, SIXTEEN, TOFIFTEEN (tex.web §1370
+%          `write_out`: a stream not open goes to the terminal and the log, a negative one to the log only); the page
+%          reads "INFILE REOPENED Body."
+% engines: rust WRCLINCBASE (604620c97dc) = 0 errors, AFTERCLOSE missing from the log (`\closeout` stored `false`, and
+%          `\write` wrote the text to a virtual file named `false`); Perl 0.8.8 = pdflatex's log
+% expect:  0 errors, 0 warnings; the log has all five lines, no virtual file `false`; INFILE, REOPENED, Body.
+% status:  RED (WRCLINCBASE) -> GREEN (WRCLINC)
+% preload: none
+\documentclass{article}
+\newwrite\x
+\newwrite\y
+\begin{document}
+\immediate\openout\x=wcloseaux.txt
+\immediate\write\x{INFILE}
+\immediate\closeout\x
+\immediate\write\x{AFTERCLOSE}
+\immediate\write\y{NEVEROPENED}
+\immediate\write-1{NEGATIVE}
+\immediate\write16{SIXTEEN}
+\immediate\write15{TOFIFTEEN}
+\immediate\openout\x=wcloseaux2.txt
+\immediate\write\x{REOPENED}
+\immediate\closeout\x
+\input{wcloseaux.txt}
+\input{wcloseaux2.txt}
+Body.
+\end{document}

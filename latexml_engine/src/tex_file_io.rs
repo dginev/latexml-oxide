@@ -183,8 +183,9 @@ LoadDefinitions!({
     vfs_store(&filename, "");
   });
 
+  // Perl TeX_FileIO.pool.ltxml:136 assigns undef: the stream is closed, and `\write` to it goes to the log.
   DefPrimitive!("\\closeout Number", sub[(port)] {
-    AssignValue!(&s!("output_file:{}",port), false, Some(Scope::Global));
+    AssignValue!(&s!("output_file:{}",port), Stored::None, Some(Scope::Global));
   });
   // Perl: DefPrimitive('\write Number XGeneralText', sub { … UnTeX($tokens,1) … })
   // XGeneralText is the TeX <general text> — balanced group read with PARTIAL
@@ -196,10 +197,13 @@ LoadDefinitions!({
   // (harvmac `\listrefs`) triggered this.
   DefPrimitive!("\\write Number XGeneralText", sub[(port_n, tokens)] {
     let port = port_n.value_of();
-    let target = with_value(&s!("output_file:{}", port), |val_opt|
-    if let Some(filename) = val_opt {
-       filename.to_string()
-    } else { String::new() });
+    // Only an open stream names a file (Perl :142 tests the value's truth): a closed or never-opened one goes to the
+    // terminal and the log, a negative one to the log only (tex.web §1370 `write_out`). A dump from before `\closeout`
+    // cleared the stream holds `false` at port 15 (latex.ltx `\immediate\closeout15`), which is no file either.
+    let target = with_value(&s!("output_file:{}", port), |val_opt| match val_opt {
+      Some(filename @ Stored::String(_)) => filename.to_string(),
+      _ => String::new(),
+    });
     if !target.is_empty() {
       let text = tokens.untex();
       vfs_append_line(&target, &text);
@@ -455,6 +459,7 @@ fn close_input_stream(port: &str) {
   let file_key = s!("input_file:{}", port);
   if let Some(mouth) = input_stream_to_change(&file_key) {
     mouth.borrow_mut().finish();
-    AssignValue!(&file_key, false, Some(Scope::Global));
+    // Perl TeX_FileIO.pool.ltxml:72 assigns undef, as `\closeout` does.
+    AssignValue!(&file_key, Stored::None, Some(Scope::Global));
   }
 }
