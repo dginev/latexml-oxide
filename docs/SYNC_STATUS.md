@@ -97,7 +97,11 @@ Rules that keep this file honest and mergeable:
 - **The BM Q&A rows** (QA01-QA93, `~/data/pk_agents/main/bruce_qa/ACTIONS.md`, which keeps each row's text and evidence; status and rank live here) are all catalogued: the open ones are the QA lines below (QA60 site 8 as SR4/SR5, QA27 within CSS, QA75's rest as QA75 and QA75M); their pre-merge work done (QA41 → RV1 and PSF1, QA46/QA47 → QA47A, QA60 site 2 → TP3, QA75's short look, the eight upstream patches QA08, QA35, QA36, QA39, QA50, QA56, QA62 and the Perl sides of QA30 and QA45 — submitted as QA80; QA92 awaits QA02's rest); not listed — 28 done (QA01, QA02, QA03, QA07, QA09, QA10, QA12, QA13, QA18, QA25, QA30, QA31, QA33, QA34, QA40, QA42, QA45, QA54, QA55, QA59, QA67, QA70, QA71, QA82, QA83, QA87, QA89, QA93) and 10 that need no work (QA04, QA16, QA21, QA38, QA49, QA65, QA68, QA72, QA74, QA78: confirmed or noted).
 - **Detail per row:** the batch reports in `~/data/pk_agents/main/agent_reports/`, the BM Q&A rows in the Q&A tracker, each deferred finding's `_red.tex` (`moves:` names its row), the moved SYNC rows' detail in [`perfect_kernel/OPEN_ROWS.md`](perfect_kernel/OPEN_ROWS.md) "Post-merge rows moved from SYNC_STATUS (SYNC3)" under the same id. DG's pragmatic bar (2026-11-12) still sorts new findings: regressions and high-frequency / high-impact gaps first, new edge cases into this list.
 
-  **The worklist — v0.8.1** (225 items, weight 525, on 2026-12-01 — CONVTIMEOUT2006 done (#1117: a package LaTeXML
+  **The worklist — v0.8.1** (225 items, weight 525, on 2026-12-02 — ODR6 done (#1121: the dump apply skips five
+  kinds of value record, each for a measured reason, OD #449; residuals WRITECLOSED, a silent loss, and INCSTYSAVE,
+  dump infrastructure, here; DUMPCODEGENSKIP and OD23LOADHYPH to v0.8.2) and ODR7 done (#1120: each "Bindings
+  beyond Perl's tree" body in its binding module's `//!` doc; OD1080PLACE done with it; its docs residuals to
+  v0.8.2); 225 items, weight 525, on 2026-12-01 — CONVTIMEOUT2006 done (#1117: a package LaTeXML
   loads on demand inside a group keeps the meanings it re-binds there, OD #282, KPE #1367; residual
   HOISTRELIMITS to LONG_TAIL.md) and JOVCITEAHANG done (#1118: `\document` is `\@notprerr` after `\begin{document}`,
   OD #226; its sibling JOVCITEBCA3 and DOCMUTEAPPEND to LONG_TAIL.md); STANDALONEPREWRAP added (a pre-existing loop,
@@ -116,8 +120,16 @@ Rules that keep this file honest and mergeable:
   approach-breakers, user issues, and security, crash, performance and infrastructure items — a new item of those classes (approach-breakers included) joins v0.8.1, any other the v0.8.2 list; id — task; weight — easy 1, medium 3, hard 5):
 
 
-  - ODR6 — OD ruling 12 (recorded in OD #449): `dump_reader.rs`'s "add-only" docstrings (:365, :574) corrected, then a removal trial of the skip lists against CLAUDE.md rule 2; 1
-  - ODR7 — OD ruling 6: each "Bindings beyond Perl's tree" body (end of OD) into its binding module's `//!` doc comment, then trim the catalog to its table — the 19 CLSFM bodies ODDOC-E moved there from #460 (#412 … #912) included; 3
+  - WRITECLOSED — (ODR6 review, pre-existing, base the same) `\write` to a stream that `\closeout` closed loses its
+    text: `tex_file_io.rs` (~:187/199) takes any stored `output_file:<n>` value for a file, where Perl writes to a file
+    only when the value is true (`TeX_FileIO.pool.ltxml:142`); pdflatex logs the line, we drop it silently. Fixing it
+    lets the dump apply's `output_file:` skip go (OD #449); 1
+  - INCSTYSAVE — (ODR6 review and open questions 2-3) `content.rs` `input_definitions` saves and restores
+    `INCLUDE_STYLES` and `INTERPRETING_DEFINITIONS` as booleans (~:3555/3558/3669): a `"searchpaths"` setting
+    (`localrawstyles`) comes back as `true`, so after the first raw style load a system-tree `.sty` that was refused is
+    read raw; and the format dump carries `0` for both. Restore the saved value as Perl does (`Package.pm:2369/2391` for
+    `INTERPRETING_DEFINITIONS`, `:2372/2392` for `INCLUDE_STYLES`) and set `INCLUDE_STYLES` before the `--init` snapshot
+    as Perl does (`Core.pm` L55-57); once every dump in use is rebuilt, the two dump-apply skips can go; 3
   - DIGFATAL-CLOSE — (DIGFATAL residual) a digestion Fatal now closes each pending level as its construct would (OD #251;
     DIGFATALCLOSE on int): footnotes (with a `\par`, display or list inside), authors, lists, item and description labels,
     math, abstracts, tabular cells and the caption (DIGCAP: the printed caption, number included, made from the kernel's copy
@@ -1268,9 +1280,19 @@ Rules that keep this file honest and mergeable:
 
 ## v0.8.2 worklist — ranked, untouched until v0.8.1 ships (DG 2026-11-28)
 
-The row R items outside v0.8.1's ≈ 500-point budget, in row R's order (D-30): every item that is not a regression, a silent loss, a user-reported issue, an ar5iv open issue or a security, crash, performance or infrastructure item, after row R's first 37 such items (through QA47R). Counted like row R (323 items, weight 728, 0 without a weight, on 2026-12-01 after the DOCS1201F review's ADJBOXWIDTH (Perl-origin, reach to measure); 322 items, weight 725, 0 without a weight, on 2026-12-01 after INPUTHLINE was done (#1108: a file
-that ends a table row leaves the next rule at the row's start, D-48, OD #1196; its residuals to LONG_TAIL.md); 323
-items, weight 726, 0 without a weight, on 2026-12-01 after INPUTHLINE was re-weighted 3 → 1 (a one-seam cure, Gemini INPUTHLINE.1); 323 items, weight 728, 0 without a weight, after the run-423 mechanism study's INPUTHLINE and SUPPCLASSTREE; 321, weight 722, after D4 2a's RESIZEBOXLINE and CAPTIONOFGRID; 319, weight 718, after CHARNONBMP's CHARSILENT and CHARMATHROLE; 317, weight 712, after D4 UNITS's MISSINGGRAPHIC, EPSGZ and POSTPICK; 314, weight 703, before); it becomes row R when v0.8.1 ships. A new finding of those classes, or an approach-breaker, joins v0.8.1; any other lands here.
+The row R items outside v0.8.1's ≈ 500-point budget, in row R's order (D-30): every item that is not a regression, a
+silent loss, a user-reported issue, an ar5iv open issue or a security, crash, performance or infrastructure item, after
+row R's first 37 such items (through QA47R). Counted like row R (328 items, weight 733, 0 without a weight, on
+2026-12-02 after ODR6's and ODR7's docs and tooling residuals (ODCATCLASS, ODHEADINGS, ODSPLITCITES, SIUNITSDOC,
+DUMPCODEGENSKIP, OD23LOADHYPH; ODR7's od_anchors nits folded into ODFRAG-NITS) and OD1080PLACE done with ODR7 (#1120);
+323 items, weight 728, 0 without a weight, on 2026-12-01 after the DOCS1201F review's ADJBOXWIDTH (Perl-origin, reach to
+measure); 322 items, weight 725, 0 without a weight, on 2026-12-01 after INPUTHLINE was done (#1108: a file that ends a
+table row leaves the next rule at the row's start, D-48, OD #1196; its residuals to LONG_TAIL.md); 323 items, weight
+726, 0 without a weight, on 2026-12-01 after INPUTHLINE was re-weighted 3 → 1 (a one-seam cure, Gemini INPUTHLINE.1);
+323 items, weight 728, 0 without a weight, after the run-423 mechanism study's INPUTHLINE and SUPPCLASSTREE; 321, weight
+722, after D4 2a's RESIZEBOXLINE and CAPTIONOFGRID; 319, weight 718, after CHARNONBMP's CHARSILENT and CHARMATHROLE;
+317, weight 712, after D4 UNITS's MISSINGGRAPHIC, EPSGZ and POSTPICK; 314, weight 703, before); it becomes row R when
+v0.8.1 ships. A new finding of those classes, or an approach-breaker, joins v0.8.1; any other lands here.
 
   - QA61 — Unknown classes' title-page stores as frontmatter items — DG 2026-11-15: **D1, a labelled pubnote** (`<ltx:pubnote name="Course: ">MATH 410</ltx:pubnote>`, the centred body line removed; title/author stores under other names kept out of pubnotes — SelfArx `\PaperTitle`, smj, Epigenetics, ametsocV6.1 `\authors`; glued labels, fundam's DOI before `\publyear`, 2006.07415; HTML visibility through PNOTEA's titleless head block, #881); the batch in flight (study `agent_reports/report_QA61D.md`, 58 of 2,929 raw-class papers, ≈5.4k arXiv); 3
   - QA76 — the upstream-issues survey's post-merge rows (done 2026-11-14: `agent_reports/report_QA76.tsv`, repros `scratch_QA76/min/`; 314 open, 60 run: 45 fixed in oxide (7 only under raw loading), 12 same as Perl, 1 oxide-worse; #2263 llncs keywords and #711 apacite `\fullcite` are QA76A, PR #871 merged): upstream #2714 `\ExplSyntaxOn` across `\begin{document}` — sect02.rs:356-368 forces `\ExplSyntaxOff` at `\begin{document}` where latex.ltx:18364-18378 restores per file (E=7 vs Perl/pdflatex 0; 0 of 442 census users; RED `m2714a.tex`); #2797 `\cellcolor` in a nested tabular colours the outer cell (≤64k); #2417 listings `morestring=[b]` `\lstinline!B!` prints "BB" (invented, ≤12k); #2674 thmtools `sharenumber=`+`numberlike=` (≈230); #2084 combelow raw (≈1k); #2371 siunitx `\micro` invisible times (cosmetic); #2096 amsart `\thanks` → acknowledgements (markup); #1763 block content in `\marginpar`; 3
@@ -2183,15 +2205,38 @@ items, weight 726, 0 without a weight, on 2026-12-01 after INPUTHLINE was re-wei
     digit); census first; 1
   - KPE119HEAD — KNOWN_PERL_ERRORS #119: a wrapped line starting `# BUT collapse whitespace!` renders as a top-level
     heading mid-entry; re-wrap or indent it; 1
-  - OD1080PLACE — OD #1080 (raw `.sty`/`.cls` reading by default) is a front-end divergence filed in the "Bindings beyond
-    Perl's tree" catalog; give it a full `### 1080.` entry in place of the stub ODTOOLS added; 1
   - GUARDROWS-TYPO — (GUARDROWS review) guard-row typos still read as prose and drop their check silently: a misspelt
     `row` (`% rw:`, `% raw:`, `% r0w:`), two typos at once (`% row; hass`), a Unicode dash (`% row—has`), ``% row.`x` ``;
     catch them only where prose stays prose (re-scan the repros); 1
   - ODFRAG-NITS — (ODFRAG review NITs 4-6) `registries::preview` drops `prepare_fold`'s problems; `entry_problems` misses
     setext headings (text over `---`) and 1-3-space-indented ones; `link_targets` toggles fences on ``` only, not `~~~`;
-    `#### N.` catalog numbers are unseen by the clash guard and the allocation; `od_anchors` leaves 18 anchors unresolved on
-    main; docs/README's OD row says the file "ends with the catalog", no longer true; 1
+    docs/README's OD row says the file "ends with the catalog", no longer true; `od_anchors.sh` (ODR7 delta review):
+    the empty-registry message cannot fire for KNOWN_PERL_ERRORS or OXIDIZED_DESIGN_DIVERGENCES (its counts include
+    the unreleased `KPE-*.md`/`OD-*.md` files and the math file's "formerly OD #N" lines), the catalog heading count is
+    a prefix grep (`## Bindings beyond Perl's trees` passes), and the doubled-heading message says "(missing, renamed
+    or demoted?)"; 1
+  - ODCATCLASS — (ODR7 review) the "Bindings beyond Perl's tree" rows whose package Perl binds: #81 amsmath, #118
+    amsrefs, #160 OmniBus, #279 algorithm2e, #410 tcolorbox (Perl reads it raw), #504 REVTeX 3, #565 SIunits, #608
+    hyperref/url (borderline #512, #493, #904, #975). The review's probes found each adds constructs Perl's binding
+    lacks; #504 comes closest to changing Perl's own output: declaring REVTeX 3's options stops `\compat@loadpackages`
+    from loading OmniBus (which Perl loads for an option with no `.sty`), so section numbers ("II.1" against "II A 1")
+    and author groups differ from Perl on such papers — decide whether #504 is a divergence entry; 1
+  - ODHEADINGS — (ODR7 review, pre-existing) OD entries render as subsections of the section before them:
+    `### 90.`–`### 1102.` under "Known Upstream Perl Issues (brief)", `### 1103.` onward after the catalog; the release
+    fold appends at the end, so the last section absorbs new entries; and OD line 12 still says the catalog table is "at
+    the end". Smallest durable fix: a "continued" heading after each index section; 1
+  - ODSPLITCITES — (ODR7 round 2) about 30 `OD #N` / `KPE #N` citations across the tree break over a line, so neither
+    `od_anchors.sh` nor `git grep` sees them; join them; 1
+  - SIUNITSDOC — (ODR7 delta review and DOCS1202 review, older doc errors) `siunits_sty.rs`'s `//!` doc (:3-7) says Perl
+    leaves `\metre`, `\meter`, `\second` and `\kilo` undefined, and its #565 text says `$221\usk\meter$` loses its unit;
+    both false: Perl renders all four (SIunits' own commands, `\addunit`, `\usk`, …, stay undefined) and gives
+    `tex="221\usk\mathrm{m}"` with only `Error:undefined:\usk`, where pdflatex prints "221 m" (the "shim's `\relax`"
+    wording at :28 is about our own siunitx binding and stays); the catalog cell for #565 carries the same claim;
+    correct both; 1
+  - DUMPCODEGENSKIP — (ODR6 open question 5) `dump_codegen.rs` keeps the old, broader skip list (codegen path only);
+    align it with `dump_reader.rs`'s five; 1
+  - OD23LOADHYPH — (ODR6 review) OD #23 still gives the old `loadhyph-*` reason for skipping `_loaded`; OD #449 records
+    the measured one (the luatex/xetex personas, the shipped-expl3 guard); align OD #23; 1
   - RENEWUNDEF — (PGF1007 residual, Perl parity) `\renewcommand\foo{x}` on an undefined (or `\relax`) `\foo` gives 0 Errors where
     pdflatex says "Command \foo undefined", and a second `\newcommand\foo` gives an Info where pdflatex errs "already defined".
     Perl the same (`\renewcommand` has no check, Engine/latex_constructs.pool.ltxml:2537-2539; `\newcommand` gives an Info,
@@ -2252,8 +2297,8 @@ Each entry's body (defect, cause, fix, guards, witnesses) is verbatim in [`archi
 - **OD #503's font half (a port bug)**
 - **OD #468's `content=` half (a port bug)**
 - **OD #136's `insert_pi` fix (a port bug)**
-- **OD #145's mix-weight fix (a port bug; the entry is in the binding catalog)**
-- **OD #493's plain `\matrix` fix (a port bug; the entry is in the binding catalog)**
+- **OD #145's mix-weight fix (a port bug; the entry's text is in `nicematrix_sty.rs`)**
+- **OD #493's plain `\matrix` fix (a port bug; the entry's text is in `l_aa_cls.rs`)**
 - **An `\xymatrix` cell opening with `\xy` lost the wrapper's conditional (82f)**
 - **A display's `$$` deferred past an author's open group (82g)**
 - **`\newcommand{\cs[n]}{…}` (82h)**
