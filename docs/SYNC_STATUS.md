@@ -2223,7 +2223,7 @@ items, weight 726, 0 without a weight, on 2026-12-01 after INPUTHLINE was re-wei
     363 papers [194-645]) have as first Error a class or package missing from TL 2025 and from the source. Decide on a
     census, then possibly a supplementary tree of arXiv-only classes and packages for the fleet; 3
   - ADJBOXWIDTH — (DOCS1201F review; Perl the same) adjustbox's `width=` loses its scale on any content, the macro and
-    the `{adjustbox}` environment alike: `\adjustbox{width=\linewidth}{…}` of a 568pt tabular writes `xscale="1"` where
+    the `{adjustbox}` environment alike: `\adjustbox{width=\linewidth}{…}` of a 580pt tabular writes `xscale="1"` where
     pdflatex shrinks it to the line (`\resizebox{\linewidth}{!}{…}` gives 0.5948, verified by the main session);
     `max width=`, `scale=` and `\resizebox` scale right. `{adjustbox}{width=\textwidth}` around a wide table is a common
     idiom: measure its reach with a census, then fix the adjustbox binding or collectbox; 3
