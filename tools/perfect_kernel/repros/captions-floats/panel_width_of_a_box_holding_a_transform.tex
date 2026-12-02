@@ -1,0 +1,28 @@
+% witness: FIGURE_MODEL.md batch 3a FRACTION-REL, §3.3 (REV_D4FRACREL round 2 S1; Gemini D4FRACREL.5): a minipage or
+%          `\parbox` whose only content is a scale, a resize or a rotation is one element with it (`insert_block`);
+%          TeX sets the box at its declared width whatever it holds, so it states that fraction and its row its
+%          fill, and only what the transform holds is withheld and counted
+% oracle:  pdflatex 0 errors, no Overfull; `\sbox` widths of 345pt lines: B1-B4 155.25pt (0.45), B5 172.5pt (0.5),
+%          B7 172.5pt (0.5, the outer of three merged boxes), B8 207pt (0.6), each graphic beside them 155.25pt
+%          (0.45, B7's 0.45, B8's 0.35)
+% engines: rust D4FRACREL 3b5119331ae = every merged box states nothing and is counted, its row no fill; main
+%          31b1d854284 and D4FRACREL 93999eb0373 = B1 the box 0.45, fill 0.9; Perl 0.8.8 = no grid markup
+% expect:  0 errors, 0 warnings; every float `panelline` 1; B1-B4 the graphic 0.45, the merged box 0.45, fill 0.9; B5
+%          the box 0.5; B6 (a merged box inside a rotation) nothing; B7 0.45 and the box 0.5, fill 0.95; B8 0.35 and the
+%          box 0.6, fill 0.95, its resized inner minipage nothing; each graphic inside a transform nothing, counted:
+%          Info 10 sized things
+% status:  RED (D4FRACREL 3b5119331ae) -> GREEN (D4FRACREL round 3)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{graphicx}
+\begin{document}
+Lorem ipsum.
+\begin{figure}\centering\includegraphics[width=0.45\linewidth]{example-image}\hfill\begin{minipage}{0.45\linewidth}\rotatebox{90}{\includegraphics[width=0.5\linewidth]{example-image}}\end{minipage}\caption{B1 a minipage of a rotation.}\end{figure}
+\begin{figure}\centering\includegraphics[width=0.45\linewidth]{example-image}\hfill\parbox{0.45\linewidth}{\rotatebox{90}{\includegraphics[width=0.5\linewidth]{example-image}}}\caption{B2 a parbox of a rotation.}\end{figure}
+\begin{figure}\centering\includegraphics[width=0.45\linewidth]{example-image}\hfill\begin{minipage}{0.45\linewidth}\scalebox{0.5}{\includegraphics[width=0.8\linewidth]{example-image}}\end{minipage}\caption{B3 a minipage of a scale.}\end{figure}
+\begin{figure}\centering\includegraphics[width=0.45\linewidth]{example-image}\hfill\begin{minipage}{0.45\linewidth}\resizebox{0.9\linewidth}{!}{\includegraphics[width=0.8\linewidth]{example-image}}\end{minipage}\caption{B4 a minipage of a resize.}\end{figure}
+\begin{figure}\centering\begin{minipage}{0.5\linewidth}\scalebox{0.5}{\includegraphics[width=0.8\linewidth]{example-image}}\end{minipage}\caption{B5 alone.}\end{figure}
+\begin{figure}\centering\rotatebox{90}{\begin{minipage}{0.5\linewidth}\rotatebox{90}{\includegraphics[width=0.5\linewidth]{example-image}}\end{minipage}}\caption{B6 inside a rotation.}\end{figure}
+\begin{figure}\centering\includegraphics[width=0.45\linewidth]{example-image}\hfill\begin{minipage}{0.5\linewidth}\begin{minipage}{0.8\linewidth}\scalebox{0.5}{\includegraphics[width=\linewidth]{example-image}}\end{minipage}\end{minipage}\caption{B7 three merged boxes.}\end{figure}
+\begin{figure}\centering\includegraphics[width=0.35\linewidth]{example-image}\hfill\begin{minipage}{0.6\linewidth}\resizebox{0.5\linewidth}{!}{\begin{minipage}{\linewidth}\includegraphics[width=\linewidth]{example-image}\end{minipage}}\end{minipage}\caption{B8 a resized minipage in a minipage.}\end{figure}
+\end{document}

@@ -95,15 +95,13 @@ fn an_absolute_width_or_a_two_column_star_float_states_no_line_on_any_page() {
       "class=ltx_panels_gallery",
       "id=S0.F1",
       "inlist=lof",
-      "panelcols=2",
-      "panelfill=0.872"
+      "panelcols=2"
     ],
     vec![
       "class=ltx_panels_gallery",
       "id=S0.F2",
       "inlist=lof",
-      "panelcols=2",
-      "panelfill=0.426"
+      "panelcols=2"
     ],
   ]);
   assert_eq!(inexact_lines(&log), vec![inexact_line(2)]);
@@ -235,8 +233,7 @@ fn a_text_width_share_in_two_columns_is_no_relative_chain() {
       "class=ltx_panels_gallery",
       "id=S0.F1",
       "inlist=lof",
-      "panelcols=1",
-      "panelfill=0.9"
+      "panelcols=1"
     ],
     vec![
       "class=ltx_panels_gallery",
@@ -300,16 +297,17 @@ fn a_wrap_float_of_an_absolute_width_on_an_undeclared_page_states_no_line() {
     vec!["panelline=0.4"],
     vec![],
     vec![],
-    vec!["panelfill=0.9"],
-    vec!["panelfill=0.9"],
+    vec![],
+    vec![],
   ]);
   assert_eq!(inexact_lines(&log), vec![inexact_line(2)], "{log}");
 }
 
-/// A `tabular` beside a graphic is a size of no line, so its float states none and is counted; an exact float states
-/// its line though a panel beside its graphic (words) states no width, and is not counted; a data table's icons in its
-/// cells make it no sized float (FIGURE_MODEL.md rules 1, 11, 14; review rev D4LINE r1 S1). Red (main 22fa3276e98: F2
-/// no `panelline`; D4LINE b68a09c9364: F1 `panelline` 1 and `panelcolumn` 34.5 from the declared page).
+/// A data `tabular` beside a graphic sizes nothing, so its float states its line (batch 3a: Gemini PR5AUDIT.1; it was
+/// counted); an exact float states its line though a panel beside its graphic (words) states no width, and is not
+/// counted; a data table's icons in its cells make it no sized float (FIGURE_MODEL.md rules 1, 11, 14; review rev
+/// D4LINE r1 S1). Red (main 22fa3276e98: F2 no `panelline`; D4LINE b68a09c9364: F1 `panelline` 1 and `panelcolumn`
+/// 34.5 from the declared page; main 31b1d854284: F1 none, counted).
 #[test]
 fn an_exact_float_is_never_counted_and_a_tables_icons_size_nothing() {
   if skip_without_mwe(&["example-image.pdf"]) {
@@ -322,6 +320,7 @@ fn an_exact_float_is_never_counted_and_a_tables_icons_size_nothing() {
       "id=S0.F1",
       "inlist=lof",
       "panelcols=2",
+      "panelline=1"
     ],
     vec![
       "class=ltx_panels_gallery",
@@ -335,7 +334,7 @@ fn an_exact_float_is_never_counted_and_a_tables_icons_size_nothing() {
     "id=S0.T1",
     "inlist=lot"
   ]]);
-  assert_eq!(inexact_lines(&log), vec![inexact_line(1)], "{log}");
+  assert!(inexact_lines(&log).is_empty(), "{log}");
 }
 
 /// A list in a float moves its line by absolute margins (latex.ltx:15863-15867; `\lx@list@margins` →
@@ -355,8 +354,7 @@ fn a_line_a_list_moves_is_no_relative_chain() {
       "class=ltx_panels_gallery",
       "id=S0.F2",
       "inlist=lof",
-      "panelcols=2",
-      "panelfill=0.772"
+      "panelcols=2"
     ],
     vec!["id=S0.F3", "inlist=lof"],
     vec!["id=S0.F4", "inlist=lof"],

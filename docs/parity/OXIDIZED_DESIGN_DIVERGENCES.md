@@ -16857,15 +16857,22 @@ a matrix whose rows and columns mean something. Ours (79c), once `arrange_panels
 
 - **On a float of two or more panels**: `panelcols` (the most columns a row takes; `panelrows`, the rows that hold a
   panel, retired by #1190) and the class `ltx_panels_matrix` or `ltx_panels_gallery`. A float of one panel states none
-  of it (its line: #1190).
-- **On each panel**: `panelwidth`, the width the row rule set it at as a fraction of its row's line (3 decimals), only
-  where that width is the real geometry's — the float's line is the class's real one with every stated width evaluated
+  of it (its line, and its sized thing's `panelwidth`: #1190).
+- **On each panel**: `panelwidth`, the width the row rule set it at as a fraction of its row's line (3 decimals), kept
+  in a float whose line is exact, beside every other sized thing's, and in a float the model calls not sized — of text,
+  tabulars or rules alone, or whose only graphics sit beside words (inline, rule 11) — (batch 3a: #1190; in any other
+  sized float none, counted), and
+  computed where that width is the real geometry's — the float's line is the class's real one with every stated width evaluated
   there (`install_panel_line`, `note_stated_widths`, OD #885), or the registers are the real geometry already
   (`PANEL_REGISTERS_REAL`: a sub-float's own `\hsize`, a wrapfigure's) — and the source states it (`panel_width_is_stated`,
   `states_its_width`: a graphic's, a rule's, a picture's, a box's of a declared width, or theirs side by side in a
   sub-float or a merged block; not our measure of a paragraph of text, a tabular, a list: 1807.05122 S2.F2's text panel
   measured 9.7 lines wide; not a sub-float set at the float's whole `\hsize` with no body width, subfig's `\subfloat`).
   A float arranged at the fallback line (a width it could not evaluate, OD #885) states no `panelwidth`: never a guess.
+  epsfig's `\psfig` declares its `width`/`height`/`totalheight` keys since #1190, so a row of `\psfig` panels on a
+  declared page is set at the real column as `\includegraphics`'s is (`[twocolumn]{article}`: `0.45\columnwidth` and
+  4cm, 217.1pt of 229.5pt, one row where the registers' 345pt made it two; repro
+  `captions-floats/panel_width_on_a_declared_page` F5).
   A graphic panel whose `\includegraphics` states only a `width=` takes that width, not its box's, where the two are
   within 1% and a point (`graphic_rounding`: a raster's box is 72/72.27 of it rounded up to a pixel, KNOWN_PERL_ERRORS
   #1142; 2208.08007 S0.F1.g1's `width=\linewidth` stated 0.997; review rev79c finding 4).

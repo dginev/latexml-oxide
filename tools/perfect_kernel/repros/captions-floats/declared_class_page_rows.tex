@@ -1,0 +1,37 @@
+% witness: review rev79c2 finding 1 (acmart[sigconf] `figure*` panelline 1 for the PDF's 2.100: 30 papers / 90 floats of
+%          popint70a; article[twocolumn] 2 for 2.044: 21 papers / 84 floats; elsarticle[5p] 1 for 2.071); 2109.08525
+%          (iopart 446.4pt at 12pt); REV_D4FRACREL S2 (each class's page observed through its rows once 3a's absolute
+%          widths state no fraction); the guard swaps the class line and the four widths for each class and option set
+% oracle:  pdflatex 0 errors (article[twocolumn]: column 229.5pt, text 469pt; F1 and F3 break into two lines, F2 and F4
+%          are one line); the per-class column and text widths as in declared_class_pages.tex
+% engines: rust main 31b1d854284 = the same rows (the page drives them since 79f); int75a = every class the registers'
+%          345pt line, so F1 one row; Perl 0.8.8 = no grid markup
+% expect:  0 errors, 0 warnings; F1 two rows (`panelcols` 1, a break), F2 one row (`panelcols` 2), F3 two rows, F4
+%          one row: two panels of half the column plus 3pt break, minus 3pt do not; `figure*` the same against the text
+% status:  GREEN (D4FRACREL round 2: the guard each_class_declares_its_page reads the page through these rows)
+% preload: ar5iv.sty
+\RequirePackage{graphicx}
+\documentclass[twocolumn]{article}
+\begin{document}
+Text.
+\begin{figure}
+\centering
+\includegraphics[width=117.750pt]{example-image}\hfill\includegraphics[width=117.750pt]{example-image}
+\caption{Wider than half the column.}
+\end{figure}
+\begin{figure}
+\centering
+\includegraphics[width=111.750pt]{example-image}\hfill\includegraphics[width=111.750pt]{example-image}
+\caption{Narrower than half the column.}
+\end{figure}
+\begin{figure*}
+\centering
+\includegraphics[width=237.500pt]{example-image}\hfill\includegraphics[width=237.500pt]{example-image}
+\caption{Wider than half the text.}
+\end{figure*}
+\begin{figure*}
+\centering
+\includegraphics[width=231.500pt]{example-image}\hfill\includegraphics[width=231.500pt]{example-image}
+\caption{Narrower than half the text.}
+\end{figure*}
+\end{document}

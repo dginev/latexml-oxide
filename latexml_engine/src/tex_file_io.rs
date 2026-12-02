@@ -361,6 +361,10 @@ LoadDefinitions!({
       let options = options_vec.join(",");
       Ok(stored_map!("path" => path_trimmed, "candidates" => candidates, "options" => options))
     },
+    // (its `hsize`/`vsize` are numbers of big points: no float's relative chain reads them, FIGURE_MODEL.md rule 14)
+    after_digest => sub[whatsit] {
+      note_panel_size_unstated(whatsit);
+    },
     mode => "text"
   );
   Let!("\\ltx@special@graphics", "\\lx@special@graphics");

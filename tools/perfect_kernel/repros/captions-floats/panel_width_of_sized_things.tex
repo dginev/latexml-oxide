@@ -1,0 +1,53 @@
+% witness: FIGURE_MODEL.md batch 3a FRACTION-REL, rules 2, 9, 11, 14 (brief BRIEF_D4FRACREL_2026-12-01; Gemini PR5AUDIT.1
+%          for F5 and T1): in a float whose line is exact every sized thing states its fraction of its line box
+% oracle:  pdflatex 1 error (F7's missing image, on purpose); `\typeout`: F1 `\linewidth` 345pt, F2a 165.59853pt (a
+%          0.48 sub-figure, so its 0.9\linewidth graphic is 0.432 of the float), W1 172.5pt, T1 137.9979pt
+% engines: rust main 31b1d854284 = panelwidth on the panels of floats of two or more only (F2 sub-figures 0.48, F3, F4
+%          0.4/0.55, F5 0.45/0.45 and no line, F8 0.45/0.45), none on a float of one thing; Perl 0.8.8 = no grid markup
+% expect:  0 errors, 0 warnings; F1 graphic 0.8; F2 sub-figures 0.48, their graphics 0.432; F3 sub-figure owning a row
+%          line 0.48 fill 0.9, its graphics 0.45, the other 0.48 and its graphic 0.48; F4 box 0.4 and graphic 0.4, words
+%          box 0.55; F5 `panelline` 1, box 0.45, graphic 0.45, tabular box 0.45; F6 graphic 0.6, the caption's icon none;
+%          F7 missing image 0.5; F8 words alone: no fraction; W1 `panelline` 0.5, graphic 0.8; T1 `panelline` 0.4;
+%          no Info line
+% status:  GREEN (D4FRACREL)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{graphicx}\usepackage{subcaption}\usepackage{wrapfig}
+\newlength\gw
+\begin{document}
+Lorem ipsum.
+\begin{figure}\centering\includegraphics[width=0.8\linewidth]{example-image}\caption{One graphic.}\typeout{F1 LW=\the\linewidth}\end{figure}
+\begin{figure}\centering
+\begin{subfigure}{0.48\linewidth}\includegraphics[width=0.9\linewidth]{example-image}\caption{A}\typeout{F2a LW=\the\linewidth}\end{subfigure}\hfill
+\begin{subfigure}{0.48\linewidth}\includegraphics[width=0.9\linewidth]{example-image}\caption{B}\end{subfigure}
+\caption{Two sub-figures, no row of their own.}\end{figure}
+\begin{figure}\centering
+\begin{subfigure}{0.48\linewidth}\includegraphics[width=0.45\linewidth]{example-image}\hfill\includegraphics[width=0.45\linewidth]{example-image}\caption{A row}\end{subfigure}\hfill
+\begin{subfigure}{0.48\linewidth}\includegraphics[width=\linewidth]{example-image}\caption{One}\end{subfigure}
+\caption{A sub-figure owning a row.}\end{figure}
+\begin{figure}\centering
+\begin{minipage}{0.4\linewidth}\includegraphics[width=\linewidth]{example-image}\end{minipage}\hfill
+\begin{minipage}{0.55\linewidth}Some words beside the graphic, words and more words.\end{minipage}
+\caption{A box of words beside a graphic.}\end{figure}
+\begin{figure}\centering
+\begin{minipage}{0.45\linewidth}\includegraphics[width=\linewidth]{example-image}\end{minipage}\hfill
+\begin{minipage}{0.45\linewidth}\begin{tabular}{cc}a&b\\c&d\end{tabular}\end{minipage}
+\caption{A graphic beside a tabular.}\end{figure}
+\begin{figure}\centering\includegraphics[width=0.6\linewidth]{example-image}
+\caption{An icon \includegraphics[height=1em]{example-image} in a caption.}\end{figure}
+\begin{figure}\centering\includegraphics[width=0.5\linewidth]{no-such-image}\caption{A missing image.}\end{figure}
+\begin{figure}\centering
+\begin{minipage}{0.45\linewidth}Words in a box.\end{minipage}\hfill\begin{minipage}{0.45\linewidth}More words.\end{minipage}
+\caption{Words alone.}\end{figure}
+\begin{wrapfigure}{r}{0.5\linewidth}\centering\includegraphics[width=0.8\linewidth]{example-image}\caption{Wrapped.}\typeout{W1 LW=\the\linewidth}\end{wrapfigure}
+Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. 
+
+Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. 
+
+Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. 
+
+\begin{wraptable}{r}{0.4\textwidth}\centering\begin{tabular}{cc}a&b\\c&d\end{tabular}\caption{A wrapped table.}\typeout{T1 LW=\the\linewidth}\end{wraptable}
+Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. 
+
+Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. 
+\end{document}

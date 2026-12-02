@@ -1,0 +1,36 @@
+% witness: FIGURE_MODEL.md batch 3a FRACTION-REL, rule 11 (REV_D4FRACREL S3; Gemini D4FRACREL.3 Q3 for S10-S12,
+%          D4FRACREL.4 for S13-S14): a
+%          graphic whose paragraph holds words or math, inside an element or not, is set inline by TeX and is no sized
+%          thing, so it neither states a fraction nor makes its float sized; a box, an empty box or a phantom beside it
+%          is not words
+% oracle:  pdflatex 0 errors; S1, S2, S5, S7, S8, S10, S13 set the graphic on the line of the words beside it
+% engines: rust D4FRACREL 93999eb0373 = S1, S2, S8 `panelwidth` 0.4 and S5 0.5 (only a bare text node counted as
+%          words), every float `panelline` 1 (an inline graphic made its float sized); main 31b1d854284 = no `panelwidth`, S6
+%          and S9 0.4 as row panels, every float `panelline` 1; Perl 0.8.8 = no grid markup
+% expect:  0 errors, 0 warnings; S1, S2, S5, S7, S8, S10 the graphic nothing and its float no line (no sized thing
+%          in it), not counted (3c gives it its em width); every other float `panelline` 1; S3 (no-break
+%          spaces only) 0.4; S4 (a frame alone) 0.5; S6 the graphic 0.4 beside its words box 0.55; S7 the words box 0.5;
+%          S9 0.4 and 0.4; S11 (an empty `\mbox{}`) and S12 (a `\phantom`) 0.4; S13 (words beside an `\emph` of it,
+%          an `ltx:emph` wrapper) nothing, no line; S14 (an `\emph` of it alone) 0.4; no Info line
+% status:  RED (D4FRACREL 93999eb0373) -> GREEN (D4FRACREL round 2); S13 RED (D4FRACREL 3b5119331ae: 0.4, line 1)
+%          -> GREEN (round 3)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{graphicx}
+\begin{document}
+Lorem ipsum.
+\begin{figure}\centering\textbf{(a)} \includegraphics[width=0.4\linewidth]{example-image}\caption{S1 bold label.}\end{figure}
+\begin{figure}\centering$\alpha$ \includegraphics[width=0.4\linewidth]{example-image}\caption{S2 math label.}\end{figure}
+\begin{figure}\centering~\includegraphics[width=0.4\linewidth]{example-image}~\caption{S3 nbsp only.}\end{figure}
+\begin{figure}\centering\fbox{\includegraphics[width=0.5\linewidth]{example-image}}\caption{S4 fbox alone.}\end{figure}
+\begin{figure}\centering (a) \fbox{\includegraphics[width=0.5\linewidth]{example-image}}\caption{S5 words beside an fbox.}\end{figure}
+\begin{figure}\centering\includegraphics[width=0.4\linewidth]{example-image}\hfill\begin{minipage}{0.55\linewidth}Some words in a box.\end{minipage}\caption{S6 graphic beside a words box.}\end{figure}
+\begin{figure}\centering\begin{minipage}{0.5\linewidth}Words \includegraphics[width=0.8\linewidth]{example-image}\end{minipage}\caption{S7 words in a minipage.}\end{figure}
+\begin{figure}\centering\textit{\textbf{(b)}} \includegraphics[width=0.4\linewidth]{example-image}\caption{S8 nested label.}\end{figure}
+\begin{figure}\centering\includegraphics[width=0.4\linewidth]{example-image}\hfill\includegraphics[width=0.4\linewidth]{example-image}\caption{S9 two panels.}\end{figure}
+\begin{figure}\centering See \includegraphics[width=0.4\linewidth]{example-image} here.\caption{S10 words around it.}\end{figure}
+\begin{figure}\centering\mbox{}\includegraphics[width=0.4\linewidth]{example-image}\mbox{ }\caption{S11 empty boxes.}\end{figure}
+\begin{figure}\centering\phantom{x}\includegraphics[width=0.4\linewidth]{example-image}\caption{S12 phantom.}\end{figure}
+\begin{figure}\centering See \emph{\includegraphics[width=0.4\linewidth]{example-image}}\caption{S13 words beside an emph.}\end{figure}
+\begin{figure}\centering\emph{\includegraphics[width=0.4\linewidth]{example-image}}\caption{S14 an emph alone.}\end{figure}
+\end{document}

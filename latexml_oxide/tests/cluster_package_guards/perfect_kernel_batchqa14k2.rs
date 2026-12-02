@@ -163,7 +163,7 @@ fn list_registers_set_the_line_width() {
         (
           "graphics",
           "g2",
-          "<graphics class=\"ltx_figure_panel\" graphic=\"h.png\" options=\"width=373.45274pt,keepaspectratio=true\" panelwidth=\"1\" xml:id=\"g2\"/>",
+          "<graphics class=\"ltx_figure_panel\" graphic=\"h.png\" options=\"width=373.45274pt,keepaspectratio=true\" xml:id=\"g2\"/>",
         ),
       ],
     ),
@@ -269,23 +269,23 @@ fn list_registers_set_the_line_width() {
       &[(
         "figure",
         "S0.F1",
-        "<figure class=\"ltx_panels_gallery\" inlist=\"lof\" panelcols=\"3\" panelfill=\"0.9\" placement=\"h\" xml:id=\"S0.F1\">\
+        "<figure class=\"ltx_panels_gallery\" inlist=\"lof\" panelcols=\"3\" placement=\"h\" xml:id=\"S0.F1\">\
            <tags><tag>Figure 1</tag><tag role=\"refnum\">1</tag><tag role=\"typerefnum\">Figure 1</tag></tags>\
-           <figure align=\"center\" class=\"ltx_figure_panel\" inlist=\"lof\" panelwidth=\"0.3\" xml:id=\"S0.F1.sf1\">\
+           <figure align=\"center\" class=\"ltx_figure_panel\" inlist=\"lof\" xml:id=\"S0.F1.sf1\">\
            <tags><tag><text fontsize=\"90%\" xml:id=\"S0.F1.sf1.1\">(a)</text></tag>\
            <tag role=\"refnum\">1a</tag></tags>\
            <graphics graphic=\"a.png\" options=\"width=120.57286pt,keepaspectratio=true\" xml:id=\"S0.F1.sf1.g1\"/>\
            <toccaption><tag close=\" \">a</tag>A</toccaption><caption><tag close=\" \">\
            <text fontsize=\"90%\" xml:id=\"S0.F1.sf1.2\">(a)</text></tag>\
            <text fontsize=\"90%\" xml:id=\"S0.F1.sf1.3\">A</text></caption></figure>\
-           <figure align=\"center\" class=\"ltx_figure_panel\" inlist=\"lof\" panelwidth=\"0.3\" xml:id=\"S0.F1.sf2\">\
+           <figure align=\"center\" class=\"ltx_figure_panel\" inlist=\"lof\" xml:id=\"S0.F1.sf2\">\
            <tags><tag><text fontsize=\"90%\" xml:id=\"S0.F1.sf2.1\">(b)</text></tag>\
            <tag role=\"refnum\">1b</tag></tags>\
            <graphics graphic=\"b.png\" options=\"width=120.57286pt,keepaspectratio=true\" xml:id=\"S0.F1.sf2.g1\"/>\
            <toccaption><tag close=\" \">b</tag>B</toccaption><caption><tag close=\" \">\
            <text fontsize=\"90%\" xml:id=\"S0.F1.sf2.2\">(b)</text></tag>\
            <text fontsize=\"90%\" xml:id=\"S0.F1.sf2.3\">B</text></caption></figure>\
-           <figure align=\"center\" class=\"ltx_figure_panel\" inlist=\"lof\" panelwidth=\"0.3\" xml:id=\"S0.F1.sf3\">\
+           <figure align=\"center\" class=\"ltx_figure_panel\" inlist=\"lof\" xml:id=\"S0.F1.sf3\">\
            <tags><tag><text fontsize=\"90%\" xml:id=\"S0.F1.sf3.1\">(c)</text></tag>\
            <tag role=\"refnum\">1c</tag></tags>\
            <graphics graphic=\"f.png\" options=\"width=120.57286pt,keepaspectratio=true\" xml:id=\"S0.F1.sf3.g1\"/>\

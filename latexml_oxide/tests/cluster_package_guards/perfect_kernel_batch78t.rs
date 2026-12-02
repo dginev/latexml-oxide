@@ -478,7 +478,7 @@ fn psfig_panels_are_as_wide_as_their_keys() {
   let panel = |n: u32, letter: &str, text: &str| {
     format!(
       "<figure align=\"center\" class=\"ltx_figure_panel\" panelwidth=\"0.4\" xml:id=\"S0.F1.sf{n}\">{}\
-       <graphics graphic=\"panel\" options=\"width=137.9979pt\" xml:id=\"S0.F1.sf{n}.g1\"/>\
+       <graphics graphic=\"panel\" options=\"width=137.9979pt\" panelwidth=\"0.4\" xml:id=\"S0.F1.sf{n}.g1\"/>\
        <toccaption><tag close=\" \">({letter})</tag>{text}</toccaption>\
        <caption><tag close=\" \"><text fontsize=\"80%\" xml:id=\"S0.F1.sf{n}.2\">({letter})</text></tag>\
        <text fontsize=\"80%\" xml:id=\"S0.F1.sf{n}.3\">{text}</text></caption></figure>",

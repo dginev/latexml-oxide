@@ -1,0 +1,32 @@
+% witness: FIGURE_MODEL.md batch 3a FRACTION-REL, rule 2 on a declared page (`[twocolumn]{article}`, whose column the
+%          engine's registers are not): the fractions are the real geometry's, a sub-figure owning a row states its line
+%          and fill; REV_D4FRACREL B2 (F5: `\psfig`'s declared keys join its real-geometry row)
+% oracle:  pdflatex 0 errors; `\typeout`: F1 `\linewidth` 229.5pt, F2a and F4a 110.15901pt; F5 one line (0.45 of
+%          229.5pt plus 4cm = 217.1pt)
+% engines: rust main 31b1d854284 = F2 sub-figures 0.48 and F3 0.4/0.55 only, F5 two rows (the registers' 0.45 of 345pt
+%          against the 229.5pt column); Perl 0.8.8 = no grid markup
+% expect:  0 errors, 0 warnings; F1 graphic 0.8; F2 sub-figures 0.48, graphics 0.432; F3 box 0.4, graphic 0.4, words
+%          box 0.55; F4 sub-figure owning a row line 0.48 fill 0.9, graphics 0.45, the other 0.48 and its graphic 0.48;
+%          F5 one row (`panelcols` 2), no line (4cm is absolute), its two graphics counted: Info 1 sized float, 2 sized
+%          things
+% status:  GREEN (D4FRACREL; F5 D4FRACREL round 2)
+% preload: ar5iv.sty
+\documentclass[twocolumn]{article}
+\usepackage{graphicx}\usepackage{subcaption}\usepackage{epsfig}
+\begin{document}
+Lorem ipsum.
+\begin{figure}\centering\includegraphics[width=0.8\linewidth]{example-image}\caption{One graphic.}\typeout{F1 LW=\the\linewidth}\end{figure}
+\begin{figure}\centering
+\begin{subfigure}{0.48\linewidth}\includegraphics[width=0.9\linewidth]{example-image}\caption{A}\typeout{F2a LW=\the\linewidth}\end{subfigure}\hfill
+\begin{subfigure}{0.48\linewidth}\includegraphics[width=0.9\linewidth]{example-image}\caption{B}\end{subfigure}
+\caption{Two sub-figures in a column.}\end{figure}
+\begin{figure}\centering
+\begin{minipage}{0.4\columnwidth}\includegraphics[width=\linewidth]{example-image}\end{minipage}\hfill
+\begin{minipage}{0.55\columnwidth}Some words beside the graphic.\end{minipage}
+\caption{A box of words beside a graphic.}\end{figure}
+\begin{figure}\centering
+\begin{subfigure}{0.48\linewidth}\includegraphics[width=0.45\linewidth]{example-image}\hfill\includegraphics[width=0.45\linewidth]{example-image}\caption{A row}\typeout{F4a LW=\the\linewidth}\end{subfigure}\hfill
+\begin{subfigure}{0.48\linewidth}\includegraphics[width=\linewidth]{example-image}\caption{One}\end{subfigure}
+\caption{A sub-figure owning a row, in a column.}\end{figure}
+\begin{figure}\centering\psfig{file=example-image.pdf,width=0.45\columnwidth}\hfill\psfig{file=example-image.pdf,width=4cm}\caption{Two psfigs in one line.}\end{figure}
+\end{document}

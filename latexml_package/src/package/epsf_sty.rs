@@ -54,6 +54,7 @@ LoadDefinitions!({
     // and serves the next sub-figure too ([`epsf_resets_globally`]). Perl's epsf.sty.ltxml keeps the size.
     after_digest => sub[whatsit] {
       psfrag_sty::psfrag_graphic(whatsit);
+      note_epsf_size(whatsit);
       let global = lookup_value("epsf_reset_global").is_none_or(|global| global.to_string() == "1");
       let scope = if global { Some(Scope::Global) } else { None };
       for size in ["\\epsfxsize", "\\epsfysize"] {
@@ -125,6 +126,15 @@ fn epsf_resets_globally() -> Result<bool> {
     }
   }
   Ok(true)
+}
+
+/// An `\epsfbox` sized by `\epsfxsize` or `\epsfysize` (epsf.tex `\epsfsetgraph` reads them at the call): their value,
+/// not the length the source assigned them, so no float's relative chain can read it (`note_panel_size_unstated`).
+pub(crate) fn note_epsf_size(whatsit: &mut Whatsit) {
+  let set = |name: &str| matches!(lookup_register(name, Vec::new()), Ok(Some(RegisterValue::Dimension(d))) if d.value_of() != 0);
+  if set("\\epsfxsize") || set("\\epsfysize") {
+    note_panel_size_unstated(whatsit);
+  }
 }
 
 /// The `<ltx:graphics>` properties of `\epsfbox[<bb>]{<file>}` (Perl epsf.sty.ltxml L45-62): the candidates of the
