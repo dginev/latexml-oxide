@@ -97,9 +97,12 @@ Rules that keep this file honest and mergeable:
 - **The BM Q&A rows** (QA01-QA93, `~/data/pk_agents/main/bruce_qa/ACTIONS.md`, which keeps each row's text and evidence; status and rank live here) are all catalogued: the open ones are the QA lines below (QA60 site 8 as SR4/SR5, QA27 within CSS, QA75's rest as QA75 and QA75M); their pre-merge work done (QA41 → RV1 and PSF1, QA46/QA47 → QA47A, QA60 site 2 → TP3, QA75's short look, the eight upstream patches QA08, QA35, QA36, QA39, QA50, QA56, QA62 and the Perl sides of QA30 and QA45 — submitted as QA80; QA92 awaits QA02's rest); not listed — 28 done (QA01, QA02, QA03, QA07, QA09, QA10, QA12, QA13, QA18, QA25, QA30, QA31, QA33, QA34, QA40, QA42, QA45, QA54, QA55, QA59, QA67, QA70, QA71, QA82, QA83, QA87, QA89, QA93) and 10 that need no work (QA04, QA16, QA21, QA38, QA49, QA65, QA68, QA72, QA74, QA78: confirmed or noted).
 - **Detail per row:** the batch reports in `~/data/pk_agents/main/agent_reports/`, the BM Q&A rows in the Q&A tracker, each deferred finding's `_red.tex` (`moves:` names its row), the moved SYNC rows' detail in [`perfect_kernel/OPEN_ROWS.md`](perfect_kernel/OPEN_ROWS.md) "Post-merge rows moved from SYNC_STATUS (SYNC3)" under the same id. DG's pragmatic bar (2026-11-12) still sorts new findings: regressions and high-frequency / high-impact gaps first, new edge cases into this list.
 
-  **The worklist — v0.8.1** (224 items, weight 523, on 2026-12-02 — WRITECLOSED and INCSTYSAVE done (#1125: a
-  `\write` to a closed stream reaches the log; the raw load puts `INCLUDE_STYLES` back unchanged; residual
-  INCSTYSKIPDROP to v0.8.2, four to LONG_TAIL.md); LTERRSEV narrowed to LTERRSEV-AA (DG 2026-12-02: `\LT@err`
+  **The worklist — v0.8.1** (224 items, weight 525, on 2026-12-02 — LTERRAA done (#1130: A&A's long tables set
+  in one column, the deferred forms putting back the columns they found; AASTeX 5.x `preprint2` two-column):
+  AASTEXPREPRINT2 closed, LTERRSEV-AA narrowed to aalongtable.sty and the Error, six residuals to LONG_TAIL.md;
+  TEXTCIRCLED added (issue 1137, deferred by DG); 224 items, weight 523, on 2026-12-02 — WRITECLOSED and INCSTYSAVE
+  done (#1125: a `\write` to a closed stream reaches the log; the raw load puts `INCLUDE_STYLES` back unchanged;
+  residual INCSTYSKIPDROP to v0.8.2, four to LONG_TAIL.md); LTERRSEV narrowed to LTERRSEV-AA (DG 2026-12-02: `\LT@err`
   stays an Info until the A&A column paths are faithful; LTERRPRE #1123 and multicols' `\col@number` #1128 done;
   AASTEXPREPRINT2 added, eight residuals to LONG_TAIL.md); issue 1101 fixed (#1127, a named math-park exception;
   KLUDGEXMATH, KLUDGETEXT and MATHDEADLINE to v0.8.2, two residuals to LONG_TAIL.md); 225 items, weight 525, on
@@ -159,18 +162,18 @@ Rules that keep this file honest and mergeable:
     2607.19246 0/0 with more words than Perl, astro-ph0012068 SHARED (1 Error, Perl 4), 2501.11844 fixed by IEEEAPPX
     (PR #1045), math0312174 fixed by AMSPPTMAT (PR #1046; its 9 `\enddiagram` Errors are SHARED). EOFBIND REDs: `noskipsec_reset_by_document_red`, amstex midspace,
     `jmlr_braced_addr_marks_shared_red` (2409.18592: Zöllner's FZI), jmlr marks leak; 3
-  - LTERRSEV-AA — (LTERRSEV, DG 2026-12-02) longtable's `\LT@err` stays an Info (OD #1197; #1128 made multicols set
-    `\col@number`) until the A&A column paths are faithful: aa.cls's `\longtab`, `\longtabL`, `\onllongtab` and
-    `\onllongtabL` wrap the table in `\onecolumn…\twocolumn` (aa.cls v7 :958-965), which our bindings drop
-    (`\onllongtab`/`\onllongtabL` deferred floats and `\longtabL` in place, `aa_cls.rs` ~:197-199; `\longtab` passed
-    through, `aa_support_sty.rs:301`), and a paper's own `aalongtable.sty` `\longtable` starts with `\onecolumn`, which
-    the locked-definition guard refuses. An Error trial added 25 Errors in a 216-paper A/B, all false (pdflatex clean on
-    22, e.g. 1402.5526). Make both paths set one column as their sources do, then raise `\LT@err` as longtable.sty:47
-    does, after an A/B with 0 false Errors; 2
-  - AASTEXPREPRINT2 — (LTERRPRE review P2; rides the LTERRAA batch with LTERRSEV-AA) AASTeX 5.x `preprint2` leaves
-    `\if@twocolumn` false where aastex.cls 5.2:104 sets it true (`\if@twocolumn two\else one\fi` reads "one", pdflatex
-    "two"), so we miss the longtable column check pdflatex raises there — a missed true Error, never a false one (~12k
-    `preprint2` papers arXiv-wide, ~100 with a longtable, by the census); 1
+  - LTERRSEV-AA — (LTERRSEV, DG 2026-12-02) longtable's `\LT@err` stays an Info (OD #1197) until the A&A paths are
+    faithful. aa.cls's wrappers are done (#1130: each long table is set in one column; the forms the class defers put
+    back the columns they found). Left: a paper's own `aalongtable.sty` (`\ProvidesPackage{longtable}`, then
+    `\RequirePackage{longtable}` and a `\longtable` that starts with `\onecolumn`) is read as the longtable binding's
+    copy (OD #731 rules 0 and 12), so its `\longtable` stays off the document. DG 2026-12-02, option A: a file that
+    loads the file it declares is that file's extension, read raw. Then raise `\LT@err` as longtable.sty:47 does, after
+    an A/B with 0 false Errors; 2
+  - TEXTCIRCLED — (issue 1137; DG 2026-12-02: deferred, unclear without more discussion) `\textcircled` with markup or
+    more than one character: ours turns `\textcircled{\textbf{a}}` into ⓐ and drops its bold or colour without a word
+    (`sect13.rs:1369-1396` builds a plain box), and `\textcircled{$\mathbb{R}$}` or `{ab}` print their source plus
+    U+20DD, as Perl does (KPE #361); pdflatex draws the content inside one ring. Options: the ring around the digested
+    content (`<ltx:text framed="circle">` and a CSS rule), or a single-character fix with a counted Warning; 3
   - DEFER — label forms deferred too (DG 2026-11-15): typeset where printed through `defer_print` (stomach.rs:2778, :2828), one rule for every deferred form (index, glossary, bibitem, label); retires #748's `\ensuremath` retry and the 2026-10-02 option A (#418) — post-cutoff, MED, with an A/B (#778, #845 shapes); 3
   - NATBIB — #123 (DG 2026-11-15): faithful to pdflatex's decision boundary — the citation mode decided ONCE, as early as our stages allow, and recorded as metadata (an XML attribute or a processing instruction) where post-processing needs it; replaces the per-cite post-pass (crossref.rs:2182 `make_bibcite`) — post-cutoff code target; 3
   - PANEL — #885 vs #138's `sole_graphic_width` (latex_constructs/mod.rs:5964) (DG 2026-11-15): wait for #193 — the entries stay separate as today's code; consolidate, retiring #529's and #339's workarounds, when #193 lands; 1

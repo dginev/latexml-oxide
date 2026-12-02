@@ -22,7 +22,9 @@ Rules:
    `pk/REGTAILD` at `b0f34364ecb` (on `int/towards_v0_8_1` `35a85b96669`), gates green (8786 tests), A/B 502 papers:
    E 7031 → 5071, 11 changed, 0 worse; OD #1156 and KPE #1328 reserved; guards `perfect_kernel_batchregtaild::*`.
 
-**The long-tail list** (353 items, weight 484, 15 without a weight, on 2026-12-02 after the residuals of LTERRPRE
+**The long-tail list** (359 items, weight 490, 15 without a weight, on 2026-12-02 after the residuals of LTERRAA
+(#1130: AAV8AFTERBIB, AAREFEREEPANEL, AAONETWOLAST, AASTEXBIBRESTORE, AALONGTABN, AAV8EDGES); 353 items, weight 484,
+15 without a weight, on 2026-12-02 after the residuals of LTERRPRE
 (#1123: IEEETECHNOTETWOCOL, IEEEPEERPANEL, REVTEXNOLONGTABLE), WRCLINC (#1125: DUMPNEWNONE, OPENOUT16, OPTIONCLASH,
 RAWLOADERRRESTORE), KLUDGE1101 (#1127: KLUDGECOLOR, KLUDGEPHANTOM) and LTERRSEV (#1128: MULTICOLHDR, DOUBLECOLNUM,
 REVTEXMULTICOL, MULTICOL0MARK, TWOCOLCOLNUM);
@@ -1000,3 +1002,23 @@ bullets below; moved from row R by DG's ruling of 2026-11-23, in row R's order):
   - MULTICOL0MARK — (#1128) `multicols{0}`'s pagination marker reads `start_0_columns` while the count is 2; 1
   - TWOCOLCOLNUM — (LTERRSEV round 1) `article[twocolumn]` leaves `\col@number` 1 where pdflatex gives 2, and
     multicol's "May not work with the twocolumn option" Warning is missing; 1
+  - AAV8AFTERBIB — (#1130 review) aa v8.x `{longtab}` in a `onecolumn` or `referee` document: the class sets the
+    tables at `\end{thebibliography}` (`\Finlongtab`, 1403.1122's aa.cls:1812) and then runs `\twocolumn`, so the text
+    after the references is two-column in pdflatex (a longtable there errs); the binding sets each table in place and
+    stays one-column — a missed true longtable message, and appendix figures laid out against a one-column page. Fix:
+    once a `{longtab}` occurred, run the class's `\twocolumn` at `\end{thebibliography}`; 1
+  - AAREFEREEPANEL — (#1130 review) the aa panel page ignores `referee` (`aa_cls.rs:58` reads only `onecolumn` and
+    `twocolumn`): `\documentclass[referee]{aa}` with three 150pt subfigures in a figure gets a two-column page, one
+    panel per row, where pdflatex is one-column, three across; 1
+  - AAONETWOLAST — (#1130 review) aa v8.1/v9.1 given both `onecolumn` and `twocolumn` (in either order, also with
+    `referee`) is two-column in pdflatex (`\ProcessOptions` runs in declaration order, and geometry inherits the global
+    `twocolumn`); v6.1/v7.0 are one-column; our flag reads `\if@onecolumn` alone; 1
+  - AASTEXBIBRESTORE — (#1130) AASTeX 5.x `preprint2`'s return to two columns at the bibliography after a one-column
+    `\appendix` is not followed (aastex.cls 5.2:2057-2059, `\clear@thebibliography@page`): a longtable after the
+    bibliography errs in pdflatex, ours logs nothing — a missed true message only; 1
+  - AALONGTABN — (#1130) aa v5-v7 `\longtab{N}{…}` in place does not set the table counter to N (aa.cls v7.0 :962-963);
+    Perl drops N too (aa_support.sty.ltxml:225); 1
+  - AAV8EDGES — (#1130) two aa v8.x edges, content first, no fix: a v8.x copy with the numbered `\longtab{N}{…}` (v8.x
+    defines no `\longtab` command; pdflatex loses the rest of the document after `\maketitle` to answers' verbatim
+    write) keeps the v5-v7 reading, and v8 `{longtab}` in a document without `\maketitle` (pdflatex swallows the rest or
+    errs) converts whole; 1
