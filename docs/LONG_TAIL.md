@@ -22,7 +22,10 @@ Rules:
    `pk/REGTAILD` at `b0f34364ecb` (on `int/towards_v0_8_1` `35a85b96669`), gates green (8786 tests), A/B 502 papers:
    E 7031 → 5071, 11 changed, 0 worse; OD #1156 and KPE #1328 reserved; guards `perfect_kernel_batchregtaild::*`.
 
-**The long-tail list** (326 items, weight 457, 15 without a weight, on 2026-12-01 after the residuals of THEAPAROBUST
+**The long-tail list** (336 items, weight 467, 15 without a weight, on 2026-12-01 after the residuals of IMGONEDPI
+(#1113: JPEGTOOSMALL closed, IMGREUSE narrowed, IMGREADONCE-GAPS), SALTA2 (#1112: PRECLASSLOCK-PRINTS, PLAINCUEPARS)
+and D4 3a FRACTION-REL (#1115: D4FRAC-S2, -P1, -P2, -INLINE, -FOLD, -DECLARED, -CSS, -ROWS); 326 items, weight 457, 15
+without a weight, on 2026-12-01 after the residuals of THEAPAROBUST
 (#1105: THEAPAEMPTYNOTE, NATBIBPUNCT, CITEALPCELL, THEAPANOCITE, THEAPAVERBATIM), JOVCITEBCA (#1110: JOVCITEHEADRES),
 INPUTHLINE (#1108: INPUTIFEND, FILEHOOKDEPRECATED, INPUTENDDIGEST, INPUTEVERYEOF, INPUTHLINEPERL) and AMSTEXW (#1107:
 AMSTEXVSPACE, AMSTEXHCORR); 313 items, weight 442, 15 without a weight, on 2026-12-01 after the
@@ -710,20 +713,25 @@ bullets below; moved from row R by DG's ruling of 2026-11-23, in row R's order):
     per graphic (an attribute: a schema change); synthetic; 3
   - IMGREUSE — (D4 UNITS) pdfTeX reads an image file once and reuses its box; our sizer reads it at each inclusion under
     the `\pdfimageresolution` then in force: the same PNG under `=300` then `=96` gives pdflatex 48.18pt twice, ours
-    48.18pt then 150.56pt; synthetic; 1
+    48.18pt then 150.56pt. Since IMGONEDPI (#1113) the resolution Warning is read-once, keyed by the resolved path plus
+    `decodearray` and `interpolate`, but the size is still recomputed per inclusion, and pdftex.def keys by the name as
+    written: `{a.png}` then `{./a.png}` warns twice there, once here (`{a}` then `{a.png}` warns once in both);
+    synthetic; 1
   - XIMAGEBBOX — (D4 UNITS) `\pdfximagebbox` of a raster is 0pt in pdfTeX (pdftex.web:11416-11426); ours is its pixel
-    box at 72 dpi (`pdftex.rs` `ximage_pages_and_box`); synthetic; 1
+    box at the resolution pdfTeX would size it at (`\pdfimageresolution` where the stated one is ignored; `pdftex.rs`
+    `ximage_pages_and_box`); synthetic; 1
+  - IMGREADONCE-GAPS — (IMGONEDPI review S2 and D2) the sizer's read-once Warning misses two shapes: a first inclusion
+    inside a quietly printed piece (`print_quietly`, `rehearsal.rs` ~:470-509: a mark, an e-mail label) sets the read
+    flag but drops the Warning, so the file is never warned about; a `\setkeys{Gin}{interpolate}` default set after a
+    plain inclusion is not in the call's options, so the read key misses what pdftex.def's `\Gin@attr@hash` sees (one
+    Warning where pdflatex gives two). The post test has no trim/clip case either (header-only PNG fixtures; the crop
+    site measured right by the reviewer: 200x150 px, a 267x200 hint); synthetic; 1
   - CROPXDENSITY — (D4 UNITS review N5, pre-existing) `transform_raster_inplace` (latexml_post `graphics.rs`) crops at
     the x density on both axes, so a raster whose x and y densities differ is cropped wrongly on y; synthetic; 1
   - LOCALVSTREE — (D4 UNITS) `\includegraphics{example-image}` with only a local `example-image.png`: pdflatex takes the
     tree's `example-image.pdf`, since graphics.sty tries each extension across every path, the tree included, before
     the next (graphics.sty:206-208); we take the local PNG, asking kpathsea only when the source folder has nothing;
     synthetic; 1
-  - JPEGTOOSMALL — (D4 UNITS review S-a) pdfTeX warns "too small image resolution ignored" when exactly one stated axis
-    is 0 (pdftex.web:34496-34502) — an Exif X=1/2 (integer 0) with Y=300 on a 300x150 JPEG, a PNG pHYs x=0 with
-    y=11811/m — and sizes it as we do (301.12425pt, 200.7495pt), but we give no Warning (`latexml_core/src/util/image.rs`
-    `stated_raster_resolution`, beside the "too large" warning); probes `scratch_revD4UNITS/r2/jp/`. Its size half
-    (a resolution too small for the pixel count) is v0.8.1's IMGONEDPI, a regression; synthetic; 1
   - EXIFNEG — (D4 UNITS advisor check) a JPEG whose Exif resolution is negative (numerator at or above 2^31) is a
     pdfTeX Fatal, "invalid image dimensions" (pdftex.web:34493); ours reads it as 72 dpi with no Error; synthetic; 1
   - PNGPHYSFAR — (D4 UNITS advisor check) `stated_raster_resolution` (`latexml_core/src/util/image.rs`) reads the first
@@ -732,6 +740,35 @@ bullets below; moved from row R by DG's ruling of 2026-11-23, in row R's order):
   - CONTENTROUTE — (D4 UNITS advisor check, pre-existing) post routes a graphic to its converter by extension, not by the
     content `graphic_content` reads: a PNG named `.pdf` goes through mutool to a 150x75 SVG where its box gives 267x133,
     and a PDF named `.png` is copied as is, a broken `<img>` counted by one Warning; synthetic; 3
+  - D4FRAC-S2 — (D4FRACREL review S2; kept by the advisor and Gemini, `ADV_D4FRACREL_r2_2026-12-01.md`) batch 3a
+    withholds every box a transform sets, size-preserving ones too: `\adjustbox{valign=t}{\includegraphics[width=
+    0.45\linewidth]{a}}` twice, `\rotatebox{0}` and `\reflectbox` state nothing and are counted; batch 3b's fold
+    restores them; synthetic; 1
+  - D4FRAC-P1 — (D4FRACREL review P1, #887; base the same) `\subcaptionbox{a}{\scalebox{0.5}{\includegraphics[width=
+    0.9\linewidth]{a}}}\hfill\subcaptionbox{b}{…0.45…}` sizes the panel before the scale (0.9) and sets two rows where
+    TeX sets one; synthetic; 1
+  - D4FRAC-P2 — (D4FRACREL review P2, batch 2a) `\subfloat`s of absolute `width=3cm` inside `$\begin{array}…$` get
+    `panelline=1` (`figure_mixed_content` S0.F1's 0.247); synthetic; 1
+  - D4FRAC-INLINE — (D4FRACREL advisor and round-3 report, Gemini D4FRACREL.6; the batch 3c gate) the inline test reads
+    the whole paragraph, not the graphic's TeX line: `\textbf{(a)}\\ g\\ \textbf{(b)}\\ g` loses its line and
+    `g\\ \textbf{(a)}\\ g\\ \textbf{(b)}` gives 0.8 then nothing (INLINE-LINE); `g[0.8\linewidth]\par Legend:
+    \includegraphics[height=1em]{i} foo` makes its float inexact (INLINE-EXACT); `See \href{u}{\includegraphics[width=
+    0.4\linewidth]{a}}` states 0.4 and a line (`ltx:ref` counts as a word, so it cannot simply be climbed), and the
+    non-word wrappers `ltx:del` (`\cancel`, verified by the main session), `ltx:anchor` (`\hypertarget`) and
+    `ltx:glossaryref` (`\glslink`) are not climbed (INLINE-HREF); synthetic; 1
+  - D4FRAC-FOLD — (D4FRACREL advisor and review P5; batch 3b) a stated `\resizebox` width should make its content stated
+    (the fold), the mirror case `\reflectbox`; adjustbox `width=` writes `xscale=1` where its content is scaled by 2, so
+    the image renders at half size (base the same; the binding or collectbox); synthetic; 1
+  - D4FRAC-DECLARED — (D4FRACREL advisor; before batch 5) `\resizebox{0.4\linewidth}{!}{tabular}` beside a graphic, and
+    `subfigure{0.48\linewidth}`/`subtable{w}` of words or a tabular, state no fraction; synthetic; 1
+  - D4FRAC-CSS — (D4FRACREL advisor; batch CSS) the sizing CSS's rule 3 must exclude `.ltx_transformed_outer`;
+    synthetic; 1
+  - D4FRAC-ROWS — (D4FRACREL review P3/P4, Gemini D4FRACREL.5 T6 and .6; pre-existing) `\scalebox{0.5}{\begin{subfigure}
+    {0.8\linewidth}…\end{subfigure}}` and `\resizebox{\linewidth}{!}{…}` of two `subfigure{0.6\linewidth}` split the
+    sub-figures out of the transform when the DOM is built (the latter states 0.6 where TeX gives 0.5);
+    `\makebox`/`\framebox`/`\mbox`/`\fbox` panels beside a graphic go to a second row (`panelcols=1`) where TeX sets one
+    line, and `arrange_panels`' row `<p panelwidth>` keeps its width while only the grandchild is stripped;
+    `\scalebox{-1}` writes a negative box width where TeX's is positive (likely Perl-origin, unchecked); synthetic; 1
   - CHARFFFE — (CHARNONBMP review) `\char"FFFE`/`"FFFF` raise the D-42 Warning "kept as U+FFFE" but the XML drops the
     character (not an XML character): treat them as surrogates are treated, or say "dropped"; synthetic; 1
   - CHARDOUBLEDIGEST — (CHARNONBMP review) the D-42 Warning counts digestions, not occurrences: a `\section` title is
@@ -844,6 +881,15 @@ bullets below; moved from row R by DG's ruling of 2026-11-23, in row R's order):
     the 18 sampled after-class redefinitions of `\LaTeX`/`\LaTeXe` (10,547 papers) are kern logos the lock's logo
     improves; what the other 2 print is unchecked — if visible text other than the logo, a silent loss of a few hundred
     papers that belongs in v0.8.1; 1
+  - PRECLASSLOCK-PRINTS — (SALTA2 residual h, Gemini SALTA2 edge B, review R2-N1; base the same) three shapes print
+    the binding where pdflatex prints the definition the author made before the class: a global definition in a group
+    (`\begingroup\gdef\LaTeX{X}\endgroup\documentclass{article}…\LaTeX`, pdflatex "X"); a `\let` then a definition
+    (`\def\mytitle{X}\let\title\mytitle\def\title{On Widgets}\documentclass{article}…\title` prints "X", pdflatex "On
+    Widgets"); a robust `\let` after a yield (`\let\LaTeX\fveLaTeX`: its wrapper goes through `install_definition`, not
+    `let_i`'s plain path, so the binding comes back at the class); synthetic; 1
+  - PLAINCUEPARS — (SALTA2 review, pre-existing) a plain paper routed to LaTeX by a bare cue runs its paragraphs
+    together: `\iffalse\documentclass{article}\fi Para one.\par Para two.\bye` gives "Para one.Para two." in one `<p>`
+    (pdftex: two paragraphs); synthetic; 1
   - PDFHEADJUNK — (Gemini D4UNITS.3) pdflatex accepts a PDF whose `%PDF` header follows a newline (200.7495pt x
     100.37474pt, 0 errors); we do under a `.pdf` name, but `image::graphic_content` looks for `%PDF` at byte 0 only under
     any other name (a `\DeclareGraphicsRule` extension); synthetic; 1

@@ -97,7 +97,13 @@ Rules that keep this file honest and mergeable:
 - **The BM Q&A rows** (QA01-QA93, `~/data/pk_agents/main/bruce_qa/ACTIONS.md`, which keeps each row's text and evidence; status and rank live here) are all catalogued: the open ones are the QA lines below (QA60 site 8 as SR4/SR5, QA27 within CSS, QA75's rest as QA75 and QA75M); their pre-merge work done (QA41 → RV1 and PSF1, QA46/QA47 → QA47A, QA60 site 2 → TP3, QA75's short look, the eight upstream patches QA08, QA35, QA36, QA39, QA50, QA56, QA62 and the Perl sides of QA30 and QA45 — submitted as QA80; QA92 awaits QA02's rest); not listed — 28 done (QA01, QA02, QA03, QA07, QA09, QA10, QA12, QA13, QA18, QA25, QA30, QA31, QA33, QA34, QA40, QA42, QA45, QA54, QA55, QA59, QA67, QA70, QA71, QA82, QA83, QA87, QA89, QA93) and 10 that need no work (QA04, QA16, QA21, QA38, QA49, QA65, QA68, QA72, QA74, QA78: confirmed or noted).
 - **Detail per row:** the batch reports in `~/data/pk_agents/main/agent_reports/`, the BM Q&A rows in the Q&A tracker, each deferred finding's `_red.tex` (`moves:` names its row), the moved SYNC rows' detail in [`perfect_kernel/OPEN_ROWS.md`](perfect_kernel/OPEN_ROWS.md) "Post-merge rows moved from SYNC_STATUS (SYNC3)" under the same id. DG's pragmatic bar (2026-11-12) still sorts new findings: regressions and high-frequency / high-impact gaps first, new edge cases into this list.
 
-  **The worklist — v0.8.1** (226 items, weight 528, on 2026-12-01 — THEAPAROBUST (#1105: theapa's citation forms bound
+  **The worklist — v0.8.1** (226 items, weight 528, on 2026-12-01 — IMGONEDPI done (#1113: a raster stating a
+  resolution too small for its size is set at `\pdfimageresolution` with pdfTeX's Warning, OD #1188; residuals
+  IMGREADONCE-GAPS and the IMGREUSE narrowing to LONG_TAIL.md, JPEGTOOSMALL closed with it); D4 3a FRACTION-REL done
+  (#1115: each sized thing of an exact float states its fraction of its line, OD #1190; IMGINTENT stays open for the
+  later batches; residuals D4FRAC-S2 through D4FRAC-ROWS to LONG_TAIL.md); PRECLASSLOCK-SETTER added (two SALTA2
+  regressions accepted with OD #1195; its other residuals to LONG_TAIL.md); 226 items, weight 528, on 2026-12-01 —
+  THEAPAROBUST (#1105: theapa's citation forms bound
   protected, as theapa.sty declares them robust) and JOVCITEBCA (#1110: a refused `\cite`'s label macro whose head has
   no meaning is not run; a citation's label macros print its entry's reference forms; OD #88) done; their residuals to
   LONG_TAIL.md by the residual rule, except JOVCITEAHANG (a hang) and AMSTEXW's AMSTEXWAT (33 Fatal papers), which stay
@@ -1236,6 +1242,14 @@ Rules that keep this file honest and mergeable:
     (`converter.rs` `compile_route`, `has_latex_cue`) must strip `\iffalse…\fi`, use the subfile test `CLASS_IN_USE` and
     ignore a document's own `\def\include`; its false positives already turn three plain probes into LaTeX documents under
     the preload; 3
+  - PRECLASSLOCK-SETTER — (SALTA2 review 7a and S3: regressions from #1112, accepted with OD #1195) an author's setter
+    defined before the class misbehaves now that the lock yields. `\def\title#1{\gdef\mytitle{#1}}` then
+    `\documentclass{article}\begin{document}\title{Z}\mytitle` gives 1 Error, `\mytitle` undefined, as Perl (base 0,
+    pdflatex "Z"); `\makeatletter\def\title#1{\gdef\@title{PRE: #1}}\makeatother\title{X}` before
+    `\documentclass{article}\author{Ann}\begin{document}\maketitle` loses the title with 1 Warning (base
+    `<title>X</title>`, pdflatex "PRE: X"; reach 0 of 10k); RED repros
+    `macro-state/preclass_lock_setter_internal_after_the_class_red.tex`,
+    `macro-state/preclass_lock_setter_called_before_the_class_red.tex`; 1
   - MWESKIPROWS — (MWESKIP review) a multi-row guard table skips whole without mwe (fmmarks `PURE` 21 rows with 1 needing
     mwe; psf1 `ROWS` 8 with 1; gemini's animate; paranoidin's multi-part tests); a per-row `needs` skip keeps the other
     rows running on a minimal TeX Live; the `#[ignore]`d RED twin
@@ -1244,13 +1258,6 @@ Rules that keep this file honest and mergeable:
     paper ends Fatal, TooManyErrors, and the advisor ranks it first) a document's own `\def\item#1,#2{…}` before
     `\begin{trivlist}` is replaced (0707.3313); about 40 papers [7-218] by the sample; repro
     `scratch_advRUN423MECH/min/t4.tex`; 1
-  - IMGONEDPI — (DOCS1201C review B1, Gemini D4UNITS.3; a regression from #1092) a raster whose stated resolution is
-    too small for its pixel count (pixels/226 ≥ the resolution on either axis, pdftex.web:15812, :34499-34505; a 300x150
-    image at 1 dpi) is sized at that resolution: 28800x14400 px in the HTML, where pdfTeX warns "too small image
-    resolution ignored" and sets 72 dpi (301.12425pt, about 400 px) and the binary before #1092 gave 300x150 px
-    (verified by the main session on a PNG pHYs 39/m and a JPEG at 1 dpi; a JFIF density with unit 0 is unaffected,
-    400 px). Fix: `raster_resolution_dpi` (`latexml_core/src/util/image.rs` ~:869) applies pdfTeX's test, with its
-    Warning (JPEGTOOSMALL is the other half); reach unknown; 1
 
 ---
 
