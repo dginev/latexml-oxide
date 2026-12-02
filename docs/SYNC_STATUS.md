@@ -98,8 +98,8 @@ Rules that keep this file honest and mergeable:
 - **Detail per row:** the batch reports in `~/data/pk_agents/main/agent_reports/`, the BM Q&A rows in the Q&A tracker, each deferred finding's `_red.tex` (`moves:` names its row), the moved SYNC rows' detail in [`perfect_kernel/OPEN_ROWS.md`](perfect_kernel/OPEN_ROWS.md) "Post-merge rows moved from SYNC_STATUS (SYNC3)" under the same id. DG's pragmatic bar (2026-11-12) still sorts new findings: regressions and high-frequency / high-impact gaps first, new edge cases into this list.
 
   **The worklist — v0.8.1** (225 items, weight 525, on 2026-12-01 — CONVTIMEOUT2006 done (#1117: a package LaTeXML
-  loads on demand inside a group keeps the meanings it re-binds there, OD #282, KPE #1367; residuals HOISTREPTR and
-  HOISTREVALUES to LONG_TAIL.md) and JOVCITEAHANG done (#1118: `\document` is `\@notprerr` after `\begin{document}`,
+  loads on demand inside a group keeps the meanings it re-binds there, OD #282, KPE #1367; residual
+  HOISTRELIMITS to LONG_TAIL.md) and JOVCITEAHANG done (#1118: `\document` is `\@notprerr` after `\begin{document}`,
   OD #226; its sibling JOVCITEBCA3 and DOCMUTEAPPEND to LONG_TAIL.md); STANDALONEPREWRAP added (a pre-existing loop,
   at any reach); 226 items, weight 530, on 2026-12-01 — IMGONEDPI done (#1113: a raster stating a
   resolution too small for its size is set at `\pdfimageresolution` with pdfTeX's Warning, OD #1188; residuals

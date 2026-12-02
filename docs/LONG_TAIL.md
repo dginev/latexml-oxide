@@ -22,8 +22,8 @@ Rules:
    `pk/REGTAILD` at `b0f34364ecb` (on `int/towards_v0_8_1` `35a85b96669`), gates green (8786 tests), A/B 502 papers:
    E 7031 → 5071, 11 changed, 0 worse; OD #1156 and KPE #1328 reserved; guards `perfect_kernel_batchregtaild::*`.
 
-**The long-tail list** (340 items, weight 471, 15 without a weight, on 2026-12-01 after the residuals of HOISTRE
-(#1117: HOISTREPTR, HOISTREVALUES) and JOVDOC (#1118: JOVCITEBCA3, DOCMUTEAPPEND); 336 items, weight 467, 15 without
+**The long-tail list** (339 items, weight 470, 15 without a weight, on 2026-12-01 after the residuals of HOISTRE
+(#1117: HOISTRELIMITS) and JOVDOC (#1118: JOVCITEBCA3, DOCMUTEAPPEND); 336 items, weight 467, 15 without
 a weight, on 2026-12-01 after the residuals of IMGONEDPI
 (#1113: JPEGTOOSMALL closed, IMGREUSE narrowed, IMGREADONCE-GAPS), SALTA2 (#1112: PRECLASSLOCK-PRINTS, PLAINCUEPARS)
 and D4 3a FRACTION-REL (#1115: D4FRAC-S2, -P1, -P2, -INLINE, -FOLD, -DECLARED, -CSS, -ROWS); 326 items, weight 457, 15
@@ -946,19 +946,20 @@ bullets below; moved from row R by DG's ruling of 2026-11-23, in row R's order):
   - INPUTEVERYEOF — (INPUTHLINE review NIT 4; error-only path, no witness) `gullet::close_mouth`: when a marked `\input`
     mouth is closed, not forced, before it runs dry (the `\everyeof` insurance path), the digested file-hook pop runs
     before the `\everyeof` payload, where TeX reads the payload inside the file and then the pop; 1
-  - JOVCITEBCA3 — (JOVDOC round 1, the JOVCITEAHANG sibling; a silent loss on jovcite papers) after a raw jovcite
-    `\citeA{key}` leaves `\BCA` as `\relax`, a later locked `\cite` runs the refused label macro and the label loses
-    its year, with no Warning; RED repro `index-bib/jovcite/jovcite_citea_then_cite_keeps_the_year_red.tex` (reduced
-    model in `index-bib/jovcite/jovcite.sty`); witness 2202.08103's own jovcite.sty; not one seam in the cite binding; 1
-  - DOCMUTEAPPEND — (JOVDOC round 2 row 22; base the same) docmute plus a body `\g@addto@macro\document{X }` and a
-    preamble `\enddocument` wrapper: pdflatex prints "Before. X Child text. After. ENDHOOK" (docmute's renewed
-    `document` runs the appended text); we print no "X": our docmute binding skips the child's `\begin{document}` raw;
-    synthetic; 1
-  - HOISTREPTR — (Gemini HOISTRE.1; #1117) the in-group load hoist compares meanings by `Rc::ptr_eq`
-    (`same_meaning`), so an identical re-definition (a fresh definition with an equal body) counts as changed and is
-    hoisted: kluwer `[numreferences]` with a global `\def\bibfont{OUTERFONT}` and a local `\def\bibfont{}` in
-    `thebibliography` gives base "OUTERFONT", head ""; amsthm with a global `\def\proofname{OUTERPROOF}`, a local
-    `\def\proofname{Proof}` and `\theoremstyle{plain}` gives head "Proof"; a group-level-0 load gives the head's result
-    too (OD #282's approximation); synthetic; 1
-  - HOISTREVALUES — (#1117, writer's open question 7) values an in-group package load re-sets still pop with the group;
-    only meanings are hoisted (OD #282); revisit with a level-0 load if a witness surfaces; synthetic; 1
+  - JOVCITEBCA3 — (JOVDOC round 1, the JOVCITEAHANG sibling; a silent loss, no known paper: the census papers that
+    load jovcite have no live `\citeA`) after a raw jovcite `\citeA{key}` leaves `\BCA` as `\relax`, a later locked
+    `\cite` runs the refused label macro and the label loses its year, with no Warning; RED repro
+    `index-bib/jovcite/jovcite_citea_then_cite_keeps_the_year_red.tex` (reduced model in
+    `index-bib/jovcite/jovcite.sty`); witness 2202.08103's own jovcite.sty; not one seam in the cite binding; 1
+  - DOCMUTEAPPEND — (JOVDOC round 2 row 22; the base drops the X too, and "After. ENDHOOK" with it) docmute plus a
+    body `\g@addto@macro\document{X }` and a preamble `\enddocument` wrapper: pdflatex prints "Before. X Child text.
+    After. ENDHOOK" (docmute's renewed `document` runs the appended text); we print no "X": our docmute binding skips
+    the child's `\begin{document}` raw; synthetic; 1
+  - HOISTRELIMITS — (#1117, OD #282's limits; Gemini HOISTRE.1, the HOISTRE report §7 question 1) a package LaTeXML
+    loads on demand inside a group (an autoload, the late natbib load) acts as a top-level load, so (a) it overwrites
+    an author's earlier global definition of a name it defines, where pdflatex has no such load (the author's preamble
+    `\usepackage` keeps the definition; `\theoremstyle` without amsthm is undefined): kluwer `[numreferences]` with a
+    global `\def\bibfont{OUTERFONT}` and a local `\def\bibfont{}` in `thebibliography` gives base "OUTERFONT", head
+    ""; amsthm with a global `\def\proofname{OUTERPROOF}` gives head "Proof" (amsthm and natbib define both names
+    unconditionally, so a level-0 load gives the same); and (b) values the load re-sets still pop with the group, since
+    only meanings are hoisted; revisit with a level-0 load if a witness surfaces; synthetic; 1
