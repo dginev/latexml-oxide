@@ -1,0 +1,44 @@
+% mechanism: aa.cls sets its long tables in one column, `\onecolumn#2\twocolumn` (v7.0 :958-965, 1402.5526's copy;
+%   v8.1 `\onllongfloat` and `{Longtab}`, 1403.1122's :1380-1414; v9.1 `\aalongfloat`, 2509.20613's :1287-1299), and
+%   is two-column itself (v7.0 :57, :91, :1341-1345). Our binding set the tables without the switch, and left the
+%   class's flag false (a copy of aa.cls the paper ships set it): longtable's check (OD #1197) read two columns in
+%   every wrapped table (the LTERRSEV A/B: 0901.1775, 0902.3945, 1402.5526, 1603.02672)
+% witness: 1402.5526 (`\onllongtab`), 1111.6981; synthetic shape of round 1's ten aa.cls gainers
+% oracle:  pdflatex (TL 2025, -no-shell-escape, 1402.5526's aa.cls v7.0) 0 errors: "Before: two.", each table's cell
+%   "one", "After longtab: two.", "After longtabL: two.", "End: two."
+% engines: base 43afa9d7560 (no copy): 0 errors, 0 warnings, "one" everywhere; with the copy, 4 longtable Infos and
+%   "two" in the tables; LTERRAA: as pdflatex, no longtable message
+% expect:  0 errors, 0 warnings, no longtable message, four whole tables, the flag texts above
+% status:  RED (base) -> GREEN (LTERRAA); guard perfect_kernel_batchlterraa::aa_long_tables_set_in_one_column
+\documentclass{aa}
+\usepackage{longtable}
+\makeatletter\newcommand\colflag{\if@twocolumn two\else one\fi}\makeatother
+\begin{document}
+Before: \colflag.
+
+\longtab{1}{\begin{longtable}{cc}
+\caption{First.}\\
+a & \colflag \\
+\end{longtable}}
+
+After longtab: \colflag.
+
+\longtabL{2}{\begin{longtable}{cc}
+\caption{Second.}\\
+b & \colflag \\
+\end{longtable}}
+
+After longtabL: \colflag.
+
+\onllongtab{3}{\begin{longtable}{cc}
+\caption{Third.}\\
+c & \colflag \\
+\end{longtable}}
+
+\onllongtabL{4}{\begin{longtable}{cc}
+\caption{Fourth.}\\
+d & \colflag \\
+\end{longtable}}
+
+End: \colflag.
+\end{document}

@@ -611,6 +611,9 @@ mod perfect_kernel_batchloopfix;
 /// LOSTF (OD ruling 13): three frontmatter content regressions — fcs's corresponding mark, vmsta's name parts, the pazh/astl
 /// title code's marks; OD #905, #802, #941.
 mod perfect_kernel_batchlostf;
+/// LTERRAA: A&A's long tables are set in one column and the class is two-column; AASTeX 5.x's `preprint2` is
+/// two-column with a one-column appendix (OD #1197).
+mod perfect_kernel_batchlterraa;
 /// LTERRPRE: IEEEtran's `\if@twocolumn` follows its column options; REVTeX 4.x's own `\longtable` (no one-column check)
 /// is in force from `\begin{document}` — the prerequisites of row R LTERRSEV.
 mod perfect_kernel_batchlterrpre;

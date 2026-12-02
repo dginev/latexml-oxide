@@ -106,9 +106,18 @@ LoadDefinitions!({
   // `\columnsep{0.5in}`), as pdflatex gives it: 469.755pt, in two 216.81pt columns under `preprint2` (the last declared
   // of `manuscript`, `preprint`, `preprint2`). The registers' 345pt read as the page set its floats against a line 0.73
   // of the PDF's.
+  // Its column flag likewise: `preprint2` (and `aas2pp4`, its alias, :107) sets `\@twocolumntrue` (:104, again in
+  // `\aas@preprint2` at the class's end, :2024-2028, after article's `onecolumn`), which longtable's check reads (OD
+  // #1197); its `\appendix` is set in one column (:1096-1098).
   if aastex5 {
-    let twocolumn = last_declared_class_option(&["manuscript", "preprint", "preprint2"]) == Some("preprint2");
+    let substyle = last_declared_class_option(&[
+      "manuscript", "preprint", "preprint2", "aasms4", "aaspp4", "aas2pp4", "aj_pt4", "apjpt4",
+    ]);
+    let twocolumn = matches!(substyle, Some("preprint2" | "aas2pp4"));
     declare_panel_page(if twocolumn { 216.81 } else { 469.75499 }, 469.75499, twocolumn);
+    if twocolumn {
+      RawTeX!(r"\global\@twocolumntrue");
+    }
   }
   // aastex7.cls:11484 / aastex701.cls:11416 `\usepackage[figuresright]{rotating}`, ahead of their own `\rotate`
   // (:12264 / :12196), which a deluxetable's `\rotate` (deluxetable_sty.rs) must stay; aastex631 and earlier do not load
@@ -131,6 +140,12 @@ LoadDefinitions!({
   // #1100). hyperref stays marked loaded, so a document's own `\usepackage{hyperref}` does not re-install it.
   if !aastex6_plus {
     Let!("\\refstepcounter", "\\lx@kernel@refstepcounter");
+  }
+  // AASTeX 5.x's `\appendix` (aastex.cls 5.2:1096-1098) is set in one column: `\if@twocolumn\@restonecoltrue
+  // \onecolumn\fi`, ahead of the appendix numbering (aas_support_sty.rs `\appendix`).
+  if aastex5 {
+    RawTeX!(r"\let\lx@aas@appendix\appendix
+\def\appendix{\par\if@twocolumn\@restonecoltrue\onecolumn\fi\lx@aas@appendix}");
   }
   // AASTeX 6+ set the journal abbreviations of their own (aastex6.cls:1303, aastex631.cls:1838-1900 in the copy
   // 2505.20669 ships, aastex701.cls:8310-8373): the ADS forms of aas_macros.sty, which aas_support's aas_macros binding
