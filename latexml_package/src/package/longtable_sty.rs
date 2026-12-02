@@ -15,6 +15,8 @@ LoadDefinitions!({
   // Sciences 2004, shipped with A&A papers; anlongtable.sty the same) is `\def\longtable{\par\onecolumn\clearpage
   // \begingroup\@ifnextchar[\LT@array{\LT@array[x]}}` (81 of run 340's 107 longtable Error→Fatal papers: 0707.2342,
   // 0708.2676, 0804.2184, 1102.5033, 1908.10340). Guard `perfect_kernel_batch65h::package_longtable_calls_lt_array`.
+  // (A copy that declares itself longtable, as aalongtable.sty does, is read as this binding's stand-in since 77w, its
+  // `\longtable` for its own code only: OD #731 rules 1 and 12.)
   // The real body's prefix (longtable.sty:91-106): preamble patches split `\longtable` at its `\LT@err` (1409.6572,
   // 1503.02372, 1702.08827, 1909.09200, 2503.01096). Its `\if@noskipsec\mbox{}\par\fi` is left out: `\document` does
   // not reset `\if@noskipsec` here (latex.ltx:9509; repro `paragraph-mode/noskipsec_reset_by_document_red.tex`).
@@ -22,8 +24,9 @@ LoadDefinitions!({
     \ifx\multicols\@undefined\else\ifnum\col@number>\@ne\@twocolumntrue\fi\fi
     \if@twocolumn\LT@err{longtable not in 1-column mode}\@ehc\fi
     \begingroup\@ifnextchar[\LT@array{\LT@array[x]}");
-  // longtable.sty:47 errs, but an Info by DG ruling 2026-12-02 until the A&A column paths are faithful (aa.cls's
-  // `\longtab` `\onecolumn`, aalongtable.sty's; OD #1197). The table converts whole; Perl's binding has no check.
+  // longtable.sty:47 errs, but an Info by DG ruling 2026-12-02 until the A&A column paths are faithful
+  // (aalongtable.sty's `\longtable`, `\onecolumn` and no check, holds for its own code only: OD #731 rule 1, #1197;
+  // 1406.2868). The table converts whole; Perl's binding has no check.
   DefMacro!("\\LT@err{}{}", r"\PackageInfo{longtable}{#1}");
   // longtable.sty:487-517, never run (no output routine); the same patches split it at its `\@outputpage`s
   RawTeX!(r"\def\LT@output{\ifnum\outputpenalty<-\@Mi

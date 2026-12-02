@@ -1,0 +1,30 @@
+% mechanism: aa.cls defers v8.1's `{longtab}` (`{Longtab}`, 1403.1122's :1406-1414) and v9.1's `\longtab[…]{…}`
+%   (`\aalongfloat`, 2509.20613's :1280-1299) to the document's end, after all text, so their `\onecolumn…\twocolumn`
+%   leaves the body's columns alone. Set in place, the binding put back two columns after the table (LTERRAA r1): a
+%   `onecolumn` or `referee` document read two columns, and logged longtable's message, from there on (review
+%   REV_LTERRAA B1)
+% witness: synthetic; 2509.20613 (v9.1), 1403.1122 (v8.1)
+% oracle:  pdflatex (TL 2025, -no-shell-escape) with 2509.20613's aa.cls v9.1: 0 errors, "Before: one.", "After: one."
+%   (v9.1 drops the deferred table under TL >= 2020: its `\enddocument` runs the legacy `\@enddocumenthook`); the
+%   same for `[referee]`, `\longtab{…}`, and v8.1's `{longtab}` after `\maketitle` (set after the references)
+% engines: LTERRAA r1 6cb6d604d46: "After: two.", 1 longtable Info, the raw table's cell "two"; LTERRAA r2: as pdflatex,
+%   the deferred table's cell "one"
+% expect:  0 errors, 0 warnings, no longtable message; "Before: one.", "After: one."; cells a one, b one
+% status:  RED (LTERRAA r1) -> GREEN (LTERRAA r2); guard perfect_kernel_batchlterraa::aa_deferred_long_tables_restore_the_columns
+\documentclass[onecolumn]{aa}
+\usepackage{longtable}
+\makeatletter\newcommand\colflag{\if@twocolumn two\else one\fi}\makeatother
+\begin{document}
+Before: \colflag.
+
+\longtab[1]{\begin{longtable}{cc}
+\caption{First.}\\
+a & \colflag \\
+\end{longtable}}
+
+After: \colflag.
+
+\begin{longtable}{cc}
+b & \colflag \\
+\end{longtable}
+\end{document}

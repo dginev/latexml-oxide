@@ -56,6 +56,11 @@ LoadDefinitions!({
   // The page a float's panels are set in rows against (the panel grid rule, `declare_panel_page`): aa.cls's, as
   // pdflatex gives it — 523.531pt in two 256.075pt columns, one column under `onecolumn`. Witness 1510.07016.
   declare_panel_page(256.0748, 523.5307, last_class_option(&["onecolumn", "twocolumn"]) != Some("onecolumn"));
+  // Its column flag: two columns unless `onecolumn` or `referee` (v7.0 :57, :91 `\ExecuteOptions{…twocolumn…}`,
+  // :1334-1345 `\if@referee\onecolumn…\else\if@onecolumn\onecolumn\else\twocolumn`; v9.1 :70-77, :170-176, :190
+  // geometry's `twocolumn`), which longtable's check reads (OD #1197).
+  RawTeX!(r"\if@referee\global\@twocolumnfalse\else\if@onecolumn\global\@twocolumnfalse
+\else\global\@twocolumntrue\fi\fi");
   RequirePackage!("aa_support");
   // aa.cls defines no `\author`: the kernel's `\def\author#1{\gdef\@author{#1}}` keeps the last call's names, so this
   // binding's `\author` clears the authors queued before it, then hands the whole list to the reading in one
@@ -177,26 +182,36 @@ LoadDefinitions!({
   // reserves where it is called); v9.x defines none. A first argument that is a number is the older form's N. Run 340
   // first errors: `\onltab` 171, `\onlfig` 152, `\onllongtab` 111, `\longtabL` 49 (witnesses 0709.2515, 0709.0404,
   // 0709.4508, 0811.2397, 1403.1122, 1505.04356).
-  DefMacro!("\\lx@aa@onl{}{}{}", sub[(mode, counter, first)] {
+  // The long tables' forms set the table in one column, `\onecolumn#2\twocolumn` (v7.0 :958-965, 1402.5526's copy;
+  // v8.1's `\onllongfloat`, :1380-1395): the column flag longtable's check reads (OD #1197), `\lx@aa@onecolumn`.
+  DefMacro!("\\lx@aa@onl{}{}{}{}", sub[(mode, counter, wrap, first)] {
     let text = first.clone().untex();
     let text = text.trim();
     let numbered = !text.is_empty() && text.bytes().all(|b| b.is_ascii_digit());
     let deferred = mode.untex() == "d";
     Ok(match (numbered, deferred) {
-      (true, true) => Invocation!(T_CS!("\\lx@aa@onl@numbered"), vec![Some(counter), Some(first)]),
-      (true, false) => Invocation!(T_CS!("\\lx@aa@onl@inplace"), vec![Some(counter), Some(first)]),
-      (false, true) => Invocation!(T_CS!("\\lx@aa@onl@float"), vec![Some(counter), Some(first)]),
-      (false, false) => first,
+      (true, true) => Invocation!(T_CS!("\\lx@aa@onl@numbered"), vec![Some(counter), Some(wrap), Some(first)]),
+      (true, false) => Invocation!(T_CS!("\\lx@aa@onl@inplace"), vec![Some(counter), Some(wrap), Some(first)]),
+      (false, true) => Invocation!(T_CS!("\\lx@aa@onl@float"), vec![Some(counter), Some(wrap), Some(first)]),
+      (false, false) => {
+        let mut tokens = wrap.unlist();
+        tokens.push(T_BEGIN!());
+        tokens.extend(first.unlist());
+        tokens.push(T_END!());
+        Tokens::new(tokens)
+      },
     })
   });
-  RawTeX!(r"\long\def\lx@aa@onl@numbered#1#2#3{\AtEndDocument{\setcounter{#1}{#2}\addtocounter{#1}{-1}#3}\setcounter{#1}{#2}}
-\long\def\lx@aa@onl@inplace#1#2#3{\setcounter{#1}{#2}\addtocounter{#1}{-1}#3\setcounter{#1}{#2}}
-\long\def\lx@aa@onl@float#1#2{\edef\lx@aa@nombre{\the\value{#1}}%
-  \expandafter\lx@aa@onl@defer\expandafter{\lx@aa@nombre}{#1}{#2}\stepcounter{#1}}
+  RawTeX!(r"\long\def\lx@aa@onecolumn#1{\onecolumn#1\twocolumn\relax}
+\long\def\lx@aa@onl@numbered#1#2#3#4{\AtEndDocument{\setcounter{#1}{#3}\addtocounter{#1}{-1}#2{#4}}\setcounter{#1}{#3}}
+\long\def\lx@aa@onl@inplace#1#2#3#4{\setcounter{#1}{#3}\addtocounter{#1}{-1}#2{#4}\setcounter{#1}{#3}}
+\long\def\lx@aa@onl@float#1#2#3{\edef\lx@aa@nombre{\the\value{#1}}%
+  \expandafter\lx@aa@onl@defer\expandafter{\lx@aa@nombre}{#1}{#2{#3}}\stepcounter{#1}}
 \long\def\lx@aa@onl@defer#1#2#3{\AtEndDocument{\edef\lx@aa@saved{\the\value{#2}}\setcounter{#2}{#1}#3%
   \setcounter{#2}{\lx@aa@saved}}}
-\def\onltab{\lx@aa@onl{d}{table}}\def\onlfig{\lx@aa@onl{d}{figure}}\def\onllongtab{\lx@aa@onl{d}{table}}
-\def\onllongtabL{\lx@aa@onl{d}{table}}\def\longtabL{\lx@aa@onl{p}{table}}");
+\def\onltab{\lx@aa@onl{d}{table}\@firstofone}\def\onlfig{\lx@aa@onl{d}{figure}\@firstofone}
+\def\onllongtab{\lx@aa@onl{d}{table}\lx@aa@onecolumn}\def\onllongtabL{\lx@aa@onl{d}{table}\lx@aa@onecolumn}
+\def\longtabL{\lx@aa@onl{p}{table}\lx@aa@onecolumn}");
   // v9.x: `\AANum{N}` (56 copies), the article number the page furniture prints; `\psj` (the Planetary Science Journal,
   // `PSJ` in 4 of the 6 copies with it, 9 of 98 in all: a guess a paper's own definition replaces; 44 first errors,
   // 2508.13727).

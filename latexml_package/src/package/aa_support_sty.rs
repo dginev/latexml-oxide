@@ -3,7 +3,7 @@
 //! Shared by aa.cls and aa.sty
 use crate::{
   prelude::*,
-  shipped_class::{class_code_contains, shipped_class_text},
+  shipped_class::{class_code_argument, class_code_contains, shipped_class_text},
 };
 
 #[rustfmt::skip]
@@ -298,21 +298,46 @@ LoadDefinitions!({
   // that number, dropped, any other is the body, set here. Gobbling it lost the whole table (1811.02197's three
   // `\longtab{\begin{landscape}…}` tables, their `\label`s dangling). Guard:
   // `perfect_kernel_batch80a::aa_v9_longtab_keeps_its_body`.
+  // Every form sets the table in one column. v5-v7's `\longtab{N}{…}` in place, `\onecolumn#2\twocolumn` (aa.cls v7.0
+  // :962-963, 1402.5526's copy), so a `onecolumn` document reads two columns after it. The class defers v8.1's
+  // `{longtab}` (`{Longtab}`, 1403.1122's :1406-1414) to `\end{thebibliography}` (`\Finlongtab`, :1812) and v9.1's
+  // `\longtab[…]{…}` (`\aalongfloat`, 2509.20613's :1280-1299) to the document's end; set here in place, they put back
+  // the columns they found (`\lx@aa@deferred@begin`): the column flag longtable's check reads, and the panel page (OD
+  // #1197). A copy of v9 or later (its `\fileversion`; v9.0-v9.4 define `\longtab[2][]`, v8.x none, 40 sampled copies
+  // of each) reads a number as v9.1 does, as the deferred table's whole body: it reserves the number, and the `{…}`
+  // after it is set in place, as any group (pdflatex errs on its longtable in two columns; 1702.01996, 1903.06458).
+  // Under TL ≥ 2020 pdflatex sets v8.x's deferred tables at `\end{thebibliography}` (a paper without one loses them)
+  // and v9.4's at `\enddocument`, but drops v9.0-v9.1's: their `\enddocument` (2509.20613's :1318-1320) runs the legacy
+  // `\@enddocumenthook`, which `\AtEndDocument` no longer fills. The binding keeps every table, content first.
+  let v9_copy = shipped_class_text("aa")?
+    .and_then(|text| class_code_argument(&text, "\\def\\fileversion"))
+    .and_then(|version| version.trim().split('.').next()?.parse::<u32>().ok())
+    .is_some_and(|major| major >= 9);
+  if v9_copy {
+    RawTeX!(r"\def\lx@aa@longtab@number#1{\stepcounter{table}}");
+  } else {
+    RawTeX!(r"\long\def\lx@aa@longtab@number#1#2{\onecolumn{#2}\twocolumn\relax}");
+  }
+  RawTeX!(r"\def\lx@aa@deferred@begin{\xdef\lx@aa@deferred@flag{\global
+  \if@twocolumn\noexpand\@twocolumntrue\else\noexpand\@twocolumnfalse\fi}\lx@panel@page@push@onecolumn\onecolumn}
+\def\lx@aa@deferred@end{\par\lx@aa@deferred@flag\lx@panel@page@pop}");
   DefMacro!("\\longtab", sub[_args] {
     if Expand!(T_CS!("\\@currenvir")).to_string() == "longtab" {
-      return Ok(Tokens::new(vec![]));
+      return Ok(Tokens!(T_CS!("\\lx@aa@deferred@begin")));
     }
     let optional = read_optional(None)?;
     let first = read_arg(ExpansionLevel::Off)?;
     let text = first.to_string();
     let number = !text.trim().is_empty() && text.trim().chars().all(|c| c.is_ascii_digit());
     if number && optional.is_none() {
-      Ok(Tokens::new(vec![]))
-    } else {
-      Ok(first)
+      return Ok(Invocation!(T_CS!("\\lx@aa@longtab@number"), vec![Some(first)]));
     }
+    let mut tokens = vec![T_CS!("\\lx@aa@deferred@begin")];
+    tokens.extend(first.unlist());
+    tokens.push(T_CS!("\\lx@aa@deferred@end"));
+    Ok(Tokens::new(tokens))
   });
-  DefMacro!("\\endlongtab", "");
+  DefMacro!("\\endlongtab", "\\lx@aa@deferred@end");
   Let!("\\tablefoot", "\\footnote");
   // aa.cls (v9.1, 2211.06931's copy) :1672-1681 sets the mark in text, `\hbox{\@textsuperscript{\normalfont
   // \itshape\ignorespaces#1}}` (`\tablefoottext` adds parentheses around it): the mark is the author's text, so

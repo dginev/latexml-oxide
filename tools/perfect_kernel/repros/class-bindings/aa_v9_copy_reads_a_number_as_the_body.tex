@@ -1,0 +1,35 @@
+% mechanism: a paper's aa.cls of v9 or later (its `\fileversion`) reads `\longtab{1}{…}` as v9.1 does
+%   (`\newcommand\longtab[2][]`, 2509.20613's :1280-1299): the `1` is the deferred table's body, which reserves a
+%   number, and the `{…}` after it is a group set in place, in the document's columns; without a copy, or with an older
+%   one, the number is v5-v7's (`\longtab{N}{…}`, set in one column in place) (review REV_LTERRAA S2)
+% witness: synthetic; 2509.20613 (v9.1)
+% oracle:  pdflatex (TL 2025, -no-shell-escape) with 2509.20613's aa.cls v9.1: 2 errors, longtable's "not in 1-column
+%   mode" on the group's table and on the raw one, "Before: two.", "After: two."; the deferred `1` is never set (TL
+%   2020 on). The class here is a cut: v9.1's `\fileversion`, two columns, and its `\longtab` reading, which sets
+%   nothing (pdflatex: the same two errors)
+% engines: LTERRAA r1 6cb6d604d46: the group's table in one column, 1 Info; LTERRAA r2: 2 Infos, the cells "two"
+% expect:  0 errors, 0 warnings, 2 longtable messages; cells a two, b two; the group's table numbered 2
+% status:  RED (LTERRAA r1) -> GREEN (LTERRAA r2); guard perfect_kernel_batchlterraa::aa_v9_copy_reads_a_number_as_the_body
+\begin{filecontents*}[overwrite]{aa.cls}
+\ProvidesClass{aa}
+\def\fileversion{9.1}
+\LoadClass[twocolumn]{article}
+\RequirePackage{longtable}
+\newcommand\longtab[2][]{\stepcounter{table}}
+\end{filecontents*}
+\documentclass{aa}
+\makeatletter\newcommand\colflag{\if@twocolumn two\else one\fi}\makeatother
+\begin{document}
+Before: \colflag.
+
+\longtab{1}{\begin{longtable}{cc}
+\caption{First.}\\
+a & \colflag \\
+\end{longtable}}
+
+After: \colflag.
+
+\begin{longtable}{cc}
+b & \colflag \\
+\end{longtable}
+\end{document}
