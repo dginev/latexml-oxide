@@ -171,6 +171,9 @@ pub struct ConstructorOptions {
   pub halign_primitive:   bool,
   /// The XML template its replacement was compiled from, when it is a literal one ([`Constructor::template`]).
   pub template:           Option<&'static str>,
+  /// The half of a pair its opener began that its close ends, run when a digestion Fatal closes it instead
+  /// ([`Constructor::salvage_close`]).
+  pub salvage_close:      Vec<DigestionClosure>,
 }
 impl Default for ConstructorOptions {
   fn default() -> Self {
@@ -202,6 +205,7 @@ impl Default for ConstructorOptions {
       sizer:              None,
       halign_primitive:   false,
       template:           None,
+      salvage_close:      vec![],
     }
   }
 }
@@ -263,6 +267,13 @@ pub struct Constructor {
   /// replacement); none for a closure replacement or a constructor made at run time. Read by
   /// [`Definition::replacement_template`].
   pub template:          Option<&'static str>,
+  /// An environment's opener (`\begin{X}`, the bare `\X`): its end's token (`\end{X}`, `\endX`) and the
+  /// `after_digest` hooks its binding gave that end, without the end's mode or group closer. A digestion Fatal in its
+  /// body closes the body with that end's trailer, run through these hooks (OD #251; `def_environment`).
+  pub salvage_end:       Option<(Token, Vec<DigestionClosure>)>,
+  /// Run on its whatsit when a digestion Fatal ends its body or last argument (OD #251), where its close would run
+  /// them: the end of a pair its opener began (`end_caption_box` for `begin_caption_box`), never its other close code.
+  pub salvage_close:     Vec<DigestionClosure>,
 }
 impl Default for Constructor {
   fn default() -> Self {
@@ -286,6 +297,8 @@ impl Default for Constructor {
       font:              None,
       halign_primitive:  false,
       template:          None,
+      salvage_end:       None,
+      salvage_close:     vec![],
     }
   }
 }
@@ -389,9 +402,13 @@ impl Constructor {
     };
     // (where the box lists of its arguments and body open: a Fatal inside one closes it as this whatsit, OD #251)
     let mark = crate::stomach::pending_list_mark();
+    // (the frame depth it starts at, where its `after_digest_body` runs, and the one its begin code leaves, where its
+    // `after_digest` runs: `salvage_close`)
+    let outer_depth = get_frame_depth();
     let mut result = self
       .execute_before_digest()
       .inspect_err(|_| crate::stomach::clear_pending_list_closers(mark))?;
+    let begun_depth = get_frame_depth();
     // After the `before` code: `\lx@finalize@document`'s is what ends the document (1611.05714: an
     // itemize left open by a `\description` used as a command).
     let ends_before = crate::stomach::ends_inside_groups();
@@ -415,6 +432,7 @@ impl Constructor {
       if args.len() + 1 == nargs {
         let properties = Rc::clone(&self.properties);
         let restricted_box = self.declared_mode.is_some_and(|mode| mode.restricted_box);
+        let close = self.salvage_close.clone();
         crate::stomach::close_pending_list_as(mark, ismath, move |mut boxes| {
           // (a math argument keeps its leading math, the rest joins the enclosing list: `stomach::split_off_after_leading_math`)
           let rest = if ismath {
@@ -438,10 +456,15 @@ impl Constructor {
             withheld,
           };
           // (its properties failed: the argument's boxes stay, in the enclosing list)
+          let mut closed = Vec::new();
           result.push(match parts.assemble(&properties, restricted_box) {
-            Ok(whatsit) => salvaged(whatsit, Some("argument")).into(),
+            Ok(mut whatsit) => {
+              closed = run_salvage_close(&close, begun_depth, &mut whatsit);
+              salvaged(whatsit, Some("argument")).into()
+            },
             Err(_) => partial,
           });
+          result.extend(closed);
           result.extend(rest);
           result
         });
@@ -510,11 +533,16 @@ impl Constructor {
         Vec::new()
       };
       let body_in_math = lookup_bool_sym(crate::pin!("IN_MATH"));
+      // (the frames its body opens in: its own, on top, as its end finds them)
+      let body_depth = get_frame_depth();
       let captured = match digest_next_body(None) {
         Ok(captured) => captured,
         Err(e) => {
-          // (its body so far is its body: a list's items, a formula's atoms; no `\end` came, its trailer is empty; a
-          // math body keeps its leading math, the rest joins the enclosing list: `stomach::split_off_after_leading_math`)
+          // (its body so far is its body: a list's items, a formula's atoms; no `\end` came, its trailer is the one
+          // `salvaged_trailer` makes; a math body keeps its leading math, the rest joins the enclosing list:
+          // `stomach::split_off_after_leading_math`)
+          let end = self.salvage_end.clone();
+          let close = self.salvage_close.clone();
           crate::stomach::close_pending_list_as(mark, ismath || body_in_math, move |mut boxes| {
             let rest = if body_in_math {
               crate::stomach::split_off_after_leading_math(&mut boxes)
@@ -522,9 +550,12 @@ impl Constructor {
               Vec::new()
             };
             post.extend(boxes);
-            post.push(crate::list::List::new(Vec::new()).into());
+            let trailer = salvaged_trailer(end, body_depth, &mut post);
+            post.push(trailer);
             whatsit.set_body(post);
+            let closed = run_salvage_close(&close, outer_depth, &mut whatsit);
             result.push(salvaged(whatsit, Some("body")).into());
+            result.extend(closed);
             result.extend(rest);
             result
           });
@@ -581,6 +612,73 @@ impl Constructor {
     result.extend(post_post);
     Ok(result)
   }
+}
+
+/// The `\end{X}` trailer of a body a digestion Fatal ended, run through its end's `after_digest` hooks in the
+/// environment's own frame with the body as the live list; an empty list where the end has none (OD #251).
+fn salvaged_trailer(
+  end: Option<(Token, Vec<DigestionClosure>)>,
+  body_depth: usize,
+  body: &mut Vec<Digested>,
+) -> Digested {
+  let Some((end, hooks)) = end.filter(|(_, hooks)| !hooks.is_empty()) else {
+    return crate::list::List::new(Vec::new()).into();
+  };
+  // (a sub-float's `\@captype` and `\hsize` are its own: its enclosing float's are read in that float's frame)
+  while get_frame_depth() > body_depth && pop_frame().is_ok() {}
+  let Ok(Some(definition)) = lookup_definition(&end) else {
+    return crate::list::List::new(Vec::new()).into();
+  };
+  let parts = WhatsitParts {
+    definition,
+    args: Vec::new(),
+    state_font: lookup_font(),
+    ismath: lookup_bool_sym(crate::pin!("IN_MATH")),
+    in_paragraph: false,
+    stated: Vec::new(),
+    withheld: false,
+  };
+  let no_properties: PropertiesClosure = Rc::new(|_args| Ok(SymHashMap::default()));
+  let Ok(mut trailer) = parts.assemble(&no_properties, false) else {
+    return crate::list::List::new(Vec::new()).into();
+  };
+  crate::stomach::with_box_list_mut_vec(|list| std::mem::swap(list, body));
+  let mut digested = Vec::new();
+  {
+    let _unlocked = local_state_unlocked_guard(true);
+    for hook in &hooks {
+      match hook(&mut trailer) {
+        Ok(boxes) => digested.extend(boxes),
+        Err(_) => break,
+      }
+    }
+  }
+  crate::stomach::with_box_list_mut_vec(|list| std::mem::swap(list, body));
+  // (what a hook digested stays in the body, before its trailer)
+  body.extend(digested);
+  trailer.into()
+}
+
+/// A salvaged whatsit's [`Constructor::salvage_close`] hooks, run at `depth`, where its close runs them (OD #251): a
+/// minipage's captioned panel claims its own caption, and its float gets its own back.
+fn run_salvage_close(
+  hooks: &[DigestionClosure],
+  depth: usize,
+  whatsit: &mut Whatsit,
+) -> Vec<Digested> {
+  let mut digested = Vec::new();
+  if hooks.is_empty() {
+    return digested;
+  }
+  while get_frame_depth() > depth && pop_frame().is_ok() {}
+  let _unlocked = local_state_unlocked_guard(true);
+  for hook in hooks {
+    match hook(whatsit) {
+      Ok(boxes) => digested.extend(boxes),
+      Err(_) => break,
+    }
+  }
+  digested
 }
 
 /// What a constructor's whatsit is made of once its arguments are read ([`Constructor::digest_to_whatsit`]; on a Fatal

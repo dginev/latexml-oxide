@@ -847,6 +847,10 @@ pub(crate) fn load() -> Result<()> {
     },
     after_digest => sub[whatsit] {
       end_caption_box(whatsit)?;
+    },
+    // A Fatal in its body ends the caption box there too (OD #251).
+    salvage_close => sub[whatsit] {
+      end_caption_box(whatsit)?;
     }
   );
   // The width it states is a float panel's (the panel grid rule, `declare_panel_width`).
@@ -958,6 +962,10 @@ pub(crate) fn load() -> Result<()> {
         assign_value(MINIPAGE_NATURAL_WIDTH, false, Some(Scope::Local));
         minipage_takes_natural_width(whatsit)?;
       }
+    },
+    // A Fatal in its body ends the caption box there too: the box claims its own caption, as its end would (OD #251).
+    salvage_close => sub[whatsit] {
+      end_caption_box(whatsit)?;
     }
   );
   // The width it states is a float panel's (the panel grid rule, `declare_panel_width`).
