@@ -161,14 +161,16 @@ Rules that keep this file honest and mergeable:
     `jmlr_braced_addr_marks_shared_red` (2409.18592: Zöllner's FZI), jmlr marks leak; 3
   - LTERRSEV-AA — (LTERRSEV, DG 2026-12-02) longtable's `\LT@err` stays an Info (OD #1197; #1128 made multicols set
     `\col@number`) until the A&A column paths are faithful: aa.cls's `\longtab`, `\longtabL`, `\onllongtab` and
-    `\onllongtabL` wrap the table in `\onecolumn…\twocolumn` (aa.cls v7 :958-965), which `aa_cls.rs` drops (~:198, a
-    deferred float), and a paper's own `aalongtable.sty` `\longtable` starts with `\onecolumn`, which the
-    locked-definition guard refuses. An Error trial added 25 Errors in a 216-paper A/B, all false (pdflatex clean on 22,
-    e.g. 1402.5526). Make both paths set one column as their sources do, then raise `\LT@err` as longtable.sty:47
+    `\onllongtabL` wrap the table in `\onecolumn…\twocolumn` (aa.cls v7 :958-965), which our bindings drop
+    (`\onllongtab`/`\onllongtabL` deferred floats and `\longtabL` in place, `aa_cls.rs` ~:197-199; `\longtab` passed
+    through, `aa_support_sty.rs:301`), and a paper's own `aalongtable.sty` `\longtable` starts with `\onecolumn`, which
+    the locked-definition guard refuses. An Error trial added 25 Errors in a 216-paper A/B, all false (pdflatex clean on
+    22, e.g. 1402.5526). Make both paths set one column as their sources do, then raise `\LT@err` as longtable.sty:47
     does, after an A/B with 0 false Errors; 2
-  - AASTEXPREPRINT2 — (LTERRPRE review P2) AASTeX 5.x `preprint2` leaves `\if@twocolumn` false where aastex.cls 5.2:104
-    sets it true (`\if@twocolumn two\else one\fi` reads "one", pdflatex "two"), which hides the longtable column check
-    pdflatex raises there (26 aastex papers with longtable in the ~36k census); 1
+  - AASTEXPREPRINT2 — (LTERRPRE review P2; rides the LTERRAA batch with LTERRSEV-AA) AASTeX 5.x `preprint2` leaves
+    `\if@twocolumn` false where aastex.cls 5.2:104 sets it true (`\if@twocolumn two\else one\fi` reads "one", pdflatex
+    "two"), so we miss the longtable column check pdflatex raises there — a missed true Error, never a false one (~12k
+    `preprint2` papers arXiv-wide, ~100 with a longtable, by the census); 1
   - DEFER — label forms deferred too (DG 2026-11-15): typeset where printed through `defer_print` (stomach.rs:2778, :2828), one rule for every deferred form (index, glossary, bibitem, label); retires #748's `\ensuremath` retry and the 2026-10-02 option A (#418) — post-cutoff, MED, with an A/B (#778, #845 shapes); 3
   - NATBIB — #123 (DG 2026-11-15): faithful to pdflatex's decision boundary — the citation mode decided ONCE, as early as our stages allow, and recorded as metadata (an XML attribute or a processing instruction) where post-processing needs it; replaces the per-cite post-pass (crossref.rs:2182 `make_bibcite`) — post-cutoff code target; 3
   - PANEL — #885 vs #138's `sole_graphic_width` (latex_constructs/mod.rs:5964) (DG 2026-11-15): wait for #193 — the entries stay separate as today's code; consolidate, retiring #529's and #339's workarounds, when #193 lands; 1
@@ -2244,7 +2246,8 @@ v0.8.1 ships. A new finding of those classes, or an approach-breaker, joins v0.8
   - INCSTYSKIPDROP — (WRCLINC #1125, infrastructure) drop the dump apply's `INCLUDE_STYLES` and
     `INTERPRETING_DEFINITIONS` skips (OD #449) once every dump in use is rebuilt after v0.8.1 ships: the user format
     cache is keyed by the executable's SHA-256 and release dumps are built by their own code, so only a hand-set
-    `LATEXML_DUMP_DIR` (the fleet, `tenv.sh`) can still hold an older dump; 1
+    `LATEXML_DUMP_DIR` (the fleet, `tenv.sh`) or a checkout's `resources/dumps` (never rebuilt on its own; the fleet
+    checkout's) can still hold an older dump; 1
   - KLUDGEXMATH — (#1127's residual; math park: needs a DG exception like issue 1101's) the end-of-formula pass kludges
     a failed formula (XMath) only when an OPEN/CLOSE is a direct child or an array sits beside a token, where Perl
     kludges every failed formula (MathParser.pm:373-376); the rest keep loose scripts on empty bases

@@ -63,8 +63,9 @@ Durable parity rules (the dump/format boundary):
    `Core/Dumper.pm` L59-67: every record calls
    `assign_internal('global')`. No admission gate, no
    skip-if-defined, no closure guards. The dump WILL overwrite
-   any prior definition. The only exceptions are the value-record
-   skips that OD #449 lists, each with its measured reason.
+   any prior definition. Exceptions: the value-record skips that
+   OD #449 lists, each with its measured reason, and records that
+   carry no value (`N`), which are not applied.
 3. **Same-file definitions** as Perl. Every `\foo` defined in
    `LaTeXML/blib/lib/LaTeXML/Engine/<file>.pool.ltxml` must be
    defined in `latexml_engine/src/<file>.rs`. Use raw

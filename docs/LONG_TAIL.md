@@ -994,8 +994,9 @@ bullets below; moved from row R by DG's ruling of 2026-11-23, in row R's order):
     multicol.sty:145-159 as TeX at the start of `\begin{multicols}`; synthetic; 1
   - DOUBLECOLNUM — (#1128 review) `\doublecol@number` stays 0 inside multicols (multicol.sty:230-232 sets 2N plus
     `\mult@rightbox`); readers tcbbreakable.code.tex:282, footmisc.sty:324, multicol's nesting test :176; 1
-  - REVTEXMULTICOL — (#1128 review) revtex4-2 with multicol is a class Error in pdflatex (`\col@number` undefined,
-    ltxgrid.sty:1533, revtex4-2.cls:4626); ours is silent and now counts the columns; 1
+  - REVTEXMULTICOL — (#1128 review) REVTeX with multicol stops pdflatex at `\begin{document}` with the class's own
+    Error, "The multicol package cannot be used with revtex4-2" (`\incompatible@package{multicol}`: revtex4-2.cls:6455,
+    revtex4-1.cls:6434, revtex4.cls:4257); ours is silent and now counts the columns; 1
   - MULTICOL0MARK — (#1128) `multicols{0}`'s pagination marker reads `start_0_columns` while the count is 2; 1
   - TWOCOLCOLNUM — (LTERRSEV round 1) `article[twocolumn]` leaves `\col@number` 1 where pdflatex gives 2, and
     multicol's "May not work with the twocolumn option" Warning is missing; 1
