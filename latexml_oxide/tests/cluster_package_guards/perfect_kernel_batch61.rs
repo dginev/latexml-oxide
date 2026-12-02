@@ -2314,7 +2314,7 @@ $\vec{x}$
     &xml,
     "graphics",
     &[],
-    r#"<graphics class="ltx_centering" graphic="nofile" options="width=172.5pt,keepaspectratio=true" xml:id="S0.F1.g1"/>"#,
+    r#"<graphics class="ltx_centering" graphic="nofile" options="width=172.5pt,keepaspectratio=true" panelwidth="0.5" xml:id="S0.F1.g1"/>"#,
   );
   assert_element(
     &xml,

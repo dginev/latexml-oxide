@@ -1,13 +1,14 @@
-% witness: FIGURE_MODEL.md rules 1, 11, 14 (batch 2a LINE-REL, review rev D4LINE r1 S1): a `tabular` beside a graphic is a
-%          size of no line, so its float (F1) states none and is counted; an exact float (F2: a relative graphic beside
+% witness: FIGURE_MODEL.md rules 1, 11, 14 (batch 2a LINE-REL, review rev D4LINE r1 S1; batch 3a, Gemini PR5AUDIT.1): a
+%          data `tabular` beside a graphic sizes nothing, so its float (F1) states its line; an exact float (F2: a relative graphic beside
 %          words, a panel of no stated width) states its line and is not counted; a data table's icons in its cells
 %          make it no sized float, so it states nothing and is not counted
 % oracle:  pdflatex 0 errors (`\typeout`: F2's `\linewidth` = `\textwidth` 345pt)
 % engines: rust main 22fa3276e98 = no `panelline` anywhere; D4LINE 86f5131d640 = F1 no `panelline`, counted (Info 1);
 %          D4LINE b68a09c9364 (round 2) = F1 `panelline` 1, `panelcolumn` 34.5 (the declared page); Perl 0.8.8 = no
 %          grid markup
-% expect:  0 errors, 0 warnings; F1 nothing; F2 `panelline` 1; T1 nothing; `Info:figure:panelline 1 sized float(s)`
-% status:  RED (D4LINE 86f5131d640) -> GREEN (D4LINE round 2a, OXIDIZED_DESIGN_DIVERGENCES #1190)
+% expect:  0 errors, 0 warnings; F1 `panelline` 1; F2 `panelline` 1; T1 nothing; no Info line (main 31b1d854284: F1
+%          nothing, `Info:figure:panelline 1 sized float(s)`)
+% status:  RED (D4LINE 86f5131d640) -> GREEN (D4LINE round 2a, OXIDIZED_DESIGN_DIVERGENCES #1190; F1 batch 3a)
 % preload: ar5iv.sty
 \documentclass{article}
 \usepackage{graphicx}

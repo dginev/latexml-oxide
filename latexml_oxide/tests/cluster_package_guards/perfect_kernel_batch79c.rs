@@ -212,8 +212,7 @@ fn a_tabular_of_panels_is_a_matrix_and_one_panel_no_grid() {
     "figure",
     &["xml:id=\"S0.F6\""],
     &format!(
-      "<figure inlist=\"lof\" panelline=\"1\" xml:id=\"S0.F6\">{}<graphics class=\"ltx_centering\" graphic=\"example-image\" \
-       options=\"width=172.5pt,keepaspectratio=true\" xml:id=\"S0.F6.g1\"/>{}</figure>",
+      "<figure inlist=\"lof\" panelline=\"1\" xml:id=\"S0.F6\">{}<graphics class=\"ltx_centering\" graphic=\"example-image\" options=\"width=172.5pt,keepaspectratio=true\" panelwidth=\"0.5\" xml:id=\"S0.F6.g1\"/>{}</figure>",
       figure_tags(6),
       figure_captions(6, "One panel.")
     ),
@@ -270,7 +269,7 @@ fn a_label_makes_no_box() {
   let xml = convert_clean(repro!("captions-floats/a_label_makes_no_box.tex"));
   let panel = |n: u32, letter: char, label: &str| {
     format!(
-      "<figure class=\"ltx_figure_panel\" labels=\"LABEL:{label}\" panelwidth=\"0.487\" xml:id=\"S0.F1.sf{n}\"><tags><tag><text \
+      "<figure class=\"ltx_figure_panel\" labels=\"LABEL:{label}\" xml:id=\"S0.F1.sf{n}\"><tags><tag><text \
        fontsize=\"80%\" xml:id=\"S0.F1.sf{n}.1\">({letter})</text></tag><tag role=\"autoref\">1({letter})<text \
        xml:id=\"S0.F1.sf{n}.2\"/></tag><tag role=\"refnum\">1({letter})</tag></tags><p xml:id=\"S0.F1.sf{n}.3\"><text \
        cssstyle=\"padding:0.9pt\" framecolor=\"#000000\" framed=\"rectangle\" xml:id=\"S0.F1.sf{n}.3.1\"><graphics \
@@ -286,7 +285,7 @@ fn a_label_makes_no_box() {
     &["xml:id=\"S0.F1\""],
     &format!(
       "<figure class=\"ltx_panels_gallery\" inlist=\"lof\" labels=\"LABEL:fig:mutualK1\" panelcols=\"2\" \
-       panelfill=\"0.974\" xml:id=\"S0.F1\"><tags><tag>Figure 1</tag><tag role=\"autoref\">Figure\u{a0}1<text \
+       xml:id=\"S0.F1\"><tags><tag>Figure 1</tag><tag role=\"autoref\">Figure\u{a0}1<text \
        xml:id=\"S0.F1.1\"/></tag><tag role=\"refnum\">1</tag><tag role=\"typerefnum\">Figure \
        1</tag></tags>{}{}<break class=\"ltx_break\"/>{}{}<toccaption><tag close=\" \">1</tag>{text}</toccaption><caption><tag \
        close=\": \">Figure 1</tag>{text}</caption></figure>",
@@ -324,8 +323,7 @@ fn a_label_only_sub_float_is_no_panel() {
     &["xml:id=\"S0.F1\""],
     &format!(
       "<figure inlist=\"lof\" panelline=\"1\" placement=\"htb!\" xml:id=\"S0.F1\"><tags><tag>Figure 1</tag><tag role=\"autoref\">Figure\u{a0}1<text xml:id=\"S0.F1.1\"/></tag><tag role=\"refnum\">1</tag><tag role=\"typerefnum\">Figure \
-       1</tag></tags>{}{}{}<graphics class=\"ltx_centering\" graphic=\"example-image\" \
-       options=\"width=345.0pt,keepaspectratio=true\" xml:id=\"S0.F1.g1\"/>{}</figure>",
+       1</tag></tags>{}{}{}<graphics class=\"ltx_centering\" graphic=\"example-image\" options=\"width=345.0pt,keepaspectratio=true\" panelwidth=\"1\" xml:id=\"S0.F1.g1\"/>{}</figure>",
       anchor(1, 'a'),
       anchor(2, 'b'),
       anchor(3, 'c'),
@@ -342,7 +340,7 @@ fn graphic_panel(id: &str, width: &str, attrs: &str) -> String {
 }
 
 /// A `{subfigure}` panel of `float` (number `n`), its `k`-th, `letter`, holding `example-image` at `width` and its
-/// sub-caption `text`, stating `panelwidth`.
+/// sub-caption `text`, stating `panelwidth`, as its graphic does.
 fn sub_figure_panel(
   n: u32,
   k: u32,
@@ -352,12 +350,14 @@ fn sub_figure_panel(
   text: &str,
 ) -> String {
   format!(
+    // (its `width=\linewidth` graphic is as wide as it, of the float's line: batch 3a FRACTION-REL, I1)
     "<figure align=\"center\" class=\"ltx_figure_panel\" inlist=\"lof\" panelwidth=\"{panelwidth}\" \
      xml:id=\"S0.F{n}.sf{k}\"><tags><tag><text fontsize=\"90%\" xml:id=\"S0.F{n}.sf{k}.1\">({letter})</text></tag><tag \
-     role=\"refnum\">{n}{letter}</tag></tags>{}<toccaption><tag close=\" \">{letter}</tag>{text}</toccaption><caption><tag \
+     role=\"refnum\">{n}{letter}</tag></tags><graphics graphic=\"example-image\" \
+     options=\"width={width},keepaspectratio=true\" panelwidth=\"{panelwidth}\" xml:id=\"S0.F{n}.sf{k}.g1\"/>\
+     <toccaption><tag close=\" \">{letter}</tag>{text}</toccaption><caption><tag \
      close=\" \"><text fontsize=\"90%\" xml:id=\"S0.F{n}.sf{k}.2\">({letter})</text></tag><text fontsize=\"90%\" \
-     xml:id=\"S0.F{n}.sf{k}.3\">{text}</text></caption></figure>",
-    graphic_panel(&format!("S0.F{n}.sf{k}.g1"), width, "")
+     xml:id=\"S0.F{n}.sf{k}.3\">{text}</text></caption></figure>"
   )
 }
 

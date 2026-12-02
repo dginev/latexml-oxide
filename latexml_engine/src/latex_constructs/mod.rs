@@ -6497,6 +6497,16 @@ fn stated_widths_relative(boxes: &[Digested], ours: [i64; 4], text_is_line: bool
     .all(|bx| note_stated_widths_in(bx, context, &mut notes).is_ok())
 }
 
+/// The whatsit property of a graphic sized by a length whose tokens no source states (`note_panel_size_unstated`).
+const PANEL_SIZE_UNSTATED: &str = "panel_size_unstated";
+
+/// A graphic a binding sizes from registers set before it (epsf's `\epsfbox` at `\epsfxsize`/`\epsfysize`, epsf.tex
+/// `\epsfsetgraph`): the value is known, not whether it is a multiple of the line (`\epsfxsize=5cm` and
+/// `=0.5\linewidth` alike), so no relative chain reads it (`stated_widths_relative`; FIGURE_MODEL.md rule 14).
+pub fn note_panel_size_unstated(whatsit: &mut Whatsit) {
+  whatsit.set_property(PANEL_SIZE_UNSTATED, true);
+}
+
 /// The state value of the tokens a float's own line is stated with (`note_panel_own_width`), in its group.
 const PANEL_OWN_WIDTH: &str = "lx@panel@own@width";
 
@@ -6586,6 +6596,9 @@ fn note_stated_widths_in(
   }
   let (stated, glue) = {
     let w = w.borrow();
+    if context.relative && w.get_property_bool(PANEL_SIZE_UNSTATED) {
+      return Err(Unevaluable);
+    }
     (stated_size_of(&w)?, w.has_property(PANEL_GLUE_DELTA))
   };
   // A stated length evaluated at the registers' geometry and at the real one. Either one it cannot read (a macro
@@ -8145,6 +8158,7 @@ fn arrange_panels(
     line: float_width,
     column: panel_dimension_of(whatsit, PANEL_COLUMN).filter(|_| evaluated),
     evaluated,
+    real: real_line.is_some(),
     relative: property(PANEL_RELATIVE),
     margin: property(PANEL_MARGIN),
     own_line: property(PANEL_OWN_LINE),
@@ -8155,12 +8169,14 @@ fn arrange_panels(
 /// running-text column at the float (`PANEL_COLUMN`, where the widths are the real geometry's), whether those are
 /// the real geometry's (`evaluated`: the float's line is the class's real one, or the registers are it), whether they
 /// are exact (all `relative` to the line), whether it is a `margin` float and whether it set its `own_line` (a wrap
-/// float's width).
+/// float's width). `real`: the line is the real one, so the widths are the registers' plus what the real geometry adds
+/// (`panel_width_delta`).
 pub(crate) struct PanelLayout {
   widths:    Vec<(Node, f64, bool)>,
   line:      f64,
   column:    Option<f64>,
   evaluated: bool,
+  real:      bool,
   relative:  bool,
   margin:    bool,
   own_line:  bool,
@@ -8197,7 +8213,8 @@ const PANEL_WIDTH_TOLERANCE: f64 = 0.01;
 /// and `ltx_panels_matrix` or `ltx_panels_gallery` — and each panel its width as a fraction of the row's line
 /// (`panelwidth`, 3 decimals) where that width is one the source states (`states_its_width`: a graphic's, a rule's,
 /// a box's of a declared width, or theirs side by side; not a measure of our own setting of text, a tabular, a list)
-/// taken at the real geometry (none where the float could not take its widths there, `PanelLayout`: never a guess);
+/// taken at the real geometry (none where the float could not take its widths there, `PanelLayout`: never a guess),
+/// kept only where the outermost float's line is exact (`annotate_float_line`, FIGURE_MODEL.md rule 14);
 /// where every panel states its width, the float its line as a fraction of the PDF's running-text column at the float
 /// (`panelline`: the class's real column in two columns, its text width in one; 1 for a `figure`, under 1 for a
 /// wrapfigure) and its widest row's sum of `panelwidth` (`panelfill`, fractions of its own line). `panelline` is also
@@ -8220,6 +8237,29 @@ pub(crate) fn annotate_panel_grid(
   annotate_float_line(document, node, layout, fill)
 }
 
+/// A float's rows, as the HTML sets them: runs of its panels (`ltx_figure_panel`) between breaks and captions.
+fn panel_rows(node: &Node) -> Vec<Vec<Node>> {
+  let mut rows: Vec<Vec<Node>> = vec![Vec::new()];
+  for child in node.get_child_elements() {
+    if is_panel_break_name(document::get_node_qname(&child)) {
+      rows.push(Vec::new());
+    } else if is_figure_panel(&child)
+      && let Some(row) = rows.last_mut()
+    {
+      row.push(child);
+    }
+  }
+  rows.retain(|row| !row.is_empty());
+  rows
+}
+
+/// A panel of its float's rows (`ltx_figure_panel`, `arrange_panels`).
+fn is_figure_panel(node: &Node) -> bool {
+  node
+    .get_attribute("class")
+    .is_some_and(|class| class.split_whitespace().any(|c| c == "ltx_figure_panel"))
+}
+
 /// The rows' markup; returns the widest row's fill where every panel states its width (`annotate_float_line`).
 fn annotate_panel_rows(
   document: &mut Document,
@@ -8230,20 +8270,7 @@ fn annotate_panel_rows(
   if node.get_attribute("panelcols").is_some() {
     return Ok(None);
   }
-  // The rows, as the HTML sets them: runs of panels between breaks and captions.
-  let mut rows: Vec<Vec<Node>> = vec![Vec::new()];
-  for child in node.get_child_elements() {
-    if is_panel_break_name(document::get_node_qname(&child)) {
-      rows.push(Vec::new());
-    } else if child
-      .get_attribute("class")
-      .is_some_and(|class| class.split_whitespace().any(|c| c == "ltx_figure_panel"))
-      && let Some(row) = rows.last_mut()
-    {
-      row.push(child);
-    }
-  }
-  rows.retain(|row| !row.is_empty());
+  let mut rows = panel_rows(node);
   if rows.iter().map(Vec::len).sum::<usize>() < 2 {
     if let Some((_, cols)) = tabular_panel_grid(document, node) {
       document.add_class(node, "ltx_panels_matrix")?;
@@ -8301,7 +8328,8 @@ fn annotate_panel_rows(
 /// and `panelfill` only on a float holding a sized thing or a wrap float of a declared width, never a margin or `{0pt}`
 /// one (nor their sub-floats); the outermost float's `panelline` only where exact — every width it states a multiple
 /// of its line — else removed from it and its sub-floats and counted. A wrap float whose binding set no line of its own
-/// (floatflt's) states none.
+/// (floatflt's) states none. The outermost float then gives each sized thing in it its `panelwidth` where its line is
+/// exact, and removes every fraction in it where it is not (rule 14, `annotate_sized_things`).
 fn annotate_float_line(
   document: &mut Document,
   node: &mut Node,
@@ -8313,28 +8341,18 @@ fn annotate_float_line(
     .is_some_and(|w| w.ends_with('%'));
   let ancestors = "ancestor::ltx:figure | ancestor::ltx:table | ancestor::ltx:float";
   let outer = document.findnodes(ancestors, Some(node)).is_empty();
-  let strip = |node: &Node, from_self: bool| {
-    let mut floats = if from_self {
-      vec![node.clone()]
-    } else {
-      node.get_child_elements()
-    };
-    while let Some(mut float) = floats.pop() {
-      float.remove_attribute("panelline").ok();
-      floats.extend(float.get_child_elements());
-    }
-  };
   if layout.margin || !wrap && node.get_attribute("float").is_some() {
     if outer {
-      strip(node, false);
+      withhold_panel_fractions(node);
     }
     return Ok(());
   }
-  let (sized, sizes_stated) = sized_things(document, node);
-  if !wrap && !sized {
+  let sized = sized_things(document, node);
+  if !wrap && !sized.any {
+    // (a float of text or tabulars alone is not sized: today's row widths, FIGURE_MODEL.md §3.3, rule 7)
     return Ok(());
   }
-  let exact = layout.relative && sizes_stated && (!wrap || layout.own_line);
+  let exact = layout.relative && sized.all_stated && (!wrap || layout.own_line);
   if let Some(column) = layout.column.filter(|c| *c > 0.0)
     && (fill.is_some() || outer && exact)
   {
@@ -8343,11 +8361,17 @@ fn annotate_float_line(
       document.set_attribute(node, "panelfill", &panel_fraction(fill))?;
     }
   }
-  if outer && !exact {
-    strip(node, true);
+  if !outer {
+    return Ok(());
   }
-  // (counted: a sized float left without a line, never an exact one)
-  if outer && node.get_attribute("panelline").is_none() {
+  let line_box = (exact && node.get_attribute("panelline").is_some()).then(|| LineBox {
+    line:   layout.line,
+    real:   layout.real,
+    column: layout.column.unwrap_or(0.0),
+  });
+  if line_box.is_none() {
+    withhold_panel_fractions(node);
+    // (counted: a sized float left without a line, never an exact one)
     let count = lookup_int(PANEL_INEXACT_COUNT);
     assign_value(
       PANEL_INEXACT_COUNT,
@@ -8355,10 +8379,267 @@ fn annotate_float_line(
       Some(Scope::Global),
     );
   }
+  let mut withheld = 0;
+  let hsize = float_width_of(document.get_node_box(node).as_ref());
+  annotate_sized_things(document, node, line_box, hsize, &mut withheld)?;
+  if withheld > 0 {
+    let count = lookup_int(PANEL_WITHHELD_COUNT);
+    assign_value(
+      PANEL_WITHHELD_COUNT,
+      Stored::Int(count + withheld as i64),
+      Some(Scope::Global),
+    );
+  }
   Ok(())
 }
 
-/// The document's sized floats whose line is not exact (`annotate_float_line`), in one Info line at its end.
+/// The fractions a float's rows and sized things carry (`annotate_panel_rows`, `annotate_float_line`).
+const PANEL_FRACTIONS: [&str; 3] = ["panelline", "panelfill", "panelwidth"];
+
+/// The state value counting the document's sized things that state no exact `panelwidth` (`annotate_sized_things`).
+const PANEL_WITHHELD_COUNT: &str = "lx@panel@withheld@count";
+
+/// Remove every fraction (`PANEL_FRACTIONS`) from an outermost float and all it holds: none of them is exact (FIGURE_MODEL.md
+/// rule 14). Its classes and `panelcols` stay: they describe its rows, not their sizes.
+fn withhold_panel_fractions(node: &Node) {
+  let mut elements = vec![node.clone()];
+  while let Some(mut element) = elements.pop() {
+    for name in PANEL_FRACTIONS {
+      element.remove_attribute(name).ok();
+    }
+    elements.extend(element.get_child_elements());
+  }
+}
+
+/// The line box a sized thing's `panelwidth` is a fraction of (FIGURE_MODEL.md rule 2): its line (scaled points),
+/// whether it is the real one, against which a width is its box's plus what the real geometry adds (`PanelLayout`),
+/// and the running-text column of its outermost float.
+#[derive(Clone, Copy)]
+struct LineBox {
+  line:   f64,
+  real:   bool,
+  column: f64,
+}
+
+/// Each sized thing of an outermost float (FIGURE_MODEL.md §3.3, rules 2, 9, 11, 14; OXIDIZED_DESIGN_DIVERGENCES
+/// #1190) states `panelwidth`, its width over its line box's line, where `line_box` is exact; else, or a picture, what
+/// a transform sets, a width of 0: nothing, counted in `withheld`. A caption's graphic or one in running text is inline
+/// (rule 11): no sized thing, never counted. `hsize` is the enclosing float's.
+fn annotate_sized_things(
+  document: &mut Document,
+  node: &Node,
+  line_box: Option<LineBox>,
+  hsize: f64,
+  withheld: &mut usize,
+) -> Result<()> {
+  #[derive(PartialEq)]
+  enum Kind {
+    Inline,
+    Picture,
+    Graphic,
+    Tabular,
+    Float,
+    Other,
+  }
+  for mut child in node.get_child_elements() {
+    let kind = with(document::get_node_qname(&child), |q| match q {
+      "ltx:caption" | "ltx:toccaption" => Kind::Inline,
+      "ltx:picture" => Kind::Picture,
+      "ltx:graphics" => Kind::Graphic,
+      "ltx:tabular" => Kind::Tabular,
+      q if PANEL_FLOATS.contains(&q) => Kind::Float,
+      _ => Kind::Other,
+    });
+    let boxed = box_panel_width(&child).is_some();
+    // (a scaled, resized or rotated box of sized things: its content's widths are not its own, the fold is batch 3b's;
+    // one of a tabular or text keeps today's, §3.3)
+    let transformed =
+      matches!(kind, Kind::Other | Kind::Tabular | Kind::Float) && is_transformed(&child);
+    if transformed && !sized_things(document, &child).any {
+      continue;
+    }
+    if transformed && !boxed {
+      withhold_panel_fractions(&child);
+      if is_figure_panel(&child) {
+        *withheld += 1;
+        if let Some(mut owner) = child.get_parent() {
+          owner.remove_attribute("panelfill").ok();
+        }
+      }
+      annotate_sized_things(document, &child, None, hsize, withheld)?;
+      continue;
+    }
+    // (a minipage or `\parbox` whose only content is a transform is one element with it, `insert_block`: TeX's box is
+    // its declared width whatever it holds, so it states that; only what the transform holds is withheld)
+    if transformed {
+      for inner in child.get_child_elements() {
+        withhold_panel_fractions(&inner);
+      }
+    }
+    if kind == Kind::Picture {
+      child.remove_attribute("panelwidth").ok();
+      *withheld += 1;
+      continue;
+    }
+    let thing = match kind {
+      Kind::Inline | Kind::Other | Kind::Tabular => boxed,
+      Kind::Picture => true,
+      Kind::Graphic => !in_running_text(&child),
+      Kind::Float => {
+        boxed || panel_width_is_stated(document, &child, panel_width(document, &child), hsize)
+      },
+    };
+    if kind == Kind::Inline || kind == Kind::Graphic && !thing {
+      continue;
+    }
+    if thing && child.get_attribute("panelwidth").is_none() {
+      let width = line_box.and_then(|b| {
+        let delta = if b.real {
+          panel_width_delta(document, &child)
+        } else {
+          0.0
+        };
+        let width = (panel_width(document, &child) + delta) * graphic_rounding(document, &child);
+        (width > 0.0 && b.line > 0.0).then_some(width / b.line)
+      });
+      match width {
+        Some(width) => document.set_attribute(&mut child, "panelwidth", &panel_fraction(width))?,
+        None => *withheld += 1,
+      }
+    }
+    // (a table's cells are inline; a sub-float owning a flex row is the line box of what it holds)
+    if kind == Kind::Tabular {
+      continue;
+    }
+    let owner = kind == Kind::Float && owns_a_flex_row(&child);
+    let (inner, inner_hsize) = if transformed {
+      (None, hsize)
+    } else if kind == Kind::Float {
+      let inner = if owner {
+        line_box.and_then(|b| sub_float_line(document, &child, b.column))
+      } else {
+        line_box
+      };
+      (
+        inner,
+        float_width_of(document.get_node_box(&child).as_ref()),
+      )
+    } else {
+      (line_box, hsize)
+    };
+    annotate_sized_things(document, &child, inner, inner_hsize, withheld)?;
+    // (its fill from the widths its panels now state)
+    if owner && let Some(inner) = inner {
+      complete_row_owner(document, &mut child, inner)?;
+    }
+  }
+  Ok(())
+}
+
+/// A box a transform sets (graphics.sty's `\scalebox`, `\resizebox`, `\reflectbox`, `\rotatebox`; rotating's turns):
+/// its `xscale`, `yscale` or `angle`. A graphic's own `angle=` is in its pixels, not on a box (§3.3).
+fn is_transformed(node: &Node) -> bool {
+  ["xscale", "yscale", "angle"]
+    .iter()
+    .any(|name| node.has_attribute(name))
+}
+
+/// A float the HTML sets as a flex figure: two or more of its panels (`panel_rows`), its rows' line box.
+fn owns_a_flex_row(node: &Node) -> bool { panel_rows(node).iter().map(Vec::len).sum::<usize>() > 1 }
+
+/// A sub-float owning a flex row in an exact float states its line and its fill (§3.1) where its own markup could not:
+/// a sub-float's column is the float's, which a declared page makes known only once the float has evaluated its widths
+/// (`after_float`; subfig's `\subfloat` of two `0.45\linewidth` graphics in `[twocolumn]{article}`).
+fn complete_row_owner(document: &mut Document, node: &mut Node, line_box: LineBox) -> Result<()> {
+  if node.get_attribute("panelline").is_none() && line_box.column > 0.0 {
+    let line = panel_fraction(line_box.line / line_box.column);
+    document.set_attribute(node, "panelline", &line)?;
+  }
+  if node.get_attribute("panelfill").is_none() {
+    let fill = panel_rows(node)
+      .iter()
+      .map(|row| {
+        row
+          .iter()
+          .map(|panel| panel.get_attribute("panelwidth")?.parse::<f64>().ok())
+          .sum::<Option<f64>>()
+      })
+      .collect::<Option<Vec<f64>>>()
+      .map(|sums| sums.into_iter().fold(0.0, f64::max));
+    if let Some(fill) = fill {
+      document.set_attribute(node, "panelfill", &panel_fraction(fill))?;
+    }
+  }
+  Ok(())
+}
+
+/// A sub-float's line as `arrange_panels` set its rows against it, where those widths are the real geometry's
+/// (`PanelLayout::evaluated`).
+fn sub_float_line(document: &Document, node: &Node, column: f64) -> Option<LineBox> {
+  let whatsit = document.get_node_box(node);
+  let whatsit = whatsit.as_ref();
+  let real_line = panel_line_of(whatsit);
+  if real_line.is_none() && !whatsit.is_some_and(|w| w.get_property_bool(PANEL_REGISTERS_REAL)) {
+    return None;
+  }
+  let line = real_line
+    .or_else(|| panel_dimension_of(whatsit, PANEL_FALLBACK_LINE))
+    .unwrap_or_else(|| float_width_of(whatsit));
+  Some(LineBox {
+    line,
+    real: real_line.is_some(),
+    column,
+  })
+}
+
+/// A graphic in running text (FIGURE_MODEL.md rule 11): its paragraph (the `ltx:p`, or the outermost inline wrapper, it
+/// sits in) holds words or math beside it, outside any box, float or table of its own (`holds_words`).
+fn in_running_text(node: &Node) -> bool {
+  // (`\underline` and `\uline` write `ltx:text`, `\emph` `ltx:emph`, `\textsuperscript` `ltx:sup`; not `ltx:ref`,
+  // itself a word)
+  let is_text = |n: &Node| {
+    with(document::get_node_qname(n), |q| {
+      matches!(q, "ltx:text" | "ltx:emph" | "ltx:sup" | "ltx:sub")
+    })
+  };
+  let mut paragraph = None;
+  let mut parent = node.get_parent();
+  while let Some(element) = parent {
+    if is_text(&element) {
+      parent = element.get_parent();
+      paragraph = Some(element);
+    } else {
+      if document::get_node_qname(&element) == pin!("ltx:p") {
+        paragraph = Some(element);
+      }
+      break;
+    }
+  }
+  paragraph.is_some_and(|p| holds_words(&p))
+}
+
+/// Words or math in an element's running text: a text node not blank, an `ltx:Math`, a reference or a citation, outside
+/// a box of a declared width, a float, a table, a caption (each a text of its own) and a phantom (no text printed).
+fn holds_words(node: &Node) -> bool {
+  node.get_child_nodes().iter().any(|n| match n.get_type() {
+    Some(NodeType::TextNode) => !n.get_content().trim().is_empty(),
+    Some(NodeType::ElementNode) => with(document::get_node_qname(n), |q| match q {
+      "ltx:Math" | "ltx:ref" | "ltx:cite" | "ltx:bibref" => true,
+      "ltx:tabular" | "ltx:caption" | "ltx:toccaption" => false,
+      q if PANEL_FLOATS.contains(&q) => false,
+      _ => {
+        let phantom = n
+          .get_attribute("class")
+          .is_some_and(|class| class.split_whitespace().any(|c| c == "ltx_phantom"));
+        !phantom && box_panel_width(n).is_none() && holds_words(n)
+      },
+    }),
+    _ => false,
+  })
+}
+
+/// The document's sized floats whose line is not exact (`annotate_float_line`) and its sized things that state no exact
+/// width (`annotate_sized_things`), in one Info line each at its end.
 pub(crate) fn report_inexact_panel_lines() {
   let count = lookup_int(PANEL_INEXACT_COUNT);
   if count > 0 {
@@ -8368,33 +8649,72 @@ pub(crate) fn report_inexact_panel_lines() {
       s!("{count} sized float(s) state no exact line and keep today's sizing")
     );
   }
+  let count = lookup_int(PANEL_WITHHELD_COUNT);
+  if count > 0 {
+    Info!(
+      "figure",
+      "panelwidth",
+      s!("{count} sized thing(s) state no exact width and keep today's sizing")
+    );
+  }
 }
 
-/// Does a float hold a sized thing (a graphic or a picture outside its captions, §3.3; a `tabular`'s only where it is a
-/// grid of panels, `tabular_grid`, a data table's icons never), and does every one state its size relative to nothing
-/// else (a graphic's `width`/`height`/`totalheight`; no picture, no `tabular`)?
-fn sized_things(document: &Document, node: &Node) -> (bool, bool) {
-  node
-    .get_child_elements()
-    .iter()
-    .fold((false, true), |(sized, stated), child| {
-      let (s, t) = with(document::get_node_qname(child), |q| match q {
-        "ltx:graphics" => (
-          true,
-          child.get_attribute("options").is_some_and(|options| {
+/// What a float holds of sized things (`sized_things`): any (a graphic or a picture outside its captions, §3.3; a
+/// `tabular`'s only where it is a grid of panels, `tabular_grid`, a data table's icons never), and whether every one
+/// states its size relative to nothing else (a graphic's `width`/`height`/`totalheight`; no picture, no grid of
+/// panels, whose cells' widths no relative chain reads).
+struct SizedThings {
+  any:        bool,
+  all_stated: bool,
+}
+
+fn sized_things(document: &Document, node: &Node) -> SizedThings {
+  node.get_child_elements().iter().fold(
+    SizedThings {
+      any:        false,
+      all_stated: true,
+    },
+    |sized, child| {
+      let inner = with(document::get_node_qname(child), |q| match q {
+        // (one in running text is inline: no sized thing, rule 11)
+        "ltx:graphics" if in_running_text(child) => SizedThings {
+          any:        false,
+          all_stated: true,
+        },
+        "ltx:graphics" => SizedThings {
+          any:        true,
+          all_stated: child.get_attribute("options").is_some_and(|options| {
             options.split(',').any(|option| {
               let key = option.split_once('=').map_or(option, |(key, _)| key).trim();
               matches!(key, "width" | "height" | "totalheight")
             })
           }),
-        ),
-        "ltx:picture" => (true, false),
-        "ltx:caption" | "ltx:toccaption" => (false, true),
-        "ltx:tabular" => (tabular_grid(document, child).is_some(), false),
+        },
+        "ltx:picture" => SizedThings {
+          any:        true,
+          all_stated: false,
+        },
+        "ltx:caption" | "ltx:toccaption" => SizedThings {
+          any:        false,
+          all_stated: true,
+        },
+        // (a data table sizes nothing, so a `{wraptable}{r}{0.4\textwidth}` of one keeps its line; a grid of panels
+        // states no relative size)
+        "ltx:tabular" => {
+          let grid = tabular_grid(document, child).is_some();
+          SizedThings {
+            any:        grid,
+            all_stated: !grid,
+          }
+        },
         _ => sized_things(document, child),
       });
-      (sized || s, stated && t)
-    })
+      SizedThings {
+        any:        sized.any || inner.any,
+        all_stated: sized.all_stated && inner.all_stated,
+      }
+    },
+  )
 }
 
 /// What a graphic panel's box lost to its image's pixel rounding, as a factor of its width (`annotate_panel_grid`; the

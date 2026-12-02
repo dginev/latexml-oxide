@@ -383,7 +383,7 @@ fn a_panel_merged_into_a_block_keeps_its_place() {
     } else {
       (
         r#" class="ltx_panels_gallery" panelcols="1""#,
-        r#" class="ltx_figure_panel" panelwidth="0.514""#,
+        r#" class="ltx_figure_panel""#,
       )
     };
     format!(

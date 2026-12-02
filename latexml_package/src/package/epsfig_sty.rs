@@ -8,6 +8,8 @@ LoadDefinitions!({
   assign_value("epsfclip", Stored::from(0), None);
   DefKeyVal!("epsGin", "width",           "Dimension");
   DefKeyVal!("epsGin", "height",          "Dimension");
+  // (a length, as graphicx's `Gin` key: its tokens kept for the relative chain, `declare_panel_width` below)
+  DefKeyVal!("epsGin", "totalheight",     "Dimension");
   DefKeyVal!("epsGin", "keepaspectratio", "", "true");
   DefKeyVal!("epsGin", "clip",            "", "true");
   DefKeyVal!("epsGin", "figure", "Semiverbatim");
@@ -19,7 +21,7 @@ LoadDefinitions!({
   // paired with `21e730e71e`. Driver: 2101.10980 uses
   // `\psfig{file=...,angle=180,...}`.
   for key in [
-    "angle", "scale", "totalheight", "trim", "viewport",
+    "angle", "scale", "trim", "viewport",
     "bb", "bbllx", "bblly", "bburx", "bbury",
     "hiresbb", "natwidth", "natheight",
     "draft", "final", "type", "ext", "read",
@@ -77,6 +79,9 @@ LoadDefinitions!({
       util::image::image_graphicx_sizer(whatsit);
       psfrag_sty::psfrag_graphic(whatsit);
     });
+  // Its `width` and `height` are a float panel's stated size (the panel grid rule, `declare_panel_width`), so a
+  // `width=5cm` is no multiple of the float's line (FIGURE_MODEL.md rule 14; it was read as one: `panelline` 1).
+  declare_panel_width("\\psfig", 1, &["width"], &["height", "totalheight"]);
   Let!("\\epsfig", "\\psfig");
   // No `\DeclareGraphicsExtensions` of its own: epsfig.sty defines none, and Perl's `DefConstructor(…, '')`
   // (epsfig.sty.ltxml:57) replaced graphics.sty's macro (graphics_sty.rs), so `\DeclareGraphicsExtensions{.pdf,.pdf_tex}`
@@ -103,6 +108,7 @@ LoadDefinitions!({
     },
     after_digest => sub[whatsit] {
       psfrag_sty::psfrag_graphic(whatsit);
+      epsf_sty::note_epsf_size(whatsit);
       for size in ["\\epsfxsize", "\\epsfysize"] {
         assign_register(size, RegisterValue::Dimension(Dimension::new(0)), None, Vec::new())?;
       }

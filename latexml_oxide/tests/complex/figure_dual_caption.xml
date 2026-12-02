@@ -12,7 +12,7 @@
         <tag role="refnum">1</tag>
         <tag role="typerefnum">Figure 1</tag>
       </tags>
-      <graphics candidates="../graphics/none.png" class="ltx_centering" graphic="../graphics/none.png" options="width=163.87447pt,keepaspectratio=true" xml:id="S0.F1.g1"/>
+      <graphics candidates="../graphics/none.png" class="ltx_centering" graphic="../graphics/none.png" options="width=163.87447pt,keepaspectratio=true" panelwidth="0.475" xml:id="S0.F1.g1"/>
       <toccaption class="ltx_centering"><tag close=" ">1</tag>Left figure.</toccaption>
       <caption class="ltx_centering"><tag close=": ">Figure 1</tag>Left figure.</caption>
     </figure>
@@ -22,7 +22,7 @@
         <tag role="refnum">2</tag>
         <tag role="typerefnum">Figure 2</tag>
       </tags>
-      <graphics candidates="../graphics/none.png" class="ltx_centering" graphic="../graphics/none.png" options="width=163.87447pt,keepaspectratio=true" xml:id="S0.F2.g2"/>
+      <graphics candidates="../graphics/none.png" class="ltx_centering" graphic="../graphics/none.png" options="width=163.87447pt,keepaspectratio=true" panelwidth="0.475" xml:id="S0.F2.g2"/>
       <toccaption class="ltx_centering"><tag close=" ">2</tag>Right figure.</toccaption>
       <caption class="ltx_centering"><tag close=": ">Figure 2</tag>Right figure.</caption>
     </figure>

@@ -1,0 +1,33 @@
+% witness: FIGURE_MODEL.md batch 3a FRACTION-REL, rule 14 (brief BRIEF_D4FRACREL_2026-12-01; Gemini D4FRACREL.1 Q1c for
+%          F3-F6): a sized thing of no exact width states none and is counted; a relative `\psfig` is exact
+% oracle:  pdflatex 0 errors (F5 `\psfig` at 172.5pt of 345pt; F11 `totalheight=0.3\linewidth` of a 4:3 image 138pt,
+%          0.4)
+% engines: rust main 31b1d854284 = F3, F4, F5, F6 `panelline` 1 (an `\epsfbox` or `\psfig` width read as relative), F9
+%          `panelwidth` 0.33 on each panel and `panelfill` 0.66; Perl 0.8.8 = no grid markup
+% expect:  0 errors, 0 warnings; F5 `panelline` 1 and its graphic 0.5; F11 `panelline` 1 and its graphic 0.4 (Gemini
+%          D4FRACREL.3 Q2: `totalheight` was an untyped key, its `\linewidth` lost, so withheld); every other float no fraction (F9 keeps
+%          `ltx_panels_matrix`, `panelcols` 2; F10's sub-figure `ltx_panels_matrix`, `panelcols` 2); Info 9 sized floats,
+%          11 sized things
+% status:  GREEN (D4FRACREL)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{graphicx}\usepackage{epsfig}\usepackage{subcaption}
+\begin{document}
+Lorem ipsum.
+\begin{figure}\centering\includegraphics[width=5cm]{example-image}\caption{An absolute width.}\end{figure}
+\begin{figure}\centering\includegraphics{example-image-a}\caption{A natural size.}\end{figure}
+\begin{figure}\centering\psfig{file=example-image,width=5cm}\caption{An absolute psfig.}\end{figure}
+\begin{figure}\centering\epsfxsize=5cm \epsfbox{example-image}\caption{An absolute epsfbox.}\end{figure}
+\begin{figure}\centering\psfig{file=example-image,width=0.5\linewidth}\caption{A relative psfig.}\end{figure}
+\begin{figure}\centering\epsfxsize=0.5\linewidth \epsfbox{example-image}\caption{A relative epsfbox.}\end{figure}
+\begin{figure}\centering\begin{picture}(100,50)\put(0,0){\line(1,1){50}}\end{picture}\caption{A picture.}\end{figure}
+\begin{figure}\centering\resizebox{\linewidth}{!}{\includegraphics{example-image}}\caption{A resized graphic.}\end{figure}
+\begin{figure}\centering
+\includegraphics[width=4cm]{example-image}\hspace{1em}\includegraphics[width=4cm]{example-image}\\
+\includegraphics[width=4cm]{example-image}\hspace{1em}\includegraphics[width=4cm]{example-image}
+\caption{A matrix of absolute widths.}\end{figure}
+\begin{figure}\centering
+\begin{subfigure}{0.48\linewidth}\begin{tabular}{cc}\includegraphics[width=0.45\linewidth]{example-image}&\includegraphics[width=0.45\linewidth]{example-image}\end{tabular}\caption{T}\end{subfigure}
+\caption{A tabular of panels in a sub-figure.}\end{figure}
+\begin{figure}\centering\psfig{file=example-image,totalheight=0.3\linewidth}\caption{A psfig of a relative total height.}\end{figure}
+\end{document}

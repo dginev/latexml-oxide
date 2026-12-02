@@ -409,19 +409,19 @@ fn a_subfloat_states_no_width() {
     ["<break class=\"ltx_break\"/>"],
     "{xml}"
   );
-  // (each the width of its one graphic, `sole_graphic_width`, a fraction of its line: batch 79c; a raster's `width=` is
-  // the request since OD #1188, 0.229 before, 72/72.27 of it and a pixel's rounding)
-  for (float, n, label, fraction) in [
-    (1, 1, "a", "0.23"),
-    (1, 2, "b", "0.23"),
-    (1, 3, "c", "0.23"),
-    (2, 1, "d", "0.518"),
-    (2, 2, "e", "0.518"),
+  // (each set at the width of its one graphic, `sole_graphic_width`; a `4.5cm` is no fraction of a relative chain, so
+  // none states its width: batch 3a FRACTION-REL; 79c stated 0.23 and 0.518 of the 247pt column)
+  for (float, n, label) in [
+    (1, 1, "a"),
+    (1, 2, "b"),
+    (1, 3, "c"),
+    (2, 1, "d"),
+    (2, 2, "e"),
   ] {
     assert!(
       xml.contains(&format!(
         "<figure align=\"center\" class=\"ltx_figure_panel\" inlist=\"lof\" labels=\"LABEL:fig:{label}\" \
-         panelwidth=\"{fraction}\" xml:id=\"S0.F{float}.sf{n}\">"
+         xml:id=\"S0.F{float}.sf{n}\">"
       )),
       "{xml}"
     );
@@ -971,10 +971,11 @@ fn subfloats_of_a_stated_width_in_a_revtex_column() {
     ["<break class=\"ltx_break\"/>"],
     "{xml}"
   );
+  // (a `4.5cm` is no fraction of a relative chain: no width stated, batch 3a FRACTION-REL; 0.52 of the column before)
   for n in [1, 2] {
     assert!(
       xml.contains(&format!(
-        "<figure class=\"ltx_figure_panel\" inlist=\"lof\" panelwidth=\"0.52\" xml:id=\"S0.F1.sf{n}\">"
+        "<figure class=\"ltx_figure_panel\" inlist=\"lof\" xml:id=\"S0.F1.sf{n}\">"
       )),
       "{xml}"
     );

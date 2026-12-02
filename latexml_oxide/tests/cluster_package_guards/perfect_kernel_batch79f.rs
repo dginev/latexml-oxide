@@ -29,12 +29,6 @@ fn convert_clean(tex: &str) -> String {
   xml
 }
 
-/// A grid attribute's value as `annotate_panel_grid` writes it: 3 decimals, trailing zeros dropped.
-fn decimal(value: f64) -> String {
-  let text = format!("{value:.3}");
-  text.trim_end_matches('0').trim_end_matches('.').to_string()
-}
-
 /// A float's tags: `Figure n`.
 fn figure_tags(n: u32) -> String {
   format!(
@@ -50,7 +44,8 @@ fn figure_captions(n: u32, text: &str) -> String {
   )
 }
 
-/// A centred `\rule` panel `width` wide and 1cm high, stating `panelwidth`.
+/// A centred `\rule` panel `width` wide and 1cm high, stating `panelwidth` (a float of rules alone is not sized: today's
+/// row widths, rule 8, #1190).
 fn rule_panel(width: &str, panelwidth: &str) -> String {
   format!(
     "<rule align=\"center\" class=\"ltx_figure_panel\" height=\"28.5pt\" panelwidth=\"{panelwidth}\" \
@@ -67,14 +62,12 @@ fn gallery(id: &str, cols: u32) -> String {
 }
 
 /// Each class's page as pdflatex gives it (`\the\columnwidth`, `\the\textwidth` in a float; the class's own file, TL
-/// 2025's or the copy papers ship): the class line put in the repro's place, the column and the text width in points.
-/// The figure of two 100pt graphics states 100pt of the column, the `figure*` of the text; neither states its line (an
-/// absolute width and a two-column `figure*` are batch 2b LINE-PAGE's, OXIDIZED_DESIGN_DIVERGENCES #1190). Red
-/// (int75a: every class the registers' 345pt line, a two-column one 345pt as the column and 690pt as the text,
-/// `figure*` `panelline` 2, or 1 where the binding keeps `\if@twocolumn` false — acmart, elsarticle `5p`, emulateapj,
-/// mn2e; ieeeconf IEEEtran's 252/516pt; D4LINE b68a09c9364: `panelline` 1 and the text over the column, exact).
-/// Witnesses: review rev79c2 finding 1 (acmart `[sigconf]` 30 papers / 90 floats, article `[twocolumn]` 21 / 84, of
-/// popint70a), 2109.08525 (iopart). Repro captions-floats/declared_class_pages.
+/// 2025's or the copy papers ship): the class line put in the repro's place, the column and the text width in points,
+/// observed through the rows (absolute widths state no fraction until batch 2b, OXIDIZED_DESIGN_DIVERGENCES #1190): two
+/// panels of half the column plus 3pt break, minus 3pt do not; a `figure*`'s the same against the text. No-regression
+/// guard (green on main 31b1d854284, whose rows the page drives since 79f): it replaces the pin of two 100pt panels'
+/// `panelwidth`, which 3a's absolute-width rule made vacuous (REV_D4FRACREL S2). Witnesses: review rev79c2 finding 1 (acmart `[sigconf]` 30 papers / 90 floats,
+/// article `[twocolumn]` 21 / 84, of popint70a), 2109.08525 (iopart). Repro captions-floats/declared_class_page_rows.
 #[test]
 fn each_class_declares_its_page() {
   if skip_without_mwe(&["example-image.pdf"]) {
@@ -133,29 +126,49 @@ fn each_class_declares_its_page() {
     (r"\documentclass[preprint2]{aastex}", 216.81, 469.75499),
     (r"\documentclass[preprint]{aastex}", 469.75499, 469.75499),
   ];
-  let template = repro!("captions-floats/declared_class_pages.tex");
+  let template = repro!("captions-floats/declared_class_page_rows.tex");
+  // (the repro's widths are article `[twocolumn]`'s: half its 229.5pt column and 469pt text, plus and minus 3pt)
+  let widths = |column: f64, text: f64| {
+    [
+      column / 2.0 + 3.0,
+      column / 2.0 - 3.0,
+      text / 2.0 + 3.0,
+      text / 2.0 - 3.0,
+    ]
+    .map(|w| format!("width={w:.3}pt"))
+  };
+  let ours = widths(229.5, 469.0);
   for (class, column, text) in PAGES {
     // (a 2.09 document loads graphicx as a style option: `\RequirePackage` before `\documentstyle` errs in LaTeX)
-    let template = match class.starts_with(r"\documentstyle") {
+    let mut tex = match class.starts_with(r"\documentstyle") {
       true => template.replace("\\RequirePackage{graphicx}\n", ""),
       false => template.to_string(),
-    };
-    let xml = convert_clean(&template.replace(r"\documentclass[twocolumn]{article}", class));
-    // (`S0.F1`, or a class with chapters' `Ch0.F1`)
-    for (id, line) in [(".F1", column), (".F2", text)] {
+    }
+    .replace(r"\documentclass[twocolumn]{article}", class);
+    for (from, to) in ours.iter().zip(widths(*column, *text)) {
+      tex = tex.replace(from, &to);
+    }
+    let xml = convert_clean(&tex);
+    // (`S0.F1`, or a class with chapters' `Ch0.F1`; the rows: the panels and breaks in order)
+    for (id, line, rows) in [
+      (".F1", column, 2),
+      (".F2", column, 1),
+      (".F3", text, 2),
+      (".F4", text, 1),
+    ] {
       let figure = xml_element(&xml, "figure", &[&format!("{id}\"")])
         .unwrap_or_else(|| panic!("{class}: no {id}\n{xml}"));
       let start = &figure[..=figure.find('>').unwrap()];
+      let cols = 3 - rows;
+      assert!(
+        start.contains(&format!(" panelcols=\"{cols}\""))
+          && figure.matches("<break ").count() == rows - 1,
+        "{class} {id}: two panels of half the {line}pt line {} 3pt in {rows} row(s)\n{figure}",
+        if rows == 2 { "plus" } else { "minus" }
+      );
       assert!(
         !start.contains(" panelline="),
-        "{class} {id}: no line on the {column}pt column\n{figure}"
-      );
-      assert_eq!(
-        figure
-          .matches(&format!(" panelwidth=\"{}\"", decimal(100.0 / line)))
-          .count(),
-        2,
-        "{class} {id}: two 100pt panels of the {line}pt line\n{figure}"
+        "{class} {id}: no line\n{figure}"
       );
     }
   }
