@@ -61,6 +61,35 @@ pub fn construct_multicols(
   marker(document, "end")
 }
 
+/// multicol.sty:145-159 `\col@number#1\relax`, raised to 2 and capped at 20 with the package's Warning and Error, in
+/// the environment's group, so code that reads it sees the columns (longtable.sty:95-99's one-column check). Perl's
+/// binding leaves it 1.
+fn set_col_number(whatsit: &mut Whatsit) -> Result<()> {
+  let Some(columns) = whatsit.get_arg(1).map(|arg| arg.value_of()) else {
+    return Ok(());
+  };
+  if columns < 2 {
+    digest(TokenizeInternal!(TeXString::assembled(format!(
+      "\\PackageWarning{{multicol}}{{Using `{columns}' columns doesn't seem a good idea.^^J I therefore use two \
+       columns instead}}"
+    ))))?;
+  } else if columns > 20 {
+    digest(TokenizeInternal!(TeXString::assembled(
+      "\\PackageError{multicol}{Too many columns}{Current implementation doesn't support more than 20 \
+       columns.\\MessageBreak I therefore use 20 columns instead}"
+        .to_string()
+    )))?;
+  }
+  let columns = Number::new(columns.clamp(2, 20));
+  assign_register(
+    "\\col@number",
+    columns.into(),
+    Some(Scope::Local),
+    Vec::new(),
+  )?;
+  Ok(())
+}
+
 #[rustfmt::skip]
 LoadDefinitions!({
   // Perl: multicol.sty.ltxml
@@ -100,11 +129,13 @@ LoadDefinitions!({
   DefEnvironment!("{multicols}{Number}[][Dimension]",
     sub[document, args, props] { construct_multicols(document, args, props) },
     mode => "internal_vertical",
+    after_digest_begin => sub[whatsit] { set_col_number(whatsit)?; },
     // The begin code opens a `\begingroup` (a semi_simple_group) of its own: multicol.sty:145-199 `\mult@cols` `\begingroup`.
     tex_group => { TexGroup::SemiSimple });
   DefEnvironment!("{multicols*}{Number}[][Dimension]",
     sub[document, args, props] { construct_multicols(document, args, props) },
     mode => "internal_vertical",
+    after_digest_begin => sub[whatsit] { set_col_number(whatsit)?; },
     // The begin code opens a `\begingroup` (a semi_simple_group) of its own: multicol.sty:145-199 `\mult@cols` `\begingroup`.
     tex_group => { TexGroup::SemiSimple });
 

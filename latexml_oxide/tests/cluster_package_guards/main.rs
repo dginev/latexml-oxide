@@ -614,6 +614,9 @@ mod perfect_kernel_batchlostf;
 /// LTERRPRE: IEEEtran's `\if@twocolumn` follows its column options; REVTeX 4.x's own `\longtable` (no one-column check)
 /// is in force from `\begin{document}` — the prerequisites of row R LTERRSEV.
 mod perfect_kernel_batchlterrpre;
+/// LTERRSEV: multicol's `\col@number` is the environment's column count, read by longtable's one-column check, whose
+/// `\LT@err` stays an Info (OD #1197).
+mod perfect_kernel_batchlterrsev;
 /// LTXOWN: a paper's copy of a format-owned module (babel, expl3, xparse, l3keys2e) yields to the tree's file (OD #1142).
 mod perfect_kernel_batchltxown;
 /// LUAFONT: document Lua's `font`, `lang` and `vf` never crash the texlua child; `font` mirrors the current font (OD #1081).
