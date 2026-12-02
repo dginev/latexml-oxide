@@ -8500,7 +8500,7 @@ fn annotate_sized_things(
           0.0
         };
         let width = (panel_width(document, &child) + delta) * graphic_rounding(document, &child);
-        (width > 0.0 && b.line > 0.0).then(|| width / b.line)
+        (width > 0.0 && b.line > 0.0).then_some(width / b.line)
       });
       match width {
         Some(width) => document.set_attribute(&mut child, "panelwidth", &panel_fraction(width))?,
