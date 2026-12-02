@@ -1097,9 +1097,11 @@
                         <XMTok role="OPFUNCTION" scriptpos="post">sin</XMTok>
                         <XMTok fontsize="70%" meaning="2" role="NUMBER" xml:id="S1.Ex13.m1.5">2</XMTok>
                       </XMApp>
-                      <XMTok role="OPEN" stretchy="true">(</XMTok>
-                      <XMTok font="italic" role="UNKNOWN" xml:id="S1.Ex13.m1.6">x</XMTok>
-                      <XMTok role="CLOSE" stretchy="true">)</XMTok>
+                      <XMWrap>
+                        <XMTok role="OPEN" stretchy="true">(</XMTok>
+                        <XMTok font="italic" role="UNKNOWN" xml:id="S1.Ex13.m1.6">x</XMTok>
+                        <XMTok role="CLOSE" stretchy="true">)</XMTok>
+                      </XMWrap>
                     </XMWrap>
                   </XMDual>
                   <XMHint name="qquad" role="PUNCT" width="20pt"/>
@@ -3303,9 +3305,11 @@
                             <XMTok role="VERTBAR" role_side="left" stretchy="true">|</XMTok>
                             <XMTok font="italic" name="psi" role="UNKNOWN" xml:id="S1.Ex31.m1.4">ψ</XMTok>
                             <XMTok name="rangle" role="MIDDLE" role_side="middle" stretchy="true">⟩</XMTok>
-                            <XMTok name="langle" role="OPEN" stretchy="false">⟨</XMTok>
-                            <XMTok font="italic" name="xi" role="UNKNOWN" xml:id="S1.Ex31.m1.5">ξ</XMTok>
-                            <XMTok role="VERTBAR" role_side="right" stretchy="true">|</XMTok>
+                            <XMWrap>
+                              <XMTok name="langle" role="OPEN" stretchy="false">⟨</XMTok>
+                              <XMTok font="italic" name="xi" role="UNKNOWN" xml:id="S1.Ex31.m1.5">ξ</XMTok>
+                              <XMTok role="VERTBAR" role_side="right" stretchy="true">|</XMTok>
+                            </XMWrap>
                           </XMWrap>
                         </XMDual>
                       </XMApp>
@@ -3661,9 +3665,11 @@
                       <XMTok role="VERTBAR" role_side="left" stretchy="true">|</XMTok>
                       <XMTok font="italic" role="UNKNOWN" xml:id="S1.Ex35.m1.5">a</XMTok>
                       <XMTok name="rangle" role="MIDDLE" role_side="middle" stretchy="true">⟩</XMTok>
-                      <XMTok name="langle" role="OPEN" stretchy="false">⟨</XMTok>
-                      <XMTok font="italic" role="UNKNOWN" xml:id="S1.Ex35.m1.6">b</XMTok>
-                      <XMTok role="VERTBAR" role_side="right" stretchy="true">|</XMTok>
+                      <XMWrap>
+                        <XMTok name="langle" role="OPEN" stretchy="false">⟨</XMTok>
+                        <XMTok font="italic" role="UNKNOWN" xml:id="S1.Ex35.m1.6">b</XMTok>
+                        <XMTok role="VERTBAR" role_side="right" stretchy="true">|</XMTok>
+                      </XMWrap>
                     </XMWrap>
                   </XMDual>
                   <XMHint name="qquad" role="PUNCT" width="20pt"/>
@@ -3677,9 +3683,11 @@
                       <XMTok role="VERTBAR" role_side="left" stretchy="true">|</XMTok>
                       <XMTok font="italic" role="UNKNOWN" xml:id="S1.Ex35.m1.8">a</XMTok>
                       <XMTok name="rangle" role="MIDDLE" role_side="middle" stretchy="true">⟩</XMTok>
-                      <XMTok name="langle" role="OPEN" stretchy="false">⟨</XMTok>
-                      <XMTok font="italic" role="UNKNOWN" xml:id="S1.Ex35.m1.9">a</XMTok>
-                      <XMTok role="VERTBAR" role_side="right" stretchy="true">|</XMTok>
+                      <XMWrap>
+                        <XMTok name="langle" role="OPEN" stretchy="false">⟨</XMTok>
+                        <XMTok font="italic" role="UNKNOWN" xml:id="S1.Ex35.m1.9">a</XMTok>
+                        <XMTok role="VERTBAR" role_side="right" stretchy="true">|</XMTok>
+                      </XMWrap>
                     </XMWrap>
                   </XMDual>
                   <XMHint name="qquad" role="PUNCT" width="20pt"/>
@@ -3693,13 +3701,15 @@
                       <XMTok role="VERTBAR" role_side="left" stretchy="true">|</XMTok>
                       <XMTok font="italic" role="UNKNOWN" xml:id="S1.Ex35.m1.11">a</XMTok>
                       <XMTok name="rangle" role="MIDDLE" role_side="middle" stretchy="true">⟩</XMTok>
-                      <XMTok name="langle" role="OPEN" stretchy="false">⟨</XMTok>
-                      <XMApp xml:id="S1.Ex35.m1.12">
-                        <XMTok role="SUPERSCRIPTOP" scriptpos="post2"/>
-                        <XMTok font="italic" role="UNKNOWN">X</XMTok>
-                        <XMTok font="italic" fontsize="70%" role="UNKNOWN">Y</XMTok>
-                      </XMApp>
-                      <XMTok role="VERTBAR" role_side="right" stretchy="true">|</XMTok>
+                      <XMWrap>
+                        <XMTok name="langle" role="OPEN" stretchy="false">⟨</XMTok>
+                        <XMApp xml:id="S1.Ex35.m1.12">
+                          <XMTok role="SUPERSCRIPTOP" scriptpos="post2"/>
+                          <XMTok font="italic" role="UNKNOWN">X</XMTok>
+                          <XMTok font="italic" fontsize="70%" role="UNKNOWN">Y</XMTok>
+                        </XMApp>
+                        <XMTok role="VERTBAR" role_side="right" stretchy="true">|</XMTok>
+                      </XMWrap>
                     </XMWrap>
                   </XMDual>
                   <XMHint name="qquad" role="PUNCT" width="20pt"/>
@@ -3738,9 +3748,11 @@
                       <XMTok role="VERTBAR" role_side="left" stretchy="true">|</XMTok>
                       <XMTok font="italic" role="UNKNOWN" xml:id="S1.Ex35.m1.17">a</XMTok>
                       <XMTok name="rangle" role="MIDDLE" role_side="middle" stretchy="true">⟩</XMTok>
-                      <XMTok name="langle" role="OPEN" stretchy="false">⟨</XMTok>
-                      <XMTok font="italic" role="UNKNOWN" xml:id="S1.Ex35.m1.18">b</XMTok>
-                      <XMTok role="VERTBAR" role_side="right" stretchy="true">|</XMTok>
+                      <XMWrap>
+                        <XMTok name="langle" role="OPEN" stretchy="false">⟨</XMTok>
+                        <XMTok font="italic" role="UNKNOWN" xml:id="S1.Ex35.m1.18">b</XMTok>
+                        <XMTok role="VERTBAR" role_side="right" stretchy="true">|</XMTok>
+                      </XMWrap>
                     </XMWrap>
                   </XMDual>
                 </XMWrap>
@@ -3773,9 +3785,11 @@
                       <XMTok role="VERTBAR" role_side="left" stretchy="true">|</XMTok>
                       <XMTok font="italic" role="UNKNOWN" xml:id="S1.Ex36.m1.2">a</XMTok>
                       <XMTok name="rangle" role="MIDDLE" role_side="middle" stretchy="true">⟩</XMTok>
-                      <XMTok name="langle" role="OPEN" stretchy="false">⟨</XMTok>
-                      <XMTok font="italic" role="UNKNOWN" xml:id="S1.Ex36.m1.3">b</XMTok>
-                      <XMTok role="VERTBAR" role_side="right" stretchy="true">|</XMTok>
+                      <XMWrap>
+                        <XMTok name="langle" role="OPEN" stretchy="false">⟨</XMTok>
+                        <XMTok font="italic" role="UNKNOWN" xml:id="S1.Ex36.m1.3">b</XMTok>
+                        <XMTok role="VERTBAR" role_side="right" stretchy="true">|</XMTok>
+                      </XMWrap>
                     </XMWrap>
                   </XMDual>
                   <XMHint name="qquad" role="PUNCT" width="20pt"/>

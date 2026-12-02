@@ -133,7 +133,8 @@ fn left_outside_an_argument_in_aligned() {
 }
 
 /// The control: a `\left` read inside the binding's argument is closed at the argument's end (65d's recovery, "Missing
-/// \right. inserted"), while the binding's own `\left(` read outside it pairs with its `\right)`.
+/// \right. inserted"), while the binding's own `\left(` read outside it pairs with its `\right)`; the presentation,
+/// which does not parse, wraps that pair's run as Perl's kludge does (KLUDGE1101).
 #[test]
 fn left_inside_an_argument_closes_at_its_end() {
   let (log, xml) = convert_counted(include_str!(
@@ -154,12 +155,14 @@ fn left_inside_an_argument_closes_at_its_end() {
 </XMApp>
 <XMWrap>
 <XMTok role="OPFUNCTION" scriptpos="post">cosh</XMTok>
+<XMWrap>
 <XMTok role="OPEN" stretchy="true">(</XMTok>
 <XMArg>
 <XMTok role="OPEN" stretchy="true">[</XMTok>
 <XMTok font="italic" role="UNKNOWN">a</XMTok>
 </XMArg>
 <XMTok role="CLOSE" stretchy="true">)</XMTok>
+</XMWrap>
 </XMWrap>
 </XMDual>"#,
     "{xml}"

@@ -590,6 +590,8 @@ mod perfect_kernel_batchjovdoc;
 mod perfect_kernel_batchkb1;
 mod perfect_kernel_batchkb2;
 mod perfect_kernel_batchkey1;
+/// KLUDGE1101: a failed alignment cell or wrapped formula gets Perl's fallback layout (`parse_kludge`; issue 1101).
+mod perfect_kernel_batchkludge1101;
 /// LISTINLINE: an inline listing runs the `\lst@Init`/`\lst@DeInit` bracket (2411.07667); realboxes' colour internals.
 mod perfect_kernel_batchlistinline;
 /// LISTSHORT: latex.ltx's `\list`, `\usecounter` and `\@mklab` are not `\long`: a `\par` argument ends the call
