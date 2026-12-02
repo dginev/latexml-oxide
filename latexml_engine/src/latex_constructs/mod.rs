@@ -2139,7 +2139,9 @@ fn relocate_footnote_aux(
 /// latex.ltx:9521-9522 `\gdef\do#1{\global\let#1\@notprerr}\@preamblecmds`, run by `\begin{document}` after its
 /// hooks: each listed command becomes `\@notprerr` (core `preamble_commands`, which reopens them for a body load).
 /// Perl's loaders (`onlyPreamble`, latex_constructs.pool.ltxml:155) keep Perl's recovery instead, the Error and then
-/// the load: `\lx@notprerr\lx@onlypreamble@<name>`. OXIDIZED_DESIGN_DIVERGENCES #226.
+/// the load: `\lx@notprerr\lx@onlypreamble@<name>`. `\document` too (latex.ltx:9537): raw code reads "in the body" as
+/// `\ifx\@onlypreamble\document` (latex.ltx:17787, jovcite.sty:1693, 2202.08103), and `\begin`/`\end` read the begin's
+/// record, not `\document` (sect01.rs). OXIDIZED_DESIGN_DIVERGENCES #226.
 pub fn disable_preamble_commands() -> Result<()> {
   use definition::origin::DefinitionOrigin;
   use latexml_core::binding::preamble_commands::disable_preamble_command;
@@ -2166,10 +2168,6 @@ pub fn disable_preamble_commands() -> Result<()> {
       continue;
     }
     let Some(cs) = tokens.next() else { break };
-    // `\begin`/`\end` read `\document`'s identity (sect01.rs); its constructor errs on a second run (sect02.rs).
-    if x_equals(cs, &T_CS!("\\lx@orig@document")) {
-      continue;
-    }
     let name = cs.to_string();
     if !LOADERS.contains(&name.as_str()) {
       disable_preamble_command(cs);

@@ -194,17 +194,18 @@ fn end_environment_tokens(env: Tokens) -> Result<Tokens> {
   // user-redefined `\enddocument` runs in place of the constructor (no
   // `\endgroup`: see `\begin` — the document environment opens no group);
   // the binding's own definition keeps the constructor.
-  // … \endgroup`); the binding's alias keeps the constructor.
   // Symmetric with `\begin`: the user's `\enddocument` runs when the
   // user's `\document` ran, or when `\document` was left alone and only
-  // `\enddocument` was redefined (tools-overview.tex:65). standalone.cls
-  // wraps both; its begin wrapper is self-referential and skipped, so its
-  // end wrapper (`\endstandalone`, closing a minipage the skipped begin
-  // never opened) is skipped too.
+  // `\enddocument` was redefined (tools-overview.tex:65). "Left alone" is
+  // the begin's record (`\lx@document@direct`), not `\document` now: the
+  // body may redefine or append to it (latex.ltx:9537 made it `\@notprerr`).
+  // standalone.cls wraps both; its begin wrapper is self-referential and
+  // skipped, so its end wrapper (`\endstandalone`, closing a minipage the
+  // skipped begin never opened) is skipped too.
   let indirected = name == "document" && lookup_bool("document:indirected");
   let user_enddocument = name == "document"
     && is_user_document_macro(&T_CS!("\\enddocument"), &T_CS!("\\lx@orig@enddocument"))
-    && (indirected || x_equals(&T_CS!("\\document"), &T_CS!("\\lx@orig@document")));
+    && (indirected || !lookup_bool("document:wrapped"));
   let orig_end = x_equals(&T_CS!("\\enddocument"), &T_CS!("\\lx@orig@enddocument"));
   if indirected && !user_enddocument && !orig_end {
     // The begin opened the group and `\enddocument` is a closure, not a
@@ -426,8 +427,11 @@ pub(crate) fn load() -> Result<()> {
     assign_value(&s!("lx@env@indirected@{}", name.to_string()), Stored::Bool(true), None);
     Ok(Vec::new())
   });
-  DefPrimitive!("\\lx@document@direct", {
+  // Its argument says whether `\document` was, at the `\begin`, a wrapper the constructor path skipped
+  // (standalone.cls's self-referential one), whose `\enddocument` is skipped too (see `\end`).
+  DefPrimitive!("\\lx@document@direct{}", sub[(wrapped)] {
     assign_value("document:indirected", Stored::Bool(false), None);
+    assign_value("document:wrapped", Stored::Bool(!wrapped.is_empty()), None);
     Ok(Vec::new())
   });
   DefPrimitive!("\\warn@unusedclassoptions", {
@@ -653,7 +657,10 @@ pub(crate) fn load() -> Result<()> {
     // :15356-15361), so the constructor path opens none; a RENEWED
     // `document` is a normal environment and gets its
     // `\begingroup`/`\endgroup` below.
+    // A sub-file's `\begin{document}` (subfiles, standalone: `lx@subpreamble@begindocument`) is its binding's, which
+    // gobbles it in TeX: the main document's `\document`, which the body may have changed, never runs there.
     let user_document = name == "document"
+      && !lookup_bool("lx@subpreamble@begindocument")
       && is_user_document_macro(&T_CS!("\\document"), &T_CS!("\\lx@orig@document"));
     if user_document {
       // A renewed `document` IS a normal environment: `\begin{document}` =
@@ -718,8 +725,17 @@ pub(crate) fn load() -> Result<()> {
       }
       tks.push(T_CS!(begin_name));
       if name == "document" {
-        // Inside the constructor's own group: this document opened none.
+        // Inside the constructor's own group: this document opened none. `\document` is read now, before the
+        // constructor's walk lets it to `\@notprerr` (a nested document meets that, which is no wrapper either).
+        let document = T_CS!("\\document");
+        let wrapped = !x_equals(&document, &T_CS!("\\lx@orig@document"))
+          && !x_equals(&document, &T_CS!("\\@notprerr"));
         tks.push(T_CS!("\\lx@document@direct"));
+        tks.push(T_BEGIN!());
+        if wrapped {
+          tks.push(T_OTHER!("1"));
+        }
+        tks.push(T_END!());
       }
       Ok(Tokens::new(tks)) // Magic cs!
     } else {
@@ -954,7 +970,8 @@ pub(crate) fn load() -> Result<()> {
 /// subfiles redefine the `\end{document}` CS itself to end an `\input` file
 /// while `\enddocument` keeps the original, so the current CS is no yardstick);
 /// the kernel's re-let of `\document` to `\@notprerr` once the document has
-/// begun (latex.ltx:1228 `\@onlypreamble`, sect02.rs), which every nested
+/// begun (latex.ltx:9537 `\@onlypreamble\document`, the walk of mod.rs
+/// `disable_preamble_commands`; 2202.08103), which every nested
 /// `\begin{document}` of an `\input` complete document meets; and a wrapper
 /// whose body contains the control sequence ITSELF — standalone.cls:1073-1083
 /// captures the kernel macro's body with `\toks@\expandafter{\document …}`,
