@@ -720,7 +720,8 @@ bullets below; moved from row R by DG's ruling of 2026-11-23, in row R's order):
   - XIMAGEBBOX — (D4 UNITS) `\pdfximagebbox` of a raster is 0pt in pdfTeX (pdftex.web:11416-11426); ours is its pixel
     box at the resolution pdfTeX would size it at (`\pdfimageresolution` where the stated one is ignored; `pdftex.rs`
     `ximage_pages_and_box`); synthetic; 1
-  - IMGREADONCE-GAPS — (IMGONEDPI review S2 and D2) the sizer's read-once Warning misses two shapes: a first inclusion
+  - IMGREADONCE-GAPS — (IMGONEDPI review S2, suspected, and its delta's answer 4, by reading; unprobed) the sizer's
+    read-once Warning would miss two shapes: a first inclusion
     inside a quietly printed piece (`print_quietly`, `rehearsal.rs` ~:470-509: a mark, an e-mail label) sets the read
     flag but drops the Warning, so the file is never warned about; a `\setkeys{Gin}{interpolate}` default set after a
     plain inclusion is not in the call's options, so the read key misses what pdftex.def's `\Gin@attr@hash` sees (one
@@ -742,8 +743,8 @@ bullets below; moved from row R by DG's ruling of 2026-11-23, in row R's order):
     and a PDF named `.png` is copied as is, a broken `<img>` counted by one Warning; synthetic; 3
   - D4FRAC-S2 — (D4FRACREL review S2; kept by the advisor and Gemini, `ADV_D4FRACREL_r2_2026-12-01.md`) batch 3a
     withholds every box a transform sets, size-preserving ones too: `\adjustbox{valign=t}{\includegraphics[width=
-    0.45\linewidth]{a}}` twice, `\rotatebox{0}` and `\reflectbox` state nothing and are counted; batch 3b's fold
-    restores them; synthetic; 1
+    0.45\linewidth]{a}}` twice, `\rotatebox{0}` and `\reflectbox` state nothing and are counted, where the base wrote a
+    width; batch 3b's fold restores them; render-inert (no stylesheet reads `--ltx-panel-*` yet); synthetic; 1
   - D4FRAC-P1 — (D4FRACREL review P1, #887; base the same) `\subcaptionbox{a}{\scalebox{0.5}{\includegraphics[width=
     0.9\linewidth]{a}}}\hfill\subcaptionbox{b}{…0.45…}` sizes the panel before the scale (0.9) and sets two rows where
     TeX sets one; synthetic; 1
@@ -755,15 +756,17 @@ bullets below; moved from row R by DG's ruling of 2026-11-23, in row R's order):
     \includegraphics[height=1em]{i} foo` makes its float inexact (INLINE-EXACT); `See \href{u}{\includegraphics[width=
     0.4\linewidth]{a}}` states 0.4 and a line (`ltx:ref` counts as a word, so it cannot simply be climbed), and the
     non-word wrappers `ltx:del` (`\cancel`, verified by the main session), `ltx:anchor` (`\hypertarget`) and
-    `ltx:glossaryref` (`\glslink`) are not climbed (INLINE-HREF); synthetic; 1
-  - D4FRAC-FOLD — (D4FRACREL advisor and review P5; batch 3b) a stated `\resizebox` width should make its content stated
-    (the fold), the mirror case `\reflectbox`; adjustbox `width=` writes `xscale=1` where its content is scaled by 2, so
-    the image renders at half size (base the same; the binding or collectbox); synthetic; 1
+    `ltx:glossaryref` (`\glslink`) are not climbed (INLINE-HREF). INLINE-LINE and INLINE-EXACT drop values the base
+    wrote; INLINE-HREF and the unclimbed wrappers write a 0.4 new in #1115; all render-inert (no stylesheet reads
+    `--ltx-panel-*` yet); synthetic; 1
+  - D4FRAC-FOLD — (D4FRACREL advisor; batch 3b) a stated `\resizebox` width should make its content stated (the fold),
+    the mirror case `\reflectbox`; adjustbox's lost `width=` scale is its own row, ADJBOXWIDTH in v0.8.2; synthetic; 1
   - D4FRAC-DECLARED — (D4FRACREL advisor; before batch 5) `\resizebox{0.4\linewidth}{!}{tabular}` beside a graphic, and
     `subfigure{0.48\linewidth}`/`subtable{w}` of words or a tabular, state no fraction; synthetic; 1
   - D4FRAC-CSS — (D4FRACREL advisor; batch CSS) the sizing CSS's rule 3 must exclude `.ltx_transformed_outer`;
     synthetic; 1
-  - D4FRAC-ROWS — (D4FRACREL review P3/P4, Gemini D4FRACREL.5 T6 and .6; pre-existing) `\scalebox{0.5}{\begin{subfigure}
+  - D4FRAC-ROWS — (D4FRACREL review P3/P4, Gemini D4FRACREL.5 T6 and .6; pre-existing except the 0.6, new in #1115
+    and render-inert) `\scalebox{0.5}{\begin{subfigure}
     {0.8\linewidth}…\end{subfigure}}` and `\resizebox{\linewidth}{!}{…}` of two `subfigure{0.6\linewidth}` split the
     sub-figures out of the transform when the DOM is built (the latter states 0.6 where TeX gives 0.5);
     `\makebox`/`\framebox`/`\mbox`/`\fbox` panels beside a graphic go to a second row (`panelcols=1`) where TeX sets one
@@ -889,7 +892,8 @@ bullets below; moved from row R by DG's ruling of 2026-11-23, in row R's order):
     `let_i`'s plain path, so the binding comes back at the class); synthetic; 1
   - PLAINCUEPARS — (SALTA2 review, pre-existing) a plain paper routed to LaTeX by a bare cue runs its paragraphs
     together: `\iffalse\documentclass{article}\fi Para one.\par Para two.\bye` gives "Para one.Para two." in one `<p>`
-    (pdftex: two paragraphs); synthetic; 1
+    (pdftex: two paragraphs); NOPRELOADFORMAT's first step (the route test strips `\iffalse…\fi`) cures this shape;
+    synthetic; 1
   - PDFHEADJUNK — (Gemini D4UNITS.3) pdflatex accepts a PDF whose `%PDF` header follows a newline (200.7495pt x
     100.37474pt, 0 errors); we do under a `.pdf` name, but `image::graphic_content` looks for `%PDF` at byte 0 only under
     any other name (a `\DeclareGraphicsRule` extension); synthetic; 1

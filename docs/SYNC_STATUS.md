@@ -97,7 +97,7 @@ Rules that keep this file honest and mergeable:
 - **The BM Q&A rows** (QA01-QA93, `~/data/pk_agents/main/bruce_qa/ACTIONS.md`, which keeps each row's text and evidence; status and rank live here) are all catalogued: the open ones are the QA lines below (QA60 site 8 as SR4/SR5, QA27 within CSS, QA75's rest as QA75 and QA75M); their pre-merge work done (QA41 → RV1 and PSF1, QA46/QA47 → QA47A, QA60 site 2 → TP3, QA75's short look, the eight upstream patches QA08, QA35, QA36, QA39, QA50, QA56, QA62 and the Perl sides of QA30 and QA45 — submitted as QA80; QA92 awaits QA02's rest); not listed — 28 done (QA01, QA02, QA03, QA07, QA09, QA10, QA12, QA13, QA18, QA25, QA30, QA31, QA33, QA34, QA40, QA42, QA45, QA54, QA55, QA59, QA67, QA70, QA71, QA82, QA83, QA87, QA89, QA93) and 10 that need no work (QA04, QA16, QA21, QA38, QA49, QA65, QA68, QA72, QA74, QA78: confirmed or noted).
 - **Detail per row:** the batch reports in `~/data/pk_agents/main/agent_reports/`, the BM Q&A rows in the Q&A tracker, each deferred finding's `_red.tex` (`moves:` names its row), the moved SYNC rows' detail in [`perfect_kernel/OPEN_ROWS.md`](perfect_kernel/OPEN_ROWS.md) "Post-merge rows moved from SYNC_STATUS (SYNC3)" under the same id. DG's pragmatic bar (2026-11-12) still sorts new findings: regressions and high-frequency / high-impact gaps first, new edge cases into this list.
 
-  **The worklist — v0.8.1** (226 items, weight 528, on 2026-12-01 — IMGONEDPI done (#1113: a raster stating a
+  **The worklist — v0.8.1** (226 items, weight 530, on 2026-12-01 — IMGONEDPI done (#1113: a raster stating a
   resolution too small for its size is set at `\pdfimageresolution` with pdfTeX's Warning, OD #1188; residuals
   IMGREADONCE-GAPS and the IMGREUSE narrowing to LONG_TAIL.md, JPEGTOOSMALL closed with it); D4 3a FRACTION-REL done
   (#1115: each sized thing of an exact float states its fraction of its line, OD #1190; IMGINTENT stays open for the
@@ -366,10 +366,11 @@ Rules that keep this file honest and mergeable:
     TeX 0.389), mnras `referee` (one column under a two-column binding), a redefined `\normalsize`, the bindings with no
     TL class file (ieeeconf, REVTeX 3, mn2e, AASTeX, svjour, svjour3) and an `[H]` float in a relative minipage.
     `panelfill`/`panelwidth` stay on a float whose line is withheld (#885's rule), for FRACTION to settle. FRACTION is
-    split by mechanism: 3a FRACTION-REL (exact `panelwidth` on every sized thing; writer running, also closing two 2a
-    gaps — a plain data tabular makes a float's chain "not stated", Gemini PR5AUDIT.1, and `\psfig`/`\epsfbox` with an
-    absolute width get `panelline="1"`), 3b FRACTION-FOLD (R11, the `picture` `viewBox`, PXDIMEN), 3c FRACTION-INLINE
-    (rule 11, R7); R6 and `\textheight` move to 2b. Then ROWS (#193), PANELS, CSS, ALIGN, ROTATE; 5
+    split by mechanism: 3a FRACTION-REL (exact `panelwidth` on every sized thing; landed as #1115, OD #1190, residuals
+    D4FRAC-* in LONG_TAIL.md; it also closed two 2a gaps — a plain data tabular makes a float's chain "not stated",
+    Gemini PR5AUDIT.1, and `\psfig`/`\epsfbox` with an absolute width get `panelline="1"`), 3b FRACTION-FOLD (R11, the
+    `picture` `viewBox`, PXDIMEN), 3c FRACTION-INLINE (rule 11, R7); R6 and `\textheight` move to 2b. Then ROWS (#193),
+    PANELS, CSS, ALIGN, ROTATE; 5
   - PXDIMEN — (D4 FRACTION) `\pdfpxdimen` reads 0.0pt where pdfTeX gives 1.00375pt (1 bp), and our `px` is a fixed 1 bp
     where pdfTeX reads it from the register: `\pdfpxdimen=2pt \dimen0=1px` gives 2.0pt in pdfTeX, 1.00374pt here. The
     engine's output `pxValue` (pgf, xy, pstricks, picture) converts at DPI 100. Target: the register set at 1 bp and `px`
@@ -1249,7 +1250,8 @@ Rules that keep this file honest and mergeable:
     `\documentclass{article}\author{Ann}\begin{document}\maketitle` loses the title with 1 Warning (base
     `<title>X</title>`, pdflatex "PRE: X"; reach 0 of 10k); RED repros
     `macro-state/preclass_lock_setter_internal_after_the_class_red.tex`,
-    `macro-state/preclass_lock_setter_called_before_the_class_red.tex`; 1
+    `macro-state/preclass_lock_setter_called_before_the_class_red.tex`. Cause (SALTA2 review): the restore at the class
+    discards the refusal records the base kept; direction: record the refusal per binding consumer; 3
   - MWESKIPROWS — (MWESKIP review) a multi-row guard table skips whole without mwe (fmmarks `PURE` 21 rows with 1 needing
     mwe; psf1 `ROWS` 8 with 1; gemini's animate; paranoidin's multi-part tests); a per-row `needs` skip keeps the other
     rows running on a minimal TeX Live; the `#[ignore]`d RED twin
@@ -1263,7 +1265,7 @@ Rules that keep this file honest and mergeable:
 
 ## v0.8.2 worklist — ranked, untouched until v0.8.1 ships (DG 2026-11-28)
 
-The row R items outside v0.8.1's ≈ 500-point budget, in row R's order (D-30): every item that is not a regression, a silent loss, a user-reported issue, an ar5iv open issue or a security, crash, performance or infrastructure item, after row R's first 37 such items (through QA47R). Counted like row R (322 items, weight 725, 0 without a weight, on 2026-12-01 after INPUTHLINE was done (#1108: a file
+The row R items outside v0.8.1's ≈ 500-point budget, in row R's order (D-30): every item that is not a regression, a silent loss, a user-reported issue, an ar5iv open issue or a security, crash, performance or infrastructure item, after row R's first 37 such items (through QA47R). Counted like row R (323 items, weight 728, 0 without a weight, on 2026-12-01 after the DOCS1201F review's ADJBOXWIDTH (Perl-origin, reach to measure); 322 items, weight 725, 0 without a weight, on 2026-12-01 after INPUTHLINE was done (#1108: a file
 that ends a table row leaves the next rule at the row's start, D-48, OD #1196; its residuals to LONG_TAIL.md); 323
 items, weight 726, 0 without a weight, on 2026-12-01 after INPUTHLINE was re-weighted 3 → 1 (a one-seam cure, Gemini INPUTHLINE.1); 323 items, weight 728, 0 without a weight, after the run-423 mechanism study's INPUTHLINE and SUPPCLASSTREE; 321, weight 722, after D4 2a's RESIZEBOXLINE and CAPTIONOFGRID; 319, weight 718, after CHARNONBMP's CHARSILENT and CHARMATHROLE; 317, weight 712, after D4 UNITS's MISSINGGRAPHIC, EPSGZ and POSTPICK; 314, weight 703, before); it becomes row R when v0.8.1 ships. A new finding of those classes, or an approach-breaker, joins v0.8.1; any other lands here.
 
@@ -2220,6 +2222,11 @@ items, weight 726, 0 without a weight, on 2026-12-01 after INPUTHLINE was re-wei
   - SUPPCLASSTREE — (run-423 mechanism study; needs a DG decision) 9 of 80 sampled erroring papers (11 % [6-20], about
     363 papers [194-645]) have as first Error a class or package missing from TL 2025 and from the source. Decide on a
     census, then possibly a supplementary tree of arXiv-only classes and packages for the fleet; 3
+  - ADJBOXWIDTH — (DOCS1201F review; Perl the same) adjustbox's `width=` loses its scale on any content, the macro and
+    the `{adjustbox}` environment alike: `\adjustbox{width=\linewidth}{…}` of a 568pt tabular writes `xscale="1"` where
+    pdflatex shrinks it to the line (`\resizebox{\linewidth}{!}{…}` gives 0.5948, verified by the main session);
+    `max width=`, `scale=` and `\resizebox` scale right. `{adjustbox}{width=\textwidth}` around a wide table is a common
+    idiom: measure its reach with a census, then fix the adjustbox binding or collectbox; 3
 
 ---
 
