@@ -97,7 +97,11 @@ Rules that keep this file honest and mergeable:
 - **The BM Q&A rows** (QA01-QA93, `~/data/pk_agents/main/bruce_qa/ACTIONS.md`, which keeps each row's text and evidence; status and rank live here) are all catalogued: the open ones are the QA lines below (QA60 site 8 as SR4/SR5, QA27 within CSS, QA75's rest as QA75 and QA75M); their pre-merge work done (QA41 → RV1 and PSF1, QA46/QA47 → QA47A, QA60 site 2 → TP3, QA75's short look, the eight upstream patches QA08, QA35, QA36, QA39, QA50, QA56, QA62 and the Perl sides of QA30 and QA45 — submitted as QA80; QA92 awaits QA02's rest); not listed — 28 done (QA01, QA02, QA03, QA07, QA09, QA10, QA12, QA13, QA18, QA25, QA30, QA31, QA33, QA34, QA40, QA42, QA45, QA54, QA55, QA59, QA67, QA70, QA71, QA82, QA83, QA87, QA89, QA93) and 10 that need no work (QA04, QA16, QA21, QA38, QA49, QA65, QA68, QA72, QA74, QA78: confirmed or noted).
 - **Detail per row:** the batch reports in `~/data/pk_agents/main/agent_reports/`, the BM Q&A rows in the Q&A tracker, each deferred finding's `_red.tex` (`moves:` names its row), the moved SYNC rows' detail in [`perfect_kernel/OPEN_ROWS.md`](perfect_kernel/OPEN_ROWS.md) "Post-merge rows moved from SYNC_STATUS (SYNC3)" under the same id. DG's pragmatic bar (2026-11-12) still sorts new findings: regressions and high-frequency / high-impact gaps first, new edge cases into this list.
 
-  **The worklist — v0.8.1** (226 items, weight 530, on 2026-12-01 — IMGONEDPI done (#1113: a raster stating a
+  **The worklist — v0.8.1** (225 items, weight 525, on 2026-12-01 — CONVTIMEOUT2006 done (#1117: a package LaTeXML
+  loads on demand inside a group keeps the meanings it re-binds there, OD #282, KPE #1367; residuals HOISTREPTR and
+  HOISTREVALUES to LONG_TAIL.md) and JOVCITEAHANG done (#1118: `\document` is `\@notprerr` after `\begin{document}`,
+  OD #226; its sibling JOVCITEBCA3 and DOCMUTEAPPEND to LONG_TAIL.md); STANDALONEPREWRAP added (a pre-existing loop,
+  at any reach); 226 items, weight 530, on 2026-12-01 — IMGONEDPI done (#1113: a raster stating a
   resolution too small for its size is set at `\pdfimageresolution` with pdfTeX's Warning, OD #1188; residuals
   IMGREADONCE-GAPS and the IMGREUSE narrowing to LONG_TAIL.md, JPEGTOOSMALL closed with it); D4 3a FRACTION-REL done
   (#1115: each sized thing of an exact float states its fraction of its line, OD #1190; IMGINTENT stays open for the
@@ -1184,13 +1188,12 @@ Rules that keep this file honest and mergeable:
     an environment opened by its `\name` form sets no `current_environment` and `\end{name}` errs; Perl never raw-loads
     the class; HARD, prior art KPE #1148); 2106.02379 (amsart, inside `{appendix}`) and 1901.10094 (`\[ \vu=… \]` with
     `\lx@math@overrightarrow`'s boxing group), not isolated; 5
-  - CONVTIMEOUT2006 — (RUN423WORSE §1; row R: a regression, 1 paper) 2006.04387 converted in 2.8 s and now times out in
-    Convert; window e361cc7be99..4a5aae128b2, not isolated (a minimal new_tlp `\protect\citeauthoryear` label does not
-    reproduce it); bisect on the window's binaries; 3
-  - JOVCITEAHANG — (JOVCITEBCA review P1; row R: a hang, base and head alike) 2202.08103's own `jovcite.sty` with one
-    raw `\citeA{key}` in the body (its `\citeA`, jovcite.sty:1346, is not locked; the paper's own uses are commented
-    out) times out in Convert, perhaps CONVTIMEOUT2006's family. Once it is fixed, check the sibling the review named: a
-    `\citeA` that leaves `\BCA` as `\relax` runs the label definition and drops the year silently; 3
+  - STANDALONEPREWRAP — (REV_JOVDOC_r2, pre-existing, base the same; row R: a loop, at any reach) a preamble `\input`
+    of a standalone sub-file together with a preamble `\document` wrapper loops to `Fatal:Timeout:PushbackLimit`:
+    `\documentclass{article}\usepackage{standalone}\input{sadefs}\let\olddocument\document
+    \def\document{\olddocument PRE }\AtBeginDocument{HOOK }\begin{document}Body \foo.\end{document}` with `sadefs.tex`
+    = `\documentclass{standalone}\newcommand\foo{FOO}`; pdflatex gives one Error ("Two \documentclass") and prints
+    "HOOK PRE Body FOO."; without the wrapper it converts; synthetic; 1
   - AMSTEXWAT — (AMSTEXW batch; row R: Fatal papers stay at any reach, the residual rule) the AmS-TeX `\W@` cluster (34
     run-423 papers, 33 Fatal): amsppt.sty internals that one author's pasted `label.def` calls (`\eat@`, `\true@`,
     `\false@`, `\envir@stack`, …) are undefined, then `Fatal:Timeout:PushbackLimit` (math0606311 on main after #1107: 2
