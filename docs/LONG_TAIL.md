@@ -960,6 +960,7 @@ bullets below; moved from row R by DG's ruling of 2026-11-23, in row R's order):
     an author's earlier global definition of a name it defines, where pdflatex has no such load (the author's preamble
     `\usepackage` keeps the definition; `\theoremstyle` without amsthm is undefined): kluwer `[numreferences]` with a
     global `\def\bibfont{OUTERFONT}` and a local `\def\bibfont{}` in `thebibliography` gives base "OUTERFONT", head
-    ""; amsthm with a global `\def\proofname{OUTERPROOF}` gives head "Proof" (amsthm and natbib define both names
-    unconditionally, so a level-0 load gives the same); and (b) values the load re-sets still pop with the group, since
+    ""; amsthm with a global `\def\proofname{OUTERPROOF}` and, in a group, a local `\def\proofname{Proof}` and
+    `\theoremstyle{plain}` gives head "Proof" (amsthm's `\proofname` and natbib's `\bibfont` are unconditional in the
+    bindings, so a level-0 load gives the same); and (b) values the load re-sets still pop with the group, since
     only meanings are hoisted; revisit with a level-0 load if a witness surfaces; synthetic; 1
