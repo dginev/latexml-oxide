@@ -317,8 +317,9 @@ fn parse_and_load(line: &str) -> Result<bool, String> {
 ///   loading off for every document. Perl assigns it before its snapshot (Core.pm L55-57), so its dump never holds it.
 /// - `INTERPRETING_DEFINITIONS`, the same leftover: the format's raw load saves and restores it as a boolean
 ///   (content.rs `input_definitions`), so the dump carries `0` where Perl restores the unset state and dumps nothing.
-///   Applied when the dump loads inside a definitions file (a braced `\input` of a `.latexml` or raw preload), it
-///   turns the rest of that load into content ("Processing content"), which the raw-TeX search step reads it for.
+///   Applied when the dump loads inside a definitions file (a braced `\input` inside a `.latexml` file or a raw
+///   preload), the rest of that load reads as content ("Processing content"), and content.rs's raw-TeX search step
+///   (~:1236) tests the key.
 /// - `CURRENT_INPUT_ENCODING` (no Perl counterpart), `UTF8` from the format's utf8.def (`utf8_def.rs`): applied, a code
 ///   point 0x80-0xFF that `\DeclareUnicodeCharacter` (sect08.rs) declares before the document loads utf8.def stays at
 ///   catcode 12, where pdflatex has 13 (`perfect_kernel_batchregfixw::latin1_char_before_utf8_inputenc_keeps_meaning`).

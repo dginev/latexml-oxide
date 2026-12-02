@@ -9814,9 +9814,9 @@ guards.
   L55-57), so its dump never holds it.
 - **Kept, `INTERPRETING_DEFINITIONS`,** the same leftover as `INCLUDE_STYLES`: the format's raw load saves and restores
   it as a boolean (content.rs `input_definitions`), so the dump carries `0` where Perl restores the unset state and
-  dumps nothing. Applied when the dump loads inside a definitions file (a braced `\input` of a `.latexml` or raw
-  preload), the rest of that load reads as content ("Processing content" where the base logs "Processing
-  definitions"), which the raw-TeX search step tests; no probe's XML changed (review of the trial).
+  dumps nothing. Applied when the dump loads inside a definitions file (a braced `\input` inside a `.latexml` file or
+  a raw preload), the rest of that load reads as content ("Processing content" where the base logs "Processing
+  definitions"), and content.rs's raw-TeX search step (~:1236) tests the key; no probe's XML changed.
 - **Kept, `CURRENT_INPUT_ENCODING`** (Rust-only: `UTF8` from the format's utf8.def, utf8_def.rs). Applied, a code
   point 0x80-0xFF that `\DeclareUnicodeCharacter` (sect08.rs) declares before the document's own `[utf8]{inputenc}`
   stays at catcode 12, not pdflatex's 13 (`perfect_kernel_batchregfixw::latin1_char_before_utf8_inputenc_keeps_meaning`
@@ -9833,9 +9833,9 @@ guards.
   `perfect_kernel_batch54::ltluatex_format_surface_under_luatex_profile`,
   `unicode_format_encoding::{luatex,xetex}_profile_decodes_text_as_tu` and
   `perfect_kernel_batchltxown::shipped_expl3_xparse_l3keys2e_are_not_read` fail.
-- **Dropped, written but harmless:** `SUPPRESS_UNDEFINED_ERRORS` and `SUPPRESS_UNEXPECTED_ERRORS` (both `0`), and the prefix `input_file:` (`false` from latex.ltx's `\closein`s, which
-  `\ifeof`, `\read` and `\closein` read as a closed stream, like an unset one). `INPUT_ENCODING` is dumped as `N`, which
-  is not applied.
+- **Dropped, written but harmless:** `SUPPRESS_UNDEFINED_ERRORS` and `SUPPRESS_UNEXPECTED_ERRORS` (both `0`), and the
+  prefix `input_file:` (`false` from latex.ltx's `\closein`s, which `\ifeof`, `\read` and `\closein` read as a closed
+  stream, like an unset one). `INPUT_ENCODING` is dumped as `N`, which is not applied.
 - **Dropped, never written:** `if_stack`, `INCLUDE_COMMENTS` and Perl's `IGNORED_SYMBOLS` tables
   (`DOCUMENT_REWRITE_RULES`, `PARAMETER_TYPES`, `TAG_PROPERTIES`, `MATH_LIGATURES`, `TEXT_LIGATURES`, TeX_Job.pool.ltxml
   L94-102, which `dump_writer.rs` skips too). The prefix `texsys` matched only `texsys.cfg_raw_loaded`, which `_loaded`
