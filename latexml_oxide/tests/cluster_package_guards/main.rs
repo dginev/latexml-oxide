@@ -564,6 +564,8 @@ mod perfect_kernel_batchieeeappx;
 /// IEEEROUTE: IEEEtran's block notes routed by kind (`\thanks` "<names> is/are with …"); OD #1072.
 mod perfect_kernel_batchieeeroute;
 mod perfect_kernel_batchimg1;
+/// IMGONEDPI: a raster's stated resolution too small for its pixel count is ignored with pdfTeX's Warning; OD #1188.
+mod perfect_kernel_batchimgonedpi;
 /// INLINECTOR: a constructor setting authored text where TeX starts the paragraph enters horizontal mode, so the space
 /// after it is kept (aa `\object`, llncs `\url`, amsppt `\cite`, `\lx@orcidlink`, a Rhai binding); OD #1079.
 mod perfect_kernel_batchinlinector;

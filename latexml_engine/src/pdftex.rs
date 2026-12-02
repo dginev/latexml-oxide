@@ -1301,8 +1301,8 @@ pub fn pdf_creation_date() -> Result<Tokens> {
 }
 
 /// A `\pdfximage` file's page count and page box corners `[llx, lly, urx, ury]` in bp: a PDF's
-/// `/Count` and CropBox (else MediaBox); a bitmap is one page whose box is its pixel size at its
-/// resolution (72 dpi when it records none).
+/// `/Count` and CropBox (else MediaBox); a bitmap is one page whose box is its pixel size at the
+/// resolution pdfTeX sizes it at (`raster_sizing_dpi`: `\pdfimageresolution` when it states none it keeps).
 fn ximage_pages_and_box(path: &std::path::Path) -> (u32, Option<[f64; 4]>) {
   let is_pdf = path
     .extension()
@@ -1324,7 +1324,7 @@ fn ximage_pages_and_box(path: &std::path::Path) -> (u32, Option<[f64; 4]>) {
   }
   let bbox = util::image::read_image_dimensions(path).map(|(w, h)| {
     let (xdpi, ydpi) =
-      util::image::raster_resolution_dpi(&path.to_string_lossy()).unwrap_or((72.0, 72.0));
+      util::image::raster_sizing_dpi(&path.to_string_lossy(), (f64::from(w), f64::from(h)), true);
     [
       0.0,
       0.0,

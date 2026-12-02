@@ -1,0 +1,42 @@
+% mechanism: pdfTeX ignores a raster's stated resolution when the image has one inch (226 px) or more per stated dot on
+%   either axis, a zero axis among them, warning "too small image resolution ignored", and sizes it at
+%   `\pdfimageresolution` (pdftex.web:34495-34505, one_inch = 226 at :15812); both axes 0 is no resolution, no warning.
+%   pdftex.def reads a file once and reuses it (`\Gread@@pdftex`), so a second `\includegraphics` of it does not warn,
+%   unless its `interpolate` (graphicx's `\Gin@boolkey`: `False` is false) or `decodearray` differs (`\Gin@attr@hash`);
+%   each `\pdfximage` does. Ours (31b1d854284) sized a 300 px image stating 1 dpi at 1 dpi (21681pt; 28800 px in the
+%   HTML) and ignored a zero axis without the warning. OXIDIZED_DESIGN_DIVERGENCES #1188.
+% witness: v0.8.1 rows IMGONEDPI and JPEGTOOSMALL (main session, pdflatex)
+% oracle:  pdflatex (TL 2025), 0 `!` lines, 10 "pdfTeX warning (ext1): too small image resolution ignored", one each
+%   for a.png (not "again" or "interpF"; again for "interp" and "decode"), j.jpg, z.png, e.png, t.png and r.png and one per `\pdfximage{x.png}`: "png1 301.12425pt."
+%   "jpg1 301.12425pt." "again 301.12425pt." "interpF 301.12425pt." "interp 301.12425pt."
+%   "decode 301.12425pt." "x0 301.12425pt." "png2 10840.47372pt." "unit0 301.12425pt."
+%   "edge 226.84694pt." "tall 301.12425pt." "res300 72.2698pt." "ximage."
+% engines: perl: not run (its sizer needs ImageMagick, absent on this host); rust 31b1d854284: "png1 21681.0pt."
+%   "jpg1 21681.0pt." "again 21681.0pt." "x0 301.125pt." "png2 10840.5pt." "unit0 301.125pt." "edge 16333.02pt."
+%   "tall 21681.0pt." "res300 21681.0pt." "ximage.", 0 warnings ("tall" prints the height)
+% expect:  0 errors, 10 warnings; "png1 301.125pt." "jpg1 301.125pt." "again 301.125pt." "interpF 301.125pt." "interp
+%   301.125pt." "decode 301.125pt." "x0 301.125pt." "png2
+%   10840.5pt." "unit0 301.125pt." "edge 226.8475pt." "tall 301.125pt." "res300 72.27pt." "ximage."
+% files:   a.png, r.png and x.png (raster_1dpi_300x150.png: pHYs 39/m), j.jpg (raster_jfif_1dpi_300x150.jpg:
+%   JFIF unit 1, 1x1), z.png (raster_phys_x0_300dpi_300x150.png: pHYs 0 x 11811/m), d.png (raster_2dpi_300x150.png:
+%   79/m, 300/226 < 2 kept), u.jpg (raster_jfif_unit0_density1_300x150.jpg: aspect only), e.png
+%   (raster_1dpi_226x10.png: 226/226 = 1), t.png (raster_1dpi_100x300.png: the height trips it)
+% status:  RED (31b1d854284) -> GREEN (IMGONEDPI, OXIDIZED_DESIGN_DIVERGENCES #1188)
+\documentclass{article}
+\usepackage{graphicx}
+\begin{document}
+\sbox0{\includegraphics{a.png}}png1 \the\wd0.
+\sbox0{\includegraphics{j.jpg}}jpg1 \the\wd0.
+\sbox0{\includegraphics{a.png}}again \the\wd0.
+\sbox0{\includegraphics[interpolate=False]{a.png}}interpF \the\wd0.
+\sbox0{\includegraphics[interpolate=true]{a.png}}interp \the\wd0.
+\sbox0{\includegraphics[decodearray={1 0 1 0 1 0}]{a.png}}decode \the\wd0.
+\sbox0{\includegraphics{z.png}}x0 \the\wd0.
+\sbox0{\includegraphics{d.png}}png2 \the\wd0.
+\sbox0{\includegraphics{u.jpg}}unit0 \the\wd0.
+\sbox0{\includegraphics{e.png}}edge \the\wd0.
+\sbox0{\includegraphics{t.png}}tall \the\ht0.
+\pdfimageresolution=300
+\sbox0{\includegraphics{r.png}}res300 \the\wd0.
+\pdfximage{x.png}\pdfximage{x.png}ximage.
+\end{document}

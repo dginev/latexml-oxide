@@ -862,13 +862,50 @@ pub fn graphicx_crop_rect(
 /// to size an image: a PNG's `pHYs` chunk (unit 1 is per metre), rounded to
 /// whole dpi, or a JPEG's density from the segment right after SOI
 /// (`jpeg_resolution_dpi`) — pdflatex measures an 11811 px/m PNG at 300 dpi
-/// and a 118 px/cm JPEG at 299. `None` when the file states none, only an
-/// aspect ratio (unit 0), a zero axis or one above 65535 (pdftex.web:34488-34491):
-/// pdfTeX then takes `\pdfimageresolution` ([`pdf_image_resolution`]).
-/// Reads the head only: both come before the pixels.
-pub fn raster_resolution_dpi(path: &str) -> Option<(f64, f64)> {
-  let (x, y) = stated_raster_resolution(path)?;
-  (x > 0.0 && y > 0.0 && x <= 65535.0 && y <= 65535.0).then_some((x, y))
+/// and a 118 px/cm JPEG at 299. `None` when the file states none, only an aspect ratio (unit 0), or one pdfTeX ignores
+/// for a raster of `pixels` (width, height; `pdftex_raster_resolution`): pdfTeX then takes `\pdfimageresolution`
+/// ([`raster_sizing_dpi`]). Reads the head only: both come before the pixels.
+pub fn raster_resolution_dpi(path: &str, pixels: (f64, f64)) -> Option<(f64, f64)> {
+  pdftex_raster_resolution(path, pixels).ok()
+}
+
+/// The resolution pdfTeX sizes a raster of `pixels` at, as `\pdfximage` does (pdftex.web:34488-34515): its own
+/// ([`raster_resolution_dpi`]), else `\pdfimageresolution` ([`pdf_image_resolution`]), with pdfTeX's Warning, when
+/// `warn`, if it ignores one the file states.
+pub fn raster_sizing_dpi(path: &str, pixels: (f64, f64), warn: bool) -> (f64, f64) {
+  pdftex_raster_resolution(path, pixels).unwrap_or_else(|ignored| {
+    if let Some(why) = ignored.filter(|_| warn) {
+      Warn!(
+        "unexpected",
+        "resolution",
+        s!("{why} image resolution ignored in {path}")
+      );
+    }
+    let res = pdf_image_resolution();
+    (res, res)
+  })
+}
+
+/// The resolution the raster at `path` states, if pdfTeX keeps it for its `(x, y)` pixels (pdftex.web:34488-34505, in
+/// its order): above 65535 dpi on either axis it is "too large"; both axes 0 is no resolution (no warning); else one inch
+/// (`one_inch` = 226 px, :15812) or more per stated dot on either axis, a zero axis among them, is "too small" — a
+/// 300 px image stating 1 dpi would be 28800 px wide. `Err` carries the reason pdfTeX warns with, if any.
+fn pdftex_raster_resolution(
+  path: &str,
+  (x, y): (f64, f64),
+) -> Result<(f64, f64), Option<&'static str>> {
+  let Some((xr, yr)) = stated_raster_resolution(path) else {
+    return Err(None);
+  };
+  if xr > 65535.0 || yr > 65535.0 {
+    Err(Some("too large"))
+  } else if xr == 0.0 && yr == 0.0 {
+    Err(None)
+  } else if x / 226.0 >= xr || y / 226.0 >= yr {
+    Err(Some("too small"))
+  } else {
+    Ok((xr, yr))
+  }
 }
 
 /// `\pdfimageresolution` as pdftex.web:34511-34515 applies it to a raster stating no usable resolution: the register
@@ -1115,19 +1152,46 @@ pub fn image_graphicx_sizer(whatsit: &mut Whatsit) {
     // density, else at `\pdfimageresolution` (72 dpi: a densityless 200 px PNG is 200bp), not at Perl's `$DPI = 100`
     // (Util/Image.pm:37, :271).
     Some((Natural::Pixels(w, h), path)) => {
+      // pdftex.def's `\Gread@@pdftex` reads a file by `\pdfximage` once and reuses it (`\csname <file>
+      // image\Gin@attr@hash\endcsname`), so pdfTeX warns about its resolution at the first inclusion only; the hash's
+      // `:D[<decode>]` and `:I` (interpolate) make another read. (Its page and pagebox parts read a raster once.)
       let path = path.to_string_lossy();
-      // pdftex.web:34488-34491 warns as it ignores the file's resolution.
-      if stated_raster_resolution(&path).is_some_and(|(x, y)| x > 65535.0 || y > 65535.0) {
-        Warn!(
-          "unexpected",
-          "resolution",
-          s!("too large image resolution ignored in {path}")
-        );
+      // graphicx.sty:101-103 `decodearray` sets `\Gin@decode`; :119-120 `interpolate` goes through `\Gin@boolkey`
+      // (:137-138): lowercased, empty is true, `true`/`false` set it, any other value names no macro and changes nothing.
+      let (mut decode, mut interpolate) = ("", false);
+      for opt in options.split(',') {
+        let (key, value) = opt
+          .split_once('=')
+          .map_or((opt.trim(), None), |(k, v)| (k.trim(), Some(v.trim())));
+        match (key, value) {
+          ("decodearray", Some(v)) => {
+            decode = v
+              .strip_prefix('{')
+              .and_then(|v| v.strip_suffix('}'))
+              .unwrap_or(v)
+              .trim();
+          },
+          ("interpolate", None) => interpolate = true,
+          ("interpolate", Some(v)) => match v.to_lowercase().as_str() {
+            "" | "true" => interpolate = true,
+            "false" => interpolate = false,
+            _ => {},
+          },
+          _ => {},
+        }
       }
-      let (x, y) = raster_resolution_dpi(&path).unwrap_or_else(|| {
-        let res = pdf_image_resolution();
-        (res, res)
-      });
+      let decode = if decode.is_empty() {
+        String::new()
+      } else {
+        s!(":D[{decode}]")
+      };
+      let read = s!(
+        "Gin_image_read:{path}{decode}{}",
+        if interpolate { ":I" } else { "" }
+      );
+      let first = !state::lookup_bool(&read);
+      state::assign_value(&read, true, Some(state::Scope::Global));
+      let (x, y) = raster_sizing_dpi(&path, (w, h), first);
       (w * 72.27 / x, h * 72.27 / y)
     },
     Some((Natural::Points(w, h), _)) => (w, h),
@@ -3190,13 +3254,16 @@ mod sizing_characterization_tests {
     let png_path = dir.join("r.png");
     std::fs::write(&png_path, &png).unwrap();
     assert_eq!(
-      raster_resolution_dpi(png_path.to_str().unwrap()),
+      raster_resolution_dpi(png_path.to_str().unwrap(), (10.0, 10.0)),
       Some((300.0, 300.0))
     );
     // Above 65535 dpi pdfTeX ignores the resolution (pdftex.web:34488-34491): 3,000,000 px/m is 76200 dpi.
     png[41..45].copy_from_slice(&3_000_000u32.to_be_bytes());
     std::fs::write(&png_path, &png).unwrap();
-    assert_eq!(raster_resolution_dpi(png_path.to_str().unwrap()), None);
+    assert_eq!(
+      raster_resolution_dpi(png_path.to_str().unwrap(), (10.0, 10.0)),
+      None
+    );
     let jfif = |unit: u8| {
       let mut v = vec![0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10];
       v.extend_from_slice(b"JFIF\0\x01\x02");
@@ -3207,11 +3274,14 @@ mod sizing_characterization_tests {
     let jpg_path = dir.join("r.jpg");
     std::fs::write(&jpg_path, jfif(2)).unwrap();
     assert_eq!(
-      raster_resolution_dpi(jpg_path.to_str().unwrap()),
+      raster_resolution_dpi(jpg_path.to_str().unwrap(), (10.0, 10.0)),
       Some((299.0, 299.0))
     );
     std::fs::write(&jpg_path, jfif(0)).unwrap();
-    assert_eq!(raster_resolution_dpi(jpg_path.to_str().unwrap()), None);
+    assert_eq!(
+      raster_resolution_dpi(jpg_path.to_str().unwrap(), (10.0, 10.0)),
+      None
+    );
     std::fs::remove_dir_all(&dir).ok();
   }
 
@@ -3227,7 +3297,7 @@ mod sizing_characterization_tests {
     let path = dir.join("r.jpg");
     let dpi = |bytes: &[u8]| {
       std::fs::write(&path, bytes).unwrap();
-      raster_resolution_dpi(path.to_str().unwrap())
+      raster_resolution_dpi(path.to_str().unwrap(), (300.0, 150.0))
     };
     let jfif = |unit: u8, x: u16, y: u16| {
       let mut v = vec![0xFF, 0xE0, 0x00, 0x10];
