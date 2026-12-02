@@ -3336,7 +3336,9 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // command in its `Info:lock` (`ToString`); the `meaning(` and `ToString` patterns count them, no spelling is read)
   // (SALTA2 round 2, 177 -> 178: an earlier value's override gives way to the binding OXIDIZED_DESIGN #500 kept under
   // its own record name, `lookup_meaning(&locked_binding_token(token))`; LaTeXML's record, not a document spelling)
-  ("latexml_core/src/state.rs", 178),
+  // (HOISTRE, 178 -> 179: the package-load hoist takes a meaning the load re-bound unless it is the very definition it
+  // was, `same_meaning` (pointer identity); the `meaning(` pattern counts it, no spelling is read)
+  ("latexml_core/src/state.rs", 179),
   // (HANDBACKBLOCK, 84 -> 85: a salvaged box is a paragraph end by the definition that built it, `\lx@normal@par`, as
   // `is_list_tail_transparent` reads it; no token is read)
   // (HANDBACKBLOCK round 1, 85 -> 86: the text a `$` opened in math is known the same way, by its definition,

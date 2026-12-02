@@ -1,0 +1,20 @@
+% witness: arXiv 2006.04387 (new_tlp.cls, read by the tlp binding over OmniBus: `Fatal:Timeout:Convert`)
+% mechanism: kluwer[numreferences] loads no natbib (kluwer_cls.rs), so OmniBus's `\bibitem` hook
+%   (omnibus_cls.rs, Perl OmniBus.cls.ltxml:52-57) loads it through `\lx@late@usepackage` inside the first
+%   `thebibliography`, whose arming had bound `\bibitem` in that frame. The package-load hoist took only keys new
+%   to the frame, so natbib's `\let\bibitem\lx@nat@bibitem` was popped at `\end{thebibliography}` with natbib marked
+%   loaded: the second list's `\bibitem` ran the hook, the no-op load, and the hook again, forever.
+% oracle:  pdflatex 0 `!`; "References 1993. Straccia, U. 1993. Default inheritance. References 2010. Kr, M. 2010. Efficient."
+% engines: Perl 0.8.8 (OmniBus): see KNOWN_PERL_ERRORS #1367; rust HOISTREBASE (a85656ddac5): Fatal:timeout:wallclock at 180 s
+% expect:  0 errors, 0 warnings; two <biblist>s with one <bibitem> each; the second's tags carry "Kr" and "2010"
+% status:  RED (HOISTREBASE) -> GREEN (HOISTRE: state.rs `hoist_top_frame_package_load` takes a re-bound meaning)
+\documentclass[numreferences]{kluwer}
+\begin{document}
+Text.
+\begin{thebibliography}{}
+\bibitem[\protect\citeauthoryear{Straccia}{Straccia}{1993}]{Str93} Straccia, U. 1993. Default inheritance.
+\end{thebibliography}
+\begin{thebibliography}{10}
+\bibitem[\protect\citeauthoryear{Kr}{Kr}{2010}]{jr} Kr, M. 2010. Efficient.
+\end{thebibliography}
+\end{document}

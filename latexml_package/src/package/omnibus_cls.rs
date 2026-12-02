@@ -190,10 +190,13 @@ LoadDefinitions!({
     // frame's meanings, load, then hoist natbib's freshly-installed defs to
     // GLOBAL so they survive the group pop (matching a top-level
     // `\usepackage{natbib}`). Witness: 2209.11799 (sn-jnl, `\citep` after a
-    // `\citeauthoryear` `\bibitem`-triggered natbib load).
+    // `\citeauthoryear` `\bibitem`-triggered natbib load). The hoist takes natbib's
+    // `\let\bibitem` too, though the list had armed `\bibitem` in that frame: popped,
+    // the next list's `\bibitem` re-ran this hook forever (2006.04387; Perl loops too,
+    // KNOWN_PERL_ERRORS #1367).
     let pre_keys = snapshot_top_frame_keys();
     require_package(&pkg.to_string(), RequireOptions::default())?;
-    hoist_top_frame_package_load(&pre_keys);
+    hoist_top_frame_package_load(pre_keys);
   });
   // It extends the class's `\bibitem` (delegates to the one saved above), so a provide-only load installs it too:
   // a class without natbib and `[\protect\citeauthoryear…]` labels got natbib loaded inside the first bibitem's tag
