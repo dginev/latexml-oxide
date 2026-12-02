@@ -2221,17 +2221,18 @@ v0.8.1 ships. A new finding of those classes, or an approach-breaker, joins v0.8
     lacks; #504 comes closest to changing Perl's own output: declaring REVTeX 3's options stops `\compat@loadpackages`
     from loading OmniBus (which Perl loads for an option with no `.sty`), so section numbers ("II.1" against "II A 1")
     and author groups differ from Perl on such papers — decide whether #504 is a divergence entry; 1
-  - ODHEADINGS — (ODR7 review, pre-existing) OD entries render as subsections of the section before them: `### 90.`–`###
-    1102.` under "Known Upstream Perl Issues (brief)", `### 1103.` onward after the catalog; the release fold appends at
-    the end, so the last section absorbs new entries; and OD line 12 still says the catalog table is "at the end".
-    Smallest durable fix: a "continued" heading after each index section; 1
+  - ODHEADINGS — (ODR7 review, pre-existing) OD entries render as subsections of the section before them:
+    `### 90.`–`### 1102.` under "Known Upstream Perl Issues (brief)", `### 1103.` onward after the catalog; the release
+    fold appends at the end, so the last section absorbs new entries; and OD line 12 still says the catalog table is "at
+    the end". Smallest durable fix: a "continued" heading after each index section; 1
   - ODSPLITCITES — (ODR7 round 2) about 30 `OD #N` / `KPE #N` citations across the tree break over a line, so neither
     `od_anchors.sh` nor `git grep` sees them; join them; 1
   - SIUNITSDOC — (ODR7 delta review and DOCS1202 review, older doc errors) `siunits_sty.rs`'s `//!` doc (:3-7) says Perl
     leaves `\metre`, `\meter`, `\second` and `\kilo` undefined, and its #565 text says `$221\usk\meter$` loses its unit;
-    both false: Perl renders all four (only `\addunit` is undefined) and gives `tex="221\usk\mathrm{m}"` with only
-    `Error:undefined:\usk`, where pdflatex prints "221 m" (the "shim's `\relax`" wording at :28 is about our own siunitx
-    binding and stays); the catalog cell for #565 carries the same claim; correct both; 1
+    both false: Perl renders all four (SIunits' own commands, `\addunit`, `\usk`, …, stay undefined) and gives
+    `tex="221\usk\mathrm{m}"` with only `Error:undefined:\usk`, where pdflatex prints "221 m" (the "shim's `\relax`"
+    wording at :28 is about our own siunitx binding and stays); the catalog cell for #565 carries the same claim;
+    correct both; 1
   - DUMPCODEGENSKIP — (ODR6 open question 5) `dump_codegen.rs` keeps the old, broader skip list (codegen path only);
     align it with `dump_reader.rs`'s five; 1
   - OD23LOADHYPH — (ODR6 review) OD #23 still gives the old `loadhyph-*` reason for skipping `_loaded`; OD #449 records
