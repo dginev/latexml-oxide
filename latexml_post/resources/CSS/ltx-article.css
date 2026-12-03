@@ -50,8 +50,11 @@
 .ltx_table   { text-align:center; margin:auto; margin:0.5em; }
 
 /* experimental: flex model, to center short captions, justify long ones */
+/* latexml-oxide local delta (issue #1135, OXIDIZED_DESIGN_DIVERGENCES #1199): `safe` starts a child wider than the
+   float at its left edge, as TeX's overfull box sticks out to the right, instead of spilling it off-screen to the
+   left where no scrollbar reaches; the plain `center` before it is the fallback for an engine without `safe`. */
 .ltx_table,
-.ltx_figure { display:flex; flex-direction:column; align-items:center; }
+.ltx_figure { display:flex; flex-direction:column; align-items:center; align-items:safe center; }
 .ltx_table .ltx_caption,
 .ltx_figure .ltx_caption { text-align:justify; }
 

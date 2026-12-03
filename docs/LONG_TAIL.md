@@ -22,13 +22,14 @@ Rules:
    `pk/REGTAILD` at `b0f34364ecb` (on `int/towards_v0_8_1` `35a85b96669`), gates green (8786 tests), A/B 502 papers:
    E 7031 → 5071, 11 changed, 0 worse; OD #1156 and KPE #1328 reserved; guards `perfect_kernel_batchregtaild::*`.
 
-**The long-tail list** (379 items, weight 510, 15 without a weight, on 2026-12-03 after the residuals of issue 1133
-(LSTSTYLEOPT, LSTMF, LSTDELDELIM, LSTKWCLASS, LSTXMLCOMMENT, LSTESCLAYER, LSTILLEGALTYPE); 372 items, weight 503, 15
-without a weight, on 2026-12-02 after the residuals of issues 1131
-and 1136 (ROWCOLORLEAK, ROWOVERCOL, XMROWBG, ROWCOLORSARRAY, EULERFRAK, CMLLNEG, TBLRMULTICOL); 365 items, weight
-496, 15 without a weight, on 2026-12-02 after the residuals of AALONGEXT (EXTCONDCOUNT, AAV9BODYSCOPE, AAV7NUMGROUP,
-AALONGCAPTION, AAFOOTNOTESIZE, LTMISSEDINFO); 359 items, weight 490, 15 without a weight, on 2026-12-02 after the
-residuals of LTERRAA
+**The long-tail list** (383 items, weight 514, 15 without a weight, on 2026-12-03 after the residuals of ISSUE1135
+(issue 1135: ISSUE1135-SAFARI, ISSUE1135-WRAPCLEAR, ISSUE1135-CONTAIN, ISSUE1135-IMGCAP); 379 items, weight 510, 15
+without a weight, on 2026-12-03 after the residuals of issue 1133 (LSTSTYLEOPT, LSTMF, LSTDELDELIM, LSTKWCLASS,
+LSTXMLCOMMENT, LSTESCLAYER, LSTILLEGALTYPE); 372 items, weight 503, 15 without a weight, on 2026-12-02 after the
+residuals of issues 1131 and 1136 (ROWCOLORLEAK, ROWOVERCOL, XMROWBG, ROWCOLORSARRAY, EULERFRAK, CMLLNEG,
+TBLRMULTICOL); 365 items, weight 496, 15 without a weight, on 2026-12-02 after the residuals of AALONGEXT
+(EXTCONDCOUNT, AAV9BODYSCOPE, AAV7NUMGROUP, AALONGCAPTION, AAFOOTNOTESIZE, LTMISSEDINFO); 359 items, weight 490, 15
+without a weight, on 2026-12-02 after the residuals of LTERRAA
 (#1130: AAV8AFTERBIB, AAREFEREEPANEL, AAONETWOLAST, AASTEXBIBRESTORE, AALONGTABN, AAV8EDGES); 353 items, weight 484,
 15 without a weight, on 2026-12-02 after the residuals of LTERRPRE
 (#1123: IEEETECHNOTETWOCOL, IEEEPEERPANEL, REVTEXNOLONGTABLE), WRCLINC (#1125: DUMPNEWNONE, OPENOUT16, OPTIONCLASH,
@@ -1094,3 +1095,19 @@ bullets below; moved from row R by DG's ruling of 2026-11-23, in row R's order):
     back; site `lst_set_defesc` (listings_sty.rs ~:877) and the shared `LST_DELIM@<char>` slot; 1
   - LSTILLEGALTYPE — (issue 1133 round-2 review, pre-existing) `deletestring=[l]` and other illegal types raise no Error
     where pdflatex stops with `Package Listings Error: Illegal type 'l'`; 1
+  - ISSUE1135-SAFARI — (issue 1135) the floats' `align-items: safe center` (OD #1199) is measured in Chrome and Firefox
+    only; Safari/WebKit is untested (`\begin{figure}\begin{tabular}{l}<long line>\end{tabular}\end{figure}` at 375 px);
+    an engine without `safe` keeps the `center` fallback, today's rendering; 1
+  - ISSUE1135-WRAPCLEAR — (issue 1135 review) the base CSS floats lack ar5iv's `clear: both` (ar5iv.css, `.ltx_table`
+    and `.ltx_figure` not `ltx_align_float*`), so a float after a `wrapfigure{r}` is laid out beside it, narrowed; with
+    `safe center` a child too wide for the narrowed float overlaps the wrapfigure by its whole excess, where `center`
+    split it (34 px against 13 px at 800 px: `wrapfigure{r}{0.4\textwidth}`, short text, then a `table` holding
+    `\resizebox{\textwidth}{!}{…}`); nothing becomes unreachable; port the `clear` rule; 1
+  - ISSUE1135-CONTAIN — (issue 1135, needs a ruling) an over-wide float now runs off the right and scrolls the whole
+    page, as TeX's overfull box does; containing it in its own scroller (`overflow-x:auto` on the float) promotes
+    `overflow-y` and nests scrollers, and capping the base `pre.ltx_verbatim`/`.ltx_listing` at `max-width:100%` in
+    floats (ar5iv already caps listings) changes their layout (`\begin{figure}\begin{verbatim}<200-char
+    line>\end{verbatim}\end{figure}`); 1
+  - ISSUE1135-IMGCAP — (issue 1135 review; pre-existing) the base CSS lets a `\includegraphics[width=\textwidth]` image
+    (about 460 px) overflow a phone screen, which ar5iv.css prevents by capping images at the column; under OD #1199 it
+    is reachable but still wider than the screen; 1

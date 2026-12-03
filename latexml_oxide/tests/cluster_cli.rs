@@ -3390,6 +3390,107 @@ mod browser_render_verbatim_narrow {
   }
 }
 
+mod browser_render_float_overflow {
+  //! Issue #1135 rendered at 375 and 1280 px: a float's child wider than the float (the issue's tabular in a
+  //! figure without `\centering`, an equation and a `verbatim` in a figure, a numeric tabular in a table) starts at
+  //! the float's left edge, as TeX's overfull box sticks out to the right, and no part of it lies left of the scroll
+  //! origin, where no scrollbar reaches; a narrow child, with `\centering` or without, stays centred
+  //! (`align-items: safe center`, OXIDIZED_DESIGN_DIVERGENCES #1199). Opt-in and LOCAL like the guards above
+  //! (`LATEXML_BROWSER_ENGINE=firefox` renders it in Firefox); the CI half is
+  //! `latexml_post::xslt::witnessed_css_delta::float_safe_center_delta_stays_present`.
+
+  const DOC: &str = "\\documentclass{article}\n\\begin{document}\n\
+     \\begin{figure}\n\\begin{tabular}{l}\nThis is a\n\
+     very very very very very very very very very very very very very very very very\n\
+     very very very very very very very very very very very very very very very very\n\
+     very very very very very very very very very very very very very very very very\n\
+     very very very very very very very very very very very very very very very very\n\
+     long column.\n\\end{tabular}\n\\end{figure}\n\
+     \\begin{figure}\n\\begin{equation}\n\
+     c_{1}+c_{2}+c_{3}+c_{4}+c_{5}+c_{6}+c_{7}+c_{8}+c_{9}+c_{10}+c_{11}+c_{12}+c_{13}+c_{14}+c_{15}+c_{16}+\
+     c_{17}+c_{18}+c_{19}+c_{20}+c_{21}+c_{22}+c_{23}+c_{24}+c_{25}+c_{26}+c_{27}+c_{28}+c_{29}+c_{30}+c_{31}+\
+     c_{32}+c_{33}+c_{34}+c_{35}+c_{36}+c_{37}+c_{38}+c_{39}+c_{40}=d\n\
+     \\end{equation}\n\\caption{EQ wide.}\n\\end{figure}\n\
+     \\begin{figure}\n\\begin{verbatim}\n\
+     VERB-START = \"very very very very very very very very very very very very very very very very very very \
+     very very very very very very very very very very very very very very very very very very very very very very\"\n\
+     \\end{verbatim}\n\\caption{VERB wide.}\n\\end{figure}\n\
+     \\begin{table}\n\\caption{NUM wide.}\n\\begin{tabular}{rrrrrrrrrrrrrrrrrrrrrrrr}\n\
+     1.037 & 2.074 & 3.111 & 4.148 & 5.185 & 6.222 & 7.259 & 8.296 & 9.333 & 10.370 & 11.407 & 12.444 & \
+     13.481 & 14.518 & 15.555 & 16.592 & 17.629 & 18.666 & 19.703 & 20.740 & 21.777 & 22.814 & 23.851 & 24.888\\\\\n\
+     \\end{tabular}\n\\end{table}\n\
+     \\begin{figure}\\centering\n\\begin{tabular}{l}\nCENTERED short\n\\end{tabular}\n\
+     \\caption{CENTERED narrow.}\n\\end{figure}\n\
+     \\begin{figure}\n\\begin{tabular}{l}\nPLAIN short\n\\end{tabular}\n\\caption{PLAIN narrow.}\n\\end{figure}\n\
+     \\end{document}\n";
+
+  #[test]
+  fn wide_float_child_stays_in_scroll_reach() {
+    let Some(stdout) =
+      super::browser_harness::render_and_measure("#1135", DOC, "measure_float_overflow.js")
+    else {
+      return;
+    };
+    let widths: serde_json::Value = serde_json::from_str(stdout.trim()).expect("parse JSON");
+    let num =
+      |v: &serde_json::Value, k: &str| v[k].as_f64().unwrap_or_else(|| panic!("{k}: {stdout}"));
+    // On main 19d14f7db83 (`align-items:center`), Chrome at 1280 px: the issue's tabular spans x = -485..1749,
+    // the equation -154, the verbatim -205, the table's tabular -51; at 375 px down to -932.
+    for v in widths.as_array().expect("one entry per width") {
+      let vw = num(v, "vw");
+      let floats = v["floats"].as_array().expect("floats");
+      let keys: Vec<&str> = floats.iter().map(|f| f["key"].as_str().unwrap()).collect();
+      assert_eq!(keys.len(), 6, "six floats at {vw}px: {keys:?}");
+      for (f, key) in floats.iter().zip(&keys) {
+        let (left, width, centre) = (num(f, "left"), num(f, "width"), num(f, "centre"));
+        let low = num(f, "minDescendantLeft");
+        assert!(
+          low >= 0.0,
+          "`{key}` at {vw}px reaches x = {low}, out of scroll reach: {stdout}"
+        );
+        let kids = f["kids"].as_array().expect("kids");
+        assert_eq!(
+          kids.len(),
+          1,
+          "`{key}` at {vw}px: one child besides the caption: {stdout}"
+        );
+        let kid = &kids[0];
+        let (kl, kr, kc) = (num(kid, "left"), num(kid, "right"), num(kid, "centre"));
+        let narrow = key.contains("narrow");
+        if narrow {
+          assert!(
+            (kc - centre).abs() <= 1.0,
+            "`{key}` at {vw}px: the child's centre {kc} is off the float's {centre}: {stdout}"
+          );
+        } else {
+          assert!(
+            kr - kl > width && (kl - left).abs() <= 1.0,
+            "`{key}` at {vw}px: the child [{kl}, {kr}] is to start at the float's left {left} \
+             (width {width}): {stdout}"
+          );
+        }
+        assert!(
+          num(v, "docScrollWidth") >= kr - 1.0,
+          "`{key}` at {vw}px: the page's scroll range ends before the child's right {kr}: {stdout}"
+        );
+      }
+      for want in [
+        "This is a very",
+        "EQ wide",
+        "VERB wide",
+        "NUM wide",
+        "CENTERED narrow",
+        "PLAIN narrow",
+      ] {
+        assert!(
+          keys.iter().any(|k| k.contains(want)),
+          "no float `{want}` at {vw}px: {keys:?}"
+        );
+      }
+    }
+  }
+}
+
 mod browser_render_eqn_tags {
   //! Issue #810 rendered at 1280/768/375 px (reporter nasser1's MWEs, a short equation, a `p{}`
   //! cell): a tag stays beside its formula however narrow the page, a one-row equation is centred in
