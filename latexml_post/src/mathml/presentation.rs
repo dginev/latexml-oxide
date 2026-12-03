@@ -709,6 +709,19 @@ fn pmml_inner(doc: &PostDocument, node: &Node) -> NodeData {
         }
         return pmml_maybe_resize(doc, node, pmml_row(children));
       },
+      "ERROR" => {
+        // Perl L503-506: an `m:merror` of class `ltx_ERROR` around the source text (issue 1132). The node's own class
+        // (`undefined`) is merged on once by `pmml`, where Perl's L350-352 merges it a second time ("undefined
+        // undefined", KNOWN_PERL_ERRORS #1369).
+        let mut merror = pmml_error(&node.get_content());
+        if let NodeData::Element { ref mut attributes, .. } = merror {
+          *attributes = Some(HashMap::from_iter([(
+            "class".to_string(),
+            "ltx_ERROR".to_string(),
+          )]));
+        }
+        return merror;
+      },
       _ => {},
     }
   }
