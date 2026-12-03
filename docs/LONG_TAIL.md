@@ -22,12 +22,14 @@ Rules:
    `pk/REGTAILD` at `b0f34364ecb` (on `int/towards_v0_8_1` `35a85b96669`), gates green (8786 tests), A/B 502 papers:
    E 7031 → 5071, 11 changed, 0 worse; OD #1156 and KPE #1328 reserved; guards `perfect_kernel_batchregtaild::*`.
 
-**The long-tail list** (376 items, weight 507, 15 without a weight, on 2026-12-03 after the residuals of ISSUE1135
-(issue 1135: ISSUE1135-SAFARI, ISSUE1135-WRAPCLEAR, ISSUE1135-CONTAIN, ISSUE1135-IMGCAP); 372 items, weight 503, 15
-without a weight, on 2026-12-02 after the residuals of issues 1131 and 1136 (ROWCOLORLEAK, ROWOVERCOL, XMROWBG,
-ROWCOLORSARRAY, EULERFRAK, CMLLNEG, TBLRMULTICOL); 365 items, weight 496, 15 without a weight, on 2026-12-02 after the
-residuals of AALONGEXT (EXTCONDCOUNT, AAV9BODYSCOPE, AAV7NUMGROUP, AALONGCAPTION, AAFOOTNOTESIZE, LTMISSEDINFO); 359
-items, weight 490, 15 without a weight, on 2026-12-02 after the residuals of LTERRAA
+**The long-tail list** (383 items, weight 514, 15 without a weight, on 2026-12-03 after the residuals of ISSUE1135
+(issue 1135: ISSUE1135-SAFARI, ISSUE1135-WRAPCLEAR, ISSUE1135-CONTAIN, ISSUE1135-IMGCAP); 379 items, weight 510, 15
+without a weight, on 2026-12-03 after the residuals of issue 1133 (LSTSTYLEOPT, LSTMF, LSTDELDELIM, LSTKWCLASS,
+LSTXMLCOMMENT, LSTESCLAYER, LSTILLEGALTYPE); 372 items, weight 503, 15 without a weight, on 2026-12-02 after the
+residuals of issues 1131 and 1136 (ROWCOLORLEAK, ROWOVERCOL, XMROWBG, ROWCOLORSARRAY, EULERFRAK, CMLLNEG,
+TBLRMULTICOL); 365 items, weight 496, 15 without a weight, on 2026-12-02 after the residuals of AALONGEXT
+(EXTCONDCOUNT, AAV9BODYSCOPE, AAV7NUMGROUP, AALONGCAPTION, AAFOOTNOTESIZE, LTMISSEDINFO); 359 items, weight 490, 15
+without a weight, on 2026-12-02 after the residuals of LTERRAA
 (#1130: AAV8AFTERBIB, AAREFEREEPANEL, AAONETWOLAST, AASTEXBIBRESTORE, AALONGTABN, AAV8EDGES); 353 items, weight 484,
 15 without a weight, on 2026-12-02 after the residuals of LTERRPRE
 (#1123: IEEETECHNOTETWOCOL, IEEEPEERPANEL, REVTEXNOLONGTABLE), WRCLINC (#1125: DUMPNEWNONE, OPENOUT16, OPTIONCLASH,
@@ -1070,6 +1072,29 @@ bullets below; moved from row R by DG's ruling of 2026-11-23, in row R's order):
     defines no `\longtab` command; pdflatex loses the rest of the document after `\maketitle` to answers' verbatim
     write) keeps the v5-v7 reading, and v8 `{longtab}` in a document without `\maketitle` (pdflatex swallows the rest or
     errs) converts whole; 1
+  - LSTSTYLEOPT — (issue 1133) a style option on a string/comment key is not read: `morestring=[b][\itshape]"` leaves
+    the string unread (pdflatex italicises `"b"`), `morecomment=[l][\itshape]{//}` is a comment without its style, and
+    `deletestring=[b][\itshape]"` deletes nothing (`\lst@@deletestring [] Until:\end` has no slot for the style); Perl
+    the same; 1
+  - LSTMF — (issue 1133) `[mf]` (MetaPost's `morestring=[mf]{input\ }`, lstlang3.sty:715) is unbound: on `input foo;`
+    pdflatex styles `foo` as a string, ours prints `input` as a keyword and no string; 1
+  - LSTDELDELIM — (issue 1133) `deletedelim` is an unknown key (Warning) and its delimiter stays: after
+    `moredelim=[s][\KM]{<}{>},deletedelim={[s]{<}{>}}` pdflatex prints a plain `<b>`, ours still styles it;
+    `\lst@@delim` does not first delete the existing delimiters as TeX's `delim=` does (`\lst@Delim@delall{Delim}`), and
+    `\lst@@tag` records kind `delimiter` where TeX's handler is `\lst@TagDM@…` (lstmisc.sty:247-252): give tags kind
+    `tag` when `delim=` is bound; 1
+  - LSTKWCLASS — (issue 1133, pre-existing) keyword classes 2 and up get no class and no style, where pdflatex applies
+    `keywordstyle` to them: `morekeywords={[3]foo}`; the same gap leaves `[Visual]Basic`'s `Dim`/`REM`, F95's `NOT` and
+    MetaPost's `draw` plain; 1
+  - LSTXMLCOMMENT — (issue 1133, pre-existing) under `language=XML`/XSLT/Ant, `<!-- c -->` is a comment in pdflatex;
+    ours has neither the comment nor the `xsl:template` keyword; 1
+  - LSTESCLAYER — (issue 1133 round-2 review, pre-existing) an escape is not a layer over the delimiters (TeX's
+    `\lst@DefEsc` runs after `\lst@DefDelims`, so the escape wins and the delimiter returns once it is cleared):
+    `\lstset{escapeinside={(*}{*)}}` + `[language=Pascal]` prints `(*\textbf{Y}*)` raw as a comment where pdflatex
+    prints `Y`; `escapechar=!` + `[language={[95]Fortran}]` likewise; clearing `escapechar` does not bring a `!` comment
+    back; site `lst_set_defesc` (listings_sty.rs ~:877) and the shared `LST_DELIM@<char>` slot; 1
+  - LSTILLEGALTYPE — (issue 1133 round-2 review, pre-existing) `deletestring=[l]` and other illegal types raise no Error
+    where pdflatex stops with `Package Listings Error: Illegal type 'l'`; 1
   - ISSUE1135-SAFARI — (issue 1135) the floats' `align-items: safe center` (OD #1199) is measured in Chrome and Firefox
     only; Safari/WebKit is untested (`\begin{figure}\begin{tabular}{l}<long line>\end{tabular}\end{figure}` at 375 px);
     an engine without `safe` keeps the `center` fallback, today's rendering; 1

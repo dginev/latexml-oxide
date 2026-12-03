@@ -1,0 +1,21 @@
+% witness: user issue 1133 (Matlab's `morestring=[m]'`, lstlang1.sty:585; Octave, Scilab and Comsol alike)
+% oracle:  pdflatex 0 errors: lstmisc.sty:117-125 `\lst@StringDM@m`: a `'` after a letter, a digit or one of `)].}`
+%          is code (the transpose), after `=`, `(`, a space, a line start, another `'` or a closed string it opens
+%          a string, which ends at the next `'`; strings run across lines
+% engines: rust (base 19d14f7db83) 0 errors, `B = A';` opens a string, which flips every later string; Perl the same
+%          and its strings never close (no `m` type, listings.sty.ltxml:608-610)
+% expect:  0 errors, 0 warnings; strings exactly `'hi'`, `'a'`, `'b'`, `'it'`, `'s'` and `'q'` (inline)
+% status:  RED (base) -> GREEN (ISSUE1133)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{listings}
+\begin{document}
+\begin{lstlisting}[language=Matlab]
+B = A';
+disp('hi')
+x='a'; f('b')
+f(x)' + [1 2]' + A.' + 3' + x2' + c{1}'
+'it''s'
+\end{lstlisting}
+Inline: \lstinline[language=Matlab]|B = A'; s = 'q'|.
+\end{document}

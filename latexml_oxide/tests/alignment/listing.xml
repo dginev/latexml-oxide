@@ -75,11 +75,11 @@ and with messed up braces <text class="ltx_lst_numbers_left ltx_lstlisting"><tex
       </para>
       <para xml:id="S2.SS1.p2">
         <p>Listing1:
-<text class="ltx_lst_language_perl ltx_lst_numbers_left ltx_lstlisting"><text class="ltx_lst_identifier" font="typewriter">$foo</text><text font="typewriter">-&gt;<text class="ltx_lst_identifier">baz</text>(/^\<text class="ltx_lst_keyword" font="bold">s</text>*/)<text class="ltx_lst_string">";"</text></text></text></p>
+<text class="ltx_lst_language_perl ltx_lst_numbers_left ltx_lstlisting"><text class="ltx_lst_identifier" font="typewriter">$foo</text><text font="typewriter">-&gt;<text class="ltx_lst_identifier">baz</text>(/^\<text class="ltx_lst_keyword" font="bold">s</text>*/)<text class="ltx_lst_string">";</text></text></text></p>
       </para>
       <para xml:id="S2.SS1.p3">
         <p>Listing2:
-<text class="ltx_lst_language_perl ltx_lst_numbers_left ltx_lstlisting"><text class="ltx_lst_identifier" font="typewriter">$foo</text><text font="typewriter">-&gt;<text class="ltx_lst_identifier">baz</text>(/^\<text class="ltx_lst_keyword" font="bold">s</text>*/)<text class="ltx_lst_string">";"</text></text></text></p>
+<text class="ltx_lst_language_perl ltx_lst_numbers_left ltx_lstlisting"><text class="ltx_lst_identifier" font="typewriter">$foo</text><text font="typewriter">-&gt;<text class="ltx_lst_identifier">baz</text>(/^\<text class="ltx_lst_keyword" font="bold">s</text>*/)<text class="ltx_lst_string">";</text></text></text></p>
       </para>
       <para xml:id="S2.SS1.p4">
         <p>Listing3:

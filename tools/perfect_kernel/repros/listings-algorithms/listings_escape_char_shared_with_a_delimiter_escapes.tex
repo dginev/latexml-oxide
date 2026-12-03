@@ -1,0 +1,22 @@
+% witness: user issue 1133's sibling forms, round 2 (an escape character that also opens a string or a comment)
+% oracle:  pdflatex 0 errors: `escapechar=!` over `morecomment=[f]{!}` escapes in any column, `escapechar='` and
+%          `escapeinside={'}{'}` over `morestring=[m]'` escape after a letter (lstmisc.sty:336-347 `\lst@DefEsc`)
+% engines: rust (ISSUE1133 round 1, d09dbb78994) 0 errors, the escape kept the `[f]` delimiter's column test and the
+%          `[m]` delimiter's letter test, so `!\textbf{Y}!` and `'\textbf{Y}'` printed as code; Perl replaces the
+%          whole entry (listings.sty.ltxml:1074) and has no `[f]`/`[m]` test
+% expect:  0 errors, 0 warnings; each escape typeset
+% status:  RED (d09dbb78994) -> GREEN (ISSUE1133 round 2)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{listings}
+\begin{document}
+\begin{lstlisting}[morecomment={[f]{!}},escapechar=!]
+x = 1 !\textbf{Y}!
+\end{lstlisting}
+\begin{lstlisting}[morestring={[m]'},escapechar=']
+A'\textbf{Y}'
+\end{lstlisting}
+\begin{lstlisting}[morestring={[m]'},escapeinside={'}{'}]
+A'\textbf{Y}'
+\end{lstlisting}
+\end{document}

@@ -1,0 +1,26 @@
+% witness: user issue 1133 (the `'` after `end if;` that the source lacks)
+% oracle:  pdflatex 0 errors: listings prints only the characters it reads, so a string the listing ends inside
+%          has no closing delimiter, whatever its type (`[b]`, `[d]`, `[bd]`, `[s]`); `[bd]` quotes `\"` and `""`
+% engines: rust (base 19d14f7db83) 0 errors, each unclosed string printed with its close delimiter (`printf("abc` …
+%          `x = 1;"`), and Prolog's `[bd]` string `"a\"b"` closed at `\"`; Perl prints the close too (its class's
+%          `end`, listings.sty.ltxml:622-628) and quotes `[bd]` as `[b]` and `[d]` together
+% expect:  0 errors, 0 warnings; every line's text as in the source; `"a\"b"` one string
+% status:  RED (base) -> GREEN (ISSUE1133: `lst_class_end_with`, the `bd` arm)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{listings}
+\begin{document}
+\begin{lstlisting}[language=C]
+printf("abc
+x = 1;
+\end{lstlisting}
+\begin{lstlisting}[language=SQL]
+select 'abc
+\end{lstlisting}
+\begin{lstlisting}[language=Prolog]
+X = "a\"b", Y = "c
+\end{lstlisting}
+\begin{lstlisting}[morestring={[s]{/+}{+/}}]
+a /+ b c
+\end{lstlisting}
+\end{document}

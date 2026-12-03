@@ -1,0 +1,45 @@
+% witness: user issue 1133's sibling forms (listings' delimiter keys; `texdoc listings` 4.6 and 4.8)
+% oracle:  pdflatex 0 errors: a new `language=` drops the previous language's strings and comments; a derived
+%          language selects its base first (listings.sty:319 `\lst@XDefDriver`, `alsolanguage=[d]base,keys`), so
+%          C++ keeps `class` as a keyword and Fortran 95 its `!` comments with no fixed-column comments
+%          (`deletecomment=[f]`); Fortran 77's `[f]` comments open only in column 0 (lstmisc.sty:191-200);
+%          `deletestring`, `string=` and `comment=` drop strings and comments (listings.sty `\lst@Delim@delim`)
+% engines: rust (base 19d14f7db83) 0 errors, C's `"` and `//` kept in a Matlab listing; Fortran 95's `c`, `C`
+%          and `*` opening comments anywhere and an invented close (`A*BC`); C++'s `class` an identifier; the
+%          delete keys ignored. Perl selects the base after the language's keys (KNOWN_PERL_ERRORS) and has no
+%          `[f]` type nor delete keys
+% expect:  0 errors, 0 warnings; the strings and comments pdflatex prints, C++'s `class` a keyword
+% status:  RED (base) -> GREEN (ISSUE1133)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{listings}
+\lstset{language=C}
+\begin{document}
+\begin{lstlisting}[language=Matlab]
+x = "q" // r
+\end{lstlisting}
+\begin{lstlisting}[language=C++]
+class T { int x; }; // c
+\end{lstlisting}
+\begin{lstlisting}[language=Fortran]
+CALL FOO(A*B, C)
+call c(1) ! c
+\end{lstlisting}
+\begin{lstlisting}[language={[77]Fortran}]
+C     a comment
+      X = A*B
+\end{lstlisting}
+\begin{lstlisting}[language=C,deletestring={[b]'}]
+s = "x"; c = 'y';
+\end{lstlisting}
+\begin{lstlisting}[language=C,string={[b]'}]
+s = "x"; c = 'y';
+\end{lstlisting}
+\begin{lstlisting}[language=C,comment={[l]\#}]
+a; // b
+c; # d
+\end{lstlisting}
+\begin{lstlisting}[language=C,deletecomment={[l]//}]
+a; // b /* c */ e
+\end{lstlisting}
+\end{document}

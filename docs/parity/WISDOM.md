@@ -191,7 +191,9 @@ WRONG key `KEYVAL@LST@sensitive@default` (dead code, removed — never matched i
 Perl either). **Actual root cause:** `\@lstdefinelanguage` ignored the base-language
 params — Perl's `$keyvals->setValue('language', Tokens(@base))` triggers recursive
 language-chain activation (`[LaTeX]{TeX}→[common]{TeX}→[primitive]{TeX}`); without
-it `sensitive,` from `[primitive]{TeX}` never reaches the context. (Related Perl
+it `sensitive,` from `[primitive]{TeX}` never reaches the context. Rust now keeps the base
+beside the keys and selects it first, as listings' `alsolanguage=[d]base,keys` does
+(OXIDIZED_DESIGN_DIVERGENCES #1201): Perl's base, selected last, clears the language's own keys. (Related Perl
 quirk: `lstClearLanguage` clears class `'textcs'` but texcs words use `'texcss'` —
 a typo that lets them survive the clear.) **setKeysExpansion guard:** Rust adds
 `state::has_meaning(...)` before emitting `\qname@default`; Perl emits it
