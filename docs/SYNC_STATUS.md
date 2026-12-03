@@ -2351,6 +2351,7 @@ KNOWN_PERL_ERRORS cross-reference when one applies. Perl-origin defects go to `p
 
 Each entry's body (defect, cause, fix, guards, witnesses) is verbatim in [`archive/SYNC_SESSIONS_2026-11.md`](archive/SYNC_SESSIONS_2026-11.md#moved-from-sync_status-by-the-2026-11-09-compaction-sync1) "From \"Rust Error Fixes\"". Titles here:
 
+- **A lone `\vdots` keeps its size, so its alignment cell, row or column is no longer pruned as empty (issue 1146; Perl's `sizer`, `math_common.pool.ltxml:469-477`, was dropped in the port; its `enterHorizontal` is not taken, OD #1204; guards `perfect_kernel_batchissue1146::*`)**
 - **A Rhai `fontTest` or math-ligature matcher that assigns no longer panics on a held state borrow (RHBOR; `apply_text_ligatures`/`apply_math_ligatures` copy the closures out first, Perl `Document.pm:1174-1183, 1225-1228`)**
 - **A `filecontents` capture ends at `\end{<current environment>}` (formerly OD #227)**
 - **`{filecontents}` ends at its `\end{…}` anywhere in a line, as LaTeX's does (formerly OD #572)**

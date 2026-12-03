@@ -1,0 +1,18 @@
+% witness: issue 1146; 1701.02835 (main.tex:576 `\vdots & 0 & \ddots & 0 \\` in a matrix), 2004.13386
+%          (fiberdensity.tex:665-674 `\\ \vdots \\` column vectors)
+% oracle:  pdflatex 0 errors, 1 page: vertical dots in the pmatrix cell, the gather and align rows and the tabular
+% engines: rust 2a6f4cf022e 0 errors, no ⋮ anywhere: `\vdots` has no sizer, so its cell is empty (pmatrix
+%          `<XMCell/>`, text `matrix@(Array[[1, , 2]])`), the gather row is pruned (6 equations) and the
+%          tabular's second column too; perl 0 errors, 4 `XMTok name="vdots"`, 7 equations, the tabular's `⋮`
+%          (math_common.pool.ltxml:469-477 `sizer => "\x{22EE}"`)
+% expect:  0 errors, 0 warnings; 4 `XMTok name="vdots"`, no empty `XMCell`, 7 equations, the tabular row `1`, `⋮`
+% status:  RED (2a6f4cf022e) -> GREEN (ISSUE1146)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+\[ \begin{pmatrix} 1 & \vdots & 2 \end{pmatrix} \]
+\begin{gather} a = b \\ \vdots \\ c = d \end{gather}
+\begin{align} a &= b \\ &\vdots \\ c &= d \end{align}
+\begin{tabular}{@{}c@{}c@{}} 1 & \vdots \end{tabular}
+\end{document}

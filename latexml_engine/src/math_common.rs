@@ -938,9 +938,13 @@ LoadDefinitions!({
 
   // Ah, since \ldots can appear in text and math....
   DefMacro!("\\ldots", "\\lx@ldots");
+  // Perl math_common.pool.ltxml:469-477. The sizer gives a lone `\vdots` its size, so its alignment cell is not
+  // empty and not pruned (issue 1146; 1701.02835, 2004.13386). No enterHorizontal: TeX's `\vdots` is a `\vbox`
+  // (fontmath.ltx:404) that starts no paragraph, and ours would run `\everypar` (OD #1204).
   DefConstructor!(
     "\\vdots",
     "?#isMath(<ltx:XMTok name='vdots' font='#font' role='ID'>\u{22EE}</ltx:XMTok>)(\u{22EE})",
+    sizer => "\u{22EE}",
     properties => {
       if lookup_bool_sym(pin!("IN_MATH")) {
         Ok(stored_map!("font" => lookup_font().unwrap().merge(
@@ -962,7 +966,8 @@ LoadDefinitions!({
   DefConstructor!(
     "\\dots",
     "?#isMath(<ltx:XMTok name='dots' font='#font' role='ID'>\u{2026}</ltx:XMTok>)(\u{2026})",
-    sizer      => "\u{2026}",
+    sizer            => "\u{2026}",
+    enter_horizontal => true,
     properties => {
       if lookup_bool_sym(pin!("IN_MATH")) {
         Ok(stored_map!("font" => lookup_font().unwrap().merge(

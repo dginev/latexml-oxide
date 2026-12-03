@@ -589,6 +589,7 @@ mod perfect_kernel_batchissue1132;
 /// ISSUE1133: listings' delimiters read as listings reads them: `[m]` strings, unclosed strings, the language keys.
 mod perfect_kernel_batchissue1133;
 mod perfect_kernel_batchissue1136;
+mod perfect_kernel_batchissue1146;
 /// JOVCITEBCA: a refused `\cite`'s label macro whose head has no meaning is not run; a citation's label macros print
 /// its entry's reference forms.
 mod perfect_kernel_batchjovcitebca;
