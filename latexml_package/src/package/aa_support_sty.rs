@@ -332,9 +332,11 @@ LoadDefinitions!({
     if number && optional.is_none() {
       return Ok(Invocation!(T_CS!("\\lx@aa@longtab@number"), vec![Some(first)]));
     }
-    let mut tokens = vec![T_CS!("\\lx@aa@deferred@begin")];
+    // The class runs the body at the document's end, so its declarations never reach the text after it: a group here
+    // (1811.02197). The column restore stays outside it, as the environment's (`\lx@aa@deferred@end`).
+    let mut tokens = vec![T_CS!("\\lx@aa@deferred@begin"), T_CS!("\\begingroup")];
     tokens.extend(first.unlist());
-    tokens.push(T_CS!("\\lx@aa@deferred@end"));
+    tokens.extend([T_CS!("\\endgroup"), T_CS!("\\lx@aa@deferred@end")]);
     Ok(Tokens::new(tokens))
   });
   DefMacro!("\\endlongtab", "\\lx@aa@deferred@end");

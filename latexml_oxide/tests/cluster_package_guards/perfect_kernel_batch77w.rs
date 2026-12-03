@@ -414,7 +414,9 @@ fn copy_writes_document_hook() {
 /// #731 rule 13): its accumulating `\author[aff1]{…}` keeps every author — the kernel `\author` appends each call and
 /// replays the class's own setter — and its `\affil` list reaches the page through its title page's deposit. Read as
 /// the binding's stand-in copy (77w r1), the locked `\author` kept only the last call, silently. pdflatex: "A Paper /
-/// M. Bruemmer^aff1, S. Sekula^aff1 / ^aff1 Department of Physics, SMU".
+/// M. Bruemmer^aff1, S. Sekula^aff1 / ^aff1 Department of Physics, SMU". The cut-down copy `\LoadClass{article}`s,
+/// which aip-cp.cls does not, so since AALONGEXT it is article's extension, read as a raw class over the article
+/// binding (rule 12; the same XML): rule 13's own route stays guarded by bookcopy.cls and stdderiv.cls.
 #[test]
 fn standard_class_derivative_keeps_every_author() {
   let (log, xml) = convert_files_with(
@@ -425,7 +427,8 @@ fn standard_class_derivative_keeps_every_author() {
   assert_eq!((error_count(&log), warning_count(&log)), (0, 1), "{log}");
   assert!(
     log.contains(
-      "Info:provide:aipcopy.cls The paper's aipcopy.cls derives from a LaTeX class: read as a raw class over its binding"
+      "Info:provide:aipcopy The paper's aipcopy.cls declares itself article and loads it: an extension of article, \
+       read as itself"
     ),
     "{log}"
   );
@@ -641,7 +644,9 @@ fn tex_stand_in_names_its_package_loads() {
 /// A derivative beside a self-named `article.cls` the paper also ships still declares the LaTeX class (the 77w r2
 /// re-review's finding 6): the base class is looked up in the TeX tree, not the paper's directory first, so the
 /// derivative is read as a raw class over its binding and keeps every author (as
-/// `standard_class_derivative_keeps_every_author`).
+/// `standard_class_derivative_keeps_every_author`). Since AALONGEXT the cut-down aipcopy.cls, which `\LoadClass`es
+/// article, is article's extension (rule 12, the same XML); the full copy stdderiv.cls beside the same article.cls
+/// keeps rule 13's route (its Info, its "REFERENCES").
 #[test]
 fn standard_class_derivative_beside_a_self_named_article() {
   let (log, xml) = convert_files_with(
@@ -655,7 +660,8 @@ fn standard_class_derivative_beside_a_self_named_article() {
   assert_eq!((error_count(&log), warning_count(&log)), (0, 1), "{log}");
   assert!(
     log.contains(
-      "Info:provide:aipcopy.cls The paper's aipcopy.cls derives from a LaTeX class: read as a raw class over its binding"
+      "Info:provide:aipcopy The paper's aipcopy.cls declares itself article and loads it: an extension of article, \
+       read as itself"
     ),
     "{log}"
   );
@@ -666,4 +672,21 @@ fn standard_class_derivative_beside_a_self_named_article() {
     "<creator role=\"author\"><personname>M. Bruemmer</personname></creator>",
   );
   assert_eq!(xml.matches("<creator ").count(), 2, "{xml}");
+  let (log, xml) = convert_files_with(
+    repro!("standard_class_derivative_patches.tex"),
+    &[
+      ("stdderiv.cls", repro!("stdderiv.cls")),
+      ("article.cls", repro!("stdderiv.cls")),
+    ],
+    Some("ar5iv.sty"),
+  );
+  assert_eq!((error_count(&log), warning_count(&log)), (0, 1), "{log}");
+  assert!(
+    log.contains(
+      "Info:provide:stdderiv.cls The paper's stdderiv.cls derives from a LaTeX class: read as a raw class over its \
+       binding"
+    ),
+    "{log}"
+  );
+  assert!(xml.contains("<title>REFERENCES</title>"), "{xml}");
 }

@@ -1262,24 +1262,29 @@ fn input_definitions_impl(
     // A shipped file declaring itself a bound file is that binding's request, read after it as its stand-in's copy
     // ([`provided_binding`]; OXIDIZED_DESIGN_DIVERGENCES #731): ahead of every raw read, as a binding always wins over
     // a shipped copy (user rulings 2026-10-17, 2026-10-20), and of the versioned fallback, which reads no copy.
-    let provides = if !options.noltxml && !interpretable {
-      provided_binding(name, &as_type)
-    } else {
-      None
+    // (a file that loads what it declares is an extension of that file, read raw as itself, never routed to a fallback)
+    let (provides, extension) = match (!options.noltxml && !interpretable)
+      .then(|| provided_binding(name, &as_type))
+      .flatten()
+    {
+      Some(DeclaredFile::Copy(binding, declared)) => (Some((binding, declared)), false),
+      Some(DeclaredFile::Extension) => (None, true),
+      None => (None, false),
     };
-    let found_raw = if provides.is_none() && (interpreting || interpretable) && !options.notex {
-      find_file(
-        &filename,
-        Some(FindFileOptions {
-          forbid_ltxml:      options.noltxml,
-          notex:             false,
-          ext_type:          options.extension.as_ref().cloned(),
-          search_paths_only: true,
-        }),
-      )
-    } else {
-      None
-    };
+    let found_raw =
+      if provides.is_none() && (interpreting || interpretable || extension) && !options.notex {
+        find_file(
+          &filename,
+          Some(FindFileOptions {
+            forbid_ltxml:      options.noltxml,
+            notex:             false,
+            ext_type:          options.extension.as_ref().cloned(),
+            search_paths_only: true,
+          }),
+        )
+      } else {
+        None
+      };
 
     // Step 3: Try fallback (strip version suffixes / dir prefix) before raw TeX.
     // Perl Package.pm L2118-2121: FindFile_fallback.
@@ -2968,7 +2973,10 @@ fn format_module_path(request: &str, file: &str, path: String, module: &FormatMo
 /// or, where the binding reads its own file raw, read there instead ([`routed_copy_request`]), and read even when the
 /// binding is loaded already (OXIDIZED_DESIGN_DIVERGENCES #1118). One rule for what were per-name stand-ins (72a's
 /// renamed natbib copies, 77o's renamed aistats styles, 68v's revtex4 copies).
-fn provided_binding(name: &str, ext: &str) -> Option<(String, String)> {
+///
+/// A file that loads the file it declares, with a load of its own kind ([`loads_itself`]), is its extension, read raw
+/// as itself (#731 rule 12): aalongtable.sty (1406.2868, 1412.3469); imsart-altered.cls stays a copy (2405.11676).
+fn provided_binding(name: &str, ext: &str) -> Option<DeclaredFile> {
   if !matches!(ext, "sty" | "cls") {
     return None;
   }
@@ -2985,7 +2993,8 @@ fn provided_binding(name: &str, ext: &str) -> Option<(String, String)> {
   if !shipped_with_paper(&path) {
     return None;
   }
-  let declarations = file_declarations(&source_text(&path)?);
+  let text = source_text(&path)?;
+  let declarations = file_declarations(&text);
   // (a file that declares three files or more is a bundle of them, not a copy of the first: cauchy.sty carries
   // theorem, exscale, epsfig and apacite, and routed to the theorem binding the rest was lost after theorem.sty's load
   // guard, 1312.3078; two may be a class and a package it embeds, qm2008_abs.cls's textcase)
@@ -3031,7 +3040,26 @@ fn provided_binding(name: &str, ext: &str) -> Option<(String, String)> {
   if binding.eq_ignore_ascii_case(request) {
     return None;
   }
-  Some((binding, declared.to_string()))
+  if loads_itself(&text, declared, ext) || loads_itself(&text, &binding, ext) {
+    Info!(
+      "provide",
+      name,
+      s!(
+        "The paper's {request}.{ext} declares itself {declared} and loads it: an extension of {declared}, \
+         read as itself"
+      )
+    );
+    return Some(DeclaredFile::Extension);
+  }
+  Some(DeclaredFile::Copy(binding, declared.to_string()))
+}
+
+/// What a shipped file's declaration of a bound file makes of its request ([`provided_binding`]).
+enum DeclaredFile {
+  /// The binding that answers the request, and the declared name: the file is read after it as its stand-in's copy.
+  Copy(String, String),
+  /// The file loads the file it declares: an extension of it, read raw as the requested file.
+  Extension,
 }
 
 /// Is the binding `name` loading now the one a shipped copy's declaration routed its request to
@@ -3073,11 +3101,11 @@ fn routed_copy_request(file: &str, ext: Option<&str>) -> Option<String> {
   let copy = shipped(route_ext)?;
   let text = source_text(&copy)?;
   if ext == route_ext {
-    // (not a wrapper, which loads the file it declares itself and is read after it, as TeX reads it: a
-    // `\ProvidesPackage{tikz-cd}\RequirePackage{tikz-cd}` hit the binding still loading, TeX Live's file never read,
-    // and a deferred `\AtEndOfPackage{\RequirePackage{csquotes}}` runs after the read; nor an author's own file that
-    // defines none of the file's names, whose request for it TeX still reads. A request the text test misses,
-    // `\RequirePackageWithOptions{csquotes}`, made while the copy is read, reads TeX Live's file: [`SubstitutedRead`])
+    // (not a wrapper, which loads the file it declares itself — an extension, read as itself before any route
+    // ([`loads_itself`]); a load of another kind stays out here: a `\ProvidesPackage{tikz-cd}\RequirePackage{tikz-cd}`
+    // read here hit the binding still loading, TeX Live's file never read; nor an author's own file that defines none
+    // of the file's names, whose request for it TeX still reads. A request the text tests miss, made while the copy is
+    // read, reads TeX Live's file: [`SubstitutedRead`])
     let file = s!("{}.{ext}", file_stem(file));
     if loads_file(&text, binding) || !reads_as_the_file(&text, &file) {
       return None;
@@ -3097,15 +3125,41 @@ fn routed_copy_request(file: &str, ext: Option<&str>) -> Option<String> {
 }
 
 /// Does the TeX source `text` load the package or class `name` — a `\RequirePackage`, `\usepackage` or `\LoadClass` of
-/// it, outside a comment, in any case?
+/// it, outside a comment, the name in any case?
 fn loads_file(text: &str, name: &str) -> bool {
   let Ok(load) = Regex::new(&s!(
-    r"(?i)\\(?:RequirePackage|usepackage|LoadClass)\s*(?:\[[^\]]*\])?\s*\{{(?:[^}}]*,)?\s*{}\s*[,}}]",
+    r"\\(?:RequirePackage|usepackage|LoadClass)\s*(?:\[[^\]]*\])?\s*\{{(?:[^}}]*,)?\s*(?i:{})\s*[,}}]",
     regex::escape(name)
   )) else {
     return false;
   };
   source_code_lines(text).any(|code| load.is_match(code))
+}
+
+/// Does the TeX source `text` load `name` as a file of its own kind `ext` — a `.sty`'s `\RequirePackage`,
+/// `\RequirePackageWithOptions` or `\usepackage`, a `.cls`'s `\LoadClass` or `\LoadClassWithOptions` — in the code TeX
+/// reads ([`read_code_lines`]), the name in any case? A `.cls`'s `\RequirePackage{name}` loads the package of that
+/// name, not the class (imsart.cls:149). A load's options and name may run over lines. A load after `\protect`,
+/// `\string`, `\token_to_str:N` or `\cs_to_str:N` is text, a message's, not code: natbib.sty:171 and :283's
+/// `\PackageError`s, which renamed natbib copies carry; `\noexpand` defers a load an `\edef` still makes.
+fn loads_itself(text: &str, name: &str, ext: &str) -> bool {
+  let commands = match ext {
+    "sty" => "RequirePackageWithOptions|RequirePackage|usepackage",
+    "cls" => "LoadClassWithOptions|LoadClass",
+    _ => return false,
+  };
+  let Ok(load) = Regex::new(&s!(
+    concat!(
+      r"(\\(?:protect|string|token_to_str:N|cs_to_str:N)\s*)?",
+      r"\\(?:{})\s*(?:\[[^\]]*\])?\s*\{{(?:[^}}]*,)?\s*(?i:{})\s*[,}}]"
+    ),
+    commands,
+    regex::escape(name)
+  )) else {
+    return false;
+  };
+  let code = read_code_lines(text).join("\n");
+  load.captures_iter(&code).any(|load| load.get(1).is_none())
 }
 
 /// Does a paper's copy (its source `text`) read as `file`, the file its binding reads raw (the paper's own, else TeX
@@ -3347,12 +3401,8 @@ fn file_declarations(text: &str) -> Vec<(&'static str, String)> {
         .map(|value| value.as_str().to_string())
     })
   };
-  let mut depth = 0_i64;
   let mut declarations = Vec::new();
-  for code in source_code_lines(text) {
-    if depth == 0 && code.trim() == "\\endinput" {
-      break;
-    }
+  for code in read_code_lines(text) {
     for cap in PROVIDES.captures_iter(code) {
       let kind = match &cap[1] {
         "Class" => "Class",
@@ -3367,18 +3417,60 @@ fn file_declarations(text: &str) -> Vec<(&'static str, String)> {
       };
       declarations.push((kind, name));
     }
+  }
+  declarations
+}
+
+/// The code lines of `text` ([`source_code_lines`]) TeX reads: up to its first top-level `\endinput`, a code line of it
+/// alone outside any brace group and any conditional, after which a `.dtx`-style trailer documents the file. An
+/// `\endinput` between an `\if…` and its `\fi` may not run, and the code after it is read: a file's load guard,
+/// `\ifx\x\undefined\else` `\endinput` `\fi` (tex.web §378, §362: `\endinput` ends the file at its line's end).
+fn read_code_lines(text: &str) -> Vec<&str> {
+  let lines: Vec<&str> = source_code_lines(text).collect();
+  let (mut braces, mut conditionals) = (0_i64, 0_i64);
+  for (index, code) in lines.iter().enumerate() {
+    if braces == 0 && code.trim() == "\\endinput" {
+      // (a conditional open before it that a `\fi` after it closes)
+      let mut open = 0_i64;
+      let closed = lines[index + 1..]
+        .iter()
+        .flat_map(|code| conditional_steps(code))
+        .any(|step| {
+          open += step;
+          open < 0
+        });
+      if conditionals == 0 || !closed {
+        return lines[..index].to_vec();
+      }
+    }
     // (the braces of the line's code, an escaped one not counted)
     let mut escaped = false;
     for c in code.chars() {
       match c {
-        '{' if !escaped => depth += 1,
-        '}' if !escaped => depth -= 1,
+        '{' if !escaped => braces += 1,
+        '}' if !escaped => braces -= 1,
         _ => {},
       }
       escaped = c == '\\' && !escaped;
     }
+    conditionals = conditional_steps(code).fold(conditionals, |open, step| (open + step).max(0));
   }
-  declarations
+  lines
+}
+
+/// The conditionals the code line `code` opens and closes, in order: `1` for an `\if…`, not one a `\newif`, `\let` or
+/// `\def` names, and `-1` for a `\fi`.
+fn conditional_steps(code: &str) -> impl Iterator<Item = i64> + '_ {
+  static CONTROL_WORD: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"(\\(?:newif|let|[egx]?def)\s*)?\\([A-Za-z@]+)").unwrap());
+  CONTROL_WORD
+    .captures_iter(code)
+    .filter_map(|word| match &word[2] {
+      _ if word.get(1).is_some() => None,
+      "fi" => Some(-1),
+      name if name.starts_with("if") => Some(1),
+      _ => None,
+    })
 }
 
 /// The names the TeX source `text` defines, read as text: a `\def`, `\let`, `\newcommand`, `\newif`, register or

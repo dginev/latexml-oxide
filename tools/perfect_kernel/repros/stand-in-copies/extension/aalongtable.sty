@@ -1,0 +1,17 @@
+%% A&A's aalongtable.sty (EDP Sciences, June 2004; 1406.2868's copy, the file 75 census papers ship), cut to its code:
+%% it declares itself longtable, loads longtable.sty and replaces its caption and its `\longtable`.
+\NeedsTeXFormat{LaTeX2e}[1995/06/01]
+\ProvidesPackage{longtable}
+          [2004/06/10 v1.0]
+\RequirePackage{longtable}
+\setlength{\LTcapwidth}{\textwidth}
+\def\LT@makecaption#1#2#3{%
+  \LT@mcol\LT@cols c{\hbox to\z@{\hss\parbox[t]\LTcapwidth{%
+    \sbox\@tempboxa{#1{{\bf #2.} }#3}%
+      {\small #1{{\bf #2. }}#3}%
+    \endgraf\vskip\baselineskip}%
+  \hss}}}
+\def\longtable{%
+  \par\onecolumn\clearpage
+  \begingroup
+  \@ifnextchar[\LT@array{\LT@array[x]}}
