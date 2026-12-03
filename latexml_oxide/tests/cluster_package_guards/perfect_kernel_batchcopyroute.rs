@@ -1,10 +1,12 @@
 //! Red/green guards for batch COPYROUTE: a paper's file that declares itself a bound file and reads as it is read where
 //! the binding reads that file, and its request for the file reads the real one (`content::SubstitutedRead`,
-//! OXIDIZED_DESIGN_DIVERGENCES #1118); a wrapper whose text loads the file, however late, is read after it
-//! (`content::loads_file`); a file that does not read as it stays its own; `\ProvidesPackage`/`\ProvidesClass`
+//! OXIDIZED_DESIGN_DIVERGENCES #1118); a wrapper whose text loads the file with a load of its own kind, however late,
+//! is that file's extension, read as itself (`content::loads_itself`, #731 rule 12, AALONGEXT); a file that does not
+//! read as it stays its own; `\ProvidesPackage`/`\ProvidesClass`
 //! record the version under the requested name and warn as LaTeX does (latex.ltx:18471-18486; KNOWN_PERL_ERRORS #1307).
 //! Known red, no guard (rows R COPYTHENREAL, COPYSMALL): repros copy_then_real_load, small_file_declares_tikzcd,
-//! small_file_declares_tcolorbox, deferred_wrapper_load_with_options. Green, no guard (the path of
+//! small_file_declares_tcolorbox (deferred_wrapper_load_with_options is green since AALONGEXT:
+//! `perfect_kernel_batchaalongext::deferred_wrapper_load_with_options_extends_the_file`). Green, no guard (the path of
 //! `perfect_kernel_batchregfixq::wrapper_is_read_after_the_file_it_loads`): conditional_wrapper.
 use latexml::util::test::{assert_element, convert_files_with};
 
@@ -36,19 +38,22 @@ fn provides_warning(log: &str, kind: &str, request: &str, declared: &str) {
   assert!(log.contains(&warning), "{warning}\n{log}");
 }
 
-/// The Info of a paper's file read after the binding it declares itself, as the binding's stand-in's copy.
+/// The Info of a paper's file that loads the file it declares itself: that file's extension, read as itself
+/// (`content::provided_binding`, OXIDIZED_DESIGN_DIVERGENCES #731 rule 12).
 #[track_caller]
-fn read_after(log: &str, file: &str, binding: &str) {
+fn extension(log: &str, file: &str, declared: &str) {
+  let request = file.rsplit_once('.').map_or(file, |(stem, _)| stem);
   let info = format!(
-    "Info:provide:{file} The paper's {file} is read after the {binding} binding, as its stand-in's copy"
+    "Info:provide:{request} The paper's {file} declares itself {declared} and loads it: an extension of {declared}, \
+     read as itself"
   );
   assert!(log.contains(&info), "{info}\n{log}");
 }
 
-/// copy_route/class_wrapper_with_options: `\ProvidesClass{smfart}\LoadClassWithOptions{smfart}`, defining none of
-/// smfart.cls's names, is read after smfart_cls.rs's TeX Live class (`content::reads_as_the_file`), its load a repeat.
-/// Distinct: a class wrapper whose load no text test of `\LoadClass` sees (the advisor's counter-example), kept out by
-/// the content test alone.
+/// copy_route/class_wrapper_with_options: `\ProvidesClass{smfart}\LoadClassWithOptions{smfart}` loads the class it
+/// declares, so it is smfart's extension, read as itself (`content::loads_itself`), its load reading smfart_cls.rs's
+/// TeX Live class (before AALONGEXT: kept out by the content test `content::reads_as_the_file` and read after the
+/// class). Distinct: the `\LoadClassWithOptions` form, which `content::loads_file` does not see.
 #[test]
 fn class_wrapper_with_options_reads_the_class() {
   let (log, xml) = convert(
@@ -57,7 +62,7 @@ fn class_wrapper_with_options_reads_the_class() {
     (0, 1),
   );
   provides_warning(&log, "document class", "mysmfw", "smfart");
-  read_after(&log, "mysmfw.cls", "smfart.cls");
+  extension(&log, "mysmfw.cls", "smfart");
   assert!(
     xml.contains("<title><tag close=\" \"> 1</tag>Intro</title>"),
     "{xml}"
@@ -67,7 +72,8 @@ fn class_wrapper_with_options_reads_the_class() {
 
 /// copy_route/deferred_wrapper_load, later_wrapper_load: an author's wrapper declaring itself csquotes whose
 /// `\RequirePackage{csquotes}` runs after its read — deferred to `\AtEndOfPackage`, or in a macro the preamble calls —
-/// is read after the binding's TeX Live file (`content::loads_file`), its `\renewcommand*{\mkcitation}` then standing.
+/// is csquotes' extension, read as itself (`content::loads_itself`; before AALONGEXT read after the binding's TeX Live
+/// file, `content::loads_file`), its load reading the binding, its `\renewcommand*{\mkcitation}` then standing.
 /// Red on the COPYROUTE r1 branch: 26 Errors each, `\textquote` undefined (the wrapper read in the binding's place, the
 /// request made once the binding was marked loaded). Distinct: a request no read-time scope (rule W) sees.
 #[test]
@@ -86,7 +92,7 @@ fn deferred_wrapper_load_reads_the_file() {
   ] {
     let (log, xml) = convert(tex, &[(file, copy)], (0, 1));
     provides_warning(&log, "package", file.trim_end_matches(".sty"), "csquotes");
-    read_after(&log, file, "csquotes.sty");
+    extension(&log, file, "csquotes");
     assert_element(
       &xml,
       "p",
@@ -100,7 +106,8 @@ fn deferred_wrapper_load_reads_the_file() {
 }
 
 /// copy_route/deferred_class_wrapper_load: `\ProvidesClass{smfart}\AtEndOfClass{\LoadClass{smfart}\renewcommand…}`
-/// is read after smfart_cls.rs's TeX Live class (`content::loads_file`). Red on the COPYROUTE r1 branch: 0 Errors, the
+/// is smfart's extension, read as itself (`content::loads_itself`; before AALONGEXT read after smfart_cls.rs's TeX Live
+/// class, `content::loads_file`). Red on the COPYROUTE r1 branch: 0 Errors, the
 /// section unnumbered (`sectionx1`). Distinct: the deferred request of a class, whose repeat load is silent.
 #[test]
 fn deferred_class_wrapper_load_reads_the_class() {
@@ -110,7 +117,7 @@ fn deferred_class_wrapper_load_reads_the_class() {
     (0, 1),
   );
   provides_warning(&log, "document class", "mysmfend", "smfart");
-  read_after(&log, "mysmfend.cls", "smfart.cls");
+  extension(&log, "mysmfend.cls", "smfart");
   assert!(
     xml.contains("<title><tag close=\" \"> 1</tag>Intro</title>"),
     "{xml}"
@@ -126,8 +133,9 @@ fn deferred_class_wrapper_load_reads_the_class() {
 
 /// copy_route/wrapper_renews_a_command: an author's `\ProvidesPackage{csquotes}` wrapper whose
 /// `\RequirePackageWithOptions{csquotes}` reads TeX Live's csquotes.sty and whose `\renewcommand{\mktextquote}` then
-/// stands. Red on INT7b: 25 Errors, the wrapper read after the binding. Distinct: rule W on its own for a package the
-/// wrapper renews a command of (the advisor's F3).
+/// stands. Red on INT7b: 25 Errors, the wrapper read after the binding. Since AALONGEXT the wrapper is csquotes'
+/// extension, read as itself (`content::loads_itself`), no longer rule W's. Distinct: a package the wrapper renews a
+/// command of (the advisor's F3).
 #[test]
 fn wrapper_renewing_a_command_reads_the_file() {
   let (log, xml) = convert(
