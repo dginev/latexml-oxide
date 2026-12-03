@@ -97,7 +97,9 @@ Rules that keep this file honest and mergeable:
 - **The BM Q&A rows** (QA01-QA93, `~/data/pk_agents/main/bruce_qa/ACTIONS.md`, which keeps each row's text and evidence; status and rank live here) are all catalogued: the open ones are the QA lines below (QA60 site 8 as SR4/SR5, QA27 within CSS, QA75's rest as QA75 and QA75M); their pre-merge work done (QA41 → RV1 and PSF1, QA46/QA47 → QA47A, QA60 site 2 → TP3, QA75's short look, the eight upstream patches QA08, QA35, QA36, QA39, QA50, QA56, QA62 and the Perl sides of QA30 and QA45 — submitted as QA80; QA92 awaits QA02's rest); not listed — 28 done (QA01, QA02, QA03, QA07, QA09, QA10, QA12, QA13, QA18, QA25, QA30, QA31, QA33, QA34, QA40, QA42, QA45, QA54, QA55, QA59, QA67, QA70, QA71, QA82, QA83, QA87, QA89, QA93) and 10 that need no work (QA04, QA16, QA21, QA38, QA49, QA65, QA68, QA72, QA74, QA78: confirmed or noted).
 - **Detail per row:** the batch reports in `~/data/pk_agents/main/agent_reports/`, the BM Q&A rows in the Q&A tracker, each deferred finding's `_red.tex` (`moves:` names its row), the moved SYNC rows' detail in [`perfect_kernel/OPEN_ROWS.md`](perfect_kernel/OPEN_ROWS.md) "Post-merge rows moved from SYNC_STATUS (SYNC3)" under the same id. DG's pragmatic bar (2026-11-12) still sorts new findings: regressions and high-frequency / high-impact gaps first, new edge cases into this list.
 
-  **The worklist — v0.8.1** (224 items, weight 525, on 2026-12-02 — LTERRSEV-AA narrowed to LTCHECKFREE (AALONGEXT:
+  **The worklist — v0.8.1** (227 items, weight 530, on 2026-12-03 — ISSUE1133 (listings' `[m]` strings, the delete
+  keys, base-first languages): LSTLANGDELIM and LSTINVIS added under DG's follow-TeX ruling, LSTDELEXACT from its
+  review; 224 items, weight 525, on 2026-12-02 — LTERRSEV-AA narrowed to LTCHECKFREE (AALONGEXT:
   aalongtable.sty read as longtable's extension; A&A v9 `\longtab` bodies grouped; six residuals to LONG_TAIL.md);
   224 items, weight 525, on 2026-12-02 — DIGFATAL-CLOSE's salvaged floats done (FLOATSALV:
   a float a Fatal leaves open keeps its number, id, list entry and label; residuals in the row); LTERRAA done (#1130:
@@ -1296,6 +1298,23 @@ Rules that keep this file honest and mergeable:
     paper ends Fatal, TooManyErrors, and the advisor ranks it first) a document's own `\def\item#1,#2{…}` before
     `\begin{trivlist}` is replaced (0707.3313); about 40 papers [7-218] by the sample; repro
     `scratch_advRUN423MECH/min/t4.tex`; 1
+  - LSTLANGDELIM — (issue 1133 review; DG 2026-12-03: follow TeX) `language=` clears every delimiter in TeX, `moredelim`
+    included (listings.sty:1178, SetLanguage; manual §3.3): `\lstset{moredelim=[is][\KM]{@}{@}}` then
+    `[language=Matlab]` prints `@b@` raw in pdflatex, where ours hides the delimiters and styles `b`; Perl the same. Fix
+    at `lst_clear_language` (listings_sty.rs ~:1153): delete every entry that carries a `@kind` (escape entries carry
+    none); its own PR with a reach A/B on the `\lstset{moredelim}` + `language=` idiom; 2
+  - LSTINVIS — (issue 1133; DG 2026-12-03: follow TeX) `[is]`/`[il]` invisible comments keep their text:
+    `morecomment=[is]{/*}{*/}` on `begin /* hidden */ end` prints `begin end` in pdflatex, ours keeps ` hidden `; a
+    three-line `[is]` comment with `numbers=left` prints `1 a b`, `2 c` (lines merge and renumber); `[il]{//}` seems to
+    swallow the next line (check). Perl: "NOT DONE" (listings.sty.ltxml:627-628). Gate on `@kind == comment` (a
+    `moredelim=[is]` keeps its text); site `lst_process_internal`'s delimiter branch (listings_sty.rs ~:2156-2285); 2
+  - LSTDELEXACT — (issue 1133 round-2 review; introduced on its branch, synthetic) `deletestring`/`deletecomment` with a
+    delimiter compare only the open string, the kind and the type without its `i`, where TeX's `\lst@Delim@del`
+    (listings.sty:1258-1265) compares the whole entry (invisible variant, close, `[n]` column):
+    `morecomment=[is]{/*}{*/}` + `deletecomment=[s]{/*}{*/}` deletes ours where pdflatex keeps it, and
+    `morecomment=[s]{<}{]}` + `deletecomment=[s]{<}{>}` likewise; `[is]` + `deletecomment=[is]` keeps ours where
+    pdflatex deletes it; no census paper combines these keys; fix with LSTLANGDELIM (`lst_delete_delimiter_of`, ~:1116);
+    1
 
 ---
 

@@ -1,0 +1,40 @@
+% witness: user issue 1133's sibling forms, round 2 (listings' delete keys; `texdoc listings` 4.6 and 4.8)
+% oracle:  pdflatex 0 errors: `string=`, `comment=`, `deletestring` and `deletecomment` delete by the handler's
+%          name (listings.sty:1266-1288 `\lst@Delim@delall`), so a `moredelim` styled `[commentstyle]` or
+%          `[stringstyle]` stays; the name test is a substring test, so `deletestring=[b]` also deletes `[bd]` and
+%          `[d]` also `[db]`, while `[b]` keeps `[db]`; with a delimiter (`deletestring=[b]"`) only the exact type goes
+%          (`\lst@Delim@del`)
+% engines: rust (ISSUE1133 round 1, d09dbb78994) 0 errors, the styled `moredelim`s deleted, `[bd]`/`[db]` strings
+%          kept; base 19d14f7db83 ignored the delete keys; Perl has no delete keys and `string=` adds only
+% expect:  0 errors, 0 warnings; the strings and comments pdflatex prints
+% status:  RED (d09dbb78994) -> GREEN (ISSUE1133 round 2)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{listings}
+\begin{document}
+\begin{lstlisting}[moredelim={[s][commentstyle]{<}{>}},comment={[l]{//}}]
+a <b> c // d
+\end{lstlisting}
+\begin{lstlisting}[moredelim={[s][stringstyle]{<}{>}},string={[b]"}]
+a <b> c "d"
+\end{lstlisting}
+\begin{lstlisting}[moredelim={[s][commentstyle]{<}{>}},deletecomment={[s]{<}{>}}]
+a <b> c
+\end{lstlisting}
+\begin{lstlisting}[moredelim={[l][commentstyle]{\#}},morecomment={[l]{//}},deletecomment={[l]}]
+a # b
+c // d
+\end{lstlisting}
+\begin{lstlisting}[morestring={[b]"},morestring={[bd]'},deletestring={[b]}]
+s = "x"; c = 'y';
+\end{lstlisting}
+\begin{lstlisting}[morestring={[db]"},deletestring={[d]}]
+s = "x"
+\end{lstlisting}
+\begin{lstlisting}[morestring={[db]"},deletestring={[b]}]
+s = "x"
+\end{lstlisting}
+\begin{lstlisting}[morestring={[bd]"},deletestring={[b]"}]
+s = "x"
+\end{lstlisting}
+\end{document}

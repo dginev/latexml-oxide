@@ -1,0 +1,21 @@
+% witness: user issue 1133 (Ada `Time'Min`, listings' `morestring=[m]'`, lstlang1.sty:57-58)
+% oracle:  pdflatex 0 errors: lstmisc.sty:117-125 `\lst@StringDM@m` opens no string after a letter or one of
+%          `)].0123456789}`, so `Time'Min` is code; `X := 'a';` holds the string `'a'`, its `'` after a space
+% engines: rust (base 19d14f7db83) 0 errors, a string from `Time'` to the end of the listing and a closing `'` the
+%          source lacks after `end if;`; Perl has no `m` type (listings.sty.ltxml:608-610): the same string, no close
+% expect:  0 errors, 0 warnings; `'Min` code; one string `'a'`; every line's text as in the source
+% status:  RED (base) -> GREEN (ISSUE1133: listings_sty.rs `[m]` delimiters, `lst_delimiter_opens`)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{listings}
+\begin{document}
+\begin{lstlisting}[language=ada]
+Time_Difference := Time'Min (Time_Difference, Max_Sleep);
+
+if Alarm < Pending_Alarm then
+   Set_Hw_Alarm (Clock_Interval (Time_Difference));
+   Pending_Alarm := Alarm;
+end if;
+X := 'a';
+\end{lstlisting}
+\end{document}
