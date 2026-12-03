@@ -2481,7 +2481,8 @@ fn reference_glyph(reference: &ReferenceSymbol) -> Option<String> {
 /// the once-per-font key unset for the symbol the document prints. A character symbol (`\DeclareMathSymbol{-}…`)
 /// prints its own character (`def_math`'s rewrite), so it loses nothing and says nothing; its `name` is kept, as before, unless it sits at its own code (2307.16667's `-`; newtxsf's digits keep
 /// `name="2"`). Witnesses 1604.04618, 2008.13643 (kpfonts), 1502.03923 (esvect `\fldr`), 2402.09138 (cmll
-/// `\invamp`), 2307.11186 (heppennames2). OXIDIZED_DESIGN_DIVERGENCES #27; guards `perfect_kernel_batch89b::*`.
+/// `\invamp`, decoded since cmll_fontmap.rs; its `\simbot` still is not), 2307.11186 (heppennames2).
+/// OXIDIZED_DESIGN_DIVERGENCES #27; guards `perfect_kernel_batch89b::*`.
 fn undecodable_math_slot(
   font_name: &str,
   encoding: &str,

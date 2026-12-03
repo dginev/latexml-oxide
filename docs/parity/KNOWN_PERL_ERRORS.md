@@ -20193,8 +20193,9 @@ against 89c's tip) five bbold papers change, each checked against pdflatex: 2208
 `\boxtimes` `\oplus` `\boxplus` in `U/matha`/`U/mathb`, 114 tokens, 𝕓 and a backquote; pdflatex ⊗ ⊠ ⊕ ⊞),
 2401.14126's cmll `\invamp` `\Bot` `\biginvamp` (`U/cmllr` 0/13/10, 64 tokens, ℾ ℽ Ω; cmllr10 draws ⅋, its
 bottom and a large ⅋) and 2601.14312's `U/txsyc` `\df` (5, 𝔹;
-pdflatex ≔) are now U+FFFD, each font saying so (W +2, +1, +1; the `U/cmllr` and `txsyc` tables are open,
-SYNC_STATUS Font-Selection residual 9); hep-ph0607037's `\lesssim` at `AMSa` "2E is ≲ again (`U_msa` loads; it was
+pdflatex ≔) are now U+FFFD, each font saying so (W +2, +1, +1; the `txsyc` table is open,
+SYNC_STATUS Font-Selection residual 9; the `U/cmllr` one landed with issue 1136, `cmll_fontmap.rs`: ⅋, ⫫, ⅋);
+hep-ph0607037's `\lesssim` at `AMSa` "2E is ≲ again (`U_msa` loads; it was
 `.`, and `$\beta\lesssim 0.3$` read `.0.3`); 2003.08144's fourier-orns `\leafNE` (`\fontencoding{U}`, `U/futs` "G")
 is `G` as without bbold, where it was 𝔾 (pdflatex: a leaf; a text `U` font without a map decodes as OT1, #645).
 

@@ -530,8 +530,10 @@ In the 89b A/B (pop89a, 676 papers against 89a), 68 papers changed:
 The case the raw slot was first kept for, 1011.1955's `\Z` (`\DeclareMathSymbol{\Z}{\mathalpha}{AMSb}{"5A}` with
 AMSb declared `U/msb`), now decodes through the `U_msb` map (#645) to ℤ.
 
-Remaining layouts would each need data of their own: B3, the TFM coding scheme; the cmll and esvect bindings; a
-kpfonts `symbolsC` table. These are tracked in SYNC_STATUS "Font-Selection residual 9".
+Remaining layouts would each need data of their own: B3, the TFM coding scheme; the esvect binding; a kpfonts
+`symbolsC` table. cmll's `U/cmllr` (and `U/cmllss`, `U/eull`) map landed with issue 1136 (`cmll_fontmap.rs`), its
+`\simbot` and negated multimaps, which have no Unicode character, staying U+FFFD with the font's Warning. These are
+tracked in SYNC_STATUS "Font-Selection residual 9".
 
 Code: `undecodable_math_slot` (latexml_engine/src/latex_constructs/sect08.rs), `raise_absorb_warning`
 (latexml_core/src/document.rs). Repros `fonts-nfss/undecodable_math_{slot,accent}_is_fffd_and_warns` and
