@@ -1,0 +1,16 @@
+% mechanism: text `\vdots` is a `\vbox` (fontmath.ltx:404): in vertical mode it starts no paragraph, so `\everypar`
+%   is not run; a paragraph the next character starts runs it after the dots. `\dots` (latex.ltx `\textellipsis`)
+%   does start one. OXIDIZED_DESIGN_DIVERGENCES #1204; issue 1146.
+% oracle:  pdflatex 0 errors: dots, no E; dots, then "Gx"; "F. . ."
+% engines: rust be7a2ea39d6 0 errors: <p><text font="bold">E</text>⋮</p>, <p><text font="bold">G</text>⋮x</p>
+%          (`\vdots` with enter_horizontal, which runs `\everypar`, OD #148); perl 0.8.8 0 errors: <p>⋮</p>,
+%          <p>⋮x</p>, <p>…</p> (Perl runs no `\everypar` at all)
+% expect:  0 errors, 0 warnings; <p>⋮</p>, <p>⋮<text font="bold">G</text>x</p>, <p><text font="bold">F</text>…</p>
+% status:  RED (be7a2ea39d6) -> GREEN (ISSUE1146R2)
+% preload: ar5iv.sty
+\documentclass{article}
+\begin{document}
+{\everypar{\textbf{E}}\vdots\par}
+{\everypar{\textbf{G}}\vdots x\par}
+{\everypar{\textbf{F}}\dots\par}
+\end{document}

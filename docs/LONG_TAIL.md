@@ -22,8 +22,10 @@ Rules:
    `pk/REGTAILD` at `b0f34364ecb` (on `int/towards_v0_8_1` `35a85b96669`), gates green (8786 tests), A/B 502 papers:
    E 7031 → 5071, 11 changed, 0 worse; OD #1156 and KPE #1328 reserved; guards `perfect_kernel_batchregtaild::*`.
 
-**The long-tail list** (383 items, weight 514, 15 without a weight, on 2026-12-03 after the residuals of ISSUE1135
-(issue 1135: ISSUE1135-SAFARI, ISSUE1135-WRAPCLEAR, ISSUE1135-CONTAIN, ISSUE1135-IMGCAP); 379 items, weight 510, 15
+**The long-tail list** (390 items, weight 521, 15 without a weight, on 2026-12-03 after the residuals of issue 1146
+(VDOTSADOTS, DOTSEVERYPAR, PCELLSTRUT, MOVELEFTEVERYPAR, VDOTSVSKIP, VMODECR, VDOTSSIZE); 383 items, weight 514, 15 without a weight, on
+2026-12-03 after the residuals of ISSUE1135 (issue 1135: ISSUE1135-SAFARI, ISSUE1135-WRAPCLEAR, ISSUE1135-CONTAIN,
+ISSUE1135-IMGCAP); 379 items, weight 510, 15
 without a weight, on 2026-12-03 after the residuals of issue 1133 (LSTSTYLEOPT, LSTMF, LSTDELDELIM, LSTKWCLASS,
 LSTXMLCOMMENT, LSTESCLAYER, LSTILLEGALTYPE); 372 items, weight 503, 15 without a weight, on 2026-12-02 after the
 residuals of issues 1131 and 1136 (ROWCOLORLEAK, ROWOVERCOL, XMROWBG, ROWCOLORSARRAY, EULERFRAK, CMLLNEG,
@@ -1111,3 +1113,23 @@ bullets below; moved from row R by DG's ruling of 2026-11-23, in row R's order):
   - ISSUE1135-IMGCAP — (issue 1135 review; pre-existing) the base CSS lets a `\includegraphics[width=\textwidth]` image
     (about 460 px) overflow a phone screen, which ar5iv.css prevents by capping images at the column; under OD #1199 it
     is reachable but still wider than the screen; 1
+  - VDOTSADOTS — (issue 1146 review) yhmath's `\adots` (`$\begin{pmatrix}\adots\end{pmatrix}$` with `\usepackage{yhmath}`)
+    gives three raised periods and no Error where pdflatex sets ⋰; yhmath is neither bound nor read raw; Perl:
+    `Error:undefined:\adots`; 1
+  - DOTSEVERYPAR — (issue 1146 round 2; shared with Perl) text `\ldots` and amsmath's `\dots` start no paragraph, so
+    `{\everypar{\textbf{R}}\ldots\par}` prints no R where pdflatex prints "R. . ." (`\lx@ldots`, `\lx@math@dots`); 1
+  - PCELLSTRUT — (issue 1146 round 2; pre-existing) a `p{}` cell's `\@finalstrut` `\vrule` starts a paragraph in TeX, so
+    `\begin{tabular}{p{2cm}}\everypar{\textbf{N}}\vdots\end{tabular}` prints N after the dots in pdflatex; ours prints
+    none; 1
+  - MOVELEFTEVERYPAR — (issue 1146 round 2; pre-existing) `\moveleft`/`\moveright` keep Perl's `enterHorizontal`, and ours
+    runs `\everypar` there (OD #148): `{\everypar{\textbf{E}}\moveleft 1pt\hbox{a}\par}` gives a bold E where pdflatex
+    prints `a`; the same cure as OD #1204's `\vdots` (TeX's box commands run no `\everypar` in vertical mode); 1
+  - VDOTSVSKIP — (issue 1146 delta review; matches the output before the fix) after a text `\vdots` the engine is in
+    vertical mode with the dots' `<p>` open, so `\vdots\vskip 3pt x` (or `\smallskip`) puts `x` in the dots' paragraph
+    and drops the glue, where pdflatex starts a new paragraph after 3pt and Perl one without the glue (its `\vskip`
+    below 4pt closes only the open `<p>`, TeX_Glue.pool.ltxml:95); OD #1204's Residual (a); 1
+  - VMODECR — (issue 1146 delta review; shared with Perl) `\\` in vertical mode raises no "There's no line here to
+    end" (`a\par\\ b`, a `\vdots\\` line), where pdflatex errs; 1
+  - VDOTSSIZE — (issue 1146 review; needs a ruling) `\vdots`/`\dots` take the generic glyph size (7.5pt × 7.0pt +
+    2.0pt, as Perl), where TeX's `\vdots` is 2.78pt × 15.06pt + 0 (fontmath.ltx:404), so `\phantom{\vdots}` is too
+    wide; a TeX-shaped size would diverge from Perl; 1
