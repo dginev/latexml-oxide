@@ -56,6 +56,9 @@ Your review is the writer's next brief: make every finding something a fix round
   sentinel probe yourself on one such form — a `\def`, a size switch read through `\f@size` and a
   flag, printed before, inside and after, against pdflatex. Ask what the moved body leaves behind,
   not only the state the brief named.
+- A new guard that loads a host-tree file outside CI's TeX Live (`texlive`, `texlive-latex-extra`,
+  `texlive-science`; `dpkg -S "$(kpsewhich F)"` names the package) skips visibly through
+  `check_requirements` (checklist line 12); one that does not fails CI there, so it is a finding.
 - Every finding you rank "row" (pre-existing, deferred, RED) is listed at the end of the review
   under "Rows to carry", one line each with its evidence, so the main session puts it in the same
   PR as the code it came from.

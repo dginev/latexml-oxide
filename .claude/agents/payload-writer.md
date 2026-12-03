@@ -180,6 +180,10 @@ replaces it. Answer every line in the report file (one line each in the reply), 
     LTERRAA round 1's column flag).
 11. Moved expectations: every golden or existing guard expectation the change moves names the Perl or pdflatex output
     that justifies its new value; a move with no oracle run is reported as such.
+12. Portable guards: a new guard whose input loads a file from the host TeX tree that CI's TeX Live may lack (CI
+    installs `texlive`, `texlive-latex-extra`, `texlive-science`; find a file's package with `dpkg -S "$(kpsewhich F)"`)
+    starts with `if !latexml::util::test::check_requirements(&["F"]) { return; }`, so it skips visibly there instead of
+    failing; the report names each such file and its package.
 
 ## Report
 Write `~/data/pk_agents/main/agent_reports/<date>_payload_<batch>.md` (a section per round), or put it in your reply if
