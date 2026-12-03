@@ -1,0 +1,32 @@
+% mechanism: aa.cls v9 runs `\longtab[…]{…}`/`\longtab{…}`'s body at the document's end (`\aalongfloat`, an
+%   `\AtEndDocument`; 2607.25052's v9.4 :1385-1422, 2509.20613's v9.1 :1280-1299), so a declaration in it (a size, a
+%   `\def`, a `\newif` flag) never reaches the text after it. The binding sets the body in place, inside a group
+%   (`aa_support_sty.rs` `\longtab`); the column restore stays outside it. v8.1's `{longtab}` is an environment's group
+% witness: synthetic (the AALONGEXT round-2 sentinel probe); 1811.02197 (v9 `\longtab{…}` bodies)
+% oracle:  pdflatex (TL 2025, -no-shell-escape, twice) with 2607.25052's aa.cls v9.4: 0 errors; "Before[nodef, size 10,
+%   noflag].", "After[nodef, size 10, noflag]. See Table 1.", "Last[nodef, size 10, noflag]."; the table's cell
+%   "In[def, flag]"; the same for `\longtab{…}`
+% engines: base 9a604f2f32f: "After[def, size 8, flag]", "Last[def, size 8, flag]", both at `fontsize="80%"`; AALONGEXT
+%   round 3: as pdflatex
+% expect:  0 errors, 0 warnings; Before, After and Last read "[nodef, size 10, noflag]", no fontsize on them; the table
+%   labelled `LABEL:tab:x` and the `\ref` to it
+% status:  RED (base) -> GREEN (AALONGEXT round 3); guard perfect_kernel_batchaalongext::aa_v9_longtab_body_is_grouped
+\documentclass{aa}
+\usepackage{longtable}
+\makeatletter\newif\ifsent
+\newcommand\showall{[\ifdefined\sent def\else nodef\fi, size \f@size, \ifsent flag\else noflag\fi]}
+\newcommand\showin{[\ifdefined\sent def\else nodef\fi, \ifsent flag\else noflag\fi]}\makeatother
+\begin{document}
+\title{T}\author{A}\institute{I}\abstract{Abs.}\maketitle
+Before\showall.
+
+\longtab[1]{\footnotesize\def\sent{1}\senttrue
+\begin{longtable}{ll}
+\caption{L}\label{tab:x}\\
+a & In\showin \\
+\end{longtable}}
+
+After\showall. See Table~\ref{tab:x}.
+
+Last\showall.
+\end{document}

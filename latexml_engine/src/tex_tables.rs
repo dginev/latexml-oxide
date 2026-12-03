@@ -834,6 +834,10 @@ LoadDefinitions!({
     // to its own row end (latex_constructs/sect10.rs:177 `\@tabularcr`, :579 the math `\\`), as in TeX. The column's
     // own box tokens are spliced as Perl splices them: the `\lx@tabular@p` form of `p{}`/`m{}`/`b{}`, or the `\vtop{` of
     // `X` (1805.01525: `\multicolumn{1}{L{5cm}}` over `m{}`).
+    // latex.ltx `\multicolumn` builds the cell from its own `\@mkpream`, so the cell runs a preamble's cell start too
+    // (colortbl.sty:35's `\CT@everycr{}`, the row colour): `\lx@alignment@column@before`, which `\omit` dropped here
+    // (Perl TeX_Tables.pool.ltxml:693-713 drops it; issue 1131, KNOWN_PERL_ERRORS #1368).
+    tks.push(T_CS!("\\lx@alignment@column@before"));
     if let Some(col) = column
       && let Some(before) = &col.before {
         let mut before = before.unlist_ref().clone();
@@ -873,6 +877,7 @@ LoadDefinitions!({
       && let Some(after) = &col.after {
         tks.extend(after_cell_unlist(after.unlist_ref().clone()));
       }
+    tks.push(T_CS!("\\lx@alignment@column@after"));
     tks.extend([T_CS!("\\let"), T_CS!("\\\\"), T_CS!("\\lx@multicolumn@cr")]);
     Ok(Tokens::new(tks))
   });

@@ -97,7 +97,9 @@ Rules that keep this file honest and mergeable:
 - **The BM Q&A rows** (QA01-QA93, `~/data/pk_agents/main/bruce_qa/ACTIONS.md`, which keeps each row's text and evidence; status and rank live here) are all catalogued: the open ones are the QA lines below (QA60 site 8 as SR4/SR5, QA27 within CSS, QA75's rest as QA75 and QA75M); their pre-merge work done (QA41 → RV1 and PSF1, QA46/QA47 → QA47A, QA60 site 2 → TP3, QA75's short look, the eight upstream patches QA08, QA35, QA36, QA39, QA50, QA56, QA62 and the Perl sides of QA30 and QA45 — submitted as QA80; QA92 awaits QA02's rest); not listed — 28 done (QA01, QA02, QA03, QA07, QA09, QA10, QA12, QA13, QA18, QA25, QA30, QA31, QA33, QA34, QA40, QA42, QA45, QA54, QA55, QA59, QA67, QA70, QA71, QA82, QA83, QA87, QA89, QA93) and 10 that need no work (QA04, QA16, QA21, QA38, QA49, QA65, QA68, QA72, QA74, QA78: confirmed or noted).
 - **Detail per row:** the batch reports in `~/data/pk_agents/main/agent_reports/`, the BM Q&A rows in the Q&A tracker, each deferred finding's `_red.tex` (`moves:` names its row), the moved SYNC rows' detail in [`perfect_kernel/OPEN_ROWS.md`](perfect_kernel/OPEN_ROWS.md) "Post-merge rows moved from SYNC_STATUS (SYNC3)" under the same id. DG's pragmatic bar (2026-11-12) still sorts new findings: regressions and high-frequency / high-impact gaps first, new edge cases into this list.
 
-  **The worklist — v0.8.1** (224 items, weight 525, on 2026-12-02 — DIGFATAL-CLOSE's salvaged floats done (FLOATSALV:
+  **The worklist — v0.8.1** (224 items, weight 525, on 2026-12-02 — LTERRSEV-AA narrowed to LTCHECKFREE (AALONGEXT:
+  aalongtable.sty read as longtable's extension; A&A v9 `\longtab` bodies grouped; six residuals to LONG_TAIL.md);
+  224 items, weight 525, on 2026-12-02 — DIGFATAL-CLOSE's salvaged floats done (FLOATSALV:
   a float a Fatal leaves open keeps its number, id, list entry and label; residuals in the row); LTERRAA done (#1130:
   A&A's long tables set in one column, the deferred forms putting back the columns they found; AASTeX 5.x `preprint2`
   two-column):
@@ -173,13 +175,14 @@ Rules that keep this file honest and mergeable:
     2607.19246 0/0 with more words than Perl, astro-ph0012068 SHARED (1 Error, Perl 4), 2501.11844 fixed by IEEEAPPX
     (PR #1045), math0312174 fixed by AMSPPTMAT (PR #1046; its 9 `\enddiagram` Errors are SHARED). EOFBIND REDs: `noskipsec_reset_by_document_red`, amstex midspace,
     `jmlr_braced_addr_marks_shared_red` (2409.18592: Zöllner's FZI), jmlr marks leak; 3
-  - LTERRSEV-AA — (LTERRSEV, DG 2026-12-02) longtable's `\LT@err` stays an Info (OD #1197) until the A&A paths are
-    faithful. aa.cls's wrappers are done (#1130: each long table is set in one column; the forms the class defers put
-    back the columns they found). Left: a paper's own `aalongtable.sty` (`\ProvidesPackage{longtable}`, then
-    `\RequirePackage{longtable}` and a `\longtable` that starts with `\onecolumn`) is read as the longtable binding's
-    copy (OD #731 rules 0 and 12), so its `\longtable` stays off the document. DG 2026-12-02, option A: a file that
-    loads the file it declares is that file's extension, read raw. Then raise `\LT@err` as longtable.sty:47 does, after
-    an A/B with 0 false Errors; 2
+  - LTERRSEV-AA — (LTERRSEV, DG 2026-12-02) longtable's `\LT@err` stays an Info (OD #1197) until no paper gets a false
+    Error. aa.cls's wrappers (#1130) and aalongtable.sty are done (AALONGEXT: a file that loads the file it declares is
+    that file's extension, read raw, OD #731 rules 0 and 12). Left, LTCHECKFREE: a paper's own longtable copy without
+    the column check, declared longtable, still meets the binding's check, so the Error gives a false Error there
+    (astro-ph0411798's mytable.sty, longtable v4.10 with `\if@twocolumn\LT@err` commented out; pdflatex 0; REDs
+    `own_copy/longtable_copy_without_the_check_red.tex`, `longtable_shipped_without_the_check_red.tex`). The fix
+    would let such a copy keep its own `\longtable` (OD #731 rule 1): a design call for DG. Then raise `\LT@err` as
+    longtable.sty:47 does, after an A/B with 0 false Errors; 2
   - TEXTCIRCLED — (issue 1137; DG 2026-12-02: deferred, unclear without more discussion) `\textcircled` with markup or
     more than one character: ours turns `\textcircled{\textbf{a}}` into ⓐ and drops its bold or colour without a word
     (`sect13.rs:1369-1396` builds a plain box), and `\textcircled{$\mathbb{R}$}` or `{ab}` print their source plus
@@ -1315,7 +1318,7 @@ table row leaves the next rule at the row's start, D-48, OD #1196; its residuals
 v0.8.1 ships. A new finding of those classes, or an approach-breaker, joins v0.8.1; any other lands here.
 
   - QA61 — Unknown classes' title-page stores as frontmatter items — DG 2026-11-15: **D1, a labelled pubnote** (`<ltx:pubnote name="Course: ">MATH 410</ltx:pubnote>`, the centred body line removed; title/author stores under other names kept out of pubnotes — SelfArx `\PaperTitle`, smj, Epigenetics, ametsocV6.1 `\authors`; glued labels, fundam's DOI before `\publyear`, 2006.07415; HTML visibility through PNOTEA's titleless head block, #881); the batch in flight (study `agent_reports/report_QA61D.md`, 58 of 2,929 raw-class papers, ≈5.4k arXiv); 3
-  - QA76 — the upstream-issues survey's post-merge rows (done 2026-11-14: `agent_reports/report_QA76.tsv`, repros `scratch_QA76/min/`; 314 open, 60 run: 45 fixed in oxide (7 only under raw loading), 12 same as Perl, 1 oxide-worse; #2263 llncs keywords and #711 apacite `\fullcite` are QA76A, PR #871 merged): upstream #2714 `\ExplSyntaxOn` across `\begin{document}` — sect02.rs:356-368 forces `\ExplSyntaxOff` at `\begin{document}` where latex.ltx:18364-18378 restores per file (E=7 vs Perl/pdflatex 0; 0 of 442 census users; RED `m2714a.tex`); #2797 `\cellcolor` in a nested tabular colours the outer cell (≤64k); #2417 listings `morestring=[b]` `\lstinline!B!` prints "BB" (invented, ≤12k); #2674 thmtools `sharenumber=`+`numberlike=` (≈230); #2084 combelow raw (≈1k); #2371 siunitx `\micro` invisible times (cosmetic); #2096 amsart `\thanks` → acknowledgements (markup); #1763 block content in `\marginpar`; 3
+  - QA76 — the upstream-issues survey's post-merge rows (done 2026-11-14: `agent_reports/report_QA76.tsv`, repros `scratch_QA76/min/`; 314 open, 60 run: 45 fixed in oxide (7 only under raw loading), 12 same as Perl, 1 oxide-worse; #2263 llncs keywords and #711 apacite `\fullcite` are QA76A, PR #871 merged): upstream #2714 `\ExplSyntaxOn` across `\begin{document}` — sect02.rs:356-368 forces `\ExplSyntaxOff` at `\begin{document}` where latex.ltx:18364-18378 restores per file (E=7 vs Perl/pdflatex 0; 0 of 442 census users; RED `m2714a.tex`); #2417 listings `morestring=[b]` `\lstinline!B!` prints "BB" (invented, ≤12k); #2674 thmtools `sharenumber=`+`numberlike=` (≈230); #2084 combelow raw (≈1k); #2371 siunitx `\micro` invisible times (cosmetic); #2096 amsart `\thanks` → acknowledgements (markup); #1763 block content in `\marginpar`; 3
   - NETGUARD — the 98c title-note guard `a_title_note_register_only_the_class_abstract_prints_is_a_note` and its
     two siblings were deleted in DEL1 (`08d96cc7604`): the repro
     `net_title_note_register_printed_only_by_the_class_abstract_is_a_note.tex` is unguarded and its header's 1 Warning

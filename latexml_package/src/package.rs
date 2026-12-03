@@ -121,6 +121,7 @@ pub mod citesort_sty;
 pub mod cleveref_sty;
 pub mod cmap_sty;
 pub mod cmbright_sty;
+pub mod cmll_fontmap;
 pub mod cmpj2_sty;
 pub mod cmpj3_sty;
 pub mod cmpj_sty;

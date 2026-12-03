@@ -1378,7 +1378,7 @@ Moved whole from `docs/SYNC_STATUS.md` when its ranked rows folded into row R's 
    2307.11186 147 tokens, 2507.13469; minimal: `\DeclareFontFamily{U}{fsy}{}\DeclareFontShape{U}{fsy}{m}{n}{<->s*[1.0]zplmr7t}{}`
    `\DeclareSymbolFont{ugrfr}{U}{fsy}{m}{n}\DeclareMathSymbol{\Uplambda}{\mathord}{ugrfr}{"03}` → pdflatex Λ, ours U+FFFD);
    package data, a binding row each: esvect's `\vv` (`\fldr`/`\montraita` are arrow fragments, no Unicode; esvect.sty:28-29,
-   1502.03923), cmll's `U/cmllr` table (⅋ `\invamp` at 0, cmll.sty:32/87; 2402.09138), kpfonts' `symbolsC` (150
+   1502.03923), kpfonts' `symbolsC` (150
    symbols at txfonts' `symbolsC` slots, no `txsyc` table to share; `\neq` at 44).
 10. **A mapped font's gaps are recorded only for the `U` families** (89c r3, review 89c r2 S1 "same pattern"; no
    witness): a reference name declared at a slot whose map entry is empty decodes by its name (#910) unless the slot is

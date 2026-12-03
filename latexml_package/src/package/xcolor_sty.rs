@@ -3,8 +3,11 @@ use latexml_core::common::color::{
 };
 
 use crate::{
-  package::color_sty::{
-    lookup_color_obj, report_unconverted_model, report_unrecognized_model, trim_color_spec,
+  package::{
+    color_sty::{
+      lookup_color_obj, report_unconverted_model, report_unrecognized_model, trim_color_spec,
+    },
+    colortbl_sty,
   },
   prelude::*,
 };
@@ -1508,6 +1511,7 @@ LoadDefinitions!({
     def_macro(T_CS!("\\@xcolor@row@after"), None, cmd_toks.clone(), None)?;
     def_macro(T_CS!("\\@xcolor@tabular@before"), None, cmd_toks, None)?;
     assign_value("tabular_row_color_first", Stored::Number(Number::new(first_val)), None);
+    assign_value("tabular_row_colors_cell", false, None);
     // Perl: AssignValue(odd => IsEmpty ? undef : ParseXColor(...))
     // Must ALWAYS assign — empty colors clear previous values
     if !odd_str.is_empty() {
@@ -1535,6 +1539,18 @@ LoadDefinitions!({
     AddToMacro!(cs, tokens);
   }
 
+  // colortbl.sty:35: every cell empties `\everycr` (`\CT@everycr{}`, local), so a `\rowcolors` in force outside a cell
+  // cycles no row of a tabular nested in it; one issued in the cell does (issue 1131).
+  DefPrimitive!("\\lx@rowcolors@cell", sub[_args] {
+    assign_value("tabular_row_colors_cell", true, None);
+    Ok(Vec::new())
+  });
+  {
+    let cs = T_CS!("\\@tabular@column@before");
+    let tokens = Tokens!(T_CS!("\\lx@rowcolors@cell"));
+    AddToMacro!(cs, tokens);
+  }
+
   // Perl xcolor L757-778: \@tabular@row@before@xcolor — handles \rowcolors cycling
   // During digestion: checks \if@rowcolors, computes alternating color from row number
   // During absorption: sets backgroundcolor attribute on ancestor <tr>
@@ -1544,7 +1560,8 @@ LoadDefinitions!({
         let bg_str = with(*bg_sym, |s| s.to_string());
         if !bg_str.is_empty() {
           let current = document.get_node().clone();
-          if let Some(mut tr_node) = document.findnode("ancestor-or-self::ltx:tr", Some(&current))
+          // The nearest row, where Perl L760 takes the outermost (issue 1131).
+          if let Some(mut tr_node) = document.findnode(colortbl_sty::NEAREST_ROW, Some(&current))
             && !tr_node.has_attribute("backgroundcolor") {
               document.set_attribute(&mut tr_node, "backgroundcolor", &bg_str)?;
             }
@@ -1564,14 +1581,16 @@ LoadDefinitions!({
       // colortbl.sty:261 `\@rowc@lors`: under a `\rowcolors` every row steps colortbl's count `\rownum`
       // (`\global\advance\rownum\@ne`, from the `\global\rownum=\z@` of :238), so a row reads its own number
       // (`\number\rownum`, `\therownum`), as the binding's macro gives it where `\rownum` is no count.
-      if lookup_value("tabular_row_color_first").is_some()
+      let in_outer_cell = matches!(lookup_value("tabular_row_colors_cell"), Some(Stored::Bool(true)));
+      if !in_outer_cell
+        && lookup_value("tabular_row_color_first").is_some()
         && let Some(rownum) = lookup_definition(&T_CS!("\\rownum"))?
         && rownum.is_register()
       {
         let n = i64::try_from(n).unwrap_or(i64::MAX);
         rownum.set_value(RegisterValue::Number(Number::new(n)), Some(Scope::Global), Vec::new())?;
       }
-      if if_condition(&T_CS!("\\if@rowcolors"))?.unwrap_or(false) {
+      if !in_outer_cell && if_condition(&T_CS!("\\if@rowcolors"))?.unwrap_or(false) {
         let first = match lookup_value("tabular_row_color_first") {
           Some(Stored::Number(num)) => num.value_of() as usize,
           _ => 1,

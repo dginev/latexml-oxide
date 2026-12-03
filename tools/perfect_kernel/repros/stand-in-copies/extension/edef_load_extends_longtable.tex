@@ -1,0 +1,31 @@
+% mechanism: a shipped file that declares longtable and loads it is longtable's extension, read raw as itself
+%   (OXIDIZED_DESIGN_DIVERGENCES #731 rule 12); here the load is made by an `\edef`,
+%   `\noexpand\RequirePackage{longtable}`, then run: `\noexpand` defers the load, it does not make it text (content.rs
+%   `loads_itself`)
+% witness: synthetic (REV_AALONGEXT S2's probe); the shape of 1406.2868's aalongtable.sty
+% oracle:  pdflatex (TL 2025, -no-shell-escape) 0 errors; "Before: two.", the cell "one", "After: one. Mark: ext.";
+%   LaTeX Warning "You have requested package `mylt', but the package provides `longtable'"
+% engines: base b9462e14ed9: a longtable Info, "two"; AALONGEXT round 1: 1 Error, "two" (a load after `\noexpand`
+%   taken for message text, the file a copy); AALONGEXT round 2: as pdflatex
+% expect:  0 errors, 1 warning (LaTeX's provides), no longtable message, the cell "one", "After: one. Mark: ext."
+% status:  RED (round 1) -> GREEN (AALONGEXT round 2); guard
+%   perfect_kernel_batchaalongext::loads_tex_runs_make_an_extension
+% preload: ar5iv.sty
+\begin{filecontents*}[overwrite]{mylt.sty}
+\ProvidesPackage{longtable}[2004/06/10 v1.0]
+\edef\x{\noexpand\RequirePackage{longtable}}\x
+\def\mymark{ext}
+\def\longtable{\par\onecolumn\begingroup\@ifnextchar[\LT@array{\LT@array[x]}}
+\end{filecontents*}
+\documentclass[twocolumn]{article}
+\usepackage{mylt}
+\makeatletter\newcommand\colflag{\if@twocolumn two\else one\fi}\makeatother
+\begin{document}
+Before: \colflag.
+
+\begin{longtable}{cc}
+a & \colflag \\
+\end{longtable}
+
+After: \colflag. \ifdefined\mymark Mark: \mymark.\fi
+\end{document}

@@ -421,6 +421,9 @@ mod perfect_kernel_batch99b;
 /// AAAILABEL: aaai's `\affiliations` store, a macro delimited by `_`, on the displaced-setter route; OD #767 (formerly
 /// #955). FMNAMELESS: a line no name claims is the document's note (OD #1063).
 mod perfect_kernel_batchaaailabel;
+/// AALONGEXT: a shipped file that loads the file it declares is that file's extension, read raw as itself (OD #731
+/// rules 0 and 12): A&A's aalongtable.sty.
+mod perfect_kernel_batchaalongext;
 mod perfect_kernel_batchabsfix;
 mod perfect_kernel_batchabsname;
 mod perfect_kernel_batchacmteaser;
@@ -581,7 +584,9 @@ mod perfect_kernel_batchint23;
 mod perfect_kernel_batchinvdag;
 mod perfect_kernel_batchio1;
 mod perfect_kernel_batchio3b;
+mod perfect_kernel_batchissue1131;
 mod perfect_kernel_batchissue1132;
+mod perfect_kernel_batchissue1136;
 /// JOVCITEBCA: a refused `\cite`'s label macro whose head has no meaning is not run; a citation's label macros print
 /// its entry's reference forms.
 mod perfect_kernel_batchjovcitebca;

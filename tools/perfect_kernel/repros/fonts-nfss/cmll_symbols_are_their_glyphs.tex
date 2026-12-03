@@ -1,0 +1,19 @@
+% witness: issue 1136, 2402.09138, 2401.14126: cmll.sty declares its symbols in `U/cmllr` (`llsymbols`, slots 0-18), a
+%          font with no map, so each printed U+FFFD (Perl 0.8.8: 23 errors)
+% oracle:  pdflatex 0 `!`; the glyphs of cmllr10 (llsymbols.mf, llcommon.mf, rendered): & ! ? ⅋ ⅋ ↓ ↑ ↕, the coherence
+%          relations (a frown over a smile, ⌢, ≍, ⌣), large & and ⅋, ⧟, ⫫ ⫫, a stem on a tilde (twice), ⟜, and the
+%          multimaps ⊸ ⟜ ⧟ with a stroke through the stem
+% engines: rust LTERRAA = 0 errors, every cmll symbol U+FFFD, Warning:missing_font_encoding "has no font map"
+% expect:  0 errors; each symbol its glyph's character (cmll_fontmap.rs): ⅋ ⅋ ↓ ↑ ↕ ⁐ ⌢ ≍ ⌣ & ⅋ ⧟ ⫫ ⫫ ⟜; `\simbot`,
+%          `\simperp` and the negated multimaps (no Unicode character) U+FFFD under one Warning naming slot "0E
+% status:  RED (LTERRAA) -> GREEN (ISSUESE)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{cmll}
+\begin{document}
+$A \with B \oc C \wn D$
+
+$A \invamp B \parr C \shpos \shneg \shift \coh \scoh \incoh \sincoh$
+
+$\bigwith \biginvamp \multimapboth \Bot \Perp \simbot \simperp \multimapinv \nmultimap \nmultimapinv \nmultimapboth$
+\end{document}

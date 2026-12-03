@@ -1,0 +1,47 @@
+% mechanism: as aalongtable_extends_longtable.tex, the extension written by the document's `{filecontents}` (a virtual
+%   file, content.rs `shipped_with_paper`), its `\longtable` in force from the first long table on
+% witness: synthetic (the `{filecontents}` row of AALONGEXT's brief); the file is 1406.2868's aalongtable.sty
+% oracle:  pdflatex (TL 2025, -no-shell-escape, 1406.2868's aa.cls v7.0) 0 errors, 0 longtable errors; "Before: two.",
+%   the cells "one", "After: one.", "Second: one."; captions "Table 1. First." and "Table 2. Second."; LaTeX Warning
+%   "You have requested package `aalongtable', but the package provides `longtable'"
+% engines: base b9462e14ed9: 2 longtable Infos, "two" in the cells and after; AALONGEXT: as pdflatex
+% expect:  0 errors, 1 warning (LaTeX's provides), no longtable message, both tables whole, "one" from the first on
+% status:  RED (base) -> GREEN (AALONGEXT); guard perfect_kernel_batchaalongext::aalongtable_extends_longtable
+% preload: ar5iv.sty
+\begin{filecontents}{aalongtable.sty}
+\NeedsTeXFormat{LaTeX2e}[1995/06/01]
+\ProvidesPackage{longtable}
+          [2004/06/10 v1.0]
+\RequirePackage{longtable}
+\setlength{\LTcapwidth}{\textwidth}
+\def\LT@makecaption#1#2#3{%
+  \LT@mcol\LT@cols c{\hbox to\z@{\hss\parbox[t]\LTcapwidth{%
+    \sbox\@tempboxa{#1{{\bf #2.} }#3}%
+      {\small #1{{\bf #2. }}#3}%
+    \endgraf\vskip\baselineskip}%
+  \hss}}}
+\def\longtable{%
+  \par\onecolumn\clearpage
+  \begingroup
+  \@ifnextchar[\LT@array{\LT@array[x]}}
+\end{filecontents}
+\documentclass{aa}
+\usepackage{aalongtable}
+\makeatletter\newcommand\colflag{\if@twocolumn two\else one\fi}\makeatother
+\begin{document}
+Before: \colflag.
+
+\begin{longtable}{cc}
+\caption{First.}\\
+a & \colflag \\
+\end{longtable}
+
+After: \colflag.
+
+\begin{longtable}{cc}
+\caption{Second.}\\
+b & \colflag \\
+\end{longtable}
+
+Second: \colflag.
+\end{document}

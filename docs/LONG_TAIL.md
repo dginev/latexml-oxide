@@ -22,9 +22,12 @@ Rules:
    `pk/REGTAILD` at `b0f34364ecb` (on `int/towards_v0_8_1` `35a85b96669`), gates green (8786 tests), A/B 502 papers:
    E 7031 → 5071, 11 changed, 0 worse; OD #1156 and KPE #1328 reserved; guards `perfect_kernel_batchregtaild::*`.
 
-**The long-tail list** (363 items, weight 494, 15 without a weight, on 2026-12-02 after the residuals of ISSUE1135
-(issue 1135: ISSUE1135-SAFARI, ISSUE1135-WRAPCLEAR, ISSUE1135-CONTAIN, ISSUE1135-IMGCAP); 359 items, weight 490, 15
-without a weight, on 2026-12-02 after the residuals of LTERRAA
+**The long-tail list** (376 items, weight 507, 15 without a weight, on 2026-12-03 after the residuals of ISSUE1135
+(issue 1135: ISSUE1135-SAFARI, ISSUE1135-WRAPCLEAR, ISSUE1135-CONTAIN, ISSUE1135-IMGCAP); 372 items, weight 503, 15
+without a weight, on 2026-12-02 after the residuals of issues 1131 and 1136 (ROWCOLORLEAK, ROWOVERCOL, XMROWBG,
+ROWCOLORSARRAY, EULERFRAK, CMLLNEG, TBLRMULTICOL); 365 items, weight 496, 15 without a weight, on 2026-12-02 after the
+residuals of AALONGEXT (EXTCONDCOUNT, AAV9BODYSCOPE, AAV7NUMGROUP, AALONGCAPTION, AAFOOTNOTESIZE, LTMISSEDINFO); 359
+items, weight 490, 15 without a weight, on 2026-12-02 after the residuals of LTERRAA
 (#1130: AAV8AFTERBIB, AAREFEREEPANEL, AAONETWOLAST, AASTEXBIBRESTORE, AALONGTABN, AAV8EDGES); 353 items, weight 484,
 15 without a weight, on 2026-12-02 after the residuals of LTERRPRE
 (#1123: IEEETECHNOTETWOCOL, IEEEPEERPANEL, REVTEXNOLONGTABLE), WRCLINC (#1125: DUMPNEWNONE, OPENOUT16, OPTIONCLASH,
@@ -1020,6 +1023,49 @@ bullets below; moved from row R by DG's ruling of 2026-11-23, in row R's order):
     bibliography errs in pdflatex, ours logs nothing — a missed true message only; 1
   - AALONGTABN — (#1130) aa v5-v7 `\longtab{N}{…}` in place does not set the table counter to N (aa.cls v7.0 :962-963);
     Perl drops N too (aa_support.sty.ltxml:225); 1
+  - EXTCONDCOUNT — (AALONGEXT review) the extension test's `\if…\fi` count (`content.rs` `conditional_steps`,
+    `read_code_lines`, shared by `loads_itself` and `file_declarations`) counts any control word starting with `if` as
+    an open: `\let\x\iftrue`, `\string\ifx` in a message, `\expandafter\let\csname ifmine\endcsname\iffalse`, or
+    `\ifthenelse` keep it above zero, so a real top-level `\endinput` followed by a trailer `\fi` is read past and a
+    load in the trailer makes a copy an extension. Also `\def\x{longtable}\RequirePackage{\x}` is not seen (a documented
+    limit). No census paper of either shape; 1
+  - AAV9BODYSCOPE — (AALONGEXT) aa.cls v9 runs the deferred `\longtab` bodies in turn in one `\AtEndDocument`, so an
+    ungrouped declaration in one reaches the later ones (2001.05891's `\longtab[3]{\tiny{…}}`: tables 4-29 at `\tiny`
+    in pdflatex, normal size here), and a `\gdef` or global step in a body reaches no text in the class but the text
+    after it here, because the binding sets each body in place, grouped; 1
+  - AAV7NUMGROUP — (AALONGEXT) aa.cls v7.0's in-place `\longtab{N}{…}` (`\onecolumn#2\twocolumn`, 1402.5526's :962-963)
+    runs the body ungrouped, so its declarations hold for the rest of the document (pdflatex "After[def, size 9,
+    flag]"); the binding's `\lx@aa@longtab@number` keeps them inside braces; 1
+  - AALONGCAPTION — (AALONGEXT) A&A long-table captions read "Table 1:" where pdflatex prints "Table 1." (aa.cls
+    `\aa@longtableheadcaptionfont#2.`, v9.4 :217-222; aalongtable.sty's `\LT@makecaption` likewise); no content lost; 1
+  - AAFOOTNOTESIZE — (AALONGEXT) `\footnotesize` in an aa document reads `\f@size` 8 where pdflatex reads 9 (aa.cls
+    v8.1, v9.4); 1
+  - LTMISSEDINFO — (AALONGEXT review, base the same) a longtable in a two-column mnras (default) or elsarticle `[5p]`
+    document logs no longtable message where pdflatex errs, and AASTeX 6/6.31 `[twocolumn]` reads `\if@twocolumn` "two"
+    where pdflatex reads "one" — missed true messages, no false ones; 1
+  - ROWCOLORLEAK — (issue 1131 review) a `\rowcolor` in a math `array` nested in a tabular cell leaks to the cells after
+    it: `\begin{tabular}{cc} j & $\begin{array}{cc} x & y\\ \rowcolor{blue} u & v\end{array}$ & k\end{tabular}` gives
+    "k" a blue text background, pdflatex none (colortbl.sty:119-128 `\CT@start`/`\CT@end` save and restore
+    `\CT@row@color` around each table; ours saves only the rule colours, and a math array runs no
+    `\@tabular@row@after`); base the same; 1
+  - ROWOVERCOL — (issue 1131, suspected) `\begin{tabular}{>{\columncolor{green}}cc} x & y\\ \rowcolor{blue} u & v`:
+    pdflatex paints "u" blue (the row colour over the column's); ours puts green on the `td` and blue on the `tr`, so
+    CSS shows green; 1
+  - XMROWBG — (issue 1131) an `XMRow`'s `backgroundcolor` (`\rowcolor` in a math array) is kept in the XML but no
+    `m:mtr` renders it (Perl's post neither); 1
+  - ROWCOLORSARRAY — (issue 1131 round 2) `\rowcolors{1}{red}{blue}` around a math `array` holding a tabular: pdflatex
+    cycles the array's own rows and not the tabular inside; ours leaves the array rows uncoloured and cycles the inner
+    tabular (a math-array cell runs no `\@tabular@column@before`; the cycle hangs on `\@tabular@row@before`); base the
+    same; 1
+  - EULERFRAK — (issue 1136) `\usepackage{euler}\usepackage{cmll}` `$A\with B$`: `\with` is U+FFFD with "Symbol font
+    EulerFraktur is not declared" — euler.sty's symbol font is missing from our euler binding; pdflatex 0 `!`; base the
+    same; 1
+  - CMLLNEG — (issue 1136) cmll's slot 14 (`\simbot`/`\simperp`) and slots 16-18 (the negated multimaps
+    `\nmultimap`, `\nmultimapinv`, `\nmultimapboth`) stay U+FFFD under one Warning naming the slot: no single Unicode
+    character draws them; the relation plus U+0338 (combining long solidus) needs a ruling and math decoding of a
+    multi-character table entry; 1
+  - TBLRMULTICOL — (issue 1131 review) `\multicolumn` inside a tabularray `tblr` errs in pdflatex ("\multicolumn is
+    obsolete; use \SetCell instead"); ours converts it silently — an Error wherever TeX errs; base the same; 1
   - AAV8EDGES — (#1130) two aa v8.x edges, content first, no fix: a v8.x copy with the numbered `\longtab{N}{…}` (v8.x
     defines no `\longtab` command; pdflatex loses the rest of the document after `\maketitle` to answers' verbatim
     write) keeps the v5-v7 reading, and v8 `{longtab}` in a document without `\maketitle` (pdflatex swallows the rest or

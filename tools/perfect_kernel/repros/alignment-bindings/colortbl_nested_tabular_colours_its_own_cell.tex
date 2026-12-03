@@ -1,0 +1,28 @@
+% witness: issue 1131 (upstream LaTeXML issue 2797): a \cellcolor in a tabular inside a tabular coloured the outer cell
+% oracle:  pdflatex 0 `!`; the inner cells "e" (row 2, column 2), "x" (\columncolor), "u v" (\rowcolor) and the
+%          array's "y" are coloured, the outer cells holding them are not
+% engines: rust LTERRAA = 0 errors, every colour on the outermost td/tr (colortbl.sty.ltxml:67, :79 take the first
+%          `ancestor-or-self` in document order); Perl 0.8.8 the same (KNOWN_PERL_ERRORS #1368)
+% expect:  0 errors, 0 warnings; backgroundcolor on the nearest td/tr, or XMCell of a math array
+% status:  RED (LTERRAA) -> GREEN (ISSUESE)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{colortbl}
+\begin{document}
+\begin{tabular}{ccc}
+a & b & c \\
+d & \begin{tabular}{ccc}
+    e & e & e \\
+    e & \cellcolor{red}e & e \\
+    e & e & e
+\end{tabular} & f \\
+g & \begin{tabular}{>{\columncolor{green}}cc}
+ x & y
+\end{tabular}\begin{tabular}{cc}
+ \rowcolor{blue} u & v
+\end{tabular} & i \\
+j & $\begin{array}{cc}
+ x & \cellcolor{red}y
+\end{array}$ & k
+\end{tabular}
+\end{document}

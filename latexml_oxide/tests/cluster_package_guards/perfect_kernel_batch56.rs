@@ -13210,7 +13210,8 @@ fn autoref_starts_the_paragraph() {
 }
 
 /// 57r: colortbl's `\rowcolor[model]{color}[left][right]` reads its overhangs (colortbl.sty:208-231); they
-/// were cell text and misplaced a `\multicolumn`'s `\omit` (2605.22864, 2605.08915, 2605.04906; KPE #333).
+/// were cell text and misplaced a `\multicolumn`'s `\omit` (2605.22864, 2605.08915, 2605.04906; KPE #333). The
+/// `\multicolumn` cell's text carries the row colour as the others' do: it runs a preamble's cell start (issue 1131).
 #[test]
 fn rowcolor_reads_its_overhangs() {
   let (stderr, xml) = convert_with(
@@ -13225,7 +13226,7 @@ fn rowcolor_reads_its_overhangs() {
     &xml,
     "tabular",
     &[],
-    r##"<tabular vattach="middle"><tbody><tr backgroundcolor="#E6E6E6"><td align="left" colspan="2">Group</td></tr><tr backgroundcolor="#E6E6E6"><td align="left"><text backgroundcolor="#E6E6E6">c</text></td><td align="left"><text backgroundcolor="#E6E6E6">d</text></td></tr></tbody></tabular>"##,
+    r##"<tabular vattach="middle"><tbody><tr backgroundcolor="#E6E6E6"><td align="left" colspan="2"><text backgroundcolor="#E6E6E6">Group</text></td></tr><tr backgroundcolor="#E6E6E6"><td align="left"><text backgroundcolor="#E6E6E6">c</text></td><td align="left"><text backgroundcolor="#E6E6E6">d</text></td></tr></tbody></tabular>"##,
   );
 }
 
