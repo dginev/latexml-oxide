@@ -20,6 +20,46 @@ use libxml::tree::NodeType;
 
 use crate::{package::url_sty::LEADING_BACKSLASH_RE, prelude::*};
 
+/// Read `load` under hyperref's own catcodes, `\Hy@SetCatcodes` (hyperref.sty:55-80, set at :107 while the package is
+/// read, `\Hy@RestoreCatcodes` after), then give each character back the catcode it had: a document that makes `<` or
+/// `>` active before `\usepackage{hyperref}` leaves hyperref's `\csname<>-…\endcsname` and `\ifnum…>\z@` intact
+/// (2109.07098).
+fn with_hyperref_catcodes<T>(load: impl FnOnce() -> Result<T>) -> Result<T> {
+  const HY_CATCODES: [(char, Catcode); 22] = [
+    ('`', Catcode::OTHER),
+    ('=', Catcode::OTHER),
+    ('$', Catcode::MATH),
+    ('&', Catcode::ALIGN),
+    ('^', Catcode::SUPER),
+    ('_', Catcode::SUB),
+    ('|', Catcode::OTHER),
+    (':', Catcode::OTHER),
+    ('(', Catcode::OTHER),
+    (')', Catcode::OTHER),
+    ('[', Catcode::OTHER),
+    (']', Catcode::OTHER),
+    ('/', Catcode::OTHER),
+    ('!', Catcode::OTHER),
+    ('<', Catcode::OTHER),
+    ('>', Catcode::OTHER),
+    ('.', Catcode::OTHER),
+    (';', Catcode::OTHER),
+    ('+', Catcode::OTHER),
+    ('-', Catcode::OTHER),
+    ('"', Catcode::OTHER),
+    ('\'', Catcode::OTHER),
+  ];
+  let saved = HY_CATCODES.map(|(c, _)| lookup_catcode(c));
+  for (c, cc) in HY_CATCODES {
+    assign_catcode(c, cc, Some(Scope::Local));
+  }
+  let result = load();
+  for ((c, cc), was) in HY_CATCODES.into_iter().zip(saved) {
+    assign_catcode(c, was.unwrap_or(cc), Some(Scope::Local));
+  }
+  result
+}
+
 LoadDefinitions!({
   // hyperref.sty:4066 reads its options with `\ProcessKeyvalOptions`, which marks them processed: `\@curroptions` stays as it was.
   key_options_processed()?;
@@ -364,8 +404,9 @@ LoadDefinitions!({
   //   `\HyInd@pagelink` links it to the PDF page anchor `page.<n>` (:8062), which an XML document has none of.
   // - :8126-8134 the starred references (2204.02601 `\let\ref\@refstar`), the kernel's unlinked `\ref*` forms
   //   as they stand when hyperref loads, so a document that lets `\ref` to one of them does not call itself.
-  RawTeX!(
-    r"\def\Hy@Error{\PackageError{hyperref}}\def\Hy@Warning{\PackageWarning{hyperref}}
+  with_hyperref_catcodes(|| {
+    RawTeX!(
+      r"\def\Hy@Error{\PackageError{hyperref}}\def\Hy@Warning{\PackageWarning{hyperref}}
 \def\Hy@WarningNoLine{\PackageWarningNoLine{hyperref}}\def\Hy@Info{\PackageInfo{hyperref}}
 \def\Hy@InfoNoLine#1{\PackageInfo{hyperref}{#1\@gobble}}
 \let\Hy@ReturnEnd\@empty
@@ -401,7 +442,9 @@ LoadDefinitions!({
   \else\Hy@ReturnAfterFi{\HyInd@removespaces#2\@nil}\fi}
 \let\lx@HyRef@ref\ref\let\lx@HyRef@nameref\nameref
 \def\@refstar#1{\lx@HyRef@ref*{#1}}\def\@pagerefstar#1{\lx@HyRef@ref*{#1}}\def\@namerefstar#1{\lx@HyRef@nameref*{#1}}"
-  );
+    );
+    Ok(())
+  })?;
   // \hyperbaseurl{url}
   DefPrimitive!("\\hyperbaseurl Semiverbatim", sub[(url)] {
   AssignValue!("BASE_URL" => url.to_string()); });
@@ -2360,8 +2403,9 @@ pub fn define_hypersetup() -> Result<()> {
   // :545-549's `\@ifnextchar`, `\@ifstar` (latex.ltx:1775) and `\@protected@testopt` gobbling (`Expandable::testopt_call`),
   // the arrows' `\lx@long@arrow` (KPE #1302), and :555-565's `\HyPsd@DefCommand`/`\HyPsd@LetCommand` (2001.10451).
   // [`pdf_string`] keeps the result's characters; the `\pdfstringdefWarn` tokens ("Token not allowed") drop unreported.
-  RawTeX!(
-    r#"\long\def\lx@pdfstringdef#1#2{\begingroup
+  with_hyperref_catcodes(|| {
+    RawTeX!(
+      r#"\long\def\lx@pdfstringdef#1#2{\begingroup
 \escapechar`\\\edef\0{\string\0}\edef\1{\string\1}\edef\2{\string\2}\edef\3{\string\3}\edef\8{\string\8}\edef\9{\string\9}%
 \let\thanks\@gobble\let\footnote\@gobble\let\footnotemark\@empty\let\footnotetext\@gobble
 \lx@pdfstringdef@setters
@@ -2409,7 +2453,9 @@ pub fn define_hypersetup() -> Result<()> {
 \expandafter\expandafter\expandafter{\expandafter\@gobble\string#1\@empty}}
 \def\HyPsd@ifnextchar#1{\pdfstringdefWarn#1\expandafter\@gobbletwo\@gobble}
 \def\HyPsd@protected@testopt#1{\pdfstringdefWarn#1\@gobbletwo}"#
-  );
+    );
+    Ok(())
+  })?;
   // `\author`/`\title` are gobbled, as :545-549 gobble the optional-argument setters of authblk.sty:114 and
   // amsart.cls:457-459: the bindings' `\author[]{}` ran the frontmatter machinery inside the `\xdef`
   // (`pdfauthor={\author}`: 2106.01149, 2407.09052; amsart `pdftitle={\title}`: 1904.11039). They are locked, so

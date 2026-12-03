@@ -1,0 +1,21 @@
+% witness: 2101.01603 (collcell `>{\collectcell\chk}…<{\endcollectcell}` columns, `\multicolumn` cells)
+% mechanism: array.sty:97-103, :146-148 set a cell as `\d@llarbegin u \ignorespaces #3 \textonly@unskip v \d@llarend`
+%   (latex.ltx:16664-16676 `{…\@sharp\unskip\hfil}`): the cell's group ends after the column's `<{…}` part, so
+%   collcell (`\collect@cell@arg` skips `\unskip`/`\textonly@unskip`) collects the body up to its `\endcollectcell`.
+%   `\lx@alignment@multicolumn@end` stood between the body and the `<{…}` part and was collected into `\chk`'s
+%   argument (`\ifdim #1pt` read it: "Expected a relational token").
+% oracle:  pdflatex 0 errors: "a b c [0.7] (0.1) (0.3) [0.9] (0.2)"
+% engines: rust R423FIXBASE 2 errors; Perl 0.8.8 errs (collcell unsupported: Missing argument Until:\ignorespaces)
+% expect:  0 errors, 0 warnings; cells [0.7] (0.1) (0.3) [0.9] (0.2)
+% status:  GREEN (R423FIX)
+\documentclass{article}
+\usepackage{collcell}
+\newcommand{\chk}[1]{\ifdim #1pt>0.5pt [#1]\else (#1)\fi}
+\newcolumntype{R}{>{\collectcell\chk}c<{\endcollectcell}}
+\begin{document}
+\begin{tabular}{lRR}
+a & 0.7 & 0.1\\
+b & \multicolumn{2}{R}{0.3} \\
+c & \multicolumn{1}{R}{0.9} & 0.2 \\
+\end{tabular}
+\end{document}

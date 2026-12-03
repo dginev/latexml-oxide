@@ -868,23 +868,34 @@ LoadDefinitions!({
       tks.extend([T_CS!("\\hbox"), T_BEGIN!()]);
     }
     tks.extend(body.unlist_ref().iter().copied());
-    tks.push(T_CS!("\\lx@alignment@multicolumn@end"));
     if text_cell {
       tks.push(T_END!());
     }
+    // The cell's group ends after the column's `<{…}` part, before the type's fills and the rules (`Cell::suffix_at`;
+    // array.sty:146-148 `\d@llarend`): collcell's `\collectcell…\endcollectcell` collects the body up to its
+    // `\endcollectcell`, not the marker (2101.01603), and ulem's `\ul` leaves the cell's fills and borders to the cell
+    // (2312.12023).
+    let after = column.and_then(|col| col.after.as_ref().map(|after| (after, col.suffix_at)));
+    let (own, rest) = match after {
+      Some((after, suffix_at)) => {
+        let after = after.unlist_ref();
+        after.split_at(suffix_at.unwrap_or(0).min(after.len()))
+      },
+      None => (&[][..], &[][..]),
+    };
     // afterCellUnlist: reorder $ and \hfil (move \hfil after $)
-    if let Some(col) = column
-      && let Some(after) = &col.after {
-        tks.extend(after_cell_unlist(after.unlist_ref().clone()));
-      }
+    tks.extend(after_cell_unlist(own.to_vec()));
+    tks.push(T_CS!("\\lx@alignment@multicolumn@end"));
+    tks.extend(after_cell_unlist(rest.to_vec()));
     tks.push(T_CS!("\\lx@alignment@column@after"));
     tks.extend([T_CS!("\\let"), T_CS!("\\\\"), T_CS!("\\lx@multicolumn@cr")]);
     Ok(Tokens::new(tks))
   });
 
-  // Where latex.ltx's template closes the brace group around a `\multicolumn` body (latex.ltx:16603-16607 `\@sharp`,
-  // :16664-16676 `\@tabclassz`'s `{…}`), which the body is not wrapped in here: nothing in itself, it is where a
-  // declaration that lasts to the group's end ends (ulem's `\ul`; 2312.12023).
+  // Where array.sty closes the group around a `\multicolumn` cell (array.sty:146-148 `\d@llarend`, after the column's
+  // `<{…}` part and before `\do@row@strut\hfil`): nothing in itself, it is where a declaration that lasts to the
+  // group's end ends (ulem's `\ul`; 2312.12023). A column with no `<{…}` keeps the old place, after
+  // `\lx@column@trimright` only (latex.ltx:16664-16676, whose `{…}` also holds the fills).
   DefPrimitive!("\\lx@alignment@multicolumn@end", {});
 
   DefConditional!("\\if@in@lx@alignment", { lookup_alignment().is_some() });

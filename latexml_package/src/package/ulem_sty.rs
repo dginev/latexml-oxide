@@ -197,8 +197,8 @@ LoadDefinitions!({
       assign_value("lx@ulem@ended", Stored::None, Some(Scope::Global));
     }
   });
-  // A `\multicolumn` body's end closes the line's group as the template's `}` does, before the column's after-code,
-  // and is read again for a declaration still open outside it.
+  // A `\multicolumn` cell's end closes the line's group as the template's `}` does, after the column's `<{…}` part and
+  // before its fills (`Cell::suffix_at`), and is read again for a declaration still open outside it.
   DefPrimitive!("\\lx@ulem@declared@end", {
     if is_value_bound("lx@ulem@body", Some(0)) {
       egroup()?;

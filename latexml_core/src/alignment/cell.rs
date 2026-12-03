@@ -80,6 +80,10 @@ pub struct Cell {
   /// Where the column's array.sty `>{…}` tokens begin in `before` (`Template::add_column`): right after the column
   /// type's own before tokens (a paragraph column's box opening), ahead of the `>{…}` declarations and `\ignorespaces`.
   pub prefix_at:           Option<usize>,
+  /// Where the column's array.sty `<{…}` tokens end in `after` (`Template::add_column`, `add_after_column`), ahead of
+  /// the column type's own after tokens (its fills, a paragraph column's box end) and the intercolumn material: the
+  /// cell's group ends there (array.sty:146-148 `\d@llarbegin\insert@column\d@llarend\do@row@strut\hfil`).
+  pub suffix_at:           Option<usize>,
   /// The cell's content overprints the cells to its right, as an `\rlap` does (`\lefteqn`, latex.ltx:15800): the
   /// empty cells that follow it join its span (`normalize_overprint_spans`). Set by `\lx@alignment@cell@overprint`.
   pub overprint:           bool,

@@ -1,0 +1,19 @@
+% witness: 1708.02153 (MIM.arxiv.tex:84 `\newcommand{\citename}[1]{\citeauthor{#1} (\citeyear{#1})}`)
+% mechanism: theapa.sty loads no natbib and defines no `\citename`; the binding's `RequirePackage{natbib}` brought
+%   natbib's `\citename#1#2(@)(@)\@nil#3` (natbib.sty:1028-1029), the document's `\newcommand` was ignored, and each
+%   `\citename{key}` read on to `(@)(@)\@nil` (11 errors and ~2.7k words lost in the witness).
+% oracle:  pdflatex 0 errors (with the paper's theapa.sty): "As ? ((?)) show, kept. Next paragraph."
+% engines: rust R423FIXBASE 3 errors, "kept" lost; Perl 0.8.8 1 error (undefined `\citeauthoryear`), keeps it
+% expect:  0 errors, 0 warnings; "show, kept." in its paragraph
+% status:  GREEN (R423FIX)
+\documentclass{article}
+\usepackage{theapa}
+\newcommand{\citename}[1]{\citeauthor{#1} (\citeyear{#1})}
+\begin{document}
+As \citename{k1} show, kept.
+
+Next paragraph.
+\begin{thebibliography}{}
+\bibitem[\protect\citeauthoryear{Doe}{Doe}{2001}]{k1} Doe, J. 2001.
+\end{thebibliography}
+\end{document}

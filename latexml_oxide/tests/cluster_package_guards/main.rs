@@ -797,6 +797,9 @@ mod perfect_kernel_batchqab8;
 mod perfect_kernel_batchr1;
 /// R2A: a name's request leaves its mark where it printed; one settle step pairs it by key; OD #1061, #1062.
 mod perfect_kernel_batchr2a;
+/// R423FIX: four run-423 regressions — collcell in a `\multicolumn`, hyperref under active `<`/`>`, AmS-TeX `\comment`,
+/// theapa's natbib label forms; OD #1203.
+mod perfect_kernel_batchr423fix;
 /// RA0: a title-code definee declared with no parameters (`\newcommand`'s `[0]`) is taken by the name it follows;
 /// OD #983.
 mod perfect_kernel_batchra0;

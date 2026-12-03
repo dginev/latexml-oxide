@@ -1,0 +1,17 @@
+% witness: 2109.07098 (`<`/`>` made active, each a font switch, before `\usepackage{hyperref}`)
+% mechanism: hyperref.sty:55-80, :107 `\Hy@SetCatcodes` reads hyperref's code with `<`, `>`, `-` … other; the binding's
+%   RawTeX (`\csname<>-\string#1\endcsname`, `\csname <def>-command\endcsname`, `\ifnum…>\z@`) was read with the
+%   document's active `<`/`>`: 12 `\protect` between `\csname` and `\endcsname` errors.
+% oracle:  pdflatex CONTROL: 13 errors (the document's active `<` breaks NFSS's `.fd` size specs, "Missing \endcsname")
+% engines: rust R423FIXBASE 12 errors; Perl 0.8.8 0 errors (its binding spells no `<>`)
+% expect:  no Error from the binding's RawTeX; the formula x<y kept
+% status:  GREEN (R423FIX)
+\documentclass{article}
+\catcode`\<=\active \def<{
+\fontencoding{T1}\selectfont\symbol{60}\fontencoding{\encodingdefault}}
+\catcode`\>=\active \def>{
+\fontencoding{T1}\selectfont\symbol{62}\fontencoding{\encodingdefault}}
+\usepackage{hyperref}
+\begin{document}
+a $x<y$ b
+\end{document}

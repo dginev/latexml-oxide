@@ -22,7 +22,9 @@ Rules:
    `pk/REGTAILD` at `b0f34364ecb` (on `int/towards_v0_8_1` `35a85b96669`), gates green (8786 tests), A/B 502 papers:
    E 7031 → 5071, 11 changed, 0 worse; OD #1156 and KPE #1328 reserved; guards `perfect_kernel_batchregtaild::*`.
 
-**The long-tail list** (383 items, weight 514, 15 without a weight, on 2026-12-03 after the residuals of ISSUE1135
+**The long-tail list** (387 items, weight 518, 15 without a weight, on 2026-12-03 after the residuals of R423FIX
+(HYCATCODES, APACITENAT, THEAPACITE, AMSCOMMENTEOF); 383 items, weight 514, 15 without a weight, on 2026-12-03 after
+the residuals of ISSUE1135
 (issue 1135: ISSUE1135-SAFARI, ISSUE1135-WRAPCLEAR, ISSUE1135-CONTAIN, ISSUE1135-IMGCAP); 379 items, weight 510, 15
 without a weight, on 2026-12-03 after the residuals of issue 1133 (LSTSTYLEOPT, LSTMF, LSTDELDELIM, LSTKWCLASS,
 LSTXMLCOMMENT, LSTESCLAYER, LSTILLEGALTYPE); 372 items, weight 503, 15 without a weight, on 2026-12-02 after the
@@ -1111,3 +1113,15 @@ bullets below; moved from row R by DG's ruling of 2026-11-23, in row R's order):
   - ISSUE1135-IMGCAP — (issue 1135 review; pre-existing) the base CSS lets a `\includegraphics[width=\textwidth]` image
     (about 460 px) overflow a phone screen, which ar5iv.css prevents by capping images at the column; under OD #1199 it
     is reachable but still wider than the screen; 1
+  - HYCATCODES — (R423FIX residual) the hyperref binding's other raw-TeX blocks (about 20 `RawTeX!` sites, e.g.
+    `\pdfmark`'s `\@ifnextchar[`) still read under the document's catcodes, where hyperref.sty:107 sets
+    `\Hy@SetCatcodes` for the whole package and the packages it requires; only the two blocks spelling `<`, `>` or `-`
+    are wrapped; no corpus witness beyond the fixed one; option: wrap hyperref's whole load; 1
+  - APACITENAT — (R423FIX residual) the apacite binding loads natbib unconditionally (apacite_sty.rs:81), where
+    apacite.sty:996-1002 loads it only under `natbibapa`, so a document's own `\newcommand{\citename}` is ignored and each
+    `\citename{key}` errs (3 Errors on a probe, pdflatex 0); the theapa fix's shape, behind an apacite A/B; 1
+  - THEAPACITE — (R423FIX residual) natbib's `\citep`/`\citet` stay defined under theapa, so a document's own
+    `\newcommand{\citep}` is ignored; and with theapa loaded before natbib, natbib's three label macros stay undefined
+    where real natbib defines them (no witness; content kept); 1
+  - AMSCOMMENTEOF — (R423FIX residual; Perl the same) an AmS-TeX `\comment` with no `\endcomment` reads to the end of the
+    file silently, where TeX reports "File ended while scanning use of `\comment@`"; 1

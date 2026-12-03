@@ -1,0 +1,22 @@
+% witness: math0210278 (line 762 `\endcomment  %%%%…`: Theorem 3.6 and its `\roster` were skipped to the next exact line)
+% mechanism: amstex.tex:293-298 `\comment@#1^^J{\comment@@#10endcomment\comment@@@}` reads the rest of the `\comment`
+%   line with the next line as its first chunk, then a line at a time, and ends at the first chunk containing
+%   `\endcomment`, the rest of that chunk dropped. Perl AmSTeX.pool.ltxml:149 ends only at a line equal to `\endcomment`
+%   (KNOWN_PERL_ERRORS #1372).
+% oracle:  pdftex (AMS-TeX) 0 errors: "Before. Kept text. Third line."
+% engines: rust R423FIXBASE 0 errors, "Kept text." lost, "B Next line." kept; Perl 0.8.8 the same
+% expect:  0 errors, 0 warnings; "Before. Kept text." and "Third line." kept
+% status:  GREEN (R423FIX)
+\input amstex
+\documentstyle{amsppt}
+\document
+Before.
+\comment
+A
+\endcomment %
+Kept text.
+
+\comment A \endcomment B
+Next line.
+Third line.
+\enddocument
