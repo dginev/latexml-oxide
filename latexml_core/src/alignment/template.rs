@@ -332,6 +332,8 @@ impl Template {
   pub fn add_after_column(&mut self, new: Vec<Token>) {
     if let Some(current_column) = self.columns.last_mut() {
       let current_after = current_column.after.take().unwrap_or_default().unlist();
+      let own = current_column.suffix_at.unwrap_or(0);
+      current_column.suffix_at = Some(1 + new.len() + own);
       current_column.after = Some(Tokens!(T_CS!("\\lx@column@trimright"), new, current_after));
     }
   }
@@ -402,6 +404,8 @@ impl Template {
     if let Some(prop_after) = col.after {
       after.extend(prop_after.unlist());
     }
+    // the type's own after tokens (its fills, a paragraph column's box end) follow the group (`Cell::suffix_at`)
+    col.suffix_at = Some(1);
     col.after = if after.is_empty() {
       None
     } else {

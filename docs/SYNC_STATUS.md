@@ -97,7 +97,10 @@ Rules that keep this file honest and mergeable:
 - **The BM Q&A rows** (QA01-QA93, `~/data/pk_agents/main/bruce_qa/ACTIONS.md`, which keeps each row's text and evidence; status and rank live here) are all catalogued: the open ones are the QA lines below (QA60 site 8 as SR4/SR5, QA27 within CSS, QA75's rest as QA75 and QA75M); their pre-merge work done (QA41 → RV1 and PSF1, QA46/QA47 → QA47A, QA60 site 2 → TP3, QA75's short look, the eight upstream patches QA08, QA35, QA36, QA39, QA50, QA56, QA62 and the Perl sides of QA30 and QA45 — submitted as QA80; QA92 awaits QA02's rest); not listed — 28 done (QA01, QA02, QA03, QA07, QA09, QA10, QA12, QA13, QA18, QA25, QA30, QA31, QA33, QA34, QA40, QA42, QA45, QA54, QA55, QA59, QA67, QA70, QA71, QA82, QA83, QA87, QA89, QA93) and 10 that need no work (QA04, QA16, QA21, QA38, QA49, QA65, QA68, QA72, QA74, QA78: confirmed or noted).
 - **Detail per row:** the batch reports in `~/data/pk_agents/main/agent_reports/`, the BM Q&A rows in the Q&A tracker, each deferred finding's `_red.tex` (`moves:` names its row), the moved SYNC rows' detail in [`perfect_kernel/OPEN_ROWS.md`](perfect_kernel/OPEN_ROWS.md) "Post-merge rows moved from SYNC_STATUS (SYNC3)" under the same id. DG's pragmatic bar (2026-11-12) still sorts new findings: regressions and high-frequency / high-impact gaps first, new edge cases into this list.
 
-  **The worklist — v0.8.1** (227 items, weight 530, on 2026-12-03 — ISSUE1133 (listings' `[m]` strings, the delete
+  **The worklist — v0.8.1** (228 items, weight 533, on 2026-12-03 — R423FIX (four of RUN423SINGLES's papers:
+  collcell in `\multicolumn`, hyperref under active `<`/`>`, AmS-TeX `\comment`, theapa's `\citename`): AMSPPTSUBHEAD
+  added (a Fatal paper the `\comment` fix reaches), four residuals to LONG_TAIL.md;
+  227 items, weight 530, on 2026-12-03 — ISSUE1133 (listings' `[m]` strings, the delete
   keys, base-first languages): LSTLANGDELIM and LSTINVIS added under DG's follow-TeX ruling, LSTDELEXACT from its
   review; 224 items, weight 525, on 2026-12-02 — LTERRSEV-AA narrowed to LTCHECKFREE (AALONGEXT:
   aalongtable.sty read as longtable's extension; A&A v9 `\longtab` bodies grouped; six residuals to LONG_TAIL.md);
@@ -1237,19 +1240,22 @@ Rules that keep this file honest and mergeable:
     0 errors, "F"; ours 1 Error, `\false@` undefined). Gemini AMSTEXW.1: defining those utilities alone cures none of
     the 33 Fatals; raw-reading amstex.tex and amsppt.sty (3,080 lines) is the remaining option, untested (a partial try
     still ended Fatal). Witnesses math0606311, 1007.3028, 0902.2281; 5
-  - RUN423SINGLES — (RUN423WORSE §2.8; row R: regressions, one paper each, base 0 errors, solo) classify and fix each:
-    2402.04763 (an FP error: `\lx@alignment@multicolumn@end` in a float number, 12 Errors) and 2101.01603 (collcell's
-    column `R` on a `\multicolumn{2}{l}` cell: "Expected a relational token" at `\lx@alignment@multicolumn@end`, 501
-    Errors), one family, 2109.07098 (`\protect` inside `\csname`, the PDF-string family; recheck
-    on main), astro-ph0207376 (undefined `\etal`, #962's `\etalchar` suspected), math0210278 (AmS-TeX `\endroster`,
-    #958/#960/#962) — window e361cc7be99..4a5aae128b2; 2303.14209 (aanda: a `}` closes a group switched to
-    internal_vertical, #987 likely) and 1704.06338 (undefined `\lst@XPrintToken`, #989) — 4a5aae128b2..c53f1ad424a;
-    1508.01879 (undefined `\glossarystyle`, #1054) and 1708.02153 (`\par` ended `\citename`, #1050) —
-    b8c96e03bb2..73c6afd9e05; 2006.09862 (`\cref@currentprefix` recursion, a renamed `cleverref.sty`; pdflatex 0); and
-    seven from the int window ≤ 0381dda0a83 with no binary to bisect: 2010.06061 (`\T1/cmr/m/n/10` is not a font),
-    1304.3687 (Dimension too large), 2411.03096 (XMArg closing with open text), 2107.01629 ("expected to find complex
-    number"), 1811.01111 (inputenc "Keyboard character used is undefined", ENCURL's ranges suspected), 2012.13078
-    (Fatal Stomach Recursion), 2205.07691 (Missing control sequence); 5
+  - RUN423SINGLES — (RUN423WORSE §2.8, rechecked on main `2a6f4cf022e`
+    by `agent_reports/RC_RUN423SINGLES_2026-12-03.md`;
+    row R: regressions, one paper each, base MAIN935 0 errors; R423FIX fixed (A) 2101.01603 collcell in `\multicolumn`,
+    (B) 2109.07098 hyperref under active `<`/`>`, (D) math0210278 AmS-TeX `\comment`, (F) 1708.02153 theapa's
+    `\citename`) left: (C) astro-ph0207376, `\lx@bibitem`'s `.aux`-time label expansion ignores `\nofiles`/`\if@filesw`
+    (sect11.rs:780-787; Rust-only, MED risk); (E) 2303.14209, a jpp `\abstract{` brace group spanning the document
+    (pre-existing, surfaced by #987; defer); not yet rooted: 1704.06338 (`\lst@XPrintToken`, #989), 2006.09862
+    (`\cref@currentprefix` recursion, Perl the same), 2010.06061 (`\T1/cmr/m/n/10` not a font), 2012.13078 (Fatal
+    Stomach Recursion, 39 % of words lost), 2205.07691 (`\def` of an active Latin-1 character), 2411.03096 (XMArg with
+    open text, math); closed as not Rust regressions: 2402.04763, 1508.01879, 2107.01629, 1811.01111 (pdflatex errs at
+    the same place) and 1304.3687 (the base lost every `\include{{…}}` chapter; main's 2 errors are newly reached
+    xy-pic code); 5
+  - AMSPPTSUBHEAD — (R423FIX; a Fatal paper, kept at any reach) amsppt `\subhead` reaches undefined `\penaltyandskip@`
+    and `\subheadfont@`, `\endremark` undefined `\revert@envir` and then `Fatal:Stomach:Recursion`, and `\addto` is
+    undefined at line 6 (math-ph0206031 lines 374, 1594; reached now that its ` \endcomment` lines end their comments;
+    the base gives the same 4 Errors and the Fatal on a dedented copy); 3
   - LOFCITE — (APAYEAR review r1; row R: a silent loss, Rust-only, Perl right) a caption's citations are lost in the List
     of Figures entry: "1Cap ( , ) end." where pdflatex and Perl print "Cap (Smith, 2001; Roe, 1999) end."; natbib and
     theapa alike; probe `scratch_revAPAYEAR/r1/p/lof.tex`; 3
@@ -2352,6 +2358,9 @@ KNOWN_PERL_ERRORS cross-reference when one applies. Perl-origin defects go to `p
 Each entry's body (defect, cause, fix, guards, witnesses) is verbatim in [`archive/SYNC_SESSIONS_2026-11.md`](archive/SYNC_SESSIONS_2026-11.md#moved-from-sync_status-by-the-2026-11-09-compaction-sync1) "From \"Rust Error Fixes\"". Titles here:
 
 - **A lone `\vdots` keeps its size, so its alignment cell, row or column is no longer pruned as empty (issue 1146; Perl's `sizer`, `math_common.pool.ltxml:469-477`, was dropped in the port; its `enterHorizontal` is not taken, OD #1204; guards `perfect_kernel_batchissue1146::*`)**
+- **A `\multicolumn` cell's group ends after its column's `<{…}` part, so collcell's `\collectcell` no longer takes the end marker into the user's command (R423FIX; array.sty:146-148; guard `perfect_kernel_batchr423fix::collcell_multicolumn_collects_to_endcollectcell`)**
+- **The hyperref binding reads its own raw TeX under hyperref's `\Hy@SetCatcodes`, so a document's active `<`, `>` or `-` no longer breaks it (R423FIX; hyperref.sty:55-80; guard `perfect_kernel_batchr423fix::hyperref_code_reads_under_its_own_catcodes`)**
+- **The theapa binding leaves `\citename`, `\citeauthoryear` and `\astroncite` to the document unless natbib was loaded first (R423FIX; guard `perfect_kernel_batchr423fix::theapa_leaves_citename_to_the_document`)**
 - **A Rhai `fontTest` or math-ligature matcher that assigns no longer panics on a held state borrow (RHBOR; `apply_text_ligatures`/`apply_math_ligatures` copy the closures out first, Perl `Document.pm:1174-1183, 1225-1228`)**
 - **A `filecontents` capture ends at `\end{<current environment>}` (formerly OD #227)**
 - **`{filecontents}` ends at its `\end{…}` anywhere in a line, as LaTeX's does (formerly OD #572)**

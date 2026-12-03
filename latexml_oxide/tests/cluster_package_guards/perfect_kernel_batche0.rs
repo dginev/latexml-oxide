@@ -3355,7 +3355,8 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // the Windows verbatim path prefix `\\?\` (pathname.rs `WINDOWS_VERBATIM_PREFIXES`): a path, not a TeX token
   ("latexml_core/src/util/pathname.rs", 1),
   ("latexml_core/src/whatsit.rs", 4),
-  ("latexml_engine/src/amstex.rs", 30),
+  // (R423FIX, 30 -> 29: `\comment` finds `\endcomment` in its raw lines, as amstex.tex:293-298 does, no line equality)
+  ("latexml_engine/src/amstex.rs", 29),
   ("latexml_engine/src/base_parameter_types.rs", 56),
   ("latexml_engine/src/base_xmath.rs", 13),
   ("latexml_engine/src/bibtex.rs", 9),

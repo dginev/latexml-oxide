@@ -234,22 +234,22 @@ LoadDefinitions!({
   // amsppt_sty.rs `\@bibfield` takes out; anywhere else it prints nothing)
   def_macro_noop("\\nofrills")?;
 
-  // \comment ... \endcomment — Perl L148-154. Reads raw lines (no
-  // catcode interpretation) until a line equals `\endcomment`.
-  // Faithful port: discard the rest of the current line, then loop
-  // raw-line reads until we hit `\endcomment`.
+  // `\comment … \endcomment` (Perl L148-154): amstex.tex:293-298 reads the rest of the `\comment` line with the next line
+  // as its first chunk (`\comment@#1^^J`), then a line at a time, and ends at the first chunk that contains
+  // `\endcomment` anywhere, the rest of that chunk dropped. Perl skips the `\comment` line unread and stops only at a
+  // line that is exactly `\endcomment` (KNOWN_PERL_ERRORS #1372), so `\endcomment %` read on to the next such line
+  // (math0210278; OXIDIZED_DESIGN_DIVERGENCES #1203).
   DefPrimitive!("\\comment", sub[_args] {
-    // Perl: `$gullet->readRawLine; # IGNORE 1st line` — discards the
-    // remainder of the line that contained the `\comment` invocation.
-    read_raw_line();
-    while let Some(line) = read_raw_line() {
-      if line == "\\endcomment" {
-        break;
-      }
+    let mut chunk = read_raw_line().unwrap_or_default();
+    if let Some(next) = read_raw_line() {
+      chunk.push(' ');
+      chunk.push_str(&next);
+    }
+    while !chunk.contains("\\endcomment") {
+      let Some(next) = read_raw_line() else { break };
+      chunk = next;
     }
   });
-  // No standalone `\endcomment` def — it's only ever consumed as a
-  // raw-line-equality marker by `\comment`'s loop above.
 
   Let!("\\plainproclaim", "\\proclaim");
   Let!("\\plainfootnote", "\\footnote");

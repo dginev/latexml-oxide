@@ -7,7 +7,7 @@ use latexml::util::test::{assert_element, convert_with};
 use super::perfect_kernel_batch46::{error_count, warning_count};
 
 /// A declaration's group ends with the cell: latex.ltx:16603-16607, :16664-16676 sets a `\multicolumn` body in the
-/// template's `{…}`, which ends `\ul` (ulem.sty:286-293) before the column's after-code, so the cell keeps its borders.
+/// template's `{…}`, which ends `\ul` (ulem.sty:286-293) before the column's `|` rule, so the cell keeps its borders.
 /// The body is spliced without braces here (`\lx@alignment@multicolumn`), where the balanced read of the rest of the
 /// group ran out of input (3 errors; 2312.12023 `\multicolumn{1}{c|}{\ul 29.9970}`: 5 errors). RED on INTREGFIX4.
 #[test]

@@ -91,7 +91,17 @@ fn possessive(full: bool, args: Vec<ArgWrap>) -> Result<Tokens> {
 }
 
 LoadDefinitions!({
+  let natbib_before = package_loaded("natbib");
   RequirePackage!("natbib");
+  // theapa.sty loads no natbib, and the paper's copy defines none of natbib's `.bbl` label forms (natbib.sty:1013-1029):
+  // they are left undefined, so a document's own `\newcommand{\citename}` is kept where natbib's `(@)(@)\@nil`-delimited
+  // one read on past the paragraph (1708.02153). `\reset@natbib@cites` re-lets them at each `\bibitem` (natbib_sty.rs);
+  // a document that loaded natbib first keeps natbib's.
+  if !natbib_before {
+    Let!("\\citeauthoryear", "\\@undefined");
+    Let!("\\astroncite", "\\@undefined");
+    Let!("\\citename", "\\@undefined");
+  }
   // theapa.sty:41-93, 430-437 verbatim: the citation punctuation, `\citepunct`, `\BBACOMMA`, `\Bem` (a declaration,
   // as the `.bbl`'s `{\Bem Biometrika}` uses it) and the reference-list labels.
   RawTeX!(
