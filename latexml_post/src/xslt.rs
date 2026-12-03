@@ -1985,6 +1985,24 @@ mod witnessed_css_delta {
   }
 
   #[test]
+  fn float_safe_center_delta_stays_present() {
+    // Issue #1135 (OXIDIZED_DESIGN_DIVERGENCES #1199): the class stylesheets' column-flex float centres a child with
+    // `safe center`, so one wider than the float starts at its left edge instead of spilling out of scroll reach; the
+    // plain `center` comes first as the fallback. The browser half is `browser_render_float_overflow`.
+    for name in ["ltx-article.css", "ltx-book.css", "ltx-report.css"] {
+      let css =
+        std::str::from_utf8(embedded_resources::lookup(name).expect("bundled")).expect("UTF-8");
+      assert!(
+        css.contains(
+          ".ltx_table,\n.ltx_figure { display:flex; flex-direction:column; align-items:center; \
+           align-items:safe center; }"
+        ),
+        "{name} lost the float's `align-items:safe center` after its `center` fallback (issue #1135)"
+      );
+    }
+  }
+
+  #[test]
   fn title_pubnote_content_stays_collapsed() {
     // arXiv/html_feedback#6888 (+ #6886): a title footnote (`\thanks`/`\titlenote`,
     // role=note/thanks) stays in the `<h1>` as a `.ltx_pubnotes` block. The bundled
