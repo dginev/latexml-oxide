@@ -1,0 +1,15 @@
+% witness: issue 1132: an undefined macro in math lost the `ltx_ERROR` class its text form carries
+% oracle:  pdflatex 3 `!` (each `\xyz` an "Undefined control sequence"); Perl 0.8.8's HTML
+%          `<merror class="ltx_ERROR undefined undefined"><mtext>\xyz</mtext></merror>` (Post/MathML.pm:503-506, the
+%          class merged once more at :350-352), the text one `<span class="ltx_ERROR undefined">`
+% engines: rust LTERRAA = 1 error; the formula `<mtext class="undefined">\xyz</mtext>` (no ERROR branch in pmml)
+% expect:  1 error (the undefined `\xyz`, reported once); HTML `<merror class="ltx_ERROR undefined"><mtext>\xyz</mtext>
+%          </merror>` in math, the text's `<span class="ltx_ERROR undefined">` unchanged
+% status:  RED (LTERRAA) -> GREEN (ISSUESE)
+% preload: none
+\documentclass{article}
+\begin{document}
+Text \xyz.
+
+Math $\xyz$ and $x^{\xyz}$.
+\end{document}

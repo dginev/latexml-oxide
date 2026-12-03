@@ -581,6 +581,7 @@ mod perfect_kernel_batchint23;
 mod perfect_kernel_batchinvdag;
 mod perfect_kernel_batchio1;
 mod perfect_kernel_batchio3b;
+mod perfect_kernel_batchissue1132;
 mod perfect_kernel_batchissue1136;
 /// JOVCITEBCA: a refused `\cite`'s label macro whose head has no meaning is not run; a citation's label macros print
 /// its entry's reference forms.

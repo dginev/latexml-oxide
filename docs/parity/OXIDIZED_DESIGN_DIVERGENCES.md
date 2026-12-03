@@ -6259,6 +6259,19 @@ the pipeline Perl-shaped rather than by admitting more post-Fatal messages:
    (`stomach::close_pending_list_as`) the salvage runs, innermost first — a
    constructor's last argument or its body as its whatsit, marked `SALVAGED`
    (`Constructor::digest_to_whatsit`: the note, the list, the formula; an
+   environment's body with the `\end{X}` trailer no input brought, run through the
+   `after_digest` hooks the binding gave that end (Perl Package.pm:1948 puts them on
+   `\end{X}`; `Constructor::salvage_end`, without the end's mode or group closer,
+   its at-end hooks or `after_digest_body`) in the environment's own frame, the
+   groups the Fatal left open inside it popped first: a float takes its caption's
+   number, id and list entry (`after_float`, latex_constructs.pool.ltxml:3391), so a
+   `\label` after the caption names it, not the document root, and a sub-float
+   closes before its float, each reading its own `\@captype` and `\hsize`; a box
+   that opened a caption box (`{minipage}`, `\parbox`: `begin_caption_box`, in
+   its body or its last argument) runs its `Constructor::salvage_close` hooks,
+   `end_caption_box`, where its close runs it (a minipage after its group, a
+   `\parbox` inside it), so it claims its own caption's number and label and its
+   float gets its own back; an
    `after_digest` the Fatal ended, its whatsit as made so far; not `UNENDED`,
    #542: no input follows a Fatal, so its element closes through its own
    pattern and a `\par` or display inside a note leaves the note whole), an alignment's

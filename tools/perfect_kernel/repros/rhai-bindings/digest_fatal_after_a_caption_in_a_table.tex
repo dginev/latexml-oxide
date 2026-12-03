@@ -1,0 +1,19 @@
+% mechanism: as digest_fatal_after_a_caption_in_a_float.tex, for a `{table}`: its `\end{table}` trailer's
+%   `after_float` moves the caption's number, id and List of Tables entry onto the table (OD #251)
+% witness: synthetic (row DIGFATAL-CLOSE; the binding lxmbf.sty.rhai, lxmbf.sty for pdflatex)
+% oracle:  pdflatex (TL 2025, -no-shell-escape) 0 errors: "First paragraph, see Table 1." the List of Tables entry
+%   "1 Cap tail", the float "Table 1: Cap tail T Z", "Second paragraph, see 1."
+% engines: FLOATSALVBASE: 1 fatal error, E=0 W=0, <table placement="h" xml:id="tab1"> with no tags or inlist,
+%   `labels="LABEL:t:x"` on <document>
+% expect:  1 fatal error, E=0 W=0; <table inlist="lot" labels="LABEL:t:x" placement="h" xml:id="S0.T1"><tags>…
+%   <tag role="refnum">1</tag>…</tags>…; no `labels=` on <document>
+% status:  RED (FLOATSALVBASE) -> GREEN (FLOATSALV; guard fatal_salvages_partial_document::a_digestion_fatal_closes_each_unfinished_construct)
+\documentclass{article}
+\usepackage{lxmbf}
+\begin{document}
+First paragraph, see Table~\ref{t:x}.
+
+\listoftables
+\begin{table}[h] \centering \caption{Cap tail}\label{t:x} T \lxmbf\ Z \end{table}
+Second paragraph, see \ref{t:x}.
+\end{document}
