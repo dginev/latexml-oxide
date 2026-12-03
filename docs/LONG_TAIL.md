@@ -22,7 +22,9 @@ Rules:
    `pk/REGTAILD` at `b0f34364ecb` (on `int/towards_v0_8_1` `35a85b96669`), gates green (8786 tests), A/B 502 papers:
    E 7031 → 5071, 11 changed, 0 worse; OD #1156 and KPE #1328 reserved; guards `perfect_kernel_batchregtaild::*`.
 
-**The long-tail list** (359 items, weight 490, 15 without a weight, on 2026-12-02 after the residuals of LTERRAA
+**The long-tail list** (363 items, weight 494, 15 without a weight, on 2026-12-02 after the residuals of ISSUE1135
+(issue 1135: ISSUE1135-SAFARI, ISSUE1135-WRAPCLEAR, ISSUE1135-CONTAIN, ISSUE1135-IMGCAP); 359 items, weight 490, 15
+without a weight, on 2026-12-02 after the residuals of LTERRAA
 (#1130: AAV8AFTERBIB, AAREFEREEPANEL, AAONETWOLAST, AASTEXBIBRESTORE, AALONGTABN, AAV8EDGES); 353 items, weight 484,
 15 without a weight, on 2026-12-02 after the residuals of LTERRPRE
 (#1123: IEEETECHNOTETWOCOL, IEEEPEERPANEL, REVTEXNOLONGTABLE), WRCLINC (#1125: DUMPNEWNONE, OPENOUT16, OPTIONCLASH,
@@ -1022,3 +1024,19 @@ bullets below; moved from row R by DG's ruling of 2026-11-23, in row R's order):
     defines no `\longtab` command; pdflatex loses the rest of the document after `\maketitle` to answers' verbatim
     write) keeps the v5-v7 reading, and v8 `{longtab}` in a document without `\maketitle` (pdflatex swallows the rest or
     errs) converts whole; 1
+  - ISSUE1135-SAFARI — (issue 1135) the floats' `align-items: safe center` (OD #1199) is measured in Chrome and Firefox
+    only; Safari/WebKit is untested (`\begin{figure}\begin{tabular}{l}<long line>\end{tabular}\end{figure}` at 375 px);
+    an engine without `safe` keeps the `center` fallback, today's rendering; 1
+  - ISSUE1135-WRAPCLEAR — (issue 1135 review) the base CSS floats lack ar5iv's `clear: both` (ar5iv.css, `.ltx_table`
+    and `.ltx_figure` not `ltx_align_float*`), so a float after a `wrapfigure{r}` is laid out beside it, narrowed; with
+    `safe center` a child too wide for the narrowed float overlaps the wrapfigure by its whole excess, where `center`
+    split it (34 px against 13 px at 800 px: `wrapfigure{r}{0.4\textwidth}`, short text, then a `table` holding
+    `\resizebox{\textwidth}{!}{…}`); nothing becomes unreachable; port the `clear` rule; 1
+  - ISSUE1135-CONTAIN — (issue 1135, needs a ruling) an over-wide float now runs off the right and scrolls the whole
+    page, as TeX's overfull box does; containing it in its own scroller (`overflow-x:auto` on the float) promotes
+    `overflow-y` and nests scrollers, and capping the base `pre.ltx_verbatim`/`.ltx_listing` at `max-width:100%` in
+    floats (ar5iv already caps listings) changes their layout (`\begin{figure}\begin{verbatim}<200-char
+    line>\end{verbatim}\end{figure}`); 1
+  - ISSUE1135-IMGCAP — (issue 1135 review; pre-existing) the base CSS lets a `\includegraphics[width=\textwidth]` image
+    (about 460 px) overflow a phone screen, which ar5iv.css prevents by capping images at the column; under OD #1199 it
+    is reachable but still wider than the screen; 1
