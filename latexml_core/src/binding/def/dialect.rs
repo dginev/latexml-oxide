@@ -1417,6 +1417,7 @@ pub fn def_constructor(
     font: declared_font,
     halign_primitive: options.halign_primitive,
     template: options.template,
+    salvage_close: options.salvage_close,
     // outer
     // long
     ..Constructor::default()
@@ -1869,6 +1870,8 @@ pub fn def_environment(
     font:              None,
     halign_primitive:  false,
     template:          None,
+    salvage_end:       Some((T_CS!(end_name.as_str()), options.after_digest.clone())),
+    salvage_close:     options.salvage_close.clone(),
   });
   install_definition(begin_name_constructor, options.scope);
 
@@ -2040,6 +2043,8 @@ pub fn def_environment(
     font: None,
     halign_primitive: false,
     template: None,
+    salvage_end: Some((T_CS!(s!("\\end{}", &name)), options.after_digest.clone())),
+    salvage_close: options.salvage_close.clone(),
   });
   install_definition(name_constructor, options.scope);
   let end_name = s!("\\end{}", &name);

@@ -190,8 +190,9 @@ fn picture_after(xml: &str, text: &str) {
 
 /// provides_route/wrapper_loads_the_file_it_declares: a shipped wrapper that declares itself a file a raw-reading
 /// binding stands for and loads it (`\ProvidesPackage{tikz-cd}\RequirePackage{tikz-cd}`, the pgfplots one that
-/// `\pgfplotsset`s) is not that file's copy (`content::loads_file`): the binding reads TeX Live's file, the wrapper after
-/// it. Red: 4 Errors each (`\usetikzlibrary`, `{tikzcd}`, `\arrow`; `{axis}`), the diagram and the plot lost: the wrapper
+/// `\pgfplotsset`s) is not that file's copy but its extension, read as itself (`content::loads_itself`, OD #731 rule
+/// 12; before AALONGEXT read after the binding, `content::loads_file`): its load reads the binding, TeX Live's file.
+/// Red: 4 Errors each (`\usetikzlibrary`, `{tikzcd}`, `\arrow`; `{axis}`), the diagram and the plot lost: the wrapper
 /// read as the file, its `\RequirePackage` hit the binding still loading. Two Warnings, LaTeX's "You have requested
 /// package …" (KNOWN_PERL_ERRORS #1307). Reviewer's REGFIXQ probes A and C.
 #[test]
@@ -207,7 +208,8 @@ fn wrapper_is_read_after_the_file_it_loads() {
   for (copy, binding) in [("mytikzcd", "tikz-cd"), ("mypgfplots", "pgfplots")] {
     assert!(
       log.contains(&format!(
-        "Info:provide:{copy}.sty The paper's {copy}.sty is read after the {binding}.sty binding, as its stand-in's copy"
+        "Info:provide:{copy} The paper's {copy}.sty declares itself {binding} and loads it: an extension of {binding}, \
+         read as itself"
       )),
       "{log}"
     );

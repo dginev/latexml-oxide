@@ -1,13 +1,16 @@
 % An author's wrapper declaring itself csquotes that defers `\RequirePackageWithOptions{csquotes}` to
-% `\AtEndOfPackage`: neither the text test (`content::loads_file` sees no `\RequirePackage{csquotes}`) nor rule W
-% (`SubstitutedRead`, closed when the deferred request runs) catches it, so the wrapper is read in the binding's place
-% and the real file never read. Known red, no guard (OXIDIZED_DESIGN_DIVERGENCES #1118 residual; row R COPYTHENREAL).
+% `\AtEndOfPackage`: it loads the file it declares, so it is csquotes' extension, read as itself, its deferred load
+% reading the binding (`content::loads_itself`, OXIDIZED_DESIGN_DIVERGENCES #731 rule 12). Before AALONGEXT neither
+% `content::loads_file` (no `\RequirePackage{csquotes}`) nor rule W (`SubstitutedRead`, closed when the deferred request
+% runs) caught it: the wrapper was read in the binding's place and the real file never read.
 % witness: none (synthetic; the COPYROUTE re-review's finding 1, the form both tests miss)
 % oracle:  pdflatex 0 errors; "CSQ-Y MY-Y “inline” [CIT:Doe] “x”"; LaTeX Warning "You have requested package
 %          `mycsqendopt', but the package provides `csquotes'"
-% engines: rust INT7b = 26 errors, COPYROUTE r2 = 26 errors (`\textquote`, `\enquote` undefined)
+% engines: rust INT7b = 26 errors, COPYROUTE r2 = 26 errors, b9462e14ed9 = 26 errors (`\textquote`, `\enquote`
+%          undefined); AALONGEXT = as pdflatex
 % expect:  0 errors, 1 warning (LaTeX's); the quote "“inline” [CIT:Doe]"
-% status:  RED (INT7b, COPYROUTE)
+% status:  RED (INT7b, COPYROUTE) -> GREEN (AALONGEXT); guard
+%          perfect_kernel_batchaalongext::deferred_wrapper_load_with_options_extends_the_file
 % preload: ar5iv.sty
 \documentclass{article}
 \usepackage{mycsqendopt}

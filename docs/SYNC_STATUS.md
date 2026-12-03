@@ -97,8 +97,12 @@ Rules that keep this file honest and mergeable:
 - **The BM Q&A rows** (QA01-QA93, `~/data/pk_agents/main/bruce_qa/ACTIONS.md`, which keeps each row's text and evidence; status and rank live here) are all catalogued: the open ones are the QA lines below (QA60 site 8 as SR4/SR5, QA27 within CSS, QA75's rest as QA75 and QA75M); their pre-merge work done (QA41 → RV1 and PSF1, QA46/QA47 → QA47A, QA60 site 2 → TP3, QA75's short look, the eight upstream patches QA08, QA35, QA36, QA39, QA50, QA56, QA62 and the Perl sides of QA30 and QA45 — submitted as QA80; QA92 awaits QA02's rest); not listed — 28 done (QA01, QA02, QA03, QA07, QA09, QA10, QA12, QA13, QA18, QA25, QA30, QA31, QA33, QA34, QA40, QA42, QA45, QA54, QA55, QA59, QA67, QA70, QA71, QA82, QA83, QA87, QA89, QA93) and 10 that need no work (QA04, QA16, QA21, QA38, QA49, QA65, QA68, QA72, QA74, QA78: confirmed or noted).
 - **Detail per row:** the batch reports in `~/data/pk_agents/main/agent_reports/`, the BM Q&A rows in the Q&A tracker, each deferred finding's `_red.tex` (`moves:` names its row), the moved SYNC rows' detail in [`perfect_kernel/OPEN_ROWS.md`](perfect_kernel/OPEN_ROWS.md) "Post-merge rows moved from SYNC_STATUS (SYNC3)" under the same id. DG's pragmatic bar (2026-11-12) still sorts new findings: regressions and high-frequency / high-impact gaps first, new edge cases into this list.
 
-  **The worklist — v0.8.1** (224 items, weight 525, on 2026-12-02 — LTERRAA done (#1130: A&A's long tables set
-  in one column, the deferred forms putting back the columns they found; AASTeX 5.x `preprint2` two-column):
+  **The worklist — v0.8.1** (224 items, weight 525, on 2026-12-02 — LTERRSEV-AA narrowed to LTCHECKFREE (AALONGEXT:
+  aalongtable.sty read as longtable's extension; A&A v9 `\longtab` bodies grouped; six residuals to LONG_TAIL.md);
+  224 items, weight 525, on 2026-12-02 — DIGFATAL-CLOSE's salvaged floats done (FLOATSALV:
+  a float a Fatal leaves open keeps its number, id, list entry and label; residuals in the row); LTERRAA done (#1130:
+  A&A's long tables set in one column, the deferred forms putting back the columns they found; AASTeX 5.x `preprint2`
+  two-column):
   AASTEXPREPRINT2 closed, LTERRSEV-AA narrowed to aalongtable.sty and the Error, six residuals to LONG_TAIL.md;
   TEXTCIRCLED added (issue 1137, deferred by DG); 224 items, weight 523, on 2026-12-02 — WRITECLOSED and INCSTYSAVE
   done (#1125: a `\write` to a closed stream reaches the log; the raw load puts `INCLUDE_STYLES` back unchanged;
@@ -129,19 +133,28 @@ Rules that keep this file honest and mergeable:
   approach-breakers, user issues, and security, crash, performance and infrastructure items — a new item of those classes (approach-breakers included) joins v0.8.1, any other the v0.8.2 list; id — task; weight — easy 1, medium 3, hard 5):
 
 
-  - DIGFATAL-CLOSE — (DIGFATAL residual) a digestion Fatal now closes each pending level as its construct would (OD #251;
-    DIGFATALCLOSE on int): footnotes (with a `\par`, display or list inside), authors, lists, item and description labels,
-    math, abstracts, tabular cells and the caption (DIGCAP: the printed caption, number included, made from the kernel's copy
-    of its text in the number's font, OD #1185; a `[short]`, listings' title and algorithm2e's procedure keep the hidden entry
-    and the Warning, which counts the body without its number) — guard rows in `fatal_salvages_partial_document`. Left: a
-    salvaged float has no `labels=` or `<tags>` (a `\ref` to it points nowhere) and is missing from its list (`inlist`); the
-    salvaged text keeps the list entry's fonts (caption.sty `font=`, subcaption's size reach only the number); a `\label` inside
-    the caption text, which `\@@@hack@caption@` moves after it, keeps the base path; a Fatal in a `[short]` shows no caption
-    where TeX prints the long text; listings `caption={[Toc x]{}}` keeps the `[` in its counted text; a Fatal in an algorithm2e
-    procedure name drops a word uncounted, and one in a longtable caption gives 2 Errors and an `ltx:tag` in `<td>`; a
-    formula or a footnote inside an item label is flattened to text (`x+`, `Lafn`; base the same; REDs
-    `digest_fatal_in_a_{formula,footnote}_in_an_item_label_red`); a closed `{array}`'s `tex=` loses its body; one paper gains
-    an empty 73pt picture (dg-ga9409002); a Fatal in a section title or a `\thanks` (REDs
+  - DIGFATAL-CLOSE — (DIGFATAL residual) a digestion Fatal now closes each pending level as its construct would (OD
+    #251; DIGFATALCLOSE on int): footnotes (with a `\par`, display or list inside), authors, lists, item and description
+    labels, math, abstracts, tabular cells and the caption (DIGCAP: the printed caption, number included, made from the
+    kernel's copy of its text in the number's font, OD #1185; a `[short]`, listings' title and algorithm2e's procedure
+    keep the hidden entry and the Warning, which counts the body without its number) — guard rows in
+    `fatal_salvages_partial_document`. A float a Fatal leaves open runs its own end hooks (FLOATSALV: its number, id,
+    list entry and the label after its caption; a minipage or `\parbox` claims its own caption). Left: a `\label` after
+    a caption the Fatal ended is lost (`\caption{Cap \lxmbf\ tail}\label{f:x}`); a salvaged float loses its centring
+    (`\@add@centering` runs at `end_mode`); a `{sidewaystable}` holding the Fatal has no `angle` or `width`
+    (`after_digest_body` is not run); with no hooked environment around the Fatal the build reads its leftover state; a
+    `\label` in an unfinished non-float environment, or two `\subcaption`s in one minipage whose float caption is never
+    reached, land on `<document>` (2512.23008, 2604.25339); subfig's `\subfloat` digests its body before its caption, so
+    a Fatal there loses the caption, number and label; a nested `table*` under a recursion Fatal keeps its outer floats
+    untagged (2509.17030); suspected, unprobed: a second `Fatal:` after a streaming timeout, Rhai end hooks reading the
+    input left after the Fatal; the salvage-close hook has no Rhai setter; the salvaged text keeps the list entry's
+    fonts (caption.sty `font=`, subcaption's size reach only the number); a `\label` inside the caption text, which
+    `\@@@hack@caption@` moves after it, keeps the base path; a Fatal in a `[short]` shows no caption where TeX prints
+    the long text; listings `caption={[Toc x]{}}` keeps the `[` in its counted text; a Fatal in an algorithm2e procedure
+    name drops a word uncounted, and one in a longtable caption gives 2 Errors and an `ltx:tag` in `<td>`; a formula or
+    a footnote inside an item label is flattened to text (`x+`, `Lafn`; base the same; REDs
+    `digest_fatal_in_a_{formula,footnote}_in_an_item_label_red`); a closed `{array}`'s `tex=` loses its body; one paper
+    gains an empty 73pt picture (dg-ga9409002); a Fatal in a section title or a `\thanks` (REDs
     `digest_fatal_in_a_{section_title,thanks}_red`); 2
   - DIGFATAL-EOF — (root-caused 2026-11-26) 84 of the 159 CorTeX Fatal papers end in `Fatal:Mouth:EoF`: 81 the Until
     reader (`base_parameter_types.rs:370`), 3 a `\read` from the terminal. EOFBIND landed the four Rust-only binding
@@ -162,13 +175,14 @@ Rules that keep this file honest and mergeable:
     2607.19246 0/0 with more words than Perl, astro-ph0012068 SHARED (1 Error, Perl 4), 2501.11844 fixed by IEEEAPPX
     (PR #1045), math0312174 fixed by AMSPPTMAT (PR #1046; its 9 `\enddiagram` Errors are SHARED). EOFBIND REDs: `noskipsec_reset_by_document_red`, amstex midspace,
     `jmlr_braced_addr_marks_shared_red` (2409.18592: Zöllner's FZI), jmlr marks leak; 3
-  - LTERRSEV-AA — (LTERRSEV, DG 2026-12-02) longtable's `\LT@err` stays an Info (OD #1197) until the A&A paths are
-    faithful. aa.cls's wrappers are done (#1130: each long table is set in one column; the forms the class defers put
-    back the columns they found). Left: a paper's own `aalongtable.sty` (`\ProvidesPackage{longtable}`, then
-    `\RequirePackage{longtable}` and a `\longtable` that starts with `\onecolumn`) is read as the longtable binding's
-    copy (OD #731 rules 0 and 12), so its `\longtable` stays off the document. DG 2026-12-02, option A: a file that
-    loads the file it declares is that file's extension, read raw. Then raise `\LT@err` as longtable.sty:47 does, after
-    an A/B with 0 false Errors; 2
+  - LTERRSEV-AA — (LTERRSEV, DG 2026-12-02) longtable's `\LT@err` stays an Info (OD #1197) until no paper gets a false
+    Error. aa.cls's wrappers (#1130) and aalongtable.sty are done (AALONGEXT: a file that loads the file it declares is
+    that file's extension, read raw, OD #731 rules 0 and 12). Left, LTCHECKFREE: a paper's own longtable copy without
+    the column check, declared longtable, still meets the binding's check, so the Error gives a false Error there
+    (astro-ph0411798's mytable.sty, longtable v4.10 with `\if@twocolumn\LT@err` commented out; pdflatex 0; REDs
+    `own_copy/longtable_copy_without_the_check_red.tex`, `longtable_shipped_without_the_check_red.tex`). The fix
+    would let such a copy keep its own `\longtable` (OD #731 rule 1): a design call for DG. Then raise `\LT@err` as
+    longtable.sty:47 does, after an A/B with 0 false Errors; 2
   - TEXTCIRCLED — (issue 1137; DG 2026-12-02: deferred, unclear without more discussion) `\textcircled` with markup or
     more than one character: ours turns `\textcircled{\textbf{a}}` into ⓐ and drops its bold or colour without a word
     (`sect13.rs:1369-1396` builds a plain box), and `\textcircled{$\mathbb{R}$}` or `{ab}` print their source plus

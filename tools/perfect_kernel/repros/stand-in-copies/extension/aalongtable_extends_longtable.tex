@@ -1,0 +1,27 @@
+% mechanism: a shipped file that declares a bound file and loads it with its own kind's load is an extension of that
+%   file, read raw as itself (content.rs `provided_binding`, `DeclaredFile::Extension`; OXIDIZED_DESIGN_DIVERGENCES #731
+%   rules 0 and 12): A&A's aalongtable.sty `\ProvidesPackage{longtable}` + `\RequirePackage{longtable}`, then its own
+%   `\longtable` (`\par\onecolumn\clearpage…`), which stands for the document (latex.ltx:18481-18483: the declaration
+%   records `\ver@aalongtable.sty`, so the load reads the real longtable.sty)
+% witness: 1406.2868, 1412.3469, and the 15 aalongtable papers of LTERRSEV round 1 (0804.1766, 1101.3162, …)
+% oracle:  pdflatex (TL 2025, -no-shell-escape, 1406.2868's aa.cls v7.0) 0 errors, 0 longtable errors; "Before: two.",
+%   the cell "one", "After: one."; the caption "Table 1. First."; LaTeX Warning "You have requested package
+%   `aalongtable', but the package provides `longtable'"
+% engines: base b9462e14ed9: the file read as longtable's stand-in copy, its `\longtable` refused for the document
+%   (Info "keeps LaTeXML's definition"), 1 longtable Info, "two" in the cell and after; AALONGEXT: as pdflatex
+% expect:  0 errors, 1 warning (LaTeX's), no longtable message, the whole table, "one" in the cell and after
+% status:  RED (base) -> GREEN (AALONGEXT); guard perfect_kernel_batchaalongext::aalongtable_extends_longtable
+% preload: ar5iv.sty
+\documentclass{aa}
+\usepackage{aalongtable}
+\makeatletter\newcommand\colflag{\if@twocolumn two\else one\fi}\makeatother
+\begin{document}
+Before: \colflag.
+
+\begin{longtable}{cc}
+\caption{First.}\\
+a & \colflag \\
+\end{longtable}
+
+After: \colflag.
+\end{document}

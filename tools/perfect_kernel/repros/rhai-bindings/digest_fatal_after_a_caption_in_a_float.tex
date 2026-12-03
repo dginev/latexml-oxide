@@ -1,0 +1,21 @@
+% mechanism: the digestion salvage closes a float's body the Fatal left with its `\end{figure}` trailer, run through the
+%   environment's own `after_digest` hooks (`Constructor::salvage_end`, OD #251): `after_float` moves the caption's
+%   number, id and list entry (`\@@add@caption@counters`, sect09.rs) onto the float, so a `\label` after the caption
+%   names the float, not the document root
+% witness: synthetic (row DIGFATAL-CLOSE; the binding lxmbf.sty.rhai, lxmbf.sty for pdflatex)
+% oracle:  pdflatex (TL 2025, -no-shell-escape) 0 errors: "First paragraph, see Figure 1." the List of Figures entry
+%   "1 Cap tail", the float "X Figure 1: Cap tail Y Z", "Second paragraph, see 1."
+% engines: Perl 0.8.8: 1 fatal error, no output; FLOATSALVBASE: 1 fatal error, E=0 W=0, <figure placement="h"
+%   xml:id="fig1"> with no tags or inlist, `labels="LABEL:f:x"` on <document>
+% expect:  1 fatal error, E=0 W=0; <figure inlist="lof" labels="LABEL:f:x" placement="h" xml:id="S0.F1"><tags>…
+%   <tag role="refnum">1</tag>…</tags>…; no `labels=` on <document>
+% status:  RED (FLOATSALVBASE) -> GREEN (FLOATSALV; guard fatal_salvages_partial_document::a_digestion_fatal_closes_each_unfinished_construct)
+\documentclass{article}
+\usepackage{lxmbf}
+\begin{document}
+First paragraph, see Figure~\ref{f:x}.
+
+\listoffigures
+\begin{figure}[h] \centering X \caption{Cap tail}\label{f:x} Y \lxmbf\ Z \end{figure}
+Second paragraph, see \ref{f:x}.
+\end{document}

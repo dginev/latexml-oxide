@@ -6257,6 +6257,19 @@ the pipeline Perl-shaped rather than by admitting more post-Fatal messages:
    (`stomach::close_pending_list_as`) the salvage runs, innermost first — a
    constructor's last argument or its body as its whatsit, marked `SALVAGED`
    (`Constructor::digest_to_whatsit`: the note, the list, the formula; an
+   environment's body with the `\end{X}` trailer no input brought, run through the
+   `after_digest` hooks the binding gave that end (Perl Package.pm:1948 puts them on
+   `\end{X}`; `Constructor::salvage_end`, without the end's mode or group closer,
+   its at-end hooks or `after_digest_body`) in the environment's own frame, the
+   groups the Fatal left open inside it popped first: a float takes its caption's
+   number, id and list entry (`after_float`, latex_constructs.pool.ltxml:3391), so a
+   `\label` after the caption names it, not the document root, and a sub-float
+   closes before its float, each reading its own `\@captype` and `\hsize`; a box
+   that opened a caption box (`{minipage}`, `\parbox`: `begin_caption_box`, in
+   its body or its last argument) runs its `Constructor::salvage_close` hooks,
+   `end_caption_box`, where its close runs it (a minipage after its group, a
+   `\parbox` inside it), so it claims its own caption's number and label and its
+   float gets its own back; an
    `after_digest` the Fatal ended, its whatsit as made so far; not `UNENDED`,
    #542: no input follows a Fatal, so its element closes through its own
    pattern and a `\par` or display inside a note leaves the note whole), an alignment's
@@ -13584,7 +13597,11 @@ a renamed copy that `\ProvidesClass` the same name is still read on the provides
    PostScript macros sharing one name (`\diagram`) of the diagrams binding's 270 (r1: its `\Bullet` called the
    binding's `\diagram`, 1 → 101 Errors and a Fatal); 2411.02780's equations.sty, which is annotate-equations.sty
    renamed (`\ProvidesPackage{annotate-equations}`; r1: 2 → 99 Errors over xkeyval's `\usevalue`). Logged at Info.
-   Reading such a file raw, as TeX does, is an open row.
+   Reading such a file raw, as TeX does, is an open row. A file that loads the very file it declares is that file's
+   extension, not its copy (rule 12, AALONGEXT): it is read raw as itself, so rules 0-11 do not apply to it. A text
+   test of the file decides (content.rs `loads_itself`), so it misses a load TeX makes from a name a macro holds
+   (`\RequirePackage{\x}`), and takes for one a load in code TeX skips (`\iffalse\RequirePackage{X}\fi`); such a
+   file stays a copy, or is read raw as an extension.
 1. *Ownership* (a routed copy's declared text names: rule 14; a copy under the binding's own name supplies none). A
    name is the binding's when it was assigned while the stand-in binding loaded (origin.rs `StandInLoadGuard`,
    `State::stand_in_meanings`: its `DefMacro!`s, `Let!`s, `RawTeX`, the bindings it required) at an origin of
@@ -13840,14 +13857,36 @@ a renamed copy that `\ProvidesClass` the same name is still read on the provides
    the copy as its stand-in's". Not routed: a request with a binding of its own; a file the search paths do not find
    in the paper's source (a TeX Live file, e.g. TL's dated rollback copies `multicol-2019-10-01.sty`, keeps the
    versioned fallback); a copy naming itself (NJDnatbib, bmvc2k_natbib, ws-rv-har, hbnatbib, aistats2e: their own
-   bindings, or raw); another kind (a `.sty` that `\ProvidesClass{revtex4}`); a name no binding answers. No per-name list
-   is replaced: the renamed natbib forks with bindings (NJDnatbib, bmvc2k_natbib, ws-rv-har) and aistats2e/aistats2eM
+   bindings, or raw); another kind (a `.sty` that `\ProvidesClass{revtex4}`); a name no binding answers;
+   **an extension** (AALONGEXT, DG ruling 2026-12-02, option A of LTERRAA's study): a file that loads the very file it
+   declares with a load of its own kind — a `.sty`'s `\RequirePackage`, `\RequirePackageWithOptions` or `\usepackage`, a
+   `.cls`'s `\LoadClass` or `\LoadClassWithOptions`, of the declared name or of its binding's, the name in any case — in
+   the code TeX reads (up to the first `\endinput` outside a brace group and a conditional: one between an `\if…` and
+   its `\fi`, a load guard, may not run), its options and name over lines if need be; a load after `\protect`,
+   `\string`, `\token_to_str:N` or `\cs_to_str:N` is a message's text (natbib.sty's `\PackageError`s, which renamed
+   natbib copies carry), one after `\noexpand` a load an `\edef` makes (content.rs `loads_itself`, `read_code_lines`,
+   `DeclaredFile::Extension`). It is read raw as the requested file, origin `File`, ahead of the versioned fallback; its
+   load loads the binding, and its later definitions stand for the document as any later package's do. TeX: its
+   declaration defines `\ver@<request>` (latex.ltx:18481-18483, `\@pr@videpackage`), so its load reads the real file,
+   and its definitions replace that file's. Perl never reads it (Package.pm:2113-2133; `missing_file`). A&A's
+   aalongtable.sty (`\ProvidesPackage{longtable}`, `\RequirePackage{longtable}`, then
+   `\def\longtable{\par\onecolumn\clearpage…}`): read as longtable's stand-in copy, its `\longtable` held for its own
+   code only (rule 1), so the document stayed two-column and longtable's check fired (1406.2868, 1412.3469, and the 15
+   aalongtable papers of LTERRSEV's A/B); now its `\longtable` stands, one column from the first long table on, its
+   `\clearpage` a `<pagination role="newpage"/>`. A `.cls` that `\RequirePackage`s the class it declares loads a package
+   of that name and stays a copy (2405.11676's imsart-altered.cls; two such `imsart` copies in the census). Census
+   (87,538 papers: the census index and every A/B population, holdout dropped): 75 papers ship an extension, every one
+   aalongtable.sty (three byte variants); no `.cls` extension. Guards
+   `perfect_kernel_batchaalongext::{aalongtable_extends_longtable, deferred_wrapper_load_with_options_extends_the_file,
+   loads_tex_runs_make_an_extension}`; repros `stand-in-copies/extension/`. No per-name list is replaced: the renamed
+   natbib forks with bindings (NJDnatbib, bmvc2k_natbib, ws-rv-har) and aistats2e/aistats2eM
    declare their own names, so their registrations stay. Census (77w): of the 1,677 shipped `*natbib*.sty` (1,509
    papers), 389 declare `natbib` under another name (90 new routes: modnatbib 21, natbib_vw 16, natbib_jrm 11,
    my_natbib 7, natbibsty 6, …; 299 the versioned fallback reached before, natbib209 137, natbib2 134, whose copies are
    now read too); over a 3 % corpus sample (87,937 papers) 491 papers (≈0.56 %) request a shipped file that the rule
    routes, 186 of them reached by the versioned fallback before (by binding: aastex 102, neurips 42, IEEEtran 24,
-   longtable 23 — aalongtable.sty —, rotating 22 — rotating_pr.sty —, jheppub 22, aa 16, article 13). Perl: `FindFile`
+   longtable 23 — aalongtable.sty, an extension since AALONGEXT —, rotating 22 — rotating_pr.sty —, jheppub 22,
+   aa 16, article 13). Perl: `FindFile`
    finds no `.ltxml` for the request (Package.pm:2113-2133; `FindFile_fallback` reduces by name only, :2141-2210); by
    default it reads no raw style, warns the file missing and loads the bindings its dependency scan names (natbib: the
    citations resolve, the copy's extras are lost), and under `--includestyles` it reads the copy raw, whose citations read
@@ -23019,9 +23058,10 @@ generalisation of #1110 (cvpr, iccv) to every binding that reads its file raw: f
 pgfplots_sty.rs (2105.12769). Read after TeX Live's file, the copy's first-load code ran over state pdflatex never
 builds: fsmfart.cls:365-372's `\@tempa` gobbled an `\ifx` and left `\else`/`\fi` unmatched, tikzcd.sty:413 "Arrow tip
 `cm to' was already defined" (26 Errors). **The content test decides the route**: a shipped file that loads the file it declares
-(`loads_file`: a `\RequirePackage`, `\usepackage` or `\LoadClass` of it anywhere in its text, run at its read or
-deferred — `\AtEndOfPackage{\RequirePackage{csquotes}…}`, `\AtEndOfClass{\LoadClass{smfart}…}`, a macro the preamble
-calls) is a wrapper, read after the binding's file as TeX reads it; otherwise it is read as the file only when it
+with a load of its own kind, run at its read or deferred — `\AtEndOfPackage{\RequirePackage{csquotes}…}`,
+`\AtEndOfClass{\LoadClass{smfart}…}`, `\RequirePackageWithOptions`, a macro the preamble calls — is that file's
+extension, never routed: read raw as itself, its load reading the binding (#731 rule 12, `loads_itself`; AALONGEXT;
+before it such a wrapper was read after the binding's file, `loads_file`); otherwise it is read as the file only when it
 defines enough of that file's names (`reads_as_the_file`) — only the names each defines are evidence of a
 copy, never what it loads, and the two share a quarter of the smaller set; a file that defines none itself counts those
 of the files it reads with `\input` or `\usetikzlibrary`, one level, so tikz-cd.sty's are tikzlibrarycd.code.tex's;
@@ -23037,12 +23077,11 @@ that type where the copy loads it (`loads_file`): imsart_cls.rs's imsart.sty is 
 (imsart-altered.cls:149 `\RequirePackage{imsart-altered}`), not the unaltered imsart.sty beside it: both were read,
 each with the same natbib load (imsart.sty:4689, imsart-altered.sty:4689), and the document's
 `\RequirePackage[numbers]{natbib}` was an option clash; a class declaring imsart that loads imsart keeps the paper's
-imsart.sty, not an author's myims.sty beside it. **Rule W covers the requests the text test misses**: while a copy is
-read in the binding's place, its own request for the file (`SubstitutedRead`: `\RequirePackageWithOptions{csquotes}`,
-`\LoadClassWithOptions{smfart}`) reads the real file raw, the binding not entered again — TeX reads the wrapper, then
-the file: a `\ProvidesPackage{csquotes}` wrapper renewing `\mktextquote` after its
-`\RequirePackageWithOptions{csquotes}` lost csquotes read after the binding (25 Errors). W opens only for a routed
-copy, so a wrapper `loads_file` keeps out is never read twice. A wrapper that shares too few names is read after the
+imsart.sty, not an author's myims.sty beside it. **Rule W covers the requests the text tests miss**: while a copy is
+read in the binding's place, its own request for the file (`SubstitutedRead`) reads the real file raw, the binding not
+entered again — TeX reads the wrapper, then the file (its first cases, `\RequirePackageWithOptions{csquotes}` and
+`\LoadClassWithOptions{smfart}`, are extensions since AALONGEXT). W opens only for a routed copy, so a wrapper the
+text tests keep out is never read twice. A wrapper that shares too few names is read after the
 binding, its load of the file a repeat. Without the `loads_file` test, W alone let a deferred request run after its
 scope closed and the binding was marked loaded: TeX Live's csquotes.sty never read (26 Errors). `\ProvidesPackage`/`\ProvidesClass` in the copy record
 the version under the request (KNOWN_PERL_ERRORS #1307), and the binding's own version stands where no copy recorded
@@ -23054,11 +23093,11 @@ after it. Perl reads none of these copies: without `--includestyles` it reads no
 Residuals, known red (rows R COPYTHENREAL, COPYSMALL): an author's file of four names or fewer passes on one shared
 name, so `\ProvidesPackage{tikz-cd}` with `\def\ar{…}`, or a `{tcolorbox}` file renewing `\arraystretch`, is read as
 the real file and the document's real load is a no-op; a true copy followed by the real request leaves the real load a
-no-op (TeX reads the file over the copy); a deferred request of a form `loads_file` misses
-(`\AtEndOfPackage{\RequirePackageWithOptions{csquotes}}`) runs after W's scope, so the real file is never read (26
-Errors; base the same; a request pending until `\begin{document}` is the fix, row R COPYTHENREAL). Settled dead end: leaving the binding's file unloaded after a copy's read so a
-later request loads the binding afresh re-entered bindings over misdeclared files (a cleveref timeout) and was found in
-0 of 454 papers with a raw-reading binding.
+no-op (TeX reads the file over the copy). (The deferred `\AtEndOfPackage{\RequirePackageWithOptions{csquotes}}`,
+26 Errors here before, is an extension since AALONGEXT, read as itself, its deferred load reading the binding.)
+Settled dead end: leaving the binding's file unloaded after a copy's read so a later request loads the binding afresh
+re-entered bindings over misdeclared files (a cleveref timeout) and was found in 0 of 454 papers with a raw-reading
+binding.
 **Guard**: `perfect_kernel_batchregfixq::{renamed_copy_is_read_once_as_its_bindings_file,
 copy_routed_to_a_loaded_binding_is_read, renamed_class_reads_its_own_package, wrapper_is_read_after_the_file_it_loads,
 class_wrapper_is_read_after_the_class, misdeclared_file_is_not_read_as_the_file,
@@ -23067,7 +23106,8 @@ exact_tikzcd_copy_is_read_as_the_file}` (repros `stand-in-copies/provides_route/
 `perfect_kernel_batchcopyroute::{class_wrapper_with_options_reads_the_class, wrapper_renewing_a_command_reads_the_file, deferred_wrapper_load_reads_the_file,
 deferred_class_wrapper_load_reads_the_class, class_declaring_imsart_reads_the_papers_imsart,
 misdeclared_files_stay_their_own}` (repros `stand-in-copies/copy_route/`; RED catalog `copy_then_real_load`,
-`small_file_declares_tikzcd`, `small_file_declares_tcolorbox`, `deferred_wrapper_load_with_options`).
+`small_file_declares_tikzcd`, `small_file_declares_tcolorbox`; `deferred_wrapper_load_with_options` GREEN since
+AALONGEXT, `perfect_kernel_batchaalongext::deferred_wrapper_load_with_options_extends_the_file`).
 
 ### 1130. A stand-in binding's dependency scan runs after the shipped copy's read (REGFIXU)
 
