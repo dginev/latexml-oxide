@@ -22,6 +22,10 @@ fn named_tokens(xml: &str) -> Vec<(String, String)> {
 /// Warning, now naming the slot. The `ss` option's `U/cmllss` (bold too) shares the map, warning-free.
 #[test]
 fn cmll_symbols_are_their_glyphs() {
+  // cmll.sty is the host TeX tree's (texlive-fonts-extra), absent from a minimal TeX Live: skip visibly there.
+  if !latexml::util::test::check_requirements(&["cmll.sty"]) {
+    return;
+  }
   let tex = include_str!(
     "../../../tools/perfect_kernel/repros/fonts-nfss/cmll_symbols_are_their_glyphs.tex"
   );
