@@ -2357,6 +2357,7 @@ KNOWN_PERL_ERRORS cross-reference when one applies. Perl-origin defects go to `p
 
 Each entry's body (defect, cause, fix, guards, witnesses) is verbatim in [`archive/SYNC_SESSIONS_2026-11.md`](archive/SYNC_SESSIONS_2026-11.md#moved-from-sync_status-by-the-2026-11-09-compaction-sync1) "From \"Rust Error Fixes\"". Titles here:
 
+- **A lone `\vdots` keeps its size, so its alignment cell, row or column is no longer pruned as empty (issue 1146; Perl's `sizer`, `math_common.pool.ltxml:469-477`, was dropped in the port; its `enterHorizontal` is not taken, OD #1204; guards `perfect_kernel_batchissue1146::*`)**
 - **A `\multicolumn` cell's group ends after its column's `<{…}` part, so collcell's `\collectcell` no longer takes the end marker into the user's command (R423FIX; array.sty:146-148; guard `perfect_kernel_batchr423fix::collcell_multicolumn_collects_to_endcollectcell`)**
 - **The hyperref binding reads its own raw TeX under hyperref's `\Hy@SetCatcodes`, so a document's active `<`, `>` or `-` no longer breaks it (R423FIX; hyperref.sty:55-80; guard `perfect_kernel_batchr423fix::hyperref_code_reads_under_its_own_catcodes`)**
 - **The theapa binding leaves `\citename`, `\citeauthoryear` and `\astroncite` to the document unless natbib was loaded first (R423FIX; guard `perfect_kernel_batchr423fix::theapa_leaves_citename_to_the_document`)**

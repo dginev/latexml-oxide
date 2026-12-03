@@ -5451,7 +5451,7 @@ Then a switch of tag forms.</p>
     </para>
     <para xml:id="S10.p2">
       <equation xml:id="S10.Ex74">
-        <Math mode="display" tex="\begin{pmatrix}a_{1,1}&amp;a_{1,2}&amp;\cdots&amp;a_{1,n}\\&#10;a_{2,1}&amp;a_{2,2}&amp;\cdots&amp;a_{2,n}\\&#10;\vdots&amp;\vdots&amp;\ddots&amp;\vdots\\&#10;a_{m,1}&amp;a_{m,2}&amp;\cdots&amp;a_{m,n}\end{pmatrix}" text="matrix@(Array[[a _ (list@(1, 1)), a _ (list@(1, 2)), cdots, a _ (list@(1, n))], [a _ (list@(2, 1)), a _ (list@(2, 2)), cdots, a _ (list@(2, n))], [, , ddots, ], [a _ (list@(m, 1)), a _ (list@(m, 2)), cdots, a _ (list@(m, n))]])" xml:id="S10.Ex74.m1">
+        <Math mode="display" tex="\begin{pmatrix}a_{1,1}&amp;a_{1,2}&amp;\cdots&amp;a_{1,n}\\&#10;a_{2,1}&amp;a_{2,2}&amp;\cdots&amp;a_{2,n}\\&#10;\vdots&amp;\vdots&amp;\ddots&amp;\vdots\\&#10;a_{m,1}&amp;a_{m,2}&amp;\cdots&amp;a_{m,n}\end{pmatrix}" text="matrix@(Array[[a _ (list@(1, 1)), a _ (list@(1, 2)), cdots, a _ (list@(1, n))], [a _ (list@(2, 1)), a _ (list@(2, 2)), cdots, a _ (list@(2, n))], [vdots, vdots, ddots, vdots], [a _ (list@(m, 1)), a _ (list@(m, 2)), cdots, a _ (list@(m, n))]])" xml:id="S10.Ex74.m1">
           <XMath>
             <XMDual>
               <XMApp>
@@ -5580,12 +5580,18 @@ Then a switch of tag forms.</p>
                     </XMCell>
                   </XMRow>
                   <XMRow>
-                    <XMCell/>
-                    <XMCell/>
+                    <XMCell align="center">
+                      <XMTok name="vdots" role="ID">⋮</XMTok>
+                    </XMCell>
+                    <XMCell align="center">
+                      <XMTok name="vdots" role="ID">⋮</XMTok>
+                    </XMCell>
                     <XMCell align="center">
                       <XMTok name="ddots" role="ID">⋱</XMTok>
                     </XMCell>
-                    <XMCell/>
+                    <XMCell align="center">
+                      <XMTok name="vdots" role="ID">⋮</XMTok>
+                    </XMCell>
                   </XMRow>
                   <XMRow>
                     <XMCell align="center">
