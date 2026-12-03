@@ -2268,6 +2268,12 @@ macro_rules! defi_opts {
     defi_opts!(@after_digest_body ($body $($next)*) -> {$kind, $( [ $key @ $val ] )*})
   };
 
+  // salvage_close: Vec<DigestionClosure> (`Constructor::salvage_close`)
+  (@munch ( $(,)? salvage_close $(:)?$(=>)? sub $($next:tt)*)
+    -> {$kind:ident, $([$key:ident @ $val:expr_2021])*}) => {
+    defi_opts!(@salvage_close (sub $($next)*) -> {$kind, $( [ $key @ $val ] )*})
+  };
+
   // before_construct: Vec<ConstructionClosure>
   (@munch ( $(,)? before_construct $(:)?$(=>)? sub $($next:tt)*)
     -> {$kind:ident, $([$key:ident @ $val:expr_2021])*}) => {
@@ -2575,6 +2581,13 @@ macro_rules! defi_opts {
     $body:block $($next:tt)* ) -> {$kind:ident, $([$key:ident @ $val:expr_2021])*}) => {
     defi_opts!(@munch ($($next)*) -> {$kind, $([$key @ $val])*
       [after_digest_body @ after_digest!( whatsit, $body)]})
+  };
+
+  (@salvage_close (
+    sub[$whatsit:ident] $body:block $($next:tt)* )
+      -> {$kind:ident, $([$key:ident @ $val:expr_2021])*}) => {
+    defi_opts!(@munch ($($next)*) -> {$kind, $([$key @ $val])*
+      [salvage_close @ after_digest!($whatsit, $body)]})
   };
 
 

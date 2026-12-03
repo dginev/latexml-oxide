@@ -508,7 +508,7 @@ fn a_digestion_fatal_closes_each_unfinished_construct() {
       0,
       0,
       &[("figure", &[
-        r#"<figure placement="h" xml:id="fig1"><p>X</p><toccaption><tag close=" ">1</tag>Cap </toccaption><caption><tag close=": ">Figure 1</tag>Cap </caption></figure>"#,
+        r#"<figure inlist="lof" placement="h" xml:id="S0.F1"><tags><tag>Figure 1</tag><tag role="refnum">1</tag><tag role="typerefnum">Figure 1</tag></tags><p>X</p><toccaption><tag close=" ">1</tag>Cap </toccaption><caption><tag close=": ">Figure 1</tag>Cap </caption></figure>"#,
       ])],
     ),
     (
@@ -519,7 +519,7 @@ fn a_digestion_fatal_closes_each_unfinished_construct() {
       0,
       0,
       &[("table", &[
-        r#"<table placement="h" xml:id="tab1"><toccaption><tag close=" ">1</tag>Cap </toccaption><caption><tag close=": ">Table 1</tag>Cap </caption></table>"#,
+        r#"<table inlist="lot" placement="h" xml:id="S0.T1"><tags><tag>Table 1</tag><tag role="creftype">table</tag><tag role="creftypecap">Table</tag><tag role="creftypeplural">tables</tag><tag role="creftypepluralcap">Tables</tag><tag role="refnum">1</tag><tag role="typerefnum">Table 1</tag></tags><toccaption><tag close=" ">1</tag>Cap </toccaption><caption><tag close=": ">Table 1</tag>Cap </caption></table>"#,
       ])],
     ),
     (
@@ -556,7 +556,102 @@ fn a_digestion_fatal_closes_each_unfinished_construct() {
       0,
       1,
       &[("figure", &[
-        r#"<figure placement="h" xml:id="fig1"><p>X</p><toccaption><tag close=" ">1</tag>Sh </toccaption></figure>"#,
+        r#"<figure inlist="lof" placement="h" xml:id="S0.F1"><tags><tag>Figure 1</tag><tag role="refnum">1</tag><tag role="typerefnum">Figure 1</tag></tags><p>X</p><toccaption><tag close=" ">1</tag>Sh </toccaption></figure>"#,
+      ])],
+    ),
+    (
+      // the float's body closes with its `\end{figure}` trailer, run through the environment's `after_digest` hooks
+      // (`Constructor::salvage_end`): `after_float` gives the float its caption's number, id and list entry, so the
+      // `\label` after the caption names the float, not the document (FLOATSALV; before: `fig1`, no tags, the label on
+      // `<document>`)
+      "a Fatal after a caption in a figure: the float numbered, listed and labelled",
+      include_str!(
+        "../../../tools/perfect_kernel/repros/rhai-bindings/digest_fatal_after_a_caption_in_a_float.tex"
+      ),
+      0,
+      0,
+      &[("figure", &[
+        r#"<figure class="ltx_panels_gallery" inlist="lof" labels="LABEL:f:x" panelcols="1" placement="h" xml:id="S0.F1"><tags><tag>Figure 1</tag><tag role="refnum">1</tag><tag role="typerefnum">Figure 1</tag></tags><p class="ltx_figure_panel">X</p><toccaption><tag close=" ">1</tag>Cap tail</toccaption><caption><tag close=": ">Figure 1</tag>Cap tail</caption><p class="ltx_figure_panel">Y</p></figure>"#,
+      ])],
+    ),
+    (
+      "a Fatal after a caption in a table: the table numbered, listed and labelled",
+      include_str!(
+        "../../../tools/perfect_kernel/repros/rhai-bindings/digest_fatal_after_a_caption_in_a_table.tex"
+      ),
+      0,
+      0,
+      &[("table", &[
+        r#"<table inlist="lot" labels="LABEL:t:x" placement="h" xml:id="S0.T1"><tags><tag>Table 1</tag><tag role="refnum">1</tag><tag role="typerefnum">Table 1</tag></tags><toccaption><tag close=" ">1</tag>Cap tail</toccaption><caption><tag close=": ">Table 1</tag>Cap tail</caption><p>T</p></table>"#,
+      ])],
+    ),
+    (
+      // no caption ran: nothing to move, a captionless float as before
+      "a Fatal before a caption in a figure: a captionless float",
+      include_str!(
+        "../../../tools/perfect_kernel/repros/rhai-bindings/digest_fatal_before_a_caption_in_a_float.tex"
+      ),
+      0,
+      0,
+      &[("figure", &[
+        r#"<figure placement="h" xml:id="fig1"><p>X</p></figure>"#,
+      ])],
+    ),
+    (
+      // the sub-float closes first, then its float, each in its own frame (the groups left open inside it popped): the
+      // float reads its own `\@captype` and `\hsize`, so it is numbered and keeps its panels in one row (repro
+      // digest_fatal_in_a_sub_float_after_its_float_caption; run in the Fatal's frames: no tags, `panelcols="1"`)
+      "a Fatal in a sub-float after its float's caption: both numbered, each in its own frame",
+      include_str!(
+        "../../../tools/perfect_kernel/repros/rhai-bindings/digest_fatal_in_a_sub_float_after_its_float_caption.tex"
+      ),
+      0,
+      0,
+      &[("figure", &[
+        r#"<figure class="ltx_panels_gallery" inlist="lof" labels="LABEL:f:x" panelcols="2" placement="h" xml:id="S0.F1"><tags><tag>Figure 1</tag><tag role="refnum">1</tag><tag role="typerefnum">Figure 1</tag></tags><toccaption><tag close=" ">1</tag>Main</toccaption><caption><tag close=": ">Figure 1</tag>Main</caption><figure class="ltx_figure_panel" inlist="lof" labels="LABEL:f:a" xml:id="S0.F1.sf1"><tags><tag><text fontsize="90%">(a)</text></tag><tag role="refnum">1a</tag></tags><p>A</p><toccaption><tag close=" ">a</tag>Sub A</toccaption><caption><tag close=" "><text fontsize="90%">(a)</text></tag><text fontsize="90%">Sub A</text></caption></figure><figure class="ltx_figure_panel ltx_panels_gallery" inlist="lof" labels="LABEL:f:b" panelcols="1" xml:id="S0.F1.sf2"><tags><tag><text fontsize="90%">(b)</text></tag><tag role="refnum">1b</tag></tags><p class="ltx_figure_panel">B</p><toccaption><tag close=" ">b</tag>Sub B</toccaption><caption><tag close=" "><text fontsize="90%">(b)</text></tag><text fontsize="90%">Sub B</text></caption><p class="ltx_figure_panel">B2</p></figure></figure>"#,
+        r#"<figure class="ltx_figure_panel" inlist="lof" labels="LABEL:f:a" xml:id="S0.F1.sf1"><tags><tag><text fontsize="90%">(a)</text></tag><tag role="refnum">1a</tag></tags><p>A</p><toccaption><tag close=" ">a</tag>Sub A</toccaption><caption><tag close=" "><text fontsize="90%">(a)</text></tag><text fontsize="90%">Sub A</text></caption></figure>"#,
+        r#"<figure class="ltx_figure_panel ltx_panels_gallery" inlist="lof" labels="LABEL:f:b" panelcols="1" xml:id="S0.F1.sf2"><tags><tag><text fontsize="90%">(b)</text></tag><tag role="refnum">1b</tag></tags><p class="ltx_figure_panel">B</p><toccaption><tag close=" ">b</tag>Sub B</toccaption><caption><tag close=" "><text fontsize="90%">(b)</text></tag><text fontsize="90%">Sub B</text></caption><p class="ltx_figure_panel">B2</p></figure>"#,
+      ])],
+    ),
+    (
+      // a captioned minipage in a float closes with its `salvage_close` hook, `end_caption_box`, after its group: the
+      // panel claims its caption's number and label, the float keeps its own (round 1 gave the float the panel's)
+      "a Fatal after a caption in a minipage in a float: the panel and the float each their own number",
+      include_str!(
+        "../../../tools/perfect_kernel/repros/rhai-bindings/digest_fatal_after_a_caption_in_a_minipage_in_a_float.tex"
+      ),
+      0,
+      0,
+      &[("figure", &[
+        r#"<figure inlist="lof" labels="LABEL:f:x" placement="h" xml:id="S0.F1"><tags><tag>Figure 1</tag><tag role="refnum">1</tag><tag role="typerefnum">Figure 1</tag></tags><toccaption><tag close=" ">1</tag>Outer</toccaption><caption><tag close=": ">Figure 1</tag>Outer</caption><figure class="ltx_minipage ltx_panels_gallery" inlist="lof" labels="LABEL:f:y" panelcols="1" vattach="middle" width="138.0pt" xml:id="S0.F2"><tags><tag>Figure 2</tag><tag role="refnum">2</tag><tag role="typerefnum">Figure 2</tag></tags><p class="ltx_figure_panel">M</p><toccaption><tag close=" ">2</tag>Inner</toccaption><caption><tag close=": ">Figure 2</tag>Inner</caption><p class="ltx_figure_panel">N</p></figure></figure>"#,
+        r#"<figure class="ltx_minipage ltx_panels_gallery" inlist="lof" labels="LABEL:f:y" panelcols="1" vattach="middle" width="138.0pt" xml:id="S0.F2"><tags><tag>Figure 2</tag><tag role="refnum">2</tag><tag role="typerefnum">Figure 2</tag></tags><p class="ltx_figure_panel">M</p><toccaption><tag close=" ">2</tag>Inner</toccaption><caption><tag close=": ">Figure 2</tag>Inner</caption><p class="ltx_figure_panel">N</p></figure>"#,
+      ])],
+    ),
+    (
+      // the same with no caption of the float's own: the float stays unnumbered, out of the List of Figures
+      "a Fatal after a caption in the second of two minipages: the float unnumbered",
+      include_str!(
+        "../../../tools/perfect_kernel/repros/rhai-bindings/digest_fatal_after_a_caption_in_a_second_minipage.tex"
+      ),
+      0,
+      0,
+      &[("figure", &[
+        r#"<figure class="ltx_panels_gallery" panelcols="2" placement="h" xml:id="fig1"><figure class="ltx_figure_panel ltx_minipage" inlist="lof" labels="LABEL:f:a" panelwidth="0.45" vattach="middle" width="155.3pt" xml:id="S0.F1"><tags><tag>Figure 1</tag><tag role="refnum">1</tag><tag role="typerefnum">Figure 1</tag></tags><p align="center">A</p><toccaption class="ltx_centering"><tag close=" ">1</tag>Left</toccaption><caption class="ltx_centering"><tag close=": ">Figure 1</tag>Left</caption></figure><figure class="ltx_figure_panel ltx_minipage ltx_panels_gallery" inlist="lof" labels="LABEL:f:b" panelcols="1" panelwidth="0.45" vattach="middle" width="155.3pt" xml:id="S0.F2"><tags><tag>Figure 2</tag><tag role="refnum">2</tag><tag role="typerefnum">Figure 2</tag></tags><p class="ltx_figure_panel">B</p><toccaption><tag close=" ">2</tag>Right</toccaption><caption><tag close=": ">Figure 2</tag>Right</caption><p class="ltx_figure_panel">C</p></figure></figure>"#,
+        r#"<figure class="ltx_figure_panel ltx_minipage" inlist="lof" labels="LABEL:f:a" panelwidth="0.45" vattach="middle" width="155.3pt" xml:id="S0.F1"><tags><tag>Figure 1</tag><tag role="refnum">1</tag><tag role="typerefnum">Figure 1</tag></tags><p align="center">A</p><toccaption class="ltx_centering"><tag close=" ">1</tag>Left</toccaption><caption class="ltx_centering"><tag close=": ">Figure 1</tag>Left</caption></figure>"#,
+        r#"<figure class="ltx_figure_panel ltx_minipage ltx_panels_gallery" inlist="lof" labels="LABEL:f:b" panelcols="1" panelwidth="0.45" vattach="middle" width="155.3pt" xml:id="S0.F2"><tags><tag>Figure 2</tag><tag role="refnum">2</tag><tag role="typerefnum">Figure 2</tag></tags><p class="ltx_figure_panel">B</p><toccaption><tag close=" ">2</tag>Right</toccaption><caption><tag close=": ">Figure 2</tag>Right</caption><p class="ltx_figure_panel">C</p></figure>"#,
+      ])],
+    ),
+    (
+      // a `\parbox`'s body is `\lx@parbox`'s last argument: its argument closer runs the hook, inside its group
+      "a Fatal after a caption in a parbox in a float: the panel and the float each their own number",
+      include_str!(
+        "../../../tools/perfect_kernel/repros/rhai-bindings/digest_fatal_after_a_caption_in_a_parbox_in_a_float.tex"
+      ),
+      0,
+      0,
+      &[("figure", &[
+        r#"<figure inlist="lof" labels="LABEL:f:x" placement="h" xml:id="S0.F1"><tags><tag>Figure 1</tag><tag role="refnum">1</tag><tag role="typerefnum">Figure 1</tag></tags><toccaption><tag close=" ">1</tag>Outer</toccaption><caption><tag close=": ">Figure 1</tag>Outer</caption><figure class="ltx_panels_gallery ltx_parbox" inlist="lof" labels="LABEL:f:y" panelcols="1" vattach="middle" width="138.0pt" xml:id="S0.F2"><tags><tag>Figure 2</tag><tag role="refnum">2</tag><tag role="typerefnum">Figure 2</tag></tags><p class="ltx_figure_panel">M</p><toccaption><tag close=" ">2</tag>Inner</toccaption><caption><tag close=": ">Figure 2</tag>Inner</caption><p class="ltx_figure_panel">N</p></figure></figure>"#,
+        r#"<figure class="ltx_panels_gallery ltx_parbox" inlist="lof" labels="LABEL:f:y" panelcols="1" vattach="middle" width="138.0pt" xml:id="S0.F2"><tags><tag>Figure 2</tag><tag role="refnum">2</tag><tag role="typerefnum">Figure 2</tag></tags><p class="ltx_figure_panel">M</p><toccaption><tag close=" ">2</tag>Inner</toccaption><caption><tag close=": ">Figure 2</tag>Inner</caption><p class="ltx_figure_panel">N</p></figure>"#,
       ])],
     ),
     (
@@ -879,6 +974,14 @@ fn a_digestion_fatal_closes_each_unfinished_construct() {
         wrong.push(format!("<{tag}>: {found:#?} (want {want:#?})"));
       }
     }
+    // (no row's `\label` names the document root, and no row has a page label, which would)
+    let root_labelled = xml
+      .split_once("<document")
+      .and_then(|(_, rest)| rest.split_once('>'))
+      .is_some_and(|(tag, _)| tag.contains(" labels="));
+    if root_labelled {
+      wrong.push("<document> carries labels=".to_string());
+    }
     if fatals.len() != 1
       || !fatals[0].starts_with("Fatal:unexpected:Internal lxmbf gives up")
       || errors != *want_errors
@@ -936,7 +1039,7 @@ fn a_caption_whose_format_fails_too_counts_its_words() {
   assert_eq!(
     latexml::util::test::xml_elements(&xml, "figure", &[]),
     vec![latexml::util::test::normalize_markup(
-      r#"<figure placement="h" xml:id="fig1"><p>X</p><toccaption><tag close=" ">1</tag>Cap more </toccaption></figure>"#
+      r#"<figure inlist="lof" placement="h" xml:id="S0.F1"><tags><tag>Figure 1</tag><tag role="refnum">1</tag><tag role="typerefnum">Figure 1</tag></tags><p>X</p><toccaption><tag close=" ">1</tag>Cap more </toccaption></figure>"#
     )],
     "{xml}"
   );

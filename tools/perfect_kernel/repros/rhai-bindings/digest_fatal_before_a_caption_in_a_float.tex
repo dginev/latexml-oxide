@@ -1,0 +1,16 @@
+% mechanism: a Fatal before a float's caption: the `\end{figure}` trailer's `after_float` finds no caption number to
+%   move (`\@@add@caption@counters` never ran), so the float stays a captionless one, as it was (OD #251; the control
+%   of digest_fatal_after_a_caption_in_a_float.tex)
+% witness: synthetic (row DIGFATAL-CLOSE; the binding lxmbf.sty.rhai, lxmbf.sty for pdflatex)
+% oracle:  pdflatex (TL 2025, -no-shell-escape) 0 errors: "First paragraph, see Figure 1." "X Z Figure 1: Cap tail"
+% engines: FLOATSALVBASE and FLOATSALV: 1 fatal error, E=0 W=0, <figure placement="h" xml:id="fig1"><p>X</p></figure>
+% expect:  1 fatal error, E=0 W=0; <figure placement="h" xml:id="fig1"><p>X</p></figure>
+% status:  GREEN (no-regression control; guard fatal_salvages_partial_document::a_digestion_fatal_closes_each_unfinished_construct)
+\documentclass{article}
+\usepackage{lxmbf}
+\begin{document}
+First paragraph, see Figure~\ref{f:x}.
+
+\begin{figure}[h] \centering X \lxmbf\ Z \caption{Cap tail}\label{f:x} \end{figure}
+Second paragraph, see \ref{f:x}.
+\end{document}
