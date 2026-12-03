@@ -36,7 +36,9 @@ fn hyperref_code_reads_under_its_own_catcodes() {
   // Only the binding's own code is pinned: pdflatex itself errs on this file (at `\begin{document}`, from the active
   // `<`), so the total count is not an oracle; no error may come from hyperref's `\csname<>-…` read as active tokens.
   assert!(
-    !log.lines().any(|l| l.contains("Error:") && l.contains("\\csname")),
+    !log
+      .lines()
+      .any(|l| l.contains("Error:") && l.contains("\\csname")),
     "{log}"
   );
   assert_element(
