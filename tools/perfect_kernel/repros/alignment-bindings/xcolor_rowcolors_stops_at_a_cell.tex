@@ -1,0 +1,23 @@
+% witness: issue 1131 (the `\rowcolors` sibling of its nested `\cellcolor`)
+% oracle:  pdflatex 0 `!`; the outer rows red, blue; the first inner tabular (in a cell of the cycling table) no colour
+%          of its own, its rows showing the outer row's red; the second inner tabular, whose cell issues
+%          `\rowcolors{1}{green}{yellow}`, green and yellow
+% engines: rust LTERRAA = 0 errors; the first inner tabular's text cycled red/blue (its "y" blue), the second's colours
+%          on the outer row (the `ltx:tr` searched outermost first, xcolor.sty.ltxml:760, KNOWN_PERL_ERRORS #1368)
+% expect:  0 errors, 0 warnings; colortbl.sty:35's per-cell `\CT@everycr{}`: a cycle in force outside a cell does not
+%          reach a tabular nested in it, one issued in the cell does
+% status:  RED (LTERRAA) -> GREEN (ISSUESE)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage[table]{xcolor}
+\begin{document}
+\rowcolors{1}{red}{blue}
+\begin{tabular}{cc}
+a & \begin{tabular}{c}
+ x \\ y
+\end{tabular} \\
+c & \rowcolors{1}{green}{yellow}\begin{tabular}{c}
+ p \\ q
+\end{tabular}
+\end{tabular}
+\end{document}
