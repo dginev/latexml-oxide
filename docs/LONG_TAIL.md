@@ -22,7 +22,10 @@ Rules:
    `pk/REGTAILD` at `b0f34364ecb` (on `int/towards_v0_8_1` `35a85b96669`), gates green (8786 tests), A/B 502 papers:
    E 7031 → 5071, 11 changed, 0 worse; OD #1156 and KPE #1328 reserved; guards `perfect_kernel_batchregtaild::*`.
 
-**The long-tail list** (359 items, weight 490, 15 without a weight, on 2026-12-02 after the residuals of LTERRAA
+**The long-tail list** (366 items, weight 497, 15 without a weight, on 2026-12-02 after the residuals of issues 1131
+and 1136 (ROWCOLORLEAK, ROWOVERCOL, XMROWBG, ROWCOLORSARRAY, EULERFRAK, CMLLNEG,
+TBLRMULTICOL); 359 items, weight 490, 15 without a weight,
+on 2026-12-02 after the residuals of LTERRAA
 (#1130: AAV8AFTERBIB, AAREFEREEPANEL, AAONETWOLAST, AASTEXBIBRESTORE, AALONGTABN, AAV8EDGES); 353 items, weight 484,
 15 without a weight, on 2026-12-02 after the residuals of LTERRPRE
 (#1123: IEEETECHNOTETWOCOL, IEEEPEERPANEL, REVTEXNOLONGTABLE), WRCLINC (#1125: DUMPNEWNONE, OPENOUT16, OPTIONCLASH,
@@ -1018,6 +1021,29 @@ bullets below; moved from row R by DG's ruling of 2026-11-23, in row R's order):
     bibliography errs in pdflatex, ours logs nothing — a missed true message only; 1
   - AALONGTABN — (#1130) aa v5-v7 `\longtab{N}{…}` in place does not set the table counter to N (aa.cls v7.0 :962-963);
     Perl drops N too (aa_support.sty.ltxml:225); 1
+  - ROWCOLORLEAK — (issue 1131 review) a `\rowcolor` in a math `array` nested in a tabular cell leaks to the cells after
+    it: `\begin{tabular}{cc} j & $\begin{array}{cc} x & y\\ \rowcolor{blue} u & v\end{array}$ & k\end{tabular}` gives
+    "k" a blue text background, pdflatex none (colortbl.sty:119-128 `\CT@start`/`\CT@end` save and restore
+    `\CT@row@color` around each table; ours saves only the rule colours, and a math array runs no
+    `\@tabular@row@after`); base the same; 1
+  - ROWOVERCOL — (issue 1131, suspected) `\begin{tabular}{>{\columncolor{green}}cc} x & y\\ \rowcolor{blue} u & v`:
+    pdflatex paints "u" blue (the row colour over the column's); ours puts green on the `td` and blue on the `tr`, so
+    CSS shows green; 1
+  - XMROWBG — (issue 1131) an `XMRow`'s `backgroundcolor` (`\rowcolor` in a math array) is kept in the XML but no
+    `m:mtr` renders it (Perl's post neither); 1
+  - ROWCOLORSARRAY — (issue 1131 round 2) `\rowcolors{1}{red}{blue}` around a math `array` holding a tabular: pdflatex
+    cycles the array's own rows and not the tabular inside; ours leaves the array rows uncoloured and cycles the inner
+    tabular (a math-array cell runs no `\@tabular@column@before`; the cycle hangs on `\@tabular@row@before`); base the
+    same; 1
+  - EULERFRAK — (issue 1136) `\usepackage{euler}\usepackage{cmll}` `$A\with B$`: `\with` is U+FFFD with "Symbol font
+    EulerFraktur is not declared" — euler.sty's symbol font is missing from our euler binding; pdflatex 0 `!`; base the
+    same; 1
+  - CMLLNEG — (issue 1136) cmll's slot 14 (`\simbot`/`\simperp`) and slots 16-18 (the negated multimaps
+    `\nmultimap`, `\nmultimapinv`, `\nmultimapboth`) stay U+FFFD under one Warning naming the slot: no single Unicode
+    character draws them; the relation plus U+0338 (combining long solidus) needs a ruling and math decoding of a
+    multi-character table entry; 1
+  - TBLRMULTICOL — (issue 1131 review) `\multicolumn` inside a tabularray `tblr` errs in pdflatex ("\multicolumn is
+    obsolete; use \SetCell instead"); ours converts it silently — an Error wherever TeX errs; base the same; 1
   - AAV8EDGES — (#1130) two aa v8.x edges, content first, no fix: a v8.x copy with the numbered `\longtab{N}{…}` (v8.x
     defines no `\longtab` command; pdflatex loses the rest of the document after `\maketitle` to answers' verbatim
     write) keeps the v5-v7 reading, and v8 `{longtab}` in a document without `\maketitle` (pdflatex swallows the rest or

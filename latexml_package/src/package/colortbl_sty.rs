@@ -1,5 +1,12 @@
 use crate::prelude::*;
 
+/// The row a `\rowcolor` or a `\rowcolors` cycle colours: the nearest one, of a tabular or a math array — `[1]` on the
+/// reverse axis — where Perl's `ancestor-or-self::ltx:tr` (colortbl.sty.ltxml:67, xcolor.sty.ltxml:760) is the
+/// outermost, a nested tabular's colour landing on the row holding it (issue 1131, KNOWN_PERL_ERRORS #1368).
+pub(crate) const NEAREST_ROW: &str = "ancestor-or-self::*[self::ltx:tr or self::ltx:XMRow][1]";
+/// The cell a `\cellcolor` or `\columncolor` colours: the nearest, as [`NEAREST_ROW`] (colortbl.sty.ltxml:79).
+pub(crate) const NEAREST_CELL: &str = "ancestor-or-self::*[self::ltx:td or self::ltx:XMCell][1]";
+
 LoadDefinitions!({
   RequirePackage!("color");
   RequirePackage!("array");
@@ -144,7 +151,8 @@ LoadDefinitions!({
       if let Some(Stored::String(bg_sym)) = props.get("background") {
         let bg_str = with(*bg_sym, |s| s.to_string());
         let current = document.get_node().clone();
-        if let Some(mut tr_node) = document.findnode("ancestor-or-self::ltx:tr", Some(&current)) {
+        // The nearest row, where Perl L67 takes the outermost (issue 1131).
+        if let Some(mut tr_node) = document.findnode(NEAREST_ROW, Some(&current)) {
           document.set_attribute(&mut tr_node, "backgroundcolor", &bg_str)?;
         }
       }
@@ -188,7 +196,8 @@ LoadDefinitions!({
   DefConstructor!("\\lxsetcellcolor",
     sub[document, _args, props] {
       let current = document.get_node().clone();
-      if let Some(mut td_node) = document.findnode("ancestor-or-self::ltx:td", Some(&current))
+      // The nearest cell, where Perl L79 takes the outermost (issue 1131).
+      if let Some(mut td_node) = document.findnode(NEAREST_CELL, Some(&current))
         && let Some(Stored::Font(font)) = props.get("font")
           && let Some(bg) = font.get_background() {
             let bg_hex = bg.to_attribute();

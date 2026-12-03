@@ -1,0 +1,31 @@
+% witness: issue 1131 (round 2: the `\multicolumn` cell of its per-cell `\rowcolors` stop)
+% oracle:  pdflatex 0 `!`; first table: the `\multicolumn` cell blue like its row; second: x and y on the outer row's
+%          blue, no cycle of their own; third (a bare `\omit` cell, no preamble): x, y, z red, blue, red
+% engines: rust LTERRAA = 0 errors; the multicolumn cell's text without the row colour, the second table's x red
+%          and y blue (text), the third's rows uncycled with cycled text; rust ISSUESE round 1 = the second
+%          table's inner rows red, blue (the cell start `\lx@alignment@column@before` dropped by `\omit`)
+% expect:  0 errors, 0 warnings; latex.ltx `\multicolumn` runs its own `\@mkpream` cell start (colortbl.sty:35
+%          `\CT@everycr{}`, the row colour): the cycle stops at it and the row colour reaches it; `\omit` runs none
+% status:  RED (ISSUESE round 1) -> GREEN (ISSUESE round 2)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage[table]{xcolor}
+\begin{document}
+\begin{tabular}{cc}
+a & b\\
+\rowcolor{blue}\multicolumn{2}{c}{m}\\
+\end{tabular}
+
+\rowcolors{1}{red}{blue}
+\begin{tabular}{cc}
+a & b\\
+\multicolumn{2}{c}{\begin{tabular}{c} x\\ y\end{tabular}}\\
+c & d\\
+\end{tabular}
+
+\begin{tabular}{cc}
+a & b\\
+\omit\begin{tabular}{c} x\\ y\\ z\end{tabular} & c\\
+d & e\\
+\end{tabular}
+\end{document}
