@@ -1,0 +1,39 @@
+% oracle:  pdflatex 0 errors: an invisible comment prints nothing, its line breaks included (lstmisc.sty:185-190, listings.sty:776-786)
+% status:  RED (base 255e914601c: `begin ‹ hidden › end`, three numbered lines) -> GREEN (LSTFOLLOW); row LSTINVIS
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{listings}
+\begin{document}
+\begin{lstlisting}[morecomment={[is]{/*}{*/}}]
+begin /* hidden */ end
+\end{lstlisting}
+\begin{lstlisting}[morecomment={[is]{/*}{*/}},numbers=left]
+a /* x
+y */ b
+c
+\end{lstlisting}
+\begin{lstlisting}[moredelim={[is][\bfseries]{@}{@}}]
+a @b@ c
+\end{lstlisting}
+\begin{lstlisting}[morecomment={[il]{//}}]
+a // hidden
+b
+c
+\end{lstlisting}
+\begin{lstlisting}[morecomment={[is]{/*}{*/}}]
+a /* b
+c
+\end{lstlisting}
+\begin{lstlisting}
+x // y
+\end{lstlisting}
+\begin{lstlisting}[morecomment={[is]{/*}{*/}},escapeinside={!}{!},tabsize=8,numbers=left]
+a /* !\textbf{Z}! q
+b */ r
+a/*xx*/	b
+\end{lstlisting}
+\begin{lstlisting}[texcl,morecomment={[il]{//}}]
+a // \textbf{X} y
+b
+\end{lstlisting}
+\end{document}
