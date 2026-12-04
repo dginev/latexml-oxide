@@ -392,17 +392,12 @@ Rules that keep this file honest and mergeable:
     an engine box of 0pt on base and head, where `\Gread@eps` scans every line for its `%%BoundingBox`
     (graphics.sty:365-399). Fix both together: accept a leading Ctrl-D in `is_postscript_head` and read the box as
     `\Gread@eps` does; synthetic (no witness); 3
-  - ICMLAPPTITLE — an `\icmltitle{Appendix}` after `\maketitle` (icml2021.sty prints it as a heading) sets a title
-    no one prints: the "Appendix" heading is silently dropped, no Warning (`icml_support_sty.rs` ~:85 maps
-    `\icmltitle` to `\title`; 2102.07870, ar5iv issue 53, held open for it). Fix: after the title is emitted, an
-    unnumbered heading, or at least a Warning for the dropped text; reach to measure; 1
   - MRMAUTHLABEL — MRM `\author[1,2]{…}` drops its labels: all three `\address[n]` and an e-mail land on the last
     author, and `\presentaddress` is absent (2506.14995); 3
   - DOTCUT — int's generic cut bug behind AAAI dotted marks (revPRESBXb P2, "high"; RED rows c1/c7/n1/n2/n4/b1g + P1-P3); 2509.03329 went to base `\thanks` per use as the fail-safe.; 3
   - CJKGB — GB2312 mojibake inside "(…" read as a mark (`lexer.rs:317`), ")" lost; CJK GB decoding is silent where Perl errs.; 3
   - TITLEPAGEMARKS — (post-release; ~9/30k papers) report/book/`[titlepage]` article print the arabic `\thefootnote` in force; we write none (fail-safe, MARKBINDd removed the fix); one line in `declare_fnsymbol_title_block`'s title-page branch, large reach → own A/B; RED rows report titlepage + titling fnsymbol, t1/t17.; 3
   - BMCART — 2112.10068 bmcart (unbound): the corresponding link is lost, five `\author[email=]` keys (rubric "wrong connection"). (verify on the next sandbox run: the bmcart binding landed in 905b2578ae2); Reach (census 2026-11-24): 5/30k ≈ 465 papers; 1
-  - PNOTE2 — (SHARED, ≈300 arXiv) a pubnote under a cover that stands for the title is lost in the HTML: cernphprep `\Collaboration{ALICE Collaboration\thanks{…}}` (1311.0214, 1406.3206, 1609.07104, 2309.03788); `LaTeXML-structure-xhtml.xsl:379` skips the title under an inked non-`_before`/`_continued` cover (Perl :359), so `maketitle`'s pubnotes never render (:530). Fix (EASY): one `f:titlepage-stands` used at :379 and in the `ltx:titlepage` template (:390-407) to call `pubnotes` with `../ltx:pubnote`; RED `scratch_PNOTE2/rep/titlepage_thanks_pubnote_red.tex`; side lead 1006.5322 (H1/ZEUS).; 1
   - CHRONO — AFTER v0.8.0 (DG 2026-11-18: not replaced for the release). `chrono` is unmaintained (RUSTSEC-2026-0543, chronotope/chrono#1768, no CVE, "no safe upgrade"), ignored with its reason in `deny.toml`; a direct dependency of latexml and latexml_engine for the local date/time (`identity.rs`, `source_date.rs`, `tex_job.rs`, `pdftex.rs`) and also reached through `pericortex` 0.2.9 (cortex feature, `logger.rs` `chrono::Local`), so the ignore goes only once both are replaced. Replacement: `jiff` (thread-safe local zone from TZ / /etc/localtime; never `time`'s `current_local_offset`, which refuses in a multi-threaded process → silent UTC); a trial (chore/deps080, not landed) measured, on the distribution recipe, Linux 120 → 120 crates (−chrono −iana-time-zone, +jiff +jiff-core), Windows +3 (bundled tzdb), macOS −1; note jiff hours are `i8` (`60 * hour` must widen) and `\pdffilemoddate` needs its own `±hh'mm'` formatter, and jiff's `Timestamp` holds years −9999..9999 only; with it PDFMODZ — `\pdffilemoddate` at UTC offset 0 gives `D:…+00'00'` where pdfTeX (utils.c `makepdftime`) writes `D:…Z` (`pdftex.rs:351-364`; trigger `TZ=UTC`, `\pdffilemoddate{x.tex}`); 3
   - WINSTORE — (DG 2026-11-18, issue 775) the Windows binary ships unsigned: SignPath Foundation declined our free-signing application (re-apply once in heavy mainstream use) and paid signing is out (DG 2026-11-16). Plan: a Microsoft Store MSIX package (Microsoft signs it at certification; registration is free) with a `windows.appExecutionAlias` so `latexml_oxide` runs from any terminal, built in `release.yml` from the same executable as the Releases zip; the publisher (arXiv or DG) is decided with the Store account; the code signing policy then names the signed channel. Still open on the issue: whether the reporter saw SmartScreen, Smart App Control or a Defender detection — post-v0.8.0 (0.8.x); 3
   - MARPALIC — replace libmarpa's LGPL C in marpa (`marpa_obs.[ch]`, GNU obstack, LGPL-2.1+, incl. PERFJ's modified `c/marpa_obs.c` overlay; `marpa_avl`/`marpa_tavl`, libavl, LGPL-3.0+) with MIT code, release libmarpa-asf-sys, then drop `deny.toml`'s per-crate exception (DG 2026-11-15 "exception now, rewrite later"; license field fixed in 0.3.1); with it the fork's pre-existing `cargo fmt` drift in 6 files (PERFJc) — post-v0.8.0; 5
@@ -816,15 +811,11 @@ Rules that keep this file honest and mergeable:
     `latexml_core`; recommendation, DG to confirm); one open layer shared with `ObjectDB` (with RENDERDBRO); 5
   - AR5IVBUGS — latexml-oxide defects the 2026-11-24 ar5iv issue audits found. Each was seen in ar5iv's cached
     0.7.6 HTML, so re-check it on main before fixing. Every one is silent, against the every-loss-counted rule:
-    (a) nicematrix `\Block[fill=[RGB]{243,240,255}]{3-3}{…}`: an option with nested brackets leaks `]{3-3}` into the math, and
-    the block gets no span or fill (2405.21060 `structure/efficient.tex:83`; ar5iv #497, #516); `\Block` without options spans
-    correctly; (b) fontawesome5 icons are empty `fas fa-*` spans and no FontAwesome CSS is loaded, so they are invisible
+    (a) DONE by NICEBLOCK (#1168: nested `[…]` options read as nicematrix reads them; ar5iv #497, #516); (b) fontawesome5 icons are empty `fas fa-*` spans and no FontAwesome CSS is loaded, so they are invisible
     (2401.00905 Table 1; ar5iv #512); `fontawesome5_sty.rs:34-35` leaves out Perl's CDN `RequireResource`; (c) emulateapj's
     `\tablecomments` inside a plain `table` is dropped (1310.5776 `ms.tex:646`; ar5iv #637); (d) blkarray `block`
     delimiters are lost: `\begin{block}{c (cccccc)}` renders without its parentheses (1811.10792 `A5.Ex17.m1`; ar5iv #638),
-    and the brackets are dropped too (2310.17416; ar5iv #473); (e) framed's `\MakeFramed`/`\endMakeFramed`/`\FrameRestore`
-    are no-ops (`framed_sty.rs:332-334`), so an author's framed or shaded environment loses its box (2003.04755 `formal`;
-    ar5iv #269); (f) titletoc's `\printcontents` prints nothing (2310.11511; ar5iv #429). Leads from Gemini's study,
+    and the brackets are dropped too (2310.17416; ar5iv #473); (e) DONE by MAKEFRAMED (#1171: `\MakeFramed` opens a block; ar5iv #269); (f) titletoc's `\printcontents` prints nothing (2310.11511; ar5iv #429). Leads from Gemini's study,
     unverified: ACL/COLM parenthetical citations rendering bare, 1908.05686 losing 36 % of its words at 0 errors, empty
     `{forest}`/`tcolorbox` figures (`/home/deyan/data/ar5iv_triage/master_open_witnesses.tsv`). Batch 2 (2026-11-26,
     Gemini `GN_AR5IVBUGS2_2026-11-26.md`, anchors checked): (g) #220 PDF/EPS `trim`+`clip` crop scale — FIXED by GFXTRIM;
@@ -844,9 +835,9 @@ Rules that keep this file honest and mergeable:
     counts). Screen `/home/deyan/data/ar5iv_triage/OPEN378_REPORT_2026-11-28.md`, `open378_main081.tsv`. Erring clusters
     (classify vs pdflatex and Perl first): `Error:unexpected:_` subscript in text (8 papers); `Error:malformed:ltx` (4: `g` in a
     figure, `description` in a bibblock, `text` in an svg listing, `XMDual` in a para); TooManyErrors (puclassicthesis/KOMA
-    `\GenericError`; a `\relax`/`\endcsname` storm); `\noalign` in display math → Stomach recursion Fatal; `\medbullet`/`\medcirc`;
+    `\GenericError`; a `\relax`/`\endcsname` storm); `\noalign` in display math → Stomach recursion Fatal;
     threeparttable `\par`; listofitems (365 Errors); quantikz pgf; one undefined macro each (polytable `\@Thm`, changes
-    `\setremarkmarkup`, picins `\parpic`, `\Citet`, `\Cref`, `\printindex`); ctex `fandol`; packaging (2); a ConTeXt source (out of
+    `\setremarkmarkup`, `\Cref`, `\printindex`); ctex `fandol`; packaging (2); a ConTeXt source (out of
     scope). E2 classification (2026-11-28): the 6 `_`-in-text papers — 2201.03916 → THEAPA (theapa `\cite<…>`, in review),
     2311.06609 → TABBINGA (tabbing `\@tabcr`/`\a`, PR #1047; KPE #1355 reserved), 1308.2118 SHARED with Perl (an `\item[\gamma_n(L)]` label
     re-digested in text for `typerefnum`), 2203.10632 SHARED with pdflatex (TL 2025 quantikz 2 sets `\meter{$k_0$}` in math),
@@ -899,13 +890,14 @@ Rules that keep this file honest and mergeable:
     PDF's visible text lacks words our HTML keeps — a RENDERCMP false flag, `PDF_OFFPAGE` in the kit); table notes
     (astro-ph0108146); "an uncited entry printed" REFUTED (1803.09981: arXiv serves v3, `/data` holds the 2018 source with 10 entries — version
     skew); acmart's CCS block and `\Description` text (2009.11100); 3
-  - MPRSTUB — the mathpartir stub's residuals after MPRCONCL: a `[…]` right after a row break `\\` is dropped with no
-    Warning where mathpartir prints it (`\inferrule{a}{c \\[0,1] d}` → pdflatex "c [0, 1]d"; ours drops `[0,1]`;
-    `mathpartir_sty.rs` `dim_close`; RED `package-bindings/mathpartir_row_break_spacing_red`); the starred key-value label printed
-    literally (`\inferrule*[right=R]`, RED `mathpartir_starred_keyval_label_red`; 1712.01800, 2105.01632); an empty premise or
-    conclusion draws a fraction where mathpartir draws no rule (mathpartir.sty:296-301; suspected, 1909.03523); `\\\\` as two
-    `\quad`s (mathpartir: a forced new line, :193-196); `\mpr@inferrule` undefined (2403.15122); the parser cannot read
-    `X \quad \sim Y` (math parked); 2
+  - MPRSTUB — (replaces the row's text; the starred key-value label and `\mpr@inferrule` are fixed here) the
+    mathpartir stub's residuals: a `[…]` right after a row break `\\` is dropped with no Warning where mathpartir
+    prints it (`\inferrule{a}{c \\[0,1] d}` → pdflatex "c [0, 1]d"; `mathpartir_sty.rs` `dim_close`; RED
+    `package-bindings/mathpartir_row_break_spacing_red`); an empty premise or conclusion draws a fraction where
+    mathpartir draws no rule (mathpartir.sty:296-301; suspected, 1909.03523); `\\\\` as two `\quad`s (mathpartir: a
+    forced new line, :193-196); the parser cannot read `X \quad \sim Y` (math parked), nor premises joined by
+    `\quad`: 2011.10618's rules, raw `\mpr@inferrule…` text before this fix, now draw as fractions and leave 28 more
+    formulas unparsed; 2
   - BLKFENCE — blkarray `block` delimiters (`(` `)` `[` `]` `\{` `\}`, `\Left`/`\Right` labels) are dropped silently: the binding sets
     them to empty column types (`blkarray_sty.rs` ~:134, OD #771's simplification); TeX draws a `\left(…\right.` beside the block's
     columns over its rows (blkarray.sty:1556-1566, :1726-1737, :1998-2003). Every `block` user in the 30k sample loses its fences
@@ -914,16 +906,6 @@ Rules that keep this file honest and mergeable:
     then the `\bordermatrix` pass (`plain_constructs.rs:483-600`) adds `ltx_nopad` fence cells with `rowspan`; also greens the
     side-labels RED. Math alignment parked — DG; interim: a per-block Warning naming the dropped fences. RED
     `alignment-bindings/blkarray_block_keeps_its_delimiters_red`; 2
-  - ENDXREDEF — a raw style's redefined `\endtable`/`\endfigure` never runs: the kernel's `{table}` is a DefEnvironment whose
-    built-in end runs directly (`latex_constructs/sect01.rs` `end_environment_tokens`; Perl the same, latex_constructs.pool.ltxml:216-231),
-    so newpasp/asp20xx's `\spewtablenotes\end@float` (newpasp.sty:102-103) never prints the `\tablenotetext` notes — lost with 0 Errors
-    (astro-ph0108146, astro-ph0009357). Census (Gemini `GN_ENDXREDEF_2026-11-27.md`, 15k zips; anchors re-read by Opus): 250/15k
-    redefine the end side only, in 7 families — SAFE (output flushed before `\end@float`): ASP/PASP, AAS v4/emulateapj.sty, svmult
-    `\resetsubfig`, 1992 subfig, trivial; RISKY: AASTeX's `\let\saveendtable\endtable \def\endtable{\vskip6pt\saveendtable}` +
-    `endtable*`=`\endtable` (aastex701.cls:12204-12206; n=171); BREAKS: fixes.sty (`\egroup`, no `\end@float`). Fix plan (beyond Perl,
-    OD like #232): run a raw `\endX` only when `\X` is still built in, `\endX` is a macro, AND its body contains `\end@float`
-    (unstarred) / `\end@dblfloat` (starred) — covers the SAFE families, excludes AASTeX's and fixes'; `\end@float` let to the built-in
-    end. RED `captions-floats/redefined_endtable_runs_at_end_of_table_red`; 1
   - TABLECOM-RESIDUAL — (TABLECOM landed 2026-11-27, KPE #1345) the bare-command form `\table … \tablecomments{X} \endtable`
     loses X (the end hook hangs on `\end{table}` only, Package.pm:1945; the real `.sty` adds the printing to `\endtable` itself,
     deluxetable.sty:105-106) — base the same, no corpus witness; with float.sty's `[H]` pdflatex prints that table's note at the
@@ -1012,14 +994,6 @@ Rules that keep this file honest and mergeable:
     joins "its text as it is". RED; 1
   - FATALSALVAGE-LSPGUARD — the LSP warm fork no longer caches a preamble that ended in a Fatal (`lsp_server/unix.rs`
     `run_warm`); argued from the code, no guard (no LSP test harness); 1
-  - NOTEX-L3BACKEND — (RELWF0 2026-11-27, RED `perfect_kernel_batchrelwf0::notex_dump_backend_load_warns`; DG ruling: fix it
-    and gate the no-TeX hello Warning-free before 0.8.1) with no TeX tree, a conversion on the format dump warns
-    `missing_file:l3backend-pdftex`. The `\begin{document}` handler fires `\lx@sys@load@backend` (`latex_constructs/sect02.rs`,
-    Rust-only), which reads `l3backend-pdftex.def` from a tree that isn't there. The no-dump branch and any tree give 0 Warnings;
-    every 0.8.0-rc1..rc6 binary shipped with it.
-    - Fix (a): skip the backend load when the `.def` cannot be found, the `find_file` check `expl3_sty.rs` makes before its raw
-      load. Or (b): stub the backend functions without a tree.
-    - With the fix, `tools/artifact_check.sh notex`'s hello/expl3 NOTE becomes a FAIL (TODO in the script); 1
   - DUMPTRIM-PLAIN — (RELWF0 review) on a machine WITH a TeX tree, the embedded plain dump still serves a tree whose
     `plain.tex` stamp matches (Debian TL 2025, likely ubuntu-22.04). DG's DUMPTRIM ruling 1: the embedded format serves only a
     machine whose tree cannot supply it. Make PR-1's runtime change cover plain too; `artifact_check.sh tex`'s format-plain NOTE
@@ -1154,7 +1128,7 @@ Rules that keep this file honest and mergeable:
     `unexpected:\endgroup` 9 (2110.03080, 1907.13475, 2502.02871), `expected:<dimen>` 7 (xy `\ar` labels, 1504.04186,
     1809.00682), `Fatal:oom:alloc_failed` 6, `unexpected:}`/`&` 6 each (ANONSTR), `expected:Match` 5, `\end{center}` 5,
     `\lx@personname` 5 (1207.5684, 1906.11649), `toccaption` 5 (solarphysics, svjour3; 1510.03282, 1511.05217),
-    `TooManyErrors` 5, `\ordinal` 5 (1112.4346), `\@metaauthor` 5 (snapshotmfo.cls), `\email` 4 (cccconf.cls), old pgf
+    `TooManyErrors` 5, `\@metaauthor` 5 (snapshotmfo.cls), `\email` 4 (cccconf.cls), old pgf
     1.x trees' `expected:conditional` 4 (0704.2264, cond-mat0610559), pgfmath overflow (2007.09944, 2201.10213),
     `\@end@tabular` 4 (0708.3763, 1107.1010), `\omit`/`\noalign` (2601.10115, 2609.04552, 2408.07095), `\relax` in
     `\csname` (2205.09553, 2208.14960); traced: THEAPABCA, NOLTAAUTHOR, IEEEDVI, CREFCAPS, EXPANDCUT, NEURIPSACK,
@@ -1186,33 +1160,11 @@ Rules that keep this file honest and mergeable:
     `perfect_kernel_batch56::biber_bib_percent_comments_keep_the_entry` fails: its post step (`--whatsin=xml`) warns
     `Binding-load re-entrance for 'LaTeX.pool'`; it passes with TL 2025 and the prebuilt dumps. Decide whether the no-dump path
     really re-enters LaTeX.pool (a defect) or the test needs the dump env (skip it visibly otherwise); 1
-  - RUN423EQSTAR5 — (RUN423WORSE, `agent_reports/RC_RUN423WORSE_2026-12-01.md` §2.1; row R: worse in run 423 than in the
-    2026-11-20 snapshot, base binary = head) the five `\end{equation*}` papers whose errors REG423A's revtex3 `\[`/`\]`
-    pairing fix (#1097) leaves: 1905.10641 and 2106.12904 (author markup `\begin{equation} $$ \[ … \] $$ \end{equation}`;
-    pdflatex not run); 1109.1381 (its raw `pja00.cls`:260-268 redefines `\begin` as the kernel's `\csname #1\endcsname`, so
-    an environment opened by its `\name` form sets no `current_environment` and `\end{name}` errs; Perl never raw-loads
-    the class; HARD, prior art KPE #1148); 2106.02379 (amsart, inside `{appendix}`) and 1901.10094 (`\[ \vu=… \]` with
-    `\lx@math@overrightarrow`'s boxing group), not isolated; 5
-  - STANDALONEPREWRAP — (REV_JOVDOC_r2, pre-existing, base the same; row R: a loop, at any reach) a preamble `\input`
-    of a standalone sub-file together with a preamble `\document` wrapper loops to `Fatal:Timeout:PushbackLimit`:
-    `\documentclass{article}\usepackage{standalone}\input{sadefs}\let\olddocument\document
-    \def\document{\olddocument PRE }\AtBeginDocument{HOOK }\begin{document}Body \foo.\end{document}` with `sadefs.tex`
-    = `\documentclass{standalone}\newcommand\foo{FOO}`; pdflatex gives one Error ("Two \documentclass") and prints
-    "HOOK PRE Body FOO."; without the wrapper it converts; synthetic; 1
-  - AMSTEXWAT — (AMSTEXW batch; row R: Fatal papers stay at any reach, the residual rule) the AmS-TeX `\W@` cluster (34
-    run-423 papers, 33 Fatal): amsppt.sty internals that one author's pasted `label.def` calls (`\eat@`, `\true@`,
-    `\false@`, `\envir@stack`, …) are undefined, then `Fatal:Timeout:PushbackLimit` (math0606311 on main after #1107: 2
-    Errors and the Fatal at its line 363; Perl 0.8.8 errs on `\W@`, `\false@` and `\wrn@option` and then loops there).
-    Minimal: `\input amstex \documentstyle{amsppt} \document \catcode`\@=11 \if\false@ T\else F\fi \enddocument` (amstex
-    0 errors, "F"; ours 1 Error, `\false@` undefined). Gemini AMSTEXW.1: defining those utilities alone cures none of
-    the 33 Fatals; raw-reading amstex.tex and amsppt.sty (3,080 lines) is the remaining option, untested (a partial try
-    still ended Fatal). Witnesses math0606311, 1007.3028, 0902.2281; 5
   - RUN423SINGLES — (RUN423WORSE §2.8, rechecked on main `2a6f4cf022e`
     by `agent_reports/RC_RUN423SINGLES_2026-12-03.md`;
     row R: regressions, one paper each, base MAIN935 0 errors; R423FIX fixed (A) 2101.01603 collcell in `\multicolumn`,
     (B) 2109.07098 hyperref under active `<`/`>`, (D) math0210278 AmS-TeX `\comment`, (F) 1708.02153 theapa's
-    `\citename`) left: (C) astro-ph0207376, `\lx@bibitem`'s `.aux`-time label expansion ignores `\nofiles`/`\if@filesw`
-    (sect11.rs:780-787; Rust-only, MED risk); (E) 2303.14209, a jpp `\abstract{` brace group spanning the document
+    `\citename`) left: (E) 2303.14209, a jpp `\abstract{` brace group spanning the document
     (pre-existing, surfaced by #987; defer); not yet rooted: 1704.06338 (`\lst@XPrintToken`, #989), 2006.09862
     (`\cref@currentprefix` recursion, Perl the same), 2010.06061 (`\T1/cmr/m/n/10` not a font), 2012.13078 (Fatal
     Stomach Recursion, 39 % of words lost), 2205.07691 (`\def` of an active Latin-1 character), 2411.03096 (XMArg with
@@ -1223,9 +1175,6 @@ Rules that keep this file honest and mergeable:
     and `\subheadfont@`, `\endremark` undefined `\revert@envir` and then `Fatal:Stomach:Recursion`, and `\addto` is
     undefined at line 6 (math-ph0206031 lines 374, 1594; reached now that its ` \endcomment` lines end their comments;
     the base gives the same 4 Errors and the Fatal on a dedented copy); 3
-  - LOFCITE — (APAYEAR review r1; row R: a silent loss, Rust-only, Perl right) a caption's citations are lost in the List
-    of Figures entry: "1Cap ( , ) end." where pdflatex and Perl print "Cap (Smith, 2001; Roe, 1999) end."; natbib and
-    theapa alike; probe `scratch_revAPAYEAR/r1/p/lof.tex`; 3
   - NATNOTEBRACKET — (APAYEAR review; row R: a silent loss) a citation note holding a braced `]` is cut:
     `natbib_invocation` (natbib_sty.rs:236) re-wraps the note in `[...]` without braces, for apacite, theapa and every
     other caller; the probe's only message is `Warning:expected:ids Missing Entry` for its absent bibliography entry,
@@ -1238,9 +1187,6 @@ Rules that keep this file honest and mergeable:
     (Final_Arxiv.tex:65) yet errs in `table/tab_eval.tex` (a minimal declaration-then-use form is honoured, not shrunk
     further); 2203.11044 has U+009D in a wlscirep `thebibliography` entry (pdflatex typesets mojibake, 0 errors);
     2105.12131 has U+0081 in `\crefname{section}{^^81§}…`, never printed (no section `\cref`); 3
-  - MIDDLENAMESUBSTR — (REG423A A/B; row R: a silent loss) stringstrings' `\substring{David}{1}{1}` prints "d " where
-    pdflatex prints "D" (body probe `X\substring{David}{1}{1}.Y`: ours "Xd .Y", pdflatex "XD.Y", no message), and
-    in smc2025template's `\middlename{David}` (`\substring{#1}{1}{1}.`) the initial is lost: "." for "D." (2505.05078); 3
   - MINTLGUARDS — (MWESKIP writer and review, portability) many class and package guards load packages a minimal TeX
     Live (scheme-basic) lacks without declaring a requirement, so they fail rather than skip there (DG's portable-tests
     rule). Find them with a one-off run on a scheme-basic container, or a minimal-TeX-Live CI job, and give each a
@@ -1267,28 +1213,128 @@ Rules that keep this file honest and mergeable:
     mwe; psf1 `ROWS` 8 with 1; gemini's animate; paranoidin's multi-part tests); a per-row `needs` skip keeps the other
     rows running on a minimal TeX Live; the `#[ignore]`d RED twin
     (`perfect_kernel_batchfmmarks.rs:1420`) runs the PURE table unguarded (review N4); 1
-  - TRIVLISTITEM — (run-423 mechanism study, Rust-only: Perl and pdflatex clean; moved from LONG_TAIL.md: the sampled
-    paper ends Fatal, TooManyErrors, and the advisor ranks it first) a document's own `\def\item#1,#2{…}` before
-    `\begin{trivlist}` is replaced (0707.3313); about 40 papers [7-218] by the sample; repro
-    `scratch_advRUN423MECH/min/t4.tex`; 1
-  - LSTLANGDELIM — (issue 1133 review; DG 2026-12-03: follow TeX) `language=` clears every delimiter in TeX, `moredelim`
-    included (listings.sty:1178, SetLanguage; manual §3.3): `\lstset{moredelim=[is][\KM]{@}{@}}` then
-    `[language=Matlab]` prints `@b@` raw in pdflatex, where ours hides the delimiters and styles `b`; Perl the same. Fix
-    at `lst_clear_language` (listings_sty.rs ~:1153): delete every entry that carries a `@kind` (escape entries carry
-    none); its own PR with a reach A/B on the `\lstset{moredelim}` + `language=` idiom; 2
-  - LSTINVIS — (issue 1133; DG 2026-12-03: follow TeX) `[is]`/`[il]` invisible comments keep their text:
-    `morecomment=[is]{/*}{*/}` on `begin /* hidden */ end` prints `begin end` in pdflatex, ours keeps ` hidden `; a
-    three-line `[is]` comment with `numbers=left` prints `1 a b`, `2 c` (lines merge and renumber); `[il]{//}` seems to
-    swallow the next line (check). Perl: "NOT DONE" (listings.sty.ltxml:627-628). Gate on `@kind == comment` (a
-    `moredelim=[is]` keeps its text); site `lst_process_internal`'s delimiter branch (listings_sty.rs ~:2156-2285); 2
-  - LSTDELEXACT — (issue 1133 round-2 review; introduced on its branch, synthetic) `deletestring`/`deletecomment` with a
-    delimiter compare only the open string, the kind and the type without its `i`, where TeX's `\lst@Delim@del`
-    (listings.sty:1258-1265) compares the whole entry (invisible variant, close, `[n]` column):
-    `morecomment=[is]{/*}{*/}` + `deletecomment=[s]{/*}{*/}` deletes ours where pdflatex keeps it, and
-    `morecomment=[s]{<}{]}` + `deletecomment=[s]{<}{>}` likewise; `[is]` + `deletecomment=[is]` keeps ours where
-    pdflatex deletes it; no census paper combines these keys; fix with LSTLANGDELIM (`lst_delete_delimiter_of`, ~:1116);
-    1
 
+  - EQDD-EMPTYNUM — (EQDDBRACKET review; witnesses 1905.10641, 2106.12904; Perl the same) an `{equation}` emptied by
+    a `$$ \[ … \] $$` intertext keeps a visible number pdflatex does not print: amsmath's `{equation*}` sets
+    `\global\@eqnswfalse` (amsmath.sty:2941-2943), so mark the reopened equation unnumbered and keep the counter step
+    (`amsmath_sty.rs` ~:466, `sect07.rs:162-183`); also `\[ … \]` in a footnote inside the intertext; 1
+  - SELFGUARDRELOAD — a bound file that guards its own reload still re-runs its binding on a second `\input`, and the
+    re-run replaces the document's later definitions: `\usepackage{verbatim}\renewenvironment{comment}{[}{]}\input
+    verbatim.sty` then `A\begin{comment}x\end{comment}B.` gives "A" (pdflatex and Perl "A[x]B."); wrapfig the same.
+    Also oberdiek (ltxcmds, kvoptions, refcount, pdfcol, epstopdf), pstricks.tex. Fix as INPUTGUARD did for amsppt:
+    each binding mirrors its file's guard, verbatim and wrapfig first (probes `scratch_revINPUTGUARD/p/` c1, c3); a
+    loader-level declared guard only once three or more bindings repeat it; 2
+  - AMSPTHOOK — (AMSTEXWAT) `\tenpoint`/`\eightpoint` leave out amsppt.sty:183/:214 `\the\tenpoint@`/`\the\eightpoint@`
+    and amsppt.sty:87-88 `\addto` is unbound (amsppt.txt documents `\addto\tenpoint{…}`); witnesses math0210423 (E2),
+    math0206177, math0512251, math9802092, math0006176, math-ph0206031, math0004134; fix: the two toks, `\the` at each
+    macro's end, amsppt's `\addto`; 1
+  - AMSFOOTMARK — (AMSTEXWAT) amsppt.sty:786-787 `\footmarkcount@` is undefined, read by label.def's footnote marks;
+    witnesses 1007.3028, 0902.2281, 0907.1809, 0712.2290; minimal `\input amstex \documentstyle{amsppt} \document
+    \the\footmarkcount@\enddocument`; 1
+  - DTORDINALFC — `\usepackage{datetime}\usepackage{fmtcount}` prints one fmtcount Warning ("\ordinal already defined
+    use \FCordinal instead") pdflatex does not, since datetime.sty:44 has already loaded fmtcount; datetime's fallback
+    `\ordinalnum` also hides fmtcount's, so `\ordinal{section}[f]` prints "3rd[f]" (base the same). Fix: define the
+    fallbacks only when fmtcount is not loaded, and undo them in a `package/fmtcount/before` hook (TL 2020+, test
+    `\AddToHook`). Probe `scratch_revBINDS3r2/r08_hook.tex`; 1 of 221 census datetime papers; 1
+  - BLXOWNCITET — under biblatex without natbib, a document's own `\newcommand{\citet}` prints "( )" with no message
+    where pdflatex prints the document's text; the binding's `\citet` is locked. No witness; 1
+  - BLXCITEALIAS — `\defcitealias`, `\citetalias`, `\citepalias` (blx-natbib.def:57-80) are undefined under
+    `natbib=true`. Not probed on the corpus; 1
+  - ISSUE1134-DECLFLUSH — (issue 1134; DG 2026-12-04 "narrow + row") group the lines of a `\raggedright`/`\raggedleft`
+    declaration in the XML as the environments' lines are, so several boxes on one declared line in a minipage,
+    `\parbox` or `p{}` cell stay one line (LaTeXML.css stacks them; TeX one line); RED probes in
+    `scratch_revISSUE1134css/`; 2
+  - ISSUE1134-AR5IVCSS — (issue 1134; witness 1212.2548, ar5iv-css#80) in ar5iv.css's layers: an aligned line of SVG
+    `<object>` images stays one centred line (`.ltx_p:is(.ltx_align_center,.ltx_align_left,.ltx_align_right)>.ltx_graphics
+    {display:inline-block}`), a lone flush box sits at its margin; ships with the next ar5iv-css release and pin; 1
+  - ISSUE1134-PICBODY — a `{picture}` directly in a picture's body runs `\everypar` twice (pdflatex once); decide the
+    enclosing mode before `begin_mode` (dialect.rs:1719-1735); 1
+  - ISSUE1134-VSPACE — `\end{picture}` then `\vspace` with no blank line loses the next paragraph's skip; images split by
+    `\vspace` inside a `{center}` stay two stacked boxes where TeX keeps one line; 1
+  - ISSUE1134-VBOX — `\includegraphics{a}\par\hbox{code}\includegraphics{b}` gives one `<p>` holding `code` and B; TeX
+    sets two lines (needs a paragraph-start mark, tex.web `new_graf`); 1
+  - THMPREWRAP — a `\newtheorem` environment captured by one expansion and wrapped again loops to a Fatal (the
+    `\begin{document}` shape before STANDALONEPREWRAP); the fix is the same macro form for the theorem's start command,
+    with its own A/B. RED repro `class-bindings/newtheorem_wrapped_over_a_captured_start_red.tex`; no corpus witness; 1
+  - ICMLTITLEAFTERMAKE — an `\icmltitle` that runs after `\maketitle` (whose cleanup lets `\title` to `\relax`,
+    sect05.rs:1714) lands as a plain paragraph, not a heading; pdflatex prints both title blocks with 0 errors. The
+    binding should also emit the heading once `\title` is no longer the kernel's. No witness (none of the 138 A/B
+    papers has this order); probe `scratch_revICMLAPPTITLE/e/`; 1
+  - SECTMINIPAGE — a `\section*` in a `minipage` begun in vertical mode becomes `<section class="ltx_minipage">` and
+    swallows the text after it (no ICML needed; base the same). Probe `scratch_ICMLAPPTITLE/` k02; 1
+  - IJCAICITEFORM — ijcai's `\cite`/`\shortcite` come from the borrowed natbib, so they print natbib's textual forms
+    where IJCAI's styles print `[Author, Year]`/`[Year]`; and `\citet`/`\citep` stay locked during the borrow, so a
+    document's own definitions are refused (pdflatex accepts them). Fix: IJCAI's forms (`\bibpunct{[}{]}…`,
+    `\cite`→`\citep`, `\shortcite`→`\citeyearpar`), then unlock; an OD entry and an A/B over the ijcai population.
+    Witnesses 2107.13646, 2505.14566, 2002.10610; 1
+  - IJCAINATBIBRESET (RED) — natbib's `\reset@natbib@cites` re-installs its `\citename` at every `\bibitem` while ijcai
+    borrows natbib, so a document's own `\citename` inside a bibliography entry errs (2 errors; pdflatex 0). Repro
+    `package-bindings/ijcai_document_citename_inside_a_bibitem.tex`; theapa_sty.rs:100-104 has the same family
+    (1708.02153); 1
+  - CITEEMPTYKEY — a natbib citation with an empty key drops whole, notes included, with no message:
+    `\citep[see][p.~2]{}` gives "Text ." where pdflatex prints "(see , p. 2)" (Perl the same). Witness 2405.17989
+    `chap1.tex:178` (`\citep[Courtesy:][NASA, public domain]{}`, in its captions and their list entries); 1
+  - LOFANCHORNEST — a `\hypertarget` in a caption (or a section title) puts an `<a name>` inside the list-of-figures
+    (or TOC) entry's link, and a browser ends the outer link there; no text is lost. Perl the same by construction
+    (LaTeXML-inline-xhtml.xsl:286; ref-in-ref is already a span at :267). Fix: an `ltx:ref//ltx:anchor` template
+    that emits a span, with an OD entry. Probe `scratch_revLOFCITE/a_inner.tex` figure 2; 1
+  - NOSKIPRESET — (LTCHECKFREE; DG 2026-12-04 interim, normal ranking) clear `\if@noskipsec` at `\begin{document}`
+    (latex.ltx:9509), add fancyvrb's vertical-mode `\par` (fancyvrb.sty:646), restore longtable.sty:93 in the binding's
+    `\longtable` and remove OD #1202's stock keep; witnesses `paragraph-mode/noskipsec_reset_by_document_red.tex`, a
+    changed copy keeping the :93 line (empty paragraph before each table); 3
+  - LT-ENDCONTENT — (LTCHECKFREE) a longtable.sty copy whose `\endlongtable` adds visible material is set with the
+    binding's `\endlongtable`, dropping it (pdflatex prints it); 1
+  - LT-SHIPPED-OWNS — (LTCHECKFREE) with the paper's own longtable.sty, a stand-in copy read later that redefines a
+    longtable name (`\setlongtables`) keeps LaTeXML's definition (pdflatex: the copy's text); 1
+  - NOFILESCITEAFTER — under `\nofiles`, a label cited after its `\bibitem` is expanded at the `\cite` (OD #1212), so a
+    macro that died with the `.bbl`'s group errs there (`\etalchar` defined in a `{\small …}` group; `\def\etal` inside
+    `thebibliography`, cited again in an appendix) and a macro redefined in between prints the new text with no message
+    (`\yr` changed after the `\bibitem`: "Ding(1999)" where the entry says "Ding(2002)"); pdflatex prints "?" and 0
+    errors. Fix: still expand at the `\bibitem`, leaving unexpanded any command undefined there. No corpus reach (6 of
+    the 8 census `\nofiles` papers with macro labels byte-identical). Probes `scratch_revRUN423C/p/` r08, q02, q04; 1
+  - NOTEX-L3BACKEND-ERA — the backend-load gate (`latex_constructs/sect02.rs`) knows only the file names expl3 has used
+    since 2020-09 (`l3backend-pdftex.def`, `l3backend-dvips.def`); on an older tree (TL 2019, Ubuntu 20.04's) PDF mode
+    loaded `l3backend-pdfmode.def`, so the gate would skip a load the tree can serve and expl3 colour/PDF code would
+    err. Fix: gate on a tree being present at all (`find_file("expl3-code.tex")`, as `expl3_layer()` checks), or also
+    accept `l3backend-pdfmode.def`. Suspected, no pre-2020-09 tree on this host; CI's oldest (TL 2021) and the
+    embedded dump window postdate it; 1
+  - NOTEX-L3COLORLEAK — with no TeX tree, raw expl3 colour reaches the missing backend through `\use:c`, which is
+    silent, so its argument is typeset: `Before \ExplSyntaxOn \color_select:n {red} \ExplSyntaxOff after.` gives
+    "Before 1.0 0.0 0.0after." (pdflatex "Before after."), now with 0 Warnings (NOTEX-L3BACKEND removed the only one).
+    Fix: a counted Warning the first time a backend command is used without a backend; 1
+  - FLOATINNOTE — a figure-like float inside a `\footnote`, `{abstract}`, `{quote}` or `{quotation}` errors
+    ("`<ltx:figure>` isn't allowed in `<ltx:note>`"), for picins' `\parpic` and wrapfig's `{wrapfigure}` alike;
+    pdflatex gives 0 errors; content is kept. A paper shipping picins.sty was at 0 errors when its copy loaded raw.
+    Minimal: `Body\footnote{\parpic{\fbox{X}} Note.}`; 1
+  - ENDXREDEF-COPY — a raw `\endX` that reaches its float closer through a copy (`\let\my@endfloat\end@float`,
+    `\def\endtable{\par Note words.\my@endfloat}`) keeps the built-in end, so "Note words." is lost with 0 messages
+    (pdflatex prints it): the closers are matched by name (sect01.rs `raw_float_end`, `FLOAT_CLOSERS`), which also
+    raised the token-spelling pin 8 → 9. Fix: match the body's tokens by meaning (`x_equals` against the kernel
+    closers), `\let` each match to the built-in end, drop the pin raise and the `state.rs` `pub`. No witness; probe
+    `scratch_revENDXREDEF/q9_copy.tex`; 1
+  - ENDXREDEF-ENDSTEPS — the built-in end the closer is let to bundles TeX's three end steps (close the float box, run
+    the end hook, `\endgroup`): code after the closer runs outside the environment's group
+    (`\def\endtable{\end@float\def\foo{LEAK}}` gives "LEAK", pdflatex "ORIG"), and an `env/table/end` hook prints after
+    the notes where pdflatex prints it before. No census family does either. Probes `scratch_revENDXREDEF/q1_leak.tex`,
+    `q8_hook.tex`; 1
+  - TEXTSYMSHAPE-DUPWARN — a text symbol in math inside a section title or a caption (`\section{A $\o$}`) now warns
+    "invalid in math mode" twice: `\@inmathwarn` fires on both digestions (the title and its TOC copy), where pdflatex
+    warns once unless it typesets a `\tableofcontents`/`\listoffigures`; in `align*` pdflatex warns twice and we warn
+    once. The XML is unchanged. Probes `scratch_revTEXTSYMSHAPE/`; 1
+  - COVERCREATOR — a creator (and a date or subtitle) beside a title page that stands for the title is lost from the
+    HTML: the stylesheet's skip of `ltx:title` (LaTeXML-structure-xhtml.xsl:359) drops `maketitle`'s authors and
+    dates too. Witness 1006.5322 (glas.sty's `\author` in a `{titlepage}`): "D.H. Saxon", his affiliation and "On
+    Behalf of the H1 and ZEUS collaborations" are in the XML and the PDF's page 1, not in the HTML. Perl the same.
+    Printing creators needs a duplicate check (many classes print `\author` on the cover and also store it); 2
+  - COVERAFTERTITLE — a `\maketitle` and a separate inked `{titlepage}`, in either order, hide the title, author and
+    date in the HTML; pdflatex prints both. `\title{T}\author{A}\maketitle` then
+    `\begin{titlepage}\begin{center}A separate cover page.\end{center}\end{titlepage}` (or the cover first). Perl the
+    same. The test is whether a `\maketitle` ran, which only the engine knows; up to 668 of the 1,202 census papers
+    with a title page (an upper bound). Needs its own A/B; 2
+  - COVERNOTEHELD — a title note printed by the cover now prints twice: the cover's own text already holds it (a
+    hand-typed copy, or `\thanks{…}\par\@thanks` in one group, where our `\thanks` keeps the note in a local `\def`),
+    or the note belongs to a preamble `\title` that no `\maketitle` ever printed (the PDF shows none). The engine has
+    to say which notes the cover printed. Probes `scratch_revPNOTE2/q07.tex`, `q02.tex`, `q05.tex`; 1
 ---
 
 ## v0.8.2 worklist — ranked, untouched until v0.8.1 ships (DG 2026-11-28)
@@ -2300,6 +2346,53 @@ v0.8.1 ships. A new finding of those classes, or an approach-breaker, joins v0.8
     `max width=`, `scale=` and `\resizebox` scale right. `{adjustbox}{width=\textwidth}` around a wide table is a common
     idiom: measure its reach with a census, then fix the adjustbox binding or collectbox; 3
 
+  - AMSTOCINTERNALS — (AMSTEXWAT) amsppt.sty:477 `\toc@`, :554 `\penaltyandskip@` and `\eightrm` are undefined
+    (1306.2002); bind them as the other utilities were; 1
+  - AMSVERTCLOSE — (AMSTEXWAT) label.def's figure/caption code closes a group our `\midinsert`/caption opened in another
+    mode ("Attempt to close a group that switched to mode vertical", `\@tempa` undefined; 0902.2281, 0907.1809
+    tripods.tex:1169-1172); not root-caused; 2
+  - LABELDEF-XY — (AMSTEXWAT) a raw `\input xypic` under AMS-TeX ends `Fatal:TooManyErrors` (`\xylet`, `\xydef`,
+    `\stripRCS` undefined at xyidioms.tex:58 / xy.tex:118; 1803.00535); 1
+  - AMSPPTCOPIES — (AMSTEXWAT census) papers copying amsppt's `\tenpoint` body hit amsppt.sty:157-183 internals
+    (`\ifsyntax@`, `\bigsize@`, `\dotsspace@`; 1403.3323, math0011129 Fatal, q-alg9709001); 1
+  - EMOJICP — sweep the symbol tables for other default-emoji code points (emoji-data.txt) that need U+FE0E, as
+    `\medcirc`/`\medbullet` now carry; 1
+  - PJABEGIN — (RUN423EQSTAR5 residual, `agent_reports/RC_RUN423EQSTAR5_2026-12-04.md`) 1109.1381's raw `pja00.cls`:260-268
+    redefines `\begin` as the kernel's `\csname #1\endcsname`, so an environment opened by its `\name` form sets no
+    `current_environment` and `\end{name}` errs (5 Errors; Perl the same on an inline copy; prior art KPE #1148); HARD; 2
+  - WRAPNAMEDOC — a bare capture of `\document` (a body naming the constructor, e.g. standalone.cls's own wrapper,
+    `\appto\document`, xcomment's) is not run as the document's wrapper, so its text is lost ("Body." where pdflatex
+    prints "XBody."); Perl the same. Option C+ makes it a one-line change, but it changes every standalone-class
+    document (72 census papers) and achemso's appended `\maketitle` (74): its own A/B first; 2
+  - STANDALONEENDWRAP — under the standalone class an `\enddocument` wrapper's text is lost (pdflatex "Body.POST"); 1
+  - SUBFILEENDWRAP — a sub-file's `\end{document}` runs the main document's own `\enddocument` even with no `\document`
+    wrapper, losing the text after it; base the same; 1
+  - SUBFILESPACE — `\subfile` splits the paragraph and drops the space after the sub-file's text ("SUBMain"); base the
+    same; 1
+  - LETTITLEPRUNED — calling `\title` through a `\let` copy stamps `ltx_pruned_first` on the empty paragraph that
+    `\twocolumn[…]` opens (`prune_empty_para`, helpers.rs:38; Perl TeX_Paragraph.pool.ltxml:170), where Perl and a
+    by-name `\title` do not; inside a section it would mark the first paragraph. Probe `scratch_revICMLAPPTITLE/m/`; 1
+  - MAKEFRAMEDSTYLE — an author's `\MakeFramed` environment is a block with no frame (DG 2026-12-04): read the shape of
+    the author's `\FrameCommand` without typesetting it (`\colorbox` → background colour, a leading `\vrule` → left bar,
+    `\fbox`/`\fcolorbox` → rectangle). Witnesses 2107.08761 (knitr chunks, background), 2309.06771 (`\fbox`), 2003.04755
+    (bar), 2510.25953 (iau abstract); the same reader could serve a renewed `{leftbar}` (2407.16522); 2
+  - NICEBLOCK-SUBGRID — `\Block{3-3}{\begin{bmatrix}…\\…\end{bmatrix}…}` (2405.21060): the sub-grid test counts the
+    `\\` inside the body's own `bmatrix` as block lines and wraps the body in a 1×1 `array`; content is right, with
+    one extra Array level in `text=`. Fix: count only `\\` outside `\begin…\end`; 1
+  - HDOTSFOR-OPTS — `\Hdotsfor[color=red]{2}` and `\Hdotsfor{2}[color=red]` put the option text into the matrix
+    (pdflatex prints none): `\Hdotsfor`/`\Vdotsfor` read no option slot (nicematrix.sty:5148, :5233, argspec
+    `m m O{} E{_^:}`). Fix: the same `OptionalBalanced` reader as `\Cdots`; 1
+  - ENDXREDEF-BOTHSIDES — a style that redefines both `\X` (`\def\table{\@float{table}}`, `\renewenvironment`) and
+    `\endX` still loses its `\endX` work, as in Perl; the census finds 2,947 of 15k papers redefining both sides, mostly
+    in bound classes, so a fix needs its own A/B; 2
+  - ATITEMLOOP — `\@item` loops into a document or class `\item` that calls it, a Fatal on base too: a `\list{}{}`
+    whose body does `\def\item{\@noitemargtrue\@item[]}` (cupbook.cls:1719's shape), a trivlist that defines `\item`
+    after it opens, and a top-level `\@item` call. Perl's pool:1297 `DefMacro('\@item','\item')` ("Hopefully no
+    circles") is the cause. Fix: `\@item` is the innermost list's item command, recorded at `begin_itemize`
+    (latex.ltx:15964-15979); a no-bracket item keeps its default label and number (`\@noitemargtrue`,
+    :16021-16025); outside every list, `\par` plus an Error where TeX says "Lonely \item" (:9016). Same root: a
+    document `\item` defined inside a list, with a trivlist nested in it, prints "X, x" where pdflatex prints
+    "X (x)". No arXiv witness. Probes `scratch_TRIVLISTITEM/r2/` c08, c09, c12, p07; 2
 ---
 
 ## Silent-loss inventory — blocks the 98 % claim (user 2026-10-18)

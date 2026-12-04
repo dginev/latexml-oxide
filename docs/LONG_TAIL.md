@@ -1055,11 +1055,6 @@ Rules:
     the same; 1
   - LSTMF — (issue 1133) `[mf]` (MetaPost's `morestring=[mf]{input\ }`, lstlang3.sty:715) is unbound: on `input foo;`
     pdflatex styles `foo` as a string, ours prints `input` as a keyword and no string; 1
-  - LSTDELDELIM — (issue 1133) `deletedelim` is an unknown key (Warning) and its delimiter stays: after
-    `moredelim=[s][\KM]{<}{>},deletedelim={[s]{<}{>}}` pdflatex prints a plain `<b>`, ours still styles it;
-    `\lst@@delim` does not first delete the existing delimiters as TeX's `delim=` does (`\lst@Delim@delall{Delim}`), and
-    `\lst@@tag` records kind `delimiter` where TeX's handler is `\lst@TagDM@…` (lstmisc.sty:247-252): give tags kind
-    `tag` when `delim=` is bound; 1
   - LSTKWCLASS — (issue 1133, pre-existing) keyword classes 2 and up get no class and no style, where pdflatex applies
     `keywordstyle` to them: `morekeywords={[3]foo}`; the same gap leaves `[Visual]Basic`'s `Dim`/`REM`, F95's `NOT` and
     MetaPost's `draw` plain; 1
@@ -1120,3 +1115,118 @@ Rules:
     where real natbib defines them (no witness; content kept); 1
   - AMSCOMMENTEOF — (R423FIX residual; Perl the same) an AmS-TeX `\comment` with no `\endcomment` reads to the end of the
     file silently, where TeX reports "File ended while scanning use of `\comment@`"; 1
+
+## Notes (no weight; SYNC_STATUS rule 8)
+
+Findings under the admission bar, one line each, folded from the pull requests' row fragments.
+
+- EQDD-NESTED: a nested intertext (`\[ b $$ more $$ c \]` inside the outer one) overwrites the saved state: 1 Error and the next equation numbered (1) (pdflatex 0, (2)).
+- EQDD-DISPLAYMATH: `{displaymath}` holding `$$ \[ a=b \]$$` under amsmath gives 1 Error (pdflatex 0), base the same.
+- AMSPPTFORGEDMARK: a document that writes amsppt's version mark itself gets 1 Error where TeX gives 2 (TeX's second comes from amsppt.sty:63-66 expanding the forged string).
+- AMSPPTVERSION: the binding's mark carries Perl's version 2.1h, TeX Live's file says 2.2; visible only in the mark's `\meaning`.
+- AMSPPTMISMATCHMSG: the version-mismatch message keeps the source line break ("versions:⏎version 1.0") where TeX prints a space.
+- RENAMEDCOPYWARN: a renamed copy of amsppt.sty first raises a `missing_file` Warning for its own name, then falls back to the amsppt binding (base the same).
+- AMSTENRMFONT: `\font\tenrm=cmbx10` then `\tenpoint` is bold in TeX, roman here (the switches carry plain's specs).
+- AMSSMCSERIES: `\tenpoint {\bf X {\smc caps}}` gives bold small caps; pdftex the medium CMCSC10.
+- AMSDOCTENPOINT: amsppt.sty:549's `\document` runs `\tenpoint`, the binding's does not.
+- AMSITEMMARK: label.def's `\itembox@` mark per roster item is never called by the binding's items (math0606311).
+- AMSSTACKSTALE: the binding's `\demo`/`\remark`/`\proclaim`/`\roster` neither push nor pop `\envir@stack`.
+- AMS67J-RECHECK: `\textonlyfont@` is now defined; recheck funct-an9706006 and math0002200 (67j residuals).
+- BINDS3-NEWCMD: `\newcommand` over a binding's math symbol (or `\ordinal` after datetime) is ignored with an Info
+  where LaTeX errs "already defined"; Perl the same (latex_constructs.pool.ltxml:2525-2531).
+- BINDS3-PREFIXOP: `x_0 : \medcirc X` leaves one formula unparsed (2307.09497): TeX's rule that turns a binary operator
+  into an ordinary symbol after a relation is missing for every operator (math parked).
+- BINDS3-NATBIBTRUE: under `natbib=true`, a preamble `\providecommand{\Citep}` or `\newcommand{\Citet}` wins in ours
+  where blx-natbib.def defines it at load time; base the same.
+- ISSUE1134-STRIP: a cuted `{strip}` stacks its elements and takes the outer alignment (cuted: flush left), as on base.
+- ISSUE1134-ANIMATE: `{animateinline}` is an `ltx:block` on its own line; TeX sets it in the line, as on base.
+- ISSUE1134-HFILL: `\hfill` between two boxes of a line is a space; TeX pushes them to the margins.
+- ISSUE1134-NEWLINE: `\newline` in a `{center}` stays in the line's `ltx:p` (cosmetic).
+- ISSUE1134-FLOATMP: a `{center}` in a minipage in a float stays the float's.
+- ISSUE1134-PICFLUSH: a lone `{picture}` set flush right stays at the left (its class is on an inner `svg`).
+- ISSUE1134-DECLINDENT: `{\centering text\par}` puts the class on the paragraph container, so the line keeps its indent.
+- ENVENDPAR: an environment's end (`\endtrivlist`: `{quote}`, `{verse}`, `{center}`, lists, minipage, footnote) does not run the document's own `\par`; a group-closing or counting `\par` is skipped (pdflatex runs it; base the same).
+- ALGO2EPARBOX: inside algorithm2e's `\parbox`, a display no longer runs its `\par`, so the `<break/>` before it is gone, as in TeX.
+- RUN423-VV: 1901.10094's `\[`/`\]` errors follow a refused `\newcommand{\vv}` (newtxmath defines it); pdflatex fails harder (67 errors); only RENEWUNDEF differs.
+- TWOCLASSES: a second `\documentclass` in the preamble loads the class with 0 errors; pdflatex errs and loads
+  nothing (latex.ltx:18615-18619); Perl the same.
+- ETBDOCORDER / ETBPATCHDOC / ETBDOCCOPY: etoolbox on `\document` — `\apptocmd` code runs before the `\AtBeginDocument`
+  hooks (TeX after), `\patchcmd{\document}` fails, `\apptocmd` on a `\let` copy fails; base the same.
+- MEANINGDOC: `\meaning\document` prints `\protected macro:->\lx@begin@document` and `\ifdefprotected{\document}` is
+  true (LaTeX false); `protected` keeps `\edef`/`\write` as base. No binding or TL 2025 file compares it.
+- CMDDOCHOOK: `\AddToHook{cmd/document/...}` no longer warns "takes no generic hook"; the output was and is the same,
+  and pdflatex is silent and runs no hook code either.
+- ICMLSUPPAUTH: a supplement's repeated `{icmlauthorlist}` (1805.04591 l.541) is not printed under its heading, where pdflatex prints it; the names repeat the paper's authors.
+- ICMLEMPTYLATER: an empty later `\icmltitle{}` gives `<section><title/>`; nothing is lost.
+- NATBIBBORROWFAMILY: 36 bindings load natbib with `RequirePackage!` where the real file may not (cvpr, sv_support,
+  aa, aipproc, …); each could borrow and claim as ijcai now does, after a census ranks them.
+- IJCAIBIBNAME: `\newcommand{\bibname}` is refused on base and head alike, where pdflatex accepts it under article;
+  pre-existing, not natbib's.
+- IJCAINATBIBFLAG: `\@ifpackageloaded{natbib}` is now false for every ijcai paper, as with the real styles; raw
+  multibib is byte-identical, apacite/theapa take their no-natbib branch.
+- HYPERLINKDANGLE: a `\hyperlink` to a `\hypertarget` in a caption dangles: the core gives the id `tg` to the hidden list-entry copy and `tga` to the visible caption (base the same).
+- LOFSIBLINGS: `anchor_handler` (scan.rs, Perl Scan.pm:353), `note_handler` and the declaration description still store flattened text where Perl stores the cleaned copy; not probed.
+- LOFFOOTNOTE: a `\protect\footnote` in a caption is dropped from its list entry (Perl carries it); the core's list copy has no note.
+- LOFSUBNUM: a subcaption list entry is numbered "a " where Perl prints "(a) " (core side).
+- LOFFLOATLISTOF: float.sty's `\listof{algo}{…}` makes no list, in Perl either.
+- NAMEREFDOT: a `\nameref` keeps the title's final period, which nameref.sty:69-76 strips; Perl the same.
+- LSTLANGUNDEF: an undefined `language=` raises no Error (pdflatex errs); an unknown dialect falls back to the dialect-free language.
+- LSTFIRSTLAST: `firstnumber=last` after a 3-line listing numbers from 3; pdflatex from 4.
+- LSTILLEGALTYPE: an illegal delimiter type (`[ib]`, `[si]`) is read silently; `[im]`/`[idb]` are not invisible.
+- LSTHTMLKW: an HTML keyword is styled outside a tag; pdflatex styles it only inside one.
+- LSTALIAS: `\lstalias` does nothing, so an aliased language prints unstyled.
+- VERBENDPAR: text, a fancyvrb `Verbatim`, text with no blank line runs on as one paragraph (pdflatex and Perl split it).
+- VBOXPARA: a `<p>` opened by vertical-mode `\hbox`es outlives vertical mode (Perl the same).
+- LTCHECKFREE-R13: a copy declared longtable under another name, then `\usepackage{longtable}`: pdflatex reloads it (3 errors), ours 0.
+- LT-ENDORDER: a copy defining `\endlongtable` before `\longtable` pairs its `\longtable` with the binding's end.
+- LT-MISSED-COLFLAG: mnras, elsarticle `[5p]`, ltablex and xltabular in two columns miss longtable's column Error.
+- LT-PATCHCMD: a `\patchcmd` keyed on the tagging line of a stock `\longtable` fails, as on base.
+- LT-GUARDSKIP: the stock-copy guard fails rather than skips on a TeX Live whose `\longtable` matches neither stock shape.
+- FRAMEDSECTION: a `\paragraph` inside `{framed}` or a `\MakeFramed` environment puts the block's attributes on
+  the sectional unit, and the text after the environment joins it (pdflatex: outside the frame); base the same for
+  `{framed}`; no corpus witness.
+- MAKEFRAMEDRENEW: a document's renewed `{framed}`/`{leftbar}` is ignored, the binding's wins; Perl the same
+  (latex_constructs.pool.ltxml:2803-2810).
+- MAKEFRAMEDTITLE: text `\FrameCommand` typesets (framed.sty's `\TitleBarFrame` title) is dropped; 0 users in 30k
+  papers.
+- MAKEFRAMEDNEST: a `\MakeFramed` holding only another becomes one classed paragraph where pdflatex draws two boxes;
+  nothing is drawn, so nothing visible is lost.
+- framed.sty:327 (`\textwidth\hsize \columnwidth\hsize` inside the box) is not mirrored; no visible effect.
+- MPRUSERKEY: a document's own `\define@key{mpr}{k}` key is dropped silently under `\inferrule*` (pdflatex runs it); none outside mathpartir.sty copies in the A/B population.
+- MPRNOVAL: `\inferrule*[right]` raises no Error (keyval errs: no value).
+- MPRKVSPLIT: `right=a=b` prints `a=b` (keyval keeps `a`).
+- MPRSTYLEDEF: `style=` prints a stray "def" in pdflatex (mathpartir.sty:348); we print nothing.
+- MPRTIRSTYLE: the stub's `\RightTirName`/`\LeftTirName` hard-code `\textsc` and ignore a redefined `\TirNameStyle` (seen in 2411.02716).
+- KVLONESPACE: a one-space keyval value is not trimmed (`tokens.rs:851`, Perl Tokens.pm:151), where keyval.sty trims it; a KNOWN_PERL_ERRORS candidate.
+- MPRMISC: `\inferrule*` in text mode raises no PackageError; `vdots=` is dropped; `before=` is not run.
+- NICEBLOCK-CTRL: `\Block[draw][fill=[RGB]{1,2,3}]{2-2}{A}` — pdflatex 3 errors (its second group stops at the first
+  `]`); we mirror the cut and print "]2-2" with 0 errors.
+- NICEARRAYOPTS: `\NiceArray[]{}`/`\NiceArrayWithDelims{}{}[]{}` still read `[]`; same fix if a paper shows it.
+- NICECDOTSLABELS: `\Cdots_{a}^{b}`/`\Cdots:{c}` labels are left to `\cdots`'s sub/superscripts, not read as the
+  line's labels.
+- NOFILESK2PIN: the guard does not pin the uncited entry's own `<bibblock>`; a `has` row for it would catch an emptied entry.
+- NOFILESAUXINPUT: `\input\jobname.aux` under `\nofiles` gives 0 errors in ours and Perl, 3 in pdflatex (unchanged).
+- NOTEX-EXPL3STY: with no tree, `--preload=expl3.sty` still warns `missing_file:expl3` (on purpose, `expl3_sty.rs`; real LaTeX inputs the file too); belongs with SYNC_STATUS's existing `missing_file:expl3` note.
+- NOTEX-CHANGESFOLD: `CHANGES_v0.8.1.md`'s sentence naming the old RED guard and the ungated no-TeX Warning is stale; the next changelog fold drops it.
+- PICINSWIDTH0: a `\parpic` with no `(w,h)` (every corpus call) gets no figure `width`; picins.sty:136-137 makes it
+  the object's natural width, so a long `\piccaption` wraps to the picture in pdflatex but spans the line here.
+- PICINSSIDECAP: `\piccaptionside`/`\piccaptiontopside` (picins.sty:84-86) set the caption beside the picture; ours
+  sets it below, and a nonzero `(w,h)` narrows it to the picture's width. No corpus user.
+- PICINSINFIG: in `\begin{figure}\parpic{…}…\caption{…}\end{figure}` the outer figure takes `float="left"`; a nonzero
+  width around a `minipage` holding a `{figure}[H]` comes out at the minipage's width; content kept.
+- PICINSCOPYREFUSE: the loader refuses a shipped picins.sty that defines few of the binding's names; real v3.0 copies
+  define all 23.
+- PICINSMANUAL: the floatrow-rus manual loads picins; its manual-sweep result may move.
+- ENDXREDEF-SVMONO: on a probe, raw svmono `\subfigures` numbering now matches pdflatex ("Figure 0c"; base "2c");
+  none of the 8 svmono papers in the A/B changed.
+- ENDXREDEF-RED: the RED repro keeps its `_red` name at status GREEN, as the old row cited it.
+- TEXTSYMSHAPE-AA: `\AA`/`\aa` stay robust primitives where latex.ltx:564-565 defines macros (`\r A`): `\if\AA D` and `\protected@edef` differ from pdflatex; no witness.
+- TEXTSYMSHAPE-IJ: on the no-dump branch only, `\i`/`\j` keep `\protect \i␣` (plain_base.rs), so `\if\i D` is true (pdflatex false).
+- TEXTSYMSHAPE-OT1L: under OT1, `\L`/`\l` are `\DeclareTextCommand` composites (ot1enc.def:90-93); `\if\L D` differs from pdflatex.
+- TEXTSYMSHAPE-STR: `\expandafter\string\o` prints `\@current@cmd` where pdflatex prints `\T1-cmd`; cosmetic.
+- TEXTSYMSHAPE-OT1GLYPHS: under OT1, `\th`, `\TH`, `\dh`, `\ng`, `\dj` print where pdflatex errors (Perl the same).
+- TEXTSYMSHAPE-NOEXPAND: `\MakeUppercase{\noexpand\o}` gives ø where pdflatex gives Ø (base the same).
+- COVERTWONOTES: with two covers that each hold a `\thanks`, both notes go to the first cover; the XML does not say which cover owns which.
+- PNOTEGUARDH1: the guard's `_continued`/`_before` loops check the note appears once; they could also check it sits inside the `<h1>`.
+- ITEMBEFORELIST: a document's own `\item` set before an itemize, enumerate or description is still replaced; `\let\olditem\item\def\item#1,#2{\olditem #1 (#2)}` then `\begin{itemize}\item {X}, {x}` prints "X, x" (pdflatex "• X (x)").
+- LETITEM: a document's `\let\item\mymacro` (a let, not a def) is still rebound by a trivlist, as before.
