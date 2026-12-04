@@ -425,6 +425,16 @@ pub const FIELD_BOX_PROPERTY: &str = "fieldBox";
 /// The bookkeeping attribute (stripped at finalize, as every `_` attribute) of the element a TeX box's constructor
 /// opened for its material ([`Document::mark_field_box`]).
 pub const FIELD_BOX_ATTRIBUTE: &str = "_fieldbox";
+/// The bookkeeping attribute of the capture of an aligning environment (`{center}`, `{flushleft}`, `{flushright}`)
+/// whose lines the engine sets (OXIDIZED_DESIGN_DIVERGENCES #1200): the whitespace [`Document::open_text`] drops there
+/// is kept on the piece before it ([`SPACE_AFTER_ATTRIBUTE`]).
+pub const ALIGNED_LINES_ATTRIBUTE: &str = "_alignedlines";
+/// The bookkeeping attribute of a line an aligning environment nested in another's lines aligned, which the outer one
+/// leaves as it is: the inner alignment is in force at the line's `\par` (OXIDIZED_DESIGN_DIVERGENCES #1200).
+pub const NESTED_LINE_ATTRIBUTE: &str = "_nestedline";
+/// The whitespace that followed a piece of an aligning environment's line ([`ALIGNED_LINES_ATTRIBUTE`]), the space
+/// between it and the next piece once they are one paragraph.
+pub const SPACE_AFTER_ATTRIBUTE: &str = "_spaceafter";
 
 /// The box property of a Warning that belongs to the box's print, not to its digestion ([`absorb_warning`]): raised
 /// when [`Document::absorb`] takes the box (a [`Tbox`] or a whatsit) into the document, once per key. A box digested and
@@ -3489,6 +3499,13 @@ impl Document {
                 || can_contain_qsym(arena::pin(FONT_ELEMENT_NAME), get_node_qname(&prev))
             }));
         if !explicit_space {
+          if !text.is_empty()
+            && self.node.get_attribute(ALIGNED_LINES_ATTRIBUTE).is_some()
+            && let Some(mut piece) = self.node.get_last_element_child()
+            && piece.get_attribute(SPACE_AFTER_ATTRIBUTE).is_none()
+          {
+            piece.set_attribute(SPACE_AFTER_ATTRIBUTE, text)?;
+          }
           return Ok(None);
         }
         // open_text_internal has its own whitespace-only gate (mirroring

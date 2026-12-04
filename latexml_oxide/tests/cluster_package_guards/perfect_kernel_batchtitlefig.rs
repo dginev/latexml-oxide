@@ -146,8 +146,7 @@ fn rows() -> Vec<(
     <logical-block>
       <para xml:id="p1">
         <p align="center">Beta University</p>
-        <rule align="center" height="28.5pt" width="56.9pt"/>
-        <rule align="center" height="28.5pt" width="56.9pt"/>
+        <p align="center"><rule height="28.5pt" width="56.9pt"/><rule height="28.5pt" width="56.9pt"/></p>
       </para>
       <figure align="center" class="ltx_teaserfigure" inlist="lof" labels="LABEL:fig:teaser" xml:id="S0.F1">
         <tags>

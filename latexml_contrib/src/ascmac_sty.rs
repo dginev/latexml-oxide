@@ -24,6 +24,7 @@ LoadDefinitions!({
     "{itembox}[]{}",
     sub[document, args, props] {
       document.maybe_close_element("ltx:p")?;
+      note_aligned_line_end(document, "env")?;
       if let Some(Stored::Digested(body)) = props.get("body") {
         let mut attrs: HashMap<String, String> = HashMap::default();
         attrs.insert("framed".to_string(), "rectangle".to_string());
@@ -59,6 +60,7 @@ LoadDefinitions!({
           document.set_node(&saved);
         }
       }
+      note_aligned_line_end(document, "env")?;
       Ok(())
     },
     mode => "internal_vertical"
@@ -67,12 +69,14 @@ LoadDefinitions!({
     "{screen}",
     sub[document, _args, props] {
       document.maybe_close_element("ltx:p")?;
+      note_aligned_line_end(document, "env")?;
       if let Some(Stored::Digested(body)) = props.get("body") {
         let mut attrs: HashMap<String, String> = HashMap::default();
         attrs.insert("framed".to_string(), "rectangle".to_string());
         attrs.insert("class".to_string(), "ltx_ascmac_screen".to_string());
         insert_block(document, body, attrs)?;
       }
+      note_aligned_line_end(document, "env")?;
       Ok(())
     },
     mode => "internal_vertical"
@@ -81,12 +85,14 @@ LoadDefinitions!({
     "{boxnote}",
     sub[document, _args, props] {
       document.maybe_close_element("ltx:p")?;
+      note_aligned_line_end(document, "env")?;
       if let Some(Stored::Digested(body)) = props.get("body") {
         let mut attrs: HashMap<String, String> = HashMap::default();
         attrs.insert("framed".to_string(), "rectangle".to_string());
         attrs.insert("class".to_string(), "ltx_ascmac_boxnote".to_string());
         insert_block(document, body, attrs)?;
       }
+      note_aligned_line_end(document, "env")?;
       Ok(())
     },
     mode => "internal_vertical"
@@ -95,12 +101,14 @@ LoadDefinitions!({
     "{shadebox}",
     sub[document, _args, props] {
       document.maybe_close_element("ltx:p")?;
+      note_aligned_line_end(document, "env")?;
       if let Some(Stored::Digested(body)) = props.get("body") {
         let mut attrs: HashMap<String, String> = HashMap::default();
         attrs.insert("framed".to_string(), "rectangle".to_string());
         attrs.insert("class".to_string(), "ltx_ascmac_shadebox".to_string());
         insert_block(document, body, attrs)?;
       }
+      note_aligned_line_end(document, "env")?;
       Ok(())
     },
     mode => "internal_vertical"

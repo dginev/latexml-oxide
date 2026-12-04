@@ -1101,15 +1101,20 @@ pub(crate) fn load() -> Result<()> {
     "<ltx:verbatim font='#font'>#body</ltx:verbatim>",
     before_digest => { before_digest_verbatim(false) }
     after_digest => sub[whatsit] { after_digest_verbatim(false, whatsit)?; },
+    // (a `\trivlist`: the line of an aligning environment ends before and after it, OXIDIZED_DESIGN_DIVERGENCES #1200)
     before_construct => sub[document, _whatsit] {
-      document.maybe_close_element("ltx:p")?; }
+      document.maybe_close_element("ltx:p")?;
+      note_aligned_line_end(document, "env")?; },
+    after_construct => sub[document, _whatsit] { note_aligned_line_end(document, "env")?; }
   );
   DefConstructor!(T_CS!("\\begin{verbatim*}"), None,
     "<ltx:verbatim font='#font'>#body</ltx:verbatim>",
     before_digest => { before_digest_verbatim(true) }
     after_digest => sub[whatsit] { after_digest_verbatim(true, whatsit)?; },
     before_construct => sub[document, _whatsit] {
-      document.maybe_close_element("ltx:p")?; }
+      document.maybe_close_element("ltx:p")?;
+      note_aligned_line_end(document, "env")?; },
+    after_construct => sub[document, _whatsit] { note_aligned_line_end(document, "env")?; }
   );
   // The terminator is re-executed through the current `\end` macro
   // (`after_digest_verbatim`, latex.ltx:15438 `\@xverbatim`); these fused

@@ -65,6 +65,9 @@ section.ltx_indent_first > .ltx_title + .ltx_para > .ltx_p { text-indent:2em; }
 /* except the initial in a section */
 section > .ltx_title +.ltx_para > .ltx_p,
 section > .ltx_title +.ltx_date +.ltx_para > .ltx_p {text-indent:0em; }
+/* nor an aligned line: \centering, \raggedright and \raggedleft set \parindent to 0 (also after a pruned first para) */
+.ltx_para > .ltx_p:is(.ltx_align_center,.ltx_align_left,.ltx_align_right):first-child,
+section > .ltx_title + .ltx_para > .ltx_p:is(.ltx_align_center,.ltx_align_left,.ltx_align_right) {text-indent:0; }
 
 .ltx_title_abstract + .ltx_p {text-indent:2em; }
 

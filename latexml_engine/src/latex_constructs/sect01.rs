@@ -905,6 +905,8 @@ pub(crate) fn load() -> Result<()> {
           if let Some(parent) = context.get_parent() {
             if document::get_node_qname(&parent) == capture_block {
               document.maybe_close_element("ltx:p")?;
+              // (the line it ends, in an aligning environment outside a float: OXIDIZED_DESIGN_DIVERGENCES #1200)
+              note_aligned_line_end(document, "cr")?;
             } else if document::can_contain(&context, "ltx:break") {
               document.insert_element("ltx:break", Vec::new(), break_attrs)?;
             }

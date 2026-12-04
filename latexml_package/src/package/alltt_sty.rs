@@ -14,5 +14,9 @@ LoadDefinitions!({
     AssignValue!("PRESERVE_NEWLINES", 1);
     // \@noligs: This SHOULD inhibit ligature substitution! (eg quotes, dots, etc!!!)
     // \frenchspacing\@vobeyspaces1
-  });
+  },
+  // alltt.sty's `\trivlist`: the line of an aligning environment ends before and after it (OXIDIZED_DESIGN_DIVERGENCES
+  // #1200)
+  before_construct => sub[document, _whatsit] { note_aligned_line_end(document, "env")?; },
+  after_construct => sub[document, _whatsit] { note_aligned_line_end(document, "env")?; });
 });

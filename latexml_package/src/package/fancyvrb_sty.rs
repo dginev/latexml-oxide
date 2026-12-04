@@ -14,6 +14,14 @@ LoadDefinitions!({
   // `\hfil` is a space box (Perl TeX_Glue.pool.ltxml:128), a space after every line pdflatex never prints: keep `\hss`.
   substitute_in_macro("\\FV@ListProcessLine", "\\hfil", "\\hss")?;
 
+  // A list-set verbatim (`{Verbatim}`, `{LVerbatim}`) is a `\trivlist`: `\FV@List` ends the paragraph before it
+  // (`\FV@LeaveVMode`'s `\par`) and `\FV@EndList` ends the list (`\@endparenv`, fancyvrb.sty:625-731), so the line of an
+  // aligning environment ends after it too (OXIDIZED_DESIGN_DIVERGENCES #1200). A `{BVerbatim}` is a box in its line.
+  RawTeX!(r"\let\lx@fancyvrb@EndList\FV@EndList\def\FV@EndList{\lx@fancyvrb@EndList\lx@fancyvrb@endlist}");
+  DefConstructor!("\\lx@fancyvrb@endlist", sub[document] { note_aligned_line_end(document, "env")?; },
+    sizer => { Ok((Dimension::default(), Dimension::default(), Dimension::default())) },
+    reversion => Tokens!());
+
   // Perl fancyvrb.sty.ltxml L22-25: hack internals to add css class ltx_verbatim
   // to every typeset source line (fancyvrb applies \FancyVerbFormatLine per line
   // for all Verbatim variants). NOTE: a package that redefines

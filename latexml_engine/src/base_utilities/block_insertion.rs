@@ -91,7 +91,23 @@ pub(super) fn insert_block_as(
   if boxed {
     document.mark_field_box(&mut container);
   }
-  document.absorb(contents, None)?;
+  // An aligning environment's capture outside a float records its line ends, to be set as TeX sets its lines
+  // (`set_aligned_lines`); in a float the panel grid rule arranges them (`note_panel_separator`).
+  let aligned_lines = !boxed && !in_panel_float(&container);
+  if aligned_lines {
+    container.set_attribute(document::ALIGNED_LINES_ATTRIBUTE, "1")?;
+  }
+  let absorbed = document.absorb(contents, None);
+  if aligned_lines {
+    container.remove_attribute(document::ALIGNED_LINES_ATTRIBUTE)?;
+    if absorbed.is_ok() {
+      set_aligned_lines(document, &container)?;
+    } else {
+      // (the line marks of a capture the error left are no content)
+      clear_aligned_line_marks(document, &container);
+    }
+  }
+  absorbed?;
 
   // The row separators the panel grid rule records in a float's `{center}`-like capture (`note_panel_separator`) are
   // marks for the float's `arrange_panels`, not the box's content: they choose no container, are hoisted nowhere and
@@ -491,6 +507,13 @@ pub(super) fn insert_block_as(
       .all(|tag| document::can_contain_qsym(context_tag, *tag))
   {
     // No attributes, contents allowed in context?
+    // (into an aligning environment's lines, what this capture held stays apart: a line end between each two, #1200)
+    if context
+      .get_attribute(document::ALIGNED_LINES_ATTRIBUTE)
+      .is_some()
+    {
+      separate_aligned_lines(document, &nodes)?;
+    }
     document.unwrap_nodes(container)?; // No container needed, at all.
     return Ok(nodes);
   } else if nnodes == 1 {
@@ -768,6 +791,134 @@ fn carry_box_width(
     _ => s!("--ltx-box-width:{width}"),
   };
   document.set_attribute(node, "cssstyle", &style)
+}
+
+/// The lines of an aligning environment outside a float, as TeX sets them (OD #1200, user issue 1134; graphics.sty:282):
+/// the pieces between two line ends (a `\\`, a paragraph end, an element an `ltx:p` cannot hold) are one line, and a
+/// line of two or more becomes one `ltx:p`; a lone piece keeps its class (Perl, Base_Utility.pool.ltxml:70-73).
+fn set_aligned_lines(document: &mut Document, capture: &Node) -> Result<()> {
+  let p = pin_static("ltx:p");
+  let mut lines: Vec<Vec<Node>> = vec![Vec::new()];
+  for child in capture.get_child_nodes() {
+    if child.get_type() != Some(NodeType::ElementNode) {
+      // (whitespace, comments: kept with the line they are in)
+      if let Some(line) = lines.last_mut() {
+        line.push(child);
+      }
+      continue;
+    }
+    if crate::latex_constructs::is_panel_separator(&child) {
+      document.remove_node(child);
+      lines.push(Vec::new());
+      continue;
+    }
+    let qname = document::get_node_qname(&child);
+    let line = lines.last_mut().expect("lines is never empty");
+    let text_paragraph = qname == p;
+    if text_paragraph
+      && line
+        .iter()
+        .any(|n| n.get_type() == Some(NodeType::ElementNode) && document::get_node_qname(n) == p)
+    {
+      // two text paragraphs are two lines: one ends only at a line end or at vertical material
+      lines.push(vec![child]);
+    } else if text_paragraph || document::can_contain_qsym(p, qname) {
+      line.push(child);
+    } else {
+      lines.push(Vec::new());
+    }
+  }
+  for mut line in lines {
+    let is_piece = |n: &Node| n.get_type() == Some(NodeType::ElementNode);
+    while line.last().is_some_and(|n| !is_piece(n)) {
+      line.pop();
+    }
+    let Some(start) = line.iter().position(is_piece) else {
+      continue;
+    };
+    let mut line: Vec<Node> = line.split_off(start);
+    if line.iter().filter(|n| is_piece(n)).count() < 2 {
+      continue;
+    }
+    // the space the source had between two pieces (an end of line, `~`, `\quad`), which the capture could not hold
+    let last = line.len() - 1;
+    let mut spaced = Vec::with_capacity(2 * line.len());
+    for (n, mut node) in line.drain(..).enumerate() {
+      spaced.push(node.clone());
+      if n < last
+        && let Some(space) = node.get_attribute(document::SPACE_AFTER_ATTRIBUTE)
+        && node
+          .get_next_sibling()
+          .is_some_and(|next| next.get_type() == Some(NodeType::ElementNode))
+      {
+        let mut text = Node::new_text(&space, &document.document)?;
+        node.add_next_sibling(&mut text)?;
+        spaced.push(text);
+      }
+    }
+    let line = spaced;
+    // The text paragraph of the line, if any, becomes the line's: its attributes go to the new one, which takes its
+    // place in the line, and its content is unwrapped there.
+    let text = line
+      .iter()
+      .find(|n| is_piece(n) && document::get_node_qname(n) == p)
+      .cloned();
+    let Some(mut paragraph) = document.wrap_nodes("ltx:p", line)? else {
+      continue;
+    };
+    if let Some(mut text) = text {
+      for (key, value) in text.get_attributes() {
+        if key == "id" || key == "xml:id" {
+          document.unrecord_id(&value);
+          remove_xml_id(&mut text);
+          document.set_attribute(&mut paragraph, "xml:id", &value)?;
+        } else if !paragraph.has_attribute(&key) {
+          document.set_attribute(&mut paragraph, &key, &value)?;
+        }
+      }
+      document.unwrap_nodes(text)?;
+    }
+  }
+  clear_aligned_line_marks(document, capture);
+  Ok(())
+}
+
+/// A line end between each two of `lines`, the elements of a capture unwrapped into an aligning environment's capture:
+/// a nested `{center}`'s elements are the lines it set; any other capture's (cuted's `{strip}`) stay apart, as before
+/// #1200.
+fn separate_aligned_lines(document: &Document, lines: &[Node]) -> Result<()> {
+  let is_line = |n: &Node| n.get_type() == Some(NodeType::ElementNode);
+  for pair in lines
+    .iter()
+    .filter(|n| is_line(n))
+    .collect::<Vec<_>>()
+    .windows(2)
+  {
+    document.insert_element_before(
+      pair[1],
+      "ltx:break",
+      Some(map!(crate::latex_constructs::PANEL_SEPARATOR => "env".to_string())),
+    )?;
+  }
+  Ok(())
+}
+
+/// Remove what an aligning environment's capture recorded for `set_aligned_lines`: its line ends and the spaces kept on
+/// its pieces, there or in the paragraph a line became.
+fn clear_aligned_line_marks(document: &mut Document, capture: &Node) {
+  let p = pin_static("ltx:p");
+  for mut child in capture.get_child_elements() {
+    if crate::latex_constructs::is_panel_separator(&child) {
+      document.remove_node(child);
+      continue;
+    }
+    let _ = child.remove_attribute(document::SPACE_AFTER_ATTRIBUTE);
+    if document::get_node_qname(&child) == p {
+      for mut piece in child.get_child_elements() {
+        let _ = piece.remove_attribute(document::SPACE_AFTER_ATTRIBUTE);
+      }
+    }
+  }
 }
 
 /// The row separators a capture that stays a container holds (`insert_block_as`): inside it they separate none of the

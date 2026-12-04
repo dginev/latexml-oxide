@@ -6,7 +6,8 @@
 %   (titlepage_layout.rs `normalize_titlepage_layout_children`; OXIDIZED_DESIGN_DIVERGENCES #1149).
 %   Witness 1705.07640 (and 1311.6996, 1803.04612: sub-figures, titlefig_vgtc2006_centred_subfigure_teaser.tex).
 % oracle:  pdflatex 0 errors; pdftotext order: "Teaser Title", "Ann Alpha", "Beta University", "Figure 1: The teaser.",
-%   "Abstract—Abstract text.", "1 Introduction"
+%   "Abstract—Abstract text.", "1 Introduction"; the teaser's two `\rule{2cm}{1cm}` one centred line (mutool: filled at
+%   x=248.931 and 305.624, both at y=233.858), one `<p align="center">`
 % engines: Perl: no binding, OmniBus (a filecontents class is not read): `\teaser` undefined, `\caption` outside a float,
 %   2 errors, teaser lost; rust MAIN080: root logical-block (para, figure) after the abstract, 0 errors; rust REG423B
 %   (TITLEFIG): titlepage > block > figure, 1 `Error:malformed:ltx:figure`

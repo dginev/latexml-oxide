@@ -5,6 +5,8 @@
 //! the column, a `figure*` the text width, the geometry's width), the registers keeping Perl's values. Each guard
 //! converts its repro under `tools/perfect_kernel/repros/captions-floats/` (pdflatex-checked: rows from the float
 //! boxes' `\showbox`), asserts the diagnostics by count and the floats whole. OXIDIZED_DESIGN_DIVERGENCES #885.
+//! Outside a float the same marks end the lines of an aligning environment (user issue 1134, #1200): the last section,
+//! repros under `block-model/`.
 use latexml::util::test::{assert_element, convert_with};
 
 use super::perfect_kernel_batch46::{error_count, skip_without_mwe, warning_count};
@@ -1022,4 +1024,169 @@ fn an_hspace_star_opens_the_row_paragraph() {
       ),
     );
   }
+}
+
+/// Every outermost element `tag` of `xml`, whole, its graphics' `candidates` (the TeX tree's path to mwe's images) dropped.
+fn outermost(xml: &str, tag: &str) -> Vec<String> {
+  let candidates = regex::Regex::new(r#" candidates="[^"]*""#).unwrap();
+  let tags = regex::Regex::new(&format!(r#"<{tag}[ >]|</{tag}>"#)).unwrap();
+  let (mut found, mut depth, mut start) = (Vec::new(), 0usize, 0usize);
+  for m in tags.find_iter(xml) {
+    if m.as_str().starts_with("</") {
+      depth -= 1;
+      if depth == 0 {
+        found.push(
+          candidates
+            .replace_all(&xml[start..m.end()], "")
+            .into_owned(),
+        );
+      }
+    } else {
+      if depth == 0 {
+        start = m.start();
+      }
+      depth += 1;
+    }
+  }
+  assert_eq!(depth, 0, "an element <{tag}> with no close in:\n{xml}");
+  found
+}
+
+/// User issue 1134: the boxes and text of one line of a `{center}`, `{flushleft}` or `{flushright}` are one aligned
+/// `ltx:p`, spaced as the source; `\\`, a blank line, a list and display math end a line; in a minipage, a cell and a
+/// note too. A lone box and a float's panels keep their markup (no-regression rows).
+#[test]
+fn center_lines_hold_their_boxes_and_text() {
+  if skip_without_mwe(&[
+    "example-image-a.pdf",
+    "example-image-b.pdf",
+    "example-image-c.pdf",
+  ]) {
+    return;
+  }
+  let xml = convert_clean(repro!("block-model/center_lines_issue1134.tex"));
+  let lines = [
+    outermost(&xml, "para"),
+    outermost(&xml, "figure"),
+    outermost(&xml, "table"),
+  ]
+  .concat();
+  assert_eq!(lines, vec![
+    "<para xml:id=\"p1\">\n    <p align=\"center\" xml:id=\"p1.1\"><graphics graphic=\"example-image-a\" options=\"width=56.9055pt,keepaspectratio=true\" xml:id=\"g1\"/>\n<graphics graphic=\"example-image-b\" options=\"width=56.9055pt,keepaspectratio=true\" xml:id=\"g2\"/>\n<graphics graphic=\"example-image-c\" options=\"width=56.9055pt,keepaspectratio=true\" xml:id=\"g3\"/></p>\n  </para>",
+    "<para xml:id=\"p2\">\n    <p align=\"center\" xml:id=\"p2.1\"><graphics graphic=\"example-image-a\" options=\"width=56.9055pt,keepaspectratio=true\" xml:id=\"g4\"/> text after</p>\n  </para>",
+    "<para xml:id=\"p3\">\n    <p align=\"center\" xml:id=\"p3.1\">text before <graphics graphic=\"example-image-a\" options=\"width=56.9055pt,keepaspectratio=true\" xml:id=\"g5\"/></p>\n  </para>",
+    "<para xml:id=\"p4\">\n    <p align=\"center\" xml:id=\"p4.1\"><tabular vattach=\"middle\" xml:id=\"p4.1.1\">\n        <tbody>\n          <tr xml:id=\"p4.1.1.1\">\n            <td align=\"center\" xml:id=\"p4.1.1.1.1\">a</td>\n          </tr>\n        </tbody>\n      </tabular>\u{2003}<tabular vattach=\"middle\" xml:id=\"p4.1.2\">\n        <tbody>\n          <tr xml:id=\"p4.1.2.1\">\n            <td align=\"center\" xml:id=\"p4.1.2.1.1\">b</td>\n          </tr>\n        </tbody>\n      </tabular></p>\n  </para>",
+    "<para xml:id=\"p5\">\n    <p align=\"center\" xml:id=\"p5.1\"><graphics graphic=\"example-image-a\" options=\"width=56.9055pt,keepaspectratio=true\" xml:id=\"g6\"/>\n<inline-block class=\"ltx_minipage\" vattach=\"middle\" width=\"85.4pt\" xml:id=\"p5.1.1\">\n        <p xml:id=\"p5.1.1.1\">box</p>\n      </inline-block></p>\n  </para>",
+    "<para xml:id=\"p6\">\n    <p align=\"center\" xml:id=\"p6.1\"><picture fill=\"none\" height=\"28.5pt\" stroke=\"none\" unitlength=\"2.8pt\" width=\"28.5pt\" xml:id=\"pic1\">\n        <g innerdepth=\"0.0pt\" innerheight=\"6.8pt\" innerwidth=\"6.8pt\" transform=\"translate(0,0)\">\n          <text xml:id=\"pic1.1\">P</text>\n        </g>\n      </picture>\n<graphics graphic=\"example-image-a\" options=\"width=56.9055pt,keepaspectratio=true\" xml:id=\"g7\"/></p>\n  </para>",
+    "<para xml:id=\"p7\">\n    <p align=\"center\" xml:id=\"p7.1\"><picture fill=\"none\" height=\"28.5pt\" stroke=\"none\" unitlength=\"2.8pt\" width=\"28.5pt\" xml:id=\"pic2\">\n        <g innerdepth=\"0.0pt\" innerheight=\"6.8pt\" innerwidth=\"6.8pt\" transform=\"translate(0,0)\">\n          <text xml:id=\"pic2.1\">P</text>\n        </g>\n      </picture><graphics graphic=\"example-image-a\" options=\"width=56.9055pt,keepaspectratio=true\" xml:id=\"g8\"/></p>\n  </para>",
+    "<para xml:id=\"p8\">\n      <graphics class=\"ltx_centering\" graphic=\"example-image-a\" options=\"width=56.9055pt,keepaspectratio=true\" xml:id=\"g9\"/>\n      <graphics class=\"ltx_centering\" graphic=\"example-image-b\" options=\"width=56.9055pt,keepaspectratio=true\" xml:id=\"g10\"/>\n    </para>",
+    "<para xml:id=\"p9\">\n      <graphics class=\"ltx_centering\" graphic=\"example-image-a\" options=\"width=56.9055pt,keepaspectratio=true\" xml:id=\"g11\"/>\n      <graphics class=\"ltx_centering\" graphic=\"example-image-b\" options=\"width=56.9055pt,keepaspectratio=true\" xml:id=\"g12\"/>\n    </para>",
+    "<para xml:id=\"p10\">\n      <p align=\"center\" xml:id=\"p10.1\"><graphics graphic=\"example-image-a\" options=\"width=56.9055pt,keepaspectratio=true\" xml:id=\"g13\"/> text</p>\n      <p align=\"center\" xml:id=\"p10.2\"><graphics graphic=\"example-image-b\" options=\"width=56.9055pt,keepaspectratio=true\" xml:id=\"g14\"/>\n<graphics graphic=\"example-image-c\" options=\"width=56.9055pt,keepaspectratio=true\" xml:id=\"g15\"/></p>\n      <p align=\"center\" xml:id=\"p10.3\">last line</p>\n    </para>",
+    "<para xml:id=\"p11\">\n      <p align=\"center\" xml:id=\"p11.1\"><graphics graphic=\"example-image-a\" options=\"width=56.9055pt,keepaspectratio=true\" xml:id=\"g16\"/>\n<graphics graphic=\"example-image-b\" options=\"width=56.9055pt,keepaspectratio=true\" xml:id=\"g17\"/></p>\n      <itemize class=\"ltx_centering\" xml:id=\"S0.I1\">\n        <item xml:id=\"S0.I1.i1\">\n          <tags>\n            <tag>•</tag>\n            <tag role=\"typerefnum\">1st item</tag>\n          </tags>\n          <para xml:id=\"S0.I1.i1.p1\">\n            <p xml:id=\"S0.I1.i1.p1.1\">x</p>\n          </para>\n        </item>\n      </itemize>\n      <graphics class=\"ltx_centering\" graphic=\"example-image-c\" options=\"width=56.9055pt,keepaspectratio=true\" xml:id=\"g18\"/>\n    </para>",
+    "<para xml:id=\"p12\">\n      <graphics class=\"ltx_centering\" graphic=\"example-image-a\" options=\"width=56.9055pt,keepaspectratio=true\" xml:id=\"g19\"/>\n      <equation class=\"ltx_centering\" xml:id=\"S0.Ex1\">\n        <Math mode=\"display\" tex=\"x=1\" text=\"x = 1\" xml:id=\"S0.Ex1.m1\">\n          <XMath xml:id=\"S0.Ex1.m1.1\">\n            <XMApp xml:id=\"S0.Ex1.m1.1.1\">\n              <XMTok meaning=\"equals\" role=\"RELOP\">=</XMTok>\n              <XMTok font=\"italic\" role=\"UNKNOWN\">x</XMTok>\n              <XMTok meaning=\"1\" role=\"NUMBER\">1</XMTok>\n            </XMApp>\n          </XMath>\n        </Math>\n      </equation>\n      <graphics class=\"ltx_centering\" graphic=\"example-image-b\" options=\"width=56.9055pt,keepaspectratio=true\" xml:id=\"g20\"/>\n    </para>",
+    "<para xml:id=\"p13\">\n    <p align=\"center\" xml:id=\"p13.1\"><graphics graphic=\"example-image-a\" options=\"width=56.9055pt,keepaspectratio=true\" xml:id=\"g21\"/>\u{a0}<graphics graphic=\"example-image-b\" options=\"width=56.9055pt,keepaspectratio=true\" xml:id=\"g22\"/></p>\n  </para>",
+    "<para xml:id=\"p14\">\n    <p align=\"center\" xml:id=\"p14.1\"><graphics graphic=\"example-image-a\" options=\"width=56.9055pt,keepaspectratio=true\" xml:id=\"g23\"/>\u{2003}<graphics graphic=\"example-image-b\" options=\"width=56.9055pt,keepaspectratio=true\" xml:id=\"g24\"/></p>\n  </para>",
+    "<para xml:id=\"p15\">\n    <p align=\"center\" xml:id=\"p15.1\"><graphics graphic=\"example-image-a\" options=\"width=56.9055pt,keepaspectratio=true\" xml:id=\"g25\"/>\n<graphics graphic=\"example-image-b\" options=\"width=56.9055pt,keepaspectratio=true\" xml:id=\"g26\"/></p>\n  </para>",
+    "<para xml:id=\"p16\">\n    <p align=\"center\" xml:id=\"p16.1\"><graphics graphic=\"example-image-a\" options=\"width=56.9055pt,keepaspectratio=true\" xml:id=\"g27\"/><graphics graphic=\"example-image-b\" options=\"width=56.9055pt,keepaspectratio=true\" xml:id=\"g28\"/></p>\n  </para>",
+    "<para xml:id=\"p17\">\n    <p align=\"left\" xml:id=\"p17.1\"><graphics graphic=\"example-image-a\" options=\"width=56.9055pt,keepaspectratio=true\" xml:id=\"g29\"/>\n<graphics graphic=\"example-image-b\" options=\"width=56.9055pt,keepaspectratio=true\" xml:id=\"g30\"/></p>\n  </para>",
+    "<para xml:id=\"p18\">\n    <p align=\"right\" xml:id=\"p18.1\"><graphics graphic=\"example-image-a\" options=\"width=56.9055pt,keepaspectratio=true\" xml:id=\"g31\"/>\n<graphics graphic=\"example-image-b\" options=\"width=56.9055pt,keepaspectratio=true\" xml:id=\"g32\"/></p>\n  </para>",
+    "<para xml:id=\"p19\">\n    <p xml:id=\"p19.1\"><inline-block class=\"ltx_minipage\" vattach=\"middle\" width=\"227.6pt\" xml:id=\"p19.1.1\">\n        <p align=\"center\" xml:id=\"p19.1.1.1\"><graphics graphic=\"example-image-a\" options=\"width=56.9055pt,keepaspectratio=true\" xml:id=\"g33\"/>\n<graphics graphic=\"example-image-b\" options=\"width=56.9055pt,keepaspectratio=true\" xml:id=\"g34\"/></p>\n      </inline-block></p>\n  </para>",
+    "<para xml:id=\"p20\">\n    <tabular vattach=\"middle\" xml:id=\"p20.1\">\n      <tbody>\n        <tr xml:id=\"p20.1.1\">\n          <td align=\"left\" border=\"l r\" vattach=\"top\" xml:id=\"p20.1.1.1\"><inline-block vattach=\"top\" width=\"170.7pt\" xml:id=\"p20.1.1.1.1\">\n              <p align=\"center\" xml:id=\"p20.1.1.1.1.1\"><graphics graphic=\"example-image-a\" options=\"width=56.9055pt,keepaspectratio=true\" xml:id=\"p20.g1\"/>\n<graphics graphic=\"example-image-b\" options=\"width=56.9055pt,keepaspectratio=true\" xml:id=\"p20.g2\"/></p>\n            </inline-block></td>\n        </tr>\n      </tbody>\n    </tabular>\n  </para>",
+    "<para xml:id=\"p21\">\n    <p xml:id=\"p21.1\">Text<note mark=\"1\" role=\"footnote\" xml:id=\"footnote1\"><tags>\n          <tag>1</tag>\n          <tag role=\"refnum\">1</tag>\n          <tag role=\"typerefnum\">footnote 1</tag>\n        </tags><p align=\"center\" xml:id=\"footnote1.1\"><graphics graphic=\"example-image-a\" options=\"width=56.9055pt,keepaspectratio=true\" xml:id=\"footnote1.g1\"/>\n<graphics graphic=\"example-image-b\" options=\"width=56.9055pt,keepaspectratio=true\" xml:id=\"footnote1.g2\"/></p></note></p>\n  </para>",
+    "<para xml:id=\"p22\">\n    <graphics class=\"ltx_centering\" graphic=\"example-image-a\" options=\"width=56.9055pt,keepaspectratio=true\" xml:id=\"g35\"/>\n  </para>",
+    "<para xml:id=\"p23\">\n    <tabular class=\"ltx_centering\" vattach=\"middle\" xml:id=\"p23.1\">\n      <tbody>\n        <tr xml:id=\"p23.1.1\">\n          <td align=\"center\" xml:id=\"p23.1.1.1\">a</td>\n        </tr>\n      </tbody>\n    </tabular>\n  </para>",
+    "<para xml:id=\"p24\">\n    <p align=\"center\" xml:id=\"p24.1\"><inline-block class=\"ltx_minipage\" vattach=\"middle\" width=\"85.4pt\" xml:id=\"p24.1.1\">\n        <p xml:id=\"p24.1.1.1\">left box</p>\n      </inline-block> <inline-block class=\"ltx_minipage\" vattach=\"middle\" width=\"85.4pt\" xml:id=\"p24.1.2\">\n        <p xml:id=\"p24.1.2.1\">right box</p>\n      </inline-block></p>\n  </para>",
+    "<figure class=\"ltx_panels_gallery\" inlist=\"lof\" panelcols=\"2\" xml:id=\"S0.F1\">\n    <tags>\n      <tag>Figure 1</tag>\n      <tag role=\"refnum\">1</tag>\n      <tag role=\"typerefnum\">Figure 1</tag>\n    </tags>\n    <graphics class=\"ltx_centering ltx_figure_panel\" graphic=\"example-image-a\" options=\"width=56.9055pt,keepaspectratio=true\" xml:id=\"S0.F1.g1\"/>\n    <graphics class=\"ltx_centering ltx_figure_panel\" graphic=\"example-image-b\" options=\"width=56.9055pt,keepaspectratio=true\" xml:id=\"S0.F1.g2\"/>\n    <toccaption><tag close=\" \">1</tag>Two</toccaption>\n    <caption><tag close=\": \">Figure 1</tag>Two</caption>\n  </figure>",
+    "<table class=\"ltx_panels_gallery\" inlist=\"lot\" panelcols=\"2\" xml:id=\"S0.T1\">\n    <tags>\n      <tag>Table 1</tag>\n      <tag role=\"refnum\">1</tag>\n      <tag role=\"typerefnum\">Table 1</tag>\n    </tags>\n    <tabular class=\"ltx_centering ltx_figure_panel\" vattach=\"middle\" xml:id=\"S0.T1.1\">\n      <tbody>\n        <tr xml:id=\"S0.T1.1.1\">\n          <td align=\"center\" xml:id=\"S0.T1.1.1.1\">a</td>\n        </tr>\n      </tbody>\n    </tabular>\n    <tabular class=\"ltx_centering ltx_figure_panel\" vattach=\"middle\" xml:id=\"S0.T1.2\">\n      <tbody>\n        <tr xml:id=\"S0.T1.2.1\">\n          <td align=\"center\" xml:id=\"S0.T1.2.1.1\">b</td>\n        </tr>\n      </tbody>\n    </tabular>\n    <toccaption><tag close=\" \">1</tag>T</toccaption>\n    <caption><tag close=\": \">Table 1</tag>T</caption>\n  </table>",
+  ]);
+}
+
+/// Display material ends a line and is one of its own: a `{verbatim}`, with text before and after, an `\halign`, and
+/// an `\hrule` of any width, in horizontal and in vertical mode (1006.0517's preprint.cls `\@maketitle`).
+#[test]
+fn center_line_ends_at_display_material() {
+  if skip_without_mwe(&[
+    "example-image-a.pdf",
+    "example-image-b.pdf",
+    "example-image-c.pdf",
+  ]) {
+    return;
+  }
+  let xml = convert_clean(repro!(
+    "block-model/center_line_ends_at_display_material.tex"
+  ));
+  assert_eq!(outermost(&xml, "logical-block"), vec![
+    "<logical-block xml:id=\"id1\">\n    <para xml:id=\"p1\">\n      <graphics class=\"ltx_centering\" graphic=\"example-image-a\" options=\"width=56.9055pt,keepaspectratio=true\" xml:id=\"g1\"/>\n      <verbatim class=\"ltx_centering\" font=\"typewriter\" xml:id=\"p1.1\">\ncode\n</verbatim>\n      <graphics class=\"ltx_centering\" graphic=\"example-image-b\" options=\"width=56.9055pt,keepaspectratio=true\" xml:id=\"g2\"/>\n    </para>\n  </logical-block>",
+    "<logical-block xml:id=\"id2\">\n    <para xml:id=\"p2\">\n      <p align=\"center\" xml:id=\"p2.1\">text before <graphics graphic=\"example-image-a\" options=\"width=56.9055pt,keepaspectratio=true\" xml:id=\"g3\"/></p>\n      <verbatim class=\"ltx_centering\" font=\"typewriter\" xml:id=\"p2.2\">\ncode\n</verbatim>\n      <p align=\"center\" xml:id=\"p2.3\">text after <graphics graphic=\"example-image-b\" options=\"width=56.9055pt,keepaspectratio=true\" xml:id=\"g4\"/></p>\n    </para>\n  </logical-block>",
+    "<logical-block xml:id=\"id3\">\n    <para xml:id=\"p3\">\n      <graphics class=\"ltx_centering\" graphic=\"example-image-a\" options=\"width=56.9055pt,keepaspectratio=true\" xml:id=\"g5\"/>\n      <tabular class=\"ltx_centering\" xml:id=\"p3.1\">\n        <tr xml:id=\"p3.1.1\">\n          <td align=\"left\" class=\"ltx_nopad_l ltx_nopad_r\" xml:id=\"p3.1.1.1\">cell</td>\n        </tr>\n      </tabular>\n      <graphics class=\"ltx_centering\" graphic=\"example-image-b\" options=\"width=56.9055pt,keepaspectratio=true\" xml:id=\"g6\"/>\n    </para>\n  </logical-block>",
+    "<logical-block xml:id=\"id4\">\n    <para xml:id=\"p4\">\n      <p align=\"center\" xml:id=\"p4.1\">A</p>\n      <rule align=\"center\" height=\"1px\" width=\"100%\"/>\n      <p align=\"center\" xml:id=\"p4.2\">B mike</p>\n    </para>\n  </logical-block>",
+    "<logical-block xml:id=\"id5\">\n    <para xml:id=\"p5\">\n      <graphics class=\"ltx_centering\" graphic=\"example-image-a\" options=\"width=28.45274pt,keepaspectratio=true\" xml:id=\"g7\"/>\n      <rule align=\"center\" height=\"1px\" width=\"100%\"/>\n      <p align=\"center\" xml:id=\"p5.1\"><graphics graphic=\"example-image-b\" options=\"width=28.45274pt,keepaspectratio=true\" xml:id=\"g8\"/> mike</p>\n    </para>\n  </logical-block>",
+    "<logical-block xml:id=\"id6\">\n    <para xml:id=\"p6\">\n      <graphics class=\"ltx_centering\" graphic=\"example-image-a\" options=\"width=28.45274pt,keepaspectratio=true\" xml:id=\"g9\"/>\n      <rule align=\"center\" height=\"1px\" width=\"85.4pt\"/>\n      <p align=\"center\" xml:id=\"p6.1\"><graphics graphic=\"example-image-b\" options=\"width=28.45274pt,keepaspectratio=true\" xml:id=\"g10\"/> mike</p>\n    </para>\n  </logical-block>",
+    "<logical-block xml:id=\"id7\">\n    <rule align=\"left\" height=\"1.0pt\" width=\"100%\"/>\n    <para xml:id=\"p7\">\n      <p align=\"left\" xml:id=\"p7.1\"><text font=\"bold\" xml:id=\"p7.1.1\">November</text></p>\n      <p align=\"left\" xml:id=\"p7.2\"><graphics graphic=\"example-image-c\" options=\"width=28.45274pt,keepaspectratio=true\" xml:id=\"g11\"/> oscar</p>\n    </para>\n  </logical-block>",
+  ]);
+}
+
+/// The display environments of packages end a line: verbatim.sty, alltt, fancyvrb, framed, setspace, mdframed (its one
+/// Warning: only stubbed) and cuted's `{strip}`, whose elements stay apart. The strip's centring is base's, not TeX's
+/// (cuted.sty:221 `\@parboxrestore` sets it flush left: row ISSUE1134-STRIP).
+#[test]
+fn center_line_ends_at_package_display_environments() {
+  if skip_without_mwe(&[
+    "example-image-a.pdf",
+    "example-image-b.pdf",
+    "example-image-c.pdf",
+  ]) {
+    return;
+  }
+  let (log, xml) = convert_with(
+    repro!("block-model/center_line_ends_at_package_display_envs.tex"),
+    Some(PRELOAD),
+  );
+  assert_eq!((error_count(&log), warning_count(&log)), (0, 1), "{log}");
+  assert!(log.contains("Warning:missing_file:mdframed.sty"), "{log}");
+  assert_eq!(outermost(&xml, "logical-block"), vec![
+    "<logical-block xml:id=\"id1\">\n    <para xml:id=\"p1\">\n      <graphics class=\"ltx_centering\" graphic=\"example-image-a\" options=\"width=56.9055pt,keepaspectratio=true\" xml:id=\"g1\"/>\n      <verbatim class=\"ltx_centering\" font=\"typewriter\" xml:id=\"p1.1\">\ncode\n</verbatim>\n      <graphics class=\"ltx_centering\" graphic=\"example-image-b\" options=\"width=56.9055pt,keepaspectratio=true\" xml:id=\"g2\"/>\n    </para>\n  </logical-block>",
+    "<logical-block xml:id=\"id2\">\n    <para xml:id=\"p2\">\n      <p align=\"center\" xml:id=\"p2.1\">text before</p>\n      <verbatim class=\"ltx_centering\" font=\"typewriter\" xml:id=\"p2.2\">\ncode\n</verbatim>\n      <graphics class=\"ltx_centering\" graphic=\"example-image-b\" options=\"width=56.9055pt,keepaspectratio=true\" xml:id=\"g3\"/>\n    </para>\n  </logical-block>",
+    "<logical-block xml:id=\"id3\">\n    <para xml:id=\"p3\">\n      <graphics class=\"ltx_centering\" graphic=\"example-image-a\" options=\"width=56.9055pt,keepaspectratio=true\" xml:id=\"g4\"/>\n      <p align=\"center\" xml:id=\"p3.1\"><text class=\"ltx_verbatim\" font=\"typewriter\" width=\"345.0pt\" xml:id=\"p3.1.1\">code</text></p>\n      <graphics class=\"ltx_centering\" graphic=\"example-image-b\" options=\"width=56.9055pt,keepaspectratio=true\" xml:id=\"g5\"/>\n    </para>\n  </logical-block>",
+    "<logical-block xml:id=\"id4\">\n    <para xml:id=\"p4\">\n      <graphics class=\"ltx_centering\" graphic=\"example-image-a\" options=\"width=56.9055pt,keepaspectratio=true\" xml:id=\"g6\"/>\n      <p align=\"center\" cssstyle=\"padding:9.0pt\" framecolor=\"#000000\" framed=\"rectangle\" xml:id=\"p4.1\">boxed</p>\n      <graphics class=\"ltx_centering\" graphic=\"example-image-b\" options=\"width=56.9055pt,keepaspectratio=true\" xml:id=\"g7\"/>\n    </para>\n  </logical-block>",
+    "<logical-block xml:id=\"id5\">\n    <para xml:id=\"p5\">\n      <graphics class=\"ltx_centering\" graphic=\"example-image-a\" options=\"width=56.9055pt,keepaspectratio=true\" xml:id=\"g8\"/>\n      <graphics class=\"ltx_centering\" graphic=\"example-image-b\" options=\"width=56.9055pt,keepaspectratio=true\" xml:id=\"g9\"/>\n    </para>\n  </logical-block>",
+    "<logical-block xml:id=\"id6\">\n    <para xml:id=\"p6\">\n      <graphics class=\"ltx_centering\" graphic=\"example-image-a\" options=\"width=28.45274pt,keepaspectratio=true\" xml:id=\"g10\"/>\n      <p align=\"center\" framed=\"rectangle\" xml:id=\"p6.1\">boxed</p>\n      <graphics class=\"ltx_centering\" graphic=\"example-image-b\" options=\"width=28.45274pt,keepaspectratio=true\" xml:id=\"g11\"/>\n    </para>\n  </logical-block>",
+    "<logical-block xml:id=\"id7\">\n    <para xml:id=\"p7\">\n      <graphics class=\"ltx_centering\" graphic=\"example-image-a\" options=\"width=28.45274pt,keepaspectratio=true\" xml:id=\"g12\"/>\n      <p align=\"center\" xml:id=\"p7.1\">stripped</p>\n      <graphics class=\"ltx_centering\" graphic=\"example-image-b\" options=\"width=28.45274pt,keepaspectratio=true\" xml:id=\"g13\"/>\n    </para>\n  </logical-block>",
+    "<logical-block xml:id=\"id8\">\n    <para xml:id=\"p8\">\n      <graphics class=\"ltx_centering\" graphic=\"example-image-a\" options=\"width=28.45274pt,keepaspectratio=true\" xml:id=\"g14\"/>\n      <graphics class=\"ltx_centering\" graphic=\"example-image-b\" options=\"width=28.45274pt,keepaspectratio=true\" xml:id=\"g15\"/>\n      <verbatim class=\"ltx_centering\" font=\"typewriter\" xml:id=\"p8.1\">\nw\n</verbatim>\n      <graphics class=\"ltx_centering\" graphic=\"example-image-c\" options=\"width=28.45274pt,keepaspectratio=true\" xml:id=\"g16\"/>\n    </para>\n  </logical-block>",
+  ]);
+}
+
+/// ascmac's four boxes end a line, each its own constructor. ascmac ships in TeX Live's Japanese collection: without it
+/// the guard skips visibly.
+#[test]
+fn center_line_ends_at_ascmac_boxes() {
+  if skip_without_mwe(&["example-image-a.pdf", "example-image-b.pdf", "ascmac.sty"]) {
+    return;
+  }
+  let xml = convert_clean(repro!("block-model/center_line_ends_at_ascmac_boxes.tex"));
+  assert_eq!(outermost(&xml, "logical-block"), vec![
+    "<logical-block xml:id=\"id1\">\n    <para xml:id=\"p1\">\n      <graphics class=\"ltx_centering\" graphic=\"example-image-a\" options=\"width=28.45274pt,keepaspectratio=true\" xml:id=\"g1\"/>\n      <p align=\"center\" class=\"ltx_ascmac_itembox\" framed=\"rectangle\" xml:id=\"p1.1\"><note role=\"itembox-title\" xml:id=\"p1.1.1\">T</note>item</p>\n      <graphics class=\"ltx_centering\" graphic=\"example-image-b\" options=\"width=28.45274pt,keepaspectratio=true\" xml:id=\"g2\"/>\n    </para>\n  </logical-block>",
+    "<logical-block xml:id=\"id2\">\n    <para xml:id=\"p2\">\n      <graphics class=\"ltx_centering\" graphic=\"example-image-a\" options=\"width=28.45274pt,keepaspectratio=true\" xml:id=\"g3\"/>\n      <p align=\"center\" class=\"ltx_ascmac_screen\" framed=\"rectangle\" xml:id=\"p2.1\">screened</p>\n      <graphics class=\"ltx_centering\" graphic=\"example-image-b\" options=\"width=28.45274pt,keepaspectratio=true\" xml:id=\"g4\"/>\n    </para>\n  </logical-block>",
+    "<logical-block xml:id=\"id3\">\n    <para xml:id=\"p3\">\n      <graphics class=\"ltx_centering\" graphic=\"example-image-a\" options=\"width=28.45274pt,keepaspectratio=true\" xml:id=\"g5\"/>\n      <p align=\"center\" class=\"ltx_ascmac_boxnote\" framed=\"rectangle\" xml:id=\"p3.1\">noted</p>\n      <graphics class=\"ltx_centering\" graphic=\"example-image-b\" options=\"width=28.45274pt,keepaspectratio=true\" xml:id=\"g6\"/>\n    </para>\n  </logical-block>",
+    "<logical-block xml:id=\"id4\">\n    <para xml:id=\"p4\">\n      <graphics class=\"ltx_centering\" graphic=\"example-image-a\" options=\"width=28.45274pt,keepaspectratio=true\" xml:id=\"g7\"/>\n      <p align=\"center\" class=\"ltx_ascmac_shadebox\" framed=\"rectangle\" xml:id=\"p4.1\">shaded</p>\n      <graphics class=\"ltx_centering\" graphic=\"example-image-b\" options=\"width=28.45274pt,keepaspectratio=true\" xml:id=\"g8\"/>\n    </para>\n  </logical-block>",
+  ]);
+}
+
+/// A nested aligning environment keeps its line ends and its own alignment, in force at the `\par` of its
+/// `\endtrivlist` (latex.ltx:15407-15428; KNOWN_PERL_ERRORS #1371).
+#[test]
+fn nested_aligning_environments_keep_their_lines_and_alignment() {
+  if skip_without_mwe(&["example-image-a.pdf", "example-image-b.pdf"]) {
+    return;
+  }
+  let xml = convert_clean(repro!("block-model/center_nested_line_ends.tex"));
+  assert_eq!(outermost(&xml, "logical-block"), vec![
+    "<logical-block xml:id=\"id1\">\n    <para xml:id=\"p1\">\n      <graphics class=\"ltx_centering\" graphic=\"example-image-a\" options=\"width=28.45274pt,keepaspectratio=true\" xml:id=\"g1\"/>\n      <graphics class=\"ltx_centering\" graphic=\"example-image-b\" options=\"width=28.45274pt,keepaspectratio=true\" xml:id=\"g2\"/>\n    </para>\n  </logical-block>",
+    "<logical-block xml:id=\"id2\">\n    <para xml:id=\"p2\">\n      <graphics class=\"ltx_centering\" graphic=\"example-image-a\" options=\"width=28.45274pt,keepaspectratio=true\" xml:id=\"g3\"/>\n      <graphics class=\"ltx_centering\" graphic=\"example-image-b\" options=\"width=28.45274pt,keepaspectratio=true\" xml:id=\"g4\"/>\n    </para>\n  </logical-block>",
+    "<logical-block xml:id=\"id3\">\n    <para xml:id=\"p3\">\n      <p align=\"right\" xml:id=\"p3.1\">Line one text</p>\n      <p align=\"right\" xml:id=\"p3.2\">Line two text</p>\n    </para>\n  </logical-block>",
+    "<logical-block xml:id=\"id4\">\n    <para xml:id=\"p4\">\n      <graphics class=\"ltx_centering\" graphic=\"example-image-a\" options=\"width=28.45274pt,keepaspectratio=true\" xml:id=\"g5\"/>\n      <verbatim class=\"ltx_centering\" font=\"typewriter\" xml:id=\"p4.1\">\nw\n</verbatim>\n      <graphics class=\"ltx_centering\" graphic=\"example-image-b\" options=\"width=28.45274pt,keepaspectratio=true\" xml:id=\"g6\"/>\n    </para>\n  </logical-block>",
+    "<logical-block xml:id=\"id5\">\n    <para xml:id=\"p5\">\n      <graphics class=\"ltx_centering\" graphic=\"example-image-a\" options=\"width=28.45274pt,keepaspectratio=true\" xml:id=\"g7\"/>\n      <rule align=\"center\" height=\"1px\" width=\"100%\"/>\n      <graphics class=\"ltx_centering\" graphic=\"example-image-b\" options=\"width=28.45274pt,keepaspectratio=true\" xml:id=\"g8\"/>\n    </para>\n  </logical-block>",
+    "<logical-block xml:id=\"id6\">\n    <para xml:id=\"p6\">\n      <p align=\"left\" xml:id=\"p6.1\">text a</p>\n      <verbatim class=\"ltx_align_left\" font=\"typewriter\" xml:id=\"p6.2\">\nw2\n</verbatim>\n    </para>\n  </logical-block>",
+    "<logical-block xml:id=\"id7\">\n    <para xml:id=\"p7\">\n      <p align=\"center\" xml:id=\"p7.1\">centred line</p>\n      <p align=\"right\" xml:id=\"p7.2\"><graphics graphic=\"example-image-a\" options=\"width=28.45274pt,keepaspectratio=true\" xml:id=\"g9\"/>\n<graphics graphic=\"example-image-b\" options=\"width=28.45274pt,keepaspectratio=true\" xml:id=\"g10\"/></p>\n    </para>\n  </logical-block>",
+  ]);
 }

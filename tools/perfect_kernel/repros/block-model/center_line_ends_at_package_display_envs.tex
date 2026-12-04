@@ -1,0 +1,85 @@
+% witness: user issue 1134 (review findings 2, 4): the display environments of packages end a line of a {center}:
+%          verbatim.sty's {verbatim}, {alltt} (after text), fancyvrb's {Verbatim}, framed's {framed} (\MakeFramed's
+%          \par), setspace's {doublespace} (its end's \par, setspace.sty:516), mdframed's {mdframed}, cuted's {strip};
+%          a {strip}'s elements stay apart (a capture unwrapped into the {center}'s lines)
+% oracle:  pdflatex 0 errors; lines `A`/`code`/`B`; `text before`/`code`/`B`; `A`/`code`/`B`; `A`/`boxed`/`B`; `A`/`B`;
+%          `A`/`boxed`/`B`; `A`/`stripped`/`B`; `A`/`B`/`w`/`C`. The strip's lines are flush left in TeX (cuted.sty:221
+%          \@parboxrestore); their centring is base's, not TeX's (row ISSUE1134-STRIP)
+% engines: rust 547ebf4c2f2: the verbatim, mdframed and strip joined the images' <p align="center">; fancyvrb's and
+%          framed's <p> took the image after them (inside the frame); the doublespace image joined the next; rust
+%          944f3124c0a: the strip's pieces were one <p align="center"> holding the verbatim
+% expect:  0 errors, 1 warning (mdframed.sty is only stubbed); each environment's material a line of its own (twocolumn:
+%          in one column pdflatex prints neither the mdframed nor the strip)
+% status:  RED (547ebf4c2f2, 944f3124c0a) -> GREEN (ISSUE1134 round 3)
+\documentclass[twocolumn]{article}
+\usepackage{graphicx}
+\usepackage{verbatim}
+\usepackage{alltt}
+\usepackage{fancyvrb}
+\usepackage{framed}
+\usepackage{setspace}
+\usepackage{mdframed}
+\usepackage{cuted}
+\begin{document}
+\begin{center}
+\includegraphics[width=2cm]{example-image-a}
+\begin{verbatim}
+code
+\end{verbatim}
+\includegraphics[width=2cm]{example-image-b}
+\end{center}
+\begin{center}
+text before
+\begin{alltt}
+code
+\end{alltt}
+\includegraphics[width=2cm]{example-image-b}
+\end{center}
+\begin{center}
+\includegraphics[width=2cm]{example-image-a}
+\begin{Verbatim}
+code
+\end{Verbatim}
+\includegraphics[width=2cm]{example-image-b}
+\end{center}
+\begin{center}
+\includegraphics[width=2cm]{example-image-a}
+\begin{framed}
+boxed
+\end{framed}
+\includegraphics[width=2cm]{example-image-b}
+\end{center}
+\begin{center}
+\begin{doublespace}
+\includegraphics[width=2cm]{example-image-a}
+\end{doublespace}
+\includegraphics[width=2cm]{example-image-b}
+\end{center}
+
+\begin{center}
+\includegraphics[width=1cm]{example-image-a}
+\begin{mdframed}
+boxed
+\end{mdframed}
+\includegraphics[width=1cm]{example-image-b}
+\end{center}
+
+\begin{center}
+\includegraphics[width=1cm]{example-image-a}
+\begin{strip}
+stripped
+\end{strip}
+\includegraphics[width=1cm]{example-image-b}
+\end{center}
+
+\begin{center}
+\begin{strip}
+\includegraphics[width=1cm]{example-image-a}\\
+\includegraphics[width=1cm]{example-image-b}
+\begin{verbatim}
+w
+\end{verbatim}
+\includegraphics[width=1cm]{example-image-c}
+\end{strip}
+\end{center}
+\end{document}

@@ -7597,6 +7597,9 @@ pub fn note_panel_separator(document: &mut Document, kind: &str, glue: Option<i6
         })
       }));
   if !at_float {
+    if matches!(kind, "par" | "cr" | "env") {
+      note_aligned_line_end(document, kind)?;
+    }
     return Ok(());
   }
   let mut attributes = map!(PANEL_SEPARATOR => kind.to_string());
@@ -7604,6 +7607,39 @@ pub fn note_panel_separator(document: &mut Document, kind: &str, glue: Option<i6
     attributes.insert(PANEL_GLUE.to_string(), width.to_string());
   }
   document.insert_element("ltx:break", Vec::new(), Some(attributes))?;
+  Ok(())
+}
+
+/// Record a line end of an aligning environment outside a float (OD #1200): a `\\` (`cr`, `\@centercr`), a paragraph
+/// end (`par`), or display material on both sides (`env`: a list, a `\trivlist`, a framed box, an `\hrule`, tex.web
+/// §1094), as a separator `set_aligned_lines` reads; a text paragraph the line opened ends with it.
+pub fn note_aligned_line_end(document: &mut Document, kind: &str) -> Result<()> {
+  let Some(mut context) = document.get_element() else {
+    return Ok(());
+  };
+  if document::get_node_qname(&context) == pin!("ltx:p")
+    && context.get_parent().is_some_and(|capture| {
+      capture
+        .get_attribute(document::ALIGNED_LINES_ATTRIBUTE)
+        .is_some()
+    })
+  {
+    document.maybe_close_element("ltx:p")?;
+    let Some(capture) = document.get_element() else {
+      return Ok(());
+    };
+    context = capture;
+  }
+  if context
+    .get_attribute(document::ALIGNED_LINES_ATTRIBUTE)
+    .is_some()
+  {
+    document.insert_element(
+      "ltx:break",
+      Vec::new(),
+      Some(map!(PANEL_SEPARATOR => kind.to_string())),
+    )?;
+  }
   Ok(())
 }
 

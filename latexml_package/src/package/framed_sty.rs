@@ -74,11 +74,13 @@ LoadDefinitions!({
   DefEnvironment!("{framed}",
     sub[document, _args, props] {
       document.maybe_close_element("ltx:p")?;
+      note_aligned_line_end(document, "env")?;
       // Perl #2829: pass ALL properties; insertBlock filters to attributes.
       if let Some(Stored::Digested(body)) = props.get("body") {
         let attrs = props_to_attrs(props);
         insert_block(document, body, attrs)?;
       }
+      note_aligned_line_end(document, "env")?;
       Ok(())
     },
     mode => "internal_vertical",
@@ -99,11 +101,13 @@ LoadDefinitions!({
   DefEnvironment!("{oframed}",
     sub[document, _args, props] {
       document.maybe_close_element("ltx:p")?;
+      note_aligned_line_end(document, "env")?;
       // Perl #2829: pass ALL properties; insertBlock filters to attributes.
       if let Some(Stored::Digested(body)) = props.get("body") {
         let attrs = props_to_attrs(props);
         insert_block(document, body, attrs)?;
       }
+      note_aligned_line_end(document, "env")?;
       Ok(())
     },
     mode => "internal_vertical",
@@ -124,11 +128,13 @@ LoadDefinitions!({
   DefEnvironment!("{shaded}",
     sub[document, _args, props] {
       document.maybe_close_element("ltx:p")?;
+      note_aligned_line_end(document, "env")?;
       // Perl #2829: pass ALL properties; insertBlock filters to attributes.
       if let Some(Stored::Digested(body)) = props.get("body") {
         let attrs = props_to_attrs(props);
         insert_block(document, body, attrs)?;
       }
+      note_aligned_line_end(document, "env")?;
       Ok(())
     },
     mode => "internal_vertical",
@@ -150,11 +156,13 @@ LoadDefinitions!({
   DefEnvironment!("{shaded*}",
     sub[document, _args, props] {
       document.maybe_close_element("ltx:p")?;
+      note_aligned_line_end(document, "env")?;
       // Perl #2829: pass ALL properties; insertBlock filters to attributes.
       if let Some(Stored::Digested(body)) = props.get("body") {
         let attrs = props_to_attrs(props);
         insert_block(document, body, attrs)?;
       }
+      note_aligned_line_end(document, "env")?;
       Ok(())
     },
     mode => "internal_vertical",
@@ -176,11 +184,13 @@ LoadDefinitions!({
   DefEnvironment!("{snugshade}",
     sub[document, _args, props] {
       document.maybe_close_element("ltx:p")?;
+      note_aligned_line_end(document, "env")?;
       // Perl #2829: pass ALL properties; insertBlock filters to attributes.
       if let Some(Stored::Digested(body)) = props.get("body") {
         let attrs = props_to_attrs(props);
         insert_block(document, body, attrs)?;
       }
+      note_aligned_line_end(document, "env")?;
       Ok(())
     },
     mode => "internal_vertical",
@@ -202,6 +212,7 @@ LoadDefinitions!({
   DefEnvironment!("{snugshade*}",
     sub[document, _args, props] {
       document.maybe_close_element("ltx:p")?;
+      note_aligned_line_end(document, "env")?;
       let bg = props.get("backgroundcolor").map(|v| v.to_string()).unwrap_or_default();
       let cssstyle = props.get("cssstyle").map(|v| v.to_string()).unwrap_or_default();
       let mut attr = string_map!();
@@ -210,6 +221,7 @@ LoadDefinitions!({
       if let Some(Stored::Digested(body)) = props.get("body") {
         insert_block(document, body, attr)?;
       }
+      note_aligned_line_end(document, "env")?;
       Ok(())
     },
     mode => "internal_vertical",
@@ -238,10 +250,12 @@ LoadDefinitions!({
   DefEnvironment!("{leftbar}",
     sub[document, _args, props] {
       document.maybe_close_element("ltx:p")?;
+      note_aligned_line_end(document, "env")?;
       if let Some(Stored::Digested(body)) = props.get("body") {
         let attrs = props_to_attrs(props);
         insert_block(document, body, attrs)?;
       }
+      note_aligned_line_end(document, "env")?;
       Ok(())
     },
     mode => "internal_vertical",
@@ -263,11 +277,13 @@ LoadDefinitions!({
   DefEnvironment!("{titled-frame} Undigested",
     sub[document, _args, props] {
       document.maybe_close_element("ltx:p")?;
+      note_aligned_line_end(document, "env")?;
       // Perl #2829: pass ALL properties; insertBlock filters to attributes.
       if let Some(Stored::Digested(body)) = props.get("body") {
         let attrs = props_to_attrs(props);
         insert_block(document, body, attrs)?;
       }
+      note_aligned_line_end(document, "env")?;
       Ok(())
     },
     after_digest_begin => sub[whatsit] {

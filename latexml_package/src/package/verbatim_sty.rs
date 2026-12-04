@@ -56,10 +56,12 @@ LoadDefinitions!({
      \verbatim@font"
   );
 
+  // (a `\trivlist`: the line of an aligning environment ends before and after it, OXIDIZED_DESIGN_DIVERGENCES #1200)
   DefConstructor!("\\lx@verbatim@", "<ltx:verbatim font='#font'>",
     before_digest => { Let!(T_CS!("\\par"), T_CR!()); },
     before_construct => sub[document, _whatsit] {
-      document.maybe_close_element("ltx:p")?; }
+      document.maybe_close_element("ltx:p")?;
+      note_aligned_line_end(document, "env")?; }
   );
 
   // We HAVE to get this guy in, to close the <ltx:verbatim>"
@@ -67,7 +69,8 @@ LoadDefinitions!({
   // (`\endverbatim`, `\verbatiminput`) as its argument, so the verbatim's group was abandoned, not ended, and its
   // `\aftergroup` tokens dropped — the trivlist a class's `\@verbatim` opens (verbatim.sty:64; oblivoir's
   // memucs-setspace.sty:588-591) stayed open (KNOWN_PERL_ERRORS #460, OXIDIZED_DESIGN #436).
-  DefConstructor!("\\lx@end@verbatim@", "</ltx:verbatim>");
+  DefConstructor!("\\lx@end@verbatim@", "</ltx:verbatim>",
+    after_construct => sub[document, _whatsit] { note_aligned_line_end(document, "env")?; });
 
   // Note: We need the internal T_CS!("\\foo*") to attach the star to the CS, however,
   //       the current DefMacroI can not accept a string expansion, hence TokenizeInternal!() the
