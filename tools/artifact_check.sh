@@ -10,7 +10,8 @@
 #          (`Info:latex_dump:embedded using embedded TL<Y>`, then `Loaded N entries from <embedded TL<Y>>` with 0
 #          errors); with a third argument, the dump it decompressed into the temp dir must have that sha256 (or the
 #          sum of `<dumps dir>/latex.<Y>.dump.txt`). hello.tex, tools/notex_smoke.sh's article and
-#          tools/artifact_check/expl3_ltcmd_hooks.tex convert with no Error or Fatal and keep their text.
+#          tools/artifact_check/expl3_ltcmd_hooks.tex convert with no Error or Fatal and keep their text, and hello
+#          and the expl3 document with no Warning.
 #   tex    The binary sees the TeX tree on PATH, with a fresh LATEXML_FORMAT_CACHE: hello.tex builds the latex format
 #          into it (no `Warning:dump:build_failed`), and tools/artifact_check/raw_package.tex (raw xparse.sty, which
 #          loads expl3.sty) and the expl3 document then load that dump, with no "Mismatched LaTeX support files".
@@ -153,17 +154,17 @@ clean() {
   pass "$check" "0 Error/Fatal, the text kept (${verdict#Conversion complete: })"
 }
 
-# warnings <check> <name>: the conversion's Warning lines, reported.
+# warnings <check> <name>: the conversion's Warning lines: a FAIL with no TeX tree (row NOTEX-L3BACKEND), reported
+# with one (a released tree's own Warnings).
 warnings() {
-  local n
+  local n list
   n=$(grep -cE 'Warning:[^:[:space:]]+:' "$WORK/out/$2.txt")
   if [ "$n" -eq 0 ]; then
     pass "$1" "no Warning"
   else
-    # TODO(row R NOTEX-L3BACKEND): a FAIL once the no-TeX format stops warning
-    # `missing_file:l3backend-pdftex` (PR-1); reported until then, so no release leg goes red first.
-    note "$1" "$n Warning(s):$(grep -oE 'Warning:[^:[:space:]]+:[^[:space:]]*' "$WORK/out/$2.txt" | sort |
-      uniq -c | tr -s ' ' | tr '\n' ';' | sed 's/;$//')"
+    list="$(grep -oE 'Warning:[^:[:space:]]+:[^[:space:]]*' "$WORK/out/$2.txt" | sort | uniq -c | tr -s ' ' |
+      tr '\n' ';' | sed 's/;$//')"
+    if [ "$MODE" = notex ]; then fail "$1" "$n Warning(s):$list"; else note "$1" "$n Warning(s):$list"; fi
   fi
 }
 

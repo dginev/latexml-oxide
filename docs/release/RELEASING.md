@@ -688,8 +688,8 @@ settings.
    must match `resources/dumps/latex.<Y>.dump.txt`, and `hello.tex`,
    `tools/notex_smoke.sh`'s article and `tools/artifact_check/expl3_ltcmd_hooks.tex`
    must convert with no Error or Fatal and keep their text; it then runs
-   `tools/release_smoke.sh` (`resources/` moved aside, the bundled ar5iv.css). The
-   hello Warnings are reported, not yet gated (row NOTEX-L3BACKEND). The two Linux
+   `tools/release_smoke.sh` (`resources/` moved aside, the bundled ar5iv.css). A
+   Warning in the hello or expl3 conversion fails it (row NOTEX-L3BACKEND). The two Linux
    legs also run `artifact_check.sh <binary> tex`, report-only on ubuntu-22.04's TeX
    Live 2021: with a fresh `LATEXML_FORMAT_CACHE` the first conversion builds the
    latex format for the tree (no `Warning:dump:build_failed`) and a raw-package
