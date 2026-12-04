@@ -1,15 +1,48 @@
-% mechanism: `\inferrule*[keys]` reads its optional argument as `mpr` key-values (mathpartir.sty:337-375
-%   `\define@key {mpr}{right}` :363, `left` :360, `Right` :369, `lab` :346, …), so `right=R` sets the name R beside the rule; the stub takes
-%   the whole optional argument as the label text
-% witness: 1712.01800 (`\inferrule*[vcenter,right=…]`), 2105.01632 (`[lab=…]`)
-% oracle:  pdflatex 0 errors: "a b" over "c", "R" to the rule's right
-% engines: rust INT081TR and MPRCONCL = `\frac{a\quad b}{c}\quad\textsc{right=R}` (the key name printed); Perl: no binding
-% expect:  0 errors, 1 warning (the stub's missing_file); the label "R", no "right="
-% status:  RED (INT081TR, MPRCONCL)
-% moves:   post-merge
+% mechanism: `\inferrule*[keys]` reads its optional argument as `mpr` key-values (mathpartir.sty:376-382
+%   `\setkeys{mpr}{#1}`; keys :338-373: `right` :363, `Right` :369, `left` :360, `lab` :346, `vcenter` :373, …), so
+%   `right=R` sets the name R beside the rule and a layout key sets no text; the stub took the whole optional argument
+%   as the label text
+% witness: 1712.01800 (`\inferrule*[vcenter,right=#1]` in a macro), 2105.01632 (`[lab={…}]`); 2403.15122's
+%   refable-rules.sty calls mathpartir's own `\mpr@inferrule[label]{…}{…}` (:287), undefined in the stub until MPRSTUB
+% oracle:  pdflatex (TL 2025, mathpartir 1.3.2) 0 errors: R, S, V and "A,B" to their rules' right, L to the left,
+%   X and N above; a blank `lab`/`right` value (keyval trims it) prints no name, a blank `lab` clears W, and
+%   `\inferrule[ ]`'s label box is blank
+% engines: rust INT081TR, MPRCONCL and MPRSTUBBASE (7ff29daf689) = `\frac{a\quad b}{c}\quad\textsc{right=R}` (the key
+%   names printed, `vcenter,right=V` too), `\mpr@inferrule` undefined (1 Error); MPRSTUB 27c2f5bf746 printed a blank
+%   value as `\quad\textsc{ }`; Perl: no binding
+% expect:  0 errors, 1 warning (the stub's missing_file); each name beside its rule, no key name printed, no blank
+%   name
+% status:  RED (INT081TR, MPRCONCL, MPRSTUBBASE) -> GREEN (MPRSTUB)
+% row:     warnings 1
+% row:     has `text="fragments@(fragments@(a, b) / c, [R])"`
+% row:     has `text="fragments@(d / e, [S])"`
+% row:     has `text="fragments@([L], f / g)"`
+% row:     has `text="fragments@(h / i, [X])"`
+% row:     has `text="fragments@(j / k, [V])"`
+% row:     has `text="fragments@(m / n, [A,B])"`
+% row:     has `text="fragments@(p / q, [N])"`
+% row:     has `text="r / s"`
+% row:     has `text="t / u"`
+% row:     has `text="v / w"`
+% row:     has `text="x / y"`
+% row:     lacks `right=`
+% row:     lacks `vcenter`
 % preload: ar5iv.sty
 \documentclass{article}
 \usepackage{mathpartir}
+\newcommand\Rule[3]{\inferrule*[vcenter,right=#1]{#2}{#3}}
 \begin{document}
 \begin{mathpar}\inferrule*[right=R]{a \\ b}{c}\end{mathpar}
+\begin{mathpar}\inferrule*[Right=S]{d}{e}\end{mathpar}
+\begin{mathpar}\inferrule*[left=L]{f}{g}\end{mathpar}
+\begin{mathpar}\inferrule*[lab=X]{h}{i}\end{mathpar}
+\begin{mathpar}\Rule{V}{j}{k}\end{mathpar}
+\begin{mathpar}\inferrule*[right={A,B}]{m}{n}\end{mathpar}
+\makeatletter
+\begin{mathpar}\mpr@inferrule[N]{p}{q}\end{mathpar}
+\begin{mathpar}\inferrule*[lab= ]{r}{s}\end{mathpar}
+\begin{mathpar}\inferrule*[right= ]{t}{u}\end{mathpar}
+\begin{mathpar}\inferrule*[lab=W,lab=
+]{v}{w}\end{mathpar}
+\begin{mathpar}\inferrule[ ]{x}{y}\end{mathpar}
 \end{document}
