@@ -12,9 +12,9 @@ Rules:
 2. **What belongs here:** a task whose reach is shown under 200 articles, or which is synthetic-only. User-reported
    issues, tooling/CI/performance items and tasks with no reach evidence stay in row R until measured. A task whose
    reach turns out to be 200 or more (a census, a new witness cluster) moves back to row R with the evidence.
-3. **New long-tail findings are added here,** not to row R. Writers never edit this file; the main session folds
-   their SYNC notes in.
-4. **Closing:** a closed task moves, in conclusion form, to the month's `archive/SYNC_SESSIONS_YYYY-MM.md`.
+3. **New long-tail findings arrive as row fragments** ([`rows/unreleased/`](rows/unreleased/), SYNC_STATUS rule 3)
+   under the admission bar of SYNC_STATUS rule 8; writers never edit this file.
+4. **Closing:** a closed task is deleted; the pull request that closed it is its record.
 5. **Parked work:** branch `pk/REGTAILD` (amsthm's `[\relax]` parent counter, sidecap's `SCfigure` running the
    class's `\figure`, mathtools' robust paired delimiters; REGTAIL papers 2208.14960, 2309.00854, 2409.18804,
    1510.03282, 1511.05217, 2006.04669, 2202.13838, 2408.12455) landed on main via PR #1044 `99fc7b7092d` (2026-11-28,
@@ -22,34 +22,7 @@ Rules:
    `pk/REGTAILD` at `b0f34364ecb` (on `int/towards_v0_8_1` `35a85b96669`), gates green (8786 tests), A/B 502 papers:
    E 7031 → 5071, 11 changed, 0 worse; OD #1156 and KPE #1328 reserved; guards `perfect_kernel_batchregtaild::*`.
 
-**The long-tail list** (394 items, weight 525, 15 without a weight, on 2026-12-03 after the residuals of R423FIX
-(HYCATCODES, APACITENAT, THEAPACITE, AMSCOMMENTEOF); 390 items, weight 521, 15 without a weight, on 2026-12-03 after
-the residuals of issue 1146
-(VDOTSADOTS, DOTSEVERYPAR, PCELLSTRUT, MOVELEFTEVERYPAR, VDOTSVSKIP, VMODECR, VDOTSSIZE); 383 items, weight 514, 15 without a weight, on
-2026-12-03 after the residuals of ISSUE1135 (issue 1135: ISSUE1135-SAFARI, ISSUE1135-WRAPCLEAR, ISSUE1135-CONTAIN,
-ISSUE1135-IMGCAP); 379 items, weight 510, 15
-without a weight, on 2026-12-03 after the residuals of issue 1133 (LSTSTYLEOPT, LSTMF, LSTDELDELIM, LSTKWCLASS,
-LSTXMLCOMMENT, LSTESCLAYER, LSTILLEGALTYPE); 372 items, weight 503, 15 without a weight, on 2026-12-02 after the
-residuals of issues 1131 and 1136 (ROWCOLORLEAK, ROWOVERCOL, XMROWBG, ROWCOLORSARRAY, EULERFRAK, CMLLNEG,
-TBLRMULTICOL); 365 items, weight 496, 15 without a weight, on 2026-12-02 after the residuals of AALONGEXT
-(EXTCONDCOUNT, AAV9BODYSCOPE, AAV7NUMGROUP, AALONGCAPTION, AAFOOTNOTESIZE, LTMISSEDINFO); 359 items, weight 490, 15
-without a weight, on 2026-12-02 after the residuals of LTERRAA
-(#1130: AAV8AFTERBIB, AAREFEREEPANEL, AAONETWOLAST, AASTEXBIBRESTORE, AALONGTABN, AAV8EDGES); 353 items, weight 484,
-15 without a weight, on 2026-12-02 after the residuals of LTERRPRE
-(#1123: IEEETECHNOTETWOCOL, IEEEPEERPANEL, REVTEXNOLONGTABLE), WRCLINC (#1125: DUMPNEWNONE, OPENOUT16, OPTIONCLASH,
-RAWLOADERRRESTORE), KLUDGE1101 (#1127: KLUDGECOLOR, KLUDGEPHANTOM) and LTERRSEV (#1128: MULTICOLHDR, DOUBLECOLNUM,
-REVTEXMULTICOL, MULTICOL0MARK, TWOCOLCOLNUM);
-339 items, weight 470, 15 without a weight, on 2026-12-01 after the residuals of HOISTRE
-(#1117: HOISTRELIMITS) and JOVDOC (#1118: JOVCITEBCA3, DOCMUTEAPPEND); 336 items, weight 467, 15 without
-a weight, on 2026-12-01 after the residuals of IMGONEDPI
-(#1113: JPEGTOOSMALL closed, IMGREUSE narrowed, IMGREADONCE-GAPS), SALTA2 (#1112: PRECLASSLOCK-PRINTS, PLAINCUEPARS)
-and D4 3a FRACTION-REL (#1115: D4FRAC-S2, -P1, -P2, -INLINE, -FOLD, -DECLARED, -CSS, -ROWS); 326 items, weight 457, 15
-without a weight, on 2026-12-01 after the residuals of THEAPAROBUST
-(#1105: THEAPAEMPTYNOTE, NATBIBPUNCT, CITEALPCELL, THEAPANOCITE, THEAPAVERBATIM), JOVCITEBCA (#1110: JOVCITEHEADRES),
-INPUTHLINE (#1108: INPUTIFEND, FILEHOOKDEPRECATED, INPUTENDDIGEST, INPUTEVERYEOF, INPUTHLINEPERL) and AMSTEXW (#1107:
-AMSTEXVSPACE, AMSTEXHCORR); 313 items, weight 442, 15 without a weight, on 2026-12-01 after the
-DOCS1201C review (MWESKIPROWS and TRIVLISTITEM to v0.8.1, JPEGTOOSMALL's size half to v0.8.1 as IMGONEDPI, re-weighted 3 → 1, DISPLAYINCELL 3 → 1); 315 items, weight 448, 15 without a weight, on 2026-12-01 after Gemini's D4UNITS.3 catches (JPEGTOOSMALL re-weighted 1 → 3 for its size error; PDFHEADJUNK added); 314 items, weight 445, 15 without a weight, on 2026-12-01 after the SALTA advisor's PREAMBLELOGO; 313 items, weight 444, 15 without a weight, on 2026-12-01 after the NASTYFIND, PHANTOMIDS, VGTCTEASER, MWESKIP and run-423 mechanism study residuals (IFFILEPIPE through LTCAPTOPRULE); 299 items, weight 428, 15 without a weight, on 2026-12-01 after the APAYEAR, REG423A, REG423B and D4 2a residuals (APAFIRSTFULL through ABSHEIGHTLINE); 274 items, weight 401, 15 without a weight, on 2026-12-01 after CHARNONBMP's residuals CHARMARKSPLIT, MATHCHARVANISH, CHARFFFE, CHARDOUBLEDIGEST, DELCODEREAD and CHARGUARDPIN (synthetic); 268 items, weight 395, on 2026-11-30 after D4 UNITS's residuals PDFIMGRES-POST, IMGREUSE, XIMAGEBBOX, CROPXDENSITY, LOCALVSTREE, JPEGTOOSMALL, EXIFNEG, PNGPHYSFAR and CONTENTROUTE (synthetic); 259 items, weight 382 after DIGFATALMUTE's residuals DEFERCAP, RHAICAUGHTMUTE and ALTKEYLOOP (synthetic); 256 items, weight 379 after PGF1007's residuals CALCREALMISPLACED, CALCGLUEREAL and CALCRATIODIGITS (synthetic); 253 items, weight 376 after TRUEENDREADERS-FILE and TRUEENDREADERS-SCAN (from v0.8.1, by the reach gate); 251 items, weight 374 after INPUTCATCODE-BINDEXT (from v0.8.1, by the reach gate; re-weighted 2 → 1, EASY); 250 items, weight 373 after TITLESECSTAR's residuals TITLESECSPBRACE and TEXPARAMNUM; 248 items, weight 371 after LTBODYCAP's residuals LTEMPTYOPT, LTCAPTYPE, LTCAPTYPE-EMPTY, NDDISS-SYMBOLS, LTKILLCAP, LTLOT-NUANCES and LTCAPORDER; 241 items, weight 362 after OD83 (from v0.8.1, by the reach gate) and DESCCAPBLOCK; 239 items, weight 360 after ROBUSTIFYCELL's residuals ROBUSTIFYOPT and IFPATCHABLEPAT; 237 items, weight 358 after INSERTXML's review residuals XSLTFOREIGN and MODELNSPREFIX; 235 items, weight 354 after ODTOOLS's residual OMLMATH127 came in under the residual rule; 234 items, weight 353 on 2026-11-29 after PICCAP's review residuals — PICCAPPARA, PICCAPSETNODE —; 232 items, weight 351 before by a recount, where the 2026-11-28 header said 233 and 354 — counted as the `  - ID`
-bullets below; moved from row R by DG's ruling of 2026-11-23, in row R's order):
+**The long-tail list** (counts are computed by `kit/rowcount.py` outside the repository and never kept here (DG 2026-12-04)):
 
   - ODR1 — OD #973's pgfmath residuals (moved from OD by the 2026-11-14 rationalization): string operands, units after array primaries, grouping, out-of-bounds indexing (repro `graphics-tikz/pgfmath_string_and_units_in_arithmetic_red`; every case's pgf-vs-ours values: OPEN_ROWS ODR1); 3
   - ODR2 — OD #976's tabularray `preto`/`appto` unwarned losses (inline expl key, the inner key's two-argument form, empty `preto`/`appto`, the `\SetTblrInner` order; repros `alignment-bindings/tblr_inline_expl_command_in_a_key_red`, `tblr_preto_in_a_two_argument_cell_key_red`; detail OPEN_ROWS ODR2); 1
