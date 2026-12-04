@@ -1,0 +1,56 @@
+% A text symbol (`\o`, `\OE`, `\ss`, `\th`, … : latex.ltx's `\DeclareTextSymbol`, t1enc.def:112-167) expands, while
+% typesetting, to ONE unexpandable token (`\@current@cmd`, latex.ltx:9865-9870); Perl's and our robust shape left two,
+% `\protect \OE␣`, so an `\if` against it consumed both and was true. stringstrings (`\let\SaveOEthel\OE`, its blank
+% test `\if\EncodedBlankSpace#1`, stringstrings.sty:80/:94/:1640-1656) then never rotated a string: `\substring` lost
+% its letters and `\getaword` looped to a Fatal that lost the whole document.
+% witness: 2505.05078 (smc2025.sty:192 `\middlename{David}` → `\substring{#1}{1}{1}`: the initial "D." was lost)
+% oracle:  pdflatex 0 errors: XD.Y / [if:F] / [two] / ŒUVRE œuvre / [ifss:T] [ifcat:F] [ifth:F] / macro:->\o  and
+%          macro:->\OE \ss  / the title, the bibitem and the PDF title keep ø Æ Å Ø; 1 warning, "Command \o invalid
+%          in math mode" (`\@inmathwarn`, latex.ltx:9893-9896)
+% engines: before: rust Fatal (Timeout: infinite expansion loop, at `\getaword`), no output; without `\getaword`
+%          `Xd .Y` and `[if:D T]`; Perl (--includestyles) the same, 0 errors (PERL-ORIGIN, latex_constructs.pool.ltxml
+%          :2763-2782). Ours now: OXIDIZED_DESIGN_DIVERGENCES #1211
+% row:     errors 0
+% row:     warnings 1
+% row:     has `<p>XD.Y</p>`
+% row:     has `<p>[if:F]</p>`
+% row:     has `<p>[two]</p>`
+% row:     has `<p>ŒUVRE œuvre ÞŊ</p>`
+% row:     has `<p>[ifss:T] [ifcat:F] [ifth:F]</p>`
+% row:     has `macro:-&gt;\o </text>`
+% row:     has `macro:-&gt;\OE \ss </text>`
+% row:     has `Grønbech and Æsir</title>`
+% row:     has `Grønbech and Åse Łuk.`
+% row:     has `content="Øre ß" property="dcterms:title"`
+% status:  RED (base c062ca2f4e2) -> GREEN (TEXTSYMSHAPE)
+\documentclass{article}
+\usepackage[T1]{fontenc}
+\usepackage{stringstrings}
+\usepackage{hyperref}
+\hypersetup{pdftitle={\O re \ss}}
+\begin{document}
+\section{Gr\o nbech and \AE sir}\label{sec:g}
+X\substring{David}{1}{1}.Y
+
+\edef\x{\if\OE D T\else F\fi}[if:\x]
+
+[\getaword{one two three}{2}]
+
+\MakeUppercase{\oe uvre} \MakeLowercase{\OE UVRE} \MakeUppercase{\th\ng}
+
+\edef\x{\if\ss\o T\else F\fi}[ifss:\x]
+\edef\x{\ifcat\o A T\else F\fi}[ifcat:\x]
+\edef\x{\if\th D T\else F\fi}[ifth:\x]
+
+$x\o$
+
+\makeatletter
+\protected@edef\y{\o}\texttt{\meaning\y}
+\protected@edef\y{\OE\ss}\texttt{\meaning\y}
+\makeatother
+
+See \nameref{sec:g}.
+\begin{thebibliography}{9}
+\bibitem{gron} V.~Gr{\o}nbech and {\AA}se \L{}uk.
+\end{thebibliography}
+\end{document}

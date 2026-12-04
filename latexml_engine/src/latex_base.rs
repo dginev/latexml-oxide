@@ -298,6 +298,17 @@ LoadDefinitions!({
    \fi\protect#1%
 }
 \let\@typeset@protect\relax
+% Not in Perl: latex.ltx:9865-9870 and :9893-9896, the text symbols' dispatch (sect08.rs `def_text_symbol`).
+\def\@current@cmd#1{%
+   \ifx\protect\@typeset@protect
+      \@inmathwarn#1%
+   \else
+      \noexpand#1\expandafter\@gobble
+   \fi}
+\def\@inmathwarn#1{%
+   \ifmmode
+      \@latex@warning{Command \protect#1 invalid in math mode}%
+   \fi}
 \def\set@display@protect{\let\protect\string}
 \def\set@typeset@protect{\let\protect\@typeset@protect}
 \def\protected@edef{%
