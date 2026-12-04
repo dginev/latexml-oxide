@@ -82,7 +82,20 @@ fn icml_support(follow_paper_copy: bool) -> Result<()> {
   DefMacro!("\\comment{}", "", drops => [1]);
 
   // Frontmatter
-  Let!("\\icmltitle", "\\title");
+  // icml2017-2026.sty typeset each `\icmltitle` in place (icml2021.sty:336-389; Perl lets it to `\title`,
+  // icml_support.sty.ltxml:34): the first is the paper's title, a later one an unnumbered heading where it stands
+  // (2102.07870 l.809 `\icmltitle{Appendix}`, 2002.09766; ar5iv issue 53).
+  DefMacro!("\\icmltitle{}", sub[(title)] {
+    let mut tokens = if lookup_bool("lx_icml_titled") {
+      vec![T_CS!("\\section"), T_OTHER!("*"), T_BEGIN!()]
+    } else {
+      assign_value("lx_icml_titled", true, Some(Scope::Global));
+      vec![T_CS!("\\title"), T_BEGIN!()]
+    };
+    tokens.extend(title.unlist());
+    tokens.push(T_END!());
+    Ok(Tokens::new(tokens))
+  });
   // Perl gobbles \icmltitlerunning; surpass: it's the running-head
   // variant of the title, genuine author metadata.
   DefMacro!("\\icmltitlerunning{}",

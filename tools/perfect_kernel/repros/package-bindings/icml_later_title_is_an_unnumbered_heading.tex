@@ -1,0 +1,28 @@
+% witness: 2102.07870 (l.809 `\onecolumn \icmltitle{Appendix} \appendix`), 2002.09766 (appendix.tex:1
+%          `\twocolumn[\icmltitle{… \\ (Appendix)}]` after `\appendix`); ar5iv issue 53
+% oracle:  pdflatex (TL 2025, with 2102.07870's icml2021.sty) 0 errors; "Main Title Body text. Appendix Appendix
+%          text. Main Title (Supplement) A. Proofs Proof text." (icml2021.sty:336-389 typesets each \icmltitle in place)
+% engines: rust base (c062ca2f4e2) = the document title "Main Title (Supplement)", "Appendix" lost, no Warning
+%          (after a \section a later title is lost instead: 2102.07870); Perl = `Let('\icmltitle','\title')`
+%          (icml_support.sty.ltxml:34)
+% expect:  0 errors, 0 warnings; the first \icmltitle the document title, each later one an unnumbered heading in
+%          place (an unnumbered appendix after \appendix); without \printAffiliationsAndNotice the first title stays
+% status:  RED -> GREEN (ICMLAPPTITLE)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `<title>Main Title</title>`
+% row:     has `</para> <section xml:id="Sx1"> <title>Appendix</title> <para xml:id="Sx1.p1"> <p>Appendix text.</p> </para> </section>`
+% row:     has `<appendix xml:id="Ax1"> <title>Main Title <break/>(Supplement)</title> </appendix> <appendix inlist="toc" xml:id="A1">`
+\documentclass{article}
+\usepackage[accepted]{icml2021}
+\begin{document}
+\twocolumn[\icmltitle{Main Title}
+\vskip 0.3in]
+Body text.
+\onecolumn
+\icmltitle{Appendix}
+Appendix text.
+\appendix
+\twocolumn[\icmltitle{Main Title \\ (Supplement)}]
+\section{Proofs} Proof text.
+\end{document}
