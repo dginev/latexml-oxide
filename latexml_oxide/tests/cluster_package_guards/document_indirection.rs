@@ -141,7 +141,11 @@ fn body_time_wrapper_of_a_preamble_capture_reaches_the_constructor() {
   assert!(!stderr.contains("Fatal:"), "{stderr}");
   // 4 Errors: `\document` "only in preamble" and three group closes over its internal vertical mode
   // (pdflatex: 3).
-  assert_eq!(stderr.lines().filter(|l| l.starts_with("Error:")).count(), 4, "{stderr}");
+  assert_eq!(
+    stderr.lines().filter(|l| l.starts_with("Error:")).count(),
+    4,
+    "{stderr}"
+  );
   latexml::util::test::assert_element(
     &xml,
     "document",
