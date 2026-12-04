@@ -40,8 +40,8 @@ starts on one timeline and turns out to need a redesign moves to v0.8.1 with a r
 
 ## What "solved" means for a row R task
 
-Each task ends in exactly one of these states, recorded in its row R line and moved, in conclusion form, to the month's
-`archive/SYNC_SESSIONS_YYYY-MM.md`:
+Each task ends in exactly one of these states, recorded in the pull request that closes it; the row is then deleted
+(DG 2026-12-04):
 
 - **Fixed:** a red/green guard, the fix on `int/towards_v0_8_1` (or `main` for a v0.8.0 fix), the docs it touches
   updated, witnesses reconverted.

@@ -119,7 +119,11 @@ squash-merges.
 **Rules for these docs:**
 - `docs/parity/KNOWN_PERL_ERRORS.md` is for Perl-origin issues only. Include minimal trigger examples.
 - `docs/parity/WISDOM.md` is for tactical system insights — record when specialized analysis leads to a correct patch. A reusable *method* is a durable fact, not narrative.
-- Rust-specific error fixes go in `SYNC_STATUS.md` under "Rust Error Fixes", referencing the KNOWN_PERL_ERRORS entry when applicable.
+- **Say it once (DG 2026-12-04).** A fix's story lives in its pull request body (the squash body); its changelog fragment
+  is 3 lines or fewer; an OD fragment only for a deliberate divergence from Perl and a KNOWN_PERL_ERRORS fragment only
+  for a Perl defect, each 8 lines or fewer with no Residual section; code comments 3 lines or fewer. New rows and notes
+  travel as one fragment in `docs/rows/unreleased/` (SYNC_STATUS rules 3 and 8); a pull request is typically 4-5
+  authored files per mechanism, its guard the repro's `% row:` lines where the directory supports them.
 - When an upstream Perl error is identified, record it. Fix in Rust if simple; otherwise keep as-is.
 - **Diagnostic-snapshot naming.** Docs capturing a point-in-time diagnostic — `*_TRIAGE`, `*_HOTSPOTS`, `*_AUDIT`, `*_ANALYSIS`, `*_BISECT` — **must carry a date in the filename** (`NAME_YYYY-MM-DD.md`), from their last commit, so a frozen study cannot masquerade as a live worklist. *Living* worklists are exempt even when the name reads like a diagnostic. When such a worklist's mission completes, date it, move it to `docs/archive/`, and lift any live residual into `SYNC_STATUS.md`.
 - **Record the conclusion, not the play-by-play.** State the defect, its cause, the fix, and the guard test names — not how it was found or what was tried on which day. Keep what is expensive to re-derive: witness arXiv ids, `file:line` into the Perl source, minimal trigger examples, named guards, identifiers a reader would otherwise grep for, measured figures with their basis, and settled dead-ends (one line each, so they are not re-attempted). Cut connective tissue, not identifiers.

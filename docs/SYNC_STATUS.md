@@ -20,7 +20,7 @@ lists (DG 2026-11-12: "We should have a single point of entry for work lists"). 
 - **Open-row detail**: [`perfect_kernel/OPEN_ROWS.md`](perfect_kernel/OPEN_ROWS.md) — the post-merge rows' detail under
   the same ids ("Post-merge rows moved from SYNC_STATUS (SYNC3)") and the older open rows.
 - **Silent-loss inventory**: open losses of authored content or markup with 0 errors (blocks the 98 % claim); its own doc since 2026-11-09, [`perfect_kernel/SILENT_LOSS_INVENTORY.md`](perfect_kernel/SILENT_LOSS_INVENTORY.md).
-- **Rust Error Fixes**: Rust-only defects fixed (with their KNOWN_PERL_ERRORS cross-reference); read before filing a defect as Perl's.
+- **Rust Error Fixes**: Rust-only defects fixed up to 2026-12-04 (with their KNOWN_PERL_ERRORS cross-reference); read before filing a defect as Perl's.
 - **Current status**: where the corpus measures live.
 - **Standing policies**: rules on *how* to fix (CLI flags, stubs, divergences).
 - **Parked families**, **Reference**: pointers to dedicated docs; stable facts.
@@ -34,18 +34,21 @@ Rules that keep this file honest and mergeable:
    quoted here is never an ancestor of `main`.
 2. **One row, one `###` section, one fact per bullet line**, so two edits to different facts merge cleanly. No table
    row longer than ~300 characters.
-3. **Writers never edit this file.** A payload writer hands the main session a "SYNC note"; the main session folds it
-   in at bundle time. The user (2026-11-09): "we may want to compact that file"; the reason is the main session's: its
-   one-line rows conflicted on nearly every merge.
-4. **This is the brief actionable list; landed work leaves.** Day-by-day logs live in `git log` and `docs/archive/`.
-   When an item closes, move it, in conclusion form, to the month's `docs/archive/SYNC_SESSIONS_YYYY-MM.md`; an open
-   residual stays here under its row.
+3. **Writers never edit this file.** A pull request's new rows and notes travel as one fragment file in
+   [`rows/unreleased/`](rows/unreleased/), named after its branch: `## Rows` holds `  - ID — task; weight` lines and
+   the list each joins (v0.8.1, v0.8.2 or LONG_TAIL), `## Notes` one-line notes, `## Closes` the ids it closes. The
+   main session folds the fragments into this file and `LONG_TAIL.md`, then deletes them (DG 2026-12-04).
+4. **This is the brief actionable list; landed work leaves.** A closed row is deleted; the pull request that closed it
+   is its record, with no archive copy (DG 2026-12-04).
 5. **Keep it under ~120 KB.** When a section outgrows ~100 lines it has become its own subject: give it a doc under
    `docs/` and leave a one-line pointer.
 6. **Compaction moves only closed history.** An open row stays whole and live (here or in its own doc); only its closed
    facts may go to the archive (SYNC1c, 2026-11-09).
 7. **`OD #N` must resolve.** `tools/lint.sh` fails on an `OD #N` citation with no entry or entry file; a number reserved
    for a branch that has not landed is written `OD N`.
+8. **Admission bar (DG 2026-12-04).** A new row needs a regression, a content loss, a Fatal or an arXiv witness; any
+   other finding is a one-line note of 200 characters or fewer, with no weight. A question for DG goes to DG, not to a row.
+9. **No counts in headers.** Counts are computed by `kit/rowcount.py` outside the repository and never kept here (DG 2026-12-04).
 
 *Last compaction: 2026-11-14 (DOCSPM, after the merge) — row R became the post-merge worklist: the pre-merge table (GOAL, MPR), its counters, the road's conclusions and the done WIN1 section moved to [`archive/SYNC_SESSIONS_2026-11.md`](archive/SYNC_SESSIONS_2026-11.md); the PRs of 2026-11-14 added their residual lines. Before it, 2026-11-12 (SYNC3): the ranked rows folded into row R (detail in [`perfect_kernel/OPEN_ROWS.md`](perfect_kernel/OPEN_ROWS.md) "Post-merge rows moved from SYNC_STATUS (SYNC3)"); the closed rows (0, 0b, R8, XP, R3, R4), the old index table and row R's history in [`archive/SYNC_SESSIONS_2026-11.md`](archive/SYNC_SESSIONS_2026-11.md#moved-from-sync_status-by-the-2026-11-12-compaction-sync3), with the earlier compactions' log.*
 
@@ -97,43 +100,7 @@ Rules that keep this file honest and mergeable:
 - **The BM Q&A rows** (QA01-QA93, `~/data/pk_agents/main/bruce_qa/ACTIONS.md`, which keeps each row's text and evidence; status and rank live here) are all catalogued: the open ones are the QA lines below (QA60 site 8 as SR4/SR5, QA27 within CSS, QA75's rest as QA75 and QA75M); their pre-merge work done (QA41 → RV1 and PSF1, QA46/QA47 → QA47A, QA60 site 2 → TP3, QA75's short look, the eight upstream patches QA08, QA35, QA36, QA39, QA50, QA56, QA62 and the Perl sides of QA30 and QA45 — submitted as QA80; QA92 awaits QA02's rest); not listed — 28 done (QA01, QA02, QA03, QA07, QA09, QA10, QA12, QA13, QA18, QA25, QA30, QA31, QA33, QA34, QA40, QA42, QA45, QA54, QA55, QA59, QA67, QA70, QA71, QA82, QA83, QA87, QA89, QA93) and 10 that need no work (QA04, QA16, QA21, QA38, QA49, QA65, QA68, QA72, QA74, QA78: confirmed or noted).
 - **Detail per row:** the batch reports in `~/data/pk_agents/main/agent_reports/`, the BM Q&A rows in the Q&A tracker, each deferred finding's `_red.tex` (`moves:` names its row), the moved SYNC rows' detail in [`perfect_kernel/OPEN_ROWS.md`](perfect_kernel/OPEN_ROWS.md) "Post-merge rows moved from SYNC_STATUS (SYNC3)" under the same id. DG's pragmatic bar (2026-11-12) still sorts new findings: regressions and high-frequency / high-impact gaps first, new edge cases into this list.
 
-  **The worklist — v0.8.1** (228 items, weight 533, on 2026-12-03 — R423FIX (four of RUN423SINGLES's papers:
-  collcell in `\multicolumn`, hyperref under active `<`/`>`, AmS-TeX `\comment`, theapa's `\citename`): AMSPPTSUBHEAD
-  added (a Fatal paper the `\comment` fix reaches), four residuals to LONG_TAIL.md;
-  227 items, weight 530, on 2026-12-03 — ISSUE1133 (listings' `[m]` strings, the delete
-  keys, base-first languages): LSTLANGDELIM and LSTINVIS added under DG's follow-TeX ruling, LSTDELEXACT from its
-  review; 224 items, weight 525, on 2026-12-02 — LTERRSEV-AA narrowed to LTCHECKFREE (AALONGEXT:
-  aalongtable.sty read as longtable's extension; A&A v9 `\longtab` bodies grouped; six residuals to LONG_TAIL.md);
-  224 items, weight 525, on 2026-12-02 — DIGFATAL-CLOSE's salvaged floats done (FLOATSALV:
-  a float a Fatal leaves open keeps its number, id, list entry and label; residuals in the row); LTERRAA done (#1130:
-  A&A's long tables set in one column, the deferred forms putting back the columns they found; AASTeX 5.x `preprint2`
-  two-column):
-  AASTEXPREPRINT2 closed, LTERRSEV-AA narrowed to aalongtable.sty and the Error, six residuals to LONG_TAIL.md;
-  TEXTCIRCLED added (issue 1137, deferred by DG); 224 items, weight 523, on 2026-12-02 — WRITECLOSED and INCSTYSAVE
-  done (#1125: a `\write` to a closed stream reaches the log; the raw load puts `INCLUDE_STYLES` back unchanged;
-  residual INCSTYSKIPDROP to v0.8.2, four to LONG_TAIL.md); LTERRSEV narrowed to LTERRSEV-AA (DG 2026-12-02: `\LT@err`
-  stays an Info until the A&A column paths are faithful; LTERRPRE #1123 and multicols' `\col@number` #1128 done;
-  AASTEXPREPRINT2 added, eight residuals to LONG_TAIL.md); issue 1101 fixed (#1127, a named math-park exception;
-  KLUDGEXMATH, KLUDGETEXT and MATHDEADLINE to v0.8.2, two residuals to LONG_TAIL.md); 225 items, weight 525, on
-  2026-12-02 — ODR6 done (#1121: the dump apply skips five
-  kinds of value record, each for a measured reason, OD #449; residuals WRITECLOSED, a silent loss, and INCSTYSAVE,
-  dump infrastructure, here; DUMPCODEGENSKIP and OD23LOADHYPH to v0.8.2) and ODR7 done (#1120: each "Bindings
-  beyond Perl's tree" body in its binding module's `//!` doc; OD1080PLACE done with it; its docs residuals to
-  v0.8.2); 225 items, weight 525, on 2026-12-01 — CONVTIMEOUT2006 done (#1117: a package LaTeXML
-  loads on demand inside a group keeps the meanings it re-binds there, OD #282, KPE #1367; residual
-  HOISTRELIMITS to LONG_TAIL.md) and JOVCITEAHANG done (#1118: `\document` is `\@notprerr` after `\begin{document}`,
-  OD #226; its sibling JOVCITEBCA3 and DOCMUTEAPPEND to LONG_TAIL.md); STANDALONEPREWRAP added (a pre-existing loop,
-  at any reach); 226 items, weight 530, on 2026-12-01 — IMGONEDPI done (#1113: a raster stating a
-  resolution too small for its size is set at `\pdfimageresolution` with pdfTeX's Warning, OD #1188; residuals
-  IMGREADONCE-GAPS and the IMGREUSE narrowing to LONG_TAIL.md, JPEGTOOSMALL closed with it); D4 3a FRACTION-REL done
-  (#1115: each sized thing of an exact float states its fraction of its line, OD #1190; IMGINTENT stays open for the
-  later batches; residuals D4FRAC-S2 through D4FRAC-ROWS to LONG_TAIL.md); PRECLASSLOCK-SETTER added (two SALTA2
-  regressions accepted with OD #1195; its other residuals to LONG_TAIL.md); 226 items, weight 528, on 2026-12-01 —
-  THEAPAROBUST (#1105: theapa's citation forms bound
-  protected, as theapa.sty declares them robust) and JOVCITEBCA (#1110: a refused `\cite`'s label macro whose head has
-  no meaning is not run; a citation's label macros print its entry's reference forms; OD #88) done; their residuals to
-  LONG_TAIL.md by the residual rule, except JOVCITEAHANG (a hang) and AMSTEXW's AMSTEXWAT (33 Fatal papers), which stay
-  at any reach; 226 items, weight 526, on 2026-12-01 — the DOCS1201C review: IMGONEDPI added (a #1092 regression), MWESKIPROWS (infrastructure, like MINTLGUARDS) and TRIVLISTITEM (Rust-only, ends Fatal) moved from LONG_TAIL.md; 223 items, weight 523, on 2026-12-01 — NOPRELOADFORMAT added (the SALTA advisor's silent loss); 222 items, weight 520, on 2026-12-01 — PHANTOMIDS (#1100; OD #1141, guard `perfect_kernel_batchphantom::phantom_beside_a_boxed_script_keeps_its_ids`), VGTCTEASER (#1102; OD #1149, guard rows `titlefig_vgtc2006_centred_teaser_logical_block` and `_subfigure_teaser`) and MWESKIP (#1104; `skip_without_mwe`, 93 guards) done; NASTYFIND (#1103; OD #1193, KPE #425 extended, KPE #1364, guards `batchnastyfind_*`) closed a Rust-only file-finder miss that had no row; MINTLGUARDS added; 224 items, weight 524, on 2026-12-01 — APAYEAR done (#1095: an old apacite `.bbl` keeps its year, a theapa note keeps its separator; APACITEBCAY and THEAPANEST closed); run 423's regression check (RUN423WORSE; REG423A #1097 and REG423B #1096 fix its easy clusters) adds RUN423EQSTAR5, PHANTOMIDS, JOVCITEBCA, VGTCTEASER, CONVTIMEOUT2006, RUN423SINGLES and UNICTRL3, the APAYEAR reviews the regression THEAPAROBUST and the silent losses LOFCITE and NATNOTEBRACKET, and REG423A's A/B the silent loss MIDDLENAMESUBSTR; their other residuals, and those of REG423A, REG423B and D4 2a, to LONG_TAIL.md and v0.8.2 by the residual rule; 215 items, weight 491, on 2026-12-01 — CHARNONBMP done (#1093: a `\char` code above 255 keeps its character, with a Warning under the pdfTeX persona, D-42, OD #1191; residuals CHARSILENT and CHARMATHROLE to v0.8.2, CHARMARKSPLIT, MATHCHARVANISH, CHARFFFE, CHARDOUBLEDIGEST, DELCODEREAD and CHARGUARDPIN to LONG_TAIL.md); MWESKIP added (D4 UNITS review r3); 215 items, weight 491, on 2026-11-30 after D4 UNITS landed (natural size TeX's, px hints at 96 per inch, OD #1188/#1189; IMGINTENT stays open for the later batches; residuals PXDIMEN and PSJUNKHEAD added, MISSINGGRAPHIC, EPSGZ and POSTPICK to v0.8.2, PDFIMGRES-POST, IMGREUSE, XIMAGEBBOX, CROPXDENSITY, LOCALVSTREE, JPEGTOOSMALL, EXIFNEG, PNGPHYSFAR and CONTENTROUTE to LONG_TAIL.md); 213 items, weight 485, after DIGFATAL-MUTE done (after any Fatal, later Errors are dropped as Perl's `IGNORE_ERRORS` drops them, Error.pm:315/:362; a deferred Error raised before the Fatal still replays unless the error cap or a resource Fatal latched (DEFERCAP); OD #251; residuals DEFERCAP, RHAICAUGHTMUTE and ALTKEYLOOP to LONG_TAIL.md); PGF1007 done (D-41: a calc name left in a pgfmath expression raises an Error and keeps calc's value; calc's `\real`/`\ratio` yield to the document's own, calc.sty:170-191; OD #1007; residuals CALCREALMISPLACED, CALCGLUEREAL and CALCRATIODIGITS to LONG_TAIL.md, RENEWUNDEF to v0.8.2); TRUEENDREADERS-FILE and TRUEENDREADERS-SCAN moved to LONG_TAIL.md by the reach gate (REACH5 census: 0 papers in ~60k each); CHARNONBMP (a silent loss, ~100-150 papers) and THMTOOLSSIBLING (a regression) stay at any reach, with RED repros; INPUTCATCODE-BINDEXT moved to LONG_TAIL.md by the reach gate (0 genuine witnesses in a 10 % systematic sample of 298,786 papers; RED repro); TITLESECSTAR done (a numberless titlesec title takes its format's before-code; keyed formats build titlesec's suffix in key order, OD #785, KNOWN_PERL_ERRORS #1361; residuals TITLESECSPBRACE and TEXPARAMNUM to LONG_TAIL.md); LTBODYCAP done (a later longtable `\endhead`/`\endfoot` replaces an earlier one as TeX does, OD #1187; 1 of 860 longtable papers with `\endhead`/`\endfoot` repeats one; six residuals to LONG_TAIL.md); OD83 moved to LONG_TAIL.md by the reach gate (of 161 acmart papers with `\Description` in a `.tex` file, 1 errs inside one; RED repros); ROBUSTIFYCELL done (KPE #1359; Rust-only — the row's "Perl the same" was wrong); REFMISSINGTEXT done (KPE #1360); INSERTXML-QNAME and INSERTXML-BLOCK done (INSERTXML, OD #1186); ODR8 and ODR9 done (ODTOOLS); ISSUE143 closed by the stable-Rust PR; CHECKTIMEOUT-CLOCK (#1055), PGF259 (#1056), RHAISTRBODY (#1057) and PARANOIDIN (#1074; four residual rows: PARANOIDTREEVARS, PARANOIDPATHROOT, PARANOIDLINT, WINNAMES) done; FMTCACHE-WINPRUNE, INSERTXML-PREFIX, THEAPANEST, NODUMPPOSTWARN and CIMACNET added; 223 / 500 at the split on 2026-11-28; DG's patch-release budget is ≈ 500 points with no separate cap on hard items, D-30). Row R (525 items; 1,102 points plus 84 for the 36 items weighted on 2026-11-28 = 1,186) was split in its own order: v0.8.1 keeps the carve-out classes — regressions (12 items, 27 points), silent losses (48, 107), user-reported issues (8, 18), ar5iv open issues (4, 14), and security, crash (the Fatal-salvage family included), performance and infrastructure items (114, 258) — and then row R's first 37 other items (76 points, through QA47R); the other 302 items (686 points) are the ranked [v0.8.2 worklist](#v082-worklist--ranked-untouched-until-v081-ships-dg-2026-11-28) below, untouched until v0.8.1 ships (the per-item classes: `~/data/pk_agents/main/agent_reports/ROWRSPLIT_class_2026-11-28.tsv`). Counted as the `  - ID` bullets from here to the `---` before the v0.8.2 heading, a trailing `; N` the weight; the arXiv long tail — items under 200 articles or synthetic-only — is in [`LONG_TAIL.md`](LONG_TAIL.md), v0.8.2+; residual rule (DG 2026-11-28): a review residual under ~200 articles or
+  **The worklist — v0.8.1** (counts are computed by `kit/rowcount.py` outside the repository and never kept here (DG 2026-12-04); DG's patch-release budget is ≈ 500 points with no separate cap on hard items, D-30). Row R (525 items; 1,102 points plus 84 for the 36 items weighted on 2026-11-28 = 1,186) was split in its own order: v0.8.1 keeps the carve-out classes — regressions (12 items, 27 points), silent losses (48, 107), user-reported issues (8, 18), ar5iv open issues (4, 14), and security, crash (the Fatal-salvage family included), performance and infrastructure items (114, 258) — and then row R's first 37 other items (76 points, through QA47R); the other 302 items (686 points) are the ranked [v0.8.2 worklist](#v082-worklist--ranked-untouched-until-v081-ships-dg-2026-11-28) below, untouched until v0.8.1 ships (the per-item classes: `~/data/pk_agents/main/agent_reports/ROWRSPLIT_class_2026-11-28.tsv`). Counted as the `  - ID` bullets from here to the `---` before the v0.8.2 heading, a trailing `; N` the weight; the arXiv long tail — items under 200 articles or synthetic-only — is in [`LONG_TAIL.md`](LONG_TAIL.md), v0.8.2+; residual rule (DG 2026-11-28): a review residual under ~200 articles or
   synthetic-only goes straight to LONG_TAIL.md, while row R keeps at any reach ar5iv open issues, regressions, silent losses and
   approach-breakers, user issues, and security, crash, performance and infrastructure items — a new item of those classes (approach-breakers included) joins v0.8.1, any other the v0.8.2 list; id — task; weight — easy 1, medium 3, hard 5):
 
@@ -1328,18 +1295,7 @@ Rules that keep this file honest and mergeable:
 
 The row R items outside v0.8.1's ≈ 500-point budget, in row R's order (D-30): every item that is not a regression, a
 silent loss, a user-reported issue, an ar5iv open issue or a security, crash, performance or infrastructure item, after
-row R's first 37 such items (through QA47R). Counted like row R (333 items, weight 743, 0 without a weight, on
-2026-12-02 after INCSTYSKIPDROP (#1125), KLUDGEXMATH, KLUDGETEXT and MATHDEADLINE (#1127) and TLPROTO (issue 1106,
-after v0.8.1 is finalized, DG 2026-12-02); 328 items, weight 733, 0 without a weight, on
-2026-12-02 after ODR6's and ODR7's docs and tooling residuals (ODCATCLASS, ODHEADINGS, ODSPLITCITES, SIUNITSDOC,
-DUMPCODEGENSKIP, OD23LOADHYPH; ODR7's od_anchors nits folded into ODFRAG-NITS) and OD1080PLACE done with ODR7 (#1120);
-323 items, weight 728, 0 without a weight, on 2026-12-01 after the DOCS1201F review's ADJBOXWIDTH (Perl-origin, reach to
-measure); 322 items, weight 725, 0 without a weight, on 2026-12-01 after INPUTHLINE was done (#1108: a file that ends a
-table row leaves the next rule at the row's start, D-48, OD #1196; its residuals to LONG_TAIL.md); 323 items, weight
-726, 0 without a weight, on 2026-12-01 after INPUTHLINE was re-weighted 3 → 1 (a one-seam cure, Gemini INPUTHLINE.1);
-323 items, weight 728, 0 without a weight, after the run-423 mechanism study's INPUTHLINE and SUPPCLASSTREE; 321, weight
-722, after D4 2a's RESIZEBOXLINE and CAPTIONOFGRID; 319, weight 718, after CHARNONBMP's CHARSILENT and CHARMATHROLE;
-317, weight 712, after D4 UNITS's MISSINGGRAPHIC, EPSGZ and POSTPICK; 314, weight 703, before); it becomes row R when
+row R's first 37 such items (through QA47R). Counted like row R (counts are computed by `kit/rowcount.py` outside the repository and never kept here (DG 2026-12-04)); it becomes row R when
 v0.8.1 ships. A new finding of those classes, or an approach-breaker, joins v0.8.1; any other lands here.
 
   - QA61 — Unknown classes' title-page stores as frontmatter items — DG 2026-11-15: **D1, a labelled pubnote** (`<ltx:pubnote name="Course: ">MATH 410</ltx:pubnote>`, the centred body line removed; title/author stores under other names kept out of pubnotes — SelfArx `\PaperTitle`, smj, Epigenetics, ametsocV6.1 `\authors`; glued labels, fundam's DOI before `\publyear`, 2006.07415; HTML visibility through PNOTEA's titleless head block, #881); the batch in flight (study `agent_reports/report_QA61D.md`, 58 of 2,929 raw-class papers, ≈5.4k arXiv); 3
@@ -2351,6 +2307,8 @@ v0.8.1 ships. A new finding of those classes, or an approach-breaker, joins v0.8
 Moved 2026-11-09 (SYNC1b) to its own living worklist, [`perfect_kernel/SILENT_LOSS_INVENTORY.md`](perfect_kernel/SILENT_LOSS_INVENTORY.md): 226 rows, 220 of them open (the rest closed, accepted or no action), one `###` section per row. A "SYNC row" citation of an inventory row (the numbered items #5-#27, the frontmatter residuals, 108b, Z14, the int153a flip row, "Before the flip", "Open residuals lifted from landed rows") resolves there by the same title.
 
 ## Rust Error Fixes
+
+Frozen 2026-12-04: no new entries (DG). A fix's record is its pull request and its changelog fragment.
 
 Rust-only defects (a port that diverged from the Perl it translates, not a Perl-origin defect), each with its
 KNOWN_PERL_ERRORS cross-reference when one applies. Perl-origin defects go to `parity/KNOWN_PERL_ERRORS.md`.

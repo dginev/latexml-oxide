@@ -47,6 +47,7 @@ The live worklists and the ship contract.
 | [`release/RELEASING.md`](release/RELEASING.md) | The tag-driven release procedure and the self-contained-binary requirement. |
 | [`release/CHANGES_v0.8.1.md`](release/CHANGES_v0.8.1.md) | Every change since 0.8.0 with its guards and design references, folded in at each release candidate from `release/unreleased/`. |
 | [`release/unreleased/`](release/unreleased/) | The changelog entries of merged pull requests not yet in a release: each pull request adds its own file here, never editing a CHANGES file, so pull requests from the same base merge cleanly ([`release/RELEASING.md`](release/RELEASING.md) step 2). |
+| [`rows/unreleased/`](rows/unreleased/) | The row fragments of open pull requests: each pull request adds one file with its new rows, notes and closed ids; the main session folds them into `SYNC_STATUS.md` and `LONG_TAIL.md` (SYNC_STATUS rule 3). |
 | [`release/CHANGES_v0.8.0.md`](release/CHANGES_v0.8.0.md) | Every change in 0.8.0 with its guards and design references, and the 199 new bindings; [`CHANGELOG.md`](../CHANGELOG.md) holds the release summary. |
 | [`release/CRATES_IO_PUBLISH.md`](release/CRATES_IO_PUBLISH.md) | Publishing to crates.io and docs.rs: the bottom-up publish order, the per-release checklist, the durable traps (10 MiB cap, never an `-rc`), the `latexml::api` entry point. |
 | [`release/CODE_SIGNING_POLICY.md`](release/CODE_SIGNING_POLICY.md) | Windows code signing: status (unsigned), the Microsoft Store plan, roles, privacy, system changes (issue 775). |
