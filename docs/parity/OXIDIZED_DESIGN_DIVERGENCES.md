@@ -13635,7 +13635,9 @@ a renamed copy that `\ProvidesClass` the same name is still read on the provides
    other guesses that yield (`Fallback`, `Stub`, `Borrowed`) and `\let` copies of such meanings are not — except a
    `\let` LaTeXML's own code made while a stand-in binding loads, recorded as it is made (`State::binding_lets`,
    `let_i`, r4: not every pool `\newif` flag; the object a `\let` copies carries its source's name; aas_support_sty.rs's
-   `\let\subjectheadings\keywords`, astro-ph0011001). Measured and
+   `\let\subjectheadings\keywords`, astro-ph0011001), or a borrowed meaning its binding claimed
+   (`state::claim_borrowed_meanings`: the ijcai binding's `\citeauthor` over 2105.02711's ijcai21.sty,
+   `perfect_kernel_batchijcaicitename`). Measured and
    declined (72a r2): narrowing ownership to the binding's own code, so that a copy's redefinition of a macro a package
    the binding loaded defined stands as in TeX, released the class bindings' frontmatter and layout macros to the copy
    (`\title`, `\author`, `\thanks`, `\keywords`, `\@makecaption` in 146 of 400 census papers, the NFSS size commands,

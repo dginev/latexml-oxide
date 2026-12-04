@@ -4617,7 +4617,10 @@ pub fn require_package(name: &str, mut options: RequireOptions) -> Result<()> {
 /// borrow. What the borrow defines carries `DefinitionOrigin::Borrowed`: in LaTeX those names do not exist, so they
 /// yield to any later definition — the document's, or any raw file's, TeX Live's or the author's (`\newcommand`,
 /// `\newenvironment`, `\providecommand`; latex_constructs `is_definable_latex`) — and the binding sets no lock while
-/// `"{name}.sty:borrowing"` is set (amsthm's proof lock). The names the borrowing package's real file defines too the
+/// `"{name}.sty:borrowing"` is set (amsthm's proof lock), except that natbib's locks (`\citet`, `\citep`, its
+/// `\bibitem` internals) stay while ijcai borrows it, until its claimed `\cite`/`\shortcite` give IJCAI's forms (row
+/// IJCAICITEFORM: unlocked, an author's `\citet` built on them printed the author twice). The names the borrowing
+/// package's real file defines too the
 /// binding claims as its own ([`crate::state::claim_borrowed_meanings`]: ntheorem's `[amsthm]` proof, theorem.sty's
 /// skips), and they do not yield. Not covered: a conditional (`\@ifundefined{proof}`) still
 /// sees a borrowed name defined, and a local assignment of a borrowed name clears its mark for good
