@@ -47,6 +47,18 @@ fn props_to_attrs(props: &SymHashMap<Stored>) -> HashMap<String, String> {
   attrs
 }
 
+/// The framed environments' block: it ends the paragraph and holds the body (framed.sty.ltxml:21-25).
+fn framed_block(document: &mut Document, props: &SymHashMap<Stored>) -> Result<()> {
+  document.maybe_close_element("ltx:p")?;
+  note_aligned_line_end(document, "env")?;
+  // Perl #2829: pass ALL properties; insertBlock filters to attributes.
+  if let Some(Stored::Digested(body)) = props.get("body") {
+    let attrs = props_to_attrs(props);
+    insert_block(document, body, attrs)?;
+  }
+  note_aligned_line_end(document, "env")
+}
+
 LoadDefinitions!({
   // Intentional divergence (WISDOM #44 class: structural-adaptation, applies
   // to the {shaded}/{shaded*}/{snugshade}/{snugshade*}/{titled-frame} envs
@@ -72,17 +84,7 @@ LoadDefinitions!({
   // {framed} Normal framed block-level box
   // Perl (#2829): framed.sty.ltxml L21-29
   DefEnvironment!("{framed}",
-    sub[document, _args, props] {
-      document.maybe_close_element("ltx:p")?;
-      note_aligned_line_end(document, "env")?;
-      // Perl #2829: pass ALL properties; insertBlock filters to attributes.
-      if let Some(Stored::Digested(body)) = props.get("body") {
-        let attrs = props_to_attrs(props);
-        insert_block(document, body, attrs)?;
-      }
-      note_aligned_line_end(document, "env")?;
-      Ok(())
-    },
+    sub[document, _args, props] { framed_block(document, props) },
     mode => "internal_vertical",
     properties => sub[_args] {
       Ok(framed_properties(FramedOptions {
@@ -99,17 +101,7 @@ LoadDefinitions!({
   // {oframed} "open" framed box — same as framed for our purposes
   // Perl (#2829): framed.sty.ltxml L31-39
   DefEnvironment!("{oframed}",
-    sub[document, _args, props] {
-      document.maybe_close_element("ltx:p")?;
-      note_aligned_line_end(document, "env")?;
-      // Perl #2829: pass ALL properties; insertBlock filters to attributes.
-      if let Some(Stored::Digested(body)) = props.get("body") {
-        let attrs = props_to_attrs(props);
-        insert_block(document, body, attrs)?;
-      }
-      note_aligned_line_end(document, "env")?;
-      Ok(())
-    },
+    sub[document, _args, props] { framed_block(document, props) },
     mode => "internal_vertical",
     properties => sub[_args] {
       Ok(framed_properties(FramedOptions {
@@ -126,17 +118,7 @@ LoadDefinitions!({
   // {shaded} a shaded box; uses "shadecolor" for background color
   // Perl (#2829): framed.sty.ltxml L42-49
   DefEnvironment!("{shaded}",
-    sub[document, _args, props] {
-      document.maybe_close_element("ltx:p")?;
-      note_aligned_line_end(document, "env")?;
-      // Perl #2829: pass ALL properties; insertBlock filters to attributes.
-      if let Some(Stored::Digested(body)) = props.get("body") {
-        let attrs = props_to_attrs(props);
-        insert_block(document, body, attrs)?;
-      }
-      note_aligned_line_end(document, "env")?;
-      Ok(())
-    },
+    sub[document, _args, props] { framed_block(document, props) },
     mode => "internal_vertical",
     properties => sub[_args] {
       // Rust divergence (documented above): shadecolor looked up directly
@@ -154,17 +136,7 @@ LoadDefinitions!({
   // {shaded*} Same as {shaded}
   // Perl (#2829): framed.sty.ltxml L52-60
   DefEnvironment!("{shaded*}",
-    sub[document, _args, props] {
-      document.maybe_close_element("ltx:p")?;
-      note_aligned_line_end(document, "env")?;
-      // Perl #2829: pass ALL properties; insertBlock filters to attributes.
-      if let Some(Stored::Digested(body)) = props.get("body") {
-        let attrs = props_to_attrs(props);
-        insert_block(document, body, attrs)?;
-      }
-      note_aligned_line_end(document, "env")?;
-      Ok(())
-    },
+    sub[document, _args, props] { framed_block(document, props) },
     mode => "internal_vertical",
     properties => sub[_args] {
       // Rust divergence (documented above): shadecolor looked up directly
@@ -182,17 +154,7 @@ LoadDefinitions!({
   // {snugshade} Same as {shaded} — #2829 switched it to \FrameSep too
   // Perl (#2829): framed.sty.ltxml L63-71
   DefEnvironment!("{snugshade}",
-    sub[document, _args, props] {
-      document.maybe_close_element("ltx:p")?;
-      note_aligned_line_end(document, "env")?;
-      // Perl #2829: pass ALL properties; insertBlock filters to attributes.
-      if let Some(Stored::Digested(body)) = props.get("body") {
-        let attrs = props_to_attrs(props);
-        insert_block(document, body, attrs)?;
-      }
-      note_aligned_line_end(document, "env")?;
-      Ok(())
-    },
+    sub[document, _args, props] { framed_block(document, props) },
     mode => "internal_vertical",
     properties => sub[_args] {
       // Rust divergence (documented above): shadecolor looked up directly
@@ -275,17 +237,7 @@ LoadDefinitions!({
   // {titled-frame}
   // Perl: framed.sty.ltxml lines 105-118
   DefEnvironment!("{titled-frame} Undigested",
-    sub[document, _args, props] {
-      document.maybe_close_element("ltx:p")?;
-      note_aligned_line_end(document, "env")?;
-      // Perl #2829: pass ALL properties; insertBlock filters to attributes.
-      if let Some(Stored::Digested(body)) = props.get("body") {
-        let attrs = props_to_attrs(props);
-        insert_block(document, body, attrs)?;
-      }
-      note_aligned_line_end(document, "env")?;
-      Ok(())
-    },
+    sub[document, _args, props] { framed_block(document, props) },
     after_digest_begin => sub[whatsit] {
       // Perl: Digest(Invocation(\@titledframe@title, arg1)) — processes title in
       // the current context so it becomes part of the environment body.
@@ -339,13 +291,22 @@ LoadDefinitions!({
   DefRegister!("\\FrameSep", Dimension!("9pt"));
   DefRegister!("\\OuterFrameSep", Dimension!("0pt"));
 
-  // \MakeFramed{settings}...\endMakeFramed — framed.sty primitives that
-  // user-defined frame environments wrap (TL framed.sty L86, L114-115).
-  // We don't materialize the framing typeset machinery; stub as no-op
-  // pass-through. \FrameRestore is invoked inside the settings group
-  // and also a no-op.
-  // Witness 2405.19660.
-  def_macro_noop("\\MakeFramed{}")?;
-  def_macro_noop("\\endMakeFramed")?;
+  // `\MakeFramed{<settings>}…\endMakeFramed` (framed.sty:289-339), an author's own framed environment: the `{framed}`
+  // block, its settings digested first in it, and no frame properties: `\FrameCommand`, mostly a `\colorbox` or a
+  // `\vrule`, is not applied (DG 2026-12-04); the class keeps the block, which `insert_block` unwraps when bare.
+  // Witnesses 2405.19660, 2003.04755 (ar5iv 269), 2107.08761 (knitr). `\FrameRestore` (framed.sty:518) resets list
+  // state the block does not keep.
+  DefEnvironment!("{MakeFramed} Undigested",
+    sub[document, _args, props] { framed_block(document, props) },
+    after_digest_begin => sub[whatsit] {
+      if let Some(settings) = whatsit.get_arg(1) {
+        unread(settings.revert()?);
+      }
+    },
+    mode => "internal_vertical",
+    properties => sub[_args] { Ok(stored_map!("class" => "ltx_MakeFramed")) },
+    // The begin code opens a TeX group of its own: framed.sty:289-326 `\MakeFramed` (`\begingroup`, `\setbox\@tempboxa\vbox\bgroup`).
+    tex_group => { TexGroup::Box }
+  );
   def_macro_noop("\\FrameRestore")?;
 });

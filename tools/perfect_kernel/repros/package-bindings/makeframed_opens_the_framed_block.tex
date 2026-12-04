@@ -1,0 +1,34 @@
+% witness: 2003.04755 (ist_2020.tex:115-130 `{formal}`), 2405.19660 (acl_latex.tex:108-122); ar5iv issue 269
+% oracle:  pdflatex (TL 2025) 0 errors; each `{formal}` a frame of its own: "Inside the formal box.", "Inner box." in
+%          "Outer start. … Outer end.", "Boxed in an item." between the item's two lines
+% engines: rust base (8c430f98eb9) 0 errors, `\MakeFramed` a no-op: the bodies merge into the paragraph around them;
+%          Perl 0.8.8 3 errors (`\MakeFramed`, `\FrameRestore`, `\endMakeFramed` undefined; KNOWN_PERL_ERRORS #1377)
+% expect:  0 errors, 0 warnings; each `\MakeFramed` body the `{framed}` block with no frame properties (DG 2026-12-04):
+%          `\FrameCommand` (here a bar and a `\colorbox`) not applied; the class keeps the block
+% status:  RED -> GREEN (MAKEFRAMED)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 4 `class="ltx_MakeFramed"`
+% row:     lacks `framed=`
+% row:     lacks `framecolor=`
+% row:     lacks `cssstyle=`
+% row:     has `<p>Before.</p> <p class="ltx_MakeFramed">Inside the formal box.</p> <p>After.</p>`
+% row:     has `<block class="ltx_MakeFramed"> <p>Outer start.</p> <p class="ltx_MakeFramed">Inner box.</p> <p>Outer end.</p> </block>`
+% row:     has `<p>First item.</p> <p class="ltx_MakeFramed">Boxed in an item.</p> <p>Item continues.</p>`
+\documentclass{article}
+\usepackage{framed,xcolor}
+\newenvironment{formal}{\def\FrameCommand{\hspace{1pt}{\color{blue}\vrule width 2pt}\hspace{0pt}\colorbox{yellow}}%
+  \MakeFramed{\advance\hsize-\width\FrameRestore}}{\endMakeFramed}
+\begin{document}
+Before.
+\begin{formal}Inside the formal box.\end{formal}
+After.
+\begin{formal}Outer start.
+\begin{formal}Inner box.\end{formal}
+Outer end.\end{formal}
+\begin{itemize}
+\item First item.
+\begin{formal}Boxed in an item.\end{formal}
+Item continues.
+\end{itemize}
+\end{document}
