@@ -1,0 +1,52 @@
+% mechanism: the controls of `redefined_endtable_runs_at_end_of_table_red.tex` (OD #1210): a raw `\endX` that does not
+%   name `\end@float` keeps the built-in end. AASTeX's `\let\saveendtable\endtable \def\endtable{\vskip6pt\saveendtable}`
+%   + `endtable*` = `\endtable` (aastex701.cls:12204-12206, aastex61-631.cls the same) wraps the built-in `\endtable`
+%   itself; fixes.sty:58-62 (hep-ph0006333) ends REVTeX 3's own table box with `\egroup`. A raw `\endX` that names
+%   `\end@float` but never reaches it (the last table; invalid in TeX, whose float stays open) is ended by the built-in
+%   end after it (`\lx@float@end@unrun`).
+% witness: hep-ph0006333 (fixes.sty over revtex.sty 3); aastex631 papers (census GN_ENDXREDEF_2026-11-27, n=171/15k)
+% oracle:  pdflatex (TL 2025, -no-shell-escape): the AASTeX half 0 errors ("Table 1: Stars", "A B", "C D", "After table
+%   1."); the rest errs (7 `!`): the fixes `\egroup` closes the float's `\vbox` that REVTeX 3's `\table` (revtex.sty,
+%   not in TL 2025) would have opened as its own box, and the unreached `\end@float` leaves its float open
+% engines: rust base (c062ca2f4e2): 0 errors, the AASTeX and fixes tables as head; the last holds G H only
+% expect:  0 errors; the AASTeX and fixes tables as the built-in end makes them, the fixes note never printed; the
+%   last table holds "Unreached words." and ends before "After the last table."
+% status:  GREEN (ENDXREDEF control)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<table inlist="lot" labels="LABEL:tab:s" xml:id="S0.T1"> <tags> <tag>Table 1</tag> <tag role="refnum">1</tag> <tag role="typerefnum">Table 1</tag> </tags> <toccaption><tag close=" ">1</tag>Stars</toccaption> <caption><tag close=": ">Table 1</tag>Stars</caption> <tabular vattach="middle"> <tbody> <tr> <td align="center">A</td> <td align="center">B</td> </tr> </tbody> </tabular> </table>`
+% row:     has `<table xml:id="tab1"> <tabular vattach="middle"> <tbody> <tr> <td align="center">C</td> <td align="center">D</td> </tr> </tbody> </tabular> </table>`
+% row:     has `<table xml:id="tab2"> <tabular vattach="middle"> <tbody> <tr> <td align="center">E</td> <td align="center">F</td> </tr> </tbody> </tabular> </table>`
+% row:     lacks `Fixes note words.`
+% row:     has `<table class="ltx_panels_gallery" panelcols="1" xml:id="tab3"> <tabular class="ltx_figure_panel" vattach="middle"> <tbody> <tr> <td align="center">G</td> <td align="center">H</td> </tr> </tbody> </tabular> <break class="ltx_break"/> <p class="ltx_figure_panel">Unreached words.</p> </table> <para xml:id="p3"> <p>After the last table.</p> </para>`
+\documentclass{article}
+\makeatletter
+\let\saveendtable\endtable
+\def\endtable{\vskip6pt\saveendtable}
+\expandafter\let\csname endtable*\endcsname=\endtable
+\newif\iftableon \newif\ifoutertab
+\def\@tablenotes{Fixes note words.}
+\def\fixesendtable{\global\tableonfalse\global\outertabfalse
+  {\let\protect\relax\small\vskip2pt\@tablenotes\par}\xdef\@tablenotes{}\egroup}
+\def\unreachedendtable{\par Unreached words.\iftrue\else\end@float\fi}
+\makeatother
+\begin{document}
+\begin{table}
+\caption{Stars}\label{tab:s}
+\begin{tabular}{cc}A & B\\\end{tabular}
+\end{table}
+\begin{table*}
+\begin{tabular}{cc}C & D\\\end{tabular}
+\end{table*}
+After table~\ref{tab:s}.
+\let\endtable\fixesendtable
+\begin{table}
+\begin{tabular}{cc}E & F\\\end{tabular}
+\end{table}
+After the fixes table.
+\let\endtable\unreachedendtable
+\begin{table}
+\begin{tabular}{cc}G & H\\\end{tabular}
+\end{table}
+After the last table.
+\end{document}

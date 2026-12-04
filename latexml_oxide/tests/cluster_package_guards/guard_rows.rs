@@ -378,6 +378,7 @@ macro_rules! concerns {
 concerns! {
   alignment_bindings => "alignment-bindings",
   amstex => "amstex",
+  captions_floats => "captions-floats",
   class_bindings => "class-bindings",
   package_bindings => "package-bindings",
   rhai_bindings => "rhai-bindings",

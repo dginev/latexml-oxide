@@ -8460,7 +8460,7 @@ pub fn x_equals(token1: &Token, token2: &Token) -> bool {
 
 /// Whether the macro `cs`'s token body mentions the control sequence named `name` (a closure body is opaque: no). By
 /// name, so no token is interned for a name that may never exist.
-fn body_mentions(cs: &Token, name: &str) -> bool {
+pub fn body_mentions(cs: &Token, name: &str) -> bool {
   match lookup_meaning(cs) {
     Some(Stored::Expandable(defn)) => match defn.expansion {
       Some(ExpansionBody::Tokens(ref tks)) => {
