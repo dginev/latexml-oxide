@@ -789,6 +789,11 @@ cite                 { font-style: normal; }
 /*.ltx_inline-block.ltx_centering,*/
 /* Hmm.... is this right in general? */
 .ltx_centering  { display:block; margin:auto; text-align:center; }
+/* latexml-oxide local delta (issue #1134, OXIDIZED_DESIGN_DIVERGENCES #1200): a lone box set flush left or right
+   sits at that margin on a line of its own; a box inside a line of text keeps its place in the line. */
+:is(.ltx_graphics,.ltx_tabular).ltx_align_left:not(.ltx_p > *)  { display:block; margin-right:auto; }
+:is(.ltx_graphics,.ltx_tabular).ltx_align_right:not(.ltx_p > *) { display:block; margin-left:auto; }
+.ltx_tabular:is(.ltx_align_left,.ltx_align_right):not(.ltx_p > *) { display:table; }
 
 /* Dubious stuff */
 .ltx_hflipped {

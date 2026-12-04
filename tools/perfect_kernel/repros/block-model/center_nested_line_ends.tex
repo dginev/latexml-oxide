@@ -1,0 +1,71 @@
+% witness: user issue 1134 (delta review finding 1): an aligning environment nested in another keeps its line ends
+%          and its own alignment (latex.ltx:15407-15428: the inner \centering/\raggedright/\raggedleft is in force at
+%          the \par of its \endtrivlist)
+% oracle:  pdflatex 0 errors; lines `A`/`B` (center in center, `\\`); `A`/`B` (center in flushleft, a blank line);
+%          `Line one text`/`Line two text` flush right (flushright in center); `A`/`w`/`B` (verbatim in a nested
+%          center); `A`/rule/`B` (\hrule in a center in flushright); `text a` flush left / `w2` (flushleft in center);
+%          `centred line` centred, `A B` flush right (two images in a flushright in center)
+% engines: rust 944f3124c0a: every nested line joined one <p> of the outer alignment (a <pre> inside it); the
+%          flushright lines took align="center", as in Perl (setAlignOrClass, Base_Utility.pool.ltxml:90)
+% expect:  0 errors; each inner line a line of its own, aligned as the inner environment sets it
+% status:  RED (944f3124c0a) -> GREEN (ISSUE1134 round 3)
+\documentclass{article}
+\usepackage{graphicx}
+\begin{document}
+\begin{center}
+\begin{center}
+\includegraphics[width=1cm]{example-image-a}\\
+\includegraphics[width=1cm]{example-image-b}
+\end{center}
+\end{center}
+
+\begin{flushleft}
+\begin{center}
+\includegraphics[width=1cm]{example-image-a}
+
+\includegraphics[width=1cm]{example-image-b}
+\end{center}
+\end{flushleft}
+
+\begin{center}
+\begin{flushright}
+Line one text\\
+Line two text
+\end{flushright}
+\end{center}
+
+\begin{center}
+\begin{center}
+\includegraphics[width=1cm]{example-image-a}
+\begin{verbatim}
+w
+\end{verbatim}
+\includegraphics[width=1cm]{example-image-b}
+\end{center}
+\end{center}
+
+\begin{flushright}
+\begin{center}
+\includegraphics[width=1cm]{example-image-a}
+\hrule
+\includegraphics[width=1cm]{example-image-b}
+\end{center}
+\end{flushright}
+
+\begin{center}
+\begin{flushleft}
+text a
+\begin{verbatim}
+w2
+\end{verbatim}
+\end{flushleft}
+\end{center}
+
+\begin{center}
+centred line
+\begin{flushright}
+\includegraphics[width=1cm]{example-image-a}
+\includegraphics[width=1cm]{example-image-b}
+\end{flushright}
+\end{center}
+\end{document}

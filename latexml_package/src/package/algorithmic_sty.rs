@@ -53,9 +53,11 @@ LoadDefinitions!({
     }
   });
 
+  // (a list: the line of an aligning environment ends before and after it, OXIDIZED_DESIGN_DIVERGENCES #1200)
   DefConstructor!("\\lx@algorithmic@beginlist{}{}", "<ltx:listing>",
     before_construct => sub[document] {
       document.maybe_close_element("ltx:p")?;
+      note_aligned_line_end(document, "env")?;
     },
     after_digest => sub[_whatsit] {
       Let!("\\list", "\\lx@algorithmic@beginlist@inner");
@@ -68,7 +70,8 @@ LoadDefinitions!({
     },
     before_construct => sub[document] {
       document.maybe_close_element("ltx:listingline")?;
-    });
+    },
+    after_construct => sub[document] { note_aligned_line_end(document, "env")?; });
 
   DefConstructor!("\\lx@algorithmic@beginlist@inner{}{}", "",
     after_digest => sub[_whatsit] {

@@ -14,9 +14,11 @@ LoadDefinitions!({
     "{strip}",
     sub[document, _args, props] {
       document.maybe_close_element("ltx:p")?;
+      note_aligned_line_end(document, "env")?;
       if let Some(Stored::Digested(body)) = props.get("body") {
         insert_block(document, body, HashMap::default())?;
       }
+      note_aligned_line_end(document, "env")?;
       Ok(())
     },
     mode => "internal_vertical"

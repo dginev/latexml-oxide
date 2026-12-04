@@ -1,0 +1,145 @@
+% witness: user issue 1134: several \includegraphics in {center} came out stacked (graphics.sty:282 \leavevmode: one
+%          paragraph); its siblings: text, tabulars, a minipage and a picture in the line; what ends a line; the spaces
+%          between boxes; {flushleft}/{flushright}; a {center} in a minipage, a p{} cell and a footnote; a lone box and
+%          a float's panels (no-regression rows)
+% oracle:  pdflatex 0 errors; by environment: `A B C`; `A text after`; `text before A`; `a b`; `A box`; `P A`; `PA`
+%          (the end of line after \end{picture} is a space, latex.ltx:16780-16783 \mbox; none after `%`); `A`/`B`;
+%          `A`/`B`; `A text`/`B C`/`last line`; `A B`/`- x`/`C`; `A`/`x=1`/`B`; `A B` ×4 (~, \quad, an end of line,
+%          `%`); `A B` flush left, flush right; `A B` in the minipage, the cell, the note; `A`; `a`; `left box right
+%          box`; `A B` / `Figure 1: Two`; `a b` / `Table 1: T`
+% engines: rust 19d14f7db83 as Perl: every box centred on its own line (Base_Utility.pool.ltxml:70-73), the text's <p>
+%          apart, the ~ lost; rust 547ebf4c2f2: no space after the picture
+% expect:  0 errors; a line of two or more pieces one <p align=…> holding them in source order with the source's space;
+%          a lone box keeps class ltx_centering; a float keeps ltx_panels_gallery
+% status:  RED (19d14f7db83) -> GREEN (ISSUE1134); the picture's space RED (547ebf4c2f2) -> GREEN (ISSUE1134 round 2)
+\documentclass{article}
+\usepackage{graphicx}
+\begin{document}
+\begin{center}
+\includegraphics[width=2cm]{example-image-a}
+\includegraphics[width=2cm]{example-image-b}
+\includegraphics[width=2cm]{example-image-c}
+\end{center}
+
+\begin{center}
+\includegraphics[width=2cm]{example-image-a} text after
+\end{center}
+\begin{center}
+text before \includegraphics[width=2cm]{example-image-a}
+\end{center}
+\begin{center}
+\begin{tabular}{c}a\end{tabular}\quad
+\begin{tabular}{c}b\end{tabular}
+\end{center}
+\begin{center}
+\includegraphics[width=2cm]{example-image-a}
+\begin{minipage}{3cm}box\end{minipage}
+\end{center}
+\begin{center}
+\setlength{\unitlength}{1mm}\begin{picture}(10,10)\put(0,0){P}\end{picture}
+\includegraphics[width=2cm]{example-image-a}
+\end{center}
+\begin{center}
+\setlength{\unitlength}{1mm}\begin{picture}(10,10)\put(0,0){P}\end{picture}%
+\includegraphics[width=2cm]{example-image-a}
+\end{center}
+
+\begin{center}
+\includegraphics[width=2cm]{example-image-a}\\
+\includegraphics[width=2cm]{example-image-b}
+\end{center}
+\begin{center}
+\includegraphics[width=2cm]{example-image-a}
+
+\includegraphics[width=2cm]{example-image-b}
+\end{center}
+\begin{center}
+\includegraphics[width=2cm]{example-image-a} text\\
+\includegraphics[width=2cm]{example-image-b}
+\includegraphics[width=2cm]{example-image-c}
+
+last line
+\end{center}
+\begin{center}
+\includegraphics[width=2cm]{example-image-a}
+\includegraphics[width=2cm]{example-image-b}
+\begin{itemize}\item x\end{itemize}
+\includegraphics[width=2cm]{example-image-c}
+\end{center}
+\begin{center}
+\includegraphics[width=2cm]{example-image-a}
+\[x=1\]
+\includegraphics[width=2cm]{example-image-b}
+\end{center}
+
+\begin{center}
+\includegraphics[width=2cm]{example-image-a}~\includegraphics[width=2cm]{example-image-b}
+\end{center}
+\begin{center}
+\includegraphics[width=2cm]{example-image-a}\quad
+\includegraphics[width=2cm]{example-image-b}
+\end{center}
+\begin{center}
+\includegraphics[width=2cm]{example-image-a}
+\includegraphics[width=2cm]{example-image-b}
+\end{center}
+\begin{center}
+\includegraphics[width=2cm]{example-image-a}%
+\includegraphics[width=2cm]{example-image-b}
+\end{center}
+
+\begin{flushleft}
+\includegraphics[width=2cm]{example-image-a}
+\includegraphics[width=2cm]{example-image-b}
+\end{flushleft}
+\begin{flushright}
+\includegraphics[width=2cm]{example-image-a}
+\includegraphics[width=2cm]{example-image-b}
+\end{flushright}
+
+\begin{minipage}{8cm}
+\begin{center}
+\includegraphics[width=2cm]{example-image-a}
+\includegraphics[width=2cm]{example-image-b}
+\end{center}
+\end{minipage}
+
+\begin{tabular}{|p{6cm}|}
+\begin{center}
+\includegraphics[width=2cm]{example-image-a}
+\includegraphics[width=2cm]{example-image-b}
+\end{center}
+\end{tabular}
+
+Text\footnote{\begin{center}
+\includegraphics[width=2cm]{example-image-a}
+\includegraphics[width=2cm]{example-image-b}
+\end{center}
+}
+
+\begin{center}
+\includegraphics[width=2cm]{example-image-a}
+\end{center}
+\begin{center}
+\begin{tabular}{c}a\end{tabular}
+\end{center}
+\begin{center}
+\begin{minipage}{3cm}left box\end{minipage}\hfill
+\begin{minipage}{3cm}right box\end{minipage}
+\end{center}
+
+\begin{figure}
+\begin{center}
+\includegraphics[width=2cm]{example-image-a}
+\includegraphics[width=2cm]{example-image-b}
+\end{center}
+\caption{Two}
+\end{figure}
+\begin{table}
+\begin{center}
+\begin{tabular}{c}a\end{tabular}\quad
+\begin{tabular}{c}b\end{tabular}
+\end{center}
+\caption{T}
+\end{table}
+\end{document}

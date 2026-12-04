@@ -1,0 +1,50 @@
+% witness: user issue 1134 (review finding 2): display material ends a line of a {center}: a {verbatim} (a \trivlist),
+%          an \halign (tex.web §1094-1095), with text before and after; an \hrule of any width, TeX's return to vertical
+%          mode (tex.web §1094; 1006.0517's preprint.cls \@maketitle: a vertical-mode \hrule, then a {flushleft})
+% oracle:  pdflatex 0 errors; lines `A`/`code`/`B`; `text before A`/`code`/`text after B`; `A`/`cell`/`B`;
+%          `A`/rule/`B mike`; `A`/rule/`B mike`; `A`/3cm rule/`B mike`; rule/`November`/`C oscar`
+% engines: rust 547ebf4c2f2: the verbatim and the \halign's tabular joined the images' <p align="center">; the rule
+%          joined the next line's <p> (`<p><rule/>B mike</p>`)
+% expect:  0 errors; the display material and the rule a line of their own, as on main; the text and boxes around
+%          them their own lines
+% status:  RED (547ebf4c2f2) -> GREEN (ISSUE1134 round 2)
+\documentclass{article}
+\usepackage{graphicx}
+\begin{document}
+\begin{center}
+\includegraphics[width=2cm]{example-image-a}
+\begin{verbatim}
+code
+\end{verbatim}
+\includegraphics[width=2cm]{example-image-b}
+\end{center}
+\begin{center}
+text before \includegraphics[width=2cm]{example-image-a}
+\begin{verbatim}
+code
+\end{verbatim}
+text after \includegraphics[width=2cm]{example-image-b}
+\end{center}
+\begin{center}
+\includegraphics[width=2cm]{example-image-a}
+\halign{#\cr cell\cr}
+\includegraphics[width=2cm]{example-image-b}
+\end{center}
+
+\begin{center}
+A\hrule B mike
+\end{center}
+\begin{center}
+\includegraphics[width=1cm]{example-image-a}\hrule
+\includegraphics[width=1cm]{example-image-b} mike
+\end{center}
+\begin{center}
+\includegraphics[width=1cm]{example-image-a}\hrule width 3cm
+\includegraphics[width=1cm]{example-image-b} mike
+\end{center}
+\begin{flushleft}
+\hrule height 1pt \vskip 1em
+{\bfseries November\par}
+\includegraphics[width=1cm]{example-image-c} oscar
+\end{flushleft}
+\end{document}

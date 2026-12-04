@@ -508,6 +508,13 @@ LoadDefinitions!({
   before_construct => sub[document, whatsit] {
     if !whatsit.get_property_bool("lx@lastbox") {
       document.maybe_close_element("ltx:p")?;
+      // (and the line of an aligning environment, before and after it: OXIDIZED_DESIGN_DIVERGENCES #1200)
+      note_aligned_line_end(document, "env")?;
+    }
+  },
+  after_construct => sub[document, whatsit] {
+    if !whatsit.get_property_bool("lx@lastbox") {
+      note_aligned_line_end(document, "env")?;
     }
   },
   after_digest => sub[whatsit] {

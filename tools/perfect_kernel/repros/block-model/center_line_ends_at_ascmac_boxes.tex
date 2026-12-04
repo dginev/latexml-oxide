@@ -1,0 +1,42 @@
+% witness: user issue 1134 (delta review finding 4): ascmac's boxes end a line of a {center}: {itembox}, {screen},
+%          {boxnote}, {shadebox} (ascmac ships in texlive-lang-japanese: the guard skips visibly without it)
+% oracle:  pdflatex 0 errors; lines `A`/`item`/`B`, `A`/`screened`/`B`, `A`/`noted`/`B`, `A`/`shaded`/`B`
+% engines: rust 547ebf4c2f2: each box was joined to the images around it
+% expect:  0 errors; each box a line of its own, the images around it on theirs
+% status:  RED (547ebf4c2f2) -> GREEN (ISSUE1134 round 2)
+\documentclass{article}
+\usepackage{graphicx}
+\usepackage{ascmac}
+\begin{document}
+\begin{center}
+\includegraphics[width=1cm]{example-image-a}
+\begin{itembox}{T}
+item
+\end{itembox}
+\includegraphics[width=1cm]{example-image-b}
+\end{center}
+
+\begin{center}
+\includegraphics[width=1cm]{example-image-a}
+\begin{screen}
+screened
+\end{screen}
+\includegraphics[width=1cm]{example-image-b}
+\end{center}
+
+\begin{center}
+\includegraphics[width=1cm]{example-image-a}
+\begin{boxnote}
+noted
+\end{boxnote}
+\includegraphics[width=1cm]{example-image-b}
+\end{center}
+
+\begin{center}
+\includegraphics[width=1cm]{example-image-a}
+\begin{shadebox}
+shaded
+\end{shadebox}
+\includegraphics[width=1cm]{example-image-b}
+\end{center}
+\end{document}

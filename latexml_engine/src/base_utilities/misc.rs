@@ -33,13 +33,27 @@ pub fn aligning_environment(
   if let Some(Stored::Digested(body)) = props.get("body") {
     // In a float, the environment's lines are rows of their own (the panel grid rule, `note_panel_separator`).
     crate::latex_constructs::note_panel_separator(document, "env", None)?;
+    // Nested in another aligning environment's lines (OXIDIZED_DESIGN_DIVERGENCES #1200)?
+    let nested = document.get_element().is_some_and(|capture| {
+      capture
+        .get_attribute(document::ALIGNED_LINES_ATTRIBUTE)
+        .is_some()
+    });
     // Add class attribute to new nodes.
     // (a list environment, no TeX box: its text is body text for a field's print, OXIDIZED_DESIGN #715)
     let nodes = crate::latex_constructs::in_aligning_capture(|| {
       insert_block_as(document, body, HashMap::default(), false, false, None)
     })?;
     for mut node in nodes.into_iter() {
+      // A nested environment's line keeps its own alignment: its `\centering` or `\raggedright` is in force at the
+      // `\par` of its `\endtrivlist` (latex.ltx:15407-15428); Perl's `setAlignOrClass` overwrites it (KPE #1371).
+      if node.has_attribute(document::NESTED_LINE_ATTRIBUTE) {
+        continue;
+      }
       set_align_or_class(document, &mut node, align, class)?;
+      if nested && node.get_type() == Some(NodeType::ElementNode) {
+        node.set_attribute(document::NESTED_LINE_ATTRIBUTE, "1")?;
+      }
     }
     crate::latex_constructs::note_panel_separator(document, "env", None)?;
   }

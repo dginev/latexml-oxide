@@ -177,6 +177,9 @@ LoadDefinitions!({
         // `note_panel_separator`); not the one leaving horizontal mode inserts (2605.00347, below).
         if !prop_bool!(props, "internal_par") {
           crate::latex_constructs::note_panel_separator(document, "par", None)?;
+        } else {
+          // (outside a float it ends an aligning environment's line too: OXIDIZED_DESIGN_DIVERGENCES #1200)
+          note_aligned_line_end(document, "par")?;
         }
         let element = document.get_element();
         if let Some(mut node) = element {

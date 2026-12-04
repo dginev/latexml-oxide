@@ -1984,6 +1984,16 @@ LoadDefinitions!({
     if whatsit.get_property_string("rwidth") == "100%" && !whatsit.get_property_bool("leader_rule") {
       document.maybe_close_element("ltx:p")?;
     }
+    // Any width is TeX's return to vertical mode (§1094), so a line of an aligning environment ends before and after
+    // it (OXIDIZED_DESIGN_DIVERGENCES #1200; 1006.0517's preprint.cls `\@maketitle` rule).
+    if !whatsit.get_property_bool("leader_rule") {
+      note_aligned_line_end(document, "env")?;
+    }
+  },
+  after_construct => sub[document, whatsit] {
+    if !whatsit.get_property_bool("leader_rule") {
+      note_aligned_line_end(document, "env")?;
+    }
   },
   after_digest => sub [whatsit] {
     use latexml_core::digested::DigestedData;

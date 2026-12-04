@@ -181,6 +181,7 @@ LoadDefinitions!({
     "{mdframed} OptionalUndigested",
     sub[document, _args, props] {
       document.maybe_close_element("ltx:p")?;
+      note_aligned_line_end(document, "env")?;
       if let Some(Stored::Digested(body)) = props.get("body") {
         let mut attrs: HashMap<String, String> = HashMap::default();
         attrs.insert("framed".to_string(), "rectangle".to_string());
@@ -189,6 +190,7 @@ LoadDefinitions!({
         }
         insert_block(document, body, attrs)?;
       }
+      note_aligned_line_end(document, "env")?;
       Ok(())
     },
     after_digest_begin => sub[whatsit] {

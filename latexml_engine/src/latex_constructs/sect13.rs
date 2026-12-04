@@ -213,6 +213,10 @@ pub(crate) fn load() -> Result<()> {
     // `\@picture` `\setbox\@picbox\hb@xt@\@tempdimc\bgroup`.
     tex_group => { TexGroup::Box },
     mode => "inline_internal_vertical",
+    // `\endpicture`'s `\mbox` (latex.ltx:16780-16783) leaves vertical mode, so the space after the picture is in its
+    // paragraph (Perl declares none, latex_constructs.pool.ltxml:4965-4970: in a `{center}` the picture's line lost
+    // it; OXIDIZED_DESIGN_DIVERGENCES #1200).
+    enter_horizontal => true,
     before_digest => {
       // Perl: before_picture — Let \raisebox to \pic@raisebox
       Let!("\\raisebox", "\\pic@raisebox");

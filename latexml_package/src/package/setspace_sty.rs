@@ -270,6 +270,8 @@ fn body_closing_its_paragraph(document: &mut Document, props: &SymHashMap<Stored
     document.absorb(body, None)?;
   }
   document.maybe_close_element("ltx:p")?;
+  // (also the end of a line of an aligning environment: OXIDIZED_DESIGN_DIVERGENCES #1200)
+  note_aligned_line_end(document, "par")?;
   Ok(())
 }
 
