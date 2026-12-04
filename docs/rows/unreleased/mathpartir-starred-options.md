@@ -6,7 +6,9 @@
     prints it (`\inferrule{a}{c \\[0,1] d}` → pdflatex "c [0, 1]d"; `mathpartir_sty.rs` `dim_close`; RED
     `package-bindings/mathpartir_row_break_spacing_red`); an empty premise or conclusion draws a fraction where
     mathpartir draws no rule (mathpartir.sty:296-301; suspected, 1909.03523); `\\\\` as two `\quad`s (mathpartir: a
-    forced new line, :193-196); the parser cannot read `X \quad \sim Y` (math parked); 2
+    forced new line, :193-196); the parser cannot read `X \quad \sim Y` (math parked), nor premises joined by
+    `\quad`: 2011.10618's rules, raw `\mpr@inferrule…` text before this fix, now draw as fractions and leave 28 more
+    formulas unparsed; 2
 
 ## Notes
 
