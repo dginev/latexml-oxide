@@ -1,0 +1,25 @@
+% witness: 2106.02379 (`\Danger` = `\begingroup\def\par{\endgraf\endgroup}`, then amsmath's `\[ … \]` in its paragraph)
+% oracle:  pdflatex (TL 2025) 0 errors; "Before the display a=b after the display." one paragraph; "Count: 1."
+%          (tex.web §1145: a display ends the paragraph by `line_break`, never by the `\par` meaning)
+% engines: rust base = 4 errors (the user `\par`'s `\endgroup` closes `{equation*}`'s group), "Count: 2.";
+%          Perl = 2 errors, "Count: 2." (Stomach.pm:501 expands the user `\par` too)
+% expect:  0 errors, 0 warnings; the display in the paragraph around it; the user `\par` not run at the display
+% status:  RED -> GREEN (DISPLAYPAR)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 3 `<para `
+% row:     has `<para xml:id="p1"> <p>Before the display</p> <equation xml:id="S0.Ex1"> <Math mode="display" tex="a=b" text="a = b" xml:id="S0.Ex1.m1">`
+% row:     has `</equation> <p>after the display.</p> </para> <para xml:id="p2"> <p>Counted</p>`
+% row:     has `<para xml:id="p3"> <p>Count: 1.</p> </para> </document>`
+\documentclass{article}
+\usepackage{amsmath}
+\newcommand{\Danger}{\par\begingroup\def\par{\endgraf\endgroup}\leavevmode}
+\newcounter{pars}
+\newcommand{\Count}{\par\begingroup\def\par{\stepcounter{pars}\endgraf\endgroup}\leavevmode}
+\begin{document}
+\Danger Before the display \[ a = b \] after the display.
+
+\Count Counted \[ c = d \] once.
+
+Count: \thepars.
+\end{document}

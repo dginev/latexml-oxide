@@ -1828,7 +1828,11 @@ pub fn begin_mode_opt(mode: &str, noframe: bool) -> Result<()> {
     let is_display = bound_mode.starts_with("display");
     let is_vertical = is_display || bound_mode.contains("vertical");
     let is_inline = mode.contains("inline");
-    if is_vertical && !is_inline {
+    if is_display {
+      // tex.web §1145 `init_math`: a display ends the paragraph by `line_break`, never by the `\par` meaning, which
+      // Perl expands here (Stomach.pm:501, :436-446; OXIDIZED_DESIGN_DIVERGENCES #1206; witness 2106.02379).
+      leave_horizontal_with(T_CS!("\\lx@normal@par"))?;
+    } else if is_vertical && !is_inline {
       leave_horizontal()?;
     }
     if !noframe {
@@ -2180,7 +2184,9 @@ fn enter_horizontal_graf(implicit_indent: bool, everypar: bool) {
 
 /// Resume vertical mode by executing \par, in TeX-like fashion.
 /// Perl: sub leaveHorizontal
-pub fn leave_horizontal() -> Result<()> {
+pub fn leave_horizontal() -> Result<()> { leave_horizontal_with(T_CS!("\\par")) }
+
+fn leave_horizontal_with(par: Token) -> Result<()> {
   if lookup_mode() == crate::pin!("horizontal")
     && arena::with(
       lookup_string_sym_from_sym(crate::pin!("BOUND_MODE")),
@@ -2189,7 +2195,6 @@ pub fn leave_horizontal() -> Result<()> {
   {
     // This needs to be an invisible, and slightly gentler, \par
     assign_value("INTERNAL_PAR", true, Some(Scope::Local));
-    let par = T_CS!("\\par");
     if matches!(lookup_meaning(&par), Some(Stored::Expandable(_))) {
       // tex.web §1094 `head_for_vmode`: TeX backs the vertical command up and
       // inserts `\par` in front of it, so a redefined `\par` runs its WHOLE
