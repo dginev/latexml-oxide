@@ -712,29 +712,10 @@ LoadDefinitions!({
   // `perfect_kernel_batch54::optional_balanced_nests_brackets`.
   DefParameterType!(OptionalBalanced, sub[_inner, _extra] {
     let open = T_OTHER!("[");
-    let close = T_OTHER!("]");
     match read_non_space()? {
       None => Ok(ArgWrap::None),
       Some(t) if t == open => {
-        let mut depth = 0i32;
-        let mut toks: Vec<Token> = Vec::new();
-        while let Some(tok) = read_token()? {
-          if tok == close {
-            if depth == 0 {
-              break;
-            }
-            depth -= 1;
-          } else if tok == open {
-            depth += 1;
-          } else if tok.get_catcode() == Catcode::BEGIN {
-            toks.push(tok);
-            toks.extend(read_balanced(ExpansionLevel::Off, false, false)?.unlist());
-            toks.push(T_END!());
-            continue;
-          }
-          toks.push(tok);
-        }
-        Ok(ArgWrap::Tokens(Tokens::new(toks)))
+        Ok(ArgWrap::Tokens(::latexml_core::gullet::read_delimited_balanced(&open, &T_OTHER!("]"))?))
       },
       Some(t) => {
         unread_one(t);
@@ -763,26 +744,7 @@ LoadDefinitions!({
     match ::latexml_core::gullet::peek_token()? {
       Some(t) if t == open => {
         let _ = read_token()?;
-        let close = T_OTHER!("]");
-        let mut depth = 0i32;
-        let mut toks: Vec<Token> = Vec::new();
-        while let Some(tok) = read_token()? {
-          if tok == close {
-            if depth == 0 {
-              break;
-            }
-            depth -= 1;
-          } else if tok == open {
-            depth += 1;
-          } else if tok.get_catcode() == Catcode::BEGIN {
-            toks.push(tok);
-            toks.extend(read_balanced(ExpansionLevel::Off, false, false)?.unlist());
-            toks.push(T_END!());
-            continue;
-          }
-          toks.push(tok);
-        }
-        Ok(ArgWrap::Tokens(Tokens::new(toks)))
+        Ok(ArgWrap::Tokens(::latexml_core::gullet::read_delimited_balanced(&open, &T_OTHER!("]"))?))
       },
       _ => Ok(ArgWrap::None),
     }

@@ -1103,7 +1103,33 @@ LoadDefinitions!({
   // `#5`: `\Block{2-1}<\bfseries>{Tall}`); unread, they printed as text ("¡Tall¿"; OXIDIZED_DESIGN_DIVERGENCES #787;
   // witnesses 2509.04931 `<\LARGE>`, 2411.17050 `<\Large>`, whose formulas parsed only once they were read). Guard
   // `perfect_kernel_batch78a::nicematrix_block_angle_tokens_apply_to_the_content`.
-  DefMacro!("\\Block OptionalMatch:* []{} OptionalAngled {}", sub[args] {
+  // nicematrix.sty:77-94 `\__nicematrix_collect_options:n`: any number of `[keys]` right after the command, the first
+  // nesting brackets (`r[]`, `\Block[fill=[RGB]{243,240,255}]`, 2405.21060), the next ones to their first `]`.
+  DefParameterType!(NiceMatrixCollectOptions, sub[_inner, _extra] {
+    let (open, close) = (T_OTHER!("["), T_OTHER!("]"));
+    let mut keys: Option<Vec<Token>> = None;
+    while peek_token()?.is_some_and(|t| t == open) {
+      read_token()?;
+      let group = match keys {
+        None => read_delimited_balanced(&open, &close)?,
+        Some(_) => read_until(&Tokens!(close))?.unwrap_or_default(),
+      };
+      let keys = keys.get_or_insert_with(Vec::new);
+      if !keys.is_empty() {
+        keys.push(T_OTHER!(","));
+      }
+      keys.extend(group.unlist());
+    }
+    Ok(keys.map_or(ArgWrap::None, |k| ArgWrap::Tokens(Tokens::new(k))))
+  },
+  optional => true,
+  reversion => sub[arg, _inner, _extra] {
+    let mut tks = vec![T_OTHER!("[")];
+    tks.extend(arg.into_iter().map(Token::revert));
+    tks.push(T_OTHER!("]"));
+    Ok(Tokens::new(tks))
+  });
+  DefMacro!("\\Block OptionalMatch:* NiceMatrixCollectOptions {} OptionalAngled {}", sub[args] {
     let mut args = args.into_iter().skip(2);
     let dims: Tokens = args.next().unwrap().into();
     let prefix: Option<Tokens> = args.next().unwrap().into();
@@ -1180,7 +1206,7 @@ LoadDefinitions!({
   });
   // \Hline[opts]: nicematrix's own \hline that survives its internal
   // machinery; opts (color=, thickness=) are rule styling. Reduce to \hline.
-  DefMacro!("\\Hline []", "\\hline", locked => true);
+  DefMacro!("\\Hline NiceMatrixCollectOptions", "\\hline", locked => true);
   // \rotate: rotates the CELL CONTENT 90° in print — pure presentation, the
   // content itself follows. Justified noop.
   def_macro_noop("\\rotate")?;
@@ -1189,12 +1215,12 @@ LoadDefinitions!({
   // ACROSS cells). Semantically these are the amsmath ellipses in the anchor
   // cell; the cross-cell line extension is drawing-layer presentation.
   // Optional [line-style] args are styling.
-  DefMacro!("\\Cdots []", "\\cdots", locked => true);
-  DefMacro!("\\Ldots []", "\\ldots", locked => true);
-  DefMacro!("\\Vdots []", "\\vdots", locked => true);
-  DefMacro!("\\Ddots []", "\\ddots", locked => true);
+  DefMacro!("\\Cdots NiceMatrixCollectOptions", "\\cdots", locked => true);
+  DefMacro!("\\Ldots NiceMatrixCollectOptions", "\\ldots", locked => true);
+  DefMacro!("\\Vdots NiceMatrixCollectOptions", "\\vdots", locked => true);
+  DefMacro!("\\Ddots NiceMatrixCollectOptions", "\\ddots", locked => true);
   // `\Iddots` is the inverse diagonal, nicematrix's own (nicematrix.sty:1632), not whatever `\iddots` is.
-  DefMacro!("\\Iddots []", "\\lx@nicematrix@Iddots", locked => true);
+  DefMacro!("\\Iddots NiceMatrixCollectOptions", "\\lx@nicematrix@Iddots", locked => true);
   DefMacro!("\\Hdotsfor{}", "\\hdotsfor{#1}", locked => true);
   DefMacro!("\\Vdotsfor OptionalBalanced {}", "\\vdots", locked => true);
   DefMacro!("\\Hspace OptionalMatch:* {}", "\\hspace#1{#2}", locked => true);
@@ -1222,7 +1248,7 @@ LoadDefinitions!({
 
   // {NiceMatrixBlock}[opts]: a grouping wrapper that equalizes column widths
   // across the matrices INSIDE it — layout-only; the content flows through.
-  DefMacro!("\\NiceMatrixBlock []", "", locked => true);
+  DefMacro!("\\NiceMatrixBlock OptionalBalancedNoSkip", "", locked => true);
   DefMacro!("\\endNiceMatrixBlock", "", locked => true);
   // \CodeAfter: everything from here to the environment's \end is an
   // overlay-drawing layer (\line, \SubMatrix, \tikz over the built grid) —
@@ -1259,8 +1285,7 @@ LoadDefinitions!({
   DefMacro!("\\hdottedline", "\\hline", locked => true);
   DefMacro!("\\cdottedline{}", "\\hline", locked => true);
   def_macro_noop("\\DoubleRule")?;
-  def_macro_noop("\\RowStyle[]{}")?;
-  def_macro_noop("\\rowlistcolors[]{}{}")?;
+  def_macro_noop("\\RowStyle OptionalBalanced {}")?;
   // `\NotEmpty` (nicematrix.sty:1644 `\cs_set_eq:NN \NotEmpty
   // \__nicematrix_NotEmpty:`, :3745) only flags the cell non-empty so
   // `hvlines` draws its rules — no content. Witness cahierprof.sty:619

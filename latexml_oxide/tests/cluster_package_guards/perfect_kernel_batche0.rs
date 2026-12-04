@@ -3308,7 +3308,9 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   ("latexml_core/src/dump_reader.rs", 7),
   ("latexml_core/src/dump_writer.rs", 17),
   // (MEMA, 155 -> 154: `read_cs_name_inner` tests `\lx@applyaccent` as a pinned symbol, the same name test without a String)
-  ("latexml_core/src/gullet.rs", 153),
+  // (NICEBLOCK, 153 -> 154, with base_parameter_types.rs 56 -> 54: `OptionalBalanced`'s and its `NoSkip` twin's copies
+  // of the bracket-nesting read became `read_delimited_balanced`, whose catcode-1 test is TeX's own group reading)
+  ("latexml_core/src/gullet.rs", 154),
   ("latexml_core/src/keyval.rs", 1),
   ("latexml_core/src/keyvals.rs", 22),
   // (MEMA, 47 -> 46: `handle_escape` spells the name in a reused buffer instead of `s!("\\{}", ch)`, which counted)
@@ -3361,7 +3363,7 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   ("latexml_core/src/whatsit.rs", 4),
   // (R423FIX, 30 -> 29: `\comment` finds `\endcomment` in its raw lines, as amstex.tex:293-298 does, no line equality)
   ("latexml_engine/src/amstex.rs", 29),
-  ("latexml_engine/src/base_parameter_types.rs", 56),
+  ("latexml_engine/src/base_parameter_types.rs", 54),
   ("latexml_engine/src/base_xmath.rs", 13),
   ("latexml_engine/src/bibtex.rs", 9),
   ("latexml_engine/src/etex.rs", 16),

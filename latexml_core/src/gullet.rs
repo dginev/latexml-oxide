@@ -4301,6 +4301,30 @@ pub fn read_optional(default: Option<Tokens>) -> Result<Option<Tokens>> {
   read_optional_delimited(T_OTHER!("["), T_OTHER!("]"), default)
 }
 
+/// The rest of an xparse `o`/`O{}`/`r[]`/`D<>` argument whose `open` was just read: up to the matching `close`, nested
+/// pairs and braced groups kept whole, as ltcmd's delimited grab nests them (LaTeX's `\@ifnextchar[` stops at the first).
+pub fn read_delimited_balanced(open: &Token, close: &Token) -> Result<Tokens> {
+  let mut depth = 0i32;
+  let mut toks: Vec<Token> = Vec::new();
+  while let Some(tok) = read_token()? {
+    if tok == *close {
+      if depth == 0 {
+        break;
+      }
+      depth -= 1;
+    } else if tok == *open {
+      depth += 1;
+    } else if tok.get_catcode() == Catcode::BEGIN {
+      toks.push(tok);
+      toks.extend(read_balanced(ExpansionLevel::Off, false, false)?.unlist());
+      toks.push(T_END!());
+      continue;
+    }
+    toks.push(tok);
+  }
+  Ok(Tokens::new(toks))
+}
+
 /// The angle-bracket twin of [`read_optional`].
 ///
 /// Perl `beamer.cls.ltxml` L50-57 `readBeamerAngled` (backing its
