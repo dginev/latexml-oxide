@@ -22406,6 +22406,11 @@ Guard `perfect_kernel_batchclustfix3::amsmath_display_brackets` (repro
 one unnumbered display and opens the next, as in TeX: the cheap intertext closes and reopens `{equation*}` when
 `\@currenvir` names it, not always `{equation}` (2606.13867; KNOWN_PERL_ERRORS #1295), guards
 `perfect_kernel_batchclustfix3::{amsmath_display_brackets_dollar_dollar, amsmath_equation_dollar_dollar_keeps_its_number}`.
+Under amsmath the cheap intertext no longer swaps `\[`: only `$$` reopens the display (tex.web §1193), so
+`$$ \[ … \]$$` in `{equation}` holds an unnumbered `{equation*}` in its text, where the swapped `\[` reopened
+`{equation}` and amsmath's `\]` erred (1905.10641, 2106.12904; repro
+`package-bindings/amsmath_dollar_dollar_brackets_in_equation`); `\begin{equation} a $$ text \[ c \end{equation}` now
+errs once (pdflatex twice).
 revtex3_support's own `\[` (Perl revtex3_support.sty.ltxml:90-101), defined after its `amsmath` option loads amsmath,
 captures the display up to the kernel's `\]` (latex_constructs.pool.ltxml:2078), so the binding defines that `\]` beside
 it (REG423A; 36 `\documentstyle[…,amsmath,…]{revtex}` papers of run 423 erred once per display, hep-ph9902257,
