@@ -12463,8 +12463,8 @@ preloaded (a preload such as `ar5iv.sty`, as on arXiv) it runs when the state is
 dump, at the dump's build, which keeps no open `output_file:*` stream. A class or package `\enddocument` that does
 `\input \jobname.aux` under `\if@filesw` (jpsj3.cls:90-96, bio.cls, lamuphys.sty:1240-1247, caosp.sty:916) then met
 `Error:missing_file:<jobname>.aux`. Ours opens it in `\begin{document}`'s after-digest (latex_constructs/sect02.rs) in
-latex.ltx's place, so the `\input` reads the in-memory `.aux` (its `\relax` and whatever the document wrote). `\nofiles`
-stays Perl's no-op (latex_constructs.pool.ltxml:3773, sect11.rs), so `\if@filesw` stays true. Witnesses 2605.24927,
+latex.ltx's place, so the `\input` reads the in-memory `.aux` (its `\relax` and whatever the document wrote),
+`\nofiles` or not (OD #1212). Witnesses 2605.24927,
 2605.04825, 2605.28673, 2605.20125, cond-mat9607109, astro-ph9805185 (each 1 error → 0, text unchanged). Guard
 `perfect_kernel_batch66f::jobname_aux_exists_after_begin_document`; repro `loader/jobname_aux_exists_after_begin_document`.
 

@@ -379,6 +379,7 @@ concerns! {
   alignment_bindings => "alignment-bindings",
   amstex => "amstex",
   class_bindings => "class-bindings",
+  index_bib => "index-bib",
   package_bindings => "package-bindings",
   rhai_bindings => "rhai-bindings",
   sectioning_frontmatter => "sectioning-frontmatter",
