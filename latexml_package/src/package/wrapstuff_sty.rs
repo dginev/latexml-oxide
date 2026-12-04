@@ -18,6 +18,7 @@
 //! (:2395) the width. The raw package is NOT loaded (bindings outrank raw).
 use crate::{
   engine::latex_constructs::{after_float, before_xfloat},
+  package::wrapfig_sty::set_float_width_percent,
   prelude::*,
 };
 
@@ -103,13 +104,5 @@ fn set_wrap_width(whatsit: &mut Whatsit, width: Dimension) {
   let _ = assign_register("\\hsize", rv.clone(), None, Vec::new());
   let _ = assign_register("\\columnwidth", rv.clone(), None, Vec::new());
   let _ = assign_register("\\linewidth", rv, None, Vec::new());
-  let Some(tw) = lookup_dimension("\\textwidth") else {
-    return;
-  };
-  let tw_sp = tw.value_of();
-  if tw_sp == 0 {
-    return;
-  }
-  let pct = (100 * v) / tw_sp;
-  whatsit.set_property("width", Stored::from(s!("{pct}%")));
+  set_float_width_percent(whatsit, v);
 }

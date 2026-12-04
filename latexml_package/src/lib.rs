@@ -712,6 +712,7 @@ pub const BINDINGS: &[(&str, &str, BindingLoader)] = &[
   ("pifont", "sty", package::pifont_sty::load_definitions),
   ("pos", "sty", package::pos_sty::load_definitions),
   ("pict2e", "sty", package::pict2e_sty::load_definitions),
+  ("picins", "sty", package::picins_sty::load_definitions),
   ("utf8", "def", package::utf8_def::load_definitions),
   // Perl utf8x.def.ltxml L18: "Note: this is a copy of utf8.def.ltxml
   // for now" — dispatch utf8x to the same loader.

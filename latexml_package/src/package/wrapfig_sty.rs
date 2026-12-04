@@ -143,6 +143,11 @@ fn set_wrap_width(whatsit: &mut Whatsit, width_arg: usize) {
   let _ = assign_register("\\hsize", rv.clone(), None, Vec::new());
   let _ = assign_register("\\columnwidth", rv.clone(), None, Vec::new());
   let _ = assign_register("\\linewidth", rv, None, Vec::new());
+  set_float_width_percent(whatsit, v);
+}
+
+/// A wrapped float's `width` property: `v` (sp) as a percentage of `\textwidth`, as Perl's floatflt `toPercent`.
+pub(crate) fn set_float_width_percent(whatsit: &mut Whatsit, v: i64) {
   let Some(tw) = lookup_dimension("\\textwidth") else {
     return;
   };
