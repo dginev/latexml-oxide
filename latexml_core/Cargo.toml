@@ -120,7 +120,7 @@ rustix = { version = "1.1.6", default-features = false, features = ["fs", "param
 mach2 = "0.7"
 
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.61", features = [
+windows-sys = { version = "0.101", features = [
   "Win32_System_SystemInformation",
   "Win32_System_ProcessStatus",
   "Win32_System_Threading",
