@@ -1,0 +1,23 @@
+% mechanism: `\document` is a macro over the constructor (OXIDIZED_DESIGN_DIVERGENCES #232), so an expand-once capture
+%            holds the constructor; a wrapper over it that lets `\document` back to the capture reaches it in one step
+% witness: synthetic (REV_STANDALONEPREWRAP r2 probe n2: S2's wrapper over standalone.cls:1072-1077's capture)
+% oracle:  pdflatex 0 `!`, "SAME XPRE Body."
+% engines: rust STANDALONEPREWRAPBASE 2 errors, "XPRE Body." (the hook's `\ifx` lost)
+% expect:  0 errors, 0 warnings; the capture's X, the wrapper's PRE, and the hook finds `\document` the capture
+% status:  RED (STANDALONEPREWRAPBASE) -> GREEN (pk/STANDALONEPREWRAP round 3)
+% row:     fatals 0
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>SAME XPRE Body.</p>`
+\documentclass{article}
+\begingroup\toks0\expandafter{\document X}\xdef\document{\the\toks0}\endgroup
+\makeatletter
+\let\olddocument\document
+\def\restoredoc{\global\expandafter\let\csname document\endcsname\olddocument}
+\def\mywrap{\restoredoc\olddocument PRE }
+\let\document\mywrap
+\AtBeginDocument{\ifx\document\olddocument SAME\else DIFF\fi\ }
+\makeatother
+\begin{document}
+Body.
+\end{document}

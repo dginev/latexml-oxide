@@ -1,0 +1,19 @@
+% mechanism: `\document` is a macro over the constructor (OXIDIZED_DESIGN_DIVERGENCES #232), so a wrapper over an
+%            expand-once capture reaches the constructor in one step and `\document` stays the wrapper: its
+%            `\AtBeginDocument` hooks see the wrapper, as in TeX until latex.ltx:9522's walk
+% witness: synthetic (STANDALONEPREWRAP round 2, a reader of `\document` before the walk)
+% oracle:  pdflatex 0 `!`, "SAME XPRE Body."
+% engines: rust STANDALONEPREWRAPBASE = 1 fatal (PushbackLimit); pk/STANDALONEPREWRAP 0595c6884ce 0/0/0 "DIFF XPRE Body."
+% expect:  0 errors, 0 warnings; the hook finds `\document` the wrapper
+% status:  RED (STANDALONEPREWRAPBASE, 0595c6884ce) -> GREEN (pk/STANDALONEPREWRAP rounds 2-3)
+% row:     fatals 0
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>SAME XPRE Body.</p>`
+\documentclass{article}
+\begingroup\toks0\expandafter{\document X}\xdef\document{\the\toks0}\endgroup
+\let\olddocument\document
+\def\document{\olddocument PRE }
+\def\mywrapper{\olddocument PRE }
+\AtBeginDocument{\ifx\document\mywrapper SAME\else DIFF\fi\ }
+\begin{document}Body.\end{document}

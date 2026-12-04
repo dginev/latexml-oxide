@@ -1,0 +1,16 @@
+% mechanism: `\document` is a macro over the constructor (OXIDIZED_DESIGN_DIVERGENCES #232), so a wrapper over an
+%            expand-once capture reaches the constructor in one step at every call site, `\document` called directly too
+% witness: synthetic (REV_STANDALONEPREWRAP probe a2; row DIRECTPREWRAP)
+% oracle:  pdflatex 0 `!`, "XPRE Body."
+% engines: rust STANDALONEPREWRAPBASE and pk/STANDALONEPREWRAP 268f89d5208 = 1 fatal (PushbackLimit)
+% expect:  0 errors, 0 warnings; the capture's X, then the wrapper's PRE, before the body
+% status:  RED (STANDALONEPREWRAPBASE) -> GREEN (pk/STANDALONEPREWRAP round 3)
+% row:     fatals 0
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>XPRE Body.</p>`
+\documentclass{article}
+\begingroup\toks0\expandafter{\document X}\xdef\document{\the\toks0}\endgroup
+\let\olddocument\document
+\def\document{\olddocument PRE }
+\document Body.\enddocument

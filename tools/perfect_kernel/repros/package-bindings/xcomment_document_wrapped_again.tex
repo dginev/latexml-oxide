@@ -1,0 +1,24 @@
+% mechanism: `\document` is a macro over the constructor (OXIDIZED_DESIGN_DIVERGENCES #232), so xcomment.sty:69-70's
+%            expand-once capture (`\expandafter\@temptokena\expandafter{\document\@xcomment{@@@}{#2}}`) holds the
+%            constructor, and a document's wrapper over it runs the capture: only the listed environments are kept
+% witness: synthetic (ADV_STANDALONEPREWRAP probe x8; census: package:xcomment 2 papers)
+% oracle:  pdflatex 0 `!`, "FIG"
+% engines: rust STANDALONEPREWRAPBASE = 1 fatal (PushbackLimit)
+% expect:  0 errors, 0 warnings; the figure kept, the text around it commented out
+% status:  RED (STANDALONEPREWRAPBASE) -> GREEN (pk/STANDALONEPREWRAP round 3)
+% row:     fatals 0
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<figure xml:id="fig1"> <p>FIG</p> </figure>`
+% row:     lacks `hidden`
+% row:     lacks `Hidden`
+\documentclass{article}
+\usepackage{xcomment}
+\xcomment{figure}
+\let\olddocument\document
+\def\document{\olddocument PRE }
+\begin{document}
+Hidden text.
+\begin{figure}FIG\end{figure}
+More hidden.
+\end{document}

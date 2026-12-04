@@ -1,6 +1,6 @@
 % A raw class prints its title page from `\begin{document}`, not from a `\maketitle` the document calls: cup-journal.cls
-% :1013-1014 `\g@addto@macro{\maketitle}{…}\g@addto@macro{\document}{\maketitle}`. Our `\document` is a constructor,
-% not a macro: the append is refused as Perl refuses it (a Warning `unexpected:\document`) and no `\maketitle` runs, so
+% :1013-1014 `\g@addto@macro{\maketitle}{…}\g@addto@macro{\document}{\maketitle}`. Our `\document` stands for the
+% constructor: the append is refused as Perl refuses it (a Warning `unexpected:\document`) and no `\maketitle` runs, so
 % the title-page check had no print to read and a class store the title page prints (`\corr`) was lost with no Warning
 % naming it. The refused append is still the class's trigger: its print is noted at the end of `\begin{document}`
 % (`\lx@note@title@page`, where latex.ltx runs the appended code; OD #953 "107d") for the check only — nothing typeset,

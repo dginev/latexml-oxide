@@ -1,0 +1,21 @@
+% mechanism: etoolbox's `\apptocmd`/`\pretocmd` on the kernel's `\document`, a macro over the constructor here
+%            (OXIDIZED_DESIGN_DIVERGENCES #232), hook the constructor's `env/document/begin` as on a constructor
+%            (`\lx@etb@ifdefmacro`, etoolbox_sty.rs); patched as a macro, the addition named the constructor and
+%            was skipped as a bare capture
+% witness: synthetic (STANDALONEPREWRAP round 3 probes t1, t2)
+% oracle:  pdflatex 0 `!`, "APP PRE Body."
+% engines: rust STANDALONEPREWRAPBASE 0/0/0 "APP PRE Body."; round 3 without the etoolbox route: "\pre Body." with
+%          1 error (`\pre` undefined), APP lost
+% expect:  0 errors, 0 warnings; both additions run
+% status:  GREEN (no-regression on base; RED with the etoolbox route reverted)
+% row:     fatals 0
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>APP PRE Body.</p>`
+\documentclass{article}
+\usepackage{etoolbox}
+\apptocmd{\document}{APP }{}{FAILED }
+\pretocmd{\document}{\gdef\pre{PRE }}{}{\gdef\pre{FAILED }}
+\begin{document}
+\pre Body.
+\end{document}

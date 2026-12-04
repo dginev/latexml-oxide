@@ -1,0 +1,14 @@
+% witness: none in arXiv (census 2026-12-04: 0 of 35,942); the shape of standalone.cls:1072-1077's capture, wrapped again
+% oracle:  pdflatex 0 errors, "XPRE Body."
+% engines: rust STANDALONEPREWRAPBASE = 1 fatal (PushbackLimit); perl = 0 errors, "Body." (2026-12-04)
+% expect:  0 errors, 0 fatals; the capture's X, then the wrapper's PRE, before the body
+% status:  RED (STANDALONEPREWRAPBASE) -> GREEN (STANDALONEPREWRAP)
+% row:     fatals 0
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>XPRE Body.</p>`
+\documentclass{article}
+\begingroup\toks0\expandafter{\document X}\xdef\document{\the\toks0}\endgroup
+\let\olddocument\document
+\def\document{\olddocument PRE }
+\begin{document}Body.\end{document}

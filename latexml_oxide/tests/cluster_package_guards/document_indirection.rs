@@ -110,3 +110,46 @@ fn redefined_enddocument_runs_its_tail_before_the_end() {
     r##"<document xmlns="http://dlmf.nist.gov/LaTeXML"><resource src="LaTeXML.css" type="text/css"/><resource src="ltx-article.css" type="text/css"/><para xml:id="p1"><p>BODY TAIL-BEFORE-END</p></para></document>"##,
   );
 }
+
+/// A second `\documentclass{standalone}` in an `\input` file applies standalone.cls:1072-1077's capture of `\document`
+/// (the constructor, `\document` being a macro over it), and the document wraps it again: the wrapper reaches the
+/// constructor in one step (`PushbackLimit` before). pdflatex: "HOOK PRE Body FOO." and the two-classes Error (row
+/// TWOCLASSES, which moves the count to 1).
+#[test]
+fn standalone_captured_document_wrapped_again_from_an_input_file() {
+  let tex = "\\documentclass{article}\\usepackage{standalone}\\input{sadefs}\\let\\olddocument\\document\n\\def\\document{\\olddocument PRE }\\AtBeginDocument{HOOK }\\begin{document}Body \\foo.\\end{document}\n";
+  let sadefs = "\\documentclass{standalone}\\newcommand\\foo{FOO}\n";
+  let (stderr, xml) = super::perfect_kernel_batch46::convert_files(tex, &[("sadefs.tex", sadefs)]);
+  assert!(!stderr.contains("Fatal:"), "{stderr}");
+  assert_eq!(super::error_count(&stderr), 0, "{stderr}");
+  latexml::util::test::assert_element(
+    &xml,
+    "document",
+    &[],
+    r##"<document xmlns="http://dlmf.nist.gov/LaTeXML"><resource src="LaTeXML.css" type="text/css"/><resource src="ltx-article.css" type="text/css"/><para xml:id="p1"><p>HOOK PRE Body FOO.</p></para></document>"##,
+  );
+}
+
+/// A capture saved in the preamble and wrapped by a body-time `\renewenvironment{document}` (row BODYPREWRAP): the
+/// nested `\begin{document}` reaches the constructor through the capture in one step (`PushbackLimit` before). The
+/// Error count is not pinned: pdflatex errs 3 times ("Can be used only in preamble"), ours 4. pdflatex's "XMain." is
+/// "Main." here: the first `\begin{document}` skips the bare capture (row WRAPNAMEDOC moves it).
+#[test]
+fn body_time_wrapper_of_a_preamble_capture_reaches_the_constructor() {
+  let tex = "\\documentclass{article}\n\\begingroup\\toks0\\expandafter{\\document X}\\xdef\\document{\\the\\toks0}\\endgroup\n\\let\\savedoc\\document\n\\begin{document}Main.\n\\begingroup\\renewenvironment{document}{\\savedoc PRE }{}\n\\begin{document}Inner.\\end{document}\\endgroup\nAfter.\\end{document}\n";
+  let (stderr, xml) = super::convert(tex, true);
+  assert!(!stderr.contains("Fatal:"), "{stderr}");
+  // 4 Errors: `\document` "only in preamble" and three group closes over its internal vertical mode
+  // (pdflatex: 3).
+  assert_eq!(
+    stderr.lines().filter(|l| l.starts_with("Error:")).count(),
+    4,
+    "{stderr}"
+  );
+  latexml::util::test::assert_element(
+    &xml,
+    "document",
+    &[],
+    r##"<document xmlns="http://dlmf.nist.gov/LaTeXML"><resource src="LaTeXML.css" type="text/css"/><resource src="ltx-article.css" type="text/css"/><para xml:id="p1"><p>Main.</p><p>XPRE Inner.</p></para><para xml:id="p2"><p>After.</p></para></document>"##,
+  );
+}

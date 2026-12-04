@@ -5865,11 +5865,24 @@ conversion (ltnews 3.9 % recall, l3news 12.6 %, tools-overview 1.7 %).
 document's own: not `\ifx`-equal to the ORIGINAL constructor (kept as
 `\lx@orig@document`/`\lx@orig@enddocument`, since docmute/subfiles redefine the
 `\end{document}` CS itself), not the kernel's post-begin re-let to `\@notprerr`,
-and not a wrapper whose body contains the control sequence itself
-(standalone.cls captures the kernel macro's body, which here is the unexpandable
-alias — a self-loop). The renewed environment is grouped like any other
-(`\begingroup … \enddocument\par\endgroup`; only the original `\document`
-eats `\begin`'s group), so an issue's local redefinitions revert at its end.
+and not a bare capture of the original (a body naming the control sequence
+itself or the constructor `\lx@begin@document`). `\document` is a macro
+expanding to the constructor (latex.ltx:9469; Perl `Let`, pool:345; `\protected`,
+so `\edef`/`\write` keep it, and `\meaning\document` reads `\protected macro:->\lx@begin@document`), so a
+one-step capture (standalone.cls:1072-1077, xcomment.sty:69-70) holds the
+constructor and a wrapper over it reaches it in one step wherever it is called;
+etoolbox's `\apptocmd`/`\pretocmd` still hook it as the constructor (guards
+`document_indirection::{standalone_captured_document_wrapped_again_from_an_input_file,
+body_time_wrapper_of_a_preamble_capture_reaches_the_constructor}`, the
+`class-bindings` rows `document_wrapped_over_a_captured_document`,
+`standalone_document_wrapped_again`, `document_wrapper_seen_by_begin_document_hook`,
+`document_called_directly_over_a_captured_document`,
+`document_wrapper_resets_document_over_a_captured_document`,
+`document_read_inside_its_own_wrapper`,
+`document_wrapper_resets_document_to_the_original`, the `package-bindings` rows
+`xcomment_document_wrapped_again`, `etoolbox_hooks_code_to_document`). The renewed environment is grouped
+like any other (`\begingroup … \enddocument\par\endgroup`; only the original
+`\document` eats `\begin`'s group), so an issue's local redefinitions revert at its end.
 Every ordinary document is unchanged (`sect01.rs`).
 **Why**: user-approved surpass (2026-09-17); latex.ltx semantics. Not
 generalized to other environments on purpose: a corpus-wide "user environment
@@ -18111,7 +18124,7 @@ own print, whose fields ours empties), at the trigger the class prints from: (1)
 `\end{frontmatter}` (elsarticle.cls:1303 `\newenvironment{frontmatter}{}{\maketitle}`; the core's empty primitive, Perl
 PR #2767), let to it in elsarticle_cls.rs: 2312.03765's `\subjclass`, `\gdef\@title{\@oldtitle\footnotetext{…}}`, a
 title footnote no setter sees; (2) a raw class's — a `\g@addto@macro{\document}{…}` holding `\maketitle` (or a `\let` copy, by meaning: GA5), which our
-constructor `\document` refuses as Perl does (the `Warning:unexpected:\document` kept), is recorded
+`\document`, the constructor's (#232), refuses as Perl does (the `Warning:unexpected:\document` kept), is recorded
 (`lx_title_page_at_begin_document`) and the print noted at the end of `\begin{document}`, after `begindocument/end`,
 where latex.ltx runs appended code (sect02.rs; cup-journal.cls:1014: 2207.13252 — the `\alsoaffiliation`, the e-mail,
 the DOI and the dates —, 2603.00371, 2302.11911, 2508.08363, 2607.18758). A class whose title page never prints (no
