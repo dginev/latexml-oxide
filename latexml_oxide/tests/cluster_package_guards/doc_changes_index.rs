@@ -34,6 +34,9 @@ const GLOSSARY_DROPPED: &str =
 const MARKS_CLEANED: &str = include_str!(
   "../../../tools/perfect_kernel/repros/index/indexmark_cleaned_from_titles_captions.tex"
 );
+const LOF_MARKUP: &str = include_str!(
+  "../../../tools/perfect_kernel/repros/captions-floats/lof_lot_entries_keep_caption_markup.tex"
+);
 
 /// Convert `t.tex` to core XML, then post-process that XML alone to HTML.
 /// Returns the ANSI-stripped stderr of both runs, the core XML and the HTML.
@@ -404,9 +407,7 @@ fn standin_list_is_placed_where_an_index_may_stand() {
 /// copies Scan stores lose their `ltx:indexmark`s, so neither an `\index` nor
 /// a `\glossary` (after `\makeglossary`) phrase reaches a list-of-figures
 /// entry ("1Cap icap" before), a link's tooltip ("1 Title gsec isec" before)
-/// or an `\eqref` ("(A t)" before). The missing space in "1Cap" (Perl and
-/// pdflatex: "1 Cap") is older: captions are stored as text, which drops the
-/// tag's `close`.
+/// or an `\eqref` ("(A t)" before).
 #[test]
 fn index_marks_stay_out_of_stored_titles_and_captions() {
   let (stderr, xml, html) = convert_xml_then_html(MARKS_CLEANED);
@@ -417,8 +418,8 @@ fn index_marks_stay_out_of_stored_titles_and_captions() {
     &[r#"class="ltx_TOC ltx_list_lof ltx_toc_lof""#],
     r##"<nav class="ltx_TOC ltx_list_lof ltx_toc_lof"><h6 class="ltx_title ltx_title_contents">List of Figures</h6>
 <ol class="ltx_toclist">
-<li class="ltx_tocentry ltx_tocentry_figure"><a href="#S1.F1" title="Figure 1" class="ltx_ref"><span class="ltx_text ltx_ref_title">1Cap</span></a></li>
-<li class="ltx_tocentry ltx_tocentry_figure"><a href="#S1.F2" title="Figure 2" class="ltx_ref"><span class="ltx_text ltx_ref_title">2Plot</span></a></li>
+<li class="ltx_tocentry ltx_tocentry_figure"><a href="#S1.F1" title="Figure 1" class="ltx_ref"><span class="ltx_text ltx_ref_title"><span class="ltx_tag ltx_tag_ref">1 </span>Cap</span></a></li>
+<li class="ltx_tocentry ltx_tocentry_figure"><a href="#S1.F2" title="Figure 2" class="ltx_ref"><span class="ltx_text ltx_ref_title"><span class="ltx_tag ltx_tag_ref">2 </span>Plot</span></a></li>
 </ol></nav>"##,
   );
   assert_element(
@@ -432,6 +433,43 @@ fn index_marks_stay_out_of_stored_titles_and_captions() {
     "span",
     &[r#"class="ltx_text ltx_font_bold""#],
     r##"<span class="ltx_text ltx_font_bold">See (<a href="#S1.Ex1" title="In 1 Title" class="ltx_ref"><span class="ltx_text ltx_ref_tag">A</span></a>).</span>"##,
+  );
+}
+
+/// Perl `Scan.pm` L306-314 stores the `cleanNode` copies of a caption and a
+/// `\caption[short]`, so a list-of-figures or -tables entry keeps the tag, a
+/// filled `\citep`, math and emphasis ("1Cap ( , ) end." and "2Energy = E m c
+/// 2" when they were stored as text), and a `\nameref` to a figure reads its
+/// caption without the number ("4Labelled fig.").
+#[test]
+fn list_entries_keep_caption_citations_and_math() {
+  let (stderr, xml, html) = convert_xml_then_html(LOF_MARKUP);
+  assert_clean_and_valid(&stderr, &xml);
+  assert_element(
+    &html,
+    "nav",
+    &[r#"class="ltx_TOC ltx_list_lof ltx_toc_lof""#],
+    r##"<nav class="ltx_TOC ltx_list_lof ltx_toc_lof"><h6 class="ltx_title ltx_title_contents">List of Figures</h6><ol class="ltx_toclist">
+<li class="ltx_tocentry ltx_tocentry_figure"><a class="ltx_ref" href="#S1.F1" title="Figure 1"><span class="ltx_text ltx_ref_title"><span class="ltx_tag ltx_tag_ref">1 </span>Cap <cite class="ltx_cite ltx_citemacro_citep">(Smith, <span class="ltx_ref">2000</span>; Roe, <span class="ltx_ref">2001</span>)</cite> end.</span></a></li>
+<li class="ltx_tocentry ltx_tocentry_figure"><a class="ltx_ref" href="#S1.F2" title="Figure 2"><span class="ltx_text ltx_ref_title"><span class="ltx_tag ltx_tag_ref">2 </span>Energy <math alttext="E=mc^{2}" class="ltx_Math" display="inline"><mrow><mi>E</mi><mo>=</mo><mrow><mi>m</mi><mo>⁢</mo><msup><mi>c</mi><mn>2</mn></msup></mrow></mrow></math></span></a></li>
+<li class="ltx_tocentry ltx_tocentry_figure"><a class="ltx_ref" href="#S1.F3" title="Figure 3"><span class="ltx_text ltx_ref_title"><span class="ltx_tag ltx_tag_ref">3 </span>Short <math alttext="x^{2}" class="ltx_Math" display="inline"><msup><mi>x</mi><mn>2</mn></msup></math> <cite class="ltx_cite ltx_citemacro_citet">Roe (<span class="ltx_ref">2001</span>)</cite></span></a></li>
+<li class="ltx_tocentry ltx_tocentry_figure"><a class="ltx_ref" href="#S1.F4" title="Figure 4"><span class="ltx_text ltx_ref_title"><span class="ltx_tag ltx_tag_ref">4 </span>Labelled <em class="ltx_emph ltx_font_italic">fig</em>.</span></a></li>
+</ol></nav>"##,
+  );
+  assert_element(
+    &html,
+    "nav",
+    &[r#"class="ltx_TOC ltx_list_lot ltx_toc_lot""#],
+    r##"<nav class="ltx_TOC ltx_list_lot ltx_toc_lot"><h6 class="ltx_title ltx_title_contents">List of Tables</h6><ol class="ltx_toclist">
+<li class="ltx_tocentry ltx_tocentry_table"><a class="ltx_ref" href="#S1.T1" title="Table 1"><span class="ltx_text ltx_ref_title"><span class="ltx_tag ltx_tag_ref">1 </span>Tab <cite class="ltx_cite ltx_citemacro_citep">(Smith, <span class="ltx_ref">2000</span>)</cite> end.</span></a></li>
+<li class="ltx_tocentry ltx_tocentry_table"><a class="ltx_ref" href="#S1.T2" title="Table 2"><span class="ltx_text ltx_ref_title"><span class="ltx_tag ltx_tag_ref">2 </span>Mass <math alttext="E=mc^{2}" class="ltx_Math" display="inline"><mrow><mi>E</mi><mo>=</mo><mrow><mi>m</mi><mo>⁢</mo><msup><mi>c</mi><mn>2</mn></msup></mrow></mrow></math></span></a></li>
+</ol></nav>"##,
+  );
+  assert_element(
+    &html,
+    "a",
+    &["ltx_refmacro_nameref"],
+    r##"<a class="ltx_ref ltx_refmacro_nameref" href="#S1.F4" title="Figure 4"><span class="ltx_text ltx_ref_title">Labelled <em class="ltx_emph ltx_font_italic">fig</em>.</span></a>"##,
   );
 }
 

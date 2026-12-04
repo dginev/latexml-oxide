@@ -5,8 +5,8 @@
 %          the index link titled "1 Title gsec isec" and the reference "(A t)"; perl 4 errors (its
 %          \glossary phrase is malformed in a title or caption), "1 Cap", "2 Plotgplot",
 %          "1 Titlegsec", "(A)" (2026-09-26)
-% expect:  0 errors, 0 warnings; (HTML) list-of-figures entries "1Cap" and "2Plot" (the space after
-%          the number is a pre-existing loss: captions are stored as text), the index link to
+% expect:  0 errors, 0 warnings; (HTML) list-of-figures entries "1 Cap" and "2 Plot" (the tag's
+%          space since LOFCITE stores the caption as its copy), the index link to
 %          section 1 titled "1 Title", and the reference "(A)"
 % status:  RED (56js) -> GREEN (56js)
 % mechanism: Perl Scan::cleanNode (Scan.pm:206-214) removes every ltx:indexmark from the copy
