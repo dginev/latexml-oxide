@@ -1,0 +1,28 @@
+% witness: math0606311 (l.359-363, 671-675), 1007.3028, 0902.2281, math0102077, 0712.2290, 0907.1809, 1306.2002, 1907.04792 (Degtyarev's label.def:254-257 \printwarning, :563-567 \itembox@, \envir@stack/\revert@envir, \notempty); run 423: 32 Fatal:Timeout:PushbackLimit
+% oracle:  pdftex (\input amstex, -no-shell-escape) 0 errors, "Text [[A]] Empty."; amstex.tex:57 \toks@@, :86 \eat@; amsppt.sty:78 \identity@, :112-134 \revert@ \envir@stack \revert@envir \first@ \true@ \false@ \empty@ \notempty, :733-735 \itembox@
+% engines: perl 0.8.8 E=101 (\eat@, \true@, \wrn@option undefined; 98 "\eat@ should not appear between \csname and \endcsname") + Fatal:too_many_errors; rust base 255e914601c E=3 + Fatal:Timeout:PushbackLimit (the \if reads on, as TeX's does with those undefined)
+% expect:  0 errors, 0 warnings; the paragraph "Text [[A]] Empty."
+% status:  RED (base) -> GREEN (AMSTEXWAT)
+% preload: ar5iv.sty
+% row:     has `<p xml:id="p1.1">Text [[A]] Empty.</p>`
+% row:     count 1 `<p `
+\input amstex
+\documentstyle{amsppt}
+\catcode`\@=11
+\def\eat@bs{\expandafter\eat@\string}
+\def\@DO#1#2\@{\expandafter#1\csname\eat@bs#2\endcsname}
+\def\@Nlet{\@DO\let}
+\def\@undefined#1\@{\@DO\ifx#1\@\relax\true@\else\false@\fi}
+\def\wrn@@Protect#1#2{}
+\def\printwarning#1{\if\@undefined\wrn@@\eat@bs#1\@\wrn@option\printwarning#1\else
+  \@Nlet\wrn@\eat@bs#1\expandafter\@\csname wrn@@\eat@bs#1\endcsname\fi}
+\printwarning\Protect
+\toks@\expandafter{\itembox@}
+\toks@@{\relax}
+\edef\itembox@{\the\toks@@\the\toks@}
+\def\x@notempty#1{\expandafter\notempty\expandafter{#1}}
+\def\test{\if\x@notempty\empty No\else Empty\fi}
+\def\envir{\@DO\envir@stack\end\eat@bs\envir\@[}
+\def\endenvir{\revert@envir\endenvir]}
+\catcode`\@=12
+\document Text \envir\envir A\endenvir\endenvir{} \test.\enddocument

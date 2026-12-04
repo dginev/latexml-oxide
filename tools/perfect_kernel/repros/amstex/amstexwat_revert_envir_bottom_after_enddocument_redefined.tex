@@ -1,0 +1,20 @@
+% witness: none in the corpus (reviewer's shape); the sentinel is amsppt.sty:119-127's \enddocument␣ (a name with a space)
+% oracle:  pdftex (\input amstex, -no-shell-escape) 1 error "AmS-TeX error: Extra \endenvir", "A ] D. Bye."
+% engines: perl 0.8.8 E=1 (\revert@envir undefined), no XML; rust base 255e914601c E=1 F=1; rust 504af40cc6f E=1 "missing or misspelled" and only "A" (the sentinel was \enddocument's old meaning, which \add@missing ran)
+% expect:  1 error, 0 warnings; the paragraphs "A ] D." and "Bye."
+% status:  RED (base, 504af40cc6f) -> GREEN (AMSTEXWAT r2)
+% preload: ar5iv.sty
+% row:     errors 1
+% row:     has `<p xml:id="p1.1">A ] D.</p>`
+% row:     has `<p xml:id="p2.1">Bye.</p>`
+% row:     count 2 `<p `
+\input amstex
+\documentstyle{amsppt}
+\catcode`\@=11
+\let\oldenddocument\enddocument
+\expandafter\def\csname enddocument\endcsname{\par Bye.\csname oldenddocument\endcsname}
+\def\endenvir{\revert@envir\endenvir]}
+\catcode`\@=12
+\document
+A \endenvir{} D.
+\enddocument
