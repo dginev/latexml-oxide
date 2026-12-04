@@ -1047,16 +1047,6 @@ fn lst_delete_class_words(class: &str, words: &Option<Tokens>, prefix: Option<&s
 /// previously selected languages.
 fn lst_delete_class(class: &str) { lst_clear_class_words(class, true); }
 
-/// Perl L617-622: lstDeleteDelimiterKind — delete delimiters whose class starts with `kind`. A new `language=` uses it:
-/// listings clears every delimiter there (`\lst@AddToHookExe{SetLanguage}{\let\lst@DefDelims\@empty}`).
-fn lst_delete_delimiter_kind(kind: &str) {
-  lst_delete_delimiters_if(|open_key| {
-    with_value(&s!("LST_DELIM@{open_key}@class"), |v| {
-      v.is_some_and(|s| s.starts_with_text(kind))
-    })
-  });
-}
-
 /// listings.sty:1266-1288 `\lst@Delim@delall`, for the plain `string=`/`comment=` (no `type_`) and for
 /// `deletestring=[<type>]`/`deletecomment=[<type>]`: it deletes each delimiter whose handler's name holds
 /// `\lst@<Kind>` or `\lst@<Kind>DM@<type>`. So the key's kind decides, not the delimiter's style (a `moredelim`
@@ -1105,34 +1095,56 @@ fn lst_clear_delimiter(open_key: &str) {
     "column",
     "type",
     "kind",
+    "entry",
   ] {
     assign_value(&s!("LST_DELIM@{open_key}@{key}"), Stored::default(), None);
   }
 }
 
 /// `deletestring` / `deletecomment`: `[<type>]` alone deletes every delimiter of that type
-/// (`lst_delete_delimiters_of_kind`), `[<type>]<delim>` the one `<delim>` opens if its kind and type are exactly the
-/// key's (listings.sty:1258-1265 `\lst@Delim@del` compares the whole entry).
+/// (`lst_delete_delimiters_of_kind`), `[<type>]<delim>` each delimiter whose whole entry is the key's
+/// (listings.sty:1258-1265 `\lst@Delim@del`; [`lst_delimiter_entry`]).
 fn lst_delete_delimiter_of(kind: &str, type_: &str, delims: Option<Tokens>) {
   let type_ = type_.trim();
-  let open = match delims {
-    Some(delims) if !delims.is_empty() => match type_ {
-      "s" | "n" => lst_split_delimiters(&delims).0,
-      _ => {
-        let delim_str = lst_un_group(Some(delims)).unwrap().to_string();
-        lst_deslash(lst_fixed_column(&delim_str).1)
-      },
-    },
-    _ => return lst_delete_delimiters_of_kind(kind, Some(type_)),
+  let Some(delims) = delims.filter(|delims| !delims.is_empty()) else {
+    return lst_delete_delimiters_of_kind(kind, Some(type_));
   };
-  let key_is = |key: &str, value: &str| {
-    with_value(&s!("LST_DELIM@{open}@{key}"), |v| {
-      v.is_some_and(|v| v.eq_text(value))
+  let (invisible, type_) = lst_delimiter_type(type_);
+  let entry = lst_delimiter_entry(kind, &type_, invisible, &delims);
+  lst_delete_delimiters_if(|open_key| {
+    with_value(&s!("LST_DELIM@{open_key}@entry"), |v| {
+      v.is_some_and(|v| v.eq_text(&entry))
     })
-  };
-  if key_is("kind", kind) && key_is("type", type_) {
-    lst_delete_delimiters_if(|open_key| open_key == open);
+  });
+}
+
+/// A delimiter key's type: whether it names an invisible delimiter (`[is]`), and the type without its `i`.
+/// listings strips a leading `i` (listings.sty `\lst@Delim@args`); Perl (listings.sty.ltxml:569-570) a
+/// trailing one too, and has no `[if]`.
+fn lst_delimiter_type(type_str: &str) -> (bool, String) {
+  let base_types = ["bd", "b", "d", "l", "f", "s", "n"];
+  let invisible = base_types
+    .iter()
+    .any(|bt| type_str == format!("{bt}i") || type_str == format!("i{bt}"));
+  let mut type_clean = type_str.to_string();
+  if invisible && let Some(pos) = type_clean.find('i') {
+    type_clean.remove(pos);
   }
+  (invisible, type_clean)
+}
+
+/// The text `\lst@Delim@del` (listings.sty:1258-1265) compares to delete a delimiter: the key's kind (its handler
+/// `\lst@<Kind>DM@<type>`), the type, the visible or invisible handlers and the delimiters as read, an `[f]`
+/// comment's `[<n>]` column included; not the style.
+fn lst_delimiter_entry(kind: &str, type_clean: &str, invisible: bool, delims: &Tokens) -> String {
+  let delims = match type_clean {
+    "s" | "n" => {
+      let (open, close) = lst_split_delimiters(delims);
+      s!("{open}\u{1}{close}")
+    },
+    _ => lst_deslash(&lst_un_group(Some(delims.clone())).unwrap().to_string()),
+  };
+  s!("{kind}\u{1}{type_clean}\u{1}{invisible}\u{1}{delims}")
 }
 
 /// A fixed-column comment's `[<n>]<delim>` (lstmisc.sty:191-193, `\lst@CommentDM@f`): the column (default 0) and
@@ -1148,16 +1160,18 @@ fn lst_fixed_column(delims: &str) -> (i64, &str) {
   }
 }
 
-/// Perl: lstClearLanguage — clear keyword/comment/string definitions before activating a new
-/// language. Note: Perl clears 'textcs' (not 'texcss'), so texcs words survive the clear.
+/// Perl: lstClearLanguage (Perl clears 'textcs', not 'texcss'). Every delimiter with a kind goes (listings.sty:1178
+/// empties `\lst@DefDelims`); an escape has none and stays. Perl deletes only comment- and string-styled ones
+/// (listings.sty.ltxml:635-640).
 fn lst_clear_language() {
   lst_delete_class("keywords");
   lst_delete_class("otherkeywords");
   lst_delete_class("endkeywords");
   lst_delete_class("directives");
   lst_delete_class("textcs"); // Note: Perl typo? texcs uses class 'texcss', not 'textcs'
-  lst_delete_delimiter_kind("comment");
-  lst_delete_delimiter_kind("string");
+  lst_delete_delimiters_if(|open_key| {
+    with_value(&s!("LST_DELIM@{open_key}@kind"), |kind| kind.is_some())
+  });
 }
 
 //======================================================================
@@ -1172,23 +1186,9 @@ fn lst_add_delimiter(
   delims: Option<Tokens>,
   recursive: bool,
 ) {
-  let type_str = type_str.to_string();
   // Perl: $invisible = ($type =~ /^(?:bd|b|d|l|s|n)i$/) || ($type =~ /^i(?:bd|b|d|l|s|n)$/);
   // Only strip 'i' from specific invisible marker patterns, not from type names like "directive"
-  let base_types = ["bd", "b", "d", "l", "s", "n"];
-  let invisible = base_types
-    .iter()
-    .any(|bt| type_str == format!("{bt}i") || type_str == format!("i{bt}"));
-  let type_clean = if invisible {
-    // Remove first 'i' occurrence
-    let mut s = type_str;
-    if let Some(pos) = s.find('i') {
-      s.remove(pos);
-    }
-    s
-  } else {
-    type_str
-  };
+  let (invisible, type_clean) = lst_delimiter_type(type_str);
 
   let delim_str = delims
     .as_ref()
@@ -1348,8 +1348,8 @@ fn lst_add_delimiter(
     );
     let column = column.map_or_else(Stored::default, Stored::Int);
     assign_value(&s!("LST_DELIM@{open_str}@column"), column, None);
-    // The kind and type, for `string=`, `comment=`, `deletestring` and `deletecomment`
-    // (`lst_delete_delimiters_of_kind`, `lst_delete_delimiter_of`).
+    // The kind, type and whole entry, for `string=`, `comment=`, `deletestring` and `deletecomment`
+    // (`lst_delete_delimiters_of_kind`, `lst_delete_delimiter_of`), and for a new `language=` (`lst_clear_language`).
     assign_value(
       &s!("LST_DELIM@{open_str}@kind"),
       Stored::String(pin(key_kind)),
@@ -1358,6 +1358,14 @@ fn lst_add_delimiter(
     assign_value(
       &s!("LST_DELIM@{open_str}@type"),
       Stored::String(pin(&type_clean)),
+      None,
+    );
+    let entry = delims
+      .as_ref()
+      .map(|delims| lst_delimiter_entry(key_kind, &type_clean, invisible, delims));
+    assign_value(
+      &s!("LST_DELIM@{open_str}@entry"),
+      entry.map_or_else(Stored::default, |entry| Stored::String(pin(&entry))),
       None,
     );
     let quoted = if quoted.is_empty() {
@@ -1651,6 +1659,14 @@ struct LstContext {
   /// The last character read leaves `\lst@ifletter` true or `\lst@lastother` one of `)].0123456789}`, so an `[m]`
   /// string delimiter read next opens no string (lstmisc.sty:117-125, `\lst@StringDM@m`).
   m_blocked:      bool,
+  /// The source lines merged into the line before them by an invisible comment's line breaks: `linenum` counts
+  /// source lines (`firstline`, `lastline`), the number printed counts the lines output.
+  merged:         i64,
+  /// The invisible comments being read, and the token ranges their escapes print.
+  hiding:         usize,
+  kept:           Vec<std::ops::Range<usize>>,
+  /// An invisible comment opened on this line, so it is no empty line (`\lst@BeginInvisible`'s `\lst@TrackNewLines`).
+  flushed:        bool,
 }
 
 /// Perl: linetest closure — is the line in one of the intervals shown?
@@ -1863,6 +1879,10 @@ fn lst_process(mode: &str, text: &str) -> Tokens {
     literate_re: build_literate_re(false),
     lines: lst_line_intervals(),
     m_blocked: false,
+    merged: 0,
+    hiding: 0,
+    kept: Vec::new(),
+    flushed: false,
   };
 
   // Add preamble tokens
@@ -1906,14 +1926,15 @@ fn lst_process(mode: &str, text: &str) -> Tokens {
 
   // Save line number for later use
   let name = lst_get_literal("name");
+  let last_number = ctx.linenum - ctx.merged;
   assign_value(
     "LISTINGS_LAST_NUMBER",
-    Stored::Int(ctx.linenum),
+    Stored::Int(last_number),
     Some(Scope::Global),
   );
   if !name.is_empty() {
     let key = s!("LISTINGS_LAST_NUMBER_{name}");
-    assign_value(&key, Stored::Int(ctx.linenum), Some(Scope::Global));
+    assign_value(&key, Stored::Int(last_number), Some(Scope::Global));
   }
 
   // Remove trailing empty lines.
@@ -1974,6 +1995,7 @@ fn lst_process_start_line(ctx: &mut LstContext) {
     lst_get_literal("numbers")
   };
   ctx.linestart = Some(ctx.lsttokens.len());
+  ctx.flushed = false;
   ctx.lsttokens.push(T_CS!("\\@lst@startline"));
   ctx.lsttokens.push(T_BEGIN!());
   if numpos != "none" {
@@ -1985,7 +2007,7 @@ fn lst_process_start_line(ctx: &mut LstContext) {
 }
 
 fn lst_process_end_line(ctx: &mut LstContext) {
-  if ctx.colnum == 0 {
+  if ctx.colnum == 0 && !ctx.flushed {
     if ctx.emptyfrom.is_none() {
       ctx.emptyfrom = ctx.linestart;
     }
@@ -2003,7 +2025,8 @@ fn lst_do_number(ctx: &LstContext, is_empty: bool) -> Tokens {
     .unwrap_or(false);
 
   let number_blank = lst_get_boolean("numberblanklines");
-  if (needs_number || ((ctx.linenum - 1) % stepnumber.max(1)) == 0) && (number_blank || !is_empty) {
+  let number = ctx.linenum - ctx.merged;
+  if (needs_number || ((number - 1) % stepnumber.max(1)) == 0) && (number_blank || !is_empty) {
     assign_value("LISTINGS_NEEDS_NUMBER", Stored::Bool(false), None);
     Tokens::new(invoke(T_CS!("\\lx@make@tags"), vec![Tokens!(T_OTHER!(
       "lstnumber"
@@ -2088,6 +2111,8 @@ fn lst_process_internal(
         if close {
           return true;
         }
+      } else if re_str.contains("__NEVER__") {
+        // An invisible line comment: it runs to the end of the listing.
       } else if let Some(m) = re.find(&ctx.listing)
         && m.start() == 0
       {
@@ -2137,28 +2162,55 @@ fn lst_process_internal(
       ctx.listing = ctx.listing[m.end()..].to_string();
       ctx.colnum += open.len() as i64;
 
-      // Look up delimiter info. The `invisible` flag is already applied
-      // at delimiter-registration time (lst_add_delimiter sets empty
-      // open_tex / close_tex when invisible, so lst_class_begin /
-      // lst_class_end never emit the delim chars). No runtime check
-      // needed here — Perl lstProcess_internal also has no separate
-      // gate at this point.
+      // Look up delimiter info. An invisible delimiter's characters are dropped at registration (lst_add_delimiter
+      // leaves them out of its class's begin and end); an invisible comment is dropped whole below.
       let class_key = s!("LST_DELIM@{open}@class");
       let close_key = s!("LST_DELIM@{open}@close");
       let classname = lookup_value(&class_key)
         .map(|v| v.to_string())
         .unwrap_or_default();
-      let close_re_str = lookup_value(&close_key)
+      let mut close_re_str = lookup_value(&close_key)
         .map(|v| v.to_string())
         .unwrap_or_default();
       let mut closed = true;
+      let invisible = matches!(
+        lookup_value(&s!("LST_DELIM@{open}@invisible")),
+        Some(Stored::Bool(true))
+      );
+      // An invisible comment prints nothing, its line breaks included (lstmisc.sty:185-188, listings.sty:776-786); a
+      // `moredelim=[is]` drops only its delimiters (listings.sty:1175). Perl prints it (listings.sty.ltxml:628-629).
+      let hidden = invisible
+        && with_value(&s!("LST_DELIM@{open}@kind"), |kind| {
+          kind.is_some_and(|kind| kind.eq_text("comment"))
+        });
+      if hidden && close_re_str == "__NEWLINE__" {
+        // `\lst@BeginInvisible` drops the `\lst@Lmodetrue` that ends an `[l]` or `[f]` comment at its line's end
+        // (lstmisc.sty:189-200), so an `[il]` comment runs to the end of the listing.
+        close_re_str = "__NEVER__".to_string();
+      }
+      let hidden_from = (
+        ctx.lsttokens.len(),
+        ctx.linestart,
+        ctx.emptyfrom,
+        ctx.linenum,
+        lookup_value("LISTINGS_NEEDS_NUMBER"),
+        ctx.kept.len(),
+        ctx.colnum - open.len() as i64,
+      );
+      if hidden {
+        ctx.hiding += 1;
+      }
 
+      let printed_from = ctx.lsttokens.len();
       // Perl: lstProcessPush(lstClassBegin($classname))
       // Note: delimiter chars come from begin/end tokens in lstClassBegin/lstClassEnd
       ctx.lsttokens.extend(lst_class_begin(&classname));
 
       // Check if this is an 'eval' class (mathescape, texcl, escapechar)
-      let is_eval = lst_class_property(&classname, "eval").is_some_and(|v| v == "true" || v == "1");
+      // `texcl` reads a comment as TeX through `\lst@BeginComment`'s AfterBeginComment hook (lstmisc.sty:181, :298),
+      // which an invisible one never runs.
+      let is_eval =
+        !hidden && lst_class_property(&classname, "eval").is_some_and(|v| v == "true" || v == "1");
 
       if is_eval {
         // For eval classes: match until close, then tokenize the content as TeX
@@ -2272,19 +2324,47 @@ fn lst_process_internal(
           }
         }
       }
+      if hidden {
+        let (len, linestart, emptyfrom, linenum, needs_number, kept_from, colnum) = hidden_from;
+        // An escape inside it still prints (`\lst@OutputBox` drops only the code's boxes).
+        let kept: Vec<Token> = ctx
+          .kept
+          .drain(kept_from..)
+          .flat_map(|range| ctx.lsttokens[range].to_vec())
+          .collect();
+        ctx.lsttokens.truncate(len);
+        ctx.hiding -= 1;
+        if ctx.hiding > 0 && !kept.is_empty() {
+          ctx.kept.push(len..len + kept.len());
+        }
+        ctx.lsttokens.extend(kept);
+        ctx.linestart = linestart;
+        ctx.emptyfrom = emptyfrom;
+        ctx.merged += ctx.linenum - linenum;
+        // Its characters take no column, and a line break inside it starts the column count again (pdflatex: a tab
+        // after `a/*xx*/` reaches column 8, after `a /* x` + `yyy */` it is 8 wide).
+        ctx.colnum = if ctx.linenum == linenum { colnum } else { 0 };
+        ctx.flushed = true;
+        assign_value(
+          "LISTINGS_NEEDS_NUMBER",
+          needs_number.unwrap_or_default(),
+          None,
+        );
+        ctx.m_blocked = false;
+        continue;
+      }
       // Perl: lstProcessPush(invisible ? () : split(//, $close), lstClassEnd($classname))
       // For non-eval: close was consumed by end_re in recursive call; delimiter chars already
       // handled
       // A span the listing ends inside prints no close delimiter: listings prints only the characters it reads.
-      let invisible = matches!(
-        lookup_value(&s!("LST_DELIM@{open}@invisible")),
-        Some(Stored::Bool(true))
-      );
       let drop_close =
         !closed && !invisible && !close_re_str.is_empty() && !close_re_str.starts_with("__");
       ctx
         .lsttokens
         .extend(lst_class_end_with(&classname, drop_close));
+      if is_eval && ctx.hiding > 0 {
+        ctx.kept.push(printed_from..ctx.lsttokens.len());
+      }
       // listings leaves its string or comment mode with `\lst@lastother` empty (lstmisc.sty `\lst@DelimClose`).
       ctx.m_blocked = false;
       continue;
@@ -3835,6 +3915,7 @@ LoadDefinitions!({
   DefKeyVal!("LST", "emphstyle", "");
   DefKeyVal!("LST", "delim", "");
   DefKeyVal!("LST", "moredelim", "");
+  DefKeyVal!("LST", "deletedelim", "");
 
   // 4.7 Getting characters right
   DefKeyVal!("LST", "extendedchars", "", "true");
@@ -4065,6 +4146,8 @@ LoadDefinitions!({
   DefMacro!("\\lstdefinelanguage []{}",
     "\\@ifnextchar[{\\@lstdefinelanguage[#1]{#2}}{\\@lstdefinelanguage[#1]{#2}[]{}}");
   Let!(T_CS!("\\lst@definelanguage"), T_CS!("\\lstdefinelanguage"));
+  // The empty language (lstmisc.sty:910), so `language={}` is found and clears.
+  RawTeX!(r"\lstdefinelanguage{}{}");
 
   def_primitive_noop("\\lstalias []{} []{}")?;
   def_primitive_noop("\\lstloadlanguages Semiverbatim")?;
@@ -4135,12 +4218,16 @@ LoadDefinitions!({
   // Language handler
   DefMacro!("\\lst@@language [] Until:\\end", sub [args] {
     // Perl: lstClearLanguage(); lstActivateLanguage($_[2], $_[1]);
-    lst_clear_language();
     let lang = args[1].to_string().to_uppercase().replace(char::is_whitespace, "");
     assign_value("LST@language", Stored::String(pin(&lang)), None);
     let dialect = args[0].clone().owned_tokens()
       .map(|t| t.to_string().trim().to_string())
       .filter(|s| !s.is_empty());
+    // listings runs the SetLanguage hook only for a language it finds (lstmisc.sty:911-916, `\lst@LAS`); Perl
+    // clears for any.
+    if lst_language_definition(&lang, dialect.as_deref()).is_some() {
+      lst_clear_language();
+    }
     lst_activate_language(&lang, dialect.as_deref());
     lst_push_value_locally("LISTINGS_PREAMBLE", vec![T_CS!("\\lst@@@set@language")]);
     Tokens!()
@@ -4385,9 +4472,16 @@ LoadDefinitions!({
   // the same latent ID_RE bug; until it is patched upstream (or sidestepped by
   // delimiter-aware character-class scoping) we keep the recursive=false
   // behavior that this test corpus relies on. Tracked as a parity follow-up.
+  // Plain `delim=` first deletes every delimiter, directives included (listings.sty:1328-1335 `\lst@DelimKey`,
+  // `\lst@Delim@delall{Delim}`); `deletedelim` deletes as `deletecomment` does (Perl: neither).
   DefMacro!("\\lst@@delim OptionalMatch:* OptionalMatch:* [] [] Until:\\end", sub [args] {
     let delims = args[4].clone().owned_tokens();
+    lst_delete_delimiters_of_kind("delimiter", None);
     lst_add_delimiter("delimiter", &args[2].to_string(), &args[3].to_string(), delims, false);
+    Tokens!()
+  });
+  DefMacro!("\\lst@@deletedelim OptionalMatch:* OptionalMatch:* [] [] Until:\\end", sub [args] {
+    lst_delete_delimiter_of("delimiter", &args[2].to_string(), args[4].clone().owned_tokens());
     Tokens!()
   });
   DefMacro!("\\lst@@moredelim OptionalMatch:* OptionalMatch:* [] [] Until:\\end", sub [args] {
@@ -4690,10 +4784,13 @@ LoadDefinitions!({
   //         ($_[2] ? (cummulative => 1) : ())); — listings.sty.ltxml:1201-1204.
   // First `*` => recursive (inner delimiters such as strings still match);
   // second `*` => cumulative (currently unmodelled).
+  // A tag is a kind of its own (`\lst@TagKey`, lstmisc.sty:247-252): `tag=` first deletes every tag, and `delim=`
+  // deletes none.
   DefMacro!("\\lst@@tag OptionalMatch:* OptionalMatch:* [] Until:\\end", sub [args] {
     let delims = args[3].clone().owned_tokens();
     let recursive = args[0].is_some();
-    lst_add_delimiter("delimiter", &args[2].to_string(), "tagstyle", delims, recursive);
+    lst_delete_delimiters_of_kind("tag", None);
+    lst_add_delimiter("tag", &args[2].to_string(), "tagstyle", delims, recursive);
     Tokens!()
   });
 
@@ -4842,10 +4939,57 @@ fn lst_activate_language(language: &str, dialect: Option<&str>) {
 
 /// `lst_activate_language` with `depth` base languages being selected around it (a language based on itself stops).
 fn lst_activate_language_at(language: &str, dialect: Option<&str>, depth: u32) {
-  let lang = language.to_uppercase().replace(char::is_whitespace, "");
-  if lang.is_empty() {
+  let Some((name, stored)) = lst_language_definition(language, dialect) else {
     return;
+  };
+  // Its base language first (`\@lstdefinelanguage`), selected as `alsolanguage` selects one.
+  if let Some(Stored::String(base)) = lookup_value(&s!("{name}@base")) {
+    let base_lang = with(base, |base| {
+      base.to_uppercase().replace(char::is_whitespace, "")
+    });
+    let base_dialect = lookup_value(&s!("{name}@basedialect"))
+      .map(|d| d.to_string())
+      .unwrap_or_default();
+    let base_dialect = base_dialect.trim();
+    if depth < 16 {
+      lst_activate_language_at(
+        &base_lang,
+        Some(base_dialect).filter(|d| !d.trim().is_empty()),
+        depth + 1,
+      );
+    } else {
+      let lang = language.to_uppercase().replace(char::is_whitespace, "");
+      emit_warn(
+        "listings",
+        "language",
+        &format!("language {lang} is based on itself; its base {base_lang} is not selected again"),
+      );
+    }
   }
+  match stored {
+    Stored::KeyVals(kv) => {
+      // Stored as KeyVals — call lst_activate directly (matches Perl: lstActivate($values))
+      lst_activate(Some(&kv));
+    },
+    Stored::Tokens(kv_tokens) => {
+      // Stored as tokens — wrap in \lstset{...} and digest
+      let _ = digest(Tokens::new(
+        vec![T_CS!("\\lstset")]
+          .into_iter()
+          .chain(std::iter::once(T_BEGIN!()))
+          .chain(kv_tokens.unlist().iter().cloned())
+          .chain(std::iter::once(T_END!()))
+          .collect(),
+      ));
+    },
+    _ => {},
+  }
+}
+
+/// The stored definition of `language` in `dialect` (by default its default dialect; the dialect-less definition when
+/// the dialect has none): the key it is stored under, and its keys.
+fn lst_language_definition(language: &str, dialect: Option<&str>) -> Option<(String, Stored)> {
+  let lang = language.to_uppercase().replace(char::is_whitespace, "");
   // Determine dialect: explicit, or from default dialect state
   let dialect_str = match dialect {
     Some(d) if !d.is_empty() => d.to_uppercase().replace(char::is_whitespace, ""),
@@ -4867,59 +5011,13 @@ fn lst_activate_language_at(language: &str, dialect: Option<&str>, depth: u32) {
     s!("LST@LANGUAGE@{lang}${dialect_str}")
   };
   // Try to find the language definition, also try without dialect
-  let (name, stored) = match lookup_value(&name) {
-    Some(stored) => (name, Some(stored)),
+  match lookup_value(&name) {
+    Some(stored) => Some((name, stored)),
     None if !dialect_str.is_empty() => {
       let name = s!("LST@LANGUAGE@{lang}");
-      let stored = lookup_value(&name);
-      (name, stored)
+      lookup_value(&name).map(|stored| (name, stored))
     },
-    None => (name, None),
-  };
-  // Its base language first (`\@lstdefinelanguage`), selected as `alsolanguage` selects one.
-  if stored.is_some()
-    && let Some(Stored::String(base)) = lookup_value(&s!("{name}@base"))
-  {
-    let base_lang = with(base, |base| {
-      base.to_uppercase().replace(char::is_whitespace, "")
-    });
-    let base_dialect = lookup_value(&s!("{name}@basedialect"))
-      .map(|d| d.to_string())
-      .unwrap_or_default();
-    let base_dialect = base_dialect.trim();
-    if depth < 16 {
-      lst_activate_language_at(
-        &base_lang,
-        Some(base_dialect).filter(|d| !d.trim().is_empty()),
-        depth + 1,
-      );
-    } else {
-      emit_warn(
-        "listings",
-        "language",
-        &format!("language {lang} is based on itself; its base {base_lang} is not selected again"),
-      );
-    }
-  }
-  if let Some(stored) = stored {
-    match stored {
-      Stored::KeyVals(kv) => {
-        // Stored as KeyVals — call lst_activate directly (matches Perl: lstActivate($values))
-        lst_activate(Some(&kv));
-      },
-      Stored::Tokens(kv_tokens) => {
-        // Stored as tokens — wrap in \lstset{...} and digest
-        let _ = digest(Tokens::new(
-          vec![T_CS!("\\lstset")]
-            .into_iter()
-            .chain(std::iter::once(T_BEGIN!()))
-            .chain(kv_tokens.unlist().iter().cloned())
-            .chain(std::iter::once(T_END!()))
-            .collect(),
-        ));
-      },
-      _ => {},
-    }
+    None => None,
   }
 }
 

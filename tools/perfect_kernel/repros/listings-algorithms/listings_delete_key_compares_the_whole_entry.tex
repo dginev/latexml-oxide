@@ -1,0 +1,40 @@
+% oracle:  pdflatex 0 errors: a delete key with a delimiter deletes only its whole entry (listings.sty:1258-1288)
+% status:  RED (base 255e914601c: three of four comments deleted, `deletedelim` unknown) -> GREEN (LSTFOLLOW); rows LSTDELEXACT, LSTDELDELIM
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{listings}
+\begin{document}
+\begin{lstlisting}[morecomment={[is]{/*}{*/}},deletecomment={[s]{/*}{*/}}]
+a /* b */ c
+\end{lstlisting}
+\begin{lstlisting}[morecomment={[s]{<}{]}},deletecomment={[s]{<}{>}}]
+a <b] c
+\end{lstlisting}
+\begin{lstlisting}[morecomment={[is]{/*}{*/}},deletecomment={[is]{/*}{*/}}]
+a /* b */ c
+\end{lstlisting}
+\begin{lstlisting}[morecomment={[f][commentstyle][0]C},deletecomment={[f]C}]
+C kept
+\end{lstlisting}
+\begin{lstlisting}[morecomment={[f][commentstyle][0]C},deletecomment={[f][commentstyle][0]C}]
+C deleted
+\end{lstlisting}
+\begin{lstlisting}[morecomment={[s]{<}{>}},deletecomment={[s]{<}{>}}]
+a <b> c
+\end{lstlisting}
+\begin{lstlisting}[moredelim={[is][\bfseries]{<}{>}},deletedelim={[is]{<}{]}}]
+a <b> c
+\end{lstlisting}
+\begin{lstlisting}[moredelim={[is][\bfseries]{<}{>}},deletedelim={[is]{<}{>}}]
+a <b> c
+\end{lstlisting}
+\begin{lstlisting}[moredelim={[is][\bfseries]{@}{@}},delim={[is][\itshape]{!}{!}}]
+a @b@ !c! d
+\end{lstlisting}
+\begin{lstlisting}[language=HTML,tagstyle=\bfseries,tag={[s]{[}{]}}]
+<x> [y]
+\end{lstlisting}
+\begin{lstlisting}[language=HTML,tagstyle=\bfseries,delim={[is][\itshape]{!}{!}}]
+<x> !y!
+\end{lstlisting}
+\end{document}

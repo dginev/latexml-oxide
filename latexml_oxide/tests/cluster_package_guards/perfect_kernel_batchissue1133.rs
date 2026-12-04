@@ -2,8 +2,9 @@
 //! Scilab, Comsol) opens only where lstmisc.sty:117-125 `\lst@StringDM@m` lets it, so Ada's `Time'Min` and Matlab's
 //! transpose `A'` are code (user issue 1133); a string the listing ends inside prints no close delimiter; `[bd]` quotes
 //! `\"` and `""`; a new language drops the old one's delimiters, a derived language selects its base first, `[f]`
-//! comments keep to their column, and `deletestring`/`deletecomment`/`string=`/`comment=` delete. Each guard converts
-//! its repro under `tools/perfect_kernel/repros/listings-algorithms/` and asserts every listing line whole.
+//! comments keep to their column, and `deletestring`/`deletecomment`/`string=`/`comment=` delete; LSTFOLLOW: an
+//! invisible comment prints nothing and a delete key compares the whole entry. Each guard converts its repro under
+//! `tools/perfect_kernel/repros/listings-algorithms/` and asserts every listing line whole.
 
 use latexml::util::test::{convert_with, error_count, warning_count};
 
@@ -17,11 +18,20 @@ macro_rules! repro {
   };
 }
 
-/// Each listing (block or inline) as its lines' text, a string as `«…»`, a comment as `‹…›`, a keyword as `⟦…⟧`.
+/// Each listing (block or inline) as its lines' text, a string as `«…»`, a comment as `‹…›`, a keyword as `⟦…⟧`, a
+/// tag as `⟨…⟩`, a line's number as `<n>|`.
 fn listing_lines(xml: &str) -> Vec<Vec<String>> {
   fn render(node: roxmltree::Node, out: &mut String) {
     if node.is_text() {
       out.push_str(node.text().unwrap_or_default());
+      return;
+    }
+    if node.has_tag_name("tags") {
+      let number = node
+        .children()
+        .find(|tag| tag.has_tag_name("tag") && tag.attribute("role").is_none());
+      out.push_str(number.and_then(|tag| tag.text()).unwrap_or_default());
+      out.push('|');
       return;
     }
     let classes = node.attribute("class").unwrap_or_default();
@@ -29,6 +39,7 @@ fn listing_lines(xml: &str) -> Vec<Vec<String>> {
       ("ltx_lst_string", ('«', '»')),
       ("ltx_lst_comment", ('‹', '›')),
       ("ltx_lst_keyword", ('⟦', '⟧')),
+      ("ltx_lst_tag", ('⟨', '⟩')),
     ]
     .into_iter()
     .find(|(class, _)| classes.split(' ').any(|c| c == *class))
@@ -226,6 +237,84 @@ fn an_escape_char_shared_with_a_delimiter_escapes() {
   assert_eq!(
     listing_lines(&xml),
     lines(&[&["x = 1 Y"], &["AY"], &["AY"]]),
+    "{xml}"
+  );
+}
+
+/// `lst_clear_language` on `language=Pascal`, `language={}` and `language=` (lstmisc.sty:910's empty language): every
+/// delimiter goes, the escape stays (listings.sty:1178). Red (base 255e914601c): `⟦#define⟧ a b c Y`; (b618afb03e1):
+/// `⟦for⟧ a b`. Repro listings_language_drops_every_delimiter (row LSTLANGDELIM; arXiv 2608.09874, 1807.06702).
+#[test]
+fn a_new_language_drops_every_delimiter() {
+  let (log, xml) = convert_with(
+    repro!("listings_language_drops_every_delimiter"),
+    Some("ar5iv.sty"),
+  );
+  assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");
+  assert_eq!(
+    listing_lines(&xml),
+    lines(&[
+      &["#define a @b@ c Y"],
+      &["a b c"],
+      &["⟦#define⟧ a b c"],
+      &["for a @b@"],
+      &["int a @b@"],
+    ]),
+    "{xml}"
+  );
+}
+
+/// `lst_process_internal`'s invisible comment prints nothing, its line breaks included; `[il]` drops the rest of the
+/// listing; an escape inside prints; `texcl` leaves it unread (lstmisc.sty:185-190). Red (base): `begin ‹ hidden › end`.
+/// Repro listings_invisible_comment_prints_nothing (row LSTINVIS).
+#[test]
+fn an_invisible_comment_prints_nothing() {
+  let (log, xml) = convert_with(
+    repro!("listings_invisible_comment_prints_nothing"),
+    Some("ar5iv.sty"),
+  );
+  assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");
+  assert_eq!(
+    listing_lines(&xml),
+    lines(&[
+      &["begin  end"],
+      &["1|a  b", "2|c"],
+      &["a b c"],
+      &["a "],
+      &["a "],
+      &["x // y"],
+      &["1|a Z r", "2|a       b"],
+      &["a "],
+    ]),
+    "{xml}"
+  );
+}
+
+/// `lst_delete_delimiter_of` compares the whole entry (listings.sty:1258-1265), `deletedelim` too; plain `delim=` and
+/// `tag=` delete their own kind first. Red (base): three of four comments deleted, `deletedelim` unknown (1 Warning).
+/// Repro listings_delete_key_compares_the_whole_entry (rows LSTDELEXACT, LSTDELDELIM).
+#[test]
+fn a_delete_key_compares_the_whole_entry() {
+  let (log, xml) = convert_with(
+    repro!("listings_delete_key_compares_the_whole_entry"),
+    Some("ar5iv.sty"),
+  );
+  assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");
+  assert_eq!(
+    listing_lines(&xml),
+    lines(&[
+      &["a  c"],
+      &["a ‹<b]› c"],
+      &["a /* b */ c"],
+      &["‹C kept›"],
+      &["C deleted"],
+      &["a <b> c"],
+      &["a b c"],
+      &["a <b> c"],
+      &["a @b@ c d"],
+      &["<x> ⟨[y]⟩"],
+      &["⟨<x>⟩ y"],
+    ]),
     "{xml}"
   );
 }

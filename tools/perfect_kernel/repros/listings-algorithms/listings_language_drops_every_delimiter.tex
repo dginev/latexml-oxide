@@ -1,0 +1,24 @@
+% oracle:  pdflatex 0 errors: `language=Pascal`, `language={}` and `language=` drop every delimiter (listings.sty:1178), the escape stays
+% status:  RED (base 255e914601c: `⟦#define⟧ a b c Y`; b618afb03e1: `⟦for⟧ a b`, `⟦int⟧ a b`) -> GREEN (LSTFOLLOW r2); row LSTLANGDELIM
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{listings}
+\newcommand\KM{\bfseries}
+\lstset{language=C,moredelim=[is][\KM]{@}{@},escapechar=!}
+\begin{document}
+\begin{lstlisting}[language=Pascal]
+#define a @b@ c !\textbf{Y}!
+\end{lstlisting}
+\begin{lstlisting}[language=Pascal,moredelim={[is][\KM]{@}{@}}]
+a @b@ c
+\end{lstlisting}
+\begin{lstlisting}[alsolanguage=Pascal]
+#define a @b@ c
+\end{lstlisting}
+\begin{lstlisting}[language={}]
+for a @b@
+\end{lstlisting}
+\begin{lstlisting}[language=]
+int a @b@
+\end{lstlisting}
+\end{document}
