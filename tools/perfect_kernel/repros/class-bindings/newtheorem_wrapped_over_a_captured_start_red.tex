@@ -1,0 +1,17 @@
+% RED (THMPREWRAP): `\begin{lem}`'s indirection (sect01.rs `\begin`, KNOWN_PERL_ERRORS #1187) runs a wrapper of `\lem`
+%   over an expand-once capture of it; the capture holds the name `\lem` (the constructor is unexpandable), so the two
+%   macros cycle. The document side's fix (OXIDIZED_DESIGN_DIVERGENCES #232: `\document` a macro over the
+%   constructor, so a capture holds the constructor) would need `\newtheorem`'s `\lem` to be such a macro too.
+% witness: synthetic (STANDALONEPREWRAP r18; 0 corpus witnesses)
+% oracle:  pdflatex 0 `!`, "Lemma 1 XPRE Body."
+% engines: rust STANDALONEPREWRAPBASE and pk/STANDALONEPREWRAP (rounds 1-3) = Fatal:Timeout:PushbackLimit
+% expect:  0 errors, 0 fatals; "Lemma 1" then "XPRE Body."
+% status:  RED
+\documentclass{article}
+\newtheorem{lem}{Lemma}
+\begingroup\toks0\expandafter{\lem X}\xdef\lem{\the\toks0}\endgroup
+\let\oldlem\lem
+\def\lem{\oldlem PRE }
+\begin{document}
+\begin{lem}Body.\end{lem}
+\end{document}

@@ -617,16 +617,17 @@ pub(crate) fn load() -> Result<()> {
     // (a stand-in's copy's append to the document hooks registers nothing: `state::copy_provides_defers_hook_write`;
     // qm2008_abs.cls's ltxgrid page grid, 0805.2253)
     if !copy_provides_defers_hook_write(&cs) {
-      // (a `\maketitle` appended to our constructor `\document`, which refuses the addition as Perl does: the class
-      // prints its title page at the end of `\begin{document}`, cup-journal.cls:1014 — noted there for the title-page
-      // check, `\lx@note@title@page`; 2207.13252, 2603.00371); `\maketitle` by meaning, a `\let` copy too
-      if cs == T_CS!("\\document")
-        && lookup_definition(&cs)?.is_some_and(|defn| !defn.is_expandable())
-        && tokens.unlist_ref().iter().any(|t| t.defined_as(&T_CS!("\\maketitle")))
-      {
-        AssignValue!("lx_title_page_at_begin_document" => true, Some(Scope::Global));
+      // Our `\document` (a macro over the constructor) refuses the addition, as Perl's unexpandable one does. An
+      // appended `\maketitle` (by meaning, a `\let` copy too) is noted for the title-page check, `\lx@note@title@page`:
+      // the class prints its title page at the end of `\begin{document}`, cup-journal.cls:1014; 2207.13252, 2603.00371.
+      if x_equals(&cs, &T_CS!("\\lx@orig@document")) {
+        if cs == T_CS!("\\document") && tokens.unlist_ref().iter().any(|t| t.defined_as(&T_CS!("\\maketitle"))) {
+          AssignValue!("lx_title_page_at_begin_document" => true, Some(Scope::Global));
+        }
+        Warn!("unexpected", cs, s!("{cs} stands for the document constructor"), "Ignoring addition");
+      } else {
+        AddToMacro!(cs, tokens);
       }
-      AddToMacro!(cs, tokens);
     }
   });
   DefMacro!("\\addto@hook DefToken {}", "#1\\expandafter{\\the#1#2}");
@@ -1425,7 +1426,7 @@ pub(crate) fn load() -> Result<()> {
   // §4, every residual loss counted; OXIDIZED_DESIGN_DIVERGENCES #953 "107d"): elsarticle's `\end{frontmatter}`
   // (elsarticle.cls:1303 `\newenvironment{frontmatter}{}{\maketitle}`, an empty primitive in the binding; 2312.03765),
   // a `\maketitle` a raw class appends to `\document` (cup-journal.cls:1014 `\g@addto@macro{\document}{\maketitle}`,
-  // which our constructor `\document` refuses; 2207.13252, 2603.00371). What it prints is noted for the title-page check
+  // which our `\document` refuses; 2207.13252, 2603.00371). What it prints is noted for the title-page check
   // only — no deposit, no net, nothing typeset — and only when no `\maketitle` noted a print (a later one supersedes it,
   // as a second `\maketitle` does).
   DefPrimitive!("\\lx@note@title@page", {

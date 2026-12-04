@@ -224,6 +224,19 @@ LoadDefinitions!({
   DefPrimitive!("\\lx@etb@relock", {
     expire_state_unlocked();
   });
+  // `\etb@hooktocmd`'s `\ifdefmacro`, except that the kernel's `\document`, a macro over the constructor here
+  // (OXIDIZED_DESIGN_DIVERGENCES #232), is hooked as the constructor it stands for (`\lx@etb@hooktocmd@nonmacro`).
+  DefMacro!("\\lx@etb@ifdefmacro{}", sub[(cs)] {
+    let is_document = matches!(cs.unlist_ref().as_slice(), [t] if x_equals(t, &T_CS!("\\lx@orig@document")));
+    if is_document {
+      Tokens!(T_CS!("\\@secondoftwo"))
+    } else {
+      let mut tks = vec![T_CS!("\\ifdefmacro"), T_BEGIN!()];
+      tks.extend(cs.unlist());
+      tks.push(T_END!());
+      Tokens::new(tks)
+    }
+  });
 
   // RawTeX! (not TeX!): this block contains `\ifdefmacro`, `\ifdefprefix`,
   // `\ifdefparam` etc. whose `\edef` bodies end with a literal `&` token
@@ -1765,7 +1778,7 @@ LoadDefinitions!({
   \ifundef{#2}
     {\etb@dbg@fail{def}\@secondoftwo}
     {\etb@dbg@info{def}%
-      \ifdefmacro{#2}
+      \lx@etb@ifdefmacro{#2}
         {\etb@dbg@info{mac}%
         \ifdefparam{#2}
           {\etb@dbg@info{prm}%

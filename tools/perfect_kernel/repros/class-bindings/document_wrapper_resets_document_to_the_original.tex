@@ -1,0 +1,22 @@
+% mechanism: `\document` is a macro over the constructor (OXIDIZED_DESIGN_DIVERGENCES #232); a wrapper that lets
+%            `\document` back to the original before calling it keeps that meaning in the begin-document hooks
+% witness: synthetic (REV_STANDALONEPREWRAP r2 S2, probe n1); a no-regression row: round 2's restore read "DIFF"
+% oracle:  pdflatex 0 `!`, "SAME PRE Body."
+% engines: rust STANDALONEPREWRAPBASE 0/0/0 "SAME PRE Body."; pk/STANDALONEPREWRAP 268f89d5208 0/0/0 "DIFF PRE Body."
+% expect:  0 errors, 0 warnings; the hook finds `\document` the original
+% status:  GREEN (no-regression; RED on 268f89d5208)
+% row:     fatals 0
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>SAME PRE Body.</p>`
+\documentclass{article}
+\makeatletter
+\let\olddocument\document
+\def\restoredoc{\global\expandafter\let\csname document\endcsname\olddocument}
+\def\mywrap{\restoredoc\olddocument PRE }
+\let\document\mywrap
+\AtBeginDocument{\ifx\document\olddocument SAME\else DIFF\fi\ }
+\makeatother
+\begin{document}
+Body.
+\end{document}

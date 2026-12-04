@@ -1,0 +1,13 @@
+% witness: none in arXiv (census 2026-12-04); standalone.cls:1072-1077 wraps `\document`, the document wraps it again
+% oracle:  pdflatex 0 errors, 1 warning (shellesc), "PRE Body."
+% engines: rust STANDALONEPREWRAPBASE = 1 fatal (PushbackLimit); perl = 0 errors, "Body." (2026-12-04)
+% expect:  0 errors, 0 fatals; the wrapper's PRE before the body, in standalone's box
+% status:  RED (STANDALONEPREWRAPBASE) -> GREEN (STANDALONEPREWRAP)
+% row:     fatals 0
+% row:     errors 0
+% row:     warnings 1
+% row:     has `<p><text yoffset="1.9pt">PRE Body.</text></p>`
+\documentclass{standalone}
+\let\olddocument\document
+\def\document{\olddocument PRE }
+\begin{document}Body.\end{document}

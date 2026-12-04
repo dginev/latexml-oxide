@@ -221,9 +221,9 @@ fn end_environment_tokens(env: Tokens) -> Result<Tokens> {
   // `\enddocument` was redefined (tools-overview.tex:65). "Left alone" is
   // the begin's record (`\lx@document@direct`), not `\document` now: the
   // body may redefine or append to it (latex.ltx:9537 made it `\@notprerr`).
-  // standalone.cls wraps both; its begin wrapper is self-referential and
-  // skipped, so its end wrapper (`\endstandalone`, closing a minipage the
-  // skipped begin never opened) is skipped too.
+  // standalone.cls wraps both; its begin wrapper is a bare capture of the constructor and skipped, so its end wrapper
+  // (`\endstandalone`, closing a minipage the skipped begin never opened) is skipped too, unless a document's wrapper
+  // over it runs both.
   let indirected = name == "document" && lookup_bool("document:indirected");
   let user_enddocument = name == "document"
     && is_user_document_macro(&T_CS!("\\enddocument"), &T_CS!("\\lx@orig@enddocument"))
@@ -1018,18 +1018,24 @@ pub(crate) fn load() -> Result<()> {
 /// the kernel's re-let of `\document` to `\@notprerr` once the document has
 /// begun (latex.ltx:9537 `\@onlypreamble\document`, the walk of mod.rs
 /// `disable_preamble_commands`; 2202.08103), which every nested
-/// `\begin{document}` of an `\input` complete document meets; and a wrapper
-/// whose body contains the control sequence ITSELF — standalone.cls:1073-1083
-/// captures the kernel macro's body with `\toks@\expandafter{\document …}`,
-/// which for this engine's unexpandable alias is the token `\document` (a
-/// self-loop), so such a wrapper keeps the constructor.
+/// `\begin{document}` of an `\input` complete document meets; and a bare
+/// capture of the original, a body that names `cs` itself (an unexpandable
+/// start, a `\newtheorem` one, is captured as its name) or the constructor
+/// `\lx@begin@document`, which standalone.cls:1073-1083's `\toks@\expandafter
+/// {\document …}` takes from the kernel macro: such a wrapper keeps the constructor.
 fn is_user_document_macro(cs: &Token, alias: &Token) -> bool {
   if x_equals(cs, alias) || x_equals(cs, &T_CS!("\\@notprerr")) {
     return false;
   }
   match lookup_definition(cs) {
     Ok(Some(defn)) if defn.is_expandable() => match defn.get_expansion() {
-      Some(ExpansionBody::Tokens(body)) => !body.unlist_ref().iter().any(|t| t == cs),
+      Some(ExpansionBody::Tokens(body)) => {
+        let constructor = T_CS!("\\lx@begin@document");
+        !body
+          .unlist_ref()
+          .iter()
+          .any(|t| t == cs || *t == constructor)
+      },
       // A macro with no body at all — `\renewenvironment{document}{…}{}`'s
       // empty end code — is a user macro too.
       None => true,

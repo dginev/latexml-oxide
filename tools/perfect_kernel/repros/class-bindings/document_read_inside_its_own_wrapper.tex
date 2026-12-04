@@ -1,0 +1,20 @@
+% mechanism: `\document` is a macro over the constructor (OXIDIZED_DESIGN_DIVERGENCES #232), so nothing changes its
+%            meaning while the document's wrapper runs: a test of `\document` inside the wrapper finds the wrapper
+% witness: synthetic (REV_STANDALONEPREWRAP r2 S1, probe n7); a no-regression row: round 1's let window read "ORIG"
+% oracle:  pdflatex 0 `!`, "WRAP PRE Body."
+% engines: rust STANDALONEPREWRAPBASE 0/0/0 "WRAP PRE Body."; pk/STANDALONEPREWRAP 268f89d5208 0/0/0 "ORIG PRE Body."
+% expect:  0 errors, 0 warnings; the wrapper sees itself as `\document`
+% status:  GREEN (no-regression; RED on 268f89d5208)
+% row:     fatals 0
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>WRAP PRE Body.</p>`
+\documentclass{article}
+\let\olddocument\document
+\def\chk{\ifx\document\mywrap\gdef\res{WRAP}\else\gdef\res{ORIG}\fi}
+\def\mywrap{\chk\olddocument PRE }
+\let\document\mywrap
+\AtBeginDocument{\res\ }
+\begin{document}
+Body.
+\end{document}
