@@ -1,0 +1,27 @@
+% A cover (`{titlepage}` with ink) stands for the document title, so the HTML stylesheet skips the title, and with it
+% `maketitle`'s pubnotes: the `\thanks` of cernphprep's `\Collaboration` (its definition below) printed nowhere
+% (LaTeXML-structure-xhtml.xsl `ltx:titlepage`; Perl's stylesheet the same).
+% witness: 1311.0214, 1406.3206, 1609.07104, 2309.03788 (cernphprep `\Collaboration{ALICE Collaboration\thanks{…}}`)
+% oracle:  pdflatex 0 errors: "Cover Title / Example Collaboration¹ / ¹ See Appendix A for the list of members." on the
+%          cover, then "1 Introduction / Body text. / A The Collaboration / Members."
+% engines: rust PNOTE2BASE = 0 errors, `<pubnote>` beside `<titlepage>` in the XML, absent from the HTML
+% expect:  0 errors, 0 warnings; the HTML's cover ends with the pubnote, its `\ref` a link, once; the cover variants
+%          that continue the title block or precede it (`ltx_titlepage_continued`, `_before`) print it once too
+% status:  RED (PNOTE2BASE) -> GREEN (PNOTE2); guard perfect_kernel_batch74b::titlepage_standing_for_the_title_prints_its_pubnotes
+% preload: ar5iv.sty
+\documentclass{article}
+\makeatletter
+\def\Collaboration#1{\begin{center}#1\end{center}\@thanks}
+\makeatother
+\title{Cover Title}
+\begin{document}
+\begin{titlepage}
+\begin{center}\Large\bfseries Cover Title\end{center}
+\Collaboration{Example Collaboration\thanks{See Appendix~\ref{app:collab} for the list of members.}}
+\end{titlepage}
+\section{Introduction}
+Body text.
+\appendix
+\section{The Collaboration}\label{app:collab}
+Members.
+\end{document}
