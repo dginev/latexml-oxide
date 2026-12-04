@@ -1,0 +1,33 @@
+% witness: SYNC row LOFCITE (synthetic; natbib citations and math in \caption, a \caption[short] with both,
+%          a \nameref to a figure)
+% oracle:  pdflatex 0 errors; list of figures "Cap (Smith, 2000; Roe, 2001) end.", "Energy E = mc2",
+%          "Short x2 Roe (2001)", "Labelled fig."; list of tables "Tab (Smith, 2000) end.", "Mass E = mc2";
+%          the text "See Figure 4, “Labelled fig”."
+% engines: rust (LOFCITEBASE) 0 errors, entries "1Cap ( , ) end.", "2Energy = E m c 2", "3Short x 2 ( )",
+%          the \nameref "4Labelled fig."; perl 0 errors, every entry with its tag "1 ", the filled citation,
+%          the math and the emphasis, the \nameref without the tag
+% expect:  0 errors, 0 warnings; (HTML) each list entry and the \nameref as Perl's (the \nameref keeps the
+%          period that nameref.sty:69-76 strips in pdflatex)
+% mechanism: Perl Post/Scan.pm:306-314 stores the cleanNode copies of caption and toccaption; the Rust Scan
+%   stored their flattened text, so CrossRef (CrossRef.pm:53-59, fill_in_bibrefs after fill_in_tocs) had
+%   no bibref or math to fill in the entry.
+% status:  RED (LOFCITEBASE) -> GREEN (LOFCITE)
+\documentclass{article}
+\usepackage{natbib}
+\usepackage{hyperref}
+\begin{document}
+\listoffigures
+\listoftables
+\section{S}
+\begin{figure}\caption{Cap \citep{smith,roe} end.}\end{figure}
+\begin{figure}\caption{Energy $E=mc^2$}\end{figure}
+\begin{figure}\caption[Short $x^2$ \citet{roe}]{Long caption.}\end{figure}
+\begin{table}\caption{Tab \citep{smith} end.}\end{table}
+\begin{table}\caption{Mass $E=mc^2$}\end{table}
+See Figure~\ref{x}, ``\nameref{x}''.
+\begin{figure}\caption{Labelled \emph{fig}.}\label{x}\end{figure}
+\begin{thebibliography}{2}
+\bibitem[Smith(2000)]{smith} A.~Smith. A title. 2000.
+\bibitem[Roe(2001)]{roe} B.~Roe. Another. 2001.
+\end{thebibliography}
+\end{document}

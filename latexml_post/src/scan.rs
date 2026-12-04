@@ -510,16 +510,18 @@ impl Scan {
       let caption = doc
         .findnode_at("child::ltx:caption", node)
         .or_else(|| doc.findnode_at("descendant::ltx:caption", node));
-      // Perl `Scan.pm` L311-314 stores the `cleanNode` copies, so a mark in
-      // the caption stays out of the list-of-figures entry.
+      // Perl `Scan.pm` L311-314 stores the `cleanNode` copies: the list-of-figures entry keeps the caption's math,
+      // citations and tag (`fill_in_bibrefs` fills a copied bibref), and an index mark stays out.
       if let Some(ref cap) = caption {
-        sp.push("caption", Value::from(clean_text_content(cap)));
+        let value = self.clean_node(doc, cap);
+        sp.push("caption", value);
       }
       let toccaption = doc
         .findnode_at("child::ltx:toccaption", node)
         .or_else(|| doc.findnode_at("descendant::ltx:toccaption", node));
       if let Some(ref tc) = toccaption {
-        sp.push("toccaption", Value::from(clean_text_content(tc)));
+        let value = self.clean_node(doc, tc);
+        sp.push("toccaption", value);
       }
       let key = format!("ID:{}", id_str);
       self.register_scanned(&key, sp);
@@ -1249,11 +1251,9 @@ fn in_indexmark_below(node: &Node, top: &Node) -> bool {
 
 /// The text content of Perl `Scan::cleanNode`'s copy of `node` (`Scan.pm`
 /// L206-214): `node`'s text with every `ltx:indexmark` subtree left out. The
-/// entries this port stores as strings (captions, tags, notes, anchor titles)
-/// take it where Perl stores the cleaned node, so `\caption{Cap\index{i}}`
-/// gives the list-of-figures entry "1Cap", not "1Cap i". Text, CDATA and
-/// entity-reference nodes count, as in libxml2's `xmlNodeGetContent`; nothing
-/// is copied. Guard
+/// entries this port stores as strings (tags, notes, anchor titles) take it
+/// where Perl stores the cleaned node. Text, CDATA and entity-reference nodes
+/// count, as in libxml2's `xmlNodeGetContent`; nothing is copied. Guard
 /// `doc_changes_index::index_marks_stay_out_of_stored_titles_and_captions`.
 fn clean_text_content(node: &Node) -> String {
   let mut text = String::new();
