@@ -1,0 +1,28 @@
+% witness: astro-ph0207376 (newpasp.sty: `\nofiles`, `\def\@biblabel#1{\relax}`, `\bibitem[Ding {\etal}(2002)]{…}`
+%          never cited, `\etal` never defined)
+% oracle:  pdflatex 0 errors: `\nofiles` is `\@fileswfalse` (latex.ltx:9539), so `\@lbibitem` writes no `\bibcite`
+%          and never expands the label (latex.ltx:17746-17749); the cites print "?", the `\ref` "??"
+% engines: rust af04833503d 1 Error `undefined:\etal` (the label expanded for the .aux at the `\bibitem`); Perl
+%          digests every label at the `\bibitem`
+% expect:  0 errors, 0 warnings; the cited label resolves at the `\cite`, the `\customlabel` at the `\ref`
+% status:  RED (af04833503d) -> GREEN (RUN423SINGLES-C)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     has `<bibitem key="k1" xml:id="bib.bibx1"> <tags> <tag role="refnum">Smith et al.(2001)</tag> </tags>`
+% row:     count 1 `role="refnum"`
+% row:     has `<ref class="ltx_ref_external" labelref="LABEL:eq:TC-1">TC-1</ref>`
+\documentclass{article}
+\nofiles
+\makeatletter
+\def\@biblabel#1{\relax}
+\newcommand{\customlabel}[2]{\protected@write\@auxout{}{\string\newlabel{#1}{{#2}{\thepage}{#2}{#1}{}}}}
+\makeatother
+\newcommand{\etalii}{et al.}
+\begin{document}
+\customlabel{eq:TC-1}{TC-1}
+See \cite{k1} and \ref{eq:TC-1}.
+\begin{thebibliography}{}
+\bibitem[Smith {\etalii}(2001)]{k1} Smith, A., 2001, ApJ.
+\bibitem[Ding {\etal}(2002)]{k2} Ding, J., 2002, ApJ.
+\end{thebibliography}
+\end{document}

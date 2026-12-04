@@ -99,8 +99,9 @@ pub(crate) fn load() -> Result<()> {
     // (`ar5iv.sty`) at state initialization (Core.pm:143), before `\jobname`. Ours (latex_base.rs:743) ran at that early
     // point or, under a dump, at the dump's build, whose streams the dump does not keep, and the `.aux` was missing:
     // `Error:missing_file:<jobname>.aux` (witnesses 2605.24927, 2605.04825, 2605.28673, 2605.20125, cond-mat9607109, astro-ph9805185).
-    // Repro loader/jobname_aux_exists_after_begin_document.
-    TeX!(r"\if@filesw\immediate\openout\@mainaux\jobname.aux \immediate\write\@mainaux{\relax}\fi");
+    // Repro loader/jobname_aux_exists_after_begin_document. Opened whatever `\if@filesw` says, as Perl's: under
+    // `\nofiles` (sect11.rs) the labels written to it are still read back in the single pass (astro-ph0207376).
+    TeX!(r"\immediate\openout\@mainaux\jobname.aux \immediate\write\@mainaux{\relax}");
     // Clear \everypar at document start (Perl `AssignRegister('\everypar', Tokens(), 'global')`,
     // latex_constructs.pool L319) through its current meaning, as latex.ltx:9498 `\everypar{}`
     // does. A package that re-pointed `\everypar` in the preamble at a register chained from the

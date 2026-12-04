@@ -380,6 +380,7 @@ concerns! {
   amstex => "amstex",
   captions_floats => "captions-floats",
   class_bindings => "class-bindings",
+  index_bib => "index-bib",
   package_bindings => "package-bindings",
   rhai_bindings => "rhai-bindings",
   sectioning_frontmatter => "sectioning-frontmatter",

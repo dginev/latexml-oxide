@@ -14,7 +14,9 @@ pub(crate) fn load() -> Result<()> {
   //======================================================================
   // C.11.1 Files
   //======================================================================
-  def_primitive_noop("\\nofiles")?;
+  // latex.ltx:9539-9545 `\nofiles` is `\@fileswfalse` (Perl: a no-op): no `.aux` is written, so `\lx@bibitem` expands
+  // no label for it (witness astro-ph0207376); its other resets are not ported (OXIDIZED_DESIGN_DIVERGENCES #1212).
+  DefMacro!("\\nofiles", "\\@fileswfalse");
 
   // Perl: DefPrimitive('\listfiles', undef) — no-op. Required so the
   // autoload trigger for `\listfiles` (engine/tex.rs) gets overridden
@@ -781,10 +783,16 @@ pub(crate) fn load() -> Result<()> {
         // (`\@lbibitem`'s `\write`, latex.ltx:17746-17749): a `.bbl` read in a group (`{\small\bibliography{…}}`)
         // takes alpha.bst's `\etalchar` with it before a later `\cite` (1101.1169, 2402.10127, 2203.12786); a
         // `\protect`ed `\citeauthoryear` still waits for the `\cite`. Repro index-bib/etalchar_grouped.
-        bgroup();
-        let_i(&T_CS!("\\protect"), &T_CS!("\\noexpand"), None);
-        let written = do_expand_partially(Revert!(tag));
-        egroup()?;
+        // Only `\if@filesw`: under `\nofiles` nothing is written, and a `\cite` reads the raw label (astro-ph0207376).
+        let written = if x_equals(&T_CS!("\\if@filesw"), &T_CS!("\\iftrue")) {
+          bgroup();
+          let_i(&T_CS!("\\protect"), &T_CS!("\\noexpand"), None);
+          let written = do_expand_partially(Revert!(tag));
+          egroup()?;
+          written
+        } else {
+          Ok(Tokens::new(Revert!(tag)))
+        };
         let mut printed_by_cite = vec![T_CS!("\\begingroup")];
         printed_by_cite.extend(cited_label_macros(&key));
         printed_by_cite.extend([T_CS!("\\def"), T_CS!("\\the@bibitem"), T_BEGIN!()]);
