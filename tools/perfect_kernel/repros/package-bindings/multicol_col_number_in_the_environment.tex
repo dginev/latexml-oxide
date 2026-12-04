@@ -5,8 +5,8 @@
 % oracle:  pdflatex (TL 2025, -no-shell-escape) 0 errors: "Columns: 3. Out: 1."
 % engines: EOFBIND: 0 errors, "Columns: 1."; LTERRSEV: 0 errors, "Columns: 3. Out: 1."
 % expect:  0 errors, 0 warnings; "Columns: 3.", "Out: 1." (and a longtable inside multicols reports longtable's check,
-%   repro longtable_in_multicols_reports_an_info.tex)
-% status:  RED (EOFBIND) -> GREEN (LTERRSEV); guard perfect_kernel_batchlterrsev::longtable_in_multicols_reports_an_info
+%   repro longtable_in_multicols_is_an_error.tex)
+% status:  RED (EOFBIND) -> GREEN (LTERRSEV); guard perfect_kernel_batchlterrsev::longtable_in_multicols_is_an_error
 \documentclass{article}
 \usepackage{multicol}
 \makeatletter

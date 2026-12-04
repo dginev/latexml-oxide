@@ -13552,7 +13552,7 @@ and provides only what the binding lacks: a name the binding owns keeps the bind
 copy's own code sees its own), a locked name is refused, a counter, a text default or a saved meaning the binding's
 load did not make is the copy's (`binding/content.rs:2518 read_stand_in_copy`, `:2945 copy_is_the_stood_in_file`;
 `state.rs:2178 note_copy_provides_assignment`, `:2805 leave_copy_provides_frame`, `:2258 copy_provides_refuses_locked`).
-Rules 0-14 below are its sub-rules; the members after them are #732, #733, #736 and #744.
+Rules 0-15 below are its sub-rules; the members after them are #732, #733, #736 and #744.
 
 **TeX**: `\documentclass{svjour3}`, `\usepackage{aas_macros}`, `\input tcilatex` read the author's file the paper ships;
 every definition in it, and everything it registers for later, takes effect.
@@ -14071,8 +14071,13 @@ a renamed copy that `\ProvidesClass` the same name is still read on the provides
    `provides_route/routed_copy_text_names.tex` (aascopy.cls, a shortened stand-in with a few cited lines of proto.cls),
    `provides_route/self_named_copy_text_names.tex` (aas_macros.sty, from scratch),
    `provides_route/standard_class_derivative_text_names.tex`.
-
-
+15. *A paper's own longtable keeps its `{longtable}`* (LTCHECKFREE; DG 2026-12-03 "Copy keeps its `\longtable`"). A
+   binding may declare one environment that a copy read after it keeps (`state::declare_copy_environment`; only
+   longtable_sty.rs: `{longtable}`, `\LT@array`), an exception to rule 1, so the copy's column check runs as TeX's
+   does; a copy whose `\longtable` reaches `\LT@array` keeps the binding's table code (`copy_keeps_environment_name`).
+   Only a copy the paper ships counts (`content::papers_own_copy`: a `{filecontents}` file or the document's
+   directory, never kpathsea or `\input@path`); an unchanged stock copy is #1202. Guards
+   `perfect_kernel_batchltcheckfree::*`.
 **Members absorbed into this entry** (each was its own entry; the numbers stay as stubs):
 
 - **#732 — the standard classes' names in their own load; a base class is told by its load frame.** `article_cls.rs`,

@@ -1,0 +1,29 @@
+% mechanism: a paper's own longtable, declared longtable and free of longtable.sty's column check, shipped as
+%   longtable.sty itself, `\usepackage{longtable}`: TeX runs the paper's environment. The paper's longtable.sty is read
+%   after the binding as its stand-in's copy (`author_files::PAPER_COPIES_READ`) and keeps its own `{longtable}`
+%   (OD #731 rule 15). REV_AALONGEXT S1; the reviewer's probes ship TL's longtable.sty minus its
+%   `\if@twocolumn\LT@err` line, cut here to an author's own environment
+% witness: synthetic (REV_AALONGEXT S1, probe p9); the census's six shipped longtable.sty all keep the check
+% oracle:  pdflatex (TL 2025, -no-shell-escape) 0 errors; "Before: two.", the cells "a two", "After: two."
+% engines: base LTCHECKFREEBASE (2a6f4cf022e, `\LT@err` an Info): 0 errors, 1 Info "longtable not in 1-column mode",
+%   the paper's file not read; with `\LT@err` an Error (AALONGEXT rounds 1-2): 1 Error; LTCHECKFREE: as pdflatex
+% expect:  0 errors, 0 warnings, no longtable message, the paper's environment's tabular in a paragraph
+% status:  RED (AALONGEXT) -> GREEN (LTCHECKFREE); guard
+%   perfect_kernel_batchltcheckfree::a_shipped_longtable_sty_keeps_its_own_longtable
+% preload: ar5iv.sty
+\begin{filecontents*}[overwrite]{longtable.sty}
+\ProvidesPackage{longtable}[1995/01/01 an author's own long table]
+\newenvironment{longtable}[1]{\par\noindent\begin{tabular}{#1}}{\end{tabular}\par}
+\end{filecontents*}
+\documentclass[twocolumn]{article}
+\usepackage{longtable}
+\makeatletter\newcommand\colflag{\if@twocolumn two\else one\fi}\makeatother
+\begin{document}
+Before: \colflag.
+
+\begin{longtable}{cc}
+a & \colflag \\
+\end{longtable}
+
+After: \colflag.
+\end{document}

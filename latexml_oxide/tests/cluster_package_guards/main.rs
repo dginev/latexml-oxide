@@ -620,6 +620,9 @@ mod perfect_kernel_batchloopfix;
 /// LOSTF (OD ruling 13): three frontmatter content regressions — fcs's corresponding mark, vmsta's name parts, the pazh/astl
 /// title code's marks; OD #905, #802, #941.
 mod perfect_kernel_batchlostf;
+/// LTCHECKFREE: a paper's own longtable keeps its own `{longtable}`, with its column check or without it (OD #731
+/// rule 15).
+mod perfect_kernel_batchltcheckfree;
 /// LTERRAA: A&A's long tables are set in one column and the class is two-column; AASTeX 5.x's `preprint2` is
 /// two-column with a one-column appendix (OD #1197).
 mod perfect_kernel_batchlterraa;
@@ -627,7 +630,7 @@ mod perfect_kernel_batchlterraa;
 /// is in force from `\begin{document}` — the prerequisites of row R LTERRSEV.
 mod perfect_kernel_batchlterrpre;
 /// LTERRSEV: multicol's `\col@number` is the environment's column count, read by longtable's one-column check, whose
-/// `\LT@err` stays an Info (OD #1197).
+/// `\LT@err` is an Error, as longtable.sty's (an Info until LTCHECKFREE; OD #1197).
 mod perfect_kernel_batchlterrsev;
 /// LTXOWN: a paper's copy of a format-owned module (babel, expl3, xparse, l3keys2e) yields to the tree's file (OD #1142).
 mod perfect_kernel_batchltxown;
