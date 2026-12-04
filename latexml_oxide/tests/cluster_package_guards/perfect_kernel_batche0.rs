@@ -3398,7 +3398,8 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // `settle_title_block_after_class_load` compares by identity, a table of names, not a read of their spelling)
   // (FIGNUM 225 -> 224: `\@captype` read through one helper, `current_captype`)
   ("latexml_engine/src/latex_constructs/mod.rs", 224),
-  ("latexml_engine/src/latex_constructs/sect01.rs", 8),
+  // (ENDXREDEF, 8 -> 9: `FLOAT_CLOSERS`, the closers a raw `\endX` names, by name as the let reroutes the name)
+  ("latexml_engine/src/latex_constructs/sect01.rs", 9),
   // (REGCDE -2: the walk's `\@preamblecmds` `\let` moved to core `preamble_commands`)
   ("latexml_engine/src/latex_constructs/sect02.rs", 7),
   ("latexml_engine/src/latex_constructs/sect04.rs", 4),

@@ -178,6 +178,28 @@ pub(crate) fn supply_chapter_fallback() {
   }
 }
 
+/// The float closers (`\end@float`, `\end@dblfloat`) a raw `\endX` macro names, while `\X` is still an environment's
+/// constructor, no macro; none leaves `\end{X}` to the built-in end, as Perl does.
+fn raw_float_end(name: &str) -> Vec<Token> {
+  let built_in = lookup_definition(&T_CS!(s!("\\{name}")))
+    .ok()
+    .flatten()
+    .is_some_and(|defn| !defn.is_expandable() && defn.capture_body());
+  if !built_in {
+    return Vec::new();
+  }
+  let raw_end = T_CS!(s!("\\end{}", name));
+  let mut closers = Vec::new();
+  for closer in FLOAT_CLOSERS {
+    if body_mentions(&raw_end, closer) {
+      closers.push(T_CS!(closer));
+    }
+  }
+  closers
+}
+/// By name: the body's `\end@float` is rerouted by its name, which a copy (`\let\x\end@float`) does not share.
+const FLOAT_CLOSERS: [&str; 2] = ["\\end@float", "\\end@dblfloat"];
+
 /// What `\end{<env>}` expands to, typesetting (latex.ltx:15382-15393 `\end `).
 fn end_environment_tokens(env: Tokens) -> Result<Tokens> {
   let name = Expand!(env).to_string();
@@ -259,7 +281,21 @@ fn end_environment_tokens(env: Tokens) -> Result<Tokens> {
     if name == "document" || kernel_abstract {
       out_tokens.extend(use_hook("end"));
     }
-    out_tokens.push(t);
+    let closers = raw_float_end(&name);
+    if !closers.is_empty() {
+      // OD #1210: a raw `\endX` that ends the float (newpasp.sty:102 `\spewtablenotes\end@float`) runs, as `\end{X}` =
+      // `\endX\endgroup` in TeX, the closers it names let to the built-in end (astro-ph0108146; astro-ph0009357 is a
+      // control: its noted table is after `\end{document}`).
+      let raw_end = T_CS!(s!("\\end{}", name));
+      for closer in closers {
+        out_tokens.extend([T_CS!("\\let"), closer, t]);
+      }
+      out_tokens.push(raw_end);
+      let name_tokens = Tokens::new(Explode!(&name));
+      out_tokens.extend(Invocation!(T_CS!("\\lx@float@end@unrun"), vec![name_tokens]).unlist());
+    } else {
+      out_tokens.push(t);
+    }
     out_tokens.extend(use_hook("after"));
     if let Some(afterend_toks) = after {
       out_tokens.extend(afterend_toks.unlist())
@@ -426,6 +462,14 @@ pub(crate) fn load() -> Result<()> {
   DefPrimitive!("\\lx@env@indirected{}", sub[(name)] {
     assign_value(&s!("lx@env@indirected@{}", name.to_string()), Stored::Bool(true), None);
     Ok(Vec::new())
+  });
+  // After a raw `\endX` that never reached its closer (`raw_float_end`), still let to `\end{X}` in the float's group,
+  // the built-in end runs.
+  DefMacro!("\\lx@float@end@unrun{}", sub[(name)] {
+    let name = name.to_string();
+    let end = T_CS!(s!("\\end{{{name}}}"));
+    let unrun = FLOAT_CLOSERS.into_iter().any(|closer| x_equals(&T_CS!(closer), &end));
+    Ok(Tokens::new(if unrun { vec![end] } else { Vec::new() }))
   });
   // Its argument says whether `\document` was, at the `\begin`, a wrapper the constructor path skipped
   // (standalone.cls's self-referential one), whose `\enddocument` is skipped too (see `\end`).

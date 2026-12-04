@@ -1,27 +1,40 @@
 % mechanism: LaTeX's `\end{table}` = `\endtable\endgroup`, so a style that redefines `\endtable` (newpasp.sty:90-103
-%   `\def\endtable{\spewtablenotes\end@float}`, asp2004/2006/2010/2014.sty the same) prints its `\tablenotetext` list there. The
-%   kernel's `{table}` is a DefEnvironment whose built-in end runs directly — a raw `\endtable` is never run (Perl
-%   latex_constructs.pool.ltxml:216-231; ours `latex_constructs/sect01.rs` `end_environment_tokens` :182, built-in branch :253), so
-%   the notes are lost with no message. PERL-ORIGIN. Fix plan (beyond Perl, an OD entry like #232): when raw code replaced `\endX` with
-%   a macro and `\X` was not redefined, `\end{X}` runs `\endX` with `\end@float`/`\end@dblfloat` let to the built-in end (row R ENDXREDEF).
-% witness: astro-ph0108146 (newpasp.sty; three table notes lost, E=0), astro-ph0009357
-% oracle:  pdflatex (TL 2025, -no-shell-escape) 0 errors: "a Based on infrared photometric data." under the table
-% engines: rust INT081TR and Perl: 0 errors, `<table>` holds only the tabular (no "infrared")
-% expect:  0 errors; `//ltx:table` contains "Based on infrared photometric data." exactly once
-% status:  RED
-% moves:   post-merge (row R ENDXREDEF)
-% astro-ph0108146 (newpasp.sty:86-102): a package's \endtable prints the table notes it collected
+%   `\def\endtable{\spewtablenotes\end@float}`, `\@namedef{endtable*}{\spewtablenotes\end@dblfloat}`; asp2004/2006/2010/2014.sty
+%   the same) prints its `\tablenotetext` list there. The kernel's `{table}` is a DefEnvironment whose built-in end ran
+%   directly — a raw `\endtable` was never run (Perl latex_constructs.pool.ltxml:216-231; ours `latex_constructs/sect01.rs`
+%   `end_environment_tokens`), so the notes were lost with no message. PERL-ORIGIN. Fix (beyond Perl, OD #1210): while `\X`
+%   is the built-in environment and the macro `\endX` names `\end@float` or `\end@dblfloat`, `\end{X}` runs
+%   `\endX` with that closer let to the built-in end (`raw_float_end`). Control: redefined_endtable_without_end_float_*.
+% witness: astro-ph0108146 (newpasp.sty:102-103; three table notes lost, E=0); astro-ph0009357 (newpasp.sty:103-104) has
+%   its noted table after `\end{document}` (wandela.tex:587 vs :621), so it prints none in pdflatex either
+% oracle:  pdflatex (TL 2025, -no-shell-escape) 0 errors: "Table 1: Galaxies", "A^a B", "a Based on infrared photometric
+%   data.", "C D", "b Impact parameter.", "After table 1."
+% engines: rust base (c062ca2f4e2) and Perl: 0 errors, each `<table>` holds only its tabular (and caption)
+% expect:  0 errors; each table holds its own note exactly once, caption and label kept
+% status:  GREEN (ENDXREDEF; was RED)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<table class="ltx_panels_gallery" inlist="lot" labels="LABEL:tab:g" panelcols="1" xml:id="S0.T1"> <tags> <tag>Table 1</tag> <tag role="refnum">1</tag> <tag role="typerefnum">Table 1</tag> </tags> <toccaption><tag close=" ">1</tag>Galaxies</toccaption> <caption><tag close=": ">Table 1</tag>Galaxies</caption> <tabular class="ltx_figure_panel" vattach="middle"> <tbody> <tr> <td align="center">A<sup><text font="italic">a</text></sup></td> <td align="center">B</td> </tr> </tbody> </tabular> <break class="ltx_break"/> <p class="ltx_figure_panel"><sup><text font="italic" fontsize="80%">a</text></sup><text fontsize="80%">Based on infrared photometric data.</text></p> </table>`
+% row:     has `<table class="ltx_panels_gallery" panelcols="1" xml:id="tab1"> <tabular class="ltx_figure_panel" vattach="middle"> <tbody> <tr> <td align="center">C</td> <td align="center">D</td> </tr> </tbody> </tabular> <break class="ltx_break"/> <p class="ltx_figure_panel"><sup><text font="italic" fontsize="80%">b</text></sup><text fontsize="80%">Impact parameter.</text></p> </table>`
+% row:     count 1 `Based on infrared photometric data.`
+% row:     count 1 `Impact parameter.`
 \documentclass{article}
 \makeatletter
 \def\tblnote@list{}
 \def\tablenotetext#1#2{\g@addto@macro\tblnote@list{\par\noindent$^{#1}$#2}}
 \def\spewtablenotes{{\footnotesize\tblnote@list}\gdef\tblnote@list{}}
 \def\endtable{\spewtablenotes\end@float}
+\@namedef{endtable*}{\spewtablenotes\end@dblfloat}
 \makeatother
 \begin{document}
 \begin{table}
+\caption{Galaxies}\label{tab:g}
 \begin{tabular}{cc}A$^a$ & B\\\end{tabular}
 \tablenotetext{a}{Based on infrared photometric data.}
 \end{table}
-After the table.
+\begin{table*}
+\begin{tabular}{cc}C & D\\\end{tabular}
+\tablenotetext{b}{Impact parameter.}
+\end{table*}
+After table~\ref{tab:g}.
 \end{document}
