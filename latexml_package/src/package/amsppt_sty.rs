@@ -6,6 +6,18 @@ use crate::prelude::*;
 
 #[rustfmt::skip]
 LoadDefinitions!({
+  // amsppt.sty:12-16, :54-62 with Perl's version (amsppt.sty.ltxml:29-32): the loader re-runs a binding on `\input`, so
+  // a loaded amsppt (`\csname amsppt.sty\endcsname`, :1271) ends here, keeping the document's definitions (math0606311).
+  RawTeX!(r"\def\filename{amsppt.sty}\def\fileversion{2.1h}\def\filedate{1997/02/02}
+\expandafter\ifx\csname amsppt.sty\endcsname\endinput
+  \expandafter\def\csname amsppt.sty\endcsname{2.1h (1997/02/02)}\fi
+\xdef\fileversiontest{\fileversion\space(\filedate)}");
+  if x_equals(&T_CS!("\\amsppt.sty"), &T_CS!("\\fileversiontest")) {
+    Info!("ignore", "amsppt.sty", "[already loaded]");
+    return Ok(());
+  }
+  RawTeX!(r"\expandafter\ifx\csname\filename\endcsname\relax\else\errmessage{Discrepancy in `\filename' file versions:
+  version \csname\filename\endcsname\space already loaded, trying now to load version \fileversiontest}\fi");
   // amsppt loads the AmSTeX pool — Perl L27.
   // The `\documentstyle{amsppt}` path in tex_job.rs already takes care
   // of LoadPool('AmSTeX'). The `\input amsppt.sty` direct-load path
@@ -1216,11 +1228,7 @@ LoadDefinitions!({
   DefMacro!("\\redefine", "\\def");
   DefMacro!("\\define", "\\def");
 
-  // Identity / version metadata — Perl amsppt.sty.ltxml L29-35.
-  DefMacro!("\\filename", "amsppt.sty");
-  DefMacro!("\\fileversion", "2.1h");
-  DefMacro!("\\filedate", "1997/02/02");
-  DefMacro!("\\fileversiontest", "\\fileversion\\space(\\filedate)");
+  // Identity / version metadata — Perl amsppt.sty.ltxml L33-35 (L29-32 at the top, the reload guard).
   DefMacro!("\\styname", "AMSPPT");
   DefMacro!("\\styversion", "\\fileversion");
   DefMacro!("\\plainend", "\\end");
@@ -1381,6 +1389,8 @@ LoadDefinitions!({
   \textonlyfont@\tt\lx@amsppt@tt}
 \def\tenpoint{\lx@amsppt@tenpoint\lx@amsppt@textonlyfonts\RIfM@\else\rm\fi}
 \def\eightpoint{\lx@amsppt@eightpoint\lx@amsppt@textonlyfonts}");
+  // amsppt.sty:63-66, :1271: the loaded mark, read by the reload guard at the top and by macro files (label.def:6).
+  RawTeX!(r"\expandafter\xdef\csname amsppt.sty\endcsname{\fileversiontest}");
 });
 
 /// `{<field>}`, a reference field's name as the argument of `\lx@amsppt@field` and `\@bibitem@field`.

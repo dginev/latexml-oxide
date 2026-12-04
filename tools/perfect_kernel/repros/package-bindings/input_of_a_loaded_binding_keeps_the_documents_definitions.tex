@@ -1,0 +1,15 @@
+% witness: math0606311 (label.def:6 = l.112), 1007.3028 (label.def:6): `\input amsppt.sty` after `\documentstyle{amsppt}`
+% oracle:  pdftex + amstex 0 `!`, "Kept: [mine]." (amsppt.sty:1271 marks it loaded, :57-58 end a second read)
+% engines: rust base (c062ca2f4e2) = 0 errors, "Kept: mine." (amsppt_sty.rs ran again); Perl 0.8.8 = 0 errors, "[mine]"
+% expect:  0 errors, 0 warnings; the document's `\rom` survives both the guarded and the bare re-input
+% status:  RED -> GREEN (INPUTGUARD)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p xml:id="p1.1">Kept: [mine].</p>`
+\input amstex
+\documentstyle{amsppt}
+\def\rom#1{[#1]}
+\expandafter\ifx\csname amsppt.sty\endcsname\relax\input amsppt.sty \fi
+\input amsppt.sty
+\document Kept: \rom{mine}.\enddocument

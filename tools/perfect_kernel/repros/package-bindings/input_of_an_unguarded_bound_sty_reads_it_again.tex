@@ -1,0 +1,16 @@
+% witness: none (control for INPUTGUARD): epsf.tex has no reload guard, so TeX's `\input` reads it again
+% oracle:  pdflatex 0 `!`, "Size: 2.0pt." (epsf.tex:648 `\def\epsfsize#1#2{\epsfxsize}` replaces the document's)
+% engines: rust base (c062ca2f4e2) = 0 errors, "Size: 2.0pt." (epsf_sty.rs runs again); Perl 0.8.8 = 1 error, "0mine]"
+% expect:  0 errors, 0 warnings; the re-input restores the package's `\epsfsize`, as TeX's re-read
+% status:  GREEN (no-regression row for INPUTGUARD: the loader keeps re-running a binding on `\input`)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p xml:id="p1.1">Size: 2.0pt.</p>`
+\documentclass{article}
+\usepackage{epsf}
+\def\epsfsize#1#2{[mine]}
+\input epsf.sty
+\begin{document}
+\epsfxsize=2pt Size: \the\epsfsize{a}{b}.
+\end{document}
