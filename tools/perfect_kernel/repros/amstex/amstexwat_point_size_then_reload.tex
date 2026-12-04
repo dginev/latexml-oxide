@@ -1,0 +1,19 @@
+% witness: none in the corpus (reviewer's shapes; label.def papers re-input amsppt.sty before their \tenpoint: math0606311)
+% oracle:  pdftex (\input amstex, -no-shell-escape) 0 errors, "A roman C." (CMR10: :159 hands \textonlyfont@ \tenrm, which \def\rm does not reach) and "Text bold done."; amsppt.sty:154-214
+% engines: perl 0.8.8 E=2 (\tenpoint, \eightpoint undefined); rust base 255e914601c E=0, "roman" bold; rust 504af40cc6f Fatal:Timeout (the reload's \let\lx@amsppt@rm\rm made \rm call itself); rust c98404a303e "roman C." bold (its copy of \rm was the document's \bf)
+% expect:  0 errors, 0 warnings; "A roman C." upright; the second paragraph at 80% with "bold" bold
+% status:  RED (base, 504af40cc6f, c98404a303e) -> GREEN (AMSTEXWAT r3)
+% preload: ar5iv.sty
+% row:     has `<p xml:id="p1.1">A roman C.</p>`
+% row:     has `<p xml:id="p2.1"><text fontsize="80%" xml:id="p2.1.1">Text <text font="bold" xml:id="p2.1.1.1">bold</text> done.</text></p>`
+% row:     count 2 `<p `
+\input amstex
+\def\rm{\bf}
+\documentstyle{amsppt}
+\document
+A \tenpoint {\rm roman} C.
+
+\eightpoint
+\input amsppt.sty
+Text {\bf bold} done.
+\enddocument

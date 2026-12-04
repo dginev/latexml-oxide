@@ -41,6 +41,9 @@ LoadDefinitions!({
   // amstex.tex:51-52, the terminal write that styles and macro files pasted after `\input amstex` call (Degtyarev's
   // label.def, math0606311; an amsppt.sty copy, 1004.3941); Perl's pool lacks both (KNOWN_PERL_ERRORS #1366).
   RawTeX!(r"\def\W@{\immediate\write\sixt@@n}\def\CR@{\W@{^^J\fmtname - Version \fmtversion^^J}}");
+  // amstex.tex:57 `\toksdef\toks@@=2` and :86 `\def\eat@#1{}`, which label.def's `\eat@bs` reads (math0606311,
+  // 1007.3028); undefined, its `\printwarning`'s `\if` reads on into a loop, as TeX's does. Perl's pool lacks both.
+  RawTeX!(r"\toksdef\toks@@=2 \def\eat@#1{}");
   // amstex.tex:80-85 the error reporter its packages call (amsppt.sty's `\add@missing`); `\errhelp\defaulthelp@` left out.
   RawTeX!(r"\def\err@#1{\errmessage{AmS-TeX error: #1}}\def\Err@{\err@}");
   // amstex.tex:251-252, which a style marks the commands it does not allow with (amams.sty:63-64 `\Invalid@\nofrills`;
@@ -49,6 +52,9 @@ LoadDefinitions!({
   // amstex.tex:72-73, the mode tests its own macros and the macro files written for it use (Michor's diag.tex,
   // `\RIfM@`: math9611223 and 6 more papers, 6 of the 7 out of their Fatal; Perl's pool lacks them too).
   RawTeX!(r"\def\RIfM@{\relax\ifmmode}\def\RIfMIfI@{\relax\ifmmode\ifinner}");
+  // amstex.tex:1209 `\textonlyfont@`, the hook amsppt's `\tenpoint`/`\eightpoint` make each switch with and macro files
+  // redefine (label.def: math0606311); without :1210's `\Err@` in math or :1211-1214's calls (OXIDIZED_DESIGN #1205).
+  RawTeX!(r"\def\textonlyfont@#1#2{\def#1{#2}}");
 
   //======================================================================
   // Style choices (Perl L62-119)

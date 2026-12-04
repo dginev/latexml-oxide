@@ -290,12 +290,26 @@ LoadDefinitions!({
   // amsppt.sty's own state, which TL amsppt1.tex:105-135 reads when it redefines `\enddocument` (it does so only when
   // `\add@missing` is defined, and otherwise keeps its older `\runaway@{proclaim}` version, a macro gone since amsppt
   // 2.0): the environment-end tracker `\add@missing`/`\envir@end` (amsppt.sty:107-111; `\envir@end` a sentinel for
-  // :126's `\enddocument␣`), the address count (:330-331), `\ifmonograph@` (:441) and `\thetranslator@` (:506). The binding's environments close themselves, so
-  // `\envir@end` stays `\enddocument` and no `\add@missing` fires. Undefined, they were 4 errors in every
+  // :125-126's `\enddocument␣`, a name with a space), the address count (:330-331), `\ifmonograph@` (:441) and
+  // `\thetranslator@` (:506). The binding's environments close themselves, so `\envir@end` stays the sentinel and no
+  // `\add@missing` fires. Undefined, they were 4 errors in every
   // `\input amsppt1` paper (alg-geom9505028, alg-geom9606011, 2310.08131, q-alg9505010, q-alg9507011; Perl the same).
   RawTeX!(r"\def\add@missing#1{\expandafter\ifx\envir@end#1\Err@{You seem to have a missing or misspelled
-\expandafter\string\envir@end ...}\envir@end\fi}\global\let\envir@end\enddocument
+\expandafter\string\envir@end ...}\envir@end\fi}%
+\begingroup\catcode`\ =11 \xdef\enddocument {\string\enddocument}\global\let\envir@end\enddocument \endgroup
 \newcount\addresscount@ \addresscount@\z@ \newif\ifmonograph@ \def\thetranslator@{}");
+  // amsppt.sty:78, :112-134 utilities macro files read (label.def: math0606311, 1007.3028, 0902.2281, math0102077,
+  // 0712.2290, 0907.1809, 1306.2002, 1907.04792); undefined, its `\if\@undefined…\true@` tests loop, as in TeX. Perl
+  // lacks them. `\revert@envir` tests the sentinel `\enddocument␣` above, as :120-124 do.
+  RawTeX!(r"\def\identity@#1{#1}
+\newtoks\revert@
+\def\envir@stack#1{\toks@\expandafter{\envir@end}\edef\next@{\def\noexpand\envir@end{\the\toks@}\revert@{\the\revert@}}%
+\revert@\expandafter{\next@}\def\envir@end{#1}}
+\begingroup\catcode`\ =11 \gdef\revert@envir#1{\expandafter\ifx\envir@end#1\the\revert@%
+\else\ifx\envir@end\enddocument \Err@{Extra \string#1}%
+\else\expandafter\add@missing\envir@end\revert@envir#1\fi\fi}\endgroup
+\def\first@#1#2\end{#1}\def\true@{TT}\def\false@{TF}\def\empty@{}
+\begingroup\catcode`\-=3 \long\gdef\notempty#1{\expandafter\ifx\first@#1-\end-\empty@ \false@\else \true@\fi}\endgroup");
   // amsppt.sty:820-836 `\topcaption#1#2\endcaption`/`\botcaption#1#2\endcaption`: the label in the caption font
   // (`\captionfont@`, `\smc`), `.\enspace` when both label and text are given, then the text in `\rm`, all in a group
   // as there; a paragraph of its own, not centred (amsppt centres it), since `\midinsert`/`\topinsert` are no-ops here
@@ -426,6 +440,9 @@ LoadDefinitions!({
  \def\nextiii@"##1"{\lx@amsppt@roster@item{\rm##1}}%
  \def\nextiv@{\advance\rostercount@\@ne\lx@amsppt@roster@item{\therosteritem{\number\rostercount@}}}%
  \ifx\next[\let\next@\nextii@\else\ifx\next"\let\next@\nextiii@\else\let\next@\nextiv@\fi\fi\next@}"###);
+  // amsppt.sty:733-735 `\itembox@`, which the items above stand in for and a macro file extends (label.def's
+  // `\toks@\expandafter{\itembox@}`: math0606311, math0102077, 1907.04792, 1007.3028); these items do not call it.
+  RawTeX!(r"\def\itembox@{\llap{\hbox to\rosteritemwd{\hss\kern\z@\therosteritem@}\enspace}\ignorespaces}");
   // The digested body is `#1` (Perl's `#body` is never set for DigestUntil: KPE, every item lost; alg-geom9502009).
   // The roster's id is stepped at `\roster`, before its items read it, and held for the properties after the body; a
   // braced nested roster gives the outer's item ids back at its end (math9506206). Unbraced, amsppt.sty:744 makes the
@@ -1343,8 +1360,27 @@ LoadDefinitions!({
   // in `\eightpoint` (:332, :856, :1123), and papers use it for small print (hep-th9306127, adap-org9410001,
   // solv-int9306003). The roman is the text font: the math families are only resized (`\textfont\@ne\eighti`, math
   // italic), so in math (`$$\eightpoint \split … $$`, 1306.2523, math0210423) only the size changes.
-  DefPrimitive!("\\tenpoint", { amsppt_point_size(10.0); });
-  DefPrimitive!("\\eightpoint", { amsppt_point_size(8.0); });
+  DefPrimitive!("\\lx@amsppt@tenpoint", { amsppt_point_size(10.0); });
+  DefPrimitive!("\\lx@amsppt@eightpoint", { amsppt_point_size(8.0); });
+  // :159-161/:190-192 make `\rm \it \sl \bf \smc \tt` through `\textonlyfont@` (amstex.rs; label.def's: math0606311)
+  // from the fixed fonts `\tenrm`…, here switches with plain's specs, which no `\def\rm` reaches; `\tenpoint` ends in
+  // `\rm` in text (:182), `\eightpoint` in `\eightrm` (:213).
+  DefPrimitive!("\\lx@amsppt@rm", None,
+    font => {family => "serif", series => "medium", shape => "upright"}, alias => "\\rm");
+  DefPrimitive!("\\lx@amsppt@it", None,
+    font => {shape => "italic", family => "serif", series => "medium"}, alias => "\\it");
+  DefPrimitive!("\\lx@amsppt@sl", None,
+    font => {shape => "slanted", family => "serif", series => "medium"}, alias => "\\sl");
+  DefPrimitive!("\\lx@amsppt@bf", None,
+    font => {series => "bold", family => "serif", shape => "upright"}, alias => "\\bf");
+  DefPrimitive!("\\lx@amsppt@smc", None, font => {shape => "smallcaps"}, alias => "\\smc");
+  DefPrimitive!("\\lx@amsppt@tt", None,
+    font => {family => "typewriter", series => "medium", shape => "upright"}, alias => "\\tt");
+  RawTeX!(r"\def\lx@amsppt@textonlyfonts{\textonlyfont@\rm\lx@amsppt@rm \textonlyfont@\it\lx@amsppt@it
+  \textonlyfont@\sl\lx@amsppt@sl \textonlyfont@\bf\lx@amsppt@bf \textonlyfont@\smc\lx@amsppt@smc
+  \textonlyfont@\tt\lx@amsppt@tt}
+\def\tenpoint{\lx@amsppt@tenpoint\lx@amsppt@textonlyfonts\RIfM@\else\rm\fi}
+\def\eightpoint{\lx@amsppt@eightpoint\lx@amsppt@textonlyfonts}");
 });
 
 /// `{<field>}`, a reference field's name as the argument of `\lx@amsppt@field` and `\@bibitem@field`.

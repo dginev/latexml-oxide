@@ -1,0 +1,25 @@
+% witness: math0606311 (l.777-799, \emph at l.823), 1007.3028 (Degtyarev's label.def:677-698: its \textonlyfont@ sets \f@ntsh@pe, which its \em reads, then \tenpoint)
+% oracle:  pdftex (\input amstex, -no-shell-escape) 0 errors, "Some emphasized text. Small print upright." (emphasized and print italic); amsppt.sty:154-183 \tenpoint runs \textonlyfont@ for \rm \it \sl \bf \smc \tt and ends in \rm, :185-214 \eightpoint the same, ending in \eightrm
+% engines: perl 0.8.8 E=101 (\tenpoint, \f@ntsh@pe undefined; 99 "\f@ntsh@pe should not appear between \csname and \endcsname") + Fatal:too_many_errors; rust base 255e914601c E=1 (\f@ntsh@pe) + Fatal:Timeout:PushbackLimit (\em calls itself)
+% expect:  0 errors, 0 warnings; "emphasized" and "print " italic, "Small print upright." at 80%, "upright" upright
+% status:  RED (base) -> GREEN (AMSTEXWAT)
+% preload: ar5iv.sty
+% row:     has `<p xml:id="p1.1">Some <text font="italic" xml:id="p1.1.1">emphasized</text> text. <text fontsize="80%" xml:id="p1.1.2">Small <text font="italic" xml:id="p1.1.2.1">print </text>upright.</text></p>`
+% row:     count 1 `<p `
+\input amstex
+\documentstyle{amsppt}
+\catcode`\@=11
+\expandafter\ifx\csname eat@\endcsname\relax\def\eat@#1{}\fi
+\expandafter\ifx\csname true@\endcsname\relax\def\true@{TT}\def\false@{TF}\fi
+\def\eat@bs{\expandafter\eat@\string}
+\def\@DO#1#2\@{\expandafter#1\csname\eat@bs#2\endcsname}
+\def\@N#1\@{\csname\eat@bs#1\endcsname}
+\def\@undefined#1\@{\@DO\ifx#1\@\relax\true@\else\false@\fi}
+\def\textonlyfont@#1#2{%
+  \def#1{\RIfM@\Err@{Use \string#1\space only in text}\else\edef\f@ntsh@pe{\string#1}#2\fi}}
+\tenpoint
+\def\selectsh@pe#1#2{\relax\if\@undefined#1\f@ntsh@pe\@#2\else\@N#1\f@ntsh@pe\@\fi}
+\gdef\em{\selectsh@pe\em\it}
+\expandafter\gdef\csname em\string\it\endcsname{\rm}
+\catcode`\@=12
+\document Some {\em emphasized} text. {\eightpoint Small {\em print {\em upright}}.}\enddocument
