@@ -689,6 +689,48 @@ fn trivlist_item_keeps_its_label() {
   );
 }
 
+/// TRIVLISTITEM: a `{trivlist}` keeps the document's own `\item`, and the kernel's `\item` copied outside a list
+/// (`\let\olditem\item`) makes the list's items (latex.ltx:15903-15913). pdflatex: "x² p. xx", "y p. yy", "A: Entry one",
+/// "B: Entry two". Witness 0707.3313. Repro list-structure/trivlist_keeps_a_documents_own_item.
+#[test]
+fn trivlist_keeps_a_documents_own_item() {
+  let xml = assert_elements(
+    include_str!(
+      "../../../tools/perfect_kernel/repros/list-structure/trivlist_keeps_a_documents_own_item.tex"
+    ),
+    RAW,
+    (0, 0),
+    &[],
+  );
+  assert_element(
+    &xml,
+    "para",
+    &[r#"xml:id="p1""#],
+    r#"<para xml:id="p1"><itemize class="ltx_trivlist" xml:id="S0.I1"><item xml:id="S0.I1.ix1"><tags><tag/></tags><para xml:id="S0.I1.ix1.p1"><p><text align="center" width="155.3pt"><Math mode="inline" tex="x^{2}" text="x ^ 2" xml:id="S0.I1.ix1.p1.m1"><XMath><XMApp><XMTok role="SUPERSCRIPTOP" scriptpos="post1"/><XMTok font="italic" role="UNKNOWN">x</XMTok><XMTok fontsize="70%" meaning="2" role="NUMBER">2</XMTok></XMApp></XMath></Math>  p. xx</text></p></para></item><item xml:id="S0.I1.ix2"><tags><tag/></tags><para xml:id="S0.I1.ix2.p1"><p><text align="center" width="155.3pt"><Math mode="inline" tex="y" text="y" xml:id="S0.I1.ix2.p1.m1"><XMath><XMTok font="italic" role="UNKNOWN">y</XMTok></XMath></Math>  p. yy</text></p></para></item></itemize><itemize class="ltx_trivlist" xml:id="S0.I2"><item xml:id="S0.I2.ix1"><tags><tag>A:</tag></tags><para xml:id="S0.I2.ix1.p1"><p>Entry one</p></para></item><item xml:id="S0.I2.ix2"><tags><tag>B:</tag></tags><para xml:id="S0.I2.ix2.p1"><p>Entry two</p></para></item></itemize><p>After.</p></para>"#,
+  );
+}
+
+/// TRIVLISTITEM: a kept document `\item` that calls `\@item` (the kernel's body) makes the list's item, as
+/// latex.ltx:15979's `\@item` does; `\@item` was `\item`, a loop to a Fatal timeout. pdflatex: "A alpha", "beta",
+/// "Proof. Easy.". Repro list-structure/trivlist_kept_item_calls_at_item.
+#[test]
+fn trivlist_kept_item_calls_at_item() {
+  let xml = assert_elements(
+    include_str!(
+      "../../../tools/perfect_kernel/repros/list-structure/trivlist_kept_item_calls_at_item.tex"
+    ),
+    RAW,
+    (0, 0),
+    &[],
+  );
+  assert_element(
+    &xml,
+    "para",
+    &[r#"xml:id="p1""#],
+    r#"<para xml:id="p1"><itemize class="ltx_trivlist" xml:id="S0.I1"><item xml:id="S0.I1.ix1"><tags><tag>A</tag></tags><para xml:id="S0.I1.ix1.p1"><p>alpha</p></para></item><item xml:id="S0.I1.ix2"><tags><tag/></tags><para xml:id="S0.I1.ix2.p1"><p>beta</p></para></item></itemize><itemize class="ltx_trivlist" xml:id="S0.I2"><item xml:id="S0.I2.ix1"><tags><tag><text font="bold">Proof.</text></tag></tags><para xml:id="S0.I2.ix1.p1"><p>Easy.</p></para></item></itemize><p>After.</p></para>"#,
+  );
+}
+
 /// 61p: `{trivlist}` keeps both items in one list, the first tagged. pdflatex: "T x", then "y". Repro
 /// list-structure/trivlist_environment_keeps_its_list.
 #[test]
