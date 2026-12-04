@@ -1,0 +1,21 @@
+% witness: the census's ijcai papers that load natbib after the style (`\usepackage{ijcai21}\usepackage{natbib}`)
+% oracle:  pdflatex (TL 2025, 2105.02711's ijcai21.sty) 0 errors: "By Linke et al. (2019) and (Linke et al., 2019).
+%          State NATLOADED."
+% engines: rust base (8c430f98eb9) = rust head; perl 0.8.8 the same cites
+% expect:  0 errors, 0 warnings; natbib's own load after the borrow: its `\citet`, `\citep`, and natbib loaded
+% status:  GREEN (no-regression guard for IJCAICITENAME: the document's natbib after a borrowed one)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>By <cite class="ltx_citemacro_citet"><bibref bibrefs="linke" separator=";" show="Authors Phrase1YearPhrase2" yyseparator=","> <bibrefphrase>(</bibrefphrase> <bibrefphrase>)</bibrefphrase> </bibref></cite> and <cite class="ltx_citemacro_citep">(<bibref bibrefs="linke" separator=";" show="AuthorsPhrase1Year" yyseparator=","> <bibrefphrase>, </bibrefphrase> </bibref>)</cite>. State NATLOADED.</p>`
+\documentclass{article}
+\usepackage{ijcai21}
+\usepackage{natbib}
+\makeatletter
+\newcommand{\natstate}{\@ifpackageloaded{natbib}{NATLOADED}{NATFREE}}
+\makeatother
+\begin{document}
+By \citet{linke} and \citep{linke}. State \natstate.
+\begin{thebibliography}{}
+\bibitem[\protect\citeauthoryear{Linke et al.}{2019}]{linke} C.~Linke. Adapting behaviour.
+\end{thebibliography}
+\end{document}

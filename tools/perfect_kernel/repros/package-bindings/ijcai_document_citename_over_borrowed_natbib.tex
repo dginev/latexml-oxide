@@ -1,0 +1,23 @@
+% witness: 1908.06976 (ar5iv #249; 2ColumnMotivIntrinseque.tex:40 `\newcommand{\citename}`, 51 uses)
+% oracle:  pdflatex (TL 2025, the paper's ijcai.sty) 0 errors: "A recent study by Linke et al. (2019) is
+%          complementary to ours. / Second paragraph. / References [Linke et al., 2019] C. Linke. Adapting behaviour."
+% engines: rust base (8c430f98eb9) 2 errors (natbib's `\citename` kept, reading to `\par`), "Second paragraph" and
+%          the bibliography lost; perl 0.8.8 the same 2 (the witness: Fatal too_many_errors)
+% expect:  0 errors, 0 warnings; the document's `\citename` gives two cites; the next paragraph and the bibitem kept
+% status:  RED -> GREEN (IJCAICITENAME: no IJCAI style loads natbib, the binding borrows it)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>A recent study by <cite class="ltx_citemacro_citeauthor"><bibref bibrefs="linke" separator=";" show="Authors" yyseparator=","/></cite> (<cite class="ltx_citemacro_citeyear"><bibref bibrefs="linke" separator=";" show="Year" yyseparator=","/></cite>) is complementary to ours.</p>`
+% row:     has `</p> </para> <para xml:id="p2"> <p>Second paragraph.</p> </para> <bibliography `
+% row:     count 1 `<bibitem `
+\documentclass{article}
+\usepackage{ijcai}
+\newcommand{\citename}[1]{\citeauthor{#1} (\citeyear{#1})}
+\begin{document}
+A recent study by \citename{linke} is complementary to ours.
+
+Second paragraph.
+\begin{thebibliography}{}
+\bibitem[\protect\citeauthoryear{Linke et al.}{2019}]{linke} C.~Linke. Adapting behaviour.
+\end{thebibliography}
+\end{document}

@@ -1,0 +1,19 @@
+% witness: none in the corpus; the mechanism of 1908.06976 (ar5iv #249) inside a bibitem
+% oracle:  pdflatex (TL 2025, 1908.06976's ijcai.sty) 0 errors: "... C. Linke. Adapting behaviour, see Linke et al.
+%          (2019). / Final paragraph."
+% engines: rust base (8c430f98eb9) 9 errors, 1 warning; rust IJCAICITENAME r2 2 errors ("Missing argument Until"):
+%          natbib's `\reset@natbib@cites` (natbib_sty.rs, run by every `\bibitem`) lets natbib's `\citename` back over
+%          the document's during the borrow, and the bibitem's text after "see" is lost
+% expect:  0 errors, 0 warnings; the document's `\citename` gives two cites inside the bibitem
+% status:  RED (row IJCAINATBIBRESET; fix: under a borrow, re-let only a name whose meaning is still natbib's)
+\documentclass{article}
+\usepackage{ijcai}
+\newcommand{\citename}[1]{\citeauthor{#1} (\citeyear{#1})}
+\begin{document}
+Before: \citename{linke} done.
+\begin{thebibliography}{}
+\bibitem[\protect\citeauthoryear{Linke et al.}{2019}]{linke} C.~Linke. Adapting behaviour, see \citename{linke}.
+\end{thebibliography}
+
+Final paragraph.
+\end{document}

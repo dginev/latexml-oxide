@@ -21,8 +21,11 @@ LoadDefinitions!({
   // (this binding's frontmatter conventions, first: OXIDIZED_DESIGN_DIVERGENCES #837)
   declare_frontmatter_conventions(&FRONTMATTER_CONVENTIONS);
   // Perl: ijcai.sty.ltxml (PR #2767)
-  // borrow a few of the cite-related definitions from natbib
-  RequirePackage!("natbib");
+  // borrow a few of the cite-related definitions from natbib, which no IJCAI style loads (Perl ijcai.sty.ltxml:21
+  // loads it): a document's own `\newcommand{\citename}` stands (1908.06976, ar5iv #249).
+  require_package_borrowed("natbib")?;
+  // The style's own cite commands (1908.06976's ijcai.sty:4-9, ijcai21.sty:287-292) and latex.ltx:17773's `\bibstyle`.
+  claim_borrowed_meanings(&["\\cite", "\\shortcite", "\\citeauthor", "\\citeyear", "\\bibstyle"]);
 
   // \author{} : used once, separates multiple authors by \and (\And for last), followed by \\ !!!
   // Bizarrely, \affiliations and \emails should be WITHIN \author!

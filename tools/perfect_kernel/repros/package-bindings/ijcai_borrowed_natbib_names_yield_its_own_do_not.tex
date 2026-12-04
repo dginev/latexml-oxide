@@ -1,0 +1,24 @@
+% witness: 1908.06976 (ar5iv #249); ijcai.sty:4-9 and ijcai21.sty:287-292 define `\cite`, `\shortcite`,
+%          `\citeauthor`, `\citeyear`, never `\citealt` or natbib
+% oracle:  pdflatex (TL 2025, the paper's ijcai.sty) 1 error, "Command \citeauthor already defined": "State NATFREE.
+%          By Linke et al. and ALT-linke."
+% engines: rust base (8c430f98eb9) 0 errors, NATLOADED, `\citealt` natbib's cite; perl 0.8.8 the same
+% expect:  0 errors (the refused `\newcommand` is Info, as for every refused one); NATFREE; the document's
+%          `\citealt`; IJCAI's own `\citeauthor` kept
+% status:  RED -> GREEN (IJCAICITENAME)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>State NATFREE. By <cite class="ltx_citemacro_citeauthor"><bibref bibrefs="linke" separator=";" show="Authors" yyseparator=","/></cite> and ALT-linke.</p>`
+\documentclass{article}
+\usepackage{ijcai}
+\newcommand{\citeauthor}[1]{MINE}
+\newcommand{\citealt}[1]{ALT-#1}
+\makeatletter
+\newcommand{\natstate}{\@ifpackageloaded{natbib}{NATLOADED}{NATFREE}}
+\makeatother
+\begin{document}
+State \natstate. By \citeauthor{linke} and \citealt{linke}.
+\begin{thebibliography}{}
+\bibitem[\protect\citeauthoryear{Linke et al.}{2019}]{linke} C.~Linke. Adapting behaviour.
+\end{thebibliography}
+\end{document}

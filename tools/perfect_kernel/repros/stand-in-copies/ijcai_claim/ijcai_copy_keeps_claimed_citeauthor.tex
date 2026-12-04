@@ -1,0 +1,15 @@
+% witness: 2105.02711 (its ijcai21.sty, read as the file the ijcai binding stands in for, `\def`s `\citeauthor`)
+% oracle:  pdflatex (TL 2025) 0 errors: "By AUTHOR-OF-linke in YEAR-OF-linke." (the copy's own text macros)
+% engines: rust base (8c430f98eb9) two cites; the borrow without its claim owned: the copy's `\citeauthor`
+%          (`\@nbcite` in the real file: "?" in bold, a Warning per use)
+% expect:  0 errors, 0 warnings; the binding's claimed `\citeauthor`/`\citeyear` kept over the copy's (OD #731)
+% status:  GREEN (no-regression guard for IJCAICITENAME: a claimed borrowed name is the binding's own;
+%          `perfect_kernel_batchijcaicitename::a_copy_keeps_the_claimed_citeauthor`)
+\documentclass{article}
+\usepackage{ijcai}
+\begin{document}
+By \citeauthor{linke} in \citeyear{linke}.
+\begin{thebibliography}{}
+\bibitem[Linke et al., 2019]{linke} C.~Linke. Adapting behaviour.
+\end{thebibliography}
+\end{document}
