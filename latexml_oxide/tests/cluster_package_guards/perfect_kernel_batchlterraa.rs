@@ -72,9 +72,9 @@ fn longtable_messages(log: &str) -> usize {
 /// and "one" in them, each table numbered as before. v8.1's and v9.1's rows rest on the class source too: under TL ≥
 /// 2020 pdflatex sets v8.x's deferred tables at `\end{thebibliography}` and drops v9.0-v9.1's (their `\enddocument`
 /// runs the legacy `\@enddocumenthook`); the binding keeps them, content first. After v5-v7's in-place table a
-/// `onecolumn` document is two-column, so a raw longtable then errs (pdflatex 1 error, "After: two."; our Info). Red
-/// (base 43afa9d7560): "Before: one." and the cells "one" everywhere, the binding left the class's flag false; with the
-/// copy the cells read "two", 4 Infos.
+/// `onecolumn` document is two-column, so a raw longtable then errs (pdflatex 1 error, "After: two."; ours too, an
+/// Info before LTCHECKFREE). Red (base 43afa9d7560): "Before: one." and the cells "one" everywhere, the binding left
+/// the class's flag false; with the copy the cells read "two", 4 Infos.
 #[test]
 fn aa_long_tables_set_in_one_column() {
   let (log, xml) = run(repro!(
@@ -175,7 +175,7 @@ b & \colflag \\
 \end{document}
 ",
   );
-  assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");
+  assert_eq!((error_count(&log), warning_count(&log)), (1, 0), "{log}");
   assert_eq!(longtable_messages(&log), 1, "{log}");
   assert_eq!(paragraphs(&xml), ["Before: one.", "After: two."], "{xml}");
   assert_eq!(cells(&xml), ["a", "one", "b", "two"], "{xml}");
@@ -269,7 +269,7 @@ fn aa_v9_copy_reads_a_number_as_the_body() {
   let (log, xml) = run(repro!(
     "class-bindings/aa_v9_copy_reads_a_number_as_the_body.tex"
   ));
-  assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");
+  assert_eq!((error_count(&log), warning_count(&log)), (2, 0), "{log}");
   assert_eq!(longtable_messages(&log), 2, "{log}");
   assert_eq!(paragraphs(&xml), ["Before: two.", "After: two."], "{xml}");
   assert_eq!(cells(&xml), ["a", "two", "b", "two"], "{xml}");
@@ -298,7 +298,7 @@ fn aastex5_preprint2_is_two_column() {
     let (log, xml) = run(&tex.replace("[preprint2]", &format!("[{options}]")));
     assert_eq!(
       (error_count(&log), warning_count(&log)),
-      (0, 0),
+      (messages, 0),
       "{options}: {log}"
     );
     assert_eq!(longtable_messages(&log), messages, "{options}: {log}");

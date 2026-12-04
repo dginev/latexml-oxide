@@ -6,8 +6,8 @@
 % oracle:  pdflatex (TL 2025, -no-shell-escape, 0908.0069's aastex.cls 5.2) 1 error, "longtable not in 1-column mode",
 %   for the body's table only: "Flag: two.", its cell "two", "App: one.", its cell "one"
 % engines: base 43afa9d7560: 0 errors, 0 warnings, no longtable message, "one" everywhere; LTERRAA: as pdflatex, the
-%   error our longtable Info (DG ruling 2026-12-02)
-% expect:  0 errors, 0 warnings, one longtable Info, both tables whole, the flag texts above
+%   error our longtable Info (DG ruling 2026-12-02); LTCHECKFREE: as pdflatex, the Error
+% expect:  1 error (longtable's), 0 warnings, both tables whole, the flag texts above
 % status:  RED (base) -> GREEN (LTERRAA); guard perfect_kernel_batchlterraa::aastex5_preprint2_is_two_column
 \documentclass[preprint2]{aastex}
 \usepackage{longtable}

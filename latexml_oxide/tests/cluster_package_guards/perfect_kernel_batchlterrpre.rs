@@ -98,10 +98,10 @@ After: \if@twocolumn two\else one\fi.
 }
 
 /// AASTeX 5.x is built on article (aastex.cls 5.2:136, 0908.0069's copy), with no REVTeX `\switch@longtable`: its
-/// `\longtable` stays longtable's, whose column check reads the flag (pdflatex "old.", and "longtable not in 1-column
-/// mode"; longtable_sty.rs's Info). Red (LTERRPRE r1 32b02ff8db6): "new.", no Info, the REVTeX binding under it swapped
-/// `\longtable`; review REV_LTERRPRE finding 3. The flag is set by hand (`preprint2` sets it too,
-/// `perfect_kernel_batchlterraa::aastex5_preprint2_is_two_column`).
+/// `\longtable` stays longtable's, whose column check reads the flag (pdflatex "old.", and the Error "longtable not in
+/// 1-column mode"; an Error since LTCHECKFREE, an Info before). Red (LTERRPRE r1 32b02ff8db6): "new.", no Info, the
+/// REVTeX binding under it swapped `\longtable`; review REV_LTERRPRE finding 3. The flag is set by hand (`preprint2`
+/// sets it too, `perfect_kernel_batchlterraa::aastex5_preprint2_is_two_column`).
 #[test]
 fn aastex5_longtable_keeps_the_column_check() {
   let (log, xml) = run(
@@ -118,11 +118,13 @@ Text after.
 \end{document}
 ",
   );
-  assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");
+  assert_eq!((error_count(&log), warning_count(&log)), (1, 0), "{log}");
   assert_eq!(
     log
       .lines()
-      .filter(|line| line.contains("longtable not in 1-column mode"))
+      .filter(|line| line.starts_with(
+        "Error:latex:(longtable) Package longtable Error: longtable not in 1-column mode "
+      ))
       .count(),
     1,
     "{log}"

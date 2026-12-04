@@ -65,7 +65,10 @@ pub(crate) fn load() -> Result<()> {
     let (definable, plain_origin) = is_definable_latex(&cs_token)?;
     // (a stand-in's copy declares a text default LaTeXML predefined, which the real class defines itself:
     // `state::copy_provides_text_default_yields`)
-    let definable = definable || copy_provides_text_default_yields(&cs_token);
+    // (or the environment its binding lets it keep: `state::copy_provides_environment_yields`)
+    let definable = definable
+      || copy_provides_text_default_yields(&cs_token)
+      || copy_provides_environment_yields(&cs_token);
     if !definable {
       note_copy_provides_title_page(&cs_token, &body);
       if has_value(&s!("{}:locked", cs_token.to_string())) && copy_provides_refuses_locked(&cs_token) {
@@ -153,7 +156,8 @@ pub(crate) fn load() -> Result<()> {
     // document's `\providecommand{\keywords}` keeps it, user ruling 2026-10-01, where its `\newcommand` replaces it)
     let locked_guess = fallback_meaning_origin(&cs) == Some(definition::origin::DefinitionOrigin::Fallback)
       && lookup_bool(&s!("{}:locked", cs.to_string()));
-    if !locked_guess && is_definable_latex(&cs)?.0 {
+    // (a paper's longtable copy keeps its own `{longtable}`: `state::copy_provides_environment_yields`)
+    if !locked_guess && (is_definable_latex(&cs)?.0 || copy_provides_environment_yields(&cs)) {
       let nargs = nargs.value_of();
       let cs_args = optional_command_args(&cs, nargs, opt, &body, star.is_some())?;
       DefMacro!(cs, cs_args, body, tex_declared => { star.is_some() && nargs > 0 });
@@ -1401,6 +1405,8 @@ pub(crate) fn load() -> Result<()> {
     // `\cases`-equation desynced math mode → 71-error cascade. Perl: 0 (its `align`
     // is the author's eqnarray wrapper).
     let (definable, _plain_origin) = is_definable_latex(&name_cs)?;
+    // (a paper's longtable copy keeps its own `{longtable}`: `state::copy_provides_environment_yields`)
+    let definable = definable || copy_provides_environment_yields(&name_cs);
     if !definable {
       let is_locked = lock_holds_against(&s!("\\{name}"), || opt.as_ref().is_some_and(|d| !d.is_empty())) ||
        lookup_bool(&s!("\\begin{{{}}}:locked",name));

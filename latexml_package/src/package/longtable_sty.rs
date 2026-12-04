@@ -20,15 +20,30 @@ LoadDefinitions!({
   // 1406.2868, 1412.3469.)
   // The real body's prefix (longtable.sty:91-106): preamble patches split `\longtable` at its `\LT@err` (1409.6572,
   // 1503.02372, 1702.08827, 1909.09200, 2503.01096). Its `\if@noskipsec\mbox{}\par\fi` is left out: `\document` does
-  // not reset `\if@noskipsec` here (latex.ltx:9509; repro `paragraph-mode/noskipsec_reset_by_document_red.tex`).
+  // not reset `\if@noskipsec` here (latex.ltx:9509; row NOSKIPRESET, repro
+  // `paragraph-mode/noskipsec_reset_by_document_red.tex`).
   DefMacro!("\\longtable", r"\par\@nobreakfalse
     \ifx\multicols\@undefined\else\ifnum\col@number>\@ne\@twocolumntrue\fi\fi
     \if@twocolumn\LT@err{longtable not in 1-column mode}\@ehc\fi
     \begingroup\@ifnextchar[\LT@array{\LT@array[x]}");
-  // longtable.sty:47 errs, but an Info by DG ruling 2026-12-02 until an A/B shows no false Error: the A&A column
-  // paths are faithful (1406.2868), but a paper's own check-free longtable copy still meets this check
-  // (astro-ph0411798; OD #731 rule 1, #1197). The table converts whole; Perl's binding has no check.
-  DefMacro!("\\LT@err{}{}", r"\PackageInfo{longtable}{#1}");
+  // A paper's own longtable keeps its `\longtable` (OD #731 rule 15; astro-ph0411798's mytable.sty, its check
+  // commented out); one equal to a stock meaning below leaves this one (OD #1202, row NOSKIPRESET).
+  RawTeX!(r"\def\lx@LT@stock@longtable{\par\if@noskipsec\mbox{}\par\fi\@nobreakfalse
+    \ifx\multicols\@undefined\else\ifnum\col@number>\@ne\@twocolumntrue\fi\fi
+    \if@twocolumn\LT@err{longtable not in 1-column mode}\@ehc\fi\UseTaggingSocket{tbl/vmode/begin}%
+    \begingroup\@ifnextchar[\LT@array{\LT@array[x]}}
+\def\lx@LT@stock@longtable@untagged{\par\if@noskipsec\mbox{}\par\fi\@nobreakfalse
+    \ifx\multicols\@undefined\else\ifnum\col@number>\@ne\@twocolumntrue\fi\fi
+    \if@twocolumn\LT@err{longtable not in 1-column mode}\@ehc\fi
+    \begingroup\@ifnextchar[\LT@array{\LT@array[x]}}");
+  declare_copy_environment("longtable", "longtable", "\\LT@array", &[
+    "\\lx@LT@stock@longtable",
+    "\\lx@LT@stock@longtable@untagged",
+  ]);
+  // longtable.sty:47, an Error as in TeX (DG rulings 2026-12-02, 2026-12-03; OD #1197): its callers here are the column
+  // check above (the table still converts whole) and the unrun `\LT@output` (1406.2868, astro-ph0411798). Perl's
+  // longtable.sty.ltxml has no check.
+  RawTeX!(r"\def\LT@err{\PackageError{longtable}}");
   // longtable.sty:487-517, never run (no output routine); the same patches split it at its `\@outputpage`s
   RawTeX!(r"\def\LT@output{\ifnum\outputpenalty<-\@Mi
       \ifnum\outputpenalty>-\LT@end@pen\LT@err{floats and marginpars not allowed in a longtable}\@ehc

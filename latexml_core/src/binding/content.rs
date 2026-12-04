@@ -1085,14 +1085,17 @@ fn input_definitions_impl(
   let loading_mark = (options.handleoptions && !options.noltxml)
     .then(|| mark_loading(&filename))
     .flatten();
+  // (a copy is read after this binding: a stand-in's, or the paper's own copy of a file on `PAPER_COPIES_READ` — asked
+  // once, here, for the binding's ownership below and the copy's read after it)
+  let reads_papers_copy = crate::binding::author_files::reads_the_papers_copy(&filename);
   let loaded = if options.noltxml {
     None
   } else {
     // (what a binding standing in for an author's file defines is its own, which the paper's copy read after it only
     // provides: `read_stand_in_copy`)
-    // (and so does the binding a shipped copy's declaration routed its request to: `provided_binding`)
-    let stands_in = crate::binding::author_files::stands_in_for_an_author_file(&filename)
-      || loading_for_a_provides_route(name);
+    // (and so does the binding a shipped copy's declaration routed its request to, `provided_binding`, or a binding on
+    // `PAPER_COPIES_READ` whose file the paper ships; where it ships none, the load is the binding's alone)
+    let stands_in = reads_papers_copy || loading_for_a_provides_route(name);
     let _stand_in = stands_in.then(|| {
       crate::definition::origin::StandInLoadGuard::loaded_by(
         crate::definition::origin::stand_in_loader_own_code(),
@@ -1204,10 +1207,8 @@ fn input_definitions_impl(
     // A stand-in binding is followed by the paper's copy of the file it stands in for, which only provides
     // (OXIDIZED_DESIGN_DIVERGENCES #731): inside this load, so the copy's `\AtEndOfClass`/`\AtEndOfPackage` code runs
     // at its end with the binding's. So is the binding a shipped copy's declaration routed its request to
-    // (`provided_binding`).
-    if crate::binding::author_files::stands_in_for_an_author_file(&filename)
-      || loading_for_a_provides_route(name)
-    {
+    // (`provided_binding`), and a TeX Live file's binding whose paper ships its own copy (`PAPER_COPIES_READ`).
+    if reads_papers_copy || loading_for_a_provides_route(name) {
       read_stand_in_copy(
         &stand_in_copy_request(name),
         name,
@@ -2712,13 +2713,18 @@ fn read_stand_in_copy(request: &str, binding: &str, ext: &str, in_expl3: bool) -
   } else {
     s!("{request}.{ext}")
   };
-  let Some(path) = find_file(
-    &file,
-    Some(FindFileOptions {
-      forbid_ltxml: true,
-      ..Default::default()
-    }),
-  ) else {
+  let found = if crate::binding::author_files::is_a_paper_copy_read(&file) {
+    papers_own_copy(&file)
+  } else {
+    find_file(
+      &file,
+      Some(FindFileOptions {
+        forbid_ltxml: true,
+        ..Default::default()
+      }),
+    )
+  };
+  let Some(path) = found else {
     return Ok(());
   };
   if !shipped_with_paper(&path) || read_raw_already(&path) || lookup_bool(&s!("{file}_raw_loaded"))
@@ -2885,6 +2891,20 @@ pub fn record_load_as_the_files_own(file: &str) {
     false,
     Some(Scope::Global),
   );
+}
+
+/// The copy of `file` the paper ships, met before TeX Live's own: a `{filecontents}` file or one in the document's
+/// directory; never one kpathsea finds (a `TEXMFHOME` beside the paper) nor one only `\input@path` reaches, which LaTeX
+/// tries last (expl3-code.tex:12589-12603).
+pub(crate) fn papers_own_copy(file: &str) -> Option<String> {
+  if crate::binding::virtual_files::vfs_exists(file) {
+    return Some(file.to_string());
+  }
+  pathname::find(file, PathnameFindOptions {
+    paths: Some(get_search_paths()),
+    ..PathnameFindOptions::default()
+  })
+  .filter(|path| shipped_with_paper(path))
 }
 
 /// Is the file at `path` one the paper ships: a `{filecontents}` virtual file, or one under the document's own source

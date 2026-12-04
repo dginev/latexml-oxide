@@ -1,0 +1,35 @@
+% mechanism: a paper's own longtable built as longtable.sty is, `\longtable` a prefix opening `\LT@array`, declared
+%   longtable and shipped as mylt.sty: the copy keeps its own `\longtable` (OD #731 rule 15), and as it opens
+%   `\LT@array`, the table (`\LT@array` … `\endlongtable`) stays the binding's. Without the check its document is
+%   quiet; with `\if@twocolumn\LT@err…\fi` in its `\longtable` (the guard's second row) it errs, as pdflatex
+% witness: astro-ph0411798's mytable.sty (longtable v4.10, `\if@twocolumn\LT@err` commented out: no message); the
+%   census's longtable copies, every one a longtable.sty whose `\longtable` opens `\LT@array` (1201.6416, 1403.3232)
+% oracle:  pdflatex (TL 2025, -no-shell-escape) 0 errors, "Before: two.", the cells "a two", "After: two.", LaTeX's
+%   "You have requested package `mylt'" Warning; with the check line, 1 error "Package longtable Error: longtable
+%   not in 1-column mode"
+% engines: base LTCHECKFREEBASE (2a6f4cf022e): 0 errors, 1 Info either way (the binding's check); LTCHECKFREE: 0
+%   errors and no message; with the check, 1 Error
+% expect:  0 errors, 1 warning, no longtable message, the binding's table (`<table>` "Table 1", the cells a, two);
+%   with the check, 1 error, the same table
+% status:  GREEN (LTCHECKFREE); guard perfect_kernel_batchltcheckfree::a_longtable_copy_keeps_its_own_longtable
+% preload: ar5iv.sty
+\begin{filecontents*}[overwrite]{mylt.sty}
+\ProvidesPackage{longtable}[1995/01/01 an author's own long table, longtable's split]
+\def\LT@err{\PackageError{longtable}}
+\def\longtable{\par
+  \begingroup\@ifnextchar[\LT@array{\LT@array[x]}}
+\def\LT@array[#1]#2{\noindent\begin{tabular}{#2}}
+\def\endlongtable{\end{tabular}\endgroup\par}
+\end{filecontents*}
+\documentclass[twocolumn]{article}
+\usepackage{mylt}
+\makeatletter\newcommand\colflag{\if@twocolumn two\else one\fi}\makeatother
+\begin{document}
+Before: \colflag.
+
+\begin{longtable}{cc}
+a & \colflag \\
+\end{longtable}
+
+After: \colflag.
+\end{document}

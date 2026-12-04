@@ -5,7 +5,7 @@
 //! - amsppt's `\subheading` takes an optional `\nofrills` and one undelimited argument (amsppt.sty:563-569,
 //!   KNOWN_PERL_ERRORS #1344; 1412.5856, alg-geom9709005);
 //! - longtable's `\longtable` has the real prefix and an `\LT@output` that preamble patches split (1409.6572), and a
-//!   two-column document's `\LT@err`, a TeX Error, is an Info (the error-boundary row);
+//!   two-column document's `\LT@err` is an Error, as in TeX (the error-boundary row; LTCHECKFREE, OD #1197);
 //! - jmlr's `\addr` text ends at its group's `}` (jmlr.cls:337; 2409.18592).
 //!
 //! Each converts its repro once and asserts the exact Error and Warning counts, the creators where the class has a
@@ -88,9 +88,9 @@ const ROWS: &[Row] = &[
     log:      &[],
   },
   Row {
-    name:     "longtable in a two-column document: longtable.sty's Error is an Info, the table kept",
-    tex:      repro!("package-bindings/longtable_in_two_columns_reports_an_info.tex"),
-    counts:   (0, 0),
+    name:     "longtable in a two-column document: longtable.sty's Error, the table kept",
+    tex:      repro!("package-bindings/longtable_in_two_columns_is_an_error.tex"),
+    counts:   (1, 0),
     creators: &[],
     elements: &[
       ("p", &[
@@ -100,7 +100,9 @@ const ROWS: &[Row] = &[
       ("td", &[r#"<td align="left" xml:id="S0.T1.1.1.1">A</td>"#]),
     ],
     texts:    &[],
-    log:      &["Info:latex:(longtable)  Package longtable Info: longtable not in 1-column mode"],
+    log:      &[
+      "\nError:latex:(longtable) Package longtable Error: longtable not in 1-column mode ",
+    ],
   },
   Row {
     name:     "jmlr: two braced {\\addr ..} affiliations",

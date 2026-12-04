@@ -10,8 +10,9 @@
     `\string`, `\token_to_str:N` or `\cs_to_str:N`) or after the file's own `\endinput` does not count; a load after a
     load guard's `\endinput` inside a conditional, a load written over several lines, and one an `\edef` makes with
     `\noexpand` do. A `.cls` that `\RequirePackage`s the name it declares loads a package, so it stays a copy.
-    longtable's "not in 1-column mode" check stays an Info: a paper's own longtable copy without the check, declared
-    longtable under another name, still gets the binding's check, where an Error would be false.
+    longtable's "not in 1-column mode" check stayed an Info here: a paper's own longtable copy without the check,
+    declared longtable under another name, still got the binding's check, where an Error would be false (see the next
+    entry on a paper's own longtable).
     (OXIDIZED_DESIGN_DIVERGENCES #731 rules 0 and 12, #1118, #1197; guards `perfect_kernel_batchaalongext::*`.)
 
   - **An A&A v9 `\longtab{…}` or `\longtab[…]{…}` keeps its body's declarations to itself.** A `\footnotesize`, a

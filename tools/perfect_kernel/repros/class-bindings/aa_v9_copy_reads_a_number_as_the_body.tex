@@ -8,7 +8,8 @@
 %   2020 on). The class here is a cut: v9.1's `\fileversion`, two columns, and its `\longtab` reading, which sets
 %   nothing (pdflatex: the same two errors)
 % engines: LTERRAA r1 6cb6d604d46: the group's table in one column, 1 Info; LTERRAA r2: 2 Infos, the cells "two"
-% expect:  0 errors, 0 warnings, 2 longtable messages; cells a two, b two; the group's table numbered 2
+% expect:  2 errors (longtable's, Errors since LTCHECKFREE), 0 warnings; cells a two, b two; the group's table
+%   numbered 2
 % status:  RED (LTERRAA r1) -> GREEN (LTERRAA r2); guard perfect_kernel_batchlterraa::aa_v9_copy_reads_a_number_as_the_body
 \begin{filecontents*}[overwrite]{aa.cls}
 \ProvidesClass{aa}

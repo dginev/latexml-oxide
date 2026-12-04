@@ -353,6 +353,25 @@ pub const AUTHOR_FILE_STAND_INS: &[&str] = &[
   "ws-rv9x6.cls",
 ];
 
+/// TeX Live files whose copy the paper ships under the file's own name is read after their binding, keeping what the
+/// binding declares (OD #731 rule 15). Not stand-ins: with no shipped copy the load is the binding's alone.
+pub const PAPER_COPIES_READ: &[&str] = &["longtable.sty"];
+
+/// Is `file` on [`PAPER_COPIES_READ`], with no user binding ahead of the compiled one?
+pub fn is_a_paper_copy_read(file: &str) -> bool {
+  PAPER_COPIES_READ
+    .iter()
+    .any(|name| name.eq_ignore_ascii_case(file))
+    && crate::state::local_binding_file(file).is_none()
+}
+
+/// Is the paper's copy of `file` read after its binding: a stand-in's ([`stands_in_for_an_author_file`]), or the copy
+/// the paper ships of a TeX Live file on [`PAPER_COPIES_READ`] (`papers_own_copy`, found in the paper's source only)?
+pub fn reads_the_papers_copy(file: &str) -> bool {
+  stands_in_for_an_author_file(file)
+    || (is_a_paper_copy_read(file) && crate::binding::content::papers_own_copy(file).is_some())
+}
+
 /// Is `file` (`arxiv.sty`) the name of a binding that stands in for an author's file? Matched without regard to
 /// case, as the binding registry matches a request (`jhep.cls` → `JHEP.cls`). It stands in on every tree: a paper's copy
 /// is read after it (TeX reads the document's directory first), and where the paper ships none, a later tree's own file

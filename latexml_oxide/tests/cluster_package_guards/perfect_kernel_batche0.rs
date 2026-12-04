@@ -3338,7 +3338,11 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // its own record name, `lookup_meaning(&locked_binding_token(token))`; LaTeXML's record, not a document spelling)
   // (HOISTRE, 178 -> 179: the package-load hoist takes a meaning the load re-bound unless it is the very definition it
   // was, `same_meaning` (pointer identity); the `meaning(` pattern counts it, no spelling is read)
-  ("latexml_core/src/state.rs", 179),
+  // (LTCHECKFREE, 179 -> 180: a copy's `\endlongtable` stands with its `\longtable` unless that meaning reaches
+  // `\LT@array`, `lookup_meaning` + `meaning_reaches`, `copy_keeps_environment_name`; the `meaning(` pattern counts it)
+  // (LTCHECKFREE round 3, 180 -> 182: `note_copy_environment_opener` keeps the binding's `\longtable` meaning and the
+  // stock meanings the binding declared, two `lookup_meaning`s, for an `\ifx`-equality test; no spelling is read)
+  ("latexml_core/src/state.rs", 182),
   // (HANDBACKBLOCK, 84 -> 85: a salvaged box is a paragraph end by the definition that built it, `\lx@normal@par`, as
   // `is_list_tail_transparent` reads it; no token is read)
   // (HANDBACKBLOCK round 1, 85 -> 86: the text a `$` opened in math is known the same way, by its definition,

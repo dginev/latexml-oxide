@@ -553,6 +553,9 @@ pub struct CopyProvidesFrame {
   /// The other names the copy's code assigned in this frame, which may be `\let` to its own version of a kept name
   /// ([`leave_copy_provides_frame`]).
   pub assigned:  rustc_hash::FxHashSet<SymStr>,
+  /// The environment's opener the copy's code defined (`\longtable`, [`declare_copy_environment`]), with the binding's
+  /// meaning of it and the file's own meanings the binding declared: where the copy's equals one, the binding's stays.
+  pub opener:    Option<(SymStr, Stored, Vec<Stored>)>,
 }
 impl Default for State {
   fn default() -> Self { State::with_table_capacity(8_192, 131_072, 512) }
@@ -2270,7 +2273,10 @@ pub fn note_copy_provides_assignment(token: &Token) {
         .contains(&meaning_key(&T_CS!(other.as_str())))
     })
   });
-  let owned = if token.with_cs_name(counter_part).is_some() {
+  let owned = if copy_keeps_environment_name(token, at) {
+    note_copy_environment_opener(token, at);
+    false
+  } else if token.with_cs_name(counter_part).is_some() {
     state!().stand_in_meanings.contains(&key)
   } else if unowned_text_default(token) || base_class_name_made_relax(token) {
     false
@@ -2888,6 +2894,7 @@ pub fn enter_copy_provides_frame(id: u32, previous: u32) {
     kept,
     kept_keys,
     assigned: rustc_hash::FxHashSet::default(),
+    opener: None,
   });
 }
 
@@ -2902,6 +2909,15 @@ pub fn leave_copy_provides_frame() {
   }
   let mut frame = frame;
   copy_text_names_stand(&mut frame);
+  // (a copy whose `\<env>` is the file's own, as the binding declared it, leaves the binding's: TeX Live's
+  // longtable.sty shipped beside the paper; one that changed it keeps its own)
+  if let Some((key, binding, stock)) = frame.opener.take()
+    && stock.contains(&meaning_by_key(key))
+  {
+    frame.assigned.remove(&key);
+    frame.kept_keys.insert(key);
+    frame.kept.push((key, binding));
+  }
   // A name the copy `\let` to its own version of a name the binding owns takes the binding's back with it:
   // emulateapj5.sty:386 defines `\keywords`, :394 `\let\subjectheadings=\keywords`, and the document's
   // `\subjectheadings` made the class's "Subject headings:" paragraph where the binding makes `<keywords>`
@@ -3225,6 +3241,83 @@ pub fn declare_copy_text_names(names: &[&str]) {
   for name in names {
     assign_value(&s!("{name}:copy@text"), true, Some(Scope::Global));
   }
+}
+
+/// Declare `{env}` the environment a paper's copy of `binding` keeps, and `table` the binding's table macro (OD #731
+/// rule 15); `stock` names macros holding the file's own `\<env>` meanings, and a copy whose `\<env>` equals one, as our
+/// `\ifx` compares (prefixes aside), leaves the binding's (OD #1202, [`leave_copy_provides_frame`]).
+pub fn declare_copy_environment(binding: &str, env: &str, table: &str, stock: &[&str]) {
+  assign_value(
+    &s!("{binding}:copy@stock"),
+    stock.join(" "),
+    Some(Scope::Global),
+  );
+  assign_value(
+    &s!("{binding}:copy@environment"),
+    env.to_string(),
+    Some(Scope::Global),
+  );
+  assign_value(
+    &s!("{binding}:copy@table"),
+    table.to_string(),
+    Some(Scope::Global),
+  );
+}
+
+/// Does the copy read now keep `token` ([`declare_copy_environment`])? `\<env>` always; `\end<env>` only when the
+/// copy also defined `\<env>` and it does not reach the binding's table macro (astro-ph0411798's mytable.sty keeps its
+/// check-free `\longtable` and the binding's `\LT@array` … `\endlongtable`).
+fn copy_keeps_environment_name(token: &Token, at: usize) -> bool {
+  let binding = copy_provides_binding();
+  let env = lookup_string(&s!("{binding}:copy@environment"));
+  if env.is_empty() {
+    return false;
+  }
+  let opener = T_CS!(s!("\\{env}"));
+  token.with_cs_name(|name| {
+    if name == s!("\\{env}") || name == s!("\\begin{{{env}}}") {
+      return true;
+    }
+    if name != s!("\\end{env}") && name != s!("\\end{{{env}}}") {
+      return false;
+    }
+    let table = meaning_key(&T_CS!(lookup_string(&s!("{binding}:copy@table"))));
+    state!().copy_provides_frames[at]
+      .assigned
+      .contains(&meaning_key(&opener))
+      && !lookup_meaning(&opener).is_some_and(|meaning| meaning_reaches(&meaning, table))
+  })
+}
+
+/// Note the binding's meaning of the environment's opener `token` (`\longtable`) that the copy's code first assigns in
+/// the frame at `at`, with the file's own meanings the binding declared ([`declare_copy_environment`]), for
+/// [`leave_copy_provides_frame`] to compare the copy's with.
+fn note_copy_environment_opener(token: &Token, at: usize) {
+  let binding = copy_provides_binding();
+  let env = lookup_string(&s!("{binding}:copy@environment"));
+  if state!().copy_provides_frames[at].opener.is_some()
+    || !token.with_cs_name(|name| name == s!("\\{env}"))
+  {
+    return;
+  }
+  let stock: Vec<Stored> = lookup_string(&s!("{binding}:copy@stock"))
+    .split_whitespace()
+    .filter_map(|name| lookup_meaning(&T_CS!(name)))
+    .collect();
+  let kept = lookup_meaning(token).unwrap_or(Stored::None);
+  state_mut!().copy_provides_frames[at].opener = Some((meaning_key(token), kept, stock));
+}
+
+/// Does a stand-in's copy, read now, `\newenvironment` (`\newcommand`, `\providecommand`) the environment its binding
+/// lets it keep ([`declare_copy_environment`])? Then the declaration defines it, as the first definition TeX sees: in
+/// TeX the copy is the file, and the binding's `{longtable}` never existed.
+pub fn copy_provides_environment_yields(name: &Token) -> bool {
+  crate::definition::origin::copy_provides() != 0
+    && !state_is_unlocked()
+    && name.with_cs_name(|name| {
+      let env = lookup_string(&s!("{}:copy@environment", copy_provides_binding()));
+      !env.is_empty() && name == s!("\\{env}")
+    })
 }
 
 /// Is `token` a declared text name ([`COPY_TEXT_NAMES`], [`declare_copy_text_names`])? Decided by its name; a routed
