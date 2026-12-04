@@ -1504,9 +1504,9 @@ pub(crate) fn load() -> Result<()> {
     //   my @pairs = $STATE->lookupDefinition(T_CS('\@uclclist'))
     //                     ->getExpansion->unlist;
     // — reads the RAW expansion body, NOT further expanded. Critical when
-    // the pair members (\ae, \oe, ...) are robust-wrapped: deep-expanding
-    // would unfold each to `\protect <cs-munged>`, shifting pair indices
-    // and mis-registering the case mapping.
+    // the pair members (\ae, \oe, ...) are macros: deep-expanding would
+    // unfold each to `\@current@cmd \ae \ae<space>` (sect08.rs `def_text_symbol`),
+    // shifting pair indices and mis-registering the case mapping.
     let listed: Vec<Token> = match lookup_definition_stored(&T_CS!("\\@uclclist"))? {
       Some(Stored::Expandable(exp)) => match exp.get_expansion() {
         Some(ExpansionBody::Tokens(tks)) => tks.clone().unlist(),

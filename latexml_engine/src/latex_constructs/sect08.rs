@@ -1363,31 +1363,28 @@ pub(crate) fn load() -> Result<()> {
       \font\tencirc=lcircle10 \font\tencircw=lcirclew10\relax"
   );
 
-  // Perl latex_constructs.pool.ltxml L2814-2832: uclclist members are
-  // DefPrimitiveI(..., robust=>1) — Expandable wrapper expanding to
-  // `\protect <cs-munged>` (Rust `def_robust_cs`), with the munged CS
-  // as the primitive emitting the Unicode char. `\MakeUppercase`'s
-  // case-mapping pipeline reads `\protect <cs>` pairs; see
-  // `lx_read_and_change_case` protect-branch + `\lx@prepare@case@mapping`.
-  DefPrimitive!("\\OE", "\u{0152}", robust => true); // LATIN CAPITAL LIGATURE OE
-  DefPrimitive!("\\oe", "\u{0153}", robust => true); // LATIN SMALL LIGATURE OE
-  DefPrimitive!("\\AE", "\u{00C6}", robust => true); // LATIN CAPITAL LETTER AE
-  DefPrimitive!("\\ae", "\u{00E6}", robust => true); // LATIN SMALL LETTER AE
+  // Perl latex_constructs.pool.ltxml L2763-2782: robust (`\protect \X␣`). The `\DeclareTextSymbol`s
+  // (t1enc.def:112-167, ot1enc.def:70-92) take `\@current@cmd`'s shape instead (`def_text_symbol`); `\AA`/`\aa` are
+  // latex.ltx:564-565 `\def\AA{\r A}`, not text symbols, and stay robust.
+  def_text_symbol("\\OE", '\u{0152}')?; // LATIN CAPITAL LIGATURE OE
+  def_text_symbol("\\oe", '\u{0153}')?; // LATIN SMALL LIGATURE OE
+  def_text_symbol("\\AE", '\u{00C6}')?; // LATIN CAPITAL LETTER AE
+  def_text_symbol("\\ae", '\u{00E6}')?; // LATIN SMALL LETTER AE
   DefPrimitive!("\\AA", "\u{00C5}", robust => true); // LATIN CAPITAL LETTER A WITH RING ABOVE
   DefPrimitive!("\\aa", "\u{00E5}", robust => true); // LATIN SMALL LETTER A WITH RING ABOVE
-  DefPrimitive!("\\O",  "\u{00D8}", robust => true); // LATIN CAPITAL LETTER O WITH STROKE
-  DefPrimitive!("\\o",  "\u{00F8}", robust => true); // LATIN SMALL LETTER O WITH STROKE
-  DefPrimitive!("\\L",  "\u{0141}", robust => true); // LATIN CAPITAL LETTER L WITH STROKE
-  DefPrimitive!("\\l",  "\u{0142}", robust => true); // LATIN SMALL LETTER L WITH STROKE
-  DefPrimitive!("\\ss", "\u{00DF}", robust => true); // LATIN SMALL LETTER SHARP S
-  DefPrimitive!("\\dh", "\u{00F0}", robust => true); // eth
-  DefPrimitive!("\\DH", "\u{00D0}", robust => true); // Eth (looks same as \DJ!)
-  DefPrimitive!("\\dj", "\u{0111}", robust => true); // d with stroke
-  DefPrimitive!("\\DJ", "\u{0110}", robust => true); // D with stroke (looks same as \DH!)
-  DefPrimitive!("\\ng", "\u{014B}", robust => true);
-  DefPrimitive!("\\NG", "\u{014A}", robust => true);
-  DefPrimitive!("\\th", "\u{00FE}", robust => true);
-  DefPrimitive!("\\TH", "\u{00DE}", robust => true);
+  def_text_symbol("\\O", '\u{00D8}')?; // LATIN CAPITAL LETTER O WITH STROKE
+  def_text_symbol("\\o", '\u{00F8}')?; // LATIN SMALL LETTER O WITH STROKE
+  def_text_symbol("\\L", '\u{0141}')?; // LATIN CAPITAL LETTER L WITH STROKE
+  def_text_symbol("\\l", '\u{0142}')?; // LATIN SMALL LETTER L WITH STROKE
+  def_text_symbol("\\ss", '\u{00DF}')?; // LATIN SMALL LETTER SHARP S
+  def_text_symbol("\\dh", '\u{00F0}')?; // eth
+  def_text_symbol("\\DH", '\u{00D0}')?; // Eth (looks same as \DJ!)
+  def_text_symbol("\\dj", '\u{0111}')?; // d with stroke
+  def_text_symbol("\\DJ", '\u{0110}')?; // D with stroke (looks same as \DH!)
+  def_text_symbol("\\ng", '\u{014B}')?;
+  def_text_symbol("\\NG", '\u{014A}')?;
+  def_text_symbol("\\th", '\u{00FE}')?;
+  def_text_symbol("\\TH", '\u{00DE}')?;
 
   DefPrimitive!("\\newenvironment OptionalMatch:* {}[Number][]{}{}",
   sub[(star, name, nargs, opt, begin, end)] {
@@ -2133,6 +2130,20 @@ fn def_text_command_dispatcher(cs: &Token, cs_str: &str, protected: bool) -> Res
       protected,
       ..ExpandableOptions::default()
     }),
+  )
+}
+
+/// `\cs` as latex.ltx's `\DeclareTextSymbol` defines it (`\@dec@text@cmd`, :9832-9852): `\@current@cmd \cs \cs␣`, one
+/// unexpandable `\cs␣` while typesetting (:9865-9870), so an `\if` against it is false (stringstrings' `\substring`,
+/// 2505.05078). Perl's robust `\protect \cs␣` is two tokens. OXIDIZED_DESIGN_DIVERGENCES #1211.
+fn def_text_symbol(name: &str, glyph: char) -> Result<()> {
+  let (cs, inner) = (T_CS!(name), T_CS!(s!("{name} ")));
+  def_primitive(inner, None, Some(glyph.into()), PrimitiveOptions::default())?;
+  def_macro(
+    cs,
+    None,
+    ExpansionBody::Tokens(Tokens!(T_CS!("\\@current@cmd"), cs, inner)),
+    None,
   )
 }
 

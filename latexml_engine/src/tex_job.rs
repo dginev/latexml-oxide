@@ -414,7 +414,8 @@ LoadDefinitions!({
   // `\@normalsize` is undefined until then, as in latex.ltx (only its own `\@documentclasshook`, :18348, gives it a
   // meaning; latex_constructs/sect13.rs's default stands for that hook), so a class defining neither meets
   // "undefined", not a `\normalsize`/`\@normalsize` loop. Then the 2.09 registers and macros a class reads
-  // (:234-236 `\@cla`, `\@clb`, `\mscount`; :213 `\@lquote`; :229-233 `\SLiTeX`; :342 `\load`; :336-338 the old
+  // (:234-236 `\@cla`, `\@clb`, `\mscount`; :213 `\@lquote`; :229-233 `\SLiTeX`; :342 `\load`; :200 `\@inmathwarn`
+  // a no-op, so a 2.09 document's `$\O$` does not warn, OXIDIZED_DESIGN_DIVERGENCES #1211; :336-338 the old
   // font scaling words; :356-367 the old size commands `\vpt`…`\xxvpt`) and latexsym (:307). The LaTeX2e-command
   // traps come first, as in the file (:79-123): `\usepackage`, `\listfiles`, `\lrbox` and `\@xargdef` call
   // `\@latex@e@error` before their own meaning, a `\@gobble` until the class's end, where `\@documentclasshook`
@@ -457,7 +458,7 @@ with \string\documentclass\space rather than \string\documentstyle}}%
 \ifx\@cla\@undefined\newcount\@cla\fi\ifx\@clb\@undefined\newcount\@clb\fi\ifx\mscount\@undefined\newcount\mscount\fi
 \def\@lquote{\leavevmode{\kern\z@}`}
 \DeclareRobustCommand{\SLiTeX}{{\normalfont S\kern -.06em{\scshape l\kern -.035emi}\kern -.06em\TeX}}
-\let\load\@gobbletwo
+\let\load\@gobbletwo\let\@inmathwarn\@gobble
 \def\@halfmag{ scaled \magstephalf}\def\@magscale#1{ scaled \magstep#1 }\def\@ptscale#1{ scaled #100 }
 \def\vpt{\edef\f@size{\@vpt}\rm}\def\vipt{\edef\f@size{\@vipt}\rm}\def\viipt{\edef\f@size{\@viipt}\rm}
 \def\viiipt{\edef\f@size{\@viiipt}\rm}\def\ixpt{\edef\f@size{\@ixpt}\rm}\def\xpt{\edef\f@size{\@xpt}\rm}
