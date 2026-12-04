@@ -17,7 +17,7 @@
 //!
 //! Beyond Perl (as pdflatex): raw-load the bundled icml2019.sty (`noltxml`) so EVERY
 //! paper-specific marker survives verbatim, THEN load `icml_support` to
-//! re-apply our surpass-Perl frontmatter overrides (`\icmltitle → \title`,
+//! re-apply our surpass-Perl frontmatter overrides (`\icmltitle` → `\title`, a later one a heading,
 //! `\icmlaffiliation → ltx:note`, `\icmltitlerunning → ltx:toctitle`, …) on top
 //! of the raw layout macros. The raw .sty loads cleanly under our engine
 //! (verified: 0 errors, `\icmlNiantic` renders). Witness

@@ -33,10 +33,10 @@ const FRONTMATTER_ELEMENTS: &[&str] = &[
 /// later removed (Bruce Miller's frontmatter refactor 23f3acfa, #2767: only `\lx@clear@frontmatter` removes duplicated
 /// entries, from the queue of the ones not yet digested); the vendored copy is that HEAD, whose
 /// `\lx@add@frontmatter@{now,until}` push unconditionally. Kept for the titles and dates: a re-emission after the
-/// flush (arXiv 2002.09766's appendix `\twocolumn[\icmltitle{…}]` re-adds `ltx:title`) is one element; and for the
-/// keywords, which bindings re-add as their list grows. Not for the abstracts ([`PRINTED_WHERE_THEY_STAND`]): a second
-/// one digested in place is printed where it stands, both are kept, as the vendored Perl keeps them (1006.5288,
-/// 2406.04383). OXIDIZED_DESIGN #154. Witness 2511.21969
+/// flush (arXiv 2002.09766's appendix `\twocolumn[\icmltitle{…}]` re-added `ltx:title` while `\icmltitle` was
+/// `\title`) is one element; and for the keywords, which bindings re-add as their list grows. Not for the abstracts
+/// ([`PRINTED_WHERE_THEY_STAND`]): a second one digested in place is printed where it stands, both are kept, as the
+/// vendored Perl keeps them (1006.5288, 2406.04383). OXIDIZED_DESIGN #154. Witness 2511.21969
 /// (nested `{abstract}` env). Creators/notes are deliberately NOT here — multi-author frontmatter must accumulate.
 const REPLACEABLE_FRONTMATTER_TAGS: &[&str] = &[
   "ltx:title",

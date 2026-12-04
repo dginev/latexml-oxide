@@ -578,7 +578,7 @@ pub(in crate::base_utilities) fn load() -> Result<()> {
     // Replaceable tags (title/toctitle/subtitle/date) keep only one entry — a later
     // one replaces earlier ones. Ported from upstream `%ReplaceableFrontmatterTags`, which
     // upstream later removed (#2767; the vendored HEAD pushes unconditionally → duplicate
-    // <title> when a document re-adds it, e.g. arXiv 2002.09766's appendix `\icmltitle`);
+    // <title> when a document re-adds it, e.g. arXiv 2002.09766's appendix `\icmltitle`, now a heading);
     // an abstract is printed where it stands, and kept (`PRINTED_WHERE_THEY_STAND`,
     // 1006.5288). OXIDIZED_DESIGN #154.
     // An `accumulate` entry adds to the ones before (acmart's `\received` history, 2307.05988).

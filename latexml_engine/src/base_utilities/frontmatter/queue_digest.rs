@@ -1530,7 +1530,7 @@ pub fn frontmatter_entry_in_progress() -> bool {
 
 /// Drop the `frontmatter{tag}` entries that carry the same `name` as a new one (Perl:
 /// `$$frontmatter{$tag} = []`), so a later `REPLACEABLE_FRONTMATTER_TAGS` entry
-/// replaces a re-emission of itself (arXiv 2002.09766's second `\icmltitle`). An
+/// replaces a re-emission of itself (arXiv 2002.09766's second `\icmltitle`, now a heading). An
 /// entry under another name is another element and stays: a bilingual document's
 /// "Abstract" and "摘要" abstracts (beamertheme-mirage-doc lost its English one). So is one in another language
 /// (`xml:lang`): smfart's `{altabstract}`, named "Abstract" as the kernel names the document's abstract written
