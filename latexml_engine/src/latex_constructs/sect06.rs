@@ -28,12 +28,15 @@ thread_local! {
 const OPEN_TRIVLISTS: &str = "open_trivlists";
 /// What `begin_itemize` binds: the values that decide where the next list nests, the meanings it lets (`\item`,
 /// `\par`, `\@listctr`) and the `\itemsep` it sets.
-const TRIVLIST_SAVED_VALUES: [&str; 4] = [
+const TRIVLIST_SAVED_VALUES: [&str; 5] = [
   "itemcounter",
   "itemization_level",
   "@itemlevel",
   "itemization_items",
+  TRIVLIST_OWN_ITEM_LEVEL,
 ];
+/// The `itemization_level` of the innermost `\trivlist` that kept the document's own `\item`.
+const TRIVLIST_OWN_ITEM_LEVEL: &str = "trivlist_own_item_level";
 const TRIVLIST_SAVED_MEANINGS: [&str; 3] = ["\\item", "\\par", "\\@listctr"];
 const TRIVLIST_SAVED_REGISTERS: [&str; 1] = ["\\itemsep"];
 
@@ -124,6 +127,18 @@ fn end_trivlists_of_group(level: usize) -> Result<()> {
     restore_list_state(saved)?;
   }
   Ok(())
+}
+
+/// The document's own `\item`, which a `\trivlist` keeps (latex.ltx:15903-15911 never rebinds it;
+/// `\def\item#1,#2{\olditem…}`, 0707.3313): one made under its own name, not the kernel's outside a list.
+fn documents_own_item() -> Option<Stored> {
+  let item = T_CS!("\\item");
+  match lookup_definition(&item) {
+    Ok(Some(defn)) if *defn.get_cs() == item && !x_equals(&item, &T_CS!("\\lx@nolist@item")) => {
+      lookup_meaning(&item)
+    },
+    _ => None,
+  }
 }
 
 fn prop_group_level(props: &SymHashMap<Stored>) -> usize {
@@ -331,7 +346,23 @@ pub(crate) fn load() -> Result<()> {
   //   "<ltx:item>?&defined(#1)(<ltx:tags><ltx:tag>#1</ltx:tag></ltx:tags>)");
 
   // Or maybe best just to do \par ?
-  DefMacro!("\\item[]", "\\par");
+  // Perl's `\par`; but a copy of it (`\let\olditem\item`) called in a `\trivlist` that kept the document's own `\item`
+  // makes that list's items, as latex.ltx's one `\item` does (0707.3313). The copy below tells the two apart.
+  DefMacro!("\\item[]", sub[args] {
+    let label: Option<Tokens> = args.into_iter().next().unwrap().into();
+    let level = lookup_int("itemization_level");
+    if level == 0 || lookup_int(TRIVLIST_OWN_ITEM_LEVEL) != level {
+      return Ok(Tokens!(T_CS!("\\par")));
+    }
+    let mut item = vec![T_CS!("\\trivlist@item")];
+    if let Some(label) = label {
+      item.extend([T_OTHER!("["), T_BEGIN!()]);
+      item.extend(label.unlist());
+      item.extend([T_END!(), T_OTHER!("]")]);
+    }
+    Ok(Tokens::new(item))
+  });
+  Let!("\\lx@nolist@item", "\\item");
   DefMacro!("\\subitem[]", "\\par");
   DefMacro!("\\subsubitem[]", "\\par");
 
@@ -340,7 +371,13 @@ pub(crate) fn load() -> Result<()> {
   AssignValue!("@desclevel" => 0, Some(Scope::Global));
   // protection against lower-level code...
   DefConditional!("\\if@noitemarg");
-  DefMacro!("\\@item", "\\item"); // Hopefully no circles...
+  // Perl pool:1297 `\item`; in a `\trivlist` that kept the document's own `\item`, which may call `\@item` (the
+  // kernel's body), the list's item, as latex.ltx:15979's `\@item` makes it, not that `\item` again.
+  DefMacro!("\\@item", sub[_args] {
+    let level = lookup_int("itemization_level");
+    let own = level != 0 && lookup_int(TRIVLIST_OWN_ITEM_LEVEL) == level;
+    Ok(Tokens!(T_CS!(if own { "\\lx@nolist@item" } else { "\\item" })))
+  });
   def_macro_noop("\\@itemlabel")?; // Maybe needs to be same as \item will be using?
 
   // These counters are ONLY used for id's of ALL the various itemize, enumerate, etc elements
@@ -806,7 +843,16 @@ pub(crate) fn load() -> Result<()> {
     properties => {
       let level = get_frame_depth();
       save_list_state(level)?;
+      // Only outside every list or directly in a kept trivlist: elsewhere `\olditem` is a LaTeXML list's item.
+      let outer = lookup_int("itemization_level");
+      let own_item = (outer == 0 || lookup_int(TRIVLIST_OWN_ITEM_LEVEL) == outer)
+        .then(documents_own_item)
+        .flatten();
       let mut props = begin_itemize("trivlist", None, BeginItemizeOptions::default())?;
+      if let Some(item) = own_item {
+        assign_meaning(&T_CS!("\\item"), item, None);
+        assign_value(TRIVLIST_OWN_ITEM_LEVEL, lookup_int("itemization_level"), None);
+      }
       props.insert("group_level", Stored::from(level.to_string()));
       Ok(props)
     });

@@ -1,0 +1,25 @@
+% A {trivlist} keeps the document's own \item (latex.ltx:15903-15913: \trivlist never rebinds \item), and the
+% kernel's \item copied outside a list (\let\olditem\item) makes the list's items, as latex.ltx's one \item does.
+% witness: 0707.3313 (index of notation, l.7530-7534: \def\item#1,#2{\olditem\makebox{…}} then {trivlist});
+%   base: \item rebound to \trivlist@item, "x^2, xx" read as text, E=101 F=1 (TooManyErrors).
+% oracle:  pdflatex 0 errors: "x² p. xx" / "y p. yy"; "A: Entry one" / "B: Entry two" / "After.".
+%          perl: 0 errors; an empty <itemize/>, the entries plain paragraphs, the labels lost (KNOWN_PERL_ERRORS #456).
+% engines: rust base: 1 error, "x^2, xx", "Entry" and the labels lost; fixed: two lists, the entries their items.
+% expect:  0 errors; each \item one item, "A:" and "B:" its tags. Guard:
+%          perfect_kernel_batch61::trivlist_keeps_a_documents_own_item.
+% status:  GREEN (TRIVLISTITEM)
+\documentclass{article}
+\begin{document}
+\let\olditem\item
+\def\item#1,#2{\olditem\makebox[.45\textwidth]{\ensuremath{#1} \hfill p. #2}}
+\begin{trivlist}
+\item {x^2}, {xx}
+\item {y}, {yy}
+\end{trivlist}
+\renewcommand\item[1]{\olditem[#1:] Entry}
+\begin{trivlist}
+\item{A} one
+\item{B} two
+\end{trivlist}
+After.
+\end{document}

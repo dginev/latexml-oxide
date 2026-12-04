@@ -1,0 +1,21 @@
+% A document's own \item kept by a {trivlist} that calls \@item (the kernel's \item body, copied to drop
+% \@inmatherr) makes the list's item, as latex.ltx:15979's \@item does; \@item was \item, a circle.
+% witness: none on arXiv (the review's census scan); the class shape cupbook.cls:1719 defines \item in a \list.
+% oracle:  pdflatex 0 errors: "A alpha" / "beta" / "Proof. Easy." / "After.".
+% engines: rust TRIVLISTITEM round 1: Fatal:Timeout:Convert, the document lost; base 0 errors (\item rebound).
+% expect:  0 errors; tags "A", "" and "Proof.", the text kept. Guard:
+%          perfect_kernel_batch61::trivlist_kept_item_calls_at_item.
+% status:  GREEN (TRIVLISTITEM)
+\documentclass{article}
+\makeatletter
+\def\item{\@inmatherr\item\@ifnextchar[\@item{\@noitemargtrue\@item[\@itemlabel]}}
+\makeatother
+\newenvironment{pf}{\trivlist\item[\hskip\labelsep{\bfseries Proof.}]}{\endtrivlist}
+\begin{document}
+\begin{trivlist}
+\item[A] alpha
+\item beta
+\end{trivlist}
+\begin{pf} Easy. \end{pf}
+After.
+\end{document}

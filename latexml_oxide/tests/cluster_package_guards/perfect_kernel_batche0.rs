@@ -3410,7 +3410,7 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // (MTARG, 269 -> 270: `maketitle_parameters` reads `\@maketitle`'s meaning, its parameter list, which the pattern
   // counts)
   ("latexml_engine/src/latex_constructs/sect05.rs", 270),
-  ("latexml_engine/src/latex_constructs/sect06.rs", 9),
+  ("latexml_engine/src/latex_constructs/sect06.rs", 12),
   ("latexml_engine/src/latex_constructs/sect07.rs", 29),
   // (QAB57, 69 -> 70: `assign_meaning` clearing an environment OmniBus guessed, a write the `meaning(` pattern counts)
   // (FUPB, 69 -> 68: `\DeclareMathAlphabet` defines on its token, no longer spelling it into a prototype)
