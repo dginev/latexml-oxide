@@ -1,0 +1,18 @@
+% witness: 1110.5865 (1 E), 2307.09497 (2 E): `\medcirc`/`\medbullet`, txfonts.sty:619-620 `\mathbin` symbols
+% oracle:  pdflatex (TL 2025) 0 errors; "Mid a ⚪ b ⚫ c end."
+% engines: rust base = 2 errors (`Error:undefined:\medcirc`, `\medbullet`); Perl txfonts.sty.ltxml:28-29 comments
+%          them out (KNOWN_PERL_ERRORS #1375)
+% expect:  0 errors, 0 warnings; two BINOP tokens, U+26AA and U+26AB, each with the text-presentation
+%          selector U+FE0E (both are Emoji_Presentation=Yes)
+% status:  RED -> GREEN (TXMEDCIRC)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<XMTok name="medcirc" role="BINOP">⚪︎</XMTok>`
+% row:     has `<XMTok name="medbullet" role="BINOP">⚫︎</XMTok>`
+% row:     has `tex="a\medcirc b\medbullet c" text="medbullet@(medcirc@(a, b), c)"`
+\documentclass{article}
+\usepackage{txfonts}
+\begin{document}
+Mid $a \medcirc b \medbullet c$ end.
+\end{document}

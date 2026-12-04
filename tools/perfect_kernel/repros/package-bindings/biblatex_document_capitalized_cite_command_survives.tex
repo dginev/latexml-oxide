@@ -1,0 +1,22 @@
+% witness: BLXNATBIBCAPS's conditional (2202.12012 shape); biblatex without `natbib`
+% oracle:  pdflatex+bibtex (TL 2025): "MYCITET(a) says so; MYTEXT(x); a." and 1 error, `\Citealp` undefined without
+%          `natbib` (the binding defines it anyway: OXIDIZED_DESIGN_DIVERGENCES #1213)
+% engines: rust base = 1 error (`Error:undefined:\Citealp`); the document's own commands already kept
+% expect:  0 errors, 0 warnings; the document's `\Citet` and `\citetext` kept, `\Citealp` a citation
+% status:  RED -> GREEN (BLXNATBIBCAPS)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `MYCITET(a) says so; MYTEXT(x); <cite class="ltx_citemacro_cite"><bibref bibrefs="a"`
+% row:     lacks `ltx_citemacro_citet`
+\documentclass{article}
+\usepackage[backend=bibtex,style=authoryear]{biblatex}
+\begin{filecontents*}{\jobname.bib}
+@article{a, author={Ann Aa}, title={T}, journal={J}, year={2023}}
+\end{filecontents*}
+\addbibresource{\jobname.bib}
+\newcommand{\Citet}[1]{MYCITET(#1)}
+\newcommand{\citetext}[1]{MYTEXT(#1)}
+\begin{document}
+\Citet{a} says so; \citetext{x}; \Citealp{a}.
+\end{document}

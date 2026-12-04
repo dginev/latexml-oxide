@@ -1,15 +1,24 @@
-% witness: reviewer probe for batch 66f (sbx341/review/p/nat1.tex); 2606.16139 / 2606.30583 shape
-% oracle: pdflatex (clean); engine: pdflatex
-% expect: 0 errors; \Citet is defined under biblatex's natbib=true (blx-natbib.def)
-% mechanism: biblatex's natbib option loads blx-natbib.def, which defines the natbib commands including the
-%   capitalised ones; our biblatex binding's natbib compatibility leaves \Citet undefined.
-% status:  RED
+% witness: 2202.12012 (1 E); reviewer probe for batch 66f (sbx341/review/p/nat1.tex); 2606.16139 / 2606.30583 shape
+% oracle:  pdflatex+bibtex (TL 2025) 0 errors: "Aa (2023) says so; (Aa, 2023); Aa 2023; Aa, 2023; Aa; Aa; (see there)."
+% engines: rust base = 7 errors (`Error:undefined` for each capitalised command and `\citetext`)
+% mechanism: blx-natbib.def:49-55 `\Citet \Citep \Citealt \Citealp \citefullauthor \Citefullauthor \citetext`; the
+%   binding lets each one the document left undefined at `\begin{document}` to its lowercase command
+% expect:  0 errors, 0 warnings; a citation for each command, `\citetext` its text in parentheses
+% status:  RED -> GREEN (BLXNATBIBCAPS)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `<cite class="ltx_citemacro_citet"><bibref bibrefs="a"`
+% row:     count 1 `<cite class="ltx_citemacro_citep">(<bibref bibrefs="a"`
+% row:     count 2 `<cite class="ltx_citemacro_cite"><bibref bibrefs="a"`
+% row:     count 2 `<cite class="ltx_citemacro_citeauthor"><bibref bibrefs="a" separator=";" show="FullAuthors" yyseparator=","/></cite>`
+% row:     has `; (see there).</p>`
 \documentclass{article}
-\usepackage[natbib=true]{biblatex}
+\usepackage[backend=bibtex,style=authoryear,natbib=true]{biblatex}
 \begin{filecontents*}{\jobname.bib}
-@article{a, author={A. Aa}, title={T}, journal={J}, year={2023}}
+@article{a, author={Ann Aa}, title={T}, journal={J}, year={2023}}
 \end{filecontents*}
 \addbibresource{\jobname.bib}
 \begin{document}
-\citealp{a}, \citep{a}, \Citet{a}.
+\Citet{a} says so; \Citep{a}; \Citealt{a}; \Citealp{a}; \citefullauthor{a}; \Citefullauthor{a}; \citetext{see there}.
 \end{document}

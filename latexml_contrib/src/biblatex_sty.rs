@@ -2422,6 +2422,11 @@ LoadDefinitions!({
   // `\citeauthor`, its `\bibsentence` capitalization dropped as for `\Citetitle` (2410.22329; undefined, its key then
   // read as text).
   Let!("\\Citeauthor", "\\citeauthor");
+  // blx-natbib.def:49-55, `\bibsentence` dropped as above; only where the document defined none, natbib option or not
+  // (OXIDIZED_DESIGN_DIVERGENCES #1213; 2202.12012).
+  at_begin_document(TokenizeInternal!(
+    r"\@ifundefined{Citet}{\let\Citet\citet}{}\@ifundefined{Citep}{\let\Citep\citep}{}\@ifundefined{Citealt}{\let\Citealt\citealt}{}\@ifundefined{Citealp}{\let\Citealp\citealp}{}\@ifundefined{citefullauthor}{\def\citefullauthor{\citeauthor*}}{}\@ifundefined{Citefullauthor}{\def\Citefullauthor{\citeauthor*}}{}\@ifundefined{citetext}{\def\citetext{\mkbibparens}}{}"
+  ))?;
   // The aliases every standard style inherits from standard.bbx:740-752 (a native
   // style's `.bbx` is not read; a raw-loaded one's own `\DeclareBibliographyAlias`
   // calls reach the primitive above, e.g. mla-strict.bbx:355-370's retyping to

@@ -67,6 +67,10 @@ pub fn def_txfonts_symbols() -> Result<()> {
   def_math_sym("\\circledvee", "\u{2228}\u{20DD}", None, None)?;
   def_math_sym("\\circledwedge", "\u{2227}\u{20DD}", None, None)?;
   def_math_sym("\\invamp", "\u{214B}", None, None)?;
+  // txfonts.sty:619-620 `\mathbin` (pxfonts.sty, newtxmath.sty:1765, newpxmath.sty:1334 alike); Perl comments them
+  // out (KNOWN_PERL_ERRORS #1375; 1110.5865, 2307.09497). U+FE0E asks for text presentation of these emoji code points.
+  def_math_sym("\\medcirc", "\u{26AA}\u{FE0E}", Some("BINOP"), None)?;
+  def_math_sym("\\medbullet", "\u{26AB}\u{FE0E}", Some("BINOP"), None)?;
   def_math_sym("\\boxast", "\u{29C6}", None, None)?;
   def_math_sym("\\boxbar", "\u{25EB}", None, None)?;
   def_math_sym("\\boxbslash", "\u{29C4}", None, None)?;
