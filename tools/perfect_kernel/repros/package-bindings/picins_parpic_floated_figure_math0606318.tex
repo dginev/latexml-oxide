@@ -1,0 +1,47 @@
+% witness: math0606318 (`\parpic[r]{$…$}`, `\picskip{0}`), 1202.1923 (`\parpic{}{…}`), 1601.06956 (lpor2014.cls:1878-1880
+%          `\pichskip{\fboxsep}\parpic{…}` and `\def\par{\picskip{0}}`); picins.sty is not in TeX Live 2025
+% oracle:  pdflatex (TL 2025, picins.sty v3.0 from 1603.08976 beside the file) 0 errors; every object and word printed,
+%          "Figure 1: Cap one." under OBJB, "See Figure 1.", the second picture uncaptioned, "Figure 2: …" set in a
+%          2 cm column under OBJW (picins' `\make@piccaption` sets the caption's `\hsize` to the `(w,h)` width)
+% engines: rust base = 4 errors (undefined `\piccaption`, `\parpic`, `\picskip`, `\pichskip`), 2 warnings (picins.sty
+%          missing; "Missing number"); Perl not run (no picins binding)
+% expect:  0 errors, 0 warnings; each picture a figure floated to its side, each caption in its own figure only,
+%          the text after each picture a paragraph of its own; a nonzero `(w,h)` width is the figure's `width`
+% status:  RED -> GREEN (PICINS; the `width` rows round 2)
+% preload: none
+% row:     errors 0
+% row:     warnings 0
+% row:     count 5 `<figure `
+% row:     has `<para xml:id="p1"> <p>See Figure <ref labelref="LABEL:f1"/>.</p> </para> <figure float="right"`
+% row:     has `<figure float="right" inlist="lof" labels="LABEL:f1" xml:id="S0.F1"> <tags> <tag>Figure 1</tag> <tag role="refnum">1</tag> <tag role="typerefnum">Figure 1</tag> </tags> <p><text cssstyle="padding:3.0pt" framecolor="#000000" framed="rectangle">OBJB</text></p> <toccaption><tag close=" ">1</tag>Short</toccaption> <caption><tag close=": ">Figure 1</tag>Cap one.</caption> </figure> <para xml:id="p2"> <p>Text wraps around the first picture.</p> </para>`
+% row:     has `<figure float="left" width="24%" xml:id="fig1"> <p><text cssstyle="padding:3.0pt" framecolor="#000000" framed="rectangle">OBJD</text></p> </figure> <para xml:id="p3"> <p>Text wraps around the second.</p> </para> <para xml:id="p4"> <p>Below the second picture.</p> </para>`
+% row:     has `<figure float="right" xml:id="fig2"> <p><Math mode="inline" tex="a+b" text="a + b" xml:id="m1">`
+% row:     has `</Math></p> </figure> <para xml:id="p5"> <p>Text beside a formula.</p> </para>`
+% row:     has `<figure float="left" xml:id="fig3"> <p><text cssstyle="padding:3.0pt" framecolor="#000000" framed="rectangle">OBJR</text></p> </figure> <para xml:id="p6"> <p><text font="bold">Name</text> bio text</p> </para> <para xml:id="p7"> <p>After bio.</p> </para>`
+% row:     has `<figure float="right" inlist="lof" width="16%" xml:id="S0.F2"> <tags> <tag>Figure 2</tag> <tag role="refnum">2</tag> <tag role="typerefnum">Figure 2</tag> </tags> <p><text cssstyle="padding:3.0pt" framecolor="#000000" framed="rectangle">OBJW</text></p> <toccaption><tag close=" ">2</tag></toccaption> <caption><tag close=": ">Figure 2</tag>A long caption of many words, set in a narrow column under the picture.</caption> </figure> <para xml:id="p8"> <p>Text beside the captioned picture.</p> </para>`
+\documentclass{article}
+\usepackage{picins}
+\begin{document}
+See Figure~\ref{f1}.
+
+\piccaption[Short]{Cap one.\label{f1}}
+\parpic[r]{\fbox{OBJB}}
+Text wraps around the first picture.
+
+\parpic(3cm,2cm)(10pt,5pt)[s]{OBJD}
+Text wraps around the second.
+\picskip{0}
+Below the second picture.
+
+\parpic[r]{$a+b$}
+Text beside a formula.
+
+\pichskip{\fboxsep}
+\parpic{\fbox{OBJR}}
+\everypar{\def\par{\picskip{0}}\everypar{}}
+\textbf{Name} bio text\par
+After bio.
+\piccaption{A long caption of many words, set in a narrow column under the picture.}
+\parpic(2cm,2cm)[fr]{OBJW}
+Text beside the captioned picture.
+\end{document}

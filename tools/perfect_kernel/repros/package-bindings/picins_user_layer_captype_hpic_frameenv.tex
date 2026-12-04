@@ -1,0 +1,36 @@
+% witness: none on arXiv by name; picins.sty's other user commands (its `\def\@captype{figure}`, `\newcaption`, `\hpic`,
+%          the `frameenv` family), beside picins_parpic_floated_figure_math0606318.tex
+% oracle:  pdflatex (TL 2025, picins.sty v3.0 from 1603.08976 beside the file) 0 errors; "Figure 1: Free caption.",
+%          "Ref 1.", "Figure 2: Plain caption." outside any float; OBJU and OBJV in the line; the four framed bodies
+% engines: rust base = 7 errors (`\newcaption`, `\hpic` and the four environments undefined, `\caption` outside any
+%          float), 1 warning (picins.sty missing); Perl not run (no binding)
+% expect:  0 errors, 0 warnings; each caption a numbered figure, the inline pictures in their paragraph, each
+%          environment a framed block
+% status:  RED -> GREEN (PICINS)
+% preload: none
+% row:     errors 0
+% row:     warnings 0
+% row:     count 4 `<block framed="rectangle"`
+% row:     count 2 `<figure inlist="lof"`
+% row:     has `<para xml:id="p1"> <p><text cssstyle="padding:3.0pt" framecolor="#000000" framed="rectangle">OBJW</text></p> </para> <figure inlist="lof" labels="LABEL:f2" xml:id="S0.F1"> <tags> <tag>Figure 1</tag> <tag role="refnum">1</tag> <tag role="typerefnum">Figure 1</tag> </tags> <toccaption><tag close=" ">1</tag>Free caption.</toccaption> <caption><tag close=": ">Figure 1</tag>Free caption.</caption> </figure> <para xml:id="p2"> <p>Ref <ref labelref="LABEL:f2"/>.</p> </para>`
+% row:     has `<figure inlist="lof" xml:id="S0.F2"> <tags> <tag>Figure 2</tag> <tag role="refnum">2</tag> <tag role="typerefnum">Figure 2</tag> </tags> <toccaption><tag close=" ">2</tag>Plain caption.</toccaption> <caption><tag close=": ">Figure 2</tag>Plain caption.</caption> </figure>`
+% row:     has `<p>Inline OBJU and <text cssstyle="padding:3.0pt" framecolor="#000000" framed="rectangle">OBJV</text> end.</p>`
+% row:     has `<block framed="rectangle"> <p>Framed body.</p> </block> </para> <para xml:id="p6"> <block framed="rectangle"> <p>Shadow body.</p> </block> </para> <para xml:id="p7"> <block framed="rectangle"> <p>Dash body.</p> </block> </para> <para xml:id="p8"> <block framed="rectangle"> <p>Oval body.</p> </block> </para>`
+\documentclass{article}
+\usepackage{picins}
+\begin{document}
+\fbox{OBJW}\newcaption{Free caption.\label{f2}}
+Ref \ref{f2}.
+
+\fbox{OBJX}\caption{Plain caption.}
+
+Inline \hpic{OBJU} and \hpic(2cm,1cm)[ft]{OBJV} end.
+
+\begin{frameenv}Framed body.\end{frameenv}
+
+\begin{shadowenv}[8cm]Shadow body.\end{shadowenv}
+
+\begin{dashenv}Dash body.\end{dashenv}
+
+\begin{ovalenv}Oval body.\end{ovalenv}
+\end{document}

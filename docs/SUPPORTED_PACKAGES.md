@@ -265,7 +265,7 @@ raw mode.
 | `ws-procs9x6` | `.cls` | contributed | *alias of* `ws-rv9x6.cls` |
 | `ws-rv9x6` | `.cls` | contributed |  |
 
-## Packages (691)
+## Packages (692)
 
 | Name | Kind | Support | Note |
 |---|---|---|---|
@@ -758,6 +758,7 @@ raw mode.
 | `pgfrcs` | `.sty` | ported |  |
 | `phy-ab.braket` | `.sty` | contributed, raw + overrides |  |
 | `physics` | `.sty` | ported |  |
+| `picins` | `.sty` | beyond Perl |  |
 | `pict2e` | `.sty` | beyond Perl |  |
 | `pifont` | `.sty` | ported |  |
 | `pinlabel` | `.sty` | contributed, raw + overrides |  |

@@ -289,6 +289,7 @@ pub const AUTHOR_FILE_STAND_INS: &[&str] = &[
   "pasj01.cls",
   "pasj02.cls",
   "paspconf.sty",
+  "picins.sty",
   "pnas-new.cls",
   "pos.sty",
   "proofwiki.sty",
