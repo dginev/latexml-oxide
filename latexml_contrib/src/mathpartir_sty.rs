@@ -78,6 +78,18 @@ fn dim_close(toks: &[Token]) -> Option<usize> {
   None
 }
 
+// A label or name of spaces only, which mathpartir sets as an invisible box (mathpartir.sty:307-311).
+fn is_blank(tokens: &Tokens) -> bool {
+  tokens
+    .unlist_ref()
+    .iter()
+    .all(|t| t.get_catcode() == Catcode::SPACE)
+}
+
+// mathpartir.sty:338-373, the keys of `\inferrule*`'s options.
+const MPR_KEYS: &str = "flushleft center rewrite myfraction fraction width sep before lab Lab style rightstyle \
+  leftstyle vskip narrower leftskip reduce rightskip LEFT left Left right RIGHT Right vdots after vcenter";
+
 LoadDefinitions!({
   Warn!(
     "missing_file",
@@ -87,22 +99,14 @@ LoadDefinitions!({
   // mathpartir.sty:34 `\RequirePackage{keyval}`.
   RequirePackage!("keyval");
 
-  // \inferrule[label]{premises}{conclusion}
-  //   → \ensuremath{\frac{premises}{conclusion}} with the label
-  //     appended parenthetically when present.
-  // The `\frac` is math-mode-only, but mathpartir's `\inferrule` is
-  // routinely used in *text* mode (e.g. bare inside `\begin{tabular}{c}`
-  // — witness arXiv:1404.0085 §3 Fig.3, the π-calculus reduction rules).
-  // Emitting a bare `\frac` there drops the math `XMApp` straight into
-  // the `<ltx:td>` with no `<ltx:Math>` wrapper → "ltx:XMApp isn't
-  // allowed in <ltx:td>" (Perl, which raw-loads the real mathpartir,
-  // wraps it). `\ensuremath` enters math mode only when not already in
-  // it, so this is correct in BOTH text-mode (tabular) and math-mode
-  // (`mathpar` = display equation) use sites.
-  // Use OptionalMatch:* to consume the starred form `\inferrule*`
-  // (mathpartir's \mpr@inferstar branch). Optional `[label]`,
-  // then two required {} args.
-  DefMacro!("\\inferrule OptionalMatch:* [] {} {}", sub[(_star, label, prem, conc)] {
+  // `\inferrule*` takes the starred branch (mathpartir.sty:394-402 `\mpr@inferstar`), `\inferrule` the
+  // `[label]{premises}{conclusion}` one (:287 `\mpr@inferrule`, which packages also call directly; 2403.15122).
+  DefMacro!("\\inferrule OptionalMatch:*", sub[(star)] {
+    Ok(Tokens!(T_CS!(if star.is_some() { "\\mpr@inferstar@" } else { "\\mpr@inferrule" })))
+  });
+  // `\ensuremath`: rules are also set in text mode, bare in a tabular cell (1404.0085), where a bare `\frac` left an
+  // `XMApp` with no `<ltx:Math>` in the `<ltx:td>`.
+  DefMacro!("\\mpr@inferrule [] {} {}", sub[(label, prem, conc)] {
     let mut out: Vec<Token> = Vec::new();
     out.push(T_CS!("\\ensuremath"));
     out.push(T_BEGIN!());
@@ -115,7 +119,7 @@ LoadDefinitions!({
     out.push(T_END!());
     out.push(T_END!());
     if let Some(lab) = label
-      && !lab.is_empty() {
+      && !is_blank(&lab) {
         out.push(T_CS!("\\quad"));
         out.push(T_CS!("\\textsc"));
         out.push(T_BEGIN!());
@@ -123,6 +127,36 @@ LoadDefinitions!({
         out.push(T_END!());
       }
     Ok(Tokens::new(out))
+  });
+  // mathpartir.sty:376-382 reads the starred rule's options as `mpr` keys (:338-373): `left`/`Left`/`LEFT` name
+  // the rule before it, `right`/`Right`/`RIGHT` after it (a `\quad` apart, as the label), `lab`/`Lab` as
+  // `\inferrule`'s label; the layout keys have no effect here (1712.01800 `[vcenter,right=…]`, 2105.01632 `[lab=…]`).
+  for key in MPR_KEYS.split_whitespace() {
+    DefKeyVal!("mpr", key, "");
+  }
+  DefMacro!("\\mpr@inferstar@ OptionalKeyVals:mpr {} {}", sub[(kv, prem, conc)] {
+    let (mut before, mut after, mut label) = (Vec::new(), Vec::new(), None);
+    for (key, value) in kv.iter().flat_map(|kv| kv.get_pairs()) {
+      let value = value.revert()?;
+      // keyval trims a value (`\KV@@sp@def`); the kernel reader does not trim a lone space (tokens.rs:851). A blank
+      // value names nothing, and a blank `lab` clears the label (mathpartir.sty:381 `\ifx \mpr@rulename \mpr@empty`;
+      // 2105.01632 `[lab=<nl>]`).
+      let blank = is_blank(&value);
+      let named = |cs: &str| Tokens!(T_CS!(cs), T_BEGIN!(), value.clone(), T_END!());
+      match key.as_str() {
+        "lab" | "Lab" => label = (!blank).then_some(value),
+        _ if blank => {},
+        "left" | "Left" => before.extend(Tokens!(named("\\LeftTirName"), T_CS!("\\quad")).unlist()),
+        "LEFT" => before.extend(Tokens!(T_BEGIN!(), value, T_END!(), T_CS!("\\quad")).unlist()),
+        "right" | "Right" => after.extend(Tokens!(T_CS!("\\quad"), named("\\RightTirName")).unlist()),
+        "RIGHT" => after.extend(Tokens!(T_CS!("\\quad"), T_BEGIN!(), value, T_END!()).unlist()),
+        _ => {},
+      }
+    }
+    let label = label.map(|l| Tokens!(T_OTHER!("["), T_BEGIN!(), l, T_END!(), T_OTHER!("]")));
+    let rule = Tokens!(T_CS!("\\mpr@inferrule"), label.unwrap_or_default(),
+      T_BEGIN!(), prem, T_END!(), T_BEGIN!(), conc, T_END!());
+    Ok(Tokens!(T_CS!("\\ensuremath"), T_BEGIN!(), Tokens::new(before), rule, Tokens::new(after), T_END!()))
   });
   // `\infer` is a deprecated alias — install it ONLY when `\infer` is not
   // already defined. The real mathpartir.sty does not define `\infer` at all
