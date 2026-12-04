@@ -354,6 +354,61 @@ fn empty_titlepage_keeps_the_title() {
   );
 }
 
+/// A cover standing for the title (`{titlepage}` with ink) ends with the title's pubnotes, which `maketitle` prints and
+/// the stylesheet skipped with the title (LaTeXML-structure-xhtml.xsl `ltx:titlepage`; 1311.0214, 1406.3206); a cover
+/// continuing the title block or preceding it leaves them to `maketitle`, printed once.
+#[test]
+fn titlepage_standing_for_the_title_prints_its_pubnotes() {
+  let html_of = |source: &[u8]| {
+    let (log, _, (html, post_log)) =
+      latexml::util::test::convert_bytes_files_then(source, &[], Some("ar5iv.sty"), |xml, dir| {
+        super::perfect_kernel_batch64zf::post_logged(xml, dir.to_str().expect("a UTF-8 path"))
+      });
+    assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");
+    assert_eq!(error_count(&post_log), 0, "{post_log}");
+    html
+  };
+  let html = html_of(include_bytes!(
+    "../../../tools/perfect_kernel/repros/sectioning-frontmatter/titlepage_standing_for_the_title_prints_its_pubnotes.tex"
+  ));
+  assert!(
+    squash(&html).contains(concat!(
+      r#"<div id="id1" class="ltx_titlepage"> <p id="id1.1" class="ltx_p ltx_align_center"><span id="id1.1.1" "#,
+      r#"class="ltx_text ltx_font_bold" style="font-size:144%;">Cover Title</span></p> <p id="id1.2" "#,
+      r#"class="ltx_p ltx_align_center">Example Collaboration</p> <span class="ltx_pubnotes ltx_pubnotes_meta">"#,
+      r##"<span class="ltx_pubnotes_content"><span class="ltx_pubnote">See Appendix <a href="#A1" "##,
+      r#"title="Appendix A The Collaboration ‣ Cover Title" class="ltx_ref"><span class="ltx_text ltx_ref_tag">A"#,
+      r#"</span></a> for the list of members.</span></span></span> </div>"#
+    )),
+    "{html}"
+  );
+  assert_eq!(html.matches("ltx_pubnotes_content").count(), 1, "{html}");
+  let thanked = |source: &str, title: &str| {
+    let source = source.replacen(
+      title,
+      &format!("{title}\\thanks{{Funded by the Agency.}}"),
+      1,
+    );
+    html_of(source.as_bytes())
+  };
+  for html in [
+    thanked(
+      include_str!(
+        "../../../tools/perfect_kernel/repros/sectioning-frontmatter/late_abstract_after_hand_typeset_cover.tex"
+      ),
+      r"\title{Repro Title",
+    ),
+    thanked(
+      include_str!(
+        "../../../tools/perfect_kernel/repros/sectioning-frontmatter/text_before_maketitle_stays_before_the_title.tex"
+      ),
+      r"\title{The Title",
+    ),
+  ] {
+    assert_eq!(html.matches("Funded by the Agency.").count(), 1, "{html}");
+  }
+}
+
 /// AASTeX's `\figcaption` outside a figure is that figure's numbered caption, its `\label` the figure's
 /// (aas_support_sty.rs `\@figcaption`; aastex701.cls:8111-8114; astro-ph9806172). Was: the bare text in the figure.
 #[test]

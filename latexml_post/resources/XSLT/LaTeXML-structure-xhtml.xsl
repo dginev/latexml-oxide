@@ -368,6 +368,13 @@
     </func:result>
   </func:function>
 
+  <!-- Whether a titlepage stands for its sibling title (the `ltx:title` template below): one with ink, neither
+       continuing the title block nor the text set before it. -->
+  <func:function name="f:titlepage-stands">
+    <xsl:param name="node"/>
+    <func:result select="boolean(exsl:node-set($node)[not(contains(concat(' ',@class,' '),' ltx_titlepage_continued '))][not(contains(concat(' ',@class,' '),' ltx_titlepage_before '))][normalize-space(.) or descendant::*[local-name()='graphics' or local-name()='picture' or local-name()='Math' or local-name()='svg']])"/>
+  </func:function>
+
   <xsl:preserve-space elements="ltx:title"/>
   <xsl:template match="ltx:title">
     <xsl:param name="context"/>
@@ -376,7 +383,7 @@
          before `\maketitle`) prints nothing, and the title stays (OXIDIZED_DESIGN #761); nor does one continuing the title
          block, the cover lines printed after the title and before a late abstract (`ltx_titlepage_continued`,
          OXIDIZED_DESIGN_DIVERGENCES #903), nor the body text set before `\maketitle` (`ltx_titlepage_before`, #262). -->
-    <xsl:if test="not(parent::*/child::ltx:titlepage[not(contains(concat(' ',@class,' '),' ltx_titlepage_continued '))][not(contains(concat(' ',@class,' '),' ltx_titlepage_before '))][normalize-space(.) or descendant::*[local-name()='graphics' or local-name()='picture' or local-name()='Math' or local-name()='svg']])">
+    <xsl:if test="not(parent::*/child::ltx:titlepage[f:titlepage-stands(.)])">
       <xsl:text>&#x0A;</xsl:text>
       <!-- In html5, could have wrapped in hgroup, but that was deprecated -->
       <xsl:call-template name="maketitle">
@@ -400,6 +407,16 @@
       <xsl:apply-templates>
         <xsl:with-param name="context" select="$context"/>
       </xsl:apply-templates>
+      <!-- The title's pubnotes, which `maketitle` prints, go on the first cover standing for it (1311.0214's
+           cernphprep `\Collaboration{…\thanks{…}}`); untitled, the creator/pubnote template prints them. -->
+      <xsl:if test="../ltx:title and ../ltx:pubnote and f:titlepage-stands(.)
+                    and not(preceding-sibling::ltx:titlepage[f:titlepage-stands(.)])">
+        <xsl:text>&#x0A;</xsl:text>
+        <xsl:call-template name="pubnotes">
+          <xsl:with-param name="context" select="$context"/>
+          <xsl:with-param name="extra_class" select="'ltx_pubnotes_meta'"/>
+        </xsl:call-template>
+      </xsl:if>
       <xsl:apply-templates select="." mode="end">
         <xsl:with-param name="context" select="$context"/>
       </xsl:apply-templates>
