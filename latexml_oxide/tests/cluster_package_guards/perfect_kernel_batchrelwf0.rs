@@ -5,20 +5,21 @@ use std::process::Command;
 
 use super::perfect_kernel_batch46::{error_count, warning_count};
 
-/// RED row NOTEX-L3BACKEND (the target: the no-TeX hello converts Warning-free). With no TeX tree, a
-/// conversion on the format dump (the embedded one in an artifact, the on-disk one here: the same records) warns
-/// `missing_file:l3backend-pdftex`: `\begin{document}` fires `\lx@sys@load@backend` (latex_constructs/sect02.rs,
-/// RUST-ONLY), which inputs `l3backend-pdftex.def` from a tree there is none of. With a tree, and on the no-dump
-/// branch, it converts with no Warning. This pins today's output; the fix flips the count to 0 and drops the line.
-/// Skipped, visibly, where no latex dump is reachable or the binary still resolves TeX files.
-/// Repro `tools/perfect_kernel/repros/loader/notex_dump_backend_load_warns.tex`.
+/// Row NOTEX-L3BACKEND: with no TeX tree, a conversion on the format dump (the embedded one in an artifact, the
+/// on-disk one here: the same records) converts the hello Warning-free. `\begin{document}` fires
+/// `\lx@sys@load@backend` (latex_constructs/sect02.rs, RUST-ONLY), which would input `l3backend-pdftex.def` from a
+/// tree there is none of (`Warning:missing_file:l3backend-pdftex` through 0.8.0); it is skipped when the `.def` is not
+/// found, with an Info. Skipped, visibly, where no latex dump is reachable or the binary still resolves TeX files.
+/// Repro `tools/perfect_kernel/repros/loader/notex_dump_skips_the_backend_load.tex`.
 #[test]
-fn notex_dump_backend_load_warns() {
+fn notex_dump_skips_the_backend_load() {
   let bin = env!("CARGO_BIN_EXE_latexml_oxide");
   let work = tempfile::tempdir().expect("create tempdir");
   std::fs::write(
     work.path().join("t.tex"),
-    include_str!("../../../tools/perfect_kernel/repros/loader/notex_dump_backend_load_warns.tex"),
+    include_str!(
+      "../../../tools/perfect_kernel/repros/loader/notex_dump_skips_the_backend_load.tex"
+    ),
   )
   .expect("write t.tex");
   for dir in ["home", "tmp"] {
@@ -53,14 +54,14 @@ fn notex_dump_backend_load_warns() {
     l.contains("Info:kpathsea:backend unavailable") || l.contains("resolves no host files")
   }) {
     eprintln!(
-      "SKIP notex_dump_backend_load_warns: the binary still resolves TeX files here\n{stderr}"
+      "SKIP notex_dump_skips_the_backend_load: the binary still resolves TeX files here\n{stderr}"
     );
     return;
   }
   // The plain dump's load, then the latex one's.
   if stderr.matches("Info:dump_reader:loaded Loaded").count() < 2 {
     eprintln!(
-      "SKIP notex_dump_backend_load_warns: no latex format dump reachable (the no-dump branch)\n{stderr}"
+      "SKIP notex_dump_skips_the_backend_load: no latex format dump reachable (the no-dump branch)\n{stderr}"
     );
     return;
   }
@@ -70,12 +71,13 @@ fn notex_dump_backend_load_warns() {
     output.status
   );
   assert_eq!(error_count(&stderr), 0, "{stderr}");
-  // RED (NOTEX-L3BACKEND): the fix makes this 0, with no l3backend line.
-  assert_eq!(warning_count(&stderr), 1, "{stderr}");
-  assert!(
-    stderr.contains(
-      "Warning:missing_file:l3backend-pdftex Can't find binding or file for 'l3backend-pdftex.def'."
-    ),
+  assert_eq!(warning_count(&stderr), 0, "{stderr}");
+  let infos: Vec<&str> = stderr.lines().filter(|l| l.contains("l3backend")).collect();
+  assert_eq!(
+    infos,
+    [
+      "Info:missing_file:l3backend-pdftex.def no TeX tree holds it; the expl3 backend is not loaded"
+    ],
     "{stderr}"
   );
   assert!(xml.contains("<p>Hello World!</p>"), "{xml}");

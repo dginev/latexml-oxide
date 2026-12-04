@@ -281,9 +281,29 @@ pub(crate) fn load() -> Result<()> {
     // (quantum-template) is left alone. All RUST-ONLY: Perl never fires the
     // loader. Guards: `perfect_kernel_batch56::{backend_load_names_the_dvi_backend,
     // backend_load_follows_pdfoutput_and_prior_choice}`.
+    // Both pick pdftex under `\pdfoutput>0`, dvips otherwise. With no TeX tree (the embedded dump) that `.def` is
+    // missing: skip an unchosen backend's load, as expl3_sty.rs does its raw load (row NOTEX-L3BACKEND; guard
+    // `perfect_kernel_batchrelwf0::notex_dump_skips_the_backend_load`).
+    let backend_load_may_run = || -> Result<bool> {
+      if is_defined_token(&T_CS!("\\c_sys_backend_str")) {
+        return Ok(true);
+      }
+      let pdf = lookup_register("\\pdfoutput", Vec::new())?.is_some_and(|v| Number::from(&v).value_of() > 0);
+      let def = if pdf { "l3backend-pdftex.def" } else { "l3backend-dvips.def" };
+      let found = find_file(def, None).is_some();
+      if !found {
+        Info!("missing_file", def, "no TeX tree holds it; the expl3 backend is not loaded");
+      }
+      Ok(found)
+    };
     if first_begin && lookup_definition(&T_CS!("\\lx@sys@load@backend"))?.is_some() {
-      boxes.push(digest(Tokens!(T_CS!("\\lx@sys@load@backend")))?);
-    } else if first_begin && lookup_definition(&T_CS!("\\@expl@sys@load@backend@@"))?.is_some() {
+      if backend_load_may_run()? {
+        boxes.push(digest(Tokens!(T_CS!("\\lx@sys@load@backend")))?);
+      }
+    } else if first_begin
+      && lookup_definition(&T_CS!("\\@expl@sys@load@backend@@"))?.is_some()
+      && backend_load_may_run()?
+    {
       boxes.push(digest(Tokens!(T_CS!("\\@expl@sys@load@backend@@")))?);
     }
     // latex.ltx:9511 `\@kernel@before@begindocument` (since 2020-10, :1076-1081), before the `begindocument` hook; its

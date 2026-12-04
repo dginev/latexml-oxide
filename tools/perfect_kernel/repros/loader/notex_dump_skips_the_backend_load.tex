@@ -4,9 +4,10 @@
 % engines: rust (0.8.0-rc5, `env -i PATH=/nonexistent TEXMFCNF=/nonexistent`) = 0 errors, 1 warning:
 %          Warning:missing_file:l3backend-pdftex, raised by `\begin{document}`'s `\lx@sys@load@backend`
 %          (latex_constructs/sect02.rs, RUST-ONLY) with no tree to read the .def from; with a TeX tree, or on the
-%          no-dump branch, 0 warnings (2026-11-27)
+%          no-dump branch, 0 warnings (2026-11-27). Fixed: the load is skipped when the .def is not found, with an
+%          Info (2026-12-04)
 % expect:  0 errors, 0 warnings with no TeX tree; <p>Hello World!</p>
-% status:  RED
+% status:  GREEN `perfect_kernel_batchrelwf0::notex_dump_skips_the_backend_load`
 \documentclass{article}
 \def\world{World}
 \begin{document}
