@@ -1,0 +1,34 @@
+% `$$` in `{equation}` is the kernel's cheap intertext (`\lx@eDM@in@equation`, sect07.rs; Perl
+% latex_constructs.pool.ltxml:1957-1969): it ends the display and swaps `\[` to reopen it. Under amsmath `\[`/`\]` are
+% `{equation*}` (amsmath.sty:2950-2951), so the swapped `\[` reopened `{equation}` and amsmath's `\]` found no
+% `{equation*}` to close. In TeX `$$` ends the display (tex.web §1193) and `\[ … \]` is a display of its own.
+% witness: 1905.10641 (:666-671, :697-703), 2106.12904 (:423-434)
+% oracle:  pdflatex 0 errors: Text. / a=b / More text. / c=d / Then / p=q (2) / see 2.; no number on a=b or c=d,
+%          the label e1 lost (\ref ??), the counter stepped
+% engines: rust base (a1a3e5e16bf) 3 errors ("Can't close environment equation*", "equation", "equation*"), a=b
+%          numbered (1); perl 0.8.8 2 errors on the `{equation*}` shape, the `{equation}` shape as rust head
+% note:    the empty `{equation}` reopened by the second `$$` keeps the tag (1), as in Perl; pdflatex prints none
+%          (amsmath's `{equation*}` clears `\@eqnswfalse` outside the display group, amsmath.sty:2941-2943)
+% expect:  0 errors, 0 warnings; a=b and c=d unnumbered, p=q numbered (2)
+% status:  RED -> GREEN (EQDDBRACKET)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `tex="a=b"`
+% row:     has `<p>Text.</p> <equation xml:id="S0.Ex2"> <Math mode="display" tex="a=b" text="a = b" xml:id="S0.Ex2.m1"> <XMath> <XMApp> <XMTok meaning="equals" role="RELOP">=</XMTok> <XMTok font="italic" role="UNKNOWN">a</XMTok> <XMTok font="italic" role="UNKNOWN">b</XMTok> </XMApp> </XMath> </Math> </equation>`
+% row:     has `<p>More text.</p> <equation xml:id="S0.Ex4"> <Math mode="display" tex="c=d" text="c = d" xml:id="S0.Ex4.m1"> <XMath> <XMApp> <XMTok meaning="equals" role="RELOP">=</XMTok> <XMTok font="italic" role="UNKNOWN">c</XMTok> <XMTok font="italic" role="UNKNOWN">d</XMTok> </XMApp> </XMath> </Math> </equation> <p>Then</p>`
+% row:     has `<p>Then</p> <equation labels="LABEL:e2" xml:id="S0.E2"> <tags> <tag>(2)</tag> <tag role="refnum">2</tag> </tags>`
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+Text.
+\begin{equation}\label{e1}
+$$ \[ a=b \]$$
+\end{equation}
+More text.
+\begin{equation*}
+$$ \[ c=d \]$$
+\end{equation*}
+Then
+\begin{equation}\label{e2} p=q \end{equation}
+see \ref{e2}.
+\end{document}

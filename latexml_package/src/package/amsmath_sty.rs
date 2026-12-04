@@ -463,6 +463,17 @@ LoadDefinitions!({
   // (witnesses math0306159, math0401181, math0508341). Guard `perfect_kernel_batchclustfix3::amsmath_display_brackets`.
   DefMacro!("\\[", "\\begin{equation*}", robust => true);
   DefMacro!("\\]", "\\end{equation*}", robust => true);
+  // The cheap intertext (sect07.rs) leaves amsmath's `\[` alone: only `$$` reopens the display (tex.web §1193), so
+  // `$$ \[ … \] $$` in `{equation}` is an `{equation*}` in the text (amsmath.sty:2950-2951; OD #1091). Witnesses:
+  // 1905.10641, 2106.12904.
+  DefMacro!(
+    "\\lx@eDM@in@equation",
+    "\\lx@retract@eqnno\\lx@begin@fake@intertext\\let\\lx@saved@begin@display@math\\lx@begin@display@math\\let\\lx@begin@display@math\\lx@end@fake@intertext"
+  );
+  DefMacro!(
+    "\\lx@end@fake@intertext",
+    "\\let\\lx@begin@display@math\\lx@saved@begin@display@math\\begin{\\lx@fake@intertext@env}"
+  );
   // DIVERGENCE from Perl (#334): amsmath.sty:64 `\newif\if@fleqn` starts
   // false, and amsmath's display environments read only it, so an earlier
   // `fleqn` (article's `fleqn.clo`, fleqn.sty, elsarticle's binding) stops
