@@ -14,7 +14,3 @@
 - AMSPPTVERSION: the binding's mark carries Perl's version 2.1h, TeX Live's file says 2.2; visible only in the mark's `\meaning`.
 - AMSPPTMISMATCHMSG: the version-mismatch message keeps the source line break ("versions:⏎version 1.0") where TeX prints a space.
 - RENAMEDCOPYWARN: a renamed copy of amsppt.sty first raises a `missing_file` Warning for its own name, then falls back to the amsppt binding (base the same).
-
-## Closes
-
-- INPUTRELOAD
