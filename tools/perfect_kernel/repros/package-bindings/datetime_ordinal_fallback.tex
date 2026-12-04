@@ -1,0 +1,16 @@
+% witness: 1112.4346 (1 E, `\ordinal{DAY}` in a `\newdateformat`); datetime.sty:44 loads fmtcount, whose
+%          `\ordinal{ctr}` is `\ordinalnum{\the\value{ctr}}` (fmtcount.sty:427-436)
+% oracle:  pdflatex (TL 2025) 0 errors: "Date: Wednesday 16th November 2011."
+% engines: rust base = 1 error (`\ordinal` undefined: the binding does not load fmtcount)
+% expect:  0 errors; 1 warning (datetime's partial port); "16" with the raised "th"
+% status:  RED -> GREEN (DTORDINAL)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 1
+% row:     has `Date: Wednesday 16<sup xml:id="p1.1.1">th</sup> November 2011.</p>`
+\documentclass{article}
+\usepackage{datetime}
+\newdateformat{mine}{\dayofweekname{\THEDAY}{\THEMONTH}{\THEYEAR} {\ordinal{DAY}} \monthname[\THEMONTH] \THEYEAR}
+\begin{document}
+Date: \mine\formatdate{16}{11}{2011}.
+\end{document}

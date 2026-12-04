@@ -1,0 +1,17 @@
+% witness: 1110.5865, 2307.09497 shape under newtxmath (newtxmath.sty:1765-1766 `\mathbin`; newpxmath.sty:1334-1335)
+% oracle:  pdflatex (TL 2025) 0 errors; "Mid a ⚪ b ⚫ c end."
+% engines: rust base = 2 errors (`Error:undefined:\medcirc`, `\medbullet`): newtxmath's binding defines txfonts'
+%          symbol set without loading txfonts (txfonts_sty.rs `def_txfonts_symbols`)
+% expect:  0 errors, 0 warnings; two BINOP tokens, U+26AA and U+26AB, each with the text-presentation
+%          selector U+FE0E (both are Emoji_Presentation=Yes)
+% status:  RED -> GREEN (TXMEDCIRC)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<XMTok name="medcirc" role="BINOP">⚪︎</XMTok>`
+% row:     has `<XMTok name="medbullet" role="BINOP">⚫︎</XMTok>`
+\documentclass{article}
+\usepackage{newtxmath}
+\begin{document}
+Mid $a \medcirc b \medbullet c$ end.
+\end{document}

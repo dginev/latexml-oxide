@@ -16,7 +16,8 @@ LoadDefinitions!({
   // wins (chet chetdoc; 2506.21718, 2507.03037; batch 56aj: a private hook lost to the load-time `\longdate`; guard
   // `class_and_datetime_definitions_exist`); `\ordinaldate{n}` (:64-74, :63 of datetime-defaults.sty) is fmtcount's
   // `\ordinalnum` — "16th", the suffix raised by default (fmtcount.sty:34, fc-english.def:27-54; fmtcount has no
-  // binding, so the English ordinal is defined here when it is undefined). `\textdate` keeps an approximation (it
+  // binding, so the English ordinal is defined here when it is undefined, and `\ordinal{ctr}` too: fmtcount.sty:427-436,
+  // loaded at datetime.sty:44; 1112.4346). `\textdate` keeps an approximation (it
   // spells the numbers with fmtcount's `\Ordinalstringnum`/`\Numberstringnum`).
   RawTeX!(
     r"\newif\if@dt@nodate\@dt@nodatefalse
@@ -28,6 +29,7 @@ LoadDefinitions!({
   \ifnum\@ordinalctr>10 \ifnum\@ordinalctr<14 \def\lx@dt@ord{th}\else\lx@dt@ordsuffix\fi\else\lx@dt@ordsuffix\fi
   \number\@orgargctr\fmtord{\lx@dt@ord}}
 \def\lx@dt@ordsuffix{\@FCmodulo{\@ordinalctr}{10}\edef\lx@dt@ord{\ifcase\@ordinalctr th\or st\or nd\or rd\else th\fi}}
+\providecommand{\ordinal}[1]{\ordinalnum{\the\value{#1}}}
 \newcommand*{\ordinaldateenglish}[1]{\ordinalnum{#1}}
 \DeclareRobustCommand*{\ordinaldate}[1]{\ordinalnum{#1}}
 \newif\ifshowdow
