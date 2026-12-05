@@ -1,2 +1,2 @@
-  - **A footnote's pop-up is readable in dark mode**: it takes the dark page's colours, where its white box kept the
-    page's white text and read blank (issue 1207).
+  - **A note's pop-up is readable in dark mode**: footnote, author-note and title-note pop-ups take the dark page's
+    colours; before, their white box held the page's white text and looked empty (issue 1207).

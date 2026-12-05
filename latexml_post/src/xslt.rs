@@ -1704,7 +1704,8 @@ mod witnessed_css_delta {
   //! Guards the intentional non-vanilla rules in the bundled default
   //! `LaTeXML.css`: a tcolorbox/minipage foreignobject top-alignment rule
   //! (arXiv **2605.02240**) and the display-equation vertical margin
-  //! (issue **#473**). The rest of the stylesheet is a straight adoption
+  //! (issue **#473**), and the dark-mode colours of the pop-up note boxes
+  //! (issue **#1207**). The rest of the stylesheet is a straight adoption
   //! of upstream vanilla (#312), which we do NOT assert here — the Perl
   //! `LaTeXML/` reference tree is not shipped in the crate, so there is no
   //! ground truth to diff against, and re-sync fidelity is a human/`cp`
@@ -1726,6 +1727,39 @@ mod witnessed_css_delta {
           ".ltx_foreignobject_container:has( > .ltx_foreignobject_content > .ltx_minipage)"
         ),
       "the witnessed minipage top-alignment delta (2605.02240) is missing from LaTeXML.css",
+    );
+  }
+
+  #[test]
+  fn dark_mode_note_popup_delta_stays_present() {
+    let css = bundled_latexml_css();
+    let start = css
+      .find("@media (prefers-color-scheme: dark) {")
+      .expect("LaTeXML.css has a dark-mode block");
+    let mut depth = 0usize;
+    let mut end = css.len();
+    for (offset, ch) in css[start..].char_indices() {
+      match ch {
+        '{' => depth += 1,
+        '}' => {
+          depth -= 1;
+          if depth == 0 {
+            end = start + offset;
+            break;
+          }
+        },
+        _ => {},
+      }
+    }
+    let dark = &css[start..end];
+    assert!(
+      dark.contains("#1207")
+        && dark.contains("  .ltx_note_content,\n")
+        && dark.contains(".ltx_author_notes:hover .ltx_author_notes_content,")
+        && dark.contains(".ltx_pubnotes:hover .ltx_pubnotes_content,")
+        && dark.contains("background-color: black;"),
+      "the dark-mode pop-up note delta (issue #1207) is missing from LaTeXML.css's dark block: a note's \
+       pop-up would keep its white box under the page's white text and read blank",
     );
   }
 
