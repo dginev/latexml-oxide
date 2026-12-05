@@ -584,8 +584,9 @@ pub fn serves_document_class(class: &str) -> bool {
 /// The title block's own `\thefootnote`, the one hook a binding declares its title's footnote marks with: defined, the
 /// marks of the notes made in the title, the authors and the date are it (`enter_title_footnotes`), and so are the
 /// frontmatter observer's Mark labels (`observer/rehearsal.rs` `TITLE_FOOTNOTE_HOOK`, OXIDIZED_DESIGN_DIVERGENCES #837,
-/// #851). Article, report and book declare it `\@fnsymbol\c@footnote` (`declare_fnsymbol_title_block`), not on their
-/// title page (no mark there, row R TITLEPAGEMARKS); a class numbering its title's marks otherwise defines its own
+/// #851). Article, report and book declare it `\@fnsymbol\c@footnote` (`declare_fnsymbol_title_block`), on their title
+/// page the `\thefootnote` in force as `\maketitle` begins ([`enter_title_page_marks`]); a class numbering its title's
+/// marks otherwise defines its own
 /// (revtex4-2.cls:3040-3041 `\frontmatter@thefootnote`), or takes the one in force (mnras,
 /// [`declare_title_marks_in_force`]). Guard
 /// `perfect_kernel_batch78o::declared_title_thefootnote_prints_the_marks_the_observer_labels`.
@@ -594,7 +595,8 @@ pub const TITLE_THEFOOTNOTE: &str = "\\lx@title@thefootnote";
 /// The title block of a class whose `\maketitle` marks its notes in `\@fnsymbol` — article, report and book (and
 /// extarticle, extreport, extbook, copies of them; article.cls:203-205, report.cls:211, book.cls:217, in the
 /// `\if@titlepage` false branch: `titlepage`, report's and book's default (:50-51) and an option of all three, keeps
-/// `\thefootnote`, `titlepage_default` `Some(..)`, the fallback for the binding's `\if@titlepage` after its options);
+/// the `\thefootnote` in force, [`enter_title_page_marks`]; `titlepage_default` `Some(..)`, the fallback for the
+/// binding's `\if@titlepage` after its options);
 /// `None` where it marks them so in every form: siamltex (siamltex.cls:156-159), siamart and siamonline
 /// (siamonline220329.cls:508-513), dmtcs-episciences (dmtcs-episciences.cls:304-307) and KOMA's, on its title page too
 /// (scrartcl.cls:2860, :2985; scrreprt.cls:3081, :3206; scrbook.cls:3084, :3209) — when that binding serves the
@@ -647,9 +649,11 @@ fn enter_fnsymbol_title_block(titlepage: Option<bool>) -> Result<()> {
   // (its `\thanks` steps the counter under a title page too, and its `\maketitle` sets it back: article.cls:173, :190,
   // :223, :241, latex.ltx:17215)
   declare_title_footnote_counting(true)?;
-  // (a title page sets no `\thefootnote`, report.cls:176-198: it prints the one in force, which a package may have set
-  // (titling's `\thanksmarkseries`) or emptied; no hook, no mark: row R TITLEPAGEMARKS, 1501.00599, 1110.6706)
-  if titlepage != Some(true) {
+  // (a title page sets neither `\thefootnote` nor `\@makefnmark`, report.cls:176-198: it prints the ones in force as its
+  // `\maketitle` begins; titling's sets its series after, titling.sty:121; 1501.00599, 1110.6706, 1812.06706)
+  if titlepage == Some(true) {
+    AddToMacro!("\\lx@maketitle@begin", "\\lx@title@page@marks");
+  } else {
     // (its title marks take no width where it marks them: article.cls:206, report.cls:212, book.cls:218,
     // scrartcl.cls:2862 `\rlap`; siamltex.cls:158, dmtcs-episciences.cls:307 `\hbox to\z@`; `mark_ledger::overprints`)
     assign_value(TITLE_MARKS_ZERO_WIDTH, true, Some(Scope::Global));
@@ -751,6 +755,50 @@ pub fn declare_title_marks_in_force() -> Result<()> {
     "\\global\\let\\lx@title@thefootnote\\thefootnote"
   );
   Ok(())
+}
+
+/// Does an `\@makefnmark` body print the mark (`\@thefnmark`, article.cls:206's `\rlap`; latex.ltx's `\hbox`), itself
+/// or through the macros it calls (scrextend's `\deffootnotemark{\textsuperscript{\thefootnotemark}}`,
+/// scrextend.sty:1746-1749)? The mark's macro is defined per note (`\@footnotemark`), so it is told by name.
+fn prints_the_fnmark(body: &[Token]) -> bool {
+  reaches_the_fnmark(body, MAKETITLE_DEPTH, &mut rustc_hash::FxHashSet::default())
+}
+
+/// [`prints_the_fnmark`], reading the macros `body` calls to `depth`, each once (`seen`).
+fn reaches_the_fnmark(body: &[Token], depth: u8, seen: &mut rustc_hash::FxHashSet<SymStr>) -> bool {
+  let named = |t: &Token, cs: &str| t.with_cs_name(|name| name == cs);
+  body.iter().any(|t| named(t, "\\@thefnmark"))
+    || (depth > 0
+      && body_calls(body).iter().any(|t| {
+        seen.insert(t.get_cs_name())
+          && match lookup_definition(t)
+            .ok()
+            .flatten()
+            .as_ref()
+            .and_then(|d| d.get_expansion())
+          {
+            Some(ExpansionBody::Tokens(b)) => reaches_the_fnmark(b.unlist_ref(), depth - 1, seen),
+            _ => false,
+          }
+      }))
+}
+
+/// `\lx@title@page@marks`, as a title page's `\maketitle` begins (`enter_fnsymbol_title_block`): the title hook is the
+/// `\thefootnote` in force ([`declare_title_marks_in_force`]) where the `\@makefnmark` in force prints `\@thefnmark`;
+/// one printing none (`\renewcommand\@makefnmark{}`) prints no mark, so none is declared (the notes stay unmarked).
+pub fn enter_title_page_marks() {
+  let makefnmark = lookup_definition(&T_CS!("\\@makefnmark")).ok().flatten();
+  let prints_the_mark = match makefnmark.as_ref().and_then(|d| d.get_expansion()) {
+    Some(ExpansionBody::Tokens(body)) => prints_the_fnmark(body.unlist_ref()),
+    _ => false,
+  };
+  if prints_the_mark {
+    let_i(
+      &T_CS!(TITLE_THEFOOTNOTE),
+      &T_CS!("\\thefootnote"),
+      Some(Scope::Global),
+    );
+  }
 }
 
 /// The state key under which [`declare_fnsymbol_title_block`] keeps whether `class` (`article`, `report`, `book`, …) has
@@ -1303,13 +1351,12 @@ fn read_marks_part(tokens: &[Token]) -> Option<MarksRead> {
         let target_is = |cs: &str| named(target, cs);
         // (an `\@makefnmark` printing `\@thefnmark` keeps the glyph: article.cls:206's `\rlap`, a `\let` to such a macro)
         let prints_the_mark = || {
-          let fnmark = |body: &[Token]| body.iter().any(|t| named(t, "\\@thefnmark"));
           if !let_ {
-            return fnmark(&tokens[at..end]);
+            return prints_the_fnmark(&tokens[at..end]);
           }
           let source = meaning(&tokens[end - 1]);
           match source.as_ref().and_then(|d| d.get_expansion()) {
-            Some(ExpansionBody::Tokens(source)) => fnmark(source.unlist_ref()),
+            Some(ExpansionBody::Tokens(source)) => prints_the_fnmark(source.unlist_ref()),
             _ => false,
           }
         };
@@ -1459,7 +1506,7 @@ const MARKS_READ_DECLARED: &str = "lx_title_marks_read_declared";
 const HOOK_BEFORE_READ: &str = "\\lx@title@thefootnote@before@read";
 const MARKS_READ_CLOSED: &str = "lx_title_marks_read_closed";
 
-/// How many macros deep [`reaches_class_maketitle`] reads the macros a body calls.
+/// How many macros deep [`reaches_class_maketitle`] and [`prints_the_fnmark`] read the macros a body calls.
 const MAKETITLE_DEPTH: u8 = 3;
 
 /// TeX's definitions and LaTeX's command declarations, read by meaning ([`body_calls`], [`body_title_marks`]).

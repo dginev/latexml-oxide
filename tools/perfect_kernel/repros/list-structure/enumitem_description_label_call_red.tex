@@ -1,0 +1,20 @@
+% mechanism: enumitem.sty:1474-1480: a keyed description's key lives in its `\makelabel`, fixed at the list's start;
+%   `\descriptionlabel` stays the document's. Ours lets a keyed `{description}`'s `\descriptionlabel` reach the list's
+%   `\makelabel`, since the kernel's `{description}` item calls `\descriptionlabel` (`ref_step_item_counter`), so a
+%   document's own `\descriptionlabel{…}` call gets the key, and a mid-list `\renewcommand\descriptionlabel` replaces
+%   the list's label. Row ENITDESCLEAK; fix: the `@desc` item calls `\makelabel`.
+% witness: synthetic (QA14K2FMT review, p/k9 and the S1 sibling)
+% oracle:  pdflatex (TL 2025) 0 errors: "Two" bold italic (CMBXTI10), "Doc t" bold (CMBX10); "A" and "B" bold italic.
+% engines: rust MAINDEC07 "Doc t" bold, "B" sans italic; QA14K2FMT and its fix round 1 "Doc t" bold italic, "B" sans.
+% expect:  0 errors, 0 warnings; `<text font="bold">Doc t</text>`, `<text font="bold italic">B</text>`.
+% status:  RED (QA14K2FMT)
+\documentclass{article}
+\usepackage{enumitem}
+\begin{document}
+\begin{description}[font=\itshape]
+\item[Two] \descriptionlabel{Doc} t
+\end{description}
+\begin{description}[font=\itshape]
+\item[A] a \renewcommand\descriptionlabel[1]{\hspace\labelsep\sffamily #1} \item[B] b
+\end{description}
+\end{document}

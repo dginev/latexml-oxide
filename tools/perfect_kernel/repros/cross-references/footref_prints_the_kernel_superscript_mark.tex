@@ -1,0 +1,32 @@
+% mechanism: `\footref` prints its note's mark as a footnote mark: latex.ltx:17702-17707 `\@thefnmark{\ref{#1}}` then
+%   `\@footnotemark`, whose `\@makefnmark` (latex.ltx:17639) is `\hbox{\@textsuperscript{\normalfont\@thefnmark}}`. Ours
+%   stubbed `\@makefnmark` as `\@thefnmark` (sect03.rs), a bare reference; Perl's pools define none, so the kernel's
+%   stands there. In running text twice, in a minipage, a table cell and a description item's label (issue 1211's r6)
+% witness: GitHub issue 1211
+% oracle:  pdflatex 0 `!`: "Text1 more1 and1. In box1. Cell1 Eq1 Body.", every mark after "Text" a superscript
+% engines: rust MAINDEC07 0 errors, 0 warnings, each a bare `<ref labelref="LABEL:fn"/>`; perl 0.8.8 0 errors, each
+%          `<sup><ref labelref="LABEL:fn"/></sup>`, the label's `<ref font="medium" …>`
+% expect:  0 errors, 0 warnings; each `\footref` a `<sup>` holding its `<ref>`, the label's at `\normalfont`
+% status:  RED (MAINDEC07) -> GREEN (pk/FNMARKSTUB)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `more<sup><ref labelref="LABEL:fn"/></sup> and<sup><ref labelref="LABEL:fn"/></sup>.`
+% row:     has `<p>In box<sup><ref labelref="LABEL:fn"/></sup>.</p>`
+% row:     has `<td align="left">Cell<sup><ref labelref="LABEL:fn"/></sup></td>`
+% row:     has `<tag><text font="bold">Eq<sup><ref font="medium" labelref="LABEL:fn"/></sup></text></tag>`
+% row:     has `<tag role="typerefnum">item Eq<sup><ref labelref="LABEL:fn"/></sup></tag>`
+% row:     count 6 `<sup><ref`
+\documentclass{article}
+\begin{document}
+Text\footnote{\label{fn}Note} more\footref{fn} and\footref{fn}.
+\begin{minipage}{5cm}
+In box\footref{fn}.
+\end{minipage}
+
+\begin{tabular}{l}
+Cell\footref{fn}\\
+\end{tabular}
+\begin{description}
+\item[Eq\footref{fn}] Body.
+\end{description}
+\end{document}

@@ -396,6 +396,7 @@ concerns! {
   cross_references => "cross-references",
   expansion_primitives => "expansion-primitives",
   index_bib => "index-bib",
+  list_structure => "list-structure",
   package_bindings => "package-bindings",
   parameter_conditional => "parameter-conditional",
   rhai_bindings => "rhai-bindings",

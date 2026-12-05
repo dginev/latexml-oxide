@@ -707,7 +707,7 @@ fn a_stand_in_copy_setting_no_marks_declares_none() {
 }
 
 /// A binding declares only the marks its copy's `\maketitle` in force prints: siamproceedings.sty's `titlepage` one
-/// (:153-176) sets no `\thefootnote`, the title page's marks unknown here (row R TITLEPAGEMARKS; pdflatex prints article's
+/// (:153-176) sets no `\thefootnote`, the title page's marks unknown here (row R SIAMPROCTP; pdflatex prints article's
 /// `\arabic`), so no glyph is written, never the other branch's `\@fnsymbol` (MTREDUCEb).
 #[test]
 fn siamproceedings_titlepage_declares_no_marks() {

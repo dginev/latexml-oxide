@@ -1,0 +1,18 @@
+% mechanism: article's `titlepage` option (article.cls:50-51, :170-192) gives it report's title page, which sets no
+%   `\thefootnote`: the title's notes are marked in the arabic in force (`\lx@title@page@marks`), the counter set back
+%   to 0 after, so the body's first note is 1 again
+% witness:  review revMARKBINDb (p/art_tp.tex); row R TITLEPAGEMARKS per-form coverage
+% oracle:   pdflatex (TL 2025, -no-shell-escape) 0 `!`: "Ann Able1 Bob Baker2", "1 Ann note.", "2 Bob note.", then
+%   "Body1" with "1 Body note."
+% engines:  rust MAINDEC06 = 0 errors, 0 Warnings; both thanks unmarked; TITLEPAGEMARKS = 0 errors, 0 Warnings; Ann's
+%   thanks 1, Bob's 2, the body's note 1
+% expect:   0 errors, 0 Warnings; Ann's thanks 1, Bob's 2
+% status:   GREEN (TITLEPAGEMARKS; perfect_kernel_batchfmmarks::notes_are_marked_only_where_the_class_prints_marks)
+% preload:  ar5iv.sty
+\documentclass[titlepage]{article}
+\title{A Title}
+\author{Ann Able\thanks{Ann note.} \and Bob Baker\thanks{Bob note.}}
+\begin{document}
+\maketitle
+Body\footnote{Body note.}.
+\end{document}

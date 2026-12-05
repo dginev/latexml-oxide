@@ -14,8 +14,20 @@ LoadDefinitions!({
   def_macro_noop("\\maketitlehookd")?;
   // titling.sty:60-62: the series of the title's marks, `\@nameuse{#1}{footnote}`, which its `\maketitle` sets as
   // `\thefootnote` (:121, :145): the class's declared title marks (`latex_constructs::TITLE_THEFOOTNOTE`), where it
-  // declares them (`\thanksmarkseries{arabic}`: "Ann Able1", the note "1", not article's "∗").
-  RawTeX!(r"\def\thanksmarkseries#1{\@ifundefined{lx@title@thefootnote}{}{\def\lx@title@thefootnote{\@nameuse{#1}{footnote}}}}");
+  // declares them (`\thanksmarkseries{arabic}`: "Ann Able1", the note "1", not article's "∗"); a title page declares
+  // them as `\maketitle` begins (`\lx@title@page@marks`), so the series is set again after (`\lx@titling@series`).
+  // Both local, as titling's `\def\@bsmarkseries`: a grouped call ends with its group.
+  RawTeX!(r"\let\lx@titling@series\relax
+\def\thanksmarkseries#1{\def\lx@titling@series{\gdef\lx@title@thefootnote{\@nameuse{#1}{footnote}}}%
+\@ifundefined{lx@title@thefootnote}{}{\def\lx@title@thefootnote{\@nameuse{#1}{footnote}}}}");
+  // (its default series on a title page, :98-99; off one, :100-101's `fnsymbol` is the class's own title marks)
+  if if_condition(&T_CS!("\\if@titlepage")).ok().flatten().unwrap_or(false) {
+    RawTeX!(r"\thanksmarkseries{arabic}");
+  }
+  AddToMacro!(
+    "\\lx@maketitle@begin",
+    r"\@ifundefined{lx@title@thefootnote}{}{\lx@titling@series}"
+  );
   // (`\symbolthanksmark`, :62, passes `\fnsymbol`, which `\@nameuse` cannot name: pdflatex errs, the marks unchanged here)
   def_macro_noop("\\symbolthanksmark")?;
   def_macro_noop("\\@bscontmark")?;

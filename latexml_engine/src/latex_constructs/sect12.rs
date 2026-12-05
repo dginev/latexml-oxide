@@ -958,6 +958,7 @@ pub(crate) fn load() -> Result<()> {
       whatsit.set_property("vattach", Stored::from(vattach.to_string()));
       Let!("\\\\", "\\lx@newline");
     },
+    // (run by the salvage too when a Fatal ends its body: the box claims its own caption, as its end would, OD #251)
     after_digest_body => sub[whatsit] {
       end_caption_box(whatsit)?;
       // Perl: afterDigestBody copies vattach from whatsit to body
@@ -970,10 +971,6 @@ pub(crate) fn load() -> Result<()> {
         assign_value(MINIPAGE_NATURAL_WIDTH, false, Some(Scope::Local));
         minipage_takes_natural_width(whatsit)?;
       }
-    },
-    // A Fatal in its body ends the caption box there too: the box claims its own caption, as its end would (OD #251).
-    salvage_close => sub[whatsit] {
-      end_caption_box(whatsit)?;
     }
   );
   // The width it states is a float panel's (the panel grid rule, `declare_panel_width`).

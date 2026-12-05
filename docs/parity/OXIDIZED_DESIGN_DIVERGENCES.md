@@ -603,8 +603,8 @@ trio), its `\@parboxrestore` is `Tokens()`, a `p` cell sets `\hsize` alone (TeX_
   it); a skip of exactly `\labelsep` in the run is the one cancelled, the label's own glue kept as written (`~`,
   `\quad`). `\makelabel` is reset after `\@list<depth>` (:15859, in `\lx@list@params`; identity, as `\@mklab`'s `\hfil`
   would lead the tag), then the list's setup sets its own: an itemize's or enumerate's (:16061, :16072), a
-  description's `\descriptionlabel` (article.cls:362; enumitem.sty:1470, a `\newlist{…}{description}` too, but not
-  one with a `font`/`format`, which enumitem sets inside the label, :1474-1480, and ours around it; 1809.03101). So
+  description's `\descriptionlabel` (article.cls:362; enumitem.sty:1470, a `\newlist{…}{description}` too, a
+  `font`/`format` set inside it, :1474-1480, #1235; 1809.03101). So
   neither a class's `\@list<depth>` label (tlp.cls `\makeRLlabel`, 1210.0368) nor an enclosing description's (a
   paralist `{compactenum}`, 1406.1992; a kernel `\list`) nor a document's global `\makelabel` labels the items; an
   inline list, which opens no `\list`, resets it in `begin_itemize`. Perl's `\list` resets none. A label that is only glue narrower than `\labelsep` (`\item[~]`) prints
@@ -618,7 +618,7 @@ trio), its `\@parboxrestore` is `Tokens()`, a `p` cell sets `\hsize` alone (TeX_
   amsart's label-measured margins, REVTeX's point margins, enumitem's computed `leftmargin=*`, `{thebibliography}`'s
   list, the marginpar's line, the body's 10pt em at 11pt/12pt (`{quotation}`'s indent, `{verse}`'s margin), enumitem's
   `left=`, a bound class's own list registers (mnras's `{quote}`, emulateapj's itemize), a label's glue after a zero-width
-  item (`\strut`, `\label`, a colour, `\mbox`), enumitem's description `font`/`format` outside the label (a bare `\item`'s number printed). Guard
+  item (`\strut`, `\label`, a colour, `\mbox`). Guard
   `perfect_kernel_batchqa14k2::list_registers_set_the_line_width`; census report_QA14.tsv: the 104 LIST/CLASSLIST/ADJW/
   CONSEQ cells of its article contexts exact, none of its 348 exact cells changed.
 
@@ -6274,16 +6274,17 @@ the pipeline Perl-shaped rather than by admitting more post-Fatal messages:
    (`Constructor::digest_to_whatsit`: the note, the list, the formula; an
    environment's body with the `\end{X}` trailer no input brought, run through the
    `after_digest` hooks the binding gave that end (Perl Package.pm:1948 puts them on
-   `\end{X}`; `Constructor::salvage_end`, without the end's mode or group closer,
-   its at-end hooks or `after_digest_body`) in the environment's own frame, the
-   groups the Fatal left open inside it popped first: a float takes its caption's
+   `\end{X}`; `Constructor::salvage_end`, without its at-end hooks; its mode then
+   ends as `end_mode` ends it and its `after_digest_body` runs, #1237) in the
+   environment's own frame, the groups the Fatal left open inside it popped first
+   (each doing its `beforeAfterGroup` work): a float takes its caption's
    number, id and list entry (`after_float`, latex_constructs.pool.ltxml:3391), so a
    `\label` after the caption names it, not the document root, and a sub-float
    closes before its float, each reading its own `\@captype` and `\hsize`; a box
    that opened a caption box (`{minipage}`, `\parbox`: `begin_caption_box`, in
-   its body or its last argument) runs its `Constructor::salvage_close` hooks,
-   `end_caption_box`, where its close runs it (a minipage after its group, a
-   `\parbox` inside it), so it claims its own caption's number and label and its
+   its body or its last argument) runs `end_caption_box` where its close runs it
+   (a minipage's `after_digest_body` after its group, a `\parbox`'s
+   `Constructor::salvage_close` hook inside it), so it claims its own caption's number and label and its
    float gets its own back; an
    `after_digest` the Fatal ended, its whatsit as made so far; not `UNENDED`,
    #542: no input follows a Fatal, so its element closes through its own
@@ -20767,8 +20768,7 @@ latex_constructs.pool.ltxml:503-527); acmart's `\authornote` is a contact, `\aut
   (acmart.cls:1727, :2237, :2245-2247; a `\titlenote` in the `\title` argument is digested at the flush, after: not
   counted, 0 of popSHARED's 30 `\authornotemark` papers), `\authornotemark[n]` a mark-only note of mark n (:1733-1738,
   :2897). A title page's marks
-  (`titlepage`: the `\thefootnote` in force) are none (the observer reads no `TitleMarks::Body` marks; row R
-  TITLEPAGEMARKS); IEEEtran's `\thanks`
+  (`titlepage`) are the `\thefootnote` in force as its `\maketitle` begins (#1060); IEEEtran's `\thanks`
   prints none (IEEEtran.cls:4757-4758).
 - *The mark rule's pass* (`insert::mark_creator_notes`, once every route has placed the notes): a thanks note's leading
   superscript or mark formula (`$^{*}$`, `fm_read_formula`) is its mark where it has none and its name prints it
@@ -21309,6 +21309,14 @@ llncs.cls.ltxml writes a name's `\thanks` as an unmarked contact.
   before the first `\section` counts on (†, ‡), one after it from 1. A `\footnotemark[2]` and the `\footnotetext[2]`
   after `\maketitle` are †; 2509.04573's `\footnotemark[3]` on Cegla is Mortier's ‡ "UKRI Future Leaders Fellow", as
   pdflatex prints.
+- The title page of article, report and book (`titlepage`, report's and book's default; report.cls:176-198,
+  book.cls:182-204, article.cls:170-192) sets neither `\thefootnote` nor `\@makefnmark`: the title hook is the
+  `\thefootnote` in force as its `\maketitle` begins (`latex_constructs::enter_title_page_marks`, `\lx@title@page@marks`
+  in `\lx@maketitle@begin`; pdflatex "A Title1 / Ann Able2 Bob Baker3", a preamble's `\fnsymbol` † ‡), none where the
+  `\@makefnmark` in force, read a few macros deep (scrextend's `\thefootnotemark`), names no `\@thefnmark` (row
+  FNMARKNAME). titling's `\maketitle` sets its series after (titling.sty:121): its binding records `\thanksmarkseries`
+  locally, as its `\def\@bsmarkseries` (:60-61), and sets it again there; its title-page default `arabic` (:98-99) is
+  declared at its load (scrreprt + titling: 1 2, not KOMA's ∗ †). With no `\maketitle` nothing is declared.
 - The two counting facts a title block's class states apart (`declare_title_footnote_counting`): its notes step the
   footnote counter (`lx_title_counts_footnotes`, read by `\lx@title@footnote@step` and the title's rehearsal), and its
   `\maketitle` sets the counter back to 0 (`lx_title_resets_footnotes`, read by the note pairing's `_fncounted`;
@@ -21372,10 +21380,7 @@ LLNCSTWICE, LLNCSINSTTWICE, LLNCSSUBTITLE, AUTHRESET, LLNCSUNSURE, LLNCSFNSYM11,
 `\maketitle` after the first `\section`, whose fallback flush placed the title unmarked and stepped nothing (row R
 MNLATE: mnras "Ann Able2 and Bob Baker3", "Text4"; we write them unmarked and "Text" 2); article with no
 `\maketitle`, whose load-time hook marks a name's `\footnotemark[2]` † where pdflatex's body `\footnotetext[2]` is 2
-(row R NOMTHOOK); the title page of article, report and book (`titlepage`, report's and book's default;
-report.cls:176-198), which sets no `\thefootnote` and prints the one in force — arabic (pdflatex "A Title1 / Ann Able2
-Bob Baker3"; 1501.00599, 1110.6706, 1812.06706, 2009.14742, quant-ph0207054), titling's `\thanksmarkseries` (∗ †,
-i ii), none under an emptied `\@makefnmark` — where we write no mark (the fail-safe; row R TITLEPAGEMARKS); the ACM
+(row R NOMTHOOK); the ACM
 SIG classes' `\titlenote` and jasatex's `\pacs`, raw classes with no binding (row R TITLENOTELAST, JASAPACS).
 **Guards**: `perfect_kernel_batchfmmarks::{notes_are_marked_only_where_the_class_prints_marks,
 revtex_marks_follow_its_numbering}` (rows `fmmarks_mnras_title_marks_are_the_class_symbols`,
@@ -21383,11 +21388,15 @@ revtex_marks_follow_its_numbering}` (rows `fmmarks_mnras_title_marks_are_the_cla
 `fmmarks_revtex41_aip_shared_thanks_letters`, `fmmarks_revtex42_aip_reprint_grid_prints_no_mark`,
 `fmmarks_revtex42_sor_lengthcheck_grid_prints_no_mark`, `fmmarks_revtex42_aps_galley_prints_the_letter`,
 `fmmarks_mnras_no_maketitle_footnotetext`, `fmmarks_report_titlepage_empty_makefnmark`,
+`fmmarks_report_titlepage_marks_in_force`, `fmmarks_report_titling_fnsymbol_titlepage`,
+`fmmarks_report_titlepage_preamble_fnsymbol`, `fmmarks_article_titlepage_option_marks_in_force`,
+`fmmarks_report_titling_default_series_over_preamble`, `fmmarks_scrreprt_titling_title_page_arabic`,
+`fmmarks_article_titling_grouped_series_ends_with_group`, `fmmarks_report_titling_grouped_series_ends_with_group`,
+`fmmarks_report_scrextend_makefnmark_through_a_macro`,
 `fmmarks_llncs_title_marks_are_the_class_symbols`, `fmmarks_llncs_title_note_counts_first`,
 `fmmarks_llncs_preamble_thefootnote_is_not_the_titles`, `fmmarks_llncs_ifdefined_names_keep_marks`,
 `fmmarks_llncs_ifx_names_keep_marks`, `fmmarks_llncs_names_macro_defined_later`; RED
 `fmmarks_mnras_late_maketitle_red`, `fmmarks_article_no_maketitle_footnotetext_red`,
-`fmmarks_report_titlepage_marks_in_force_red`, `fmmarks_report_titling_fnsymbol_titlepage_red`,
 `fmmarks_llncs_counting_pass_steps_twice_red`, `fmmarks_llncs_names_macro_steps_twice_red`,
 `fmmarks_llncs_subtitle_note_counts_first_red`, `fmmarks_llncs_institute_mark_steps_twice_red`,
 `fmmarks_llncs_replaced_author_steps_red`, `fmmarks_llncs_replaced_author_mark_red`,
@@ -24979,6 +24988,17 @@ a_value_after_a_clearing_let_or_a_yield_keeps_its_value, a_group_local_definitio
 a_let_before_the_class_stands, a_document_with_no_class_declaration_keeps_its_definitions}`; repros
 `tools/perfect_kernel/repros/macro-state/preclass_lock_*.tex` (`preclass_lock_setter_called_before_the_class_red.tex`
 and `preclass_lock_setter_internal_after_the_class_red.tex` the two setter residuals).
+
+### 1237. A salvaged environment ends as its `\end` would: hooks, mode end, `after_digest_body` (DIGFATALFLT)
+
+**Rule** (the #251 salvage; Perl has none, a Fatal ends the document): an environment body a digestion Fatal ended
+closes with its end's own code (`constructor.rs` `salvaged_trailer`): the groups the Fatal left open do their
+`beforeAfterGroup` work as they pop, the end's `after_digest` hooks run, then its mode ends as `end_mode` ends it (the
+open paragraph repacked, the group's `\centering`/`\raggedleft`), then the environment's `after_digest_body` (a
+`{sidewaystable}` turned by its measured body, an `{equation}` numbered, a minipage's caption claimed). A caption made
+from its list entry keeps the `\label` `\@caption@postlabel` put first (`\lx@toc@copy@caption`'s mark; made in the
+entry's own frame, `salvage_close`), and subfig's caption, set after its body, waits as `\lx@subfig@pending` for the
+sub-float's end. **Guards** `fatal_salvages_partial_document::a_digestion_fatal_closes_each_unfinished_construct`.
 
 ### 1238. A class's `\parindent` is its size file's or its own; a paragraph box zeroes it; `\vsize` is `\textheight` in the body (QA14K4)
 

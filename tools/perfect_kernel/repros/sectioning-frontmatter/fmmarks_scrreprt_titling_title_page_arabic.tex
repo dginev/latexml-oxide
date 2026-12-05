@@ -1,0 +1,19 @@
+% mechanism: titling replaces the class's `\maketitle` (titling.sty:115-140); on scrreprt's title page (its default,
+%   scrreprt.cls:949) its series defaults to `arabic` (:98-99), so the title's notes print 1 2, not KOMA's own ∗ †
+%   (scrreprt.cls:3082): the series titling sets at its load replaces the title hook scrreprt_cls.rs declares
+% witness:  synthetic (row R TITLEPAGEMARKS per-form coverage; the sibling of koma_titlepage_marks_in_fnsymbol)
+% oracle:   pdflatex (TL 2025, -no-shell-escape) 0 `!`: "Ann Able1 Bob Baker2", "1 Ann note.", "2 Bob note.", then
+%   "Text1" with "1 Body."
+% engines:  rust MAINDEC06 = 0 errors, 0 Warnings; Ann's thanks ∗, Bob's † (KOMA's, wrong glyph); TITLEPAGEMARKS = 0
+%   errors, 0 Warnings; Ann's thanks 1, Bob's 2
+% expect:   0 errors, 0 Warnings; Ann's thanks 1, Bob's 2
+% status:   GREEN (TITLEPAGEMARKS; perfect_kernel_batchfmmarks::notes_are_marked_only_where_the_class_prints_marks)
+% preload:  ar5iv.sty
+\documentclass{scrreprt}
+\usepackage{titling}
+\title{A Title}
+\author{Ann Able\thanks{Ann note.} \and Bob Baker\thanks{Bob note.}}
+\begin{document}
+\maketitle
+Text\footnote{Body.}.
+\end{document}

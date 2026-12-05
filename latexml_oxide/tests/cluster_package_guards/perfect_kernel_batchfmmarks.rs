@@ -4410,32 +4410,36 @@ const CLASS: &[Row] = &[
     page_moves: r#"row R NOMTHOOK (written †)"#,
   },
   Row {
-    repro:      "fmmarks_report_titlepage_marks_in_force_red",
-    tex:        repro!("fmmarks_report_titlepage_marks_in_force_red"),
+    repro:      "fmmarks_report_titlepage_marks_in_force",
+    tex:        repro!("fmmarks_report_titlepage_marks_in_force"),
     warnings:   0,
     creators:   &[
       r#"Ann Able ; thanks[2]=Ann note."#,
       r#"Bob Baker ; thanks[3]=Bob note."#,
     ],
-    moves:      r#"row R TITLEPAGEMARKS (a title page declares no hook: written unmarked, the fail-safe)"#,
+    moves:      r#""#,
+    // (a one-line block: the marks show and the notes are pop-ups, revMARKSAFEc S3)
     page:       &[
-      r#"Ann Able | under: Ann note."#,
-      r#"Bob Baker | under: Bob note."#,
+      r#"Ann Able ; 2 plain"#,
+      r#"Bob Baker ; 3 plain"#,
+      r#"margin: Ann note. ; Bob note."#,
     ],
     page_moves: r#""#,
   },
   Row {
-    repro:      "fmmarks_report_titling_fnsymbol_titlepage_red",
-    tex:        repro!("fmmarks_report_titling_fnsymbol_titlepage_red"),
+    repro:      "fmmarks_report_titling_fnsymbol_titlepage",
+    tex:        repro!("fmmarks_report_titling_fnsymbol_titlepage"),
     warnings:   0,
     creators:   &[
       r#"Ann Able ; thanks[*]=Ann note."#,
       r#"Bob Baker ; thanks[†]=Bob note."#,
     ],
-    moves:      r#"row R TITLEPAGEMARKS (titling's series, set as its `\maketitle` begins: written unmarked, the fail-safe)"#,
+    moves:      r#""#,
+    // (a one-line block: the marks show and the notes are pop-ups, revMARKSAFEc S3)
     page:       &[
-      r#"Ann Able | under: Ann note."#,
-      r#"Bob Baker | under: Bob note."#,
+      r#"Ann Able ; * plain"#,
+      r#"Bob Baker ; † plain"#,
+      r#"margin: Ann note. ; Bob note."#,
     ],
     page_moves: r#""#,
   },
@@ -4451,6 +4455,130 @@ const CLASS: &[Row] = &[
     page:       &[
       r#"Ann Able | under: Ann note."#,
       r#"Bob Baker | under: Bob note."#,
+    ],
+    page_moves: r#""#,
+  },
+  // (a title page's marks are the `\thefootnote` in force as its `\maketitle` begins — a preamble's, article's
+  // `titlepage` option's arabic — or titling's series set after it, its title-page default `arabic` too;
+  // TITLEPAGEMARKS)
+  Row {
+    repro:      "fmmarks_report_titlepage_preamble_fnsymbol",
+    tex:        repro!("fmmarks_report_titlepage_preamble_fnsymbol"),
+    warnings:   0,
+    creators:   &[
+      r#"Ann Able ; thanks[†]=Ann note."#,
+      r#"Bob Baker ; thanks[‡]=Bob note."#,
+    ],
+    moves:      r#""#,
+    // (a one-line block: the marks show and the notes are pop-ups, revMARKSAFEc S3)
+    page:       &[
+      r#"Ann Able ; † plain"#,
+      r#"Bob Baker ; ‡ plain"#,
+      r#"margin: Ann note. ; Bob note."#,
+    ],
+    page_moves: r#""#,
+  },
+  Row {
+    repro:      "fmmarks_article_titlepage_option_marks_in_force",
+    tex:        repro!("fmmarks_article_titlepage_option_marks_in_force"),
+    warnings:   0,
+    creators:   &[
+      r#"Ann Able ; thanks[1]=Ann note."#,
+      r#"Bob Baker ; thanks[2]=Bob note."#,
+    ],
+    moves:      r#""#,
+    // (a one-line block: the marks show and the notes are pop-ups, revMARKSAFEc S3)
+    page:       &[
+      r#"Ann Able ; 1 plain"#,
+      r#"Bob Baker ; 2 plain"#,
+      r#"margin: Ann note. ; Bob note."#,
+    ],
+    page_moves: r#""#,
+  },
+  Row {
+    repro:      "fmmarks_report_titling_default_series_over_preamble",
+    tex:        repro!("fmmarks_report_titling_default_series_over_preamble"),
+    warnings:   0,
+    creators:   &[
+      r#"Ann Able ; thanks[1]=Ann note."#,
+      r#"Bob Baker ; thanks[2]=Bob note."#,
+    ],
+    moves:      r#""#,
+    // (a one-line block: the marks show and the notes are pop-ups, revMARKSAFEc S3)
+    page:       &[
+      r#"Ann Able ; 1 plain"#,
+      r#"Bob Baker ; 2 plain"#,
+      r#"margin: Ann note. ; Bob note."#,
+    ],
+    page_moves: r#""#,
+  },
+  Row {
+    repro:      "fmmarks_scrreprt_titling_title_page_arabic",
+    tex:        repro!("fmmarks_scrreprt_titling_title_page_arabic"),
+    warnings:   0,
+    creators:   &[
+      r#"Ann Able ; thanks[1]=Ann note."#,
+      r#"Bob Baker ; thanks[2]=Bob note."#,
+    ],
+    moves:      r#""#,
+    // (a one-line block: the marks show and the notes are pop-ups, revMARKSAFEc S3)
+    page:       &[
+      r#"Ann Able ; 1 plain"#,
+      r#"Bob Baker ; 2 plain"#,
+      r#"margin: Ann note. ; Bob note."#,
+    ],
+    page_moves: r#""#,
+  },
+  // (titling's series is local, titling.sty:60-61: a grouped call ends with its group — the immediate set of the
+  // title hook off a title page, the record set again as a title page's `\maketitle` begins)
+  Row {
+    repro:      "fmmarks_article_titling_grouped_series_ends_with_group",
+    tex:        repro!("fmmarks_article_titling_grouped_series_ends_with_group"),
+    warnings:   0,
+    creators:   &[
+      r#"Ann Able ; thanks[*]=Ann note."#,
+      r#"Bob Baker ; thanks[†]=Bob note."#,
+    ],
+    moves:      r#""#,
+    page:       &[
+      "Ann Able ; * plain",
+      "Bob Baker ; † plain",
+      "margin: Ann note. ; Bob note.",
+    ],
+    page_moves: r#""#,
+  },
+  Row {
+    repro:      "fmmarks_report_titling_grouped_series_ends_with_group",
+    tex:        repro!("fmmarks_report_titling_grouped_series_ends_with_group"),
+    warnings:   0,
+    creators:   &[
+      r#"Ann Able ; thanks[1]=Ann note."#,
+      r#"Bob Baker ; thanks[2]=Bob note."#,
+    ],
+    moves:      r#""#,
+    // (a one-line block: the marks show and the notes are pop-ups, revMARKSAFEc S3)
+    page:       &[
+      r#"Ann Able ; 1 plain"#,
+      r#"Bob Baker ; 2 plain"#,
+      r#"margin: Ann note. ; Bob note."#,
+    ],
+    page_moves: r#""#,
+  },
+  // (an `\@makefnmark` printing `\@thefnmark` through the macros it calls: scrextend's `\thefootnotemark`)
+  Row {
+    repro:      "fmmarks_report_scrextend_makefnmark_through_a_macro",
+    tex:        repro!("fmmarks_report_scrextend_makefnmark_through_a_macro"),
+    warnings:   0,
+    creators:   &[
+      r#"Ann Able ; thanks[2]=Ann note."#,
+      r#"Bob Baker ; thanks[3]=Bob note."#,
+    ],
+    moves:      r#""#,
+    // (a one-line block: the marks show and the notes are pop-ups, revMARKSAFEc S3)
+    page:       &[
+      r#"Ann Able ; 2 plain"#,
+      r#"Bob Baker ; 3 plain"#,
+      r#"margin: Ann note. ; Bob note."#,
     ],
     page_moves: r#""#,
   },
