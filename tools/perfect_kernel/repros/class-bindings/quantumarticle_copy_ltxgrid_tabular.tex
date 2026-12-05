@@ -1,0 +1,27 @@
+% witness: 2502.03242 (ships quantumarticle2.cls, a quantumarticle copy whose twocolumn branch loads ltxgrid);
+%          2603.11285 (a quantumoriginal.cls copy, makecell after it); 2510.09575 (`\usepackage{ltxgrid}` before array)
+% oracle:  pdflatex (TL 2025, -no-shell-escape) 0 errors: quantumarticle.cls:337 loads xcolor without [table], so array
+%          stays unloaded and ltxutil.sty:910 takes \switch@tabular ("Unrecognized LaTeX tabular"); one 2x2 tabular
+% engines: rust MAINDEC06 = 14 errors (the binding's `[dvipsnames, table]` preloaded colortbl and array, ltxutil.sty:1499
+%          then left \@addtopreamble non-expanding: undefined \the@toks, \@sharp, \halign, \vcenter); Perl 0
+% expect:  0 errors; 3 warnings: pdflatex's two (provides, ltxutil class name) and ltxgrid.sty:2579's, which pdflatex
+%          does not print (note LTXGRIDVSPACE); one tabular, 2 rows x 2 cells, "Code" and "0x9AF", no ERROR
+% status:  RED (MAINDEC06) -> GREEN (QAPRELOAD); guard
+%   perfect_kernel_batchqapreload::a_quantumarticle_copy_with_ltxgrid_sets_its_tabular
+% preload: ar5iv.sty
+\begin{filecontents*}[overwrite]{quantumarticle2.cls}
+\ProvidesClass{quantumarticle}[2024/01/01 copy]
+\LoadClass{article}
+\RequirePackage{xcolor}
+\RequirePackage{ltxgrid}
+\end{filecontents*}
+\documentclass{quantumarticle2}
+\begin{document}
+\begin{tabular}{|c|c|}
+\hline
+Code & Generator\\
+\hline
+$[[15,7,3]]$ & $\mathrm{0x9AF}$\\
+\hline
+\end{tabular}
+\end{document}

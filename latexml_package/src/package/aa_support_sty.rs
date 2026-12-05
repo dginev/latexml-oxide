@@ -51,10 +51,9 @@ LoadDefinitions!({
   RequirePackage!("fancyhdr");
   RequirePackage!("amsmath");
   RequirePackage!("amssymb");
-  // Pre-load xcolor with [dvipsnames, table] so user xcolor calls
-  // don't silently option-clash and miss the colortbl / dvipsnam.def
-  // loads.
-  RequirePackage!("xcolor", options => vec!["dvipsnames".to_string(), "table".to_string()]);
+  // Perl :57 loads xcolor without `table` (colortbl, and array with it, would precede the paper's packages); a later
+  // `[table]` still loads colortbl (`\lx@repeat@xcolor@table`).
+  RequirePackage!("xcolor", options => vec!["dvipsnames".to_string()]);
   RequirePackage!("url");
   RequirePackage!("enumerate");
   RequirePackage!("longtable");

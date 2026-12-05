@@ -16,8 +16,7 @@ LoadDefinitions!({
   RequirePackage!("calc");
   RequirePackage!("ifthen");
   RequirePackage!("url");
-  // Pre-load xcolor with [dvipsnames, table] options so user xcolor
-  // calls don't silently option-clash and miss dvipsnam.def/colortbl.
+  // moderncv.cls:84 `\RequirePackage[table]{xcolor}` (Perl :21 drops `table`): the class's colortbl is the paper's.
   RequirePackage!("xcolor", options => vec!["dvipsnames".to_string(), "table".to_string()]);
   RequirePackage!("fancyhdr");
   RequirePackage!("hyperref");
