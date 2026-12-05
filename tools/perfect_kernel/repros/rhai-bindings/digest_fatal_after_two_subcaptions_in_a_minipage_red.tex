@@ -1,0 +1,21 @@
+% mechanism: two `\subcaption`s in one minipage are no sub-floats of their own: each `\label` names the float, whose
+%   caption comes after the minipage; a Fatal before that caption leaves the float unnumbered, without an id a label
+%   could take, and the salvage puts both labels on the document root (OD #251, #1237)
+% witness: synthetic; row DIGFATAL-CLOSE names 2512.23008 and 2604.25339 for this shape and a `\label` in an
+%   unfinished non-float environment (neither converted here; the binding lxmbf.sty.rhai, lxmbf.sty for pdflatex)
+% oracle:  pdflatex (TL 2025, -no-shell-escape) 0 errors: "First paragraph, see 1a, 1b." "A (a) SA B (b) SB C"
+%   "Figure 1: Main" "Second paragraph."
+% engines: Perl (not run): no salvage, a Fatal ends the document; DIGFATALFLT base and head: 1 fatal error, E=0 W=0,
+%   `<document … labels="LABEL:f:a LABEL:f:b" xml:id="id1">`; without the Fatal the float takes both labels
+% expect:  1 fatal error, E=0 W=0; each label on an element of the float (its panel or the float), none on <document>
+% status:  RED (DIGFATALFLT)
+\documentclass{article}
+\usepackage{subcaption}
+\usepackage{lxmbf}
+\begin{document}
+First paragraph, see \ref{f:a}, \ref{f:b}.
+
+\begin{figure}[h] \begin{minipage}{0.4\textwidth} A \subcaption{SA}\label{f:a} B \subcaption{SB}\label{f:b}
+\lxmbf\ C \end{minipage} \caption{Main} \end{figure}
+Second paragraph.
+\end{document}

@@ -9,9 +9,13 @@
 %   DIGFATALCLOSE: 1 fatal error, E=0, <figure><p>X</p><toccaption>1 Cap </toccaption></figure>;
 %   DIGFATALCLOSE fix 1: the same, and W=1 counting the hidden words ("A Fatal ended a caption in its list entry, which
 %   the HTML does not show: 1 word(s): 1Cap"); DIGCAP: 1 fatal error, E=0 W=0, the caption "Figure 1: Cap" after the entry;
-%   DIGCAP r1: with the `\label` after it, W=1 and no caption (`\@caption@postlabel` put the label before the text only)
-% expect:  1 fatal error, E=0 W=0; <figure>…<caption><tag close=": ">Figure 1</tag>Cap </caption></figure>
-% status:  RED (DIGFATALCLOSE) -> GREEN (DIGCAP; guard fatal_salvages_partial_document::a_digestion_fatal_closes_each_unfinished_construct)
+%   DIGCAP r1: with the `\label` after it, W=1 and no caption (`\@caption@postlabel` put the label before the text only);
+%   DIGCAP r2 (= DIGFATALFLT base): the caption made, the `\label` lost (the list entry's copy drops it), nothing centred
+% expect:  1 fatal error, E=0 W=0; <figure … labels="LABEL:f:x" …>…<p align="center">X</p>…<caption
+%   class="ltx_centering"><tag close=": ">Figure 1</tag>Cap </caption></figure>: the made caption begins with the
+%   `\label` the entry's mark kept (`\lx@toc@copy@caption`), digested in the entry's own frame (its `salvage_close`)
+% status:  RED (DIGFATALCLOSE) -> GREEN (DIGCAP); the label and centring RED (DIGFATALFLT base) -> GREEN (DIGFATALFLT;
+%   guard fatal_salvages_partial_document::a_digestion_fatal_closes_each_unfinished_construct)
 \documentclass{article}
 \usepackage{lxmbf}
 \begin{document}

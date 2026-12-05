@@ -1,0 +1,30 @@
+% witness: review revQA14A row L (a sidewaysfigure's `\linewidth`)
+% oracle:  pdflatex 0 errors. rotating.sty:114-118 `\@xrotfloat` sets the body in `\begin{minipage}\textheight`
+%          (latex.ltx:16312-16313: all four registers). Prints \textwidth \columnwidth \linewidth \hsize:
+%          L 550.0pt x4   LT 550.0pt x4   LS 550.0pt x4 (`sidewaysfigure*`)   LST 550.0pt x4 (`sidewaystable*`);
+%          a `width=0.45\textwidth` graphic in a sidewaysfigure 247.49832pt
+% engines: rust MAINDEC07 and Perl 0.8.8 (`rotatedPage`, rotating.sty.ltxml:91-92) set `\hsize` alone:
+%          "345.0pt 345.0pt 345.0pt 550.0pt" (KNOWN_PERL_ERRORS #1399), the graphic 155.24895pt
+% expect:  0 errors, 0 warnings; the widths pdflatex prints
+% status:  RED (MAINDEC07) -> GREEN (FLTW: rotating's float is `set_minipage_width` of `\textheight`)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{graphicx,rotating}
+\newcommand\W{\the\textwidth\ \the\columnwidth\ \the\linewidth\ \the\hsize}
+\begin{document}
+\begin{sidewaysfigure}
+L \W
+\end{sidewaysfigure}
+\begin{sidewaystable}
+LT \W
+\end{sidewaystable}
+\begin{sidewaysfigure*}
+LS \W
+\end{sidewaysfigure*}
+\begin{sidewaystable*}
+LST \W
+\end{sidewaystable*}
+\begin{sidewaysfigure}
+\includegraphics[width=0.45\textwidth]{a.png}
+\end{sidewaysfigure}
+\end{document}

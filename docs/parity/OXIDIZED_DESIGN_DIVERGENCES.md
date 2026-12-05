@@ -580,8 +580,8 @@ trio), its `\@parboxrestore` is `Tokens()`, a `p` cell sets `\hsize` alone (TeX_
   `base-styling`, as `{minipage}`), capping image and caption (ar5iv.css's `.ltx_align_floatright` has no width cap, so a
   one-line caption ballooned the float; `width="138.0pt"` for `0.35\textwidth`). Witness 2012.00499 Figure 3
   (`\begin{wrapfigure}{r}{0.4\textwidth}` around a `width=0.4\textwidth` histogram). Inside, `set_wrap_width` reduces
-  `\hsize`/`\columnwidth`/`\linewidth` in `after_digest_begin` (wrapfig's `\hsize<width>` + `\@parboxrestore`), leaving
-  `\textwidth` (the `@width` percentage is of the outer one): 2603.23669 Figure 3 (`0.296\textwidth` around a 512px tikz
+  `\hsize`/`\linewidth` in `after_digest_begin` (wrapfig's `\hsize<width>` + `\@parboxrestore`, `set_float_line`; #1236), leaving
+  `\textwidth` and `\columnwidth` (the `@width` percentage is of the outer one): 2603.23669 Figure 3 (`0.296\textwidth` around a 512px tikz
   image, 479px → 141px; Perl full width too, SHARED-FAILURE). Guard `cluster_sizing::wrapfig_inner_linewidth`.
 - **Lists** (QA14 K2): a list sets latex.ltx:15848-15869 `\list`'s registers — `\rightmargin`, `\listparindent`,
   `\itemindent` cleared, `\@list<depth>` (size10.clo:216-249) and the setup body run (`\lx@list@params`), then
@@ -6274,16 +6274,17 @@ the pipeline Perl-shaped rather than by admitting more post-Fatal messages:
    (`Constructor::digest_to_whatsit`: the note, the list, the formula; an
    environment's body with the `\end{X}` trailer no input brought, run through the
    `after_digest` hooks the binding gave that end (Perl Package.pm:1948 puts them on
-   `\end{X}`; `Constructor::salvage_end`, without the end's mode or group closer,
-   its at-end hooks or `after_digest_body`) in the environment's own frame, the
-   groups the Fatal left open inside it popped first: a float takes its caption's
+   `\end{X}`; `Constructor::salvage_end`, without its at-end hooks; its mode then
+   ends as `end_mode` ends it and its `after_digest_body` runs, #1237) in the
+   environment's own frame, the groups the Fatal left open inside it popped first
+   (each doing its `beforeAfterGroup` work): a float takes its caption's
    number, id and list entry (`after_float`, latex_constructs.pool.ltxml:3391), so a
    `\label` after the caption names it, not the document root, and a sub-float
    closes before its float, each reading its own `\@captype` and `\hsize`; a box
    that opened a caption box (`{minipage}`, `\parbox`: `begin_caption_box`, in
-   its body or its last argument) runs its `Constructor::salvage_close` hooks,
-   `end_caption_box`, where its close runs it (a minipage after its group, a
-   `\parbox` inside it), so it claims its own caption's number and label and its
+   its body or its last argument) runs `end_caption_box` where its close runs it
+   (a minipage's `after_digest_body` after its group, a `\parbox`'s
+   `Constructor::salvage_close` hook inside it), so it claims its own caption's number and label and its
    float gets its own back; an
    `after_digest` the Fatal ended, its whatsit as made so far; not `UNENDED`,
    #542: no input follows a Fatal, so its element closes through its own
@@ -24987,6 +24988,17 @@ a_value_after_a_clearing_let_or_a_yield_keeps_its_value, a_group_local_definitio
 a_let_before_the_class_stands, a_document_with_no_class_declaration_keeps_its_definitions}`; repros
 `tools/perfect_kernel/repros/macro-state/preclass_lock_*.tex` (`preclass_lock_setter_called_before_the_class_red.tex`
 and `preclass_lock_setter_internal_after_the_class_red.tex` the two setter residuals).
+
+### 1237. A salvaged environment ends as its `\end` would: hooks, mode end, `after_digest_body` (DIGFATALFLT)
+
+**Rule** (the #251 salvage; Perl has none, a Fatal ends the document): an environment body a digestion Fatal ended
+closes with its end's own code (`constructor.rs` `salvaged_trailer`): the groups the Fatal left open do their
+`beforeAfterGroup` work as they pop, the end's `after_digest` hooks run, then its mode ends as `end_mode` ends it (the
+open paragraph repacked, the group's `\centering`/`\raggedleft`), then the environment's `after_digest_body` (a
+`{sidewaystable}` turned by its measured body, an `{equation}` numbered, a minipage's caption claimed). A caption made
+from its list entry keeps the `\label` `\@caption@postlabel` put first (`\lx@toc@copy@caption`'s mark; made in the
+entry's own frame, `salvage_close`), and subfig's caption, set after its body, waits as `\lx@subfig@pending` for the
+sub-float's end. **Guards** `fatal_salvages_partial_document::a_digestion_fatal_closes_each_unfinished_construct`.
 
 ### 1239. XML input's DTD entities are expanded at parse (DG 2026-11-15, row DTDENT)
 
