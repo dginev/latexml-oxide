@@ -93,6 +93,180 @@ fn huge_parse_options() -> libxml::parser::ParserOptions<'static> {
   }
 }
 
+/// Replace every entity reference in a document carrying a DTD by the entity's content, as libxml2's
+/// `XML_PARSE_NOENT` (XML::LibXML's `expand_entities`, Perl's default before XML::LibXML 2.0206) does at parse; the
+/// libxml crate offers no such flag, so the parsed references are expanded here (DG 2026-11-15, row DTDENT). A
+/// reference with no parsed content, to an external entity (never read) or an undeclared one (the external DTD is not
+/// read), is removed with its text lost: one Warning per entity name, and a page spilled and read again has none left.
+///
+/// The walk reads through `RoNode`, which does not fill the document's node cache; only a reference it expands is
+/// wrapped as a `Node`.
+fn expand_entity_references(doc: &Document) {
+  let Some(root) = doc.get_root_readonly() else {
+    return;
+  };
+  let mut top = root.get_parent().and_then(|d| d.get_first_child());
+  let (mut has_dtd, mut declares_entities) = (false, false);
+  while let Some(node) = top {
+    if node.get_type() == Some(NodeType::DTDNode) {
+      has_dtd = true;
+      let mut decl = node.get_first_child();
+      while let Some(d) = decl {
+        declares_entities |= d.get_type() == Some(NodeType::EntityDecl);
+        decl = d.get_next_sibling();
+      }
+    }
+    top = node.get_next_sibling();
+  }
+  if !has_dtd {
+    return;
+  }
+  let mut lost = LostEntities::default();
+  let mut stack = vec![root];
+  while let Some(node) = stack.pop() {
+    // (libxml2 drops an undeclared reference in an attribute value at parse: only a declared one is left there)
+    if declares_entities {
+      expand_attribute_entities(doc, node, &mut lost);
+    }
+    let mut cursor = node.get_first_child();
+    while let Some(child) = cursor {
+      let next = child.get_next_sibling();
+      match child.get_type() {
+        Some(NodeType::EntityRefNode) => {},
+        Some(NodeType::ElementNode) => {
+          stack.push(child);
+          cursor = next;
+          continue;
+        },
+        _ => {
+          cursor = next;
+          continue;
+        },
+      }
+      // An entity reference's child is its declaration, whose children are the parsed content.
+      let content = child
+        .get_first_child()
+        .map(RoNode::get_child_nodes)
+        .unwrap_or_default();
+      if content.is_empty() {
+        lost.note(doc, child);
+      }
+      // The copies are walked next, so a reference in the content is expanded in turn (libxml2 refuses a
+      // self-referring entity at parse: it has no content).
+      let mut reference = doc.node_from_readonly(child);
+      let mut first = None;
+      for part in content {
+        if let Ok(mut copy) = doc.copy_node(&doc.node_from_readonly(part))
+          && reference.add_prev_sibling(&mut copy).is_ok()
+        {
+          first.get_or_insert(copy.as_readonly());
+        }
+      }
+      reference.unlink_node();
+      cursor = first.or(next);
+    }
+  }
+  lost.warn();
+}
+
+/// An attribute value holding entity references is read expanded (`xmlNodeListGetString`) but would be written back
+/// with them: set it to its expanded text.
+fn expand_attribute_entities(doc: &Document, element: RoNode, lost: &mut LostEntities) {
+  let mut expanded: Vec<(String, Option<String>, String)> = Vec::new();
+  element.for_each_property_ns(|name, href, value| {
+    let attr = match href {
+      Some(href) => element.get_property_node_ns(name, href),
+      None => element.get_property_node_no_ns(name),
+    };
+    let mut part = attr.and_then(RoNode::get_first_child);
+    let mut has_ref = false;
+    while let Some(node) = part {
+      if node.get_type() == Some(NodeType::EntityRefNode) {
+        has_ref = true;
+        if node
+          .get_first_child()
+          .is_none_or(|decl| decl.get_first_child().is_none())
+        {
+          lost.note(doc, node);
+        }
+      }
+      part = node.get_next_sibling();
+    }
+    if has_ref {
+      expanded.push((name.to_owned(), href.map(str::to_owned), value.to_owned()));
+    }
+  });
+  if expanded.is_empty() {
+    return;
+  }
+  let mut element = doc.node_from_readonly(element);
+  for (name, href, value) in expanded {
+    let _ = match href.and_then(|href| element.get_property_node_ns(&name, &href)) {
+      Some(attr) => match attr.get_namespace() {
+        Some(ns) => element.set_property_ns(&name, &value, &ns),
+        None => element.set_property(&name, &value),
+      },
+      None => element.set_property(&name, &value),
+    };
+  }
+}
+
+/// The references whose text is lost, counted per entity name, so a repeated one costs one Warning.
+#[derive(Default)]
+struct LostEntities {
+  /// name -> (references, declared): a declared one is external; an undeclared one is declared nowhere we read.
+  names: std::collections::BTreeMap<String, (usize, bool)>,
+}
+
+impl LostEntities {
+  /// Count `reference`, which has no parsed content, unless it names a declared internal entity (a quoted value):
+  /// empty, or content libxml2 refused in part, which is left to its recover mode (row XMLRECOVERSILENT).
+  fn note(&mut self, doc: &Document, reference: RoNode) {
+    let declared = match reference.get_first_child() {
+      None => false,
+      Some(decl) => {
+        // `<!ENTITY name "">` holds nothing to lose; an ExternalID (`SYSTEM`/`PUBLIC`) is never read.
+        let text = doc.ronode_to_string(&decl);
+        let value = text.trim_start_matches("<!ENTITY").trim_start();
+        let value = value
+          .trim_start_matches(|c: char| !c.is_whitespace())
+          .trim_start();
+        if value.starts_with(['"', '\'']) {
+          return;
+        }
+        true
+      },
+    };
+    self
+      .names
+      .entry(reference.get_name())
+      .or_insert((0, declared))
+      .0 += 1;
+  }
+
+  fn warn(self) {
+    for (name, (count, declared)) in self.names {
+      if declared {
+        Warn!(
+          "unexpected",
+          format!("&{name};"),
+          format!(
+            "{count} reference(s) to an external entity: it is not read, so its text is lost"
+          )
+        );
+      } else {
+        Warn!(
+          "unexpected",
+          format!("&{name};"),
+          format!(
+            "{count} reference(s) to an entity the document does not declare: its text is lost"
+          )
+        );
+      }
+    }
+  }
+}
+
 /// True when `node` is an element in the LaTeXML (`ltx:`) namespace.
 ///
 /// The namespace lookup wraps a `Namespace`, so callers should gate it behind a
@@ -549,6 +723,7 @@ impl PostDocument {
     let doc = parser
       .parse_file_with_options(path, huge_parse_options())
       .map_err(|e| format!("Failed to parse '{}': {}", path, e))?;
+    expand_entity_references(&doc);
     Ok(Self::new(doc, Self::file_options(path, options)))
   }
 
@@ -584,6 +759,7 @@ impl PostDocument {
     let doc = parser
       .parse_string_with_options(xml, huge_parse_options())
       .map_err(|e| format!("Failed to parse XML string: {}", e))?;
+    expand_entity_references(&doc);
     let mut opts = options;
     if opts.source_directory.is_none() {
       opts.source_directory = Some(".".to_string());
