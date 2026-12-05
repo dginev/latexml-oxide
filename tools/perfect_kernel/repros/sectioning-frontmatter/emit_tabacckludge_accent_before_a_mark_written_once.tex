@@ -1,0 +1,30 @@
+% mechanism: the emitter's `block_names` writes a mark after a name apart from its own first token (`own_span`), cut at
+%   `done`, where the piece written before it ends. A name ending in `\a<s><operand>` (`\let\a=\@tabacckludge`,
+%   latex.ltx:10005-10007) has its run read on over the accent's operand (`past_what_it_set`), but the mark's span starts
+%   where the box before it began, at `\a`: the mark wrote `\a<s><operand>` again. `done` now starts where the name's
+%   run reads on to (`event_run_at`'s fourth value)
+% witness: synthetic (review revAUTHTABACC B1); the name shape of 2008.10659, 2008.12721 with a `\footnotemark`
+% oracle:  pdflatex (TL 2025) 0 errors: "Ann Baù∗, Bob Bergé† Cy Gaù† Di Muü‡ Ed Baù§ Flo Peñ¶"
+% engines: rust AUTHTABACC r0 = 0 errors, 2 warnings, "Baùù", "Bergéé", "Gaùù", "Muüü", "Peññ" (each letter written
+%   twice); rust MAINDEC06 = 4 errors, 8 warnings ("Ba`‘u", "Berg´’e"); Ed's ``\`{u}`` (the control) whole on all
+% expect:  0 errors, 0 warnings; six creators, each name whole with its accent once and its mark: before `,` (Ann),
+%   `[2]` past a comma (Bob), a braced selector (Cy), in a wrapper (Di), the control (Ed), last (Flo)
+% status:  RED -> GREEN (AUTHTABACC r1)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 6 `<creator `
+% row:     has `<creator role="author"> <personname>Ann Baù</personname> <note mark="*" role="footnotemark" xml:id="footnote1"><tags> <tag>*</tag> <tag role="refnum">*</tag> <tag role="typerefnum">footnote *</tag> </tags></note> </creator>`
+% row:     has `<creator before=" " role="author"> <personname>Bob Bergé</personname> <note mark="†" role="footnotemark" xml:id="footnotex1"><tags> <tag>†</tag> <tag role="refnum">†</tag> <tag role="typerefnum">footnote †</tag> </tags></note> </creator>`
+% row:     has `<creator before=" " role="author"> <personname>Cy Gaù</personname> <note mark="†" role="footnotemark" xml:id="footnote2"><tags> <tag>†</tag> <tag role="refnum">†</tag> <tag role="typerefnum">footnote †</tag> </tags></note> </creator>`
+% row:     has `<creator before=" " role="author"> <personname>Di Muü</personname> <note mark="‡" role="footnotemark" xml:id="footnote3"><tags> <tag>‡</tag> <tag role="refnum">‡</tag> <tag role="typerefnum">footnote ‡</tag> </tags></note> </creator>`
+% row:     has `<creator before=" " role="author"> <personname>Ed Baù</personname> <note mark="§" role="footnotemark" xml:id="footnote4"><tags> <tag>§</tag> <tag role="refnum">§</tag> <tag role="typerefnum">footnote §</tag> </tags></note> </creator>`
+% row:     has `<creator before=" " role="author"> <personname>Flo Peñ</personname> <note mark="¶" role="footnotemark" xml:id="footnote5"><tags> <tag>¶</tag> <tag role="refnum">¶</tag> <tag role="typerefnum">footnote ¶</tag> </tags></note> </creator>`
+\documentclass{article}
+\begin{document}
+\title{T}
+\author{Ann Ba\a`u\footnotemark, Bob Berg\a'e\footnotemark[2] \and Cy Ga\a{`}{u}\footnotemark
+  \and \textbf{Di Mu\a"u\footnotemark} \and Ed Ba\`{u}\footnotemark \and Flo Pe\a~n\footnotemark}
+\maketitle
+x
+\end{document}
