@@ -1,0 +1,40 @@
+% mechanism: enumitem.sty:1394, :1433 `\def\makelabel##1{\enit@align{\enit@format{##1}}}`: an enumerate's and an
+%   itemize's `font`/`format` is applied to the label text inside `\makelabel`, an `\item[…]`'s too; a nested list
+%   resets it (:969 `\let\enit@format\@firstofone`); a description's key comes after `\descriptionlabel`'s
+%   `\normalfont\bfseries` (:1474-1480), in its inline form too, and not in a plain description inside it.
+% witness: synthetic (QA14K2FMT's per-form table); 1810.05092 (`font=\stepcounter…`, once per label)
+% oracle:  pdflatex (TL 2025) 0 errors; "1." italic, "(a)" and "Z" bold (CMBX10), a red bullet, the inner "(a)"
+%   upright, "Count 2.", "Out" and "In" bold italic (CMBXTI10), "Plain" bold (CMBX10).
+% engines: rust MAINDEC07 the same except "Out" and "In" bold only, after an empty `<text/>`; QA14K2FMT as expected.
+%   The enumerate/itemize/count rows pass on MAINDEC07 too (no-regression rows for the moved key, which the brief asks).
+% expect:  0 errors, 0 warnings; the tags as the oracle.
+% status:  GREEN (QA14K2FMT)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<tags> <tag><text font="italic" xml:id="S0.I1.i1.1">1.</text></tag> <tag role="refnum">1.</tag> </tags>`
+% row:     has `<tag><text font="bold" xml:id="S0.I2.i1.1">(a)</text></tag>`
+% row:     has `<tag><text font="bold" xml:id="S0.I2.ix1.1">Z</text></tag>`
+% row:     has `<tag><text color="#FF0000" xml:id="S0.I3.i1.1">•</text></tag>`
+% row:     has `<tags> <tag>(a)</tag> <tag role="refnum">1a</tag> <tag role="typerefnum">item 1a</tag> </tags>`
+% row:     has `<p xml:id="p1.1">Count 2.</p>`
+% row:     has `<tag><text font="bold italic" xml:id="S0.I6.ix1.1">Out</text></tag>`
+% row:     has `<tag><text font="bold" xml:id="S0.I6.ix1.I2.ix1.1">Plain</text></tag>`
+% row:     has `<tag><text font="bold italic" xml:id="S0.I7.ix1.1">In</text></tag>`
+% row:     lacks `"/><text font=`
+\documentclass{article}
+\usepackage{xcolor}
+\usepackage[inline]{enumitem}
+\newcounter{fc}
+\newlist{steps}{enumerate}{1}
+\setlist[steps]{label=\arabic*., font=\itshape}
+\begin{document}
+\begin{steps}\item one\end{steps}
+\begin{enumerate}[label=(\alph*), format=\bfseries]\item x\item[Z] z\end{enumerate}
+\begin{itemize}[font=\color{red}]\item red\end{itemize}
+\begin{enumerate}[font=\itshape]\item outer \begin{enumerate}\item inner\end{enumerate}\end{enumerate}
+\begin{description}[font=\stepcounter{fc}]\item[A] x\item[B] y\end{description}
+Count \thefc.
+\begin{description}[font=\itshape]\item[Out] \begin{description}\item[Plain] inner\end{description}\end{description}
+Text \begin{description*}[font=\itshape]\item[In] x\end{description*}.
+\end{document}

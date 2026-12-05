@@ -408,7 +408,7 @@ And more.</p>
       <description cssstyle="--ltx-enum-leftmargin:3cm" xml:id="S5.I2">
         <item xml:id="S5.I2.ix1">
           <tags>
-            <tag><text font="bold">Lo primero que tenía el Quijote</text></tag>
+            <tag><text font="sansserif bold">Lo primero que tenía el Quijote</text></tag>
             <tag role="typerefnum">item Lo primero que tenía el Quijote</tag>
           </tags>
           <para xml:id="S5.I2.ix1.p1">
@@ -417,7 +417,7 @@ And more.</p>
         </item>
         <item xml:id="S5.I2.ix2">
           <tags>
-            <tag><text font="bold">Lo segundo</text></tag>
+            <tag><text font="sansserif bold">Lo segundo</text></tag>
             <tag role="typerefnum">item Lo segundo</tag>
           </tags>
           <para xml:id="S5.I2.ix2.p1">
@@ -426,7 +426,7 @@ And more.</p>
         </item>
         <item xml:id="S5.I2.ix3">
           <tags>
-            <tag><text font="bold">Lo tercero</text></tag>
+            <tag><text font="sansserif bold">Lo tercero</text></tag>
             <tag role="typerefnum">item Lo tercero</tag>
           </tags>
           <para xml:id="S5.I2.ix3.p1">
@@ -435,7 +435,7 @@ And more.</p>
         </item>
         <item xml:id="S5.I2.ix4">
           <tags>
-            <tag><text font="bold">Y por último, lo cuarto</text></tag>
+            <tag><text font="sansserif bold">Y por último, lo cuarto</text></tag>
             <tag role="typerefnum">item Y por último, lo cuarto</tag>
           </tags>
           <para xml:id="S5.I2.ix4.p1">
