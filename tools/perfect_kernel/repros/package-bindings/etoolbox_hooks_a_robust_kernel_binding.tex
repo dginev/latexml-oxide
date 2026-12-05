@@ -1,0 +1,45 @@
+% witness: none (the MEANINGPROTECT review's probes; a 400-paper sample of etoolbox hook users had no robust target)
+% oracle:  pdflatex (TL 2025) 0 errors; "H: ok ok ok ok ok ok ok"; "A 2 B." "A e." "A x." "A [XM]M." (a raised M)
+%          "A[P]s B C." "A [G]TeX[T]." "A [Y]M."; "W: hookedlocal"; "F: robust"; `\pretocmd\makebox{[2]}` makes
+%          `\makebox` the macro `[2]\protect \makebox␣` (etoolbox.sty:1416-1423 on latex.ltx's robust wrapper)
+% engines: rust base = "H: FAIL" seven times, `[XM]`, `[P]`, `[T]` dropped (`\sqrt` etc. are not macros there);
+%          MEANINGPROTECT round 0 (`\meaning` gives the wrapper text, `\ifdefmacro` "macro") = `\expandonce\sqrt` is
+%          `\sqrt`, a self-call: 3 recursion Errors and a `Fatal:Stomach:Recursion`, the document lost;
+%          round 2 = `[G]` dropped under an Info (`\TeX` is locked, `\gpreto` outside the hooks' unlocked window)
+% expect:  0 errors, 0 warnings; every H: row ok; the hook texts where pdflatex prints them; "W: hookedlocal"
+% status:  RED -> GREEN (MEANINGPROTECT r2; `[G]` r3)
+\documentclass{article}
+\usepackage{etoolbox,xpatch}
+\def\res{}
+\def\ok{\appto\res{ ok}}\def\no{\appto\res{ FAIL}}
+\pretocmd\sqrt{}{\ok}{\no}
+\apptocmd\emph{\relax}{\ok}{\no}
+\xapptocmd\hat{}{\ok}{\no}
+\xpretocmd\raisebox{[XM]}{\ok}{\no}
+\pretocmd\textsuperscript{[P]}{\ok}{\no}\apptocmd\hspace{}{\ok}{\no}
+\apptocmd\TeX{[T]}{\ok}{\no}\begingroup\gpreto\TeX{[G]}\appto\TeX{[L]}\endgroup
+\preto\fbox{[Y]}\gappto\underbrace{}
+\begin{document}
+H:\res
+
+A $\sqrt{2}$ B.
+
+A \emph{e}.
+
+A $\hat{x}$.
+
+A \raisebox{1pt}{M}.
+
+A\textsuperscript{s} B\hspace{1em}C.
+
+A \TeX.
+
+A \fbox{M}.
+
+\def\setwant#1#2{\edef\want{\detokenize{macro:->#1}\expandafter\detokenize\expandafter{\expandafter\protect\csname#2 \endcsname}}}
+W: \begingroup\pretocmd\makebox{[2]}{}{}\edef\got{\meaning\makebox}\setwant{[2]}{makebox}%
+\ifx\got\want hooked\else BAD[\meaning\makebox]\fi\endgroup
+\edef\got{\meaning\makebox}\setwant{}{makebox}\ifx\got\want local\else BAD[\meaning\makebox]\fi
+
+F: \ifcsname sqrt \endcsname robust\else plain\fi
+\end{document}

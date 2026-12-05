@@ -20,7 +20,9 @@
 //! does not exist here** — `latex_base.rs`'s `\DeclareRobustCommand` marks the
 //! macro itself `robust => true` (as does etoolbox's `\newrobustcmd`), so there
 //! is no inner macro to redirect to and each `\x…` command is exactly its
-//! etoolbox counterpart applied to the same derived control-sequence name.
+//! etoolbox counterpart applied to the same derived control-sequence name —
+//! but `\xapptocmd` on a binding standing in for a robust kernel command whose
+//! inner takes arguments (below).
 //! `\patchcmd` already reports a native-definition target with an `Info`, so the
 //! failure mode is a diagnostic rather than a runaway.
 //!
@@ -37,6 +39,36 @@ LoadDefinitions!({
   RequirePackage!("xparse");
   RequirePackage!("etoolbox");
 
+  // xpatch.sty:51-123 hooks a robust command's inner `\N␣`. For a binding standing in for one, `\xpretocmd` is
+  // `\pretocmd` on the wrapper (the same typeset text), and so is `\xapptocmd` where the binding (or, once hooked, the
+  // binding at `\N␣`) takes no argument; otherwise a nonempty hook warns and takes the failure branch (repro
+  // `xpatch_appends_to_a_robust_inner_red.tex`). Guard `perfect_kernel_batchmeaningprotect`.
+  DefMacro!("\\lx@xpatch@apptocmd DefToken", sub[(cs)] {
+    let some = |params: Option<&Parameters>| params.is_some_and(|p| !p.get_parameters().is_empty());
+    let binding = latexml_engine::robust_binding_inner(&cs)
+      .map(|_| cs)
+      .or_else(|| etoolbox_sty::hooked_robust_inner(&cs));
+    let takes_args = binding.is_some_and(|binding| match lookup_meaning(&binding) {
+      Some(Stored::Primitive(p)) => some(p.get_parameters()),
+      Some(Stored::Constructor(c)) => some(c.get_parameters()),
+      Some(Stored::MathPrimitive(m)) => some(m.get_parameters()),
+      _ => false,
+    });
+    Ok(if takes_args {
+      Tokens!(T_CS!("\\lx@xpatch@noappend"), cs)
+    } else {
+      Tokens!(T_CS!("\\apptocmd"), cs)
+    })
+  });
+  DefMacro!("\\lx@xpatch@noappend DefToken {}{}{}", sub[(cs, code, success, failure)] {
+    if code.unlist_ref().is_empty() {
+      return Ok(success);
+    }
+    Warn!("unexpected", "xapptocmd",
+      &s!("{cs} stands for a robust command whose inner takes arguments; \\xapptocmd cannot append to its body"));
+    Ok(failure)
+  });
+
   // RawTeX! (not TeX!) because every derived name has `@` as a letter
   // (`abx@macro@…`, `blx@bbx@…`); TeX! tokenizes at compile time with `@` as
   // OTHER and would split them apart.
@@ -52,7 +84,7 @@ LoadDefinitions!({
 % the single-token `#2` of \xpatch_main:NN.
 \newcommand{\xpatchcmd}[1]{\patchcmd{#1}}
 \newcommand{\xpretocmd}[1]{\pretocmd{#1}}
-\newcommand{\xapptocmd}[1]{\apptocmd{#1}}
+\newcommand{\xapptocmd}[1]{\lx@xpatch@apptocmd#1}
 \newcommand{\xshowcmd}[1]{\show#1}
 
 % biblatex bibmacros: abx@macro@<name>

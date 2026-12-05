@@ -50,6 +50,42 @@ fn delimiter_text(param: &::latexml_core::parameter::Parameter, spec: &str) -> S
   }
 }
 
+/// `\meaning` of a binding that displaced only the wrapper of a command the format made robust (latex.ltx:13474-13477
+/// `\MakeRobust`): its `\N␣` is defined, so TeX's `macro:->\protect \N␣`, not the bare name Perl prints (amsmath
+/// v2.13's `#1>` scan of `\meaning\hat`: 1306.1933, 1510.03229, 0906.5255). Not at `\N␣` itself, nor for ltcmd's
+/// (`\N code`); a `\relax` left by a `\csname` probe of `\N␣` is LaTeX's undefined (`\@ifundefined`).
+fn robust_wrapper_text(token: &Token, name: &Token) -> Option<String> {
+  robust_inner(token, name).map(|inner| {
+    s!(
+      "macro:->{}",
+      writable_tokens(&Tokens!(T_CS!("\\protect"), inner))
+    )
+  })
+}
+
+/// The `\N␣` of [`robust_wrapper_text`]; looked up, never interned (tikz's `\tikz@math@@getmeaning` asks per token).
+fn robust_inner(token: &Token, name: &Token) -> Option<Token> {
+  let (inner, code) = name.with_str(|n| (Token::try_cs(s!("{n} ")), Token::try_cs(s!("{n} code"))));
+  inner.filter(|inner| {
+    is_defined_token(inner)
+      && !x_equals(token, inner)
+      && !code.is_some_and(|code| has_meaning(&code))
+  })
+}
+
+/// The inner `\N␣` when `token` is a binding (a primitive, constructor or math primitive) whose `\meaning` is TeX's
+/// robust wrapper text, `macro:->\protect \N␣ ` ([`robust_wrapper_text`]): a consumer that believes "macro" and expands
+/// `token` one step must find `\protect \N␣` there (etoolbox's `\pretocmd`, OXIDIZED_DESIGN_DIVERGENCES #1221).
+pub fn robust_binding_inner(token: &Token) -> Option<Token> {
+  let name = match lookup_meaning(token)? {
+    Stored::Primitive(p) => p.get_cs_or_alias().into_owned(),
+    Stored::Constructor(c) => c.get_cs_or_alias().into_owned(),
+    Stored::MathPrimitive(m) => m.get_cs_or_alias().into_owned(),
+    _ => return None,
+  };
+  robust_inner(token, &name)
+}
+
 // TODO: Rethink the numeric juggling here to make sense in our low-level proglang.
 static TRACE_MACROS: u8 = 0x1;
 static TRACE_COMMANDS: u8 = 0x2;
@@ -210,11 +246,16 @@ LoadDefinitions!({
             || token.to_string() == "\\luaescapestring"
           {
             Stored::Token(T_CS!("\\luaescapestring"))
+          } else if let Some(face) = robust_wrapper_text(&token, &cs) {
+            return Ok(Tokens::new(ExplodeChars!(face)));
           } else {
             Stored::Token(cs.into_owned())
           }
         },
         Stored::Constructor(constructor) => {
+          if let Some(face) = robust_wrapper_text(&token, &constructor.get_cs_or_alias()) {
+            return Ok(Tokens::new(ExplodeChars!(face)));
+          }
           Stored::Token(constructor.get_cs_or_alias().into_owned())
         },
         Stored::Conditional(cond) => Stored::Token(cond.get_cs_or_alias().into_owned()),
@@ -222,7 +263,12 @@ LoadDefinitions!({
         // reduction; the catch-all rendered them as `Stored[??]`, which
         // `\meaning`-sniffing packages (tikzlibrarymath.code.tex:22-46
         // `\tikz@math@@getmeaning`) then misparse. Witness: sunpath.
-        Stored::MathPrimitive(m) => Stored::Token(m.get_cs_or_alias().into_owned()),
+        Stored::MathPrimitive(m) => {
+          if let Some(face) = robust_wrapper_text(&token, &m.get_cs_or_alias()) {
+            return Ok(Tokens::new(ExplodeChars!(face)));
+          }
+          Stored::Token(m.get_cs_or_alias().into_owned())
+        },
         other => other,
       };
 

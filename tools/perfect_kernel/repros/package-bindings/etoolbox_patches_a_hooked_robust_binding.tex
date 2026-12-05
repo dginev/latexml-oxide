@@ -1,0 +1,36 @@
+% witness: none (the MEANINGPROTECT r2 review's probes n1, n2 and m7)
+% oracle:  pdflatex (TL 2025) 0 errors; "H: fail fail fail ok ok ok fail ok ok fail ok"; "A [P]e B." "C a[Z]b D 1[Z]."
+%          "A [F]½[G] B M[A] C.": a hook makes `\emph` the macro `[P]\protect \emph␣`, whose `\meaning` reads back
+%          with `\emph`, so `\patchcmd`/`\ifpatchable` refuse it (etoolbox.sty `\etb@ifscanable`), as `\q r`
+% engines: rust = rows 9 and 11 "fail" and 2 Warnings, "A [F]½ B M C.": xpatch hooks the inner `\frac␣`/`\mbox␣`,
+%          whose binding takes arguments here, so a nonempty `\xapptocmd` hook is refused (OD #1221);
+%          MEANINGPROTECT r2 = "ok" for the first row, then `\emph` calls itself: `Fatal:Stomach:Recursion`
+% expect:  0 errors, 2 warnings; rows 1-8 and 10 as pdflatex; "A [P]e B." "C a[Z]b D 1[Z]."
+% status:  RED -> GREEN (MEANINGPROTECT r3), the two `\xapptocmd` rows a counted divergence
+\documentclass{article}
+\usepackage{etoolbox,xpatch}
+\def\res{}
+\def\ok{\appto\res{ ok}}\def\no{\appto\res{ fail}}
+\pretocmd\emph{[P]}{}{}
+\patchcmd\emph{[P]}{[Z]}{\ok}{\no}
+\xpatchcmd\emph{[P]}{[Z]}{\ok}{\no}
+\ifpatchable\emph{[P]}{\ok}{\no}
+\ifpatchable*\emph{\ok}{\no}
+\def\foo{a[P]b}\patchcmd\foo{[P]}{[Z]}{\ok}{\no}
+\def\bar#1{\def\x##1{#1[P]##1}\x}\patchcmd\bar{[P]}{[Z]}{\ok}{\no}
+\expandafter\def\expandafter\baz\expandafter{\csname q r\endcsname[P]}\patchcmd\baz{[P]}{[Z]}{\ok}{\no}
+\xpretocmd\frac{[F]}{\ok}{\no}
+\xapptocmd\frac{[G]}{\ok}{\no}
+\xpatchcmd\frac{\frac}{\frac}{\ok}{\no}
+\xapptocmd\mbox{[A]}{\ok}{\no}
+\begin{document}
+H:\res
+
+A \emph{e} B.
+
+C \foo{} D \bar{1}.
+
+A $\frac12$ B \mbox{M} C.
+
+F: \ifcsname emph \endcsname robust\else plain\fi
+\end{document}

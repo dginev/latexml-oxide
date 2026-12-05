@@ -42,6 +42,28 @@ fn etb_patch_text(tokens: &Tokens, params_doubled: bool) -> String {
   out
 }
 
+/// The `\N␣` holding a robust command's binding once a hook has made `cs` a macro over it, `…\protect \N␣…`
+/// (`\lx@etb@robustmacro`, OXIDIZED_DESIGN_DIVERGENCES #1221).
+pub(crate) fn hooked_robust_inner(cs: &Token) -> Option<Token> {
+  let inner = cs.with_str(|n| Token::try_cs(s!("{n} ")))?;
+  let binding = matches!(
+    lookup_meaning(&inner),
+    Some(Stored::Primitive(_) | Stored::Constructor(_) | Stored::MathPrimitive(_))
+  );
+  let Some(Stored::Expandable(hooked)) = lookup_meaning(cs) else {
+    return None;
+  };
+  let Some(ExpansionBody::Tokens(body)) = hooked.get_expansion() else {
+    return None;
+  };
+  let protect = T_CS!("\\protect");
+  let wraps = body
+    .unlist_ref()
+    .windows(2)
+    .any(|w| x_equals(&w[0], &protect) && w[1] == inner);
+  (binding && wraps).then_some(inner)
+}
+
 /// `\AddToHook{<hook>}[<label>]{<code>}`, the label `.` when none is given.
 fn add_to_hook_tokens(hook: &str, label: Option<Tokens>, code: Tokens) -> Tokens {
   let mut tokens = vec![T_CS!("\\AddToHook"), T_BEGIN!()];
@@ -237,6 +259,41 @@ LoadDefinitions!({
       Tokens::new(tks)
     }
   });
+
+  // `\lx@etb@robustmacro\N{<assignment>}` runs `\etb@hooktocmd`'s and `\appto`'s `\edef\N{…\expandonce\N…}`
+  // (`\lx@etb@grobustmacro`: `\xdef`). A binding standing in for a robust command (`robust_binding_inner`) first
+  // becomes TeX's macro `\protect \N␣` with the binding as `\N␣`, so the hook wraps it as in TeX, not as a self-call
+  // (OD #1221). Both run in `\pretocmd`'s unlocked window, so a locked binding (`\gappto\TeX`) is hooked too.
+  let robust_macro = |cs: Token, assignment: Tokens, global: bool| {
+    let Some(inner) = latexml_engine::robust_binding_inner(&cs) else {
+      // Hooked already: the window alone (`\gpreto\TeX` after `\apptocmd\TeX`).
+      if hooked_robust_inner(&cs).is_none() {
+        return assignment;
+      }
+      let mut tks = vec![T_CS!("\\lx@etb@unlock")];
+      tks.extend(assignment.unlist());
+      tks.push(T_CS!("\\lx@etb@relock"));
+      return Tokens::new(tks);
+    };
+    let mut tks = vec![T_CS!("\\lx@etb@unlock")];
+    if global {
+      tks.push(T_CS!("\\global"));
+    }
+    tks.extend([T_CS!("\\let"), inner, cs]);
+    tks.extend([
+      T_CS!(if global { "\\gdef" } else { "\\def" }),
+      cs,
+      T_BEGIN!(),
+      T_CS!("\\protect"),
+      inner,
+      T_END!(),
+    ]);
+    tks.extend(assignment.unlist());
+    tks.push(T_CS!("\\lx@etb@relock"));
+    Tokens::new(tks)
+  };
+  DefMacro!("\\lx@etb@robustmacro DefToken {}", sub[(cs, assignment)] { Ok(robust_macro(cs, assignment, false)) });
+  DefMacro!("\\lx@etb@grobustmacro DefToken {}", sub[(cs, assignment)] { Ok(robust_macro(cs, assignment, true)) });
 
   // RawTeX! (not TeX!): this block contains `\ifdefmacro`, `\ifdefprefix`,
   // `\ifdefparam` etc. whose `\edef` bodies end with a literal `&` token
@@ -1086,19 +1143,19 @@ LoadDefinitions!({
 \newrobustcmd{\appto}[2]{%
   \ifundef{#1}
     {\edef#1{\unexpanded{#2}}}
-    {\edef#1{\expandonce#1\unexpanded{#2}}}}
+    {\lx@etb@robustmacro#1{\edef#1{\expandonce#1\unexpanded{#2}}}}}
 \newrobustcmd{\eappto}[2]{%
   \ifundef{#1}
     {\edef#1{#2}}
-    {\edef#1{\expandonce#1#2}}}
+    {\lx@etb@robustmacro#1{\edef#1{\expandonce#1#2}}}}
 \newrobustcmd{\gappto}[2]{%
   \ifundef{#1}
     {\xdef#1{\unexpanded{#2}}}
-    {\xdef#1{\expandonce#1\unexpanded{#2}}}}
+    {\lx@etb@grobustmacro#1{\xdef#1{\expandonce#1\unexpanded{#2}}}}}
 \newrobustcmd{\xappto}[2]{%
   \ifundef{#1}
     {\xdef#1{#2}}
-    {\xdef#1{\expandonce#1#2}}}
+    {\lx@etb@grobustmacro#1{\xdef#1{\expandonce#1#2}}}}
 
 \newrobustcmd*{\protected@eappto}{\etb@protected\eappto}
 \newrobustcmd*{\protected@xappto}{\etb@protected\xappto}
@@ -1108,19 +1165,19 @@ LoadDefinitions!({
 \newrobustcmd{\preto}[2]{%
   \ifundef{#1}
     {\edef#1{\unexpanded{#2}}}
-    {\edef#1{\unexpanded{#2}\expandonce#1}}}
+    {\lx@etb@robustmacro#1{\edef#1{\unexpanded{#2}\expandonce#1}}}}
 \newrobustcmd{\epreto}[2]{%
   \ifundef{#1}
     {\edef#1{#2}}
-    {\edef#1{#2\expandonce#1}}}
+    {\lx@etb@robustmacro#1{\edef#1{#2\expandonce#1}}}}
 \newrobustcmd{\gpreto}[2]{%
   \ifundef{#1}
     {\xdef#1{\unexpanded{#2}}}
-    {\xdef#1{\unexpanded{#2}\expandonce#1}}}
+    {\lx@etb@grobustmacro#1{\xdef#1{\unexpanded{#2}\expandonce#1}}}}
 \newrobustcmd{\xpreto}[2]{%
   \ifundef{#1}
     {\xdef#1{#2}}
-    {\xdef#1{#2\expandonce#1}}}
+    {\lx@etb@grobustmacro#1{\xdef#1{#2\expandonce#1}}}}
 
 \newrobustcmd*{\protected@epreto}{\etb@protected\epreto}
 \newrobustcmd*{\protected@xpreto}{\etb@protected\xpreto}
@@ -1571,6 +1628,14 @@ LoadDefinitions!({
     // pgfornament.sty:47-51's `\def\m ##1 ##2 {…}` in the patched
     // `\pgf@@ornamenthan` had become `\def\m #1 #2` (KNOWN_PERL_ERRORS #221).
     let string = etb_patch_text(&expansion_tokens, true);
+    // etoolbox.sty:1219-1234 `\etb@ifscanable`, before the search (:1310-1328, :1359): the body must read back as
+    // itself, `\ifx`-equal, or the patch fails. A robust binding hooked as `\protect \N␣` (OD #1221) holds `\N␣`, which
+    // reads back as `\N`, a self-call.
+    let rescanned = mouth::tokenize_internal(TeXString::assembled(string.clone())).pack_parameters();
+    if !rescanned.is_ok_and(|rescanned| rescanned.equals(expansion_tokens.clone())) {
+      Info!("unexpected", "patchcmd", s!("Patchcmd: the body of {cs} does not read back as itself, will not patch"));
+      return Ok(missed);
+    }
     let search_string = etb_patch_text(&search, false);
     if string.contains(&search_string) {
       // Should the token substitution happen on the actual data structure?
@@ -1792,6 +1857,7 @@ LoadDefinitions!({
               {\etb@dbg@fail{tok}\@secondoftwo}}
           {\etb@dbg@info{prl}%
             \lx@etb@unlock
+            \lx@etb@robustmacro#2{}%
             \ifdefprotected{#2}
               {\etb@dbg@info{pro}%
               \etb@dbg@succ{red}%

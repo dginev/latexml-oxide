@@ -54,6 +54,7 @@ pub mod l3fp_native;
 pub mod tex_box; // Perl: TeX_Box.pool.ltxml
 mod tex_character; // Perl: TeX_Character.pool.ltxml
 mod tex_debugging; // Perl: TeX_Debugging.pool.ltxml
+pub use tex_debugging::robust_binding_inner;
 mod tex_file_io; // Perl: TeX_FileIO.pool.ltxml
 mod tex_fonts; // Perl: TeX_Fonts.pool.ltxml
 pub use tex_fonts::read_font_ident;

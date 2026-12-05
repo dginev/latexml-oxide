@@ -87,3 +87,17 @@ etoolbox.sty:1358-1374 patches the `\meaning` and `\detokenize`d texts, a contro
 rescans; etoolbox_sty.rs spliced `untex` strings, so `\patchcmd{\x}{|}{\mid}` on `o|s` gave `\mids`. PERL-ORIGIN
 (KNOWN_PERL_ERRORS #1091). GREEN since 78p: `etb_patch_text` writes the three texts as TeX does. Guard
 `perfect_kernel_batch78p::patchcmd_replacement_rescans_a_control_word`.
+
+## meaning_of_a_robust_kernel_binding (MEANINGPROTECT)
+latex.ltx makes `\hat` (13474-13477 `\MakeRobust`), `\frac`, `\emph`, `\mbox` … robust macros, so `\meaning\hat` is
+`macro:->\protect \hat  `; the kernel binding displaces only the wrapper (the dump keeps the inner `\hat␣`), and
+`\meaning` printed its bare name (Perl TeX_Debugging.pool.ltxml:97-169 too), so amsmath v2.13's `#1>` scan ran away to
+the next `\par` (1306.1933, 1510.03229, 0906.5255). PERL-ORIGIN (KNOWN_PERL_ERRORS #1388). GREEN: `tex_debugging.rs`
+`robust_wrapper_text` prints the wrapper text where `\N␣` is defined and not `\relax` (OD #1221). Guard
+`perfect_kernel_batchmeaningprotect::meaning_of_a_robust_kernel_binding_is_the_wrapper_text`. etoolbox's hooks, which
+then saw a macro and `\expandonce`d the binding into a self-call, first make it TeX's macro `\protect \N␣`:
+`package-bindings/etoolbox_hooks_a_robust_kernel_binding.tex`, guard
+`perfect_kernel_batchmeaningprotect::etoolbox_hooks_a_robust_kernel_binding_as_tex`. The hooked body holds
+`\N␣`, which reads back as `\N`, so `\patchcmd`/`\ifpatchable` refuse it as etoolbox's `\etb@ifscanable` does:
+`package-bindings/etoolbox_patches_a_hooked_robust_binding.tex`, guard
+`perfect_kernel_batchmeaningprotect::etoolbox_patches_a_hooked_robust_binding_as_tex`.
