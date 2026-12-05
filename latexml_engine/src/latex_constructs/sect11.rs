@@ -1936,24 +1936,15 @@ fn remove_empty_held_tags(document: &mut Document, node: &Node) {
   }
 }
 
-/// Settles the empty held tags left once the document is built (`note_empty_held_tag`), which no target closing over
-/// them tied and removed: a caption's tags in a minipage that became a figure panel (`settle_float_paragraph`'s fold;
-/// two captioned minipages in a figure), a label type's tags put in place after their target closed. Each is tied to
-/// the labels of its owner only — the element holding its `ltx:tags` — as `tie_held_tags` ties one (its held
-/// diagnostics raised where a reference prints its role, `replay_shown_deferred`, so they run before it); an owner
-/// with no label is an object no reference can print, so its tag's diagnostics are dropped with it, as pdflatex never
-/// typesets that format (a section's or an outer figure's label is not the panel's). Then it is removed with an
-/// `ltx:tags` it leaves empty. Run on the document and on each streamed segment; the pending count ends at none.
-/// Witness 2205.00263 (nine empty panel tags removed). Guards `perfect_kernel_batch78j::cleveref_format_errors_in_minipage_panels`,
-/// `…::cleveref_format_of_an_unlabelled_panel_raises_nothing`.
-pub fn settle_empty_held_tags(document: &mut Document, root: &Node) {
-  if !empty_held_tags_pending() {
+/// Settles the held tags once the document is built, before `replay_shown_deferred`: each is tied to its owner's labels
+/// (the element holding its `ltx:tags`), and empty ones are removed (OD #845). Witness 2205.00263. Guards
+/// `perfect_kernel_batch78j::cleveref_format_errors_in_minipage_panels`, guard rows
+/// `cross-references/cleveref_type_name_error_in_minipage_panels`, `…/autoref_name_error_in_minipage_panels`.
+pub fn settle_held_tags(document: &mut Document, root: &Node) {
+  if !util::logger::deferred_kept() {
     return;
   }
-  for tag in document.findnodes(
-    "descendant-or-self::ltx:tag[@_deferred and not(node())]",
-    Some(root),
-  ) {
+  for tag in document.findnodes("descendant-or-self::ltx:tag[@_deferred]", Some(root)) {
     let role = tag.get_attribute("role").unwrap_or_default();
     if let Some(id) = tag
       .get_attribute("_deferred")
@@ -1967,6 +1958,9 @@ pub fn settle_empty_held_tags(document: &mut Document, root: &Node) {
       for label in owned.iter().flat_map(|labels| labels.split_whitespace()) {
         util::logger::defer_to_label(label, &role, id);
       }
+    }
+    if tag.get_first_child().is_some() {
+      continue;
     }
     let tags = tag.get_parent();
     document.remove_node(tag);

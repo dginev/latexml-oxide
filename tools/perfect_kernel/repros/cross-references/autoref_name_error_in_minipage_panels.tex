@@ -1,0 +1,19 @@
+% witness: rev CREFTAGDEFER P2 (hyperref's `autoref` name in two captioned minipages folded into figure panels)
+% oracle:  pdflatex 1 `!` (Undefined control sequence `\undefauto`, at the `\autoref`), "See 2."
+% engines: rust MAINDEC04 = 0 Errors (the panel got its labels after its held `autoref` tag was built: never tied)
+% expect:  1 error: the panel's held `autoref` tag, tied to the panel's labels once the document is built (sect11.rs
+%          `settle_held_tags`) and replayed because the `\autoref` shows that role
+% status:  RED (MAINDEC04) -> GREEN (pk/CREFTAGDEFER r1)
+% preload: ar5iv.sty
+% row:     errors 1
+% row:     warnings 0
+\documentclass{article}
+\usepackage{hyperref}
+\renewcommand\figureautorefname{\undefauto}
+\begin{document}
+\begin{figure}[h]
+\begin{minipage}{0.4\textwidth}x\caption{A}\label{fa}\end{minipage}
+\begin{minipage}{0.4\textwidth}y\caption{B}\label{fb}\end{minipage}
+\end{figure}
+See \autoref{fb}.
+\end{document}

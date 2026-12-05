@@ -790,7 +790,7 @@ fn cleveref_format_form_keeps_an_alignment_row_end() {
 
 /// The empty held tags of two captioned minipages in a figure, which become its panels (`settle_float_paragraph`) and
 /// never close over their tags, are tied to the panels' labels and removed once the document is built
-/// (`settle_empty_held_tags`): `\Cref{fa}`'s form error is raised (pdflatex 2 errors there, one runaway argument; we 1,
+/// (`settle_held_tags`): `\Cref{fa}`'s form error is raised (pdflatex 2 errors there, one runaway argument; we 1,
 /// and cleveref's default "Figure 1"), and no `<tag/>` is left. A plain label format's `creflabel` tag, whose
 /// typesetting raised only Debug messages, holds nothing and is removed where it is built. Red (78j r3): 0 errors, two
 /// empty `crefformatcap` and two empty `creflabel` tags. Repro cross-references/cleveref_format_errors_in_minipage_panels.
@@ -900,7 +900,7 @@ fn empty_held_tags_start_at_none_on_a_reused_thread() {
 }
 
 /// An empty held tag no target settled is tied to its owner's labels only — the element holding its `ltx:tags`
-/// (`settle_empty_held_tags`): an unlabelled panel is an object no reference prints, so its form's error is dropped with
+/// (`settle_held_tags`): an unlabelled panel is an object no reference prints, so its form's error is dropped with
 /// the tag, as pdflatex never typesets that format. The section's labels (`sec`, `other`) and the outer figure's (`fo`)
 /// are not the panels'; `\Cref{fo}` errs on the outer figure's own form (pdflatex 2 errors there, one runaway argument;
 /// we 1, and cleveref's default "Figure 5"). Red (78j r4): 5 errors, each panel's form error replayed at a reference

@@ -1,0 +1,18 @@
+% witness: rev CREFTAGDEFER S1 (a `\cref` list of two types, the later type's names erring)
+% oracle:  pdflatex 1 `!` (Undefined control sequence `\undeffig`, at the `\cref`), "See section 1 and 1."
+% engines: rust MAINDEC04 = 4 Errors (the figure's four type-name tags, at the figure); pk/CREFTAGDEFER = 0 Errors, "See
+%          sections 1 and 1": `cref_multi` (cleveref_sty.rs; Perl's crefMulti the same) shows `creftypeplural~creflabel`
+%          at the first position and `creflabel` after, so the figure's type name is never printed, nor its Error replayed
+% expect:  1 error; the list grouped by type as cleveref.sty's `\@cref` sorts and groups it, a name per group ("section 1
+%          and figure 1"), so the figure's group shows `creftype` and its held Error is replayed
+% status:  RED (pk/CREFTAGDEFER; row CREFMIXEDTYPE)
+\documentclass{article}
+\usepackage{amsmath,amsthm}
+\usepackage{cleveref}
+\crefname{figure}{\undeffig}{\undeffigs}
+\Crefname{figure}{\undefFig}{\undefFigs}
+\begin{document}
+\section{A}\label{s}
+\begin{figure}[h]\centering x\caption{C}\label{f}\end{figure}
+See \cref{s,f}.
+\end{document}

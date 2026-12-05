@@ -1,0 +1,29 @@
+% witness: rev CREFTAGDEFER B1 (two captioned minipages in a figure and in a table, `\cref` to one panel of each; the
+%          panels are folded into `ltx:figure`/`ltx:table class="ltx_figure_panel"` after the minipage closed)
+% oracle:  pdflatex 2 `!` (Undefined control sequence `\undeffig`, `\undeftab`, one per `\cref`), "See 2 and 1."
+% engines: rust MAINDEC04 = 8 Errors (every panel's type-name tags); pk/CREFTAGDEFER r0 = 0 (the panel got its labels
+%          after its held tags were built, so nothing tied them to a label and the `\cref`s replayed nothing)
+% expect:  2 errors: each panel's held `creftype` tag, tied to the panel's labels once the document is built
+%          (sect11.rs `settle_held_tags`) and replayed because the `\cref` shows that role
+% status:  RED (pk/CREFTAGDEFER r0) -> GREEN (pk/CREFTAGDEFER r1)
+% preload: ar5iv.sty
+% row:     errors 2
+% row:     warnings 0
+% row:     has `See <ref labelref="LABEL:fb" show="creftype~creflabel"/> and <ref labelref="LABEL:ta" show="creftype~creflabel"/>.`
+\documentclass{article}
+\usepackage{cleveref}
+\crefname{figure}{\undeffig}{\undeffigs}
+\Crefname{figure}{\undefFig}{\undefFigs}
+\crefname{table}{\undeftab}{\undeftabs}
+\Crefname{table}{\undefTab}{\undefTabs}
+\begin{document}
+\begin{figure}[h]
+\begin{minipage}{0.4\textwidth}x\caption{A}\label{fa}\end{minipage}
+\begin{minipage}{0.4\textwidth}y\caption{B}\label{fb}\end{minipage}
+\end{figure}
+\begin{table}[h]
+\begin{minipage}{0.4\textwidth}\caption{C}\label{ta}\begin{tabular}{c}x\end{tabular}\end{minipage}
+\begin{minipage}{0.4\textwidth}\caption{D}\label{tb}\begin{tabular}{c}y\end{tabular}\end{minipage}
+\end{table}
+See \cref{fb} and \cref{ta}.
+\end{document}

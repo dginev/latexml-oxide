@@ -1,0 +1,21 @@
+% witness: 2105.12131's shape with a `\namecrefs` of the section (cleveref_type_name_errors_wait_for_a_reference)
+% oracle:  pdflatex 2 `!` (one per U+0081 of the plural name, at the `\namecrefs`), "See §§."
+% engines: rust MAINDEC04 = 12 Errors (every section's four type-name tags)
+% expect:  2 errors: the held `creftypeplural` tag's, replayed because the `\namecrefs` shows that role (not the
+%          singular's, which no reference shows)
+% status:  RED (MAINDEC04) -> GREEN (pk/CREFTAGDEFER)
+% preload: ar5iv.sty
+% row:     errors 2
+% row:     warnings 0
+% row:     has `See <ref labelref="LABEL:s" show="creftypeplural"/>.`
+\documentclass{article}
+\usepackage[utf8]{inputenc}
+\usepackage{cleveref}
+\crefname{section}{§}{§§}
+\begin{document}
+\section{A}\label{s}
+Text.
+\section{B}\label{t}
+More.
+See \namecrefs{s}.
+\end{document}

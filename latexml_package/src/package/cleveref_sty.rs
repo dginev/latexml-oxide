@@ -533,7 +533,7 @@ LoadDefinitions!({
     hold.commit();
     // (an erring form's diagnostics stay the held tag's, which an empty tag keeps until its target ties them to its
     // labels, or the document's end does: tags_refnums.rs `\lx@tag@intags`, sect11.rs `tie_held_tags`,
-    // `settle_empty_held_tags`)
+    // `settle_held_tags`)
     if !clean || makes_numbered_object(&form) {
       return Ok(Vec::new());
     }
@@ -549,9 +549,12 @@ LoadDefinitions!({
 \def\lx@crefmultilast@@#1{\lx@cref@docformat{cref}{format@last}{#1}}
 \def\lx@labelcrefmulti@@#1{\lx@cref@docformat{labelcref}{multi}{#1}}");
 
-  // Register type_tag_formatter mappings
+  // Register type_tag_formatter mappings. A type's names are typeset only where a reference prints them (cleveref.sty
+  // :1296-1298 stores them, :1159-1176 and the formats of :1374-1399 typeset them), so their diagnostics are held as
+  // the label format's below: 2105.12131's `\crefname{section}{^^81§}…`, never referenced, erred at every section.
   for (role, formatter) in CREF_TAG_ROLES {
     AssignMapping!("type_tag_formatter", role => formatter);
+    AssignMapping!("type_tag_deferred", role => true);
   }
   AssignMapping!("type_tag_formatter", "creflabel" => "\\lx@creflabel@@");
   // The label format is typeset only where a reference prints it (cleveref.sty:1329-1334): its diagnostics wait for
@@ -565,7 +568,7 @@ LoadDefinitions!({
 /// diagnostics (an empty held tag, base_utilities `note_empty_held_tag`), which a label type's tags, put in place where
 /// the label is read, may hold after their target closed (a `\label[<type>]` in a caption: the float already closed;
 /// guard `perfect_kernel_batch77s::label_type_in_caption_text`): the document's end ties those to the target's labels
-/// and removes them (latex_constructs `settle_empty_held_tags`).
+/// and removes them (latex_constructs `settle_held_tags`).
 fn remove_if_empty_held(document: &mut Document, tag: Node) {
   if tag.get_name() == "tag" && tag.get_first_child().is_none() && !tag.has_attribute("_deferred") {
     document.remove_node(tag);
