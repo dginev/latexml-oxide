@@ -1,0 +1,35 @@
+% mechanism: collcell's scanner ends a collected cell at the end of its environment, with no `\\` before
+%   it: `\end{<\@currenvir>}` (collcell.sty:145-157, :203-205; `\@currenvir` is `mytab` for a wrapper
+%   environment), `\endtabular`/`\endtabular*`/`\endarray` (:238-246), by putting `\tabularnewline` in front.
+%   Ours collected the `\end{…}` and the rest of the input, the macro's `]` silently lost (`[A`).
+% witness: 2404.16055 (a `C{c}` collcell column ending a table without `\\`)
+% oracle:  pdflatex 0 `!`: [A] [B] [C] [D] [E] [F] [G] [H], then d [J] [K] d (`\\`, `\tabularnewline` controls)
+% engines: rust MAINDEC04 41 errors (the first cell collects the rest of the input); each table alone 0 errors
+%          and its cell unclosed, `[A`; COLLCELLEND 0 errors
+% expect:  0 errors, 0 warnings; every cell closed by `]`
+% status:  RED -> GREEN (COLLCELLEND)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 9 `]</td>`
+% row:     has `text="Array[[d, delimited-[]@(B)]]"`
+% row:     has `<td align="center" xml:id="p1.2.6.1.1">[H]</td> <td align="center" xml:id="p1.2.6.1.2">d</td>`
+% row:     has `</tabular> After.</p>`
+\documentclass{article}
+\usepackage{collcell,tabularx,longtable}
+\newcommand*{\myCell}[1]{[#1]}
+\newcolumntype{C}{>{\collectcell\myCell}c<{\endcollectcell}}
+\newenvironment{mytab}{\tabular{cC}}{\endtabular}
+\begin{document}
+\begin{tabular}{cC} d & A \end{tabular}
+$\begin{array}{cC} d & B \end{array}$
+\begin{tabularx}{\linewidth}{cC} d & C \end{tabularx}
+\begin{mytab} d & D \end{mytab}
+\begin{tabular*}{\linewidth}{cC} d & E \end{tabular*}
+\tabular{cC} d & F \endtabular
+\begin{tabular}{cC} d & {G} \end{tabular}
+\begin{tabular}{Cc} H & d \end{tabular}
+\begin{tabular}{cC} d & J \\ \end{tabular}
+\begin{tabular}{cC} d & K \tabularnewline \end{tabular}
+After.
+\end{document}

@@ -1,0 +1,22 @@
+% mechanism: a collected cell holding an environment of the table's own name: collcell.sty:203-204 ends the
+%   cell at the first `\end{<\@currenvir>}` whatever the `\begin`/`\end` depth, so the inner `\end{tabular}`
+%   ends the outer cell and TeX stops. Ours collects the `\end` of each `\begin` of the table's own name and
+%   keeps the content (OD 1220, DG 2026-12-05; the faithful reading gives 6 errors, `x]` inside the inner table).
+% witness: synthetic (the nested sibling of 2404.16055's last-cell shape)
+% oracle:  pdflatex Emergency stop "interwoven alignment preambles are not allowed", no PDF
+% engines: rust MAINDEC04 0 errors, `[h` with no `]`; COLLCELLEND faithful 6 errors + 1 warning; 9d0bf834d92/r2 0 errors
+% expect:  0 errors, 0 warnings; the outer cell is `[` the inner tabular `]`, then g, [h], "After."
+% status:  GREEN (COLLCELLEND, beyond TeX)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `[<tabular vattach="middle" xml:id="p1.1.1.2.1"> <tr xml:id="p1.1.1.2.1.1"> <td align="center" xml:id="p1.1.1.2.1.1.1">x</td> </tr> </tabular>]</td>`
+% row:     has `<td align="center" xml:id="p1.1.2.2">[h]</td> </tr> </tbody> </tabular> <p xml:id="p1.2">After.</p>`
+\documentclass{article}
+\usepackage{collcell}
+\newcommand*{\myCell}[1]{[#1]}
+\newcolumntype{C}{>{\collectcell\myCell}c<{\endcollectcell}}
+\begin{document}
+\begin{tabular}{cC} d & \begin{tabular}{c} x \end{tabular} \\ g & h \end{tabular}
+After.
+\end{document}

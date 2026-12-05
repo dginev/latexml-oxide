@@ -1,0 +1,25 @@
+% mechanism: a collected last cell opens a minipage whose `\end{minipage}` is hidden in a macro, then
+%   `\end{tabular}`: collcell's scan does not expand `\stopbox`, so its `\begin`/`\end` count stays at 1,
+%   and `\end{<\@currenvir>}` still ends the cell (collcell.sty:145-157, :203-205 test the name alone). Only
+%   a `\begin` of the table's own name holds the end back (OD 1220); counting every `\begin` let the cell
+%   run to the end of the input.
+% witness: synthetic (the review of COLLCELLEND, q1)
+% oracle:  pdflatex 0 `!`, "Before. d [f ] After."
+% engines: rust MAINDEC04 0 errors, `[ f` with no `]`; COLLCELLEND 9d0bf834d92 1 error (input ended inside a
+%          collected cell), `]` lost; COLLCELLEND r2 0 errors; Perl 0.8.8 has no collcell binding
+% expect:  0 errors, 0 warnings; the cell is `[` the minipage `]`, then "After."
+% status:  RED -> GREEN (COLLCELLEND r2)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<td align="center" xml:id="p1.1.1.1.2">[<inline-block class="ltx_minipage" vattach="middle" width="56.9pt" xml:id="p1.1.1.1.2.1"> <p xml:id="p1.1.1.1.2.1.1">f</p> </inline-block>]</td> </tr> </tbody> </tabular> After.</p>`
+\documentclass{article}
+\usepackage{collcell}
+\newcommand*{\myCell}[1]{[#1]}
+\newcolumntype{C}{>{\collectcell\myCell}c<{\endcollectcell}}
+\newcommand\stopbox{\end{minipage}}
+\begin{document}
+Before.
+\begin{tabular}{cC} d & \begin{minipage}{2cm} f \stopbox \end{tabular}
+After.
+\end{document}

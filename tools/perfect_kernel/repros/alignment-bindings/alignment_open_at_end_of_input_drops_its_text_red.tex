@@ -2,7 +2,7 @@
 %   is closed with one "Attempt to end mode restricted_horizontal" Error, and the text digested in its
 %   last cell is dropped (tex_tables.rs `digest_alignment_column`, the input-end return); one Warning
 %   counts the drop, naming its words. The drop path of a paper whose collcell cell collected
-%   `\end{tabular}` (collcell_last_cell_at_end_tabular_red.tex). The same alignment ended by
+%   `\end{tabular}` (collcell_last_cell_at_end_tabular.tex, green since COLLCELLEND). The same alignment ended by
 %   `\end{document}` drops the text too, as Perl does; a plain `\halign` left open drops it with no Error.
 % witness: synthetic (EOFPUTBACK fix 1, B2); the counted Warning EOFPUTBACK fix 2
 % oracle:  pdflatex 2 `!` ("*** (job aborted, no legal \end found)", Emergency stop), no PDF;

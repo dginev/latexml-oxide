@@ -1,0 +1,20 @@
+% mechanism: a collcell last cell ended by `\end{supertabular}`: collcell ends it at `\end{<\@currenvir>}`
+%   (collcell.sty:145-157, :203-205), and in TeX `\@currenvir` is `supertabular`. Our binding wraps the body in
+%   `\begin{table}` (supertabular_sty.rs `\@supertabular@start`), so `\@currenvir` is `table` and the scan
+%   never sees its end: the cell runs to the end of the input. Siblings to audit, each opening a float around
+%   its alignment: deluxetable_sty.rs, float_sty.rs, aas_support_sty.rs, emulateapj_cls.rs.
+% witness: synthetic (the review of COLLCELLEND, v1)
+% oracle:  pdflatex 0 `!`; the cells d, [f], g, [h]; "Before.", "After."
+% engines: rust MAINDEC04 0 errors, `[h` with no `]` (silent); COLLCELLEND 1 error "The input ended inside a
+%          collected cell", `[h`; Perl 0.8.8 has no collcell binding
+% expect:  0 errors, `[h]`, "After."
+% status:  RED
+\documentclass{article}
+\usepackage{collcell,supertabular}
+\newcommand*{\myCell}[1]{[#1]}
+\newcolumntype{C}{>{\collectcell\myCell}c<{\endcollectcell}}
+\begin{document}
+Before.
+\begin{supertabular}{cC} d & f \\ g & h \end{supertabular}
+After.
+\end{document}

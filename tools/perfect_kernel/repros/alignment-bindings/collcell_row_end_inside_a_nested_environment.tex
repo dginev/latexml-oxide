@@ -1,0 +1,23 @@
+% mechanism: collcell counts `\begin`/`\end` in a collected cell (`\l@collect@cell@env@cnt`,
+%   collcell.sty:194-205): a `\\` inside a nested `array` or `minipage` is the nested environment's, not the
+%   cell's end. Ours ended the cell at it, splitting the array across two cells.
+% witness: synthetic (the env-count sibling of 2404.16055's last-cell shape)
+% oracle:  pdflatex 0 `!`: two rows per table, `[` the array (minipage) `]` then g, [h]
+% engines: rust MAINDEC04 14 errors (alone: 6 array, 8 minipage), the nested rows split; COLLCELLEND 0 errors
+% expect:  0 errors, 0 warnings; one cell holds the whole nested array / minipage, then `[h]`
+% status:  RED -> GREEN (COLLCELLEND)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 2 `[h]</td>`
+% row:     has `tex="\begin{array}[]{c}x\\&#10;y\end{array}"`
+% row:     has `</Math>]</td> </tr>`
+% row:     has `<p xml:id="p1.2.1.2.1.1">x</p> <p xml:id="p1.2.1.2.1.2">y</p> </inline-block>]</td> </tr>`
+\documentclass{article}
+\usepackage{collcell}
+\newcommand*{\myCell}[1]{[#1]}
+\newcolumntype{C}{>{\collectcell\myCell}c<{\endcollectcell}}
+\begin{document}
+\begin{tabular}{cC} d & $\begin{array}{c} x\\y\end{array}$ \\ g & h \\ \end{tabular}
+\begin{tabular}{cC} d & \begin{minipage}{2cm}x\\ y\end{minipage} \\ g & h \end{tabular}
+\end{document}
