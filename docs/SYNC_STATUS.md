@@ -682,11 +682,6 @@ Rules that keep this file honest and mergeable:
     XMHints (core orphans 1,402 roots → 2 on the n100 book); left: a constant `rewrite.rs` Replace residue (2 roots),
     and eqnarray leaves 4 stale `node_boxes` entries per environment, which the streaming backstop sweeps
     (`perfect_kernel_gemini::eqnarray_stale_node_boxes_are_swept`); 2
-  - RUNAWAY395 — an undelimited macro argument that meets a closing `}` takes it (Perl `Gullet.pm:732` readArg;
-    `gullet.rs` ~4048 `read_arg`), so an `\edef` runs to the end of the file (`\makeatletter\edef\x{\@firstoffive{a}}`):
-    1012.2852 loses its last ~370 lines, base and Perl too; TeX inserts `\par` and keeps the `}` (tex.web §395).
-    Fix through the `Runaway::Paragraph` path, as its own PR with an A/B. (`\end{document}` is protected since REGFIXJ3,
-    so the runaway no longer loops on its tail; OD #1107); 3
   - REGRES — the regression fixes' residuals: fdsymbol's ~165 `symNNN` glyphs, 6 extensible accents (2312.00399
     `\overlinesegment`) and `\ullcorner`/`\ulrcorner`; `\usepackage{amsmath}` after `\documentstyle{amsart}` does not
     restore the old-form error; natbib loaded before `\documentclass{elsarticle}` is only an Info (RED
@@ -1148,10 +1143,10 @@ Rules that keep this file honest and mergeable:
     (B) 2109.07098 hyperref under active `<`/`>`, (D) math0210278 AmS-TeX `\comment`, (F) 1708.02153 theapa's
     `\citename`) left: (E) 2303.14209, a jpp `\abstract{` brace group spanning the document
     (pre-existing, surfaced by #987; defer); not yet rooted: 2006.09862
-    (`\cref@currentprefix` recursion, Perl the same), 2010.06061 (`\T1/cmr/m/n/10` not a font), 2205.07691 (`\def` of an active Latin-1 character), 2411.03096 (XMArg with
+    (`\cref@currentprefix` recursion, Perl the same), 2205.07691 (`\def` of an active Latin-1 character), 2411.03096 (XMArg with
     open text, math); closed as not Rust regressions: 2402.04763, 1508.01879, 2107.01629, 1811.01111 (pdflatex errs at
     the same place) and 1304.3687 (the base lost every `\include{{…}}` chapter; main's 2 errors are newly reached
-    xy-pic code); fixed since: 1704.06338 (#1193), 2012.13078 (#1186, #1190; main-binary probe 2026-12-05); 3
+    xy-pic code); fixed since: 1704.06338 (#1193), 2010.06061 (#1200), 2012.13078 (#1186, #1190; main-binary probe 2026-12-05); 3
   - NATNOTEBRACKET — (APAYEAR review; row R: a silent loss) a citation note holding a braced `]` is cut:
     `natbib_invocation` (natbib_sty.rs:236) re-wraps the note in `[...]` without braces, for apacite, theapa and every
     other caller; the probe's only message is `Warning:expected:ids Missing Entry` for its absent bibliography entry,
@@ -1186,10 +1181,6 @@ Rules that keep this file honest and mergeable:
     rows running on a minimal TeX Live; the `#[ignore]`d RED twin
     (`perfect_kernel_batchfmmarks.rs:1420`) runs the PURE table unguarded (review N4); 1
 
-  - EQDD-EMPTYNUM — (EQDDBRACKET review; witnesses 1905.10641, 2106.12904; Perl the same) an `{equation}` emptied by
-    a `$$ \[ … \] $$` intertext keeps a visible number pdflatex does not print: amsmath's `{equation*}` sets
-    `\global\@eqnswfalse` (amsmath.sty:2941-2943), so mark the reopened equation unnumbered and keep the counter step
-    (`amsmath_sty.rs` ~:466, `sect07.rs:162-183`); also `\[ … \]` in a footnote inside the intertext; 1
   - SELFGUARDRELOAD — a bound file that guards its own reload still re-runs its binding on a second `\input`, and the
     re-run replaces the document's later definitions: `\usepackage{verbatim}\renewenvironment{comment}{[}{]}\input
     verbatim.sty` then `A\begin{comment}x\end{comment}B.` gives "A" (pdflatex and Perl "A[x]B."); wrapfig the same.
@@ -1227,11 +1218,6 @@ Rules that keep this file honest and mergeable:
     papers has this order); probe `scratch_revICMLAPPTITLE/e/`; 1
   - SECTMINIPAGE — a `\section*` in a `minipage` begun in vertical mode becomes `<section class="ltx_minipage">` and
     swallows the text after it (no ICML needed; base the same). Probe `scratch_ICMLAPPTITLE/` k02; 1
-  - IJCAICITEFORM — ijcai's `\cite`/`\shortcite` come from the borrowed natbib, so they print natbib's textual forms
-    where IJCAI's styles print `[Author, Year]`/`[Year]`; and `\citet`/`\citep` stay locked during the borrow, so a
-    document's own definitions are refused (pdflatex accepts them). Fix: IJCAI's forms (`\bibpunct{[}{]}…`,
-    `\cite`→`\citep`, `\shortcite`→`\citeyearpar`), then unlock; an OD entry and an A/B over the ijcai population.
-    Witnesses 2107.13646, 2505.14566, 2002.10610; 1
   - IJCAINATBIBRESET (RED) — natbib's `\reset@natbib@cites` re-installs its `\citename` at every `\bibitem` while ijcai
     borrows natbib, so a document's own `\citename` inside a bibliography entry errs (2 errors; pdflatex 0). Repro
     `package-bindings/ijcai_document_citename_inside_a_bibitem.tex`; theapa_sty.rs:100-104 has the same family
@@ -1329,6 +1315,12 @@ Rules that keep this file honest and mergeable:
     type ("section 1 and figure 1"), and a held Error of the later type is not replayed (pdflatex 1, ours 0):
     `cref_multi` (cleveref_sty.rs) never groups by type, as cleveref.sty `\@cref` and Perl crefMulti do. Repro
     `cross-references/cleveref_mixed_type_list_names_each_type_red`; 1
+  - PGFMATHSP — (DG 2026-12-05: every pgfmath operation, in v0.8.1) our pgfmath computes operands and results in f64
+    where pgfmath's own code works in TeX dimen arithmetic, rounding each value to scaled points; the last digits differ
+    and a value near TeX's limit errs in one and not the other. Witness 2609.20331 (`\measure{k} \wire[d]{q}` in
+    `{quantikz}`; `RC_DIMENTOOLARGE_2026-12-05.md` root C; Perl-origin). Scope (DG): one DRY Rust helper for all
+    operations, pgfmath's accuracy under pdflatex, behaviour checked with minimal pgfmath repros across TeX Live years;
+    keep the speed. Parked writer branch `pk/PGFMATHSP` (checkpoint `2f2af7442bd`); OD #1229 and KPE #1391 reserved; 3
 ---
 
 ## v0.8.2 worklist — ranked, untouched until v0.8.1 ships (DG 2026-11-28)
@@ -1510,15 +1502,6 @@ v0.8.1 ships. A new finding of those classes, or an approach-breaker, joins v0.8
     not hyperref's "Equation 1": 2 of 74 autorefs on 4 witnesses (0803.2070 `#Ch0.E1`, 1010.2520 `#S2.SS1`). Options: an
     eager internal tag formatter at preload (an autoref tag on every target of every paper) or a post-processor fallback
     to `typerefnum`. Post-release; 3
-  - READARG395 — (study, DG 2026-11-23) tex.web §395 ("Argument of \x has an extra }", `\par` inserted, the call
-    ended) for a `}` read as a macro argument. Branch `pk/READARG` (382885e58aa, cb5d679984b, c3cc7f3ba48; OD 1140 and KPE
-    1314 reserved). `A{a\x}b` with `\def\x#1{[#1]}`: pdflatex 2 errors ("Aa" / "b"), Perl and ours 0 ("Aa[]b"). Blockers
-    found: 9 guards (batch77r nine-arguments and siunitx, batch66h caption and svjour3, pgfkeys `closing_brace_is_not_a_list`,
-    batchregfixj `\@firstoffive`, batch56 noligs `<`, batchp26, batche0 pin) and cs0308004 (33 → 101 Errors + Fatal via
-    fancyvrb's `\FancyVerbGetVerb`): each a binding that puts a macro before a `}` where TeX's code does not. Audit the
-    bindings' token shapes (box family: `\@begin@tempboxa` ends with `\color@endgroup`, latex.ltx:16085-16147; ours
-    `\relax` as Perl, TL 2025's `\endgraf\@endpefalse\endgroup`), then enable §395. Constructors' `{}` arguments too
-    (READARGCTOR: `A{a\emph}b`, pdflatex 2 errors, ours 0). Repro `sectioning-frontmatter/titleformat_at_a_group_end_red.tex`; 5
   - BABELINPUT — (LTXOWN review, pre-existing) `\input babel.def` in a LaTeX document with no copy raises 9 Errors
     (`\bbl@trace`, `\bbl@ifshorthand`, `\bbl@bidimode` …) where pdflatex has 0; and aa.cls with
     `\usepackage[english]{babel}` (1004.1914) gets no document `xml:lang` where a plain article gets `en`; 1
@@ -2477,9 +2460,6 @@ v0.8.1 ships. A new finding of those classes, or an approach-breaker, joins v0.8
   - DECLUNIGROUP — `{\DeclareUnicodeCharacter{0008}{X}}` then `A^^HB` gives 1 Error and "AB" (ours and Perl, whose
     `DefMacroI` is local, latex_constructs.pool.ltxml:5885); pdflatex 0 errors, "AXB" (utf8.def:217-220 `\gdef`).
     PERL-ORIGIN; repro `scratch_rcUNICTRL3/rep/group.tex`; 1
-  - LSTBOXWD — the width of a boxed `\lstinline` is wrong: `\sbox0{\lstinline!x!}\the\wd0` gives 81.75pt where
-    pdflatex gives 5.2778pt (base the same); 1704.06338's `\lstsetup` sets `\lstcharwidth` from it. Probe
-    `scratch_revLSTDEINIT/p/q1_box.tex`; 1
   - TCBKEEPCAP — tcolorbox `listing remove caption=false` loses the listings caption ("Listing 1: KeptCap" in the PDF,
     nowhere in ours) and the next plain listing is numbered 1 where pdflatex numbers it 2 (base the same). Probe
     `scratch_revLSTDEINIT/p/q2_tcb.tex`; 1
@@ -2493,6 +2473,78 @@ v0.8.1 ships. A new finding of those classes, or an approach-breaker, joins v0.8
     keyless bibitems; Perl has no binding either. Witnesses 2504.07452, 2505.20965, 1705.06121, 1707.09045, 2012.04247,
     2209.09581 (39-66 citations lost each); reach about 12 of 30k. A thin binding would sit on natbib's reader
     (`agent_reports/ADV_NEXTBATCH5_2026-12-05.md` pick 4); 2
+  - EQDD-REOPENLABEL — a `\label` in an `{equation}` reopened after a `$$ … $$` intertext names the wrong number: TeX's
+    `\@currentlabel` (empty after `\mathdisplay`'s `\global\let\df@label\@empty`, amsmath.sty:2800) gives `()` or `(??)`
+    where ours shows `(S0.Ex3)` unsectioned (base `(1)`) or the next equation's number. Probes
+    `scratch_revEQDDEMPTYNUM/q/q01.tex`, `q18.tex`, `scratch_revEQDDEMPTYNUM2/q/r05.tex`, `r09.tex`; 1
+  - EQDD-TAGINV — after a nested display, amsmath's push inverts `\iftag@` (amsmath.sty:2905), so a later `\tag`/`\tag*`
+    in the outer equation raises "Multiple \tag" and pdflatex prints the number; ours prints the tag and every later
+    equation is one below pdflatex. Probes `scratch_revEQDDEMPTYNUM3/q/s11.tex` D, `s03.tex` C; 1
+  - EQDD-NESTALIGN — an `{align}`/`{gather}`/`{multline}`/`eqnarray` in an `{equation}`'s `\parbox` drops the outer
+    number, and a `\[` in an align cell drops row 2's (1) (base the same; pdflatex prints them). Probes
+    `scratch_revEQDDEMPTYNUM3/q/s05.tex`, `s06.tex`; 1
+  - FONTENCUSEFONT — fontenc should apply `\usefont{\encodingdefault}{\familydefault}{\seriesdefault}{\shapedefault}`
+    as fontenc.sty:116 does: a pending family, series, shape or size before `\usepackage[T1]{fontenc}` stays pending
+    in ours where TeX resets it (or applies the size). Evidence probes `scratch_revFONTENCPICK_r3/tex/q09`, `f08`,
+    `f15`, `f17`, `scratch_revFONTENCPICK_r4/tex/r01`, `r04`, `r05`, `r08`, `r09` (a pending `\fontsize{12}{14}`:
+    `\font@name` is the 12pt name while `\the\font` stays 10pt); once it lands, `pickup_font`'s `define` split can go; 2
+  - FONTENCTFM — the `\T1/…` names load cmr10/cmbx10 where pdflatex loads ecrm1000/ecbx1000 (and ecrm1200 → cmr10):
+    `\usepackage[T1]{fontenc}` then `\fontname\font`; 1
+  - IJCAIRAWCLASS — a paper's own class that `\RequirePackage{ijcai21}` with the paper's ijcai21.sty beside it reads
+    the raw style: every citation prints "?" with "Citation undefined" Warnings, where pdflatex prints "Linke et al.
+    [2019]" (base the same). Probe `scratch_revIJCAICITEFORM/p/r4c_class.tex` with `p/myijcai.cls`; 1
+  - IJCAIBIBLABEL — the bibliography labels read "Linke et al. (2019)" (or "Linke and Ady [2020]" under `named`) where
+    IJCAI's `\@biblabel` prints "[Linke and Ady, 2020]" (ijcai21.sty:317); 2505.14566. Fix in natbib's `\NAT@wrout`.
+    Probes `scratch_revIJCAICITEFORM/p/r1_forms.tex`, `p3/r3_named.tex`; 1
+  - NATBIBRENEWCITET — a document's `\renewcommand{\citet}` under natbib is dropped with only an Info where pdflatex
+    prints the document's definition (natbib's lock; the analogue of BLXOWNCITET). Probe
+    `scratch_revIJCAICITEFORM/p/r4a_nonijcai.tex`; 1
+  - LSTBREAKCOUNT — `lst_block_size` (listings_sty.rs ~:783) counts a `breaklines` display listing's lines as
+    `ceil(natural width / linewidth)`, ignoring word-boundary breaks and continuation indents: about one line short
+    (120pt minipage: pdflatex 84pt, ours 60pt). Probes `scratch_revLSTSIZER/p/d2.tex`-`d5.tex`; 1
+  - BOXFOOTNOTEWD — `\setbox0\hbox{a\footnote{plain text}}` measures 345pt; pdflatex 9.49pt (the note's text is
+    measured as if it stayed in the box). Probe `scratch_revLSTSIZER/p/fn.tex`; 1
+  - PATCHCMDCATCODE — `\patchcmd` rescans and rebuilds a body under the style-file catcode table (`tokenize_internal`,
+    etoolbox_sty.rs `\patchcmd` closure); TeX's `\etb@ifscanable`/`\etb@patchcmd@scantoks` (etoolbox.sty:1219-1234,
+    :1373-1379) use the current catcodes with `@` a letter. So a patch TeX makes is refused where a character's catcode
+    differs (`\catcode`\_=12`, ngerman `"`, babel french `:` inside the document); base applied it but rebuilt the body
+    wrongly. Our `\ifpatchable` (raw `\etb@ifscanable`) says yes there. Probes `scratch_revMEANINGPROTECT3/t/q10.tex`; 1
+  - APPTOTEXTBF — `\appto\textbf{[A]}`: 5 Errors and the rest of the document lost (base the same); our `\textbf` is a
+    macro taking arguments, TeX's the robust `\protect \textbf␣`. Probe `scratch_revMEANINGPROTECT3/t/q7.tex`; 1
+  - APPTOCITEHYPERREF — `\appto\cite{[C]}` under hyperref prints "[]" (the citation lost); pdflatex "[1, C]" (base the
+    same). Probe `scratch_revMEANINGPROTECT3/t/q9.tex`; 1
+  - PRETOLOCKEDINFO — `\preto\section{[S]}`, `\preto\footnote{[F]}` are dropped under "Info:ignore … Ignoring
+    redefinition" with no Warning, so the loss is not counted (base the same); pdflatex prints the hook. Probe
+    `scratch_revMEANINGPROTECT3/t/q9.tex`; 1
+  - PRETOLABELFATAL — `\preto\label{[L]}` ends in `Fatal:Stomach:Recursion` (base the same; pdflatex 2 errors):
+    `\appto`/`\preto` have no `\ifdefmacro` test, so a non-robust binding is wrapped into a self-call. Probe
+    `scratch_MEANINGPROTECT/r3/lk.tex`; 1
+  - XAPPTOCMDARGS — `\xapptocmd` with a nonempty hook on a robust binding that takes arguments (`\mbox`, or `\frac`
+    after `\xpretocmd`): TeX appends to `\N␣`'s body; ours warns and takes the failure branch. RED
+    `package-bindings/xpatch_appends_to_a_robust_inner_red`; 1
+  - SUBCAPLIST395 — subcaption's caption makes a `<toccaption>` copy TeX never writes (subcaption.sty:220 `list=0`),
+    and the copy's last macro meets its `}`: `\usepackage{subcaption}\def\foo#1{[#1|]}`, `\caption{sub \foo}` in a
+    `subfigure` gives 2 Errors where pdflatex has 0 and drops the copy's macro output; `\subcaptionbox{Boxed \foo}`
+    gives 4 against pdflatex's 2. Fix: honour caption's `list=` (no list copy, or a stand-in copy); 2
+  - BOX395 — stand-ins where TeX has none, or none where it has one: `\item[\foo]` 4 Errors against pdflatex's 2;
+    run-in headings (latex.ltx:17268-17270, :17313) and titlesec's starred heading under `\titleformat` take the
+    stand-in where TeX errs (pdflatex 6, ours 2, text kept); no-width `\makebox{}`/`\framebox{}`/`\fbox{}` give 0
+    where pdflatex has 2. Titlesec's numberless title also loses a written last space that its
+    `#4{#8}\kern\z@\ttl@strut\@@par` (titlesec.sty:754-755, :777-778) keeps. Named in OD-1219; 2
+  - PGFINVIS-HIDE — `\pgfsys@begininvisible` now takes no argument, as in pgf, but shows the material pdflatex hides
+    (talk.cls:279, :293, :309 hide this way too). Open: how hidden text spans a node's interrupted picture
+    (`\pgfinterruptpicture` sets `\pgfpicturefalse`, pgfcorescopes.code.tex:756). Guard row
+    `pgfsys_invisible_takes_no_argument`; witness 2012.04400; 3
+  - SIUNITXCHARA — `siunitx_sty.rs:2509` fully expands a unit's text, which runs `\a` after `` \char` `` and meets a
+    `}`. RED pin `perfect_kernel_batch77r::siunitx_unit_presentation_keeps_control_words`; 1
+  - SVJ3INST — svjour3's trailing `\at` in `\institute` meets `\inst`: 2 Errors more than pdflatex and a line break in
+    the affiliation (svjour3.cls is not in TeX Live). RED pin
+    `perfect_kernel_batch66h::svjour3_doubled_at_left_in_text_closes_once`; 1
+  - ERRCAP395 — an already-erroring paper whose §395 incidents add TeX's two Errors each crosses the 100-error cap and
+    ends in `Fatal:TooManyErrors:MaxLimit(100)`, losing the rest: cs0308004 (33 → 101 Errors, words 9043 → 4877;
+    `\DefineShortVerb{\#}` before the backend loads, l3backend-dvips.def:1028), 2104.00462 (22 → 101, 8352 → 5837;
+    spreadtab's braced cell). TeX dies on both too (`latex`/pdflatex, no PDF): head is TeX here. Open for DG: content
+    after TeX's cap (a salvage) against the cap's parity. `RC_RUNAWAY395_CAP_2026-12-05.md`; 2
 ---
 
 ## Silent-loss inventory — blocks the 98 % claim (user 2026-10-18)
