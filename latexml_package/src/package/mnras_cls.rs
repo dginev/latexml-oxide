@@ -17,14 +17,10 @@ LoadDefinitions!({
   // keeps article's one-column `\if@twocolumn`. Witness 1902.04580 Figs.
   declare_panel_page(244.0, 508.0, last_class_option(&["onecolumn", "twocolumn"]) != Some("onecolumn"));
   RequirePackage!("hyperref");
-  // MNRAS papers often use \color{ForestGreen} / \color{NavyBlue}
-  // from the dvipsnames palette AND \cellcolor (colortbl, loaded via
-  // the `table` option). Pre-load with both options so the user's
-  // later `\usepackage[table, xcdraw]{xcolor}` doesn't silently
-  // option-clash and leave colortbl unloaded.
-  // Witness 2509.13010 ("Can't find color named 'ForestGreen'") and
-  // 2305.08788 ("undefined:\\cellcolor").
-  RequirePackage!("xcolor", options => vec!["dvipsnames".to_string(), "table".to_string()]);
+  // MNRAS papers often use \color{ForestGreen} / \color{NavyBlue} from the dvipsnames palette (2509.13010, "Can't find
+  // color named 'ForestGreen'"). mnras.cls loads no colortbl: the user's later `\usepackage[table, xcdraw]{xcolor}`
+  // loads it (`\lx@repeat@xcolor@table`; 2305.08788, "undefined:\\cellcolor").
+  RequirePackage!("xcolor", options => vec!["dvipsnames".to_string()]);
   // mnras.cls:930-940: the class's enumerate labels, (i), (a), (1), (A), and the references they make; :1312, 1339 its
   // bibliography heading, "REFERENCES" with or without natbib; :1333-1340, with natbib, its author-year punctuation
   // "(Draine 2011)" and `\bibname` (2609.09329, 2609.08700, which printed "1." and "(Draine, 2011)").

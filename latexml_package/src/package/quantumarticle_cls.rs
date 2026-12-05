@@ -111,9 +111,10 @@ LoadDefinitions!({
     r"\AtBeginDocument{\@ifpackageloaded{natbib}{\@ifpackageloaded{doi}{}{\providecommand{\doi}[1]{}\renewcommand{\doi}[1]{\href{https://doi.org/\detokenize{#1}}{DOI: \lx@address@textfont{\detokenize{#1}}}}}}{}}"
   );
   RequirePackage!("bbm");
-  // Pre-load with [dvipsnames, table] so user xcolor calls don't
-  // silently option-clash. Quantum papers commonly use \cellcolor.
-  RequirePackage!("xcolor", options => vec!["dvipsnames".to_string(), "table".to_string()]);
+  // quantumarticle.cls:337 (Perl :25) loads xcolor without `table`: a preloaded colortbl brings array in before a
+  // paper's copy loads ltxgrid, whose ltxutil then breaks every tabular (2502.03242, 2603.11285, 2510.09575). A later
+  // `[table]` still loads colortbl (`\lx@repeat@xcolor@table`).
+  RequirePackage!("xcolor", options => vec!["dvipsnames".to_string()]);
 
   // Note: This seems similar to revtex4; should we just require revtex4_support ?
   // \author[labels]{name}   One \author per author

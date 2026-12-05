@@ -809,6 +809,8 @@ mod perfect_kernel_batchqa76a;
 mod perfect_kernel_batchqab57;
 /// QAB8 (QA26): the glue between two paragraphs is `--ltx-skip-before` on the second; OD #1050.
 mod perfect_kernel_batchqab8;
+/// QAPRELOAD: a class binding loads xcolor with its class's options; no `table` preload puts array before ltxutil.
+mod perfect_kernel_batchqapreload;
 mod perfect_kernel_batchr1;
 /// R2A: a name's request leaves its mark where it printed; one settle step pairs it by key; OD #1061, #1062.
 mod perfect_kernel_batchr2a;

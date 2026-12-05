@@ -38,12 +38,10 @@ fn icml_support(follow_paper_copy: bool) -> Result<()> {
   RequirePackage!("times");
   RequirePackage!("fancyhdr");
   RequirePackage!("color");
-  // ICML 2024/2025 templates use xcolor's \colorlet for callout colors;
-  // load xcolor eagerly. Pre-load with [dvipsnames, table] so that
-  // user `\usepackage[dvipsnames, table]{xcolor}` doesn't silently
-  // option-clash and leave colortbl/dvipsnam.def unloaded. Witness
-  // 2405.18180 (icml2025).
-  RequirePackage!("xcolor", options => vec!["dvipsnames".to_string(), "table".to_string()]);
+  // ICML 2024/2025 templates use xcolor's \colorlet for callout colors; icml2022-2026.sty load xcolor eagerly, without
+  // `table`. A paper's later `[dvipsnames, table]` still loads colortbl (`\lx@repeat@xcolor@table`). Witness 2405.18180
+  // (icml2025).
+  RequirePackage!("xcolor", options => vec!["dvipsnames".to_string()]);
   if !(follow_paper_copy && require_shipped_algorithm_packages("sty")?) {
     RequirePackage!("algorithm");
     RequirePackage!("algorithmic");
