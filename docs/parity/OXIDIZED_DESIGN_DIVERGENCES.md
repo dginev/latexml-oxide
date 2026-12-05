@@ -580,8 +580,8 @@ trio), its `\@parboxrestore` is `Tokens()`, a `p` cell sets `\hsize` alone (TeX_
   `base-styling`, as `{minipage}`), capping image and caption (ar5iv.css's `.ltx_align_floatright` has no width cap, so a
   one-line caption ballooned the float; `width="138.0pt"` for `0.35\textwidth`). Witness 2012.00499 Figure 3
   (`\begin{wrapfigure}{r}{0.4\textwidth}` around a `width=0.4\textwidth` histogram). Inside, `set_wrap_width` reduces
-  `\hsize`/`\columnwidth`/`\linewidth` in `after_digest_begin` (wrapfig's `\hsize<width>` + `\@parboxrestore`), leaving
-  `\textwidth` (the `@width` percentage is of the outer one): 2603.23669 Figure 3 (`0.296\textwidth` around a 512px tikz
+  `\hsize`/`\linewidth` in `after_digest_begin` (wrapfig's `\hsize<width>` + `\@parboxrestore`, `set_float_line`; #1236), leaving
+  `\textwidth` and `\columnwidth` (the `@width` percentage is of the outer one): 2603.23669 Figure 3 (`0.296\textwidth` around a 512px tikz
   image, 479px → 141px; Perl full width too, SHARED-FAILURE). Guard `cluster_sizing::wrapfig_inner_linewidth`.
 - **Lists** (QA14 K2): a list sets latex.ltx:15848-15869 `\list`'s registers — `\rightmargin`, `\listparindent`,
   `\itemindent` cleared, `\@list<depth>` (size10.clo:216-249) and the setup body run (`\lx@list@params`), then

@@ -1,0 +1,20 @@
+% witness: review revQA14A p1 row T (a `[H]` figure in a `\parbox{0.5\textwidth}`, its graphic `width=\linewidth`)
+% oracle:  pdflatex 0 errors. float.sty:85 `\@float@HH` runs `\@xfloat`'s box, latex.ltx:17482-17483: `\hsize\columnwidth`,
+%          `\@parboxrestore`'s `\linewidth\hsize`. Prints \textwidth \columnwidth \linewidth \hsize:
+%          T 345.0pt 345.0pt 345.0pt 345.0pt (the graphic 345.0pt)
+% engines: rust MAINDEC07 as pdflatex; Perl 0.8.8 "172.5pt 172.5pt 345.0pt 172.5pt" (its `\parbox` sets all four,
+%          KNOWN_PERL_ERRORS #1273; beforeFloat `\hsize` alone, latex_constructs.pool.ltxml:3384), the graphic 345.0pt
+% expect:  0 errors, 0 warnings; the widths pdflatex prints
+% status:  GREEN (MAINDEC07; no-regression guard the FLTW brief asks for)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{float}
+\usepackage{graphicx}
+\newcommand\W{\the\textwidth\ \the\columnwidth\ \the\linewidth\ \the\hsize}
+\begin{document}
+\parbox{0.5\textwidth}{\begin{figure}[H]
+\includegraphics[width=\linewidth]{a.png}
+
+T \W
+\end{figure}}
+\end{document}

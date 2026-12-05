@@ -2214,7 +2214,8 @@ fn tabularray_template_calling_caption_is_listed() {
 
 /// 57cp (review 6): a `sidewaysfigure` (and `sidewaysfigure*`, review 7) is listed as any figure is
 /// (Perl's rotating binding gives it no `inlist`, KNOWN_PERL_ERRORS #397). Repro
-/// captions-floats/sidewaysfigure_is_listed.
+/// captions-floats/sidewaysfigure_is_listed. The minipage's `.5\linewidth` is half the sideways float's `\textheight`
+/// minipage, 275pt as pdflatex (FLTW; was 172.5pt).
 #[test]
 fn sidewaysfigure_is_listed() {
   let tex = include_str!(
@@ -2234,7 +2235,7 @@ fn sidewaysfigure_is_listed() {
     (
       "figure",
       "S0.F3",
-      r##"<figure angle="90" class="ltx_minipage" depth="0.0pt" height="172.5pt" inlist="lof" innerdepth="1.9pt" innerheight="6.9pt" innerwidth="172.5pt" labels="LABEL:F2" vattach="middle" width="172.5pt" xtranslate="-81.8pt" ytranslate="-81.8pt" xml:id="S0.F3"><tags><tag>Figure 3</tag><tag role="refnum">3</tag><tag role="typerefnum">Figure 3</tag></tags><p>F-body</p><toccaption><tag close=" ">3</tag>Minipage cap</toccaption><caption><tag close=": ">Figure 3</tag>Minipage cap</caption></figure>"##,
+      r##"<figure angle="90" class="ltx_minipage" depth="0.0pt" height="275.0pt" inlist="lof" innerdepth="1.9pt" innerheight="6.9pt" innerwidth="275.0pt" labels="LABEL:F2" vattach="middle" width="275.0pt" xtranslate="-133.1pt" ytranslate="-133.1pt" xml:id="S0.F3"><tags><tag>Figure 3</tag><tag role="refnum">3</tag><tag role="typerefnum">Figure 3</tag></tags><p>F-body</p><toccaption><tag close=" ">3</tag>Minipage cap</toccaption><caption><tag close=": ">Figure 3</tag>Minipage cap</caption></figure>"##,
     ),
     (
       "para",
