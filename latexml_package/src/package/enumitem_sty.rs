@@ -105,16 +105,22 @@ fn begin_enum_itemize(
     opts.resume_star = Some(resume_star_toks.to_string());
   }
 
+  // A list's `\descriptionlabel` is the document's: an enclosing keyed description's format (below) stops here.
+  if lookup_definition(&T_CS!("\\lx@enit@descriptionlabel"))?.is_some() {
+    let_i(
+      &T_CS!("\\descriptionlabel"),
+      &T_CS!("\\lx@enit@descriptionlabel"),
+      None,
+    );
+  }
   // The list's own margins, its `\list` setup after `\@list<depth>` (enumitem.sty:1383-1400 `\enit@preset`); a
-  // description-type list's label, `\newlist{…}{description}` too (:1470). Not with a `font`/`format`, which enumitem
-  // sets inside it (:1474-1480) but ours wraps every label, a bare `\item`'s too, from outside (1809.03101, 2212.04966;
-  // RED enumitem_description_format_inside_the_label_red).
+  // description-type list's label, `\newlist{…}{description}` too (:1470).
   let label_format = hash
     .get("font")
     .or_else(|| hash.get("format"))
     .and_then(argwrap_to_tokens);
   let mut setup = Vec::new();
-  if enit_type == 2 && label_format.is_none() {
+  if enit_type == 2 {
     setup.extend(TokenizeInternal!(r"\let\makelabel\descriptionlabel").unlist());
   }
   for (register, value) in [
@@ -199,9 +205,30 @@ fn begin_enum_itemize(
     def_macro(T_CS!(the_cs), None, rref, None)?;
   }
 
-  // font / format — Perl L110-111
+  // font / format: `\enit@format` applied inside `\makelabel` (enumitem.sty:448-451, :1394, :1433), a description's
+  // after `\descriptionlabel`'s fonts (:1474-1480), which the kernel's `\item[…]` in a `{description}` calls itself
+  // (sect06.rs). Perl's `\fnum@font@<ctr>` (enumitem.sty.ltxml:110-111) wraps the label from outside, where a
+  // description's `\normalfont` undoes it and a bare `\item` in a `\newlist` description printed its number
+  // (1809.03101, 2212.04966, 1810.05092, 2609.31516, 1305.3417). OXIDIZED_DESIGN_DIVERGENCES #1235.
+  let_i(&T_CS!("\\enit@format"), &T_CS!("\\@firstofone"), None);
   if let Some(font_toks) = label_format {
-    def_macro(T_CS!(s!("\\fnum@font@{usecounter}")), None, font_toks, None)?;
+    def_macro(T_CS!("\\enit@format"), None, font_toks, None)?;
+    let make = if enit_type != 2 {
+      r"\def\makelabel#1{\enit@format{#1}}"
+    } else if counter_str.starts_with("@desc") {
+      // The kernel's `{description}` item calls `\descriptionlabel` (`ref_step_item_counter`), so it reaches the
+      // list's `\makelabel` while that is the list's own; a list inside that rebinds `\makelabel` gets the document's.
+      r"\let\lx@enit@descriptionlabel\descriptionlabel\let\lx@enit@svlabel\descriptionlabel\def\makelabel#1{\lx@enit@svlabel{\enit@format{#1}}}\let\lx@enit@makelabel\makelabel\def\descriptionlabel#1{\ifx\makelabel\lx@enit@makelabel\expandafter\lx@enit@makelabel\else\expandafter\lx@enit@descriptionlabel\fi{#1}}"
+    } else {
+      r"\let\lx@enit@svlabel\descriptionlabel\def\makelabel#1{\lx@enit@svlabel{\enit@format{#1}}}"
+    };
+    digest(TokenizeInternal!(make))?;
+  }
+  // A description's bare `\item` labels with `\makelabel{}` (its `\@itemlabel` is empty, :1470) and steps no number.
+  if enit_type == 2 && label_toks.is_none() && !hash.contains_key("ref") {
+    let label = TokenizeInternal!(r"{\lx@item@labelbox{\makelabel{}}}");
+    def_macro(T_CS!(s!("\\fnum@{usecounter}")), None, label, None)?;
+    def_macro(T_CS!(s!("\\the{usecounter}")), None, Tokens!(), None)?;
   }
 
   // Surpass-Perl (OXIDIZED_DESIGN #105, issue #559): expose enumitem `leftmargin`
@@ -568,6 +595,11 @@ fn merged_enumitem_keyvals(
 fn merge_key(hash: &mut rustc_hash::FxHashMap<String, ArgWrap>, key: &str, value: ArgWrap) {
   if matches!(key, "wide" | "fullwidth") {
     hash.remove("leftmargin");
+  }
+  // `font` and `format` are one key, `\enit@format` (:446-451): the later one wins.
+  if matches!(key, "font" | "format") {
+    hash.remove("font");
+    hash.remove("format");
   }
   hash.insert(key.to_string(), value);
 }

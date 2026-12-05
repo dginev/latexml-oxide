@@ -1,0 +1,44 @@
+% mechanism: enumitem.sty:1466-1480: a description's key lives in its own `\makelabel`, fixed at the list's start, so
+%   a kernel list inside that lets `\makelabel` to `\descriptionlabel` (and a document's `\descriptionlabel{…}` in a
+%   `\newlist` description) gets the document's label; `font` and `format` are one key, `\enit@format`, the later
+%   winning (:446-451, a `\setlist` default before the list's own); a description-type list's bare `\item` is
+%   `\makelabel{}`, its `\@itemlabel` empty (:1470), a key-free `\newlist` one's too.
+% witness: synthetic (QA14K2FMT review: p/k7, p/k6, p/k3)
+% oracle:  pdflatex (TL 2025) 0 errors: "Out", "Out2", "Order3" bold italic (CMBXTI10); "Kern", "Doc", "Kern2", "Fd"
+%   bold (CMBX10); "Order", "Order2" sans bold (CMSSBX10); the bare item has no label.
+% engines: rust MAINDEC07 "Out" italic, "Out2" bold after an empty `<text/>`, the "Order"s bold, `<tag>1</tag>` on the
+%   bare item; QA14K2FMT "Kern", "Kern2", "Doc" bold italic, the "Order"s bold italic, `<tag>1</tag>`; fix round 1 as
+%   expected.
+% expect:  0 errors, 0 warnings; the fonts as the oracle; no `<tags>` on the bare item.
+% status:  RED -> GREEN (QA14K2FMT fix round 1)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<tag><text font="bold italic" xml:id="S0.I1.ix1.1">Out</text></tag>`
+% row:     has `<tag><text font="bold" xml:id="S0.I1.ix1.I1.ix1.1">Kern</text></tag>`
+% row:     has `<p xml:id="S0.I1.ix1.p1.3"><text font="bold" xml:id="S0.I1.ix1.p1.3.1">Doc</text></p>`
+% row:     has `<tag><text font="bold italic" xml:id="S0.I2.ix1.1">Out2</text></tag>`
+% row:     has `<tag><text font="bold" xml:id="S0.I2.ix1.I2.ix1.1">Kern2</text></tag>`
+% row:     has `<tag><text font="sansserif bold" xml:id="S0.I3.ix1.1">Order</text></tag>`
+% row:     has `<tag><text font="bold italic" xml:id="S0.I4.ix1.1">Order3</text></tag>`
+% row:     has `<tag><text font="sansserif bold" xml:id="S0.I5.ix1.1">Order2</text></tag>`
+% row:     has `<item labels="LABEL:b4" xml:id="S0.I6.i1"> <para xml:id="S0.I6.i1.p1"> <p xml:id="S0.I6.i1.p1.1">bare</p> </para> </item>`
+% row:     has `<tag><text font="bold" xml:id="S0.I6.ix1.1">Fd</text></tag>`
+\documentclass{article}
+\usepackage{enumitem}
+\newlist{kd}{description}{2}\setlist[kd]{font=\itshape}
+\newlist{fd}{description}{2}
+\begin{document}
+\begin{kd}\item[Out] o
+\begin{list}{}{\let\makelabel\descriptionlabel}\item[Kern] k\end{list}
+\descriptionlabel{Doc}
+\end{kd}
+\begin{description}[font=\itshape]\item[Out2] o
+\begin{list}{}{\let\makelabel\descriptionlabel}\item[Kern2] k\end{list}
+\end{description}
+\begin{description}[font=\itshape,format=\sffamily]\item[Order] o\end{description}
+\begin{description}[format=\sffamily,font=\itshape]\item[Order3] o\end{description}
+\setlist[description]{font=\itshape}
+\begin{description}[format=\sffamily]\item[Order2] o\end{description}
+\begin{fd}\item bare\label{b4} \item[Fd] f\end{fd}
+\end{document}
