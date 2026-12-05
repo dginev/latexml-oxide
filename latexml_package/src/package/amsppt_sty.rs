@@ -532,6 +532,9 @@ LoadDefinitions!({
   // override the locked latex_constructs versions with amsppt's own
   // definitions — same as Perl's behavior in that flow.
   NewCounter!("footnote");
+  // amsppt.sty:786-787, :816: the footnote mark's count, which label.def saves and restores (1007.3028, 0902.2281,
+  // 0712.2290); it is the binding's `footnote` counter, so a note steps it.
+  RawTeX!(r"\let\footmarkcount@\c@footnote \def\adjustfootnotemark#1{\advance\footmarkcount@#1\relax}");
   // Perl L273 redefines \thefootnote as a sub reading \c@footnote directly;
   // NewCounter already gives us the same behavior via `\arabic{footnote}`.
   // The closure form would only differ in tokenization corner cases not
@@ -1330,6 +1333,14 @@ LoadDefinitions!({
   def_macro_noop("\\nofrillscheck{}")?;
   def_macro_noop("\\toc Until:\\endtoc")?;
   Let!("\\endtoc", "\\relax");
+  // amsppt.sty:553-557, :561, :572, :594, :607, the heads' internals that documents' own heads and macro files use
+  // (math-ph0206031's `\subhead`, label.def's `\make@toc`: 1306.2002, 0712.2290); the binding's heads do not read them.
+  RawTeX!(r"\def\headfont@{\smc}\def\specialheadfont@{\bf}\def\subheadfont@{\bf}\def\subsubheadfont@{\it}
+\def\penaltyandskip@#1#2{\par\skip@#2\relax
+  \ifdim\lastskip<\skip@\relax\removelastskip
+      \ifnum#1=\z@\else\penalty@#1\relax\fi\vskip\skip@
+  \else\ifnum#1=\z@\else\penalty@#1\relax\fi\fi}
+\let\penalty@\penalty");
 
   // Theorem-block skip registers and fonts — Perl L178-232 (the blocks are defined with the section heads).
   DefRegister!("\\preproclaimskip"     => Glue::new(0));
@@ -1387,8 +1398,18 @@ LoadDefinitions!({
   RawTeX!(r"\def\lx@amsppt@textonlyfonts{\textonlyfont@\rm\lx@amsppt@rm \textonlyfont@\it\lx@amsppt@it
   \textonlyfont@\sl\lx@amsppt@sl \textonlyfont@\bf\lx@amsppt@bf \textonlyfont@\smc\lx@amsppt@smc
   \textonlyfont@\tt\lx@amsppt@tt}
-\def\tenpoint{\lx@amsppt@tenpoint\lx@amsppt@textonlyfonts\RIfM@\else\rm\fi}
-\def\eightpoint{\lx@amsppt@eightpoint\lx@amsppt@textonlyfonts}");
+\newtoks\tenpoint@ \newtoks\eightpoint@
+\def\tenpoint{\lx@amsppt@tenpoint\lx@amsppt@textonlyfonts\RIfM@\else\rm\fi\the\tenpoint@}
+\def\eightpoint{\lx@amsppt@eightpoint\lx@amsppt@textonlyfonts\the\eightpoint@}");
+  // amsppt.sty:136-151, :284; `\font@` amstex.tex:1759: the fixed fonts a document names (1306.2002's `{\eightrm(a)}`).
+  RawTeX!(r"\font\tensmc=cmcsc10 \font\sevenit=cmti7 \font\eightrm=cmr8 \font\sixrm=cmr6 \font\eighti=cmmi8
+\font\sixi=cmmi6 \font\eightsy=cmsy8 \font\sixsy=cmsy6 \font\eightbf=cmbx8 \font\sixbf=cmbx6 \font\eightit=cmti8
+\font\eightsl=cmsl8 \font\eighttt=cmtt8 \font\eightsmc=cmcsc8 ");
+  // amsppt.sty:87-88, a size's hook `\addto\tenpoint{…}` (math0210423, math0206177, math-ph0206031); an `\addto`
+  // already defined (babel's, loaded first) is kept, so `\addto\captionsenglish` works; it appends to `\tenpoint` too.
+  RawTeX!(r"\expandafter\ifx\csname addto\endcsname\relax
+\def\addto#1#2{\csname \expandafter\eat@\string#1@\endcsname
+  \expandafter{\the\csname \expandafter\eat@\string#1@\endcsname#2}}\fi");
   // amsppt.sty:63-66, :1271: the loaded mark, read by the reload guard at the top and by macro files (label.def:6).
   RawTeX!(r"\expandafter\xdef\csname amsppt.sty\endcsname{\fileversiontest}");
 });

@@ -1,0 +1,28 @@
+% witness: math0210423, math0206177, math-ph0206031 (l.6 \addto\tenpoint{…}); 1007.3028, 0902.2281, 0712.2290 (label.def's
+%   \the\footmarkcount@); 1306.2002 ({\eightrm(a)}); amsppt.sty:87-88, :140, :153-183, :184-214, :786-787, :816
+% oracle:  pdftex (\input amstex, -no-shell-escape) 0 errors, "First. Ten. Eight." (Ten. italic, Eight. bold at 8pt),
+%   "Body one1 and2 two. Marks 2. Then 1. Small." (CMR8)
+% engines: perl 0.8.8 E=9; rust base 4f4982af4f2 E=6 (\addto, \footmarkcount@ and two \the of
+%   it, \adjustfootnotemark, \eightrm)
+% expect:  0 errors, 0 warnings; "Ten." italic, "Eight." bold at 80%, two notes, the counts 2 then 1
+% status:  RED (base 4f4982af4f2) -> GREEN (AMSPPTINT)
+% preload: ar5iv.sty
+% row:     has `<p xml:id="p1.1">First. <text font="italic" xml:id="p1.1.1">Ten. </text><text font="bold" fontsize="80%" xml:id="p1.1.2">Eight.</text></p>`
+% row:     has `<note mark="1" role="footnote" xml:id="p2.2">Note one.</note>`
+% row:     has `<note mark="2" role="footnote" xml:id="p2.4">Note two.</note>`
+% row:     has `Marks 2.`
+% row:     has `Then 1. <text font="medium" xml:id="p2.5.1.1">Small.</text></text></p>`
+\input amstex
+\documentstyle{amsppt}
+\catcode`\@=11
+\addto\tenpoint{\it}
+\addto\eightpoint{\bf}
+\catcode`\@=13
+\document
+First. \tenpoint Ten. \eightpoint Eight.
+
+Body one\footnote{Note one.} and\footnote{Note two.} two.
+\catcode`\@=11
+Marks \the\footmarkcount@.
+\adjustfootnotemark{-1}Then \the\footmarkcount@. {\eightrm Small.}
+\enddocument
