@@ -1,0 +1,21 @@
+% fancyref's default `vario` format (fancyref.sty:244) ends each `\fref`/`\Fref` with `\@fancyref@page@ref{label}` =
+% `\@vpageref[\unskip]{label}` (:460-462, :483), varioref's internal (varioref.sty:812-845): on the label's own page
+% it prints its `\unskip`. KPE #1393 (Perl's varioref binding lacks `\@vpageref`; it errs under --includestyles).
+% witness: 1507.00508 (11 `\Fref`)
+% oracle:  pdflatex 0 errors: "1 Inputs See Section 1 and section 1."
+% engines: Perl 1 error; rust base (MAINDEC06) 1 error, each ref followed by `<ERROR>\@vpageref</ERROR>[]sec:inputs`
+% expect:  0 errors, 0 warnings; "See Section <ref/> and section <ref/>."
+% status:  RED -> GREEN (THMTVARIO)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `See Section <ref labelref="LABEL:sec:inputs"/> and section <ref labelref="LABEL:sec:inputs"/>.</p>`
+% row:     count 2 `<ref labelref="LABEL:sec:inputs"/>`
+% row:     lacks `<ERROR`
+% row:     lacks `]sec:inputs`
+\documentclass{article}
+\usepackage{fancyref}
+\begin{document}
+\section{Inputs}\label{sec:inputs}
+See \Fref{sec:inputs} and \fref{sec:inputs}.
+\end{document}

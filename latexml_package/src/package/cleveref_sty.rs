@@ -362,6 +362,12 @@ LoadDefinitions!({
     DefMacro!("\\Vrefrange OptionalMatch:* Semiverbatim Semiverbatim", "\\Crefrange#1{#2}{#3}");
     DefMacro!("\\fullref OptionalMatch:* Semiverbatim", "\\cref#1{#2}");
     DefMacro!("\\Fullref OptionalMatch:* Semiverbatim", "\\Cref#1{#2}");
+    // The `\@@vpageref` cleveref puts in place at begin-document (:2569-2571; fancyref's `\fref`, varioref's
+    // `\@vpageref`, the `poorman` wrapper :3698-3702) is :2445-2449 over :2384-2449 reduced to the same-page branch: its
+    // here-text or an `\unskip`, the space before kept (:2385 `%\unskip`, :2480). No corpus witness (review probe v12);
+    // 1507.00508 is the fancyref path.
+    RawTeX!(r"\def\cref@@vpageref#1[#2]#3{\begingroup\leavevmode\global\advance\c@vrcnt\@ne
+\def\@tempc{#1}\ifx\@tempc\@empty\unskip\else#1\fi\endgroup}");
   }
 
   // Page refs (same as regular refs for now)

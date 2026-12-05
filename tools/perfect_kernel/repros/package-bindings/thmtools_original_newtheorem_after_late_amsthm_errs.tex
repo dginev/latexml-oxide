@@ -1,0 +1,18 @@
+% thm-patch.sty:66-67 saves the kernel `\newtheorem` when amsthm loads after thmtools; amsthm.sty:93 then redefines
+% `\@ynthm` as `#1[#2]#3`, so the saved kernel meaning, which calls `\@ynthm` by name (latex.ltx:17172-17184), reads a
+% runaway argument. The native kernel `\newtheorem` does not dispatch through `\@ynthm`, so we define the theorem.
+% Row THMTORIGLATE (v0.8.2).
+% oracle:  pdflatex: "! File ended while scanning use of \@ynthm." then an emergency stop
+% engines: rust base (MAINDEC06) 2 errors (`\thmt@original@newtheorem` undefined); THMTVARIO 0 errors, "Observation 1"
+% expect:  an Error (TeX's runaway argument), as pdflatex
+% status:  RED
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{thmtools}
+\usepackage{amsthm}
+\makeatletter
+\thmt@original@newtheorem{obs}{Observation}
+\makeatother
+\begin{document}
+\begin{obs}B.\end{obs}
+\end{document}
