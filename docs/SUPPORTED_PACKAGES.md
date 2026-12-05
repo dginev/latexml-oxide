@@ -265,7 +265,7 @@ raw mode.
 | `ws-procs9x6` | `.cls` | contributed | *alias of* `ws-rv9x6.cls` |
 | `ws-rv9x6` | `.cls` | contributed |  |
 
-## Packages (692)
+## Packages (693)
 
 | Name | Kind | Support | Note |
 |---|---|---|---|
@@ -895,6 +895,7 @@ raw mode.
 | `titleps` | `.sty` | contributed |  |
 | `titleref` | `.sty` | contributed |  |
 | `titlesec` | `.sty` | ported |  |
+| `titletoc` | `.sty` | beyond Perl, raw + overrides |  |
 | `titling` | `.sty` | ported |  |
 | `tkz-euclide` | `.sty` | contributed, raw + overrides |  |
 | `tmlr` | `.sty` | contributed | *alias of* `iclr.sty` |
