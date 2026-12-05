@@ -1,0 +1,17 @@
+% subcaption's caption goes through caption.sty's format (caption_sty.rs `caption_format_tokens`, a sub type's
+%   passthrough), whose text's last macro reads `\caption@ifstrut` (caption3.sty:1706-1707), not a `}` (tex.web
+%   §395): `\lx@empty` stands in. The `[s]` keeps the list copy out of this row: TeX writes none (subcaption.sty:220
+%   `list=0`), ours meets its `}` (row SUBCAPLIST395).
+% oracle:  pdflatex 0 `!`; "(a) sub [—", "Figure 1: main"
+% engines: rust (RUNAWAY395 r3) 2 errors, "[—]" lost from the caption; rust (MAINDEC04) 0 errors
+% expect:  0 errors, "sub [—]" (the stand-in's `]`)
+% status:  RED (RUNAWAY395 r3) -> GREEN (RUNAWAY395 r4, OD #1219)
+% preload: none
+% row:     has `<caption><tag close=" "><text fontsize="90%">(a)</text></tag><text fontsize="90%">sub [—]</text></caption>`
+% row:     has `<caption><tag close=": ">Figure 1</tag>main</caption>`
+\documentclass{article}
+\usepackage{subcaption}\def\foo#1{[#1|]}
+\begin{document}
+\begin{figure}\begin{subfigure}{3cm}\caption[s]{sub \foo}\end{subfigure}\caption{main}\end{figure}
+After.
+\end{document}

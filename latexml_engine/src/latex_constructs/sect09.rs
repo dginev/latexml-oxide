@@ -177,7 +177,9 @@ pub(crate) fn load() -> Result<()> {
   // A float's caption is its type's title (`\lx@format@title@@`), unless a package formats captions itself: caption's
   // label formats, separators and fonts (caption_sty.rs, caption3.sty:1661-1715), as latex.ltx's `\@makecaption` is
   // what caption.sty replaces (caption.sty:206). longtable's caption takes it too (caption.sty:1167).
-  DefMacro!("\\lx@format@caption@@{}{}", r"\lx@format@title@@{#1}{#2}");
+  // The text's last macro reads `\color@endgroup` (article.cls:482 `\sbox`, latex.ltx:16143), not a `}` (tex.web §395):
+  // `\lx@empty` stands in; the list entry meets its `}`, as LaTeX's .lof write does.
+  DefMacro!("\\lx@format@caption@@{}{}", r"\lx@format@title@@{#1}{#2\lx@empty}");
   // A starred caption (`\caption*`, caption.sty:210-227; longtable's, longtable.sty:471-474) is its text alone, which
   // the kernel leaves as written; caption formats it with the caption's fonts and text format, the label suppressed
   // (caption_sty.rs `caption_star_format_tokens`).

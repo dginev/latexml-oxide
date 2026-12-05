@@ -3751,7 +3751,8 @@ fn wave11_package_internals_are_defined() {
 /// tuenc.def:106-121 `\DeclareUnicodeAccent` under the luatex profile
 /// (tipauni.sty:349) and the LuaTeX PDF primitives beside `\directlua`
 /// (`\pdfvariable pageattr`, multimedia.sty:30): lualatex 0 `!`, the accent. In the body `\DeclareTextCommand` is
-/// `\@notprerr` (QA90, OD #226): lualatex 5 `!`, "TU [n]"; ours the Error and the undefined `\textsyllabic` (2).
+/// `\@notprerr` (QA90, OD #226): lualatex 5 `!`, "TU [n]"; ours the Error, the undefined `\textsyllabic` (once) and
+/// `\add@unicode@accent`'s "extra }" with its "Paragraph ended" (tex.web §395, OD #1219): 4.
 #[test]
 fn unicode_accent_and_pdfvariable_under_luatex_profile() {
   for (declared, errors, text) in [
@@ -3762,7 +3763,7 @@ fn unicode_accent_and_pdfvariable_under_luatex_profile() {
     ),
     (
       "\\begin{document}\n\\DeclareUnicodeAccent{\\textsyllabic}{TU}{\"0329}\n",
-      2,
+      4,
       "[<ERROR class=\"undefined\">\\textsyllabic</ERROR>n]",
     ),
   ] {

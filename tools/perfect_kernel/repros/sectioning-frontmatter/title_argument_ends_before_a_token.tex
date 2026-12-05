@@ -1,0 +1,23 @@
+% A heading's or caption's last macro reads the token TeX sets after the title (latex.ltx:17259 `#8\@@par`, :17310
+%   `#5\@@par`; article.cls:482 `\sbox` → latex.ltx:16143 `\color@endgroup`), not a `}` (tex.web §395); `\lx@empty`
+%   stands in. The list copies meet their `}` as LaTeX's .toc/.lof writes do: 2 errors each, the call dropped there.
+% oracle:  pdflatex 4 `!` (the .toc and .lof writes); "1 Title [ —]", "Star [ —]", "Figure 1: cap [—]"
+% engines: rust (RUNAWAY395 r1) 10 errors, "[—]" lost from the title and caption; rust (MAINDEC04) 0 errors
+% expect:  4 errors, "[—]" in the title and caption, not in their list copies
+% status:  RED (RUNAWAY395 r1) -> GREEN (RUNAWAY395 r2, OD #1219)
+% preload: none
+% row:     errors 4
+% row:     has `<title><tag close=" ">1</tag>Title [—]</title>`
+% row:     has `<toctitle><tag close=" ">1</tag>Title </toctitle>`
+% row:     has `<title>Star [—]</title>`
+% row:     has `<caption><tag close=": ">Figure 1</tag>cap [—]</caption>`
+% row:     has `<toccaption><tag close=" ">1</tag>cap </toccaption>`
+\documentclass{article}
+\def\foo#1{[#1|]}
+\begin{document}
+\section{Title \foo}
+Text.
+\section*{Star \foo}
+\begin{figure}\caption{cap \foo}\end{figure}
+After.
+\end{document}

@@ -163,10 +163,9 @@ fn patchcmd_finds_the_enddocument_tail() {
 }
 
 /// `\end{document}` expanded in an `\edef` stays one token (it is `protected`), so the tail's `\@checkend` and
-/// `\clearpage` do not run at edef time: an `\edef` that runs away to the end of the file (tex.web §395's "extra }",
-/// which we read as the argument) meets `\end{document}` itself, or the `\let…\enddocument` of a `\bibitem`'s
-/// recovery (1012.2852: `Fatal:Timeout:PushbackLimit`). The counts are INTREGFIX4's; the text the run-away edef drops
-/// is the §395 residual, pinned, not intended behaviour (pdflatex keeps it).
+/// `\clearpage` do not run at edef time: an unclosed `\edef` that runs away to the end of the file meets
+/// `\end{document}` itself, or the `\let…\enddocument` of a `\bibitem`'s recovery (1012.2852, which ran away so at
+/// tex.web §395's "extra }" until OD #1219: `Fatal:Timeout:PushbackLimit`). The counts are INTREGFIX4's.
 #[test]
 fn enddocument_expanded_in_an_edef_stays_whole() {
   let (log, xml) = convert_with(

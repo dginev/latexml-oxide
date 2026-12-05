@@ -487,7 +487,7 @@ pub(crate) fn load() -> Result<()> {
   // (latex.ltx:16077-16078 `\leavevmode`), which the mode alone does not give:
   // the space after a box starting a paragraph was dropped (batch 54n's mode
   // change; arXiv 2605.21322's `\makebox[0pt][c]` figure panels).
-  DefConstructor!("\\@makebox[TempboxaDimension] OptionalPosition HBoxArgContents",
+  DefConstructor!("\\@makebox[TempboxaDimension] OptionalPosition HBoxArgContents:\\lx@empty",
     "<ltx:text width='#width' align='#align' _noautoclose='1'>#3</ltx:text>",
     mode => "restricted_horizontal", enter_horizontal => true, bounded => true,
     alias => "\\makebox", sizer => "#3",
@@ -542,7 +542,7 @@ pub(crate) fn load() -> Result<()> {
   // Perl: DefConstructor('\@framebox[Dimension][]{}', ...)
   // Perl uses restricted_horizontal mode, saves IN_MATH, unwraps single children
   // When in math mode, produces <ltx:XMArg enclose='box'> instead of <ltx:text framed='rectangle'>
-  DefConstructor!("\\@framebox[TempboxaDimension] OptionalPosition HBoxArgContents",
+  DefConstructor!("\\@framebox[TempboxaDimension] OptionalPosition HBoxArgContents:\\lx@empty",
     "?#mathframe(<ltx:XMArg enclose='box'>#inner</ltx:XMArg>)\
      (<ltx:text ?#width(width='#width') ?#align(align='#align') ?#cssstyle(cssstyle='#cssstyle') framed='rectangle' framecolor='#framecolor' _noautoclose='1'>#3</ltx:text>)",
     alias => "\\framebox",
@@ -743,9 +743,11 @@ pub(crate) fn load() -> Result<()> {
   // (`declare_panel_parbox_line`), so a `\parbox{\linewidth}` table note against a two-column class's declared page
   // is a whole column, not the 345pt Perl's registers give it over the real 229.5pt (`perfect_kernel_batch79f`;
   // Perl's `{Dimension}` macro, latex_constructs.pool.ltxml:4745, handed `\lx@parbox` the value).
+  // latex.ltx's body ends `#5\@@par` (:16253), so a one-token body `\caption` reads that, not the box's `}` (tex.web
+  // §395; astro-ph0107461); the box ends its own paragraph here, so the empty `\lx@empty` stands in for it.
   DefMacro!(
     "\\parbox[] [] [] {}{}",
-    r"\lx@hidden@bgroup\ifx.#2.\expandafter\@firstoftwo\else\expandafter\@secondoftwo\fi{\lx@parbox[#1]{#4}{\lx@parbox@restore{#4}#5}}{\lx@parbox[#1][#2][#3]{#4}{\lx@parbox@restore{#4}#5}}\lx@hidden@egroup"
+    r"\lx@hidden@bgroup\ifx.#2.\expandafter\@firstoftwo\else\expandafter\@secondoftwo\fi{\lx@parbox[#1]{#4}{\lx@parbox@restore{#4}#5\lx@empty}}{\lx@parbox[#1][#2][#3]{#4}{\lx@parbox@restore{#4}#5\lx@empty}}\lx@hidden@egroup"
   );
   DefMacro!(
     "\\lx@parbox@restore{}",
@@ -1017,7 +1019,7 @@ pub(crate) fn load() -> Result<()> {
   // Perl latex_constructs.pool.ltxml:4800-4802: `\raisebox` has NO
   // beforeDigest — the outer T_MATH binding persists — and enterHorizontal => 1
   // (latex.ltx:16373-16374 `\leavevmode`).
-  DefConstructor!("\\raisebox{TempboxaDimension}[TempboxaDimension][TempboxaDimension] HBoxArgContents",
+  DefConstructor!("\\raisebox{TempboxaDimension}[TempboxaDimension][TempboxaDimension] HBoxArgContents:\\lx@empty",
     "<ltx:text yoffset='#1' ?#2(height='#2') ?#3(depth='#3') _noautoclose='1'>#4</ltx:text>",
     mode => "restricted_horizontal", enter_horizontal => true, bounded => true,
     // Perl: sizer => raisedSizer($_[0]->getArg(4), $_[0]->getArg(1)). latex.ltx

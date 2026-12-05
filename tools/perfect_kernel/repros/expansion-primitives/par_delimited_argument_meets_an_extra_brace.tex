@@ -1,0 +1,28 @@
+% A `}` met by a macro argument inserts `\par` and goes back to reading the argument (tex.web §395 `goto continue`),
+%   which compares it with the delimiter first (§392): a `\par` delimiter takes it and the call runs with the
+%   argument read so far, the `}` still to come; `\long` or not. An undelimited argument after it meets the `}` too.
+% oracle:  pdflatex 5 `!` (an "extra }" each for \pd, \lpd, \up's #2, \tp's #1 and #2); "A <abc> B. / L <abc> B. /
+%          U <a|> B. / T <abc|> B." (`<`, `>`, `|` print as OT1's ¡, ¿, —)
+% engines: rust (RUNAWAY395 r1) 8 errors, each call dropped; rust (MAINDEC04) 2 errors, the `}` read into the call
+% expect:  5 errors, each call run in its paragraph
+% status:  RED (RUNAWAY395 r1) -> GREEN (RUNAWAY395 r2, OD #1219)
+% preload: none
+% row:     errors 5
+% row:     has `<p>A ¡abc¿ B.</p>`
+% row:     has `<p>L ¡abc¿ B.</p>`
+% row:     has `<p>U ¡a—¿ B.</p>`
+% row:     has `<p>T ¡abc—¿ B.</p>`
+\documentclass{article}
+\def\pd#1\par{<#1>}
+\long\def\lpd#1\par{<#1>}
+\def\up#1#2\par{<#1|#2>}
+\def\tp#1\par#2\par{<#1|#2>}
+\begin{document}
+A {\pd abc} B.
+
+L {\lpd abc} B.
+
+U {\up a} B.
+
+T {\tp abc} B.
+\end{document}

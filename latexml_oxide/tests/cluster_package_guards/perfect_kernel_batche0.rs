@@ -3317,7 +3317,9 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // (MEMA, 155 -> 154: `read_cs_name_inner` tests `\lx@applyaccent` as a pinned symbol, the same name test without a String)
   // (NICEBLOCK, 153 -> 154, with base_parameter_types.rs 56 -> 54: `OptionalBalanced`'s and its `NoSkip` twin's copies
   // of the bracket-nesting read became `read_delimited_balanced`, whose catcode-1 test is TeX's own group reading)
-  ("latexml_core/src/gullet.rs", 154),
+  // (RUNAWAY395, 154 -> 155: `is_extra_brace_in_argument`, tex.web §392's catcode-2 test on a macro argument's token,
+  // TeX's own reading, in one helper for the four argument readers)
+  ("latexml_core/src/gullet.rs", 155),
   ("latexml_core/src/keyval.rs", 1),
   ("latexml_core/src/keyvals.rs", 22),
   // (MEMA, 47 -> 46: `handle_escape` spells the name in a reused buffer instead of `s!("\\{}", ch)`, which counted)

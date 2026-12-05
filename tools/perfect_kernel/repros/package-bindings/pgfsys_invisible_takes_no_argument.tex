@@ -1,0 +1,41 @@
+% pgf's `\pgfsys@begininvisible`/`\pgfsys@endinvisible` take no argument (pgfsys.code.tex:1696/1702,
+%   pgfsys-common-svg.def:324-325); the binding copied Perl's delimited `#1\pgfsys@endinvisible`
+%   (pgfsys-latexml.def.ltxml:843), whose scan met the node text's `}` when tikz's `execute at begin/end node` sets
+%   the pair (tikz.code.tex:3891, :3924): tex.web §395, the node's groups left open, and a later node holding a
+%   `\parbox` nested groups until the timeout (TeX: grouping levels=255). Empty macros here: the hidden text shows.
+%   The scope pair `\pgfsys@begininvisiblescope … \pgfsys@endinvisiblescope` (pgfsys.code.tex:1706) is the sibling.
+% witness: 2012.04400 (sortnetopt.tex:2551, `hdnode/.style`)
+% oracle:  pdflatex 0 `!`: "Before. Shown Middle. Boxed Scoped After." ("Hidden" and "Again" moved off the page)
+% engines: rust MAINDEC04 3 errors (Missing argument Until:\pgfsys@endinvisible); rust RUNAWAY395 r2 46 errors, the
+%          pictures after the first lost; perl 1 error on the first picture alone, its text repeated (root-causer probe p1;
+%          KNOWN_PERL_ERRORS)
+% expect:  0 errors, 0 warnings; every node's text, "Hidden" and "Again" too
+% status:  RED (RUNAWAY395 r2) -> GREEN (RUNAWAY395 r3)
+% preload: none
+% row:     errors 0
+% row:     count 1 `>Hidden</svg:foreignObject>`
+% row:     count 1 `>Shown</svg:foreignObject>`
+% row:     count 1 `>Again</svg:foreignObject>`
+% row:     count 1 `<p>Boxed</p>`
+% row:     count 1 `>Scoped</svg:foreignObject>`
+% row:     has `Middle.`
+% row:     has `After.</p>`
+\documentclass{article}
+\usepackage{tikz}
+\makeatletter
+\tikzset{hid/.style={execute at begin node={\pgfsys@begininvisible},
+                     execute at end node={\pgfsys@endinvisible}}}
+\def\hidescope{\pgfsys@begininvisiblescope\pgfsys@endinvisiblescope}
+\makeatother
+\begin{document}
+Before.
+\begin{tikzpicture}
+\node[hid] (a) {Hidden};
+\node at (2,0) {Shown};
+\end{tikzpicture}
+Middle.
+\begin{tikzpicture}\node[hid] {Again};\end{tikzpicture}
+\begin{tikzpicture}\node {\parbox{3cm}{Boxed}};\end{tikzpicture}
+\begin{tikzpicture}\hidescope\draw (0,0) -- (1,0);\node at (0,1) {Scoped};\end{tikzpicture}
+After.
+\end{document}

@@ -687,16 +687,15 @@ fn beamer_tiny_sizes_and_starred_caption_format() {
 
 /// latex.ltx:15515-15521 `\@noligs` neutralises an active `<` (l3doc's
 /// `function` shorthand) inside fancyvrb verbatim (witnesses interface3,
-/// source3, source2e; SHARED with Perl, pdflatex clean).
+/// source3, source2e; SHARED with Perl, pdflatex clean). The `<` is made active in the body: in the preamble
+/// l3backend-pdftex.def, read at `\begin{document}`, meets it in its `<<` (pdflatex TL 2025: 14 errors).
 #[test]
 fn noligs_neutralises_active_chars_in_verbatim() {
   let tex = r"\documentclass{article}
 \usepackage{fancyvrb}
-\makeatletter
+\begin{document}
 \catcode`\<=\active
 \def<#1>{\textit{#1}}
-\makeatother
-\begin{document}
 Meta <arg> outside.
 \begin{Verbatim}
 \dim_compare_p:n { #1 <= #2 }

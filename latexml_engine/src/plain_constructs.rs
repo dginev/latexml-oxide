@@ -387,9 +387,11 @@ LoadDefinitions!({
   // Perl: plain_constructs.pool.ltxml L162-176 — line alignment
   // Perl: plain_constructs.pool.ltxml L162-176 — line alignment constructors
   // Note: Perl uses \lx@leftline (not \ltx@leftline). base_deprecated aliases \ltx@* → \lx@*.
-  DefMacro!("\\leftline Undigested", r"\lx@leftline{\hbox{#1}}");
+  // plain.tex:576-578 `\line{#1\hss}`, `\line{\hss#1\hss}`: the argument's last macro reads `\hss`, not the box's `}`
+  // (tex.web §395); `\lx@empty` stands in. `\rightline`'s `\hss#1` meets the `}`, as here.
+  DefMacro!("\\leftline Undigested", r"\lx@leftline{\hbox{#1\lx@empty}}");
   DefMacro!("\\rightline Undigested", r"\lx@rightline{\hbox{#1}}");
-  DefMacro!("\\centerline Undigested", r"\lx@centerline{\hbox{#1}}");
+  DefMacro!("\\centerline Undigested", r"\lx@centerline{\hbox{#1\lx@empty}}");
   DefConstructor!("\\lx@leftline{}", sub[doc,args,_props] {
       align_line(doc,args,"left")?;
     },

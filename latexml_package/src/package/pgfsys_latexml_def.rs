@@ -1662,7 +1662,12 @@ LoadDefinitions!({
   // 13. Invisibility
   //===================================================================
 
-  RawTeX!("\\def\\pgfsys@begininvisible#1\\pgfsys@endinvisible{}");
+  // pgfsys.code.tex:1696/1702 and every driver (pgfsys-common-svg.def:324-325) take no argument. Perl's delimited
+  // `#1\pgfsys@endinvisible` (pgfsys-latexml.def.ltxml:843) met the node text's `}` when the pair comes from tikz's
+  // `execute at begin/end node` (tikz.code.tex:3891, :3924), and the open node groups nested without end (2012.04400).
+  // Empty here: the "hidden" material shows (an SVG `visibility` group is a row).
+  DefMacro!("\\pgfsys@begininvisible", "");
+  DefMacro!("\\pgfsys@endinvisible", "");
 
   //===================================================================
   // 10. Shading

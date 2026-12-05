@@ -1,15 +1,15 @@
-% witness: 1012.2852 (amsart; TL 2025's kernel `\Ref` reads `\Ref \mapsto`, its `\protected@edef` runs to the end of the file)
-% oracle:  pdflatex 2 errors ("Argument of \@firstoffive has an extra }", "Paragraph ended before …"); "Text more. References [1] A. Author, Title."
+% witness: 1012.2852 (amsart; TL 2025's kernel `\Ref` reads `\Ref \mapsto`, its `\protected@edef` ran to the end of the file
+%   at `\@firstoffive{…}}` until RUNAWAY395, tex.web §395; here the edef is left unclosed, so it still runs away)
+% oracle:  pdflatex 6 errors ("Use of \@lbibitem doesn't match its definition", "Argument of \@bibitem has an extra }", …,
+%          "File ended while scanning use of \reserved@c", Emergency stop), no PDF
 % engines: rust (INTREGFIX5) = 20 errors (the `\let…\enddocument` of the `\bibitem`'s recovery expanded the tail: \lx@enddocument@checkend undefined, \@badend, \clearpage read latex2e-first-aid…); rust (INTREGFIX4) = 3 errors; perl = 1 error (readBalanced ran out of input), the text lost too
-% expect:  3 errors, no \lx@enddocument@ name (INTREGFIX4's; the run-away edef that drops the text is the residual, tex.web §395)
-% status:  RED (INTREGFIX5) -> GREEN (REGFIXJ3)
+% expect:  3 errors, no \lx@enddocument@ name (INTREGFIX4's), "Text "
+% status:  RED (INTREGFIX5) -> GREEN (REGFIXJ3); input unclosed since RUNAWAY395
 \documentclass{article}
 \makeatletter
-% (1012.2852's shape: its `\newcommand{\Ref}` loses to TL 2025's kernel `\Ref`, whose `\protected@edef` runs away)
-\newcommand\brokenref[1]{\protected@edef\reserved@a{\@firstoffive{#1}}}
-\makeatother
 \begin{document}
-Text \brokenref{x} more.
+Text \protected@edef\reserved@a{x
+more.
 
 \begin{thebibliography}{9}
 \bibitem{a} A. Author, Title.

@@ -1,0 +1,16 @@
+% titlesec's `#4{#8}` sets the title with no token after it, so the binding drops the kernel's trailing pair
+%   (`\lx@empty\unskip`, sect04.rs) by identity: a user's `\@empty`, which has the same meaning, stays in the title
+%   (`\ifx\x\@empty` is true).
+% oracle:  pdflatex 0 `!`; "1 AE"
+% engines: rust (RUNAWAY395 r3) "A N" (every token meaning `\lx@empty` dropped); rust (MAINDEC04) "A E"
+% expect:  0 errors, "A E"
+% status:  RED (RUNAWAY395 r3) -> GREEN (RUNAWAY395 r4)
+% preload: none
+% row:     has `<title font="bold">1 A E</title>`
+\documentclass{article}
+\usepackage{titlesec}\titleformat{\section}{\bfseries}{\thesection}{1em}{}
+\def\x{}
+\begin{document}
+\makeatletter\section{A \ifx\x\@empty E\else N\fi}\makeatother
+After.
+\end{document}

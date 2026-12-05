@@ -1112,8 +1112,10 @@ LoadDefinitions!({
   // {..}[..][..]{}`): one macro argument — braced, or a single token — digested
   // by the same live one-frame loop as `HBoxContents` (divergence #188). See
   // `read_box_arg_contents`.
-  DefParameterType!(HBoxArgContents, sub[_inner, _extra] {
-    read_box_arg_contents(lookup_tokens("\\everyhbox")) },
+  // `HBoxArgContents:\lx@empty`: latex.ltx sets the argument as `\color@begingroup#2\color@endgroup` (16085-16087
+  // `\@begin@tempboxa`), so its last macro reads a token there, not the box's `}` (tex.web §395); the extra stands in.
+  DefParameterType!(HBoxArgContents, sub[_inner, extra] {
+    read_box_arg_contents(lookup_tokens("\\everyhbox"), extra.first()) },
   predigest => sub[arg] {
     with_own_adjust_queue(|| match arg {
       // The unbraced single token: Perl `readArg`'s `Tokens($token)`,
@@ -2199,13 +2201,22 @@ pub fn read_box_contents(everybox_opt: Option<Tokens>) -> Result<Tokens> {
 /// `HBoxArgContents` predigest digests it from its own mouth, so an
 /// argument-taking token (`\mbox\emph{x}`: pdflatex rejects it, Perl and this
 /// engine are lenient) finds its argument exhausted rather than swallowing
-/// the box's `}`.
-pub fn read_box_arg_contents(everybox_opt: Option<Tokens>) -> Result<Tokens> {
+/// the box's `}`. `closing`, when given, is put after the argument, before
+/// the box's `}`, as TeX's own definition has a token there.
+pub fn read_box_arg_contents(
+  everybox_opt: Option<Tokens>,
+  closing: Option<&Tokens>,
+) -> Result<Tokens> {
   let prefix = box_prefix_tokens(everybox_opt);
   match read_non_space()? {
     Some(t) if t.get_catcode() != Catcode::BEGIN && !t.defined_as(&T_BEGIN!()) => {
       let mut body = prefix.unlist();
       body.push(t);
+      body.extend(
+        closing
+          .into_iter()
+          .flat_map(|c| c.unlist_ref().iter().copied()),
+      );
       Ok(Tokens::new(body))
     },
     Some(t) if t.get_catcode() != Catcode::BEGIN => {
@@ -2223,6 +2234,16 @@ pub fn read_box_arg_contents(everybox_opt: Option<Tokens>) -> Result<Tokens> {
       // `None`: the input ran out (OD #304).
       if found.is_none() {
         note_missing_argument("HBoxArgContents", "HBoxArgContents")?;
+      } else if let Some(closing) = closing {
+        // A braced argument with a closing: read as the macro argument it is in TeX, and handed to the live loop
+        // with the closing before its `}`.
+        let (body, close) = read_balanced_with_close(ExpansionLevel::Off, false, false)?;
+        let mut live = prefix.unlist();
+        live.extend(body.unlist());
+        live.extend(closing.unlist_ref().iter().copied());
+        live.extend(close);
+        unread(Tokens::new(live));
+        return Ok(Tokens!());
       }
       unread(prefix);
       Ok(Tokens!())

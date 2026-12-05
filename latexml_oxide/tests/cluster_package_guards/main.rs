@@ -919,6 +919,8 @@ mod perfect_kernel_batchrelwf0;
 mod perfect_kernel_batchrg1;
 /// RHAIHOOK: a Rhai hook body takes Perl's arguments (`|stomach, whatsit|`, `properties: |stomach, x|`).
 mod perfect_kernel_batchrhaihook;
+/// RUNAWAY395 round 3: a paper's own old `pgfrcs.code.tex` takes TeX Live's `\Provides…RCS{name}` calls (1301.4975).
+mod perfect_kernel_batchrunaway395;
 mod perfect_kernel_batchrv1;
 mod perfect_kernel_batchs5;
 /// SALTA2 (DG D-49): a lock takes hold at the class declaration; before it the document's own definition goes through.

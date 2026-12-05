@@ -1,0 +1,35 @@
+% A box whose TeX definition has a token after the user's argument (latex.ltx:16085-16087 `\@begin@tempboxa` sets
+%   `\color@begingroup#2\color@endgroup` for `\makebox[w]`, `\framebox[w]`, `\raisebox`; plain.tex:576-578
+%   `\line{#1\hss}` for `\leftline`, `\centerline`): the argument's last macro reads that token, not the box's `}`,
+%   so it raises no "Argument of \foo has an extra }" (tex.web §395). `\lx@empty` stands in for the token.
+% oracle:  pdflatex 0 `!`; "A [—]" in each box ("A [ —]" in `\centerline`/`\leftline`, whose `#1` is `\hss`), "B."
+%   after it
+% engines: rust (RUNAWAY395 r1) 2 errors per box, each box empty; rust (MAINDEC04) 0 errors, `[` alone in the box
+% expect:  0 errors, "[—]" in each box (`|` is OT1's em dash)
+% status:  RED (RUNAWAY395 r1) -> GREEN (RUNAWAY395 r2, OD #1219)
+% preload: none
+% row:     errors 0
+% row:     has `<p>Makebox <text align="center" width="56.9pt">A [—]</text> B.</p>`
+% row:     has `<text align="left" width="56.9pt">A [—]</text>`
+% row:     has `<text align="center" cssstyle="padding:3.0pt" framecolor="#000000" framed="rectangle" width="56.9pt">A [—]</text>`
+% row:     has `<text yoffset="1.0pt">A [—]</text>`
+% row:     has `<p class="ltx_align_center">A [—]</p>`
+% row:     has `<p class="ltx_align_left">A [—]</p>`
+% row:     has `<p>Token <text align="center" width="56.9pt">[—]</text>B.</p>`
+\documentclass{article}
+\def\foo#1{[#1|]}
+\begin{document}
+Makebox \makebox[2cm]{A \foo} B.
+
+Placed \makebox[2cm][l]{A \foo} B.
+
+Framebox \framebox[2cm]{A \foo} B.
+
+Raisebox \raisebox{1pt}{A \foo} B.
+
+\centerline{A \foo}
+
+\leftline{A \foo}
+
+Token \makebox[2cm]\foo B.
+\end{document}
