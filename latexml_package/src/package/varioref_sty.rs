@@ -79,4 +79,12 @@ LoadDefinitions!({
   // varioref.sty:803, the counter cleveref's varioref support steps and reads (cleveref.sty:2386-2388; 1602.00476,
   // 2409.11413, 2505.14566). Perl's binding lacks it too.
   NewCounter!("vrcnt");
+  // varioref.sty:810-813 verbatim, and `\@@vpageref` (:814-892) as its branch for a label on this page, the page-less
+  // model's every label: `#1` or an `\unskip`. Under `nospace` TeX's `\unskip`+`\hskip\@tempskipa` keeps the space.
+  // fancyref's `\fref`/`\Fref` call it (fancyref.sty:460-462, :483; witness 1507.00508; Perl lacks it, KPE #1393).
+  // `\vpageref` stays Perl's stub.
+  RawTeX!(r"\let\vref@space\space \let\vref@maybe@space\space
+\def\@vpageref[#1]{\@ifnextchar[{\@@vpageref{#1}}{\@@vpageref{#1}[]}}
+\def\@@vpageref#1[#2]#3{\leavevmode\global\advance\c@vrcnt\@ne\if@vrefhandlespace\unskip\vref@maybe@space\fi
+\def\@tempc{#1}\ifx\@tempc\@empty\unskip\else#1\fi}");
 });

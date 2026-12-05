@@ -1,0 +1,22 @@
+% thmtools loads thm-patch, whose :66-67 `\let\thmt@original@newtheorem\newtheorem` and
+% `\let\thmt@theoremdefiner\thmt@original@newtheorem` copy the `\newtheorem` in force at its load (amsthm's here).
+% The binding stands in for thm-patch, so it makes both `\let`s. KPE #1392 (Perl's binding lacks them).
+% witness: 2110.06326 (prelude.sty:664, :691 `\thmt@original@newtheorem*{generictheorem*}{\@theoremname}`)
+% oracle:  pdflatex 0 errors: "Observation. Body text."
+% engines: Perl 3 errors; rust base (MAINDEC06) 3 errors (`\thmt@original@newtheorem`, `\@theoremname`,
+%          `{generictheorem*}`)
+% expect:  0 errors, 0 warnings; an unnumbered theorem tagged "Observation"
+% status:  RED -> GREEN (THMTVARIO)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<theorem class="ltx_theorem_generictheorem" inlist="thm theorem:generictheorem*" xml:id="Thmgenerictheoremx1"> <tags> <tag>Observation</tag> <tag role="typerefnum">Observation</tag> </tags>`
+\documentclass{article}
+\usepackage{amsthm,thmtools}
+\makeatletter
+\thmt@original@newtheorem*{generictheorem*}{\@theoremname}
+\newenvironment{generic}[1]{\def\@theoremname{#1}\begin{generictheorem*}}{\end{generictheorem*}}
+\makeatother
+\begin{document}
+\begin{generic}{Observation}Body text.\end{generic}
+\end{document}

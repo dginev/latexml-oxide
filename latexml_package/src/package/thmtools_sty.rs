@@ -67,6 +67,9 @@ LoadDefinitions!({
   // file over it, whose `\newcommand\addtotheorem…hook` collide with the ones above and whose parseargs wrappers
   // replace the native theorems.
   mark_loaded("thm-patch.sty");
+  // thm-patch.sty:66-67, at its load: the `\newtheorem` in force then (the kernel's, amsthm's, ntheorem's), which this
+  // binding keeps native (witness 2110.06326, whose prelude.sty calls it; Perl's binding lacks it too, KPE #1392).
+  RawTeX!(r"\let\thmt@original@newtheorem\newtheorem \let\thmt@theoremdefiner\thmt@original@newtheorem");
   // thmtools.sty:47-49 loads thm-kv, thm-autoref and thm-listof too, which this binding stands in for
   // (`\declaretheorem`, `\declaretheoremstyle`; a theorem's autoref name; `\listoftheorems`): a later
   // `\usepackage{thm-autoref}` is a no-op, where the raw file extends thm-patch's `\thmt@newtheorem@predefinition`,

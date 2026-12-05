@@ -1,0 +1,22 @@
+% varioref.sty:812-813 `\@vpageref[#1]` reads a second optional argument when one follows (`[#2]`, the far-page text)
+% and else gives `[]`; on the label's own page `\@@vpageref` (:814-845) prints `#1`, or `\unskip`s when it is empty,
+% after varioref's space. KPE #1393. Paths fancyref does not take: a nonempty here-text, an empty one, two optionals.
+% oracle:  pdflatex 0 errors: "1 Inputs A 1 here B 1 C 1 near D."
+% engines: rust base (MAINDEC06) 1 error, each call `<ERROR>\@vpageref</ERROR>` and its arguments as text
+% expect:  0 errors, 0 warnings; "A <ref/> here B <ref/> C <ref/> near D."
+% status:  RED -> GREEN (THMTVARIO)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `A <ref labelref="LABEL:sec:inputs"/> here B <ref labelref="LABEL:sec:inputs"/> C <ref labelref="LABEL:sec:inputs"/> near D.</p>`
+\documentclass{article}
+\usepackage{varioref}
+\makeatletter
+\newcommand\here[1]{\@vpageref[here]{#1}}
+\newcommand\none[1]{\@vpageref[]{#1}}
+\newcommand\both[1]{\@vpageref[near][far]{#1}}
+\makeatother
+\begin{document}
+\section{Inputs}\label{sec:inputs}
+A \ref{sec:inputs} \here{sec:inputs} B \ref{sec:inputs} \none{sec:inputs} C \ref{sec:inputs} \both{sec:inputs} D.
+\end{document}

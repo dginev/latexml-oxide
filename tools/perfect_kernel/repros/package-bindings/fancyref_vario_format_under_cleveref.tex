@@ -1,0 +1,32 @@
+% With varioref loaded, cleveref.sty:2569-2571 lets `\@@vpageref` be `\cref@@vpageref` at begin-document, which runs
+% `\cref@old@@vpageref` (:2384-2449) on varioref's page internals (`\vref@pagenum`, `\vref@err`, `\is@pos@number`,
+% `\vref@label`), which the varioref binding does not define. The cleveref binding gives `\cref@@vpageref` its
+% same-page branch, as it keeps `\vref` page-less. fancyref's `\fref`/`\Fref` reach it (fancyref.sty:460-462, :483)
+% with an empty here-text (its `\unskip`); a direct `\@vpageref[here]` prints its here-text.
+% witness: synthetic (THMTVARIO review probe v12); 1507.00508 loads fancyref only and takes the varioref binding's path
+% oracle:  pdflatex 0 errors: "1 Inputs See Section 1 and section 1. A 1 here B."
+% engines: rust base (MAINDEC06) 1 error (`\@vpageref`); round 0 (THMTVARIO) 8 errors, 10 warnings and
+%          `\vref@pagenum1@vr…` text
+% expect:  0 errors, 0 warnings; "See Section <ref/> and section <ref/>." and "A <ref/> here B."
+% status:  RED -> GREEN (THMTVARIO r1)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p xml:id="S1.p1.1">See Section <ref labelref="LABEL:sec:inputs"/> and section <ref labelref="LABEL:sec:inputs"/>.</p>`
+% row:     has `<p xml:id="S1.p2.1">A <ref labelref="LABEL:sec:inputs"/> here B.</p>`
+% row:     count 3 `<ref labelref="LABEL:sec:inputs"/>`
+% row:     lacks `<ERROR`
+% row:     lacks `@vr`
+\documentclass{article}
+\usepackage{fancyref}
+\usepackage{hyperref}
+\usepackage{cleveref}
+\makeatletter
+\newcommand\here[1]{\@vpageref[here]{#1}}
+\makeatother
+\begin{document}
+\section{Inputs}\label{sec:inputs}
+See \Fref{sec:inputs} and \fref{sec:inputs}.
+
+A \ref{sec:inputs} \here{sec:inputs} B.
+\end{document}
