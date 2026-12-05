@@ -1068,7 +1068,8 @@ fn a_salvaged_math_construct_is_a_formula_in_any_container() {
       .map(|e| latexml::util::test::normalize_markup(e))
       .collect();
     let invalid = if jing {
-      latexml::util::test::rng_error_count(&xml).expect("jing is present but its validation run failed")
+      latexml::util::test::rng_error_count(&xml)
+        .expect("jing is present but its validation run failed")
     } else {
       0
     };
