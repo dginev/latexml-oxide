@@ -1,0 +1,25 @@
+% mechanism: under `\setcode{utf8}` the binding prints the Arabic as Unicode text; with `\transtrue` or `\arabfalse` at
+%            the call (abidir.sty:71-72) TeX prints the transliteration instead, which is not modelled: a Warning per
+%            call, the Arabic kept
+% witness: 2212.06468 (paper.tex:48 `\TrAr`, `\arabfalse\transtrue \RL{#1}`)
+% oracle:  pdflatex 0 `!`, "A P@X. Trans dār and ktāb end."
+% engines: rust MAINDEC04 = 0 errors, 1 warning (xnsh read as OT1), the Arabic in italic; ARABTEXBIND round 0 = the
+%          Arabic, no diagnostic
+% expect:  0 errors, 2 warnings (`Warning:unexpected:arabtex`, one per call under transliteration); the Arabic kept
+% status:  RED (pk/ARABTEXBIND round 0) -> GREEN (pk/ARABTEXBIND)
+% requires: arabtex.sty
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 2
+% row:     has `<p xml:id="p1.1">A دار.</p>`
+% row:     has `<p xml:id="p2.1">Trans دار and كتاب end.</p>`
+\documentclass{article}
+\usepackage[utf8]{inputenc}
+\usepackage{arabtex}
+\usepackage{utf8}
+\setcode{utf8}
+\begin{document}
+A \RL{دار}.
+
+Trans \transtrue\arabfalse \<دار> and \RL{كتاب}\transfalse\arabtrue{} end.
+\end{document}

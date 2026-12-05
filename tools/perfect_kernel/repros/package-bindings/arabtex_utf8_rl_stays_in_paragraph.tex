@@ -1,0 +1,22 @@
+% mechanism: abidir's `\a@RL` (apatch.sty:1890-1897) splices its argument into the paragraph with `\a@@Rsplit`
+%            (`$$`, `\prevgraf`, `\output`), which split ours at every `\RL`; arabtex's scanner reverses the letters
+%            into visual order
+% witness: 2608.13580 (259 `\RL`), 2511.14696
+% oracle:  pdflatex 0 `!`, "A P@X B." on one line (the Arabic in ArabTeX's xnsh font)
+% engines: rust MAINDEC04 = 0 errors, 1 warning (xnsh read as OT1); `<p>A</p><p>راد B.</p>`
+% expect:  0 errors, 0 warnings; one `<p>` "A دار B.", the letters in logical order
+% status:  RED (MAINDEC04) -> GREEN (pk/ARABTEXBIND)
+% requires: arabtex.sty
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<para xml:id="p1"> <p xml:id="p1.1">A دار B.</p> </para>`
+% row:     count 1 `<p `
+\documentclass{article}
+\usepackage[utf8]{inputenc}
+\usepackage{arabtex}
+\usepackage{utf8}
+\setcode{utf8}
+\begin{document}
+A \RL{دار} B.
+\end{document}

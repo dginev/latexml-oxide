@@ -1,12 +1,21 @@
-% witness: 2310.14819 (emnlp2023.tex:219 `\<الرجاء الإجابة باللغة العربية>`, and its `arabtext` table cells)
-% oracle:  pdflatex 0 `!`; the Arabic printed right to left in ArabTeX's xnsh font
+% witness: 2310.14819 (emnlp2023.tex:219 `\<الرجاء الإجابة باللغة العربية>`, and its `arabtext` table cells, :657-688,
+%          with `<…>` Roman insertions and `\\`)
+% oracle:  pdflatex 0 `!`; the Arabic printed right to left in ArabTeX's xnsh font, the Roman insertion upright
 % engines: rust DINGBAT: "A (ةيبرعلا ءاجرلا) B" (raw arabtex.sty reverses the letters to set them right to left; the
 %          XML keeps that visual order), and Warning:unexpected:xnsh, a false positive (the characters are not read
-%          as OT1); INT081TR: the same text, an Info
-% expect:  0 errors, 0 warnings; "A (الرجاء العربية) B", the Arabic in logical order
-% status:  RED (DINGBAT)
-% moves:   post-merge (an arabtex binding; no Perl binding)
+%          as OT1); INT081TR: the same text, an Info; MAINDEC04: the cell's letters reversed, its two lines two
+%          paragraphs
+% expect:  0 errors, 0 warnings; "A (الرجاء العربية) B", the Arabic in logical order; the cell "الرجاء", a line break,
+%          "‘Go on’", "العربية"
+% status:  RED (DINGBAT) -> GREEN (pk/ARABTEXBIND)
+% requires: arabtex.sty
 % preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p xml:id="p1.1">A (الرجاء العربية) B</p>`
+% row:     has `<p xml:id="p2.1.1.1.1.1"><text fontsize="90%" xml:id="p2.1.1.1.1.1.1">الرجاء <break/>`
+% row:     has `<break/> ‘Go on’ العربية</text></p>`
+% row:     count 1 `<break/>`
 \documentclass{article}
 \usepackage[utf8]{inputenc}
 \usepackage{arabtex}
@@ -14,4 +23,8 @@
 \setcode{utf8}
 \begin{document}
 A (\<الرجاء العربية>) B
+
+\begin{tabular}{|p{3cm}|}
+\begin{arabtext}\small الرجاء \\ <`Go on'> العربية\end{arabtext} \\
+\end{tabular}
 \end{document}

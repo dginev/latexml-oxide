@@ -334,6 +334,7 @@ raw mode.
 | `appendix` | `.sty` | ported |  |
 | `apxproof` | `.sty` | contributed, raw + overrides |  |
 | `ar5iv` | `.sty` | contributed |  |
+| `arabtex` | `.sty` | contributed, raw + overrides |  |
 | `array` | `.sty` | ported |  |
 | `arxiv` | `.sty` | contributed, raw + overrides |  |
 | `arydshln` | `.sty` | contributed |  |
