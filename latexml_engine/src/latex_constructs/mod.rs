@@ -5409,6 +5409,20 @@ pub fn before_xfloat(float_type: &str, double: bool) -> Result<()> {
   begin_float(float_type, None, double, true, true)?;
   reset_float_box()
 }
+/// A float box's line (latex.ltx:17482-17483 `\@xfloat`; wrapfig.sty:58-59): `\hsize` its width, then
+/// `\@parboxrestore`'s `\linewidth\hsize`, `\@totalleftmargin\z@`, `\parskip\z@` (:16276-16281) — a float in a list
+/// is as wide as its own line. Perl's beforeFloat sets `\hsize` alone (latex_constructs.pool.ltxml:3384).
+pub fn set_float_line(width: Dimension) -> Result<()> {
+  assign_register("\\hsize", width.into(), None, Vec::new())?;
+  assign_register("\\linewidth", width.into(), None, Vec::new())?;
+  assign_register(
+    "\\@totalleftmargin",
+    Dimension::new(0).into(),
+    None,
+    Vec::new(),
+  )?;
+  assign_register("\\parskip", Glue::new(0).into(), None, Vec::new())
+}
 fn begin_float(
   float_type: &str,
   preincrement: Option<&str>,
@@ -5476,18 +5490,7 @@ fn begin_float(
     } else {
       "\\columnwidth"
     };
-    let dim_val = lookup_dimension(dim_name).unwrap_or_default();
-    assign_register("\\hsize", dim_val.into(), None, Vec::new()).ok();
-    // and `\@parboxrestore`'s line and paragraphs (latex.ltx:16276-16281): a float in a list is as wide as the column.
-    assign_register("\\linewidth", dim_val.into(), None, Vec::new()).ok();
-    assign_register(
-      "\\@totalleftmargin",
-      Dimension::new(0).into(),
-      None,
-      Vec::new(),
-    )
-    .ok();
-    assign_register("\\parskip", Glue::new(0).into(), None, Vec::new()).ok();
+    set_float_line(lookup_dimension(dim_name).unwrap_or_default()).ok();
   }
   // The real line the float's panels are set in rows against (`install_panel_line`), in a float not inside another.
   if !in_float {
@@ -5619,16 +5622,23 @@ fn panel_line_moved() {
   }
 }
 
-fn install_panel_line(double: bool) {
+/// The width registers as they stand, `\textwidth`, `\columnwidth`, `\linewidth` (else `\hsize`), `\hsize`, in scaled
+/// points.
+fn width_registers() -> Option<[i64; 4]> {
   let register = |name: &str| lookup_dimension(name).map(|d| d.value_of());
-  let (Some(textwidth), Some(columnwidth), Some(hsize)) = (
-    register("\\textwidth"),
-    register("\\columnwidth"),
-    register("\\hsize"),
-  ) else {
+  let hsize = register("\\hsize")?;
+  Some([
+    register("\\textwidth")?,
+    register("\\columnwidth")?,
+    register("\\linewidth").unwrap_or(hsize),
+    hsize,
+  ])
+}
+
+fn install_panel_line(double: bool) {
+  let Some([textwidth, columnwidth, linewidth, hsize]) = width_registers() else {
     return;
   };
-  let linewidth = register("\\linewidth").unwrap_or(hsize);
   // A float held in a box that set the width registers (a `{minipage}`, latex.ltx `\@iiiminipage`: `\textwidth`,
   // `\columnwidth` and `\hsize` are its width) is set against that box's line, a fraction of the running-text column
   // outside it (`PANEL_BOX_PAGE`): a `[H]` figure in a `{minipage}{0.5\textwidth}` states `panelline` 0.5 as the PDF
@@ -6554,11 +6564,11 @@ pub fn note_panel_own_width(whatsit: &Whatsit) {
   );
 }
 
-/// A float's own stated width (`note_panel_own_width`) where it doubles with the line (`stated_widths_relative`): its
-/// value at the registers' geometry.
-fn own_width_relative(ours: [i64; 4], text_is_line: bool) -> Option<i64> {
+/// Does a float's own stated width (`note_panel_own_width`), evaluated at the registers' geometry, double with the line
+/// (`stated_widths_relative`).
+fn own_width_relative(ours: [i64; 4], text_is_line: bool) -> bool {
   let Some(Stored::Tokens(tokens)) = lookup_value(PANEL_OWN_WIDTH) else {
-    return None;
+    return false;
   };
   let [text, column, line, hsize] = ours;
   let doubled = [
@@ -6567,13 +6577,15 @@ fn own_width_relative(ours: [i64; 4], text_is_line: bool) -> Option<i64> {
     2 * line,
     2 * hsize,
   ];
-  let width = evaluate_stated_length(&tokens, ours, false)
-    .ok()
-    .flatten()?;
-  let twice = evaluate_stated_length(&tokens, doubled, false)
-    .ok()
-    .flatten()?;
-  (width != 0 && ((2 * width - twice) as f64).abs() <= STATED_LENGTH_TOLERANCE).then_some(width)
+  let evaluate = |geometry| {
+    evaluate_stated_length(&tokens, geometry, false)
+      .ok()
+      .flatten()
+  };
+  let (Some(width), Some(twice)) = (evaluate(ours), evaluate(doubled)) else {
+    return false;
+  };
+  width != 0 && ((2 * width - twice) as f64).abs() <= STATED_LENGTH_TOLERANCE
 }
 
 /// How far (scaled points) a stated length evaluated again at the registers' geometry may be from the value it gave
@@ -7099,7 +7111,7 @@ pub fn after_float(whatsit: &mut Whatsit) {
   }
   // Whether its line and widths are exact, all relative to its line (FIGURE_MODEL.md §3.2), and whether it is a margin
   // float (rule 27). A float that set its own `\hsize` (a wrap float's width) is relative only where that width is too,
-  // its body then at it.
+  // its body then at the registers it set.
   let own_line = lookup_value(PANEL_LINE_FRAME) == lookup_value("lx@float@frame")
     && matches!(lookup_value(PANEL_LINE_HSIZE), Some(Stored::Dimension(begun))
       if hsize.as_ref().is_some_and(|h| h.clone().value_of() != begun.value_of()));
@@ -7112,10 +7124,11 @@ pub fn after_float(whatsit: &mut Whatsit) {
   {
     let text_is_line = real[0] == real[2];
     let body = with_box_list(<[Digested]>::to_vec);
+    // (the registers live here, in its group: a wrapfigure's line its width, its `\columnwidth` the page's,
+    // `set_float_line`; 2301.00950 S1.F1, `width=0.5\columnwidth` in a `0.5\textwidth` wrapfigure)
     let relative = if own_line {
-      own_width_relative(ours, text_is_line).is_some_and(|line| {
-        stated_widths_relative(&body, [ours[0], line, line, line], text_is_line)
-      })
+      own_width_relative(ours, text_is_line)
+        && width_registers().is_some_and(|set| stated_widths_relative(&body, set, text_is_line))
     } else {
       stated_widths_relative(&body, ours, text_is_line)
     };

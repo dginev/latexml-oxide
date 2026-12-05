@@ -65,6 +65,15 @@ fn floatflt_table_pct_width(whatsit: &Whatsit) -> String {
   s!("{}%", (100 * width) / tw.value_of())
 }
 
+/// The float box's `\hsize`: the figure's width (floatflt.sty:90 `\hsize=#2`), the table's (:137 `\hsize=\tabbredd`).
+/// floatflt runs no `\@parboxrestore`, so `\linewidth` stays the page's, as in TeX; Perl's beforeFloat gives
+/// `\columnwidth` (floatflt.sty.ltxml:38, :49; KNOWN_PERL_ERRORS #1399).
+fn set_floatflt_hsize(width: Option<i64>) {
+  if let Some(width) = width.filter(|width| *width > 0) {
+    let _ = assign_register("\\hsize", Dimension::new(width).into(), None, Vec::new());
+  }
+}
+
 #[rustfmt::skip]
 LoadDefinitions!({
   assign_value("floatfltpos", Stored::from("v"), None);
@@ -95,6 +104,7 @@ LoadDefinitions!({
     after_digest_begin => sub[whatsit] {
       whatsit.set_property("float", floatflt_float_direction(whatsit));
       whatsit.set_property("pctwidth", Stored::from(floatflt_pct_width(whatsit)));
+      set_floatflt_hsize(whatsit.get_arg(2).map(|width| width.value_of()));
     },
     after_digest => sub[whatsit] {
       engine::latex_constructs::after_float(whatsit);
@@ -115,6 +125,8 @@ LoadDefinitions!({
     after_digest_begin => sub[whatsit] {
       whatsit.set_property("float", floatflt_float_direction(whatsit));
       whatsit.set_property("pctwidth", Stored::from(floatflt_table_pct_width(whatsit)));
+      set_floatflt_hsize(
+        whatsit.get_arg(2).and_then(|table| table.get_width(None).ok().flatten()).map(|width| width.value_of()));
     },
     after_digest => sub[whatsit] {
       engine::latex_constructs::after_float(whatsit);

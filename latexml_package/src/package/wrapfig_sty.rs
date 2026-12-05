@@ -1,5 +1,5 @@
 use crate::{
-  engine::latex_constructs::{after_float, before_float},
+  engine::latex_constructs::{after_float, before_float, set_float_line},
   prelude::*,
 };
 
@@ -138,11 +138,8 @@ fn set_wrap_width(whatsit: &mut Whatsit, width_arg: usize) {
   // left alone (the @width percentage below is relative to the OUTER textwidth,
   // and wrapfig itself never rescales \textwidth). Runs in after_digest_begin,
   // before the body digests, so the reduced \linewidth reaches the image.
-  // OXIDIZED_DESIGN #29 (extends the width-emission divergence).
-  let rv: RegisterValue = Dimension::new(v).into();
-  let _ = assign_register("\\hsize", rv.clone(), None, Vec::new());
-  let _ = assign_register("\\columnwidth", rv.clone(), None, Vec::new());
-  let _ = assign_register("\\linewidth", rv, None, Vec::new());
+  // OXIDIZED_DESIGN #29 (extends the width-emission divergence). `\columnwidth` stays the page's, as in wrapfig.
+  let _ = set_float_line(Dimension::new(v));
   set_float_width_percent(whatsit, v);
 }
 

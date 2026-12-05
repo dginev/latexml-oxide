@@ -1,0 +1,21 @@
+% witness: review revQA14A p5/p6 (IEEEtran, `\subcaptionbox{…}[0.48\columnwidth]{…}` panels)
+% oracle:  pdflatex 0 errors (IEEEtran \columnwidth 252.0pt). caption's box sets `\hsize`/`\linewidth` to its width,
+%          \columnwidth stays: SA 516.0pt 252.0pt 120.95892pt 120.95892pt; the panels 0.48 of the column each
+% engines: rust MAINDEC07 and FLTW: "345.0pt 345.0pt 165.59853pt 165.59853pt" (Perl's register model, latex_constructs
+%          .pool.ltxml:321; the real IEEEtran column is the panel rule's only), the second graphic 345.0pt, and no
+%          `panelline`/`panelwidth` on the figure or panels; Perl 0.8.8 "345.0pt" x4, the first graphic 155.24895pt
+% expect:  0 errors, 0 warnings; each panel `panelwidth="0.48"`, the figure `panelline` 1
+% status:  RED (MAINDEC07, FLTW; row FLTW residual: the panel rule for a `\subcaptionbox` width, not `\@xfloat`)
+% preload: ar5iv.sty
+\documentclass{IEEEtran}
+\usepackage{graphicx}
+\usepackage{subcaption}
+\newcommand\W{\the\textwidth\ \the\columnwidth\ \the\linewidth\ \the\hsize}
+\begin{document}
+\begin{figure}
+\centering
+\subcaptionbox{First\label{a}}[0.48\columnwidth]{\includegraphics[width=0.45\linewidth]{a.png} SA \W}\hfill
+\subcaptionbox{Second\label{b}}[0.48\columnwidth]{\includegraphics[width=\columnwidth]{b.png}}
+\caption{Two panels}
+\end{figure}
+\end{document}

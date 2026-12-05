@@ -1,0 +1,23 @@
+% witness: review revQA14A row K (a wrapfigure's `\columnwidth`)
+% oracle:  pdflatex 0 errors. wrapfig.sty:58-59 `\setlength\hsize{#2}` then `\@parboxrestore` (`\linewidth\hsize`);
+%          `\textwidth` and `\columnwidth` stay the page's. Prints \textwidth \columnwidth \linewidth \hsize:
+%          K 345.0pt 345.0pt 137.9979pt 137.9979pt   KT 345.0pt 345.0pt 103.50105pt 103.50105pt
+% engines: rust MAINDEC07 sets `\columnwidth` to the wrap width too ("137.9979pt" x3); Perl 0.8.8 sets
+%          `\hsize` to `\columnwidth` (beforeFloat), the line the page's: "345.0pt" x4 (KNOWN_PERL_ERRORS #1399)
+% expect:  0 errors, 0 warnings; the widths pdflatex prints
+% status:  RED (MAINDEC07) -> GREEN (FLTW: the float line helper, `set_float_line`)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{wrapfig}
+\newcommand\W{\the\textwidth\ \the\columnwidth\ \the\linewidth\ \the\hsize}
+\begin{document}
+\begin{wrapfigure}{r}{0.4\textwidth}
+K \W
+\end{wrapfigure}
+Some text that wraps around the figure.
+
+\begin{wraptable}{l}{0.3\textwidth}
+KT \W
+\end{wraptable}
+Some text that wraps around the table.
+\end{document}

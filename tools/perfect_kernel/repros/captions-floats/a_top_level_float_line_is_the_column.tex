@@ -1,0 +1,23 @@
+% witness: FLTW brief (the control: `\@xfloat`'s line at top level and in a list, latex.ltx:17482-17483)
+% oracle:  pdflatex 0 errors. Prints \textwidth \columnwidth \linewidth \hsize:
+%          P 345.0pt x4   PT 345.0pt x4   PI 345.0pt x4 (a `[h]` figure in an itemize: the column, not the item's line)
+% engines: rust MAINDEC07 and Perl 0.8.8 as pdflatex
+% expect:  0 errors, 0 warnings; the widths pdflatex prints, output byte-identical to MAINDEC07
+% status:  GREEN (MAINDEC07; no-regression guard the FLTW brief asks for)
+% preload: ar5iv.sty
+\documentclass{article}
+\newcommand\W{\the\textwidth\ \the\columnwidth\ \the\linewidth\ \the\hsize}
+\begin{document}
+\begin{figure}
+P \W
+\end{figure}
+\begin{table}
+PT \W
+\end{table}
+\begin{itemize}
+\item x
+\begin{figure}[h]
+PI \W
+\end{figure}
+\end{itemize}
+\end{document}
