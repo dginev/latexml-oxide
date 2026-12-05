@@ -1,7 +1,9 @@
 //! Footnote series beside the kernel's footnotes: manyfoot's declared series (`\DeclareNewFootnote`, `\newfootnote`),
 //! nccfoots' given marks and bigfoot's series, each a kernel note marked as pdflatex prints it (`manyfoot_sty.rs`,
 //! `nccfoots_sty.rs`, `bigfoot_sty.rs`). Its own table, not the Error boundary's: a row whose package is not in the
-//! TeX Live at hand is skipped visibly. Repros `tools/perfect_kernel/repros/package-bindings/`.
+//! TeX Live at hand is skipped visibly. Repros `tools/perfect_kernel/repros/package-bindings/`. A series' or a given
+//! in-text mark (`\footnotemark<X>`, `\Footnotemark`) prints through the kernel's `\@makefnmark`, a superscript
+//! (latex.ltx:17639; FNMARKSTUB: plain text before).
 use latexml::util::test::{assert_element, convert_files_with, kpse_has, rng_error_count};
 
 use super::perfect_kernel_batch46::{error_count, warning_count};
@@ -52,10 +54,10 @@ delta<note mark="i" role="footnote" xml:id="footnotex3"><tags>
         </tags>Symbol one.</note>
 eta<note role="footnote" xml:id="footnotex6"><tags>
           <tag role="typerefnum">footnote </tag>
-        </tags>Unmarked G.</note> theta3 iota<note mark="3" role="footnotetext" xml:id="footnotex7">Text of B3.</note>
+        </tags>Unmarked G.</note> theta<text xml:id="p1.1.1"><sup xml:id="p1.1.1.1">3</sup></text> iota<note mark="3" role="footnotetext" xml:id="footnotex7">Text of B3.</note>
 kappa<note mark="x" role="footnotetext" xml:id="footnotex8">Given x.</note>
-<inline-block class="ltx_minipage" vattach="middle" width="113.8pt" xml:id="p1.1.1">
-        <p xml:id="p1.1.1.1">Inside<note mark="a" role="footnote" xml:id="footnotex9"><tags>
+<inline-block class="ltx_minipage" vattach="middle" width="113.8pt" xml:id="p1.1.2">
+        <p xml:id="p1.1.2.1">Inside<note mark="a" role="footnote" xml:id="footnotex9"><tags>
               <tag>a</tag>
               <tag role="refnum">a</tag>
               <tag role="typerefnum">footnote a</tag>
@@ -108,7 +110,7 @@ epsilon<note role="footnotetext" xml:id="footnotex5">Para text, no mark.</note><
     "nccfoots.sty",
     include_str!("../../../tools/perfect_kernel/repros/package-bindings/nccfoots_given_marks.tex"),
     (0, 0),
-    r#"<p xml:id="p1.1">Alpha*<note mark="*" role="footnotetext" xml:id="footnotex1">Starred note.</note> beta7 gamma<note mark="7" role="footnotetext" xml:id="footnotex2">Text of seven.</note></p>"#,
+    r#"<p xml:id="p1.1">Alpha<text xml:id="p1.1.1"><sup xml:id="p1.1.1.1">*</sup></text><note mark="*" role="footnotetext" xml:id="footnotex1">Starred note.</note> beta<text xml:id="p1.1.2"><sup xml:id="p1.1.2.1">7</sup></text> gamma<note mark="7" role="footnotetext" xml:id="footnotex2">Text of seven.</note></p>"#,
   ),
   // manyfoot's begin-document code keeps what it defines (`\MFL@fudgefactor`, `\MFL@paraskip`,
   // `\defaultfootnoterule`), which a package's own para text maker reads (dgruyter.sty:2379); MANYFOOT: 2 errors.
@@ -138,7 +140,7 @@ epsilon<note role="footnotetext" xml:id="footnotex5">Para text, no mark.</note><
           <tag>1</tag>
           <tag role="refnum">1</tag>
           <tag role="typerefnum">footnote 1</tag>
-        </tags>MAIN-TEXT</note> and series1 text.
+        </tags>MAIN-TEXT</note> and series<text xml:id="p1.1.1"><sup xml:id="p1.1.1.1">1</sup></text> text.
 <note mark="1" role="footnotetext" xml:id="footnotex1">SERIES-A-TEXT</note></p>"#,
   ),
   // Two series interleaved with main marks, texts and notes; MANYFOOT: the main mark 1 held A-ONE-TEXT.
@@ -153,7 +155,7 @@ epsilon<note role="footnotetext" xml:id="footnotex5">Para text, no mark.</note><
           <tag>1</tag>
           <tag role="refnum">1</tag>
           <tag role="typerefnum">footnote 1</tag>
-        </tags>MAIN-ONE-TEXT</note> one1 twoi three.
+        </tags>MAIN-ONE-TEXT</note> one<text xml:id="p1.1.1"><sup xml:id="p1.1.1.1">1</sup></text> two<text xml:id="p1.1.2"><sup xml:id="p1.1.2.1">i</sup></text> three.
 <note mark="i" role="footnotetext" xml:id="footnotex1">B-ONE-TEXT</note>
 <note mark="1" role="footnotetext" xml:id="footnotex2">A-ONE-TEXT</note>
 
@@ -165,7 +167,7 @@ Again<note mark="2" role="footnote" xml:id="footnote2"><tags>
           <tag>2</tag>
           <tag role="refnum">2</tag>
           <tag role="typerefnum">footnote 2</tag>
-        </tags>A-TWO.</note> fiveii six<note mark="3" role="footnote" xml:id="footnote3"><tags>
+        </tags>A-TWO.</note> five<text xml:id="p1.1.3"><sup xml:id="p1.1.3.1">ii</sup></text> six<note mark="3" role="footnote" xml:id="footnote3"><tags>
           <tag>3</tag>
           <tag role="refnum">3</tag>
           <tag role="typerefnum">footnote 3</tag>

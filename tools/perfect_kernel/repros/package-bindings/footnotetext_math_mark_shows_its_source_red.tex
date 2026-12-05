@@ -7,6 +7,7 @@
 % oracle:  pdflatex 0 `!`: "Alpha beta⋆ gamma delta"; notes "† Kernel text." "⋆ Star note." "a Given a."
 % engines: rust INT081P 0 errors, 0 warnings, marks "$\dagger$", "0", "0"; MANYFOOT2 0 errors, 0 warnings, `mark`s
 %          "$\dagger$", "$\star$", "${}^{a}$", printed so on the page (`ltx_note_mark`); Perl the kernel's the same
+%          FNMARKSTUB: the in-text marks are `<sup>` (latex.ltx:17639's `\@makefnmark`; pdflatex raises them)
 % expect:  0 errors, 0 warnings; the texts' marks "†", "⋆" and "a" in the page's note marks
 % status:  RED (INT081P, MANYFOOT2)
 % moves:   post-merge
