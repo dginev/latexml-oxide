@@ -1311,6 +1311,9 @@ pub(crate) fn load() -> Result<()> {
       (defined("\\lx@title@page@tail@end"), INK_TAIL_END),
     ],
   }));
+  DefPrimitive!("\\lx@title@page@marks", {
+    enter_title_page_marks();
+  });
   DefPrimitive!("\\lx@title@page@family", {
     title_page_reading::note_family();
   });
