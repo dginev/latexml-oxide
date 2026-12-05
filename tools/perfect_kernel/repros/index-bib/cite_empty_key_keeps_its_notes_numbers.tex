@@ -1,0 +1,26 @@
+% natbib's numbers mode: a citation with no key keeps its notes and brackets, as in
+% cite_empty_key_keeps_its_notes.tex (its header gives the mechanism, the witness and the Perl lines).
+% oracle:  pdflatex 0 errors: "Text [see , p. 2]. Also [Courtesy: , NASA, public domain] end. Post only [, only
+%          post] end. Textual , tnote] end. Both , b] end. Bare [] end. Nocite end. Comm [priv. comm.] end. Sym [, §]
+%          [, –] [, ?] [§ ] end. Real [see 1, p. 3] end."
+% engines: rust main 4f4982af4f2: "Text . Also end. ... Real [see 1, p. 3] end.", as Perl.
+% expect:  0 errors, 0 warnings; "Text [see , p. 2]. Also [Courtesy: , NASA, public domain] end. Post only [, only
+%          post] end. Textual [, tnote] end. Both [a , b] end. Bare end. Nocite end. Comm [priv. comm.] end. Sym [, §]
+%          [, –] [, ?] [§ ] end. Real [see 1, p. 3] end."
+% status:  GREEN (guard bibref_show::key_less_citations_keep_their_notes)
+\documentclass{article}
+\usepackage[numbers]{natbib}
+\begin{document}
+\listoffigures
+Text \citep[see][p.~2]{}. Also \citep[Courtesy:][NASA, public domain]{} end.
+Post only \citep[only post]{} end. Textual \citet[tnote]{} end. Both \citet[a][b]{} end.
+Bare \citep{} end. Nocite \nocite{} end. Comm \citetext{priv.\ comm.} end.
+Sym \citep[][\S]{} \citep[][--]{} \citep[][?]{} \citep[\S][]{} end.
+Real \citep[see][p.~3]{a} end.
+\begin{figure}[h]
+\caption{Absorption \citep[Courtesy:][NASA, public domain]{}.}
+\end{figure}
+\begin{thebibliography}{1}
+\bibitem[Alpha(2000)]{a} A. Alpha. A paper. 2000.
+\end{thebibliography}
+\end{document}

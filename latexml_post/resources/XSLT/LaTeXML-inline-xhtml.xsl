@@ -304,10 +304,11 @@
     </xsl:element>
   </xsl:template>
 
-  <!-- avoid empty cite's from nocite -->
+  <!-- avoid empty cite's from nocite; a cite of text alone (\citetext{x}, a key-less cite's notes) stays
+       (OXIDIZED_DESIGN_DIVERGENCES #1216) -->
   <xsl:preserve-space elements="ltx:cite"/>
   <xsl:template match="ltx:cite"/>
-  <xsl:template match="ltx:cite[child::*[not(self::ltx:bibref) or @show!='nothing']]">
+  <xsl:template match="ltx:cite[child::*[not(self::ltx:bibref) or @show!='nothing'] or text()[normalize-space()]]">
     <xsl:param name="context"/>
     <xsl:element name="cite" namespace="{$html_ns}">
       <xsl:variable name="innercontext" select="'inline'"/><!-- override -->

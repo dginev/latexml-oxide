@@ -316,3 +316,73 @@ fn cite_numeric_class_rows() {
     assert_eq!(found, expected, "{p}");
   }
 }
+
+/// A citation with no key keeps its notes (OXIDIZED_DESIGN_DIVERGENCES #1216, witness 2405.17989): a key-less bibref's
+/// phrases (`\citet[tnote]{}`), a cite of text alone (`\citep[see][p.~2]{}`, `\citetext`), in the text, a caption and
+/// its list-of-figures entry; a note of a symbol (`\citep[][\S]{}`) is a note; a note-less `\citep{}` and `\nocite{}`
+/// print nothing and a real key is unchanged. Repros index-bib/cite_empty_key_*.tex.
+#[test]
+fn key_less_citations_keep_their_notes() {
+  // The whole paragraph, the caption and its list-of-figures entry, under the style's brackets (`~` the no-break space).
+  let expected = |open: &str, close: &str, real: &str| {
+    let cite = |cls: &str, body: &str| {
+      format!(r#"<cite class="ltx_cite{cls}">{open}{body}{close}</cite>"#).replace('~', "\u{a0}")
+    };
+    let real = real.replace('~', "\u{a0}");
+    let courtesy = cite(" ltx_citemacro_citep", "Courtesy: , NASA, public domain");
+    [
+      format!(
+        "<p class=\"ltx_p\">Text {}. Also {courtesy} end.\nPost only {} end. Textual {} end. Both {} end.\nBare  end. \
+         Nocite  end. Comm {} end.\nSym {} {} {} {} end.\nReal {real} end.</p>",
+        cite(" ltx_citemacro_citep", "see , p.~2"),
+        cite(" ltx_citemacro_citep", ", only post"),
+        cite(" ltx_citemacro_citet", ", tnote"),
+        cite(" ltx_citemacro_citet", "a , b"),
+        cite("", "priv. comm."),
+        cite(" ltx_citemacro_citep", ", §"),
+        cite(" ltx_citemacro_citep", ", –"),
+        cite(" ltx_citemacro_citep", ", ?"),
+        cite(" ltx_citemacro_citep", "§ "),
+      ),
+      format!(
+        r#"<figcaption class="ltx_caption"><span class="ltx_tag ltx_tag_figure">Figure 1: </span>Absorption {courtesy}.</figcaption>"#
+      ),
+      format!(
+        r##"<li class="ltx_tocentry ltx_tocentry_figure"><a href="#S0.F1" title="Figure 1" class="ltx_ref"><span class="ltx_text ltx_ref_title"><span class="ltx_tag ltx_tag_ref">1 </span>Absorption {courtesy}.</span></a></li>"##
+      ),
+    ]
+  };
+  let rows = [
+    (
+      include_str!(
+        "../../../tools/perfect_kernel/repros/index-bib/cite_empty_key_keeps_its_notes.tex"
+      ),
+      expected(
+        "(",
+        ")",
+        r##"<cite class="ltx_cite ltx_citemacro_citep">(see Alpha, <a href="#bib.bib1" title="" class="ltx_ref">2000</a>, p.~3)</cite>"##,
+      ),
+    ),
+    (
+      include_str!(
+        "../../../tools/perfect_kernel/repros/index-bib/cite_empty_key_keeps_its_notes_numbers.tex"
+      ),
+      expected(
+        "[",
+        "]",
+        r##"<cite class="ltx_cite ltx_cite_numeric ltx_citemacro_citep">[see <a href="#bib.bib1" title="" class="ltx_ref">1</a>, p.~3]</cite>"##,
+      ),
+    ),
+  ];
+  for (tex, [para, caption, entry]) in rows {
+    let (stderr, html) = convert_html(tex, &[]);
+    assert_eq!(
+      (error_count(&stderr), warning_count(&stderr)),
+      (0, 0),
+      "{stderr}"
+    );
+    latexml::util::test::assert_element(&html, "p", &[r#"class="ltx_p""#], &para);
+    latexml::util::test::assert_element(&html, "figcaption", &[], &caption);
+    latexml::util::test::assert_element(&html, "li", &["ltx_tocentry_figure"], &entry);
+  }
+}

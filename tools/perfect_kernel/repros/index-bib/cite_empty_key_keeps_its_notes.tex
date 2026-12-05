@@ -1,0 +1,33 @@
+% A citation with no key keeps its notes: natbib's loop over the keys prints nothing (natbib.sty:507-513
+% \NAT@citex), the notes outside it stay. Perl's post drops a key-less bibref's phrases (CrossRef.pm:566,
+% `while (@data)`) and its XHTML stylesheet a cite of text alone (LaTeXML-inline-xhtml.xsl:307-308), so every
+% key-less citation and \citetext (natbib.sty:739) vanished. Ours keeps the notes, the textual pre-note too
+% (FIDELITY_CHARTER §2: authored text is kept); a note-less \citep{} and \nocite{} stay silent.
+% witness: 2405.17989 (chap1.tex:178, a caption and its list-of-figures entry).
+% oracle:  pdflatex 0 errors: "Text (see , p. 2). Also (Courtesy: , NASA, public domain) end. Post only (, only
+%          post) end. Textual , tnote end. Both , b end. Bare () end. Nocite end. Comm (priv. comm.) end. Sym (, §)
+%          (, –) (, ?) (§ ) end. Real (see Alpha, 2000, p. 3) end."
+%          perl:    "Text . Also end. Post only end. Textual end. Both end. Bare end. Nocite end. Comm end. Sym
+%          end. Real (see Alpha, 2000, p. 3) end."
+% engines: rust main 4f4982af4f2: as Perl.
+% expect:  0 errors, 0 warnings; "Text (see , p. 2). Also (Courtesy: , NASA, public domain) end. Post only (,
+%          only post) end. Textual (, tnote) end. Both (a , b) end. Bare end. Nocite end. Comm (priv. comm.) end.
+%          Sym (, §) (, –) (, ?) (§ ) end. Real (see Alpha, 2000, p. 3) end."; the caption's notes in the figure
+%          and in the list of figures.
+% status:  GREEN (guard bibref_show::key_less_citations_keep_their_notes)
+\documentclass{article}
+\usepackage{natbib}
+\begin{document}
+\listoffigures
+Text \citep[see][p.~2]{}. Also \citep[Courtesy:][NASA, public domain]{} end.
+Post only \citep[only post]{} end. Textual \citet[tnote]{} end. Both \citet[a][b]{} end.
+Bare \citep{} end. Nocite \nocite{} end. Comm \citetext{priv.\ comm.} end.
+Sym \citep[][\S]{} \citep[][--]{} \citep[][?]{} \citep[\S][]{} end.
+Real \citep[see][p.~3]{a} end.
+\begin{figure}[h]
+\caption{Absorption \citep[Courtesy:][NASA, public domain]{}.}
+\end{figure}
+\begin{thebibliography}{1}
+\bibitem[Alpha(2000)]{a} A. Alpha. A paper. 2000.
+\end{thebibliography}
+\end{document}
