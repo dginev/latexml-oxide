@@ -4193,17 +4193,19 @@ LoadDefinitions!({
   // Literate replacement
   DefConstructor!("\\@listingLiterate {}",
     "<ltx:text class='ltx_lst_literate' _noautoclose='1'>#1</ltx:text>",
-    enter_horizontal => true);
+    enter_horizontal => true, sizer => "#1");
 
   // Keyword styling
+  // Sized by the keyword's text, as listings sets it; Perl's `sizer => '#1'` measures the class name (KPE #1389).
   DefConstructor!("\\@listingKeyword Semiverbatim {}",
     "?#class(<ltx:text class='ltx_lst_#class' _noautoclose='1'>#2</ltx:text>)(#2)",
-    enter_horizontal => true);
+    enter_horizontal => true, sizer => "#2");
 
-  // Group styling — wraps a class of tokens
+  // Group styling — wraps a class of tokens. Sized by its text alone (Perl listings.sty.ltxml:1514): the class
+  // name measured as text made each identifier ~76pt wide, overflowing an xy cell (2410.03560).
   DefConstructor!("\\@listingGroup Semiverbatim {}",
     "<ltx:text class='#1'>#2",
-    enter_horizontal => true,
+    enter_horizontal => true, sizer => "#2",
     after_construct => sub[document, _whatsit] {
       if let Some(node) = document.get_element()
         && document::get_node_qname(&node) == pin!("ltx:text") {
