@@ -1,0 +1,21 @@
+% A document's own \true and \false stand under biblatex: biblatex.sty:8996-9024 \blx@bblstart lets them to the .bbl's
+% flag bodies only while \blx@bblfile reads the .bbl (in its group, :9310-9323), never document-wide.
+% witness: 1811.01740 (ar5iv issues 38, 195; 322 Errors and a Fatal, its \true/\false in math); 1405.7962, 2402.05535
+% oracle:  pdflatex 0 errors: "A b ∈ {f, t}, and v := f B."
+% engines: rust MAINDEC06 = 1 Error, "Ignoring redefinition (\newcommand) of \true", the one-argument stub eats the `$`
+% expect:  0 errors; both formulas with the bold letters, the text after them kept
+% status:  RED (MAINDEC06) -> GREEN (BLXBBLSCOPE)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<Math mode="inline" tex="b\in\{\mathbf{f},\mathbf{t}\}" text="b element-of set@(f, t)" xml:id="p1.m1">`
+% row:     has `<Math mode="inline" tex="v:=\mathbf{f}" text="v assign f" xml:id="p1.m2">`
+% row:     has `</Math> B.</p>`
+\documentclass{article}
+\usepackage{amsmath}
+\usepackage[backend=bibtex]{biblatex}
+\newcommand{\true}{\mathbf{t}}
+\newcommand{\false}{\mathbf{f}}
+\begin{document}
+A $b \in \{\false, \true\}$, and $v:=\false$ B.
+\end{document}

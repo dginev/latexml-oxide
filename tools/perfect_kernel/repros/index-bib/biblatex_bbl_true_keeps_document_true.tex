@@ -1,0 +1,77 @@
+% The .bbl's \true{moreauthor} runs biblatex's flag body while \printbibliography reads it, and the document's own
+% \true is back after it (BBL_START/BBL_END save and restore, as \blx@bblfile's group does, biblatex.sty:9310-9323).
+% witness: advisor (BLXBBLSCOPE, "what could go wrong"); a hand-written biber 3.3 .bbl, written by filecontents
+% oracle:  pdflatex 0 errors: "Before t [1]. References [1] Alice Adams, Bob Brown, et al. What is X? Pub, 2001.
+%          After t and UNDEF."
+% engines: rust MAINDEC06 = 10 Errors: `\true$` eats the `$`, the .bbl is read in math, its commands undefined
+% expect:  0 errors; the entry's "and others" kept; the bold t before and after the bibliography
+% status:  RED (MAINDEC06) -> GREEN (BLXBBLSCOPE)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<surname>others</surname>`
+% row:     count 2 `tex="\mathbf{t}" text="t"`
+% row:     has `</Math> and UNDEF.</p>`
+\documentclass{article}
+\begin{filecontents*}[overwrite]{\jobname.bbl}
+% $ biblatex auxiliary file $
+% $ biblatex bbl format version 3.3 $
+% Do not modify the above lines!
+%
+% This is an auxiliary file used by the 'biblatex' package.
+% This file may safely be deleted. It will be recreated by
+% biber as required.
+%
+\begingroup
+\makeatletter
+\@ifundefined{ver@biblatex.sty}
+  {\@latex@error
+     {Missing 'biblatex' package}
+     {The bibliography requires the 'biblatex' package.}
+      \aftergroup\endinput}
+  {}
+\endgroup
+
+
+\refsection{0}
+  \datalist[entry]{nty/global//global/global/global}
+    \entry{a1}{book}{}{}
+      \name{author}{2}{}{%
+        {{hash=4af4cfbe312650284afd806e0b65e87a}{%
+           family={Adams},
+           familyi={A\bibinitperiod},
+           given={Alice},
+           giveni={A\bibinitperiod}}}%
+        {{hash=68daf6a0f5044b721bd1b19645b725d7}{%
+           family={Brown},
+           familyi={B\bibinitperiod},
+           given={Bob},
+           giveni={B\bibinitperiod}}}%
+      }
+      \list{publisher}{1}{%
+        {Pub}%
+      }
+      \strng{namehash}{4af4cfbe312650284afd806e0b65e87a}
+      \strng{fullhash}{4af4cfbe312650284afd806e0b65e87a}
+      \field{sortinit}{A}
+      \field{sortinithash}{2f401846e2029bad6b3ecc16d50031e2}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \true{moreauthor}
+      \true{morelabelname}
+      \field{title}{What is X?}
+      \field{year}{2001}
+      \field{dateera}{ce}
+    \endentry
+  \enddatalist
+\endrefsection
+\endinput
+\end{filecontents*}
+\usepackage[backend=biber]{biblatex}
+\addbibresource{biblatex_bbl_true_keeps_document_true_absent.bib}
+\newcommand{\true}{\mathbf{t}}
+\begin{document}
+Before $\true$ \cite{a1}.
+\printbibliography
+After $\true$ and \ifdefined\false DEF\else UNDEF\fi.
+\end{document}

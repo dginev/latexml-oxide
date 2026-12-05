@@ -1,0 +1,25 @@
+% Under natbib=true biblatex reads blx-natbib.def (biblatex.sty:16433-16434), whose \defcitealias, \citetalias and
+% \citepalias (:57-80) print the alias, several keys apart by numeric.cbx:6's \multicitedelim ","; the alias links to
+% its entry (LaTeXML's convention, Perl natbib.sty.ltxml:330-331); \citet/\citep are unchanged.
+% witness: 2306.07017
+% oracle:  pdflatex + bibtex 0 errors: "See Paper I and (Paper I); also Adams [1] and [1].
+%          Both Paper I, Paper II and (Paper Ip. 3)."
+% engines: rust MAINDEC06 = 3 Errors (the three undefined), the key printed as text
+% expect:  0 errors; the alias twice, the second in parentheses; two keys; a postnote after ", " (row BLXALIASPUNCT:
+%          biblatex prints none)
+% status:  RED (MAINDEC06) -> GREEN (BLXBBLSCOPE)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p xml:id="p1.1">See <cite class="ltx_citemacro_citealias"><bibref bibrefs="k" separator="," show="Phrase1" yyseparator=","> <bibrefphrase>Paper I</bibrefphrase> </bibref></cite> and <cite class="ltx_citemacro_citepalias">(<bibref bibrefs="k" separator="," show="Phrase1" yyseparator=","> <bibrefphrase>Paper I</bibrefphrase> </bibref>)</cite>; also <cite class="ltx_citemacro_citet"><bibref bibrefs="k" separator="," show="Authors Phrase1NumberPhrase2" yyseparator=","> <bibrefphrase>[</bibrefphrase> <bibrefphrase>]</bibrefphrase> </bibref></cite> and <cite class="ltx_citemacro_cite">[<bibref bibrefs="k" separator="," yyseparator=","/>]</cite>.</p>`
+% row:     has `<p xml:id="p2.1">Both <cite class="ltx_citemacro_citealias"><bibref bibrefs="k" separator="," show="Phrase1" yyseparator=","> <bibrefphrase>Paper I</bibrefphrase> </bibref>, <bibref bibrefs="m" separator="," show="Phrase1" yyseparator=","> <bibrefphrase>Paper II</bibrefphrase> </bibref></cite> and <cite class="ltx_citemacro_citepalias">(<bibref bibrefs="k" separator="," show="Phrase1" yyseparator=","> <bibrefphrase>Paper I</bibrefphrase> </bibref>, p. 3)</cite>.</p>`
+\documentclass{article}
+\usepackage[natbib=true,backend=bibtex]{biblatex}
+\addbibresource{biblatex_natbib_citealias.bib}
+\defcitealias{k}{Paper~I}
+\defcitealias{m}{Paper~II}
+\begin{document}
+See \citetalias{k} and \citepalias{k}; also \citet{k} and \citep{k}.
+
+Both \citetalias{k,m} and \citepalias[p.~3]{k}.
+\end{document}

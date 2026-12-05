@@ -1229,6 +1229,14 @@ fn blx_set_style(style: &str) {
       Some(Scope::Global),
     );
   }
+  // Several keys' citations apart by the style's `\multicitedelim` (alphabetic's `[Ada01; Bro02]`).
+  if let Some(delim) = blx_multicite_delim(style) {
+    assign_value(
+      "CITE_SEPARATOR",
+      Stored::Token(T_OTHER!(delim)),
+      Some(Scope::Global),
+    );
+  }
 }
 
 fn blx_open() -> Tokens { lookup_tokens("CITE_OPEN").unwrap_or_default() }
@@ -1315,6 +1323,15 @@ fn blx_cite_parenthetical(
     Tokens::new(Explode!("citep")),
     Tokens::new(body)
   ]))
+}
+
+/// A textual citation in a group whose `CITE_SEPARATOR` is `\textcitedelim`'s ",", not `\multicitedelim`'s; the
+/// final "and" it prints before the last key is not given (row BLXCITETMULTI).
+fn blx_textual(cite: Tokens) -> Tokens {
+  let mut toks = vec![T_CS!("\\begingroup"), T_CS!("\\biblatex@textcitedelim")];
+  toks.extend(cite.unlist());
+  toks.push(T_CS!("\\endgroup"));
+  Tokens::new(toks)
 }
 
 /// Perl `_cite_textual`: prenote Author (Year, postnote) — used by
@@ -1593,12 +1610,12 @@ fn blx_joined_keys(groups: &[BlxCiteGroup]) -> Tokens {
   Tokens::new(toks)
 }
 
-/// Join per-group token runs with "; " (Perl's multicite group separator).
-fn blx_join_groups(parts: Vec<Vec<Token>>) -> Vec<Token> {
+/// Join per-group token runs with `sep` and a space: "; " (Perl's multicite group separator), "," for `\textcites`.
+fn blx_join_groups(parts: Vec<Vec<Token>>, sep: &str) -> Vec<Token> {
   let mut body: Vec<Token> = Vec::new();
   for (i, part) in parts.into_iter().enumerate() {
     if i > 0 {
-      body.push(T_OTHER!(";"));
+      body.push(T_OTHER!(sep));
       body.push(T_SPACE!());
     }
     body.extend(part);
@@ -1643,7 +1660,7 @@ fn blx_multicite_parenthetical(star: bool) -> Result<Tokens> {
     parts.push(toks);
   }
   let mut body = blx_open().unlist();
-  body.extend(blx_join_groups(parts));
+  body.extend(blx_join_groups(parts, ";"));
   body.extend(blx_close().unlist());
   Ok(Invocation!(T_CS!("\\lx@@cite"), vec![
     Tokens::new(Explode!("citep")),
@@ -1652,7 +1669,7 @@ fn blx_multicite_parenthetical(star: bool) -> Result<Tokens> {
 }
 
 /// Perl `_multicite_textual`: \textcites — "Author (pre Year, post)" per
-/// group, joined with "; ". Same phrase layout as `blx_cite_textual`.
+/// group, joined with ", " (Perl "; "). Same phrase layout as `blx_cite_textual`.
 fn blx_multicite_textual(star: bool) -> Result<Tokens> {
   let groups = blx_read_multicite_groups()?;
   if groups.is_empty() {
@@ -1689,7 +1706,8 @@ fn blx_multicite_textual(star: bool) -> Result<Tokens> {
   }
   Ok(Invocation!(T_CS!("\\lx@@cite"), vec![
     Tokens::new(Explode!("citet")),
-    Tokens::new(blx_join_groups(parts))
+    // authoryear.cbx:140 `\DeclareMultiCiteCommand{\textcites}{\textcite}{}`: the groups apart by `\textcitedelim`.
+    Tokens::new(blx_join_groups(parts, ","))
   ]))
 }
 
@@ -1714,7 +1732,7 @@ fn blx_multicite(star: bool, note: bool) -> Result<Tokens> {
         .collect::<Result<Vec<_>>>()?;
       return Ok(Invocation!(T_CS!("\\lx@@cite"), vec![
         Tokens::new(Explode!("cite")),
-        Tokens::new(blx_join_groups(parts))
+        Tokens::new(blx_join_groups(parts, ";"))
       ]));
     }
     let keys = blx_joined_keys(&groups);
@@ -1747,7 +1765,7 @@ fn blx_multicite(star: bool, note: bool) -> Result<Tokens> {
   }
   Ok(Invocation!(T_CS!("\\lx@@cite"), vec![
     Tokens::new(Explode!("cite")),
-    Tokens::new(blx_join_groups(parts))
+    Tokens::new(blx_join_groups(parts, ";"))
   ]))
 }
 
@@ -1760,6 +1778,74 @@ fn blx_cite_args(args: Vec<ArgWrap>) -> (bool, Option<Tokens>, Option<Tokens>, T
   let post: Option<Tokens> = it.next().unwrap().into();
   let keys: Tokens = it.next().unwrap().into();
   (blx_nonempty(&star), pre, post, keys)
+}
+
+/// `natbib[=true|false]` (biblatex.sty:15129-15130; a bare key is true, the last setting wins).
+fn blx_natbib_option() -> bool {
+  lookup_vecdeque("opt@biblatex.sty").is_some_and(|opts| {
+    opts
+      .iter()
+      .rev()
+      .find_map(|opt| {
+        let opt = opt.to_string();
+        let (key, value) =
+          blx_opt_kv(&opt).unwrap_or_else(|| (opt.trim().to_string(), "true".into()));
+        (key == "natbib").then_some(value == "true")
+      })
+      .unwrap_or(false)
+  })
+}
+
+/// blx-natbib.def:66-80 `\citetalias`/`\citepalias`: each key's `\@citealias` text, the keys apart by the style's
+/// `\multicitedelim` (`CITE_SEPARATOR`, [`blx_multicite_delim`]); `\citepalias` in `\mkbibparens`. The text links to
+/// its entry, LaTeXML's convention (Perl natbib.sty.ltxml:330-331), not blx-natbib.def's.
+fn blx_cite_alias(args: Vec<ArgWrap>, parens: bool) -> Result<Tokens> {
+  let (_star, pre, post, keys) = blx_cite_args(args);
+  let (pre, post) = blx_swap_pre_post(pre, post);
+  let mut body = Vec::new();
+  if parens {
+    body.push(T_OTHER!("("));
+  }
+  if let Some(p) = pre {
+    body.extend(p.unlist());
+    body.push(T_SPACE!());
+  }
+  let keys = keys.to_string();
+  for (i, key) in keys
+    .split(',')
+    .map(str::trim)
+    .filter(|key| !key.is_empty())
+    .enumerate()
+  {
+    if i > 0 {
+      body.extend(lookup_tokens("CITE_SEPARATOR").unwrap_or_default().unlist());
+      body.push(T_SPACE!());
+    }
+    let alias = Invocation!(T_CS!("\\@citealias"), vec![Tokens::new(Explode!(key))]);
+    let phrase = Invocation!(T_CS!("\\@@citephrase"), vec![alias]);
+    body.extend(
+      Invocation!(T_CS!("\\@@bibref"), vec![
+        Tokens::new(Explode!("Phrase1")),
+        Tokens::new(Explode!(key)),
+        phrase,
+        Tokens!()
+      ])
+      .unlist(),
+    );
+  }
+  if let Some(p) = post {
+    body.extend(blx_ns().unlist());
+    body.push(T_SPACE!());
+    body.extend(p.unlist());
+  }
+  if parens {
+    body.push(T_OTHER!(")"));
+  }
+  let class = if parens { "citepalias" } else { "citealias" };
+  Ok(Invocation!(T_CS!("\\lx@@cite"), vec![
+    Tokens::new(Explode!(class)),
+    Tokens::new(body)
+  ]))
 }
 
 /// One `key=value` package option, split at the first `=` with both sides
@@ -1780,8 +1866,8 @@ fn blx_opt_kv(opt: &str) -> Option<(String, String)> {
 #[rustfmt::skip]
 /// The `.bbl` command set (biblatex.sty:8995-9024 `\\blx@bblstart`): saved
 /// and rebound around the `.bbl` input, restored after it.
-const BBL_START: &str = "\\let\\biblatex@saved@verb\\verb\\let\\verb\\biblatex@bbl@verb\\let\\biblatex@saved@endverb\\endverb\\let\\endverb\\biblatex@bbl@endverb\\let\\biblatex@saved@datalist\\datalist\\let\\datalist\\biblatex@bbl@datalist\\let\\biblatex@saved@enddatalist\\enddatalist\\let\\enddatalist\\biblatex@bbl@enddatalist\\let\\biblatex@saved@entry\\entry\\let\\entry\\biblatex@bbl@entry\\let\\biblatex@saved@endentry\\endentry\\let\\endentry\\biblatex@bbl@endentry\\let\\biblatex@saved@name\\name\\let\\name\\biblatex@bbl@name\\let\\biblatex@saved@list\\list\\let\\list\\biblatex@bbl@list\\let\\biblatex@saved@field\\field\\let\\field\\biblatex@bbl@field\\let\\biblatex@saved@strng\\strng\\let\\strng\\biblatex@bbl@strng\\let\\biblatex@saved@keyw\\keyw\\let\\keyw\\biblatex@bbl@keyw\\let\\biblatex@saved@range\\range\\let\\range\\biblatex@bbl@range\\let\\biblatex@saved@preamble\\preamble\\let\\preamble\\biblatex@bbl@preamble\\let\\biblatex@saved@warn\\warn\\let\\warn\\biblatex@bbl@warn\\let\\biblatex@saved@xref\\xref\\let\\xref\\biblatex@bbl@xref\\let\\biblatex@saved@fakeset\\fakeset\\let\\fakeset\\biblatex@bbl@fakeset\\let\\biblatex@saved@set\\set\\let\\set\\biblatex@bbl@set\\let\\biblatex@saved@inset\\inset\\let\\inset\\biblatex@bbl@inset\\let\\biblatex@saved@annotation\\annotation\\let\\annotation\\biblatex@bbl@annotation\\let\\biblatex@saved@refsection\\refsection\\let\\refsection\\biblatex@bbl@refsection\\let\\biblatex@saved@endrefsection\\endrefsection\\let\\endrefsection\\biblatex@bbl@endrefsection";
-const BBL_END: &str = "\\let\\verb\\biblatex@saved@verb\\let\\endverb\\biblatex@saved@endverb\\let\\datalist\\biblatex@saved@datalist\\let\\enddatalist\\biblatex@saved@enddatalist\\let\\entry\\biblatex@saved@entry\\let\\endentry\\biblatex@saved@endentry\\let\\name\\biblatex@saved@name\\let\\list\\biblatex@saved@list\\let\\field\\biblatex@saved@field\\let\\strng\\biblatex@saved@strng\\let\\keyw\\biblatex@saved@keyw\\let\\range\\biblatex@saved@range\\let\\preamble\\biblatex@saved@preamble\\let\\warn\\biblatex@saved@warn\\let\\xref\\biblatex@saved@xref\\let\\fakeset\\biblatex@saved@fakeset\\let\\set\\biblatex@saved@set\\let\\inset\\biblatex@saved@inset\\let\\annotation\\biblatex@saved@annotation\\let\\refsection\\biblatex@saved@refsection\\let\\endrefsection\\biblatex@saved@endrefsection";
+const BBL_START: &str = "\\let\\biblatex@saved@verb\\verb\\let\\verb\\biblatex@bbl@verb\\let\\biblatex@saved@endverb\\endverb\\let\\endverb\\biblatex@bbl@endverb\\let\\biblatex@saved@datalist\\datalist\\let\\datalist\\biblatex@bbl@datalist\\let\\biblatex@saved@enddatalist\\enddatalist\\let\\enddatalist\\biblatex@bbl@enddatalist\\let\\biblatex@saved@entry\\entry\\let\\entry\\biblatex@bbl@entry\\let\\biblatex@saved@endentry\\endentry\\let\\endentry\\biblatex@bbl@endentry\\let\\biblatex@saved@name\\name\\let\\name\\biblatex@bbl@name\\let\\biblatex@saved@list\\list\\let\\list\\biblatex@bbl@list\\let\\biblatex@saved@field\\field\\let\\field\\biblatex@bbl@field\\let\\biblatex@saved@strng\\strng\\let\\strng\\biblatex@bbl@strng\\let\\biblatex@saved@keyw\\keyw\\let\\keyw\\biblatex@bbl@keyw\\let\\biblatex@saved@range\\range\\let\\range\\biblatex@bbl@range\\let\\biblatex@saved@preamble\\preamble\\let\\preamble\\biblatex@bbl@preamble\\let\\biblatex@saved@warn\\warn\\let\\warn\\biblatex@bbl@warn\\let\\biblatex@saved@xref\\xref\\let\\xref\\biblatex@bbl@xref\\let\\biblatex@saved@fakeset\\fakeset\\let\\fakeset\\biblatex@bbl@fakeset\\let\\biblatex@saved@set\\set\\let\\set\\biblatex@bbl@set\\let\\biblatex@saved@inset\\inset\\let\\inset\\biblatex@bbl@inset\\let\\biblatex@saved@annotation\\annotation\\let\\annotation\\biblatex@bbl@annotation\\let\\biblatex@saved@refsection\\refsection\\let\\refsection\\biblatex@bbl@refsection\\let\\biblatex@saved@endrefsection\\endrefsection\\let\\endrefsection\\biblatex@bbl@endrefsection\\let\\biblatex@saved@cnt\\cnt\\let\\cnt\\blx@bbl@cntdef\\let\\biblatex@saved@true\\true\\let\\true\\blx@bbl@booltrue\\let\\biblatex@saved@false\\false\\let\\false\\blx@bbl@boolfalse\\let\\biblatex@saved@keyalias\\keyalias\\let\\keyalias\\blx@bbl@keyalias\\let\\biblatex@saved@missing\\missing\\let\\missing\\blx@bbl@missing";
+const BBL_END: &str = "\\let\\verb\\biblatex@saved@verb\\let\\endverb\\biblatex@saved@endverb\\let\\datalist\\biblatex@saved@datalist\\let\\enddatalist\\biblatex@saved@enddatalist\\let\\entry\\biblatex@saved@entry\\let\\endentry\\biblatex@saved@endentry\\let\\name\\biblatex@saved@name\\let\\list\\biblatex@saved@list\\let\\field\\biblatex@saved@field\\let\\strng\\biblatex@saved@strng\\let\\keyw\\biblatex@saved@keyw\\let\\range\\biblatex@saved@range\\let\\preamble\\biblatex@saved@preamble\\let\\warn\\biblatex@saved@warn\\let\\xref\\biblatex@saved@xref\\let\\fakeset\\biblatex@saved@fakeset\\let\\set\\biblatex@saved@set\\let\\inset\\biblatex@saved@inset\\let\\annotation\\biblatex@saved@annotation\\let\\refsection\\biblatex@saved@refsection\\let\\endrefsection\\biblatex@saved@endrefsection\\let\\cnt\\biblatex@saved@cnt\\let\\true\\biblatex@saved@true\\let\\false\\biblatex@saved@false\\let\\keyalias\\biblatex@saved@keyalias\\let\\missing\\biblatex@saved@missing";
 
 /// standard.bbx:740-752's `\DeclareBibliographyAlias` list, in its order (an
 /// alias of an alias, `mvreference` → `reference`, resolves at declaration).
@@ -2105,16 +2191,26 @@ LoadDefinitions!({
   // -- Textual commands: prenote Author (Year, postnote) ----------------
   DefMacro!("\\textcite OptionalMatch:* [][] Semiverbatim", sub[args] {
     let (star, pre, post, keys) = blx_cite_args(args);
-    blx_cite_textual(star, pre, post, keys)
+    Ok(blx_textual(blx_cite_textual(star, pre, post, keys)?))
   }, locked => true);
   DefMacro!("\\Textcite OptionalMatch:* [][] Semiverbatim", sub[args] {
     let (star, pre, post, keys) = blx_cite_args(args);
-    blx_cite_textual(star, pre, post, keys)
+    Ok(blx_textual(blx_cite_textual(star, pre, post, keys)?))
   }, locked => true);
   DefMacro!("\\citet OptionalMatch:* [][] Semiverbatim", sub[args] {
     let (star, pre, post, keys) = blx_cite_args(args);
-    blx_cite_textual(star, pre, post, keys)
+    Ok(blx_textual(blx_cite_textual(star, pre, post, keys)?))
   }, locked => true);
+  // blx-natbib.def:57-80, read under `natbib=true` only (biblatex.sty:16433-16434): an alias's text, linked to its
+  // entry (2306.07017).
+  if blx_natbib_option() {
+    RawTeX!(
+      r"\newrobustcmd*{\defcitealias}[2]{\ifcsdef{abx@alias@\detokenize{#1}}{\PackageWarning{biblatex}{Overwriting alias for entry '\detokenize{#1}'}}{}\csgdef{abx@alias@\detokenize{#1}}{#2}}
+\newcommand*{\@citealias}[1]{\ifcsdef{abx@alias@#1}{\csuse{abx@alias@#1}}{\PackageWarning{biblatex}{No alias for entry '#1'}\textbf{#1}}}"
+    );
+    DefMacro!("\\citetalias OptionalMatch:* [][] Semiverbatim", sub[args] { blx_cite_alias(args, false) }, locked => true);
+    DefMacro!("\\citepalias OptionalMatch:* [][] Semiverbatim", sub[args] { blx_cite_alias(args, true) }, locked => true);
+  }
 
   // -- Bare / no-parens commands: prenote Author, Year, postnote --------
   // In author-year styles \cite is "Author, Year" without parentheses; in
@@ -2348,10 +2444,10 @@ LoadDefinitions!({
   DefMacro!("\\Gentextcite", "\\textcite");
   DefMacro!("\\Gentextcites", "\\textcites");
   DefMacro!("\\textcites OptionalMatch:*", sub[(star)] {
-    blx_multicite_textual(blx_nonempty(&star))
+    Ok(blx_textual(blx_multicite_textual(blx_nonempty(&star))?))
   }, locked => true);
   DefMacro!("\\Textcites OptionalMatch:*", sub[(star)] {
-    blx_multicite_textual(blx_nonempty(&star))
+    Ok(blx_textual(blx_multicite_textual(blx_nonempty(&star))?))
   }, locked => true);
   // Rust extras beyond the Perl binding (kept from the earlier stub set):
   // superscript multicites degrade to bare; \citetexts to textual; `\footcites` sets its citations in one
@@ -2366,7 +2462,7 @@ LoadDefinitions!({
     blx_multicite_bare(blx_nonempty(&star))
   }, locked => true);
   DefMacro!("\\citetexts OptionalMatch:*", sub[(star)] {
-    blx_multicite_textual(blx_nonempty(&star))
+    Ok(blx_textual(blx_multicite_textual(blx_nonempty(&star))?))
   }, locked => true);
   // \citelist{ \cite{key1}*{pre} \cite{key2}*{pre} } — biblatex
   // multi-citation grouped under parens, where each `\cite{...}*{...}`
@@ -2427,6 +2523,27 @@ LoadDefinitions!({
   at_begin_document(TokenizeInternal!(
     r"\@ifundefined{Citet}{\let\Citet\citet}{}\@ifundefined{Citep}{\let\Citep\citep}{}\@ifundefined{Citealt}{\let\Citealt\citealt}{}\@ifundefined{Citealp}{\let\Citealp\citealp}{}\@ifundefined{citefullauthor}{\def\citefullauthor{\citeauthor*}}{}\@ifundefined{Citefullauthor}{\def\Citefullauthor{\citeauthor*}}{}\@ifundefined{citetext}{\def\citetext{\mkbibparens}}{}"
   ))?;
+  // biblatex expands `\multicitedelim` where it prints (biblatex.def:97, biblatex.sty:11630): the definition in force
+  // at `\begin{document}`, the document's (`\renewcommand*`, `\def`, `\DeclareDelimFormat{multicitedelim}`) or a
+  // raw-loaded `.cbx`'s (chicago-notes.cbx:7740), replaces the style's separator (2607.23622).
+  DefPrimitive!("\\biblatex@read@multicitedelim", {
+    if let Ok(Some(defn)) = lookup_definition(&T_CS!("\\multicitedelim"))
+      && let Some(ExpansionBody::Tokens(body)) = defn.get_expansion()
+      && let Some(delim) = blx_delim_punct(&body.to_string())
+    {
+      assign_value(
+        "CITE_SEPARATOR",
+        Stored::Token(T_OTHER!(delim)),
+        Some(Scope::Global),
+      );
+    }
+  });
+  at_begin_document(TokenizeInternal!(r"\biblatex@read@multicitedelim"))?;
+  // A textual citation's keys are apart by biblatex.def:115-121 `\textcitedelim`'s `\addcomma`, not by
+  // `\multicitedelim`: [`blx_textual`] sets it in the citation's group.
+  DefPrimitive!("\\biblatex@textcitedelim", {
+    assign_value("CITE_SEPARATOR", Stored::Token(T_OTHER!(",")), None);
+  });
   // The aliases every standard style inherits from standard.bbx:740-752 (a native
   // style's `.bbx` is not read; a raw-loaded one's own `\DeclareBibliographyAlias`
   // calls reach the primitive above, e.g. mla-strict.bbx:355-370's retyping to
@@ -2683,15 +2800,11 @@ LoadDefinitions!({
   DefMacro!("\\refsection[]", "\\biblatex@section@resources{#1}", locked => true);
 
   // biblatex `.bbl` files emitted by biber include `\true{moreauthor}` /
-  // `\true{morelabelname}` / `\false{...}` flags on multi-author entries.
-  // Perl `ar5iv-bindings/bindings/biblatex.sty.ltxml:641-645` defines
-  // `\blx@bbl@booltrue{}` / `\blx@bbl@boolfalse{}` as `\relax` stubs and
-  // `\let\true\blx@bbl@booltrue` if `\true` is undefined.
-  //
-  // Rust never sets either, so the .bbl raw-load hits
-  // `Error:undefined:\true` on every multi-author bibitem (witness:
-  // arXiv:2509.15629 / 2509.21728 — biblatex `.bbl` v3.3 format with
-  // multi-author entries).
+  // `\true{morelabelname}` / `\false{...}` flags on multi-author entries
+  // (witnesses arXiv:2509.15629 / 2509.21728). Like `\cnt`, `\keyalias` and
+  // `\missing` below, `\true`/`\false` name these bodies only for the `.bbl`
+  // read ([`BBL_START`], biblatex.sty:9017-9019), never in the document
+  // (1811.01740's own `\true`/`\false`; OXIDIZED_DESIGN_DIVERGENCES #1231).
   // biblatex.sty:8316 `\blx@bbl@booltrue`: `\true{more<list>}` marks a name or
   // literal list the `.bib` ended with "and others" ([`BblEntry::more`]).
   DefMacro!("\\blx@bbl@booltrue{}", sub[(flag)] {
@@ -2702,20 +2815,20 @@ LoadDefinitions!({
     Ok(Tokens::default())
   }, locked => true);
   DefMacro!("\\blx@bbl@boolfalse{}", "", locked => true);
-  Let!("\\true", "\\blx@bbl@booltrue");
-  Let!("\\false", "\\blx@bbl@boolfalse");
+  // biblatex.sty:8311 `\blx@bbl@cntdef{counter}{value}`: a counter's value the
+  // entry sets; the binding keeps no entry counters.
+  DefMacro!("\\blx@bbl@cntdef{}{}", "", locked => true);
 
-  // biblatex `\keyalias{alias}{target}` (TL biblatex.sty L8519-8521 +
-  // L8858 `\let\keyalias\blx@bbl@keyalias`) maps a cite-key alias to
+  // biblatex `\keyalias{alias}{target}` (biblatex.sty:8662, named in the
+  // `.bbl` by :9004 `\let\keyalias\blx@bbl@keyalias`) maps a cite-key alias to
   // the canonical entry key. We don't track these mappings (our \cite
   // resolves directly), so the stub can be a no-op. Witness:
   // arXiv:2510.00068 — biblatex .bbl with 49 `\keyalias{...}{...}`
   // entries, each generating an undefined-CS error.
   DefMacro!("\\blx@bbl@keyalias{}{}", "", locked => true);
-  Let!("\\keyalias", "\\blx@bbl@keyalias");
 
-  // biblatex `\missing{entrykey}` (TL biblatex.sty L8503-8515
-  // `\blx@bbl@missing`, aliased at L8857 `\let\missing\blx@bbl@missing`):
+  // biblatex `\missing{entrykey}` (biblatex.sty:8646 `\blx@bbl@missing`,
+  // named in the `.bbl` by :9003 `\let\missing\blx@bbl@missing`):
   // biber writes one per cite-key it could NOT find in any `.bib`. Upstream
   // records the key on `blx@miss@<refsection>` and emits a package WARNING
   // ("The following entry could not be found in the database … Please verify
@@ -2746,7 +2859,6 @@ LoadDefinitions!({
                and re-run biber.", key.to_string().trim()));
     Ok(Tokens::default())
   }, locked => true);
-  Let!("\\missing", "\\blx@bbl@missing");
   // biblatex.sty:9285-9287: a datalist (`\sortlist` in a format-2 `.bbl`)
   // ends; the refsection prints one of them ([`bbl_end_datalist`]), and prints
   // it at its end ([`bbl_flush`]). `\lossort` lists shorthands, not entries.
@@ -3640,15 +3752,17 @@ LoadDefinitions!({
       T_END!()
     ))
   });
+  // The entries ([`bbl_flush`]) and a `.bib`'s list are digested after `\biblatex@bblend`, with the document's
+  // `\name`, `\cnt`… (biblatex.sty:9309-9323; `\biblatex@bbl@endrefsection`).
   DefMacro!(
     "\\biblatex@printbibliography@body",
     "\\biblatex@bibliography@printed\
      \\biblatex@bblstart\
      \\catcode`\\&=12\\relax\
-     \\InputIfFileExists{\\jobname.bbl}{\\biblatex@bbl@found}{\\biblatex@printbibliography}\
+     \\InputIfFileExists{\\jobname.bbl}{\\biblatex@bbl@found}{\\biblatex@bblend\\biblatex@printbibliography\\biblatex@bblstart}\
+     \\biblatex@bblend\
      \\biblatex@bbl@flush@last\
-     \\catcode`\\&=4\\relax\
-     \\biblatex@bblend"
+     \\catcode`\\&=4\\relax"
   );
   // A raw style `.def` can REPLACE `\printbibliography` with a copy of
   // biblatex's real one — biblatex-sbl.def:663 `\renewrobustcmd*
@@ -3823,9 +3937,12 @@ LoadDefinitions!({
   // (biblatex.sty:8638-8642 also flushes `blx@addset` cross-reference sets
   // here; the binding models no `\set`/`\inset`.) The refsection's
   // bibliography is printed as it ends ([`bbl_flush`]).
+  // biblatex prints the stored fields after the read, outside `\blx@bblfile`'s group (biblatex.sty:9309-9323), so
+  // the entries are digested with the document's `\name`, `\cnt`, `\true`…: `\biblatex@bblend` around them (the
+  // `\begingroup` above still has the `.bbl`'s names restored at `\endgroup`).
   DefMacro!(
     "\\biblatex@bbl@endrefsection",
-    "\\biblatex@bbl@flush\\endgroup"
+    "\\biblatex@bblend\\biblatex@bbl@flush\\biblatex@bblstart\\endgroup"
   );
 
   // biblatex source-mapping API (a biber pre-processing stage LaTeXML does not
@@ -4161,11 +4278,8 @@ LoadDefinitions!({
   // inside `\DeclareSortingTemplate`'s group, whose body this binding discards, so the global stub only refused a
   // paper's own `\newcommand{\sort}` (2609.39511: `e^{\sort}`, 97 errors; KNOWN_PERL_ERRORS #505).
 
-  // Perl L641-645: bool stubs + AtBeginDocument-guarded \true/\false bind.
-  // documents such as 1811.01740 conflict with unconditional binding.
-  at_begin_document(TokenizeInternal!(
-    r"\@ifundefined{true}{\let\true\blx@bbl@booltrue}{}\@ifundefined{false}{\let\false\blx@bbl@boolfalse}{}"
-  ))?;
+  // No `\true`/`\false` at `\begin{document}` (Perl ar5iv biblatex.sty.ltxml:1091-1095, KNOWN_PERL_ERRORS #1394):
+  // they name the `.bbl` flags only for its read ([`BBL_START`]); 1811.01740 defines its own.
 
   // \type / \subtype are DELIBERATELY NOT defined here (the ar5iv
   // `biblatex.sty.ltxml` L646-647 defined both globally as `Tokens()`). Real
@@ -4483,7 +4597,19 @@ LoadDefinitions!({
   // declaration bodies must be SWALLOWED (their `\keypart`/`\regexp`/`\A`
   // sub-language is biber sorting spec, not TeX to execute), hooks are
   // presentational noops, punctuation gets its literal.
-  def_macro_noop("\\DeclareDelimFormat OptionalMatch:* []{}{}")?;
+  // biblatex.sty:3983-3995: with no context, `\csdef{<name>}{<code>}` (`\multicitedelim` so); a context's format
+  // is `\printdelim`'s only, which the binding does not print.
+  DefMacro!("\\DeclareDelimFormat OptionalMatch:* []{}{}", sub[(_star, context, name, code)] {
+    if context.as_ref().is_some_and(|c| !c.to_string().trim().is_empty()) {
+      return Ok(Tokens::default());
+    }
+    let mut toks = vec![T_CS!("\\expandafter"), T_CS!("\\def"), T_CS!("\\csname")];
+    toks.extend(name.unlist());
+    toks.extend([T_CS!("\\endcsname"), T_BEGIN!()]);
+    toks.extend(code.unlist());
+    toks.push(T_END!());
+    Ok(Tokens::new(toks))
+  });
   def_macro_noop("\\DeclareDelimAlias OptionalMatch:* {}[]{}")?;
   def_macro_noop("\\DeclareLabelname OptionalMatch:* []{}")?;
   def_macro_noop("\\DeclareNosort{}")?;
@@ -5271,7 +5397,7 @@ fn blx_cite_style_labels(style: &str) -> bool {
     let Some(text) = blx_style_file_text(&name, "cbx") else {
       return true;
     };
-    if let Some((_, _, parent)) = toplevel_calls(&text, &["RequireCitationStyle"])
+    if let Some((_, _, parent, _)) = toplevel_calls(&text, &["RequireCitationStyle"])
       .into_iter()
       .next()
     {
@@ -5289,6 +5415,50 @@ fn blx_cite_style_labels(style: &str) -> bool {
   true
 }
 
+/// The punctuation a delimiter's body prints: "," for `\addcomma`, ";" for `\addsemicolon`, the first of the two;
+/// `None` for neither (caspervector-ay.cbx:30 `\bbx@citescolon`), which leaves the separator as it was.
+fn blx_delim_punct(body: &str) -> Option<&'static str> {
+  match (body.find("\\addcomma"), body.find("\\addsemicolon")) {
+    (Some(c), Some(s)) => Some(if c < s { "," } else { ";" }),
+    (Some(_), None) => Some(","),
+    (None, Some(_)) => Some(";"),
+    (None, None) => None,
+  }
+}
+
+/// The separator of several keys' citations, `\multicitedelim` as the citation style's `.cbx` chain defines it at its
+/// top level (numeric.cbx:6, numeric-comp.cbx:11, numeric-verb.cbx:6 `\addcomma\space`; abnt.cbx:250
+/// `\addsemicolon`), the nearest file first, else biblatex.def:97's `\addsemicolon\space` (alphabetic: 2412.05265,
+/// trad-alpha: 2402.05535). `None` when a file of the chain is not found or its delimiter is unreadable
+/// ([`blx_delim_punct`]). A document's own `\multicitedelim` is read at `\begin{document}`.
+fn blx_multicite_delim(style: &str) -> Option<&'static str> {
+  let mut name = style.trim().to_string();
+  for _ in 0..8 {
+    let text = blx_style_file_text(&name, "cbx")?;
+    let calls = toplevel_calls(&text, &[
+      "renewcommand",
+      "newcommand",
+      "providecommand",
+      "RequireCitationStyle",
+    ]);
+    if let Some((_, _, _, body)) = calls
+      .iter()
+      .rev()
+      .find(|(cs, _, arg, _)| cs != "RequireCitationStyle" && arg.trim() == "\\multicitedelim")
+    {
+      return blx_delim_punct(body.as_deref().unwrap_or_default());
+    }
+    match calls
+      .into_iter()
+      .find(|(cs, ..)| cs == "RequireCitationStyle")
+    {
+      Some((_, _, parent, _)) => name = parent.trim().to_string(),
+      None => return Some(";"),
+    }
+  }
+  None
+}
+
 /// A native style's `.bbx` is not loaded ([`blx_load_style_file`]), but the
 /// option defaults it sets still apply: ieee.bbx:26-34 `\ExecuteBibliographyOptions
 /// {giveninits, …}`, which pdflatex + biber print as "A.-T. Castro". Read the
@@ -5300,7 +5470,7 @@ fn blx_read_native_style_options(name: &str) {
   let Some(text) = blx_style_file_text(name, "bbx") else {
     return;
   };
-  for (cs, types, arg) in toplevel_calls(&text, &[
+  for (cs, types, arg, _) in toplevel_calls(&text, &[
     "ExecuteBibliographyOptions",
     "RequireBibliographyStyle",
   ]) {
@@ -5312,9 +5482,6 @@ fn blx_read_native_style_options(name: &str) {
   }
 }
 
-/// The calls of the control sequences `names` at brace depth 0 of the TeX
-/// source `text`, in order: (name, optional `[…]` argument, `{…}` argument).
-/// `%` starts a comment; `\{`, `\}` and `\%` are escapes.
 /// TeX source without its comments: `%` to the end of the line, not an escaped `\%`.
 fn tex_code_without_comments(text: &str) -> String {
   text
@@ -5340,7 +5507,12 @@ fn tex_code_without_comments(text: &str) -> String {
     .join("\n")
 }
 
-fn toplevel_calls(text: &str, names: &[&str]) -> Vec<(String, Option<String>, String)> {
+/// The calls of the control sequences `names` at brace depth 0 of the TeX
+/// source `text`, in order: (name, optional `[…]` argument, `{…}` argument,
+/// the `{…}` group after it), a `*` after the name skipped (`\renewcommand*`).
+/// `%` starts a comment; `\{`, `\}` and `\%` are escapes.
+type TopLevelCall = (String, Option<String>, String, Option<String>);
+fn toplevel_calls(text: &str, names: &[&str]) -> Vec<TopLevelCall> {
   let code = tex_code_without_comments(text);
   let chars: Vec<char> = code.chars().collect();
   // The balanced group opening at `chars[at]`, and the index after it.
@@ -5389,6 +5561,9 @@ fn toplevel_calls(text: &str, names: &[&str]) -> Vec<(String, Option<String>, St
           continue;
         }
         let mut at = skip_space(i);
+        if chars.get(at) == Some(&'*') {
+          at = skip_space(at + 1);
+        }
         let mut types = None;
         if chars.get(at) == Some(&'[') {
           let close = chars[at..]
@@ -5400,7 +5575,9 @@ fn toplevel_calls(text: &str, names: &[&str]) -> Vec<(String, Option<String>, St
         }
         if chars.get(at) == Some(&'{') {
           let (arg, next) = group(at);
-          calls.push((name, types, arg));
+          let after = skip_space(next);
+          let body = (chars.get(after) == Some(&'{')).then(|| group(after).0);
+          calls.push((name, types, arg, body));
           i = next;
         }
         continue;

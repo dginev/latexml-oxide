@@ -1,0 +1,23 @@
+% With no .bbl the list comes from the .bib (\biblatex@printbibliography), outside the .bbl commands: the title='s
+% \name and \cnt are the document's.
+% witness: review of BLXBBLSCOPE (finding 1, the sibling branch)
+% oracle:  pdflatex + bibtex 0 errors: "A [1]. FooNet and CNT refs [1] Alice Adams. "T". In: J (2001)."
+% engines: rust MAINDEC06 = 0 Errors, title " CNT refs" (\name ate its arguments); BLXBBLSCOPE " efs"
+% expect:  0 errors; the whole title
+% status:  RED (MAINDEC06, BLXBBLSCOPE) -> GREEN (BLXBBLSCOPE round 1)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<title>FooNet and CNT refs</title>`
+\documentclass{article}
+\begin{filecontents*}[overwrite]{\jobname.bib}
+@article{k, author={Alice Adams}, title={T}, journal={J}, year={2001}}
+\end{filecontents*}
+\usepackage[backend=bibtex]{biblatex}
+\addbibresource{\jobname.bib}
+\newcommand{\cnt}{CNT}
+\newcommand{\name}{FooNet}
+\begin{document}
+A \cite{k}.
+\printbibliography[title={\name\ and \cnt{} refs}]
+\end{document}

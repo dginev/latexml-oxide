@@ -1,0 +1,24 @@
+% Under authoryear the textual citations, \textcite's keys and \textcites's groups alike, are apart by
+% \textcitedelim's \addcomma (biblatex.def:115-121; authoryear.cbx:133, :140 \textcites with no multicite delimiter);
+% \parencite keeps \multicitedelim's ";". Perl gives ";" to both (OXIDIZED_DESIGN_DIVERGENCES #1231).
+% witness: review of BLXBBLSCOPE round 1 (finding 2)
+% oracle:  pdflatex + bibtex 0 errors: "A Adams (2001), Brown (2002), and Cole (2003). B Adams (2001), Brown (2002),
+%          and Cole (2003). C (Adams 2001; Brown 2002)."
+% engines: rust MAINDEC06 and BLXBBLSCOPE round 1 ";" in all three
+% expect:  0 errors; "," in the textual citations, ";" in \parencite
+% status:  RED (MAINDEC06, BLXBBLSCOPE round 1) -> GREEN (BLXBBLSCOPE round 2)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p xml:id="p1.1">A <cite class="ltx_citemacro_citet"><bibref bibrefs="k,m,n" separator="," show="Authors Phrase1YearPhrase2" yyseparator=","> <bibrefphrase>(</bibrefphrase> <bibrefphrase>)</bibrefphrase> </bibref></cite>. B <cite class="ltx_citemacro_citet"><bibref bibrefs="k" separator="," show="Authors Phrase1YearPhrase2" yyseparator=","> <bibrefphrase>(</bibrefphrase> <bibrefphrase>)</bibrefphrase> </bibref>, <bibref bibrefs="m" separator="," show="Authors Phrase1YearPhrase2" yyseparator=","> <bibrefphrase>(</bibrefphrase> <bibrefphrase>)</bibrefphrase> </bibref>, <bibref bibrefs="n" separator="," show="Authors Phrase1YearPhrase2" yyseparator=","> <bibrefphrase>(</bibrefphrase> <bibrefphrase>)</bibrefphrase> </bibref></cite>. C <cite class="ltx_citemacro_citep">(<bibref bibrefs="k,m" separator=";" show="AuthorsPhrase1Year" yyseparator=","> <bibrefphrase>, </bibrefphrase> </bibref>)</cite>.</p>`
+\documentclass{article}
+\begin{filecontents*}[overwrite]{\jobname.bib}
+@article{k, author={Alice Adams}, title={T}, journal={J}, year={2001}}
+@article{m, author={Bob Brown}, title={U}, journal={J}, year={2002}}
+@article{n, author={Carl Cole}, title={V}, journal={J}, year={2003}}
+\end{filecontents*}
+\usepackage[style=authoryear,backend=bibtex]{biblatex}
+\addbibresource{\jobname.bib}
+\begin{document}
+A \textcite{k,m,n}. B \textcites{k}{m}{n}. C \parencite{k,m}.
+\end{document}
