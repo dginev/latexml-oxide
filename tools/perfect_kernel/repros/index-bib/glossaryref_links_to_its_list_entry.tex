@@ -1,0 +1,29 @@
+% A glossaries reference (`\gls`, `\glspl`, `\Gls`, `\acrshort`, `\acrlong`, `\acrfull`, `\glslink`) did not link to its
+% entry in the printed list (issue #1208): MakeIndex built the list entries after Scan and registered no `ID:` for
+% them, so CrossRef's `generate_url` found no location. Perl registers them in MakeIndex's rescan (MakeIndex.pm:65,
+% Scan.pm:427-445 `glossaryentry_handler`). A reference to an entry no list prints (`phi`, the unprinted `symbols`
+% glossary) stays unlinked, as in Perl. RUST-ONLY.
+% status:  GREEN ISSUE1208; guard perfect_kernel_batchissue1208::glossary_references_link_to_their_list_entries
+%          (and ::split_glossary_references_link_into_the_list_page under --splitat=chapter)
+% oracle:  pdflatex → makeglossaries → pdflatex ×2, 0 errors: "A Enterprise Resource Planning (ERP); the ledgers;
+%          Ledger; ERP; Enterprise Resource Planning; Enterprise Resource Planning (ERP); the books; and phi.", each
+%          reference a hyperref link to its list entry; phi's points at a destination that is never made (pdfTeX:
+%          "name{glo:phi} has been referenced but does not exist"), since its glossary is not printed
+% engines: rust base: no reference linked; Perl 0.8.8: every reference but phi's linked to `#glo.<list>.<key>`
+% expect:  0 errors, 0 warnings; seven `<a href="#glo.acronym.ERP">`/`<a href="#glo.main.ledger">` links, phi's
+%          reference bare; split by chapter, the hrefs are `Ch2.html#glo.…`
+\documentclass{book}
+\usepackage{hyperref}
+\usepackage[toc,acronym]{glossaries}
+\newglossary[slg]{symbols}{sym}{sbl}{Symbols}
+\makeglossaries
+\newacronym{ERP}{ERP}{Enterprise Resource Planning}
+\newglossaryentry{ledger}{name={ledger},description={A book of accounts}}
+\newglossaryentry{phi}{type=symbols,name={phi},description={The golden ratio}}
+\begin{document}
+\chapter{Overview}
+A \gls{ERP}; the \glspl{ledger}; \Gls{ledger}; \acrshort{ERP}; \acrlong{ERP}; \acrfull{ERP}; \glslink{ledger}{the books}; and \gls{phi}.
+\chapter{Lists}
+\printglossary[type=acronym]
+\printglossary[title={Definition of terms}]
+\end{document}

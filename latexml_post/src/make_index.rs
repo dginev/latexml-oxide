@@ -103,6 +103,8 @@ pub const PLACEHOLDERS: &str = "//ltx:index[not(ltx:indexlist)] | //ltx:glossary
 struct GlossaryEntry {
   /// The entry's key, and its parent's when it is listed under one (glossaries' `parent=`).
   key:       String,
+  /// The listed entry's `xml:id`: `<glossary id>.<key>`.
+  id:        String,
   parent:    Option<String>,
   initial:   String,
   sort_key:  String,
@@ -443,18 +445,22 @@ impl MakeIndex {
   fn register_entry_ids(&mut self, tree: &IndexTree, location: &str) {
     for subtree in tree.subtrees.values() {
       if !subtree.id.is_empty() {
-        let entry = self.db.register(&format!("ID:{}", subtree.id), vec![]);
-        entry.set_value("location", Value::from(location));
-        entry.set_value("fragid", Value::from(subtree.id.as_str()));
-        entry.set_value("id", Value::from(subtree.id.as_str()));
-        // Parent chain feeds CrossRef's generate_title context walk
-        // (a see-ref's tooltip becomes the enclosing index's title,
-        // as with Perl's rescan-built entries).
-        if !tree.id.is_empty() {
-          entry.set_value("parent", Value::from(tree.id.as_str()));
-        }
+        self.register_target_id(&subtree.id, location, &tree.id);
       }
       self.register_entry_ids(subtree, location);
+    }
+  }
+
+  /// Register `ID:<id>` for an entry MakeIndex created (an index or glossary entry), as Perl's rescan does
+  /// (Scan.pm `addCommon`): the location and fragid CrossRef's `generate_url` needs, and the parent its
+  /// `generate_title` context walk follows (a see-ref's tooltip becomes the enclosing index's title).
+  fn register_target_id(&mut self, id: &str, location: &str, parent: &str) {
+    let entry = self.db.register(&format!("ID:{id}"), vec![]);
+    entry.set_value("location", Value::from(location));
+    entry.set_value("fragid", Value::from(id));
+    entry.set_value("id", Value::from(id));
+    if !parent.is_empty() {
+      entry.set_value("parent", Value::from(parent));
     }
   }
 
@@ -704,6 +710,7 @@ impl MakeIndex {
 
         entries.push(GlossaryEntry {
           key: key.to_string(),
+          id: id.clone(),
           parent,
           initial,
           sort_key,
@@ -715,11 +722,9 @@ impl MakeIndex {
               ("xml:id".to_string(), id.clone()),
               // fragid mirrors xml:id so the XSLT `add_id` template emits
               // `<dt id="glo.main.cabbage">`. Without fragid, the dt
-              // renders as `<dt class="..."/>` only. Normally CrossRef's
-              // fill_in_frags populates fragid from the ObjectDB ID entry,
-              // but our new glossaryentry nodes are created AFTER Scan
-              // already ran, so the DB has no `ID:<id>` entry to source
-              // from. Setting fragid eagerly here matches the end state.
+              // renders as `<dt class="..."/>` only. Scan ran before these
+              // entries existed; `process` registers their `ID:<id>` once the
+              // list is placed. Setting fragid eagerly here matches the end state.
               ("fragid".to_string(), id.clone()),
               ("key".to_string(), key.to_string()),
             ])),
@@ -972,6 +977,12 @@ impl Processor for MakeIndex {
             let glist = self.make_glossary_list(&entries);
             let mut node_mut = node.clone();
             doc.add_nodes(&mut node_mut, &[glist]);
+            // Perl's rescan registers each listed entry (Scan.pm:427-445 `glossaryentry_handler`), so a
+            // `\gls` reference links to it (issue #1208).
+            let location = doc.site_relative_destination().unwrap_or_default();
+            for entry in &entries {
+              self.register_target_id(&entry.id, &location, &id);
+            }
           }
         }
         if let Some(carrier) = carrier {

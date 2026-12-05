@@ -51,24 +51,35 @@ fn glossaries_fields_keep_their_markup() {
 /// Convert `tex` as `t.tex` to HTML in one process under the raw preload (the glossary list is built by post).
 /// Returns (ANSI-stripped stderr, HTML).
 fn convert_html_raw(tex: &str) -> (String, String) {
+  let (stderr, mut pages) =
+    convert_html_pages(tex, &["--preload=[rawstyles,rawclasses]latexml.sty"], &[
+      "t.html",
+    ]);
+  (stderr, pages.remove(0))
+}
+
+/// Convert `tex` as `t.tex` to `t.html` in one process with `args` added, and read each of `pages` (the split pages
+/// `--splitat` writes beside it). Returns (ANSI-stripped stderr, the pages' HTML, empty for a missing page).
+pub(crate) fn convert_html_pages(
+  tex: &str,
+  args: &[&str],
+  pages: &[&str],
+) -> (String, Vec<String>) {
   let bin = env!("CARGO_BIN_EXE_latexml_oxide");
   let workdir = tempfile::tempdir().expect("create tempdir");
   std::fs::write(workdir.path().join("t.tex"), tex).expect("write t.tex");
   let output = std::process::Command::new(bin)
-    .args([
-      "t.tex",
-      "--dest",
-      "t.html",
-      "--nocomments",
-      "--timeout=110",
-      "--preload=[rawstyles,rawclasses]latexml.sty",
-    ])
+    .args(["t.tex", "--dest", "t.html", "--nocomments", "--timeout=110"])
+    .args(args)
     .current_dir(workdir.path())
     .output()
     .expect("spawn latexml_oxide");
   let stderr = String::from_utf8_lossy(&output.stderr).replace('\u{1b}', "");
-  let html = std::fs::read_to_string(workdir.path().join("t.html")).unwrap_or_default();
-  (stderr, html)
+  let pages = pages
+    .iter()
+    .map(|page| std::fs::read_to_string(workdir.path().join(page)).unwrap_or_default())
+    .collect();
+  (stderr, pages)
 }
 
 /// 60i: the display keys a package adds with `\glsaddkey` (glosmathtools' `descseclang`) become phrases, set after
