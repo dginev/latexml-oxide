@@ -829,6 +829,7 @@ pub const BINDINGS: &[(&str, &str, BindingLoader)] = &[
   // autoloads from looping mid-package-load.
   ("amsppt", "cls", package::amsppt_sty::load_definitions),
   ("titlesec", "sty", package::titlesec_sty::load_definitions),
+  ("titletoc", "sty", package::titletoc_sty::load_definitions),
   ("upgreek", "sty", package::upgreek_sty::load_definitions),
   ("xcolor", "sty", package::xcolor_sty::load_definitions),
   ("xparse", "sty", package::xparse_sty::load_definitions),

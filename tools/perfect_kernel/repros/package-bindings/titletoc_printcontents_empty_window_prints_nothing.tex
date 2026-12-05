@@ -1,0 +1,30 @@
+% witness: none (the shape of a book's per-chapter mini-TOC under a chapters-only main TOC; review of PRINTCONTENTS)
+% oracle:  pdflatex (TL 2025) 0 errors; chapter One's partial table prints no entry (`tocdepth` 0 is above its start
+%          level 1: `\ttl@lselect` gobbles the levels below the start, `\@dottedtocline` those past `tocdepth`,
+%          titletoc.sty:530-539); chapter Two's `{2}[1]` prints none either, and its `{1}[1]` prints "2.1 Two A"
+% engines: rust base = 0 errors, every partial table prints nothing (`\jobname.ptc` is never written); round 1 of the
+%          binding printed every entry of a window with no level (a TOC without `select` lists all); Perl not run
+% expect:  0 errors, 0 warnings; no TOC for a window with no level, the window with one a TOC of it
+% status:  RED -> GREEN (PRINTCONTENTS r2)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 0 `<TOC lists="toc@chapters@1"`
+% row:     count 1 `<TOC lists="toc@chapters@2"`
+% row:     has `<TOC lists="toc@chapters@2" scope="global" select="ltx:section"/>`
+% row:     has `<section inlist="toc toc@chapters@2" xml:id="Ch2.S1">`
+\documentclass{book}
+\usepackage{titletoc}
+\setcounter{tocdepth}{0}
+\begin{document}
+\tableofcontents
+\chapter{One}
+\startcontents[chapters]
+\printcontents[chapters]{}{1}{}
+\section{One A}
+\section{One B}
+\chapter{Two}
+\startcontents[chapters]
+\printcontents[chapters]{}{2}[1]{}
+\printcontents[chapters]{}{1}[1]{}
+\section{Two A}
+\end{document}

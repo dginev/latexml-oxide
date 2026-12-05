@@ -503,6 +503,7 @@ pub mod tikz_sty;
 pub mod tikzbricks_sty;
 pub mod times_sty;
 pub mod titlesec_sty;
+pub mod titletoc_sty;
 pub mod titling_sty;
 pub mod tocbibind_sty;
 pub mod todonotes_sty;

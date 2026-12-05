@@ -1,0 +1,36 @@
+% witness: 2407.05404, 2511.00268 (sections/appendix.tex: `\startlist[appendix]{lof}`, then
+%          `\printlist[appendix]{lof}{}{\setcounter{tocdepth}{1}}`, and `{lot}` in 2511.00268); ar5iv #429
+% oracle:  pdflatex (TL 2025) 0 errors; the partial lists "2 Fig in", "3 Mini fig", "4 Boxed fig" and "1 Tab in", not
+%          "Fig out" (titletoc.sty:455-520; the floats are `[h]` and the first one before a `\clearpage`: TeX writes a
+%          float's entry at shipout)
+% engines: rust base = 0 errors, both lists print nothing (`\jobname.plf`/`.plt` are never written); Perl not run (no
+%          titletoc binding)
+% expect:  0 errors, 0 warnings; each list a TOC without `select`, as the kernel's `\listoffigures`; a caption in a box
+%          lists the float after the box closed (`adopt_box_caption`), and the float joins the list open when it opened
+% status:  RED -> GREEN (PRINTCONTENTS; the box captions r2)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<figure inlist="lof" placement="h" xml:id="S1.F1">`
+% row:     has `<TOC lists="lof@appendix@1" scope="global"/> <TOC lists="lot@appendix@1" scope="global"/>`
+% row:     has `<figure inlist="lof lof@appendix@1" placement="h" xml:id="A1.F2">`
+% row:     has `<table inlist="lot lot@appendix@1" placement="h" xml:id="A1.T1">`
+% row:     has `<figure class="ltx_minipage" inlist="lof lof@appendix@1" placement="h" vattach="middle" width="138.0pt" xml:id="A1.F3">`
+% row:     has `<figure inlist="lof lof@appendix@1" placement="h" xml:id="A1.F4">`
+\documentclass{article}
+\usepackage{titletoc}
+\begin{document}
+\section{Before}
+\begin{figure}[h]\caption{Fig out}\end{figure}
+\clearpage
+\appendix
+\startlist[appendix]{lof}
+\startlist[appendix]{lot}
+\printlist[appendix]{lof}{}{\setcounter{tocdepth}{1}}
+\printlist[appendix]{lot}{}{}
+\section{App}
+\begin{figure}[h]\caption{Fig in}\end{figure}
+\begin{table}[h]\caption{Tab in}\end{table}
+\begin{figure}[h]\begin{minipage}{.4\textwidth}Y\caption{Mini fig}\end{minipage}\end{figure}
+\begin{figure}[h]\fbox{\begin{minipage}{.4\textwidth}B\caption{Boxed fig}\end{minipage}}\end{figure}
+Text.
+\end{document}
