@@ -586,6 +586,20 @@ LoadDefinitions!({
 \@ifundefined{question}{\spn@wtheorem{question}{Question}{\itshape}{\rmfamily}}{}
 \@ifundefined{solution}{\spn@wtheorem{solution}{Solution}{\itshape}{\rmfamily}}{}
 \@ifundefined{remark}{\spn@wtheorem{remark}{Remark}{\itshape}{\rmfamily}}{}"#);
+  // llncs.cls:1059, :1100-1139: the class's theorem starts, which a paper's own environments call, closed by
+  // `\@endtheorem` (1505.02579 definitions.sty:60 `\@namedef{#4}{\@Thm{#1\space\ref{#4}}{#2}{#3}}`).
+  RawTeX!(r"\def\@thmcounterend{.}
+\def\@spthm#1#2#3#4{\topsep 7\p@ \@plus2\p@ \@minus4\p@\refstepcounter{#1}%
+\@ifnextchar[{\@spythm{#1}{#2}{#3}{#4}}{\@spxthm{#1}{#2}{#3}{#4}}}
+\def\@spxthm#1#2#3#4{\@spbegintheorem{#2}{\csname the#1\endcsname}{#3}{#4}\ignorespaces}
+\def\@spythm#1#2#3#4[#5]{\@spopargbegintheorem{#2}{\csname the#1\endcsname}{#5}{#3}{#4}\ignorespaces}
+\def\@spbegintheorem#1#2#3#4{\trivlist\item[\hskip\labelsep{#3#1\ #2\@thmcounterend}]#4}
+\def\@spopargbegintheorem#1#2#3#4#5{\trivlist\item[\hskip\labelsep{#4#1\ #2}]{#4(#3)\@thmcounterend\ }#5}
+\def\@Thm#1#2#3{\topsep 7\p@ \@plus2\p@ \@minus4\p@\@ifnextchar[{\@Ythm{#1}{#2}{#3}}{\@Xthm{#1}{#2}{#3}}}
+\def\@Xthm#1#2#3{\@Begintheorem{#1}{#2}{#3}\ignorespaces}
+\def\@Ythm#1#2#3[#4]{\@Opargbegintheorem{#1}{#4}{#2}{#3}\ignorespaces}
+\def\@Begintheorem#1#2#3{#3\trivlist\item[\hskip\labelsep{#2#1\@thmcounterend}]}
+\def\@Opargbegintheorem#1#2#3#4{#4\trivlist\item[\hskip\labelsep{#3#1}]{#3(#2)\@thmcounterend\ }}");
 
   //======================================================================
   // Blackboard bold letters.

@@ -235,8 +235,8 @@ LoadDefinitions!({
       Let!("\\par", "\\relax");
     });
 
-  // {biblist} environment. amsrefs.sty:532-569 `\@biblist[#1]` takes the list's settings (`[\resetbiblist{99}]`,
-  // `[prefix=A]`), which are presentation; `{biblist*}` (:538) is the list that continues the numbering.
+  // {biblist} environment. amsrefs.sty:532-569 `\@biblist[#1]` takes the list's settings (`[\resetbiblist{99}]`),
+  // which are presentation; `{biblist*}` (:538) is the list that continues the numbering.
   // The list stands alone (:532-538 open no heading and need no `{bibdiv}`): an author's `\section*{References}` and
   // `\begin{biblist}` is the document's bibliography as pdflatex prints it (the heading, then the list). Outside a
   // bibliography (`\if@lx@inbibliography`, set by `{bibdiv}`/`{bibsection}`/`{bibchapter}`) it opens one where the
@@ -276,8 +276,22 @@ LoadDefinitions!({
       });
     };
   }
-  biblist!("{biblist}[]");
-  biblist!("{biblist*}[]");
+  // amsrefs.sty:588 `\@biblist` ends with `\@ifstar{\@biblistsetup}{}`: `\begin{biblist}[…]*{labels=…,prefix=…}`,
+  // the key list read after the star (2402.14969, whose `*{labels={numeric}}` became a bibitem and hid the 13 entries).
+  DefParameterType!(AmsrefsBiblistSetup, sub[_inner, _extra] {
+    skip_spaces()?;
+    if if_next(T_OTHER!("*"))? {
+      read_token()?;
+      Some(read_arg(ExpansionLevel::Off)?)
+    } else {
+      None
+    }
+  }, optional => true,
+  reversion => sub[arg, _inner, _extra] {
+    Ok(Tokens!(T_OTHER!("*"), T_BEGIN!(), Tokens::new(arg).revert(), T_END!()))
+  });
+  biblist!("{biblist}[] AmsrefsBiblistSetup");
+  biblist!("{biblist*}[] AmsrefsBiblistSetup");
 
   // \MR{...} — MathReviews link. Perl amsrefs.sty.ltxml L75-82:
   // properties closure patches old-style "12345 \# 67" → "12345:67" and
