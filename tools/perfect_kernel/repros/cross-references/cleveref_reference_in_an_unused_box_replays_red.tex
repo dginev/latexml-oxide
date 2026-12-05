@@ -1,0 +1,18 @@
+% witness: rev CREFTAGDEFER S2 (a reference typeset into a box that never reaches the document)
+% oracle:  pdflatex 2 `!` (Undefined control sequence `\undeffig` at the `\settowidth`, `\undefFig` at the `\sbox`),
+%          "Width. Done."
+% engines: rust MAINDEC04 = 4 Errors (the figure's four type-name tags, at the figure); pk/CREFTAGDEFER = 0 Errors: a held
+%          tag's diagnostics are replayed for an `ltx:ref` element (sect11.rs `note_label_use`, at its `after_open`),
+%          and a measured or never-used box builds none
+% expect:  2 errors, the measured `\cref`'s `creftype` and the stored `\Cref`'s `creftypecap`
+% status:  RED (pk/CREFTAGDEFER; row CREFBOXREPLAY)
+\documentclass{article}
+\usepackage{cleveref}
+\crefname{figure}{\undeffig}{\undeffigs}
+\Crefname{figure}{\undefFig}{\undefFigs}
+\newlength\mylen
+\begin{document}
+\begin{figure}[h]\centering x\caption{C}\label{f}\end{figure}
+\settowidth{\mylen}{\cref{f}}Width.
+\sbox0{\Cref{f}}Done.
+\end{document}

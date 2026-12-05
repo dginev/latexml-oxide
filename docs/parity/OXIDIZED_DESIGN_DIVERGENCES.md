@@ -16093,12 +16093,15 @@ not the document's (left counted, a figure's tabular of two captioned minipages 
 cell into the row above, "Missing } inserted"; rev78j3's k5, k2). Its tag, empty, stays until its target ties the
 diagnostics to its labels (`note_empty_held_tag`, sect11.rs `remove_empty_held_tags`), or, for a tag no target closes
 over (a caption's tags in a minipage folded into a figure panel, a label type's tags put in place after their target
-closed), once the document is built (`settle_empty_held_tags`, before the held diagnostics are replayed; the pending
+closed), once the document is built (`settle_held_tags`, before the held diagnostics are replayed; the pending
 count is the job's, reset with its deferred diagnostics), tied to its owner's labels only — the element holding its
 `ltx:tags`; an owner with no label, a panel no reference names, drops the tag with its diagnostics, as pdflatex never
 typesets that format (rev78j4's m1c, m1, m2, m5: a section's or the outer figure's label had replayed the panels'
-errors); a held tag whose typesetting raised only Debug messages holds
-nothing and is removed where it is built (a plain label format's empty `creflabel`): the derived `\Cref` variant `\MakeUppercase#2\color{blue}Fig.~#1#3` of 2008.12750's and
+errors). That end step ties every held tag to its owner's labels, a non-empty one too: a type name or an `autoref`
+name in a minipage folded into a figure panel, whose `labels` came after it closed, is raised at the `\cref` or
+`\autoref` that prints it, where pdflatex raises it (guard rows
+`cross-references/cleveref_type_name_error_in_minipage_panels`, `…/autoref_name_error_in_minipage_panels`). A held
+tag whose typesetting raised only Debug messages holds nothing and is removed where it is built (a plain label format's empty `creflabel`): the derived `\Cref` variant `\MakeUppercase#2\color{blue}Fig.~#1#3` of 2008.12750's and
 2604.24399's `\crefformat`, whose `\MakeUppercase` takes `\color` alone (pdflatex errs at a `\Cref`), had left its
 group to the tag's `\endgroup` and the figure's mode unended. A stray `&` in a form (`F & #2#1#3`) is dropped, as TeX
 drops it, with its Error held (pdflatex 1 error for the one `\cref`, where every figure's two forms raised one each). A reference, when the document set any format

@@ -1,0 +1,21 @@
+% witness: 2105.12131 (`\crefname{section}{^^81§}{^^81§^^81§}` with a literal U+0081, no section `\cref`d: 66 Errors)
+% oracle:  pdflatex 0 `!`, "1 A Text. 2 B More." (cleveref.sty:1296-1298 stores the names; only a reference typesets
+%          them, :1159-1176, :1374-1399)
+% engines: rust MAINDEC04 = 12 Errors (U+0081 "not set up for use with LaTeX", 6 per section: the four creftype tags);
+%          Perl 0 Unicode Errors
+% expect:  0 errors, 0 warnings; the type-name tags built at each section, U+0081 dropped
+% status:  RED (MAINDEC04) -> GREEN (pk/CREFTAGDEFER)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 2 `<tag role="creftype">§</tag> <tag role="creftypecap">§</tag> <tag role="creftypeplural">§§</tag> <tag role="creftypepluralcap">§§</tag>`
+\documentclass{article}
+\usepackage[utf8]{inputenc}
+\usepackage{cleveref}
+\crefname{section}{§}{§§}
+\begin{document}
+\section{A}\label{s}
+Text.
+\section{B}\label{t}
+More.
+\end{document}

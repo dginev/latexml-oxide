@@ -1,0 +1,20 @@
+% witness: 2105.12131's shape with a `\cref` of the section (cleveref_type_name_errors_wait_for_a_reference)
+% oracle:  pdflatex 1 `!` (Unicode character ^^81 not set up, at the `\cref`), "See § 1."
+% engines: rust MAINDEC04 = 12 Errors (every section's four type-name tags)
+% expect:  1 error: the held `creftype` tag's, replayed because the `\cref` shows that role
+% status:  RED (MAINDEC04) -> GREEN (pk/CREFTAGDEFER)
+% preload: ar5iv.sty
+% row:     errors 1
+% row:     warnings 0
+% row:     has `See <ref labelref="LABEL:s" show="creftype~creflabel"/>.`
+\documentclass{article}
+\usepackage[utf8]{inputenc}
+\usepackage{cleveref}
+\crefname{section}{§}{§§}
+\begin{document}
+\section{A}\label{s}
+Text.
+\section{B}\label{t}
+More.
+See \cref{s}.
+\end{document}

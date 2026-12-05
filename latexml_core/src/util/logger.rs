@@ -944,6 +944,9 @@ pub fn keep_deferred(deferred: DeferredDiagnostics) -> usize {
   kept.len() - 1
 }
 
+/// Whether any deferred diagnostics are kept: a held tag may wait in the document (sect11.rs `settle_held_tags`).
+pub fn deferred_kept() -> bool { !DEFERRED.borrow().is_empty() }
+
 /// The target of `label` answers for deferred diagnostics `id`, raised by its (or its ancestor's) tag of `role`.
 pub fn defer_to_label(label: &str, role: &str, id: usize) {
   DEFERRED_AT_LABEL
@@ -1022,7 +1025,7 @@ thread_local! {
 /// A held tag (`\lx@tag@intags@held`, latexml_engine tags_refnums.rs) that typeset nothing but holds diagnostics
 /// (`_deferred`) is kept, empty, until its target closes, which ties them to its labels (latex_constructs sect11.rs
 /// `tie_held_tags`) and then removes it ([`take_empty_held_tag`]); one no target closed over (a caption's tags folded
-/// into a minipage panel) is settled once the document is built (sect11.rs `settle_empty_held_tags`, tied to its
+/// into a minipage panel) is settled once the document is built (sect11.rs `settle_held_tags`, tied to its
 /// owner's labels only: an unlabelled owner drops it with its diagnostics). A form that errs
 /// gives no content, and its errors are raised where a reference prints its role (cleveref_sty.rs
 /// `\lx@cref@docformat`; 2008.12750, 2604.24399).
