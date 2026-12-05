@@ -1,0 +1,26 @@
+% witness: 2301.00950 S1.F1 (bmvc2k: `\begin{wrapfigure}{r}{0.5\textwidth}` around
+%          `\includegraphics[width=0.5\columnwidth]`); review revFLTW finding 1
+% oracle:  pdflatex 0 errors. wrapfig.sty:58-59 sets `\hsize` to the wrap width and `\@parboxrestore`'s `\linewidth`,
+%          `\columnwidth` stays the page's: W1's graphic 172.5pt, the float's whole line (panelline 0.5, panelwidth 1);
+%          W2's `width=\columnwidth` 345.0pt in a 137.9979pt float (Overfull \hbox; panelline 0.4, panelwidth 2.5)
+% engines: rust MAINDEC07 sets `\columnwidth` to the wrap width: W1 86.25pt (panelwidth 0.5), W2 137.9979pt
+%          (panelwidth 1); FLTW r0 the widths pdflatex gives but no `panelline`/`panelwidth` (the panel rule read the
+%          body at `\columnwidth` = the wrap width); Perl 0.8.8 sets `\hsize` to `\columnwidth` (KNOWN_PERL_ERRORS #1399)
+% expect:  0 errors, 0 warnings; the widths pdflatex draws, each panel's share of the float's line
+% status:  RED (FLTW r0) -> GREEN (FLTW r1: the panel rule evaluates a wrap float's body at the registers it set)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{graphicx,wrapfig}
+\begin{document}
+\begin{wrapfigure}{r}{0.5\textwidth}
+\includegraphics[width=0.5\columnwidth]{a.png}
+\caption{W1}
+\end{wrapfigure}
+Some text that wraps around the figure. Some text that wraps around the figure.
+
+\begin{wrapfigure}{l}{0.4\textwidth}
+\includegraphics[width=\columnwidth]{a.png}
+\caption{W2}
+\end{wrapfigure}
+Some text that wraps around the figure. Some text that wraps around the figure.
+\end{document}

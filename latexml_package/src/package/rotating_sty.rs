@@ -106,10 +106,7 @@ LoadDefinitions!({
     tex_group => { TexGroup::Box },
     before_digest => {
       engine::latex_constructs::before_xfloat("figure", false)?;
-      // rotatedPage: \hsize = \textheight
-      // rotatedPage: \hsize = \textheight
-      let texheight = lookup_dimension("\\textheight").unwrap_or_default();
-      AssignRegister!("\\hsize", texheight.into());
+      rotated_page()?;
     },
     after_digest => sub[whatsit] {
       engine::latex_constructs::after_float(whatsit);
@@ -128,9 +125,7 @@ LoadDefinitions!({
     tex_group => { TexGroup::Box },
     before_digest => {
       engine::latex_constructs::before_xfloat("figure", false)?;
-      // rotatedPage: \hsize = \textheight
-      let texheight = lookup_dimension("\\textheight").unwrap_or_default();
-      AssignRegister!("\\hsize", texheight.into());
+      rotated_page()?;
     },
     after_digest => sub[whatsit] {
       engine::latex_constructs::after_float(whatsit);
@@ -149,9 +144,7 @@ LoadDefinitions!({
     tex_group => { TexGroup::Box },
     before_digest => {
       engine::latex_constructs::before_xfloat("table", false)?;
-      // rotatedPage: \hsize = \textheight
-      let texheight = lookup_dimension("\\textheight").unwrap_or_default();
-      AssignRegister!("\\hsize", texheight.into());
+      rotated_page()?;
     },
     after_digest => sub[whatsit] {
       engine::latex_constructs::after_float(whatsit);
@@ -170,9 +163,7 @@ LoadDefinitions!({
     tex_group => { TexGroup::Box },
     before_digest => {
       engine::latex_constructs::before_xfloat("table", false)?;
-      // rotatedPage: \hsize = \textheight
-      let texheight = lookup_dimension("\\textheight").unwrap_or_default();
-      AssignRegister!("\\hsize", texheight.into());
+      rotated_page()?;
     },
     after_digest => sub[whatsit] {
       engine::latex_constructs::after_float(whatsit);
@@ -190,3 +181,10 @@ LoadDefinitions!({
   DefMacro!("\\rotcaption", r"\@dblarg\lx@rotcaption");
   DefMacro!("\\lx@rotcaption[]{}", r"\caption[#1]{\turnbox{90}{#2}}");
 });
+
+/// Perl's `rotatedPage` (rotating.sty.ltxml:91-92) sets `\hsize` to `\textheight`; rotating sets the float's body in
+/// `\begin{minipage}\textheight` (rotating.sty:114-118 `\@xrotfloat`), so `\textwidth`, `\columnwidth` and
+/// `\linewidth` are `\textheight` too (KNOWN_PERL_ERRORS #1399).
+fn rotated_page() -> Result<()> {
+  set_minipage_width(lookup_dimension("\\textheight").unwrap_or_default())
+}
