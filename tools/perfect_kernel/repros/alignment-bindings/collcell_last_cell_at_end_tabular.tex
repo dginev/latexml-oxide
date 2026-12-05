@@ -1,0 +1,26 @@
+% mechanism: a collcell column `>{\collectcell\fbox}c<{\endcollectcell}` whose last cell is ended by
+%   `\end{tabular}` (no `\\`): collcell's scanner ends the cell at the `\end` of `\@currenvir` by putting
+%   `\tabularnewline` before it (collcell.sty:145-157, :203-205), whose `\cr` brings the v-part
+%   `\endcollectcell` (tex.web §342). Our `\collectcell` (collcell_sty.rs) lacked that case and collected
+%   `\end{tabular}` with the rest of the input: "Missing } inserted"; with a `C{c}` column of tikz
+%   `\pgfqkeys` cells the collected text went to pgfkeys as a key and the alignment stayed open to the end
+%   of input (alignment_open_at_end_of_input_drops_its_text_red.tex).
+% witness: 2404.16055 (risk-matrix table, `*5{C{c}}` columns, the last row without `\\`); this minimal is synthetic
+% oracle:  pdflatex 0 `!`, the four framed cells, "before" and "after"
+% engines: rust=1 error "Missing } inserted", the four framed cells (EOFBIND-rel and EOFPUTBACK, 2026-11-26);
+%          COLLCELLEND 0 errors; Perl 0.8.8 has no collcell binding (`\collectcell` undefined, 2 errors)
+% expect:  0 errors, the four framed cells, "before", "after"
+% status:  RED -> GREEN (COLLCELLEND)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 4 `framed="rectangle"`
+% row:     has `framed="rectangle" xml:id="p1.1.1.2.2.1">d</text></td> </tr> </tbody> </tabular> after</p>`
+\documentclass{article}
+\usepackage{collcell}
+\newcolumntype{C}{>{\collectcell\fbox}c<{\endcollectcell}}
+\begin{document}
+before
+\begin{tabular}{CC} a & b \\ c & d \end{tabular}
+after
+\end{document}

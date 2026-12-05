@@ -235,11 +235,11 @@ recovery cases are recorded here with their witnesses. Each OPEN_ROWS row named 
   LONGER DEFERRED.** See "Landed this session" above. p{}/m{}/b{} columns now build
   the cell as Perl's `\lx@tabular@p` inline-block (VBoxContents); p/m/b `<td>`
   `align="left"`; **cluster-B FULLY RESOLVED**; fixes 1510.07685. Commits
-  `f65b80c1c2` / `eb978df5a9` / `1867f17da9` (+ box-model `7545e07fd6`). NOTE: the
-  `collcell`/`\collectcell` undefined seen in some table papers is PARITY (both
-  engines default `notex=1`/`INCLUDE_STYLES=false`, so neither raw-loads
-  `collcell.sty`; the `--quiet` Perl "0 errors" was a display-suppression artifact —
-  use verbose Perl).
+  `f65b80c1c2` / `eb978df5a9` / `1867f17da9` (+ box-model `7545e07fd6`). NOTE: Perl
+  has no collcell binding and does not raw-load `collcell.sty` (`notex=1`), so its
+  `\collectcell` is undefined (use verbose Perl: `--quiet` hid the errors); ours binds
+  collcell (`latexml_contrib/src/collcell_sty.rs`, since batch 53), a scanner that
+  ends a cell at a row end or at its environment's end as collcell.sty does.
 - **`expected:id` cmml dangling-XMRef tail** — MathFork/split content-arm xml:id
   duplication; the last live `expected:id` class. See
   `../archive/EXPECTED_ID_XMREF_DESIGN_2026-06-08.md`. **★ CANONICAL WITNESS FIXED AT THE ROOT

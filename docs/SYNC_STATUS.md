@@ -138,7 +138,7 @@ Rules that keep this file honest and mergeable:
     l3prg `\prg_map_break:Nn` loops end at the error cap with Perl's 37 + 64 split; an alignment left open at the end
     drops its last cell's text counted by a Warning; OD #304). Its REDs: `token_true_end_futurelet_loop_red`,
     `alignment_open_at_end_of_input_drops_
-    its_text_red`, `collcell_last_cell_at_end_tabular_red`, `umath_primitives_undefined_under_pdftex_red`,
+    its_text_red`, `umath_primitives_undefined_under_pdftex_red`,
     `until_extra_brace_red`, `stop_ends_the_job_red` (Perl's `\stop` is `closeMouth(1)`). Left: pgfsys `\pgfsys@begininvisible`
     delimited (2-3, MED, needs a design for hidden text across cells); SHARED: PiCTeX `\put` ` at ` (7),
     `\endcaption` (3), nath ` \@nil` (3); FAITHFUL: plain `\\#1pt` stubs (7), old ebproof copies on a removed
