@@ -1,0 +1,93 @@
+% witness: 2012.13078 (pgfplots reads `data/rob/precision.txt`, 22 rows and 6,527 tab-only lines, under
+%          `\endlinechar=-1`, pgfplotstableshared.code.tex:902 and its `\read` loop :1229-1241: each tab-only line
+%          repeated the last point and the plot tripped `Fatal:Stomach:Recursion`, losing ~40 % of the paper's words);
+%          1307.5664, 2210.14449 (tab-only table lines: 2 and 26 pgfplots "unbalanced number of columns" Errors, 0 in
+%          pdflatex)
+% oracle:  pdflatex 0 `!`: a line of only blanks (tabs, spaces, a space- or ignore-catcode `\endlinechar`) yields no
+%          token, state N skips them to the line's end (tex.web §347); with a catcode-5 `\endlinechar` it is `\par`
+%          (F); a tab after a character is a space (E); every case prints OK
+% engines: base rust and Perl (Mouth.pm:320-331, KNOWN_PERL_ERRORS #1387) back up over the line's last blank and read
+%          a space: A C G I J K O are BAD; L's ignored `^^M` is no token either, so its `\read` runs on into the next
+%          line (`b`) and M, N read the lines after theirs. Perl also errs twice on K's `\scantokens` in an `\xdef`
+% expect:  0 errors, 0 warnings; A-O all OK
+% status:  RED (rust 4f4982af4f2) -> GREEN (mouth.rs `read_token`: no back-up when the state-N skip ran off the line)
+% row:     errors 0
+% row:     has `A:OK`
+% row:     has `B:OK`
+% row:     has `C:OK`
+% row:     has `D:OK`
+% row:     has `E:OK`
+% row:     has `F:OK`
+% row:     has `G:OK`
+% row:     has `H:OK`
+% row:     has `I:OK`
+% row:     has `L:OK`
+% row:     has `M:OK`
+% row:     has `N:OK`
+% row:     has `J:OK`
+% row:     has `K:OK`
+% row:     has `O:OK`
+% row:     lacks `BAD`
+\documentclass{article}
+% The data files, written with real tab characters (a category-12 tab is written as itself); < > group, { } are other.
+\newwrite\w
+\begingroup\catcode`\^^I=12 \catcode`\<=1 \catcode`\>=2 \catcode`\{=12 \catcode`\}=12 \endlinechar=-1 %
+\immediate\openout\w=\jobname-lines.dat %
+\immediate\write\w<^^I^^I>% A
+\immediate\write\w<   >% B
+\immediate\write\w<^^I ^^I  >% C
+\immediate\write\w<^^I^^Ia>% D
+\immediate\write\w<^^Ia^^I>% E
+\immediate\write\w<^^I^^I>% F
+\immediate\write\w<^^I^^I>% G
+\immediate\write\w<a>% H
+\immediate\write\w<^^I^^I>% I
+\immediate\write\w<^^I^^I>% L
+\immediate\write\w<b>% M
+\immediate\write\w<{>% N
+\immediate\write\w<^^I^^I>%
+\immediate\write\w<}>%
+\immediate\closeout\w %
+\immediate\openout\w=\jobname-input.tex %
+\immediate\write\w<\noexpand\endlinechar=-1\relax>%
+\immediate\write\w<\gdef\noexpand\inp{[>%
+\immediate\write\w<^^I^^I>%
+\immediate\write\w<x^^I^^I>%
+\immediate\write\w<]}>%
+\immediate\write\w<\noexpand\endlinechar=13\relax>%
+\immediate\closeout\w %
+\gdef\tabs<^^I^^I>%
+\endgroup
+\newread\f
+\def\R#1#2#3{\begingroup#2\global\read\f to\x\endgroup\ifx\x#3#1:OK\else#1:BAD\fi\ (\meaning\x).}
+\begin{document}
+\immediate\openin\f=\jobname-lines.dat
+\def\e{}\def\a{a}\edef\as{a\space}\def\p{\par}\def\b{b}\def\br{{}}
+\R A{\endlinechar=-1 }\e
+\R B{\endlinechar=-1 }\e
+\R C{\endlinechar=-1 }\e
+\R D{\endlinechar=-1 }\a
+\R E{\endlinechar=-1 }\as
+\R F{}\p
+\R G{\endlinechar=32 }\e
+\R H{\endlinechar=-1 }\a
+\R I{\catcode13=10 }\e
+\R L{\catcode13=9 }\e
+\R M{\endlinechar=-1 }\b
+\R N{\endlinechar=-1 }\br
+\closein\f
+
+% `\input` lines under `\endlinechar=-1`: the tab-only line is nothing, the tabs after x one space
+\input{\jobname-input}
+\edef\y{[x\space]}\ifx\inp\y J:OK\else J:BAD\fi\ (\meaning\inp).
+
+% a `\scantokens` pseudo-file line of two tabs under `\endlinechar=-1`
+{\everyeof{\noexpand}\endlinechar=-1 \xdef\x{\expandafter\scantokens\expandafter{\tabs}}}
+\ifx\x\e K:OK\else K:BAD\fi\ (\meaning\x).
+
+% a blank line under a space-catcode `^^M`: the first line's end is one space, the blank line nothing
+{\catcode13=10 \gdef\z{[
+
+]}}
+\edef\y{[\space]}\ifx\z\y O:OK\else O:BAD\fi\ (\meaning\z).
+\end{document}
