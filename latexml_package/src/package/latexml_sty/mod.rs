@@ -175,6 +175,8 @@ LoadDefinitions!({
     RawTeX!(
       r"\let\iftutex\iftrue \let\ifluatex\iftrue \let\ifpdftex\iffalse \let\ifLuaTeX\iftrue \let\ifPDFTeX\iffalse"
     );
+    // latex.ltx:22256 on a Unicode engine; the format's pdfTeX definition stays when the option comes after it.
+    RawTeX!(r"\let\UseRawInputEncoding\relax");
     RawTeX!(r"\let\directlua\lx@directlua \let\luaescapestring\lx@luaescapestring");
     // Unicode-engine primitives (LuaTeX manual §2.1 / §2.4): `\Uchar <n>`
     // expands to the character with category 12 (10 for a space); `\primitive
@@ -666,6 +668,7 @@ LoadDefinitions!({
     RawTeX!(
       r"\let\iftutex\iftrue \let\ifxetex\iftrue \let\ifXeTeX\iftrue \let\ifpdftex\iffalse \let\ifPDFTeX\iffalse"
     );
+    RawTeX!(r"\let\UseRawInputEncoding\relax"); // latex.ltx:22256, as under `luatex`
     define_uchar()?;
     // XeTeX's version primitives (xetex.web: `\XeTeXversion` an integer, `\XeTeXrevision`
     // expanding to the revision string); l3sys and iftex probe them.

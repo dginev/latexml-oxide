@@ -49,6 +49,7 @@ outputs) stays a Rust guard.
 
 ```latex
 % preload: ar5iv.sty                                  <- the conversion's preload, as repros.sh reads it
+% requires: kotex.sty                                 <- header only: files the host tree must have, else skipped visibly
 % row:     errors 0                                   <- lines of `Error:<category>:`; also `warnings`, `fatals`
 % row:     warnings 0                                 <-   (a class not stated expects 0)
 % row:     has `<pubnote role="doi">10.65109/X</pubnote>`   <- the XML holds the fragment

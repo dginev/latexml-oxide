@@ -1,0 +1,15 @@
+% witness: 2209.06422 (table/tab_eval.tex:25 `Sentence^^Hs`, a literal byte 0x08; kotex, then the declaration)
+% oracle:  pdflatex 0 errors, "Sentence s Classification" (utf8.def:217-226 defines the active character)
+% engines: rust MAINDEC04 = 1 Error "Unicode character ^^H (U+0008)", "Sentences"; Perl 0 errors (2026-12-05)
+% expect:  0 errors; the declared C0 character typesets as its declaration under the pdfTeX byte mouth
+% status:  RED (MAINDEC04) -> GREEN (INPUTENCDECL)
+% requires: kotex.sty
+% row:     errors 0
+% row:     has `<p>Sentence s Classification</p>`
+\documentclass{article}
+\usepackage[utf8]{inputenc}
+\usepackage{kotex}
+\DeclareUnicodeCharacter{0008}{ }
+\begin{document}
+Sentences Classification
+\end{document}

@@ -1,0 +1,12 @@
+% witness: synthetic (delta review of INPUTENCDECL r2, S1); KNOWN_PERL_ERRORS #1386's interim C0 exception
+% oracle:  pdflatex (TL 2025) 1 `!` "Cannot define non-active Unicode char value < 0080" (utf8.def:224-230: ^^H is
+%          other); "AΦB" (OT1 slot 8)
+% engines: rust INPUTENCDECL r2 = 0 errors, "AXB": a C0 control of catcode 12 counts as active (sect08.rs
+%          `format_active`), as our format keeps the C0 controls other where latex.ltx:22184-22189 makes them active
+% expect:  1 error; ^^H not declared
+% status:  RED (row C0CATCODE; goes green once the format's C0 catcodes are 13)
+\documentclass{article}
+\catcode8=12 \DeclareUnicodeCharacter{0008}{X}
+\begin{document}
+A^^HB
+\end{document}

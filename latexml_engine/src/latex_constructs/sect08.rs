@@ -1257,17 +1257,32 @@ pub(crate) fn load() -> Result<()> {
     if hex_str.chars().all(|c| c.is_ascii_hexdigit()) && !hex_str.is_empty() {
       if let Ok(cp) = u32::from_str_radix(hex_str, 16) {
         if cp <= 0x10FFFF {
+          // latex.ltx:22184-22189 makes every C0 character but ^^@, tab, ^^J and ^^M active; our format leaves them
+          // OTHER (C0 bytes print as glyphs), so OTHER there is the format's active character (`^^H`, 2209.06422).
+          let format_active = |ch: char| match lookup_catcode(ch) {
+            Some(Catcode::ACTIVE) => true,
+            Some(Catcode::OTHER) | None => (1..0x20).contains(&cp) && ![0x09, 0x0A, 0x0D].contains(&cp),
+            _ => false,
+          };
+          let non_active = cp < 0x80 && char::from_u32(cp).is_some_and(|ch| !format_active(ch));
           if unicode_engine_profile() {
             // native character on the Unicode engine: nothing to declare
-          } else if lookup_bool("PDFTEX_BYTE_MOUTH") {
+          } else if non_active {
+            // utf8.def:224-230 (`\parse@XML@charref`): below U+0080 only an active character is declared; Perl
+            // activates any (KNOWN_PERL_ERRORS #1386).
+            unread(mouth::tokenize_internal(
+              r"\@latex@error{Cannot define non-active Unicode char value < 0080}\@eha",
+            ));
+          } else if lookup_bool("PDFTEX_BYTE_MOUTH") && cp >= 0x80 {
             // The pdfTeX byte mouth (KERNEL_CAPABILITIES K10): utf8.def:253-265
             // defines `\u8:<the UTF-8 bytes>` — the name the lead-byte readers
             // look up (`\csname u8:\string#1\string#2\endcsname`) — and
             // touches no character. The code point U+00ED is here the lead
             // byte 0xED of `한`, so the native branch below (t1enc.dfu via
             // `\DeclareFontEncoding{T1}` after kotexutf) would turn every
-            // hangul lead byte into `\'\i`.
-            if cp >= 0x80 && let Some(ch) = char::from_u32(cp) {
+            // hangul lead byte into `\'\i`. Below U+0080 both mouths define the
+            // active character (utf8.def:224-226): `^^H` under kotex (2209.06422).
+            if let Some(ch) = char::from_u32(cp) {
               let mut buf = [0u8; 4];
               let name: String = ch.encode_utf8(&mut buf).bytes().map(|b| b as char).collect();
               // The name is spelled as `\csname` spells it (one decoded
@@ -1314,6 +1329,8 @@ pub(crate) fn load() -> Result<()> {
         s!("Non-hex value {} in \\DeclareUnicodeCharacter", hex_str));
     }
   });
+  // Kept for utf8.def:207's `\gdef` (utf8_def.rs), which restores it after `\UseRawInputEncoding` undefined it.
+  Let!("\\lx@DeclareUnicodeCharacter", "\\DeclareUnicodeCharacter");
 
   // latex.ltx:10367-10391: `\D@<enc>` installs the encoding's default family, series and shape, from which
   // `\selectfont` replaces a family LaTeX does not know (`\wrong@fontshape`, sect13.rs). Perl's is a no-op, so only

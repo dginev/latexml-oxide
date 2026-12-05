@@ -3426,7 +3426,9 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   ("latexml_engine/src/latex_constructs/sect07.rs", 29),
   // (QAB57, 69 -> 70: `assign_meaning` clearing an environment OmniBus guessed, a write the `meaning(` pattern counts)
   // (FUPB, 69 -> 68: `\DeclareMathAlphabet` defines on its token, no longer spelling it into a prototype)
-  ("latexml_engine/src/latex_constructs/sect08.rs", 68),
+  // (INPUTENCDECL r2, 68 -> 70: `\DeclareUnicodeCharacter` reads the character's catcode table entry, as utf8.def:225
+  // `\ifnum\catcode\count@=13` does; the `Catcode::` pattern counts it, no token spelling is read)
+  ("latexml_engine/src/latex_constructs/sect08.rs", 70),
   ("latexml_engine/src/latex_constructs/sect09.rs", 1),
   ("latexml_engine/src/latex_constructs/sect10.rs", 3),
   // (JOVCITEBCA r2, 28 -> 29: `label_macros_from_refused_cite`'s head test, `has_meaning`; a definedness test reads the

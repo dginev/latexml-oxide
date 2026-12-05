@@ -1,0 +1,14 @@
+% witness: synthetic (review of INPUTENCDECL); the option's own mid-document case (latexml_sty/mod.rs `luatex`)
+% oracle:  xelatex (and lualatex) 0 errors, "Café Catcode 11.": latex.ltx:22256 lets `\UseRawInputEncoding` to `\relax`
+% engines: rust INPUTENCDECL r1 = "Catcode 12" (the format's pdfTeX definition ran); MAINDEC04 "Catcode 11" (2026-12-05)
+% expect:  0 errors; "Catcode 11"
+% status:  RED (INPUTENCDECL r1) -> GREEN (INPUTENCDECL r2)
+% preload: none
+% row:     errors 0
+% row:     has `<p>Café Catcode 11.</p>`
+\documentclass{article}
+\usepackage[xetex]{latexml}
+\UseRawInputEncoding
+\begin{document}
+Café Catcode \the\catcode233.
+\end{document}
