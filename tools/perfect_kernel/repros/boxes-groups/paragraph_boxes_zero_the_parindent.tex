@@ -1,0 +1,43 @@
+% A paragraph box sets `\parindent\z@` (`\@arrayparboxrestore`, latex.ltx:16278, from `\@parboxrestore`): a p/m cell
+% (`\@startpbox`, array.sty), a `\multicolumn` over one, tabularx's X (`p{\TX@col@width}`), tabulary's L/C/R/J (its
+% p columns, tabulary.sty:302), `\parbox` and minipage; an l cell and the text after keep the class's 15pt. Row QA14K4.
+% oracle:  pdflatex (TL 2025) 0 errors: "P 0.0pt M 0.0pt L 15.0pt / MC 0.0pt PB 0.0pt / X 0.0pt / TL 0.0pt TC 0.0pt
+%          TR 0.0pt TJ 0.0pt / MP 0.0pt / After 15.0pt"
+% engines: rust base de63485962c = 0 errors, 20.0pt in every box but `\parbox`; Perl 20pt likewise (its p column
+%          sets `\hsize` alone, TeX_Tables.pool.ltxml:76)
+% expect:  0 errors, 0 warnings; the pdflatex values
+% status:  RED -> GREEN (QA14K4; TR, TJ added round 1)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>P 0.0pt</p>`
+% row:     has `<p>M 0.0pt</p>`
+% row:     has `<td align="left">L 15.0pt</td>`
+% row:     has `<p>MC 0.0pt</p>`
+% row:     has `<p>PB 0.0pt</p>`
+% row:     has `<p>X 0.0pt</p>`
+% row:     has `<p>TL 0.0pt</p>`
+% row:     has `<p>TC 0.0pt</p>`
+% row:     has `<p>TR 0.0pt</p>`
+% row:     has `<p>TJ 0.0pt</p>`
+% row:     has `<p>MP 0.0pt</p>`
+% row:     has `<p>After 15.0pt</p>`
+\documentclass{article}
+\usepackage{array,tabularx,tabulary}
+\begin{document}
+\begin{tabular}{p{100pt}m{60pt}l}
+P \the\parindent & M \the\parindent & L \the\parindent\\
+\multicolumn{2}{p{160pt}}{MC \the\parindent} & \parbox{60pt}{PB \the\parindent}\\
+\end{tabular}
+
+\begin{tabularx}{300pt}{X}
+X \the\parindent\\
+\end{tabularx}
+
+\begin{tabulary}{300pt}{LCRJ}
+TL \the\parindent & TC \the\parindent & TR \the\parindent & TJ \the\parindent\\
+\end{tabulary}
+
+\begin{minipage}{100pt}MP \the\parindent\end{minipage}
+
+After \the\parindent
+\end{document}

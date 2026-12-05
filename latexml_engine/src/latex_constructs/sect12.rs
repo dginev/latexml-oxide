@@ -948,11 +948,11 @@ pub(crate) fn load() -> Result<()> {
         whatsit.set_property("natural_width", true);
         assign_value(MINIPAGE_NATURAL_WIDTH, false, Some(Scope::Local));
       }
-      // `\\@parboxrestore`'s `\\everypar{}` (latex.ltx:16279): the box's paragraphs do not run the enclosing one's, whose
-      // `\\everypar` holding this box would otherwise recurse (plweb's pl.sty:121, a `\\parbox`; `\\lx@parbox@restore`
-      // has it too), and its interline values (:16284-16286): lines set as the document's, though an
-      // enclosing `\\@array` zeroed `\\baselineskip` (`\\lx@begin@alignment`).
-      digest(TokenizeInternal!(r"\everypar{}\lx@restore@interline"))?;
+      // `\\@parboxrestore`'s `\\parindent\\z@\\parskip\\z@skip` and `\\everypar{}` (latex.ltx:16278-16279): the box's
+      // paragraphs do not run the enclosing one's, whose `\\everypar` holding this box would otherwise recurse (plweb's
+      // pl.sty:121, a `\\parbox`; `\\lx@parbox@restore` has it too), and its interline values (:16284-16286): lines
+      // set as the document's, though an enclosing `\\@array` zeroed `\\baselineskip` (`\\lx@begin@alignment`).
+      digest(TokenizeInternal!(r"\parindent\z@\parskip\z@skip\everypar{}\lx@restore@interline"))?;
       // latex.ltx:16323: the minipage's own footnotes, lettered from "a" (latex_constructs `footnote_tag`)
       digest(TokenizeInternal!(r"\def\@mpfn{mpfootnote}\def\thempfn{\thempfootnote}\c@mpfootnote\z@"))?;
       whatsit.set_property("vattach", Stored::from(vattach.to_string()));

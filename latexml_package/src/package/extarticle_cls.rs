@@ -25,4 +25,6 @@ LoadDefinitions!({
   // extsizes' copy of article.cls's title block (`declare_fnsymbol_title_block`), when extarticle is the document's class.
   engine::latex_constructs::declare_fnsymbol_title_block("extarticle", Some(false))?;
   Let!("\\@ptsize", "\\lx@extsizes@ptsize");
+  // The size file's `\parindent` (size8/9/14/17/20.clo, size1x.clo), the class's own size, not article's 10pt.
+  engine::latex_constructs::declare_extsizes_parindent("extarticle")?;
 });

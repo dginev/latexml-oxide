@@ -1,0 +1,17 @@
+% The standard classes' size file sets `\parindent` (size12.clo:87-91: 1.5em of cmr12, 17.62482pt; size10.clo 15pt,
+% size11.clo 17pt, bk1x.clo alike), over plain.tex's 20pt; `\begin{document}` sets `\vsize\textheight` (latex.ltx:9478),
+% the preamble keeping the format's `\vsize = 1000pt` (:22065). Row QA14K4.
+% oracle:  pdflatex (TL 2025) 0 errors: "Body parindent=17.62482pt; vsize=600.0pt; textheight=600.0pt; preamble vsize=1000.0pt."
+% engines: rust base de63485962c = 0 errors, "parindent=20.0pt; vsize=1000.0pt"; Perl's article.cls.ltxml runs no
+%          size file: parindent 20pt, vsize never set
+% expect:  0 errors, 0 warnings; the pdflatex values
+% status:  RED -> GREEN (QA14K4)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>Body parindent=17.62482pt; vsize=600.0pt; textheight=600.0pt; preamble vsize=1000.0pt.</p>`
+\documentclass[12pt]{article}
+\edef\preamblevsize{\the\vsize}
+\setlength\textheight{600pt}
+\begin{document}
+Body parindent=\the\parindent; vsize=\the\vsize; textheight=\the\textheight; preamble vsize=\preamblevsize.
+\end{document}

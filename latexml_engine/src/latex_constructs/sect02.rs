@@ -150,6 +150,13 @@ pub(crate) fn load() -> Result<()> {
       assign_register("\\hsize", textwidth.clone(), None, Vec::new())?;
       assign_register("\\linewidth", textwidth, None, Vec::new())?;
     }
+    // latex.ltx:9477-9478 `\@colht\textheight \@colroom\textheight \vsize\textheight`; the format's `\vsize = 1000pt`
+    // (:22065) stays the preamble's (Perl keeps it in the body too, KNOWN_PERL_ERRORS #1401).
+    if let Some(textheight) = lookup_register("\\textheight", Vec::new())? {
+      assign_register("\\@colht", textheight.clone(), None, Vec::new())?;
+      assign_register("\\@colroom", textheight.clone(), None, Vec::new())?;
+      assign_register("\\vsize", textheight, None, Vec::new())?;
+    }
     // Rust-only divergence (OXIDIZED_DESIGN "Frontmatter / locked-macro protection
     // at begin-document"; reproducer docs/reproducers/frontmatter_maketitle_double.tex):
     // digest the begin-document hook lists (\AtBeginDocument via @at@begin@document,

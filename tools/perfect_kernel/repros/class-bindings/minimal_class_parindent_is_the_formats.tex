@@ -1,0 +1,13 @@
+% minimal.cls runs no size file, so `\parindent` is the format's 20pt (latex.ltx:536), not the 15pt of article's
+% size10.clo:90 that the binding's base class sets. Row QA14K4.
+% oracle:  pdflatex (TL 2025) 0 errors: "Body parindent=20.0pt."
+% engines: rust base MAINDEC07 = 0 errors, 20.0pt; without minimal_cls.rs's reset, 15.0pt
+% expect:  0 errors, 0 warnings; the pdflatex value
+% status:  no-regression guard (QA14K4 round 1)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>Body parindent=20.0pt.</p>`
+\documentclass{minimal}
+\begin{document}
+Body parindent=\the\parindent.
+\end{document}

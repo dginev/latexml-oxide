@@ -1464,7 +1464,9 @@ fn pagegoal_is_vsize_and_strutbox_is_real() {
 ";
   let (stderr, xml) = convert(tex, false);
   assert_eq!(error_count(&stderr), 0, "{stderr}");
-  assert!(xml.contains("[1000.0pt][1000.0pt]"), "{xml}");
+  // `\vsize` is `\textheight` in the body (latex.ltx:9478), as pdflatex prints it; pdflatex's `\pagegoal` is
+  // `\maxdimen` until the page has content.
+  assert!(xml.contains("[550.0pt][550.0pt]"), "{xml}");
   assert!(xml.contains("[8.39996pt,3.60004pt]"), "{xml}");
 }
 
