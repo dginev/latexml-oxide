@@ -103,7 +103,7 @@
           <svg:g stroke-width="1.6pt">
             <svg:path d="M 416.62 0 L 455.99 0" style="fill:none"/>
           </svg:g>
-          <svg:path d="M 41.78 -116.44 h 393.7 v 39.37 h -393.7 Z" style="fill:none"/>
+          <svg:path d="M 41.78 -116.43 h 393.7 v 39.37 h -393.7 Z" style="fill:none"/>
           <svg:g fill="#000000" stroke="#000000" transform="matrix(1.0 0.0 0.0 1.0 200.27 -101.55)">
             <svg:foreignObject height="9.61" overflow="visible" style="--ltx-fo-width:5.54em;--ltx-fo-height:0.69em;--ltx-fo-depth:0em;font-size:10pt;" transform="matrix(1 0 0 -1 0 9.61)" width="76.72"><text font="sansserif bold">Control unit</text></svg:foreignObject>
           </svg:g>

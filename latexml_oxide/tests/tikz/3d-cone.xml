@@ -24,10 +24,10 @@
           </svg:g>
           <svg:path d="M 57.52 4.21 L 68.27 5" style="fill:none"/>
           <svg:path d="M 64.69 72.32 L 64.69 5.36" style="fill:none"/>
-          <svg:g stroke-dasharray="none" stroke-dashoffset="0.0pt" stroke-linecap="round" stroke-linejoin="round" stroke-width="0.32pt" transform="matrix(0.0 1.0 -1.0 0.0 64.69 72.32)">
+          <svg:g stroke-dasharray="none" stroke-dashoffset="0.0pt" stroke-linecap="round" stroke-linejoin="round" stroke-width="0.31999pt" transform="matrix(0.0 1.0 -1.0 0.0 64.69 72.32)">
             <svg:path d="M -1.66 2.21 C -1.52 1.38 0 0.14 0.42 0 C 0 -0.14 -1.52 -1.38 -1.66 -2.21" style="fill:none"/>
           </svg:g>
-          <svg:g stroke-dasharray="none" stroke-dashoffset="0.0pt" stroke-linecap="round" stroke-linejoin="round" stroke-width="0.32pt" transform="matrix(0.0 -1.0 1.0 0.0 64.69 5.36)">
+          <svg:g stroke-dasharray="none" stroke-dashoffset="0.0pt" stroke-linecap="round" stroke-linejoin="round" stroke-width="0.31999pt" transform="matrix(0.0 -1.0 1.0 0.0 64.69 5.36)">
             <svg:path d="M -1.66 2.21 C -1.52 1.38 0 0.14 0.42 0 C 0 -0.14 -1.52 -1.38 -1.66 -2.21" style="fill:none"/>
           </svg:g>
           <svg:g fill="#CCCCFF" fill-opacity="0.8">
@@ -36,7 +36,7 @@
           <svg:g stroke-width="0.4pt">
             <svg:path d="M 10.79 -19.69 L 0 0 L 0 111.96" style="fill:none"/>
           </svg:g>
-          <svg:g stroke-dasharray="none" stroke-dashoffset="0.0pt" stroke-linecap="round" stroke-linejoin="round" stroke-width="0.32pt" transform="matrix(0.0 1.0 -1.0 0.0 0 111.96)">
+          <svg:g stroke-dasharray="none" stroke-dashoffset="0.0pt" stroke-linecap="round" stroke-linejoin="round" stroke-width="0.31999pt" transform="matrix(0.0 1.0 -1.0 0.0 0 111.96)">
             <svg:path d="M -1.66 2.21 C -1.52 1.38 0 0.14 0.42 0 C 0 -0.14 -1.52 -1.38 -1.66 -2.21" style="fill:none"/>
           </svg:g>
           <svg:g stroke-width="0.4pt">
@@ -45,7 +45,7 @@
           <svg:g stroke-width="0.4pt">
             <svg:path d="M -53.9 -3.94 L -82.04 -5.98" style="fill:none"/>
           </svg:g>
-          <svg:g stroke-dasharray="none" stroke-dashoffset="0.0pt" stroke-linecap="round" stroke-linejoin="round" stroke-width="0.32pt" transform="matrix(-0.99738 -0.0723 0.0723 -0.99738 -82.04 -5.98)">
+          <svg:g stroke-dasharray="none" stroke-dashoffset="0.0pt" stroke-linecap="round" stroke-linejoin="round" stroke-width="0.31999pt" transform="matrix(-0.99734 -0.0723 0.0723 -0.99734 -82.04 -5.98)">
             <svg:path d="M -1.66 2.21 C -1.52 1.38 0 0.14 0.42 0 C 0 -0.14 -1.52 -1.38 -1.66 -2.21" style="fill:none"/>
           </svg:g>
           <svg:g fill="#CCCCFF" fill-opacity="0.8">
@@ -57,18 +57,18 @@
             <svg:path d="M 30.51 60.83 L 45.75 -11.14 L 10.79 -19.69 L 7.2 55.12 Z"/>
           </svg:g>
           <svg:path d="M -0.63 92.08 L -35.31 89.53" style="fill:none"/>
-          <svg:g stroke-dasharray="none" stroke-dashoffset="0.0pt" stroke-linecap="round" stroke-linejoin="round" stroke-width="0.32pt" transform="matrix(0.99731 0.0732 -0.0732 0.99731 -0.63 92.08)">
+          <svg:g stroke-dasharray="none" stroke-dashoffset="0.0pt" stroke-linecap="round" stroke-linejoin="round" stroke-width="0.31999pt" transform="matrix(0.99727 0.07318 -0.07318 0.99727 -0.63 92.08)">
             <svg:path d="M -1.66 2.21 C -1.52 1.38 0 0.14 0.42 0 C 0 -0.14 -1.52 -1.38 -1.66 -2.21" style="fill:none"/>
           </svg:g>
-          <svg:g stroke-dasharray="none" stroke-dashoffset="0.0pt" stroke-linecap="round" stroke-linejoin="round" stroke-width="0.32pt" transform="matrix(-0.99731 -0.0732 0.0732 -0.99731 -35.31 89.53)">
+          <svg:g stroke-dasharray="none" stroke-dashoffset="0.0pt" stroke-linecap="round" stroke-linejoin="round" stroke-width="0.31999pt" transform="matrix(-0.99727 -0.07318 0.07318 -0.99727 -35.31 89.53)">
             <svg:path d="M -1.66 2.21 C -1.52 1.38 0 0.14 0.42 0 C 0 -0.14 -1.52 -1.38 -1.66 -2.21" style="fill:none"/>
           </svg:g>
           <svg:path d="M -35.94 72.44 L -35.94 96.34" style="fill:none"/>
           <svg:path d="M -0.63 105.74 L -53.26 101.9" style="fill:none"/>
-          <svg:g stroke-dasharray="none" stroke-dashoffset="0.0pt" stroke-linecap="round" stroke-linejoin="round" stroke-width="0.32pt" transform="matrix(0.99734 0.07285 -0.07285 0.99734 -0.63 105.74)">
+          <svg:g stroke-dasharray="none" stroke-dashoffset="0.0pt" stroke-linecap="round" stroke-linejoin="round" stroke-width="0.31999pt" transform="matrix(0.9973 0.07283 -0.07283 0.9973 -0.63 105.74)">
             <svg:path d="M -1.66 2.21 C -1.52 1.38 0 0.14 0.42 0 C 0 -0.14 -1.52 -1.38 -1.66 -2.21" style="fill:none"/>
           </svg:g>
-          <svg:g stroke-dasharray="none" stroke-dashoffset="0.0pt" stroke-linecap="round" stroke-linejoin="round" stroke-width="0.32pt" transform="matrix(-0.99734 -0.07285 0.07285 -0.99734 -53.26 101.9)">
+          <svg:g stroke-dasharray="none" stroke-dashoffset="0.0pt" stroke-linecap="round" stroke-linejoin="round" stroke-width="0.31999pt" transform="matrix(-0.9973 -0.07283 0.07283 -0.9973 -53.26 101.9)">
             <svg:path d="M -1.66 2.21 C -1.52 1.38 0 0.14 0.42 0 C 0 -0.14 -1.52 -1.38 -1.66 -2.21" style="fill:none"/>
           </svg:g>
           <svg:g fill="#CCCCFF" fill-opacity="0.8">
@@ -77,7 +77,7 @@
           <svg:g stroke-width="0.4pt">
             <svg:path d="M 16.23 -29.64 L 10.79 -19.69" style="fill:none"/>
           </svg:g>
-          <svg:g stroke-dasharray="none" stroke-dashoffset="0.0pt" stroke-linecap="round" stroke-linejoin="round" stroke-width="0.32pt" transform="matrix(0.47977 -0.8774 0.8774 0.47977 16.23 -29.64)">
+          <svg:g stroke-dasharray="none" stroke-dashoffset="0.0pt" stroke-linecap="round" stroke-linejoin="round" stroke-width="0.31999pt" transform="matrix(0.47972 -0.87737 0.87737 0.47972 16.23 -29.64)">
             <svg:path d="M -1.66 2.21 C -1.52 1.38 0 0.14 0.42 0 C 0 -0.14 -1.52 -1.38 -1.66 -2.21" style="fill:none"/>
           </svg:g>
           <svg:g fill="#FFFFFF">
@@ -207,8 +207,8 @@
                 </XMath>
               </Math></svg:foreignObject>
           </svg:g>
-          <svg:path d="M 129.57 18.98 M 134.49 10.45 C 139.2 13.99 140.81 21.81 138.09 27.93 C 135.37 34.05 129.35 36.15 124.65 32.61 C 119.94 29.08 118.33 21.26 121.04 15.14 C 121.91 13.19 123.15 11.58 124.14 10.83" style="fill:none"/>
-          <svg:g stroke-dasharray="none" stroke-dashoffset="0.0pt" stroke-linecap="round" stroke-linejoin="round" stroke-width="0.32pt" transform="matrix(0.79976 -0.60031 0.60031 0.79976 124.14 10.83)">
+          <svg:path d="M 129.57 18.98 M 134.49 10.45 C 139.2 13.99 140.81 21.81 138.09 27.93 C 135.37 34.05 129.35 36.15 124.65 32.61 C 119.94 29.08 118.33 21.26 121.04 15.14 C 121.91 13.19 123.15 11.57 124.14 10.83" style="fill:none"/>
+          <svg:g stroke-dasharray="none" stroke-dashoffset="0.0pt" stroke-linecap="round" stroke-linejoin="round" stroke-width="0.31999pt" transform="matrix(0.79982 -0.60019 0.60019 0.79982 124.14 10.83)">
             <svg:path d="M -1.66 2.21 C -1.52 1.38 0 0.14 0.42 0 C 0 -0.14 -1.52 -1.38 -1.66 -2.21" style="fill:none"/>
           </svg:g>
           <svg:path d="M 117.48 57.09 M 107.28 -16.69 M 145 55.12 M 148.58 -19.69" style="stroke:none"/>

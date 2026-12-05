@@ -1,0 +1,64 @@
+% pgf's other function families on scaled points, each by pgf's own algorithm: tan/cot/sec/cosec from its sine and
+% cosine table and `reciprocal`, asin/acos/atan/atan2 from its 1001-entry tables (pgfmathfunctions.trigonometric.code.tex
+% :192-411), sinh/cosh/tanh from `exp` and `divide` (misc.code.tex:90-124), `sqrt` digit by digit (basic.code.tex:562-735).
+% A register past `\maxdimen` is TeX's: "Dimension too large" and `\maxdimen` at each scan, its sign kept only where
+% scanned (tex.web §448, §453), so `-16000-1000` is +16383.99998; `int` splits its operand's text, no scan.
+% The third paragraph: the long division writes every digit of a count before the point (`500/3.3` 151.51501,
+% basic.code.tex:121-125) and carries a count of 10 behind it (`1887.61/11.5`, :148-176); `sqrt`, `pi` and
+% `\pgfmathsqrt` keep the text pgf writes (`1.41421`, `2.00000`, `3.141592654`); `sinh` holds each `exp` to
+% `\maxdimen` (misc.code.tex:100-111). The fourth: the macro forms of a division.
+% witness: synthetic (the families of the PGFMATHSP oracle, kit/l3fp_oracle.py pgf_*).
+% status:  GREEN (PGFMATHSP r1).
+% oracle:  pdflatex 5 `!` (Dimension too large: div, the sum, the quotient and the sum, cot): [0.57732] [2.67473]
+%          [2.01529] [-1.407] [17.45761] [135.42563] [74.87656] [-150.25594] [1.6983] [4.14418] [0.6042] [6.10783]
+%          [2.0] / [16383] [16383.99998] [16383] [16383.74998] [16384].
+% ours:    base 2 errors, [0.57735] [2.67462] [2.01525] [-1.40687] [17.4576] [135.42562] [74.87599] [-150.25512]
+%          [1.69838] [4.14431] [0.60437] [6.10785] [2.0] / [46697] [-16383.99998] [3312969] [16383.99998] [16384];
+%          head the pdflatex values and errors.
+%          p3/p4 pdflatex 5 more `!` (20000pt; 4 in sinh's exp series): [10.0] [151.51501] [4848.48035] [10.00005]
+%          [6553.6001] [10] [164.14001] [1.41421] [1.73205] [2.00000] [3.141592654] [1.41421] [8191.99998] /
+%          [40.0] [133] [86.22038pt]. PGFMATHSP r0b: 16383.99998 and an Error for every quotient of 10 or more,
+%          a panic in the test profile at `16000/3.3`; [1.41422] [1.73206] [2.0] [3.14159]; sinh 9965.1158.
+% expect:  7 errors (pdflatex 10: the 3 inside `exp`'s series are a row), 0 warnings, the pdflatex values.
+\documentclass{article}
+\usepackage{pgfmath}
+\newcommand\pv[1]{\pgfmathparse{#1}[\pgfmathresult]}
+\begin{document}
+\pv{tan(30)}
+\pv{cot(20.5)}
+\pv{sec(60.25)}
+\pv{cosec(-45.3)}
+\pv{asin(0.3)}
+\pv{acos(-0.71234)}
+\pv{atan(3.7)}
+\pv{atan2(-2,-3.5)}
+\pv{sinh(1.3)}
+\pv{cosh(-2.1)}
+\pv{tanh(0.7)}
+\pv{sqrt(37.3058)+0}
+\pv{sqrt(2)*sqrt(2)}
+
+\pv{div(304,0.00651)}
+\pv{-16000-1000}
+\pv{int(430.686/0.00013+0.5)}
+\pv{cot(0.0009)}
+\pv{int(16384.4)}
+
+\pv{25/2.5}
+\pv{500/3.3}
+\pv{16000/3.3}
+\pv{1cm/1mm}
+\pv{20000/2.5}
+\pv{div(30,2.9)}
+\pv{1887.61/11.5}
+\pv{sqrt(2)}
+\pv{sqrt(3)}
+\pv{sqrt(4)}
+\pv{pi}
+\pgfmathsqrt{2}[\pgfmathresult]
+\pv{sinh(9.9)}
+
+\pgfmathsetmacro\a{100/2.5}[\a]
+\pgfmathtruncatemacro\b{1000/7.5}[\b]
+\pgfmathsetlengthmacro\c{10cm/3.3}[\c]
+\end{document}

@@ -7,7 +7,8 @@
 % witness: synthetic
 % oracle:  pdflatex each paragraph alone: [0][0] (9 `!`), [0.0pt] (4), [0][0] (9), "Unknown function"/"Unknown
 %   operator" in each; together 7 `!`, the later ones with calc's value; Perl 0 E, 0 W, [10.56][21.12] [10.56pt] [6.0][5.0]
-% engines: rust DTL1f, DTL1g: [21.11121][21.11121] [21.1112pt] [6.0][5.0], 0 errors, 0 warnings; EB1: the same
+% engines: rust PGFMATHSP: [21.1112] as pgf prints the value (its `2*width("xx")` twin, pdflatex [21.1112]);
+%          rust DTL1f, DTL1g: [21.11121][21.11121] [21.1112pt] [6.0][5.0], 0 errors, 0 warnings; EB1: the same
 %   values, 0 errors, 5 warnings; PGF1007: the same values, 5 errors, 0 warnings
 % expect:  calc's value and a counted Error per parse
 % status:  RED (DTL1f, DTL1g) -> GREEN (EB1, a Warning) -> GREEN (PGF1007, the Error), a row of

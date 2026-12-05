@@ -127,7 +127,8 @@ fn amsthm_proof_title_ends_with_addpunct() {
 /// (graphics.sty:150-154) and `\includegraphics[width=3cm]{x.tex}` follows it as graphics.sty's `\Gin@setfile` does:
 /// gincltex's reader boxes the file (`\Gread@tex`), its include scales the box to the asked width (`\Ginclude@tex`,
 /// `\resizebox*`). The TikZ picture is in the figure, 3cm (85.4pt) wide; no `.tex` goes to the image converter
-/// (1604.05572, 2511.17298, 2305.04329, 2408.06999, 2305.16841).
+/// (1604.05572, 2511.17298, 2305.04329, 2408.06999, 2305.16841). The scale was 1.84152433962028 until pgfmath computed
+/// on scaled points (PGFMATHSP): the picture's `\wd` is now pdflatex's 46.35202pt.
 #[test]
 fn gincltex_tex_graphic_is_read_as_tex() {
   let (log, xml) = latexml::util::test::convert_files_with(
@@ -142,7 +143,7 @@ fn gincltex_tex_graphic_is_read_as_tex() {
   assert!(!xml.contains("<graphics "), "{xml}");
   assert!(
     xml.contains(
-      r#"<inline-block depth="0.0pt" height="65.2pt" width="85.4pt" xscale="1.84152433962028""#
+      r#"<inline-block depth="0.0pt" height="65.2pt" width="85.4pt" xscale="1.84152737071952""#
     ),
     "{xml}"
   );
@@ -150,7 +151,7 @@ fn gincltex_tex_graphic_is_read_as_tex() {
     &xml,
     "picture",
     &[r#"xml:id="S0.F1.pic1""#],
-    r##"<picture height="48.99" width="59.53" xml:id="S0.F1.pic1"><svg:svg height="48.99" overflow="visible" version="1.1" viewBox="0 0 59.53 48.99" width="59.53"><svg:g fill="#000000" stroke="#000000" stroke-width="0.4pt" transform="translate(0,48.99) matrix(1 0 0 -1 0 0) translate(0.28,0) translate(0,0.28)"><svg:path d="M 0 0 L 39.37 39.37" style="fill:none"/><svg:g fill="#000000" stroke="#000000" transform="matrix(1.0 0.0 0.0 1.0 44.26 34.64)"><svg:foreignObject height="9.46" overflow="visible" style="--ltx-fo-width:0.75em;--ltx-fo-height:0.68em;--ltx-fo-depth:0em;font-size:10pt;" transform="matrix(1 0 0 -1 0 9.46)" width="10.38"><text xml:id="S0.F1.pic1.1">A</text></svg:foreignObject></svg:g></svg:g></svg:svg></picture>"##,
+    r##"<picture height="48.99" width="59.52" xml:id="S0.F1.pic1"><svg:svg height="48.99" overflow="visible" version="1.1" viewBox="0 0 59.52 48.99" width="59.52"><svg:g fill="#000000" stroke="#000000" stroke-width="0.4pt" transform="translate(0,48.99) matrix(1 0 0 -1 0 0) translate(0.28,0) translate(0,0.28)"><svg:path d="M 0 0 L 39.37 39.37" style="fill:none"/><svg:g fill="#000000" stroke="#000000" transform="matrix(1.0 0.0 0.0 1.0 44.26 34.64)"><svg:foreignObject height="9.46" overflow="visible" style="--ltx-fo-width:0.75em;--ltx-fo-height:0.68em;--ltx-fo-depth:0em;font-size:10pt;" transform="matrix(1 0 0 -1 0 9.46)" width="10.38"><text xml:id="S0.F1.pic1.1">A</text></svg:foreignObject></svg:g></svg:g></svg:svg></picture>"##,
   );
 }
 
@@ -240,7 +241,7 @@ fn standalone_loads_gincltex() {
   assert!(!xml.contains("<graphics "), "{xml}");
   assert!(
     xml.contains(
-      r#"<inline-block depth="0.0pt" height="65.2pt" width="85.4pt" xscale="1.84152433962028""#
+      r#"<inline-block depth="0.0pt" height="65.2pt" width="85.4pt" xscale="1.84152737071952""#
     ),
     "{xml}"
   );

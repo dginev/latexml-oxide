@@ -4,7 +4,12 @@
 //! Replaces TeX-level pgfmath operations with native Rust implementations
 //! for better precision and performance. Without this, pgf math runs in
 //! TeX's fixed-point arithmetic which has different rounding behavior.
-use latexml_core::common::{dimension::fixedformat, numeric_ops::fixpoint};
+use latexml_core::common::{
+  dimension::fixedformat,
+  numeric_ops::{
+    MAX_DIMEN, UNITY, UNITY_F64, fixpoint_unit_checked, round_decimals, scale_by_factor,
+  },
+};
 
 use crate::prelude::*;
 
@@ -83,33 +88,861 @@ fn pgfmath_result_str(value: f64) -> String {
   s
 }
 
-/// pgf's `@` arithmetic is TeX dimension-register arithmetic (pgfmathfunctions.basic.code.tex:16-25 `add`:
-/// `\pgfmath@x=#1pt\relax \pgfmath@y=#2pt\relax \advance\pgfmath@x by\pgfmath@y`; `subtract`, `neg` alike): an
-/// operand is scanned to scaled points as `#1pt` is (tex.web §102 `round_decimals`), the arithmetic is on integers,
-/// and the result is printed by `\the` (`\pgfmath@returnone`, §103 `print_scaled`). Done in f64 and rounded to five
-/// decimals, as Perl's binding does (pgfmath.code.tex.ltxml:85-90, :155-156), the cloud shape's border-anchor binary
-/// search (pgflibraryshapes.symbols.code.tex:1236-1292, which ends on `\ifdim\p pt=\s pt`) could round its midpoint up
-/// to its end forever: Fatal on 2606.26406 and 2508.07407 (KNOWN_PERL_ERRORS #461).
-/// A value past TeX's largest dimension is clamped to it, as TeX's `arith_error` clamps a scanned `#1pt` (§460) — and
-/// so the integer arithmetic below cannot overflow.
-fn pgfmath_sp(text: &Tokens) -> i64 {
-  fixpoint(
-    parse_pgf_number(text).clamp(-MAX_PGF_NUMBER, MAX_PGF_NUMBER),
-    None,
-  )
+// ==================== pgf's dimension arithmetic ====================
+
+/// A pgfmath value as pgf holds it, in a TeX dimension register (`\pgfmath@x=#1pt`): scaled points. pgf's functions
+/// scan each operand as `#1pt` (tex.web §102 `round_decimals`), compute on the integers and print the result with
+/// `\the` (`\pgfmath@returnone`, §103 `print_scaled`), so the natives compute on these to give pgf's digits (DG
+/// 2026-12-05). Perl computes in f64 (pgfmath.code.tex.ltxml:182-218, :575, :638; KNOWN_PERL_ERRORS #1391): a 1sp
+/// drift between two corner anchors of a `rounded rectangle` sent its border anchor down a 2sp segment whose
+/// intersection overflowed (2609.20331). In f64 rounded to five decimals, the cloud shape's border-anchor binary search
+/// (pgflibraryshapes.symbols.code.tex:1236-1292, ending on `\ifdim\p pt=\s pt`) rounded its midpoint up to its end
+/// forever: Fatal on 2606.26406 and 2508.07407 (KNOWN_PERL_ERRORS #461).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+struct Sp(i64);
+
+impl Sp {
+  const ZERO: Sp = Sp(0);
+  const ONE: Sp = Sp(UNITY);
+
+  /// A dimension as TeX's `scan_dimen` ends it: past `max_dimen` the Error "Dimension too large" and `max_dimen`,
+  /// negated only for a sign that was scanned (tex.web §448, §453, §460) — `div(304,0.00651)` is 16383 in pdflatex,
+  /// and `-16000-1000` is +16383.99998, its sign held in the register, not scanned.
+  fn scanned(sp: i64, negative: bool) -> Sp {
+    if sp.abs() <= MAX_DIMEN {
+      return Sp(sp);
+    }
+    report_pgfmath_error(
+      "pgfmath",
+      "overflow",
+      &format!("Dimension too large: {}", fixedformat(sp, None)),
+    );
+    Sp(if negative { -MAX_DIMEN } else { MAX_DIMEN })
+  }
+
+  /// `\pgfmath@returnone\pgfmath@x` (pgfmathutil.code.tex:280-284): the register assigned to itself, which TeX's
+  /// `scan_dimen` clamps — a sum or a reciprocal past `max_dimen` (`\advance` never checks, §1238) ends there.
+  fn returned(self) -> Sp { Sp::scanned(self.0, false) }
+
+  /// `#1pt` of a value: its magnitude rounded half up (tex.web §102), its sign apart (§448).
+  fn of(points: f64) -> Sp { Sp::scanned((points * UNITY_F64).round() as i64, points < 0.0) }
+
+  /// `<int>.<digits>pt`, the integer part already a magnitude.
+  fn decimal(negative: bool, int: i64, digits: &[u8]) -> Sp {
+    let sp = int
+      .saturating_mul(UNITY)
+      .saturating_add(round_decimals(digits));
+    Sp::scanned(if negative { -sp } else { sp }, negative)
+  }
+
+  /// `±I.DDDDD`, given in units of 1e-5 (a pgf table entry, a `sqrt` root), as `#1pt` scans it.
+  fn five_places(value: i64) -> Sp {
+    let magnitude = value.unsigned_abs();
+    let mut digits = [b'0'; 5];
+    let mut rest = magnitude % 100_000;
+    for digit in digits.iter_mut().rev() {
+      *digit = b'0' + (rest % 10) as u8;
+      rest /= 10;
+    }
+    Sp::decimal(value < 0, (magnitude / 100_000) as i64, &digits)
+  }
+
+  fn points(self) -> f64 { self.0 as f64 / UNITY_F64 }
+
+  /// `\pgfmath@tonumber`: the value as `\the` prints it, without its `pt`.
+  fn printed(self) -> String { fixedformat(self.0, None) }
+
+  /// The digits `\the` prints after the point (tex.web §103 `print_scaled`, at least one, at most five), unallocated.
+  fn fraction_digits(self) -> ([u8; 5], usize) {
+    let (mut digits, mut places) = ([b'0'; 5], 0);
+    let (mut s, mut delta) = (10 * (self.0.abs() % UNITY) + 5, 10);
+    loop {
+      if delta > UNITY {
+        s += 0x8000 - 50000;
+      }
+      digits[places] = b'0' + (s / UNITY) as u8;
+      places += 1;
+      s = 10 * (s % UNITY);
+      delta *= 10;
+      if s <= delta {
+        return (digits, places);
+      }
+    }
+  }
+
+  /// The integer part `\the` prints, which a count assignment reads up to the `.`.
+  fn whole(self) -> i64 { self.0 / UNITY }
+
+  /// The fraction after that `.`, a positive dimension (pgf's `\afterassignment\pgfmath@xa`).
+  fn fraction(self) -> Sp { Sp(self.0.abs() % UNITY) }
+
+  /// `\pgfmath@x=\pgfmath@tonumber{factor}\pgfmath@x` (tex.web §455).
+  fn times(self, factor: Sp) -> Sp { Sp::scanned(scale_by_factor(self.0, factor.0), factor.0 < 0) }
+
+  /// `\divide` by a count, truncated (§1240, §106); by 0 TeX's "Arithmetic overflow" leaves the register.
+  fn over(self, n: i64) -> Sp { if n == 0 { self } else { Sp(self.0 / n) } }
+
+  fn abs(self) -> Sp { Sp(self.0.abs()) }
 }
+
+impl std::ops::Add for Sp {
+  type Output = Sp;
+  fn add(self, other: Sp) -> Sp { Sp(self.0.saturating_add(other.0)) }
+}
+
+impl std::ops::Sub for Sp {
+  type Output = Sp;
+  fn sub(self, other: Sp) -> Sp { Sp(self.0.saturating_sub(other.0)) }
+}
+
+impl std::ops::Neg for Sp {
+  type Output = Sp;
+  fn neg(self) -> Sp { Sp(-self.0) }
+}
+
+/// A primitive's operand (`\pgfmathadd@{#1}{#2}`): a value past TeX's largest dimension is clamped to it, as TeX's
+/// `arith_error` clamps a scanned `#1pt` (§460).
+fn pgfmath_sp(text: &Tokens) -> Sp {
+  Sp::of(parse_pgf_number(text).clamp(-MAX_PGF_NUMBER, MAX_PGF_NUMBER))
+}
+
+/// pgf's `\pgfmath@small@number`, 0.00002pt: where its long division stops (pgfmathfunctions.basic.code.tex:102).
+const PGF_SMALL_NUMBER: Sp = Sp(1);
 
 /// pgf's `divide` (pgfmathfunctions.basic.code.tex:66-100): a whole divisor divides the scaled points as TeX's
 /// `\divide` does, truncating toward zero (§1240 → §106 `x_over_n`), so an interval halved to 1sp has its midpoint at
-/// its start; any other divisor is pgf's long division, its quotient on the same grid. A zero divisor leaves the
-/// dividend ([`pgfmath_divide`]).
-fn pgfmath_divide_sp(x: i64, y: i64) -> i64 {
-  if y == 0 {
-    fixpoint(pgfmath_divide(x as f64 / 65536.0, 0.0), None)
-  } else if y % 65536 == 0 {
-    x / (y / 65536)
+/// its start; a divisor below 1pt multiplies by its `reciprocal`; any other is pgf's long division, digit by digit.
+/// A zero divisor leaves the dividend ([`pgfmath_divide`]).
+fn pgf_divide(x: Sp, y: Sp) -> Sp {
+  if y == Sp::ZERO {
+    return Sp::of(pgfmath_divide(x.points(), 0.0));
+  }
+  if y.fraction() == Sp::ZERO {
+    return x.over(y.whole());
+  }
+  let quotient = if y.abs() < Sp::ONE {
+    x.abs().times(pgf_reciprocal(y.abs()))
   } else {
-    fixpoint(x as f64 / y as f64, None)
+    pgf_long_division(x.abs(), y.abs())
+  };
+  if (x.0 < 0) != (y.0 < 0) {
+    -quotient
+  } else {
+    quotient
+  }
+  .returned()
+}
+
+/// `\pgfmathresult` as `\pgfmathdivide@@` writes it (pgfmathfunctions.basic.code.tex:104-146): its whole part, whether
+/// its point is written, and the digits after it, of which `scan_dimen` reads the first 17 (tex.web §452).
+#[derive(Default)]
+struct QuotientText {
+  whole:  i64,
+  point:  bool,
+  digits: [u8; 17],
+  places: usize,
+}
+
+impl QuotientText {
+  /// `\edef\pgfmathresult{\pgfmathresult\the\c@pgfmath@counta}`: all the count's decimal digits, after the whole part
+  /// or after the point (a count before the point has several, 151 in `500/3.3`).
+  fn append(&mut self, count: i64) {
+    let mut buffer = [0u8; 20];
+    let mut start = buffer.len();
+    let mut rest = count;
+    loop {
+      start -= 1;
+      buffer[start] = b'0' + (rest % 10) as u8;
+      rest /= 10;
+      if rest == 0 {
+        break;
+      }
+    }
+    for &digit in &buffer[start..] {
+      if !self.point {
+        self.whole = self
+          .whole
+          .saturating_mul(10)
+          .saturating_add(i64::from(digit - b'0'));
+      } else {
+        if let Some(slot) = self.digits.get_mut(self.places) {
+          *slot = digit;
+        }
+        self.places += 1;
+      }
+    }
+  }
+
+  /// The text read as `pt`.
+  fn value(&self) -> Sp { Sp::decimal(false, self.whole, &self.digits[..self.places.min(17)]) }
+
+  /// `\pgfmathdivide@advance@last@digit` (:148-176): a unit of the last place written, the fifth at most, added
+  /// (`\advance`), and the sum written back as `\the` prints it, a zero fraction as no digit.
+  fn carry(&mut self) {
+    let unit = match self.places {
+      0 => Sp::ONE,
+      places => Sp::decimal(false, 0, &b"00001"[5 - places.min(5)..]),
+    };
+    let sum = self.value() + unit;
+    self.whole = sum.whole();
+    let (fraction, places) = sum.fraction_digits();
+    self.places = if sum.fraction() == Sp::ZERO {
+      0
+    } else {
+      places
+    };
+    self.digits[..places].copy_from_slice(&fraction[..places]);
+  }
+}
+
+/// pgf's `\pgfmathdivide@@` (pgfmathfunctions.basic.code.tex:104-146): the quotient's decimal digits, the divisor
+/// divided by ten through its printed form (`\pgfmathdivide@dimenbyten`, :180-191) at each place, and a count of 10
+/// or more behind the point carried into the place before it (`\pgfmathdivide@advance@last@digit`, :148-176).
+fn pgf_long_division(mut x: Sp, mut y: Sp) -> Sp {
+  let mut quotient = QuotientText::default();
+  while PGF_SMALL_NUMBER < x && PGF_SMALL_NUMBER < y {
+    if y > x {
+      quotient.point = true;
+      // `\pgfmathdivide@dimenbyten`: the printed point moved one place left, read back.
+      let (int, (fraction, places)) = (y.whole(), y.fraction_digits());
+      let mut digits = [b'0'; 6];
+      digits[0] = b'0' + (int % 10) as u8;
+      digits[1..=places].copy_from_slice(&fraction[..places]);
+      y = Sp::decimal(false, int / 10, &digits[..=places]);
+      if y > x {
+        quotient.append(0);
+      }
+    } else {
+      let mut count = x.0 / y.0;
+      x = x - Sp(count * y.0);
+      if quotient.point && count > 9 {
+        quotient.carry();
+        count -= 10;
+        if count == 0 {
+          continue;
+        }
+      }
+      quotient.append(count);
+    }
+  }
+  quotient.value()
+}
+
+/// pgf's `reciprocal` (pgfmathfunctions.basic.code.tex:194-243): `1/y` from the digits of `y` as printed, an integer
+/// by `\divide`, otherwise `10^9` divided by its leading digits, the remainder scaled back by `\divide` or by 0.1 four
+/// times.
+fn pgf_reciprocal(y: Sp) -> Sp {
+  let negative = y < Sp::ZERO;
+  let int = y.abs().whole();
+  let (fraction, places) = y.fraction_digits();
+  let mut padded = [b'0'; 5];
+  padded[..places].copy_from_slice(&fraction[..places]);
+  let signed = |places: usize| {
+    let value = padded[..places]
+      .iter()
+      .fold(int, |value, digit| 10 * value + i64::from(digit - b'0'));
+    if negative { -value } else { value }
+  };
+  if padded.iter().all(|&digit| digit == b'0') {
+    return Sp::ONE.over(if negative { -int } else { int });
+  }
+  let large = !negative && int > 100;
+  let leading = signed(if large { 3 } else { 5 });
+  let quotient = 1_000_000_000 / leading;
+  let whole = quotient / 10_000;
+  let rest = Sp((quotient - whole * 10_000) * UNITY);
+  let rest = if large {
+    rest.over(1_000_000)
+  } else {
+    let tenth = Sp::of(0.1);
+    rest.times(tenth).times(tenth).times(tenth).times(tenth)
+  };
+  (Sp::scanned(whole * UNITY, whole < 0) + rest).returned()
+}
+
+/// pgf's `mod` (pgfmathfunctions.basic.code.tex:263-278): the dividend less the divisor times their truncated quotient
+/// in scaled points; a zero divisor leaves the dividend. Its `Mod` (:286-297) adds the divisor to a negative result.
+fn pgf_mod(x: Sp, y: Sp, never_negative: bool) -> Sp {
+  if y == Sp::ZERO {
+    return Sp::of(pgfmath_divide(x.points(), 0.0));
+  }
+  let rest = x - Sp(y.0 * (x.0 / y.0));
+  if never_negative && rest < Sp::ZERO {
+    rest + y
+  } else {
+    rest
+  }
+}
+
+/// pgf's `ln` (pgfmathfunctions.basic.code.tex:303-437): the argument halved or doubled into (1/2, 2] by a power of
+/// two, then a fifth-degree polynomial, plus that power, times ln 2. `None` for an argument not above 0, where pgf
+/// errs.
+fn pgf_ln(x: Sp) -> Option<Sp> {
+  if x <= Sp::ZERO {
+    return None;
+  }
+  let pt = |value: f64| Sp::of(value);
+  let power: i64 = if x > pt(2.0) {
+    // Divided by 2^k for the least k with x < 2^(k+1)pt, at most 13.
+    (1..13).find(|k| x < Sp(UNITY << (k + 1))).unwrap_or(13)
+  } else if x < Sp::ONE {
+    let above = |exponent: i32| x > Sp::of(2_f64.powi(-exponent));
+    let pick = |test: bool, yes: i64, no: i64| if test { yes } else { no };
+    if above(7) {
+      if above(3) {
+        pick(above(1), -1, -2)
+      } else if above(5) {
+        pick(above(4), -3, -4)
+      } else {
+        pick(above(6), -5, -6)
+      }
+    } else if above(11) {
+      if above(9) {
+        pick(above(8), -7, -8)
+      } else {
+        pick(above(10), -9, -10)
+      }
+    } else if above(13) {
+      pick(x > pt(0.0002441406256), -11, -12)
+    } else {
+      -13
+    }
+  } else {
+    0
+  };
+  let x = if power >= 0 {
+    x.over(1 << power)
+  } else {
+    Sp(x.0 << -power)
+  };
+  let mut sum = x.times(pt(0.04300521312)) - pt(0.4025153233);
+  for coefficient in [1.589480044, -3.489886985, 5.047861502, -2.787927935] {
+    sum = sum.times(x) + pt(coefficient);
+  }
+  Some((sum + Sp(power * UNITY)).times(pt(PGF_LN_2)))
+}
+
+/// pgf's `exp` (pgfmathfunctions.basic.code.tex:461-487): the Taylor series of `e^|x|` term by term until the sum stops
+/// changing, the reciprocal of it for a negative `x`, and 1sp below -9.
+fn pgf_exp(x: Sp) -> Sp {
+  if x < Sp::of(-9.0) {
+    return Sp(1);
+  }
+  let magnitude = x.abs();
+  let (mut sum, mut term) = (Sp::ONE, Sp::ONE);
+  for n in 1.. {
+    term = term.over(n).times(magnitude);
+    let next = sum + term;
+    if next == sum {
+      break;
+    }
+    sum = next;
+  }
+  if x < Sp::ZERO {
+    pgf_reciprocal(sum)
+  } else {
+    sum
+  }
+}
+
+/// pgf's `pow` (pgfmathfunctions.basic.code.tex:666-708): `0^0` is 1, `0^y` 0; a whole exponent by repeated squaring
+/// (of the reciprocal for a negative one), any other `exp(y·ln x)`. `None` where `ln` errs.
+fn pgf_pow(x: Sp, y: Sp) -> Option<Sp> {
+  if x == Sp::ZERO {
+    return Some(if y == Sp::ZERO { Sp::ONE } else { Sp::ZERO });
+  }
+  if y.fraction() != Sp::ZERO {
+    return Some(pgf_exp(pgf_ln(x)?.times(y)));
+  }
+  let mut count = y.whole();
+  let mut base = x;
+  if count < 0 {
+    count = -count;
+    base = pgf_reciprocal(x);
+  }
+  let mut power = Sp::ONE;
+  while count > 0 {
+    if count % 2 == 1 {
+      power = base.times(power);
+    }
+    if count > 1 {
+      base = base.times(base);
+    }
+    count /= 2;
+  }
+  Some(power)
+}
+
+/// pgf's cosine table, `\pgfmath@cos@0` to `\pgfmath@cos@180` in 1e-5 (pgfmathfunctions.trigonometric.code.tex:417-507).
+#[rustfmt::skip]
+const PGF_COS_TABLE: [i32; 181] = [
+  100000, 99985, 99939, 99863, 99756, 99619, 99452, 99255, 99027, 98769, 98481, 98163,
+  97815, 97437, 97030, 96593, 96126, 95630, 95106, 94552, 93969, 93358, 92718, 92050,
+  91355, 90631, 89879, 89101, 88295, 87462, 86603, 85717, 84805, 83867, 82904, 81915,
+  80902, 79864, 78801, 77715, 76604, 75471, 74314, 73135, 71934, 70711, 69466, 68200,
+  66913, 65606, 64279, 62932, 61566, 60182, 58779, 57358, 55919, 54464, 52992, 51504,
+  50000, 48481, 46947, 45399, 43837, 42262, 40674, 39073, 37461, 35837, 34202, 32557,
+  30902, 29237, 27564, 25882, 24192, 22495, 20791, 19081, 17365, 15643, 13917, 12187,
+  10453, 8716, 6976, 5234, 3490, 1745, 0, -1745, -3490, -5234, -6976, -8716,
+  -10453, -12187, -13917, -15643, -17365, -19081, -20791, -22495, -24192, -25882, -27564, -29237,
+  -30902, -32557, -34202, -35837, -37461, -39073, -40674, -42262, -43837, -45399, -46947, -48481,
+  -50000, -51504, -52992, -54464, -55919, -57358, -58779, -60182, -61566, -62932, -64279, -65606,
+  -66913, -68200, -69466, -70711, -71934, -73135, -74314, -75471, -76604, -77715, -78801, -79864,
+  -80902, -81915, -82904, -83867, -84805, -85717, -86603, -87462, -88295, -89101, -89879, -90631,
+  -91355, -92050, -92718, -93358, -93969, -94552, -95106, -95630, -96126, -96593, -97030, -97437,
+  -97815, -98163, -98481, -98769, -99027, -99255, -99452, -99619, -99756, -99863, -99939, -99985,
+  -100000,
+];
+
+/// pgf's `\pgfmath@atan@0` to `\pgfmath@atan@1000`, `atan(k/1000)` in degrees, in 1e-5 (pgfmathfunctions.trigonometric.code.tex:563-1063).
+#[rustfmt::skip]
+const PGF_ATAN_TABLE: [i32; 1001] = [
+  0, 5729, 11459, 17188, 22918, 28647, 34377, 40106, 45835, 51564, 57293, 63022,
+  68751, 74480, 80208, 85937, 91665, 97393, 103121, 108848, 114576, 120303, 126030, 131757,
+  137483, 143209, 148935, 154661, 160386, 166111, 171835, 177560, 183284, 189007, 194730, 200453,
+  206175, 211897, 217619, 223340, 229061, 234781, 240500, 246220, 251938, 257657, 263374, 269092,
+  274808, 280524, 286240, 291955, 297669, 303383, 309097, 314809, 320521, 326232, 331943, 337653,
+  343363, 349071, 354779, 360487, 366193, 371899, 377604, 383308, 389012, 394715, 400417, 406118,
+  411819, 417518, 423217, 428915, 434612, 440308, 446004, 451698, 457392, 463084, 468776, 474467,
+  480157, 485846, 491534, 497221, 502907, 508592, 514276, 519959, 525641, 531322, 537002, 542681,
+  548359, 554035, 559711, 565385, 571059, 576731, 582402, 588072, 593741, 599409, 605075, 610741,
+  616405, 622068, 627729, 633390, 639049, 644707, 650364, 656019, 661673, 667326, 672978, 678628,
+  684277, 689924, 695571, 701216, 706859, 712501, 718142, 723781, 729419, 735056, 740691, 746324,
+  751957, 757587, 763217, 768844, 774471, 780095, 785719, 791340, 796961, 802579, 808196, 813812,
+  819426, 825038, 830649, 836258, 841866, 847472, 853076, 858679, 864280, 869879, 875477, 881073,
+  886667, 892260, 897851, 903440, 909027, 914613, 920197, 925779, 931359, 936938, 942515, 948090,
+  953663, 959235, 964804, 970372, 975938, 981502, 987064, 992624, 998182, 1003739, 1009294, 1014846,
+  1020397, 1025946, 1031493, 1037037, 1042580, 1048121, 1053660, 1059197, 1064732, 1070265, 1075796, 1081325,
+  1086852, 1092377, 1097900, 1103420, 1108939, 1114456, 1119970, 1125483, 1130993, 1136501, 1142007, 1147511,
+  1153013, 1158512, 1164010, 1169505, 1174998, 1180489, 1185977, 1191464, 1196948, 1202430, 1207910, 1213388,
+  1218863, 1224336, 1229807, 1235275, 1240741, 1246205, 1251667, 1257126, 1262583, 1268038, 1273490, 1278940,
+  1284388, 1289833, 1295276, 1300717, 1306155, 1311590, 1317024, 1322455, 1327883, 1333309, 1338733, 1344154,
+  1349573, 1354989, 1360403, 1365814, 1371223, 1376630, 1382034, 1387435, 1392834, 1398230, 1403624, 1409015,
+  1414404, 1419790, 1425174, 1430555, 1435933, 1441309, 1446682, 1452053, 1457421, 1462787, 1468149, 1473510,
+  1478867, 1484222, 1489575, 1494924, 1500271, 1505615, 1510957, 1516296, 1521632, 1526966, 1532297, 1537625,
+  1542950, 1548273, 1553593, 1558910, 1564224, 1569536, 1574845, 1580151, 1585454, 1590755, 1596052, 1601347,
+  1606640, 1611929, 1617215, 1622499, 1627780, 1633058, 1638333, 1643605, 1648875, 1654142, 1659405, 1664666,
+  1669924, 1675179, 1680431, 1685680, 1690927, 1696170, 1701411, 1706648, 1711883, 1717114, 1722343, 1727569,
+  1732792, 1738012, 1743228, 1748442, 1753653, 1758861, 1764066, 1769268, 1774467, 1779663, 1784855, 1790045,
+  1795232, 1800416, 1805596, 1810774, 1815949, 1821120, 1826289, 1831454, 1836616, 1841775, 1846931, 1852084,
+  1857234, 1862381, 1867525, 1872665, 1877803, 1882937, 1888068, 1893196, 1898321, 1903443, 1908562, 1913677,
+  1918789, 1923898, 1929004, 1934107, 1939206, 1944303, 1949396, 1954486, 1959572, 1964656, 1969736, 1974813,
+  1979887, 1984958, 1990025, 1995089, 2000150, 2005208, 2010262, 2015313, 2020361, 2025406, 2030447, 2035485,
+  2040520, 2045551, 2050579, 2055604, 2060626, 2065644, 2070659, 2075670, 2080679, 2085684, 2090685, 2095684,
+  2100678, 2105670, 2110658, 2115643, 2120625, 2125603, 2130578, 2135549, 2140517, 2145482, 2150444, 2155402,
+  2160356, 2165307, 2170255, 2175200, 2180140, 2185078, 2190012, 2194943, 2199870, 2204794, 2209715, 2214632,
+  2219546, 2224456, 2229362, 2234266, 2239166, 2244062, 2248955, 2253845, 2258731, 2263613, 2268492, 2273368,
+  2278240, 2283109, 2287974, 2292836, 2297694, 2302549, 2307400, 2312248, 2317092, 2321933, 2326770, 2331604,
+  2336434, 2341261, 2346084, 2350904, 2355720, 2360532, 2365341, 2370147, 2374949, 2379747, 2384542, 2389334,
+  2394122, 2398906, 2403687, 2408464, 2413238, 2418008, 2422774, 2427537, 2432296, 2437052, 2441804, 2446553,
+  2451298, 2456040, 2460778, 2465512, 2470243, 2474970, 2479693, 2484413, 2489130, 2493842, 2498551, 2503257,
+  2507959, 2512657, 2517352, 2522043, 2526731, 2531414, 2536095, 2540771, 2545444, 2550114, 2554780, 2559442,
+  2564100, 2568755, 2573406, 2578054, 2582698, 2587338, 2591975, 2596608, 2601237, 2605863, 2610485, 2615103,
+  2619718, 2624329, 2628937, 2633541, 2638141, 2642737, 2647330, 2651919, 2656505, 2661086, 2665665, 2670239,
+  2674810, 2679377, 2683941, 2688500, 2693057, 2697609, 2702158, 2706703, 2711244, 2715782, 2720316, 2724846,
+  2729373, 2733896, 2738415, 2742931, 2747443, 2751951, 2756455, 2760956, 2765453, 2769947, 2774437, 2778923,
+  2783405, 2787884, 2792359, 2796830, 2801297, 2805761, 2810221, 2814678, 2819130, 2823579, 2828025, 2832466,
+  2836904, 2841338, 2845769, 2850196, 2854619, 2859038, 2863454, 2867865, 2872274, 2876678, 2881079, 2885476,
+  2889869, 2894259, 2898645, 2903027, 2907405, 2911780, 2916151, 2920519, 2924882, 2929242, 2933598, 2937951,
+  2942299, 2946644, 2950986, 2955323, 2959657, 2963987, 2968314, 2972636, 2976955, 2981270, 2985582, 2989890,
+  2994194, 2998494, 3002791, 3007084, 3011373, 3015658, 3019940, 3024218, 3028492, 3032763, 3037030, 3041293,
+  3045552, 3049808, 3054060, 3058308, 3062553, 3066794, 3071031, 3075264, 3079494, 3083720, 3087942, 3092160,
+  3096375, 3100586, 3104794, 3108997, 3113197, 3117393, 3121586, 3125775, 3129960, 3134141, 3138319, 3142493,
+  3146663, 3150829, 3154992, 3159151, 3163306, 3167458, 3171606, 3175750, 3179891, 3184028, 3188161, 3192290,
+  3196416, 3200538, 3204656, 3208771, 3212882, 3216989, 3221092, 3225192, 3229288, 3233381, 3237469, 3241554,
+  3245636, 3249713, 3253787, 3257857, 3261924, 3265987, 3270046, 3274101, 3278153, 3282201, 3286246, 3290286,
+  3294323, 3298357, 3302386, 3306412, 3310435, 3314453, 3318468, 3322479, 3326487, 3330491, 3334491, 3338488,
+  3342481, 3346470, 3350455, 3354437, 3358416, 3362390, 3366361, 3370328, 3374292, 3378252, 3382208, 3386161,
+  3390110, 3394055, 3397997, 3401935, 3405869, 3409800, 3413727, 3417650, 3421570, 3425486, 3429398, 3433307,
+  3437212, 3441114, 3445012, 3448906, 3452797, 3456684, 3460567, 3464447, 3468323, 3472195, 3476064, 3479930,
+  3483791, 3487649, 3491504, 3495354, 3499202, 3503045, 3506885, 3510721, 3514554, 3518383, 3522209, 3526031,
+  3529849, 3533664, 3537475, 3541282, 3545086, 3548886, 3552683, 3556476, 3560266, 3564052, 3567834, 3571613,
+  3575388, 3579160, 3582928, 3586692, 3590453, 3594211, 3597965, 3601715, 3605461, 3609204, 3612944, 3616680,
+  3620412, 3624141, 3627866, 3631588, 3635306, 3639021, 3642732, 3646440, 3650144, 3653844, 3657541, 3661234,
+  3664924, 3668611, 3672293, 3675973, 3679648, 3683321, 3686989, 3690654, 3694316, 3697974, 3701629, 3705280,
+  3708928, 3712572, 3716212, 3719849, 3723483, 3727113, 3730740, 3734363, 3737982, 3741598, 3745211, 3748820,
+  3752426, 3756028, 3759627, 3763222, 3766814, 3770402, 3773987, 3777568, 3781146, 3784720, 3788291, 3791859,
+  3795423, 3798983, 3802540, 3806094, 3809644, 3813191, 3816734, 3820274, 3823811, 3827344, 3830873, 3834399,
+  3837922, 3841441, 3844957, 3848469, 3851979, 3855484, 3858986, 3862485, 3865980, 3869472, 3872961, 3876446,
+  3879928, 3883406, 3886881, 3890353, 3893821, 3897285, 3900747, 3904205, 3907659, 3911111, 3914558, 3918003,
+  3921444, 3924882, 3928316, 3931747, 3935175, 3938599, 3942020, 3945438, 3948852, 3952263, 3955670, 3959074,
+  3962475, 3965873, 3969267, 3972658, 3976045, 3979429, 3982810, 3986188, 3989562, 3992933, 3996300, 3999665,
+  4003025, 4006383, 4009737, 4013088, 4016436, 4019781, 4023122, 4026459, 4029794, 4033125, 4036453, 4039778,
+  4043099, 4046417, 4049732, 4053044, 4056352, 4059657, 4062959, 4066257, 4069553, 4072845, 4076133, 4079419,
+  4082701, 4085980, 4089256, 4092528, 4095798, 4099064, 4102326, 4105586, 4108842, 4112095, 4115345, 4118592,
+  4121836, 4125076, 4128313, 4131547, 4134777, 4138005, 4141229, 4144450, 4147668, 4150882, 4154094, 4157302,
+  4160507, 4163709, 4166908, 4170103, 4173296, 4176485, 4179671, 4182854, 4186034, 4189210, 4192383, 4195554,
+  4198721, 4201885, 4205046, 4208203, 4211358, 4214509, 4217657, 4220802, 4223944, 4227083, 4230219, 4233352,
+  4236481, 4239607, 4242731, 4245851, 4248968, 4252082, 4255193, 4258300, 4261405, 4264507, 4267605, 4270701,
+  4273793, 4276882, 4279968, 4283051, 4286131, 4289208, 4292282, 4295353, 4298421, 4301485, 4304547, 4307605,
+  4310661, 4313713, 4316763, 4319809, 4322853, 4325893, 4328930, 4331964, 4334996, 4338024, 4341049, 4344071,
+  4347090, 4350106, 4353119, 4356130, 4359137, 4362141, 4365142, 4368140, 4371135, 4374127, 4377116, 4380102,
+  4383086, 4386066, 4389043, 4392017, 4394988, 4397957, 4400922, 4403884, 4406844, 4409800, 4412754, 4415704,
+  4418652, 4421597, 4424538, 4427477, 4430413, 4433346, 4436276, 4439203, 4442127, 4445048, 4447966, 4450882,
+  4453794, 4456704, 4459610, 4462514, 4465415, 4468313, 4471208, 4474100, 4476989, 4479876, 4482759, 4485640,
+  4488517, 4491392, 4494264, 4497133, 4500000,
+];
+
+/// pgf's `\pgfmath@acos@0` to `\pgfmath@acos@1000`, `acos(k/1000)` in degrees, in 1e-5 (:1065-1565).
+#[rustfmt::skip]
+const PGF_ACOS_TABLE: [i32; 1001] = [
+  9000000, 8994270, 8988540, 8982811, 8977081, 8971352, 8965622, 8959892, 8954162, 8948433, 8942703, 8936973,
+  8931243, 8925513, 8919783, 8914053, 8908322, 8902592, 8896862, 8891131, 8885400, 8879670, 8873939, 8868208,
+  8862476, 8856745, 8851014, 8845282, 8839550, 8833818, 8828086, 8822354, 8816622, 8810889, 8805156, 8799423,
+  8793690, 8787957, 8782223, 8776489, 8770755, 8765021, 8759286, 8753552, 8747817, 8742081, 8736346, 8730610,
+  8724874, 8719138, 8713401, 8707664, 8701927, 8696190, 8690452, 8684714, 8678975, 8673237, 8667497, 8661758,
+  8656018, 8650278, 8644538, 8638797, 8633056, 8627314, 8621572, 8615830, 8610087, 8604344, 8598601, 8592857,
+  8587113, 8581368, 8575623, 8569877, 8564131, 8558385, 8552638, 8546891, 8541143, 8535395, 8529646, 8523897,
+  8518147, 8512397, 8506646, 8500895, 8495144, 8489392, 8483639, 8477886, 8472132, 8466378, 8460623, 8454868,
+  8449112, 8443355, 8437598, 8431841, 8426083, 8420324, 8414564, 8408805, 8403044, 8397283, 8391521, 8385759,
+  8379996, 8374232, 8368468, 8362703, 8356938, 8351171, 8345405, 8339637, 8333869, 8328100, 8322330, 8316560,
+  8310789, 8305018, 8299245, 8293472, 8287698, 8281924, 8276149, 8270373, 8264596, 8258819, 8253040, 8247261,
+  8241482, 8235701, 8229920, 8224138, 8218355, 8212571, 8206786, 8201001, 8195215, 8189428, 8183640, 8177851,
+  8172062, 8166272, 8160480, 8154688, 8148895, 8143102, 8137307, 8131511, 8125715, 8119917, 8114119, 8108320,
+  8102520, 8096719, 8090917, 8085114, 8079310, 8073505, 8067699, 8061893, 8056085, 8050276, 8044466, 8038656,
+  8032844, 8027031, 8021218, 8015403, 8009587, 8003770, 7997953, 7992134, 7986314, 7980493, 7974671, 7968848,
+  7963024, 7957198, 7951372, 7945545, 7939716, 7933886, 7928056, 7922224, 7916391, 7910556, 7904721, 7898885,
+  7893047, 7887208, 7881368, 7875527, 7869685, 7863841, 7857997, 7852151, 7846304, 7840455, 7834606, 7828755,
+  7822903, 7817050, 7811195, 7805339, 7799482, 7793624, 7787764, 7781903, 7776041, 7770178, 7764313, 7758447,
+  7752579, 7746711, 7740841, 7734969, 7729096, 7723222, 7717347, 7711470, 7705591, 7699712, 7693831, 7687948,
+  7682064, 7676179, 7670292, 7664404, 7658515, 7652624, 7646731, 7640837, 7634942, 7629045, 7623147, 7617247,
+  7611346, 7605443, 7599538, 7593632, 7587725, 7581816, 7575906, 7569994, 7564080, 7558165, 7552248, 7546330,
+  7540410, 7534489, 7528566, 7522641, 7516715, 7510787, 7504857, 7498926, 7492993, 7487059, 7481123, 7475185,
+  7469245, 7463304, 7457361, 7451417, 7445471, 7439523, 7433573, 7427621, 7421668, 7415713, 7409757, 7403798,
+  7397838, 7391876, 7385912, 7379946, 7373979, 7368010, 7362039, 7356066, 7350091, 7344115, 7338136, 7332156,
+  7326174, 7320190, 7314204, 7308216, 7302226, 7296235, 7290241, 7284246, 7278248, 7272249, 7266248, 7260244,
+  7254239, 7248232, 7242223, 7236212, 7230198, 7224183, 7218166, 7212147, 7206125, 7200102, 7194077, 7188049,
+  7182019, 7175988, 7169954, 7163918, 7157880, 7151840, 7145798, 7139754, 7133707, 7127658, 7121608, 7115555,
+  7109499, 7103442, 7097382, 7091321, 7085257, 7079190, 7073122, 7067051, 7060978, 7054903, 7048826, 7042746,
+  7036664, 7030579, 7024493, 7018404, 7012312, 7006218, 7000122, 6994024, 6987923, 6981820, 6975714, 6969606,
+  6963496, 6957383, 6951268, 6945150, 6939030, 6932908, 6926783, 6920655, 6914525, 6908393, 6902258, 6896120,
+  6889980, 6883837, 6877692, 6871544, 6865394, 6859241, 6853086, 6846928, 6840767, 6834604, 6828438, 6822269,
+  6816098, 6809924, 6803748, 6797568, 6791386, 6785202, 6779014, 6772824, 6766631, 6760436, 6754237, 6748036,
+  6741832, 6735626, 6729416, 6723204, 6716988, 6710770, 6704550, 6698326, 6692099, 6685870, 6679637, 6673402,
+  6667164, 6660923, 6654679, 6648432, 6642182, 6635929, 6629673, 6623414, 6617152, 6610887, 6604619, 6598348,
+  6592074, 6585796, 6579516, 6573233, 6566946, 6560657, 6554364, 6548068, 6541769, 6535467, 6529161, 6522853,
+  6516541, 6510226, 6503908, 6497586, 6491261, 6484933, 6478602, 6472267, 6465929, 6459588, 6453244, 6446896,
+  6440544, 6434190, 6427832, 6421470, 6415105, 6408737, 6402365, 6395990, 6389611, 6383229, 6376844, 6370455,
+  6364062, 6357666, 6351266, 6344863, 6338456, 6332045, 6325631, 6319213, 6312792, 6306367, 6299938, 6293506,
+  6287070, 6280630, 6274187, 6267740, 6261289, 6254834, 6248376, 6241913, 6235447, 6228977, 6222504, 6216026,
+  6209545, 6203059, 6196570, 6190077, 6183580, 6177079, 6170574, 6164065, 6157552, 6151035, 6144514, 6137988,
+  6131459, 6124926, 6118389, 6111847, 6105302, 6098752, 6092199, 6085641, 6079078, 6072512, 6065941, 6059367,
+  6052787, 6046204, 6039616, 6033025, 6026428, 6019828, 6013223, 6006613, 6000000, 5993381, 5986759, 5980132,
+  5973500, 5966864, 5960224, 5953579, 5946929, 5940275, 5933617, 5926953, 5920285, 5913613, 5906936, 5900254,
+  5893568, 5886876, 5880180, 5873480, 5866774, 5860064, 5853349, 5846629, 5839905, 5833175, 5826441, 5819702,
+  5812957, 5806208, 5799454, 5792695, 5785931, 5779162, 5772388, 5765608, 5758824, 5752035, 5745240, 5738441,
+  5731636, 5724826, 5718010, 5711190, 5704364, 5697533, 5690697, 5683855, 5677008, 5670156, 5663298, 5656435,
+  5649567, 5642693, 5635813, 5628928, 5622038, 5615141, 5608240, 5601333, 5594420, 5587501, 5580577, 5573647,
+  5566712, 5559770, 5552823, 5545871, 5538912, 5531947, 5524977, 5518001, 5511019, 5504030, 5497036, 5490036,
+  5483030, 5476018, 5469000, 5461976, 5454945, 5447909, 5440866, 5433817, 5426762, 5419701, 5412633, 5405559,
+  5398479, 5391392, 5384299, 5377199, 5370093, 5362981, 5355862, 5348736, 5341604, 5334466, 5327320, 5320168,
+  5313010, 5305844, 5298672, 5291494, 5284308, 5277115, 5269916, 5262710, 5255497, 5248276, 5241049, 5233815,
+  5226574, 5219326, 5212070, 5204808, 5197538, 5190261, 5182976, 5175685, 5168386, 5161080, 5153766, 5146445,
+  5139117, 5131781, 5124437, 5117086, 5109728, 5102361, 5094987, 5087606, 5080216, 5072819, 5065414, 5058001,
+  5050580, 5043152, 5035715, 5028270, 5020818, 5013357, 5005888, 4998411, 4990926, 4983432, 4975930, 4968420,
+  4960902, 4953375, 4945839, 4938296, 4930743, 4923182, 4915613, 4908035, 4900448, 4892852, 4885248, 4877634,
+  4870012, 4862381, 4854741, 4847092, 4839434, 4831767, 4824091, 4816405, 4808710, 4801006, 4793293, 4785570,
+  4777838, 4770096, 4762345, 4754585, 4746814, 4739034, 4731244, 4723445, 4715635, 4707816, 4699987, 4692147,
+  4684298, 4676439, 4668569, 4660690, 4652800, 4644899, 4636989, 4629068, 4621136, 4613194, 4605241, 4597278,
+  4589304, 4581319, 4573323, 4565317, 4557299, 4549271, 4541231, 4533180, 4525118, 4517045, 4508961, 4500865,
+  4492757, 4484638, 4476508, 4468366, 4460212, 4452046, 4443869, 4435680, 4427478, 4419265, 4411039, 4402802,
+  4394552, 4386289, 4378014, 4369727, 4361427, 4353115, 4344790, 4336452, 4328101, 4319737, 4311360, 4302970,
+  4294567, 4286151, 4277721, 4269278, 4260821, 4252351, 4243867, 4235370, 4226858, 4218333, 4209793, 4201240,
+  4192672, 4184090, 4175493, 4166882, 4158257, 4149617, 4140962, 4132292, 4123607, 4114908, 4106193, 4097463,
+  4088717, 4079956, 4071180, 4062388, 4053580, 4044756, 4035916, 4027061, 4018189, 4009300, 4000396, 3991474,
+  3982537, 3973582, 3964611, 3955622, 3946617, 3937594, 3928554, 3919496, 3910421, 3901328, 3892218, 3883089,
+  3873942, 3864777, 3855594, 3846392, 3837171, 3827932, 3818673, 3809396, 3800100, 3790784, 3781448, 3772093,
+  3762719, 3753324, 3743909, 3734474, 3725019, 3715542, 3706046, 3696528, 3686989, 3677429, 3667848, 3658245,
+  3648621, 3638974, 3629305, 3619615, 3609901, 3600165, 3590406, 3580625, 3570820, 3560991, 3551139, 3541263,
+  3531364, 3521440, 3511491, 3501518, 3491520, 3481497, 3471449, 3461375, 3451276, 3441150, 3430999, 3420821,
+  3410616, 3400385, 3390126, 3379840, 3369526, 3359184, 3348814, 3338416, 3327989, 3317533, 3307047, 3296532,
+  3285988, 3275413, 3264807, 3254171, 3243504, 3232806, 3222076, 3211314, 3200520, 3189693, 3178833, 3167939,
+  3157012, 3146051, 3135056, 3124026, 3112961, 3101860, 3090724, 3079551, 3068341, 3057095, 3045811, 3034489,
+  3023128, 3011729, 3000291, 2988813, 2977294, 2965736, 2954136, 2942494, 2930810, 2919084, 2907315, 2895502,
+  2883645, 2871743, 2859796, 2847803, 2835763, 2823677, 2811542, 2799360, 2787128, 2774847, 2762516, 2750134,
+  2737700, 2725214, 2712675, 2700082, 2687434, 2674731, 2661973, 2649157, 2636283, 2623351, 2610359, 2597306,
+  2584193, 2571017, 2557778, 2544475, 2531106, 2517671, 2504169, 2490598, 2476958, 2463247, 2449464, 2435608,
+  2421678, 2407672, 2393588, 2379427, 2365185, 2350863, 2336457, 2321967, 2307391, 2292728, 2277975, 2263132,
+  2248195, 2233164, 2218036, 2202810, 2187483, 2172053, 2156518, 2140876, 2125124, 2109260, 2093281, 2077185,
+  2060969, 2044630, 2028165, 2011570, 1994844, 1977982, 1960981, 1943837, 1926546, 1909105, 1891509, 1873754,
+  1855835, 1837748, 1819487, 1801047, 1782423, 1763609, 1744598, 1725385, 1705962, 1686322, 1666457, 1646359,
+  1626020, 1605430, 1584580, 1563459, 1542057, 1520360, 1498357, 1476033, 1453374, 1430364, 1406986, 1383221,
+  1359049, 1334447, 1309392, 1283856, 1257811, 1231225, 1204060, 1176278, 1147834, 1118676, 1088748, 1057984,
+  1026309, 993636, 959863, 924870, 888512, 850614, 810961, 769281, 725224, 678328, 627958, 573196,
+  512640, 443922, 362430, 256255, 0,
+];
+
+/// pgf's `cos` (pgfmathfunctions.trigonometric.code.tex:134-173): the angle reduced to [0, 180] in degrees, the table
+/// at its whole degrees, linearly interpolated between them.
+fn pgf_cos(x: Sp) -> Sp {
+  let table = |degree: i64| Sp::five_places(i64::from(PGF_COS_TABLE[degree as usize]));
+  let mut x = x - Sp(x.whole() / 360 * 360 * UNITY);
+  x = x.abs();
+  if x >= Sp(180 * UNITY) {
+    x = Sp(360 * UNITY) - x;
+  }
+  let (degree, fraction) = (x.whole(), x.fraction());
+  if fraction == Sp::ZERO {
+    return table(degree);
+  }
+  let next = if degree + 1 == 181 { 179 } else { degree + 1 };
+  (Sp::ONE - fraction).times(table(degree)) + fraction.times(table(next))
+}
+
+/// pgf's `sin`: the `cos` 90 degrees less (pgfmathfunctions.trigonometric.code.tex:88-128).
+fn pgf_sin(x: Sp) -> Sp { pgf_cos(x - Sp(90 * UNITY)) }
+
+/// `\pgfmathreciprocal@` where pgf divides by a value: by 0 pgf errs and `\divide` leaves its `1pt`
+/// (pgfmathfunctions.basic.code.tex:204-217), so `sec(90)` is 1.0; ours warns ([`pgfmath_divide`]).
+fn pgf_inverse(y: Sp) -> Sp {
+  if y == Sp::ZERO {
+    return Sp::of(pgfmath_divide(1.0, 0.0));
+  }
+  pgf_reciprocal(y)
+}
+
+/// `\pgfmath@multiply@thousand` (pgfmathfunctions.trigonometric.code.tex:240-242): the printed magnitude with its point
+/// moved three places right, read back as `pt` — pgf's lossless `*1000` into its 1001-entry tables.
+fn pgf_times_thousand(x: Sp) -> Sp {
+  let (fraction, places) = x.fraction_digits();
+  let mut shifted = [b'0'; 8];
+  shifted[..places].copy_from_slice(&fraction[..places]);
+  let int = shifted[..3].iter().fold(x.abs().whole(), |value, digit| {
+    10 * value + i64::from(digit - b'0')
+  });
+  Sp::decimal(false, int, &shifted[3..places + 3])
+}
+
+/// `\pgfmath@table@lookup` (pgfmathfunctions.trigonometric.code.tex:279-299): the entry at the whole part of `x`,
+/// interpolated toward the next by `0.<its printed fraction>` times their difference. `None` past the table, where
+/// pgf's `\csname` is undefined.
+fn pgf_table_lookup(table: &[i32; 1001], x: Sp) -> Option<Sp> {
+  let index = usize::try_from(x.whole()).ok()?;
+  let value = Sp::five_places(i64::from(*table.get(index)?));
+  Some(match table.get(index + 1) {
+    Some(&next) => value + (Sp::five_places(i64::from(next)) - value).times(x.fraction()),
+    None => value,
+  })
+}
+
+/// pgf's `asin` and `acos` (pgfmathfunctions.trigonometric.code.tex:248-271, :305-327): the `acos` table at a thousand
+/// times the magnitude, `asin` 90 less it, each signed back.
+fn pgf_acos(x: Sp, arcsine: bool) -> Option<Sp> {
+  let angle = pgf_table_lookup(&PGF_ACOS_TABLE, pgf_times_thousand(x))?;
+  let right = Sp(90 * UNITY);
+  Some(match (arcsine, x < Sp::ZERO) {
+    (true, negative) => {
+      let angle = right - angle;
+      if negative { -angle } else { angle }
+    },
+    (false, true) => Sp(180 * UNITY) - angle,
+    (false, false) => angle,
+  })
+}
+
+/// pgf's `atan` (pgfmathfunctions.trigonometric.code.tex:329-360): past 1 the reciprocal's angle from 90, the table at
+/// a thousand times the magnitude, signed back.
+fn pgf_atan(x: Sp) -> Sp {
+  let magnitude = x.abs();
+  let steep = magnitude > Sp::ONE;
+  let reduced = if steep {
+    pgf_reciprocal(magnitude)
+  } else {
+    magnitude
+  };
+  let mut angle =
+    pgf_table_lookup(&PGF_ATAN_TABLE, pgf_times_thousand(reduced)).unwrap_or(Sp::ZERO);
+  if steep {
+    angle = Sp(90 * UNITY) - angle;
+  }
+  if x < Sp::ZERO { -angle } else { angle }
+}
+
+/// pgf's `atan2(y, x)` (pgfmathfunctions.trigonometric.code.tex:362-411): an axis below `|y|` of 0.001pt, otherwise
+/// `atan` of the smaller leg over the larger, placed in its quadrant.
+fn pgf_atan2(y: Sp, x: Sp) -> Sp {
+  let right = Sp(90 * UNITY);
+  let straight = Sp(180 * UNITY);
+  if y.abs() < Sp::decimal(false, 0, b"001") {
+    return if x < Sp::ZERO {
+      straight
+    } else if x > Sp::ZERO {
+      Sp::ZERO
+    } else if y < Sp::ZERO {
+      -right
+    } else {
+      right
+    };
+  }
+  let angle = if y.abs() > x.abs() {
+    right - pgf_atan(pgf_divide(x, y.abs()))
+  } else if x < Sp::ZERO {
+    pgf_atan(pgf_divide(y.abs(), x)) + straight
+  } else {
+    pgf_atan(pgf_divide(y.abs(), x))
+  };
+  if y < Sp::ZERO { -angle } else { angle }
+}
+
+/// pgf's `sqrt` (pgfmathfunctions.basic.code.tex:562-735): the root of the printed value digit by digit, two digits
+/// of it at a time, to five places, truncated, in units of 0.00001. `None` below 0, where pgf errs.
+fn pgf_sqrt_root(x: Sp) -> Option<i64> {
+  if x < Sp::ZERO {
+    return None;
+  }
+  // A leading 0 pairs the integer digits; the places before the root's point.
+  let (pad, places) = match x.whole() {
+    0..10 => (true, 1),
+    10..100 => (false, 1),
+    100..1000 => (true, 2),
+    1000..10000 => (false, 2),
+    _ => (true, 3),
+  };
+  // `\pgfmath@zeros\pgfmath@tonumber{\pgfmath@x}` without its point: at most a 0, five whole and five fraction digits.
+  let mut digits = [0i64; 11];
+  let mut len = usize::from(pad);
+  let whole = x.whole();
+  let width = whole.checked_ilog10().map_or(1, |log| log as usize + 1);
+  for k in 0..width {
+    digits[len + width - 1 - k] = whole / 10_i64.pow(k as u32) % 10;
+  }
+  len += width;
+  let (fraction, count) = x.fraction_digits();
+  for &digit in &fraction[..count] {
+    digits[len] = i64::from(digit - b'0');
+    len += 1;
+  }
+  let digit = |k: usize| if k < len { digits[k] } else { 0 };
+  let pair = |k: usize| 10 * digit(2 * k) + digit(2 * k + 1);
+  let first = pair(0);
+  let mut root = (0..=9).rev().find(|d| d * d <= first).unwrap_or(0);
+  let mut remainder = first - root * root;
+  for k in 1..=places + 4 {
+    remainder = 100 * remainder + pair(k);
+    let digit = (0..=9)
+      .rev()
+      .find(|d| (20 * root + d) * d <= remainder)
+      .unwrap_or(0);
+    remainder -= (20 * root + digit) * digit;
+    root = 10 * root + digit;
+  }
+  Some(root)
+}
+
+/// pgf's `pi` and `e` (pgfmathfunctions.trigonometric.code.tex:19, basic.code.tex:329), written as these digits. These
+/// and the constants below are pgf's own decimals, which clippy reads as approximations of Rust's.
+#[allow(clippy::approx_constant)]
+const PGF_PI: f64 = 3.141592654;
+#[allow(clippy::approx_constant)]
+const PGF_E: f64 = 2.718281828;
+/// `rad`'s π (pgfmathfunctions.trigonometric.code.tex:80).
+#[allow(clippy::approx_constant)]
+const PGF_RAD_PI: f64 = 3.14159;
+/// ln 2 in `ln`, 1/ln 2 in `log2` (pgfmathfunctions.basic.code.tex:495, :506).
+#[allow(clippy::approx_constant)]
+const PGF_LN_2: f64 = 0.6931471806;
+#[allow(clippy::approx_constant)]
+const PGF_LOG2_E: f64 = 1.442695041;
+
+/// A number as pgf writes one, `-1.41421`, `.5`, `7`: its part before the point, sign and all, and the digits after it.
+fn pgf_decimal(text: &str) -> Option<(&str, Option<&str>)> {
+  let (whole, fraction) = match text.split_once('.') {
+    Some((whole, fraction)) => (whole, Some(fraction)),
+    None => (text, None),
+  };
+  let unsigned = whole.strip_prefix(['-', '+']).unwrap_or(whole);
+  let digits = |s: &str| s.bytes().all(|b| b.is_ascii_digit());
+  let some_digit = !unsigned.is_empty() || fraction.is_some_and(|f| !f.is_empty());
+  (some_digit && digits(unsigned) && fraction.is_none_or(digits)).then_some((whole, fraction))
+}
+
+/// The functions that write their `\pgfmathresult` as text, not through `\pgfmath@returnone`: `sqrt` its root's digits
+/// (`1.41421`, `2.00000`; basic.code.tex:731-735), `pi` and `e` their constants, `int` and `frac` the pieces of their
+/// operand's text split at its point (round.code.tex:83-105: `int(-0.5)` is 0, `frac(sqrt(3))` 0.73205, `frac(7)`
+/// 0.0). The value is that text read as `pt`.
+fn pgfmath_written(name: &str, args: &[f64], operand: Option<&str>) -> Option<(Sp, String)> {
+  match name {
+    "int" => {
+      let (whole, _) = pgf_decimal(operand?)?;
+      // (`\pgfmath@in@{#1}{+-+0-0}`: an empty, signed or zero whole part is 0; `\in@` searches `+-+0-0#1`, so a match
+      // that starts in `+-+0-0` and runs into the appended copy counts too: `00`, `000`)
+      let whole = if format!("+-+0-0{whole}").find(whole).is_some_and(|k| k < 6) {
+        "0"
+      } else {
+        whole
+      };
+      let value = whole.parse::<i64>().unwrap_or(0);
+      Some((Sp(value.saturating_mul(UNITY)), whole.to_string()))
+    },
+    "frac" => {
+      let (_, fraction) = pgf_decimal(operand?)?;
+      Some(match fraction {
+        Some(digits) => (
+          Sp::decimal(false, 0, digits.as_bytes()),
+          format!("0.{digits}"),
+        ),
+        None => (Sp::ZERO, "0.0".to_string()),
+      })
+    },
+    "sqrt" => {
+      let root = pgf_sqrt_root(Sp::of(args.first().copied().unwrap_or(0.0)))?;
+      Some((
+        Sp::five_places(root),
+        format!("{}.{:05}", root / 100_000, root % 100_000),
+      ))
+    },
+    "pi" => Some((Sp::of(PGF_PI), PGF_PI.to_string())),
+    "e" => Some((Sp::of(PGF_E), PGF_E.to_string())),
+    _ => None,
+  }
+}
+
+/// pgf's `cosh`, `sinh` (pgfmathfunctions.misc.code.tex:90-111): `exp(x)` and `exp(-x)`, each as `\pgfmathexp@` returns
+/// it (held to `\maxdimen`), added or subtracted, halved by `\divide`.
+fn pgf_cosh_sinh(x: Sp, sine: bool) -> Sp {
+  let (up, down) = (pgf_exp(x).returned(), pgf_exp(-x).returned());
+  (if sine { up - down } else { up + down }).over(2)
+}
+
+/// pgf's `veclen` (pgfmathfunctions.misc.code.tex:14-68): the larger leg times a polynomial in the squared ratio of the
+/// legs, both legs first divided by 1, 50, 150 or 1500 by the larger's size and the result multiplied back.
+fn pgf_veclen(a: Sp, b: Sp) -> Sp {
+  let (mut x, mut y) = (a.abs(), b.abs());
+  if x == Sp::ZERO {
+    return y;
+  }
+  if y == Sp::ZERO {
+    return x;
+  }
+  if x > y {
+    std::mem::swap(&mut x, &mut y);
+  }
+  let scale = [(10_000, 1500), (1000, 150), (100, 50)]
+    .into_iter()
+    .find(|&(size, _)| y > Sp(size * UNITY))
+    .map_or(1, |(_, scale)| scale);
+  let (x, y) = (x.over(scale), y.over(scale));
+  let ratio = x.times(pgf_reciprocal(y));
+  let square = ratio.times(ratio);
+  let mut sum = square.times(Sp::of(-0.01019210944)) + Sp::of(0.04453994279);
+  for coefficient in [-0.1195159052, 0.4993615349, 1.000012594] {
+    sum = sum.times(square) + Sp::of(coefficient);
+  }
+  Sp(sum.times(y).0 * scale)
+}
+
+/// An arithmetic operation of the native parser: on scaled points as pgf computes, or on floats in pgf's fpu.
+fn pgfmath_arith(
+  exact: bool,
+  a: f64,
+  b: f64,
+  sp: fn(Sp, Sp) -> Sp,
+  float: fn(f64, f64) -> f64,
+) -> f64 {
+  if exact {
+    sp(Sp::of(a), Sp::of(b)).returned().points()
+  } else {
+    float(a, b)
   }
 }
 
@@ -135,8 +968,27 @@ fn pgfmath_ignorespaces() -> Result<()> {
 }
 
 /// `\pgfmathresult` for a value in scaled points, printed as `\the` prints a dimension, without its `pt` (§103).
-fn set_pgfmath_sp_result(sp: i64) -> Result<()> {
-  def_pgfmath_result(Explode!(fixedformat(sp, None)))
+fn set_pgfmath_sp_result(sp: Sp) -> Result<()> { def_pgfmath_result(Explode!(sp.printed())) }
+
+/// `\pgfmathresult` of a native `\pgfmath<name>@{#1}…`: its operands scanned as `#1pt`, its result held to TeX's
+/// largest dimension and printed as `\pgfmath@returnone` prints it, or as the text `sqrt`, `pi` and `e` write.
+fn set_pgfmath_fn_result(function: PgfFn, args: &[Tokens]) -> Result<()> {
+  let operand = |k: usize| args.get(k).map_or(Sp::ZERO, pgfmath_sp);
+  let (a, b) = (operand(0), operand(1));
+  if matches!(function, PgfFn::Sqrt | PgfFn::Pi | PgfFn::E)
+    && let Some((_, text)) = pgfmath_written(function.name(), &[a.points()], None)
+  {
+    return def_pgfmath_result(Explode!(text));
+  }
+  if let Some(result) = function.apply(a, b) {
+    return set_pgfmath_sp_result(result);
+  }
+  // (an operand where pgf errs: Perl's float)
+  let operands = &[a.points(), b.points()][..args.len().min(2)];
+  let max = MAX_DIMEN_POINTS;
+  set_pgfmath_sp_result(Sp::of(
+    pgfmath_apply_fn(function.name(), operands, false).clamp(-max, max),
+  ))
 }
 
 /// `\pgfmathresult` for a value.
@@ -422,13 +1274,25 @@ fn try_simple_number(input: &str) -> Option<String> {
 ///
 /// `em` and `ex` are the quad and x-height of the font `\pgfmath@selectfont` selects, as pgf parses after it
 /// (pgfmathparser.code.tex:132): inside a picture that is the document's font, not the `\nullfont` in force.
+///
+/// The scaled points are TeX's (tex.web §458, [`fixpoint_unit_checked`]); past an i64 the value is infinite, for the
+/// caller's "Dimension too large".
 fn pgfmath_convert(number: f64, unit: &str) -> f64 {
-  let sp = match unit.to_lowercase().as_str() {
-    "em" => pgfmath_font().map_or_else(|| convert_unit(unit), |font| font.get_em_width() as f64),
-    "ex" => pgfmath_font().map_or_else(|| convert_unit(unit), |font| font.get_ex_height() as f64),
-    _ => convert_unit(unit),
+  let (num, den) = match unit.to_lowercase().as_str() {
+    "em" => pgfmath_font().map_or_else(
+      || convert_unit_ratio(unit),
+      |font| (font.get_em_width(), UNITY),
+    ),
+    "ex" => pgfmath_font().map_or_else(
+      || convert_unit_ratio(unit),
+      |font| (font.get_ex_height(), UNITY),
+    ),
+    _ => convert_unit_ratio(unit),
   };
-  number * sp / 65536.0
+  fixpoint_unit_checked(number, num, den).map_or_else(
+    |sign| sign as f64 * f64::INFINITY,
+    |sp| sp as f64 / UNITY_F64,
+  )
 }
 
 /// The font `\pgfmath@selectfont` (= `\selectfont`, pgfmathutil.code.tex:167-174) puts in force: the current font with
@@ -634,7 +1498,131 @@ fn pgfmath_fold_list(args: &[f64], sentinel: f64, pick: fn(f64, f64) -> f64) -> 
   args.iter().copied().fold(sentinel, pick)
 }
 
-fn pgfmath_apply_fn(name: &str, args: &[f64]) -> f64 {
+/// pgf's functions that compute on scaled points, each a `\pgfmath<name>@` and the parser's `<name>(…)`: resolved from
+/// the name once, so a native primitive calls its function directly.
+macro_rules! pgf_functions {
+  ($($function:ident = $name:literal),* $(,)?) => {
+    #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+    enum PgfFn { $($function),* }
+    impl PgfFn {
+      fn named(name: &str) -> Option<PgfFn> {
+        match name {
+          $($name => Some(PgfFn::$function),)*
+          _ => None,
+        }
+      }
+      fn name(self) -> &'static str {
+        match self {
+          $(PgfFn::$function => $name),*
+        }
+      }
+    }
+  };
+}
+
+pgf_functions! {
+  Add = "add", Subtract = "subtract", Neg = "neg", Multiply = "multiply", Divide = "divide", Reciprocal = "reciprocal",
+  Div = "div", Mod = "mod", ModPositive = "Mod", Abs = "abs", Sign = "sign", Real = "real", Round = "round",
+  Floor = "floor", Ceil = "ceil", Equal = "equal", NotEqual = "notequal", Greater = "greater", Less = "less",
+  NotGreater = "notgreater", NotLess = "notless", Ln = "ln", Log2 = "log2", Log10 = "log10", Exp = "exp", Pow = "pow",
+  Cos = "cos", Sin = "sin", Tan = "tan", Cot = "cot", Sec = "sec", Cosec = "cosec", Asin = "asin", Acos = "acos",
+  Atan = "atan", Atan2 = "atan2", Angle = "angle", Veclen = "veclen", Deg = "deg", Rad = "rad", Sqrt = "sqrt",
+  Pi = "pi", E = "e", Cosh = "cosh", Sinh = "sinh", Tanh = "tanh",
+}
+
+impl PgfFn {
+  /// The function on its operands as pgf computes it (DG 2026-12-05): each scanned as `#1pt` and the result as
+  /// `\pgfmath@returnone` holds it, by pgf's own algorithm (its tables, series, long division and digit-by-digit root).
+  /// `None` for an operand where pgf errs.
+  fn apply(self, a: Sp, b: Sp) -> Option<Sp> {
+    use PgfFn::*;
+    let flag = |test: bool| if test { Sp::ONE } else { Sp::ZERO };
+    let result = match self {
+      Add => a + b,
+      Subtract => a - b,
+      Neg => -a,
+      Multiply => a.times(b),
+      Divide => pgf_divide(a, b),
+      Reciprocal => pgf_inverse(a),
+      Div => Sp(pgf_divide(a, b).whole() * UNITY),
+      Mod | ModPositive => pgf_mod(a, b, self == ModPositive),
+      Abs => a.abs(),
+      Sign => Sp(a.0.signum() * UNITY),
+      Real => a,
+      // round.code.tex: `round` away from zero at .5, `floor`/`ceil` on the scaled points.
+      Round => Sp((a.whole() + a.0.signum() * i64::from(a.fraction() >= Sp(UNITY / 2))) * UNITY),
+      Floor => Sp(a.0.div_euclid(UNITY) * UNITY),
+      Ceil => Sp(-((-a.0).div_euclid(UNITY)) * UNITY),
+      Equal => flag(a == b),
+      NotEqual => flag(a != b),
+      Greater => flag(a > b),
+      Less => flag(a < b),
+      NotGreater => flag(a <= b),
+      NotLess => flag(a >= b),
+      Ln => pgf_ln(a)?,
+      Log2 => pgf_ln(a)?.times(Sp::of(PGF_LOG2_E)),
+      Log10 => pgf_ln(a)?.times(Sp::of(0.43429441)),
+      Exp => pgf_exp(a),
+      Pow => pgf_pow(a, b)?,
+      Cos => pgf_cos(a),
+      Sin => pgf_sin(a),
+      // trigonometric.code.tex:192-238: `tan` the sine times the cosine's reciprocal, `cot` the reverse.
+      Tan => pgf_sin(a).times(pgf_inverse(pgf_cos(a))),
+      Cot => pgf_cos(a).times(pgf_inverse(pgf_sin(a))),
+      Sec => pgf_inverse(pgf_cos(a)),
+      Cosec => pgf_inverse(pgf_sin(a)),
+      Asin => pgf_acos(a, true)?,
+      Acos => pgf_acos(a, false)?,
+      Atan => pgf_atan(a),
+      Atan2 | Angle => pgf_atan2(a, b),
+      Veclen => pgf_veclen(a, b),
+      // trigonometric.code.tex:26-49: 57.29577 degrees to the radian, 3.14159/180 radians to the degree.
+      Deg => a.times(Sp::of(57.29577)),
+      Rad => a.times(Sp::of(PGF_RAD_PI)).over(180),
+      Sqrt => Sp::five_places(pgf_sqrt_root(a)?),
+      Pi => Sp::of(PGF_PI),
+      E => Sp::of(PGF_E),
+      Cosh => pgf_cosh_sinh(a, false),
+      Sinh => pgf_cosh_sinh(a, true),
+      Tanh => pgf_divide(pgf_cosh_sinh(a, true), pgf_cosh_sinh(a, false)),
+    };
+    Some(result.returned())
+  }
+}
+
+/// A built-in function on scaled points, as pgf computes it ([`PgfFn::apply`]), with the forms no primitive has: `int`
+/// and `frac` of a number, `max` and `min` of a list. `None` for a function this does not compute, or an operand where
+/// pgf errs.
+fn pgfmath_apply_sp(name: &str, args: &[f64]) -> Option<Sp> {
+  // `int` and `frac` split their operand's text at its point and define the pieces (round.code.tex:83-105): no
+  // register scans it or holds them, so `int(16384.4)` is 16384 without an error.
+  let text = args.first().copied().unwrap_or(0.0);
+  match name {
+    "int" => return Some(Sp(text.trunc() as i64 * UNITY)),
+    "frac" => return Some(Sp((text.abs().fract() * UNITY_F64).round() as i64)),
+    _ => {},
+  }
+  // (both operands scanned first, each past `\maxdimen` an Error, also for a function pgf does not scan them in: a row)
+  let operand = |k: usize| Sp::of(args.get(k).copied().unwrap_or(0.0));
+  let (a, b) = (operand(0), operand(1));
+  if matches!(name, "max" | "min") && args.len() > 1 {
+    let values = args.iter().map(|&v| Sp::of(v));
+    let result = if name == "max" {
+      values.fold(Sp::of(-16383.0), Sp::max)
+    } else {
+      values.fold(Sp::of(16383.0), Sp::min)
+    };
+    return Some(result.returned());
+  }
+  PgfFn::named(name)?.apply(a, b)
+}
+
+/// Apply a built-in function: on scaled points ([`pgfmath_apply_sp`]) unless pgf's fpu parses (`exact` false), where
+/// the floats are Perl's.
+fn pgfmath_apply_fn(name: &str, args: &[f64], exact: bool) -> f64 {
+  if exact && let Some(value) = pgfmath_apply_sp(name, args) {
+    return value.points();
+  }
   let a = args.first().copied().unwrap_or(0.0);
   let b = args.get(1).copied().unwrap_or(0.0);
   match name {
@@ -801,7 +1789,7 @@ fn pgfmath_apply_fn(name: &str, args: &[f64]) -> f64 {
       // Perl pgfmath.code.tex.ltxml L457-459:
       //   Error('unexpected', $op, undef, "Unimplemented pgfmath operator '$op'");
       //   return 0;
-      pgfmath_apply_user_reported(name, args, &[]).0
+      pgfmath_apply_user_reported(name, args, &[], &[]).0
     },
   }
 }
@@ -809,10 +1797,15 @@ fn pgfmath_apply_fn(name: &str, args: &[f64]) -> f64 {
 /// Apply a user-defined pgf math function by calling TeX
 /// Perl: sub pgfmath_apply (L447-459)
 ///
-/// An argument in integer form (`arg_ints`) is passed as an integer (`7`, not `7.0`), and the
-/// result's own form is returned with it: a body whose `\pgfmathresult` is an integer literal
-/// (`\pgfmathparse{#1>0}`, `\def\pgfmathresult{1}`) yields an integer, as pgf leaves it.
-fn pgfmath_apply_user(name: &str, args: &[f64], arg_ints: &[bool]) -> UserApply {
+/// An argument with text (`arg_texts`, [`pgf_decimal`]) is passed as that text, one in integer form (`arg_ints`) as an
+/// integer (`7`, not `7.0`), and the result's own form is returned with it: a body whose `\pgfmathresult` is an
+/// integer literal (`\pgfmathparse{#1>0}`, `\def\pgfmathresult{1}`) yields an integer, as pgf leaves it.
+fn pgfmath_apply_user(
+  name: &str,
+  args: &[f64],
+  arg_ints: &[bool],
+  arg_texts: &[Option<String>],
+) -> UserApply {
   let cs_name = format!("\\pgfmath{}@", name);
   let cs_tok = T_CS!(&cs_name);
   // Check if the function is defined
@@ -822,7 +1815,9 @@ fn pgfmath_apply_user(name: &str, args: &[f64], arg_ints: &[bool]) -> UserApply 
   // Build invocation tokens: \pgfmath{name}@{arg1}{arg2}...
   let mut tokens: Vec<Token> = vec![cs_tok];
   for (k, arg) in args.iter().enumerate() {
-    let s = if arg_ints.get(k).copied().unwrap_or(false) && *arg == (*arg as i64) as f64 {
+    let s = if let Some(Some(text)) = arg_texts.get(k) {
+      text.clone()
+    } else if arg_ints.get(k).copied().unwrap_or(false) && *arg == (*arg as i64) as f64 {
       format!("{}", *arg as i64)
     } else {
       pgfmath_result_str(*arg)
@@ -857,15 +1852,20 @@ fn pgfmath_apply_user(name: &str, args: &[f64], arg_ints: &[bool]) -> UserApply 
   let s = result_tokens.to_string();
   let s = s.trim();
   match s.parse::<f64>() {
-    Ok(value) => UserApply::Value(value, s.parse::<i64>().is_ok()),
+    Ok(value) => UserApply::Value(
+      value,
+      s.parse::<i64>().is_ok(),
+      pgf_decimal(s).is_some().then(|| s.to_string()),
+    ),
     Err(_) => UserApply::NotNumeric(s.to_string()),
   }
 }
 
 /// The outcome of calling a pgfmath function through its TeX body.
 enum UserApply {
-  /// The result and whether it is in integer form.
-  Value(f64, bool),
+  /// The result, whether it is in integer form, and its text where it is a decimal pgf keeps as written (`1.41421`,
+  /// `.5`; pgf's result is the `\pgfmathresult` the body leaves).
+  Value(f64, bool, Option<String>),
   /// The body left a `\pgfmathresult` that is not a number.
   NotNumeric(String),
   /// No `\pgfmath<name>@` is defined.
@@ -874,9 +1874,14 @@ enum UserApply {
 
 /// [`pgfmath_apply_user`], its body run once, an unusable result reported (Perl
 /// pgfmath.code.tex.ltxml:457-459 for an undefined operator) and read as 0.
-fn pgfmath_apply_user_reported(name: &str, args: &[f64], arg_ints: &[bool]) -> (f64, bool) {
-  let message = match pgfmath_apply_user(name, args, arg_ints) {
-    UserApply::Value(value, int) => return (value, int),
+fn pgfmath_apply_user_reported(
+  name: &str,
+  args: &[f64],
+  arg_ints: &[bool],
+  arg_texts: &[Option<String>],
+) -> (f64, bool, Option<String>) {
+  let message = match pgfmath_apply_user(name, args, arg_ints, arg_texts) {
+    UserApply::Value(value, int, text) => return (value, int, text),
     UserApply::NotNumeric(text) => {
       format!("pgfmath function '{name}' returned a non-numeric result '{text}'")
     },
@@ -886,7 +1891,7 @@ fn pgfmath_apply_user_reported(name: &str, args: &[f64], arg_ints: &[bool]) -> (
     Error!("unexpected", name, message);
     Ok(())
   })();
-  (0.0, false)
+  (0.0, false, None)
 }
 
 /// Check if a name is a user-defined pgf constant (arity 0)
@@ -973,9 +1978,9 @@ mod pgfmath_grammar {
   };
 
   use super::{
-    PGF_UNITS, is_builtin_constant, is_builtin_function, is_user_constant, is_user_function,
-    pgfmath_apply_fn, pgfmath_cmp_op, pgfmath_convert, pgfmath_divide, pgfmath_factorial,
-    pgfmath_register_lookup,
+    PGF_UNITS, Sp, is_builtin_constant, is_builtin_function, is_user_constant, is_user_function,
+    pgf_divide, pgfmath_apply_fn, pgfmath_arith, pgfmath_cmp_op, pgfmath_convert, pgfmath_divide,
+    pgfmath_factorial, pgfmath_register_lookup,
   };
 
   pub(super) type In<'a> = winnow::Stateful<&'a str, Flags>;
@@ -991,6 +1996,8 @@ mod pgfmath_grammar {
     pub group_open:     bool,
     /// The value is not a number: an array's text element, or an array, as pgf's `\pgfmathresult` holds it.
     pub text_result:    Option<String>,
+    /// pgf computes on scaled points (`super::Sp`): not in its fpu.
+    pub exact:          bool,
   }
 
   /// The literal [`try_number`] read: digits and points, a base prefix's digits, or an exponent's.
@@ -1080,19 +2087,21 @@ mod pgfmath_grammar {
   /// A number is wanted here, where the value so far may be text. pgf's arithmetic reads an operand as TeX reads
   /// `\pgfmath@x=#1pt` (pgfmathfunctions.basic.code.tex), so [`text_as_number`] gave the value and text a number can't
   /// be read from is "Missing number, treated as zero" (live pgf, `{"a","b"}[0]+1` is 1.0 and that error).
-  fn number_wanted(i: &mut In) {
-    if i
-      .state
-      .text_result
-      .take()
-      .is_some_and(|text| !text_as_number(&text).1)
-    {
-      super::report_pgfmath_error(
-        "expected",
-        "<number>",
-        "Missing number, treated as zero: a pgfmath string in arithmetic",
-      );
+  fn number_wanted(i: &mut In) { operand_text(i); }
+
+  /// The value's text, taken as an operand ([`number_wanted`]): kept where a number reads from it, the text pgf hands
+  /// the operation.
+  fn operand_text(i: &mut In) -> Option<String> {
+    let text = i.state.text_result.take()?;
+    if text_as_number(&text).1 {
+      return Some(text);
     }
+    super::report_pgfmath_error(
+      "expected",
+      "<number>",
+      "Missing number, treated as zero: a pgfmath string in arithmetic",
+    );
+    None
   }
 
   /// The number TeX reads from a text value followed by `pt`, and whether it reads all it should: `1` and `1.5`, a unit
@@ -1337,7 +2346,11 @@ mod pgfmath_grammar {
   /// units flag, global in pgf (pgfmathparser.code.tex:51-52), is set after the group from the
   /// parse's own.
   pub(super) fn evaluate(input: &str) -> (ModalResult<f64>, Flags) {
-    let mut stream = winnow::Stateful { input, state: Flags::default() };
+    let state = Flags {
+      exact: !super::fpu_active(),
+      ..Flags::default()
+    };
+    let mut stream = winnow::Stateful { input, state };
     let result = formula(&mut stream);
     if stream.state.group_open {
       // The parse's own units flag (each user body reset the global one before it ran).
@@ -1434,7 +2447,7 @@ mod pgfmath_grammar {
       match relation(i) {
         Ok(right) => {
           number_wanted(i);
-          left = pgfmath_cmp_op(op, left, right);
+          left = pgfmath_cmp_op(op, left, right, i.state.exact);
           i.state.int_result = true;
         },
         Err(_) => {
@@ -1458,7 +2471,7 @@ mod pgfmath_grammar {
       match expr(i) {
         Ok(right) => {
           number_wanted(i);
-          left = pgfmath_cmp_op(&op, left, right);
+          left = pgfmath_cmp_op(&op, left, right, i.state.exact);
           i.state.int_result = true;
         },
         Err(_) => {
@@ -1499,7 +2512,8 @@ mod pgfmath_grammar {
         Some(b'+') => {
           bump(i, 1);
           number_wanted(i);
-          result += term(i)?;
+          let right = term(i)?;
+          result = pgfmath_arith(i.state.exact, result, right, |a, b| a + b, |a, b| a + b);
           number_wanted(i);
           // Arithmetic yields a real: `2+(1<2)` → "3.0", NOT the integer a bare
           // comparison produces (pgfmath ground truth). A comparison anywhere in
@@ -1509,7 +2523,8 @@ mod pgfmath_grammar {
         Some(b'-') => {
           bump(i, 1);
           number_wanted(i);
-          result -= term(i)?;
+          let right = term(i)?;
+          result = pgfmath_arith(i.state.exact, result, right, |a, b| a - b, |a, b| a - b);
           number_wanted(i);
           i.state.int_result = false;
         },
@@ -1530,6 +2545,7 @@ mod pgfmath_grammar {
       match first(i) {
         Some(b'r') if !second(i).map(|c| c.is_ascii_alphabetic()).unwrap_or(false) => {
           bump(i, 1);
+          number_wanted(i);
           degrees += 1;
           result = power_tail(i, result)?;
           i.state.int_result = false;
@@ -1537,7 +2553,8 @@ mod pgfmath_grammar {
         Some(b'*') => {
           bump(i, 1);
           number_wanted(i);
-          result *= factor(i)?;
+          let right = factor(i)?;
+          result = pgfmath_arith(i.state.exact, result, right, Sp::times, |a, b| a * b);
           number_wanted(i);
           // See expr(): arithmetic demotes a comparison's integer to a real
           // (`2*(1<2)` → "2.0", not "2").
@@ -1547,7 +2564,8 @@ mod pgfmath_grammar {
           bump(i, 1);
           number_wanted(i);
           // Infix `/` is pgf's `divide`: a zero divisor leaves the dividend.
-          result = pgfmath_divide(result, factor(i)?);
+          let right = factor(i)?;
+          result = pgfmath_arith(i.state.exact, result, right, pgf_divide, pgfmath_divide);
           number_wanted(i);
           i.state.int_result = false;
         },
@@ -1555,7 +2573,7 @@ mod pgfmath_grammar {
       }
     }
     for _ in 0..degrees {
-      result = result.to_degrees();
+      result = pgfmath_apply_fn("deg", &[result], i.state.exact);
     }
     Ok(result)
   }
@@ -1579,10 +2597,11 @@ mod pgfmath_grammar {
           let exp = simplefactor(i)?;
           number_wanted(i);
           i.state.int_result = false; // exponentiation yields a real
-          result = result.powf(exp);
+          result = pgfmath_apply_fn("pow", &[result, exp], i.state.exact);
         },
         Some(b'!') if second(i) != Some(b'=') => {
           bump(i, 1);
+          number_wanted(i);
           factorials += 1;
           i.state.int_result = false;
         },
@@ -1617,7 +2636,7 @@ mod pgfmath_grammar {
         // `*` and `/` (700), `!` (800) and `^` (900): it negates the whole term after it (`-2^2` -4.0, `-3!` -6.0,
         // `8/-2*2` -2.0, `2^-1*3` 0.125 in pdflatex; witness 2311.02367's `exp(-(\y)^2)`).
         bump(i, 1);
-        let value = -term(i)?;
+        let value = pgfmath_apply_fn("neg", &[term(i)?], i.state.exact);
         number_wanted(i);
         i.state.int_result = false;
         return Ok(value);
@@ -1632,6 +2651,7 @@ mod pgfmath_grammar {
         }
         bump(i, 1);
         let val = simplefactor(i)?;
+        number_wanted(i);
         i.state.int_result = true; // `!0` → `1` (live pgf), like `not(0)`
         return Ok(if val == 0.0 { 1.0 } else { 0.0 });
       },
@@ -1697,8 +2717,7 @@ mod pgfmath_grammar {
         return function_call(i, &name);
       }
       if is_builtin_constant(&name) {
-        set_int_result_for_fn(i, &name);
-        return Ok(pgfmath_apply_fn(&name, &[]));
+        return Ok(apply_builtin(i, &name, &[], None));
       }
       if is_user_function(&name) {
         // A user function whose TeX body may declare units — inherit them
@@ -1720,8 +2739,7 @@ mod pgfmath_grammar {
         // `absorb_units_flag`. Builtin constants above are pure and need no
         // absorb.
         open_parse_group(i);
-        let (v, int) = super::pgfmath_apply_user_reported(&name, &[], &[]);
-        i.state.int_result = int;
+        let v = user_result(i, super::pgfmath_apply_user_reported(&name, &[], &[], &[]));
         absorb_units_flag(i);
         return Ok(v);
       }
@@ -1851,21 +2869,21 @@ mod pgfmath_grammar {
     if first(i) == Some(b'(') {
       bump(i, 1);
       let mut args = vec![formula(i)?];
-      number_wanted(i);
-      // Each argument's integer form: `ifthenelse` returns its chosen argument as it is
+      // Each argument's text and integer form: pgf hands a function its operands' `\pgfmathresult` (`f(sqrt(2))`'s
+      // `#1` is 1.41421), and `ifthenelse` returns its chosen argument as it is
       // (pgfmathfunctions.comparison.code.tex:77-86), text too, so its branches want no number.
+      let mut arg_texts = vec![operand_text(i)];
       let mut arg_ints = vec![i.state.int_result];
-      let mut branch_texts = Vec::new();
       loop {
         sb(i);
         if eat(i, b',') {
           match formula(i) {
             Ok(arg) => {
-              if name == "ifthenelse" {
-                branch_texts.push(i.state.text_result.take());
+              arg_texts.push(if name == "ifthenelse" {
+                i.state.text_result.take()
               } else {
-                number_wanted(i);
-              }
+                operand_text(i)
+              });
               args.push(arg);
               arg_ints.push(i.state.int_result);
             },
@@ -1881,29 +2899,50 @@ mod pgfmath_grammar {
       eat(i, b')');
       if !is_builtin_function(name) {
         open_parse_group(i);
-        let (value, int) = super::pgfmath_apply_user_reported(name, &args, &arg_ints);
-        i.state.int_result = int;
-        return Ok(value);
+        let result = super::pgfmath_apply_user_reported(name, &args, &arg_ints, &arg_texts);
+        return Ok(user_result(i, result));
       }
       if name == "ifthenelse" && args.len() == 3 {
         let chosen = if args[0] != 0.0 { 1 } else { 2 };
         i.state.int_result = arg_ints[chosen];
-        i.state.text_result = branch_texts.swap_remove(chosen - 1);
-      } else {
-        set_int_result_for_fn(i, name);
+        i.state.text_result = arg_texts.swap_remove(chosen);
+        return Ok(pgfmath_apply_fn(name, &args, i.state.exact));
       }
-      return Ok(pgfmath_apply_fn(name, &args));
+      let operand = (args.len() == 1)
+        .then(|| arg_texts.swap_remove(0))
+        .flatten();
+      return Ok(apply_builtin(i, name, &args, operand.as_deref()));
     }
     let arg = simplefactor(i)?;
-    number_wanted(i);
+    let text = operand_text(i);
     if !is_builtin_function(name) {
       open_parse_group(i);
-      let (value, int) = super::pgfmath_apply_user_reported(name, &[arg], &[i.state.int_result]);
-      i.state.int_result = int;
-      return Ok(value);
+      let int = i.state.int_result;
+      let result = super::pgfmath_apply_user_reported(name, &[arg], &[int], &[text]);
+      return Ok(user_result(i, result));
     }
+    Ok(apply_builtin(i, name, &[arg], text.as_deref()))
+  }
+
+  /// The value a user function's body left, its integer form and its text set.
+  fn user_result(i: &mut In, (value, int, text): (f64, bool, Option<String>)) -> f64 {
+    i.state.int_result = int;
+    i.state.text_result = text;
+    value
+  }
+
+  /// A builtin's value, its integer form set; `sqrt`, `pi` and `e` leave the text pgf writes for them, `int` and `frac`
+  /// the pieces of their `operand`'s text ([`super::pgfmath_written`]), which the result keeps until an operation wants
+  /// its number (`sqrt(2)` is 1.41421, `sqrt(2)+0` 1.41422, `frac(sqrt(3))` 0.73205, as in pdflatex).
+  fn apply_builtin(i: &mut In, name: &str, args: &[f64], operand: Option<&str>) -> f64 {
     set_int_result_for_fn(i, name);
-    Ok(pgfmath_apply_fn(name, &[arg]))
+    if i.state.exact
+      && let Some((value, text)) = super::pgfmath_written(name, args, operand)
+    {
+      i.state.text_result = Some(text);
+      return value.points();
+    }
+    pgfmath_apply_fn(name, args, i.state.exact)
   }
 
   /// Real pgfmath returns BARE integers from the comparison/logic function
@@ -2144,7 +3183,13 @@ mod pgfmath_grammar {
 }
 
 /// Apply a comparison operator
-fn pgfmath_cmp_op(op: &str, left: f64, right: f64) -> f64 {
+/// A comparison, `\ifdim#1pt<#2pt` in pgf (comparison.code.tex): on scaled points unless the fpu parses.
+fn pgfmath_cmp_op(op: &str, left: f64, right: f64, exact: bool) -> f64 {
+  let (left, right) = if exact {
+    (Sp::of(left).points(), Sp::of(right).points())
+  } else {
+    (left, right)
+  };
   let result = match op {
     "==" => left == right,
     "!=" => left != right,
@@ -2211,7 +3256,8 @@ fn format_parse_result(result: f64, input: &str) -> String {
   }
   // pgf's `\pgfmath@x=…pt` stops on "Dimension too large" (tex.web §460) and prints `\maxdimen` as 16383.99998;
   // Perl errs on the five-decimal result (.ltxml:391-393), `16383.99999pt` too (KNOWN_PERL_ERRORS #1232).
-  let result = if fpu_active() {
+  let exact = !fpu_active();
+  let result = if !exact {
     result
   } else {
     if exceeds_max_dimen(result) {
@@ -2234,7 +3280,10 @@ fn format_parse_result(result: f64, input: &str) -> String {
     return format!("{}.0", i);
   }
 
-  // Decimal result: sprintf("%.5f"), strip trailing zeros
+  // pgf prints its register (`\pgfmath@returnone`, tex.web §103); Perl's sprintf("%.5f") in the fpu.
+  if exact {
+    return Sp::of(result).printed();
+  }
   let mut s = format!("{:.5}", result);
   if s.contains('.') {
     while s.ends_with('0') && !s.ends_with(".0") {
@@ -2412,7 +3461,7 @@ pub(crate) fn pgfmathparse_eval_with_units(raw_input: &str) -> (String, bool) {
   if parsed.is_ok()
     && let Some(text) = state.text_result
   {
-    return (text, false);
+    return (text, state.units_declared);
   }
   if let Ok(result) = parsed {
     // arXiv-fork c52d3cf6: a top-level comparison returns an integer string.
@@ -2555,95 +3604,36 @@ LoadDefinitions!({
   RawTeX!(r"\lx@ifundefined{pgfmathunitsdeclaredtrue}{\newif\ifpgfmathunitsdeclared}{}");
   RawTeX!(r"\lx@ifundefined{pgfmathmathunitsdeclaredtrue}{\newif\ifpgfmathmathunitsdeclared}{}");
 
-  // Constants
-  DefPrimitive!("\\pgfmathpi@", sub[_args] {
-    set_pgfmath_result(PI)?;
-  });
-  DefPrimitive!("\\pgfmathe@", sub[_args] {
-    set_pgfmath_result(std::f64::consts::E)?;
-  });
-
-  // Basic arithmetic
-  DefPrimitive!("\\pgfmathadd@ {} {}", sub[(a, b)] {
-    set_pgfmath_sp_result(pgfmath_sp(&a) + pgfmath_sp(&b))?;
-  });
-  DefPrimitive!("\\pgfmathsubtract@ {} {}", sub[(a, b)] {
-    set_pgfmath_sp_result(pgfmath_sp(&a) - pgfmath_sp(&b))?;
-  });
-  DefPrimitive!("\\pgfmathneg@ {}", sub[(a)] {
-    set_pgfmath_sp_result(-pgfmath_sp(&a))?;
-  });
-  DefPrimitive!("\\pgfmathmultiply@ {} {}", sub[(a, b)] {
-    set_pgfmath_result(parse_pgf_number(&a) * parse_pgf_number(&b))?;
-  });
-  DefPrimitive!("\\pgfmathdivide@ {} {}", sub[(a, b)] {
-    set_pgfmath_sp_result(pgfmath_divide_sp(pgfmath_sp(&a), pgfmath_sp(&b)))?;
-  });
-  DefPrimitive!("\\pgfmathpow@ {} {}", sub[(a, b)] {
-    set_pgfmath_result(parse_pgf_number(&a).powf(parse_pgf_number(&b)))?;
-  });
-
-  // Rounding and comparison
-  DefPrimitive!("\\pgfmathabs@ {}", sub[(a)] {
-    set_pgfmath_result(parse_pgf_number(&a).abs())?;
-  });
-  DefPrimitive!("\\pgfmathround@ {}", sub[(a)] {
-    set_pgfmath_result(parse_pgf_number(&a).round())?;
-  });
-  DefPrimitive!("\\pgfmathfloor@ {}", sub[(a)] {
-    set_pgfmath_result(parse_pgf_number(&a).floor())?;
-  });
-  DefPrimitive!("\\pgfmathceil@ {}", sub[(a)] {
-    set_pgfmath_result(parse_pgf_number(&a).ceil())?;
-  });
-
-  // Trigonometric (input in degrees, output as float)
-  DefPrimitive!("\\pgfmathsin@ {}", sub[(a)] {
-    set_pgfmath_result(pgfmath_arg_radians(parse_pgf_number(&a)).sin())?;
-  });
-  DefPrimitive!("\\pgfmathcos@ {}", sub[(a)] {
-    set_pgfmath_result(pgfmath_arg_radians(parse_pgf_number(&a)).cos())?;
-  });
-  DefPrimitive!("\\pgfmathtan@ {}", sub[(a)] {
-    set_pgfmath_result(pgfmath_arg_radians(parse_pgf_number(&a)).tan())?;
-  });
-  DefPrimitive!("\\pgfmathatan@ {}", sub[(a)] {
-    set_pgfmath_result(parse_pgf_number(&a).atan().to_degrees())?;
-  });
-  DefPrimitive!("\\pgfmathatantwo@ {} {}", sub[(a, b)] {
-    set_pgfmath_result(parse_pgf_number(&a).atan2(parse_pgf_number(&b)).to_degrees())?;
-  });
+  // pgf's functions, computed as pgf computes them ([`pgfmath_apply_sp`]).
+  DefPrimitive!("\\pgfmathpi@", sub[_args] { set_pgfmath_fn_result(PgfFn::Pi, &[])?; });
+  DefPrimitive!("\\pgfmathe@", sub[_args] { set_pgfmath_fn_result(PgfFn::E, &[])?; });
+  DefPrimitive!("\\pgfmathadd@ {} {}", sub[(a, b)] { set_pgfmath_fn_result(PgfFn::Add, &[a, b])?; });
+  DefPrimitive!("\\pgfmathsubtract@ {} {}", sub[(a, b)] { set_pgfmath_fn_result(PgfFn::Subtract, &[a, b])?; });
+  DefPrimitive!("\\pgfmathneg@ {}", sub[(a)] { set_pgfmath_fn_result(PgfFn::Neg, &[a])?; });
+  DefPrimitive!("\\pgfmathmultiply@ {} {}", sub[(a, b)] { set_pgfmath_fn_result(PgfFn::Multiply, &[a, b])?; });
+  DefPrimitive!("\\pgfmathdivide@ {} {}", sub[(a, b)] { set_pgfmath_fn_result(PgfFn::Divide, &[a, b])?; });
+  DefPrimitive!("\\pgfmathpow@ {} {}", sub[(a, b)] { set_pgfmath_fn_result(PgfFn::Pow, &[a, b])?; });
+  DefPrimitive!("\\pgfmathabs@ {}", sub[(a)] { set_pgfmath_fn_result(PgfFn::Abs, &[a])?; });
+  DefPrimitive!("\\pgfmathround@ {}", sub[(a)] { set_pgfmath_fn_result(PgfFn::Round, &[a])?; });
+  DefPrimitive!("\\pgfmathfloor@ {}", sub[(a)] { set_pgfmath_fn_result(PgfFn::Floor, &[a])?; });
+  DefPrimitive!("\\pgfmathceil@ {}", sub[(a)] { set_pgfmath_fn_result(PgfFn::Ceil, &[a])?; });
+  // Trigonometric, in degrees.
+  DefPrimitive!("\\pgfmathsin@ {}", sub[(a)] { set_pgfmath_fn_result(PgfFn::Sin, &[a])?; });
+  DefPrimitive!("\\pgfmathcos@ {}", sub[(a)] { set_pgfmath_fn_result(PgfFn::Cos, &[a])?; });
+  DefPrimitive!("\\pgfmathtan@ {}", sub[(a)] { set_pgfmath_fn_result(PgfFn::Tan, &[a])?; });
+  DefPrimitive!("\\pgfmathatan@ {}", sub[(a)] { set_pgfmath_fn_result(PgfFn::Atan, &[a])?; });
+  DefPrimitive!("\\pgfmathatantwo@ {} {}", sub[(a, b)] { set_pgfmath_fn_result(PgfFn::Atan2, &[a, b])?; });
   Let!("\\pgfmathatan2@", "\\pgfmathatantwo@");
-  DefPrimitive!("\\pgfmathasin@ {}", sub[(a)] {
-    set_pgfmath_result(parse_pgf_number(&a).asin().to_degrees())?;
-  });
-  DefPrimitive!("\\pgfmathacos@ {}", sub[(a)] {
-    set_pgfmath_result(parse_pgf_number(&a).acos().to_degrees())?;
-  });
-  DefPrimitive!("\\pgfmathcot@ {}", sub[(a)] {
-    let r = pgfmath_arg_radians(parse_pgf_number(&a));
-    set_pgfmath_result(pgfmath_divide(r.cos(), r.sin()))?;
-  });
-  DefPrimitive!("\\pgfmathsec@ {}", sub[(a)] {
-    set_pgfmath_result(pgfmath_divide(1.0, pgfmath_arg_radians(parse_pgf_number(&a)).cos()))?;
-  });
-  DefPrimitive!("\\pgfmathcosec@ {}", sub[(a)] {
-    set_pgfmath_result(pgfmath_divide(1.0, pgfmath_arg_radians(parse_pgf_number(&a)).sin()))?;
-  });
-
+  DefPrimitive!("\\pgfmathasin@ {}", sub[(a)] { set_pgfmath_fn_result(PgfFn::Asin, &[a])?; });
+  DefPrimitive!("\\pgfmathacos@ {}", sub[(a)] { set_pgfmath_fn_result(PgfFn::Acos, &[a])?; });
+  DefPrimitive!("\\pgfmathcot@ {}", sub[(a)] { set_pgfmath_fn_result(PgfFn::Cot, &[a])?; });
+  DefPrimitive!("\\pgfmathsec@ {}", sub[(a)] { set_pgfmath_fn_result(PgfFn::Sec, &[a])?; });
+  DefPrimitive!("\\pgfmathcosec@ {}", sub[(a)] { set_pgfmath_fn_result(PgfFn::Cosec, &[a])?; });
   // Exponential and logarithmic
-  DefPrimitive!("\\pgfmathexp@ {}", sub[(a)] {
-    set_pgfmath_result(parse_pgf_number(&a).exp())?;
-  });
-  DefPrimitive!("\\pgfmathln@ {}", sub[(a)] {
-    set_pgfmath_result(parse_pgf_number(&a).ln())?;
-  });
-  DefPrimitive!("\\pgfmathlogten@ {}", sub[(a)] {
-    set_pgfmath_result(parse_pgf_number(&a).ln() / LOG10)?;
-  });
-  DefPrimitive!("\\pgfmathsqrt@ {}", sub[(a)] {
-    set_pgfmath_result(parse_pgf_number(&a).sqrt())?;
-  });
+  DefPrimitive!("\\pgfmathexp@ {}", sub[(a)] { set_pgfmath_fn_result(PgfFn::Exp, &[a])?; });
+  DefPrimitive!("\\pgfmathln@ {}", sub[(a)] { set_pgfmath_fn_result(PgfFn::Ln, &[a])?; });
+  DefPrimitive!("\\pgfmathlogten@ {}", sub[(a)] { set_pgfmath_fn_result(PgfFn::Log10, &[a])?; });
+  DefPrimitive!("\\pgfmathsqrt@ {}", sub[(a)] { set_pgfmath_fn_result(PgfFn::Sqrt, &[a])?; });
 
   // Random
   DefPrimitive!("\\pgfmathrnd@", sub[_args] {
@@ -2653,25 +3643,18 @@ LoadDefinitions!({
     set_pgfmath_result(0.0)?; // deterministic
   });
 
+  // `reciprocal(0)` is 1, pgf's `\divide` by 0 leaving its 1pt ([`pgfmath_divide`] warns).
   DefPrimitive!("\\pgfmathreciprocal@ {}", sub[(a)] {
-    set_pgfmath_result(pgfmath_divide(1.0, parse_pgf_number(&a)))?;
+    if pgfmath_sp(&a) == Sp::ZERO {
+      set_pgfmath_result(pgfmath_divide(1.0, 0.0))?;
+    } else {
+      set_pgfmath_fn_result(PgfFn::Reciprocal, &[a])?;
+    }
   });
-
-  // Modular arithmetic
-  DefPrimitive!("\\pgfmathmod@ {} {}", sub[(a, b)] {
-    set_pgfmath_result(pgfmath_mod(parse_pgf_number(&a), parse_pgf_number(&b), false))?;
-  });
-  DefPrimitive!("\\pgfmathMod@ {} {}", sub[(a, b)] {
-    set_pgfmath_result(pgfmath_mod(parse_pgf_number(&a), parse_pgf_number(&b), true))?;
-  });
-
-  // Degree/radian conversion
-  DefPrimitive!("\\pgfmathrad@ {}", sub[(a)] {
-    set_pgfmath_result(parse_pgf_number(&a).to_radians())?;
-  });
-  DefPrimitive!("\\pgfmathdeg@ {}", sub[(a)] {
-    set_pgfmath_result(parse_pgf_number(&a).to_degrees())?;
-  });
+  DefPrimitive!("\\pgfmathmod@ {} {}", sub[(a, b)] { set_pgfmath_fn_result(PgfFn::Mod, &[a, b])?; });
+  DefPrimitive!("\\pgfmathMod@ {} {}", sub[(a, b)] { set_pgfmath_fn_result(PgfFn::ModPositive, &[a, b])?; });
+  DefPrimitive!("\\pgfmathrad@ {}", sub[(a)] { set_pgfmath_fn_result(PgfFn::Rad, &[a])?; });
+  DefPrimitive!("\\pgfmathdeg@ {}", sub[(a)] { set_pgfmath_fn_result(PgfFn::Deg, &[a])?; });
 
   // Integer operations
   // `\pgfmathint@` is the one `@`-function that does NOT go through
@@ -2897,7 +3880,7 @@ mod pgfmath_golden_tests {
       ("1.5^2", "2.25@-"),
       ("7/2", "3.5@-"),
       ("1/3", "0.33333@-"),
-      ("57.29577951r", "3282.80635@-"),
+      ("57.29577951r", "3282.80598@-"),
       // Hex and binary literals are integers in pgf (lualatex/pgf TL2025, 2026-10-01).
       ("0x1F", "31@-"),
       ("0b101", "5@-"),
@@ -2908,11 +3891,11 @@ mod pgfmath_golden_tests {
       ("2.5E+2", "250.0@-"),
       (".", "0.0@-"),
       ("2pt", "2.0@u"),
-      ("1cm", "28.45276@u"),
-      ("10mm", "28.45276@u"),
-      ("1in", "72.27@u"),
+      ("1cm", "28.45274@u"),
+      ("10mm", "28.45274@u"),
+      ("1in", "72.26999@u"),
       ("3bp", "3.01125@u"),
-      ("1dd", "1.07001@u"),
+      ("1dd", "1.07@u"),
       ("1cc", "12.8401@u"),
       ("100sp", "0.00153@u"),
       ("3>2", "1@-"),
@@ -2931,24 +3914,25 @@ mod pgfmath_golden_tests {
       ("!0", "1@-"),
       ("sin(30)", "0.5@-"),
       ("cos(60)", "0.5@-"),
-      ("tan(45)", "1.0@-"),
+      ("tan(45)", "1.00005@-"), // pdflatex 1.00005 (pgf's table sine times its cosine's reciprocal)
       ("min(3,5)", "3.0@-"),
       ("max(3,5)", "5.0@-"),
       ("mod(7,3)", "1.0@-"),
       ("abs(-4)", "4.0@-"),
-      ("sqrt(16)", "4.0@-"),
+      ("sqrt(16)", "4.00000@-"), // pdflatex 4.00000: pgf writes the root's digits
+      ("sqrt(16)*1", "4.0@-"),
       ("floor(1.7)", "1.0@-"),
       ("ceil(1.2)", "2.0@-"),
       ("round(2.5)", "3.0@-"),
       ("int(3.9)", "3@-"),
-      ("exp(1)", "2.71828@-"),
-      ("ln(2.718281828)", "1.0@-"),
+      ("exp(1)", "2.71825@-"),
+      ("ln(2.718281828)", "0.99995@-"),
       ("pow(2,8)", "256.0@-"),
-      ("veclen(3,4)", "5.0@-"),
+      ("veclen(3,4)", "4.99994@-"),
       ("atan(1)", "45.0@-"),
-      ("pi", "3.14159@-"),
-      ("e", "2.71828@-"),
-      ("pi*2", "6.28319@-"),
+      ("pi", "3.141592654@-"), // pdflatex: pgf's constants as written
+      ("e", "2.718281828@-"),
+      ("pi*2", "6.28317@-"),
       ("sin 30", "0.5@-"),
       ("{1}+{2}", "3.0@-"),
       (" 1 + { 2 } ", "3.0@-"),
@@ -2961,7 +3945,7 @@ mod pgfmath_golden_tests {
       ("-3!", "-6.0@-"),
       ("2^-1", "0.5@-"),
       ("-(2)^2", "-4.0@-"),
-      ("exp(-(1)^2)", "0.36788@-"), // pdflatex 0.36787 (pgf's exp series), Perl 0.36788
+      ("exp(-(1)^2)", "0.36787@-"), // pdflatex 0.36787 (pgf's exp series), Perl 0.36788
       ("8/-2*2", "-2.0@-"),
       ("2^-1*3", "0.125@-"),
       ("2*-3^2", "-18.0@-"),
@@ -2973,19 +3957,19 @@ mod pgfmath_golden_tests {
       ("2^2!", "24.0@-"),
       ("-2^2!", "-24.0@-"),
       // `r`'s last digit: our f64 against pgf's fixed-point TeX dimens (pdflatex 114.59155, 344.77466).
-      ("4/2r", "114.59156@-"),
-      ("1+2*3r", "344.77468@-"),
+      ("4/2r", "114.59155@-"),
+      ("1+2*3r", "344.77466@-"),
       // DTL1e: a postfix `!` or `r` waits for the stronger operators after it (pgfmathparser.code.tex:765-790); the
       // pdflatex values of `graphics-tikz/pgfmath_postfix_before_power.tex` and its siblings (revDTL1b S1, P3).
       ("2!^2", "24.0@-"),
       ("2!^2*3", "72.0@-"),
       ("-2!^2", "-24.0@-"),
-      ("2r^2", "229.18312@-"),    // pdflatex 229.1831
-      ("-2r^2", "-229.18312@-"),  // pdflatex -229.1831
-      ("3r^2", "515.66202@-"),    // pdflatex 515.66199
-      ("3*2r^2", "2062.64806@-"), // pdflatex 2062.64795
-      ("2r^2!", "1375.09871@-"),  // pdflatex 1375.09863
-      ("3r!", "343.77468@-"),     // pdflatex 343.77466
+      ("2r^2", "229.1831@-"),     // pdflatex 229.1831
+      ("-2r^2", "-229.1831@-"),   // pdflatex -229.1831
+      ("3r^2", "515.66199@-"),    // pdflatex 515.66199
+      ("3*2r^2", "2062.64795@-"), // pdflatex 2062.64795
+      ("2r^2!", "1375.09863@-"),  // pdflatex 1375.09863
+      ("3r!", "343.77466@-"),     // pdflatex 343.77466
       ("-1r!", "-57.29578@-"),
       // pgf's number (pgfmathparser.code.tex:426-540; pdflatex TL 2025, 2026-11-12): a unit before a base prefix
       // (`0bp`, 1106.3771), the spaces inside a number skipped (`-4 .5`, 1612.03043), either case of prefix, octal.
@@ -3156,16 +4140,22 @@ mod pgfmath_golden_tests {
   #[test]
   fn min_max_fold_over_every_argument() {
     // pgfmathfunctions.misc.code.tex:292-336: `min`/`max` are variadic.
-    assert_eq!(super::pgfmath_apply_fn("min", &[55.0, 74.0, 35.0]), 35.0);
-    assert_eq!(super::pgfmath_apply_fn("max", &[10.0, 20.0, 30.0]), 30.0);
-    // A lone comma-less argument is scanned token by token: `min(2,0)`.
-    assert_eq!(super::pgfmath_apply_fn("min", &[20.0]), 0.0);
-    assert_eq!(super::pgfmath_apply_fn("max", &[20.0]), 2.0);
     assert_eq!(
-      super::pgfmath_apply_fn("max", &[1.0, 2.0, 3.0, 4.0, 5.0]),
+      super::pgfmath_apply_fn("min", &[55.0, 74.0, 35.0], true),
+      35.0
+    );
+    assert_eq!(
+      super::pgfmath_apply_fn("max", &[10.0, 20.0, 30.0], true),
+      30.0
+    );
+    // A lone comma-less argument is scanned token by token: `min(2,0)`.
+    assert_eq!(super::pgfmath_apply_fn("min", &[20.0], true), 0.0);
+    assert_eq!(super::pgfmath_apply_fn("max", &[20.0], true), 2.0);
+    assert_eq!(
+      super::pgfmath_apply_fn("max", &[1.0, 2.0, 3.0, 4.0, 5.0], true),
       5.0
     );
-    assert_eq!(super::pgfmath_apply_fn("min", &[55.0, 35.0]), 35.0);
+    assert_eq!(super::pgfmath_apply_fn("min", &[55.0, 35.0], true), 35.0);
   }
 
   #[test]

@@ -1,0 +1,34 @@
+% pgfmath computes on scaled points, as pgf's functions do in TeX dimension registers: every operand scanned as `#1pt`
+% and every result printed by `\the`; divide, reciprocal, ln, exp, pow, sin/cos and veclen follow pgf's own algorithms.
+% An add/subtract that cancels is exactly 0 (the root of 2609.20331's corner-anchor overflow), a product and a quotient
+% have pgf's last digit, `int(100*sin(30))` is 50 and `floor(log2(8))` 2 (pgf's ln is 2.99998 there).
+% witness: 2609.20331 (the cancellation); synthetic for the rest.
+% status:  GREEN (PGFMATHSP).
+% oracle:  pdflatex 0 `!`: [0.0] [-0.21725] [-0.35004] [-5.80035] [0.33333] [0.7143] [342.46568] [50] [2.0] [0.5]
+%          [0.7071] [2.30257] [2.71825] [1.41411] [4.99994] [1.5] [-3.0] [1]; Perl f64 (KNOWN_PERL_ERRORS #1391).
+% ours:    base [0.00001] [-0.21726] [-0.35] [-5.8] [0.33333] [0.71429] [342.70048] [49] [3.0] [0.5] [0.70711] [2.30259]
+%          [2.71828] [1.41421] [5.0] [1.5] [-3.0] [0]; head the pdflatex values.
+% expect:  0 errors, 0 warnings, the pdflatex values.
+\documentclass{article}
+\usepackage{pgfmath}
+\newcommand\pv[1]{\pgfmathparse{#1}[\pgfmathresult]}
+\begin{document}
+\pv{6.61652+0.8557-7.47221}
+\pv{0.310375*(-0.7)}
+\pv{-0.0175*20}
+\pv{0.1*(-58)}
+\pv{1/3}
+\pv{0.5/0.7}
+\pv{3/0.008754}
+\pv{int(100*sin(30))}
+\pv{floor(log2(8))}
+\pv{sin(30)}
+\pv{cos(45)}
+\pv{ln(10)}
+\pv{exp(1)}
+\pv{2^0.5}
+\pv{veclen(3,4)}
+\pv{mod(7.5,2)}
+\pv{round(-2.5)}
+\pv{1.0000001==1}
+\end{document}

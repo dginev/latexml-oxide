@@ -95,6 +95,31 @@ pub fn fixpoint_unit_checked(float: f64, num: i64, den: i64) -> Result<i64, i64>
   i64::try_from(v).map_err(|_| if v < 0 { -1 } else { 1 })
 }
 
+/// TeX's `round_decimals` (tex.web §102): the fraction `.d₁d₂…` of the decimal digits `digits` (the first 17 count),
+/// in scaled points, rounded half up.
+pub fn round_decimals(digits: &[u8]) -> i64 {
+  let mut a = 0;
+  for &digit in digits.iter().take(17).rev() {
+    a = (a + i64::from(digit - b'0') * 0x20000) / 10;
+  }
+  (a + 1) / 2
+}
+
+/// `<factor><dimen>` as TeX's `scan_dimen` multiplies them (tex.web §455): `nx_plus_y(n, x, xn_over_d(x, f, 2^16))`
+/// for the factor `n + f/2^16` (`factor` in scaled points), its sign attached after (§448). Not clamped: an overflow
+/// past `max_dimen` is the caller's to report (§461).
+pub fn scale_by_factor(x: i64, factor: i64) -> i64 {
+  let (whole, fraction) = (
+    i128::from(factor.abs() / UNITY),
+    i128::from(factor.abs() % UNITY),
+  );
+  let x = i128::from(x);
+  // xn_over_d (§107) truncates the magnitude, its sign kept.
+  let product = whole * x + (x.abs() * fraction / i128::from(UNITY)) * x.signum();
+  let product = if factor < 0 { -product } else { product };
+  product.clamp(i128::from(i64::MIN), i128::from(i64::MAX)) as i64
+}
+
 /// TeX's `infinity` for integers (tex.web §445: 2^31 − 1), the `\numexpr`/
 /// `\multiply` counterpart of [`MAX_DIMEN`].
 pub const MAX_INTEGER: i64 = 0x7FFF_FFFF;

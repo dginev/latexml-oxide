@@ -1,0 +1,18 @@
+% A `rounded rectangle` whose corner anchors cancel to exactly 0pt: its border anchor toward a point below takes the
+% arc branch, as in pdflatex. In f64 the corners drifted 1sp apart (6.61652+0.8557-7.47221 = 0.00001), the anchor took
+% the "between south east and south west" branch (pgflibraryshapes.misc.code.tex:450-456) and intersected a 2sp segment,
+% whose determinant overflowed: "Dimension too large" (2609.20331's quantikz `\measure{k} \wire[d]{q}`).
+% witness: 2609.20331.
+% status:  GREEN (PGFMATHSP).
+% oracle:  pdflatex 0 `!`, [0.0pt]; Perl 0 errors (it never reports the overflow).
+% ours:    base 1 error (Dimension too large), [0.00002pt]; head 0 errors, [0.0pt].
+% expect:  0 errors, 0 warnings, [0.0pt].
+\documentclass{article}
+\usepackage{tikz}
+\usetikzlibrary{shapes.misc}
+\begin{document}
+\begin{tikzpicture}
+\node[draw,rounded rectangle,minimum width=2em,inner sep=4pt] (a) {k}; \draw (a) -- (0,-1);
+\end{tikzpicture}
+\newdimen\corner \pgfmathsetlength{\corner}{6.61652pt+0.8557pt-7.47221pt}[\the\corner]
+\end{document}

@@ -115,8 +115,8 @@ fn svg_block_width_is_in_font_size_ems() {
 }
 
 /// pgf evaluates `em`, `ex` and `width("…")` in the document's font, as `\pgfmath@selectfont` selects it, not the
-/// picture's `\nullfont`: `8em` at `\footnotesize` is pdflatex's 68.00098pt, a `text width=8em` node's frame 74.06714pt
-/// (pdflatex 74.06711pt), `4ex` at `\Large\itshape` 24.79999pt, `width("xxxx")` 17.9447 and a `minimum
+/// picture's `\nullfont`: `8em` at `\footnotesize` is pdflatex's 68.00098pt, a `text width=8em` node's frame
+/// pdflatex's 74.06711pt (74.06714pt before pgfmath computed on scaled points, PGFMATHSP), `4ex` at `\Large\itshape` 24.79999pt, `width("xxxx")` 17.9447 and a `minimum
 /// width={width(…)}` node 36.2894pt. Repro `graphics-tikz/pgfmath_em_selectfont.tex` (row 2, a raw `8em` under
 /// `\nullfont`, RED).
 #[test]
@@ -136,7 +136,7 @@ fn pgfmath_em_is_the_document_fonts() {
     &xml,
     "para",
     &[r#"xml:id="p3""#],
-    r##"<para xml:id="p3"><picture height="13.31" width="102.49" xml:id="p3.pic1"><svg:svg height="13.31" overflow="visible" version="1.1" viewBox="0 0 102.49 13.31" width="102.49"><svg:g fill="#000000" stroke="#000000" stroke-width="0.4pt" transform="translate(0,13.31) matrix(1 0 0 -1 0 0) translate(51.24,0) translate(0,6.66)"><svg:path d="M -50.97 -6.38 h 101.93 v 12.76 h -101.93 Z" style="fill:none"/><svg:g fill="#000000" stroke="#000000" transform="matrix(1.0 0.0 0.0 1.0 -47.05 -2.46)"><svg:foreignObject height="4.92" overflow="visible" style="--ltx-fo-width:8.5em;--ltx-fo-height:0.44em;--ltx-fo-depth:0em;font-size:8pt;" transform="matrix(1 0 0 -1 0 4.92)" width="94.09"><inline-block class="ltx_minipage" vattach="top" width="8.5em"><p/><p class="ltx_align_left"><text font="sansserif">x</text></p></inline-block></svg:foreignObject></svg:g></svg:g></svg:svg></picture><p><text font="sansserif" fontsize="80%">[3:74.06714pt]</text></p></para>"##,
+    r##"<para xml:id="p3"><picture height="13.31" width="102.49" xml:id="p3.pic1"><svg:svg height="13.31" overflow="visible" version="1.1" viewBox="0 0 102.49 13.31" width="102.49"><svg:g fill="#000000" stroke="#000000" stroke-width="0.4pt" transform="translate(0,13.31) matrix(1 0 0 -1 0 0) translate(51.24,0) translate(0,6.66)"><svg:path d="M -50.97 -6.38 h 101.93 v 12.76 h -101.93 Z" style="fill:none"/><svg:g fill="#000000" stroke="#000000" transform="matrix(1.0 0.0 0.0 1.0 -47.05 -2.46)"><svg:foreignObject height="4.92" overflow="visible" style="--ltx-fo-width:8.5em;--ltx-fo-height:0.44em;--ltx-fo-depth:0em;font-size:8pt;" transform="matrix(1 0 0 -1 0 4.92)" width="94.09"><inline-block class="ltx_minipage" vattach="top" width="8.5em"><p/><p class="ltx_align_left"><text font="sansserif">x</text></p></inline-block></svg:foreignObject></svg:g></svg:g></svg:svg></picture><p><text font="sansserif" fontsize="80%">[3:74.06711pt]</text></p></para>"##,
   );
   assert_element(
     &xml,

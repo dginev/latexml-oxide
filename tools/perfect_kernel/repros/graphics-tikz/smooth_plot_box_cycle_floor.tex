@@ -4,7 +4,8 @@
 % engines: rust 56kg Fatal "Infinite digestion loop: a window of 6 box(es)" (every point digests the same content-free
 %          boxes, empty \pgf@process groups and a stray space, pgflibraryplothandlers.code.tex:37-77); with only the
 %          boxes excluded, Fatal PushbackLimit 650000 (the soft path expanded at once, pgfsyssoftpath.code.tex:122-131)
-% expect:  0 errors, 0 warnings; one svg:path, Perl's
+% expect:  0 errors, 0 warnings; one svg:path, pdflatex's (PGFMATHSP: 9102 C as in its PDF, each coordinate within
+%          0.02 of it; Perl's, 8977 C, until pgfmath computed on scaled points)
 % status:  RED (56kg) -> GREEN (56kh: a box period is a loop only when the tokens read per box repeat too; ar5iv
 %          pushbacklimit 5000000)
 \documentclass{article}

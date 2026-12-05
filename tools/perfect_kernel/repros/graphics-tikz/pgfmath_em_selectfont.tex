@@ -8,7 +8,8 @@
 % Review 59z r3.
 % oracle:  pdflatex 0 errors: [1:68.00098pt] [2:0.0pt] [3:74.06711pt] [4:24.79999pt] [5:17.9447] [6:36.2894pt]
 % rows:    1 GREEN 60a (pgfmath units under `\pgfmath@selectfont`: `pgfmath_font`, `\selectfont`'s own resolver)
-%          3 GREEN 60a (74.06714pt: the node frame, 3sp of pgfmath float rounding from pdflatex's)
+%          3 GREEN 60a (74.06714pt: the node frame, 3sp of pgfmath float rounding from pdflatex's); PGFMATHSP
+%            74.06711pt, pdflatex's (pgfmath on scaled points)
 %          4 GREEN 60a (`ex` likewise: `4ex` at `\Large\itshape`)
 %          5-6 GREEN 60a (`width("…")` typeset in the document's font, not `\nullfont`, which measured it 0: a
 %            `minimum width={width(…)}` node was 5.73282pt wide)

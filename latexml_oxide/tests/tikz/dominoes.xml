@@ -5,9 +5,9 @@
   <resource src="LaTeXML.css" type="text/css"/>
   <resource src="ltx-article.css" type="text/css"/>
   <para xml:id="p1">
-    <picture height="473.03" width="244.51" xml:id="p1.pic1">
-      <svg:svg height="473.03" overflow="visible" version="1.1" viewBox="0 0 244.51 473.03" width="244.51">
-        <svg:g fill="#000000" stroke="#000000" stroke-width="0.4pt" transform="translate(0,473.03) matrix(1 0 0 -1 0 0) translate(141.19,0) translate(0,468.28)">
+    <picture height="473.02" width="244.46" xml:id="p1.pic1">
+      <svg:svg height="473.02" overflow="visible" version="1.1" viewBox="0 0 244.46 473.02" width="244.46">
+        <svg:g fill="#000000" stroke="#000000" stroke-width="0.4pt" transform="translate(0,473.02) matrix(1 0 0 -1 0 0) translate(141.16,0) translate(0,468.28)">
           <svg:g color="#1A1A1A" fill="#1A1A1A" stroke="#1A1A1A">
             <svg:path d="M 0.28 0.01 L 0.22 0.02 L 0.22 0.64 L 0.28 0.63 Z"/>
           </svg:g>
@@ -18,7 +18,7 @@
             <svg:path d="M 0.28 0.63 L -0.03 0.57 L -0.09 0.58 L 0.22 0.64 Z"/>
           </svg:g>
           <svg:path d="M -0.03 -0.06 L 0.28 0.01 L 0.28 0.63 L -0.03 0.57 Z"/>
-          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(0.01192 0.00233 0.0 0.01192 0.04 0.42)">
+          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(0.0119 0.00233 0.0 0.0119 0.04 0.42)">
             <svg:foreignObject height="9.07" overflow="visible" style="--ltx-fo-width:1em;--ltx-fo-height:0.66em;--ltx-fo-depth:0em;font-size:10pt;" transform="matrix(1 0 0 -1 0 9.07)" width="13.84"><text color="#FFFFFF" font="sansserif">88</text></svg:foreignObject>
           </svg:g>
           <svg:g color="#1A1A1A" fill="#1A1A1A" stroke="#1A1A1A">
@@ -44,7 +44,7 @@
             <svg:path d="M 2.49 2.2 L 1.24 2.01 L 0.99 2.07 L 2.24 2.26 Z"/>
           </svg:g>
           <svg:path d="M 1.24 -0.49 L 2.49 -0.3 L 2.49 2.2 L 1.24 2.01 Z"/>
-          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(0.04762 0.0073 0.0 0.04762 1.53 1.39)">
+          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(0.0476 0.00728 0.0 0.0476 1.53 1.39)">
             <svg:foreignObject height="9.07" overflow="visible" style="--ltx-fo-width:1em;--ltx-fo-height:0.66em;--ltx-fo-depth:0em;font-size:10pt;" transform="matrix(1 0 0 -1 0 9.07)" width="13.84"><text color="#FFFFFF" font="sansserif">86</text></svg:foreignObject>
           </svg:g>
           <svg:g color="#1A1A1A" fill="#1A1A1A" stroke="#1A1A1A">
@@ -57,20 +57,20 @@
             <svg:path d="M 4.12 2.79 L 2.4 2.59 L 2.11 2.67 L 3.83 2.87 Z"/>
           </svg:g>
           <svg:path d="M 2.4 -0.84 L 4.12 -0.65 L 4.12 2.79 L 2.4 2.59 Z"/>
-          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(0.06548 0.0075 0.0 0.06548 2.81 1.73)">
+          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(0.06546 0.0075 0.0 0.06546 2.81 1.73)">
             <svg:foreignObject height="9.07" overflow="visible" style="--ltx-fo-width:1em;--ltx-fo-height:0.66em;--ltx-fo-depth:0em;font-size:10pt;" transform="matrix(1 0 0 -1 0 9.07)" width="13.84"><text color="#FFFFFF" font="sansserif">85</text></svg:foreignObject>
           </svg:g>
           <svg:g color="#1A1A1A" fill="#1A1A1A" stroke="#1A1A1A">
-            <svg:path d="M 5.86 -1.13 L 5.56 -1.03 L 5.56 3.35 L 5.86 3.24 Z"/>
+            <svg:path d="M 5.86 -1.13 L 5.56 -1.03 L 5.56 3.34 L 5.86 3.24 Z"/>
           </svg:g>
           <svg:g color="#333333" fill="#333333" stroke="#333333">
-            <svg:path d="M 3.67 -1.28 L 3.37 -1.18 L 3.37 3.2 L 3.67 3.09 Z"/>
+            <svg:path d="M 3.67 -1.28 L 3.37 -1.18 L 3.37 3.19 L 3.67 3.09 Z"/>
           </svg:g>
           <svg:g color="#4D4D4D" fill="#4D4D4D" stroke="#4D4D4D">
-            <svg:path d="M 5.86 3.24 L 3.67 3.09 L 3.37 3.2 L 5.56 3.35 Z"/>
+            <svg:path d="M 5.86 3.24 L 3.67 3.09 L 3.37 3.19 L 5.56 3.34 Z"/>
           </svg:g>
           <svg:path d="M 3.67 -1.28 L 5.86 -1.13 L 5.86 3.24 L 3.67 3.09 Z"/>
-          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(0.08334 0.00569 0.0 0.08334 4.19 1.97)">
+          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(0.08331 0.00569 0.0 0.08331 4.19 1.97)">
             <svg:foreignObject height="9.07" overflow="visible" style="--ltx-fo-width:1em;--ltx-fo-height:0.66em;--ltx-fo-depth:0em;font-size:10pt;" transform="matrix(1 0 0 -1 0 9.07)" width="13.84"><text color="#FFFFFF" font="sansserif">84</text></svg:foreignObject>
           </svg:g>
           <svg:g color="#1A1A1A" fill="#1A1A1A" stroke="#1A1A1A">
@@ -83,46 +83,46 @@
             <svg:path d="M 7.46 3.56 L 4.8 3.51 L 4.55 3.63 L 7.21 3.68 Z"/>
           </svg:g>
           <svg:path d="M 4.8 -1.8 L 7.46 -1.75 L 7.46 3.56 L 4.8 3.51 Z"/>
-          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(0.1012 0.00175 0.0 0.1012 5.43 2.11)">
+          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(0.10118 0.00175 0.0 0.10118 5.43 2.11)">
             <svg:foreignObject height="9.07" overflow="visible" style="--ltx-fo-width:1em;--ltx-fo-height:0.66em;--ltx-fo-depth:0em;font-size:10pt;" transform="matrix(1 0 0 -1 0 9.07)" width="13.84"><text color="#FFFFFF" font="sansserif">83</text></svg:foreignObject>
           </svg:g>
           <svg:g color="#1A1A1A" fill="#1A1A1A" stroke="#1A1A1A">
-            <svg:path d="M 8.69 -2.51 L 8.53 -2.37 L 8.53 3.88 L 8.69 3.74 Z"/>
+            <svg:path d="M 8.69 -2.51 L 8.53 -2.37 L 8.53 3.88 L 8.69 3.73 Z"/>
           </svg:g>
           <svg:g color="#333333" fill="#333333" stroke="#333333">
             <svg:path d="M 5.57 -2.41 L 5.41 -2.26 L 5.41 3.99 L 5.57 3.84 Z"/>
           </svg:g>
           <svg:g color="#4D4D4D" fill="#4D4D4D" stroke="#4D4D4D">
-            <svg:path d="M 8.69 3.74 L 5.57 3.84 L 5.41 3.99 L 8.53 3.88 Z"/>
+            <svg:path d="M 8.69 3.73 L 5.57 3.84 L 5.41 3.99 L 8.53 3.88 Z"/>
           </svg:g>
-          <svg:path d="M 5.57 -2.41 L 8.69 -2.51 L 8.69 3.74 L 5.57 3.84 Z"/>
-          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(0.11905 -0.00412 0.0 0.11905 6.31 2.16)">
+          <svg:path d="M 5.57 -2.41 L 8.69 -2.51 L 8.69 3.73 L 5.57 3.84 Z"/>
+          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(0.11903 -0.00412 0.0 0.11903 6.31 2.16)">
             <svg:foreignObject height="9.07" overflow="visible" style="--ltx-fo-width:1em;--ltx-fo-height:0.66em;--ltx-fo-depth:0em;font-size:10pt;" transform="matrix(1 0 0 -1 0 9.07)" width="13.84"><text color="#FFFFFF" font="sansserif">82</text></svg:foreignObject>
           </svg:g>
           <svg:g color="#1A1A1A" fill="#1A1A1A" stroke="#1A1A1A">
-            <svg:path d="M 9.35 -3.41 L 9.32 -3.24 L 9.32 3.95 L 9.35 3.78 Z"/>
+            <svg:path d="M 9.34 -3.4 L 9.31 -3.24 L 9.31 3.95 L 9.34 3.78 Z"/>
           </svg:g>
           <svg:g color="#333333" fill="#333333" stroke="#333333">
-            <svg:path d="M 5.75 -3.1 L 5.72 -2.93 L 5.72 4.25 L 5.75 4.09 Z"/>
+            <svg:path d="M 5.75 -3.1 L 5.72 -2.93 L 5.72 4.25 L 5.75 4.08 Z"/>
           </svg:g>
           <svg:g color="#4D4D4D" fill="#4D4D4D" stroke="#4D4D4D">
-            <svg:path d="M 9.35 3.78 L 5.75 4.09 L 5.72 4.25 L 9.32 3.95 Z"/>
+            <svg:path d="M 9.34 3.78 L 5.75 4.08 L 5.72 4.25 L 9.31 3.95 Z"/>
           </svg:g>
-          <svg:path d="M 5.75 -3.1 L 9.35 -3.41 L 9.35 3.78 L 5.75 4.09 Z"/>
-          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(0.1369 -0.01157 0.0 0.1369 6.6 2.1)">
+          <svg:path d="M 5.75 -3.1 L 9.34 -3.4 L 9.34 3.78 L 5.75 4.08 Z"/>
+          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(0.13689 -0.01157 0.0 0.13689 6.6 2.1)">
             <svg:foreignObject height="9.07" overflow="visible" style="--ltx-fo-width:1em;--ltx-fo-height:0.66em;--ltx-fo-depth:0em;font-size:10pt;" transform="matrix(1 0 0 -1 0 9.07)" width="13.84"><text color="#FFFFFF" font="sansserif">81</text></svg:foreignObject>
           </svg:g>
           <svg:g color="#1A1A1A" fill="#1A1A1A" stroke="#1A1A1A">
-            <svg:path d="M 9.24 -4.42 L 9.38 -4.23 L 9.38 3.9 L 9.24 3.71 Z"/>
+            <svg:path d="M 9.24 -4.42 L 9.37 -4.23 L 9.37 3.89 L 9.24 3.7 Z"/>
           </svg:g>
           <svg:g color="#333333" fill="#333333" stroke="#333333">
-            <svg:path d="M 5.18 -3.9 L 5.32 -3.71 L 5.32 4.42 L 5.18 4.23 Z"/>
+            <svg:path d="M 5.18 -3.9 L 5.31 -3.71 L 5.31 4.42 L 5.18 4.23 Z"/>
           </svg:g>
           <svg:g color="#4D4D4D" fill="#4D4D4D" stroke="#4D4D4D">
-            <svg:path d="M 9.24 3.71 L 5.18 4.23 L 5.32 4.42 L 9.38 3.9 Z"/>
+            <svg:path d="M 9.24 3.7 L 5.18 4.23 L 5.31 4.42 L 9.37 3.89 Z"/>
           </svg:g>
-          <svg:path d="M 5.18 -3.9 L 9.24 -4.42 L 9.24 3.71 L 5.18 4.23 Z"/>
-          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(0.15475 -0.01988 0.0 0.15475 6.14 1.94)">
+          <svg:path d="M 5.18 -3.9 L 9.24 -4.42 L 9.24 3.7 L 5.18 4.23 Z"/>
+          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(0.15474 -0.01988 0.0 0.15474 6.14 1.94)">
             <svg:foreignObject height="9.07" overflow="visible" style="--ltx-fo-width:1em;--ltx-fo-height:0.66em;--ltx-fo-depth:0em;font-size:10pt;" transform="matrix(1 0 0 -1 0 9.07)" width="13.84"><text color="#FFFFFF" font="sansserif">80</text></svg:foreignObject>
           </svg:g>
           <svg:g color="#1A1A1A" fill="#1A1A1A" stroke="#1A1A1A">
@@ -135,7 +135,7 @@
             <svg:path d="M 8.29 3.52 L 3.76 4.26 L 4.07 4.47 L 8.6 3.73 Z"/>
           </svg:g>
           <svg:path d="M 3.76 -4.8 L 8.29 -5.54 L 8.29 3.52 L 3.76 4.26 Z"/>
-          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(0.17262 -0.02827 0.0 0.17262 4.83 1.68)">
+          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(0.17259 -0.02826 0.0 0.17259 4.83 1.67)">
             <svg:foreignObject height="9.07" overflow="visible" style="--ltx-fo-width:1em;--ltx-fo-height:0.66em;--ltx-fo-depth:0em;font-size:10pt;" transform="matrix(1 0 0 -1 0 9.07)" width="13.84"><text color="#FFFFFF" font="sansserif">79</text></svg:foreignObject>
           </svg:g>
           <svg:g color="#1A1A1A" fill="#1A1A1A" stroke="#1A1A1A">
@@ -148,7 +148,7 @@
             <svg:path d="M 6.46 3.23 L 1.46 4.17 L 1.94 4.41 L 6.94 3.47 Z"/>
           </svg:g>
           <svg:path d="M 1.46 -5.83 L 6.46 -6.77 L 6.46 3.23 L 1.46 4.17 Z"/>
-          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(0.19048 -0.0358 0.0 0.19048 2.65 1.29)">
+          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(0.19048 -0.03578 0.0 0.19048 2.64 1.29)">
             <svg:foreignObject height="9.07" overflow="visible" style="--ltx-fo-width:1em;--ltx-fo-height:0.66em;--ltx-fo-depth:0em;font-size:10pt;" transform="matrix(1 0 0 -1 0 9.07)" width="13.84"><text color="#FFFFFF" font="sansserif">78</text></svg:foreignObject>
           </svg:g>
           <svg:g color="#1A1A1A" fill="#1A1A1A" stroke="#1A1A1A">
@@ -161,7 +161,7 @@
             <svg:path d="M 3.84 2.86 L -1.63 3.95 L -1 4.2 L 4.47 3.11 Z"/>
           </svg:g>
           <svg:path d="M -1.63 -6.99 L 3.84 -8.08 L 3.84 2.86 L -1.63 3.95 Z"/>
-          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(0.20834 -0.0415 0.0 0.20834 -0.34 0.78)">
+          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(0.20833 -0.0415 0.0 0.20833 -0.34 0.78)">
             <svg:foreignObject height="9.07" overflow="visible" style="--ltx-fo-width:1em;--ltx-fo-height:0.66em;--ltx-fo-depth:0em;font-size:10pt;" transform="matrix(1 0 0 -1 0 9.07)" width="13.84"><text color="#FFFFFF" font="sansserif">77</text></svg:foreignObject>
           </svg:g>
           <svg:g color="#1A1A1A" fill="#1A1A1A" stroke="#1A1A1A">
@@ -174,982 +174,982 @@
             <svg:path d="M 0.58 2.41 L -5.36 3.58 L -4.62 3.86 L 1.32 2.69 Z"/>
           </svg:g>
           <svg:path d="M -5.36 -8.3 L 0.58 -9.46 L 0.58 2.41 L -5.36 3.58 Z"/>
-          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(0.2262 -0.04454 0.0 0.2262 -3.96 0.14)">
+          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(0.22618 -0.04454 0.0 0.22618 -3.95 0.14)">
             <svg:foreignObject height="9.07" overflow="visible" style="--ltx-fo-width:1em;--ltx-fo-height:0.66em;--ltx-fo-depth:0em;font-size:10pt;" transform="matrix(1 0 0 -1 0 9.07)" width="13.84"><text color="#FFFFFF" font="sansserif">76</text></svg:foreignObject>
           </svg:g>
           <svg:g color="#1A1A1A" fill="#1A1A1A" stroke="#1A1A1A">
             <svg:path d="M -3.07 -10.92 L -2.28 -10.62 L -2.28 2.19 L -3.07 1.89 Z"/>
           </svg:g>
           <svg:g color="#333333" fill="#333333" stroke="#333333">
-            <svg:path d="M -9.48 -9.76 L -8.68 -9.46 L -8.68 3.35 L -9.48 3.05 Z"/>
+            <svg:path d="M -9.47 -9.76 L -8.68 -9.46 L -8.68 3.35 L -9.47 3.05 Z"/>
           </svg:g>
           <svg:g color="#4D4D4D" fill="#4D4D4D" stroke="#4D4D4D">
-            <svg:path d="M -3.07 1.89 L -9.48 3.05 L -8.68 3.35 L -2.28 2.19 Z"/>
+            <svg:path d="M -3.07 1.89 L -9.47 3.05 L -8.68 3.35 L -2.28 2.19 Z"/>
           </svg:g>
-          <svg:path d="M -9.48 -9.76 L -3.07 -10.92 L -3.07 1.89 L -9.48 3.05 Z"/>
-          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(0.24405 -0.04424 0.0 0.24405 -7.96 -0.63)">
+          <svg:path d="M -9.47 -9.76 L -3.07 -10.92 L -3.07 1.89 L -9.47 3.05 Z"/>
+          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(0.24403 -0.04422 0.0 0.24403 -7.96 -0.63)">
             <svg:foreignObject height="9.07" overflow="visible" style="--ltx-fo-width:1em;--ltx-fo-height:0.66em;--ltx-fo-depth:0em;font-size:10pt;" transform="matrix(1 0 0 -1 0 9.07)" width="13.84"><text color="#FFFFFF" font="sansserif">75</text></svg:foreignObject>
           </svg:g>
           <svg:g color="#1A1A1A" fill="#1A1A1A" stroke="#1A1A1A">
-            <svg:path d="M -6.81 -12.43 L -6.02 -12.11 L -6.02 1.64 L -6.81 1.32 Z"/>
+            <svg:path d="M -6.8 -12.43 L -6.02 -12.11 L -6.02 1.64 L -6.8 1.31 Z"/>
           </svg:g>
           <svg:g color="#333333" fill="#333333" stroke="#333333">
-            <svg:path d="M -13.68 -11.38 L -12.9 -11.06 L -12.9 2.69 L -13.68 2.37 Z"/>
+            <svg:path d="M -13.67 -11.38 L -12.89 -11.06 L -12.89 2.69 L -13.67 2.37 Z"/>
           </svg:g>
           <svg:g color="#4D4D4D" fill="#4D4D4D" stroke="#4D4D4D">
-            <svg:path d="M -6.81 1.32 L -13.68 2.37 L -12.9 2.69 L -6.02 1.64 Z"/>
+            <svg:path d="M -6.8 1.31 L -13.67 2.37 L -12.89 2.69 L -6.02 1.64 Z"/>
           </svg:g>
-          <svg:path d="M -13.68 -11.38 L -6.81 -12.43 L -6.81 1.32 L -13.68 2.37 Z"/>
-          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(0.2619 -0.04012 0.0 0.2619 -12.06 -1.54)">
+          <svg:path d="M -13.67 -11.38 L -6.8 -12.43 L -6.8 1.31 L -13.67 2.37 Z"/>
+          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(0.26189 -0.04012 0.0 0.26189 -12.05 -1.54)">
             <svg:foreignObject height="9.07" overflow="visible" style="--ltx-fo-width:1em;--ltx-fo-height:0.66em;--ltx-fo-depth:0em;font-size:10pt;" transform="matrix(1 0 0 -1 0 9.07)" width="13.84"><text color="#FFFFFF" font="sansserif">74</text></svg:foreignObject>
           </svg:g>
           <svg:g color="#1A1A1A" fill="#1A1A1A" stroke="#1A1A1A">
-            <svg:path d="M -10.27 -14.01 L -9.57 -13.66 L -9.57 1.02 L -10.27 0.68 Z"/>
+            <svg:path d="M -10.27 -14.01 L -9.56 -13.66 L -9.56 1.02 L -10.27 0.68 Z"/>
           </svg:g>
           <svg:g color="#333333" fill="#333333" stroke="#333333">
             <svg:path d="M -17.61 -13.16 L -16.91 -12.82 L -16.91 1.87 L -17.61 1.52 Z"/>
           </svg:g>
           <svg:g color="#4D4D4D" fill="#4D4D4D" stroke="#4D4D4D">
-            <svg:path d="M -10.27 0.68 L -17.61 1.52 L -16.91 1.87 L -9.57 1.02 Z"/>
+            <svg:path d="M -10.27 0.68 L -17.61 1.52 L -16.91 1.87 L -9.56 1.02 Z"/>
           </svg:g>
           <svg:path d="M -17.61 -13.16 L -10.27 -14.01 L -10.27 0.68 L -17.61 1.52 Z"/>
-          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(0.27977 -0.03209 0.0 0.27977 -15.88 -2.58)">
+          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(0.27974 -0.03209 0.0 0.27974 -15.87 -2.58)">
             <svg:foreignObject height="9.07" overflow="visible" style="--ltx-fo-width:1em;--ltx-fo-height:0.66em;--ltx-fo-depth:0em;font-size:10pt;" transform="matrix(1 0 0 -1 0 9.07)" width="13.84"><text color="#FFFFFF" font="sansserif">73</text></svg:foreignObject>
           </svg:g>
           <svg:g color="#1A1A1A" fill="#1A1A1A" stroke="#1A1A1A">
-            <svg:path d="M -13.11 -15.64 L -12.56 -15.27 L -12.56 0.35 L -13.11 -0.02 Z"/>
+            <svg:path d="M -13.1 -15.64 L -12.55 -15.27 L -12.55 0.35 L -13.1 -0.02 Z"/>
           </svg:g>
           <svg:g color="#333333" fill="#333333" stroke="#333333">
-            <svg:path d="M -20.92 -15.11 L -20.37 -14.74 L -20.37 0.88 L -20.92 0.52 Z"/>
+            <svg:path d="M -20.91 -15.11 L -20.36 -14.74 L -20.36 0.88 L -20.91 0.52 Z"/>
           </svg:g>
           <svg:g color="#4D4D4D" fill="#4D4D4D" stroke="#4D4D4D">
-            <svg:path d="M -13.11 -0.02 L -20.92 0.52 L -20.37 0.88 L -12.56 0.35 Z"/>
+            <svg:path d="M -13.1 -0.02 L -20.91 0.52 L -20.36 0.88 L -12.55 0.35 Z"/>
           </svg:g>
-          <svg:path d="M -20.92 -15.11 L -13.11 -15.64 L -13.11 -0.02 L -20.92 0.52 Z"/>
-          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(0.29762 -0.02036 0.0 0.29762 -19.07 -3.77)">
+          <svg:path d="M -20.91 -15.11 L -13.1 -15.64 L -13.1 -0.02 L -20.91 0.52 Z"/>
+          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(0.2976 -0.02036 0.0 0.2976 -19.07 -3.77)">
             <svg:foreignObject height="9.07" overflow="visible" style="--ltx-fo-width:1em;--ltx-fo-height:0.66em;--ltx-fo-depth:0em;font-size:10pt;" transform="matrix(1 0 0 -1 0 9.07)" width="13.84"><text color="#FFFFFF" font="sansserif">72</text></svg:foreignObject>
           </svg:g>
           <svg:g color="#1A1A1A" fill="#1A1A1A" stroke="#1A1A1A">
-            <svg:path d="M -14.98 -17.35 L -14.65 -16.96 L -14.65 -0.4 L -14.98 -0.79 Z"/>
+            <svg:path d="M -14.97 -17.35 L -14.64 -16.96 L -14.64 -0.4 L -14.97 -0.79 Z"/>
           </svg:g>
           <svg:g color="#333333" fill="#333333" stroke="#333333">
-            <svg:path d="M -23.26 -17.2 L -22.93 -16.81 L -22.93 -0.25 L -23.26 -0.64 Z"/>
+            <svg:path d="M -23.25 -17.2 L -22.92 -16.81 L -22.92 -0.25 L -23.25 -0.64 Z"/>
           </svg:g>
           <svg:g color="#4D4D4D" fill="#4D4D4D" stroke="#4D4D4D">
-            <svg:path d="M -14.98 -0.79 L -23.26 -0.64 L -22.93 -0.25 L -14.65 -0.4 Z"/>
+            <svg:path d="M -14.97 -0.79 L -23.25 -0.64 L -22.92 -0.25 L -14.64 -0.4 Z"/>
           </svg:g>
-          <svg:path d="M -23.26 -17.2 L -14.98 -17.35 L -14.98 -0.79 L -23.26 -0.64 Z"/>
-          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(0.31548 -0.0055 0.0 0.31548 -21.3 -5.08)">
+          <svg:path d="M -23.25 -17.2 L -14.97 -17.35 L -14.97 -0.79 L -23.25 -0.64 Z"/>
+          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(0.31546 -0.0055 0.0 0.31546 -21.3 -5.08)">
             <svg:foreignObject height="9.07" overflow="visible" style="--ltx-fo-width:1em;--ltx-fo-height:0.66em;--ltx-fo-depth:0em;font-size:10pt;" transform="matrix(1 0 0 -1 0 9.07)" width="13.84"><text color="#FFFFFF" font="sansserif">71</text></svg:foreignObject>
           </svg:g>
           <svg:g color="#1A1A1A" fill="#1A1A1A" stroke="#1A1A1A">
-            <svg:path d="M -15.59 -19.13 L -15.54 -18.72 L -15.54 -1.23 L -15.59 -1.64 Z"/>
+            <svg:path d="M -15.59 -19.13 L -15.53 -18.72 L -15.53 -1.23 L -15.59 -1.64 Z"/>
           </svg:g>
           <svg:g color="#333333" fill="#333333" stroke="#333333">
             <svg:path d="M -24.34 -19.44 L -24.28 -19.03 L -24.28 -1.53 L -24.34 -1.94 Z"/>
           </svg:g>
           <svg:g color="#4D4D4D" fill="#4D4D4D" stroke="#4D4D4D">
-            <svg:path d="M -15.59 -1.64 L -24.34 -1.94 L -24.28 -1.53 L -15.54 -1.23 Z"/>
+            <svg:path d="M -15.59 -1.64 L -24.34 -1.94 L -24.28 -1.53 L -15.53 -1.23 Z"/>
           </svg:g>
           <svg:path d="M -24.34 -19.44 L -15.59 -19.13 L -15.59 -1.64 L -24.34 -1.94 Z"/>
-          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(0.33333 0.01157 0.0 0.33333 -22.28 -6.52)">
+          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(0.33331 0.01157 0.0 0.33331 -22.27 -6.52)">
             <svg:foreignObject height="9.07" overflow="visible" style="--ltx-fo-width:1em;--ltx-fo-height:0.66em;--ltx-fo-depth:0em;font-size:10pt;" transform="matrix(1 0 0 -1 0 9.07)" width="13.84"><text color="#FFFFFF" font="sansserif">70</text></svg:foreignObject>
           </svg:g>
           <svg:g color="#1A1A1A" fill="#1A1A1A" stroke="#1A1A1A">
-            <svg:path d="M -14.75 -21.02 L -15 -20.58 L -15 -2.15 L -14.75 -2.58 Z"/>
+            <svg:path d="M -14.74 -21.02 L -14.99 -20.58 L -14.99 -2.15 L -14.74 -2.58 Z"/>
           </svg:g>
           <svg:g color="#333333" fill="#333333" stroke="#333333">
-            <svg:path d="M -23.97 -21.8 L -24.22 -21.36 L -24.22 -2.93 L -23.97 -3.36 Z"/>
+            <svg:path d="M -23.96 -21.8 L -24.21 -21.36 L -24.21 -2.93 L -23.96 -3.36 Z"/>
           </svg:g>
           <svg:g color="#4D4D4D" fill="#4D4D4D" stroke="#4D4D4D">
-            <svg:path d="M -14.75 -2.58 L -23.97 -3.36 L -24.22 -2.93 L -15 -2.15 Z"/>
+            <svg:path d="M -14.74 -2.58 L -23.96 -3.36 L -24.21 -2.93 L -14.99 -2.15 Z"/>
           </svg:g>
-          <svg:path d="M -23.97 -21.8 L -14.75 -21.02 L -14.75 -2.58 L -23.97 -3.36 Z"/>
-          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(0.3512 0.02968 0.0 0.3512 -21.79 -8.08)">
+          <svg:path d="M -23.96 -21.8 L -14.74 -21.02 L -14.74 -2.58 L -23.96 -3.36 Z"/>
+          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(0.35117 0.02968 0.0 0.35117 -21.78 -8.08)">
             <svg:foreignObject height="9.07" overflow="visible" style="--ltx-fo-width:1em;--ltx-fo-height:0.66em;--ltx-fo-depth:0em;font-size:10pt;" transform="matrix(1 0 0 -1 0 9.07)" width="13.84"><text color="#FFFFFF" font="sansserif">69</text></svg:foreignObject>
           </svg:g>
           <svg:g color="#1A1A1A" fill="#1A1A1A" stroke="#1A1A1A">
-            <svg:path d="M -12.36 -23.02 L -12.92 -22.56 L -12.92 -3.19 L -12.36 -3.64 Z"/>
+            <svg:path d="M -12.35 -23.02 L -12.91 -22.56 L -12.91 -3.19 L -12.35 -3.65 Z"/>
           </svg:g>
           <svg:g color="#333333" fill="#333333" stroke="#333333">
-            <svg:path d="M -22.04 -24.26 L -22.6 -23.81 L -22.6 -4.43 L -22.04 -4.89 Z"/>
+            <svg:path d="M -22.04 -24.26 L -22.6 -23.81 L -22.6 -4.44 L -22.04 -4.89 Z"/>
           </svg:g>
           <svg:g color="#4D4D4D" fill="#4D4D4D" stroke="#4D4D4D">
-            <svg:path d="M -12.36 -3.64 L -22.04 -4.89 L -22.6 -4.43 L -12.92 -3.19 Z"/>
+            <svg:path d="M -12.35 -3.65 L -22.04 -4.89 L -22.6 -4.44 L -12.91 -3.19 Z"/>
           </svg:g>
-          <svg:path d="M -22.04 -24.26 L -12.36 -23.02 L -12.36 -3.64 L -22.04 -4.89 Z"/>
-          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(0.36905 0.04744 0.0 0.36905 -19.75 -9.75)">
+          <svg:path d="M -22.04 -24.26 L -12.35 -23.02 L -12.35 -3.65 L -22.04 -4.89 Z"/>
+          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(0.36902 0.04742 0.0 0.36902 -19.75 -9.75)">
             <svg:foreignObject height="9.07" overflow="visible" style="--ltx-fo-width:1em;--ltx-fo-height:0.66em;--ltx-fo-depth:0em;font-size:10pt;" transform="matrix(1 0 0 -1 0 9.07)" width="13.84"><text color="#FFFFFF" font="sansserif">68</text></svg:foreignObject>
           </svg:g>
           <svg:g color="#1A1A1A" fill="#1A1A1A" stroke="#1A1A1A">
-            <svg:path d="M -8.43 -25.15 L -9.28 -24.67 L -9.28 -4.36 L -8.43 -4.84 Z"/>
+            <svg:path d="M -8.42 -25.15 L -9.28 -24.67 L -9.28 -4.36 L -8.42 -4.84 Z"/>
           </svg:g>
           <svg:g color="#333333" fill="#333333" stroke="#333333">
-            <svg:path d="M -18.58 -26.81 L -19.44 -26.34 L -19.44 -6.03 L -18.58 -6.5 Z"/>
+            <svg:path d="M -18.57 -26.81 L -19.44 -26.34 L -19.44 -6.03 L -18.57 -6.5 Z"/>
           </svg:g>
           <svg:g color="#4D4D4D" fill="#4D4D4D" stroke="#4D4D4D">
-            <svg:path d="M -8.43 -4.84 L -18.58 -6.5 L -19.44 -6.03 L -9.28 -4.36 Z"/>
+            <svg:path d="M -8.42 -4.84 L -18.57 -6.5 L -19.44 -6.03 L -9.28 -4.36 Z"/>
           </svg:g>
-          <svg:path d="M -18.58 -26.81 L -8.43 -25.15 L -8.43 -4.84 L -18.58 -6.5 Z"/>
-          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(0.38692 0.06339 0.0 0.38692 -16.18 -11.51)">
+          <svg:path d="M -18.57 -26.81 L -8.42 -25.15 L -8.42 -4.84 L -18.57 -6.5 Z"/>
+          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(0.3869 0.06337 0.0 0.3869 -16.17 -11.51)">
             <svg:foreignObject height="9.07" overflow="visible" style="--ltx-fo-width:1em;--ltx-fo-height:0.66em;--ltx-fo-depth:0em;font-size:10pt;" transform="matrix(1 0 0 -1 0 9.07)" width="13.84"><text color="#FFFFFF" font="sansserif">67</text></svg:foreignObject>
           </svg:g>
           <svg:g color="#1A1A1A" fill="#1A1A1A" stroke="#1A1A1A">
-            <svg:path d="M -3.11 -27.44 L -4.23 -26.94 L -4.23 -5.69 L -3.11 -6.19 Z"/>
+            <svg:path d="M -3.11 -27.44 L -4.22 -26.94 L -4.22 -5.69 L -3.11 -6.19 Z"/>
           </svg:g>
           <svg:g color="#333333" fill="#333333" stroke="#333333">
-            <svg:path d="M -13.74 -29.43 L -14.85 -28.94 L -14.85 -7.69 L -13.74 -8.19 Z"/>
+            <svg:path d="M -13.73 -29.43 L -14.85 -28.94 L -14.85 -7.69 L -13.73 -8.19 Z"/>
           </svg:g>
           <svg:g color="#4D4D4D" fill="#4D4D4D" stroke="#4D4D4D">
-            <svg:path d="M -3.11 -6.19 L -13.74 -8.19 L -14.85 -7.69 L -4.23 -5.69 Z"/>
+            <svg:path d="M -3.11 -6.19 L -13.73 -8.19 L -14.85 -7.69 L -4.22 -5.69 Z"/>
           </svg:g>
-          <svg:path d="M -13.74 -29.43 L -3.11 -27.44 L -3.11 -6.19 L -13.74 -8.19 Z"/>
-          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(0.40475 0.07607 0.0 0.40475 -11.22 -13.37)">
+          <svg:path d="M -13.73 -29.43 L -3.11 -27.44 L -3.11 -6.19 L -13.73 -8.19 Z"/>
+          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(0.40475 0.07605 0.0 0.40475 -11.22 -13.37)">
             <svg:foreignObject height="9.07" overflow="visible" style="--ltx-fo-width:1em;--ltx-fo-height:0.66em;--ltx-fo-depth:0em;font-size:10pt;" transform="matrix(1 0 0 -1 0 9.07)" width="13.84"><text color="#FFFFFF" font="sansserif">66</text></svg:foreignObject>
           </svg:g>
           <svg:g color="#1A1A1A" fill="#1A1A1A" stroke="#1A1A1A">
             <svg:path d="M 3.3 -29.9 L 2 -29.37 L 2 -7.19 L 3.3 -7.71 Z"/>
           </svg:g>
           <svg:g color="#333333" fill="#333333" stroke="#333333">
-            <svg:path d="M -7.79 -32.11 L -9.1 -31.58 L -9.1 -9.4 L -7.79 -9.92 Z"/>
+            <svg:path d="M -7.79 -32.11 L -9.09 -31.58 L -9.09 -9.4 L -7.79 -9.92 Z"/>
           </svg:g>
           <svg:g color="#4D4D4D" fill="#4D4D4D" stroke="#4D4D4D">
-            <svg:path d="M 3.3 -7.71 L -7.79 -9.92 L -9.1 -9.4 L 2 -7.19 Z"/>
+            <svg:path d="M 3.3 -7.71 L -7.79 -9.92 L -9.09 -9.4 L 2 -7.19 Z"/>
           </svg:g>
           <svg:path d="M -7.79 -32.11 L 3.3 -29.9 L 3.3 -7.71 L -7.79 -9.92 Z"/>
-          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(0.42262 0.0842 0.0 0.42262 -5.17 -15.3)">
+          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(0.4226 0.08418 0.0 0.4226 -5.16 -15.3)">
             <svg:foreignObject height="9.07" overflow="visible" style="--ltx-fo-width:1em;--ltx-fo-height:0.66em;--ltx-fo-depth:0em;font-size:10pt;" transform="matrix(1 0 0 -1 0 9.07)" width="13.84"><text color="#FFFFFF" font="sansserif">65</text></svg:foreignObject>
           </svg:g>
           <svg:g color="#1A1A1A" fill="#1A1A1A" stroke="#1A1A1A">
-            <svg:path d="M 10.44 -32.54 L 9.02 -31.99 L 9.02 -8.87 L 10.44 -9.42 Z"/>
+            <svg:path d="M 10.43 -32.54 L 9.02 -31.99 L 9.02 -8.87 L 10.43 -9.42 Z"/>
           </svg:g>
           <svg:g color="#333333" fill="#333333" stroke="#333333">
             <svg:path d="M -1.13 -34.81 L -2.54 -34.27 L -2.54 -11.15 L -1.13 -11.69 Z"/>
           </svg:g>
           <svg:g color="#4D4D4D" fill="#4D4D4D" stroke="#4D4D4D">
-            <svg:path d="M 10.44 -9.42 L -1.13 -11.69 L -2.54 -11.15 L 9.02 -8.87 Z"/>
+            <svg:path d="M 10.43 -9.42 L -1.13 -11.69 L -2.54 -11.15 L 9.02 -8.87 Z"/>
           </svg:g>
-          <svg:path d="M -1.13 -34.81 L 10.44 -32.54 L 10.44 -9.42 L -1.13 -11.69 Z"/>
-          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(0.44048 0.08675 0.0 0.44048 1.61 -17.3)">
+          <svg:path d="M -1.13 -34.81 L 10.43 -32.54 L 10.43 -9.42 L -1.13 -11.69 Z"/>
+          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(0.44046 0.08675 0.0 0.44046 1.6 -17.3)">
             <svg:foreignObject height="9.07" overflow="visible" style="--ltx-fo-width:1em;--ltx-fo-height:0.66em;--ltx-fo-depth:0em;font-size:10pt;" transform="matrix(1 0 0 -1 0 9.07)" width="13.84"><text color="#FFFFFF" font="sansserif">64</text></svg:foreignObject>
           </svg:g>
           <svg:g color="#1A1A1A" fill="#1A1A1A" stroke="#1A1A1A">
-            <svg:path d="M 17.8 -35.37 L 16.38 -34.81 L 16.38 -10.75 L 17.8 -11.31 Z"/>
+            <svg:path d="M 17.79 -35.37 L 16.38 -34.81 L 16.38 -10.75 L 17.79 -11.31 Z"/>
           </svg:g>
           <svg:g color="#333333" fill="#333333" stroke="#333333">
-            <svg:path d="M 5.77 -37.55 L 4.35 -36.99 L 4.35 -12.93 L 5.77 -13.49 Z"/>
+            <svg:path d="M 5.76 -37.55 L 4.35 -36.99 L 4.35 -12.93 L 5.76 -13.49 Z"/>
           </svg:g>
           <svg:g color="#4D4D4D" fill="#4D4D4D" stroke="#4D4D4D">
-            <svg:path d="M 17.8 -11.31 L 5.77 -13.49 L 4.35 -12.93 L 16.38 -10.75 Z"/>
+            <svg:path d="M 17.79 -11.31 L 5.76 -13.49 L 4.35 -12.93 L 16.38 -10.75 Z"/>
           </svg:g>
-          <svg:path d="M 5.77 -37.55 L 17.8 -35.37 L 17.8 -11.31 L 5.77 -13.49 Z"/>
-          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(0.45834 0.08307 0.0 0.45834 8.62 -19.38)">
+          <svg:path d="M 5.76 -37.55 L 17.79 -35.37 L 17.79 -11.31 L 5.76 -13.49 Z"/>
+          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(0.45831 0.08307 0.0 0.45831 8.61 -19.38)">
             <svg:foreignObject height="9.07" overflow="visible" style="--ltx-fo-width:1em;--ltx-fo-height:0.66em;--ltx-fo-depth:0em;font-size:10pt;" transform="matrix(1 0 0 -1 0 9.07)" width="13.84"><text color="#FFFFFF" font="sansserif">63</text></svg:foreignObject>
           </svg:g>
           <svg:g color="#1A1A1A" fill="#1A1A1A" stroke="#1A1A1A">
-            <svg:path d="M 24.87 -38.4 L 23.56 -37.81 L 23.56 -12.82 L 24.87 -13.4 Z"/>
+            <svg:path d="M 24.86 -38.4 L 23.55 -37.81 L 23.55 -12.82 L 24.86 -13.4 Z"/>
           </svg:g>
           <svg:g color="#333333" fill="#333333" stroke="#333333">
-            <svg:path d="M 12.38 -40.32 L 11.06 -39.73 L 11.06 -14.73 L 12.38 -15.32 Z"/>
+            <svg:path d="M 12.36 -40.32 L 11.05 -39.73 L 11.05 -14.73 L 12.36 -15.32 Z"/>
           </svg:g>
           <svg:g color="#4D4D4D" fill="#4D4D4D" stroke="#4D4D4D">
-            <svg:path d="M 24.87 -13.4 L 12.38 -15.32 L 11.06 -14.73 L 23.56 -12.82 Z"/>
+            <svg:path d="M 24.86 -13.4 L 12.36 -15.32 L 11.05 -14.73 L 23.55 -12.82 Z"/>
           </svg:g>
-          <svg:path d="M 12.38 -40.32 L 24.87 -38.4 L 24.87 -13.4 L 12.38 -15.32 Z"/>
-          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(0.4762 0.07295 0.0 0.4762 15.33 -21.51)">
+          <svg:path d="M 12.36 -40.32 L 24.86 -38.4 L 24.86 -13.4 L 12.36 -15.32 Z"/>
+          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(0.47618 0.07294 0.0 0.47618 15.32 -21.51)">
             <svg:foreignObject height="9.07" overflow="visible" style="--ltx-fo-width:1em;--ltx-fo-height:0.66em;--ltx-fo-depth:0em;font-size:10pt;" transform="matrix(1 0 0 -1 0 9.07)" width="13.84"><text color="#FFFFFF" font="sansserif">62</text></svg:foreignObject>
           </svg:g>
           <svg:g color="#1A1A1A" fill="#1A1A1A" stroke="#1A1A1A">
-            <svg:path d="M 31.1 -41.62 L 30 -41.01 L 30 -15.08 L 31.1 -15.69 Z"/>
+            <svg:path d="M 31.1 -41.62 L 29.99 -41.01 L 29.99 -15.08 L 31.1 -15.69 Z"/>
           </svg:g>
           <svg:g color="#333333" fill="#333333" stroke="#333333">
-            <svg:path d="M 18.14 -43.11 L 17.03 -42.5 L 17.03 -16.56 L 18.14 -17.17 Z"/>
+            <svg:path d="M 18.13 -43.11 L 17.02 -42.5 L 17.02 -16.57 L 18.13 -17.18 Z"/>
           </svg:g>
           <svg:g color="#4D4D4D" fill="#4D4D4D" stroke="#4D4D4D">
-            <svg:path d="M 31.1 -15.69 L 18.14 -17.17 L 17.03 -16.56 L 30 -15.08 Z"/>
+            <svg:path d="M 31.1 -15.69 L 18.13 -17.18 L 17.02 -16.57 L 29.99 -15.08 Z"/>
           </svg:g>
-          <svg:path d="M 18.14 -43.11 L 31.1 -41.62 L 31.1 -15.69 L 18.14 -17.17 Z"/>
-          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(0.49406 0.05667 0.0 0.49406 21.2 -23.72)">
+          <svg:path d="M 18.13 -43.11 L 31.1 -41.62 L 31.1 -15.69 L 18.13 -17.18 Z"/>
+          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(0.49403 0.05667 0.0 0.49403 21.19 -23.72)">
             <svg:foreignObject height="9.07" overflow="visible" style="--ltx-fo-width:1em;--ltx-fo-height:0.66em;--ltx-fo-depth:0em;font-size:10pt;" transform="matrix(1 0 0 -1 0 9.07)" width="13.84"><text color="#FFFFFF" font="sansserif">61</text></svg:foreignObject>
           </svg:g>
           <svg:g color="#1A1A1A" fill="#1A1A1A" stroke="#1A1A1A">
-            <svg:path d="M 35.98 -45.02 L 35.18 -44.39 L 35.18 -17.52 L 35.98 -18.15 Z"/>
+            <svg:path d="M 35.97 -45.02 L 35.17 -44.39 L 35.17 -17.52 L 35.97 -18.15 Z"/>
           </svg:g>
           <svg:g color="#333333" fill="#333333" stroke="#333333">
-            <svg:path d="M 22.54 -45.94 L 21.75 -45.31 L 21.75 -18.44 L 22.54 -19.07 Z"/>
+            <svg:path d="M 22.53 -45.94 L 21.74 -45.31 L 21.74 -18.44 L 22.53 -19.07 Z"/>
           </svg:g>
           <svg:g color="#4D4D4D" fill="#4D4D4D" stroke="#4D4D4D">
-            <svg:path d="M 35.98 -18.15 L 22.54 -19.07 L 21.75 -18.44 L 35.18 -17.52 Z"/>
+            <svg:path d="M 35.97 -18.15 L 22.53 -19.07 L 21.74 -18.44 L 35.17 -17.52 Z"/>
           </svg:g>
-          <svg:path d="M 22.54 -45.94 L 35.98 -45.02 L 35.98 -18.15 L 22.54 -19.07 Z"/>
-          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(0.51192 0.035 0.0 0.51192 25.72 -26)">
+          <svg:path d="M 22.53 -45.94 L 35.97 -45.02 L 35.97 -18.15 L 22.53 -19.07 Z"/>
+          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(0.51189 0.035 0.0 0.51189 25.71 -26)">
             <svg:foreignObject height="9.07" overflow="visible" style="--ltx-fo-width:1em;--ltx-fo-height:0.66em;--ltx-fo-depth:0em;font-size:10pt;" transform="matrix(1 0 0 -1 0 9.07)" width="13.84"><text color="#FFFFFF" font="sansserif">60</text></svg:foreignObject>
           </svg:g>
           <svg:g color="#1A1A1A" fill="#1A1A1A" stroke="#1A1A1A">
-            <svg:path d="M 39.05 -48.59 L 38.65 -47.94 L 38.65 -20.13 L 39.05 -20.78 Z"/>
+            <svg:path d="M 39.05 -48.59 L 38.63 -47.94 L 38.63 -20.13 L 39.05 -20.78 Z"/>
           </svg:g>
           <svg:g color="#333333" fill="#333333" stroke="#333333">
-            <svg:path d="M 25.15 -48.83 L 24.75 -48.18 L 24.75 -20.37 L 25.15 -21.02 Z"/>
+            <svg:path d="M 25.14 -48.83 L 24.73 -48.18 L 24.73 -20.37 L 25.14 -21.03 Z"/>
           </svg:g>
           <svg:g color="#4D4D4D" fill="#4D4D4D" stroke="#4D4D4D">
-            <svg:path d="M 39.05 -20.78 L 25.15 -21.02 L 24.75 -20.37 L 38.65 -20.13 Z"/>
+            <svg:path d="M 39.05 -20.78 L 25.14 -21.03 L 24.73 -20.37 L 38.63 -20.13 Z"/>
           </svg:g>
-          <svg:path d="M 25.15 -48.83 L 39.05 -48.59 L 39.05 -20.78 L 25.15 -21.02 Z"/>
-          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(0.52975 0.00922 0.0 0.52975 28.44 -28.36)">
+          <svg:path d="M 25.14 -48.83 L 39.05 -48.59 L 39.05 -20.78 L 25.14 -21.03 Z"/>
+          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(0.52974 0.00922 0.0 0.52974 28.43 -28.36)">
             <svg:foreignObject height="9.07" overflow="visible" style="--ltx-fo-width:1em;--ltx-fo-height:0.66em;--ltx-fo-depth:0em;font-size:10pt;" transform="matrix(1 0 0 -1 0 9.07)" width="13.84"><text color="#FFFFFF" font="sansserif">59</text></svg:foreignObject>
           </svg:g>
           <svg:g color="#1A1A1A" fill="#1A1A1A" stroke="#1A1A1A">
-            <svg:path d="M 39.99 -52.3 L 40.03 -51.62 L 40.03 -22.88 L 39.99 -23.55 Z"/>
+            <svg:path d="M 39.98 -52.3 L 40.03 -51.62 L 40.03 -22.88 L 39.98 -23.56 Z"/>
           </svg:g>
           <svg:g color="#333333" fill="#333333" stroke="#333333">
-            <svg:path d="M 25.62 -51.8 L 25.66 -51.13 L 25.66 -22.38 L 25.62 -23.06 Z"/>
+            <svg:path d="M 25.61 -51.8 L 25.66 -51.13 L 25.66 -22.38 L 25.61 -23.06 Z"/>
           </svg:g>
           <svg:g color="#4D4D4D" fill="#4D4D4D" stroke="#4D4D4D">
-            <svg:path d="M 39.99 -23.55 L 25.62 -23.06 L 25.66 -22.38 L 40.03 -22.88 Z"/>
+            <svg:path d="M 39.98 -23.56 L 25.61 -23.06 L 25.66 -22.38 L 40.03 -22.88 Z"/>
           </svg:g>
-          <svg:path d="M 25.62 -51.8 L 39.99 -52.3 L 39.99 -23.55 L 25.62 -23.06 Z"/>
-          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(0.54762 -0.01901 0.0 0.54762 29.02 -30.82)">
+          <svg:path d="M 25.61 -51.8 L 39.98 -52.3 L 39.98 -23.56 L 25.61 -23.06 Z"/>
+          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(0.54759 -0.01901 0.0 0.54759 29.01 -30.82)">
             <svg:foreignObject height="9.07" overflow="visible" style="--ltx-fo-width:1em;--ltx-fo-height:0.66em;--ltx-fo-depth:0em;font-size:10pt;" transform="matrix(1 0 0 -1 0 9.07)" width="13.84"><text color="#FFFFFF" font="sansserif">58</text></svg:foreignObject>
           </svg:g>
           <svg:g color="#1A1A1A" fill="#1A1A1A" stroke="#1A1A1A">
-            <svg:path d="M 38.6 -56.13 L 39.11 -55.43 L 39.11 -25.75 L 38.6 -26.45 Z"/>
+            <svg:path d="M 38.58 -56.13 L 39.1 -55.43 L 39.1 -25.75 L 38.58 -26.45 Z"/>
           </svg:g>
           <svg:g color="#333333" fill="#333333" stroke="#333333">
-            <svg:path d="M 23.76 -54.87 L 24.27 -54.18 L 24.27 -24.49 L 23.76 -25.19 Z"/>
+            <svg:path d="M 23.74 -54.87 L 24.26 -54.18 L 24.26 -24.49 L 23.74 -25.19 Z"/>
           </svg:g>
           <svg:g color="#4D4D4D" fill="#4D4D4D" stroke="#4D4D4D">
-            <svg:path d="M 38.6 -26.45 L 23.76 -25.19 L 24.27 -24.49 L 39.11 -25.75 Z"/>
+            <svg:path d="M 38.58 -26.45 L 23.74 -25.19 L 24.26 -24.49 L 39.1 -25.75 Z"/>
           </svg:g>
-          <svg:path d="M 23.76 -54.87 L 38.6 -56.13 L 38.6 -26.45 L 23.76 -25.19 Z"/>
-          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(0.56548 -0.04779 0.0 0.56548 27.27 -33.38)">
+          <svg:path d="M 23.74 -54.87 L 38.58 -56.13 L 38.58 -26.45 L 23.74 -25.19 Z"/>
+          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(0.56548 -0.04779 0.0 0.56548 27.25 -33.38)">
             <svg:foreignObject height="9.07" overflow="visible" style="--ltx-fo-width:1em;--ltx-fo-height:0.66em;--ltx-fo-depth:0em;font-size:10pt;" transform="matrix(1 0 0 -1 0 9.07)" width="13.84"><text color="#FFFFFF" font="sansserif">57</text></svg:foreignObject>
           </svg:g>
           <svg:g color="#1A1A1A" fill="#1A1A1A" stroke="#1A1A1A">
-            <svg:path d="M 34.84 -60.05 L 35.83 -59.33 L 35.83 -28.7 L 34.84 -29.43 Z"/>
+            <svg:path d="M 34.83 -60.05 L 35.82 -59.33 L 35.82 -28.7 L 34.83 -29.43 Z"/>
           </svg:g>
           <svg:g color="#333333" fill="#333333" stroke="#333333">
-            <svg:path d="M 19.53 -58.08 L 20.52 -57.36 L 20.52 -26.74 L 19.53 -27.46 Z"/>
+            <svg:path d="M 19.52 -58.08 L 20.51 -57.36 L 20.51 -26.74 L 19.52 -27.46 Z"/>
           </svg:g>
           <svg:g color="#4D4D4D" fill="#4D4D4D" stroke="#4D4D4D">
-            <svg:path d="M 34.84 -29.43 L 19.53 -27.46 L 20.52 -26.74 L 35.83 -28.7 Z"/>
+            <svg:path d="M 34.83 -29.43 L 19.52 -27.46 L 20.51 -26.74 L 35.82 -28.7 Z"/>
           </svg:g>
-          <svg:path d="M 19.53 -58.08 L 34.84 -60.05 L 34.84 -29.43 L 19.53 -27.46 Z"/>
-          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(0.58334 -0.07498 0.0 0.58334 23.15 -36.07)">
+          <svg:path d="M 19.52 -58.08 L 34.83 -60.05 L 34.83 -29.43 L 19.52 -27.46 Z"/>
+          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(0.58333 -0.07498 0.0 0.58333 23.14 -36.07)">
             <svg:foreignObject height="9.07" overflow="visible" style="--ltx-fo-width:1em;--ltx-fo-height:0.66em;--ltx-fo-depth:0em;font-size:10pt;" transform="matrix(1 0 0 -1 0 9.07)" width="13.84"><text color="#FFFFFF" font="sansserif">56</text></svg:foreignObject>
           </svg:g>
           <svg:g color="#1A1A1A" fill="#1A1A1A" stroke="#1A1A1A">
-            <svg:path d="M 28.87 -64.03 L 30.28 -63.28 L 30.28 -31.73 L 28.87 -32.47 Z"/>
+            <svg:path d="M 28.86 -64.03 L 30.27 -63.28 L 30.27 -31.73 L 28.86 -32.47 Z"/>
           </svg:g>
           <svg:g color="#333333" fill="#333333" stroke="#333333">
-            <svg:path d="M 13.09 -61.44 L 14.5 -60.7 L 14.5 -29.14 L 13.09 -29.88 Z"/>
+            <svg:path d="M 13.08 -61.44 L 14.5 -60.7 L 14.5 -29.14 L 13.08 -29.88 Z"/>
           </svg:g>
           <svg:g color="#4D4D4D" fill="#4D4D4D" stroke="#4D4D4D">
-            <svg:path d="M 28.87 -32.47 L 13.09 -29.88 L 14.5 -29.14 L 30.28 -31.73 Z"/>
+            <svg:path d="M 28.86 -32.47 L 13.08 -29.88 L 14.5 -29.14 L 30.27 -31.73 Z"/>
           </svg:g>
-          <svg:path d="M 13.09 -61.44 L 28.87 -64.03 L 28.87 -32.47 L 13.09 -29.88 Z"/>
-          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(0.60118 -0.09848 0.0 0.60118 16.82 -38.89)">
+          <svg:path d="M 13.08 -61.44 L 28.86 -64.03 L 28.86 -32.47 L 13.08 -29.88 Z"/>
+          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(0.60118 -0.09848 0.0 0.60118 16.81 -38.89)">
             <svg:foreignObject height="9.07" overflow="visible" style="--ltx-fo-width:1em;--ltx-fo-height:0.66em;--ltx-fo-depth:0em;font-size:10pt;" transform="matrix(1 0 0 -1 0 9.07)" width="13.84"><text color="#FFFFFF" font="sansserif">55</text></svg:foreignObject>
           </svg:g>
           <svg:g color="#1A1A1A" fill="#1A1A1A" stroke="#1A1A1A">
-            <svg:path d="M 21.01 -68.04 L 22.76 -67.28 L 22.76 -34.78 L 21.01 -35.55 Z"/>
+            <svg:path d="M 21 -68.04 L 22.75 -67.28 L 22.75 -34.78 L 21 -35.55 Z"/>
           </svg:g>
           <svg:g color="#333333" fill="#333333" stroke="#333333">
-            <svg:path d="M 4.76 -64.99 L 6.51 -64.22 L 6.51 -31.73 L 4.76 -32.49 Z"/>
+            <svg:path d="M 4.75 -64.99 L 6.5 -64.22 L 6.5 -31.73 L 4.75 -32.49 Z"/>
           </svg:g>
           <svg:g color="#4D4D4D" fill="#4D4D4D" stroke="#4D4D4D">
-            <svg:path d="M 21.01 -35.55 L 4.76 -32.49 L 6.51 -31.73 L 22.76 -34.78 Z"/>
+            <svg:path d="M 21 -35.55 L 4.75 -32.49 L 6.5 -31.73 L 22.75 -34.78 Z"/>
           </svg:g>
-          <svg:path d="M 4.76 -64.99 L 21.01 -68.04 L 21.01 -35.55 L 4.76 -32.49 Z"/>
-          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(0.61905 -0.11633 0.0 0.61905 8.6 -41.86)">
+          <svg:path d="M 4.75 -64.99 L 21 -68.04 L 21 -35.55 L 4.75 -32.49 Z"/>
+          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(0.61903 -0.11633 0.0 0.61903 8.6 -41.86)">
             <svg:foreignObject height="9.07" overflow="visible" style="--ltx-fo-width:1em;--ltx-fo-height:0.66em;--ltx-fo-depth:0em;font-size:10pt;" transform="matrix(1 0 0 -1 0 9.07)" width="13.84"><text color="#FFFFFF" font="sansserif">54</text></svg:foreignObject>
           </svg:g>
           <svg:g color="#1A1A1A" fill="#1A1A1A" stroke="#1A1A1A">
             <svg:path d="M 11.74 -72.07 L 13.72 -71.29 L 13.72 -37.85 L 11.74 -38.64 Z"/>
           </svg:g>
           <svg:g color="#333333" fill="#333333" stroke="#333333">
-            <svg:path d="M -4.98 -68.74 L -2.99 -67.96 L -2.99 -34.52 L -4.98 -35.31 Z"/>
+            <svg:path d="M -4.98 -68.74 L -3 -67.96 L -3 -34.52 L -4.98 -35.31 Z"/>
           </svg:g>
           <svg:g color="#4D4D4D" fill="#4D4D4D" stroke="#4D4D4D">
-            <svg:path d="M 11.74 -38.64 L -4.98 -35.31 L -2.99 -34.52 L 13.72 -37.85 Z"/>
+            <svg:path d="M 11.74 -38.64 L -4.98 -35.31 L -3 -34.52 L 13.72 -37.85 Z"/>
           </svg:g>
           <svg:path d="M -4.98 -68.74 L 11.74 -72.07 L 11.74 -38.64 L -4.98 -35.31 Z"/>
-          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(0.6369 -0.12689 0.0 0.6369 -1.03 -44.99)">
+          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(0.63689 -0.12688 0.0 0.63689 -1.03 -44.99)">
             <svg:foreignObject height="9.07" overflow="visible" style="--ltx-fo-width:1em;--ltx-fo-height:0.66em;--ltx-fo-depth:0em;font-size:10pt;" transform="matrix(1 0 0 -1 0 9.07)" width="13.84"><text color="#FFFFFF" font="sansserif">53</text></svg:foreignObject>
           </svg:g>
           <svg:g color="#1A1A1A" fill="#1A1A1A" stroke="#1A1A1A">
-            <svg:path d="M 1.67 -76.1 L 3.76 -75.3 L 3.76 -40.92 L 1.67 -41.73 Z"/>
+            <svg:path d="M 1.68 -76.1 L 3.76 -75.29 L 3.76 -40.93 L 1.68 -41.74 Z"/>
           </svg:g>
           <svg:g color="#333333" fill="#333333" stroke="#333333">
-            <svg:path d="M -15.51 -72.72 L -13.42 -71.91 L -13.42 -37.54 L -15.51 -38.35 Z"/>
+            <svg:path d="M -15.5 -72.72 L -13.42 -71.91 L -13.42 -37.54 L -15.5 -38.35 Z"/>
           </svg:g>
           <svg:g color="#4D4D4D" fill="#4D4D4D" stroke="#4D4D4D">
-            <svg:path d="M 1.67 -41.73 L -15.51 -38.35 L -13.42 -37.54 L 3.76 -40.92 Z"/>
+            <svg:path d="M 1.68 -41.74 L -15.5 -38.35 L -13.42 -37.54 L 3.76 -40.93 Z"/>
           </svg:g>
-          <svg:path d="M -15.51 -72.72 L 1.67 -76.1 L 1.67 -41.73 L -15.51 -38.35 Z"/>
-          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(0.65477 -0.12895 0.0 0.65477 -11.45 -48.29)">
+          <svg:path d="M -15.5 -72.72 L 1.68 -76.1 L 1.68 -41.74 L -15.5 -38.35 Z"/>
+          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(0.65474 -0.12895 0.0 0.65474 -11.44 -48.29)">
             <svg:foreignObject height="9.07" overflow="visible" style="--ltx-fo-width:1em;--ltx-fo-height:0.66em;--ltx-fo-depth:0em;font-size:10pt;" transform="matrix(1 0 0 -1 0 9.07)" width="13.84"><text color="#FFFFFF" font="sansserif">52</text></svg:foreignObject>
           </svg:g>
           <svg:g color="#1A1A1A" fill="#1A1A1A" stroke="#1A1A1A">
-            <svg:path d="M -8.47 -80.13 L -6.43 -79.29 L -6.43 -43.99 L -8.47 -44.82 Z"/>
+            <svg:path d="M -8.46 -80.13 L -6.42 -79.29 L -6.42 -43.99 L -8.46 -44.82 Z"/>
           </svg:g>
           <svg:g color="#333333" fill="#333333" stroke="#333333">
-            <svg:path d="M -26.12 -76.93 L -24.08 -76.09 L -24.08 -40.79 L -26.12 -41.62 Z"/>
+            <svg:path d="M -26.11 -76.93 L -24.07 -76.09 L -24.07 -40.79 L -26.11 -41.62 Z"/>
           </svg:g>
           <svg:g color="#4D4D4D" fill="#4D4D4D" stroke="#4D4D4D">
-            <svg:path d="M -8.47 -44.82 L -26.12 -41.62 L -24.08 -40.79 L -6.43 -43.99 Z"/>
+            <svg:path d="M -8.46 -44.82 L -26.11 -41.62 L -24.07 -40.79 L -6.42 -43.99 Z"/>
           </svg:g>
-          <svg:path d="M -26.12 -76.93 L -8.47 -80.13 L -8.47 -44.82 L -26.12 -41.62 Z"/>
-          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(0.6726 -0.1219 0.0 0.6726 -21.95 -51.76)">
+          <svg:path d="M -26.11 -76.93 L -8.46 -80.13 L -8.46 -44.82 L -26.11 -41.62 Z"/>
+          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(0.6726 -0.1219 0.0 0.6726 -21.94 -51.76)">
             <svg:foreignObject height="9.07" overflow="visible" style="--ltx-fo-width:1em;--ltx-fo-height:0.66em;--ltx-fo-depth:0em;font-size:10pt;" transform="matrix(1 0 0 -1 0 9.07)" width="13.84"><text color="#FFFFFF" font="sansserif">51</text></svg:foreignObject>
           </svg:g>
           <svg:g color="#1A1A1A" fill="#1A1A1A" stroke="#1A1A1A">
-            <svg:path d="M -17.94 -84.14 L -16.09 -83.29 L -16.09 -47.04 L -17.94 -47.89 Z"/>
+            <svg:path d="M -17.93 -84.14 L -16.08 -83.29 L -16.08 -47.04 L -17.93 -47.89 Z"/>
           </svg:g>
           <svg:g color="#333333" fill="#333333" stroke="#333333">
-            <svg:path d="M -36.07 -81.36 L -34.22 -80.51 L -34.22 -44.26 L -36.07 -45.12 Z"/>
+            <svg:path d="M -36.05 -81.36 L -34.21 -80.51 L -34.21 -44.26 L -36.05 -45.12 Z"/>
           </svg:g>
           <svg:g color="#4D4D4D" fill="#4D4D4D" stroke="#4D4D4D">
-            <svg:path d="M -17.94 -47.89 L -36.07 -45.12 L -34.22 -44.26 L -16.09 -47.04 Z"/>
+            <svg:path d="M -17.93 -47.89 L -36.05 -45.12 L -34.21 -44.26 L -16.08 -47.04 Z"/>
           </svg:g>
-          <svg:path d="M -36.07 -81.36 L -17.94 -84.14 L -17.94 -47.89 L -36.07 -45.12 Z"/>
-          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(0.69048 -0.10579 0.0 0.69048 -31.78 -55.41)">
+          <svg:path d="M -36.05 -81.36 L -17.93 -84.14 L -17.93 -47.89 L -36.05 -45.12 Z"/>
+          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(0.69046 -0.10577 0.0 0.69046 -31.77 -55.41)">
             <svg:foreignObject height="9.07" overflow="visible" style="--ltx-fo-width:1em;--ltx-fo-height:0.66em;--ltx-fo-depth:0em;font-size:10pt;" transform="matrix(1 0 0 -1 0 9.07)" width="13.84"><text color="#FFFFFF" font="sansserif">50</text></svg:foreignObject>
           </svg:g>
           <svg:g color="#1A1A1A" fill="#1A1A1A" stroke="#1A1A1A">
-            <svg:path d="M -26.01 -88.15 L -24.49 -87.28 L -24.49 -50.09 L -26.01 -50.97 Z"/>
+            <svg:path d="M -25.99 -88.15 L -24.48 -87.28 L -24.48 -50.09 L -25.99 -50.97 Z"/>
           </svg:g>
           <svg:g color="#333333" fill="#333333" stroke="#333333">
-            <svg:path d="M -44.6 -86.02 L -43.08 -85.14 L -43.08 -47.96 L -44.6 -48.84 Z"/>
+            <svg:path d="M -44.58 -86.02 L -43.07 -85.14 L -43.07 -47.96 L -44.58 -48.84 Z"/>
           </svg:g>
           <svg:g color="#4D4D4D" fill="#4D4D4D" stroke="#4D4D4D">
-            <svg:path d="M -26.01 -50.97 L -44.6 -48.84 L -43.08 -47.96 L -24.49 -50.09 Z"/>
+            <svg:path d="M -25.99 -50.97 L -44.58 -48.84 L -43.07 -47.96 L -24.48 -50.09 Z"/>
           </svg:g>
-          <svg:path d="M -44.6 -86.02 L -26.01 -88.15 L -26.01 -50.97 L -44.6 -48.84 Z"/>
-          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(0.70833 -0.08125 0.0 0.70833 -40.2 -59.23)">
+          <svg:path d="M -44.58 -86.02 L -25.99 -88.15 L -25.99 -50.97 L -44.58 -48.84 Z"/>
+          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(0.70831 -0.08125 0.0 0.70831 -40.19 -59.23)">
             <svg:foreignObject height="9.07" overflow="visible" style="--ltx-fo-width:1em;--ltx-fo-height:0.66em;--ltx-fo-depth:0em;font-size:10pt;" transform="matrix(1 0 0 -1 0 9.07)" width="13.84"><text color="#FFFFFF" font="sansserif">49</text></svg:foreignObject>
           </svg:g>
           <svg:g color="#1A1A1A" fill="#1A1A1A" stroke="#1A1A1A">
-            <svg:path d="M -31.98 -92.19 L -30.94 -91.29 L -30.94 -53.17 L -31.98 -54.06 Z"/>
+            <svg:path d="M -31.97 -92.19 L -30.92 -91.29 L -30.92 -53.17 L -31.97 -54.07 Z"/>
           </svg:g>
           <svg:g color="#333333" fill="#333333" stroke="#333333">
-            <svg:path d="M -51.04 -90.88 L -50 -89.98 L -50 -51.86 L -51.04 -52.76 Z"/>
+            <svg:path d="M -51.03 -90.88 L -49.98 -89.98 L -49.98 -51.86 L -51.03 -52.76 Z"/>
           </svg:g>
           <svg:g color="#4D4D4D" fill="#4D4D4D" stroke="#4D4D4D">
-            <svg:path d="M -31.98 -54.06 L -51.04 -52.76 L -50 -51.86 L -30.94 -53.17 Z"/>
+            <svg:path d="M -31.97 -54.07 L -51.03 -52.76 L -49.98 -51.86 L -30.92 -53.17 Z"/>
           </svg:g>
-          <svg:path d="M -51.04 -90.88 L -31.98 -92.19 L -31.98 -54.06 L -51.04 -52.76 Z"/>
-          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(0.7262 -0.04967 0.0 0.7262 -46.54 -63.21)">
+          <svg:path d="M -51.03 -90.88 L -31.97 -92.19 L -31.97 -54.07 L -51.03 -52.76 Z"/>
+          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(0.72617 -0.04967 0.0 0.72617 -46.52 -63.21)">
             <svg:foreignObject height="9.07" overflow="visible" style="--ltx-fo-width:1em;--ltx-fo-height:0.66em;--ltx-fo-depth:0em;font-size:10pt;" transform="matrix(1 0 0 -1 0 9.07)" width="13.84"><text color="#FFFFFF" font="sansserif">48</text></svg:foreignObject>
           </svg:g>
           <svg:g color="#1A1A1A" fill="#1A1A1A" stroke="#1A1A1A">
-            <svg:path d="M -35.32 -96.26 L -34.84 -95.34 L -34.84 -56.28 L -35.32 -57.2 Z"/>
+            <svg:path d="M -35.31 -96.26 L -34.82 -95.34 L -34.82 -56.28 L -35.31 -57.2 Z"/>
           </svg:g>
           <svg:g color="#333333" fill="#333333" stroke="#333333">
-            <svg:path d="M -54.85 -95.92 L -54.37 -95 L -54.37 -55.94 L -54.85 -56.86 Z"/>
+            <svg:path d="M -54.84 -95.92 L -54.35 -95 L -54.35 -55.94 L -54.84 -56.86 Z"/>
           </svg:g>
           <svg:g color="#4D4D4D" fill="#4D4D4D" stroke="#4D4D4D">
-            <svg:path d="M -35.32 -57.2 L -54.85 -56.86 L -54.37 -55.94 L -34.84 -56.28 Z"/>
+            <svg:path d="M -35.31 -57.2 L -54.84 -56.86 L -54.35 -55.94 L -34.82 -56.28 Z"/>
           </svg:g>
-          <svg:path d="M -54.85 -95.92 L -35.32 -96.26 L -35.32 -57.2 L -54.85 -56.86 Z"/>
-          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(0.74405 -0.01295 0.0 0.74405 -50.24 -67.33)">
+          <svg:path d="M -54.84 -95.92 L -35.31 -96.26 L -35.31 -57.2 L -54.84 -56.86 Z"/>
+          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(0.74402 -0.01295 0.0 0.74402 -50.22 -67.33)">
             <svg:foreignObject height="9.07" overflow="visible" style="--ltx-fo-width:1em;--ltx-fo-height:0.66em;--ltx-fo-depth:0em;font-size:10pt;" transform="matrix(1 0 0 -1 0 9.07)" width="13.84"><text color="#FFFFFF" font="sansserif">47</text></svg:foreignObject>
           </svg:g>
           <svg:g color="#1A1A1A" fill="#1A1A1A" stroke="#1A1A1A">
-            <svg:path d="M -35.64 -100.41 L -35.79 -99.47 L -35.79 -59.47 L -35.64 -60.42 Z"/>
+            <svg:path d="M -35.63 -100.41 L -35.78 -99.47 L -35.78 -59.47 L -35.63 -60.42 Z"/>
           </svg:g>
           <svg:g color="#333333" fill="#333333" stroke="#333333">
-            <svg:path d="M -55.64 -101.11 L -55.78 -100.16 L -55.78 -60.17 L -55.64 -61.11 Z"/>
+            <svg:path d="M -55.63 -101.1 L -55.78 -100.16 L -55.78 -60.17 L -55.63 -61.11 Z"/>
           </svg:g>
           <svg:g color="#4D4D4D" fill="#4D4D4D" stroke="#4D4D4D">
-            <svg:path d="M -35.64 -60.42 L -55.64 -61.11 L -55.78 -60.17 L -35.79 -59.47 Z"/>
+            <svg:path d="M -35.63 -60.42 L -55.63 -61.11 L -55.78 -60.17 L -35.78 -59.47 Z"/>
           </svg:g>
-          <svg:path d="M -55.64 -101.11 L -35.64 -100.41 L -35.64 -60.42 L -55.64 -61.11 Z"/>
-          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(0.76192 0.02646 0.0 0.76192 -50.91 -71.58)">
+          <svg:path d="M -55.63 -101.1 L -35.63 -100.41 L -35.63 -60.42 L -55.63 -61.11 Z"/>
+          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(0.7619 0.02646 0.0 0.7619 -50.9 -71.58)">
             <svg:foreignObject height="9.07" overflow="visible" style="--ltx-fo-width:1em;--ltx-fo-height:0.66em;--ltx-fo-depth:0em;font-size:10pt;" transform="matrix(1 0 0 -1 0 9.07)" width="13.84"><text color="#FFFFFF" font="sansserif">46</text></svg:foreignObject>
           </svg:g>
           <svg:g color="#1A1A1A" fill="#1A1A1A" stroke="#1A1A1A">
-            <svg:path d="M -32.76 -104.67 L -33.55 -103.71 L -33.55 -62.77 L -32.76 -63.74 Z"/>
+            <svg:path d="M -32.73 -104.67 L -33.53 -103.71 L -33.53 -62.77 L -32.73 -63.74 Z"/>
           </svg:g>
           <svg:g color="#333333" fill="#333333" stroke="#333333">
-            <svg:path d="M -53.23 -106.4 L -54.01 -105.44 L -54.01 -64.5 L -53.23 -65.47 Z"/>
+            <svg:path d="M -53.2 -106.4 L -54 -105.44 L -54 -64.5 L -53.2 -65.47 Z"/>
           </svg:g>
           <svg:g color="#4D4D4D" fill="#4D4D4D" stroke="#4D4D4D">
-            <svg:path d="M -32.76 -63.74 L -53.23 -65.47 L -54.01 -64.5 L -33.55 -62.77 Z"/>
+            <svg:path d="M -32.73 -63.74 L -53.2 -65.47 L -54 -64.5 L -33.53 -62.77 Z"/>
           </svg:g>
-          <svg:path d="M -53.23 -106.4 L -32.76 -104.67 L -32.76 -63.74 L -53.23 -65.47 Z"/>
-          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(0.77975 0.0659 0.0 0.77975 -48.39 -75.95)">
+          <svg:path d="M -53.2 -106.4 L -32.73 -104.67 L -32.73 -63.74 L -53.2 -65.47 Z"/>
+          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(0.77975 0.0659 0.0 0.77975 -48.36 -75.94)">
             <svg:foreignObject height="9.07" overflow="visible" style="--ltx-fo-width:1em;--ltx-fo-height:0.66em;--ltx-fo-depth:0em;font-size:10pt;" transform="matrix(1 0 0 -1 0 9.07)" width="13.84"><text color="#FFFFFF" font="sansserif">45</text></svg:foreignObject>
           </svg:g>
           <svg:g color="#1A1A1A" fill="#1A1A1A" stroke="#1A1A1A">
-            <svg:path d="M -26.71 -109.08 L -28.12 -108.09 L -28.12 -66.22 L -26.71 -67.21 Z"/>
+            <svg:path d="M -26.69 -109.08 L -28.11 -108.09 L -28.11 -66.22 L -26.69 -67.21 Z"/>
           </svg:g>
           <svg:g color="#333333" fill="#333333" stroke="#333333">
-            <svg:path d="M -47.64 -111.77 L -49.05 -110.78 L -49.05 -68.91 L -47.64 -69.9 Z"/>
+            <svg:path d="M -47.63 -111.77 L -49.04 -110.78 L -49.04 -68.92 L -47.63 -69.9 Z"/>
           </svg:g>
           <svg:g color="#4D4D4D" fill="#4D4D4D" stroke="#4D4D4D">
-            <svg:path d="M -26.71 -67.21 L -47.64 -69.9 L -49.05 -68.91 L -28.12 -66.22 Z"/>
+            <svg:path d="M -26.69 -67.21 L -47.63 -69.9 L -49.04 -68.92 L -28.11 -66.22 Z"/>
           </svg:g>
-          <svg:path d="M -47.64 -111.77 L -26.71 -109.08 L -26.71 -67.21 L -47.64 -69.9 Z"/>
-          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(0.79762 0.10252 0.0 0.79762 -42.69 -80.4)">
+          <svg:path d="M -47.63 -111.77 L -26.69 -109.08 L -26.69 -67.21 L -47.63 -69.9 Z"/>
+          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(0.7976 0.10252 0.0 0.7976 -42.68 -80.4)">
             <svg:foreignObject height="9.07" overflow="visible" style="--ltx-fo-width:1em;--ltx-fo-height:0.66em;--ltx-fo-depth:0em;font-size:10pt;" transform="matrix(1 0 0 -1 0 9.07)" width="13.84"><text color="#FFFFFF" font="sansserif">44</text></svg:foreignObject>
           </svg:g>
           <svg:g color="#1A1A1A" fill="#1A1A1A" stroke="#1A1A1A">
-            <svg:path d="M -17.76 -113.67 L -19.71 -112.66 L -19.71 -69.86 L -17.76 -70.87 Z"/>
+            <svg:path d="M -17.75 -113.67 L -19.71 -112.66 L -19.71 -69.86 L -17.75 -70.87 Z"/>
           </svg:g>
           <svg:g color="#333333" fill="#333333" stroke="#333333">
-            <svg:path d="M -39.16 -117.18 L -41.12 -116.17 L -41.12 -73.36 L -39.16 -74.37 Z"/>
+            <svg:path d="M -39.15 -117.18 L -41.11 -116.17 L -41.11 -73.36 L -39.15 -74.37 Z"/>
           </svg:g>
           <svg:g color="#4D4D4D" fill="#4D4D4D" stroke="#4D4D4D">
-            <svg:path d="M -17.76 -70.87 L -39.16 -74.37 L -41.12 -73.36 L -19.71 -69.86 Z"/>
+            <svg:path d="M -17.75 -70.87 L -39.15 -74.37 L -41.11 -73.36 L -19.71 -69.86 Z"/>
           </svg:g>
-          <svg:path d="M -39.16 -117.18 L -17.76 -113.67 L -17.76 -70.87 L -39.16 -74.37 Z"/>
-          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(0.81548 0.13359 0.0 0.81548 -34.1 -84.93)">
+          <svg:path d="M -39.15 -117.18 L -17.75 -113.67 L -17.75 -70.87 L -39.15 -74.37 Z"/>
+          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(0.81546 0.13358 0.0 0.81546 -34.09 -84.93)">
             <svg:foreignObject height="9.07" overflow="visible" style="--ltx-fo-width:1em;--ltx-fo-height:0.66em;--ltx-fo-depth:0em;font-size:10pt;" transform="matrix(1 0 0 -1 0 9.07)" width="13.84"><text color="#FFFFFF" font="sansserif">43</text></svg:foreignObject>
           </svg:g>
           <svg:g color="#1A1A1A" fill="#1A1A1A" stroke="#1A1A1A">
-            <svg:path d="M -6.41 -118.48 L -8.79 -117.45 L -8.79 -73.7 L -6.41 -74.74 Z"/>
+            <svg:path d="M -6.4 -118.48 L -8.78 -117.45 L -8.78 -73.71 L -6.4 -74.74 Z"/>
           </svg:g>
           <svg:g color="#333333" fill="#333333" stroke="#333333">
-            <svg:path d="M -28.28 -122.59 L -30.67 -121.56 L -30.67 -77.82 L -28.28 -78.85 Z"/>
+            <svg:path d="M -28.27 -122.59 L -30.66 -121.56 L -30.66 -77.82 L -28.27 -78.85 Z"/>
           </svg:g>
           <svg:g color="#4D4D4D" fill="#4D4D4D" stroke="#4D4D4D">
-            <svg:path d="M -6.41 -74.74 L -28.28 -78.85 L -30.67 -77.82 L -8.79 -73.7 Z"/>
+            <svg:path d="M -6.4 -74.74 L -28.27 -78.85 L -30.66 -77.82 L -8.78 -73.71 Z"/>
           </svg:g>
-          <svg:path d="M -28.28 -122.59 L -6.41 -118.48 L -6.41 -74.74 L -28.28 -78.85 Z"/>
-          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(0.83334 0.15662 0.0 0.83334 -23.11 -89.51)">
+          <svg:path d="M -28.27 -122.59 L -6.4 -118.48 L -6.4 -74.74 L -28.27 -78.85 Z"/>
+          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(0.83331 0.1566 0.0 0.83331 -23.1 -89.51)">
             <svg:foreignObject height="9.07" overflow="visible" style="--ltx-fo-width:1em;--ltx-fo-height:0.66em;--ltx-fo-depth:0em;font-size:10pt;" transform="matrix(1 0 0 -1 0 9.07)" width="13.84"><text color="#FFFFFF" font="sansserif">42</text></svg:foreignObject>
           </svg:g>
           <svg:g color="#1A1A1A" fill="#1A1A1A" stroke="#1A1A1A">
-            <svg:path d="M 6.66 -123.53 L 3.99 -122.48 L 3.99 -77.8 L 6.66 -78.85 Z"/>
+            <svg:path d="M 6.66 -123.53 L 4 -122.48 L 4 -77.8 L 6.66 -78.85 Z"/>
           </svg:g>
           <svg:g color="#333333" fill="#333333" stroke="#333333">
-            <svg:path d="M -15.69 -127.98 L -18.35 -126.93 L -18.35 -82.25 L -15.69 -83.3 Z"/>
+            <svg:path d="M -15.68 -127.98 L -18.34 -126.93 L -18.34 -82.25 L -15.68 -83.3 Z"/>
           </svg:g>
           <svg:g color="#4D4D4D" fill="#4D4D4D" stroke="#4D4D4D">
-            <svg:path d="M 6.66 -78.85 L -15.69 -83.3 L -18.35 -82.25 L 3.99 -77.8 Z"/>
+            <svg:path d="M 6.66 -78.85 L -15.68 -83.3 L -18.34 -82.25 L 4 -77.8 Z"/>
           </svg:g>
-          <svg:path d="M -15.69 -127.98 L 6.66 -123.53 L 6.66 -78.85 L -15.69 -83.3 Z"/>
-          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(0.8512 0.16959 0.0 0.8512 -10.4 -94.13)">
+          <svg:path d="M -15.68 -127.98 L 6.66 -123.53 L 6.66 -78.85 L -15.68 -83.3 Z"/>
+          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(0.85118 0.16957 0.0 0.85118 -10.4 -94.13)">
             <svg:foreignObject height="9.07" overflow="visible" style="--ltx-fo-width:1em;--ltx-fo-height:0.66em;--ltx-fo-depth:0em;font-size:10pt;" transform="matrix(1 0 0 -1 0 9.07)" width="13.84"><text color="#FFFFFF" font="sansserif">41</text></svg:foreignObject>
           </svg:g>
           <svg:g color="#1A1A1A" fill="#1A1A1A" stroke="#1A1A1A">
-            <svg:path d="M 20.59 -128.84 L 17.82 -127.77 L 17.82 -82.15 L 20.59 -83.22 Z"/>
+            <svg:path d="M 20.58 -128.84 L 17.82 -127.77 L 17.82 -82.15 L 20.58 -83.22 Z"/>
           </svg:g>
           <svg:g color="#333333" fill="#333333" stroke="#333333">
-            <svg:path d="M -2.22 -133.34 L -4.99 -132.26 L -4.99 -86.64 L -2.22 -87.72 Z"/>
+            <svg:path d="M -2.23 -133.33 L -4.99 -132.26 L -4.99 -86.64 L -2.23 -87.72 Z"/>
           </svg:g>
           <svg:g color="#4D4D4D" fill="#4D4D4D" stroke="#4D4D4D">
-            <svg:path d="M 20.59 -83.22 L -2.22 -87.72 L -4.99 -86.64 L 17.82 -82.15 Z"/>
+            <svg:path d="M 20.58 -83.22 L -2.23 -87.72 L -4.99 -86.64 L 17.82 -82.15 Z"/>
           </svg:g>
-          <svg:path d="M -2.22 -133.34 L 20.59 -128.84 L 20.59 -83.22 L -2.22 -87.72 Z"/>
-          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(0.86906 0.17116 0.0 0.86906 3.17 -98.78)">
+          <svg:path d="M -2.23 -133.33 L 20.58 -128.84 L 20.58 -83.22 L -2.23 -87.72 Z"/>
+          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(0.86903 0.17116 0.0 0.86903 3.16 -98.78)">
             <svg:foreignObject height="9.07" overflow="visible" style="--ltx-fo-width:1em;--ltx-fo-height:0.66em;--ltx-fo-depth:0em;font-size:10pt;" transform="matrix(1 0 0 -1 0 9.07)" width="13.84"><text color="#FFFFFF" font="sansserif">40</text></svg:foreignObject>
           </svg:g>
           <svg:g color="#1A1A1A" fill="#1A1A1A" stroke="#1A1A1A">
-            <svg:path d="M 34.45 -134.42 L 31.78 -133.32 L 31.78 -86.77 L 34.45 -87.86 Z"/>
+            <svg:path d="M 34.43 -134.42 L 31.77 -133.32 L 31.77 -86.77 L 34.43 -87.87 Z"/>
           </svg:g>
           <svg:g color="#333333" fill="#333333" stroke="#333333">
-            <svg:path d="M 11.17 -138.64 L 8.5 -137.54 L 8.5 -90.99 L 11.17 -92.08 Z"/>
+            <svg:path d="M 11.15 -138.64 L 8.49 -137.54 L 8.49 -90.99 L 11.15 -92.08 Z"/>
           </svg:g>
           <svg:g color="#4D4D4D" fill="#4D4D4D" stroke="#4D4D4D">
-            <svg:path d="M 34.45 -87.86 L 11.17 -92.08 L 8.5 -90.99 L 31.78 -86.77 Z"/>
+            <svg:path d="M 34.43 -87.87 L 11.15 -92.08 L 8.49 -90.99 L 31.77 -86.77 Z"/>
           </svg:g>
-          <svg:path d="M 11.17 -138.64 L 34.45 -134.42 L 34.45 -87.86 L 11.17 -92.08 Z"/>
-          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(0.8869 0.16075 0.0 0.8869 16.67 -103.47)">
+          <svg:path d="M 11.15 -138.64 L 34.43 -134.42 L 34.43 -87.87 L 11.15 -92.08 Z"/>
+          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(0.88689 0.16075 0.0 0.88689 16.66 -103.47)">
             <svg:foreignObject height="9.07" overflow="visible" style="--ltx-fo-width:1em;--ltx-fo-height:0.66em;--ltx-fo-depth:0em;font-size:10pt;" transform="matrix(1 0 0 -1 0 9.07)" width="13.84"><text color="#FFFFFF" font="sansserif">39</text></svg:foreignObject>
           </svg:g>
           <svg:g color="#1A1A1A" fill="#1A1A1A" stroke="#1A1A1A">
-            <svg:path d="M 47.26 -140.27 L 44.87 -139.15 L 44.87 -91.65 L 47.26 -92.77 Z"/>
+            <svg:path d="M 47.24 -140.27 L 44.86 -139.15 L 44.86 -91.65 L 47.24 -92.77 Z"/>
           </svg:g>
           <svg:g color="#333333" fill="#333333" stroke="#333333">
-            <svg:path d="M 23.51 -143.9 L 21.13 -142.78 L 21.13 -95.29 L 23.51 -96.41 Z"/>
+            <svg:path d="M 23.49 -143.9 L 21.12 -142.78 L 21.12 -95.29 L 23.49 -96.41 Z"/>
           </svg:g>
           <svg:g color="#4D4D4D" fill="#4D4D4D" stroke="#4D4D4D">
-            <svg:path d="M 47.26 -92.77 L 23.51 -96.41 L 21.13 -95.29 L 44.87 -91.65 Z"/>
+            <svg:path d="M 47.24 -92.77 L 23.49 -96.41 L 21.12 -95.29 L 44.86 -91.65 Z"/>
           </svg:g>
-          <svg:path d="M 23.51 -143.9 L 47.26 -140.27 L 47.26 -92.77 L 23.51 -96.41 Z"/>
-          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(0.90475 0.13861 0.0 0.90475 29.13 -108.18)">
+          <svg:path d="M 23.49 -143.9 L 47.24 -140.27 L 47.24 -92.77 L 23.49 -96.41 Z"/>
+          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(0.90474 0.1386 0.0 0.90474 29.11 -108.18)">
             <svg:foreignObject height="9.07" overflow="visible" style="--ltx-fo-width:1em;--ltx-fo-height:0.66em;--ltx-fo-depth:0em;font-size:10pt;" transform="matrix(1 0 0 -1 0 9.07)" width="13.84"><text color="#FFFFFF" font="sansserif">38</text></svg:foreignObject>
           </svg:g>
           <svg:g color="#1A1A1A" fill="#1A1A1A" stroke="#1A1A1A">
-            <svg:path d="M 58.09 -146.36 L 56.17 -145.22 L 56.17 -96.79 L 58.09 -97.93 Z"/>
+            <svg:path d="M 58.07 -146.36 L 56.15 -145.22 L 56.15 -96.79 L 58.07 -97.93 Z"/>
           </svg:g>
           <svg:g color="#333333" fill="#333333" stroke="#333333">
-            <svg:path d="M 33.87 -149.14 L 31.95 -148 L 31.95 -99.56 L 33.87 -100.71 Z"/>
+            <svg:path d="M 33.86 -149.14 L 31.93 -148 L 31.93 -99.56 L 33.86 -100.71 Z"/>
           </svg:g>
           <svg:g color="#4D4D4D" fill="#4D4D4D" stroke="#4D4D4D">
-            <svg:path d="M 58.09 -97.93 L 33.87 -100.71 L 31.95 -99.56 L 56.17 -96.79 Z"/>
+            <svg:path d="M 58.07 -97.93 L 33.86 -100.71 L 31.93 -99.56 L 56.15 -96.79 Z"/>
           </svg:g>
-          <svg:path d="M 33.87 -149.14 L 58.09 -146.36 L 58.09 -97.93 L 33.87 -100.71 Z"/>
-          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(0.92262 0.10583 0.0 0.92262 39.6 -112.93)">
+          <svg:path d="M 33.86 -149.14 L 58.07 -146.36 L 58.07 -97.93 L 33.86 -100.71 Z"/>
+          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(0.92259 0.10583 0.0 0.92259 39.58 -112.93)">
             <svg:foreignObject height="9.07" overflow="visible" style="--ltx-fo-width:1em;--ltx-fo-height:0.66em;--ltx-fo-depth:0em;font-size:10pt;" transform="matrix(1 0 0 -1 0 9.07)" width="13.84"><text color="#FFFFFF" font="sansserif">37</text></svg:foreignObject>
           </svg:g>
           <svg:g color="#1A1A1A" fill="#1A1A1A" stroke="#1A1A1A">
-            <svg:path d="M 66.1 -152.68 L 64.81 -151.52 L 64.81 -102.15 L 66.1 -103.31 Z"/>
+            <svg:path d="M 66.08 -152.68 L 64.78 -151.51 L 64.78 -102.15 L 66.08 -103.31 Z"/>
           </svg:g>
           <svg:g color="#333333" fill="#333333" stroke="#333333">
-            <svg:path d="M 41.42 -154.37 L 40.12 -153.2 L 40.12 -103.83 L 41.42 -105 Z"/>
+            <svg:path d="M 41.4 -154.37 L 40.1 -153.2 L 40.1 -103.83 L 41.4 -105 Z"/>
           </svg:g>
           <svg:g color="#4D4D4D" fill="#4D4D4D" stroke="#4D4D4D">
-            <svg:path d="M 66.1 -103.31 L 41.42 -105 L 40.12 -103.83 L 64.81 -102.15 Z"/>
+            <svg:path d="M 66.08 -103.31 L 41.4 -105 L 40.1 -103.83 L 64.78 -102.15 Z"/>
           </svg:g>
-          <svg:path d="M 41.42 -154.37 L 66.1 -152.68 L 66.1 -103.31 L 41.42 -105 Z"/>
-          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(0.94048 0.06433 0.0 0.94048 47.26 -117.73)">
+          <svg:path d="M 41.4 -154.37 L 66.08 -152.68 L 66.08 -103.31 L 41.4 -105 Z"/>
+          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(0.94048 0.06433 0.0 0.94048 47.24 -117.73)">
             <svg:foreignObject height="9.07" overflow="visible" style="--ltx-fo-width:1em;--ltx-fo-height:0.66em;--ltx-fo-depth:0em;font-size:10pt;" transform="matrix(1 0 0 -1 0 9.07)" width="13.84"><text color="#FFFFFF" font="sansserif">36</text></svg:foreignObject>
           </svg:g>
           <svg:g color="#1A1A1A" fill="#1A1A1A" stroke="#1A1A1A">
-            <svg:path d="M 70.65 -159.19 L 70.09 -158 L 70.09 -107.7 L 70.65 -108.88 Z"/>
+            <svg:path d="M 70.64 -159.19 L 70.06 -158 L 70.06 -107.7 L 70.64 -108.88 Z"/>
           </svg:g>
           <svg:g color="#333333" fill="#333333" stroke="#333333">
-            <svg:path d="M 45.5 -159.63 L 44.94 -158.44 L 44.94 -108.14 L 45.5 -109.32 Z"/>
+            <svg:path d="M 45.48 -159.63 L 44.91 -158.44 L 44.91 -108.14 L 45.48 -109.32 Z"/>
           </svg:g>
           <svg:g color="#4D4D4D" fill="#4D4D4D" stroke="#4D4D4D">
-            <svg:path d="M 70.65 -108.88 L 45.5 -109.32 L 44.94 -108.14 L 70.09 -107.7 Z"/>
+            <svg:path d="M 70.64 -108.88 L 45.48 -109.32 L 44.91 -108.14 L 70.06 -107.7 Z"/>
           </svg:g>
-          <svg:path d="M 45.5 -159.63 L 70.65 -159.19 L 70.65 -108.88 L 45.5 -109.32 Z"/>
-          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(0.95833 0.0167 0.0 0.95833 51.44 -122.6)">
+          <svg:path d="M 45.48 -159.63 L 70.64 -159.19 L 70.64 -108.88 L 45.48 -109.32 Z"/>
+          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(0.95833 0.0167 0.0 0.95833 51.43 -122.6)">
             <svg:foreignObject height="9.07" overflow="visible" style="--ltx-fo-width:1em;--ltx-fo-height:0.66em;--ltx-fo-depth:0em;font-size:10pt;" transform="matrix(1 0 0 -1 0 9.07)" width="13.84"><text color="#FFFFFF" font="sansserif">35</text></svg:foreignObject>
           </svg:g>
           <svg:g color="#1A1A1A" fill="#1A1A1A" stroke="#1A1A1A">
-            <svg:path d="M 71.29 -165.85 L 71.54 -164.64 L 71.54 -113.4 L 71.29 -114.61 Z"/>
+            <svg:path d="M 71.28 -165.85 L 71.53 -164.64 L 71.53 -113.4 L 71.28 -114.61 Z"/>
           </svg:g>
           <svg:g color="#333333" fill="#333333" stroke="#333333">
-            <svg:path d="M 45.67 -164.96 L 45.91 -163.75 L 45.91 -112.51 L 45.67 -113.72 Z"/>
+            <svg:path d="M 45.66 -164.96 L 45.91 -163.75 L 45.91 -112.51 L 45.66 -113.72 Z"/>
           </svg:g>
           <svg:g color="#4D4D4D" fill="#4D4D4D" stroke="#4D4D4D">
-            <svg:path d="M 71.29 -114.61 L 45.67 -113.72 L 45.91 -112.51 L 71.54 -113.4 Z"/>
+            <svg:path d="M 71.28 -114.61 L 45.66 -113.72 L 45.91 -112.51 L 71.53 -113.4 Z"/>
           </svg:g>
-          <svg:path d="M 45.67 -164.96 L 71.29 -165.85 L 71.29 -114.61 L 45.67 -113.72 Z"/>
-          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(0.97618 -0.03389 0.0 0.97618 51.73 -127.55)">
+          <svg:path d="M 45.66 -164.96 L 71.28 -165.85 L 71.28 -114.61 L 45.66 -113.72 Z"/>
+          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(0.97618 -0.03389 0.0 0.97618 51.71 -127.55)">
             <svg:foreignObject height="9.07" overflow="visible" style="--ltx-fo-width:1em;--ltx-fo-height:0.66em;--ltx-fo-depth:0em;font-size:10pt;" transform="matrix(1 0 0 -1 0 9.07)" width="13.84"><text color="#FFFFFF" font="sansserif">34</text></svg:foreignObject>
           </svg:g>
           <svg:g color="#1A1A1A" fill="#1A1A1A" stroke="#1A1A1A">
-            <svg:path d="M 67.85 -172.61 L 68.91 -171.38 L 68.91 -119.2 L 67.85 -120.43 Z"/>
+            <svg:path d="M 67.82 -172.61 L 68.89 -171.38 L 68.89 -119.2 L 67.82 -120.43 Z"/>
           </svg:g>
           <svg:g color="#333333" fill="#333333" stroke="#333333">
-            <svg:path d="M 41.76 -170.41 L 42.82 -169.18 L 42.82 -117 L 41.76 -118.23 Z"/>
+            <svg:path d="M 41.73 -170.41 L 42.8 -169.18 L 42.8 -117 L 41.73 -118.23 Z"/>
           </svg:g>
           <svg:g color="#4D4D4D" fill="#4D4D4D" stroke="#4D4D4D">
-            <svg:path d="M 67.85 -120.43 L 41.76 -118.23 L 42.82 -117 L 68.91 -119.2 Z"/>
+            <svg:path d="M 67.82 -120.43 L 41.73 -118.23 L 42.8 -117 L 68.89 -119.2 Z"/>
           </svg:g>
-          <svg:path d="M 41.76 -170.41 L 67.85 -172.61 L 67.85 -120.43 L 41.76 -118.23 Z"/>
-          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(0.99405 -0.08401 0.0 0.99405 47.93 -132.63)">
+          <svg:path d="M 41.73 -170.41 L 67.82 -172.61 L 67.82 -120.43 L 41.73 -118.23 Z"/>
+          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(0.99403 -0.084 0.0 0.99403 47.9 -132.63)">
             <svg:foreignObject height="9.07" overflow="visible" style="--ltx-fo-width:1em;--ltx-fo-height:0.66em;--ltx-fo-depth:0em;font-size:10pt;" transform="matrix(1 0 0 -1 0 9.07)" width="13.84"><text color="#FFFFFF" font="sansserif">33</text></svg:foreignObject>
           </svg:g>
           <svg:g color="#1A1A1A" fill="#1A1A1A" stroke="#1A1A1A">
-            <svg:path d="M 60.44 -179.44 L 62.27 -178.18 L 62.27 -125.07 L 60.44 -126.32 Z"/>
+            <svg:path d="M 60.42 -179.44 L 62.26 -178.18 L 62.26 -125.07 L 60.42 -126.32 Z"/>
           </svg:g>
           <svg:g color="#333333" fill="#333333" stroke="#333333">
-            <svg:path d="M 33.88 -176.02 L 35.72 -174.77 L 35.72 -121.65 L 33.88 -122.9 Z"/>
+            <svg:path d="M 33.87 -176.02 L 35.7 -174.77 L 35.7 -121.65 L 33.87 -122.9 Z"/>
           </svg:g>
           <svg:g color="#4D4D4D" fill="#4D4D4D" stroke="#4D4D4D">
-            <svg:path d="M 60.44 -126.32 L 33.88 -122.9 L 35.72 -121.65 L 62.27 -125.07 Z"/>
+            <svg:path d="M 60.42 -126.32 L 33.87 -122.9 L 35.7 -121.65 L 62.26 -125.07 Z"/>
           </svg:g>
-          <svg:path d="M 33.88 -176.02 L 60.44 -179.44 L 60.44 -126.32 L 33.88 -122.9 Z"/>
-          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(1.0119 -0.13008 0.0 1.0119 40.16 -137.84)">
+          <svg:path d="M 33.87 -176.02 L 60.42 -179.44 L 60.42 -126.32 L 33.87 -122.9 Z"/>
+          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(1.01189 -0.13008 0.0 1.01189 40.14 -137.84)">
             <svg:foreignObject height="9.07" overflow="visible" style="--ltx-fo-width:1em;--ltx-fo-height:0.66em;--ltx-fo-depth:0em;font-size:10pt;" transform="matrix(1 0 0 -1 0 9.07)" width="13.84"><text color="#FFFFFF" font="sansserif">32</text></svg:foreignObject>
           </svg:g>
           <svg:g color="#1A1A1A" fill="#1A1A1A" stroke="#1A1A1A">
-            <svg:path d="M 49.45 -186.27 L 51.96 -185 L 51.96 -130.94 L 49.45 -132.21 Z"/>
+            <svg:path d="M 49.44 -186.27 L 51.95 -185 L 51.95 -130.94 L 49.44 -132.22 Z"/>
           </svg:g>
           <svg:g color="#333333" fill="#333333" stroke="#333333">
-            <svg:path d="M 22.43 -181.84 L 24.93 -180.57 L 24.93 -126.51 L 22.43 -127.79 Z"/>
+            <svg:path d="M 22.41 -181.84 L 24.92 -180.57 L 24.92 -126.51 L 22.41 -127.79 Z"/>
           </svg:g>
           <svg:g color="#4D4D4D" fill="#4D4D4D" stroke="#4D4D4D">
-            <svg:path d="M 49.45 -132.21 L 22.43 -127.79 L 24.93 -126.51 L 51.96 -130.94 Z"/>
+            <svg:path d="M 49.44 -132.22 L 22.41 -127.79 L 24.92 -126.51 L 51.95 -130.94 Z"/>
           </svg:g>
-          <svg:path d="M 22.43 -181.84 L 49.45 -186.27 L 49.45 -132.21 L 22.43 -127.79 Z"/>
-          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(1.02975 -0.1687 0.0 1.02975 28.82 -143.21)">
+          <svg:path d="M 22.41 -181.84 L 49.44 -186.27 L 49.44 -132.22 L 22.41 -127.79 Z"/>
+          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(1.02974 -0.16869 0.0 1.02974 28.8 -143.21)">
             <svg:foreignObject height="9.07" overflow="visible" style="--ltx-fo-width:1em;--ltx-fo-height:0.66em;--ltx-fo-depth:0em;font-size:10pt;" transform="matrix(1 0 0 -1 0 9.07)" width="13.84"><text color="#FFFFFF" font="sansserif">31</text></svg:foreignObject>
           </svg:g>
           <svg:g color="#1A1A1A" fill="#1A1A1A" stroke="#1A1A1A">
-            <svg:path d="M 35.55 -193.08 L 38.57 -191.78 L 38.57 -136.79 L 35.55 -138.09 Z"/>
+            <svg:path d="M 35.54 -193.08 L 38.56 -191.78 L 38.56 -136.79 L 35.54 -138.09 Z"/>
           </svg:g>
           <svg:g color="#333333" fill="#333333" stroke="#333333">
-            <svg:path d="M 8.06 -187.91 L 11.08 -186.62 L 11.08 -131.62 L 8.06 -132.92 Z"/>
+            <svg:path d="M 8.05 -187.91 L 11.06 -186.62 L 11.06 -131.62 L 8.05 -132.92 Z"/>
           </svg:g>
           <svg:g color="#4D4D4D" fill="#4D4D4D" stroke="#4D4D4D">
-            <svg:path d="M 35.55 -138.09 L 8.06 -132.92 L 11.08 -131.62 L 38.57 -136.79 Z"/>
+            <svg:path d="M 35.54 -138.09 L 8.05 -132.92 L 11.06 -131.62 L 38.56 -136.79 Z"/>
           </svg:g>
-          <svg:path d="M 8.06 -187.91 L 35.55 -193.08 L 35.55 -138.09 L 8.06 -132.92 Z"/>
-          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(1.0476 -0.19688 0.0 1.0476 14.56 -148.76)">
+          <svg:path d="M 8.05 -187.91 L 35.54 -193.08 L 35.54 -138.09 L 8.05 -132.92 Z"/>
+          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(1.0476 -0.19687 0.0 1.0476 14.55 -148.76)">
             <svg:foreignObject height="9.07" overflow="visible" style="--ltx-fo-width:1em;--ltx-fo-height:0.66em;--ltx-fo-depth:0em;font-size:10pt;" transform="matrix(1 0 0 -1 0 9.07)" width="13.84"><text color="#FFFFFF" font="sansserif">30</text></svg:foreignObject>
           </svg:g>
           <svg:g color="#1A1A1A" fill="#1A1A1A" stroke="#1A1A1A">
-            <svg:path d="M 19.63 -199.83 L 22.98 -198.51 L 22.98 -142.58 L 19.63 -143.9 Z"/>
+            <svg:path d="M 19.63 -199.83 L 22.97 -198.51 L 22.97 -142.58 L 19.63 -143.9 Z"/>
           </svg:g>
           <svg:g color="#333333" fill="#333333" stroke="#333333">
-            <svg:path d="M -8.33 -194.26 L -4.99 -192.94 L -4.99 -137.01 L -8.33 -138.33 Z"/>
+            <svg:path d="M -8.33 -194.26 L -5 -192.94 L -5 -137.01 L -8.33 -138.33 Z"/>
           </svg:g>
           <svg:g color="#4D4D4D" fill="#4D4D4D" stroke="#4D4D4D">
-            <svg:path d="M 19.63 -143.9 L -8.33 -138.33 L -4.99 -137.01 L 22.98 -142.58 Z"/>
+            <svg:path d="M 19.63 -143.9 L -8.33 -138.33 L -5 -137.01 L 22.97 -142.58 Z"/>
           </svg:g>
           <svg:path d="M -8.33 -194.26 L 19.63 -199.83 L 19.63 -143.9 L -8.33 -138.33 Z"/>
-          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(1.06548 -0.21227 0.0 1.06548 -1.72 -154.52)">
+          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(1.06546 -0.21227 0.0 1.06546 -1.72 -154.52)">
             <svg:foreignObject height="9.07" overflow="visible" style="--ltx-fo-width:1em;--ltx-fo-height:0.66em;--ltx-fo-depth:0em;font-size:10pt;" transform="matrix(1 0 0 -1 0 9.07)" width="13.84"><text color="#FFFFFF" font="sansserif">29</text></svg:foreignObject>
           </svg:g>
           <svg:g color="#1A1A1A" fill="#1A1A1A" stroke="#1A1A1A">
-            <svg:path d="M 2.77 -206.51 L 6.21 -205.16 L 6.21 -148.3 L 2.77 -149.64 Z"/>
+            <svg:path d="M 2.78 -206.51 L 6.21 -205.16 L 6.21 -148.3 L 2.78 -149.64 Z"/>
           </svg:g>
           <svg:g color="#333333" fill="#333333" stroke="#333333">
-            <svg:path d="M -25.67 -200.91 L -22.23 -199.56 L -22.23 -142.7 L -25.67 -144.04 Z"/>
+            <svg:path d="M -25.65 -200.91 L -22.22 -199.56 L -22.22 -142.7 L -25.65 -144.04 Z"/>
           </svg:g>
           <svg:g color="#4D4D4D" fill="#4D4D4D" stroke="#4D4D4D">
-            <svg:path d="M 2.77 -149.64 L -25.67 -144.04 L -22.23 -142.7 L 6.21 -148.3 Z"/>
+            <svg:path d="M 2.78 -149.64 L -25.65 -144.04 L -22.22 -142.7 L 6.21 -148.3 Z"/>
           </svg:g>
-          <svg:path d="M -25.67 -200.91 L 2.77 -206.51 L 2.77 -149.64 L -25.67 -144.04 Z"/>
-          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(1.08333 -0.21336 0.0 1.08333 -18.94 -160.48)">
+          <svg:path d="M -25.65 -200.91 L 2.78 -206.51 L 2.78 -149.64 L -25.65 -144.04 Z"/>
+          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(1.08331 -0.21336 0.0 1.08331 -18.93 -160.48)">
             <svg:foreignObject height="9.07" overflow="visible" style="--ltx-fo-width:1em;--ltx-fo-height:0.66em;--ltx-fo-depth:0em;font-size:10pt;" transform="matrix(1 0 0 -1 0 9.07)" width="13.84"><text color="#FFFFFF" font="sansserif">28</text></svg:foreignObject>
           </svg:g>
           <svg:g color="#1A1A1A" fill="#1A1A1A" stroke="#1A1A1A">
-            <svg:path d="M -13.87 -213.1 L -10.57 -211.73 L -10.57 -153.93 L -13.87 -155.29 Z"/>
+            <svg:path d="M -13.85 -213.1 L -10.56 -211.73 L -10.56 -153.93 L -13.85 -155.29 Z"/>
           </svg:g>
           <svg:g color="#333333" fill="#333333" stroke="#333333">
-            <svg:path d="M -42.77 -207.86 L -39.47 -206.49 L -39.47 -148.69 L -42.77 -150.05 Z"/>
+            <svg:path d="M -42.75 -207.86 L -39.47 -206.49 L -39.47 -148.69 L -42.75 -150.05 Z"/>
           </svg:g>
           <svg:g color="#4D4D4D" fill="#4D4D4D" stroke="#4D4D4D">
-            <svg:path d="M -13.87 -155.29 L -42.77 -150.05 L -39.47 -148.69 L -10.57 -153.93 Z"/>
+            <svg:path d="M -13.85 -155.29 L -42.75 -150.05 L -39.47 -148.69 L -10.56 -153.93 Z"/>
           </svg:g>
-          <svg:path d="M -42.77 -207.86 L -13.87 -213.1 L -13.87 -155.29 L -42.77 -150.05 Z"/>
-          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(1.1012 -0.1996 0.0 1.1012 -35.94 -166.66)">
+          <svg:path d="M -42.75 -207.86 L -13.85 -213.1 L -13.85 -155.29 L -42.75 -150.05 Z"/>
+          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(1.10117 -0.19958 0.0 1.10117 -35.92 -166.66)">
             <svg:foreignObject height="9.07" overflow="visible" style="--ltx-fo-width:1em;--ltx-fo-height:0.66em;--ltx-fo-depth:0em;font-size:10pt;" transform="matrix(1 0 0 -1 0 9.07)" width="13.84"><text color="#FFFFFF" font="sansserif">27</text></svg:foreignObject>
           </svg:g>
           <svg:g color="#1A1A1A" fill="#1A1A1A" stroke="#1A1A1A">
-            <svg:path d="M -29.08 -219.61 L -26.16 -218.22 L -26.16 -159.48 L -29.08 -160.87 Z"/>
+            <svg:path d="M -29.06 -219.61 L -26.15 -218.22 L -26.15 -159.48 L -29.06 -160.87 Z"/>
           </svg:g>
           <svg:g color="#333333" fill="#333333" stroke="#333333">
-            <svg:path d="M -58.45 -215.11 L -55.53 -213.72 L -55.53 -154.98 L -58.45 -156.36 Z"/>
+            <svg:path d="M -58.43 -215.11 L -55.52 -213.72 L -55.52 -154.98 L -58.43 -156.37 Z"/>
           </svg:g>
           <svg:g color="#4D4D4D" fill="#4D4D4D" stroke="#4D4D4D">
-            <svg:path d="M -29.08 -160.87 L -58.45 -156.36 L -55.53 -154.98 L -26.16 -159.48 Z"/>
+            <svg:path d="M -29.06 -160.87 L -58.43 -156.37 L -55.52 -154.98 L -26.15 -159.48 Z"/>
           </svg:g>
-          <svg:path d="M -58.45 -215.11 L -29.08 -219.61 L -29.08 -160.87 L -58.45 -156.36 Z"/>
-          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(1.11903 -0.17145 0.0 1.11903 -51.51 -173.05)">
+          <svg:path d="M -58.43 -215.11 L -29.06 -219.61 L -29.06 -160.87 L -58.43 -156.37 Z"/>
+          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(1.11902 -0.17142 0.0 1.11902 -51.48 -173.05)">
             <svg:foreignObject height="9.07" overflow="visible" style="--ltx-fo-width:1em;--ltx-fo-height:0.66em;--ltx-fo-depth:0em;font-size:10pt;" transform="matrix(1 0 0 -1 0 9.07)" width="13.84"><text color="#FFFFFF" font="sansserif">26</text></svg:foreignObject>
           </svg:g>
           <svg:g color="#1A1A1A" fill="#1A1A1A" stroke="#1A1A1A">
-            <svg:path d="M -41.74 -226.06 L -39.42 -224.65 L -39.42 -164.97 L -41.74 -166.38 Z"/>
+            <svg:path d="M -41.72 -226.06 L -39.39 -224.65 L -39.39 -164.97 L -41.72 -166.38 Z"/>
           </svg:g>
           <svg:g color="#333333" fill="#333333" stroke="#333333">
-            <svg:path d="M -71.58 -222.64 L -69.26 -221.23 L -69.26 -161.55 L -71.58 -162.96 Z"/>
+            <svg:path d="M -71.56 -222.64 L -69.23 -221.23 L -69.23 -161.55 L -71.56 -162.96 Z"/>
           </svg:g>
           <svg:g color="#4D4D4D" fill="#4D4D4D" stroke="#4D4D4D">
-            <svg:path d="M -41.74 -166.38 L -71.58 -162.96 L -69.26 -161.55 L -39.42 -164.97 Z"/>
+            <svg:path d="M -41.72 -166.38 L -71.56 -162.96 L -69.23 -161.55 L -39.39 -164.97 Z"/>
           </svg:g>
-          <svg:path d="M -71.58 -222.64 L -41.74 -226.06 L -41.74 -166.38 L -71.58 -162.96 Z"/>
-          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(1.13692 -0.13042 0.0 1.13692 -64.53 -179.64)">
+          <svg:path d="M -71.56 -222.64 L -41.72 -226.06 L -41.72 -166.38 L -71.56 -162.96 Z"/>
+          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(1.1369 -0.13042 0.0 1.1369 -64.5 -179.64)">
             <svg:foreignObject height="9.07" overflow="visible" style="--ltx-fo-width:1em;--ltx-fo-height:0.66em;--ltx-fo-depth:0em;font-size:10pt;" transform="matrix(1 0 0 -1 0 9.07)" width="13.84"><text color="#FFFFFF" font="sansserif">25</text></svg:foreignObject>
           </svg:g>
           <svg:g color="#1A1A1A" fill="#1A1A1A" stroke="#1A1A1A">
-            <svg:path d="M -50.86 -232.49 L -49.31 -231.06 L -49.31 -170.44 L -50.86 -171.87 Z"/>
+            <svg:path d="M -50.83 -232.49 L -49.28 -231.06 L -49.28 -170.44 L -50.83 -171.87 Z"/>
           </svg:g>
           <svg:g color="#333333" fill="#333333" stroke="#333333">
-            <svg:path d="M -81.17 -230.42 L -79.62 -228.99 L -79.62 -168.37 L -81.17 -169.8 Z"/>
+            <svg:path d="M -81.14 -230.42 L -79.59 -228.99 L -79.59 -168.37 L -81.14 -169.8 Z"/>
           </svg:g>
           <svg:g color="#4D4D4D" fill="#4D4D4D" stroke="#4D4D4D">
-            <svg:path d="M -50.86 -171.87 L -81.17 -169.8 L -79.62 -168.37 L -49.31 -170.44 Z"/>
+            <svg:path d="M -50.83 -171.87 L -81.14 -169.8 L -79.59 -168.37 L -49.28 -170.44 Z"/>
           </svg:g>
-          <svg:path d="M -81.17 -230.42 L -50.86 -232.49 L -50.86 -171.87 L -81.17 -169.8 Z"/>
-          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(1.15475 -0.07898 0.0 1.15475 -74 -186.41)">
+          <svg:path d="M -81.14 -230.42 L -50.83 -232.49 L -50.83 -171.87 L -81.14 -169.8 Z"/>
+          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(1.15475 -0.07898 0.0 1.15475 -73.98 -186.41)">
             <svg:foreignObject height="9.07" overflow="visible" style="--ltx-fo-width:1em;--ltx-fo-height:0.66em;--ltx-fo-depth:0em;font-size:10pt;" transform="matrix(1 0 0 -1 0 9.07)" width="13.84"><text color="#FFFFFF" font="sansserif">24</text></svg:foreignObject>
           </svg:g>
           <svg:g color="#1A1A1A" fill="#1A1A1A" stroke="#1A1A1A">
-            <svg:path d="M -55.67 -238.93 L -55.03 -237.48 L -55.03 -175.93 L -55.67 -177.38 Z"/>
+            <svg:path d="M -55.65 -238.93 L -55 -237.48 L -55 -175.93 L -55.65 -177.38 Z"/>
           </svg:g>
           <svg:g color="#333333" fill="#333333" stroke="#333333">
-            <svg:path d="M -86.45 -238.4 L -85.81 -236.95 L -85.81 -175.39 L -86.45 -176.84 Z"/>
+            <svg:path d="M -86.43 -238.4 L -85.78 -236.95 L -85.78 -175.39 L -86.43 -176.84 Z"/>
           </svg:g>
           <svg:g color="#4D4D4D" fill="#4D4D4D" stroke="#4D4D4D">
-            <svg:path d="M -55.67 -177.38 L -86.45 -176.84 L -85.81 -175.39 L -55.03 -175.93 Z"/>
+            <svg:path d="M -55.65 -177.38 L -86.43 -176.84 L -85.78 -175.39 L -55 -175.93 Z"/>
           </svg:g>
-          <svg:path d="M -86.45 -238.4 L -55.67 -238.93 L -55.67 -177.38 L -86.45 -176.84 Z"/>
-          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(1.17262 -0.02043 0.0 1.17262 -79.17 -193.34)">
+          <svg:path d="M -86.43 -238.4 L -55.65 -238.93 L -55.65 -177.38 L -86.43 -176.84 Z"/>
+          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(1.1726 -0.02043 0.0 1.1726 -79.15 -193.34)">
             <svg:foreignObject height="9.07" overflow="visible" style="--ltx-fo-width:1em;--ltx-fo-height:0.66em;--ltx-fo-depth:0em;font-size:10pt;" transform="matrix(1 0 0 -1 0 9.07)" width="13.84"><text color="#FFFFFF" font="sansserif">23</text></svg:foreignObject>
           </svg:g>
           <svg:g color="#1A1A1A" fill="#1A1A1A" stroke="#1A1A1A">
-            <svg:path d="M -55.7 -245.45 L -56.04 -243.97 L -56.04 -181.48 L -55.7 -182.96 Z"/>
+            <svg:path d="M -55.68 -245.45 L -56.03 -243.97 L -56.03 -181.48 L -55.68 -182.96 Z"/>
           </svg:g>
           <svg:g color="#333333" fill="#333333" stroke="#333333">
-            <svg:path d="M -86.94 -246.53 L -87.29 -245.06 L -87.29 -182.57 L -86.94 -184.04 Z"/>
+            <svg:path d="M -86.92 -246.53 L -87.28 -245.06 L -87.28 -182.57 L -86.92 -184.04 Z"/>
           </svg:g>
           <svg:g color="#4D4D4D" fill="#4D4D4D" stroke="#4D4D4D">
-            <svg:path d="M -55.7 -182.96 L -86.94 -184.04 L -87.29 -182.57 L -56.04 -181.48 Z"/>
+            <svg:path d="M -55.68 -182.96 L -86.92 -184.04 L -87.28 -182.57 L -56.03 -181.48 Z"/>
           </svg:g>
-          <svg:path d="M -86.94 -246.53 L -55.7 -245.45 L -55.7 -182.96 L -86.94 -184.04 Z"/>
-          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(1.19048 0.04134 0.0 1.19048 -79.55 -200.4)">
+          <svg:path d="M -86.92 -246.53 L -55.68 -245.45 L -55.68 -182.96 L -86.92 -184.04 Z"/>
+          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(1.19046 0.04134 0.0 1.19046 -79.54 -200.4)">
             <svg:foreignObject height="9.07" overflow="visible" style="--ltx-fo-width:1em;--ltx-fo-height:0.66em;--ltx-fo-depth:0em;font-size:10pt;" transform="matrix(1 0 0 -1 0 9.07)" width="13.84"><text color="#FFFFFF" font="sansserif">22</text></svg:foreignObject>
           </svg:g>
           <svg:g color="#1A1A1A" fill="#1A1A1A" stroke="#1A1A1A">
-            <svg:path d="M -50.76 -252.09 L -52.1 -250.59 L -52.1 -187.16 L -50.76 -188.66 Z"/>
+            <svg:path d="M -50.73 -252.09 L -52.07 -250.59 L -52.07 -187.16 L -50.73 -188.66 Z"/>
           </svg:g>
           <svg:g color="#333333" fill="#333333" stroke="#333333">
-            <svg:path d="M -82.48 -254.77 L -83.81 -253.27 L -83.81 -189.84 L -82.48 -191.34 Z"/>
+            <svg:path d="M -82.44 -254.77 L -83.78 -253.27 L -83.78 -189.84 L -82.44 -191.34 Z"/>
           </svg:g>
           <svg:g color="#4D4D4D" fill="#4D4D4D" stroke="#4D4D4D">
-            <svg:path d="M -50.76 -188.66 L -82.48 -191.34 L -83.81 -189.84 L -52.1 -187.16 Z"/>
+            <svg:path d="M -50.73 -188.66 L -82.44 -191.34 L -83.78 -189.84 L -52.07 -187.16 Z"/>
           </svg:g>
-          <svg:path d="M -82.48 -254.77 L -50.76 -252.09 L -50.76 -188.66 L -82.48 -191.34 Z"/>
-          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(1.20834 0.10213 0.0 1.20834 -74.98 -207.57)">
+          <svg:path d="M -82.44 -254.77 L -50.73 -252.09 L -50.73 -188.66 L -82.44 -191.34 Z"/>
+          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(1.20831 0.10211 0.0 1.20831 -74.94 -207.57)">
             <svg:foreignObject height="9.07" overflow="visible" style="--ltx-fo-width:1em;--ltx-fo-height:0.66em;--ltx-fo-depth:0em;font-size:10pt;" transform="matrix(1 0 0 -1 0 9.07)" width="13.84"><text color="#FFFFFF" font="sansserif">21</text></svg:foreignObject>
           </svg:g>
           <svg:g color="#1A1A1A" fill="#1A1A1A" stroke="#1A1A1A">
-            <svg:path d="M -41.06 -258.9 L -43.31 -257.39 L -43.31 -193.02 L -41.06 -194.54 Z"/>
+            <svg:path d="M -41.04 -258.9 L -43.3 -257.39 L -43.3 -193.02 L -41.04 -194.54 Z"/>
           </svg:g>
           <svg:g color="#333333" fill="#333333" stroke="#333333">
-            <svg:path d="M -73.24 -263.04 L -75.5 -261.52 L -75.5 -197.16 L -73.24 -198.67 Z"/>
+            <svg:path d="M -73.22 -263.04 L -75.48 -261.52 L -75.48 -197.16 L -73.22 -198.67 Z"/>
           </svg:g>
           <svg:g color="#4D4D4D" fill="#4D4D4D" stroke="#4D4D4D">
-            <svg:path d="M -41.06 -194.54 L -73.24 -198.67 L -75.5 -197.16 L -43.31 -193.02 Z"/>
+            <svg:path d="M -41.04 -194.54 L -73.22 -198.67 L -75.48 -197.16 L -43.3 -193.02 Z"/>
           </svg:g>
-          <svg:path d="M -73.24 -263.04 L -41.06 -258.9 L -41.06 -194.54 L -73.24 -198.67 Z"/>
-          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(1.2262 0.15762 0.0 1.2262 -65.63 -214.81)">
+          <svg:path d="M -73.22 -263.04 L -41.04 -258.9 L -41.04 -194.54 L -73.22 -198.67 Z"/>
+          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(1.22618 0.15762 0.0 1.22618 -65.61 -214.81)">
             <svg:foreignObject height="9.07" overflow="visible" style="--ltx-fo-width:1em;--ltx-fo-height:0.66em;--ltx-fo-depth:0em;font-size:10pt;" transform="matrix(1 0 0 -1 0 9.07)" width="13.84"><text color="#FFFFFF" font="sansserif">20</text></svg:foreignObject>
           </svg:g>
           <svg:g color="#1A1A1A" fill="#1A1A1A" stroke="#1A1A1A">
-            <svg:path d="M -27.09 -265.95 L -30.14 -264.41 L -30.14 -199.11 L -27.09 -200.65 Z"/>
+            <svg:path d="M -27.07 -265.95 L -30.14 -264.41 L -30.14 -199.11 L -27.07 -200.65 Z"/>
           </svg:g>
           <svg:g color="#333333" fill="#333333" stroke="#333333">
-            <svg:path d="M -59.75 -271.3 L -62.8 -269.76 L -62.8 -204.46 L -59.75 -206 Z"/>
+            <svg:path d="M -59.72 -271.3 L -62.79 -269.76 L -62.79 -204.46 L -59.72 -206 Z"/>
           </svg:g>
           <svg:g color="#4D4D4D" fill="#4D4D4D" stroke="#4D4D4D">
-            <svg:path d="M -27.09 -200.65 L -59.75 -206 L -62.8 -204.46 L -30.14 -199.11 Z"/>
+            <svg:path d="M -27.07 -200.65 L -59.72 -206 L -62.79 -204.46 L -30.14 -199.11 Z"/>
           </svg:g>
-          <svg:path d="M -59.75 -271.3 L -27.09 -265.95 L -27.09 -200.65 L -59.75 -206 Z"/>
-          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(1.24406 0.20381 0.0 1.24406 -52.03 -222.1)">
+          <svg:path d="M -59.72 -271.3 L -27.07 -265.95 L -27.07 -200.65 L -59.72 -206 Z"/>
+          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(1.24403 0.20378 0.0 1.24403 -52.01 -222.1)">
             <svg:foreignObject height="9.07" overflow="visible" style="--ltx-fo-width:1em;--ltx-fo-height:0.66em;--ltx-fo-depth:0em;font-size:10pt;" transform="matrix(1 0 0 -1 0 9.07)" width="13.84"><text color="#FFFFFF" font="sansserif">19</text></svg:foreignObject>
           </svg:g>
           <svg:g color="#1A1A1A" fill="#1A1A1A" stroke="#1A1A1A">
-            <svg:path d="M -9.7 -273.28 L -13.36 -271.72 L -13.36 -205.48 L -9.7 -207.04 Z"/>
+            <svg:path d="M -9.69 -273.28 L -13.34 -271.72 L -13.34 -205.48 L -9.69 -207.04 Z"/>
           </svg:g>
           <svg:g color="#333333" fill="#333333" stroke="#333333">
-            <svg:path d="M -42.82 -279.51 L -46.48 -277.95 L -46.48 -211.7 L -42.82 -213.27 Z"/>
+            <svg:path d="M -42.81 -279.51 L -46.46 -277.94 L -46.46 -211.7 L -42.81 -213.27 Z"/>
           </svg:g>
           <svg:g color="#4D4D4D" fill="#4D4D4D" stroke="#4D4D4D">
-            <svg:path d="M -9.7 -207.04 L -42.82 -213.27 L -46.48 -211.7 L -13.36 -205.48 Z"/>
+            <svg:path d="M -9.69 -207.04 L -42.81 -213.27 L -46.46 -211.7 L -13.34 -205.48 Z"/>
           </svg:g>
-          <svg:path d="M -42.82 -279.51 L -9.7 -273.28 L -9.7 -207.04 L -42.82 -213.27 Z"/>
-          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(1.26192 0.23717 0.0 1.26192 -35 -229.41)">
+          <svg:path d="M -42.81 -279.51 L -9.69 -273.28 L -9.69 -207.04 L -42.81 -213.27 Z"/>
+          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(1.26189 0.23714 0.0 1.26189 -34.98 -229.41)">
             <svg:foreignObject height="9.07" overflow="visible" style="--ltx-fo-width:1em;--ltx-fo-height:0.66em;--ltx-fo-depth:0em;font-size:10pt;" transform="matrix(1 0 0 -1 0 9.07)" width="13.84"><text color="#FFFFFF" font="sansserif">18</text></svg:foreignObject>
           </svg:g>
           <svg:g color="#1A1A1A" fill="#1A1A1A" stroke="#1A1A1A">
-            <svg:path d="M 10.01 -280.93 L 5.99 -279.34 L 5.99 -212.16 L 10.01 -213.75 Z"/>
+            <svg:path d="M 10.01 -280.93 L 6 -279.34 L 6 -212.16 L 10.01 -213.75 Z"/>
           </svg:g>
           <svg:g color="#333333" fill="#333333" stroke="#333333">
-            <svg:path d="M -23.58 -287.62 L -27.6 -286.04 L -27.6 -218.86 L -23.58 -220.44 Z"/>
+            <svg:path d="M -23.58 -287.62 L -27.59 -286.03 L -27.59 -218.86 L -23.58 -220.44 Z"/>
           </svg:g>
           <svg:g color="#4D4D4D" fill="#4D4D4D" stroke="#4D4D4D">
-            <svg:path d="M 10.01 -213.75 L -23.58 -220.44 L -27.6 -218.86 L 5.99 -212.16 Z"/>
+            <svg:path d="M 10.01 -213.75 L -23.58 -220.44 L -27.59 -218.86 L 6 -212.16 Z"/>
           </svg:g>
           <svg:path d="M -23.58 -287.62 L 10.01 -280.93 L 10.01 -213.75 L -23.58 -220.44 Z"/>
-          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(1.27975 0.25496 0.0 1.27975 -15.64 -236.72)">
+          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(1.27974 0.25496 0.0 1.27974 -15.64 -236.72)">
             <svg:foreignObject height="9.07" overflow="visible" style="--ltx-fo-width:1em;--ltx-fo-height:0.66em;--ltx-fo-depth:0em;font-size:10pt;" transform="matrix(1 0 0 -1 0 9.07)" width="13.84"><text color="#FFFFFF" font="sansserif">17</text></svg:foreignObject>
           </svg:g>
           <svg:g color="#1A1A1A" fill="#1A1A1A" stroke="#1A1A1A">
-            <svg:path d="M 30.74 -288.91 L 26.63 -287.3 L 26.63 -219.18 L 30.74 -220.79 Z"/>
+            <svg:path d="M 30.72 -288.91 L 26.62 -287.3 L 26.62 -219.19 L 30.72 -220.79 Z"/>
           </svg:g>
           <svg:g color="#333333" fill="#333333" stroke="#333333">
-            <svg:path d="M -3.32 -295.62 L -7.43 -294.01 L -7.43 -225.89 L -3.32 -227.5 Z"/>
+            <svg:path d="M -3.34 -295.62 L -7.44 -294.01 L -7.44 -225.89 L -3.34 -227.5 Z"/>
           </svg:g>
           <svg:g color="#4D4D4D" fill="#4D4D4D" stroke="#4D4D4D">
-            <svg:path d="M 30.74 -220.79 L -3.32 -227.5 L -7.43 -225.89 L 26.63 -219.18 Z"/>
+            <svg:path d="M 30.72 -220.79 L -3.34 -227.5 L -7.44 -225.89 L 26.62 -219.19 Z"/>
           </svg:g>
-          <svg:path d="M -3.32 -295.62 L 30.74 -288.91 L 30.74 -220.79 L -3.32 -227.5 Z"/>
-          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(1.29762 0.25557 0.0 1.29762 4.74 -244.03)">
+          <svg:path d="M -3.34 -295.62 L 30.72 -288.91 L 30.72 -220.79 L -3.34 -227.5 Z"/>
+          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(1.29759 0.25557 0.0 1.29759 4.72 -244.03)">
             <svg:foreignObject height="9.07" overflow="visible" style="--ltx-fo-width:1em;--ltx-fo-height:0.66em;--ltx-fo-depth:0em;font-size:10pt;" transform="matrix(1 0 0 -1 0 9.07)" width="13.84"><text color="#FFFFFF" font="sansserif">16</text></svg:foreignObject>
           </svg:g>
           <svg:g color="#1A1A1A" fill="#1A1A1A" stroke="#1A1A1A">
-            <svg:path d="M 51.09 -297.23 L 47.17 -295.6 L 47.17 -226.55 L 51.09 -228.18 Z"/>
+            <svg:path d="M 51.07 -297.23 L 47.16 -295.6 L 47.16 -226.55 L 51.07 -228.18 Z"/>
           </svg:g>
           <svg:g color="#333333" fill="#333333" stroke="#333333">
-            <svg:path d="M 16.57 -303.49 L 12.64 -301.86 L 12.64 -232.81 L 16.57 -234.44 Z"/>
+            <svg:path d="M 16.54 -303.49 L 12.63 -301.86 L 12.63 -232.81 L 16.54 -234.44 Z"/>
           </svg:g>
           <svg:g color="#4D4D4D" fill="#4D4D4D" stroke="#4D4D4D">
-            <svg:path d="M 51.09 -228.18 L 16.57 -234.44 L 12.64 -232.81 L 47.17 -226.55 Z"/>
+            <svg:path d="M 51.07 -228.18 L 16.54 -234.44 L 12.63 -232.81 L 47.16 -226.55 Z"/>
           </svg:g>
-          <svg:path d="M 16.57 -303.49 L 51.09 -297.23 L 51.09 -228.18 L 16.57 -234.44 Z"/>
-          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(1.31548 0.23843 0.0 1.31548 24.73 -251.32)">
+          <svg:path d="M 16.54 -303.49 L 51.07 -297.23 L 51.07 -228.18 L 16.54 -234.44 Z"/>
+          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(1.31548 0.23843 0.0 1.31548 24.7 -251.32)">
             <svg:foreignObject height="9.07" overflow="visible" style="--ltx-fo-width:1em;--ltx-fo-height:0.66em;--ltx-fo-depth:0em;font-size:10pt;" transform="matrix(1 0 0 -1 0 9.07)" width="13.84"><text color="#FFFFFF" font="sansserif">15</text></svg:foreignObject>
           </svg:g>
           <svg:g color="#1A1A1A" fill="#1A1A1A" stroke="#1A1A1A">
-            <svg:path d="M 69.65 -305.89 L 66.19 -304.24 L 66.19 -234.25 L 69.65 -235.9 Z"/>
+            <svg:path d="M 69.62 -305.89 L 66.17 -304.24 L 66.17 -234.25 L 69.62 -235.9 Z"/>
           </svg:g>
           <svg:g color="#333333" fill="#333333" stroke="#333333">
-            <svg:path d="M 34.65 -311.25 L 31.2 -309.6 L 31.2 -239.61 L 34.65 -241.26 Z"/>
+            <svg:path d="M 34.62 -311.25 L 31.18 -309.6 L 31.18 -239.61 L 34.62 -241.26 Z"/>
           </svg:g>
           <svg:g color="#4D4D4D" fill="#4D4D4D" stroke="#4D4D4D">
-            <svg:path d="M 69.65 -235.9 L 34.65 -241.26 L 31.2 -239.61 L 66.19 -234.25 Z"/>
+            <svg:path d="M 69.62 -235.9 L 34.62 -241.26 L 31.18 -239.61 L 66.17 -234.25 Z"/>
           </svg:g>
-          <svg:path d="M 34.65 -311.25 L 69.65 -305.89 L 69.65 -235.9 L 34.65 -241.26 Z"/>
-          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(1.33333 0.20427 0.0 1.33333 42.92 -258.61)">
+          <svg:path d="M 34.62 -311.25 L 69.62 -305.89 L 69.62 -235.9 L 34.62 -241.26 Z"/>
+          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(1.33333 0.20425 0.0 1.33333 42.89 -258.61)">
             <svg:foreignObject height="9.07" overflow="visible" style="--ltx-fo-width:1em;--ltx-fo-height:0.66em;--ltx-fo-depth:0em;font-size:10pt;" transform="matrix(1 0 0 -1 0 9.07)" width="13.84"><text color="#FFFFFF" font="sansserif">14</text></svg:foreignObject>
           </svg:g>
           <svg:g color="#1A1A1A" fill="#1A1A1A" stroke="#1A1A1A">
-            <svg:path d="M 85.07 -314.86 L 82.34 -313.18 L 82.34 -242.26 L 85.07 -243.93 Z"/>
+            <svg:path d="M 85.05 -314.86 L 82.31 -313.18 L 82.31 -242.26 L 85.05 -243.93 Z"/>
           </svg:g>
           <svg:g color="#333333" fill="#333333" stroke="#333333">
-            <svg:path d="M 49.61 -318.93 L 46.88 -317.25 L 46.88 -246.32 L 49.61 -248 Z"/>
+            <svg:path d="M 49.58 -318.93 L 46.85 -317.25 L 46.85 -246.32 L 49.58 -248 Z"/>
           </svg:g>
           <svg:g color="#4D4D4D" fill="#4D4D4D" stroke="#4D4D4D">
-            <svg:path d="M 85.07 -243.93 L 49.61 -248 L 46.88 -246.32 L 82.34 -242.26 Z"/>
+            <svg:path d="M 85.05 -243.93 L 49.58 -248 L 46.85 -246.32 L 82.31 -242.26 Z"/>
           </svg:g>
-          <svg:path d="M 49.61 -318.93 L 85.07 -314.86 L 85.07 -243.93 L 49.61 -248 Z"/>
-          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(1.3512 0.155 0.0 1.3512 57.99 -265.9)">
+          <svg:path d="M 49.58 -318.93 L 85.05 -314.86 L 85.05 -243.93 L 49.58 -248 Z"/>
+          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(1.35118 0.155 0.0 1.35118 57.97 -265.9)">
             <svg:foreignObject height="9.07" overflow="visible" style="--ltx-fo-width:1em;--ltx-fo-height:0.66em;--ltx-fo-depth:0em;font-size:10pt;" transform="matrix(1 0 0 -1 0 9.07)" width="13.84"><text color="#FFFFFF" font="sansserif">13</text></svg:foreignObject>
           </svg:g>
           <svg:g color="#1A1A1A" fill="#1A1A1A" stroke="#1A1A1A">
-            <svg:path d="M 96.23 -324.09 L 94.43 -322.4 L 94.43 -250.53 L 96.23 -252.23 Z"/>
+            <svg:path d="M 96.2 -324.09 L 94.4 -322.4 L 94.4 -250.53 L 96.2 -252.23 Z"/>
           </svg:g>
           <svg:g color="#333333" fill="#333333" stroke="#333333">
-            <svg:path d="M 60.3 -326.55 L 58.5 -324.86 L 58.5 -252.99 L 60.3 -254.69 Z"/>
+            <svg:path d="M 60.27 -326.55 L 58.46 -324.86 L 58.46 -252.99 L 60.27 -254.69 Z"/>
           </svg:g>
           <svg:g color="#4D4D4D" fill="#4D4D4D" stroke="#4D4D4D">
-            <svg:path d="M 96.23 -252.23 L 60.3 -254.69 L 58.5 -252.99 L 94.43 -250.53 Z"/>
+            <svg:path d="M 96.2 -252.23 L 60.27 -254.69 L 58.46 -252.99 L 94.4 -250.53 Z"/>
           </svg:g>
-          <svg:path d="M 60.3 -326.55 L 96.23 -324.09 L 96.23 -252.23 L 60.3 -254.69 Z"/>
-          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(1.36905 0.09364 0.0 1.36905 68.79 -273.22)">
+          <svg:path d="M 60.27 -326.55 L 96.2 -324.09 L 96.2 -252.23 L 60.27 -254.69 Z"/>
+          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(1.36903 0.09364 0.0 1.36903 68.76 -273.22)">
             <svg:foreignObject height="9.07" overflow="visible" style="--ltx-fo-width:1em;--ltx-fo-height:0.66em;--ltx-fo-depth:0em;font-size:10pt;" transform="matrix(1 0 0 -1 0 9.07)" width="13.84"><text color="#FFFFFF" font="sansserif">12</text></svg:foreignObject>
           </svg:g>
           <svg:g color="#1A1A1A" fill="#1A1A1A" stroke="#1A1A1A">
-            <svg:path d="M 102.25 -333.55 L 101.53 -331.83 L 101.53 -259.03 L 102.25 -260.75 Z"/>
+            <svg:path d="M 102.23 -333.55 L 101.49 -331.83 L 101.49 -259.03 L 102.23 -260.75 Z"/>
           </svg:g>
           <svg:g color="#333333" fill="#333333" stroke="#333333">
-            <svg:path d="M 65.84 -334.18 L 65.13 -332.47 L 65.13 -259.66 L 65.84 -261.38 Z"/>
+            <svg:path d="M 65.82 -334.18 L 65.09 -332.47 L 65.09 -259.66 L 65.82 -261.38 Z"/>
           </svg:g>
           <svg:g color="#4D4D4D" fill="#4D4D4D" stroke="#4D4D4D">
-            <svg:path d="M 102.25 -260.75 L 65.84 -261.38 L 65.13 -259.66 L 101.53 -259.03 Z"/>
+            <svg:path d="M 102.23 -260.75 L 65.82 -261.38 L 65.09 -259.66 L 101.49 -259.03 Z"/>
           </svg:g>
-          <svg:path d="M 65.84 -334.18 L 102.25 -333.55 L 102.25 -260.75 L 65.84 -261.38 Z"/>
-          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(1.3869 0.02415 0.0 1.3869 74.45 -280.59)">
+          <svg:path d="M 65.82 -334.18 L 102.23 -333.55 L 102.23 -260.75 L 65.82 -261.38 Z"/>
+          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(1.38689 0.02415 0.0 1.38689 74.43 -280.59)">
             <svg:foreignObject height="9.07" overflow="visible" style="--ltx-fo-width:1em;--ltx-fo-height:0.66em;--ltx-fo-depth:0em;font-size:10pt;" transform="matrix(1 0 0 -1 0 9.07)" width="13.84"><text color="#FFFFFF" font="sansserif">11</text></svg:foreignObject>
           </svg:g>
           <svg:g color="#1A1A1A" fill="#1A1A1A" stroke="#1A1A1A">
-            <svg:path d="M 102.59 -343.16 L 103.04 -341.42 L 103.04 -267.68 L 102.59 -269.42 Z"/>
+            <svg:path d="M 102.57 -343.16 L 103.03 -341.42 L 103.03 -267.68 L 102.57 -269.42 Z"/>
           </svg:g>
           <svg:g color="#333333" fill="#333333" stroke="#333333">
-            <svg:path d="M 65.72 -341.88 L 66.17 -340.14 L 66.17 -266.4 L 65.72 -268.14 Z"/>
+            <svg:path d="M 65.7 -341.88 L 66.16 -340.14 L 66.16 -266.4 L 65.7 -268.14 Z"/>
           </svg:g>
           <svg:g color="#4D4D4D" fill="#4D4D4D" stroke="#4D4D4D">
-            <svg:path d="M 102.59 -269.42 L 65.72 -268.14 L 66.17 -266.4 L 103.04 -267.68 Z"/>
+            <svg:path d="M 102.57 -269.42 L 65.7 -268.14 L 66.16 -266.4 L 103.03 -267.68 Z"/>
           </svg:g>
-          <svg:path d="M 65.72 -341.88 L 102.59 -343.16 L 102.59 -269.42 L 65.72 -268.14 Z"/>
-          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(1.40475 -0.04878 0.0 1.40475 74.44 -288.05)">
+          <svg:path d="M 65.7 -341.88 L 102.57 -343.16 L 102.57 -269.42 L 65.7 -268.14 Z"/>
+          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(1.40474 -0.04878 0.0 1.40474 74.42 -288.05)">
             <svg:foreignObject height="9.07" overflow="visible" style="--ltx-fo-width:1em;--ltx-fo-height:0.66em;--ltx-fo-depth:0em;font-size:10pt;" transform="matrix(1 0 0 -1 0 9.07)" width="13.84"><text color="#FFFFFF" font="sansserif">10</text></svg:foreignObject>
           </svg:g>
           <svg:g color="#1A1A1A" fill="#1A1A1A" stroke="#1A1A1A">
-            <svg:path d="M 97.11 -352.86 L 98.71 -351.1 L 98.71 -276.42 L 97.11 -278.18 Z"/>
+            <svg:path d="M 97.06 -352.86 L 98.68 -351.1 L 98.68 -276.42 L 97.06 -278.18 Z"/>
           </svg:g>
           <svg:g color="#333333" fill="#333333" stroke="#333333">
-            <svg:path d="M 59.77 -349.7 L 61.37 -347.94 L 61.37 -273.26 L 59.77 -275.03 Z"/>
+            <svg:path d="M 59.72 -349.7 L 61.34 -347.94 L 61.34 -273.26 L 59.72 -275.03 Z"/>
           </svg:g>
           <svg:g color="#4D4D4D" fill="#4D4D4D" stroke="#4D4D4D">
-            <svg:path d="M 97.11 -278.18 L 59.77 -275.03 L 61.37 -273.26 L 98.71 -276.42 Z"/>
+            <svg:path d="M 97.06 -278.18 L 59.72 -275.03 L 61.34 -273.26 L 98.68 -276.42 Z"/>
           </svg:g>
-          <svg:path d="M 59.77 -349.7 L 97.11 -352.86 L 97.11 -278.18 L 59.77 -275.03 Z"/>
-          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(1.4226 -0.12022 0.0 1.4226 73.52 -296.05)">
+          <svg:path d="M 59.72 -349.7 L 97.06 -352.86 L 97.06 -278.18 L 59.72 -275.03 Z"/>
+          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(1.4226 -0.12022 0.0 1.4226 73.47 -296.05)">
             <svg:foreignObject height="9.07" overflow="visible" style="--ltx-fo-width:0.5em;--ltx-fo-height:0.66em;--ltx-fo-depth:0em;font-size:10pt;" transform="matrix(1 0 0 -1 0 9.07)" width="6.92"><text color="#FFFFFF" font="sansserif">9</text></svg:foreignObject>
           </svg:g>
           <svg:g color="#1A1A1A" fill="#1A1A1A" stroke="#1A1A1A">
-            <svg:path d="M 86.04 -362.59 L 88.72 -360.8 L 88.72 -285.19 L 86.04 -286.97 Z"/>
+            <svg:path d="M 86.02 -362.59 L 88.7 -360.8 L 88.7 -285.19 L 86.02 -286.97 Z"/>
           </svg:g>
           <svg:g color="#333333" fill="#333333" stroke="#333333">
-            <svg:path d="M 48.23 -357.73 L 50.91 -355.94 L 50.91 -280.33 L 48.23 -282.11 Z"/>
+            <svg:path d="M 48.21 -357.73 L 50.9 -355.94 L 50.9 -280.33 L 48.21 -282.11 Z"/>
           </svg:g>
           <svg:g color="#4D4D4D" fill="#4D4D4D" stroke="#4D4D4D">
-            <svg:path d="M 86.04 -286.97 L 48.23 -282.11 L 50.91 -280.33 L 88.72 -285.19 Z"/>
+            <svg:path d="M 86.02 -286.97 L 48.21 -282.11 L 50.9 -280.33 L 88.7 -285.19 Z"/>
           </svg:g>
-          <svg:path d="M 48.23 -357.73 L 86.04 -362.59 L 86.04 -286.97 L 48.23 -282.11 Z"/>
-          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(1.44048 -0.18518 0.0 1.44048 62.15 -304.01)">
+          <svg:path d="M 48.21 -357.73 L 86.02 -362.59 L 86.02 -286.97 L 48.21 -282.11 Z"/>
+          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(1.44046 -0.18517 0.0 1.44046 62.13 -304.01)">
             <svg:foreignObject height="9.07" overflow="visible" style="--ltx-fo-width:0.5em;--ltx-fo-height:0.66em;--ltx-fo-depth:0em;font-size:10pt;" transform="matrix(1 0 0 -1 0 9.07)" width="6.92"><text color="#FFFFFF" font="sansserif">8</text></svg:foreignObject>
           </svg:g>
           <svg:g color="#1A1A1A" fill="#1A1A1A" stroke="#1A1A1A">
-            <svg:path d="M 70.04 -372.28 L 73.64 -370.47 L 73.64 -293.92 L 70.04 -295.72 Z"/>
+            <svg:path d="M 70.01 -372.28 L 73.63 -370.47 L 73.63 -293.92 L 70.01 -295.72 Z"/>
           </svg:g>
           <svg:g color="#333333" fill="#333333" stroke="#333333">
-            <svg:path d="M 31.76 -366 L 35.36 -364.2 L 35.36 -287.65 L 31.76 -289.45 Z"/>
+            <svg:path d="M 31.74 -366.01 L 35.35 -364.2 L 35.35 -287.65 L 31.74 -289.45 Z"/>
           </svg:g>
           <svg:g color="#4D4D4D" fill="#4D4D4D" stroke="#4D4D4D">
-            <svg:path d="M 70.04 -295.72 L 31.76 -289.45 L 35.36 -287.65 L 73.64 -293.92 Z"/>
+            <svg:path d="M 70.01 -295.72 L 31.74 -289.45 L 35.35 -287.65 L 73.63 -293.92 Z"/>
           </svg:g>
-          <svg:path d="M 31.76 -366 L 70.04 -372.28 L 70.04 -295.72 L 31.76 -289.45 Z"/>
-          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(1.45833 -0.23892 0.0 1.45833 45.85 -312.12)">
+          <svg:path d="M 31.74 -366.01 L 70.01 -372.28 L 70.01 -295.72 L 31.74 -289.45 Z"/>
+          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(1.45831 -0.23889 0.0 1.45831 45.83 -312.12)">
             <svg:foreignObject height="9.07" overflow="visible" style="--ltx-fo-width:0.5em;--ltx-fo-height:0.66em;--ltx-fo-depth:0em;font-size:10pt;" transform="matrix(1 0 0 -1 0 9.07)" width="6.92"><text color="#FFFFFF" font="sansserif">7</text></svg:foreignObject>
           </svg:g>
           <svg:g color="#1A1A1A" fill="#1A1A1A" stroke="#1A1A1A">
-            <svg:path d="M 50.1 -381.88 L 54.39 -380.05 L 54.39 -302.56 L 50.1 -304.39 Z"/>
+            <svg:path d="M 50.08 -381.88 L 54.37 -380.05 L 54.37 -302.56 L 50.08 -304.39 Z"/>
           </svg:g>
           <svg:g color="#333333" fill="#333333" stroke="#333333">
-            <svg:path d="M 11.35 -374.59 L 15.64 -372.77 L 15.64 -295.28 L 11.35 -297.1 Z"/>
+            <svg:path d="M 11.34 -374.6 L 15.63 -372.77 L 15.63 -295.28 L 11.34 -297.11 Z"/>
           </svg:g>
           <svg:g color="#4D4D4D" fill="#4D4D4D" stroke="#4D4D4D">
-            <svg:path d="M 50.1 -304.39 L 11.35 -297.1 L 15.64 -295.28 L 54.39 -302.56 Z"/>
+            <svg:path d="M 50.08 -304.39 L 11.34 -297.11 L 15.63 -295.28 L 54.37 -302.56 Z"/>
           </svg:g>
-          <svg:path d="M 11.35 -374.59 L 50.1 -381.88 L 50.1 -304.39 L 11.35 -297.1 Z"/>
-          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(1.4762 -0.27744 0.0 1.4762 25.62 -320.39)">
+          <svg:path d="M 11.34 -374.6 L 50.08 -381.88 L 50.08 -304.39 L 11.34 -297.11 Z"/>
+          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(1.47617 -0.2774 0.0 1.47617 25.6 -320.39)">
             <svg:foreignObject height="9.07" overflow="visible" style="--ltx-fo-width:0.5em;--ltx-fo-height:0.66em;--ltx-fo-depth:0em;font-size:10pt;" transform="matrix(1 0 0 -1 0 9.07)" width="6.92"><text color="#FFFFFF" font="sansserif">6</text></svg:foreignObject>
           </svg:g>
           <svg:g color="#1A1A1A" fill="#1A1A1A" stroke="#1A1A1A">
-            <svg:path d="M 27.53 -391.35 L 32.23 -389.5 L 32.23 -311.07 L 27.53 -312.92 Z"/>
+            <svg:path d="M 27.53 -391.35 L 32.22 -389.5 L 32.22 -311.07 L 27.53 -312.92 Z"/>
           </svg:g>
           <svg:g color="#333333" fill="#333333" stroke="#333333">
-            <svg:path d="M -11.68 -383.54 L -6.98 -381.69 L -6.98 -303.26 L -11.68 -305.11 Z"/>
+            <svg:path d="M -11.68 -383.54 L -7 -381.69 L -7 -303.26 L -11.68 -305.11 Z"/>
           </svg:g>
           <svg:g color="#4D4D4D" fill="#4D4D4D" stroke="#4D4D4D">
-            <svg:path d="M 27.53 -312.92 L -11.68 -305.11 L -6.98 -303.26 L 32.23 -311.07 Z"/>
+            <svg:path d="M 27.53 -312.92 L -11.68 -305.11 L -7 -303.26 L 32.22 -311.07 Z"/>
           </svg:g>
           <svg:path d="M -11.68 -383.54 L 27.53 -391.35 L 27.53 -312.92 L -11.68 -305.11 Z"/>
-          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(1.49403 -0.29765 0.0 1.49403 2.76 -328.84)">
+          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(1.49402 -0.29765 0.0 1.49402 2.75 -328.84)">
             <svg:foreignObject height="9.07" overflow="visible" style="--ltx-fo-width:0.5em;--ltx-fo-height:0.66em;--ltx-fo-depth:0em;font-size:10pt;" transform="matrix(1 0 0 -1 0 9.07)" width="6.92"><text color="#FFFFFF" font="sansserif">5</text></svg:foreignObject>
           </svg:g>
           <svg:g color="#4D4D4D" fill="#4D4D4D" stroke="#4D4D4D">
-            <svg:path d="M 7.58 -332.12 L -31.79 -324.24 L -27.87 -322.08 L 11.5 -329.95 Z"/>
+            <svg:path d="M 7.6 -332.12 L -31.77 -324.24 L -27.86 -322.07 L 11.51 -329.95 Z"/>
           </svg:g>
           <svg:g color="#4D4D4D" fill="#4D4D4D" stroke="#4D4D4D">
-            <svg:path d="M -40.29 -399.09 L -0.92 -406.97 L 3.01 -404.61 L -36.36 -396.73 Z"/>
+            <svg:path d="M -40.28 -399.09 L -0.91 -406.97 L 3.03 -404.61 L -36.34 -396.73 Z"/>
           </svg:g>
           <svg:g color="#1A1A1A" fill="#1A1A1A" stroke="#1A1A1A">
-            <svg:path d="M -0.92 -406.97 L 3.01 -404.61 L 11.5 -329.95 L 7.58 -332.12 Z"/>
+            <svg:path d="M -0.91 -406.97 L 3.03 -404.61 L 11.51 -329.95 L 7.6 -332.12 Z"/>
           </svg:g>
-          <svg:path d="M -40.29 -399.09 L -0.92 -406.97 L 7.58 -332.12 L -31.79 -324.24 Z"/>
-          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(1.46667 -0.29999 0.16667 1.5 -19.5 -348.08)">
+          <svg:path d="M -40.28 -399.09 L -0.91 -406.97 L 7.6 -332.12 L -31.77 -324.24 Z"/>
+          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(1.46667 -0.29999 0.16664 1.5 -19.49 -348.08)">
             <svg:foreignObject height="9.07" overflow="visible" style="--ltx-fo-width:0.5em;--ltx-fo-height:0.66em;--ltx-fo-depth:0em;font-size:10pt;" transform="matrix(1 0 0 -1 0 9.07)" width="6.92"><text color="#FFFFFF" font="sansserif">4</text></svg:foreignObject>
           </svg:g>
           <svg:g color="#4D4D4D" fill="#4D4D4D" stroke="#4D4D4D">
-            <svg:path d="M -12.68 -356.88 L -52.05 -349.01 L -48.25 -348.69 L -8.88 -356.56 Z"/>
+            <svg:path d="M -12.65 -356.88 L -52.02 -349.01 L -48.22 -348.69 L -8.85 -356.56 Z"/>
           </svg:g>
           <svg:g color="#4D4D4D" fill="#4D4D4D" stroke="#4D4D4D">
-            <svg:path d="M -72.41 -418.21 L -33.04 -426.08 L -29.1 -425.29 L -68.47 -417.42 Z"/>
+            <svg:path d="M -72.38 -418.21 L -33 -426.08 L -29.07 -425.29 L -68.44 -417.42 Z"/>
           </svg:g>
           <svg:g color="#1A1A1A" fill="#1A1A1A" stroke="#1A1A1A">
-            <svg:path d="M -33.04 -426.08 L -29.1 -425.29 L -8.88 -356.56 L -12.68 -356.88 Z"/>
+            <svg:path d="M -33 -426.08 L -29.07 -425.29 L -8.85 -356.56 L -12.65 -356.88 Z"/>
           </svg:g>
-          <svg:path d="M -72.41 -418.21 L -33.04 -426.08 L -12.68 -356.88 L -52.05 -349.01 Z"/>
-          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(1.41669 -0.29999 0.41667 1.5 -43.08 -372.84)">
+          <svg:path d="M -72.38 -418.21 L -33 -426.08 L -12.65 -356.88 L -52.02 -349.01 Z"/>
+          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(1.41669 -0.29999 0.41666 1.5 -43.05 -372.84)">
             <svg:foreignObject height="9.07" overflow="visible" style="--ltx-fo-width:0.5em;--ltx-fo-height:0.66em;--ltx-fo-depth:0em;font-size:10pt;" transform="matrix(1 0 0 -1 0 9.07)" width="6.92"><text color="#FFFFFF" font="sansserif">3</text></svg:foreignObject>
           </svg:g>
           <svg:g color="#4D4D4D" fill="#4D4D4D" stroke="#4D4D4D">
-            <svg:path d="M -35.47 -381.87 L -74.84 -373.99 L -71.26 -375.51 L -31.89 -383.38 Z"/>
+            <svg:path d="M -35.44 -381.87 L -74.81 -373.99 L -71.23 -375.51 L -31.86 -383.38 Z"/>
           </svg:g>
           <svg:g color="#4D4D4D" fill="#4D4D4D" stroke="#4D4D4D">
-            <svg:path d="M -105.95 -437.76 L -66.58 -445.64 L -62.64 -446.43 L -102.01 -438.55 Z"/>
+            <svg:path d="M -105.92 -437.76 L -66.55 -445.64 L -62.61 -446.43 L -101.98 -438.55 Z"/>
           </svg:g>
           <svg:g color="#1A1A1A" fill="#1A1A1A" stroke="#1A1A1A">
-            <svg:path d="M -66.58 -445.64 L -62.64 -446.43 L -31.89 -383.38 L -35.47 -381.87 Z"/>
+            <svg:path d="M -66.55 -445.64 L -62.61 -446.43 L -31.86 -383.38 L -35.44 -381.87 Z"/>
           </svg:g>
-          <svg:path d="M -105.95 -437.76 L -66.58 -445.64 L -35.47 -381.87 L -74.84 -373.99 Z"/>
-          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(1.36667 -0.29999 0.66666 1.5 -69.19 -397.83)">
+          <svg:path d="M -105.92 -437.76 L -66.55 -445.64 L -35.44 -381.87 L -74.81 -373.99 Z"/>
+          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(1.36667 -0.29999 0.66666 1.5 -69.16 -397.83)">
             <svg:foreignObject height="9.07" overflow="visible" style="--ltx-fo-width:0.5em;--ltx-fo-height:0.66em;--ltx-fo-depth:0em;font-size:10pt;" transform="matrix(1 0 0 -1 0 9.07)" width="6.92"><text color="#FFFFFF" font="sansserif">2</text></svg:foreignObject>
           </svg:g>
           <svg:g color="#4D4D4D" fill="#4D4D4D" stroke="#4D4D4D">
-            <svg:path d="M -60.78 -407.08 L -100.15 -399.21 L -96.88 -402.53 L -57.51 -410.4 Z"/>
+            <svg:path d="M -60.75 -407.08 L -100.12 -399.21 L -96.85 -402.53 L -57.48 -410.4 Z"/>
           </svg:g>
           <svg:g color="#4D4D4D" fill="#4D4D4D" stroke="#4D4D4D">
-            <svg:path d="M -140.92 -457.76 L -101.55 -465.64 L -97.61 -468 L -136.98 -460.13 Z"/>
+            <svg:path d="M -140.88 -457.76 L -101.51 -465.64 L -97.58 -468 L -136.95 -460.13 Z"/>
           </svg:g>
           <svg:g color="#1A1A1A" fill="#1A1A1A" stroke="#1A1A1A">
-            <svg:path d="M -101.55 -465.64 L -97.61 -468 L -57.51 -410.4 L -60.78 -407.08 Z"/>
+            <svg:path d="M -101.51 -465.64 L -97.58 -468 L -57.48 -410.4 L -60.75 -407.08 Z"/>
           </svg:g>
-          <svg:path d="M -140.92 -457.76 L -101.55 -465.64 L -60.78 -407.08 L -100.15 -399.21 Z"/>
-          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(1.31668 -0.29999 0.91667 1.5 -97.81 -423.04)">
+          <svg:path d="M -140.88 -457.76 L -101.51 -465.64 L -60.75 -407.08 L -100.12 -399.21 Z"/>
+          <svg:g fill="#FFFFFF" stroke="#FFFFFF" transform="matrix(1.31668 -0.29999 0.91664 1.5 -97.78 -423.04)">
             <svg:foreignObject height="9.07" overflow="visible" style="--ltx-fo-width:0.5em;--ltx-fo-height:0.66em;--ltx-fo-depth:0em;font-size:10pt;" transform="matrix(1 0 0 -1 0 9.07)" width="6.92"><text color="#FFFFFF" font="sansserif">1</text></svg:foreignObject>
           </svg:g>
         </svg:g>

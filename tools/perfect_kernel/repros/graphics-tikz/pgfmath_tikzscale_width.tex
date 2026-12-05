@@ -4,7 +4,8 @@
 % witness: 2010.05701, 2205.15714, 2311.08887, 2604.09771 (tikzscale + pgfplots).
 % status:  GREEN (DTL1). Base int160a1: 2 Errors (tikzscale "unscalable graphic"), 130 Warnings (104 "Dimension
 %          too large"), [16383.99998pt], a 22670.54 px picture.
-% oracle:  pdflatex 0 `!`: [142.26459pt] (5cm within tikzscale's accuracy); ours [142.26471pt] (pgf's own rounding).
+% oracle:  pdflatex 0 `!`: [142.26459pt] (5cm within tikzscale's accuracy); ours [142.26471pt] until PGFMATHSP, then
+%          pdflatex's (pgfmath on scaled points).
 % expect:  0 errors, 0 warnings, the picture 142.26pt wide (196.85 px).
 \documentclass{article}
 \usepackage{pgfplots}
