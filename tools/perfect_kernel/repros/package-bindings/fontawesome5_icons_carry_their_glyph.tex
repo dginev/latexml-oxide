@@ -1,0 +1,38 @@
+% witness: 2401.00905 (Table 1, `\textcolor{red}{\faAngry[regular]}`); ar5iv issue 512
+% oracle:  pdflatex 0 errors; the icons print from the FontAwesome font: "Mapped ✓ and ✉, coloured 😠, starred ✏."
+% engines: rust MAINDEC04 = every icon an empty `<inline-block aria:hidden="true">`, invisible; no diagnostic
+% expect:  0 errors; an icon is a text with its Unicode twin (U+FE0E after an emoji code point), role img and its
+%          name as label, in a cell too; one Warning names the unmapped icons: orcid, address-card, github;
+%          `[regular]` prints the outline (FA4's `-o` twin) where one exists, else the solid glyph, as pdflatex's
+%          rating line "★★⯨☆" (fontawesome5-generic-helper.sty `\__fontawesome_icon_at:nnnn`)
+% status:  RED (MAINDEC04) -> GREEN (FAICONS)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 1
+% row:     has `<text aria:label="check" aria:role="img" class="fas fa-check" xml:id="p1.1.1">✓</text>`
+% row:     has `<text aria:label="angry" aria:role="img" class="fas fa-angry" color="#FF0000" xml:id="p1.1.3">😠︎</text>`
+% row:     has `<text aria:label="pencil-alt" aria:role="img" class="fas fa-pencil-alt" xml:id="p1.1.4">✏︎</text>`
+% row:     has `<text aria:label="address-card" aria:role="img" class="fas fa-address-card" xml:id="p1.1.7"/>`
+% row:     has `<td align="left" xml:id="p1.1.8.1.1"><text aria:label="star" aria:role="img" class="fas fa-star" xml:id="p1.1.8.1.1.1">★</text></td>`
+% row:     count 2 `aria:label="orcid"`
+% row:     lacks `inline-block`
+% row:     has `<p xml:id="p2.1">Rated <text aria:label="star" aria:role="img" class="fas fa-star" xml:id="p2.1.1">★</text><text aria:label="star" aria:role="img" class="fas fa-star" xml:id="p2.1.2">★</text><text aria:label="star-half" aria:role="img" class="fas fa-star-half" xml:id="p2.1.3">⯨</text><text aria:label="star" aria:role="img" class="fas fa-star" xml:id="p2.1.4">☆</text> of four.</p>`
+% row:     has `<text aria:label="heart" aria:role="img" class="fas fa-heart" xml:id="p3.1.1">♡</text>`
+% row:     has `<text aria:label="hourglass" aria:role="img" class="fas fa-hourglass" xml:id="p3.1.2">⧖</text>`
+% row:     has `<text aria:label="times-circle" aria:role="img" class="fas fa-times-circle" xml:id="p3.1.3">⊗</text>`
+% row:     has `<text aria:label="check" aria:role="img" class="fas fa-check" xml:id="p3.1.4">✓</text>`
+% row:     has `<text aria:label="file-alt" aria:role="img" class="fas fa-file-alt" xml:id="p3.1.5">🖹</text>`
+\documentclass{article}
+\usepackage{xcolor}
+\usepackage{fontawesome5}
+\begin{document}
+Mapped \faCheck{} and \faIcon{envelope}, coloured \textcolor{red}{\faAngry[regular]}, starred \faIcon*{pencil}.
+Unmapped \faOrcid{} twice \faOrcid{} and \faIcon{address-card}.
+\begin{tabular}{ll}
+\faStar & \faGithub \\
+\end{tabular}
+
+Rated \faStar\faStar\faStarHalf\faStar[regular] of four.
+
+Outlines \faIcon[regular]{heart} \faHourglass[regular] \faTimesCircle[regular]; solid \faCheck[regular] \faIcon*{file}.
+\end{document}

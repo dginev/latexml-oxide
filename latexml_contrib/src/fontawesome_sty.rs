@@ -1,5 +1,7 @@
 use latexml_package::prelude::*;
 
+use crate::fontawesome5_sty::{fa_icon_properties, fa_warn_unmapped};
+
 /// Runtime equivalent of `DefMacro!("\\faXxx", "\\faIconFromMacro{faXxx}")`
 /// for the 719 trivial FontAwesome 4 icon convenience macros below.
 /// See `def_fa5_icon` in `fontawesome5_sty.rs` for the FA5 sibling.
@@ -25,15 +27,21 @@ LoadDefinitions!({
   // feature is making `\faicon` / `\faXxx` CSes resolve so papers using
   // fontawesome don't hit undefined-CS cascades.
 
-  // Perl L18: \faicon[opts]{name} — inline icon by name.
+  // Perl L18: \faicon[opts]{name} — inline icon by name: an image named for screen readers, its Unicode twin as text
+  // (ar5iv #512; `fontawesome5_sty::fa_icon_properties`).
   DefConstructor!("\\faicon[]{}",
-    "<ltx:inline-block aria:hidden='true' class='fa fa-#2'></ltx:inline-block>");
+    "<ltx:text class='fa fa-#2' aria:role='img' aria:label='#label'>#glyph</ltx:text>",
+    properties => sub[args] {
+      Ok(fa_icon_properties(&args[1].as_ref().map(|a| a.to_string()).unwrap_or_default()))
+    });
+  DefPrimitive!("\\lx@fontawesome@warn@unmapped", { fa_warn_unmapped()?; });
+  after_end_document_hooks(TokenizeInternal!(r"\lx@fontawesome@warn@unmapped"))?;
 
   // Perl L19-27: \faIconFromMacro{name} — lowercase + kebab-ify the CamelCase
   // macro suffix. e.g. faAlignLeft → fa-align-left. Used as the shared target
   // of all the \faXxx convenience macros.
   DefConstructor!("\\faIconFromMacro{}",
-    "<ltx:inline-block aria:hidden='true' class='fa #name'></ltx:inline-block>",
+    "<ltx:text class='fa #name' aria:role='img' aria:label='#label'>#glyph</ltx:text>",
     properties => sub[args] {
       let name = args[0].as_ref().map(|a| a.to_string()).unwrap_or_default();
       // Perl L24: s/([A-Z])/-$1/g then lc. Hyphenate before each uppercase
@@ -47,7 +55,9 @@ LoadDefinitions!({
           kebab.push(c);
         }
       }
-      Ok(stored_map!("name" => kebab))
+      let mut properties = fa_icon_properties(kebab.strip_prefix("fa-").unwrap_or(&kebab));
+      properties.insert("name", kebab.into());
+      Ok(properties)
     });
 
   // Perl L35-761: 719 \faXxx convenience macros, each expanding to

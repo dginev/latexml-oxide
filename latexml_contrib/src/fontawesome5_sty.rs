@@ -23,6 +23,228 @@ fn def_fa5_icon(suffix: &str, kebab: &str) -> Result<()> {
   Ok(())
 }
 
+/// Unicode twins of the FontAwesome icons the arXiv corpus uses (fontawesome5 and fontawesome users, 2026-12-04) and
+/// their siblings, by icon name, sorted; FA4's `-o` names are its outline forms. A code point
+/// with an emoji form carries U+FE0E, which asks for text presentation (and so the author's colour, as txfonts'
+/// `\medcirc`); Unicode defines that sequence for only some of them, so a renderer may still draw the emoji.
+const FA_GLYPHS: &[(&str, &str)] = &[
+  ("anchor", "\u{2693}\u{FE0E}"),
+  ("angry", "\u{1F620}\u{FE0E}"),
+  ("arrow-down", "\u{2193}"),
+  ("arrow-left", "\u{2190}"),
+  ("arrow-right", "\u{2192}"),
+  ("arrow-up", "\u{2191}"),
+  ("arrows-alt-h", "\u{2194}\u{FE0E}"),
+  ("arrows-alt-v", "\u{2195}\u{FE0E}"),
+  ("atom", "\u{269B}\u{FE0E}"),
+  ("balance-scale", "\u{2696}\u{FE0E}"),
+  ("ban", "\u{1F6C7}"),
+  ("battery", "\u{1F50B}\u{FE0E}"),
+  ("battery-4", "\u{1F50B}\u{FE0E}"),
+  ("battery-full", "\u{1F50B}\u{FE0E}"),
+  ("bell", "\u{1F514}\u{FE0E}"),
+  ("bolt", "\u{26A1}\u{FE0E}"),
+  ("book", "\u{1F4D5}\u{FE0E}"),
+  ("bug", "\u{1F41B}\u{FE0E}"),
+  ("bullseye", "\u{25CE}"),
+  ("calendar", "\u{1F4C5}\u{FE0E}"),
+  ("camera", "\u{1F4F7}\u{FE0E}"),
+  ("chart-line", "\u{1F4C8}\u{FE0E}"),
+  ("check", "\u{2713}"),
+  ("check-square", "\u{2611}\u{FE0E}"),
+  ("circle", "\u{25CF}"),
+  ("circle-o", "\u{25CB}"),
+  ("close", "\u{2715}"),
+  ("cloud", "\u{2601}\u{FE0E}"),
+  ("coffee", "\u{2615}\u{FE0E}"),
+  ("cog", "\u{2699}\u{FE0E}"),
+  ("compass", "\u{1F9ED}\u{FE0E}"),
+  ("copyright", "\u{A9}\u{FE0E}"),
+  ("cross", "\u{271D}\u{FE0E}"),
+  ("cut", "\u{2702}\u{FE0E}"),
+  ("dot-circle", "\u{25C9}"),
+  ("dot-circle-o", "\u{25C9}"),
+  ("envelope", "\u{2709}\u{FE0E}"),
+  ("envelope-o", "\u{2709}\u{FE0E}"),
+  ("exchange", "\u{21C4}"),
+  ("exchange-alt", "\u{21C4}"),
+  ("exclamation-triangle", "\u{26A0}\u{FE0E}"),
+  ("eye", "\u{1F441}\u{FE0E}"),
+  ("file", "\u{1F5CB}"),
+  ("file-alt", "\u{1F5B9}"),
+  ("file-o", "\u{1F5CB}"),
+  ("file-text", "\u{1F5B9}"),
+  ("file-text-o", "\u{1F5B9}"),
+  ("film", "\u{1F39E}\u{FE0E}"),
+  ("flag", "\u{2691}"),
+  ("folder", "\u{1F4C1}\u{FE0E}"),
+  ("folder-open", "\u{1F4C2}\u{FE0E}"),
+  ("frown", "\u{2639}\u{FE0E}"),
+  ("frown-o", "\u{2639}\u{FE0E}"),
+  ("glasses", "\u{1F453}\u{FE0E}"),
+  ("globe", "\u{1F310}\u{FE0E}"),
+  ("graduation-cap", "\u{1F393}\u{FE0E}"),
+  ("grin", "\u{1F600}\u{FE0E}"),
+  ("hand-o-down", "\u{261F}"),
+  ("hand-o-left", "\u{261C}"),
+  ("hand-o-right", "\u{261E}"),
+  ("hand-o-up", "\u{261D}\u{FE0E}"),
+  ("hand-point-down", "\u{261F}"),
+  ("hand-point-left", "\u{261A}"),
+  ("hand-point-right", "\u{261B}"),
+  ("hand-point-up", "\u{261D}\u{FE0E}"),
+  ("headphones", "\u{1F3A7}\u{FE0E}"),
+  ("heart", "\u{2665}\u{FE0E}"),
+  ("heart-o", "\u{2661}"),
+  ("home", "\u{2302}"),
+  ("hourglass", "\u{231B}\u{FE0E}"),
+  ("hourglass-half", "\u{23F3}\u{FE0E}"),
+  ("hourglass-o", "\u{29D6}"),
+  ("image", "\u{1F5BC}\u{FE0E}"),
+  ("infinity", "\u{221E}"),
+  ("info", "\u{2139}\u{FE0E}"),
+  ("info-circle", "\u{24D8}"),
+  ("key", "\u{1F511}\u{FE0E}"),
+  ("laptop", "\u{1F4BB}\u{FE0E}"),
+  ("lightbulb", "\u{1F4A1}\u{FE0E}"),
+  ("lightbulb-o", "\u{1F4A1}\u{FE0E}"),
+  ("line-chart", "\u{1F4C8}\u{FE0E}"),
+  ("link", "\u{1F517}\u{FE0E}"),
+  ("lock", "\u{1F512}\u{FE0E}"),
+  ("lock-open", "\u{1F513}\u{FE0E}"),
+  ("long-arrow-alt-down", "\u{2193}"),
+  ("long-arrow-alt-left", "\u{27F5}"),
+  ("long-arrow-alt-right", "\u{27F6}"),
+  ("long-arrow-alt-up", "\u{2191}"),
+  ("long-arrow-down", "\u{2193}"),
+  ("long-arrow-left", "\u{27F5}"),
+  ("long-arrow-right", "\u{27F6}"),
+  ("long-arrow-up", "\u{2191}"),
+  ("map-marker", "\u{1F4CD}\u{FE0E}"),
+  ("map-marker-alt", "\u{1F4CD}\u{FE0E}"),
+  ("mars", "\u{2642}\u{FE0E}"),
+  ("meh", "\u{1F610}\u{FE0E}"),
+  ("meh-o", "\u{1F610}\u{FE0E}"),
+  ("minus", "\u{2212}"),
+  ("mobile", "\u{1F4F1}\u{FE0E}"),
+  ("mobile-alt", "\u{1F4F1}\u{FE0E}"),
+  ("moon", "\u{263E}"),
+  ("mountain", "\u{26F0}\u{FE0E}"),
+  ("music", "\u{266B}"),
+  ("paperclip", "\u{1F4CE}\u{FE0E}"),
+  ("paw", "\u{1F43E}\u{FE0E}"),
+  ("pencil", "\u{270F}\u{FE0E}"),
+  ("pencil-alt", "\u{270F}\u{FE0E}"),
+  ("phone", "\u{260E}\u{FE0E}"),
+  ("play", "\u{25B6}\u{FE0E}"),
+  ("plus", "\u{2B}"),
+  ("random", "\u{1F500}\u{FE0E}"),
+  ("recycle", "\u{267B}\u{FE0E}"),
+  ("redo", "\u{21BB}"),
+  ("registered", "\u{AE}\u{FE0E}"),
+  ("remove", "\u{2715}"),
+  ("robot", "\u{1F916}\u{FE0E}"),
+  ("rocket", "\u{1F680}\u{FE0E}"),
+  ("school", "\u{1F3EB}\u{FE0E}"),
+  ("scissors", "\u{2702}\u{FE0E}"),
+  ("search", "\u{1F50D}\u{FE0E}"),
+  ("shield", "\u{1F6E1}\u{FE0E}"),
+  ("shield-alt", "\u{1F6E1}\u{FE0E}"),
+  ("ship", "\u{1F6A2}\u{FE0E}"),
+  ("smile", "\u{263A}\u{FE0E}"),
+  ("smile-beam", "\u{1F60A}\u{FE0E}"),
+  ("smile-o", "\u{263A}\u{FE0E}"),
+  ("snowflake", "\u{2744}\u{FE0E}"),
+  ("snowflake-o", "\u{2744}\u{FE0E}"),
+  ("square", "\u{25A0}"),
+  ("square-o", "\u{25A1}"),
+  ("star", "\u{2605}"),
+  ("star-half", "\u{2BE8}"),
+  ("star-half-alt", "\u{2BEA}"),
+  ("star-half-empty", "\u{2BEA}"),
+  ("star-half-full", "\u{2BEA}"),
+  ("star-half-o", "\u{2BEA}"),
+  ("star-o", "\u{2606}"),
+  ("sun", "\u{2600}\u{FE0E}"),
+  ("syringe", "\u{1F489}\u{FE0E}"),
+  ("tag", "\u{1F3F7}\u{FE0E}"),
+  ("thumb-tack", "\u{1F4CC}\u{FE0E}"),
+  ("thumbs-down", "\u{1F44E}\u{FE0E}"),
+  ("thumbs-o-down", "\u{1F44E}\u{FE0E}"),
+  ("thumbs-o-up", "\u{1F44D}\u{FE0E}"),
+  ("thumbs-up", "\u{1F44D}\u{FE0E}"),
+  ("thumbtack", "\u{1F4CC}\u{FE0E}"),
+  ("times", "\u{2715}"),
+  ("times-circle", "\u{2297}"),
+  ("times-circle-o", "\u{2297}"),
+  ("tools", "\u{1F6E0}\u{FE0E}"),
+  ("trademark", "\u{2122}\u{FE0E}"),
+  ("trash", "\u{1F5D1}\u{FE0E}"),
+  ("trash-alt", "\u{1F5D1}\u{FE0E}"),
+  ("trash-o", "\u{1F5D1}\u{FE0E}"),
+  ("trophy", "\u{1F3C6}\u{FE0E}"),
+  ("undo", "\u{21BA}"),
+  ("university", "\u{1F3DB}\u{FE0E}"),
+  ("unlock", "\u{1F513}\u{FE0E}"),
+  ("user", "\u{1F464}\u{FE0E}"),
+  ("users", "\u{1F465}\u{FE0E}"),
+  ("venus", "\u{2640}\u{FE0E}"),
+  ("video", "\u{1F4F9}\u{FE0E}"),
+  ("video-camera", "\u{1F4F9}\u{FE0E}"),
+  ("warning", "\u{26A0}\u{FE0E}"),
+  ("wrench", "\u{1F527}\u{FE0E}"),
+];
+
+const FA_UNMAPPED: &str = "lx@fontawesome@unmapped";
+
+/// The values an icon's constructor fills in: `glyph`, the icon's Unicode twin, and `label`, its accessible name.
+/// A name with no twin is kept for the end-of-document Warning ([`fa_warn_unmapped`]); 2401.00905's Table 1.
+pub(crate) fn fa_icon_properties(name: &str) -> SymHashMap<Stored> {
+  let name = name.trim();
+  let glyph = match fa_glyph(name) {
+    Some(glyph) => glyph,
+    None => {
+      let unmapped = lookup_string(FA_UNMAPPED);
+      if !name.is_empty() && !unmapped.split(' ').any(|n| n == name) {
+        let joined = if unmapped.is_empty() {
+          name.to_string()
+        } else {
+          s!("{unmapped} {name}")
+        };
+        assign_value(FA_UNMAPPED, Stored::String(pin(&joined)), Scope::Global);
+      }
+      ""
+    },
+  };
+  stored_map!("glyph" => glyph, "label" => name.to_string())
+}
+
+/// An icon's Unicode twin, by name.
+fn fa_glyph(name: &str) -> Option<&'static str> {
+  FA_GLYPHS
+    .binary_search_by(|(icon, _)| icon.cmp(&name))
+    .ok()
+    .map(|i| FA_GLYPHS[i].1)
+}
+
+/// One Warning per document naming the icons that kept no glyph, at `\end{document}` past every end hook.
+pub(crate) fn fa_warn_unmapped() -> Result<()> {
+  let unmapped = lookup_string(FA_UNMAPPED);
+  if unmapped.is_empty() || lookup_bool("lx@fontawesome@warned") {
+    return Ok(());
+  }
+  assign_value("lx@fontawesome@warned", true, Scope::Global);
+  Warn!(
+    "missing_feature",
+    "fontawesome",
+    s!(
+      "No Unicode glyph for the icon(s): {}; each is an empty, named image",
+      unmapped.replace(' ', ", ")
+    )
+  );
+  Ok(())
+}
+
 #[rustfmt::skip]
 LoadDefinitions!({
   // fontawesome5.sty:44 reads its options with `\ProcessKeysOptions`, which marks them processed: `\@curroptions` stays as it was.
@@ -34,11 +256,24 @@ LoadDefinitions!({
   // Perl L22-23: CDN RequireResource (external URL). Rust's RequireResource!
   // takes a local resource name only; CSS URL loading is a separate concern.
 
-  // Perl L25: \faIcon[opts]{name} — inline icon. Uses FA5's `fas` class
-  // prefix (vs FA4's `fa`). This is the central constructor; all ~1400
-  // `\faXxx[]` convenience macros below forward to it.
-  DefConstructor!("\\faIcon[]{}",
-    "<ltx:inline-block aria:hidden='true' class='fas fa-#2'></ltx:inline-block>");
+  // Perl L25: \faIcon[opts]{name}, the constructor every `\faXxx[]` below forwards to; FA5's `fas` class (FA4's `fa`).
+  // The icon is an image named for screen readers, its Unicode twin as text (ar5iv #512; 2401.00905).
+  // fontawesome5.sty:77-79: the star names the icon's `-alt` form. The style is the font's series: `regular` prints
+  // the outline (its FA4 `-o` twin), and an icon with none falls back to the solid one (`\__fontawesome_icon_at:nnnn`,
+  // fontawesome5-generic-helper.sty).
+  DefConstructor!("\\faIcon OptionalMatch:* []{}",
+    "<ltx:text class='fas fa-#label' aria:role='img' aria:label='#label'>#glyph</ltx:text>",
+    properties => sub[args] {
+      let name = args[2].as_ref().map(|a| a.to_string()).unwrap_or_default();
+      let name = if args[0].is_some() { s!("{}-alt", name.trim()) } else { name.trim().to_string() };
+      let regular = args[1].as_ref().is_some_and(|style| style.to_string().trim() == "regular");
+      Ok(match regular.then(|| fa_glyph(&s!("{name}-o"))).flatten() {
+        Some(outline) => stored_map!("glyph" => outline, "label" => name),
+        None => fa_icon_properties(&name),
+      })
+    });
+  DefPrimitive!("\\lx@fontawesome@warn@unmapped", { fa_warn_unmapped()?; });
+  after_end_document_hooks(TokenizeInternal!(r"\lx@fontawesome@warn@unmapped"))?;
 
   // Perl L27-1485: 1373 \faXxx[] convenience macros, each expanding to
   // \faIcon[#1]{kebab-case-name}. Routed through `def_fa5_icon` (above)
@@ -1461,3 +1696,12 @@ LoadDefinitions!({
   // stream directly into the icon-name literal, matching Perl behavior.
   DefMacro!("\\faDiceD Number[]",                     "\\faIcon[#2]{dice-d#1}");
 });
+
+#[cfg(test)]
+mod tests {
+  /// `fa_icon_properties` binary-searches the table: it must stay sorted, each name once.
+  #[test]
+  fn glyph_table_is_sorted() {
+    assert!(super::FA_GLYPHS.windows(2).all(|w| w[0].0 < w[1].0));
+  }
+}

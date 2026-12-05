@@ -4,7 +4,7 @@
 % oracle:  pdflatex + bib2gls: the entry is defined; its description reads "identifies an exclusion command"
 % engines: rust (56ih) = no entry defined, 4 glossaries-extra warnings ("No file `…glstex'", "Glossary entry
 %          `MFUexcl' has not been defined"); Perl: no binding (same loss)
-% expect:  0 errors, 0 warnings;
+% expect:  0 errors, 1 warning (fontawesome icons with no Unicode twin, FAICONS);
 %          <glossarydefinition inlist="index" key="MFUexcl"><glossaryphrase key="MFUexcl" role="description">identifies
 %          an exclusion command</glossaryphrase>…</glossarydefinition>
 %          (the description references `exclusion`, defined AFTER it: definitions are emitted once all entries exist)
