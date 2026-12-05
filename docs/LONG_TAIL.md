@@ -1230,3 +1230,34 @@ Findings under the admission bar, one line each, folded from the pull requests' 
 - PNOTEGUARDH1: the guard's `_continued`/`_before` loops check the note appears once; they could also check it sits inside the `<h1>`.
 - ITEMBEFORELIST: a document's own `\item` set before an itemize, enumerate or description is still replaced; `\let\olditem\item\def\item#1,#2{\olditem #1 (#2)}` then `\begin{itemize}\item {X}, {x}` prints "X, x" (pdflatex "• X (x)").
 - LETITEM: a document's `\let\item\mymacro` (a let, not a def) is still rebound by a trivlist, as before.
+- AMSPPTADDTO: `\addto` is defined only when undefined, where amsppt.sty:87 redefines it; babel's `\addto` still feeds the size hooks either way (babel.def:1159).
+- AMSPPTNOBREAK: amsppt's `\nobreak` (:558-560, swallows the next `\penalty@`) and `\eightsmc`'s load-time cmcsc8 (:152, :284) are not copied; neither changes the output on the witnesses.
+- AMSPPTSPACING: the math parser classifies spacing by absolute font size, so one formula of math0206177 (l.406) parses at 8 pt but not at 10 pt (math parked).
+- AMSREFSIFSTAR: the starred list's reader skips spaces before `*`, amsgen's `\@ifstar` does not: `[\resetbiblist{9}] *{prefix={B}}` is 1 error and "*prefix=B" in pdflatex, silent keys here.
+- AMSREFSNOERR: a blank line before `*`, or an unbraced key value, gives 0 errors where pdflatex errs.
+- LLNCSITEMLABEL: `\label` after `\item[tag]` refers to the tag text, not the number (as the kernel's `\@thm`).
+- LLNCSHEADSTOP: llncs class theorem heads lack the full stop pdflatex prints.
+- SPRINGERTHM: svjour3, svmult and svproc bindings lack the same `\@Thm`/`\@spthm` family (no witness found).
+- BACMMLFENCE: under `--cmml` each fence cell is `cerror` `fragments` content inside a formula now counted parsed.
+- BASPLITWARN: empty delimiters on a block split by a nested block warn once per spec; TeX warns once per section.
+- BALOCATOR: the blkarray Missing-delimiter Warning says `at Anonymous String` (no source location).
+- BANESTEMPTY: pdflatex draws an empty `(   )` section after a nested block that ends its fenced block; we draw none.
+- BARULEORDER: HTML shows `2 | )` where pdflatex prints `2)|`; a fence cell's `text=` shows its first child only; the `tex=` reversion holds `\lx@intercol` (pre-existing).
+- BOXRESIZESTARREVERT: `\resizebox*`'s reversion drops its star, so the reverted box scales the height alone (Perl the same).
+- BOXADJUSTWIDTH: adjustbox ignores `width=2\width` (its binding's own gap).
+- BOXFALLBACKREDEF: a Fallback or Borrowed name stays refused after a group-local redefinition (`{\def\abst{}}\newcommand{\abst}{A}` under OmniBus); this batch fixes the `Stub` case only.
+- BOXRENEWUNDEF: `\renewcommand` of an undefined name never errs, and `\newcommand` of a defined one gives an Info where LaTeX errs; Perl the same.
+- GSCALEDDROUND: `\Gscale@box@dd`/`@dddd` compute the scale from sizes rounded to 0.1pt (graphics_sty.rs:305-311, :325-333): `{2cm}{1cm}` gives 1.99649 for 2.
+- CITEEMPTYBIBLATEX: biblatex's key-less `\textcite[a][b]{}` keeps its notes, "(a , b)", where pdflatex prints "<empty citation>" (the charter's keep-the-authored-text rule; OD-1216).
+- CITEEMPTYNUMBERS: numbers-mode `\citet{}` prints nothing where pdflatex prints a stray "]".
+- CITEEMPTYSUPER: super-mode `\citep[see][p.~2]{}` gives "see  p. 2" with two spaces (HTML collapses them).
+- CITEEMPTYSTAR: `\citep[][*]{}` gives "(, *)" where pdflatex prints "(*)", as base.
+- FAREGULAROUTLINE: `[regular]` takes FA4's `NAME-o` outline: wrong for `\faStarHalf[regular]` (⯪; pdflatex an outlined half), missed for `\faHandPointRight[regular]` (☛, not ☞); needs an FA5 table.
+- FAFARCLASS: `[regular]` keeps class `fas` where FontAwesome 5 uses `far`.
+- FA4's `tex=` shows `\faIconFromMacro{…}`; a measured-only icon (`\settowidth{\w}{\faTwitter}`) is still named in the Warning.
+- ar5iv-css follow-up: `font-variant-emoji: text` on `.fa` and `.fas`.
+- PRINTCONTENTSPAR: the `\par` before a partial table is unconditional, so an empty window still splits a paragraph (`A \printcontents[s]{}{2}[1]{} B`: pdflatex one line, ours two).
+- TOCDEPTHEMPTY: `\setcounter{tocdepth}{-2}\tableofcontents` lists every unit where TeX prints none; lists of figures and tables and `\printlist` ignore a `tocdepth` below the figure level.
+- TOCLISTCONV: subfigures join the list of figures, and a bibliography with no `\addcontentsline` the contents, where TeX lists neither; `\contentsuse{name}{ext}` lists are not probed.
+- Partial lists follow document order; TeX lists floats in page order (a float that drifts past `\startlist`).
+- SALVFRACSTYLE: a salvaged `\frac` in a display row is marked text style where pdflatex sets it display size.

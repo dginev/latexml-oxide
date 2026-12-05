@@ -710,13 +710,10 @@ Rules that keep this file honest and mergeable:
     (`amstex/amsppt_endref_inside_a_box_red`); a kern-only field (`\by\kern3em`) is dropped with its comma, where TeX
     prints blank width (PDF-only); cost ~30k instructions per reference (math0610862 +0.24 %; four per-reference group
     assignments, a Rust primitive would take them); Reach (census 2026-11-24): 38/30k ≈ 3534 papers; 3
-  - THMEDPSRES — REGFIX-E's residuals (PR #960): thm-listof's filters (`\showtheorems`, `\ignoretheorems`,
-    `\onlynamedtheorems`, `\setlisttheoremstyle`) are undefined under the thmtools binding (2 of ~519 census papers;
-    `\usepackage{thmtools}\ignoretheorems{x}`); edpsmath's `\keywords` stores into box `\@b@kwrds` and our
-    `\maketitle` never runs `\@setkeywords`, so 1110.0287's keywords are missing (~11 of 60 edps papers; under
-    `[proc]` the PDF empties them too: a FIDELITY_CHARTER §2 question); a stored `\@subjclass` without a year gets
-    "1991 Mathematics Subject Classification" (Perl ams_support.sty.ltxml:131) where TL 2025's amsart prints "2020"
-    (amsart.cls:555, :789); 1704.06431's `Fatal` enumerate/`\lx@tags` recursion (pre-existing on main); 3
+  - THMEDPSRES — REGFIX-E's residuals (PR #960): fixed (thm-listof's filters, edpsmath's keywords, the MSC edition,
+    1704.06431's self-stepping item label) but for three REDs: `lists/item_label_label_after_its_counter_step_red`,
+    `lists/item_label_sets_currentlabel_in_a_nested_list_red`,
+    `package-bindings/thmtools_onlynamedtheorems_lists_named_only_red`; 1
   - MSCINFER-LATER — the MSC edition follows the codes (OD #1168) only for the amsart family and amsppt; elsarticle
     `\MSC` (its name "MSC: " drops the year it prints; 1405.7537), svjour `\subclass` "(2000)", informs, compositio
     and iopart `\ams` still print their own year unchecked: each needs its label-year fix through `\lx@msc@infer`; 2
@@ -811,11 +808,9 @@ Rules that keep this file honest and mergeable:
     `latexml_core`; recommendation, DG to confirm); one open layer shared with `ObjectDB` (with RENDERDBRO); 5
   - AR5IVBUGS — latexml-oxide defects the 2026-11-24 ar5iv issue audits found. Each was seen in ar5iv's cached
     0.7.6 HTML, so re-check it on main before fixing. Every one is silent, against the every-loss-counted rule:
-    (a) DONE by NICEBLOCK (#1168: nested `[…]` options read as nicematrix reads them; ar5iv #497, #516); (b) fontawesome5 icons are empty `fas fa-*` spans and no FontAwesome CSS is loaded, so they are invisible
-    (2401.00905 Table 1; ar5iv #512); `fontawesome5_sty.rs:34-35` leaves out Perl's CDN `RequireResource`; (c) emulateapj's
-    `\tablecomments` inside a plain `table` is dropped (1310.5776 `ms.tex:646`; ar5iv #637); (d) blkarray `block`
-    delimiters are lost: `\begin{block}{c (cccccc)}` renders without its parentheses (1811.10792 `A5.Ex17.m1`; ar5iv #638),
-    and the brackets are dropped too (2310.17416; ar5iv #473); (e) DONE by MAKEFRAMED (#1171: `\MakeFramed` opens a block; ar5iv #269); (f) titletoc's `\printcontents` prints nothing (2310.11511; ar5iv #429). Leads from Gemini's study,
+    (a) DONE by NICEBLOCK (#1168: nested `[…]` options read as nicematrix reads them; ar5iv #497, #516); (b) DONE by FAICONS (#1178: an icon carries its Unicode twin and a label; 2401.00905; ar5iv #512); (c) DONE by TABLECOM
+    (`\tablecomments` in a plain `table`; 1310.5776, `emulateapj_cls.rs`; ar5iv #637); (d) DONE by BLKFENCE (#1182: a
+    block keeps its delimiters; 1811.10792, 2310.17416; ar5iv #638, #473); (e) DONE by MAKEFRAMED (#1171: `\MakeFramed` opens a block; ar5iv #269); (f) DONE by PRINTCONTENTS (#1183: titletoc's partial tables print; 2310.11511; ar5iv #429). Leads from Gemini's study,
     unverified: ACL/COLM parenthetical citations rendering bare, 1908.05686 losing 36 % of its words at 0 errors, empty
     `{forest}`/`tcolorbox` figures (`/home/deyan/data/ar5iv_triage/master_open_witnesses.tsv`). Batch 2 (2026-11-26,
     Gemini `GN_AR5IVBUGS2_2026-11-26.md`, anchors checked): (g) #220 PDF/EPS `trim`+`clip` crop scale — FIXED by GFXTRIM;
@@ -845,6 +840,8 @@ Rules that keep this file honest and mergeable:
     over a copy), math0608040 → LONG_TAIL MULTIND; others — 2211.11671 SHARED with Perl, math9902004 SHARED with pdflatex
     (KPE #993), 2312.11805 SHARED with Perl (KPE #1357), 1007.1727 → PICCAP (#1073). Closing: audit each complaint on main's output, close per batch with DG's approval once the deploy makes it live
     (the batch 1/2 procedure); site/feature requests are DG's product calls in the ar5iv repository; 5
+    ar5iv #412 (2210.07893) and #97 (astro-ph9701158, main file dsph.tex) convert with 0 Errors and 0 Fatals on main
+    a34ed6708cc (probe 2026-12-04): close each after the next ar5iv deploy (DG).
   - GFXCROPLEVER — (DG 2026-11-26: GFXTRIM's crop cost accepted, "lever later") render only the `trim`/`viewport` region
     of a drawn source (mutool's / pdftocairo's own clip box at the same density) instead of rendering the whole page and
     cropping it in ImageMagick; reclaims the +7.85 % GFXTRIM added on 2011.13011 (the crop-heavy witness); output
@@ -898,14 +895,6 @@ Rules that keep this file honest and mergeable:
     forced new line, :193-196); the parser cannot read `X \quad \sim Y` (math parked), nor premises joined by
     `\quad`: 2011.10618's rules, raw `\mpr@inferrule…` text before this fix, now draw as fractions and leave 28 more
     formulas unparsed; 2
-  - BLKFENCE — blkarray `block` delimiters (`(` `)` `[` `]` `\{` `\}`, `\Left`/`\Right` labels) are dropped silently: the binding sets
-    them to empty column types (`blkarray_sty.rs` ~:134, OD #771's simplification); TeX draws a `\left(…\right.` beside the block's
-    columns over its rows (blkarray.sty:1556-1566, :1726-1737, :1998-2003). Every `block` user in the 30k sample loses its fences
-    (19/30k; 1811.10792, 2310.17416, 1405.7962 labels). RUST-ONLY gap (Perl: undefined or the KPE #53 hang). Fix plan (EASY-MED,
-    ~100 lines, MED risk — `\cline`/`|` must stay on the original cells; MathML Core needs the strut): record fences per block,
-    then the `\bordermatrix` pass (`plain_constructs.rs:483-600`) adds `ltx_nopad` fence cells with `rowspan`; also greens the
-    side-labels RED. Math alignment parked — DG; interim: a per-block Warning naming the dropped fences. RED
-    `alignment-bindings/blkarray_block_keeps_its_delimiters_red`; 2
   - TABLECOM-RESIDUAL — (TABLECOM landed 2026-11-27, KPE #1345) the bare-command form `\table … \tablecomments{X} \endtable`
     loses X (the end hook hangs on `\end{table}` only, Package.pm:1945; the real `.sty` adds the printing to `\endtable` itself,
     deluxetable.sty:105-106) — base the same, no corpus witness; with float.sty's `[H]` pdflatex prints that table's note at the
@@ -983,12 +972,6 @@ Rules that keep this file honest and mergeable:
     after.` splits the formula at `\text`, because Perl's `isMath` is false for `\text`/`\mbox`/`\hbox`. No words lost; 1
   - FATALSALVAGE-SECTIONINMATH — an unfinished cell, then `\section` with no non-math box between, puts the `<section>` inside
     `<XMath>`. Words kept, but the output is schema-invalid. Not guarded (repro `r1.tex` in the writer's scratch, to rebuild); 1
-  - FATALSALVAGE-MATHARGS — (FATALSALVAGE round 3 review, RED row "a root after a \text in math: its radicand alone (RED)"
-    in `fatal_salvages_partial_document`) a math construct among the handed-back boxes opens into its last argument alone, so
-    `\sqrt[3]`'s index, `\frac`'s numerator, `\overset`'s top and `\xrightarrow`'s below are lost with no Warning (pdflatex
-    prints them; int kept them; main writes no output there). Fix: keep a salvaged math whatsit closed (it builds as an
-    `ltx_math_unparsed` <Math>), except the `\lx@begin@inmath@text` wrapper; do not filter with `is_math_material` (true for
-    Dimension, KeyVals). Siblings to cover: `\binom`, `\stackrel`, `\underset`, `\sideset`. No corpus witness; 1
   - FATALSALVAGE-KEYVALFATAL — (pre-existing) a Fatal inside a non-last argument's keyval value invents its value as text
     (`\mbox{\rotatebox[origin=c\lxmbf]{90}{…}}` prints a "c"): the `clear_pending_list_closers` path (constructor.rs:444)
     joins "its text as it is". RED; 1
@@ -1171,16 +1154,13 @@ Rules that keep this file honest and mergeable:
     open text, math); closed as not Rust regressions: 2402.04763, 1508.01879, 2107.01629, 1811.01111 (pdflatex errs at
     the same place) and 1304.3687 (the base lost every `\include{{…}}` chapter; main's 2 errors are newly reached
     xy-pic code); 5
-  - AMSPPTSUBHEAD — (R423FIX; a Fatal paper, kept at any reach) amsppt `\subhead` reaches undefined `\penaltyandskip@`
-    and `\subheadfont@`, `\endremark` undefined `\revert@envir` and then `Fatal:Stomach:Recursion`, and `\addto` is
-    undefined at line 6 (math-ph0206031 lines 374, 1594; reached now that its ` \endcomment` lines end their comments;
-    the base gives the same 4 Errors and the Fatal on a dedented copy); 3
   - NATNOTEBRACKET — (APAYEAR review; row R: a silent loss) a citation note holding a braced `]` is cut:
     `natbib_invocation` (natbib_sty.rs:236) re-wraps the note in `[...]` without braces, for apacite, theapa and every
     other caller; the probe's only message is `Warning:expected:ids Missing Entry` for its absent bibliography entry,
     and nothing reports the cut; synthetic. With the note braced, apacite's natbibemu `\cite` can be bound protected, as
     apacite.sty:883 declares it (THEAPAROBUST review); bound protected before that, `\usepackage[natbibemu]{apacite}`
-    with `\protected@edef\y{\cite[{see \citep{a,b}}]{c}}` and `[\y]` prints raw `\@@bibref` text; 1
+    with `\protected@edef\y{\cite[{see \citep{a,b}}]{c}}` and `[\y]` prints raw `\@@bibref` text. Narrower than written
+    (pdflatex check 2026-12-04): TeX keeps the braced `]` only in the two-note form, so only that form is our loss; 1
   - UNICTRL3 — (RUN423WORSE §2.2, REG423A round 1; row R: a regression from ENCURL 5c1641a5eb4, 3 papers) a C0/C1
     control character the natbib-label fix (#1097) does not reach still raises ENCURL's undeclared-character Error
     (`utf8_def.rs:265-292`) where pdflatex has none: 2209.06422 declares `\DeclareUnicodeCharacter{0008}{ }`
@@ -1224,13 +1204,6 @@ Rules that keep this file honest and mergeable:
     Also oberdiek (ltxcmds, kvoptions, refcount, pdfcol, epstopdf), pstricks.tex. Fix as INPUTGUARD did for amsppt:
     each binding mirrors its file's guard, verbatim and wrapfig first (probes `scratch_revINPUTGUARD/p/` c1, c3); a
     loader-level declared guard only once three or more bindings repeat it; 2
-  - AMSPTHOOK — (AMSTEXWAT) `\tenpoint`/`\eightpoint` leave out amsppt.sty:183/:214 `\the\tenpoint@`/`\the\eightpoint@`
-    and amsppt.sty:87-88 `\addto` is unbound (amsppt.txt documents `\addto\tenpoint{…}`); witnesses math0210423 (E2),
-    math0206177, math0512251, math9802092, math0006176, math-ph0206031, math0004134; fix: the two toks, `\the` at each
-    macro's end, amsppt's `\addto`; 1
-  - AMSFOOTMARK — (AMSTEXWAT) amsppt.sty:786-787 `\footmarkcount@` is undefined, read by label.def's footnote marks;
-    witnesses 1007.3028, 0902.2281, 0907.1809, 0712.2290; minimal `\input amstex \documentstyle{amsppt} \document
-    \the\footmarkcount@\enddocument`; 1
   - DTORDINALFC — `\usepackage{datetime}\usepackage{fmtcount}` prints one fmtcount Warning ("\ordinal already defined
     use \FCordinal instead") pdflatex does not, since datetime.sty:44 has already loaded fmtcount; datetime's fallback
     `\ordinalnum` also hides fmtcount's, so `\ordinal{section}[f]` prints "3rd[f]" (base the same). Fix: define the
@@ -1335,6 +1308,41 @@ Rules that keep this file honest and mergeable:
     hand-typed copy, or `\thanks{…}\par\@thanks` in one group, where our `\thanks` keeps the note in a local `\def`),
     or the note belongs to a preamble `\title` that no `\maketitle` ever printed (the PDF shows none). The engine has
     to say which notes the cover printed. Probes `scratch_revPNOTE2/q07.tex`, `q02.tex`, `q05.tex`; 1
+  - AMSREFSORDER — (AR5IVSINGLES-A review) amsrefs prints its `\bib` entries in source order, but our bibliography
+    step sorts them, so citations show the wrong numbers: 2402.14969 (pdflatex Dieudonné [4], Cossec [5]; head swaps
+    them, and every citation of the two); 1
+  - BAPREAMBLEDELIM — a `blockarray`'s own preamble delimiters (`\begin{blockarray}{(cc)}`) are dropped, content lost
+    (pre-existing; BLKFENCE fences only `block` preambles); 1
+  - BALABELSPAN — when every row of a block spans the gap (`\BAmulticolumn` over it), no fence is drawn and its `\Left`
+    label (`Lbl`) is lost; one Warning names neither; pdflatex prints both (base lost it too); 1
+  - BAENUM — `\BAenum` has no binding; 1
+  - ALIGNAXISFONT — a middle-aligned tabular's axis comes from the font current at its first measurement
+    (`normalize.rs:1043-1061`, as Perl `Alignment.pm:632-636`), not the tabular's own font as in TeX:
+    `\resizebox{6cm}{!}{{\footnotesize\T}}` gives ht/dp 86.7/60.8pt against TeX's 84.1/63.4 (so a stated height scales
+    wrong); also `\begin{small}\T\end{small}` inside `\resizebox`, a size switch after the tabular,
+    `\sbox\B{\footnotesize\T}` (16.75/11.75 against 16.25/12.25), `\makebox[\width]`, `\raisebox{-.5\height}`,
+    adjustbox; Perl shares it. Fix: record `axis_font_size` in `Alignment::new` (OD + KPE); 2
+  - FAICONMATH — (FAICONS review S1) a FontAwesome icon in math loses its `role`/`aria-label` on the MathML `<mtext>`,
+    and an icon in bare math is italic where pdflatex prints it upright (1801.09225; `$a\faCheck b$`); 1
+  - FASTARLITERAL — `\faFile*` prints a literal `*`: TeX reads the star after the name (fontawesome5.sty:74-75), the
+    1,373 generic `\faXxx` macros read only `[…]`; 1
+  - FASTYLE — `\faStyle{regular}` is undefined here and in Perl (fontawesome5.sty:84-86 defines it): an Error, the word
+    "regular" printed, and the solid icon where pdflatex prints ☆. Same root: `\faStar[]` gives ★ where pdflatex's empty
+    series falls to `m` and the `.fd` maps it to regular ☆; `def_fa5_icon` cannot tell an absent option from an empty
+    one; 1
+  - PRINTLISTPANEL — (PRINTCONTENTS review R2-B1) a float whose caption sits in a minipage inside a tabular cell (the
+    side-by-side layout) never joins `\printlist`: the panel's open-list record is dropped before `adopt_box_caption`
+    sets its `inlist` (`titletoc_sty.rs` ~:94-108); pdflatex lists both captions. Fix: pass the pending mark up until
+    an element that can hold a caption has its `inlist`; probe `scratch_revPRINTCONTENTS2/q/s4_tabular.tex`; 1
+  - SALVAGE-SILENT-MALFORMED — (SALVMATH reviews) a Fatal salvage can still insert schema-invalid elements with no
+    Error: a `\frac` `XMApp` directly in `<para>` after `\rulebox` (1903.08357 `S6.I9.ix1.p2`, base and head alike),
+    a stray `\left(`, a `<tag>` in `\section` math; "fail toward flagging" asks for a `malformed` Error wherever the
+    salvage inserts an element the schema rejects (changes error counts corpus-wide: needs its own A/B); 2
+  - CHANGESDRAFT — (FAICONS review, confirmed) the changes binding drops all markup in `[draft]`, changes' default:
+    pdflatex prints `\deleted` text, `\replaced`'s old text and the `\added[comment=…]`/`\replaced[comment=…]`
+    remarks ("[ml 1] remark"); we drop them with 0 Warnings, in draft and final alike, and print `\comment`'s text in
+    final, where pdflatex prints nothing. Perl's binding is the same (ar5iv-bindings `changes.sty.ltxml:24-28`).
+    Minimal input: `\added[id=ml,comment={x}]{y}`; 2
 ---
 
 ## v0.8.2 worklist — ranked, untouched until v0.8.1 ships (DG 2026-11-28)
@@ -2346,8 +2354,10 @@ v0.8.1 ships. A new finding of those classes, or an approach-breaker, joins v0.8
     `max width=`, `scale=` and `\resizebox` scale right. `{adjustbox}{width=\textwidth}` around a wide table is a common
     idiom: measure its reach with a census, then fix the adjustbox binding or collectbox; 3
 
-  - AMSTOCINTERNALS — (AMSTEXWAT) amsppt.sty:477 `\toc@`, :554 `\penaltyandskip@` and `\eightrm` are undefined
-    (1306.2002); bind them as the other utilities were; 1
+  - AMSTOCINTERNALS — amsppt.sty:477 `\toc@` is still undefined (1306.2002); a raw copy of
+    :444-498 made 1306.2002 Fatal (Document:Malformed, empty output), mechanism not isolated (a plain
+    `\setbox0\vbox\bgroup…\egroup` from a macro converts as pdftex does); take the repro from label.def's
+    `\@contents@` path; 1
   - AMSVERTCLOSE — (AMSTEXWAT) label.def's figure/caption code closes a group our `\midinsert`/caption opened in another
     mode ("Attempt to close a group that switched to mode vertical", `\@tempa` undefined; 0902.2281, 0907.1809
     tripods.tex:1169-1172); not root-caused; 2
@@ -2393,6 +2403,35 @@ v0.8.1 ships. A new finding of those classes, or an approach-breaker, joins v0.8
     :16021-16025); outside every list, `\par` plus an Error where TeX says "Lonely \item" (:9016). Same root: a
     document `\item` defined inside a list, with a trivlist nested in it, prints "X, x" where pdflatex prints
     "X (x)". No arXiv witness. Probes `scratch_TRIVLISTITEM/r2/` c08, c09, c12, p07; 2
+  - AMSREFSLABELS — amsrefs label styles are ignored: the package's `[alphabetic]`, a starred list's `labels=` and
+    `prefix=` (pdflatex "[Doe00]", "[B2]"; ours "[1]", "[2]"); map them to the bibliography's citation style and add a
+    label prefix to the HTML bibliography step (a medium batch with a census; 2402.14969 loads `[alphabetic]` and
+    overrides it with `labels={numeric}`); 2
+  - BADELIMSCAN — a blkarray delimiter that is not one: `\Left{L}{a}` draws a stretchy "a" fence where TeX says
+    "Missing delimiter" and prints "La"; `\Left{L}{\hfil}` names `\vrule`, not `\hfil`, as the Warning's object. Scan as
+    tex.web §1160 (skip blanks and `\relax`, test the first token's delcode); 1
+  - BASTRUTFLOOR — the fence's strut floor reads the font at the end of the document (12pt under `\footnotesize`
+    where TeX gives 9.5pt, ~18pt under `\Large`), and counts a `\BAhhline`/`\cline` pseudo-row (`rep2`: TeX's block
+    24.4pt, ours 36pt); `\arraystretch` does not scale it; 1
+  - CITEAYSEP — (CITEEMPTYKEY review r2) a hand-set natbib aysep outside `()[]{}<>,;` leaks into a key-less cite in the
+    post XML, JATS, TEI and HTML: `\setcitestyle{aysep={:}}` then `\citep{}` gives "(: )", `\citep[see][p.~2]{}`
+    "(see : , p.~2)" (pdflatex "()", "(see , p. 2)"; base matched in the post XML). No TeX Live style sets such an
+    aysep. Fix: natbib's binding passes an empty aysep phrase when the key list is blank (natbib.sty prints it only
+    inside its key loop); 1
+  - CITEDELIMNOTE — (CITEEMPTYKEY review r2) a key-less cite whose note is only delimiters or equals a custom
+    separator is emptied: `\citep[][;]{}`, `[][()]`, and `\citep[][and]{}` under `citesep={ and }` (pdflatex
+    "(, ;)", "(, and)"; base kept them in the post XML). Fix in the binding, which knows whether a note was given; 1
+  - CITEKERNELEMPTY — `\cite[p.~2]{}` prints "[, p. 2]" with no message; pdflatex prints "[?, p. 2]" and warns
+    "Citation `' undefined"; `\cite{}` is empty where pdflatex prints "[?]"; 1
+  - ATOPSALVAGE — `$a + {n \atop k \lxmbf}$` and the `\binom` shape lose the numerator in a Fatal salvage (pdflatex
+    prints n over k); the `\binom` repro pins it as PARTIAL; 1
+  - SALVAGE-ALIGN-REVERSION — a math alignment cut short by the Fatal (`pmatrix`, `cases`, `split`) reverts as
+    `\begin{cases}\end{cases}` with no cells in its `tex` (1903.08357 gains 6 `\begin{split}\end{split}`; base the
+    same on a plain salvage); 1
+  - SALVFORMULA-REVERT — the salvage's inline-formula wrapper (`constructor::salvaged_formula`) reverts as an opening
+    `$` with no closing one (empty trailer), seen in an enclosing formula's `tex` (1903.08357, 6 attributes, all in
+    a region an earlier error garbled); an empty `reversion` would drop the construct's TeX instead, so the wrapper
+    needs a matching trailer; 1
 ---
 
 ## Silent-loss inventory — blocks the 98 % claim (user 2026-10-18)

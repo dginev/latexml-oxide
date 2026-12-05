@@ -492,11 +492,6 @@ archive/PERFECT_KERNEL_2026-11-13.md → Scope; a witness whose oracle is unclea
   user ruling 2026-10-19; HF14, 2609.12818): the document sets the class's store itself, so no setter call reaches K11
   (class setters only) or OD #767's off-table rule (a setter the document calls); the text survives inside the
   title page's tcolorbox picture (Perl drops it). Not rerouted — K11 stays class-setters only.
-- **blkarray side labels dropped** (RUST-ONLY binding gap, base too; 77k review probe b3): `\Left{label}{delim}` and
-  `\Right{delim}{label}` in a block's preamble (blkarray.sty:1998-2003) print their label beside the block's bracket;
-  the binding drops delimiters and labels alike (OD #771), so "M" and "N" are lost with 0 errors. Needs a place for a
-  label spanning the block's rows (a cell of its own beside them, or an annotation of the rows). RED
-  `alignment-bindings/blkarray_block_side_labels_are_dropped`.
 - **espcrc's `\address[<key>]` / `\addressmark[<key>]` do not link an author to the keyed address** (RUST-ONLY binding
   gap, rev78s; Perl prints the key, KPE #1122): espcrc1.sty:159-162 marks the author with the `\address[<key>]` named, and
   espcrc_sty.rs reads and drops both keys, so the marked authors have no `<contact>` where the PDF ties each to its
