@@ -1,4 +1,4 @@
-use crate::prelude::*;
+use crate::{package::natbib_sty::natbib_invocation, prelude::*};
 
 /// This binding's frontmatter conventions (the observer's, OXIDIZED_DESIGN_DIVERGENCES #837), declared at its load
 /// (`declare_frontmatter_conventions`, user ruling 2026-10-28: each binding declares its own):
@@ -16,6 +16,19 @@ pub const FRONTMATTER_CONVENTIONS: FmConventions = FmConventions {
   ..FM_KERNEL_CONVENTIONS
 };
 
+/// IJCAI's bracketed citation `cs` (the borrowed natbib's form) over `keys`, its one optional argument the note after
+/// the list, in IJCAI's punctuation for this citation alone: `[`, `]`, ";" between entries and between the years of
+/// one author, ", " before a year and before the note (ijcai21.sty:284-314 `\@icite`, `\@citex`).
+fn ijcai_bracketed(cs: &str, args: Vec<ArgWrap>) -> Result<Tokens> {
+  let mut it = args.into_iter();
+  let note: Option<Tokens> = it.next().unwrap().into();
+  let keys: Tokens = it.next().unwrap().into();
+  let mut tokens = vec![T_CS!("\\bgroup"), T_CS!("\\lx@ijcai@citepunct")];
+  tokens.extend(natbib_invocation(cs, None, note, None, keys).unlist());
+  tokens.push(T_CS!("\\egroup"));
+  Ok(Tokens::new(tokens))
+}
+
 #[rustfmt::skip]
 LoadDefinitions!({
   // (this binding's frontmatter conventions, first: OXIDIZED_DESIGN_DIVERGENCES #837)
@@ -23,9 +36,27 @@ LoadDefinitions!({
   // Perl: ijcai.sty.ltxml (PR #2767)
   // borrow a few of the cite-related definitions from natbib, which no IJCAI style loads (Perl ijcai.sty.ltxml:21
   // loads it): a document's own `\newcommand{\citename}` stands (1908.06976, ar5iv #249).
+  let natbib_before = package_loaded("natbib");
   require_package_borrowed("natbib")?;
   // The style's own cite commands (1908.06976's ijcai.sty:4-9, ijcai21.sty:287-292) and latex.ltx:17773's `\bibstyle`.
-  claim_borrowed_meanings(&["\\cite", "\\shortcite", "\\citeauthor", "\\citeyear", "\\bibstyle"]);
+  claim_borrowed_meanings(&["\\citeauthor", "\\citeyear", "\\bibstyle"]);
+  // IJCAI's `\cite` "[Author, Year; Year]" and `\shortcite` "[Year]" (ijcai21.sty:286-288, ijcai19..25 alike), not
+  // natbib's textual forms; a document's own `\citet`/`\citep` over them stand, as in LaTeX, where IJCAI defines
+  // neither (2107.13646, 2505.14566, 2002.10610).
+  DefPrimitive!("\\lx@ijcai@citepunct", {
+    for (key, value) in [("CITE_OPEN", "["), ("CITE_CLOSE", "]"), ("CITE_SEPARATOR", ";"), ("CITE_YY_SEPARATOR", ";"),
+      ("CITE_AY_SEPARATOR", ","), ("CITE_NOTE_SEPARATOR", ",")] {
+      assign_value(key, Stored::Token(T_OTHER!(value)), None);
+    }
+    assign_value("CITE_STYLE", pin("authoryear"), None);
+  });
+  DefMacro!("\\cite[] Semiverbatim", sub[args] { ijcai_bracketed("\\lx@natbib@cite@parenthetical", args) });
+  DefMacro!("\\shortcite[] Semiverbatim", sub[args] { ijcai_bracketed("\\lx@natbib@citeyearpar", args) });
+  if !natbib_before {
+    for cs in ["\\citet", "\\citep"] {
+      assign_value(&s!("{cs}:locked"), false, Some(Scope::Global));
+    }
+  }
 
   // \author{} : used once, separates multiple authors by \and (\And for last), followed by \\ !!!
   // Bizarrely, \affiliations and \emails should be WITHIN \author!

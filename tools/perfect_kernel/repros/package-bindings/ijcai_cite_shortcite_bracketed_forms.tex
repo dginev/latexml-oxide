@@ -1,0 +1,25 @@
+% witness: 2107.13646, 2505.14566, 2002.10610 (ijcai21.sty:286-314, ijcai19..25 and ijcai.sty alike: `\cite`,
+%          `\shortcite` through `\@icite`, `\citeauthor`, `\citeyear` through `\@nbcite`)
+% oracle:  pdflatex (TL 2025, 2107.13646's ijcai21.sty) 0 errors: "A: [Linke et al., 2019]. B: [Linke et al., 2019;
+%          Smith, 2001]. C: [Linke et al., 2019; 2020]. D: [Linke et al., 2019, p. 3]. E: [2019]. F: [2019; 2001].
+%          G: Linke et al.. H: 2019."
+% engines: rust base (4f4982af4f2) 0 errors, natbib's textual forms: "A: Linke et al. (2019)", "C: Linke et al. (2019,
+%          2020)", "D: (Linke et al., 2019, p. 3)", "E: Linke et al. (2019)"; perl 0.8.8 the same (ijcai.sty.ltxml:21
+%          loads natbib)
+% expect:  0 errors, 0 warnings; `\cite` bracketed author-year, ";" between entries and between one author's years,
+%          the note after ", "; `\shortcite` bracketed years; `\citeauthor`, `\citeyear` bare
+% status:  RED -> GREEN (IJCAICITEFORM)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>A: <cite class="ltx_citemacro_cite">[<bibref bibrefs="linke" separator=";" show="AuthorsPhrase1Year" yyseparator=";"> <bibrefphrase>, </bibrefphrase> </bibref>]</cite>. B: <cite class="ltx_citemacro_cite">[<bibref bibrefs="linke,smith" separator=";" show="AuthorsPhrase1Year" yyseparator=";"> <bibrefphrase>, </bibrefphrase> </bibref>]</cite>. C: <cite class="ltx_citemacro_cite">[<bibref bibrefs="linke,linke2" separator=";" show="AuthorsPhrase1Year" yyseparator=";"> <bibrefphrase>, </bibrefphrase> </bibref>]</cite>. D: <cite class="ltx_citemacro_cite">[<bibref bibrefs="linke" separator=";" show="AuthorsPhrase1Year" yyseparator=";"> <bibrefphrase>, </bibrefphrase> </bibref>, p. 3]</cite>. E: <cite class="ltx_citemacro_citeyearpar">[<bibref bibrefs="linke" separator=";" show="Year" yyseparator=";"/>]</cite>. F: <cite class="ltx_citemacro_citeyearpar">[<bibref bibrefs="linke,smith" separator=";" show="Year" yyseparator=";"/>]</cite>. G: <cite class="ltx_citemacro_citeauthor"><bibref bibrefs="linke" separator=";" show="Authors" yyseparator=","/></cite>. H: <cite class="ltx_citemacro_citeyear"><bibref bibrefs="linke" separator=";" show="Year" yyseparator=","/></cite>.</p>`
+\documentclass{article}
+\usepackage{ijcai21}
+\begin{document}
+A: \cite{linke}. B: \cite{linke,smith}. C: \cite{linke,linke2}. D: \cite[p.~3]{linke}.
+E: \shortcite{linke}. F: \shortcite{linke,smith}. G: \citeauthor{linke}. H: \citeyear{linke}.
+\begin{thebibliography}{}
+\bibitem[\protect\citeauthoryear{Linke et al.}{2019}]{linke} C.~Linke. Adapting behaviour.
+\bibitem[\protect\citeauthoryear{Linke et al.}{2020}]{linke2} C.~Linke. Adapting more.
+\bibitem[\protect\citeauthoryear{Smith}{2001}]{smith} J.~Smith. Things.
+\end{thebibliography}
+\end{document}
