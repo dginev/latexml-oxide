@@ -4,7 +4,7 @@
 //! definitions run in the original order from `super::load_definitions`.
 
 use super::*;
-use crate::latex_constructs_rust_only::TOC_COPY_OF_CAPTION;
+use crate::latex_constructs_rust_only::{TOC_COPY_CAPTION_LABEL, TOC_COPY_OF_CAPTION};
 
 #[rustfmt::skip]
 pub(crate) fn load() -> Result<()> {
@@ -464,19 +464,26 @@ pub(crate) fn load() -> Result<()> {
   // without the entry's number (`\lx@format@toctitle@@`'s tag): the typeset caption's words are the ones the HTML shows.
   // Only from the kernel's copy of the caption's text, after its number: not a `[short]` (no `\lx@toc@copy@caption`
   // mark) nor an entry with no number (listings' title, algorithm2e's procedure), whose caption is another text.
-  properties => sub[args] {
-    let mut map = stored_map!();
-    if let Some(Some(text)) = args.first()
+  // (a hook of its close, run in its own frame: not in the groups the Fatal left open, where the list entry's copy
+  // gobbles the `\label`)
+  salvage_close => sub[whatsit] {
+    if let Some(text) = whatsit.get_arg(1).cloned()
       && text.get_property_bool(SALVAGED)
       && lookup_definition(&T_CS!("\\@captype")).ok().flatten().is_some()
-      && let (text, Some(tag), true) = caption_text_without_tag(text)
+      && let (text, Some(tag), true) = caption_text_without_tag(&text)
     {
+      let label = caption_copy_label(&text);
       let text: Digested = List::new(text).into();
       assign_value(SALVAGED_CAPTION_TEXT, Stored::Digested(text), Some(Scope::Local));
-      // (the type as `\caption` hands it on: `\expandafter{\@captype}`, latex.ltx:17391-17400)
-      let tokens = TokenizeInternal!(
-        r"\lx@@caption{\expandafter\lx@format@caption@@\expandafter{\@captype}{\lx@caption@salvaged@text}}"
-      );
+      // (the type as `\caption` hands it on: `\expandafter{\@captype}`, latex.ltx:17391-17400; the text after the
+      // `\label` `\@caption@postlabel` put before it, which the copy dropped, so the float is labelled as it would be)
+      let mut tokens = TokenizeInternal!(
+        r"\lx@@caption{\expandafter\lx@format@caption@@\expandafter{\@captype}{"
+      )
+      .unlist();
+      tokens.extend(label.map(Tokens::unlist).unwrap_or_default());
+      tokens.extend(TokenizeInternal!(r"\lx@caption@salvaged@text}}").unlist());
+      let tokens = Tokens::new(tokens);
       // (in the caption's font, its number's, not the one at the Fatal; one that fails too leaves the entry alone, its
       // words counted, and the lists it opened go)
       let (mark, depth) = (box_lists_mark(), get_frame_depth());
@@ -486,7 +493,7 @@ pub(crate) fn load() -> Result<()> {
       }
       match digest(tokens).and_then(|caption| endgroup().map(|()| caption)) {
         Ok(caption) => {
-          map.insert(SALVAGED_CAPTION, Stored::Digested(caption));
+          whatsit.set_property(SALVAGED_CAPTION, Stored::Digested(caption));
         },
         Err(_) => {
           unwind_box_lists_to(mark);
@@ -496,7 +503,6 @@ pub(crate) fn load() -> Result<()> {
         },
       }
     }
-    Ok(map)
   });
   DefPrimitive!("\\lx@caption@salvaged@text", {
     match lookup_value(SALVAGED_CAPTION_TEXT) {
@@ -753,6 +759,16 @@ pub(crate) fn load() -> Result<()> {
 const SALVAGED_CAPTION: &str = "lx@salvaged@caption";
 /// The entry's text it is made from, which `\lx@caption@salvaged@text` gives.
 const SALVAGED_CAPTION_TEXT: &str = "lx@salvaged@caption@text";
+
+/// The `\label` the caption's text began with, kept by the copy's mark (`\lx@toc@copy@caption`), which dropped it.
+fn caption_copy_label(boxes: &[Digested]) -> Option<Tokens> {
+  boxes.iter().find_map(
+    |item| match item.get_property(TOC_COPY_CAPTION_LABEL).as_deref() {
+      Some(Stored::Tokens(label)) => Some(label.clone()),
+      _ => None,
+    },
+  )
+}
 
 /// A caption's list entry's text without its number: the boxes before the Fatal, but the `\lx@tag` its format began
 /// with (`\lx@@compose@title`, tags_refnums.rs), whose number the typeset caption's own format gives; with that tag, and

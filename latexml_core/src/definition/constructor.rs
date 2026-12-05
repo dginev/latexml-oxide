@@ -269,7 +269,8 @@ pub struct Constructor {
   pub template:          Option<&'static str>,
   /// An environment's opener (`\begin{X}`, the bare `\X`): its end's token (`\end{X}`, `\endX`) and the
   /// `after_digest` hooks its binding gave that end, without the end's mode or group closer. A digestion Fatal in its
-  /// body closes the body with that end's trailer, run through these hooks (OD #251; `def_environment`).
+  /// body closes the body with that end's trailer, run through these hooks, then ends its mode as `end_mode` would (OD
+  /// #251, #1237; `def_environment`).
   pub salvage_end:       Option<(Token, Vec<DigestionClosure>)>,
   /// Run on its whatsit when a digestion Fatal ends its body or last argument (OD #251), where its close would run
   /// them: the end of a pair its opener began (`end_caption_box` for `begin_caption_box`), never its other close code.
@@ -543,6 +544,7 @@ impl Constructor {
           // `stomach::split_off_after_leading_math`)
           let end = self.salvage_end.clone();
           let close = self.salvage_close.clone();
+          let after_body = self.after_digest_body.clone();
           crate::stomach::close_pending_list_as(mark, ismath || body_in_math, move |mut boxes| {
             let rest = if body_in_math {
               crate::stomach::split_off_after_leading_math(&mut boxes)
@@ -553,7 +555,9 @@ impl Constructor {
             let trailer = salvaged_trailer(end, body_depth, &mut post);
             post.push(trailer);
             whatsit.set_body(post);
-            let closed = run_salvage_close(&close, outer_depth, &mut whatsit);
+            let mut closed = run_salvage_close(&close, outer_depth, &mut whatsit);
+            // (and its `after_digest_body`, which reads the body it closed: a `{sidewaystable}`'s angle and width)
+            closed.extend(run_salvage_close(&after_body, outer_depth, &mut whatsit));
             result.push(salvaged(whatsit, Some("body")).into());
             result.extend(closed);
             result.extend(rest);
@@ -615,20 +619,56 @@ impl Constructor {
 }
 
 /// The `\end{X}` trailer of a body a digestion Fatal ended, run through its end's `after_digest` hooks in the
-/// environment's own frame with the body as the live list; an empty list where the end has none (OD #251).
+/// environment's own frame with the body as the live list, then its mode ended as `end_mode` ends it; an empty list
+/// where the end has no hooks (OD #251, #1237).
 fn salvaged_trailer(
   end: Option<(Token, Vec<DigestionClosure>)>,
   body_depth: usize,
   body: &mut Vec<Digested>,
 ) -> Digested {
-  let Some((end, hooks)) = end.filter(|(_, hooks)| !hooks.is_empty()) else {
+  let Some((end, hooks)) = end else {
     return crate::list::List::new(Vec::new()).into();
   };
-  // (a sub-float's `\@captype` and `\hsize` are its own: its enclosing float's are read in that float's frame)
-  while get_frame_depth() > body_depth && pop_frame().is_ok() {}
-  let Ok(Some(definition)) = lookup_definition(&end) else {
-    return crate::list::List::new(Vec::new()).into();
-  };
+  crate::stomach::with_box_list_mut_vec(|list| std::mem::swap(list, body));
+  // (a sub-float's `\@captype` and `\hsize` are its own: its enclosing float's are read in that float's frame; each
+  // group the Fatal left open does its element-closing work first, `\centering`'s `\@add@centering`, as its pop would)
+  while get_frame_depth() > body_depth {
+    let _ = crate::stomach::execute_before_after_group();
+    if pop_frame().is_err() {
+      break;
+    }
+  }
+  let mut trailer = (!hooks.is_empty())
+    .then(|| salvaged_end_whatsit(&end))
+    .flatten();
+  let mut digested = Vec::new();
+  {
+    let _unlocked = local_state_unlocked_guard(true);
+    if let Some(trailer) = trailer.as_mut() {
+      for hook in &hooks {
+        match hook(trailer) {
+          Ok(boxes) => digested.extend(boxes),
+          Err(_) => break,
+        }
+      }
+    }
+    // (then its mode ends as `end_mode` ends it after these hooks: the open paragraph repacked, which a
+    // `{sidewaystable}` measures, and the group's own closing work, a float's `\centering`)
+    crate::stomach::leave_horizontal_internal();
+    let _ = crate::stomach::execute_before_after_group();
+  }
+  crate::stomach::with_box_list_mut_vec(|list| std::mem::swap(list, body));
+  // (what a hook digested stays in the body, before its trailer)
+  body.extend(digested);
+  match trailer {
+    Some(trailer) => trailer.into(),
+    None => crate::list::List::new(Vec::new()).into(),
+  }
+}
+
+/// The whatsit of an environment's end `end` with no arguments, for its hooks to run on ([`salvaged_trailer`]).
+fn salvaged_end_whatsit(end: &Token) -> Option<Whatsit> {
+  let definition = lookup_definition(end).ok().flatten()?;
   let parts = WhatsitParts {
     definition,
     args: Vec::new(),
@@ -639,24 +679,7 @@ fn salvaged_trailer(
     withheld: false,
   };
   let no_properties: PropertiesClosure = Rc::new(|_args| Ok(SymHashMap::default()));
-  let Ok(mut trailer) = parts.assemble(&no_properties, false) else {
-    return crate::list::List::new(Vec::new()).into();
-  };
-  crate::stomach::with_box_list_mut_vec(|list| std::mem::swap(list, body));
-  let mut digested = Vec::new();
-  {
-    let _unlocked = local_state_unlocked_guard(true);
-    for hook in &hooks {
-      match hook(&mut trailer) {
-        Ok(boxes) => digested.extend(boxes),
-        Err(_) => break,
-      }
-    }
-  }
-  crate::stomach::with_box_list_mut_vec(|list| std::mem::swap(list, body));
-  // (what a hook digested stays in the body, before its trailer)
-  body.extend(digested);
-  trailer.into()
+  parts.assemble(&no_properties, false).ok()
 }
 
 /// A math construct the salvage kept closed and handed out of its formula, as a formula of its own: the kernel's inline
@@ -683,8 +706,8 @@ pub(crate) fn salvaged_formula(item: Digested) -> Digested {
   formula.into()
 }
 
-/// A salvaged whatsit's [`Constructor::salvage_close`] hooks, run at `depth`, where its close runs them (OD #251): a
-/// minipage's captioned panel claims its own caption, and its float gets its own back.
+/// A salvaged whatsit's [`Constructor::salvage_close`] hooks, or its `after_digest_body`, run at `depth`, where its close
+/// runs them (OD #251): a minipage's captioned panel claims its own caption, and its float gets its own back.
 fn run_salvage_close(
   hooks: &[DigestionClosure],
   depth: usize,

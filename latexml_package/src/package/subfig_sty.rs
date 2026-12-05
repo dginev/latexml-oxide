@@ -205,9 +205,9 @@ LoadDefinitions!({
     Ok(subfloat_tokens("\\lx@subfloat@figure@", list, caption, body))
   });
   DefMacro!("\\lx@subfloat@figure@{}{}",
-    "\\iflx@donecaption\\else\\refstepcounter@noreset{\\@captype}\\fi\\begin{lx@subfloat@@figure}#2#1\\end{lx@subfloat@@figure}\\iflx@donecaption\\else\\addtocounter{\\@captype}{\\m@ne}\\fi\\setcounter{subfigure@save}{\\value{subfigure}}");
+    "\\iflx@donecaption\\else\\refstepcounter@noreset{\\@captype}\\fi\\begin{lx@subfloat@@figure}\\lx@subfig@pending{#1}#2\\lx@subfig@pending{}#1\\end{lx@subfloat@@figure}\\iflx@donecaption\\else\\addtocounter{\\@captype}{\\m@ne}\\fi\\setcounter{subfigure@save}{\\value{subfigure}}");
   DefMacro!("\\lx@subfloat@figure@phantom{}",
-    "\\iflx@donecaption\\else\\refstepcounter@noreset{\\@captype}\\fi\\begin{lx@subfloat@@figure}#1\\phantomcaption\\end{lx@subfloat@@figure}\\iflx@donecaption\\else\\addtocounter{\\@captype}{\\m@ne}\\fi\\setcounter{subfigure@save}{\\value{subfigure}}");
+    "\\iflx@donecaption\\else\\refstepcounter@noreset{\\@captype}\\fi\\begin{lx@subfloat@@figure}\\lx@subfig@pending{\\phantomcaption}#1\\lx@subfig@pending{}\\phantomcaption\\end{lx@subfloat@@figure}\\iflx@donecaption\\else\\addtocounter{\\@captype}{\\m@ne}\\fi\\setcounter{subfigure@save}{\\value{subfigure}}");
   // Perl L58-60: beforeDigest=>{beforeFloat('subfigure')}, afterDigest=>
   // {afterFloat + SetCounter('subfigure@save', CounterValue('subfigure'))}.
   // beforeFloat sets \@captype='subfigure' so the nested \caption steps the
@@ -220,11 +220,20 @@ LoadDefinitions!({
   // the environment builds, a body's `\hspace{-3mm}` was left out: 2008.06630 Figs 1, 7, three
   // `\subfloat{\includegraphics[width=0.16\textwidth]{…}\hspace{-3mm}}` in a 237pt column, one row in the PDF (subfig
   // ends each with `\ignorespaces`, :424, so no glue between them), set 2+1.
+  // The caption the body is followed by waits while the body is read (subfig.sty:375-376 sets the body first): a Fatal
+  // in the body leaves it pending, and the sub-float's end, run by the salvage, makes it (OD #251, #1237).
+  DefPrimitive!("\\lx@subfig@pending{}", sub[(caption)] {
+    assign_value(PENDING_SUB_CAPTION, Stored::Tokens(caption), Some(Scope::Local));
+  });
   DefEnvironment!("{lx@subfloat@@figure}",
     "^ <ltx:figure xml:id='#id'>#tags#body</ltx:figure>",
     mode => "internal_vertical",
     before_digest => { before_untyped_float("subfigure")?; },
-    after_digest  => sub[whatsit] { after_float(whatsit); },
+    after_digest  => sub[whatsit] {
+      let caption = digest_pending_sub_caption();
+      after_float(whatsit);
+      caption
+    },
     after_digest_body => sub[whatsit] { note_sub_float_body_width(whatsit); }
   );
 
@@ -233,14 +242,18 @@ LoadDefinitions!({
     Ok(subfloat_tokens("\\lx@subfloat@table@", list, caption, body))
   });
   DefMacro!("\\lx@subfloat@table@{}{}",
-    "\\iflx@donecaption\\else\\refstepcounter@noreset{\\@captype}\\fi\\begin{lx@subfloat@@table}#2#1\\end{lx@subfloat@@table}\\iflx@donecaption\\else\\addtocounter{\\@captype}{\\m@ne}\\fi\\setcounter{subtable@save}{\\value{subtable}}");
+    "\\iflx@donecaption\\else\\refstepcounter@noreset{\\@captype}\\fi\\begin{lx@subfloat@@table}\\lx@subfig@pending{#1}#2\\lx@subfig@pending{}#1\\end{lx@subfloat@@table}\\iflx@donecaption\\else\\addtocounter{\\@captype}{\\m@ne}\\fi\\setcounter{subtable@save}{\\value{subtable}}");
   DefMacro!("\\lx@subfloat@table@phantom{}",
-    "\\iflx@donecaption\\else\\refstepcounter@noreset{\\@captype}\\fi\\begin{lx@subfloat@@table}#1\\phantomcaption\\end{lx@subfloat@@table}\\iflx@donecaption\\else\\addtocounter{\\@captype}{\\m@ne}\\fi\\setcounter{subtable@save}{\\value{subtable}}");
+    "\\iflx@donecaption\\else\\refstepcounter@noreset{\\@captype}\\fi\\begin{lx@subfloat@@table}\\lx@subfig@pending{\\phantomcaption}#1\\lx@subfig@pending{}\\phantomcaption\\end{lx@subfloat@@table}\\iflx@donecaption\\else\\addtocounter{\\@captype}{\\m@ne}\\fi\\setcounter{subtable@save}{\\value{subtable}}");
   DefEnvironment!("{lx@subfloat@@table}",
     "^ <ltx:table xml:id='#id'>#tags#body</ltx:table>",
     mode => "internal_vertical",
     before_digest => { before_untyped_float("subtable")?; },
-    after_digest  => sub[whatsit] { after_float(whatsit); },
+    after_digest  => sub[whatsit] {
+      let caption = digest_pending_sub_caption();
+      after_float(whatsit);
+      caption
+    },
     after_digest_body => sub[whatsit] { note_sub_float_body_width(whatsit); }
   );
 
@@ -321,12 +334,16 @@ fn define_subfloat(name: &str) -> Result<()> {
   define(
     s!("\\lx@subfloat@{name}@"),
     "{}{}",
-    s!(r"{step}\begin{{lx@subfloat@@{name}}}#2#1\end{{lx@subfloat@@{name}}}{unstep}"),
+    s!(
+      r"{step}\begin{{lx@subfloat@@{name}}}\lx@subfig@pending{{#1}}#2\lx@subfig@pending{{}}#1\end{{lx@subfloat@@{name}}}{unstep}"
+    ),
   )?;
   define(
     s!("\\lx@subfloat@{name}@phantom"),
     "{}",
-    s!(r"{step}\begin{{lx@subfloat@@{name}}}#1\phantomcaption\end{{lx@subfloat@@{name}}}{unstep}"),
+    s!(
+      r"{step}\begin{{lx@subfloat@@{name}}}\lx@subfig@pending{{\phantomcaption}}#1\lx@subfig@pending{{}}\phantomcaption\end{{lx@subfloat@@{name}}}{unstep}"
+    ),
   )?;
   let element = if name.contains("figure") {
     "ltx:figure"
@@ -349,14 +366,33 @@ fn define_subfloat(name: &str) -> Result<()> {
       Ok(Vec::new())
     }))
     .after_digest(Rc::new(|whatsit: &mut Whatsit| {
+      let caption = digest_pending_sub_caption();
       after_float(whatsit);
-      Ok(Vec::new())
+      Ok(caption)
     }))
     .after_digest_body(Rc::new(|whatsit: &mut Whatsit| {
       note_sub_float_body_width(whatsit);
       Ok(Vec::new())
     }))
     .install()
+}
+
+/// The sub-float's caption its body left pending (`\lx@subfig@pending`), digested and cleared: none once it was read.
+const PENDING_SUB_CAPTION: &str = "lx@subfig@pending@caption";
+fn digest_pending_sub_caption() -> Vec<Digested> {
+  match lookup_value(PENDING_SUB_CAPTION) {
+    Some(Stored::Tokens(caption)) if !caption.is_empty() => {
+      assign_value(
+        PENDING_SUB_CAPTION,
+        Stored::Tokens(Tokens::default()),
+        Some(Scope::Local),
+      );
+      digest(caption)
+        .map(|caption| vec![caption])
+        .unwrap_or_default()
+    },
+    _ => Vec::new(),
+  }
 }
 
 /// `<builder>{<caption>}{<body>}` for subfig's `\subfloat[list][caption]{body}` as read (subfig.sty:350-353): the

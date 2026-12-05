@@ -500,7 +500,8 @@ fn a_digestion_fatal_closes_each_unfinished_construct() {
     ),
     (
       // a caption's text is digested first for its list entry, which the HTML does not show: the salvage makes the
-      // printed caption from it, in its format, without the entry's number (DIGCAP); a `\label` after it too (r2)
+      // printed caption from it, in its format, without the entry's number (DIGCAP), beginning with the `\label` after
+      // it, which labels the float (DIGFATALFLT; before: no `labels=`), and the float's `\centering` applies
       "a caption: its list entry, then the caption made from it",
       include_str!(
         "../../../tools/perfect_kernel/repros/rhai-bindings/digest_fatal_in_a_caption.tex"
@@ -508,10 +509,11 @@ fn a_digestion_fatal_closes_each_unfinished_construct() {
       0,
       0,
       &[("figure", &[
-        r#"<figure inlist="lof" placement="h" xml:id="S0.F1"><tags><tag>Figure 1</tag><tag role="refnum">1</tag><tag role="typerefnum">Figure 1</tag></tags><p>X</p><toccaption><tag close=" ">1</tag>Cap </toccaption><caption><tag close=": ">Figure 1</tag>Cap </caption></figure>"#,
+        r#"<figure inlist="lof" labels="LABEL:f:x" placement="h" xml:id="S0.F1"><tags><tag>Figure 1</tag><tag role="refnum">1</tag><tag role="typerefnum">Figure 1</tag></tags><p align="center">X</p><toccaption class="ltx_centering"><tag close=" ">1</tag>Cap </toccaption><caption class="ltx_centering"><tag close=": ">Figure 1</tag>Cap </caption></figure>"#,
       ])],
     ),
     (
+      // the typed label too: the table labelled, as its references read it (DIGFATALFLT; before: no `labels=`)
       "a caption before cleveref's \\label[type]: the caption made",
       include_str!(
         "../../../tools/perfect_kernel/repros/rhai-bindings/digest_fatal_in_a_caption_before_a_typed_label.tex"
@@ -519,7 +521,7 @@ fn a_digestion_fatal_closes_each_unfinished_construct() {
       0,
       0,
       &[("table", &[
-        r#"<table inlist="lot" placement="h" xml:id="S0.T1"><tags><tag>Table 1</tag><tag role="creftype">table</tag><tag role="creftypecap">Table</tag><tag role="creftypeplural">tables</tag><tag role="creftypepluralcap">Tables</tag><tag role="refnum">1</tag><tag role="typerefnum">Table 1</tag></tags><toccaption><tag close=" ">1</tag>Cap </toccaption><caption><tag close=": ">Table 1</tag>Cap </caption></table>"#,
+        r#"<table inlist="lot" labels="LABEL:t" placement="h" xml:id="S0.T1"><tags><tag>Table 1</tag><tag role="creftype">table</tag><tag role="creftypecap">Table</tag><tag role="creftypeplural">tables</tag><tag role="creftypepluralcap">Tables</tag><tag role="refnum">1</tag><tag role="typerefnum">Table 1</tag></tags><toccaption><tag close=" ">1</tag>Cap </toccaption><caption><tag close=": ">Table 1</tag>Cap </caption></table>"#,
       ])],
     ),
     (
@@ -563,7 +565,8 @@ fn a_digestion_fatal_closes_each_unfinished_construct() {
       // the float's body closes with its `\end{figure}` trailer, run through the environment's `after_digest` hooks
       // (`Constructor::salvage_end`): `after_float` gives the float its caption's number, id and list entry, so the
       // `\label` after the caption names the float, not the document (FLOATSALV; before: `fig1`, no tags, the label on
-      // `<document>`)
+      // `<document>`); its mode's end then runs the group's `\centering` (DIGFATALFLT; before: nothing centred, as in
+      // the rows below)
       "a Fatal after a caption in a figure: the float numbered, listed and labelled",
       include_str!(
         "../../../tools/perfect_kernel/repros/rhai-bindings/digest_fatal_after_a_caption_in_a_float.tex"
@@ -571,7 +574,7 @@ fn a_digestion_fatal_closes_each_unfinished_construct() {
       0,
       0,
       &[("figure", &[
-        r#"<figure class="ltx_panels_gallery" inlist="lof" labels="LABEL:f:x" panelcols="1" placement="h" xml:id="S0.F1"><tags><tag>Figure 1</tag><tag role="refnum">1</tag><tag role="typerefnum">Figure 1</tag></tags><p class="ltx_figure_panel">X</p><toccaption><tag close=" ">1</tag>Cap tail</toccaption><caption><tag close=": ">Figure 1</tag>Cap tail</caption><p class="ltx_figure_panel">Y</p></figure>"#,
+        r#"<figure class="ltx_panels_gallery" inlist="lof" labels="LABEL:f:x" panelcols="1" placement="h" xml:id="S0.F1"><tags><tag>Figure 1</tag><tag role="refnum">1</tag><tag role="typerefnum">Figure 1</tag></tags><p align="center" class="ltx_figure_panel">X</p><toccaption class="ltx_centering"><tag close=" ">1</tag>Cap tail</toccaption><caption class="ltx_centering"><tag close=": ">Figure 1</tag>Cap tail</caption><p align="center" class="ltx_figure_panel">Y</p></figure>"#,
       ])],
     ),
     (
@@ -582,7 +585,7 @@ fn a_digestion_fatal_closes_each_unfinished_construct() {
       0,
       0,
       &[("table", &[
-        r#"<table inlist="lot" labels="LABEL:t:x" placement="h" xml:id="S0.T1"><tags><tag>Table 1</tag><tag role="refnum">1</tag><tag role="typerefnum">Table 1</tag></tags><toccaption><tag close=" ">1</tag>Cap tail</toccaption><caption><tag close=": ">Table 1</tag>Cap tail</caption><p>T</p></table>"#,
+        r#"<table inlist="lot" labels="LABEL:t:x" placement="h" xml:id="S0.T1"><tags><tag>Table 1</tag><tag role="refnum">1</tag><tag role="typerefnum">Table 1</tag></tags><toccaption class="ltx_centering"><tag close=" ">1</tag>Cap tail</toccaption><caption class="ltx_centering"><tag close=": ">Table 1</tag>Cap tail</caption><p align="center">T</p></table>"#,
       ])],
     ),
     (
@@ -594,7 +597,7 @@ fn a_digestion_fatal_closes_each_unfinished_construct() {
       0,
       0,
       &[("figure", &[
-        r#"<figure placement="h" xml:id="fig1"><p>X</p></figure>"#,
+        r#"<figure placement="h" xml:id="fig1"><p align="center">X</p></figure>"#,
       ])],
     ),
     (
@@ -608,14 +611,15 @@ fn a_digestion_fatal_closes_each_unfinished_construct() {
       0,
       0,
       &[("figure", &[
-        r#"<figure class="ltx_panels_gallery" inlist="lof" labels="LABEL:f:x" panelcols="2" placement="h" xml:id="S0.F1"><tags><tag>Figure 1</tag><tag role="refnum">1</tag><tag role="typerefnum">Figure 1</tag></tags><toccaption><tag close=" ">1</tag>Main</toccaption><caption><tag close=": ">Figure 1</tag>Main</caption><figure class="ltx_figure_panel" inlist="lof" labels="LABEL:f:a" xml:id="S0.F1.sf1"><tags><tag><text fontsize="90%">(a)</text></tag><tag role="refnum">1a</tag></tags><p>A</p><toccaption><tag close=" ">a</tag>Sub A</toccaption><caption><tag close=" "><text fontsize="90%">(a)</text></tag><text fontsize="90%">Sub A</text></caption></figure><figure class="ltx_figure_panel ltx_panels_gallery" inlist="lof" labels="LABEL:f:b" panelcols="1" xml:id="S0.F1.sf2"><tags><tag><text fontsize="90%">(b)</text></tag><tag role="refnum">1b</tag></tags><p class="ltx_figure_panel">B</p><toccaption><tag close=" ">b</tag>Sub B</toccaption><caption><tag close=" "><text fontsize="90%">(b)</text></tag><text fontsize="90%">Sub B</text></caption><p class="ltx_figure_panel">B2</p></figure></figure>"#,
-        r#"<figure class="ltx_figure_panel" inlist="lof" labels="LABEL:f:a" xml:id="S0.F1.sf1"><tags><tag><text fontsize="90%">(a)</text></tag><tag role="refnum">1a</tag></tags><p>A</p><toccaption><tag close=" ">a</tag>Sub A</toccaption><caption><tag close=" "><text fontsize="90%">(a)</text></tag><text fontsize="90%">Sub A</text></caption></figure>"#,
-        r#"<figure class="ltx_figure_panel ltx_panels_gallery" inlist="lof" labels="LABEL:f:b" panelcols="1" xml:id="S0.F1.sf2"><tags><tag><text fontsize="90%">(b)</text></tag><tag role="refnum">1b</tag></tags><p class="ltx_figure_panel">B</p><toccaption><tag close=" ">b</tag>Sub B</toccaption><caption><tag close=" "><text fontsize="90%">(b)</text></tag><text fontsize="90%">Sub B</text></caption><p class="ltx_figure_panel">B2</p></figure>"#,
+        r#"<figure class="ltx_panels_gallery" inlist="lof" labels="LABEL:f:x" panelcols="2" placement="h" xml:id="S0.F1"><tags><tag>Figure 1</tag><tag role="refnum">1</tag><tag role="typerefnum">Figure 1</tag></tags><toccaption class="ltx_centering"><tag close=" ">1</tag>Main</toccaption><caption class="ltx_centering"><tag close=": ">Figure 1</tag>Main</caption><figure align="center" class="ltx_figure_panel" inlist="lof" labels="LABEL:f:a" xml:id="S0.F1.sf1"><tags><tag><text fontsize="90%">(a)</text></tag><tag role="refnum">1a</tag></tags><p>A</p><toccaption><tag close=" ">a</tag>Sub A</toccaption><caption><tag close=" "><text fontsize="90%">(a)</text></tag><text fontsize="90%">Sub A</text></caption></figure><figure align="center" class="ltx_figure_panel ltx_panels_gallery" inlist="lof" labels="LABEL:f:b" panelcols="1" xml:id="S0.F1.sf2"><tags><tag><text fontsize="90%">(b)</text></tag><tag role="refnum">1b</tag></tags><p class="ltx_figure_panel">B</p><toccaption><tag close=" ">b</tag>Sub B</toccaption><caption><tag close=" "><text fontsize="90%">(b)</text></tag><text fontsize="90%">Sub B</text></caption><p class="ltx_figure_panel">B2</p></figure></figure>"#,
+        r#"<figure align="center" class="ltx_figure_panel" inlist="lof" labels="LABEL:f:a" xml:id="S0.F1.sf1"><tags><tag><text fontsize="90%">(a)</text></tag><tag role="refnum">1a</tag></tags><p>A</p><toccaption><tag close=" ">a</tag>Sub A</toccaption><caption><tag close=" "><text fontsize="90%">(a)</text></tag><text fontsize="90%">Sub A</text></caption></figure>"#,
+        r#"<figure align="center" class="ltx_figure_panel ltx_panels_gallery" inlist="lof" labels="LABEL:f:b" panelcols="1" xml:id="S0.F1.sf2"><tags><tag><text fontsize="90%">(b)</text></tag><tag role="refnum">1b</tag></tags><p class="ltx_figure_panel">B</p><toccaption><tag close=" ">b</tag>Sub B</toccaption><caption><tag close=" "><text fontsize="90%">(b)</text></tag><text fontsize="90%">Sub B</text></caption><p class="ltx_figure_panel">B2</p></figure>"#,
       ])],
     ),
     (
-      // a captioned minipage in a float closes with its `salvage_close` hook, `end_caption_box`, after its group: the
-      // panel claims its caption's number and label, the float keeps its own (round 1 gave the float the panel's)
+      // a captioned minipage in a float closes with its `after_digest_body` hook, `end_caption_box`, after its group
+      // (its `salvage_close` until DIGFATALFLT): the panel claims its caption's number and label, the float keeps its
+      // own (round 1 gave the float the panel's); its `\centering` applies (DIGFATALFLT)
       "a Fatal after a caption in a minipage in a float: the panel and the float each their own number",
       include_str!(
         "../../../tools/perfect_kernel/repros/rhai-bindings/digest_fatal_after_a_caption_in_a_minipage_in_a_float.tex"
@@ -623,12 +627,13 @@ fn a_digestion_fatal_closes_each_unfinished_construct() {
       0,
       0,
       &[("figure", &[
-        r#"<figure inlist="lof" labels="LABEL:f:x" placement="h" xml:id="S0.F1"><tags><tag>Figure 1</tag><tag role="refnum">1</tag><tag role="typerefnum">Figure 1</tag></tags><toccaption><tag close=" ">1</tag>Outer</toccaption><caption><tag close=": ">Figure 1</tag>Outer</caption><figure class="ltx_minipage ltx_panels_gallery" inlist="lof" labels="LABEL:f:y" panelcols="1" vattach="middle" width="138.0pt" xml:id="S0.F2"><tags><tag>Figure 2</tag><tag role="refnum">2</tag><tag role="typerefnum">Figure 2</tag></tags><p class="ltx_figure_panel">M</p><toccaption><tag close=" ">2</tag>Inner</toccaption><caption><tag close=": ">Figure 2</tag>Inner</caption><p class="ltx_figure_panel">N</p></figure></figure>"#,
-        r#"<figure class="ltx_minipage ltx_panels_gallery" inlist="lof" labels="LABEL:f:y" panelcols="1" vattach="middle" width="138.0pt" xml:id="S0.F2"><tags><tag>Figure 2</tag><tag role="refnum">2</tag><tag role="typerefnum">Figure 2</tag></tags><p class="ltx_figure_panel">M</p><toccaption><tag close=" ">2</tag>Inner</toccaption><caption><tag close=": ">Figure 2</tag>Inner</caption><p class="ltx_figure_panel">N</p></figure>"#,
+        r#"<figure inlist="lof" labels="LABEL:f:x" placement="h" xml:id="S0.F1"><tags><tag>Figure 1</tag><tag role="refnum">1</tag><tag role="typerefnum">Figure 1</tag></tags><toccaption class="ltx_centering"><tag close=" ">1</tag>Outer</toccaption><caption class="ltx_centering"><tag close=": ">Figure 1</tag>Outer</caption><figure align="center" class="ltx_minipage ltx_panels_gallery" inlist="lof" labels="LABEL:f:y" panelcols="1" vattach="middle" width="138.0pt" xml:id="S0.F2"><tags><tag>Figure 2</tag><tag role="refnum">2</tag><tag role="typerefnum">Figure 2</tag></tags><p align="center" class="ltx_figure_panel">M</p><toccaption class="ltx_centering"><tag close=" ">2</tag>Inner</toccaption><caption class="ltx_centering"><tag close=": ">Figure 2</tag>Inner</caption><p align="center" class="ltx_figure_panel">N</p></figure></figure>"#,
+        r#"<figure align="center" class="ltx_minipage ltx_panels_gallery" inlist="lof" labels="LABEL:f:y" panelcols="1" vattach="middle" width="138.0pt" xml:id="S0.F2"><tags><tag>Figure 2</tag><tag role="refnum">2</tag><tag role="typerefnum">Figure 2</tag></tags><p align="center" class="ltx_figure_panel">M</p><toccaption class="ltx_centering"><tag close=" ">2</tag>Inner</toccaption><caption class="ltx_centering"><tag close=": ">Figure 2</tag>Inner</caption><p align="center" class="ltx_figure_panel">N</p></figure>"#,
       ])],
     ),
     (
-      // the same with no caption of the float's own: the float stays unnumbered, out of the List of Figures
+      // the same with no caption of the float's own: the float stays unnumbered, out of the List of Figures (and each
+      // minipage's `\centering` applies, its mode's end run with no end hooks too: DIGFATALFLT, as without the Fatal)
       "a Fatal after a caption in the second of two minipages: the float unnumbered",
       include_str!(
         "../../../tools/perfect_kernel/repros/rhai-bindings/digest_fatal_after_a_caption_in_a_second_minipage.tex"
@@ -636,9 +641,9 @@ fn a_digestion_fatal_closes_each_unfinished_construct() {
       0,
       0,
       &[("figure", &[
-        r#"<figure class="ltx_panels_gallery" panelcols="2" placement="h" xml:id="fig1"><figure class="ltx_figure_panel ltx_minipage" inlist="lof" labels="LABEL:f:a" panelwidth="0.45" vattach="middle" width="155.3pt" xml:id="S0.F1"><tags><tag>Figure 1</tag><tag role="refnum">1</tag><tag role="typerefnum">Figure 1</tag></tags><p align="center">A</p><toccaption class="ltx_centering"><tag close=" ">1</tag>Left</toccaption><caption class="ltx_centering"><tag close=": ">Figure 1</tag>Left</caption></figure><figure class="ltx_figure_panel ltx_minipage ltx_panels_gallery" inlist="lof" labels="LABEL:f:b" panelcols="1" panelwidth="0.45" vattach="middle" width="155.3pt" xml:id="S0.F2"><tags><tag>Figure 2</tag><tag role="refnum">2</tag><tag role="typerefnum">Figure 2</tag></tags><p class="ltx_figure_panel">B</p><toccaption><tag close=" ">2</tag>Right</toccaption><caption><tag close=": ">Figure 2</tag>Right</caption><p class="ltx_figure_panel">C</p></figure></figure>"#,
+        r#"<figure class="ltx_panels_gallery" panelcols="2" placement="h" xml:id="fig1"><figure class="ltx_figure_panel ltx_minipage" inlist="lof" labels="LABEL:f:a" panelwidth="0.45" vattach="middle" width="155.3pt" xml:id="S0.F1"><tags><tag>Figure 1</tag><tag role="refnum">1</tag><tag role="typerefnum">Figure 1</tag></tags><p align="center">A</p><toccaption class="ltx_centering"><tag close=" ">1</tag>Left</toccaption><caption class="ltx_centering"><tag close=": ">Figure 1</tag>Left</caption></figure><figure class="ltx_figure_panel ltx_minipage ltx_panels_gallery" inlist="lof" labels="LABEL:f:b" panelcols="1" panelwidth="0.45" vattach="middle" width="155.3pt" xml:id="S0.F2"><tags><tag>Figure 2</tag><tag role="refnum">2</tag><tag role="typerefnum">Figure 2</tag></tags><p align="center" class="ltx_figure_panel">B</p><toccaption class="ltx_centering"><tag close=" ">2</tag>Right</toccaption><caption class="ltx_centering"><tag close=": ">Figure 2</tag>Right</caption><p align="center" class="ltx_figure_panel">C</p></figure></figure>"#,
         r#"<figure class="ltx_figure_panel ltx_minipage" inlist="lof" labels="LABEL:f:a" panelwidth="0.45" vattach="middle" width="155.3pt" xml:id="S0.F1"><tags><tag>Figure 1</tag><tag role="refnum">1</tag><tag role="typerefnum">Figure 1</tag></tags><p align="center">A</p><toccaption class="ltx_centering"><tag close=" ">1</tag>Left</toccaption><caption class="ltx_centering"><tag close=": ">Figure 1</tag>Left</caption></figure>"#,
-        r#"<figure class="ltx_figure_panel ltx_minipage ltx_panels_gallery" inlist="lof" labels="LABEL:f:b" panelcols="1" panelwidth="0.45" vattach="middle" width="155.3pt" xml:id="S0.F2"><tags><tag>Figure 2</tag><tag role="refnum">2</tag><tag role="typerefnum">Figure 2</tag></tags><p class="ltx_figure_panel">B</p><toccaption><tag close=" ">2</tag>Right</toccaption><caption><tag close=": ">Figure 2</tag>Right</caption><p class="ltx_figure_panel">C</p></figure>"#,
+        r#"<figure class="ltx_figure_panel ltx_minipage ltx_panels_gallery" inlist="lof" labels="LABEL:f:b" panelcols="1" panelwidth="0.45" vattach="middle" width="155.3pt" xml:id="S0.F2"><tags><tag>Figure 2</tag><tag role="refnum">2</tag><tag role="typerefnum">Figure 2</tag></tags><p align="center" class="ltx_figure_panel">B</p><toccaption class="ltx_centering"><tag close=" ">2</tag>Right</toccaption><caption class="ltx_centering"><tag close=": ">Figure 2</tag>Right</caption><p align="center" class="ltx_figure_panel">C</p></figure>"#,
       ])],
     ),
     (
@@ -652,6 +657,35 @@ fn a_digestion_fatal_closes_each_unfinished_construct() {
       &[("figure", &[
         r#"<figure inlist="lof" labels="LABEL:f:x" placement="h" xml:id="S0.F1"><tags><tag>Figure 1</tag><tag role="refnum">1</tag><tag role="typerefnum">Figure 1</tag></tags><toccaption><tag close=" ">1</tag>Outer</toccaption><caption><tag close=": ">Figure 1</tag>Outer</caption><figure class="ltx_panels_gallery ltx_parbox" inlist="lof" labels="LABEL:f:y" panelcols="1" vattach="middle" width="138.0pt" xml:id="S0.F2"><tags><tag>Figure 2</tag><tag role="refnum">2</tag><tag role="typerefnum">Figure 2</tag></tags><p class="ltx_figure_panel">M</p><toccaption><tag close=" ">2</tag>Inner</toccaption><caption><tag close=": ">Figure 2</tag>Inner</caption><p class="ltx_figure_panel">N</p></figure></figure>"#,
         r#"<figure class="ltx_panels_gallery ltx_parbox" inlist="lof" labels="LABEL:f:y" panelcols="1" vattach="middle" width="138.0pt" xml:id="S0.F2"><tags><tag>Figure 2</tag><tag role="refnum">2</tag><tag role="typerefnum">Figure 2</tag></tags><p class="ltx_figure_panel">M</p><toccaption><tag close=" ">2</tag>Inner</toccaption><caption><tag close=": ">Figure 2</tag>Inner</caption><p class="ltx_figure_panel">N</p></figure>"#,
+      ])],
+    ),
+    (
+      // the float's end runs as its `\end` would: its hooks, then its mode's end (the paragraph repacked, the group's
+      // `\centering`), then its `after_digest_body`, which turns a `{sidewaystable}` by its measured body (the attributes
+      // of the same input without the Fatal; base: no `angle`, `width` or centring)
+      "a Fatal in a sidewaystable: turned and centred as without it",
+      include_str!(
+        "../../../tools/perfect_kernel/repros/rhai-bindings/digest_fatal_in_a_sidewaystable.tex"
+      ),
+      0,
+      0,
+      &[("table", &[
+        r#"<table angle="90" class="ltx_panels_gallery" depth="0.0pt" height="550.0pt" inlist="lot" innerdepth="36.0pt" innerheight="6.8pt" innerwidth="550.0pt" labels="LABEL:t:s" panelcols="1" width="42.8pt" xml:id="S0.T1" xtranslate="-253.6pt" ytranslate="-253.6pt"><tags><tag>Table 1</tag><tag role="refnum">1</tag><tag role="typerefnum">Table 1</tag></tags><toccaption class="ltx_centering"><tag close=" ">1</tag>C</toccaption><caption class="ltx_centering"><tag close=": ">Table 1</tag>C</caption><tabular class="ltx_centering ltx_figure_panel" vattach="middle"><tbody><tr><td align="center">a</td><td align="center">b</td></tr></tbody></tabular><break class="ltx_break"/><p align="center" class="ltx_figure_panel">T</p></table>"#,
+      ])],
+    ),
+    (
+      // subfig's caption waits while its sub-float's body is read; the sub-float's end makes it (base: the sub-float
+      // `fig1`, no tags, caption or label)
+      "a Fatal in a subfloat's body: its caption, number and label kept",
+      include_str!(
+        "../../../tools/perfect_kernel/repros/rhai-bindings/digest_fatal_in_a_subfloat_body.tex"
+      ),
+      0,
+      0,
+      &[("figure", &[
+        r#"<figure class="ltx_panels_gallery" panelcols="2" placement="h" xml:id="fig1"><figure align="center" class="ltx_figure_panel" labels="LABEL:f:a" xml:id="S0.F1.sf1"><tags><tag>(a)</tag><tag role="refnum">1a</tag></tags><p>A</p><toccaption><tag close=" ">a</tag>Cap A</toccaption><caption><tag close=" ">(a)</tag>Cap A</caption></figure><figure align="center" class="ltx_figure_panel" labels="LABEL:f:b" xml:id="S0.F1.sf2"><tags><tag>(b)</tag><tag role="refnum">1b</tag></tags><p>B</p><toccaption><tag close=" ">b</tag>List B</toccaption><caption><tag close=" ">(b)</tag>Cap B</caption></figure></figure>"#,
+        r#"<figure align="center" class="ltx_figure_panel" labels="LABEL:f:a" xml:id="S0.F1.sf1"><tags><tag>(a)</tag><tag role="refnum">1a</tag></tags><p>A</p><toccaption><tag close=" ">a</tag>Cap A</toccaption><caption><tag close=" ">(a)</tag>Cap A</caption></figure>"#,
+        r#"<figure align="center" class="ltx_figure_panel" labels="LABEL:f:b" xml:id="S0.F1.sf2"><tags><tag>(b)</tag><tag role="refnum">1b</tag></tags><p>B</p><toccaption><tag close=" ">b</tag>List B</toccaption><caption><tag close=" ">(b)</tag>Cap B</caption></figure>"#,
       ])],
     ),
     (
@@ -677,6 +711,8 @@ fn a_digestion_fatal_closes_each_unfinished_construct() {
     (
       // the last-argument closer: `\bgroup` leaves the `multlined` cell's argument open (INT081TA: the text and the
       // section inside the formula, E=5)
+      // (the `{equation}` numbered by its `after_digest_body`, which the salvage runs: `\begin{equation}` stepped its
+      // counter, latex.ltx `\equation`; DIGFATALFLT, before: no tags or id)
       "an unfinished math argument: the equation, then the text and the section",
       include_str!(
         "../../../tools/perfect_kernel/repros/rhai-bindings/digest_fatal_after_an_unfinished_math_argument.tex"
@@ -685,7 +721,7 @@ fn a_digestion_fatal_closes_each_unfinished_construct() {
       0,
       &[
         ("equation", &[
-          "<equation><Math mode=\"display\" tex=\"\\begin{multlined}a{+b\\\\&#10;c\\end{equation}Textafter\\end{multlined}}\" text=\"multlined * T * e * x * t * a * f * t * e * r\" xml:id=\"p1.m1\"><XMath><XMApp><XMTok meaning=\"times\" role=\"MULOP\">\u{2062}</XMTok><XMArray name=\"multlined\"><XMRow><XMCell align=\"right\"><XMApp><XMTok meaning=\"plus\" role=\"ADDOP\">+</XMTok><XMTok font=\"italic\" role=\"UNKNOWN\">a</XMTok><XMTok font=\"italic\" role=\"UNKNOWN\">b</XMTok></XMApp></XMCell></XMRow><XMRow><XMCell align=\"right\"><XMTok font=\"italic\" role=\"UNKNOWN\">c</XMTok></XMCell></XMRow></XMArray><XMTok font=\"italic\" role=\"UNKNOWN\">T</XMTok><XMTok font=\"italic\" role=\"UNKNOWN\">e</XMTok><XMTok font=\"italic\" role=\"UNKNOWN\">x</XMTok><XMTok font=\"italic\" role=\"UNKNOWN\">t</XMTok><XMTok font=\"italic\" role=\"UNKNOWN\">a</XMTok><XMTok font=\"italic\" role=\"UNKNOWN\">f</XMTok><XMTok font=\"italic\" role=\"UNKNOWN\">t</XMTok><XMTok font=\"italic\" role=\"UNKNOWN\">e</XMTok><XMTok font=\"italic\" role=\"UNKNOWN\">r</XMTok></XMApp></XMath></Math></equation>",
+          "<equation xml:id=\"S0.E1\"><tags><tag>(1)</tag><tag role=\"refnum\">1</tag></tags><Math mode=\"display\" tex=\"\\begin{multlined}a{+b\\\\&#10;c\\end{equation}Textafter\\end{multlined}}\" text=\"multlined * T * e * x * t * a * f * t * e * r\" xml:id=\"S0.E1.m1\"><XMath><XMApp><XMTok meaning=\"times\" role=\"MULOP\">\u{2062}</XMTok><XMArray name=\"multlined\"><XMRow><XMCell align=\"right\"><XMApp><XMTok meaning=\"plus\" role=\"ADDOP\">+</XMTok><XMTok font=\"italic\" role=\"UNKNOWN\">a</XMTok><XMTok font=\"italic\" role=\"UNKNOWN\">b</XMTok></XMApp></XMCell></XMRow><XMRow><XMCell align=\"right\"><XMTok font=\"italic\" role=\"UNKNOWN\">c</XMTok></XMCell></XMRow></XMArray><XMTok font=\"italic\" role=\"UNKNOWN\">T</XMTok><XMTok font=\"italic\" role=\"UNKNOWN\">e</XMTok><XMTok font=\"italic\" role=\"UNKNOWN\">x</XMTok><XMTok font=\"italic\" role=\"UNKNOWN\">t</XMTok><XMTok font=\"italic\" role=\"UNKNOWN\">a</XMTok><XMTok font=\"italic\" role=\"UNKNOWN\">f</XMTok><XMTok font=\"italic\" role=\"UNKNOWN\">t</XMTok><XMTok font=\"italic\" role=\"UNKNOWN\">e</XMTok><XMTok font=\"italic\" role=\"UNKNOWN\">r</XMTok></XMApp></XMath></Math></equation>",
         ]),
         ("p", &[
           "<p>First paragraph.</p>",
@@ -699,6 +735,8 @@ fn a_digestion_fatal_closes_each_unfinished_construct() {
     ),
     (
       // the math-cell closer: `\bgroup` leaves the `multlined` cell open (2203.12624's shape; INT081TA as above)
+      // (the `{equation}` numbered by its `after_digest_body`, which the salvage runs: `\begin{equation}` stepped its
+      // counter, latex.ltx `\equation`; DIGFATALFLT, before: no tags or id)
       "an unfinished math cell: the equation, then the text and the section",
       include_str!(
         "../../../tools/perfect_kernel/repros/rhai-bindings/digest_fatal_after_an_unfinished_math_cell.tex"
@@ -707,7 +745,7 @@ fn a_digestion_fatal_closes_each_unfinished_construct() {
       0,
       &[
         ("equation", &[
-          "<equation><Math mode=\"display\" tex=\"\\begin{multlined}\\end{multlined}\" text=\"a + b * c * &#10; * T * e * x * t * a * f * t * e * r\" xml:id=\"p1.m1\"><XMath><XMDual><XMApp><XMRef idref=\"p1.m1.1\"/><XMRef idref=\"p1.m1.2\"/><XMApp><XMTok meaning=\"times\" role=\"MULOP\">\u{2062}</XMTok><XMRef idref=\"p1.m1.3\"/><XMRef idref=\"p1.m1.4\"/><XMRef idref=\"p1.m1.5\"/><XMRef idref=\"p1.m1.6\"/><XMRef idref=\"p1.m1.7\"/><XMRef idref=\"p1.m1.8\"/><XMRef idref=\"p1.m1.9\"/><XMRef idref=\"p1.m1.10\"/><XMRef idref=\"p1.m1.11\"/><XMRef idref=\"p1.m1.12\"/><XMRef idref=\"p1.m1.13\"/><XMRef idref=\"p1.m1.14\"/></XMApp></XMApp><XMArray name=\"multlined\"><XMRow><XMCell align=\"right\"><XMApp><XMTok meaning=\"plus\" role=\"ADDOP\" xml:id=\"p1.m1.1\">+</XMTok><XMTok font=\"italic\" role=\"UNKNOWN\" xml:id=\"p1.m1.2\">a</XMTok><XMTok font=\"italic\" role=\"UNKNOWN\" xml:id=\"p1.m1.3\">b</XMTok></XMApp></XMCell></XMRow><XMRow><XMCell align=\"right\"><XMApp><XMTok meaning=\"times\" role=\"MULOP\">\u{2062}</XMTok><XMTok font=\"italic\" role=\"UNKNOWN\" xml:id=\"p1.m1.4\">c</XMTok><XMTok font=\"italic\" role=\"UNKNOWN\" xml:id=\"p1.m1.5\"></XMTok><XMTok font=\"italic\" role=\"UNKNOWN\" xml:id=\"p1.m1.6\">T</XMTok><XMTok font=\"italic\" role=\"UNKNOWN\" xml:id=\"p1.m1.7\">e</XMTok><XMTok font=\"italic\" role=\"UNKNOWN\" xml:id=\"p1.m1.8\">x</XMTok><XMTok font=\"italic\" role=\"UNKNOWN\" xml:id=\"p1.m1.9\">t</XMTok><XMTok font=\"italic\" role=\"UNKNOWN\" xml:id=\"p1.m1.10\">a</XMTok><XMTok font=\"italic\" role=\"UNKNOWN\" xml:id=\"p1.m1.11\">f</XMTok><XMTok font=\"italic\" role=\"UNKNOWN\" xml:id=\"p1.m1.12\">t</XMTok><XMTok font=\"italic\" role=\"UNKNOWN\" xml:id=\"p1.m1.13\">e</XMTok><XMTok font=\"italic\" role=\"UNKNOWN\" xml:id=\"p1.m1.14\">r</XMTok></XMApp></XMCell></XMRow></XMArray></XMDual></XMath></Math></equation>",
+          "<equation xml:id=\"S0.E1\"><tags><tag>(1)</tag><tag role=\"refnum\">1</tag></tags><Math mode=\"display\" tex=\"\\begin{multlined}\\end{multlined}\" text=\"a + b * c * &#10; * T * e * x * t * a * f * t * e * r\" xml:id=\"S0.E1.m1\"><XMath><XMDual><XMApp><XMRef idref=\"S0.E1.m1.1\"/><XMRef idref=\"S0.E1.m1.2\"/><XMApp><XMTok meaning=\"times\" role=\"MULOP\">\u{2062}</XMTok><XMRef idref=\"S0.E1.m1.3\"/><XMRef idref=\"S0.E1.m1.4\"/><XMRef idref=\"S0.E1.m1.5\"/><XMRef idref=\"S0.E1.m1.6\"/><XMRef idref=\"S0.E1.m1.7\"/><XMRef idref=\"S0.E1.m1.8\"/><XMRef idref=\"S0.E1.m1.9\"/><XMRef idref=\"S0.E1.m1.10\"/><XMRef idref=\"S0.E1.m1.11\"/><XMRef idref=\"S0.E1.m1.12\"/><XMRef idref=\"S0.E1.m1.13\"/><XMRef idref=\"S0.E1.m1.14\"/></XMApp></XMApp><XMArray name=\"multlined\"><XMRow><XMCell align=\"right\"><XMApp><XMTok meaning=\"plus\" role=\"ADDOP\" xml:id=\"S0.E1.m1.1\">+</XMTok><XMTok font=\"italic\" role=\"UNKNOWN\" xml:id=\"S0.E1.m1.2\">a</XMTok><XMTok font=\"italic\" role=\"UNKNOWN\" xml:id=\"S0.E1.m1.3\">b</XMTok></XMApp></XMCell></XMRow><XMRow><XMCell align=\"right\"><XMApp><XMTok meaning=\"times\" role=\"MULOP\">\u{2062}</XMTok><XMTok font=\"italic\" role=\"UNKNOWN\" xml:id=\"S0.E1.m1.4\">c</XMTok><XMTok font=\"italic\" role=\"UNKNOWN\" xml:id=\"S0.E1.m1.5\"></XMTok><XMTok font=\"italic\" role=\"UNKNOWN\" xml:id=\"S0.E1.m1.6\">T</XMTok><XMTok font=\"italic\" role=\"UNKNOWN\" xml:id=\"S0.E1.m1.7\">e</XMTok><XMTok font=\"italic\" role=\"UNKNOWN\" xml:id=\"S0.E1.m1.8\">x</XMTok><XMTok font=\"italic\" role=\"UNKNOWN\" xml:id=\"S0.E1.m1.9\">t</XMTok><XMTok font=\"italic\" role=\"UNKNOWN\" xml:id=\"S0.E1.m1.10\">a</XMTok><XMTok font=\"italic\" role=\"UNKNOWN\" xml:id=\"S0.E1.m1.11\">f</XMTok><XMTok font=\"italic\" role=\"UNKNOWN\" xml:id=\"S0.E1.m1.12\">t</XMTok><XMTok font=\"italic\" role=\"UNKNOWN\" xml:id=\"S0.E1.m1.13\">e</XMTok><XMTok font=\"italic\" role=\"UNKNOWN\" xml:id=\"S0.E1.m1.14\">r</XMTok></XMApp></XMCell></XMRow></XMArray></XMDual></XMath></Math></equation>",
         ]),
         ("p", &[
           "<p>First paragraph.</p>",
@@ -1122,7 +1160,7 @@ fn a_caption_whose_format_fails_too_counts_its_words() {
   assert_eq!(
     latexml::util::test::xml_elements(&xml, "figure", &[]),
     vec![latexml::util::test::normalize_markup(
-      r#"<figure inlist="lof" placement="h" xml:id="S0.F1"><tags><tag>Figure 1</tag><tag role="refnum">1</tag><tag role="typerefnum">Figure 1</tag></tags><p>X</p><toccaption><tag close=" ">1</tag>Cap more </toccaption></figure>"#
+      r#"<figure inlist="lof" placement="h" xml:id="S0.F1"><tags><tag>Figure 1</tag><tag role="refnum">1</tag><tag role="typerefnum">Figure 1</tag></tags><p align="center">X</p><toccaption class="ltx_centering"><tag close=" ">1</tag>Cap more </toccaption></figure>"#
     )],
     "{xml}"
   );
@@ -1165,6 +1203,8 @@ fn a_too_many_errors_fatal_in_unfinished_math_keeps_what_follows() {
     ),
     (
       // the cell closer, then the build past the cap (2203.12624; INT081TA: the formula alone, "build stopped early")
+      // (the `{equation}` numbered by its `after_digest_body`, which the salvage runs: `\begin{equation}` stepped its
+      // counter, latex.ltx `\equation`; DIGFATALFLT, before: no tags or id)
       "an unfinished math cell: the equation, the text and the section after it",
       include_str!(
         "../../../tools/perfect_kernel/repros/loader/too_many_errors_after_an_unfinished_math_cell.tex"
@@ -1172,7 +1212,7 @@ fn a_too_many_errors_fatal_in_unfinished_math_keeps_what_follows() {
       0,
       &[
         ("equation", &[
-          "<equation><Math mode=\"display\" tex=\"\\begin{multlined}\\end{multlined}\" text=\"a + b * c * &#10; * S * e * t * t * i * n * g\" xml:id=\"p1.m1\"><XMath><XMDual><XMApp><XMRef idref=\"p1.m1.1\"/><XMRef idref=\"p1.m1.2\"/><XMApp><XMTok meaning=\"times\" role=\"MULOP\">\u{2062}</XMTok><XMRef idref=\"p1.m1.3\"/><XMRef idref=\"p1.m1.4\"/><XMRef idref=\"p1.m1.5\"/><XMRef idref=\"p1.m1.6\"/><XMRef idref=\"p1.m1.7\"/><XMRef idref=\"p1.m1.8\"/><XMRef idref=\"p1.m1.9\"/><XMRef idref=\"p1.m1.10\"/><XMRef idref=\"p1.m1.11\"/><XMRef idref=\"p1.m1.12\"/></XMApp></XMApp><XMArray name=\"multlined\"><XMRow><XMCell align=\"right\"><XMApp><XMTok meaning=\"plus\" role=\"ADDOP\" xml:id=\"p1.m1.1\">+</XMTok><XMTok font=\"italic\" role=\"UNKNOWN\" xml:id=\"p1.m1.2\">a</XMTok><XMTok font=\"italic\" role=\"UNKNOWN\" xml:id=\"p1.m1.3\">b</XMTok></XMApp></XMCell></XMRow><XMRow><XMCell align=\"right\"><XMApp><XMTok meaning=\"times\" role=\"MULOP\">\u{2062}</XMTok><XMTok font=\"italic\" role=\"UNKNOWN\" xml:id=\"p1.m1.4\">c</XMTok><XMTok font=\"italic\" role=\"UNKNOWN\" xml:id=\"p1.m1.5\"></XMTok><XMTok font=\"italic\" role=\"UNKNOWN\" xml:id=\"p1.m1.6\">S</XMTok><XMTok font=\"italic\" role=\"UNKNOWN\" xml:id=\"p1.m1.7\">e</XMTok><XMTok font=\"italic\" role=\"UNKNOWN\" xml:id=\"p1.m1.8\">t</XMTok><XMTok font=\"italic\" role=\"UNKNOWN\" xml:id=\"p1.m1.9\">t</XMTok><XMTok font=\"italic\" role=\"UNKNOWN\" xml:id=\"p1.m1.10\">i</XMTok><XMTok font=\"italic\" role=\"UNKNOWN\" xml:id=\"p1.m1.11\">n</XMTok><XMTok font=\"italic\" role=\"UNKNOWN\" xml:id=\"p1.m1.12\">g</XMTok></XMApp></XMCell></XMRow></XMArray></XMDual></XMath></Math></equation>",
+          "<equation xml:id=\"S0.E1\"><tags><tag>(1)</tag><tag role=\"refnum\">1</tag></tags><Math mode=\"display\" tex=\"\\begin{multlined}\\end{multlined}\" text=\"a + b * c * &#10; * S * e * t * t * i * n * g\" xml:id=\"S0.E1.m1\"><XMath><XMDual><XMApp><XMRef idref=\"S0.E1.m1.1\"/><XMRef idref=\"S0.E1.m1.2\"/><XMApp><XMTok meaning=\"times\" role=\"MULOP\">\u{2062}</XMTok><XMRef idref=\"S0.E1.m1.3\"/><XMRef idref=\"S0.E1.m1.4\"/><XMRef idref=\"S0.E1.m1.5\"/><XMRef idref=\"S0.E1.m1.6\"/><XMRef idref=\"S0.E1.m1.7\"/><XMRef idref=\"S0.E1.m1.8\"/><XMRef idref=\"S0.E1.m1.9\"/><XMRef idref=\"S0.E1.m1.10\"/><XMRef idref=\"S0.E1.m1.11\"/><XMRef idref=\"S0.E1.m1.12\"/></XMApp></XMApp><XMArray name=\"multlined\"><XMRow><XMCell align=\"right\"><XMApp><XMTok meaning=\"plus\" role=\"ADDOP\" xml:id=\"S0.E1.m1.1\">+</XMTok><XMTok font=\"italic\" role=\"UNKNOWN\" xml:id=\"S0.E1.m1.2\">a</XMTok><XMTok font=\"italic\" role=\"UNKNOWN\" xml:id=\"S0.E1.m1.3\">b</XMTok></XMApp></XMCell></XMRow><XMRow><XMCell align=\"right\"><XMApp><XMTok meaning=\"times\" role=\"MULOP\">\u{2062}</XMTok><XMTok font=\"italic\" role=\"UNKNOWN\" xml:id=\"S0.E1.m1.4\">c</XMTok><XMTok font=\"italic\" role=\"UNKNOWN\" xml:id=\"S0.E1.m1.5\"></XMTok><XMTok font=\"italic\" role=\"UNKNOWN\" xml:id=\"S0.E1.m1.6\">S</XMTok><XMTok font=\"italic\" role=\"UNKNOWN\" xml:id=\"S0.E1.m1.7\">e</XMTok><XMTok font=\"italic\" role=\"UNKNOWN\" xml:id=\"S0.E1.m1.8\">t</XMTok><XMTok font=\"italic\" role=\"UNKNOWN\" xml:id=\"S0.E1.m1.9\">t</XMTok><XMTok font=\"italic\" role=\"UNKNOWN\" xml:id=\"S0.E1.m1.10\">i</XMTok><XMTok font=\"italic\" role=\"UNKNOWN\" xml:id=\"S0.E1.m1.11\">n</XMTok><XMTok font=\"italic\" role=\"UNKNOWN\" xml:id=\"S0.E1.m1.12\">g</XMTok></XMApp></XMCell></XMRow></XMArray></XMDual></XMath></Math></equation>",
         ]),
         ("title", &[
           "<title font=\"italic\"><tag close=\" \"><text font=\"upright\">1</text></tag>Next</title>",
