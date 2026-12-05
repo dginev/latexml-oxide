@@ -107,7 +107,7 @@ LoadDefinitions!({
       let defn_token_str = defn_token.to_string();
       if !defn_token_str.is_empty() && defn_token_str != "missing" {
         let defn_opt = lookup_register_definition(&defn_token);
-        local_current_token(defn_token);
+        let _token_guard = local_current_token_guard(defn_token);
         if let Some(defn) = defn_opt {
           let summand = read_value(defn.register_type().unwrap())?;
           let defn_args : Vec<ArgWrap> = inner.clone();
@@ -118,7 +118,6 @@ LoadDefinitions!({
           defn_token_str);
           Error!("expected","definition", message);
         }
-        expire_current_token();
       }
     }
     // An arithmetic assignment is a prefixed command: the `\afterassignment`

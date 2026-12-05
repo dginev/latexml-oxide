@@ -8,6 +8,8 @@ use std::{
   sync::LazyLock,
 };
 
+use rustc_hash::FxHashSet;
+
 use crate::common::arena::SymHashMap;
 
 #[derive(Debug, Clone, Default)]
@@ -219,10 +221,10 @@ impl Drop for IgnoreDiagnosticsScope {
 }
 
 thread_local! {
-  /// The `target:category:message` of the last `Fatal:` line written, so the
-  /// raise site (`Fatal!`/`fatal!`) and the catch site (`Error::log_fatal`)
-  /// together print it exactly once.
-  static LAST_FATAL_LOGGED: RefCell<Option<String>> = const { RefCell::new(None) };
+  /// The `target:category:message` of every `Fatal:` line written in this conversion, so the raise site
+  /// (`Fatal!`/`fatal!`) and the catch sites (`Error::log_fatal`) together print each exactly once, however other
+  /// Fatals interleave (a swallowing caller that meets a re-raised runaway and the cycle guard's Fatal by turns).
+  static FATALS_LOGGED: RefCell<FxHashSet<String>> = RefCell::new(FxHashSet::default());
 }
 
 thread_static! {
@@ -264,6 +266,24 @@ pub fn note_consecutive_error(key: &str) -> usize {
     CONSECUTIVE_ERROR_COUNT.set(1);
     1
   }
+}
+
+/// The message of the consecutive-error cap's Fatal (the `Error!` macro) for the error signature `key`.
+pub fn runaway_message(key: &str) -> String {
+  format!("Runaway: same error '{key}' fired over {MAX_CONSECUTIVE_ERRORS} times in a row")
+}
+
+/// The consecutive-error cap's Fatal once the error cap latched (a `TooManyErrors` Fatal line, the total cap's or the
+/// runaway's, is printed and counted): an `Err` marked logged, so no sink prints a line for it; the run's status is
+/// the latched Fatal's.
+pub fn runaway_reraise(key: &str) -> Error {
+  let fatal = Error::from(ErrorData {
+    target:   ErrorTarget::TooManyErrors,
+    category: ErrorCategory::MaxLimit(MAX_CONSECUTIVE_ERRORS),
+    message:  runaway_message(key),
+  });
+  fatal.mark_logged_fatal();
+  fatal
 }
 
 /// A diagnostic's `what` field as the log line carries it: without leading blanks, and `fallback` when that leaves
@@ -508,28 +528,28 @@ pub fn too_many_errors_spent() -> bool { TOO_MANY_ERRORS_SPENT.get() }
 #[derive(Clone, Default)]
 pub struct DiagnosticGates {
   /// The report counters at the snapshot.
-  pub report:        LogState,
-  last_error_key:    Option<String>,
-  consecutive:       usize,
-  too_many_errors:   bool,
-  too_many_spent:    bool,
-  last_fatal_logged: Option<String>,
-  fatal_mute:        Option<String>,
+  pub report:       LogState,
+  last_error_key:   Option<String>,
+  consecutive:      usize,
+  too_many_errors:  bool,
+  too_many_spent:   bool,
+  fatals_logged:    FxHashSet<String>,
+  fatal_mute:       Option<String>,
   /// The Errors dropped after a Fatal so far: a speculative run still sees its own as failures.
-  pub muted_errors:  usize,
+  pub muted_errors: usize,
 }
 
 /// Snapshot this thread's [`DiagnosticGates`].
 pub fn save_diagnostic_gates() -> DiagnosticGates {
   DiagnosticGates {
-    report:            REPORT.borrow().clone(),
-    last_error_key:    LAST_ERROR_KEY.borrow().clone(),
-    consecutive:       CONSECUTIVE_ERROR_COUNT.get(),
-    too_many_errors:   TOO_MANY_ERRORS_LATCHED.get(),
-    too_many_spent:    TOO_MANY_ERRORS_SPENT.get(),
-    last_fatal_logged: LAST_FATAL_LOGGED.with(|c| c.borrow().clone()),
-    fatal_mute:        FATAL_MUTE.with(|m| m.borrow().clone()),
-    muted_errors:      MUTED_ERRORS.get(),
+    report:          REPORT.borrow().clone(),
+    last_error_key:  LAST_ERROR_KEY.borrow().clone(),
+    consecutive:     CONSECUTIVE_ERROR_COUNT.get(),
+    too_many_errors: TOO_MANY_ERRORS_LATCHED.get(),
+    too_many_spent:  TOO_MANY_ERRORS_SPENT.get(),
+    fatals_logged:   FATALS_LOGGED.with(|c| c.borrow().clone()),
+    fatal_mute:      FATAL_MUTE.with(|m| m.borrow().clone()),
+    muted_errors:    MUTED_ERRORS.get(),
   }
 }
 
@@ -540,7 +560,7 @@ pub fn restore_diagnostic_gates(gates: DiagnosticGates) {
   CONSECUTIVE_ERROR_COUNT.set(gates.consecutive);
   TOO_MANY_ERRORS_LATCHED.set(gates.too_many_errors);
   TOO_MANY_ERRORS_SPENT.set(gates.too_many_spent);
-  LAST_FATAL_LOGGED.with(|c| *c.borrow_mut() = gates.last_fatal_logged);
+  FATALS_LOGGED.with(|c| *c.borrow_mut() = gates.fatals_logged);
   FATAL_MUTE.with(|m| *m.borrow_mut() = gates.fatal_mute);
   MUTED_ERRORS.set(gates.muted_errors);
 }
@@ -630,7 +650,7 @@ pub fn initialize_report() {
   reset_consecutive_error_tracker();
   LAST_RESOURCE_FATAL.with(|c| *c.borrow_mut() = None);
   RESOURCE_FATAL_SEEN.with(|c| c.set(false));
-  LAST_FATAL_LOGGED.with(|c| *c.borrow_mut() = None);
+  FATALS_LOGGED.with(|c| c.borrow_mut().clear());
   FATAL_MUTE.with(|m| *m.borrow_mut() = None);
   MUTED_ERRORS.set(0);
   // A probing scope that unwound without its restore must not silence the
@@ -993,8 +1013,8 @@ pub fn merge_report_counts(c: ReportCounts) {
 
 static KNOWN_DEBUG_FEATURES: LazyLock<std::sync::RwLock<std::collections::BTreeSet<String>>> =
   LazyLock::new(|| std::sync::RwLock::new(std::collections::BTreeSet::new()));
-static ENABLED_DEBUG_FEATURES: LazyLock<std::sync::RwLock<rustc_hash::FxHashSet<String>>> =
-  LazyLock::new(|| std::sync::RwLock::new(rustc_hash::FxHashSet::default()));
+static ENABLED_DEBUG_FEATURES: LazyLock<std::sync::RwLock<FxHashSet<String>>> =
+  LazyLock::new(|| std::sync::RwLock::new(FxHashSet::default()));
 
 /// Perl: `DebuggableFeature($name)` — register a feature name so it can
 /// be listed/validated for `--debug`.
@@ -1234,16 +1254,15 @@ macro_rules! Error {
     let __consec_key = format!("{}:{}", $category, $object);
     let __consec = $crate::common::error::note_consecutive_error(&__consec_key);
     if __consec > $crate::common::error::MAX_CONSECUTIVE_ERRORS {
-      // Latch here too, so the runaway Fatal fires ONCE (the frozen count
-      // otherwise re-fires it on every later occurrence — 502, 503, …).
+      // Raised again behind a caller that swallowed it (Perl dies at the first): the same Err, not a second line.
+      if $crate::common::error::too_many_errors_latched() {
+        return Err($crate::common::error::runaway_reraise(&__consec_key));
+      }
       $crate::common::error::latch_too_many_errors();
       Fatal!(
         TooManyErrors,
         MaxLimit($crate::common::error::MAX_CONSECUTIVE_ERRORS),
-        format!(
-          "Runaway: same error '{}' fired {} times in a row (cap = {})",
-          __consec_key, __consec, $crate::common::error::MAX_CONSECUTIVE_ERRORS
-        )
+        $crate::common::error::runaway_message(&__consec_key)
       );
     }
     }
@@ -1620,7 +1639,7 @@ impl Error {
       ),
       &self.message,
     );
-    LAST_FATAL_LOGGED.with(|c| *c.borrow_mut() = Some(key));
+    FATALS_LOGGED.with(|c| c.borrow_mut().insert(key));
   }
   fn fatal_key(&self) -> String {
     s!(
@@ -1630,16 +1649,16 @@ impl Error {
       self.message
     )
   }
-  /// Whether this is the Fatal `log_fatal` printed last: an `Err` carrying an already-reported Fatal.
+  /// Whether `log_fatal` printed this Fatal in this conversion: an `Err` carrying an already-reported Fatal.
   pub fn is_logged_fatal(&self) -> bool {
     let key = self.fatal_key();
-    LAST_FATAL_LOGGED.with(|c| c.borrow().as_deref() == Some(key.as_str()))
+    FATALS_LOGGED.with(|c| c.borrow().contains(&key))
   }
-  /// Record this already-printed Fatal as the last one logged, so a sink's `log_fatal` does not print it again (a
-  /// Fatal raised after others were logged since its line: `stomach::check_timeout`'s stashed one).
+  /// Record this Fatal as printed, so a sink's `log_fatal` does not print it (a stashed Fatal raised later,
+  /// `stomach::check_timeout`'s; the runaway re-raise, `runaway_reraise`).
   pub fn mark_logged_fatal(&self) {
     let key = self.fatal_key();
-    LAST_FATAL_LOGGED.with(|c| *c.borrow_mut() = Some(key));
+    FATALS_LOGGED.with(|c| c.borrow_mut().insert(key));
   }
   pub fn todo() -> Self {
     Error::from(ErrorData {
@@ -1956,6 +1975,34 @@ mod tests {
     assert_eq!(get_status(LogStatus::Warning), 2);
     assert_eq!(get_status(LogStatus::Error), 1);
     assert_eq!(get_status(LogStatus::Fatal), 0);
+  }
+
+  /// Each Fatal prints once per conversion, however two of them come back by turns (a swallowing caller meeting the
+  /// runaway re-raise and the cycle guard's Fatal on each pass); a new conversion prints it again.
+  #[test]
+  fn each_fatal_prints_once_however_two_alternate() {
+    let fatal = |target, category| {
+      Error::from(ErrorData {
+        target,
+        category,
+        message: "m".into(),
+      })
+    };
+    let fatal_lines = |log: String| log.lines().filter(|l| l.starts_with("Fatal:")).count();
+    let _ = crate::util::logger::init(log::LevelFilter::Warn);
+    initialize_report();
+    crate::util::logger::bind_log();
+    let runaway = runaway_reraise("expected:<relationaltoken>");
+    for _ in 0..3 {
+      runaway.log_fatal();
+      fatal(ErrorTarget::Timeout, ErrorCategory::Recursion).log_fatal();
+      fatal(ErrorTarget::Mouth, ErrorCategory::Expected).log_fatal();
+    }
+    assert_eq!(fatal_lines(crate::util::logger::flush_log()), 2);
+    initialize_report();
+    crate::util::logger::bind_log();
+    fatal(ErrorTarget::Timeout, ErrorCategory::Recursion).log_fatal();
+    assert_eq!(fatal_lines(crate::util::logger::flush_log()), 1);
   }
 
   /// The lowercase `fatal!` form (the RSS fuse, the conversion deadline)

@@ -123,29 +123,27 @@ LoadDefinitions!({
   });
 });
 
-fn compare(u: i64, rel: Token, v: i64) -> bool {
+fn compare(u: i64, rel: Token, v: i64) -> Result<bool> {
   // NOTE: One would expect this to be best written as an advanced match state::ent
   // however, due to the shallow comparison of Cow<str> the Cow::Borrowed("<") and
   // Cow::Owned("<") variants will NOT be equal via a destructuring match.
   // However, since we've defined our own PartialEq trait over Token, an equality comparison
   // will produce the right behavior
   if rel == T_OTHER!("<") || rel == T_CS!("\\@@<") {
-    u < v
+    Ok(u < v)
   } else if rel == T_OTHER!("=") {
-    u == v
+    Ok(u == v)
   } else if rel == T_OTHER!(">") || rel == T_CS!("\\@@>") {
-    u > v
+    Ok(u > v)
   } else {
     let message = s!(
       "Expected a relational token for comparision. Got {:?} (cc {:?})",
       rel,
       rel.get_catcode()
     );
-    let err = || {
-      Error!("expected", "<relationaltoken>", message);
-      Ok(())
-    };
-    err().ok();
-    false
+    // The error cap's Fatal propagates and ends the run, as Perl's `die` (TeX_Logic.pool.ltxml:62-74 has no eval;
+    // 1510.04725, 1511.02193: an old expl3's `\c_one` loop).
+    Error!("expected", "<relationaltoken>", message);
+    Ok(false)
   }
 }

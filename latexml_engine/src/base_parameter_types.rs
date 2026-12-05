@@ -532,13 +532,13 @@ LoadDefinitions!({
     use latexml_core::common::pair::Pair;
     use latexml_core::token::Catcode;
     fn read_pair_float() -> Result<Float> {
-      let _ = skip_spaces();
+      skip_spaces()?;
       // If next is BEGIN brace, consume to matching END brace and read float inside.
       if let Some(tok) = read_token()? {
         if tok.get_catcode() == Catcode::BEGIN {
-          let _ = skip_spaces();
+          skip_spaces()?;
           let f = read_float()?;
-          let _ = skip_spaces();
+          skip_spaces()?;
           // Consume matching close brace
           if let Some(close) = read_token()?
             && close.get_catcode() != Catcode::END {
@@ -550,7 +550,7 @@ LoadDefinitions!({
       }
       read_float()
     }
-    let _ = skip_spaces();
+    skip_spaces()?;
     // Kernel picture trampoline (latex.ltx L16768): `\long\def\picture#1
     // {\pictur@#1}` strips ONE brace group before the `(`-scan, so the
     // braced form `\begin{axopicture}{(90,140)(-10,0)}` (axodraw2-man,
@@ -569,7 +569,7 @@ LoadDefinitions!({
         .is_some_and(|t| *t == T_OTHER!("("));
       if pair {
         unread(group);
-        let _ = skip_spaces();
+        skip_spaces()?;
       } else {
         let mut whole = vec![T_BEGIN!()];
         whole.extend(group.unlist());
@@ -579,9 +579,9 @@ LoadDefinitions!({
     }
     if if_next(T_OTHER!("("))? {
       read_token()?; // consume (
-      let _ = skip_spaces();
+      skip_spaces()?;
       let x = read_pair_float()?;
-      // Perl latex_constructs.pool.ltxml:ReadPair L4910-4912 uses
+      // Perl latex_constructs.pool.ltxml:ReadPair L4865-4867 uses (no `eval`: a read's `Err` propagates)
       //   $gullet->skipSpaces; $gullet->readUntil(T_OTHER(',')); $gullet->skipSpaces;
       //   my $y = ...;
       //   $gullet->skipSpaces; $gullet->readUntil(T_OTHER(')')); $gullet->skipSpaces;
@@ -592,13 +592,13 @@ LoadDefinitions!({
       // up to the comma, reads y=3, then `readUntil(')')` consumes the
       // extra `,8` silently. The earlier Rust port read one token after y
       // and only consumed it if literally `)` — bailing the second pair.
-      let _ = skip_spaces();
-      let _ = read_until(&Tokens!(T_OTHER!(",")));
-      let _ = skip_spaces();
+      skip_spaces()?;
+      read_until(&Tokens!(T_OTHER!(",")))?;
+      skip_spaces()?;
       let y = read_pair_float()?;
-      let _ = skip_spaces();
-      let _ = read_until(&Tokens!(T_OTHER!(")")));
-      let _ = skip_spaces();
+      skip_spaces()?;
+      read_until(&Tokens!(T_OTHER!(")")))?;
+      skip_spaces()?;
       Ok(ArgWrap::Pair(Pair::new(x, y)))
     } else {
       Ok(ArgWrap::None)
@@ -613,13 +613,14 @@ LoadDefinitions!({
 
   // Yet another special case: Require a { but do not read it!!!
   DefParameterType!(RequireBrace, sub[_inner, _extra] {
-    read_token()?.inspect(|&tok| {
+    let tok = read_token()?;
+    if let Some(tok) = tok {
       unread_one(tok);
       if tok.get_catcode() != Catcode::BEGIN {
-        let err = || {Error!("expected","{","Expected a { here."); Ok(())};
-        err().ok();
+        Error!("expected","{","Expected a { here.");
       }
-    })
+    }
+    tok
   },
   novalue => true);
 

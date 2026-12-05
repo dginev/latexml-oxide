@@ -204,7 +204,8 @@ impl Conditional {
       elses: false,
       ifid,
     }));
-    set_ifframe(Some(Rc::clone(&if_frame)));
+    // (Perl's `local $LaTeXML::IFFRAME`, Conditional.pm:66: the frame goes however the conditional ends, an `Err` too)
+    let _if_frame_guard = local_ifframe_guard(Some(Rc::clone(&if_frame)));
     push_if_frame(Rc::clone(&if_frame));
     let args = self.read_arguments()?;
 
@@ -217,7 +218,8 @@ impl Conditional {
       if (test)(args)? {
         // true branch: do nothing, tokens follow naturally
       } else {
-        let to = self.skip_conditional_body(-1);
+        // (an `Err` of the skip propagates, Perl's `die`, Conditional.pm:81; 1510.04725)
+        let to = self.skip_conditional_body(-1)?;
         if lookup_bool_sym(pin!("tracingcommands")) {
           Debug!("{{false}} [skipped to {:?}]\n", to);
         }
@@ -228,11 +230,10 @@ impl Conditional {
       // num < 0 should skip all \or & end up on the \else
       let num = args.first().map(|a| a.value_of()).unwrap_or(0);
       if num != 0 {
-        let _to = self.skip_conditional_body(num);
+        self.skip_conditional_body(num)?;
         //       print STDERR "{$num} [skipped to " . ToString($to) . "]\n" if $tracing;
       }
     }
-    expire_ifframe();
     Ok(Tokens!())
   }
 
@@ -352,13 +353,12 @@ impl Conditional {
         Error!("unexpected", local_token_str, message);
         Ok(Tokens!())
       } else {
-        set_ifframe(Some(Rc::clone(&stack_frame)));
-        let _t = self.skip_conditional_body(0);
+        let _if_frame_guard = local_ifframe_guard(Some(Rc::clone(&stack_frame)));
+        self.skip_conditional_body(0)?;
         //     print STDERR '{' . ToString($LaTeXML::CURRENT_TOKEN) . '}'
         //       . " [for " . ToString($$LaTeXML::IFFRAME{token}) . " #" .
         // $$LaTeXML::IFFRAME{ifid}       . " skipping to " . ToString($t) . "]\n"
         //       if $state->lookupValue('tracingcommands');
-        expire_ifframe();
         Ok(Tokens!())
       }
     } else {
@@ -477,6 +477,71 @@ mod tests {
   fn conditional_get_parameters_none_by_default() {
     let c = Conditional::default();
     assert!(c.get_parameters().is_none());
+  }
+
+  /// A conditional left by an `Err` (here a read budget's, which a title-page check or a rehearsal catches and goes
+  /// on) takes its if-frame with it, as Perl's `local $LaTeXML::IFFRAME` (Conditional.pm:66) unwinds on `die`: a frame
+  /// left behind keeps `open_conditional_count()` above zero, and the fragment-yield seam never yields again.
+  #[test]
+  fn an_err_inside_a_conditional_takes_its_if_frame_with_it() {
+    use crate::{
+      common::local_assignments::{
+        expire_current_token, initialize_localized, local_current_token, open_conditional_count,
+      },
+      gullet::{read_budget, reading_from_mouth, unread},
+      mouth::Mouth,
+    };
+    let conditional = |cs: &str, conditional_type, test: Option<ConditionalClosure>| Conditional {
+      cs: T_CS!(cs),
+      test,
+      conditional_type,
+      ..Conditional::default()
+    };
+    let body = || Tokens::new(vec![T_LETTER!("a"); 10]);
+    let read_budget_failed = |defn: &Conditional, cs: &str| -> bool {
+      local_current_token(T_CS!(cs));
+      let result = reading_from_mouth(Mouth::default(), || {
+        unread(body());
+        let _budget = read_budget(3);
+        defn.invoke(false)
+      });
+      expire_current_token();
+      matches!(result.unwrap_err().category, ErrorCategory::ReadBudget)
+    };
+    initialize_localized();
+    // `\iffalse` breaching the budget while it skips its false branch
+    let iffalse = conditional(
+      "\\iffalse",
+      ConditionalType::If,
+      Some(Rc::new(|_| Ok(false))),
+    );
+    assert!(read_budget_failed(&iffalse, "\\iffalse"));
+    assert_eq!(open_conditional_count(), 0, "the skip's Err");
+    // a test whose own read fails (`\ifnum` reading its number)
+    let failing = conditional(
+      "\\ifnum",
+      ConditionalType::If,
+      Some(Rc::new(|_| {
+        loop {
+          gullet::read_token()?;
+        }
+      })),
+    );
+    assert!(read_budget_failed(&failing, "\\ifnum"));
+    assert_eq!(open_conditional_count(), 0, "the test's Err");
+    // `\else` of a true branch breaching the budget while it skips to `\fi`
+    let frame = Rc::new(RefCell::new(IfFrame {
+      token:   T_CS!("\\iftrue"),
+      start:   Locator::default(),
+      parsing: false,
+      elses:   false,
+      ifid:    1,
+    }));
+    push_if_frame(Rc::clone(&frame));
+    let else_ = conditional("\\else", ConditionalType::Else, None);
+    assert!(read_budget_failed(&else_, "\\else"));
+    assert_eq!(open_conditional_count(), 0, "the else's skip's Err");
+    pop_if_frame();
   }
 
   #[test]
