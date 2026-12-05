@@ -23528,21 +23528,3 @@ every key. Minimal trigger:
 
 pdflatex (two runs): "Smith et al. (2001); Roe (1999, p. 5)." Perl 0.8.8 + latexmlpost (same host, 2026-11-28): "Smith et al.
 (2001, p. 5); Roe (1999, p. 5)"; ours the same. Not fixed; row R NATBIBPOSTNOTE.
-
-## 1401. Perl's standard classes keep plain.tex's `\parindent`, and its paragraph cells and `\vsize` keep theirs
-
-article.cls.ltxml (report, book alike) runs no size file, so `\parindent` stays plain.tex's 20pt
-(TeX_Paragraph.pool.ltxml:266) where size10.clo:87-91 sets 15pt; its p column sets `\hsize` alone
-(TeX_Tables.pool.ltxml:76), not `\@arrayparboxrestore`'s `\parindent\z@`; and `\begin{document}` never sets
-`\vsize\textheight` (latex.ltx:9478). Minimal trigger (pdflatex 0 `!`):
-
-```latex
-\documentclass[12pt]{article}
-\begin{document}
-\the\parindent; \the\vsize; \begin{tabular}{p{3cm}}x\the\parindent\end{tabular}
-\end{document}
-```
-
-pdflatex: "17.62482pt; 548.5pt; x0.0pt". Perl 0.8.8 (same host, 2026-12-05): "20.0pt; 1000.0pt; x20.0pt", 0
-errors. Ours: "17.62482pt; 550.0pt; x0.0pt" (OXIDIZED_DESIGN_DIVERGENCES #1238; `\textheight` stays the kernel's
-550pt).
