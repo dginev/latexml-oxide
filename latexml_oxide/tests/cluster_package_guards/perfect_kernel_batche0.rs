@@ -3444,7 +3444,9 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // (FUPB, 69 -> 68: `\DeclareMathAlphabet` defines on its token, no longer spelling it into a prototype)
   // (INPUTENCDECL r2, 68 -> 70: `\DeclareUnicodeCharacter` reads the character's catcode table entry, as utf8.def:225
   // `\ifnum\catcode\count@=13` does; the `Catcode::` pattern counts it, no token spelling is read)
-  ("latexml_engine/src/latex_constructs/sect08.rs", 70),
+  // (STARTTOC r1, 70 -> 71: `\lx@starttoc@listof` compares a float type's `\ext@<type>` expansion with the list's name,
+  // a file name as `\jobname.<ext>` reads it, not a token's spelling)
+  ("latexml_engine/src/latex_constructs/sect08.rs", 71),
   ("latexml_engine/src/latex_constructs/sect09.rs", 1),
   ("latexml_engine/src/latex_constructs/sect10.rs", 3),
   // (JOVCITEBCA r2, 28 -> 29: `label_macros_from_refused_cite`'s head test, `has_meaning`; a definedness test reads the

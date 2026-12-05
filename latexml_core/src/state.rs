@@ -7266,6 +7266,21 @@ pub fn snapshot_top_frame_meaning_keys() -> Vec<SymStr> {
     .unwrap_or_default()
 }
 
+/// The rest of each defined control sequence's name that begins with `prefix`: the `<type>` of latex.ltx's
+/// `\ftype@<type>`, one per float type. In no particular order.
+pub fn defined_names_after_prefix(prefix: &str) -> Vec<String> {
+  state!()
+    .meaning
+    .iter()
+    .filter(|(_, values)| {
+      values
+        .front()
+        .is_some_and(|value| !matches!(value, Stored::None))
+    })
+    .filter_map(|(key, _)| arena::with(*key, |name| name.strip_prefix(prefix).map(str::to_string)))
+    .collect()
+}
+
 /// The meanings first made in the innermost group: the control sequences bound at the topmost frame and nowhere
 /// outside it (every binding they have is the frame's), with their current binding (a key bound there to nothing is
 /// left out).

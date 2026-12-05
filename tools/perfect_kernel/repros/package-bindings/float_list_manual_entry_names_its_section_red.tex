@@ -1,0 +1,19 @@
+% mechanism: `\addcontentsline{<ext>}{<type>}{<entry>}` outside a float marks the enclosing unit `inlist="<ext>"`
+%   (sect04.rs; Perl latex_constructs.pool.ltxml:756) instead of making an entry, so a float list that now holds
+%   its list in place (float.sty's `\listof`, OXIDIZED_DESIGN_DIVERGENCES #1241) shows the enclosing section's title
+%   where pdflatex shows the manual entry; the kernel's `\listoffigures` did the same before (row STARTTOCENTRY).
+% witness: synthetic (review of STARTTOC round 1)
+% oracle:  pdflatex (TL 2025) 0 `!`: "List of Programs 9 Manual prog entry 1 A prog caption"
+% engines: rust STARTTOC r1 E=0 W=0, "List of Programs 1 Alpha section 1 A prog caption"; base E=0 W=0, no list
+% expect:  0 errors; the list holds "9 Manual prog entry" and "1 A prog caption", not "Alpha section"
+% status:  RED
+\documentclass{article}
+\usepackage{float}
+\newfloat{prog}{htbp}{lop}
+\floatname{prog}{Program}
+\begin{document}
+\listof{prog}{List of Programs}
+\section{Alpha section}
+Some text.\addcontentsline{lop}{prog}{\protect\numberline{9}Manual prog entry}
+\begin{prog}\centering X\caption{A prog caption}\end{prog}
+\end{document}

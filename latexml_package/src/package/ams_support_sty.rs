@@ -779,6 +779,16 @@ pub fn amsart_class_internals() -> Result<()> {
 \def\@defaultbiblabelstyle#1{#1.}
 \def\bibliofont{\footnotesize}"
   );
+  // amsart.cls:1147-1162 (amsproc.cls:1083, amsbook.cls:1022) `\@starttoc{<ext>}{<title>}`: the list headed `<title>`,
+  // the kernel's titled list (sect08.rs `\lx@starttoc@listof`) for the class's heading. The kernel's own lists discard
+  // their `\@starttoc`; a class or document calling it (memo-l.cls's `\tableofcontents`: 2412.15928, 2511.16188,
+  // 1512.07128) gave the list, then `<title>` as text. The title's `\addcontentsline{toc}` is left out (it would put the
+  // enclosing unit in the contents), as amsart's `\let\tableofcontents\relax` (row STARTTOCTWICE).
+  RawTeX!(
+    r"\def\@starttoc#1#2{\begingroup\setTrue{#1}\makeatletter\lx@starttoc@listof{#1}{#2}\@input{\jobname.#1}%
+  \if@filesw\@xp\newwrite\csname tf@#1\endcsname\immediate\@xp\openout\csname tf@#1\endcsname \jobname.#1\relax\fi
+  \global\@nobreakfalse\endgroup}"
+  );
   // :685-689: `\copyrightinfo` sets the two as well as the copyright.
   DefMacro!(
     "\\copyrightinfo{}{}",

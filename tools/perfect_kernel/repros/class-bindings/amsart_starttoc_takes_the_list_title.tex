@@ -1,0 +1,27 @@
+% amsart.cls:1147 (amsbook.cls:1022, amsproc.cls:1083) `\@starttoc#1#2`: the class's list takes its title, heading the
+% list with it (`\tableofcontents` = `\@starttoc{toc}\contentsname`); a class or document calling the two-argument form
+% gets the kernel's list titled `#2` (ams_support_sty.rs). amsart also puts a non-`\contentsname` title in the contents
+% (`\addcontentsline{toc}{section}{#2}`), which the binding leaves out.
+% witness: memo-l.cls (`\LoadClass{amsbook}`; 2412.15928, 2511.16188, 1512.07128; repro memo_l/memo_l_amsbook_internals)
+% oracle:  pdflatex (TL 2025) 0 `!`: "Contents List of Figures 1. Intro 1", "List of Figures 1 A figure 1", "1. Intro Body."
+% engines: rust ab85fc5 E=0 W=0, paragraphs "Contents", "List of Figures" and no `<TOC>`; STARTTOC r0 E=0 W=0, an
+%          untitled `<TOC>` then the paragraph, each; Perl 0.8.8 the paragraphs, no `<TOC>`
+% expect:  0 errors, 0 warnings; `<TOC lists="toc">` titled "Contents", `<TOC lists="lof">` titled "List of Figures"
+% status:  RED (STARTTOC r0) -> GREEN (STARTTOC r1)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 2 `<TOC `
+% row:     has `<TOC lists="toc" scope="global" select="ltx:part | ltx:chapter | ltx:section | ltx:subsection | ltx:subsubsection | ltx:appendix | ltx:index | ltx:bibliography"> <title>Contents</title> </TOC> <TOC lists="lof" scope="global"> <title>List of Figures</title> </TOC> <section inlist="toc" xml:id="S1">`
+% row:     lacks `<p>Contents</p>`
+\documentclass{amsart}
+\makeatletter
+\renewcommand\tableofcontents{\@starttoc{toc}\contentsname}
+\renewcommand\listoffigures{\@starttoc{lof}\listfigurename}
+\makeatother
+\begin{document}
+\tableofcontents
+\listoffigures
+\section{Intro}
+Body.
+\begin{figure}\caption{A figure}\end{figure}
+\end{document}

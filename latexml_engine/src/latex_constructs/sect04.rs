@@ -523,8 +523,8 @@ pub(crate) fn load() -> Result<()> {
   // `\lx@kernel@listbody`, which discards it: classes patch that call
   // (exam-zh.cls:272 `\patchcmd{\tableofcontents}{\@starttoc{toc}}{…}{}{\fail}`,
   // whose failure branch runs an undefined `\fail`; TeX Live class census
-  // 2026-09-24), but running it would read a stale `\jobname.toc` from disk
-  // (sect08.rs `\@starttoc`). The TOC element is built in post-processing.
+  // 2026-09-24), but running it would add a second, untitled list (sect08.rs `\@starttoc`) and read a stale
+  // `\jobname.toc` from disk. The TOC element is built in post-processing.
   // The three begin as the heading they are in article.cls, report.cls and amsart.cls (`\section*{\contentsname…}`,
   // `\chapter*` in book.cls): a paragraph ends, and the sectioning hook runs (`\@startsection@hook`, sect04.rs
   // `\@@unnumbered@section`), so a TOC after an unclosed `\abstract` or `\abstract{…` ends it as a `\section` does
@@ -536,7 +536,8 @@ pub(crate) fn load() -> Result<()> {
   // named the first, and its body group was typeset in the preamble, a starred chapter
   // (`perfect_kernel_batchint23::scrbook_front_matter_chapters_are_unnumbered`).
   // `\lx@kernel@listof{<ext>}{<title>}`: the list of `<ext>` headed `<title>` (untitled when empty), for the kernel's
-  // three and a binding whose class runs `\@starttoc` (memoir_cls.rs `\newlistof`), the title in a group of its own
+  // three, a raw `\@starttoc` (sect08.rs; untitled, titled by the AMS classes' second argument) and a binding whose class
+  // runs `\@starttoc` (memoir_cls.rs `\newlistof`), the title in a group of its own
   // (`perfect_kernel_batch65a::contents_name_font_stays_in_the_toc_title`). The names: `latex_constructs_rust_only.rs` §8.
   RawTeX!(r"\long\def\lx@kernel@listbody#1{}");
   RawTeX!(r"\protected\long\def\lx@kernel@listof#1#2{\par\@startsection@hook
@@ -550,13 +551,26 @@ pub(crate) fn load() -> Result<()> {
   // Perl latex_constructs.pool.ltxml:725-743 "<ltx:TOC lists='toc' scope='global' select='#select'><ltx:title>#name
   // </ltx:title></ltx:TOC>" (no `select` for lof/lot), placed by `insert_toc` (a TOC inside an abstract goes after it);
   // untitled without `[<title>]` (tocbibind_sty.rs `\tocfile` under a numbered heading). `<ext>` is a name, read
-  // `Undigested`: typeset under a Greek font it read "τος" (0712.0401).
+  // `Undigested`: typeset under a Greek font it read "τος" (0712.0401). It is expanded, as `\@starttoc`'s
+  // `\jobname.#1` is (float.sty:132 `\@starttoc{\@nameuse{ext@#1}}`); an empty name lists nothing.
   DefConstructor!("\\lx@kernel@listof@element[] Undigested", sub[document, args, props] {
+      let lists = prop_string!(props, "lists");
+      if lists.is_empty() {
+        return Ok(());
+      }
       let title = args[0].as_ref().map(|title| vec![title]);
-      insert_toc(document, &prop_string!(props, "lists"), Some(prop_string!(props, "select")), title)?;
+      insert_toc(document, &lists, Some(prop_string!(props, "select")), title)?;
     },
+    // (no internal name in a `tex=`: `$x\hbox{\tableofcontents}$`)
+    reversion => "",
     properties => sub[args] {
-      let lists = args[1].as_ref().map(|ext| ext.to_string()).unwrap_or_default();
+      let lists = match args[1].as_ref() {
+        Some(ext) => match ext.raw_tokens() {
+          Some(tokens) => do_expand(tokens.clone())?.to_string(),
+          None => ext.to_string(),
+        },
+        None => String::new(),
+      };
       let select = if lists == "toc" { toc_select()? } else { String::new() };
       Ok(stored_map!("lists" => lists, "select" => select))
     }
@@ -574,7 +588,7 @@ pub(crate) fn load() -> Result<()> {
   // \listfigurename / \listtablename live in `latex_constructs_rust_only.rs` section 8.
 
   // The three under names of their own, for a binding that interprets a package raw and puts them back (tocloft_sty.rs:
-  // tocloft's own run `\@starttoc`, which reads a `.toc` LaTeXML never writes; 1811.09408).
+  // tocloft's own run `\@starttoc` under a styled heading, an untitled list; 1811.09408).
   Let!("\\lx@tableofcontents", "\\tableofcontents");
   Let!("\\lx@listoffigures", "\\listoffigures");
   Let!("\\lx@listoftables", "\\listoftables");

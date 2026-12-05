@@ -1,0 +1,33 @@
+% A raw `\@starttoc{<ext>}` puts the kernel's list of `<ext>` in place only for `toc` and a list a float type fills
+% (`\ext@<type>` with an `\ftype@<type>`: float.sty's `\newfloat`), sect08.rs `\lx@starttoc@listof`. A list only
+% `\addcontentsline` fills, as tocloft's `\newlistof` (an `\ext@<type>`, no `\ftype@`), stays absent: that call marks
+% the enclosing section `inlist`, so the list showed "1 Alpha section" (row STARTTOCENTRY).
+% witness: synthetic (review of STARTTOC, tocloft `\newlistof`; SciPost.cls loads tocloft: 1811.09408)
+% oracle:  pdflatex (TL 2025) 0 `!`: "List of Examples 1 First example", "Programs 1 A program 1", "1 Alpha section"
+% engines: rust ab85fc5 E=0 W=0, both headings, no `<TOC>`; STARTTOC r0 E=0 W=0, `<TOC lists="exp">` (the sections)
+%          and `<TOC lists="lop">`; Perl 0.8.8 not run
+% expect:  0 errors, 0 warnings; `<TOC lists="lop">` under "Programs"; no `lists="exp"`
+% status:  RED (STARTTOC r0) -> GREEN (STARTTOC r1)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `<TOC `
+% row:     has `<section xml:id="Sx1"> <title>Programs</title> <TOC lists="lop" scope="global"/> </section>`
+% row:     lacks `lists="exp"`
+% row:     has `<p><text font="bold" fontsize="298%">List of Examples</text></p>`
+\documentclass{article}
+\usepackage{float}
+\usepackage{tocloft}
+\newfloat{program}{tbp}{lop}
+\newlistof{example}{exp}{List of Examples}
+\newcommand{\example}[1]{\refstepcounter{example}\par\noindent Example \theexample. #1%
+  \addcontentsline{exp}{example}{\protect\numberline{\theexample}#1}\par}
+\makeatletter
+\newcommand\listofprograms{\section*{Programs}\@starttoc{lop}}
+\makeatother
+\begin{document}
+\listofexample
+\listofprograms
+\section{Alpha section}
+\example{First example}
+\begin{program}\caption{A program}x\end{program}
+\end{document}

@@ -1,0 +1,24 @@
+% tocloft.sty:1126-1156 gives `\@starttoc` its `\cft<ext>prehook`/`\cft<ext>posthook` only while it is latex.ltx's
+% (`\ifx\@starttoc\@starttoc@latex@orig`), else warns "tocloft bailing out"; the binding shows it latex.ltx's while
+% tocloft loads, then puts the hooks around the kernel's `\@starttoc` and its list (tocloft_sty.rs).
+% witness: synthetic (SciPost.cls loads tocloft: 1811.09408)
+% oracle:  pdflatex (TL 2025) 0 `!`, no tocloft warning: "Figures Before the list. 1 A figure 1 After the list."
+% engines: rust base (ab85fc5) E=0 W=0, the heading and both hook texts, no `<TOC>`; Perl 0.8.8 E=0, no `<TOC>`
+% expect:  0 errors, 0 warnings; "Before the list.", the untitled `<TOC lists="lof">`, "After the list." in that order
+% status:  RED (ab85fc5) -> GREEN (STARTTOC)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `<TOC `
+% row:     has `<para xml:id="Sx1.p1"> <p>Before the list.</p> </para> <TOC lists="lof" scope="global"/> <para xml:id="Sx1.p2"> <p>After the list.</p> </para> </section>`
+\documentclass{article}
+\usepackage{tocloft}
+\renewcommand{\cftlofprehook}{Before the list.}
+\renewcommand{\cftlofposthook}{After the list.}
+\makeatletter
+\newcommand\myfigures{\section*{Figures}\@starttoc{lof}}
+\makeatother
+\begin{document}
+\myfigures
+\section{Intro}
+\begin{figure}\caption{A figure}\end{figure}
+\end{document}

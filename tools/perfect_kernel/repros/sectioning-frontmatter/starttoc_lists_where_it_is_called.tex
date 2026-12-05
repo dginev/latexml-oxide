@@ -1,0 +1,23 @@
+% A document's book.cls-shaped `\tableofcontents` (`\section*{\contentsname}\@starttoc{toc}`): TeX prints the list where
+% `\@starttoc` reads the `.toc` (latex.ltx:17341-17350), so the heading stays and the list follows it. A preamble call
+% lists nothing (TeX reads the file there, before `\begin{document}`; an empty one prints nothing).
+% witness: synthetic (TOC0 root B: 29 TeX Live manuals; afthesis.cls:192, uwthesis.cls:854, tufte-common.def:1720)
+% oracle:  pdflatex (TL 2025) 0 `!`: "Contents 1 Intro 1", then "1 Intro Body."
+% engines: rust base (ab85fc5) E=0 W=0, `<section><title>Contents</title></section>`, no `<TOC>`; Perl 0.8.8 the same
+% expect:  0 errors, 0 warnings; the heading's section holds one untitled `<TOC lists="toc">`; no `lists="xyz"`
+% status:  RED (ab85fc5) -> GREEN (STARTTOC)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `<TOC `
+% row:     has `<section xml:id="Sx1"> <title>Contents</title> <TOC lists="toc" scope="global" select="ltx:part | ltx:chapter | ltx:section | ltx:subsection | ltx:subsubsection | ltx:appendix | ltx:index | ltx:bibliography"/> </section>`
+% row:     lacks `lists="xyz"`
+\documentclass{article}
+\makeatletter
+\@starttoc{xyz}
+\renewcommand\tableofcontents{\section*{\contentsname}\@starttoc{toc}}
+\makeatother
+\begin{document}
+\tableofcontents
+\section{Intro}
+Body.
+\end{document}
