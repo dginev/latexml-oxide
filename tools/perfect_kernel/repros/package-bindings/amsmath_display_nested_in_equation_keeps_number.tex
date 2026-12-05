@@ -1,0 +1,26 @@
+% An amsmath display nested in an open `{equation}`'s math (here in a `\parbox`) saves `\if@eqnsw` and the tag state and
+% restores them at its end: `\mathdisplay` turns `\mathdisplay@push`/`@pop` on in its own group (amsmath.sty:2802-2803,
+% :2900-2947), so the `{equation}` keeps its number through the nested `{displaymath}`, `\[` or `{equation*}` and the
+% cheap intertext after it. Only a display in the intertext text, where `$$` closed that group, clears it (F). OD #1226.
+% oracle:  pdflatex 0 errors: B c=d (1), C c=d (2), E c=d (3), F h=k c=d unnumbered, D z=1 (5)
+% engines: rust base (MAINDEC04) 0 errors, c=d (1), (3), (5), F's c=d (7), D (8); round 1 (EQDDEMPTYNUMr2) only D (5)
+% expect:  0 errors, 0 warnings; the tags and the counter as pdflatex
+% status:  RED -> GREEN (EQDDEMPTYNUM)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 4 `<tag>(`
+% row:     has `<equation xml:id="S0.E1"> <tags> <tag>(1)</tag> <tag role="refnum">1</tag> </tags> <Math mode="display" tex="c=d"`
+% row:     has `<equation xml:id="S0.E2"> <tags> <tag>(2)</tag> <tag role="refnum">2</tag> </tags> <Math mode="display" tex="c=d"`
+% row:     has `<equation xml:id="S0.E3"> <tags> <tag>(3)</tag> <tag role="refnum">3</tag> </tags> <Math mode="display" tex="c=d"`
+% row:     has `<equation xml:id="S0.Ex9"> <Math mode="display" tex="h=k"`
+% row:     has `<equation xml:id="S0.Ex10"> <Math mode="display" tex="c=d"`
+% row:     has `<equation xml:id="S0.E5"> <tags> <tag>(5)</tag> <tag role="refnum">5</tag> </tags> <Math mode="display" tex="z=1"`
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+B \begin{equation} x = \parbox{3cm}{\begin{displaymath} a=b \end{displaymath}} $$ text $$ c=d \end{equation}
+C \begin{equation} x = \parbox{3cm}{\[ a=b \]} $$ text $$ c=d \end{equation}
+E \begin{equation} x = \parbox{3cm}{\begin{equation*} a=b \end{equation*}} $$ text $$ c=d \end{equation}
+F \begin{equation} x = \parbox{3cm}{\[ a=b \]} $$ \[ h=k \] $$ c=d \end{equation}
+D \begin{equation} z=1 \end{equation}
+\end{document}

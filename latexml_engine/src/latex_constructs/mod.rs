@@ -3397,7 +3397,10 @@ pub fn after_equation(whatsit: Option<&mut Whatsit>) -> Result<()> {
 /// \nonumber \\ g &=& h \IEEEyessubnumber`, pdflatex "0f", this port "0a" when the retraction dropped the key; witness
 /// 1610.06458 `eq:inq3`, PDF 36c); and a row whose counters an `\IEEEyesnumber`/`\IEEEyessubnumber` set
 /// ([`EQUATIONROW_HOLDS`]) keeps them, its number passed to the next row ([`EQUATIONROW_CARRY`]).
-fn retract_equation() {
+fn retract_equation() { retract_equation_step(); }
+
+/// [`retract_equation`], returning the counter it stepped back, if it took back a step.
+fn retract_equation_step() -> Option<String> {
   // Phase 1: Gather data (immutable borrows)
   let (ctr, is_preset, is_numbered, rollback, holds) =
     with_value("EQUATION_NUMBERING", |eq_num_opt| {
@@ -3439,7 +3442,9 @@ fn retract_equation() {
       Stored::String(pin(carry)),
       Some(Scope::Global),
     );
-  } else if is_preset {
+  }
+  let mut stepped_back = None;
+  if !holds && is_preset {
     // counter (or ID counter) was stepped, so decrement it.
     let counter_name = if is_numbered {
       ctr.clone()
@@ -3447,6 +3452,7 @@ fn retract_equation() {
       s!("UN{}", ctr)
     };
     let _ = add_to_counter(&counter_name, Number::new(-1));
+    stepped_back = Some(counter_name);
   }
   if let Some(rollback) = rollback
     && let Ok(current) = counter_value("subequation")
@@ -3461,6 +3467,7 @@ fn retract_equation() {
       Some(Scope::Global),
     );
   }
+  stepped_back
 }
 /// Perl: latex_constructs.pool.ltxml lines 2287-2325
 /// eqnarrayBindings — creates alignment with equationgroup/equation/_Capture_ hooks

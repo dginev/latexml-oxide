@@ -470,9 +470,17 @@ LoadDefinitions!({
     "\\lx@eDM@in@equation",
     "\\lx@retract@eqnno\\lx@begin@fake@intertext\\let\\lx@saved@begin@display@math\\lx@begin@display@math\\let\\lx@begin@display@math\\lx@end@fake@intertext"
   );
+  // DIVERGENCE from Perl (#1226): TeX's `$$` ends no `{equation}`, so `\if@eqnsw` holds through it, and the display the
+  // second `$$` opens prints a number only where it still holds: an `{equation*}`, `\[`, `{displaymath}` or
+  // `{equation}` in the text cleared it (amsmath.sty:2819, :2943; pdflatex prints none for `$$ \[ a=b \] $$`).
+  // Witnesses: 1905.10641, 2106.12904.
+  DefMacro!(
+    "\\lx@fake@intertext@end{}",
+    "\\if@eqnsw\\expandafter\\@firstoftwo\\else\\expandafter\\@secondoftwo\\fi{\\end{#1}\\global\\@eqnswtrue}{\\end{#1}}\\def\\lx@fake@intertext@env{#1}"
+  );
   DefMacro!(
     "\\lx@end@fake@intertext",
-    "\\let\\lx@begin@display@math\\lx@saved@begin@display@math\\begin{\\lx@fake@intertext@env}"
+    "\\let\\lx@begin@display@math\\lx@saved@begin@display@math\\if@eqnsw\\expandafter\\@firstoftwo\\else\\expandafter\\@secondoftwo\\fi{\\begin{\\lx@fake@intertext@env}}{\\begin{\\lx@fake@intertext@env}\\lx@retract@eqnno@reopened}"
   );
   // DIVERGENCE from Perl (#334): amsmath.sty:64 `\newif\if@fleqn` starts
   // false, and amsmath's display environments read only it, so an earlier
