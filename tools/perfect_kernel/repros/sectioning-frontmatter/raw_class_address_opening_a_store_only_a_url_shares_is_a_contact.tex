@@ -1,0 +1,36 @@
+% mechanism: the store test of `store_structure_setters` by the opener alone: the class's `\address` (a stored contact
+%   setter, OD #936, rerouted to the frontmatter API) appends a footnote of its line to its author store and
+%   `\begin{tabular}…` to `\addresses`, which only its `\url` (no contact setter of the API) shares and its
+%   `\AtEndDocument` closes with `\end{tabular}`. The rerouted call runs the class's `\address` on an empty line with
+%   the author store kept as it was (`api_branch`): the tabular opens, and the title page gets no empty footnote.
+% witness: synthetic, jaums.cls:450-490 with its `\url` and no `\email` (0708.3763, 2012.08010, 1107.1010)
+% oracle:  pdflatex 0 errors: "ANN ABLE" with a note "Univ Graz", the body, then "Univ Graz" and "URL: x.org"
+% engines: rust MAINDEC04 = 2 errors (`\@end@tabular`, `\endgroup`), the address a contact, "URL: x.org" loose;
+%          JAUMSADDR r0 = 0 errors, the address no contact (review B1)
+% expect:  0 errors, 0 warnings; the address the creator's contact, no note, the URL alone in the class's end tabular
+% status:  RED (MAINDEC04) -> GREEN (JAUMSADDR r1)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     has `<creator role="author"> <personname>Ann Able</personname> <contact name="Address: " role="address">Univ Graz</contact> </creator>`
+% row:     has `<tabular vattach="top" xml:id="p2.1"> <tbody> <tr xml:id="p2.1.1"> <td align="left" class="ltx_nopad_r" xml:id="p2.1.1.1">URL: x.org</td> </tr> </tbody> </tabular>`
+% row:     lacks `<note`
+\begin{filecontents*}{tabaddress.cls}
+\NeedsTeXFormat{LaTeX2e}\ProvidesClass{tabaddress}[2026/12/05 test]
+\LoadClass{article}
+\let\authors\@empty \let\addresses\@empty
+\renewcommand{\author}[1]{\g@addto@macro\authors{\uppercase{#1}}}
+\newcommand{\address}[1]{\g@addto@macro\authors{\footnote{#1}}%
+  \g@addto@macro\addresses{\begin{tabular}[t]{@{}l@{}}#1}}
+\newcommand{\url}[1]{\g@addto@macro\addresses{\\ URL: #1}}
+\AtEndDocument{\ifx\addresses\@empty\else\par\bigskip\noindent\addresses\end{tabular}\fi}
+\def\@maketitle{\begin{center}{\Large\@title\par}\vskip 1em\authors\end{center}}
+\end{filecontents*}
+\documentclass{tabaddress}
+\title{T}
+\author{Ann Able}
+\address{Univ Graz}
+\url{x.org}
+\begin{document}
+\maketitle
+Body text.
+\end{document}

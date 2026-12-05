@@ -1,0 +1,83 @@
+% mechanism: the store-structure key is assigned on every reroute (`reroute_in_place_contact_setters`): the class's
+%   `\address` opens a tabular in `\addresses` (a stored contact setter, OD #936, #1227) and runs on an empty line; a
+%   package then redefines `\address` to print its line in place and store nothing, and its rerouted call runs no
+%   empty call of it — the class's key had stayed and printed the package's label alone (review JAUMSADDR r1 S1, st1).
+% witness: synthetic, jaums.cls:450-470 (0708.3763, 2012.08010, 1107.1010) and a package redefining `\address`
+% oracle:  pdflatex 0 errors: "Addr: Univ A, Graz", then the title "A Title", "ANN ABLE" and the body
+% engines: rust MAINDEC04 = 0 errors, the address a contact; JAUMSADDR r1 = 0 errors, a title page holding "Addr:" alone
+% expect:  0 errors, 0 warnings; the address the creator's contact, no title-page block
+% status:  RED (JAUMSADDR r1) -> GREEN (JAUMSADDR r2)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     has `<creator role="author"> <personname>Ann Able</personname> <contact name="Address: " role="address">Univ A, Graz</contact> </creator>`
+% row:     lacks `<titlepage`
+% row:     count 1 `<para `
+\begin{filecontents*}{addrpkg.sty}
+\ProvidesPackage{addrpkg}[2026/12/05 test]
+\renewcommand{\address}[1]{\par\noindent{\small Addr: #1\par}}
+\end{filecontents*}
+\begin{filecontents*}{jaums.cls}
+% A minimal stand-in for jaums.cls (v0.2e, 1998; line numbers of 0708.3763's copy), written for a latexml-oxide
+% test: its jamsb switch and option (:193, :252), \author and \address (:438-472), \email and \url (:493-494),
+% \@setaddresses (:502-514), its \AtEndDocument (:538-541), \and (:597) and \@maketitle's \@thefnmark (:755).
+\NeedsTeXFormat{LaTeX2e}\ProvidesClass{jaums}[1998/08/19 stand-in]
+\newif\if@jamsb \@jamsbfalse
+\DeclareOption{jamsb}{\@jamsbtrue}
+\ProcessOptions\relax
+\LoadClass{article}
+\RequirePackage{ifthen}
+\renewcommand{\author}[2][]{%
+   \ifx\@empty\authors
+      \gdef\shortauthors{#1}\gdef\authors{\uppercase{#2}}%
+   \else
+      \g@addto@macro\shortauthors{\and#1}%
+      \g@addto@macro\authors{\and\uppercase{#2}}%
+   \fi}
+\edef\author{\noexpand\@dblarg\expandafter\noexpand\csname\string\author\endcsname}
+\let\shortauthors\@empty \let\authors\@empty \let\addresses\@empty
+\newcounter{addressctr}
+\newcommand{\address}[2][]{
+   \stepcounter{addressctr}
+   \if@jamsb
+      \g@addto@macro\authors{\stepcounter{footnote}\@textsuperscript{\scriptsize\thefootnote}\@footnotetext{\def\\{, }#2}}%
+   \else
+      \ifx\addresses\@empty
+         \g@addto@macro\addresses{\vskip -4mm\noindent\begin{tabular}[t]{@{}l@{}}\address{#1}{#2}}
+      \else
+         \ifthenelse{\isodd{\value{addressctr}}}{
+            \g@addto@macro\addresses{\end{tabular}\\[+20pt] \begin{tabular}[t]{@{}l@{}}\address{#1}{#2}
+         }} {
+            \g@addto@macro\addresses{\end{tabular}\hfill\begin{tabular}[t]{@{}r@{}}\address{#1}{#2}
+         }}
+      \fi
+   \fi
+}
+\newcommand{\email}[2][]{\g@addto@macro\addresses{\email{#1}{#2}}}
+\newcommand{\url}[2][]{\g@addto@macro\addresses{\url{#1}{#2}}}
+\newcommand{\@setaddresses}{
+   \begingroup
+      \def\address##1##2{##2}
+      \def\email##1##2{\\ e-mail: ##2}
+      \def\url##1##2{\\ URL: ##2}
+      \normalsize\rmfamily
+      \ifx\addresses\empty
+      \else
+         \par\bigskip
+         \noindent\addresses\end{tabular}
+      \fi
+   \endgroup
+}
+\AtEndDocument{\if@jamsb\else\@setaddresses\fi}
+\def\and{\unskip{ }and \ignorespaces}
+\def\@maketitle{\def\@thefnmark{\thefootnote}%
+   \begin{center}{\Large\@title\par}\vskip 1em\authors\end{center}}
+\end{filecontents*}
+\documentclass{jaums}
+\usepackage{addrpkg}
+\title{A Title}
+\author{Ann Able}
+\begin{document}
+\address{Univ A, Graz}
+\maketitle
+Body text.
+\end{document}

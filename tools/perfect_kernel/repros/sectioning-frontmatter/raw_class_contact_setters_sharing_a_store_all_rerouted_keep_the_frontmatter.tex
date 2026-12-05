@@ -1,0 +1,33 @@
+% mechanism: a store every writer of which is rerouted (`reroute_in_place_contact_setters`): the class's `\address`
+%   and `\email` each append to its author store (stored contact setters, OD #936) and, balanced, to one more store
+%   `\@contacts` its `\AtEndDocument` prints; both lines stay the author's contacts and the store stays empty, as on
+%   the base (no store structure, `store_structure_setters`).
+% witness: synthetic, the sibling of jaums.cls:450-490's shared `\addresses` (0708.3763) where every setter reroutes
+% oracle:  pdflatex 0 errors: "ANN ABLE" with the address and e-mail as notes, the body, then "Univ Graz" and
+%          "E-mail: a@b.c"
+% engines: rust MAINDEC04 = 0 errors, the address and the e-mail contacts of the author (a no-regression guard)
+% expect:  0 errors, 0 warnings; one creator with the address and the e-mail contacts
+% status:  CONTROL (MAINDEC04 and JAUMSADDR alike)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     has `role="address">Univ Graz</contact>`
+% row:     has `role="email">a@b.c</contact>`
+\begin{filecontents*}{allcontacts.cls}
+\NeedsTeXFormat{LaTeX2e}\ProvidesClass{allcontacts}[2026/12/05 test]
+\LoadClass{article}
+\let\authors\@empty \let\@contacts\@empty
+\renewcommand{\author}[1]{\g@addto@macro\authors{\uppercase{#1}}}
+\newcommand{\address}[1]{\g@addto@macro\authors{\footnote{#1}}\g@addto@macro\@contacts{\par #1}}
+\newcommand{\email}[1]{\g@addto@macro\authors{\footnote{#1}}\g@addto@macro\@contacts{\par E-mail: #1}}
+\AtEndDocument{\ifx\@contacts\@empty\else\par\bigskip\@contacts\fi}
+\def\@maketitle{\begin{center}{\Large\@title\par}\vskip 1em\authors\end{center}}
+\end{filecontents*}
+\documentclass{allcontacts}
+\title{T}
+\author{Ann Able}
+\address{Univ Graz}
+\email{a@b.c}
+\begin{document}
+\maketitle
+Body text.
+\end{document}
