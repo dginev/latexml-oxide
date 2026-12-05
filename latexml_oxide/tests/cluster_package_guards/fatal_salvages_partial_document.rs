@@ -762,9 +762,9 @@ fn a_digestion_fatal_closes_each_unfinished_construct() {
       ])],
     ),
     (
-      // RED (row R FATALSALVAGE-MATHARGS): a math construct opens into its last argument alone, so the root's index is
-      // lost (pdflatex prints ∛x; int kept the whole formula; round 2 spliced the index as text)
-      "a root after a \\text in math: its radicand alone (RED)",
+      // a math construct among the handed-back boxes stays closed and builds as a formula of its own, its index kept
+      // (pdflatex prints ∛x)
+      "a root after a \\text in math: the whole root",
       include_str!(
         "../../../tools/perfect_kernel/repros/rhai-bindings/digest_fatal_in_a_root_after_text_in_math.tex"
       ),
@@ -772,7 +772,7 @@ fn a_digestion_fatal_closes_each_unfinished_construct() {
       0,
       &[("p", &[
         "<p>First paragraph.</p>",
-        "<p>Before <Math mode=\"inline\" tex=\"a\" text=\"a\" xml:id=\"p2.m1\"><XMath><XMTok font=\"italic\" role=\"UNKNOWN\">a</XMTok></XMath></Math> if <text font=\"italic\">x</text></p>",
+        "<p>Before <Math mode=\"inline\" tex=\"a\" text=\"a\" xml:id=\"p2.m1\"><XMath><XMTok font=\"italic\" role=\"UNKNOWN\">a</XMTok></XMath></Math> if <Math mode=\"inline\" tex=\"\\sqrt[3]{x}\" text=\"nth-root@(3, x)\" xml:id=\"p2.m2\"><XMath><XMApp><XMTok meaning=\"nth-root\"/><XMTok fontsize=\"70%\" meaning=\"3\" role=\"NUMBER\">3</XMTok><XMTok font=\"italic\" role=\"UNKNOWN\">x</XMTok></XMApp></XMath></Math></p>",
       ])],
     ),
     (
@@ -994,6 +994,89 @@ fn a_digestion_fatal_closes_each_unfinished_construct() {
         "{name}: fatals {fatals:#?}, {errors} Error: lines (want {want_errors}), {warnings} Warning: lines (want \
          {want_warnings}), status {status:?} ({code}), {}\n{xml}\n{log}",
         wrong.join("; ")
+      ));
+    }
+  }
+  assert!(failures.is_empty(), "{}", failures.join("\n\n"));
+}
+
+/// A math construct the salvage keeps closed after a formula's `\text` is a formula of its own in any container, through
+/// the math parser (`constructor::salvaged_formula`, OD #251): a gather row's <equation>, an align and an eqnarray cell,
+/// and `\boxed`, whose root is an <XMArg>, in a paragraph. The document validates. (row, repro, the element, every one
+/// of them; one `Fatal:` line, no other)
+#[test]
+fn a_salvaged_math_construct_is_a_formula_in_any_container() {
+  let rows: &[(&str, &str, &str, &[&str])] = &[
+    (
+      "gather",
+      include_str!(
+        "../../../tools/perfect_kernel/repros/rhai-bindings/digest_fatal_in_a_fraction_after_text_in_a_gather.tex"
+      ),
+      "equation",
+      &[
+        "<equation><Math mode=\"display\" tex=\"\\displaystyle a\" text=\"a\" xml:id=\"S0.EGx1.m1\"><XMath><XMTok font=\"italic\" role=\"UNKNOWN\">a</XMTok></XMath></Math><text> if </text><Math mode=\"display\" tex=\"\\frac{n}{d}\" text=\"n / d\" xml:id=\"S0.EGx1.m2\"><XMath><XMApp><XMTok mathstyle=\"text\" meaning=\"divide\" role=\"FRACOP\"/><XMTok font=\"italic\" role=\"UNKNOWN\">n</XMTok><XMTok font=\"italic\" role=\"UNKNOWN\">d</XMTok></XMApp></XMath></Math></equation>",
+      ],
+    ),
+    (
+      "align",
+      include_str!(
+        "../../../tools/perfect_kernel/repros/rhai-bindings/digest_fatal_in_a_fraction_after_text_in_an_align_cell.tex"
+      ),
+      "td",
+      &[
+        "<td align=\"right\"><Math mode=\"inline\" tex=\"\\displaystyle a\" text=\"a\" xml:id=\"S0.EGx1.m1\"><XMath><XMTok font=\"italic\" role=\"UNKNOWN\">a</XMTok></XMath></Math> if <Math mode=\"inline\" tex=\"\\frac{n}{d}\" text=\"n / d\" xml:id=\"S0.EGx1.m2\"><XMath><XMApp><XMTok mathstyle=\"text\" meaning=\"divide\" role=\"FRACOP\"/><XMTok font=\"italic\" role=\"UNKNOWN\">n</XMTok><XMTok font=\"italic\" role=\"UNKNOWN\">d</XMTok></XMApp></XMath></Math></td>",
+      ],
+    ),
+    (
+      "eqnarray",
+      include_str!(
+        "../../../tools/perfect_kernel/repros/rhai-bindings/digest_fatal_in_a_fraction_after_text_in_an_eqnarray_cell.tex"
+      ),
+      "td",
+      &[
+        "<td align=\"right\"><Math mode=\"inline\" tex=\"\\displaystyle a\" text=\"a\" xml:id=\"S0.EGx1.m1\"><XMath><XMTok font=\"italic\" role=\"UNKNOWN\">a</XMTok></XMath></Math> if <Math mode=\"inline\" tex=\"\\frac{n}{d}\" text=\"n / d\" xml:id=\"S0.EGx1.m2\"><XMath><XMApp><XMTok mathstyle=\"text\" meaning=\"divide\" role=\"FRACOP\"/><XMTok font=\"italic\" role=\"UNKNOWN\">n</XMTok><XMTok font=\"italic\" role=\"UNKNOWN\">d</XMTok></XMApp></XMath></Math></td>",
+      ],
+    ),
+    (
+      "boxed",
+      include_str!(
+        "../../../tools/perfect_kernel/repros/rhai-bindings/digest_fatal_in_a_boxed_after_text_in_math.tex"
+      ),
+      "p",
+      &[
+        "<p>First paragraph.</p>",
+        "<p>Before <Math mode=\"inline\" tex=\"a\" text=\"a\" xml:id=\"p2.m1\"><XMath><XMTok font=\"italic\" role=\"UNKNOWN\">a</XMTok></XMath></Math> if <Math mode=\"inline\" tex=\"\\boxed{ab}\" text=\"a * b\" xml:id=\"p2.m2\"><XMath><XMApp enclose=\"box\"><XMTok meaning=\"times\" role=\"MULOP\">\u{2062}</XMTok><XMTok font=\"italic\" role=\"UNKNOWN\">a</XMTok><XMTok font=\"italic\" role=\"UNKNOWN\">b</XMTok></XMApp></XMath></Math></p>",
+      ],
+    ),
+  ];
+  let files: &[(&str, &str)] = &[(
+    "lxmbf.sty.rhai",
+    include_str!("../../../tools/perfect_kernel/repros/rhai-bindings/lxmbf.sty.rhai"),
+  )];
+  let jing = latexml::util::test::JING.met();
+  let mut failures = Vec::new();
+  for (name, tex, tag, want) in rows {
+    let (log, xml) = latexml::util::test::convert_files_with(tex, files, None);
+    let fatals = log.lines().filter(|l| l.starts_with("Fatal:")).count();
+    let others = log
+      .lines()
+      .filter(|l| l.starts_with("Error:") || l.starts_with("Warning:"))
+      .count();
+    let found = latexml::util::test::xml_elements(&xml, tag, &[]);
+    let want: Vec<String> = want
+      .iter()
+      .map(|e| latexml::util::test::normalize_markup(e))
+      .collect();
+    let invalid = if jing {
+      latexml::util::test::rng_error_count(&xml)
+        .expect("jing is present but its validation run failed")
+    } else {
+      0
+    };
+    if fatals != 1 || others != 0 || found != want || invalid != 0 {
+      failures.push(format!(
+        "{name}: {fatals} Fatal:, {others} Error:/Warning: lines, {invalid} jing errors, <{tag}>: {found:#?} (want \
+         {want:#?})\n{xml}\n{log}"
       ));
     }
   }

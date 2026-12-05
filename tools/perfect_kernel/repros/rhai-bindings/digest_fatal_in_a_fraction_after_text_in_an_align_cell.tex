@@ -1,0 +1,18 @@
+% mechanism: as digest_fatal_in_a_fraction_after_text_in_math.tex, in an `align` cell: the `\frac` kept closed after the
+%   cell formula's `\text` is wrapped in a formula of its own (`stomach::unclose_salvaged`,
+%   `constructor::salvaged_formula`, OD #251), so the cell holds two <Math>, valid
+% witness: synthetic (SALVMATH probe r31; the binding lxmbf.sty.rhai, lxmbf.sty for pdflatex)
+% oracle:  pdflatex (TL 2025, -no-shell-escape) 0 errors: "Before a if after." with n over d, "(1)"
+% engines: main 4f4982af4f2: the cell "a if d" (n lost); SALVMATH round 1: n and d kept, but a bare <XMApp> in the
+%   <MathBranch>'s <td> and in an <XMText> of the main <Math> (jing 2), 0 errors; round 2: as expected
+% expect:  1 fatal error, E=0 W=0, jing 0; the fraction a formula of its own in the cell
+% status:  RED (row R FATALSALVAGE-MATHARGS-CELL) -> GREEN (SALVMATH; guard
+%   fatal_salvages_partial_document::a_salvaged_math_construct_is_a_formula_in_any_container)
+\documentclass{article}
+\usepackage{amsmath}
+\usepackage{lxmbf}
+\begin{document}
+First paragraph.
+
+Before \begin{align} a \text{ if } \frac{n}{d \lxmbf} \end{align} after.
+\end{document}

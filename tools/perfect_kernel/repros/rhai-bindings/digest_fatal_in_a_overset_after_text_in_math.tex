@@ -1,0 +1,18 @@
+% mechanism: as digest_fatal_in_a_root_after_text_in_math.tex, for `\overset`: a math construct the salvage closed
+%   among the boxes handed back after the formula's `\text` stays closed, every argument kept
+%   (`stomach::unclose_salvaged`)
+% witness: synthetic (SALVMATH, row R FATALSALVAGE-MATHARGS; the binding lxmbf.sty.rhai, lxmbf.sty for pdflatex)
+% oracle:  pdflatex (TL 2025, -no-shell-escape) 0 errors: "Before a if b after." (t over b)
+% engines: main 4f4982af4f2: b alone, as text; SALVMATH: as expected
+% expect:  1 fatal error, E=0 W=0; the whole `\overset` a formula of its own after the `\text`
+% status:  RED (main) -> GREEN (SALVMATH; guard: these rows, `guard_rows::rhai_bindings`)
+% row:     fatals 1
+% row:     has `<Math mode="inline" tex="\overset{t}{b}" text="t@(b)" xml:id="p2.m2"> <XMath> <XMApp> <XMTok font="italic" fontsize="70%" role="OVERACCENT">t</XMTok> <XMTok font="italic" role="UNKNOWN">b</XMTok> </XMApp> </XMath> </Math>`
+\documentclass{article}
+\usepackage{amsmath}
+\usepackage{lxmbf}
+\begin{document}
+First paragraph.
+
+Before $a \text{ if } \overset{t}{b \lxmbf}$ after.
+\end{document}

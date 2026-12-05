@@ -659,6 +659,30 @@ fn salvaged_trailer(
   trailer.into()
 }
 
+/// A math construct the salvage kept closed and handed out of its formula, as a formula of its own: the kernel's inline
+/// formula (`\lx@begin@inline@math`) around it, with an empty trailer, as `$…$` builds one (OD #251). Itself, if that
+/// constructor is not defined.
+pub(crate) fn salvaged_formula(item: Digested) -> Digested {
+  let Ok(Some(definition)) = lookup_definition(&T_CS!("\\lx@begin@inline@math")) else {
+    return item;
+  };
+  let parts = WhatsitParts {
+    definition,
+    args: Vec::new(),
+    state_font: lookup_font(),
+    ismath: false,
+    in_paragraph: false,
+    stated: Vec::new(),
+    withheld: false,
+  };
+  let math_mode: PropertiesClosure = Rc::new(|_args| Ok(stored_map!("mode" => "math")));
+  let Ok(mut formula) = parts.assemble(&math_mode, false) else {
+    return item;
+  };
+  formula.set_body(vec![item, crate::list::List::new(Vec::new()).into()]);
+  formula.into()
+}
+
 /// A salvaged whatsit's [`Constructor::salvage_close`] hooks, run at `depth`, where its close runs them (OD #251): a
 /// minipage's captioned panel claims its own caption, and its float gets its own back.
 fn run_salvage_close(

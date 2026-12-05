@@ -2785,16 +2785,22 @@ pub fn split_off_after_leading_math(boxes: &mut Vec<Digested>) -> Vec<Digested> 
   rest
 }
 
-/// A construct the salvage closed inside the boxes a math construct hands back opens again into what its closer took,
-/// the last argument or the body it was digesting ([`SALVAGED_PART`]), as before closers: a math-only one
-/// (`\lx@begin@inmath@text`'s `<ltx:XMText>`) cannot be built outside its formula (2203.12624), and one kept closed keeps
-/// the levels nested in it inside a formula (1903.08357). Its other arguments (an option, keyvals, a width) are not
-/// text and go (`\parbox[t]` gave a "t"); an alignment keeps its rows (no boxes of its whatsit).
+/// A construct the salvage closed among the boxes a math construct hands back opens into the part its closer took
+/// ([`SALVAGED_PART`]; 2203.12624, 1903.08357); an alignment stays closed, and a math construct too, as a formula of its
+/// own (`constructor::salvaged_formula`), unless it ends the paragraph (OD #251).
 fn unclose_salvaged(item: Digested, into: &mut Vec<Digested>) {
+  let mut formula = false;
   let part = match item.data() {
     DigestedData::Whatsit(whatsit) => {
       let whatsit = whatsit.borrow();
-      if whatsit.get_property_bool(SALVAGED) && !whatsit.properties.contains_key("alignment") {
+      formula = whatsit.get_property_bool(SALVAGED)
+        && whatsit.is_math()
+        && !is_math_shift_text(&whatsit)
+        && !ends_paragraph(&item);
+      if whatsit.get_property_bool(SALVAGED)
+        && !whatsit.properties.contains_key("alignment")
+        && !formula
+      {
         match whatsit.properties.get(SALVAGED_PART) {
           Some(Stored::String(part)) if *part == pin!("body") => {
             BoxOps::get_body(&*whatsit).ok().flatten()
@@ -2820,6 +2826,7 @@ fn unclose_salvaged(item: Digested, into: &mut Vec<Digested>) {
       },
       _ => unclose_salvaged(part, into),
     },
+    None if formula => into.push(crate::definition::constructor::salvaged_formula(item)),
     None => into.push(item),
   }
 }

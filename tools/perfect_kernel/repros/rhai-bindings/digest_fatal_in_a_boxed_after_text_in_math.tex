@@ -1,0 +1,17 @@
+% mechanism: as digest_fatal_in_a_fraction_after_text_in_math.tex, for `\boxed`, whose root is an <XMArg>: the kept
+%   construct goes through the math parser as a formula of its own (`constructor::salvaged_formula`), as `$\boxed{ab}$`
+% witness: synthetic (SALVMATH review B1, probe q06; the binding lxmbf.sty.rhai, lxmbf.sty for pdflatex)
+% oracle:  pdflatex (TL 2025, -no-shell-escape) 0 errors: "Before a if ab after." (ab boxed)
+% engines: main 4f4982af4f2: "ab" as text; SALVMATH round 1: a bare <XMArg enclose="box"> in the <p> (jing 1); round 2:
+%   as expected
+% expect:  1 fatal error, E=0 W=0, jing 0; <Math tex="\boxed{ab}"> holding <XMApp enclose="box">
+% status:  RED (SALVMATH review B1) -> GREEN (SALVMATH; guard
+%   fatal_salvages_partial_document::a_salvaged_math_construct_is_a_formula_in_any_container)
+\documentclass{article}
+\usepackage{amsmath}
+\usepackage{lxmbf}
+\begin{document}
+First paragraph.
+
+Before $a \text{ if } \boxed{ab \lxmbf}$ after.
+\end{document}

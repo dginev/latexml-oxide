@@ -1,0 +1,24 @@
+% mechanism: as digest_fatal_in_a_root_after_text_in_math.tex, for `\binom`: a math construct the salvage closed
+%   among the boxes handed back after the formula's `\text` stays closed, every argument kept
+%   (`stomach::unclose_salvaged`)
+%   The numerator n is lost inside a formula too (`$a + \binom{n}{k \lxmbf}$`, W=2): `\atop`'s own salvage
+% witness: synthetic (SALVMATH, row R FATALSALVAGE-MATHARGS; the binding lxmbf.sty.rhai, lxmbf.sty for pdflatex)
+% oracle:  pdflatex (TL 2025, -no-shell-escape) 0 errors: "Before a if nk after." (n over k in parentheses)
+% engines: main 4f4982af4f2: the `(` an <XMTok> in the <p>, then k (jing 1); SALVMATH: the binomial a formula of its
+%   own, valid, but its numerator n lost: an empty <XMRef> and W=2 "Missing idref"
+% expect:  1 fatal error, E=0 W=0; the binomial a formula of its own, n over k
+% status:  RED (main) -> PARTIAL (SALVMATH; row R ATOPSALVAGE: numerator lost); these rows pin the partial output, W=2,
+%   so a fix of ATOPSALVAGE flips them on purpose (`guard_rows::rhai_bindings`)
+% row:     fatals 1
+% row:     warnings 2
+% row:     has `<XMTok meaning="binomial" name="binom" role="UNKNOWN"/>`
+% row:     has `<XMTok font="italic" fontsize="70%" role="UNKNOWN" xml:id="p2.m2.2">k</XMTok>`
+% row:     lacks `</Math> if <XMTok`
+\documentclass{article}
+\usepackage{amsmath}
+\usepackage{lxmbf}
+\begin{document}
+First paragraph.
+
+Before $a \text{ if } \binom{n}{k \lxmbf}$ after.
+\end{document}
