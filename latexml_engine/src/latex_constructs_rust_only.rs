@@ -38,6 +38,8 @@ use crate::{
 
 /// The property of `\lx@toc@copy@caption`'s mark: the list entry is the caption's own text.
 pub const TOC_COPY_OF_CAPTION: &str = "lx@toc@copy@caption";
+/// The property of `\lx@toc@copy@caption`'s mark: the `\label` the caption's text begins with, which the copy drops.
+pub const TOC_COPY_CAPTION_LABEL: &str = "lx@toc@copy@caption@label";
 
 /// A caption's text without the `\lx@label@type{…}\lx@caption@postlabel{…}` `\@caption@postlabel` put before it.
 fn without_postlabel(mut tokens: &[Token]) -> &[Token] {
@@ -129,21 +131,32 @@ LoadDefinitions!({
   // `perfect_kernel_batch71a::undelimited_argument_warning_once_per_occurrence`). Chosen by the tokens, without
   // expanding either (a `[short]` opening with a conditional, KNOWN_PERL_ERRORS #468).
   DefMacro!("\\lx@toc@copy@text{}{}", sub[(short, caption)] {
+    // (the mark keeps the `\label` `\@caption@postlabel` put before the caption's text, which the copy drops)
+    let text = without_postlabel(caption.unlist_ref());
+    let label = &caption.unlist_ref()[..caption.unlist_ref().len() - text.len()];
+    let mut tokens = vec![T_CS!("\\lx@toc@copy@caption"), T_BEGIN!()];
+    tokens.extend_from_slice(label);
+    tokens.push(T_END!());
     if short.is_empty() || short == caption {
-      let mut tokens = vec![T_CS!("\\lx@toc@copy@caption"), T_CS!("\\lx@reread@copy")];
+      tokens.push(T_CS!("\\lx@reread@copy"));
       tokens.extend(caption.unlist());
       Tokens::new(tokens)
-    } else if short.unlist_ref() == without_postlabel(caption.unlist_ref()) {
+    } else if short.unlist_ref() == text {
       // (the caption's text, but the `\label` `\@caption@postlabel` put before it alone: read as is, marked, OD #1185)
-      Tokens::new(std::iter::once(T_CS!("\\lx@toc@copy@caption")).chain(short.unlist()).collect())
+      tokens.extend(short.unlist());
+      Tokens::new(tokens)
     } else {
       short
     }
   });
-  // (an empty box marks the copy the caption's own text: a salvage makes the caption from it, OD #1185)
-  DefPrimitive!("\\lx@toc@copy@caption", {
+  // (an empty box marks the copy the caption's own text: a salvage makes the caption from it, with its `\label`, OD
+  // #1185, #1237)
+  DefPrimitive!("\\lx@toc@copy@caption{}", sub[(label)] {
     let mut mark = List::new(Vec::new());
     mark.set_property(TOC_COPY_OF_CAPTION, true);
+    if !label.is_empty() {
+      mark.set_property(TOC_COPY_CAPTION_LABEL, Stored::Tokens(label));
+    }
     Ok(vec![mark.into()])
   });
   DefMacro!(

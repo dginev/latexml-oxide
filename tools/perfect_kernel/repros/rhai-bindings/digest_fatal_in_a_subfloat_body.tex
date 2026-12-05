@@ -1,0 +1,23 @@
+% mechanism: subfig's `\subfloat[list][caption]{body}` sets its body before its caption (subfig.sty:375-376); the
+%   caption waits while the body is read (`\lx@subfig@pending`, subfig_sty.rs) and the sub-float's end, which the
+%   digestion salvage runs (`Constructor::salvage_end`, OD #251, #1237), makes it when a Fatal ended the body: the
+%   sub-float keeps its caption, number and label
+% witness: synthetic (row DIGFATAL-CLOSE; the binding lxmbf.sty.rhai, lxmbf.sty for pdflatex)
+% oracle:  pdflatex (TL 2025, -no-shell-escape) 0 errors: "First paragraph, see 1a and 1b." the panels "A" and
+%   "B C" captioned "(a) Cap A" and "(b) Cap B", "Second paragraph."
+% engines: Perl (not run): no salvage, a Fatal ends the document; DIGFATALFLT base: 1 fatal error, E=0 W=0, the
+%   second sub-float <figure class="ltx_figure_panel" xml:id="fig1"><p>B</p></figure>: no tags, caption or label
+% expect:  1 fatal error, E=0 W=0; <figure … labels="LABEL:f:b" xml:id="S0.F1.sf2"><tags>…<tag role="refnum">1b</tag>
+%   </tags><p>B</p><toccaption>…List B</toccaption><caption>…Cap B</caption></figure>
+% status:  RED (DIGFATALFLT base) -> GREEN (DIGFATALFLT; guard
+%   fatal_salvages_partial_document::a_digestion_fatal_closes_each_unfinished_construct)
+\documentclass{article}
+\usepackage{subfig}
+\usepackage{lxmbf}
+\begin{document}
+First paragraph, see \ref{f:a} and \ref{f:b}.
+
+\begin{figure}[h] \centering \subfloat[Cap A\label{f:a}]{A}
+\subfloat[List B][Cap B\label{f:b}]{B \lxmbf\ C} \end{figure}
+Second paragraph.
+\end{document}
