@@ -2070,6 +2070,50 @@ pub fn add_meaning_rec(document: &mut Document, mut node: Node, meaning: &str) -
   Ok(())
 }
 
+/// Puts a stretchy fence in `cell`, as plain's `\bordermatrix` draws its parentheses (Perl plain_constructs.pool.ltxml
+/// L251-271): an `XMWrap` of `height`, raised by `yoffset`, holding the `role` (OPEN/CLOSE) delimiter and a strut of
+/// `half` above and below its axis, which a MathML renderer stretches the delimiter to.
+pub fn append_stretchy_fence(
+  document: &mut Document,
+  cell: &mut Node,
+  role: &str,
+  delimiter: &str,
+  (height, yoffset, half): (Dimension, Dimension, Dimension),
+  font: &Font,
+) -> Result<()> {
+  let wrap_attrs = HashMap::from_iter([
+    ("height".to_string(), height.to_attribute()),
+    ("yoffset".to_string(), yoffset.to_attribute()),
+  ]);
+  let mut wrap =
+    document.open_element_at(cell, "ltx:XMWrap", Some(wrap_attrs), Some(font.clone()))?;
+  let token_attrs = HashMap::from_iter([
+    ("role".to_string(), role.to_string()),
+    ("stretchy".to_string(), "true".to_string()),
+  ]);
+  let mut token = document.open_element_at(
+    &mut wrap,
+    "ltx:XMTok",
+    Some(token_attrs),
+    Some(font.clone()),
+  )?;
+  let _ = token.set_content(delimiter);
+  document.close_element_at(&mut token)?;
+  let strut_attrs = HashMap::from_iter([
+    ("height".to_string(), half.to_attribute()),
+    ("depth".to_string(), half.to_attribute()),
+  ]);
+  let mut strut = document.open_element_at(
+    &mut wrap,
+    "ltx:XMTok",
+    Some(strut_attrs),
+    Some(font.clone()),
+  )?;
+  let _ = strut.set_content(" ");
+  document.close_element_at(&mut strut)?;
+  document.close_element_at(&mut wrap)
+}
+
 #[cfg(test)]
 mod tests {
   use libxml::parser::Parser as XmlParser;

@@ -1063,6 +1063,9 @@ const API_KEYS_OUTSIDE_PERLS: &[(&str, usize)] = &[
   ("_zone= package/aa_support_sty.rs", 2),
   ("_zone= package/elsarticle_cls.rs", 2),
   ("_zone= package/revtex4_support_sty.rs", 2),
+  // (BLKFENCE, raised: a DOM mark, not a frontmatter key — the internal row attribute naming a blkarray block,
+  // which the block fences find its rows by and remove)
+  ("const _blkarray_block package/blkarray_sty.rs", 1),
   // (BC1, raised with its reason: the author block's own creator the emitter writes, `BLOCK_CREATOR`, takes no place in its
   // role's count — Perl's `\lx@add@frontmatter@now` counts every creator with a role, and the nameless creator relocate's
   // orphan-sharing branch made, which this one replaces, was counted by nothing: no key of Perl's says uncounted)

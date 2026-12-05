@@ -982,10 +982,41 @@ fn is_genuinely_unparsed(node: &Node, document: &Document) -> bool {
   genuinely_unparsed_rec(node, document, &mut Vec::new())
 }
 
+/// A fence standing in a cell of its own, spanning the rows beside it, as `\bordermatrix`'s parentheses
+/// (plain_constructs.pool.ltxml:230-271) and blkarray's block delimiters (blkarray.sty:1556-1566): an XMWrap in an
+/// XMCell holding one stretchy OPEN or CLOSE token and its struts (blank tokens of no role); a side label beside it is
+/// the cell's own. The fence is no expression, so it is not parsed and does not leave its formula unparsed (Perl
+/// parses it and fails; OD #1218; 1811.10792, 2310.17416).
+fn is_cell_fence(wrap: &Node) -> bool {
+  if get_node_qname(wrap) != pin!("ltx:XMWrap")
+    || !wrap
+      .get_parent()
+      .is_some_and(|cell| get_node_qname(&cell) == pin!("ltx:XMCell"))
+  {
+    return false;
+  }
+  let (mut fences, mut others) = (0, 0);
+  for item in element_nodes(wrap) {
+    let role = item.get_attribute("role");
+    if get_node_qname(&item) != pin!("ltx:XMTok") {
+      others += 1;
+    } else if matches!(role.as_deref(), Some("OPEN" | "CLOSE"))
+      && item.get_attribute("stretchy").as_deref() == Some("true")
+    {
+      fences += 1;
+    } else if role.is_some() || !item.get_content().trim().is_empty() {
+      others += 1;
+    }
+  }
+  fences == 1 && others == 0
+}
+
 fn genuinely_unparsed_rec(node: &Node, document: &Document, refs: &mut Vec<String>) -> bool {
   let tag = get_node_qname(node);
   if let Some(item) = item_beside_phantoms(node) {
     genuinely_unparsed_rec(&item, document, refs)
+  } else if is_cell_fence(node) {
+    false
   } else if tag == pin!("ltx:XMWrap") || tag == pin!("ltx:XMArg") || node.has_attribute("_unparsed")
   {
     true
@@ -2076,6 +2107,8 @@ impl MathParser {
       let tag = get_node_qname(&child);
       if tag == pin!("ltx:XMArg") {
         self.parse_rec(child, "Anything", document)?;
+      } else if tag == pin!("ltx:XMWrap") && is_cell_fence(&child) {
+        // A fence spanning the rows beside it, no expression: left as built, neither parsed nor failed.
       } else if tag == pin!("ltx:XMWrap") {
         // The XMWrap's role overrides whatever the inner parse produces, and
         // must NOT reach the lexer: node_to_grammar_lexemes would emit
@@ -2982,10 +3015,8 @@ impl MathParser {
       }
       min_depth = min_depth.min(depth);
     }
-    // A stream of only fences and blank tokens has nothing to fence: no null-delimited fence.
-    // `\bordermatrix`'s delimiter cells hold `(` or `)` and a blank strut, which Perl leaves
-    // unparsed (tests/alignment/plainmath; the repair read `list@() * ␣`), as `)(` and `((`
-    // (were `list@() * list@()`, `delimited-(@(list@())`; 57bm).
+    // A stream of only fences and blank tokens has nothing to fence: no null-delimited fence, as
+    // `)(` and `((` (were `list@() * list@()`, `delimited-(@(list@())`; 57bm).
     let blank_or_fence = |lex: &String| {
       let mut parts = lex.split(':');
       matches!(

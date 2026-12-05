@@ -1,0 +1,13 @@
+% blkarray.sty:1556-1566 `\BA@leftdel` sets `\left#2`: `\Left{lab}{.}` is `\left.`, TeX's null delimiter (tex.web §240
+% `del_code(".")=0`), so the label prints with no fence; `\Right{.}{bal}` likewise.
+% oracle:  pdflatex 0 errors; `lab x 1 2)` / `y 3 4)` and `(5 6 bal`, no period
+% engines: rust BLKFENCE r1: a stretchy `.` fence beside each label; MAINDEC04: no fences, no labels
+% expect:  0 errors, 0 warnings; the labels kept, no `.` token
+% status:  RED (BLKFENCE r1 2babbe380c9) -> GREEN (BLKFENCE r2)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 0 `stretchy="true">.<`
+\documentclass{article}\usepackage{blkarray}\begin{document}
+\[\begin{blockarray}{ccc} \begin{block}{c\Left{lab}{.}cc)} x & 1 & 2 \\ y & 3 & 4 \\ \end{block}
+\begin{block}{c(cc\Right{.}{bal}} z & 5 & 6 \\ \end{block} \end{blockarray}\]
+\end{document}

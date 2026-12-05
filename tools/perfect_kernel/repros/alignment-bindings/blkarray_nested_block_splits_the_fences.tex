@@ -1,0 +1,15 @@
+% blkarray.sty:228-233: a `block` nested in a fenced block splits the outer brackets, each section bracketed apart; a
+% `block*` does not, the outer brackets spanning it (1811.10792 nests two `block*` in a `(…)` block).
+% oracle:  pdflatex 0 errors; first `(1 2)` / `3 4` / `(5 6)`, then one `(` `)` over all three rows
+% engines: rust BLKFENCE r1: one fence over all three rows in both
+% expect:  0 errors, 0 warnings; the first display two one-row fences, the second one three-row fence
+% status:  RED (BLKFENCE r1 2babbe380c9) -> GREEN (BLKFENCE r2)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 2 `rowspan="3"`
+\documentclass{article}\usepackage{blkarray}\begin{document}
+\[\begin{blockarray}{cc} \begin{block}{(cc)} 1 & 2 \\ \begin{block}{cc} 3 & 4 \\ \end{block} 5 & 6 \\ \end{block}
+\end{blockarray}\]
+\[\begin{blockarray}{cc} \begin{block}{(cc)} 1 & 2 \\ \begin{block*}{cc} 3 & 4 \\ \end{block*} 5 & 6 \\ \end{block}
+\end{blockarray}\]
+\end{document}

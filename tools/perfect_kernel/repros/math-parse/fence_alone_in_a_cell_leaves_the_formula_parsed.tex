@@ -1,0 +1,13 @@
+% A fence standing in a cell of its own, spanning the rows beside it (plain.tex `\bordermatrix`, blkarray's block
+% delimiters, blkarray.sty:1556-1566), is no expression: the formula stays parsed. Perl parses the fence's XMWrap and
+% fails, so its `\bordermatrix` is `ltx_math_unparsed` (OXIDIZED_DESIGN_DIVERGENCES #1218); witnesses 2310.17416,
+% 1811.08417, 2307.13112, 1509.06333 (unparsed 0→2, 0→4, 3→7, 11→14 in BLKFENCE r1), 1811.10792 (a `\bordermatrix`).
+% oracle:  pdflatex 0 errors
+% engines: rust BLKFENCE r1 and MAINDEC04 (`\bordermatrix`): `ltx_math_unparsed`; perl: `\bordermatrix` unparsed
+% expect:  0 errors, 0 warnings; no `ltx_math_unparsed`
+% status:  RED (BLKFENCE r1 2babbe380c9) -> GREEN (BLKFENCE r2)
+\documentclass{article}\usepackage{blkarray}\begin{document}
+\[\begin{blockarray}{ccc} & a & b\\ \begin{block}{c\Left{$M$}{(}cc)} x & a+b & \sin x \\ y & 3 & 4 \\ \end{block}
+\end{blockarray}\]
+\[\bordermatrix{ & a & b \cr x & 1 & 2 \cr y & 3 & 4 \cr}\]
+\end{document}

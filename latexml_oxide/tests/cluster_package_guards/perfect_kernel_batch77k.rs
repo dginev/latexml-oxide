@@ -122,7 +122,7 @@ fn pstricks_math_box_keeps_its_group() {
 }
 
 /// blkarray.sty:868-922: a block's preamble formats its rows, `>{$\footnotesize}c<{$}` included, and its delimiters
-/// are no columns (1706.05431, 2207.06508, 2210.16910).
+/// are no columns of its own but fences beside them (1706.05431, 2207.06508, 2210.16910).
 #[test]
 fn blkarray_block_preamble_formats_its_rows() {
   let (log, xml) = convert_with(
@@ -133,7 +133,7 @@ fn blkarray_block_preamble_formats_its_rows() {
   );
   assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");
   assert!(
-    xml.contains(r#"text="Array[[x _ 1, y _ 2], [0, 1]]""#),
+    xml.contains(r#"text="Array[[, x _ 1, y _ 2, ], [(@ , 0, 1, )@ ]]""#),
     "{xml}"
   );
   // two rows: the blocks' boundaries add none
