@@ -566,6 +566,84 @@ fn data_positions(body: &[Token]) -> Vec<bool> {
   data
 }
 
+/// The branch a switch at `body[at]` takes — a constant one ([`constant_switch`]; `\unless` before it inverts it) or,
+/// with `evaluated`, one whose operands are known ([`evaluated_switch`]) — and the index past its `\fi`; `None` for any
+/// other token, or a switch written as data (`data`, [`data_positions`]) or with no `\fi` in `body`.
+fn taken_branch<'a>(
+  body: &'a [Token],
+  at: usize,
+  data: &[bool],
+  evaluated: bool,
+) -> Option<(&'a [Token], usize)> {
+  if data[at] {
+    return None;
+  }
+  // (`\unless\ifX`: the switch after it, inverted)
+  let (switch_at, inverted) = if body[at] == T_CS!("\\unless") {
+    (at + 1, true)
+  } else {
+    (at, false)
+  };
+  let (taken, start) = body
+    .get(switch_at)
+    .filter(|_| !data[switch_at])
+    .and_then(|t| {
+      constant_switch(t)
+        .map(|taken| (taken, switch_at + 1))
+        .or_else(|| {
+          evaluated
+            .then(|| evaluated_switch(body, switch_at))
+            .flatten()
+        })
+    })?;
+  // the switch's `\else` and `\fi`, at its own depth
+  let (mut depth, mut else_at) = (0usize, None);
+  for (k, token) in body.iter().enumerate().skip(start) {
+    if data[k] || !matches!(token.get_catcode(), Catcode::CS | Catcode::ACTIVE) {
+      continue;
+    }
+    match lookup_meaning(token) {
+      Some(Stored::Conditional(defn)) if defn.cs == T_CS!("\\fi") => {
+        if depth == 0 {
+          let branch = if taken != inverted {
+            &body[start..else_at.unwrap_or(k)]
+          } else {
+            else_at.map_or(&body[k..k], |at| &body[at + 1..k])
+          };
+          return Some((branch, k + 1));
+        }
+        depth -= 1;
+      },
+      Some(Stored::Conditional(defn)) if defn.cs == T_CS!("\\else") => {
+        if depth == 0 && else_at.is_none() {
+          else_at = Some(k);
+        }
+      },
+      _ if opens_a_conditional(token) => depth += 1,
+      _ => {},
+    }
+  }
+  None
+}
+
+/// `body` with what its constant switches ([`constant_switch`]) do not run left out ([`taken_branch`]): the code a
+/// load-time option leaves live — jaums.cls:450-470's `\address` writes `\addresses` only without `jamsb`.
+fn live_text(body: &[Token]) -> Vec<Token> {
+  let data = data_positions(body);
+  let mut out = Vec::with_capacity(body.len());
+  let mut i = 0;
+  while i < body.len() {
+    if let Some((branch, past)) = taken_branch(body, i, &data, false) {
+      out.extend(live_text(branch));
+      i = past;
+    } else {
+      out.push(body[i]);
+      i += 1;
+    }
+  }
+  out
+}
+
 /// [`reads_of`]; with `live`, a branch a constant switch does not take is not read ([`constant_switch`], `\unless`
 /// inverting it), and a conditional written as data opens no level ([`data_positions`]): the title page a copy's
 /// switches leave ([`copy_title_page_prints`]).
@@ -609,56 +687,10 @@ fn reads_of_branches(body: &[Token], live: bool) -> Vec<Token> {
       written = true;
       continue;
     }
-    if live && !data[i - 1] {
-      // (`\unless\ifX`: the switch after it, inverted)
-      let (switch_at, inverted) = if t == T_CS!("\\unless") {
-        (i, true)
-      } else {
-        (i - 1, false)
-      };
-      let switch = body
-        .get(switch_at)
-        .filter(|_| !data[switch_at])
-        .and_then(|t| {
-          constant_switch(t)
-            .map(|taken| (taken, switch_at + 1))
-            .or_else(|| evaluated_switch(body, switch_at))
-        });
-      if let Some((taken, start)) = switch {
-        // the switch's `\else` and `\fi`, at its own depth
-        let (mut depth, mut else_at, mut fi_at) = (0usize, None, None);
-        for (k, token) in body.iter().enumerate().skip(start) {
-          if data[k] || !matches!(token.get_catcode(), Catcode::CS | Catcode::ACTIVE) {
-            continue;
-          }
-          match lookup_meaning(token) {
-            Some(Stored::Conditional(defn)) if defn.cs == T_CS!("\\fi") => {
-              if depth == 0 {
-                fi_at = Some(k);
-                break;
-              }
-              depth -= 1;
-            },
-            Some(Stored::Conditional(defn)) if defn.cs == T_CS!("\\else") => {
-              if depth == 0 && else_at.is_none() {
-                else_at = Some(k);
-              }
-            },
-            _ if opens_a_conditional(token) => depth += 1,
-            _ => {},
-          }
-        }
-        if let Some(fi_at) = fi_at {
-          let branch = if taken != inverted {
-            &body[start..else_at.unwrap_or(fi_at)]
-          } else {
-            else_at.map_or(&body[fi_at..fi_at], |at| &body[at + 1..fi_at])
-          };
-          out.extend(reads_of_branches(branch, live));
-          i = fi_at + 1;
-          continue;
-        }
-      }
+    if live && let Some((branch, past)) = taken_branch(body, i - 1, &data, true) {
+      out.extend(reads_of_branches(branch, live));
+      i = past;
+      continue;
     }
     if (t == T_CS!("\\@ifundefined") || t == T_CS!("\\@nameuse"))
       && body
@@ -1954,6 +1986,14 @@ fn written_stores(body: &[Token], arg: Option<usize>) -> Vec<(Token, bool)> {
         .any(|t| t.get_catcode() == Catcode::ARG && t.with_str(|s| s == arg.to_string()))
     })
   };
+  written_texts(body)
+    .into_iter()
+    .map(|(store, text)| (store, holds_arg(text)))
+    .collect()
+}
+
+/// The control sequences `body` writes ([`written_stores`]), each with the text it writes.
+fn written_texts(body: &[Token]) -> Vec<(Token, &[Token])> {
   let mut out = Vec::new();
   for (i, t) in body.iter().enumerate() {
     if !cs_in(t, WRITERS) || *t == T_CS!("\\let") {
@@ -1978,7 +2018,7 @@ fn written_stores(body: &[Token], arg: Option<usize>) -> Vec<(Token, bool)> {
       open += 1;
     }
     let written = tokens_group_end(body, open).map_or(&[][..], |past| &body[open..past]);
-    out.push((*target, holds_arg(written)));
+    out.push((*target, written));
   }
   out
 }
@@ -2359,7 +2399,7 @@ fn class_contact_run_in(api: Tokens, class: Tokens) -> Result<Tokens> {
   {
     return Ok(class);
   }
-  by_its_label(api, line)
+  api_branch(api, &class, true)
 }
 
 /// A rerouted setter's call ([`reroute_in_place_contact_setters`]): `api` where the line it sets is a contact of the
@@ -2405,10 +2445,52 @@ fn class_contact(api: Tokens, class: Tokens, in_place: bool) -> Result<Tokens> {
     || (title_block_line(in_place)
       && !(in_place && leads_with_unrequested_mark(last_group(&class))?))
   {
-    by_its_label(api, last_group(&class))
+    api_branch(api, &class, in_place)
   } else {
     Ok(class)
   }
+}
+
+/// A rerouted setter's API branch: `api` placed [`by_its_label`], then, for a setter that opens or closes a store's
+/// structure ([`store_structure_setters`]), its `class` call with the line left empty (`\lx@class@contact@<name>[…]{}`),
+/// the author stores it writes kept as they were: the other store keeps its `\begin{tabular}`, the line prints once,
+/// as a contact, and the class's title page gets no empty note of it (jaums.cls:450-470, 0708.3763, 2012.08010,
+/// 1107.1010). Not for the call of an `[optional]{mandatory}` setter, whose own decision adds it ([`optional_contact`]),
+/// nor for a setter that prints its line where it is called (`in_place`): its empty call would print its label, and a
+/// box that drops it also drops the class code's local assignments (row JAUMSINPLACELOCAL).
+fn api_branch(api: Tokens, class: &Tokens, in_place: bool) -> Result<Tokens> {
+  let optional = api.unlist_ref().first() == Some(&T_CS!("\\lx@class@contact@optional"));
+  let line = last_group(class);
+  let placed = by_its_label(api, line)?;
+  let class = class.unlist_ref();
+  // (the class call, `\lx@class@contact@<name>…{<line>}`, up to its line's opening brace)
+  let (Some(Some(Stored::Tokens(author_stores))), Some(head)) = (
+    class
+      .first()
+      .map(|copy| lookup_value(&store_structure_key(copy))),
+    class.len().checked_sub(line.len() + 1),
+  ) else {
+    return Ok(placed);
+  };
+  if optional || in_place {
+    return Ok(placed);
+  }
+  let kept: Vec<(Token, Token)> = author_stores
+    .unlist_ref()
+    .iter()
+    .enumerate()
+    .map(|(i, store)| (*store, T_CS!(&s!("\\lx@class@contact@kept@{i}"))))
+    .collect();
+  let mut tokens = placed.unlist();
+  for (store, copy) in &kept {
+    tokens.extend([T_CS!("\\global"), T_CS!("\\let"), *copy, *store]);
+  }
+  tokens.extend_from_slice(&class[..head]);
+  tokens.push(T_END!());
+  for (store, copy) in &kept {
+    tokens.extend([T_CS!("\\global"), T_CS!("\\let"), *store, *copy]);
+  }
+  Ok(Tokens::new(tokens))
 }
 
 /// A rerouted setter's API call `api` as [`contact_line_call`] places its line: the template's own call of an address
@@ -2869,13 +2951,70 @@ fn class_bodies_call_class_copies(names: &[&str]) {
   }
 }
 
+/// What a store's text opens for its reader to close, or closes for it: an environment, a group.
+const STORE_BRACKETS: &[(&str, &str)] = &[
+  ("\\begin", "\\end"),
+  ("\\begingroup", "\\endgroup"),
+  ("\\bgroup", "\\egroup"),
+];
+
+/// The rerouted stored setters among `candidates` whose own definition, on its live branches ([`live_text`]), writes
+/// text into a store other than the author stores the kernel's `\author` replaced ([`class_author_stores`]) that opens
+/// or closes an environment or a group the store's reader balances, each with the author stores it writes: their API
+/// calls also run the class's own definition on an empty line, those author stores kept as they were ([`api_branch`]),
+/// so the other store keeps its structure. jaums.cls:450-470: `\address` appends `\begin{tabular}…` to `\addresses`,
+/// which `\email` and `\url` append to and `\@setaddresses` (:500-514, at the document's end) closes with
+/// `\end{tabular}` — not under `jamsb`, whose branch writes only `\authors` (0708.3763, 2012.08010, 1107.1010).
+fn store_structure_setters(candidates: &[&'static str]) -> Vec<(&'static str, Vec<Token>)> {
+  let mut author_stores = class_author_stores();
+  author_stores.push(T_CS!("\\@author"));
+  let brackets: Vec<(Token, Token)> = STORE_BRACKETS
+    .iter()
+    .map(|(open, close)| (T_CS!(open), T_CS!(close)))
+    .collect();
+  let unbalanced = |text: &[Token]| {
+    brackets.iter().any(|(open, close)| {
+      text.iter().filter(|t| *t == open).count() != text.iter().filter(|t| *t == close).count()
+    })
+  };
+  let mut out = Vec::new();
+  for name in candidates {
+    let Some(body) = file_body(&T_CS!(&s!("\\{name}"))) else {
+      continue;
+    };
+    let live = live_text(body.unlist_ref());
+    let opens = written_texts(&live)
+      .into_iter()
+      .any(|(store, text)| !author_stores.contains(&store) && unbalanced(text));
+    if opens {
+      // (the author stores of every branch, live or not: the empty call runs the branch live when it is called, a
+      // switch set after the file was read — review probe j2's `\@jamsbtrue` in the preamble)
+      let mut kept: Vec<Token> = Vec::new();
+      for (store, _) in written_texts(body.unlist_ref()) {
+        if author_stores.contains(&store) && !kept.contains(&store) {
+          kept.push(store);
+        }
+      }
+      out.push((*name, kept));
+    }
+  }
+  out
+}
+
+/// The state key holding, for a rerouted setter's class copy (`\lx@class@contact@<name>`) that is one of
+/// [`store_structure_setters`], the author stores it writes.
+fn store_structure_key(class_copy: &Token) -> String {
+  s!("lx_class_contact_store_structure_{class_copy}")
+}
+
 /// After a raw file is read (a class, `\lx@class@loaded@raw`; a package, `\lx@package@loaded@raw`): each Frontmatter
 /// API contact setter it defined (`IN_PLACE_CONTACT_SETTERS`; still its own definition, not a binding's, nor one K11
 /// rerouted as a store) that sets its argument as a title-page line (`in_place_contact_setter`) is the API's, as the
 /// kernel's locked `\author` stays the kernel's against the file's own: the line becomes a contact of the creators,
 /// keyed by its printed marks, and the file's in-place typesetting of it is not kept — in pdflatex it prints under the
-/// names its `\author` printed, which the kernel's `\author` made creators. Beyond Perl, which reads no shipped file and
-/// gives the paper OmniBus's setters. OXIDIZED_DESIGN_DIVERGENCES #936.
+/// names its `\author` printed, which the kernel's `\author` made creators. A setter whose class code also opens a
+/// store's structure, if it stores its line, runs that code on an empty line (`store_structure_setters`, #1227).
+/// Beyond Perl, which reads no shipped file and gives the paper OmniBus's setters. OXIDIZED_DESIGN_DIVERGENCES #936.
 pub fn reroute_in_place_contact_setters(file: &str) -> Result<()> {
   // (each decided on the file's own definitions before any is rerouted: ae100prg.cls's `\email` prints through its
   // `\address`)
@@ -2890,6 +3029,9 @@ pub fn reroute_in_place_contact_setters(file: &str) -> Result<()> {
       setters.push((*name, *api, 1, true, true));
     }
   }
+  // (stored setters only: one that prints its line in place runs no empty call, row JAUMSINPLACELOCAL)
+  let stored: Vec<&'static str> = setters.iter().filter(|s| !s.3).map(|s| s.0).collect();
+  let structure = store_structure_setters(&stored);
   let mut rerouted = Vec::new();
   for (name, api, arg, in_place, run_in) in setters {
     let (params, api, class_args) = if arg == 2 {
@@ -2911,7 +3053,21 @@ pub fn reroute_in_place_contact_setters(file: &str) -> Result<()> {
     // (the file's own definition kept, for the calls `\lx@class@contact` gives it; both global, as the file's own
     // definition was the document's for the rest of the run)
     let cs = T_CS!(&s!("\\{name}"));
-    Let!(T_CS!(&s!("\\lx@class@contact@{name}")), cs, Scope::Global);
+    let class_copy = T_CS!(&s!("\\lx@class@contact@{name}"));
+    Let!(class_copy, cs, Scope::Global);
+    // (assigned on every reroute: a later raw file's own `\address` rerouted in its turn runs no empty call unless its
+    // own definition opens a structure, review probe st1)
+    let structure_value = structure
+      .iter()
+      .find(|(n, _)| *n == name)
+      .map_or(Stored::None, |(_, author_stores)| {
+        Stored::Tokens(Tokens::new(author_stores.clone()))
+      });
+    assign_value(
+      &store_structure_key(&class_copy),
+      structure_value,
+      Some(Scope::Global),
+    );
     // (a setter that prints its line where it is called decides by where the call stands, `\lx@class@contact`; one
     // that stores it for the title page sets a title-page line wherever it is called, `\lx@class@contact@stored`)
     let decider = if run_in {
@@ -2955,6 +3111,20 @@ pub fn reroute_in_place_contact_setters(file: &str) -> Result<()> {
       s!(
         "The raw file's contact setters that print a title-page line set the frontmatter's contacts: \\{}",
         rerouted.join(", \\")
+      )
+    );
+  }
+  if !structure.is_empty() {
+    Info!(
+      "frontmatter",
+      file,
+      s!(
+        "The raw file's contact setters that open or close a store's structure also run on an empty line: \\{}",
+        structure
+          .iter()
+          .map(|(n, _)| *n)
+          .collect::<Vec<_>>()
+          .join(", \\")
       )
     );
   }

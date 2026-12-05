@@ -1,0 +1,33 @@
+% mechanism: a raw class's `\address` appends its line to its author store (a stored contact setter, OD #936,
+%   rerouted to the frontmatter API) and, balanced, to `\@contacts`, which its `\email` (no author store: never
+%   rerouted) appends to too and its `\AtEndDocument` prints. A shared store whose text opens and closes nothing is no
+%   store structure (`store_structure_setters`): the address is the creator's contact, the e-mail printed at the end.
+% witness: synthetic, the balanced form of jaums.cls:450-490's shared `\addresses` (0708.3763); review JAUMSADDR B1
+% oracle:  pdflatex 0 errors: "ANN ABLE" with a note "Univ Graz", the body, then "Univ Graz" and "E-mail: a@b.c"
+% engines: rust MAINDEC04 = 0 errors, the address a contact, "E-mail: a@b.c" alone at the end; JAUMSADDR r0 = the
+%          address no contact (review B1)
+% expect:  0 errors, 0 warnings; the address the creator's contact, the e-mail at the end (a no-regression guard)
+% status:  CONTROL (MAINDEC04 and JAUMSADDR r1 alike)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     has `<creator role="author"> <personname>Ann Able</personname> <contact name="Address: " role="address">Univ Graz</contact> </creator>`
+% row:     has `<para cssstyle="--ltx-skip-before:12.0pt" xml:id="p2"> <p xml:id="p2.1">E-mail: a@b.c</p> </para>`
+\begin{filecontents*}{sharedcontacts.cls}
+\NeedsTeXFormat{LaTeX2e}\ProvidesClass{sharedcontacts}[2026/12/05 test]
+\LoadClass{article}
+\let\authors\@empty \let\@contacts\@empty
+\renewcommand{\author}[1]{\g@addto@macro\authors{\uppercase{#1}}}
+\newcommand{\address}[1]{\g@addto@macro\authors{\footnote{#1}}\g@addto@macro\@contacts{\par #1}}
+\newcommand{\email}[1]{\g@addto@macro\@contacts{\par E-mail: #1}}
+\AtEndDocument{\ifx\@contacts\@empty\else\par\bigskip\@contacts\fi}
+\def\@maketitle{\begin{center}{\Large\@title\par}\vskip 1em\authors\end{center}}
+\end{filecontents*}
+\documentclass{sharedcontacts}
+\title{T}
+\author{Ann Able}
+\address{Univ Graz}
+\email{a@b.c}
+\begin{document}
+\maketitle
+Body text.
+\end{document}

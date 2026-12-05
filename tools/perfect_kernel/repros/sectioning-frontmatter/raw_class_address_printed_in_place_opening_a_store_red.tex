@@ -1,0 +1,27 @@
+% mechanism: a rerouted `\address` that prints its line where it is called (`in_place`, OD #936) and also opens a
+%   tabular in `\addresses`, which `\email` appends to and `\AtEndDocument` closes, runs no empty call (`api_branch`,
+%   OD #1227), so the store lacks its `\begin{tabular}`; a dropped box around the call would lose the class code's local
+%   assignments (row JAUMSINPLACELOCAL; review JAUMSADDR r2 B1, probe flag1)
+% witness: synthetic, an in-place sibling of jaums.cls:450-470 (0708.3763, 2012.08010, 1107.1010)
+% oracle:  pdflatex 0 errors: "Address: Univ Graz", the title, "Ann Able", the body, then "Univ Graz / e-mail: a@b.c"
+% engines: rust MAINDEC04 and JAUMSADDR r3 = 2 errors (`\@end@tabular`, `\endgroup`), the e-mail loose (r1, r2: 0)
+% expect:  0 errors, 0 warnings; the address the creator's contact, the e-mail alone in the class's end tabular
+% status:  RED (row JAUMSINPLACELOCAL)
+% preload: ar5iv.sty
+\begin{filecontents*}{iplab.cls}
+\NeedsTeXFormat{LaTeX2e}\ProvidesClass{iplab}[2026/12/05 test]
+\LoadClass{article}
+\let\addresses\@empty
+\newcommand{\address}[1]{\par\noindent{\small\itshape Address: #1\par}\g@addto@macro\addresses{\begin{tabular}[t]{@{}l@{}}#1}}
+\newcommand{\email}[1]{\g@addto@macro\addresses{\\ e-mail: #1}}
+\AtEndDocument{\ifx\addresses\@empty\else\par\bigskip\noindent\addresses\end{tabular}\fi}
+\end{filecontents*}
+\documentclass{iplab}
+\title{T}
+\author{Ann Able}
+\begin{document}
+\address{Univ Graz}
+\email{a@b.c}
+\maketitle
+Body text.
+\end{document}

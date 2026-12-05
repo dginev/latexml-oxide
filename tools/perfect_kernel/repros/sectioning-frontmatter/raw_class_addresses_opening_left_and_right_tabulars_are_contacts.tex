@@ -1,0 +1,90 @@
+% mechanism: `store_structure_setters` and `api_branch` over two calls: the class's `\address` opens a left
+%   `tabular` in `\addresses` on its first call and closes it, opening a right one, on its second (by its counter); each
+%   rerouted call runs the class's `\address` on an empty line, so both tabulars open and close as the class has them,
+%   each address is its creator's contact, and the e-mails and the URL print once, in their tabulars.
+% witness: 2012.08010 and 1107.1010 (several authors, jaums.cls:450-470's odd/even tabulars), 0708.3763
+% oracle:  pdflatex 0 errors: "ANN ABLE and BOB BAKER", the body, then two tabulars at the end, "Univ A / Graz /
+%          e-mail: ann@a.org" left and "Univ B / e-mail: bob@b.org / URL: b.org" right
+% engines: rust MAINDEC04 = 2 errors (`\@end@tabular`, `\endgroup`), the addresses contacts, the e-mail lines loose;
+%          JAUMSADDR r0 = 0 errors, the addresses no contacts (review B1)
+% expect:  0 errors, 0 warnings; each address its creator's contact, the left tabular the first e-mail, the right one
+%          the second e-mail and the URL
+% status:  RED (MAINDEC04) -> GREEN (JAUMSADDR r1)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     count 2 `<creator `
+% row:     has `<creator role="author"> <personname>Ann Able</personname> <contact name="Address: " role="address">Univ A<break/>Graz</contact> </creator>`
+% row:     has `<creator before=" " role="author"> <personname>Bob Baker</personname> <contact name="Address: " role="address">Univ B</contact> </creator>`
+% row:     count 2 `<tabular `
+% row:     has `<tabular vattach="top" xml:id="p2.1"> <tbody> <tr xml:id="p2.1.1"> <td align="left" class="ltx_nopad_r" xml:id="p2.1.1.1">e-mail: ann@a.org</td> </tr> </tbody> </tabular>`
+% row:     has `<tabular vattach="top" xml:id="p2.2"> <tbody> <tr xml:id="p2.2.1"> <td align="right" class="ltx_nopad_r" xml:id="p2.2.1.1">e-mail: bob@b.org</td> </tr> <tr xml:id="p2.2.2"> <td align="right" class="ltx_nopad_r" xml:id="p2.2.2.1">URL: b.org</td> </tr> </tbody> </tabular>`
+% row:     lacks `<note`
+\begin{filecontents*}{jaums.cls}
+% A minimal stand-in for jaums.cls (v0.2e, 1998; line numbers of 0708.3763's copy), written for a latexml-oxide
+% test: its jamsb switch and option (:193, :252), \author and \address (:438-472), \email and \url (:493-494),
+% \@setaddresses (:502-514), its \AtEndDocument (:538-541), \and (:597) and \@maketitle's \@thefnmark (:755).
+\NeedsTeXFormat{LaTeX2e}\ProvidesClass{jaums}[1998/08/19 stand-in]
+\newif\if@jamsb \@jamsbfalse
+\DeclareOption{jamsb}{\@jamsbtrue}
+\ProcessOptions\relax
+\LoadClass{article}
+\RequirePackage{ifthen}
+\renewcommand{\author}[2][]{%
+   \ifx\@empty\authors
+      \gdef\shortauthors{#1}\gdef\authors{\uppercase{#2}}%
+   \else
+      \g@addto@macro\shortauthors{\and#1}%
+      \g@addto@macro\authors{\and\uppercase{#2}}%
+   \fi}
+\edef\author{\noexpand\@dblarg\expandafter\noexpand\csname\string\author\endcsname}
+\let\shortauthors\@empty \let\authors\@empty \let\addresses\@empty
+\newcounter{addressctr}
+\newcommand{\address}[2][]{
+   \stepcounter{addressctr}
+   \if@jamsb
+      \g@addto@macro\authors{\stepcounter{footnote}\@textsuperscript{\scriptsize\thefootnote}\@footnotetext{\def\\{, }#2}}%
+   \else
+      \ifx\addresses\@empty
+         \g@addto@macro\addresses{\vskip -4mm\noindent\begin{tabular}[t]{@{}l@{}}\address{#1}{#2}}
+      \else
+         \ifthenelse{\isodd{\value{addressctr}}}{
+            \g@addto@macro\addresses{\end{tabular}\\[+20pt] \begin{tabular}[t]{@{}l@{}}\address{#1}{#2}
+         }} {
+            \g@addto@macro\addresses{\end{tabular}\hfill\begin{tabular}[t]{@{}r@{}}\address{#1}{#2}
+         }}
+      \fi
+   \fi
+}
+\newcommand{\email}[2][]{\g@addto@macro\addresses{\email{#1}{#2}}}
+\newcommand{\url}[2][]{\g@addto@macro\addresses{\url{#1}{#2}}}
+\newcommand{\@setaddresses}{
+   \begingroup
+      \def\address##1##2{##2}
+      \def\email##1##2{\\ e-mail: ##2}
+      \def\url##1##2{\\ URL: ##2}
+      \normalsize\rmfamily
+      \ifx\addresses\empty
+      \else
+         \par\bigskip
+         \noindent\addresses\end{tabular}
+      \fi
+   \endgroup
+}
+\AtEndDocument{\if@jamsb\else\@setaddresses\fi}
+\def\and{\unskip{ }and \ignorespaces}
+\def\@maketitle{\def\@thefnmark{\thefootnote}%
+   \begin{center}{\Large\@title\par}\vskip 1em\authors\end{center}}
+\end{filecontents*}
+\documentclass{jaums}
+\title{A Title}
+\author{Ann Able}
+\address{Univ A\\ Graz}
+\email{ann@a.org}
+\author{Bob Baker}
+\address{Univ B}
+\email{bob@b.org}
+\url{b.org}
+\begin{document}
+\maketitle
+Body text.
+\end{document}

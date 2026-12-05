@@ -2036,7 +2036,11 @@ const TOKEN_READS: &[(&str, usize)] = &[
   // (SBX419A r2, 540 -> 543: the same body test reads a parameter read back as `#` and its digit, a title page's `##1`
   // (review r1 B1), and a `\let` arm whose source means `\relax`, `\noexpand`, `\protect` or the target (S1) — the
   // class's own code, not the document's)
-  ("frontmatter_stores", 543),
+  // (JAUMSADDR, 543 -> 545: `STORE_BRACKETS`, the environment and group brackets a contact setter's store text is
+  // counted for, `store_structure_setters` — the raw file's own definition, jaums.cls:450-470, not the document's —, and
+  // `api_branch`'s test for the call of an `[optional]{mandatory}` setter, `\lx@class@contact@optional`, our own macro,
+  // whose decision adds the class's empty-line call instead)
+  ("frontmatter_stores", 545),
   ("gretsi_cls.rs", 14),
   // (CR10a, 119 -> 128: the class's author body is read as tokens before it is digested, as `author_block_body` reads it —
   // a names block nested in another's spliced in (`unnested_name_blocks`, 1511.03982), the alias `\authorblockN`'s grades,

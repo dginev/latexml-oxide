@@ -1,0 +1,82 @@
+% mechanism: the author stores `api_branch` keeps around a rerouted `\address`'s empty call are read from every branch
+%   of its definition (`store_structure_setters`): the class decides the setter opens its `\addresses` tabular on the
+%   branches live when it is read, but `\@jamsbtrue` set in the preamble makes the empty call run the jamsb branch,
+%   whose write to `\authors` is undone too — no empty footnote on the title page (review JAUMSADDR r1 S3, j2).
+% witness: synthetic, jaums.cls:450-470 with its jamsb switch set after the class (0708.3763, 2012.08010, 1107.1010)
+% oracle:  pdflatex 0 errors: "ANN ABLE∗ and BOB BAKER†", the body, the notes "Univ A, Graz" and "Univ B, Wien"
+% engines: rust MAINDEC04 = 0 errors, both addresses contacts; JAUMSADDR r1 = 0 errors, two empty notes on the title
+% expect:  0 errors, 0 warnings; both addresses their creator's contact, no note
+% status:  RED (JAUMSADDR r1) -> GREEN (JAUMSADDR r2)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     has `<creator role="author"> <personname>Ann Able</personname> <contact name="Address: " role="address">Univ A<break/>Graz</contact> </creator>`
+% row:     has `<creator before=" " role="author"> <personname>Bob Baker</personname> <contact name="Address: " role="address">Univ B, Wien</contact> </creator>`
+% row:     lacks `<note`
+% row:     count 1 `<para `
+\begin{filecontents*}{jaums.cls}
+% A minimal stand-in for jaums.cls (v0.2e, 1998; line numbers of 0708.3763's copy), written for a latexml-oxide
+% test: its jamsb switch and option (:193, :252), \author and \address (:438-472), \email and \url (:493-494),
+% \@setaddresses (:502-514), its \AtEndDocument (:538-541), \and (:597) and \@maketitle's \@thefnmark (:755).
+\NeedsTeXFormat{LaTeX2e}\ProvidesClass{jaums}[1998/08/19 stand-in]
+\newif\if@jamsb \@jamsbfalse
+\DeclareOption{jamsb}{\@jamsbtrue}
+\ProcessOptions\relax
+\LoadClass{article}
+\RequirePackage{ifthen}
+\renewcommand{\author}[2][]{%
+   \ifx\@empty\authors
+      \gdef\shortauthors{#1}\gdef\authors{\uppercase{#2}}%
+   \else
+      \g@addto@macro\shortauthors{\and#1}%
+      \g@addto@macro\authors{\and\uppercase{#2}}%
+   \fi}
+\edef\author{\noexpand\@dblarg\expandafter\noexpand\csname\string\author\endcsname}
+\let\shortauthors\@empty \let\authors\@empty \let\addresses\@empty
+\newcounter{addressctr}
+\newcommand{\address}[2][]{
+   \stepcounter{addressctr}
+   \if@jamsb
+      \g@addto@macro\authors{\stepcounter{footnote}\@textsuperscript{\scriptsize\thefootnote}\@footnotetext{\def\\{, }#2}}%
+   \else
+      \ifx\addresses\@empty
+         \g@addto@macro\addresses{\vskip -4mm\noindent\begin{tabular}[t]{@{}l@{}}\address{#1}{#2}}
+      \else
+         \ifthenelse{\isodd{\value{addressctr}}}{
+            \g@addto@macro\addresses{\end{tabular}\\[+20pt] \begin{tabular}[t]{@{}l@{}}\address{#1}{#2}
+         }} {
+            \g@addto@macro\addresses{\end{tabular}\hfill\begin{tabular}[t]{@{}r@{}}\address{#1}{#2}
+         }}
+      \fi
+   \fi
+}
+\newcommand{\email}[2][]{\g@addto@macro\addresses{\email{#1}{#2}}}
+\newcommand{\url}[2][]{\g@addto@macro\addresses{\url{#1}{#2}}}
+\newcommand{\@setaddresses}{
+   \begingroup
+      \def\address##1##2{##2}
+      \def\email##1##2{\\ e-mail: ##2}
+      \def\url##1##2{\\ URL: ##2}
+      \normalsize\rmfamily
+      \ifx\addresses\empty
+      \else
+         \par\bigskip
+         \noindent\addresses\end{tabular}
+      \fi
+   \endgroup
+}
+\AtEndDocument{\if@jamsb\else\@setaddresses\fi}
+\def\and{\unskip{ }and \ignorespaces}
+\def\@maketitle{\def\@thefnmark{\thefootnote}%
+   \begin{center}{\Large\@title\par}\vskip 1em\authors\end{center}}
+\end{filecontents*}
+\documentclass{jaums}
+\makeatletter\@jamsbtrue\makeatother
+\title{A Title}
+\author{Ann Able}
+\address{Univ A\\ Graz}
+\author{Bob Baker}
+\address{Univ B, Wien}
+\begin{document}
+\maketitle
+Body text.
+\end{document}

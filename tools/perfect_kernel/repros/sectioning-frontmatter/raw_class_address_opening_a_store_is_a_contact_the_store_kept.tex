@@ -1,0 +1,84 @@
+% mechanism: a raw class's `\address` appends its line to the author store its own `\author` writes (a stored contact
+%   setter, OD #936, rerouted to the frontmatter API) and opens a `tabular` in a second store, `\addresses`, which its
+%   `\email` and `\url` append to and its `\AtEndDocument` block closes (`\addresses\end{tabular}`). The rerouted
+%   call also runs the class's `\address` on an empty line, so the store keeps its `\begin{tabular}` and the address
+%   is printed once, as the creator's contact (`frontmatter_stores.rs` `store_structure_setters`, `api_branch`).
+% witness: 0708.3763, 2012.08010, 1107.1010 (jaums.cls:450-470 the three setters, :500-514 `\@setaddresses`, :538-541
+%          its `\AtEndDocument`); here a minimal stand-in of the class
+% oracle:  pdflatex 0 errors: the title page "LORENZ GILCH", the body, then at the end "Univ Graz / e-mail: a@b.c"
+% engines: rust MAINDEC04 = 2 errors (`\@end@tabular` "Attempt to close boxing group", `\endgroup`), the address a
+%          contact, the e-mail line loose at the end; JAUMSADDR r0 = 0 errors, the address no contact (review B1)
+% expect:  0 errors, 0 warnings; the address the creator's contact, the e-mail alone in the class's end tabular
+% status:  RED (MAINDEC04) -> GREEN (JAUMSADDR r1)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     count 1 `<creator `
+% row:     has `<creator role="author"> <personname>Lorenz Gilch</personname> <contact name="Address: " role="address">Univ<break/>Graz</contact> </creator>`
+% row:     count 1 `<tabular `
+% row:     has `<tabular vattach="top" xml:id="p2.1"> <tbody> <tr xml:id="p2.1.1"> <td align="left" class="ltx_nopad_r" xml:id="p2.1.1.1">e-mail: a@b.c</td> </tr> </tbody> </tabular>`
+% row:     lacks `<note`
+\begin{filecontents*}{jaums.cls}
+% A minimal stand-in for jaums.cls (v0.2e, 1998; line numbers of 0708.3763's copy), written for a latexml-oxide
+% test: its jamsb switch and option (:193, :252), \author and \address (:438-472), \email and \url (:493-494),
+% \@setaddresses (:502-514), its \AtEndDocument (:538-541), \and (:597) and \@maketitle's \@thefnmark (:755).
+\NeedsTeXFormat{LaTeX2e}\ProvidesClass{jaums}[1998/08/19 stand-in]
+\newif\if@jamsb \@jamsbfalse
+\DeclareOption{jamsb}{\@jamsbtrue}
+\ProcessOptions\relax
+\LoadClass{article}
+\RequirePackage{ifthen}
+\renewcommand{\author}[2][]{%
+   \ifx\@empty\authors
+      \gdef\shortauthors{#1}\gdef\authors{\uppercase{#2}}%
+   \else
+      \g@addto@macro\shortauthors{\and#1}%
+      \g@addto@macro\authors{\and\uppercase{#2}}%
+   \fi}
+\edef\author{\noexpand\@dblarg\expandafter\noexpand\csname\string\author\endcsname}
+\let\shortauthors\@empty \let\authors\@empty \let\addresses\@empty
+\newcounter{addressctr}
+\newcommand{\address}[2][]{
+   \stepcounter{addressctr}
+   \if@jamsb
+      \g@addto@macro\authors{\stepcounter{footnote}\@textsuperscript{\scriptsize\thefootnote}\@footnotetext{\def\\{, }#2}}%
+   \else
+      \ifx\addresses\@empty
+         \g@addto@macro\addresses{\vskip -4mm\noindent\begin{tabular}[t]{@{}l@{}}\address{#1}{#2}}
+      \else
+         \ifthenelse{\isodd{\value{addressctr}}}{
+            \g@addto@macro\addresses{\end{tabular}\\[+20pt] \begin{tabular}[t]{@{}l@{}}\address{#1}{#2}
+         }} {
+            \g@addto@macro\addresses{\end{tabular}\hfill\begin{tabular}[t]{@{}r@{}}\address{#1}{#2}
+         }}
+      \fi
+   \fi
+}
+\newcommand{\email}[2][]{\g@addto@macro\addresses{\email{#1}{#2}}}
+\newcommand{\url}[2][]{\g@addto@macro\addresses{\url{#1}{#2}}}
+\newcommand{\@setaddresses}{
+   \begingroup
+      \def\address##1##2{##2}
+      \def\email##1##2{\\ e-mail: ##2}
+      \def\url##1##2{\\ URL: ##2}
+      \normalsize\rmfamily
+      \ifx\addresses\empty
+      \else
+         \par\bigskip
+         \noindent\addresses\end{tabular}
+      \fi
+   \endgroup
+}
+\AtEndDocument{\if@jamsb\else\@setaddresses\fi}
+\def\and{\unskip{ }and \ignorespaces}
+\def\@maketitle{\def\@thefnmark{\thefootnote}%
+   \begin{center}{\Large\@title\par}\vskip 1em\authors\end{center}}
+\end{filecontents*}
+\documentclass{jaums}
+\title{Rate of Escape}
+\author{Lorenz Gilch}
+\address{Univ\\ Graz}
+\email{a@b.c}
+\begin{document}
+\maketitle
+Body text.
+\end{document}
