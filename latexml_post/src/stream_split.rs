@@ -150,6 +150,15 @@ pub fn stream_split(
   let mut splitter = Splitter::new(arms, naming, destination, spill_dir);
   splitter.late_template_fails = late_template_fails;
   splitter.run(reader)?;
+  if splitter.has_dtd {
+    // (row DTDENT: `PostDocument::new_from_file` expands the entities a page spill would lose)
+    Info!(
+      "split",
+      "dtd",
+      "a DTD-bearing input is split on the whole-DOM path"
+    );
+    return Ok(None);
+  }
   if late_template_fails && let Some(why) = splitter.late_template {
     return Err(format!("{why}; the staged pages would not carry it"));
   }
@@ -273,6 +282,8 @@ struct Splitter {
   late_template:       Option<String>,
   /// Fail on a late template instead of warning (see the module doc).
   late_template_fails: bool,
+  /// The input has a DTD: its entity references are expanded by the whole-DOM parse only.
+  has_dtd:             bool,
 }
 
 impl Splitter {
@@ -300,6 +311,7 @@ impl Splitter {
       warned_late: false,
       late_template: None,
       late_template_fails: false,
+      has_dtd: false,
     }
   }
 
@@ -399,6 +411,10 @@ impl Splitter {
             self.template_pi(body);
           }
           self.append_misc(serialized);
+        },
+        ReaderEvent::DocumentType => {
+          self.has_dtd = true;
+          return Ok(());
         },
         ReaderEvent::EntityReference => {
           return Err("unexpected unresolved entity reference in stream".to_string());

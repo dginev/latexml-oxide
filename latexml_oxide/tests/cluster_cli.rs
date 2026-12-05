@@ -1249,6 +1249,205 @@ mod whatsinout {
     );
   }
 
+  /// XML input whose DTD declares entities gets them expanded at parse, as libxml2's substitute-entities does
+  /// (DG 2026-11-15, row DTDENT): in text, nested in another entity, as markup, and in an attribute. An external
+  /// entity is never read: it is dropped with a Warning, and the file beside the input stays unread.
+  #[test]
+  fn xml_input_expands_its_dtd_entities() {
+    let work = tempfile::tempdir().expect("tempdir");
+    std::fs::write(work.path().join("secret.txt"), "SECRET").unwrap();
+    std::fs::write(
+      work.path().join("ent.xml"),
+      "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE document [\n<!ENTITY foo \"bar\">\n\
+       <!ENTITY outer \"[&foo;]\">\n\
+       <!ENTITY el '<text xmlns=\"http://dlmf.nist.gov/LaTeXML\" font=\"bold\">B</text>'>\n\
+       <!ENTITY ext SYSTEM \"secret.txt\">\n]>\n<?latexml class=\"article\"?>\n\
+       <document xmlns=\"http://dlmf.nist.gov/LaTeXML\"><para xml:id=\"p1\">\
+       <p>see &foo; and &outer; then &el; and <text class=\"c&foo;\">X</text> &ext;end</p>\
+       </para></document>\n",
+    )
+    .unwrap();
+    let out = run(work.path(), &[
+      "--whatsin=xml",
+      "ent.xml",
+      "--dest",
+      "ent.html",
+    ]);
+    let err = stderr_of(&out);
+    assert!(out.status.success(), "post-only run failed:\n{err}");
+    let count = |prefix: &str| err.lines().filter(|l| l.starts_with(prefix)).count();
+    assert_eq!(
+      (count("Warning:"), count("Error:"), count("Fatal:")),
+      (1, 0, 0),
+      "{err}"
+    );
+    assert!(err.contains("Warning:unexpected:&ext;"), "{err}");
+    let html = std::fs::read_to_string(work.path().join("ent.html")).expect("read ent.html");
+    let para: Vec<&str> = html
+      .lines()
+      .filter(|l| l.starts_with("<p class=\"ltx_p\""))
+      .collect();
+    assert_eq!(para, [
+      "<p class=\"ltx_p\">see bar and [bar] then <span class=\"ltx_text ltx_font_bold\">B</span> and <span \
+       class=\"ltx_text cbar\">X</span> end</p>"
+    ]);
+    assert!(
+      !html.contains("SECRET") && !html.contains("ENTITY"),
+      "{html}"
+    );
+  }
+
+  /// A reference whose text is lost costs one Warning per entity name, with its count, not one per reference: an
+  /// undeclared `&nbsp;` (the external DTD, here one that would declare it, is not read) and an external `&ext;` or
+  /// PUBLIC `&pub;` (not read either) each have their own message; an empty internal `&emp;` loses nothing and is
+  /// not warned (row DTDENT).
+  #[test]
+  fn xml_input_warns_once_per_lost_entity_name() {
+    let work = tempfile::tempdir().expect("tempdir");
+    std::fs::write(work.path().join("secret.txt"), "SECRET").unwrap();
+    std::fs::write(work.path().join("pub.txt"), "PUBREAD").unwrap();
+    std::fs::write(
+      work.path().join("LaTeXML.dtd"),
+      "<!ENTITY nbsp \"DTDREAD\">\n",
+    )
+    .unwrap();
+    let refs = vec!["a&nbsp;b"; 40].join(" ");
+    std::fs::write(
+      work.path().join("lost.xml"),
+      format!(
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE document SYSTEM \"LaTeXML.dtd\" [\n\
+         <!ENTITY ext SYSTEM \"secret.txt\">\n<!ENTITY foo \"bar\">\n<!ENTITY emp \"\">\n\
+         <!ENTITY pub PUBLIC \"-//X//Y\" \"pub.txt\">\n]>\n<?latexml class=\"article\"?>\n\
+         <document xmlns=\"http://dlmf.nist.gov/LaTeXML\"><para><p>{refs} &ext;&foo;&ext; \
+         &ext;&emp;&pub;</p></para></document>\n"
+      ),
+    )
+    .unwrap();
+    let out = run(work.path(), &[
+      "--whatsin=xml",
+      "lost.xml",
+      "--dest",
+      "lost.html",
+    ]);
+    let err = stderr_of(&out);
+    assert!(out.status.success(), "post-only run failed:\n{err}");
+    let warnings: Vec<&str> = err.lines().filter(|l| l.starts_with("Warning:")).collect();
+    assert_eq!(
+      warnings,
+      [
+        "Warning:unexpected:&ext; 3 reference(s) to an external entity: it is not read, so its text is lost",
+        "Warning:unexpected:&nbsp; 40 reference(s) to an entity the document does not declare: its text is lost",
+        "Warning:unexpected:&pub; 1 reference(s) to an external entity: it is not read, so its text is lost",
+      ],
+      "{err}"
+    );
+    let count = |prefix: &str| err.lines().filter(|l| l.starts_with(prefix)).count();
+    assert_eq!((count("Error:"), count("Fatal:")), (0, 0), "{err}");
+    let html = std::fs::read_to_string(work.path().join("lost.html")).expect("read lost.html");
+    let para: Vec<&str> = html
+      .lines()
+      .filter(|l| l.starts_with("<p class=\"ltx_p\""))
+      .collect();
+    assert_eq!(para, [format!(
+      "<p class=\"ltx_p\">{} bar </p>",
+      vec!["ab"; 40].join(" ")
+    )]);
+    assert!(
+      !html.contains("SECRET") && !html.contains("DTDREAD") && !html.contains("PUBREAD"),
+      "{html}"
+    );
+  }
+
+  /// A `--splitat` run over a DTD-bearing input takes the whole-DOM path (the streaming split declines it), so a
+  /// split page keeps its entities' text, markup and attribute values (row DTDENT).
+  #[test]
+  fn xml_input_split_pages_keep_dtd_entities() {
+    let work = tempfile::tempdir().expect("tempdir");
+    std::fs::write(
+      work.path().join("split.xml"),
+      "<?xml version=\"1.0\"?>\n<!DOCTYPE document [\n<!ENTITY foo \"bar\">\n\
+       <!ENTITY nest \"[&foo;|&amp;|&#65;]\">\n\
+       <!ENTITY mk '<text xmlns=\"http://dlmf.nist.gov/LaTeXML\" font=\"italic\">I&foo;</text> tail'>\n\
+       <!ENTITY lng \"de\">\n]>\n\
+       <document xmlns=\"http://dlmf.nist.gov/LaTeXML\"><title>T &foo;</title>\
+       <section xml:id=\"S1\"><title>Sec &nest;</title><para xml:id=\"S1.p1\">\
+       <p xml:lang=\"&lng;\">A &amp; &foo;&nest; &mk; <text class=\"c&nest;\">Z</text></p></para></section>\
+       <section xml:id=\"S2\"><title>Two &mk;</title><para xml:id=\"S2.p1\"><p>s2 &foo;</p></para></section>\
+       </document>\n",
+    )
+    .unwrap();
+    let out = run(work.path(), &[
+      "--whatsin=xml",
+      "split.xml",
+      "--dest",
+      "index.html",
+      "--splitat=section",
+    ]);
+    let err = stderr_of(&out);
+    assert!(out.status.success(), "post-only split run failed:\n{err}");
+    let count = |prefix: &str| err.lines().filter(|l| l.starts_with(prefix)).count();
+    assert_eq!(
+      (count("Warning:"), count("Error:"), count("Fatal:")),
+      (0, 0, 0),
+      "{err}"
+    );
+    let para = |page: &str| -> Vec<String> {
+      let html = std::fs::read_to_string(work.path().join(page)).expect(page);
+      html
+        .lines()
+        .filter(|l| l.starts_with("<p class=\"ltx_p\""))
+        .map(str::to_owned)
+        .collect()
+    };
+    assert_eq!(para("S1.html"), [
+      "<p class=\"ltx_p\" lang=\"de\">A &amp; bar[bar|&amp;|A] <span class=\"ltx_text ltx_font_italic\">Ibar</span> \
+       tail <span class=\"ltx_text c[bar|&amp;|A]\">Z</span></p>"
+    ]);
+    assert_eq!(para("S2.html"), ["<p class=\"ltx_p\">s2 bar</p>"]);
+  }
+
+  /// No-regression guard (row DTDENT; row XMLRECOVERSILENT for its silence): a billion-laughs entity (10^9 "lol")
+  /// stays bounded. libxml2's parse refuses the amplification (its expansion limit) and drops the reference, so the
+  /// walk never meets it: the run finishes, quietly, with an empty paragraph and a small page.
+  #[test]
+  fn xml_input_billion_laughs_stays_bounded() {
+    let work = tempfile::tempdir().expect("tempdir");
+    let mut decls = String::from("<!ENTITY lol0 \"lol\">\n");
+    for level in 1..10 {
+      let below = format!("&lol{};", level - 1).repeat(10);
+      decls.push_str(&format!("<!ENTITY lol{level} \"{below}\">\n"));
+    }
+    std::fs::write(
+      work.path().join("bl.xml"),
+      format!(
+        "<?xml version=\"1.0\"?>\n<!DOCTYPE document [\n{decls}]>\n\
+         <document xmlns=\"http://dlmf.nist.gov/LaTeXML\"><para><p>&lol9;</p></para></document>\n"
+      ),
+    )
+    .unwrap();
+    let out = run(work.path(), &[
+      "--whatsin=xml",
+      "bl.xml",
+      "--dest",
+      "bl.html",
+    ]);
+    let err = stderr_of(&out);
+    assert!(out.status.success(), "post-only run failed:\n{err}");
+    let count = |prefix: &str| err.lines().filter(|l| l.starts_with(prefix)).count();
+    assert_eq!(
+      (count("Warning:"), count("Error:"), count("Fatal:")),
+      (0, 0, 0),
+      "{err}"
+    );
+    let html = std::fs::read_to_string(work.path().join("bl.html")).expect("read bl.html");
+    assert!(html.len() < 16 * 1024, "{} bytes", html.len());
+    let para: Vec<&str> = html
+      .lines()
+      .filter(|l| l.starts_with("<p class=\"ltx_p\""))
+      .collect();
+    assert_eq!(para, ["<p class=\"ltx_p\"></p>"]);
+  }
+
   /// biblatex's field names reach the reference list when the binding renders
   /// a `.bib` without biber: `location` (a book's place), and an `@inbook`
   /// host's publisher and place, which the `.bib` reader nests under

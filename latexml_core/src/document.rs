@@ -1374,20 +1374,18 @@ impl Document {
           // carries ACROSS segments (read back after each segment — see
           // `streaming_pass2`).
           if get_node_qname(&node) != pin!("ltx:_lxfragment") {
-            // (one removal per local name, as `get_attributes()`' map named them)
+            // Only a non-namespaced `_` attribute is bookkeeping (Perl matches the nodeName, so `xml:_a` stays).
             let mut has_visible = false;
             let mut bookkeeping_attrs: Vec<String> = Vec::new();
-            node.as_readonly().for_each_property(|name, _| {
-              if name.starts_with('_') {
-                if !bookkeeping_attrs.iter().any(|seen| seen == name) {
-                  bookkeeping_attrs.push(name.to_owned());
-                }
+            node.as_readonly().for_each_property_ns(|name, href, _| {
+              if href.is_none() && name.starts_with('_') {
+                bookkeeping_attrs.push(name.to_owned());
               } else {
                 has_visible = true;
               }
             });
             for name in &bookkeeping_attrs {
-              let _ = node.remove_attribute(name);
+              let _ = node.remove_attribute_no_ns(name);
             }
             // If all attributes were bookkeeping, the node now has empty attrs.
             if !has_visible {
@@ -3004,15 +3002,14 @@ impl Document {
         });
         let children = node.get_child_nodes();
 
-        // Every attribute's local name, document qname and value, in libxml2's order. A local name
-        // keys one attribute, as `get_attributes()`'s map did: the qname of the first that has it
-        // (`get_attribute_node`), the value of the last. `get_node_document_qname` resolves the attribute's
-        // NAMESPACE, so it returns "xml:id" for an `xml:id` and "id" for a genuine plain `id`, which the model
-        // really does declare (see `LaTeXML-bib.rnc:335,353`: `ltx:bib-identifier/@id`, `ltx:bib-review/@id`);
-        // SERIALIZE that qname. Ordering stays keyed on the local name, which is what the goldens encode
-        // (`xml:lang` files under "lang", so it precedes `role`), with `xml:id` forced last -- the previous
-        // code got that by appending it separately, which is also what rewrote every plain `id` into an
-        // invalid-NCName `xml:id` (witness arXiv 2508.17585).
+        // Every attribute's local name, document qname and value, in libxml2's order; each is its own
+        // attribute, keyed by its qname as Perl's `%atnodes` is (Document.pm:491), so `lang` beside `xml:lang`
+        // or `id` beside `xml:id` keeps both. `document_qname` resolves the attribute's NAMESPACE: "xml:id" for
+        // an `xml:id`, "id" for a genuine plain `id`, which the model really does declare (see
+        // `LaTeXML-bib.rnc:335,353`: `ltx:bib-identifier/@id`, `ltx:bib-review/@id`; witness arXiv 2508.17585).
+        // Ordering stays keyed on the local name, which is what the goldens encode (`xml:lang` files under
+        // "lang", so it precedes `role`), with `xml:id` forced last; two attributes sharing a local name go in
+        // qname order, as Perl's `sort keys`.
         let mut anodes: Vec<(String, SymStr, String)> = Vec::new();
         node.for_each_property_ns(|key, href, value| {
           anodes.push((
@@ -3021,16 +3018,6 @@ impl Document {
             value.to_owned(),
           ));
         });
-        if anodes.len() > 1 {
-          anodes.sort_by(|(a, ..), (b, ..)| a.cmp(b));
-          anodes.dedup_by(|later, first| {
-            let same = later.0 == first.0;
-            if same {
-              std::mem::swap(&mut first.2, &mut later.2);
-            }
-            same
-          });
-        }
         // Rank: xmlns:* declarations first (matching Perl's output order), then
         // the ordinary attributes by local name, then xml:id last.
         let rank = |qname: SymStr, key: &String| -> u8 {
@@ -3046,6 +3033,7 @@ impl Document {
           rank(*a_sym, a_key)
             .cmp(&rank(*b_sym, b_key))
             .then_with(|| a_key.cmp(b_key))
+            .then_with(|| arena::with(*a_sym, |a| arena::with(*b_sym, |b| a.cmp(b))))
         });
         let noindent_children: bool = if heuristic {
           // libxml2's heuristic: inline (noindent) if ANY direct child is a text node.
@@ -9857,5 +9845,51 @@ mod serializer_escape {
     assert_eq!(sink.written, 0, "nothing counted after the error");
     let err = sink.finish().expect_err("the write error");
     assert_eq!(err.raw_os_error(), Some(28));
+  }
+}
+
+#[cfg(test)]
+mod attribute_qnames {
+  use libxml::tree::Node;
+
+  use super::Document;
+
+  /// An attribute is keyed by its qualified name, in the serializer and in the bookkeeping strip (Perl
+  /// Document.pm:449-451, :491): `xml:lang` beside `lang` and `xml:id` beside `id` keep both, each with its own
+  /// value, and only the non-namespaced `_a` is bookkeeping, so `xml:_a` stays (row XMLATTR).
+  #[test]
+  fn attributes_sharing_a_local_name_keep_their_own_qnames() {
+    let mut document = Document::new();
+    let xml = document.get_document_mut();
+    let mut root = Node::new("document", None, xml).unwrap();
+    xml.set_root_element(&root);
+    for (order, pairs) in [
+      ("lang", [("xml:lang", "en"), ("lang", "de")]),
+      ("lang-rev", [("lang", "de"), ("xml:lang", "en")]),
+      ("id", [("xml:id", "p1.x"), ("id", "plain")]),
+      ("_a", [("_a", "1"), ("xml:_a", "2")]),
+      ("_a-rev", [("xml:_a", "2"), ("_a", "1")]),
+    ] {
+      let mut p = Node::new("p", None, xml).unwrap();
+      root.add_child(&mut p).unwrap();
+      p.set_attribute("class", order).unwrap();
+      for (name, value) in pairs {
+        p.set_attribute(name, value).unwrap();
+      }
+    }
+    document.finalize().unwrap();
+    let serialized = document.serialize_to_string();
+    let lines: Vec<&str> = serialized
+      .lines()
+      .filter(|l| l.contains("<p "))
+      .map(str::trim)
+      .collect();
+    assert_eq!(lines, [
+      r#"<p class="lang" lang="de" xml:lang="en"/>"#,
+      r#"<p class="lang-rev" lang="de" xml:lang="en"/>"#,
+      r#"<p class="id" id="plain" xml:id="p1.x"/>"#,
+      r#"<p xml:_a="2" class="_a"/>"#,
+      r#"<p xml:_a="2" class="_a-rev"/>"#,
+    ]);
   }
 }
