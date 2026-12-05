@@ -1,0 +1,17 @@
+% witness: 1703.08862 (`\setremarkmarkup{(#2)}`), 1706.02966 and 1804.05942 (a `\todo[…]{#1: #2}` template); ar5iv #119
+% oracle:  pdflatex (TL 2025, changes v4.2.1) 34 errors: v4 removed `\setremarkmarkup`; changes v3 (1304.6442's copy)
+%          `\newcommand{\setremarkmarkup}[1]{\renewcommand{\Changes@Remark}[2]{#1}}` prints nothing: "Before new after."
+% engines: rust MAINDEC04 = 4 errors (undefined `\setremarkmarkup` twice, `#` in the Stomach); "(#2)" and a todo leak
+% expect:  0 errors; the command reads its one argument, no leaked text (legacy-TL ruling)
+% status:  RED (MAINDEC04) -> GREEN (FAICONS)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p xml:id="p1.1">Before new after.</p>`
+\documentclass{article}
+\usepackage{changes}
+\setremarkmarkup{(#2)}
+\setremarkmarkup{\todo[color=Changes@Color#1!20,size=\scriptsize]{#1: #2}}
+\begin{document}
+Before \added{new} after.
+\end{document}

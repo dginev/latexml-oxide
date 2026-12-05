@@ -74,6 +74,9 @@ LoadDefinitions!({
   def_macro_noop("\\setdeletedmarkup{}")?;
   def_macro_noop("\\sethighlightmarkup{}")?;
   def_macro_noop("\\setlocextension{}")?;
+  // changes v3's `\setremarkmarkup{template}` (gone in v4; a document's `{(#2)}` sets how remarks print, and this
+  // binding prints none): it reads its one argument (legacy TL, ar5iv #119; 1703.08862).
+  def_macro_noop("\\setremarkmarkup{}")?;
   def_macro_noop("\\setsocextension{}")?;
   def_macro_noop("\\setsummarytowidth{}")?;
   def_macro_noop("\\setsummarywidth{}")?;
