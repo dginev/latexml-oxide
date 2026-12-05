@@ -1029,8 +1029,7 @@ Moved whole from `docs/SYNC_STATUS.md` when its ranked rows folded into row R's 
 
 - **Noticed during the performance work, no fix yet.** `source3` output depends on RSS (`--max-memory=8192` gives two hashes on the base, `</p>` closing newlines, W 65 vs 61; the native evaluator isn't involved).
 - `SASnRdisplay` is 1.04× from listings 79z/80b and gains a Warning nobody has root-caused.
-- pgfmath's native functions are f64 by Perl's design (`pgfmath.code.tex.ltxml:182-218`): 65 of 549 exact against pdflatex, 22 of 54 boundary probes differ, and 11 `int`/`floor`/`ceil` probes land on another integer (`int(100*sin(30))` 50 vs 49, `floor(log2(8))` 2 vs 3);
-- no paper is known to depend on it, and a study waits for one.
+- pgfmath computes on scaled points since PGFMATHSP (OD #1229); against pdflatex on 4,000 seeded expressions (`kit/l3fp_oracle.py` `pgf_*`) 8 differ: `frac` of a literal (pgf splits the operand's text: `frac(626.10)` 0.10, ours 0.1), a literal's own text kept (`\pgfmathparse{(1.500)}` 1.500, `.5`; ours 1.5, 0.5), and `ln`/`log2`/`log10` of an operand below 1sp (pgf errs and runs its series on 0; ours the f64 log, no Error). Also open: the count of "Dimension too large" Errors inside `exp`'s series (`exp(10)`: pdflatex 4, ours 1; `tanh(10)` 8, ours 2; values equal); an overflow inside the parser's `+`/`-` erring without its "Input was"; `\pgfmathsetlength{\dimen0}{…}` typesets the expression and sets another register (base too); `trig format=rad`, silent domain errors, `veclen`'s `\multiply` overflow, primitive operands clamped without an Error, `sqrt(\dimen0)`, a declared function's units and `g()`. Each with its probe values: `docs/rows/unreleased/2026-12-05-pgfmathsp.md`.
 - **Post-release (user 2026-11-06):** a Timeout's 39-byte XML and `run_doc.sh`'s outer `timeout`;
 - no work on timeout cases before the release.
 - State: open

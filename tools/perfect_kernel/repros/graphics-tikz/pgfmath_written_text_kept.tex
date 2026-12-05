@@ -1,0 +1,53 @@
+% The text pgf writes for a result (`sqrt`'s root digits, `pi`, `e`) is kept with what goes with it: the units its
+% operand declared (`\ifpgfmathunitsdeclared`, so a TikZ coordinate `({sqrt(16pt)},0)` is 4pt, not 4cm), the pieces
+% `int` and `frac` split from their operand's text (round.code.tex:83-105), and a declared function's own
+% `\pgfmathresult`, which pgf hands on as written and takes for an argument (`f(2)` 1.41421, `.5`).
+% witness: synthetic (PGFMATHSP review r1: B1, S1, S2).
+% status:  GREEN (PGFMATHSP r2).
+% oracle:  pdflatex 0 `!`: [4.00000U] [7.54357U] [2.0U] [28.45274U] / [0.73205] [0.41421] [0.141592654] [1]
+%          [0.00000] [0.41422] [0] / [1.41421] [1.41422] [3.141592654] [6.28317] [.5] [0.73205] [1.41421] [2.718281828] /
+%          [4.0pt][7.54356pt].
+% ours:    base [4.0U] [7.54357U] [2.0U] [28.45276U] / [0.73205] [0.41421] [0.14159] [1] [0.0] [0.41421] / [1.41421]
+%          [1.41421] [3.14159] [6.28318] [0.5] [0.73205] [1.41421] [2.71828] / [4.0pt][7.54356pt].
+%          PGFMATHSP r1: [4.00000] [7.54357] (no units), frac [0.73206] [0.41422], f(2) [1.41422], g [3.14159],
+%          [113.81097pt][214.63509pt].
+% expect:  0 errors, 0 warnings, the pdflatex values.
+\documentclass{article}
+\usepackage{tikz}
+\newcommand\U[1]{\pgfmathparse{#1}[\pgfmathresult\ifpgfmathunitsdeclared U\fi]}
+\pgfmathdeclarefunction{f}{1}{\pgfmathparse{sqrt(#1)}}
+\pgfmathdeclarefunction{g}{0}{\pgfmathparse{pi}}
+\pgfmathdeclarefunction{k}{0}{\def\pgfmathresult{.5}}
+\pgfmathdeclarefunction{id}{1}{\def\pgfmathresult{#1}}
+\pgfmathdeclarefunction{z}{0}{\def\pgfmathresult{00}}
+\begin{document}
+\U{sqrt(16pt)}
+\U{sqrt(2cm)}
+\U{ifthenelse(1,2pt,3pt)}
+\U{{1cm,2}[0]}
+
+\U{frac(sqrt(3))}
+\U{frac(sqrt(2))}
+\U{frac(pi)}
+\U{int(sqrt(2))}
+\U{frac(sqrt(16))}
+\U{frac(sqrt(2)+0)}
+\U{int(z)}
+
+\U{f(2)}
+\U{f(2)+0}
+\U{g}
+\U{2*g}
+\U{k}
+\U{frac(f(3))}
+\U{id(sqrt(2))}
+\U{id(e)}
+
+\begin{tikzpicture}
+\draw (0,0) -- ({sqrt(16pt)},0) coordinate (B);
+\draw (0,0) -- ({sqrt(2cm)},0) coordinate (C);
+\path (B); \pgfgetlastxy{\bx}{\by}
+\path (C); \pgfgetlastxy{\cx}{\cy}
+\node at (0,-1) {[\bx][\cx]};
+\end{tikzpicture}
+\end{document}

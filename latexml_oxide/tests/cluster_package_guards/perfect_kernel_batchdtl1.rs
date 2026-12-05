@@ -53,7 +53,8 @@ const ROWS: &[Row] = &[
     holds:    &[],
   },
   // A (safe twin): tikzscale sizes a pgfplots axis to 5cm by `\wd` of its measuring box (tikzscale.sty:392,
-  // 522-524); pdflatex 142.26459pt, 0 `!`. Read as 0 the scale clamped: 2 Errors, 104 "Dimension too large".
+  // 522-524); pdflatex 142.26459pt, 0 `!` (ours 142.26471pt and the scale 0.77832 until pgfmath computed on scaled
+  // points, PGFMATHSP). Read as 0 the scale clamped: 2 Errors, 104 "Dimension too large".
   Row {
     name:     "pgfmath_tikzscale_width",
     tex:      include_str!(
@@ -69,16 +70,17 @@ const ROWS: &[Row] = &[
     elements: &[(
       "para",
       "xml:id=\"p1\"",
-      r#"<para xml:id="p1"><p xml:id="p1.1">[142.26471pt]</p></para>"#,
+      r#"<para xml:id="p1"><p xml:id="p1.1">[142.26459pt]</p></para>"#,
     )],
     holds:    &[
       r#"<picture height="137.12" width="196.85" xml:id="p2.pic1">"#,
-      "matrix(0.77832 0.0 0.0 0.77832 -12.78 -14.33)",
+      "matrix(0.77834 0.0 0.0 0.77834 -12.78 -14.34)",
     ],
   },
   // B (safe twin): unary minus binds below `^` (pgf's `neg` 500, pgfmathfunctions.basic.code.tex:46-49), so the
   // Gaussian `exp(-(\y)^2)` stays below 1 and the plot is 1.6cm wide (2311.02367); pdflatex 0 `!`, [-4.0]; Perl 0.
   // Read as (-2)^2: [4.0], 2 "Dimension too large", a 22606.82 px picture.
+  // Its 20 points are pdflatex's (its PDF) since pgfmath computes on scaled points (PGFMATHSP; 8 were 0.01-0.02 off).
   Row {
     name:     "pgfmath_neg_binds_below_power",
     tex:      include_str!(
@@ -89,7 +91,7 @@ const ROWS: &[Row] = &[
     elements: &[(
       "para",
       "xml:id=\"p1\"",
-      r##"<para xml:id="p1"><p xml:id="p1.1">[-4.0]<picture height="213.15" width="62.24" xml:id="p1.pic1"><svg:svg height="213.15" overflow="visible" version="1.1" viewBox="0 0 62.24 213.15" width="62.24"><svg:g fill="#000000" stroke="#000000" stroke-width="0.4pt" transform="translate(0,213.15) matrix(1 0 0 -1 0 0) translate(0.23,0) translate(0,106.58)"><svg:path d="M 0.04 -106.3 L 0.18 -95.11 L 0.67 -83.92 L 2.08 -72.73 L 5.47 -61.54 L 12.27 -50.35 L 23.42 -39.16 L 38.02 -27.97 L 52.52 -16.78 L 61.73 -5.59 L 61.73 5.59 L 52.52 16.78 L 38.02 27.97 L 23.42 39.16 L 12.27 50.35 L 5.47 61.54 L 2.08 72.73 L 0.67 83.92 L 0.18 95.11 L 0.04 106.3" style="fill:none"/></svg:g></svg:svg></picture></p></para>"##,
+      r##"<para xml:id="p1"><p xml:id="p1.1">[-4.0]<picture height="213.15" width="62.26" xml:id="p1.pic1"><svg:svg height="213.15" overflow="visible" version="1.1" viewBox="0 0 62.26 213.15" width="62.26"><svg:g fill="#000000" stroke="#000000" stroke-width="0.4pt" transform="translate(0,213.15) matrix(1 0 0 -1 0 0) translate(0.23,0) translate(0,106.58)"><svg:path d="M 0.04 -106.3 L 0.18 -95.11 L 0.67 -83.92 L 2.07 -72.73 L 5.47 -61.54 L 12.27 -50.35 L 23.42 -39.16 L 38.03 -27.97 L 52.54 -16.78 L 61.75 -5.59 L 61.75 5.59 L 52.54 16.78 L 38.03 27.97 L 23.42 39.16 L 12.27 50.35 L 5.47 61.54 L 2.07 72.73 L 0.67 83.92 L 0.18 95.11 L 0.04 106.3" style="fill:none"/></svg:g></svg:svg></picture></p></para>"##,
     )],
     holds:    &[],
   },
@@ -122,12 +124,13 @@ const ROWS: &[Row] = &[
     elements: &[(
       "para",
       "xml:id=\"p1\"",
-      r#"<para xml:id="p1"><p xml:id="p1.1">[114.59156][2291.83118][229.18312]</p></para>"#,
+      r#"<para xml:id="p1"><p xml:id="p1.1">[114.59155][2291.83105][229.1831]</p></para>"#,
     )],
     holds:    &[],
   },
   // One parse for `\pgfmathparse` and `\pgfmathsetmacro` (DTL1f, revDTL1e B1): pdflatex [114.59155] on both sides
-  // (our last digit is f64 arithmetic, pgf's TeX's fixed-point dimens); read apart, [0.0].
+  // (our last digit was f64 arithmetic, 114.59156, until pgfmath computed on scaled points, PGFMATHSP); read apart,
+  // [0.0].
   // The `\widthof` twins err in TeX: `pgfmath_calc_names_err.tex`, pgf's Error each (revDTL1f S1, EB1, PGF1007).
   Row {
     name:     "pgfmath_setmacro_parses_as_pgfmathparse",
@@ -139,7 +142,7 @@ const ROWS: &[Row] = &[
     elements: &[(
       "para",
       "xml:id=\"p1\"",
-      r#"<para xml:id="p1"><p xml:id="p1.1">[114.59156][114.59156]</p></para>"#,
+      r#"<para xml:id="p1"><p xml:id="p1.1">[114.59155][114.59155]</p></para>"#,
     )],
     holds:    &[],
   },

@@ -274,7 +274,8 @@ fn forest_loads_its_tikz_libraries() {
     "../../../tools/perfect_kernel/repros/stub-dependencies/forest_loads_its_tikz_libraries.tex"
   ));
   assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");
-  // shapes.arrows' `single arrow` (without it a rectangle), calc's `($(A)+(2,0)$)` and fit's box around A and B
+  // shapes.arrows' `single arrow` (without it a rectangle), calc's `($(A)+(2,0)$)` and fit's box around A and B; the
+  // fit box 49.4 high (49.39 until PGFMATHSP), its anchors pdflatex's to the last digit (`north` 28.24812pt,18.04959pt)
   assert_element(
     &xml,
     "svg:path",
@@ -285,7 +286,7 @@ fn forest_loads_its_tikz_libraries() {
     &xml,
     "svg:path",
     &[r#"d="M -14.97"#],
-    r#"<svg:path d="M -14.97 -24.7 h 108.11 v 49.39 h -108.11 Z" style="fill:none"/>"#,
+    r#"<svg:path d="M -14.97 -24.7 h 108.11 v 49.4 h -108.11 Z" style="fill:none"/>"#,
   );
 }
 

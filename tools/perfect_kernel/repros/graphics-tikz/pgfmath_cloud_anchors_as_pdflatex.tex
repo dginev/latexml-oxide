@@ -1,0 +1,22 @@
+% A cloud's anchors are pgfmath compositions (pgflibraryshapes.symbols.code.tex: puff angles by atan2/asin/acos,
+% radii by veclen and sqrt, its border-anchor binary search on the sp grid): with every function pgf's own algorithm
+% on scaled points they are pdflatex's to the last digit.
+% witness: synthetic (the cloud of KNOWN_PERL_ERRORS #461's search: 2606.26406, 2508.07407).
+% status:  GREEN (PGFMATHSP r0b).
+% oracle:  pdflatex 0 `!`: (33.95422pt,-19.97305pt) (0.0pt,28.65367pt) (46.51595pt,0.00099pt) (-46.15541pt,8.9196pt)
+%          (-28.48787pt,-23.2105pt) (-37.37866pt,-13.60335pt).
+% ours:    base (33.95457pt,-19.97328pt) (0.0pt,28.65276pt) (46.52089pt,0.00005pt) (-46.15686pt,8.91887pt)
+%          (-28.48671pt,-23.21043pt) (-37.37842pt,-13.60501pt); head the pdflatex values.
+% expect:  0 errors, 0 warnings, the pdflatex anchors.
+\documentclass{article}
+\usepackage{tikz}
+\usetikzlibrary{shapes.symbols}
+\begin{document}
+\begin{tikzpicture}
+\node[shape=cloud, draw, minimum width=3.4cm, minimum height=2cm, inner sep=0pt] (c) at (0,0) {};
+\foreach \a [count=\i] in {south east,north,east,puff 3,puff 5,200}{\path (c.\a);
+  \pgfgetlastxy{\x}{\y}\expandafter\xdef\csname a\romannumeral\i\endcsname{(\x,\y)}}
+\end{tikzpicture}
+
+\ai\ \aii\ \aiii\ \aiv\ \av\ \avi
+\end{document}

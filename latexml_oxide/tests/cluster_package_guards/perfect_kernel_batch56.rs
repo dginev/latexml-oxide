@@ -10165,8 +10165,9 @@ fn pgf_path_keeps_no_prefix_of_itself() {
 /// only when the tokens read per box repeat too, and coordinates of varying
 /// length do not; the soft path, expanded at once (pgfsyssoftpath.code.tex:
 /// 122-131), fits the ar5iv pushback limit raised to the binary's 5,000,000. The
-/// path is Perl's (without ar5iv, whose 599,999 limit stops it) byte for byte:
-/// 347,233 bytes, 8977 curveto.
+/// path is pdflatex's: 9102 curveto as in its PDF, each coordinate within 0.02 of
+/// it (352,060 bytes). Perl's (without ar5iv, whose 599,999 limit stops it), here
+/// until pgfmath computed on scaled points (PGFMATHSP), had 8977 and 347,233 bytes.
 #[test]
 fn smooth_plot_past_the_box_cycle_floor() {
   let tex = include_str!(
@@ -10181,13 +10182,13 @@ fn smooth_plot_past_the_box_cycle_floor() {
     .nth(1)
     .and_then(|rest| rest.split('"').next())
     .unwrap_or_default();
-  assert_eq!(d.len(), 347_233);
-  assert_eq!(d.matches(" C ").count(), 8977);
-  // FNV-1a of Perl's `d` for the same plot.
+  assert_eq!(d.len(), 352_060);
+  assert_eq!(d.matches(" C ").count(), 9102);
+  // FNV-1a of the `d` for the same plot.
   let fnv = d.bytes().fold(0xcbf2_9ce4_8422_2325_u64, |h, b| {
     (h ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3)
   });
-  assert_eq!(fnv, 0x877e_57b1_c478_5814);
+  assert_eq!(fnv, 0xf79e_2baa_dd15_9116);
 }
 
 /// A runaway of content-free boxes read from the same input each time is still

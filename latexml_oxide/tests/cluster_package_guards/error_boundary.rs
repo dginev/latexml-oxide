@@ -410,7 +410,7 @@ const BOUNDARY: &[Row] = &[
     include_str!("../../../tools/perfect_kernel/repros/graphics-tikz/pgfmath_overflow_errs.tex"),
     &[],
     (1, 0),
-    &["Error:pgfmath:overflow Dimension too large: 20000. Input was: \\wd\\mb*200"],
+    &["Error:pgfmath:overflow Dimension too large: 20000.0"],
     &[("p", "p1.1", r#"<p xml:id="p1.1">[16383.99998pt]</p>"#)],
   ),
   (
@@ -465,12 +465,12 @@ const BOUNDARY: &[Row] = &[
     &[],
     (7, 0),
     &[
-      "Error:pgfmath:overflow Dimension too large: 16383.999993. Input was: 16383.999993pt",
-      "Error:pgfmath:overflow Dimension too large: 16761. Input was: 12319.0+4442",
+      "Error:pgfmath:overflow Dimension too large: 16384. Input was: 16383.999993pt",
+      "Error:pgfmath:overflow Dimension too large: 16761.0",
       "Error:pgfmath:overflow Dimension too large: 20000. Input was: 20000pt",
       "Error:pgfmath:overflow Dimension too large: 20000. Input was: 20000pt",
       "Error:pgfmath:overflow Dimension too large: 20000. Input was: 20000pt",
-      "Error:pgfmath:overflow Dimension too large: 16384.99998474121. Input was: 20000pt+1",
+      "Error:pgfmath:overflow Dimension too large: 16384.99998",
       "Error:expected:<dimen> Dimension too large.",
     ],
     &[
@@ -574,7 +574,7 @@ const BOUNDARY: &[Row] = &[
       "Error:unexpected:\\real PGF Math Error: pgf's parser cannot read calc's `\\real'; calc's value is used",
     ],
     &[
-      ("p", "p1.1", r#"<p xml:id="p1.1">[21.11121][21.11121]</p>"#),
+      ("p", "p1.1", r#"<p xml:id="p1.1">[21.1112][21.1112]</p>"#),
       ("p", "p2.1", r#"<p xml:id="p2.1">[21.1112pt]</p>"#),
       ("p", "p3.1", r#"<p xml:id="p3.1">[6.0][5.0]</p>"#),
     ],
@@ -594,8 +594,8 @@ const BOUNDARY: &[Row] = &[
       CALC_WIDTHOF,
     ],
     &[
-      ("p", "p1.1", r#"<p xml:id="p1.1">[21.11121]</p>"#),
-      ("p", "p2.1", r#"<p xml:id="p2.1">[21.11121]</p>"#),
+      ("p", "p1.1", r#"<p xml:id="p1.1">[21.1112]</p>"#),
+      ("p", "p2.1", r#"<p xml:id="p2.1">[21.1112]</p>"#),
     ],
   ),
   (
@@ -608,7 +608,7 @@ const BOUNDARY: &[Row] = &[
     (0, 0),
     &[],
     &[
-      ("p", "p1.1", r#"<p xml:id="p1.1">[21.11121][6.0]</p>"#),
+      ("p", "p1.1", r#"<p xml:id="p1.1">[21.1112][6.0]</p>"#),
       ("p", "p2.1", r#"<p xml:id="p2.1">[21.1112pt]</p>"#),
     ],
   ),

@@ -2750,12 +2750,13 @@ fn includestandalone_tex_figure() {
     ),
     "{xml}"
   );
-  // scaled to half the line width as gincltex's `\resizebox` does
+  // scaled to half the line width as gincltex's `\resizebox` does (4.43984160254303 until pgfmath computed on scaled
+  // points, PGFMATHSP: the picture's width moved to pdflatex's)
   let figure = element_with(&xml, "figure", "<");
   let at = figure.find("<inline-block").expect("the resized box");
   assert_eq!(
     &figure[at..at + figure[at..].find('>').unwrap() + 1],
-    "<inline-block align=\"center\" depth=\"0.0pt\" height=\"128.1pt\" width=\"172.5pt\" xscale=\"4.43984160254303\" xtranslate=\"66.8pt\" yscale=\"4.43984160254303\" ytranslate=\"-49.6pt\" xml:id=\"S0.F1.1\">",
+    "<inline-block align=\"center\" depth=\"0.0pt\" height=\"128.1pt\" width=\"172.5pt\" xscale=\"4.43984334622025\" xtranslate=\"66.8pt\" yscale=\"4.43984334622025\" ytranslate=\"-49.6pt\" xml:id=\"S0.F1.1\">",
     "{xml}"
   );
 }
