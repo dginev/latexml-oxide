@@ -6,6 +6,7 @@
 % oracle:  pdflatex 0 `!`: "Alpha∗ beta1 gamma delta"; notes "∗ Main." "1 Text of B1." "5 Given five."
 % engines: rust INT081P 0 errors, 1 warning (`\endminipage`), "beta1" plain text, both texts inline; MANYFOOT 0
 %          errors, 0 warnings, the main note and the B note both marked "*", the given text "¶"
+%          FNMARKSTUB: the in-text marks are `<sup>` (latex.ltx:17639's `\@makefnmark`; pdflatex raises them)
 % expect:  0 errors, 0 warnings; the B note marked "1" holding "Text of B1.", a footnotetext marked "5"
 % not yet: printing a series' text mark as given (MANYFOOT2's first try) printed "0" on 2609.01974's copyright note,
 %          where nimeart.cls:2209 `\let\@makefntext\noindent` drops the mark (pdflatex: none; the `[0]` read as a

@@ -391,8 +391,9 @@ fn bibentry_nobibliography_keeps_the_list_its_citations_resolve_to() {
 }
 
 /// footmisc's `symbol` marks footnotes with `\fnsymbol{footnote}` (footmisc.sty:65), and `\footref` prints the mark.
-/// Red (int49a, Perl the same, KNOWN_PERL_ERRORS #1057): marks 1, 2, `\footref` "1". Witness 1907.00006. Repro
-/// package-bindings/footmisc_symbol_marks_footnotes_with_symbols.
+/// Red (int49a, Perl the same, KNOWN_PERL_ERRORS #1057): marks 1, 2, `\footref` "1". The `\footref` mark is the
+/// kernel's `\@makefnmark` superscript, as pdflatex prints it (latex.ltx:17639, :17702-17707; FNMARKSTUB: plain before).
+/// Witness 1907.00006. Repro package-bindings/footmisc_symbol_marks_footnotes_with_symbols.
 #[test]
 fn footmisc_symbol_marks_footnotes_with_symbols() {
   let html = html_of(
@@ -410,8 +411,9 @@ fn footmisc_symbol_marks_footnotes_with_symbols() {
      ltx_role_footnote\" id=\"footnote2\"><sup class=\"ltx_note_mark\">†</sup><span \
      class=\"ltx_note_outer\"><span class=\"ltx_note_content\"><sup \
      class=\"ltx_note_mark\">†</sup><span class=\"ltx_tag ltx_tag_note\">†</span>Second \
-     note.</span></span></span> again<a class=\"ltx_ref\" href=\"#footnote1\" title=\"footnote \
-     *\"><span class=\"ltx_text ltx_ref_tag\">*</span></a>.</p>",
+     note.</span></span></span> again<span class=\"ltx_text\" id=\"p1.1.1\"><sup class=\"ltx_sup\" \
+     id=\"p1.1.1.1\"><a class=\"ltx_ref\" href=\"#footnote1\" title=\"footnote *\"><span class=\"ltx_text \
+     ltx_ref_tag\">*</span></a></sup></span>.</p>",
   );
 }
 
