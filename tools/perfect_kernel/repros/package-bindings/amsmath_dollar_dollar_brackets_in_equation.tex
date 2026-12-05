@@ -7,15 +7,16 @@
 %          the label e1 lost (\ref ??), the counter stepped
 % engines: rust base (a1a3e5e16bf) 3 errors ("Can't close environment equation*", "equation", "equation*"), a=b
 %          numbered (1); perl 0.8.8 2 errors on the `{equation*}` shape, the `{equation}` shape as rust head
-% note:    the empty `{equation}` reopened by the second `$$` keeps the tag (1), as in Perl; pdflatex prints none
-%          (amsmath's `{equation*}` clears `\@eqnswfalse` outside the display group, amsmath.sty:2941-2943)
+% note:    the empty `{equation}` reopened by the second `$$` prints no number, as pdflatex (amsmath's `{equation*}`
+%          clears `\@eqnswfalse` outside the display group, amsmath.sty:2941-2943; EQDDEMPTYNUM); Perl keeps the tag (1)
 % expect:  0 errors, 0 warnings; a=b and c=d unnumbered, p=q numbered (2)
 % status:  RED -> GREEN (EQDDBRACKET)
 % row:     errors 0
 % row:     warnings 0
 % row:     count 1 `tex="a=b"`
 % row:     has `<p>Text.</p> <equation xml:id="S0.Ex2"> <Math mode="display" tex="a=b" text="a = b" xml:id="S0.Ex2.m1"> <XMath> <XMApp> <XMTok meaning="equals" role="RELOP">=</XMTok> <XMTok font="italic" role="UNKNOWN">a</XMTok> <XMTok font="italic" role="UNKNOWN">b</XMTok> </XMApp> </XMath> </Math> </equation>`
-% row:     has `<p>More text.</p> <equation xml:id="S0.Ex4"> <Math mode="display" tex="c=d" text="c = d" xml:id="S0.Ex4.m1"> <XMath> <XMApp> <XMTok meaning="equals" role="RELOP">=</XMTok> <XMTok font="italic" role="UNKNOWN">c</XMTok> <XMTok font="italic" role="UNKNOWN">d</XMTok> </XMApp> </XMath> </Math> </equation> <p>Then</p>`
+% row:     lacks `<tag>(1)</tag>`
+% row:     has `<p>More text.</p> <equation xml:id="S0.Ex5"> <Math mode="display" tex="c=d" text="c = d" xml:id="S0.Ex5.m1"> <XMath> <XMApp> <XMTok meaning="equals" role="RELOP">=</XMTok> <XMTok font="italic" role="UNKNOWN">c</XMTok> <XMTok font="italic" role="UNKNOWN">d</XMTok> </XMApp> </XMath> </Math> </equation> <p>Then</p>`
 % row:     has `<p>Then</p> <equation labels="LABEL:e2" xml:id="S0.E2"> <tags> <tag>(2)</tag> <tag role="refnum">2</tag> </tags>`
 \documentclass{article}
 \usepackage{amsmath}

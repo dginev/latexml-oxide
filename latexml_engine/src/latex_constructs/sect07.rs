@@ -47,6 +47,64 @@ fn amsmath_nonumber() -> bool { package_loaded("amsmath") || load_recorded("amsm
 /// KNOWN_PERL_ERRORS #1128. Guard `perfect_kernel_batch78t::ams_equation_nonumber_label_names_the_stepped_number`.
 const AMS_EQUATION: &str = "ams_equation";
 
+/// Whether the last cheap intertext (`\lx@retract@eqnno`) took back the step of the display it ended, which an amsmath
+/// `{equation}` reopened unnumbered keeps (`\lx@retract@eqnno@reopened`).
+const INTERTEXT_STEPPED_BACK: &str = "intertext_stepped_back";
+
+/// Sets amsmath's `\if@eqnsw` globally, where amsmath's displays set it (amsmath.sty:2819, :2922, :2932, :2943).
+fn set_ams_eqnsw(numbered: bool) {
+  let value = if numbered {
+    T_CS!("\\iftrue")
+  } else {
+    T_CS!("\\iffalse")
+  };
+  let_i(&T_CS!("\\if@eqnsw"), &value, Some(Scope::Global));
+}
+
+/// Set, in its own group, by an amsmath display (`\mathdisplay`'s local `\let\mathdisplay@push\mathdisplay@@push`,
+/// amsmath.sty:2802-2803): a display begun inside it saves `\if@eqnsw` and the tag state, and restores them at its
+/// end (OD #1226).
+const AMS_MATHDISPLAY_OPEN: &str = "ams_mathdisplay_open";
+/// What those displays saved (`\mathdisplay@stack`, amsmath.sty:2900-2917): the switch, and for `\df@tag`/`\tag@`
+/// this port's global `EQUATION_NUMBERING` and `EQUATIONROW_TAGS`, which the inner display's own replace.
+const AMS_MATHDISPLAY_STACK: &str = "ams_mathdisplay_stack";
+
+/// The begin of an amsmath display: `\mathdisplay@push` (amsmath.sty:2921, :2931, :2942), then `\if@eqnsw` set as
+/// the display sets it, then the push turned on for displays inside this one.
+fn ams_mathdisplay_begin(numbered: bool) -> Result<()> {
+  if lookup_bool(AMS_MATHDISPLAY_OPEN) {
+    let eqnsw = x_equals(&T_CS!("\\if@eqnsw"), &T_CS!("\\iftrue"));
+    let saved = stored_map!(
+      "eqnsw" => eqnsw,
+      "numbering" => lookup_value("EQUATION_NUMBERING").unwrap_or(Stored::None),
+      "tags" => lookup_value("EQUATIONROW_TAGS").unwrap_or(Stored::None)
+    );
+    push_value(AMS_MATHDISPLAY_STACK, Stored::HashStored(saved))?;
+  }
+  set_ams_eqnsw(numbered);
+  assign_value(AMS_MATHDISPLAY_OPEN, Stored::Bool(true), Some(Scope::Local));
+  Ok(())
+}
+
+/// `\mathdisplay@pop` (amsmath.sty:2926, :2937, :2947), after the display's group closed: it restores only for a
+/// display that began inside an open one, so the intertext text (its `$$` closed that group) keeps the clear.
+fn ams_mathdisplay_end() -> Result<()> {
+  if lookup_bool(AMS_MATHDISPLAY_OPEN)
+    && let Some(Stored::HashStored(saved)) = pop_value(AMS_MATHDISPLAY_STACK)?
+  {
+    set_ams_eqnsw(matches!(saved.get("eqnsw"), Some(&Stored::Bool(true))));
+    for (key, value) in [
+      ("EQUATION_NUMBERING", "numbering"),
+      ("EQUATIONROW_TAGS", "tags"),
+    ] {
+      if let Some(value) = saved.get(value).cloned() {
+        assign_value(key, value, Some(Scope::Global));
+      }
+    }
+  }
+  Ok(())
+}
+
 /// The whatsit property of an amsmath `{equation}` whose `\nonumber` left it the stepped number's reference forms
 /// ([`AMS_EQUATION`]): the `ltx:equation` drops them when it closes without a label.
 const NEXT_NUMBER_EQUATION: &str = "next_number_equation";
@@ -182,7 +240,27 @@ pub(crate) fn load() -> Result<()> {
     "\\let\\lx@begin@display@math\\lx@saved@begin@display@math\\let\\[\\lx@saved@bdm\\begin{\\lx@fake@intertext@env}"
   );
   DefPrimitive!("\\lx@retract@eqnno", {
-    retract_equation();
+    let stepped_back = retract_equation_step().is_some();
+    assign_value(INTERTEXT_STEPPED_BACK, Stored::Bool(stepped_back), Some(Scope::Global));
+  });
+  // amsmath's `{equation}` reopened after an intertext whose display left `\@eqnswfalse` (amsmath_sty.rs): TeX's `$$`
+  // never ended the equation, so it prints no number and steps no counter but the one its `\begin` stepped
+  // (witnesses 1905.10641, 2106.12904; OD #1226).
+  DefPrimitive!("\\lx@retract@eqnno@reopened", {
+    let numbered = with_value(
+      "EQUATION_NUMBERING",
+      |v| matches!(v, Some(Stored::HashStored(n)) if matches!(n.get("numbered"), Some(&Stored::Bool(true)))),
+    );
+    if !numbered {
+      return Ok(Vec::new());
+    }
+    let reopened = retract_equation_step();
+    if let Some(counter) = reopened
+      && matches!(lookup_value(INTERTEXT_STEPPED_BACK), Some(Stored::Bool(true)))
+    {
+      let _ = add_to_counter(&counter, Number::new(1));
+    }
+    set_ams_eqnsw(false);
   });
 
   // `{displaymath}`, `{equation}` and `{equation*}` run `\lx@mathdisplay@hook` where they begin, inside the display's
@@ -190,7 +268,18 @@ pub(crate) fn load() -> Result<()> {
   DefEnvironment!("{displaymath}",
   "<ltx:equation xml:id='#id'><ltx:Math mode='display'><ltx:XMath>#body</ltx:XMath></ltx:Math></ltx:equation>",
   mode       => "display_math",
-  before_digest => { mathdisplay_hook()?; },
+  before_digest => {
+    // latex.ltx:15734 `\def\displaymath{\[}`, amsmath's `{equation*}`, clears `\if@eqnsw` (amsmath.sty:2943; OD #1226).
+    if amsmath_nonumber() {
+      ams_mathdisplay_begin(false)?;
+    }
+    mathdisplay_hook()?;
+  },
+  after_digest_body => {
+    if amsmath_nonumber() {
+      ams_mathdisplay_end()?;
+    }
+  },
   properties   => { ref_step_id("equation") },
   locked     => true);
   DefEnvironment!("{math}",
@@ -204,6 +293,9 @@ pub(crate) fn load() -> Result<()> {
     "<ltx:equation xml:id='#id'>#tags<ltx:Math mode='display'><ltx:XMath>#body</ltx:XMath></ltx:Math></ltx:equation>",
     mode => "display_math",
     before_digest => {
+      if amsmath_nonumber() {
+        ams_mathdisplay_begin(true)?;
+      }
       // latex.ltx:15737-15739: `{equation}` always prints `\@eqnnum`, and `\nonumber` (:15775, `\global\@eqnswfalse`)
       // is eqnarray's; amsmath's `\nonumber` (amsmath.sty:1268-1269) is what removes the number of an `{equation}`
       // (`LATEX_EQNNUM`; witnesses hep-ph9710521, nucl-th0404042).
@@ -213,6 +305,10 @@ pub(crate) fn load() -> Result<()> {
     },
     after_digest_body => sub[whatsit] {
       after_equation(Some(whatsit))?;
+      if amsmath_nonumber() {
+        set_ams_eqnsw(false);
+        ams_mathdisplay_end()?;
+      }
     },
     locked => true);
 
@@ -223,12 +319,18 @@ pub(crate) fn load() -> Result<()> {
     "<ltx:equation xml:id='#id'>#tags<ltx:Math mode='display'><ltx:XMath>#body</ltx:XMath></ltx:Math></ltx:equation>",
     mode => "display_math",
     before_digest => {
+      if amsmath_nonumber() {
+        ams_mathdisplay_begin(false)?;
+      }
       prepare_equation_counter(stored_map!("preset" => true));
       before_equation()?;
       mathdisplay_hook()?;
     },
     after_digest_body => sub[whatsit] {
       after_equation(Some(whatsit))?;
+      if amsmath_nonumber() {
+        ams_mathdisplay_end()?;
+      }
     },
     locked => true);
 

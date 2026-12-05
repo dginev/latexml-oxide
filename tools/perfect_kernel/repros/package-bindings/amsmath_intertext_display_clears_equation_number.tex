@@ -1,0 +1,44 @@
+% An `{equation}` whose cheap intertext (`$$ … $$`, sect07.rs `\lx@eDM@in@equation`) holds an amsmath display: TeX's
+% `$$` ends no `{equation}`, and `{equation*}`/`\[`/`{displaymath}` (latex.ltx:15734 `\def\displaymath{\[}`) clear
+% `\@eqnswfalse` globally (amsmath.sty:2819, :2943), so the display the second `$$` opens prints no number, while the
+% counter keeps the step `\begin{equation}` made. With plain text in the intertext the number stays, on the second
+% display (Perl's cheap intertext). OD #1226.
+% witness: 1905.10641 (:666-671), 2106.12904 (:423-434)
+% oracle:  pdflatex 0 errors: A a=b B / x=y note1 c=d C / x=y text c=d (3) E / x=y h=k c=d D / z=1 (5)
+% engines: rust base (MAINDEC04) 0 errors, the emptied equation tagged (1), c=d after the footnote (2), after h=k (4)
+% expect:  0 errors, 0 warnings; no tag (1), (2) or (4); c=d after "text" (3), z=1 (5); every display kept
+% status:  RED -> GREEN (EQDDEMPTYNUM)
+% row:     errors 0
+% row:     warnings 0
+% row:     lacks `<tag>(1)</tag>`
+% row:     lacks `<tag>(2)</tag>`
+% row:     lacks `<tag>(4)</tag>`
+% row:     count 2 `<tag>(`
+% row:     has `<p>A</p> <equation xml:id="S0.Ex2"> <Math mode="display" tex="a=b" text="a = b" xml:id="S0.Ex2.m1"> <XMath> <XMApp> <XMTok meaning="equals" role="RELOP">=</XMTok> <XMTok font="italic" role="UNKNOWN">a</XMTok> <XMTok font="italic" role="UNKNOWN">b</XMTok> </XMApp> </XMath> </Math> </equation> <p>B</p>`
+% row:     has `in it <equation xml:id="S0.Ex5"> <Math mode="display" tex="f=g" text="f = g" xml:id="S0.Ex5.m1"> <XMath> <XMApp> <XMTok meaning="equals" role="RELOP">=</XMTok> <XMTok font="italic" role="UNKNOWN">f</XMTok> <XMTok font="italic" role="UNKNOWN">g</XMTok> </XMApp> </XMath> </Math> </equation>end</note></p>`
+% row:     has `</note></p> <equation xml:id="S0.Ex6"> <Math mode="display" tex="c=d" text="c = d" xml:id="S0.Ex6.m1"> <XMath> <XMApp> <XMTok meaning="equals" role="RELOP">=</XMTok> <XMTok font="italic" role="UNKNOWN">c</XMTok> <XMTok font="italic" role="UNKNOWN">d</XMTok> </XMApp> </XMath> </Math> </equation> <p>C</p>`
+% row:     has `>text</p> <equation xml:id="S0.E3"> <tags> <tag>(3)</tag> <tag role="refnum">3</tag> </tags> <Math mode="display" tex="c=d"`
+% row:     has `<p>E</p> <equation xml:id="S0.Ex8"> <Math mode="display" tex="x=y" text="x = y" xml:id="S0.Ex8.m1"> <XMath> <XMApp> <XMTok meaning="equals" role="RELOP">=</XMTok> <XMTok font="italic" role="UNKNOWN">x</XMTok> <XMTok font="italic" role="UNKNOWN">y</XMTok> </XMApp> </XMath> </Math> </equation> <equation xml:id="S0.Ex9"> <Math mode="display" tex="h=k" text="h = k" xml:id="S0.Ex9.m1"> <XMath> <XMApp> <XMTok meaning="equals" role="RELOP">=</XMTok> <XMTok font="italic" role="UNKNOWN">h</XMTok> <XMTok font="italic" role="UNKNOWN">k</XMTok> </XMApp> </XMath> </Math> </equation> <equation xml:id="S0.Ex10"> <Math mode="display" tex="c=d" text="c = d" xml:id="S0.Ex10.m1"> <XMath> <XMApp> <XMTok meaning="equals" role="RELOP">=</XMTok> <XMTok font="italic" role="UNKNOWN">c</XMTok> <XMTok font="italic" role="UNKNOWN">d</XMTok> </XMApp> </XMath> </Math> </equation> <p>D</p>`
+% row:     has `<equation labels="LABEL:z" xml:id="S0.E5"> <tags> <tag>(5)</tag> <tag role="refnum">5</tag> </tags> <Math mode="display" tex="z=1"`
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+A
+\begin{equation}
+$$ \[ a=b \]$$
+\end{equation}
+B
+\begin{equation}
+x=y $$ note\footnote{in it \[ f=g \] end} $$ c=d
+\end{equation}
+C
+\begin{equation}
+x=y $$ text $$ c=d
+\end{equation}
+E
+\begin{equation}
+x=y $$ \begin{displaymath} h=k \end{displaymath} $$ c=d
+\end{equation}
+D
+\begin{equation}\label{z} z=1 \end{equation}
+\end{document}
