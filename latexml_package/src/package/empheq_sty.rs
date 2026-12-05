@@ -46,10 +46,18 @@ LoadDefinitions!({
     \define@key{lx@EmphEq}{box}{}\define@key{lx@EmphEq}{innerbox}{}%
     \define@key{lx@EmphEq}{outerbox}{}\define@key{lx@EmphEq}{marginbox}{}%
     \def\lx@empheq@setkeys#1{\def\lx@empheq@left{}\def\lx@empheq@right{}\setkeys{lx@EmphEq}{#1}}%
-    \def\lx@empheq@go#1#2#3{\csname lx@empheq@AmS@#2\endcsname#3#1}%
+    \def\lx@empheq@go#1#2#3{\if\relax\detokenize{#1}\relax\expandafter\@firstoftwo\else\expandafter\@secondoftwo\fi
+      {\csname lx@empheq@AmS@#2\endcsname#3}{\csname lx@empheq@AmS@#2\endcsname#3\lx@empheq@lead{#1}}}%
+    \def\lx@empheq@resume{\expandafter\lx@empheq@lead@next\expandafter{\lx@empheq@left}}%
     \def\lx@empheq@ov#1#2[#3]{\lx@empheq@setkeys{#3}\expandafter\lx@empheq@go\expandafter{\lx@empheq@left}{#1}{#2}}%
     \def\lx@empheq@peek#1#2{\@ifnextchar[{\lx@empheq@ov{#1}{#2}}{\lx@empheq@ov{#1}{#2}[]}}%
     \def\lx@empheq@peekarg#1#2{\lx@empheq@peek{#1}{{#2}}}");
+
+  // `left` opens the first cell, read as the alignment reads a cell's head (tex.web §785 `align_peek`). A body that
+  // opens with no cell (`\noalign`, `\hline`, `\intertext`) passes it on to the first cell after it; one that opens
+  // with a `\multicolumn`, whose `\omit` must come first (§1129), puts it in the spanned cell's content (2601.10115).
+  DefMacro!("\\lx@empheq@lead{}", sub[(left)] { empheq_lead(left, true) });
+  DefMacro!("\\lx@empheq@lead@next{}", sub[(left)] { empheq_lead(left, false) });
 
   // The AMS environments as amsmath left them, which `{empheq}` runs (and, under `overload`, the environments of the
   // same name): `\lx@empheq@AmS@<env>`/`\lx@empheq@AmS@end<env>`, after `\<env>`/`\end<env>`.
@@ -92,7 +100,7 @@ LoadDefinitions!({
   // Just pass on to the ams environment
   // Usually \begin{empheq}{amsenv} ==> \begin{amsenv}
   // but note specialcase: \begin{empheq}{alignat=2} ==> \begin{alignat}{2} !!!
-  // The options' `left` opens the environment's first cell, `right` closes its last (above).
+  // The options' `left` opens the environment's first cell (`\lx@empheq@lead`), `right` closes its last (above).
   DefMacro!("\\empheq[]{}",
     "\\lx@empheq@setkeys{#1}\\lx@empheq#2==\\end");
 
@@ -120,3 +128,130 @@ LoadDefinitions!({
     \DeclareLeftDelimiter{\lceil}\DeclareRightDelimiter{\rceil}%
     \DeclareLeftDelimiter{\lparen}\DeclareRightDelimiter{\rparen}");
 });
+
+/// `\lx@empheq@lead{<left>}`: the `left` material set where the alignment's first cell begins (above);
+/// `\lx@empheq@lead@next` (`first` false) after a leading `\noalign`'s group.
+fn empheq_lead(left: Tokens, first: bool) -> Result<Tokens> {
+  // only before an alignment's first row: an `{equation}` or a cell of an outer table takes `left` as it comes
+  let first_row = !first
+    || lookup_alignment().is_some_and(|alignment| {
+      alignment.alignment_cell().is_some_and(|cell| {
+        let cell = cell.borrow();
+        !cell.is_in_row() && cell.rows().is_empty()
+      })
+    });
+  if !first_row {
+    return Ok(left);
+  }
+  let multicolumn = T_CS!("\\lx@alignment@multicolumn");
+  // TeX sets `left` in a box before the alignment (empheq.sty:147-149), where `\\` and `\tabularnewline` break a line
+  // and never end a row: the spanned cell's copy lets them to `\lx@newline` in a `\begingroup`, as `\multicolumn`
+  // does in a `p` cell (tex_tables.rs). A tab or `\cr` of `left` outside an environment cannot be fenced in the
+  // alignment, so `left` then stays in front of the `\multicolumn`/`\omit` ("`\omit` cannot be used here", the text
+  // kept).
+  let fenced = !has_bare_column_end(&left);
+  let ensuremath = |left: Tokens| {
+    let newline = T_CS!("\\lx@newline");
+    Tokens!(
+      T_CS!("\\ensuremath"),
+      T_BEGIN!(),
+      T_CS!("\\begingroup"),
+      Tokens!(
+        T_CS!("\\let"),
+        T_CS!("\\\\"),
+        newline,
+        T_CS!("\\let"),
+        T_CS!("\\tabularnewline"),
+        newline
+      ),
+      left,
+      T_CS!("\\endgroup"),
+      T_END!()
+    )
+  };
+  let mut head = Vec::new();
+  while let Some(token) = read_x_token_cell_head_stopping_at(|t| x_equals(t, &multicolumn))? {
+    if token == T_SPACE!()
+      || token == T_CS!("\\par")
+      || token.defined_as(&T_CS!("\\crcr"))
+      || token.defined_as(&T_CS!("\\lx@hidden@crcr"))
+    {
+      head.push(token);
+    } else if x_equals(&token, &multicolumn) {
+      let (span, spec, body) = (
+        read_arg(ExpansionLevel::Off)?,
+        read_arg(ExpansionLevel::Off)?,
+        read_arg(ExpansionLevel::Off)?,
+      );
+      let body = if fenced {
+        Tokens!(ensuremath(left), body)
+      } else {
+        head.extend(left.unlist());
+        body
+      };
+      head.push(token);
+      for arg in [span, spec, body] {
+        head.extend(Tokens!(T_BEGIN!(), arg, T_END!()).unlist());
+      }
+      return Ok(Tokens::new(head));
+    } else if token.defined_as(&T_CS!("\\noalign")) {
+      // §785 `scan_left_brace`, past spaces and `\relax`: `left` waits for the group's end
+      let mut skipped = vec![token];
+      let brace = loop {
+        match read_token()? {
+          Some(t) if t.get_catcode() == Catcode::SPACE || t.defined_as(&TOKEN_RELAX) => {
+            skipped.push(t)
+          },
+          other => break other,
+        }
+      };
+      match brace {
+        Some(brace) if brace.get_catcode() == Catcode::BEGIN => {
+          head.extend(skipped);
+          head.extend([brace, T_CS!("\\aftergroup"), T_CS!("\\lx@empheq@resume")]);
+          return Ok(Tokens::new(head));
+        },
+        other => {
+          if let Some(other) = other {
+            unread_one(other);
+          }
+          head.extend(left.unlist());
+          head.extend(skipped);
+          return Ok(Tokens::new(head));
+        },
+      }
+    } else if token.defined_as(&T_CS!("\\omit")) {
+      if fenced {
+        head.push(token);
+        head.extend(ensuremath(left).unlist());
+      } else {
+        head.extend(left.unlist());
+        head.push(token);
+      }
+      return Ok(Tokens::new(head));
+    } else {
+      unread_one(token);
+      break;
+    }
+  }
+  head.extend(left.unlist());
+  Ok(Tokens::new(head))
+}
+
+/// Whether `left` holds a tab or `\cr` (a column end by meaning) outside its environments, whose alignments take
+/// their own (`aligned`, `array`): one that would end the spanned cell's column, which a brace group does not fence
+/// (tex.web §1127 `align_error`).
+fn has_bare_column_end(left: &Tokens) -> bool {
+  let (begin, end) = (T_CS!("\\begin"), T_CS!("\\end"));
+  let mut depth = 0i32;
+  for token in left.unlist_ref() {
+    if token.defined_as(&begin) {
+      depth += 1;
+    } else if token.defined_as(&end) {
+      depth -= 1;
+    } else if depth <= 0 && is_column_end(token).is_some() {
+      return true;
+    }
+  }
+  false
+}

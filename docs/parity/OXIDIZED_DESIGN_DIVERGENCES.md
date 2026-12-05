@@ -13193,6 +13193,22 @@ KNOWN_PERL_ERRORS #846. Repros package-bindings/{empheq_overload_left, empheq_lb
 second pins the math parser's 7 warnings on the empty fence `\left\{\right.` opening a cell, a known gap — math parsing
 is a separate stream, SYNC_STATUS 68v).
 
+Where the first cell begins (EMPHEQSPAN): `\lx@empheq@lead` reads the body's head as `align_peek` does (tex.web §785).
+A leading `\noalign` (`\hline`, booktabs' `\toprule`, amsmath's `\intertext`) passes `left` on to the first cell after
+its group; a leading `\multicolumn`, whose `\omit` must come first (§1129), takes it as `\ensuremath{…}` at the head of
+the spanned cell's content (that cell is text), as does a bare `\omit`/`\multispan`. Before, `left` stood ahead of them:
+"`\omit` cannot be used here" where pdflatex has none (2601.10115, `alignat=2` opening with `\multicolumn{4}{l}{…}`),
+and an extra row holding only `left` before a leading `\intertext`. An `{equation}`, in another table's cell too, takes
+`left` as before; `right` is unchanged (after a trailing `\\` it fills the extra row TeX makes too). Repro
+package-bindings/empheq_left_before_multicolumn (guard rows).
+In the spanned cell `left` lets `\\` and `\tabularnewline` to `\lx@newline` in a group: TeX sets it in a box outside
+the alignment (empheq.sty:147-149), where they break a line and never end the row (`left={A \\ B}`: pdflatex 0 `!`,
+before 14 errors and `A` lost). When `left`'s unexpanded tokens hold a tab or `\cr` outside a `\begin`…`\end`
+environment (`left={A & B}`; one inside `aligned` or `array` is that alignment's), `left` stays in front of the
+`\multicolumn` or `\omit`: one "`\omit` cannot be used here", every word kept (pdflatex 2 `!`). The scan does not
+expand, so a tab a macro supplies is misread both ways (row EMPHEQLEFTTAB). Repros
+package-bindings/empheq_left_bare_tab_before_multicolumn (guard rows), empheq_left_macro_tab_before_multicolumn_red.
+
 ### 647. A command a class's environment defines for its body is made where it is called, when the kernel's environment runs instead
 
 `\begin{X}` runs the kernel's `\begin{X}` constructor when one is defined (sect01.rs; Perl's `\begin` the same), and
