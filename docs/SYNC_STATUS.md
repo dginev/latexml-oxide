@@ -187,7 +187,7 @@ Rules that keep this file honest and mergeable:
   - QA05 — Kernel-version switch + \@ifundefined per year (QA05/QA06); 1
   - QA11 — the native pgf/l3fp inventory's rest (done 2026-11-14: `agent_reports/report_QA11.tsv`, probes `scratch_QA11/`; l3fp native 0/72k mismatches and pgfkeys 0/33 KEEP, raw pgfkeys +5.6…+16.9 %; pgfmath 34/90 differ from pdflatex, 29 Perl-origin; Root A — expandable closures run inside TeX's optional-space scan after a unit, tex.web:8869, 2606.14412's 55 false E, repros `scratch_QA11/rc/rc.tex`, `rc2.tex` — is QA11A, PR #872 merged): Root B, a dimen register above `\maxdimen` raises no "Dimension too large" (gullet.rs:4719-4734 skips tex.web:8870-8872's attach_sign check; `scratch_QA11/k1/k3.tex`; Perl the same; an Error-boundary batch, census first); DROP-FOR-RAW after an A/B: `\pgfsetdash` (pgfsys_latexml_def.rs:996), `\pgfmathsincos`, candidate `\pgfmath@smuggleone`; native pgfmath misses TeX's Errors on `123456789/1000000`, `-1e5/10`, `1/0` (OD #259), `"a"=="a"` — fold into OD #1012; 3
   - QA14 — the length census's K2 LIST/ADJW (done 2026-11-14: `agent_reports/report_QA14.tsv`, probes `scratch_QA14/probe/`; 918 cells, 523 exact, 395 wrong, all SHARED with Perl but two; K1 PARBOX is QA14A, PR #873 merged; K3 is QA14K3): `\list`'s register arithmetic (latex.ltx:15848-15869) and article.cls:323-339's `\leftmargini..vi`/`\labelsep` are 0 (sect06.rs:656; Perl :1303, :1649) — ≈530 papers sizing by `\linewidth` in a list 7-20 % too wide, ≈550 MDPI `adjustwidth{-\extralength}{0cm}` figures stay 345pt; 3
-  - QA14K3 — twocolumn/multicols geometry (TWOCOL/MULTICOL): today one 345pt page for every class (Perl's halving, article.cls.ltxml:33, undone at `\begin{document}`, latex_constructs.pool.ltxml:321; ours sect02.rs:144; latex.ltx:9481-9485's `\if@twocolumn` dropped) where pdflatex's `\columnwidth` is 229.5/252/246pt (article/IEEEtran/revtex; ≈346k papers' column images 1.4-1.5× print size, `figure*` 0.67-0.73×; `{multicols}` keeps full width, multicol.sty:286-291, ≈1.25k papers, 2×). DG 2026-11-15: follow TeX's geometry, but "tricky, because of the impedance mismatch between TeX sizing for the PDF output and our expectations of theming and reflowing the HTML output on any device width" (ar5iv.css normalizes image sizes) — post-cutoff, design first: a study of ar5iv.css's normalization and 2-3 designs (e.g. sizes relative to the container, a fraction of `\columnwidth`/`\textwidth`, keeping TeX's proportions without breaking reflow) before any code (`agent_reports/report_QA14.tsv`); 5
+  - QA14K3 — twocolumn/multicols geometry (TWOCOL/MULTICOL): today one 345pt page for every class (Perl's halving, article.cls.ltxml:33, undone at `\begin{document}`, latex_constructs.pool.ltxml:321; ours sect02.rs:144; latex.ltx:9481-9485's `\if@twocolumn` dropped) where pdflatex's `\columnwidth` is 229.5/252/246pt (article/IEEEtran/revtex; ≈346k papers' column images 1.4-1.5× print size, `figure*` 0.67-0.73×; `{multicols}` keeps full width, multicol.sty:286-291, ≈1.25k papers, 2×). DG 2026-11-15: follow TeX's geometry, but "tricky, because of the impedance mismatch between TeX sizing for the PDF output and our expectations of theming and reflowing the HTML output on any device width" (ar5iv.css normalizes image sizes) — post-cutoff, design first: a study of ar5iv.css's normalization and 2-3 designs (e.g. sizes relative to the container, a fraction of `\columnwidth`/`\textwidth`, keeping TeX's proportions without breaking reflow) before any code (`agent_reports/report_QA14.tsv`). Error witnesses (the stricter overflow check, 2026-12-05 `RC_DIMENTOOLARGE` root B): 2604.08953 (E=2), 2412.03297 (E=3), "Dimension too large" from a 345pt `\columnwidth`; 5
   - QA14K4 — the length census's cosmetic K4: `\parindent` 20pt vs size10.clo:90's 15pt (tex_paragraph.rs:443), `\@arrayparboxrestore`'s zero; `\vsize` never `\textheight` (latex.ltx:9478); `\marginpar` keeps `\linewidth` (latex.ltx:17603); footnote `\baselineskip` 12pt; 1
   - FLTW — float widths not modelled as `\@xfloat` models them (pre-existing, base the same; revQA14A, revQA14Ab): `begin_float`/`before_xfloat` (latex_constructs/mod.rs) set `\hsize` but not `\@parboxrestore`'s `\linewidth\hsize` (latex.ltx:17482-17483, float.sty:85; `\@xdblfloat` :17556 `\linewidth\textwidth`) — `\parbox{0.5\textwidth}{\begin{figure}[H]…width=\linewidth…}` 172.5pt vs TeX's 345pt (`scratch_revQA14A/p/p1.tex` row T); wrapfigure's `\columnwidth` and sidewaysfigure's registers (`\linewidth` 345 vs 550pt; rows K, L); floatflt `\hsize` 345pt vs TeX's 4cm; twocolumn `figure*`/`table*`/`algorithm*` read 345pt vs `\textwidth` 469pt; IEEEtran `\subcaptionbox[0.48\columnwidth]{…width=0.45\linewidth…}` loses `panelline`/`panelwidth`, a `\columnwidth` graphic gets `panelwidth` 0.491 vs the PDF's 0.48 (`p5.tex`, `p6.tex`); `before_xfloat` callers that do not model `\@xfloat`: acmart teaserfigure/marginfigure/margintable (`\Collect@Body`, acmart.cls:991-1004, :2202), JHEP `@half@double*` sub-panels, JHEP floatingfigure vs floatflt_sty.rs's `before_float` (`scratch_revQA14Ab/p/q1-q7.tex`); 3
   - QA15 — TeX's two kinds of unread: RED + reach; 3
@@ -1147,12 +1147,11 @@ Rules that keep this file honest and mergeable:
     row R: regressions, one paper each, base MAIN935 0 errors; R423FIX fixed (A) 2101.01603 collcell in `\multicolumn`,
     (B) 2109.07098 hyperref under active `<`/`>`, (D) math0210278 AmS-TeX `\comment`, (F) 1708.02153 theapa's
     `\citename`) left: (E) 2303.14209, a jpp `\abstract{` brace group spanning the document
-    (pre-existing, surfaced by #987; defer); not yet rooted: 1704.06338 (`\lst@XPrintToken`, #989), 2006.09862
-    (`\cref@currentprefix` recursion, Perl the same), 2010.06061 (`\T1/cmr/m/n/10` not a font), 2012.13078 (Fatal
-    Stomach Recursion, 39 % of words lost), 2205.07691 (`\def` of an active Latin-1 character), 2411.03096 (XMArg with
+    (pre-existing, surfaced by #987; defer); not yet rooted: 2006.09862
+    (`\cref@currentprefix` recursion, Perl the same), 2010.06061 (`\T1/cmr/m/n/10` not a font), 2205.07691 (`\def` of an active Latin-1 character), 2411.03096 (XMArg with
     open text, math); closed as not Rust regressions: 2402.04763, 1508.01879, 2107.01629, 1811.01111 (pdflatex errs at
     the same place) and 1304.3687 (the base lost every `\include{{…}}` chapter; main's 2 errors are newly reached
-    xy-pic code); 5
+    xy-pic code); fixed since: 1704.06338 (#1193), 2012.13078 (#1186, #1190; main-binary probe 2026-12-05); 3
   - NATNOTEBRACKET — (APAYEAR review; row R: a silent loss) a citation note holding a braced `]` is cut:
     `natbib_invocation` (natbib_sty.rs:236) re-wraps the note in `[...]` without braces, for apacite, theapa and every
     other caller; the probe's only message is `Warning:expected:ids Missing Entry` for its absent bibliography entry,
@@ -1160,12 +1159,6 @@ Rules that keep this file honest and mergeable:
     apacite.sty:883 declares it (THEAPAROBUST review); bound protected before that, `\usepackage[natbibemu]{apacite}`
     with `\protected@edef\y{\cite[{see \citep{a,b}}]{c}}` and `[\y]` prints raw `\@@bibref` text. Narrower than written
     (pdflatex check 2026-12-04): TeX keeps the braced `]` only in the two-note form, so only that form is our loss; 1
-  - UNICTRL3 — (RUN423WORSE §2.2, REG423A round 1; row R: a regression from ENCURL 5c1641a5eb4, 3 papers) a C0/C1
-    control character the natbib-label fix (#1097) does not reach still raises ENCURL's undeclared-character Error
-    (`utf8_def.rs:265-292`) where pdflatex has none: 2209.06422 declares `\DeclareUnicodeCharacter{0008}{ }`
-    (Final_Arxiv.tex:65) yet errs in `table/tab_eval.tex` (a minimal declaration-then-use form is honoured, not shrunk
-    further); 2203.11044 has U+009D in a wlscirep `thebibliography` entry (pdflatex typesets mojibake, 0 errors);
-    2105.12131 has U+0081 in `\crefname{section}{^^81§}…`, never printed (no section `\cref`); 3
   - MINTLGUARDS — (MWESKIP writer and review, portability) many class and package guards load packages a minimal TeX
     Live (scheme-basic) lacks without declaring a requirement, so they fail rather than skip there (DG's portable-tests
     rule). Find them with a one-off run on a scheme-basic container, or a minimal-TeX-Live CI job, and give each a
@@ -1298,18 +1291,10 @@ Rules that keep this file honest and mergeable:
     dates too. Witness 1006.5322 (glas.sty's `\author` in a `{titlepage}`): "D.H. Saxon", his affiliation and "On
     Behalf of the H1 and ZEUS collaborations" are in the XML and the PDF's page 1, not in the HTML. Perl the same.
     Printing creators needs a duplicate check (many classes print `\author` on the cover and also store it); 2
-  - COVERAFTERTITLE — a `\maketitle` and a separate inked `{titlepage}`, in either order, hide the title, author and
-    date in the HTML; pdflatex prints both. `\title{T}\author{A}\maketitle` then
-    `\begin{titlepage}\begin{center}A separate cover page.\end{center}\end{titlepage}` (or the cover first). Perl the
-    same. The test is whether a `\maketitle` ran, which only the engine knows; up to 668 of the 1,202 census papers
-    with a title page (an upper bound). Needs its own A/B; 2
   - COVERNOTEHELD — a title note printed by the cover now prints twice: the cover's own text already holds it (a
     hand-typed copy, or `\thanks{…}\par\@thanks` in one group, where our `\thanks` keeps the note in a local `\def`),
     or the note belongs to a preamble `\title` that no `\maketitle` ever printed (the PDF shows none). The engine has
     to say which notes the cover printed. Probes `scratch_revPNOTE2/q07.tex`, `q02.tex`, `q05.tex`; 1
-  - AMSREFSORDER — (AR5IVSINGLES-A review) amsrefs prints its `\bib` entries in source order, but our bibliography
-    step sorts them, so citations show the wrong numbers: 2402.14969 (pdflatex Dieudonné [4], Cossec [5]; head swaps
-    them, and every citation of the two); 1
   - BAPREAMBLEDELIM — a `blockarray`'s own preamble delimiters (`\begin{blockarray}{(cc)}`) are dropped, content lost
     (pre-existing; BLKFENCE fences only `block` preambles); 1
   - BALABELSPAN — when every row of a block spans the gap (`\BAmulticolumn` over it), no fence is drawn and its `\Left`
@@ -1337,11 +1322,13 @@ Rules that keep this file honest and mergeable:
     Error: a `\frac` `XMApp` directly in `<para>` after `\rulebox` (1903.08357 `S6.I9.ix1.p2`, base and head alike),
     a stray `\left(`, a `<tag>` in `\section` math; "fail toward flagging" asks for a `malformed` Error wherever the
     salvage inserts an element the schema rejects (changes error counts corpus-wide: needs its own A/B); 2
-  - CHANGESDRAFT — (FAICONS review, confirmed) the changes binding drops all markup in `[draft]`, changes' default:
-    pdflatex prints `\deleted` text, `\replaced`'s old text and the `\added[comment=…]`/`\replaced[comment=…]`
-    remarks ("[ml 1] remark"); we drop them with 0 Warnings, in draft and final alike, and print `\comment`'s text in
-    final, where pdflatex prints nothing. Perl's binding is the same (ar5iv-bindings `changes.sty.ltxml:24-28`).
-    Minimal input: `\added[id=ml,comment={x}]{y}`; 2
+  - CHANGESFINAL — (was CHANGESDRAFT; DG 2026-12-05: draft-mode `\deleted` text and remarks stay dropped) the changes
+    binding prints `\comment`'s text under `[final]`, where pdflatex prints nothing (Perl's binding the same,
+    ar5iv-bindings `changes.sty.ltxml:24-28`); 1
+  - CREFMIXEDTYPE — (DG 2026-12-05: into v0.8.1; Perl does not group either, so SHARED) `\cref{s,f}` over a section and a figure prints "sections 1 and 1" where cleveref prints a name per
+    type ("section 1 and figure 1"), and a held Error of the later type is not replayed (pdflatex 1, ours 0):
+    `cref_multi` (cleveref_sty.rs) never groups by type, as cleveref.sty `\@cref` and Perl crefMulti do. Repro
+    `cross-references/cleveref_mixed_type_list_names_each_type_red`; 1
 ---
 
 ## v0.8.2 worklist — ranked, untouched until v0.8.1 ships (DG 2026-11-28)
@@ -2431,6 +2418,81 @@ v0.8.1 ships. A new finding of those classes, or an approach-breaker, joins v0.8
     `$` with no closing one (empty trailer), seen in an enclosing formula's `tex` (1903.08357, 6 attributes, all in
     a region an earlier error garbled); an empty `reversion` would drop the construct's TeX instead, so the wrapper
     needs a matching trailer; 1
+  - AMSREFSALPHA — amsrefs' `alphabetic`/`shortalphabetic` labels (amsrefs.sty:1113, :1121) print `[n]` where the PDF
+    prints `[AB06]`; 1410.4173 and the `06_cluster_bibliography` amsrefs fixture (its comment names this row); 1
+  - AMSREFSDUPKEY — a `\bib` key given twice keeps one entry silently (E=0 W=0), at the first copy's position with the
+    last copy's data; TeX prints both and warns `Duplicate \bib key`. Probe
+    `scratch_revAMSREFSORDER/src/p09_dupkey.tex`; 1
+  - ARABTEXVERB — `\verb` or a `verbatim` inside an `arabtext` body under utf8: the body is read ahead, so a `%` starts
+    a comment before `\verb` sees it; text after it is lost and a literal `\end{document}` can print (TeX errs
+    "Illegal arabic command: \verb" too). Probes `scratch_revARABTEXBIND2/p/a02*`, `a03*`, `a06*`; 1
+  - TXTSYMUNAVAIL — with `[LAE,T1]{fontenc}`, an Arabic letter in T1 text is dropped silently (`\TextSymbolUnavailable`
+    is a no-op in sect08.rs) where pdflatex errs "Command \dal unavailable in encoding T1"; SHARED with Perl; 1
+  - PROTUCHAR — `\DeclareUnicodeCharacter` defines an unprotected active character (sect08.rs; Perl the same), where
+    utf8.def:178-188 makes the lead byte `\protected`: `\edef\x{د}` gives `\?\dal` (pdflatex `د`); PERL-ORIGIN; reach
+    unmeasured (2003.09520 now bypasses it through the arabtex binding); 3
+  - COLLCELLSUPERTAB — a supertabular's `\@currenvir` is `table` (supertabular_sty.rs `\@supertabular@start` opens
+    `\begin{table}`), so `\end{supertabular}` never ends a collcell-collected last cell: `{cC} d & f \\ g & h
+    \end{supertabular}` gives 1 Error and `[h` (pdflatex clean, "[h]"; base `[h` silently). Fix: give the body TeX's
+    `\@currenvir`; audit deluxetable_sty.rs, float_sty.rs, aas_support_sty.rs, emulateapj_cls.rs. RED
+    `alignment-bindings/collcell_supertabular_last_cell_at_end_supertabular_red`; 1
+  - COLLCELLPAIR — the same-name rule (OD #1220) cannot pair an own-name `\end` hidden in a macro
+    (`\newcommand\stoptab{\end{tabular}}` in a nested `tabular`) or an own-name `\begin` that opens no table
+    (`\string\begin{tabular}`): the collected cell runs to the end of input with an Error where pdflatex is clean
+    (base lost the `]` silently). Probes `scratch_COLLCELLEND/r2/m/m02*`,
+    `scratch_revCOLLCELLEND2/p/r13_string_begin.tex`; 1
+  - COVEREMPTYMAKETITLE — the cover rule (OD #1225) reads "a `\maketitle` ran", not "the title block printed": with
+    `\renewcommand{\maketitle}{}`, a notice `{titlepage}` and `\maketitle`, pdflatex prints only the notice; the HTML
+    shows the title and author beside it (base hid them). The gate wants the kernel flush's own print; reword the
+    `cover_order.rs` comment with it. Probe `scratch_revCOVER/p/p02_empty_maketitle.tex`; 1
+  - COVERELSFRONT — elsarticle's `{frontmatter}` beside a notice `{titlepage}` still hides the title block:
+    `\end{frontmatter}` runs no kernel `\maketitle`, so OD #1225 never classes the cover; pdflatex prints title, author
+    and address after the cover. Probe `scratch_revCOVER/p/p07_elsarticle_cover.tex`; 1
+  - CREFTWOCAP — two captions of different types in one minipage (`\caption` then `\captionof{table}`) make one panel
+    own both `ltx:tags`: `\cref{fa}` to the figure prints "tab. 1" (pdflatex "fig. 1"), and two figure captions there
+    print one number for both labels; the panel split, `tie_held_tags` and the post's name pick must change together.
+    Probes `scratch_revDELTA1205/A/a9c_clean.tex`, `a5_two_captions.tex`; base the same; 1
+  - NAMECREFEMPTY — `\namecref{f}` of a target whose type name typesets nothing shows "1 C" in the HTML (post
+    crossref.rs:878-900 title-chain fallback) where pdflatex prints nothing; base the same. Probes
+    `scratch_revCREFTAGDEFER/p/v_emptyerr.tex`, `w_empty.tex`; 1
+  - FATALSWALLOW-REST — an escalated Fatal is still dropped where the caller returns no `Result`: the register `From`
+    impls (`register.rs:361/:385/:414`), `findnodes` (`xml.rs:343/:378`), `model.rs:622`, the `\wd` getter
+    (`tex_box.rs:1714`), pgfmath (`pgfmath_code_tex.rs:290/:463/:885/:2194`), tcolorbox, xkeyval, xcolor and three
+    `converter.rs` sites; an Error looped past the cap through `\pgfmathparse` or a register cast keeps running. Fix:
+    a latched-Fatal re-raise at the next token read (`read_internal_token_checked`), outside speculative scopes; 1
+  - WARNSTORM — a Warning in a loop has no cap: `\newcount\c \def\x{\c=\relax\x}\x` writes about 3.2 million identical
+    "Missing number, treated as zero" Warnings (a 603 MB log in 170 s) until the deadline, base and head alike; TeX counts it as an error
+    and stops at 100; 1
+  - IGNOREFATALKEY — (FATALSWALLOW delta review, suspected by reading) `log_fatal` records a Fatal's key as printed
+    even inside a diagnostics-ignoring scope (`tex_math.rs:2504`, `latex_constructs/mod.rs:6277`, `:6341`,
+    `expl3_sty.rs:153`), where nothing prints; a later identical real Fatal is then not printed and the status can
+    read below 3. Fix: under `diagnostics_ignored()`, tally and return without recording (as `mute_errors_after_fatal`,
+    `error.rs:773`); guard a unit test; 1
+  - C0CATCODE — our LaTeX format keeps catcodes 1-31 (but tab, ^^J, ^^M) at 12 where latex.ltx:22184-22189 makes them
+    13, so a C0 byte in a document without inputenc prints as its OT1 glyph (`^^H` → Φ) with no diagnostic, where
+    pdflatex errs and drops it; `\DeclareUnicodeCharacter` therefore counts a C0 control of catcode 12 as active
+    (KPE #1386's interim exception, RED `unicode-catcodes/declare_unicode_c0_made_other_errs_red`). Fix: the format's
+    catcodes as latex.ltx sets them, with its own A/B (dropped glyphs, new Errors, a dump change); OD #1137 names it.
+    Probes `scratch_revINPUTENCDECL/pr/p16_c0_noraw.tex`, `p9`, `p10`; 1
+  - DECLUNIGROUP — `{\DeclareUnicodeCharacter{0008}{X}}` then `A^^HB` gives 1 Error and "AB" (ours and Perl, whose
+    `DefMacroI` is local, latex_constructs.pool.ltxml:5885); pdflatex 0 errors, "AXB" (utf8.def:217-220 `\gdef`).
+    PERL-ORIGIN; repro `scratch_rcUNICTRL3/rep/group.tex`; 1
+  - LSTBOXWD — the width of a boxed `\lstinline` is wrong: `\sbox0{\lstinline!x!}\the\wd0` gives 81.75pt where
+    pdflatex gives 5.2778pt (base the same); 1704.06338's `\lstsetup` sets `\lstcharwidth` from it. Probe
+    `scratch_revLSTDEINIT/p/q1_box.tex`; 1
+  - TCBKEEPCAP — tcolorbox `listing remove caption=false` loses the listings caption ("Listing 1: KeptCap" in the PDF,
+    nowhere in ours) and the next plain listing is numbered 1 where pdflatex numbers it 2 (base the same). Probe
+    `scratch_revLSTDEINIT/p/q2_tcb.tex`; 1
+  - CYCLEINPUT — a box loop over an `\input` file's equal lines is called a cycle: `\setbox0\hbox{\input{eqh}}`
+    with 40,000 lines of `a\hbox{}b\hbox{}%` ends in `Fatal:Stomach:Recursion` (a 4-box window held for 50,176
+    boxes) where pdflatex is clean, base and head alike; a Mouth token's file position reaches the gullet's fingerprint
+    (`gullet.rs:1837-1840`) but not the stomach's span salts. Fix: feed every file read's position into the span
+    history, or sample the current Mouth line once the guard is active; no arXiv witness; 1
+  - HARVARDCITE — (DG 2026-12-05: a row, no new binding now) under harvard.sty (and the iucr/iucrjournals classes
+    that load it) every citation prints its raw key with 0 Errors: harvard.sty loads raw and its `\harvarditem` gives
+    keyless bibitems; Perl has no binding either. Witnesses 2504.07452, 2505.20965, 1705.06121, 1707.09045, 2012.04247,
+    2209.09581 (39-66 citations lost each); reach about 12 of 30k. A thin binding would sit on natbib's reader
+    (`agent_reports/ADV_NEXTBATCH5_2026-12-05.md` pick 4); 2
 ---
 
 ## Silent-loss inventory — blocks the 98 % claim (user 2026-10-18)

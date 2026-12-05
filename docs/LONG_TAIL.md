@@ -1261,3 +1261,34 @@ Findings under the admission bar, one line each, folded from the pull requests' 
 - TOCLISTCONV: subfigures join the list of figures, and a bibliography with no `\addcontentsline` the contents, where TeX lists neither; `\contentsuse{name}{ext}` lists are not probed.
 - Partial lists follow document order; TeX lists floats in page order (a float that drifts past `\startlist`).
 - SALVFRACSTYLE: a salvaged `\frac` in a display row is marked text style where pdflatex sets it display size.
+  - ARABTEXRAW — arabtex without utf8 (`\setcode{arabtex}` transliteration, 8-bit scanners) still prints xnsh glyph
+    slots in visual order; with ARABTEXTRANSUTF8 (`\transtrue`/`\arabfalse` and ASCII inside `\RL` under utf8,
+    2212.06468) it needs a transliteration-to-Unicode table; 5
+- AMSREFSTHEBIB: under amsrefs, `{thebibliography}` is `\bibdiv\biblist` (amsrefs.sty:1269-1275), so a `\bib` inside it prints where it stands; ours sorts it, as base (repro `scratch_AMSREFSORDER/r3/m/m08_thebib.tex`). Fix: mark it too.
+- AMSREFSCITESORT: amsrefs' default `sorted-cites`/`compressed-cites` (amsrefs.sty:1605-1663) are not honoured: `\cite{Zeta,Mu,Alpha}` gives `[1, 3, 2]` (PDF `[1–3]`).
+- AMSREFSCITENOTE: `\cite{key}*{note}` renders `[2]*p. 3` (PDF `[2, p. 3]`); AMSREFSSTAR: `\bib*` stored entries (`\DefineJournal`) are not handled.
+- ARABTEXWARNDUP: the utf8 transliteration Warning fires twice in a section title or caption (its toc/lof copy).
+- ARABTEXARABMODE: `\begin{center}` or a nested `arabtext` inside `arabtext` is accepted where TeX errs.
+- ARABTEXLT: a `<` inside a nested argument of `\RL`/`arabtext` (`\mbox{x<y>z}`) is still read as a Roman insertion.
+- ENDDOCOPENENV: an environment open at `\end{document}` gives a Warning where LaTeX errs "ended by \end{document}".
+- COLLCELLTEX: an `array`'s Math `tex` attribute shows the `\\` that collcell inserts before the end.
+- COVERCREATOR (open): RED repro `sectioning-frontmatter/cover_class_author_prints_in_place`; design: run a class's printing `\author` on the cover in place, as OD #629 runs `\title` (extend `titlepage_class_call`); classing the cover instead moves the title block below the abstract (1006.5322).
+- CREFBOXREPLAY: a `\cref` measured in a box that never reaches the page (`\settowidth`, an unused `\sbox`) replays no held Error (pdflatex 2, ours 0); RED `cleveref_reference_in_an_unused_box_replays_red`.
+- CREFREPLAYONCE: two references printing one erring held tag give 1 Error, pdflatex 2 (by design, ruling 7e).
+- CREFSIBLINGLABEL: a label in a caption-less sibling minipage ties to the outer figure ("Figure 1"; pdflatex "??").
+- CPAGEREFNAME: `\cpageref` prints the type name and number (Perl-shaped), cleveref "page 1"; its replay follows ours.
+- CREFHANGU81: pdflatex hangs on `\Cref`/`\nameCref` derived from a `\crefname` holding U+0081; not an oracle there.
+- FATALCAPOD: the Rust-only consecutive-error cap (500 same errors, then a Fatal, `error.rs:251`) has no OD entry.
+- REQUIREBRACEMSG: `RequireBrace`'s message lacks Perl's "; Got <tok>" (Base_ParameterTypes.pool.ltxml:131).
+- GROUPCAP: no grouping-level cap; TeX stops at 255 levels ("TeX capacity exceeded", tex.web §274).
+- DELNULCAT: after `[utf8]{inputenc}` our `\catcode127` is 13 and `\catcode0` 12 (pdflatex 15 both): `{007F}` declares.
+- UNIHEXLOWER: `\DeclareUnicodeCharacter{007a}{y}` is accepted; TeX's `"007a` stops at `a` and errs.
+- NODUMPT1DECL: NODUMP, `\UseRawInputEncoding`, `[T1]{fontenc}`, `\DeclareUnicodeCharacter{2212}{-}`: 0 errors, "2212-" dropped (dump 1 Error, pdflatex 2); suspect t1enc_def.rs's `\providecommand`.
+- NODUMPUNDEF: NODUMP leaves `\LoadFontDefinitionFile` and `\pickup@font` undefined (base the same).
+- CAT15TEXT: catcode 15 reads as other (mouth.rs:1667, Perl Mouth.pm:282); pdflatex errs "invalid character", drops it.
+- LATIN1DECL: under the UTF-8 mouth a top-level `{00E9}{Y}` is ignored (the Latin-1 invariant of sect08); pdflatex "AY".
+- LSTINTERNALS: after LSTDEINIT, a copied `\lst@DeInit` lowers `\lst@newlines` by one per `\lstinline` (pdflatex 0; the binding runs neither InitVars hook, listings :701-702), `\lst@maxwidth` stays 0pt (pdflatex 5.2778pt), and `\lst@float` is `\relax` at top level (`\ifx\lst@float\relax` true; listings leaves it undefined) — revisit with LSTDISPLAYINIT, which lands after this.
+- EXPANDLONG: `\ifx` equality of two macros ignores `\long` (`expandable.rs:212-215`); TeX's `call`/`long_call` differ.
+- ENDLINECHAR-RANGE: `\endlinechar` past ±32767 wraps through `i16` (mouth.rs `value_of() as i16`; Perl is right), and `\endlinechar=0` counts as inactive (mouth.rs `eol > 0`, as Perl); TeX's test is `<0 or >255`.
+- CYCLEOOMCAP: a loop the cycle guard cannot see ends in `Fatal:oom:alloc_failed` under `ulimit -v` alone, not the box cap (`--max-memory` gives `Stomach:MemoryBudget`).
+- CHANGESDRAFT (DG 2026-12-05): the changes package's draft-mode `\deleted` text and `comment=` remarks stay dropped in the HTML; the row became CHANGESFINAL.
