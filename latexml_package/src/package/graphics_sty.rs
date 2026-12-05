@@ -255,8 +255,10 @@ LoadDefinitions!({
   });
 
   // \scalebox{xscale}[yscale]{content} — Perl graphics.sty.ltxml:93 `\Gscale@box {Float} [Float] {}`: the scales are
-  // quantities, which no text reader prints (a `\scalebox{0.75}{\Letter}` mark read "0.75🖂", 2606.29928, 2605.23320)
-  DefConstructor!("\\scalebox{GraphixFloat}[GraphixFloat]{}", "<ltx:inline-block xscale='#xscale' yscale='#yscale' width='#width' height='#height' depth='#depth' xtranslate='#xtranslate' ytranslate='#ytranslate'>#3</ltx:inline-block>",
+  // quantities, which no text reader prints (a `\scalebox{0.75}{\Letter}` mark read "0.75🖂", 2606.29928, 2605.23320).
+  // Every box here is `HBoxPlain`, set in an `\hbox` (`{{#3}}` at graphics.sty:448, 519; `{#n}` at :556, 563): an `&`
+  // a macro re-reads in it ends no alignment cell around the box (1908.02166).
+  DefConstructor!("\\scalebox{GraphixFloat}[GraphixFloat] HBoxPlain", "<ltx:inline-block xscale='#xscale' yscale='#yscale' width='#width' height='#height' depth='#depth' xtranslate='#xtranslate' ytranslate='#ytranslate'>#3</ltx:inline-block>",
   mode => "restricted_horizontal", enter_horizontal => true,
   properties => sub[args] {
     // (Perl's Float prints by `floatformat`: 3 → "3.0", 0.75 → "0.75")
@@ -299,7 +301,7 @@ LoadDefinitions!({
   // Its lengths are `\setlength` operands (graphics.sty:555-568): read through a
   // redefined `\setlength` (OXIDIZED_DESIGN #325), with the box set, so that
   // `\width` etc. measure it (`\Gscale@box@dd` sets `\@tempboxa` first).
-  DefConstructor!("\\Gscale@box@dd {TempboxaDimension}{TempboxaDimension}{}",
+  DefConstructor!("\\Gscale@box@dd {TempboxaDimension}{TempboxaDimension} HBoxPlain",
   "<ltx:inline-block xscale='#xscale' yscale='#yscale' width='#width' height='#height' depth='#depth' xtranslate='#xtranslate' ytranslate='#ytranslate'>#3</ltx:inline-block>",
   mode => "restricted_horizontal", enter_horizontal => true,
   after_digest => sub[whatsit] {
@@ -319,7 +321,7 @@ LoadDefinitions!({
 
   // \Gscale@box@dddd {xnum}{xdenom}{ynum}{ydenom}{body} — Perl L112-118.
   // Same idea, but separate xscale/yscale ratios.
-  DefConstructor!("\\Gscale@box@dddd {TempboxaDimension}{TempboxaDimension}{TempboxaDimension}{TempboxaDimension}{}",
+  DefConstructor!("\\Gscale@box@dddd {TempboxaDimension}{TempboxaDimension}{TempboxaDimension}{TempboxaDimension} HBoxPlain",
   "<ltx:inline-block xscale='#xscale' yscale='#yscale' width='#width' height='#height' depth='#depth' xtranslate='#xtranslate' ytranslate='#ytranslate'>#5</ltx:inline-block>",
   mode => "restricted_horizontal", enter_horizontal => true,
   after_digest => sub[whatsit] {
@@ -444,7 +446,7 @@ LoadDefinitions!({
   // graphics.sty passes the flag `\height`/`\totalheight` on as a length evaluated inside `\@begin@tempboxa` (555-569):
   // read as a token, an author's own `\newcommand{\height}` never runs here (1603.09055, 2001.00783). Perl digests it,
   // so its star is never total.
-  DefConstructor!("\\Gscale@@box Undigested {GraphixDimension}{GraphixDimension}{}", "<ltx:inline-block xscale='#xscale' yscale='#yscale' width='#width' height='#height' depth='#depth' xtranslate='#xtranslate' ytranslate='#ytranslate'>#4</ltx:inline-block>",
+  DefConstructor!("\\Gscale@@box Undigested {GraphixDimension}{GraphixDimension} HBoxPlain", "<ltx:inline-block xscale='#xscale' yscale='#yscale' width='#width' height='#height' depth='#depth' xtranslate='#xtranslate' ytranslate='#ytranslate'>#4</ltx:inline-block>",
   mode => "restricted_horizontal", enter_horizontal => true,
   // Perl L124: reversion => '\resizebox{#2}{#3}{#4}' so the `tex=`
   // attribute serializes back to the author-facing \resizebox shape
@@ -533,7 +535,7 @@ LoadDefinitions!({
   // the env's auto-registered bare form. `\rotatebox[keys]{angle}{body}`
   // needs the OptionalKeyVals + Float + group signature that the env
   // cannot express.
-  DefConstructor!("\\rotatebox OptionalKeyVals:Grot {Float} {}",
+  DefConstructor!("\\rotatebox OptionalKeyVals:Grot {Float} HBoxPlain",
   "<ltx:inline-block angle='#angle' width='#width' height='#height' depth='#depth' innerwidth='#innerwidth' innerheight='#innerheight' innerdepth='#innerdepth' xtranslate='#xtranslate' ytranslate='#ytranslate'>#3</ltx:inline-block>",
   mode => "restricted_horizontal", enter_horizontal => true,
   after_digest => sub[whatsit] {
@@ -565,7 +567,7 @@ LoadDefinitions!({
 
   // Perl: DefConstructor('\reflectbox {}', ...) with properties callback
   // Returns width/height/depth from box size, xscale=-1, yscale=1
-  DefConstructor!("\\reflectbox{}", "<ltx:inline-block xscale='#xscale' yscale='#yscale' width='#width' height='#height' depth='#depth'>#1</ltx:inline-block>",
+  DefConstructor!("\\reflectbox HBoxPlain", "<ltx:inline-block xscale='#xscale' yscale='#yscale' width='#width' height='#height' depth='#depth'>#1</ltx:inline-block>",
   mode => "restricted_horizontal", enter_horizontal => true,
   after_digest => sub[whatsit] {
     if let Some(mut body) = whatsit.get_arg(1).cloned()

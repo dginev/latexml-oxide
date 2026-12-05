@@ -194,28 +194,47 @@ pub(crate) fn reread_sanitized_entry(arg: &Tokens) -> (Tokens, Vec<Token>) {
   (Tokens::new(out), formed)
 }
 
+/// The reader of a `{}` argument (`Plain`, `HBoxPlain`): one macro argument, reparsed by its typed `inner`.
+fn read_plain_argument(inner: Option<&Parameters>) -> Result<ArgWrap> {
+  let mut value = ArgWrap::Tokens(read_required_arg(ExpansionLevel::Off, "{}")?);
+  // An argument that ran off a file's end is dropped with its call: no re-parse.
+  if let Some(inner_ps) = inner.filter(|_| !argument_runaway()) {
+    // TODO: How many arguments can we expect back? One? Many?
+    //       Currently only passing through the first
+    value = inner_ps.reparse_argument(value)?.remove(0);
+  }
+  Ok(value)
+}
+
+/// The reversion of a `{}` argument (`Plain`, `HBoxPlain`): its tokens in braces.
+fn revert_plain_argument(arg: Vec<Token>, inner: Option<&Parameters>) -> Result<Tokens> {
+  let mut read_tokens: Vec<Token> = vec![T_BEGIN!()];
+  read_tokens.extend(if let Some(inner_ps) = inner {
+    inner_ps.revert_arguments(vec![Some(Tokens::new(arg))])?
+  } else {
+    arg.iter().map(|t| t.revert()).collect()
+  });
+  read_tokens.push(T_END!());
+  Ok(Tokens::new(read_tokens))
+}
+
 LoadDefinitions!({
   DefParameterType!(Plain, sub[inner, _extra] {
-    let mut value = ArgWrap::Tokens(read_required_arg(ExpansionLevel::Off, "{}")?);
-    // An argument that ran off a file's end is dropped with its call: no re-parse.
-    if let Some(inner_ps) = inner.filter(|_| !argument_runaway()) {
-      // TODO: How many arguments can we expect back? One? Many?
-      //       Currently only passing through the first
-      value = inner_ps.reparse_argument(value)?.remove(0);
-    }
-    Ok(value)
+    read_plain_argument(inner)
   },
-  reversion => sub[arg, inner, _extra] {
-    // let mut reverted_inner;
-    let mut read_tokens: Vec<Token> = vec![T_BEGIN!()];
-    read_tokens.extend(if let Some(inner_ps) = inner {
-      inner_ps.revert_arguments(vec![Some(Tokens::new(arg))])?
-    } else {
-      arg.iter().map(|t| t.revert()).collect()
-    });
-    read_tokens.push(T_END!());
-    Ok(Tokens::new(read_tokens))
-  });
+  reversion => sub[arg, inner, _extra] { revert_plain_argument(arg, inner) });
+
+  // A `{}` argument its macro sets in a box's braces (graphics.sty:448, 519 `\hbox{{#n}}`, :556, 563 `\hbox{#n}`;
+  // amstext.sty `\text`): read at the enclosing cell's alignment count, as TeX reads a macro argument, so a brace-less
+  // `&` as the argument still ends the cell (tex.web §342), and digested with the count one brace up (§357), so an `&`
+  // a macro re-reads inside it ends no cell around the box (KNOWN_PERL_ERRORS #931; 1908.02166, 2212.00883). Not
+  // `HBoxArgContents`'s live box body (OXIDIZED_DESIGN #188): these macros tokenize their argument first, as Perl's `{}`.
+  DefParameterType!(HBoxPlain, sub[inner, _extra] {
+    read_plain_argument(inner)
+  },
+  before_digest => { increment_align_group_count(); },
+  after_digest => { decrement_align_group_count(); },
+  reversion => sub[arg, inner, _extra] { revert_plain_argument(arg, inner) });
 
   DefParameterType!(DefPlain, sub[inner, _extra] {
     // OXIDIZED_DESIGN #161 (surpass-Perl, approved 2026-08-31): skip blanks

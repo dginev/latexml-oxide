@@ -1,0 +1,21 @@
+% witness: 1908.02166 (JPEG_IV_IEEE_Arxive.tex:596, `\scaleobj{0.80}{y_{2i} = \begin{cases}1 & … \end{cases}, …}` in
+%          an IEEEeqnarray cell)
+% oracle:  pdflatex 0 `!`; the matrix scaled in the first cell
+% engines: rust MAINDEC06 = 7 errors, 1 warning (`\lx@begin@alignment Attempt to close a group that switched to mode
+%          math` …), the matrix lost; Perl 0.8.8 (no scalerel binding; raw scalerel.sty, --includestyles) 0
+% expect:  0 errors, 0 warnings; the cell's formula keeps the matrix, `a` in its second cell
+% mechanism: scalerel's `\@obj` re-reads the object as a token list (`\Isnextbyte`, scalerel.sty:206-220), so the
+%          matrix's `&` is read again inside `\scaleobj`'s box; scalerel.sty:71 and graphics.sty:519 set it in an
+%          `\hbox`, one brace up (tex.web §342, §357), where the box constructor digested it at the cell's count 0.
+%          Fixed: the box argument is `HBoxPlain` (base_parameter_types.rs; KNOWN_PERL_ERRORS #931).
+% status:  RED (MAINDEC06) -> GREEN (pk/GSCALEALIGN)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<XMCell align="center" xml:id="S0.E1.m3.1.1.2"> <XMTok font="italic" role="UNKNOWN">a</XMTok> </XMCell>`
+% row:     has `text="x = matrix@(Array[[1, a]])"`
+\documentclass{article}
+\usepackage{amsmath,scalerel}
+\begin{document}
+\begin{align}x&=\scaleobj{0.8}{\begin{matrix}1&a\end{matrix}}\end{align}
+\end{document}

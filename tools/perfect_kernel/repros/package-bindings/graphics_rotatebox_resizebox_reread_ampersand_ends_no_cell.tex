@@ -1,0 +1,21 @@
+% witness: 1908.02166 (the graphics boxes beside its `\scalebox`)
+% oracle:  pdflatex 0 `!`; "x = b" and "= y", "q = c" and "= r"
+% engines: rust MAINDEC06 = 12 errors, both rows' second cells lost; Perl 0.8.8 11
+% expect:  0 errors, 0 warnings; each box keeps its text, the resized one 2cm wide; each second cell its `=y`/`=r`
+% mechanism: graphics.sty:448 `\rotatebox` sets `\hbox{{#2}}`, :556 `\Gscale@box@dd` (`\resizebox{w}{!}`) `\hbox{#3}`:
+%          the content is one brace up (tex.web §342, §357). `\resizebox` digests the box in a group before its sizes
+%          are read (parameter.rs `read_arguments_and_digest`), the second path `HBoxPlain` takes.
+% status:  RED (MAINDEC06) -> GREEN (pk/GSCALEALIGN)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `text="x * [b]"`
+% row:     has `<td align="left" xml:id="S0.E1.2"><Math mode="inline" tex="\displaystyle=y"`
+% row:     has `<XMText depth="0.0pt" height="55.1pt" width="56.9pt" xml:id="S0.E2.m1.1.1.3">c</XMText>`
+% row:     has `<td align="left" xml:id="S0.E2.2"><Math mode="inline" tex="\displaystyle=r"`
+\documentclass{article}
+\usepackage{amsmath,graphicx}
+\def\nb#1#2\relax{}\def\mm#1{\nb#1\relax}
+\begin{document}
+\begin{align}x\rotatebox{90}{b\mm{1&a}}&=y\\ q\resizebox{2cm}{!}{c\mm{1&a}}&=r\end{align}
+\end{document}

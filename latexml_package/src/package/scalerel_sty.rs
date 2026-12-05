@@ -93,9 +93,10 @@ LoadDefinitions!({
   DefMacro!("\\lx@scalerel@star []{}{}", "\\lx@scalerel@obj{#2}");
   DefMacro!("\\lx@scalerel@plus []{}{}", "\\lx@scalerel@obj{#2}#3");
   // The object goes through `\ThisStyle{\@obj{…}}` (scalerel.sty:152-163) so
-  // a math-mode call re-enters math inside the text-height block.
+  // a math-mode call re-enters math inside the text-height block, set in an `\hbox` (scalerel.sty:71, `HBoxPlain`): a
+  // `cases` object's `&`, re-read by `\Isnextbyte`, ends no alignment cell around it (1908.02166).
   DefMacro!("\\lx@scalerel@obj{}", "\\ThisStyle{\\lx@scalerel@block{\\@obj{#1}}}");
-  DefConstructor!("\\lx@scalerel@block{}",
+  DefConstructor!("\\lx@scalerel@block HBoxPlain",
     "<ltx:inline-block class='ltx_scalerel'>#1</ltx:inline-block>",
     mode => "restricted_horizontal", enter_horizontal => true, bounded => true);
   // `\stretchrel` stretches ignoring the aspect ratio; aspect-preserving is the

@@ -16349,8 +16349,8 @@ Trigger: `\usepackage{amsmath}` and `\begin{align}&\text{$\bgroup\let\\=\crcr\eg
 errors; Perl 16 Errors, Rust before int19 7 (arXiv 1703.08664's `\mWord`, an `\halign` matrix built in `\text{\ $…$}`
 with `\let\\=\crcr`: 58 Errors, under 69c 101 + Fatal and 11,000 words lost to the frames the broken cell left open).
 
-Rust (int19, amstext_sty.rs `\text`): the constructor raises the alignment count while its argument is digested
-(`increment_align_group_count` before, `decrement_align_group_count` after), as glossaries_sty.rs does for an entry's
+Rust (int19, amstext_sty.rs `\text`): the alignment count is raised while its argument is digested (the `HBoxPlain`
+parameter type, base_parameter_types.rs, since GSCALEALIGN), as glossaries_sty.rs does for an entry's
 stored fields; amstex.rs `\text` (amstex.tex:1217-1226 `\hbox{#1}`) and revtex4_support_sty.rs `\text`
 (revtex4-2.cls:7547-7560 `\REV@text`) the same. 1703.08664 58 → 0 errors, 24,260 → 24,774 words. Repro
 kernel-alignment/text_argument_is_braced_in_an_alignment_cell; guard
@@ -16360,6 +16360,14 @@ kernel-alignment/text_argument_is_braced_in_an_alignment_cell; guard
 0 errors; repro kernel-alignment/text_without_braces_before_a_cell_end, guard
 `perfect_kernel_batchregfixk::text_without_braces_before_a_cell_end`; protected, so an `\edef` keeps `\text`,
 OXIDIZED_DESIGN #1104).
+
+Addendum (GSCALEALIGN): graphics.sty's boxes are the same shape — `\rotatebox` `\hbox{{#2}}` (:448), `\Gscale@box`
+(`\scalebox`, `\reflectbox`) `\hbox{{#3}}` (:519), `\Gscale@box@dd`/`@dddd` (`\resizebox`) `\hbox{#n}` (:556, :563) —
+and Perl's `{}` (graphics.sty.ltxml:93-130, :214) digests them at the cell's count. Trigger: `\def\nb#1#2\relax{}
+\def\mm#1{\nb#1\relax}` and `\begin{align}x\scalebox{0.8}{b\mm{1&a}}&=y\end{align}` — pdflatex 0, Perl 8 Errors.
+Rust: their box argument, and scalerel's `\lx@scalerel@block` (scalerel.sty:71 `\hbox`), is `HBoxPlain`; 1908.02166's
+`\scaleobj{…}{… \begin{cases}…}` cells (an `&` scalerel's `\Isnextbyte` re-reads) 80 → 0 errors. Repros
+package-bindings/{scalerel_object,graphics_scalebox_reread,graphics_rotatebox_resizebox_reread}_ampersand_ends_no_cell.
 
 ## 935. A document that prints the kernel's `\@title`/`\@author` itself shows the title and the author twice
 

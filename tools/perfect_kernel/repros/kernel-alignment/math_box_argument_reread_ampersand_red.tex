@@ -1,0 +1,19 @@
+% witness: none on arXiv yet (the GSCALEALIGN probe matrix; 1908.02166's sibling shapes)
+% oracle:  pdflatex 0 `!`; each box keeps "b", each row's second cell its `=r`
+% engines: rust MAINDEC06 and GSCALEALIGN = 25 errors, 19 warnings (11 for one box alone); Perl 0.8.8 35
+% expect:  0 errors; every row keeps four cells
+% mechanism: amsmath's `\boxed` (`\fbox{\m@th$\displaystyle#1$}`), the kernel's math `\underline` (a primitive, its
+%          math field `{…}` a group) and `\textbf` in math (`\nfss@text{…}`, an `\hbox`) digest their argument one brace
+%          up in TeX (tex.web §342, §357); our constructors digest a read `{}` at the cell's count, so a macro that
+%          re-reads an `&` in it ends the cell. Fix direction: their box argument as `HBoxPlain`, where the real
+%          definition sets it in braces (base_parameter_types.rs).
+% status:  RED (open; row BOXREREADAMP)
+\documentclass{article}
+\usepackage{amsmath}
+\def\nb#1#2\relax{}\def\mm#1{\nb#1\relax}
+\begin{document}
+\begin{align}x&=\boxed{b\mm{1&a}}&q&=r\\
+x&=\underline{b\mm{1&a}}&q&=r\\
+x&=\textbf{b\mm{1&a}}&q&=r\end{align}
+AFTERWORDS.
+\end{document}
