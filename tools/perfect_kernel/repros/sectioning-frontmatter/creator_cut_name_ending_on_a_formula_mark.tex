@@ -1,0 +1,21 @@
+% A creator call cut at its `\and`s (acmart's `\author`, OXIDIZED_DESIGN_DIVERGENCES #993) whose name ends on a
+% formula's mark, `Bob Baker$^{2}$`: the piece's run reaches through the formula's closing shift, so `\lx@personname`
+% does not end inside math (CREATORCUTMATH; `emit.rs` `cut_at_separators`).
+% witness: 1906.11649 (lipics-v2019, `\author{… Blanqui$^{1,2}$ \and … Hermant$^3$}{…}{}{}{}`)
+% oracle:  pdflatex 0 errors: "Ann Able1", "Bob Baker2", "1INRIA, 2LSV"
+% engines: rust MAINDEC07 = 2 errors (`\lx@personname` Attempt to end mode restricted_horizontal, one per name),
+%          the creators kept
+% expect:  0 errors, 0 warnings; each creator whole, its affiliation matched by its mark
+% status:  RED (MAINDEC07) -> GREEN (CREATORCUTMATH)
+% preload: ar5iv.sty
+% row:     has `<creator role="author"> <personname>Ann Able</personname> <contact name="Affiliation: " role="affiliation"><text class="ltx_affiliation_institution" xml:id="id1"><sup xml:id="id1.1">1</sup>INRIA</text>, <text class="ltx_affiliation_country" xml:id="id2">France</text></contact> </creator>`
+% row:     has `<creator before=" and " role="author"> <personname>Bob Baker</personname> <contact name="Affiliation: " role="affiliation"><text class="ltx_affiliation_institution" xml:id="id3"><sup xml:id="id3.1">2</sup>LSV</text>, <text class="ltx_affiliation_country" xml:id="id4">France</text></contact> </creator>`
+% row:     errors 0
+\documentclass[sigconf]{acmart}
+\title{A Title}
+\author{Ann Able$^{1}$ \and Bob Baker$^{2}$}
+\affiliation{\institution{$^1$INRIA, $^2$LSV}\country{France}}
+\begin{document}
+\maketitle
+Body.
+\end{document}

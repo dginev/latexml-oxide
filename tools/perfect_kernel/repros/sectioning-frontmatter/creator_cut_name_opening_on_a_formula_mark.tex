@@ -1,0 +1,21 @@
+% A creator call cut at its `\and`s whose names open on a formula's mark, `$^{2}$Bob Baker`: the run starts at the
+% formula's opening shift, not at its script, so the name is not set in math (CREATORCUTMATH; `emit.rs`
+% `cut_at_separators`).
+% witness: none (sibling of 1906.11649's `$^3$`)
+% oracle:  pdflatex 0 errors: "1 Ann Able", "2 Bob Baker"
+% engines: rust MAINDEC07 = 4 errors (`^` outside math, `\lx@personname` ending in math), 2 warnings; each name a
+%          formula `^1 AnnAble`
+% expect:  0 errors, 0 warnings; each creator whole, its affiliation matched by its mark
+% status:  RED (MAINDEC07) -> GREEN (CREATORCUTMATH)
+% preload: ar5iv.sty
+% row:     has `<creator role="author"> <personname>Ann Able</personname> <contact name="Affiliation: " role="affiliation"><text class="ltx_affiliation_institution" xml:id="id1"><sup xml:id="id1.1">1</sup>INRIA</text>, <text class="ltx_affiliation_country" xml:id="id2">France</text></contact> </creator>`
+% row:     has `<creator before=" and " role="author"> <personname>Bob Baker</personname> <contact name="Affiliation: " role="affiliation"><text class="ltx_affiliation_institution" xml:id="id3"><sup xml:id="id3.1">2</sup>LSV</text>, <text class="ltx_affiliation_country" xml:id="id4">France</text></contact> </creator>`
+% row:     errors 0
+\documentclass[sigconf]{acmart}
+\title{A Title}
+\author{$^{1}$Ann Able \and $^{2}$Bob Baker}
+\affiliation{\institution{$^1$INRIA, $^2$LSV}\country{France}}
+\begin{document}
+\maketitle
+Body.
+\end{document}

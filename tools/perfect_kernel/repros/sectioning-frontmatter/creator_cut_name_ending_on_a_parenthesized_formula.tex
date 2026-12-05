@@ -1,0 +1,32 @@
+% A creator call cut at its `\and`s whose names end or open inside a `\(`…`\)` formula, which no catcode-3 token
+% opens: a name printing math, `Ann \(\mathcal{A}\)` and `\(\mathcal{C}\) Eve`, and a mark scripted twice,
+% `Cy Cole\(^{1}_{a}\)`. Each piece's run reaches through the formula its events start or end in, by the rehearsal's
+% formula records (CREATORCUTMATH; `emit.rs` `cut_at_separators`).
+% witness: none (sibling of 1906.11649's `$^3$`)
+% oracle:  pdflatex 0 errors: "Ann A", "Bob B" (calligraphic), "Cy Cole_a^1", "Dee Dunn2", "C Eve", "D Fay"
+% engines: rust MAINDEC07 = 6 errors, CREATORCUTMATH round 0 = 5 (`\lx@personname` Attempt to end mode
+%          restricted_horizontal; Eve's and Fay's formulas come out as `<text font="caligraphic">`)
+% expect:  0 errors, 0 warnings; Ann's, Bob's, Eve's and Fay's creators whole. Cy's and Dee's names only: their
+%          scripts, both affiliations and Dee's `role="footnotemark"` note are FMSUBSCRIPTNAME's known gap, same on
+%          MAINDEC07
+% status:  RED (MAINDEC07, CREATORCUTMATH round 0) -> GREEN (CREATORCUTMATH round 1)
+% preload: ar5iv.sty
+% row:     has `<creator role="author"> <personname>Ann <Math mode="inline" tex="\mathcal{A}" text="A" xml:id="m1"> <XMath xml:id="m1.1"> <XMTok font="caligraphic" role="UNKNOWN">A</XMTok> </XMath> </Math></personname> <contact name="Affiliation: " role="affiliation"><text class="ltx_affiliation_institution" xml:id="id1">INRIA</text>, <text class="ltx_affiliation_country" xml:id="id2">France</text></contact> </creator>`
+% row:     has `<creator before=", " role="author"> <personname>Bob <Math mode="inline" tex="\mathcal{B}" text="B" xml:id="m2"> <XMath xml:id="m2.1"> <XMTok font="caligraphic" role="UNKNOWN">B</XMTok> </XMath> </Math></personname> <contact name="Affiliation: " role="affiliation"><text class="ltx_affiliation_institution" xml:id="id3">INRIA</text>, <text class="ltx_affiliation_country" xml:id="id4">France</text></contact> </creator>`
+% row:     has `<personname>Cy Cole</personname>`
+% row:     has `<personname>Dee Dunn</personname>`
+% row:     has `<creator before=", " role="author"> <personname><Math mode="inline" tex="\mathcal{C}" text="C" xml:id="m9"> <XMath xml:id="m9.1"> <XMTok font="caligraphic" role="UNKNOWN">C</XMTok> </XMath> </Math> Eve</personname> <contact name="Affiliation: " role="affiliation"><text class="ltx_affiliation_institution" xml:id="id10">INRIA</text>, <text class="ltx_affiliation_country" xml:id="id11">France</text></contact> </creator>`
+% row:     has `<creator before=" and " role="author"> <personname><Math mode="inline" tex="\mathcal{D}" text="D" xml:id="m10"> <XMath xml:id="m10.1"> <XMTok font="caligraphic" role="UNKNOWN">D</XMTok> </XMath> </Math> Fay</personname> <contact name="Affiliation: " role="affiliation"><text class="ltx_affiliation_institution" xml:id="id12">INRIA</text>, <text class="ltx_affiliation_country" xml:id="id13">France</text></contact> </creator>`
+% row:     errors 0
+\documentclass[sigconf]{acmart}
+\title{A Title}
+\author{Ann \(\mathcal{A}\) \and Bob \(\mathcal{B}\)}
+\affiliation{\institution{INRIA}\country{France}}
+\author{Cy Cole\(^{1}_{a}\) \and Dee Dunn\(^{2}\)}
+\affiliation{\institution{$^1$INRIA, $^2$LSV}\country{France}}
+\author{\(\mathcal{C}\) Eve \and \(\mathcal{D}\) Fay}
+\affiliation{\institution{INRIA}\country{France}}
+\begin{document}
+\maketitle
+Body.
+\end{document}

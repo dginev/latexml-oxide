@@ -1,0 +1,21 @@
+% No-regression guard (the brief's clean shapes): authblk's `\author[1]{Ann Able$^{1}$}`, one name a call, its formula
+% mark ending it (CREATORCUTMATH); the output is MAINDEC07's byte for byte.
+% oracle:  pdflatex 0 errors: "Ann Able11 and Bob Baker22", "1INRIA", "2LSV"
+% engines: rust MAINDEC07 = 0 errors, the two creators below
+% expect:  0 errors, 0 warnings
+% status:  GREEN (MAINDEC07, CREATORCUTMATH)
+% preload: ar5iv.sty
+% row:     has `<creator role="author"> <personname>Ann Able</personname> <contact name="Affiliation: " role="affiliation">INRIA</contact> </creator>`
+% row:     has `<creator before=" " role="author"> <personname>Bob Baker</personname> <contact name="Affiliation: " role="affiliation">LSV</contact> </creator>`
+% row:     errors 0
+\documentclass{article}
+\usepackage{authblk}
+\title{A Title}
+\author[1]{Ann Able$^{1}$}
+\author[2]{Bob Baker$^{2}$}
+\affil[1]{INRIA}
+\affil[2]{LSV}
+\begin{document}
+\maketitle
+Body.
+\end{document}
