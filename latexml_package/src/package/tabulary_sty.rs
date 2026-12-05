@@ -26,11 +26,18 @@ LoadDefinitions!({
     before_digest => { bgroup(); },
     mode => "restricted_horizontal");
 
-  // Like l,c,r,j, but set like p w/o explicit width...
+  // Like l,c,r,j, but set like p w/o explicit width... The paragraph box's `\parindent\z@` (tabulary.sty's p column,
+  // `\@startpbox`'s `\@arrayparboxrestore`, latex.ltx:16278).
   DefColumnType!("L", {
     with_building_template(|template| {
       template.add_column(Cell {
-        before: Some(Tokens!(T_CS!("\\vtop"), T_BEGIN!(), T_CS!("\\lx@restore@interline"))),
+        before: Some(Tokens!(
+          T_CS!("\\vtop"),
+          T_BEGIN!(),
+          T_CS!("\\lx@restore@interline"),
+          T_CS!("\\parindent"),
+          T_CS!("\\z@")
+        )),
         after: Some(Tokens!(T_END!())),
         align: Some(Align::Left),
         ..Cell::default()
@@ -40,7 +47,13 @@ LoadDefinitions!({
   DefColumnType!("C", {
     with_building_template(|template| {
       template.add_column(Cell {
-        before: Some(Tokens!(T_CS!("\\vtop"), T_BEGIN!(), T_CS!("\\lx@restore@interline"))),
+        before: Some(Tokens!(
+          T_CS!("\\vtop"),
+          T_BEGIN!(),
+          T_CS!("\\lx@restore@interline"),
+          T_CS!("\\parindent"),
+          T_CS!("\\z@")
+        )),
         after: Some(Tokens!(T_END!())),
         align: Some(Align::Center),
         ..Cell::default()
@@ -50,7 +63,13 @@ LoadDefinitions!({
   DefColumnType!("R", {
     with_building_template(|template| {
       template.add_column(Cell {
-        before: Some(Tokens!(T_CS!("\\vtop"), T_BEGIN!(), T_CS!("\\lx@restore@interline"))),
+        before: Some(Tokens!(
+          T_CS!("\\vtop"),
+          T_BEGIN!(),
+          T_CS!("\\lx@restore@interline"),
+          T_CS!("\\parindent"),
+          T_CS!("\\z@")
+        )),
         after: Some(Tokens!(T_END!())),
         align: Some(Align::Right),
         ..Cell::default()
@@ -60,7 +79,13 @@ LoadDefinitions!({
   DefColumnType!("J", {
     with_building_template(|template| {
       template.add_column(Cell {
-        before: Some(Tokens!(T_CS!("\\vtop"), T_BEGIN!(), T_CS!("\\lx@restore@interline"))),
+        before: Some(Tokens!(
+          T_CS!("\\vtop"),
+          T_BEGIN!(),
+          T_CS!("\\lx@restore@interline"),
+          T_CS!("\\parindent"),
+          T_CS!("\\z@")
+        )),
         after: Some(Tokens!(T_END!())),
         align: Some(Align::Justify),
         ..Cell::default()

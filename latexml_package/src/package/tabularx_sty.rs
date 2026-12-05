@@ -26,14 +26,17 @@ LoadDefinitions!({
     before_digest => { bgroup(); },
     mode => "restricted_horizontal");
 
-  // Like p, but w/o explicit width...
+  // Like p, but w/o explicit width... The paragraph box's `\parindent\z@` (tabularx.sty's `p{\TX@col@width}`,
+  // `\@startpbox`'s `\@arrayparboxrestore`, latex.ltx:16278).
   DefColumnType!("X", {
     with_building_template(|template| {
       template.add_column(Cell {
         before: Some(Tokens!(
           T_CS!("\\vtop"),
           T_BEGIN!(),
-          T_CS!("\\lx@restore@interline")
+          T_CS!("\\lx@restore@interline"),
+          T_CS!("\\parindent"),
+          T_CS!("\\z@")
         )),
         after: Some(Tokens!(T_END!())),
         align: Some(Align::Justify),

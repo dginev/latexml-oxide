@@ -24979,3 +24979,14 @@ a_value_after_a_clearing_let_or_a_yield_keeps_its_value, a_group_local_definitio
 a_let_before_the_class_stands, a_document_with_no_class_declaration_keeps_its_definitions}`; repros
 `tools/perfect_kernel/repros/macro-state/preclass_lock_*.tex` (`preclass_lock_setter_called_before_the_class_red.tex`
 and `preclass_lock_setter_internal_after_the_class_red.tex` the two setter residuals).
+
+### 1238. A class's `\parindent` is its size file's or its own; a paragraph box zeroes it; `\vsize` is `\textheight` in the body (QA14K4)
+
+**Rule**: the standard and extsizes classes take `\parindent` from their size file (em: QA14K4-FONTEM; size10.clo:87-91,
+size8-20.clo:48-52, 1em in two columns), amsart 12pt, amsproc and amsbook 18pt (amsart.cls:251, amsproc.cls:229,
+amsbook.cls:222), minimal 20pt; a paragraph box (p/m/b and `\multicolumn` cells, tabularx X, tabulary L/C/R/J, minipage,
+`\parbox`) zeroes it (latex.ltx:16278); `\begin{document}` sets `\@colht`, `\@colroom`, `\vsize` to `\textheight`.
+**Perl behavior**: 20pt everywhere, `\vsize` 1000pt (KNOWN_PERL_ERRORS #1401). **Why**: lengths read from `\parindent`
+are pdflatex's (`<rule width>`, `<text width>`, graphics `width=`, `\hspace`'s spaces, an `XMHint`'s quad); a paragraph
+after a zero-indent one may carry `ltx_noindent` (an item after text in a p cell), rendered alike (LaTeXML.css:379).
+**Guards**: class-bindings/*_parindent_*, paragraph_boxes_zero_the_parindent, `perfect_kernel_batchqa14k4`.

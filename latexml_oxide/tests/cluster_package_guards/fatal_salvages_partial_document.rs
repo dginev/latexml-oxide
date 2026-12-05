@@ -823,6 +823,8 @@ fn a_digestion_fatal_closes_each_unfinished_construct() {
     (
       // a vertical list in a formula keeps its own paragraphs: the `p` cell's list stays in the table the `\mbox` hands
       // back after the formula (`lx@salvaged@vertical`)
+      // the first item's paragraph follows "Cell words", ended under the p cell's `\parindent\z@`
+      // (`\@arrayparboxrestore`, latex.ltx:16278): `ltx_noindent`
       "a list in a p cell in an mbox in math: the list stays in its cell",
       include_str!(
         "../../../tools/perfect_kernel/repros/rhai-bindings/digest_fatal_in_a_list_in_a_p_cell_in_math.tex"
@@ -831,7 +833,7 @@ fn a_digestion_fatal_closes_each_unfinished_construct() {
       0,
       &[("p", &[
         "<p>First paragraph.</p>",
-        "<p>Before <Math mode=\"inline\" tex=\"b=\" text=\"b = absent\" xml:id=\"p2.m1\"><XMath><XMApp><XMTok meaning=\"equals\" role=\"RELOP\">=</XMTok><XMTok font=\"italic\" role=\"UNKNOWN\">b</XMTok><XMTok meaning=\"absent\"/></XMApp></XMath></Math><tabular vattach=\"middle\"><tbody><tr><td align=\"left\" vattach=\"top\"><inline-block vattach=\"top\" width=\"142.3pt\"><p>Cell words</p><itemize xml:id=\"S0.I1\"><item xml:id=\"S0.I1.i1\"><tags><tag>•</tag><tag role=\"typerefnum\">1st item</tag></tags><para xml:id=\"S0.I1.i1.p1\"><p>Item one words.</p></para></item><item xml:id=\"S0.I1.i2\"><tags><tag>•</tag><tag role=\"typerefnum\">2nd item</tag></tags><para xml:id=\"S0.I1.i2.p1\"><p>Item two words.</p></para></item></itemize></inline-block></td></tr></tbody></tabular></p>",
+        "<p>Before <Math mode=\"inline\" tex=\"b=\" text=\"b = absent\" xml:id=\"p2.m1\"><XMath><XMApp><XMTok meaning=\"equals\" role=\"RELOP\">=</XMTok><XMTok font=\"italic\" role=\"UNKNOWN\">b</XMTok><XMTok meaning=\"absent\"/></XMApp></XMath></Math><tabular vattach=\"middle\"><tbody><tr><td align=\"left\" vattach=\"top\"><inline-block vattach=\"top\" width=\"142.3pt\"><p>Cell words</p><itemize xml:id=\"S0.I1\"><item xml:id=\"S0.I1.i1\"><tags><tag>•</tag><tag role=\"typerefnum\">1st item</tag></tags><para class=\"ltx_noindent\" xml:id=\"S0.I1.i1.p1\"><p>Item one words.</p></para></item><item xml:id=\"S0.I1.i2\"><tags><tag>•</tag><tag role=\"typerefnum\">2nd item</tag></tags><para xml:id=\"S0.I1.i2.p1\"><p>Item two words.</p></para></item></itemize></inline-block></td></tr></tbody></tabular></p>",
         "<p>Cell words</p>",
         "<p>Item one words.</p>",
         "<p>Item two words.</p>",

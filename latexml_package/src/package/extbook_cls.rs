@@ -24,4 +24,6 @@ LoadDefinitions!({
   // extsizes' copy of book.cls's title block (`declare_fnsymbol_title_block`), when extbook is the document's class.
   engine::latex_constructs::declare_fnsymbol_title_block("extbook", Some(true))?;
   Let!("\\@ptsize", "\\lx@extsizes@ptsize");
+  // The size file's `\parindent` (size8/9/14/17/20.clo, size1x.clo), the class's own size, not book's 10pt.
+  engine::latex_constructs::declare_extsizes_parindent("extbook")?;
 });

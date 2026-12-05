@@ -1,0 +1,13 @@
+% In two columns the size file's `\parindent` is 1em of the size's font (size11.clo:87-88: 10.95003pt), not its
+% one-column 17pt. Row QA14K4.
+% oracle:  pdflatex (TL 2025) 0 errors: "Body parindent=10.95003pt."
+% engines: rust base de63485962c = 0 errors, 20.0pt; Perl 20pt (report.cls.ltxml runs no size file)
+% expect:  0 errors, 0 warnings; the pdflatex value
+% status:  RED -> GREEN (QA14K4)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>Body parindent=10.95003pt.</p>`
+\documentclass[twocolumn,11pt]{report}
+\begin{document}
+Body parindent=\the\parindent.
+\end{document}

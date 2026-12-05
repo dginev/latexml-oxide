@@ -1,0 +1,13 @@
+% amsproc sets its own `\parindent` after its size file (amsproc.cls:228-230 `\normalparindent=18pt`
+% `\parindent=\normalparindent`), not amsart's 12pt (ams_class_parindent_is_its_own). Row QA14K4.
+% oracle:  pdflatex (TL 2025) 0 errors: "Body parindent=18.0pt; normalparindent=18.0pt."
+% engines: rust base MAINDEC07 = 0 errors, "parindent=20.0pt; normalparindent=12.0pt"; QA14K4 round 0 12.0pt both
+% expect:  0 errors, 0 warnings; the pdflatex values
+% status:  RED -> GREEN (QA14K4 round 1)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>Body parindent=18.0pt; normalparindent=18.0pt.</p>`
+\documentclass{amsproc}
+\begin{document}
+Body parindent=\the\parindent; normalparindent=\the\normalparindent.
+\end{document}

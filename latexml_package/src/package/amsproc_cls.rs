@@ -12,4 +12,6 @@ LoadDefinitions!({
 \ifx\@classname\@empty \edef\@classname{\@currname}\fi");
   // LoadClass('ams_core', withoptions => 1);
   LoadClass!("ams_core", withoptions => true);
+  // amsproc.cls:229-230: the class's own indent, 18pt (amsart.cls:251's 12pt is ams_core's).
+  RawTeX!(r"\normalparindent=18pt \parindent=\normalparindent");
 });

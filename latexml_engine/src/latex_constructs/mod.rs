@@ -5965,7 +5965,8 @@ pub fn declare_standard_class_lists(class: &str) -> Result<()> {
 /// `figure` is set against the 229.5pt column, its `figure*` against the 469pt text on letter paper, where the
 /// registers' 345pt read as the column and twice it as the text (`panel_page`; rev79c2: `figure*` `panelline` 2 for
 /// the PDF's 2.044). A class loading it (OmniBus, elsarticle, REVTeX) declares its own page. In one column it sets
-/// `\textwidth` from the options it was given, a loading class's own setting after it standing (llncs.cls:55).
+/// `\textwidth` from the options it was given, a loading class's own setting after it standing (llncs.cls:55). In
+/// either it sets the size file's `\parindent`.
 pub fn declare_standard_class_page(class: &str) -> Result<()> {
   if last_declared_option(&standard_class_options(class), &["onecolumn", "twocolumn"])
     == Some("twocolumn")
@@ -5991,7 +5992,37 @@ pub fn declare_standard_class_page(class: &str) -> Result<()> {
     };
     assign_register("\\textwidth", Dimension::new(sp).into(), None, Vec::new())?;
   }
-  Ok(())
+  declare_size_file_parindent(["10", "11", "12"][usize::from(standard_class_ptsize(class).min(2))])
+}
+
+/// The size file's `\parindent` for the size option of `points` (`8` to `20`): size10.clo:87-91 (size11/12.clo,
+/// bk1x.clo, extsizes' size8/9/14/17/20.clo:48-52 alike) gives 1em in two columns, else the one-column value, the em
+/// the size's `\normalsize` font's. plain.tex's 20pt (tex_paragraph.rs) is what Perl's classes, running no size file,
+/// keep.
+fn declare_size_file_parindent(points: &str) -> Result<()> {
+  let (size, one_column) = match points {
+    "8" => ("8", "12pt"),
+    "9" => ("9", "14pt"),
+    "11" => ("10.95", "17pt"),
+    "12" => ("12", "1.5em"),
+    "14" => ("14.4", "1.5em"),
+    "17" => ("17.28", "1.5em"),
+    "20" => ("20.74", "1.5em"),
+    _ => ("10", "15pt"),
+  };
+  raw_tex(&s!(
+    r"\begingroup\fontsize{{{size}}}{{0pt}}\selectfont
+\if@twocolumn\global\parindent1em\else\global\parindent{one_column}\fi\endgroup"
+  ))
+}
+
+/// An extsizes class (extarticle, extreport, extbook) sets its size file's `\parindent` (`declare_size_file_parindent`)
+/// after its base class: the size options are its own (extarticle.cls:51-58, 10pt by `\ExecuteOptions`, :80), never
+/// passed to the base class, whose size file is 10pt's.
+pub fn declare_extsizes_parindent(class: &str) -> Result<()> {
+  let sizes = ["8pt", "9pt", "10pt", "11pt", "12pt", "14pt", "17pt", "20pt"];
+  let size = last_declared_option(&standard_class_options(class), &sizes).unwrap_or("10pt");
+  declare_size_file_parindent(size.trim_end_matches("pt"))
 }
 
 /// The state value of a class whose floats are centred (`declare_panel_floats_centred`).

@@ -1,0 +1,14 @@
+% amsart sets its own `\parindent` after its size file (amsart.cls:250-252 `\normalparindent=12pt`
+% `\parindent=\normalparindent`): the article binding it loads does not leave article's 17pt. amsproc and amsbook set
+% 18pt (amsproc_class_parindent_is_its_own, amsbook_class_parindent_is_its_own). Row QA14K4.
+% oracle:  pdflatex (TL 2025) 0 errors: "Body parindent=12.0pt; normalparindent=12.0pt."
+% engines: rust base de63485962c = 0 errors, "parindent=20.0pt; normalparindent=12.0pt"; Perl 20pt
+% expect:  0 errors, 0 warnings; the pdflatex value
+% status:  RED -> GREEN (QA14K4)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>Body parindent=12.0pt; normalparindent=12.0pt.</p>`
+\documentclass[11pt]{amsart}
+\begin{document}
+Body parindent=\the\parindent; normalparindent=\the\normalparindent.
+\end{document}
