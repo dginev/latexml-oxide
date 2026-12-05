@@ -1107,9 +1107,10 @@ fn amstex_tag() -> Result<Vec<Token>> {
       ]);
       out.extend([T_CS!("\\theequation"), T_OTHER!(")"), T_END!()]);
     }
+    let make_tags = make_tags_for(&text);
     out.extend([T_CS!("\\lx@ams@tag@text"), T_BEGIN!()]);
     out.extend(text);
-    out.extend([T_END!(), T_CS!("\\lx@make@tags"), T_BEGIN!()]);
+    out.extend([T_END!(), make_tags, T_BEGIN!()]);
     out.extend(Explode!("equation"));
     out.extend([T_END!(), T_END!()]);
   }

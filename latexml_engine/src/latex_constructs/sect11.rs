@@ -3,6 +3,8 @@
 //! Split verbatim from the single `LoadDefinitions!` body (2026-09-03); the
 //! definitions run in the original order from `super::load_definitions`.
 
+use latexml_core::binding::counter::dialect::{label_can_act, make_tags_for};
+
 use super::*;
 
 #[rustfmt::skip]
@@ -661,9 +663,11 @@ pub(crate) fn load() -> Result<()> {
       if let Some(label) = whatsit.get_arg(1) && !label.is_empty()? {
         let mut tag_tokens = vec![T_BEGIN!(), T_CS!("\\let"), T_CS!("\\the@bibitem"), T_CS!("\\@empty"),
           T_CS!("\\def"), T_CS!("\\fnum@@bibitem"), T_BEGIN!(), T_CS!("\\makelabel"), T_BEGIN!()];
-        tag_tokens.extend(Revert!(label));
+        let label = Revert!(label);
+        let make_tags = make_tags_for(&label);
+        tag_tokens.extend(label);
         tag_tokens.extend([T_END!(), T_END!()]);
-        tag_tokens.extend(Invocation!(T_CS!("\\lx@make@tags"), vec![T_OTHER!("@bibitem")]).unlist());
+        tag_tokens.extend(Invocation!(make_tags, vec![T_OTHER!("@bibitem")]).unlist());
         tag_tokens.push(T_END!());
         properties.insert("tags", digest(tag_tokens)?.into());
       }
@@ -768,9 +772,11 @@ pub(crate) fn load() -> Result<()> {
         if lookup_meaning(&T_CS!("\\NAT@ifcmd")).is_some() {
           let label = digest(Revert!(tag))?;
           let mut tag_tokens = vec![T_BEGIN!(), T_CS!("\\def"), T_CS!("\\the@bibitem"), T_BEGIN!()];
-          tag_tokens.extend(Revert!(label));
+          let label = Revert!(label);
+          let make_tags = make_tags_for(&label);
+          tag_tokens.extend(label);
           tag_tokens.push(T_END!());
-          tag_tokens.extend(Invocation!(T_CS!("\\lx@make@tags"), vec![T_OTHER!("@bibitem")]).unlist());
+          tag_tokens.extend(Invocation!(make_tags, vec![T_OTHER!("@bibitem")]).unlist());
           tag_tokens.push(T_END!());
           properties.insert("tags", digest(tag_tokens)?.into());
           whatsit.set_properties(properties);
@@ -800,7 +806,7 @@ pub(crate) fn load() -> Result<()> {
         printed_by_cite.extend(written?.unlist());
         printed_by_cite.push(T_END!());
         let mut cite_forms = false;
-        for (here, form) in tag_forms(&Tokens!(T_OTHER!("@bibitem")))? {
+        for (here, form) in tag_forms(&Tokens!(T_OTHER!("@bibitem")), label_can_act(&Revert!(tag)))? {
           if here {
             printed_here.extend(form.unlist());
           } else {

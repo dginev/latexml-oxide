@@ -1,0 +1,26 @@
+% A `\footnote` with a `\label` in a description item's label, and a `\footref` to it: TeX typesets the label once.
+% Its typerefnum copy re-read the label, so a second, hidden note took the label and the next number; `\footref`
+% pointed at it ("footnote 2" where pdflatex prints 1).
+% witness: GitHub issue 1211 (a user's book; enumitem `style=nextline`, hyperref)
+% oracle:  pdflatex 0 errors: "Cashflow Statement1 ... Statement of Owner's Equity1"; the note "Not currently implemented"
+% engines: rust MAINDEC07 = 0 errors, notes marked 1 and 2 (the second inside the typerefnum tag); perl the same
+% expect:  0 errors, 0 warnings; one note, marked 1, labelled fn-ni; the typerefnum tag holds the note's mark, the
+%          kernel's superscript `\@makefnmark` (as footref_prints_the_kernel_superscript_mark's label row)
+% status:  RED (MAINDEC07) -> GREEN (ISSUE1211)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `<note `
+% row:     has `<note labels="LABEL:fn-ni" mark="1" role="footnote" xml:id="Ch1.footnote1"><tags> <tag><text font="medium">1</text></tag> <tag role="autoref"><text font="medium">footnote 1</text></tag> <tag role="refnum"><text font="medium">1</text></tag> <tag role="typerefnum"><text font="medium">footnote 1</text></tag> </tags><text font="medium">Not currently implemented</text></note>`
+% row:     has `<tag role="typerefnum">item Cashflow Statement</tag>`
+% row:     has `<tag role="typerefnum">item Statement of Owner’s Equity<sup><ref labelref="LABEL:fn-ni"/></sup></tag>`
+\documentclass{book}
+\usepackage{enumitem}
+\setlist[description]{style=nextline}
+\usepackage{hyperref}
+\begin{document}
+\chapter{Introduction to accounting}
+\begin{description}
+\item[Cashflow Statement\footnote{\label{fn-ni}Not currently implemented}] Summarizes cash flows.
+\item[Statement of Owner's Equity\footref{fn-ni}] Summarizes the changes in equity.
+\end{description}
+\end{document}

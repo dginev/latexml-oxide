@@ -1,0 +1,32 @@
+% A note in an item label steps the footnote counter once, as TeX typesets the label once: the note after it is the
+% next number. The typerefnum copy stepped it again (pdflatex 3, ours 4); a `\footnotemark` in a label is the
+% label's too (one mark, which the `\footnotetext` after it fills).
+% witness: GitHub issue 1211 (variant)
+% oracle:  pdflatex 0 errors: "Sec title1 ... Cashflow2 ... Equity?? ... After3 ... Term4 ... Next5", the note "4 marked text";
+%          LaTeX's `\@item` sets a plain description's label in an hbox (latex.ltx:15979), which loses note 2's text
+%          and its `\label` ("??"); ours keeps the note and its label (content first, OD #1233)
+% engines: rust MAINDEC07 = 0 errors, seven notes (After 4, the label's `footnotemark` 5 and its text in a hidden 6); perl not run
+% expect:  0 errors, 0 warnings; five notes; the after note marked 3; the marked text in the mark's note
+% status:  RED (MAINDEC07) -> GREEN (ISSUE1211)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 5 `<note `
+% row:     has `<p>After<note mark="3" role="footnote" xml:id="Ch1.footnote3"><tags> <tag>3</tag> <tag role="refnum">3</tag> <tag role="typerefnum">footnote 3</tag> </tags>after note</note>.</p>`
+% row:     has `<tag role="typerefnum">item Cashflow</tag>`
+% row:     has `<tag role="typerefnum">item Term</tag>`
+% row:     has `<note mark="4" role="footnote" xml:id="Ch1.footnote4"><tags> <tag><text font="medium">4</text></tag> <tag role="refnum"><text font="medium">4</text></tag> <tag role="typerefnum"><text font="medium">footnote 4</text></tag> </tags>marked text</note>`
+% row:     lacks `role="footnotemark"`
+\documentclass{book}
+\begin{document}
+\chapter{Intro}
+\section{Sec title\protect\footnote{in title}}
+\begin{description}
+\item[Cashflow\footnote{\label{fn-ni}Not implemented}] Cash.
+\item[Equity\footref{fn-ni}] Equity.
+\end{description}
+After\footnote{after note}.
+\begin{description}
+\item[Term\footnotemark] Body.\footnotetext{marked text}
+\item[Other] Next\footnote{plain}.
+\end{description}
+\end{document}

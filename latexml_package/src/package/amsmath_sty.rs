@@ -1239,7 +1239,7 @@ LoadDefinitions!({
   });
   DefMacro!(
     "\\tag OptionalMatch:* {}",
-    "\\lx@equation@settag{\\ifx#1*\\let\\fnum@equation\\relax\\fi\\lx@ams@tag@text{#2}\\lx@make@tags{equation}}",
+    "\\lx@equation@settag{\\ifx#1*\\let\\fnum@equation\\relax\\fi\\lx@ams@tag@text{#2}\\lx@make@reread@tags{equation}}",
     locked => true
   );
 

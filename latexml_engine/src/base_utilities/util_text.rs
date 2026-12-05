@@ -87,7 +87,9 @@ pub(super) fn show_frontmatter(entry: &TagData) -> String {
 /// the target's own label (`\item[Espa~na]`, a bibliography entry's `\@biblabel`), the others are the forms only a
 /// reference prints (refnum, typerefnum, autoref, the cleveref forms). A caller that typesets those only where a
 /// reference prints them (sect11.rs `\lx@bibitem`, the `\b@key` a `\cite` prints) takes them apart here.
-pub fn tag_forms(ttype: &Tokens) -> Result<Vec<(bool, Tokens)>> {
+/// `reread_source`: the label is the document's own text (`\item[…]`, `\tag{…}`, `\bibitem[…]`;
+/// `\lx@make@reread@tags`), which only the role-less tag typesets.
+pub fn tag_forms(ttype: &Tokens, reread_source: bool) -> Result<Vec<(bool, Tokens)>> {
   // Pull the (role -> formatter) pairs out of HashStored via with_value
   // so we don't clone the whole hashmap envelope; the per-role tokens
   // are Copy and the per-role String arm just dereferences a SymStr.
@@ -139,16 +141,19 @@ pub fn tag_forms(ttype: &Tokens) -> Result<Vec<(bool, Tokens)>> {
     // A reference form re-reads the label's source, which the role-less tag typesets (`\lx@reread@copy`): an
     // `\item[$\hat\mathbf{e}$]`'s typerefnum, a `\tag{$\hat\mathbf{t}$}`'s refnum give no second
     // OXIDIZED_DESIGN_DIVERGENCES #721 Warning (guard `perfect_kernel_batch71a::undelimited_argument_warning_once_per_occurrence`).
+    // TeX typesets a label the document wrote once, so its notes, `\label`s and index entries are the role-less tag's:
+    // its copies have them neutralized as a toc copy's are (`\lx@toc@copy@neutralize`; Perl
+    // latex_constructs.pool.ltxml:1386-1392 made a second note, issue #1211; OD #1233). Only there, not a cheaper mode
+    // on every form: a counter step, a `\theequation` or an `\item[(b)]` pays nothing (`dialect.rs` `label_can_act`).
+    // Repro `cross-references/footnote_in_an_item_label_is_made_once`.
     if role.is_empty() {
       forms.push((true, invoked_tag));
     } else {
-      let mut wrapped = vec![
-        T_CS!("\\begingroup"),
-        T_CS!("\\lx@reread@copy"),
-        T_CS!("\\let"),
-        T_ACTIVE!('~'),
-        T_CS!("\\lx@tag@texttilde"),
-      ];
+      let mut wrapped = vec![T_CS!("\\begingroup"), T_CS!("\\lx@reread@copy")];
+      if reread_source {
+        wrapped.push(T_CS!("\\lx@toc@copy@neutralize"));
+      }
+      wrapped.extend([T_CS!("\\let"), T_ACTIVE!('~'), T_CS!("\\lx@tag@texttilde")]);
       wrapped.extend(invoked_tag.unlist());
       wrapped.push(T_CS!("\\endgroup"));
       forms.push((false, Tokens::new(wrapped)));

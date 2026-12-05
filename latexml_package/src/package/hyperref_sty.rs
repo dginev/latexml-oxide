@@ -537,7 +537,8 @@ LoadDefinitions!({
   DefMacro!("\\Hy@AtBeginDocument{}", "\\AtBeginDocument{#1}");
   DefMacro!("\\Hy@AtEndOfPackage{}", "\\AtEndOfPackage{#1}");
 
-  Let!("\\footref", "\\ref"); // ?
+  // No `\footref` of its own: hyperref.sty:7288-7300 keeps the kernel's mark (latex.ltx:17702-17707), where Perl's
+  // `Let('\footref','\ref')` (hyperref.sty.ltxml:275, "# ?") printed a bare reference (issue #1211).
 
   DefConditional!("\\ifHy@stoppedearly");
   DefConditional!("\\ifHy@typexml");

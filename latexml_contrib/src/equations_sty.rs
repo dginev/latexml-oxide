@@ -69,7 +69,7 @@ LoadDefinitions!({
   // equations.sty:140-152 `\yesnumber[<number>]` prints `(<number>)` and leaves the counter alone.
   DefMacro!("\\yesnumber", "\\@ifnextchar[{\\@yesnumber}{\\global\\@eqnswtrue\\lx@equations@yesnumber}");
   DefMacro!("\\@yesnumber[]",
-    "\\global\\@eqnswtrue\\lx@equations@yesnumber\\lx@equation@settag{\\def\\theequation{#1}\\lx@make@tags{equation}}");
+    "\\global\\@eqnswtrue\\lx@equations@yesnumber\\lx@equation@settag{\\def\\theequation{#1}\\lx@make@reread@tags{equation}}");
   RawTeX!(
     r"\newif\if@defeqnsw \@defeqnswtrue
 \@namedef{eqnarray*}{\@defeqnswfalse\eqnarray}

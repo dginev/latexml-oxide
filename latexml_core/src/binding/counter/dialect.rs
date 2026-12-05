@@ -1679,6 +1679,20 @@ fn making_tags<T>(ctype: &str, digest: impl FnOnce() -> Result<T>) -> Result<T> 
 }
 
 /// Create id, and tags for an itemize type \item
+/// Whether a label the document wrote can act when its reference forms re-read it: it holds a control sequence or an
+/// active character (a `\footnote`, `\label`, `\index`). A label of characters only (`\item[(b)]`) has nothing for
+/// them to neutralize (`tag_forms`, OD #1233) and pays nothing.
+pub fn label_can_act(label: &[Token]) -> bool { label.iter().any(Token::is_active_or_cs) }
+
+/// The tags of a label the document wrote: `\lx@make@reread@tags` if it can act ([`label_can_act`]), else `\lx@make@tags`.
+pub fn make_tags_for(label: &[Token]) -> Token {
+  if label_can_act(label) {
+    T_CS!("\\lx@make@reread@tags")
+  } else {
+    T_CS!("\\lx@make@tags")
+  }
+}
+
 pub fn ref_step_item_counter(tag_opt: Option<&Tokens>) -> Result<HashMap<Stored>> {
   let counter = lookup_string("itemcounter");
   let n = lookup_int("itemization_items");
@@ -1790,9 +1804,9 @@ pub fn ref_step_item_counter(tag_opt: Option<&Tokens>) -> Result<HashMap<Stored>
     tag_tokens.extend(reverted_tag);
     tag_tokens.extend([T_END!(), T_END!()]);
     tag_tokens.extend(
-      build_invocation(T_CS!("\\lx@make@tags"), vec![Some(Tokens!(T_OTHER!(
-        &counter
-      )))])?
+      build_invocation(make_tags_for(tag.unlist_ref()), vec![Some(Tokens!(
+        T_OTHER!(&counter)
+      ))])?
       .unlist(),
     );
     tag_tokens.push(T_END!());
