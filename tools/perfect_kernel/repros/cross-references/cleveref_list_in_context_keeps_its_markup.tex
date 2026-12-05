@@ -1,0 +1,57 @@
+% witness: rev CREFMIXEDTYPE B1-B3, S1 (1304.0737, 2103.04546: a list of one type kept its markup; 2202.07595)
+% oracle:  pdflatex 0 `!`: "A: eqs. (1) and (2) and eq. (1) and fig. 1." the same in B-D; E "eqs. (1)and (2)" and
+%          "eq. (1)and fig. 1" over the `=`; "F: page 1."; "Propositions 1 and 2 show that.", "Proposition 1 and
+%          eq. (1) show that."
+% engines: rust MAINDEC05 = each list named by its first type ("eqs. (1) and 1"); pk/CREFMIXEDTYPE 8581ca09bd8 =
+%          a list's six conjunction copies printed inside `\emph`/`\underline` (", </text><text"), in math as
+%          extra list items, its conjunction's font or colour dropped, `\cpageref` split by type
+% expect:  each list as MAINDEC05 builds it, a list of two types grouped by type in place (its places keep their
+%          font, colour and wrappers); math and `\cpageref` lists as MAINDEC05 (cleveref.sty:559-579 compares page
+%          types). Two rows pin known gaps, not pdflatex: the math rows' `tex=` (row CREFREVERSIONLX) and row F's
+%          "figs. 1 and 1" for pdflatex's "page 1" (row CPAGEREFNAME)
+% status:  RED (MAINDEC05, 8581ca09bd8) -> GREEN (pk/CREFMIXEDTYPE)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p xml:id="p2.1">A: <emph font="italic" xml:id="p2.1.1"><ref labelref="LABEL:eq:a" show="creftypeplural~creflabel"/> and <ref labelref="LABEL:eq:b" show="creflabel"/></emph> and <emph font="italic" xml:id="p2.1.2"><ref labelref="LABEL:eq:a" show="creftype~creflabel"/> and <ref labelref="LABEL:fig:a" show="creftype~creflabel"/></emph>.</p>`
+% row:     has `<p xml:id="p3.1">B: <text class="ltx_underline" xml:id="p3.1.1"><ref labelref="LABEL:eq:a" show="creftypeplural~creflabel"/> and <ref labelref="LABEL:eq:b" show="creflabel"/></text> and <text class="ltx_underline" xml:id="p3.1.2"><ref labelref="LABEL:eq:a" show="creftype~creflabel"/> and <ref labelref="LABEL:fig:a" show="creftype~creflabel"/></text>.</p>`
+% row:     has `<p xml:id="p4.1">C: <ref font="bold" labelref="LABEL:eq:a" show="creftypeplural~creflabel"/><text font="bold" xml:id="p4.1.1"> and <ref labelref="LABEL:eq:b" show="creflabel"/></text> and <ref font="bold" labelref="LABEL:eq:a" show="creftype~creflabel"/><text font="bold" xml:id="p4.1.2"> and <ref labelref="LABEL:fig:a" show="creftype~creflabel"/></text>.</p>`
+% row:     has `<p xml:id="p5.1">D: <ref color="#FF0000" labelref="LABEL:eq:a" show="creftypeplural~creflabel"/><text color="#FF0000" xml:id="p5.1.1"> and <ref labelref="LABEL:eq:b" show="creflabel"/></text> and <ref color="#FF0000" labelref="LABEL:eq:a" show="creftype~creflabel"/><text color="#FF0000" xml:id="p5.1.2"> and <ref labelref="LABEL:fig:a" show="creftype~creflabel"/></text>.</p>`
+% row:     has `<Math mode="inline" tex="a\overset{\lx@cref{creftypeplural~creflabel}{eq:a}and\lx@nobreakspace\lx@cref{creflabel}{eq:b}}{=}b" text="a * ([] * a * n * d * [])@(=) * b" xml:id="p6.m1">`
+% row:     has `<Math mode="inline" tex="a\overset{\lx@cref{creftypeplural~creflabel}{eq:a}and\lx@nobreakspace\lx@cref{creflabel}{fig:a}}{=}b" text="a * ([] * a * n * d * [])@(=) * b" xml:id="p6.m2">`
+% row:     has `<p xml:id="p7.1">F: <ref labelref="LABEL:fig:a" show="creftypeplural~refnum"/> and <ref labelref="LABEL:tab:a" show="refnum"/>.</p>`
+% row:     has `<p xml:id="p8.1"><ref labelref="LABEL:p:a" show="creftypepluralcap~creflabel"/><text xml:id="p8.1.1"> and <ref labelref="LABEL:p:b" show="creflabel"/> show that. ∎</text></p>`
+% row:     has `<p xml:id="p9.1"><ref labelref="LABEL:p:a" show="creftypecap~creflabel"/><text xml:id="p9.1.1"> and <ref labelref="LABEL:eq:a" show="creftype~creflabel"/> show that. ∎</text></p>`
+% row:     lacks `, </text><text`
+% row:     lacks `<XMTok fontsize="70%" role="PUNCT">,</XMTok>`
+\documentclass{article}
+\usepackage{amsmath,amsthm,xcolor}
+\usepackage{cleveref}
+\newtheorem{proposition}{Proposition}
+\begin{document}
+\begin{equation}x\label{eq:a}\end{equation}
+\begin{equation}y\label{eq:b}\end{equation}
+\begin{figure}[h]x\caption{C}\label{fig:a}\end{figure}
+\begin{table}[h]x\caption{T}\label{tab:a}\end{table}
+\begin{proposition}\label{p:a}A\end{proposition}
+\begin{proposition}\label{p:b}B\end{proposition}
+
+A: \emph{\cref{eq:a,eq:b}} and \emph{\cref{eq:a,fig:a}}.
+
+B: \underline{\cref{eq:a,eq:b}} and \underline{\cref{eq:a,fig:a}}.
+
+C: \textbf{\cref{eq:a,eq:b}} and \textbf{\cref{eq:a,fig:a}}.
+
+D: \textcolor{red}{\cref{eq:a,eq:b}} and \textcolor{red}{\cref{eq:a,fig:a}}.
+
+E: $a\overset{\cref{eq:a,eq:b}}{=}b$ and $a\overset{\cref{eq:a,fig:a}}{=}b$.
+
+F: \cpageref{fig:a,tab:a}.
+
+\begin{proof}[Proof of \cref{p:a}]
+\Cref{p:a,p:b} show that.
+\end{proof}
+\begin{proof}
+\Cref{p:a,eq:a} show that.
+\end{proof}
+\end{document}

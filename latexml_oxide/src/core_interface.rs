@@ -581,6 +581,8 @@ fn finish_document_phases(document: &mut Document) -> Result<()> {
   // (every held tag is tied to its owner's labels first, which a panel got after it closed, `settle_held_tags`)
   if let Some(root) = document.get_document().get_root_element() {
     latexml_engine::latex_constructs::settle_held_tags(document, &root);
+    // (a `\cref` list's later types name themselves before their held diagnostics are replayed)
+    latexml_engine::latex_constructs::settle_cref_lists(document, &root)?;
   }
   latexml_core::util::logger::settled_empty_held_tags();
   latexml_core::util::logger::replay_shown_deferred();
@@ -970,6 +972,7 @@ fn streaming_pass2(
       // The segment's share of `finish_document`'s float-box pass (57g) and of its held-tag settling.
       if let Some(root) = frag.get_document().get_root_element() {
         latexml_engine::latex_constructs::settle_held_tags(&mut frag, &root);
+        latexml_engine::latex_constructs::settle_cref_lists(&mut frag, &root)?;
         latexml_engine::latex_constructs::settle_float_paragraphs(&mut frag, &root)?;
       }
       if let Some(rules) = &rules_opt {

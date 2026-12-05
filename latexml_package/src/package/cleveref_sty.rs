@@ -297,14 +297,19 @@ LoadDefinitions!({
   // A label only another document holds prints what cleveref prints there from the type and number xr imported for it
   // (`external_cref_text`).
   DefConstructor!("\\lx@cref OptionalMatch:* {} Semiverbatim",
-    "?#reftext(<ltx:ref class='#refclass' labelref='#label' show='#2' ?#refhref(href='#refhref')() _force_font='true'>\
-     #reftext</ltx:ref>)(<ltx:ref labelref='#label' show='#2' ?#1(class='ltx_nolink')() _force_font='true'/>)",
+    "?#reftext(<ltx:ref class='#refclass' labelref='#label' show='#2' ?#refhref(href='#refhref')() _force_font='true' \
+     ?#creflist(_cref_list='#creflist')()>#reftext</ltx:ref>)(<ltx:ref labelref='#label' show='#2' \
+     ?#1(class='ltx_nolink')() _force_font='true' ?#creflist(_cref_list='#creflist')()/>)",
     enter_horizontal => true,
     properties => sub[args] {
       let raw = args[2].as_ref().map(|a| a.to_string()).unwrap_or_default();
       let label = clean_label(raw.trim(), None).to_string();
       let show = args[1].as_ref().map(|a| a.to_string()).unwrap_or_default();
       let mut props = stored_map!("label" => label.clone());
+      let list = lookup_string(CREF_LIST_OPEN);
+      if !list.is_empty() {
+        props.insert("creflist", Stored::String(pin(&list)));
+      }
       if let Some(text) = external_cref_text(&show, &label)? {
         external_ref_properties_with(&label, args[0].is_some(), text, &mut props);
       }
@@ -318,6 +323,13 @@ LoadDefinitions!({
   // where the reference after it prints a format of the document's holding its own, and unwraps elsewhere.
   DefConstructor!("\\lx@cref@conjunction{}", "<ltx:text class='ltx_cref_conjunction'>#1</ltx:text>",
     enter_horizontal => true);
+
+  // The `\cref` list (`cref_multi`) whose references follow, its id put on each (`_cref_list`; empty, none), which
+  // sect11.rs `settle_cref_lists` groups by type once the document is read.
+  DefPrimitive!("\\lx@cref@list{}", sub[(id)] {
+    assign_value(CREF_LIST_OPEN, id.to_string(), Some(Scope::Global));
+    Ok(Vec::new())
+  });
 
   // \cref, \Cref: main user commands
   // Perl: DefMacro('\cref OptionalMatch:* Semiverbatim', sub { crefMulti(...) })
@@ -1273,6 +1285,51 @@ fn external_cref_text(show: &str, label: &str) -> Result<Option<Digested>> {
   Ok(None)
 }
 
+/// The value naming the `\cref` list whose references are being read (`\lx@cref@list`), and the lists made so far.
+const CREF_LIST_OPEN: &str = "cleveref_list";
+const CREF_LIST_COUNT: &str = "cleveref_lists";
+/// A list's record (sect11.rs `settle_cref_lists`): its size, its shows by position and its conjunctions' text, by id.
+const CREF_LIST: &str = "cref_list";
+/// The conjunctions whose text a list's record holds (`\u{2}`, one that is not text), in sect11.rs `CREF_PAIR`'s order.
+const CREF_LIST_CONJUNCTIONS: [&str; 6] = [
+  "\\crefpairconjunction",
+  "\\crefmiddleconjunction",
+  "\\creflastconjunction",
+  "\\crefpairgroupconjunction",
+  "\\crefmiddlegroupconjunction",
+  "\\creflastgroupconjunction",
+];
+
+/// The text a conjunction prints, read from its definition (`depth` macros of no arguments deep), where it is only
+/// characters, spaces and no-break spaces (`\nobreakspace`, `~`): cleveref's defaults (cleveref.sty:3954-3959).
+fn cref_conjunction_text(token: &Token, depth: usize) -> Option<String> {
+  let defn = lookup_definition(token).ok()??;
+  if !defn.is_expandable() || defn.get_num_args() > 0 || defn.get_conditional_type().is_some() {
+    return None;
+  }
+  let Some(ExpansionBody::Tokens(body)) = defn.get_expansion() else {
+    return None;
+  };
+  let mut text = String::new();
+  for token in body.unlist_ref() {
+    match token.get_catcode() {
+      Catcode::LETTER | Catcode::OTHER => text.push_str(&token.to_string()),
+      Catcode::SPACE => text.push(' '),
+      Catcode::BEGIN | Catcode::END => {},
+      Catcode::CS | Catcode::ACTIVE
+        if x_equals(token, &T_CS!("\\nobreakspace")) || *token == T_ACTIVE!('~') =>
+      {
+        text.push('\u{a0}')
+      },
+      Catcode::CS | Catcode::ACTIVE if depth > 0 => {
+        text.push_str(&cref_conjunction_text(token, depth - 1)?)
+      },
+      _ => return None,
+    }
+  }
+  Some(text)
+}
+
 fn cref_multi(
   starred: bool,
   label_tokens: Tokens,
@@ -1374,6 +1431,54 @@ fn cref_multi(
         out.push(T_CS!(cs));
       }
     };
+    // cleveref.sty:931-1041 `\@cref` groups a list by its targets' types, which are known once the document is read
+    // (sect11.rs `settle_cref_lists`, OXIDIZED_DESIGN_DIVERGENCES #1228); not in math. 2202.07595, 1802.03803.
+    let list = (showtype && labelled && !lookup_bool("IN_MATH")).then(|| {
+      let lower_single = prefer(single_doc, "crefformat", s!("creftype\\lx@tilde {number}"));
+      let lower_first = prefer(
+        multi_doc,
+        "crefmultifirst",
+        s!("creftypeplural\\lx@tilde {number}"),
+      );
+      let upper_single = if capitalized {
+        prefer(
+          single_doc,
+          "crefformatcap",
+          s!("creftypecap\\lx@tilde {number}"),
+        )
+      } else {
+        lower_single.clone()
+      };
+      let shows = [
+        upper_single,
+        show.clone(),
+        lower_single,
+        lower_first,
+        later("crefmultisecond"),
+        later("crefmultimiddle"),
+        later("crefmultilast"),
+      ]
+      .map(|show| {
+        show
+          .replace("\\lx@tilde ", "~")
+          .replace("\\lx@cref@or ", "|")
+      })
+      .join(";");
+      let conjunctions = CREF_LIST_CONJUNCTIONS
+        .map(|cs| cref_conjunction_text(&T_CS!(cs), 2).unwrap_or_else(|| s!("\u{2}")));
+      let id = (lookup_string(CREF_LIST_COUNT).parse::<usize>().unwrap_or(0) + 1).to_string();
+      assign_value(CREF_LIST_COUNT, id.clone(), Some(Scope::Global));
+      let record = [vec![n.to_string(), shows], conjunctions.to_vec()]
+        .concat()
+        .join("\u{1}");
+      assign_mapping(CREF_LIST, &id, Some(record));
+      id
+    });
+    if let Some(id) = &list {
+      out.extend([T_CS!("\\lx@cref@list"), T_BEGIN!()]);
+      out.extend(ExplodeText!(id));
+      out.push(T_END!());
+    }
     emit(&mut out, &show, &labels[0]);
     if n == 2 {
       conjunction(&mut out, "\\crefpairconjunction");
@@ -1385,6 +1490,9 @@ fn cref_multi(
       }
       conjunction(&mut out, "\\creflastconjunction");
       emit(&mut out, &later("crefmultilast"), &labels[n - 1]);
+    }
+    if list.is_some() {
+      out.extend([T_CS!("\\lx@cref@list"), T_BEGIN!(), T_END!()]);
     }
   }
   Ok(Tokens::new(out))
