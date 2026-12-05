@@ -6,9 +6,14 @@
     (`tex_box.rs:1714`), pgfmath (`pgfmath_code_tex.rs:290/:463/:885/:2194`), tcolorbox, xkeyval, xcolor and three
     `converter.rs` sites; an Error looped past the cap through `\pgfmathparse` or a register cast keeps running. Fix:
     a latched-Fatal re-raise at the next token read (`read_internal_token_checked`), outside speculative scopes; 1
-  - WARNSTORM — a Warning in a loop has no cap: `\newcount\c \def\x{\c=\relax\x}\x` writes ~267k identical "Missing
-    number, treated as zero" Warnings (over 50 MB) until the deadline, base and head alike; TeX counts it as an error
+  - WARNSTORM — a Warning in a loop has no cap: `\newcount\c \def\x{\c=\relax\x}\x` writes about 3.2 million identical
+    "Missing number, treated as zero" Warnings (a 603 MB log in 170 s) until the deadline, base and head alike; TeX counts it as an error
     and stops at 100; 1
+  - IGNOREFATALKEY — (FATALSWALLOW delta review, suspected by reading) `log_fatal` records a Fatal's key as printed
+    even inside a diagnostics-ignoring scope (`tex_math.rs:2504`, `latex_constructs/mod.rs:6277`, `:6341`,
+    `expl3_sty.rs:153`), where nothing prints; a later identical real Fatal is then not printed and the status can
+    read below 3. Fix: under `diagnostics_ignored()`, tally and return without recording (as `mute_errors_after_fatal`,
+    `error.rs:773`); guard a unit test; 1
 
 ## Notes
 
