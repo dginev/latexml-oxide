@@ -2706,10 +2706,19 @@ pub fn expand_once_partial(token: Token) -> Result<bool> {
 ///
 /// [`Parameter::testopt`]: crate::parameter::Parameter::testopt
 pub fn read_x_token_cell_head() -> Result<Option<Token>> {
+  read_x_token_cell_head_stopping_at(|_| false)
+}
+
+/// [`read_x_token_cell_head`], also stopping, unexpanded, at a token `stop` accepts (empheq's `left`, which looks for
+/// a `\multicolumn` before it expands).
+pub fn read_x_token_cell_head_stopping_at(stop: impl Fn(&Token) -> bool) -> Result<Option<Token>> {
   loop {
     let Some(token) = read_token()? else {
       return read_x_token(Some(true), false, Some(false));
     };
+    if stop(&token) {
+      return Ok(Some(token));
+    }
     if token.get_catcode().is_active_or_cs()
       && with_meaning(&token, |defn| {
         defn.and_then(Stored::to_definition).is_some_and(|defn| {
