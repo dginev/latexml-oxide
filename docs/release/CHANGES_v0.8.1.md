@@ -336,8 +336,7 @@ and each release preparation folds those files in here as a counted `### 0.8.1-r
     `resources/dumps`; reported in `release-platform-check.yml`) and to convert `hello.tex`, `tools/notex_smoke.sh`'s article and an expl3/ltcmd/hook document
     clean; it then runs `tools/release_smoke.sh`. The Linux legs add `tex`: the format built for the runner's TeX Live
     into a fresh cache, then loaded by a raw-xparse document with no "Mismatched LaTeX support files" (report-only on
-    ubuntu-22.04's TeX Live 2021). The no-TeX hello's `missing_file:l3backend-pdftex` Warning is reported, not yet
-    gated (row NOTEX-L3BACKEND, pinned by `perfect_kernel_batchrelwf0::notex_dump_backend_load_warns`). The release
+    ubuntu-22.04's TeX Live 2021). The release
     comments that said a no-TeX artifact runs on the no-dump branch now say it loads the embedded dump, and
     `tools/notex_smoke.sh` accepts an artifact's kpathsea backend line.
 
