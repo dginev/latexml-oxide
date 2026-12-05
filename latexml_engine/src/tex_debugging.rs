@@ -74,7 +74,7 @@ fn robust_inner(token: &Token, name: &Token) -> Option<Token> {
 }
 
 /// The inner `\N␣` when `token` is a binding (a primitive, constructor or math primitive) whose `\meaning` is TeX's
-/// robust wrapper text, `macro:->\protect \N␣ ` ([`robust_wrapper_text`]): a consumer that believes "macro" and expands
+/// robust wrapper text, `macro:->\protect \N␣ ` (`robust_wrapper_text`): a consumer that believes "macro" and expands
 /// `token` one step must find `\protect \N␣` there (etoolbox's `\pretocmd`, OXIDIZED_DESIGN_DIVERGENCES #1221).
 pub fn robust_binding_inner(token: &Token) -> Option<Token> {
   let name = match lookup_meaning(token)? {
