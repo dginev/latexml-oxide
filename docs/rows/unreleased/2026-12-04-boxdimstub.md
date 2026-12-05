@@ -3,7 +3,7 @@
 - v0.8.1:
   - ALIGNAXISFONT — a middle-aligned tabular's axis comes from the font current at its first measurement
     (`normalize.rs:1043-1061`, as Perl `Alignment.pm:632-636`), not the tabular's own font as in TeX:
-    `\resizebox{6cm}{!} {{\footnotesize\T}}` gives ht/dp 86.7/60.8pt against TeX's 84.1/63.4 (so a stated height scales
+    `\resizebox{6cm}{!}{{\footnotesize\T}}` gives ht/dp 86.7/60.8pt against TeX's 84.1/63.4 (so a stated height scales
     wrong); also `\begin{small}\T\end{small}` inside `\resizebox`, a size switch after the tabular,
     `\sbox\B{\footnotesize\T}` (16.75/11.75 against 16.25/12.25), `\makebox[\width]`, `\raisebox{-.5\height}`,
     adjustbox; Perl shares it. Fix: record `axis_font_size` in `Alignment::new` (OD + KPE); 2
