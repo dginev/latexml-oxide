@@ -1,0 +1,18 @@
+% witness: 2010.06061 (an acmart paper; acmart_cls.rs loads fontenc[T1] through its binding)
+% oracle:  pdflatex 0 errors; "Name defined, current." (fontenc.sty:116 `\usefont…\selectfont`, latex.ltx :10582-10585)
+% engines: MAINDEC04: the preamble NFSS name `\relax` and `\font@name` stale (still OT1)
+% expect:  0 errors; the name in force defined and `\font@name` naming it (the font itself, Libertine at 9pt in
+%          TeX, is deferred F11)
+% row:     errors 0
+% row:     has `<p>Name defined, current.</p>`
+% status:  RED -> GREEN (FONTENCPICK)
+\documentclass{acmart}
+\makeatletter
+\edef\nameState{\expandafter\ifx\csname\f@encoding/\f@family/\f@series/\f@shape/\f@size\endcsname\relax undefined\else defined\fi}
+\edef\nfssName{\expandafter\noexpand\csname\f@encoding/\f@family/\f@series/\f@shape/\f@size\endcsname}
+\edef\current{\ifx\nfssName\font@name current\else stale\fi}
+\edef\textFontName{\fontname\nfssName}
+\makeatother
+\begin{document}
+Name \nameState, \current.
+\end{document}

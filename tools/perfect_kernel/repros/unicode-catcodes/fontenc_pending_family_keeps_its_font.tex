@@ -1,0 +1,16 @@
+% oracle:  pdflatex 0 errors; "Sans is not roman." (`\fontfamily{cmss}` is set but not selected when fontenc.sty:116
+%          runs `\selectfont`; a later `\fontfamily{cmss}\selectfont` loads the sans font, ecss1000 vs ecrm1000)
+% engines: FONTENCPICK round 0: "Sans is roman." (fontenc defined `\T1/cmss/m/n/10` as the roman font in force);
+%          MAINDEC04: the name undefined at fontenc, "Sans is not roman."; Perl: "Sans is roman."
+% expect:  0 errors; the sans name is not the roman font (a `\fontseries`/`\fontshape` pending alike, same check)
+% row:     errors 0
+% row:     has `<p>Sans is not roman.</p>`
+% status:  RED -> GREEN (FONTENCPICK round 1)
+\documentclass{article}
+\fontfamily{cmss}
+\usepackage[T1]{fontenc}
+\begin{document}
+\edef\romanName{\fontname\font}%
+{\fontfamily{cmss}\selectfont\xdef\sansName{\fontname\font}}%
+Sans \ifx\romanName\sansName is roman\else is not roman\fi.
+\end{document}

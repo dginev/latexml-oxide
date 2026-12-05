@@ -3929,7 +3929,7 @@ pub fn copy_kept_meaning(token: &Token) -> Option<Stored> {
 /// `LatexDump`, `Format`), the document's world (`File`, `Document`) and the other guesses that yield (`Fallback`,
 /// `Stub`, `Borrowed`) are not owned, except a borrowed meaning its binding claimed ([`claim_borrowed_meanings`]: the
 /// ijcai binding's `\citeauthor` over the paper's ijcai21.sty, 2105.02711). The test is that the name no longer stands
-/// as a fallback, so a binding's `\let` copy of a borrowed definition (ijcai's `\leftcite`) counts as claimed too.
+/// as a fallback, so a binding's `\let` copy of a borrowed definition counts as claimed too.
 /// A name a package the binding loaded defined stays owned: the narrower rule (only the binding's own code, so that a
 /// copy's redefinition of a package's macro stands as in TeX) gave the copy the class bindings' frontmatter and layout
 /// macros (`\title`, `\author`, `\thanks`, `\@makecaption`, `\the<counter>`, the NFSS size commands; aastex7's three

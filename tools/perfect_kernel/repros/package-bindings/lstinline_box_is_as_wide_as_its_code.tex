@@ -1,0 +1,37 @@
+% mechanism: an inline listing's class groups are sized by their text alone (`\@listingGroup` `sizer => '#2'`, Perl
+%            listings.sty.ltxml:1514): measuring the class name as text made each identifier ~76pt wide, so an
+%            `\xymatrix` cell overflowed ("Dimension too large", tex.web §460)
+% witness: 2410.03560 (\xymatrix cells of \lstinline identifiers, Fig. 1)
+% oracle:  pdflatex 0 `!`; widths 84.05574pt, 26.9998pt, 59.72061pt, 18.33339pt; the diagram drawn; the
+%          `breaklines` display listing 84pt tall (ht+dp)
+% engines: rust MAINDEC05 = 2 errors (Dimension too large), widths 389.9452pt, 236.23643pt, 374.08847pt, 171.27812pt;
+%          Perl 0.8.8 = 16 errors (malformed XMTok in ltx:text, the \xymatrix line), every width 0.0pt
+% expect:  0 errors, 0 warnings; each width within its range around pdflatex's; the display listing's height
+%          within (40, 120)pt: a measured `breaklines` listing counts its lines from its code, not its class names
+%          (base 252pt; head about one line short, LSTBREAKCOUNT)
+% status:  RED (MAINDEC05) -> GREEN (pk/LSTSIZER)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `ident:ok`
+% row:     has `keyword:ok`
+% row:     has `string:ok`
+% row:     has `literate:ok`
+% row:     has `brk:ok`
+\documentclass{article}
+\usepackage[all]{xy}
+\usepackage{listings}
+\lstset{literate={<=}{{$\leq$}}1}
+\newcommand\within[3]{\ifdim\wd0>#1pt \ifdim\wd0<#2pt #3:ok\else #3:wide\fi\else #3:narrow\fi}
+\begin{document}
+\[\xymatrix{\lstinline{BrokenLaw(P,X,T)}\ar[d]\\ B}\]
+\setbox0\hbox{\lstinline{BrokenLaw(P,X,T)}}\within{70}{100}{ident}
+\setbox0\hbox{\lstinline[language=C]{int x;}}\within{20}{35}{keyword}
+\setbox0\hbox{\lstinline[language=C]{"str" /* c */}}\within{45}{75}{string}
+\setbox0\hbox{\lstinline{a<=b}}\within{12}{25}{literate}
+\setbox0\hbox{\begin{minipage}[t]{120pt}\begin{lstlisting}[breaklines]
+alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu
+nu xi omicron
+\end{lstlisting}\end{minipage}}\dimen2=\ht0 \advance\dimen2 by \dp0
+\ifdim\dimen2>40pt \ifdim\dimen2<120pt brk:ok\else brk:tall\fi\else brk:short\fi
+\end{document}

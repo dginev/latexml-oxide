@@ -1,0 +1,26 @@
+% oracle:  pdflatex 0 errors; "Name macro:->\T1/cmr/m/n/10 , in force; quad ten points." (the top-level
+%          `\selectfont` makes `\font@name` the T1 roman font; fontenc.sty:116's `\usefont` keeps it, though the
+%          pending `\fontfamily{cmss}` names `\T1/cmss/m/n/10`, defined by the earlier `\selectfont` in the group)
+% engines: MAINDEC04: as pdflatex; FONTENCPICK rounds 1-3: `\font@name` the stale `\T1/cmss/m/n/10`, "other"
+%          (savetrees.sty:303 `\fontdimen2\font@name` would set the sans font's space); Perl: `\OMS/cmsy/m/n/10`
+% expect:  0 errors; `\font@name` is the font `\the\font` names (the name defined in a group, with no top-level
+%          `\selectfont`, takes the same path)
+% row:     errors 0
+% row:     has `<p>Name <text font="typewriter">macro:-&gt;\T1/cmr/m/n/10 </text>, in force; quad ten points.</p>`
+% status:  RED -> GREEN (FONTENCPICK round 4)
+\documentclass{article}
+\usepackage[T1]{fontenc}
+{\fontfamily{cmss}\selectfont}
+\selectfont
+\fontfamily{cmss}
+\usepackage[T1]{fontenc}
+\makeatletter
+\edef\fontNameMeaning{\meaning\font@name}
+\edef\inForce{\expandafter\expandafter\expandafter\ifx\expandafter\expandafter\font@name\the\font
+  in force\else other\fi}
+\dimen0=\fontdimen6\font@name
+\edef\quadOK{\ifdim\dimen0>9pt ten points\else wrong\fi}
+\makeatother
+\begin{document}
+Name \texttt{\fontNameMeaning}, \inForce; quad \quadOK.
+\end{document}
