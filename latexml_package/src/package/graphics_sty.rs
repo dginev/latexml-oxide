@@ -342,6 +342,8 @@ LoadDefinitions!({
 
   // Perl: DefParameterType('GraphixDimension', sub { skipSpaces, readXToken,
   //   if ! or undef → undef, else unread + readDimension }, optional => 1)
+  // Read with the box set, as `\Gscale@box@dd`/`@dddd` read them in `\@begin@tempboxa` (graphics.sty:555-569):
+  // `\resizebox{2\width}{!}{x}` doubles the box.
   DefParameterType!(GraphixDimension, sub[_inner, _extra] {
     skip_spaces()?;
     let next = read_x_token(Some(false), false, None)?;
@@ -370,7 +372,7 @@ LoadDefinitions!({
       // to_attribute() rounds to 1 decimal pt, losing precision in scale calculations.
       Ok(Tokenize!(TeXString::assembled(dim.value_of().to_string())))
     }
-  }, optional => true);
+  }, optional => true, after_box => true);
 
   // Perl graphics.sty.ltxml L40-57: DefParameterType('GraphixDimensions', ...)
   //   A sequence of up to 4 dimensions (for `trim=` / `viewport=`). They
@@ -439,7 +441,10 @@ LoadDefinitions!({
     "\\resizebox",
     "\\leavevmode\\@ifstar{\\Gscale@@box\\totalheight}{\\Gscale@@box\\height}"
   );
-  DefConstructor!("\\Gscale@@box{}{GraphixDimension}{GraphixDimension}{}", "<ltx:inline-block xscale='#xscale' yscale='#yscale' width='#width' height='#height' depth='#depth' xtranslate='#xtranslate' ytranslate='#ytranslate'>#4</ltx:inline-block>",
+  // graphics.sty passes the flag `\height`/`\totalheight` on as a length evaluated inside `\@begin@tempboxa` (555-569):
+  // read as a token, an author's own `\newcommand{\height}` never runs here (1603.09055, 2001.00783). Perl digests it,
+  // so its star is never total.
+  DefConstructor!("\\Gscale@@box Undigested {GraphixDimension}{GraphixDimension}{}", "<ltx:inline-block xscale='#xscale' yscale='#yscale' width='#width' height='#height' depth='#depth' xtranslate='#xtranslate' ytranslate='#ytranslate'>#4</ltx:inline-block>",
   mode => "restricted_horizontal", enter_horizontal => true,
   // Perl L124: reversion => '\resizebox{#2}{#3}{#4}' so the `tex=`
   // attribute serializes back to the author-facing \resizebox shape
@@ -447,9 +452,9 @@ LoadDefinitions!({
   reversion => "\\resizebox{#2}{#3}{#4}",
   after_digest => sub[whatsit] {
     let heighttype = whatsit.get_arg(1);
-    let use_totalheight = heighttype.as_ref()
-      .map(|h| h.to_attribute().contains("totalheight"))
-      .unwrap_or(false);
+    let use_totalheight = heighttype
+      .and_then(|h| h.raw_tokens())
+      .is_some_and(|h| h.equals(Tokens!(T_CS!("\\totalheight"))));
     let target_width = whatsit.get_arg(2);
     let target_height = whatsit.get_arg(3);
     if let Some(body) = whatsit.get_arg(4).cloned() {

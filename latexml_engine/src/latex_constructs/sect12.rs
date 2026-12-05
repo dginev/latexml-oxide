@@ -3,6 +3,8 @@
 //! Split verbatim from the single `LoadDefinitions!` body (2026-09-03); the
 //! definitions run in the original order from `super::load_definitions`.
 
+use latexml_core::definition::origin::{DefinitionOrigin, with_origin};
+
 use super::*;
 
 /// The type TeX scans for an assignment to a register of `register` type
@@ -417,11 +419,15 @@ pub(crate) fn load() -> Result<()> {
   //======================================================================
   // C.13.3 Boxes
   //======================================================================
-  // Can't really get these?
-  DefMacro!("\\height", "0pt");
-  DefMacro!("\\totalheight", "0pt");
-  DefMacro!("\\depth", "0pt");
-  DefMacro!("\\width", "0pt");
+  // Kernel stubs (`DefinitionOrigin::Stub`): latex.ltx binds them only inside `\@begin@tempboxa` (16085-16093, here
+  // `\lx@tempboxa@sizes`), so a document's `\newcommand{\width}` defines it (2311.03307, 1912.04925, 2003.05183).
+  with_origin(DefinitionOrigin::Stub, || -> Result<()> {
+    DefMacro!("\\height", "0pt");
+    DefMacro!("\\totalheight", "0pt");
+    DefMacro!("\\depth", "0pt");
+    DefMacro!("\\width", "0pt");
+    Ok(())
+  })?;
 
   // Perl latex_constructs.pool.ltxml L4709-4714:
   //   beforeDigest => sub { Let(T_MATH, T_CS('\lx@dollar@default')); }

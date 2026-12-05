@@ -1,0 +1,19 @@
+% witness: sibling of box_size_arguments_measure_the_box.tex (`\makebox[2\width]`) and of
+%          box_size_names_newcommand_is_the_documents.tex (2311.03307's `\newcommand{\width}{W}`)
+% oracle:  pdflatex 0 errors: "[10.55649pt][8.6118pt] [10.5577pt][8.61278pt] [5.2782pt][4.30586pt] [6.27834pt][5.12177pt]
+%          W"
+% engines: rust base: the sizes read before the box, `2\width` the text "20pt" ("[20.0pt][16.31566pt]"),
+%          `\width` 0pt; Perl alike (graphics.sty.ltxml:121 `{GraphixDimension}`)
+% expect:  graphics.sty:555-569 `\Gscale@box@dd`/`@dddd` read the sizes in `\@begin@tempboxa`: `\resizebox{2\width}{!}`
+%          doubles the box, also after the author's `\newcommand{\width}` and through calc's `\setlength`
+% status:  RED -> GREEN (BOXDIMSTUB)
+% row:     errors 0
+% row:     has `[10.5556pt][8.61108pt] [10.5556pt][8.61108pt] [5.2778pt][4.30554pt] [6.2778pt][5.12132pt] W`
+\documentclass{article}
+\usepackage{graphicx,calc}
+\newcommand{\width}{W}
+\def\M#1{\setbox0\hbox{#1}[\the\wd0][\the\ht0]}
+\begin{document}
+\M{\resizebox{2\width}{!}{x}} \M{\resizebox{!}{2\height}{x}} \M{\resizebox{\width}{\totalheight}{x}}
+\M{\resizebox{\width+1pt}{!}{x}} \width
+\end{document}

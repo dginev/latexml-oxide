@@ -80,7 +80,7 @@ pub struct Parameter {
   pub testopt_call:       Option<Rc<TestoptCall>>,
   /// A size argument latex.ltx evaluates with the box already set, so that
   /// `\width`/`\height`/`\depth`/`\totalheight` measure it (`\@begin@tempboxa`,
-  /// latex.ltx:16085-16094): `TempboxaDimension`. See
+  /// latex.ltx:16085-16094): `TempboxaDimension`, graphics' `GraphixDimension`. See
   /// [`Parameters::read_arguments_and_digest`].
   pub after_box:          bool,
   pub semiverbatim:       Option<Vec<char>>,

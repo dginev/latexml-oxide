@@ -1,0 +1,19 @@
+% witness: siblings of box_size_names_newcommand_is_the_documents.tex (2311.03307, 1912.04925): the other definers
+% oracle:  pdflatex 0 errors: "Def D, renewed B. [21.1112pt][4.30554pt] [8.61108pt][4.30554pt] [6.24998pt][4.30554pt]"
+% engines: rust base: the same (`\def` and `\renewcommand` were never refused); Perl alike
+% expect:  `\def\depth` and `\renewcommand` after the author's `\newcommand{\width}` define them; a box's size
+%          argument measures the box after either, and `\height` the author never defined still does (latex.ltx
+%          `\@begin@tempboxa` 16085-16093)
+% status:  GREEN (no-regression guard, BOXDIMSTUB)
+% row:     errors 0
+% row:     has `Def D, renewed B.`
+% row:     has `[21.1112pt][4.30554pt] [8.61108pt][4.30554pt] [6.24998pt][4.30554pt]`
+\documentclass{article}
+\def\depth{D}
+\newcommand{\width}{A}
+\renewcommand{\width}{B}
+\def\M#1{\setbox0\hbox{#1}[\the\wd0][\the\ht0]}
+\begin{document}
+Def \depth, renewed \width.
+\M{\makebox[2\width]{xx}} \M{\makebox[2\height]{x}} \M{\makebox[\totalheight]{g}}
+\end{document}
