@@ -1,0 +1,32 @@
+% witness: 1505.02579 (definitions.sty:59-61 `\restatable`, `\@namedef{#4}{\@Thm{#1\space\ref{#4}}{#2}{#3}}`, its end
+%          `\@endtheorem`, redefined at :69 to `\let\squareforqed\qedsymbol\qed\endtrivlist`; ar5iv issue 29)
+% oracle:  pdflatex (TL 2025, llncs.cls v2.26 :1100-1139) 0 errors: "Lemma 1. Original. ♢", "Lemma 1. Restated. ♢",
+%          "Lemma 1 (note). Again. ♢", "Theorem 2. Raw. ♢"
+% engines: rust MAINDEC04 = 2 errors, `\@Thm` and `\@spthm` undefined, the heads lost; Perl the same 2 errors
+%          (KNOWN_PERL_ERRORS #1383)
+% expect:  0 errors, 0 warnings; each restatement an item headed by its tag, its body kept
+% status:  RED -> GREEN (AR5IVSINGLESA)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 3 `<itemize class="ltx_trivlist"`
+% row:     has `<tag><text font="bold">Lemma <ref labelref="LABEL:lem:a"/>.</text></tag>`
+% row:     has `<p>Restated.<Math mode="inline" tex="\diamondsuit"`
+% row:     has `<tag><text font="bold">Lemma <ref labelref="LABEL:lem:a"/></text></tag>`
+% row:     has `<p><text font="bold">(note). </text>Again.<Math`
+% row:     has `<tag><text font="bold">Theorem 2.</text></tag>`
+% row:     has `<p><text font="italic">Raw.<Math`
+\documentclass[envcountsame]{llncs}
+\makeatletter
+\newcommand\restatable[4]{\expandafter\@ifdefinable\csname #4\endcsname
+  {\global\@namedef{#4}{\@Thm{#1\space\ref{#4}}{#2}{#3}}\global\@namedef{end#4}{\@endtheorem}}}
+\def\qedsymbol{$\diamondsuit$}
+\def\@endtheorem{\let\squareforqed\qedsymbol\qed\endtrivlist}
+\newenvironment{rawthm}{\@spthm{theorem}{Theorem}{\bfseries}{\itshape}}{\@endtheorem}
+\makeatother
+\begin{document}
+\begin{lemma}\label{lem:a}Original.\end{lemma}
+\restatable{Lemma}{\upshape\bfseries}{}{lem:a}
+\begin{lem:a}Restated.\end{lem:a}
+\begin{lem:a}[note]Again.\end{lem:a}
+\begin{rawthm}Raw.\end{rawthm}
+\end{document}

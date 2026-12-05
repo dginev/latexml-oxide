@@ -1,0 +1,32 @@
+% witness: 2402.14969 (l.847 `\begin{biblist}*{labels={numeric}}`, 13 `\bib` entries; ar5iv issue 448)
+% oracle:  pdflatex (TL 2025) 0 errors: "[1] Doe", "[1] Roe", "[B2] Poe", "[B3] Moe" (amsrefs.sty:588
+%          `\@ifstar{\@biblistsetup}{}` reads the key list after the option; :590-601 apply `labels` and `prefix`)
+% engines: rust MAINDEC04 = 0 errors, each key list a bibitem of its own, which hides every entry from the
+%          post-processor (the witness's HTML bibliography is that one item); Perl = 4 errors, its `{biblist}` takes no
+%          argument (the keys as text) and `{biblist*}` is undefined (KNOWN_PERL_ERRORS #1382)
+% expect:  0 errors, 0 warnings; four bibentries, no bibitem, no key text
+% status:  RED -> GREEN (AR5IVSINGLESA)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 4 `<bibentry `
+% row:     lacks `<bibitem`
+% row:     count 3 `<biblist>`
+% row:     lacks `labels=numeric`
+% row:     lacks `prefix=B`
+\documentclass{amsart}
+\usepackage{amsrefs}
+\begin{document}
+See \cite{A}, \cite{B}, \cite{C} and \cite{D}.
+\begin{bibdiv}
+\begin{biblist}
+\bib{A}{article}{author={Doe, John}, title={Alpha}, journal={J. Foo}, date={2000}}
+\end{biblist}
+\begin{biblist}[\resetbiblist{9}]*{labels={numeric}}
+\bib{B}{book}{author={Roe, Jane}, title={Beta}, publisher={Pub}, date={2001}}
+\end{biblist}
+\begin{biblist*} *{prefix={B}}
+\bib{C}{book}{author={Poe, Jim}, title={Gamma}, publisher={Pub}, date={2002}}
+\bib{D}{book}{author={Moe, Kim}, title={Delta}, publisher={Pub}, date={2003}}
+\end{biblist*}
+\end{bibdiv}
+\end{document}
