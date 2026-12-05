@@ -1,0 +1,18 @@
+% mechanism: as digest_fatal_in_a_root_after_text_in_math.tex, for `\frac`: a math construct the salvage closed
+%   among the boxes handed back after the formula's `\text` stays closed, every argument kept
+%   (`stomach::unclose_salvaged`)
+% witness: synthetic (SALVMATH, row R FATALSALVAGE-MATHARGS; the binding lxmbf.sty.rhai, lxmbf.sty for pdflatex)
+% oracle:  pdflatex (TL 2025, -no-shell-escape) 0 errors: "Before a if nd after." (n over d)
+% engines: main 4f4982af4f2: the denominator alone, as text; SALVMATH: as expected
+% expect:  1 fatal error, E=0 W=0; the whole `\frac` a formula of its own after the `\text`
+% status:  RED (main) -> GREEN (SALVMATH; guard: these rows, `guard_rows::rhai_bindings`)
+% row:     fatals 1
+% row:     has `<Math mode="inline" tex="\frac{n}{d}" text="n / d" xml:id="p2.m2"> <XMath> <XMApp> <XMTok mathstyle="script" meaning="divide" role="FRACOP"/> <XMTok font="italic" fontsize="70%" role="UNKNOWN">n</XMTok> <XMTok font="italic" fontsize="70%" role="UNKNOWN">d</XMTok> </XMApp> </XMath> </Math>`
+\documentclass{article}
+\usepackage{amsmath}
+\usepackage{lxmbf}
+\begin{document}
+First paragraph.
+
+Before $a \text{ if } \frac{n}{d \lxmbf}$ after.
+\end{document}

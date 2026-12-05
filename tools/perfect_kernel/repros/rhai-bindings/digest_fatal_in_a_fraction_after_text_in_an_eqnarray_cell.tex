@@ -1,0 +1,17 @@
+% mechanism: as digest_fatal_in_a_fraction_after_text_in_an_align_cell.tex, in an `eqnarray` cell (latex.ltx's own
+%   alignment, its first cell): the kept `\frac` a formula of its own in the cell (`constructor::salvaged_formula`)
+% witness: synthetic (SALVMATH review B1, probe t07; the binding lxmbf.sty.rhai, lxmbf.sty for pdflatex)
+% oracle:  pdflatex (TL 2025, -no-shell-escape) 0 errors: "Before a if n/d = b after." (n over d), "(1)"
+% engines: main 4f4982af4f2: "a if d" (n lost); SALVMATH round 1: a bare <XMApp> in the cell (jing 2); round 2: as
+%   expected
+% expect:  1 fatal error, E=0 W=0, jing 0; the first cell <Math>a</Math>, " if ", <Math>n/d</Math>
+% status:  RED (SALVMATH review B1) -> GREEN (SALVMATH; guard
+%   fatal_salvages_partial_document::a_salvaged_math_construct_is_a_formula_in_any_container)
+\documentclass{article}
+\usepackage{amsmath}
+\usepackage{lxmbf}
+\begin{document}
+First paragraph.
+
+Before \begin{eqnarray} a \text{ if } \frac{n}{d\lxmbf} &=& b \end{eqnarray} after.
+\end{document}

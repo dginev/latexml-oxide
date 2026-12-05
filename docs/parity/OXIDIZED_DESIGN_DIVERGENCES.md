@@ -6309,10 +6309,13 @@ the pipeline Perl-shaped rather than by admitting more post-Fatal messages:
    A construct the salvage closed among them opens again into the part its
    closer filled, its last argument or its body (`stomach::SALVAGED_PART`), never
    its other arguments (an option, keyvals, a width are not text: `\parbox[t]`
-   gave a "t"). The rule also drops a math construct's other visible arguments
-   (`\sqrt[3]`'s index, `\frac`'s numerator, `\overset`'s top: row R
-   FATALSALVAGE-MATHARGS, RED; the fix is to keep a math whatsit closed). A math-only one (`\lx@begin@inmath@text`'s
-   `<XMText>`) cannot be built outside its formula, and one kept closed keeps the
+   gave a "t"). A math construct stays closed, every argument kept (`\sqrt[3]`'s
+   index, `\frac`'s numerator, `\overset`'s top), wrapped in the kernel's inline
+   formula (`\lx@begin@inline@math`, `constructor::salvaged_formula`), so it goes
+   through the math parser as a formula of its own in any container (a paragraph,
+   a `gather` row, an `align` or `eqnarray` cell; `\boxed`'s `<XMArg>` root too),
+   unless it ends the paragraph; the `$`-text wrapper still opens: a math-only one
+   (`\lx@begin@inmath@text`'s `<XMText>`) cannot be built outside its formula, and one kept closed keeps the
    levels nested in it inside a formula (1903.08357: text constructs kept
    closed failed its build, 0 words). A
    stray `$` (`\pmb{$\Gamma$}`, cond-mat9807003) or an unfinished `multlined` cell
