@@ -1,0 +1,48 @@
+% witness: none (row LSTDISPLAYINIT; the contexts of lstlisting_deinit_hook_prints_after.tex)
+% oracle:  pdflatex 0 errors: two listings in a row, one in a minipage, one in a `p{}` cell, one in a figure,
+%          each followed by its "!"; "Init 5, DeInit 5." — `\lst@Init`/`\lst@DeInit` are a group pair (:1744, :1830)
+% engines: rust base = no "!", "Init 0, DeInit 0."; perl = 3 errors (the patch fails), the same (KPE #1403)
+% expect:  0 errors, 0 warnings; five "!"; the cell and the minipage hold their listing and its "!"
+% status:  RED -> GREEN (LSTDISPLAYINIT)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<listing class="ltx_lstlisting" data="YTE7" dataencoding="base64" datamimetype="text/plain"> <listingline xml:id="lstnumberx1"><text class="ltx_lst_identifier">a1</text>;</listingline> </listing> <p>!</p> <listing class="ltx_lstlisting" data="YTI7" dataencoding="base64" datamimetype="text/plain">`
+% row:     has `<inline-block class="ltx_minipage" vattach="middle" width="142.3pt"> <listing class="ltx_lstlisting" data="bTs=" dataencoding="base64" datamimetype="text/plain"> <listingline xml:id="lstnumberx3"><text class="ltx_lst_identifier">m</text>;</listingline> </listing> <p>!</p> </inline-block>`
+% row:     has `<td align="left" border="r" vattach="top"><inline-block vattach="top" width="113.8pt"> <listing class="ltx_lstlisting" data="Yzs=" dataencoding="base64" datamimetype="text/plain"> <listingline xml:id="lstnumberx4"><text class="ltx_lst_identifier">c</text>;</listingline> </listing> <p>!</p> </inline-block></td>`
+% row:     has `<listing class="ltx_figure_panel ltx_lstlisting" data="Zjs=" dataencoding="base64" datamimetype="text/plain"> <listingline xml:id="lstnumberx5"><text class="ltx_lst_identifier">f</text>;</listingline> </listing> <break class="ltx_break"/> <p class="ltx_figure_panel">!</p> </figure>`
+% row:     count 5 `!`
+% row:     has `<p>Init 5, DeInit 5.</p>`
+\documentclass{article}
+\usepackage{listings,etoolbox}
+\newcounter{ini}\newcounter{deini}
+\makeatletter
+\pretocmd\lst@Init{\stepcounter{ini}}{}{\PackageError{repro}{patch failed}{}}
+\g@addto@macro\lst@DeInit{\stepcounter{deini}!}
+\makeatother
+\begin{document}
+\begin{lstlisting}
+a1;
+\end{lstlisting}
+\begin{lstlisting}
+a2;
+\end{lstlisting}
+\begin{minipage}{5cm}
+\begin{lstlisting}
+m;
+\end{lstlisting}
+\end{minipage}
+
+\begin{tabular}{p{4cm}|l}
+\begin{lstlisting}
+c;
+\end{lstlisting}
+& d \\
+\end{tabular}
+
+\begin{figure}[h]
+\begin{lstlisting}[caption={Cap}]
+f;
+\end{lstlisting}
+\end{figure}
+Init \theini, DeInit \thedeini.
+\end{document}
