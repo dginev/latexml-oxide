@@ -1,0 +1,38 @@
+% witness: 1704.06338 (src/dbk_misc.sty:105-148 redefines `\lst@DeInit` as listings.sty:1802-1830 plus `\nobreak`;
+%          dbk_verbatim.sty:59-62 `\lstsetup` boxes an `\lstinline`)
+% oracle:  pdflatex 0 errors: "A code B"
+% engines: rust MAINDEC04 = 14 errors (`\lst@XPrintToken`, `\lst@EOLUpdate`, `\lst@newlines`, `\lst@MakeCaption`,
+%          `\endmulticols`, `\lst@endfloat`, …), a stray "b" in the paragraph; perl clean (its `\lstinline` never
+%          runs `\lst@DeInit`, KNOWN_PERL_ERRORS #1313)
+% expect:  0 errors, 0 warnings; the paragraph is the inline listing text, then " B", no ERROR and no "b"
+% status:  RED (MAINDEC04) -> GREEN (LSTDEINIT: listings_sty.rs defines the internals the :1802 body calls)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>A <text class="ltx_lst_identifier ltx_lstlisting">code</text> B</p>`
+% row:     lacks `<ERROR`
+\documentclass{article}
+\usepackage{listings}
+\makeatletter
+\def\lst@DeInit{%
+  \lst@XPrintToken \lst@EOLUpdate
+  \global\advance\lst@newlines\m@ne
+  \lst@ifshowlines \lst@DoNewLines
+  \else \setbox\@tempboxa\vbox{\lst@DoNewLines}\fi
+  \lst@ifdisplaystyle \par\nobreak\removelastskip \fi
+  \lsthk@ExitVars\everypar{}\lsthk@DeInit\normalbaselines\normalcolor
+  \lst@MakeCaption b%
+  \lst@ifbox \egroup $\hss \egroup
+    \vrule\@width\lst@maxwidth\@height\z@\@depth\z@
+  \else \lst@ifdisplaystyle \par\penalty-50\vspace\lst@belowskip \fi \fi
+  \ifx\lst@multicols\@empty\else
+    \def\lst@next{\global\let\@checkend\@gobble
+      \endmulticols\global\let\@checkend\lst@@checkend}%
+    \expandafter\lst@next
+  \fi
+  \ifx\lst@float\relax\else \expandafter\lst@endfloat \fi
+  \endgroup}
+\makeatother
+\begin{document}
+\sbox0{\lstinline!x!}\setlength{\dimen0}{\wd0}
+A \lstinline!code! B
+\end{document}

@@ -1,0 +1,17 @@
+% witness: synthetic (LSTDEINIT's hazard: the binding's own `\def\lst@MakeCaption#1{}` equals `\@gobble`, since
+%          Expandable equality ignores `\long`, and `lst_process_display_with` reads a gobbled one as "no caption")
+% oracle:  pdflatex 0 errors: "Listing 1: Foo cap" over "x = 1"
+% engines: rust with a bare `\def` default = no caption (0 hits for "Foo cap")
+% expect:  0 errors, 0 warnings; the listing keeps its numbered caption and its list-of-listings entry
+% status:  GREEN (LSTDEINIT: the default is told from a gobbling one by identity)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<toccaption><tag close=" ">1</tag>Foo cap</toccaption> <caption><tag close=": ">Listing 1</tag>Foo cap</caption>`
+% row:     count 1 `inlist="lol"`
+\documentclass{article}
+\usepackage{listings}
+\begin{document}
+\begin{lstlisting}[caption={Foo cap}]
+x = 1
+\end{lstlisting}
+\end{document}
