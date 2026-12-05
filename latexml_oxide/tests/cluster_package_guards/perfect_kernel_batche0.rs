@@ -1903,7 +1903,11 @@ const TOKEN_READS: &[(&str, usize)] = &[
   // helper for both cutters, `notes::reopened`)
   // (int/regfix6, 470 -> 471: `title_code::reads_arguments` tells a `\let` from an unbraced `\newcommand\x[1]\y` by the
   // tokens between definee and target — spaces by catcode, at most one other — no spelling; REGFIXS review S1)
-  ("classify", 471),
+  // (AUTHTABACC, 471 -> 476: `notes::tabacckludge_command` tells `\a`'s selector by catcode and `\a` by its meaning, a
+  // macro of one parameter whose body is latex.ltx's or Perl's (latex.ltx:10005-10007, latex_base.pool.ltxml:357);
+  // the selector's spelling read only as `\string` does, to name the accent; AUTHTABACC r1, 476 -> 477: the body
+  // compared whole with each of the two, a table each — review revAUTHTABACC S1)
+  ("classify", 477),
   // (E0h: the rest of `author_block/` Z18m moved unchanged to `classify/old_reader/`, split off from `classify`'s row;
   // P5a, 131 -> 113: `names_continue`, `names_list_continues`, `notes_only_line`, `hoist_wrapped_separators` deleted with
   // their last caller, IEEEtran's `name_memberships`; P6f2, 109 -> 107: `line_parts`' parenthesis span, the split's rule
@@ -2231,7 +2235,9 @@ const TOKEN_READS: &[(&str, usize)] = &[
   // owner decided by a spelling)
   // (UNC, 72 -> 73: `unwritten_notes` names a note it counts lost (`\thanks{\dots}`) by its source tokens in the content
   // check's Warning — a diagnostic, no decision)
-  ("emitter/emit", 73),
+  // (AUTHTABACC, 73 -> 75: `past_what_it_set` reads on past `\a`'s selector, braced or not, by catcode, to the accent's
+  // operand the cover of its box stops short of, as it does for `\'`)
+  ("emitter/emit", 75),
   // (P1b, 0 -> 1: `emitter/address_cut.rs`'s e-mail of an address taken out of an entry, its text in the font of the ink printing
   // it, `text_tokens` (`printed_text_tokens` since E0h) — RP1's `EntryCut::mail`, row 56's wrapper; the cut itself reads positions, no token)
   ("emitter/dom+mod", 1),

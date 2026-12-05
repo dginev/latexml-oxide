@@ -827,6 +827,49 @@ pub(in crate::base_utilities) const ACCENT_COMMANDS: &[&str] = &[
   "\\t", "\\r", "\\k",
 ];
 
+/// The command `cs selector` calls where `cs` is `\@tabacckludge` (`\a`): `\a'` is `\'`, `` \a` `` is `` \` ``, its operand
+/// read after the selector. By its meaning, a macro of one parameter whose body is latex.ltx's
+/// `\expandafter\@changed@cmd\csname\string#1\endcsname\relax` (:10005-10007, which the dump's `\a` keeps) or Perl's
+/// `\csname\string#1\endcsname` (latex_base.pool.ltxml:357). `None` for any other pair.
+pub(in crate::base_utilities) fn tabacckludge_command(
+  cs: &Token,
+  selector: &Token,
+) -> Option<Token> {
+  if cs.get_catcode() != Catcode::CS
+    || matches!(
+      selector.get_catcode(),
+      Catcode::CS | Catcode::BEGIN | Catcode::END | Catcode::SPACE
+    )
+  {
+    return None;
+  }
+  let Ok(Some(defn)) = lookup_definition(cs) else {
+    return None;
+  };
+  let Some(ExpansionBody::Tokens(body)) = defn.get_expansion() else {
+    return None;
+  };
+  // (Perl's body, and latex.ltx's, which the dump keeps)
+  let perl = [
+    T_CS!("\\csname"),
+    T_CS!("\\string"),
+    T_ARG!("1"),
+    T_CS!("\\endcsname"),
+  ];
+  let latex = [
+    T_CS!("\\expandafter"),
+    T_CS!("\\@changed@cmd"),
+    T_CS!("\\csname"),
+    T_CS!("\\string"),
+    T_ARG!("1"),
+    T_CS!("\\endcsname"),
+    T_CS!("\\relax"),
+  ];
+  let body = body.unlist_ref();
+  (defn.get_num_args() == 1 && (*body == perl || *body == latex))
+    .then(|| selector.with_str(|s| T_CS!(&format!("\\{s}"))))
+}
+
 /// Whether `cs` reads arguments by its definition: parameters of its own, or a parameterless macro whose expansion ends
 /// on a command that does or on an optional argument it hands on (tcolorbox's `\newtcbox{\linkpill}`, `\tcbox[…]`,
 /// which reads the box's text next: 2606.14188).

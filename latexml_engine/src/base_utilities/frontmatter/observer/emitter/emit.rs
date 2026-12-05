@@ -678,16 +678,33 @@ fn past_what_it_set(field: &Field, events: &[Event], end: usize) -> usize {
     });
     return if printed { end } else { end + bytes };
   }
+  // (`\a` and its selector are the accent they name, which reads the operand after them: `B\a'{e}` is `B\'{e}`,
+  // latex.ltx:10005-10007; 2008.10659, 2008.12721)
+  let accent = |i: usize| {
+    let (selector, from) = match tokens.get(i + 1)?.get_catcode() {
+      Catcode::BEGIN if tokens.get(i + 3)?.get_catcode() == Catcode::END => {
+        (tokens.get(i + 2)?, i + 4)
+      },
+      _ => (tokens.get(i + 1)?, i + 2),
+    };
+    tabacckludge_command(tokens.get(i)?, selector).map(|accent| (accent, from))
+  };
+  let last = match end.checked_sub(1).and_then(|i| tokens.get(i)) {
+    Some(t) if t.get_catcode() == Catcode::CS => accent(end - 1).or(Some((*t, end))),
+    Some(_) => {
+      (end.saturating_sub(4)..end).find_map(|i| accent(i).filter(|(_, from)| *from == end))
+    },
+    None => None,
+  };
   // (a parameterless macro sets nothing after it: `\todaysdate\vspace{-3ex}` took the `\vspace` alone, which read the
   // wrapper's `\let` as its dimension, 2401.17245, 2505.18108, 2205.07842, 1807.07558, 1605.01407)
-  if end == 0
-    || tokens
-      .get(end - 1)
-      .is_none_or(|t| t.get_catcode() != Catcode::CS || reads_no_argument(t))
-  {
+  let Some(from) = last
+    .filter(|(t, _)| !reads_no_argument(t))
+    .map(|(_, from)| from)
+  else {
     return end;
-  }
-  let at = (end..tokens.len())
+  };
+  let at = (from..tokens.len())
     .find(|&i| tokens[i].get_catcode() != Catcode::SPACE)
     .unwrap_or(tokens.len());
   // (a command there that reads arguments by its meaning is a call of its own, taken whole or not at all)
@@ -822,15 +839,20 @@ fn event_run(
   event_run_at(field, events, ends, grown, cuts).map(|(tokens, ..)| tokens)
 }
 
-/// [`event_run`], the run of the block's tokens it was taken from (from, to), and where the tokens written end (past
-/// `to` where the run's balance or `content::Field::past_held_undefined` grew it).
+/// A name's run as [`event_run_at`] takes it: its tokens, the run (from, to), where the tokens written end, and where it
+/// reads on to past the name's cover.
+type NameRun = (Vec<Token>, (usize, usize), usize, Option<usize>);
+
+/// [`event_run`], the run of the block's tokens it was taken from (from, to), where the tokens written end (past
+/// `to` where the run's balance or `content::Field::past_held_undefined` grew it), and where the run reads on to past
+/// what the name's cover or its own tokens hold, over what an accent at its end sets ([`past_what_it_set`]), if it does.
 fn event_run_at(
   field: &Field,
   events: &[Event],
   (first, last): (&Event, &Event),
   grown: Option<(usize, usize)>,
   cuts: &[(usize, usize)],
-) -> Option<(Vec<Token>, (usize, usize), usize)> {
+) -> Option<NameRun> {
   let at = |p: u16| usize::from(p).checked_sub(field.base);
   let (start, end) = (at(first.span?.0)?, at(last.span?.1)?);
   let start = field.past_open_environment(start, end);
@@ -887,14 +909,18 @@ fn event_run_at(
   {
     return None;
   }
-  let (mut run_start, mut run_end) = match (own_at(first), own_at(last)) {
+  let (mut run_start, set_end, reads_on) = match (own_at(first), own_at(last)) {
     // (a name a creator call in the block printed is the call's name, its argument, the call left out: `\speaker{Ann Able}`
     // written again would add its creator twice, one with no name — the call's role is the creator's, `creator_role`)
-    (Some((own, _)), Some((_, last))) if first.creator_call.is_some() => (own, last),
-    (Some((own, _)), Some((_, last))) if wider => (own, past_what_it_set(field, events, last)),
-    (_, Some((_, last))) => (start, past_what_it_set(field, events, end.max(last))),
-    _ => (start, past_what_it_set(field, events, end)),
+    (Some((own, _)), Some((_, last))) if first.creator_call.is_some() => (own, last, false),
+    (Some((own, _)), Some((_, last))) if wider => (own, last, true),
+    (_, Some((_, last))) => (start, end.max(last), true),
+    _ => (start, end, true),
   };
+  let read_on = reads_on
+    .then(|| past_what_it_set(field, events, set_end))
+    .filter(|&past| past > set_end);
+  let mut run_end = read_on.unwrap_or(set_end);
   if let Some((s, t)) = grown {
     run_start = run_start.min(s);
     run_end = run_end.max(t);
@@ -921,7 +947,7 @@ fn event_run_at(
   } else {
     tokens.unlist()
   };
-  Some((tokens, (from, run_end), balanced_end))
+  Some((tokens, (from, run_end), balanced_end, read_on))
 }
 
 /// A note's footnote step, as the title block digests it (`frontmatter_fields.rs`): a creator's notes written apart take
@@ -1234,8 +1260,14 @@ fn block_names(
       let mut apart_runs: Vec<(usize, usize)> = Vec::new();
       let (mut passed, mut stepped): (Vec<usize>, Vec<usize>) = (Vec::new(), Vec::new());
       let mut seps: Vec<(usize, usize)> = Vec::new();
-      // (where the last piece written ends)
-      let mut done = 0;
+      // (where the last piece written ends: from the start, where the name's run reads on to over what an accent at its
+      // end sets — a mark's span starts where the box before it began, `\a` in ``Ann Ba\a`u\footnotemark`` and
+      // ``\textbf{Ann Ba\a`u\footnotemark}``, and from there it wrote the letter again, "Baùù" (review revAUTHTABACC B1))
+      let mut done = (after_name < scan_end)
+        .then(|| event_run_at(&field, events, (found[from].1, found[to].1), None, &cuts))
+        .flatten()
+        .and_then(|(.., read_on)| read_on)
+        .unwrap_or(0);
       let comma = (after_name..scan_end).find(|&k| read[k].kind == EventKind::Sep(SepKind::Comma));
       for k in after_name..scan_end {
         let e = &read[k];
@@ -1329,7 +1361,7 @@ fn block_names(
           on_names.insert((index, span));
         }
       }
-      let (tokens, (run_from, run_to), written_to) = event_run_at(
+      let (tokens, (run_from, run_to), written_to, _) = event_run_at(
         &field,
         events,
         (found[from].1, found[to].1),
@@ -2258,7 +2290,7 @@ fn lines_run(
     }
     kept += 1;
     if let (Some(first), Some(last)) = (line.first(), line.last()) {
-      let (tokens, run, _) = event_run_at(field, events, (first, last), None, cuts)?;
+      let (tokens, run, ..) = event_run_at(field, events, (first, last), None, cuts)?;
       out.extend(tokens);
       runs.push(run);
     }

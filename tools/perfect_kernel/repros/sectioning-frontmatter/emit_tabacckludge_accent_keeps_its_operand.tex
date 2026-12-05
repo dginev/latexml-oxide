@@ -1,0 +1,36 @@
+% mechanism: the emitter's `past_what_it_set` (`observer/emitter/emit.rs`) reads on past what an accent at the end of a
+%   name's cover sets. `\a` and its selector (`\let\a=\@tabacckludge`, latex.ltx:10005-10007: `\a'` is `\'`) were read
+%   as a command of one argument, the selector, so the accent's own operand was cut off the name (`notes.rs`
+%   `tabacckludge_command`, by its meaning: a macro of one parameter building `\csname\string#1\endcsname`)
+% witness: 2008.10659, 2008.12721 (a collaboration's author list: "Baù Bergé Versillé Viganò" cut to "Ba`", "Berg´")
+% oracle:  pdflatex (TL 2025) 0 errors: "A. Baù", "B. Bergé∗", "C. Garçon, D. Franç", "E. Viganò / Université",
+%   "F. Maō G. Peñ H. Koż I. Muü J. Huô", "K. Bélier L. Chirivı̀"
+% engines: rust MAINDEC06 = 24 errors, 26 warnings ("Ba`", "Berg´", "Fran", "Vigan`", "Ma¯", "Ko˙", "Mu¨", "Chiriv`");
+%   Perl 0 errors, every letter kept
+% expect:  0 errors, 0 warnings; twelve creators, each name whole with its accent, B's note and E's address kept
+% status:  RED -> GREEN (AUTHTABACC)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 12 `<creator `
+% row:     has `<creator role="author"> <personname>A. Baù</personname> </creator>`
+% row:     has `<creator before=" " role="author"> <personname>B. Bergé</personname> <note class="ltx_note_frontmatter ltx_thanks_note" mark="*" role="thanks" xml:id="id1">Note B</note> </creator>`
+% row:     has `<creator before=" " role="author"> <personname>C. Garçon</personname> </creator>`
+% row:     has `<creator before=" " role="author"> <personname>D. Franç</personname> </creator>`
+% row:     has `<creator before=" " role="author"> <personname>E. Viganò</personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Université</contact> </creator>`
+% row:     has `<creator before=" " role="author"> <personname>F. Maō</personname> </creator>`
+% row:     has `<creator before=" " role="author"> <personname>G. Peñ</personname> </creator>`
+% row:     has `<creator before=" " role="author"> <personname>H. Koż</personname> </creator>`
+% row:     has `<creator before=" " role="author"> <personname>I. Muü</personname> </creator>`
+% row:     has `<creator before=" " role="author"> <personname>J. Huô</personname> </creator>`
+% row:     has `<creator before=" " role="author"> <personname>K. Bélier</personname> </creator>`
+% row:     has `<creator before=" " role="author"> <personname>L. Chirivì</personname> </creator>`
+\documentclass{article}
+\begin{document}
+\title{T}
+\author{A.~Ba\a`{u} \and B.~Berg\a'e\thanks{Note B} \and C.~Gar\a c{c}on, D.~Fran\a c{c}
+  \and E.~Vigan\a{`}o\\ Universit\a'{e} \and F.~Ma\a={o} \and G.~Pe\a~n \and H.~Ko\a.{z} \and I.~Mu\a"{u}
+  \and J.~Hu\a^o \and K.~B\a'{e}lier \and L.~Chiriv\a`\i}
+\maketitle
+x
+\end{document}
