@@ -4,7 +4,8 @@
 //! whose counter moves is caught again (CYCLEWIN's span salt hid it: 0805.0686, 0808.1477, 1812.11491, math0609583),
 //! a finite run of repeated data stays clear (2210.07754), and so does a finite 12-box counter loop past the hold.
 //! CYCLEWIN's finite counter loop (`perfect_kernel_batchcyclewin::a_finite_counter_loop_of_boxes_is_no_cycle`) reads
-//! 190k tokens in its run and stays clear. Repros under `tools/perfect_kernel/repros/expansion-primitives/`.
+//! 190k tokens in its run and stays clear. READPROGRESS: a line `\read`/`\readline` reads is input progress in both
+//! classes. Repros under `tools/perfect_kernel/repros/expansion-primitives/`.
 use std::collections::HashMap;
 
 use latexml::util::test::convert_files_with;
@@ -109,5 +110,64 @@ fn a_plot_of_repeated_rows_is_no_cycle() {
   assert!(
     xml.contains("<p xml:id=\"p1.1\">Before.") && xml.contains("</inline-block>\nAfter.</p>"),
     "{xml}"
+  );
+}
+
+/// READPROGRESS: a `\read` loop, then a `\readline` loop, over a file of 9,000 equal lines digests a 24-box window
+/// from input that repeats register values and all; it read as a loop past the stuck hold (pdflatex and Perl: clean).
+/// A line read is input progress. Repro expansion-primitives/cycle_guard_read_loop_lines. Distinct: the stuck class,
+/// and both line readers.
+#[test]
+fn a_read_loop_over_equal_lines_is_no_cycle() {
+  let lines = "\n".repeat(9000);
+  let (log, xml) = convert_files_with(
+    include_str!(
+      "../../../tools/perfect_kernel/repros/expansion-primitives/cycle_guard_read_loop_lines.tex"
+    ),
+    &[("rdlines.dat", &lines)],
+    Some("ar5iv.sty"),
+  );
+  assert_eq!(error_count(&log), 0, "{log}");
+  assert_eq!(warning_count(&log), 0, "{log}");
+  assert!(xml.contains("<p xml:id=\"p1.1\">Done.</p>"), "{xml}");
+}
+
+/// READPROGRESS: a `\read` loop over 200,000 equal lines under a counter it tests is a 4-box window from input that
+/// repeats but for the register values read; the moving class's spans took no line read and called it a loop after
+/// 2,000,000 tokens. Repro expansion-primitives/cycle_guard_read_loop_counter. Distinct: the moving class.
+#[test]
+fn a_counted_read_loop_over_equal_lines_is_no_cycle() {
+  let lines = "\n".repeat(200_000);
+  let (log, xml) = convert_files_with(
+    include_str!(
+      "../../../tools/perfect_kernel/repros/expansion-primitives/cycle_guard_read_loop_counter.tex"
+    ),
+    &[("big.dat", &lines)],
+    Some("ar5iv.sty"),
+  );
+  assert_eq!(error_count(&log), 0, "{log}");
+  assert_eq!(warning_count(&log), 0, "{log}");
+  assert!(xml.contains("<p xml:id=\"p1.1\">200000 Done.</p>"), "{xml}");
+}
+
+/// READPROGRESS, no-regression guard (brief): a loop reading on past the end of a 10-line file reads nothing new, so
+/// it is still a loop. Repro expansion-primitives/cycle_guard_read_past_eof.
+#[test]
+fn a_read_loop_past_the_end_of_its_file_is_a_cycle_fatal() {
+  let lines = "\n".repeat(10);
+  let (log, _) = convert_files_with(
+    include_str!(
+      "../../../tools/perfect_kernel/repros/expansion-primitives/cycle_guard_read_past_eof.tex"
+    ),
+    &[("few.dat", &lines)],
+    Some("ar5iv.sty"),
+  );
+  assert_eq!(error_count(&log), 1, "{log}");
+  assert!(
+    log.contains(
+      "Fatal:Stomach:Recursion Infinite digestion loop: a window of 24 box(es) repeated 100+ times from input that \
+       repeats every 24 box(es), for 50176 boxes"
+    ),
+    "{log}"
   );
 }

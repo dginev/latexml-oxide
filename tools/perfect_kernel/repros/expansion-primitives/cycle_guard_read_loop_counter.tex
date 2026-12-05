@@ -1,0 +1,16 @@
+% witness: synthetic, cycle_guard_read_loop_lines.tex's \read loop under a counter it tests (as csvsimple's row count);
+%          the test writes big.dat, 200,000 empty lines
+% oracle:  pdflatex 0 errors, "200000 Done." kept
+% engines: rust MAINDEC04 = Fatal:Stomach:Recursion "a window of 4 box(es) repeated 100+ times from input that repeats
+%          every 4 box(es) but for the register values read, for 2002176 tokens read" (the moving class's spans
+%          without the register values took no line read)
+% expect:  0 errors, 0 warnings; "200000 Done." kept
+% status:  RED (MAINDEC04) -> GREEN (READPROGRESS)
+\documentclass{article}
+\newcount\n
+\begin{document}
+\openin1=big.dat
+\setbox0\hbox{\loop\read1 to\x \global\advance\n1 \ifnum\n<200000 a\hbox{}b\hbox{}\repeat}
+\closein1
+\the\n\ Done.
+\end{document}

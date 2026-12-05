@@ -11553,6 +11553,12 @@ box (190k tokens over its 66k-box run, clear), Taylor's loop ~150 and slows as i
 2 box(es) but for the register values read, for 2003840 tokens read, …"). The gullet's guard is unchanged: an
 expansion-only loop that reads its moving counter still runs to the deadline.
 
+**A line read is input (READPROGRESS).** A line `\read`/`\readline` reads (`cycle_guard::note_input_line`) is folded
+into the next token's fingerprint and the next box's spans, with and without the register values: a loop over 9,000
+equal lines of a file was a 24-box Fatal (pdflatex and Perl clean); one reading past the end reads no line, and still is.
+A Mouth token's file position reaches only the token fingerprint, not the box spans, so a box loop over an `\input`
+file's equal lines is still called a cycle (row CYCLEINPUT).
+
 **Guards**: `perfect_kernel_batch65f::repeated_file_text_is_no_expansion_loop` (also: a two-token expansion loop and a
 `\scantokens` self-recursion past the floor still trip), `perfect_kernel_batch65f::self_input_stops_at_the_text_input_level_limit`,
 `perfect_kernel_batchcyclewin::{a_fifteen_token_expansion_loop_is_a_cycle_fatal, an_eleven_box_digestion_loop_is_a_cycle_fatal,
@@ -11562,10 +11568,14 @@ a_finite_counter_loop_of_boxes_is_no_cycle, a_recursion_eating_pushed_back_data_
 `cycle_guard_period_past_window`, is catalog only), `cycle_guard::tests::{detects_period_up_to_max_window,
 a_uniform_tail_does_not_hide_a_longer_period, ignores_period_over_max_window, a_moving_count_breaks_the_span_period,
 a_period_consuming_one_pushed_back_item_is_data, data_eaten_after_a_refill_is_data, a_period_with_a_level_backlog_fires,
-a_conversion_starts_with_no_folded_values, a_period_holds_until_a_check_misses_it, a_guard_says_when_it_checked}`;
+a_conversion_starts_with_no_folded_values, a_line_read_salts_every_fold_and_a_value_not_the_input_one,
+a_period_holds_until_a_check_misses_it, a_guard_says_when_it_checked}`;
 `perfect_kernel_batchcyclepersist::{a_runaway_counter_loop_of_boxes_is_a_cycle_fatal, a_plot_of_repeated_rows_is_no_cycle,
-a_finite_twelve_box_counter_loop_is_no_cycle}` (repros `cycle_guard_counter_runaway_boxes`, `cycle_guard_repeated_plot_rows`,
-`cycle_guard_counter_loop_twelve_boxes`; the bound's RED row `a_long_finite_two_box_counter_loop_is_no_cycle_red`).
+a_finite_twelve_box_counter_loop_is_no_cycle, a_read_loop_over_equal_lines_is_no_cycle,
+a_counted_read_loop_over_equal_lines_is_no_cycle, a_read_loop_past_the_end_of_its_file_is_a_cycle_fatal}` (repros
+`cycle_guard_counter_runaway_boxes`, `cycle_guard_repeated_plot_rows`, `cycle_guard_counter_loop_twelve_boxes`,
+`cycle_guard_read_loop_lines`, `cycle_guard_read_loop_counter`, `cycle_guard_read_past_eof`; the bound's RED row
+`a_long_finite_two_box_counter_loop_is_no_cycle_red`).
 
 
 ### 540. Misplaced alignment commands: the first in a group is an Error, the rest of that group its cascade, Warnings (TeX: an error each; Perl: silenced by `\let`s to `\relax`)

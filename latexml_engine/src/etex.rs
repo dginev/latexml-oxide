@@ -495,6 +495,10 @@ LoadDefinitions!({
   DefPrimitive!("\\readline Number SkipKeyword:to RedefinableToken", sub[(port, token)] {
     if let Some(mouth) = input_stream_to_change(&format!("input_file:{port}")) {
       let mut raw_line = mouth.borrow_mut().read_raw_line(false).unwrap_or_default();
+      // As `\read`'s: a line read is progress to the cycle guards (OD #538), a read past the end none.
+      if !mouth.borrow().at_eof() {
+        cycle_guard::note_input_line(port.value_of() as u64, mouth.borrow().line_number() as u64);
+      }
       match lookup_definition(&T_CS!("\\endlinechar"))? { Some(eol) => {
         let eolv   = eol.value_of(Vec::new()).unwrap_or_default().value_of();
         if (eolv > 0) && (eolv <= 255) {
