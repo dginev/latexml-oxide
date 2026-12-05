@@ -1595,9 +1595,8 @@ LoadDefinitions!({
     while frame < depth && is_value_bound("lx@env@bare@end", Some(frame)) {
       frame += 1;
     }
-    // TeX's own condition too: `\@currenvir` names another environment. A frame
-    // misaligned by a binding while `\@currenvir` agrees (an `@atbegin` hook's
-    // `\begin{samepage}` above a theorem, 2001.02707) is no LaTeX error.
+    // TeX's own condition too: `\@currenvir` names another environment. A begin hook's `\begin{samepage}` above a
+    // theorem (2001.02707) misaligns the frames and errs here: QA47RE, `environment_begin_hook_leaves_a_group_open_red`.
     let currenvir = Expand!(Tokens::new(vec![T_CS!("\\@currenvir")])).to_string();
     if frame < depth
       && currenvir != name

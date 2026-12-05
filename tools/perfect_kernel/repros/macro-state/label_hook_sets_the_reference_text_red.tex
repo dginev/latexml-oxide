@@ -1,6 +1,9 @@
 % latex.ltx:14941-14946 `\label` runs `\UseHookWithArguments{label}{1}{#1}` in a group BEFORE its `.aux` write, so a hook
 %   that changes `\@currentlabel` (or `\@currentlabelname`) changes what `\ref` prints; sect11.rs runs the hook after the
 %   label is recorded, so the reference keeps the old text.
+%   Not the hook's order alone (QA47RA): no `\ref` of ours prints `\@currentlabel` (the target's refnum is the counter
+%   step's tags), so a hook running before the label records nothing new; it needs the author-set `\@currentlabel`
+%   mechanism of lists/item_label_sets_currentlabel_in_a_nested_list_red (deferred by the 2026-10-20 ruling).
 % witness: revQAB1 probe p/label4.tex; synthetic.
 % status:  RED
 % moves:   post-merge

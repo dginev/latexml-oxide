@@ -1,0 +1,19 @@
+% `\inputlineno` (tex.web §424 `cur_val:=line`) is the input file's line while a construct digested from a token list runs:
+%   an `\AtBeginDocument` hook, an environment's begin hook, a `\footnote`'s and a `\caption`'s argument. Our getter
+%   read the innermost mouth, the token mouth such a digest opens, so each read 0; tex_file_io.rs now reads the input
+%   level past it (gullet.rs `get_input_locator`, as Perl's Gullet.pm:150-156; OXIDIZED_DESIGN_DIVERGENCES #1242).
+% witness: QA47RA review finding 4; synthetic.
+% status:  GREEN (QA47RA; RED before: "[D0]A [Q0]", "[F0]", "[K0]")
+% oracle:  pdflatex 0 errors; "[D14]A [Q16] B", footnote "[F17]", caption "Figure 1: [K18]".
+% engines: rust base: 0 for each; QA47RA: as pdflatex; Perl 0.8.8: as pdflatex.
+% expect:  0 errors, 0 warnings; <p>[D14]A [Q16]</p>, <note>…[F17]</note>, <caption>…[K18]</caption>
+\documentclass{article}
+\usepackage{etoolbox}
+\AtBeginEnvironment{quote}{[Q\the\inputlineno]}
+\AtBeginDocument{[D\the\inputlineno]}
+\begin{document}
+A
+\begin{quote}B\end{quote}
+\footnote{[F\the\inputlineno]}
+\begin{figure}\caption{[K\the\inputlineno]}\end{figure}
+\end{document}

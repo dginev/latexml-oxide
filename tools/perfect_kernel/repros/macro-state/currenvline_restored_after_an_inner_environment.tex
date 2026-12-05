@@ -1,0 +1,30 @@
+% latex.ltx:15351 `\begin` sets `\@currenvline` in its group: a `\newenvironment` (`\lx@setcurrenvir`) and a
+%   DefEnvironment alike, and an inner environment's ends with its group, so `foo`'s end hook reads foo's line again.
+% witness: synthetic (the macro-path and nesting siblings of currenvline_is_set_by_begin).
+% status:  GREEN (QA47RA; RED before: "Hits: [][][][]().")
+% oracle:  pdflatex 0 errors; "Hits: [ on input line 19][ on input line 22][ on input line 25][ on input line 26]( on input line 25)."
+% engines: rust QA47RAbase: "Hits: [][][][]()."; QA47RA: as pdflatex; Perl: `\AddToHook` a no-op, "Hits: ."
+% expect:  0 errors, 0 warnings; <p>Hits: [ on input line 19][ on input line 22][ on input line 25][ on input line 26]( on input line 25).</p>
+\documentclass{article}
+\makeatletter
+\newcommand\hits{}
+\newcommand\hit[1]{\xdef\hits{\hits#1}}
+\AddToHook{env/itemize/begin}{\hit{[\@currenvline]}}
+\AddToHook{env/quote/begin}{\hit{[\@currenvline]}}
+\newenvironment{foo}{}{}
+\AddToHook{env/foo/begin}{\hit{[\@currenvline]}}
+\AddToHook{env/foo/end}{\hit{(\@currenvline)}}
+\makeatother
+\begin{document}
+\begin{itemize}
+\item I
+\end{itemize}
+\begin{quote}
+Q
+\end{quote}
+\begin{foo}
+F \begin{quote}
+R\end{quote}
+\end{foo}
+Hits: \hits.
+\end{document}

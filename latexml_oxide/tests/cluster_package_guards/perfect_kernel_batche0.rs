@@ -3298,7 +3298,9 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   ("latexml_core/src/binding/counter/dialect.rs", 36),
   // QAB1b +2: `hook_has_code` reads lthooks' storage by meaning (`with_macro_body`'s `with_meaning`) where it expanded
   // `\IfHookEmptyTF`, and `\if:w I` (`hook_used_once`) compares the slot's first token with the character `I`; QAB2b -1.
-  ("latexml_core/src/binding/def/dialect.rs", 42),
+  // QA47RA +3, no decision by spelling: `set_currenvir` defines `\@currenvline` (as it defines `\@currenvir`) and
+  // compares `\on@line`'s meaning with the kernel's (`x_equals` with `\lx@kernel@on@line`).
+  ("latexml_core/src/binding/def/dialect.rs", 45),
   ("latexml_core/src/binding/def/replacement.rs", 3),
   // (MEMB, +1: store_setters.rs builds a setter's CS token from its probed symbol, `Catcode::CS` a construction, no read)
   ("latexml_core/src/binding/store_setters.rs", 1),

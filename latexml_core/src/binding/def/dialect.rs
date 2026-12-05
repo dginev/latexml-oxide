@@ -1441,6 +1441,52 @@ fn env_hook_invocation(name: &str, point: &str) -> Option<Tokens> {
   Some(Tokens::new(toks))
 }
 
+/// `\begin`'s TeX record of the environment it opens, in its group: latex.ltx:15349-15351 `\def\@currenvir{#1}`
+/// `\edef\@currenvline{\on@line}`. Perl (Package.pm:1927, latex_constructs.pool.ltxml:186-188) leaves `\@currenvline`
+/// `\@empty`, so `\@badend` and a hook read no line (OXIDIZED_DESIGN_DIVERGENCES #1242).
+pub fn set_currenvir(body: Tokens) -> Result<()> {
+  thread_local! {
+    /// latex.ltx `\on@line`'s text before the number: " on input line ", letters and spaces.
+    static ON_LINE_PREFIX: Vec<Token> = " on input line "
+      .chars()
+      .map(|c| match c {
+        ' ' => T_SPACE!(),
+        _ => Token::new(c.encode_utf8(&mut [0; 4]), Catcode::LETTER),
+      })
+      .collect();
+  }
+  def_macro(
+    T_CS!("\\@currenvir"),
+    None,
+    Some(ExpansionBody::Tokens(body)),
+    None,
+  )?;
+  let on_line = T_CS!("\\on@line");
+  // The kernel's `\on@line` (sect13.rs) is built here, as its `\edef` gives it (an `Expand` per `\begin`
+  // cost +0.6 % on 1,200 environments).
+  let line = if x_equals(&on_line, &T_CS!("\\lx@kernel@on@line")) {
+    let from_line = gullet::get_input_locator().from_line;
+    let mut line = ON_LINE_PREFIX.with(Vec::clone);
+    for digit in from_line.to_string().chars() {
+      line.push(Token::new(digit.encode_utf8(&mut [0; 4]), Catcode::OTHER));
+    }
+    Some(Tokens::new(line))
+  } else if lookup_meaning(&on_line).is_some() {
+    Some(gullet::do_expand(Tokens::new(vec![on_line]))?)
+  } else {
+    None
+  };
+  if let Some(line) = line {
+    def_macro(
+      T_CS!("\\@currenvline"),
+      None,
+      Some(ExpansionBody::Tokens(line)),
+      None,
+    )?;
+  }
+  Ok(())
+}
+
 /// latex.ltx:15386 fires `env/#1/end` only `\IfHookEmptyTF`-guarded (an empty
 /// hook must contribute nothing inside an alignment's last cell): the kernel's
 /// own predicate, [`hook_has_code`].
@@ -1696,6 +1742,24 @@ pub fn def_environment(
     }
   });
   before_digest_env.push(bgroup_closure);
+  // latex.ltx:15349-15351 `\begin` defines `\@currenvir` and `\@currenvline` in its group BEFORE
+  // `\UseHook{env/#1/begin}`, so a begin hook (etoolbox's `\AtBeginEnvironment` too) reads its own environment's
+  // name; Perl Package.pm:1919-1927 digests `@atbegin` first (KNOWN_PERL_ERRORS #1405). LaTeXML's
+  // `current_environment` stays with the mode, below: it names the frame the mode is begun in, which may be a group
+  // a hook left open (2001.02707's `\AtBeginEnvironment{thm}{\begin{samepage}}`).
+  let env_name = name.clone();
+  let currenvir_closure = before_digest_simple!({
+    // Perl Package.pm:1927 `DefMacroI('\@currenvir', undef, $name)` — the
+    // string body is TokenizeInternal'd into CHARACTER tokens (= latex.ltx:15350
+    // `\def\@currenvir{#1}`), so `\ifx\reserved@a\@currenvir` comparisons
+    // (`\@checkend` latex.ltx:15394, collectbox:208, storebox:36, nag:258,
+    // powerdot:529 …) see the same token list as a `\def\reserved@a{center}`.
+    // A single multi-char T_LETTER stringified right but never `\ifx`-matched.
+    set_currenvir(mouth::tokenize_internal(TeXString::assembled(
+      env_name.clone(),
+    )))?;
+  });
+  before_digest_env.push(currenvir_closure);
   let atbegin_key = s!("@environment@{name}@atbegin");
   // latex.ltx:15362 `\UseHook{env/#1/begin}` inside the group (the
   // kernel's lthooks store); the `@environment@…` PushValue store is
@@ -1734,25 +1798,10 @@ pub fn def_environment(
     });
     before_digest_env.push(mode_closure);
   }
-
   let env_name = name.clone();
-  let current_environment_closure = before_digest_simple!({
+  before_digest_env.push(before_digest_simple!({
     assign_value_sym(crate::pin!("current_environment"), env_name.clone(), None);
-    // Perl Package.pm:1927 `DefMacroI('\@currenvir', undef, $name)` — the
-    // string body is TokenizeInternal'd into CHARACTER tokens (= latex.ltx:15350
-    // `\def\@currenvir{#1}`), so `\ifx\reserved@a\@currenvir` comparisons
-    // (`\@checkend` latex.ltx:15394, collectbox:208, storebox:36, nag:258,
-    // powerdot:529 …) see the same token list as a `\def\reserved@a{center}`.
-    // A single multi-char T_LETTER stringified right but never `\ifx`-matched.
-    let body = mouth::tokenize_internal(TeXString::assembled(env_name.clone()));
-    def_macro(
-      T_CS!("\\@currenvir"),
-      None,
-      Some(ExpansionBody::Tokens(body)),
-      None,
-    )?;
-  });
-  before_digest_env.push(current_environment_closure);
+  }));
 
   match options.font {
     Some(FontDirective::Asset(chosen_font)) => {

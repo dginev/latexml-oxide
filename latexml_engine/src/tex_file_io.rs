@@ -162,8 +162,10 @@ LoadDefinitions!({
   DefMacro!(T_CS!("\\endinput"), None, {
     flush_mouth();
   });
+  // The input level's line, past a token mouth an `Expand` opened (`\edef\@currenvline{\on@line}`, dialect.rs
+  // `set_currenvir`); `\scantokens`' own line inside it.
   DefRegister!("\\inputlineno",Number!(0), readonly => true, getter=> {
-    Number::new(get_locator().from_line as i64)
+    Number::new(get_input_locator().from_line as i64)
   });
 
   //======================================================================

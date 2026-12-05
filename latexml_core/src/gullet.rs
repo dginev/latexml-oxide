@@ -974,6 +974,17 @@ pub fn get_locator_from_start() -> Locator {
 /// `Anonymous String`): where in the document a construct digested from a token
 /// list stands — `\footnote{…}`'s or `\section{…}`'s line, rather than nowhere.
 pub fn get_source_location() -> Option<String> {
+  innermost_locator(false).map(|locator| s!("at {}", locator))
+}
+
+/// `\inputlineno`'s locator: the innermost TeX input level, past the token mouths an `Expand` opens (Perl's are
+/// sourceless, Gullet.pm:150-156). `\scantokens`' pseudo-file is a level that counts its own lines (eTeX's
+/// `pseudo_start` sets `line:=0`, pdftex.web:38551), so it stops the walk though it reads no named source.
+pub fn get_input_locator() -> Locator { innermost_locator(true).unwrap_or_else(get_locator) }
+
+/// The locator of the innermost mouth reading a source, or (`file_levels`) marked a file level by
+/// [`mark_everyeof_mouth`].
+fn innermost_locator(file_levels: bool) -> Option<Locator> {
   let gullet = gullet!();
   gullet
     .runtime
@@ -981,10 +992,10 @@ pub fn get_source_location() -> Option<String> {
     .chain(gullet.mouthstack.iter())
     .find(|runtime| {
       let source = runtime.mouth.get_source();
-      !source.is_empty() && source != "Anonymous String"
+      (file_levels && runtime.insert_everyeof)
+        || (!source.is_empty() && source != "Anonymous String")
     })
     .and_then(|runtime| runtime.mouth.get_locator())
-    .map(|locator| s!("at {}", locator))
 }
 
 /// Comment-oriented location string, based on `get_locator`

@@ -9986,10 +9986,12 @@ pub(crate) fn begin_environment_by_macro(name: &str, env: Tokens) -> Result<Vec<
   );
   out.extend(env_hook_tokens(name, "before"));
   out.push(T_CS!("\\begingroup"));
+  // (etoolbox's private `@atbegin` store after `\@currenvir`, as its patch of `\begin` puts it, etoolbox.sty:1803-1814;
+  // Perl's before, KNOWN_PERL_ERRORS #1405)
+  out.extend(Invocation!(T_CS!("\\lx@setcurrenvir"), vec![env]).unlist());
   if let Some(after) = lookup_tokens(&format!("@environment@{name}@atbegin")) {
     out.extend(after.unlist());
   }
-  out.extend(Invocation!(T_CS!("\\lx@setcurrenvir"), vec![env]).unlist());
   out.extend(env_hook_tokens(name, "begin"));
   out.push(T_CS!(format!("\\{name}")));
   Ok(out)

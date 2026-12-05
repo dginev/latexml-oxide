@@ -1,0 +1,27 @@
+% eTeX's `\scantokens` reads a pseudo-file whose lines `\inputlineno` counts from 1 (`pseudo_start`, pdftex.web:38551
+%   `line:=0`); the enclosing file's line returns after it. Its mouth reads no named source, and a walk to the innermost
+%   source mouth gave the document's line; the pseudo-file, a file level (`mark_everyeof_mouth`), now stops it (gullet.rs
+%   `get_input_locator`), for a macro's, a footnote's and `\begin`'s `\@currenvline` read inside it too.
+% witness: QA47RA review finding 3; synthetic.
+% status:  GREEN (QA47RA r1; RED in QA47RA r0: "[S19] [T19] [U20] [M21] [N22] [O22]", "[F23]", "( on input line 25).")
+% oracle:  pdflatex 0 errors; "A [S1] [T1] [U20] [M1] [N1] [O2]", footnote "[F1]", "( on input line 1)."
+% engines: rust base: as pdflatex but "[F0]", "()."; QA47RA r0: as RED; Perl 0.8.8: as RED but "." (KPE #1405).
+% expect:  0 errors, 0 warnings; <p>A [S1] [T1] [U20] [M1] [N1] [O2]…</p>, <note>…[F1]</note>, <p>( on input line 1).</p>
+\documentclass{article}
+\newcommand\lnx{[M\the\inputlineno]}
+\newcommand\where{}
+\makeatletter
+\AddToHook{env/quote/begin}{\xdef\where{(\@currenvline)}}
+\makeatother
+\begin{document}
+A
+\scantokens{[S\the\inputlineno]
+[T\the\inputlineno]}
+[U\the\inputlineno]
+\scantokens{\lnx}
+\begingroup\newlinechar=`\^^J\scantokens{[N\the\inputlineno]^^J[O\the\inputlineno]}\endgroup
+\scantokens{\footnote{[F\the\inputlineno]}}
+
+\scantokens{\begin{quote}Q\end{quote}}
+\where.
+\end{document}
