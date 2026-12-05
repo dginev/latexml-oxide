@@ -875,21 +875,16 @@ pub fn current_font_identifier() -> Result<Token> {
   let family_code = code(
     "\\f@family",
     &family,
-    |c| font::lookup_font_family(c).and_then(|f| f.family.as_deref()),
+    family_of_code,
     font::nfss_family_code,
   );
   let series_code = code(
     "\\f@series",
     &series,
-    |c| font::lookup_font_series(c).and_then(|f| f.series.as_deref()),
+    series_of_code,
     font::nfss_series_code,
   );
-  let shape_code = code(
-    "\\f@shape",
-    &shape,
-    |c| font::lookup_font_shape(c).and_then(|f| f.shape.as_deref()),
-    font::nfss_shape_code,
-  );
+  let shape_code = code("\\f@shape", &shape, shape_of_code, font::nfss_shape_code);
   let size = font::format_points(points);
   let identifier = T_CS!(s!(
     "\\{encoding}/{family_code}/{series_code}/{shape_code}/{size}"
@@ -910,6 +905,36 @@ pub fn current_font_identifier() -> Result<Token> {
     Some(Scope::Local),
   );
   Ok(identifier)
+}
+
+/// The family an NFSS family code denotes (`cmss` → sansserif), as LaTeXML's font maps read it.
+fn family_of_code(code: &str) -> Option<&'static str> {
+  font::lookup_font_family(code).and_then(|f| f.family.as_deref())
+}
+/// The series an NFSS series code denotes (`bx` → bold), as LaTeXML's font maps read it.
+fn series_of_code(code: &str) -> Option<&'static str> {
+  font::lookup_font_series(code).and_then(|f| f.series.as_deref())
+}
+/// The shape an NFSS shape code denotes (`it` → italic), as LaTeXML's font maps read it.
+fn shape_of_code(code: &str) -> Option<&'static str> {
+  font::lookup_font_shape(code).and_then(|f| f.shape.as_deref())
+}
+
+/// Whether `\f@family`, `\f@series` and `\f@shape` each denote the current font's family, series and shape: false
+/// while a `\fontfamily`/`\fontseries`/`\fontshape` is set but no `\selectfont` has applied it, when a code is unknown
+/// to the font maps (`ugm`), or when there is no current font.
+pub fn nfss_codes_denote_font() -> bool {
+  let Some(font) = lookup_font() else {
+    return false;
+  };
+  let denotes =
+    |cs: &str, of_code: fn(&str) -> Option<&'static str>, value: Option<&Cow<'_, str>>| {
+      nfss_code_text(T_CS!(cs))
+        .is_some_and(|code| value.is_some_and(|v| of_code(&code) == Some(v.as_ref())))
+    };
+  denotes("\\f@family", family_of_code, font.get_family())
+    && denotes("\\f@series", series_of_code, font.get_series())
+    && denotes("\\f@shape", shape_of_code, font.get_shape())
 }
 
 /// `\define@newfont` (latex.ltx:10593-10620): `identifier` becomes the font its family, series, shape and size load
@@ -962,7 +987,9 @@ fn define_font_identifier(
 /// `\em` under `\DeclareEmphSequence` (:14048-14069) rotates its list until `\csname\curr@fontshape/\f@size\endcsname`
 /// is not the font it started from; with every name undefined, both were `\relax` and it rotated without end
 /// (2309.08676, 2502.21053; `PushbackLimit`; Perl alike, KPE #477). Outside LaTeX (no `\f@encoding`) nothing is done.
-pub fn pickup_font() -> Result<()> {
+/// With `define` false (a caller whose codes may not be the font's, `nfss_codes_denote_font`) the codes' name is not
+/// defined and `\font@name` is the font in force, `current_font_identifier`'s name, the one `\the\font` gives.
+pub fn pickup_font(define: bool) -> Result<()> {
   let code = |cs: &str| nfss_code_text(T_CS!(cs));
   let (Some(encoding), Some(family), Some(series), Some(shape), Some(size)) = (
     code("\\f@encoding"),
@@ -974,10 +1001,18 @@ pub fn pickup_font() -> Result<()> {
     return Ok(());
   };
   let font_name = T_CS!(s!("\\{encoding}/{family}/{series}/{shape}/{size}"));
+  let undefined = lookup_definition(&font_name)?.is_none() || font_name.defined_as(&TOKEN_RELAX);
+  // Codes that may not be the font's may name no font or a stale one (`\fontdimen2\font@name`, savetrees.sty:303):
+  // `\font@name` is then the font in force, as `\the\font` names it.
+  let font_at_name = if define {
+    font_name
+  } else {
+    current_font_identifier()?
+  };
   def_macro(
     T_CS!("\\font@name"),
     None,
-    Some(ExpansionBody::Tokens(Tokens!(font_name))),
+    Some(ExpansionBody::Tokens(Tokens!(font_at_name))),
     Some(ExpandableOptions {
       scope: Some(Scope::Global),
       ..ExpandableOptions::default()
@@ -986,7 +1021,7 @@ pub fn pickup_font() -> Result<()> {
   let Some(font) = lookup_font() else {
     return Ok(());
   };
-  if lookup_definition(&font_name)?.is_none() || font_name.defined_as(&TOKEN_RELAX) {
+  if undefined && define {
     // At `\f@size`, as the name says: the size a `\fontsize` armed reaches the font only after `\selectfont`
     // (`\size@update`, unread by the primitive).
     let (Some(f), Some(se), Some(sh), Some(points)) = (
@@ -1001,7 +1036,7 @@ pub fn pickup_font() -> Result<()> {
     define_font_identifier(font_name, f, se, sh, points, &encoding, &fallback)?;
   }
   // `\font@name` is then the font in force (`\the\font`), as `current_font_identifier` remembers it.
-  if !lookup_bool_sym(pin!("IN_MATH")) && font_def_selects(&font_name, &font) {
+  if !lookup_bool_sym(pin!("IN_MATH")) && define && font_def_selects(&font_name, &font) {
     assign_value(
       "current_FontDef",
       Stored::Token(font_name),

@@ -1,3 +1,5 @@
+use latexml_engine::{nfss_codes_denote_font, pickup_font};
+
 use crate::prelude::*;
 
 fn setup_cyrillic() -> Result<()> {
@@ -176,6 +178,12 @@ LoadDefinitions!({
       }
     }
   }
+  // fontenc.sty:116 ends in `\selectfont`, with or without options, whose `\pickup@font` (latex.ltx :12576-12579,
+  // :10582-10585) defines the NFSS name and `\font@name`; `\fontname\csname\f@encoding/…\endcsname` in the
+  // preamble reads it (2010.06061). The family/series/shape defaults are not applied here (Perl alike), so a code
+  // set but not yet selected (`\fontfamily{cmss}` before fontenc) names another font: with `define` false nothing is
+  // defined and `\font@name` is the font in force (`\the\font`).
+  pickup_font(nfss_codes_denote_font())?;
   // `\let\opt@fontenc.sty\relax`: the option list does not carry over
   // into the next load.
   AssignValue!("font_encodings" => Stored::VecDequeStored(VecDeque::new()), Some(Scope::Global));
