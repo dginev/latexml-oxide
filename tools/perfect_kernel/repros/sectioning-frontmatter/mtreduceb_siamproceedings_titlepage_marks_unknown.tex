@@ -1,6 +1,6 @@
 % mechanism: the siamproceedings binding (latexml_contrib siamproceedings_sty.rs) declares no marks under `titlepage`:
 %   the copy's `\maketitle` is then its title page's (siamproceedings.sty:153-176, `\let \footnote \thanks` and no
-%   `\thefootnote` of its own), whose marks the reading does not know (row R TITLEPAGEMARKS): no glyph, each note
+%   `\thefootnote` of its own), whose marks the reading does not know (row R SIAMPROCTP): no glyph, each note
 %   under its name, as any `\maketitle` no binding answers for
 % witness:  the sibling of mtreduceb_siamproceedings_maketitle_reads_the_document_s_fnsymbol (2509.02371, 2509.13490
 %   are not `titlepage`); the style a minimal stand-in of siamproceedings.sty:153-215
@@ -8,8 +8,8 @@
 %   force, article's `\arabic`); foot "1 Univ A (ann@x.org).", "2 Univ B (bob@y.org)."
 % engines:  rust MTREDUCE (7608026a189) = 0 errors, 0 Warnings; both notes unmarked
 % expect:   0 errors, 0 Warnings; both notes unmarked, each under its name (no glyph is the fail-safe: row R
-%   TITLEPAGEMARKS)
-% status:   RED (row R TITLEPAGEMARKS; the binding's fail-safe guarded by perfect_kernel_batchmtreduce::
+%   SIAMPROCTP)
+% status:   RED (row R SIAMPROCTP; the binding's fail-safe guarded by perfect_kernel_batchmtreduce::
 %   package_title_marks_are_their_binding_s)
 % preload:  ar5iv.sty
 \begin{filecontents*}[overwrite]{siamproceedings.sty}

@@ -4,8 +4,8 @@ use crate::prelude::*;
 /// (`declare_frontmatter_conventions`, user ruling 2026-10-28: each binding declares its own):
 /// report: its title page (`titlepage`, its default; report.cls:176-198) sets no `\thefootnote`: it prints the notes'
 /// marks in the one in force (arabic, titling's `\thanksmarkseries`, none under an emptied `\@makefnmark`), which the
-/// observer does not read (`Body`): we write no mark there (row R TITLEPAGEMARKS); without one (`notitlepage`) the
-/// kernel declares the title hook (`declare_fnsymbol_title_block`), which wins
+/// kernel declares the title hook as `\maketitle` begins (`latex_constructs::enter_title_page_marks`); without one
+/// (`notitlepage`) the kernel declares it `\@fnsymbol` (`declare_fnsymbol_title_block`); either wins over `Body`
 pub const FRONTMATTER_CONVENTIONS: FmConventions = FmConventions {
   name: "report",
   binding: "report.cls",

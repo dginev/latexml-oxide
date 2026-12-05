@@ -1,0 +1,20 @@
+% mechanism: titling's `\thanksmarkseries` is a local `\def\@bsmarkseries` (titling.sty:60-61): a call in a group ends
+%   with its group, so report's title page prints titling's load-time `arabic` (:98-99); the binding's record, set
+%   again as the `\maketitle` begins (`\lx@titling@series`), is local too
+% witness:  synthetic (review REV_TITLEPAGEMARKS B1, probe d08)
+% oracle:   pdflatex (TL 2025, -no-shell-escape) 0 `!`: "Ann Able1 Bob Baker2", "1 Ann note.", "2 Bob note.", then
+%   "Body1"
+% engines:  rust MAINDEC06 = 0 errors, 0 Warnings; both thanks unmarked; TITLEPAGEMARKS = 0 errors, 0 Warnings; Ann's
+%   thanks a, Bob's b (a global record leaked out of the group); TITLEPAGEMARKSr1 = 0 errors, 0 Warnings; 1, 2
+% expect:   0 errors, 0 Warnings; Ann's thanks 1, Bob's 2
+% status:   GREEN (TITLEPAGEMARKS r1; perfect_kernel_batchfmmarks::notes_are_marked_only_where_the_class_prints_marks)
+% preload:  ar5iv.sty
+\documentclass{report}
+\usepackage{titling}
+\title{A Title}
+\author{Ann Able\thanks{Ann note.} \and Bob Baker\thanks{Bob note.}}
+\begin{document}
+{\thanksmarkseries{alph}}
+\maketitle
+Body\footnote{Body note.}.
+\end{document}

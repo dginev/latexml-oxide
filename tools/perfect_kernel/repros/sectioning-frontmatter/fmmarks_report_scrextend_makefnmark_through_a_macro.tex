@@ -1,0 +1,21 @@
+% mechanism: an `\@makefnmark` that prints its mark through the macros it calls: scrextend's load-time
+%   `\deffootnotemark{\textsuperscript{\thefootnotemark}}` (scrextend.sty:1700-1702, :1746-1749) makes it
+%   `\hbox{\ftntm@font{\textsuperscript{\thefootnotemark}}}`, `\thefootnotemark` being `\@thefnmark`; the title
+%   page's read (`prints_the_fnmark`) follows the calls a few macros deep (a user's `\renewcommand\@makefnmark{\mymark}`
+%   the same)
+% witness:  synthetic (review REV_TITLEPAGEMARKS S1, probes d01, g02)
+% oracle:   pdflatex (TL 2025, -no-shell-escape) 0 `!`: "A Title1", "Ann Able2 Bob Baker3", "1 Title note.",
+%   "2 Ann note.", "3 Bob note.", then "Body1"
+% engines:  rust MAINDEC06 = 0 errors, 0 Warnings; Ann's and Bob's thanks unmarked; TITLEPAGEMARKS the same;
+%   TITLEPAGEMARKSr1 = 0 errors, 0 Warnings; Ann's thanks 2, Bob's 3
+% expect:   0 errors, 0 Warnings; Ann's thanks 2, Bob's 3
+% status:   GREEN (TITLEPAGEMARKS r1; perfect_kernel_batchfmmarks::notes_are_marked_only_where_the_class_prints_marks)
+% preload:  ar5iv.sty
+\documentclass{report}
+\usepackage{scrextend}
+\title{A Title\thanks{Title note.}}
+\author{Ann Able\thanks{Ann note.} \and Bob Baker\thanks{Bob note.}}
+\begin{document}
+\maketitle
+Body\footnote{Body note.}.
+\end{document}

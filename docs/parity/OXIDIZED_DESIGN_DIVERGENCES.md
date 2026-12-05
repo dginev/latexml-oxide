@@ -20767,8 +20767,7 @@ latex_constructs.pool.ltxml:503-527); acmart's `\authornote` is a contact, `\aut
   (acmart.cls:1727, :2237, :2245-2247; a `\titlenote` in the `\title` argument is digested at the flush, after: not
   counted, 0 of popSHARED's 30 `\authornotemark` papers), `\authornotemark[n]` a mark-only note of mark n (:1733-1738,
   :2897). A title page's marks
-  (`titlepage`: the `\thefootnote` in force) are none (the observer reads no `TitleMarks::Body` marks; row R
-  TITLEPAGEMARKS); IEEEtran's `\thanks`
+  (`titlepage`) are the `\thefootnote` in force as its `\maketitle` begins (#1060); IEEEtran's `\thanks`
   prints none (IEEEtran.cls:4757-4758).
 - *The mark rule's pass* (`insert::mark_creator_notes`, once every route has placed the notes): a thanks note's leading
   superscript or mark formula (`$^{*}$`, `fm_read_formula`) is its mark where it has none and its name prints it
@@ -21309,6 +21308,14 @@ llncs.cls.ltxml writes a name's `\thanks` as an unmarked contact.
   before the first `\section` counts on (†, ‡), one after it from 1. A `\footnotemark[2]` and the `\footnotetext[2]`
   after `\maketitle` are †; 2509.04573's `\footnotemark[3]` on Cegla is Mortier's ‡ "UKRI Future Leaders Fellow", as
   pdflatex prints.
+- The title page of article, report and book (`titlepage`, report's and book's default; report.cls:176-198,
+  book.cls:182-204, article.cls:170-192) sets neither `\thefootnote` nor `\@makefnmark`: the title hook is the
+  `\thefootnote` in force as its `\maketitle` begins (`latex_constructs::enter_title_page_marks`, `\lx@title@page@marks`
+  in `\lx@maketitle@begin`; pdflatex "A Title1 / Ann Able2 Bob Baker3", a preamble's `\fnsymbol` † ‡), none where the
+  `\@makefnmark` in force, read a few macros deep (scrextend's `\thefootnotemark`), names no `\@thefnmark` (row
+  FNMARKNAME). titling's `\maketitle` sets its series after (titling.sty:121): its binding records `\thanksmarkseries`
+  locally, as its `\def\@bsmarkseries` (:60-61), and sets it again there; its title-page default `arabic` (:98-99) is
+  declared at its load (scrreprt + titling: 1 2, not KOMA's ∗ †). With no `\maketitle` nothing is declared.
 - The two counting facts a title block's class states apart (`declare_title_footnote_counting`): its notes step the
   footnote counter (`lx_title_counts_footnotes`, read by `\lx@title@footnote@step` and the title's rehearsal), and its
   `\maketitle` sets the counter back to 0 (`lx_title_resets_footnotes`, read by the note pairing's `_fncounted`;
@@ -21372,10 +21379,7 @@ LLNCSTWICE, LLNCSINSTTWICE, LLNCSSUBTITLE, AUTHRESET, LLNCSUNSURE, LLNCSFNSYM11,
 `\maketitle` after the first `\section`, whose fallback flush placed the title unmarked and stepped nothing (row R
 MNLATE: mnras "Ann Able2 and Bob Baker3", "Text4"; we write them unmarked and "Text" 2); article with no
 `\maketitle`, whose load-time hook marks a name's `\footnotemark[2]` † where pdflatex's body `\footnotetext[2]` is 2
-(row R NOMTHOOK); the title page of article, report and book (`titlepage`, report's and book's default;
-report.cls:176-198), which sets no `\thefootnote` and prints the one in force — arabic (pdflatex "A Title1 / Ann Able2
-Bob Baker3"; 1501.00599, 1110.6706, 1812.06706, 2009.14742, quant-ph0207054), titling's `\thanksmarkseries` (∗ †,
-i ii), none under an emptied `\@makefnmark` — where we write no mark (the fail-safe; row R TITLEPAGEMARKS); the ACM
+(row R NOMTHOOK); the ACM
 SIG classes' `\titlenote` and jasatex's `\pacs`, raw classes with no binding (row R TITLENOTELAST, JASAPACS).
 **Guards**: `perfect_kernel_batchfmmarks::{notes_are_marked_only_where_the_class_prints_marks,
 revtex_marks_follow_its_numbering}` (rows `fmmarks_mnras_title_marks_are_the_class_symbols`,
@@ -21383,11 +21387,15 @@ revtex_marks_follow_its_numbering}` (rows `fmmarks_mnras_title_marks_are_the_cla
 `fmmarks_revtex41_aip_shared_thanks_letters`, `fmmarks_revtex42_aip_reprint_grid_prints_no_mark`,
 `fmmarks_revtex42_sor_lengthcheck_grid_prints_no_mark`, `fmmarks_revtex42_aps_galley_prints_the_letter`,
 `fmmarks_mnras_no_maketitle_footnotetext`, `fmmarks_report_titlepage_empty_makefnmark`,
+`fmmarks_report_titlepage_marks_in_force`, `fmmarks_report_titling_fnsymbol_titlepage`,
+`fmmarks_report_titlepage_preamble_fnsymbol`, `fmmarks_article_titlepage_option_marks_in_force`,
+`fmmarks_report_titling_default_series_over_preamble`, `fmmarks_scrreprt_titling_title_page_arabic`,
+`fmmarks_article_titling_grouped_series_ends_with_group`, `fmmarks_report_titling_grouped_series_ends_with_group`,
+`fmmarks_report_scrextend_makefnmark_through_a_macro`,
 `fmmarks_llncs_title_marks_are_the_class_symbols`, `fmmarks_llncs_title_note_counts_first`,
 `fmmarks_llncs_preamble_thefootnote_is_not_the_titles`, `fmmarks_llncs_ifdefined_names_keep_marks`,
 `fmmarks_llncs_ifx_names_keep_marks`, `fmmarks_llncs_names_macro_defined_later`; RED
 `fmmarks_mnras_late_maketitle_red`, `fmmarks_article_no_maketitle_footnotetext_red`,
-`fmmarks_report_titlepage_marks_in_force_red`, `fmmarks_report_titling_fnsymbol_titlepage_red`,
 `fmmarks_llncs_counting_pass_steps_twice_red`, `fmmarks_llncs_names_macro_steps_twice_red`,
 `fmmarks_llncs_subtitle_note_counts_first_red`, `fmmarks_llncs_institute_mark_steps_twice_red`,
 `fmmarks_llncs_replaced_author_steps_red`, `fmmarks_llncs_replaced_author_mark_red`,

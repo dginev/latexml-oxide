@@ -1,0 +1,19 @@
+% mechanism: report's title page (report.cls:176-198) prints the `\thefootnote` in force as its `\maketitle` begins: a
+%   preamble's `\renewcommand\thefootnote{\fnsymbol{footnote}}` marks the title's notes ∗ † ‡ and the body's (the title
+%   hook `\lx@title@page@marks`, read at `\lx@maketitle@begin`, not the class's `\@fnsymbol` of `notitlepage`)
+% witness:  synthetic (row R TITLEPAGEMARKS per-form coverage; the shape of 1501.00599's report title page)
+% oracle:   pdflatex (TL 2025, -no-shell-escape) 0 `!`: "A Title∗", "Ann Able† Bob Baker‡", "∗ Title note.", "† Ann
+%   note.", "‡ Bob note.", then "Body∗" with "∗ Body note."
+% engines:  rust MAINDEC06 = 0 errors, 0 Warnings; both thanks unmarked; TITLEPAGEMARKS = 0 errors, 0 Warnings; Ann's
+%   thanks †, Bob's ‡, the body's note ∗
+% expect:   0 errors, 0 Warnings; Ann's thanks †, Bob's ‡
+% status:   GREEN (TITLEPAGEMARKS; perfect_kernel_batchfmmarks::notes_are_marked_only_where_the_class_prints_marks)
+% preload:  ar5iv.sty
+\documentclass{report}
+\renewcommand\thefootnote{\fnsymbol{footnote}}
+\title{A Title\thanks{Title note.}}
+\author{Ann Able\thanks{Ann note.} \and Bob Baker\thanks{Bob note.}}
+\begin{document}
+\maketitle
+Body\footnote{Body note.}.
+\end{document}

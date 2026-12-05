@@ -1,0 +1,19 @@
+% mechanism: titling on a title page defaults its series to `arabic` (titling.sty:98-99) and its `\maketitle` sets
+%   `\thefootnote` to it (:121), over a preamble's `\renewcommand\thefootnote{\fnsymbol{footnote}}`: the title hook is
+%   titling's series, set after the `\thefootnote` in force is read (`\lx@titling@series` after `\lx@title@page@marks`)
+% witness:  synthetic (row R TITLEPAGEMARKS per-form coverage, titling on a title page)
+% oracle:   pdflatex (TL 2025, -no-shell-escape) 0 `!`: "Ann Able1 Bob Baker2", "1 Ann note.", "2 Bob note."
+% engines:  rust MAINDEC06 = 0 errors, 0 Warnings; both thanks unmarked; TITLEPAGEMARKS = 0 errors, 0 Warnings; Ann's
+%   thanks 1, Bob's 2
+% expect:   0 errors, 0 Warnings; Ann's thanks 1, Bob's 2
+% status:   GREEN (TITLEPAGEMARKS; perfect_kernel_batchfmmarks::notes_are_marked_only_where_the_class_prints_marks)
+% preload:  ar5iv.sty
+\documentclass{report}
+\usepackage{titling}
+\renewcommand\thefootnote{\fnsymbol{footnote}}
+\title{A Title}
+\author{Ann Able\thanks{Ann note.} \and Bob Baker\thanks{Bob note.}}
+\begin{document}
+\maketitle
+Text.
+\end{document}
