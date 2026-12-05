@@ -1,0 +1,46 @@
+% witness: 2310.11511 (sections/appendix.tex:1-2, `\startcontents[sections]` then
+%          `\printcontents[sections]{l}{1}{\setcounter{tocdepth}{2}}`; ar5iv #429)
+% oracle:  pdflatex (TL 2025) 0 errors; the first partial table "1.1 One A", "Starred listed", "2 Two"; the second
+%          "2.1 Two A", "2.3 Two C"; the main table all nine (titletoc.sty:441-520: `\startlist` stops the name's last
+%          instance and resumes a new one; `\printcontents` prints levels `\ttl@toctop` to `tocdepth` of the instance)
+% engines: rust base = 0 errors, both partial tables print nothing (`\jobname.ptc` is never written); Perl not run (no
+%          titletoc binding)
+% expect:  0 errors, 0 warnings; each partial table a TOC of its own list, which an entry joins while it is resumed
+%          (`\addcontentsline` after a `\section*` too); the main TOC unchanged
+% status:  RED -> GREEN (PRINTCONTENTS)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<TOC lists="toc" scope="global" select="ltx:part | ltx:chapter | ltx:section | ltx:subsection | ltx:subsubsection | ltx:appendix | ltx:index | ltx:bibliography">`
+% row:     has `<TOC lists="toc@sections@1" scope="global" select="ltx:section | ltx:subsection | ltx:appendix | ltx:index | ltx:bibliography"/> <subsection inlist="toc toc@sections@1" xml:id="S1.SS1">`
+% row:     has `<subsubsection inlist="toc toc@sections@1" xml:id="S1.SS1.SSS1">`
+% row:     has `<section xml:id="Sx1"> <title>Starred</title>`
+% row:     has `<section inlist="toc toc@sections@1" xml:id="Sx2"> <title>Starred listed</title>`
+% row:     has `<section inlist="toc toc@sections@1" xml:id="S2">`
+% row:     has `<TOC lists="toc@sections@2" scope="global" select="ltx:subsection"/> <subsection inlist="toc toc@sections@2" xml:id="S2.SS1">`
+% row:     has `<subsection inlist="toc" xml:id="S2.SS2">`
+% row:     has `<subsection inlist="toc toc@sections@2" xml:id="S2.SS3">`
+% row:     has `<appendix inlist="toc toc@sections@2" xml:id="A1">`
+% row:     count 5 `toc@sections@1`
+% row:     count 4 `toc@sections@2`
+\documentclass{article}
+\usepackage{titletoc}
+\begin{document}
+\tableofcontents
+\section{One}
+\startcontents[sections]
+\printcontents[sections]{l}{1}{\setcounter{tocdepth}{2}}
+\subsection{One A}
+\subsubsection{One A deep}
+\section*{Starred}
+\section*{Starred listed}\addcontentsline{toc}{section}{Starred listed}
+\section{Two}
+\startcontents[sections]
+\printcontents[sections]{}{2}[2]{}
+\subsection{Two A}
+\stopcontents[sections]
+\subsection{Two B}
+\resumecontents[sections]
+\subsection{Two C}
+\appendix
+\section{App}
+\end{document}

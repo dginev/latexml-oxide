@@ -711,10 +711,17 @@ fn after_heading_hook(whatsit: &mut Whatsit) -> Result<()> {
 /// The `select` of a table of contents: the sectional units down to `tocdepth`, then the appendix, index and
 /// bibliography. Perl latex_constructs.pool.ltxml L727-733: `$td = tocdepth+1`, clamp to the last section-type index,
 /// then take `s[0 .. $td]`. Perl's `0 .. $td` is an EMPTY range when `$td < 0`, so `\setcounter{tocdepth}{-1}` (parts
-/// only) yields `[part]` and `{-2}` or lower yields `select=''` (an empty ToC). Computed in SIGNED space: `tocdepth` is a
-/// signed counter, so the old `value_of() as usize` wrapped on negatives — a debug overflow panic, and in release a
-/// silently over-full ToC (`{-2}` listed everything).
+/// only) yields `[part]` and `{-2}` or lower yields `select=''`, which [`insert_toc`] drops: the ToC lists everything,
+/// where TeX's is empty. Computed in SIGNED space: `tocdepth` is a signed counter, so the old `value_of() as usize`
+/// wrapped on negatives — a debug overflow panic.
 pub fn toc_select() -> Result<String> {
+  let units = toc_select_levels(-1, CounterValue!("tocdepth").value_of());
+  Ok(toc_select_with_units(units, true))
+}
+
+/// The sectional units of levels `start` to `depth` (part -1 to subparagraph 5, latex.ltx's `\l@<unit>` levels), for a
+/// table that starts below the top (titletoc's `\printcontents` start level, titletoc_sty.rs).
+pub fn toc_select_levels(start: i64, depth: i64) -> Vec<&'static str> {
   let s = [
     "ltx:part",
     "ltx:chapter",
@@ -724,15 +731,18 @@ pub fn toc_select() -> Result<String> {
     "ltx:paragraph",
     "ltx:subparagraph",
   ];
-  let td = (CounterValue!("tocdepth").value_of() + 1).min((s.len() - 1) as i64);
+  let td = (depth + 1).min((s.len() - 1) as i64);
   let take = usize::try_from(td + 1).unwrap_or(0);
-  let mut s_depth: Vec<&'static str> = s.into_iter().take(take).collect();
-  if !s_depth.is_empty() {
-    s_depth.push("ltx:appendix");
-    s_depth.push("ltx:index");
-    s_depth.push("ltx:bibliography");
+  let skip = usize::try_from(start + 1).unwrap_or(0);
+  s.into_iter().take(take).skip(skip).collect()
+}
+
+/// `units`, then the appendix, index and bibliography when `backmatter` and `units` is not empty, joined as `select`.
+pub fn toc_select_with_units(mut units: Vec<&'static str>, backmatter: bool) -> String {
+  if backmatter && !units.is_empty() {
+    units.extend(["ltx:appendix", "ltx:index", "ltx:bibliography"]);
   }
-  Ok(s_depth.join(" | "))
+  units.join(" | ")
 }
 
 /// A `\chapter` call TeX would refuse, read as LaTeXML's chapter (OXIDIZED_DESIGN #734, the OD #721 precedent: a TeX
@@ -764,7 +774,7 @@ pub fn kernel_chapter_with_warning(category: &str, message: &str) -> Result<Toke
 /// `floatToElement`): pdflatex prints it inside the abstract's quotation, where the schema has no place for it — a
 /// LyX abstract that ends with `\tableofcontents{}` (1011.3976, 1310.0349, 1509.04736), one with it mid-abstract
 /// (1602.08755). OXIDIZED_DESIGN_DIVERGENCES #753.
-fn insert_toc(
+pub fn insert_toc(
   document: &mut Document,
   lists: &str,
   select: Option<String>,

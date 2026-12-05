@@ -1223,6 +1223,10 @@ const API_KEYS_OUTSIDE_PERLS: &[(&str, usize)] = &[
     "const _titlepage base_utilities/frontmatter/cover_order.rs",
     1,
   ),
+  // (PRINTCONTENTS r2, 0 -> 1 each, raised with its reason: DOM marks of titletoc's partial lists, no frontmatter key —
+  // the lists open when a listable element opened, and a parent whose closed child still waits for its `inlist`)
+  ("const _ttl_open package/titletoc_sty.rs", 1),
+  ("const _ttl_pending package/titletoc_sty.rs", 1),
   (
     "declared _labelprints base_utilities/defs/frontmatter_api.rs",
     1,
