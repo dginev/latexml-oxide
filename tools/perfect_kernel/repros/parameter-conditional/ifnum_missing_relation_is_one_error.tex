@@ -1,0 +1,16 @@
+% mechanism: an `\ifnum` or `\ifdim` without a relation is one Error and the conditional is false (Perl
+%   TeX_Logic.pool.ltxml:62-74); the document goes on. TeX inserts `=` and reads the operand at the `\relax` again
+%   (tex.web §503), 2 and 3 `!` lines: the RED ifnum_missing_number_inserts_equals_red.tex.
+% witness: control for ifnum_relation_runaway_ends_at_one_fatal.tex
+% oracle:  pdflatex 5 `!` lines ("Missing = inserted for \ifnum"/"\ifdim", "Missing number", "Illegal unit");
+%          "Before. A. B. After."
+% engines: rust base = 2 errors
+% expect:  2 errors, 0 Fatals; the text around both conditionals
+% status:  CONTROL
+% row:     errors 2
+% row:     fatals 0
+% row:     has `Before. A. B. After.`
+\documentclass{article}
+\begin{document}
+Before. \ifnum1\relax2 no\else A.\fi{} \ifdim1pt\relax2pt no\else B.\fi{} After.
+\end{document}

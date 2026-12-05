@@ -1,0 +1,16 @@
+% mechanism: an `\ifnum` without a relation errs in a loop; the total error cap's Fatal (100, `Error!`, error.rs)
+%   propagates out of the conditional and ends the run (Perl TeX_Logic.pool.ltxml:62-74 has no eval; Common/Error.pm
+%   :271-315 dies). Was: the conditional swallowed it, the loop ran on to a second Fatal, the cycle guard's.
+% witness: 1510.04725, 1511.02193 (the `\c_one` loop, helix_h2h.tex:655)
+% oracle:  pdflatex 100 `!` lines, "(That makes 100 errors; please try again.)"
+% engines: rust base = 101 errors, 2 Fatals (TooManyErrors, then Timeout:Recursion); Perl = 101 errors, 1 Fatal
+% expect:  101 errors, 1 Fatal; the document holds the text before the loop and nothing else
+% status:  RED -> GREEN (FATALSWALLOW)
+% row:     errors 101
+% row:     fatals 1
+% row:     has `<resource src="ltx-article.css" type="text/css"/> <para xml:id="p1"> <p>Text. </p> </para> </document>`
+\documentclass{article}
+\begin{document}
+Text.
+\def\x{\ifnum1\relax2\fi\x}\x
+\end{document}

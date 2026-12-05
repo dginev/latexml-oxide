@@ -1529,7 +1529,7 @@ fn handle_template(
   hidden: bool,
 ) -> Result<()> {
   //  Append expansion to end!?!?!?!
-  local_current_token(token);
+  let _token_guard = local_current_token_guard(token);
   let post = alignment.get_column_after();
   set_align_group_count(1000000);
   // ### NOTE: Truly fishy smuggling w/ \lx@hidden@cr
@@ -1557,7 +1557,6 @@ fn handle_template(
   }
   unread_one(token);
   unread(post);
-  expire_current_token();
   Ok(())
 }
 
@@ -2576,7 +2575,8 @@ pub fn pushback_len() -> usize { gullet!().runtime.as_ref().map_or(0, |rt| rt.pu
 /// onto the input, as `read_x_token` does for each expandable token it meets.
 #[inline]
 fn invoke_expansion(token: Token, defn: &std::rc::Rc<dyn Definition>) -> Result<()> {
-  local_current_token(token);
+  // (Perl's `local $LaTeXML::CURRENT_TOKEN`, Gullet.pm:240: gone however the expansion ends, an `Err` too)
+  let _token_guard = local_current_token_guard(token);
   // Grow the native stack ahead of deep expansion recursion (xint
   // `\XINT_…` number-arg chains nest tens of thousands deep) so
   // finite-deep recursion completes instead of overflowing the conversion
@@ -2589,7 +2589,6 @@ fn invoke_expansion(token: Token, defn: &std::rc::Rc<dyn Definition>) -> Result<
   // A token of a frontmatter field's stored value passes its provenance to its expansion (`Token::prov`).
   if cfg!(not(feature = "token-locators")) && !*TRACE_GROUP_END && token.prov == 0 {
     crate::stack_guard::maybe_grow(|| defn.invoke_onto_input(false))?;
-    expire_current_token();
     return Ok(());
   }
   let mut invoked = crate::stack_guard::maybe_grow(|| match defn.native_expansion()? {
@@ -2651,7 +2650,6 @@ fn invoke_expansion(token: Token, defn: &std::rc::Rc<dyn Definition>) -> Result<
     }
   }
   unread_expansion(invoked);
-  expire_current_token();
   Ok(())
 }
 
@@ -3394,7 +3392,7 @@ pub fn read_balanced_with_close(
                 && (!defn.is_protected() || expansion_level == Full)
                 && (expansion_level == Full || !optional_arg_protected(&defn))
               {
-                local_current_token(token);
+                let _token_guard = local_current_token_guard(token);
                 // A closure that expands its argument (`Expand!`, `\lx@ifundefined`) recurses into this read, past
                 // `read_x_token`'s depth count: count it too, so `\def\x{\@ifundefined{\x}{}{}}` ends in the
                 // recursion Fatal (TeX: "capacity exceeded [input stack size]"), not a stack overflow (CCJNL397).
@@ -3404,7 +3402,6 @@ pub fn read_balanced_with_close(
                 };
                 crate::token::inherit_field_prov(token.prov, &mut expansion);
                 if expansion.is_empty() {
-                  expire_current_token();
                   continue;
                 }
                 // If a special \the type command, push the expansion directly into the result
@@ -3440,7 +3437,6 @@ pub fn read_balanced_with_close(
                   // otherwise, prepend to pushback to be expanded further.
                   unread_expansion(expansion);
                 }
-                expire_current_token();
                 continue;
               }
             } else if cc == Catcode::CS && !has_meaning {

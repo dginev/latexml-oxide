@@ -227,9 +227,10 @@ LoadDefinitions!({
     }
     match defn {
       Some(defn) if !scan_stops_at_futurelet_peek(&defn) => {
-        local_current_token(xtok);
-        let invoked = defn.invoke(true)?;
-        expire_current_token();
+        let invoked = {
+          let _token_guard = local_current_token_guard(xtok);
+          defn.invoke(true)?
+        };
         retract_scanned_braces(&skipped);
         if !invoked.is_empty() {
           skipped.extend(invoked.unlist()); // Expand `xtok` ONCE ONLY!

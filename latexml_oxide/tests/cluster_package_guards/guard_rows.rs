@@ -383,6 +383,7 @@ concerns! {
   class_bindings => "class-bindings",
   index_bib => "index-bib",
   package_bindings => "package-bindings",
+  parameter_conditional => "parameter-conditional",
   rhai_bindings => "rhai-bindings",
   sectioning_frontmatter => "sectioning-frontmatter",
   unicode_catcodes => "unicode-catcodes",
