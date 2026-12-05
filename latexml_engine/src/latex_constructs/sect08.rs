@@ -109,6 +109,11 @@ pub(crate) fn load() -> Result<()> {
 
   DefPrimitive!("\\renewcommand OptionalMatch:* DefToken [Number][]{}",
   sub[(star, cs, nargs_num, opt, body)] {
+    // (latex.ltx:1287-1292 errs when the name it reads is undefined. For a control sequence Perl tests nothing, nor
+    // do we; an active character's name is its control symbol: `\renewcommand<8E>` errs, `\renewcommand~` does not.)
+    if let Some(name) = active_character_latex_name(&cs) && !is_defined_token(&name) {
+      Error!("latex", "undefined", s!("Command {} undefined", cs.to_string()));
+    }
     let nargs = nargs_num.value_of();
     let macro_args = optional_command_args(&cs, nargs, opt, &body, star.is_some())?;
     DefMacro!(cs, macro_args, body, tex_declared => { star.is_some() && nargs > 0 });
@@ -157,7 +162,13 @@ pub(crate) fn load() -> Result<()> {
     let locked_guess = fallback_meaning_origin(&cs) == Some(definition::origin::DefinitionOrigin::Fallback)
       && lookup_bool(&s!("{}:locked", cs.to_string()));
     // (a paper's longtable copy keeps its own `{longtable}`: `state::copy_provides_environment_yields`)
-    if !locked_guess && (is_definable_latex(&cs)?.0 || copy_provides_environment_yields(&cs)) {
+    // (latex.ltx:1343-1349 asks about an active character's control symbol: `\providecommand~` leaves `~` alone, as
+    // `\~` is defined, and `\providecommand<8E>` defines the byte)
+    let definable = match active_character_latex_name(&cs) {
+      Some(name) => !is_defined_token(&name),
+      None => is_definable_latex(&cs)?.0 || copy_provides_environment_yields(&cs),
+    };
+    if !locked_guess && definable {
       let nargs = nargs.value_of();
       let cs_args = optional_command_args(&cs, nargs, opt, &body, star.is_some())?;
       DefMacro!(cs, cs_args, body, tex_declared => { star.is_some() && nargs > 0 });

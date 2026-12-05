@@ -217,7 +217,8 @@ fn is_plain_definition_source(locator: Locator) -> bool {
   with(locator.get_source(), |s| s == "<embedded:plain>")
 }
 
-/// Mirror of Perl `isDefinableLaTeX` (latex_constructs.pool.ltxml:2569-2574).
+/// Mirror of Perl `isDefinableLaTeX` (latex_constructs.pool.ltxml:2519-2524), except that an active character is
+/// admitted as LaTeX's `\@ifdefinable` admits it (OD #1230).
 /// Returns `(definable, plain_origin)`:
 ///   * `definable` — Perl's bool result. The CS is either undefined, or its prior definition came
 ///     from the plain pool (allowed to be overridden by LaTeX-pool `\newcommand`).
@@ -228,6 +229,11 @@ fn is_plain_definition_source(locator: Locator) -> bool {
 pub fn is_definable_latex(cs: &Token) -> Result<(bool, bool)> {
   if is_definable(cs) {
     return Ok((true, false));
+  }
+  // latex.ltx:1296-1297 `\@ifdefinable` names `#1` by `\expandafter\@gobble\string#1`, empty for an active character,
+  // so LaTeX admits every one, defined or not (a C1 byte a document took over under [utf8]; `~`, defined by plain).
+  if active_character_latex_name(cs).is_some() {
+    return Ok((true, defined_by_plain(cs)?));
   }
   // Autoload triggers (installed by `def_autoload` in tex.rs) appear
   // defined but should not block `\newcommand` — Perl's analogous
@@ -284,13 +290,23 @@ pub fn is_definable_latex(cs: &Token) -> Result<(bool, bool)> {
   if standard_class_binding_name(cs) || routed_copy_text_name_yields(cs) {
     return Ok((true, false));
   }
-  // Perl reads the definition's source (`=~ /^plain/`); Rust pools carry no such
-  // locator, so the plain LAYER is also read from the definition's provenance.
-  let plain = lookup_definition(cs)?.is_some_and(|prev| {
+  let plain = defined_by_plain(cs)?;
+  Ok((plain, plain))
+}
+
+/// Whether `cs`'s definition came from plain. Perl reads the definition's source (`=~ /^plain/`); Rust pools carry no
+/// such locator, so the plain LAYER is also read from the definition's provenance.
+fn defined_by_plain(cs: &Token) -> Result<bool> {
+  Ok(lookup_definition(cs)?.is_some_and(|prev| {
     prev.get_origin() == definition::origin::DefinitionOrigin::Plain
       || prev.get_locator().is_some_and(is_plain_definition_source)
-  });
-  Ok((plain, plain))
+  }))
+}
+
+/// The command latex.ltx's `\renew@command` and `\provide@command` (:1287-1290, :1343-1346) ask about for an active
+/// character: `\string#1` under `\escapechar=-1` names the control symbol `\c` of the character `c`, not `c` itself.
+pub fn active_character_latex_name(cs: &Token) -> Option<Token> {
+  (cs.get_catcode() == Catcode::ACTIVE).then(|| cs.with_str(|c| T_CS!(s!("\\{c}"))))
 }
 
 //======================================================================

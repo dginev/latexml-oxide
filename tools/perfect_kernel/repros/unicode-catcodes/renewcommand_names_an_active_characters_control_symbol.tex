@@ -1,0 +1,21 @@
+% witness: none (sibling of 2205.07691, round 1 of C1BYTEACTIVE): `\renewcommand`/`\providecommand` of an active
+%   character
+% oracle:  pdflatex 1 `!` ("Command <8E> undefined", the `\renewcommand`), "caf√© caf√® xBy zCw a b." (latex.ltx:1287-1292
+%   and :1343-1349 name `#1` by `\string` under `\escapechar=-1`: an active character's control symbol, so `\<8E>`
+%   and `\<8F>` are undefined, `\!`, `\"` and `\~` defined)
+% engines: rust base (f4056f4082b) 0 errors, "caf<U+008E> caf<U+008F> xBy zCw aXb."; C1BYTEACTIVE (f0030c4dda8) 1 error
+%   (the U+008F byte's), "caf√© caf xBy zCw aXb."
+% expect:  1 error, "caf√© caf√® xBy zCw a<U+00A0>b."
+% mechanism: latex_constructs `active_character_latex_name` for `\renewcommand`'s Error and `\providecommand`'s test
+% status:  GREEN (C1BYTEACTIVE r1)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage[utf8]{inputenc}
+\catcode`\é=13 \renewcommandé{\'e}
+\catcode`\è=13 \providecommandè{\`e}
+\catcode`\!=13 \def!{A}\renewcommand!{B}
+\catcode`\"=13 \def"{C}\providecommand"{D}
+\providecommand~{X}
+\begin{document}
+café cafè x!y z"w a~b.
+\end{document}

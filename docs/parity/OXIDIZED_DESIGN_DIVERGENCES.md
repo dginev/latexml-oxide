@@ -10400,6 +10400,27 @@ Addendum (64zf): the passthrough carries Perl's `Info:misdefined:utf-8` (Core/Mo
 in Perl, when no inputenc declares a non-UTF-8 encoding; none under latin1/cp1252 inputenc. Guards
 `perfect_kernel_batch64zf::{invalid_utf8_byte_without_inputenc_is_an_info, latin1_inputenc_bytes_are_no_misdefined_info}`.
 
+Addendum (C1BYTEACTIVE): under `[utf8]` a C1 byte (0x80-0x9F) of such a line that the document took over stays the
+active character utf8.def:174-190 makes every such byte, so the document's `\def` names it and its meaning prints
+(2205.07691's Mac Roman `\catcode`\<8E>=13 \def <8E>{\'e}`). The document owns it when TeX code assigned its catcode
+while the input encoding (`lx@inputenc@encoding`, set before utf8.def is read) starts with `utf8`, `utf8x` included
+(`\catcode`'s setter marks it in the assignment's scope, tex_character.rs; utf8.def read again clears the mark, as its
+meaning replaces the document's), or gave it a meaning other than utf8.def's (`\lowercase{\def~}`; mouth.rs
+`utf8_c1_byte_is_owned`). An owned byte left undefined errs as utf8.def's undeclared code point (pdflatex: "Invalid
+UTF-8 byte"), or prints a `\DeclareUnicodeCharacter` of that code point. `\newcommand`, `\renewcommand` and
+`\providecommand` test such a byte as LaTeX tests any active character (OD #1230). Residuals
+(docs/rows/unreleased/2026-12-05-c1byteactive.md): C1BYTEACTIVE-a, a `\def <8E>` with no `\catcode` line still errs
+`expected:<cs>`, where pdflatex reads the already active byte (repro `utf8_c1_byte_def_without_catcode_red`);
+C1BYTEACTIVE-b, the byte and a U+008E of a UTF-8 line are one active character with one meaning, so the owned byte's
+definition serves the UTF-8 character (pdflatex: "not set up"), a declared code point loses its declaration to an owned
+byte, and an owned byte with no `\def` follows a `\DeclareUnicodeCharacter` of its code point (repro
+`utf8_c1_owned_byte_and_declared_code_point_red`); C1BYTEACTIVE-c, a `\catcode` and `\def` made before
+`\usepackage[utf8]{inputenc}` are replaced by utf8.def's reload, which TeX's `[utf8]` skips (inputenc.sty:76). Guards
+`perfect_kernel_batchc1byteactive::{utf8_c1_byte_catcode_def_is_the_documents,
+utf8_c1_byte_lowercase_def_is_the_documents, utf8_c1_byte_owned_then_utf8_reloaded,
+c1_byte_catcode_def_without_inputenc, newcommand_admits_an_active_character,
+renewcommand_names_an_active_characters_control_symbol}`.
+
 ### 482. A raw class's own `\author`/`\abstract`, refused by the lock, still run for their side effects (Perl: never run)
 
 **Perl behavior**: the kernel `\author` and `\abstract` are locked (latex_constructs.pool.ltxml:1076-1079, :1136-1143;
@@ -23391,9 +23412,10 @@ C0 declaration (no `\u8:` name in TeX) survives in pdflatex because `[utf8]` nev
 (inputenc.sty:76, the format's `\inputencodingname` is utf8); ours reloads, and the record keeps it too, also after a
 switch from another encoding, where pdflatex's reload errs on it. A C1
 byte of a line that is not UTF-8 stays an invalid byte, its Latin-1 character with the Info (#481): the mouth reads it
-as other (mouth.rs). Not under the pdfTeX byte mouth, and not without inputenc, where the dump's catcode table keeps
-the controls other (row R). A field the bibliography only stores (`abstract`, `keywords`, `contents`: biblatex.sty:7871
-`\blx@bbl@fielddef`, a `.bst` drops them) is never digested (#73), so its control raises nothing, as in pdflatex.
+as other (mouth.rs), unless the document took it over (#481's C1BYTEACTIVE addendum). Not under the pdfTeX byte
+mouth, and not without inputenc, where the dump's catcode table keeps the controls other (row R). A field the
+bibliography only stores (`abstract`, `keywords`, `contents`: biblatex.sty:7871 `\blx@bbl@fielddef`, a `.bst` drops
+them) is never digested (#73), so its control raises nothing, as in pdflatex.
 **Why**: the controls are no content (cp1252 punctuation re-encoded as UTF-8, U+0092 for `’`), and pdflatex errs on
 each. **Guards** `perfect_kernel_batchencurl::{utf8_control_character_errs_and_is_dropped,
 utf8_c1_declared_and_byte_line_keep_their_text, utf8_declared_before_inputenc_keeps_its_meaning,

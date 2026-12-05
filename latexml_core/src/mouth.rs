@@ -336,6 +336,22 @@ pub fn decode_byte_mouth_runs(s: &str) -> std::borrow::Cow<'_, str> {
   std::borrow::Cow::Owned(out)
 }
 
+/// The value holding utf8.def's undeclared-character error installed for `ch` (utf8_def.rs), which only that
+/// definition matches.
+pub fn utf8_undeclared_error_key(ch: char) -> String { s!("utf8_def:undeclared:{:X}", ch as u32) }
+
+/// The value marking a C1 character (U+0080-U+009F) whose catcode TeX code assigned under `[utf8]` (`\catcode`'s
+/// setter, tex_character.rs), so a byte of a byte-decoded line stays that active character (OD #481's addendum).
+pub fn utf8_c1_catcode_key(ch: char) -> String { s!("lx@utf8@c1@catcode:{:X}", ch as u32) }
+
+/// Whether the document owns the active C1 character `ch` under `[utf8]`: it assigned its catcode, or gave it a
+/// meaning other than utf8.def's (a `\lowercase{\def~}` names it with no `\catcode`).
+fn utf8_c1_byte_is_owned(ch: char) -> bool {
+  lookup_bool(&utf8_c1_catcode_key(ch))
+    || lookup_value(&utf8_undeclared_error_key(ch))
+      .is_some_and(|installed| lookup_meaning(&T_ACTIVE!(ch)) != Some(installed))
+}
+
 /// A char that spells a byte under the byte mouth: the Latin-1 image of
 /// 0x80..0xFF (`decode_bytes` "bytes" branch).
 fn is_byte_spelling(c: char) -> bool { ('\u{80}'..='\u{FF}').contains(&c) }
@@ -1180,12 +1196,14 @@ impl Mouth {
         return Some((decoded, cc));
       }
       // A C1 byte of a byte-decoded line under [utf8] is an invalid UTF-8 byte, its Latin-1 character as text (OD #481),
-      // not the code point U+0080-U+009F that utf8.def makes an error (utf8_def.rs).
+      // not the code point U+0080-U+009F that utf8.def makes an error (utf8_def.rs); one the document owns stays
+      // active, as utf8.def:174-190 leaves the byte (2205.07691's `\catcode`…=13 \def…{\'e}`).
       if ('\u{80}'..='\u{9F}').contains(&ch)
         && self.line_is_bytes
         && cc == Catcode::ACTIVE
         && !lookup_bool("PDFTEX_BYTE_MOUTH")
         && lookup_string("lx@inputenc@encoding").starts_with("utf8")
+        && !utf8_c1_byte_is_owned(ch)
       {
         return Some((ch, Catcode::OTHER));
       }

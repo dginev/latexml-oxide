@@ -1,3 +1,5 @@
+use latexml_core::mouth::{utf8_c1_catcode_key, utf8_undeclared_error_key as undeclared_error_key};
+
 use crate::prelude::*;
 
 //**********************************************************************
@@ -220,9 +222,6 @@ const PRECOMPUTED_UC_LC: [(char, u16, char, u16); 210] = [
   ('\u{00179}', 377, '\u{0017A}', 378),
 ];
 
-/// The value holding the undeclared-character error installed for `ch`, which only that definition matches.
-fn undeclared_error_key(ch: char) -> String { s!("utf8_def:undeclared:{:X}", ch as u32) }
-
 /// Whether `token` still means the undeclared-character error installed below (utf8.def:122-128, :164-170), no
 /// `\u8:` name declared: a character TeX errs on and drops. False under the pdfTeX byte mouth, an 8-bit inputenc's
 /// `.def` and any later definition of the character (natbib's label filter).
@@ -309,6 +308,10 @@ LoadDefinitions!({
       }, protected => true);
       if let Some(installed) = lookup_meaning(&T_ACTIVE!(ch)) {
         AssignValue!(&undeclared_error_key(ch) => installed);
+      }
+      // utf8.def's definition replaces the document's, whose catcode assignment no longer owns the byte (mouth.rs)
+      if code >= 0x80 && lookup_bool(&utf8_c1_catcode_key(ch)) {
+        AssignValue!(&utf8_c1_catcode_key(ch) => false, Scope::Global);
       }
     }
   }

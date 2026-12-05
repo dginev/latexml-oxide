@@ -1,0 +1,13 @@
+% witness: none (control for C1BYTEACTIVE, 2205.07691's shape without inputenc)
+% oracle:  pdflatex 0 `!`, "caf√©."
+% engines: rust base (f4056f4082b) 0 errors, "caf√©."
+% expect:  0 errors, 0 warnings; with no [utf8] the mouth never reads the byte as other
+% status:  GREEN (no-regression row for C1BYTEACTIVE: the mark is set only under [utf8])
+% guard:   perfect_kernel_batchc1byteactive::c1_byte_catcode_def_without_inputenc (bytes, not UTF-8: no `% row:`)
+% preload: ar5iv.sty
+\documentclass{article}
+\catcode`\é=13
+\def é{\'e}
+\begin{document}
+café.
+\end{document}
