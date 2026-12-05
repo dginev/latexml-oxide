@@ -1,0 +1,18 @@
+% In a biblatex document's body the .bbl names are undefined (biblatex.sty:8996-9024 lets them only inside the .bbl
+% read's group), as \set already was.
+% witness: advisor probe (BLXBBLSCOPE); Perl ar5iv biblatex.sty.ltxml:1095 lets \true/\false at \begin{document}
+%          (KNOWN_PERL_ERRORS #1394)
+% oracle:  pdflatex 0 errors: "true UNDEF; false UNDEF; missing UNDEF; keyalias UNDEF; cnt UNDEF; set UNDEF."
+% engines: rust MAINDEC06 = DEF for true, false, missing, keyalias; Perl DEF for true, false
+% expect:  0 errors; UNDEF for all six
+% status:  RED (MAINDEC06) -> GREEN (BLXBBLSCOPE)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p xml:id="p1.1">true UNDEF; false UNDEF; missing UNDEF; keyalias UNDEF; cnt UNDEF; set UNDEF.</p>`
+\documentclass{article}
+\usepackage[backend=bibtex]{biblatex}
+\newcommand\st[1]{\ifdefined#1DEF\else UNDEF\fi}
+\begin{document}
+true \st\true; false \st\false; missing \st\missing; keyalias \st\keyalias; cnt \st\cnt; set \st\set.
+\end{document}

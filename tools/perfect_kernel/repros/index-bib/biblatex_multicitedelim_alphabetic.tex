@@ -1,0 +1,20 @@
+% Several keys apart by the citation style's \multicitedelim: biblatex.def:97 "\addsemicolon\space", which only the
+% numeric .cbx files renew to a comma (numeric.cbx:6); alphabetic keeps the semicolon, in \citetalias, \citepalias
+% and \cite alike.
+% witness: review of BLXBBLSCOPE (finding 2, P3)
+% oracle:  pdflatex + bibtex 0 errors: "A Paper I; Paper II. B (Paper I; Paper II). C [Ada01; Bro02]."
+% engines: rust MAINDEC06 = 3 Errors (the alias commands undefined), \cite separator ","; BLXBBLSCOPE "," throughout
+% expect:  0 errors; ";" between the keys of all three
+% status:  RED (BLXBBLSCOPE) -> GREEN (BLXBBLSCOPE round 1)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p xml:id="p1.1">A <cite class="ltx_citemacro_citealias"><bibref bibrefs="k" separator=";" show="Phrase1" yyseparator=","> <bibrefphrase>Paper I</bibrefphrase> </bibref>; <bibref bibrefs="m" separator=";" show="Phrase1" yyseparator=","> <bibrefphrase>Paper II</bibrefphrase> </bibref></cite>. B <cite class="ltx_citemacro_citepalias">(<bibref bibrefs="k" separator=";" show="Phrase1" yyseparator=","> <bibrefphrase>Paper I</bibrefphrase> </bibref>; <bibref bibrefs="m" separator=";" show="Phrase1" yyseparator=","> <bibrefphrase>Paper II</bibrefphrase> </bibref>)</cite>. C <cite class="ltx_citemacro_cite">[<bibref bibrefs="k,m" separator=";" yyseparator=","/>]</cite>.</p>`
+\documentclass{article}
+\usepackage[natbib=true,style=alphabetic,backend=bibtex]{biblatex}
+\addbibresource{biblatex_natbib_citealias.bib}
+\defcitealias{k}{Paper~I}
+\defcitealias{m}{Paper~II}
+\begin{document}
+A \citetalias{k,m}. B \citepalias{k,m}. C \cite{k,m}.
+\end{document}

@@ -1,0 +1,80 @@
+% biblatex prints a .bbl's fields after the read, outside \blx@bblfile's group (biblatex.sty:9309-9323): a field's
+% \name, \cnt and \true are the document's, as is the list's title=, not the .bbl commands BBL_START lets.
+% witness: review of BLXBBLSCOPE (finding 1, P1); a hand-written biber 3.3 .bbl, written by filecontents
+% oracle:  pdflatex 0 errors: "Before [1]. CNT refs [1] Alice Adams, Bob Brown, et al. FooNet: about CNT things, t.
+%          Pub, 2001. After and UNDEF."
+% engines: rust MAINDEC06 = 7 Errors, the title "ut CNT things" and the rest of the entry in an unparsed Math;
+%          BLXBBLSCOPE = 7 Errors, "ut hings", the list title "efs"
+% expect:  0 errors; the whole title with the document's macros
+% status:  RED (MAINDEC06, BLXBBLSCOPE) -> GREEN (BLXBBLSCOPE round 1)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<bib-title>FooNet: about CNT things, <Math mode="inline" tex="\mathbf{t}" text="t" xml:id="bib.bib1.m1"> <XMath xml:id="bib.bib1.m1.1"> <XMTok font="bold" role="UNKNOWN">t</XMTok> </XMath> </Math></bib-title>`
+% row:     has `<title>CNT refs</title>`
+% row:     has `<p xml:id="p2.1">After and UNDEF.</p>`
+\documentclass{article}
+\begin{filecontents*}[overwrite]{\jobname.bbl}
+% $ biblatex auxiliary file $
+% $ biblatex bbl format version 3.3 $
+% Do not modify the above lines!
+%
+% This is an auxiliary file used by the 'biblatex' package.
+% This file may safely be deleted. It will be recreated by
+% biber as required.
+%
+\begingroup
+\makeatletter
+\@ifundefined{ver@biblatex.sty}
+  {\@latex@error
+     {Missing 'biblatex' package}
+     {The bibliography requires the 'biblatex' package.}
+      \aftergroup\endinput}
+  {}
+\endgroup
+
+
+\refsection{0}
+  \datalist[entry]{nty/global//global/global/global}
+    \entry{a1}{book}{}{}
+      \name{author}{2}{}{%
+        {{hash=4af4cfbe312650284afd806e0b65e87a}{%
+           family={Adams},
+           familyi={A\bibinitperiod},
+           given={Alice},
+           giveni={A\bibinitperiod}}}%
+        {{hash=68daf6a0f5044b721bd1b19645b725d7}{%
+           family={Brown},
+           familyi={B\bibinitperiod},
+           given={Bob},
+           giveni={B\bibinitperiod}}}%
+      }
+      \list{publisher}{1}{%
+        {Pub}%
+      }
+      \strng{namehash}{4af4cfbe312650284afd806e0b65e87a}
+      \strng{fullhash}{4af4cfbe312650284afd806e0b65e87a}
+      \field{sortinit}{A}
+      \field{sortinithash}{2f401846e2029bad6b3ecc16d50031e2}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \true{moreauthor}
+      \true{morelabelname}
+      \field{title}{\name: about \cnt{} things, $\true$}
+      \field{year}{2001}
+      \field{dateera}{ce}
+    \endentry
+  \enddatalist
+\endrefsection
+\endinput
+\end{filecontents*}
+\usepackage[backend=biber]{biblatex}
+\addbibresource{absent.bib}
+\newcommand{\cnt}{CNT}
+\newcommand{\name}{FooNet}
+\newcommand{\true}{\mathbf{t}}
+\begin{document}
+Before  \cite{a1}.
+\printbibliography[title={\cnt{} refs}]
+After  and \ifdefined\false DEF\else UNDEF\fi.
+\end{document}

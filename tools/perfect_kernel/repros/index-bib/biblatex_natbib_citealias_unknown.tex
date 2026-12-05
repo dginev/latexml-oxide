@@ -1,0 +1,19 @@
+% blx-natbib.def:69 \@citealias of a key with no \defcitealias: biblatex's "No alias for entry" Warning and the key in
+% bold; the next alias prints.
+% witness: review of BLXBBLSCOPE (finding 3)
+% oracle:  pdflatex + bibtex 0 errors, "Package biblatex Warning: No alias for entry 'n' on input line 6": "See n and
+%          Paper I."
+% engines: rust MAINDEC06 = 2 Errors (\defcitealias, \citetalias undefined)
+% expect:  0 errors, 1 Warning; the key bold, then the alias
+% status:  RED (MAINDEC06) -> GREEN (BLXBBLSCOPE)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 1
+% row:     has `<p xml:id="p1.1">See <cite class="ltx_citemacro_citealias"><bibref bibrefs="n" separator="," show="Phrase1" yyseparator=","> <bibrefphrase><text font="bold" xml:id="p1.1.1">n</text></bibrefphrase> </bibref></cite> and <cite class="ltx_citemacro_citealias"><bibref bibrefs="k" separator="," show="Phrase1" yyseparator=","> <bibrefphrase>Paper I</bibrefphrase> </bibref></cite>.</p>`
+\documentclass{article}
+\usepackage[natbib=true,backend=bibtex]{biblatex}
+\addbibresource{biblatex_natbib_citealias.bib}
+\defcitealias{k}{Paper~I}
+\begin{document}
+See \citetalias{n} and \citetalias{k}.
+\end{document}

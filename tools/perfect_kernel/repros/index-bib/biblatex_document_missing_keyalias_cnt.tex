@@ -1,0 +1,19 @@
+% A document's own \missing, \keyalias and \cnt stand under biblatex: like \true/\false, biblatex.sty:9003-9017 names
+% them only for the .bbl read.
+% witness: 2412.05265 (its \newcommand{\missing}{\text{mis}} refused)
+% oracle:  pdflatex 0 errors: "A [missing: x] KA CNT B."
+% engines: rust MAINDEC06 = 0 Errors, a false `missing_entry` Warning; \keyalias eats `{}` and \cnt, all three lost
+% expect:  0 errors, 0 warnings; the three macros print
+% status:  RED (MAINDEC06) -> GREEN (BLXBBLSCOPE)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p xml:id="p1.1">A [missing: x] KA CNT B.</p>`
+\documentclass{article}
+\usepackage[backend=bibtex]{biblatex}
+\newcommand{\missing}[1]{[missing: #1]}
+\newcommand{\keyalias}{KA}
+\newcommand{\cnt}{CNT}
+\begin{document}
+A \missing{x} \keyalias{} \cnt{} B.
+\end{document}

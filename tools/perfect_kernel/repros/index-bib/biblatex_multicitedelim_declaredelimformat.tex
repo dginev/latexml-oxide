@@ -1,0 +1,24 @@
+% \DeclareDelimFormat with no context defines the delimiter's macro (biblatex.sty:3983-3995 \csdef{multicitedelim}),
+% so the citation prints it; a context's format (here [bib]) is \printdelim's only and leaves \multicitedelim be.
+% witness: review of BLXBBLSCOPE round 1 (finding 1, the \DeclareDelimFormat sibling)
+% oracle:  pdflatex + bibtex 0 errors: "A [1; 2]."
+% engines: rust MAINDEC06 and BLXBBLSCOPE round 1 separator "," (numeric.cbx:6's; \DeclareDelimFormat swallowed)
+% expect:  0 errors; ";" between the keys
+% status:  RED (MAINDEC06, BLXBBLSCOPE round 1) -> GREEN (BLXBBLSCOPE round 2)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p xml:id="p1.1">A <cite class="ltx_citemacro_cite">[<bibref bibrefs="k,m" separator=";" yyseparator=","/>]</cite>.</p>`
+\documentclass{article}
+\begin{filecontents*}[overwrite]{\jobname.bib}
+@article{k, author={Alice Adams}, title={T}, journal={J}, year={2001}}
+@article{m, author={Bob Brown}, title={U}, journal={J}, year={2002}}
+@article{n, author={Carl Cole}, title={V}, journal={J}, year={2003}}
+\end{filecontents*}
+\usepackage[style=numeric,backend=bibtex]{biblatex}
+\addbibresource{\jobname.bib}
+\DeclareDelimFormat{multicitedelim}{\addsemicolon\space}
+\DeclareDelimFormat[bib]{multicitedelim}{\addcomma\space}
+\begin{document}
+A \cite{k,m}.
+\end{document}
