@@ -1,0 +1,22 @@
+% witness: 2107.13646 (ijcai21-multiauthor.tex:40-42 `\newcommand` of `\citet`, `\citep`, `\citealp`), 2505.14566
+%          (ijcai25_main.tex:45-46), 2002.10610 (Main.tex:51); no IJCAI style defines `\citet` or `\citep`
+% oracle:  pdflatex (TL 2025, 2107.13646's ijcai21.sty) 0 errors: "T: Linke et al. [2019]. P: [Linke et al., 2019].
+%          L: Linke et al. 2019."
+% engines: rust base (4f4982af4f2) 0 errors, "Ignoring redefinition of \citet" and "\citep is locked" (Info): the
+%          borrowed natbib's "T: Linke et al. (2019). P: (Linke et al., 2019)"; perl 0.8.8 natbib's forms too
+% expect:  0 errors, 0 warnings; the document's three definitions, over IJCAI's `\shortcite` and `\cite`
+% status:  RED -> GREEN (IJCAICITEFORM)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>T: <cite class="ltx_citemacro_citeauthor"><bibref bibrefs="linke" separator=";" show="Authors" yyseparator=","/></cite> <cite class="ltx_citemacro_citeyearpar">[<bibref bibrefs="linke" separator=";" show="Year" yyseparator=";"/>]</cite>. P: <cite class="ltx_citemacro_cite">[<bibref bibrefs="linke" separator=";" show="AuthorsPhrase1Year" yyseparator=";"> <bibrefphrase>, </bibrefphrase> </bibref>]</cite>. L: <cite class="ltx_citemacro_citeauthor"><bibref bibrefs="linke" separator=";" show="Authors" yyseparator=","/></cite> <cite class="ltx_citemacro_citeyear"><bibref bibrefs="linke" separator=";" show="Year" yyseparator=","/></cite>.</p>`
+\documentclass{article}
+\usepackage{ijcai21}
+\newcommand{\citet}[1]{\citeauthor{#1}~\shortcite{#1}}
+\newcommand{\citep}{\cite}
+\newcommand{\citealp}[1]{\citeauthor{#1}~\citeyear{#1}}
+\begin{document}
+T: \citet{linke}. P: \citep{linke}. L: \citealp{linke}.
+\begin{thebibliography}{}
+\bibitem[\protect\citeauthoryear{Linke et al.}{2019}]{linke} C.~Linke. Adapting behaviour.
+\end{thebibliography}
+\end{document}
