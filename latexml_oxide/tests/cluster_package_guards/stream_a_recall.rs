@@ -88,14 +88,15 @@ fn glsaddall_lists_every_entry() {
 <dd>Armor Class.</dd></dl>
 </section>"#,
   );
+  // Oracle: Perl LaTeXML 0.8.8, same host — the reference links to its list entry (issue 1208).
   assert_element(
     &html,
     "div",
     &[r#"id="p1""#],
-    r#"<div class="ltx_para" id="p1">
-<p class="ltx_p">Text about <span class="ltx_glossaryref" title="Agility and accuracy">Dexterity</span>.
+    r##"<div class="ltx_para" id="p1">
+<p class="ltx_p">Text about <a href="#glo.main.dex"><span class="ltx_glossaryref" href="#glo.main.dex" title="Agility and accuracy">Dexterity</span></a>.
 </p>
-</div>"#,
+</div>"##,
   );
 }
 
@@ -127,13 +128,14 @@ fn glossaries_extra_lists_used_and_added_entries() {
   );
   // The preamble `\glsadd{wis}` is carried into the first paragraph, as a
   // reference that prints nothing (DIVERGENCES #320).
+  // Oracle: Perl LaTeXML 0.8.8, same host — it links the reference although it loads glossaries-extra raw (issue 1208).
   assert_element(
     &html,
     "div",
     &[r#"id="p1""#],
-    r#"<div class="ltx_para" id="p1">
-<p class="ltx_p">Text about <span class="ltx_glossaryref" title="Agility and accuracy">Dexterity</span>. </p>
-</div>"#,
+    r##"<div class="ltx_para" id="p1">
+<p class="ltx_p">Text about <a href="#glo.main.dex"><span class="ltx_glossaryref" href="#glo.main.dex" title="Agility and accuracy">Dexterity</span></a>. </p>
+</div>"##,
   );
 }
 
@@ -163,14 +165,15 @@ fn preamble_glsadd_opens_no_paragraph() {
   // No stray paragraph anywhere: the section holds its one paragraph and the
   // glossary, and the document level only p1.
   assert!(!html.contains(r#"id="p2""#), "{html}");
+  // Oracle: Perl LaTeXML 0.8.8, same host — the reference links to its list entry (issue 1208).
   assert_element(
     &html,
     "section",
     &[r#"id="S1""#],
-    r#"<section id="S1" class="ltx_section">
+    r##"<section id="S1" class="ltx_section">
 <h2 class="ltx_title ltx_title_section"><span class="ltx_tag ltx_tag_section">1 </span>Intro</h2>
 <div id="S1.p1" class="ltx_para">
-<p class="ltx_p">Hello <span title="Agility" class="ltx_glossaryref">Dexterity</span>.</p>
+<p class="ltx_p">Hello <a href="#glo.main.dex"><span href="#glo.main.dex" title="Agility" class="ltx_glossaryref">Dexterity</span></a>.</p>
 </div>
 <section id="glo.main" class="ltx_glossary ltx_list_main">
 <h2 class="ltx_title ltx_title_glossary">Glossary</h2>
@@ -180,7 +183,7 @@ fn preamble_glsadd_opens_no_paragraph() {
 <dt id="glo.main.str" class="ltx_glossaryentry ltx_list_main">Strength</dt>
 <dd>Physical power.</dd></dl>
 </section>
-</section>"#,
+</section>"##,
   );
   assert_element(
     &html,

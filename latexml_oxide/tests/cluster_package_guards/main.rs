@@ -599,6 +599,8 @@ mod perfect_kernel_batchissue1132;
 mod perfect_kernel_batchissue1133;
 mod perfect_kernel_batchissue1136;
 mod perfect_kernel_batchissue1146;
+/// ISSUE1208: a glossaries reference links to its entry in the printed list.
+mod perfect_kernel_batchissue1208;
 /// JOVCITEBCA: a refused `\cite`'s label macro whose head has no meaning is not run; a citation's label macros print
 /// its entry's reference forms.
 mod perfect_kernel_batchjovcitebca;
