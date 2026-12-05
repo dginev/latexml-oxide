@@ -1,0 +1,74 @@
+% witness: none (LSTDISPLAYINIT review finding 1: a document's copy of listings.sty:1743-1795 `\lst@Init`)
+% oracle:  pdflatex 0 errors: "A" / the listing "x = 1;" / "B y C"
+% engines: rust base = 9 errors, 3 warnings (its `\lstinline` runs the copy: `\lst@abovecaption`, `\lst@Let`,
+%          `\lst@EnterMode`, … undefined); 81e87cee530 = 11 errors, 6 warnings (the display listing runs it too);
+%          perl = 0 errors (it never runs `\lst@Init`, KPE #1403)
+% expect:  0 errors, 0 warnings; the listing and the inline listing as without the copy
+% status:  RED -> GREEN (LSTDISPLAYINIT r1)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>A</p> <listing class="ltx_lstlisting" data="eCA9IDE7" dataencoding="base64" datamimetype="text/plain"> <listingline xml:id="lstnumberx1"><text class="ltx_lst_identifier">x</text><text class="ltx_lst_space"> </text>=<text class="ltx_lst_space"> </text>1;</listingline> </listing> <p>B <text class="ltx_lst_identifier ltx_lstlisting">y</text> C</p>`
+\documentclass{article}
+\usepackage{listings}
+\makeatletter
+\def\lst@Init#1{%
+    \begingroup
+    \ifx\lst@float\relax\else
+        \edef\@tempa{\noexpand\lst@beginfloat{lstlisting}[\lst@float]}%
+        \expandafter\@tempa
+    \fi
+    \ifx\lst@multicols\@empty\else
+        \edef\lst@next{\noexpand\multicols{\lst@multicols}}
+        \expandafter\lst@next
+    \fi
+    \ifhmode\ifinner \lst@boxtrue \fi\fi
+    \lst@ifbox
+        \lsthk@BoxUnsafe
+        \hbox to\z@\bgroup
+             $\if t\lst@boxpos \vtop
+        \else \if b\lst@boxpos \vbox
+        \else \vcenter \fi\fi
+        \bgroup \par\noindent
+    \else
+        \lst@ifdisplaystyle
+            \lst@EveryDisplay
+            \par\penalty-50\relax
+            \vspace\lst@aboveskip
+        \fi
+    \fi
+    \normalbaselines
+    \abovecaptionskip\lst@abovecaption\relax
+    \belowcaptionskip\lst@belowcaption\relax
+    \lst@MakeCaption t%
+    \lsthk@PreInit \lsthk@Init
+    \lst@ifdisplaystyle
+        \global\let\lst@ltxlabel\@empty
+        \if@inlabel
+            \lst@ifresetmargins
+                \leavevmode
+            \else
+                \xdef\lst@ltxlabel{\the\everypar}%
+                \lst@AddTo\lst@ltxlabel{%
+                    \global\let\lst@ltxlabel\@empty
+                    \everypar{\lsthk@EveryLine\lsthk@EveryPar}}%
+            \fi
+        \fi
+        \everypar\expandafter{\lst@ltxlabel
+                              \lsthk@EveryLine\lsthk@EveryPar}%
+    \else
+        \everypar{}\let\lst@NewLine\@empty
+    \fi
+    \lsthk@InitVars \lsthk@InitVarsBOL
+    \lst@Let{13}\lst@MProcessListing
+    \let\lst@Backslash#1%
+    \lst@EnterMode{\lst@Pmode}{\lst@SelectCharTable}%
+    \lst@InitFinalize}
+\let\lst@InitFinalize\@empty % init
+\makeatother
+\begin{document}
+A
+\begin{lstlisting}
+x = 1;
+\end{lstlisting}
+B \lstinline|y| C
+\end{document}

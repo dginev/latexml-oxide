@@ -1,0 +1,32 @@
+% witness: none (row LSTDISPLAYINIT)
+% oracle:  pdflatex 0 errors: "A" / "[" the listing "z = 3;" "!" "]" / "B" / "[" "w;" "!" "]" / "C. Init 2, DeInit 2."
+%          listings.sty:2202-2228: the environment's start code, then `\lst@Init`; at its end `\lst@DeInit`, then
+%          the end code — so the hook's "!" comes before the end code's "]"
+% engines: rust base = no "!", "Init 0, DeInit 0."; perl = 3 errors (the patch fails), the same (KPE #1403)
+% expect:  0 errors, 0 warnings; "!" between each listing and its "]"; each hook once per environment
+% status:  RED -> GREEN (LSTDISPLAYINIT)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>A [</p> <listing class="ltx_lstlisting" data="eiA9IDM7" dataencoding="base64" datamimetype="text/plain"> <listingline xml:id="lstnumberx1"><text class="ltx_lst_identifier">z</text><text class="ltx_lst_space"> </text>=<text class="ltx_lst_space"> </text>3;</listingline> </listing> <p>!]`
+% row:     has `<listing class="ltx_lst_language_C ltx_lstlisting" data="dzs=" dataencoding="base64" datamimetype="text/plain"> <listingline xml:id="lstnumberx2"><text class="ltx_lst_identifier">w</text>;</listingline> </listing> <p>!]`
+% row:     count 2 `!`
+% row:     has `Init 2, DeInit 2.</p>`
+\documentclass{article}
+\usepackage{listings,etoolbox}
+\newcounter{ini}\newcounter{deini}
+\makeatletter
+\pretocmd\lst@Init{\stepcounter{ini}}{}{\PackageError{repro}{patch failed}{}}
+\g@addto@macro\lst@DeInit{\stepcounter{deini}!}
+\makeatother
+\lstnewenvironment{mylst}[1][]{[\lstset{#1}}{]}
+\begin{document}
+A
+\begin{mylst}
+z = 3;
+\end{mylst}
+B
+\begin{mylst}[language=C]
+w;
+\end{mylst}
+C. Init \theini, DeInit \thedeini.
+\end{document}

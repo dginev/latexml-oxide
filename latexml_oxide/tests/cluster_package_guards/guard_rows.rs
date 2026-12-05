@@ -397,6 +397,7 @@ concerns! {
   expansion_primitives => "expansion-primitives",
   index_bib => "index-bib",
   list_structure => "list-structure",
+  listings_algorithms => "listings-algorithms",
   package_bindings => "package-bindings",
   parameter_conditional => "parameter-conditional",
   rhai_bindings => "rhai-bindings",

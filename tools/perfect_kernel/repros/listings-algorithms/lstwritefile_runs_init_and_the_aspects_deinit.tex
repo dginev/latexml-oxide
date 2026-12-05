@@ -1,0 +1,53 @@
+% witness: none (LSTDISPLAYINIT review finding 2; r2: tcolorbox's `listing file`)
+% oracle:  pdflatex 0 errors: "One. ZZI ZZX" "Two. ZZI" the listing "shown" "ZZX" "Three. ZZI" the listing "plain"
+%          "ZZXZZD Four. ZZI" the box "boxed" "ZZXZZD Five." — lstmisc.sty:50-59 `\lst@WFBegin` lets `\lst@DeInit` to
+%          `\lst@WFDeInit`, the copy :67-68 took when the aspect loaded: a diverted listing (`wf`) and a teed one
+%          (`wfa`) run `\lst@Init` and that copy (ZZX, added before the aspect, not ZZD, added after); a plain listing
+%          and tcolorbox's `listing file` box (tcbuselibrary listings, no `\lst@WFBegin`) run both
+% engines: rust base = no ZZ marker; 81e87cee530 = the diverted listing runs nothing, the teed one ZZXZZD;
+%          108f2175c4c = the tcolorbox box ZZX without ZZD; perl = 6 errors, 2 warnings (`\lstloadaspects` and the
+%          write-file commands undefined)
+% expect:  0 errors, 0 warnings; the markers where pdflatex prints them
+% status:  RED -> GREEN (LSTDISPLAYINIT r1, r2)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>One. ZZIZZX Two. ZZI</p> <listing class="ltx_lstlisting" data="c2hvd24=" dataencoding="base64" datamimetype="text/plain"> <listingline xml:id="lstnumberx1"><text class="ltx_lst_identifier">shown</text></listingline> </listing> <p>ZZX Three. ZZI</p>`
+% row:     has `</listing> <p>ZZXZZD Four. ZZI</p>`
+% row:     has `<listingline xml:id="lstnumberx3"><text class="ltx_lst_identifier">boxed</text></listingline> </listing> <p>ZZXZZD Five.</p>`
+% row:     count 4 `ZZI`
+% row:     count 4 `ZZX`
+% row:     count 2 `ZZD`
+\documentclass{article}
+\usepackage{listings}
+\usepackage{tcolorbox}
+\tcbuselibrary{listings}
+\makeatletter
+\g@addto@macro\lst@DeInit{ZZX}
+\makeatother
+\lstloadaspects{writefile}
+\makeatletter
+\g@addto@macro\lst@DeInit{ZZD}
+\let\oldInit\lst@Init \def\lst@Init#1{ZZI\oldInit{#1}}
+\lstnewenvironment{wf}{\lst@BeginWriteFile{\jobname.wf}}{\lst@EndWriteFile}
+\lstnewenvironment{wfa}{\lst@BeginAlsoWriteFile{\jobname.wfa}}{\lst@EndWriteFile}
+\newtcblisting{tl}{listing only, listing file=\jobname.lf}
+\makeatother
+\begin{document}
+One.
+\begin{wf}
+diverted
+\end{wf}
+Two.
+\begin{wfa}
+shown
+\end{wfa}
+Three.
+\begin{lstlisting}
+plain
+\end{lstlisting}
+Four.
+\begin{tl}
+boxed
+\end{tl}
+Five.
+\end{document}

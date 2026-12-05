@@ -23480,9 +23480,9 @@ is read, and every ending (:1959 `\lst@InlineM`, :1966 `\lst@InlineJ`, :1989 `\l
 `\lst@DeInit\egroup`, so a hook a document adds to `\lst@DeInit` (or `\lst@Init`) runs inside each inline listing.
 **Rust behavior**: listings_sty.rs `\lx@lstinline` reads the options, opens the group and returns `\lst@Init\relax`
 before `\lx@lstinline@` reads the body, which ends `\lst@DeInit\lx@hidden@egroup`; the binding's own
-`\lst@Init#1{\begingroup}`/`\lst@DeInit{\endgroup}` pair adds no markup. Every inline entry point takes it: a `|`
+`\lst@Init`/`\lst@DeInit` pair (a group, #1240) adds no markup. Every inline entry point takes it: a `|`
 or `{…}` delimiter, `[options]`, `\lstMakeShortInline`, and the binding's `\begin{lstinline}` (Init after its lines
-are read). Display listings (`lstlisting`, `\lstinputlisting`, `\lstnewenvironment`) do not run the bracket yet.
+are read). Display listings run it too (#1240).
 **Why**: realboxes' `\Colorbox{…}\bgroup\appto\lst@DeInit{\egroup}` before `\lstinline` (2411.07667
 IndexNotation.tex:148-156) closes its collected box (collectbox.sty:66-75) in that `\egroup`; without it each
 listing nested a group deeper, `Fatal:Stomach:Recursion` at the 200-deep stack (2411.07667: 7 Errors, 2 Fatals,

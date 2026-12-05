@@ -1,0 +1,26 @@
+% witness: none (row LSTDISPLAYINIT)
+% oracle:  pdflatex 0 errors: "A" / the listing "y = 2;" / "! B. Init 1, DeInit 1." — listings.sty:2113-2125
+%          `\lst@InputListing` runs `\lst@Init\relax` … `\lst@DeInit` around the `\input` of the file
+% engines: rust base = the "!" lost, "Init 0, DeInit 0."; perl = 2 errors (the patch fails), the same (KPE #1403)
+% expect:  0 errors, 0 warnings; the "!" right after the listing; each hook once
+% status:  RED -> GREEN (LSTDISPLAYINIT)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<listing class="ltx_lstlisting" data="eSA9IDI7" dataencoding="base64" datamimetype="text/plain" dataname="lstinit-in.c"> <listingline xml:id="lstnumberx1"><text class="ltx_lst_identifier">y</text><text class="ltx_lst_space"> </text>=<text class="ltx_lst_space"> </text>2;</listingline> </listing> </float> <para xml:id="p2"> <p>!`
+% row:     count 1 `!`
+% row:     has `Init 1, DeInit 1.</p>`
+\documentclass{article}
+\usepackage{listings,etoolbox}
+\begin{filecontents*}[overwrite]{lstinit-in.c}
+y = 2;
+\end{filecontents*}
+\newcounter{ini}\newcounter{deini}
+\makeatletter
+\pretocmd\lst@Init{\stepcounter{ini}}{}{\PackageError{repro}{patch failed}{}}
+\g@addto@macro\lst@DeInit{\stepcounter{deini}!}
+\makeatother
+\begin{document}
+A
+\lstinputlisting{lstinit-in.c}
+B. Init \theini, DeInit \thedeini.
+\end{document}

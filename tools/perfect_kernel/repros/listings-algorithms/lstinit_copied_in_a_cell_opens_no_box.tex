@@ -1,0 +1,79 @@
+% witness: none (LSTDISPLAYINIT r1, r2: a copied listings.sty:1743-1795 `\lst@Init` in restricted horizontal mode)
+% oracle:  pdflatex 0 errors: "A", the listing "c;" boxed in the cell, "B" — in an `l` cell the copy takes
+%          :1753-1757's box path, which :1813-1815 closes and widens by `\vrule\@width\lst@maxwidth`
+% engines: rust base = 0 errors (no `\lst@Init` on a display); 81e87cee530 = 23 errors, 5 warnings (the copy's
+%          helpers undefined, its box left open); 108f2175c4c = 0 errors, the listing in a zero-width
+%          `<text width="0.0pt">` marked as math (the binding closed the box but has no measured `\lst@maxwidth`);
+%          perl = 1 error (`<ltx:listing>` isn't allowed in `<ltx:td>`)
+% expect:  0 errors, 0 warnings; the listing kept in its cell as base has it: the binding's `\lst@boxtrue` is a
+%          no-op, so the copy opens no box
+% status:  RED -> GREEN (LSTDISPLAYINIT r1, r2)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<td align="left"><inline-block> <listing class="ltx_lstlisting" data="Yzs=" dataencoding="base64" datamimetype="text/plain"> <listingline xml:id="lstnumberx1"><text class="ltx_lst_identifier">c</text>;</listingline> </listing> </inline-block></td>`
+\documentclass{article}
+\usepackage{listings}
+\makeatletter
+\def\lst@Init#1{%
+    \begingroup
+    \ifx\lst@float\relax\else
+        \edef\@tempa{\noexpand\lst@beginfloat{lstlisting}[\lst@float]}%
+        \expandafter\@tempa
+    \fi
+    \ifx\lst@multicols\@empty\else
+        \edef\lst@next{\noexpand\multicols{\lst@multicols}}
+        \expandafter\lst@next
+    \fi
+    \ifhmode\ifinner \lst@boxtrue \fi\fi
+    \lst@ifbox
+        \lsthk@BoxUnsafe
+        \hbox to\z@\bgroup
+             $\if t\lst@boxpos \vtop
+        \else \if b\lst@boxpos \vbox
+        \else \vcenter \fi\fi
+        \bgroup \par\noindent
+    \else
+        \lst@ifdisplaystyle
+            \lst@EveryDisplay
+            \par\penalty-50\relax
+            \vspace\lst@aboveskip
+        \fi
+    \fi
+    \normalbaselines
+    \abovecaptionskip\lst@abovecaption\relax
+    \belowcaptionskip\lst@belowcaption\relax
+    \lst@MakeCaption t%
+    \lsthk@PreInit \lsthk@Init
+    \lst@ifdisplaystyle
+        \global\let\lst@ltxlabel\@empty
+        \if@inlabel
+            \lst@ifresetmargins
+                \leavevmode
+            \else
+                \xdef\lst@ltxlabel{\the\everypar}%
+                \lst@AddTo\lst@ltxlabel{%
+                    \global\let\lst@ltxlabel\@empty
+                    \everypar{\lsthk@EveryLine\lsthk@EveryPar}}%
+            \fi
+        \fi
+        \everypar\expandafter{\lst@ltxlabel
+                              \lsthk@EveryLine\lsthk@EveryPar}%
+    \else
+        \everypar{}\let\lst@NewLine\@empty
+    \fi
+    \lsthk@InitVars \lsthk@InitVarsBOL
+    \lst@Let{13}\lst@MProcessListing
+    \let\lst@Backslash#1%
+    \lst@EnterMode{\lst@Pmode}{\lst@SelectCharTable}%
+    \lst@InitFinalize}
+\let\lst@InitFinalize\@empty % init
+\makeatother
+\begin{document}
+A
+\begin{tabular}{l}
+\begin{lstlisting}
+c;
+\end{lstlisting}
+\end{tabular}
+B
+\end{document}

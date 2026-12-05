@@ -2707,11 +2707,53 @@ pub fn lst_process_display_scoped(name: Option<Tokens>, text: &str) -> Vec<Token
 
 /// Re-close a display produced by [`lst_process_display`] /
 /// [`lst_process_display_with`] for a `\begingroup`-token caller: the boxing
-/// closer `\lx@hidden@egroup` becomes `\endgroup`.
-pub fn lst_scoped(mut result: Vec<Token>) -> Vec<Token> {
-  result.pop(); // the boxing closer `\lx@hidden@egroup`
-  result.push(T_CS!("\\endgroup"));
-  result
+/// closer `\lx@hidden@egroup` becomes `\endgroup`, and the display runs the
+/// listing's `\lst@Init`/`\lst@DeInit` bracket (`lst_bracket`), as listings.sty's
+/// displays do: `lstlisting` and `\lstnewenvironment` (:2218-2222, the end code after
+/// `\lst@DeInit`), `\lst@InputListing` (:2119-2124), showexpl's code (`\lstinputlisting`, showexpl.sty:392).
+pub fn lst_scoped(result: Vec<Token>) -> Vec<Token> { lst_reclose(result, true) }
+
+/// The boxing closer `\lx@hidden@egroup` of a display becomes `\endgroup`, inside the
+/// `\lst@Init`/`\lst@DeInit` bracket when `bracketed`.
+fn lst_reclose(mut result: Vec<Token>, bracketed: bool) -> Vec<Token> {
+  result.pop();
+  if bracketed {
+    lst_bracket(result, T_CS!("\\endgroup"))
+  } else {
+    result.push(T_CS!("\\endgroup"));
+    result
+  }
+}
+
+/// A listing diverted to a file (`\lst@BeginWriteFile`) still runs `\lst@Init\relax` and its `\lst@DeInit`.
+fn lst_writefile_bracket() -> Vec<Token> {
+  vec![T_CS!("\\lst@Init"), T_CS!("\\relax"), lst_deinit()]
+}
+
+/// A listing's `\lst@DeInit`: while a target listings' write-file commands opened is open, `\lst@WFBegin` has let
+/// it to `\lst@WFDeInit` (lstmisc.sty:50-59), the copy taken when the aspect loaded (:67-68), so a hook added later
+/// does not run.
+fn lst_deinit() -> Token {
+  let wf_deinit = T_CS!("\\lst@WFDeInit");
+  if lst_writefile_armed()
+    && lookup_bool("LST@WF@aspect")
+    && lookup_definition(&wf_deinit).ok().flatten().is_some()
+  {
+    wf_deinit
+  } else {
+    T_CS!("\\lst@DeInit")
+  }
+}
+
+/// listings.sty:1743-1830: a listing runs `\lst@Init\relax` before its lines and `\lst@DeInit` after them, then
+/// its group's `closer`, so a hook a document adds to either runs where TeX runs it (LISTINLINE, LSTDISPLAYINIT;
+/// witness 2411.07667). The binding's own pair, a group, adds no markup.
+fn lst_bracket(lines: Vec<Token>, closer: Token) -> Vec<Token> {
+  let mut out = Vec::with_capacity(lines.len() + 4);
+  out.extend([T_CS!("\\lst@Init"), T_CS!("\\relax")]);
+  out.extend(lines);
+  out.extend([lst_deinit(), closer]);
+  out
 }
 
 /// Perl: lstProcessDisplay — generate full display listing with optional caption/title.
@@ -3199,7 +3241,7 @@ LoadDefinitions!({
     if let Some(Stored::Tokens(post)) = lookup_value("LISTINGS_POSTAMBLE") {
       result.extend(post.unlist());
     }
-    result.push(T_CS!("\\lst@DeInit"));
+    result.push(lst_deinit());
     result.push(T_CS!("\\lx@hidden@egroup")); // balance bgroup, align-neutral (see above)
     Ok(Tokens::new(result))
   });
@@ -3273,17 +3315,17 @@ LoadDefinitions!({
         let _ = &kv; // lstActivate placeholder
         // Perl #2824: mark inline (local to the bgroup) so frame/bg are skipped.
         assign_value("LISTINGS_INLINE", Stored::Bool(true), None);
-        // The `\lst@Init`/`\lst@DeInit` bracket, as `\lx@lstinline` (the lines are already read).
-        let mut result = vec![T_CS!("\\lst@Init"), T_CS!("\\relax")];
+        let mut lines = Vec::new();
         if let Some(Stored::Tokens(pre)) = lookup_value("LISTINGS_PREAMBLE_BEFORE") {
-          result.extend(pre.unlist());
+          lines.extend(pre.unlist());
         }
-        result.extend(lst_process_inline(&text));
+        lines.extend(lst_process_inline(&text));
         if let Some(Stored::Tokens(post)) = lookup_value("LISTINGS_POSTAMBLE") {
-          result.extend(post.unlist());
+          lines.extend(post.unlist());
         }
-        result.push(T_CS!("\\lst@DeInit"));
-        result.push(T_CS!("\\lx@hidden@egroup")); // balance bgroup, align-neutral (as \lx@lstinline)
+        // The `\lst@Init`/`\lst@DeInit` bracket, as `\lx@lstinline` (the lines are already read); the closer
+        // balances the bgroup, align-neutral.
+        let result = lst_bracket(lines, T_CS!("\\lx@hidden@egroup"));
         let mut end_tokens = vec![T_CS!("\\end"), T_BEGIN!()];
         end_tokens.extend(ExplodeText!("lstinline"));
         end_tokens.push(T_END!());
@@ -3315,7 +3357,7 @@ LoadDefinitions!({
         let text = listings_read_raw_lines("lstlisting");
         if !lst_writefile_tee(&text) {
           egroup()?;
-          return Ok(Tokens!());
+          return Ok(Tokens::new(lst_writefile_bracket()));
         }
         let name = lst_get_tokens("name");
         let name_opt = if name.is_empty() { None } else { Some(name) };
@@ -3354,14 +3396,18 @@ LoadDefinitions!({
   // `perfect_kernel_batch56::raw_tcblisting_environment_round_trips_its_listing_file`.
   DefMacro!("\\lstinputlisting OptionalKeyVals:LST Semiverbatim", sub[(kv, file)] {
     let filename = Expand!(file).to_string();
-    let text = listings_read_raw_file(&filename)?.unwrap_or_default();
+    let read = listings_read_raw_file(&filename)?;
+    let found = read.is_some();
+    let text = read.unwrap_or_default();
     bgroup();
     lst_activate(kv.as_ref());
     let mut name = lst_get_tokens("name");
     if name.is_empty() {
       name = Tokens::new(ExplodeText!(&filename));
     }
-    let result = lst_process_display_scoped(Some(name), &text);
+    // A missing file is listings.sty:2076-2080's `\lst@MissingFileError`, never `\lst@InputListing`: no
+    // `\lst@Init`/`\lst@DeInit` (the empty listing after the Error is Perl's).
+    let result = lst_reclose(lst_process_display(Some(name), &text), found);
     egroup()?;
     let mut out = lst_group_opener("lstinputlisting", kv.as_ref())?;
     out.extend(result);
@@ -3444,7 +3490,7 @@ LoadDefinitions!({
   // - :770-772 `\lst@PrintToken` and :561-570 `\lst@CalcLostSpaceAndOutput`, which output the pending token or box:
   //   nothing is pending (`\lst@token` is empty, above);
   // - :793-794 `\lst@whitespacetrue`/`false` (a literate `{->}{{$\to$\lst@whitespacefalse}}1`, 2012.14984,
-  //   2206.00658) and :1697-1698 `\lst@boxtrue`/`false` (2504.10323), their switches;
+  //   2206.00658) and :1697-1698 `\lst@boxtrue`/`false` (2504.10323), their switches (`\lst@boxtrue` a no-op, below);
   // - :1599 `\lst@label` (`\@empty` outside a listing, as the PreSet hook leaves it: the binding keeps the `label`
   //   key itself; 2505.04744's fancyvrb `formatcom` tests it), :1735 `\lst@aboveskip` (the key's default
   //   `\medskipamount`; 2608.14263), lstmisc.sty:1755 `\lst@frametextsep` (3pt) and :532 `\lst@width` (a dimen, zero
@@ -3460,17 +3506,28 @@ LoadDefinitions!({
   //   `\lst@belowskip`, :1394 `\lst@multicols` and :1720-1722 `\lst@float` (no key of the binding sets either;
   //   `\lst@float` is `\relax` at top level too, where listings leaves it undefined outside a listing), :1831
   //   `\lst@@checkend`, and :1635 `\lst@MakeCaption` (empty: the binding makes a display's caption itself), kept as
-  //   `\lx@lst@MakeCaption` so `lst_process_display_with` tells it from a gobbling one.
+  //   `\lx@lst@MakeCaption` so `lst_process_display_with` tells it from a gobbling one;
+  // - what a document's copy of :1743-1795 `\lst@Init` calls, run by every display listing: as listings sets them,
+  //   :1696 `\lst@boxpos` (`c`), :1739 `\lst@EveryDisplay` and :1795 `\lst@InitFinalize` (empty), :1588-1591
+  //   `\lst@abovecaption`/`\lst@belowcaption` (`\smallskipamount`), :1774 `\lst@ltxlabel` (empty), lstmisc.sty:1277
+  //   `\lst@ifresetmargins` (false); as no-ops, since the binding reads and outputs the characters itself, :877
+  //   `\lst@Let` (which would rebind an active character), :420 `\lst@EnterMode` (no mode stack, above), :965
+  //   `\lst@SelectCharTable` and :1839 `\lst@MProcessListing`. `\lst@boxtrue` is a no-op, so the copy never opens
+  //   :1753-1757's box: :1813-1815 sizes it by `\lst@maxwidth`, which the binding does not measure.
   RawTeX!(r"\def\lst@InterruptModes{}\def\lst@ReenterModes{}\def\lst@PrintToken{}\def\lst@CalcLostSpaceAndOutput{}
 \def\lst@whitespacetrue{\global\let\lst@ifwhitespace\iftrue}\def\lst@whitespacefalse{\global\let\lst@ifwhitespace\iffalse}
 \lst@whitespacetrue
-\def\lst@boxtrue{\let\lst@ifbox\iftrue}\def\lst@boxfalse{\let\lst@ifbox\iffalse}\lst@boxfalse
+\def\lst@boxtrue{}\def\lst@boxfalse{\let\lst@ifbox\iffalse}\lst@boxfalse
 \let\lst@label\@empty \def\lst@aboveskip{\medskipamount}\def\lst@frametextsep{3pt}\newdimen\lst@width
 \def\lst@FVConvert#1\@nil{\expandafter\def\expandafter\lst@arg\expandafter{\lst@arg#1}}\let\lst@arg\@empty
 \def\lst@Init#1{\begingroup}\def\lst@DeInit{\endgroup}
 \def\lst@XPrintToken{}\def\lst@DoNewLines{}\def\lst@EOLUpdate{\lsthk@EOL\lsthk@InitVarsEOL}\newcount\lst@newlines
 \let\lst@ifshowlines\iffalse \newdimen\lst@maxwidth \def\lst@belowskip{\medskipamount}\let\lst@multicols\@empty
-\let\lst@float\relax \let\lst@@checkend\@checkend \def\lst@MakeCaption#1{}\let\lx@lst@MakeCaption\lst@MakeCaption");
+\let\lst@float\relax \let\lst@@checkend\@checkend \def\lst@MakeCaption#1{}\let\lx@lst@MakeCaption\lst@MakeCaption
+\def\lst@boxpos{c}\let\lst@EveryDisplay\@empty\let\lst@InitFinalize\@empty
+\def\lst@abovecaption{\smallskipamount}\def\lst@belowcaption{\smallskipamount}\let\lst@ltxlabel\@empty
+\let\lst@ifresetmargins\iffalse \def\lst@Let#1#2{}\def\lst@EnterMode#1#2{}\let\lst@SelectCharTable\@empty
+\let\lst@MProcessListing\@empty");
 
   // \lstnewenvironment — define new listing environments
   // Perl: DefPrimitive('\lstnewenvironment {}[Number][] DefPlain DefPlain', sub { ... })
@@ -3659,11 +3716,10 @@ LoadDefinitions!({
       // Guard: `perfect_kernel_batch56::lstnewenvironment_writefile_runs_the_end_code`.
       // A tcolorbox box still runs its text part (`listing and text`): only the listing is diverted
       // (pdflatex prints the box's text, no code).
-      let mut out = if execute {
-        lst_run_body_via_input(&env_name, &text)?.unlist()
-      } else {
-        Vec::new()
-      };
+      let mut out = lst_writefile_bracket();
+      if execute {
+        out.extend(lst_run_body_via_input(&env_name, &text)?.unlist());
+      }
       out.extend(post);
       out.push(T_CS!("\\endgroup"));
       return Ok(Tokens::new(out));
@@ -4000,18 +4056,19 @@ LoadDefinitions!({
   // the aspect is required (`require_listings_aspects`): without it real
   // listings leaves `\lst@BeginWriteFile` undefined, and so do we (pst-exa-doc
   // relies on showexpl having required it).
+  // `LST@WF@aspect` marks a target listings' own commands opened (`\lst@WFBegin`, lstmisc.sty:50-59), whose
+  // listings run `\lst@WFDeInit` (`lst_deinit`); tcolorbox's tee below never calls `\lst@WFBegin`.
   DefPrimitive!("\\lx@lst@BeginWriteFile{}", sub[(file)] {
     let f = do_expand(file)?.to_string();
-    lst_writefile_open(f.trim());
-    assign_value("LST@WF@also", Stored::from(false), Some(Scope::Global));
+    lst_writefile_open(f.trim(), false, true);
   });
   DefPrimitive!("\\lx@lst@BeginAlsoWriteFile{}", sub[(file)] {
     let f = do_expand(file)?.to_string();
-    lst_writefile_open(f.trim());
-    assign_value("LST@WF@also", Stored::from(true), Some(Scope::Global));
+    lst_writefile_open(f.trim(), true, true);
   });
   DefPrimitive!(T_CS!("\\lx@lst@EndWriteFile"), None, {
     assign_value("LST@WF@file", Stored::String(pin("")), Some(Scope::Global));
+    assign_value("LST@WF@aspect", Stored::from(false), Some(Scope::Global));
   });
   // Catcode-robust aliases for injection into GENERATED env start/end code
   // that gets tokenized under DOCUMENT catcodes (tcolorbox
@@ -4019,7 +4076,10 @@ LoadDefinitions!({
   // OTHER, which would split `\lst@BeginAlsoWriteFile` into `\lst` + text
   // (witness: doc-level `use counter`/`listing file` min-repro). The tee is
   // our tcolorbox binding's own, so it needs no aspect.
-  DefMacro!("\\lxlstbeginwritefile{}", "\\lx@lst@BeginAlsoWriteFile{#1}");
+  DefPrimitive!("\\lxlstbeginwritefile{}", sub[(file)] {
+    let f = do_expand(file)?.to_string();
+    lst_writefile_open(f.trim(), true, false);
+  });
   DefMacro!("\\lxlstendwritefile", "\\lx@lst@EndWriteFile");
   // listings.sty:2294-2309: a package option names an aspect to load
   // (`\RequirePackage[writefile]{listings}`, lstdoc.sty:14); `!<aspect>` drops one.
@@ -4867,7 +4927,7 @@ LoadDefinitions!({
   // hook macro `\lsthk@<name>`, creating it first. The binding runs none of listings' hooks, so the code is dropped,
   // but the hook is created as listings creates it, and the hooks listings.sty itself creates (its `\lst@AddToHook{…}`
   // inits) exist: `\lstinline`'s `\lsthk@PreSet\lstset{…}\lsthk@TextStyle` (:1944-1945), which mmacells.sty:634-636
-  // calls directly (1705.02863).
+  // calls directly (1705.02863), and lstmisc.sty:1278's `BoxUnsafe`, which a copied `\lst@Init` calls (:1755).
   DefMacro!("\\lst@AddToHook{}{}", "\\@ifundefined{lsthk@#1}{\\expandafter\\gdef\\csname lsthk@#1\\endcsname{}}{}");
   // listings.sty:355-362 `\lst@AddToHookExe` also runs `<code>` at once (`\begingroup\globaldefs\@ne\lst@temp
   // \endgroup`); here it is not executed, only dropped like the hook's (unchanged from 67int10).
@@ -4876,7 +4936,7 @@ LoadDefinitions!({
   for hook in ["InitVars", "Init", "TextStyle", "InitVarsBOL", "SelectCharTable", "PreSet", "SetLanguage", "EndGroup",
     "PreInit", "PostOutput", "OutputBox", "EveryLine", "EmptyStyle", "EOL", "DeInit", "OutputOther", "Output",
     "OnNewLine", "OnEmptyLine", "ModeTrue", "InitVarsEOL", "InitBOL", "FontAdjust", "ExitVars", "EveryPar",
-    "DisplayStyle"] {
+    "DisplayStyle", "BoxUnsafe"] {
     def_macro_noop(&format!("\\lsthk@{hook}"))?;
   }
   DefMacro!("\\lst@AddTo {}{}", "\\expandafter\\gdef\\expandafter#1\\expandafter{#1#2}");
@@ -5040,13 +5100,12 @@ fn lst_language_definition(language: &str, dialect: Option<&str>) -> Option<(Str
 
 /// `\lst@WFBegin`'s `\immediate\openout` (lstmisc.sty L60-64): arm `file` as
 /// the write-file target and truncate it unless a target is already open
-/// (`\lst@WFifopen`, cleared by `\lst@EndWriteFile`).
-fn lst_writefile_open(file: &str) {
+/// (`\lst@WFifopen`, cleared by `\lst@EndWriteFile`). `also` keeps the listing
+/// displayed; `aspect` marks a target listings' own commands opened.
+fn lst_writefile_open(file: &str, also: bool, aspect: bool) {
   // `\openout` names an extension-less file `<name>.tex` (`output_file_name`).
   let file = output_file_name(file);
-  let open = matches!(lookup_value("LST@WF@file"),
-    Some(Stored::String(sym)) if with(sym, |s| !s.is_empty()));
-  if !open {
+  if !lst_writefile_armed() {
     vfs_store(&file, "");
   }
   assign_value(
@@ -5054,6 +5113,13 @@ fn lst_writefile_open(file: &str) {
     Stored::String(pin(&file)),
     Some(Scope::Global),
   );
+  assign_value("LST@WF@also", Stored::from(also), Some(Scope::Global));
+  assign_value("LST@WF@aspect", Stored::from(aspect), Some(Scope::Global));
+}
+
+/// A write-file target is open (`\lst@WFifopen`): between `\lst@Begin(Also)WriteFile` and `\lst@EndWriteFile`.
+fn lst_writefile_armed() -> bool {
+  matches!(lookup_value("LST@WF@file"), Some(Stored::String(sym)) if with(sym, |s| !s.is_empty()))
 }
 
 /// `line` up to its first unescaped `%` while `%` is a comment character (tex.web
@@ -5082,6 +5148,11 @@ pub(crate) fn require_listings_aspects(aspects: &str) {
     .split(',')
     .any(|aspect| aspect.trim() == "writefile")
   {
+    // lstmisc.sty:67-68, once per aspect load: a diverted listing's `\lst@DeInit` is the one defined at this point.
+    let wf_deinit = T_CS!("\\lst@WFDeInit");
+    if lookup_definition(&wf_deinit).ok().flatten().is_none() {
+      Let!(wf_deinit, T_CS!("\\lst@DeInit"), Scope::Global);
+    }
     for (name, internal) in [
       ("\\lst@BeginWriteFile", "\\lx@lst@BeginWriteFile"),
       ("\\lst@BeginAlsoWriteFile", "\\lx@lst@BeginAlsoWriteFile"),

@@ -1,0 +1,20 @@
+% witness: none (row LSTDISPLAYINIT; the display twin of lstinline_deinit_hook_every_entry_point.tex)
+% oracle:  pdflatex 0 errors: "A" / the listing "x = 1;" / "! B" — listings.sty:1743-1830 `\lstlisting` runs
+%          `\lst@Init\lstenv@backslash` … `\lst@DeInit` (:2218-2222), so a hook appended to `\lst@DeInit` prints after it
+% engines: rust base = the "!" lost; perl = 0 errors, 1 warning, the "!" lost (listings.sty.ltxml defines neither, KPE #1403)
+% expect:  0 errors, 0 warnings; the "!" right after the listing
+% status:  RED -> GREEN (LSTDISPLAYINIT)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>A</p> <listing class="ltx_lstlisting" data="eCA9IDE7" dataencoding="base64" datamimetype="text/plain"> <listingline xml:id="lstnumberx1"><text class="ltx_lst_identifier">x</text><text class="ltx_lst_space"> </text>=<text class="ltx_lst_space"> </text>1;</listingline> </listing> <p>!`
+% row:     count 1 `!`
+\documentclass{article}
+\usepackage{listings}
+\makeatletter\g@addto@macro\lst@DeInit{!}\makeatother
+\begin{document}
+A
+\begin{lstlisting}
+x = 1;
+\end{lstlisting}
+B
+\end{document}
