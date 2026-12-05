@@ -1,0 +1,23 @@
+% `\title{T}\author{A}\maketitle`, then a separate inked `{titlepage}`: the title block printed before the cover, which
+% stands for no title (`ltx_titlepage_continued`), so the HTML shows the title and the author (COVERAFTERTITLE; the
+% row's own shape; `cover_order.rs` `settle_covers_beside_the_title`).
+% witness: synthetic (SYNC_STATUS COVERAFTERTITLE)
+% oracle:  pdflatex 0 errors: page 1 "The Shelf Title", "Ann Author", "May 2023"; page 2 "A separate cover page."
+% engines: rust MAINDEC04 = 0 errors, `<titlepage xml:id="id1">` standing for the title: no title or author in the HTML;
+%          Perl the same (LaTeXML-structure-xhtml.xsl:359)
+% expect:  0 errors, 0 warnings; the cover classed `ltx_titlepage_continued`
+% status:  RED (MAINDEC04) -> GREEN (COVER)
+% preload: ar5iv.sty
+% row:     has `<titlepage class="ltx_titlepage_continued" xml:id="id1"> <p align="center" xml:id="id1.1">A separate cover page.</p> </titlepage>`
+% row:     has `<title>The Shelf Title</title>`
+\documentclass{article}
+\title{The Shelf Title}
+\author{Ann Author}
+\date{May 2023}
+\begin{document}
+\maketitle
+\begin{titlepage}
+\begin{center}A separate cover page.\end{center}
+\end{titlepage}
+Body text.
+\end{document}

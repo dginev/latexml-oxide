@@ -99,6 +99,64 @@ pub(in crate::base_utilities) fn title_standing_titlepage(document: &mut Documen
   )
 }
 
+/// Where a `\maketitle` printed the title block too, a cover lacking the title's or an author's name's words stands
+/// for no title, so the HTML shows both as pdflatex does (OD #1225; 2306.06021, 2010.09227). A cover printing them all
+/// still stands (hep-th9608143, 1202.4064). A class's printing `\author` on a cover is not run yet (COVERCREATOR,
+/// 1006.5322).
+pub fn settle_covers_beside_the_title(document: &mut Document) -> Result<()> {
+  if !lookup_bool("lx_frontmatter_here_digested") {
+    return Ok(());
+  }
+  let Some(title) = document.findnode("/ltx:document/ltx:title", None) else {
+    return Ok(());
+  };
+  // (a field's words, its notes left out: they print as marks)
+  let words_of = |document: &mut Document, node: &Node| {
+    let mut text = String::new();
+    text_outside(
+      node,
+      &document.findnodes(".//ltx:note", Some(node)),
+      &mut text,
+    );
+    net_content_words(&text)
+  };
+  let mut fields = vec![words_of(document, &title)];
+  for name in document.findnodes(
+    "/ltx:document/ltx:creator[@role='author']/ltx:personname",
+    None,
+  ) {
+    fields.push(words_of(document, &name));
+  }
+  // (a cover with ink, as the stylesheet's `f:titlepage-stands` reads it)
+  let covers = document.findnodes(
+    &s!(
+      "/ltx:document/ltx:titlepage[not(contains(concat(' ', @class, ' '), ' {CONTINUED_TITLEPAGE} ')) and \
+       not(contains(concat(' ', @class, ' '), ' {BEFORE_TITLEPAGE} ')) and (normalize-space(.) or \
+       .//ltx:graphics or .//ltx:picture or .//ltx:Math or .//*[local-name()='svg'])]"
+    ),
+    None,
+  );
+  for mut cover in covers {
+    // (each element apart: a `<break/>` separates the words around it)
+    let mut text = String::new();
+    text_outside(&cover, &[], &mut text);
+    let printed: HashSet<String> = net_content_words(&text).into_iter().collect();
+    if fields
+      .iter()
+      .all(|words| words.iter().all(|w| printed.contains(w)))
+    {
+      continue;
+    }
+    let class = if node_precedes(&cover, &title) {
+      BEFORE_TITLEPAGE
+    } else {
+      CONTINUED_TITLEPAGE
+    };
+    document.add_class(&mut cover, class)?;
+  }
+  Ok(())
+}
+
 /// A frontmatter element set after `\maketitle` placed the frontmatter (`frontmatter_push`): queued after
 /// `\lx@frontmatterhere`'s flush or digested in place after it. A late abstract's cover is followed by the first late
 /// abstract and its run, save what was printed before the cover (`printed_before_the_cover`: smfart's `{abstract}`

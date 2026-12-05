@@ -1,0 +1,25 @@
+% A `{titlepage}` holding only a notice, then `\title`, `\author` and `\maketitle`: the cover printed none of the title
+% block, which `\maketitle` prints after it, so the cover stands for no title (`ltx_titlepage_before`) and the HTML
+% shows the title and the author (COVERAFTERTITLE; `cover_order.rs` `settle_covers_beside_the_title`).
+% witness: 2306.06021 (revtex4-2; the UT-Battelle notice cover)
+% oracle:  pdflatex 0 errors: page 1 the notice; page 2 "Coexistence of Two Orders", "Tao Hong", "May 2023", "Body text."
+% engines: rust MAINDEC04 = 0 errors, `<titlepage xml:id="id1">` standing for the title: no title or author in the HTML;
+%          Perl the same (its stylesheet skips the title beside any titlepage, LaTeXML-structure-xhtml.xsl:359)
+% expect:  0 errors, 0 warnings; the cover classed `ltx_titlepage_before`, the title block whole
+% status:  RED (MAINDEC04) -> GREEN (COVER)
+% preload: ar5iv.sty
+% row:     has `<titlepage class="ltx_titlepage_before" xml:id="id1"> <p xml:id="id1.1">This manuscript has been authored under a government contract.</p> <pagination role="newpage"/> </titlepage>`
+% row:     has `<title>Coexistence of Two Orders</title>`
+% row:     has `<personname>Tao Hong</personname>`
+\documentclass{article}
+\begin{document}
+\begin{titlepage}
+This manuscript has been authored under a government contract.
+\newpage
+\end{titlepage}
+\title{Coexistence of Two Orders}
+\author{Tao Hong}
+\date{May 2023}
+\maketitle
+Body text.
+\end{document}

@@ -1,0 +1,34 @@
+% A package whose own `\title` and `\author` print where they stand (glas.sty:84-88), both called in a `{titlepage}`,
+% no `\maketitle`: the lock refuses them; the class's `\title` print runs on the cover in place (`titlepage_class_call`,
+% OD #629), its `\author` does not, so the cover lacks the author pdflatex prints there and the HTML loses it.
+% design: run a class's printing `\author` on the cover in place as OD #629 runs `\title` (extend
+%   `titlepage_class_call` to `author`); the cover then prints title and author in PDF order and keeps standing.
+%   Classing the cover instead (`ltx_titlepage_before`) moves the title block below the abstract (COVER review B1).
+% witness: 1006.5322 (glas.sty; "D.H. Saxon", "On Behalf of the H1 and ZEUS collaborations"); sibling
+%   `titlepage_refused_title_prints_on_the_cover.tex` (perfect_kernel_batch68t)
+% oracle:  pdflatex 0 errors: page 1 "GLAS-PPE/2010-06", "Prompt photon production at HERA", "D.H. Saxon",
+%          "University of Glasgow", "On Behalf of the H1 and ZEUS collaborations", the abstract
+% engines: rust MAINDEC04 and COVER = 0 errors, the cover standing with the title in place and no author: the author
+%          nowhere in the HTML; Perl 0 errors, its XML keeps the creator, but its XSLT hides the title and the author
+%          beside any titlepage (LaTeXML-structure-xhtml.xsl:359)
+% expect:  0 errors, 0 warnings; the cover, standing, prints "GLAS-PPE/2010-06", the title, "D.H. Saxon", "University
+%          of Glasgow", the collaboration line and the abstract, in that order
+% status:  RED (MAINDEC04, COVER; row COVERCREATOR)
+% preload: ar5iv.sty
+\documentclass{article}
+\makeatletter
+\def\title#1{\vskip1em\begin{center}\large\bfseries#1\end{center}\vskip1.5em}
+\def\author#1{\begin{center}#1\end{center}}
+\makeatother
+\begin{document}
+\begin{titlepage}
+\begin{flushright}GLAS-PPE/2010-06\end{flushright}
+\title{Prompt photon production at HERA}
+\author{D.H. Saxon\\ University of Glasgow\\ {\em On Behalf of the H1 and ZEUS collaborations}}
+\begin{abstract}
+New results are presented on prompt photon production.
+\end{abstract}
+\end{titlepage}
+\section{Isolated photons}
+Body text.
+\end{document}

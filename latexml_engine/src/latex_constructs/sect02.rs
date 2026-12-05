@@ -659,6 +659,9 @@ pub(crate) fn load() -> Result<()> {
       // #246/#247 position markers never reach the output (the core finalize
       // sweeps stragglers too).
       remove_frontmatter_marks(document);
+      // A cover beside a printed title block that does not print it all stands for no title (first: its class's
+      // `\title` print then goes, below).
+      settle_covers_beside_the_title(document)?;
       // A class's `\title` print on a cover stays only beside a top-level `ltx:titlepage` (OXIDIZED_DESIGN #629).
       settle_cover_title_ink(document);
       // A field print no placement settled keeps its ink (`\lx@field@mark`, OXIDIZED_DESIGN #715).

@@ -403,7 +403,7 @@ fn unspaced_script(c: char) -> bool {
 }
 
 /// The text of `node` without what the nodes `skip` hold.
-fn text_outside(node: &Node, skip: &[Node], out: &mut String) {
+pub(super) fn text_outside(node: &Node, skip: &[Node], out: &mut String) {
   for child in node.get_child_nodes() {
     if child.get_type() == Some(NodeType::ElementNode) {
       if !skip.contains(&child) {
