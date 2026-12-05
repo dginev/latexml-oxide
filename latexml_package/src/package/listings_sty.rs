@@ -2812,10 +2812,15 @@ pub fn lst_process_display_with(
   // read-back of a raw box, or — for the binding's listing environments, which run no such group — the
   // box's resolved setting (`tcolorbox_sty::tcb_store_pending_title`). Its box title is then the only
   // one: 2409.11413's `\lstset{title=\lstname}` emptied every box's "Listing N: …" title.
-  // Guard `perfect_kernel_batch77m::tcb_box_title_replaces_the_listings_title`.
+  // Guard `perfect_kernel_batch77m::tcb_box_title_replaces_the_listings_title`. The binding's own empty
+  // `\lst@MakeCaption` equals `\@gobble` too (equality ignores `\long`), so it is told apart by identity.
+  let make_caption = lookup_meaning(&T_CS!("\\lst@MakeCaption"));
   let gobbled = matches!(
-    (lookup_meaning(&T_CS!("\\lst@MakeCaption")), lookup_meaning(&T_CS!("\\@gobble"))),
-    (Some(a), Some(b)) if a == b
+    (&make_caption, lookup_meaning(&T_CS!("\\@gobble"))),
+    (Some(a), Some(b)) if *a == b
+  ) && !matches!(
+    (&make_caption, lookup_meaning(&T_CS!("\\lx@lst@MakeCaption"))),
+    (Some(Stored::Expandable(a)), Some(Stored::Expandable(b))) if Rc::ptr_eq(a, &b)
   );
   let tcb_remove_caption = lookup_bool("tcb_pending_remove_caption");
   AssignValue!("tcb_pending_remove_caption" => false, Scope::Global);
@@ -3448,14 +3453,24 @@ LoadDefinitions!({
   //   input, and :1743/:1802 `\lst@Init`/`\lst@DeInit`, which open and close a listing's group: here the line is
   //   appended as it is and the listing is that group. mmacells.sty:619-636 builds its inline cells from them and the
   //   hooks below (`\lsthk@PreSet\lstset{…}\lsthk@TextStyle\lst@Init\relax…\lst@DeInit`, as `\lstinline`,
-  //   :1944-1945; 1705.02863, 1712.09863, 1806.04503, 2012.00279, 2012.07851 — 9 errors per paper).
+  //   :1944-1945; 1705.02863, 1712.09863, 1806.04503, 2012.00279, 2012.07851 — 9 errors per paper);
+  // - what a document's copy of :1802-1830 `\lst@DeInit` calls (1704.06338's dbk_misc.sty:105-148, run by the
+  //   binding's `\lstinline`): :773 `\lst@XPrintToken` and :723 `\lst@DoNewLines` (nothing pending), :1838
+  //   `\lst@EOLUpdate`, :700 `\lst@newlines`, :1801 `\lst@ifshowlines`, :1832 `\lst@maxwidth`, :1736
+  //   `\lst@belowskip`, :1394 `\lst@multicols` and :1720-1722 `\lst@float` (no key of the binding sets either;
+  //   `\lst@float` is `\relax` at top level too, where listings leaves it undefined outside a listing), :1831
+  //   `\lst@@checkend`, and :1635 `\lst@MakeCaption` (empty: the binding makes a display's caption itself), kept as
+  //   `\lx@lst@MakeCaption` so `lst_process_display_with` tells it from a gobbling one.
   RawTeX!(r"\def\lst@InterruptModes{}\def\lst@ReenterModes{}\def\lst@PrintToken{}\def\lst@CalcLostSpaceAndOutput{}
 \def\lst@whitespacetrue{\global\let\lst@ifwhitespace\iftrue}\def\lst@whitespacefalse{\global\let\lst@ifwhitespace\iffalse}
 \lst@whitespacetrue
 \def\lst@boxtrue{\let\lst@ifbox\iftrue}\def\lst@boxfalse{\let\lst@ifbox\iffalse}\lst@boxfalse
 \let\lst@label\@empty \def\lst@aboveskip{\medskipamount}\def\lst@frametextsep{3pt}\newdimen\lst@width
 \def\lst@FVConvert#1\@nil{\expandafter\def\expandafter\lst@arg\expandafter{\lst@arg#1}}\let\lst@arg\@empty
-\def\lst@Init#1{\begingroup}\def\lst@DeInit{\endgroup}");
+\def\lst@Init#1{\begingroup}\def\lst@DeInit{\endgroup}
+\def\lst@XPrintToken{}\def\lst@DoNewLines{}\def\lst@EOLUpdate{\lsthk@EOL\lsthk@InitVarsEOL}\newcount\lst@newlines
+\let\lst@ifshowlines\iffalse \newdimen\lst@maxwidth \def\lst@belowskip{\medskipamount}\let\lst@multicols\@empty
+\let\lst@float\relax \let\lst@@checkend\@checkend \def\lst@MakeCaption#1{}\let\lx@lst@MakeCaption\lst@MakeCaption");
 
   // \lstnewenvironment — define new listing environments
   // Perl: DefPrimitive('\lstnewenvironment {}[Number][] DefPlain DefPlain', sub { ... })
