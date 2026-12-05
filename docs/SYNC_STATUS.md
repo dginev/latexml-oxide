@@ -1320,7 +1320,7 @@ Rules that keep this file honest and mergeable:
     and a value near TeX's limit errs in one and not the other. Witness 2609.20331 (`\measure{k} \wire[d]{q}` in
     `{quantikz}`; `RC_DIMENTOOLARGE_2026-12-05.md` root C; Perl-origin). Scope (DG): one DRY Rust helper for all
     operations, pgfmath's accuracy under pdflatex, behaviour checked with minimal pgfmath repros across TeX Live years;
-    keep the speed. Parked writer branch `pk/PGFMATHSP` (checkpoint `2f2af7442bd`); OD #1229 and KPE #1391 reserved; 3
+    keep the speed. Parked writer branch `pk/PGFMATHSP` (checkpoint `2f2af7442bd`); 3
 ---
 
 ## v0.8.2 worklist — ranked, untouched until v0.8.1 ships (DG 2026-11-28)
