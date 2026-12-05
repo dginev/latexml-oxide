@@ -1,0 +1,13 @@
+% witness: none (MEANINGPROTECT r2 probe r01)
+% oracle:  pdflatex (TL 2025) 0 errors; "XAPP ok" on the terminal; "A M[A] B." (xpatch.sty:51-123 appends `[A]` to
+%          the body of `\mbox␣`, after the box)
+% engines: rust = "XAPP fail", 1 Warning (`\mbox` stands for a robust command whose inner takes arguments), "A M B.":
+%          the binding is a constructor, so there is no body to append to; appending to the wrapper instead would
+%          make `[` the box's argument; rust base = "XAPP fail", 0 warnings, "A M B."
+% expect:  0 errors, 0 warnings; "XAPP ok"; "A M[A] B."
+% status:  RED (no guard; the Warning counts the dropped hook)
+\documentclass{article}
+\usepackage{xpatch}\xapptocmd\mbox{[A]}{\typeout{XAPP ok}}{\typeout{XAPP fail}}
+\begin{document}
+A \mbox{M} B.
+\end{document}

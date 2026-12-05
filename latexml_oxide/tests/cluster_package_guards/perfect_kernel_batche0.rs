@@ -3454,7 +3454,11 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   ("latexml_engine/src/tex_box.rs", 11),
   // (EOFPUTBACK fix 1, -1 each: `\string`'s and `\meaning`'s end-of-input `\relax` is `gullet::token_or_relax`'s)
   ("latexml_engine/src/tex_character.rs", 9),
-  ("latexml_engine/src/tex_debugging.rs", 18),
+  // (MEANINGPROTECT, 18 -> 20: `\meaning`'s robust-wrapper text names `\N␣` and `\N code` from the definition's name,
+  // as latex.ltx's `\MakeRobust` names `\N␣`, and reads both by meaning, `has_meaning`)
+  // (MEANINGPROTECT r2, 20 -> 21: `robust_binding_inner` reads the binding by meaning, `lookup_meaning`, for etoolbox's
+  // hooks; the over-approximate count takes the meaning read for a spelling)
+  ("latexml_engine/src/tex_debugging.rs", 21),
   ("latexml_engine/src/tex_file_io.rs", 4),
   // (PDFPRIM, 16 -> 12: `read_font_ident` tells `\font` and the family ranges by meaning, `defined_as`)
   // (FONTIDENT, 12 -> 11: `read_font_ident` reads the meaning once, `Token::with_meaning_name`, which the `meaning(`

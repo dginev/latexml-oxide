@@ -1,0 +1,45 @@
+% witness: 1306.1933 (amsmathred.sty:579-597, amsmath v2.13's accent scan `\def\@tempb#1>…` of `\meaning\hat`),
+%          1510.03229, 0906.5255
+% oracle:  pdflatex (TL 2025) 0 errors; "M: hat OK vec OK frac OK emph OK mbox OK myhat OK hat OK hbox OK overline OK",
+%          "I: same differ", "U: alpha plain counterwithin plain inner plain" (a `\csname alpha \endcsname`
+%          probe, an ltcmd command, the inner of a robust binding: no wrapper text),
+%          "Before. Kept. Old: protect. New: mathaccent. Stripped: \protect \hat"; "F: robust";
+%          `\meaning\hat` = `macro:->\protect \hat  ` (latex.ltx:13474-13477 `\MakeRobust`)
+% engines: rust base = every robust M: row BAD (`\meaning\hat` = `\hat`), the old scan runs away to the `\par`
+%          ("Paragraph ended before \@tempb"), 5 errors, 1 warning; Perl prints the bare name too
+%          (TeX_Debugging.pool.ltxml:97-169)
+% expect:  0 errors, 0 warnings; every M: row OK; "I: same differ"; every U: row plain; the scan paragraph whole
+% status:  RED -> GREEN (MEANINGPROTECT)
+\documentclass{article}
+\makeatletter
+\def\robustwant#1{\detokenize{macro:->}\expandafter\detokenize\expandafter{\expandafter\protect\csname#1 \endcsname}}
+\def\row#1#2{\expandafter\@gobble\string#1\edef\got{\meaning#1}\edef\want{#2}%
+  \ifx\got\want\ OK\else\ BAD[\meaning#1]\fi\space}
+\def\plainrow#1#2#3{#1\edef\want{\robustwant{#3}}\edef\got{\meaning#2}\ifx\got\want\ WRAPPER\else\ plain\fi\space}
+\let\myhat\hat
+\expandafter\let\expandafter\obinner\csname overbrace \endcsname
+\def\@tempa#1{\expandafter\@tempb\meaning#1\@nil#1}% amsmath v2.13
+\def\@tempb#1>#2#3 #4\@nil#5{\gdef\oldscan{#3}}
+\@tempa{\hat}
+\def\@tempa#1{\@ifundefined{\expandafter\@gobble\string#1\space}{\expandafter\@tempb\meaning#1\@nil#1}% amsmath.sty:760
+  {\expandafter\expandafter\expandafter\@tempb\expandafter\meaning\csname\expandafter\@gobble\string#1\space\endcsname\@nil#1}}
+\def\@tempb#1>#2#3 #4\@nil#5{\expandafter\ifx\csname#3\endcsname\mathaccent\gdef\newscan{mathaccent}\else\gdef\newscan{#3}\fi}
+\@tempa{\hat}
+\edef\stripped{\expandafter\strip@prefix\meaning\hat}
+\def\keptmacro{Kept.}
+\begin{document}
+\ttfamily
+M: \row\hat{\robustwant{hat}}\row\vec{\robustwant{vec}}\row\frac{\robustwant{frac}}\row\emph{\robustwant{emph}}%
+\row\mbox{\robustwant{mbox}}\row\myhat{\robustwant{hat}}%
+\expandafter\row\csname hat \endcsname{\detokenize{macro:->\mathaccent "705E\relax }}%
+\row\hbox{\string\hbox}\row\overline{\string\overline}
+
+I: \ifx\hat\myhat same\else differ\fi\ \ifx\hat\check same\else differ\fi
+
+U: \plainrow{alpha}\alpha{alpha}\plainrow{counterwithin}\counterwithin{counterwithin}%
+\plainrow{inner}\obinner{overbrace}
+
+\rmfamily Before. \keptmacro\ Old: \oldscan. New: \newscan. Stripped: \texttt{\stripped}
+
+F: \ifcsname hat \endcsname robust\else plain\fi\show\hat
+\end{document}
