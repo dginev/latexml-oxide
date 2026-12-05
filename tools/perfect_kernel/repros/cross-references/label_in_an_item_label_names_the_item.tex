@@ -1,0 +1,23 @@
+% A `\label` in an `\item[…]` label (no note): read once, it names the item, as before the item label's typerefnum
+% copy had its `\label` neutralized (issue 1211). A no-regression row.
+% oracle:  pdflatex 0 errors: "See 1 and ." (LaTeX's `\@currentlabel` is the last numbered item's, or empty)
+% engines: rust MAINDEC07 = the same XML
+% expect:  0 errors, 0 warnings; each item labelled, each `\ref` names its label
+% status:  GREEN (a no-regression row)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `labels="LABEL:it-b"`
+% row:     count 1 `labels="LABEL:it-t"`
+% row:     has `<tag role="typerefnum">item (b)</tag>`
+% row:     has `<tag role="typerefnum">item Term</tag>`
+\documentclass{article}
+\begin{document}
+\begin{enumerate}
+\item First
+\item[(b)\label{it-b}] Second
+\end{enumerate}
+\begin{description}
+\item[Term\label{it-t}] Body.
+\end{description}
+See \ref{it-b} and \ref{it-t}.
+\end{document}

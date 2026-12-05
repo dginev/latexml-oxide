@@ -1436,6 +1436,8 @@ impl Token {
   pub fn get_catcode(&self) -> Catcode { self.code }
   /// is the current one
   pub fn is_executable(&self) -> bool { self.code.is_executable() }
+  /// A control sequence or an active character ([`Catcode::is_active_or_cs`]).
+  pub fn is_active_or_cs(&self) -> bool { self.code.is_active_or_cs() }
 
   /// neutralize really should only retroactively imitate what Semiverbatim would have done.
   /// So, it needs to neutralize those in SPECIALS

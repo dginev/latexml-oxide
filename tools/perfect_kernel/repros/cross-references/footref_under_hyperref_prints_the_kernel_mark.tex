@@ -1,11 +1,14 @@
 % mechanism: hyperref keeps the kernel's `\footref` (hyperref.sty:7288-7300; latex.ltx:17702-17707), a superscript
 %   footnote mark; our binding, as Perl's (hyperref.sty.ltxml:275 `Let('\footref','\ref')`), makes it a bare `\ref`.
-%   pk/ISSUE1211 drops that `\let`; with this branch's kernel `\@makefnmark` the mark is then `<sup>`
+%   the binding now drops that `\let`, and the kernel's `\@makefnmark` makes the mark a `<sup>`
 % witness: GitHub issue 1211
 % oracle:  pdflatex 0 `!`: "Text1 more1." (the second "1" a superscript)
-% engines: rust MAINDEC07, pk/FNMARKSTUB 0 errors, `more<ref labelref="LABEL:fn"/>`; perl 0.8.8 the same
+% engines: rust MAINDEC07 0 errors, `more<ref labelref="LABEL:fn"/>`; perl 0.8.8 the same
 % expect:  0 errors, 0 warnings; `more<sup><ref labelref="LABEL:fn"/></sup>.`
-% status:  RED (MAINDEC07, pk/FNMARKSTUB)
+% status:  RED (MAINDEC07) -> GREEN (FNMARKSTUB + ISSUE1211)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `more<sup><ref labelref="LABEL:fn"/></sup>.`
 \documentclass{article}
 \usepackage{hyperref}
 \begin{document}

@@ -3,6 +3,16 @@
 
 use super::*;
 
+/// `\lx@tags{…}` of every form `tag_forms` builds for a type.
+fn make_tags(ttype: &Tokens, reread_source: bool) -> Result<Tokens> {
+  let mut lx_tags = vec![T_CS!("\\lx@tags"), T_BEGIN!()];
+  for (_printed_here, form) in tag_forms(ttype, reread_source)? {
+    lx_tags.extend(form.unlist());
+  }
+  lx_tags.push(T_END!());
+  Ok(Tokens::new(lx_tags))
+}
+
 pub(in crate::base_utilities) fn load() -> Result<()> {
   //======================================================================
   // Tags & Titles
@@ -26,14 +36,10 @@ pub(in crate::base_utilities) fn load() -> Result<()> {
   // The design reflects LaTeX needs, more than TeX, but support starts here!
 
   // This collects up the various declared ltx:tag's into an ltx:tags
-  DefMacro!("\\lx@make@tags {}", sub[(ttype)] {
-    let mut lx_tags = vec![T_CS!("\\lx@tags"), T_BEGIN!()];
-    for (_printed_here, form) in tag_forms(&ttype)? {
-      lx_tags.extend(form.unlist());
-    }
-    lx_tags.push(T_END!());
-    Ok(Tokens::new(lx_tags))
-  });
+  DefMacro!("\\lx@make@tags {}", sub[(ttype)] { make_tags(&ttype, false) });
+  // The tags of a label the document wrote (`\item[…]`, `\tag{…}`, `\bibitem[…]`): the reference forms re-read it, its
+  // notes, `\label`s and index entries neutralized (`tag_forms`, OD #1233).
+  DefMacro!("\\lx@make@reread@tags {}", sub[(ttype)] { make_tags(&ttype, true) });
   DefMacro!("\\lx@tag@texttilde", "\\lx@NBSP", protected => true);
 
   // Remove the last closed node, if it's empty.

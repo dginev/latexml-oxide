@@ -4143,7 +4143,7 @@ pub(crate) fn eqnarray_next_number_tags() -> Result<Digested> {
   })
   .unwrap_or_else(|| String::from("equation"));
   let mut tokens = vec![T_CS!("\\lx@tags"), T_BEGIN!()];
-  for (printed_here, form) in tag_forms(&Tokens::new(Explode!(counter)))? {
+  for (printed_here, form) in tag_forms(&Tokens::new(Explode!(counter)), false)? {
     if !printed_here {
       tokens.extend(form.unlist());
     }
