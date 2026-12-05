@@ -408,6 +408,15 @@ LoadDefinitions!({
       },
       _ => out.extend(title.unlist()),
     }
+    // titlesec's `#4{#8}` has no token after the title: the kernel's stand-in for latex.ltx's `\@@par` (sect04.rs
+    // `\lx@empty\unskip`, last before the title's closing braces) goes (mfirstuc's `\capitalisefmtwords` read it as
+    // words). By identity: a user's `\@empty` in the title stays (`\ifx\x\@empty`).
+    if let Some(at) = out.iter().rposition(|t| t.get_catcode() != Catcode::END)
+      && at > 0
+      && out[at - 1..=at] == [T_CS!("\\lx@empty"), T_CS!("\\unskip")]
+    {
+      out.drain(at - 1..=at);
+    }
     out.push(T_END!());
     Ok(Tokens::new(out))
   });

@@ -5,6 +5,7 @@
 % group-closing `}` where their list should be is refused and left, as for any
 % macro argument (`{{\tikzset}\marg{options}}`, sa-tikz-doc.tex:336, with
 % `\tikzset` = `\pgfqkeys{/tikz}`); a primitive's `{}` parameter consumed it.
+% Each is TeX's "Argument of … has an extra }" and its inserted `\par` (tex.web §395): pdflatex 6 errors, X / Y / Z.
 \pgfkeys{/t/a/.code={[a:#1]}}
 \begingroup{{\pgfqkeys{/t}}X}\endgroup
 \begingroup{{\pgfkeysalso}Y}\endgroup

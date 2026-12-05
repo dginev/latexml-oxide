@@ -1,0 +1,24 @@
+% latex.ltx:17259 `#8\@@par` and :17310 `#5\@@par` end a heading's title with a paragraph end, which removes a last
+%   glue (tex.web §816): the space xspace adds before the stand-in (xspace.sty:48-52 holds no `\@@par`) and a
+%   written trailing space. The kernel follows its stand-in with `\unskip`; a toc copy differing only by that space is
+%   the title (no `<toctitle>`). A box and the kernel's one-line caption keep the space, as their `\sbox` does; a
+%   long caption (`#1: #2\par`) and caption.sty's (`\@finalstrut`) drop it.
+% oracle:  pdflatex 0 `!`; "1 Results of MeTh", "Star MeTh", "2 Space at end", "Figure 1: Run of MeTh"
+% engines: rust (RUNAWAY395 r3) "Results of MeTh " and a `<toctitle>`; rust (MAINDEC04) "Space at end "
+% expect:  0 errors, no trailing space in a title, no `<toctitle>`
+% status:  RED (RUNAWAY395 r3) -> GREEN (RUNAWAY395 r4, OD #1219)
+% preload: none
+% row:     has `<title><tag close=" ">1</tag>Results of MeTh</title>`
+% row:     has `<title>Star MeTh</title>`
+% row:     has `<title><tag close=" ">2</tag>Space at end</title>`
+% row:     lacks `<toctitle>`
+% row:     has `<caption><tag close=": ">Figure 1</tag>Run of MeTh </caption>`
+\documentclass{article}
+\usepackage{xspace}\newcommand\meth{MeTh\xspace}
+\begin{document}
+\section{Results of \meth}
+\section*{Star \meth}
+\section{Space at end }
+\begin{figure}\caption{Run of \meth}\end{figure}
+After.
+\end{document}

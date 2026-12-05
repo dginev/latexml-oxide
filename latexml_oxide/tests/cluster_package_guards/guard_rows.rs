@@ -394,6 +394,7 @@ concerns! {
   captions_floats => "captions-floats",
   class_bindings => "class-bindings",
   cross_references => "cross-references",
+  expansion_primitives => "expansion-primitives",
   index_bib => "index-bib",
   package_bindings => "package-bindings",
   parameter_conditional => "parameter-conditional",

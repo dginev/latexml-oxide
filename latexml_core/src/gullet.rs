@@ -682,6 +682,25 @@ pub fn abandon_argument_at_par(par: Token) {
   gullet_mut!().runaway_argument = Some(Runaway::Paragraph(par));
 }
 
+/// Whether `token`, read into a macro argument, is a `}` that ends the call (tex.web §392 `cur_tok<right_brace_limit`,
+/// §395): a right brace met while a macro's arguments are read, delimited or not.
+#[inline]
+pub fn is_extra_brace_in_argument(token: &Token) -> bool {
+  token.get_catcode() == Catcode::END && scanner_status() == ScannerStatus::Matching
+}
+
+/// A macro's argument scan met a `}` ([`is_extra_brace_in_argument`]): "Argument of \x has an extra }", the `}` put
+/// back, and the `\par` TeX inserts returned as the reader's next token, the rest of the call read as a non-`\long`
+/// macro's (tex.web §395 `long_state:=call`): a `\par` delimiter takes it, any other reader ends the call (§396).
+pub fn insert_par_at_extra_brace(brace: Token) -> Result<Token> {
+  let cs = gullet!().warning_index;
+  let cs = cs.map(|cs| cs.to_string()).unwrap_or_default();
+  unread_one(brace);
+  PAR_ENDS_ARGUMENT.with(|c| c.set(true));
+  Error!("unexpected", "}", s!("Argument of {cs} has an extra }}"));
+  Ok(T_CS!("\\par"))
+}
+
 /// Set the token limit and reset progress. Returns previous (limit, progress) for restoration.
 pub fn set_token_limit(limit: Option<usize>) -> (Option<usize>, usize) {
   let mut g = gullet_mut!();
@@ -3663,8 +3682,13 @@ pub fn read_until(delim: &Tokens) -> Result<Option<Tokens>> {
 
   if ntomatch == 1 {
     let want = &want[0];
+    // The `\par` §395 inserts at a `}`, read next.
+    let mut inserted: Option<Token> = None;
     loop {
-      let token = match read_token()? {
+      let token = match inserted
+        .take()
+        .map_or_else(read_token, |par| Ok(Some(par)))?
+      {
         Some(t) => t,
         None => {
           // A delimited macro argument that runs off a file's end abandons
@@ -3689,6 +3713,10 @@ pub fn read_until(delim: &Tokens) -> Result<Option<Tokens>> {
       if is_par_ending_argument(&token) {
         abandon_argument_at_par(token);
         return Ok(Some(Tokens!()));
+      }
+      if is_extra_brace_in_argument(&token) {
+        inserted = Some(insert_par_at_extra_brace(token)?);
+        continue;
       }
       match token.get_catcode() {
         Catcode::MARKER => {
@@ -3717,10 +3745,15 @@ pub fn read_until(delim: &Tokens) -> Result<Option<Tokens>> {
     }
   } else {
     let mut ring = VecDeque::new();
+    let mut inserted: Option<Token> = None;
+    let mut met_brace = false;
     loop {
       // prefill the required number of tokens
       while ring.len() < ntomatch {
-        let token = match read_token()? {
+        let token = match inserted
+          .take()
+          .map_or_else(read_token, |par| Ok(Some(par)))?
+        {
           Some(t) => t,
           None => {
             if argument_ran_off_a_file()? {
@@ -3742,6 +3775,20 @@ pub fn read_until(delim: &Tokens) -> Result<Option<Tokens>> {
         if is_par_ending_argument(&token) && !continues_partial_match(&ring, want) {
           abandon_argument_at_par(token);
           return Ok(Some(Tokens!()));
+        }
+        if is_extra_brace_in_argument(&token) {
+          let par = insert_par_at_extra_brace(token)?;
+          // A delimiter starting with `\par` takes the inserted one and meets the `}` again: TeX loops to its error cap;
+          // the second `}` ends the call.
+          if met_brace {
+            abandon_argument_at_par(par);
+            return Ok(Some(Tokens!()));
+          }
+          met_brace = true;
+          // The `}` ends any partial match (§397): the ring's tokens are the argument's.
+          tokens.extend(ring.drain(..));
+          inserted = Some(par);
+          continue;
         }
         // Perl: $$token[1] == CC_BEGIN — direct catcode check. A `{` that completes the delimiter (one ending in `{`,
         // from a parameter text's closing `#{`) is its last token: tex.web §392 compares the token with the delimiter
@@ -3849,6 +3896,11 @@ pub fn read_until_brace() -> Result<Option<Tokens>> {
       },
       Some(token) if is_par_ending_argument(&token) => {
         abandon_argument_at_par(token);
+        return Ok(None);
+      },
+      // The `\par` inserted at a `}` is no `{`: it ends the call (§395).
+      Some(token) if is_extra_brace_in_argument(&token) => {
+        abandon_argument_at_par(insert_par_at_extra_brace(token)?);
         return Ok(None);
       },
       Some(token) => tokens.push(token),
@@ -4255,6 +4307,12 @@ pub fn read_arg_or_none(expansion_level: ExpansionLevel) -> Result<Option<Tokens
     // An undelimited argument that is `\par` ends a non-`\long` macro's call (tex.web §392).
     Some(token) if is_par_ending_argument(&token) => {
       abandon_argument_at_par(token);
+      Ok(Some(Tokens!()))
+    },
+    // A `}` is no undelimited macro argument (tex.web §395; Perl's readArg takes it, Gullet.pm:732), and the `\par`
+    // inserted for it ends the call. Witness 1012.2852.
+    Some(token) if is_extra_brace_in_argument(&token) => {
+      abandon_argument_at_par(insert_par_at_extra_brace(token)?);
       Ok(Some(Tokens!()))
     },
     Some(token) => {

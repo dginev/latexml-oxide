@@ -1,0 +1,51 @@
+% A macro argument that meets a closing `}` (undelimited; delimited by one token, by two, by `#{`) is TeX's "Argument
+%   of \x has an extra }" (tex.web §392, §395): the `}` is put back, `\par` inserted, and the call abandoned there
+%   ("Paragraph ended before \x was complete", §396), \long or not; the group then closes and the text after it is
+%   kept. Perl's readArg (Gullet.pm:732) and readUntil took the `}` into the argument, so an `\edef` read on to the
+%   end of the file.
+% witness: 1012.2852 (TL 2025's kernel `\Ref` in a `\protected@edef` reaches `\@firstoffive{…}}`; its last ~370
+%          lines and 34 bibitems were lost)
+% oracle:  pdflatex 12 `!` (an "extra }" and a "Paragraph ended" for each of \firstoffive, \@firstoffive, \pair,
+%          \lpair, \dd, \hb); "Before words. / Middle words. / Kernel words. / Two / args. / Long / args. / Ring /
+%          words. / Hash / words. / Balanced [a,b] and [c,d] stay. / After words."
+% engines: rust (MAINDEC04) 4 errors (\y undefined, "Paragraph ended before" \dd and \hb, "readBalanced ran out of
+%          input"), "Before words." only; perl 3 errors (\y undefined, "Missing argument Until:.;", "readBalanced ran
+%          out of input"), "Before words." only
+% expect:  12 errors, every paragraph kept, the balanced calls unchanged
+% status:  RED (MAINDEC04) -> GREEN (RUNAWAY395, OD #1219)
+% preload: none
+% row:     errors 12
+% row:     count 13 `<para `
+% row:     has `<para xml:id="p2"> <p>Middle words.</p> </para>`
+% row:     has `<para xml:id="p3"> <p>Kernel words.</p> </para>`
+% row:     has `<para xml:id="p4"> <p>Two</p> </para> <para xml:id="p5"> <p>args.</p> </para>`
+% row:     has `<para xml:id="p6"> <p>Long</p> </para> <para xml:id="p7"> <p>args.</p> </para>`
+% row:     has `<para xml:id="p8"> <p>Ring</p> </para> <para xml:id="p9"> <p>words.</p> </para>`
+% row:     has `<para xml:id="p10"> <p>Hash</p> </para> <para xml:id="p11"> <p>words.</p> </para>`
+% row:     has `<para xml:id="p12"> <p>Balanced [a,b] and [c,d] stay.</p> </para>`
+% row:     has `<para xml:id="p13"> <p>After words.</p> </para>`
+\documentclass{article}
+\def\firstoffive#1#2#3#4#5{#1}
+\def\pair#1#2{[#1,#2]}
+\long\def\lpair#1#2{[#1,#2]}
+\def\dd#1.;{<#1>}
+\def\hb#1#{<#1>}
+\begin{document}
+Before words.
+
+{\edef\x{\firstoffive{a}}} Middle words.
+
+\makeatletter\edef\y{\@firstoffive{a}}\makeatother Kernel words.
+
+Two {\pair{a}} args.
+
+Long {\lpair{a}} args.
+
+Ring {\dd a.b} words.
+
+Hash {\hb a} words.
+
+Balanced {\pair{a}{b}} and {\pair cd} stay.
+
+After words.
+\end{document}

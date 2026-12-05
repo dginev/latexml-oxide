@@ -1,0 +1,27 @@
+% A paper's own pgf 2.10 `pgfrcs.code.tex` (beside this file: its `\Provides…RCS` macros as shipped, the rest
+% reduced) reads `\Provides…RCS` only as `[…] $Header…$`: `\pgfrcs@parserest`'s `\let\next=` takes the `{` of TeX
+% Live's `\ProvidesFileRCS{name}` calls and `\pgfrcs@package#1$` meets its `}` (tex.web §395). The pgfrcs binding
+% redefines the three macros in TL 2025's tolerant form (pgfrcs.code.tex:54-131), which takes all three call forms.
+% witness: 1301.4975 (and the 12 other papers of the RUNAWAY395 A/B that ship a pgfrcs.code.tex)
+% oracle:  pdflatex with TL's pgfrcs.code.tex 0 `!`, "First paragraph." "Node text" "Last paragraph.", the log
+%          "File: rcsa.code.tex", "Package: rcsb", "rcsc", "rcsd"; with this copy 101 `!` (Argument of \next has an
+%          extra } ×34 …) and no PDF
+% engines: rust MAINDEC04 3 errors (Paragraph ended before \next, tikzpicture and \node undefined: tikz never
+%          loaded); rust RUNAWAY395 r2 102 errors; perl not run
+% expect:  0 errors, 0 warnings; the three paragraphs whole, the node's text in the picture
+% guard:   perfect_kernel_batchrunaway395::old_pgfrcs_copy_takes_tl_call_forms
+% status:  RED (RUNAWAY395 r2) -> GREEN (RUNAWAY395 r3)
+\documentclass{article}
+\usepackage{pgfrcs}
+\ProvidesFileRCS{rcsa.code.tex}
+\ProvidesPackageRCS $Header: /cvsroot/pgf/pgf/generic/pgf/basiclayer/rcsb.code.tex,v 1.7 2010/04/11 07:09:19 user Exp $
+\ProvidesPackageRCS[v\pgfversion] $Header: /cvsroot/pgf/pgf/generic/pgf/basiclayer/rcsc.code.tex,v 1.8 2010/04/12 07:09:19 user Exp $
+\ProvidesPackageRCS{rcsd.code.tex}
+\usepackage{tikz}
+\begin{document}
+First paragraph.
+
+\begin{tikzpicture}\node {Node text};\end{tikzpicture}
+
+Last paragraph.
+\end{document}

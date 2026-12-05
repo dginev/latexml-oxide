@@ -1,0 +1,32 @@
+% Under caption.sty a caption's last macro reads `\caption@ifstrut`, set after `\caption@textformat{#2}`
+%   (caption3.sty:1706-1707), not a `}` (tex.web §395); `\lx@empty` stands in after the emptiness test (an empty
+%   caption has no separator, :1680-1683) and after the text format (`period`'s `.` is read first, as in TeX). The
+%   starred caption takes the same `\caption@make`. The list copy of the first caption meets its `}`, as LaTeX's .lof
+%   write does. An `\xspace` that then adds a space leaves none: `\@finalstrut` starts with `\unskip` (:1707-1708,
+%   latex.ltx:16396), so `\unskip` follows the stand-in.
+%   subcaption's caption: `subcaption_text_ends_before_a_token.tex`.
+% oracle:  pdflatex 2 `!` (the .lof write); "Figure 1. cap [—", "Figure 2", "star [—", "Table 1: tab [.—]"; Figure 3's
+%          list (`\showlists` at `\caption@textend`) ends `\rule(0.0+3.60004)x0.0` with no glue after "MeTh"
+% engines: rust (RUNAWAY395 r3) 4 errors, "[—]" lost from Figure 1; rust (MAINDEC04) 0 errors; r4 "MeTh </caption>"
+% expect:  2 errors, each caption's text kept ("[—]": the stand-in's `]`)
+% status:  RED (RUNAWAY395 r3) -> GREEN (RUNAWAY395 r4, OD #1219); xspace row RED (r4) -> GREEN (the `\unskip`)
+% preload: none
+% row:     errors 2
+% row:     has `<caption><tag close=". ">Figure 1</tag>cap [—]</caption>`
+% row:     has `<toccaption><tag close=" ">1</tag>cap </toccaption>`
+% row:     has `<caption><tag>Figure 2</tag></caption>`
+% row:     has `<caption>star [—]</caption>`
+% row:     has `<caption><tag close=": ">Table 1</tag>tab [.—]</caption>`
+% row:     has `<caption><tag close=". ">Figure 3</tag>Run of MeTh</caption>`
+\documentclass{article}
+\usepackage{caption}\def\foo#1{[#1|]}
+\usepackage{xspace}\newcommand\meth{MeTh\xspace}
+\captionsetup[figure]{labelsep=period}\captionsetup[table]{textformat=period}
+\begin{document}
+\begin{figure}\caption{cap \foo}\end{figure}
+\begin{figure}\caption{}\end{figure}
+\begin{figure}\caption*{star \foo}\end{figure}
+\begin{table}\caption[t]{tab \foo}\end{table}
+\begin{figure}\caption{Run of \meth}\end{figure}
+After.
+\end{document}

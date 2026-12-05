@@ -1868,7 +1868,10 @@ fn caption_format_tokens(ty: Tokens, text: Tokens) -> Result<Tokens> {
       braced(&mut tokens, separator_cs);
     }
   }
-  let text = caption_text_format(text, text_format.filter(|_| !passthrough))?;
+  let text = caption_text_stand_in(caption_text_format(
+    text,
+    text_format.filter(|_| !passthrough),
+  )?);
   tokens.push(T_CS!("\\lx@format@title@@"));
   braced(&mut tokens, ty.unlist());
   line_break.extend(text.unlist());
@@ -1877,6 +1880,19 @@ fn caption_format_tokens(ty: Tokens, text: Tokens) -> Result<Tokens> {
     tokens.push(T_CS!("\\endgroup"));
   }
   Ok(Tokens::new(tokens))
+}
+
+/// caption3.sty:1706-1707 `\caption@textformat{#2}\caption@ifstrut`: the text's last macro reads a token, not a `}`
+/// (tex.web §395); `\lx@empty` stands in, as for the kernel's caption (sect09.rs). It follows the emptiness test, as an
+/// empty text has no separator (:1680-1683), and the text format, whose own tokens come first (`period`'s `.`). The
+/// `\unskip` after it is what that token then does: `\caption@ifstrut`'s `\@finalstrut` starts with `\unskip`
+/// (latex.ltx:16396), and with `strut=0` `\caption@textend`'s `\par` drops the last glue (tex.web §816), so an
+/// `\xspace` at the text's end leaves no space either way.
+fn caption_text_stand_in(text: Tokens) -> Tokens {
+  let mut tokens = text.unlist();
+  tokens.push(T_CS!("\\lx@empty"));
+  tokens.push(T_CS!("\\unskip"));
+  Tokens::new(tokens)
 }
 
 /// A caption's text in its text format (`textformat=`, caption3.sty:1708 `\caption@textformat{#2}`; `empty` keeps
@@ -1910,7 +1926,7 @@ fn caption_star_format_tokens(ty: Tokens, text: Tokens) -> Result<Tokens> {
   let ty_name = ty.to_string().trim().to_string();
   let hosted = lookup_bool("lx@caption@hosted");
   if ty_name.is_empty() || (ty_name.starts_with("sub") && !hosted) {
-    return Ok(text);
+    return Ok(caption_text_stand_in(text));
   }
   let get = |key: &str| caption_setting(&ty_name, key);
   let (font, text_font) = (get("font"), get("textfont"));
@@ -1918,14 +1934,14 @@ fn caption_star_format_tokens(ty: Tokens, text: Tokens) -> Result<Tokens> {
     get("textformat").filter(|f| f != "simple" && f != "default" && !caption_text_is_empty(&text));
   let mut tokens = caption_layout_tokens(&ty_name, auto);
   if font.is_none() && text_font.is_none() && text_format.is_none() {
-    tokens.extend(text.unlist());
+    tokens.extend(caption_text_stand_in(text).unlist());
     return Ok(Tokens::new(tokens));
   }
   tokens.push(T_BEGIN!());
   for spec in [font, text_font].iter().flatten() {
     tokens.extend(caption_font_tokens(spec)?);
   }
-  tokens.extend(caption_text_format(text, text_format)?.unlist());
+  tokens.extend(caption_text_stand_in(caption_text_format(text, text_format)?).unlist());
   tokens.push(T_END!());
   Ok(Tokens::new(tokens))
 }

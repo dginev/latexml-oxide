@@ -12,20 +12,24 @@ fn fatal_count(log: &str) -> usize { log.lines().filter(|l| l.starts_with("Fatal
 
 /// A one-token box argument `\caption` carries the box's `}` into the caption wrapper, which must not close a braced
 /// branch with it (astro-ph0107461 and 15 more: Fatal Mouth:EoF since 66d). As pdflatex prints it ("Figure 1:", then
-/// the text): the caption holds its tag, the text follows in the figure.
+/// the text): the caption holds its tag, the text follows in the figure. Since OD #1219 the caption reads the
+/// parbox body's last token, as `\@@par` in latex.ltx, where it had read the `}`: 0 errors, as pdflatex.
 #[test]
 fn caption_one_token_box_argument() {
   let (log, xml) = convert_counted(include_str!(
     "../../../tools/perfect_kernel/repros/captions-floats/caption_one_token_box_argument.tex"
   ));
-  assert_eq!((error_count(&log), fatal_count(&log)), (2, 0), "{log}");
+  assert_eq!((error_count(&log), fatal_count(&log)), (0, 0), "{log}");
   assert!(
     xml.contains(r#"<caption><tag close=": ">Figure 1</tag></caption>"#),
     "{xml}"
   );
-  assert!(
-    xml.contains(r#"<p xml:id="S0.F1.1">The variation in the diffuse emission.</p>"#),
-    "{xml}"
+  // (the text after the box on a line of its own, as pdflatex sets it below the caption's box)
+  assert_element(
+    &xml,
+    "figure",
+    &[r#"xml:id="S0.F1""#],
+    r#"<figure inlist="lof" labels="LABEL:difffrac_lb" xml:id="S0.F1"><tags><tag>Figure 1</tag><tag role="refnum">1</tag><tag role="typerefnum">Figure 1</tag></tags><toccaption><tag close=" ">1</tag></toccaption><caption><tag close=": ">Figure 1</tag></caption><break class="ltx_break"/><p class="ltx_figure_panel" xml:id="S0.F1.1">The variation in the diffuse emission.</p></figure>"#,
   );
   assert!(xml.contains("Text after."), "{xml}");
 }
@@ -99,8 +103,9 @@ fn svjour3_doubled_at_left_in_text_closes_once() {
   assert_eq!(
     (error_count(&log), warning_count(&log), fatal_count(&log)),
     // (the affiliation's open `\left` group closes with the item since 79l, `digest_in_own_group`: no "Attempt to end
-    // mode" errors nor open groups at `\end{document}`)
-    (1, 1, 0),
+    // mode" errors nor open groups at `\end{document}`; since OD #1219 an `\inst` call there meets a `}`, tex.web
+    // §395's 2 errors, no oracle: svjour3.cls is not in TL)
+    (3, 1, 0),
     "{log}"
   );
   assert_eq!(

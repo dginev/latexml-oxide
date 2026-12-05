@@ -328,8 +328,14 @@ pub(crate) fn load() -> Result<()> {
       // \uppercase}`, 1509.02957: "Expected opening '{'") takes the whole title; the group is transparent for a
       // declaration. A caption is not braced: `\@makecaption` sets its text in one `\sbox` with no font argument
       // (2206.05542, 2407.00688). Guard `perfect_kernel_batch73b::section_font_ending_in_a_command_takes_the_title`.
-      let title_tokens =
-        Tokens::new(std::iter::once(T_BEGIN!()).chain(title.revert()?.unlist()).chain(std::iter::once(T_END!())).collect());
+      // `\lx@empty` stands in for the group's `\@@par` (latex.ltx:17259), which the title's last macro reads (§395);
+      // `\unskip` for that paragraph end's removal of a last glue (tex.web §816: xspace's space, a `\section{Title }`).
+      let title_tokens = Tokens::new(
+        std::iter::once(T_BEGIN!())
+          .chain(title.revert()?.unlist())
+          .chain([T_CS!("\\lx@empty"), T_CS!("\\unskip"), T_END!()])
+          .collect(),
+      );
       let invoked_title =
         Invocation!(T_CS!("\\lx@format@title@@"), vec![stype_clean_tokens.clone(), title_tokens]);
       let xtitle    = digest(invoked_title)?;
@@ -347,7 +353,8 @@ pub(crate) fn load() -> Result<()> {
           vec![stype_clean_tokens, toctitle_tokens]);
       let xtoctitle = digest(invoked_toctitle)?;
 
-      if xtoctitle.to_string() != xtitle.to_string() {
+      // The title's `\unskip` (above) is the heading's: a toc copy differing only by that last space is the title.
+      if xtoctitle.to_string().trim_end() != xtitle.to_string().trim_end() {
         props.insert("toctitle", xtoctitle.into());
       }
       props.insert("title", xtitle.into());

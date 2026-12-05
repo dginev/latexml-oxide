@@ -363,13 +363,15 @@ pub(in crate::base_utilities) fn load() -> Result<()> {
     r"\lx@format@toctitle@font@@{}",
     r"\@ifundefined{format@toctitle@font@#1}{}{\csname format@toctitle@font@#1\endcsname}"
   );
-  // An unnumbered heading's title (sect04.rs `\@@unnumbered@section`): `\format@title@numberless@<type>` when defined,
+  // An unnumbered heading's title (sect04.rs `\@@unnumbered@section`; `\lx@empty\unskip` for latex.ltx:17310's
+  // `#5\@@par`, as in sect04.rs):
+  // `\format@title@numberless@<type>` when defined,
   // titlesec's same `\ttlf@<type>` without the label (titlesec.sty:751, :771, :791, :809), with its before-code and
   // after-code (1905.13490's run-in `\subsection*` its `[.]`); else the font. Rust-only (Perl's starred title runs
   // the font alone, latex_constructs.pool.ltxml:666-670; OXIDIZED_DESIGN_DIVERGENCES #785).
   DefMacro!(
     r"\lx@format@title@numberless@@{}{}",
-    r"\@ifundefined{format@title@numberless@#1}{\lx@format@title@font@@{#1}{#2}}{\csname format@title@numberless@#1\endcsname{#2}}"
+    r"\@ifundefined{format@title@numberless@#1}{\lx@format@title@font@@{#1}{#2\lx@empty\unskip}}{\csname format@title@numberless@#1\endcsname{#2\lx@empty\unskip}}"
   );
 
   // NOTE that a 3rd form seems desirable: an concise form that cannot rely on context for the type.

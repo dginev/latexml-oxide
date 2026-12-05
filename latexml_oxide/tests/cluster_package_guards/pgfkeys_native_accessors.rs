@@ -17,15 +17,22 @@ fn convert_native(tex: &str, native: bool) -> (String, String) {
   (log, xml)
 }
 
-fn both_ways(fixture: &str) -> String {
+fn both_ways(fixture: &str) -> String { both_ways_erring(fixture, 0) }
+
+/// [`both_ways`] for a fixture that errs `errors` times, as pdflatex does.
+fn both_ways_erring(fixture: &str, errors: usize) -> String {
   let tex = std::fs::read_to_string(format!("tests/cluster_regressions/pgfkeys/{fixture}.tex"))
     .expect("fixture");
   let (stderr_on, on) = convert_native(&tex, true);
-  assert_eq!(super::error_count(&stderr_on), 0, "native ON: {stderr_on}");
+  assert_eq!(
+    super::error_count(&stderr_on),
+    errors,
+    "native ON: {stderr_on}"
+  );
   let (stderr_off, off) = convert_native(&tex, false);
   assert_eq!(
     super::error_count(&stderr_off),
-    0,
+    errors,
     "native OFF: {stderr_off}"
   );
   assert_eq!(
@@ -215,11 +222,20 @@ fn leading_spaces_are_all_stripped() {
 /// group-closing `}` where their list should be is refused and left, as
 /// for any macro argument — `{{\\tikzset}\\marg{options}}` (sa-tikz-doc.tex:336,
 /// `\\tikzset` = `\\pgfqkeys{/tikz}`); a primitive's `{}` parameter consumed
-/// it and the enclosing group never closed (sweep #95: 8 → 9 errors).
+/// it and the enclosing group never closed (sweep #95: 8 → 9 errors). Each is
+/// TeX's "Argument of … has an extra }" and the `\\par` it inserts (tex.web §395):
+/// pdflatex 6 errors, "X" / "Y" / "Z[a:1][end]".
 #[test]
 fn closing_brace_is_not_a_list() {
-  let xml = both_ways("brace_argument");
-  latexml::util::test::assert_element(&xml, "p", &[], r##"<p>XYZ[a:1][end]</p>"##);
+  let xml = both_ways_erring("brace_argument", 6);
+  for (id, text) in [("p1", "X"), ("p2", "Y"), ("p3", "Z[a:1][end]")] {
+    latexml::util::test::assert_element(
+      &xml,
+      "para",
+      &[&format!(r#"xml:id="{id}""#)],
+      &format!(r#"<para xml:id="{id}"><p>{text}</p></para>"#),
+    );
+  }
 }
 
 /// Slice 2's native definition handlers store what the raw ones store

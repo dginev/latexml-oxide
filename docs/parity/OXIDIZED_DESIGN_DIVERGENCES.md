@@ -6828,9 +6828,9 @@ Guards `class_maketitle_replay_that_errors_is_dropped`, `error.rs`
 An `\@maketitle` that takes an argument, under a replayed class `\maketitle`, is left to the replay, which leaves it
 live instead of `\relax` (iaus.cls:824-868: `\maketitle` → `\m@ketitleone[n]` → `\@maketitle{n}`; iaus.cls is loaded
 by ~1,665 arXiv papers, 0801.1806). Deposited as `{…\@maketitle}`, it read the closing brace as its argument, so the
-group stayed open to `\end{document}` (Warning "open groups"). Our reader returns a lone `}` as an argument, as Perl's
-does (Gullet.pm:732-744), where TeX raises "Argument of … has an extra }" (tex.web:8069-8080). Relaxed in the replay,
-it left the class's argument "n" in the text. Now the class's own call supplies the argument, with the fields emptied
+group stayed open to `\end{document}` (Warning "open groups"). Our reader returned a lone `}` as an argument, as Perl's
+does (Gullet.pm:732-744; until OD #1219), where TeX raises "Argument of … has an extra }" (tex.web:8069-8080).
+Relaxed in the replay, it left the class's argument "n" in the text. Now the class's own call supplies the argument, with the fields emptied
 as the deposit had them. Where nothing replays it (a document's `\def\@maketitle#1{…}` under article), or the replay
 is dropped for an error, the deposit runs it with an `{}` per undelimited mandatory parameter (an optional one reads
 none; one with a delimited parameter is not deposited). After a dropped replay it runs `\@maketitle` as it was before
@@ -9562,8 +9562,8 @@ etoolbox.sty:1358-1371). LaTeXML's own `DefMacro!`s stay unchecked — about 23 
 without `\long`, as Perl's do — and so do the unstarred declarators and `\@argdef`'s `\l@ngrel@x` (not recorded). The
 dump carries the flag (`T`), so a raw plain.tex/latex.ltx definition the dump keeps over a binding (`\textindent`,
 `\loop`, `\oalign`) checks with the dump and not under `LATEXML_NODUMP`, where the binding is in force. §336's
-`\outer` check and §395's "Argument of \x has an extra }" are not implemented, and the error names a `\newcommand*`
-macro with an optional argument `\nb` where pdflatex names its inner `\\nb`.
+`\outer` check is not implemented (§395's "Argument of \x has an extra }" is, OD #1219), and the error names a
+`\newcommand*` macro with an optional argument `\nb` where pdflatex names its inner `\\nb`.
 
 Witness: 1001.1670 (aipproc: a delimited `\next` argument read to the end of the file, a Fatal; now pdflatex's
 "Paragraph ended before \next was complete" and its `\ifnum` cascade). Repros
@@ -22940,10 +22940,11 @@ code never runs: ltxutil.sty:279 re-emits the tail as `\do@check@aux{#3\endgroup
 through `\do@output@MVL`, an output-routine penalty we never fire (side effects only; pdflatex drops their typesetting).
 The macro is `protected` (REGFIXJ3): an `\edef` keeps `\end{document}` whole, as it keeps Perl's unexpandable
 constructor and kept our earlier expansion's inert primitives; latex.ltx's `\enddocument` is not protected, but no edef
-reaches it in pdflatex, whereas ours does when an `\edef` runs away to the end of the file (an undelimited argument
-that meets the edef's `}` takes it, Perl's `readArg`; TeX §395 inserts `\par` and keeps the `}`), and there the
+reaches it in pdflatex, whereas ours did when an `\edef` ran away to the end of the file (an undelimited argument
+that met the edef's `}` took it, Perl's `readArg`, until OD #1219 followed TeX §395), and there the
 tail's `\@checkend` and `\clearpage` ran at edef time — 1012.2852, whose `\protected@edef` (TL 2025's kernel `\Ref`)
-runs away to its bibliography, whose `\bibitem` recovery `\let`s `\enddocument`: `Fatal:Timeout:PushbackLimit`.
+ran away to its bibliography, whose `\bibitem` recovery `\let`s `\enddocument`: `Fatal:Timeout:PushbackLimit`. An
+unclosed `\edef` still runs away so (pdflatex expands the document's end there, 100 errors).
 **Guards**: `perfect_kernel_batchregfixj::{enddocument_hook_scans_the_kernel_tail,
 enddocument_hook_scan_in_an_open_environment_reports_once, ltxgrid_enddocument_patch_keeps_the_tabular,
 patchcmd_finds_the_enddocument_tail, enddocument_late_hooks_scope_as_in_tex, enddocument_expanded_in_an_edef_stays_whole}`; the
@@ -23596,9 +23597,9 @@ stored once released). `\lx@titleformat` reads its arguments in a macro, as titl
 at the heading, it read `}` as its command and ended in the Fatal "Expansion of '\format@title@@}' has unbalanced {}"
 (1910.11159, 2005.02481; 2005.06700 with sectsty). These papers redefine the command with `\@startsection`, so LaTeX
 never sets that label: 0 errors each, words (the A/B's count, tag-stripped XML) 92 → 19429, 106 → 28005,
-4680 → 10865 (pdflatex 0/2/0). The `}` read as an
-argument where a format still holds is tex.web §395, row R READARG395 (repro
-sectioning-frontmatter/titleformat_at_a_group_end_red). KNOWN_PERL_ERRORS #1317. **Guard**
+4680 → 10865 (pdflatex 0/2/0). The `}` met as an
+argument where a format still holds is tex.web §395's error since OD #1219 (repro
+sectioning-frontmatter/titleformat_at_a_group_end_red, GREEN). KNOWN_PERL_ERRORS #1317. **Guard**
 `perfect_kernel_batchtitlesec::titlesec_formats_end_where_latex_takes_the_command` (repros sectioning-frontmatter/
 titlesec_format_ends_at_a_startsection_redefinition, titlesec_format_ends_at_sectsty),
 `titlesec_keeps_an_extended_command` (titlesec_format_holds_through_an_extension),
