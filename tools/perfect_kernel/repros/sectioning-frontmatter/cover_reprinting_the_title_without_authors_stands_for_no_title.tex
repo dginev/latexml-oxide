@@ -1,0 +1,30 @@
+% `\maketitle`, then an anonymised `{titlepage}` reprinting the title and the abstract but no author: the cover prints
+% the title, not the authors, so it stands for no title (`ltx_titlepage_continued`) and the HTML shows the title block
+% with its authors, the title twice as pdflatex prints it (`cover_order.rs` `settle_covers_beside_the_title`).
+% witness: 2010.09227 (main.tex:134-169)
+% oracle:  pdflatex 0 errors: page 1 "Influencing Product Competition", "Francisco Cisternas", "Wee Chaimanowong",
+%          "May 2023"; page 2 "Influencing Product Competition", "Abstract", the abstract, "Body text."
+% engines: rust MAINDEC04 = 0 errors, the cover standing for the title: no author in the HTML; Perl the same
+% expect:  0 errors, 0 warnings; the cover classed `ltx_titlepage_continued`, both authors kept
+% status:  RED (MAINDEC04) -> GREEN (COVER)
+% preload: ar5iv.sty
+% row:     has `<titlepage class="ltx_titlepage_continued" xml:id="id1"> <p xml:id="id1.1"><text fontsize="173%" xml:id="id1.1.1">Influencing Product Competition</text></p> <abstract inlist="toc" xml:id="abstract1"> <p xml:id="abstract1.1">Shelf design decisions strongly influence product demand.</p> </abstract> </titlepage>`
+% row:     has `<personname>Francisco Cisternas</personname>`
+% row:     has `<personname>Wee Chaimanowong</personname>`
+\documentclass{article}
+\title{Influencing Product Competition}
+\author{Francisco Cisternas \and Wee Chaimanowong}
+\date{May 2023}
+\begin{document}
+\maketitle
+\newpage
+\begin{titlepage}
+\centering
+{\LARGE Influencing Product Competition \par}
+\vskip 2em
+\begin{abstract}
+Shelf design decisions strongly influence product demand.
+\end{abstract}
+\end{titlepage}
+Body text.
+\end{document}

@@ -1,0 +1,29 @@
+% A hand-set `{titlepage}` printing the title and both authors' names (in full, where `\author` gives initials), then
+% `\maketitle`: the cover prints the whole title block, so it keeps standing for the title, no second copy in the HTML
+% (the control of `cover_order.rs` `settle_covers_beside_the_title`; no-regression guard the COVER brief asks for).
+% witness: hep-th9608143 (hep-th9608143.tex:49-109)
+% oracle:  pdflatex 0 errors: page 1 "BONN-TH/96-09", "The standard model in the on-shell scheme", "Elisabeth Kraus",
+%          "Klaus Sibold"; page 2 "The Standard Model in the On-Shell Scheme", "E. Kraus", "K. Sibold", the date
+% engines: rust MAINDEC04 = 0 errors, `<titlepage xml:id="id1">` standing; Perl the same
+% expect:  0 errors, 0 warnings; the cover unclassed
+% status:  GREEN (MAINDEC04) -> GREEN (COVER), no-regression
+% preload: ar5iv.sty
+% row:     has `<titlepage xml:id="id1"> <p align="right" xml:id="id1.1">BONN-TH/96-09</p>`
+% row:     lacks `ltx_titlepage_`
+\documentclass{article}
+\title{The Standard Model in the On-Shell Scheme}
+\author{E. Kraus \and K. Sibold}
+\begin{document}
+\begin{titlepage}
+\begin{flushright}BONN-TH/96-09\end{flushright}
+\begin{center}
+{\Large\bfseries The standard model in the on-shell scheme\par}
+\vspace{1cm}
+{\bfseries Elisabeth Kraus}\\ Universit\"at Bonn\\[3mm]
+and\\[3mm]
+{\bfseries Klaus Sibold}\\ Universit\"at Leipzig
+\end{center}
+\end{titlepage}
+\maketitle
+Body text.
+\end{document}
