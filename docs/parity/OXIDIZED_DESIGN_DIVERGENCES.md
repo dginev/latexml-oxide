@@ -19499,8 +19499,12 @@ hides, a wrapper prints, or spaces alone set, is not seen; " and " only between 
   kernel separator's; `:284 kernel_separator_runs`, `:321 split_at_kernel_separators`. The rehearsal binds `\and`,
   `\And`, `\AND` always (`rehearsal.rs:593 ALWAYS_BOUND`), so the meaning is read at the call site, outside it.
 - *The cut*: the emitter cuts the rehearsed block, or an API creator call, at its own `Sep(And)` events
-  (`emit.rs:4558 cut_at_separators`); a `\let` copy of a separator or a note command is bound by its meaning
-  (formerly #994, SEP1).
+  (`emit.rs:5512 cut_at_separators`); a `\let` copy of a separator or a note command is bound by its meaning
+  (formerly #994, SEP1). A piece runs from its first event to its last, each event through the whole formula it starts
+  or ends in, by the rehearsal's formula records (`content::Field::formula_start`, `formula_end`), however the
+  formula opens (`$`, `\(`, `\begin{math}`), and a closing command through its arguments (`\end{math}`); a run whose
+  braces do not pair or that starts or ends inside a formula falls back to the tokens between the two `\and`s
+  (CREATORCUTMATH, 1906.11649; the `creator_cut_*` rows).
 - *Columns*: `\alignauthor` opens a column (`rehearsal.rs:715`; sig-alternate.cls:283; formerly #445).
 - *Space-parted names* (formerly #897, #840, #765): a wide space between names parts them (`resolver/lines.rs:1137
   only_gap_between`, `:1150 name_continues_at_gap`, `:1352 gap_inside_one_command`); a space a name sets before its

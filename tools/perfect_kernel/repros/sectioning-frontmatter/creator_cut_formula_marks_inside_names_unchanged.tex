@@ -1,0 +1,21 @@
+% No-regression guard (the brief's clean shapes): a creator call cut at its `\and`s whose formula marks are not the
+% pieces' last ink — `$^{1}$ Jr.`, `$\beta$` inside a name, `$^{\ast}$,` before the `\and` — is cut as before the
+% formula-extent change (CREATORCUTMATH; `emit.rs` `cut_at_separators`); the output is MAINDEC07's byte for byte.
+% oracle:  pdflatex 0 errors: "Ann Able1 Jr.", "Bob β Baker", "Cid Cole∗ ,", "Dan Dee"
+% engines: rust MAINDEC07 = 0 errors, the four creators below
+% expect:  0 errors, 0 warnings
+% status:  GREEN (MAINDEC07, CREATORCUTMATH)
+% preload: ar5iv.sty
+% row:     has `<creator role="author"> <personname>Ann Able<sup xml:id="id1"><text font="italic" xml:id="id1.1">1</text></sup> Jr.</personname> <contact name="Affiliation: " role="affiliation"><text class="ltx_affiliation_institution" xml:id="id2"><sup xml:id="id2.1">1</sup>INRIA</text>, <text class="ltx_affiliation_country" xml:id="id3">France</text></contact> </creator>`
+% row:     has `<creator before=", " role="author"> <personname>Bob <Math mode="inline" tex="\beta" text="beta" xml:id="m2"> <XMath xml:id="m2.1"> <XMTok font="italic" name="beta" role="UNKNOWN">β</XMTok> </XMath> </Math> Baker</personname> </creator>`
+% row:     has `<creator before=", " role="author"> <personname>Cid Cole</personname> <contact name="Affiliation: " role="affiliation"><text class="ltx_affiliation_institution" xml:id="id4"><sup xml:id="id4.1">∗</sup>ENS</text>, <text class="ltx_affiliation_country" xml:id="id5">France</text></contact> </creator>`
+% row:     has `<creator before=" and " role="author"> <personname>Dan Dee</personname> </creator>`
+% row:     errors 0
+\documentclass[sigconf]{acmart}
+\title{A Title}
+\author{Ann Able$^{1}$ Jr. \and Bob $\beta$ Baker \and Cid Cole$^{\ast}$, \and Dan Dee}
+\affiliation{\institution{$^1$INRIA, $^\ast$ENS}\country{France}}
+\begin{document}
+\maketitle
+Body.
+\end{document}

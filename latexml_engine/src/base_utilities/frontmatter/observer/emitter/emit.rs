@@ -5469,16 +5469,24 @@ fn creator_call_cut(call: &ApiCall) -> Result<Option<Vec<Tokens>>> {
     return Ok(None);
   }
   // (the content rehearsed again for its positions: the ledger's events carry none, `ApiCall::errors`)
-  let Some((content, (events, ..))) = rehearsed_unfolded(content)? else {
+  let Some((content, (events, formulas, environments, _))) = rehearsed_unfolded(content)? else {
     return Ok(None);
   };
-  let content = content.as_slice();
   let Some(pieces) = creator_call_pieces(&events).filter(|pieces| pieces.len() == count) else {
     return Ok(None);
   };
   let own = creator_call_level(&events);
+  let field = Field {
+    tokens:       &content,
+    base:         0,
+    formulas:     &formulas,
+    environments: &environments,
+    held:         &[],
+    aligned:      aligned(&events),
+    groups:       Default::default(),
+  };
   let runs = cut_at_separators(
-    content,
+    &field,
     &events,
     own,
     &pieces,
@@ -5493,23 +5501,23 @@ fn creator_call_cut(call: &ApiCall) -> Result<Option<Vec<Tokens>>> {
   }))
 }
 
-/// The contents of the pieces `pieces` (each holding a name) of a call's `content`, cut at its `\and`s at nest `own`
-/// (`events`, a stamped rehearsal of `content`: [`rehearsed`]) — the group holding the `\and`s holding the piece alone:
-/// the tokens between two `\and`s, where each `\and`'s own tokens (a literal one, a `\csname and\endcsname`, an active
-/// character) part no ink; else, each piece's name by its text, counted where `why` says so ([`by_text`]), and only where
-/// the piece prints nothing but its name — and whether it was. With `whole`, where no group of `content` holds the
-/// `\and`s, `content` itself is that group (a contact call's content, which no wrapper of its own holds:
-/// [`labelseq_call_cut`]). `None` where neither way gives them. [`creator_call_cut`]'s and [`labelseq_call_cut`]'s,
-/// OXIDIZED_DESIGN_DIVERGENCES #993, #995.
+/// The contents of the pieces `pieces` (each holding a name) of a call's content `field` (its formulas at position 0),
+/// cut at its `\and`s at nest `own` (`events`, a stamped rehearsal of it: [`rehearsed`]) — the group holding the
+/// `\and`s holding the piece alone: the tokens between two `\and`s, where each `\and`'s own tokens (a literal one, a
+/// `\csname and\endcsname`, an active character) part no ink; else, each piece's name by its text, counted where `why`
+/// says so ([`by_text`]), and only where the piece prints nothing but its name — and whether it was. With `whole`,
+/// where no group of `content` holds the `\and`s, `content` itself is that group (a contact call's content, which no
+/// wrapper of its own holds: [`labelseq_call_cut`]). `None` where neither way gives them. [`creator_call_cut`]'s and
+/// [`labelseq_call_cut`]'s, OXIDIZED_DESIGN_DIVERGENCES #993, #995.
 fn cut_at_separators(
-  content: &[Token],
+  field: &Field,
   events: &[Event],
   own: u8,
   pieces: &[&[Event]],
   whole: bool,
   why: Option<&str>,
 ) -> Option<(Vec<Vec<Token>>, bool)> {
-  let count = pieces.len();
+  let (content, count) = (field.tokens, pieces.len());
   let seps: Vec<&Event> = events
     .iter()
     .filter(|e| e.nest == own && matches!(e.kind, EventKind::Sep(SepKind::And(_))))
@@ -5578,12 +5586,18 @@ fn cut_at_separators(
       clear.then_some((s, t))
     })
     .collect();
-  let balanced = |run: &[Token]| {
+  // (its groups closed, and no formula cut: a run starting or ending inside one leaves the name in math, however the
+  // formula opens, `$`, `\(`, `\begin{math}`)
+  let balanced = |(s, t): (usize, usize)| {
     let mut depth = 0i32;
-    run.iter().all(|t| {
+    let run = content.get(s..t)?;
+    (run.iter().all(|t| {
       depth += t.group_step();
       depth >= 0
     }) && depth == 0
+      && field.formula_start(s) == s
+      && field.formula_end(t) == t)
+      .then_some(run)
   };
   // (each piece's run: from its first event's position to its last's — the spaces around the `\and`, a control space after
   // a `\csname and\endcsname`, left out — or, where that run is no balanced one, everything between the two `\and`s)
@@ -5606,18 +5620,33 @@ fn cut_at_separators(
       let held: Vec<(usize, usize)> = segment
         .iter()
         .filter(|e| e.nest >= own && !matches!(e.kind, EventKind::Sep(_)))
+        // (each through the whole formula it starts or ends in: a mark's own span is its script's, and a run ending or
+        // starting there leaves the name inside math, `Bob Baker$^{2}$`, `\(^{2}\)`, `$^{1}$Ann`, `Ann \(\mathcal{A}\)`,
+        // 1906.11649)
         .filter_map(|e| e.span)
-        .map(|(a, b)| (usize::from(a), usize::from(b)))
+        .map(|(a, b)| {
+          let (a, b) = (usize::from(a), usize::from(b));
+          (field.formula_start(a), field.formula_end(b))
+        })
         .collect();
       let tight = held
         .iter()
         .map(|(a, _)| *a)
         .min()
         .zip(held.iter().map(|(_, b)| *b).max())
-        .filter(|&(a, b)| from <= a && a < b && b <= to)
-        .and_then(|(a, b)| content.get(a..b))
-        .filter(|run| balanced(run));
-      let run = tight.or_else(|| content.get(from..to).filter(|run| balanced(run)))?;
+        .filter(|&(a, b)| from <= a && a < b)
+        // (past the arguments of a command it ends on: `\end{math}`, whose formula's box its `\end` alone stamps)
+        .map(|(a, b)| {
+          (
+            a,
+            arguments_end(content, b - 1, false)
+              .flatten()
+              .map_or(b, |end| end.max(b)),
+          )
+        })
+        .filter(|&(_, b)| b <= to)
+        .and_then(balanced);
+      let run = tight.or_else(|| balanced((from, to)))?;
       runs.push(run.to_vec());
     }
     Some(runs)
@@ -5735,7 +5764,7 @@ fn labelseq_call_cut(call: &ApiCall) -> Result<Option<LabelseqCut>> {
   };
   let content = call.content.unlist_ref();
   // (the content rehearsed again for its positions: the ledger's events carry none, `ApiCall::errors`)
-  let Some((events, ..)) = rehearsed(content)? else {
+  let Some((events, formulas, environments, _)) = rehearsed(content)? else {
     return Ok(None);
   };
   if events
@@ -5760,7 +5789,16 @@ fn labelseq_call_cut(call: &ApiCall) -> Result<Option<LabelseqCut>> {
   if !pieces.iter().all(|piece| words_alone(piece)) {
     return Ok(None);
   }
-  let Some((runs, by_texts)) = cut_at_separators(content, &events, 0, &pieces, true, None) else {
+  let field = Field {
+    tokens:       content,
+    base:         0,
+    formulas:     &formulas,
+    environments: &environments,
+    held:         &[],
+    aligned:      aligned(&events),
+    groups:       Default::default(),
+  };
+  let Some((runs, by_texts)) = cut_at_separators(&field, &events, 0, &pieces, true, None) else {
     return Ok(None);
   };
   let cut: Option<Vec<(String, Tokens)>> = pieces

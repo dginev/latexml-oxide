@@ -1,0 +1,22 @@
+% A creator call cut at its `\and`s whose first name ends on a formula holding a superscript and a subscript,
+% `Ann Able$^{1}_{a}$`: the run reaches through any formula its events start or end in, by the rehearsal's formula
+% records (CREATORCUTMATH; `emit.rs` `cut_at_separators`).
+% witness: none (sibling of 1906.11649's `$^3$`)
+% oracle:  pdflatex 0 errors: "Ann Able_a^1", "Bob Baker2"
+% engines: rust MAINDEC07 = 2 errors (`\lx@personname` Attempt to end mode restricted_horizontal)
+% expect:  0 errors, 0 warnings; Bob's name whole. Not pinned, FMSUBSCRIPTNAME's known gap (same on MAINDEC07): Ann's
+%          `_a` and `1`, dropped from her creator, and Bob's invented `<note mark="2" role="footnotemark"/>` and both
+%          affiliations on each creator (pdflatex matches `$^2$` to LSV alone); the row asserts the names only so as
+%          not to pin that output
+% status:  RED (MAINDEC07) -> GREEN (CREATORCUTMATH)
+% preload: ar5iv.sty
+% row:     has `<personname>Bob Baker</personname>`
+% row:     errors 0
+\documentclass[sigconf]{acmart}
+\title{A Title}
+\author{Ann Able$^{1}_{a}$ \and Bob Baker$^{2}$}
+\affiliation{\institution{$^1$INRIA, $^2$LSV}\country{France}}
+\begin{document}
+\maketitle
+Body.
+\end{document}
