@@ -742,9 +742,11 @@ impl Parameter {
     }
   }
 
-  /// Whether this parameter reads a plain braced argument: `Plain` (`{}`), or `Position`, a box's position keyword
-  /// read as `{}` is (base_parameter_types.rs).
-  fn reads_plain(&self) -> bool { self.name == pin!("Plain") || self.name == pin!("Position") }
+  /// Whether this parameter reads a plain braced argument: `Plain` (`{}`), `HBoxPlain` (a `{}` set in a box's braces),
+  /// or `Position`, a box's position keyword read as `{}` is (base_parameter_types.rs).
+  fn reads_plain(&self) -> bool {
+    self.name == pin!("Plain") || self.name == pin!("HBoxPlain") || self.name == pin!("Position")
+  }
 
   /// This is needed by structured parameter types like KeyVals
   /// where the argument may already have been tokenized before the KeyVals
@@ -1053,23 +1055,22 @@ impl Parameters {
       }
       // TeX sets the box in a group (`\hbox{`), before the sizes are read: its
       // font changes do not reach them (`\resizebox{2em}{!}{\Large x}`).
-      let digested_value =
-        if index == last && !after_box.is_empty() && parameter.name == pin!("Plain") {
-          crate::stomach::begingroup();
-          let mut digested = parameter.digest(value, Some(fordefn));
-          // The box's size is fixed as its group closes, in the box's own font:
-          // a `[c]` tabular's axis (`\resizebox{6cm}{!}{\footnotesize\begin{tabular}…}`).
-          if let Ok(Some(body)) = &mut digested
-            && after_box.iter().any(|(_, _, raw)| !raw.is_none())
-            && let Err(error) = body.get_size(None)
-          {
-            digested = Err(error);
-          }
-          crate::stomach::endgroup()?;
-          digested?
-        } else {
-          parameter.digest(value, Some(fordefn))?
-        };
+      let digested_value = if index == last && !after_box.is_empty() && parameter.reads_plain() {
+        crate::stomach::begingroup();
+        let mut digested = parameter.digest(value, Some(fordefn));
+        // The box's size is fixed as its group closes, in the box's own font:
+        // a `[c]` tabular's axis (`\resizebox{6cm}{!}{\footnotesize\begin{tabular}…}`).
+        if let Ok(Some(body)) = &mut digested
+          && after_box.iter().any(|(_, _, raw)| !raw.is_none())
+          && let Err(error) = body.get_size(None)
+        {
+          digested = Err(error);
+        }
+        crate::stomach::endgroup()?;
+        digested?
+      } else {
+        parameter.digest(value, Some(fordefn))?
+      };
       args.push(digested_value);
     }
     debug_assert!(
