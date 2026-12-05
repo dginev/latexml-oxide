@@ -2277,6 +2277,7 @@ impl CrossRef {
   /// [`make_bibcite`](Self::make_bibcite) builds for it — by nothing, when that
   /// is empty. An `<ltx:cite>` whose every bibref (at any depth) shows only numbers or labels
   /// gets the class `ltx_cite_numeric` (issue #857), which Perl drops with the bibref's `show`.
+  /// A key-less citation keeps its notes and loses only its bare delimiters (OXIDIZED_DESIGN_DIVERGENCES #1216).
   fn fill_in_bibrefs(&mut self, doc: &mut PostDocument) {
     // A `FullEntry` copy of a bibliography entry brings the entry's own bibrefs (a crossref'd parent, a `\cite` in a
     // note), copied before they were filled: fill again until none is left. Bounded, for an entry that copies itself.
@@ -2286,7 +2287,14 @@ impl CrossRef {
         return;
       }
       let mut cites: HashMap<usize, (Node, bool)> = HashMap::default();
+      let mut keyless_cites: Vec<(Node, [String; 2])> = Vec::new();
       for bibref in &bibrefs {
+        let keyless = bibref
+          .get_attribute("bibrefs")
+          .unwrap_or_default()
+          .split(',')
+          .all(str::is_empty);
+        let separators = bibref_separators(bibref);
         let (cite, numeric) = self.make_bibcite(doc, bibref);
         // The nearest `ltx:cite` ancestor: natbib `[super]` sets the bibref in a `<sup>` inside it.
         let mut ancestor = bibref.get_parent();
@@ -2296,6 +2304,9 @@ impl CrossRef {
           ancestor = node.get_parent();
         }
         if let Some(parent) = ancestor {
+          if keyless {
+            keyless_cites.push((parent.clone(), separators));
+          }
           cites
             .entry(parent.to_hashable())
             .or_insert((parent, true))
@@ -2305,6 +2316,14 @@ impl CrossRef {
       }
       for (mut parent, _) in cites.into_values().filter(|(_, numeric)| *numeric) {
         PostDocument::add_class(&mut parent, "ltx_cite_numeric");
+      }
+      // A key-less citation left with only its delimiters (`\citep{}`'s "()") is emptied, so the stylesheet drops it.
+      for (cite, separators) in keyless_cites {
+        if !carries_a_note(&child_nodes_data(&cite), &separators) {
+          for mut text in cite.get_child_nodes() {
+            text.unlink_node();
+          }
+        }
       }
     }
     let left = doc.findnodes("//ltx:bibref").len();
@@ -2342,16 +2361,14 @@ impl CrossRef {
     if show == "nothing" {
       return (Vec::new(), false);
     }
-    let attr_or_comma = |name: &str| {
-      bibref
-        .get_attribute(name)
-        .filter(|s| !s.is_empty())
-        .unwrap_or_else(|| ",".to_string())
-    };
-    let sep = attr_or_comma("separator");
-    let yysep = attr_or_comma("yyseparator");
+    let [sep, yysep] = bibref_separators(bibref);
     // The `<ltx:bibrefphrase>`s that `phraseN` selects.
     let phrases = crate::document::element_children(bibref);
+    // No key (`\citet[see][p.~2]{}`, 2405.17989): natbib's loop over the keys prints nothing, the notes stay
+    // (natbib.sty \NAT@citex). Keep the phrases, in the show's order, when they carry a note; Perl's loop drops them.
+    if keys.is_empty() {
+      return (keyless_phrases(&show, &phrases, &[sep, yysep]), false);
+    }
     // The lists to search, most-specific first. Perl CrossRef.pm L515 reads
     // `inlist || 'bibliography'` — an *exclusive* choice, which strands every
     // citation of a document that loads `bibunits`/`chapterbib` but keeps a
@@ -2817,6 +2834,52 @@ fn get_text_content_node(node: &Node) -> String {
   let trimmed = text.trim();
   // Normalize whitespace
   trimmed.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+/// A key-less bibref's phrases in the order its `show` names them (`phrase0` the last, as in [`bibcite_show_walk`]), or
+/// nothing when they hold only delimiters ([`carries_a_note`]).
+fn keyless_phrases(show: &str, phrases: &[Node], separators: &[String]) -> Vec<NodeData> {
+  static PHRASE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)phrase(\d)").unwrap());
+  let stuff: Vec<NodeData> = PHRASE
+    .captures_iter(show)
+    .filter_map(|c| match c[1].parse::<usize>() {
+      Ok(0) => phrases.last(),
+      Ok(n) => phrases.get(n - 1),
+      Err(_) => None,
+    })
+    .flat_map(child_nodes_data)
+    .collect();
+  if carries_a_note(&stuff, separators) {
+    stuff
+  } else {
+    Vec::new()
+  }
+}
+
+/// A bibref's `separator` and `yyseparator`, "," when absent or empty.
+fn bibref_separators(bibref: &Node) -> [String; 2] {
+  ["separator", "yyseparator"].map(|name| {
+    bibref
+      .get_attribute(name)
+      .filter(|s| !s.is_empty())
+      .unwrap_or_else(|| ",".to_string())
+  })
+}
+
+/// Whether citation material holds more than its delimiters: an element, or a character other than a space, a bracket
+/// or `,;` and the bibref's separators, so `\citep[][\S]{}`'s "§", "–" and "?" are notes, `\citep{}`'s "()" is not.
+fn carries_a_note(nodes: &[NodeData], separators: &[String]) -> bool {
+  if nodes.iter().any(|n| !matches!(n, NodeData::Text(_))) {
+    return true;
+  }
+  let text = separators
+    .iter()
+    .map(|sep| sep.trim())
+    .filter(|sep| !sep.is_empty())
+    .fold(text_content(nodes), |text, sep| text.replace(sep, " "));
+  text
+    .chars()
+    .any(|c| !c.is_whitespace() && !"()[]{}<>,;".contains(c))
 }
 
 fn text_content(nodes: &[NodeData]) -> String {
