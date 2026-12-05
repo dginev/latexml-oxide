@@ -26,7 +26,8 @@ fn undelimited_warnings(log: &str) -> Vec<&str> {
 }
 
 /// amsrefs.sty:532-538: `{biblist}` stands alone, so an author's `\section*{References}\begin{biblist}` is the
-/// document's bibliography, headed as the PDF heads it (1002.1686, 1112.3058, 2111.14165).
+/// document's bibliography, headed as the PDF heads it (1002.1686, 1112.3058, 2111.14165); its entries are numbered
+/// where they stand (class `ltx_bibliography_inline`, OD #1223).
 #[test]
 fn amsrefs_biblist_without_bibdiv() {
   let (log, xml) = convert_counted(include_str!(
@@ -42,7 +43,7 @@ fn amsrefs_biblist_without_bibdiv() {
     &xml,
     "bibliography",
     &[],
-    r#"<bibliography citestyle="numbers" inlist="toc" xml:id="bib"><title>References</title><biblist><bibentry key="A" type="article" xml:id="bib.bib1"><bib-name role="author"><surname>Doe</surname><givenname>J.</givenname></bib-name><bib-title>T</bib-title><bib-related role="host" type="journal"><bib-title>J</bib-title></bib-related><bib-date role="publication">2000</bib-date><bib-data role="self" type="BibTeX">@article{A, author = {Doe, J.}, title = {T}, journal = {J}, year = {2000}}</bib-data></bibentry></biblist></bibliography>"#,
+    r#"<bibliography citestyle="numbers" class="ltx_bibliography_inline" inlist="toc" xml:id="bib"><title>References</title><biblist><bibentry key="A" type="article" xml:id="bib.bib1"><bib-name role="author"><surname>Doe</surname><givenname>J.</givenname></bib-name><bib-title>T</bib-title><bib-related role="host" type="journal"><bib-title>J</bib-title></bib-related><bib-date role="publication">2000</bib-date><bib-data role="self" type="BibTeX">@article{A, author = {Doe, J.}, title = {T}, journal = {J}, year = {2000}}</bib-data></bibentry></biblist></bibliography>"#,
   );
 }
 

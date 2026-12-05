@@ -1,0 +1,19 @@
+% witness: 2402.14969 (amsrefs `\bib` entries BedSt87, BM76, Che51, EGA2, CDL23 at l.848-888: the PDF numbers Dieudonné
+%          [4], Cossec [5]); amsrefs.sty:661 `\bib`, :810 `\bib@print` typeset each entry where it stands
+% oracle:  pdflatex 0 errors: "Cite [2] and [1]."; References [1] Zeta, [2] Alpha, [3] Mu
+% engines: rust (a34ed6708cc) = [1] Alpha, [2] Mu, [3] Zeta, cites [1] and [3] (sorted as a `.bib`'s entries); Perl
+%          drops an inline amsrefs bibliography whole (KNOWN_PERL_ERRORS #49)
+% expect:  0 errors, 0 warnings; the bibliography lists Zeta, Alpha, Mu as [1]-[3]; the citations read [2] and [1]
+% status:  RED (a34ed6708cc) -> GREEN (AMSREFSORDER)
+\documentclass{amsart}
+\usepackage{amsrefs}
+\begin{document}
+Cite \cite{Alpha} and \cite{Zeta}.
+\begin{bibdiv}
+\begin{biblist}
+\bib{Zeta}{article}{author={Zeta, Zed}, title={Last by name}, journal={J. Z}, year={2001}}
+\bib{Alpha}{article}{author={Alpha, Ann}, title={First by name}, journal={J. A}, year={2002}}
+\bib{Mu}{book}{author={Mu, Max}, title={Middle by name}, publisher={P}, year={2003}}
+\end{biblist}
+\end{bibdiv}
+\end{document}

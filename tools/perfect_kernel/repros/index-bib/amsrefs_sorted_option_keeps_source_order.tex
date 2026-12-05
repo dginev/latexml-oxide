@@ -1,0 +1,20 @@
+% amsrefs.sty:160 `sorted`/`citation-order` choose the BibTeX style of a `.bib` (:2822-2859 `\bibtex@style`); an inline
+% `\bib` still prints where it stands, under any `\bibliographystyle` (unsrt sets the bibliography's sort='false')
+% oracle:  pdflatex 0 errors: "Cite [2] and [1]."; References [1] Zeta, [2] Alpha, [3] Mu
+% engines: rust (a34ed6708cc) = [1] Alpha, [2] Zeta, [3] Mu (the order of first citation); Perl drops the
+%          bibliography (KNOWN_PERL_ERRORS #49)
+% expect:  0 errors, 0 warnings; the bibliography lists Zeta, Alpha, Mu as [1]-[3]; the citations read [2] and [1]
+% status:  RED (a34ed6708cc) -> GREEN (AMSREFSORDER)
+\documentclass{amsart}
+\usepackage[sorted]{amsrefs}
+\bibliographystyle{unsrt}
+\begin{document}
+Cite \cite{Alpha} and \cite{Zeta}.
+\begin{bibdiv}
+\begin{biblist}
+\bib{Zeta}{article}{author={Zeta, Zed}, title={Last by name}, journal={J. Z}, year={2001}}
+\bib{Alpha}{article}{author={Alpha, Ann}, title={First by name}, journal={J. A}, year={2002}}
+\bib{Mu}{book}{author={Mu, Max}, title={Middle by name}, publisher={P}, year={2003}}
+\end{biblist}
+\end{bibdiv}
+\end{document}
