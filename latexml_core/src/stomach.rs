@@ -3005,10 +3005,13 @@ fn cycle_guard_record(st: &mut Stomach, d: &Digested, progress: usize) {
     // without them, and then only in a window of at most `STOMACH_CYCLE_MOVING_MAX_WINDOW` boxes, where 0.8.0 called it
     // a loop at once: a moving counter cannot tell a finite `\loop` from Paul Taylor's diagram macros'
     // `\advance\cdbfl1 \repeat` (0805.0686, 0808.1477, 1812.11491, math0609583), so a longer finite loop is left to run.
+    // A line read by `\read`/`\readline` moves both spans, so a loop over a file's equal lines is no loop
+    // (repro expansion-primitives/cycle_guard_read_loop_lines).
     let span = progress.saturating_sub(st.cycle_progress);
     st.cycle_spans
       .push(span, crate::cycle_guard::take_span_salt());
-    st.cycle_spans_raw.push(span, 0);
+    st.cycle_spans_raw
+      .push(span, crate::cycle_guard::take_input_salt());
     st.cycle_progress = progress;
     st.cycle_records += 1;
     let period = st.cycle_guard.push(d.cycle_fingerprint(), 0);

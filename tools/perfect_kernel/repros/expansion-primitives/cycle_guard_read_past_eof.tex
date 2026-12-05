@@ -1,0 +1,15 @@
+% witness: synthetic, the bound of cycle_guard_read_loop_lines.tex: a loop that reads on past the end of a 10-line file
+%          (the test writes few.dat) reads nothing new and is still a loop
+% oracle:  pdflatex "! Emergency stop", "*** (cannot \read from terminal in nonstop modes)": TeX closes the stream at
+%          its end (tex.web §486) and the next \read reads the terminal; we keep it open, as Perl does
+%          (TeX_FileIO.pool.ltxml:75-98), and read nothing again
+% engines: rust MAINDEC04 = Fatal:Stomach:Recursion "a window of 24 box(es) ... for 50176 boxes"
+% expect:  the same Fatal (past the end the line read stands still); no-regression guard
+% status:  GREEN (MAINDEC04, READPROGRESS)
+\documentclass{article}
+\begin{document}
+\openin1=few.dat
+\setbox0\hbox{\loop\read1 to\x
+  a\hbox{}b\hbox{}c\hbox{}d\hbox{}e\hbox{}f\hbox{}g\hbox{}h\hbox{}i\hbox{}j\hbox{}k\hbox{}l\hbox{}\iftrue\repeat}
+Done.
+\end{document}

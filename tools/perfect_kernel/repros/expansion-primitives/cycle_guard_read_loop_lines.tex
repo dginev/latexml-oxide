@@ -1,0 +1,20 @@
+% witness: synthetic, from the root-causing of 2012.13078 (whose own Fatal proved to have another cause: its 6,527
+%          tab-only table lines read as a space under \endlinechar=-1, so pgfplots repeats a point per line); the test
+%          writes rdlines.dat, 9,000 empty lines, read once with \read and once with e-TeX's \readline
+% oracle:  pdflatex 0 errors, "Done." kept (Perl: clean)
+% engines: rust MAINDEC04 = Fatal:Stomach:Recursion "a window of 24 box(es) repeated 100+ times from input that repeats
+%          every 24 box(es), for 50176 boxes" (each equal line digests the same boxes from the same spans)
+% expect:  0 errors, 0 warnings; "Done." kept (a line read is input progress, as a Mouth token's position is, OD #538)
+% status:  RED (MAINDEC04) -> GREEN (READPROGRESS)
+\documentclass{article}
+\begin{document}
+\openin1=rdlines.dat
+\setbox0\hbox{\loop\read1 to\x \ifeof1 \else
+  a\hbox{}b\hbox{}c\hbox{}d\hbox{}e\hbox{}f\hbox{}g\hbox{}h\hbox{}i\hbox{}j\hbox{}k\hbox{}l\hbox{}\repeat}
+\closein1
+\openin1=rdlines.dat
+\setbox0\hbox{\loop\readline1 to\x \ifeof1 \else
+  a\hbox{}b\hbox{}c\hbox{}d\hbox{}e\hbox{}f\hbox{}g\hbox{}h\hbox{}i\hbox{}j\hbox{}k\hbox{}l\hbox{}\repeat}
+\closein1
+Done.
+\end{document}

@@ -34,8 +34,9 @@ use crate::{common::numeric_ops::NumericOps, definition::register::RegisterValue
 
 thread_local! {
   /// The numeric register values read since the gullet last fingerprinted a token, and since the stomach last
-  /// recorded a box's span, each folded together.
-  static VALUE_SALT: (Cell<u64>, Cell<u64>) = const { (Cell::new(0), Cell::new(0)) };
+  /// recorded a box's span, each folded together; and the lines read by `\read`/`\readline` since that box alone.
+  static VALUE_SALT: (Cell<u64>, Cell<u64>, Cell<u64>) =
+    const { (Cell::new(0), Cell::new(0), Cell::new(0)) };
 }
 
 /// Fold a register value just read (`\ifnum\n<…`, `\advance\n`) into the next token's fingerprint: a loop
@@ -51,26 +52,45 @@ pub fn note_value(value: Option<&RegisterValue>) {
     Some(RegisterValue::MuGlue(g)) => g.value_of(),
     _ => return,
   };
-  VALUE_SALT.with(|(token, span)| {
+  VALUE_SALT.with(|(token, span, _)| {
     token.set(token.get().rotate_left(7) ^ v as u64);
     span.set(span.get().rotate_left(7) ^ v as u64);
   });
 }
 
-/// The values folded by [`note_value`] since the gullet's last call, cleared.
+/// Fold the number of the line a `\read`/`\readline` on `stream` has just read into the next token's fingerprint and
+/// the next box's spans, with and without the register values: a loop over a file's lines reads input that advances,
+/// as the Mouth's does (OD #538), and is finite however equal the lines are. A read past the end is no line read.
 #[inline]
-pub fn take_value_salt() -> u64 { VALUE_SALT.with(|(token, _)| token.replace(0)) }
+pub fn note_input_line(stream: u64, line: u64) {
+  let v = (stream << 32) ^ line;
+  VALUE_SALT.with(|(token, span, input)| {
+    token.set(token.get().rotate_left(7) ^ v);
+    span.set(span.get().rotate_left(7) ^ v);
+    input.set(input.get().rotate_left(7) ^ v);
+  });
+}
 
-/// The values folded by [`note_value`] since the stomach's last call ([`SpanHistory::push`]), cleared.
+/// The values folded by [`note_value`] and [`note_input_line`] since the gullet's last call, cleared.
 #[inline]
-pub fn take_span_salt() -> u64 { VALUE_SALT.with(|(_, span)| span.replace(0)) }
+pub fn take_value_salt() -> u64 { VALUE_SALT.with(|(token, ..)| token.replace(0)) }
 
-/// Clear both halves of the folded values, at the start of a conversion: a reused thread (cortex_worker) must
-/// fingerprint the same document the same way.
+/// The values folded by [`note_value`] and [`note_input_line`] since the stomach's last call ([`SpanHistory::push`]),
+/// cleared.
+#[inline]
+pub fn take_span_salt() -> u64 { VALUE_SALT.with(|(_, span, _)| span.replace(0)) }
+
+/// The lines folded by [`note_input_line`] alone since the stomach's last call, cleared.
+#[inline]
+pub fn take_input_salt() -> u64 { VALUE_SALT.with(|(.., input)| input.replace(0)) }
+
+/// Clear every fold, at the start of a conversion: a reused thread (cortex_worker) must fingerprint the same
+/// document the same way.
 pub fn reset_value_salt() {
-  VALUE_SALT.with(|(token, span)| {
+  VALUE_SALT.with(|(token, span, input)| {
     token.set(0);
     span.set(0);
+    input.set(0);
   });
 }
 
@@ -482,8 +502,22 @@ mod tests {
   #[test]
   fn a_conversion_starts_with_no_folded_values() {
     note_value(Some(&RegisterValue::Number(Number(7))));
+    note_input_line(1, 3);
     reset_value_salt();
-    assert_eq!((take_value_salt(), take_span_salt()), (0, 0));
+    assert_eq!(
+      (take_value_salt(), take_span_salt(), take_input_salt()),
+      (0, 0, 0)
+    );
+  }
+
+  #[test]
+  fn a_line_read_salts_every_fold_and_a_value_not_the_input_one() {
+    note_input_line(0, 1);
+    let (token, span, input) = (take_value_salt(), take_span_salt(), take_input_salt());
+    assert!(token != 0 && token == span && span == input);
+    note_value(Some(&RegisterValue::Number(Number(7))));
+    assert_eq!(take_input_salt(), 0);
+    reset_value_salt();
   }
 
   #[test]

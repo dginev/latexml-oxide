@@ -124,6 +124,11 @@ LoadDefinitions!({
       // whatever catcode its `\endlinechar` had (`Mouth::finish_physical_line`).
       // Guard: `perfect_kernel_batch54::read_consumes_the_physical_line_across_catcode_regimes`.
       mouth.finish_physical_line();
+      // A line read is progress to the cycle guards, however equal the lines (OD #538); a read past the end reads
+      // none (the Mouth still counts lines there). Repro expansion-primitives/cycle_guard_read_loop_lines.
+      if !mouth.at_eof() {
+        cycle_guard::note_input_line(port.value_of() as u64, mouth.line_number() as u64);
+      }
       egroup()?;
       if level > 0 {
         Error!("unexpected", "unbalanced",
