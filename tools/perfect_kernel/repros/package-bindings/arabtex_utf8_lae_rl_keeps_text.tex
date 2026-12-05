@@ -1,0 +1,26 @@
+% mechanism: under `\setcode{utf8}` with LAE's laeenc.dfu loaded, every Arabic letter is an active, unprotected
+%            character (`\DeclareUnicodeCharacter{062F}{\dal}`); arabtex's `\sc@put` `\edef` (ascan.sty:203-205) expands
+%            it to `\?\dal`, and `\unp@ck@token #1,#2\relax` (awrite.sty:391) runs away to `\par`
+% witness: 2003.09520 (main.tex:16-20, `\RL`), 2511.14696 (`[LAE,T1]{fontenc}`)
+% oracle:  pdflatex 0 `!`, "A X B. / Next kept." (the Arabic set in ArabTeX's xnsh font)
+% engines: rust MAINDEC04 = 1 error (`\par` Paragraph ended before \unp@ck@token was complete) + a false xnsh
+%          Warning; "B." and "Next kept." lost
+% expect:  0 errors, 0 warnings; "A د B." in one paragraph, "Next kept." kept
+% status:  RED (MAINDEC04) -> GREEN (pk/ARABTEXBIND)
+% requires: arabtex.sty laeenc.def
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<para xml:id="p1"> <p xml:id="p1.1">A د B.</p> </para>`
+% row:     has `<para xml:id="p2"> <p xml:id="p2.1">Next kept.</p> </para>`
+\documentclass{article}
+\usepackage[utf8]{inputenc}
+\usepackage[LAE,T1]{fontenc}
+\usepackage{arabtex}
+\usepackage{utf8}
+\setcode{utf8}
+\begin{document}
+A \RL{د} B.
+
+Next kept.
+\end{document}

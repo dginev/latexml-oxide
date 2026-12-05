@@ -911,9 +911,8 @@ Rules that keep this file honest and mergeable:
     (suspected, as manfnt did); ccicons' EU/JP non-commercial icons print the dollar form 🄏 (no Unicode €/¥ forms);
     deferred from ICONFONTS: academicons (`\aiOrcid` → "˙"; 1/30k prints an icon; a binding mapping orcid to
     `\lx@orcidlogo`; 2505.06393's shipped XeLaTeX academicons losing an `\href` iD in `\affil`); eulerpx `\sum` → "X"
-    (2501.18458, RED `fonts-nfss/eulerpx_sum_reads_as_its_slot_letter_red`, ~480); arabtex utf8 prints Arabic reversed (2310.14819,
-    RED `package-bindings/arabtex_utf8_keeps_logical_order_red`); the DINGBAT Warning does not check a per-family
-    `{enc}_{family}_fontmap` (sect13.rs ~:2624; no family hits it today); 3
+    (2501.18458, RED `fonts-nfss/eulerpx_sum_reads_as_its_slot_letter_red`, ~480); the DINGBAT Warning does not check
+    a per-family `{enc}_{family}_fontmap` (sect13.rs ~:2624; no family hits it today); 3
   - MPRCONCL-QUAD — (from the ICONFONTS review) MPRCONCL's `\\` → `\quad` in an `\inferrule` conclusion leaves
     `X \longmapsto \quad Y` unparsed by the math parser (1712.01800: +1 unparsed formula per such conclusion, content kept);
     math is parked — the parser should treat `\quad` after a relation as space; 1

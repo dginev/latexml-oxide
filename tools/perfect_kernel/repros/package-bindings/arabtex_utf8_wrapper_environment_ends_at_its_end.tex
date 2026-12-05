@@ -1,0 +1,35 @@
+% mechanism: `arabtext` opened by a wrapper environment, whose `\end{arabtext}` sits inside `\endar`: arabtex's
+%            `\test@token` (arabtex.sty:291-293) meets the wrapper's `\end{ar}` and runs it; a body read up to a literal
+%            `\end{arabtext}` ran to the end of input and retokenized the rest (the `\verb` and `verbatim` text)
+% witness: none in the census (a sibling shape of 2310.14819's `arabtext`)
+% oracle:  pdflatex 0 `!`, "Before. / P@X / After a%b kept. / x % y / Last line." (the Arabic in ArabTeX's xnsh font)
+% engines: rust MAINDEC04 = 0 errors, 1 warning (xnsh read as OT1), the letters reversed; ARABTEXBIND round 0 =
+%          4 errors, "%b kept." and the verbatim's "% y" lost
+% expect:  0 errors, 0 warnings; "دار" in logical order, every line after it kept
+% status:  RED (pk/ARABTEXBIND round 0) -> GREEN (pk/ARABTEXBIND)
+% requires: arabtex.sty
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p xml:id="p1.1">Before.</p>`
+% row:     has `<p xml:id="p2.1">دار</p>`
+% row:     has `<p xml:id="p3.1">After <text font="typewriter" xml:id="p3.1.1">a%b</text> kept.</p>`
+% row:     has `<verbatim font="typewriter" xml:id="p4.1"> x % y </verbatim>`
+% row:     has `<p xml:id="p4.2">Last line.</p>`
+\documentclass{article}
+\usepackage[utf8]{inputenc}
+\usepackage{arabtex}
+\usepackage{utf8}
+\setcode{utf8}
+\newenvironment{ar}{\begin{arabtext}}{\end{arabtext}}
+\begin{document}
+Before.
+\begin{ar}
+دار
+\end{ar}
+After \verb|a%b| kept.
+\begin{verbatim}
+x  % y
+\end{verbatim}
+Last line.
+\end{document}

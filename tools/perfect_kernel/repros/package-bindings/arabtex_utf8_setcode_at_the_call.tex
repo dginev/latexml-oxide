@@ -1,0 +1,22 @@
+% mechanism: the utf8 scanner is chosen where `\RL` runs, not where it is defined: a document macro sets
+%            `\setcode{utf8}` inside an `\mbox` around `\RL` (utf8.sty:22 `\set@utfc` is global), with LAE's active
+%            characters in the argument
+% witness: 2511.14696 (example_paper.tex:26-27 `\newcommand{\ku}[1]{\mbox{\setcode{utf8}\RL{#1}}}`)
+% oracle:  pdflatex 0 `!`, "A I . J» B Ð." (the Kurdish set in ArabTeX's xnsh font)
+% engines: rust MAINDEC04 = 12 errors, 3 warnings
+% expect:  0 errors, 0 warnings; "A کتێب B م." in one paragraph, each word in its box
+% status:  RED (MAINDEC04) -> GREEN (pk/ARABTEXBIND)
+% requires: arabtex.sty laeenc.def
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p xml:id="p1.1">A <text xml:id="p1.1.1">کتێب</text> B <text xml:id="p1.1.2">م</text>.</p>`
+\documentclass{article}
+\usepackage[utf8]{inputenc}
+\usepackage[LAE,T1]{fontenc}
+\usepackage{arabtex}
+\usepackage{utf8}
+\newcommand{\ku}[1]{\mbox{\setcode{utf8}\RL{#1}}}
+\begin{document}
+A \ku{کتێب} B \ku{م}.
+\end{document}

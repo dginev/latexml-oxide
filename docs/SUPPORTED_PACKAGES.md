@@ -265,7 +265,7 @@ raw mode.
 | `ws-procs9x6` | `.cls` | contributed | *alias of* `ws-rv9x6.cls` |
 | `ws-rv9x6` | `.cls` | contributed |  |
 
-## Packages (693)
+## Packages (694)
 
 | Name | Kind | Support | Note |
 |---|---|---|---|
@@ -334,6 +334,7 @@ raw mode.
 | `appendix` | `.sty` | ported |  |
 | `apxproof` | `.sty` | contributed, raw + overrides |  |
 | `ar5iv` | `.sty` | contributed |  |
+| `arabtex` | `.sty` | contributed, raw + overrides |  |
 | `array` | `.sty` | ported |  |
 | `arxiv` | `.sty` | contributed, raw + overrides |  |
 | `arydshln` | `.sty` | contributed |  |

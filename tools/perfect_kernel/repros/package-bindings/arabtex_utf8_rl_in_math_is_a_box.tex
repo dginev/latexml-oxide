@@ -1,0 +1,22 @@
+% mechanism: `\RL` in math: abidir's `\a@Rinsert` (abidir.sty:76-78) sets an `\hbox` when `\ifinner`, so the Arabic
+%            word is one box in the formula, not letters joined by invisible times
+% witness: none in the census (review probe)
+% oracle:  pdflatex 0 `!`; `\showlists` gives `\mathord{\hbox{…}}` between `=` and `+`, "x = P@X + 1"
+% engines: rust MAINDEC04 = 0 errors, 1 warning (xnsh read as OT1), `x = [راد] + 1` (reversed); ARABTEXBIND
+%          round 0 = `text="x = د * ا * ر + 1"`, three UNKNOWN tokens
+% expect:  0 errors, 0 warnings; `x = [دار] + 1`, the word one `XMText`
+% status:  RED (pk/ARABTEXBIND round 0) -> GREEN (pk/ARABTEXBIND)
+% requires: arabtex.sty
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `text="x = [دار] + 1"`
+% row:     has `<XMText xml:id="p1.m1.1.1.3.2">دار</XMText>`
+\documentclass{article}
+\usepackage[utf8]{inputenc}
+\usepackage{arabtex}
+\usepackage{utf8}
+\setcode{utf8}
+\begin{document}
+Math $x = \RL{دار} + 1$ end.
+\end{document}
