@@ -1,0 +1,34 @@
+% witness: 2202.07595 ("Figs. 6 and 3", the second a table), 1802.03803 ("Eqs. (4) and 3", the second a figure)
+% oracle:  pdflatex 0 `!`: "A: Figures 1 and 2, table 1, and section 1. B: eq. (1) and fig. 1. C: figs. 1 and 2.
+%          D: fig. 1, eqs. (1) and (2), and table 1. E: theorems 1 and 2 and lemma 1."
+% engines: rust MAINDEC05 = 0 Errors, "Figures 1, 1, 2 and 1", "eqs. (1) and 1", …: the first label's type names all
+% expect:  each type a group of its own (cleveref.sty:931-1041 `\@cref`, `\cref@processgroupall` :801-821), the
+%          later of a `\Cref` list's groups lower case, the group conjunctions between (:1143-1145); a list of one
+%          type as it was (C); forward references (D, E) grouped once the document is read
+% status:  RED (MAINDEC05) -> GREEN (pk/CREFMIXEDTYPE)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `A: <ref labelref="LABEL:fig:a" show="creftypepluralcap~creflabel"/> and <ref labelref="LABEL:fig:b" show="creflabel"/>, <ref labelref="LABEL:tab:a" show="creftype~creflabel"/>, and <ref labelref="LABEL:sec:a" show="creftype~creflabel"/>.`
+% row:     has `B: <ref labelref="LABEL:eq:a" show="creftype~creflabel"/> and <ref labelref="LABEL:fig:a" show="creftype~creflabel"/>.`
+% row:     has `C: <ref labelref="LABEL:fig:a" show="creftypeplural~creflabel"/> and <ref labelref="LABEL:fig:b" show="creflabel"/>.`
+% row:     has `D: <ref labelref="LABEL:fig:a" show="creftype~creflabel"/>, <ref labelref="LABEL:eq:a" show="creftypeplural~creflabel"/> and <ref labelref="LABEL:eq:b" show="creflabel"/>, and <ref labelref="LABEL:tab:a" show="creftype~creflabel"/>.`
+% row:     has `E: <ref labelref="LABEL:thm:a" show="creftypeplural~creflabel"/> and <ref labelref="LABEL:thm:b" show="creflabel"/> and <ref labelref="LABEL:lem:a" show="creftype~creflabel"/>.`
+\documentclass{article}
+\usepackage{amsmath,amsthm}
+\usepackage{cleveref}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\begin{document}
+\section{A}\label{sec:a}
+\begin{figure}[h]x\caption{C}\label{fig:a}\end{figure}
+\begin{figure}[h]x\caption{C}\label{fig:b}\end{figure}
+\begin{equation}x\label{eq:a}\end{equation}
+A: \Cref{fig:a,tab:a,fig:b,sec:a}. B: \cref{eq:a,fig:a}. C: \cref{fig:a,fig:b}.
+D: \cref{fig:a,eq:a,tab:a,eq:b}. E: \cref{thm:a,lem:a,thm:b}.
+\begin{equation}y\label{eq:b}\end{equation}
+\begin{table}[h]x\caption{T}\label{tab:a}\end{table}
+\begin{theorem}\label{thm:a}t\end{theorem}
+\begin{lemma}\label{lem:a}t\end{lemma}
+\begin{theorem}\label{thm:b}t\end{theorem}
+\end{document}

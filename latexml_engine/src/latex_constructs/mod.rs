@@ -10948,7 +10948,7 @@ pub use sect10::math_array_bindings;
 pub use sect11::{
   brace_groups, external_label_field, external_label_tex, external_ref_properties,
   external_ref_properties_with, label_type, read_back_aux_text, record_external_cref,
-  record_external_label, record_newlabel, settle_held_tags, typed_label,
+  record_external_label, record_newlabel, settle_cref_lists, settle_held_tags, typed_label,
 };
 pub use sect13::nfss_selected_font;
 

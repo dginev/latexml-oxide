@@ -167,6 +167,7 @@ pub(crate) fn load() -> Result<()> {
     }
     if let Some(labels) = node.get_attribute("labels") {
       tie_held_tags(node, &labels);
+      record_cref_types(node, &labels);
     }
     if empty_held_tags_pending() {
       remove_empty_held_tags(document, node);
@@ -1896,6 +1897,274 @@ fn tie_held_tags(node: &Node, labels: &str) {
       cursor = current.get_parent();
     }
   }
+}
+
+/// The cleveref type names of a labelled node (its own `creftype` tags, else the nearest ancestor's, as
+/// [`tie_held_tags`] walks), its labels' type in a `\cref` list (`settle_cref_lists`). cleveref compares the types'
+/// `\cref` formats (`\cref@isrefsametype`, cleveref.sty:527-559), two even where their names are equal (CREFSAMETYPE).
+fn record_cref_types(node: &Node, labels: &str) {
+  if lookup_mapping("type_tag_formatter", "creftype").is_none() {
+    return;
+  }
+  let elements = |parent: &Node| {
+    std::iter::successors(parent.get_first_child(), |child| child.get_next_sibling())
+      .filter(|child| child.get_type() == Some(NodeType::ElementNode))
+  };
+  let mut cursor = Some(node.clone());
+  while let Some(current) = cursor {
+    let names: Vec<String> = elements(&current)
+      .filter(|child| child.get_name() == "tags")
+      .flat_map(|tags| elements(&tags).collect::<Vec<_>>())
+      .filter(|tag| {
+        tag
+          .get_attribute("role")
+          .is_some_and(|role| CREF_TYPE_ROLES.contains(&role.as_str()))
+      })
+      .map(|tag| {
+        s!(
+          "{}={}",
+          tag.get_attribute("role").unwrap_or_default(),
+          tag.get_content()
+        )
+      })
+      .collect();
+    if !names.is_empty() {
+      let key = names.join("\u{1}");
+      for label in labels.split_whitespace() {
+        assign_mapping("cref_label_type", label, Some(key.clone()));
+      }
+      return;
+    }
+    cursor = current.get_parent();
+  }
+}
+
+/// The tag roles of a cleveref type's names (cleveref_sty.rs `CREF_TAG_ROLES`).
+const CREF_TYPE_ROLES: [&str; 4] = [
+  "creftype",
+  "creftypecap",
+  "creftypeplural",
+  "creftypepluralcap",
+];
+
+/// Groups each `\cref` list (cleveref_sty.rs `cref_multi`, its references' `_cref_list`) by its targets' types, as
+/// cleveref.sty:931-1041 `\@cref` does (`\cref@processgroupall`, :801-821; group conjunctions :962-972). Before
+/// `replay_shown_deferred`. Each reference's label, link and show move to its grouped place, which keeps its font,
+/// colour and wrapper; the text between two places becomes its grouped conjunction's, read from the conjunction's
+/// definition, so no conjunction is digested twice. Two labels are of one type when their targets' type names are.
+/// 2202.07595, 1802.03803; guard rows `cross-references/cleveref_mixed_type_list_*` (OD #1228).
+pub fn settle_cref_lists(document: &mut Document, root: &Node) -> Result<()> {
+  let mut lists: Vec<(String, Vec<Node>)> = Vec::new();
+  for mut reference in document.findnodes("descendant-or-self::ltx:ref[@_cref_list]", Some(root)) {
+    let id = reference.get_attribute("_cref_list").unwrap_or_default();
+    reference.remove_attribute("_cref_list").ok();
+    match lists.iter_mut().find(|(other, _)| *other == id) {
+      Some((_, members)) => members.push(reference),
+      None => lists.push((id, vec![reference])),
+    }
+  }
+  for (id, references) in lists {
+    let Some(record) = lookup_mapping("cref_list", &id).map(|record| record.to_string()) else {
+      continue;
+    };
+    let fields: Vec<&str> = record.split('\u{1}').collect();
+    let shows: Vec<&str> = fields
+      .get(1)
+      .map_or_else(Vec::new, |shows| shows.split(';').collect());
+    let size = fields[0].parse::<usize>().unwrap_or(0);
+    if fields.len() != 8 || shows.len() != 7 || size < 2 {
+      continue;
+    }
+    // (a list digested once and absorbed twice, a caption's and its copy's, is two)
+    for list in references.chunks_exact(size) {
+      group_cref_list(document, list, &shows, &fields[2..])?;
+    }
+  }
+  Ok(())
+}
+
+/// A `\cref` list's conjunctions in cleveref_sty.rs `CREF_LIST_CONJUNCTIONS`' order: pair, middle, last, the groups'.
+const CREF_PAIR: usize = 0;
+const CREF_MIDDLE: usize = 1;
+const CREF_LAST: usize = 2;
+const CREF_GROUP: usize = 3;
+
+/// Groups one `\cref` list of `references` by type (`settle_cref_lists`): each reference's place takes the reference
+/// of its grouped position, its show by position (`shows`), and each conjunction between the text of its grouped kind
+/// (`texts`); a list whose conjunctions are not all text, nor the text between its references theirs, is left as built.
+fn group_cref_list(
+  document: &mut Document,
+  references: &[Node],
+  shows: &[&str],
+  texts: &[&str],
+) -> Result<()> {
+  let mut groups: Vec<(Option<String>, Vec<usize>)> = Vec::new();
+  for (index, reference) in references.iter().enumerate() {
+    let key = reference
+      .get_attribute("labelref")
+      .and_then(|label| lookup_mapping("cref_label_type", &label))
+      .map(|key| key.to_string());
+    match groups.iter_mut().find(|(other, _)| *other == key) {
+      Some((_, members)) => members.push(index),
+      None => groups.push((key, vec![index])),
+    }
+  }
+  if groups.len() < 2 {
+    return Ok(());
+  }
+  let n = references.len();
+  let built = |gap: usize| match gap {
+    _ if n == 2 => CREF_PAIR,
+    _ if gap + 2 < n => CREF_MIDDLE,
+    _ => CREF_LAST,
+  };
+  let count = groups.len();
+  let (mut order, mut placed, mut kinds) = (Vec::new(), Vec::new(), Vec::new());
+  for (index, (_, members)) in groups.iter().enumerate() {
+    let size = members.len();
+    for (position, member) in members.iter().enumerate() {
+      let show = match (position, size) {
+        (0, 1) => shows[if index == 0 { 0 } else { 2 }],
+        (0, _) => shows[if index == 0 { 1 } else { 3 }],
+        (1, 2) => shows[4],
+        (p, k) if p + 1 < k => shows[5],
+        _ => shows[6],
+      };
+      // (the kind of the conjunction before it: cleveref.sty:962-972 between groups)
+      let kind = match (position, size) {
+        (0, _) if index == 0 => None,
+        (0, _) if count == 2 => Some(CREF_GROUP),
+        (0, _) if index + 1 < count => Some(CREF_GROUP + 1),
+        (0, _) => Some(CREF_GROUP + 2),
+        (1, 2) => Some(CREF_PAIR),
+        (p, k) if p + 1 < k => Some(CREF_MIDDLE),
+        _ => Some(CREF_LAST),
+      };
+      kinds.extend(kind);
+      order.push(*member);
+      placed.push(show);
+    }
+  }
+  let text = |kind: usize| texts.get(kind).copied().filter(|text| *text != "\u{2}");
+  let mut gaps = Vec::new();
+  for (gap, kind) in kinds.iter().enumerate() {
+    let (Some(old), Some(new)) = (text(built(gap)), text(*kind)) else {
+      return Ok(());
+    };
+    let Some(found) = cref_gap(&references[gap], &references[gap + 1]) else {
+      return Ok(());
+    };
+    let found_text: String = found.texts.iter().map(Node::get_content).collect();
+    if found_text != old || (found.texts.is_empty() && !new.is_empty()) {
+      return Ok(());
+    }
+    gaps.push((found, new, *kind));
+  }
+  // A reference's identity moves to its grouped place; its font and colour stay with the place.
+  let identities: Vec<_> = references
+    .iter()
+    .map(|reference| {
+      let attributes = ["labelref", "class", "href"].map(|name| reference.get_attribute(name));
+      let children = reference.get_child_nodes();
+      for child in &children {
+        child.clone().unlink_node();
+      }
+      (attributes, children, reference.get_attribute("show"))
+    })
+    .collect();
+  for (place, source) in order.iter().enumerate() {
+    let mut reference = references[place].clone();
+    let (attributes, children, show) = &identities[*source];
+    for (name, value) in ["labelref", "class", "href"].iter().zip(attributes) {
+      match value {
+        Some(value) => reference.set_attribute(name, value).ok(),
+        None => reference.remove_attribute(name).ok(),
+      };
+    }
+    for child in children {
+      reference.add_child(&mut child.clone()).ok();
+    }
+    reference.set_attribute("show", placed[place]).ok();
+    if show.as_deref() != Some(placed[place])
+      && let Some(label) = &attributes[0]
+    {
+      util::logger::note_label_use(label, placed[place]);
+    }
+  }
+  for (gap, (found, new, kind)) in gaps.into_iter().enumerate() {
+    if kind == built(gap) {
+      continue;
+    }
+    let mut nodes = found.texts.into_iter();
+    if let Some(mut first) = nodes.next() {
+      first.set_content(new).ok();
+    }
+    for node in nodes {
+      document.remove_node(node);
+    }
+    // (the conjunction between groups is no format's, crossref.rs `settle_cref_conjunctions`)
+    if kind >= CREF_GROUP {
+      for conjunction in found.conjunctions {
+        document.unwrap_nodes(conjunction)?;
+      }
+    }
+  }
+  Ok(())
+}
+
+/// What is between two references of a `\cref` list: its text nodes and the conjunctions among them.
+#[derive(Default)]
+struct CrefGap {
+  texts:        Vec<Node>,
+  conjunctions: Vec<Node>,
+}
+
+/// The text between two references of a `\cref` list, through the elements the second opens and the conjunctions a
+/// document's multi format holds (`\lx@cref@conjunction`); `None` where anything else is between.
+fn cref_gap(from: &Node, to: &Node) -> Option<CrefGap> {
+  let after = |node: &Node| {
+    let mut cursor = node.clone();
+    loop {
+      if let Some(next) = cursor.get_next_sibling() {
+        return Some(next);
+      }
+      cursor = cursor.get_parent()?;
+    }
+  };
+  let opened: Vec<Node> = std::iter::successors(to.get_parent(), Node::get_parent).collect();
+  let mut gap = CrefGap::default();
+  let mut cursor = after(from);
+  while let Some(node) = cursor {
+    if node == *to {
+      return Some(gap);
+    }
+    cursor = match node.get_type() {
+      Some(NodeType::TextNode) => {
+        gap.texts.push(node.clone());
+        after(&node)
+      },
+      Some(NodeType::ElementNode) if opened.contains(&node) => node.get_first_child(),
+      Some(NodeType::ElementNode)
+        if node.get_name() == "text"
+          && node.get_attribute("class").is_some_and(|class| {
+            class
+              .split_whitespace()
+              .any(|name| name == "ltx_cref_conjunction")
+          })
+          && node
+            .get_child_nodes()
+            .iter()
+            .all(|child| child.get_type() == Some(NodeType::TextNode)) =>
+      {
+        gap.texts.extend(node.get_child_nodes());
+        gap.conjunctions.push(node.clone());
+        after(&node)
+      },
+      Some(NodeType::ElementNode) => return None,
+      _ => after(&node),
+    };
+  }
+  None
 }
 
 /// The roles whose tags are held (`type_tag_deferred`'s keys), sorted: the order the labels answer for them in, so the
