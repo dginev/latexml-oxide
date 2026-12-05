@@ -1,0 +1,12 @@
+% control for amsrefs_bib_entries_print_in_source_order: a `.bib` is a database BibTeX sorts (plain.bst SORT), so its
+% entries, listed Zeta, Alpha, Mu, print by author whatever their order in the file
+% oracle:  pdflatex + bibtex 0 errors: "Cite [3] and [1]."; References [1] Alpha, [2] Mu, [3] Zeta
+% engines: rust (a34ed6708cc) = the same
+% expect:  0 errors, 0 warnings; the bibliography lists Alpha, Mu, Zeta as [1]-[3]; the citations read [3] and [1]
+% status:  GREEN (no-regression control)
+\documentclass{article}
+\begin{document}
+Cite \cite{Zeta} and \cite{Alpha}. \nocite{Mu}
+\bibliographystyle{plain}
+\bibliography{bib_plain_listing_is_sorted}
+\end{document}

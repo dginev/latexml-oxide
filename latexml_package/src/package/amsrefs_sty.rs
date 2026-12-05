@@ -177,8 +177,10 @@ LoadDefinitions!({
   // `\bibitem` and would break amsrefs' own `\bib{...}{...}{...}` entries.
   // The Let('\par','\relax') silences the implicit paragraph breaks between
   // entries (amsrefs items are sibling elements, not paragraphs).
+  // The class `ltx_bibliography_inline` (also on `{bibsection}`, `{bibchapter}` and a standalone `{biblist}`) tells
+  // MakeBibliography to number the entries where they stand, as amsrefs.sty:810 `\bib@print` does (OD #1223).
   DefEnvironment!("{bibdiv}",
-    "<ltx:bibliography xml:id='#id' \
+    "<ltx:bibliography xml:id='#id' class='ltx_bibliography_inline' \
      bibstyle='#bibstyle' citestyle='#citestyle' sort='#sort'>\
      <ltx:title font='#titlefont' _force_font='true'>#title</ltx:title>\
      #body\
@@ -208,7 +210,7 @@ LoadDefinitions!({
   // (:1265-1269), titled `\bibname`; a book that opens its references with it directly met `{bibchapter}` undefined
   // (run 345's Fatal TooManyErrors in 1612.01009, 1706.05540). Both build the same bibliography.
   DefEnvironment!("{bibsection}[Default:\\refname]",
-    "<ltx:bibliography xml:id='#id' \
+    "<ltx:bibliography xml:id='#id' class='ltx_bibliography_inline' \
      bibstyle='#bibstyle' citestyle='#citestyle' sort='#sort'>\
      <ltx:title font='#titlefont' _force_font='true'>#1</ltx:title>\
      #body\
@@ -222,7 +224,7 @@ LoadDefinitions!({
     });
 
   DefEnvironment!("{bibchapter}[Default:\\bibname]",
-    "<ltx:bibliography xml:id='#id' \
+    "<ltx:bibliography xml:id='#id' class='ltx_bibliography_inline' \
      bibstyle='#bibstyle' citestyle='#citestyle' sort='#sort'>\
      <ltx:title font='#titlefont' _force_font='true'>#1</ltx:title>\
      #body\
@@ -247,7 +249,8 @@ LoadDefinitions!({
   macro_rules! biblist {
     ($proto:literal) => {
     DefEnvironment!($proto,
-      "?#standalone(<ltx:bibliography xml:id='#id' bibstyle='#bibstyle' citestyle='#citestyle'>\
+      "?#standalone(<ltx:bibliography xml:id='#id' class='ltx_bibliography_inline' bibstyle='#bibstyle' \
+       citestyle='#citestyle'>\
        <ltx:title font='#titlefont' _force_font='true'>#title</ltx:title>\
        <ltx:biblist>#body</ltx:biblist></ltx:bibliography>)(<ltx:biblist>#body</ltx:biblist>)",
       before_digest => {

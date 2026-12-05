@@ -632,8 +632,6 @@ says otherwise.
 - **1310.1926:** the emulateapj head line lands in tbody (68y r2).
 
 **Frontmatter (re-probe each on head first; check against FM S2/S5)**
-- **Fidelity round-1 residuals** (scratch_356a0c47/fidelity/audit.tsv):
-  - amsrefs source-order numbering.
 - **Singletons:**
   - (a) subcaption `{subfigure}` sets no `\linewidth`, so `\includegraphics[width=\linewidth]` gives 345pt. SHARED;
     subcaption.sty:70, 99; 2407.02944, html_feedback #6128; repro scratch_59s/listings_issues/repro/subfiglw.tex.

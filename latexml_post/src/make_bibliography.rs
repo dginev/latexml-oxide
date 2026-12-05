@@ -1753,10 +1753,10 @@ impl Processor for MakeBibliography {
         .unwrap_or(true);
       let unsorted_style = bib.with_attribute(c"sort", |v| v == "false") == Some(true);
       let cite_order = (is_numeric && unsorted_style).then(|| citation_order(&doc));
-      // A backend's listing keeps its own order in every style: biber applied
-      // the style's sorting scheme (the `.bbl` order is the PDF's), and biblatex
-      // numbers in list order.
+      // A listing in the document keeps its own order in every style: biber applied the style's sorting scheme (the
+      // `.bbl` order is the PDF's) and biblatex numbers in list order; amsrefs prints each `\bib` where it stands.
       let cite_order = given_listing(&doc, bib)
+        .or_else(|| inline_listing(&doc, bib))
         .map(|listing| {
           let mut order: HashMap<String, usize> = HashMap::default();
           for key in listing {
@@ -3751,9 +3751,8 @@ fn order_entry_keys(
 /// read by biblatex_sty.rs (`bbl_flush`), whose list biber already selected
 /// and sorted by the style's scheme. `None` for any other bibliography: an
 /// external `.bib` under an unsorted style takes its order from the
-/// citations, and amsrefs' inline entries (whose `sort` a `\bibliographystyle`
-/// can set) are all printed (OXIDIZED_DESIGN_DIVERGENCES #57) and sorted as a
-/// `.bib`'s are.
+/// citations, and amsrefs' inline entries are all printed
+/// (OXIDIZED_DESIGN_DIVERGENCES #57) in their [`inline_listing`] order.
 fn given_listing(doc: &PostDocument, bib: &Node) -> Option<Vec<String>> {
   if bib.with_attribute(c"sort", |v| v == "false") != Some(true)
     || !bib
@@ -3762,6 +3761,27 @@ fn given_listing(doc: &PostDocument, bib: &Node) -> Option<Vec<String>> {
   {
     return None;
   }
+  entry_keys(doc, bib)
+}
+
+/// The keys of an amsrefs bibliography's `ltx:bibentry`s (class `ltx_bibliography_inline`, amsrefs_sty.rs), in
+/// document order: the `\bib`s of its `biblist` (and those its `\bibselect` took, in database order), which
+/// amsrefs.sty:810 `\bib@print` typesets and numbers where they stand, whatever the `sorted` option or
+/// `\bibliographystyle` (arXiv 2402.14969). `None` for any other bibliography: a `.bib`'s entries, also one converted
+/// on its own or by another converter, are a database, sorted.
+fn inline_listing(doc: &PostDocument, bib: &Node) -> Option<Vec<String>> {
+  if !bib.get_attribute("class").is_some_and(|class| {
+    class
+      .split_whitespace()
+      .any(|c| c == "ltx_bibliography_inline")
+  }) {
+    return None;
+  }
+  entry_keys(doc, bib)
+}
+
+/// The keys of the `ltx:bibentry`s a bibliography holds, in document order; `None` when it holds none.
+fn entry_keys(doc: &PostDocument, bib: &Node) -> Option<Vec<String>> {
   let keys: Vec<String> = doc
     .findnodes_at(".//ltx:bibentry", Some(bib))
     .iter()

@@ -936,16 +936,17 @@ fn sn_jnl_natbib_two_optional_cite_keeps_its_keys() {
 fn amsrefs_inline_bibliography_is_not_dropped() {
   let x = convert_and_post("tests/cluster_regressions/amsrefs_inline_bibliography.tex");
   // The inline entries became real bibitems (post ran and collected them).
-  // amsrefs inline bibliography was dropped whole — no bibitem survived: the WHOLE first <bibitem> element is pinned.
-  // Its id is its own (`bib.bib1`, with the `fragid` that gives the HTML list
-  // item its id): the inline entry releases its id before formatting
-  // (make_bibliography.rs `process`); it had been renamed `bib.bib3a` on a clash
-  // with the entry, and every citation link to it dangled.
+  // amsrefs inline bibliography was dropped whole — no bibitem survived: the WHOLE <bibitem> of Bartnik is pinned,
+  // third as amsrefs prints it (the oracle for the order: pdflatex, 3 passes, prints Bei87, JS20, Bar86). Its refnum
+  // `3` is a known gap: the fixture loads amsrefs' `alphabetic` option, so the PDF labels it [Bar86] (amsrefs.sty:1113,
+  // row AMSREFSALPHA). Its id is its own (`bib.bib3`, with the `fragid` that gives the HTML list item its id): the
+  // inline entry releases its id before formatting (make_bibliography.rs `process`); it had been renamed `bib.bib3a`
+  // on a clash with the entry, and every citation link to it dangled.
   latexml::util::test::assert_element(
     &x,
     "bibitem",
-    &[],
-    r##"<bibitem class="ltx_bib_article" fragid="bib.bib1" key="Bartnik" type="article" xml:id="bib.bib1"><tags><tag class="ltx_bib_number" role="number">1</tag><tag class="ltx_bib_author" role="authors">Bartnik</tag><tag class="ltx_bib_year" role="year">1986</tag><tag class="ltx_bib_title" role="title">The mass of an asymptotically flat manifold</tag><tag class="ltx_bib_key" close="]" open="[" role="refnum">1</tag></tags><bibblock xml:space="preserve"><text class="ltx_bib_author">R. Bartnik</text><text class="ltx_bib_year"> (1986)</text></bibblock><bibblock xml:space="preserve"><text class="ltx_bib_title">The mass of an asymptotically flat manifold</text>.</bibblock><bibblock xml:space="preserve"><text class="ltx_bib_journal">Comm. Pure Appl. Math.</text>, <text class="ltx_bib_pages">pp. 661–693</text>.</bibblock><bibblock xml:space="preserve">External Links: <text class="ltx_bib_links"><ref class="ltx_bib_external" href="https://doi.org/10.1002/cpa.3160390505">Link</ref>,<text class=" ltx_bib_external">Review <ref class="ltx_mathreviews" href="http://www.ams.org/mathscinet-getitem?mr=849427">MathReviews</ref></text></text></bibblock><bibblock class="ltx_bib_cited">Cited by: <ref idref="p1" show="typerefnum">p1</ref>.</bibblock></bibitem>"##,
+    &[r#"key="Bartnik""#],
+    r##"<bibitem class="ltx_bib_article" fragid="bib.bib3" key="Bartnik" type="article" xml:id="bib.bib3"><tags><tag class="ltx_bib_number" role="number">3</tag><tag class="ltx_bib_author" role="authors">Bartnik</tag><tag class="ltx_bib_year" role="year">1986</tag><tag class="ltx_bib_title" role="title">The mass of an asymptotically flat manifold</tag><tag class="ltx_bib_key" close="]" open="[" role="refnum">3</tag></tags><bibblock xml:space="preserve"><text class="ltx_bib_author">R. Bartnik</text><text class="ltx_bib_year"> (1986)</text></bibblock><bibblock xml:space="preserve"><text class="ltx_bib_title">The mass of an asymptotically flat manifold</text>.</bibblock><bibblock xml:space="preserve"><text class="ltx_bib_journal">Comm. Pure Appl. Math.</text>, <text class="ltx_bib_pages">pp. 661–693</text>.</bibblock><bibblock xml:space="preserve">External Links: <text class="ltx_bib_links"><ref class="ltx_bib_external" href="https://doi.org/10.1002/cpa.3160390505">Link</ref>,<text class=" ltx_bib_external">Review <ref class="ltx_mathreviews" href="http://www.ams.org/mathscinet-getitem?mr=849427">MathReviews</ref></text></text></bibblock><bibblock class="ltx_bib_cited">Cited by: <ref idref="p1" show="typerefnum">p1</ref>.</bibblock></bibitem>"##,
   );
   // Both entries, with their content, are present. amsrefs titles keep their
   // case ("On Examples"; OXIDIZED_DESIGN #201 — Perl sentence-cased them).

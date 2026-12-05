@@ -40,15 +40,25 @@ fn convert_html(tex: &str, files: &[(&str, &str)]) -> (String, String) {
 
 /// [`convert_html`] under `preload` (a `--preload=…` argument).
 fn convert_html_with(tex: &str, files: &[(&str, &str)], preload: &str) -> (String, String) {
+  convert_source_html("t.tex", tex, files, preload)
+}
+
+/// [`convert_html_with`] of a source file `name` (a `.tex`, or a `.bib` converted on its own).
+fn convert_source_html(
+  name: &str,
+  source: &str,
+  files: &[(&str, &str)],
+  preload: &str,
+) -> (String, String) {
   let bin = env!("CARGO_BIN_EXE_latexml_oxide");
   let workdir = tempfile::tempdir().expect("create tempdir");
-  std::fs::write(workdir.path().join("t.tex"), tex).expect("write t.tex");
+  std::fs::write(workdir.path().join(name), source).expect("write the source");
   for (name, content) in files {
     std::fs::write(workdir.path().join(name), content).expect("write side file");
   }
   let output = Command::new(bin)
     .args([
-      "t.tex",
+      name,
       "--dest",
       "t.html",
       "--nocomments",
@@ -67,43 +77,45 @@ fn convert_html_with(tex: &str, files: &[(&str, &str)], preload: &str) -> (Strin
 /// second process (`--whatsin=xml`, post_sweep.sh's split). Returns the
 /// (ANSI-stripped) stderr of both runs and the HTML.
 fn convert_split_html(tex: &str, files: &[(&str, &str)]) -> (String, String) {
+  convert_split_source_html("t.tex", tex, files)
+}
+
+/// [`convert_split_html`] of a source file `name` (a `.tex`, or a `.bib` converted on its own); a `.xml` is taken
+/// for the core XML (another converter's), which is post-processed alone.
+fn convert_split_source_html(name: &str, source: &str, files: &[(&str, &str)]) -> (String, String) {
   let bin = env!("CARGO_BIN_EXE_latexml_oxide");
   let workdir = tempfile::tempdir().expect("create tempdir");
-  std::fs::write(workdir.path().join("t.tex"), tex).expect("write t.tex");
+  std::fs::write(workdir.path().join(name), source).expect("write the source");
   for (name, content) in files {
     std::fs::write(workdir.path().join(name), content).expect("write side file");
   }
-  let core = Command::new(bin)
-    .args([
-      "t.tex",
-      "--dest",
-      "t.xml",
-      "--nocomments",
-      "--timeout=110",
-      RAW,
-    ])
-    .current_dir(workdir.path())
-    .output()
-    .expect("spawn core");
+  let mut stderr = String::new();
+  let xml = if name.ends_with(".xml") {
+    name
+  } else {
+    let core = Command::new(bin)
+      .args([
+        name,
+        "--dest",
+        "t.xml",
+        "--nocomments",
+        "--timeout=110",
+        RAW,
+      ])
+      .current_dir(workdir.path())
+      .output()
+      .expect("spawn core");
+    stderr.push_str(&String::from_utf8_lossy(&core.stderr));
+    "t.xml"
+  };
   let post = Command::new(bin)
-    .args([
-      "--whatsin=xml",
-      "t.xml",
-      "--dest",
-      "p.html",
-      "--timeout=110",
-    ])
+    .args(["--whatsin=xml", xml, "--dest", "p.html", "--timeout=110"])
     .current_dir(workdir.path())
     .output()
     .expect("spawn post");
-  let stderr = format!(
-    "{}{}",
-    String::from_utf8_lossy(&core.stderr),
-    String::from_utf8_lossy(&post.stderr)
-  )
-  .replace('\u{1b}', "");
+  stderr.push_str(&String::from_utf8_lossy(&post.stderr));
   let html = std::fs::read_to_string(workdir.path().join("p.html")).unwrap_or_default();
-  (stderr, html)
+  (stderr.replace('\u{1b}', ""), html)
 }
 
 fn assert_crossref_cites(stderr: &str, html: &str) {
@@ -384,5 +396,179 @@ fn key_less_citations_keep_their_notes() {
     latexml::util::test::assert_element(&html, "p", &[r#"class="ltx_p""#], &para);
     latexml::util::test::assert_element(&html, "figcaption", &[], &caption);
     latexml::util::test::assert_element(&html, "li", &["ltx_tocentry_figure"], &entry);
+  }
+}
+
+/// Each bibliography item's label and title, in the order the page lists them.
+fn listed(html: &str) -> Vec<(String, String)> {
+  use latexml::util::test::xml_elements;
+  let tags = xml_elements(html, "span", &[r#"class="ltx_tag ltx_bib_key"#]);
+  let titles = xml_elements(html, "span", &[r#"class="ltx_text ltx_bib_title""#]);
+  assert_eq!(tags.len(), titles.len(), "{html}");
+  let text = |span: &str| span[span.find('>').unwrap() + 1..span.rfind("</").unwrap()].to_string();
+  tags
+    .iter()
+    .zip(&titles)
+    .map(|(t, n)| (text(t), text(n)))
+    .collect()
+}
+
+/// amsrefs prints each `\bib` where it stands and numbers it in that order (amsrefs.sty:661 `\bib`, :810
+/// `\bib@print`), whatever its `sorted` option (:160, which picks the BibTeX style of a `.bib`) or the
+/// `\bibliographystyle`; a `.bib` is still sorted as its style says. Red (a34ed6708cc): the inline entries were sorted
+/// as a `.bib`'s, Alpha, Mu, Zeta, cited [1] and [3]; under `unsrt`, by first citation. Witness arXiv 2402.14969.
+#[test]
+fn amsrefs_bib_entries_print_in_source_order() {
+  let source_order = |tex: &str| {
+    let (stderr, html) = convert_html(tex, &[]);
+    assert_eq!(
+      (error_count(&stderr), warning_count(&stderr)),
+      (0, 0),
+      "{stderr}"
+    );
+    latexml::util::test::assert_element(
+      &html,
+      "p",
+      &[r#"class="ltx_p""#],
+      r##"<p class="ltx_p">Cite <cite class="ltx_cite ltx_cite_numeric ltx_citemacro_cite">[<a class="ltx_ref" href="#bib.bib2" title="First by name">2</a>]</cite> and <cite class="ltx_cite ltx_cite_numeric ltx_citemacro_cite">[<a class="ltx_ref" href="#bib.bib1" title="Last by name">1</a>]</cite>.</p>"##,
+    );
+    let want = [
+      ("[1]", "Last by name"),
+      ("[2]", "First by name"),
+      ("[3]", "Middle by name"),
+    ];
+    assert_eq!(
+      listed(&html),
+      want.map(|(t, n)| (t.to_string(), n.to_string())),
+      "{html}"
+    );
+  };
+  source_order(include_str!(
+    "../../../tools/perfect_kernel/repros/index-bib/amsrefs_bib_entries_print_in_source_order.tex"
+  ));
+  source_order(include_str!(
+    "../../../tools/perfect_kernel/repros/index-bib/amsrefs_sorted_option_keeps_source_order.tex"
+  ));
+}
+
+/// No-regression control for [`amsrefs_bib_entries_print_in_source_order`] (the brief asks for it): a `.bib` listed
+/// Zeta, Alpha, Mu prints sorted by author under `plain`, as bibtex's SORT does.
+#[test]
+fn bib_plain_listing_is_sorted() {
+  let files = [(
+    "bib_plain_listing_is_sorted.bib",
+    include_str!("../../../tools/perfect_kernel/repros/index-bib/bib_plain_listing_is_sorted.bib"),
+  )];
+  let (stderr, html) = convert_html(
+    include_str!("../../../tools/perfect_kernel/repros/index-bib/bib_plain_listing_is_sorted.tex"),
+    &files,
+  );
+  assert_eq!(
+    (error_count(&stderr), warning_count(&stderr)),
+    (0, 0),
+    "{stderr}"
+  );
+  let want = [
+    ("[1]", "First by name"),
+    ("[2]", "Middle by name"),
+    ("[3]", "Last by name"),
+  ];
+  assert_eq!(
+    listed(&html),
+    want.map(|(t, n)| (t.to_string(), n.to_string())),
+    "{html}"
+  );
+}
+
+/// A `.bib` converted on its own is a database, not an inline listing: the BibTeX front end's bibliography
+/// (`{bibtex@bibliography}`, unmarked) lists its entries sorted, as BibTeX's SORT would, though they are
+/// `ltx:bibentry`s in the document as amsrefs' `\bib`s are. Red (c587b52f3f1): listed in file order Zeta, Alpha, Mu.
+#[test]
+fn bib_standalone_listing_is_sorted() {
+  let (stderr, html) = convert_source_html(
+    "t.bib",
+    include_str!(
+      "../../../tools/perfect_kernel/repros/index-bib/bib_standalone_listing_is_sorted.bib"
+    ),
+    &[],
+    RAW,
+  );
+  assert_eq!(
+    (error_count(&stderr), warning_count(&stderr)),
+    (0, 0),
+    "{stderr}"
+  );
+  let want = [
+    ("[1]", "First by name"),
+    ("[2]", "Middle by name"),
+    ("[3]", "Last by name"),
+  ];
+  assert_eq!(
+    listed(&html),
+    want.map(|(t, n)| (t.to_string(), n.to_string())),
+    "{html}"
+  );
+}
+
+/// Perl latexml's XML of [`bib_standalone_listing_is_sorted`]'s `.bib` (its `bib-data` dropped): an unmarked
+/// bibliography whose entries stand in file order, Zeta, Alpha, Mu.
+const PERL_BIB_XML: &str = r#"<?xml version="1.0" encoding="UTF-8"?>
+<?latexml RelaxNGSchema="LaTeXML"?>
+<document xmlns="http://dlmf.nist.gov/LaTeXML">
+  <resource src="LaTeXML.css" type="text/css"/>
+  <bibliography citestyle="numbers" xml:id="bib">
+    <title/>
+    <biblist>
+      <bibentry key="Zeta" type="article" xml:id="bib.bib1">
+        <bib-name role="author"><surname>Zeta</surname><givenname>Zed</givenname></bib-name>
+        <bib-title>Last by name</bib-title>
+        <bib-related role="host" type="journal"><bib-title>J. Z</bib-title></bib-related>
+        <bib-date role="publication">2001</bib-date>
+      </bibentry>
+      <bibentry key="Alpha" type="article" xml:id="bib.bib2">
+        <bib-name role="author"><surname>Alpha</surname><givenname>Ann</givenname></bib-name>
+        <bib-title>First by name</bib-title>
+        <bib-related role="host" type="journal"><bib-title>J. A</bib-title></bib-related>
+        <bib-date role="publication">2002</bib-date>
+      </bibentry>
+      <bibentry key="Mu" type="book" xml:id="bib.bib3">
+        <bib-name role="author"><surname>Mu</surname><givenname>Max</givenname></bib-name>
+        <bib-title>Middle by name</bib-title>
+        <bib-publisher>P</bib-publisher>
+        <bib-date role="publication">2003</bib-date>
+      </bibentry>
+    </biblist>
+  </bibliography>
+</document>
+"#;
+
+/// A `.bib`'s XML post-processed alone is a database too, whoever wrote it: Perl's XML (and an older binary's) marks
+/// nothing, so only amsrefs' `ltx_bibliography_inline` makes a listing (make_bibliography.rs `inline_listing`). Red
+/// (ffc86021a3a, which marked the database instead): Perl's XML listed in file order Zeta, Alpha, Mu. The two-step
+/// run of a `.bib` (our own XML, then `--whatsin=xml`) takes the same path.
+#[test]
+fn bib_xml_listing_is_sorted() {
+  let want = [
+    ("[1]", "First by name"),
+    ("[2]", "Middle by name"),
+    ("[3]", "Last by name"),
+  ]
+  .map(|(t, n)| (t.to_string(), n.to_string()));
+  for (name, source) in [
+    ("t.xml", PERL_BIB_XML),
+    (
+      "t.bib",
+      include_str!(
+        "../../../tools/perfect_kernel/repros/index-bib/bib_standalone_listing_is_sorted.bib"
+      ),
+    ),
+  ] {
+    let (stderr, html) = convert_split_source_html(name, source, &[]);
+    assert_eq!(
+      (error_count(&stderr), warning_count(&stderr)),
+      (0, 0),
+      "{name}: {stderr}"
+    );
+    assert_eq!(listed(&html), want, "{name}: {html}");
   }
 }
