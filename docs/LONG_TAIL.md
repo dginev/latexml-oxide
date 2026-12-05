@@ -1292,3 +1292,23 @@ Findings under the admission bar, one line each, folded from the pull requests' 
 - ENDLINECHAR-RANGE: `\endlinechar` past ±32767 wraps through `i16` (mouth.rs `value_of() as i16`; Perl is right), and `\endlinechar=0` counts as inactive (mouth.rs `eol > 0`, as Perl); TeX's test is `<0 or >255`.
 - CYCLEOOMCAP: a loop the cycle guard cannot see ends in `Fatal:oom:alloc_failed` under `ulimit -v` alone, not the box cap (`--max-memory` gives `Stomach:MemoryBudget`).
 - CHANGESDRAFT (DG 2026-12-05): the changes package's draft-mode `\deleted` text and `comment=` remarks stay dropped in the HTML; the row became CHANGESFINAL.
+- EQDD-INNERNUM: an `{equation}` in a footnote inside the intertext gets (3) where pdflatex prints (4) (q07); `$$ \begin{eqnarray} … $$` (q10); the label half of the inner-counter quirk (`s09` H, `s04` b).
+- EQDD-TAGKEEP: a `\tag*{S}`/`\tag{A}` before a text intertext is lost (q03, q11); EQDD-ALIGNSTAR, EQDD-NONUMBER as in the batch report; EQDD-DMRENEW: a document `\renewenvironment{displaymath}` still clears (r06, the binding is locked); EQDD-NESTGUARD: no guard row for a nested `{equation}` (`x = \parbox{3cm}{\begin{equation} a=b \end{equation}} c=d`).
+- FONTENC12PT: under `[12pt]` the body font and size after fontenc (probe `scratch_revFONTENCPICK/q04_12pt.tex`).
+- PICKUPSTANDINS: two other `pickup_font` stand-ins to audit against `\pickup@font`: `amsmath_sty.rs:2952`, `latex_constructs_rust_only.rs:1260`. KNOWN_PERL_ERRORS #477 could name fontenc.sty.ltxml's missing pickup too.
+- IJCAILEFTCITE: `\leftcite x\rightcite` prints "[x]]" (TeX "[x]"): ijcai21.sty:284 defines `\leftcite` as a raised "[", the binding's `\let` to `\cite` is Perl's (`Let('\leftcite','\cite')`).
+- IJCAINUMSEP: under IJCAI, numeric bibitems' `\cite{a,b}` prints "[1, 2]" where TeX prints "[1; 2]"; an empty note `\cite[]{a}` loses IJCAI's trailing ", ".
+- LSTINLINEGAPS: inline widths the same on base and head but off from pdflatex: `showspaces` 15.0 vs 22.5pt (the visible-space glyph), escapechar content 32.6 vs 86.4pt, `\lstinline!x_1!\lstinline!x_2!` 35.56 vs 27.76pt, `\ttfamily\small` 61.08 vs 66.15pt; probes `scratch_revLSTSIZER/p/a1.tex`-`a3.tex`.
+- XYTXTDEPTH: a multi-line `\txt` in an `\xymatrix` cell has too little depth (146.9 vs 211.7pt, 2410.03560's first diagram, base the same); probe `scratch_revLSTSIZER/wx/xy1.tex`.
+- LSTKEYWORDCLASS: our `\@listingKeyword` lacks Perl's `class` property (listings.sty.ltxml:1502-1506); nothing emits the constructor. minted's frozen cache (`minted_frozencache.rs:351`) also emits `\@listingGroup` and now gets the `#2` sizer.
+- XPATCHROBUST: `\xpatchcmd` on a robust binding (unhooked: an Info; after `\xpretocmd`: refused as unscanable) where TeX patches `\N␣`; `\pretocmd\label` fails where TeX succeeds (both pre-existing).
+- MEANINGLETCOPY: after a hook, `\meaning` of an earlier `\let` copy and of `\csname N \endcsname` is the bare name.
+- PATCHNATIVE: 18 of 34 kernel/package `\patchcmd` targets differ from pdflatex on base and head alike (native closures `\@maketitle`, `\thebibliography`, `\@footnotetext`, `\@startsection`; amsthm `\@begintheorem` the other way; `\newcommand[opt]` bodies). Probe `scratch_revMEANINGPROTECT3/t/q1.tex`.
+- MEANINGPKGROBUST: a robust name a package redefines (amsmath's `\int`/`\qopname` operators, ulem's `\emph`) shows the kernel wrapper; `\expandafter\meaning\noexpand\hat` prints the wrapper (TeX `\relax`); macro-backed bindings (`\textbf`, `\underline`, `\pmod`) print our bodies (F3/QA53).
+- AMSCOPYROUTE (DG ruling): route renamed amsmath copies (`amsmathred.sty`, `amsmath-modif.sty`) by content identity.
+- SUBCAPTF: a sub-caption ignores its parent type's `textformat=` (`\captionsetup[figure]{textformat=period}`: pdflatex "(a) sub [.—]", ours no `.`); the `sub*` passthrough skips the text format. Pre-existing.
+- TOCQUAD: `\section{Quad end\quad}` adds a `<toctitle>…Quad end&#x2003;</toctitle>` (the title drops the `\quad`); the `trim_end` comparison in sect04.rs sees only spaces. TeX's .toc keeps the `\quad` too; content equal.
+- PGFRCSPLAIN: plain TeX `\input pgfrcs.tex` with a paper's own copy has no binding to take the old call forms.
+- OPTARG395: `\newcommand\oc[2][d]{}` then `{\oc[a}]b}`: `read_optional_delimited` still takes the `}` TeX stops at.
+- ISOARG395: constructor-isolated arguments never meet TeX's `}`: `\footnote` 0 Errors against pdflatex's 1, `\text` 0 vs 8, `\underline`/`\textsuperscript`/`\thanks` 0 vs 2, `\operatorname` 0 vs 7, `\hat` 0 vs 6. Content kept.
+- AMSTHMNEWTHM: under cleveref a plain `\newtheorem` now raises the extra-`}` error at `\@nthm`/`\@ynthm` after an existing `\csname` error, where base let the argument run to the end of the file (a content gain).
