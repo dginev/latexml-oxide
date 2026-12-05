@@ -1,0 +1,26 @@
+% witness: 1603.09055 (`\newcommand{\height}{\operatorname{height}}`, main-corr.tex:2224 `\resizebox`), 2001.00783
+%          (`\newcommand{\height}{\operatorname{ht}}`, l.1107 `\resizebox`); sibling of
+%          resizebox_size_arguments_measure_the_box.tex
+% oracle:  pdflatex 0 errors: "[56.91039pt][46.42654pt] [24.0343pt][19.60678pt] [34.88474pt][28.45837pt] count 0.
+%          h2 T count 2."
+% engines: rust BOXDIMSTUB r1: `\Gscale@@box{}` digested the flag, so the author's `\height`/`\totalheight` ran once
+%          per `\resizebox` ("count 2.", a math-only body erred); base and Perl digest the "0pt" stub, so the star
+%          is never total height ("[34.87782pt][28.45274pt]"; graphics.sty.ltxml:121-129)
+% expect:  graphics.sty:536-569 passes `\height`/`\totalheight` on as a length, evaluated only inside
+%          `\@begin@tempboxa`: the author's definition never runs, and `\resizebox*` scales the total height
+% status:  RED -> GREEN (BOXDIMSTUB r2)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `[56.90549pt][46.42255pt] [24.02692pt][19.60075pt] [34.87782pt][28.45274pt] count 0.`
+% row:     has `<Math mode="inline" tex="h_{2}" text="h _ 2" xml:id="p1.m1">`
+% row:     has `count 2.`
+\documentclass{article}
+\usepackage{graphicx}
+\newcounter{hc}
+\newcommand{\height}[1]{\stepcounter{hc}h_{#1}}
+\newcommand{\totalheight}{\stepcounter{hc}\mathrm{T}}
+\def\M#1{\setbox0\hbox{#1}[\the\wd0][\the\ht0]}
+\begin{document}
+\M{\resizebox{2cm}{!}{x}} \M{\resizebox*{!}{1cm}{y}} \M{\resizebox{!}{1cm}{y}} count \thehc.
+$\height{2}$ $\totalheight$ count \thehc.
+\end{document}

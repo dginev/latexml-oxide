@@ -1,0 +1,30 @@
+% witness: 2311.03307 (main.tex:61 `\newcommand{\width}{W}`), 1912.04925 (l.581 `\newcommand{\height}{\eta}`),
+%          2003.05183 (`\newcommand{\depth}{\mathrm{depth}}`), 1302.1274 (`\depth`, `\width` as operators); ar5iv #548
+% oracle:  pdflatex 0 errors: "Width W rounds, height η, depth depth, total T . [21.1112pt][4.30554pt]
+%          [5.00002pt][6.24998pt] [8.61108pt][4.30554pt] [6.24998pt][4.30554pt]" then "Text W."
+% engines: rust base: the four `\newcommand`s refused (Info), each use "0pt" (`tex="0pt"`, "Text 0pt."); the boxes
+%          already right; Perl alike (latex_constructs.pool.ltxml:4651-4654 defines the four globally)
+% expect:  latex.ltx binds `\width`/`\height`/`\depth`/`\totalheight` only inside `\@begin@tempboxa` (16085-16093):
+%          a document defines them, and a box's size argument still measures the box after the author's definition
+%          (`\@imakebox` 16100, `\@irsbox` 16380)
+% status:  RED -> GREEN (BOXDIMSTUB)
+% row:     errors 0
+% row:     has `<XMTok font="italic" role="UNKNOWN">W</XMTok> </XMath> </Math> rounds`
+% row:     has `<XMTok font="italic" name="eta" role="UNKNOWN">η</XMTok>`
+% row:     has `<XMTok role="UNKNOWN">depth</XMTok>`
+% row:     has `<Math mode="inline" tex="T" text="T" xml:id="p1.m4">`
+% row:     has `[21.1112pt][4.30554pt] [5.00002pt][6.24998pt] [8.61108pt][4.30554pt] [6.24998pt][4.30554pt]`
+% row:     has `<p>Text W.</p>`
+% row:     lacks `0pt"`
+\documentclass{article}
+\newcommand{\width}{W}
+\providecommand{\height}{\eta}
+\newcommand{\depth}{\mathrm{depth}}
+\newcommand*{\totalheight}{T}
+\def\M#1{\setbox0\hbox{#1}[\the\wd0][\the\ht0]}
+\begin{document}
+Width $\width$ rounds, height $\height$, depth $\depth$, total $\totalheight$.
+\M{\makebox[2\width]{xx}} \M{\raisebox{\depth}{g}} \M{\makebox[2\height]{x}} \M{\makebox[\totalheight]{g}}
+
+Text \width.
+\end{document}

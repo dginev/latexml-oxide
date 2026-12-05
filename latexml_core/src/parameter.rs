@@ -80,7 +80,7 @@ pub struct Parameter {
   pub testopt_call:       Option<Rc<TestoptCall>>,
   /// A size argument latex.ltx evaluates with the box already set, so that
   /// `\width`/`\height`/`\depth`/`\totalheight` measure it (`\@begin@tempboxa`,
-  /// latex.ltx:16085-16094): `TempboxaDimension`. See
+  /// latex.ltx:16085-16094): `TempboxaDimension`, graphics' `GraphixDimension`. See
   /// [`Parameters::read_arguments_and_digest`].
   pub after_box:          bool,
   pub semiverbatim:       Option<Vec<char>>,
@@ -1056,7 +1056,15 @@ impl Parameters {
       let digested_value =
         if index == last && !after_box.is_empty() && parameter.name == pin!("Plain") {
           crate::stomach::begingroup();
-          let digested = parameter.digest(value, Some(fordefn));
+          let mut digested = parameter.digest(value, Some(fordefn));
+          // The box's size is fixed as its group closes, in the box's own font:
+          // a `[c]` tabular's axis (`\resizebox{6cm}{!}{\footnotesize\begin{tabular}…}`).
+          if let Ok(Some(body)) = &mut digested
+            && after_box.iter().any(|(_, _, raw)| !raw.is_none())
+            && let Err(error) = body.get_size(None)
+          {
+            digested = Err(error);
+          }
           crate::stomach::endgroup()?;
           digested?
         } else {

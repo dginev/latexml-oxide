@@ -1,0 +1,35 @@
+% witness: 1909.04904 (main.tex:256 `\resizebox{..}{!}{\footnotesize{\begin{tabular}`), 2401.14405 (arxiv.tex:372, :401
+%          `\small`), 1904.08572 (paper.tex:975 `\fontsize{8.5}{9.5}\selectfont`), 2407.14920 (main.tex:676); sibling of
+%          resizebox_size_arguments_measure_the_box.tex and resizebox_height_flag_is_compared_not_run.tex
+% oracle:  pdflatex 0 errors (`\typeout` of `\the\ht0`/`\dp0`/`\wd0`): A [84.14455pt][63.43195pt][170.7353pt],
+%          M [56.91907pt][42.90816pt] (yscale 56.905/16.25 = 3.5019), H [56.91907pt][42.90816pt][115.49289pt],
+%          S [32.45038pt][24.46255pt][65.84413pt]
+% engines: rust BOXDIMSTUB r2: the box measured after its group closed, a `[c]` tabular's axis in the outer font:
+%          A 86.7/60.8pt, M yscale 3.39735, H width 112.0pt; base MAINDEC04 right on A/M/H, but S as H (the star's
+%          total height lost, graphics.sty.ltxml:121-129)
+% expect:  TeX fixes the box's size as `\hbox{#4}` closes, in the box's own font (graphics.sty:555-569); the size
+%          names then measure that box, and `\resizebox*` scales its total height
+% status:  RED -> GREEN (BOXDIMSTUB r3)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<inline-block depth="63.4pt" height="84.1pt" width="170.7pt" xscale="5.177`
+% row:     has `<inline-block depth="42.9pt" height="56.9pt" width="170.7pt" xscale="5.17756595010542" xtranslate="68.9pt" yscale="3.501`
+% row:     has `<inline-block depth="42.9pt" height="56.9pt" width="115.5pt" xscale="3.501`
+% row:     has `<inline-block depth="24.5pt" height="32.4pt" width="65.8pt" xscale="1.996`
+\documentclass{article}
+\usepackage{graphicx}
+\def\M#1#2{\setbox0\hbox{#2}\typeout{#1 [\the\ht0][\the\dp0][\the\wd0]}}
+\def\T{\begin{tabular}{ll}a&b\\c&d\\e&f\end{tabular}}
+\begin{document}
+\M{A}{\resizebox{6cm}{!}{\footnotesize{\T}}}
+\M{M}{\resizebox{6cm}{2cm}{\footnotesize\T}}
+\M{H}{\resizebox{!}{2cm}{\footnotesize\T}}
+\M{S}{\resizebox*{!}{2cm}{\footnotesize\T}}
+A \resizebox{6cm}{!}{\footnotesize{\T}}
+
+M \resizebox{6cm}{2cm}{\footnotesize\T}
+
+H \resizebox{!}{2cm}{\footnotesize\T}
+
+S \resizebox*{!}{2cm}{\footnotesize\T}
+\end{document}

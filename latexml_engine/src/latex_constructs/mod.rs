@@ -249,7 +249,16 @@ pub fn is_definable_latex(cs: &Token) -> Result<(bool, bool)> {
   // as well, since the real class or style defines the name (copernicus.cls:1673), and so does what a binding borrows
   // from a package the real one does not load (`DefinitionOrigin::Borrowed`, `require_package_borrowed`: in LaTeX the
   // name does not exist) — cc.cls's ccproof.sty:56 `\newenvironment{proof}` after theorem.sty (1507.02955).
-  if is_fallback_meaning(cs) {
+  // So does a stub back in force at a group's end, whose standing the group's local definition cleared (no group end
+  // restores it): `\makebox[2cm]{x}` binds `\width` locally (`\lx@tempboxa@sizes`). By meaning, as TeX: a `\let` copy
+  // of the stub is the stub (latex.ltx leaves `\width` undefined, and so its copy).
+  let restored_stub = || -> Result<bool> {
+    Ok(
+      lookup_definition(cs)?
+        .is_some_and(|prev| prev.get_origin() == definition::origin::DefinitionOrigin::Stub),
+    )
+  };
+  if is_fallback_meaning(cs) || restored_stub()? {
     use definition::origin::DefinitionOrigin;
     let origin = definition::origin::current_origin();
     if origin == DefinitionOrigin::Document

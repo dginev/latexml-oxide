@@ -1,0 +1,24 @@
+% witness: sibling of box_size_names_newcommand_is_the_documents.tex (2311.03307, 1912.04925): the names defined
+%          after a box's size argument bound them in a group
+% oracle:  pdflatex 0 errors: "x x p Text W, H, D, T, C. [21.1112pt]"
+% engines: rust base and BOXDIMSTUB r1: `\lx@tempboxa@sizes`' local `\def\width{\wd\@tempboxa}` cleared the stub's
+%          standing, which the group's end does not restore: each `\newcommand` refused (Info), "Text 0pt, …"
+% expect:  latex.ltx binds the four only inside `\@begin@tempboxa` (16085-16093): after `\makebox[..]`,
+%          `\raisebox{..}`, `\parbox[..][..]` or a group's own `\def`, they are undefined again, so the document
+%          defines them (and a `\let` copy, undefined too); a later box's size argument still measures the box
+% status:  RED -> GREEN (BOXDIMSTUB r2)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `Text W, H, D, T, C.`
+% row:     has `[21.1112pt]</p>`
+\documentclass{article}
+\begin{document}
+\let\wdcopy\width\newcommand{\wdcopy}{C}
+\makebox[2cm]{x}\newcommand{\width}{W}
+\raisebox{1pt}{x}\newcommand{\height}{H}
+{\def\depth{x}}\newcommand{\depth}{D}
+\parbox[t][1cm]{1cm}{p}\providecommand{\totalheight}{T}
+Text \width, \height, \depth, \totalheight, \wdcopy.
+\def\M#1{\setbox0\hbox{#1}[\the\wd0]}
+\M{\makebox[2\width]{xx}}
+\end{document}
