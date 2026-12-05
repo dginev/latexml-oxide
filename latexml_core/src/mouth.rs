@@ -1348,6 +1348,7 @@ impl Mouth {
         self.nchars = self.chars.len();
         // In state N, skip leading spaces & ignored, possibly decoding (trailing space removed
         // above)
+        let mut peeked = false;
         while let Some((_ch, cc)) = self.get_next_char() {
           match cc {
             Catcode::SPACE | Catcode::IGNORE => {},
@@ -1356,18 +1357,21 @@ impl Mouth {
               self.colno = self.nchars; // ignore rest of line.
               return Some(T_CS!("\\par"));
             },
-            _ => break,
+            _ => {
+              peeked = true;
+              break;
+            },
           }
         }
-        if self.nchars == 0 || self.colno > self.nchars {
-          // Past end of line?
-          // If upcoming line is empty, and there is no recognizable EOL, fake one
-          if read_mode && eolch != Some('\r') {
-            return Some(T_MARKER!("EOL"));
-          }
-        } else {
+        // A line of only blanks and no catcode-5 `\endlinechar` yields no token (tex.web §347):
+        // Perl Mouth.pm:320-331 backs up over its last tab or space-catcode `\endlinechar` and
+        // reads a space (KNOWN_PERL_ERRORS #1387; pgfplots tables, 2012.13078).
+        if peeked {
           // Back up over peeked char
           self.colno -= 1;
+        } else if read_mode {
+          // `\read` still ends this line.
+          return Some(T_MARKER!("EOL"));
         }
         // Sneak a comment out, every so often.
         if self.lineno.is_multiple_of(READLINE_PROGRESS_QUANTUM) && lookup_bool("INCLUDE_COMMENTS")
