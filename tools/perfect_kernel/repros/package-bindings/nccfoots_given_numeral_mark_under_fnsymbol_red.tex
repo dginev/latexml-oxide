@@ -7,6 +7,7 @@
 % oracle:  pdflatex 0 `!`: "Alpha5 beta2 gamma"; notes "5 Given five." "2 Given two."
 % engines: rust INT081P 0 errors, 0 warnings, both texts footnotetexts with no mark; MANYFOOT, MANYFOOT2 0 errors,
 %          0 warnings, marked "¶" and "†"
+%          FNMARKSTUB: the in-text marks are `<sup>` (latex.ltx:17639's `\@makefnmark`; pdflatex raises them)
 % expect:  0 errors, 0 warnings; footnotetexts marked "5" and "2"
 % status:  RED (INT081P, MANYFOOT2)
 % moves:   post-merge

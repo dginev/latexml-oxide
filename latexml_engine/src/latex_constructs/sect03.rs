@@ -396,7 +396,8 @@ pub(crate) fn load() -> Result<()> {
   // an undefined-CS error. Witness: 2503.15258 (elsarticle via babel)
   // and 2503.16849 (ieeeconf via babel).
   def_macro_identity("\\@makefntext{}")?;
-  DefMacro!("\\@makefnmark", "\\@thefnmark");
+  // No `\@makefnmark`: as in Perl, latex.ltx:17639's `\hbox{\@textsuperscript{…\@thefnmark}}` stands, so `\footref`'s
+  // mark (latex.ltx:17702-17707) is a superscript (issue #1211).
 
   Tag!("ltx:emph", auto_close => true);
   // (and an unmarked note of e-mail addresses in the abstract, the authors' contacts: OD #1071, 2506.06941)
