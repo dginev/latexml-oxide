@@ -20482,10 +20482,9 @@ align's later row, the previous row's step) where
 latex.ltx's `\@footnotetext` and `\@mpfootnotetext` define it (:17664, :16350) and amsmath has stepped `equation`
 (`label_hook_currentcounter_stepped_after_the_body_red`); `\label`'s hook runs after the label is recorded, where
 latex.ltx runs it before the `.aux` write, so a hook's `\@currentlabel` does not reach `\ref`
-(`label_hook_sets_the_reference_text_red`); a DefEnvironment runs its begin hooks before its `\@currenvir` (Perl
-Package.pm:1920-1927; `environment_begin_hook_reads_its_environment_red`: moving it alone raised 2001.02707's
-`\AtBeginEnvironment{defn}{\begin{samepage}}` from 29 to 54 errors, so the end side moves with it); no `\begin` path
-sets `\@currenvline` (`currenvline_is_never_set_red`); a
+(`label_hook_sets_the_reference_text_red`; not an ordering matter, #1242); a begin hook that leaves a group open gets
+the environment's mode begun in it (`environment_begin_hook_leaves_a_group_open_red`, #1242, which also closed the
+begin hooks' `\@currenvir` and `\@currenvline`); a
 document's `\AtEndAfterFileList` is lost (`enddocument_info_hook_red`); `\emph` and the other font constructors call no
 `\selectfont`, so its hook does not run there (`selectfont_hook_on_emph_red`, the macro faces); the kernel abstract
 sets no class abstract font, so a begin hook's `\large` is not undone by article's `\small`

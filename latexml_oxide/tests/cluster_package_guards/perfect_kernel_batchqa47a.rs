@@ -8,8 +8,8 @@
 //! `command_hook_on_makecaption_caption_repeat_without_options_red`).
 //! QA47B adds the kernel hooks LaTeX runs where LaTeXML's bindings stand in for its macros: `env/document/end` and the
 //! late `enddocument/*` hooks, `env/verbatim/begin|end`, `label`, `\include`'s file hooks (RED catalog:
-//! `enddocument_info_hook_red`, `label_hook_sets_the_reference_text_red`, `currenvline_is_never_set_red`,
-//! `environment_begin_hook_reads_its_environment_red`). HOOKINIT: lthooks' document mode from the first
+//! `enddocument_info_hook_red`, `label_hook_sets_the_reference_text_red`; QA47RA turned `currenvline_is_never_set_red`
+//! and `environment_begin_hook_reads_its_environment_red` green, `perfect_kernel_batchqa47ra`). HOOKINIT: lthooks' document mode from the first
 //! `\begin{document}` on (RED catalog: `show_hook_needs_showstream_red`). QAB2: the file hooks at every `\input` and
 //! ahead of `\AtEndOfPackage`, `env/abstract/begin|end`, `selectfont` (RED catalog: `selectfont_hook_on_emph_red`).
 //! QAB2b: the abstract's begin hook ahead of its name, its end hook once, a family register's font value (RED catalog:

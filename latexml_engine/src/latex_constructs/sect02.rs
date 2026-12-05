@@ -84,7 +84,8 @@ pub(crate) fn load() -> Result<()> {
     // Begin internal_vertical mode WITHOUT pushing a stack frame, keeping level=0
     begin_mode_opt("internal_vertical", true)?;
     // we need to re-bind in order to nest calls to the binding macro machinery
-    DefMacro!("\\@currenvir", "document");
+    // (`\@currenvline` too, as latex.ltx:15351 `\begin` sets it before `\document`)
+    set_currenvir(TokenizeInternal!("document"))?;
     assign_value("current_environment", "document", None);
     let expanded_id = Expand!(T_CS!("\\thedocument@ID"));
     whatsit.set_property("id", expanded_id);

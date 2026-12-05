@@ -2183,7 +2183,12 @@ pub(crate) fn load() -> Result<()> {
     "\\hexnumber@ {}",
     r"\ifcase\number#1 0\or 1\or 2\or 3\or 4\or 5\or 6\or 7\or 8\or 9\or A\or B\or C\or D\or E\or F\fi"
   );
-  DefMacro!("\\on@line", r" on input line \the\inputlineno");
+  // latex.ltx `\def\on@line{ on input line \the\inputlineno}`: the body's first token is a space, which a body
+  // tokenized from the string's line start drops (Perl too, KNOWN_PERL_ERRORS #1405).
+  let mut on_line = vec![T_SPACE!()];
+  on_line.extend(TokenizeInternal!(r"on input line \the\inputlineno").unlist());
+  DefMacro!(T_CS!("\\on@line"), None, Tokens::new(on_line));
+  Let!("\\lx@kernel@on@line", "\\on@line");
   Let!("\\@warning", "\\@latex@warning");
   Let!("\\@@warning", "\\@latex@warning@no@line");
   def_macro_noop("\\G@refundefinedtrue")?;

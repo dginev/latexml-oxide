@@ -634,7 +634,7 @@ pub(crate) fn load() -> Result<()> {
   DefPrimitive!(
   "\\lx@setcurrenvir{}", sub[(env)] {
     let env_string = env.to_string();
-    DefMacro!(T_CS!("\\@currenvir"), None, env);
+    set_currenvir(env)?;
     AssignValue!("current_environment", env_string);
   });
   Let!("\\@currenvline", "\\@empty");

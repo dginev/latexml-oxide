@@ -1,0 +1,16 @@
+% latex.ltx:15351 `\edef\@currenvline{\on@line}`: a document's own `\on@line` is expanded at `\begin`, its
+%   `\the\inputlineno` the source's line (dialect.rs `set_currenvir`'s `Expand` path; `\inputlineno` skips the token
+%   mouth an `Expand` opens, gullet.rs `get_input_locator`, as Perl's sourceless one is skipped, Gullet.pm:150-156).
+% witness: synthetic (the redefined sibling of currenvline_is_set_by_begin).
+% status:  GREEN (QA47RA; RED before: "[]")
+% oracle:  pdflatex 0 errors; "[ at line 13]"
+% engines: rust QA47RAbase: "[]"; QA47RA: as pdflatex; Perl: "[]" (`\@currenvline` never set).
+% expect:  0 errors, 0 warnings; <p>[ at line 13]</p>
+\documentclass{article}
+\makeatletter
+\renewcommand\on@line{ at line \the\inputlineno}
+\begin{document}
+\begin{quote}
+[\@currenvline]
+\end{quote}
+\end{document}

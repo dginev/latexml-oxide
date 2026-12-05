@@ -1,0 +1,31 @@
+% A begin hook that leaves a group open, closed by the end hook (2001.02707: `\AtBeginEnvironment{thm}{\begin{samepage}}`
+%   `\AtEndEnvironment{thm}{\end{samepage}}`): in TeX the group nests in the theorem's and the theorem's list runs in
+%   it. A DefEnvironment begins its mode in the top frame, which is the hook's group (dialect.rs `def_environment`,
+%   `begin_mode_opt(.., true)`; Perl Package.pm:1919-1925 the same), so the end hook's `\endgroup` meets a frame that
+%   switched mode and is refused, and `\end{thm}` then ends the wrong frame. The end hook reads `samepage` as pdflatex
+%   since QA47RA (`\@currenvir` before the hooks); the frames are the open part.
+% witness: 2001.02707 (29 errors on QA47RAbase, 31 on QA47RA, same XML); synthetic.
+% status:  RED
+% moves:   post-merge (the env's mode begun in its own frame under a hook's open group, or the end side's frame check)
+% oracle:  pdflatex 0 errors; "Theorem 1 One. Theorem 2 Two. After [[samepage][samepage]]."
+% engines: rust QA47RAbase: 4 errors, "[[thm][thm]]"; QA47RA: 5 errors, "[[samepage][samepage]]"; Perl: not run.
+% expect:  0 errors, 0 warnings; <p>After [[samepage][samepage]].</p>
+\documentclass{article}
+\usepackage{etoolbox}
+\newtheorem{thm}{Theorem}
+\makeatletter
+\newcommand\hits{}
+\AtBeginEnvironment{thm}{\begin{samepage}}
+\AtEndEnvironment{thm}{\xdef\hits{\hits[\@currenvir]}\end{samepage}}
+\makeatother
+\begin{document}
+\begin{samepage}
+\begin{thm}
+One.
+\end{thm}
+\end{samepage}
+\begin{thm}
+Two.
+\end{thm}
+After [\hits].
+\end{document}

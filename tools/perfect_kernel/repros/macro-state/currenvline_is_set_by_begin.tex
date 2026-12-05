@@ -1,0 +1,20 @@
+% latex.ltx:15351 `\begin` sets `\@currenvline` to `\on@line` (" on input line N") with `\@currenvir`; no `\begin` path
+%   of ours set it (sect01.rs `\let\@currenvline\@empty`; Perl the same, KNOWN_PERL_ERRORS #1405), so a hook or
+%   `\@badend`'s message read it empty. Now dialect.rs `set_currenvir` sets both, `\on@line` keeps its leading space
+%   and `\inputlineno` reads the input level's line past an `Expand`'s token mouth (OXIDIZED_DESIGN_DIVERGENCES #1242).
+% witness: QAB1c (the brief's `\@currenvline` check); synthetic.
+% status:  GREEN (QA47RA; RED before: "[].")
+% oracle:  pdflatex 0 errors; "[ on input line 16]."
+% engines: rust QAB1b, QAB1c: "[]."; QA47RA: as pdflatex; Perl: `\AddToHook` a no-op, "[]".
+% expect:  0 errors, 0 warnings; <p>[ on input line 16].</p>
+\documentclass{article}
+\makeatletter
+\newcommand\where{}
+\AddToHook{env/quote/begin}{\xdef\where{[\@currenvline]}}
+\makeatother
+\begin{document}
+\begin{quote}
+Q
+\end{quote}
+\where.
+\end{document}
