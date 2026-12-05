@@ -1,0 +1,32 @@
+% witness: math-ph0206031 (l.21 a document's \subhead over \penaltyandskip@ and \subheadfont@), 1306.2002 (label.def's
+%   \make@toc over \penaltyandskip@ and \headfont@); amsppt.sty:553-557, :561, :572, :594, :607
+% oracle:  pdftex (\input amstex, -no-shell-escape) 0 errors, "TITLE Sub one Body one. Subsub two
+%   Body two. Hd Hd"
+% engines: perl 0.8.8 E=5 W=2 (its binding lacks every one); rust base 4f4982af4f2 E=5 W=2 (each internal undefined)
+% expect:  0 errors, 0 warnings; the document's heads as paragraphs, "Sub one" bold, "Subsub two" italic
+% status:  RED (base 4f4982af4f2) -> GREEN (AMSPPTINT)
+% preload: ar5iv.sty
+% row:     has `<p xml:id="p1.1"><text font="bold" xml:id="p1.1.1">Sub one</text></p>`
+% row:     has `<p xml:id="p3.1"><text font="italic" xml:id="p3.1.1">Subsub two</text></p>`
+% row:     has `<text font="smallcaps" xml:id="p4.1.1">Hd</text> <text font="bold" xml:id="p4.1.2">Hd</text></p>`
+% row:     count 4 `<p `
+\input amstex
+\documentstyle{amsppt}
+\catcode`\@=11
+\outer\def\subhead#1\endsubhead{\par\penaltyandskip@{-100}\subheadskip
+  \noindent{\subheadfont@\ignorespaces#1\unskip\endgraf}\removelastskip
+  \nobreak\medskip\noindent}
+\outer\def\subsubhead#1\endsubsubhead{\par\penaltyandskip@{-50}\subsubheadskip
+  \noindent{\subsubheadfont@\ignorespaces#1\unskip\endgraf}\nobreak\noindent}
+\def\heads#1{{\headfont@ #1} {\specialheadfont@ #1}}
+\catcode`\@=13
+\topmatter
+\title Title\endtitle
+\endtopmatter
+\document
+\subhead Sub one\endsubhead
+Body one.
+\subsubhead Subsub two\endsubsubhead
+Body two.
+\heads{Hd}
+\enddocument
