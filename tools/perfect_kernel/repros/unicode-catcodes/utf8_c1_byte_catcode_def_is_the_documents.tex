@@ -1,0 +1,22 @@
+% witness: 2205.07691 (cedram [Unicode], Mac Roman bytes: `\catcode`\<8E>=13` then `\def <8E>{\'e}`), row C1BYTEACTIVE
+% oracle:  pdflatex 0 `!`, "Caf√©" and "caf√© c≈ìur." (utf8.def:174-190 leaves the bytes active; the
+%   document's \def redefines them)
+% engines: rust base (f4056f4082b) 1 error (`expected:<cs>`: the C1 byte read as other), "caf<U+008E>"; 0xCF
+%   already right
+% expect:  0 errors, 0 warnings; the C1 byte the document took over with \catcode stays active, its \def prints
+% mechanism: `\catcode`'s setter marks a C1 character under [utf8] as the document's; the mouth hands its byte on as
+%   the active character instead of OXIDIZED_DESIGN_DIVERGENCES #481's Latin-1 text (mouth.rs, tex_character.rs)
+% status:  RED (f4056f4082b) -> GREEN (C1BYTEACTIVE)
+% guard:   perfect_kernel_batchc1byteactive::utf8_c1_byte_catcode_def_is_the_documents (bytes, not UTF-8: no `% row:`)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage[utf8]{inputenc}
+\catcode`\é=13
+\catcode`\œ=13
+\def é{\'e}
+\def œ{\oe}
+\title{Café}
+\begin{document}
+\maketitle
+café cœur.
+\end{document}

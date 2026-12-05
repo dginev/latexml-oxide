@@ -244,6 +244,12 @@ LoadDefinitions!({
       unpack_opt!(args => num);
       let c_char = charcode_to_char(num.expect_number().value_of());
       let c_code : Catcode = From::from(value.value_of() as u8);
+      // The document takes over a C1 byte from utf8.def, which the mouth then hands on as itself (mouth.rs, OD #481).
+      if ('\u{80}'..='\u{9F}').contains(&c_char)
+        && lookup_string("lx@inputenc@encoding").starts_with("utf8")
+      {
+        assign_value(&mouth::utf8_c1_catcode_key(c_char), true, scope);
+      }
       assign_catcode(c_char, c_code, scope);
     }
   );

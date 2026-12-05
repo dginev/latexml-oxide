@@ -3329,7 +3329,9 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // (SBX419B +1: `caret_utf8_sequence` asks whether utf8.def's own octet reader `\UTFviii@two@octets` is defined, the
   // utf8-input gate the dump leaves (it drops `INPUT_ENCODING` and the `*_loaded` flags); a meaning read of the kernel's
   // macro, no decision on a spelling the author wrote)
-  ("latexml_core/src/mouth.rs", 51),
+  // (C1BYTEACTIVE +1: `utf8_c1_byte_is_owned` compares a C1 character's meaning with the one utf8.def installed, a
+  // meaning read: the document's own definition keeps its byte active)
+  ("latexml_core/src/mouth.rs", 52),
   ("latexml_core/src/parameter.rs", 34),
   ("latexml_core/src/rewrite/declare.rs", 7),
   // (PRESBX +2: `note_redefined` records the file whose load made a refused definition, `\@currname.\@currext`, as
@@ -3410,7 +3412,9 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // (OMNT, 224 -> 225: `TITLE_BLOCK_COMMANDS`, the title block's commands whose meanings
   // `settle_title_block_after_class_load` compares by identity, a table of names, not a read of their spelling)
   // (FIGNUM 225 -> 224: `\@captype` read through one helper, `current_captype`)
-  ("latexml_engine/src/latex_constructs/mod.rs", 224),
+  // (C1BYTEACTIVE r1, 224 -> 225: `active_character_latex_name` is latex.ltx's `\string#1` under `\escapechar=-1`,
+  // whose result depends on the catcode: an active character names its control symbol, :1287-1297, :1343-1349)
+  ("latexml_engine/src/latex_constructs/mod.rs", 225),
   // (ENDXREDEF, 8 -> 9: `FLOAT_CLOSERS`, the closers a raw `\endX` names, by name as the let reroutes the name)
   ("latexml_engine/src/latex_constructs/sect01.rs", 9),
   // (REGCDE -2: the walk's `\@preamblecmds` `\let` moved to core `preamble_commands`)

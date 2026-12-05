@@ -1,0 +1,17 @@
+% witness: none (sibling of 2205.07691, round 1 of C1BYTEACTIVE): `\newcommand` of an active character
+% oracle:  pdflatex 0 `!`, "caf√© xBy zDw." (latex.ltx:1296-1297 `\@ifdefinable` names `#1` by
+%   `\expandafter\@gobble\string#1`, empty for an active character, so every one is admitted, defined or not)
+% engines: rust base (f4056f4082b) 0 errors, "caf<U+008E> xAy zCw."; C1BYTEACTIVE (f0030c4dda8) 1 error ("Unicode
+%   character (U+008E) not set up"), "caf xAy zCw." (the definitions ignored as redefinitions)
+% expect:  0 errors, "caf√© xBy zDw."
+% mechanism: latex_constructs `is_definable_latex` admits an active character, for `\newcommand` and `\@ifdefinable`
+% status:  GREEN (C1BYTEACTIVE r1)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage[utf8]{inputenc}
+\catcode`\é=13 \newcommandé{\'e}
+\catcode`\!=13 \def!{A}\newcommand!{B}
+\makeatletter\catcode`\?=13 \def?{C}\@ifdefinable?{\def?{D}}\makeatother
+\begin{document}
+café x!y z?w.
+\end{document}

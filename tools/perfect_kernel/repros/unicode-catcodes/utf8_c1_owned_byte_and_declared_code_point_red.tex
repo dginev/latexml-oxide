@@ -1,0 +1,20 @@
+% witness: none (row C1BYTEACTIVE-b): a byte the document owns and a UTF-8 U+008E (or its declaration) in one file
+% oracle:  pdflatex 0 `!`, "café and Xx." (the byte is the document's `\def`; the UTF-8 character reads
+%   \DeclareUnicodeCharacter's `\u8:` meaning, utf8.def:93-108, :207-221)
+% engines: rust base (f4056f4082b) 1 error (`expected:<cs>` at the `\def`), "caf<U+008E> and Xx."; C1BYTEACTIVE 0
+%   errors, "café and éx." (the declared code point loses its declaration to the owned byte)
+% expect:  0 errors, "café and Xx."
+% mechanism: the byte route (mouth.rs `utf8_c1_byte_is_owned`) and the UTF-8 route yield the same T_ACTIVE(U+008E),
+%   whose one meaning is the document's or utf8.def's. Siblings: with no declaration the UTF-8 character prints the
+%   byte's "é" where pdflatex errs "Unicode character  (U+008E) not set up" and drops it; a declaration and a
+%   `\catcode` with no `\def` print the declaration's "X" for the byte, where pdflatex errs "Invalid UTF-8 byte"
+% status:  RED (C1BYTEACTIVE-b)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage[utf8]{inputenc}
+\DeclareUnicodeCharacter{008E}{X}
+\catcode`\�=13 \def�{\'e}
+\begin{document}
+caf�
+and x.
+\end{document}

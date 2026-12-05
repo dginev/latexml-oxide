@@ -1,0 +1,14 @@
+% witness: none (sibling of 2205.07691, row C1BYTEACTIVE): `\def <8E>` with no \catcode line
+% oracle:  pdflatex 0 `!`, "caf√©." (the byte is already active under utf8.def:174-190)
+% engines: rust base (f4056f4082b) and C1BYTEACTIVE 1 error (`expected:<cs>`), "caf<U+008E>."
+% expect:  0 errors, "caf√©."
+% mechanism: the mouth reads an unowned C1 byte as other (OXIDIZED_DESIGN_DIVERGENCES #481) before \def sees it; no
+%   \catcode assignment or meaning marks it as the document's yet
+% status:  RED (C1BYTEACTIVE)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage[utf8]{inputenc}
+\def é{\'e}
+\begin{document}
+café.
+\end{document}

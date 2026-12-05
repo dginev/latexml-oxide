@@ -1,0 +1,17 @@
+% witness: none (sibling of 2205.07691, row C1BYTEACTIVE): a C1 byte the document took over, then utf8.def read again
+% oracle:  pdflatex 1 `!` (Invalid UTF-8 byte "8E"), "caf." (\inputencoding{utf8} re-reads utf8.def, whose byte
+%   meaning replaces the document's)
+% engines: rust base (f4056f4082b) 1 error (`expected:<cs>` at the \def), "caf<U+008E>."
+% expect:  0 errors, 0 warnings, "caf<U+008E>.": utf8.def's reload ends the document's ownership, so the byte is
+%   OXIDIZED_DESIGN_DIVERGENCES #481's Latin-1 text again (utf8_def.rs clears the mark)
+% status:  RED (f4056f4082b) -> GREEN (C1BYTEACTIVE)
+% guard:   perfect_kernel_batchc1byteactive::utf8_c1_byte_owned_then_utf8_reloaded (bytes, not UTF-8: no `% row:`)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage[utf8]{inputenc}
+\catcode`\é=13
+\def é{\'e}
+\inputencoding{latin1}\inputencoding{utf8}
+\begin{document}
+café.
+\end{document}
