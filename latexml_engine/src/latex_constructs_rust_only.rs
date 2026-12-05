@@ -28,7 +28,7 @@
 use latexml_core::{
   definition::origin::DefinitionOrigin,
   document::{can_auto_close, can_contain},
-  state::file_loaded,
+  state::{file_loaded, unicode_engine_profile},
 };
 
 use crate::{
@@ -203,16 +203,39 @@ LoadDefinitions!({
   // `perfect_kernel_batch53::ifformatatleast_compares_real_fmtversion`.
   Let!("\\IfFileAtLeastTF", r"\@ifl@t@r");
 
-  // \UseRawInputEncoding — latex.ltx L18268-18324 defines this kernel CS
-  // for legacy 8-bit-encoding compat (used by papers that pre-date the
-  // 2018-04-01 default switch to UTF-8). Upstream `\let`s it to `\relax`
-  // after first use (L18324); the raw definition is a catcode-mangling
-  // loop we must not run. Papers like 1711.09157 and 2403.19280 invoke it
-  // at line 1 col 1, BEFORE `\documentclass` — `latex_kernel::
-  // autoload_latex_kernel` pulls the format in for them. Define as a
-  // no-op so the legacy preamble compiles silently; the encoding-switching
-  // behaviour is irrelevant for our XML pipeline.
-  Let!("\\UseRawInputEncoding", r"\relax");
+  // \UseRawInputEncoding: the dump's latex.ltx:22200-22221 definition runs on pdfTeX (2203.11044; called before
+  // `\documentclass` by 1711.09157, 2403.19280); latex.ltx:22256 `\let`s it to `\relax` on a Unicode engine only.
+  // Without the dump (NODUMP), the RawTeX below installs latex.ltx:22200-22223's definitions.
+  if unicode_engine_profile() {
+    Let!("\\UseRawInputEncoding", r"\relax");
+  } else if !is_defined("\\UseRawInputEncoding") {
+    RawTeX!(
+      r"\def\UseRawInputEncoding{%
+\let\inputencodingname\@undefined
+\let\DeclareFontEncoding@\DeclareFontEncoding@saved
+\let\DeclareUnicodeCharacter\@undefined
+\@tempcnta=1
+\loop
+  \catcode\@tempcnta=15
+  \advance\@tempcnta\@ne
+\ifnum\@tempcnta<32
+\repeat
+\catcode0=15
+\catcode9=10
+\catcode10=12
+\catcode12=13
+\catcode13=5
+\@tempcnta=128
+\loop
+  \catcode\@tempcnta=12
+  \advance\@tempcnta\@ne
+\ifnum\@tempcnta<256
+\repeat
+}
+\let\DeclareFontEncoding@saved\DeclareFontEncoding@
+\edef\inputencodingname{utf8}"
+    );
+  }
 
   // \DocumentMetadata{<keyval>} — LaTeX 2024 kernel command for PDF
   // accessibility metadata. Author calls it BEFORE `\documentclass`;

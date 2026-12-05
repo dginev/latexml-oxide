@@ -8,7 +8,7 @@ use std::{
   path::{Path, PathBuf},
 };
 
-use latexml::util::test::{convert_files_with, warning_count};
+use latexml::util::test::{Requirements, convert_files_with, warning_count};
 
 /// The repro corpus, read at run time: CI's test shards run from a checkout of the tree.
 const REPROS: &str = concat!(
@@ -32,10 +32,11 @@ enum Check {
   Count(usize, String),
 }
 
-/// A repro's row: its `% preload:` and its checks.
+/// A repro's row: its `% preload:`, its `% requires:` files and its checks.
 struct Row {
-  preload: Option<String>,
-  checks:  Vec<Check>,
+  preload:  Option<String>,
+  requires: Vec<String>,
+  checks:   Vec<Check>,
 }
 
 /// The row verbs.
@@ -140,6 +141,7 @@ fn fragment(rest: &str) -> Result<String, &'static str> {
 /// line indented before its `%` reads as one without.
 fn parse_row(text: &str) -> Option<Result<Row, String>> {
   let mut preload = None;
+  let mut requires = Vec::new();
   let mut checks = Vec::new();
   let mut errors = Vec::new();
   let mut in_header = true;
@@ -151,6 +153,9 @@ fn parse_row(text: &str) -> Option<Result<Row, String>> {
         && let Some(value) = line.strip_prefix("% preload:")
       {
         preload = value.split_whitespace().next().map(str::to_string);
+      }
+      if let Some(value) = line.strip_prefix("% requires:").filter(|_| in_header) {
+        requires.extend(value.split_whitespace().map(str::to_string));
       }
       continue;
     }
@@ -203,7 +208,7 @@ fn parse_row(text: &str) -> Option<Result<Row, String>> {
     return None;
   }
   Some(if errors.is_empty() {
-    Ok(Row { preload, checks })
+    Ok(Row { preload, requires, checks })
   } else {
     Err(errors.join("\n  "))
   })
@@ -353,7 +358,14 @@ fn check_concern(concern: &str) {
       None => continue,
       Some(_) if std::str::from_utf8(&bytes).is_err() => vec!["the file is not UTF-8".to_string()],
       Some(Err(e)) => vec![e],
-      Some(Ok(row)) => failures(&text, &row, &bindings),
+      Some(Ok(row)) => {
+        // A row whose `% requires:` file the host tree lacks is skipped visibly, as `check_requirements` skips.
+        let requires: Vec<&str> = row.requires.iter().map(String::as_str).collect();
+        if !Requirements::packages(&requires).check(&name) {
+          continue;
+        }
+        failures(&text, &row, &bindings)
+      },
     };
     rows += 1;
     if !failed.is_empty() {

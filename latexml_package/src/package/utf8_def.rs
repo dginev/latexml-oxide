@@ -312,6 +312,20 @@ LoadDefinitions!({
       }
     }
   }
+  // utf8.def:207 `\gdef\DeclareUnicodeCharacter`, which TeX reads again only when `\inputencodingname` is not `utf8`
+  // (inputenc.sty:74-76), as after `\UseRawInputEncoding` undefined both (latex.ltx:22201-22203; 1711.09157).
+  DefMacro!("\\lx@utf8@inputencodingname", None, "utf8");
+  if !x_equals(
+    &T_CS!("\\inputencodingname"),
+    &T_CS!("\\lx@utf8@inputencodingname"),
+  ) && is_defined_token(&T_CS!("\\lx@DeclareUnicodeCharacter"))
+  {
+    Let!(
+      "\\DeclareUnicodeCharacter",
+      "\\lx@DeclareUnicodeCharacter",
+      Scope::Global
+    );
+  }
   AssignValue!("INPUT_ENCODING" => Stored::None);
 
   // And set the Mouth to simply pass-thru the utf8.

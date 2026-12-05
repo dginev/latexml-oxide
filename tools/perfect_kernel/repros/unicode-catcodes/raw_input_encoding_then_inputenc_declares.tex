@@ -1,0 +1,16 @@
+% witness: 1711.09157, 2403.19280 (`\UseRawInputEncoding` at line 1, before `\documentclass`, then inputenc)
+% oracle:  pdflatex 0 errors, "results in abstract, x é -": utf8.def:207 defines `\DeclareUnicodeCharacter` again
+%   after latex.ltx:22203 undefined it
+% engines: rust MAINDEC04 0 errors (`\UseRawInputEncoding` was `\relax`); the raw definition without the utf8.def
+%   restore gives Error:undefined:\DeclareUnicodeCharacter (2026-12-05)
+% expect:  0 errors; the declared U+2212 is "-"
+% status:  GREEN (no-regression guard of the restore)
+% row:     errors 0
+% row:     has `<p>results in abstract, x é -</p>`
+\UseRawInputEncoding
+\documentclass{article}
+\usepackage[utf8]{inputenc}
+\DeclareUnicodeCharacter{2212}{-}
+\begin{document}
+results in abstract, x é −
+\end{document}

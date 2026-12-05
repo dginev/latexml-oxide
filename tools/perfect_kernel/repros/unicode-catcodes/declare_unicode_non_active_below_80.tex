@@ -1,0 +1,23 @@
+% witness: synthetic (review of INPUTENCDECL, N4); Perl-origin, KNOWN_PERL_ERRORS #1386
+% oracle:  pdflatex 2 errors "Cannot define non-active Unicode char value < 0080" (utf8.def:224-230: `A` is a letter,
+%   the tab a space); "CAB", section "AB", "A B"; the active ^^L (latex.ltx:22187) is declared: "CYD E"
+% engines: rust MAINDEC04 = 0 errors, "CxB", "xB", "AXB" (every `A` rewritten); Perl 0.8.8 the same (2026-12-05)
+% expect:  2 errors; `A` and the tab unchanged; ^^L declared
+% mechanism: sect08.rs `\DeclareUnicodeCharacter`, before the byte/native mouth split (kotex the same)
+% status:  RED (MAINDEC04) -> GREEN (INPUTENCDECL r2)
+% row:     errors 2
+% row:     has `<p>CAB</p>`
+% row:     has `<title><tag close=" ">1</tag>AB</title>`
+% row:     has `<p>A B</p>`
+% row:     has `<p>CYD E</p>`
+\documentclass{article}
+\usepackage[utf8]{inputenc}
+\DeclareUnicodeCharacter{0041}{x}
+\DeclareUnicodeCharacter{0009}{X}
+\DeclareUnicodeCharacter{000C}{Y}
+\begin{document}
+CAB \section{AB}
+A	B
+
+CD E
+\end{document}

@@ -1,0 +1,16 @@
+% witness: 2203.11044 (wlscirep.cls:13 loads [utf8]{inputenc}; line 2 `\UseRawInputEncoding`; a bib entry's bytes C2 9D)
+% oracle:  pdflatex 0 errors: latex.ltx:22200-22221 makes bytes 128-255 other, so the bytes typeset; the second
+%   `\usepackage[utf8]{inputenc}` does nothing (already loaded)
+% engines: rust MAINDEC04 = 1 Error "Unicode character (U+009D)", the character dropped (`\UseRawInputEncoding` was
+%   `\relax`); Perl 0 Unicode errors (runs the dump's definition) (2026-12-05)
+% expect:  0 errors; U+009D kept as text
+% status:  RED (MAINDEC04) -> GREEN (INPUTENCDECL)
+% row:     errors 0
+% row:     has `<p>results in abstract, x</p>`
+\documentclass{article}
+\usepackage[utf8]{inputenc}
+\UseRawInputEncoding
+\usepackage[utf8]{inputenc}
+\begin{document}
+results in abstract, x
+\end{document}
