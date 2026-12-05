@@ -2513,12 +2513,7 @@ fn typesets_a_symbol(token: Token) -> Result<bool> {
 /// tex.web §1160's "Missing delimiter (. inserted)": `token` is put back and the null delimiter `.` returned. A Warning
 /// (user ruling 2026-10-11: TeX errs, Perl is silent, and the token is still typeset).
 fn missing_delimiter(token: Token) -> Result<Token> {
-  Warn!(
-    "unexpected",
-    token.to_string(),
-    "Missing delimiter (. inserted)",
-    "I was expecting to see something like `(' or `\\{' or `\\}' here."
-  );
+  warn_missing_delimiter(token.to_string());
   if is_right_brace(&token) {
     // The put-back `}` is marked for its own lifetime: meeting the formula's own math shift it is deleted (stomach.rs
     // `PUT_BACK_BRACE`).
@@ -2526,6 +2521,17 @@ fn missing_delimiter(token: Token) -> Result<Token> {
   }
   unread_one(token);
   Ok(T_OTHER!("."))
+}
+
+/// The Warning of tex.web §1161's "Missing delimiter (. inserted)", `found` being what stood where the delimiter was
+/// expected; also a package's own `\left` over an empty delimiter (blkarray's `\Left{label}{}`).
+pub fn warn_missing_delimiter(found: String) {
+  Warn!(
+    "unexpected",
+    found,
+    "Missing delimiter (. inserted)",
+    "I was expecting to see something like `(' or `\\{' or `\\}' here."
+  );
 }
 
 /// Whether the innermost group is the `math_left_group` a `\left` opened (the group code `\lx@math@left@group`

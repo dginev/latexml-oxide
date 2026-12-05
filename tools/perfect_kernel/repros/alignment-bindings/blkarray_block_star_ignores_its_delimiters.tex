@@ -1,0 +1,14 @@
+% blkarray.sty:896-922: a `block*` lets `\Left`/`\Right` be `\BA@left@warn`/`\BA@right@warn`, so its delimiters and
+% their labels are dropped, each with "Left delimiter, (, ignored" (:229-233: "it is not possible to specify any
+% delimiters in the argument of block*").
+% oracle:  pdflatex 0 errors, 2 warnings ("Left delimiter, (, ignored", "Right delimiter, ], ignored"); x 1 2 / y 3 4
+% engines: rust BLKFENCE r1: a `(` and a `]` fence with the labels lab and rr, 0 warnings; MAINDEC04: no fence
+% expect:  0 errors, 2 warnings; no fence, no label
+% status:  RED (BLKFENCE r1 2babbe380c9) -> GREEN (BLKFENCE r2)
+% row:     errors 0
+% row:     warnings 2
+% row:     count 0 `stretchy="true"`
+\documentclass{article}\usepackage{blkarray}\begin{document}
+\[\begin{blockarray}{ccc} \begin{block*}{\Left{lab}{(}cc\Right{]}{rr}c} x & 1 & 2 \\ y & 3 & 4 \\ \end{block*}
+\end{blockarray}\]
+\end{document}

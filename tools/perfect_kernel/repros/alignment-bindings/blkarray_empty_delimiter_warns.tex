@@ -1,0 +1,13 @@
+% An empty delimiter (`\Left{lab}{}`, `\Right{\relax}{bal}`) leaves blkarray's `\left` with none: TeX's "Missing
+% delimiter (. inserted)" (tex.web §1161), recovered as the null delimiter; the labels print. A Warning, as the
+% kernel's `\left` gives it (ruling 2026-10-11: TeX errs, Perl is silent, the recovery is good markup).
+% oracle:  pdflatex 2 errors "Missing delimiter (. inserted)"; lab x 1 2 bal / y 3 4
+% engines: rust BLKFENCE r1: 0 errors, an empty fence token; MAINDEC04: 0 errors, no labels
+% expect:  0 errors, 2 warnings; the labels kept, no fence
+% status:  RED (BLKFENCE r1 2babbe380c9) -> GREEN (BLKFENCE r2; Warning since r3)
+% row:     errors 0
+% row:     warnings 2
+\documentclass{article}\usepackage{blkarray}\begin{document}
+\[\begin{blockarray}{ccc} \begin{block}{c\Left{lab}{}cc\Right{\relax}{bal}} x & 1 & 2 \\ y & 3 & 4 \\ \end{block}
+\end{blockarray}\]
+\end{document}

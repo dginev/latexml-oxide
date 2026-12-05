@@ -280,7 +280,7 @@ fn blkarray_public_commands() {
     &xml,
     "XMCell",
     &["colspan=\"2\""],
-    "<XMCell align=\"center\" colspan=\"2\" xml:id=\"S0.Ex1.m1.1.1.2.4\"><XMTok meaning=\"0\" \
+    "<XMCell align=\"center\" colspan=\"2\" xml:id=\"S0.Ex1.m1.1.1.2.5\"><XMTok meaning=\"0\" \
      role=\"NUMBER\">0</XMTok></XMCell>",
   );
   // a `\BAnewcolumntype` letter is read through the alignment template's rewrite

@@ -1,0 +1,31 @@
+% blkarray.sty:1998-2003 `\Left{label}{delim}` / `\Right{delim}{label}` in a block's preamble draw a bracket beside the
+% block's rows with a label beside it (`\BA@leftdel`'s `\llap{{#1}$\left#2…$}`, :1556-1566). The fence cell holds the
+% label before an OPEN fence and after a CLOSE one; a `|` rule stays on the block's own cell.
+% oracle:  pdflatex 0 errors; prints "M" left of the `\{` and "N" right of the `\}`
+% engines: rust int31a, 77k, MAINDEC04: no "M", no "N" (0 errors); BLKFENCE: kept; perl: no blkarray binding (the raw package hangs)
+% expect:  0 errors, 0 warnings; "M" and "N" kept beside the block's rows
+% status:  RED (int31a, 77k, MAINDEC04) -> GREEN (BLKFENCE)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<XMTok font="italic" role="UNKNOWN">M</XMTok> <XMWrap height="8.4pt" yoffset="2.4pt"> <XMTok role="OPEN" stretchy="true">{</XMTok>`
+% row:     has `<XMTok role="CLOSE" stretchy="true">}</XMTok> <XMTok depth="6.0pt" height="6.0pt"> </XMTok> </XMWrap> <XMTok font="italic" role="UNKNOWN">N</XMTok> </XMCell>`
+% row:     count 1 `border="r"`
+% row:     count 2 `rowspan="2"`
+\documentclass{article}
+\usepackage{amsmath}
+\usepackage{blkarray}
+\begin{document}
+\[
+  \begin{blockarray}{rcc}
+    & a & b \\
+    \begin{block}{r(cc)}
+      x & 1 & 2 \\
+      y & 3 & 4 \\
+    \end{block}
+    \begin{block}{r\Left{$M$}{\{}c|c\Right{\}}{$N$}}
+      z & 5 & 6 \\
+    \end{block}
+    w & 7 & 8 \\
+  \end{blockarray}
+\]
+\end{document}

@@ -4,7 +4,7 @@
 // In Perl, this file provides LaTeXML-specific semantic overrides for plain TeX.
 // It loads AFTER the plain dump and BEFORE LaTeX constructs.
 // It ends by loading math_common (common math definitions).
-use crate::{prelude::*, tex_paragraph::align_line};
+use crate::{base_xmath::append_stretchy_fence, prelude::*, tex_paragraph::align_line};
 
 /// The width of a `\tmspace` (latex.ltx:15669-15670 `\ifmmode\mskip#1#2\else\kern#1#3\fi`): in math the
 /// muskip, as Perl stores it; in text the kern `text_width`, which `\lastkern` reads. Guard
@@ -552,51 +552,16 @@ LoadDefinitions!({
               let mut col1 = cols[1].clone();
               col1.set_attribute("rowspan", &rowspan_str).ok();
               col1.set_attribute("class", "ltx_nopad").ok();
-              // Perl: XMWrap { height=>h1, yoffset=>shift }
-              //   XMTok { role=>'OPEN', stretchy=>'true', font=>pfont }  '('
-              //   XMTok { height=>half, depth=>half, font=>pfont }  ' ' (strut)
+              // Perl: XMWrap { height=>h1, yoffset=>shift } holding the OPEN/CLOSE paren and a strut of
+              // height=depth=half
               let paren_font = lookup_font()
                 .map(|f| f.specialize("(")).unwrap_or_else(Font::text_default);
-              // Open paren
-              let mut wrap_attrs1 = HashMap::default();
-              wrap_attrs1.insert("height".to_string(), Dimension::new(h1_sp).to_attribute());
-              wrap_attrs1.insert("yoffset".to_string(), Dimension::new(shift_sp).to_attribute());
-              let mut wrap1 = document.open_element_at(&mut col1, "ltx:XMWrap", Some(wrap_attrs1), Some(paren_font.clone()))?;
-              let mut open_attrs = HashMap::default();
-              open_attrs.insert("role".to_string(), "OPEN".to_string());
-              open_attrs.insert("stretchy".to_string(), "true".to_string());
-              let mut open_tok = document.open_element_at(&mut wrap1, "ltx:XMTok", Some(open_attrs), Some(paren_font.clone()))?;
-              let _ = open_tok.set_content("(");
-              document.close_element_at(&mut open_tok)?;
-              // Strut: height=half, depth=half (symmetric)
-              let mut strut_attrs = HashMap::default();
-              strut_attrs.insert("height".to_string(), Dimension::new(half_sp).to_attribute());
-              strut_attrs.insert("depth".to_string(), Dimension::new(half_sp).to_attribute());
-              let mut strut = document.open_element_at(&mut wrap1, "ltx:XMTok", Some(strut_attrs), Some(paren_font.clone()))?;
-              let _ = strut.set_content(" ");
-              document.close_element_at(&mut strut)?;
-              document.close_element_at(&mut wrap1)?;
-              // Close paren — same structure
+              let sizes = (Dimension::new(h1_sp), Dimension::new(shift_sp), Dimension::new(half_sp));
+              append_stretchy_fence(document, &mut col1, "OPEN", "(", sizes, &paren_font)?;
               let mut coln = cols[cols.len() - 1].clone();
               coln.set_attribute("rowspan", &rowspan_str).ok();
               coln.set_attribute("class", "ltx_nopad").ok();
-              let mut wrap_attrs2 = HashMap::default();
-              wrap_attrs2.insert("height".to_string(), Dimension::new(h1_sp).to_attribute());
-              wrap_attrs2.insert("yoffset".to_string(), Dimension::new(shift_sp).to_attribute());
-              let mut wrap2 = document.open_element_at(&mut coln, "ltx:XMWrap", Some(wrap_attrs2), Some(paren_font.clone()))?;
-              let mut close_attrs = HashMap::default();
-              close_attrs.insert("role".to_string(), "CLOSE".to_string());
-              close_attrs.insert("stretchy".to_string(), "true".to_string());
-              let mut close_tok = document.open_element_at(&mut wrap2, "ltx:XMTok", Some(close_attrs), Some(paren_font.clone()))?;
-              let _ = close_tok.set_content(")");
-              document.close_element_at(&mut close_tok)?;
-              let mut strut2_attrs = HashMap::default();
-              strut2_attrs.insert("height".to_string(), Dimension::new(half_sp).to_attribute());
-              strut2_attrs.insert("depth".to_string(), Dimension::new(half_sp).to_attribute());
-              let mut strut2 = document.open_element_at(&mut wrap2, "ltx:XMTok", Some(strut2_attrs), Some(paren_font))?;
-              let _ = strut2.set_content(" ");
-              document.close_element_at(&mut strut2)?;
-              document.close_element_at(&mut wrap2)?;
+              append_stretchy_fence(document, &mut coln, "CLOSE", ")", sizes, &paren_font)?;
             }
           }
         }

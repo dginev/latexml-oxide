@@ -1,0 +1,17 @@
+% The fence columns of blkarray's block delimiters (blkarray.sty:1556-1566) beside a `\BAmulticolumn`, rules and the
+% last row: a cell spanning the gap in the block's first row puts the fence in the next row; `\BAhline` and the last
+% row's `\hline` run through the fence columns; every row holds `\BA@strut` (:946, :1077), the last one too.
+% oracle:  pdflatex 0 errors; `wide 2` / `y (3 4)`, the paren's left side between y and 3; the frame's rules unbroken
+% engines: rust BLKFENCE r1: the `(` after `wide` in row 1 (3 outside it), no border on the fence cells, a one-row
+%          last block's fence 8.4pt tall (no strut depth)
+% expect:  0 errors, 0 warnings
+% status:  RED (BLKFENCE r1 2babbe380c9) -> GREEN (BLKFENCE r2)
+% row:     errors 0
+% row:     warnings 0
+\documentclass{article}\usepackage{blkarray}\begin{document}
+\[\begin{blockarray}{ccc} \begin{block}{c(cc)} \BAmulticolumn{2}{c}{wide} & 2 \\ y & 3 & 4 \\ \end{block}
+\end{blockarray}\]
+\[\begin{blockarray}{|c|cc|} \BAhline a & b & c\\ \begin{block}{|c|(cc)|} x & 1 & 2 \\ y & 3 & 4 \\ \end{block}
+\BAhline\end{blockarray}\]
+\[\begin{blockarray}{cc} \begin{block}{c[c]} p & q \\ \end{block}\end{blockarray}\]
+\end{document}

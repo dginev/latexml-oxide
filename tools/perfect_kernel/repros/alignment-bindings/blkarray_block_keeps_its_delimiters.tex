@@ -1,0 +1,24 @@
+% mechanism: blkarray.sty's `(` `)` `[` `]` `\{` `\}` in a `block` preamble are `\Left{}{(}`/`\Right{)}{}` (blkarray.sty:1998-2003,
+%   :1726-1737): a `\left(`…`\right.` beside the block's columns over its rows only (`\BA@leftdel`/`\BA@rightdel`, :1556-1566).
+%   `blkarray_sty.rs` `\lx@blkarray@fences` draws them as `\bordermatrix` does its parentheses: a fence column at each gap a
+%   block fences, its cell in the block's first row spanning the block's rows (plain_constructs.rs `\lx@hack@bordermatrix`).
+% witness: 1811.10792 (`block{c (cccccc)}`), 2310.17416 (`block{[cccc]}`); 19/30k blkarray `block` users, every one with fences
+% oracle:  pdflatex (TL 2025, -no-shell-escape): rc=0, no `!`; `(…)` around rows x,y and `[5 6]` around row z
+% engines: rust INT081TR, MAINDEC04: E=0 W=0, a 4×3 XMArray with no OPEN/CLOSE; BLKFENCE: the fences
+% expect:  0 errors; row 2 an `XMCell rowspan="2"` holding a `role="OPEN"` `(` with its `)`; row 4 `[`/`]`
+% status:  RED (MAINDEC04) -> GREEN (BLKFENCE)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `<XMTok role="OPEN" stretchy="true">(</XMTok> <XMTok depth="12.0pt" height="12.0pt"> </XMTok>`
+% row:     count 1 `<XMTok role="CLOSE" stretchy="true">)</XMTok> <XMTok depth="12.0pt" height="12.0pt"> </XMTok>`
+% row:     count 2 `rowspan="2"`
+% row:     count 1 `<XMTok role="OPEN" stretchy="true">[</XMTok>`
+% row:     count 1 `<XMTok role="CLOSE" stretchy="true">]</XMTok>`
+% row:     count 2 `<XMCell class="ltx_nopad"/>`
+\documentclass{article}\usepackage{blkarray}\begin{document}
+\[\begin{blockarray}{ccc}
+ & a & b \\
+\begin{block}{c(cc)} x & 1 & 2 \\ y & 3 & 4 \\ \end{block}
+\begin{block}{c[cc]} z & 5 & 6 \\ \end{block}
+\end{blockarray}\]
+\end{document}

@@ -1,0 +1,24 @@
+% blkarray.sty:1998-2003, :1556-1566: each block's fences stand at its own gaps. The fence columns are one per gap and
+% side any block fences (a close before an open), empty in the other rows; a cell spanning a gap (`\BAmulticolumn`)
+% spans its fence column too, and a block's plain `\{`…`\}` draws braces.
+% oracle:  pdflatex 0 errors; T over all columns, `(x)` then `(3 4)`, `{5 6}`, row w unfenced
+% engines: rust MAINDEC04: no fence (0 errors); BLKFENCE: the fences; perl: no blkarray binding (the raw package hangs)
+% expect:  0 errors, 0 warnings; 7 columns, T spanning 5 of them
+% status:  RED (MAINDEC04) -> GREEN (BLKFENCE)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `colspan="5"`
+% row:     count 2 `<XMTok role="OPEN" stretchy="true">(</XMTok>`
+% row:     count 1 `<XMTok role="OPEN" stretchy="true">{</XMTok>`
+% row:     count 1 `<XMTok role="CLOSE" stretchy="true">}</XMTok>`
+% row:     count 2 `rowspan="2"`
+% row:     count 14 `<XMCell class="ltx_nopad"/>`
+\documentclass{article}\usepackage{blkarray}\begin{document}
+\[\begin{blockarray}{ccc}
+ \BAmulticolumn{3}{c}{T} \\
+\begin{block}{(c)cc} x & 1 & 2 \\ \end{block}
+\begin{block}{c(cc)} y & 3 & 4 \\ \end{block}
+\begin{block}{c\{cc\}} z & 5 & 6 \\ v & 9 & 9 \\ \end{block}
+ w & 7 & 8 \\
+\end{blockarray}\]
+\end{document}
