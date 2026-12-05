@@ -689,7 +689,14 @@ fn nlctuserguide_entries_defined_in_run() {
   );
   let (stderr, xml) = convert_with(tex, Some("[rawstyles,rawclasses]latexml.sty"));
   assert_eq!(error_count(&stderr), 0, "{stderr}");
-  assert_eq!(warning_count(&stderr), 0, "{stderr}");
+  // nlctuserguide.sty:202 loads fontawesome; its icons with no Unicode twin are named in one Warning (FAICONS).
+  assert_eq!(warning_count(&stderr), 1, "{stderr}");
+  assert!(
+    stderr.lines().any(|l| l
+      == "Warning:missing_feature:fontawesome No Unicode glyph for the icon(s): sliders, bars, toggle-on, toggle-off, \
+          terminal, file-pdf-o; each is an empty, named image"),
+    "{stderr}"
+  );
   let flat = regex::Regex::new(r">\s+<")
     .unwrap()
     .replace_all(&xml, "><")

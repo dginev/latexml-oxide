@@ -2,8 +2,8 @@
 % oracle:  pdflatex 0 errors: two names, the institution, the brace list of addresses, then a GitHub icon (\faGithub)
 %          before a \href printing the URL
 % engines: rust 77p r10 = 0 errors; the icon-led link line an affiliation of both names
-% expect:  0 errors, 0 warnings; Univ A and its address on each name; the link line a URL contact of the block (the
-%          shared creator)
+% expect:  0 errors, 1 warning (github has no Unicode twin, FAICONS); Univ A and its address on each name; the link line
+%          a URL contact of the block (the shared creator)
 % status:  RED (77p r10) -> GREEN (77p r11)
 \documentclass{article}
 \usepackage{hyperref}

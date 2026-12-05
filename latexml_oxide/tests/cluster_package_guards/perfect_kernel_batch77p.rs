@@ -1884,11 +1884,22 @@ fn link_words_in_a_linked_institution_under_a_marked_row() {
 }
 
 /// An icon before a link (`\faGithub \, \href{…}{…}`, 2601.03661; the r7 re-review's finding 5) prints no word: the line
-/// is a link line, a URL contact of the block. Was an affiliation of both names (77p r10).
+/// is a link line, a URL contact of the block. Was an affiliation of both names (77p r10). The icon has no Unicode
+/// twin: the one Warning names it (FAICONS).
 #[test]
 fn icon_led_link_line_is_a_url() {
-  let xml = convert_repro!("author_icon_led_link_line.tex");
-  assert_no_merged_names(&xml);
+  let (log, xml) = convert_with(
+    include_str!(
+      "../../../tools/perfect_kernel/repros/sectioning-frontmatter/author_icon_led_link_line.tex"
+    ),
+    Some("ar5iv.sty"),
+  );
+  assert_eq!((error_count(&log), warning_count(&log)), (0, 1), "{log}");
+  assert!(
+    log.contains("No Unicode glyph for the icon(s): github;"),
+    "{log}"
+  );
+  assert_no_merged_names(&squash(&xml));
 }
 
 /// Lines that print nothing (`~~~~`) under rows of unmarked names are no entry, and an empty `\textsuperscript{}` before

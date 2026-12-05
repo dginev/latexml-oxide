@@ -1,0 +1,19 @@
+% witness: ar5iv issue 512 (fontawesome 4, the FA5 binding's sibling)
+% oracle:  pdflatex 0 errors; the icons print from the FontAwesome font
+% engines: rust MAINDEC04 = every icon an empty `<inline-block aria:hidden="true">`, invisible; no diagnostic
+% expect:  0 errors; as fontawesome5: the glyph (FA4's `-o` outline names too), role img, the name as label; one Warning
+% status:  RED (MAINDEC04) -> GREEN (FAICONS)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 1
+% row:     has `<text aria:label="check" aria:role="img" class="fa fa-check" xml:id="p1.1.1">✓</text>`
+% row:     has `<text aria:label="star-o" aria:role="img" class="fa fa-star-o" xml:id="p1.1.2">☆</text>`
+% row:     has `<text aria:label="linkedin" aria:role="img" class="fa fa-linkedin" xml:id="p1.1.5"/>`
+% row:     has `<p xml:id="p2.1">Rated <text aria:label="star-half" aria:role="img" class="fa fa-star-half" xml:id="p2.1.1">⯨</text><text aria:label="star-half-o" aria:role="img" class="fa fa-star-half-o" xml:id="p2.1.2">⯪</text>; <text aria:label="times-circle-o" aria:role="img" class="fa fa-times-circle-o" xml:id="p2.1.3">⊗</text><text aria:label="hourglass-o" aria:role="img" class="fa fa-hourglass-o" xml:id="p2.1.4">⧖</text><text aria:label="file-text-o" aria:role="img" class="fa fa-file-text-o" xml:id="p2.1.5">🖹</text>.</p>`
+\documentclass{article}
+\usepackage{fontawesome}
+\begin{document}
+Mapped \faCheck{} and \faStarO{} and \faicon{envelope}; unmapped \faGithub{} and \faicon{linkedin}.
+
+Rated \faStarHalf\faStarHalfO; \faTimesCircleO\faHourglassO\faFileTextO.
+\end{document}

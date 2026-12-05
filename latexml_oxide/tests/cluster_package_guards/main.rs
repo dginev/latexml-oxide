@@ -519,6 +519,8 @@ mod perfect_kernel_batcheofbind;
 mod perfect_kernel_batcheofrunaway;
 mod perfect_kernel_batcherr2;
 mod perfect_kernel_batchf1;
+/// FAICONS: a FontAwesome icon's unmapped-glyph Warning (ar5iv issue 512).
+mod perfect_kernel_batchfaicons;
 mod perfect_kernel_batchfb2a;
 mod perfect_kernel_batchfb2b2;
 mod perfect_kernel_batchfb2b3;
