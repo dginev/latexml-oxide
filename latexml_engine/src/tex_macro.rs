@@ -301,91 +301,95 @@ LoadDefinitions!({
   // value. The argument to \the is a variety of "Internal Quantities", being parameters,
   // registers, internal registers, codenames, etc. See TeX Book, pp.214--215.
   // [Since \the is expandable, perhaps should just be built into \the's code? Never need to revert]
-  DefMacro!("\\the", {
-    if let Some(token) = read_x_token(None, false, None)? {
-      // Follow `\let`-alias chain so that `\the \tex_count:D` (= `\count`)
-      // and `\the \__int_eval:w` (= `\numexpr`) — and any other expl3
-      // primitive-alias to a register-style CS — find the underlying
-      // register definition. Without this, `lookup_definition` returns
-      // None for `Stored::Token` let-aliases and `\the` falls through
-      // to the "undefined" branch, emitting a 0 plus a stub-installation.
-      // Driver: 2406.14142 expl3 regex VM (`\the \__int_eval:w ... \__int_eval_end:`).
-      let mut effective_token = token;
-      for _ in 0..16 {
-        match with_meaning(&effective_token, |m| match m {
-          Some(Stored::Token(t)) => Some(*t),
-          _ => None,
-        }) {
-          Some(t) if t != effective_token => effective_token = t,
-          _ => break,
-        }
-      }
-      match lookup_definition(&effective_token)? {
-        Some(defn) => {
-          if defn.is_register() {
-            // SOME kind of register is acceptable
-            let args = if let Some(params) = defn.get_parameters() {
-              params.read_arguments(None)?
-            } else {
-              Vec::new()
-            };
-            return match defn.value_of(args) {
-              Some(RegisterValue::Token(t)) => Ok(Tokens!(t)),
-              Some(RegisterValue::Tokens(ts)) => Ok(ts),
-              Some(other) => Ok(Tokens!(Explode!(other.to_string()))),
-              None => Ok(Tokens!()),
-            };
-          } else if defn.get_cs_name() == "\\font" {
-            // Perl's HACK (TeX_Macro.pool.ltxml:272) answers the last `\font`
-            // identifier invoked, else `\lx@default@font`; TeX answers the
-            // current font's identifier (tex_fonts.rs `current_font_identifier`).
-            return Ok(Tokens!(crate::tex_fonts::current_font_identifier()?));
-          } else {
-            // Perl: elsif ($defn->isFontDef) { return $defn->getCS; }
-            // Check if this is a font CS defined by \font (has fontinfo in state)
-            let cs_str = token.to_string();
-            if let Some(Stored::Font(_)) = lookup_value(&s!("fontinfo_{cs_str}")) {
-              return Ok(Tokens!(token));
-            }
-            // A primitive that is an INTERNAL QUANTITY with its own assignment
-            // syntax (no `=`, no register type) publishes its `\the` value
-            // under `the_value_<cs>`: luatex's direction primitives
-            // (`\the\bodydir` → `TLT`; `latexml_sty` under the luatex
-            // profile), whose `scan_direction` argument the register
-            // machinery cannot read.
-            if let Some(Stored::String(v)) = lookup_value(&s!("the_value_{cs_str}")) {
-              return Ok(Tokens::new(Explode!(with(v, |s| s.to_string()))));
-            }
-          }
-        },
-        _ => {
-          // the token is Undefined
-          if token.get_catcode() == Catcode::CS {
-            // but IS a cs \something
-            Error!(
-              "expected",
-              "<register>",
-              "A <register> was supposed to be here",
-              s!("Got {} Defining it now.", token)
-            );
-            // Hackery: to avoid potential repeated errors, define it now as a number register
-            def_register(token, None, Number!(0), None)?; // Dimension, or what?
-            return Ok(Tokens!(T_OTHER!("0")));
-          }
-        },
-      }
-      // If we fall through to here, whatever $token is shouldn't have been used with \the
-      let (the_t, msg) =
-        token.with_str(|tstr| (s!("\\the{tstr}"), s!("You can't use {tstr} after \\the")));
-      Error!("unexpected", the_t, msg);
-      T_OTHER!("0")
-    } else {
-      Error!(
-        "expected",
-        "<register>",
-        "A <register> was supposed to be here. Got nothing."
-      );
-      T_OTHER!("0")
-    }
-  });
+  DefMacro!("\\the", { the_toks()? });
 });
+
+/// tex.web §465 `the_toks`: reads an internal quantity as `\the` does (§413 `scan_something_internal`) and answers
+/// its value as tokens; `\showthe` (§1297) reads its operand with it too.
+pub(crate) fn the_toks() -> Result<Tokens> {
+  if let Some(token) = read_x_token(None, false, None)? {
+    // Follow `\let`-alias chain so that `\the \tex_count:D` (= `\count`)
+    // and `\the \__int_eval:w` (= `\numexpr`) — and any other expl3
+    // primitive-alias to a register-style CS — find the underlying
+    // register definition. Without this, `lookup_definition` returns
+    // None for `Stored::Token` let-aliases and `\the` falls through
+    // to the "undefined" branch, emitting a 0 plus a stub-installation.
+    // Driver: 2406.14142 expl3 regex VM (`\the \__int_eval:w ... \__int_eval_end:`).
+    let mut effective_token = token;
+    for _ in 0..16 {
+      match with_meaning(&effective_token, |m| match m {
+        Some(Stored::Token(t)) => Some(*t),
+        _ => None,
+      }) {
+        Some(t) if t != effective_token => effective_token = t,
+        _ => break,
+      }
+    }
+    match lookup_definition(&effective_token)? {
+      Some(defn) => {
+        if defn.is_register() {
+          // SOME kind of register is acceptable
+          let args = if let Some(params) = defn.get_parameters() {
+            params.read_arguments(None)?
+          } else {
+            Vec::new()
+          };
+          return match defn.value_of(args) {
+            Some(RegisterValue::Token(t)) => Ok(Tokens!(t)),
+            Some(RegisterValue::Tokens(ts)) => Ok(ts),
+            Some(other) => Ok(Tokens!(Explode!(other.to_string()))),
+            None => Ok(Tokens!()),
+          };
+        } else if defn.get_cs_name() == "\\font" {
+          // Perl's HACK (TeX_Macro.pool.ltxml:272) answers the last `\font`
+          // identifier invoked, else `\lx@default@font`; TeX answers the
+          // current font's identifier (tex_fonts.rs `current_font_identifier`).
+          return Ok(Tokens!(crate::tex_fonts::current_font_identifier()?));
+        } else {
+          // Perl: elsif ($defn->isFontDef) { return $defn->getCS; }
+          // Check if this is a font CS defined by \font (has fontinfo in state)
+          let cs_str = token.to_string();
+          if let Some(Stored::Font(_)) = lookup_value(&s!("fontinfo_{cs_str}")) {
+            return Ok(Tokens!(token));
+          }
+          // A primitive that is an INTERNAL QUANTITY with its own assignment
+          // syntax (no `=`, no register type) publishes its `\the` value
+          // under `the_value_<cs>`: luatex's direction primitives
+          // (`\the\bodydir` → `TLT`; `latexml_sty` under the luatex
+          // profile), whose `scan_direction` argument the register
+          // machinery cannot read.
+          if let Some(Stored::String(v)) = lookup_value(&s!("the_value_{cs_str}")) {
+            return Ok(Tokens::new(Explode!(with(v, |s| s.to_string()))));
+          }
+        }
+      },
+      _ => {
+        // the token is Undefined
+        if token.get_catcode() == Catcode::CS {
+          // but IS a cs \something
+          Error!(
+            "expected",
+            "<register>",
+            "A <register> was supposed to be here",
+            s!("Got {} Defining it now.", token)
+          );
+          // Hackery: to avoid potential repeated errors, define it now as a number register
+          def_register(token, None, Number!(0), None)?; // Dimension, or what?
+          return Ok(Tokens!(T_OTHER!("0")));
+        }
+      },
+    }
+    // If we fall through to here, whatever $token is shouldn't have been used with \the
+    let (the_t, msg) =
+      token.with_str(|tstr| (s!("\\the{tstr}"), s!("You can't use {tstr} after \\the")));
+    Error!("unexpected", the_t, msg);
+    Ok(Tokens!(T_OTHER!("0")))
+  } else {
+    Error!(
+      "expected",
+      "<register>",
+      "A <register> was supposed to be here. Got nothing."
+    );
+    Ok(Tokens!(T_OTHER!("0")))
+  }
+}

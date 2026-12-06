@@ -505,7 +505,16 @@ LoadDefinitions!({
     Debug!("Box {n} = {:?}", lookup_value(&s!("box{n}")));
   });
   def_primitive_noop("\\showlists")?;
-  def_primitive_noop("\\showthe Token")?;
+  // tex.web §1297: `\showthe` reads its operand as `\the` does (§465 `the_toks`), shows "> value." and typesets
+  // nothing; Perl's `\showthe Token` (TeX_Debugging.pool.ltxml:193) left the operand's tail to typeset.
+  DefPrimitive!("\\showthe", sub[_args] {
+    let value = writable_tokens(&crate::tex_macro::the_toks()?);
+    if let Some(file) = show_stream_file()? {
+      show_to_stream(&file, &[&s!("> {value}")]);
+    } else {
+      Note!(s!("> {value}.\n{}", get_locator()));
+    }
+  });
   DefRegister!("\\showboxbreadth", Number!(5));
   DefRegister!("\\showboxdepth", Number!(3));
 
