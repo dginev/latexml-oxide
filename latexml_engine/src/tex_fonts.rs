@@ -728,14 +728,15 @@ fn install_font_def(
 }
 
 /// tex.web §577 `scan_font_ident`: `<font>` = `<fontdef token>` | `\font` | `<font range><4-bit number>`, after the
-/// next non-blank non-call token. The identifier is read WITH expansion, so `\fontdimen8 \ifx#1\displaystyle
-/// \textfont\else…\fi 3` selects `\textfont` and the conditional completes. Perl reads it unexpanded
-/// (TeX_Fonts.pool.ltxml FontDef), which took `\ifx` as the font and orphaned its `\else`/`\fi` (arXiv 2605.21425: a
-/// `\mathpalette` underline macro, 1000 "not in a conditional", Fatal). The `FontToken` parameter, and LuaTeX's
-/// `\pdfextension includechars`/`fontattr` and `\pdffeedback fontname`… (luatex85.sty:64-66, :87-88).
+/// next non-blank non-call token ([`read_non_blank_non_call`]). The identifier is read WITH expansion, a `\protected`
+/// macro's too, so `\fontdimen8 \ifx#1\displaystyle \textfont\else…\fi 3` selects `\textfont` and the
+/// conditional completes. Perl reads it unexpanded (TeX_Fonts.pool.ltxml FontDef), which took `\ifx` as the font and
+/// orphaned its `\else`/`\fi` (arXiv 2605.21425: a `\mathpalette` underline macro, 1000 "not in a conditional",
+/// Fatal). The `FontToken` parameter, etex's `FontDef` (`\fontcharwd`…), and LuaTeX's `\pdfextension
+/// includechars`/`fontattr` and `\pdffeedback fontname`… (luatex85.sty:64-66, :87-88).
 pub fn read_font_ident() -> Result<Token> {
   // On input exhaustion: the parity "file ended" error and the default font CS, rather than a panic.
-  let token = match read_x_non_space()? {
+  let token = match read_non_blank_non_call()? {
     Some(token) => token,
     None => {
       Error!(
@@ -768,9 +769,10 @@ pub fn read_font_ident() -> Result<Token> {
     // with_value avoids the Stored envelope clone; Token is Copy.
     let fam = read_number()?.value_of();
     let key = s!("{font_type}_{fam}");
+    // An unset family is the null font (tex.web §232: `math_font_base` starts as `null_font`).
     Ok(with_value(&key, |v| match v {
       Some(Stored::Token(t)) => *t,
-      _ => token,
+      _ => T_CS!("\\nullfont"),
     }))
   } else if defined_as(T_CS!("\\font")) {
     // Perl: $token = LookupValue('current_FontDef') || T_CS('\lx@default@font'),

@@ -1,0 +1,26 @@
+% mechanism: pdfTeX reads its own parameters (`\showstream`, `\everyeof`, `\errhelp`) from `eqtb` whatever a document
+%   made of their names. Ours looked them up by name: `lookup_register` warned on a non-register (every `\show` under
+%   `\def\showstream{S}`; under `\def\everyeof{E}` the warning, raised inside the gullet's borrow at a `\scantokens`
+%   end, panicked, Fatal), then `lookup_register_quiet` (QA47RB r1) used the default, or `\toks0`'s list after
+%   `\let\everyeof\tz`. Now `state::internal_register_value` reads the value at the register's address.
+% witness: synthetic (revQA47RB findings 1 and 2, probes a2, a3, a5)
+% status:  GREEN (QA47RB r2; RED on QA47RB r1: "Jk lE mn ZoZ", the stream empty, "\errmessage M";
+%   RED on QA47RB r0: 2 warnings, then Fatal, no document)
+% oracle:  pdflatex 0 `!` but the `\errmessage` (1, help "H"); "XS Jk QlE mn QoZ h i", the stream "> \relax=\relax",
+%   "> a"
+% engines: rust QA47RB r1: see status
+% expect:  1 error (`\errmessage M: H`), 0 warnings; <p> as pdflatex, the stream read back
+\documentclass{article}
+\usepackage{verbatim}
+\newwrite\w
+\immediate\openout\w=\jobname-kp.out
+\begin{document}
+{\showstream=\w \def\showstream{S}\show\relax\showtokens{a}X\showstream}
+{\everyeof{Q}\def\everyeof{E}J\scantokens{k}l\everyeof}
+{\toksdef\tz=0 \tz{T}\everyeof{Q}\let\everyeof\tz \everyeof{Z}m\scantokens{n}o\the\everyeof}
+{\def\everyeof{E}\scantokens{h}i}%
+{\errhelp{H}\def\errhelp{X}\errmessage{M}}
+\immediate\closeout\w
+
+\verbatiminput{\jobname-kp.out}
+\end{document}

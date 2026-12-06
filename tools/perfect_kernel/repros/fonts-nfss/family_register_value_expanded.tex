@@ -1,0 +1,20 @@
+% mechanism: tex.web §577 `scan_font_ident` expands the value of a font assignment (`get_x_token`) before reading a
+%   family register (`\textfont`/`\scriptfont`/`\scriptscriptfont` + its 4-bit number); ours (gullet.rs
+%   `read_value(Token)`, QAB2b) caught only a family register written out directly: a `\csname` result returned before
+%   the family check, a macro was read unexpanded (and `\expandafter` was taken as the font, the letter after it with it).
+% witness: synthetic (revQAB2b `p1/c1.tex`, `p1/c2.tex`); the corpus shape 2511.21986 (`\textfont9=\textfont1`) is fixed
+% status:  GREEN (QA47RB; RED on QAB2b and CREFPREFIXbase: "1 C 1 A", "D" lost, "E macro:->\x .")
+% oracle:  pdflatex 0 `!`; "C A D E select font cmr10."
+% engines: rust QAB2b: "1 C 1 A"; Perl 0.8.8: "1 C 1 A" (KNOWN_PERL_ERRORS #1271); QA47RB: pdflatex's
+% expect:  0 errors, 0 warnings; <p>C A D E select font cmr10.</p>
+\documentclass{article}
+\def\tf{\textfont}
+\font\x=cmr10
+\def\myf{\x}
+\begin{document}
+\textfont9=\csname textfont\endcsname 1 C
+\textfont9=\tf1 A
+\scriptfont2=\expandafter\textfont\number1 D
+\textfont8=\myf E
+\expandafter\meaning\the\textfont8.
+\end{document}

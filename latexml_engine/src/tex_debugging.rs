@@ -175,7 +175,7 @@ LoadDefinitions!({
   // keeps `\m #1` in it, which Perl's `Expand(\the\errhelp)` (TeX_Debugging.pool.ltxml:73) called again for ever
   // (2405.01972, `\m{y}` in T4: Fatal PushbackLimit).
   DefPrimitive!("\\errmessage XGeneralText", sub[(message)] {
-    let help = match lookup_register("\\errhelp", Vec::new())? {
+    let help = match internal_register_value("\\errhelp") {
       Some(RegisterValue::Tokens(help)) => help.to_string(),
       _ => String::new(),
     };
@@ -489,7 +489,16 @@ LoadDefinitions!({
     // `\meaning` reads its token itself (no parameter to revert it into).
     let stuff = Tokens!(T_CS!("\\meaning"), arg);
     let rhs = writable_tokens(&Expand!(stuff));
-    Note!(s!("> {lhs}{rhs}\n{}", get_locator()));
+    if let Some(file) = show_stream_file()? {
+      // tex.web §296 `print_meaning`: a macro's text starts a line of its own after "macro:".
+      let is_macro = with_meaning(&arg, |defn| matches!(defn, Some(Stored::Expandable(_))));
+      match rhs.split_once("macro:").filter(|_| is_macro) {
+        Some((head, body)) => show_to_stream(&file, &[&s!("> {lhs}{head}macro:"), body]),
+        None => show_to_stream(&file, &[&s!("> {lhs}{rhs}")]),
+      }
+    } else {
+      Note!(s!("> {lhs}{rhs}\n{}", get_locator()));
+    }
   });
   DefPrimitive!("\\showbox Number", sub[(arg)] {
     let n     = arg.value_of();
@@ -558,3 +567,28 @@ LoadDefinitions!({
   DefRegister!("\\tracinglostchars", Number!(1));
   DefRegister!("\\tracingrestores", Number!(0));
 });
+
+/// The file the `\show` commands write to: the open `\openout` stream `\showstream` names (pdfTeX 1.40.24, pdftex
+/// manual "\showstream"), else `None`, the terminal and the log. Read at its address, as pdfTeX reads its internal
+/// parameter whatever a document made of the name (`\def\showstream{S}`).
+pub(crate) fn show_stream_file() -> Result<Option<String>> {
+  let Some(stream) = internal_register_value("\\showstream") else {
+    return Ok(None);
+  };
+  let stream = stream.value_of();
+  if !(0..16).contains(&stream) {
+    return Ok(None);
+  }
+  Ok(with_value(&s!("output_file:{stream}"), |file| match file {
+    Some(file @ Stored::String(_)) => Some(file.to_string()),
+    _ => None,
+  }))
+}
+
+/// A `\show` text written to its stream as pdfTeX does: a blank line, then the lines, with no context or "." after.
+pub(crate) fn show_to_stream(file: &str, lines: &[&str]) {
+  vfs_append_line(file, "");
+  for line in lines {
+    vfs_append_line(file, line);
+  }
+}

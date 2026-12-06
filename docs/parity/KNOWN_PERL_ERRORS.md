@@ -7322,8 +7322,9 @@ tex.web §577 `scan_font_ident` gets the next non-blank non-call token, expandin
 \scriptfont\fi 3` then takes `\ifx` as the font and leaves `\else`/`\fi` outside any
 conditional. Trigger: the `\mathpalette` underline macro of arXiv 2605.21425 (1000
 "not in a conditional", Fatal in both engines). **Rust (FIXED, batch 56hv):**
-`tex_fonts.rs` `FontToken` reads with `read_x_non_space`. Guard
-`regress_2605_clusters::fontdimen_font_identifier_is_expanded`.
+`tex_fonts.rs` `FontToken` reads with `read_font_ident` (tex.web §406, gullet.rs `read_non_blank_non_call`), as does
+eTeX's `\fontcharwd` (etex.rs `FontDef`). Guards `regress_2605_clusters::fontdimen_font_identifier_is_expanded`,
+`perfect_kernel_batchqa47rb::batchqa47rb_showstream_and_family_value_rows` row `fontchar_reads_font_identifier`.
 
 ## 232. `\textbf`/`\texttt`/… end with a `}` character (FIXED in Rust)
 
@@ -21813,9 +21814,14 @@ identifier, and its `def_family` branch reads a family register's 4-bit number a
 registers (TeX_Math.pool.ltxml:882-900) are `Token`-valued, read by `readValue('Token')` (Gullet.pm:770-775: one
 unexpanded token), so the value is `\textfont` and the family number is left to print. Minimal trigger (pdflatex:
 "ABCD"; Perl: "A1 B1 CD"); 2511.21986's `\AtBeginEnvironment{abstract}` prints "1 1 1" once the hook runs. Rust's
-`read_value(Token)` reads a token register's own arguments and gives its value (`gullet.rs`). Guard
-`perfect_kernel_batchqa47a::batchqa47a_command_hook_rows` row `font_family_register_takes_a_family_font`. An upstream
-offer.
+`read_value(Token)` reads a token register's own arguments and gives its value (`gullet.rs`), after expanding the
+value as `scan_font_ident`'s `get_x_token` does, so a `\csname`, a macro (a `\protected` one too) or an `\expandafter`
+reaches the family branch too, and an undefined control sequence is reported and dropped (Perl returns a `\csname`
+result at once, and stores a macro or an undefined control sequence unexpanded). Guards
+`perfect_kernel_batchqa47a::batchqa47a_command_hook_rows` row `font_family_register_takes_a_family_font`,
+`perfect_kernel_batchqa47rb::batchqa47rb_showstream_and_family_value_rows` rows `family_register_value_expanded`,
+`font_identifier_protected_macro`, `font_identifier_skips_undefined_cs`. An
+upstream offer.
 
 ```latex
 \documentclass{article}

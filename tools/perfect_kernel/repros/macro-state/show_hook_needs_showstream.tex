@@ -1,0 +1,15 @@
+% `\ShowHook` (lthooks' `\hook_show:n`, latex.ltx) prints through `\iow_show:n`, an `\immediate\write` to
+%   `\tex_showstream:D` (expl3-code.tex:12052-12058), expl3's alias of pdfTeX's `\showstream` (TL 2021+, :1338), which
+%   expl3 sets to `\c_term_iow`, 16: the terminal and the log. LaTeXML defined no `\showstream`.
+% witness: synthetic (brief HOOKINIT probe)
+% status:  GREEN (QA47RB; RED on HOOKINIT: 11 errors, 10 warnings, the hook's description typeset; CREFPREFIXbase with
+%   the `\the\showstream` line: 13 errors)
+% oracle:  pdflatex 0 `!`; "xy [16]" (the description goes to the log)
+% engines: rust 5e02406406 and HOOKINIT: 11 errors, 10 warnings, "x\tex_showstream:D… The hook 'h': …y"; Perl: the same
+% expect:  0 errors, 0 warnings; <p>xy [16]</p>
+\documentclass{article}
+\NewHook{h}
+\AddToHook{h}{A}
+\begin{document}
+x\ShowHook{h}y [\the\showstream]
+\end{document}

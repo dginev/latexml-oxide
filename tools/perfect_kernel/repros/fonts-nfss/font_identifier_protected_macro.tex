@@ -1,0 +1,22 @@
+% mechanism: tex.web §577 `scan_font_ident` reads its identifier with `get_x_token` (§406 "non-blank non-call"), which
+%   expands a `\protected` macro and skips spaces, implicit ones too. Ours read it without expanding protected macros
+%   (gullet.rs `read_value(Token)` for the family registers, tex_fonts.rs `read_font_ident` for `\fontdimen`,
+%   `\hyphenchar`, `\skewchar`, `\fontname`): the macro was stored, or "Missing font identifier".
+% witness: synthetic (revQA47RB finding 1)
+% status:  GREEN (QA47RB r1; RED on QA47RB r0: 7 errors, 3 warnings, "A“protected macro:-¿“x . B“protected macro:-¿
+%   “pb . Cblank space . =‘- =‘a D0.0.nullfont. EN.")
+% oracle:  pdflatex 0 `!`; "Aselect font cmr10. Bselect font cmr10. Cselect font cmr10. D45.97.cmr10. EY."
+% engines: rust QA47RB r0: see status; Perl: the macro is stored (KNOWN_PERL_ERRORS #1271)
+% expect:  0 errors, 0 warnings; <p>A… E…</p> as pdflatex
+\documentclass{article}
+\font\x=cmr10
+\protected\def\pf{\x}
+\protected\def\pa{ \pb}\protected\def\pb{\x}
+\makeatletter
+\begin{document}
+\textfont2=\pf A\expandafter\meaning\the\textfont2.
+\scriptfont2=\pa B\expandafter\meaning\the\scriptfont2.
+\scriptscriptfont2=\@sptoken\x C\expandafter\meaning\the\scriptscriptfont2.
+\hyphenchar\pf=`- \skewchar\pf=`a D\the\hyphenchar\pf.\the\skewchar\pf.\fontname\pf.
+E\ifdim\fontdimen2 \pf>3pt Y\else N\fi.
+\end{document}

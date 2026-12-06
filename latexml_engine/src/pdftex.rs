@@ -55,6 +55,10 @@ LoadDefinitions!({
   DefRegister!("\\pdfsuppresswarningdupdest"       => Number::new(0));
   DefRegister!("\\pdfsuppresswarningdupmap"        => Number::new(0));
   DefRegister!("\\pdfsuppresswarningpagegroup"     => Number::new(0));
+  // pdfTeX 1.40.24 `\showstream` (IniTeX -1): an open `\openout` stream it names takes the `\show` output
+  // (tex_debugging.rs). expl3 aliases it `\tex_showstream:D`, which `\iow_show:n` (lthooks' `\ShowHook`) writes to
+  // (expl3-code.tex:1338, :12052-12058).
+  DefRegister!("\\showstream"                      => Number::new(-1));
 
   // Dimen Registers
   DefRegister!("\\pdfhorigin"         => Dimension!("1in"));

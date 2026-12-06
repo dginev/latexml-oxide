@@ -1,0 +1,13 @@
+% mechanism: `\showthe` (tex.web §1293-1297) shows `\the`'s value on the terminal and in the log (or into an open
+%   `\showstream`, pdfTeX 1.40.24) and typesets nothing. Perl's `\showthe Token` (TeX_Debugging.pool.ltxml:193) reads
+%   only the next token and does nothing with it, so the operand's tail is typeset ("0 ", "2") and a `\fontdimen`
+%   operand's font is left to digest; `\showbox`/`\showlists` likewise ignore an open `\showstream`.
+% witness: synthetic (revQA47RB, row SHOWTHE)
+% status:  RED (QA47RB)
+% oracle:  pdflatex 0 `!`; "xyzw" (the values go to the log: "> 1.", "> 24.88pt.", "> 3.33333pt.")
+% engines: rust QA47RB: 1 error, "x0 y0 z2", the "w" lost; Perl: the same shape
+% expect:  0 errors, 0 warnings; <p>xyzw</p>
+\documentclass{article}
+\begin{document}
+x\showthe\count0 y\showthe\dimen0 z\showthe\fontdimen2\font w
+\end{document}

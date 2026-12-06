@@ -1,0 +1,16 @@
+% mechanism: eTeX's `\fontcharwd`/`ht`/`dp`/`ic` take a `<font>` (etex_man), read by tex.web §577 `scan_font_ident`:
+%   expanded, past implicit spaces, through a family register, whose unset family is the null font (§232), and the
+%   null font has no characters. Ours read one token with `read_x_non_space` (etex.rs FontDef): the family register
+%   left its number and the char code to print ("7.5pt‘A"), and the null font measured the current font.
+% witness: synthetic (revQA47RB r1 finding 3, probe a6)
+% status:  GREEN (QA47RB r2; RED on QA47RB r1: 1 warning, "A7.5pt‘A. B7.5pt‘A. C7.50002pt. D7.5pt‘A.")
+% oracle:  pdflatex 0 `!`; "A7.50002pt. B7.50002pt. C0.0pt. D0.0pt."
+% engines: rust QA47RB r1: see status; Perl reads one token unexpanded (TeX_Fonts.pool.ltxml FontDef)
+% expect:  0 errors, 0 warnings; <p> as pdflatex
+\documentclass{article}
+\font\x=cmr10
+\makeatletter
+\begin{document}
+\textfont5=\x A\the\fontcharwd\textfont5`A. B\the\fontcharwd\@sptoken\x`A. C\the\fontcharwd\nullfont`A.
+D\the\fontcharwd\scriptfont9`A.
+\end{document}

@@ -17,6 +17,11 @@ use crate::prelude::*;
 /// Resolve a FontDef token to an Rc<Font>: look up fontinfo via definition CS name, fall back to
 /// current font. Perl: `$font = $STATE->lookupValue('font')->merge(%$fontinfo);`
 fn fontchar_lookup_font(font_tok: &Token) -> Option<Rc<Font>> {
+  // The null font has no characters (tex.web §552): `\fontcharwd\nullfont`A` is 0pt, as after "Missing font
+  // identifier".
+  if crate::tex_fonts::is_null_font(*font_tok) {
+    return None;
+  }
   // Resolve through definition to get actual CS name (e.g. \font -> \tenrm)
   let key = match lookup_definition(font_tok) {
     Ok(Some(defn)) => {
@@ -238,7 +243,11 @@ LoadDefinitions!({
 
   // Perl L49-52: \showtokens — logs the token text (no document output)
   DefPrimitive!("\\showtokens GeneralText", sub[(tokens)] {
-    Note!(s!("> {}", writable_tokens(&tokens)));
+    let text = s!("> {}", writable_tokens(&tokens));
+    match crate::tex_debugging::show_stream_file()? {
+      Some(file) => crate::tex_debugging::show_to_stream(&file, &[&text]),
+      None => Note!(text),
+    }
   });
 
   //======================================================================
@@ -260,10 +269,11 @@ LoadDefinitions!({
   DefRegister!("\\lastnodetype", Number::new(0));
 
   // \fontcharht / \fontcharwd / \fontchardp / \fontcharic — Perl L86-113
-  // tex.web §577 `scan_font_ident`: read with expansion, skipping blanks, as
-  // `FontToken` (tex_fonts.rs) does.
+  // The font is a `<font>` (etex_man "\fontcharwd"), read by tex.web §577 `scan_font_ident` as `FontToken` reads it:
+  // a family register gives its font, `\fontcharwd\textfont5`A` (Perl's FontDef reads one token unexpanded,
+  // TeX_Fonts.pool.ltxml:33-45).
   DefParameterType!(FontDef, sub[_inner, _extra] {
-    read_x_non_space()?.unwrap_or_else(|| T_CS!("\\relax"))
+    crate::tex_fonts::read_font_ident()?
   });
   DefRegister!("\\fontcharht FontDef Number", Dimension::new(0),
   readonly => true,

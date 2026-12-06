@@ -20612,8 +20612,8 @@ acro.sty:3917) cost +0.6…+5.6 % instructions (2502.06996 +5.65 %, 2205.14872 +
 run faster (2307.05602 −7.7 %, 2605.14422 −10 %; median −6.6 % over 56 papers); 300 body adds to one hook take
 pdflatex 5.25G instructions, ours 7.81G (accepted as TeX's own cost, DG 2026-11-14).
 **Guard**: `perfect_kernel_batchqa47a::batchqa47a_command_hook_rows` (rows `use_hook_expands_in_the_body`,
-`hook_code_added_in_the_body_runs`, `hooks_initialize_once_on_an_older_lthooks`); RED catalog
-`show_hook_needs_showstream_red` (`\ShowHook` needs pdfTeX's `\showstream`, post-merge),
+`hook_code_added_in_the_body_runs`, `hooks_initialize_once_on_an_older_lthooks`); `\ShowHook` writes through
+pdfTeX's `\showstream` (#1246, `perfect_kernel_batchqa47rb`); RED catalog
 `file_hooks_run_at_every_input_red` (content.rs runs `file/<name>/before|after` as one-time hooks, latex.ltx:19669/19672
 a plain `\UseHook`; post-merge).
 
