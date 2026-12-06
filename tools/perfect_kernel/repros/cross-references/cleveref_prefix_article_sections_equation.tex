@@ -4,15 +4,21 @@
 %   `\if@cref@stackfull`, `\if@cref@inresetlist`, the stack's catcodes); the guard
 %   `perfect_kernel_batchcrefprefix::native_prefix_matches_the_raw_macros` converts it native and raw
 % witness: 1811.08194 (the row CREFPREFIX benchmark: aa class, subcaption, chngcntr, cleveref)
-% oracle:  pdflatex 0 `!` (two runs): "S[] B[] E[2]. See eq. (2.1) and section 2.1."
-% engines: rust CREFPREFIXbase 0 errors, 0 warnings, byte-identical to pk/CREFPREFIX native on and off: "S[] B[] E[]" (the kernel's step passes its counter's name as other-catcode letters, which no `\cl@` list
-%          holds: SYNC note CREFPREFIX-CAT)
+% oracle:  pdflatex 0 `!` (two runs): "S[] B[2] L[] E[2]. See eq. (2.1) and section 2.1." (`\label` recomputes the
+%          prefix for `page`, cleveref.sty:66-80)
+% engines: rust MAIN1235base 0 errors, 0 warnings: "S[] B[] L[] E[]" (the kernel's step passed its counter's name as
+%          other characters, which no `\cl@` list holds); pk/REFSTEPCAT, native and raw: "S[] B[2] L[2] E[2]": L is
+%          RED, as our `\label` does not run cleveref's, which recomputes the prefix for `page` (cleveref.sty:66-80;
+%          SYNC note CREFLABELPAGE)
 % expect:  0 errors, 0 warnings; the native and the raw macros give the same XML
-% status:  GREEN (CREFPREFIXbase) -> GREEN (pk/CREFPREFIX), a no-regression guard of the native prefix
+% status:  RED (MAIN1235base) -> GREEN (pk/REFSTEPCAT) for S, B and E; L RED (CREFLABELPAGE)
 % row:     errors 0
 % row:     warnings 0
 % row:     has `<ref labelref="LABEL:eq" show="creftype~creflabel"/>`
 % row:     has `<ref labelref="LABEL:sub" show="creftype~creflabel"/>`
+% row:     has `<p>S[]</p>`
+% row:     has `<p>B[2]</p>`
+% row:     has `<p>E[2]. See <ref labelref="LABEL:eq" show="creftype~creflabel"/> and <ref labelref="LABEL:sub" show="creftype~creflabel"/>.</p>`
 \documentclass{article}
 \usepackage{amsmath}
 \usepackage{cleveref}
@@ -27,7 +33,8 @@
 \makeatother
 \begin{document}
 \section{One}\section{Two}\recordprefix S[\lastprefix]
-\subsection{Sub}\label{sub}\recordprefix B[\lastprefix]
+\subsection{Sub}\recordprefix B[\lastprefix]
+\par\label{sub}\recordprefix L[\lastprefix]
 \begin{equation}\recordprefix x=1\label{eq}\end{equation}
 E[\lastprefix]. See \cref{eq} and \cref{sub}.
 \par States:\allstates

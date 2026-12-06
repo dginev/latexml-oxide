@@ -5,15 +5,18 @@
 %   `perfect_kernel_batchcrefprefix::native_prefix_matches_the_raw_macros` converts it native and raw
 % witness: 1811.08194 (the row CREFPREFIX benchmark: aa class, subcaption, chngcntr, cleveref)
 % oracle:  pdflatex 0 `!` (two runs): "C[] S[1] F[1] See chapter 1, section 1.1, fig. 1.1."
-% engines: rust CREFPREFIXbase 0 errors, 0 warnings, byte-identical to pk/CREFPREFIX native on and off: every prefix "[]" (the kernel's step passes its counter's name as other-catcode letters, which no `\cl@` list
-%          holds: SYNC note CREFPREFIX-CAT)
+% engines: rust MAIN1235base 0 errors, 0 warnings: every prefix "[]" (the kernel's step passed its counter's name as
+%          other characters, which no `\cl@` list holds); pk/REFSTEPCAT, native and raw: the prefixes as pdflatex's
 % expect:  0 errors, 0 warnings; the native and the raw macros give the same XML
-% status:  GREEN (CREFPREFIXbase) -> GREEN (pk/CREFPREFIX), a no-regression guard of the native prefix
+% status:  RED (MAIN1235base) -> GREEN (pk/REFSTEPCAT)
 % row:     errors 0
 % row:     warnings 0
 % row:     has `<ref labelref="LABEL:c" show="creftype~creflabel"/>`
 % row:     has `<ref labelref="LABEL:s" show="creftype~creflabel"/>`
 % row:     has `<ref labelref="LABEL:f" show="creftype~creflabel"/>`
+% row:     has `<p>C[]</p>`
+% row:     has `<p>S[1]</p>`
+% row:     has `<p>F[1] See <ref labelref="LABEL:c" show="creftype~creflabel"/>, <ref labelref="LABEL:s" show="creftype~creflabel"/>, <ref labelref="LABEL:f" show="creftype~creflabel"/>.</p>`
 \documentclass{book}
 \usepackage{cleveref}
 \usepackage[T1]{fontenc}

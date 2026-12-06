@@ -1,0 +1,33 @@
+% mechanism: subcaption's `\phantomsubcaption` steps `\refstepcounter{sub\@captype}` (caption_sty.rs; subcaption.sty
+%   `\phantomsubcaption` = `\setcaptionsubtype*\phantomcaption`), its `sub` in letters as the package writes it, so
+%   cleveref's `\cref@isinresetlist` (cleveref.sty:658-685, an `\ifx`) finds `subfigure` in `\cl@figure` and the
+%   prefix is the figure's number, as for a `{subfigure}`'s caption. `\rp` records the prefix before each `\label`
+% oracle:  pdflatex 0 `!` (two runs): "A[1] P[1]", "See fig. 1a, fig. 1b and fig. 1."; aux
+%          `\newlabel{sb@cref}{{[subfigure][2][1]1b}…}`
+% engines: rust MAIN1235base 0 errors, 0 warnings: "A[] P[]"; pk/REFSTEPCAT before the caption_sty.rs line: "A[1] P[]"
+%          (`sub` other characters); pk/REFSTEPCAT: as pdflatex
+% expect:  0 errors, 0 warnings; the prefixes as pdflatex's
+% status:  RED (MAIN1235base) -> GREEN (pk/REFSTEPCAT); guard
+%          `perfect_kernel_batchrefstepcat::kernel_steps_pass_the_counter_name_in_letters`
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p class="ltx_figure_panel">A[1]</p>`
+% row:     has `<p class="ltx_figure_panel">P[1]</p>`
+\documentclass{article}
+\usepackage{subcaption}
+\usepackage{cleveref}
+\makeatletter
+\newcommand\rp{\xdef\lastprefix{\cref@result}}
+\makeatother
+\begin{document}
+\section{A}\section{B}
+\begin{figure}
+\begin{subfigure}{0.4\linewidth}x\caption{one}\rp\label{sa}\end{subfigure}
+A[\lastprefix]
+
+{\phantomsubcaption\rp\label{sb}}P[\lastprefix]
+
+\caption{Main}\label{main}
+\end{figure}
+See \cref{sa}, \cref{sb} and \cref{main}.
+\end{document}

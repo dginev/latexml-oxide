@@ -1,11 +1,11 @@
 ## Notes
 
 - CREFPREFIX-SUBEQ: in amsmath `{subequations}` a direct `\cref@constructprefix{equation}` gives the subsection chain
-  `[1,1]` where pdflatex gives `[1]`; base the same; not root-caused.
+  `[1,1]` where pdflatex gives `[1]`; base the same. Cause: our amsmath locks `\subequations` (amsmath_sty.rs, as Perl
+  amsmath.sty.ltxml:765-766), so cleveref's own (cleveref.sty:2921-2930), which puts `equation` in `\cl@parentequation`,
+  never runs; the kernel steps inside give `[]` where pdflatex gives `[2]` (repro `cleveref_prefix_subequations`).
 - IFXPROTECTED: `\ifx` ignores `\long` and `\protected` (`\def\a{x}\protected\def\c{x}` compare equal; pdflatex
   unequal); Perl `Expandable::equals` the same.
-- CREFPREFIX-CAT: the kernel's `\refstepcounter` gives cleveref the name as catcode-12 characters, so
-  `\cref@result`'s prefix is empty; nothing reads it (our `\cref` is Rust); base the same.
 
 ## Closes
 

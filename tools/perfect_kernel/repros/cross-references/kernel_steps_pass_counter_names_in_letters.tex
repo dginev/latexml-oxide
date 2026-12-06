@@ -1,0 +1,44 @@
+% mechanism: the counter names the kernel's steps hand on are letters, as latex.ltx passes them, so a macro that
+%   compares them with `\ifx` matches: the `\stepcounter{<counter>}` of `\refstepcounter` (latex.ltx `\refstepcounter`
+%   steps `#1`; `\lx@refstepcounter`, sect08.rs), the `\@stpelt{<counter>}` of each counter reset (latex.ltx
+%   `\stepcounter`, `\@stpelt`; `\lx@stepcounter@within`), caption's `\continuedfloat@captype` (`\lx@float@stepped`,
+%   compared with `\@captype` at caption.sty:505), and cleveref's prefix of an amsthm theorem within a subsection
+%   (`\cref@currentlabel`, cleveref.sty:53-56)
+% oracle:  pdflatex 0 `!` (two runs): "Steps:[QQQQ] Stpelt:[PP]." "H[2,1] L[[thm][1][2,1]2.1.1]." "Cap:[SAME]."
+% engines: rust MAIN1235base 0 errors, 0 warnings: "Steps:[] Stpelt:[]." "H[] L[[thm][1][]2.1.1]." "Cap:[DIFF]."
+%          (other characters); pk/REFSTEPCAT: as pdflatex
+% expect:  0 errors, 0 warnings; the three paragraphs as pdflatex's
+% status:  RED (MAIN1235base) -> GREEN (pk/REFSTEPCAT); guard
+%          `perfect_kernel_batchrefstepcat::kernel_steps_pass_the_counter_name_in_letters`
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>Steps:[QQQQ] Stpelt:[PP].</p>`
+% row:     has `<p>Cap:[SAME].</p>`
+\documentclass{article}
+\usepackage{amsmath}
+\usepackage{amsthm}
+\usepackage{caption}
+\usepackage{cleveref}
+\numberwithin{equation}{section}
+\newtheorem{thm}{Theorem}[subsection]
+\makeatletter
+\def\eqname{equation}\def\subname{subsection}
+\let\origstep\stepcounter
+\def\stepcounter#1{\def\tmp{#1}\ifx\tmp\eqname\xdef\stephits{\stephits Q}\fi\origstep{#1}}
+\def\stephits{}
+\let\origstpelt\@stpelt
+\def\@stpelt#1{\def\tmp{#1}\ifx\tmp\subname\xdef\stpelthits{\stpelthits P}\fi\origstpelt{#1}}
+\def\stpelthits{}
+\newcommand\rp{\xdef\lastprefix{\cref@result}\xdef\lastlabel{\cref@currentlabel}}
+\makeatother
+\begin{document}
+\section{One}\subsection{A}\section{Two}
+\begin{equation}x\end{equation}
+\refstepcounter{equation}
+Steps:[\stephits] Stpelt:[\stpelthits].
+\subsection{B}
+\begin{thm}\rp X\end{thm} H[\lastprefix] L[\lastlabel].
+\begin{figure}x\caption{F}\end{figure}
+\begin{figure}\ContinuedFloat x\caption{G}\makeatletter\xdef\cft{\ifx\@captype\continuedfloat@captype SAME\else DIFF\fi}\makeatother\end{figure}
+Cap:[\cft].
+\end{document}

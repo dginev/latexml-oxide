@@ -1751,8 +1751,9 @@ pub(crate) fn load() -> Result<()> {
       if !name.starts_with("UN") && counter_is_defined(&s!("UN{name}")) {
         assign_register(&s!("\\c@UN{name}"), Number::new(0).into(), Some(Scope::Global), Vec::new())?;
       }
+      // The name in letters, as `\cl@<ctr>` holds it (an `\ifx` in a patched `\@stpelt` matches).
       steps.extend([T_CS!("\\@stpelt"), T_BEGIN!()]);
-      steps.extend(Explode!(&name));
+      steps.extend(ExplodeText!(&name));
       steps.push(T_END!());
     }
     steps.push(T_CS!("\\endgroup"));
@@ -1773,8 +1774,9 @@ pub(crate) fn load() -> Result<()> {
       Some(planned) => ("\\lx@refstepcounter@label@planned", planned),
       None => ("\\lx@refstepcounter@label", ctype.to_string()),
     };
+    // latex.ltx `\refstepcounter` steps `#1` as given: the name in letters.
     let mut tokens = vec![T_CS!("\\stepcounter"), T_BEGIN!()];
-    tokens.extend(Explode!(&ctr));
+    tokens.extend(ExplodeText!(&ctr));
     tokens.extend([T_END!(), T_CS!(label), T_BEGIN!()]);
     tokens.extend(Explode!(&label_type));
     tokens.push(T_END!());

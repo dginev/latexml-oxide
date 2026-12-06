@@ -5,15 +5,18 @@
 %   `perfect_kernel_batchcrefprefix::native_prefix_matches_the_raw_macros` converts it native and raw
 % witness: 1811.08194 (the row CREFPREFIX benchmark: aa class, subcaption, chngcntr, cleveref)
 % oracle:  pdflatex 0 `!` (two runs): "A[] B[2] C[2] D[] See eq. (1), eq. (2b), eq. (3)."
-% engines: rust CREFPREFIXbase 0 errors, 0 warnings, byte-identical to pk/CREFPREFIX native on and off: every prefix "[]" (the kernel's step passes its counter's name as other-catcode letters, which no `\cl@` list
-%          holds: SYNC note CREFPREFIX-CAT)
+% engines: rust MAIN1235base and pk/REFSTEPCAT 0 errors, 0 warnings, native and raw: "A[] B[] C[] D[]": our amsmath
+%          locks `\subequations` (as Perl amsmath.sty.ltxml:765-766), so cleveref's own (cleveref.sty:2921-2930) never
+%          puts `equation` in `\cl@parentequation` (SYNC note CREFPREFIX-SUBEQ)
 % expect:  0 errors, 0 warnings; the native and the raw macros give the same XML
-% status:  GREEN (CREFPREFIXbase) -> GREEN (pk/CREFPREFIX), a no-regression guard of the native prefix
+% status:  RED for B and C (CREFPREFIX-SUBEQ); the guard holds A and D
 % row:     errors 0
 % row:     warnings 0
 % row:     has `<ref labelref="LABEL:e0" show="creftype~creflabel"/>`
 % row:     has `<ref labelref="LABEL:e2" show="creftype~creflabel"/>`
 % row:     has `<ref labelref="LABEL:e3" show="creftype~creflabel"/>`
+% row:     has `<p>A[]</p>`
+% row:     has `<p>D[] See <ref labelref="LABEL:e0" show="creftype~creflabel"/>, <ref labelref="LABEL:e2" show="creftype~creflabel"/>, <ref labelref="LABEL:e3" show="creftype~creflabel"/>.</p>`
 \documentclass{article}
 \usepackage{amsmath}
 \usepackage{cleveref}

@@ -5,15 +5,19 @@
 %   `perfect_kernel_batchcrefprefix::native_prefix_matches_the_raw_macros` converts it native and raw
 % witness: 1811.08194 (the row CREFPREFIX benchmark: aa class, subcaption, chngcntr, cleveref)
 % oracle:  pdflatex 0 `!` (two runs): "A[2] B[2] M[] See fig. 2a, fig. 2b, fig. 2."
-% engines: rust CREFPREFIXbase 0 errors, 0 warnings, byte-identical to pk/CREFPREFIX native on and off: every prefix "[]" (the kernel's step passes its counter's name as other-catcode letters, which no `\cl@` list
-%          holds: SYNC note CREFPREFIX-CAT)
+% engines: rust MAIN1235base 0 errors, 0 warnings: every prefix "[]" (the kernel's step passed its counter's name as
+%          other characters, which no `\cl@` list holds); pk/REFSTEPCAT, native and raw: the prefixes as pdflatex's;
+%          `\@tempa` the counter where TeX's is `\@subcaptype`
 % expect:  0 errors, 0 warnings; the native and the raw macros give the same XML
-% status:  GREEN (CREFPREFIXbase) -> GREEN (pk/CREFPREFIX), a no-regression guard of the native prefix
+% status:  RED (MAIN1235base) -> GREEN (pk/REFSTEPCAT) for the prefixes
 % row:     errors 0
 % row:     warnings 0
 % row:     has `<ref labelref="LABEL:sa" show="creftype~creflabel"/>`
 % row:     has `<ref labelref="LABEL:sb" show="creftype~creflabel"/>`
 % row:     has `<ref labelref="LABEL:main" show="creftype~creflabel"/>`
+% row:     has `<p class="ltx_figure_panel">A[2]</p>`
+% row:     has `<p class="ltx_figure_panel">B[2]</p>`
+% row:     has `<p>M[] See <ref labelref="LABEL:sa" show="creftype~creflabel"/>, <ref labelref="LABEL:sb" show="creftype~creflabel"/>, <ref labelref="LABEL:main" show="creftype~creflabel"/>.</p>`
 \documentclass{article}
 \usepackage{subcaption}
 \usepackage{cleveref}

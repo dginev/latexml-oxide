@@ -1,0 +1,38 @@
+% mechanism: the kernel's steps (`ref_step_counter_planned`, dialect.rs) hand `\refstepcounter` the counter's name in
+%   letters, as latex.ltx does, so cleveref's wrapper (cleveref.sty:48-56) finds it in the `\cl@` reset lists, which
+%   `\cref@isinresetlist` compares with `\ifx` (:658-685), and `\cref@result` holds the parents' values. `\rp` records
+%   the prefix before each `\label` (cleveref's `\label` recomputes it for `page`): a section, a subsection, a
+%   subsubsection, an equation under `\numberwithin`, a figure caption under `\counterwithin`, a user counter within
+%   a subsection and one within nothing (the last two typed by the user, right before the fix too)
+% oracle:  pdflatex 0 `!` (two runs): "S[] B[2] U[2,1] E[2]. F[2]. O[2,1]. R[]."; the aux's `@cref` lines carry the
+%          same prefixes (`\newlabel{subsub@cref}{{[subsubsection][1][2,1]2.1.1}…}`)
+% engines: rust MAIN1235base 0 errors, 0 warnings: "S[] B[] U[] E[]. F[]. O[2,1]. R[]." (the kernel's step passed
+%          the name as other characters); pk/REFSTEPCAT: as pdflatex
+% expect:  0 errors, 0 warnings; the prefixes as pdflatex's
+% status:  RED (MAIN1235base) -> GREEN (pk/REFSTEPCAT); guard
+%          `perfect_kernel_batchrefstepcat::kernel_steps_pass_the_counter_name_in_letters`
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>B[2]</p>`
+% row:     has `<p>U[2,1]</p>`
+% row:     has `<p>E[2].</p>`
+\documentclass{article}
+\usepackage{amsmath}
+\usepackage{cleveref}
+\numberwithin{equation}{section}
+\counterwithin{figure}{section}
+\newcounter{foo}\counterwithin{foo}{subsection}
+\newcounter{bar}
+\makeatletter
+\newcommand\rp{\xdef\lastprefix{\cref@result}}
+\makeatother
+\begin{document}
+\section{One}\section{Two}\rp S[\lastprefix]
+\subsection{Sub}\rp\label{sub}B[\lastprefix]
+\subsubsection{SubSub}\rp\label{subsub}U[\lastprefix]
+\begin{equation}\rp x=1\label{eq}\end{equation}
+E[\lastprefix].
+\begin{figure}x\caption{F}\rp\label{fig}\end{figure}F[\lastprefix].
+\refstepcounter{foo}\rp\label{foo}O[\lastprefix].
+\refstepcounter{bar}\rp\label{bar}R[\lastprefix].
+\end{document}
