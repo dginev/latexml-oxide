@@ -1,0 +1,32 @@
+% witness: none in the corpus; FA5STAR review finding 2 (fontawesome5-generic-helper.sty:46-61 `\fontawesome_use_icon:nn`)
+% oracle:  pdflatex (TL 2025) 6 `!` lines, each "Package fontawesome5 Error: The requested icon … was not found." and no
+%          glyph: star-alt, dice-d6-alt, nosuch (twice, E3 and E5), and pencil twice (E4's
+%          `\faPencil\faIcon{pencil}`); E5's `\settowidth` 0.0pt
+% engines: rust base = the star printed, `nosuch` an empty named image; r0 = star-alt, dice-d6-alt, nosuch empty named
+%          images counted in the unmapped Warning, no Error; `\faSync*` `rotate-alt` (Perl's FA 6 name)
+% expect:  4 errors (star-alt, dice-d6-alt, nosuch twice), nothing printed for each, E5's box 0pt; E4 keeps the -alt
+%          glyph of the 17 alt-only names with no Error (pending DG's ruling, OD #1244), `\faSync*` sync-alt; 1 warning
+%          (the unmapped arrows-alt, sync-alt, dice-d6)
+% status:  RED (FA5STAR r0) -> GREEN (FA5STAR r1); E5 RED (r1, 29.78pt) -> GREEN (r2)
+% preload: ar5iv.sty
+% row:     errors 4
+% row:     warnings 1
+% row:     has `<p xml:id="p1.1">E1: x</p>`
+% row:     has `<p xml:id="p2.1">E2: y</p>`
+% row:     has `<p xml:id="p3.1">E3: z</p>`
+% row:     has `<p xml:id="p4.1">E4: <text aria:label="pencil-alt" aria:role="img" class="fas fa-pencil-alt" xml:id="p4.1.1">✏︎</text><text aria:label="pencil-alt" aria:role="img" class="fas fa-pencil-alt" xml:id="p4.1.2">✏︎</text><text aria:label="arrows-alt" aria:role="img" class="fas fa-arrows-alt" xml:id="p4.1.3"/><text aria:label="sync-alt" aria:role="img" class="fas fa-sync-alt" xml:id="p4.1.4"/><text aria:label="dice-d6" aria:role="img" class="fas fa-dice-d6" xml:id="p4.1.5"/></p>`
+% row:     has `<p xml:id="p5.1">E5: 0.0pt</p>`
+\documentclass{article}
+\usepackage{fontawesome5}
+\newlength\w
+\begin{document}
+E1: \faStar* x
+
+E2: \faDiceD6* y
+
+E3: \faIcon{nosuch} z
+
+E4: \faPencil\faIcon{pencil}\faArrows*\faSync*\faDiceD6
+
+\settowidth\w{\faIcon{nosuch}}E5: \the\w
+\end{document}

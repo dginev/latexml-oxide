@@ -1907,7 +1907,8 @@ const TOKEN_READS: &[(&str, usize)] = &[
   // macro of one parameter whose body is latex.ltx's or Perl's (latex.ltx:10005-10007, latex_base.pool.ltxml:357);
   // the selector's spelling read only as `\string` does, to name the accent; AUTHTABACC r1, 476 -> 477: the body
   // compared whole with each of the two, a table each — review revAUTHTABACC S1)
-  ("classify", 477),
+  // (FA5STAR r1, 477 -> 473: `icon_macro_options`'s catcode arms, one line where they were five; the same reads)
+  ("classify", 473),
   // (E0h: the rest of `author_block/` Z18m moved unchanged to `classify/old_reader/`, split off from `classify`'s row;
   // P5a, 131 -> 113: `names_continue`, `names_list_continues`, `notes_only_line`, `hoist_wrapped_separators` deleted with
   // their last caller, IEEEtran's `name_memberships`; P6f2, 109 -> 107: `line_parts`' parenthesis span, the split's rule

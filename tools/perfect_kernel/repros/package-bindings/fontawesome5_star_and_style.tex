@@ -1,0 +1,32 @@
+% witness: none in the corpus named; rows FASTARLITERAL and FASTYLE (fontawesome5.sty:74-86, the manual's user layer)
+% oracle:  pdflatex (TL 2025) 0 errors, 1 Warning (anchor has no regular form: its solid one); each `\faXxx` is
+%          `\faPreselectedIcon{name}` (fontawesome5-generic-helper.sty:20-25), which reads `m s O{style}`: the star names
+%          the `-alt` form, a space after it stays; the style is the font's series, `solid`/`b`/`bx` solid, any other
+%          (`regular`, empty, `light`) regular via `m` (ufontawesomefree0.fd:16-26); `\faStyle` sets it in its group
+% engines: rust base = 2 errors (`\faStyle`, `\faPreselectedIcon` undefined, "regular" printed), every `\faXxx*` a
+%          literal `*`, `\faStar[]` solid, `\faPencil* and` loses its space; perl = the same undefined two, and its
+%          later `OptionalMatch:*` lines take `\faFile` to file-alt always
+% expect:  0 errors, 1 warning (github has no Unicode twin); the glyphs as pdflatex; the plain icons (paragraph 4)
+%          byte-identical to base
+% status:  RED (CREFPREFIXbase) -> GREEN (FA5STAR)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 1
+% row:     has `<p xml:id="p1.1">Starred <text aria:label="file-alt" aria:role="img" class="fas fa-file-alt" xml:id="p1.1.1">🖹</text> and <text aria:label="file-alt" aria:role="img" class="fas fa-file-alt" xml:id="p1.1.2">🖹</text>, spaced <text aria:label="file-alt" aria:role="img" class="fas fa-file-alt" xml:id="p1.1.3">🖹</text>x, plain <text aria:label="file" aria:role="img" class="fas fa-file" xml:id="p1.1.4">🗋</text>, a bracket <text aria:label="file-alt" aria:role="img" class="fas fa-file-alt" xml:id="p1.1.5">🖹</text> and after <text aria:label="file" aria:role="img" class="fas fa-file" xml:id="p1.1.6">🗋</text>*.</p>`
+% row:     has `<p xml:id="p2.1">Styles <text aria:label="star" aria:role="img" class="fas fa-star" xml:id="p2.1.1">☆</text><text aria:label="star" aria:role="img" class="fas fa-star" xml:id="p2.1.2">★</text><text aria:label="star" aria:role="img" class="fas fa-star" xml:id="p2.1.3">☆</text><text aria:label="star" aria:role="img" class="fas fa-star" xml:id="p2.1.4">★</text><text aria:label="star" aria:role="img" class="fas fa-star" xml:id="p2.1.5">☆</text><text aria:label="star" aria:role="img" class="fas fa-star" xml:id="p2.1.6">★</text>, <text aria:label="star" aria:role="img" class="fas fa-star" xml:id="p2.1.7">★</text><text aria:label="star" aria:role="img" class="fas fa-star" xml:id="p2.1.8">☆</text>.</p>`
+% row:     has `<p xml:id="p3.1">Set <text aria:label="star" aria:role="img" class="fas fa-star" xml:id="p3.1.1">☆</text><text aria:label="star" aria:role="img" class="fas fa-star" xml:id="p3.1.2">☆</text><text aria:label="heart" aria:role="img" class="fas fa-heart" xml:id="p3.1.3">♡</text><text aria:label="anchor" aria:role="img" class="fas fa-anchor" xml:id="p3.1.4">⚓︎</text><text aria:label="star" aria:role="img" class="fas fa-star" xml:id="p3.1.5">★</text>, then <text aria:label="star" aria:role="img" class="fas fa-star" xml:id="p3.1.6">☆</text><text aria:label="star" aria:role="img" class="fas fa-star" xml:id="p3.1.7">★</text>.</p>`
+% row:     has `<p xml:id="p4.1">Unchanged <text aria:label="github" aria:role="img" class="fas fa-github" xml:id="p4.1.1"/><text aria:label="anchor" aria:role="img" class="fas fa-anchor" xml:id="p4.1.2">⚓︎</text><text aria:label="check" aria:role="img" class="fas fa-check" xml:id="p4.1.3">✓</text><text aria:label="envelope" aria:role="img" class="fas fa-envelope" xml:id="p4.1.4">✉︎</text>.</p>`
+% row:     has `<p xml:id="p5.1">Legacy <text aria:label="pencil-alt" aria:role="img" class="fas fa-pencil-alt" xml:id="p5.1.1">✏︎</text> and <text aria:label="file-alt" aria:role="img" class="fas fa-file-alt" xml:id="p5.1.2">🖹</text>.</p>`
+\documentclass{article}
+\usepackage{fontawesome5}
+\begin{document}
+Starred \faFile* and \faIcon*{file}, spaced \faFile* [regular]x, plain \faFile, a bracket \faFile*[x] and after \faFile[regular]*.
+
+Styles \faStar[regular]\faStar[solid]\faStar[]\faStar[b]\faStar[light]\faStar, \faIcon{star}\faIcon[regular]{star}.
+
+Set {\faStyle{regular}\faStar\faIcon{star}\faHeart\faAnchor}\faStar, then \faStyle{regular}\faStar\faStyle{solid}\faStar.
+
+Unchanged \faGithub\faAnchor\faCheck\faEnvelope.
+
+Legacy \faPencil* and \faPreselectedIcon{file}*[regular].
+\end{document}

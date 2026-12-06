@@ -1,0 +1,62 @@
+% witness: 2603.13370 (`\faIcon*[regular]{file}` and `\faImage` in `\resizebox`ed tables, whose scale follows the
+%          icons' widths); FA5STAR r1 review, finding 1
+% oracle:  pdflatex (TL 2025) 0 errors, each `\settowidth`/`\settoheight` as below: the icon's glyph in the font
+%          generic-helper.sty:29-43 sets it in (fa5free3solid.tfm, fa5brands0.tfm …), at the current size, the solid
+%          font where the regular lacks the slot (W14)
+% engines: rust base = the cmr10 width of the constructor's arguments' text (W1 48.67pt, W3 25.56pt, H1 6.15pt); r1 =
+%          the same with `-alt` in the name (W1 58.67pt, W7 28.06pt)
+% expect:  0 errors; 1 warning (no Unicode glyph for github, html5, dice-d6); each width and height as pdflatex
+% status:  RED (FA5STAR r1) -> GREEN (FA5STAR r2)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 1
+% row:     has `<p xml:id="p1.1">W1: 7.5pt</p>`
+% row:     has `<p xml:id="p2.1">W2: 7.5pt</p>`
+% row:     has `<p xml:id="p3.1">W3: 10.0pt</p>`
+% row:     has `<p xml:id="p4.1">W4: 7.5pt</p>`
+% row:     has `<p xml:id="p5.1">W5: 7.5pt</p>`
+% row:     has `<p xml:id="p6.1">W6: 11.25pt</p>`
+% row:     has `<p xml:id="p7.1">W7: 7.5pt</p>`
+% row:     has `<p xml:id="p8.1">W8: 7.5pt</p>`
+% row:     has `<p xml:id="p9.1">W9: 11.25pt</p>`
+% row:     has `<p xml:id="p10.1">W10: 10.125pt</p>`
+% row:     has `<p xml:id="p11.1">W11: 10.79999pt</p>`
+% row:     has `<p xml:id="p12.1">W12: 9.68pt</p>`
+% row:     has `<p xml:id="p13.1">W13: 9.68pt</p>`
+% row:     has `<p xml:id="p14.1">W14: 11.25pt</p>`
+% row:     has `<p xml:id="p15.1">W15: 7.5pt</p>`
+% row:     has `<p xml:id="p16.1">W17: 22.5pt</p>`
+% row:     has `<p xml:id="p17.1">W18: 10.0pt</p>`
+% row:     has `<p xml:id="p18.1">W19: 11.25pt</p>`
+% row:     has `<p xml:id="p19.1">W20: 8.75pt</p>`
+% row:     has `<p xml:id="p20.1">H1: 8.75pt</p>`
+% row:     has `<p xml:id="p21.1">H2: 8.75pt</p>`
+\documentclass{article}
+\usepackage{xcolor}
+\usepackage{fontawesome5}
+\newlength\w
+\newcommand\W[2]{\settowidth\w{#2}#1: \the\w\par}
+\newcommand\Ht[2]{\settoheight\w{#2}#1: \the\w\par}
+\begin{document}
+\W{W1}{\faIcon*[regular]{file}}
+\W{W2}{\textcolor{red}{\faIcon*[regular]{file}}}
+\W{W3}{\faImage}
+\W{W4}{\faFile*[regular]}
+\W{W5}{\faIcon{file}}
+\W{W6}{\faStar}
+\W{W7}{\faIcon*{file}}
+\W{W8}{\faFile*}
+\W{W9}{\faStar[regular]}
+\W{W10}{\small\faStar}
+\W{W11}{\Large\faIcon*{file}}
+\W{W12}{\faGithub}
+\W{W13}{\faGithub[regular]}
+\W{W14}{\faStyle{regular}\faAnchor}
+\W{W15}{\faHtml5}
+\W{W17}{\faStar\faStar}
+\W{W18}{\textbf{\faImage}}
+\W{W19}{\faIcon[light]{star}}
+\W{W20}{\faDiceD6}
+\Ht{H1}{\faStar}
+\Ht{H2}{\faIcon*[regular]{file}}
+\end{document}

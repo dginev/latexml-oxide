@@ -1,0 +1,60 @@
+% witness: none in the corpus; FA5STAR r1 review, finding 2 (ltcmd's `o` is grabbed by a non-`\long` delimited macro,
+%          `\cs_set_protected_nopar:Npn`, latex.ltx:3594-3651)
+% oracle:  pdflatex (TL 2025) 9 `!` lines: a `\par` in `[…]` (U1, U3, V2-V4), in a brace group in it (V3, then "Too
+%          many }'s"), after a `}` (V1, "Argument of \faPreselectedIcon  has an extra }" first) or a file's end (S1,
+%          "File ended while scanning use of") drops the call and what it read, the `\par` read again (tex.web
+%          §395-396, §338); U1's `\textbf` passes no `}` (`\check@icr\expandafter\egroup\fi`), so its group stays open
+% engines: rust base and r1 = the read runs through `}` and `\par` to a later `]`, losing paragraphs with no Error
+%          (base 3 errors, r1 2); r0 (xparse) = as pdflatex
+% expect:  9 errors as pdflatex's, naming `\faPreselectedIcon ` or `\faIcon `; 1 warning (U1's open group at
+%          `\end{document}`, as pdflatex's "(\end occurred inside a group at level 1)"); each paragraph as pdflatex's
+% status:  RED (FA5STAR r1) -> GREEN (FA5STAR r2)
+% preload: ar5iv.sty
+% row:     errors 9
+% row:     warnings 1
+% row:     has `<p xml:id="p1.1">V1:</p>`
+% row:     has `<p xml:id="p2.1">kept text.</p>`
+% row:     has `<p xml:id="p3.1">V2:</p>`
+% row:     has `<p xml:id="p4.1">file after.</p>`
+% row:     has `<p xml:id="p5.1">V3:</p>`
+% row:     has `<p xml:id="p6.1">b] end.</p>`
+% row:     has `<p xml:id="p7.1">V4:</p>`
+% row:     has `<p xml:id="p8.1">x.</p>`
+% row:     has `<p xml:id="p9.1">S1: y]z.</p>`
+% row:     has `<p xml:id="p10.1">U3:</p>`
+% row:     has `<p xml:id="p11.1">b] end.</p>`
+% row:     has `<p xml:id="p12.1">V5: <text aria:label="star" aria:role="img" class="fas fa-star" xml:id="p12.1.1">☆</text>x</p>`
+% row:     has `<p xml:id="p13.1">U1:</p>`
+% row:     has `<p xml:id="p14.1"><text font="bold" xml:id="p14.1.1">U2: Paragraph two with a bracket ] and more.</text></p>`
+\documentclass{article}
+\usepackage{fontawesome5}
+\begin{filecontents*}[overwrite]{fa5runaway.tex}
+S1: \faStar[reg
+\end{filecontents*}
+\begin{document}
+V1: {\faStar[regular} kept text.
+
+V2: \faIcon[regular
+
+{file} after.
+
+V3: \faStar[{a
+
+b}] end.
+
+V4: \faFile*[regular
+
+x.
+
+\input{fa5runaway} y]z.
+
+U3: \faStar[a
+
+b] end.
+
+V5: \faStar[regular]x
+
+U1: \textbf{\faStar[regular} more text here.
+
+U2: Paragraph two with a bracket ] and more.
+\end{document}

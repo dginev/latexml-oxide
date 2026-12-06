@@ -1,0 +1,25 @@
+% witness: 2601.03661's icon-led link line (`\faGithub \, \href{…}{…}`), starred: row FASTARLITERAL (fontawesome5.sty:74)
+% oracle:  pdflatex (TL 2025) 0 errors: two names, the institution, the brace list of addresses, then the github-alt icon
+%          (no `*`) before a \href printing the URL
+% engines: rust base = 0 errors, `\faGithub*` an icon then a printed `*`: the link line an affiliation of both names,
+%          "github https://…"; perl has `\faGithub*` as github-alt (its `OptionalMatch:*` line), no link-line reading
+% expect:  0 errors; the link line a URL contact of each name, as unstarred (author_icon_led_link_line.tex): the
+%          classifier reads the star and style `\faPreselectedIcon` takes after the body of `\faGithub`
+%          (email_block_calls.rs `icon_macro_options`). 2 warnings: github-alt has no Unicode twin (legitimate); the
+%          content check's "missing: alt" is spurious, the icon's name read as printed words, as base reads
+%          `\faHome \, \href…` (missing: home; a note in SYNC)
+% status:  RED (CREFPREFIXbase) -> GREEN (FA5STAR)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 2
+% row:     has `<creator role="author"> <personname>Ann Able</personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Univ A</contact> <contact class="ltx_author_line" name="Email: " role="email"><text font="typewriter" fontsize="90%" xml:id="id1">aable@x.edu</text></contact> <contact class="ltx_author_line" name="URL: " role="url"><text aria:label="github-alt" aria:role="img" class="fas fa-github-alt" xml:id="id2"/><text fontsize="90%" xml:id="id3"> <ref class="ltx_href" font="sansserif" href="https://github.com/aable/proj">https://github.com/aable/proj</ref></text></contact> </creator>`
+% row:     has `<creator before=" " role="author"> <personname>Bob Baker</personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Univ A</contact> <contact class="ltx_author_line" name="Email: " role="email"><text font="typewriter" fontsize="90%" xml:id="id4">bbaker@x.edu</text></contact> <contact class="ltx_author_line" name="URL: " role="url"><text aria:label="github-alt" aria:role="img" class="fas fa-github-alt" xml:id="id5"/><text fontsize="90%" xml:id="id6"> <ref class="ltx_href" font="sansserif" href="https://github.com/aable/proj">https://github.com/aable/proj</ref></text></contact> </creator>`
+\documentclass{article}
+\usepackage{hyperref}
+\usepackage{fontawesome5}
+\title{T}
+\author{Ann Able \qquad Bob Baker \\ Univ A\\ \small \texttt{\{aable,bbaker\}@x.edu} \\ \faGithub* \, \href{https://github.com/aable/proj} {\textsf{\small https://github.com/aable/proj}}}
+\begin{document}
+\maketitle
+Text.
+\end{document}
