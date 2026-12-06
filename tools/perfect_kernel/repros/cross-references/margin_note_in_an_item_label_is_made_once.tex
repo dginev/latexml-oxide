@@ -1,0 +1,25 @@
+% A `\marginpar` in a label the document wrote is made once: the reference forms' speculative copy (OD #1250) drops
+% what makes an `ltx:note`, as TeX typesets the label once, a note in a `\parbox` in the label too.
+% witness: row ITEMLABELSIDEFX (the il.tex audit probe's MARGIN-ONE)
+% oracle:  pdflatex rejects the input ("Not in outer par mode": a margin note in a list label or a display); pinned on
+%          "made once"
+% engines: rust MAIN1235base = each note twice, the second inside the typerefnum or refnum tag; perl 0.8.8 the same;
+%          ITEMLABELONCE r1 (046c471ebd3) MARGIN-FOUR still twice
+% expect:  0 errors, 0 warnings; each note once, in the role-less tag
+% status:  RED (MAIN1235base) -> GREEN (ITEMLABELONCE; MARGIN-FOUR since its round 2)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 4 `role="margin"`
+% row:     count 1 `MARGIN-ONE`
+% row:     count 1 `MARGIN-THREE`
+% row:     count 1 `MARGIN-FOUR`
+% row:     has `<tag role="typerefnum">item A</tag>`
+% row:     has `<tag role="refnum">T</tag>`
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+\begin{itemize}\item[A\marginpar{MARGIN-ONE}] Alpha.\end{itemize}
+\begin{description}\item[B\marginpar{MARGIN-TWO}] Beta.\end{description}
+\begin{equation}x=1\tag{T\marginpar{MARGIN-THREE}}\end{equation}
+\begin{itemize}\item[\parbox{2cm}{C\marginpar{MARGIN-FOUR}}] Gamma.\end{itemize}
+\end{document}

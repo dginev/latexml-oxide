@@ -1681,8 +1681,8 @@ fn making_tags<T>(ctype: &str, digest: impl FnOnce() -> Result<T>) -> Result<T> 
 
 /// Create id, and tags for an itemize type \item
 /// Whether a label the document wrote can act when its reference forms re-read it: it holds a control sequence or an
-/// active character (a `\footnote`, `\label`, `\index`). A label of characters only (`\item[(b)]`) has nothing for
-/// them to neutralize (`tag_forms`, OD #1233) and pays nothing.
+/// active character (a `\footnote`, `\label`, `\index`, a `\stepcounter`). A label of characters only (`\item[(b)]`) has
+/// nothing for them to neutralize (`tag_forms`, OD #1233) nor to undo (OD #1250) and pays nothing.
 pub fn label_can_act(label: &[Token]) -> bool { label.iter().any(Token::is_active_or_cs) }
 
 /// The tags of a label the document wrote: `\lx@make@reread@tags` if it can act ([`label_can_act`]), else `\lx@make@tags`.

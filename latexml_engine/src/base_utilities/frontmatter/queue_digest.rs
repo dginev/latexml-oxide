@@ -1,7 +1,5 @@
 //! Digesting a queued front matter item: labels, the `Frontmatter` store, and the digested-entry seals.
 
-use latexml_core::token::FieldLedgerScope;
-
 use super::*;
 
 /// The counter step in scope where the frontmatter item being digested starts ([`digest_frontmatter_item`]).
@@ -657,65 +655,16 @@ pub(in crate::base_utilities) fn reading_label() -> bool {
 /// document's. `None` when no journal opens, the run is not undone, or it raised an error (a resource Fatal, or one
 /// that could not be undone, propagates: Fatal stays Fatal). `ink` is where it is written (what it asks for).
 fn speculative_label_ink(tokens: Tokens, ink: PrintedLabel) -> Result<Option<PrintedLabel>> {
-  let Some(journal) = begin_assignment_journal() else {
-    return Ok(None);
-  };
-  let _speculative = speculative_digestion();
-  let hold = util::logger::DiagnosticsHold::begin();
-  let resource_fatal_before = resource_fatal_latched();
-  let muted = SuppressLogOutputGuard::new(true);
-  let depth = get_frame_depth();
-  let boxes = box_lists_mark();
-  // (the tokens being invoked and the conditionals put back however the run ends: `StomachMark`)
-  let stomach_mark = StomachMark::take();
-  // (the field ledger put back and the boxes it stamped unstamped, as the observer's rehearsal does: a `\usebox` in
-  // the operand hands back a register's box, which the run's serial would otherwise stay on)
-  let ledger_scope = FieldLedgerScope::begin();
-  let result = reading_from_mouth(Mouth::default(), || -> Result<Digested> {
-    bgroup();
-    let digested = digest(tokens)?;
-    egroup()?;
-    Ok(digested)
-  });
-  let unwound = reading_from_mouth(Mouth::default(), || {
-    new_local_box_list();
-    while get_frame_depth() > depth {
-      let before = get_frame_depth();
-      let nobox = lookup_bool("groupNonBoxing");
-      if pop_stack_frame(nobox).is_err() || get_frame_depth() >= before {
-        break;
-      }
-    }
-    expire_local_box_list();
-    Ok(())
-  });
-  stomach_mark.restore();
-  let printed = result.as_ref().ok().map(|digested| {
+  let run = digest_speculatively(tokens, |digested| {
     let mut printed = ink;
     label_ink(digested, &mut printed, false);
     printed
-  });
-  drop(ledger_scope);
-  drop(muted);
-  let errors = hold.errors_raised();
-  let undone = journal.rollback();
-  if let Err(err) = result {
-    if !undone || (resource_fatal_latched() && !resource_fatal_before && !unlatch_runaway_fatal()) {
-      hold.commit();
-      return Err(err);
-    }
-    hold.discard();
-    unwound?;
-    unwind_box_lists_to(boxes);
-    return Ok(None);
-  }
-  if undone {
-    hold.discard();
-  } else {
-    hold.commit();
-  }
-  unwound?;
-  Ok(printed.filter(|_| undone && errors == 0))
+  })?;
+  Ok(
+    run
+      .filter(|run| run.undone && run.errors == 0)
+      .and_then(|run| run.read),
+  )
 }
 
 /// The text a digested label operand prints ([`printed_label`]): its boxes' characters, through lists and the arguments

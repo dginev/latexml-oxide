@@ -1,0 +1,26 @@
+% A counter step or a `\thanks` in a label the document wrote acts once: TeX typesets the label once (latex.ltx
+% `\@item`); the reference forms re-read it, speculatively (OD #1250), so their copy steps nothing and makes no pubnote.
+% The forms: itemize, enumerate, description, enumitem `style=nextline`, amsmath `\tag`.
+% witness: row ITEMLABELSIDEFX (OD #1233's residue)
+% oracle:  pdflatex 0 errors: "Values: foo=3, bar=5, baz=1." (`\thanks` outside a title prints only its mark)
+% engines: rust MAIN1235base = foo=6, bar=10, baz=2, two pubnotes; perl 0.8.8 the same
+% expect:  0 errors, 0 warnings; foo=3, bar=5, baz=1; one pubnote
+% status:  RED (MAIN1235base) -> GREEN (ITEMLABELONCE)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>Values: foo=3, bar=5, baz=1.</p>`
+% row:     count 1 `<pubnote>THANKS-ONE</pubnote>`
+% row:     has `<tag role="typerefnum">item G</tag>`
+\documentclass{article}
+\usepackage{amsmath}
+\usepackage{enumitem}
+\newcounter{foo}\newcounter{bar}\newcounter{baz}
+\begin{document}
+\begin{itemize}\item[A\stepcounter{foo}] Alpha.\end{itemize}
+\begin{enumerate}\item[B\addtocounter{bar}{5}] Beta.\end{enumerate}
+\begin{description}\item[C\refstepcounter{baz}] Gamma.\end{description}
+\begin{itemize}[style=nextline]\item[D\stepcounter{foo}] Delta.\end{itemize}
+\begin{equation}x=1\tag{E\stepcounter{foo}}\end{equation}
+\begin{itemize}\item[G\thanks{THANKS-ONE}] Eta.\end{itemize}
+Values: foo=\arabic{foo}, bar=\arabic{bar}, baz=\arabic{baz}.
+\end{document}

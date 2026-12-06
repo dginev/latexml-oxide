@@ -1,0 +1,39 @@
+% A `\hypertarget` in a label the document wrote anchors once: the reference forms' speculative copy (OD #1250) keeps
+% the target's text without its id, so no second anchor (`tga`) is made, nor one nested in a table, `\parbox` or
+% minipage in the label (the copy walks an environment's body and an alignment's cells).
+% witness: row ITEMLABELANCHOR
+% oracle:  pdflatex 0 errors; three links, each to its label
+% engines: rust MAIN1235base = second anchors `tga`, `tda`, `tea`, `teb` in the typerefnum, autoref and refnum tags;
+%          ITEMLABELONCE r1 (046c471ebd3) still `tqa`, `tpa`, `tna` (the nested ones)
+% expect:  0 errors, 0 warnings; one anchor per target, the reference forms hold its text
+% status:  RED (MAIN1235base) -> GREEN (ITEMLABELONCE; the nested rows since its round 2)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `<anchor xml:id="tg">Bar</anchor>`
+% row:     count 1 `<anchor xml:id="te">T</anchor>`
+% row:     lacks `xml:id="tga"`
+% row:     lacks `xml:id="tea"`
+% row:     has `<tag role="typerefnum">item Bar</tag>`
+% row:     has `<tag role="typerefnum">item Baz</tag>`
+% row:     has `<tag role="refnum">T</tag>`
+% row:     count 1 `<anchor xml:id="tq">Q</anchor>`
+% row:     count 1 `<anchor xml:id="tp">P</anchor>`
+% row:     count 1 `<anchor xml:id="tn">N</anchor>`
+% row:     lacks `xml:id="tqa"`
+% row:     lacks `xml:id="tpa"`
+% row:     lacks `xml:id="tna"`
+\documentclass{article}
+\usepackage{amsmath}
+\usepackage{hyperref}
+\begin{document}
+\begin{itemize}\item[\hypertarget{tg}{Bar}] Alpha.\end{itemize}
+\begin{description}\item[\hypertarget{td}{Baz}] Beta.\end{description}
+\begin{equation}x=1\tag{\hypertarget{te}{T}}\end{equation}
+\begin{itemize}
+\item[\begin{tabular}{c}\hypertarget{tq}{Q}\end{tabular}] Gamma.
+\item[\parbox{2cm}{\hypertarget{tp}{P}}] Delta.
+\item[\begin{minipage}{2cm}\hypertarget{tn}{N}\end{minipage}] Epsilon.
+\end{itemize}
+See \hyperlink{tg}{there}, \hyperlink{td}{here} and \hyperlink{te}{this};
+\hyperlink{tq}{q}, \hyperlink{tp}{p} and \hyperlink{tn}{n}.
+\end{document}

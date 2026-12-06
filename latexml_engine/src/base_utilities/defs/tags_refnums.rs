@@ -3,11 +3,27 @@
 
 use super::*;
 
-/// `\lx@tags{…}` of every form `tag_forms` builds for a type.
+/// The role-less tag of the label whose tags are being made (`\lx@reread@label`), `None` once it erred or a copy warned.
+const REREAD_LABEL: &str = "lx_reread_label";
+
+/// `\lx@tags{…}` of every form `tag_forms` builds for a type. A label the document wrote (`reread_source`) is typeset
+/// once, by its role-less tag: the forms that re-read it are speculative copies (`\lx@reread@speculative`). A `\cite`'s
+/// forms of a `\bibitem` label are no copy — TeX typesets the label at each `\cite` — and are made by sect11.rs.
 fn make_tags(ttype: &Tokens, reread_source: bool) -> Result<Tokens> {
   let mut lx_tags = vec![T_CS!("\\lx@tags"), T_BEGIN!()];
-  for (_printed_here, form) in tag_forms(ttype, reread_source)? {
-    lx_tags.extend(form.unlist());
+  for (printed_here, form) in tag_forms(ttype, reread_source)? {
+    if reread_source {
+      let wrapper = if printed_here {
+        "\\lx@reread@label"
+      } else {
+        "\\lx@reread@speculative"
+      };
+      lx_tags.extend([T_CS!(wrapper), T_BEGIN!()]);
+      lx_tags.extend(form.unlist());
+      lx_tags.push(T_END!());
+    } else {
+      lx_tags.extend(form.unlist());
+    }
   }
   lx_tags.push(T_END!());
   Ok(Tokens::new(lx_tags))
@@ -38,7 +54,7 @@ pub(in crate::base_utilities) fn load() -> Result<()> {
   // This collects up the various declared ltx:tag's into an ltx:tags
   DefMacro!("\\lx@make@tags {}", sub[(ttype)] { make_tags(&ttype, false) });
   // The tags of a label the document wrote (`\item[…]`, `\tag{…}`, `\bibitem[…]`): the reference forms re-read it, its
-  // notes, `\label`s and index entries neutralized (`tag_forms`, OD #1233).
+  // notes, `\label`s and index entries neutralized (`tag_forms`, OD #1233), each a speculative copy (OD #1250).
   DefMacro!("\\lx@make@reread@tags {}", sub[(ttype)] { make_tags(&ttype, true) });
   DefMacro!("\\lx@tag@texttilde", "\\lx@NBSP", protected => true);
 
@@ -349,6 +365,44 @@ pub(in crate::base_utilities) fn load() -> Result<()> {
   DefPrimitive!("\\lx@reread@copy", {
     assign_value(crate::tex_math::REREAD_COPY, true, Some(Scope::Local));
   });
+  // The role-less tag of a label the document wrote (`make_tags`), the label as TeX typesets it: kept, when it raised no
+  // Error, for the Warning of a copy that errs (`\lx@reread@speculative`).
+  DefPrimitive!("\\lx@reread@label{}", sub[(label)] {
+    let errors = get_status(LogStatus::Error);
+    let digested = digest(label)?;
+    let clean = get_status(LogStatus::Error) == errors;
+    let held = if clean { Stored::Digested(digested.clone()) } else { Stored::None };
+    assign_value(REREAD_LABEL, held, Some(Scope::Local));
+    Ok(vec![digested])
+  });
+  // A reference form of a label the document wrote (`make_tags`): TeX typesets the label once (latex.ltx `\@item`), so
+  // the copy is digested speculatively — a counter step, a `\thanks` or an error in it acts once, at the label — and
+  // keeps no note or destination of its own (`reread_copy_box`; OD #1250). Its held Errors are TeX's none, but what they
+  // left stays in the form (the `<ERROR>` of a `\string` label's `\n`): one Warning per label says so, unless the label
+  // erred itself. Inside another journal (journals do not nest) it is read as before, its counter steps kept.
+  DefPrimitive!("\\lx@reread@speculative{}", sub[(copy)] {
+    match digest_speculatively(copy.clone(), reread_copy_box)? {
+      Some(run) => {
+        if run.undone
+          && run.errors > 0
+          && let Some(Stored::Digested(label)) = lookup_value(REREAD_LABEL)
+        {
+          let mut printed = String::new();
+          ink_text(&label, &mut printed);
+          let printed = printed.trim();
+          Warn!(
+            "unexpected",
+            printed,
+            s!("A reference form of the label '{printed}' erred where the label did not ({} held Error(s)); the form \
+                keeps what they left", run.errors)
+          );
+          assign_value(REREAD_LABEL, Stored::None, Some(Scope::Local));
+        }
+        Ok(run.read.flatten().into_iter().collect::<Vec<Digested>>())
+      },
+      None => Ok(reread_copy_box(&digest(copy)?).into_iter().collect()),
+    }
+  });
   DefMacro!(
     "\\lx@format@toctitle@@{}{}",
     r"\lx@@format@toctitle@@{#1}{{\lx@toc@copy@neutralize\lx@format@toctitle@font@@{#1}#2}}"
@@ -411,4 +465,126 @@ pub(in crate::base_utilities) fn load() -> Result<()> {
     }
   );
   Ok(())
+}
+
+/// What the re-read copy of a label keeps of a box (`\lx@reread@speculative`), `None` for nothing. TeX typesets the label
+/// once, so what the typeset label made outside its text is its alone: a note of any kind (a constructor whose template
+/// makes an `ltx:note`: `\marginpar`) is not made again, nor a destination it names (an `id` property: `\hypertarget`,
+/// whose text stays). A box with neither is the box itself. The walk reaches every box the copy holds: a list's, a
+/// whatsit's arguments and digested properties (an environment's `body`: a minipage, a `\parbox`), an alignment's cells.
+fn reread_copy_box(d: &Digested) -> Option<Digested> { kept_in_copy(d, &mut Vec::new()) }
+
+/// [`reread_copy_box`] of `d` below the boxes on `path`; a box that holds one of them back (a property naming the
+/// alignment the box stands in) is kept as it is.
+fn kept_in_copy(d: &Digested, path: &mut Vec<*const DigestedData>) -> Option<Digested> {
+  let at = std::ptr::from_ref(d.data());
+  if path.contains(&at) {
+    return Some(d.clone());
+  }
+  path.push(at);
+  let kept = kept_in_copy_below(d, path);
+  path.pop();
+  kept
+}
+
+fn kept_in_copy_below(d: &Digested, path: &mut Vec<*const DigestedData>) -> Option<Digested> {
+  // (a box another holds is an empty list where nothing of it is kept)
+  let inner = |b: &Digested, path: &mut Vec<*const DigestedData>| {
+    kept_in_copy(b, path).unwrap_or_else(|| List::new(Vec::new()).into())
+  };
+  match d.data() {
+    DigestedData::List(l) => {
+      let list = l.borrow();
+      let kept: Vec<Digested> = list
+        .boxes
+        .iter()
+        .filter_map(|b| kept_in_copy(b, path))
+        .collect();
+      if kept.len() == list.boxes.len() && kept.iter().zip(&list.boxes).all(|(k, b)| same_box(k, b))
+      {
+        return Some(d.clone());
+      }
+      let mut copy = list.clone();
+      copy.boxes = kept;
+      Some(copy.into())
+    },
+    DigestedData::Whatsit(w) => {
+      let w = w.borrow();
+      if w
+        .get_definition()
+        .replacement_template()
+        .is_some_and(template_makes_a_note)
+      {
+        return None;
+      }
+      let args: Vec<Option<Digested>> = w
+        .args
+        .iter()
+        .map(|arg| arg.as_ref().map(|b| inner(b, path)))
+        .collect();
+      let mut properties: Vec<(SymStr, Stored)> = Vec::new();
+      for (key, value) in &w.properties {
+        match value {
+          Stored::Digested(b) => {
+            let kept = inner(b, path);
+            if !same_box(&kept, b) {
+              properties.push((*key, Stored::Digested(kept)));
+            }
+          },
+          Stored::VecDigested(boxes) => {
+            let kept: Vec<Digested> = boxes.iter().map(|b| inner(b, path)).collect();
+            if !kept.iter().zip(boxes).all(|(k, b)| same_box(k, b)) {
+              properties.push((*key, Stored::VecDigested(kept)));
+            }
+          },
+          _ => {},
+        }
+      }
+      let names = w.get_property("id").is_some();
+      if !names
+        && properties.is_empty()
+        && args.iter().zip(&w.args).all(|(a, b)| match (a, b) {
+          (Some(a), Some(b)) => same_box(a, b),
+          _ => true,
+        })
+      {
+        return Some(d.clone());
+      }
+      let mut copy = w.clone();
+      copy.args = args;
+      for (key, value) in properties {
+        copy.properties.insert_sym(key, value);
+      }
+      copy.properties.remove("id");
+      Some(copy.into())
+    },
+    DigestedData::Alignment(a) => {
+      let a = a.borrow();
+      let mut copy: Option<Alignment> = None;
+      for (r, row) in a.rows().iter().enumerate() {
+        for (c, cell) in row.get_columns().iter().enumerate() {
+          if let Some(b) = &cell.boxes {
+            let kept = inner(b, path);
+            if !same_box(&kept, b) {
+              let copy = copy.get_or_insert_with(|| a.clone());
+              copy.rows_mut()[r].get_columns_mut()[c].boxes = Some(kept);
+            }
+          }
+        }
+      }
+      Some(copy.map_or_else(|| d.clone(), Digested::from))
+    },
+    _ => Some(d.clone()),
+  }
+}
+
+/// Whether the copy kept `b` itself.
+fn same_box(kept: &Digested, b: &Digested) -> bool { std::ptr::eq(kept.data(), b.data()) }
+
+/// Whether a constructor's template makes an `ltx:note` (its first element: `\lx@note`'s `^<ltx:note …>`, the margin
+/// note's `?#1(<ltx:note …>…)(<ltx:note …>)`).
+fn template_makes_a_note(template: &str) -> bool {
+  template.find('<').is_some_and(|at| {
+    template[at + 1..].starts_with("ltx:note") && template[at + 9..].starts_with([' ', '>', '/'])
+  })
 }

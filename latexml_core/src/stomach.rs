@@ -3000,6 +3000,83 @@ impl Drop for StomachMark {
   }
 }
 
+/// What [`digest_speculatively`] read of its run.
+pub struct SpeculativeDigest<T> {
+  /// What `read` made of the digested boxes; `None` when the run raised an error it undid.
+  pub read:   Option<T>,
+  /// Errors the run raised (held, never reported when the run was undone).
+  pub errors: usize,
+  /// Whether the run's assignments were all undone (a journal that could not roll back keeps them, and its diagnostics).
+  pub undone: bool,
+}
+
+/// `tokens` digested in a run of their own, in a group, from a mouth of their own (an argument read past their end reads
+/// nothing of the document's), the boxes read by `read`; nothing else of the run stays — its assignments undone, local
+/// and global, its diagnostics held and discarded, the frames it left open popped, the tokens being invoked and the
+/// conditionals put back ([`StomachMark`]), the field ledger too ([`crate::token::FieldLedgerScope`]). `None` when no
+/// journal opens (journals do not nest); a resource Fatal, or an error a run that could not be undone raised, propagates
+/// (Fatal stays Fatal). The frontmatter's label reads (queue_digest.rs
+/// `speculative_label_ink`) and the reference forms of a label the document wrote (`\lx@reread@speculative`).
+pub fn digest_speculatively<T>(
+  tokens: Tokens,
+  read: impl FnOnce(&Digested) -> T,
+) -> Result<Option<SpeculativeDigest<T>>> {
+  let Some(journal) = begin_assignment_journal() else {
+    return Ok(None);
+  };
+  let _speculative = gullet::speculative_digestion();
+  let hold = crate::util::logger::DiagnosticsHold::begin();
+  let resource_fatal_before = resource_fatal_latched();
+  let muted = SuppressLogOutputGuard::new(true);
+  let depth = get_frame_depth();
+  let boxes = box_lists_mark();
+  let stomach_mark = StomachMark::take();
+  // (the field ledger put back and the boxes it stamped unstamped, as the observer's rehearsal does: a `\usebox` in
+  // the tokens hands back a register's box, which the run's serial would otherwise stay on)
+  let ledger_scope = crate::token::FieldLedgerScope::begin();
+  let result = gullet::reading_from_mouth(Mouth::default(), || -> Result<Digested> {
+    bgroup();
+    let digested = digest(tokens)?;
+    egroup()?;
+    Ok(digested)
+  });
+  let unwound = gullet::reading_from_mouth(Mouth::default(), || {
+    new_local_box_list();
+    while get_frame_depth() > depth {
+      let before = get_frame_depth();
+      let nobox = lookup_bool("groupNonBoxing");
+      if pop_stack_frame(nobox).is_err() || get_frame_depth() >= before {
+        break;
+      }
+    }
+    expire_local_box_list();
+    Ok(())
+  });
+  stomach_mark.restore();
+  let read = result.as_ref().ok().map(read);
+  drop(ledger_scope);
+  drop(muted);
+  let errors = hold.errors_raised();
+  let undone = journal.rollback();
+  if let Err(err) = result {
+    if !undone || (resource_fatal_latched() && !resource_fatal_before && !unlatch_runaway_fatal()) {
+      hold.commit();
+      return Err(err);
+    }
+    hold.discard();
+    unwound?;
+    unwind_box_lists_to(boxes);
+    return Ok(Some(SpeculativeDigest { read: None, errors, undone }));
+  }
+  if undone {
+    hold.discard();
+  } else {
+    hold.commit();
+  }
+  unwound?;
+  Ok(Some(SpeculativeDigest { read, errors, undone }))
+}
+
 /// Stomach-level cycle guard: only once `box_list` has grown far past any
 /// flushed-document size (a normal `box_list` is drained as paragraphs/boxes
 /// complete and stays small) do we record the digest-push stream and look for
