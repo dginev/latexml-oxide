@@ -5291,8 +5291,9 @@ pub fn step_float_counter(counter: &str) -> Result<SymHashMap<Stored>> {
   let main = lookup_string("lx@float@main");
   let hook = T_CS!("\\lx@float@stepped");
   let before = if !continued && (main.is_empty() || main == counter) && has_meaning(&hook) {
+    // In letters, as `\@captype`: caption.sty:505 compares its `\continuedfloat@captype` with `\ifx`.
     let mut tokens = vec![hook, T_BEGIN!()];
-    tokens.extend(Explode!(counter));
+    tokens.extend(ExplodeText!(counter));
     tokens.push(T_END!());
     tokens
   } else {
@@ -5310,7 +5311,7 @@ pub fn prepare_float_step(counter: &str) -> Result<()> {
   let hook = T_CS!("\\lx@float@stepped");
   if has_meaning(&hook) {
     let mut tokens = vec![hook, T_BEGIN!()];
-    tokens.extend(Explode!(counter));
+    tokens.extend(ExplodeText!(counter));
     tokens.push(T_END!());
     digest(Tokens::new(tokens))?;
   }

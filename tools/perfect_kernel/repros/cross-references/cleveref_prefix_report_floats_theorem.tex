@@ -5,15 +5,21 @@
 %   `perfect_kernel_batchcrefprefix::native_prefix_matches_the_raw_macros` converts it native and raw
 % witness: 1811.08194 (the row CREFPREFIX benchmark: aa class, subcaption, chngcntr, cleveref)
 % oracle:  pdflatex 0 `!` (two runs): "C[] S[2] F[2] T[2] H[2,1] See fig. 2.1, table 2.1, theorem 2.1.1."
-% engines: rust CREFPREFIXbase 0 errors, 0 warnings, byte-identical to pk/CREFPREFIX native on and off: every prefix "[]" (the kernel's step passes its counter's name as other-catcode letters, which no `\cl@` list
-%          holds: SYNC note CREFPREFIX-CAT)
+% engines: rust MAIN1235base 0 errors, 0 warnings: every prefix "[]" (the kernel's step passed its counter's name as
+%          other characters, which no `\cl@` list holds); pk/REFSTEPCAT, native and raw: the prefixes as pdflatex's;
+%          `\@tempa` the counter where TeX's is the step's argument (`\@captype`, the theorem's `\@oparg{…}`)
 % expect:  0 errors, 0 warnings; the native and the raw macros give the same XML
-% status:  GREEN (CREFPREFIXbase) -> GREEN (pk/CREFPREFIX), a no-regression guard of the native prefix
+% status:  RED (MAIN1235base) -> GREEN (pk/REFSTEPCAT) for the prefixes
 % row:     errors 0
 % row:     warnings 0
 % row:     has `<ref labelref="LABEL:fig" show="creftype~creflabel"/>`
 % row:     has `<ref labelref="LABEL:tab" show="creftype~creflabel"/>`
 % row:     has `<ref labelref="LABEL:thm" show="creftype~creflabel"/>`
+% row:     has `<p>C[]</p>`
+% row:     has `<p>S[2]</p>`
+% row:     has `<p>F[2]</p>`
+% row:     has `<p>T[2]</p>`
+% row:     has `<p>H[2,1] See <ref labelref="LABEL:fig" show="creftype~creflabel"/>, <ref labelref="LABEL:tab" show="creftype~creflabel"/>, <ref labelref="LABEL:thm" show="creftype~creflabel"/>.</p>`
 \documentclass{report}
 \usepackage{amsthm}
 \usepackage{cleveref}
