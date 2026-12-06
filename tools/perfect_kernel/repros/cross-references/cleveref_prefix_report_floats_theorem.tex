@@ -1,0 +1,37 @@
+% mechanism: cleveref's `\cref@constructprefix` (cleveref.sty:369-385; `\cref@resetby` :686-752, `\cref@isinresetlist`
+%   :658-685), native for its release (cleveref_sty.rs `cref_construct_prefix`, OD #1243): report: chapter > section > figure, table, amsthm theorem within section. `\recordprefix`
+%   prints the prefix (`\cref@result`) and keeps the state the macros leave (`\@tempstack`, `\@tempa`, the result,
+%   `\if@cref@stackfull`, `\if@cref@inresetlist`, the stack's catcodes); the guard
+%   `perfect_kernel_batchcrefprefix::native_prefix_matches_the_raw_macros` converts it native and raw
+% witness: 1811.08194 (the row CREFPREFIX benchmark: aa class, subcaption, chngcntr, cleveref)
+% oracle:  pdflatex 0 `!` (two runs): "C[] S[2] F[2] T[2] H[2,1] See fig. 2.1, table 2.1, theorem 2.1.1."
+% engines: rust CREFPREFIXbase 0 errors, 0 warnings, byte-identical to pk/CREFPREFIX native on and off: every prefix "[]" (the kernel's step passes its counter's name as other-catcode letters, which no `\cl@` list
+%          holds: SYNC note CREFPREFIX-CAT)
+% expect:  0 errors, 0 warnings; the native and the raw macros give the same XML
+% status:  GREEN (CREFPREFIXbase) -> GREEN (pk/CREFPREFIX), a no-regression guard of the native prefix
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<ref labelref="LABEL:fig" show="creftype~creflabel"/>`
+% row:     has `<ref labelref="LABEL:tab" show="creftype~creflabel"/>`
+% row:     has `<ref labelref="LABEL:thm" show="creftype~creflabel"/>`
+\documentclass{report}
+\usepackage{amsthm}
+\usepackage{cleveref}
+\newtheorem{thm}{Theorem}[section]
+\usepackage[T1]{fontenc}
+\makeatletter
+\def\lxcats#1{\ifx#1\@@end\else\ifcat\noexpand#1a L\else\ifcat\noexpand#1\string1O\else C\fi\fi\expandafter\lxcats\fi}
+\def\allstates{}
+\newcommand\recordprefix{\xdef\lastprefix{\cref@result}\xdef\allstates{\allstates\space(\meaning\@tempstack|%
+  \meaning\@tempa|\meaning\cref@result|\if@cref@stackfull T\else F\fi\if@cref@inresetlist T\else F\fi|%
+  \expandafter\lxcats\@tempstack\@@end)}}
+\makeatother
+\begin{document}
+\chapter{C}\chapter{D}\recordprefix C[\lastprefix]
+\section{S}\recordprefix S[\lastprefix]
+\begin{figure}x\caption{F}\recordprefix\label{fig}\end{figure}F[\lastprefix]
+\begin{table}x\caption{T}\recordprefix\label{tab}\end{table}T[\lastprefix]
+\begin{thm}\recordprefix\label{thm}X\end{thm}H[\lastprefix]
+See \cref{fig}, \cref{tab}, \cref{thm}.
+\par States:\allstates
+\end{document}

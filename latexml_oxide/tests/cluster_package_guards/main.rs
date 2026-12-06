@@ -490,6 +490,8 @@ mod perfect_kernel_batchcr8;
 /// CRASH397B: run-397 crash/Fatal roots — a cycle of counter reset lists, an active `@` in the bibliography mouth,
 /// an alpha label's non-ASCII year, a defining command's `{\cs}` argument read as tokens.
 mod perfect_kernel_batchcrash397b;
+/// CREFPREFIX: cleveref's `\cref@constructprefix`, native for its release, gives what the raw macros give (OD #1243).
+mod perfect_kernel_batchcrefprefix;
 /// `cycle_guard.rs` `MAX_WINDOW` 10 → 32: loops of period 11 to 32 end as the cycle Fatal.
 mod perfect_kernel_batchcyclepersist;
 mod perfect_kernel_batchcyclewin;

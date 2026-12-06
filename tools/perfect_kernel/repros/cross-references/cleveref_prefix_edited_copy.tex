@@ -1,0 +1,30 @@
+% mechanism: cleveref's `\cref@constructprefix` (cleveref.sty:369-385), native where the file's fifteen macros it runs
+%   are the 0.21.4 release's own (cleveref_sty.rs `CREF_PREFIX_RELEASE`, OD #1243): a paper's own cleveref.sty beside
+%   it, the release's text with `{part}` made `{mysec}` in `\cref@resetby` (:741, :743) and its version label kept,
+%   runs the raw macros: `item`, reset by `mysec`, has the prefix 2. The guard
+%   `perfect_kernel_batchcrefprefix::edited_copy_runs_the_raw_macros` writes that copy (and a copy that changes only
+%   the version label, where the native path answers) from the host's cleveref.sty; no rows, which would read the host's
+%   cleveref.sty
+% witness: 1811.08194 (the row CREFPREFIX benchmark: aa class, subcaption, chngcntr, cleveref)
+% oracle:  pdflatex 0 `!`, with the edited copy beside it: "Edited: [2|2|macro:->2,\@nil |T] [1|1|macro:->1,\@nil |T]",
+%   v0.21.4; with the relabelled copy: "Edited: [||macro:->\@nil |F] [1|1|macro:->1,\@nil |T]", v0.21.5
+% engines: rust CREFPREFIXbase 0 errors, 0 warnings: as pdflatex; pk/CREFPREFIX 563ca4107c6 (native, by the version
+%   label): "Edited: [||macro:->\@nil |F] …"
+% expect:  0 errors, 0 warnings; pdflatex's prefixes; the native path not installed for the edited copy, answering
+%   for the relabelled one
+% status:  RED (pk/CREFPREFIX 563ca4107c6) -> GREEN
+% requires: cleveref.sty
+\documentclass{article}
+\usepackage{cleveref}
+\usepackage[T1]{fontenc}
+\newcounter{mysec}
+\newcounter{item}[mysec]
+\begin{document}
+\section{S}
+\refstepcounter{mysec}\refstepcounter{mysec}
+\makeatletter
+Edited: \cref@constructprefix{item}{\pp}[\pp|\@tempa|\meaning\@tempstack|\if@cref@stackfull T\else F\fi] \cref@constructprefix{subsection}{\pp}[\pp|\@tempa|\meaning\@tempstack|\if@cref@stackfull T\else F\fi]
+\makeatother
+
+Version: [\csname ver@cleveref.sty\endcsname]
+\end{document}

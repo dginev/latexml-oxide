@@ -1,0 +1,51 @@
+% mechanism: cleveref's `\cref@constructprefix` (cleveref.sty:369-385; `\cref@resetby` :686-752, `\cref@isinresetlist`
+%   :658-685), native for its release (cleveref_sty.rs `cref_construct_prefix`, OD #1243): direct calls: a name to expand (`\ctr`, `\detokenize`: the raw macros run), `page`, an undefined counter, enumiii, subfigure/subtable, `parentequation` at 3 and 0, an `\afterassignment` pending (the raw macros run), a `\cl@` list that is not `\@elt` items (the raw macros run). `\recordprefix`
+%   prints the prefix (`\cref@result`) and keeps the state the macros leave (`\@tempstack`, `\@tempa`, the result,
+%   `\if@cref@stackfull`, `\if@cref@inresetlist`, the stack's catcodes); the guard
+%   `perfect_kernel_batchcrefprefix::native_prefix_matches_the_raw_macros` converts it native and raw
+% witness: 1811.08194 (the row CREFPREFIX benchmark: aa class, subcaption, chngcntr, cleveref)
+% oracle:  pdflatex 0 `!` (two runs): the "States:" paragraph as here
+% engines: rust CREFPREFIXbase 0 errors, 0 warnings, byte-identical to pk/CREFPREFIX native on and off: as pdflatex
+% expect:  0 errors, 0 warnings; the native and the raw macros give the same XML
+% status:  GREEN (CREFPREFIXbase) -> GREEN (pk/CREFPREFIX), a no-regression guard of the native prefix
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>States: E(macro:-&gt;2,2,\@nil |macro:-&gt;2,2|macro:-&gt;2,2|TF|OOO) X(macro:-&gt;2,\@nil |macro:-&gt;2|macro:-&gt;2|TF|O) C(macro:-&gt;2,2,1,\@nil |macro:-&gt;2,2,1|macro:-&gt;2,2,1|TF|OOOOO) P(macro:-&gt;\@nil |macro:-&gt;|macro:-&gt;|FF|) N(macro:-&gt;\@nil |macro:-&gt;|macro:-&gt;|FF|) S(macro:-&gt;\@nil |macro:-&gt;|macro:-&gt;|FF|) A(macro:-&gt;\@nil ) B(macro:-&gt;2,2,\@nil |macro:-&gt;2,2|macro:-&gt;2,2|TF|OOO) D(macro:-&gt;\@nil |macro:-&gt;|macro:-&gt;|FF|) I(macro:-&gt;0,0,\@nil |macro:-&gt;0,0|macro:-&gt;0,0|TF|OOO) T(macro:-&gt;\@nil |macro:-&gt;|macro:-&gt;|FF|) F(macro:-&gt;1,\@nil |macro:-&gt;1|macro:-&gt;1|TF|O) Q(macro:-&gt;3,\@nil |macro:-&gt;3|macro:-&gt;3|TF|O) Z(macro:-&gt;2,2,\@nil |macro:-&gt;2,2|macro:-&gt;2,2|TF|OOO) M(macro:-&gt;2,2,\@nil |macro:-&gt;2,2|macro:-&gt;2,2|TF|OOO)</p>`
+\documentclass{article}
+\usepackage{amsmath}
+\usepackage{cleveref}
+\numberwithin{equation}{subsection}
+\newcounter{myc}
+\newcounter{ctrtwo}[subsubsection]
+\newcounter{subfigure}[figure]\newcounter{subtable}
+\usepackage[T1]{fontenc}
+\makeatletter
+\def\lxcats#1{\ifx#1\@@end\else\ifcat\noexpand#1a L\else\ifcat\noexpand#1\string1O\else C\fi\fi\expandafter\lxcats\fi}
+\def\allstates{}
+\newcommand\recordprefix{\xdef\lastprefix{\cref@result}\xdef\allstates{\allstates\space(\meaning\@tempstack|%
+  \meaning\@tempa|\meaning\cref@result|\if@cref@stackfull T\else F\fi\if@cref@inresetlist T\else F\fi|%
+  \expandafter\lxcats\@tempstack\@@end)}}
+\makeatother
+\makeatletter
+\newcommand\call[2]{\cref@constructprefix{#1}{\myresult}\xdef\allstates{\allstates\space#2(\meaning\@tempstack|%
+  \meaning\@tempa|\meaning\myresult|\if@cref@stackfull T\else F\fi\if@cref@inresetlist T\else F\fi|%
+  \expandafter\lxcats\myresult\@@end)}}
+\def\ctr{subsection}
+\def\clextra{\@elt{myc}}
+\makeatother
+\begin{document}
+\section{S}\section{T}\subsection{U}\subsection{V}\subsubsection{W}
+\makeatletter
+\call{equation}{E}\call{\ctr}{X}\call{ctrtwo}{C}\call{page}{P}\call{nosuch}{N}
+\@cref@inresetlisttrue\call{section}{S}
+\def\recordafter{\xdef\allstates{\allstates\space A(\meaning\@tempstack)}}
+\afterassignment\recordafter\call{subsubsection}{B}
+\call{\detokenize{equation}}{D}\call{enumiii}{I}\call{subtable}{T}
+\begin{figure}\caption{c}\call{subfigure}{F}\end{figure}
+\@addtoreset{equation}{parentequation}\setcounter{parentequation}{3}\call{equation}{Q}
+\setcounter{parentequation}{0}\call{equation}{Z}
+\expandafter\def\csname cl@subsection\endcsname{\@elt{subsubsection}\clextra}
+\call{myc}{M}
+\makeatother
+\par States:\allstates
+\end{document}

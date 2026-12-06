@@ -1,0 +1,38 @@
+% mechanism: cleveref's `\cref@constructprefix` (cleveref.sty:369-385; `\cref@resetby` :686-752, `\cref@isinresetlist`
+%   :658-685), native for its release (cleveref_sty.rs `cref_construct_prefix`, OD #1243): `\counterwithin` (chngcntr), `\@addtoreset` to a custom counter, a counter reset by nothing, `\counterwithout`. `\recordprefix`
+%   prints the prefix (`\cref@result`) and keeps the state the macros leave (`\@tempstack`, `\@tempa`, the result,
+%   `\if@cref@stackfull`, `\if@cref@inresetlist`, the stack's catcodes); the guard
+%   `perfect_kernel_batchcrefprefix::native_prefix_matches_the_raw_macros` converts it native and raw
+% witness: 1811.08194 (the row CREFPREFIX benchmark: aa class, subcaption, chngcntr, cleveref)
+% oracle:  pdflatex 0 `!` (two runs): "A[1,2] B[1,2,1] G[] W[] See alpha 1.2.1, beta 1, gamma 1, alpha 2.", the states as here
+% engines: rust CREFPREFIXbase 0 errors, 0 warnings, byte-identical to pk/CREFPREFIX native on and off: as pdflatex
+% expect:  0 errors, 0 warnings; the native and the raw macros give the same XML
+% status:  GREEN (CREFPREFIXbase) -> GREEN (pk/CREFPREFIX), a no-regression guard of the native prefix
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>A[1,2] B[1,2,1] G[] W[] See <ref labelref="LABEL:a" show="creftype~creflabel"/>, <ref labelref="LABEL:b" show="creftype~creflabel"/>, <ref labelref="LABEL:g" show="creftype~creflabel"/>, <ref labelref="LABEL:w" show="creftype~creflabel"/>.</p>`
+% row:     has `<p>States: (macro:-&gt;1,2,\@nil |macro:-&gt;alpha|macro:-&gt;1,2|TF|OOOOC) (macro:-&gt;1,2,1,\@nil |macro:-&gt;beta|macro:-&gt;1,2,1|TF|OOOOOOC) (macro:-&gt;\@nil |macro:-&gt;gamma|macro:-&gt;|FF|C) (macro:-&gt;\@nil |macro:-&gt;alpha|macro:-&gt;|FF|C)</p>`
+\documentclass{article}
+\usepackage{chngcntr}
+\usepackage{cleveref}
+\newcounter{alpha}\counterwithin{alpha}{subsection}
+\newcounter{beta}\makeatletter\@addtoreset{beta}{alpha}\@addtoreset{beta}{subsubsection}\makeatother
+\newcounter{gamma}
+\crefname{alpha}{alpha}{alphas}\crefname{beta}{beta}{betas}\crefname{gamma}{gamma}{gammas}
+\usepackage[T1]{fontenc}
+\makeatletter
+\def\lxcats#1{\ifx#1\@@end\else\ifcat\noexpand#1a L\else\ifcat\noexpand#1\string1O\else C\fi\fi\expandafter\lxcats\fi}
+\def\allstates{}
+\newcommand\recordprefix{\xdef\lastprefix{\cref@result}\xdef\allstates{\allstates\space(\meaning\@tempstack|%
+  \meaning\@tempa|\meaning\cref@result|\if@cref@stackfull T\else F\fi\if@cref@inresetlist T\else F\fi|%
+  \expandafter\lxcats\@tempstack\@@end)}}
+\makeatother
+\begin{document}
+\section{S}\subsection{T}\subsection{U}\subsubsection{V}
+\refstepcounter{alpha}\recordprefix A[\lastprefix]\label{a}
+\refstepcounter{beta}\recordprefix B[\lastprefix]\label{b}
+\refstepcounter{gamma}\recordprefix G[\lastprefix]\label{g}
+\counterwithout{alpha}{subsection}\refstepcounter{alpha}\recordprefix W[\lastprefix]\label{w}
+See \cref{a}, \cref{b}, \cref{g}, \cref{w}.
+\par States:\allstates
+\end{document}

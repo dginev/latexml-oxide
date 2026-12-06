@@ -158,7 +158,7 @@ These switch on traces, audits or alternative code paths. They are for developer
 | `LATEXML_PARSE_LEXEMES`, `LATEXML_PARSE_AUDIT`, `LATEXML_PARSE_PRUNE_REASONS`, `LATEXML_MATH_AMBIGUITY_AUDIT`, `LATEXML_MARPA_HYBRID_AUDIT_PARITY`, `LATEXML_MARPA_ASF_AUDIT`, `LATEXML_PARSE_DUMP_ORDER` | presence | Math parser audits and dumps. |
 | `LATEXML_MARPA_LEGACY`, `LATEXML_MARPA_ASF_ONLY` | presence | Force one math parse strategy (tree iteration or ASF). |
 | `LATEXML_MARPA_HYBRID_AND_NODE_LIMIT` | integer; `0`/`none` = no cap (500) | Bocage size above which the parser falls back to tree iteration. |
-| `LATEXML_L3FP_NATIVE`, `LATEXML_PGFKEYS_NATIVE`, `LATEXML_DATATOOL_NATIVE` | `0` disables | Turn a native fast path off, to compare with the macro path. |
+| `LATEXML_L3FP_NATIVE`, `LATEXML_PGFKEYS_NATIVE`, `LATEXML_DATATOOL_NATIVE`, `LATEXML_CREF_NATIVE` | `0` disables | Turn a native fast path off, to compare with the macro path. |
 | `LATEXML_L3FP_TRACE`, `LATEXML_L3FP_CHECK` | `1` | Count the native l3fp calls; check them against the macro results. |
 | `LATEXML_NO_KPATHSEA_PREWARM` | presence | Skip the kpathsea prewarm thread. |
 | `LATEXML_SPILL_AT_MIB`, `LATEXML_SEGMENT_CHUNK_MIB`, `LATEXML_SOFT_YIELD_MIN_BOXES`, `LXML_NODE_BOXES_SWEEP` | integers | Streaming watermark, segment size and yield points. |

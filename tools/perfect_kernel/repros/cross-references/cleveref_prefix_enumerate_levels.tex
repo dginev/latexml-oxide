@@ -1,0 +1,35 @@
+% mechanism: cleveref's `\cref@constructprefix` (cleveref.sty:369-385; `\cref@resetby` :686-752, `\cref@isinresetlist`
+%   :658-685), native for its release (cleveref_sty.rs `cref_construct_prefix`, OD #1243): four `enumerate` levels, `\label` at each (`\cref@resetby`'s enumii-iv branch). `\recordprefix`
+%   prints the prefix (`\cref@result`) and keeps the state the macros leave (`\@tempstack`, `\@tempa`, the result,
+%   `\if@cref@stackfull`, `\if@cref@inresetlist`, the stack's catcodes); the guard
+%   `perfect_kernel_batchcrefprefix::native_prefix_matches_the_raw_macros` converts it native and raw
+% witness: 1811.08194 (the row CREFPREFIX benchmark: aa class, subcaption, chngcntr, cleveref)
+% oracle:  pdflatex 0 `!` (two runs): "A[] B[1] C[1,2] D[1,2,1] See item 1, item 1b, item 1(b)i, item 1(b)iB."
+% engines: rust CREFPREFIXbase 0 errors, 0 warnings, byte-identical to pk/CREFPREFIX native on and off: the prefixes as pdflatex's; `\@tempa` the counter, not `\@listctr`
+% expect:  0 errors, 0 warnings; the native and the raw macros give the same XML
+% status:  GREEN (CREFPREFIXbase) -> GREEN (pk/CREFPREFIX), a no-regression guard of the native prefix
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>B[1]</p>`
+% row:     has `<p>C[1,2]</p>`
+% row:     has `<p>D[1,2,1]</p>`
+% row:     has `<p>See <ref labelref="LABEL:i1" show="creftype~creflabel"/>, <ref labelref="LABEL:i2" show="creftype~creflabel"/>, <ref labelref="LABEL:i3" show="creftype~creflabel"/>, <ref labelref="LABEL:i4" show="creftype~creflabel"/>.</p>`
+\documentclass{article}
+\usepackage{cleveref}
+\usepackage[T1]{fontenc}
+\makeatletter
+\def\lxcats#1{\ifx#1\@@end\else\ifcat\noexpand#1a L\else\ifcat\noexpand#1\string1O\else C\fi\fi\expandafter\lxcats\fi}
+\def\allstates{}
+\newcommand\recordprefix{\xdef\lastprefix{\cref@result}\xdef\allstates{\allstates\space(\meaning\@tempstack|%
+  \meaning\@tempa|\meaning\cref@result|\if@cref@stackfull T\else F\fi\if@cref@inresetlist T\else F\fi|%
+  \expandafter\lxcats\@tempstack\@@end)}}
+\makeatother
+\begin{document}
+\begin{enumerate}\item\recordprefix A[\lastprefix]\label{i1}
+\begin{enumerate}\item x\item\recordprefix B[\lastprefix]\label{i2}
+\begin{enumerate}\item\recordprefix C[\lastprefix]\label{i3}
+\begin{enumerate}\item x\item\recordprefix D[\lastprefix]\label{i4}
+\end{enumerate}\end{enumerate}\end{enumerate}\end{enumerate}
+See \cref{i1}, \cref{i2}, \cref{i3}, \cref{i4}.
+\par States:\allstates
+\end{document}
