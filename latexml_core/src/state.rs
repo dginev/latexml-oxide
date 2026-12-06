@@ -2144,8 +2144,10 @@ pub fn remove_error_stub(token: &Token) {
 /// only: the flag key is interned when the stub is made, so an unknown name
 /// costs no arena entry (the `:locked` probe's discipline).
 pub fn is_error_stub(token: &Token) -> bool {
-  let key = token.with_cs_name(|c| s!("{c}:error@stub"));
-  arena::get(&key).is_some_and(lookup_bool_sym)
+  // Spelled without a new string: the font identifier reader asks it of every font token (l3intarray's `\fontdimen`).
+  token
+    .with_cs_name(|c| arena::get_suffixed(c, ":error@stub"))
+    .is_some_and(lookup_bool_sym)
 }
 
 /// Install a `Constructor` for `token` whose sole effect at digestion time is to
@@ -5339,6 +5341,13 @@ pub fn lookup_register_quiet(cs: &str) -> Option<RegisterValue> {
   } else {
     None
   }
+}
+
+/// The value the engine's own parameter holds at its fixed address, the register's name (Perl Register.pm:52-56),
+/// whatever the name now means: pdfTeX reads `every_eof`, `show_stream`, `err_help` from `eqtb`, so after
+/// `\def\everyeof{E}` or `\let\everyeof\toks0` too. `None` while never assigned (the caller's default).
+pub fn internal_register_value(address: &str) -> Option<RegisterValue> {
+  with_value(address, |value| value.and_then(Into::into))
 }
 
 /// Faithful port of Perl `LookupDimension` (`Package.pm` L1371-1393, as

@@ -816,6 +816,9 @@ mod perfect_kernel_batchqa14k4;
 /// a binding's hook is a counted Warning (BM Q3.3).
 mod perfect_kernel_batchqa47a;
 mod perfect_kernel_batchqa47ra;
+/// QA47RB: pdfTeX's `\showstream` (expl3's `\tex_showstream:D`, `\ShowHook`'s stream); a family register's value is
+/// expanded first (tex.web §577 `scan_font_ident`).
+mod perfect_kernel_batchqa47rb;
 mod perfect_kernel_batchqa76a;
 mod perfect_kernel_batchqab57;
 /// QAB8 (QA26): the glue between two paragraphs is `--ltx-skip-before` on the second; OD #1050.

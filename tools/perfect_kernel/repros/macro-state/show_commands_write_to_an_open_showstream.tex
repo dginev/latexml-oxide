@@ -1,0 +1,23 @@
+% pdfTeX's `\showstream` (pdftex manual "\showstream", 1.40.24): while it names an open `\openout` stream, `\show` and
+%   `\showtokens` write there (a blank line, then the text; a macro's text on a line of its own after "macro:"), not
+%   to the terminal and the log; `\ShowHook` writes there through `\iow_show:n`. -1 restores the terminal.
+% witness: synthetic (brief QA47RB, the `\ShowHook` row with an open stream)
+% status:  GREEN (QA47RB; RED on CREFPREFIXbase: 12 errors, 10 warnings, the stream empty)
+% oracle:  pdflatex 0 `!`; "xyz" and the file read back below
+% engines: rust CREFPREFIXbase: 12 errors, 10 warnings; Perl: no `\showstream` (the same errors)
+% expect:  0 errors, 0 warnings; <p>xyz</p>, then the verbatim file
+\documentclass{article}
+\usepackage{verbatim}
+\NewHook{h}
+\AddToHook{h}{A}
+\newwrite\myout
+\immediate\openout\myout=\jobname-shows.out
+\begin{document}
+\showstream=\myout
+x\ShowHook{h}y\def\foo#1{b#1r}\show\foo\showtokens{ab c}%
+\showstream=-1
+\immediate\closeout\myout
+z
+
+\verbatiminput{\jobname-shows.out}
+\end{document}

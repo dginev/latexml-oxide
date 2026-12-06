@@ -1296,7 +1296,7 @@ pub fn close_mouth(forced: bool) -> Result<()> {
   // payload where reading continues. Token-identity preserved — expansion
   // flavor push.
   if wants_everyeof
-    && let Ok(Some(RegisterValue::Tokens(eof_toks))) = lookup_register("\\everyeof", Vec::new())
+    && let Some(RegisterValue::Tokens(eof_toks)) = internal_register_value("\\everyeof")
     && !eof_toks.is_empty()
   {
     unread_expansion(eof_toks);
@@ -1810,7 +1810,7 @@ fn read_internal_token_full(mut sink: CommentSink) -> Result<CheckedRead> {
       // (the earlier designs) reached a nested scan in the enclosing stream.
       if next_token.is_none() && rt.insert_everyeof && !rt.eof_seen {
         rt.eof_seen = true;
-        if let Ok(Some(RegisterValue::Tokens(eof_toks))) = lookup_register("\\everyeof", Vec::new())
+        if let Some(RegisterValue::Tokens(eof_toks)) = internal_register_value("\\everyeof")
           && !eof_toks.is_empty()
         {
           rt.pushback.extend(eof_toks.unlist().into_iter().rev());
@@ -4503,14 +4503,13 @@ pub fn read_value(value_type: RegisterType) -> Result<RegisterValue> {
     RegisterType::MuGlue => Ok(read_mu_glue()?.into()),
     RegisterType::Tokens => Ok(read_tokens_value()?.into()),
     RegisterType::Token => {
-      // Perl: readValue('Token') checks for \csname (Gullet.pm line 770-775)
-      let token = read_non_space()?.unwrap_or(*TOKEN_RELAX);
-      // `T_CS!`'s `pin!` cache is cleared by `arena::reset`; a per-thread token constant would outlive it.
-      if token.defined_as(&T_CS!("\\csname")) {
-        return Ok(read_cs_name()?.into());
-      }
-      // tex.web §577 `scan_font_ident`'s `def_family` branch: `\textfont9=\textfont1` is family 1's font (the
-      // token registers are the family ones; Perl took `\textfont` and left the "1" to print, 2511.21986)
+      // The token registers are the family ones (`\textfont`, `\scriptfont`, `\scriptscriptfont`), whose value TeX
+      // reads with tex.web §577 `scan_font_ident`: expanded (`get_x_token`), so a `\csname`, a macro (`\protected`
+      // too) or an `\expandafter` reaches the family branch (Perl Gullet.pm:770-775 reads unexpanded but for
+      // `\csname`, KNOWN_PERL_ERRORS #1271).
+      let token = read_non_blank_non_call()?.unwrap_or(*TOKEN_RELAX);
+      // `def_family`: `\textfont9=\textfont1` is family 1's font (Perl took `\textfont` and left the "1" to print,
+      // 2511.21986)
       if let Some(defn) = lookup_register_definition(&token)
         && matches!(defn.register_type(), Some(RegisterType::Token))
       {
@@ -5467,6 +5466,18 @@ pub fn read_non_blank_non_relax() -> Result<Option<Token>> {
           || t.defined_as(&TOKEN_RELAX)
           || t.is_noexpand_family()
           || (t.get_catcode() == Catcode::CS && is_error_stub(&t)) => {},
+      other => return Ok(other),
+    }
+  }
+}
+
+/// tex.web §406 "Get the next non-blank non-call token": `get_x_token`, so a `\protected` macro expands too, past
+/// spaces and implicit spaces (`cur_cmd=spacer`); an undefined control sequence is reported by `expand` and
+/// discarded (§370), as in [`read_non_blank_non_relax`]. §577 `scan_font_ident` reads a font identifier with it.
+pub fn read_non_blank_non_call() -> Result<Option<Token>> {
+  loop {
+    match read_x_token(Some(false), false, Some(true))? {
+      Some(t) if is_space_or_implicit_space(&t) || (t.is_active_or_cs() && is_error_stub(&t)) => {},
       other => return Ok(other),
     }
   }

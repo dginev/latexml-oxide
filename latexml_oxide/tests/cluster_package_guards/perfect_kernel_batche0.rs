@@ -3391,7 +3391,7 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   ("latexml_engine/src/base_parameter_types.rs", 54),
   ("latexml_engine/src/base_xmath.rs", 13),
   ("latexml_engine/src/bibtex.rs", 9),
-  ("latexml_engine/src/etex.rs", 16),
+  ("latexml_engine/src/etex.rs", 15),
   ("latexml_engine/src/l3fp_native/mod.rs", 17),
   ("latexml_engine/src/l3fp_native/parse.rs", 73),
   ("latexml_engine/src/latex.rs", 2),
@@ -3478,7 +3478,9 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // as latex.ltx's `\MakeRobust` names `\N␣`, and reads both by meaning, `has_meaning`)
   // (MEANINGPROTECT r2, 20 -> 21: `robust_binding_inner` reads the binding by meaning, `lookup_meaning`, for etoolbox's
   // hooks; the over-approximate count takes the meaning read for a spelling)
-  ("latexml_engine/src/tex_debugging.rs", 21),
+  // (QA47RB, 21 -> 22: `\show` into an open `\showstream` breaks a macro's text after "macro:", tex.web §296; whether
+  // the token is a macro is read by meaning, `with_meaning`, which the over-approximate count takes for a spelling)
+  ("latexml_engine/src/tex_debugging.rs", 22),
   ("latexml_engine/src/tex_file_io.rs", 4),
   // (PDFPRIM, 16 -> 12: `read_font_ident` tells `\font` and the family ranges by meaning, `defined_as`)
   // (FONTIDENT, 12 -> 11: `read_font_ident` reads the meaning once, `Token::with_meaning_name`, which the `meaning(`

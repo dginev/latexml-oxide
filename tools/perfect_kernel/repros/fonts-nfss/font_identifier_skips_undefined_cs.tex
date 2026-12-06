@@ -1,0 +1,14 @@
+% mechanism: tex.web §406 "non-blank non-call" reads with `get_x_token`, whose `expand` reports an undefined control
+%   sequence and drops it (§370), so §577 `scan_font_ident` goes on to the next token. Ours kept it: the family
+%   register stored `\undefa`, and `\hyphenchar\undefb` took it as the font ("Missing font identifier") and typeset its
+%   name.
+% witness: synthetic (revQA47RB r1 finding 2)
+% status:  GREEN (QA47RB r2; RED on QA47RB r1: 3 errors, "A“undefaB45\undefbC.")
+% oracle:  pdflatex 2 `!` (Undefined control sequence, twice); "Aselect font cmr10B45C."
+% engines: rust QA47RB r1: see status
+% expect:  2 errors (the two undefined control sequences), 0 warnings; <p> as pdflatex
+\documentclass{article}
+\font\x=cmr10
+\begin{document}
+\textfont5=\undefa\x A\expandafter\meaning\the\textfont5 B\the\hyphenchar\undefb\x C.
+\end{document}
