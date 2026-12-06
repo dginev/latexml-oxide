@@ -1,0 +1,16 @@
+% witness: the boundary of snjnl_ragged_cell_keeps_row_end: sn-jnl.cls keeps latex.ltx's `\centering` (`\let\\\@centercr`)
+% oracle:  pdflatex with 2412.01641's sn-jnl.cls, amsmath and array: 1 `!` ("Extra alignment tab has been changed to
+%          \cr": the first `\\` breaks the cell's line, the rows merge)
+% engines: rust base (MAIN1242base) and head 1 error (extra `&`), XML identical; perl 0 errors
+% expect:  1 error
+% status:  CONTROL
+% preload: ar5iv.sty
+\documentclass{sn-jnl}
+\usepackage{amsmath}
+\usepackage{array}
+\begin{document}
+\begin{tabular}{l>{\centering}p{2cm}}
+alpha & 1.00\\
+beta & 22.5\\
+\end{tabular}
+\end{document}

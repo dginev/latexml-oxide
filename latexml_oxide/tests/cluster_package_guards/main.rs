@@ -970,6 +970,8 @@ mod perfect_kernel_batchshmark;
 /// SHOWTHE: `\showthe` reads its operand as `\the` does, shows it in the log or an open `\showstream`, typesets nothing.
 mod perfect_kernel_batchshowthe;
 mod perfect_kernel_batchshrest;
+/// SNJNLRAGGED: sn-jnl's `\raggedleft`/`\raggedright` let no `\\`, so a ragged last column's `\\` ends its row.
+mod perfect_kernel_batchsnjnlragged;
 /// SPANNED: a math array's covered cells are omitted, `\bordermatrix`'s fences too; post skips none (OD #1171).
 mod perfect_kernel_batchspanned;
 mod perfect_kernel_batchspconf;
