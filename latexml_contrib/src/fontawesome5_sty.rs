@@ -1517,7 +1517,8 @@ const FA5_ICONS: &[(&str, Option<&str>, &str, u8)] = &[
 ];
 
 /// The free icons whose regular font has their slot (151, sorted): the rest print solid in a regular style
-/// (ufontawesomefree0.fd, `\iffontchar`). From TL 2025's `fa5free{0,1,2,3}regular.tfm`, by `regular_table_is_the_tfms`.
+/// (fontawesome5-generic-helper.sty:33-35, `\iffontchar`). From TL 2025's `fa5free{0,1,2,3}regular.tfm`, by
+/// `regular_table_is_the_tfms`.
 #[rustfmt::skip]
 const FA5_REGULAR: &[&str] = &[
   "address-book", "address-card", "angry", "arrow-alt-circle-down", "arrow-alt-circle-left", "arrow-alt-circle-right",
