@@ -1836,11 +1836,13 @@ fn cref_construct_prefix(counter: &Tokens, target: &Tokens) -> Result<bool> {
 /// `None` for a shape the raw macro reads otherwise. The names compare as `\cref@ifstreq` does, by their characters
 /// (:294-307); the reset lists as `\cref@isinresetlist` does, by their tokens.
 fn cref_reset_by(name: &[Token]) -> Result<Option<Option<&'static str>>> {
-  let text: String = name.iter().map(|t| t.with_str(str::to_string)).collect();
   let mut parent = None;
-  for (child, list) in [("subfigure", "figure"), ("subtable", "table")] {
-    if text == child {
-      let Some(found) = cref_in_reset_list(name, list) else {
+  for (child, list, cl) in [
+    ("subfigure", "figure", T_CS!("\\cl@figure")),
+    ("subtable", "table", T_CS!("\\cl@table")),
+  ] {
+    if cref_name_is(name, child) {
+      let Some(found) = cref_in_reset_list(name, &cl) else {
         return Ok(None);
       };
       if found {
@@ -1848,8 +1850,9 @@ fn cref_reset_by(name: &[Token]) -> Result<Option<Option<&'static str>>> {
       }
     }
   }
-  if text == "equation" && cref_defined(&T_CS!("\\cl@parentequation")) {
-    let Some(found) = cref_in_reset_list(name, "parentequation") else {
+  let cl_parentequation = T_CS!("\\cl@parentequation");
+  if cref_name_is(name, "equation") && cref_defined(&cl_parentequation) {
+    let Some(found) = cref_in_reset_list(name, &cl_parentequation) else {
       return Ok(None);
     };
     if found {
@@ -1861,22 +1864,25 @@ fn cref_reset_by(name: &[Token]) -> Result<Option<Option<&'static str>>> {
       }
     }
   }
-  match text.as_str() {
-    "enumii" => parent = Some("enumi"),
-    "enumiii" => parent = Some("enumii"),
-    "enumiv" => parent = Some("enumiii"),
-    _ => {},
+  for (child, enum_parent) in [
+    ("enumii", "enumi"),
+    ("enumiii", "enumii"),
+    ("enumiv", "enumiii"),
+  ] {
+    if cref_name_is(name, child) {
+      parent = Some(enum_parent);
+    }
   }
   if parent.is_none() {
-    for list in [
-      "table",
-      "subsubsection",
-      "subsection",
-      "section",
-      "chapter",
-      "part",
+    for (list, cl) in [
+      ("table", T_CS!("\\cl@table")),
+      ("subsubsection", T_CS!("\\cl@subsubsection")),
+      ("subsection", T_CS!("\\cl@subsection")),
+      ("section", T_CS!("\\cl@section")),
+      ("chapter", T_CS!("\\cl@chapter")),
+      ("part", T_CS!("\\cl@part")),
     ] {
-      let Some(found) = cref_in_reset_list(name, list) else {
+      let Some(found) = cref_in_reset_list(name, &cl) else {
         return Ok(None);
       };
       if found {
@@ -1887,16 +1893,30 @@ fn cref_reset_by(name: &[Token]) -> Result<Option<Option<&'static str>>> {
   Ok(Some(parent))
 }
 
-/// `\cref@isinresetlist{<counter>}{<list>}` (cleveref.sty:658-685): whether `\cl@<list>`, expanded with
-/// `\def\@elt#1{#1,}`, has `<counter>` as one of its comma-separated items, token for token. An undefined or `\relax`
-/// list is one empty item. `None`: a list that is not `\@elt{<characters>}` items.
-fn cref_in_reset_list(name: &[Token], list: &str) -> Option<bool> {
-  let cl = T_CS!(&s!("\\cl@{list}"));
-  if !has_meaning(&cl) || x_equals(&cl, &T_CS!("\\relax")) {
-    return Some(name.is_empty());
-  }
-  let Some(Stored::Expandable(defn)) = lookup_meaning(&cl) else {
-    return None;
+/// Whether the character tokens `name` spell `word` (`\cref@ifstreq`, cleveref.sty:294-307).
+fn cref_name_is(name: &[Token], word: &str) -> bool {
+  let mut rest = word;
+  name
+    .iter()
+    .all(|t| t.with_str(|c| rest.strip_prefix(c).map(|r| rest = r).is_some()))
+    && rest.is_empty()
+}
+
+/// `\cref@isinresetlist{<counter>}{<list>}` (cleveref.sty:658-685), `cl` being `\cl@<list>`: whether the list,
+/// expanded with `\def\@elt#1{#1,}`, has `<counter>` as one of its comma-separated items, token for token. An
+/// undefined or `\relax` list is one empty item. `None`: a list that is not `\@elt{<characters>}` items.
+fn cref_in_reset_list(name: &[Token], cl: &Token) -> Option<bool> {
+  // `\ifx\cl@<list>\relax` with one lookup: a macro is `\relax` only where `\relax` is itself a macro ([`x_equals`]).
+  let defn = match lookup_meaning(cl) {
+    None => return Some(name.is_empty()),
+    Some(Stored::Expandable(defn))
+      if !with_meaning(&T_RELAX!(), |m| matches!(m, Some(Stored::Expandable(_)))) =>
+    {
+      defn
+    },
+    _ if x_equals(cl, &T_RELAX!()) => return Some(name.is_empty()),
+    Some(Stored::Expandable(defn)) => defn,
+    Some(_) => return None,
   };
   if defn.is_protected || defn.paramlist.is_some() {
     return None;
@@ -1907,9 +1927,10 @@ fn cref_in_reset_list(name: &[Token], list: &str) -> Option<bool> {
     Some(ExpansionBody::Tokens(body)) => body.unlist_ref().as_slice(),
     Some(ExpansionBody::Closure(_)) => return None,
   };
+  let elt = pin!("\\@elt");
   let mut found = false;
-  while let [elt, open, rest @ ..] = tokens {
-    if !elt.with_str(|s| s == "\\@elt") || open.get_catcode() != Catcode::BEGIN {
+  while let [first, open, rest @ ..] = tokens {
+    if first.text != elt || open.get_catcode() != Catcode::BEGIN {
       return None;
     }
     let end = rest.iter().position(|t| !cref_name_char(t))?;

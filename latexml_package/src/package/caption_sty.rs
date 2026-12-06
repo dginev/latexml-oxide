@@ -1036,7 +1036,8 @@ LoadDefinitions!({
   });
   // subcaption.sty:252 `\phantomsubcaption` = `\setcaptionsubtype*\phantomcaption`: the sub-type's
   // counter (`sub<captype>`) steps, after `\caption@subtypehook` — `\phantomcaption` itself inside a
-  // sub-float, whose `\@captype` is already the sub-type (the hook ran on entering it).
+  // sub-float, whose `\@captype` is already the sub-type (the hook ran on entering it). `sub` in letters, as subcaption
+  // writes it: cleveref's `\ifx` (cleveref.sty:658-685) finds `subfigure` in `\cl@figure`.
   DefMacro!("\\phantomsubcaption", sub[_args] {
     if !has_meaning(&T_CS!("\\@captype")) {
       return Ok(Tokens!());
@@ -1047,7 +1048,7 @@ LoadDefinitions!({
     } else {
       let mut tokens = caption_subtype_hook().unlist();
       tokens.extend(
-        Tokens!(T_CS!("\\refstepcounter"), T_BEGIN!(), Explode!("sub"), T_CS!("\\@captype"), T_END!()).unlist(),
+        Tokens!(T_CS!("\\refstepcounter"), T_BEGIN!(), ExplodeText!("sub"), T_CS!("\\@captype"), T_END!()).unlist(),
       );
       Tokens::new(tokens)
     })

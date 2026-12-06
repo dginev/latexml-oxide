@@ -850,8 +850,9 @@ pub fn ref_step_counter_by_meaning(ctype: &str) -> Result<HashMap<Stored>> {
 /// (caption.sty:551-570): `before` (its prepare hook) is digested first, and a continued float's
 /// step suppresses the counter's own `\stepcounter` for the length of the `\refstepcounter`
 /// (`\caption@@refcounter`), so the number repeats without resets. With the kernel meaning this is
-/// direct; otherwise `\refstepcounter{<counter>}` is digested — the counter, as LaTeX passes it
-/// (cleveref's `\cref@constructprefix{#1}`, fncylab's `\stepcounter{#1}` read it) — with `ctype`
+/// direct; otherwise `\refstepcounter{<counter>}` is digested — the counter's name in letters, as LaTeX
+/// passes it (cleveref's `\cref@isinresetlist` compares it with `\ifx`, cleveref.sty:658-685; fncylab's
+/// `\stepcounter{#1}` reads it) — with `ctype`
 /// left for the kernel's label to make the tags of (a shared-counter theorem's own type); the props
 /// are the ones it recorded, else (a rebinding that never reaches the kernel) the label of the
 /// counter's value as it now stands. Perl steps the counter directly (`RefStepCounter`; KPE #412).
@@ -897,7 +898,7 @@ pub fn ref_step_counter_planned(
       T_CS!("\\lx@caption@stepcounter@unless"),
       T_BEGIN!(),
     ]);
-    tokens.extend(Explode!(&ctr));
+    tokens.extend(ExplodeText!(&ctr));
     tokens.extend([
       T_END!(),
       T_BEGIN!(),
@@ -908,7 +909,7 @@ pub fn ref_step_counter_planned(
     ]);
   }
   tokens.extend([refstep, T_BEGIN!()]);
-  tokens.extend(Explode!(&ctr));
+  tokens.extend(ExplodeText!(&ctr));
   tokens.push(T_END!());
   if continued {
     tokens.extend([

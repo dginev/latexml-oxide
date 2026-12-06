@@ -842,6 +842,8 @@ mod perfect_kernel_batchrawdefw;
 /// `\author` on (revtex4_cls.rs `switch_off_author_block_after_maketitle`).
 mod perfect_kernel_batchrb1;
 mod perfect_kernel_batchrc1;
+/// REFSTEPCAT: the kernel's steps hand on the counter's name in letters, so cleveref's prefix and `\ifx` readers match.
+mod perfect_kernel_batchrefstepcat;
 /// REG423A: run 423's binding regressions: revtex3 `\]`, a natbib label's control character, manyfoot's series
 /// command, `\author`/`\title` in a PDF string.
 mod perfect_kernel_batchreg423a;
