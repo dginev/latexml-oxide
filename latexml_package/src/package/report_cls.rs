@@ -42,16 +42,9 @@ LoadDefinitions!({
     "twocolumn",
     r"\@twocolumntrue\columnwidth\textwidth\advance\columnwidth-\columnsep\divide\columnwidth2\relax"
   );
-  // Perl report.cls.ltxml L33-34: `openbib` injects inline CSS to
-  // render bib blocks as display blocks. Port via require_resource on
-  // an anonymous Resource — matches article_cls's openbib handler.
+  // Perl report.cls.ltxml L33-34: `openbib`, an inline CSS resource showing bib blocks as blocks.
   DeclareOption!("openbib", {
-    use latexml_core::document::resource::Resource;
-    require_resource(Resource {
-      mimetype: "text/css".into(),
-      content: ".ltx_bibblock{display:block;}".into(),
-      ..Resource::default()
-    });
+    RequireResource!(type => "text/css", content => ".ltx_bibblock{display:block;}");
   });
   DeclareOption!("leqno", sub { AssignMapping!("DOCUMENT_CLASSES", "ltx_leqno" => true); });
   // `\input{fleqn.clo}` (fleqn_sty.rs `fleqn_clo`).

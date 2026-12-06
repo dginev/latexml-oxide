@@ -3031,3 +3031,458 @@ mod picture_svg_on_the_live_dom {
     assert!(html.contains(expected), "{html}");
   }
 }
+
+mod fontawesome_standin {
+  //! FontAwesome icons in HTML (OXIDIZED_DESIGN_DIVERGENCES #1249, DG 2026-12-05): an icon with a Unicode twin is
+  //! `ltx_standin`, its twin moved to `data-standin` for LaTeXML.css's zero-specificity `::before`, and the page links
+  //! the Font Awesome stylesheet its binding requires (`RequireResource`, an absolute URL, never read) once, on every
+  //! split page, also under `--nodefaultresources` (DG ruling 2026-12-05; Perl Post/XSLT.pm:63-65 drops it) and in
+  //! the ar5iv profile, whose ar5iv.sty rewrite keeps it (ar5iv.sty.ltxml:27-35), where a remote resource the
+  //! document requires goes (DG ruling 2026-12-05). Only checkable end-to-end: the split and the XSLT run after Core
+  //! XML.
+
+  use std::{path::Path, process::Command};
+
+  const DOC: &str = "\\documentclass{article}\n\\usepackage{fontawesome5,xcolor}\n\\begin{document}\n\
+                     \\section{One}\nNo icon here.\n\\section{Two}\n\\textcolor{red}{\\faHeart} and \
+                     \\faStar[regular].\n\\section{Three}\n\\faGithub{} and \\faStar.\n\\end{document}\n";
+  const FA5_CSS: &str = "https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.9.0/css/all.min.css";
+  const LINK: &str = "<link rel=\"stylesheet\" \
+                      href=\"https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.9.0/css/all.min.css\" \
+                      type=\"text/css\">";
+
+  /// Converts `tex` in a fresh directory with `args`; the stderr and the directory.
+  fn convert(tex: &str, args: &[&str]) -> (String, tempfile::TempDir) {
+    let work = tempfile::tempdir().expect("tempdir");
+    std::fs::write(work.path().join("index.tex"), tex).unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_latexml_oxide"))
+      .arg("index.tex")
+      .args(args)
+      .current_dir(work.path())
+      .output()
+      .expect("spawn latexml_oxide");
+    let log = String::from_utf8_lossy(&out.stderr).into_owned();
+    assert!(out.status.success(), "{log}");
+    (log, work)
+  }
+
+  fn read(dir: &Path, page: &str) -> String {
+    std::fs::read_to_string(dir.join(page)).unwrap_or_else(|e| panic!("read {page}: {e}"))
+  }
+
+  fn lines<'a>(log: &'a str, class: &str) -> Vec<&'a str> {
+    log.lines().filter(|l| l.starts_with(class)).collect()
+  }
+
+  /// The default HTML: each icon one span, the twin an attribute (none for a brand, which has no twin), the classes the
+  /// web font's (`fas`, `far` for the regular star, `fab` for the brand), the colour and name kept; the link once.
+  #[test]
+  fn a_stand_in_yields_to_the_linked_font_awesome() {
+    let (log, dir) = convert(DOC, &["--format=html5", "--dest=index.html"]);
+    assert_eq!(lines(&log, "Error:"), Vec::<&str>::new(), "{log}");
+    assert_eq!(
+      lines(&log, "Warning:"),
+      [
+        "Warning:missing_feature:fontawesome No Unicode stand-in for the icon(s): github; each shows only where the \
+         Font Awesome stylesheet loads"
+      ],
+      "{log}"
+    );
+    let html = read(dir.path(), "index.html");
+    for span in [
+      "<span class=\"ltx_text fas fa-heart ltx_standin\" style=\"--ltx-fg-color:#FF0000;\" aria-label=\"heart\" \
+       role=\"img\" data-standin=\"\u{2665}\u{FE0E}\"></span>",
+      "<span class=\"ltx_text far fa-star ltx_standin\" aria-label=\"star\" role=\"img\" \
+       data-standin=\"\u{2606}\"></span>",
+      "<span class=\"ltx_text fab fa-github\" aria-label=\"github\" role=\"img\"></span>",
+      "<span class=\"ltx_text fas fa-star ltx_standin\" aria-label=\"star\" role=\"img\" \
+       data-standin=\"\u{2605}\"></span>",
+    ] {
+      assert_eq!(html.matches(span).count(), 1, "{span}\n{html}");
+    }
+    assert_eq!(
+      stylesheets(&html),
+      ["LaTeXML.css", "ltx-article.css", FA5_CSS],
+      "{html}"
+    );
+    let css = read(dir.path(), "LaTeXML.css");
+    assert!(
+      css.contains(":where(.ltx_standin)::before { content: attr(data-standin); }"),
+      "{css}"
+    );
+  }
+
+  /// `--splitat=section`: every page, those holding an icon among them, links the stylesheet once.
+  #[test]
+  fn every_split_page_links_font_awesome_once() {
+    let (log, dir) = convert(DOC, &[
+      "--format=html5",
+      "--splitat=section",
+      "--dest=index.html",
+    ]);
+    for (page, icons) in [
+      ("index.html", 0),
+      ("S1.html", 0),
+      ("S2.html", 2),
+      ("S3.html", 2),
+    ] {
+      let html = read(dir.path(), page);
+      assert_eq!(
+        (
+          html.matches(LINK).count(),
+          html.matches("role=\"img\"").count()
+        ),
+        (1, icons),
+        "{page}\n{log}\n{html}"
+      );
+    }
+  }
+
+  /// Every `<link rel="stylesheet" href=…>` target of a page, in order.
+  fn stylesheets(html: &str) -> Vec<&str> {
+    html
+      .split("<link rel=\"stylesheet\" href=\"")
+      .skip(1)
+      .filter_map(|link| link.split('"').next())
+      .collect()
+  }
+
+  /// The one Warning `DOC` gives: `\faGithub` has no twin.
+  const GITHUB_WARNING: &str = "Warning:missing_feature:fontawesome No Unicode stand-in for the icon(s): github; each \
+                                shows only where the Font Awesome stylesheet loads";
+
+  /// `--nodefaultresources` drops the local resources and keeps the remote link a binding required (DG rulings
+  /// 2026-12-05, a divergence from Perl Post/XSLT.pm:63-65, which drops every one); the twins stay attributes.
+  #[test]
+  fn nodefaultresources_keeps_the_remote_link() {
+    let (log, dir) = convert(DOC, &[
+      "--format=html5",
+      "--nodefaultresources",
+      "--dest=index.html",
+    ]);
+    assert_eq!(
+      (lines(&log, "Error:"), lines(&log, "Warning:")),
+      (vec![], vec![GITHUB_WARNING]),
+      "{log}"
+    );
+    let html = read(dir.path(), "index.html");
+    assert_eq!(
+      (stylesheets(&html), html.matches("data-standin=").count()),
+      (vec![FA5_CSS], 3),
+      "{log}\n{html}"
+    );
+  }
+
+  /// The ar5iv profile (cortex_worker.rs's `ar5iv.sty` preload without default resources, a stylesheet of its own):
+  /// ar5iv.sty's rewrite (ar5iv.sty.ltxml:27-35) keeps the remote resource and the ruling keeps it through
+  /// post-processing, so the page links its own stylesheet and Font Awesome's, each once.
+  #[test]
+  fn the_ar5iv_profile_links_its_stylesheet_and_font_awesome() {
+    let work = tempfile::tempdir().expect("tempdir");
+    std::fs::write(work.path().join("ar5iv.css"), ".ltx_page_main{}\n").unwrap();
+    std::fs::write(work.path().join("index.tex"), DOC).unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_latexml_oxide"))
+      .args([
+        "index.tex",
+        "--preload=ar5iv.sty",
+        "--format=html5",
+        "--css=ar5iv.css",
+        "--nodefaultresources",
+        "--dest=out/index.html",
+      ])
+      .current_dir(work.path())
+      .output()
+      .expect("spawn latexml_oxide");
+    let log = String::from_utf8_lossy(&out.stderr);
+    assert_eq!(
+      (lines(&log, "Error:"), lines(&log, "Warning:")),
+      (vec![], vec![GITHUB_WARNING]),
+      "{log}"
+    );
+    let html = read(work.path(), "out/index.html");
+    assert_eq!(stylesheets(&html), [FA5_CSS, "ar5iv.css"], "{log}\n{html}");
+  }
+
+  /// A remote resource the document requires (`\lxRequireResource`, latexml.sty.ltxml:244-248; the source is
+  /// untrusted) is linked as Perl links it by default, and dropped with the default resources, as in the ar5iv
+  /// profile, where only the style sheet a binding required stays (DG ruling 2026-12-05; review probe `js.tex`).
+  #[test]
+  fn a_documents_remote_resources_go_with_the_default_ones() {
+    const TEX: &str = "\\documentclass{article}\n\\usepackage{latexml,fontawesome5}\n\\begin{document}\n\
+                       \\lxRequireResource[type=text/javascript]{https://evil.example/x.js}\n\
+                       \\lxRequireResource{https://evil.example/y.css}\nHello \\faStar.\n\\end{document}\n";
+    let (log, dir) = convert(TEX, &["--format=html5", "--dest=index.html"]);
+    assert_eq!(
+      (lines(&log, "Error:"), lines(&log, "Warning:")),
+      (vec![], vec![]),
+      "{log}"
+    );
+    let html = read(dir.path(), "index.html");
+    assert_eq!(
+      (
+        stylesheets(&html),
+        html
+          .matches("<script src=\"https://evil.example/x.js\">")
+          .count()
+      ),
+      (
+        vec![
+          "LaTeXML.css",
+          "ltx-article.css",
+          FA5_CSS,
+          "https://evil.example/y.css"
+        ],
+        1
+      ),
+      "{html}"
+    );
+    let work = tempfile::tempdir().expect("tempdir");
+    std::fs::write(work.path().join("ar5iv.css"), ".ltx_page_main{}\n").unwrap();
+    std::fs::write(work.path().join("index.tex"), TEX).unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_latexml_oxide"))
+      .args([
+        "index.tex",
+        "--preload=ar5iv.sty",
+        "--format=html5",
+        "--css=ar5iv.css",
+        "--nodefaultresources",
+        "--dest=out/index.html",
+      ])
+      .current_dir(work.path())
+      .output()
+      .expect("spawn latexml_oxide");
+    let log = String::from_utf8_lossy(&out.stderr);
+    assert_eq!(
+      (lines(&log, "Error:"), lines(&log, "Warning:")),
+      (vec![], vec![]),
+      "{log}"
+    );
+    let html = read(work.path(), "out/index.html");
+    assert_eq!(
+      (
+        stylesheets(&html),
+        html.matches("<script").count(),
+        html.matches("evil.example").count()
+      ),
+      (vec![FA5_CSS, "ar5iv.css"], 0, 0),
+      "{html}"
+    );
+  }
+
+  /// An icon alone in `\emph` or `\href` collapses into it (Perl Document.pm:1265-1287 `autoCollapseChildren`), so
+  /// the stand-in is the `em` or `a`: its twin is the attribute, not a second glyph beside Font Awesome's, for
+  /// fontawesome5 and fontawesome (FA4) alike (OD #1249).
+  #[test]
+  fn a_stand_in_collapsed_into_its_parent_yields_too() {
+    for (package, star, envelope) in [
+      ("fontawesome5", "fa-star fas", "fa-envelope fas"),
+      ("fontawesome", "fa fa-star", "fa fa-envelope"),
+    ] {
+      let tex = format!(
+        "\\documentclass{{article}}\n\\usepackage{{hyperref,{package}}}\n\\begin{{document}}\n\
+         \\emph{{\\faStar}} and \\href{{http://x.org}}{{\\faEnvelope}}.\n\\end{{document}}\n"
+      );
+      let (log, dir) = convert(&tex, &["--format=html5", "--dest=index.html"]);
+      assert_eq!(
+        (lines(&log, "Error:"), lines(&log, "Warning:")),
+        (vec![], vec![]),
+        "{log}"
+      );
+      let html = read(dir.path(), "index.html");
+      let para = format!(
+        "<p class=\"ltx_p\"><em class=\"ltx_emph {star} ltx_standin ltx_font_italic\" aria-label=\"star\" \
+         role=\"img\" data-standin=\"\u{2605}\"></em> and <a href=\"http://x.org\" title=\"\" \
+         class=\"ltx_ref {envelope} ltx_href ltx_standin\" aria-label=\"envelope\" role=\"img\" \
+         data-standin=\"\u{2709}\u{FE0E}\"></a>.</p>"
+      );
+      assert_eq!(html.matches(&para).count(), 1, "{package}: {para}\n{html}");
+    }
+  }
+
+  /// An icon in math is an `XMText` holding its twin: the `mtext` takes the twin as its attribute, with no text,
+  /// which LaTeXML.css draws only where Font Awesome does not (OD #1249, FAMATH; `::before` renders on `mtext` in
+  /// Firefox and Chrome). A wrapper the icon's box became (`\boxed`'s `menclose`, `\mathrlap`'s `mpadded`) stays
+  /// whole, its class on the token inside, not on the frame beside the glyph (OD #1249); in `mphantom` it
+  /// stays hidden.
+  #[test]
+  fn a_stand_in_in_math_is_an_empty_mtext() {
+    const TEX: &str = "\\documentclass{article}\n\\usepackage{mathtools,fontawesome5}\n\\begin{document}\n\
+                       Math $x\\faStar y$ and $x^{\\faCheck}$.\n\n\
+                       Wrapped $\\boxed{\\faStar}$ $\\mathrlap{\\faStar}$ $a\\phantom{\\faStar}b$.\n\\end{document}\n";
+    let (log, dir) = convert(TEX, &["--format=html5", "--dest=index.html"]);
+    assert_eq!(
+      (lines(&log, "Error:"), lines(&log, "Warning:")),
+      (vec![], vec![]),
+      "{log}"
+    );
+    let html = read(dir.path(), "index.html");
+    let star = "<mtext class=\"ltx_mathvariant_italic fas fa-star ltx_standin\" data-standin=\"\u{2605}\"></mtext>";
+    for mtext in [
+      format!("<mo>\u{2062}</mo>{star}<mo>\u{2062}</mo>"),
+      "<msup><mi>x</mi><mtext class=\"ltx_mathvariant_italic fas fa-check ltx_standin\" \
+       data-standin=\"\u{2713}\"></mtext></msup>"
+        .to_string(),
+      format!("display=\"inline\"><menclose notation=\"box\">{star}</menclose></math>"),
+      format!(
+        "display=\"inline\"><mpadded style=\"width:0pt;\" width=\"0pt\">{star}</mpadded></math>"
+      ),
+      format!("<mrow><mi>a</mi><mphantom>{star}</mphantom></mrow>"),
+    ] {
+      assert_eq!(html.matches(&mtext).count(), 1, "{mtext}\n{html}");
+    }
+  }
+
+  /// The html5 pre-pass (xslt.rs `standin_to_attribute`) takes a stand-in's own text, by its class token: words beside
+  /// an icon stay text (OD #1249), and a class that merely contains `ltx_standin` is no stand-in
+  /// (`\DeclareUrlCommand\standinurl` makes `ltx_standinurl`).
+  #[test]
+  fn a_stand_in_gives_only_its_own_text() {
+    const TEX: &str = "\\documentclass{article}\n\\usepackage{hyperref,url,fontawesome5}\n\
+                       \\DeclareUrlCommand\\standinurl{\\urlstyle{tt}}\n\\begin{document}\n\
+                       R1 \\emph{see \\faStar here} and \\href{http://x.org}{Mail \\faEnvelope} and \
+                       \\textbf{A\\faStar B}.\n\nR2 U \\standinurl{http://example.org/path} end.\n\\end{document}\n";
+    let (log, dir) = convert(TEX, &["--format=html5", "--dest=index.html"]);
+    assert_eq!(
+      (lines(&log, "Error:"), lines(&log, "Warning:")),
+      (vec![], vec![]),
+      "{log}"
+    );
+    let html = read(dir.path(), "index.html");
+    let star = "<span class=\"ltx_text fas fa-star ltx_standin\" aria-label=\"star\" role=\"img\" \
+                data-standin=\"\u{2605}\"></span>";
+    for para in [
+      format!(
+        "<p class=\"ltx_p\">R1 <em class=\"ltx_emph ltx_font_italic\">see {star}here</em> and <a \
+         href=\"http://x.org\" title=\"\" class=\"ltx_ref ltx_href\">Mail <span class=\"ltx_text fas fa-envelope \
+         ltx_standin\" aria-label=\"envelope\" role=\"img\" data-standin=\"\u{2709}\u{FE0E}\"></span></a> and <span \
+         class=\"ltx_text ltx_font_bold\">A{star}B</span>.</p>"
+      ),
+      "<p class=\"ltx_p\">R2 U <span class=\"ltx_ref ltx_nolink ltx_standinurl ltx_font_typewriter \
+       ltx_ref_self\">http://example.org/path</span> end.</p>"
+        .to_string(),
+    ] {
+      assert_eq!(html.matches(&para).count(), 1, "{para}\n{html}");
+    }
+  }
+
+  /// `\phantom{\faStar}` and `\hphantom{\faStar}`: the icon collapses into the phantom, whose outer span then
+  /// carries the classes Font Awesome draws on, so that span is hidden too, as pdflatex leaves the box blank (OD
+  /// #1249).
+  #[test]
+  fn a_phantom_stand_in_stays_invisible() {
+    const TEX: &str = "\\documentclass{article}\n\\usepackage{fontawesome5}\n\\begin{document}\n\
+                       A[\\phantom{\\faStar}]B[\\hphantom{\\faStar}]C\n\\end{document}\n";
+    let (log, dir) = convert(TEX, &["--format=html5", "--dest=index.html"]);
+    assert_eq!(
+      (lines(&log, "Error:"), lines(&log, "Warning:")),
+      (vec![], vec![]),
+      "{log}"
+    );
+    let html = read(dir.path(), "index.html");
+    let phantom = "<span class=\"ltx_text fa-star fas ltx_phantom ltx_standin\" style=\"visibility:hidden\" \
+                   aria-label=\"star\" role=\"img\" data-standin=\"\u{2605}\"><span \
+                   style=\"visibility:hidden\"></span></span>";
+    assert_eq!(
+      html
+        .matches(&format!("<p class=\"ltx_p\">A[{phantom}]B[{phantom}]C</p>"))
+        .count(),
+      1,
+      "{html}"
+    );
+  }
+
+  /// EPUB 3.3 allows a remote resource only for audio, video and fonts (epubcheck RSC-006): the package links no
+  /// remote style sheet, and an icon keeps its twin as text, which no style sheet draws over, in math too
+  /// (OD #1249).
+  #[test]
+  fn an_epub_links_no_remote_stylesheet_and_keeps_the_twin() {
+    let tex = DOC.replace("\\end{document}", "Math $x\\faStar y$.\n\\end{document}");
+    let (log, dir) = convert(&tex, &["--dest=index.epub"]);
+    assert_eq!(
+      (lines(&log, "Error:"), lines(&log, "Warning:")),
+      (vec![], vec![GITHUB_WARNING]),
+      "{log}"
+    );
+    let file = std::fs::File::open(dir.path().join("index.epub")).expect("the package");
+    let mut archive = zip::ZipArchive::new(file).expect("a zip container");
+    let mut page = String::new();
+    std::io::Read::read_to_string(
+      &mut archive.by_name("OPS/index.xhtml").expect("OPS/index.xhtml"),
+      &mut page,
+    )
+    .unwrap();
+    assert_eq!(
+      (
+        stylesheets(&page),
+        page.matches("data-standin").count(),
+        page
+          .matches(
+            "<span class=\"ltx_text fas fa-star ltx_standin\" aria-label=\"star\" role=\"img\">\u{2605}</span>"
+          )
+          .count(),
+        page
+          .matches("<mtext class=\"ltx_mathvariant_italic fas fa-star ltx_standin\">\u{2605}</mtext>")
+          .count()
+      ),
+      (vec!["LaTeXML.css", "ltx-article.css"], 0, 1, 1),
+      "{page}"
+    );
+  }
+
+  /// XHTML 1.1 keeps a stand-in's twin as text (the html5 pre-pass only): it links no style sheet a binding requires,
+  /// so the icon shows once, its twin, online and off (OD #1249; FASTANDINLEGACY).
+  #[test]
+  fn an_xhtml_page_links_no_binding_stylesheet_and_keeps_the_twin() {
+    let (log, dir) = convert(DOC, &["--format=xhtml", "--dest=index.xhtml"]);
+    assert_eq!(
+      (lines(&log, "Error:"), lines(&log, "Warning:")),
+      (vec![], vec![GITHUB_WARNING]),
+      "{log}"
+    );
+    let page = read(dir.path(), "index.xhtml");
+    assert_eq!(
+      (
+        stylesheets(&page).contains(&FA5_CSS),
+        page.matches("data-standin").count(),
+        page
+          .matches(
+            "class=\"ltx_text fas fa-star ltx_standin\" aria:label=\"star\" aria:role=\"img\">\u{2605}</span>"
+          )
+          .count()
+      ),
+      (false, 0, 1),
+      "{page}"
+    );
+  }
+
+  /// `\lxRequireResource` (latexml.sty.ltxml:244-248): an inline `content=` style sheet reaches the XML and the HTML
+  /// head; an option `RequireResource` does not take is Perl's CheckOptions Error, and the resource is still linked.
+  #[test]
+  fn an_inline_resource_round_trips_and_an_unknown_option_errs() {
+    const TEX: &str = "\\documentclass{article}\n\\usepackage{latexml}\n\
+                       \\lxRequireResource[type=text/css,content={.ltx_p{color:green}}]{}\n\
+                       \\lxRequireResource[type=text/css,bogus=1]{https://example.org/x.css}\n\
+                       \\begin{document}\nText.\n\\end{document}\n";
+    let (log, dir) = convert(TEX, &["--format=xml", "--dest=index.xml"]);
+    assert_eq!(
+      lines(&log, "Error:"),
+      ["Error:misdefined:RequireResource RequireResource does not accept options:bogus"],
+      "{log}"
+    );
+    let xml = read(dir.path(), "index.xml");
+    for resource in [
+      "<resource type=\"text/css\">.ltx_p{color:green}</resource>",
+      "<resource src=\"https://example.org/x.css\" type=\"text/css\"/>",
+    ] {
+      assert_eq!(xml.matches(resource).count(), 1, "{resource}\n{xml}");
+    }
+    let (_, dir) = convert(TEX, &["--format=html5", "--dest=index.html"]);
+    let html = read(dir.path(), "index.html");
+    for head in [
+      "<style type=\"text/css\">.ltx_p{color:green}</style>",
+      "<link rel=\"stylesheet\" href=\"https://example.org/x.css\" type=\"text/css\">",
+    ] {
+      assert_eq!(html.matches(head).count(), 1, "{head}\n{html}");
+    }
+  }
+}

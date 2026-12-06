@@ -1,5 +1,5 @@
 //! Guards for batch FAICONS (ar5iv issue 512, OXIDIZED_DESIGN_DIVERGENCES #1217): the end-of-document Warning that
-//! names the FontAwesome icons left without a Unicode glyph, which the repros' own rows (`package-bindings/
+//! names the FontAwesome icons left without a Unicode glyph (worded by FAMAIN, OD #1249: the web font draws them), which the repros' own rows (`package-bindings/
 //! fontawesome5_icons_carry_their_glyph.tex`, `fontawesome_icons_carry_their_glyph.tex`) count but cannot read.
 use latexml::util::test::convert_files_with;
 
@@ -22,7 +22,8 @@ fn fontawesome_warning_names_each_unmapped_icon_once() {
     assert_eq!(
       warnings,
       [format!(
-        "Warning:missing_feature:fontawesome No Unicode glyph for the icon(s): {names}; each is an empty, named image"
+        "Warning:missing_feature:fontawesome No Unicode stand-in for the icon(s): {names}; each shows only where the \
+         Font Awesome stylesheet loads"
       )],
       "{log}"
     );

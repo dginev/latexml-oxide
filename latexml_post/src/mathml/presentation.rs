@@ -583,22 +583,16 @@ fn pmml(doc: &PostDocument, node: &Node) -> NodeData {
     // presentation child must not double-count — Perl overwrites).
     attach_source_padding(node, &mut result);
   }
-  if let NodeData::Element { ref mut attributes, .. } = result {
-    // Perl L350-352: merge the source node's class onto the result.
-    if let Some(cl) = node.get_attribute("class")
-      && !cl.is_empty()
-    {
-      let attrs = attributes.get_or_insert_with(Default::default);
-      match attrs.get("class") {
-        Some(ocl) if !ocl.is_empty() && *ocl != cl => {
-          let merged = format!("{ocl} {cl}");
-          attrs.insert("class".to_string(), merged);
-        },
-        _ => {
-          attrs.insert("class".to_string(), cl);
-        },
-      }
+  // Perl L350-352: merge the source node's class onto the result. A stand-in's (OD #1249) goes on the token that
+  // holds its twin instead, never on a wrapper (`\boxed`'s menclose, `\mathrlap`'s mpadded), which keeps its own.
+  if let Some(cl) = node.get_attribute("class").filter(|cl| !cl.is_empty()) {
+    let standin = cl.split_whitespace().any(|c| c == "ltx_standin");
+    match standin.then(|| standin_token(&mut result)).flatten() {
+      Some(token) => merge_class(token, cl),
+      None => merge_class(&mut result, cl),
     }
+  }
+  if let NodeData::Element { ref mut attributes, .. } = result {
     // Perl L354-355: record the source role so the spacewalk can atom-type
     // composite results (XMApp/XMDual with role=RELOP etc., not just tokens).
     if let Some(role) = node.get_attribute("role") {
@@ -607,6 +601,60 @@ fn pmml(doc: &PostDocument, node: &Node) -> NodeData {
     }
   }
   result
+}
+
+/// Perl MathML.pm L350-352: `class` joined onto an element result's own.
+fn merge_class(result: &mut NodeData, cl: String) {
+  if let NodeData::Element { attributes, .. } = result {
+    let attrs = attributes.get_or_insert_with(Default::default);
+    match attrs.get("class") {
+      Some(ocl) if !ocl.is_empty() && *ocl != cl => {
+        let merged = format!("{ocl} {cl}");
+        attrs.insert("class".to_string(), merged);
+      },
+      _ => {
+        attrs.insert("class".to_string(), cl);
+      },
+    }
+  }
+}
+
+const TOKEN_TAGS: [&str; 4] = ["m:mtext", "m:mi", "m:mn", "m:mo"];
+
+fn is_token(data: &NodeData) -> bool {
+  matches!(data, NodeData::Element { tag, .. } if TOKEN_TAGS.contains(&tag.as_str()))
+}
+
+/// The one token inside a wrapper result, which holds a stand-in's twin; `None` when the result is itself a token
+/// or holds other than exactly one.
+fn standin_token(result: &mut NodeData) -> Option<&mut NodeData> {
+  fn count(data: &NodeData) -> usize {
+    match data {
+      NodeData::Element { children, .. } => children
+        .iter()
+        .map(|child| usize::from(is_token(child)) + count(child))
+        .sum(),
+      _ => 0,
+    }
+  }
+  fn first(data: &mut NodeData) -> Option<&mut NodeData> {
+    let NodeData::Element { children, .. } = data else {
+      return None;
+    };
+    for child in children {
+      if is_token(child) {
+        return Some(child);
+      }
+      if let Some(token) = first(child) {
+        return Some(token);
+      }
+    }
+    None
+  }
+  if is_token(result) || count(result) != 1 {
+    return None;
+  }
+  first(result)
 }
 
 /// Add `node`'s lpadding/rpadding (converted to em) onto `result`'s internal

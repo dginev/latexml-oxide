@@ -12,8 +12,11 @@ use std::{
   sync::LazyLock,
 };
 
-use latexml_core::util::pathname;
-use libxml::tree::Node;
+use latexml_core::{
+  document::resource::{BINDING_RESOURCE_CLASS, is_remote},
+  util::pathname,
+};
+use libxml::tree::{Namespace, Node, NodeType};
 use regex::Regex;
 use rustc_hash::FxHashMap as HashMap;
 
@@ -335,12 +338,14 @@ pub struct XSLT {
   stylesheet_path:    Option<String>,
   /// Parameters to pass to the XSLT stylesheet.
   parameters:         HashMap<String, String>,
-  /// Whether to remove resource requests (CSS/JS not copied).
+  /// Whether to remove resource requests (CSS/JS not copied), a binding's remote style sheet kept (OD #1249).
   no_resources:       bool,
   /// Resource directory for copied resources.
   resource_directory: Option<String>,
   /// Search paths for finding resources.
   searchpaths:        Vec<String>,
+  /// Whether a stand-in's twin becomes its `data-standin` attribute before the transform ([`standin_to_attribute`]).
+  standin_attribute:  bool,
   /// The resources this processor already put in place, as (source, type, destination, whether its
   /// `@import`s were followed too): a split run asks for the same CSS/JS on every page, and the search
   /// (~35 `statx` a page) and the copy are made once per conversion (Nasser's 71,476-page document, #777
@@ -392,6 +397,13 @@ impl XSLT {
       },
     };
 
+    // The html5 sheets turn a `data:` attribute into `data-*` (LaTeXML-common.xsl `USE_DATA_ATTRIBUTES`); epub
+    // (USE_HTML5 too) keeps the twin as text, as it links no remote style sheet (OD #1249).
+    let sheet = stylesheet
+      .rsplit(['/', '\\', ':'])
+      .next()
+      .unwrap_or(stylesheet);
+    let standin_attribute = matches!(sheet, "LaTeXML-html5.xsl" | "LaTeXML-xhtml5.xsl");
     Ok(XSLT {
       name: format!(
         "XSLT[using {}]",
@@ -404,6 +416,7 @@ impl XSLT {
       no_resources,
       resource_directory,
       searchpaths,
+      standin_attribute,
       copied: RefCell::default(),
     })
   }
@@ -425,7 +438,7 @@ impl XSLT {
     imports: Option<&mut HashSet<PathBuf>>,
   ) -> String {
     // If it's a URL, return as-is
-    if src.starts_with("http://") || src.starts_with("https://") || src.starts_with("//") {
+    if is_remote(src) {
       return src.to_string();
     }
 
@@ -610,7 +623,7 @@ impl XSLT {
 
   /// The `CSS`/`JAVASCRIPT`/`ICON` stylesheet parameter (a `"a|b|c"` quoted pipe-list) with each entry copied
   /// and replaced by the path `copy_resource` returns (Perl `XSLT::process` L71-78). This runs regardless of
-  /// `no_resources`: `--nodefaultresources` drops only the `<ltx:resource>` nodes (Perl L62-78).
+  /// `no_resources`: `--nodefaultresources` drops only `<ltx:resource>` nodes (Perl L62-78, OD #1249).
   fn copy_param_resources(
     &self,
     doc: &PostDocument,
@@ -775,10 +788,58 @@ fn copy_css_imports(src: &Path, dest: &Path, roots: &Roots, seen: &mut HashSet<P
   placed
 }
 
+/// LaTeXML's `data:` namespace, whose attributes the html5 sheets copy as `data-*` (LaTeXML-common.xsl
+/// copy-attribute).
+const DATA_NS: &str = "http://dlmf.nist.gov/LaTeXML/data";
+
+/// A stand-in (class token `ltx_standin`, whatever element an icon's text collapsed into) gives its own text to
+/// `data:standin`, which the html5 sheets write as `data-standin` and LaTeXML.css draws with a zero-specificity
+/// `::before`, so a style sheet drawing the element itself (Font Awesome) wins (DG 2026-12-05, OD #1249). Done here,
+/// once per stand-in, so the transform pays no per-node test.
+fn standin_to_attribute(doc: &mut PostDocument) {
+  let owners = doc.findnodes("//*[contains(@class,'ltx_standin')]");
+  if owners.is_empty() {
+    return;
+  }
+  let Some(mut root) = doc.get_document_element() else {
+    return;
+  };
+  // Fail-safe: with no `data` prefix to write under, every twin stays as text.
+  let Some(ns) = root
+    .get_namespace_declarations()
+    .into_iter()
+    .find(|ns| ns.get_prefix() == "data" && ns.get_href() == DATA_NS)
+    .or_else(|| Namespace::new("data", DATA_NS, &mut root).ok())
+  else {
+    return;
+  };
+  for mut owner in owners {
+    if !owner
+      .get_attribute("class")
+      .is_some_and(|class| class.split_whitespace().any(|c| c == "ltx_standin"))
+    {
+      continue;
+    }
+    let texts: Vec<Node> = owner
+      .get_child_nodes()
+      .into_iter()
+      .filter(|child| child.get_type() == Some(NodeType::TextNode))
+      .collect();
+    let twin: String = texts.iter().map(Node::get_content).collect();
+    if twin.is_empty() || owner.set_attribute_ns("standin", &twin, &ns).is_err() {
+      continue;
+    }
+    for mut text in texts {
+      text.unlink_node();
+      doc.discard_subtree(text);
+    }
+  }
+}
+
 impl Processor for XSLT {
   fn get_name(&self) -> &str { &self.name }
 
-  fn process(&mut self, doc: PostDocument, _nodes: Vec<Node>) -> ProcessResult {
+  fn process(&mut self, mut doc: PostDocument, _nodes: Vec<Node>) -> ProcessResult {
     let stylesheet_path = match &self.stylesheet_path {
       Some(p) => p.clone(),
       None => return Ok(vec![doc]),
@@ -794,9 +855,20 @@ impl Processor for XSLT {
     // Handle resource elements first (before transformation removes them)
     let resource_nodes = doc.findnodes("//ltx:resource[@src]");
     if self.no_resources {
-      // Perl L64-65: remove resource nodes so XSLT won't generate CSS/JS links
+      // Perl L64-65 removes every resource node. Kept (DG rulings 2026-12-05, OD #1249): a remote style sheet a compiled
+      // binding required, which ar5iv.sty's rewrite keeps for the ar5iv profile (no default resources); never one the
+      // document asked for, nor a remote script.
       for mut node in resource_nodes {
-        node.unlink_node();
+        let keep = node.get_attribute("type").as_deref() == Some("text/css")
+          && node.get_attribute("src").is_some_and(|src| is_remote(&src))
+          && node.get_attribute("class").is_some_and(|class| {
+            class
+              .split_whitespace()
+              .any(|c| c == BINDING_RESOURCE_CLASS)
+          });
+        if !keep {
+          node.unlink_node();
+        }
       }
     } else {
       for node in &resource_nodes {
@@ -811,6 +883,10 @@ impl Processor for XSLT {
           }
         }
       }
+    }
+
+    if self.standin_attribute {
+      standin_to_attribute(&mut doc);
     }
 
     // Perl XSLT.pm:71-78: the --css/--javascript/icon params carry where copyResource put each file, relative

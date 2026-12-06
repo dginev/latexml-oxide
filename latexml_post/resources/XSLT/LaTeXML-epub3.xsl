@@ -88,6 +88,12 @@
     </xsl:if>
   </xsl:template>
 
+  <!-- EPUB 3.3 allows remote resources only for audio, video and fonts (epubcheck RSC-006): a remote style sheet or
+       script is not linked, and a stand-in keeps its text, which no style sheet draws over (latexml-oxide
+       OXIDIZED_DESIGN_DIVERGENCES #1249). -->
+  <xsl:template match="ltx:resource[starts-with(@src,'http://') or starts-with(@src,'https://')
+                       or starts-with(@src,'//')]" mode="inhead"/>
+
   <!-- And, probably ePub pages do not need headers or footers -->
   <xsl:template match="/" mode="header"/>
   <xsl:template match="/" mode="footer"/>

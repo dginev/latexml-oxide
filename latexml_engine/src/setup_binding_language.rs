@@ -768,10 +768,26 @@ macro_rules! RegisterDocumentNamespace(
   }
 );
 #[macro_export]
+/// Perl `RequireResource($resource, %options)`: `RequireResource!("ltx-book.css")`,
+/// `RequireResource!(url, type => "text/css")`, or with no name (Perl's `undef`)
+/// `RequireResource!(type => "text/css", content => "…")`; the options are
+/// `type`, `media` and `content` (`latexml_core::binding::content::require_resource_with`). The binding is the
+/// resource's origin (OD #1249).
 macro_rules! RequireResource(
-  ($resource:expr_2021) => {
-    require_resource(Resource{name: $resource.to_string(), ..Resource::default()})
-  }
+  ($($key:ident => $value:expr_2021),+ $(,)?) => {
+    require_resource_with::<&str, String>(
+      "",
+      [$((stringify!($key), $value.to_string())),+],
+      latexml_core::document::resource::ResourceOrigin::Binding,
+    )?
+  };
+  ($resource:expr_2021 $(, $key:ident => $value:expr_2021)* $(,)?) => {
+    require_resource_with::<&str, String>(
+      &$resource.to_string(),
+      [$((stringify!($key), $value.to_string())),*],
+      latexml_core::document::resource::ResourceOrigin::Binding,
+    )?
+  };
 );
 
 #[macro_export]

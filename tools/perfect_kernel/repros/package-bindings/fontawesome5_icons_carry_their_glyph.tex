@@ -4,24 +4,31 @@
 % expect:  0 errors; an icon is a text with its Unicode twin (U+FE0E after an emoji code point), role img and its
 %          name as label, in a cell too; one Warning names the unmapped icons: orcid, address-card, github;
 %          `[regular]` prints the outline (FA4's `-o` twin) where one exists, else the solid glyph, as pdflatex's
-%          rating line "★★⯨☆" (fontawesome5-generic-helper.sty `\__fontawesome_icon_at:nnnn`)
-% status:  RED (MAINDEC04) -> GREEN (FAICONS)
+%          rating line "★★⯨☆" (fontawesome5-generic-helper.sty `\__fontawesome_icon_at:nnnn`); the class is the web
+%          font's as pdflatex's font: `far` where the regular font has the glyph (heart, angry), `fas` where it falls
+%          back (`\faCheck[regular]`), `fab` for a brand; `ltx_standin` on an icon with a twin; an icon with none keeps
+%          its colour and size; the stylesheet a binding's resource, marked so (OD #1249)
+% status:  RED (MAINDEC04) -> GREEN (FAICONS); RED (FA5STAR: `fas` for every icon, a twinless icon's colour lost) -> GREEN (FAMAIN); RED (FAMAIN: the resource unmarked) -> GREEN (FAMAINr1)
 % preload: ar5iv.sty
+% requires: fa5free0regular.tfm fa5free1regular.tfm fa5free3regular.tfm
 % row:     errors 0
 % row:     warnings 1
-% row:     has `<text aria:label="check" aria:role="img" class="fas fa-check" xml:id="p1.1.1">✓</text>`
-% row:     has `<text aria:label="angry" aria:role="img" class="fas fa-angry" color="#FF0000" xml:id="p1.1.3">😠︎</text>`
-% row:     has `<text aria:label="pencil-alt" aria:role="img" class="fas fa-pencil-alt" xml:id="p1.1.4">✏︎</text>`
+% row:     has `<text aria:label="check" aria:role="img" class="fas fa-check ltx_standin" xml:id="p1.1.1">✓</text>`
+% row:     has `<text aria:label="angry" aria:role="img" class="far fa-angry ltx_standin" color="#FF0000" xml:id="p1.1.3">😠︎</text>`
+% row:     has `<text aria:label="pencil-alt" aria:role="img" class="fas fa-pencil-alt ltx_standin" xml:id="p1.1.4">✏︎</text>`
 % row:     has `<text aria:label="address-card" aria:role="img" class="fas fa-address-card" xml:id="p1.1.7"/>`
-% row:     has `<td align="left" xml:id="p1.1.8.1.1"><text aria:label="star" aria:role="img" class="fas fa-star" xml:id="p1.1.8.1.1.1">★</text></td>`
-% row:     count 2 `aria:label="orcid"`
+% row:     has `<td align="left" xml:id="p1.1.8.1.1"><text aria:label="star" aria:role="img" class="fas fa-star ltx_standin" xml:id="p1.1.8.1.1.1">★</text></td>`
+% row:     has `<td align="left" xml:id="p1.1.8.1.2"><text aria:label="github" aria:role="img" class="fab fa-github" xml:id="p1.1.8.1.2.1"/></td>`
+% row:     count 3 `aria:label="orcid" aria:role="img" class="fab fa-orcid"`
 % row:     lacks `inline-block`
-% row:     has `<p xml:id="p2.1">Rated <text aria:label="star" aria:role="img" class="fas fa-star" xml:id="p2.1.1">★</text><text aria:label="star" aria:role="img" class="fas fa-star" xml:id="p2.1.2">★</text><text aria:label="star-half" aria:role="img" class="fas fa-star-half" xml:id="p2.1.3">⯨</text><text aria:label="star" aria:role="img" class="fas fa-star" xml:id="p2.1.4">☆</text> of four.</p>`
-% row:     has `<text aria:label="heart" aria:role="img" class="fas fa-heart" xml:id="p3.1.1">♡</text>`
-% row:     has `<text aria:label="hourglass" aria:role="img" class="fas fa-hourglass" xml:id="p3.1.2">⧖</text>`
-% row:     has `<text aria:label="times-circle" aria:role="img" class="fas fa-times-circle" xml:id="p3.1.3">⊗</text>`
-% row:     has `<text aria:label="check" aria:role="img" class="fas fa-check" xml:id="p3.1.4">✓</text>`
-% row:     has `<text aria:label="file-alt" aria:role="img" class="fas fa-file-alt" xml:id="p3.1.5">🖹</text>`
+% row:     has `<p xml:id="p2.1">Rated <text aria:label="star" aria:role="img" class="fas fa-star ltx_standin" xml:id="p2.1.1">★</text><text aria:label="star" aria:role="img" class="fas fa-star ltx_standin" xml:id="p2.1.2">★</text><text aria:label="star-half" aria:role="img" class="fas fa-star-half ltx_standin" xml:id="p2.1.3">⯨</text><text aria:label="star" aria:role="img" class="far fa-star ltx_standin" xml:id="p2.1.4">☆</text> of four.</p>`
+% row:     has `<text aria:label="heart" aria:role="img" class="far fa-heart ltx_standin" xml:id="p3.1.1">♡</text>`
+% row:     has `<text aria:label="hourglass" aria:role="img" class="far fa-hourglass ltx_standin" xml:id="p3.1.2">⧖</text>`
+% row:     has `<text aria:label="times-circle" aria:role="img" class="far fa-times-circle ltx_standin" xml:id="p3.1.3">⊗</text>`
+% row:     has `<text aria:label="check" aria:role="img" class="fas fa-check ltx_standin" xml:id="p3.1.4">✓</text>`
+% row:     has `<text aria:label="file-alt" aria:role="img" class="fas fa-file-alt ltx_standin" xml:id="p3.1.5">🖹</text>`
+% row:     has `<p xml:id="p4.1">No twin, coloured and sized: <text aria:label="github" aria:role="img" class="fab fa-github" color="#0000FF" xml:id="p4.1.1"/> <text aria:label="orcid" aria:role="img" class="fab fa-orcid" fontsize="144%" xml:id="p4.1.2"/>.</p>`
+% row:     has `<resource class="ltx_binding_resource" src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.9.0/css/all.min.css" type="text/css"/>`
 \documentclass{article}
 \usepackage{xcolor}
 \usepackage{fontawesome5}
@@ -35,4 +42,6 @@ Unmapped \faOrcid{} twice \faOrcid{} and \faIcon{address-card}.
 Rated \faStar\faStar\faStarHalf\faStar[regular] of four.
 
 Outlines \faIcon[regular]{heart} \faHourglass[regular] \faTimesCircle[regular]; solid \faCheck[regular] \faIcon*{file}.
+
+No twin, coloured and sized: \textcolor{blue}{\faGithub} {\Large\faOrcid}.
 \end{document}

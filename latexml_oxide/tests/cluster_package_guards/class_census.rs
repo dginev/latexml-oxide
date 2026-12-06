@@ -693,8 +693,8 @@ fn nlctuserguide_entries_defined_in_run() {
   assert_eq!(warning_count(&stderr), 1, "{stderr}");
   assert!(
     stderr.lines().any(|l| l
-      == "Warning:missing_feature:fontawesome No Unicode glyph for the icon(s): sliders, bars, toggle-on, toggle-off, \
-          terminal, file-pdf-o; each is an empty, named image"),
+      == "Warning:missing_feature:fontawesome No Unicode stand-in for the icon(s): sliders, bars, toggle-on, toggle-off, \
+          terminal, file-pdf-o; each shows only where the Font Awesome stylesheet loads"),
     "{stderr}"
   );
   let flat = regex::Regex::new(r">\s+<")

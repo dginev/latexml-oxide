@@ -368,7 +368,8 @@ pub fn convert_to_html(tex: &str) -> Result<String, String> {
 pub struct HtmlOptions {
   /// Link and copy the bundled CSS/JS (`true`, Perl `defaultresources`). With no
   /// destination the files land in the working directory; `false` is the
-  /// `--nodefaultresources` equivalent: no links to them, nothing written.
+  /// `--nodefaultresources` equivalent: no links to them, nothing written (a remote
+  /// `https://…` stylesheet a binding requires stays linked, OD #1249).
   pub default_resources: bool,
 }
 

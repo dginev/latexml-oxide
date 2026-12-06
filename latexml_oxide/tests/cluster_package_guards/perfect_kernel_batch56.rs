@@ -11710,19 +11710,19 @@ fn fontawesome_icons_read_their_optional() {
     None,
   );
   assert_eq!(error_count(&stderr), 0, "{stderr}");
-  // battery-2 has no Unicode twin: one Warning names it (FAICONS).
+  // battery-2 has no Unicode twin: one Warning names it (FAICONS); the classes mark the twins (FAMAIN, OD #1249).
   assert_eq!(warning_count(&stderr), 1, "{stderr}");
   assert!(
     stderr.lines().any(|l| l
-      == "Warning:missing_feature:fontawesome No Unicode glyph for the icon(s): battery-2; each is an empty, named \
-          image"),
+      == "Warning:missing_feature:fontawesome No Unicode stand-in for the icon(s): battery-2; each shows only where \
+          the Font Awesome stylesheet loads"),
     "{stderr}"
   );
   latexml::util::test::assert_element(
     &xml,
     "para",
     &[r#"xml:id="p1""#],
-    r#"<para xml:id="p1"><p>Charge <text aria:label="battery-2" aria:role="img" class="fa fa-battery-2"/> and <text aria:label="battery-4" aria:role="img" class="fa fa-battery-4">🔋︎</text> full, <text aria:label="hourglass-half" aria:role="img" class="fa fa-hourglass-half">⏳︎</text> and <text aria:label="hourglass" aria:role="img" class="fa fa-hourglass">⌛︎</text> now.</p></para>"#,
+    r#"<para xml:id="p1"><p>Charge <text aria:label="battery-2" aria:role="img" class="fa fa-battery-2"/> and <text aria:label="battery-4" aria:role="img" class="fa fa-battery-4 ltx_standin">🔋︎</text> full, <text aria:label="hourglass-half" aria:role="img" class="fa fa-hourglass-half ltx_standin">⏳︎</text> and <text aria:label="hourglass" aria:role="img" class="fa fa-hourglass ltx_standin">⌛︎</text> now.</p></para>"#,
   );
 }
 

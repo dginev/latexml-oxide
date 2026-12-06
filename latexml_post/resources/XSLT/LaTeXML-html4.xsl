@@ -21,6 +21,11 @@
   <!-- Include all LaTeXML to xhtml modules -->
   <xsl:import href="LaTeXML-all-xhtml.xsl"/>
 
+  <!-- This format keeps a stand-in's twin as text (latexml-oxide OXIDIZED_DESIGN_DIVERGENCES #1249): a remote style
+       sheet a binding requires to draw that glyph (fontawesome's) is not linked, or the icon would show twice. -->
+  <xsl:template match="ltx:resource[@type='text/css']
+                       [contains(concat(' ',normalize-space(@class),' '),' ltx_binding_resource ')]" mode="inhead"/>
+
   <!-- Override the output method & parameters -->
   <xsl:output
       method = "html"

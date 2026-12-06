@@ -804,6 +804,11 @@ cite                 { font-style: normal; }
     transform: scaleY(-1); }
 
 /* .ltx_phantom handled in xslt */
+/* A stand-in draws its text only where no other stylesheet draws the element (DG 2026-12-05; OD #1249). */
+:where(.ltx_standin)::before { content: attr(data-standin); }
+/* A named inline image another stylesheet makes an inline-block (Font Awesome's icons, on whatever element they
+   collapsed into) takes no paragraph indent. */
+:where([role="img"]) { text-indent: 0; }
 /* A text \vphantom is a strut: its argument's height and depth, no width (latex.ltx:15613-15617 `\finph@nt`;
    DG 2026-11-23). overflow:clip keeps the baseline (hidden would move it to the bottom edge); one \hbox, no wrap. */
 .ltx_phantom.ltx_vphantom {

@@ -5410,6 +5410,44 @@ pub fn require_resource(mut resource: Resource) {
   // }
 }
 
+/// The options [`require_resource_with`] takes, Perl Package.pm:3134 `$resource_options`.
+pub const RESOURCE_OPTIONS: [&str; 3] = ["type", "media", "content"];
+
+/// Perl `RequireResource($resource, %options)` (Package.pm:3139-3158): `name` (empty for Perl's `undef`) with the
+/// options `type`, `media` and `content`. Any other option is the Error Perl's `CheckOptions` raises
+/// (Package.pm:1062-1067), and the resource is still required. An absolute URL (`https://…`) is kept as the link's
+/// target: post-processing neither reads nor copies it (Perl Post/XSLT.pm:93). `origin` is who asks (OD #1249).
+pub fn require_resource_with<K: AsRef<str>, V: Into<String>>(
+  name: &str,
+  options: impl IntoIterator<Item = (K, V)>,
+  origin: ResourceOrigin,
+) -> Result<()> {
+  let mut resource = Resource {
+    name: name.to_string(),
+    origin,
+    ..Resource::default()
+  };
+  let mut bad: Vec<String> = Vec::new();
+  for (key, value) in options {
+    match key.as_ref() {
+      "type" => resource.mimetype = value.into(),
+      "media" => resource.media = value.into(),
+      "content" => resource.content = value.into(),
+      other => bad.push(other.to_string()),
+    }
+  }
+  if !bad.is_empty() {
+    bad.sort();
+    Error!(
+      "misdefined",
+      "RequireResource",
+      s!("RequireResource does not accept options:{}", bad.join(", "))
+    );
+  }
+  require_resource(resource);
+  Ok(())
+}
+
 /// Does the class `name` resolve to a file of the TeX distribution, neither beside the document (its own directory or
 /// below it, a `filecontents` one) nor beside `binding`'s own class?
 fn is_unrelated_distribution_class(name: &str, binding: &str) -> bool {

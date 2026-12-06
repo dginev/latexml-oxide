@@ -1693,9 +1693,10 @@ const FA_UNMAPPED: &str = "lx@fontawesome@unmapped";
 /// The style `\faStyle` sets, which an icon with none given takes (fontawesome5.sty:48 `\l_fontawesome_style_str`).
 const FA_STYLE: &str = "lx@fontawesome@style";
 
-/// The values an icon's constructor fills in: `glyph`, the icon's Unicode twin, and `label`, its accessible name.
+/// The values an icon's constructor fills in: `glyph`, the icon's Unicode twin, `label`, its accessible name, and
+/// `class`, `classes` plus `ltx_standin` when it has a twin (OD #1249).
 /// A name with no twin is kept for the end-of-document Warning ([`fa_warn_unmapped`]); 2401.00905's Table 1.
-pub(crate) fn fa_icon_properties(name: &str) -> SymHashMap<Stored> {
+pub(crate) fn fa_icon_properties(name: &str, classes: &str) -> SymHashMap<Stored> {
   let name = name.trim();
   let glyph = match fa_glyph(name) {
     Some(glyph) => glyph,
@@ -1712,7 +1713,18 @@ pub(crate) fn fa_icon_properties(name: &str) -> SymHashMap<Stored> {
       ""
     },
   };
-  stored_map!("glyph" => glyph, "label" => name.to_string())
+  fa_glyph_properties(name, glyph, classes)
+}
+
+/// `glyph`, `label` and `class` for an icon: the twin is the element's text, which the HTML stylesheet draws only
+/// where the Font Awesome stylesheet draws nothing (`ltx_standin`, LaTeXML.css; DG ruling 2026-12-05, OD #1249).
+fn fa_glyph_properties(name: &str, glyph: &'static str, classes: &str) -> SymHashMap<Stored> {
+  let class = if glyph.is_empty() {
+    classes.to_string()
+  } else {
+    s!("{classes} ltx_standin")
+  };
+  stored_map!("glyph" => glyph, "label" => name.to_string(), "class" => class)
 }
 
 /// An icon's Unicode twin, by name.
@@ -1734,7 +1746,7 @@ pub(crate) fn fa_warn_unmapped() -> Result<()> {
     "missing_feature",
     "fontawesome",
     s!(
-      "No Unicode glyph for the icon(s): {}; each is an empty, named image",
+      "No Unicode stand-in for the icon(s): {}; each shows only where the Font Awesome stylesheet loads",
       unmapped.replace(' ', ", ")
     )
   );
@@ -1801,11 +1813,24 @@ fn fa5_icon_properties(
   };
   let style = style.map_or_else(|| lookup_string(FA_STYLE), ToString::to_string);
   let regular = !matches!(style.as_str(), "solid" | "b" | "bx");
-  let mut properties = match regular.then(|| fa_glyph(&s!("{name}-o"))).flatten() {
-    Some(outline) => stored_map!("glyph" => outline, "label" => name),
-    None => fa_icon_properties(&name),
-  };
   let (_, _, font, slot) = FA5_ICONS[icon];
+  // The web font as the TeX font: brands have one series; a regular icon falls back to solid where the regular font
+  // lacks its slot (ufontawesomefree0.fd, `\iffontchar`; trusted when no TFM is found).
+  let (prefix, outline) = if font.starts_with("brands") {
+    ("fab", None)
+  } else if regular
+    && tfm::tfm_for(&s!("fa5{font}regular"))
+      .is_none_or(|tfm| tfm.char_dims(u32::from(slot), 0).is_some())
+  {
+    ("far", fa_glyph(&s!("{name}-o")))
+  } else {
+    ("fas", None)
+  };
+  let classes = s!("{prefix} fa-{name}");
+  let mut properties = match outline {
+    Some(outline) => fa_glyph_properties(&name, outline, &classes),
+    None => fa_icon_properties(&name, &classes),
+  };
   properties.insert("known", Stored::Bool(true));
   properties.insert("fa_font", Stored::String(pin(font)));
   properties.insert("fa_slot", Stored::Int(i64::from(slot)));
@@ -1866,19 +1891,20 @@ LoadDefinitions!({
   // Perl L17: xparse is loaded for ExplSyntax-ish macros. Rust's xparse
   // is already handled; make the RequirePackage explicit for parity.
   RequirePackage!("xparse");
-  // Perl L22-23: CDN RequireResource (external URL). Rust's RequireResource!
-  // takes a local resource name only; CSS URL loading is a separate concern.
+  // Perl L22-23: the Font Awesome stylesheet, linked from the HTML and never read here (OD #1249).
+  RequireResource!("https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.9.0/css/all.min.css", type => "text/css");
 
   // Perl L25's `\faIcon`, an image named for screen readers with its Unicode twin as text (ar5iv #512; 2401.00905).
   // The style is the font's series: `solid`, `b`, `bx` solid, any other regular (OD #1244). generic-helper.sty:29-61,
-  // ufontawesomefree0.fd:16-26.
+  // ufontawesomefree0.fd:16-26. The class is the web font's (`fas`/`far`/`fab`); `_force_font` keeps the colour and
+  // size of an icon with no twin, which only the web font draws (OD #1249; one with a twin gets them from its text).
   DefConstructor!("\\lx@fontawesome@icon{}",
-    "?#known(<ltx:text class='fas fa-#label' aria:role='img' aria:label='#label'>#glyph</ltx:text>)()",
+    "?#known(<ltx:text class='#class' aria:role='img' aria:label='#label' ?#glyph()(_force_font='true')>#glyph</ltx:text>)()",
     reversion => "\\faIcon{#1}",
     properties => sub[args] { fa5_icon_properties(args[0].as_ref(), None) },
     sizer => sub[whatsit] { fa5_icon_size(whatsit) });
   DefConstructor!("\\lx@fontawesome@icon@style{}{}",
-    "?#known(<ltx:text class='fas fa-#label' aria:role='img' aria:label='#label'>#glyph</ltx:text>)()",
+    "?#known(<ltx:text class='#class' aria:role='img' aria:label='#label' ?#glyph()(_force_font='true')>#glyph</ltx:text>)()",
     reversion => "\\faIcon[#1]{#2}",
     properties => sub[args] { fa5_icon_properties(args[1].as_ref(), args[0].as_ref()) },
     sizer => sub[whatsit] { fa5_icon_size(whatsit) });
