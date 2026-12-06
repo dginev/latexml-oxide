@@ -7,7 +7,7 @@ v0.8.1:
   - SPANREVERT — a math-array cell's `tex=` after `\sp@n`/`\psspan` shows `\lx@intercol` and an unbalanced `\hbox{`
     (its `}` comes after `\end{array}`), 2503.06763; 1
   - PSMATRIXFIGLOSS — 2503.06763 Figure 13's psmatrix (`\nput`, `\ovalnode*`; source lines 1879-1946) converts to its
-    caption only, with no Warning (content loss; base the same; not root-caused); 2
+    caption only, with no Warning (base the same; not root-caused); 2
 
 v0.8.2:
 
