@@ -1,4 +1,7 @@
-use crate::prelude::*;
+use crate::{
+  package::wrapfig_sty::{note_wrap_float_box, set_wrap_float_in_place},
+  prelude::*,
+};
 
 /// Perl floatfig.sty.ltxml L37-39: same direction-from-arg logic as
 /// floatflt — `v`/`r` prefix → right, else left.
@@ -65,7 +68,8 @@ LoadDefinitions!({
   // None → `width="0%"`). Compute in after_digest_begin, keep after_float in
   // after_digest (needs live `\@captype`). See floatflt_sty.rs for full details.
   DefEnvironment!("{floatingfigure}[]{Dimension}",
-    "<ltx:figure xml:id='#id' inlist='#inlist' float='#float' width='#pctwidth'>#tags #body</ltx:figure>",
+    // The float-up marker of the wrap floats (wrapfig_sty.rs, OD #1254).
+    "^^<ltx:figure xml:id='#id' inlist='#inlist' float='#float' width='#pctwidth'>#tags #body</ltx:figure>",
     // The begin code opens a TeX group of its own: a float box, as floatflt.sty:88 `\vbox\bgroup`.
     tex_group => { TexGroup::Box },
     before_digest => {
@@ -74,9 +78,13 @@ LoadDefinitions!({
     after_digest_begin => sub[whatsit] {
       whatsit.set_property("float", floatfig_float_direction(whatsit));
       whatsit.set_property("pctwidth", Stored::from(floatfig_pct_width(whatsit)));
+      note_wrap_float_box(whatsit);
     },
     after_digest => sub[whatsit] {
       engine::latex_constructs::after_float(whatsit);
+    },
+    before_construct => sub[document, whatsit] {
+      set_wrap_float_in_place(document, whatsit, "ltx:figure")?;
     });
 
   DefMacro!("\\fltitem[]{}", "\\item {#2}");

@@ -1,0 +1,17 @@
+% witness: none (row FLOATINNOTE's minimal `Body\footnote{\parpic{\fbox{X}} Note.}`)
+% oracle:  none: picins.sty is not in TeX Live 2025
+% engines: rust MAIN1239base = 2 Errors (`<ltx:figure> isn't allowed in` note, quote); perl = no picins binding,
+%          `\parpic` undefined (1 Error, 1 Warning)
+% expect:  0 errors, 0 warnings; P (float right) inside the note (an ltx:inline-logical-block), as a wrapfigure in a
+%          box; Q (float left) after the paragraph; the note's and the quote's words kept
+% status:  RED (MAIN1239base) -> GREEN (FLOATINNOTE r1)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{picins}
+\begin{document}
+Body\footnote{Note words. \parpic[r]{\fbox{P}} More note words.}.
+\begin{quote}
+\parpic[l]{\fbox{Q}} Quote words.
+\end{quote}
+After.
+\end{document}

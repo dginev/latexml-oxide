@@ -1,0 +1,15 @@
+% witness: none (floatfig's {floatingfigure}, floatfig_sty.rs)
+% oracle:  none: floatfig.sty is not in TeX Live 2025
+% engines: rust MAIN1239base = 1 Error (`<ltx:figure> isn't allowed in <ltx:quote>`); perl = 1 Error
+% expect:  0 errors, 0 warnings; the figure (FCap) after the paragraph; the quote's words kept
+% status:  RED (MAIN1239base) -> GREEN (FLOATINNOTE)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{floatfig}
+\begin{document}
+\begin{quote}
+\begin{floatingfigure}[r]{3cm}\fbox{F}\caption{FCap}\end{floatingfigure}
+Quote words.
+\end{quote}
+After.
+\end{document}

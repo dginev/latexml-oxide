@@ -1,0 +1,16 @@
+% witness: none (row WRAPFLOATCOND)
+% oracle:  pdflatex 0 errors: wrapstuff sets N in the footnote and Q inside the quote, beside "Quote words." (unlike
+%          wrapfig, it floats out of no list)
+% engines: rust MAIN1239base = 2 Errors (`<ltx:figure> isn't allowed in` note, quote), both in place; perl = no
+%          wrapstuff binding
+% expect:  0 errors, 0 warnings; N inside the note and Q inside the quote, each in an ltx:inline-logical-block
+% mechanism: Document::set_in_place for every {wrapstuff} (wrapstuff_sty.rs; OD #1254)
+% status:  RED (MAIN1239base) -> GREEN (FLOATINNOTE r1)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{wrapstuff}
+\begin{document}
+Body\footnote{Note words. \begin{wrapstuff}[type=figure,r,width=3cm]\fbox{N}\caption{NCap}\end{wrapstuff} More words.}.
+\begin{quote}\begin{wrapstuff}[type=figure,r,width=3cm]\fbox{Q}\caption{QCap}\end{wrapstuff} Quote words.\end{quote}
+After.
+\end{document}

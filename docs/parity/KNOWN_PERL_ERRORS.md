@@ -6674,7 +6674,14 @@ custom floats (bashful's `program`), the listings `lol` wrappers
 (`\lstinputlisting` in minipage > quote, listings.sty.ltxml:239 identical),
 rotating's sideways floats and subfloat's, so the float lands beside the quote
 in the enclosing `ltx:para` (or inside the enclosing box). Guard:
-`perfect_kernel_batch54::floats_escape_block_containers`.
+`perfect_kernel_batch54::floats_escape_block_containers`. The wrap floats are
+the same defect (wrapfig.sty.ltxml:21-48 `{wrapfigure}`/`{wraptable}`, and
+floatflt, floatfig, JHEP), also in an `{abstract}` and a `\footnote`:
+`\begin{abstract}\begin{wrapfigure}{r}{3cm}X\end{wrapfigure}A.\end{abstract}`
+errs where pdflatex is clean (2604.11706). Rust: they carry `^^` too, and
+one begun in a box (a footnote, a cell) is set in place there, as wrapfig's
+`\ifinner` does (OXIDIZED_DESIGN_DIVERGENCES #1254). Guards
+`perfect_kernel_batchfloatinnote::*`.
 
 ## 191. A misplaced `\omit`/`\span` opens a group it never closes (Rust fixes)
 

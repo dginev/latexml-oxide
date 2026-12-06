@@ -1,0 +1,25 @@
+% witness: 2604.11706 (main_arxiv.tex:66-73, a graphical abstract: `\begin{wrapfigure}[7]{r}{0.30\linewidth}` first in
+%          a revtex4-2 {abstract})
+% oracle:  pdflatex 0 errors; G set beside the abstract's words, inside the abstract block
+% engines: rust MAIN1239base = 1 Error (`<ltx:figure> isn't allowed in <ltx:abstract>`), the figure in the abstract;
+%          perl = 1 Error
+% expect:  0 errors, 0 warnings; the figure right after the abstract, before the first section; the abstract's
+%          words kept. (Kept inside the abstract, as TeX sets it, is an open DG question: OD #1254.)
+% status:  RED (MAIN1239base) -> GREEN (FLOATINNOTE)
+% preload: ar5iv.sty
+\documentclass[aps,prl]{revtex4-2}
+\usepackage{wrapfig,graphicx}
+\begin{document}
+\title{T}
+\author{A}
+\begin{abstract}
+\begin{wrapfigure}[7]{r}{0.30\linewidth}
+\centering
+\fbox{G}
+\end{wrapfigure}
+Abstract words here.
+\end{abstract}
+\maketitle
+\section{Intro}
+Body words.
+\end{document}

@@ -1,0 +1,17 @@
+% witness: none (row WRAPFLOATCOND)
+% oracle:  pdflatex 0 errors: W (a float.sty `listing` through `{wrapfloat}`, wrapfig.sty:265-301) set in the footnote;
+%          Q forced to float out of the quote, set after "After."
+% engines: rust MAIN1239base and FLOATINNOTE r0 = 2 Errors (`<ltx:float> isn't allowed in <ltx:note>`, `<ltx:figure>
+%          isn't allowed in <ltx:quote>`): {wrapfloat}'s pattern is a conditional, which a leading `^^` does not reach
+%          (replacement.rs `attach_float`, Perl Compiler.pm:103-106); perl = no {wrapfloat} binding
+% expect:  0 errors, 0 warnings; W inside the note (an ltx:inline-logical-block), Q after the paragraph
+% mechanism: `^^` at the head of each branch (OD #1254)
+% status:  RED (MAIN1239base) -> GREEN (FLOATINNOTE r1)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{float}\usepackage{wrapfig}\floatstyle{plain}\newfloat{listing}{tbp}{lol}
+\begin{document}
+Body\footnote{Note words. \begin{wraplisting}{r}{3cm}\fbox{W}\caption{WCap}\end{wraplisting} More words.}.
+\begin{quote}\begin{wrapfloat}{figure}{r}{3cm}\fbox{Q}\caption{QCap}\end{wrapfloat} Quote words.\end{quote}
+After.
+\end{document}

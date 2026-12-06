@@ -1,0 +1,15 @@
+% witness: none (OD #1254's open question)
+% oracle:  pdflatex 0 errors; the figure (N, "Figure 1: NCap") set in place inside the footnote: wrapfig.sty:104-107
+%          (`\WF@putfigmaybe`'s \ifinner branch)
+% engines: rust MAIN1239base and perl = 1 Error (`<ltx:figure> isn't allowed in <ltx:note>`), the figure inside the
+%          note; FLOATINNOTE r0 = 0 errors, the figure after the paragraph (the `^^` marker alone)
+% expect:  0 errors, 0 warnings; the figure inside the note (an ltx:inline-logical-block, the only route into
+%          ltx:note), "More note words." after it in the block
+% status:  RED (MAIN1239base) -> GREEN (FLOATINNOTE r1)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{wrapfig}
+\begin{document}
+Body\footnote{Note words. \begin{wrapfigure}{r}{3cm}\fbox{N}\caption{NCap}\end{wrapfigure} More note words.}.
+After.
+\end{document}

@@ -1,0 +1,24 @@
+% witness: none (review FLOATINNOTE r07)
+% oracle:  pdflatex 0 errors: NF ("NoteCap") set in the footnote
+% engines: rust MAIN1239base = 1 Error (`<ltx:figure> isn't allowed in <ltx:note>`), the figure in the note;
+%          FLOATINNOTE r0 = 0 errors, the figure after the paragraph, past the multicols and "Final words."
+% expect:  0 errors, 0 warnings; the figure inside the note (an ltx:inline-logical-block); the quote's and the
+%          section's words in order
+% status:  RED (FLOATINNOTE r0) -> GREEN (FLOATINNOTE r1)
+% preload: ar5iv.sty
+\documentclass[twocolumn]{article}
+\usepackage{wrapfig,multicol}
+\begin{document}
+\section{S}
+\begin{multicols}{2}
+Multi words.
+\begin{quote}
+In quote.\footnote{Note words A.
+\begin{wrapfigure}{r}{2cm}NF\caption{NoteCap}\end{wrapfigure}
+Note words B.}
+Quote after note.
+\end{quote}
+After quote.
+\end{multicols}
+Final words.
+\end{document}

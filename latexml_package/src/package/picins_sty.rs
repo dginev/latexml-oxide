@@ -3,7 +3,7 @@
 //! 1202.1923, 1601.06956 (lpor2014.cls); a paper's own copy is read after it (`author_files.rs` stand-ins).
 use crate::{
   engine::latex_constructs::{after_float, before_float},
-  package::wrapfig_sty::set_float_width_percent,
+  package::wrapfig_sty::{note_wrap_float_box, set_float_width_percent, set_wrap_float_in_place},
   prelude::*,
 };
 
@@ -51,8 +51,10 @@ LoadDefinitions!({
   \@tfor\@tempa:=#1\do{\if\@tempa f\let\lx@picins@box\fbox\fi\if\@tempa s\let\lx@picins@box\fbox\fi
     \if\@tempa o\let\lx@picins@box\fbox\fi\if\@tempa d\let\lx@picins@box\fbox\fi\if\@tempa x\let\lx@picins@box\fbox\fi}%
   \lx@picins@box}");
+  // The float-up marker of the wrap floats (wrapfig_sty.rs, OD #1254): a `\parpic` in a quote lands after it, one in a
+  // note stays there.
   DefEnvironment!("{lx@picins@parpic}{}{Dimension}",
-    "<ltx:figure xml:id='#id' inlist='#inlist' float='#float' ?#width(width='#width')>#tags#body</ltx:figure>",
+    "^^<ltx:figure xml:id='#id' inlist='#inlist' float='#float' ?#width(width='#width')>#tags#body</ltx:figure>",
     mode => "internal_vertical",
     tex_group => { TexGroup::Box },
     before_digest => { before_float("figure", None) },
@@ -70,8 +72,10 @@ LoadDefinitions!({
       if width > 0 {
         set_float_width_percent(whatsit, width);
       }
+      note_wrap_float_box(whatsit);
     },
-    after_digest => sub[whatsit] { after_float(whatsit); Ok(Vec::new()) }
+    after_digest => sub[whatsit] { after_float(whatsit); Ok(Vec::new()) },
+    before_construct => sub[document, whatsit] { set_wrap_float_in_place(document, whatsit, "ltx:figure")?; }
   );
 
   // `\picskip{n}` ends the hanging paragraph with picins.sty's `\old@par`, so lpor2014.cls's `\def\par{\picskip{0}}`

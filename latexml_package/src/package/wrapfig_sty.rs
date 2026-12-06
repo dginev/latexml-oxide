@@ -5,8 +5,12 @@ use crate::{
 
 // wrapfig.sty — wrapping figures/tables around text
 LoadDefinitions!({
+  // A wrap float carries the kernel floats' `^^` float-up marker (sect09.rs `{figure}`): one opened in a container that
+  // cannot hold it (a `{quote}`, an `{abstract}`) lands after it, as TeX floats it out of a list ("forced to float",
+  // wrapfig.sty:51-52, :253-257); in a box (a `\footnote`, a cell) it is set in place (`note_wrap_float_box`). Perl
+  // wrapfig.sty.ltxml:22 has no marker and errs. 2604.11706; OD #1254.
   DefEnvironment!("{wrapfigure} [Number] Position [Dimension] {Dimension}",
-    "<ltx:figure xml:id='#id' inlist='#inlist' float='#float' ?#width(width='#width')>#tags#body</ltx:figure>",
+    "^^<ltx:figure xml:id='#id' inlist='#inlist' float='#float' ?#width(width='#width')>#tags#body</ltx:figure>",
     mode => "internal_vertical",
     after_digest_begin => sub[whatsit] {
       // INTENTIONAL DIVERGENCE from Perl wrapfig.sty.ltxml (which captures the
@@ -16,25 +20,29 @@ LoadDefinitions!({
       // fit a single-line caption (which leaves a small figure in an enormous
       // box). Mirrors the {minipage} width idiom. See OXIDIZED_DESIGN.
       set_wrap_float(whatsit, 2, 4);
+      note_wrap_float_box(whatsit);
     },
     // The begin code opens a TeX group of its own: wrapfig.sty:58 `\vtop\bgroup`.
     tex_group => { TexGroup::Box },
     before_digest => { before_float("figure", None) },
-    after_digest => sub[whatsit] { after_float(whatsit); Ok(Vec::new()) }
+    after_digest => sub[whatsit] { after_float(whatsit); Ok(Vec::new()) },
+    before_construct => sub[document, whatsit] { set_wrap_float_in_place(document, whatsit, "ltx:figure")?; }
   );
 
   DefEnvironment!("{wraptable} [Number] Position [Dimension] {Dimension}",
-    "<ltx:table xml:id='#id' inlist='#inlist' float='#float' ?#width(width='#width')>#tags#body</ltx:table>",
+    "^^<ltx:table xml:id='#id' inlist='#inlist' float='#float' ?#width(width='#width')>#tags#body</ltx:table>",
     mode => "internal_vertical",
     after_digest_begin => sub[whatsit] {
       // Same intentional divergence as {wrapfigure}: cap the float to the
       // declared wrap width (Perl discards it). See OXIDIZED_DESIGN.
       set_wrap_float(whatsit, 2, 4);
+      note_wrap_float_box(whatsit);
     },
     // The begin code opens a TeX group of its own: wrapfig.sty:58 `\vtop\bgroup`.
     tex_group => { TexGroup::Box },
     before_digest => { before_float("table", None) },
-    after_digest => sub[whatsit] { after_float(whatsit); Ok(Vec::new()) }
+    after_digest => sub[whatsit] { after_float(whatsit); Ok(Vec::new()) },
+    before_construct => sub[document, whatsit] { set_wrap_float_in_place(document, whatsit, "ltx:table")?; }
   );
 
   // wrapfig.sty:40 `\def\wrapfloat#1{\def\@captype{#1}…}`, the generic form `wrapfigure` and `wraptable` (:42-43) are
@@ -44,9 +52,10 @@ LoadDefinitions!({
   // "\caption outside any known float", three listing references wrong; KNOWN_PERL_ERRORS #1118). Guard
   // `perfect_kernel_batch78s::wrapfloat_of_a_newfloat_type`.
   DefEnvironment!("{wrapfloat}{} [Number] Position [Dimension] {Dimension}",
-    "?#isfigure(<ltx:figure xml:id='#id' inlist='#inlist' float='#float' ?#width(width='#width')>#tags#body</ltx:figure>)\
-     (?#istable(<ltx:table xml:id='#id' inlist='#inlist' float='#float' ?#width(width='#width')>#tags#body</ltx:table>)\
-     (<ltx:float xml:id='#id' inlist='#inlist' float='#float' class='#class' ?#width(width='#width')>#tags#body</ltx:float>))",
+    // The float-up marker heads each branch, as a leading one does not reach into a conditional (OD #1254).
+    "?#isfigure(^^<ltx:figure xml:id='#id' inlist='#inlist' float='#float' ?#width(width='#width')>#tags#body</ltx:figure>)\
+     (?#istable(^^<ltx:table xml:id='#id' inlist='#inlist' float='#float' ?#width(width='#width')>#tags#body</ltx:table>)\
+     (^^<ltx:float xml:id='#id' inlist='#inlist' float='#float' class='#class' ?#width(width='#width')>#tags#body</ltx:float>))",
     mode => "internal_vertical",
     // The begin code opens a TeX group of its own: wrapfig.sty:58 `\vtop\bgroup`.
     tex_group => { TexGroup::Box },
@@ -60,8 +69,19 @@ LoadDefinitions!({
       // The type's float begins here, once its argument is read (as wrapstuff_sty.rs `{wrapstuff}`).
       before_float(&ftype, None)?;
       set_wrap_float(whatsit, 3, 5);
+      note_wrap_float_box(whatsit);
     },
-    after_digest => sub[whatsit] { after_float(whatsit); Ok(Vec::new()) }
+    after_digest => sub[whatsit] { after_float(whatsit); Ok(Vec::new()) },
+    before_construct => sub[document, whatsit] {
+      let qname = if whatsit.get_property_bool("isfigure") {
+        "ltx:figure"
+      } else if whatsit.get_property_bool("istable") {
+        "ltx:table"
+      } else {
+        "ltx:float"
+      };
+      set_wrap_float_in_place(document, whatsit, qname)?;
+    }
   );
   // wrapfig.sty:265-301: loaded after float.sty, wrapfig extends `\float@restyle` (`\restylefloat` of the older
   // float.sty), which `\newfloat` runs, so that each float type declared after it has its `wrap<type>` environment,
@@ -82,6 +102,28 @@ LoadDefinitions!({
 
 /// Set by wrapfig loaded after float.sty: `\newfloat` gives its type a `wrap<type>` environment (wrapfig.sty:265-301).
 pub(crate) const WRAPFIG_NEWFLOAT_WRAP: &str = "wrapfig_newfloat_wrap";
+
+/// Whether a wrap float begins in a box (`\ifinner`, the frame's `INNER_BOX` sign, tex.web §211: a footnote, a
+/// `\parbox`, a cell), where wrapfig.sty:104-107 `\WF@putfigmaybe` sets it in place, not floated; floatflt sets one in a
+/// footnote there too. TeX tests the mode at the next paragraph's start, in the same box.
+pub(crate) fn note_wrap_float_box(whatsit: &mut Whatsit) {
+  if lookup_bool("INNER_BOX") {
+    whatsit.set_property("inner", Stored::Bool(true));
+  }
+}
+
+/// A wrap float begun in a box (`note_wrap_float_box`) is set where it stands (`Document::set_in_place`), so its `^^`
+/// marker does not float it out of the box.
+pub(crate) fn set_wrap_float_in_place(
+  document: &mut Document,
+  whatsit: &Whatsit,
+  qname: &str,
+) -> Result<()> {
+  if whatsit.get_property_bool("inner") {
+    document.set_in_place(qname)?;
+  }
+  Ok(())
+}
 
 /// The placement (argument `dir_arg`, `r` or `l`) and the wrap width (argument `width_arg`) of a wrapped float.
 fn set_wrap_float(whatsit: &mut Whatsit, dir_arg: usize, width_arg: usize) {

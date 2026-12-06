@@ -62,6 +62,18 @@ LoadDefinitions!({
         after_float(whatsit);
       }
       Ok(Vec::new())
+    },
+    // wrapstuff sets the box where it is written, in a `{quote}` or a `\footnote` too (pdflatex; it floats out of no
+    // container, unlike wrapfig): the #689 bridge holds it there (`Document::set_in_place`; OD #1254).
+    before_construct => sub[document, whatsit] {
+      let qname = if whatsit.get_property_bool("istable") {
+        "ltx:table"
+      } else if whatsit.get_property_bool("isfigure") {
+        "ltx:figure"
+      } else {
+        "ltx:float"
+      };
+      document.set_in_place(qname)?;
     }
   );
 });
