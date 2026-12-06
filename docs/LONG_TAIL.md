@@ -1312,3 +1312,86 @@ Findings under the admission bar, one line each, folded from the pull requests' 
 - OPTARG395: `\newcommand\oc[2][d]{}` then `{\oc[a}]b}`: `read_optional_delimited` still takes the `}` TeX stops at.
 - ISOARG395: constructor-isolated arguments never meet TeX's `}`: `\footnote` 0 Errors against pdflatex's 1, `\text` 0 vs 8, `\underline`/`\textsuperscript`/`\thanks` 0 vs 2, `\operatorname` 0 vs 7, `\hat` 0 vs 6. Content kept.
 - AMSTHMNEWTHM: under cleveref a plain `\newtheorem` now raises the extra-`}` error at `\@nthm`/`\@ynthm` after an existing `\csname` error, where base let the argument run to the end of the file (a content gain).
+- THANKSACCENTEND: `\thanks{Universit\'e}` (text ending in an accent, operand unbraced) is written as plain text with one Warning; text kept. Suspected FIELDCOVER's root.
+- BLXMCDBBX: a `\multicitedelim` in a native `.bbx` or a replaced `.def`/`.sty` (rgk-*/rgzm-* `.bbx`, biblatex-ms.def, hgbbib.sty) is never read: only `.cbx` files are.
+- BLXTEXTDELIMDOC: a document's own `\textcitedelim` is not read (its biblatex.def body names `\addsemicolon` and `\addcomma` under `\iftextcitepunct`). Not probed on the corpus.
+- AR5IVOPEN-BLX: the "listofitems (365 Errors)" cluster is biblatex's document-wide `\true`/`\false` (OD #1231); 1811.01740 now 36 Errors, all pdflatex's own.
+- RENEWUNDEF: `\renewcommand{\foo}{x}` with `\foo` undefined gives 0 Errors; pdflatex errs "Command \foo undefined" (now reached by `\true` under biblatex). Pre-existing.
+- BLXBBLLVERB: biblatex.sty:9022-9023 names `\lverb`/`\endlverb` for the `.bbl` read; the binding defines neither. Not probed on the corpus.
+- BLXALIASLOC: the "No alias for entry" Warning is located "at Anonymous String" (not `gullet::get_source_location`'s line) and ends in spaces, as every `\PackageWarning`.
+- C1NOOPCATCODE: under `[utf8]` a no-op C1 catcode reassertion (`\catcode142=\the\catcode142`) owns the byte, so a stray `<8E>` errs and is dropped, as pdflatex.
+- ACMTHANKSAUTHOR: acmart `\author{Ann Able$^{1}$\thanks{T} \and Bob Baker}` is invalid input (pdflatex "TeX capacity exceeded"), so no row.
+- LIPICSNOTL: lipics-v2019 is not in TeX Live 2025; its five-argument `\author` is covered by witness 1906.11649 only (0 errors, byte-identical XML).
+- DIGFATALFLT: a salvaged environment ends as its `\end` would (OD #1237); a label after a Fatal-ended caption and subfig's sub-float caption kept; `{equation}` numbered.
+- GSCALEALIGN: 1908.02166 left REGTAIL's `\endgroup` list: graphics/scalerel box argument at the cell's count (KNOWN_PERL_ERRORS #931 addendum), 80 → 0 errors.
+- GLSUNPRINTEDTITLE: a reference to a glossary entry no list prints carries the entry's description as its tooltip; Perl's `title` is empty. Kept.
+- GLSIDALLLISTS: the `GLOSSARY:` object's `id` is set for one list only, where Perl's rescan sets every list's; no output depends on it.
+- MKIDXIDSCAN: MakeIndex registers `ID:` only for the entries it lists, not by Perl's rescan (MakeIndex.pm:65, Scan.pm:427-445); the fields read match Perl.
+- JAUMSRUNIN: a run-in setter printing `#1` and appending `\begin{tabular}#1` to a store is not rerouted; it stays the class's line, 0 errors. No witness.
+- LSTBOXIF: the listings binding's `\lst@boxtrue` is a no-op, so `{\lst@boxtrue \lst@ifbox YES\else NO\fi}` prints NO where pdflatex prints YES.
+- LSTENDIGNORE: a listing environment's end skips `\lst@doendpe\@ignoretrue` (listings.sty:2218-2219): `\end{x}` then `B` reads "] B", pdflatex "]B".
+- LSTWFTEE: an `\lstinputlisting`/`\lstinline` inside an open `\lst@BeginWriteFile` is displayed and not written; pdflatex hides it and writes it.
+- IFINNERPAR: `\ifinner` is true in horizontal mode in a `p{}` cell and a `\parbox`, where TeX says false (kernel, pre-existing).
+- PGFMATHSPGUARDS: guards `batchpgfmathsp_*` cover five `graphics-tikz/pgfmath_*` repros; `pgfmath_written_text_kept` holds `int` of an all-zero text (`00` is 0).
+- NOINDENTLIST: in a minipage a list's first two items carry `ltx_noindent`, the third not (tests/alignment/vmode.tex; tex_paragraph.rs `next_para_class`); renders the same.
+- QA47RF: the verbatim constructor sets `\@currenvir`, not `\@currenvline`, so an `env/verbatim/begin` hook reads the enclosing line (Perl never sets it, KPE #1405).
+- QA47RG: `\begin{foo}…\end{center}` (`foo` a `\newenvironment`) gives 2 Errors and 1 Warning where pdflatex has one `\@badend`; Perl the same.
+- LTXGRIDVSPACE: `\usepackage{ltxgrid}` warns "Failed to recognize \@vspace" (ltxgrid.sty:2579); pdflatex does not: our `\@vspace` is not latex.ltx's.
+- MODERNCVNAME: moderncv's `\name{A}{B}` (moderncv.cls:221) is undefined in the binding (Perl the same); 1 Error.
+- STARTTOCTWICE: a second `\@starttoc{<ext>}` gives a second full list, pdflatex an empty one; amsart.cls:1162's `\let\tableofcontents\relax` unbound. Kept (OD #1241).
+- NTHMPERIOD: under ntheorem a `\newtheorem{obs}{Observation}` head ends with "." where pdflatex prints "Observation 1" (thmtools or not). Pre-existing.
+- VPAGEREFSTUB: `\vpageref` stays Perl's locked `\ref` stub ("1" where pdflatex prints "on this page"), not rerouted to `\@vpageref`.
+- FIELDCOVER: `gullet::field_cover_of` ends a field macro's cover before the operands it reads (`B\a'e`: cover `\a'`); the emitter compensates (`past_what_it_set`). Refactor, own A/B.
+- FMBOLDSUP: `\author{\textbf{$^2$Di Mu\"u}}` is read as an affiliation on an empty creator, not as the name; words kept.
+- BLXALIASPUNCT: `natbib=true` `\citetalias[see][p.~2]{k}` prints "see Paper I, p. 2", pdflatex "seePaper I, p. 2" (blx-natbib.def:66-80); content equal.
+- BLXMISSINGONCE: biblatex's `missing_entry` Warning comes once per `\printbibliography` (three lists, three Warnings); biblatex warns once.
+- C1BYTEACTIVE-c: a `\catcode`\<8E>=13 \def <8E>{\'e}` before `\usepackage[utf8]{inputenc}` is overwritten by our utf8.def reload, which TeX skips (inputenc.sty:76). Unprobed.
+- FMMARKCHAIR: acmart `\author{Ann Able$^{1}$ (chair) \and Bob Baker$^{2}$}` keeps an italic `<sup>1</sup>` inside Ann's `<personname>`. No witness.
+- LABELCREFMIXED: `\labelcref{fig:a,tab:a}` prints "1 and 1" where cleveref prints "1 ??" and warns of mixed types (cleveref.sty:1027-1037); no Warning.
+- CREFRANGEMIXED: `\crefrange{eq:a}{fig:a}` prints "eqs. (1) to 1" where cleveref prints "?? 1–1" and warns of mixed types (cleveref.sty:1110-1135); no Warning.
+- CREFREVERSIONLX: `$\cref{eq:a,eq:b}$` reverts in `tex=` to its `\lx@cref{…}` internals, not to `\cref{eq:a,eq:b}`; base the same.
+- SALVCONTRIBUNREAD: contrib `equations`'s `after_digest_body` (equations_sty.rs:28-31, :46-49) pushes back `\@finish@alignment`, now on salvage too; unread after a Fatal? Unprobed.
+- SALVTRAILERFATAL: `salvaged_trailer` (constructor.rs) discards its `beforeAfterGroup` digestion: a second Fatal there is counted, its partial output dropped. Suspected.
+- EMPHEQITX: `\intertext` in an `{empheq}` keeps its text with no diagnostic where empheq.sty:221-231 errs and gobbles it (pdflatex 2 `!`). Fix: an Error that keeps the text.
+- EMPHEQNOALBR: an empheq body opening with `\noalign\bgroup` is read unexpanded, unlike TeX's `scan_left_brace` (§785): `left` stays in front, the `\omit` error stays.
+- MULTLINEMC: `\begin{multline}\multicolumn{1}{l}{X}\\ a=b\end{multline}` gives 0 Errors, pdflatex 8 `!` (amsmath's leniency, with or without empheq).
+- EMPHEQFORMS: empheq's `left` with arydshln's `\hdashline` leading the body, and `overload2`'s `\[…\]` with `left`: not probed.
+- WRAPIMGCAP: a `width=\columnwidth` image in a wrap float (`panelwidth` 2.5) runs past the HTML page's edge; cap it in CSS (LaTeXML.css, ar5iv-css), clamp `--ltx-panel-width`.
+- FOOTREFTEXREV: `$a\mbox{\footref{fa}}$`'s `tex=` is the expansion `a\mbox{\hbox{\@textsuperscript{\ref{fa}}}}`, not `\footref{fa}`; Perl the same.
+- BRACELESSAMP: a cell-ending token where TeX's box reader errs is silent: `\text&` in `align` (pdflatex 12 `!`), `\text{b\\c}` (61), `\scalebox{0.8}{b\\c}` in a tabular (9); ours 0.
+- RESIZEREV: `\resizebox{2cm}{!}{c}` reverts in `tex=` as `\resizebox{3729359}{}{c}` (scaled points, the `!` lost); `\resizebox*{2cm}{1cm}{y}` loses its star.
+- GLSXUNSRTLINK: (issue 1208) glossaries-extra `\printunsrtglossaries` lists every entry, but `\gls{ERP}` is not linked to its `\glstarget` anchor `glo..ERP`; pdflatex links it.
+- GLSNOHYPER: `\gls*`, `\gls[hyper=false]`, `hyperfirst=false`, `\glsdisablehyper` link where pdflatex does not; `\glshyperlink` does not link. Perl the same.
+- GLSIDUNIQUE: a glossary entry's id is not made unique (Perl `glo.main.ledgerb`): a user `\hypertarget{glo.main.ledger}` loses its registration, so its tooltip changes.
+- GLSFIRSTCOPY: a glossary printed twice links its references to the last copy; pdfTeX keeps the first. Perl the same.
+- ITEMLABELANCHOR: hyperref `\item[\hypertarget{tg}{Bar}]` emits `<anchor xml:id="tg">` and a second `tga` in the typerefnum copy (`\lx@toc@copy@neutralize` skips it).
+- ITEMLABELLOC: an Error in an item label's tag (`\item[a_b]`) is located "at Anonymous String." with no line, where pdflatex gives `l.N`.
+- PGFEXPERRS: "Dimension too large" inside pgfmath's `exp` series: `exp(10)` pdflatex 4 `!`, ours 1; `tanh(10)` 8, ours 2; the values are equal.
+- PGFDOMAIN: pgfmath domain errors are silent: `sqrt(-4)`, `ln(-1)`, `asin(1.002)` 0.0, no Error; `x/0`, `divide(x,0)` a Warning where pdflatex gives 2 `!`.
+- PGFPRIMCLAMP: a pgfmath primitive's operand past `\maxdimen` (`\pgfmathadd@{20000}{1}`) is clamped with no Error; TeX errs "Dimension too large".
+- PGFOVFMSG: pgfmath's overflow Error has two forms, with and without "Input was: …" (the parser's `+`/`-` lack it); make it one.
+- PGFDIMENREG: `sqrt(\dimen0)`: pdflatex 3 `!` (reads `\dimen`, then `0`) and `0` with units; ours 0.00000 with units, no Error (base 0.0).
+- PGFSCANALL: pgfmath scans a builtin's first two operands as `#1pt`: `ifthenelse(1,20000,3)` errs "Dimension too large" once, pdflatex 0 `!` (it returns the text).
+- PGFUNITFLAGS: pgfmath's units flag: pdflatex declares units for `gcd`, not for `scalar(<dim>)`; ours the opposite (base too).
+- PGFPOSTUNIT: a unit after a pgfmath function call (`sqrt(2)cm`) gives a value and no Error; pdflatex 2 `!`.
+- IEEEDESCFONT: `IEEEdescription`'s label is bold where pdflatex sets it in CMR10 (`ieeetrantools_sty.rs:921`); base the same.
+- QA14K4-MPW: `\marginparwidth` is 0pt in every class: `\linewidth` in a `\marginpar` 345pt, pdflatex 65pt (size1x.clo:139-190 not ported, latex.ltx:17603 not applied).
+- QA14K4-FNBS: the size commands set no `\baselineskip` (`\@setfontsize`'s leading): 12pt in a `\footnote` (pdflatex 9.5pt) and in an 11pt body (13.6pt).
+- QA14K4-TXHT: `\textheight` is not set per size (11pt: 550pt, pdflatex 541.4pt) nor by geometry's `textheight=` (569.05511pt); the body's `\vsize` follows.
+- QA14K4-CLSPI: a class binding's `\parindent` (ours 15pt) is not the class's: IEEEtran 10pt, revtex4-2 1em, beamer and moderncv 0pt, acmart 10pt (acmart.cls:778-785; ours 12pt).
+- QA14K4-PBR: `\parindent` stays 15pt where TeX zeroes or sets it (float body, `\caption`, `\marginpar`, `\footnote` 1em, `\centering`, `\raggedright`, center). Own A/B.
+- QA14K4-TABU: tabu's paragraph columns (`X`, `p`) not checked for `\parindent\z@`.
+- QA14K4-FONTEM: an em at a size with no TFM is cmr10's (Font.pm:535-549, `Font::get_metric`): 14.4pt em 14.40004pt, pdflatex 14.09984pt (ot1cmr.fd's cmr12); extsizes `\parindent`s.
+- XCPRELOADNAMES: six bindings (quantumarticle, aa, aas, moderncv, icml, mnras) preload xcolor `dvipsnames` that Perl and the class do not. Own A/B; keep 2509.13010's `ForestGreen`.
+- VARIONOSPACE: `\usepackage[nospace]{varioref}` is ignored: `\ref{a}\@vpageref[here]{a}` reads "1 here", pdflatex "1here" (varioref.sty:799-800).
+- THMTORIGLATE: thmtools+amsthm, then `\thmt@original@newtheorem{obs}{Obs}`: 0 errors, pdflatex aborts (amsthm.sty:93). RED `package-bindings/thmtools_original_newtheorem_after_late_amsthm_errs`.
+- CRTHMCREFSPACE: create-theorem + cleveref: `creftype` tags carry a leading space (`<tag role="creftype"> theorem</tag>`), "See  theorem 1"; cause not traced.
+- MERGEATTRQN: `merge_attributes` (document.rs ~3831) keys attributes by local name, so an `xml:lang` merges as `lang`; reachable only through DOM-level bindings.
+- FLTWXFLOATCALLERS: `before_xfloat` callers not modelling `\@xfloat`: acmart teaser/margin floats (acmart.cls:991-1004, :2202), JHEP `@half@double*` and floatingfigure (revQA14Ab q1-q7).
+- WRAPZEROWIDTH: `\begin{wrapfigure}{r}{0pt}` (natural width, wrapfig.sty:59-65): `\hsize` 345.0pt in the body, pdflatex 0.0pt; base the same.
+- WRAPSTUFFWIDTH: `\begin{wrapstuff}[type=figure,width=0.4\textwidth,r]` warns "Missing number" (`\textwidth` 0pt inside, wrapstuff.sty:337-342; `set_wrap_width`).
+- JAUMSINPLACELOCAL: in-place `\address` opening a store tabular: 2 errors, pdflatex 0 (no empty call, OD #1227). RED `sectioning-frontmatter/raw_class_address_printed_in_place_opening_a_store_red`.
+- FLTWSUBCAPBOX: IEEEtran `\subcaptionbox{…}[0.48\columnwidth]` has no `panelwidth`; a graphic gets 0.491 (PDF 0.48). RED `captions-floats/ieeetran_subcaptionbox_panel_widths_red.tex`.
+- FLOATFLTTABWIDTH: a floatingtable's `\hsize` (floatflt.sty:131-137 `\tabbredd`) is 52.3334pt for `{tabular}{cc}abc & def`, pdflatex 52.33344pt.
+- STOREBRACKETSPELLING: `store_structure_setters` finds a store's opener by spelling (`STORE_BRACKETS`): a `\tabular` store or a `\let` copy of `\begin` keeps base's two errors.
+- ITEMLABELAUTOREF: a labelled description item's `autoref` tag is `item <text/>`, empty (`footnote_in_an_item_label_is_made_once`); unconfirmed against pdflatex's `\autoref`.
