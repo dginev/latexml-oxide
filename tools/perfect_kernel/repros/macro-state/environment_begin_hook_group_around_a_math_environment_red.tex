@@ -1,0 +1,22 @@
+% A begin hook's group around a math environment (`\AtBeginEnvironment{equation}{\begingroup}`, closed by the end
+%   hook): TeX's math group opens inside the hook's, so the end hook's `\endgroup` meets the display (pdflatex 5
+%   errors: "Missing $ inserted", "Display math should end with $$", "\eqno in horizontal mode"). The math mode stays
+%   in the hook's frame on purpose (stomach.rs `environment_frame_under_hook_groups`, QA47RE); ours then loops in
+%   `endgroup`'s "Missing $ inserted" recovery (its `$$\endgroup` never closes `equation`) to the error cap, and
+%   "After." is lost.
+% witness: synthetic (QA47RE probe matrix, row just outside the rule's scope).
+% status:  RED
+% oracle:  pdflatex 5 errors; "Before. x=1 (1) After."
+% engines: rust MAIN1233base and QA47RE: 101 errors, 1 Fatal (TooManyErrors), no "After."; Perl: 1 error, 1 warning.
+% expect:  pdflatex's errors at most, a Warning or Error each; "After." kept
+\documentclass{article}
+\usepackage{etoolbox}
+\AtBeginEnvironment{equation}{\begingroup}
+\AtEndEnvironment{equation}{\endgroup}
+\begin{document}
+Before.
+\begin{equation}
+x=1
+\end{equation}
+After.
+\end{document}

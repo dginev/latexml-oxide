@@ -1596,7 +1596,7 @@ LoadDefinitions!({
       frame += 1;
     }
     // TeX's own condition too: `\@currenvir` names another environment. A begin hook's `\begin{samepage}` above a
-    // theorem (2001.02707) misaligns the frames and errs here: QA47RE, `environment_begin_hook_leaves_a_group_open_red`.
+    // theorem (2001.02707) is a plain group over the theorem's own frame (QA47RE).
     let currenvir = Expand!(Tokens::new(vec![T_CS!("\\@currenvir")])).to_string();
     if frame < depth
       && currenvir != name

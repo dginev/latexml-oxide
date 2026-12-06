@@ -20482,9 +20482,9 @@ align's later row, the previous row's step) where
 latex.ltx's `\@footnotetext` and `\@mpfootnotetext` define it (:17664, :16350) and amsmath has stepped `equation`
 (`label_hook_currentcounter_stepped_after_the_body_red`); `\label`'s hook runs after the label is recorded, where
 latex.ltx runs it before the `.aux` write, so a hook's `\@currentlabel` does not reach `\ref`
-(`label_hook_sets_the_reference_text_red`; not an ordering matter, #1242); a begin hook that leaves a group open gets
-the environment's mode begun in it (`environment_begin_hook_leaves_a_group_open_red`, #1242, which also closed the
-begin hooks' `\@currenvir` and `\@currenvline`); a
+(`label_hook_sets_the_reference_text_red`; not an ordering matter, #1242); a begin hook that leaves a group open got
+the environment's mode begun in it (closed by #1248; #1242 closed the begin hooks' `\@currenvir` and
+`\@currenvline`); a
 document's `\AtEndAfterFileList` is lost (`enddocument_info_hook_red`); `\emph` and the other font constructors call no
 `\selectfont`, so its hook does not run there (`selectfont_hook_on_emph_red`, the macro faces); the kernel abstract
 sets no class abstract font, so a begin hook's `\large` is not undone by article's `\small`

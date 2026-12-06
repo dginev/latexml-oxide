@@ -5679,6 +5679,29 @@ pub fn replace_value_in_frame(key: &str, frame: usize, value: Stored) -> Option<
   Some(std::mem::replace(slot, value))
 }
 
+/// Binds `key` to `value` in stack frame `frame` (0 = innermost), replacing the binding that frame made, if any: the
+/// value is undone with that frame, and the bindings of the frames above it still shadow it.
+pub fn bind_value_in_frame(key: &str, frame: usize, value: Stored) {
+  let key_sym = arena::pin(key);
+  let mut state = state_mut!();
+  if frame >= state.undo.len() {
+    return;
+  }
+  let (offset, count) = frame_binding_span(&state, key_sym, frame);
+  state.journal_touch(TableName::Value, key_sym);
+  let values = state.value.entry(key_sym).or_default();
+  if count > 0 {
+    if let Some(slot) = values.get_mut(offset) {
+      *slot = value;
+    }
+    return;
+  }
+  values.insert(offset.min(values.len()), value);
+  if let Some(f) = state.undo.get_mut(frame) {
+    f.table_mut(TableName::Value).insert(key_sym, 1);
+  }
+}
+
 /// The stack frame (0 = innermost) that made the `n`-th newest binding of `key` (0 = the binding in force), for
 /// [`value_in_frame`]: which group a value was set in.
 pub fn frame_of_binding(key: &str, n: usize) -> Option<usize> {

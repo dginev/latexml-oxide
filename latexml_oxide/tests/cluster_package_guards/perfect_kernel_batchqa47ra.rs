@@ -2,8 +2,8 @@
 //! `\@currenvline` in its group before `env/<name>/begin` runs (latex.ltx:15349-15352), on both of LaTeXML's paths — a
 //! DefEnvironment's constructor (dialect.rs `def_environment`) and a `\newenvironment`'s macros (`\lx@setcurrenvir`).
 //! `\inputlineno`, read by `\on@line`, is the input level's line (gullet.rs `get_input_locator`). Each row's oracle
-//! (pdflatex, Perl, base) is in its repro header; the RED shapes stay catalog repros
-//! (`label_hook_sets_the_reference_text_red`, `environment_begin_hook_leaves_a_group_open_red`).
+//! (pdflatex, Perl, base) is in its repro header; the RED shape stays a catalog repro
+//! (`label_hook_sets_the_reference_text_red`); `environment_begin_hook_leaves_a_group_open` is a guard row (QA47RE).
 use latexml::util::test::{assert_element, convert_with};
 
 use super::perfect_kernel_batch46::{error_count, warning_count};

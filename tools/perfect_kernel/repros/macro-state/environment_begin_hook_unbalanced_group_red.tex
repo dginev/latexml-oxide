@@ -1,0 +1,20 @@
+% A begin hook's `\begingroup` that no end hook closes: in TeX `\end{thm}`'s `\endgroup` closes the hook's group and
+%   `\begin`'s stays open, so `\end{document}` meets `\@currenvir` = thm: "\begin{thm} on input line N ended by
+%   \end{document}" (latex.ltx `\@badend`). Ours ends thm against the plain group above it (an Info, stomach.rs
+%   `end_environment_over_plain_groups`) and keeps the text, as TeX's frames go; `\end{document}` then reports the
+%   open environment as Perl does (latex_constructs.pool.ltxml:385-386), a Warning, where pdflatex errs.
+% witness: synthetic (QA47RE probe matrix).
+% status:  RED (the severity only)
+% oracle:  pdflatex 1 error; "Theorem 1 One. After."
+% engines: rust MAIN1233base and QA47RE: 0 errors, 1 warning, the text kept; Perl: 0 errors, 1 warning.
+% expect:  1 error ("\begin{thm} ... ended by \end{document}"), the text kept
+\documentclass{article}
+\usepackage{etoolbox}
+\newtheorem{thm}{Theorem}
+\AtBeginEnvironment{thm}{\begingroup}
+\begin{document}
+\begin{thm}
+One.
+\end{thm}
+After.
+\end{document}

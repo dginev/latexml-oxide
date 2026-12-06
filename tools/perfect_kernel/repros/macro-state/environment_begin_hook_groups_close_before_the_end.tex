@@ -1,0 +1,67 @@
+% The groups a begin hook leaves open and its end hook closes, in each shape: a `\begingroup` with a local `\where`
+%   (TeX: the theorem's body reads "in", the end hook's `\endgroup` closes before `\endthm`, so "[in][out]" and the
+%   italic ends there, latex.ltx:15386-15390), a `\bgroup` with code after the end hook's `\egroup`, two `\bgroup`s
+%   closed one at a time, `\begingroup` around `\begin{samepage}`, the kernel's `\AddToHook{env/itemize/…}` path with
+%   code after its `\endgroup`, and a list environment (`center`) around a theorem with its own hook. The
+%   environment's mode is begun in its own frame under the hook's groups (stomach.rs
+%   `environment_frame_under_hook_groups`), so each group closes as a plain group, and a hook's code is read as input
+%   after a group it closes (stomach.rs `digest_hook_code`; QA47RE).
+% witness: 2001.02707 (the samepage shape); synthetic.
+% status:  RED -> GREEN (QA47RE)
+% oracle:  pdflatex 0 errors; "Theorem 1 One in. [in][out] Lemma 1 Two. [out] Proposition 1 Seven. [in][mid][out]
+%          Corollary 1 Three. • Four. [out] Five. Theorem 2 Six. [in][out] After out."
+% engines: rust MAIN1233base: 12 errors, 1 warning; QA47RE r0 (91cc4e0ae97): 1 error, 1 warning, the code after an end
+%          hook's `\egroup`/`\endgroup` dropped and "mid" leaked to the end ("After mid."); QA47RE r1: as pdflatex;
+%          Perl: 11 errors, 1 warning.
+% expect:  0 errors, 0 warnings; the hook's local undone at its `\endgroup`; `After out.` outside the centered block
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<para xml:id="Thmthm1.p1"> <p><text font="italic">One in. [in]</text>[out]</p> </para> </theorem>`
+% row:     has `<para xml:id="Thmlem1.p1"> <p><text font="italic">Two. </text>[out]</p> </para> </theorem>`
+% row:     has `<para xml:id="Thmprop1.p1"> <p><text font="italic">Seven. [in]</text>[mid][out]</p> </para> </theorem>`
+% row:     has `<para xml:id="Thmcor1.p1"> <p><text font="italic">Three.</text></p> </para> </theorem>`
+% row:     has `<para xml:id="S0.I1.i1.p1"> <p>Four. [out]</p> </para> </item> </itemize> </para>`
+% row:     has `<para xml:id="Thmthm2.p1"> <p><text font="italic">Six. [in]</text>[out]</p> </para> </theorem> </logical-block> <para xml:id="p3"> <p>After out.</p> </para> </document>`
+\documentclass{article}
+\usepackage{etoolbox}
+\newtheorem{thm}{Theorem}
+\newtheorem{lem}{Lemma}
+\newtheorem{cor}{Corollary}
+\newcommand\where{out}
+\AtBeginEnvironment{thm}{\begingroup\renewcommand\where{in}}
+\AtEndEnvironment{thm}{[\where]\endgroup[\where]}
+\newtheorem{prop}{Proposition}
+\AtBeginEnvironment{lem}{\bgroup\renewcommand\where{in}}
+\AtEndEnvironment{lem}{\egroup[\where]}
+\AtBeginEnvironment{prop}{\bgroup\renewcommand\where{mid}\bgroup\renewcommand\where{in}}
+\AtEndEnvironment{prop}{[\where]\egroup[\where]\egroup[\where]}
+\AtBeginEnvironment{cor}{\begingroup\begin{samepage}}
+\AtEndEnvironment{cor}{\end{samepage}\endgroup}
+\AddToHook{env/itemize/begin}{\begingroup\renewcommand\where{in}}
+\AddToHook{env/itemize/end}{\endgroup[\where]}
+\AtBeginEnvironment{center}{\begin{samepage}}
+\AtEndEnvironment{center}{\end{samepage}}
+\begin{document}
+\begin{thm}
+One \where.
+\end{thm}
+\begin{lem}
+Two.
+\end{lem}
+\begin{prop}
+Seven.
+\end{prop}
+\begin{cor}
+Three.
+\end{cor}
+\begin{itemize}
+\item Four.
+\end{itemize}
+\begin{center}
+Five.
+\begin{thm}
+Six.
+\end{thm}
+\end{center}
+After \where.
+\end{document}

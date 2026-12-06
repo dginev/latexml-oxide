@@ -398,6 +398,7 @@ concerns! {
   index_bib => "index-bib",
   list_structure => "list-structure",
   listings_algorithms => "listings-algorithms",
+  macro_state => "macro-state",
   package_bindings => "package-bindings",
   parameter_conditional => "parameter-conditional",
   rhai_bindings => "rhai-bindings",
