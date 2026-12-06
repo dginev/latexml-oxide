@@ -187,10 +187,10 @@ Rules that keep this file honest and mergeable:
   - QA14K3 — twocolumn/multicols geometry (TWOCOL/MULTICOL): today one 345pt page for every class (Perl's halving, article.cls.ltxml:33, undone at `\begin{document}`, latex_constructs.pool.ltxml:321; ours sect02.rs:144; latex.ltx:9481-9485's `\if@twocolumn` dropped) where pdflatex's `\columnwidth` is 229.5/252/246pt (article/IEEEtran/revtex; ≈346k papers' column images 1.4-1.5× print size, `figure*` 0.67-0.73×; `{multicols}` keeps full width, multicol.sty:286-291, ≈1.25k papers, 2×). DG 2026-11-15: follow TeX's geometry, but "tricky, because of the impedance mismatch between TeX sizing for the PDF output and our expectations of theming and reflowing the HTML output on any device width" (ar5iv.css normalizes image sizes) — post-cutoff, design first: a study of ar5iv.css's normalization and 2-3 designs (e.g. sizes relative to the container, a fraction of `\columnwidth`/`\textwidth`, keeping TeX's proportions without breaking reflow) before any code (`agent_reports/report_QA14.tsv`). Error witnesses (the stricter overflow check, 2026-12-05 `RC_DIMENTOOLARGE` root B): 2604.08953 (E=2), 2412.03297 (E=3), "Dimension too large" from a 345pt `\columnwidth`; 5
   - FLTW — float widths not modelled as `\@xfloat` models them (revQA14A, revQA14Ab; narrowed by FLTW, OD #1236,
     KNOWN_PERL_ERRORS #1399: an `\@xfloat` float's line, a wrap float's `\columnwidth` and its graphics' widths, a
-    sideways float's registers and a floatflt float's `\hsize` are pdflatex's). Left: twocolumn `figure*`/`table*`/
-    `algorithm*` read 345pt vs `\textwidth` 469pt (`\@xdblfloat`, latex.ltx:17556 `\linewidth\textwidth`) and a
-    twocolumn wrap float's column (QA14K3's whole-document column); the rest are the LONG_TAIL notes FLTWSUBCAPBOX,
-    FLTWXFLOATCALLERS, WRAPZEROWIDTH, WRAPSTUFFWIDTH, FLOATFLTTABWIDTH; 3
+    sideways float's registers and a floatflt float's `\hsize` are pdflatex's). Left: twocolumn
+    `figure*`/`table*`/`algorithm*` read 345pt vs `\textwidth` 469pt (`\@xdblfloat`, latex.ltx:17556
+    `\linewidth\textwidth`) and a twocolumn wrap float's column (QA14K3's whole-document column); the rest are the
+    LONG_TAIL notes FLTWSUBCAPBOX, FLTWXFLOATCALLERS, WRAPZEROWIDTH, WRAPSTUFFWIDTH, FLOATFLTTABWIDTH; 2
   - QA19 — the schema-extension inventory for BM (PR #874 merged, with QA85): two schema changes with no OD entry — abstract/acknowledgements `Labelled.attributes` (from the arXiv fork, `8d9189f7e46`) and `role_side` (planned internal, `docs/math/MATH_PARSE_RESIDUALS.md`) — and S9's, decided after the OD rewrite (SCHEMA_EXTENSIONS.md lists them); the compiled `LaTeXML.model` still lacks `role_side` on `XMHint`/`XMRef` (checked on main 2026-11-23) though the `.rnc`/`.rng` have it: recompile or explain (QA1985b; ODDOC-B2); 1
   - QA22 — Page furniture kept as metadata (QA22/QA23, census done): element designed with BM, implemented; 5
   - QA43 — the binding-retirement census's rest (done 2026-11-14: `agent_reports/report_QA43.tsv`, probes `scratch_QA43/`; of 434 `*_sty.rs`, 173 keep (markup), 94 `DefMacro` copies (86 already raw-load), 60 stubs (41 with no TL 2025 raw file), 1 perf shim; 40 probed; the 16 RETIRE-SAFE kept — times 5101 users, mathrsfs 4426, xspace 3652, balance, placeins, lmodern, stfloats, helvet, fullpage, eucal, courier, indentfirst, euscript, etex, afterpage, overpic 376; raw better for xspace before `\footnote`, eucal/euscript, overpic; each binding ≈7-18M instructions on a ≈1.0G floor, 0.7-1.8 % — DG 2026-11-15 deferred their retirement until after the release, to revisit with real-paper cost measurements): 11 NEEDS-WORK — raw geometry `Error:unexpected:\fi` after "detected driver: pdftex" (8.3k users; `scratch_QA43/probes/geometry/raw2`, pdflatex clean; a kernel gap if a paper ever raw-loads geometry), microtype `\MT@setup@*` undefined, fancyhdr/textcase/footmisc/newtxtext cost; the newtxtext binding leaves `\textsu`/`\textlf`/`\textosf` undefined; 3
@@ -2302,11 +2302,13 @@ v0.8.1 ships. A new finding of those classes, or an approach-breaker, joins v0.8
   - TLPROTO — (issue 1106, DG 2026-12-02: after v0.8.1 is finalized) bring latexml-oxide into TeX Live's source tree
     and annual release (a `texk/` directory, as bibtool's dev/bibtool commit, on a `dev/…` branch of
     git.texlive.info), so its formats are built from the exact TeX and LaTeX that TeX Live ships; 5
-  - RENEWUNDEF — (PGF1007 residual, Perl parity) `\renewcommand\foo{x}` on an undefined (or `\relax`) `\foo` gives 0 Errors where
-    pdflatex says "Command \foo undefined", and a second `\newcommand\foo` gives an Info where pdflatex errs "already defined".
-    Perl the same (`\renewcommand` has no check, Engine/latex_constructs.pool.ltxml:2537-2539; `\newcommand` gives an Info,
-    :2526). Our hypothesis, unmeasured: an Error risks false positives both ways — a binding that lacks a class's command
-    (`\renewcommand`) or predefines one (`\newcommand`). Needs a census and a ruling (the Error policy says Error where TeX errs); 3
+  - RENEWUNDEF — (PGF1007 residual, Perl parity) `\renewcommand\foo{x}` on an undefined (or `\relax`) `\foo` gives 0
+    Errors where pdflatex says "Command \foo undefined", and a second `\newcommand\foo` gives an Info where pdflatex
+    errs "already defined". Perl the same (`\renewcommand` has no check, Engine/latex_constructs.pool.ltxml:2537-2539;
+    `\newcommand` gives an Info, :2526). Our hypothesis, unmeasured: an Error risks false positives both ways — a
+    binding that lacks a class's command (`\renewcommand`) or predefines one (`\newcommand`). Needs a census and a
+    ruling (the Error policy says Error where TeX errs); now also reached by biblatex's document-wide `\true`/`\false`
+    (BLXBBLSCOPE); 3
   - MISSINGGRAPHIC — (D4 UNITS review) `\includegraphics{nosuch}`: pdflatex errs "File `nosuch' not found" (graphics.sty:238-241);
     we raise no Error, only post's `Warning:expected:source No graphic source found; skipping`. Perl not checked. A census
     of arXiv papers with a missing graphic decides the reach, and a ruling the status impact (each such paper would turn
@@ -2754,13 +2756,19 @@ v0.8.1 ships. A new finding of those classes, or an approach-breaker, joins v0.8
     crate collects them under `no_error`) as an Error, and perhaps our own expansion budget (expanded bytes ≤ max(1 MB,
     5 × input)); base the same; guard to update `cluster_cli::whatsinout::xml_input_billion_laughs_stays_bounded`
     (today 0 W/E/F, an empty paragraph); 2
-  - FMSUBSCRIPTNAME — an acmart name ending on a formula holding a subscript and a superscript,
-    `\author{Ann Able$^{1}_{a}$ \and Bob Baker$^{2}$}`, prints "Ann Able_a^1" (pdflatex 0 errors); ours writes
-    `<personname>Ann Able</personname>` with both scripts gone, no Warning, and her affiliations unmatched (both
-    INRIA and LSV); Bob gets an invented `<note mark="2" role="footnotemark"/>` and both affiliations too, where
-    pdflatex matches his `$^2$` to LSV alone; `Bob Baker$_{b}^{2}$` reads as "Bakerb" (2 content-check Warnings).
-    The `\(…\)` spelling alike (`creator_cut_name_ending_on_a_parenthesized_formula`). Same on MAINDEC07. No
-    witness; 1
+  - FMSUBSCRIPTNAME — an acmart name ending on a formula holding a subscript and a superscript, `\author{Ann
+    Able$^{1}_{a}$ \and Bob Baker$^{2}$}`, prints "Ann Able_a^1" (pdflatex 0 errors); ours writes `<personname>Ann
+    Able</personname>` with both scripts gone, no Warning, and her affiliations unmatched (both INRIA and LSV); Bob gets
+    an invented `<note mark="2" role="footnotemark"/>` and both affiliations too, where pdflatex matches his `$^2$` to
+    LSV alone; `Bob Baker$_{b}^{2}$` reads as "Bakerb" (2 content-check Warnings). The `\(…\)` spelling alike
+    (`creator_cut_name_ending_on_a_parenthesized_formula`). Same on MAINDEC07. RED
+    `sectioning-frontmatter/creator_cut_name_ending_on_a_formula_scripted_twice`. No witness; 1
+  - GLSXUNSRTLINK — (issue 1208, named in its closing reply) glossaries-extra's
+    `\printunsrtglossary`/`\printunsrtglossaries` lists every entry, but `\gls{ERP}` is not linked to its `\glstarget`
+    anchor `glo..ERP`; pdflatex links it. Repro: `\usepackage[abbreviations]{glossaries-extra}`,
+    `\newabbreviation{ERP}{ERP}{…}`, `\gls{ERP}`, `\printunsrtglossaries`. No witness; 1
+  - FMBOLDSUP — `\author{\textbf{$^2$Di Mu\"u}}` is read as an affiliation on an empty creator: the author's name is
+    shown as an affiliation, the creator has none (pdflatex "²Di Muü" as the author). No witness; 1
 ---
 
 ## Silent-loss inventory — blocks the 98 % claim (user 2026-10-18)

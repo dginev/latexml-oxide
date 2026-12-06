@@ -1316,13 +1316,11 @@ Findings under the admission bar, one line each, folded from the pull requests' 
 - BLXMCDBBX: a `\multicitedelim` in a native `.bbx` or a replaced `.def`/`.sty` (rgk-*/rgzm-* `.bbx`, biblatex-ms.def, hgbbib.sty) is never read: only `.cbx` files are.
 - BLXTEXTDELIMDOC: a document's own `\textcitedelim` is not read (its biblatex.def body names `\addsemicolon` and `\addcomma` under `\iftextcitepunct`). Not probed on the corpus.
 - AR5IVOPEN-BLX: the "listofitems (365 Errors)" cluster is biblatex's document-wide `\true`/`\false` (OD #1231); 1811.01740 now 36 Errors, all pdflatex's own.
-- RENEWUNDEF: `\renewcommand{\foo}{x}` with `\foo` undefined gives 0 Errors; pdflatex errs "Command \foo undefined" (now reached by `\true` under biblatex). Pre-existing.
 - BLXBBLLVERB: biblatex.sty:9022-9023 names `\lverb`/`\endlverb` for the `.bbl` read; the binding defines neither. Not probed on the corpus.
 - BLXALIASLOC: the "No alias for entry" Warning is located "at Anonymous String" (not `gullet::get_source_location`'s line) and ends in spaces, as every `\PackageWarning`.
 - C1NOOPCATCODE: under `[utf8]` a no-op C1 catcode reassertion (`\catcode142=\the\catcode142`) owns the byte, so a stray `<8E>` errs and is dropped, as pdflatex.
 - ACMTHANKSAUTHOR: acmart `\author{Ann Able$^{1}$\thanks{T} \and Bob Baker}` is invalid input (pdflatex "TeX capacity exceeded"), so no row.
 - LIPICSNOTL: lipics-v2019 is not in TeX Live 2025; its five-argument `\author` is covered by witness 1906.11649 only (0 errors, byte-identical XML).
-- DIGFATALFLT: a salvaged environment ends as its `\end` would (OD #1237); a label after a Fatal-ended caption and subfig's sub-float caption kept; `{equation}` numbered.
 - GSCALEALIGN: 1908.02166 left REGTAIL's `\endgroup` list: graphics/scalerel box argument at the cell's count (KNOWN_PERL_ERRORS #931 addendum), 80 → 0 errors.
 - GLSUNPRINTEDTITLE: a reference to a glossary entry no list prints carries the entry's description as its tooltip; Perl's `title` is empty. Kept.
 - GLSIDALLLISTS: the `GLOSSARY:` object's `id` is set for one list only, where Perl's rescan sets every list's; no output depends on it.
@@ -1332,7 +1330,6 @@ Findings under the admission bar, one line each, folded from the pull requests' 
 - LSTENDIGNORE: a listing environment's end skips `\lst@doendpe\@ignoretrue` (listings.sty:2218-2219): `\end{x}` then `B` reads "] B", pdflatex "]B".
 - LSTWFTEE: an `\lstinputlisting`/`\lstinline` inside an open `\lst@BeginWriteFile` is displayed and not written; pdflatex hides it and writes it.
 - IFINNERPAR: `\ifinner` is true in horizontal mode in a `p{}` cell and a `\parbox`, where TeX says false (kernel, pre-existing).
-- PGFMATHSPGUARDS: guards `batchpgfmathsp_*` cover five `graphics-tikz/pgfmath_*` repros; `pgfmath_written_text_kept` holds `int` of an all-zero text (`00` is 0).
 - NOINDENTLIST: in a minipage a list's first two items carry `ltx_noindent`, the third not (tests/alignment/vmode.tex; tex_paragraph.rs `next_para_class`); renders the same.
 - QA47RF: the verbatim constructor sets `\@currenvir`, not `\@currenvline`, so an `env/verbatim/begin` hook reads the enclosing line (Perl never sets it, KPE #1405).
 - QA47RG: `\begin{foo}…\end{center}` (`foo` a `\newenvironment`) gives 2 Errors and 1 Warning where pdflatex has one `\@badend`; Perl the same.
@@ -1342,7 +1339,6 @@ Findings under the admission bar, one line each, folded from the pull requests' 
 - NTHMPERIOD: under ntheorem a `\newtheorem{obs}{Observation}` head ends with "." where pdflatex prints "Observation 1" (thmtools or not). Pre-existing.
 - VPAGEREFSTUB: `\vpageref` stays Perl's locked `\ref` stub ("1" where pdflatex prints "on this page"), not rerouted to `\@vpageref`.
 - FIELDCOVER: `gullet::field_cover_of` ends a field macro's cover before the operands it reads (`B\a'e`: cover `\a'`); the emitter compensates (`past_what_it_set`). Refactor, own A/B.
-- FMBOLDSUP: `\author{\textbf{$^2$Di Mu\"u}}` is read as an affiliation on an empty creator, not as the name; words kept.
 - BLXALIASPUNCT: `natbib=true` `\citetalias[see][p.~2]{k}` prints "see Paper I, p. 2", pdflatex "seePaper I, p. 2" (blx-natbib.def:66-80); content equal.
 - BLXMISSINGONCE: biblatex's `missing_entry` Warning comes once per `\printbibliography` (three lists, three Warnings); biblatex warns once.
 - C1BYTEACTIVE-c: a `\catcode`\<8E>=13 \def <8E>{\'e}` before `\usepackage[utf8]{inputenc}` is overwritten by our utf8.def reload, which TeX skips (inputenc.sty:76). Unprobed.
@@ -1360,7 +1356,6 @@ Findings under the admission bar, one line each, folded from the pull requests' 
 - FOOTREFTEXREV: `$a\mbox{\footref{fa}}$`'s `tex=` is the expansion `a\mbox{\hbox{\@textsuperscript{\ref{fa}}}}`, not `\footref{fa}`; Perl the same.
 - BRACELESSAMP: a cell-ending token where TeX's box reader errs is silent: `\text&` in `align` (pdflatex 12 `!`), `\text{b\\c}` (61), `\scalebox{0.8}{b\\c}` in a tabular (9); ours 0.
 - RESIZEREV: `\resizebox{2cm}{!}{c}` reverts in `tex=` as `\resizebox{3729359}{}{c}` (scaled points, the `!` lost); `\resizebox*{2cm}{1cm}{y}` loses its star.
-- GLSXUNSRTLINK: (issue 1208) glossaries-extra `\printunsrtglossaries` lists every entry, but `\gls{ERP}` is not linked to its `\glstarget` anchor `glo..ERP`; pdflatex links it.
 - GLSNOHYPER: `\gls*`, `\gls[hyper=false]`, `hyperfirst=false`, `\glsdisablehyper` link where pdflatex does not; `\glshyperlink` does not link. Perl the same.
 - GLSIDUNIQUE: a glossary entry's id is not made unique (Perl `glo.main.ledgerb`): a user `\hypertarget{glo.main.ledger}` loses its registration, so its tooltip changes.
 - GLSFIRSTCOPY: a glossary printed twice links its references to the last copy; pdfTeX keeps the first. Perl the same.
@@ -1372,7 +1367,7 @@ Findings under the admission bar, one line each, folded from the pull requests' 
 - PGFOVFMSG: pgfmath's overflow Error has two forms, with and without "Input was: …" (the parser's `+`/`-` lack it); make it one.
 - PGFDIMENREG: `sqrt(\dimen0)`: pdflatex 3 `!` (reads `\dimen`, then `0`) and `0` with units; ours 0.00000 with units, no Error (base 0.0).
 - PGFSCANALL: pgfmath scans a builtin's first two operands as `#1pt`: `ifthenelse(1,20000,3)` errs "Dimension too large" once, pdflatex 0 `!` (it returns the text).
-- PGFUNITFLAGS: pgfmath's units flag: pdflatex declares units for `gcd`, not for `scalar(<dim>)`; ours the opposite (base too).
+- PGFUNITFLAGS: pgfmath's units flag: pdflatex declares units for `gcd`, not for `scalar(<dim>)`; ours the opposite (base too). Effect on drawn geometry unprobed.
 - PGFPOSTUNIT: a unit after a pgfmath function call (`sqrt(2)cm`) gives a value and no Error; pdflatex 2 `!`.
 - IEEEDESCFONT: `IEEEdescription`'s label is bold where pdflatex sets it in CMR10 (`ieeetrantools_sty.rs:921`); base the same.
 - QA14K4-MPW: `\marginparwidth` is 0pt in every class: `\linewidth` in a `\marginpar` 345pt, pdflatex 65pt (size1x.clo:139-190 not ported, latex.ltx:17603 not applied).
