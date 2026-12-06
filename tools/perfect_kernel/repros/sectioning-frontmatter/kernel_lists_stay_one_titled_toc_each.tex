@@ -1,0 +1,21 @@
+% The kernel's `\tableofcontents`, `\listoffigures`, `\listoftables` carry their `\@starttoc{<ext>}` in
+% `\lx@kernel@listbody`, which discards it: each is one titled `<TOC>`, no second untitled one from `\@starttoc`.
+% witness: synthetic (no-regression row for the raw `\@starttoc` list, sect08.rs)
+% oracle:  pdflatex (TL 2025) 0 `!`: "Contents 1 Intro", "List of Figures 1 A figure", "List of Tables 1 A table"
+% engines: rust base (ab85fc5) E=0 W=0, the three titled `<TOC>`; Perl 0.8.8 the same
+% expect:  0 errors, 0 warnings; exactly three `<TOC>`, each titled
+% status:  CONTROL (no-regression; byte-identical to base)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 3 `<TOC `
+% row:     has `<TOC lists="toc" scope="global" select="ltx:part | ltx:chapter | ltx:section | ltx:subsection | ltx:subsubsection | ltx:appendix | ltx:index | ltx:bibliography"> <title>Contents</title> </TOC> <TOC lists="lof" scope="global"> <title>List of Figures</title> </TOC> <TOC lists="lot" scope="global"> <title>List of Tables</title> </TOC>`
+\documentclass{article}
+\begin{document}
+\tableofcontents
+\listoffigures
+\listoftables
+\section{Intro}
+\begin{figure}\caption{A figure}\end{figure}
+\begin{table}\caption{A table}\end{table}
+Body.
+\end{document}

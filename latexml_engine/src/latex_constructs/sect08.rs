@@ -1965,7 +1965,7 @@ pub(crate) fn load() -> Result<()> {
   // unexpanded — it surfaced inside serialized .bbl math (witness 2312.14913).
   // Faithful port; \ifvmode/\indent already exist.
   DefMacro!("\\leavevmode@ifvmode", r"\ifvmode\expandafter\indent\fi", protected => true);
-  // latex.ltx L14276-14285: \@starttoc{ext} — input the .ext toc-style file
+  // latex.ltx:17341-17350 (TL 2025): \@starttoc{ext} — input the .ext toc-style file
   // and (re)open it for writing the \contentsline entries. Faithful literal
   // port; in LaTeXML the file I/O is in-memory-cached (\openout/\@input) and
   // the actual TOC is built from the captured \contentsline entries during
@@ -1973,10 +1973,48 @@ pub(crate) fn load() -> Result<()> {
   // \@starttoc{loa}/etc. run without erroring. Was undefined in Rust; Perl
   // defines it via the kernel (witness 2211.02345). All deps
   // (\@input/\newwrite/\if@filesw/\@nobreakfalse) already exist.
+  // TeX prints the list where `\@input` reads it; the `.toc` here is never written, so `\lx@starttoc@list` puts the
+  // kernel's list of `<ext>` there, untitled (sect04.rs `\lx@kernel@listof`): a class's or document's book.cls-shaped
+  // `\tableofcontents` (`\chapter*{\contentsname}\@starttoc{toc}`) kept its heading and lost its list, as in Perl
+  // (KNOWN_PERL_ERRORS #1404, OXIDIZED_DESIGN_DIVERGENCES #1241). The body still opens with parskip.sty:73's patch
+  // target `\begingroup \makeatletter`.
   DefMacro!(
     "\\@starttoc{}",
-    r"\begingroup\makeatletter\@input{\jobname.#1}\if@filesw\expandafter\newwrite\csname tf@#1\endcsname\immediate\openout \csname tf@#1\endcsname \jobname.#1\relax\fi\@nobreakfalse\endgroup"
+    r"\begingroup\makeatletter\lx@starttoc@list{#1}\@input{\jobname.#1}\if@filesw\expandafter\newwrite\csname tf@#1\endcsname\immediate\openout \csname tf@#1\endcsname \jobname.#1\relax\fi\@nobreakfalse\endgroup"
   );
+  // Under the kernel's name too, for tocloft_sty.rs. A binding that has already put the list in place (memoir_cls.rs
+  // `\newlistof`) lets this be `\@gobble` in its group.
+  Let!("\\lx@kernel@starttoc", "\\@starttoc");
+  RawTeX!(r"\def\lx@starttoc@list#1{\lx@starttoc@listof{#1}{}}");
+  // `\lx@starttoc@listof{<ext>}{<title>}`: the list of `<ext>`, for `toc` and the lists floats fill (`\ext@figure`,
+  // `\ext@table`, each `\ext@<type>` with an `\ftype@<type>`), titled `<title>` (OXIDIZED_DESIGN_DIVERGENCES #1241).
+  DefMacro!("\\lx@starttoc@listof{}{}", sub[(ext, title)] {
+    let in_document = x_equals(&T_CS!("\\@nodocument"), &T_CS!("\\relax"));
+    let name = do_expand(ext.clone())?.to_string();
+    // (the list `\ext@<type>` names, as `\jobname.<ext>` names its file)
+    let lists_into = |float_type: &str| -> Result<bool> {
+      let ext_cs = T_CS!(s!("\\ext@{float_type}"));
+      Ok(IsDefined!(&ext_cs) && do_expand(ext_cs)?.to_string() == name)
+    };
+    let float_list = || -> Result<bool> {
+      for float_type in ["figure", "table"].into_iter().map(str::to_string).chain(defined_names_after_prefix("\\ftype@")) {
+        if lists_into(&float_type)? {
+          return Ok(true);
+        }
+      }
+      Ok(false)
+    };
+    if in_document && !name.is_empty() && (name == "toc" || float_list()?) {
+      let mut tokens = vec![T_CS!("\\lx@kernel@listof"), T_BEGIN!()];
+      tokens.extend(ext.unlist());
+      tokens.extend([T_END!(), T_BEGIN!()]);
+      tokens.extend(title.unlist());
+      tokens.push(T_END!());
+      Tokens::new(tokens)
+    } else {
+      title
+    }
+  });
   DefMacro!("\\arabic{}", sub[(value)] {
     let ctr_expansion = Expand!(value).to_string();
     let ctr_value = CounterValue!(&ctr_expansion).value_of();

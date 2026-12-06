@@ -1,0 +1,21 @@
+% float.sty:127-133 `\listof{<type>}{<title>}` (algorithm.sty:97 `\listofalgorithms` = `\listof{algorithm}{…}`): a
+% heading and `\@starttoc{\@nameuse{ext@<type>}}`, the list of the type's own extension, here the kernel's titled list.
+% witness: synthetic (TOC0 root B; algorithm.sty documents)
+% oracle:  pdflatex (TL 2025) 0 `!`: "List of Algorithms 1 An algorithm 1", then "1 Intro Algorithm 1 An algorithm"
+% engines: rust base (ab85fc5) E=0 W=0, no `<TOC>` (float_sty.rs ignored `\listof`); Perl 0.8.8 the same
+%          (float.sty.ltxml:32)
+% expect:  0 errors, 0 warnings; one `<TOC lists="loa">` titled "List of Algorithms"; the float `inlist="loa"`
+% status:  RED (ab85fc5) -> GREEN (STARTTOC)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `<TOC `
+% row:     has `<TOC lists="loa" scope="global"> <title>List of Algorithms</title> </TOC>`
+% row:     has `inlist="loa"`
+\documentclass{article}
+\usepackage{algorithm}
+\begin{document}
+\listofalgorithms
+\section{Intro}
+\begin{algorithm}\caption{An algorithm}Step.\end{algorithm}
+Body.
+\end{document}

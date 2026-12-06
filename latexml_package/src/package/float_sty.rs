@@ -21,8 +21,13 @@ LoadDefinitions!({
   });
   // \floatplacement{style}{placement} — ignore
   def_macro_noop("\\floatplacement{}{}")?;
-  // \listof{type}{title} — ignore
-  def_macro_noop("\\listof{}{}")?;
+  // float.sty:127-133 `\listof{<type>}{<title>}`: the list of the type's `\ext@<type>` (`\@starttoc`) headed `<title>`,
+  // as the kernel's `\listoffigures` is (sect04.rs `\lx@kernel@listof`); an unknown type is float.sty's error (:31-33).
+  // Perl's float.sty.ltxml:32 ignores it, the list lost (KNOWN_PERL_ERRORS #1404). algorithm.sty:97 `\listofalgorithms`.
+  DefMacro!(
+    "\\listof{}{}",
+    r"\@ifundefined{ext@#1}{\PackageError{float}{Unknown float style `#1'}{\@eha}}{\lx@kernel@listof{\csname ext@#1\endcsname}{#2}}"
+  );
   // \floatname{type}{name}. LaTeXML reimplements float.sty with its own
   // `\lx@name@<type>` internal (Perl float.sty.ltxml L36), but real float.sty
   // (L34) names it `\fname@<type>` — and documents poke at that real internal

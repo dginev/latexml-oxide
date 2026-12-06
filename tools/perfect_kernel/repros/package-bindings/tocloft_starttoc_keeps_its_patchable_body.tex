@@ -1,0 +1,27 @@
+% tocloft.sty:1137-1148's `\@starttoc` opens with `\begingroup \makeatletter`, which parskip.sty:73 `\patchcmd`s; the
+% binding's (tocloft_sty.rs) keeps that body, the kernel's list in it, so a later patch takes, as in pdflatex.
+% witness: synthetic (review of STARTTOC: tocloft then parskip logged "Couldn't patch \@starttoc")
+% oracle:  pdflatex (TL 2025) 0 `!`: "Patched.", "Figures Inside the list. 1 A figure 1", "1 Intro"
+% engines: rust ab85fc5 E=0 W=0, "Patched.", "Inside the list.", no `<TOC>`; STARTTOC r0 E=0 W=0, "Not patched.",
+%          the `<TOC>`; Perl 0.8.8 not run
+% expect:  0 errors, 0 warnings; "Patched."; "Inside the list." then the `<TOC lists="lof">` under "Figures"
+% status:  RED (STARTTOC r0) -> GREEN (STARTTOC r1)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `<TOC `
+% row:     has `<p>Patched.</p>`
+% row:     has `<title>Figures</title> <para class="ltx_noindent" xml:id="Sx1.p1"> <p>Inside the list.</p> </para> <TOC lists="lof" scope="global"/> </section>`
+\documentclass{article}
+\usepackage{tocloft}
+\usepackage{parskip}
+\makeatletter
+\patchcmd\@starttoc{\begingroup\makeatletter}{\begingroup\makeatletter Inside the list.}%
+  {\def\patchresult{Patched.}}{\def\patchresult{Not patched.}}
+\newcommand\myfigures{\section*{Figures}\@starttoc{lof}}
+\makeatother
+\begin{document}
+\patchresult
+\myfigures
+\section{Intro}
+\begin{figure}\caption{A figure}\end{figure}
+\end{document}

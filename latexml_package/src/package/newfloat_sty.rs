@@ -60,9 +60,24 @@ LoadDefinitions!({
   // (pygmentex.sty:23 via `\DeclareCaptionType`) leaked into the text as a
   // paragraph in both engines. The primitive keeps the declaration; the
   // macro layer reads the tail.
+  // :64-76 the type's `\ftype@<type>` (float.sty's counter, memoir's, or its own from 8), which marks it a float type: a
+  // raw `\@starttoc` of its list puts the list in place (sect08.rs `\lx@starttoc@listof`).
   RawTeX!(
     r"\def\DeclareFloatingEnvironment{\@ifnextchar[\lx@newfloat@DFE{\lx@newfloat@DFE[]}}
-\def\lx@newfloat@DFE[#1]#2{\lx@newfloat@declare[#1]{#2}\@ifnextchar[\newfloat@DFE@setname\relax}
+\def\lx@newfloat@DFE[#1]#2{\lx@newfloat@declare[#1]{#2}\lx@newfloat@ftype{#2}%
+  \@ifnextchar[\newfloat@DFE@setname\relax}
+\def\lx@newfloat@ftype#1{\@ifundefined{c@float@type}%
+    {\@ifundefined{c@newflo@tctr}%
+       {\ifdefined\newfloat@ftype \else
+          \newcount\newfloat@ftype
+          \newfloat@ftype=8\relax
+        \fi
+        \expandafter\xdef\csname ftype@#1\endcsname{\the\newfloat@ftype}%
+        \advance\newfloat@ftype\newfloat@ftype}%
+       {\expandafter\edef\csname ftype@#1\endcsname{\the\c@newflo@tctr}%
+        \advance\c@newflo@tctr \c@newflo@tctr}}%
+    {\expandafter\edef\csname ftype@#1\endcsname{\the\value{float@type}}%
+     \addtocounter{float@type}{\value{float@type}}}}
 \def\newfloat@DFE@setname[#1]{\expandafter\def\csname\lx@newfloat@current name\endcsname{#1}%
   \@ifnextchar[\newfloat@DFE@setlistname\relax}
 \def\newfloat@DFE@setlistname[#1]{\expandafter\def\csname list\lx@newfloat@current name\endcsname{#1}}"
