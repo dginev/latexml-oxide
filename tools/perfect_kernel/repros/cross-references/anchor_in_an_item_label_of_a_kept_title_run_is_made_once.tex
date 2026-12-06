@@ -1,0 +1,26 @@
+% A `\hypertarget` in a list label typeset by a document's own printing `\title` in a titlepage anchors once: that run
+% keeps its output under an assignment journal (sect05.rs `titlepage_class_run`), so the label's reference forms
+% cannot open their own (journals do not nest) and are digested as before, the copy's anchor dropped all the same
+% (`reread_copy_box`, OD #1250). Its counter steps are not undone there (foo=2; pdflatex 1).
+% witness: review REV_ITEMLABELONCE finding 2 (the no-journal fallback)
+% oracle:  pdflatex 0 errors; "Body: foo=1. See f." and one link target
+% engines: rust MAIN1235base and ITEMLABELONCE r1 (046c471ebd3) = a second anchor `faa` in the typerefnum tag
+% expect:  0 errors, 0 warnings; one anchor `fa`, the typerefnum holds its text
+% status:  RED (MAIN1235base) -> GREEN (ITEMLABELONCE round 2)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `<anchor xml:id="fa">F</anchor>`
+% row:     lacks `xml:id="faa"`
+% row:     has `<tag role="typerefnum">item AF</tag>`
+\documentclass{article}
+\usepackage{hyperref}
+\newcounter{foo}
+\makeatletter
+\def\title#1{\gdef\@title{#1}\begin{itemize}\item[A\hypertarget{fa}{F}\stepcounter{foo}] #1\end{itemize}}
+\makeatother
+\begin{document}
+\begin{titlepage}
+\title{Cover}
+\end{titlepage}
+Body: foo=\thefoo. See \hyperlink{fa}{f}.
+\end{document}

@@ -4,7 +4,12 @@
 % oracle:  pdflatex 0 errors (source3body:165 \providecommand\hexnum; \( never opens math)
 % engines: rust cascade (see below) perl SHARED (2026-09-05)
 % expect:  0 errors once \item[\(] tag no longer opens math (batch 56g typerefnum fix)
-% status:  RED (cascade); CONTROL s3_cascade_control.tex is GREEN
+% status:  RED (cascade) -> GREEN (ITEMLABELONCE: the typerefnum copy is speculative, OD #1250; base MAIN1235base 2 errors);
+%          CONTROL s3_cascade_control.tex is GREEN; since its round 2 each label's erring copy is one counted Warning
+% row:     errors 0
+% row:     warnings 2
+% row:     count 2 `<tag role="typerefnum">item </tag>`
+% row:     has `Hello <tabular`
 % preload: [rawstyles,rawclasses]latexml.sty
 % note:    the \( in the raw typerefnum tag opens \lx@begin@inline@math that never closes;
 %          EVERY later group-close / \end / \noalign then errors -> Roots 1,2,3 are ALL this.

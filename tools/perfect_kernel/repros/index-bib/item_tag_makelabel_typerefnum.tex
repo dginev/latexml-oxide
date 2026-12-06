@@ -2,7 +2,12 @@
 % oracle:  pdflatex 0 errors
 % engines: rust=11 perl=61 (2026-09-04)
 % expect:  0 errors; <ltx:itemize> with 6 <ltx:item>, tag text has literal \n \f \ddd, no ltx:ERROR
-% status:  RED
+% status:  RED: 0 errors since ITEMLABELONCE (base MAIN1235base 5; the typerefnum copy is speculative, OD #1250), but
+%          the typerefnum still re-reads `\n` without the formatter and keeps `<ERROR class="undefined">` elements;
+%          the loss is counted since its round 2: one Warning per label whose copy erred where the label did not
+%          (`\n` `\f` `\(` `\)` `\ddd`; `\\` is defined, its copy does not err)
+% row:     errors 0
+% row:     warnings 5
 % preload: [rawstyles,rawclasses]latexml.sty
 \documentclass{article}
 \begin{document}
