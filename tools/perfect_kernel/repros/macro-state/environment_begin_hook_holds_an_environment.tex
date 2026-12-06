@@ -1,0 +1,49 @@
+% A begin hook that holds a list environment of its own (`\AtBeginEnvironment{thm}{\begin{center}}` with
+%   `\AtEndEnvironment{thm}{\end{center}}`, the same with a `\begingroup` inside it, and `quote` around `itemize`): in
+%   TeX `\begin{center}` opens no group beyond `\begin`'s, nested in the theorem's, so the pair is balanced
+%   (latex.ltx:15346-15390). The theorem's mode is begun in its own frame under the hook environment's frame, whose mode
+%   stays in force on top (stomach.rs `environment_frame_under_hook_groups`, `begin_mode_under_hook_groups`; QA47RE).
+% witness: synthetic (QA47RE review probe u/v1).
+% status:  RED -> GREEN (QA47RE r1)
+% oracle:  pdflatex 0 errors; "Theorem 1 One. Lemma 1 Two in. [in] [out] Three. Theorem 2 Four. • Five out. After out."
+% engines: rust MAIN1233base and QA47RE r0 (91cc4e0ae97): 13 errors, 1 warning, "[out]" lost and "After out." centered;
+%          QA47RE r1: 0 errors, the words as pdflatex, but the paragraph break after the hook environment's
+%          `\end` is lost ("[out]" joins Two's paragraph; pdflatex sets it on its own line: QA47REC); Perl: 13
+%          errors, 1 warning.
+% expect:  0 errors, 0 warnings; the hook's local undone at its `\endgroup`; `After out.` not centered. The hook's
+%          environment element stays empty (`<quote/>`), its content after it, and the `[out]` row pins that
+%          QA47REC shape (the lost paragraph break), not pdflatex's layout.
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p><text font="italic">Two in. [in]</text>[out]</p> </para> </theorem>`
+% row:     has `<p><text font="italic">Four.</text></p> </para> </theorem> </logical-block>`
+% row:     has `<p>Five out.</p> </para> </item> </itemize> <p>After out.</p> </para> </document>`
+\documentclass{article}
+\usepackage{etoolbox}
+\newtheorem{thm}{Theorem}
+\newtheorem{lem}{Lemma}
+\newcommand\where{out}
+\AtBeginEnvironment{thm}{\begin{center}}
+\AtEndEnvironment{thm}{\end{center}}
+\AtBeginEnvironment{lem}{\begin{center}\begingroup\renewcommand\where{in}}
+\AtEndEnvironment{lem}{[\where]\endgroup\end{center}[\where]}
+\AtBeginEnvironment{itemize}{\begin{quote}}
+\AtEndEnvironment{itemize}{\end{quote}}
+\begin{document}
+\begin{thm}
+One.
+\end{thm}
+\begin{lem}
+Two \where.
+\end{lem}
+\begin{center}
+Three.
+\begin{thm}
+Four.
+\end{thm}
+\end{center}
+\begin{itemize}
+\item Five \where.
+\end{itemize}
+After \where.
+\end{document}

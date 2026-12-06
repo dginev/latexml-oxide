@@ -1769,12 +1769,12 @@ pub fn def_environment(
   let atbegin_hook_closure = before_digest_simple!({
     let mut boxes = Vec::new();
     if let Some(b) = lookup_tokens(&atbegin_key) {
-      boxes.push(digest(b.unlist())?);
+      boxes.push(digest_hook_code(b.unlist())?);
     }
     if let Some(hook) = begin_hook_tokens.clone()
       && env_hook_has_code(&begin_hook_name, "begin")
     {
-      boxes.push(digest(hook.unlist())?);
+      boxes.push(digest_hook_code(hook.unlist())?);
     }
     boxes
   });
@@ -1790,17 +1790,36 @@ pub fn def_environment(
       leave_horizontal()?;
     }));
   }
-  // Perl Package.pm line 1908: beginMode($mode, 1) — noframe=1 since bgroup already pushed
+  // Perl Package.pm line 1908: beginMode($mode, 1) — noframe=1 since bgroup already pushed. A begin hook that leaves
+  // a group open (2001.02707's `\AtBeginEnvironment{thm}{\begin{samepage}}`, closed by `\AtEndEnvironment`) is on
+  // top by now: the mode goes to the environment's own frame, below it, as `\endX`'s place after `env/X/end`
+  // (latex.ltx:15386-15390) needs; Perl binds it in the hook's group (KNOWN_PERL_ERRORS #1409, OD #1248). A math
+  // mode stays on top: its TeX math group opens inside the hook's.
   if let Some(ref mode) = mode {
     let bmode = mode.clone();
+    let mode_end = T_CS!(end_name.as_str());
     let mode_closure = before_digest_simple!({
-      begin_mode_opt(&bmode, true)?;
+      if environment_frame_under_hook_groups(&mode_end, &bmode).is_some() {
+        begin_mode_under_hook_groups(&bmode, &mode_end)?;
+      } else {
+        begin_mode_opt(&bmode, true)?;
+      }
     });
     before_digest_env.push(mode_closure);
   }
   let env_name = name.clone();
+  let env_end = T_CS!(end_name.as_str());
+  let env_mode = mode.clone().unwrap_or_default();
   before_digest_env.push(before_digest_simple!({
-    assign_value_sym(crate::pin!("current_environment"), env_name.clone(), None);
+    // With the mode, in the environment's own frame: `\end{X}` checks it after the end hook closed the hook's group.
+    match environment_frame_under_hook_groups(&env_end, &env_mode) {
+      Some(frame) if is_value_bound("BOUND_MODE", Some(frame)) => bind_value_in_frame(
+        "current_environment",
+        frame,
+        Stored::String(arena::pin(&env_name)),
+      ),
+      _ => assign_value_sym(crate::pin!("current_environment"), env_name.clone(), None),
+    }
   }));
 
   match options.font {
@@ -1994,13 +2013,14 @@ pub fn def_environment(
     // `\end`'s hooks (latex.ltx:15386-15393) never run when a plain
     // `\endgroup` closed `\begin`'s group (stomach.rs `close_environment_frame`).
     if !environment_ended_by_group() {
+      // Read as input: an `\egroup` closing the begin hook's `\bgroup` ends no digestion (`stomach::digest_hook_code`).
       if let Some(e) = lookup_tokens(&atend_key) {
-        boxes.push(digest(e.unlist())?);
+        boxes.push(digest_hook_code(e.unlist())?);
       }
       if let Some(hook) = end_hook_tokens.clone()
         && env_hook_has_code(&end_hook_name, "end")
       {
-        boxes.push(digest(hook.unlist())?);
+        boxes.push(digest_hook_code(hook.unlist())?);
       }
     }
     boxes

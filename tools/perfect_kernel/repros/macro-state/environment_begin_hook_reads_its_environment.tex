@@ -3,7 +3,7 @@
 %   Package.pm:1919-1927 digests `@atbegin` first, KNOWN_PERL_ERRORS #1405), so they read the enclosing environment's
 %   name. Now `\@currenvir` (and `\@currenvline`) come first, dialect.rs `def_environment`; LaTeXML's
 %   `current_environment` stays with the mode (2001.02707's `\AtBeginEnvironment{defn}{\begin{samepage}}`: the
-%   end-side frames, RED `environment_begin_hook_leaves_a_group_open_red`). A `\newenvironment` reads its own.
+%   end-side frames, `environment_begin_hook_leaves_a_group_open`, QA47RE). A `\newenvironment` reads its own.
 % witness: QAB1c sibling of revQAB1's p/vb.tex; 2001.02707 (the end-side coupling); synthetic.
 % status:  GREEN (QA47RA; RED before: "[[center](quote)+center+[foo]].")
 % oracle:  pdflatex 0 errors; "[[quote](quote)+itemize+[foo]]."

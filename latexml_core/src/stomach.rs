@@ -1454,6 +1454,77 @@ pub fn end_environment_over_plain_groups(name: &str, end: Token) -> Result<bool>
   Ok(true)
 }
 
+/// The stack frame (0 = innermost) `\begin{X}` opened — the one marked with its `end` — when a begin hook left plain
+/// groups or a text-mode environment open above it (2001.02707's `\AtBeginEnvironment{thm}{\begin{samepage}}`; a hook's
+/// `\begin{center}` opens no TeX group beyond `\begin`'s, nested in X's). `None` when X's frame is on top, when X's
+/// mode is a math mode or its begin code opened a TeX group (a box's), as TeX opens those inside the hook's groups, and
+/// when a frame above it holds a math mode, a box or a bare `\X` (not handled: row QA47REB).
+pub fn environment_frame_under_hook_groups(end: &Token, mode: &str) -> Option<usize> {
+  if bindable_mode(mode).is_some_and(|bound| bound.ends_with("math")) {
+    return None;
+  }
+  let depth = get_frame_depth();
+  for frame in 0..depth {
+    let tex_group = is_value_bound("lx@env@tex@group", Some(frame));
+    if is_value_bound("lx@env@begin@end", Some(frame)) {
+      let own =
+        matches!(value_in_frame("lx@env@begin@end", frame), Some(Stored::Token(t)) if &t == end);
+      if own {
+        return (frame > 0 && !tex_group).then_some(frame);
+      }
+      // A hook's own text-mode environment (`center`): stepped past, as TeX nests it in X's group.
+      let math = is_value_bound("IN_MATH", Some(frame))
+        && matches!(value_in_frame("IN_MATH", frame), Some(Stored::Bool(true)));
+      if tex_group || math {
+        return None;
+      }
+      continue;
+    }
+    if ["BOUND_MODE", "MODE", "IN_MATH", "lx@env@bare@end"]
+      .iter()
+      .any(|key| is_value_bound(key, Some(frame)))
+    {
+      return None;
+    }
+  }
+  None
+}
+
+/// [`begin_mode_opt`] for X under a begin hook's open groups ([`environment_frame_under_hook_groups`]): the mode is
+/// bound in the frame marked with `end`, X's own, so it ends with the environment and the hook's groups close as plain
+/// groups (in TeX a list environment's begin code opens no group); a hook environment's mode on top stays in force.
+/// The text font `set_mode_from` binds when a text mode is begun from math stays on top, beside a hook's own font.
+pub fn begin_mode_under_hook_groups(mode: &str, end: &Token) -> Result<()> {
+  const KEYS: [&str; 3] = ["BOUND_MODE", "MODE", "IN_MATH"];
+  let shadowed = KEYS.map(|key| {
+    is_value_bound(key, Some(0))
+      .then(|| value_in_frame(key, 0))
+      .flatten()
+  });
+  begin_mode_opt(mode, true)?;
+  // Found by its marker after `begin_mode_opt`, whose `leave_horizontal` may change the depth.
+  let Some(frame) = (1..get_frame_depth()).find(|&frame| {
+    is_value_bound("lx@env@begin@end", Some(frame))
+      && matches!(value_in_frame("lx@env@begin@end", frame), Some(Stored::Token(t)) if &t == end)
+  }) else {
+    return Ok(());
+  };
+  for (key, old) in KEYS.into_iter().zip(shadowed) {
+    if is_value_bound(key, Some(0))
+      && let Some(value) = value_in_frame(key, 0)
+    {
+      match old {
+        Some(old) => bind_value_in_frame(key, 0, old),
+        None => {
+          unbind_value_in_frame(key, 0);
+        },
+      }
+      bind_value_in_frame(key, frame, value);
+    }
+  }
+  Ok(())
+}
+
 pub fn bgroup() {
   push_stack_frame(false);
   // Perl's bgroup does NOT touch $ALIGN_STATE — it's tracked only at the scan level
@@ -3507,7 +3578,17 @@ pub fn resolve_deferred_prints(list: Option<&str>) -> Result<()> {
 /// Typically used to digest arguments to primitives or constructors.
 /// Returns a List containing the digested material.
 pub fn digest<T: Into<Tokens>>(tokens: T) -> Result<Digested> {
-  let tokens: Tokens = tokens.into();
+  digest_tokens::<true>(tokens.into())
+}
+
+/// [`digest`] a hook's code as the plain input it is in TeX: a group it closes that was opened before it (an end
+/// hook's `\egroup` closing its begin hook's `\bgroup`) does not end the digestion; the rest of the code is digested
+/// in the enclosing group (Perl's `digest` stops there, Stomach.pm:150; OD #1248).
+pub fn digest_hook_code<T: Into<Tokens>>(tokens: T) -> Result<Digested> {
+  digest_tokens::<false>(tokens.into())
+}
+
+fn digest_tokens<const STOP_AT_OUTER_CLOSE: bool>(tokens: Tokens) -> Result<Digested> {
   if tokens.is_empty() {
     return Ok(Digested::default());
   }
@@ -3523,8 +3604,7 @@ pub fn digest<T: Into<Tokens>>(tokens: T) -> Result<Digested> {
     } else {
       TexMode::Text
     };
-    let initdepth = stomach!().boxing.len();
-    let depth = initdepth;
+    let mut initdepth = stomach!().boxing.len();
     new_local_box_list();
     while let Some(token) = match gullet::get_pending_comment() {
       Some(comment) => Some(comment),
@@ -3544,19 +3624,13 @@ pub fn digest<T: Into<Tokens>>(tokens: T) -> Result<Digested> {
       let invoked = invoke_token(&token)?;
       extend_box_list(invoked);
 
-      if initdepth > stomach!().boxing.len() {
+      let now = stomach!().boxing.len();
+      if initdepth > now {
         // if we've closed the initial mode.
-        break;
-      }
-      if initdepth < depth {
-        // TODO
-        fatal!(Internal, EoF, "We've fallen off the end, somehow !?!?!?");
-        //     Fatal('internal', '<EOF>', self,
-        //       "We've fallen off the end, somehow!?!?!",
-        //       "Last token " . ToString($LaTeXML::CURRENT_TOKEN)
-        //         . " (Boxing depth was $initdepth, now $depth: Boxing generated by "
-        //         . join(', ', map { ToString($_) } @{ $self{boxing} }))
-        //       if $initdepth < $depth;
+        if STOP_AT_OUTER_CLOSE {
+          break;
+        }
+        initdepth = now;
       }
     }
 

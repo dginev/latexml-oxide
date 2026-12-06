@@ -1,0 +1,35 @@
+% A begin hook that leaves a group open, closed by the end hook (2001.02707: `\AtBeginEnvironment{thm}{\begin{samepage}}`
+%   `\AtEndEnvironment{thm}{\end{samepage}}`): in TeX the group nests in the theorem's and the theorem's list runs in
+%   it; `\end` runs `env/thm/end` before `\endthm` (latex.ltx:15386-15390), so the hook's group closes first. A
+%   DefEnvironment's mode is begun in its own frame under the hook's group (dialect.rs `def_environment`, stomach.rs
+%   `environment_frame_under_hook_groups`); Perl Package.pm:1919-1925 begins it in the top frame, the hook's group, so
+%   the end hook's `\endgroup` is refused and `\end{thm}` ends the wrong frame (KNOWN_PERL_ERRORS #1409).
+% witness: 2001.02707 (31 errors on MAIN1233base, 0 on QA47RE, same XML); synthetic.
+% status:  RED -> GREEN (QA47RE)
+% oracle:  pdflatex 0 errors; "Theorem 1 One. Theorem 2 Two. After [[samepage][samepage]]."
+% engines: rust MAIN1233base: 5 errors, 1 warning, "[[samepage][samepage]]"; QA47RE: as pdflatex; Perl: 3 errors, 1 warning,
+%          "[[thm][thm]]" (its `@atbegin` before `\@currenvir`, KNOWN_PERL_ERRORS #1405).
+% expect:  0 errors, 0 warnings; <p>After [[samepage][samepage]].</p>
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<para xml:id="Thmthm1.p1"> <p><text font="italic">One.</text></p> </para> </theorem>`
+% row:     has `<para xml:id="Thmthm2.p1"> <p><text font="italic">Two.</text></p> </para> </theorem> <para xml:id="p1"> <p>After [[samepage][samepage]].</p> </para> </document>`
+\documentclass{article}
+\usepackage{etoolbox}
+\newtheorem{thm}{Theorem}
+\makeatletter
+\newcommand\hits{}
+\AtBeginEnvironment{thm}{\begin{samepage}}
+\AtEndEnvironment{thm}{\xdef\hits{\hits[\@currenvir]}\end{samepage}}
+\makeatother
+\begin{document}
+\begin{samepage}
+\begin{thm}
+One.
+\end{thm}
+\end{samepage}
+\begin{thm}
+Two.
+\end{thm}
+After [\hits].
+\end{document}
