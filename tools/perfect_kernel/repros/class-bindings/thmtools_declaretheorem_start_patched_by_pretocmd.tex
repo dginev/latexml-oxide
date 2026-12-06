@@ -1,0 +1,18 @@
+% A thmtools theorem's `\lem` is a macro (thm-kv.sty `\declaretheorem` runs `\newtheorem`, latex.ltx:17184-17189), and
+%   `\begin{lem}` runs it (latex.ltx `\begin`), so etoolbox's `\pretocmd` text is typeset before the theorem.
+% witness: synthetic (THMPREWRAP review s01)
+% oracle:  pdflatex 0 `!`, "PREWORD" then "Lemma 1. Body one."
+% engines: rust MAIN1239base = 0 errors, PREWORD kept; THMPREWRAP r0 = 0 errors 0 warnings, PREWORD lost (2026-12-06)
+% expect:  0 errors, 0 warnings; PREWORD in a paragraph before the theorem
+% status:  RED (THMPREWRAP r0) -> GREEN (THMPREWRAP r1)
+% row:     fatals 0
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<para xml:id="p1"> <p>PREWORD</p> </para> <theorem class="ltx_theorem_lem" inlist="thm theorem:lem" xml:id="Thmlem1"> <tags> <tag>Lemma 1</tag> <tag role="refnum">1</tag> <tag role="typerefnum">Lemma 1</tag> </tags> <title class="ltx_runin"><tag><text font="bold">Lemma 1</text></tag><text font="bold">.</text></title> <para xml:id="Thmlem1.p1"> <p><text font="italic">Body one.</text></p> </para> </theorem>`
+\documentclass{article}
+\usepackage{amsthm,thmtools,etoolbox}
+\declaretheorem[name=Lemma]{lem}
+\pretocmd{\lem}{PREWORD }{}{\typeout{FAILED}}
+\begin{document}
+\begin{lem}Body one.\end{lem}
+\end{document}

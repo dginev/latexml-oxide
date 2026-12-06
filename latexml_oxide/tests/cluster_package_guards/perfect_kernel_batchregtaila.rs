@@ -67,9 +67,11 @@ fn wrapped_newtheorem_start_with_redefined_end() {
     format!(r#"<document xmlns="http://dlmf.nist.gov/LaTeXML">{expected}</document>"#),
     "{xml}"
   );
-  // the brace ending the bare start names the end as the document knows it, not its private alias
+  // the brace ending the bare start names the start and the end as the document knows them, not their private aliases
+  // (the start `\lx@env@bare@begin@remark`, OXIDIZED_DESIGN_DIVERGENCES #1251; it named the copy `\lutzremark` before)
   assert!(
-    log.contains(r"} ends the group around environment \lutzremark: inserting \endremark")
+    log.contains(r"} ends the group around environment \remark: inserting \endremark")
+      && !log.contains("lx@env@bare@begin")
       && !log.contains("lx@env@bare@end"),
     "{log}"
   );

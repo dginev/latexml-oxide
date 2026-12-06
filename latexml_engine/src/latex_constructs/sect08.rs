@@ -1577,6 +1577,9 @@ pub(crate) fn load() -> Result<()> {
   // so discarding is the ground truth. Standard forms start with `{` and
   // never match the optional. KNOWN_PERL_ERRORS #1277.
   //
+  // What a theorem's `\X` expands to (mod.rs `define_new_theorem`), as latex.ltx:17176-17194's `\@thm{X}{…}`: its bare
+  // start constructor.
+  DefMacro!("\\lx@thm{}", "\\csname lx@env@bare@begin@#1\\endcsname");
   // latex.ltx `\@nthm` (`\expandafter\@ifdefinable\csname #1\endcsname`, amsthm.sty's alike) refuses a theorem whose
   // `\<name>` is defined: "Command \<name> already defined", the first declaration kept. The refusal is kept to a
   // theorem the document's world (the document, a raw file it loaded) declared — a `\let\<name>\relax` before declaring

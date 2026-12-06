@@ -5054,9 +5054,58 @@ pub fn define_new_theorem(
   // Use the OptionalUndigested parameter
   let env_cs = T_CS!(s!("\\begin{{{thmset_for_env}}}"));
   let paramlist = parse_parameters("OptionalUndigested", &env_cs, true)?;
-  def_environment(thmset_for_env, paramlist, compiled_replacement, options);
+  let declined = provide_only_declines(&env_cs);
+  def_environment(
+    thmset_for_env.clone(),
+    paramlist,
+    compiled_replacement,
+    options,
+  );
+  if !declined {
+    // `\X` and `\endX` are macros, as latex.ltx:17176-17194's `\@thm{X}{…}` and `\@endtheorem` (amsthm.sty:81-85,
+    // ntheorem's alike), over the bare constructors: an expand-once capture of either holds the constructor, not the
+    // name a wrapper over the capture would call again (OXIDIZED_DESIGN_DIVERGENCES #1251, as #232 for `\document`);
+    // and `\begin{X}`/`\end{X}` run them once the document or a package changed them (sect01.rs
+    // `theorem_runs_its_macros`).
+    let start = T_CS!(s!("\\{thmset_for_env}"));
+    Let!(
+      theorem_start_constructor(&thmset_for_env),
+      start,
+      Scope::Global
+    );
+    DefMacro!(
+      start,
+      None,
+      Some(ExpansionBody::Tokens(theorem_start_body(&thmset_for_env))),
+      scope => Some(Scope::Global)
+    );
+    DefMacro!(
+      T_CS!(s!("\\end{thmset_for_env}")),
+      None,
+      Some(ExpansionBody::Tokens(Tokens::new(vec![theorem_end_constructor(&thmset_for_env)]))),
+      scope => Some(Scope::Global)
+    );
+  }
 
   Ok(())
+}
+
+/// A theorem's bare start constructor ([`define_new_theorem`]), under a private name as its end's `\lx@env@bare@end@X`
+/// (dialect.rs `def_environment`).
+pub(crate) fn theorem_start_constructor(name: &str) -> Token {
+  T_CS!(s!("\\lx@env@bare@begin@{name}"))
+}
+
+/// A theorem's bare end constructor, `def_environment`'s private `\lx@env@bare@end@X`.
+pub(crate) fn theorem_end_constructor(name: &str) -> Token { T_CS!(s!("\\lx@env@bare@end@{name}")) }
+
+/// The body of a theorem's `\X`: `\lx@thm{X}`, a control sequence and its braced argument, as latex.ltx's
+/// `\@thm{X}{…}`, so etoolbox's `\patchcmd` reads it back as itself.
+pub(crate) fn theorem_start_body(name: &str) -> Tokens {
+  let mut body = vec![T_CS!("\\lx@thm"), T_BEGIN!()];
+  body.extend(ExplodeText!(name));
+  body.push(T_END!());
+  Tokens::new(body)
 }
 
 /// What thm-kv makes of a theorem's optional argument written as keys (thm-kv.sty:434-437 adds `\thmt@garbleoptarg` to

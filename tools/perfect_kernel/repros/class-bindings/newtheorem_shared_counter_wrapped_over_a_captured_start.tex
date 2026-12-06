@@ -1,0 +1,21 @@
+% `\newtheorem{lem}[thm]{Lemma}` (latex.ltx:17190-17195 `\@othm`, `\@thm{thm}{Lemma}`): the shared-counter form's
+%   start is a macro over its constructor too; a wrapper over its capture runs, numbered from `thm`'s counter.
+% witness: synthetic (THMPREWRAP; the shape of newtheorem_wrapped_over_a_captured_start)
+% oracle:  pdflatex 0 `!`, "Theorem 1 T. Lemma 2 XPRE Body."
+% engines: rust MAIN1239base = Fatal:Timeout:PushbackLimit; perl 0.8.8 = 0 errors, "Lemma 2 Body." (2026-12-05)
+% expect:  0 errors, 0 fatals; "Lemma 2" then "XPRE Body."
+% status:  RED (MAIN1239base) -> GREEN (THMPREWRAP)
+% row:     fatals 0
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<theorem class="ltx_theorem_lem" inlist="thm theorem:lem" xml:id="Thmthm2"> <tags> <tag>Lemma 2</tag> <tag role="refnum">2</tag> <tag role="typerefnum">Lemma 2</tag> </tags> <title class="ltx_runin"><tag><text font="bold">Lemma 2</text></tag></title> <para xml:id="Thmthm2.p1"> <p><text font="italic">XPRE Body.</text></p> </para> </theorem>`
+\documentclass{article}
+\newtheorem{thm}{Theorem}
+\newtheorem{lem}[thm]{Lemma}
+\begingroup\toks0\expandafter{\lem X}\xdef\lem{\the\toks0}\endgroup
+\let\oldlem\lem
+\def\lem{\oldlem PRE }
+\begin{document}
+\begin{thm}T.\end{thm}
+\begin{lem}Body.\end{lem}
+\end{document}

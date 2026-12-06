@@ -1,0 +1,20 @@
+% llncs's own `\lemma` and a document's `\spnewtheorem` start are macros (llncs.cls `\@spnthm`/`\@spothm` define
+%   `\X` over `\@spthm`), and `\begin{X}` runs them, so etoolbox's `\pretocmd` text is typeset before each theorem.
+% witness: synthetic (THMPREWRAP review s02)
+% oracle:  pdflatex 0 `!`, "PREWORD Lemma 1. L." and "CLAIMWORD Claim 1. C."
+% engines: rust MAIN1239base = 0 errors, both words kept; THMPREWRAP r0 = 0 errors 0 warnings, both lost (2026-12-06)
+% expect:  0 errors, 0 warnings; each word in a paragraph before its theorem
+% status:  RED (THMPREWRAP r0) -> GREEN (THMPREWRAP r1)
+% row:     fatals 0
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<para xml:id="p1"> <p>PREWORD</p> </para> <theorem class="ltx_theorem_lemma" inlist="thm theorem:lemma" xml:id="Thmlemma1"> <tags> <tag>Lemma 1</tag> <tag role="refnum">1</tag> <tag role="typerefnum">Lemma 1</tag> </tags> <title class="ltx_runin"><tag><text font="bold">Lemma 1</text></tag></title> <para xml:id="Thmlemma1.p1"> <p><text font="italic">L.</text></p> </para> </theorem> <para xml:id="p2"> <p>CLAIMWORD</p> </para> <theorem class="ltx_theorem_myclaim" inlist="thm theorem:myclaim" xml:id="Thmmyclaim1"> <tags> <tag>Claim 1</tag> <tag role="refnum">1</tag> <tag role="typerefnum">Claim 1</tag> </tags> <title class="ltx_runin"><tag><text font="bold">Claim 1</text></tag></title> <para xml:id="Thmmyclaim1.p1"> <p><text font="italic">C.</text></p> </para> </theorem>`
+\documentclass{llncs}
+\usepackage{etoolbox}
+\pretocmd{\lemma}{PREWORD }{}{\typeout{FAILED}}
+\spnewtheorem{myclaim}{Claim}{\bfseries}{\itshape}
+\pretocmd{\myclaim}{CLAIMWORD }{}{\typeout{FAILED}}
+\begin{document}
+\begin{lemma}L.\end{lemma}
+\begin{myclaim}C.\end{myclaim}
+\end{document}
