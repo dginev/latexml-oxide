@@ -1315,7 +1315,7 @@ Findings under the admission bar, one line each, folded from the pull requests' 
 - THANKSACCENTEND: `\thanks{Universit\'e}` (text ending in an accent, operand unbraced) is written as plain text with one Warning; text kept. Suspected FIELDCOVER's root.
 - BLXMCDBBX: a `\multicitedelim` in a native `.bbx` or a replaced `.def`/`.sty` (rgk-*/rgzm-* `.bbx`, biblatex-ms.def, hgbbib.sty) is never read: only `.cbx` files are.
 - BLXTEXTDELIMDOC: a document's own `\textcitedelim` is not read (its biblatex.def body names `\addsemicolon` and `\addcomma` under `\iftextcitepunct`). Not probed on the corpus.
-- AR5IVOPEN-BLX: the "listofitems (365 Errors)" cluster is biblatex's document-wide `\true`/`\false` (OD #1231); 1811.01740 now 36 Errors, all pdflatex's own.
+- AR5IVOPEN-BLX: the "listofitems (365 Errors)" cluster is biblatex's `\true`/`\false` (OD #1231); 1811.01740 (ar5iv #38/#195): 36 Errors its source gives pdflatex too (`\StrChar`, no xstring).
 - BLXBBLLVERB: biblatex.sty:9022-9023 names `\lverb`/`\endlverb` for the `.bbl` read; the binding defines neither. Not probed on the corpus.
 - BLXALIASLOC: the "No alias for entry" Warning is located "at Anonymous String" (not `gullet::get_source_location`'s line) and ends in spaces, as every `\PackageWarning`.
 - C1NOOPCATCODE: under `[utf8]` a no-op C1 catcode reassertion (`\catcode142=\the\catcode142`) owns the byte, so a stray `<8E>` errs and is dropped, as pdflatex.
@@ -1370,10 +1370,6 @@ Findings under the admission bar, one line each, folded from the pull requests' 
 - PGFUNITFLAGS: pgfmath's units flag: pdflatex declares units for `gcd`, not for `scalar(<dim>)`; ours the opposite (base too). Effect on drawn geometry unprobed.
 - PGFPOSTUNIT: a unit after a pgfmath function call (`sqrt(2)cm`) gives a value and no Error; pdflatex 2 `!`.
 - IEEEDESCFONT: `IEEEdescription`'s label is bold where pdflatex sets it in CMR10 (`ieeetrantools_sty.rs:921`); base the same.
-- QA14K4-MPW: `\marginparwidth` is 0pt in every class: `\linewidth` in a `\marginpar` 345pt, pdflatex 65pt (size1x.clo:139-190 not ported, latex.ltx:17603 not applied).
-- QA14K4-FNBS: the size commands set no `\baselineskip` (`\@setfontsize`'s leading): 12pt in a `\footnote` (pdflatex 9.5pt) and in an 11pt body (13.6pt).
-- QA14K4-TXHT: `\textheight` is not set per size (11pt: 550pt, pdflatex 541.4pt) nor by geometry's `textheight=` (569.05511pt); the body's `\vsize` follows.
-- QA14K4-CLSPI: a class binding's `\parindent` (ours 15pt) is not the class's: IEEEtran 10pt, revtex4-2 1em, beamer and moderncv 0pt, acmart 10pt (acmart.cls:778-785; ours 12pt).
 - QA14K4-PBR: `\parindent` stays 15pt where TeX zeroes or sets it (float body, `\caption`, `\marginpar`, `\footnote` 1em, `\centering`, `\raggedright`, center). Own A/B.
 - QA14K4-TABU: tabu's paragraph columns (`X`, `p`) not checked for `\parindent\z@`.
 - QA14K4-FONTEM: an em at a size with no TFM is cmr10's (Font.pm:535-549, `Font::get_metric`): 14.4pt em 14.40004pt, pdflatex 14.09984pt (ot1cmr.fd's cmr12); extsizes `\parindent`s.
@@ -1390,3 +1386,52 @@ Findings under the admission bar, one line each, folded from the pull requests' 
 - FLOATFLTTABWIDTH: a floatingtable's `\hsize` (floatflt.sty:131-137 `\tabbredd`) is 52.3334pt for `{tabular}{cc}abc & def`, pdflatex 52.33344pt.
 - STOREBRACKETSPELLING: `store_structure_setters` finds a store's opener by spelling (`STORE_BRACKETS`): a `\tabular` store or a `\let` copy of `\begin` keeps base's two errors.
 - ITEMLABELAUTOREF: a labelled description item's `autoref` tag is `item <text/>`, empty (`footnote_in_an_item_label_is_made_once`); unconfirmed against pdflatex's `\autoref`.
+- CREFPREFIX-SUBEQ: our amsmath locks `\subequations` (Perl amsmath.sty.ltxml:765-766): cleveref's (cleveref.sty:2921-2930) never runs; prefix `[]`, pdflatex `[2]` (`cleveref_prefix_subequations`).
+- EMPHEQLEFTCR: a `\cr` in `left`/`right` (`left={\CR}`, `\CR` = `A \cr B`) is kept with no Error (pdflatex 2 `!`), as any `\cr` outside an alignment; Perl the same.
+- EMPHEQTAB2X: a tab in `left` or `right` is 1 Error per display where pdflatex has 2 (empheq sets each twice).
+- EMPHEQLBRW: `left=\empheqlbrace` gives 2 `unparsed_math` Warnings per display (OPEN with no CLOSE); the fence is not grown to the display's height.
+- EMPHEQLSTYLE: `left` is set in the cell's display style where TeX uses text style (empheq.sty:149): a `\frac` in it is display-sized; in `{equation}` `\ifinner` there is false (pdflatex true).
+- RHAILOCWALK+: a message's location walks past `digest()`'s mouth as Perl's `getLocator` (Gullet.pm:150-162; OD #1247); a `.bib` field's Error may now name the `\bibliography` line, not checked.
+- AMPLOC: a stray tab's Error, raised as the document is built, says `at Anonymous String.` (`A & B` in a paragraph; base the same; Perl no `at` line); TeX gives the line.
+- STRAYAMP2: a stray tab outside any alignment gives 1 Error per paragraph where Perl and pdflatex give one per tab (`Text A & B more \mbox{C & D}`: ours 1, Perl 2); the content is kept.
+- EMPHEQEGROUP: a stray `\egroup` in `left`/`right` gives "Attempt to close boxing group" where TeX gives "Extra }, or forgotten $" twice; base the same.
+- FA5FMWORDS: an icon's name and `[style]` count as printed words in the frontmatter checks (`\faHome \, \href…`: "home" missing; base too); a spurious Warning, no witness.
+- FA5ALTONLY: `\faPencil`/`\faIcon{pencil}` (17 alt-only names) print the -alt icon with no Error where pdflatex errs icon-not-found (`\faStar*` now errs); pending DG ruling.
+- FA5NOTESPACE: `\footnote{\faIcon*{file} x}` drops the space after an icon that starts a note (base too); pdflatex keeps it.
+- FA5DICESPACE: `\faDiceD6 F` loses the space (Number parameter); pdflatex keeps it.
+- FA5AUTHORICON: `\faIcon{github} \, \href…` written in an author line is still read as printed words (an affiliation "github https://…"), as on base; `\faXxx` macros get the icon reading.
+- FA5STYLEWARN: `\faStyle{regular}\faAnchor` (no regular anchor) prints the solid glyph as pdflatex does, without its style-substitution Warning.
+- FA5SELECT: `\faRepeat` is undefined; `\faWifi 2` and `\faDice…` ignore `\fa__select:nw`'s digit reading; `\faIcon{ file}` trims where pdflatex errs.
+- FA5DELIMCALLERS: other `read_delimited_balanced` callers (base_parameter_types.rs:738, :767; nicematrix_sty.rs:1114) read past `\par` and `}` to the next `]`; only ltcmd's `o` stops.
+- FA4WIDTH: FA4's `\faicon`/`\faIconFromMacro` boxes are as wide as their name text (`\faStar` 26.42pt, pdflatex 9.28pt); the TFM slot width is the fix.
+- FA5FIXED: `\usepackage[fixed]{fontawesome5}` is ignored: `\faStar` keeps its glyph width (11.25pt) where pdflatex boxes it in `\makebox[1.5em][c]` (15pt), generic-helper.sty:49.
+- FA5SKIPLOG: the contrib test `icon_table_is_the_mapping` skips with `eprintln!` only (as pathname.rs:1612), never reaching `test-skips.log`; move the skip-log writer into latexml_core.
+- FA5DEFVER: the icon table and slots assume fontawesome5 5.15.4; on an older TL's mapping.def the test fails instead of skipping; gate on its `\ProvidesExplPackage` version.
+- FA5MATH: `$x\faStar$` keeps the icon (11.25pt) where pdflatex sets the slot's mathcode char (`+`, 7.78pt): an undocumented beyond-TeX choice, needs an OD line or a ruling (FAICONMATH).
+- FONTSIZEHUGE: `\Huge` is 29.86pt (Perl's size table) where article.cls gives 24.88pt (`\Huge M` 27.32pt vs 21.15pt), so text and icons under `\Huge` are about 1.2x wide.
+- FONTIDERR: no "Missing font identifier" for `\textfont9=\csname nofont\endcsname` or `=\noexpand\textfont`; `\textfont9=\font` stores `\font`: route read_value(Token) via read_font_ident.
+- SHOWACTIVE: `\show~` drops the `~=` prefix (pdflatex `> ~=\protected macro:`): tex.web §1294 prints the left-hand side whenever cs≠0, ours only for a catcode-CS token.
+- SHOWPAR: `\show\par` gives `\par=\par`, where pdflatex shows LaTeX's `\protected\long macro`.
+- MATHFAMFIRST: `{\textfont1=\x $a+b$}` sets a, b upright; pdflatex italic (LaTeX's `\check@mathfonts` resets the families at the first math).
+- MATHFONTEARLY: math fonts exist before the first math: `\the\fontdimen6\textfont2` gives 10.00003pt (pdflatex 0.0pt), `\the\skewchar\textfont1` 127 (pdflatex -1).
+- FDIMROUND: `\the\fontdimen2\font` of cmr10 gives 3.33334pt, pdflatex 3.33333pt (TFM scaling rounds differently).
+- NULLSKEW: `\the\skewchar\nullfont` (after a Missing font identifier) gives 0, pdflatex -1.
+- FDIMNULL: `\fontdimen22\textfont9=1pt` (the null font) is kept, `\the` gives 1.0pt; pdflatex errs "Font \nullfont has only 7 fontdimen parameters" and gives 0.0pt.
+- UNDEFACTIVEFONT: `{\catcode`\?=13 \fontname?\x}`: "Missing font identifier: ?", then "nullfont?" and Undefined ?; pdflatex "cmr10" (Undefined, the `?` dropped before the font is read).
+- FONTCHARIC: `\the\fontcharic\x`f` (`\font\x=cmr10`) gives 0.0pt, pdflatex 0.77779pt.
+- UNDEFCOUNT: an undefined control sequence errs once per name: `A\undefa B\undefa C\undefa` gives 1 Error, pdflatex 3 (Undefined control sequence at each use); predates QA47RB.
+- UNSETFAMCOPY: `\textfont9=\textfont13` (unset) stores the current font (`\fontname\textfont9` cmr10, pdflatex nullfont); gullet.rs read_value(Token) misses read_font_ident's null-font rule.
+- NULLIFFONTCHAR: `\iffontchar\nullfont`A` is true while `\fontcharwd\nullfont`A` is 0.0pt; pdflatex false (etex.rs fontchar_coverage: no font = covered).
+- FONTCHARMETRIC: `\fontcharwd` gives cmex10 `A` 7.50002pt (pdflatex 8.75002pt), cmsy10 `A` 7.50002pt (7.98471pt), `cmr10 scaled 1200` 8.80824pt (9.00002pt); predates QA47RB.
+- PLAINFAMS: LaTeX documents start with plain's families 4-7: `\fontname\textfont5` gives cmsl10 (4 cmti10, 6 cmbx10, 7 cmtt10); pdflatex nullfont.
+- FONTCHARGUARD: fontchar_reads_font_identifier row A uses `\x`=cmr10, the current font, so a fallback passes too; use cmbx10.
+- QA47REB: a box environment in a begin hook (`\AtBeginEnvironment{thm}{\begin{minipage}{3cm}}` + its `\end` hook): 3 Errors, pdflatex 0, text kept, the box lost; base and Perl the same.
+- QA47REC: an environment opened in a begin hook (`environment_begin_hook_holds_an_environment`): since #1237 `\begin{itemize}\item` there gives 0 Errors (base, Perl 3) but its item stays empty.
+- NOPRELOADFORMAT: route test `has_latex_cue` (converter.rs `compile_route`): strip `\iffalse…\fi`, use `CLASS_IN_USE`, ignore a document's own `\def\include` (SALTA2.1 Q4; not re-checked).
+- QA47REU: an unclosed begin-hook `\begingroup` gets a Warning at `\end{document}` where pdflatex's `\@badend` errs (Perl the same; RED `environment_begin_hook_unbalanced_group_red`).
+- QA47RENEST: `environment_frame_under_hook_groups` (stomach.rs ~1506) searches from frame 1; a same-named outer frame could match once a `\par` closed the hook's groups (suspected, no repro).
+- IEHREFXML: a marked `\href{mailto:}` e-mail is a plain e-mail contact in the XML, no `<ref href>` (`ieeetran_authorblocka_marked_href_emails_keep_links_red`); the HTML links it (2505.22454).
+- GLSSPANHREF: `ltx:glossaryref` with `href` gives `<a href><span href …>` (Perl LaTeXML-inline-xhtml.xsl:157-180 copies `href` onto the inner span/abbr); invalid HTML; Perl-origin, KPE candidate.
+- RESIZEOVERLAP: `\resizebox{0.6\textwidth}{!}{tabular}` scaled up overprints the line above under the default LaTeXML.css; under ar5iv.css no overlap (the table shown unscaled).
+- SALVPENDING: other body-then-caption bindings may lose the caption on salvage, as subfig did.
+- LIBXMLNOENT: post's entity walker stays (DG 2026-12-05): it never reads an external entity, which libxml2's own substitution cannot promise before 2.13; revisit when the crate can require 2.13.

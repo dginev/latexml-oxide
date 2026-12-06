@@ -182,7 +182,6 @@ Rules that keep this file honest and mergeable:
     Fatal:Mouth:Recursion, 2309.07511's ctex a new Error (the fandol fontset unavailable), circularglyphs' TikZ text on
     a path lost, 2312.09266's background.sty notice moved. Root-caused 2026-11-23: none of it reaches the fleet (`--preload=ar5iv.sty` already loads raw; rc2 ar5iv = default counts). RAWIAUS labels: faithful — iaus.cls:1221 `\@biblabel` is empty and the PDF prints none (drop it); its group warning and stray "n" are fixed by MTARG (v0.8.0, OD #265: the deposit and replay of an argument-taking `\@maketitle`; ~1,665 iaus.cls papers, 0801.1806 0 Errors / 4 Warnings). RAWCOPERNICUS: faithful too — copernicus.cls:493 discards `\received` etc. without the logo file, but FIDELITY_CHARTER §2 keeps authored text: a raw setter that discards its argument should hand it to the frontmatter under OmniBus's date roles (`title_page_check.rs` ~:440; HARD, ~411 copernicus papers). 1502.07025: a gain (11 → 37,878 words) whose 147 Errors are YTABMATRIX; 3
   - SVA — SV-A: \csname via \ifincsname; 3
-  - QA05 — Kernel-version switch + \@ifundefined per year (QA05/QA06); 1
   - QA11 — the native pgf/l3fp inventory's rest (done 2026-11-14: `agent_reports/report_QA11.tsv`, probes `scratch_QA11/`; l3fp native 0/72k mismatches and pgfkeys 0/33 KEEP, raw pgfkeys +5.6…+16.9 %; pgfmath 34/90 differ from pdflatex, 29 Perl-origin; Root A — expandable closures run inside TeX's optional-space scan after a unit, tex.web:8869, 2606.14412's 55 false E, repros `scratch_QA11/rc/rc.tex`, `rc2.tex` — is QA11A, PR #872 merged): Root B, a dimen register above `\maxdimen` raises no "Dimension too large" (gullet.rs:4719-4734 skips tex.web:8870-8872's attach_sign check; `scratch_QA11/k1/k3.tex`; Perl the same; an Error-boundary batch, census first); DROP-FOR-RAW after an A/B: `\pgfsetdash` (pgfsys_latexml_def.rs:996), `\pgfmathsincos`, candidate `\pgfmath@smuggleone`; native pgfmath misses TeX's Errors on `123456789/1000000`, `-1e5/10`, `1/0` (OD #259), `"a"=="a"` — fold into OD #1012; 3
   - QA14K3 — twocolumn/multicols geometry (TWOCOL/MULTICOL): today one 345pt page for every class (Perl's halving, article.cls.ltxml:33, undone at `\begin{document}`, latex_constructs.pool.ltxml:321; ours sect02.rs:144; latex.ltx:9481-9485's `\if@twocolumn` dropped) where pdflatex's `\columnwidth` is 229.5/252/246pt (article/IEEEtran/revtex; ≈346k papers' column images 1.4-1.5× print size, `figure*` 0.67-0.73×; `{multicols}` keeps full width, multicol.sty:286-291, ≈1.25k papers, 2×). DG 2026-11-15: follow TeX's geometry, but "tricky, because of the impedance mismatch between TeX sizing for the PDF output and our expectations of theming and reflowing the HTML output on any device width" (ar5iv.css normalizes image sizes) — post-cutoff, design first: a study of ar5iv.css's normalization and 2-3 designs (e.g. sizes relative to the container, a fraction of `\columnwidth`/`\textwidth`, keeping TeX's proportions without breaking reflow) before any code (`agent_reports/report_QA14.tsv`). Error witnesses (the stricter overflow check, 2026-12-05 `RC_DIMENTOOLARGE` root B): 2604.08953 (E=2), 2412.03297 (E=3), "Dimension too large" from a 345pt `\columnwidth`; 5
   - FLTW — float widths not modelled as `\@xfloat` models them (revQA14A, revQA14Ab; narrowed by FLTW, OD #1236,
@@ -195,17 +194,14 @@ Rules that keep this file honest and mergeable:
   - QA22 — Page furniture kept as metadata (QA22/QA23, census done): element designed with BM, implemented; 5
   - QA43 — the binding-retirement census's rest (done 2026-11-14: `agent_reports/report_QA43.tsv`, probes `scratch_QA43/`; of 434 `*_sty.rs`, 173 keep (markup), 94 `DefMacro` copies (86 already raw-load), 60 stubs (41 with no TL 2025 raw file), 1 perf shim; 40 probed; the 16 RETIRE-SAFE kept — times 5101 users, mathrsfs 4426, xspace 3652, balance, placeins, lmodern, stfloats, helvet, fullpage, eucal, courier, indentfirst, euscript, etex, afterpage, overpic 376; raw better for xspace before `\footnote`, eucal/euscript, overpic; each binding ≈7-18M instructions on a ≈1.0G floor, 0.7-1.8 % — DG 2026-11-15 deferred their retirement until after the release, to revisit with real-paper cost measurements): 11 NEEDS-WORK — raw geometry `Error:unexpected:\fi` after "detected driver: pdftex" (8.3k users; `scratch_QA43/probes/geometry/raw2`, pdflatex clean; a kernel gap if a paper ever raw-loads geometry), microtype `\MT@setup@*` undefined, fancyhdr/textcase/footmisc/newtxtext cost; the newtxtext binding leaves `\textsu`/`\textlf`/`\textosf` undefined; 3
   - QA47R — the kernel hooks' residuals (#856, #862, #869; QAB1, revQAB2b; QA47RA closed the DefEnvironment begin hooks'
-    `\@currenvir` and `\@currenvline`, OD #1242; their end-side frame is QA47RE): the label hook runs after the label is
-    recorded (`macro-state/label_hook_sets_the_reference_text_red`; not an ordering matter: our `\ref` prints the step's
-    tags, never `\@currentlabel`, so it waits on the author-set `\@currentlabel` mechanism,
-    `lists/item_label_sets_currentlabel_in_a_nested_list_red`, deferred 2026-10-20); `\ShowHook` needs
-    `\tex_showstream:D` (`show_hook_needs_showstream_red`, Perl the same); `\emph` calls no `\selectfont`
+    `\@currenvir` and `\@currenvline`, OD #1242; their end-side frame was QA47RE, OD #1248): the label hook runs after
+    the label is recorded (`macro-state/label_hook_sets_the_reference_text_red`; not an ordering matter: our `\ref`
+    prints the step's tags, never `\@currentlabel`, so it waits on the author-set `\@currentlabel` mechanism,
+    `lists/item_label_sets_currentlabel_in_a_nested_list_red`, deferred 2026-10-20); `\emph` calls no `\selectfont`
     (`selectfont_hook_on_emph_red`); the kernel abstract never applies article's `\small`
     (`abstract_begin_hook_size_under_the_class_small_red`); a begin hook's typeset text joins the abstract's first word
     where amsart/revtex4-2/elsarticle print it before the title (`frontmatter_api.rs:606-615`;
-    `macro-state/amsart_abstract_begin_hook_text_before_the_title_red`); a family register as an expanded value
-    (`\csname textfont\endcsname 1`, `\def\tf{\textfont}…\tf1`) still prints its number (gullet.rs:4162-4164;
-    `fonts-nfss/family_register_value_expanded_red.tex`, Perl the same); cost: initialize_all at `\begin{document}`
+    `macro-state/amsart_abstract_begin_hook_text_before_the_title_red`); cost: initialize_all at `\begin{document}`
     (latex.ltx:15360) — every body `\UseHook` re-initializes (0.7M instructions; content.rs hooks 1-3M each), the unused
     undeclared one-time hook's clear code (OD #1048), 2,000 `\IfHookEmptyTF{label}` under cleveref +25.7 % (TeX's own
     cost); NIT `sect13.rs:1154-1156` `hook_use_tokens` re-checks the store; 3
@@ -221,7 +217,10 @@ Rules that keep this file honest and mergeable:
   - T2 — Test API stage 2: 37 test files still spawn binaries; 3
   - PGRE — pgfmath's parse-failure Error (EB1, held by PGR1): fires on 3 pdflatex-clean papers by three mechanisms (1612.06541 tikz-cd anchors under its shipped pgf 3.0.0; 2006.16998 `\d` in `\pgfextra`; 2208.01735 collectcell + `\IfDecimal`); leftover text dropped silently until then; 3
   - AUMK — answered marks hidden on both sides: the kernel `\author` whose own lines answer its names' marks (`kernel_author_lines_answered_marks_hidden_red`, as Perl), its authblk sibling (`authblk_author_line_answers_one_mark_red`), authblk's own `\author[1]`/`\affil[1]` generated marks dropped (`authblk_labelled_marks_dropped_red`, as Perl) (P4b2b, revP4b2b); llncs `\inst` names whose marks a macro prints hide the institute's marks too (`llncs_inst_names_macro_marked_institute_marks_hidden_red`; P4b4a: 1803.02579, 2201.04974, and CL166's seven: 0807.2091, hep-th0502229, 2412.12966, 0706.0112, 0803.2400, 0808.1862, 2508.08560's name marks); 3
-  - P4CRN — P4cR1's residuals: a name's mark in a box with a space lost uncounted (`ieee_name_mark_in_spaced_box_lost_uncounted_red`), apa6 entries' marks dropped (`apa6_marked_list_entry_marks_dropped_red`), an unmatched e-mail address on a nameless creator when local parts run out of name order (`ieee_email_run_unmatched_address_nameless_red`, 2409.10792, 2410.09414; a ruling first), `unanswered_mark_lost`'s wording for a `ref:` mark (revP4cR1); 3
+  - P4CRN — P4cR1's residuals: a name's mark in a box with a space lost uncounted
+    (`ieee_name_mark_in_spaced_box_lost_uncounted_red`), an unmatched e-mail address on a nameless creator when local
+    parts run out of name order (`ieee_email_run_unmatched_address_nameless_red`, 2409.10792, 2410.09414; a ruling
+    first), `unanswered_mark_lost`'s wording for a `ref:` mark (revP4cR1); 3
   - OMNT-RESIDUAL — (OMNT landed 2026-11-27: `serves_document_class`, OD #851, guard `perfect_kernel_batchomnt`) left:
     CREATORNOTEORDER, a creator's mark-only note placed before its thanks note (pdflatex: source order; RED
     `creator_notes_keep_their_source_order_red`; 2609.04243 under scrartcl); OMNTSETTLE, the class-load check declines the
@@ -233,9 +232,12 @@ Rules that keep this file honest and mergeable:
     table (1612.04529's 6th mark); `note_document_class_binding` (`ledger.rs:566`) duplicating `stand_in_copy_request`
     (`content.rs:2646`); REDs `dmtcs_body_footnotes_roman_after_maketitle_red`, `dmtcs_two_authors_affiliation_lost_red`,
     `raw_class_own_maketitle_fnsymbol_marks_red`; 1803.08102's perpage `\c@pchk@footnote` warnings now reached; 3
-  - P4LR — P4b4a's list-cut residuals: a `tabular`'s `\affmark` rows keep the base's owners, Ann all three lines (`llncs_institute_macro_marks_tabular_rows_red`); a box around part of a line leaves its comma and an empty `\mbox{}` (`llncs_institute_macro_marks_part_boxed_keeps_comma_red`, revP4b4a S1); `\textcolor{blue}{$^1$A, $^2$B}`'s second entry loses its colour (`llncs_institute_marks_in_textcolor_second_entry_color_red`, S2); 2608.21425's `nancyzhzhai@` e-mail loses its size (`llncs_institute_parbox_email_line_keeps_size_red`, the emitter's address cut); Reach (census 2026-11-24): 11/30k ≈ 1023 papers; 3
+  - P4LR — P4b4a's list-cut residuals: a `tabular`'s `\affmark` rows keep the base's owners, Ann all three lines
+    (`llncs_institute_macro_marks_tabular_rows_red`); `\textcolor{blue}{$^1$A, $^2$B}`'s second entry loses its colour
+    (`llncs_institute_marks_in_textcolor_second_entry_color_red`, S2); 2608.21425's `nancyzhzhai@` e-mail loses its size
+    (`llncs_institute_parbox_email_line_keeps_size_red`, the emitter's address cut); Reach (census 2026-11-24): 11/30k ≈
+    1023 papers; 3
   - P4ENV — an environment's size (`\begin{footnotesize}`, 2506.05954) on no piece of the list it spans (`revtex_affiliation_footnotesize_env_size_lost_red`); 1
-  - IEHREF — marked `\href{mailto:}` e-mails lose their link (`ieeetran_authorblocka_marked_href_emails_keep_links_red`, 2505.22454); 1
   - UNCW — wordless `\thanks` notes rendered (keyed by their place, as a picture's note), after measuring their real reach (UNC: lexically ≤ ~1,500 arXiv, most expanding to words); 3
   - AUTC — hep-ph0301204 +0.60 % (a 1,000-name probe +4.6 %): the cost of emitting the gap marks AUT1 keeps — make a shown mark's emission cheaper (AUT1b); 1
   - GAPC — a shown gap mark loses its trailing comma (0704.2093; CL168); 1
@@ -300,10 +302,6 @@ Rules that keep this file honest and mergeable:
     an unlinked-and-relinked node keeps its wrapper): re-run the LIBXML24b repro before closing them; 3
   - DEPS080 — before v0.8.0 (DG 2026-11-17): study `agent_reports/2026-11-18_DEPS080_dependency_review.md` §4-5. DONE (chore/deps080): A2 deny.toml notes (the distribution binary ships rhai/smartstring; chrono is direct and via pericortex), A4 `once_cell` → `std::sync::LazyLock` (direct dep dropped from 5 manifests). LEFT: A1 marpa fork on `bindgen 0.73` or pre-generated bindings, publish libmarpa-asf-sys 0.3.2 (−4-5 build crates); A3 refresh the fleet checkout's stale lock at the next fleet rebuild (clears the libmarpa-asf-sys license-exception warning); A5 clap `default-features = false` (~6 crates; CLI help loses colour and "did you mean" — needs DG); A6 size levers in our code (`build_model` as data, DEP-15 outlining of the top `load_definitions`); CHRONO after v0.8.0; 3
   - XSLTKEYc — (DG 2026-11-17: "Accept, row R") the author-note XSLT still costs 2405.13379 +1.00 % and 1706.03762 +0.59 % instructions vs main (PERFAUDIT basis: REGFIX vs the #895 head, html5 production recipe; 38/40 docs within +0.5 %, median −0.08 %, p90 +0.46 %): the note templates' own work and the per-note `use` of `f:creator-note`, chiefly kind O's scan of a note's text for its opening glyph (about half of 2405.13379's excess is outside the stylesheets). Options: compute a note's opening glyph once when the XML is built (an attribute), or look it up only within the note's own block. Also `f:glyph-elsewhere`'s third key makes 8 walks under the root's non-excluded children (~2M on 1706.03762): lazy like the `printed` node set, since it is read only when a shared mark's glyph may print elsewhere. WISDOM #105 has the method.; 3
-  - CREFPREFIX — (perf) cleveref's own `\refstepcounter` costs ~1.1M instructions per step, ~89 % of it in
-    `\cref@constructprefix` (1811.08194 +7.3 % since HYPREFSTEP, which runs it as pdflatex does; DG 2026-11-25: the cost
-    is accepted for the correctness): a native `\cref@constructprefix` in `cleveref_sty.rs`, which every cleveref
-    document pays; 2
   - TOKLIMFLOOR — a token budget below the 20G default never takes effect: `--token-limit` (`latexml_oxide.rs:734-736`)
     and latexml.sty's `tokenlimit` (`latexml_sty/mod.rs:730-731`) set it, then every file open (`mouth.rs:694`,
     `core_interface.rs:1276`) runs `scale_token_limit_to_source` (`gullet.rs:793-807`), which lifts any limit to at
@@ -402,8 +400,12 @@ Rules that keep this file honest and mergeable:
     `\Gread@eps` does; synthetic (no witness); 3
   - MRMAUTHLABEL — MRM `\author[1,2]{…}` drops its labels: all three `\address[n]` and an e-mail land on the last
     author, and `\presentaddress` is absent (2506.14995); 3
-  - DOTCUT — int's generic cut bug behind AAAI dotted marks (revPRESBXb P2, "high"; RED rows c1/c7/n1/n2/n4/b1g + P1-P3); 2509.03329 went to base `\thanks` per use as the fail-safe.; 3
-  - CJKGB — GB2312 mojibake inside "(…" read as a mark (`lexer.rs:317`), ")" lost; CJK GB decoding is silent where Perl errs.; 3
+  - DOTCUT — int's generic cut bug behind AAAI dotted marks (revPRESBXb P2, "high"; RED rows c1/c7/n1/n2/n4/b1g +
+    P1-P3); the generic repro `presbxc_dotcut_footnotemark_after_a_period` now gives its expected owners (GREEN on main,
+    2026-12-05); 2509.03329 still takes base `\thanks` per use as the fail-safe; 3
+  - CJKGB — GB2312 bytes in a name stay mojibake (`wrongfix_cjk_gb_name_bytes_are_no_mark`: `H. Chen (³»¶)`), and CJK GB
+    decoding gives no Error where Perl gives `Error:undefined:{CJK*}`; the mark read inside "(…" (`lexer.rs:317`) and
+    the lost ")" were fixed by #1086; 3
   - CHRONO — AFTER v0.8.0 (DG 2026-11-18: not replaced for the release). `chrono` is unmaintained (RUSTSEC-2026-0543, chronotope/chrono#1768, no CVE, "no safe upgrade"), ignored with its reason in `deny.toml`; a direct dependency of latexml and latexml_engine for the local date/time (`identity.rs`, `source_date.rs`, `tex_job.rs`, `pdftex.rs`) and also reached through `pericortex` 0.2.9 (cortex feature, `logger.rs` `chrono::Local`), so the ignore goes only once both are replaced. Replacement: `jiff` (thread-safe local zone from TZ / /etc/localtime; never `time`'s `current_local_offset`, which refuses in a multi-threaded process → silent UTC); a trial (chore/deps080, not landed) measured, on the distribution recipe, Linux 120 → 120 crates (−chrono −iana-time-zone, +jiff +jiff-core), Windows +3 (bundled tzdb), macOS −1; note jiff hours are `i8` (`60 * hour` must widen) and `\pdffilemoddate` needs its own `±hh'mm'` formatter, and jiff's `Timestamp` holds years −9999..9999 only; with it PDFMODZ — `\pdffilemoddate` at UTC offset 0 gives `D:…+00'00'` where pdfTeX (utils.c `makepdftime`) writes `D:…Z` (`pdftex.rs:351-364`; trigger `TZ=UTC`, `\pdffilemoddate{x.tex}`); 3
   - WINSTORE — (DG 2026-11-18, issue 775) the Windows binary ships unsigned: SignPath Foundation declined our free-signing application (re-apply once in heavy mainstream use) and paid signing is out (DG 2026-11-16). Plan: a Microsoft Store MSIX package (Microsoft signs it at certification; registration is free) with a `windows.appExecutionAlias` so `latexml_oxide` runs from any terminal, built in `release.yml` from the same executable as the Releases zip; the publisher (arXiv or DG) is decided with the Store account; the code signing policy then names the signed channel. Still open on the issue: whether the reporter saw SmartScreen, Smart App Control or a Defender detection — post-v0.8.0 (0.8.x); 3
   - MARPALIC — replace libmarpa's LGPL C in marpa (`marpa_obs.[ch]`, GNU obstack, LGPL-2.1+, incl. PERFJ's modified `c/marpa_obs.c` overlay; `marpa_avl`/`marpa_tavl`, libavl, LGPL-3.0+) with MIT code, release libmarpa-asf-sys, then drop `deny.toml`'s per-crate exception (DG 2026-11-15 "exception now, rewrite later"; license field fixed in 0.3.1); with it the fork's pre-existing `cargo fmt` drift in 6 files (PERFJc) — post-v0.8.0; 5
@@ -438,7 +440,8 @@ Rules that keep this file honest and mergeable:
     - FMPOST7 EMPTYEMPH — a copy cut from `\emph{$^{\diamond}$}` leaves an empty `<emph/>` (`drop_emptied_wrappers`
       handles `text`/`ref` only; cosmetic); 1
     - FMPOST8 ORCIDINNAME — `Ann Able\orcidlink{…}`: the `<ref class="ltx_orcid">` sits inside `<personname>`; decide
-      whether an ORCID link is name ink or a contact (the ORCID `href`/`title` also hold `\lx@orcidlink{…}`, P2 of revPURE); 3
+      whether an ORCID link is name ink or a contact (P2 of revPURE, the raw `\lx@orcidlink{…}`
+      in its `href`/`title`, is gone on main; MRM's `\orcid` keeps it: ORCIDRAWHREF); 3
     - FMPOST9 SEPONCE — two notes with bodies under one mark on one author both render the mark (dropping either loses a
       link); SEPMULT — footmisc `multiple`'s `\multfootsep` commas are not known to the engine; 3
     - FMPOST10 ENDNOTEMARK (silent loss) — 1703.08733: every author's `\endnotemark` is missing with no Warning and Efim
@@ -821,23 +824,34 @@ Rules that keep this file honest and mergeable:
     2311.07621: glossaries' `\glspostdescription` period is never printed (SHARED, Perl's binding omits it; ~465 papers): print
     it from `glossaries_sty.rs` `\lx@printglossary` (~:418), honouring `nopostdot` and `\nopostdesc` (a surpass → OD); 5
   - AR5IVOPEN — (DG 2026-11-28: every open dginev/ar5iv issue is in v0.8.1 scope) 378 open on 2026-11-28; on main
-    `0fd54d5405a` with ar5iv's flags 336 convert error-free (whether each reporter's fidelity complaint is fixed is checked
-    per issue), 24 with Errors, 5 Fatal, 13 site or feature requests; none worse than 0.8.0 (the 29 erring re-run on 0.8.0: equal
-    counts). Screen `/home/deyan/data/ar5iv_triage/OPEN378_REPORT_2026-11-28.md`, `open378_main081.tsv`. Erring clusters
-    (classify vs pdflatex and Perl first): `Error:unexpected:_` subscript in text (8 papers); `Error:malformed:ltx` (4: `g` in a
-    figure, `description` in a bibblock, `text` in an svg listing, `XMDual` in a para); TooManyErrors (puclassicthesis/KOMA
-    `\GenericError`; a `\relax`/`\endcsname` storm); `\noalign` in display math → Stomach recursion Fatal;
-    threeparttable `\par`; listofitems (365 Errors); quantikz pgf; one undefined macro each (polytable `\@Thm`, changes
-    `\setremarkmarkup`, `\Cref`, `\printindex`); ctex `fandol`; packaging (2); a ConTeXt source (out of
-    scope). E2 classification (2026-11-28): the 6 `_`-in-text papers — 2201.03916 → THEAPA (theapa `\cite<…>`, in review),
-    2311.06609 → TABBINGA (tabbing `\@tabcr`/`\a`, PR #1047; KPE #1355 reserved), 1308.2118 SHARED with Perl (an `\item[\gamma_n(L)]` label
-    re-digested in text for `typerefnum`), 2203.10632 SHARED with pdflatex (TL 2025 quantikz 2 sets `\meter{$k_0$}` in math),
-    2604.16007 SHARED with Perl and DG decision #9 (its own acmart.cls v2.14 adds `\RequirePackage{cleveref}`; the binding wins
-    over a copy), math0608040 → LONG_TAIL MULTIND; others — 2211.11671 SHARED with Perl, math9902004 SHARED with pdflatex
-    (KPE #993), 2312.11805 SHARED with Perl (KPE #1357), 1007.1727 → PICCAP (#1073). Closing: audit each complaint on main's output, close per batch with DG's approval once the deploy makes it live
-    (the batch 1/2 procedure); site/feature requests are DG's product calls in the ar5iv repository; 5
-    ar5iv #412 (2210.07893) and #97 (astro-ph9701158, main file dsph.tex) convert with 0 Errors and 0 Fatals on main
-    a34ed6708cc (probe 2026-12-04): close each after the next ar5iv deploy (DG).
+    `0fd54d5405a` with ar5iv's flags 336 convert error-free (whether each reporter's fidelity complaint is fixed is
+    checked per issue), 24 with Errors, 5 Fatal, 13 site or feature requests; none worse than 0.8.0 (the 29 erring
+    re-run on 0.8.0: equal counts). Screen `/home/deyan/data/ar5iv_triage/OPEN378_REPORT_2026-11-28.md`,
+    `open378_main081.tsv`. Erring clusters (classify vs pdflatex and Perl first): `Error:unexpected:_` subscript in text
+    (8 papers); `Error:malformed:ltx` (4: `g` in a figure, `description` in a bibblock, `text` in an svg listing,
+    `XMDual` in a para); TooManyErrors (puclassicthesis/KOMA `\GenericError`: 1303.3255, ar5iv #183, legacy-TL — TL 2025
+    pdflatex raises the same scrbase "\CurrentOption loop detected", puclassicthesis.cls:99; see TLY; a
+    `\relax`/`\endcsname` storm); `\noalign` in display math → Stomach recursion Fatal; threeparttable `\par`;
+    biblatex's document-wide `\true`/`\false`, once read as listofitems (LONG_TAIL AR5IVOPEN-BLX, OD #1231): ar5iv
+    #38/#195 (1811.01740) keeps Errors its author's source also gives pdflatex (`\StrChar` without xstring), not fixed;
+    ar5iv #364 (1809.04729) keeps caption Errors its author's source also gives pdflatex (floatrow + subcaption
+    `\captionof{subfigure}{}`, caption.sty:349: a minimal probe gives pdflatex 10 `!` and ours 10 Errors); quantikz pgf;
+    one undefined macro each (polytable `\@Thm`, changes `\setremarkmarkup`, `\Cref`, `\printindex`); ctex `fandol`;
+    packaging (2); a ConTeXt source (out of scope). E2 classification (2026-11-28): the `_`-in-text papers — 2311.06609
+    → TABBINGA (tabbing `\@tabcr`/`\a`, PR #1047; KPE #1355 reserved), 1308.2118 SHARED with Perl (an
+    `\item[\gamma_n(L)]` label re-digested in text for `typerefnum`), 2203.10632 SHARED with pdflatex (TL 2025 quantikz
+    2 sets `\meter{$k_0$}` in math), 2604.16007 SHARED with Perl and DG decision #9 (its own acmart.cls v2.14 adds
+    `\RequirePackage{cleveref}`; the binding wins over a copy), math0608040 → LONG_TAIL MULTIND; others — 2211.11671
+    SHARED with Perl, math9902004 SHARED with pdflatex (KPE #993), 2312.11805 SHARED with Perl (KPE #1357). 1404.3143
+    (ar5iv #597): icmart.cls:1282-1285 patches `\[` by matching a `$`; TL 2025 pdflatex fails the same way (5 `!`) and
+    ours gives the same chain (4 Errors): legacy-TL (TLY), not our `\[`. Closing: audit each complaint on main's output,
+    close per batch with DG's approval once the deploy makes it live (the batch 1/2 procedure); site/feature requests
+    are DG's product calls in the ar5iv repository. ar5iv #412 (2210.07893) and #97 (astro-ph9701158, main file
+    dsph.tex) convert with 0 Errors and 0 Fatals on main a34ed6708cc (probe 2026-12-04): close each after the next ar5iv
+    deploy (DG). ar5iv #29 (1505.02579), #119 (1703.08862), #182 (math0606318), #218 (1110.5865), #369 (2307.09497),
+    #249 (1908.06976), #365 (1007.1727, was → PICCAP), #373 (2202.12012) and #80 (2201.03916, was → THEAPA) convert with
+    0 Errors and 0 Fatals on main `41a19f45a27` (2026-12-05), with ar5iv's flags and without: close each after the next
+    ar5iv deploy (DG); 5
   - GFXCROPLEVER — (DG 2026-11-26: GFXTRIM's crop cost accepted, "lever later") render only the `trim`/`viewport` region
     of a drawn source (mutool's / pdftocairo's own clip box at the same density) instead of rendering the whole page and
     cropping it in ImageMagick; reclaims the +7.85 % GFXTRIM added on 2011.13011 (the crop-heavy witness); output
@@ -1098,30 +1112,34 @@ Rules that keep this file honest and mergeable:
     matching PR's Windows run. Run the label path from its own trigger, and key the concurrency group so a label event cannot
     cancel a run in flight; 1
   - REGTAIL — (REGTAILD landed 2026-11-28, PR #1044 `99fc7b7092d`: amsthm's `[\relax]` parent counter names no counter —
-    2208.14960 E 902 → 0, 2309.00854, 2409.18804; sidecap's floats are the kernel's — 2006.04669, 1510.03282, 1511.05217,
-    2202.13838; mathtools' paired delimiters are robust — 2408.12455, 24 → 0; OD #1156, KPE #1328/#1354.) (back from LONG_TAIL 2026-11-28, v0.8.1 plan group A/E: 190 of the 60k sandbox still err, ≈9k if scaled to the corpus
-    (a Gemini estimate; the sandbox is recent months only and the 190 spread over ~45 classes); 12 Fatal as of run 399) the v0.8.0 regression check's
-    residue after REGFIX M-U (int/regfix6; run 372 → 399, tier 2): of the 497
+    2208.14960 E 902 → 0, 2309.00854, 2409.18804; sidecap's floats are the kernel's — 2006.04669, 1510.03282,
+    1511.05217, 2202.13838; mathtools' paired delimiters are robust — 2408.12455, 24 → 0; OD #1156, KPE #1328/#1354.)
+    (back from LONG_TAIL 2026-11-28, v0.8.1 plan group A/E: 190 of the 60k sandbox still err, ≈9k if scaled to the
+    corpus (a Gemini estimate; the sandbox is recent months only and the 190 spread over ~45 classes); 12 Fatal as of
+    run 399) the v0.8.0 regression check's residue after REGFIX M-U (int/regfix6; run 372 → 399, tier 2): of the 497
     papers clean on run 372, 192 still err (343 before that round, 0 newly erring, 12 Fatal), ~45 classes of 2-9:
     `unexpected:\endgroup` 9 (2110.03080, 1907.13475, 2502.02871), `expected:<dimen>` 7 (xy `\ar` labels, 1504.04186,
     1809.00682), `Fatal:oom:alloc_failed` 6, `unexpected:}`/`&` 6 each (ANONSTR), `expected:Match` 5, `\end{center}` 5,
-    `\lx@personname` 5 (1207.5684), `toccaption` 5 (solarphysics, svjour3; 1510.03282, 1511.05217),
-    `TooManyErrors` 5, `\@metaauthor` 5 (snapshotmfo.cls), `\email` 4 (cccconf.cls), old pgf
-    1.x trees' `expected:conditional` 4 (0704.2264, cond-mat0610559), pgfmath overflow (2007.09944, 2201.10213),
-    `\omit`/`\noalign` (2609.04552, 2408.07095), `\relax` in
-    `\csname` (2205.09553, 2208.14960); traced: THEAPABCA, NOLTAAUTHOR, IEEEDVI, CREFCAPS, EXPANDCUT, NEURIPSACK,
-    TBLRADJ. From REGFIX G-L still: aastex631 2211.00793. Unexplained on rc1 code (T2R):
-    2507.12047 (`keyvals.rs:313`), `\@no@sparg`/`\@citea` (2209.13209), 1210.5701 (xy frames,
-    Dimension too large), 1310.2513 (extraipa), 1701.06055 (`\RIfM@`), 2406.05605 (`\enquote` in a `.bbl`),
-    circuits' wall clock (2506.09686), astro-ph0012068,
-    `\rcite` recursion (cond-mat9505034), 2402.13372 (flaky?); Theorems.sty's `\newtheorem{\theoremcommand}` (2) Re-tallied on INT081G (2026-11-23): 190 of 192 still err, E 6321 → 5996, 0 worse; REGTAILA fixed 5 (1907.13475,
-    2110.03080, 2203.16677, 2410.11591, 1504.04186), REGTAILC 4 (2105.10205, 2502.09129, 1210.5701, 2503.14426) and
-    REGTAILB 7 (2406.05605, 2408.05715, 2309.07288, 1701.06055, 2402.13372, 1310.2513, cond-mat9505034; archive). Traced, open:
-    `\endgroup` later in the log (2006.02670, 2307.08421, 2307.12529, 2604.21274),
-    `expected:<dimen>` (2410.03560, 2412.03297, 2604.08953, 2609.20331; 1809.00682 is pdflatex-faithful),
-    kluwer's typo'd `\bibitem[\protect\citeauthoryear…]` runs natbib's
-    `#3(@)(@)\@nil` to EOF (astro-ph0012068, `kluwer_cls.rs:138`),
-    2209.13209 (6 GB pushback after nameref redeclares `\Ref`; likely legacy-TL); 5
+    `\lx@personname` 5 (1207.5684), `toccaption` 5 (solarphysics, svjour3; 1510.03282, 1511.05217), `TooManyErrors` 5,
+    `\@metaauthor` 5 (snapshotmfo.cls), `\email` 4 (cccconf.cls), old pgf 1.x trees' `expected:conditional` 4
+    (0704.2264, cond-mat0610559), pgfmath overflow (2007.09944, 2201.10213), `\omit`/`\noalign` (2609.04552: the Error
+    is the paper's own LaTeXML-only branch, main.tex:89 `\renewcommand{\rowcolor}[2][]{}` before a `\multicolumn`
+    (mission_set_block.tex:36), which TeX rejects too; pdflatex takes the `\else` branch, 0 `!`; 2408.07095: not
+    pdflatex-faithful, sn-jnl.cls:424 redefines `\raggedleft` leaving `\\` alone, so its `>{\raggedleft}p{…}` last
+    column gives pdflatex 0 `!` where ours has 76 Errors; an article probe of the shape errs in both, cause not traced),
+    traced: THEAPABCA, NOLTAAUTHOR, IEEEDVI, CREFCAPS, EXPANDCUT, NEURIPSACK,
+    TBLRADJ. From REGFIX G-L still: aastex631 2211.00793. Unexplained on rc1 code (T2R): `\@no@sparg`/`\@citea`
+    (2209.13209), 1210.5701 (xy frames, Dimension too large), 1310.2513 (extraipa), 1701.06055 (`\RIfM@`), 2406.05605
+    (`\enquote` in a `.bbl`), circuits' wall clock (2506.09686), astro-ph0012068, `\rcite` recursion (cond-mat9505034),
+    2402.13372 (flaky?); Theorems.sty's `\newtheorem{\theoremcommand}` (2) Re-tallied on INT081G (2026-11-23): 190 of
+    192 still err, E 6321 → 5996, 0 worse; REGTAILA fixed 5 (1907.13475, 2110.03080, 2203.16677, 2410.11591,
+    1504.04186), REGTAILC 4 (2105.10205, 2502.09129, 1210.5701, 2503.14426) and REGTAILB 7 (2406.05605, 2408.05715,
+    2309.07288, 1701.06055, 2402.13372, 1310.2513, cond-mat9505034; archive). Traced, open: `\endgroup` later in the log
+    (2006.02670, 2307.08421, 2307.12529, 2604.21274), `expected:<dimen>` (2412.03297, 2604.08953, 2609.20331; 1809.00682
+    is pdflatex-faithful), kluwer's typo'd `\bibitem[\protect\citeauthoryear…]` runs natbib's `#3(@)(@)\@nil` to EOF
+    (astro-ph0012068, `kluwer_cls.rs:138`), 2209.13209 (6 GB pushback after nameref redeclares `\Ref`; likely
+    legacy-TL); clean on main `41a19f45a27` (2026-12-05, not bisected): 2410.03560 (`expected:<dimen>`), 2205.09553
+    (`\relax` in `\csname`), 2507.12047 (unexplained, `keyvals.rs:313`); 5
   - THMTOOLSSIBLING — (REGTAILD review; row R: a diagnostic regression — an Error became a Warning where pdflatex errs) a theorem counter thmtools cannot find is a Warning where TeX errs: amsthm + thmtools
     `\declaretheorem[sibling=\relax]{theorem}` gives 0 Errors, 1 Warning and "Theorem 1" (main before REGTAILD: 1 Error); pdflatex
     stops at its 100-error cap with no PDF (aliasctr `\@nocounterr` the second error); a robust `sibling=\mythm` the same, and the Warning stringifies the name (`\protectlemma`);
@@ -1137,16 +1155,16 @@ Rules that keep this file honest and mergeable:
     `perfect_kernel_batch56::biber_bib_percent_comments_keep_the_entry` fails: its post step (`--whatsin=xml`) warns
     `Binding-load re-entrance for 'LaTeX.pool'`; it passes with TL 2025 and the prebuilt dumps. Decide whether the no-dump path
     really re-enters LaTeX.pool (a defect) or the test needs the dump env (skip it visibly otherwise); 1
-  - RUN423SINGLES — (RUN423WORSE §2.8, rechecked on main `2a6f4cf022e`
-    by `agent_reports/RC_RUN423SINGLES_2026-12-03.md`;
-    row R: regressions, one paper each, base MAIN935 0 errors; R423FIX fixed (A) 2101.01603 collcell in `\multicolumn`,
-    (B) 2109.07098 hyperref under active `<`/`>`, (D) math0210278 AmS-TeX `\comment`, (F) 1708.02153 theapa's
-    `\citename`) left: (E) 2303.14209, a jpp `\abstract{` brace group spanning the document
-    (pre-existing, surfaced by #987; defer); not yet rooted: 2006.09862
-    (`\cref@currentprefix` recursion, Perl the same), 2205.07691 (`\def` of an active Latin-1 character), 2411.03096 (XMArg with
-    open text, math); closed as not Rust regressions: 2402.04763, 1508.01879, 2107.01629, 1811.01111 (pdflatex errs at
-    the same place) and 1304.3687 (the base lost every `\include{{…}}` chapter; main's 2 errors are newly reached
-    xy-pic code); fixed since: 1704.06338 (#1193), 2010.06061 (#1200), 2012.13078 (#1186, #1190; main-binary probe 2026-12-05); 3
+  - RUN423SINGLES — (RUN423WORSE §2.8, rechecked on main `2a6f4cf022e` by
+    `agent_reports/RC_RUN423SINGLES_2026-12-03.md`; row R: regressions, one paper each, base MAIN935 0 errors; R423FIX
+    fixed (A) 2101.01603 collcell in `\multicolumn`, (B) 2109.07098 hyperref under active `<`/`>`, (D) math0210278
+    AmS-TeX `\comment`, (F) 1708.02153 theapa's `\citename`) left: (E) 2303.14209, a jpp `\abstract{` brace group
+    spanning the document (pre-existing, surfaced by #987; defer); not yet rooted: 2006.09862 (`\cref@currentprefix`
+    recursion, Perl the same), 2411.03096 (XMArg with open text, math); closed as not Rust regressions: 2402.04763,
+    1508.01879, 2107.01629, 1811.01111 (pdflatex errs at the same place) and 1304.3687 (the base lost every
+    `\include{{…}}` chapter; main's 2 errors are newly reached xy-pic code); fixed since: 1704.06338 (#1193), 2010.06061
+    (#1200), 2012.13078 (#1186, #1190; main-binary probe 2026-12-05); clean on main `41a19f45a27` (2026-12-05, not
+    bisected): 2205.07691 (`\def` of an active Latin-1 character); 3
   - NATNOTEBRACKET — (APAYEAR review; row R: a silent loss) a citation note holding a braced `]` is cut:
     `natbib_invocation` (natbib_sty.rs:236) re-wraps the note in `[...]` without braces, for apacite, theapa and every
     other caller; the probe's only message is `Warning:expected:ids Missing Entry` for its absent bibliography entry,
@@ -1158,15 +1176,6 @@ Rules that keep this file honest and mergeable:
     Live (scheme-basic) lacks without declaring a requirement, so they fail rather than skip there (DG's portable-tests
     rule). Find them with a one-off run on a scheme-basic container, or a minimal-TeX-Live CI job, and give each a
     `check_requirements` skip; 3
-  - NOPRELOADFORMAT — (SALTA advisor, `agent_reports/ADV_SALTA_2026-12-01.md` §2, §5 item 3; a silent loss) without a
-    preload, a LaTeX document's code before `\documentclass` runs before the format is loaded (the early load under the
-    fleet's `--preload=ar5iv.sty` is a side effect of latexml.sty's `\AddToHook`, not a stated mechanism):
-    `\let\End\end` copies TeX's primitive `\end` and the job stops at the first `\End` with 0 errors (probe e1), and a
-    pre-class `\let\myfootnote\footnote` loses the note (probe a2). Make the format-before-line-1 load explicit for every
-    LaTeX-route document, with a full-suite run. First (Gemini SALTA2.1 Q4): the main file's route test
-    (`converter.rs` `compile_route`, `has_latex_cue`) must strip `\iffalse…\fi`, use the subfile test `CLASS_IN_USE` and
-    ignore a document's own `\def\include`; its false positives already turn three plain probes into LaTeX documents under
-    the preload; 3
   - PRECLASSLOCK-SETTER — (SALTA2 review 7a and S3: regressions from #1112, accepted with OD #1195) an author's setter
     defined before the class misbehaves now that the lock yields. `\def\title#1{\gdef\mytitle{#1}}` then
     `\documentclass{article}\begin{document}\title{Z}\mytitle` gives 1 Error, `\mytitle` undefined, as Perl (base 0,
@@ -1267,11 +1276,12 @@ Rules that keep this file honest and mergeable:
     "invalid in math mode" twice: `\@inmathwarn` fires on both digestions (the title and its TOC copy), where pdflatex
     warns once unless it typesets a `\tableofcontents`/`\listoffigures`; in `align*` pdflatex warns twice and we warn
     once. The XML is unchanged. Probes `scratch_revTEXTSYMSHAPE/`; 1
-  - COVERCREATOR — a creator (and a date or subtitle) beside a title page that stands for the title is lost from the
-    HTML: the stylesheet's skip of `ltx:title` (LaTeXML-structure-xhtml.xsl:359) drops `maketitle`'s authors and
-    dates too. Witness 1006.5322 (glas.sty's `\author` in a `{titlepage}`): "D.H. Saxon", his affiliation and "On
-    Behalf of the H1 and ZEUS collaborations" are in the XML and the PDF's page 1, not in the HTML. Perl the same.
-    Printing creators needs a duplicate check (many classes print `\author` on the cover and also store it); 2
+  - COVERCREATOR — narrowed 2026-12-05 to glas.sty's shape, an `\author` in a `{titlepage}` that stands for the title
+    (witness 1006.5322): the stylesheet's skip of `ltx:title` (LaTeXML-structure-xhtml.xsl:359) drops `maketitle`'s
+    authors and dates too, so "D.H. Saxon", his affiliation and "On Behalf of the H1 and ZEUS collaborations" are in the
+    XML and the PDF's page 1, not in the HTML; Perl the same. `\maketitle` inside `{titlepage}`, a hand-set cover and
+    `\author` on the cover keep every printed name in the HTML on main `41a19f45a27`. Printing creators needs a
+    duplicate check (many classes print `\author` on the cover and also store it); 2
   - COVERNOTEHELD — a title note printed by the cover now prints twice: the cover's own text already holds it (a
     hand-typed copy, or `\thanks{…}\par\@thanks` in one group, where our `\thanks` keeps the note in a local `\def`),
     or the note belongs to a preamble `\title` that no `\maketitle` ever printed (the PDF shows none). The engine has
@@ -1280,7 +1290,10 @@ Rules that keep this file honest and mergeable:
     (pre-existing; BLKFENCE fences only `block` preambles); 1
   - BALABELSPAN — when every row of a block spans the gap (`\BAmulticolumn` over it), no fence is drawn and its `\Left`
     label (`Lbl`) is lost; one Warning names neither; pdflatex prints both (base lost it too); 1
-  - BAENUM — `\BAenum` has no binding; 1
+  - BAENUM — blkarray's `\BAenum` has no binding: its intended use, `\begin{blockarray}{\BAenum!{.\quad}cc}` (pdflatex 0
+    `!`, the rows numbered "1." "2."), loses the numbers with 8 `Unrecognized tabular template` Warnings, in math and in
+    text (where a blockarray outside math also gives `Error:malformed:ltx:XMArray` in `<ltx:document>`); `\BAenum` in a
+    cell errs in pdflatex too; 1
   - ALIGNAXISFONT — a middle-aligned tabular's axis comes from the font current at its first measurement
     (`normalize.rs:1043-1061`, as Perl `Alignment.pm:632-636`), not the tabular's own font as in TeX:
     `\resizebox{6cm}{!}{{\footnotesize\T}}` gives ht/dp 86.7/60.8pt against TeX's 84.1/63.4 (so a stated height scales
@@ -1289,12 +1302,6 @@ Rules that keep this file honest and mergeable:
     adjustbox; Perl shares it. Fix: record `axis_font_size` in `Alignment::new` (OD + KPE); 2
   - FAICONMATH — (FAICONS review S1) a FontAwesome icon in math loses its `role`/`aria-label` on the MathML `<mtext>`,
     and an icon in bare math is italic where pdflatex prints it upright (1801.09225; `$a\faCheck b$`); 1
-  - FASTARLITERAL — `\faFile*` prints a literal `*`: TeX reads the star after the name (fontawesome5.sty:74-75), the
-    1,373 generic `\faXxx` macros read only `[…]`; 1
-  - FASTYLE — `\faStyle{regular}` is undefined here and in Perl (fontawesome5.sty:84-86 defines it): an Error, the word
-    "regular" printed, and the solid icon where pdflatex prints ☆. Same root: `\faStar[]` gives ★ where pdflatex's empty
-    series falls to `m` and the `.fd` maps it to regular ☆; `def_fa5_icon` cannot tell an absent option from an empty
-    one; 1
   - PRINTLISTPANEL — (PRINTCONTENTS review R2-B1) a float whose caption sits in a minipage inside a tabular cell (the
     side-by-side layout) never joins `\printlist`: the panel's open-list record is dropped before `adopt_box_caption`
     sets its `inlist` (`titletoc_sty.rs` ~:94-108); pdflatex lists both captions. Fix: pass the pending mark up until
@@ -1312,19 +1319,6 @@ Rules that keep this file honest and mergeable:
     `{quantikz}`; `RC_DIMENTOOLARGE_2026-12-05.md` root C; Perl-origin). Scope (DG): one DRY Rust helper for all
     operations, pgfmath's accuracy under pdflatex, behaviour checked with minimal pgfmath repros across TeX Live years;
     keep the speed. Parked writer branch `pk/PGFMATHSP` (checkpoint `2f2af7442bd`); 3
-  - EMPHEQLEFTTAB — `left`'s tab scan reads tokens unexpanded (`empheq_sty.rs` `has_bare_column_end`). A tab a macro
-    supplies is missed: `\newcommand\TT{A & B}`, `left={\TT}` before a leading `\multicolumn` gives 15 Errors and every
-    formula as text (base 1 Error, all math kept; pdflatex 2 `!`), a regression on input TeX rejects; repro
-    package-bindings/empheq_left_macro_tab_before_multicolumn_red. A tab a macro's own alignment takes
-    (`\newcommand\mat[1]{\begin{pmatrix}#1\end{pmatrix}}`, `left={\mat{A&B\\C&D}=}`; `\bordermatrix`) falls back:
-    1 Error where pdflatex has 0 (base 1). A bare tab (`left={A & B}`) keeps base's one Error (pdflatex 2). Fix:
-    digest `left` in a box outside the alignment, as empheq.sty:147-149 does; 2
-  - QA47RE — a begin hook that leaves a group open (2001.02707: `\AtBeginEnvironment{thm}{\begin{samepage}}` +
-    `\AtEndEnvironment{thm}{\end{samepage}}`) gets the DefEnvironment's mode begun in that group (dialect.rs
-    `def_environment`, `begin_mode_opt(.., true)` writes the top frame; Perl the same), so the end hook's `\endgroup` is
-    refused ("Attempt to close a group that switched to mode") and `\end{thm}` ends the wrong frame
-    (`macro-state/environment_begin_hook_leaves_a_group_open_red`: pdflatex 0, base 4, QA47RA 5 errors; 2001.02707 29 →
-    31 errors, XML identical: the theorem frame left open now carries `\@currenvir` = thm); 2
   - STARTTOCENTRY — `\addcontentsline{<ext>}{<type>}{…}` outside a float marks the enclosing unit `inlist="<ext>"` (Perl
     latex_constructs.pool.ltxml:756, sect04.rs), so a list only `\addcontentsline` fills would list the sections:
     tocloft's `\newlistof` (`\listofexample` with `\addcontentsline{exp}{example}{…}`; pdflatex "1 First example 1")
@@ -1342,6 +1336,22 @@ Rules that keep this file honest and mergeable:
     `\author{Ann Able}\address{Univ A\\ Graz}\email{ann@a.org}\author{Bob Baker}\address{Univ B, Wien}`
     `\email{bob@b.org}\url{http://b.org/}`;
     witnesses 0708.3763, 2012.08010, 1107.1010; 2
+  - SHOWTHE — `\showthe` typesets its operand's tail and loses text: `x\showthe\count0 y\showthe\dimen0
+    z\showthe\fontdimen2\font w` gives "x0 y0 z2", loses "w" and gives 1 Error, where pdflatex gives "xyzw" (the values
+    in the log). Perl's `\showthe Token` is a no-op (TeX_Debugging.pool.ltxml:193). Also `\showthe`, `\showbox` and
+    `\showlists` into an open `\showstream` (pdfTeX writes "> 1", "> \box0=void" there). RED
+    `macro-state/showthe_shows_without_typesetting_red.tex`; 1
+  - IFFONTCHARID — `\iffontchar` reads its font as one unexpanded token (etex.rs): `\iffontchar\textfont5`A Y\fi`
+    typesets "‘A Y", pdflatex "Y"; route via read_font_ident, keeping `\font`'s fontspec file; 1
+  - QA47REM — `\AtBeginEnvironment{equation}{\begingroup}` + `\AtEndEnvironment{equation}{\endgroup}`: `endgroup`'s
+    "Missing $" recovery loops, 101 errors, a Fatal, "After." lost (pdflatex 5, Perl 1; RED
+    `macro-state/environment_begin_hook_group_around_a_math_environment_red`); 3
+  - ORCIDRAWHREF — an ORCID link's `href` and `title` hold raw TeX: MRM's `\author[1]{…}{\orcid{0000-0002-9384-8056}}`
+    (2506.14995, MRM-AMA.tex:18) gives `href="https://orcid.org/\lx@orcidlink{0000-0002-9384-8056}{\lx@orcidlogo}"` and
+    `title="ORCID \lx@orcidlink{…}"`; a plain `\orcidlink{…}` in `\author` is clean; 1
+  - STARTTOCWARN — a `\@starttoc{<ext>}` the gate declines drops its list with no Warning: tocloft
+    `\newlistof{example}{exp}{Examples}`, two `\addcontentsline{exp}…` and `\listofexample` print the heading only,
+    where pdflatex lists both entries; emit a Warning, then do STARTTOCENTRY; 1
 ---
 
 ## v0.8.2 worklist — ranked, untouched until v0.8.1 ships (DG 2026-11-28)
@@ -1388,7 +1398,10 @@ v0.8.1 ships. A new finding of those classes, or an approach-breaker, joins v0.8
   - A3 — arXiv html_feedback classes (HF1-HF15); 3
   - A4 — The full arXiv fidelity audit (user 2026-10-10: last); 5
   - AT — AutoTeX emulation (the main file, supplements); 5
-  - TLY — A target TeX Live year per conversion (with QA05); 5
+  - TLY — A target TeX Live year per conversion (with QA05: the kernel-version switch and `\@ifundefined` per year,
+    QA05/QA06). Legacy-TL witnesses, where TL 2025 pdflatex fails at the same first error: 1303.3255 (ar5iv #183;
+    scrbase "\CurrentOption loop detected", puclassicthesis.cls:99), 1404.3143 (ar5iv #597; icmart.cls:1282-1285 patches
+    `\[` by matching a `$`); also row SCICITEREF (2209.13209); 5
   - KC — Kernel capability program K20-K23, C3/C6/C7; 5
   - MS — TeX's math-group recovery, items (1)-(5); 3
   - BD — A `\DeclareBoldMathCommand` delimiter after `\left` (1205.4484, RED); Reach (census 2026-11-24): 3/30k ≈ 279 papers; 3
@@ -2628,9 +2641,6 @@ v0.8.1 ships. A new finding of those classes, or an approach-breaker, joins v0.8
   - LABELSCOPE — a `\label` that lands on `<document>` without any Fatal: 2512.23008 (a `\label{eq:poisson_b}` inside
     inline `$…$`, main.tex:57) and 2604.25339 (`First`, `footnoteinfo`, in no `.tex` of the archive; their origin is
     unknown). Both were listed under DIGFATAL-CLOSE but reach no Fatal on main; 1
-  - EMPHEQLEFTNL — with an ordinary first row, a `\\` in `left` ends a row: `left={A \\ B}`, `x&=y\nonumber\\ a&=b`
-    gives three equations, `A` alone tagged (1); pdflatex sets "AB" beside the rows and numbers only `a=b`; same on
-    base; 1
   - FNMARKDOUBLE — when raw code prints the in-text mark before a footnotetext note, the HTML shows the mark twice:
     `\usepackage{nccfoots} … Alpha\Footnote{*}{Starred note.}` gives `Alpha<sup>*</sup>` and the note's own
     `ltx_note_mark` "*"; manyfoot's `\footnotemark<X>` + `\footnotetext<X>` alike. Same on MAINDEC07 (plain-text
@@ -2769,6 +2779,31 @@ v0.8.1 ships. A new finding of those classes, or an approach-breaker, joins v0.8
     `\newabbreviation{ERP}{ERP}{…}`, `\gls{ERP}`, `\printunsrtglossaries`. No witness; 1
   - FMBOLDSUP — `\author{\textbf{$^2$Di Mu\"u}}` is read as an affiliation on an empty creator: the author's name is
     shown as an affiliation, the creator has none (pdflatex "²Di Muü" as the author). No witness; 1
+  - EMPHEQLRPAIR — empheq sets `$<left> <display> <right>$` as one formula (empheq.sty:137, :149-174); ours digests
+    each side on its own: `left={\left\{}, right={\right.}` gives 1 Error ("Extra \right.") + 3 Warnings (pdflatex 0
+    `!`), the fence unpaired (PARTIAL `package-bindings/empheq_left_right_fence_pair_red`, its rows at those counts;
+    witness 2502.03917); 2
+  - DEADAUTHOR — an `\author{…}` after IEEEtran's `\maketitle` is digested: IEEEtran's `\author` only stores
+    (IEEEtran.cls:4886) and its `\maketitle` relaxes itself (cls:4784), so pdflatex never typesets it (0 `!`). Ours adds
+    a second creator the PDF does not print (with its affiliation); Perl puts the name in the body and the affiliation
+    on the first author. 2505.22454's second `\author` holds a typo: both raise `Error:undefined:\KGCOE`
+    (HHLClassification.tex:81), PARITY on the Error only; 1
+  - GLSIDSPACE — a glossary entry's id keeps its key's spaces (`id="glo.main.computational graph"`), which HTML forbids
+    in an id; the `href`s percent-encode the space (`#glo.main.trainable%20variable`), so browsers still resolve them.
+    Witness 2307.12187 (glossaries keys with spaces). Check Perl before choosing a fix (id normalisation vs key
+    mapping); 1
+  - DEFMACROSPACE — a string-body `DefMacro!` drops its body's leading and trailing spaces: authblk `X\Authand Y` gives
+    "XandY" (pdflatex "X and Y"); audit `\Authand`, `\Authands`, `\bysame`, jair `\And`/`\AND`, omnibus `\sur`; 2
+  - IFXFLAGS — `\ifx` ignores `\long` and `\protected` (and `\outer`) where tex.web distinguishes them:
+    `\def\a{x}\protected\def\c{x}` compare equal (probe: pdflatex "AC:FALSE. AD:FALSE.", ours "AC:TRUE. AD:TRUE."); Perl
+    `Expandable::equals` the same (the note IFXPROTECTED, folded here); needs its own A/B; 2
+  - SIZECLO — one mechanism for a class's size-file registers, merging four QA14K4 notes: MPW, `\marginparwidth` 0pt in
+    every class (`\linewidth` in a `\marginpar` 345pt, pdflatex 65pt; size1x.clo:139-190 not ported, latex.ltx:17603 not
+    applied); FNBS, the size commands set no `\baselineskip` (`\@setfontsize`'s leading: 12pt in a `\footnote`, pdflatex
+    9.5pt, and in an 11pt body, 13.6pt); TXHT, `\textheight` set neither per size (11pt: 550pt, pdflatex 541.4pt) nor by
+    geometry's `textheight=` (569.05511pt), and the body's `\vsize` follows; CLSPI, a class binding's `\parindent` is
+    not the class's, still open after #1231 (IEEEtran and revtex4-2 15pt, pdflatex 10pt; acmart 12pt, pdflatex 10pt,
+    acmart.cls:778-785; beamer and moderncv 0pt in pdflatex); 2
 ---
 
 ## Silent-loss inventory — blocks the 98 % claim (user 2026-10-18)
