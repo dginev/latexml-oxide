@@ -20991,7 +20991,7 @@ A use followed by "." makes every use of the document `\thanks{<text>}`, the rea
 carrying no mark (review revPRESBXb BL1, c1) or lost a note's text (c6, c7); 2509.03329's `Bernal…\equalcontrib.` is
 written so, Robles ∗, Bernal †, Raigoso ‡ where pdflatex prints ∗ ∗ ∗ (rows `presbxb_aaai_equalcontrib_after_a_period`,
 `presbxc_aaai_period_after_a_carriers_mark`, `presbxc_aaai_period_after_the_first_carrier`, each with a RED twin, row R
-AAAIDOT; the generic cut RED `presbxc_dotcut_footnotemark_after_a_period_red`, row R DOTCUT). The AAAI stubs live in
+AAAIDOT; the generic cut `presbxc_dotcut_footnotemark_after_a_period`, GREEN, row R DOTCUT). The AAAI stubs live in
 their binding (`aaai_sty.rs`, MTREDUCE; the versioned fallback answers aaai16-aaai2027.sty with `aaai`, which reads the
 paper's copy raw after defining them, so a copy's own top-level definition replaces them — none of the census's 297
 copies has one, revMTREDUCE S3; the text a copy's `\@maketitle` gives its note, 2511.07192's "These authors are the

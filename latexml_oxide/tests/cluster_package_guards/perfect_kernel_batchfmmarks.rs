@@ -2238,8 +2238,8 @@ const LINK: &[Row] = &[
     page_moves: r#""#,
   },
   Row {
-    repro:      "presbxc_dotcut_footnotemark_after_a_period_red",
-    tex:        repro!("presbxc_dotcut_footnotemark_after_a_period_red"),
+    repro:      "presbxc_dotcut_footnotemark_after_a_period",
+    tex:        repro!("presbxc_dotcut_footnotemark_after_a_period"),
     warnings:   0,
     creators:   &[
       r#"Ann Able ; thanks[*]=Equal."#,
