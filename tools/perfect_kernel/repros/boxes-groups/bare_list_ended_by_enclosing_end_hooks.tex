@@ -1,0 +1,49 @@
+% A command-form list left open in an environment whose end has hooks: etoolbox's `\AtEndEnvironment{claim}` and
+%   the kernel's `\AddToHook{env/quote/end}`, both the `env/Y/end` hook on TL 2025 (etoolbox.sty:1853-1874; the
+%   pre-`\AddToHook` store: `bare_list_ended_by_enclosing_end_atend_store`). In TeX `\end{Y}` runs
+%   `\UseHook{env/Y/end}` and `\endY` before the `\endgroup` that ends the list (latex.ltx:15386-15393), so the hook's
+%   text lands in the list's last item; with two lists open, in the inner one, once. Ours reads Y's end hooks there,
+%   then the list's end, then `\end{Y}`, which skips them (stomach.rs `end_command_form_before_enclosing_end`,
+%   OXIDIZED_DESIGN_DIVERGENCES #1252).
+% witness: synthetic (review of LISTCMDOPEN, probes q06 and q16).
+% status:  RED -> GREEN (LISTCMDOPEN round 1)
+% oracle:  pdflatex 0 errors; "Claim 1. 1. A. Hooked end. After. • B. Hooked. After quote. Claim 2. 1. C. • D. Hooked
+%          end. After two."
+% engines: rust main 3428609ffd5: 0 errors, 1 warning, the hooks' text in the items but the rest of the document inside
+%          the first claim; LISTCMDOPEN round 0: 0 errors, 0 warnings, each hook's text after the list, outside the
+%          item; round 1: as pdflatex.
+% expect:  0 errors, 0 warnings; each hook's text in the last item, once; each "After" text outside the environment.
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<item xml:id="S0.I1.i1"> <tags> <tag>1.</tag> <tag role="refnum">1</tag> <tag role="typerefnum">item 1</tag> </tags> <para xml:id="S0.I1.i1.p1"> <p xml:id="S0.I1.i1.p1.1"><text font="italic" xml:id="S0.I1.i1.p1.1.1">A. Hooked end.</text></p> </para> </item> </enumerate> </para> </theorem> <para xml:id="p1"> <p xml:id="p1.1">After.</p> </para>`
+% row:     has `<item xml:id="S0.I2.i1"> <tags> <tag>•</tag> <tag role="typerefnum">1st item</tag> </tags> <para xml:id="S0.I2.i1.p1"> <p xml:id="S0.I2.i1.p1.1">B. Hooked.</p> </para> </item> </itemize> </quote> <p xml:id="p2.2">After quote.</p> </para>`
+% row:     has `<item xml:id="S0.I3.i1.I1.i1"> <tags> <tag>•</tag> <tag role="typerefnum">1st item</tag> </tags> <para xml:id="S0.I3.i1.I1.i1.p1"> <p xml:id="S0.I3.i1.I1.i1.p1.1"><text font="italic" xml:id="S0.I3.i1.I1.i1.p1.1.1">D. Hooked end.</text></p> </para> </item> </itemize> </para> </item> </enumerate> </para> </theorem> <para xml:id="p3"> <p xml:id="p3.1">After two.</p> </para>`
+% row:     count 2 `Hooked end.`
+% row:     count 1 `Hooked.`
+\documentclass{article}
+\usepackage{amsthm,etoolbox}
+\newtheorem{claim}{Claim}
+\AtEndEnvironment{claim}{Hooked end.}
+\AddToHook{env/quote/end}{Hooked.}
+\begin{document}
+\begin{claim}
+\enumerate
+\item A.
+\end{claim}
+After.
+
+\begin{quote}
+\itemize
+\item B.
+\end{quote}
+After quote.
+
+\begin{claim}
+\enumerate
+\item C.
+\itemize
+\item D.
+\end{claim}
+After two.
+\end{document}

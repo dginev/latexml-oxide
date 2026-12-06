@@ -1,0 +1,37 @@
+% A command-form list left open in an environment whose end hook ends the list itself, or opens another. TeX reads the
+%   hook as input before `\end{quote}`'s `\endgroup` (latex.ltx:15386-15393): `\enditemize` ends the list after
+%   "Hooked.", "Tail." follows it in the quote; a list the hook opens nests in the open one's last item, and the
+%   `\endgroup` ends both. Ours reads Y's end hooks as input in the open list, then `\end{Y}` again, which inserts the
+%   end of whatever command-form list is still open (stomach.rs `end_command_form_before_enclosing_end`,
+%   OXIDIZED_DESIGN_DIVERGENCES #1252).
+% witness: synthetic (review of LISTCMDOPEN round 1, probe c04; round 2 probes d03, d04).
+% status:  RED -> GREEN (LISTCMDOPEN round 2)
+% oracle:  pdflatex 0 errors; "Q. • A. Hooked. Tail. After. • C. Centered. 1. B. After center."
+% engines: rust main 3428609ffd5: 0 errors, 1 warning, "A." and "Hooked." lost; LISTCMDOPEN round 1: 2 errors, 2
+%          warnings, the first list lost and "Hooked." outside the quote; round 2: as pdflatex.
+% expect:  0 errors, 0 warnings; "Hooked." in the first list's item and "Tail." after it in the quote; the hook's list
+%          inside the second list's item; each "After" text outside its environment.
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<quote xml:id="p1.1"> <p xml:id="p1.1.1">Q.</p> <itemize xml:id="S0.I1"> <item xml:id="S0.I1.i1"> <tags> <tag>•</tag> <tag role="typerefnum">1st item</tag> </tags> <para xml:id="S0.I1.i1.p1"> <p xml:id="S0.I1.i1.p1.1">A. Hooked.</p> </para> </item> </itemize> <p xml:id="p1.1.2">Tail.</p> </quote> <p xml:id="p1.2">After.</p> </para>`
+% row:     has `<item xml:id="S0.I2.i1"> <tags> <tag>•</tag> <tag role="typerefnum">1st item</tag> </tags> <para xml:id="S0.I2.i1.p1"> <p xml:id="S0.I2.i1.p1.1">C. Centered.</p> <enumerate xml:id="S0.I2.i1.I1"> <item xml:id="S0.I2.i1.I1.i1"> <tags> <tag>1.</tag> <tag role="refnum">1</tag> <tag role="typerefnum">item 1</tag> </tags> <para xml:id="S0.I2.i1.I1.i1.p1"> <p xml:id="S0.I2.i1.I1.i1.p1.1">B.</p> </para> </item> </enumerate> </para> </item> </itemize> </para> <para xml:id="p3"> <p xml:id="p3.1">After center.</p> </para>`
+% row:     count 1 `Hooked.`
+% row:     count 1 `Centered.`
+\documentclass{article}
+\AddToHook{env/quote/end}{Hooked.\enditemize Tail.}
+\AddToHook{env/center/end}{Centered.\enumerate\item B.}
+\begin{document}
+\begin{quote}
+Q.
+\itemize
+\item A.
+\end{quote}
+After.
+
+\begin{center}
+\itemize
+\item C.
+\end{center}
+After center.
+\end{document}

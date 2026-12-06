@@ -1,0 +1,38 @@
+% Command-form lists left open, ended by the end of the environment around them (siblings of
+%   `bare_list_ended_by_enclosing_end`): a bare `\itemize` in a `center` in a `quote`; two bare lists, one in the other,
+%   ended by one `\end{center}` (one inserted end each); a raw `\list{}{}` (the kernel's `\lx@list` frame); a bare
+%   `\enumerate` inside `\begin{enumerate}`, both ended by the one `\end{enumerate}`, as in TeX. In TeX none of these
+%   lists opens a group, so the environment's `\endgroup` (latex.ltx:15386-15393) ends them (stomach.rs
+%   `end_command_form_before_enclosing_end`, OXIDIZED_DESIGN_DIVERGENCES #1252).
+% witness: ar5iv #158 (math9706207); synthetic.
+% status:  RED -> GREEN (LISTCMDOPEN)
+% oracle:  pdflatex 0 errors; "• One. Inside quote. After quote. 1. First. • Inner. After two. Raw. After raw. 1. Out.
+%          (a) In. After same."
+% engines: rust main 3428609ffd5: 1 error ("Can't close environment quote"), 1 warning, the rest of the document inside the
+%          quote; LISTCMDOPEN: as pdflatex; Perl: each shape alone 5, 2, 1 and 2 errors (KNOWN_PERL_ERRORS #1411).
+% expect:  0 errors, 0 warnings; each "After" text outside the environment, each list whole.
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p xml:id="S0.I1.i1.p1.1">One.</p> </para> </item> </itemize> <p xml:id="p1.1.1">Inside quote.</p> </quote> <p xml:id="p1.2">After quote.</p> </para>`
+% row:     has `<p xml:id="S0.I2.i1.I1.i1.p1.1">Inner.</p> </para> </item> </itemize> </para> </item> </enumerate> </para> <para xml:id="p3"> <p xml:id="p3.1">After two.</p> </para>`
+% row:     has `<p xml:id="S0.I3.i1.p1.1">Raw.</p> </para> </item> </itemize> </para> <para xml:id="p5"> <p xml:id="p5.1">After raw.</p> </para>`
+% row:     has `<p xml:id="S0.I4.i1.I1.i1.p1.1">In.</p> </para> </item> </enumerate> </para> </item> </enumerate> <p xml:id="p6.1">After same.</p> </para> </document>`
+\documentclass{article}
+\begin{document}
+\begin{quote}\begin{center}\itemize\item One.
+\end{center} Inside quote.\end{quote} After quote.
+
+\begin{center}
+\enumerate\item First.\itemize\item Inner.
+\end{center}
+After two.
+
+\begin{center}
+\list{}{}\item Raw.
+\end{center}
+After raw.
+
+\begin{enumerate}\item Out.\enumerate\item In.\end{enumerate}
+After same.
+\end{document}

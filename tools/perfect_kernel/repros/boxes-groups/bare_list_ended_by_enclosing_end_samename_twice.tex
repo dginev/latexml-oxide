@@ -1,0 +1,25 @@
+% A command-form `\itemize` left open inside `\begin{itemize}`, followed by two `\end{itemize}`s. In TeX `\itemize`
+%   opens no group, so the first `\end{itemize}` (latex.ltx:15386-15393: `\enditemize`, then the `\endgroup` of the
+%   outer `\begin`) ends both lists; the second finds no itemize open: "\begin{document} ended by \end{itemize}" and
+%   "Extra \endgroup". Ours ends both lists at the first (stomach.rs `end_command_form_before_enclosing_end`,
+%   OXIDIZED_DESIGN_DIVERGENCES #1252) and errs at the second: "Can't close environment itemize" and "Attempt to end mode
+%   internal_vertical", the same count as TeX's. Main 3428609ffd5 (and Perl) paired each `\end` with one list: clean.
+% witness: synthetic (review of LISTCMDOPEN, probe q13).
+% status:  GREEN (LISTCMDOPEN round 1), the Errors on purpose
+% oracle:  pdflatex 2 errors ("\begin{document} ended by \end{itemize}", "Extra \endgroup"); "• Alpha. – Beta. After."
+% engines: rust main 3428609ffd5: 0 errors, 0 warnings, the same XML; LISTCMDOPEN: 2 errors, as pdflatex.
+% expect:  2 errors, 0 warnings; both lists whole, "After." after them.
+% preload: ar5iv.sty
+% row:     errors 2
+% row:     warnings 0
+% row:     has `<itemize xml:id="S0.I1"> <item xml:id="S0.I1.i1"> <tags> <tag>•</tag> <tag role="typerefnum">1st item</tag> </tags> <para xml:id="S0.I1.i1.p1"> <p xml:id="S0.I1.i1.p1.1">Alpha.</p> <itemize xml:id="S0.I1.i1.I1"> <item xml:id="S0.I1.i1.I1.i1"> <tags> <tag><text font="bold" xml:id="S0.I1.i1.I1.i1.1">–</text></tag> <tag role="typerefnum">1st item</tag> </tags> <para xml:id="S0.I1.i1.I1.i1.p1"> <p xml:id="S0.I1.i1.I1.i1.p1.1">Beta.</p> </para> </item> </itemize> </para> </item> </itemize> <p xml:id="p1.1">After.</p> </para> </document>`
+\documentclass{article}
+\begin{document}
+\begin{itemize}
+\item Alpha.
+\itemize
+\item Beta.
+\end{itemize}
+\end{itemize}
+After.
+\end{document}

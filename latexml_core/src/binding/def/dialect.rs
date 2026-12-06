@@ -1441,6 +1441,28 @@ fn env_hook_invocation(name: &str, point: &str) -> Option<Tokens> {
   Some(Tokens::new(toks))
 }
 
+/// Marks the frame of an environment whose `\end` hooks ran before its end constructor
+/// (stomach.rs `end_command_form_before_enclosing_end`).
+pub const END_HOOKS_RAN: &str = "lx@env@end@hooks@ran";
+
+/// `\end{name}`'s hooks: the pre-`\AddToHook` `\AtEndEnvironment` store (`@environment@name@atend`, filled by
+/// bindings: deluxetable's table end), then `\UseHook{env/name/end}` (latex.ltx:15386-15388) when it has code.
+/// `end_hook` is that invocation if the caller built it already.
+pub fn environment_end_hooks(name: &str, end_hook: Option<&Tokens>) -> Vec<Tokens> {
+  let mut hooks = Vec::new();
+  if let Some(code) = lookup_tokens(&s!("@environment@{name}@atend")) {
+    hooks.push(code);
+  }
+  if env_hook_has_code(name, "end")
+    && let Some(hook) = end_hook
+      .cloned()
+      .or_else(|| env_hook_invocation(name, "end"))
+  {
+    hooks.push(hook);
+  }
+  hooks
+}
+
 /// `\begin`'s TeX record of the environment it opens, in its group: latex.ltx:15349-15351 `\def\@currenvir{#1}`
 /// `\edef\@currenvline{\on@line}`. Perl (Package.pm:1927, latex_constructs.pool.ltxml:186-188) leaves `\@currenvline`
 /// `\@empty`, so `\@badend` and a hook read no line (OXIDIZED_DESIGN_DIVERGENCES #1242).
@@ -2003,27 +2025,23 @@ pub fn def_environment(
     let cloned = options.before_digest_end.clone();
     (options.before_digest_end, cloned)
   };
-  let atend_key = s!("@environment@{name}@atend");
   // latex.ltx:15386-15388 `\UseHook{env/#1/end}` inside the group before
   // `\end#1`.
   let end_hook_tokens = env_hook_invocation(&name, "end");
   let end_hook_name = name.clone();
   let atend_hook_closure = before_digest_simple!({
-    let mut boxes = Vec::new();
     // `\end`'s hooks (latex.ltx:15386-15393) never run when a plain
-    // `\endgroup` closed `\begin`'s group (stomach.rs `close_environment_frame`).
-    if !environment_ended_by_group() {
+    // `\endgroup` closed `\begin`'s group (stomach.rs `close_environment_frame`),
+    // and ran already when a command-form environment left open in it was ended first.
+    if environment_ended_by_group() || environment_end_hooks_ran() {
+      Vec::new()
+    } else {
       // Read as input: an `\egroup` closing the begin hook's `\bgroup` ends no digestion (`stomach::digest_hook_code`).
-      if let Some(e) = lookup_tokens(&atend_key) {
-        boxes.push(digest_hook_code(e.unlist())?);
-      }
-      if let Some(hook) = end_hook_tokens.clone()
-        && env_hook_has_code(&end_hook_name, "end")
-      {
-        boxes.push(digest_hook_code(hook.unlist())?);
-      }
+      environment_end_hooks(&end_hook_name, end_hook_tokens.as_ref())
+        .into_iter()
+        .map(|hook| digest_hook_code(hook.unlist()))
+        .collect::<Result<Vec<_>>>()?
     }
-    boxes
   });
   before_digest_for_endenv.push(atend_hook_closure);
 
