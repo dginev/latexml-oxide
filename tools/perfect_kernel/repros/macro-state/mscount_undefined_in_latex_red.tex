@@ -1,0 +1,11 @@
+% witness: none (the root of 2503.06763's `\psspan` loop)
+% oracle:  pdflatex 0 `!`: "Undefined." (latex.ltx defines no `\mscount`; plain.tex:593 `\newcount\mscount`)
+% engines: rust PSSPANLOOP = "Defined."; Perl "Defined." (LaTeX.pool.ltxml:28-29 loads the plain format under latex)
+% mechanism: KNOWN_PERL_ERRORS #1413; pst-node.tex:1161 tests exactly this.
+% expect:  0 errors; "Undefined."
+% status:  RED
+% preload: ar5iv.sty
+\documentclass{article}
+\begin{document}
+\makeatletter\ifx\mscount\@undefined Undefined.\else Defined.\fi\makeatother
+\end{document}

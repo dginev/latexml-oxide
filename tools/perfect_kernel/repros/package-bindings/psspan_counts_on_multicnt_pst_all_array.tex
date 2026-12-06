@@ -1,0 +1,26 @@
+% witness: 2503.06763 (parallelREparser-arxiv.tex:2264-2266, `a \psspan 2` cells of a `wc{…}` array under pst-all)
+% oracle:  pdflatex 0 `!`: two cells spanning two columns each, then "After."
+% engines: rust MAIN1239base = 101 errors "Extra alignment tab" + Fatal:TooManyErrors (`\psspan` set plain's `\mscount`,
+%          `\sp@n` stepped `\@multicnt`: the loop never ended); Perl 1 error (`\psspan` undefined)
+% mechanism: pst-node.tex:1161 lets `\mscount` to `\@multicnt` when `\mscount` is undefined, as in LaTeX; `\psspan`
+%          (:1235-1238) counts on it. pst-all loads the binding (pst_node_sty.rs), which states that outcome, before
+%          pstricks-add.tex:27 raw-inputs pst-node.tex over it. OXIDIZED_DESIGN_DIVERGENCES #1256.
+% expect:  0 errors, 0 fatals; two XMCell with colspan="2", holding `a` and `b` (the trailing space `XMText` is the
+%          text after `\sp@n`, base the same for a raw `\sp@n`)
+% status:  RED (MAIN1239base) -> GREEN (PSSPANLOOP)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     fatals 0
+% row:     has `<XMCell align="center" colspan="2" xml:id="p1.m1.1.1.3.4"> <XMApp xml:id="p1.m1.1.1.3.4.1"> <XMTok meaning="times" role="MULOP">⁢</XMTok> <XMTok font="italic" role="UNKNOWN">a</XMTok> <XMText xml:id="p1.m1.1.1.3.4.1.3"> </XMText> </XMApp> </XMCell>`
+% row:     has `<XMCell align="center" colspan="2" xml:id="p1.m1.1.1.3.5"> <XMApp xml:id="p1.m1.1.1.3.5.1"> <XMTok meaning="times" role="MULOP">⁢</XMTok> <XMTok font="italic" role="UNKNOWN">b</XMTok> <XMText xml:id="p1.m1.1.1.3.5.1.3"> </XMText> </XMApp> </XMCell>`
+% row:     count 2 `colspan=`
+% row:     has `After.</p>`
+\documentclass{article}
+\usepackage{array,booktabs,pst-all}
+\begin{document}
+$\begin{array}{wl{1.0cm}wc{0.5cm}|wc{0.5cm}|wc{1cm}wc{1cm}wc{1cm}wc{1cm}|wc{0.5cm}} \toprule
+x &   &   & a \psspan 2 & b \psspan 2 & \\ \toprule
+y & 1 & 2 & 3 & 4 & 5 & 6 & 7
+\end{array}$
+After.
+\end{document}

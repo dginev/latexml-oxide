@@ -1,0 +1,34 @@
+% witness: 2503.06763 (the `\psspan` shape; here pst-node alone, the binding without a raw pst-node.tex over it)
+% oracle:  pdflatex 0 `!`: "a" over 2 columns, "b" over 3 (`\psspan{3}`), `\psspan1` spans nothing, "q" over the
+%          last 2 columns of a nested tabular, "A" over 2 psmatrix columns, "Same." (`\mscount` is `\@multicnt`)
+% engines: rust MAIN1239base = 1 error (`\psspan` undefined; the binding had none), "Different."; Perl the same
+% mechanism: pst-node.tex:1161 `\ifx\mscount\@undefined\let\mscount\@multicnt\fi`; :1235-1238 `\psspan`/`\pstloop`;
+%          latex.ltx:16753 `\sp@n`. OXIDIZED_DESIGN_DIVERGENCES #1256.
+% expect:  0 errors; the spans as above
+% status:  RED (MAIN1239base) -> GREEN (PSSPANLOOP)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     fatals 0
+% row:     has `<td align="center" border="l r" colspan="2" thead="row" xml:id="p1.1.1.1">a</td>`
+% row:     has `<td align="center" border="r" colspan="3" xml:id="p1.1.1.2">b</td>`
+% row:     has `<td align="center" border="l r" thead="row" xml:id="p1.1.2.1">c</td>`
+% row:     has `<td align="center" colspan="2" xml:id="p1.1.3.2.1.1.2">q</td>`
+% row:     has `<td align="left" class="ltx_nopad_l" colspan="2" xml:id="p2.1.1.1"><text xml:id="p2.1.1.1.1">A</text></td>`
+% row:     count 4 `colspan=`
+% row:     has `<p xml:id="p3.1">Same.</p>`
+\documentclass{article}
+\usepackage{pst-node}
+\begin{document}
+\begin{tabular}{|c|c|c|c|c|}
+a \psspan 2 & b \psspan{3}\\
+c \psspan1 & d & e & f & g\\
+x & \begin{tabular}{ccc} p & q \psspan 2\\ 1 & 2 & 3\end{tabular} & y & z & w
+\end{tabular}
+
+\begin{psmatrix}
+A \psspan2 & C\\
+D & E & F
+\end{psmatrix}
+
+\makeatletter\ifx\mscount\@multicnt Same.\else Different.\fi\makeatother
+\end{document}

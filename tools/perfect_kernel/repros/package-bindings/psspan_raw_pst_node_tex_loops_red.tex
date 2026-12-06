@@ -1,0 +1,18 @@
+% witness: none (sibling path of 2503.06763's `\psspan`; pst-circ.tex:25 tests the misspelt `\PSTnodeLoaded`, so it
+%          always raw-inputs pst-node.tex, and the pst-node binding never loads)
+% oracle:  pdflatex 0 `!`: "a" over two columns, then "After."
+% engines: rust PSSPANLOOP = 101 errors "Extra alignment tab" + Fatal:TooManyErrors; Perl 1 error (`\psspan` undefined)
+% mechanism: pst-node.tex:1161 keeps plain's `\mscount` (defined in our LaTeX mode, KNOWN_PERL_ERRORS #1413), so
+%          `\psspan` sets `\count25` while `\sp@n` steps `\@multicnt`; only a LaTeX mode without `\mscount` fixes it.
+% expect:  0 errors, 0 fatals; one cell with colspan="2"
+% status:  RED
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{pst-circ}
+\begin{document}
+\begin{tabular}{cccc}
+a \psspan 2 & b & c\\
+1 & 2 & 3 & 4
+\end{tabular}
+After.
+\end{document}
