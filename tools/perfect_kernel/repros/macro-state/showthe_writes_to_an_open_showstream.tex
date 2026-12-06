@@ -1,0 +1,23 @@
+% mechanism: `\showthe` into an open `\showstream` (pdfTeX 1.40.24, pdftex manual "\showstream"): a blank line, then
+%   "> " and the value, with no "." or context after; every operand read as `\the` reads it (tex.web §465
+%   `the_toks`): a token register, an `\numexpr`, a glue register; -1 restores the terminal and the log.
+% witness: synthetic (row SHOWTHE)
+% status:  GREEN (SHOWTHE; RED on MAIN1239base: "x0 y0 z1+2w0 v0 u", the stream empty)
+% oracle:  pdflatex 0 `!`; "xyzwvu" and the file read back below
+% engines: rust MAIN1239base: 0 errors, the stream empty; Perl: no `\showstream` (2 errors)
+% expect:  0 errors, 0 warnings; <p>xyzwvu</p>, then the verbatim file
+\documentclass{article}
+\usepackage{verbatim}
+\newwrite\myout
+\immediate\openout\myout=\jobname-showthe.out
+\toks0={\foo bar #}
+\skip0=1pt plus 2fil minus 3pt
+\begin{document}
+\showstream=\myout
+x\showthe\count0 y\showthe\toks0 z\showthe\numexpr 1+2\relax w\showthe\skip0 v%
+\showstream=-1
+\immediate\closeout\myout
+\showthe\dimen0 u
+
+\verbatiminput{\jobname-showthe.out}
+\end{document}

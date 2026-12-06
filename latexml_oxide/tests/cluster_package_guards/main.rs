@@ -967,6 +967,8 @@ mod perfect_kernel_batchshcopy;
 /// SHMARK: a creator's note carries the mark it prints, never repeated in its text; a mark on a name is a copy of the
 /// note it marks; no affiliation-linking mark (DG rulings 1-3 of 2026-11-16, OD #1053).
 mod perfect_kernel_batchshmark;
+/// SHOWTHE: `\showthe` reads its operand as `\the` does, shows it in the log or an open `\showstream`, typesets nothing.
+mod perfect_kernel_batchshowthe;
 mod perfect_kernel_batchshrest;
 /// SPANNED: a math array's covered cells are omitted, `\bordermatrix`'s fences too; post skips none (OD #1171).
 mod perfect_kernel_batchspanned;
