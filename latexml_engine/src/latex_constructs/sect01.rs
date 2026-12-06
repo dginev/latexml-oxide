@@ -200,6 +200,17 @@ fn raw_float_end(name: &str) -> Vec<Token> {
 /// By name: the body's `\end@float` is rerouted by its name, which a copy (`\let\x\end@float`) does not share.
 const FLOAT_CLOSERS: [&str; 2] = ["\\end@float", "\\end@dblfloat"];
 
+/// The closers a changed `\endX` names whose `\begin{X}` ran the constructor: a float's (`raw_float_end`), or a
+/// theorem's bare end, when its `\endX` was changed inside the theorem, after `\begin{X}`
+/// ([`theorem_runs_its_macros`]).
+fn raw_env_end(name: &str) -> Vec<Token> {
+  let closers = raw_float_end(name);
+  if closers.is_empty() && theorem_end_changed(name) {
+    return vec![theorem_end_constructor(name)];
+  }
+  closers
+}
+
 /// What `\end{<env>}` expands to, typesetting (latex.ltx:15382-15393 `\end `).
 fn end_environment_tokens(env: Tokens) -> Result<Tokens> {
   let name = Expand!(env).to_string();
@@ -281,7 +292,7 @@ fn end_environment_tokens(env: Tokens) -> Result<Tokens> {
     if name == "document" || kernel_abstract {
       out_tokens.extend(use_hook("end"));
     }
-    let closers = raw_float_end(&name);
+    let closers = raw_env_end(&name);
     if !closers.is_empty() {
       // OD #1210: a raw `\endX` that ends the float (newpasp.sty:102 `\spewtablenotes\end@float`) runs, as `\end{X}` =
       // `\endX\endgroup` in TeX, the closers it names let to the built-in end (astro-ph0108146; astro-ph0009357 is a
@@ -463,12 +474,13 @@ pub(crate) fn load() -> Result<()> {
     assign_value(&s!("lx@env@indirected@{}", name.to_string()), Stored::Bool(true), None);
     Ok(Vec::new())
   });
-  // After a raw `\endX` that never reached its closer (`raw_float_end`), still let to `\end{X}` in the float's group,
-  // the built-in end runs.
+  // After a raw `\endX` that never reached its closer (`raw_env_end`), still let to `\end{X}` in the environment's
+  // group, the built-in end runs.
   DefMacro!("\\lx@float@end@unrun{}", sub[(name)] {
     let name = name.to_string();
     let end = T_CS!(s!("\\end{{{name}}}"));
-    let unrun = FLOAT_CLOSERS.into_iter().any(|closer| x_equals(&T_CS!(closer), &end));
+    let unrun = FLOAT_CLOSERS.into_iter().any(|closer| x_equals(&T_CS!(closer), &end))
+      || x_equals(&theorem_end_constructor(&name), &end);
     Ok(Tokens::new(if unrun { vec![end] } else { Vec::new() }))
   });
   // Its argument says whether `\document` was, at the `\begin`, a wrapper the constructor path skipped
@@ -735,19 +747,17 @@ pub(crate) fn load() -> Result<()> {
       tks.push(T_CS!("\\document"));
       return Ok(Tokens::new(tks));
     }
-    // The same indirection for an environment the document declared with `\newtheorem` (`lx@newtheorem@document@X`)
-    // and then redefined at `\X`: `\renewenvironment` (environ's `\RenewEnviron`), or a wrapper around the saved
-    // start (`\let\@lem\lem \def\lem{\@lem\label{…}}`). LaTeX's `\begin{X}` is `\begingroup\csname X\endcsname`, so the
-    // redefinition runs; the constructor ran regardless (Perl's `\begin` looks up `\begin{X}` first), and 2509.20478's
-    // `\makerestatable` never stored its restatements (three "No restatable environment" errors, five theorem labels
-    // dangling), 1502.00944's `\label` in the wrapper was lost. A `\X` still the constructor — or restored to it, an
-    // etoolbox `\csletcs` — keeps the constructor. KNOWN_PERL_ERRORS #1187; guard
-    // `perfect_kernel_batch80a::newtheorem_follows_a_redefined_start`.
-    if name != "document"
-      && has_value(&s!("lx@newtheorem@document@{name}"))
-      && is_defined(&begin_name)
-      && is_user_document_macro(&T_CS!(s!("\\{name}")), &T_CS!(begin_name.clone()))
-    {
+    // The same indirection for a theorem (any `define_new_theorem` makes: `\newtheorem`, amsthm, ntheorem, thmtools,
+    // `\spnewtheorem`, theorem.sty, a class's) whose `\X` or `\endX` was changed: `\renewenvironment` (environ's
+    // `\RenewEnviron`), a wrapper around the saved start (`\let\@lem\lem \def\lem{\@lem\label{…}}`), etoolbox's
+    // `\pretocmd`/`\apptocmd`, a `cmd/X/…` hook. LaTeX's `\begin{X}` is `\begingroup\csname X\endcsname` and `\end{X}`
+    // `\csname endX\endcsname\endgroup`, so the change runs; the constructor ran regardless (Perl's `\begin` looks up
+    // `\begin{X}` first), and 2509.20478's `\makerestatable` never stored its restatements (three "No restatable
+    // environment" errors, five theorem labels dangling), 1502.00944's `\label` in the wrapper was lost. While both are
+    // the declaration's own, running them is running the constructors, which `\begin{X}` keeps
+    // ([`theorem_runs_its_macros`]). KNOWN_PERL_ERRORS #1187; guards
+    // `perfect_kernel_batch80a::newtheorem_follows_a_redefined_start`, class-bindings `*theorem*_patched*`.
+    if name != "document" && is_defined(&begin_name) && theorem_runs_its_macros(&name, &T_CS!(begin_name.clone())) {
       let mut tks = begin_environment_by_macro(&name, env.clone())?;
       let start = tks.pop();
       tks.extend(Invocation!(T_CS!("\\lx@env@indirected"), vec![env]).unlist());
@@ -1019,8 +1029,7 @@ pub(crate) fn load() -> Result<()> {
 /// begun (latex.ltx:9537 `\@onlypreamble\document`, the walk of mod.rs
 /// `disable_preamble_commands`; 2202.08103), which every nested
 /// `\begin{document}` of an `\input` complete document meets; and a bare
-/// capture of the original, a body that names `cs` itself (an unexpandable
-/// start, a `\newtheorem` one, is captured as its name) or the constructor
+/// capture of the original, a body that names `cs` itself (a loop) or the constructor
 /// `\lx@begin@document`, which standalone.cls:1073-1083's `\toks@\expandafter
 /// {\document …}` takes from the kernel macro: such a wrapper keeps the constructor.
 fn is_user_document_macro(cs: &Token, alias: &Token) -> bool {
@@ -1038,6 +1047,54 @@ fn is_user_document_macro(cs: &Token, alias: &Token) -> bool {
       },
       // A macro with no body at all — `\renewenvironment{document}{…}{}`'s
       // empty end code — is a user macro too.
+      None => true,
+      Some(ExpansionBody::Closure(_)) => false,
+    },
+    _ => false,
+  }
+}
+
+/// Does `\begin{X}` run the theorem's `\X` and `\endX` (KNOWN_PERL_ERRORS #1187)? When either is neither the
+/// declaration's own (`\X` → `\lx@thm{X}`, `\endX` → `\lx@env@bare@end@X`, mod.rs `define_new_theorem`), nor a `\let`
+/// copy of it, nor a constructor of the environment (`\csletcs`); nor a body naming the macro itself, a loop. A capture
+/// with more (`\toks0\expandafter{\X …}`) is the document's, which runs as TeX runs it.
+fn theorem_runs_its_macros(name: &str, begin: &Token) -> bool {
+  let start_constructor = theorem_start_constructor(name);
+  if !is_defined_token(&start_constructor) {
+    return false;
+  }
+  let start = T_CS!(s!("\\{name}"));
+  changed_from_declaration(&start, &theorem_start_body(name), &[
+    begin,
+    &start_constructor,
+  ]) || theorem_end_changed(name)
+}
+
+/// Is a theorem's `\endX` no longer its declaration's own (see [`theorem_runs_its_macros`])?
+fn theorem_end_changed(name: &str) -> bool {
+  let end = T_CS!(s!("\\end{name}"));
+  let end_constructor = theorem_end_constructor(name);
+  is_defined_token(&theorem_start_constructor(name))
+    && changed_from_declaration(&end, &Tokens::new(vec![end_constructor]), &[
+      &T_CS!(s!("\\end{{{name}}}")),
+      &end_constructor,
+    ])
+}
+
+/// Is `cs` a macro other than `own`, its declaration's body, and other than the `constructors` it may be let to?
+fn changed_from_declaration(cs: &Token, own: &Tokens, constructors: &[&Token]) -> bool {
+  if constructors
+    .iter()
+    .any(|constructor| x_equals(cs, constructor))
+  {
+    return false;
+  }
+  match lookup_definition(cs) {
+    Ok(Some(defn)) if defn.is_expandable() => match defn.get_expansion() {
+      Some(ExpansionBody::Tokens(body)) => {
+        let body = body.unlist_ref();
+        body.as_slice() != own.unlist_ref().as_slice() && !body.contains(cs)
+      },
       None => true,
       Some(ExpansionBody::Closure(_)) => false,
     },

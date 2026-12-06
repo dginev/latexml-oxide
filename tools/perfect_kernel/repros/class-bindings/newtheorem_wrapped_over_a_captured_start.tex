@@ -1,0 +1,21 @@
+% A wrapper of `\lem` over an expand-once capture of it: `\lem` is a macro over the theorem's constructor, as
+%   latex.ltx:17184-17189's `\@thm{lem}{Lemma}`, so the capture holds the constructor and the wrapper's text runs
+%   (OXIDIZED_DESIGN_DIVERGENCES #1251; KNOWN_PERL_ERRORS #1187). The shared-counter form and amsthm's are the siblings
+%   `newtheorem_shared_counter_wrapped_over_a_captured_start`, `amsthm_newtheorem_wrapped_over_a_captured_start`.
+% witness: synthetic (STANDALONEPREWRAP r18; 0 corpus witnesses)
+% oracle:  pdflatex 0 `!`, "Lemma 1 XPRE Body."
+% engines: rust MAIN1239base = Fatal:Timeout:PushbackLimit; perl 0.8.8 = 0 errors, "Lemma 1 Body." (2026-12-05)
+% expect:  0 errors, 0 fatals; "Lemma 1" then "XPRE Body."
+% status:  RED (STANDALONEPREWRAPBASE, MAIN1239base) -> GREEN (THMPREWRAP)
+% row:     fatals 0
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<theorem class="ltx_theorem_lem" inlist="thm theorem:lem" xml:id="Thmlem1"> <tags> <tag>Lemma 1</tag> <tag role="refnum">1</tag> <tag role="typerefnum">Lemma 1</tag> </tags> <title class="ltx_runin"><tag><text font="bold">Lemma 1</text></tag></title> <para xml:id="Thmlem1.p1"> <p><text font="italic">XPRE Body.</text></p> </para> </theorem>`
+\documentclass{article}
+\newtheorem{lem}{Lemma}
+\begingroup\toks0\expandafter{\lem X}\xdef\lem{\the\toks0}\endgroup
+\let\oldlem\lem
+\def\lem{\oldlem PRE }
+\begin{document}
+\begin{lem}Body.\end{lem}
+\end{document}

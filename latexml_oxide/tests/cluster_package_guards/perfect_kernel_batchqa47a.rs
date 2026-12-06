@@ -100,24 +100,23 @@ const ROWS: &[Row] = &[
     ],
   },
   // Who owns the code on a bound command's hook sets the severity: the document's (top level, its own label,
-  // `\AddToHookNext`, the body, a `\newtheorem` command's hook, named without "LaTeXML's binding of") a Warning; a
-  // package's alone an Info, as its redefinition of a locked command (red on QA47A r1: the package's a Warning, each
-  // message repeating its hook name; on r2's first build `\AddToHookNext`'s an Info).
+  // `\AddToHookNext`, the body) a Warning; a package's alone an Info, as its redefinition of a locked command (red on
+  // QA47A r1: the package's a Warning, each message repeating its hook name; on r2's first build `\AddToHookNext`'s an
+  // Info). A `\newtheorem` command is a macro (OXIDIZED_DESIGN_DIVERGENCES #1251), so its hook is patched and runs.
   Row {
     name:     "command_hook_owner_sets_its_severity",
     tex:      include_str!(
       "../../../tools/perfect_kernel/repros/macro-state/command_hook_owner_sets_its_severity.tex"
     ),
-    counts:   (0, 5),
+    counts:   (0, 4),
     messages: &[
       r"Info:hook:cmd/section/before LaTeXML's binding of \section takes no generic hook; its code does not run",
       r"Warning:hook:cmd/emph/before LaTeXML's binding of \emph takes no generic hook; its code does not run",
       r"Warning:hook:cmd/arabic/before LaTeXML's binding of \arabic takes no generic hook; its code does not run",
       r"Warning:hook:cmd/item/before LaTeXML's binding of \item takes no generic hook; its code does not run",
-      r"Warning:hook:cmd/thm/before \thm takes no generic hook; its code does not run",
       r"Warning:hook:cmd/footnote/before LaTeXML's binding of \footnote takes no generic hook; its code does not run",
     ],
-    absent:   &[],
+    absent:   &["Warning:hook:cmd/thm/"],
     elements: &[
       (
         "p",

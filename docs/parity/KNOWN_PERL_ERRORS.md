@@ -19779,11 +19779,20 @@ five labels lost; 1502.00944: a wrapper's `\label`). Minimal trigger:
 % pdflatex: "[START] x [END]"; Perl: Theorem 1. x
 ```
 
-Fixed in Rust (80p): sect01.rs `\begin` takes LaTeX's indirection for an environment the document declared with
-`\newtheorem` (`lx@newtheorem@document@X`) whose `\X` the document redefined as a macro, recording it in the group
-(`\lx@env@indirected`) for `\end` to follow; a `\X` still the constructor, or restored to it, keeps the constructor
-(the `document` indirection of OXIDIZED_DESIGN_DIVERGENCES #232, extended). Repro
-cross-references/newtheorem_follows_a_redefined_start; guard `perfect_kernel_batch80a::newtheorem_follows_a_redefined_start`.
+First fixed in Rust (80p), now superseded by the extension below: sect01.rs `\begin` took LaTeX's indirection for an
+environment the document declared with `\newtheorem` whose `\X` the document redefined as a macro, recording it in the
+group (`\lx@env@indirected`) for `\end` to follow; a `\X` still the constructor, or restored to it, keeps the
+constructor (the `document` indirection of OXIDIZED_DESIGN_DIVERGENCES #232, extended). Repro
+cross-references/newtheorem_follows_a_redefined_start; guard
+`perfect_kernel_batch80a::newtheorem_follows_a_redefined_start`.
+Extended (OXIDIZED_DESIGN_DIVERGENCES #1251): `\X` and `\endX` are macros over the constructors, as in latex.ltx, for
+every theorem (thmtools', `\spnewtheorem`'s and a class's too), and `\begin{X}`/`\end{X}` run them once either is no
+longer the declaration's own. A wrapper over an expand-once capture of either (`\toks0\expandafter{\X
+X}\xdef\X{\the\toks0} \let\oldX\X \def\X{\oldX PRE }`; pdflatex "XPRE Body.", Perl "Body.") runs where it had looped to
+a `PushbackLimit` Fatal, and an etoolbox patch or a command hook of `\endX` (`\apptocmd{\endX}{ END}`; pdflatex "Body."
+then "END" after the theorem, Perl "Body.") keeps its text (guards: the class-bindings rows
+`newtheorem_wrapped_over_a_captured_start`, `amsthm_newtheorem_end_patched_by_apptocmd_and_pretocmd` and their siblings,
+OD #1251).
 
 ## 1188. A post-title amsart topmatter command a brace short runs away
 

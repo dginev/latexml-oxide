@@ -1,0 +1,22 @@
+% Both ends wrapped over their captures: `\endlem` is a macro over the theorem's end constructor, as latex.ltx's
+%   `\@endtheorem`, so `\end{lem}` (which follows the wrapped start) runs the end wrapper's text and ends the theorem.
+% witness: synthetic (THMPREWRAP)
+% oracle:  pdflatex 0 `!`, "Lemma 1 XPRE Body.POST Y" then "After."
+% engines: rust MAIN1239base = Fatal:Timeout:PushbackLimit; perl 0.8.8 = 0 errors, "Lemma 1 Body. After." (2026-12-05)
+% expect:  0 errors, 0 fatals; "XPRE Body.POST" in the theorem, "Y After." after it
+% status:  RED (MAIN1239base) -> GREEN (THMPREWRAP)
+% row:     fatals 0
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<theorem class="ltx_theorem_lem" inlist="thm theorem:lem" xml:id="Thmlem1"> <tags> <tag>Lemma 1</tag> <tag role="refnum">1</tag> <tag role="typerefnum">Lemma 1</tag> </tags> <title class="ltx_runin"><tag><text font="bold">Lemma 1</text></tag></title> <para xml:id="Thmlem1.p1"> <p><text font="italic">XPRE Body.POST</text></p> </para> </theorem> <para xml:id="p1"> <p>Y After.</p> </para>`
+\documentclass{article}
+\newtheorem{lem}{Lemma}
+\begingroup\toks0\expandafter{\lem X}\xdef\lem{\the\toks0}\endgroup
+\begingroup\toks0\expandafter{\endlem Y}\xdef\endlem{\the\toks0}\endgroup
+\let\oldlem\lem \let\oldendlem\endlem
+\def\lem{\oldlem PRE }
+\def\endlem{POST\oldendlem}
+\begin{document}
+\begin{lem}Body.\end{lem}
+After.
+\end{document}
