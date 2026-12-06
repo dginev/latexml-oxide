@@ -291,8 +291,16 @@ LoadDefinitions!({
       .unwrap_or_default();
     let auto = if rows > 1 { "bottom" } else { "top" };
     assign_value("lx@caption@auto", Stored::String(pin(auto)), Some(Scope::Global));
-    let toccap_digested = digest_text(toccap)?;
-    let cap_digested = digest_text(cap)?;
+    // `\LT@makecaption` sets the caption in a `\parbox` (longtable.sty:476), whose `\@parboxrestore` makes `\\` the line
+    // break (latex.ltx:16288): a `\\` in the text is no row end (`\caption*{A \\ B}` in a `p{}` column ended the row
+    // there, the table lost; 2307.08421). Repro alignment-bindings/longtable_caption_line_break_is_no_row_end. The
+    // list entry is read in the same group, where longtable writes it with `\\` let to `\space` (longtable.sty:464;
+    // row LTLOTCR).
+    bgroup();
+    Let!("\\\\", "\\@normalcr");
+    let digested = digest_text(toccap).and_then(|toc| Ok((toc, digest_text(cap)?)));
+    egroup()?;
+    let (toccap_digested, cap_digested) = digested?;
     assign_value("lx@caption@auto", Stored::None, Some(Scope::Global));
     // A caption no head or foot took before this one stays in the body (LTBODYCAP).
     if let Some(Stored::VecDigested(standing)) = lookup_value("LONGTABLE_CAPTIONS") {

@@ -1,0 +1,56 @@
+% witness: 2307.08421 (a `\caption*{\textbf{Table~\ref{…}} (continued) \\ …}` head caption over `p{}`
+%          columns, caption loaded through subcaption)
+% oracle:  longtable.sty:475-476 `\LT@makecaption` sets every caption, starred or not, in `\parbox[t]\LTcapwidth`, whose
+%          `\@parboxrestore` makes `\\` the line break (latex.ltx:16288). pdflatex (TL 2025) 0 errors: "Table 1: Overview
+%          of reports", H1 H2 / a b / c d, "Star ell", e f, "Table 3: Empty short", g h, "Table 4: Plain unstarred",
+%          i j, "Star pee", k l, "After."
+% engines: rust MAIN1235base = 19 errors, 5 warnings: a starred caption's `\\` ended the caption's row inside the
+%          caption (in a `p{}` column), the table body and "After." lost; in `l` columns it gave a raw newline. Perl
+%          0 errors but has no starred form (KNOWN_PERL_ERRORS #363) and drops the unstarred caption's `\\` ("A B")
+% expect:  0 errors, 0 warnings; every table keeps its rows, each caption's `\\` a <break/>
+% status:  RED (MAIN1235base) -> GREEN (LTCAPBREAK): `\lx@longtable@caption@` digests the caption with `\\` the line
+%          break (longtable_sty.rs)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 5 `<tabular`
+% row:     count 7 `<tr `
+% row:     has `<caption>Star <break/>ell</caption>`
+% row:     has `<caption><tag close=": ">Table 3</tag>Empty <break/>short</caption>`
+% row:     has `<caption><tag close=": ">Table 4</tag>Plain <break/>unstarred</caption>`
+% row:     has `<caption>Star <break/>pee</caption>`
+% row:     has `>After.</p> </para> </document>`
+\documentclass{article}
+\usepackage{longtable,booktabs}
+\usepackage{caption,subcaption}
+\begin{document}
+\begin{longtable}{p{1cm}|p{2cm}}
+\caption{Overview of reports \label{tab-o}} \\
+H1 & H2 \\
+\toprule
+\endfirsthead
+\caption*{\textbf{Table~\ref{tab-o}} (continued) \\ Overview of Reports} \\
+H1 & H2 \\
+\toprule
+\endhead
+a & b\\
+c & d\\
+\end{longtable}
+\begin{longtable}{l|l}
+\caption*{Star \\ ell} \\
+e & f\\
+\end{longtable}
+\begin{longtable}{p{1cm}p{2cm}}
+\caption[]{Empty \\ short} \\
+g & h\\
+\end{longtable}
+\begin{longtable}{p{1cm}p{2cm}}
+\caption{Plain \\ unstarred} \\
+i & j\\
+\end{longtable}
+\begin{longtable}{p{1cm}p{2cm}}
+\caption*{Star \\ pee} \\
+k & l\\
+\end{longtable}
+After.
+\end{document}
