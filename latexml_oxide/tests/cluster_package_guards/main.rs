@@ -515,6 +515,8 @@ mod perfect_kernel_batche1x;
 /// EJ1: a frontmatter setter inside an emitted item of an author block writes its entry once — ejpecp's `\EMAIL` in a
 /// `\footnote` or `\thanks` of `\AUTHORS` (1406.5876, 1904.02213, 1904.07135, 2206.01959; OD #993).
 mod perfect_kernel_batchej1;
+/// EMPHEQLEFTTAB r1: an Error inside empheq's `left`/`right` box is located in the document (Gullet.pm:150-162).
+mod perfect_kernel_batchempheqlefttab;
 /// ENCURL: babel's safe actives in the URL readers, utf8.def's control-character error, inputenc's ranges, xargs's
 /// space-restoring peek.
 mod perfect_kernel_batchencurl;

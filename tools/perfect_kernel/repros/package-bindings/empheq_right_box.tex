@@ -1,0 +1,23 @@
+% witness: none (a sibling of `empheq_left_box_first_row.tex`: `right`, set in a box as `left` is)
+% oracle:  pdflatex (TL 2025, -no-shell-escape): 2 `!` ("Misplaced alignment tab character &", empheq sets `right`
+%          twice); "a=b c=d AB (1) (2)" twice (TeX sets `right` in a box outside the alignment, empheq.sty:147-149)
+% engines: rust MAINDEC07 0 errors, but `right`'s tab ended the last cell (B a cell of its own) and its `\\` ended a
+%          row (a third equation holding B); Perl 0 (drops `right`)
+% expect:  1 error (the stray tab); `A&B` and `A\\B` whole in the last cell's math; four equations
+% status:  RED (MAINDEC07) -> GREEN (EMPHEQLEFTTAB: `right` digested in a box of its own, \lx@empheq@box)
+% preload: ar5iv.sty
+% row:     errors 1
+% row:     warnings 0
+% row:     count 4 `<equation xml:id=`
+% row:     has `<Math tex="\displaystyle c=dA&amp;B" text="c = d * A * B" xml:id="S0.E2.m3">`
+% row:     has `<Math tex="\displaystyle g=hA\\&#10;B" text="g = h * A * B" xml:id="S0.E4.m3">`
+\documentclass{article}\usepackage{amsmath}\usepackage[overload]{empheq}
+\newcommand\TT{A & B}
+\begin{document}
+\begin{empheq}[right={\TT}]{align}
+a &= b\\ c &= d
+\end{empheq}
+\begin{align}[right={A \\ B}]
+e &= f\\ g &= h
+\end{align}
+\end{document}

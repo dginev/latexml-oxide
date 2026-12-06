@@ -13181,9 +13181,10 @@ Perl's empheq binding (empheq.sty.ltxml) reads `\begin{empheq}[<options>]{<env>}
 none of `\DeclareLeftDelimiter`'s commands, and has no `overload`: `\usepackage[overload]{empheq}`
 `\begin{align}[left={F(x)=\empheqlbrace}]` typeset the option list as math in the first cell and `\empheqlbrace` was
 undefined (229 papers; 1410.0933, 1906.02657, 2210.09120, 2201.03303, 2207.01386). Ours (empheq_sty.rs): the options
-are empheq's keys (empheq.sty:785-838) — `left` opens the environment's first cell, `right` closes its last, the boxes
-are styling and dropped; `overload`/`overload2` redefine equation, gather, align, flalign, multline, alignat and their
-starred forms as empheq.sty:961-1066 does, an optional `[…]` (after alignat's count), each keeping its lock; and
+are empheq's keys (empheq.sty:785-838) — `left` opens the environment's first cell, `right` closes its last, the
+`box=`/`innerbox=` options are styling and dropped; `overload`/`overload2` redefine equation, gather, align, flalign,
+multline, alignat and their starred forms as empheq.sty:961-1066 does, an optional `[…]` (after alignat's count), each
+keeping its lock; and
 `\empheq<delim>`/`\empheqbig<delim>` for the sixteen delimiters of empheq.sty:868-883 are the delimiter grown to the
 display (`\left\lbrace\right.`, the phantom and kerns presentational). A constructor environment (`\begin{equation}`)
 keeps its own end, so takes no `right`. Timing: empheq.sty:961 makes the `overload` redefinitions `\AtBeginDocument`;
@@ -13200,15 +13201,34 @@ its group; a leading `\multicolumn`, whose `\omit` must come first (§1129), tak
 the spanned cell's content (that cell is text), as does a bare `\omit`/`\multispan`. Before, `left` stood ahead of them:
 "`\omit` cannot be used here" where pdflatex has none (2601.10115, `alignat=2` opening with `\multicolumn{4}{l}{…}`),
 and an extra row holding only `left` before a leading `\intertext`. An `{equation}`, in another table's cell too, takes
-`left` as before; `right` is unchanged (after a trailing `\\` it fills the extra row TeX makes too). Repro
+`left`'s box where it stands (its `\bf` no longer sets the formula bold; repro empheq_equation_left_box); `right`'s
+place is unchanged (after a trailing `\\` it fills the extra row TeX makes too). Repro
 package-bindings/empheq_left_before_multicolumn (guard rows).
-In the spanned cell `left` lets `\\` and `\tabularnewline` to `\lx@newline` in a group: TeX sets it in a box outside
-the alignment (empheq.sty:147-149), where they break a line and never end the row (`left={A \\ B}`: pdflatex 0 `!`,
-before 14 errors and `A` lost). When `left`'s unexpanded tokens hold a tab or `\cr` outside a `\begin`…`\end`
-environment (`left={A & B}`; one inside `aligned` or `array` is that alignment's), `left` stays in front of the
-`\multicolumn` or `\omit`: one "`\omit` cannot be used here", every word kept (pdflatex 2 `!`). The scan does not
-expand, so a tab a macro supplies is misread both ways (row EMPHEQLEFTTAB). Repros
-package-bindings/empheq_left_bare_tab_before_multicolumn (guard rows), empheq_left_macro_tab_before_multicolumn_red.
+TeX sets `left`, the display and `right` as one formula outside the alignment (empheq.sty:137, :149-174,
+`$\EQ_left_side: \EQ_innerbox:{…} \EQ_right_side:$`); ours digests `left` and `right` each on its own
+(`\lx@empheq@box`), in a group, at the alignment count TeX has there (`align_state` 1000000 plus the box's brace,
+tex.web §309, §357), `left` wherever the first cell begins, a non-empty `right` at the end of the last. So `\\` and
+`\tabularnewline` (let to `\lx@newline`) break a line and never end a row (`left={A \\ B}`: pdflatex 0 `!`; before, 14
+errors and `A` lost before a `\multicolumn`, an extra tagged row before an ordinary one; `right={A \\ B}` an extra row
+holding `B`); a tab or `\cr`, written or from a macro (`\newcommand\TT{A & B}`, `left={\TT}`), ends no cell: a tab is
+one "Stray alignment" Error, its text kept (pdflatex 2 `!`, one per box: empheq sets `left` twice; a `\cr` is no Error,
+as anywhere outside an alignment, TeX_Tables.pool's `\cr`); an alignment of `left`'s own (`pmatrix` in a macro,
+`\bordermatrix`) takes its own tabs (pdflatex 0 `!`); a declaration (`\bf`) ends with the box, where TeX's carries on
+into `right`; a fence split across the two (`left={\left\{}, right={\right.}`) is unpaired: an "Extra \right." Error
+where pdflatex has none (row EMPHEQLRPAIR, repro empheq_left_right_fence_pair_red, its rows at 1 Error and 3 Warnings).
+The box's group is bound as its formula's (`\lx@empheq@formula` binds MODE in the frame, not switching it), as TeX's
+`$…$` is a `math_shift_group`, so a `\right` with no `\left` there is that Error alone (tex.web §1192), not the "Missing
+\endgroup inserted" and "Extra \endgroup." Warnings a `\begingroup` group's `off_save` gives (2502.03917); `\endgroup`
+still closes the box, as it checks BOUND_MODE; a stray `}` in a side is TeX's "Extra }, or forgotten $" there too, and
+a diagnostic raised at the box's own frame names it a math mode-switch (TeX's math-shift group). An Error raised
+while the box is digested (an undefined command) is
+located in the file (#1247; guard `perfect_kernel_batchempheqlefttab`); the stray-tab Error is raised as the document is
+built, `at Anonymous String.` as for any stray tab (row AMPLOC). Before, a scan of `left`'s unexpanded tokens for a tab
+decided its place: a tab from a macro ended the spanned cell inside `left`'s math (15 Errors, every formula text), a tab
+inside a macro's `pmatrix` kept `left` in front of the `\multicolumn` ("`\omit` cannot be used here"). Repros
+package-bindings/{empheq_left_bare_tab_before_multicolumn, empheq_left_macro_tab_before_multicolumn,
+empheq_left_inner_alignment_before_multicolumn, empheq_left_box_first_row, empheq_right_box, empheq_equation_left_box}
+(guard rows).
 
 ### 647. A command a class's environment defines for its body is made where it is called, when the kernel's environment runs instead
 

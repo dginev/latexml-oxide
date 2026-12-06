@@ -1004,9 +1004,16 @@ pub fn get_location() -> String {
   s!("at {}", loc)
 }
 
-/// [`get_location`] where [`get_locator_opt`] finds a mouth; `None` otherwise (a `--preload`ed binding, the
-/// dump load), where Perl's message has no `at` line (Error.pm:623) instead of `Locator::default`'s Rust file.
-pub fn get_location_opt() -> Option<String> { get_locator_opt().map(|loc| s!("at {}", loc)) }
+/// A message's location (`Error`/`Warn`, `error::location_line`): the innermost mouth reading a named source, past the
+/// token lists a binding digests (`digest()`'s "Anonymous String"), as Perl's `getLocator` walks past a sourceless
+/// mouth (Gullet.pm:150-162; `\lx@empheq@box`); else [`get_locator_opt`]'s; `None` where it finds no mouth (a
+/// `--preload`ed binding, the dump load), where Perl's message has no `at` line (Error.pm:623) instead of
+/// `Locator::default`'s Rust file. A box's locator stays [`get_locator_opt`]'s, which `--source-map` reads.
+pub fn get_location_opt() -> Option<String> {
+  innermost_locator(false)
+    .or_else(get_locator_opt)
+    .map(|loc| s!("at {}", loc))
+}
 
 pub fn mouth_is_open(mouth: &Mouth) -> bool {
   let gullet = gullet!();

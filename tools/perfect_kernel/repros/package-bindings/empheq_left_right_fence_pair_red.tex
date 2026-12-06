@@ -1,0 +1,23 @@
+% witness: 2502.03917 (line 290, `left={\left\{\hspace{1em}}, right={\right.}`)
+% oracle:  pdflatex (TL 2025, -no-shell-escape): 0 `!`; "{a=b (1) c=d (2)", the brace grown to both rows: empheq sets
+%          `$<left> <display> <right>$` as one formula (empheq.sty:137, :149-174), so `left`'s `\left\{` pairs with
+%          `right`'s `\right.`
+% engines: rust: 1 error ("Extra \right.") and 3 warnings: the box's frame is bound as its formula's
+%          (`\lx@empheq@formula`), as in a `math_shift_group`, but each side is digested on its own, so the
+%          fence is unpaired; Perl 0 (drops `left` and `right`)
+% expect:  0 errors; one fence pair around the display
+% status:  RED (row EMPHEQLRPAIR) -> PARTIAL (EMPHEQLEFTTAB r2: base's counts); these rows pin the partial output,
+%          1 error ("Extra \right.") and 3 warnings, so a fix of EMPHEQLRPAIR flips them on purpose
+%          (`guard_rows::package_bindings`)
+% row:     errors 1
+% row:     warnings 3
+% row:     count 2 `<equation xml:id=`
+% row:     count 2 `<XMTok role="OPEN" stretchy="true">{</XMTok>`
+% preload: ar5iv.sty
+\documentclass{article}\usepackage{amsmath}\usepackage[overload]{empheq}
+\begin{document}
+\begin{empheq}[left={\left\{}, right={\right.}]{align}
+a &= b\\
+c &= d
+\end{empheq}
+\end{document}

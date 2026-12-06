@@ -1,0 +1,31 @@
+% witness: none (a sibling of `empheq_left_before_multicolumn.tex`: a tab a macro of `left` supplies)
+% oracle:  pdflatex (TL 2025, -no-shell-escape): 4 `!` ("Misplaced alignment tab character &", twice per display:
+%          TeX sets `left` in a box outside the alignment, empheq.sty:147-149); "Find AB a = b c=d", "AB e=f g=h"
+% engines: rust MAINDEC06 1 error, 9 <Math>; EMPHEQSPAN (`left`'s tokens scanned unexpanded for a tab) 15 errors,
+%          every formula text; Perl 0 (drops `left`)
+% expect:  one "Stray alignment" error per display; `left` in the spanned cell, or opening the first cell, as math;
+%          every row's formula kept
+% status:  RED (EMPHEQSPAN) -> GREEN (EMPHEQLEFTTAB: `left` digested in a box of its own, \lx@empheq@box)
+% preload: ar5iv.sty
+% row:     errors 2
+% row:     warnings 0
+% row:     has `<td align="left" colspan="2" xml:id="S0.Ex1.1"><Math mode="inline" tex="A&amp;B" text="A * B" xml:id="S0.Ex1.m1">`
+% row:     has `</Math><text xml:id="S0.Ex1.1.1">Find</text></td>`
+% row:     has `<Math tex="\displaystyle a=b" text="a = b" xml:id="S0.E1.m3">`
+% row:     has `<Math tex="\displaystyle c=d" text="c = d" xml:id="S0.E2.m3">`
+% row:     has `<Math tex="\displaystyle A&amp;Be=f" text="A * B * e = f" xml:id="S0.E3.m3">`
+% row:     has `<Math tex="\displaystyle g=h" text="g = h" xml:id="S0.E4.m3">`
+\documentclass{article}\usepackage{array}\usepackage{amsmath,amssymb}\usepackage[overload]{empheq}
+\newcommand\TT{A & B}
+\begin{document}
+\begin{empheq}[left={\TT}]{align}
+\multicolumn{2}{l}{\text{Find}} \nonumber\\
+a &= b\\
+c &= d
+\end{empheq}
+\begin{empheq}[left={\TT}]{align}
+e &= f\\
+g &= h
+\end{empheq}
+After.
+\end{document}

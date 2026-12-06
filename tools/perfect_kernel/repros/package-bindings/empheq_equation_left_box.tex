@@ -1,0 +1,28 @@
+% witness: none (review probe v20 of EMPHEQLEFTTAB; a sibling of `empheq_left_box_first_row.tex`: the `{equation}` form)
+% oracle:  pdflatex (TL 2025, -no-shell-escape): 0 `!`; "F=a=b (1)" and "G=c=d (2)" with F and G bold, a, b, c, d
+%          not (TeX sets `left` in a box of its own, empheq.sty:147-149, so its `\bf` ends with the box)
+% engines: rust EMPHEQLEFTTAB (e8e83cb7664) 0 errors, but `left` went into the formula unboxed on this path
+%          (`empheq_lead`'s not-first-row return), so its `\bf` set a=b and c=d bold; Perl 0 (drops `left`)
+% expect:  0 errors, 0 warnings; F and G bold, a, b, c, d italic
+% status:  RED (EMPHEQLEFTTAB r0, row EMPHEQEQBOX) -> GREEN (EMPHEQLEFTTAB r1: `left` boxed on every path)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 2 `<equation xml:id=`
+% row:     has `<XMTok font="bold" role="UNKNOWN">F</XMTok>`
+% row:     has `<XMTok font="italic" role="UNKNOWN">a</XMTok>`
+% row:     has `<XMTok font="italic" role="UNKNOWN">b</XMTok>`
+% row:     has `<XMTok font="bold" role="UNKNOWN">G</XMTok>`
+% row:     has `<XMTok font="italic" role="UNKNOWN">c</XMTok>`
+% row:     has `<XMTok font="italic" role="UNKNOWN">d</XMTok>`
+% row:     lacks `<XMTok font="bold" role="UNKNOWN">a</XMTok>`
+% row:     lacks `<XMTok font="bold" role="UNKNOWN">c</XMTok>`
+\documentclass{article}\usepackage{amsmath}\usepackage[overload]{empheq}
+\begin{document}
+\begin{equation}[left={\bf F=}]
+a = b
+\end{equation}
+\begin{empheq}[left={\bf G=}]{equation}
+c = d
+\end{empheq}
+\end{document}
