@@ -1,0 +1,16 @@
+% witness: none (JHEP's own {floatingfigure}, jhep_cls.rs, Perl JHEP.cls.ltxml:109-117)
+% oracle:  none: JHEP.cls is not in TeX Live 2025
+% engines: rust MAIN1239base = 1 Error (`<ltx:figure> isn't allowed in <ltx:quote>`); perl = 1 Error
+% expect:  0 errors, 0 warnings; the figure (JCap) after the paragraph; the quote's words kept
+% status:  RED (MAIN1239base) -> GREEN (FLOATINNOTE)
+% preload: ar5iv.sty
+\documentclass{JHEP}
+\title{T}
+\abstract{Abs.}
+\begin{document}
+\begin{quote}
+\begin{floatingfigure}[r]\fbox{J}\caption{JCap}\end{floatingfigure}
+Quote words.
+\end{quote}
+After.
+\end{document}

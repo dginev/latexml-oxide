@@ -1,0 +1,14 @@
+% witness: none (a box TeX tests with \ifinner, wrapfig.sty:101-106)
+% oracle:  pdflatex 0 errors: P ("PCap") set inside the p{5cm} cell, beside "Cell words"
+% engines: rust MAIN1239base = 0 errors, the figure in the cell's ltx:inline-logical-block; FLOATINNOTE r1 the same
+% expect:  0 errors, 0 warnings; the figure inside the cell, between the cell's two sentences
+% status:  GREEN (no-regression guard, asked by the FLOATINNOTE r1 brief)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{wrapfig}
+\begin{document}
+\begin{tabular}{p{5cm}}
+Cell words \begin{wrapfigure}{r}{2cm}\fbox{P}\caption{PCap}\end{wrapfigure} more cell words.\\
+\end{tabular}
+After.
+\end{document}

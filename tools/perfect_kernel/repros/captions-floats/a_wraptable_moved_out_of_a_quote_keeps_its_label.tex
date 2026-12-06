@@ -1,0 +1,18 @@
+% witness: none (sibling of wrap_floats_leave_a_quote_and_an_abstract_and_stay_in_a_note: the moved float's label and reference)
+% oracle:  pdflatex 0 errors; the table set after "After.", "see Table 1"
+% engines: rust MAIN1239base = 1 Error (`<ltx:table> isn't allowed in <ltx:quote>`), the reference resolves; perl = 1
+%          Error
+% expect:  0 errors, 0 warnings; the table after the paragraph, labels="LABEL:tab:w", caption "TCap"; the
+%          reference's labelref is that label
+% status:  RED (MAIN1239base) -> GREEN (FLOATINNOTE)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{wrapfig}
+\begin{document}
+Before.
+\begin{quote}
+\begin{wraptable}{r}{4cm}\begin{tabular}{c}T\end{tabular}\caption{TCap}\label{tab:w}\end{wraptable}
+Quote words.
+\end{quote}
+After, see Table~\ref{tab:w}.
+\end{document}

@@ -4404,6 +4404,31 @@ impl Document {
     qsym: SymStr,
     has_opened_opt: Option<SymStr>,
   ) -> Result<Node> {
+    self.find_insertion_point_in(qsym, has_opened_opt, false)
+  }
+
+  /// Sets the insertion point where TeX sets `qname` in place, inside its container: a wrap float in a box (a
+  /// footnote, a `\parbox`, a cell; wrapfig.sty:104-107 `\ifinner`). These are [`Self::find_insertion_point`]'s routes,
+  /// with the `ltx:inline-logical-block` bridge of a theorem (OXIDIZED_DESIGN_DIVERGENCES #689) open to it in a
+  /// container that holds no Para.class (a note), so that a closing float marker (`^^`) then finds it held where it
+  /// stands. Not in a frontmatter container (#689's exclusion): there the point stays and the marker floats it out
+  /// (OXIDIZED_DESIGN_DIVERGENCES #1254).
+  pub fn set_in_place(&mut self, qname: &str) -> Result<()> {
+    if !outside_frontmatter_container(&self.node) {
+      return Ok(());
+    }
+    let point = self.find_insertion_point_in(arena::pin(qname), None, true)?;
+    self.set_node(&point);
+    Ok(())
+  }
+
+  /// [`Self::find_insertion_point_qsym`]; `in_place`: for [`Self::set_in_place`].
+  fn find_insertion_point_in(
+    &mut self,
+    qsym: SymStr,
+    has_opened_opt: Option<SymStr>,
+    in_place: bool,
+  ) -> Result<Node> {
     self.close_text_internal()?; // Close any current text node.
     let cur_qname = get_node_qname(&self.node);
     // If `qname` is allowed at the current point, we're done (a display unit at a quote's run-in block goes on to
@@ -4426,7 +4451,7 @@ impl Document {
         Some(&node_font),
       )?;
       // And retry insertion (should work now).
-      return self.find_insertion_point_qsym(qsym, Some(inter));
+      return self.find_insertion_point_in(qsym, Some(inter), in_place);
     }
     if let Some(has_opened) = has_opened_opt {
       // out of options if already inside an auto-open chain
@@ -4479,10 +4504,10 @@ impl Document {
       }
       if let Some(close_to_node) = close_to {
         self.close_node_internal(&close_to_node)?; // Close the auto closeable nodes.
-        self.find_insertion_point_qsym(qsym, None) // Then retry, possibly w/auto open's
+        self.find_insertion_point_in(qsym, None, in_place) // Then retry, possibly w/auto open's
       } else if is_quote_closing_unit(qsym) && self.close_quotes_blocking(&[qsym])? {
         // A display sectioning unit in a `{quote}`, `{quotation}` or `{verse}` closed it (`close_quotes_blocking`).
-        self.find_insertion_point_qsym(qsym, None)
+        self.find_insertion_point_in(qsym, None, in_place)
       } else {
         // Cascading-rejection suppression (2026-05-01): when a math leaf
         // element (`<ltx:XMTok>`) tries to insert into a text-mode
@@ -4602,6 +4627,8 @@ impl Document {
           /// Whether the auto-closable elements around the current point close first, up to the outermost one whose
           /// parent holds the wrapper (the paragraph a `\trivlist` ends, latex.ltx `\@trivlist`'s `\par`).
           close_up: bool,
+          /// Whether the row also takes an element a binding sets in place (`set_in_place`: a wrap float in a box).
+          in_place: bool,
         }
         const AUTO_OPEN_BRIDGES: &[AutoOpenBridge] = &[
           AutoOpenBridge {
@@ -4610,6 +4637,7 @@ impl Document {
             attrs:    &[("mode", "inline")],
             holder:   |_| true,
             close_up: false,
+            in_place: false,
           },
           AutoOpenBridge {
             chain:    &["ltx:inline-block"],
@@ -4617,6 +4645,7 @@ impl Document {
             attrs:    &[],
             holder:   |_| true,
             close_up: false,
+            in_place: false,
           },
           AutoOpenBridge {
             chain:    &["svg:foreignObject"],
@@ -4624,6 +4653,7 @@ impl Document {
             attrs:    &[],
             holder:   |_| true,
             close_up: false,
+            in_place: false,
           },
           AutoOpenBridge {
             chain:    &["ltx:itemize"],
@@ -4631,6 +4661,7 @@ impl Document {
             attrs:    &[],
             holder:   |_| true,
             close_up: false,
+            in_place: false,
           },
           // A sectioning unit in a float body (`\section` in a `figure`, `\subsection` in a `table`; 38 2609 papers,
           // 117 errors) opens an `ltx:inline-sectional-block` there: the heading keeps its number in the sequence,
@@ -4646,6 +4677,7 @@ impl Document {
             attrs:    &[],
             holder:   |_| true,
             close_up: false,
+            in_place: false,
           },
           // …and in a list item (an itemize, enumerate or description item, nested or not; 2304.10050, 2312.11556,
           // 2406.02069, 2411.15124, 2412.04099, 2501.07868, 2501.07938, 2511.00839; the TeX Live manuals ddphonism,
@@ -4665,6 +4697,7 @@ impl Document {
             attrs:    &[],
             holder:   item_has_label,
             close_up: false,
+            in_place: false,
           },
           // …and a run-in `\paragraph` or `\subparagraph` in a `{quote}`, `{quotation}` or `{verse}`: pdflatex sets
           // the heading and the text after it, up to the environment's end, inside the quote's `\list` margins
@@ -4681,6 +4714,7 @@ impl Document {
             attrs:    &[],
             holder:   |_| true,
             close_up: false,
+            in_place: false,
           },
           AutoOpenBridge {
             chain:    &["ltx:item", "ltx:para"],
@@ -4688,6 +4722,7 @@ impl Document {
             attrs:    &[],
             holder:   |_| true,
             close_up: false,
+            in_place: false,
           },
           // A theorem, a proof or a table of contents written inside a container whose model holds no Para.class (a
           // `{quote}`, a `\footnote`'s `ltx:note`, a `{wrapfigure}`, a font or color group's `ltx:text`, a tabular
@@ -4714,12 +4749,14 @@ impl Document {
             attrs:    &[],
             holder:   outside_frontmatter_container,
             close_up: true,
+            in_place: true,
           },
         ];
         for bridge in AUTO_OPEN_BRIDGES {
           let first = arena::pin(bridge.chain[0]);
           let last = arena::pin(bridge.chain[bridge.chain.len() - 1]);
-          let applies = arena::with2(cur_qname, qsym, |cur, q| (bridge.applies)(cur, q))
+          let applies = (arena::with2(cur_qname, qsym, |cur, q| (bridge.applies)(cur, q))
+            || (in_place && bridge.in_place))
             && (bridge.holder)(&self.node);
           if applies && bridge.close_up && can_contain_qsym(last, qsym) {
             let mut node = self.node.clone();
@@ -4751,7 +4788,7 @@ impl Document {
               }
               self.open_element(wrapper, Some(attrs), Some(&node_font))?;
             }
-            return self.find_insertion_point_qsym(qsym, Some(last));
+            return self.find_insertion_point_in(qsym, Some(last), in_place);
           }
         }
         // A theorem or proof in an abstract (Block.model: no Para.class) goes in as it is, closing the paragraph it

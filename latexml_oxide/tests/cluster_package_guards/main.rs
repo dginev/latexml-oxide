@@ -539,6 +539,8 @@ mod perfect_kernel_batchfb2b3;
 mod perfect_kernel_batchfix991;
 /// FIX995: an image copy honours `--sitedirectory`; generated image names are shared by every page of a run (issue 995).
 mod perfect_kernel_batchfix995;
+/// FLOATINNOTE: a wrap float in a container that cannot hold it (abstract, note, quote) floats out after it (OD #1254).
+mod perfect_kernel_batchfloatinnote;
 /// FLTW: a float's width registers as its package sets them (wrapfig, rotating, floatflt, `\@xfloat`).
 mod perfect_kernel_batchfltw;
 /// FMRG: the red/green suite of frontmatter mark association — every witness and reviewer probe of the shared-note

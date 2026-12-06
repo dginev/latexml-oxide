@@ -1,0 +1,15 @@
+% witness: none (floatflt's two wrap floats, each in a \footnote)
+% oracle:  pdflatex 0 errors; F and T set in the notes' region of the page. (In a {quote} or an {abstract} floatflt
+%          itself errs: "Something's wrong--perhaps a missing \item", floatflt.sty's \everypar against the list's.)
+% engines: rust MAIN1239base = 2 Errors (`isn't allowed in <ltx:note>`); perl = 2 Errors, 1 Warning
+% expect:  0 errors, 0 warnings; the figure (FCap) and the table (TCap) each inside its note (an
+%          ltx:inline-logical-block); both notes' words kept
+% status:  RED (MAIN1239base) -> GREEN (FLOATINNOTE r1)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{floatflt}
+\begin{document}
+Body\footnote{Note words. \begin{floatingfigure}[r]{3cm}\fbox{F}\caption{FCap}\end{floatingfigure} More note.}.
+Text\footnote{Table note. \begin{floatingtable}[l]{\begin{tabular}{c}T\end{tabular}}\caption{TCap}\end{floatingtable} More table note.}.
+After.
+\end{document}

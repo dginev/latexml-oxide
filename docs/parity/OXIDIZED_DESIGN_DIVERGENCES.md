@@ -25018,3 +25018,44 @@ open paragraph repacked, the group's `\centering`/`\raggedleft`), then the envir
 from its list entry keeps the `\label` `\@caption@postlabel` put first (`\lx@toc@copy@caption`'s mark; made in the
 entry's own frame, `salvage_close`), and subfig's caption, set after its body, waits as `\lx@subfig@pending` for the
 sub-float's end. **Guards** `fatal_salvages_partial_document::a_digestion_fatal_closes_each_unfinished_construct`.
+
+### 1254. A wrap float leaves a container that cannot hold it, as a kernel float does, and stays in a box (FLOATINNOTE)
+
+**Rule**: the wrap floats carry the kernel floats' closing float-up marker `^^` (sect09.rs `{figure}`, #455): wrapfig's
+`{wrapfigure}`, `{wraptable}` and `{wrapfloat}` (at the head of each branch of its conditional pattern, which a leading
+marker does not reach: `replacement.rs` `attach_float`; our branch parser reads one there, Perl's `Compiler.pm:103-106`
+does not), picins' `\parpic` (`{lx@picins@parpic}`), floatflt's `{floatingfigure}` and `{floatingtable}`, floatfig's
+`{floatingfigure}` and JHEP's `{floatingfigure}` and `{floatingtable}`. One opened in an `{abstract}` or a
+`{quote}`/`{quotation}` (neither holds `Para.class`) lands after it: an abstract's right after the abstract (in
+revtex4-2, before the first section), a quote's after the paragraph holding it, caption, label and the container's words
+kept. One begun in a box (`\ifinner`, the frame's `INNER_BOX` sign, read at its begin: a `\footnote`, a `\parbox`, a
+cell) is first set in place (`Document::set_in_place`, from the binding's `before_construct`): the insertion point is
+found by `find_insertion_point`'s routes, with the theorem's `ltx:inline-logical-block` bridge (#689) open to it, so the
+marker then finds it held where it stands. In a note it goes into such a block, and the note's later words follow it
+there. In a frontmatter container (#689's exclusion, also a note inside an abstract) nothing is set in place, and the
+marker floats it out. Where the float is already allowed (a paragraph, a list item, a minipage, `{center}`, a `p{}`
+cell) nothing moves. wrapstuff's `{wrapstuff}` carries no marker and is set in place, in a quote too, outside a
+frontmatter container; in an abstract it stays and errs as before (row WRAPABSPLACE). One clean document changes: a wrap
+float before a list's first `\item`, which sat in a phantom `ltx:item`, now goes after the paragraph holding the list.
+
+**Perl**: `wrapfig.sty.ltxml:21-48` (and floatflt, floatfig, JHEP) has no marker; `Document.pm:1008` reports
+"`<ltx:figure>` isn't allowed in `<ltx:abstract>`" (`ltx:note`, `ltx:quote`) and inserts it there. KNOWN_PERL_ERRORS
+#190.
+
+**TeX**: wrapfig places the float at the next paragraph's start (`\WF@floathand`, wrapfig.sty:94-101). In a list
+(`{quote}`, article's `{abstract}`) `\par` is not `\@@par`, so it says "Stationary wrapfigure forced to float"
+(wrapfig.sty:51-52, :253-257) and sets it at a later paragraph. The list test comes first: in a list inside a box (a
+quote in a `\parbox` or a footnote) it is still forced to float out of the list (row WRAPLISTINBOX; ours keeps it in the
+list). In a box outside any list, `\WF@putfigmaybe`'s `\ifinner` branch (wrapfig.sty:104-107) sets it in place: a
+footnote keeps it, as it does floatflt's. In a revtex4-2 abstract it sits beside the abstract's words. wrapstuff sets
+its box in a quote and a footnote alike. floatflt errs in a list ("Something's wrong--perhaps a missing \item"). picins,
+floatfig and JHEP.cls are not in TeX Live 2025.
+
+**Why**: one mechanism with the kernel floats, which already leave these containers with 0 Errors, and TeX's own test
+for the box; the schema stays (#271, #689: no `Para.class` in a note, quote or abstract). Open: the abstract placement
+(row WRAPABSPLACE, a frontmatter ruling). **Guards** `perfect_kernel_batchfloatinnote::{
+batchfloatinnote_wrapfig_floats_leave_a_quote_and_an_abstract_and_stay_in_a_note,
+batchfloatinnote_sibling_wrap_floats_leave_a_quote_and_stay_in_a_note,
+batchfloatinnote_a_wrapfigure_opening_a_revtex_abstract_follows_it,
+batchfloatinnote_floats_from_two_quotes_keep_document_order, batchfloatinnote_a_wrap_float_in_a_box_is_set_in_place,
+batchfloatinnote_conditional_wrap_floats_leave_a_quote_or_stay}`.

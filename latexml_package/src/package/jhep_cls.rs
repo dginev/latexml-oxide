@@ -2,6 +2,7 @@
 //! Perl: JHEP.cls.ltxml — 314 lines (mostly journal abbreviation macros)
 use crate::{
   engine::latex_constructs::{after_float, before_xfloat},
+  package::wrapfig_sty::{note_wrap_float_box, set_wrap_float_in_place},
   prelude::*,
 };
 
@@ -282,12 +283,15 @@ LoadDefinitions!({
 
   // Perl JHEP.cls.ltxml L109-117: JHEP-specific {floatingfigure} without
   // the `{Dimension}` width arg that the standalone floatfig package uses.
+  // The float-up marker of the wrap floats (wrapfig_sty.rs, OD #1254) and the kernel's.
   DefEnvironment!("{floatingfigure}[]",
-    "<ltx:figure xml:id='#id' inlist='#inlist' float='#float'>#tags#body</ltx:figure>",
+    "^^<ltx:figure xml:id='#id' inlist='#inlist' float='#float'>#tags#body</ltx:figure>",
     // The begin code opens a TeX group of its own: a float: `\@float` (latex.ltx:17479 `\color@vbox`).
     tex_group => { TexGroup::Box },
     before_digest => { before_xfloat("figure", false)?; },
     after_digest  => sub[whatsit] { after_float(whatsit); },
+    after_digest_begin => sub[whatsit] { note_wrap_float_box(whatsit); },
+    before_construct => sub[document, whatsit] { set_wrap_float_in_place(document, whatsit, "ltx:figure")?; },
     properties    => sub[args] {
       let pos = args[0].as_ref().map(|a| a.to_string()).unwrap_or_default();
       let float = if pos.starts_with('v') || pos.starts_with('r') { "right" } else { "left" };
@@ -295,11 +299,13 @@ LoadDefinitions!({
     },
     mode => "internal_vertical");
   DefEnvironment!("{floatingtable}[]",
-    "<ltx:table xml:id='#id' inlist='#inlist' float='#float'>#tags#body</ltx:table>",
+    "^^<ltx:table xml:id='#id' inlist='#inlist' float='#float'>#tags#body</ltx:table>",
     // The begin code opens a TeX group of its own: a float: `\@float` (latex.ltx:17479 `\color@vbox`).
     tex_group => { TexGroup::Box },
     before_digest => { before_xfloat("table", false)?; },
     after_digest  => sub[whatsit] { after_float(whatsit); },
+    after_digest_begin => sub[whatsit] { note_wrap_float_box(whatsit); },
+    before_construct => sub[document, whatsit] { set_wrap_float_in_place(document, whatsit, "ltx:table")?; },
     properties    => sub[args] {
       let pos = args[0].as_ref().map(|a| a.to_string()).unwrap_or_default();
       let float = if pos.starts_with('v') || pos.starts_with('r') { "right" } else { "left" };

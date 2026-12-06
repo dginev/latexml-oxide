@@ -1,0 +1,23 @@
+% witness: 2604.11706 (a {wrapfigure} opening a revtex4-2 {abstract}: "<ltx:figure> isn't allowed in <ltx:abstract>")
+% oracle:  pdflatex 0 errors ("Stationary wrapfigure forced to float" in the abstract and the quote: X and Z set
+%          later, after "After."; Y set in place in the footnote)
+% engines: rust MAIN1239base = 3 Errors (`<ltx:figure> isn't allowed in` abstract, note, quote); perl = 3 Errors,
+%          the same tree (wrapfig.sty.ltxml:21-48 has no float-up marker)
+% expect:  0 errors, 0 warnings; the abstract's figure (caption "Cap") right after the abstract, the quote's after
+%          the paragraph holding it; the note's inside the note (an ltx:inline-logical-block); every word of the
+%          abstract, note and quote kept, in order
+% mechanism: the wrap floats carry the kernel floats' `^^` float-up marker; one begun in a box (\ifinner) is set in
+%          place first (Document::set_in_place, wrapfig.sty:104-107; OD #1254)
+% status:  RED (MAIN1239base) -> GREEN (FLOATINNOTE r1; r0 moved the note's figure out)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{wrapfig,graphicx}
+\begin{document}
+\begin{abstract}
+\begin{wrapfigure}{r}{3cm}\fbox{X}\caption{Cap}\end{wrapfigure}
+Abstract words here.
+\end{abstract}
+Body\footnote{Note \begin{wrapfigure}{r}{3cm}\fbox{Y}\end{wrapfigure} words.}.
+\begin{quote}\begin{wrapfigure}{r}{3cm}\fbox{Z}\end{wrapfigure} Quote words.\end{quote}
+After.
+\end{document}

@@ -1,0 +1,21 @@
+% witness: none (a kernel {figure}[h] in one quote and a {wrapfigure} in the next, one paragraph)
+% oracle:  pdflatex 0 errors; F1 set in place after the first quote, F2 forced to float after "End words."
+% engines: rust MAIN1239base = 1 Error (the wrapfigure's `isn't allowed in <ltx:quote>`; F1 already after the
+%          paragraph, so after the second quote); perl = 2 Errors
+% expect:  0 errors, 0 warnings; F1 then F2, both after the paragraph holding the two quotes (F1 later than TeX
+%          sets it: a float cannot close the quote, so it waits for the paragraph's end, kernel behaviour)
+% status:  RED (MAIN1239base) -> GREEN (FLOATINNOTE)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{wrapfig}
+\begin{document}
+Start words.
+\begin{quote}
+First quote. \begin{figure}[h]\fbox{A}\caption{F1}\end{figure}
+\end{quote}
+Middle words.
+\begin{quote}
+Second quote. \begin{wrapfigure}{r}{3cm}\fbox{B}\caption{F2}\end{wrapfigure}
+\end{quote}
+End words.
+\end{document}
