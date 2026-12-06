@@ -430,6 +430,9 @@ mod perfect_kernel_batchacmteaser;
 mod perfect_kernel_batchalgo397;
 mod perfect_kernel_batchamsppt;
 mod perfect_kernel_batchamspptmat;
+/// AMSSPLITRELET: gather and the align family `\let\split\insplit@` (amsmath.sty:1565, :1749), whatever a document made
+/// of `\split`.
+mod perfect_kernel_batchamssplitrelet;
 mod perfect_kernel_batchamstexw;
 /// ARYDSHLN: arydshln's dashed rules are each border side's, drawn dashed in the HTML (upstream PR 2889); OD #1025.
 mod perfect_kernel_batcharydshln;
