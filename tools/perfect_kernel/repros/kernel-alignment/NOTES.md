@@ -857,3 +857,10 @@ as latex.ltx does (Perl's do not either), so the legal case can be told from the
 `>{\two}p{3cm}` with a two-argument `\two` reads `[|x]y`, pdflatex `[|]xy`: array.sty:106-110 `\insert@pcolumn` puts
 `\relax` before `\ignorespaces` for p/m/b; `Template::add_column` appends only `\insert@column`'s `\ignorespaces`.
 `\multicolumn{2}{>{\two}l}{gh}` reads `[|g]h`, pdflatex `[|gh]` (array.sty:267-278: the body is one `\@sharp`).
+
+## local_assignment_survives_span_in_math_cell (PSSPANLOOP, RED; pre-existing)
+A local `\advance` after `\span\omit` in a math `array` cell is undone at the next `\span` ("[0]"; pdflatex and our
+`tabular` "[1]"): tex.web §791 `fin_col` ends a spanned column without `unsave`, so the cell's group lasts across
+its columns. pst-node's `\psspan n` (pst-node.tex:1235-1238, a local count-down of `\@multicnt`) then spans past the
+row end for n > 2 in an array: 2503.06763's 60 "Extra alignment tab" errors. Row SPANMATHLOCAL; fix site the column
+loop of tex_tables.rs (the `"span"` branch, `spanning`), not yet root-caused below it.

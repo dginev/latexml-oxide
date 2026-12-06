@@ -1,0 +1,22 @@
+% witness: 2503.06763 (parallelREparser-arxiv.tex:2267-2278, `\psspan 4`, `\psspan{12}`, `\psspan{13}` in a math
+%          `array`: 60 "Extra alignment tab" errors once PSSPANLOOP ends the loop)
+% oracle:  pdflatex 0 `!`: "[1]" in both tables (tex.web §791 `fin_col`: a `\span` ends a column without `unsave`, so
+%          the cell's group, and the local `\advance` in it, lasts across the spanned columns)
+% engines: rust PSSPANLOOP = "[0]" in the array, "[1]" in the tabular; so a `\psspan n` (n > 2) in an array
+%          spans past the row end
+% expect:  0 errors; "[1]" twice
+% status:  RED
+% preload: ar5iv.sty
+\documentclass{article}
+\begin{document}
+\makeatletter
+$\begin{array}{cccccc}
+x & a \global\count@=0 \sp@n\advance\count@ 1 \sp@n [\the\count@] & b & c\\
+y & 1 & 2 & 3 & 4 & 5
+\end{array}$
+
+\begin{tabular}{cccccc}
+x & a \global\count@=0 \sp@n\advance\count@ 1 \sp@n [\the\count@] & b & c\\
+y & 1 & 2 & 3 & 4 & 5
+\end{tabular}
+\end{document}
