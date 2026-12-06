@@ -1386,7 +1386,7 @@ Findings under the admission bar, one line each, folded from the pull requests' 
 - FLOATFLTTABWIDTH: a floatingtable's `\hsize` (floatflt.sty:131-137 `\tabbredd`) is 52.3334pt for `{tabular}{cc}abc & def`, pdflatex 52.33344pt.
 - STOREBRACKETSPELLING: `store_structure_setters` finds a store's opener by spelling (`STORE_BRACKETS`): a `\tabular` store or a `\let` copy of `\begin` keeps base's two errors.
 - ITEMLABELAUTOREF: a labelled description item's `autoref` tag is `item <text/>`, empty (`footnote_in_an_item_label_is_made_once`); unconfirmed against pdflatex's `\autoref`.
-- CREFPREFIX-SUBEQ: our amsmath locks `\subequations` (Perl amsmath.sty.ltxml:765-766), so cleveref's (cleveref.sty:2921-2930) never runs: prefix `[]`, pdflatex `[2]` (repro `cleveref_prefix_subequations`).
+- CREFPREFIX-SUBEQ: our amsmath locks `\subequations` (Perl amsmath.sty.ltxml:765-766): cleveref's (cleveref.sty:2921-2930) never runs; prefix `[]`, pdflatex `[2]` (`cleveref_prefix_subequations`).
 - EMPHEQLEFTCR: a `\cr` in `left`/`right` (`left={\CR}`, `\CR` = `A \cr B`) is kept with no Error (pdflatex 2 `!`), as any `\cr` outside an alignment; Perl the same.
 - EMPHEQTAB2X: a tab in `left` or `right` is 1 Error per display where pdflatex has 2 (empheq sets each twice).
 - EMPHEQLBRW: `left=\empheqlbrace` gives 2 `unparsed_math` Warnings per display (OPEN with no CLOSE); the fence is not grown to the display's height.
