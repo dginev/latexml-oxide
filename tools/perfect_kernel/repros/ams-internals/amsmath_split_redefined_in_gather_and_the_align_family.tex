@@ -1,0 +1,24 @@
+% witness: 2207.02118 (amssymbol.tex:850 `\def\split{{\mathrm{split}}}`, `{split}` in `{align}`)
+% oracle:  pdflatex 0 errors, every display a two-row split, "After Gsplit.": amsmath.sty:1565 (`\gather@`) and :1749
+%          (`\start@align`) `\let\split\insplit@` locally; outside them `\split` is the document's
+% engines: rust (MAIN1239base) 101 errors + Fatal:TooManyErrors; perl 101 errors + Fatal
+% expect:  0 errors, 0 warnings; every display as the same document without the `\def`; `$G^{\split}$` the document's
+% status:  RED (MAIN1239base) -> GREEN (AMSSPLITRELET)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{amsmath}
+\def\split{{\mathrm{split}}}
+\begin{document}
+\begin{align}\begin{split} K &= x + 1\\ &= 2 \end{split}\end{align}
+\begin{gather}\begin{split} L &= 1\\ &= 2 \end{split}\end{gather}
+\begin{align*}\begin{split} a &= 1\\ &= 2 \end{split}\\ \begin{split} a' &= 1\\ &= 2 \end{split}\end{align*}
+\begin{gather*}\begin{split} b &= 1\\ &= 2 \end{split}\end{gather*}
+\begin{flalign}\begin{split} c &= 1\\ &= 2 \end{split}\end{flalign}
+\begin{flalign*}\begin{split} d &= 1\\ &= 2 \end{split}\end{flalign*}
+\begin{alignat}{2}\begin{split} e &= 1\\ &= 2 \end{split}\end{alignat}
+\begin{alignat*}{2}\begin{split} f &= 1\\ &= 2 \end{split}\end{alignat*}
+\begin{xalignat}{1}\begin{split} g &= 1\\ &= 2 \end{split}\end{xalignat}
+\begin{xalignat*}{1}\begin{split} h &= 1\\ &= 2 \end{split}\end{xalignat*}
+\begin{xxalignat}{1}\begin{split} i &= 1\\ &= 2 \end{split}\end{xxalignat}
+After $G^{\split}$.
+\end{document}

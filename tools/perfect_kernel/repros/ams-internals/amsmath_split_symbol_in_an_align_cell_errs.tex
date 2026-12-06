@@ -1,0 +1,16 @@
+% CONTROL for amsmath_split_redefined_in_gather_and_the_align_family: inside `{align}` `\split` is amsmath's
+% `\insplit@` (amsmath.sty:1749), so a document's `\split` used as a symbol in a cell opens a split it never closes.
+% witness: none (the AMSSPLITRELET boundary)
+% oracle:  pdflatex 101 errors (emergency stop)
+% engines: rust (MAIN1239base) 12 errors, the symbol kept; rust (AMSSPLITRELET) 8 errors, the text after the align
+%          dropped (counted by a Warning; row AMSSPLITOPENRECOVER); perl 25 errors
+% expect:  errors (the author's)
+% status:  CONTROL
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{amsmath}
+\def\split{\mathrm{sp}}
+\begin{document}
+\begin{align} x &= \split + 1 \\ \begin{split} y&=1\\&=2\end{split}\end{align}
+After $\split$.
+\end{document}

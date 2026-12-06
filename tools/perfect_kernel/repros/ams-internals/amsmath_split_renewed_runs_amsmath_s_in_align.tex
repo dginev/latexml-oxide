@@ -1,0 +1,13 @@
+% witness: 2605.03921 (maths.tex:250 `\renewcommand{\split}[1]{\begin{split}#1\end{split}}`, `{split}` in `{align}`)
+% oracle:  pdflatex 0 errors, "a b After. (1)": amsmath.sty:1749 `\start@align` `\let\split\insplit@`, so the
+%          document's `\split` never runs inside the display
+% engines: rust (MAIN1239base) Fatal:Timeout:PushbackLimit, no content; perl hangs (timeout 150 s)
+% expect:  0 errors, 0 warnings; the display as the same document without the `\renewcommand`
+% status:  RED (MAIN1239base) -> GREEN (AMSSPLITRELET)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{amsmath}
+\renewcommand{\split}[1]{\begin{split}#1\end{split}}
+\begin{document}
+\begin{align}\begin{split} &a \\ &b \end{split}\end{align} After.
+\end{document}

@@ -1,0 +1,16 @@
+% CONTROL for amsmath_split_redefined_in_gather_and_the_align_family: `{equation}` does not re-let `\split`
+% (amsmath.sty:2382 `{split}` is the top-level one, :1565/:1749 re-let only in gather and the align family), so
+% `\begin{split}` runs the document's `\split` and the cells' `&` are stray.
+% witness: none (the AMSSPLITRELET boundary)
+% oracle:  pdflatex 5 errors (Misplaced alignment tab character &, Misplaced \crcr)
+% engines: rust (MAIN1239base, AMSSPLITRELET) 3 errors; perl 4 errors
+% expect:  errors (the author's); `$G^{\split}$` the document's
+% status:  CONTROL
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{amsmath}
+\def\split{{\mathrm{split}}}
+\begin{document}
+\begin{equation}\begin{split} K &= x + 1\\ &= 2 \end{split}\end{equation}
+After $G^{\split}$.
+\end{document}
