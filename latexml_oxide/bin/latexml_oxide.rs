@@ -266,7 +266,8 @@ struct Cli {
   #[arg(long, overrides_with = "hackplane1")]
   nohackplane1: bool,
 
-  /// Suppress the built-in CSS/JS resources.
+  /// Suppress the built-in CSS/JS resources and the document's own (a remote stylesheet a
+  /// package binding requires, such as Font Awesome's, stays linked).
   #[arg(long, overrides_with = "defaultresources")]
   nodefaultresources: bool,
 

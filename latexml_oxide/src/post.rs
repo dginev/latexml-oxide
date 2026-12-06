@@ -64,7 +64,8 @@ pub struct PostOptions<'a> {
   /// directory, and the binary's embedded resource table.
   pub search_paths:              &'a [String],
   /// Link and copy the bundled CSS/JS resources (Perl `defaultresources`, Config.pm:120; `--nodefaultresources`
-  /// clears it). The XSLT step receives its negation as `no_resources`, as LaTeXML.pm:584 hands `noresources`.
+  /// clears it). The XSLT step receives its negation as `no_resources`, as LaTeXML.pm:584 hands `noresources`; a
+  /// remote stylesheet a binding requires (`https://…`) is linked either way (OD #1249).
   pub default_resources:         bool,
   pub css_files:                 &'a [String],
   pub js_files:                  &'a [String],

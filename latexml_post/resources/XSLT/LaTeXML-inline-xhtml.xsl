@@ -54,12 +54,17 @@
   <!-- Special case: all OTHER attributes have to be outside the "hidden"
        in order to take effect (eg. background color, etc).
        Note that "contains" is NOT the right test for @class....-->
+  <!-- A phantom that is itself a stand-in draws on the outer span (its @data-standin, ::before; latexml-oxide
+       OXIDIZED_DESIGN_DIVERGENCES #1249), so that one is hidden too. -->
   <xsl:template match="ltx:text[contains(@class,'ltx_phantom')]">
     <xsl:param name="context"/>
     <xsl:element name="span" namespace="{$html_ns}">
       <xsl:variable name="innercontext" select="'inline'"/><!-- override -->
       <xsl:call-template name="add_id"/>
-      <xsl:call-template name="add_attributes"/>
+      <xsl:call-template name="add_attributes">
+        <xsl:with-param name="extra_style"
+                        select="f:if(contains(@class,'ltx_standin'),'visibility:hidden','')"/>
+      </xsl:call-template>
       <xsl:element name="span" namespace="{$html_ns}">
         <xsl:attribute name="style">visibility:hidden</xsl:attribute>
         <xsl:apply-templates select="." mode="begin">

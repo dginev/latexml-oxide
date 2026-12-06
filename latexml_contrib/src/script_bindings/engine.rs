@@ -2292,33 +2292,29 @@ pub(super) fn make_engine() -> Engine {
       .map_err(rhai_err)
     },
   );
+  // A runtime binding may sit beside the source, so its resources are the document's (OD #1249).
   engine.register_fn("RequireResource", |resource: &str| {
     latexml_core::binding::content::require_resource(latexml_core::document::resource::Resource {
       name: resource.to_string(),
       ..latexml_core::document::resource::Resource::default()
     });
   });
-  // Option-map form — Perl `RequireResource($resource, %options)` (#317). The
-  // second hash carries `type` (mime), `media`, and `content`. Perl's option
-  // name `type` maps to the `Resource`'s `mimetype`. Unknown keys are ignored
-  // (Perl's CheckOptions warns; harmless to drop). The core `require_resource`
-  // still infers a missing mime from the extension and warns if none.
-  engine.register_fn("RequireResource", |resource: &str, opts: Map| {
-    let mut r = latexml_core::document::resource::Resource {
-      name: resource.to_string(),
-      ..latexml_core::document::resource::Resource::default()
-    };
-    for (key, val) in opts {
-      let v = dynamic_to_string(val);
-      match key.as_str() {
-        "type" => r.mimetype = v,
-        "media" => r.media = v,
-        "content" => r.content = v,
-        _ => {},
-      }
-    }
-    latexml_core::binding::content::require_resource(r);
-  });
+  // Option-map form, Perl `RequireResource($resource, %options)` (#317): `type`, `media`, `content`; any other key is
+  // an Error, as Perl's CheckOptions.
+  engine.register_fn(
+    "RequireResource",
+    |resource: &str, opts: Map| -> std::result::Result<(), Box<EvalAltResult>> {
+      let options = opts
+        .into_iter()
+        .map(|(key, val)| (key, dynamic_to_string(val)));
+      latexml_core::binding::content::require_resource_with(
+        resource,
+        options,
+        latexml_core::document::resource::ResourceOrigin::Document,
+      )
+      .map_err(rhai_err)
+    },
+  );
   // Tag (Package.pm:2005-2030): autoOpen/autoClose, and the afterOpen/afterClose hooks (each also `:early`, prepended,
   // and `:late`), a closure or an array of closures; any other key is an Error, as Perl's CheckOptions.
   engine.register_fn(

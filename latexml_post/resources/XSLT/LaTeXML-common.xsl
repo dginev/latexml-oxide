@@ -21,9 +21,10 @@
     xmlns:func  = "http://exslt.org/functions"
     xmlns:f     = "http://dlmf.nist.gov/LaTeXML/functions"
     xmlns:aria  = "http://www.w3.org/ns/wai-aria"
+    xmlns:data  = "http://dlmf.nist.gov/LaTeXML/data"
     xmlns:xhtml = "http://www.w3.org/1999/xhtml"
     extension-element-prefixes="func f exsl string date"
-    exclude-result-prefixes = "ltx f func string">
+    exclude-result-prefixes = "ltx f func string data">
 
   <!-- ALL CAPS parameters are intended to be passed in;
        lower case ones are (mostly) intended for internal use-->
@@ -448,6 +449,13 @@
         </xsl:attribute>
       </xsl:otherwise>
     </xsl:choose>
+  </xsl:template>
+
+  <!-- A stand-in's twin, which post-processing put in @data:standin for the html5 sheets (latexml-oxide
+       OXIDIZED_DESIGN_DIVERGENCES #1249): the same data-standin as above, matched by name, which no other attribute
+       pays for. -->
+  <xsl:template match="@data:standin" mode="copy-attribute" priority="2">
+    <xsl:attribute name="data-standin"><xsl:value-of select="."/></xsl:attribute>
   </xsl:template>
 
   <!-- With the exception of xml:* attributes, which are generally dropped -->

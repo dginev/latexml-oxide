@@ -1896,7 +1896,7 @@ fn icon_led_link_line_is_a_url() {
   );
   assert_eq!((error_count(&log), warning_count(&log)), (0, 1), "{log}");
   assert!(
-    log.contains("No Unicode glyph for the icon(s): github;"),
+    log.contains("No Unicode stand-in for the icon(s): github;"),
     "{log}"
   );
   assert_no_merged_names(&squash(&xml));

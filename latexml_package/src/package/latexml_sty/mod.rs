@@ -842,32 +842,12 @@ LoadDefinitions!({
     Ok(Vec::new())
   });
 
-  // Perl latexml.sty.ltxml L236-238: \lxRequireResource[options]{name}
-  // adds a document resource (CSS/JS/…). Perl invocation:
-  //   RequireResource(ToString(path), ($kv ? $kv->getHash : ()))
-  // where the kv hash can carry `type` (mime-type) and `media`. Rust's
-  // require_resource takes a `Resource{name, mimetype, media, content}`;
-  // the infra lives in latexml_core::binding::content.
+  // Perl latexml.sty.ltxml L244-248: \lxRequireResource[options]{name}, `RequireResource(ToString($path), $kv->getHash)`.
+  // `content=` is the resource inline: 2606.12996's `\lxRequireResource[type=text/css,content={…}]{}` style rules.
+  // The document asks, so `--nodefaultresources` drops even its remote ones (DG ruling 2026-12-05, OD #1249).
   DefPrimitive!("\\lxRequireResource OptionalKeyVals {}", sub[(kv, path)] {
-    let name = path.to_string();
-    let mimetype = kv.as_ref()
-      .and_then(|k| k.get_value("type"))
-      .map(|v| v.to_string())
-      .unwrap_or_default();
-    let media = kv.as_ref()
-      .and_then(|k| k.get_value("media"))
-      .map(|v| v.to_string())
-      .unwrap_or_default();
-    // `content=` is the resource inline (Package.pm:3164 `insertElement('ltx:resource', $options{content}, …)`):
-    // 2606.12996's `\lxRequireResource[type=text/css,content={…}]{}` style rules
-    let content = kv.as_ref()
-      .and_then(|k| k.get_value("content"))
-      .map(|v| v.to_string())
-      .unwrap_or_default();
-    require_resource(
-      Resource {
-        name, mimetype, media, content,
-      });
+    let options = kv.as_ref().map(KeyVals::get_hash).unwrap_or_default();
+    require_resource_with(&path.to_string(), options, ResourceOrigin::Document)?;
     Ok(Vec::new())
   });
 

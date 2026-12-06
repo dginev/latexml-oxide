@@ -1516,6 +1516,32 @@ const FA5_ICONS: &[(&str, Option<&str>, &str, u8)] = &[
   ("zhihu", Some("Zhihu"), "brands1", 199),
 ];
 
+/// The free icons whose regular font has their slot (151, sorted): the rest print solid in a regular style
+/// (fontawesome5-generic-helper.sty:33-35, `\iffontchar`). From TL 2025's `fa5free{0,1,2,3}regular.tfm`, by
+/// `regular_table_is_the_tfms`.
+#[rustfmt::skip]
+const FA5_REGULAR: &[&str] = &[
+  "address-book", "address-card", "angry", "arrow-alt-circle-down", "arrow-alt-circle-left", "arrow-alt-circle-right",
+  "arrow-alt-circle-up", "bell", "bell-slash", "bookmark", "building", "calendar", "calendar-alt", "calendar-check",
+  "calendar-minus", "calendar-plus", "calendar-times", "caret-square-down", "caret-square-left", "caret-square-right",
+  "caret-square-up", "chart-bar", "check-circle", "check-square", "circle", "clipboard", "clock", "clone",
+  "closed-captioning", "comment", "comment-alt", "comment-dots", "comments", "compass", "copy", "copyright",
+  "credit-card", "dizzy", "dot-circle", "edit", "envelope", "envelope-open", "eye", "eye-slash", "file", "file-alt",
+  "file-archive", "file-audio", "file-code", "file-excel", "file-image", "file-pdf", "file-powerpoint", "file-video",
+  "file-word", "flag", "flushed", "folder", "folder-open", "frown", "frown-open", "futbol", "gem", "grimace", "grin",
+  "grin-alt", "grin-beam", "grin-beam-sweat", "grin-hearts", "grin-squint", "grin-squint-tears", "grin-stars",
+  "grin-tears", "grin-tongue", "grin-tongue-squint", "grin-tongue-wink", "grin-wink", "hand-lizard", "hand-paper",
+  "hand-peace", "hand-point-down", "hand-point-left", "hand-point-right", "hand-point-up", "hand-pointer", "hand-rock",
+  "hand-scissors", "hand-spock", "handshake", "hdd", "heart", "hospital", "hourglass", "id-badge", "id-card", "image",
+  "images", "keyboard", "kiss", "kiss-beam", "kiss-wink-heart", "laugh", "laugh-beam", "laugh-squint", "laugh-wink",
+  "lemon", "life-ring", "lightbulb", "list-alt", "map", "meh", "meh-blank", "meh-rolling-eyes", "minus-square",
+  "money-bill-alt", "moon", "newspaper", "object-group", "object-ungroup", "paper-plane", "pause-circle", "play-circle",
+  "plus-square", "question-circle", "registered", "sad-cry", "sad-tear", "save", "share-square", "smile", "smile-beam",
+  "smile-wink", "snowflake", "square", "star", "star-half", "sticky-note", "stop-circle", "sun", "surprise",
+  "thumbs-down", "thumbs-up", "times-circle", "tired", "trash-alt", "user", "user-circle", "window-close",
+  "window-maximize", "window-minimize", "window-restore",
+];
+
 /// Unicode twins of the FontAwesome icons the arXiv corpus uses (fontawesome5 and fontawesome users, 2026-12-04) and
 /// their siblings, by icon name, sorted; FA4's `-o` names are its outline forms. A code point
 /// with an emoji form carries U+FE0E, which asks for text presentation (and so the author's colour, as txfonts'
@@ -1693,9 +1719,10 @@ const FA_UNMAPPED: &str = "lx@fontawesome@unmapped";
 /// The style `\faStyle` sets, which an icon with none given takes (fontawesome5.sty:48 `\l_fontawesome_style_str`).
 const FA_STYLE: &str = "lx@fontawesome@style";
 
-/// The values an icon's constructor fills in: `glyph`, the icon's Unicode twin, and `label`, its accessible name.
+/// The values an icon's constructor fills in: `glyph`, the icon's Unicode twin, `label`, its accessible name, and
+/// `class`, `classes` plus `ltx_standin` when it has a twin (OD #1249).
 /// A name with no twin is kept for the end-of-document Warning ([`fa_warn_unmapped`]); 2401.00905's Table 1.
-pub(crate) fn fa_icon_properties(name: &str) -> SymHashMap<Stored> {
+pub(crate) fn fa_icon_properties(name: &str, classes: &str) -> SymHashMap<Stored> {
   let name = name.trim();
   let glyph = match fa_glyph(name) {
     Some(glyph) => glyph,
@@ -1712,7 +1739,18 @@ pub(crate) fn fa_icon_properties(name: &str) -> SymHashMap<Stored> {
       ""
     },
   };
-  stored_map!("glyph" => glyph, "label" => name.to_string())
+  fa_glyph_properties(name, glyph, classes)
+}
+
+/// `glyph`, `label` and `class` for an icon: the twin is the element's text, which the HTML stylesheet draws only
+/// where the Font Awesome stylesheet draws nothing (`ltx_standin`, LaTeXML.css; DG ruling 2026-12-05, OD #1249).
+fn fa_glyph_properties(name: &str, glyph: &'static str, classes: &str) -> SymHashMap<Stored> {
+  let class = if glyph.is_empty() {
+    classes.to_string()
+  } else {
+    s!("{classes} ltx_standin")
+  };
+  stored_map!("glyph" => glyph, "label" => name.to_string(), "class" => class)
 }
 
 /// An icon's Unicode twin, by name.
@@ -1734,7 +1772,7 @@ pub(crate) fn fa_warn_unmapped() -> Result<()> {
     "missing_feature",
     "fontawesome",
     s!(
-      "No Unicode glyph for the icon(s): {}; each is an empty, named image",
+      "No Unicode stand-in for the icon(s): {}; each shows only where the Font Awesome stylesheet loads",
       unmapped.replace(' ', ", ")
     )
   );
@@ -1801,11 +1839,21 @@ fn fa5_icon_properties(
   };
   let style = style.map_or_else(|| lookup_string(FA_STYLE), ToString::to_string);
   let regular = !matches!(style.as_str(), "solid" | "b" | "bx");
-  let mut properties = match regular.then(|| fa_glyph(&s!("{name}-o"))).flatten() {
-    Some(outline) => stored_map!("glyph" => outline, "label" => name),
-    None => fa_icon_properties(&name),
-  };
   let (_, _, font, slot) = FA5_ICONS[icon];
+  // The web font as the TeX font: brands have one series; a regular icon falls back to solid where the regular font
+  // lacks its slot ([`FA5_REGULAR`], the same on every host).
+  let (prefix, outline) = if font.starts_with("brands") {
+    ("fab", None)
+  } else if regular && FA5_REGULAR.binary_search(&name.as_str()).is_ok() {
+    ("far", fa_glyph(&s!("{name}-o")))
+  } else {
+    ("fas", None)
+  };
+  let classes = s!("{prefix} fa-{name}");
+  let mut properties = match outline {
+    Some(outline) => fa_glyph_properties(&name, outline, &classes),
+    None => fa_icon_properties(&name, &classes),
+  };
   properties.insert("known", Stored::Bool(true));
   properties.insert("fa_font", Stored::String(pin(font)));
   properties.insert("fa_slot", Stored::Int(i64::from(slot)));
@@ -1866,19 +1914,20 @@ LoadDefinitions!({
   // Perl L17: xparse is loaded for ExplSyntax-ish macros. Rust's xparse
   // is already handled; make the RequirePackage explicit for parity.
   RequirePackage!("xparse");
-  // Perl L22-23: CDN RequireResource (external URL). Rust's RequireResource!
-  // takes a local resource name only; CSS URL loading is a separate concern.
+  // Perl L22-23: the Font Awesome stylesheet, linked from the HTML and never read here (OD #1249).
+  RequireResource!("https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.9.0/css/all.min.css", type => "text/css");
 
   // Perl L25's `\faIcon`, an image named for screen readers with its Unicode twin as text (ar5iv #512; 2401.00905).
   // The style is the font's series: `solid`, `b`, `bx` solid, any other regular (OD #1244). generic-helper.sty:29-61,
-  // ufontawesomefree0.fd:16-26.
+  // ufontawesomefree0.fd:16-26. The class is the web font's (`fas`/`far`/`fab`); `_force_font` keeps the colour and
+  // size of an icon with no twin, which only the web font draws (OD #1249; one with a twin gets them from its text).
   DefConstructor!("\\lx@fontawesome@icon{}",
-    "?#known(<ltx:text class='fas fa-#label' aria:role='img' aria:label='#label'>#glyph</ltx:text>)()",
+    "?#known(<ltx:text class='#class' aria:role='img' aria:label='#label' ?#glyph()(_force_font='true')>#glyph</ltx:text>)()",
     reversion => "\\faIcon{#1}",
     properties => sub[args] { fa5_icon_properties(args[0].as_ref(), None) },
     sizer => sub[whatsit] { fa5_icon_size(whatsit) });
   DefConstructor!("\\lx@fontawesome@icon@style{}{}",
-    "?#known(<ltx:text class='fas fa-#label' aria:role='img' aria:label='#label'>#glyph</ltx:text>)()",
+    "?#known(<ltx:text class='#class' aria:role='img' aria:label='#label' ?#glyph()(_force_font='true')>#glyph</ltx:text>)()",
     reversion => "\\faIcon[#1]{#2}",
     properties => sub[args] { fa5_icon_properties(args[1].as_ref(), args[0].as_ref()) },
     sizer => sub[whatsit] { fa5_icon_size(whatsit) });
@@ -1944,6 +1993,44 @@ mod tests {
   #[test]
   fn icon_table_is_sorted() {
     assert!(super::FA5_ICONS.windows(2).all(|w| w[0].0 < w[1].0));
+  }
+
+  /// The regular check binary-searches its names: sorted, each once.
+  #[test]
+  fn regular_table_is_sorted() {
+    assert!(super::FA5_REGULAR.windows(2).all(|w| w[0] < w[1]));
+  }
+
+  /// [`super::FA5_REGULAR`] is the free icons whose `fa5free<N>regular.tfm` has their slot. Where the TFMs are found,
+  /// it checks every free icon and on a mismatch prints the list they give; elsewhere it skips, visibly.
+  #[test]
+  fn regular_table_is_the_tfms() {
+    use latexml_core::common::font::tfm;
+    if tfm::tfm_for("fa5free0regular").is_none() {
+      eprintln!("SKIP regular_table_is_the_tfms: fa5free0regular.tfm is not in this TeX tree");
+      return;
+    }
+    let mut expected: Vec<&str> = super::FA5_ICONS
+      .iter()
+      .filter(|(_, _, font, _)| font.starts_with("free"))
+      .filter(|&&(_, _, font, slot)| {
+        let tfm = tfm::tfm_for(&format!("fa5{font}regular")).unwrap_or_else(|| {
+          panic!("fa5{font}regular.tfm is not found beside fa5free0regular.tfm")
+        });
+        tfm.char_dims(u32::from(slot), 0).is_some()
+      })
+      .map(|(name, ..)| *name)
+      .collect();
+    expected.sort_unstable();
+    if super::FA5_REGULAR != expected.as_slice() {
+      let rows: Vec<String> = expected.iter().map(|name| format!("\"{name}\",")).collect();
+      println!("{}", rows.join(" "));
+      panic!(
+        "FA5_REGULAR ({} names) differs from the regular TFMs (their {} names printed above)",
+        super::FA5_REGULAR.len(),
+        expected.len()
+      );
+    }
   }
 
   /// [`super::FA5_ICONS`] is fontawesome5-mapping.def's `\__fontawesome_def_icon:nnnnn{macro}{name}{font}{slot}{code}`

@@ -20,19 +20,17 @@ fn def_fa4_icon(suffix: &str) -> Result<()> {
 
 #[rustfmt::skip]
 LoadDefinitions!({
-  // Perl ar5iv-bindings/fontawesome.sty.ltxml L16: RequireResource for the
-  // FontAwesome 4 CDN stylesheet. Rust's RequireResource! takes a local
-  // resource name only; the CDN URL is a separate post-processing concern
-  // (LATEXML CSS resource handling). Skipped for now — the essential
-  // feature is making `\faicon` / `\faXxx` CSes resolve so papers using
-  // fontawesome don't hit undefined-CS cascades.
+  // Perl ar5iv-bindings/fontawesome.sty.ltxml L16-17: the Font Awesome 4 stylesheet, linked from the HTML and never
+  // read here (OD #1249).
+  RequireResource!("https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css", type => "text/css");
 
   // Perl L18: \faicon[opts]{name} — inline icon by name: an image named for screen readers, its Unicode twin as text
-  // (ar5iv #512; `fontawesome5_sty::fa_icon_properties`).
+  // (ar5iv #512; `fontawesome5_sty::fa_icon_properties`), its colour and size kept when it has none (OD #1249).
   DefConstructor!("\\faicon[]{}",
-    "<ltx:text class='fa fa-#2' aria:role='img' aria:label='#label'>#glyph</ltx:text>",
+    "<ltx:text class='#class' aria:role='img' aria:label='#label' ?#glyph()(_force_font='true')>#glyph</ltx:text>",
     properties => sub[args] {
-      Ok(fa_icon_properties(&args[1].as_ref().map(|a| a.to_string()).unwrap_or_default()))
+      let name = args[1].as_ref().map(|a| a.to_string()).unwrap_or_default();
+      Ok(fa_icon_properties(&name, &s!("fa fa-{}", name.trim())))
     });
   DefPrimitive!("\\lx@fontawesome@warn@unmapped", { fa_warn_unmapped()?; });
   after_end_document_hooks(TokenizeInternal!(r"\lx@fontawesome@warn@unmapped"))?;
@@ -41,7 +39,7 @@ LoadDefinitions!({
   // macro suffix. e.g. faAlignLeft → fa-align-left. Used as the shared target
   // of all the \faXxx convenience macros.
   DefConstructor!("\\faIconFromMacro{}",
-    "<ltx:text class='fa #name' aria:role='img' aria:label='#label'>#glyph</ltx:text>",
+    "<ltx:text class='#class' aria:role='img' aria:label='#label' ?#glyph()(_force_font='true')>#glyph</ltx:text>",
     properties => sub[args] {
       let name = args[0].as_ref().map(|a| a.to_string()).unwrap_or_default();
       // Perl L24: s/([A-Z])/-$1/g then lc. Hyphenate before each uppercase
@@ -55,9 +53,8 @@ LoadDefinitions!({
           kebab.push(c);
         }
       }
-      let mut properties = fa_icon_properties(kebab.strip_prefix("fa-").unwrap_or(&kebab));
-      properties.insert("name", kebab.into());
-      Ok(properties)
+      let classes = s!("fa {kebab}");
+      Ok(fa_icon_properties(kebab.strip_prefix("fa-").unwrap_or(&kebab), &classes))
     });
 
   // Perl L35-761: 719 \faXxx convenience macros, each expanding to

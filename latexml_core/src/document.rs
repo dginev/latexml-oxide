@@ -31,7 +31,7 @@ use crate::{
   },
   definition::FontDirective,
   document::{
-    resource::Resource,
+    resource::{BINDING_RESOURCE_CLASS, Resource, ResourceOrigin, is_remote},
     tag::{TagConstructionClosure, TagOptionName},
   },
   ligature::{self, FontTestClosure, LigatureClosure, LigatureMatcher},
@@ -8090,9 +8090,13 @@ impl Document {
     // let savenode_opt = self.float_to_element("ltx:resource", false);
     let savenode_opt = None;
     let mut attrib: HashMap<String, String> = HashMap::default();
-    attrib.insert(s!("src"), resource.name);
     attrib.insert(s!("type"), resource.mimetype);
     attrib.insert(s!("media"), resource.media);
+    // The origin matters only where post may keep the link without default resources: a remote source (OD #1249).
+    if resource.origin == ResourceOrigin::Binding && is_remote(&resource.name) {
+      attrib.insert(s!("class"), BINDING_RESOURCE_CLASS.to_string());
+    }
+    attrib.insert(s!("src"), resource.name);
     let content_box = Digested::from(Tbox {
       text: arena::pin(resource.content),
       ..Tbox::default()
