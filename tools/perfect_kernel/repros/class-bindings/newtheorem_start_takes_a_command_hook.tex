@@ -1,0 +1,21 @@
+% `\lem` is a macro (latex.ltx:17184-17189), so the generic command hook patches it (latex.ltx `\__hook_patch_command`)
+%   and etoolbox's `\pretocmd`/`\apptocmd` patch it as a macro: their code runs before and after the start.
+% witness: synthetic (THMPREWRAP)
+% oracle:  pdflatex 0 `!`, "HOOK PRE Lemma 1 APP Body."
+% engines: rust MAIN1239base = 0 errors 1 warning ("takes no generic hook"), "PRE APP Lemma 1 Body."; perl 0.8.8 = 0
+%          errors, "Lemma 1 Body." (2026-12-05)
+% expect:  0 errors, 0 warnings; HOOK and PRE before the theorem, APP at the start of its body
+% status:  RED (MAIN1239base) -> GREEN (THMPREWRAP)
+% row:     fatals 0
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<para xml:id="p1"> <p>HOOK PRE</p> </para> <theorem class="ltx_theorem_lem" inlist="thm theorem:lem" xml:id="Thmlem1"> <tags> <tag>Lemma 1</tag> <tag role="refnum">1</tag> <tag role="typerefnum">Lemma 1</tag> </tags> <title class="ltx_runin"><tag><text font="bold">Lemma 1</text></tag></title> <para xml:id="Thmlem1.p1"> <p><text font="italic">APP Body.</text></p> </para> </theorem>`
+\documentclass{article}
+\usepackage{etoolbox}
+\newtheorem{lem}{Lemma}
+\AddToHook{cmd/lem/before}{HOOK }
+\pretocmd{\lem}{PRE }{}{\typeout{FAILED}}
+\apptocmd{\lem}{APP }{}{\typeout{FAILED}}
+\begin{document}
+\begin{lem}Body.\end{lem}
+\end{document}

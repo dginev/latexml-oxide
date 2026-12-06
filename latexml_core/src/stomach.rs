@@ -1280,11 +1280,14 @@ fn close_environment_frame(closer: Token, semi_simple: bool) -> Result<bool> {
   let Some(Stored::Token(end)) = end else {
     return Ok(false);
   };
-  let environment = lookup_token_sym(crate::pin!("groupInitiator"))
+  // A bare frame's end is the binding's `\endX` under its private alias (dialect.rs `def_environment`), and any bare
+  // start may be one too (a `\let` copy, a theorem's private constructor); the messages name them as `\X`/`\endX`.
+  let environment = bare
+    .then(|| lookup_token("lx@env@bare@shown"))
+    .flatten()
+    .or_else(|| lookup_token_sym(crate::pin!("groupInitiator")))
     .map(|t| t.to_string())
     .unwrap_or_default();
-  // A bare frame's end is the binding's `\endX` under its private alias (dialect.rs `def_environment`); the
-  // messages name it as the document knows it.
   let shown_end = bare
     .then(|| lookup_token("lx@env@bare@end@shown"))
     .flatten()

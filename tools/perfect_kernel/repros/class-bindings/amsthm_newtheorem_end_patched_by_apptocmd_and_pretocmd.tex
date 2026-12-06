@@ -1,0 +1,22 @@
+% amsthm's `\endlem` is a macro (amsthm.sty:81 `\let\endX\@endtheorem`), and `\end{lem}` runs it (latex.ltx `\end`), so
+%   etoolbox's `\apptocmd` text follows the theorem and `\pretocmd`'s ends its body.
+% witness: synthetic (THMPREWRAP review s05)
+% oracle:  pdflatex 0 `!`, "Lemma 1. Body one." "ENDWORD", "Remark 1. Body two.REMWORD", "After."
+% engines: rust MAIN1239base = 0 errors, both words kept; THMPREWRAP r0 = 0 errors 0 warnings, both lost (2026-12-06)
+% expect:  0 errors, 0 warnings; ENDWORD after the first theorem, REMWORD at the end of the second's body
+% status:  RED (THMPREWRAP r0) -> GREEN (THMPREWRAP r1)
+% row:     fatals 0
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<theorem class="ltx_theorem_lem" inlist="thm theorem:lem" xml:id="Thmlem1"> <tags> <tag>Lemma 1</tag> <tag role="refnum">1</tag> <tag role="typerefnum">Lemma 1</tag> </tags> <title class="ltx_runin"><tag><text font="bold">Lemma 1</text></tag><text font="bold">.</text></title> <para xml:id="Thmlem1.p1"> <p><text font="italic">Body one.</text></p> </para> </theorem> <para xml:id="p1"> <p>ENDWORD</p> </para> <theorem class="ltx_theorem_rem" inlist="thm theorem:rem" xml:id="Thmrem1"> <tags> <tag>Remark 1</tag> <tag role="refnum">1</tag> <tag role="typerefnum">Remark 1</tag> </tags> <title class="ltx_runin"><tag><text font="bold">Remark 1</text></tag><text font="bold">.</text></title> <para xml:id="Thmrem1.p1"> <p><text font="italic">Body two.REMWORD</text></p> </para> </theorem> <para xml:id="p2"> <p>After.</p> </para>`
+\documentclass{article}
+\usepackage{amsthm,etoolbox}
+\newtheorem{lem}{Lemma}
+\newtheorem{rem}{Remark}
+\apptocmd{\endlem}{ ENDWORD}{}{\typeout{FAILED}}
+\pretocmd{\endrem}{REMWORD }{}{\typeout{FAILED}}
+\begin{document}
+\begin{lem}Body one.\end{lem}
+\begin{rem}Body two.\end{rem}
+After.
+\end{document}

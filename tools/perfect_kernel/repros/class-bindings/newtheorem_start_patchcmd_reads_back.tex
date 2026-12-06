@@ -1,0 +1,20 @@
+% `\lem` expands to `\lx@thm{lem}`, a control sequence and its argument as latex.ltx's `\@thm{lem}{Lemma}`, so
+%   etoolbox's `\patchcmd`, which retokenizes the body, reads it back as itself and patches.
+% witness: synthetic (THMPREWRAP review r12; S1)
+% oracle:  pdflatex 0 `!`, "PATCHED Lemma 1 Body one."
+% engines: rust MAIN1239base = 0 errors, "FAILED" (no macro); THMPREWRAP r0 = 0 errors, "FAILED" ("does not read
+%          back as itself") (2026-12-06)
+% expect:  0 errors, 0 warnings; PATCHED, then the theorem
+% status:  RED (MAIN1239base, THMPREWRAP r0) -> GREEN (THMPREWRAP r1)
+% row:     fatals 0
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<para xml:id="p1"> <p>PATCHED</p> </para> <theorem class="ltx_theorem_lem" inlist="thm theorem:lem" xml:id="Thmlem1"> <tags> <tag>Lemma 1</tag> <tag role="refnum">1</tag> <tag role="typerefnum">Lemma 1</tag> </tags> <title class="ltx_runin"><tag><text font="bold">Lemma 1</text></tag></title> <para xml:id="Thmlem1.p1"> <p><text font="italic">Body one.</text></p> </para> </theorem>`
+\documentclass{article}
+\usepackage{etoolbox}
+\newtheorem{lem}{Lemma}
+\patchcmd{\lem}{lem}{lem}{\def\result{PATCHED}}{\def\result{FAILED}}
+\begin{document}
+\result
+\begin{lem}Body one.\end{lem}
+\end{document}

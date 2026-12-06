@@ -1,0 +1,19 @@
+% `\endlem` is a macro (latex.ltx:17184-17189 `\@endtheorem`), so the generic command hook `cmd/endlem/before` patches
+%   it and `\end{lem}` runs the hook's code.
+% witness: synthetic (THMPREWRAP review s07)
+% oracle:  pdflatex 0 `!`, "Lemma 1 Body one. ENDHOOK" then "After."
+% engines: rust MAIN1239base = 0 errors 1 warning ("\endlem takes no generic hook"), ENDHOOK lost; THMPREWRAP r0 = 0
+%          errors 0 warnings, ENDHOOK lost (2026-12-06)
+% expect:  0 errors, 0 warnings; ENDHOOK at the end of the theorem's body
+% status:  RED (MAIN1239base, THMPREWRAP r0) -> GREEN (THMPREWRAP r1)
+% row:     fatals 0
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<theorem class="ltx_theorem_lem" inlist="thm theorem:lem" xml:id="Thmlem1"> <tags> <tag>Lemma 1</tag> <tag role="refnum">1</tag> <tag role="typerefnum">Lemma 1</tag> </tags> <title class="ltx_runin"><tag><text font="bold">Lemma 1</text></tag></title> <para xml:id="Thmlem1.p1"> <p><text font="italic">Body one. ENDHOOK</text></p> </para> </theorem> <para xml:id="p1"> <p>After.</p> </para>`
+\documentclass{article}
+\newtheorem{lem}{Lemma}
+\AddToHook{cmd/endlem/before}{ ENDHOOK}
+\begin{document}
+\begin{lem}Body one.\end{lem}
+After.
+\end{document}

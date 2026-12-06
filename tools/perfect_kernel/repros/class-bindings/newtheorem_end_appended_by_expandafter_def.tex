@@ -1,0 +1,18 @@
+% `\endlem` appended to by expanding it once (`\expandafter\def\expandafter\endlem\expandafter{\endlem …}`): the body
+%   holds the end constructor and the text, and `\end{lem}` runs it, as latex.ltx's `\end`.
+% witness: synthetic (THMPREWRAP review s08; row THMENDALONE)
+% oracle:  pdflatex 0 `!`, "Lemma 1 Body one." then "ENDWORD After."
+% engines: rust MAIN1239base = 0 errors 0 warnings, ENDWORD lost; THMPREWRAP r0 = the same (2026-12-06)
+% expect:  0 errors, 0 warnings; ENDWORD after the theorem
+% status:  RED (MAIN1239base, THMPREWRAP r0) -> GREEN (THMPREWRAP r1)
+% row:     fatals 0
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<theorem class="ltx_theorem_lem" inlist="thm theorem:lem" xml:id="Thmlem1"> <tags> <tag>Lemma 1</tag> <tag role="refnum">1</tag> <tag role="typerefnum">Lemma 1</tag> </tags> <title class="ltx_runin"><tag><text font="bold">Lemma 1</text></tag></title> <para xml:id="Thmlem1.p1"> <p><text font="italic">Body one.</text></p> </para> </theorem> <para xml:id="p1"> <p>ENDWORD After.</p> </para>`
+\documentclass{article}
+\newtheorem{lem}{Lemma}
+\expandafter\def\expandafter\endlem\expandafter{\endlem\par ENDWORD}
+\begin{document}
+\begin{lem}Body one.\end{lem}
+After.
+\end{document}

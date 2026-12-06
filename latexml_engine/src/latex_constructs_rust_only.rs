@@ -722,7 +722,7 @@ LoadDefinitions!({
               })
             })
         },
-        // no macro to patch, whoever declared it (`\newtheorem`'s `\thm` is the document's)
+        // no macro to patch, whoever declared it
         Some(Stored::Constructor(_) | Stored::Primitive(_) | Stored::MathPrimitive(_)) => true,
         _ => false,
       };
