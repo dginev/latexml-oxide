@@ -1516,6 +1516,31 @@ const FA5_ICONS: &[(&str, Option<&str>, &str, u8)] = &[
   ("zhihu", Some("Zhihu"), "brands1", 199),
 ];
 
+/// The free icons whose regular font has their slot (151, sorted): the rest print solid in a regular style
+/// (ufontawesomefree0.fd, `\iffontchar`). From TL 2025's `fa5free{0,1,2,3}regular.tfm`, by `regular_table_is_the_tfms`.
+#[rustfmt::skip]
+const FA5_REGULAR: &[&str] = &[
+  "address-book", "address-card", "angry", "arrow-alt-circle-down", "arrow-alt-circle-left", "arrow-alt-circle-right",
+  "arrow-alt-circle-up", "bell", "bell-slash", "bookmark", "building", "calendar", "calendar-alt", "calendar-check",
+  "calendar-minus", "calendar-plus", "calendar-times", "caret-square-down", "caret-square-left", "caret-square-right",
+  "caret-square-up", "chart-bar", "check-circle", "check-square", "circle", "clipboard", "clock", "clone",
+  "closed-captioning", "comment", "comment-alt", "comment-dots", "comments", "compass", "copy", "copyright",
+  "credit-card", "dizzy", "dot-circle", "edit", "envelope", "envelope-open", "eye", "eye-slash", "file", "file-alt",
+  "file-archive", "file-audio", "file-code", "file-excel", "file-image", "file-pdf", "file-powerpoint", "file-video",
+  "file-word", "flag", "flushed", "folder", "folder-open", "frown", "frown-open", "futbol", "gem", "grimace", "grin",
+  "grin-alt", "grin-beam", "grin-beam-sweat", "grin-hearts", "grin-squint", "grin-squint-tears", "grin-stars",
+  "grin-tears", "grin-tongue", "grin-tongue-squint", "grin-tongue-wink", "grin-wink", "hand-lizard", "hand-paper",
+  "hand-peace", "hand-point-down", "hand-point-left", "hand-point-right", "hand-point-up", "hand-pointer", "hand-rock",
+  "hand-scissors", "hand-spock", "handshake", "hdd", "heart", "hospital", "hourglass", "id-badge", "id-card", "image",
+  "images", "keyboard", "kiss", "kiss-beam", "kiss-wink-heart", "laugh", "laugh-beam", "laugh-squint", "laugh-wink",
+  "lemon", "life-ring", "lightbulb", "list-alt", "map", "meh", "meh-blank", "meh-rolling-eyes", "minus-square",
+  "money-bill-alt", "moon", "newspaper", "object-group", "object-ungroup", "paper-plane", "pause-circle", "play-circle",
+  "plus-square", "question-circle", "registered", "sad-cry", "sad-tear", "save", "share-square", "smile", "smile-beam",
+  "smile-wink", "snowflake", "square", "star", "star-half", "sticky-note", "stop-circle", "sun", "surprise",
+  "thumbs-down", "thumbs-up", "times-circle", "tired", "trash-alt", "user", "user-circle", "window-close",
+  "window-maximize", "window-minimize", "window-restore",
+];
+
 /// Unicode twins of the FontAwesome icons the arXiv corpus uses (fontawesome5 and fontawesome users, 2026-12-04) and
 /// their siblings, by icon name, sorted; FA4's `-o` names are its outline forms. A code point
 /// with an emoji form carries U+FE0E, which asks for text presentation (and so the author's colour, as txfonts'
@@ -1815,13 +1840,10 @@ fn fa5_icon_properties(
   let regular = !matches!(style.as_str(), "solid" | "b" | "bx");
   let (_, _, font, slot) = FA5_ICONS[icon];
   // The web font as the TeX font: brands have one series; a regular icon falls back to solid where the regular font
-  // lacks its slot (ufontawesomefree0.fd, `\iffontchar`; trusted when no TFM is found).
+  // lacks its slot ([`FA5_REGULAR`], the same on every host).
   let (prefix, outline) = if font.starts_with("brands") {
     ("fab", None)
-  } else if regular
-    && tfm::tfm_for(&s!("fa5{font}regular"))
-      .is_none_or(|tfm| tfm.char_dims(u32::from(slot), 0).is_some())
-  {
+  } else if regular && FA5_REGULAR.binary_search(&name.as_str()).is_ok() {
     ("far", fa_glyph(&s!("{name}-o")))
   } else {
     ("fas", None)
@@ -1970,6 +1992,44 @@ mod tests {
   #[test]
   fn icon_table_is_sorted() {
     assert!(super::FA5_ICONS.windows(2).all(|w| w[0].0 < w[1].0));
+  }
+
+  /// The regular check binary-searches its names: sorted, each once.
+  #[test]
+  fn regular_table_is_sorted() {
+    assert!(super::FA5_REGULAR.windows(2).all(|w| w[0] < w[1]));
+  }
+
+  /// [`super::FA5_REGULAR`] is the free icons whose `fa5free<N>regular.tfm` has their slot. Where the TFMs are found,
+  /// it checks every free icon and on a mismatch prints the list they give; elsewhere it skips, visibly.
+  #[test]
+  fn regular_table_is_the_tfms() {
+    use latexml_core::common::font::tfm;
+    if tfm::tfm_for("fa5free0regular").is_none() {
+      eprintln!("SKIP regular_table_is_the_tfms: fa5free0regular.tfm is not in this TeX tree");
+      return;
+    }
+    let mut expected: Vec<&str> = super::FA5_ICONS
+      .iter()
+      .filter(|(_, _, font, _)| font.starts_with("free"))
+      .filter(|&&(_, _, font, slot)| {
+        let tfm = tfm::tfm_for(&format!("fa5{font}regular")).unwrap_or_else(|| {
+          panic!("fa5{font}regular.tfm is not found beside fa5free0regular.tfm")
+        });
+        tfm.char_dims(u32::from(slot), 0).is_some()
+      })
+      .map(|(name, ..)| *name)
+      .collect();
+    expected.sort_unstable();
+    if super::FA5_REGULAR != expected.as_slice() {
+      let rows: Vec<String> = expected.iter().map(|name| format!("\"{name}\",")).collect();
+      println!("{}", rows.join(" "));
+      panic!(
+        "FA5_REGULAR ({} names) differs from the regular TFMs (their {} names printed above)",
+        super::FA5_REGULAR.len(),
+        expected.len()
+      );
+    }
   }
 
   /// [`super::FA5_ICONS`] is fontawesome5-mapping.def's `\__fontawesome_def_icon:nnnnn{macro}{name}{font}{slot}{code}`
