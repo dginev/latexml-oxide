@@ -1315,7 +1315,7 @@ Findings under the admission bar, one line each, folded from the pull requests' 
 - THANKSACCENTEND: `\thanks{Universit\'e}` (text ending in an accent, operand unbraced) is written as plain text with one Warning; text kept. Suspected FIELDCOVER's root.
 - BLXMCDBBX: a `\multicitedelim` in a native `.bbx` or a replaced `.def`/`.sty` (rgk-*/rgzm-* `.bbx`, biblatex-ms.def, hgbbib.sty) is never read: only `.cbx` files are.
 - BLXTEXTDELIMDOC: a document's own `\textcitedelim` is not read (its biblatex.def body names `\addsemicolon` and `\addcomma` under `\iftextcitepunct`). Not probed on the corpus.
-- AR5IVOPEN-BLX: the "listofitems (365 Errors)" cluster is biblatex's document-wide `\true`/`\false` (OD #1231); 1811.01740 (ar5iv #38/#195) keeps 36 Errors its author's source also gives pdflatex (`\StrChar` without xstring).
+- AR5IVOPEN-BLX: the "listofitems (365 Errors)" cluster is biblatex's `\true`/`\false` (OD #1231); 1811.01740 (ar5iv #38/#195): 36 Errors its source gives pdflatex too (`\StrChar`, no xstring).
 - BLXBBLLVERB: biblatex.sty:9022-9023 names `\lverb`/`\endlverb` for the `.bbl` read; the binding defines neither. Not probed on the corpus.
 - BLXALIASLOC: the "No alias for entry" Warning is located "at Anonymous String" (not `gullet::get_source_location`'s line) and ends in spaces, as every `\PackageWarning`.
 - C1NOOPCATCODE: under `[utf8]` a no-op C1 catcode reassertion (`\catcode142=\the\catcode142`) owns the byte, so a stray `<8E>` errs and is dropped, as pdflatex.
@@ -1427,7 +1427,8 @@ Findings under the admission bar, one line each, folded from the pull requests' 
 - PLAINFAMS: LaTeX documents start with plain's families 4-7: `\fontname\textfont5` gives cmsl10 (4 cmti10, 6 cmbx10, 7 cmtt10); pdflatex nullfont.
 - FONTCHARGUARD: fontchar_reads_font_identifier row A uses `\x`=cmr10, the current font, so a fallback passes too; use cmbx10.
 - QA47REB: a box environment in a begin hook (`\AtBeginEnvironment{thm}{\begin{minipage}{3cm}}` + its `\end` hook): 3 Errors, pdflatex 0, text kept, the box lost; base and Perl the same.
-- QA47REC: a list environment in a begin hook (`\AtBeginEnvironment{itemize}{\begin{quote}}`) is left empty, the body after it, unformatted (Perl too; `environment_begin_hook_holds_an_environment`).
+- QA47REC: an environment opened in a begin hook (`environment_begin_hook_holds_an_environment`): since #1237 `\begin{itemize}\item` there gives 0 Errors (base, Perl 3) but its item stays empty.
+- NOPRELOADFORMAT: route test `has_latex_cue` (converter.rs `compile_route`): strip `\iffalse…\fi`, use `CLASS_IN_USE`, ignore a document's own `\def\include` (SALTA2.1 Q4; not re-checked).
 - QA47REU: an unclosed begin-hook `\begingroup` gets a Warning at `\end{document}` where pdflatex's `\@badend` errs (Perl the same; RED `environment_begin_hook_unbalanced_group_red`).
 - QA47RENEST: `environment_frame_under_hook_groups` (stomach.rs ~1506) searches from frame 1; a same-named outer frame could match once a `\par` closed the hook's groups (suspected, no repro).
 - IEHREFXML: a marked `\href{mailto:}` e-mail is a plain e-mail contact in the XML, no `<ref href>` (`ieeetran_authorblocka_marked_href_emails_keep_links_red`); the HTML links it (2505.22454).

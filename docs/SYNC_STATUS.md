@@ -1127,7 +1127,7 @@ Rules that keep this file honest and mergeable:
     (mission_set_block.tex:36), which TeX rejects too; pdflatex takes the `\else` branch, 0 `!`; 2408.07095: not
     pdflatex-faithful, sn-jnl.cls:424 redefines `\raggedleft` leaving `\\` alone, so its `>{\raggedleft}p{…}` last
     column gives pdflatex 0 `!` where ours has 76 Errors; an article probe of the shape errs in both, cause not traced),
-    `\relax` in `\csname` (2208.14960); traced: THEAPABCA, NOLTAAUTHOR, IEEEDVI, CREFCAPS, EXPANDCUT, NEURIPSACK,
+    traced: THEAPABCA, NOLTAAUTHOR, IEEEDVI, CREFCAPS, EXPANDCUT, NEURIPSACK,
     TBLRADJ. From REGFIX G-L still: aastex631 2211.00793. Unexplained on rc1 code (T2R): `\@no@sparg`/`\@citea`
     (2209.13209), 1210.5701 (xy frames, Dimension too large), 1310.2513 (extraipa), 1701.06055 (`\RIfM@`), 2406.05605
     (`\enquote` in a `.bbl`), circuits' wall clock (2506.09686), astro-ph0012068, `\rcite` recursion (cond-mat9505034),
@@ -1176,12 +1176,6 @@ Rules that keep this file honest and mergeable:
     Live (scheme-basic) lacks without declaring a requirement, so they fail rather than skip there (DG's portable-tests
     rule). Find them with a one-off run on a scheme-basic container, or a minimal-TeX-Live CI job, and give each a
     `check_requirements` skip; 3
-  - NOPRELOADFORMAT — (SALTA advisor, `agent_reports/ADV_SALTA_2026-12-01.md` §2, §5 item 3) narrowed 2026-12-05: its
-    two probes no longer reproduce without a preload on main `41a19f45a27` (a pre-class `\let\myfootnote\footnote` keeps
-    the note, probe a2; `\let\End\end` converts the body, probe e1). Left, not re-checked (Gemini SALTA2.1 Q4): the main
-    file's route test (`converter.rs` `compile_route`, `has_latex_cue`) must strip `\iffalse…\fi`, use the subfile test
-    `CLASS_IN_USE` and ignore a document's own `\def\include`; its false positives turned three plain probes into LaTeX
-    documents under the preload; 3
   - PRECLASSLOCK-SETTER — (SALTA2 review 7a and S3: regressions from #1112, accepted with OD #1195) an author's setter
     defined before the class misbehaves now that the lock yields. `\def\title#1{\gdef\mytitle{#1}}` then
     `\documentclass{article}\begin{document}\title{Z}\mytitle` gives 1 Error, `\mytitle` undefined, as Perl (base 0,
@@ -1405,9 +1399,9 @@ v0.8.1 ships. A new finding of those classes, or an approach-breaker, joins v0.8
   - A4 — The full arXiv fidelity audit (user 2026-10-10: last); 5
   - AT — AutoTeX emulation (the main file, supplements); 5
   - TLY — A target TeX Live year per conversion (with QA05: the kernel-version switch and `\@ifundefined` per year,
-    QA05/QA06). Legacy-TL witnesses, where TL 2025 pdflatex fails as we do: 1303.3255 (ar5iv #183; scrbase
-    "\CurrentOption loop detected", puclassicthesis.cls:99), 1404.3143 (ar5iv #597; icmart.cls:1282-1285 patches `\[` by
-    matching a `$`); 5
+    QA05/QA06). Legacy-TL witnesses, where TL 2025 pdflatex fails at the same first error: 1303.3255 (ar5iv #183;
+    scrbase "\CurrentOption loop detected", puclassicthesis.cls:99), 1404.3143 (ar5iv #597; icmart.cls:1282-1285 patches
+    `\[` by matching a `$`); also row SCICITEREF (2209.13209); 5
   - KC — Kernel capability program K20-K23, C3/C6/C7; 5
   - MS — TeX's math-group recovery, items (1)-(5); 3
   - BD — A `\DeclareBoldMathCommand` delimiter after `\left` (1205.4484, RED); Reach (census 2026-11-24): 3/30k ≈ 279 papers; 3
@@ -2789,10 +2783,11 @@ v0.8.1 ships. A new finding of those classes, or an approach-breaker, joins v0.8
     each side on its own: `left={\left\{}, right={\right.}` gives 1 Error ("Extra \right.") + 3 Warnings (pdflatex 0
     `!`), the fence unpaired (PARTIAL `package-bindings/empheq_left_right_fence_pair_red`, its rows at those counts;
     witness 2502.03917); 2
-  - DEADAUTHOR — an `\author{…}` after IEEEtran's `\maketitle` is digested and printed: IEEEtran's `\author` only stores
-    (IEEEtran.cls:4886) and its `\maketitle` relaxes itself (cls:4784), so pdflatex never typesets it (0 `!`);
-    2505.22454's second `\author` holds a typo, `Error:undefined:\KGCOE` (HHLClassification.tex:81). PARITY: Perl prints
-    it and gives the same Error on a probe; 1
+  - DEADAUTHOR — an `\author{…}` after IEEEtran's `\maketitle` is digested: IEEEtran's `\author` only stores
+    (IEEEtran.cls:4886) and its `\maketitle` relaxes itself (cls:4784), so pdflatex never typesets it (0 `!`). Ours adds
+    a second creator the PDF does not print (with its affiliation); Perl puts the name in the body and the affiliation
+    on the first author. 2505.22454's second `\author` holds a typo: both raise `Error:undefined:\KGCOE`
+    (HHLClassification.tex:81), PARITY on the Error only; 1
   - GLSIDSPACE — a glossary entry's id keeps its key's spaces (`id="glo.main.computational graph"`), which HTML forbids
     in an id; the `href`s percent-encode the space (`#glo.main.trainable%20variable`), so browsers still resolve them.
     Witness 2307.12187 (glossaries keys with spaces). Check Perl before choosing a fix (id normalisation vs key
