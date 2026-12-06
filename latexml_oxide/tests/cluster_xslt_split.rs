@@ -3442,7 +3442,7 @@ mod fontawesome_standin {
     let page = read(dir.path(), "index.xhtml");
     assert_eq!(
       (
-        stylesheets(&page).contains(&FA5_CSS),
+        stylesheets(&page),
         page.matches("data-standin").count(),
         page
           .matches(
@@ -3450,7 +3450,7 @@ mod fontawesome_standin {
           )
           .count()
       ),
-      (false, 0, 1),
+      (vec!["LaTeXML.css", "ltx-article.css"], 0, 1),
       "{page}"
     );
   }
