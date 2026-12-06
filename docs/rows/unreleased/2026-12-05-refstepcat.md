@@ -8,8 +8,8 @@
   `\@tempa` (and `\cref@currentlabel`'s type) is `figure`, `enumii`, `thm` where pdflatex's `\meaning\@tempa` shows
   `\@captype`, `\@listctr`, `\@oparg{…}`; the prefixes agree (repros `cleveref_prefix_report_floats_theorem`,
   `cleveref_prefix_enumerate_levels`, `cleveref_prefix_subfigure`). Visible in the type: an aliascnt sibling
-  (`\newaliascnt{lem}{thm}`) has `[lem]` in pdflatex, `[thm]` in ours; `\newtheorem{prop}[thm]` `[prop]` against
-  `[thm]` (cleveref.sty:106 `\@othm` passes the environment's name); base the same, and our `\cref` does not read it.
+  (`\newaliascnt{lem}{thm}`) has `[lem]` in pdflatex, `[thm]` in ours (a `\newtheorem{prop}[thm]` is `[thm]` in both);
+  base the same, and our `\cref` does not read it.
 - CREFRESULTHYPER: with hyperref, `\cref@result` read inside a theorem body is `[1]` in ours and `[]` in pdflatex, which
   overwrites it before that point; the aux prefixes agree (scratch state, as CREFLABELPAGE).
 - LISTCTRCAT: `\@listctr` and `\@enumctr` (dialect.rs `begin_itemize`) are other characters; latex.ltx makes
@@ -18,6 +18,9 @@
 - PHANTOMSUBLABEL: `\phantomsubcaption\label{sb}` in a figure: `\cref{sb}` gives "fig. 1", pdflatex "fig. 1b" (the
   label takes the figure, not the sub-float; base the same; repro `cleveref_prefix_phantomsubcaption`).
 - CREFSORTCOMPRESS (row) can now read the prefixes: `\cref@currentlabel` carries pdflatex's for kernel steps.
+
+- REFSTEPAT: a counter name with `@` (`\newcounter{my@c}[section]`) misses its `\cl@` list on a direct `\refstepcounter`
+  from `\makeatletter` code: the items and step names make `@` other where TeX keeps the source's catcodes (base same).
 
 ## Closes
 
