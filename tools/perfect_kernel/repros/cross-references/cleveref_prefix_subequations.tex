@@ -1,0 +1,38 @@
+% mechanism: cleveref's `\cref@constructprefix` (cleveref.sty:369-385; `\cref@resetby` :686-752, `\cref@isinresetlist`
+%   :658-685), native for its release (cleveref_sty.rs `cref_construct_prefix`, OD #1243): amsmath equations around `{subequations}` (`parentequation` > 0 inside, 0 after). `\recordprefix`
+%   prints the prefix (`\cref@result`) and keeps the state the macros leave (`\@tempstack`, `\@tempa`, the result,
+%   `\if@cref@stackfull`, `\if@cref@inresetlist`, the stack's catcodes); the guard
+%   `perfect_kernel_batchcrefprefix::native_prefix_matches_the_raw_macros` converts it native and raw
+% witness: 1811.08194 (the row CREFPREFIX benchmark: aa class, subcaption, chngcntr, cleveref)
+% oracle:  pdflatex 0 `!` (two runs): "A[] B[2] C[2] D[] See eq. (1), eq. (2b), eq. (3)."
+% engines: rust CREFPREFIXbase 0 errors, 0 warnings, byte-identical to pk/CREFPREFIX native on and off: every prefix "[]" (the kernel's step passes its counter's name as other-catcode letters, which no `\cl@` list
+%          holds: SYNC note CREFPREFIX-CAT)
+% expect:  0 errors, 0 warnings; the native and the raw macros give the same XML
+% status:  GREEN (CREFPREFIXbase) -> GREEN (pk/CREFPREFIX), a no-regression guard of the native prefix
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<ref labelref="LABEL:e0" show="creftype~creflabel"/>`
+% row:     has `<ref labelref="LABEL:e2" show="creftype~creflabel"/>`
+% row:     has `<ref labelref="LABEL:e3" show="creftype~creflabel"/>`
+\documentclass{article}
+\usepackage{amsmath}
+\usepackage{cleveref}
+\usepackage[T1]{fontenc}
+\makeatletter
+\def\lxcats#1{\ifx#1\@@end\else\ifcat\noexpand#1a L\else\ifcat\noexpand#1\string1O\else C\fi\fi\expandafter\lxcats\fi}
+\def\allstates{}
+\newcommand\recordprefix{\xdef\lastprefix{\cref@result}\xdef\allstates{\allstates\space(\meaning\@tempstack|%
+  \meaning\@tempa|\meaning\cref@result|\if@cref@stackfull T\else F\fi\if@cref@inresetlist T\else F\fi|%
+  \expandafter\lxcats\@tempstack\@@end)}}
+\makeatother
+\begin{document}
+\section{S}
+\begin{equation}\recordprefix a\label{e0}\end{equation}A[\lastprefix]
+\begin{subequations}\label{par}
+\begin{equation}\recordprefix b\label{e1}\end{equation}B[\lastprefix]
+\begin{equation}\recordprefix c\label{e2}\end{equation}C[\lastprefix]
+\end{subequations}
+\begin{equation}\recordprefix d\label{e3}\end{equation}D[\lastprefix]
+See \cref{e0}, \cref{e2}, \cref{e3}.
+\par States:\allstates
+\end{document}

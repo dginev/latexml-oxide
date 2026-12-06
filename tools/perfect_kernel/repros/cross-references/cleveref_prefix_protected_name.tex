@@ -1,0 +1,29 @@
+% mechanism: cleveref's `\cref@constructprefix` (cleveref.sty:369-385), native for its release (cleveref_sty.rs
+%   `cref_construct_prefix`, OD #1243): a name that is not characters runs the raw macro, whose
+%   `\edef\@tempa{\noexpand{#1\noexpand}}` (:371) leaves a `\protected` macro, `\noexpand\mc` and `\unexpanded{\mc}`
+%   unexpanded (no parent: an empty prefix) and expands `\mc` and `\unexpanded{subsection}` to the name; `sub\pc`
+%   (a macro holding a protected one) stays `sub\pc`. The guard
+%   `perfect_kernel_batchcrefprefix::native_prefix_matches_the_raw_macros` converts it native and raw
+% witness: 1811.08194 (the row CREFPREFIX benchmark: aa class, subcaption, chngcntr, cleveref)
+% oracle:  pdflatex 0 `!`: "Names: P[||macro:->\@nil |FF] M[2|2|macro:->2,\@nil |TF] E[||macro:->\@nil |FF]
+%   N[||macro:->\@nil |FF] U[2|2|macro:->2,\@nil |TF] X[||macro:->\@nil |FF] C[2|2|macro:->2,\@nil |TF]"
+% engines: rust CREFPREFIXbase 0 errors, 0 warnings: as pdflatex; pk/CREFPREFIX 563ca4107c6 native: P, E, X expanded
+%   in full (P[2|2|…], E[2,1|2,1|…], X[2|2|…]), raw as pdflatex
+% expect:  0 errors, 0 warnings; the native and the raw macros give the same XML, pdflatex's
+% status:  RED (pk/CREFPREFIX 563ca4107c6 native) -> GREEN
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>Names: P[||macro:-&gt;\@nil |FF] M[2|2|macro:-&gt;2,\@nil |TF] E[||macro:-&gt;\@nil |FF] N[||macro:-&gt;\@nil |FF] U[2|2|macro:-&gt;2,\@nil |TF] X[||macro:-&gt;\@nil |FF] C[2|2|macro:-&gt;2,\@nil |TF]</p>`
+\documentclass{article}
+\usepackage{cleveref}
+\usepackage[T1]{fontenc}
+\protected\def\pc{subsection}
+\def\mc{subsection}
+\def\ec{sub\pc}
+\makeatletter
+\newcommand\showp[2]{\cref@constructprefix{#2}{\pp}#1[\pp|\@tempa|\meaning\@tempstack|\if@cref@stackfull T\else F\fi\if@cref@inresetlist T\else F\fi]}
+\makeatother
+\begin{document}
+\section{S}\section{T}\subsection{U}
+Names: \showp{P}{\pc} \showp{M}{\mc} \showp{E}{\ec} \showp{N}{\noexpand\mc} \showp{U}{\unexpanded{subsection}} \showp{X}{\unexpanded{\mc}} \showp{C}{subsection}
+\end{document}

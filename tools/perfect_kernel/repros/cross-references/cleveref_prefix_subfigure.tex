@@ -1,0 +1,36 @@
+% mechanism: cleveref's `\cref@constructprefix` (cleveref.sty:369-385; `\cref@resetby` :686-752, `\cref@isinresetlist`
+%   :658-685), native for its release (cleveref_sty.rs `cref_construct_prefix`, OD #1243): subcaption's `{subfigure}` under a figure (`\cref@resetby`'s subfigure branch). `\recordprefix`
+%   prints the prefix (`\cref@result`) and keeps the state the macros leave (`\@tempstack`, `\@tempa`, the result,
+%   `\if@cref@stackfull`, `\if@cref@inresetlist`, the stack's catcodes); the guard
+%   `perfect_kernel_batchcrefprefix::native_prefix_matches_the_raw_macros` converts it native and raw
+% witness: 1811.08194 (the row CREFPREFIX benchmark: aa class, subcaption, chngcntr, cleveref)
+% oracle:  pdflatex 0 `!` (two runs): "A[2] B[2] M[] See fig. 2a, fig. 2b, fig. 2."
+% engines: rust CREFPREFIXbase 0 errors, 0 warnings, byte-identical to pk/CREFPREFIX native on and off: every prefix "[]" (the kernel's step passes its counter's name as other-catcode letters, which no `\cl@` list
+%          holds: SYNC note CREFPREFIX-CAT)
+% expect:  0 errors, 0 warnings; the native and the raw macros give the same XML
+% status:  GREEN (CREFPREFIXbase) -> GREEN (pk/CREFPREFIX), a no-regression guard of the native prefix
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<ref labelref="LABEL:sa" show="creftype~creflabel"/>`
+% row:     has `<ref labelref="LABEL:sb" show="creftype~creflabel"/>`
+% row:     has `<ref labelref="LABEL:main" show="creftype~creflabel"/>`
+\documentclass{article}
+\usepackage{subcaption}
+\usepackage{cleveref}
+\usepackage[T1]{fontenc}
+\makeatletter
+\def\lxcats#1{\ifx#1\@@end\else\ifcat\noexpand#1a L\else\ifcat\noexpand#1\string1O\else C\fi\fi\expandafter\lxcats\fi}
+\def\allstates{}
+\newcommand\recordprefix{\xdef\lastprefix{\cref@result}\xdef\allstates{\allstates\space(\meaning\@tempstack|%
+  \meaning\@tempa|\meaning\cref@result|\if@cref@stackfull T\else F\fi\if@cref@inresetlist T\else F\fi|%
+  \expandafter\lxcats\@tempstack\@@end)}}
+\makeatother
+\begin{document}
+\begin{figure}x\caption{Zero}\end{figure}
+\begin{figure}
+\begin{subfigure}{.4\textwidth}x\caption{a}\recordprefix\label{sa}\end{subfigure}A[\lastprefix]
+\begin{subfigure}{.4\textwidth}y\caption{b}\recordprefix\label{sb}\end{subfigure}B[\lastprefix]
+\caption{Main}\recordprefix\label{main}\end{figure}M[\lastprefix]
+See \cref{sa}, \cref{sb}, \cref{main}.
+\par States:\allstates
+\end{document}

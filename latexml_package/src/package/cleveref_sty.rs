@@ -1,3 +1,5 @@
+use std::cell::Cell;
+
 use latexml_engine::latex_constructs::{
   external_label_field, external_label_tex, external_ref_properties_with,
 };
@@ -190,6 +192,30 @@ LoadDefinitions!({
     InputDefinitions!("cleveref", noltxml => true, extension => Some(Cow::Borrowed("sty")));
     Ok(())
   })?;
+  // `\cref@constructprefix` (cleveref.sty:369-385), which every `\refstepcounter` runs (:178), computed natively
+  // (`cref_construct_prefix`) where the file's fifteen macros it runs are the 0.21.4 release's own, token for token
+  // (kept as `\lx@cref@release@<name>`; a paper's own edited copy fails the test, whatever its version label); any
+  // other call runs the macro (OXIDIZED_DESIGN_DIVERGENCES #1243; 1811.08194).
+  if cref_prefix_native_enabled() {
+    RawTeX!(CREF_PREFIX_RELEASE);
+  }
+  if cref_prefix_native_enabled()
+    && CREF_PREFIX_MACROS.iter().all(|name| x_equals(&T_CS!(&s!("\\{name}")), &cref_release_copy(name)))
+  {
+    CREF_NATIVE_COUNTS.with(|c| c.set(Some((0, 0))));
+    DefPrimitive!("\\cref@constructprefix{}{}", sub[(counter, target)] {
+      let answered = cref_construct_prefix(&counter, &target)?;
+      count_native_call(answered);
+      if !answered {
+        let mut call = vec![cref_release_copy("cref@constructprefix"), T_BEGIN!()];
+        call.extend(counter.unlist());
+        call.extend([T_END!(), T_BEGIN!()]);
+        call.extend(target.unlist());
+        call.push(T_END!());
+        unread(Tokens::new(call));
+      }
+    });
+  }
   // Its repair of the raw file's amsmath code (:257-270), which this binding reads: cleveref.sty:2623
   // `\def\ltx@label#1{\cref@label#1}` takes an explicit `\ltx@label{l4b}`'s first character as the key and sets the
   // rest ("X4bY"; a `_` there, in a display, is a Double subscript: 2605.07565), and :2620 braces a display's key twice
@@ -1502,4 +1528,405 @@ fn cref_multi(
     }
   }
   Ok(Tokens::new(out))
+}
+
+// ─── `\cref@constructprefix`, natively ───────────────────────────────────────────────────────────────────────────
+
+/// The macros the raw `\cref@constructprefix` runs (cleveref.sty:294-307, :369-454, :658-752): a call while each has
+/// the release's meaning ([`CREF_PREFIX_RELEASE`]) is computed natively, any other runs the raw macro.
+const CREF_PREFIX_MACROS: [&str; 15] = [
+  "cref@constructprefix",
+  "@cref@constructprefix",
+  "cref@resetby",
+  "cref@isinresetlist",
+  "cref@ifstreq",
+  "cref@stack@init",
+  "cref@stack@push",
+  "@cref@stack@push",
+  "cref@stack@pop",
+  "@cref@stack@pop",
+  "cref@stack@top",
+  "@cref@stack@top",
+  "cref@stack@to@list",
+  "@cref@stack@to@list",
+  "cref@isstackfull",
+];
+
+/// The release's own definitions of [`CREF_PREFIX_MACROS`] (cleveref.sty 2018/03/27 v0.21.4, :294-307, :369-393,
+/// :396-406, :445-448, :658-752, verbatim), each named `\lx@cref@release@<name>`.
+const CREF_PREFIX_RELEASE: &str = r"\def\lx@cref@release@cref@ifstreq#1#2#3#4{%
+  \begingroup%
+    \edef\@tempa{#1}%
+    \edef\@tempb{#2}%
+    \expandafter\def\expandafter\@tempa\expandafter{\csname\@tempa\endcsname}%
+    \expandafter\def\expandafter\@tempb\expandafter{\csname\@tempb\endcsname}%
+    \ifx\@tempa\@tempb%
+      \let\@tempc\@firstoftwo%
+    \else%
+      \let\@tempc\@secondoftwo%
+    \fi%
+    \expandafter%
+  \endgroup%
+  \@tempc{#3}{#4}}%
+\def\lx@cref@release@cref@constructprefix#1#2{%
+  \cref@stack@init{\@tempstack}%
+  \edef\@tempa{\noexpand{#1\noexpand}}%
+  \expandafter\def\expandafter\@tempa\expandafter{\@tempa{#2}}%
+  \expandafter\@cref@constructprefix\@tempa%
+  \cref@stack@to@list{\@tempstack}{\@tempa}%
+  \expandafter\def\expandafter#2\expandafter{\@tempa}}%
+\def\lx@cref@release@@cref@constructprefix#1#2{%
+  \cref@resetby{#1}{#2}%
+  \ifx#2\relax%
+  \else%
+    \edef\@tempa{\the\csname c@#2\endcsname}%
+    \expandafter\cref@stack@push\expandafter{\@tempa}{\@tempstack}%
+    \edef\@tempa{{#2}}%
+    \expandafter\expandafter\expandafter\@cref@constructprefix%
+      \expandafter\@tempa\expandafter{\expandafter#2\expandafter}%
+  \fi}%
+\def\lx@cref@release@cref@stack@init#1{\def#1{\@nil}}%
+\def\lx@cref@release@cref@stack@top#1{\expandafter\@cref@stack@top#1}%
+\def\lx@cref@release@@cref@stack@top#1,#2\@nil{#1}%
+\def\lx@cref@release@cref@stack@pop#1{\expandafter\@cref@stack@pop#1#1}%
+\def\lx@cref@release@@cref@stack@pop#1,#2\@nil#3{\def#3{#2\@nil}}%
+\def\lx@cref@release@cref@stack@push#1#2{%
+  \expandafter\@cref@stack@push\expandafter{#2}{#1}{#2}}%
+\def\lx@cref@release@@cref@stack@push#1#2#3{\def#3{#2,#1}}%
+\def\lx@cref@release@cref@stack@to@list#1#2{%
+  \cref@isstackfull{#1}%
+  \if@cref@stackfull%
+    \expandafter\expandafter\expandafter\def%
+    \expandafter\expandafter\expandafter#2%
+    \expandafter\expandafter\expandafter{%
+      \expandafter\@cref@stack@to@list#1}%
+  \else%
+    \def#2{}%
+  \fi}%
+\def\lx@cref@release@@cref@stack@to@list#1,\@nil{#1}%
+\def\lx@cref@release@cref@isstackfull#1{%
+  \def\@tempa{\@nil}%
+  \ifx#1\@tempa\@cref@stackfullfalse%
+  \else\@cref@stackfulltrue\fi}%
+\def\lx@cref@release@cref@isinresetlist#1#2{%
+  \begingroup%
+    \def\@counter{#1}%
+    \def\@elt##1{##1,}%
+    \expandafter\ifx\csname cl@#2\endcsname\relax%
+      \def\cref@resetstack{,\@nil}%
+    \else%
+      \edef\cref@resetstack{\csname cl@#2\endcsname\noexpand\@nil}%
+    \fi%
+    \let\@nextcounter\relax%
+    \cref@isstackfull{\cref@resetstack}%
+    \@whilesw\if@cref@stackfull\fi{%
+      \edef\@nextcounter{\cref@stack@top{\cref@resetstack}}%
+      \ifx\@nextcounter\@counter%
+        \@cref@stackfullfalse%
+      \else%
+        \let\@nextcounter\relax%
+        \cref@stack@pop{\cref@resetstack}%
+        \cref@isstackfull{\cref@resetstack}%
+      \fi}%
+    \ifx\@nextcounter\relax%
+      \def\@next{\@cref@inresetlistfalse}%
+    \else%
+      \def\@next{\@cref@inresetlisttrue}%
+    \fi%
+  \expandafter%
+  \endgroup%
+  \@next}%
+\def\lx@cref@release@cref@resetby#1#2{%
+  \let#2\relax%
+  \cref@ifstreq{#1}{subfigure}{%
+    \cref@isinresetlist{#1}{figure}%
+    \if@cref@inresetlist%
+      \def#2{figure}%
+    \fi%
+  }{}%
+  \cref@ifstreq{#1}{subtable}{%
+    \cref@isinresetlist{#1}{table}%
+    \if@cref@inresetlist%
+      \def#2{table}%
+    \fi%
+  }{}%
+  \@ifundefined{cl@parentequation}{}{%
+    \cref@ifstreq{#1}{equation}{%
+      \cref@isinresetlist{#1}{parentequation}%
+      \if@cref@inresetlist%
+        \expandafter\ifnum\c@parentequation=0\else%
+          \def#2{parentequation}%
+        \fi%
+      \fi%
+    }{}}%
+  \cref@ifstreq{#1}{enumii}{%
+    \def#2{enumi}%
+  }{%
+    \cref@ifstreq{#1}{enumiii}{%
+      \def#2{enumii}%
+    }{%
+      \cref@ifstreq{#1}{enumiv}{%
+        \def#2{enumiii}%
+      }{}%
+    }%
+  }%
+  \ifx#2\relax%
+    \cref@isinresetlist{#1}{table}%
+    \if@cref@inresetlist%
+      \def#2{table}%
+    \else%
+      \cref@isinresetlist{#1}{subsubsection}%
+      \if@cref@inresetlist%
+        \def#2{subsubsection}%
+      \else%
+        \cref@isinresetlist{#1}{subsection}%
+        \if@cref@inresetlist%
+          \def#2{subsection}%
+        \else%
+          \cref@isinresetlist{#1}{section}%
+          \if@cref@inresetlist%
+            \def#2{section}%
+          \else%
+            \cref@isinresetlist{#1}{chapter}%
+            \if@cref@inresetlist%
+              \def#2{chapter}%
+            \else%
+             \cref@isinresetlist{#1}{part}%
+              \if@cref@inresetlist%
+                \def#2{part}%
+              \else%
+                \let#2\relax%
+              \fi%
+            \fi%
+          \fi%
+        \fi%
+      \fi%
+    \fi%
+  \fi}%";
+
+fn cref_release_copy(name: &str) -> Token { T_CS!(&s!("\\lx@cref@release@{name}")) }
+
+thread_local! {
+  /// This thread's choice of the native `\cref@constructprefix`, consulted before the `LATEXML_CREF_NATIVE` env var: a
+  /// test sets it instead of mutating the process environment (which parallel tests in one process race on).
+  static CREF_NATIVE_OVERRIDE: Cell<Option<bool>> = const { Cell::new(None) };
+  /// The calls the native `\cref@constructprefix` answered and the ones it left to the raw macro, since it was installed
+  /// (`None`: not installed since the override was last set).
+  static CREF_NATIVE_COUNTS: Cell<Option<(u64, u64)>> = const { Cell::new(None) };
+}
+
+/// Force the native `\cref@constructprefix` on or off for conversions on this thread (`None`: the
+/// `LATEXML_CREF_NATIVE` env var decides, default on); its counts start afresh.
+pub fn set_native_override(native: Option<bool>) {
+  CREF_NATIVE_OVERRIDE.with(|o| o.set(native));
+  CREF_NATIVE_COUNTS.with(|c| c.set(None));
+}
+
+/// The calls the native `\cref@constructprefix` answered and left to the raw macro on this thread since it was
+/// installed; `None` when it was not (native off, or another cleveref release).
+pub fn native_counts() -> Option<(u64, u64)> { CREF_NATIVE_COUNTS.with(Cell::get) }
+
+fn count_native_call(answered: bool) {
+  CREF_NATIVE_COUNTS.with(|c| {
+    let (yes, no) = c.get().unwrap_or_default();
+    c.set(Some(if answered {
+      (yes + 1, no)
+    } else {
+      (yes, no + 1)
+    }));
+  });
+}
+
+fn cref_prefix_native_enabled() -> bool {
+  CREF_NATIVE_OVERRIDE
+    .with(Cell::get)
+    .unwrap_or_else(|| std::env::var("LATEXML_CREF_NATIVE").as_deref() != Ok("0"))
+}
+
+/// A character token of a counter's name, as the raw macros compare it: a letter or an other character, never the
+/// `,` their stacks are delimited by (cleveref.sty:388).
+fn cref_name_char(token: &Token) -> bool {
+  match token.get_catcode() {
+    Catcode::LETTER => true,
+    Catcode::OTHER => !token.with_str(|s| s == ","),
+    _ => false,
+  }
+}
+
+/// `\cref@constructprefix{<counter>}{<cs>}` (cleveref.sty:369-385): `<cs>` and `\@tempa` defined, locally, as the
+/// values of `<counter>`'s ancestors, outermost first, comma-separated (`\cref@resetby` names each one's parent, :686),
+/// `\@tempstack` as the stack they were pushed on (`<v>,…,\@nil`, :386-393), `\if@cref@stackfull` true when there is
+/// one, `\if@cref@inresetlist` false (the last `\cref@isinresetlist`, :741, finds no parent). The reset lists and
+/// counters are read as they are at the call. `false`: a shape the raw macros read otherwise — a helper redefined, an
+/// `\afterassignment` pending (the raw `\def`s take it), a name that is not characters, a reset list that is not
+/// `\@elt{<characters>}` items, a parent with no count register, a cycle (TeX recurses for ever); nothing is assigned.
+fn cref_construct_prefix(counter: &Tokens, target: &Tokens) -> Result<bool> {
+  let unchanged = CREF_PREFIX_MACROS[1..]
+    .iter()
+    .all(|name| x_equals(&T_CS!(&s!("\\{name}")), &cref_release_copy(name)));
+  if !unchanged || lookup_value("afterAssignment").is_some_and(|v| !matches!(v, Stored::None)) {
+    return Ok(false);
+  }
+  // `#2` is `\def`ed (:375): one control sequence, not a temporary the raw macros also use.
+  let target = match target.unlist_ref().as_slice() {
+    [t]
+      if t.get_catcode().is_active_or_cs()
+        && !t.with_str(|s| s == "\\@tempa" || s == "\\@tempstack") =>
+    {
+      *t
+    },
+    _ => return Ok(false),
+  };
+  // `\edef\@tempa{\noexpand{#1\noexpand}}` (:371) leaves characters as they are; any other name (a macro,
+  // `\protected` or not, `\noexpand`, `\unexpanded`) is the raw macro's to expand (the kernel's steps pass characters).
+  let name = counter.unlist_ref().clone();
+  if name.is_empty() || !name.iter().all(cref_name_char) {
+    return Ok(false);
+  }
+  let mut values: Vec<i64> = Vec::new();
+  let mut parents: Vec<&'static str> = Vec::new();
+  let mut current = name;
+  loop {
+    match cref_reset_by(&current)? {
+      None => return Ok(false),
+      Some(None) => break,
+      Some(Some(parent)) => {
+        if parents.contains(&parent) {
+          return Ok(false);
+        }
+        // `\edef\@tempa{\the\csname c@#2\endcsname}` (:380)
+        let Some(value) = cref_count_value(parent) else {
+          return Ok(false);
+        };
+        parents.push(parent);
+        values.push(value);
+        // (the parent's name as `\cref@resetby` `\def`s it: cleveref.sty's letters)
+        current = ExplodeText!(parent);
+      },
+    }
+  }
+  // The stack holds the values innermost last (`\cref@stack@push`, :391-393); its list drops the `,\@nil` (:405).
+  let mut list: Vec<Token> = Vec::new();
+  for value in values.iter().rev() {
+    if !list.is_empty() {
+      list.push(T_OTHER!(","));
+    }
+    list.extend(Explode!(value));
+  }
+  let mut stack = list.clone();
+  if !stack.is_empty() {
+    stack.push(T_OTHER!(","));
+  }
+  stack.push(T_CS!("\\@nil"));
+  let none = || Tokens::new(Vec::new());
+  do_def(false, T_CS!("\\@tempstack"), none(), Tokens::new(stack))?;
+  do_def(false, T_CS!("\\@tempa"), none(), Tokens::new(list.clone()))?;
+  let full = if values.is_empty() {
+    "\\iffalse"
+  } else {
+    "\\iftrue"
+  };
+  let_i(&T_CS!("\\if@cref@stackfull"), &T_CS!(full), None);
+  let_i(&T_CS!("\\if@cref@inresetlist"), &T_CS!("\\iffalse"), None);
+  do_def(false, target, none(), Tokens::new(list))?;
+  Ok(true)
+}
+
+/// `\cref@resetby{<counter>}` (cleveref.sty:686-752): `Some(Some(parent))`, `Some(None)` for `\relax` (no parent), or
+/// `None` for a shape the raw macro reads otherwise. The names compare as `\cref@ifstreq` does, by their characters
+/// (:294-307); the reset lists as `\cref@isinresetlist` does, by their tokens.
+fn cref_reset_by(name: &[Token]) -> Result<Option<Option<&'static str>>> {
+  let text: String = name.iter().map(|t| t.with_str(str::to_string)).collect();
+  let mut parent = None;
+  for (child, list) in [("subfigure", "figure"), ("subtable", "table")] {
+    if text == child {
+      let Some(found) = cref_in_reset_list(name, list) else {
+        return Ok(None);
+      };
+      if found {
+        parent = Some(list);
+      }
+    }
+  }
+  if text == "equation" && cref_defined(&T_CS!("\\cl@parentequation")) {
+    let Some(found) = cref_in_reset_list(name, "parentequation") else {
+      return Ok(None);
+    };
+    if found {
+      let Some(value) = cref_count_value("parentequation") else {
+        return Ok(None);
+      };
+      if value != 0 {
+        parent = Some("parentequation");
+      }
+    }
+  }
+  match text.as_str() {
+    "enumii" => parent = Some("enumi"),
+    "enumiii" => parent = Some("enumii"),
+    "enumiv" => parent = Some("enumiii"),
+    _ => {},
+  }
+  if parent.is_none() {
+    for list in [
+      "table",
+      "subsubsection",
+      "subsection",
+      "section",
+      "chapter",
+      "part",
+    ] {
+      let Some(found) = cref_in_reset_list(name, list) else {
+        return Ok(None);
+      };
+      if found {
+        return Ok(Some(Some(list)));
+      }
+    }
+  }
+  Ok(Some(parent))
+}
+
+/// `\cref@isinresetlist{<counter>}{<list>}` (cleveref.sty:658-685): whether `\cl@<list>`, expanded with
+/// `\def\@elt#1{#1,}`, has `<counter>` as one of its comma-separated items, token for token. An undefined or `\relax`
+/// list is one empty item. `None`: a list that is not `\@elt{<characters>}` items.
+fn cref_in_reset_list(name: &[Token], list: &str) -> Option<bool> {
+  let cl = T_CS!(&s!("\\cl@{list}"));
+  if !has_meaning(&cl) || x_equals(&cl, &T_CS!("\\relax")) {
+    return Some(name.is_empty());
+  }
+  let Some(Stored::Expandable(defn)) = lookup_meaning(&cl) else {
+    return None;
+  };
+  if defn.is_protected || defn.paramlist.is_some() {
+    return None;
+  }
+  // (an empty body, `\let\cl@<list>\@empty` (latex.ltx `\@definecounter`), is no expansion)
+  let mut tokens = match defn.get_expansion() {
+    None => &[][..],
+    Some(ExpansionBody::Tokens(body)) => body.unlist_ref().as_slice(),
+    Some(ExpansionBody::Closure(_)) => return None,
+  };
+  let mut found = false;
+  while let [elt, open, rest @ ..] = tokens {
+    if !elt.with_str(|s| s == "\\@elt") || open.get_catcode() != Catcode::BEGIN {
+      return None;
+    }
+    let end = rest.iter().position(|t| !cref_name_char(t))?;
+    if rest[end].get_catcode() != Catcode::END {
+      return None;
+    }
+    found |= &rest[..end] == name;
+    tokens = &rest[end + 1..];
+  }
+  tokens.is_empty().then_some(found)
+}
+
+/// `\the\c@<counter>`, when `\c@<counter>` is a count register.
+fn cref_count_value(counter: &str) -> Option<i64> {
+  let register = lookup_register_definition(&T_CS!(&s!("\\c@{counter}")))?;
+  if !matches!(register.register_type, RegisterType::Number) || register.parameters.is_some() {
+    return None;
+  }
+  register.value_of(Vec::new()).map(|v| v.value_of())
 }
