@@ -100,7 +100,10 @@ fn native_prefix_matches_the_raw_macros() {
 #[test]
 fn edited_copy_runs_the_raw_macros() {
   let Some(path) = latexml_core::util::pathname::kpsewhich(&["cleveref.sty"]) else {
-    latexml::util::test::skip("edited_copy_runs_the_raw_macros", "no cleveref.sty in the host tree");
+    latexml::util::test::skip(
+      "edited_copy_runs_the_raw_macros",
+      "no cleveref.sty in the host tree",
+    );
     return;
   };
   let release = std::fs::read_to_string(&path).expect("read the host's cleveref.sty");
