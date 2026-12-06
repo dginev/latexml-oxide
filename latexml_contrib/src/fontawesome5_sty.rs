@@ -1,7 +1,8 @@
+use latexml_core::common::font::{defsize, tfm};
 use latexml_package::prelude::*;
 
-/// Runtime equivalent of `DefMacro!("\\faXxx[]", "\\faIcon[#1]{kebab}")`
-/// for the 1373 trivial FontAwesome 5 icon convenience macros below.
+/// Runtime equivalent of `DefMacro!("\\faXxx", "\\faPreselectedIcon{kebab}", protected => true)` for the 1373
+/// trivial FontAwesome 5 icon convenience macros below, as fontawesome5-generic-helper.sty:20-25 makes each.
 ///
 /// Each `DefMacro!` literal-pair arm expands at compile time into
 /// `parse_prototype!` + `compile_expansion!` calls that *inline* the
@@ -11,17 +12,1509 @@ use latexml_package::prelude::*;
 /// `load_definitions` function to ~100 KiB at the cost of one extra
 /// `format!` + `parse_prototype` + `tokenize_internal` per icon
 /// (~7 ms aggregate at engine bootstrap, never on the hot path).
-///
-/// Behaviour matches the macro arm: parameter list `[]` (one optional
-/// bracketed arg), expansion body packed via `Expandable::new`'s
-/// default pack_parameters path.
 fn def_fa5_icon(suffix: &str, kebab: &str) -> Result<()> {
-  let proto = format!("\\fa{suffix}[]");
+  let proto = format!("\\fa{suffix}");
   let (cs, params) = parse_prototype(&proto, true)?;
-  let body = mouth::tokenize_internal(TeXString::assembled(format!("\\faIcon[#1]{{{kebab}}}")));
-  def_macro(cs, params, ExpansionBody::Tokens(body), None)?;
+  let body = mouth::tokenize_internal(TeXString::assembled(format!(
+    "\\faPreselectedIcon{{{kebab}}}"
+  )));
+  let options = ExpandableOptions {
+    protected: true,
+    ..ExpandableOptions::default()
+  };
+  def_macro(cs, params, ExpansionBody::Tokens(body), Some(options))?;
   Ok(())
 }
+
+/// The icons fontawesome5.sty:172-192 names whose free fonts hold only their `-alt` form (`\faPencil` is
+/// `\faPreselectedIcon{pencil}`, which pdflatex cannot find): each prints its `-alt` form, starred or not (pending DG
+/// ruling FA5ALTONLY, OD #1244).
+const FA_ALT_ONLY: &[&str] = &[
+  "arrows",
+  "cloud-download",
+  "cloud-upload",
+  "compress-arrows",
+  "exchange",
+  "expand-arrows",
+  "external-link",
+  "external-link-square",
+  "level-down",
+  "level-up",
+  "pencil",
+  "shield",
+  "sign-in",
+  "sign-out",
+  "square-root",
+  "tachometer",
+  "ticket",
+];
+
+/// The icons fontawesome5-mapping.def names (1457, sorted), each with the `\faXxx` macro defined for it, if any, and
+/// its font and slot (`free3`, 76: fa5free3solid.tfm and fa5free3regular.tfm, slot 76). 84 have no macro: the 78 the
+/// `.def` gives none (`file-alt`, `dice-d6`), and `\faHtml5` and its five digit-named siblings, defined below; `signal`,
+/// `stopwatch` and `wifi`, which the `.def` gives none either, get `\faSignal`, `\faStopwatch` and `\faWifi`, plain
+/// icons where fontawesome5.sty:134-169 has `\fa__select:nw` commands. An icon the package does not know is its
+/// `icon-not-found` Error. `\faSync` is `sync`, which Perl named `rotate` (KPE #1406). Test `icon_table_is_the_mapping`.
+#[rustfmt::skip]
+const FA5_ICONS: &[(&str, Option<&str>, &str, u8)] = &[
+  ("500px", None, "brands0", 0),
+  ("accessible-icon", Some("AccessibleIcon"), "brands0", 1),
+  ("accusoft", Some("Accusoft"), "brands0", 2),
+  ("acquisitions-incorporated", Some("AcquisitionsIncorporated"), "brands0", 3),
+  ("ad", Some("Ad"), "free0", 0),
+  ("address-book", Some("AddressBook"), "free0", 1),
+  ("address-card", Some("AddressCard"), "free0", 2),
+  ("adjust", Some("Adjust"), "free0", 3),
+  ("adn", Some("Adn"), "brands0", 4),
+  ("adversal", Some("Adversal"), "brands0", 5),
+  ("affiliatetheme", Some("Affiliatetheme"), "brands0", 6),
+  ("air-freshener", Some("AirFreshener"), "free0", 4),
+  ("airbnb", Some("Airbnb"), "brands0", 7),
+  ("algolia", Some("Algolia"), "brands0", 8),
+  ("align-center", Some("AlignCenter"), "free0", 5),
+  ("align-justify", Some("AlignJustify"), "free0", 6),
+  ("align-left", Some("AlignLeft"), "free0", 7),
+  ("align-right", Some("AlignRight"), "free0", 8),
+  ("alipay", Some("Alipay"), "brands0", 9),
+  ("allergies", Some("Allergies"), "free0", 9),
+  ("amazon", Some("Amazon"), "brands0", 10),
+  ("amazon-pay", Some("AmazonPay"), "brands0", 11),
+  ("ambulance", Some("Ambulance"), "free0", 10),
+  ("american-sign-language-interpreting", Some("AmericanSignLanguageInterpreting"), "free0", 11),
+  ("amilia", Some("Amilia"), "brands0", 12),
+  ("anchor", Some("Anchor"), "free0", 12),
+  ("android", Some("Android"), "brands0", 13),
+  ("angellist", Some("Angellist"), "brands0", 14),
+  ("angle-double-down", Some("AngleDoubleDown"), "free0", 13),
+  ("angle-double-left", Some("AngleDoubleLeft"), "free0", 14),
+  ("angle-double-right", Some("AngleDoubleRight"), "free0", 15),
+  ("angle-double-up", Some("AngleDoubleUp"), "free0", 16),
+  ("angle-down", Some("AngleDown"), "free0", 17),
+  ("angle-left", Some("AngleLeft"), "free0", 18),
+  ("angle-right", Some("AngleRight"), "free0", 19),
+  ("angle-up", Some("AngleUp"), "free0", 20),
+  ("angry", Some("Angry"), "free0", 21),
+  ("angrycreative", Some("Angrycreative"), "brands0", 15),
+  ("angular", Some("Angular"), "brands0", 16),
+  ("ankh", Some("Ankh"), "free0", 22),
+  ("app-store", Some("AppStore"), "brands0", 20),
+  ("app-store-ios", Some("AppStoreIos"), "brands0", 21),
+  ("apper", Some("Apper"), "brands0", 17),
+  ("apple", Some("Apple"), "brands0", 18),
+  ("apple-alt", None, "free0", 23),
+  ("apple-pay", Some("ApplePay"), "brands0", 19),
+  ("archive", Some("Archive"), "free0", 24),
+  ("archway", Some("Archway"), "free0", 25),
+  ("arrow-alt-circle-down", Some("ArrowAltCircleDown"), "free0", 26),
+  ("arrow-alt-circle-left", Some("ArrowAltCircleLeft"), "free0", 27),
+  ("arrow-alt-circle-right", Some("ArrowAltCircleRight"), "free0", 28),
+  ("arrow-alt-circle-up", Some("ArrowAltCircleUp"), "free0", 29),
+  ("arrow-circle-down", Some("ArrowCircleDown"), "free0", 30),
+  ("arrow-circle-left", Some("ArrowCircleLeft"), "free0", 31),
+  ("arrow-circle-right", Some("ArrowCircleRight"), "free0", 32),
+  ("arrow-circle-up", Some("ArrowCircleUp"), "free0", 33),
+  ("arrow-down", Some("ArrowDown"), "free0", 34),
+  ("arrow-left", Some("ArrowLeft"), "free0", 35),
+  ("arrow-right", Some("ArrowRight"), "free0", 36),
+  ("arrow-up", Some("ArrowUp"), "free0", 40),
+  ("arrows-alt", None, "free0", 37),
+  ("arrows-alt-h", Some("ArrowsAltH"), "free0", 38),
+  ("arrows-alt-v", Some("ArrowsAltV"), "free0", 39),
+  ("artstation", Some("Artstation"), "brands0", 22),
+  ("assistive-listening-systems", Some("AssistiveListeningSystems"), "free0", 41),
+  ("asterisk", Some("Asterisk"), "free0", 42),
+  ("asymmetrik", Some("Asymmetrik"), "brands0", 23),
+  ("at", Some("At"), "free0", 43),
+  ("atlas", Some("Atlas"), "free0", 44),
+  ("atlassian", Some("Atlassian"), "brands0", 24),
+  ("atom", Some("Atom"), "free0", 45),
+  ("audible", Some("Audible"), "brands0", 25),
+  ("audio-description", Some("AudioDescription"), "free0", 46),
+  ("autoprefixer", Some("Autoprefixer"), "brands0", 26),
+  ("avianex", Some("Avianex"), "brands0", 27),
+  ("aviato", Some("Aviato"), "brands0", 28),
+  ("award", Some("Award"), "free0", 47),
+  ("aws", Some("Aws"), "brands0", 29),
+  ("baby", Some("Baby"), "free0", 48),
+  ("baby-carriage", Some("BabyCarriage"), "free0", 49),
+  ("backspace", Some("Backspace"), "free0", 50),
+  ("backward", Some("Backward"), "free0", 51),
+  ("bacon", Some("Bacon"), "free0", 52),
+  ("bacteria", Some("Bacteria"), "free0", 53),
+  ("bacterium", Some("Bacterium"), "free0", 54),
+  ("bahai", Some("Bahai"), "free0", 55),
+  ("balance-scale", Some("BalanceScale"), "free0", 56),
+  ("balance-scale-left", Some("BalanceScaleLeft"), "free0", 57),
+  ("balance-scale-right", Some("BalanceScaleRight"), "free0", 58),
+  ("ban", Some("Ban"), "free0", 59),
+  ("band-aid", Some("BandAid"), "free0", 60),
+  ("bandcamp", Some("Bandcamp"), "brands0", 30),
+  ("barcode", Some("Barcode"), "free0", 61),
+  ("bars", Some("Bars"), "free0", 62),
+  ("baseball-ball", Some("BaseballBall"), "free0", 63),
+  ("basketball-ball", Some("BasketballBall"), "free0", 64),
+  ("bath", Some("Bath"), "free0", 65),
+  ("battery-empty", Some("BatteryEmpty"), "free0", 66),
+  ("battery-full", Some("BatteryFull"), "free0", 67),
+  ("battery-half", Some("BatteryHalf"), "free0", 68),
+  ("battery-quarter", Some("BatteryQuarter"), "free0", 69),
+  ("battery-three-quarters", Some("BatteryThreeQuarters"), "free0", 70),
+  ("battle-net", Some("BattleNet"), "brands0", 31),
+  ("bed", Some("Bed"), "free0", 71),
+  ("beer", Some("Beer"), "free0", 72),
+  ("behance", Some("Behance"), "brands0", 32),
+  ("behance-square", Some("BehanceSquare"), "brands0", 33),
+  ("bell", Some("Bell"), "free0", 73),
+  ("bell-slash", Some("BellSlash"), "free0", 74),
+  ("bezier-curve", Some("BezierCurve"), "free0", 75),
+  ("bible", Some("Bible"), "free0", 76),
+  ("bicycle", Some("Bicycle"), "free0", 77),
+  ("biking", Some("Biking"), "free0", 78),
+  ("bimobject", Some("Bimobject"), "brands0", 34),
+  ("binoculars", Some("Binoculars"), "free0", 79),
+  ("biohazard", Some("Biohazard"), "free0", 80),
+  ("birthday-cake", Some("BirthdayCake"), "free0", 81),
+  ("bitbucket", Some("Bitbucket"), "brands0", 35),
+  ("bitcoin", Some("Bitcoin"), "brands0", 36),
+  ("bity", Some("Bity"), "brands0", 37),
+  ("black-tie", Some("BlackTie"), "brands0", 39),
+  ("blackberry", Some("Blackberry"), "brands0", 38),
+  ("blender", Some("Blender"), "free0", 82),
+  ("blender-phone", Some("BlenderPhone"), "free0", 83),
+  ("blind", Some("Blind"), "free0", 84),
+  ("blog", Some("Blog"), "free0", 85),
+  ("blogger", Some("Blogger"), "brands0", 40),
+  ("blogger-b", Some("BloggerB"), "brands0", 41),
+  ("bluetooth", Some("Bluetooth"), "brands0", 42),
+  ("bluetooth-b", Some("BluetoothB"), "brands0", 43),
+  ("bold", Some("Bold"), "free0", 86),
+  ("bolt", Some("Bolt"), "free0", 87),
+  ("bomb", Some("Bomb"), "free0", 88),
+  ("bone", Some("Bone"), "free0", 89),
+  ("bong", Some("Bong"), "free0", 90),
+  ("book", Some("Book"), "free0", 91),
+  ("book-dead", Some("BookDead"), "free0", 92),
+  ("book-medical", Some("BookMedical"), "free0", 94),
+  ("book-open", Some("BookOpen"), "free0", 95),
+  ("book-reader", Some("BookReader"), "free0", 96),
+  ("bookmark", Some("Bookmark"), "free0", 93),
+  ("bootstrap", Some("Bootstrap"), "brands0", 44),
+  ("border-all", Some("BorderAll"), "free0", 97),
+  ("border-none", Some("BorderNone"), "free0", 98),
+  ("border-style", Some("BorderStyle"), "free0", 99),
+  ("bowling-ball", Some("BowlingBall"), "free0", 100),
+  ("box", Some("Box"), "free0", 101),
+  ("box-open", Some("BoxOpen"), "free0", 103),
+  ("box-tissue", Some("BoxTissue"), "free0", 104),
+  ("boxes", Some("Boxes"), "free0", 102),
+  ("braille", Some("Braille"), "free0", 105),
+  ("brain", Some("Brain"), "free0", 106),
+  ("bread-slice", Some("BreadSlice"), "free0", 107),
+  ("briefcase", Some("Briefcase"), "free0", 108),
+  ("briefcase-medical", Some("BriefcaseMedical"), "free0", 109),
+  ("broadcast-tower", Some("BroadcastTower"), "free0", 110),
+  ("broom", Some("Broom"), "free0", 111),
+  ("brush", Some("Brush"), "free0", 112),
+  ("btc", Some("Btc"), "brands0", 45),
+  ("buffer", Some("Buffer"), "brands0", 46),
+  ("bug", Some("Bug"), "free0", 113),
+  ("building", Some("Building"), "free0", 114),
+  ("bullhorn", Some("Bullhorn"), "free0", 115),
+  ("bullseye", Some("Bullseye"), "free0", 116),
+  ("burn", Some("Burn"), "free0", 117),
+  ("buromobelexperte", Some("Buromobelexperte"), "brands0", 47),
+  ("bus", Some("Bus"), "free0", 118),
+  ("bus-alt", None, "free0", 119),
+  ("business-time", Some("BusinessTime"), "free0", 120),
+  ("buy-n-large", Some("BuyNLarge"), "brands0", 48),
+  ("buysellads", Some("Buysellads"), "brands0", 49),
+  ("calculator", Some("Calculator"), "free0", 121),
+  ("calendar", Some("Calendar"), "free0", 122),
+  ("calendar-alt", None, "free0", 123),
+  ("calendar-check", Some("CalendarCheck"), "free0", 124),
+  ("calendar-day", Some("CalendarDay"), "free0", 125),
+  ("calendar-minus", Some("CalendarMinus"), "free0", 126),
+  ("calendar-plus", Some("CalendarPlus"), "free0", 127),
+  ("calendar-times", Some("CalendarTimes"), "free0", 128),
+  ("calendar-week", Some("CalendarWeek"), "free0", 129),
+  ("camera", Some("Camera"), "free0", 130),
+  ("camera-retro", Some("CameraRetro"), "free0", 131),
+  ("campground", Some("Campground"), "free0", 132),
+  ("canadian-maple-leaf", Some("CanadianMapleLeaf"), "brands0", 50),
+  ("candy-cane", Some("CandyCane"), "free0", 133),
+  ("cannabis", Some("Cannabis"), "free0", 134),
+  ("capsules", Some("Capsules"), "free0", 135),
+  ("car", Some("Car"), "free0", 136),
+  ("car-alt", None, "free0", 137),
+  ("car-battery", Some("CarBattery"), "free0", 139),
+  ("car-crash", Some("CarCrash"), "free0", 140),
+  ("car-side", Some("CarSide"), "free0", 150),
+  ("caravan", Some("Caravan"), "free0", 138),
+  ("caret-down", Some("CaretDown"), "free0", 141),
+  ("caret-left", Some("CaretLeft"), "free0", 142),
+  ("caret-right", Some("CaretRight"), "free0", 143),
+  ("caret-square-down", Some("CaretSquareDown"), "free0", 144),
+  ("caret-square-left", Some("CaretSquareLeft"), "free0", 145),
+  ("caret-square-right", Some("CaretSquareRight"), "free0", 146),
+  ("caret-square-up", Some("CaretSquareUp"), "free0", 147),
+  ("caret-up", Some("CaretUp"), "free0", 148),
+  ("carrot", Some("Carrot"), "free0", 149),
+  ("cart-arrow-down", Some("CartArrowDown"), "free0", 151),
+  ("cart-plus", Some("CartPlus"), "free0", 152),
+  ("cash-register", Some("CashRegister"), "free0", 153),
+  ("cat", Some("Cat"), "free0", 154),
+  ("cc-amazon-pay", Some("CcAmazonPay"), "brands0", 51),
+  ("cc-amex", Some("CcAmex"), "brands0", 52),
+  ("cc-apple-pay", Some("CcApplePay"), "brands0", 53),
+  ("cc-diners-club", Some("CcDinersClub"), "brands0", 54),
+  ("cc-discover", Some("CcDiscover"), "brands0", 55),
+  ("cc-jcb", Some("CcJcb"), "brands0", 56),
+  ("cc-mastercard", Some("CcMastercard"), "brands0", 57),
+  ("cc-paypal", Some("CcPaypal"), "brands0", 58),
+  ("cc-stripe", Some("CcStripe"), "brands0", 59),
+  ("cc-visa", Some("CcVisa"), "brands0", 60),
+  ("centercode", Some("Centercode"), "brands0", 61),
+  ("centos", Some("Centos"), "brands0", 62),
+  ("certificate", Some("Certificate"), "free0", 155),
+  ("chair", Some("Chair"), "free0", 156),
+  ("chalkboard", Some("Chalkboard"), "free0", 157),
+  ("chalkboard-teacher", Some("ChalkboardTeacher"), "free0", 158),
+  ("charging-station", Some("ChargingStation"), "free0", 159),
+  ("chart-area", Some("ChartArea"), "free0", 160),
+  ("chart-bar", Some("ChartBar"), "free0", 161),
+  ("chart-line", Some("ChartLine"), "free0", 162),
+  ("chart-pie", Some("ChartPie"), "free0", 163),
+  ("check", Some("Check"), "free0", 164),
+  ("check-circle", Some("CheckCircle"), "free0", 165),
+  ("check-double", Some("CheckDouble"), "free0", 166),
+  ("check-square", Some("CheckSquare"), "free0", 167),
+  ("cheese", Some("Cheese"), "free0", 168),
+  ("chess", Some("Chess"), "free0", 169),
+  ("chess-bishop", Some("ChessBishop"), "free0", 170),
+  ("chess-board", Some("ChessBoard"), "free0", 171),
+  ("chess-king", Some("ChessKing"), "free0", 172),
+  ("chess-knight", Some("ChessKnight"), "free0", 173),
+  ("chess-pawn", Some("ChessPawn"), "free0", 174),
+  ("chess-queen", Some("ChessQueen"), "free0", 175),
+  ("chess-rook", Some("ChessRook"), "free0", 176),
+  ("chevron-circle-down", Some("ChevronCircleDown"), "free0", 177),
+  ("chevron-circle-left", Some("ChevronCircleLeft"), "free0", 178),
+  ("chevron-circle-right", Some("ChevronCircleRight"), "free0", 179),
+  ("chevron-circle-up", Some("ChevronCircleUp"), "free0", 180),
+  ("chevron-down", Some("ChevronDown"), "free0", 181),
+  ("chevron-left", Some("ChevronLeft"), "free0", 182),
+  ("chevron-right", Some("ChevronRight"), "free0", 183),
+  ("chevron-up", Some("ChevronUp"), "free0", 184),
+  ("child", Some("Child"), "free0", 185),
+  ("chrome", Some("Chrome"), "brands0", 63),
+  ("chromecast", Some("Chromecast"), "brands0", 64),
+  ("church", Some("Church"), "free0", 186),
+  ("circle", Some("Circle"), "free0", 187),
+  ("circle-notch", Some("CircleNotch"), "free0", 188),
+  ("city", Some("City"), "free0", 189),
+  ("clinic-medical", Some("ClinicMedical"), "free0", 190),
+  ("clipboard", Some("Clipboard"), "free0", 191),
+  ("clipboard-check", Some("ClipboardCheck"), "free0", 192),
+  ("clipboard-list", Some("ClipboardList"), "free0", 193),
+  ("clock", Some("Clock"), "free0", 194),
+  ("clone", Some("Clone"), "free0", 195),
+  ("closed-captioning", Some("ClosedCaptioning"), "free0", 196),
+  ("cloud", Some("Cloud"), "free0", 197),
+  ("cloud-download-alt", None, "free0", 198),
+  ("cloud-meatball", Some("CloudMeatball"), "free0", 199),
+  ("cloud-moon", Some("CloudMoon"), "free0", 200),
+  ("cloud-moon-rain", Some("CloudMoonRain"), "free0", 201),
+  ("cloud-rain", Some("CloudRain"), "free0", 202),
+  ("cloud-showers-heavy", Some("CloudShowersHeavy"), "free0", 203),
+  ("cloud-sun", Some("CloudSun"), "free0", 204),
+  ("cloud-sun-rain", Some("CloudSunRain"), "free0", 205),
+  ("cloud-upload-alt", None, "free0", 206),
+  ("cloudflare", Some("Cloudflare"), "brands0", 65),
+  ("cloudscale", Some("Cloudscale"), "brands0", 66),
+  ("cloudsmith", Some("Cloudsmith"), "brands0", 67),
+  ("cloudversify", Some("Cloudversify"), "brands0", 68),
+  ("cocktail", Some("Cocktail"), "free0", 207),
+  ("code", Some("Code"), "free0", 208),
+  ("code-branch", Some("CodeBranch"), "free0", 209),
+  ("codepen", Some("Codepen"), "brands0", 69),
+  ("codiepie", Some("Codiepie"), "brands0", 70),
+  ("coffee", Some("Coffee"), "free0", 210),
+  ("cog", Some("Cog"), "free0", 211),
+  ("cogs", Some("Cogs"), "free0", 212),
+  ("coins", Some("Coins"), "free0", 213),
+  ("columns", Some("Columns"), "free0", 214),
+  ("comment", Some("Comment"), "free0", 215),
+  ("comment-alt", None, "free0", 216),
+  ("comment-dollar", Some("CommentDollar"), "free0", 217),
+  ("comment-dots", Some("CommentDots"), "free0", 218),
+  ("comment-medical", Some("CommentMedical"), "free0", 219),
+  ("comment-slash", Some("CommentSlash"), "free0", 222),
+  ("comments", Some("Comments"), "free0", 220),
+  ("comments-dollar", Some("CommentsDollar"), "free0", 221),
+  ("compact-disc", Some("CompactDisc"), "free0", 223),
+  ("compass", Some("Compass"), "free0", 224),
+  ("compress", Some("Compress"), "free0", 225),
+  ("compress-alt", None, "free0", 226),
+  ("compress-arrows-alt", None, "free0", 227),
+  ("concierge-bell", Some("ConciergeBell"), "free0", 228),
+  ("confluence", Some("Confluence"), "brands0", 71),
+  ("connectdevelop", Some("Connectdevelop"), "brands0", 72),
+  ("contao", Some("Contao"), "brands0", 73),
+  ("cookie", Some("Cookie"), "free0", 229),
+  ("cookie-bite", Some("CookieBite"), "free0", 230),
+  ("copy", Some("Copy"), "free0", 231),
+  ("copyright", Some("Copyright"), "free0", 232),
+  ("cotton-bureau", Some("CottonBureau"), "brands0", 74),
+  ("couch", Some("Couch"), "free0", 233),
+  ("cpanel", Some("Cpanel"), "brands0", 75),
+  ("creative-commons", Some("CreativeCommons"), "brands0", 76),
+  ("creative-commons-by", Some("CreativeCommonsBy"), "brands0", 77),
+  ("creative-commons-nc", Some("CreativeCommonsNc"), "brands0", 78),
+  ("creative-commons-nc-eu", Some("CreativeCommonsNcEu"), "brands0", 79),
+  ("creative-commons-nc-jp", Some("CreativeCommonsNcJp"), "brands0", 80),
+  ("creative-commons-nd", Some("CreativeCommonsNd"), "brands0", 81),
+  ("creative-commons-pd", Some("CreativeCommonsPd"), "brands0", 82),
+  ("creative-commons-pd-alt", None, "brands0", 83),
+  ("creative-commons-remix", Some("CreativeCommonsRemix"), "brands0", 84),
+  ("creative-commons-sa", Some("CreativeCommonsSa"), "brands0", 85),
+  ("creative-commons-sampling", Some("CreativeCommonsSampling"), "brands0", 86),
+  ("creative-commons-sampling-plus", Some("CreativeCommonsSamplingPlus"), "brands0", 87),
+  ("creative-commons-share", Some("CreativeCommonsShare"), "brands0", 88),
+  ("creative-commons-zero", Some("CreativeCommonsZero"), "brands0", 89),
+  ("credit-card", Some("CreditCard"), "free0", 234),
+  ("critical-role", Some("CriticalRole"), "brands0", 90),
+  ("crop", Some("Crop"), "free0", 235),
+  ("crop-alt", None, "free0", 236),
+  ("cross", Some("Cross"), "free0", 237),
+  ("crosshairs", Some("Crosshairs"), "free0", 238),
+  ("crow", Some("Crow"), "free0", 239),
+  ("crown", Some("Crown"), "free0", 240),
+  ("crutch", Some("Crutch"), "free0", 241),
+  ("css3", None, "brands0", 91),
+  ("css3-alt", None, "brands0", 92),
+  ("cube", Some("Cube"), "free0", 242),
+  ("cubes", Some("Cubes"), "free0", 243),
+  ("cut", Some("Cut"), "free0", 244),
+  ("cuttlefish", Some("Cuttlefish"), "brands0", 93),
+  ("d-and-d", Some("DAndD"), "brands0", 95),
+  ("d-and-d-beyond", Some("DAndDBeyond"), "brands0", 96),
+  ("dailymotion", Some("Dailymotion"), "brands0", 94),
+  ("dashcube", Some("Dashcube"), "brands0", 97),
+  ("database", Some("Database"), "free0", 245),
+  ("deaf", Some("Deaf"), "free0", 246),
+  ("deezer", Some("Deezer"), "brands0", 98),
+  ("delicious", Some("Delicious"), "brands0", 99),
+  ("democrat", Some("Democrat"), "free0", 247),
+  ("deploydog", Some("Deploydog"), "brands0", 100),
+  ("deskpro", Some("Deskpro"), "brands0", 101),
+  ("desktop", Some("Desktop"), "free0", 248),
+  ("dev", Some("Dev"), "brands0", 102),
+  ("deviantart", Some("Deviantart"), "brands0", 103),
+  ("dharmachakra", Some("Dharmachakra"), "free0", 249),
+  ("dhl", Some("Dhl"), "brands0", 104),
+  ("diagnoses", Some("Diagnoses"), "free0", 250),
+  ("diaspora", Some("Diaspora"), "brands0", 105),
+  ("dice", Some("Dice"), "free0", 251),
+  ("dice-d20", None, "free0", 252),
+  ("dice-d6", None, "free0", 253),
+  ("dice-five", Some("DiceFive"), "free0", 254),
+  ("dice-four", Some("DiceFour"), "free0", 255),
+  ("dice-one", Some("DiceOne"), "free1", 0),
+  ("dice-six", Some("DiceSix"), "free1", 1),
+  ("dice-three", Some("DiceThree"), "free1", 2),
+  ("dice-two", Some("DiceTwo"), "free1", 3),
+  ("digg", Some("Digg"), "brands0", 106),
+  ("digital-ocean", Some("DigitalOcean"), "brands0", 107),
+  ("digital-tachograph", Some("DigitalTachograph"), "free1", 4),
+  ("directions", Some("Directions"), "free1", 5),
+  ("discord", Some("Discord"), "brands0", 108),
+  ("discourse", Some("Discourse"), "brands0", 109),
+  ("disease", Some("Disease"), "free1", 6),
+  ("divide", Some("Divide"), "free1", 7),
+  ("dizzy", Some("Dizzy"), "free1", 8),
+  ("dna", Some("Dna"), "free1", 9),
+  ("dochub", Some("Dochub"), "brands0", 110),
+  ("docker", Some("Docker"), "brands0", 111),
+  ("dog", Some("Dog"), "free1", 10),
+  ("dollar-sign", Some("DollarSign"), "free1", 11),
+  ("dolly", Some("Dolly"), "free1", 12),
+  ("dolly-flatbed", Some("DollyFlatbed"), "free1", 13),
+  ("donate", Some("Donate"), "free1", 14),
+  ("door-closed", Some("DoorClosed"), "free1", 15),
+  ("door-open", Some("DoorOpen"), "free1", 16),
+  ("dot-circle", Some("DotCircle"), "free1", 17),
+  ("dove", Some("Dove"), "free1", 18),
+  ("download", Some("Download"), "free1", 19),
+  ("draft2digital", None, "brands0", 112),
+  ("drafting-compass", Some("DraftingCompass"), "free1", 20),
+  ("dragon", Some("Dragon"), "free1", 21),
+  ("draw-polygon", Some("DrawPolygon"), "free1", 22),
+  ("dribbble", Some("Dribbble"), "brands0", 113),
+  ("dribbble-square", Some("DribbbleSquare"), "brands0", 114),
+  ("dropbox", Some("Dropbox"), "brands0", 115),
+  ("drum", Some("Drum"), "free1", 23),
+  ("drum-steelpan", Some("DrumSteelpan"), "free1", 24),
+  ("drumstick-bite", Some("DrumstickBite"), "free1", 25),
+  ("drupal", Some("Drupal"), "brands0", 116),
+  ("dumbbell", Some("Dumbbell"), "free1", 26),
+  ("dumpster", Some("Dumpster"), "free1", 27),
+  ("dumpster-fire", Some("DumpsterFire"), "free1", 28),
+  ("dungeon", Some("Dungeon"), "free1", 29),
+  ("dyalog", Some("Dyalog"), "brands0", 117),
+  ("earlybirds", Some("Earlybirds"), "brands0", 118),
+  ("ebay", Some("Ebay"), "brands0", 119),
+  ("edge", Some("Edge"), "brands0", 120),
+  ("edge-legacy", Some("EdgeLegacy"), "brands0", 121),
+  ("edit", Some("Edit"), "free1", 30),
+  ("egg", Some("Egg"), "free1", 31),
+  ("eject", Some("Eject"), "free1", 32),
+  ("elementor", Some("Elementor"), "brands0", 122),
+  ("ellipsis-h", Some("EllipsisH"), "free1", 33),
+  ("ellipsis-v", Some("EllipsisV"), "free1", 34),
+  ("ello", Some("Ello"), "brands0", 123),
+  ("ember", Some("Ember"), "brands0", 124),
+  ("empire", Some("Empire"), "brands0", 125),
+  ("envelope", Some("Envelope"), "free1", 35),
+  ("envelope-open", Some("EnvelopeOpen"), "free1", 36),
+  ("envelope-open-text", Some("EnvelopeOpenText"), "free1", 37),
+  ("envelope-square", Some("EnvelopeSquare"), "free1", 38),
+  ("envira", Some("Envira"), "brands0", 126),
+  ("equals", Some("Equals"), "free1", 39),
+  ("eraser", Some("Eraser"), "free1", 40),
+  ("erlang", Some("Erlang"), "brands0", 127),
+  ("ethereum", Some("Ethereum"), "brands0", 128),
+  ("ethernet", Some("Ethernet"), "free1", 41),
+  ("etsy", Some("Etsy"), "brands0", 129),
+  ("euro-sign", Some("EuroSign"), "free1", 42),
+  ("evernote", Some("Evernote"), "brands0", 130),
+  ("exchange-alt", None, "free1", 43),
+  ("exclamation", Some("Exclamation"), "free1", 44),
+  ("exclamation-circle", Some("ExclamationCircle"), "free1", 45),
+  ("exclamation-triangle", Some("ExclamationTriangle"), "free1", 46),
+  ("expand", Some("Expand"), "free1", 47),
+  ("expand-alt", None, "free1", 48),
+  ("expand-arrows-alt", None, "free1", 49),
+  ("expeditedssl", Some("Expeditedssl"), "brands0", 131),
+  ("external-link-alt", None, "free1", 50),
+  ("external-link-square-alt", None, "free1", 51),
+  ("eye", Some("Eye"), "free1", 52),
+  ("eye-dropper", Some("EyeDropper"), "free1", 53),
+  ("eye-slash", Some("EyeSlash"), "free1", 54),
+  ("facebook", Some("Facebook"), "brands0", 132),
+  ("facebook-f", Some("FacebookF"), "brands0", 133),
+  ("facebook-messenger", Some("FacebookMessenger"), "brands0", 134),
+  ("facebook-square", Some("FacebookSquare"), "brands0", 135),
+  ("fan", Some("Fan"), "free1", 55),
+  ("fantasy-flight-games", Some("FantasyFlightGames"), "brands0", 136),
+  ("fast-backward", Some("FastBackward"), "free1", 56),
+  ("fast-forward", Some("FastForward"), "free1", 57),
+  ("faucet", Some("Faucet"), "free1", 58),
+  ("fax", Some("Fax"), "free1", 59),
+  ("feather", Some("Feather"), "free1", 60),
+  ("feather-alt", None, "free1", 61),
+  ("fedex", Some("Fedex"), "brands0", 137),
+  ("fedora", Some("Fedora"), "brands0", 138),
+  ("female", Some("Female"), "free1", 62),
+  ("fighter-jet", Some("FighterJet"), "free1", 63),
+  ("figma", Some("Figma"), "brands0", 139),
+  ("file", Some("File"), "free1", 64),
+  ("file-alt", None, "free1", 65),
+  ("file-archive", Some("FileArchive"), "free1", 66),
+  ("file-audio", Some("FileAudio"), "free1", 67),
+  ("file-code", Some("FileCode"), "free1", 68),
+  ("file-contract", Some("FileContract"), "free1", 69),
+  ("file-csv", Some("FileCsv"), "free1", 70),
+  ("file-download", Some("FileDownload"), "free1", 71),
+  ("file-excel", Some("FileExcel"), "free1", 72),
+  ("file-export", Some("FileExport"), "free1", 73),
+  ("file-image", Some("FileImage"), "free1", 74),
+  ("file-import", Some("FileImport"), "free1", 75),
+  ("file-invoice", Some("FileInvoice"), "free1", 76),
+  ("file-invoice-dollar", Some("FileInvoiceDollar"), "free1", 77),
+  ("file-medical", Some("FileMedical"), "free1", 78),
+  ("file-medical-alt", None, "free1", 79),
+  ("file-pdf", Some("FilePdf"), "free1", 80),
+  ("file-powerpoint", Some("FilePowerpoint"), "free1", 81),
+  ("file-prescription", Some("FilePrescription"), "free1", 82),
+  ("file-signature", Some("FileSignature"), "free1", 83),
+  ("file-upload", Some("FileUpload"), "free1", 84),
+  ("file-video", Some("FileVideo"), "free1", 85),
+  ("file-word", Some("FileWord"), "free1", 86),
+  ("fill", Some("Fill"), "free1", 87),
+  ("fill-drip", Some("FillDrip"), "free1", 88),
+  ("film", Some("Film"), "free1", 89),
+  ("filter", Some("Filter"), "free1", 90),
+  ("fingerprint", Some("Fingerprint"), "free1", 91),
+  ("fire", Some("Fire"), "free1", 92),
+  ("fire-alt", None, "free1", 93),
+  ("fire-extinguisher", Some("FireExtinguisher"), "free1", 94),
+  ("firefox", Some("Firefox"), "brands0", 140),
+  ("firefox-browser", Some("FirefoxBrowser"), "brands0", 141),
+  ("first-aid", Some("FirstAid"), "free1", 95),
+  ("first-order", Some("FirstOrder"), "brands0", 143),
+  ("first-order-alt", None, "brands0", 144),
+  ("firstdraft", Some("Firstdraft"), "brands0", 142),
+  ("fish", Some("Fish"), "free1", 96),
+  ("fist-raised", Some("FistRaised"), "free1", 97),
+  ("flag", Some("Flag"), "free1", 98),
+  ("flag-checkered", Some("FlagCheckered"), "free1", 99),
+  ("flag-usa", Some("FlagUsa"), "free1", 100),
+  ("flask", Some("Flask"), "free1", 101),
+  ("flickr", Some("Flickr"), "brands0", 145),
+  ("flipboard", Some("Flipboard"), "brands0", 146),
+  ("flushed", Some("Flushed"), "free1", 102),
+  ("fly", Some("Fly"), "brands0", 147),
+  ("folder", Some("Folder"), "free1", 103),
+  ("folder-minus", Some("FolderMinus"), "free1", 104),
+  ("folder-open", Some("FolderOpen"), "free1", 105),
+  ("folder-plus", Some("FolderPlus"), "free1", 106),
+  ("font", Some("Font"), "free1", 107),
+  ("font-awesome", Some("FontAwesome"), "brands0", 148),
+  ("font-awesome-alt", None, "brands0", 149),
+  ("font-awesome-flag", Some("FontAwesomeFlag"), "brands0", 150),
+  ("fonticons", Some("Fonticons"), "brands0", 151),
+  ("fonticons-fi", Some("FonticonsFi"), "brands0", 152),
+  ("football-ball", Some("FootballBall"), "free1", 108),
+  ("fort-awesome", Some("FortAwesome"), "brands0", 153),
+  ("fort-awesome-alt", None, "brands0", 154),
+  ("forumbee", Some("Forumbee"), "brands0", 155),
+  ("forward", Some("Forward"), "free1", 109),
+  ("foursquare", Some("Foursquare"), "brands0", 156),
+  ("free-code-camp", Some("FreeCodeCamp"), "brands0", 158),
+  ("freebsd", Some("Freebsd"), "brands0", 157),
+  ("frog", Some("Frog"), "free1", 110),
+  ("frown", Some("Frown"), "free1", 111),
+  ("frown-open", Some("FrownOpen"), "free1", 112),
+  ("fulcrum", Some("Fulcrum"), "brands0", 159),
+  ("funnel-dollar", Some("FunnelDollar"), "free1", 113),
+  ("futbol", Some("Futbol"), "free1", 114),
+  ("galactic-republic", Some("GalacticRepublic"), "brands0", 160),
+  ("galactic-senate", Some("GalacticSenate"), "brands0", 161),
+  ("gamepad", Some("Gamepad"), "free1", 115),
+  ("gas-pump", Some("GasPump"), "free1", 116),
+  ("gavel", Some("Gavel"), "free1", 117),
+  ("gem", Some("Gem"), "free1", 118),
+  ("genderless", Some("Genderless"), "free1", 119),
+  ("get-pocket", Some("GetPocket"), "brands0", 162),
+  ("gg", Some("Gg"), "brands0", 163),
+  ("gg-circle", Some("GgCircle"), "brands0", 164),
+  ("ghost", Some("Ghost"), "free1", 120),
+  ("gift", Some("Gift"), "free1", 121),
+  ("gifts", Some("Gifts"), "free1", 122),
+  ("git", Some("Git"), "brands0", 165),
+  ("git-alt", None, "brands0", 166),
+  ("git-square", Some("GitSquare"), "brands0", 172),
+  ("github", Some("Github"), "brands0", 167),
+  ("github-alt", None, "brands0", 168),
+  ("github-square", Some("GithubSquare"), "brands0", 169),
+  ("gitkraken", Some("Gitkraken"), "brands0", 170),
+  ("gitlab", Some("Gitlab"), "brands0", 171),
+  ("gitter", Some("Gitter"), "brands0", 173),
+  ("glass-cheers", Some("GlassCheers"), "free1", 123),
+  ("glass-martini", Some("GlassMartini"), "free1", 125),
+  ("glass-martini-alt", None, "free1", 126),
+  ("glass-whiskey", Some("GlassWhiskey"), "free1", 127),
+  ("glasses", Some("Glasses"), "free1", 124),
+  ("glide", Some("Glide"), "brands0", 174),
+  ("glide-g", Some("GlideG"), "brands0", 175),
+  ("globe", Some("Globe"), "free1", 128),
+  ("globe-africa", Some("GlobeAfrica"), "free1", 129),
+  ("globe-americas", Some("GlobeAmericas"), "free1", 130),
+  ("globe-asia", Some("GlobeAsia"), "free1", 131),
+  ("globe-europe", Some("GlobeEurope"), "free1", 132),
+  ("gofore", Some("Gofore"), "brands0", 176),
+  ("golf-ball", Some("GolfBall"), "free1", 133),
+  ("goodreads", Some("Goodreads"), "brands0", 177),
+  ("goodreads-g", Some("GoodreadsG"), "brands0", 178),
+  ("google", Some("Google"), "brands0", 179),
+  ("google-drive", Some("GoogleDrive"), "brands0", 180),
+  ("google-pay", Some("GooglePay"), "brands0", 181),
+  ("google-play", Some("GooglePlay"), "brands0", 182),
+  ("google-plus", Some("GooglePlus"), "brands0", 183),
+  ("google-plus-g", Some("GooglePlusG"), "brands0", 184),
+  ("google-plus-square", Some("GooglePlusSquare"), "brands0", 185),
+  ("google-wallet", Some("GoogleWallet"), "brands0", 186),
+  ("gopuram", Some("Gopuram"), "free1", 134),
+  ("graduation-cap", Some("GraduationCap"), "free1", 135),
+  ("gratipay", Some("Gratipay"), "brands0", 187),
+  ("grav", Some("Grav"), "brands0", 188),
+  ("greater-than", Some("GreaterThan"), "free1", 136),
+  ("greater-than-equal", Some("GreaterThanEqual"), "free1", 137),
+  ("grimace", Some("Grimace"), "free1", 138),
+  ("grin", Some("Grin"), "free1", 139),
+  ("grin-alt", None, "free1", 140),
+  ("grin-beam", Some("GrinBeam"), "free1", 141),
+  ("grin-beam-sweat", Some("GrinBeamSweat"), "free1", 142),
+  ("grin-hearts", Some("GrinHearts"), "free1", 143),
+  ("grin-squint", Some("GrinSquint"), "free1", 144),
+  ("grin-squint-tears", Some("GrinSquintTears"), "free1", 145),
+  ("grin-stars", Some("GrinStars"), "free1", 146),
+  ("grin-tears", Some("GrinTears"), "free1", 147),
+  ("grin-tongue", Some("GrinTongue"), "free1", 148),
+  ("grin-tongue-squint", Some("GrinTongueSquint"), "free1", 149),
+  ("grin-tongue-wink", Some("GrinTongueWink"), "free1", 150),
+  ("grin-wink", Some("GrinWink"), "free1", 151),
+  ("grip-horizontal", Some("GripHorizontal"), "free1", 152),
+  ("grip-lines", Some("GripLines"), "free1", 153),
+  ("grip-lines-vertical", Some("GripLinesVertical"), "free1", 154),
+  ("grip-vertical", Some("GripVertical"), "free1", 155),
+  ("gripfire", Some("Gripfire"), "brands0", 189),
+  ("grunt", Some("Grunt"), "brands0", 190),
+  ("guilded", Some("Guilded"), "brands0", 191),
+  ("guitar", Some("Guitar"), "free1", 156),
+  ("gulp", Some("Gulp"), "brands0", 192),
+  ("h-square", Some("HSquare"), "free1", 226),
+  ("hacker-news", Some("HackerNews"), "brands0", 193),
+  ("hacker-news-square", Some("HackerNewsSquare"), "brands0", 194),
+  ("hackerrank", Some("Hackerrank"), "brands0", 195),
+  ("hamburger", Some("Hamburger"), "free1", 157),
+  ("hammer", Some("Hammer"), "free1", 158),
+  ("hamsa", Some("Hamsa"), "free1", 159),
+  ("hand-holding", Some("HandHolding"), "free1", 160),
+  ("hand-holding-heart", Some("HandHoldingHeart"), "free1", 161),
+  ("hand-holding-medical", Some("HandHoldingMedical"), "free1", 162),
+  ("hand-holding-usd", Some("HandHoldingUsd"), "free1", 163),
+  ("hand-holding-water", Some("HandHoldingWater"), "free1", 164),
+  ("hand-lizard", Some("HandLizard"), "free1", 165),
+  ("hand-middle-finger", Some("HandMiddleFinger"), "free1", 166),
+  ("hand-paper", Some("HandPaper"), "free1", 167),
+  ("hand-peace", Some("HandPeace"), "free1", 168),
+  ("hand-point-down", Some("HandPointDown"), "free1", 169),
+  ("hand-point-left", Some("HandPointLeft"), "free1", 171),
+  ("hand-point-right", Some("HandPointRight"), "free1", 172),
+  ("hand-point-up", Some("HandPointUp"), "free1", 173),
+  ("hand-pointer", Some("HandPointer"), "free1", 170),
+  ("hand-rock", Some("HandRock"), "free1", 174),
+  ("hand-scissors", Some("HandScissors"), "free1", 176),
+  ("hand-sparkles", Some("HandSparkles"), "free1", 181),
+  ("hand-spock", Some("HandSpock"), "free1", 182),
+  ("hands", Some("Hands"), "free1", 175),
+  ("hands-helping", Some("HandsHelping"), "free1", 180),
+  ("hands-wash", Some("HandsWash"), "free1", 183),
+  ("handshake", Some("Handshake"), "free1", 177),
+  ("handshake-alt-slash", Some("HandshakeAltSlash"), "free1", 178),
+  ("handshake-slash", Some("HandshakeSlash"), "free1", 179),
+  ("hanukiah", Some("Hanukiah"), "free1", 184),
+  ("hard-hat", Some("HardHat"), "free1", 185),
+  ("hashtag", Some("Hashtag"), "free1", 186),
+  ("hat-cowboy", Some("HatCowboy"), "free1", 187),
+  ("hat-cowboy-side", Some("HatCowboySide"), "free1", 188),
+  ("hat-wizard", Some("HatWizard"), "free1", 189),
+  ("hdd", Some("Hdd"), "free1", 190),
+  ("head-side-cough", Some("HeadSideCough"), "free1", 195),
+  ("head-side-cough-slash", Some("HeadSideCoughSlash"), "free1", 196),
+  ("head-side-mask", Some("HeadSideMask"), "free1", 197),
+  ("head-side-virus", Some("HeadSideVirus"), "free1", 198),
+  ("heading", Some("Heading"), "free1", 191),
+  ("headphones", Some("Headphones"), "free1", 192),
+  ("headphones-alt", None, "free1", 193),
+  ("headset", Some("Headset"), "free1", 194),
+  ("heart", Some("Heart"), "free1", 199),
+  ("heart-broken", Some("HeartBroken"), "free1", 201),
+  ("heartbeat", Some("Heartbeat"), "free1", 200),
+  ("helicopter", Some("Helicopter"), "free1", 202),
+  ("highlighter", Some("Highlighter"), "free1", 203),
+  ("hiking", Some("Hiking"), "free1", 204),
+  ("hippo", Some("Hippo"), "free1", 205),
+  ("hips", Some("Hips"), "brands0", 196),
+  ("hire-a-helper", Some("HireAHelper"), "brands0", 197),
+  ("history", Some("History"), "free1", 206),
+  ("hive", Some("Hive"), "brands0", 198),
+  ("hockey-puck", Some("HockeyPuck"), "free1", 207),
+  ("holly-berry", Some("HollyBerry"), "free1", 208),
+  ("home", Some("Home"), "free1", 209),
+  ("hooli", Some("Hooli"), "brands0", 199),
+  ("hornbill", Some("Hornbill"), "brands0", 200),
+  ("horse", Some("Horse"), "free1", 210),
+  ("horse-head", Some("HorseHead"), "free1", 211),
+  ("hospital", Some("Hospital"), "free1", 212),
+  ("hospital-alt", None, "free1", 213),
+  ("hospital-symbol", Some("HospitalSymbol"), "free1", 214),
+  ("hospital-user", Some("HospitalUser"), "free1", 215),
+  ("hot-tub", Some("HotTub"), "free1", 218),
+  ("hotdog", Some("Hotdog"), "free1", 216),
+  ("hotel", Some("Hotel"), "free1", 217),
+  ("hotjar", Some("Hotjar"), "brands0", 201),
+  ("hourglass", Some("Hourglass"), "free1", 219),
+  ("hourglass-end", Some("HourglassEnd"), "free1", 220),
+  ("hourglass-half", Some("HourglassHalf"), "free1", 221),
+  ("hourglass-start", Some("HourglassStart"), "free1", 222),
+  ("house-damage", Some("HouseDamage"), "free1", 223),
+  ("house-user", Some("HouseUser"), "free1", 224),
+  ("houzz", Some("Houzz"), "brands0", 202),
+  ("hryvnia", Some("Hryvnia"), "free1", 225),
+  ("html5", None, "brands0", 203),
+  ("hubspot", Some("Hubspot"), "brands0", 204),
+  ("i-cursor", Some("ICursor"), "free1", 230),
+  ("ice-cream", Some("IceCream"), "free1", 227),
+  ("icicles", Some("Icicles"), "free1", 228),
+  ("icons", Some("Icons"), "free1", 229),
+  ("id-badge", Some("IdBadge"), "free1", 231),
+  ("id-card", Some("IdCard"), "free1", 232),
+  ("id-card-alt", None, "free1", 233),
+  ("ideal", Some("Ideal"), "brands0", 205),
+  ("igloo", Some("Igloo"), "free1", 234),
+  ("image", Some("Image"), "free1", 235),
+  ("images", Some("Images"), "free1", 236),
+  ("imdb", Some("Imdb"), "brands0", 206),
+  ("inbox", Some("Inbox"), "free1", 237),
+  ("indent", Some("Indent"), "free1", 238),
+  ("industry", Some("Industry"), "free1", 239),
+  ("infinity", Some("Infinity"), "free1", 240),
+  ("info", Some("Info"), "free1", 241),
+  ("info-circle", Some("InfoCircle"), "free1", 242),
+  ("innosoft", Some("Innosoft"), "brands0", 207),
+  ("instagram", Some("Instagram"), "brands0", 208),
+  ("instagram-square", Some("InstagramSquare"), "brands0", 209),
+  ("instalod", Some("Instalod"), "brands0", 210),
+  ("intercom", Some("Intercom"), "brands0", 211),
+  ("internet-explorer", Some("InternetExplorer"), "brands0", 212),
+  ("invision", Some("Invision"), "brands0", 213),
+  ("ioxhost", Some("Ioxhost"), "brands0", 214),
+  ("italic", Some("Italic"), "free1", 243),
+  ("itch-io", Some("ItchIo"), "brands0", 215),
+  ("itunes", Some("Itunes"), "brands0", 216),
+  ("itunes-note", Some("ItunesNote"), "brands0", 217),
+  ("java", Some("Java"), "brands0", 218),
+  ("jedi", Some("Jedi"), "free1", 244),
+  ("jedi-order", Some("JediOrder"), "brands0", 219),
+  ("jenkins", Some("Jenkins"), "brands0", 220),
+  ("jira", Some("Jira"), "brands0", 221),
+  ("joget", Some("Joget"), "brands0", 222),
+  ("joint", Some("Joint"), "free1", 245),
+  ("joomla", Some("Joomla"), "brands0", 223),
+  ("journal-whills", Some("JournalWhills"), "free1", 246),
+  ("js", Some("Js"), "brands0", 224),
+  ("js-square", Some("JsSquare"), "brands0", 226),
+  ("jsfiddle", Some("Jsfiddle"), "brands0", 225),
+  ("kaaba", Some("Kaaba"), "free1", 247),
+  ("kaggle", Some("Kaggle"), "brands0", 227),
+  ("key", Some("Key"), "free1", 248),
+  ("keybase", Some("Keybase"), "brands0", 228),
+  ("keyboard", Some("Keyboard"), "free1", 249),
+  ("keycdn", Some("Keycdn"), "brands0", 229),
+  ("khanda", Some("Khanda"), "free1", 250),
+  ("kickstarter", Some("Kickstarter"), "brands0", 230),
+  ("kickstarter-k", Some("KickstarterK"), "brands0", 231),
+  ("kiss", Some("Kiss"), "free1", 251),
+  ("kiss-beam", Some("KissBeam"), "free1", 252),
+  ("kiss-wink-heart", Some("KissWinkHeart"), "free1", 253),
+  ("kiwi-bird", Some("KiwiBird"), "free1", 254),
+  ("korvue", Some("Korvue"), "brands0", 232),
+  ("landmark", Some("Landmark"), "free1", 255),
+  ("language", Some("Language"), "free2", 0),
+  ("laptop", Some("Laptop"), "free2", 1),
+  ("laptop-code", Some("LaptopCode"), "free2", 2),
+  ("laptop-house", Some("LaptopHouse"), "free2", 3),
+  ("laptop-medical", Some("LaptopMedical"), "free2", 4),
+  ("laravel", Some("Laravel"), "brands0", 233),
+  ("lastfm", Some("Lastfm"), "brands0", 234),
+  ("lastfm-square", Some("LastfmSquare"), "brands0", 235),
+  ("laugh", Some("Laugh"), "free2", 5),
+  ("laugh-beam", Some("LaughBeam"), "free2", 6),
+  ("laugh-squint", Some("LaughSquint"), "free2", 7),
+  ("laugh-wink", Some("LaughWink"), "free2", 8),
+  ("layer-group", Some("LayerGroup"), "free2", 9),
+  ("leaf", Some("Leaf"), "free2", 10),
+  ("leanpub", Some("Leanpub"), "brands0", 236),
+  ("lemon", Some("Lemon"), "free2", 11),
+  ("less", Some("Less"), "brands0", 237),
+  ("less-than", Some("LessThan"), "free2", 12),
+  ("less-than-equal", Some("LessThanEqual"), "free2", 13),
+  ("level-down-alt", None, "free2", 14),
+  ("level-up-alt", None, "free2", 15),
+  ("life-ring", Some("LifeRing"), "free2", 16),
+  ("lightbulb", Some("Lightbulb"), "free2", 17),
+  ("line", Some("Line"), "brands0", 238),
+  ("link", Some("Link"), "free2", 18),
+  ("linkedin", Some("Linkedin"), "brands0", 239),
+  ("linkedin-in", Some("LinkedinIn"), "brands0", 240),
+  ("linode", Some("Linode"), "brands0", 241),
+  ("linux", Some("Linux"), "brands0", 242),
+  ("lira-sign", Some("LiraSign"), "free2", 19),
+  ("list", Some("List"), "free2", 20),
+  ("list-alt", None, "free2", 21),
+  ("list-ol", Some("ListOl"), "free2", 22),
+  ("list-ul", Some("ListUl"), "free2", 23),
+  ("location-arrow", Some("LocationArrow"), "free2", 24),
+  ("lock", Some("Lock"), "free2", 25),
+  ("lock-open", Some("LockOpen"), "free2", 26),
+  ("long-arrow-alt-down", Some("LongArrowAltDown"), "free2", 27),
+  ("long-arrow-alt-left", Some("LongArrowAltLeft"), "free2", 28),
+  ("long-arrow-alt-right", Some("LongArrowAltRight"), "free2", 29),
+  ("long-arrow-alt-up", Some("LongArrowAltUp"), "free2", 30),
+  ("low-vision", Some("LowVision"), "free2", 31),
+  ("luggage-cart", Some("LuggageCart"), "free2", 32),
+  ("lungs", Some("Lungs"), "free2", 33),
+  ("lungs-virus", Some("LungsVirus"), "free2", 34),
+  ("lyft", Some("Lyft"), "brands0", 243),
+  ("magento", Some("Magento"), "brands0", 244),
+  ("magic", Some("Magic"), "free2", 35),
+  ("magnet", Some("Magnet"), "free2", 36),
+  ("mail-bulk", Some("MailBulk"), "free2", 37),
+  ("mailchimp", Some("Mailchimp"), "brands0", 245),
+  ("male", Some("Male"), "free2", 38),
+  ("mandalorian", Some("Mandalorian"), "brands0", 246),
+  ("map", Some("Map"), "free2", 39),
+  ("map-marked", Some("MapMarked"), "free2", 40),
+  ("map-marked-alt", None, "free2", 41),
+  ("map-marker", Some("MapMarker"), "free2", 42),
+  ("map-marker-alt", None, "free2", 43),
+  ("map-pin", Some("MapPin"), "free2", 44),
+  ("map-signs", Some("MapSigns"), "free2", 45),
+  ("markdown", Some("Markdown"), "brands0", 247),
+  ("marker", Some("Marker"), "free2", 46),
+  ("mars", Some("Mars"), "free2", 47),
+  ("mars-double", Some("MarsDouble"), "free2", 48),
+  ("mars-stroke", Some("MarsStroke"), "free2", 49),
+  ("mars-stroke-h", Some("MarsStrokeH"), "free2", 50),
+  ("mars-stroke-v", Some("MarsStrokeV"), "free2", 51),
+  ("mask", Some("Mask"), "free2", 52),
+  ("mastodon", Some("Mastodon"), "brands0", 248),
+  ("maxcdn", Some("Maxcdn"), "brands0", 249),
+  ("mdb", Some("Mdb"), "brands0", 250),
+  ("medal", Some("Medal"), "free2", 53),
+  ("medapps", Some("Medapps"), "brands0", 251),
+  ("medium", Some("Medium"), "brands0", 252),
+  ("medium-m", Some("MediumM"), "brands0", 253),
+  ("medkit", Some("Medkit"), "free2", 54),
+  ("medrt", Some("Medrt"), "brands0", 254),
+  ("meetup", Some("Meetup"), "brands0", 255),
+  ("megaport", Some("Megaport"), "brands1", 0),
+  ("meh", Some("Meh"), "free2", 55),
+  ("meh-blank", Some("MehBlank"), "free2", 56),
+  ("meh-rolling-eyes", Some("MehRollingEyes"), "free2", 57),
+  ("memory", Some("Memory"), "free2", 58),
+  ("mendeley", Some("Mendeley"), "brands1", 1),
+  ("menorah", Some("Menorah"), "free2", 59),
+  ("mercury", Some("Mercury"), "free2", 60),
+  ("meteor", Some("Meteor"), "free2", 61),
+  ("microblog", Some("Microblog"), "brands1", 2),
+  ("microchip", Some("Microchip"), "free2", 62),
+  ("microphone", Some("Microphone"), "free2", 63),
+  ("microphone-alt", None, "free2", 64),
+  ("microphone-alt-slash", Some("MicrophoneAltSlash"), "free2", 65),
+  ("microphone-slash", Some("MicrophoneSlash"), "free2", 66),
+  ("microscope", Some("Microscope"), "free2", 67),
+  ("microsoft", Some("Microsoft"), "brands1", 3),
+  ("minus", Some("Minus"), "free2", 68),
+  ("minus-circle", Some("MinusCircle"), "free2", 69),
+  ("minus-square", Some("MinusSquare"), "free2", 70),
+  ("mitten", Some("Mitten"), "free2", 71),
+  ("mix", Some("Mix"), "brands1", 4),
+  ("mixcloud", Some("Mixcloud"), "brands1", 5),
+  ("mixer", Some("Mixer"), "brands1", 6),
+  ("mizuni", Some("Mizuni"), "brands1", 7),
+  ("mobile", Some("Mobile"), "free2", 72),
+  ("mobile-alt", None, "free2", 73),
+  ("modx", Some("Modx"), "brands1", 8),
+  ("monero", Some("Monero"), "brands1", 9),
+  ("money-bill", Some("MoneyBill"), "free2", 74),
+  ("money-bill-alt", None, "free2", 75),
+  ("money-bill-wave", Some("MoneyBillWave"), "free2", 76),
+  ("money-bill-wave-alt", None, "free2", 77),
+  ("money-check", Some("MoneyCheck"), "free2", 78),
+  ("money-check-alt", None, "free2", 79),
+  ("monument", Some("Monument"), "free2", 80),
+  ("moon", Some("Moon"), "free2", 81),
+  ("mortar-pestle", Some("MortarPestle"), "free2", 82),
+  ("mosque", Some("Mosque"), "free2", 83),
+  ("motorcycle", Some("Motorcycle"), "free2", 84),
+  ("mountain", Some("Mountain"), "free2", 85),
+  ("mouse", Some("Mouse"), "free2", 86),
+  ("mouse-pointer", Some("MousePointer"), "free2", 87),
+  ("mug-hot", Some("MugHot"), "free2", 88),
+  ("music", Some("Music"), "free2", 89),
+  ("napster", Some("Napster"), "brands1", 10),
+  ("neos", Some("Neos"), "brands1", 11),
+  ("network-wired", Some("NetworkWired"), "free2", 90),
+  ("neuter", Some("Neuter"), "free2", 91),
+  ("newspaper", Some("Newspaper"), "free2", 92),
+  ("nimblr", Some("Nimblr"), "brands1", 12),
+  ("node", Some("Node"), "brands1", 13),
+  ("node-js", Some("NodeJs"), "brands1", 14),
+  ("not-equal", Some("NotEqual"), "free2", 93),
+  ("notes-medical", Some("NotesMedical"), "free2", 94),
+  ("npm", Some("Npm"), "brands1", 15),
+  ("ns8", None, "brands1", 16),
+  ("nutritionix", Some("Nutritionix"), "brands1", 17),
+  ("object-group", Some("ObjectGroup"), "free2", 95),
+  ("object-ungroup", Some("ObjectUngroup"), "free2", 96),
+  ("octopus-deploy", Some("OctopusDeploy"), "brands1", 18),
+  ("odnoklassniki", Some("Odnoklassniki"), "brands1", 19),
+  ("odnoklassniki-square", Some("OdnoklassnikiSquare"), "brands1", 20),
+  ("oil-can", Some("OilCan"), "free2", 97),
+  ("old-republic", Some("OldRepublic"), "brands1", 21),
+  ("om", Some("Om"), "free2", 98),
+  ("opencart", Some("Opencart"), "brands1", 22),
+  ("openid", Some("Openid"), "brands1", 23),
+  ("opera", Some("Opera"), "brands1", 24),
+  ("optin-monster", Some("OptinMonster"), "brands1", 25),
+  ("orcid", Some("Orcid"), "brands1", 26),
+  ("osi", Some("Osi"), "brands1", 27),
+  ("otter", Some("Otter"), "free2", 99),
+  ("outdent", Some("Outdent"), "free2", 100),
+  ("page4", None, "brands1", 28),
+  ("pagelines", Some("Pagelines"), "brands1", 29),
+  ("pager", Some("Pager"), "free2", 101),
+  ("paint-brush", Some("PaintBrush"), "free2", 102),
+  ("paint-roller", Some("PaintRoller"), "free2", 103),
+  ("palette", Some("Palette"), "free2", 104),
+  ("palfed", Some("Palfed"), "brands1", 30),
+  ("pallet", Some("Pallet"), "free2", 105),
+  ("paper-plane", Some("PaperPlane"), "free2", 107),
+  ("paperclip", Some("Paperclip"), "free2", 106),
+  ("parachute-box", Some("ParachuteBox"), "free2", 108),
+  ("paragraph", Some("Paragraph"), "free2", 109),
+  ("parking", Some("Parking"), "free2", 110),
+  ("passport", Some("Passport"), "free2", 111),
+  ("pastafarianism", Some("Pastafarianism"), "free2", 112),
+  ("paste", Some("Paste"), "free2", 113),
+  ("patreon", Some("Patreon"), "brands1", 31),
+  ("pause", Some("Pause"), "free2", 114),
+  ("pause-circle", Some("PauseCircle"), "free2", 115),
+  ("paw", Some("Paw"), "free2", 116),
+  ("paypal", Some("Paypal"), "brands1", 32),
+  ("peace", Some("Peace"), "free2", 117),
+  ("pen", Some("Pen"), "free2", 118),
+  ("pen-alt", None, "free2", 119),
+  ("pen-fancy", Some("PenFancy"), "free2", 122),
+  ("pen-nib", Some("PenNib"), "free2", 123),
+  ("pen-square", Some("PenSquare"), "free2", 124),
+  ("pencil-alt", None, "free2", 120),
+  ("pencil-ruler", Some("PencilRuler"), "free2", 121),
+  ("penny-arcade", Some("PennyArcade"), "brands1", 33),
+  ("people-arrows", Some("PeopleArrows"), "free2", 125),
+  ("people-carry", Some("PeopleCarry"), "free2", 126),
+  ("pepper-hot", Some("PepperHot"), "free2", 127),
+  ("perbyte", Some("Perbyte"), "brands1", 34),
+  ("percent", Some("Percent"), "free2", 128),
+  ("percentage", Some("Percentage"), "free2", 129),
+  ("periscope", Some("Periscope"), "brands1", 35),
+  ("person-booth", Some("PersonBooth"), "free2", 130),
+  ("phabricator", Some("Phabricator"), "brands1", 36),
+  ("phoenix-framework", Some("PhoenixFramework"), "brands1", 37),
+  ("phoenix-squadron", Some("PhoenixSquadron"), "brands1", 38),
+  ("phone", Some("Phone"), "free2", 131),
+  ("phone-alt", None, "free2", 132),
+  ("phone-slash", Some("PhoneSlash"), "free2", 133),
+  ("phone-square", Some("PhoneSquare"), "free2", 134),
+  ("phone-square-alt", None, "free2", 135),
+  ("phone-volume", Some("PhoneVolume"), "free2", 136),
+  ("photo-video", Some("PhotoVideo"), "free2", 137),
+  ("php", Some("Php"), "brands1", 39),
+  ("pied-piper", Some("PiedPiper"), "brands1", 40),
+  ("pied-piper-alt", None, "brands1", 41),
+  ("pied-piper-hat", Some("PiedPiperHat"), "brands1", 42),
+  ("pied-piper-pp", Some("PiedPiperPp"), "brands1", 43),
+  ("pied-piper-square", Some("PiedPiperSquare"), "brands1", 44),
+  ("piggy-bank", Some("PiggyBank"), "free2", 138),
+  ("pills", Some("Pills"), "free2", 139),
+  ("pinterest", Some("Pinterest"), "brands1", 45),
+  ("pinterest-p", Some("PinterestP"), "brands1", 46),
+  ("pinterest-square", Some("PinterestSquare"), "brands1", 47),
+  ("pizza-slice", Some("PizzaSlice"), "free2", 140),
+  ("place-of-worship", Some("PlaceOfWorship"), "free2", 141),
+  ("plane", Some("Plane"), "free2", 142),
+  ("plane-arrival", Some("PlaneArrival"), "free2", 143),
+  ("plane-departure", Some("PlaneDeparture"), "free2", 144),
+  ("plane-slash", Some("PlaneSlash"), "free2", 145),
+  ("play", Some("Play"), "free2", 146),
+  ("play-circle", Some("PlayCircle"), "free2", 147),
+  ("playstation", Some("Playstation"), "brands1", 48),
+  ("plug", Some("Plug"), "free2", 148),
+  ("plus", Some("Plus"), "free2", 149),
+  ("plus-circle", Some("PlusCircle"), "free2", 150),
+  ("plus-square", Some("PlusSquare"), "free2", 151),
+  ("podcast", Some("Podcast"), "free2", 152),
+  ("poll", Some("Poll"), "free2", 153),
+  ("poll-h", Some("PollH"), "free2", 154),
+  ("poo", Some("Poo"), "free2", 155),
+  ("poo-storm", Some("PooStorm"), "free2", 157),
+  ("poop", Some("Poop"), "free2", 156),
+  ("portrait", Some("Portrait"), "free2", 158),
+  ("pound-sign", Some("PoundSign"), "free2", 159),
+  ("power-off", Some("PowerOff"), "free2", 160),
+  ("pray", Some("Pray"), "free2", 161),
+  ("praying-hands", Some("PrayingHands"), "free2", 162),
+  ("prescription", Some("Prescription"), "free2", 163),
+  ("prescription-bottle", Some("PrescriptionBottle"), "free2", 164),
+  ("prescription-bottle-alt", None, "free2", 165),
+  ("print", Some("Print"), "free2", 166),
+  ("procedures", Some("Procedures"), "free2", 167),
+  ("product-hunt", Some("ProductHunt"), "brands1", 49),
+  ("project-diagram", Some("ProjectDiagram"), "free2", 168),
+  ("pump-medical", Some("PumpMedical"), "free2", 169),
+  ("pump-soap", Some("PumpSoap"), "free2", 170),
+  ("pushed", Some("Pushed"), "brands1", 50),
+  ("puzzle-piece", Some("PuzzlePiece"), "free2", 171),
+  ("python", Some("Python"), "brands1", 51),
+  ("qq", Some("Qq"), "brands1", 52),
+  ("qrcode", Some("Qrcode"), "free2", 172),
+  ("question", Some("Question"), "free2", 173),
+  ("question-circle", Some("QuestionCircle"), "free2", 174),
+  ("quidditch", Some("Quidditch"), "free2", 175),
+  ("quinscape", Some("Quinscape"), "brands1", 53),
+  ("quora", Some("Quora"), "brands1", 54),
+  ("quote-left", Some("QuoteLeft"), "free2", 176),
+  ("quote-right", Some("QuoteRight"), "free2", 177),
+  ("quran", Some("Quran"), "free2", 178),
+  ("r-project", Some("RProject"), "brands1", 73),
+  ("radiation", Some("Radiation"), "free2", 179),
+  ("radiation-alt", None, "free2", 180),
+  ("rainbow", Some("Rainbow"), "free2", 181),
+  ("random", Some("Random"), "free2", 182),
+  ("raspberry-pi", Some("RaspberryPi"), "brands1", 55),
+  ("ravelry", Some("Ravelry"), "brands1", 56),
+  ("react", Some("React"), "brands1", 57),
+  ("reacteurope", Some("Reacteurope"), "brands1", 58),
+  ("readme", Some("Readme"), "brands1", 59),
+  ("rebel", Some("Rebel"), "brands1", 60),
+  ("receipt", Some("Receipt"), "free2", 183),
+  ("record-vinyl", Some("RecordVinyl"), "free2", 184),
+  ("recycle", Some("Recycle"), "free2", 185),
+  ("red-river", Some("RedRiver"), "brands1", 65),
+  ("reddit", Some("Reddit"), "brands1", 61),
+  ("reddit-alien", Some("RedditAlien"), "brands1", 62),
+  ("reddit-square", Some("RedditSquare"), "brands1", 63),
+  ("redhat", Some("Redhat"), "brands1", 64),
+  ("redo", Some("Redo"), "free2", 186),
+  ("redo-alt", None, "free2", 187),
+  ("registered", Some("Registered"), "free2", 188),
+  ("remove-format", Some("RemoveFormat"), "free2", 189),
+  ("renren", Some("Renren"), "brands1", 66),
+  ("reply", Some("Reply"), "free2", 190),
+  ("reply-all", Some("ReplyAll"), "free2", 191),
+  ("replyd", Some("Replyd"), "brands1", 67),
+  ("republican", Some("Republican"), "free2", 192),
+  ("researchgate", Some("Researchgate"), "brands1", 68),
+  ("resolving", Some("Resolving"), "brands1", 69),
+  ("restroom", Some("Restroom"), "free2", 193),
+  ("retweet", Some("Retweet"), "free2", 194),
+  ("rev", Some("Rev"), "brands1", 70),
+  ("ribbon", Some("Ribbon"), "free2", 195),
+  ("ring", Some("Ring"), "free2", 196),
+  ("road", Some("Road"), "free2", 197),
+  ("robot", Some("Robot"), "free2", 198),
+  ("rocket", Some("Rocket"), "free2", 199),
+  ("rocketchat", Some("Rocketchat"), "brands1", 71),
+  ("rockrms", Some("Rockrms"), "brands1", 72),
+  ("route", Some("Route"), "free2", 200),
+  ("rss", Some("Rss"), "free2", 201),
+  ("rss-square", Some("RssSquare"), "free2", 202),
+  ("ruble-sign", Some("RubleSign"), "free2", 203),
+  ("ruler", Some("Ruler"), "free2", 204),
+  ("ruler-combined", Some("RulerCombined"), "free2", 205),
+  ("ruler-horizontal", Some("RulerHorizontal"), "free2", 206),
+  ("ruler-vertical", Some("RulerVertical"), "free2", 207),
+  ("running", Some("Running"), "free2", 208),
+  ("rupee-sign", Some("RupeeSign"), "free2", 209),
+  ("rust", Some("Rust"), "brands1", 74),
+  ("sad-cry", Some("SadCry"), "free2", 210),
+  ("sad-tear", Some("SadTear"), "free2", 211),
+  ("safari", Some("Safari"), "brands1", 75),
+  ("salesforce", Some("Salesforce"), "brands1", 76),
+  ("sass", Some("Sass"), "brands1", 77),
+  ("satellite", Some("Satellite"), "free2", 212),
+  ("satellite-dish", Some("SatelliteDish"), "free2", 213),
+  ("save", Some("Save"), "free2", 214),
+  ("schlix", Some("Schlix"), "brands1", 78),
+  ("school", Some("School"), "free2", 215),
+  ("screwdriver", Some("Screwdriver"), "free2", 216),
+  ("scribd", Some("Scribd"), "brands1", 79),
+  ("scroll", Some("Scroll"), "free2", 217),
+  ("sd-card", Some("SdCard"), "free2", 218),
+  ("search", Some("Search"), "free2", 219),
+  ("search-dollar", Some("SearchDollar"), "free2", 220),
+  ("search-location", Some("SearchLocation"), "free2", 221),
+  ("search-minus", Some("SearchMinus"), "free2", 222),
+  ("search-plus", Some("SearchPlus"), "free2", 223),
+  ("searchengin", Some("Searchengin"), "brands1", 80),
+  ("seedling", Some("Seedling"), "free2", 224),
+  ("sellcast", Some("Sellcast"), "brands1", 81),
+  ("sellsy", Some("Sellsy"), "brands1", 82),
+  ("server", Some("Server"), "free2", 225),
+  ("servicestack", Some("Servicestack"), "brands1", 83),
+  ("shapes", Some("Shapes"), "free2", 226),
+  ("share", Some("Share"), "free2", 227),
+  ("share-alt", None, "free2", 228),
+  ("share-alt-square", Some("ShareAltSquare"), "free2", 229),
+  ("share-square", Some("ShareSquare"), "free2", 230),
+  ("shekel-sign", Some("ShekelSign"), "free2", 231),
+  ("shield-alt", None, "free2", 232),
+  ("shield-virus", Some("ShieldVirus"), "free2", 233),
+  ("ship", Some("Ship"), "free2", 234),
+  ("shipping-fast", Some("ShippingFast"), "free2", 235),
+  ("shirtsinbulk", Some("Shirtsinbulk"), "brands1", 84),
+  ("shoe-prints", Some("ShoePrints"), "free2", 236),
+  ("shopify", Some("Shopify"), "brands1", 85),
+  ("shopping-bag", Some("ShoppingBag"), "free2", 237),
+  ("shopping-basket", Some("ShoppingBasket"), "free2", 238),
+  ("shopping-cart", Some("ShoppingCart"), "free2", 239),
+  ("shopware", Some("Shopware"), "brands1", 86),
+  ("shower", Some("Shower"), "free2", 240),
+  ("shuttle-van", Some("ShuttleVan"), "free2", 241),
+  ("sign", Some("Sign"), "free2", 242),
+  ("sign-in-alt", None, "free2", 245),
+  ("sign-language", Some("SignLanguage"), "free2", 246),
+  ("sign-out-alt", None, "free2", 247),
+  ("signal", Some("Signal"), "free2", 243),
+  ("signature", Some("Signature"), "free2", 244),
+  ("sim-card", Some("SimCard"), "free2", 248),
+  ("simplybuilt", Some("Simplybuilt"), "brands1", 87),
+  ("sink", Some("Sink"), "free2", 249),
+  ("sistrix", Some("Sistrix"), "brands1", 88),
+  ("sitemap", Some("Sitemap"), "free2", 250),
+  ("sith", Some("Sith"), "brands1", 89),
+  ("skating", Some("Skating"), "free2", 251),
+  ("sketch", Some("Sketch"), "brands1", 90),
+  ("skiing", Some("Skiing"), "free2", 252),
+  ("skiing-nordic", Some("SkiingNordic"), "free2", 253),
+  ("skull", Some("Skull"), "free2", 254),
+  ("skull-crossbones", Some("SkullCrossbones"), "free2", 255),
+  ("skyatlas", Some("Skyatlas"), "brands1", 91),
+  ("skype", Some("Skype"), "brands1", 92),
+  ("slack", Some("Slack"), "brands1", 93),
+  ("slack-hash", Some("SlackHash"), "brands1", 94),
+  ("slash", Some("Slash"), "free3", 0),
+  ("sleigh", Some("Sleigh"), "free3", 1),
+  ("sliders-h", Some("SlidersH"), "free3", 2),
+  ("slideshare", Some("Slideshare"), "brands1", 95),
+  ("smile", Some("Smile"), "free3", 3),
+  ("smile-beam", Some("SmileBeam"), "free3", 4),
+  ("smile-wink", Some("SmileWink"), "free3", 5),
+  ("smog", Some("Smog"), "free3", 6),
+  ("smoking", Some("Smoking"), "free3", 7),
+  ("smoking-ban", Some("SmokingBan"), "free3", 8),
+  ("sms", Some("Sms"), "free3", 9),
+  ("snapchat", Some("Snapchat"), "brands1", 96),
+  ("snapchat-ghost", Some("SnapchatGhost"), "brands1", 97),
+  ("snapchat-square", Some("SnapchatSquare"), "brands1", 98),
+  ("snowboarding", Some("Snowboarding"), "free3", 10),
+  ("snowflake", Some("Snowflake"), "free3", 11),
+  ("snowman", Some("Snowman"), "free3", 12),
+  ("snowplow", Some("Snowplow"), "free3", 13),
+  ("soap", Some("Soap"), "free3", 14),
+  ("socks", Some("Socks"), "free3", 15),
+  ("solar-panel", Some("SolarPanel"), "free3", 16),
+  ("sort", Some("Sort"), "free3", 17),
+  ("sort-alpha-down", Some("SortAlphaDown"), "free3", 18),
+  ("sort-alpha-down-alt", None, "free3", 19),
+  ("sort-alpha-up", Some("SortAlphaUp"), "free3", 20),
+  ("sort-alpha-up-alt", None, "free3", 21),
+  ("sort-amount-down", Some("SortAmountDown"), "free3", 22),
+  ("sort-amount-down-alt", None, "free3", 23),
+  ("sort-amount-up", Some("SortAmountUp"), "free3", 24),
+  ("sort-amount-up-alt", None, "free3", 25),
+  ("sort-down", Some("SortDown"), "free3", 26),
+  ("sort-numeric-down", Some("SortNumericDown"), "free3", 27),
+  ("sort-numeric-down-alt", None, "free3", 28),
+  ("sort-numeric-up", Some("SortNumericUp"), "free3", 29),
+  ("sort-numeric-up-alt", None, "free3", 30),
+  ("sort-up", Some("SortUp"), "free3", 31),
+  ("soundcloud", Some("Soundcloud"), "brands1", 99),
+  ("sourcetree", Some("Sourcetree"), "brands1", 100),
+  ("spa", Some("Spa"), "free3", 32),
+  ("space-shuttle", Some("SpaceShuttle"), "free3", 33),
+  ("speakap", Some("Speakap"), "brands1", 101),
+  ("speaker-deck", Some("SpeakerDeck"), "brands1", 102),
+  ("spell-check", Some("SpellCheck"), "free3", 34),
+  ("spider", Some("Spider"), "free3", 35),
+  ("spinner", Some("Spinner"), "free3", 36),
+  ("splotch", Some("Splotch"), "free3", 37),
+  ("spotify", Some("Spotify"), "brands1", 103),
+  ("spray-can", Some("SprayCan"), "free3", 38),
+  ("square", Some("Square"), "free3", 39),
+  ("square-full", Some("SquareFull"), "free3", 40),
+  ("square-root-alt", None, "free3", 41),
+  ("squarespace", Some("Squarespace"), "brands1", 104),
+  ("stack-exchange", Some("StackExchange"), "brands1", 105),
+  ("stack-overflow", Some("StackOverflow"), "brands1", 106),
+  ("stackpath", Some("Stackpath"), "brands1", 107),
+  ("stamp", Some("Stamp"), "free3", 42),
+  ("star", Some("Star"), "free3", 43),
+  ("star-and-crescent", Some("StarAndCrescent"), "free3", 44),
+  ("star-half", Some("StarHalf"), "free3", 45),
+  ("star-half-alt", None, "free3", 46),
+  ("star-of-david", Some("StarOfDavid"), "free3", 47),
+  ("star-of-life", Some("StarOfLife"), "free3", 48),
+  ("staylinked", Some("Staylinked"), "brands1", 108),
+  ("steam", Some("Steam"), "brands1", 109),
+  ("steam-square", Some("SteamSquare"), "brands1", 110),
+  ("steam-symbol", Some("SteamSymbol"), "brands1", 111),
+  ("step-backward", Some("StepBackward"), "free3", 49),
+  ("step-forward", Some("StepForward"), "free3", 50),
+  ("stethoscope", Some("Stethoscope"), "free3", 51),
+  ("sticker-mule", Some("StickerMule"), "brands1", 112),
+  ("sticky-note", Some("StickyNote"), "free3", 52),
+  ("stop", Some("Stop"), "free3", 53),
+  ("stop-circle", Some("StopCircle"), "free3", 54),
+  ("stopwatch", Some("Stopwatch"), "free3", 55),
+  ("stopwatch-20", None, "free3", 56),
+  ("store", Some("Store"), "free3", 57),
+  ("store-alt", None, "free3", 58),
+  ("store-alt-slash", Some("StoreAltSlash"), "free3", 59),
+  ("store-slash", Some("StoreSlash"), "free3", 60),
+  ("strava", Some("Strava"), "brands1", 113),
+  ("stream", Some("Stream"), "free3", 61),
+  ("street-view", Some("StreetView"), "free3", 62),
+  ("strikethrough", Some("Strikethrough"), "free3", 63),
+  ("stripe", Some("Stripe"), "brands1", 114),
+  ("stripe-s", Some("StripeS"), "brands1", 115),
+  ("stroopwafel", Some("Stroopwafel"), "free3", 64),
+  ("studiovinari", Some("Studiovinari"), "brands1", 116),
+  ("stumbleupon", Some("Stumbleupon"), "brands1", 117),
+  ("stumbleupon-circle", Some("StumbleuponCircle"), "brands1", 118),
+  ("subscript", Some("Subscript"), "free3", 65),
+  ("subway", Some("Subway"), "free3", 66),
+  ("suitcase", Some("Suitcase"), "free3", 67),
+  ("suitcase-rolling", Some("SuitcaseRolling"), "free3", 68),
+  ("sun", Some("Sun"), "free3", 69),
+  ("superpowers", Some("Superpowers"), "brands1", 119),
+  ("superscript", Some("Superscript"), "free3", 70),
+  ("supple", Some("Supple"), "brands1", 120),
+  ("surprise", Some("Surprise"), "free3", 71),
+  ("suse", Some("Suse"), "brands1", 121),
+  ("swatchbook", Some("Swatchbook"), "free3", 72),
+  ("swift", Some("Swift"), "brands1", 122),
+  ("swimmer", Some("Swimmer"), "free3", 73),
+  ("swimming-pool", Some("SwimmingPool"), "free3", 74),
+  ("symfony", Some("Symfony"), "brands1", 123),
+  ("synagogue", Some("Synagogue"), "free3", 75),
+  ("sync", Some("Sync"), "free3", 76),
+  ("sync-alt", None, "free3", 77),
+  ("syringe", Some("Syringe"), "free3", 78),
+  ("table", Some("Table"), "free3", 79),
+  ("table-tennis", Some("TableTennis"), "free3", 82),
+  ("tablet", Some("Tablet"), "free3", 80),
+  ("tablet-alt", None, "free3", 81),
+  ("tablets", Some("Tablets"), "free3", 83),
+  ("tachometer-alt", None, "free3", 84),
+  ("tag", Some("Tag"), "free3", 85),
+  ("tags", Some("Tags"), "free3", 86),
+  ("tape", Some("Tape"), "free3", 87),
+  ("tasks", Some("Tasks"), "free3", 88),
+  ("taxi", Some("Taxi"), "free3", 89),
+  ("teamspeak", Some("Teamspeak"), "brands1", 124),
+  ("teeth", Some("Teeth"), "free3", 90),
+  ("teeth-open", Some("TeethOpen"), "free3", 91),
+  ("telegram", Some("Telegram"), "brands1", 125),
+  ("telegram-plane", Some("TelegramPlane"), "brands1", 126),
+  ("temperature-high", Some("TemperatureHigh"), "free3", 92),
+  ("temperature-low", Some("TemperatureLow"), "free3", 93),
+  ("tencent-weibo", Some("TencentWeibo"), "brands1", 127),
+  ("tenge", Some("Tenge"), "free3", 94),
+  ("terminal", Some("Terminal"), "free3", 95),
+  ("text-height", Some("TextHeight"), "free3", 96),
+  ("text-width", Some("TextWidth"), "free3", 97),
+  ("th", Some("Th"), "free3", 98),
+  ("th-large", Some("ThLarge"), "free3", 106),
+  ("th-list", Some("ThList"), "free3", 107),
+  ("the-red-yeti", Some("TheRedYeti"), "brands1", 130),
+  ("theater-masks", Some("TheaterMasks"), "free3", 99),
+  ("themeco", Some("Themeco"), "brands1", 128),
+  ("themeisle", Some("Themeisle"), "brands1", 129),
+  ("thermometer", Some("Thermometer"), "free3", 100),
+  ("thermometer-empty", Some("ThermometerEmpty"), "free3", 101),
+  ("thermometer-full", Some("ThermometerFull"), "free3", 102),
+  ("thermometer-half", Some("ThermometerHalf"), "free3", 103),
+  ("thermometer-quarter", Some("ThermometerQuarter"), "free3", 104),
+  ("thermometer-three-quarters", Some("ThermometerThreeQuarters"), "free3", 105),
+  ("think-peaks", Some("ThinkPeaks"), "brands1", 131),
+  ("thumbs-down", Some("ThumbsDown"), "free3", 108),
+  ("thumbs-up", Some("ThumbsUp"), "free3", 109),
+  ("thumbtack", Some("Thumbtack"), "free3", 110),
+  ("ticket-alt", None, "free3", 111),
+  ("tiktok", Some("Tiktok"), "brands1", 132),
+  ("times", Some("Times"), "free3", 112),
+  ("times-circle", Some("TimesCircle"), "free3", 113),
+  ("tint", Some("Tint"), "free3", 114),
+  ("tint-slash", Some("TintSlash"), "free3", 115),
+  ("tired", Some("Tired"), "free3", 116),
+  ("toggle-off", Some("ToggleOff"), "free3", 117),
+  ("toggle-on", Some("ToggleOn"), "free3", 118),
+  ("toilet", Some("Toilet"), "free3", 119),
+  ("toilet-paper", Some("ToiletPaper"), "free3", 120),
+  ("toilet-paper-slash", Some("ToiletPaperSlash"), "free3", 121),
+  ("toolbox", Some("Toolbox"), "free3", 122),
+  ("tools", Some("Tools"), "free3", 123),
+  ("tooth", Some("Tooth"), "free3", 124),
+  ("torah", Some("Torah"), "free3", 125),
+  ("torii-gate", Some("ToriiGate"), "free3", 126),
+  ("tractor", Some("Tractor"), "free3", 127),
+  ("trade-federation", Some("TradeFederation"), "brands1", 133),
+  ("trademark", Some("Trademark"), "free3", 128),
+  ("traffic-light", Some("TrafficLight"), "free3", 129),
+  ("trailer", Some("Trailer"), "free3", 130),
+  ("train", Some("Train"), "free3", 131),
+  ("tram", Some("Tram"), "free3", 132),
+  ("transgender", Some("Transgender"), "free3", 133),
+  ("transgender-alt", None, "free3", 134),
+  ("trash", Some("Trash"), "free3", 135),
+  ("trash-alt", None, "free3", 136),
+  ("trash-restore", Some("TrashRestore"), "free3", 137),
+  ("trash-restore-alt", None, "free3", 138),
+  ("tree", Some("Tree"), "free3", 139),
+  ("trello", Some("Trello"), "brands1", 134),
+  ("trophy", Some("Trophy"), "free3", 140),
+  ("truck", Some("Truck"), "free3", 141),
+  ("truck-loading", Some("TruckLoading"), "free3", 142),
+  ("truck-monster", Some("TruckMonster"), "free3", 143),
+  ("truck-moving", Some("TruckMoving"), "free3", 144),
+  ("truck-pickup", Some("TruckPickup"), "free3", 145),
+  ("tshirt", Some("Tshirt"), "free3", 146),
+  ("tty", Some("Tty"), "free3", 147),
+  ("tumblr", Some("Tumblr"), "brands1", 135),
+  ("tumblr-square", Some("TumblrSquare"), "brands1", 136),
+  ("tv", Some("Tv"), "free3", 148),
+  ("twitch", Some("Twitch"), "brands1", 137),
+  ("twitter", Some("Twitter"), "brands1", 138),
+  ("twitter-square", Some("TwitterSquare"), "brands1", 139),
+  ("typo3", None, "brands1", 140),
+  ("uber", Some("Uber"), "brands1", 141),
+  ("ubuntu", Some("Ubuntu"), "brands1", 142),
+  ("uikit", Some("Uikit"), "brands1", 143),
+  ("umbraco", Some("Umbraco"), "brands1", 144),
+  ("umbrella", Some("Umbrella"), "free3", 149),
+  ("umbrella-beach", Some("UmbrellaBeach"), "free3", 150),
+  ("uncharted", Some("Uncharted"), "brands1", 145),
+  ("underline", Some("Underline"), "free3", 151),
+  ("undo", Some("Undo"), "free3", 152),
+  ("undo-alt", None, "free3", 153),
+  ("uniregistry", Some("Uniregistry"), "brands1", 146),
+  ("unity", Some("Unity"), "brands1", 147),
+  ("universal-access", Some("UniversalAccess"), "free3", 154),
+  ("university", Some("University"), "free3", 155),
+  ("unlink", Some("Unlink"), "free3", 156),
+  ("unlock", Some("Unlock"), "free3", 157),
+  ("unlock-alt", None, "free3", 158),
+  ("unsplash", Some("Unsplash"), "brands1", 148),
+  ("untappd", Some("Untappd"), "brands1", 149),
+  ("upload", Some("Upload"), "free3", 159),
+  ("ups", Some("Ups"), "brands1", 150),
+  ("usb", Some("Usb"), "brands1", 151),
+  ("user", Some("User"), "free3", 160),
+  ("user-alt", None, "free3", 161),
+  ("user-alt-slash", Some("UserAltSlash"), "free3", 162),
+  ("user-astronaut", Some("UserAstronaut"), "free3", 163),
+  ("user-check", Some("UserCheck"), "free3", 164),
+  ("user-circle", Some("UserCircle"), "free3", 165),
+  ("user-clock", Some("UserClock"), "free3", 166),
+  ("user-cog", Some("UserCog"), "free3", 167),
+  ("user-edit", Some("UserEdit"), "free3", 168),
+  ("user-friends", Some("UserFriends"), "free3", 169),
+  ("user-graduate", Some("UserGraduate"), "free3", 170),
+  ("user-injured", Some("UserInjured"), "free3", 171),
+  ("user-lock", Some("UserLock"), "free3", 172),
+  ("user-md", Some("UserMd"), "free3", 173),
+  ("user-minus", Some("UserMinus"), "free3", 174),
+  ("user-ninja", Some("UserNinja"), "free3", 175),
+  ("user-nurse", Some("UserNurse"), "free3", 176),
+  ("user-plus", Some("UserPlus"), "free3", 177),
+  ("user-secret", Some("UserSecret"), "free3", 180),
+  ("user-shield", Some("UserShield"), "free3", 181),
+  ("user-slash", Some("UserSlash"), "free3", 182),
+  ("user-tag", Some("UserTag"), "free3", 184),
+  ("user-tie", Some("UserTie"), "free3", 185),
+  ("user-times", Some("UserTimes"), "free3", 186),
+  ("users", Some("Users"), "free3", 178),
+  ("users-cog", Some("UsersCog"), "free3", 179),
+  ("users-slash", Some("UsersSlash"), "free3", 183),
+  ("usps", Some("Usps"), "brands1", 152),
+  ("ussunnah", Some("Ussunnah"), "brands1", 153),
+  ("utensil-spoon", Some("UtensilSpoon"), "free3", 188),
+  ("utensils", Some("Utensils"), "free3", 187),
+  ("vaadin", Some("Vaadin"), "brands1", 154),
+  ("vector-square", Some("VectorSquare"), "free3", 189),
+  ("venus", Some("Venus"), "free3", 190),
+  ("venus-double", Some("VenusDouble"), "free3", 191),
+  ("venus-mars", Some("VenusMars"), "free3", 192),
+  ("vest", Some("Vest"), "free3", 193),
+  ("vest-patches", Some("VestPatches"), "free3", 194),
+  ("viacoin", Some("Viacoin"), "brands1", 155),
+  ("viadeo", Some("Viadeo"), "brands1", 156),
+  ("viadeo-square", Some("ViadeoSquare"), "brands1", 157),
+  ("vial", Some("Vial"), "free3", 195),
+  ("vials", Some("Vials"), "free3", 196),
+  ("viber", Some("Viber"), "brands1", 158),
+  ("video", Some("Video"), "free3", 197),
+  ("video-slash", Some("VideoSlash"), "free3", 198),
+  ("vihara", Some("Vihara"), "free3", 199),
+  ("vimeo", Some("Vimeo"), "brands1", 159),
+  ("vimeo-square", Some("VimeoSquare"), "brands1", 160),
+  ("vimeo-v", Some("VimeoV"), "brands1", 161),
+  ("vine", Some("Vine"), "brands1", 162),
+  ("virus", Some("Virus"), "free3", 200),
+  ("virus-slash", Some("VirusSlash"), "free3", 202),
+  ("viruses", Some("Viruses"), "free3", 201),
+  ("vk", Some("Vk"), "brands1", 163),
+  ("vnv", Some("Vnv"), "brands1", 164),
+  ("voicemail", Some("Voicemail"), "free3", 203),
+  ("volleyball-ball", Some("VolleyballBall"), "free3", 204),
+  ("volume-down", Some("VolumeDown"), "free3", 205),
+  ("volume-mute", Some("VolumeMute"), "free3", 206),
+  ("volume-off", Some("VolumeOff"), "free3", 207),
+  ("volume-up", Some("VolumeUp"), "free3", 208),
+  ("vote-yea", Some("VoteYea"), "free3", 209),
+  ("vr-cardboard", Some("VrCardboard"), "free3", 210),
+  ("vuejs", Some("Vuejs"), "brands1", 165),
+  ("walking", Some("Walking"), "free3", 211),
+  ("wallet", Some("Wallet"), "free3", 212),
+  ("warehouse", Some("Warehouse"), "free3", 213),
+  ("watchman-monitoring", Some("WatchmanMonitoring"), "brands1", 166),
+  ("water", Some("Water"), "free3", 214),
+  ("wave-square", Some("WaveSquare"), "free3", 215),
+  ("waze", Some("Waze"), "brands1", 167),
+  ("weebly", Some("Weebly"), "brands1", 168),
+  ("weibo", Some("Weibo"), "brands1", 169),
+  ("weight", Some("Weight"), "free3", 216),
+  ("weight-hanging", Some("WeightHanging"), "free3", 217),
+  ("weixin", Some("Weixin"), "brands1", 170),
+  ("whatsapp", Some("Whatsapp"), "brands1", 171),
+  ("whatsapp-square", Some("WhatsappSquare"), "brands1", 172),
+  ("wheelchair", Some("Wheelchair"), "free3", 218),
+  ("whmcs", Some("Whmcs"), "brands1", 173),
+  ("wifi", Some("Wifi"), "free3", 219),
+  ("wikipedia-w", Some("WikipediaW"), "brands1", 174),
+  ("wind", Some("Wind"), "free3", 220),
+  ("window-close", Some("WindowClose"), "free3", 221),
+  ("window-maximize", Some("WindowMaximize"), "free3", 222),
+  ("window-minimize", Some("WindowMinimize"), "free3", 223),
+  ("window-restore", Some("WindowRestore"), "free3", 224),
+  ("windows", Some("Windows"), "brands1", 175),
+  ("wine-bottle", Some("WineBottle"), "free3", 225),
+  ("wine-glass", Some("WineGlass"), "free3", 226),
+  ("wine-glass-alt", None, "free3", 227),
+  ("wix", Some("Wix"), "brands1", 176),
+  ("wizards-of-the-coast", Some("WizardsOfTheCoast"), "brands1", 177),
+  ("wodu", Some("Wodu"), "brands1", 178),
+  ("wolf-pack-battalion", Some("WolfPackBattalion"), "brands1", 179),
+  ("won-sign", Some("WonSign"), "free3", 228),
+  ("wordpress", Some("Wordpress"), "brands1", 180),
+  ("wordpress-simple", Some("WordpressSimple"), "brands1", 181),
+  ("wpbeginner", Some("Wpbeginner"), "brands1", 182),
+  ("wpexplorer", Some("Wpexplorer"), "brands1", 183),
+  ("wpforms", Some("Wpforms"), "brands1", 184),
+  ("wpressr", Some("Wpressr"), "brands1", 185),
+  ("wrench", Some("Wrench"), "free3", 229),
+  ("x-ray", Some("XRay"), "free3", 230),
+  ("xbox", Some("Xbox"), "brands1", 186),
+  ("xing", Some("Xing"), "brands1", 187),
+  ("xing-square", Some("XingSquare"), "brands1", 188),
+  ("y-combinator", Some("YCombinator"), "brands1", 194),
+  ("yahoo", Some("Yahoo"), "brands1", 189),
+  ("yammer", Some("Yammer"), "brands1", 190),
+  ("yandex", Some("Yandex"), "brands1", 191),
+  ("yandex-international", Some("YandexInternational"), "brands1", 192),
+  ("yarn", Some("Yarn"), "brands1", 193),
+  ("yelp", Some("Yelp"), "brands1", 195),
+  ("yen-sign", Some("YenSign"), "free3", 231),
+  ("yin-yang", Some("YinYang"), "free3", 232),
+  ("yoast", Some("Yoast"), "brands1", 196),
+  ("youtube", Some("Youtube"), "brands1", 197),
+  ("youtube-square", Some("YoutubeSquare"), "brands1", 198),
+  ("zhihu", Some("Zhihu"), "brands1", 199),
+];
 
 /// Unicode twins of the FontAwesome icons the arXiv corpus uses (fontawesome5 and fontawesome users, 2026-12-04) and
 /// their siblings, by icon name, sorted; FA4's `-o` names are its outline forms. A code point
@@ -197,6 +1690,9 @@ const FA_GLYPHS: &[(&str, &str)] = &[
 
 const FA_UNMAPPED: &str = "lx@fontawesome@unmapped";
 
+/// The style `\faStyle` sets, which an icon with none given takes (fontawesome5.sty:48 `\l_fontawesome_style_str`).
+const FA_STYLE: &str = "lx@fontawesome@style";
+
 /// The values an icon's constructor fills in: `glyph`, the icon's Unicode twin, and `label`, its accessible name.
 /// A name with no twin is kept for the end-of-document Warning ([`fa_warn_unmapped`]); 2401.00905's Table 1.
 pub(crate) fn fa_icon_properties(name: &str) -> SymHashMap<Stored> {
@@ -245,6 +1741,123 @@ pub(crate) fn fa_warn_unmapped() -> Result<()> {
   Ok(())
 }
 
+/// `\faPreselectedIcon{name}` (`m s o`) or, with no `name`, `\faIcon` (`s o m`), fontawesome5.sty:74-79, as ltcmd
+/// reads them: unexpanded, spaces put back when no `*` or `[` follows ([`read_ltcmd_star`]), brackets nested
+/// ([`read_ltcmd_optional`]; a `\par` or `}` in them drops the call). The style goes to the constructor as read.
+fn fa5_icon(name: Option<Tokens>) -> Result<Tokens> {
+  // (TeX's runaway Errors name ltcmd's inner command, `\faIcon<space>`)
+  let cs = if name.is_some() {
+    T_CS!("\\faPreselectedIcon ")
+  } else {
+    T_CS!("\\faIcon ")
+  };
+  let star = read_ltcmd_star()?;
+  let Some(style) = read_ltcmd_optional(cs)? else {
+    return Ok(Tokens!());
+  };
+  let name = match name {
+    Some(name) => name,
+    None => read_arg(ExpansionLevel::Off)?,
+  };
+  let mut tokens = Vec::new();
+  match style {
+    Some(style) => {
+      tokens.extend([T_CS!("\\lx@fontawesome@icon@style"), T_BEGIN!()]);
+      tokens.extend(style.unlist());
+      tokens.push(T_END!());
+    },
+    None => tokens.push(T_CS!("\\lx@fontawesome@icon")),
+  }
+  tokens.push(T_BEGIN!());
+  tokens.extend(name.unlist());
+  if star {
+    tokens.extend(ExplodeText!("-alt"));
+  }
+  tokens.push(T_END!());
+  Ok(Tokens::new(tokens))
+}
+
+/// The properties of the icon `name` in `style` (`\faStyle`'s when absent): `known` when the package's mapping has it
+/// (else its `icon-not-found` Error, and nothing printed), its glyph, the outline one when the style is not solid.
+fn fa5_icon_properties(
+  name: Option<&Digested>,
+  style: Option<&Digested>,
+) -> Result<SymHashMap<Stored>> {
+  let name = name.map(ToString::to_string).unwrap_or_default();
+  let name = name.trim();
+  // (the 17 alt-only names keep their -alt glyph where pdflatex errs: pending DG's ruling, OD #1244)
+  let name = if FA_ALT_ONLY.contains(&name) {
+    s!("{name}-alt")
+  } else {
+    name.to_string()
+  };
+  let Ok(icon) = FA5_ICONS.binary_search_by(|(icon, ..)| (*icon).cmp(name.as_str())) else {
+    Error!(
+      "latex",
+      "fontawesome5",
+      s!("Package fontawesome5 Error: The requested icon {name} was not found.")
+    );
+    return Ok(SymHashMap::default());
+  };
+  let style = style.map_or_else(|| lookup_string(FA_STYLE), ToString::to_string);
+  let regular = !matches!(style.as_str(), "solid" | "b" | "bx");
+  let mut properties = match regular.then(|| fa_glyph(&s!("{name}-o"))).flatten() {
+    Some(outline) => stored_map!("glyph" => outline, "label" => name),
+    None => fa_icon_properties(&name),
+  };
+  let (_, _, font, slot) = FA5_ICONS[icon];
+  properties.insert("known", Stored::Bool(true));
+  properties.insert("fa_font", Stored::String(pin(font)));
+  properties.insert("fa_slot", Stored::Int(i64::from(slot)));
+  properties.insert("fa_regular", Stored::Bool(regular));
+  Ok(properties)
+}
+
+/// An icon's box, its glyph's: the slot the mapping gives it, in the font generic-helper.sty:29-43 sets it in
+/// (`\usefont{U}{fontawesome<font>}{<style>}{n}` at the current size; the solid one where the regular lacks the slot,
+/// `\iffontchar`), measured from that font's TFM (fa5free0regular.tfm, fa5brands0.tfm …). Nothing for an unknown icon;
+/// 1em where no TFM is found.
+fn fa5_icon_size(whatsit: &Whatsit) -> Result<(Dimension, Dimension, Dimension)> {
+  let zero = (Dimension::new(0), Dimension::new(0), Dimension::new(0));
+  let (Some(Stored::String(font)), Some(&Stored::Int(slot))) = (
+    whatsit.get_property("fa_font").as_deref().cloned(),
+    whatsit.get_property("fa_slot").as_deref(),
+  ) else {
+    return Ok(zero);
+  };
+  let font = to_string(font);
+  // (the brands fonts have one series; ufontawesomebrands0.fd substitutes every other)
+  let tfms = if font.starts_with("brands") {
+    vec![s!("fa5{font}")]
+  } else if whatsit.get_property_bool("fa_regular") {
+    vec![s!("fa5{font}regular"), s!("fa5{font}solid")]
+  } else {
+    vec![s!("fa5{font}solid")]
+  };
+  let current = whatsit
+    .get_font()?
+    .unwrap_or_else(|| Rc::new(Font::text_default()));
+  let at = (current.get_size().unwrap_or_else(defsize) * 65536.0).round() as i64;
+  let mut found = false;
+  for name in &tfms {
+    if let Some(tfm) = tfm::tfm_for(name) {
+      found = true;
+      if let Some((w, h, d)) = tfm.char_dims(slot as u32, at) {
+        return Ok((Dimension::new(w), Dimension::new(h), Dimension::new(d)));
+      }
+    }
+  }
+  Ok(if found {
+    zero
+  } else {
+    (
+      Dimension::new(current.get_em_width()),
+      Dimension::new(0),
+      Dimension::new(0),
+    )
+  })
+}
+
 #[rustfmt::skip]
 LoadDefinitions!({
   // fontawesome5.sty:44 reads its options with `\ProcessKeysOptions`, which marks them processed: `\@curroptions` stays as it was.
@@ -256,1445 +1869,67 @@ LoadDefinitions!({
   // Perl L22-23: CDN RequireResource (external URL). Rust's RequireResource!
   // takes a local resource name only; CSS URL loading is a separate concern.
 
-  // Perl L25: \faIcon[opts]{name}, the constructor every `\faXxx[]` below forwards to; FA5's `fas` class (FA4's `fa`).
-  // The icon is an image named for screen readers, its Unicode twin as text (ar5iv #512; 2401.00905).
-  // fontawesome5.sty:77-79: the star names the icon's `-alt` form. The style is the font's series: `regular` prints
-  // the outline (its FA4 `-o` twin), and an icon with none falls back to the solid one (`\__fontawesome_icon_at:nnnn`,
-  // fontawesome5-generic-helper.sty).
-  DefConstructor!("\\faIcon OptionalMatch:* []{}",
-    "<ltx:text class='fas fa-#label' aria:role='img' aria:label='#label'>#glyph</ltx:text>",
-    properties => sub[args] {
-      let name = args[2].as_ref().map(|a| a.to_string()).unwrap_or_default();
-      let name = if args[0].is_some() { s!("{}-alt", name.trim()) } else { name.trim().to_string() };
-      let regular = args[1].as_ref().is_some_and(|style| style.to_string().trim() == "regular");
-      Ok(match regular.then(|| fa_glyph(&s!("{name}-o"))).flatten() {
-        Some(outline) => stored_map!("glyph" => outline, "label" => name),
-        None => fa_icon_properties(&name),
-      })
-    });
+  // Perl L25's `\faIcon`, an image named for screen readers with its Unicode twin as text (ar5iv #512; 2401.00905).
+  // The style is the font's series: `solid`, `b`, `bx` solid, any other regular (OD #1244). generic-helper.sty:29-61,
+  // ufontawesomefree0.fd:16-26.
+  DefConstructor!("\\lx@fontawesome@icon{}",
+    "?#known(<ltx:text class='fas fa-#label' aria:role='img' aria:label='#label'>#glyph</ltx:text>)()",
+    reversion => "\\faIcon{#1}",
+    properties => sub[args] { fa5_icon_properties(args[0].as_ref(), None) },
+    sizer => sub[whatsit] { fa5_icon_size(whatsit) });
+  DefConstructor!("\\lx@fontawesome@icon@style{}{}",
+    "?#known(<ltx:text class='fas fa-#label' aria:role='img' aria:label='#label'>#glyph</ltx:text>)()",
+    reversion => "\\faIcon[#1]{#2}",
+    properties => sub[args] { fa5_icon_properties(args[1].as_ref(), args[0].as_ref()) },
+    sizer => sub[whatsit] { fa5_icon_size(whatsit) });
+  // fontawesome5.sty:74-79: `\faPreselectedIcon{name}`, the command each `\faXxx` is, and `\faIcon`, read as ltcmd
+  // reads their `s o` ([`fa5_icon`]).
+  DefMacro!("\\faPreselectedIcon{}", sub[(name)] { fa5_icon(Some(name)) }, protected => true);
+  DefMacro!("\\faIcon", sub[_args] { fa5_icon(None) }, protected => true);
+  // fontawesome5.sty:80-86: `\faStyle{style}` sets the style of the icons after it, in its group.
+  DefPrimitive!("\\faStyle{}", sub[(style)] {
+    assign_value(FA_STYLE, Stored::String(pin(style.to_string())), None);
+  });
+  assign_value(FA_STYLE, Stored::String(pin("solid")), None);
   DefPrimitive!("\\lx@fontawesome@warn@unmapped", { fa_warn_unmapped()?; });
   after_end_document_hooks(TokenizeInternal!(r"\lx@fontawesome@warn@unmapped"))?;
 
-  // Perl L27-1485: 1373 \faXxx[] convenience macros, each expanding to
-  // \faIcon[#1]{kebab-case-name}. Routed through `def_fa5_icon` (above)
-  // so the 1373 lines collapse to data + one runtime call each.
-  def_fa5_icon("AccessibleIcon", "accessible-icon")?;
-  def_fa5_icon("Accusoft", "accusoft")?;
-  def_fa5_icon("AcquisitionsIncorporated", "acquisitions-incorporated")?;
-  def_fa5_icon("Ad", "ad")?;
-  def_fa5_icon("AddressBook", "address-book")?;
-  def_fa5_icon("AddressCard", "address-card")?;
-  def_fa5_icon("Adjust", "adjust")?;
-  def_fa5_icon("Adn", "adn")?;
-  def_fa5_icon("Adversal", "adversal")?;
-  def_fa5_icon("Affiliatetheme", "affiliatetheme")?;
-  def_fa5_icon("Airbnb", "airbnb")?;
-  def_fa5_icon("AirFreshener", "air-freshener")?;
-  def_fa5_icon("Algolia", "algolia")?;
-  def_fa5_icon("AlignCenter", "align-center")?;
-  def_fa5_icon("AlignJustify", "align-justify")?;
-  def_fa5_icon("AlignLeft", "align-left")?;
-  def_fa5_icon("AlignRight", "align-right")?;
-  def_fa5_icon("Alipay", "alipay")?;
-  def_fa5_icon("Allergies", "allergies")?;
-  def_fa5_icon("Amazon", "amazon")?;
-  def_fa5_icon("AmazonPay", "amazon-pay")?;
-  def_fa5_icon("Ambulance", "ambulance")?;
-  def_fa5_icon("AmericanSignLanguageInterpreting", "american-sign-language-interpreting")?;
-  def_fa5_icon("Amilia", "amilia")?;
-  def_fa5_icon("Anchor", "anchor")?;
-  def_fa5_icon("Android", "android")?;
-  def_fa5_icon("Angellist", "angellist")?;
-  def_fa5_icon("AngleDoubleDown", "angle-double-down")?;
-  def_fa5_icon("AngleDoubleLeft", "angle-double-left")?;
-  def_fa5_icon("AngleDoubleRight", "angle-double-right")?;
-  def_fa5_icon("AngleDoubleUp", "angle-double-up")?;
-  def_fa5_icon("AngleDown", "angle-down")?;
-  def_fa5_icon("AngleLeft", "angle-left")?;
-  def_fa5_icon("AngleRight", "angle-right")?;
-  def_fa5_icon("AngleUp", "angle-up")?;
-  def_fa5_icon("Angry", "angry")?;
-  def_fa5_icon("Angrycreative", "angrycreative")?;
-  def_fa5_icon("Angular", "angular")?;
-  def_fa5_icon("Ankh", "ankh")?;
-  def_fa5_icon("Apper", "apper")?;
-  def_fa5_icon("Apple", "apple")?;
-  def_fa5_icon("ApplePay", "apple-pay")?;
-  def_fa5_icon("AppStore", "app-store")?;
-  def_fa5_icon("AppStoreIos", "app-store-ios")?;
-  def_fa5_icon("Archive", "archive")?;
-  def_fa5_icon("Archway", "archway")?;
-  def_fa5_icon("ArrowAltCircleDown", "arrow-alt-circle-down")?;
-  def_fa5_icon("ArrowAltCircleLeft", "arrow-alt-circle-left")?;
-  def_fa5_icon("ArrowAltCircleRight", "arrow-alt-circle-right")?;
-  def_fa5_icon("ArrowAltCircleUp", "arrow-alt-circle-up")?;
-  def_fa5_icon("ArrowCircleDown", "arrow-circle-down")?;
-  def_fa5_icon("ArrowCircleLeft", "arrow-circle-left")?;
-  def_fa5_icon("ArrowCircleRight", "arrow-circle-right")?;
-  def_fa5_icon("ArrowCircleUp", "arrow-circle-up")?;
-  def_fa5_icon("ArrowDown", "arrow-down")?;
-  def_fa5_icon("ArrowLeft", "arrow-left")?;
-  def_fa5_icon("ArrowRight", "arrow-right")?;
-  def_fa5_icon("Arrows", "arrows-alt")?;
-  def_fa5_icon("ArrowsAltH", "arrows-alt-h")?;
-  def_fa5_icon("ArrowsAltV", "arrows-alt-v")?;
-  def_fa5_icon("ArrowUp", "arrow-up")?;
-  def_fa5_icon("Artstation", "artstation")?;
-  def_fa5_icon("AssistiveListeningSystems", "assistive-listening-systems")?;
-  def_fa5_icon("Asterisk", "asterisk")?;
-  def_fa5_icon("Asymmetrik", "asymmetrik")?;
-  def_fa5_icon("At", "at")?;
-  def_fa5_icon("Atlas", "atlas")?;
-  def_fa5_icon("Atlassian", "atlassian")?;
-  def_fa5_icon("Atom", "atom")?;
-  def_fa5_icon("Audible", "audible")?;
-  def_fa5_icon("AudioDescription", "audio-description")?;
-  def_fa5_icon("Autoprefixer", "autoprefixer")?;
-  def_fa5_icon("Avianex", "avianex")?;
-  def_fa5_icon("Aviato", "aviato")?;
-  def_fa5_icon("Award", "award")?;
-  def_fa5_icon("Aws", "aws")?;
-  def_fa5_icon("Baby", "baby")?;
-  def_fa5_icon("BabyCarriage", "baby-carriage")?;
-  def_fa5_icon("Backspace", "backspace")?;
-  def_fa5_icon("Backward", "backward")?;
-  def_fa5_icon("Bacon", "bacon")?;
-  def_fa5_icon("Bacteria", "bacteria")?;
-  def_fa5_icon("Bacterium", "bacterium")?;
-  def_fa5_icon("Bahai", "bahai")?;
-  def_fa5_icon("BalanceScale", "balance-scale")?;
-  def_fa5_icon("BalanceScaleLeft", "balance-scale-left")?;
-  def_fa5_icon("BalanceScaleRight", "balance-scale-right")?;
-  def_fa5_icon("Ban", "ban")?;
-  def_fa5_icon("BandAid", "band-aid")?;
-  def_fa5_icon("Bandcamp", "bandcamp")?;
-  def_fa5_icon("Barcode", "barcode")?;
-  def_fa5_icon("Bars", "bars")?;
-  def_fa5_icon("BaseballBall", "baseball-ball")?;
-  def_fa5_icon("BasketballBall", "basketball-ball")?;
-  def_fa5_icon("Bath", "bath")?;
-  def_fa5_icon("BatteryEmpty", "battery-empty")?;
-  def_fa5_icon("BatteryFull", "battery-full")?;
-  def_fa5_icon("BatteryHalf", "battery-half")?;
-  def_fa5_icon("BatteryQuarter", "battery-quarter")?;
-  def_fa5_icon("BatteryThreeQuarters", "battery-three-quarters")?;
-  def_fa5_icon("BattleNet", "battle-net")?;
-  def_fa5_icon("Bed", "bed")?;
-  def_fa5_icon("Beer", "beer")?;
-  def_fa5_icon("Behance", "behance")?;
-  def_fa5_icon("BehanceSquare", "behance-square")?;
-  def_fa5_icon("Bell", "bell")?;
-  def_fa5_icon("BellSlash", "bell-slash")?;
-  def_fa5_icon("BezierCurve", "bezier-curve")?;
-  def_fa5_icon("Bible", "bible")?;
-  def_fa5_icon("Bicycle", "bicycle")?;
-  def_fa5_icon("Biking", "biking")?;
-  def_fa5_icon("Bimobject", "bimobject")?;
-  def_fa5_icon("Binoculars", "binoculars")?;
-  def_fa5_icon("Biohazard", "biohazard")?;
-  def_fa5_icon("BirthdayCake", "birthday-cake")?;
-  def_fa5_icon("Bitbucket", "bitbucket")?;
-  def_fa5_icon("Bitcoin", "bitcoin")?;
-  def_fa5_icon("Bity", "bity")?;
-  def_fa5_icon("Blackberry", "blackberry")?;
-  def_fa5_icon("BlackTie", "black-tie")?;
-  def_fa5_icon("Blender", "blender")?;
-  def_fa5_icon("BlenderPhone", "blender-phone")?;
-  def_fa5_icon("Blind", "blind")?;
-  def_fa5_icon("Blog", "blog")?;
-  def_fa5_icon("Blogger", "blogger")?;
-  def_fa5_icon("BloggerB", "blogger-b")?;
-  def_fa5_icon("Bluetooth", "bluetooth")?;
-  def_fa5_icon("BluetoothB", "bluetooth-b")?;
-  def_fa5_icon("Bold", "bold")?;
-  def_fa5_icon("Bolt", "bolt")?;
-  def_fa5_icon("Bomb", "bomb")?;
-  def_fa5_icon("Bone", "bone")?;
-  def_fa5_icon("Bong", "bong")?;
-  def_fa5_icon("Book", "book")?;
-  def_fa5_icon("BookDead", "book-dead")?;
-  def_fa5_icon("Bookmark", "bookmark")?;
-  def_fa5_icon("BookMedical", "book-medical")?;
-  def_fa5_icon("BookOpen", "book-open")?;
-  def_fa5_icon("BookReader", "book-reader")?;
-  def_fa5_icon("Bootstrap", "bootstrap")?;
-  def_fa5_icon("BorderAll", "border-all")?;
-  def_fa5_icon("BorderNone", "border-none")?;
-  def_fa5_icon("BorderStyle", "border-style")?;
-  def_fa5_icon("BowlingBall", "bowling-ball")?;
-  def_fa5_icon("Box", "box")?;
-  def_fa5_icon("Boxes", "boxes")?;
-  def_fa5_icon("BoxOpen", "box-open")?;
-  def_fa5_icon("BoxTissue", "box-tissue")?;
-  def_fa5_icon("Braille", "braille")?;
-  def_fa5_icon("Brain", "brain")?;
-  def_fa5_icon("BreadSlice", "bread-slice")?;
-  def_fa5_icon("Briefcase", "briefcase")?;
-  def_fa5_icon("BriefcaseMedical", "briefcase-medical")?;
-  def_fa5_icon("BroadcastTower", "broadcast-tower")?;
-  def_fa5_icon("Broom", "broom")?;
-  def_fa5_icon("Brush", "brush")?;
-  def_fa5_icon("Btc", "btc")?;
-  def_fa5_icon("Buffer", "buffer")?;
-  def_fa5_icon("Bug", "bug")?;
-  def_fa5_icon("Building", "building")?;
-  def_fa5_icon("Bullhorn", "bullhorn")?;
-  def_fa5_icon("Bullseye", "bullseye")?;
-  def_fa5_icon("Burn", "burn")?;
-  def_fa5_icon("Buromobelexperte", "buromobelexperte")?;
-  def_fa5_icon("Bus", "bus")?;
-  def_fa5_icon("BusinessTime", "business-time")?;
-  def_fa5_icon("BuyNLarge", "buy-n-large")?;
-  def_fa5_icon("Buysellads", "buysellads")?;
-  def_fa5_icon("Calculator", "calculator")?;
-  def_fa5_icon("Calendar", "calendar")?;
-  def_fa5_icon("CalendarCheck", "calendar-check")?;
-  def_fa5_icon("CalendarDay", "calendar-day")?;
-  def_fa5_icon("CalendarMinus", "calendar-minus")?;
-  def_fa5_icon("CalendarPlus", "calendar-plus")?;
-  def_fa5_icon("CalendarTimes", "calendar-times")?;
-  def_fa5_icon("CalendarWeek", "calendar-week")?;
-  def_fa5_icon("Camera", "camera")?;
-  def_fa5_icon("CameraRetro", "camera-retro")?;
-  def_fa5_icon("Campground", "campground")?;
-  def_fa5_icon("CanadianMapleLeaf", "canadian-maple-leaf")?;
-  def_fa5_icon("CandyCane", "candy-cane")?;
-  def_fa5_icon("Cannabis", "cannabis")?;
-  def_fa5_icon("Capsules", "capsules")?;
-  def_fa5_icon("Car", "car")?;
-  def_fa5_icon("Caravan", "caravan")?;
-  def_fa5_icon("CarBattery", "car-battery")?;
-  def_fa5_icon("CarCrash", "car-crash")?;
-  def_fa5_icon("CaretDown", "caret-down")?;
-  def_fa5_icon("CaretLeft", "caret-left")?;
-  def_fa5_icon("CaretRight", "caret-right")?;
-  def_fa5_icon("CaretSquareDown", "caret-square-down")?;
-  def_fa5_icon("CaretSquareLeft", "caret-square-left")?;
-  def_fa5_icon("CaretSquareRight", "caret-square-right")?;
-  def_fa5_icon("CaretSquareUp", "caret-square-up")?;
-  def_fa5_icon("CaretUp", "caret-up")?;
-  def_fa5_icon("Carrot", "carrot")?;
-  def_fa5_icon("CarSide", "car-side")?;
-  def_fa5_icon("CartArrowDown", "cart-arrow-down")?;
-  def_fa5_icon("CartPlus", "cart-plus")?;
-  def_fa5_icon("CashRegister", "cash-register")?;
-  def_fa5_icon("Cat", "cat")?;
-  def_fa5_icon("CcAmazonPay", "cc-amazon-pay")?;
-  def_fa5_icon("CcAmex", "cc-amex")?;
-  def_fa5_icon("CcApplePay", "cc-apple-pay")?;
-  def_fa5_icon("CcDinersClub", "cc-diners-club")?;
-  def_fa5_icon("CcDiscover", "cc-discover")?;
-  def_fa5_icon("CcJcb", "cc-jcb")?;
-  def_fa5_icon("CcMastercard", "cc-mastercard")?;
-  def_fa5_icon("CcPaypal", "cc-paypal")?;
-  def_fa5_icon("CcStripe", "cc-stripe")?;
-  def_fa5_icon("CcVisa", "cc-visa")?;
-  def_fa5_icon("Centercode", "centercode")?;
-  def_fa5_icon("Centos", "centos")?;
-  def_fa5_icon("Certificate", "certificate")?;
-  def_fa5_icon("Chair", "chair")?;
-  def_fa5_icon("Chalkboard", "chalkboard")?;
-  def_fa5_icon("ChalkboardTeacher", "chalkboard-teacher")?;
-  def_fa5_icon("ChargingStation", "charging-station")?;
-  def_fa5_icon("ChartArea", "chart-area")?;
-  def_fa5_icon("ChartBar", "chart-bar")?;
-  def_fa5_icon("ChartLine", "chart-line")?;
-  def_fa5_icon("ChartPie", "chart-pie")?;
-  def_fa5_icon("Check", "check")?;
-  def_fa5_icon("CheckCircle", "check-circle")?;
-  def_fa5_icon("CheckDouble", "check-double")?;
-  def_fa5_icon("CheckSquare", "check-square")?;
-  def_fa5_icon("Cheese", "cheese")?;
-  def_fa5_icon("Chess", "chess")?;
-  def_fa5_icon("ChessBishop", "chess-bishop")?;
-  def_fa5_icon("ChessBoard", "chess-board")?;
-  def_fa5_icon("ChessKing", "chess-king")?;
-  def_fa5_icon("ChessKnight", "chess-knight")?;
-  def_fa5_icon("ChessPawn", "chess-pawn")?;
-  def_fa5_icon("ChessQueen", "chess-queen")?;
-  def_fa5_icon("ChessRook", "chess-rook")?;
-  def_fa5_icon("ChevronCircleDown", "chevron-circle-down")?;
-  def_fa5_icon("ChevronCircleLeft", "chevron-circle-left")?;
-  def_fa5_icon("ChevronCircleRight", "chevron-circle-right")?;
-  def_fa5_icon("ChevronCircleUp", "chevron-circle-up")?;
-  def_fa5_icon("ChevronDown", "chevron-down")?;
-  def_fa5_icon("ChevronLeft", "chevron-left")?;
-  def_fa5_icon("ChevronRight", "chevron-right")?;
-  def_fa5_icon("ChevronUp", "chevron-up")?;
-  def_fa5_icon("Child", "child")?;
-  def_fa5_icon("Chrome", "chrome")?;
-  def_fa5_icon("Chromecast", "chromecast")?;
-  def_fa5_icon("Church", "church")?;
-  def_fa5_icon("Circle", "circle")?;
-  def_fa5_icon("CircleNotch", "circle-notch")?;
-  def_fa5_icon("City", "city")?;
-  def_fa5_icon("ClinicMedical", "clinic-medical")?;
-  def_fa5_icon("Clipboard", "clipboard")?;
-  def_fa5_icon("ClipboardCheck", "clipboard-check")?;
-  def_fa5_icon("ClipboardList", "clipboard-list")?;
-  def_fa5_icon("Clock", "clock")?;
-  def_fa5_icon("Clone", "clone")?;
-  def_fa5_icon("ClosedCaptioning", "closed-captioning")?;
-  def_fa5_icon("Cloud", "cloud")?;
-  def_fa5_icon("Cloudflare", "cloudflare")?;
-  def_fa5_icon("CloudMeatball", "cloud-meatball")?;
-  def_fa5_icon("CloudMoon", "cloud-moon")?;
-  def_fa5_icon("CloudMoonRain", "cloud-moon-rain")?;
-  def_fa5_icon("CloudRain", "cloud-rain")?;
-  def_fa5_icon("Cloudscale", "cloudscale")?;
-  def_fa5_icon("CloudShowersHeavy", "cloud-showers-heavy")?;
-  def_fa5_icon("Cloudsmith", "cloudsmith")?;
-  def_fa5_icon("CloudSun", "cloud-sun")?;
-  def_fa5_icon("CloudSunRain", "cloud-sun-rain")?;
-  def_fa5_icon("Cloudversify", "cloudversify")?;
-  def_fa5_icon("Cocktail", "cocktail")?;
-  def_fa5_icon("Code", "code")?;
-  def_fa5_icon("CodeBranch", "code-branch")?;
-  def_fa5_icon("Codepen", "codepen")?;
-  def_fa5_icon("Codiepie", "codiepie")?;
-  def_fa5_icon("Coffee", "coffee")?;
-  def_fa5_icon("Cog", "cog")?;
-  def_fa5_icon("Cogs", "cogs")?;
-  def_fa5_icon("Coins", "coins")?;
-  def_fa5_icon("Columns", "columns")?;
-  def_fa5_icon("Comment", "comment")?;
-  def_fa5_icon("CommentDollar", "comment-dollar")?;
-  def_fa5_icon("CommentDots", "comment-dots")?;
-  def_fa5_icon("CommentMedical", "comment-medical")?;
-  def_fa5_icon("Comments", "comments")?;
-  def_fa5_icon("CommentsDollar", "comments-dollar")?;
-  def_fa5_icon("CommentSlash", "comment-slash")?;
-  def_fa5_icon("CompactDisc", "compact-disc")?;
-  def_fa5_icon("Compass", "compass")?;
-  def_fa5_icon("Compress", "compress")?;
-  def_fa5_icon("ConciergeBell", "concierge-bell")?;
-  def_fa5_icon("Confluence", "confluence")?;
-  def_fa5_icon("Connectdevelop", "connectdevelop")?;
-  def_fa5_icon("Contao", "contao")?;
-  def_fa5_icon("Cookie", "cookie")?;
-  def_fa5_icon("CookieBite", "cookie-bite")?;
-  def_fa5_icon("Copy", "copy")?;
-  def_fa5_icon("Copyright", "copyright")?;
-  def_fa5_icon("CottonBureau", "cotton-bureau")?;
-  def_fa5_icon("Couch", "couch")?;
-  def_fa5_icon("Cpanel", "cpanel")?;
-  def_fa5_icon("CreativeCommons", "creative-commons")?;
-  def_fa5_icon("CreativeCommonsBy", "creative-commons-by")?;
-  def_fa5_icon("CreativeCommonsNc", "creative-commons-nc")?;
-  def_fa5_icon("CreativeCommonsNcEu", "creative-commons-nc-eu")?;
-  def_fa5_icon("CreativeCommonsNcJp", "creative-commons-nc-jp")?;
-  def_fa5_icon("CreativeCommonsNd", "creative-commons-nd")?;
-  def_fa5_icon("CreativeCommonsPd", "creative-commons-pd")?;
-  def_fa5_icon("CreativeCommonsRemix", "creative-commons-remix")?;
-  def_fa5_icon("CreativeCommonsSa", "creative-commons-sa")?;
-  def_fa5_icon("CreativeCommonsSampling", "creative-commons-sampling")?;
-  def_fa5_icon("CreativeCommonsSamplingPlus", "creative-commons-sampling-plus")?;
-  def_fa5_icon("CreativeCommonsShare", "creative-commons-share")?;
-  def_fa5_icon("CreativeCommonsZero", "creative-commons-zero")?;
-  def_fa5_icon("CreditCard", "credit-card")?;
-  def_fa5_icon("CriticalRole", "critical-role")?;
-  def_fa5_icon("Crop", "crop")?;
-  def_fa5_icon("Cross", "cross")?;
-  def_fa5_icon("Crosshairs", "crosshairs")?;
-  def_fa5_icon("Crow", "crow")?;
-  def_fa5_icon("Crown", "crown")?;
-  def_fa5_icon("Crutch", "crutch")?;
-  def_fa5_icon("Cube", "cube")?;
-  def_fa5_icon("Cubes", "cubes")?;
-  def_fa5_icon("Cut", "cut")?;
-  def_fa5_icon("Cuttlefish", "cuttlefish")?;
-  def_fa5_icon("Dailymotion", "dailymotion")?;
-  def_fa5_icon("DAndD", "d-and-d")?;
-  def_fa5_icon("DAndDBeyond", "d-and-d-beyond")?;
-  def_fa5_icon("Dashcube", "dashcube")?;
-  def_fa5_icon("Database", "database")?;
-  def_fa5_icon("Deaf", "deaf")?;
-  def_fa5_icon("Deezer", "deezer")?;
-  def_fa5_icon("Delicious", "delicious")?;
-  def_fa5_icon("Democrat", "democrat")?;
-  def_fa5_icon("Deploydog", "deploydog")?;
-  def_fa5_icon("Deskpro", "deskpro")?;
-  def_fa5_icon("Desktop", "desktop")?;
-  def_fa5_icon("Dev", "dev")?;
-  def_fa5_icon("Deviantart", "deviantart")?;
-  def_fa5_icon("Dharmachakra", "dharmachakra")?;
-  def_fa5_icon("Dhl", "dhl")?;
-  def_fa5_icon("Diagnoses", "diagnoses")?;
-  def_fa5_icon("Diaspora", "diaspora")?;
-  def_fa5_icon("Dice", "dice")?;
-  def_fa5_icon("DiceFive", "dice-five")?;
-  def_fa5_icon("DiceFour", "dice-four")?;
-  def_fa5_icon("DiceOne", "dice-one")?;
-  def_fa5_icon("DiceSix", "dice-six")?;
-  def_fa5_icon("DiceThree", "dice-three")?;
-  def_fa5_icon("DiceTwo", "dice-two")?;
-  def_fa5_icon("Digg", "digg")?;
-  def_fa5_icon("DigitalOcean", "digital-ocean")?;
-  def_fa5_icon("DigitalTachograph", "digital-tachograph")?;
-  def_fa5_icon("Directions", "directions")?;
-  def_fa5_icon("Discord", "discord")?;
-  def_fa5_icon("Discourse", "discourse")?;
-  def_fa5_icon("Disease", "disease")?;
-  def_fa5_icon("Divide", "divide")?;
-  def_fa5_icon("Dizzy", "dizzy")?;
-  def_fa5_icon("Dna", "dna")?;
-  def_fa5_icon("Dochub", "dochub")?;
-  def_fa5_icon("Docker", "docker")?;
-  def_fa5_icon("Dog", "dog")?;
-  def_fa5_icon("DollarSign", "dollar-sign")?;
-  def_fa5_icon("Dolly", "dolly")?;
-  def_fa5_icon("DollyFlatbed", "dolly-flatbed")?;
-  def_fa5_icon("Donate", "donate")?;
-  def_fa5_icon("DoorClosed", "door-closed")?;
-  def_fa5_icon("DoorOpen", "door-open")?;
-  def_fa5_icon("DotCircle", "dot-circle")?;
-  def_fa5_icon("Dove", "dove")?;
-  def_fa5_icon("Download", "download")?;
-  def_fa5_icon("DraftingCompass", "drafting-compass")?;
-  def_fa5_icon("Dragon", "dragon")?;
-  def_fa5_icon("DrawPolygon", "draw-polygon")?;
-  def_fa5_icon("Dribbble", "dribbble")?;
-  def_fa5_icon("DribbbleSquare", "dribbble-square")?;
-  def_fa5_icon("Dropbox", "dropbox")?;
-  def_fa5_icon("Drum", "drum")?;
-  def_fa5_icon("DrumSteelpan", "drum-steelpan")?;
-  def_fa5_icon("DrumstickBite", "drumstick-bite")?;
-  def_fa5_icon("Drupal", "drupal")?;
-  def_fa5_icon("Dumbbell", "dumbbell")?;
-  def_fa5_icon("Dumpster", "dumpster")?;
-  def_fa5_icon("DumpsterFire", "dumpster-fire")?;
-  def_fa5_icon("Dungeon", "dungeon")?;
-  def_fa5_icon("Dyalog", "dyalog")?;
-  def_fa5_icon("Earlybirds", "earlybirds")?;
-  def_fa5_icon("Ebay", "ebay")?;
-  def_fa5_icon("Edge", "edge")?;
-  def_fa5_icon("EdgeLegacy", "edge-legacy")?;
-  def_fa5_icon("Edit", "edit")?;
-  def_fa5_icon("Egg", "egg")?;
-  def_fa5_icon("Eject", "eject")?;
-  def_fa5_icon("Elementor", "elementor")?;
-  def_fa5_icon("EllipsisH", "ellipsis-h")?;
-  def_fa5_icon("EllipsisV", "ellipsis-v")?;
-  def_fa5_icon("Ello", "ello")?;
-  def_fa5_icon("Ember", "ember")?;
-  def_fa5_icon("Empire", "empire")?;
-  def_fa5_icon("Envelope", "envelope")?;
-  def_fa5_icon("EnvelopeOpen", "envelope-open")?;
-  def_fa5_icon("EnvelopeOpenText", "envelope-open-text")?;
-  def_fa5_icon("EnvelopeSquare", "envelope-square")?;
-  def_fa5_icon("Envira", "envira")?;
-  def_fa5_icon("Equals", "equals")?;
-  def_fa5_icon("Eraser", "eraser")?;
-  def_fa5_icon("Erlang", "erlang")?;
-  def_fa5_icon("Ethereum", "ethereum")?;
-  def_fa5_icon("Ethernet", "ethernet")?;
-  def_fa5_icon("Etsy", "etsy")?;
-  def_fa5_icon("EuroSign", "euro-sign")?;
-  def_fa5_icon("Evernote", "evernote")?;
-  def_fa5_icon("Exclamation", "exclamation")?;
-  def_fa5_icon("ExclamationCircle", "exclamation-circle")?;
-  def_fa5_icon("ExclamationTriangle", "exclamation-triangle")?;
-  def_fa5_icon("Expand", "expand")?;
-  def_fa5_icon("Expeditedssl", "expeditedssl")?;
-  def_fa5_icon("Eye", "eye")?;
-  def_fa5_icon("EyeDropper", "eye-dropper")?;
-  def_fa5_icon("EyeSlash", "eye-slash")?;
-  def_fa5_icon("Facebook", "facebook")?;
-  def_fa5_icon("FacebookF", "facebook-f")?;
-  def_fa5_icon("FacebookMessenger", "facebook-messenger")?;
-  def_fa5_icon("FacebookSquare", "facebook-square")?;
-  def_fa5_icon("Fan", "fan")?;
-  def_fa5_icon("FantasyFlightGames", "fantasy-flight-games")?;
-  def_fa5_icon("FastBackward", "fast-backward")?;
-  def_fa5_icon("FastForward", "fast-forward")?;
-  def_fa5_icon("Faucet", "faucet")?;
-  def_fa5_icon("Fax", "fax")?;
-  def_fa5_icon("Feather", "feather")?;
-  def_fa5_icon("Fedex", "fedex")?;
-  def_fa5_icon("Fedora", "fedora")?;
-  def_fa5_icon("Female", "female")?;
-  def_fa5_icon("FighterJet", "fighter-jet")?;
-  def_fa5_icon("Figma", "figma")?;
-  def_fa5_icon("File", "file")?;
-  def_fa5_icon("FileArchive", "file-archive")?;
-  def_fa5_icon("FileAudio", "file-audio")?;
-  def_fa5_icon("FileCode", "file-code")?;
-  def_fa5_icon("FileContract", "file-contract")?;
-  def_fa5_icon("FileCsv", "file-csv")?;
-  def_fa5_icon("FileDownload", "file-download")?;
-  def_fa5_icon("FileExcel", "file-excel")?;
-  def_fa5_icon("FileExport", "file-export")?;
-  def_fa5_icon("FileImage", "file-image")?;
-  def_fa5_icon("FileImport", "file-import")?;
-  def_fa5_icon("FileInvoice", "file-invoice")?;
-  def_fa5_icon("FileInvoiceDollar", "file-invoice-dollar")?;
-  def_fa5_icon("FileMedical", "file-medical")?;
-  def_fa5_icon("FilePdf", "file-pdf")?;
-  def_fa5_icon("FilePowerpoint", "file-powerpoint")?;
-  def_fa5_icon("FilePrescription", "file-prescription")?;
-  def_fa5_icon("FileSignature", "file-signature")?;
-  def_fa5_icon("FileUpload", "file-upload")?;
-  def_fa5_icon("FileVideo", "file-video")?;
-  def_fa5_icon("FileWord", "file-word")?;
-  def_fa5_icon("Fill", "fill")?;
-  def_fa5_icon("FillDrip", "fill-drip")?;
-  def_fa5_icon("Film", "film")?;
-  def_fa5_icon("Filter", "filter")?;
-  def_fa5_icon("Fingerprint", "fingerprint")?;
-  def_fa5_icon("Fire", "fire")?;
-  def_fa5_icon("FireExtinguisher", "fire-extinguisher")?;
-  def_fa5_icon("Firefox", "firefox")?;
-  def_fa5_icon("FirefoxBrowser", "firefox-browser")?;
-  def_fa5_icon("FirstAid", "first-aid")?;
-  def_fa5_icon("Firstdraft", "firstdraft")?;
-  def_fa5_icon("FirstOrder", "first-order")?;
-  def_fa5_icon("Fish", "fish")?;
-  def_fa5_icon("FistRaised", "fist-raised")?;
-  def_fa5_icon("Flag", "flag")?;
-  def_fa5_icon("FlagCheckered", "flag-checkered")?;
-  def_fa5_icon("FlagUsa", "flag-usa")?;
-  def_fa5_icon("Flask", "flask")?;
-  def_fa5_icon("Flickr", "flickr")?;
-  def_fa5_icon("Flipboard", "flipboard")?;
-  def_fa5_icon("Flushed", "flushed")?;
-  def_fa5_icon("Fly", "fly")?;
-  def_fa5_icon("Folder", "folder")?;
-  def_fa5_icon("FolderMinus", "folder-minus")?;
-  def_fa5_icon("FolderOpen", "folder-open")?;
-  def_fa5_icon("FolderPlus", "folder-plus")?;
-  def_fa5_icon("Font", "font")?;
-  def_fa5_icon("FontAwesome", "font-awesome")?;
-  def_fa5_icon("FontAwesomeFlag", "font-awesome-flag")?;
-  def_fa5_icon("Fonticons", "fonticons")?;
-  def_fa5_icon("FonticonsFi", "fonticons-fi")?;
-  def_fa5_icon("FootballBall", "football-ball")?;
-  def_fa5_icon("FortAwesome", "fort-awesome")?;
-  def_fa5_icon("Forumbee", "forumbee")?;
-  def_fa5_icon("Forward", "forward")?;
-  def_fa5_icon("Foursquare", "foursquare")?;
-  def_fa5_icon("Freebsd", "freebsd")?;
-  def_fa5_icon("FreeCodeCamp", "free-code-camp")?;
-  def_fa5_icon("Frog", "frog")?;
-  def_fa5_icon("Frown", "frown")?;
-  def_fa5_icon("FrownOpen", "frown-open")?;
-  def_fa5_icon("Fulcrum", "fulcrum")?;
-  def_fa5_icon("FunnelDollar", "funnel-dollar")?;
-  def_fa5_icon("Futbol", "futbol")?;
-  def_fa5_icon("GalacticRepublic", "galactic-republic")?;
-  def_fa5_icon("GalacticSenate", "galactic-senate")?;
-  def_fa5_icon("Gamepad", "gamepad")?;
-  def_fa5_icon("GasPump", "gas-pump")?;
-  def_fa5_icon("Gavel", "gavel")?;
-  def_fa5_icon("Gem", "gem")?;
-  def_fa5_icon("Genderless", "genderless")?;
-  def_fa5_icon("GetPocket", "get-pocket")?;
-  def_fa5_icon("Gg", "gg")?;
-  def_fa5_icon("GgCircle", "gg-circle")?;
-  def_fa5_icon("Ghost", "ghost")?;
-  def_fa5_icon("Gift", "gift")?;
-  def_fa5_icon("Gifts", "gifts")?;
-  def_fa5_icon("Git", "git")?;
-  def_fa5_icon("Github", "github")?;
-  def_fa5_icon("GithubSquare", "github-square")?;
-  def_fa5_icon("Gitkraken", "gitkraken")?;
-  def_fa5_icon("Gitlab", "gitlab")?;
-  def_fa5_icon("GitSquare", "git-square")?;
-  def_fa5_icon("Gitter", "gitter")?;
-  def_fa5_icon("GlassCheers", "glass-cheers")?;
-  def_fa5_icon("Glasses", "glasses")?;
-  def_fa5_icon("GlassMartini", "glass-martini")?;
-  def_fa5_icon("GlassWhiskey", "glass-whiskey")?;
-  def_fa5_icon("Glide", "glide")?;
-  def_fa5_icon("GlideG", "glide-g")?;
-  def_fa5_icon("Globe", "globe")?;
-  def_fa5_icon("GlobeAfrica", "globe-africa")?;
-  def_fa5_icon("GlobeAmericas", "globe-americas")?;
-  def_fa5_icon("GlobeAsia", "globe-asia")?;
-  def_fa5_icon("GlobeEurope", "globe-europe")?;
-  def_fa5_icon("Gofore", "gofore")?;
-  def_fa5_icon("GolfBall", "golf-ball")?;
-  def_fa5_icon("Goodreads", "goodreads")?;
-  def_fa5_icon("GoodreadsG", "goodreads-g")?;
-  def_fa5_icon("Google", "google")?;
-  def_fa5_icon("GoogleDrive", "google-drive")?;
-  def_fa5_icon("GooglePay", "google-pay")?;
-  def_fa5_icon("GooglePlay", "google-play")?;
-  def_fa5_icon("GooglePlus", "google-plus")?;
-  def_fa5_icon("GooglePlusG", "google-plus-g")?;
-  def_fa5_icon("GooglePlusSquare", "google-plus-square")?;
-  def_fa5_icon("GoogleWallet", "google-wallet")?;
-  def_fa5_icon("Gopuram", "gopuram")?;
-  def_fa5_icon("GraduationCap", "graduation-cap")?;
-  def_fa5_icon("Gratipay", "gratipay")?;
-  def_fa5_icon("Grav", "grav")?;
-  def_fa5_icon("GreaterThan", "greater-than")?;
-  def_fa5_icon("GreaterThanEqual", "greater-than-equal")?;
-  def_fa5_icon("Grimace", "grimace")?;
-  def_fa5_icon("Grin", "grin")?;
-  def_fa5_icon("GrinBeam", "grin-beam")?;
-  def_fa5_icon("GrinBeamSweat", "grin-beam-sweat")?;
-  def_fa5_icon("GrinHearts", "grin-hearts")?;
-  def_fa5_icon("GrinSquint", "grin-squint")?;
-  def_fa5_icon("GrinSquintTears", "grin-squint-tears")?;
-  def_fa5_icon("GrinStars", "grin-stars")?;
-  def_fa5_icon("GrinTears", "grin-tears")?;
-  def_fa5_icon("GrinTongue", "grin-tongue")?;
-  def_fa5_icon("GrinTongueSquint", "grin-tongue-squint")?;
-  def_fa5_icon("GrinTongueWink", "grin-tongue-wink")?;
-  def_fa5_icon("GrinWink", "grin-wink")?;
-  def_fa5_icon("Gripfire", "gripfire")?;
-  def_fa5_icon("GripHorizontal", "grip-horizontal")?;
-  def_fa5_icon("GripLines", "grip-lines")?;
-  def_fa5_icon("GripLinesVertical", "grip-lines-vertical")?;
-  def_fa5_icon("GripVertical", "grip-vertical")?;
-  def_fa5_icon("Grunt", "grunt")?;
-  def_fa5_icon("Guilded", "guilded")?;
-  def_fa5_icon("Guitar", "guitar")?;
-  def_fa5_icon("Gulp", "gulp")?;
-  def_fa5_icon("HackerNews", "hacker-news")?;
-  def_fa5_icon("HackerNewsSquare", "hacker-news-square")?;
-  def_fa5_icon("Hackerrank", "hackerrank")?;
-  def_fa5_icon("Hamburger", "hamburger")?;
-  def_fa5_icon("Hammer", "hammer")?;
-  def_fa5_icon("Hamsa", "hamsa")?;
-  def_fa5_icon("HandHolding", "hand-holding")?;
-  def_fa5_icon("HandHoldingHeart", "hand-holding-heart")?;
-  def_fa5_icon("HandHoldingMedical", "hand-holding-medical")?;
-  def_fa5_icon("HandHoldingUsd", "hand-holding-usd")?;
-  def_fa5_icon("HandHoldingWater", "hand-holding-water")?;
-  def_fa5_icon("HandLizard", "hand-lizard")?;
-  def_fa5_icon("HandMiddleFinger", "hand-middle-finger")?;
-  def_fa5_icon("HandPaper", "hand-paper")?;
-  def_fa5_icon("HandPeace", "hand-peace")?;
-  def_fa5_icon("HandPointDown", "hand-point-down")?;
-  def_fa5_icon("HandPointer", "hand-pointer")?;
-  def_fa5_icon("HandPointLeft", "hand-point-left")?;
-  def_fa5_icon("HandPointRight", "hand-point-right")?;
-  def_fa5_icon("HandPointUp", "hand-point-up")?;
-  def_fa5_icon("HandRock", "hand-rock")?;
-  def_fa5_icon("Hands", "hands")?;
-  def_fa5_icon("HandScissors", "hand-scissors")?;
-  def_fa5_icon("Handshake", "handshake")?;
-  def_fa5_icon("HandshakeAltSlash", "handshake-alt-slash")?;
-  def_fa5_icon("HandshakeSlash", "handshake-slash")?;
-  def_fa5_icon("HandsHelping", "hands-helping")?;
-  def_fa5_icon("HandSparkles", "hand-sparkles")?;
-  def_fa5_icon("HandSpock", "hand-spock")?;
-  def_fa5_icon("HandsWash", "hands-wash")?;
-  def_fa5_icon("Hanukiah", "hanukiah")?;
-  def_fa5_icon("HardHat", "hard-hat")?;
-  def_fa5_icon("Hashtag", "hashtag")?;
-  def_fa5_icon("HatCowboy", "hat-cowboy")?;
-  def_fa5_icon("HatCowboySide", "hat-cowboy-side")?;
-  def_fa5_icon("HatWizard", "hat-wizard")?;
-  def_fa5_icon("Hdd", "hdd")?;
-  def_fa5_icon("Heading", "heading")?;
-  def_fa5_icon("Headphones", "headphones")?;
-  def_fa5_icon("Headset", "headset")?;
-  def_fa5_icon("HeadSideCough", "head-side-cough")?;
-  def_fa5_icon("HeadSideCoughSlash", "head-side-cough-slash")?;
-  def_fa5_icon("HeadSideMask", "head-side-mask")?;
-  def_fa5_icon("HeadSideVirus", "head-side-virus")?;
-  def_fa5_icon("Heart", "heart")?;
-  def_fa5_icon("Heartbeat", "heartbeat")?;
-  def_fa5_icon("HeartBroken", "heart-broken")?;
-  def_fa5_icon("Helicopter", "helicopter")?;
-  def_fa5_icon("Highlighter", "highlighter")?;
-  def_fa5_icon("Hiking", "hiking")?;
-  def_fa5_icon("Hippo", "hippo")?;
-  def_fa5_icon("Hips", "hips")?;
-  def_fa5_icon("HireAHelper", "hire-a-helper")?;
-  def_fa5_icon("History", "history")?;
-  def_fa5_icon("Hive", "hive")?;
-  def_fa5_icon("HockeyPuck", "hockey-puck")?;
-  def_fa5_icon("HollyBerry", "holly-berry")?;
-  def_fa5_icon("Home", "home")?;
-  def_fa5_icon("Hooli", "hooli")?;
-  def_fa5_icon("Hornbill", "hornbill")?;
-  def_fa5_icon("Horse", "horse")?;
-  def_fa5_icon("HorseHead", "horse-head")?;
-  def_fa5_icon("Hospital", "hospital")?;
-  def_fa5_icon("HospitalSymbol", "hospital-symbol")?;
-  def_fa5_icon("HospitalUser", "hospital-user")?;
-  def_fa5_icon("Hotdog", "hotdog")?;
-  def_fa5_icon("Hotel", "hotel")?;
-  def_fa5_icon("Hotjar", "hotjar")?;
-  def_fa5_icon("HotTub", "hot-tub")?;
-  def_fa5_icon("Hourglass", "hourglass")?;
-  def_fa5_icon("HourglassEnd", "hourglass-end")?;
-  def_fa5_icon("HourglassHalf", "hourglass-half")?;
-  def_fa5_icon("HourglassStart", "hourglass-start")?;
-  def_fa5_icon("HouseDamage", "house-damage")?;
-  def_fa5_icon("HouseUser", "house-user")?;
-  def_fa5_icon("Houzz", "houzz")?;
-  def_fa5_icon("Hryvnia", "hryvnia")?;
-  def_fa5_icon("HSquare", "h-square")?;
-  def_fa5_icon("Hubspot", "hubspot")?;
-  def_fa5_icon("IceCream", "ice-cream")?;
-  def_fa5_icon("Icicles", "icicles")?;
-  def_fa5_icon("Icons", "icons")?;
-  def_fa5_icon("ICursor", "i-cursor")?;
-  def_fa5_icon("IdBadge", "id-badge")?;
-  def_fa5_icon("IdCard", "id-card")?;
-  def_fa5_icon("Ideal", "ideal")?;
-  def_fa5_icon("Igloo", "igloo")?;
-  def_fa5_icon("Image", "image")?;
-  def_fa5_icon("Images", "images")?;
-  def_fa5_icon("Imdb", "imdb")?;
-  def_fa5_icon("Inbox", "inbox")?;
-  def_fa5_icon("Indent", "indent")?;
-  def_fa5_icon("Industry", "industry")?;
-  def_fa5_icon("Infinity", "infinity")?;
-  def_fa5_icon("Info", "info")?;
-  def_fa5_icon("InfoCircle", "info-circle")?;
-  def_fa5_icon("Innosoft", "innosoft")?;
-  def_fa5_icon("Instagram", "instagram")?;
-  def_fa5_icon("InstagramSquare", "instagram-square")?;
-  def_fa5_icon("Instalod", "instalod")?;
-  def_fa5_icon("Intercom", "intercom")?;
-  def_fa5_icon("InternetExplorer", "internet-explorer")?;
-  def_fa5_icon("Invision", "invision")?;
-  def_fa5_icon("Ioxhost", "ioxhost")?;
-  def_fa5_icon("Italic", "italic")?;
-  def_fa5_icon("ItchIo", "itch-io")?;
-  def_fa5_icon("Itunes", "itunes")?;
-  def_fa5_icon("ItunesNote", "itunes-note")?;
-  def_fa5_icon("Java", "java")?;
-  def_fa5_icon("Jedi", "jedi")?;
-  def_fa5_icon("JediOrder", "jedi-order")?;
-  def_fa5_icon("Jenkins", "jenkins")?;
-  def_fa5_icon("Jira", "jira")?;
-  def_fa5_icon("Joget", "joget")?;
-  def_fa5_icon("Joint", "joint")?;
-  def_fa5_icon("Joomla", "joomla")?;
-  def_fa5_icon("JournalWhills", "journal-whills")?;
-  def_fa5_icon("Js", "js")?;
-  def_fa5_icon("Jsfiddle", "jsfiddle")?;
-  def_fa5_icon("JsSquare", "js-square")?;
-  def_fa5_icon("Kaaba", "kaaba")?;
-  def_fa5_icon("Kaggle", "kaggle")?;
-  def_fa5_icon("Key", "key")?;
-  def_fa5_icon("Keybase", "keybase")?;
-  def_fa5_icon("Keyboard", "keyboard")?;
-  def_fa5_icon("Keycdn", "keycdn")?;
-  def_fa5_icon("Khanda", "khanda")?;
-  def_fa5_icon("Kickstarter", "kickstarter")?;
-  def_fa5_icon("KickstarterK", "kickstarter-k")?;
-  def_fa5_icon("Kiss", "kiss")?;
-  def_fa5_icon("KissBeam", "kiss-beam")?;
-  def_fa5_icon("KissWinkHeart", "kiss-wink-heart")?;
-  def_fa5_icon("KiwiBird", "kiwi-bird")?;
-  def_fa5_icon("Korvue", "korvue")?;
-  def_fa5_icon("Landmark", "landmark")?;
-  def_fa5_icon("Language", "language")?;
-  def_fa5_icon("Laptop", "laptop")?;
-  def_fa5_icon("LaptopCode", "laptop-code")?;
-  def_fa5_icon("LaptopHouse", "laptop-house")?;
-  def_fa5_icon("LaptopMedical", "laptop-medical")?;
-  def_fa5_icon("Laravel", "laravel")?;
-  def_fa5_icon("Lastfm", "lastfm")?;
-  def_fa5_icon("LastfmSquare", "lastfm-square")?;
-  def_fa5_icon("Laugh", "laugh")?;
-  def_fa5_icon("LaughBeam", "laugh-beam")?;
-  def_fa5_icon("LaughSquint", "laugh-squint")?;
-  def_fa5_icon("LaughWink", "laugh-wink")?;
-  def_fa5_icon("LayerGroup", "layer-group")?;
-  def_fa5_icon("Leaf", "leaf")?;
-  def_fa5_icon("Leanpub", "leanpub")?;
-  def_fa5_icon("Lemon", "lemon")?;
-  def_fa5_icon("Less", "less")?;
-  def_fa5_icon("LessThan", "less-than")?;
-  def_fa5_icon("LessThanEqual", "less-than-equal")?;
-  def_fa5_icon("LifeRing", "life-ring")?;
-  def_fa5_icon("Lightbulb", "lightbulb")?;
-  def_fa5_icon("Line", "line")?;
-  def_fa5_icon("Link", "link")?;
-  def_fa5_icon("Linkedin", "linkedin")?;
-  def_fa5_icon("LinkedinIn", "linkedin-in")?;
-  def_fa5_icon("Linode", "linode")?;
-  def_fa5_icon("Linux", "linux")?;
-  def_fa5_icon("LiraSign", "lira-sign")?;
-  def_fa5_icon("List", "list")?;
-  def_fa5_icon("ListOl", "list-ol")?;
-  def_fa5_icon("ListUl", "list-ul")?;
-  def_fa5_icon("LocationArrow", "location-arrow")?;
-  def_fa5_icon("Lock", "lock")?;
-  def_fa5_icon("LockOpen", "lock-open")?;
-  def_fa5_icon("LongArrowAltDown", "long-arrow-alt-down")?;
-  def_fa5_icon("LongArrowAltLeft", "long-arrow-alt-left")?;
-  def_fa5_icon("LongArrowAltRight", "long-arrow-alt-right")?;
-  def_fa5_icon("LongArrowAltUp", "long-arrow-alt-up")?;
-  def_fa5_icon("LowVision", "low-vision")?;
-  def_fa5_icon("LuggageCart", "luggage-cart")?;
-  def_fa5_icon("Lungs", "lungs")?;
-  def_fa5_icon("LungsVirus", "lungs-virus")?;
-  def_fa5_icon("Lyft", "lyft")?;
-  def_fa5_icon("Magento", "magento")?;
-  def_fa5_icon("Magic", "magic")?;
-  def_fa5_icon("Magnet", "magnet")?;
-  def_fa5_icon("MailBulk", "mail-bulk")?;
-  def_fa5_icon("Mailchimp", "mailchimp")?;
-  def_fa5_icon("Male", "male")?;
-  def_fa5_icon("Mandalorian", "mandalorian")?;
-  def_fa5_icon("Map", "map")?;
-  def_fa5_icon("MapMarked", "map-marked")?;
-  def_fa5_icon("MapMarker", "map-marker")?;
-  def_fa5_icon("MapPin", "map-pin")?;
-  def_fa5_icon("MapSigns", "map-signs")?;
-  def_fa5_icon("Markdown", "markdown")?;
-  def_fa5_icon("Marker", "marker")?;
-  def_fa5_icon("Mars", "mars")?;
-  def_fa5_icon("MarsDouble", "mars-double")?;
-  def_fa5_icon("MarsStroke", "mars-stroke")?;
-  def_fa5_icon("MarsStrokeH", "mars-stroke-h")?;
-  def_fa5_icon("MarsStrokeV", "mars-stroke-v")?;
-  def_fa5_icon("Mask", "mask")?;
-  def_fa5_icon("Mastodon", "mastodon")?;
-  def_fa5_icon("Maxcdn", "maxcdn")?;
-  def_fa5_icon("Mdb", "mdb")?;
-  def_fa5_icon("Medal", "medal")?;
-  def_fa5_icon("Medapps", "medapps")?;
-  def_fa5_icon("Medium", "medium")?;
-  def_fa5_icon("MediumM", "medium-m")?;
-  def_fa5_icon("Medkit", "medkit")?;
-  def_fa5_icon("Medrt", "medrt")?;
-  def_fa5_icon("Meetup", "meetup")?;
-  def_fa5_icon("Megaport", "megaport")?;
-  def_fa5_icon("Meh", "meh")?;
-  def_fa5_icon("MehBlank", "meh-blank")?;
-  def_fa5_icon("MehRollingEyes", "meh-rolling-eyes")?;
-  def_fa5_icon("Memory", "memory")?;
-  def_fa5_icon("Mendeley", "mendeley")?;
-  def_fa5_icon("Menorah", "menorah")?;
-  def_fa5_icon("Mercury", "mercury")?;
-  def_fa5_icon("Meteor", "meteor")?;
-  def_fa5_icon("Microblog", "microblog")?;
-  def_fa5_icon("Microchip", "microchip")?;
-  def_fa5_icon("Microphone", "microphone")?;
-  def_fa5_icon("MicrophoneAltSlash", "microphone-alt-slash")?;
-  def_fa5_icon("MicrophoneSlash", "microphone-slash")?;
-  def_fa5_icon("Microscope", "microscope")?;
-  def_fa5_icon("Microsoft", "microsoft")?;
-  def_fa5_icon("Minus", "minus")?;
-  def_fa5_icon("MinusCircle", "minus-circle")?;
-  def_fa5_icon("MinusSquare", "minus-square")?;
-  def_fa5_icon("Mitten", "mitten")?;
-  def_fa5_icon("Mix", "mix")?;
-  def_fa5_icon("Mixcloud", "mixcloud")?;
-  def_fa5_icon("Mixer", "mixer")?;
-  def_fa5_icon("Mizuni", "mizuni")?;
-  def_fa5_icon("Mobile", "mobile")?;
-  def_fa5_icon("Modx", "modx")?;
-  def_fa5_icon("Monero", "monero")?;
-  def_fa5_icon("MoneyBill", "money-bill")?;
-  def_fa5_icon("MoneyBillWave", "money-bill-wave")?;
-  def_fa5_icon("MoneyCheck", "money-check")?;
-  def_fa5_icon("Monument", "monument")?;
-  def_fa5_icon("Moon", "moon")?;
-  def_fa5_icon("MortarPestle", "mortar-pestle")?;
-  def_fa5_icon("Mosque", "mosque")?;
-  def_fa5_icon("Motorcycle", "motorcycle")?;
-  def_fa5_icon("Mountain", "mountain")?;
-  def_fa5_icon("Mouse", "mouse")?;
-  def_fa5_icon("MousePointer", "mouse-pointer")?;
-  def_fa5_icon("MugHot", "mug-hot")?;
-  def_fa5_icon("Music", "music")?;
-  def_fa5_icon("Napster", "napster")?;
-  def_fa5_icon("Neos", "neos")?;
-  def_fa5_icon("NetworkWired", "network-wired")?;
-  def_fa5_icon("Neuter", "neuter")?;
-  def_fa5_icon("Newspaper", "newspaper")?;
-  def_fa5_icon("Nimblr", "nimblr")?;
-  def_fa5_icon("Node", "node")?;
-  def_fa5_icon("NodeJs", "node-js")?;
-  def_fa5_icon("NotEqual", "not-equal")?;
-  def_fa5_icon("NotesMedical", "notes-medical")?;
-  def_fa5_icon("Npm", "npm")?;
-  def_fa5_icon("Nutritionix", "nutritionix")?;
-  def_fa5_icon("ObjectGroup", "object-group")?;
-  def_fa5_icon("ObjectUngroup", "object-ungroup")?;
-  def_fa5_icon("OctopusDeploy", "octopus-deploy")?;
-  def_fa5_icon("Odnoklassniki", "odnoklassniki")?;
-  def_fa5_icon("OdnoklassnikiSquare", "odnoklassniki-square")?;
-  def_fa5_icon("OilCan", "oil-can")?;
-  def_fa5_icon("OldRepublic", "old-republic")?;
-  def_fa5_icon("Om", "om")?;
-  def_fa5_icon("Opencart", "opencart")?;
-  def_fa5_icon("Openid", "openid")?;
-  def_fa5_icon("Opera", "opera")?;
-  def_fa5_icon("OptinMonster", "optin-monster")?;
-  def_fa5_icon("Orcid", "orcid")?;
-  def_fa5_icon("Osi", "osi")?;
-  def_fa5_icon("Otter", "otter")?;
-  def_fa5_icon("Outdent", "outdent")?;
-  def_fa5_icon("Pagelines", "pagelines")?;
-  def_fa5_icon("Pager", "pager")?;
-  def_fa5_icon("PaintBrush", "paint-brush")?;
-  def_fa5_icon("PaintRoller", "paint-roller")?;
-  def_fa5_icon("Palette", "palette")?;
-  def_fa5_icon("Palfed", "palfed")?;
-  def_fa5_icon("Pallet", "pallet")?;
-  def_fa5_icon("Paperclip", "paperclip")?;
-  def_fa5_icon("PaperPlane", "paper-plane")?;
-  def_fa5_icon("ParachuteBox", "parachute-box")?;
-  def_fa5_icon("Paragraph", "paragraph")?;
-  def_fa5_icon("Parking", "parking")?;
-  def_fa5_icon("Passport", "passport")?;
-  def_fa5_icon("Pastafarianism", "pastafarianism")?;
-  def_fa5_icon("Paste", "paste")?;
-  def_fa5_icon("Patreon", "patreon")?;
-  def_fa5_icon("Pause", "pause")?;
-  def_fa5_icon("PauseCircle", "pause-circle")?;
-  def_fa5_icon("Paw", "paw")?;
-  def_fa5_icon("Paypal", "paypal")?;
-  def_fa5_icon("Peace", "peace")?;
-  def_fa5_icon("Pen", "pen")?;
-  def_fa5_icon("PencilRuler", "pencil-ruler")?;
-  def_fa5_icon("PenFancy", "pen-fancy")?;
-  def_fa5_icon("PenNib", "pen-nib")?;
-  def_fa5_icon("PennyArcade", "penny-arcade")?;
-  def_fa5_icon("PenSquare", "pen-square")?;
-  def_fa5_icon("PeopleArrows", "people-arrows")?;
-  def_fa5_icon("PeopleCarry", "people-carry")?;
-  def_fa5_icon("PepperHot", "pepper-hot")?;
-  def_fa5_icon("Perbyte", "perbyte")?;
-  def_fa5_icon("Percent", "percent")?;
-  def_fa5_icon("Percentage", "percentage")?;
-  def_fa5_icon("Periscope", "periscope")?;
-  def_fa5_icon("PersonBooth", "person-booth")?;
-  def_fa5_icon("Phabricator", "phabricator")?;
-  def_fa5_icon("PhoenixFramework", "phoenix-framework")?;
-  def_fa5_icon("PhoenixSquadron", "phoenix-squadron")?;
-  def_fa5_icon("Phone", "phone")?;
-  def_fa5_icon("PhoneSlash", "phone-slash")?;
-  def_fa5_icon("PhoneSquare", "phone-square")?;
-  def_fa5_icon("PhoneVolume", "phone-volume")?;
-  def_fa5_icon("PhotoVideo", "photo-video")?;
-  def_fa5_icon("Php", "php")?;
-  def_fa5_icon("PiedPiper", "pied-piper")?;
-  def_fa5_icon("PiedPiperHat", "pied-piper-hat")?;
-  def_fa5_icon("PiedPiperPp", "pied-piper-pp")?;
-  def_fa5_icon("PiedPiperSquare", "pied-piper-square")?;
-  def_fa5_icon("PiggyBank", "piggy-bank")?;
-  def_fa5_icon("Pills", "pills")?;
-  def_fa5_icon("Pinterest", "pinterest")?;
-  def_fa5_icon("PinterestP", "pinterest-p")?;
-  def_fa5_icon("PinterestSquare", "pinterest-square")?;
-  def_fa5_icon("PizzaSlice", "pizza-slice")?;
-  def_fa5_icon("PlaceOfWorship", "place-of-worship")?;
-  def_fa5_icon("Plane", "plane")?;
-  def_fa5_icon("PlaneArrival", "plane-arrival")?;
-  def_fa5_icon("PlaneDeparture", "plane-departure")?;
-  def_fa5_icon("PlaneSlash", "plane-slash")?;
-  def_fa5_icon("Play", "play")?;
-  def_fa5_icon("PlayCircle", "play-circle")?;
-  def_fa5_icon("Playstation", "playstation")?;
-  def_fa5_icon("Plug", "plug")?;
-  def_fa5_icon("Plus", "plus")?;
-  def_fa5_icon("PlusCircle", "plus-circle")?;
-  def_fa5_icon("PlusSquare", "plus-square")?;
-  def_fa5_icon("Podcast", "podcast")?;
-  def_fa5_icon("Poll", "poll")?;
-  def_fa5_icon("PollH", "poll-h")?;
-  def_fa5_icon("Poo", "poo")?;
-  def_fa5_icon("Poop", "poop")?;
-  def_fa5_icon("PooStorm", "poo-storm")?;
-  def_fa5_icon("Portrait", "portrait")?;
-  def_fa5_icon("PoundSign", "pound-sign")?;
-  def_fa5_icon("PowerOff", "power-off")?;
-  def_fa5_icon("Pray", "pray")?;
-  def_fa5_icon("PrayingHands", "praying-hands")?;
-  def_fa5_icon("Prescription", "prescription")?;
-  def_fa5_icon("PrescriptionBottle", "prescription-bottle")?;
-  def_fa5_icon("Print", "print")?;
-  def_fa5_icon("Procedures", "procedures")?;
-  def_fa5_icon("ProductHunt", "product-hunt")?;
-  def_fa5_icon("ProjectDiagram", "project-diagram")?;
-  def_fa5_icon("PumpMedical", "pump-medical")?;
-  def_fa5_icon("PumpSoap", "pump-soap")?;
-  def_fa5_icon("Pushed", "pushed")?;
-  def_fa5_icon("PuzzlePiece", "puzzle-piece")?;
-  def_fa5_icon("Python", "python")?;
-  def_fa5_icon("Qq", "qq")?;
-  def_fa5_icon("Qrcode", "qrcode")?;
-  def_fa5_icon("Question", "question")?;
-  def_fa5_icon("QuestionCircle", "question-circle")?;
-  def_fa5_icon("Quidditch", "quidditch")?;
-  def_fa5_icon("Quinscape", "quinscape")?;
-  def_fa5_icon("Quora", "quora")?;
-  def_fa5_icon("QuoteLeft", "quote-left")?;
-  def_fa5_icon("QuoteRight", "quote-right")?;
-  def_fa5_icon("Quran", "quran")?;
-  def_fa5_icon("Radiation", "radiation")?;
-  def_fa5_icon("Rainbow", "rainbow")?;
-  def_fa5_icon("Random", "random")?;
-  def_fa5_icon("RaspberryPi", "raspberry-pi")?;
-  def_fa5_icon("Ravelry", "ravelry")?;
-  def_fa5_icon("React", "react")?;
-  def_fa5_icon("Reacteurope", "reacteurope")?;
-  def_fa5_icon("Readme", "readme")?;
-  def_fa5_icon("Rebel", "rebel")?;
-  def_fa5_icon("Receipt", "receipt")?;
-  def_fa5_icon("RecordVinyl", "record-vinyl")?;
-  def_fa5_icon("Recycle", "recycle")?;
-  def_fa5_icon("Reddit", "reddit")?;
-  def_fa5_icon("RedditAlien", "reddit-alien")?;
-  def_fa5_icon("RedditSquare", "reddit-square")?;
-  def_fa5_icon("Redhat", "redhat")?;
-  def_fa5_icon("Redo", "redo")?;
-  def_fa5_icon("RedRiver", "red-river")?;
-  def_fa5_icon("Registered", "registered")?;
-  def_fa5_icon("RemoveFormat", "remove-format")?;
-  def_fa5_icon("Renren", "renren")?;
-  def_fa5_icon("Reply", "reply")?;
-  def_fa5_icon("ReplyAll", "reply-all")?;
-  def_fa5_icon("Replyd", "replyd")?;
-  def_fa5_icon("Republican", "republican")?;
-  def_fa5_icon("Researchgate", "researchgate")?;
-  def_fa5_icon("Resolving", "resolving")?;
-  def_fa5_icon("Restroom", "restroom")?;
-  def_fa5_icon("Retweet", "retweet")?;
-  def_fa5_icon("Rev", "rev")?;
-  def_fa5_icon("Ribbon", "ribbon")?;
-  def_fa5_icon("Ring", "ring")?;
-  def_fa5_icon("Road", "road")?;
-  def_fa5_icon("Robot", "robot")?;
-  def_fa5_icon("Rocket", "rocket")?;
-  def_fa5_icon("Rocketchat", "rocketchat")?;
-  def_fa5_icon("Rockrms", "rockrms")?;
-  def_fa5_icon("Route", "route")?;
-  def_fa5_icon("RProject", "r-project")?;
-  def_fa5_icon("Rss", "rss")?;
-  def_fa5_icon("RssSquare", "rss-square")?;
-  def_fa5_icon("RubleSign", "ruble-sign")?;
-  def_fa5_icon("Ruler", "ruler")?;
-  def_fa5_icon("RulerCombined", "ruler-combined")?;
-  def_fa5_icon("RulerHorizontal", "ruler-horizontal")?;
-  def_fa5_icon("RulerVertical", "ruler-vertical")?;
-  def_fa5_icon("Running", "running")?;
-  def_fa5_icon("RupeeSign", "rupee-sign")?;
-  def_fa5_icon("Rust", "rust")?;
-  def_fa5_icon("SadCry", "sad-cry")?;
-  def_fa5_icon("SadTear", "sad-tear")?;
-  def_fa5_icon("Safari", "safari")?;
-  def_fa5_icon("Salesforce", "salesforce")?;
-  def_fa5_icon("Sass", "sass")?;
-  def_fa5_icon("Satellite", "satellite")?;
-  def_fa5_icon("SatelliteDish", "satellite-dish")?;
-  def_fa5_icon("Save", "save")?;
-  def_fa5_icon("Schlix", "schlix")?;
-  def_fa5_icon("School", "school")?;
-  def_fa5_icon("Screwdriver", "screwdriver")?;
-  def_fa5_icon("Scribd", "scribd")?;
-  def_fa5_icon("Scroll", "scroll")?;
-  def_fa5_icon("SdCard", "sd-card")?;
-  def_fa5_icon("Search", "search")?;
-  def_fa5_icon("SearchDollar", "search-dollar")?;
-  def_fa5_icon("Searchengin", "searchengin")?;
-  def_fa5_icon("SearchLocation", "search-location")?;
-  def_fa5_icon("SearchMinus", "search-minus")?;
-  def_fa5_icon("SearchPlus", "search-plus")?;
-  def_fa5_icon("Seedling", "seedling")?;
-  def_fa5_icon("Sellcast", "sellcast")?;
-  def_fa5_icon("Sellsy", "sellsy")?;
-  def_fa5_icon("Server", "server")?;
-  def_fa5_icon("Servicestack", "servicestack")?;
-  def_fa5_icon("Shapes", "shapes")?;
-  def_fa5_icon("Share", "share")?;
-  def_fa5_icon("ShareAltSquare", "share-alt-square")?;
-  def_fa5_icon("ShareSquare", "share-square")?;
-  def_fa5_icon("ShekelSign", "shekel-sign")?;
-  def_fa5_icon("ShieldVirus", "shield-virus")?;
-  def_fa5_icon("Ship", "ship")?;
-  def_fa5_icon("ShippingFast", "shipping-fast")?;
-  def_fa5_icon("Shirtsinbulk", "shirtsinbulk")?;
-  def_fa5_icon("ShoePrints", "shoe-prints")?;
-  def_fa5_icon("Shopify", "shopify")?;
-  def_fa5_icon("ShoppingBag", "shopping-bag")?;
-  def_fa5_icon("ShoppingBasket", "shopping-basket")?;
-  def_fa5_icon("ShoppingCart", "shopping-cart")?;
-  def_fa5_icon("Shopware", "shopware")?;
-  def_fa5_icon("Shower", "shower")?;
-  def_fa5_icon("ShuttleVan", "shuttle-van")?;
-  def_fa5_icon("Sign", "sign")?;
-  def_fa5_icon("Signal", "signal")?;
-  def_fa5_icon("Signature", "signature")?;
-  def_fa5_icon("SignLanguage", "sign-language")?;
-  def_fa5_icon("SimCard", "sim-card")?;
-  def_fa5_icon("Simplybuilt", "simplybuilt")?;
-  def_fa5_icon("Sink", "sink")?;
-  def_fa5_icon("Sistrix", "sistrix")?;
-  def_fa5_icon("Sitemap", "sitemap")?;
-  def_fa5_icon("Sith", "sith")?;
-  def_fa5_icon("Skating", "skating")?;
-  def_fa5_icon("Sketch", "sketch")?;
-  def_fa5_icon("Skiing", "skiing")?;
-  def_fa5_icon("SkiingNordic", "skiing-nordic")?;
-  def_fa5_icon("Skull", "skull")?;
-  def_fa5_icon("SkullCrossbones", "skull-crossbones")?;
-  def_fa5_icon("Skyatlas", "skyatlas")?;
-  def_fa5_icon("Skype", "skype")?;
-  def_fa5_icon("Slack", "slack")?;
-  def_fa5_icon("SlackHash", "slack-hash")?;
-  def_fa5_icon("Slash", "slash")?;
-  def_fa5_icon("Sleigh", "sleigh")?;
-  def_fa5_icon("SlidersH", "sliders-h")?;
-  def_fa5_icon("Slideshare", "slideshare")?;
-  def_fa5_icon("Smile", "smile")?;
-  def_fa5_icon("SmileBeam", "smile-beam")?;
-  def_fa5_icon("SmileWink", "smile-wink")?;
-  def_fa5_icon("Smog", "smog")?;
-  def_fa5_icon("Smoking", "smoking")?;
-  def_fa5_icon("SmokingBan", "smoking-ban")?;
-  def_fa5_icon("Sms", "sms")?;
-  def_fa5_icon("Snapchat", "snapchat")?;
-  def_fa5_icon("SnapchatGhost", "snapchat-ghost")?;
-  def_fa5_icon("SnapchatSquare", "snapchat-square")?;
-  def_fa5_icon("Snowboarding", "snowboarding")?;
-  def_fa5_icon("Snowflake", "snowflake")?;
-  def_fa5_icon("Snowman", "snowman")?;
-  def_fa5_icon("Snowplow", "snowplow")?;
-  def_fa5_icon("Soap", "soap")?;
-  def_fa5_icon("Socks", "socks")?;
-  def_fa5_icon("SolarPanel", "solar-panel")?;
-  def_fa5_icon("Sort", "sort")?;
-  def_fa5_icon("SortAlphaDown", "sort-alpha-down")?;
-  def_fa5_icon("SortAlphaUp", "sort-alpha-up")?;
-  def_fa5_icon("SortAmountDown", "sort-amount-down")?;
-  def_fa5_icon("SortAmountUp", "sort-amount-up")?;
-  def_fa5_icon("SortDown", "sort-down")?;
-  def_fa5_icon("SortNumericDown", "sort-numeric-down")?;
-  def_fa5_icon("SortNumericUp", "sort-numeric-up")?;
-  def_fa5_icon("SortUp", "sort-up")?;
-  def_fa5_icon("Soundcloud", "soundcloud")?;
-  def_fa5_icon("Sourcetree", "sourcetree")?;
-  def_fa5_icon("Spa", "spa")?;
-  def_fa5_icon("SpaceShuttle", "space-shuttle")?;
-  def_fa5_icon("Speakap", "speakap")?;
-  def_fa5_icon("SpeakerDeck", "speaker-deck")?;
-  def_fa5_icon("SpellCheck", "spell-check")?;
-  def_fa5_icon("Spider", "spider")?;
-  def_fa5_icon("Spinner", "spinner")?;
-  def_fa5_icon("Splotch", "splotch")?;
-  def_fa5_icon("Spotify", "spotify")?;
-  def_fa5_icon("SprayCan", "spray-can")?;
-  def_fa5_icon("Square", "square")?;
-  def_fa5_icon("SquareFull", "square-full")?;
-  def_fa5_icon("Squarespace", "squarespace")?;
-  def_fa5_icon("StackExchange", "stack-exchange")?;
-  def_fa5_icon("StackOverflow", "stack-overflow")?;
-  def_fa5_icon("Stackpath", "stackpath")?;
-  def_fa5_icon("Stamp", "stamp")?;
-  def_fa5_icon("Star", "star")?;
-  def_fa5_icon("StarAndCrescent", "star-and-crescent")?;
-  def_fa5_icon("StarHalf", "star-half")?;
-  def_fa5_icon("StarOfDavid", "star-of-david")?;
-  def_fa5_icon("StarOfLife", "star-of-life")?;
-  def_fa5_icon("Staylinked", "staylinked")?;
-  def_fa5_icon("Steam", "steam")?;
-  def_fa5_icon("SteamSquare", "steam-square")?;
-  def_fa5_icon("SteamSymbol", "steam-symbol")?;
-  def_fa5_icon("StepBackward", "step-backward")?;
-  def_fa5_icon("StepForward", "step-forward")?;
-  def_fa5_icon("Stethoscope", "stethoscope")?;
-  def_fa5_icon("StickerMule", "sticker-mule")?;
-  def_fa5_icon("StickyNote", "sticky-note")?;
-  def_fa5_icon("Stop", "stop")?;
-  def_fa5_icon("StopCircle", "stop-circle")?;
-  def_fa5_icon("Stopwatch", "stopwatch")?;
-  def_fa5_icon("Store", "store")?;
-  def_fa5_icon("StoreAltSlash", "store-alt-slash")?;
-  def_fa5_icon("StoreSlash", "store-slash")?;
-  def_fa5_icon("Strava", "strava")?;
-  def_fa5_icon("Stream", "stream")?;
-  def_fa5_icon("StreetView", "street-view")?;
-  def_fa5_icon("Strikethrough", "strikethrough")?;
-  def_fa5_icon("Stripe", "stripe")?;
-  def_fa5_icon("StripeS", "stripe-s")?;
-  def_fa5_icon("Stroopwafel", "stroopwafel")?;
-  def_fa5_icon("Studiovinari", "studiovinari")?;
-  def_fa5_icon("Stumbleupon", "stumbleupon")?;
-  def_fa5_icon("StumbleuponCircle", "stumbleupon-circle")?;
-  def_fa5_icon("Subscript", "subscript")?;
-  def_fa5_icon("Subway", "subway")?;
-  def_fa5_icon("Suitcase", "suitcase")?;
-  def_fa5_icon("SuitcaseRolling", "suitcase-rolling")?;
-  def_fa5_icon("Sun", "sun")?;
-  def_fa5_icon("Superpowers", "superpowers")?;
-  def_fa5_icon("Superscript", "superscript")?;
-  def_fa5_icon("Supple", "supple")?;
-  def_fa5_icon("Surprise", "surprise")?;
-  def_fa5_icon("Suse", "suse")?;
-  def_fa5_icon("Swatchbook", "swatchbook")?;
-  def_fa5_icon("Swift", "swift")?;
-  def_fa5_icon("Swimmer", "swimmer")?;
-  def_fa5_icon("SwimmingPool", "swimming-pool")?;
-  def_fa5_icon("Symfony", "symfony")?;
-  def_fa5_icon("Synagogue", "synagogue")?;
-  def_fa5_icon("Sync", "rotate")?;
-  def_fa5_icon("Syringe", "syringe")?;
-  def_fa5_icon("Table", "table")?;
-  def_fa5_icon("Tablet", "tablet")?;
-  def_fa5_icon("TableTennis", "table-tennis")?;
-  def_fa5_icon("Tablets", "tablets")?;
-  def_fa5_icon("Tag", "tag")?;
-  def_fa5_icon("Tags", "tags")?;
-  def_fa5_icon("Tape", "tape")?;
-  def_fa5_icon("Tasks", "tasks")?;
-  def_fa5_icon("Taxi", "taxi")?;
-  def_fa5_icon("Teamspeak", "teamspeak")?;
-  def_fa5_icon("Teeth", "teeth")?;
-  def_fa5_icon("TeethOpen", "teeth-open")?;
-  def_fa5_icon("Telegram", "telegram")?;
-  def_fa5_icon("TelegramPlane", "telegram-plane")?;
-  def_fa5_icon("TemperatureHigh", "temperature-high")?;
-  def_fa5_icon("TemperatureLow", "temperature-low")?;
-  def_fa5_icon("TencentWeibo", "tencent-weibo")?;
-  def_fa5_icon("Tenge", "tenge")?;
-  def_fa5_icon("Terminal", "terminal")?;
-  def_fa5_icon("TextHeight", "text-height")?;
-  def_fa5_icon("TextWidth", "text-width")?;
-  def_fa5_icon("Th", "th")?;
-  def_fa5_icon("TheaterMasks", "theater-masks")?;
-  def_fa5_icon("Themeco", "themeco")?;
-  def_fa5_icon("Themeisle", "themeisle")?;
-  def_fa5_icon("TheRedYeti", "the-red-yeti")?;
-  def_fa5_icon("Thermometer", "thermometer")?;
-  def_fa5_icon("ThermometerEmpty", "thermometer-empty")?;
-  def_fa5_icon("ThermometerFull", "thermometer-full")?;
-  def_fa5_icon("ThermometerHalf", "thermometer-half")?;
-  def_fa5_icon("ThermometerQuarter", "thermometer-quarter")?;
-  def_fa5_icon("ThermometerThreeQuarters", "thermometer-three-quarters")?;
-  def_fa5_icon("ThinkPeaks", "think-peaks")?;
-  def_fa5_icon("ThLarge", "th-large")?;
-  def_fa5_icon("ThList", "th-list")?;
-  def_fa5_icon("ThumbsDown", "thumbs-down")?;
-  def_fa5_icon("ThumbsUp", "thumbs-up")?;
-  def_fa5_icon("Thumbtack", "thumbtack")?;
-  def_fa5_icon("Tiktok", "tiktok")?;
-  def_fa5_icon("Times", "times")?;
-  def_fa5_icon("TimesCircle", "times-circle")?;
-  def_fa5_icon("Tint", "tint")?;
-  def_fa5_icon("TintSlash", "tint-slash")?;
-  def_fa5_icon("Tired", "tired")?;
-  def_fa5_icon("ToggleOff", "toggle-off")?;
-  def_fa5_icon("ToggleOn", "toggle-on")?;
-  def_fa5_icon("Toilet", "toilet")?;
-  def_fa5_icon("ToiletPaper", "toilet-paper")?;
-  def_fa5_icon("ToiletPaperSlash", "toilet-paper-slash")?;
-  def_fa5_icon("Toolbox", "toolbox")?;
-  def_fa5_icon("Tools", "tools")?;
-  def_fa5_icon("Tooth", "tooth")?;
-  def_fa5_icon("Torah", "torah")?;
-  def_fa5_icon("ToriiGate", "torii-gate")?;
-  def_fa5_icon("Tractor", "tractor")?;
-  def_fa5_icon("TradeFederation", "trade-federation")?;
-  def_fa5_icon("Trademark", "trademark")?;
-  def_fa5_icon("TrafficLight", "traffic-light")?;
-  def_fa5_icon("Trailer", "trailer")?;
-  def_fa5_icon("Train", "train")?;
-  def_fa5_icon("Tram", "tram")?;
-  def_fa5_icon("Transgender", "transgender")?;
-  def_fa5_icon("Trash", "trash")?;
-  def_fa5_icon("TrashRestore", "trash-restore")?;
-  def_fa5_icon("Tree", "tree")?;
-  def_fa5_icon("Trello", "trello")?;
-  def_fa5_icon("Trophy", "trophy")?;
-  def_fa5_icon("Truck", "truck")?;
-  def_fa5_icon("TruckLoading", "truck-loading")?;
-  def_fa5_icon("TruckMonster", "truck-monster")?;
-  def_fa5_icon("TruckMoving", "truck-moving")?;
-  def_fa5_icon("TruckPickup", "truck-pickup")?;
-  def_fa5_icon("Tshirt", "tshirt")?;
-  def_fa5_icon("Tty", "tty")?;
-  def_fa5_icon("Tumblr", "tumblr")?;
-  def_fa5_icon("TumblrSquare", "tumblr-square")?;
-  def_fa5_icon("Tv", "tv")?;
-  def_fa5_icon("Twitch", "twitch")?;
-  def_fa5_icon("Twitter", "twitter")?;
-  def_fa5_icon("TwitterSquare", "twitter-square")?;
-  def_fa5_icon("Uber", "uber")?;
-  def_fa5_icon("Ubuntu", "ubuntu")?;
-  def_fa5_icon("Uikit", "uikit")?;
-  def_fa5_icon("Umbraco", "umbraco")?;
-  def_fa5_icon("Umbrella", "umbrella")?;
-  def_fa5_icon("UmbrellaBeach", "umbrella-beach")?;
-  def_fa5_icon("Uncharted", "uncharted")?;
-  def_fa5_icon("Underline", "underline")?;
-  def_fa5_icon("Undo", "undo")?;
-  def_fa5_icon("Uniregistry", "uniregistry")?;
-  def_fa5_icon("Unity", "unity")?;
-  def_fa5_icon("UniversalAccess", "universal-access")?;
-  def_fa5_icon("University", "university")?;
-  def_fa5_icon("Unlink", "unlink")?;
-  def_fa5_icon("Unlock", "unlock")?;
-  def_fa5_icon("Unsplash", "unsplash")?;
-  def_fa5_icon("Untappd", "untappd")?;
-  def_fa5_icon("Upload", "upload")?;
-  def_fa5_icon("Ups", "ups")?;
-  def_fa5_icon("Usb", "usb")?;
-  def_fa5_icon("User", "user")?;
-  def_fa5_icon("UserAltSlash", "user-alt-slash")?;
-  def_fa5_icon("UserAstronaut", "user-astronaut")?;
-  def_fa5_icon("UserCheck", "user-check")?;
-  def_fa5_icon("UserCircle", "user-circle")?;
-  def_fa5_icon("UserClock", "user-clock")?;
-  def_fa5_icon("UserCog", "user-cog")?;
-  def_fa5_icon("UserEdit", "user-edit")?;
-  def_fa5_icon("UserFriends", "user-friends")?;
-  def_fa5_icon("UserGraduate", "user-graduate")?;
-  def_fa5_icon("UserInjured", "user-injured")?;
-  def_fa5_icon("UserLock", "user-lock")?;
-  def_fa5_icon("UserMd", "user-md")?;
-  def_fa5_icon("UserMinus", "user-minus")?;
-  def_fa5_icon("UserNinja", "user-ninja")?;
-  def_fa5_icon("UserNurse", "user-nurse")?;
-  def_fa5_icon("UserPlus", "user-plus")?;
-  def_fa5_icon("Users", "users")?;
-  def_fa5_icon("UsersCog", "users-cog")?;
-  def_fa5_icon("UserSecret", "user-secret")?;
-  def_fa5_icon("UserShield", "user-shield")?;
-  def_fa5_icon("UserSlash", "user-slash")?;
-  def_fa5_icon("UsersSlash", "users-slash")?;
-  def_fa5_icon("UserTag", "user-tag")?;
-  def_fa5_icon("UserTie", "user-tie")?;
-  def_fa5_icon("UserTimes", "user-times")?;
-  def_fa5_icon("Usps", "usps")?;
-  def_fa5_icon("Ussunnah", "ussunnah")?;
-  def_fa5_icon("Utensils", "utensils")?;
-  def_fa5_icon("UtensilSpoon", "utensil-spoon")?;
-  def_fa5_icon("Vaadin", "vaadin")?;
-  def_fa5_icon("VectorSquare", "vector-square")?;
-  def_fa5_icon("Venus", "venus")?;
-  def_fa5_icon("VenusDouble", "venus-double")?;
-  def_fa5_icon("VenusMars", "venus-mars")?;
-  def_fa5_icon("Vest", "vest")?;
-  def_fa5_icon("VestPatches", "vest-patches")?;
-  def_fa5_icon("Viacoin", "viacoin")?;
-  def_fa5_icon("Viadeo", "viadeo")?;
-  def_fa5_icon("ViadeoSquare", "viadeo-square")?;
-  def_fa5_icon("Vial", "vial")?;
-  def_fa5_icon("Vials", "vials")?;
-  def_fa5_icon("Viber", "viber")?;
-  def_fa5_icon("Video", "video")?;
-  def_fa5_icon("VideoSlash", "video-slash")?;
-  def_fa5_icon("Vihara", "vihara")?;
-  def_fa5_icon("Vimeo", "vimeo")?;
-  def_fa5_icon("VimeoSquare", "vimeo-square")?;
-  def_fa5_icon("VimeoV", "vimeo-v")?;
-  def_fa5_icon("Vine", "vine")?;
-  def_fa5_icon("Virus", "virus")?;
-  def_fa5_icon("Viruses", "viruses")?;
-  def_fa5_icon("VirusSlash", "virus-slash")?;
-  def_fa5_icon("Vk", "vk")?;
-  def_fa5_icon("Vnv", "vnv")?;
-  def_fa5_icon("Voicemail", "voicemail")?;
-  def_fa5_icon("VolleyballBall", "volleyball-ball")?;
-  def_fa5_icon("VolumeDown", "volume-down")?;
-  def_fa5_icon("VolumeMute", "volume-mute")?;
-  def_fa5_icon("VolumeOff", "volume-off")?;
-  def_fa5_icon("VolumeUp", "volume-up")?;
-  def_fa5_icon("VoteYea", "vote-yea")?;
-  def_fa5_icon("VrCardboard", "vr-cardboard")?;
-  def_fa5_icon("Vuejs", "vuejs")?;
-  def_fa5_icon("Walking", "walking")?;
-  def_fa5_icon("Wallet", "wallet")?;
-  def_fa5_icon("Warehouse", "warehouse")?;
-  def_fa5_icon("WatchmanMonitoring", "watchman-monitoring")?;
-  def_fa5_icon("Water", "water")?;
-  def_fa5_icon("WaveSquare", "wave-square")?;
-  def_fa5_icon("Waze", "waze")?;
-  def_fa5_icon("Weebly", "weebly")?;
-  def_fa5_icon("Weibo", "weibo")?;
-  def_fa5_icon("Weight", "weight")?;
-  def_fa5_icon("WeightHanging", "weight-hanging")?;
-  def_fa5_icon("Weixin", "weixin")?;
-  def_fa5_icon("Whatsapp", "whatsapp")?;
-  def_fa5_icon("WhatsappSquare", "whatsapp-square")?;
-  def_fa5_icon("Wheelchair", "wheelchair")?;
-  def_fa5_icon("Whmcs", "whmcs")?;
-  def_fa5_icon("Wifi", "wifi")?;
-  def_fa5_icon("WikipediaW", "wikipedia-w")?;
-  def_fa5_icon("Wind", "wind")?;
-  def_fa5_icon("WindowClose", "window-close")?;
-  def_fa5_icon("WindowMaximize", "window-maximize")?;
-  def_fa5_icon("WindowMinimize", "window-minimize")?;
-  def_fa5_icon("WindowRestore", "window-restore")?;
-  def_fa5_icon("Windows", "windows")?;
-  def_fa5_icon("WineBottle", "wine-bottle")?;
-  def_fa5_icon("Wix", "wix")?;
-  def_fa5_icon("WizardsOfTheCoast", "wizards-of-the-coast")?;
-  def_fa5_icon("Wodu", "wodu")?;
-  def_fa5_icon("WolfPackBattalion", "wolf-pack-battalion")?;
-  def_fa5_icon("WonSign", "won-sign")?;
-  def_fa5_icon("Wordpress", "wordpress")?;
-  def_fa5_icon("WordpressSimple", "wordpress-simple")?;
-  def_fa5_icon("Wpbeginner", "wpbeginner")?;
-  def_fa5_icon("Wpexplorer", "wpexplorer")?;
-  def_fa5_icon("Wpforms", "wpforms")?;
-  def_fa5_icon("Wpressr", "wpressr")?;
-  def_fa5_icon("Wrench", "wrench")?;
-  def_fa5_icon("Xbox", "xbox")?;
-  def_fa5_icon("Xing", "xing")?;
-  def_fa5_icon("XingSquare", "xing-square")?;
-  def_fa5_icon("XRay", "x-ray")?;
-  def_fa5_icon("Yahoo", "yahoo")?;
-  def_fa5_icon("Yammer", "yammer")?;
-  def_fa5_icon("Yandex", "yandex")?;
-  def_fa5_icon("YandexInternational", "yandex-international")?;
-  def_fa5_icon("Yarn", "yarn")?;
-  def_fa5_icon("YCombinator", "y-combinator")?;
-  def_fa5_icon("Yelp", "yelp")?;
-  def_fa5_icon("YenSign", "yen-sign")?;
-  def_fa5_icon("YinYang", "yin-yang")?;
-  def_fa5_icon("Yoast", "yoast")?;
-  def_fa5_icon("Youtube", "youtube")?;
-  def_fa5_icon("YoutubeSquare", "youtube-square")?;
-  def_fa5_icon("Zhihu", "zhihu")?;
+  // Perl L27-1485: the 1373 \faXxx convenience macros, each \faPreselectedIcon{name} as the package's mapping makes
+  // them (generic-helper.sty:20-25), from [`FA5_ICONS`].
+  for (kebab, suffix, ..) in FA5_ICONS {
+    if let Some(suffix) = suffix {
+      def_fa5_icon(suffix, kebab)?;
+    }
+  }
 
   // Perl fontawesome5.sty.ltxml — `Match:N` variants for icons whose names
   // end in a digit (html5, ns8, page4, typo3, css3, draft2digital). The
   // cycle-126 generator matched only the plain `\\faXxx[]` form, so these
-  // 6 digit-suffix icons were skipped. Perl uses `Match:<lit>` to consume
-  // a literal match after the CS (e.g. `\faHtml5` splits as `\faHtml` +
-  // `5`, the `5` being absorbed by the `Match:5` token).
-  DefMacro!("\\faHtml Match:5",         "\\faIcon[#1]{html5}");
-  DefMacro!("\\faNs Match:8",           "\\faIcon[#1]{ns8}");
-  DefMacro!("\\faPage Match:4",         "\\faIcon[#1]{page4}");
-  DefMacro!("\\faTypo Match:3",         "\\faIcon[#1]{typo3}");
-  DefMacro!("\\faDraft Match:2digital", "\\faIcon[#1]{draft2digital}");
-  DefMacro!("\\faCss Match:3 OptionalMatch:*", "\\faIcon[#1]{css3}");
+  // 6 digit-suffix icons were skipped. As in the package (its `\faHtml5` is
+  // `\faHtml` delimited by `5`, fontawesome5-generic-helper.sty:22),
+  // `Match:<lit>` consumes the literal after the CS.
+  DefMacro!("\\faHtml Match:5",         "\\faPreselectedIcon{html5}", protected => true);
+  DefMacro!("\\faNs Match:8",           "\\faPreselectedIcon{ns8}", protected => true);
+  DefMacro!("\\faPage Match:4",         "\\faPreselectedIcon{page4}", protected => true);
+  DefMacro!("\\faTypo Match:3",         "\\faPreselectedIcon{typo3}", protected => true);
+  DefMacro!("\\faDraft Match:2digital", "\\faPreselectedIcon{draft2digital}", protected => true);
+  DefMacro!("\\faCss Match:3",          "\\faPreselectedIcon{css3}", protected => true);
 
-  // Perl fontawesome5.sty.ltxml — legacy `\faXxx` names renamed to
-  // `\faIcon[…]{name-alt}` in FA5. Perl uses `OptionalMatch:*` to accept
-  // the optional `*` star suffix (e.g. `\faPencil*`) and pass the match
-  // through as `#1` into `\faIcon[#1]{…}`. No plain `\faXxx[]` entry
-  // exists for these in either Perl or Rust, so adding them is pure
-  // additive — no shadowing risk. (The cycle-141 deferral applied only
-  // to icons that DO have a plain counterpart, which these don't.)
-  DefMacro!("\\faCloudDownload OptionalMatch:*",      "\\faIcon[#1]{cloud-download-alt}");
-  DefMacro!("\\faCloudUpload OptionalMatch:*",        "\\faIcon[#1]{cloud-upload-alt}");
-  DefMacro!("\\faCompressArrows OptionalMatch:*",     "\\faIcon[#1]{compress-arrows-alt}");
-  DefMacro!("\\faExchange OptionalMatch:*",           "\\faIcon[#1]{exchange-alt}");
-  DefMacro!("\\faExpandArrows OptionalMatch:*",       "\\faIcon[#1]{expand-arrows-alt}");
-  DefMacro!("\\faExternalLink OptionalMatch:*",       "\\faIcon[#1]{external-link-alt}");
-  DefMacro!("\\faExternalLinkSquare OptionalMatch:*", "\\faIcon[#1]{external-link-square-alt}");
-  DefMacro!("\\faLevelDown OptionalMatch:*",          "\\faIcon[#1]{level-down-alt}");
-  DefMacro!("\\faLevelUp OptionalMatch:*",            "\\faIcon[#1]{level-up-alt}");
-  DefMacro!("\\faPencil OptionalMatch:*",             "\\faIcon[#1]{pencil-alt}");
-  DefMacro!("\\faShield OptionalMatch:*",             "\\faIcon[#1]{shield-alt}");
-  DefMacro!("\\faSignIn OptionalMatch:*",             "\\faIcon[#1]{sign-in-alt}");
-  DefMacro!("\\faSignOut OptionalMatch:*",            "\\faIcon[#1]{sign-out-alt}");
-  DefMacro!("\\faSquareRoot OptionalMatch:*",         "\\faIcon[#1]{square-root-alt}");
-  DefMacro!("\\faTachometer OptionalMatch:*",         "\\faIcon[#1]{tachometer-alt}");
-  DefMacro!("\\faTicket OptionalMatch:*",             "\\faIcon[#1]{ticket-alt}");
-  DefMacro!("\\faWineGlass OptionalMatch:*[]",        "\\faIcon[#2]{wine-glass}");
-  // Perl fontawesome5.sty.ltxml L384: `\faDiceD Number[]` where #1 is the
-  // face count (4/6/8/10/12/20) and #2 is the optional style modifier.
+  // Perl fontawesome5.sty.ltxml — legacy `\faXxx` names whose FA5 free
+  // form is `name-alt` (fontawesome5.sty:172-192, [`FA_ALT_ONLY`]; their -alt
+  // glyph pending DG ruling FA5ALTONLY, OD #1244). No plain
+  // `\faXxx` entry exists for these in either Perl or Rust, so adding them is
+  // pure additive — no shadowing risk.
+  for kebab in FA_ALT_ONLY {
+    let suffix: String = kebab.split('-').map(|part| part[..1].to_uppercase() + &part[1..]).collect();
+    def_fa5_icon(&suffix, kebab)?;
+  }
+  // Perl fontawesome5.sty.ltxml L384: `\faDiceD Number` where #1 is the
+  // face count (4/6/8/10/12/20) (fontawesome5.sty:120-128).
   // DefMacro! with `Number` parameter is already wired (see pdftex.rs and
   // amsppt_sty.rs). Body `{dice-d#1}` concatenates the parsed number token
   // stream directly into the icon-name literal, matching Perl behavior.
-  DefMacro!("\\faDiceD Number[]",                     "\\faIcon[#2]{dice-d#1}");
+  DefMacro!("\\faDiceD Number", "\\faPreselectedIcon{dice-d#1}", protected => true);
 });
 
 #[cfg(test)]
@@ -1703,5 +1938,73 @@ mod tests {
   #[test]
   fn glyph_table_is_sorted() {
     assert!(super::FA_GLYPHS.windows(2).all(|w| w[0].0 < w[1].0));
+  }
+
+  /// The icon check binary-searches the package's names: sorted, each once.
+  #[test]
+  fn icon_table_is_sorted() {
+    assert!(super::FA5_ICONS.windows(2).all(|w| w[0].0 < w[1].0));
+  }
+
+  /// [`super::FA5_ICONS`] is fontawesome5-mapping.def's `\__fontawesome_def_icon:nnnnn{macro}{name}{font}{slot}{code}`
+  /// lines, sorted by name, but for nine macros: the six digit-named icons' (`\faHtml5`, `\faDraft2digital`) are
+  /// defined by `Match:`, and `signal`, `stopwatch` and `wifi`, which the `.def` gives none, get `\faSignal`,
+  /// `\faStopwatch` and `\faWifi`. On a mismatch it prints the table the `.def` gives (the one kpathsea finds).
+  #[test]
+  fn icon_table_is_the_mapping() {
+    let Some(path) = latexml_core::util::pathname::kpsewhich(&["fontawesome5-mapping.def"]) else {
+      eprintln!("Skip: fontawesome5-mapping.def is not in this TeX tree");
+      return;
+    };
+    let def = std::fs::read_to_string(path).expect("fontawesome5-mapping.def is readable");
+    let mut expected: Vec<(String, Option<String>, String, u8)> = def
+      .lines()
+      .filter_map(|line| {
+        line
+          .trim_end()
+          .strip_prefix(r"\__fontawesome_def_icon:nnnnn{")
+      })
+      .map(|rest| {
+        let fields: Vec<&str> = rest.trim_end_matches('}').split("}{").collect();
+        let [cs, name, font, slot, _code] = fields[..] else {
+          panic!("not a mapping line: {rest}");
+        };
+        let suffix = match name {
+          "signal" | "stopwatch" | "wifi" => Some(name[..1].to_uppercase() + &name[1..]),
+          _ => cs
+            .strip_prefix(r"\fa")
+            .filter(|suffix| !suffix.contains(|c: char| c.is_ascii_digit()))
+            .map(str::to_string),
+        };
+        (
+          name.to_string(),
+          suffix,
+          font.to_string(),
+          slot.parse().expect("a slot is 0-255"),
+        )
+      })
+      .collect();
+    expected.sort();
+    let row = |name: &str, suffix: Option<&str>, font: &str, slot: u8| {
+      let suffix = suffix.map_or_else(|| "None".to_string(), |s| format!("Some(\"{s}\")"));
+      format!("  (\"{name}\", {suffix}, \"{font}\", {slot}),")
+    };
+    let expected: Vec<String> = expected
+      .iter()
+      .map(|(n, s, f, slot)| row(n, s.as_deref(), f, *slot))
+      .collect();
+    let actual: Vec<String> = super::FA5_ICONS
+      .iter()
+      .map(|&(n, s, f, slot)| row(n, s, f, slot))
+      .collect();
+    if actual != expected {
+      println!("{}", expected.join("\n"));
+      panic!(
+        "FA5_ICONS ({} rows) differs from {} (its {} rows printed above)",
+        actual.len(),
+        "fontawesome5-mapping.def",
+        expected.len()
+      );
+    }
   }
 }

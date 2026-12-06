@@ -254,10 +254,11 @@ pub(in crate::base_utilities) const NON_PRINTING_ARGUMENTS: &[(&str, &str, bool)
   ("\\kern", "d", true),
   ("\\hskip", "g", true),
   ("\\vskip", "g", false),
-  // (an icon prints its glyph, no letter: fontawesome5's `\faIcon[style]{name}`, fontawesome's `\faicon[…]{name}` and
-  // `\faIconFromMacro{name}`, which their `\faGithub`-style commands expand to, [`icon_macro_options`]; 2601.03661,
-  // 2601.06979, the r7 re-review's finding 5)
-  ("\\faIcon", "om", false),
+  // (an icon prints its glyph, no letter: fontawesome5's `\faIcon*[style]{name}` and `\faPreselectedIcon{name}*[style]`
+  // (fontawesome5.sty:74-79), fontawesome's `\faicon[…]{name}` and `\faIconFromMacro{name}`, which their
+  // `\faGithub`-style commands expand to, [`icon_macro_options`]; 2601.03661, 2601.06979, the r7 re-review's finding 5)
+  ("\\faIcon", "som", false),
+  ("\\faPreselectedIcon", "mso", false),
   ("\\faicon", "om", false),
   ("\\faIconFromMacro", "m", false),
 ];
@@ -265,12 +266,14 @@ pub(in crate::base_utilities) const NON_PRINTING_ARGUMENTS: &[(&str, &str, bool)
 /// Where the command at `at` and its arguments that print no letter end ([`NON_PRINTING_ARGUMENTS`]), the spaces before
 /// each argument skipped as TeX skips them, and whether it prints a space; `None` for any other token.
 pub(in crate::base_utilities) fn non_printing_end(v: &[Token], at: usize) -> Option<(usize, bool)> {
-  non_printing_end_within(v, at, 0)
+  non_printing_end_within(v, at, 0).map(|(end, space, _)| (end, space))
 }
 
 /// [`non_printing_end`], `depth` macros deep in the expansion of a command that prints no word
-/// ([`icon_macro_options`]).
-fn non_printing_end_within(v: &[Token], at: usize, depth: usize) -> Option<(usize, bool)> {
+/// ([`icon_macro_options`]), and the arguments its signature still reads where `v` ends before them: in a macro's
+/// body, those it reads after the macro (fontawesome5's `\faGithub` is `\faPreselectedIcon{github}`, whose star and
+/// style follow `\faGithub`, fontawesome5-generic-helper.sty:22).
+fn non_printing_end_within(v: &[Token], at: usize, depth: usize) -> Option<(usize, bool, String)> {
   let t = v.get(at)?;
   if t.get_catcode() != Catcode::CS {
     return None;
@@ -287,17 +290,22 @@ fn non_printing_end_within(v: &[Token], at: usize, depth: usize) -> Option<(usiz
   let (signature, space) = match found {
     Some(found) => found,
     None => {
-      owned = "o".repeat(icon_macro_options(t, depth)?);
+      owned = icon_macro_options(t, depth)?;
       (owned.as_str(), false)
     },
   };
   let mut i = at + 1;
-  for kind in signature.chars() {
+  let mut rest = String::new();
+  for (k, kind) in signature.char_indices() {
     let next = i
       + v[i.min(v.len())..]
         .iter()
         .take_while(|t| **t == T_SPACE!())
         .count();
+    if next >= v.len() {
+      rest = signature[k..].to_string();
+      break;
+    }
     match kind {
       's' if v.get(next) == Some(&T_OTHER!("*")) => i = next + 1,
       'o' if v.get(next) == Some(&T_OTHER!("[")) => {
@@ -312,7 +320,7 @@ fn non_printing_end_within(v: &[Token], at: usize, depth: usize) -> Option<(usiz
       _ => {},
     }
   }
-  Some((i.min(v.len()), space))
+  Some((i.min(v.len()), space, rest))
 }
 
 /// How many tokens of `v` a dimension takes (`2em`, `-1.5pt`, `\fill`, `0.5\textwidth`), the spaces in it, and with
@@ -394,12 +402,12 @@ fn dimension_length(v: &[Token], glue: bool) -> usize {
   end
 }
 
-/// How many optional arguments the command `t` takes when it is a macro taking no other whose expansion prints no
-/// word, only commands that print none ([`NON_PRINTING_ARGUMENTS`], an icon: fontawesome5's `\faGithub[]` is
-/// `\faIcon[#1]{github}`; 2601.03661's `\faGithub \, \href{…}{…}`, 2601.06979's `\yticon~\href{…}{…}`, the r7
-/// re-review's finding 5) and the groups, spaces and spacing around them; `None` for any other command, a macro that
+/// The optional arguments the command `t` reads, `s` for a star and `o` for a bracketed one, when it is a macro taking
+/// no other whose expansion prints no word, only commands that print none ([`NON_PRINTING_ARGUMENTS`], an icon:
+/// fontawesome5's `\faGithub*[style]` is `\faPreselectedIcon{github}*[style]`; 2601.03661's `\faGithub \, \href{…}{…}`,
+/// 2601.06979's `\yticon~\href{…}{…}`, the r7 re-review's finding 5) and the groups, spaces and spacing around them; `None` for any other command, a macro that
 /// expands to nothing among them.
-fn icon_macro_options(t: &Token, depth: usize) -> Option<usize> {
+fn icon_macro_options(t: &Token, depth: usize) -> Option<String> {
   if depth > 3 {
     return None;
   }
@@ -419,31 +427,46 @@ fn icon_macro_options(t: &Token, depth: usize) -> Option<usize> {
   }
   let v = body.unlist_ref();
   let mut icon = false;
+  // (what the body's last command reads after the body, when only spaces follow it: `{\faGithub}` reads nothing past
+  // its `}`)
+  let mut rest = String::new();
   let mut i = 0;
   while i < v.len() {
     let u = &v[i];
     match u.get_catcode() {
-      Catcode::BEGIN
-      | Catcode::END
-      | Catcode::SPACE
-      | Catcode::PARAM
-      | Catcode::ARG
-      | Catcode::MARKER => i += 1,
-      _ if is_spacing_command(u) || is_spacing(u) => i += 1,
+      Catcode::SPACE => i += 1,
+      Catcode::BEGIN | Catcode::END | Catcode::PARAM | Catcode::ARG | Catcode::MARKER => {
+        rest.clear();
+        i += 1;
+      },
+      _ if is_spacing_command(u) || is_spacing(u) => {
+        rest.clear();
+        i += 1;
+      },
       Catcode::CS => {
-        let (end, _) = non_printing_end_within(v, i, depth + 1)?;
+        let (end, _, left) = non_printing_end_within(v, i, depth + 1)?;
         icon = true;
+        rest = left;
         i = end.max(i + 1);
       },
       _ => return None,
     }
   }
-  icon.then_some(
-    parameters
+  icon.then(|| {
+    let mut options: String = parameters
       .iter()
       .filter(|parameter| parameter.optional)
-      .count(),
-  )
+      .map(|parameter| {
+        if with(parameter.spec, |spec| spec == "OptionalMatch:*") {
+          's'
+        } else {
+          'o'
+        }
+      })
+      .collect();
+    options.push_str(&rest);
+    options
+  })
 }
 
 /// `v` without the arguments that print no letter ([`NON_PRINTING_ARGUMENTS`]), each command with them gone, or a

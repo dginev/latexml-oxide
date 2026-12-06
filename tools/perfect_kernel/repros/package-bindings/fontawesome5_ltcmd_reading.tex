@@ -1,0 +1,94 @@
+% witness: none in the corpus; the review's 22-case specification of FA5STAR r1 (fontawesome5.sty:74-79 `m s o`, `s o m`)
+% oracle:  pdflatex (TL 2025) 0 errors, glyphs by \showbox: ltcmd peeks unexpanded past spaces for `*` and `[` by meaning
+%          (latex.ltx:4478 `\__cmd_peek_nonspace_aux:nNNTF`), puts the spaces back when neither follows, and reads `[…]`
+%          nested to the matching explicit `]`, one outer brace pair stripped (:3594-3651 `\__cmd_grab_D_aux`)
+% engines: rust base = every `\faXxx*` a literal `*`, `\faPreselectedIcon` undefined; r0 (xparse) = as pdflatex but
+%          C15/C23 (a nested `[a[b]c]` re-read by `\faIcon`'s `[]`: an icon `c`, then `]file-altd`) and C24
+%          (`[{a]b}]`: an icon `b`, then `]starx`)
+% expect:  0 errors, 0 warnings; each paragraph as pdflatex: C1-C24 the cases (C2/C3/C4/C14/C20 keep the space after
+%          the star, C5-C7/C19 drop it, C10/C11 no expansion, C17/C18 match by meaning, C21 past a macro's end,
+%          C22 nothing after `\faIcon`'s `m`), C15/C23 the regular file-alt then `d`, C24 the regular star then `x`
+% status:  RED (FA5STAR r0) -> GREEN (FA5STAR r1)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p xml:id="p1.1">C1: <text aria:label="file-alt" aria:role="img" class="fas fa-file-alt" xml:id="p1.1.1">🖹</text></p>`
+% row:     has `<p xml:id="p2.1">C2: <text aria:label="file-alt" aria:role="img" class="fas fa-file-alt" xml:id="p2.1.1">🖹</text> and</p>`
+% row:     has `<p xml:id="p3.1">C3: <text aria:label="file-alt" aria:role="img" class="fas fa-file-alt" xml:id="p3.1.1">🖹</text> x</p>`
+% row:     has `<p xml:id="p4.1">C4: <text aria:label="file-alt" aria:role="img" class="fas fa-file-alt" xml:id="p4.1.1">🖹</text></p>`
+% row:     has `<p xml:id="p5.1">C5: <text aria:label="file-alt" aria:role="img" class="fas fa-file-alt" xml:id="p5.1.1">🖹</text>x</p>`
+% row:     has `<p xml:id="p6.1">C6: <text aria:label="file-alt" aria:role="img" class="fas fa-file-alt" xml:id="p6.1.1">🖹</text>x</p>`
+% row:     has `<p xml:id="p7.1">C7: <text aria:label="file-alt" aria:role="img" class="fas fa-file-alt" xml:id="p7.1.1">🖹</text>x</p>`
+% row:     has `<p xml:id="p8.1">C8: <text aria:label="file-alt" aria:role="img" class="fas fa-file-alt" xml:id="p8.1.1">🖹</text>x</p>`
+% row:     has `<p xml:id="p9.1">C9: <text aria:label="file-alt" aria:role="img" class="fas fa-file-alt" xml:id="p9.1.1">🖹</text>[x]</p>`
+% row:     has `<p xml:id="p10.1">C10: <text aria:label="file-alt" aria:role="img" class="fas fa-file-alt" xml:id="p10.1.1">🖹</text>[regular]x</p>`
+% row:     has `<p xml:id="p11.1">C11: <text aria:label="file" aria:role="img" class="fas fa-file" xml:id="p11.1.1">🗋</text> *x</p>`
+% row:     has `<p xml:id="p12.1">C12: <text aria:label="file" aria:role="img" class="fas fa-file" xml:id="p12.1.1">🗋</text> *x</p>`
+% row:     has `<p xml:id="p13.1">C13: <text aria:label="file-alt" aria:role="img" class="fas fa-file-alt" xml:id="p13.1.1">🖹</text>*</p>`
+% row:     has `<p xml:id="p14.1">C14: <text aria:label="file-alt" aria:role="img" class="fas fa-file-alt" xml:id="p14.1.1">🖹</text> * [regular]</p>`
+% row:     has `<p xml:id="p15.1">C15: <text aria:label="file-alt" aria:role="img" class="fas fa-file-alt" xml:id="p15.1.1">🖹</text>d</p>`
+% row:     has `<p xml:id="p16.1">C16: <text aria:label="star" aria:role="img" class="fas fa-star" xml:id="p16.1.1">★</text>x</p>`
+% row:     has `<p xml:id="p17.1">C17: <text aria:label="file-alt" aria:role="img" class="fas fa-file-alt" xml:id="p17.1.1">🖹</text>x</p>`
+% row:     has `<p xml:id="p18.1">C18: <text aria:label="file-alt" aria:role="img" class="fas fa-file-alt" xml:id="p18.1.1">🖹</text>x</p>`
+% row:     has `<p xml:id="p19.1">C19: <text aria:label="file-alt" aria:role="img" class="fas fa-file-alt" xml:id="p19.1.1">🖹</text>x</p>`
+% row:     has `<p xml:id="p20.1">C20: <text aria:label="file-alt" aria:role="img" class="fas fa-file-alt" xml:id="p20.1.1">🖹</text> x</p>`
+% row:     has `<p xml:id="p21.1">C21: <text aria:label="file-alt" aria:role="img" class="fas fa-file-alt" xml:id="p21.1.1">🖹</text>x</p>`
+% row:     has `<p xml:id="p22.1">C22: <text aria:label="file" aria:role="img" class="fas fa-file" xml:id="p22.1.1">🗋</text> *[regular]</p>`
+% row:     has `<p xml:id="p23.1">C23: <text aria:label="file-alt" aria:role="img" class="fas fa-file-alt" xml:id="p23.1.1">🖹</text>d</p>`
+% row:     has `<p xml:id="p24.1">C24: <text aria:label="star" aria:role="img" class="fas fa-star" xml:id="p24.1.1">☆</text>x</p>`
+\documentclass{article}
+\usepackage{fontawesome5}
+\makeatletter
+\let\ST=*
+\let\lb=[
+\newcommand\gh{\faFile}
+\begin{document}
+C1: \faFile*
+
+C2: \faFile* and
+
+C3: \faFile* {}x
+
+C4: \faFile* \par
+
+C5: \faFile* [regular]x
+
+C6: \faFile*
+[regular]x
+
+C7: \faFile*  [regular]x
+
+C8: \faPreselectedIcon{file} *x
+
+C9: \faFile*{}[x]
+
+C10: \faFile*\relax[regular]x
+
+C11: \faFile\space*x
+
+C12: \faFile[regular] *x
+
+C13: \faFile **
+
+C14: \faFile* * [regular]
+
+C15: \faFile*[a[b]c]d
+
+C16: \faStar[{solid}]x
+
+C17: \faFile\ST x
+
+C18: \faFile*\lb regular]x
+
+C19: \faFile*\@sptoken[regular]x
+
+C20: \faFile*\ x
+
+C21: \gh*[regular]x
+
+C22: \faIcon {file} *[regular]
+
+C23: \faIcon*[a[b]c]{file}d
+
+C24: \faStar[{a]b}]x
+\end{document}

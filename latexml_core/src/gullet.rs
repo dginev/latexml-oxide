@@ -4378,25 +4378,119 @@ pub fn read_optional(default: Option<Tokens>) -> Result<Option<Tokens>> {
 /// The rest of an xparse `o`/`O{}`/`r[]`/`D<>` argument whose `open` was just read: up to the matching `close`, nested
 /// pairs and braced groups kept whole, as ltcmd's delimited grab nests them (LaTeX's `\@ifnextchar[` stops at the first).
 pub fn read_delimited_balanced(open: &Token, close: &Token) -> Result<Tokens> {
+  Ok(read_delimited_balanced_in(open, close, false)?.0)
+}
+
+/// [`read_delimited_balanced`]; `as_argument`: read as TeX reads a macro's delimited argument at the caller's
+/// [`ScannerStatus::Matching`] (tex.web §392-399): a `\par` or a `}` ([`insert_par_at_extra_brace`]) ends the call,
+/// as a file's end does ([`argument_runaway`]). Whether the `close` was met.
+fn read_delimited_balanced_in(
+  open: &Token,
+  close: &Token,
+  as_argument: bool,
+) -> Result<(Tokens, bool)> {
   let mut depth = 0i32;
   let mut toks: Vec<Token> = Vec::new();
-  while let Some(tok) = read_token()? {
+  let mut inserted: Option<Token> = None;
+  loop {
+    let Some(tok) = inserted
+      .take()
+      .map_or_else(read_token, |par| Ok(Some(par)))?
+    else {
+      if as_argument {
+        argument_ran_off_a_file()?;
+      }
+      return Ok((Tokens::new(toks), false));
+    };
     if tok == *close {
       if depth == 0 {
-        break;
+        return Ok((Tokens::new(toks), true));
       }
       depth -= 1;
+    } else if as_argument && is_par_ending_argument(&tok) {
+      abandon_argument_at_par(tok);
+      return Ok((Tokens::new(toks), false));
+    } else if as_argument && is_extra_brace_in_argument(&tok) {
+      inserted = Some(insert_par_at_extra_brace(tok)?);
+      continue;
     } else if tok == *open {
       depth += 1;
     } else if tok.get_catcode() == Catcode::BEGIN {
       toks.push(tok);
       toks.extend(read_balanced(ExpansionLevel::Off, false, false)?.unlist());
+      if as_argument && argument_runaway() {
+        return Ok((Tokens::new(toks), false));
+      }
       toks.push(T_END!());
       continue;
     }
     toks.push(tok);
   }
-  Ok(Tokens::new(toks))
+}
+
+/// ltcmd's `\__cmd_peek_nonspace_remove:NTF` (latex.ltx:4475-4482): whether the next token past spaces means
+/// `target`, peeked unexpanded; if so it goes with the spaces, else one explicit space per space taken goes back.
+pub fn peek_nonspace_remove(target: &Token) -> Result<bool> {
+  let _tabs = SuppressedTabMarks::for_argument_scan();
+  let space = T_SPACE!();
+  let mut spaces = 0;
+  while let Some(token) = read_token()? {
+    if token.defined_as(&space) {
+      spaces += 1;
+      continue;
+    }
+    if token.defined_as(target) {
+      return Ok(true);
+    }
+    unread_one(token);
+    break;
+  }
+  for _ in 0..spaces {
+    unread_one(space);
+  }
+  Ok(false)
+}
+
+/// ltcmd's `s` argument (`\__cmd_grab_t:w`, latex.ltx:3816): a `*` past spaces.
+pub fn read_ltcmd_star() -> Result<bool> { peek_nonspace_remove(&T_OTHER!("*")) }
+
+/// ltcmd's `o` argument (`\__cmd_grab_D_aux:NNnNN`, latex.ltx:3594-3651) of the command `cs`: `[…]` past spaces, to
+/// the matching explicit `]` ([`read_delimited_balanced`]), one brace pair around the whole of it stripped; `Some(None)`
+/// when absent. Read as the non-`\long` delimited macro ltcmd grabs it with (`\cs_set_protected_nopar:Npn`): a `\par`,
+/// a `}` or a file's end in it ends the call, `None`, with TeX's Error naming `cs` (tex.web §395-396, §338).
+pub fn read_ltcmd_optional(cs: Token) -> Result<Option<Option<Tokens>>> {
+  let open = T_OTHER!("[");
+  if !peek_nonspace_remove(&open)? {
+    return Ok(Some(None));
+  }
+  let _tabs = SuppressedTabMarks::for_argument_scan();
+  let matching = set_scanner_status_checking_par(ScannerStatus::Matching, Some(cs), true);
+  let (arg, closed) = read_delimited_balanced_in(&open, &T_OTHER!("]"), true)?;
+  match matching.end_taking_runaway_argument() {
+    Some(runaway) => {
+      abandon_runaway_call(cs, false, true, runaway)?;
+      return Ok(None);
+    },
+    // (the end of all input, where no file encloses the read)
+    None if !closed => {
+      abandon_runaway_call(cs, false, true, Runaway::TrueEnd { first: true })?;
+      return Ok(None);
+    },
+    None => {},
+  }
+  let v = arg.unlist_ref();
+  // (one group: its first brace closes at the last token)
+  let mut depth = 0;
+  let one_group = v.len() >= 2
+    && v.iter().enumerate().all(|(i, t)| {
+      depth += t.group_step();
+      depth > 0 || i + 1 == v.len()
+    });
+  Ok(Some(Some(if one_group {
+    Tokens::new(v[1..v.len() - 1].to_vec())
+  } else {
+    arg
+  })))
 }
 
 /// The angle-bracket twin of [`read_optional`].
