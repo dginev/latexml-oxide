@@ -3,16 +3,16 @@
 %          empheq.sty:147-149), "Seek" P Q k=m (1)
 % engines: rust MAINDEC06 = 1 error (`left` set before the row's `\multicolumn`: "\omit cannot be used here",
 %          tex.web §1129); EMPHEQSPAN (round 0) 14 errors, 8 warnings (the tab ends the spanned cell's column inside
-%          `left`'s math, P and k=m's math lost)
-% expect:  1 error (the former placement: a tab outside `left`'s environments cannot be fenced in the
-%          alignment, so `left` stays in front of the `\multicolumn`); every word and formula kept
-% status:  RED (EMPHEQSPAN round 0) -> GREEN (EMPHEQSPAN round 1)
+%          `left`'s math, P and k=m's math lost); EMPHEQSPAN 1 error (`left` kept in front of the `\multicolumn`);
+%          Perl 0 (drops `left`)
+% expect:  1 error, the misplaced tab's ("Stray alignment"); `left` in the spanned cell's math, the tab in it; every
+%          word and formula kept
+% status:  RED (EMPHEQSPAN round 0) -> GREEN (EMPHEQSPAN round 1; EMPHEQLEFTTAB: `left` digested in a box of its own)
 % preload: ar5iv.sty
 % row:     errors 1
 % row:     warnings 0
-% row:     has `<td align="right" xml:id="S0.Ex1.1"><Math mode="inline" tex="\displaystyle P" text="P" xml:id="S0.Ex1.m1">`
-% row:     has `<td align="left" colspan="2" xml:id="S0.Ex1.2"><Math mode="inline" tex="\displaystyle Q" text="Q" xml:id="S0.Ex1.m2">`
-% row:     has `</Math> <text xml:id="S0.Ex1.2.1">Seek</text></td>`
+% row:     has `<td align="left" colspan="2" xml:id="S0.Ex1.1"><Math mode="inline" tex="P&amp;Q" text="P * Q" xml:id="S0.Ex1.m1">`
+% row:     has `</Math><text xml:id="S0.Ex1.1.1">Seek</text></td>`
 % row:     has `<Math tex="\displaystyle k=m" text="k = m" xml:id="S0.E1.m3">`
 \documentclass{article}
 \usepackage{array}\usepackage{amsmath}\usepackage[overload]{empheq}

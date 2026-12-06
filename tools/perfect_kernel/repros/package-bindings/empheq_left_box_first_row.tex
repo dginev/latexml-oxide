@@ -1,0 +1,25 @@
+% witness: none (a sibling of `empheq_left_before_multicolumn.tex`: `left` before an ordinary first row)
+% oracle:  pdflatex (TL 2025, -no-shell-escape): 0 `!`; "AB" beside x=y and a=b, only a=b numbered (1); "FG =" beside
+%          c=d (2), which is not bold (TeX sets `left` in a box outside the alignment, empheq.sty:147-149: its `\\`
+%          breaks a line there and its `\bf` ends with the box)
+% engines: rust MAINDEC06 0 errors, but `left`'s `\\` ended a row (three equations, `A` alone tagged (1)) and its
+%          `\bf` set c=d bold; Perl 0 (drops `left`)
+% expect:  0 errors, 0 warnings; `A\\B` in the first cell's math; c and d italic
+% status:  RED (MAINDEC06, row EMPHEQLEFTNL) -> GREEN (EMPHEQLEFTTAB: `left` digested in a box of its own)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 3 `<equation xml:id=`
+% row:     has `<Math tex="\displaystyle A\\&#10;Bx=y" text="A * B * x = y" xml:id="S0.Ex1.m3">`
+% row:     has `<Math tex="\displaystyle a=b" text="a = b" xml:id="S0.E1.m3">`
+% row:     has `<XMTok font="italic" role="UNKNOWN">c</XMTok>`
+% row:     lacks `<XMTok font="bold" role="UNKNOWN">c</XMTok>`
+\documentclass{article}\usepackage{amsmath}\usepackage[overload]{empheq}
+\begin{document}
+\begin{empheq}[left={A \\ B}]{align}
+x&=y\nonumber\\ a&=b
+\end{empheq}
+\begin{empheq}[left={\mathbf{F}\bf G=}]{align}
+c&=d
+\end{empheq}
+\end{document}

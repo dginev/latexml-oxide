@@ -1,0 +1,28 @@
+% witness: none (a sibling of `empheq_left_macro_tab_before_multicolumn.tex`: a tab an alignment of `left` takes)
+% oracle:  pdflatex (TL 2025, -no-shell-escape): 0 `!`; "Find", the matrix (A B / C D) "=", a=b; "Seek", the
+%          bordered matrix (x y / p 1 2) "=", c=d (TeX sets `left` in a box outside the alignment, empheq.sty:147-149)
+% engines: rust MAINDEC06 and EMPHEQSPAN 1 error each ("\omit cannot be used here": `left`'s unexpanded tokens hold
+%          a tab outside an environment, so it stayed in front of the `\multicolumn`); Perl 0 (drops `left`)
+% expect:  0 errors, 0 warnings; each matrix whole in its spanned cell's math, before the cell's text
+% status:  RED (EMPHEQSPAN) -> GREEN (EMPHEQLEFTTAB: `left` digested in a box of its own, \lx@empheq@box)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<td align="left" colspan="2" xml:id="S0.Ex1.1"><Math mode="inline" tex="\begin{pmatrix}A&amp;B\\&#10;C&amp;D\end{pmatrix}=" text="matrix@(Array[[A, B], [C, D]]) = absent" xml:id="S0.Ex1.m1">`
+% row:     has `</Math><text xml:id="S0.Ex1.1.1">Find</text></td>`
+% row:     has `<Math tex="\displaystyle a=b" text="a = b" xml:id="S0.E1.m3">`
+% row:     has `<td align="left" colspan="2" xml:id="S0.Ex2.1"><Math mode="inline" tex="\bordermatrix{&amp;x&amp;y\cr p&amp;1&amp;2\cr}=" text="Array[[, , x, y, ], [p, (@ , 1, 2, )@ ]] = absent" xml:id="S0.Ex2.m1">`
+% row:     has `</Math><text xml:id="S0.Ex2.1.1">Seek</text></td>`
+% row:     has `<Math tex="\displaystyle c=d" text="c = d" xml:id="S0.E2.m3">`
+\documentclass{article}\usepackage{array}\usepackage{amsmath,amssymb}\usepackage[overload]{empheq}
+\newcommand\mat[1]{\begin{pmatrix}#1\end{pmatrix}}
+\begin{document}
+\begin{empheq}[left={\mat{A&B\\C&D}=}]{align}
+\multicolumn{2}{l}{\text{Find}} \nonumber\\
+a &= b
+\end{empheq}
+\begin{empheq}[left={\bordermatrix{&x&y\cr p&1&2\cr}=}]{align}
+\multicolumn{2}{l}{\text{Seek}} \nonumber\\
+c &= d
+\end{empheq}
+\end{document}
