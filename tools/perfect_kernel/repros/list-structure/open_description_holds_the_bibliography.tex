@@ -12,7 +12,9 @@
 % mechanism: the document ended inside the outer itemize (its frame abandoned by `\end{document}`): its whatsit is
 %          `lx@unended` (stomach.rs `UNENDED`) and the elements it opens auto-close (`_autoclose`, Perl's per-node
 %          attribute), so the bibliography's arrival closes the lists (OXIDIZED_DESIGN #542)
-% expect:  0 errors, 1 warning; the bibliography a sibling of the lists (no malformed placement); 3 bibitems
+%          LISTCMDOPEN: the same XML; the inner `\end{itemize}` ends the bare `\description` first, as TeX's group does,
+%          so no group is open at `\end{document}` (its Warning gone; pdflatex reports none; OXIDIZED_DESIGN_DIVERGENCES #1252)
+% expect:  0 errors, 0 warnings; the bibliography a sibling of the lists (no malformed placement); 3 bibitems
 % status:  GREEN (65i)
 % preload: ar5iv.sty
 \documentclass{article}

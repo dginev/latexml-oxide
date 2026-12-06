@@ -29,16 +29,19 @@ fn convert_counted(tex: &str, errors: usize, warnings: usize) -> (String, String
   (log, xml)
 }
 
-/// 65i: two itemizes left open by a `\description` used as a command (1611.05714, revtex4-1): the document ended inside
-/// the outer one, whose elements then auto-close when the bibliography arrives — a sibling of the lists, not
-/// `malformed:ltx:bibliography` in the list's paragraph (65c kept the lists' content; Perl errs the same way, its
-/// `ltx:itemize` being no autoClose element). Repro list-structure/open_description_holds_the_bibliography.
+/// 65i: two itemizes around a `\description` used as a command (1611.05714, revtex4-1): the bibliography is a sibling
+/// of the lists, not `malformed:ltx:bibliography` in the list's paragraph (65c kept the lists' content; Perl errs the
+/// same way, its `ltx:itemize` being no autoClose element). Since LISTCMDOPEN the inner `\end{itemize}` ends the bare
+/// `\description` first, as TeX's group does (OXIDIZED_DESIGN_DIVERGENCES #1252), so both lists end at their own
+/// `\end` and no group is left open at `\end{document}` (pdflatex reports none); before, the document ended inside the
+/// outer one, whose elements auto-closed (OXIDIZED_DESIGN #542), with a Warning. Repro
+/// list-structure/open_description_holds_the_bibliography.
 #[test]
 fn open_list_gives_way_to_the_bibliography() {
   let tex = include_str!(
     "../../../tools/perfect_kernel/repros/list-structure/open_description_holds_the_bibliography.tex"
   );
-  let (_log, xml) = convert_counted(tex, 0, 1);
+  let (_log, xml) = convert_counted(tex, 0, 0);
   assert!(
     xml.contains("    </itemize>\n  </para>\n  <bibliography inlist=\"toc\" xml:id=\"bib\">"),
     "{xml}"
@@ -52,10 +55,12 @@ fn open_list_gives_way_to_the_bibliography() {
   assert_eq!(xml.matches("<bibitem ").count(), 3, "{xml}");
 }
 
-/// 65i: a bare `\itemize` inside an itemize, ended by the `\end{itemize}` meant for the outer list (1805.06896,
-/// 2304.12197, 2307.13461, 2511.04367, 0705.0894): the outer list never ends, so the unnumbered section closes it and
-/// the section, the bibliography (its blank lines included) and the appendix follow the list as the document's
-/// children — 65e's `ltx:appendix isn't allowed in ltx:inline-sectional-block` gone. 65e's `\par` rule for a
+/// 65i: a bare `\itemize` inside an itemize, ended by the one `\end{itemize}` (1805.06896, 2304.12197, 2307.13461,
+/// 2511.04367, 0705.0894): the section, the bibliography (its blank lines included) and the appendix follow the list as
+/// the document's children — 65e's `ltx:appendix isn't allowed in ltx:inline-sectional-block` gone. Since LISTCMDOPEN
+/// that `\end{itemize}` ends the bare list and then the outer one, as TeX's group does (OXIDIZED_DESIGN_DIVERGENCES
+/// #1252; pdflatex reports no open group); before, the outer list never ended and the unnumbered section closed it, with
+/// a Warning at `\end{document}`. 65e's `\par` rule for a
 /// bibliography in a list that ends is `perfect_kernel_batch65e::par_in_item_bibliography_keeps_the_block`. Repros
 /// list-structure/bare_itemize_end_leaves_appendix_in_block, list-structure/bib_blank_lines_in_open_list.
 #[test]
@@ -65,7 +70,7 @@ fn open_list_gives_way_to_the_section() {
   let tex = include_str!(
     "../../../tools/perfect_kernel/repros/list-structure/bare_itemize_end_leaves_appendix_in_block.tex"
   );
-  let (_log, xml) = convert_counted(tex, 0, 1);
+  let (_log, xml) = convert_counted(tex, 0, 0);
   assert!(xml.contains(after_list), "{xml}");
   assert!(
     xml.contains("  </bibliography>\n  <appendix inlist=\"toc\" xml:id=\"A1\">"),
@@ -75,7 +80,7 @@ fn open_list_gives_way_to_the_section() {
   let tex = include_str!(
     "../../../tools/perfect_kernel/repros/list-structure/bib_blank_lines_in_open_list.tex"
   );
-  let (_log, xml) = convert_counted(tex, 0, 1);
+  let (_log, xml) = convert_counted(tex, 0, 0);
   assert!(xml.contains(after_list), "{xml}");
   assert!(
     xml.contains("  </section>\n  <bibliography inlist=\"toc\" xml:id=\"bib\">"),

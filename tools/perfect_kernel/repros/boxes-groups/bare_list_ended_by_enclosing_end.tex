@@ -1,0 +1,53 @@
+% A command-form list left open (`\enumerate` with no `\endenumerate`) inside a theorem, ended by the theorem's
+%   `\end{claim}` (math9706207 line 1465, ar5iv #158). In TeX `\enumerate` opens no group: `\end{claim}` runs `\endclaim`
+%   and its `\endgroup` (latex.ltx:15386-15393) throws the list away with the claim's group; `\endenumerate` never runs.
+%   Ours inserts the list's end before `\end{claim}`, with an Info (stomach.rs `end_command_form_before_enclosing_end`,
+%   OXIDIZED_DESIGN_DIVERGENCES #1252); before, the list's frame took `\end{claim}`'s pop and the claim stayed open.
+%   Controls: the same list closed by its `\endenumerate`, a bare `\description` closed by a brace, a nested
+%   `\begin{enumerate}`.
+% witness: math9706207 (1 Error on main 3428609ffd5, 0 on LISTCMDOPEN, the same words); synthetic.
+% status:  RED -> GREEN (LISTCMDOPEN)
+% oracle:  pdflatex 0 errors; "Proof. Outer. Claim 1. 1. First. 2. Second. Tail. After. Claim 2. 1. Own. Own tail.
+%          Brace a b brace after. Claim 3. 1. Nested. Nested tail. End."
+% engines: rust main 3428609ffd5: 1 error ("\begin{claim} on input line 7 ended by \end{proof}"), 1 warning, "Tail." inside
+%          the claim; LISTCMDOPEN: as pdflatex; Perl: 1 error, 2 warnings on the first shape alone (KNOWN_PERL_ERRORS
+%          #1411).
+% expect:  0 errors, 0 warnings; "Tail." after the claim in the proof, "After." at the top level.
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `</enumerate> </para> </theorem> <para xml:id="p2"> <p xml:id="p2.1"><text xml:id="p2.1.1">Tail. ∎</text></p> </para> </proof> <para xml:id="p3"> <p xml:id="p3.1">After.</p> </para>`
+% row:     has `<text font="italic" xml:id="S0.I2.i1.p1.1.1">Own.</text></p> </para> </item> </enumerate> <p xml:id="Thmclaim2.p1.1"><text font="italic" xml:id="Thmclaim2.p1.1.1">Own tail.</text></p> </para> </theorem>`
+% row:     has `<p xml:id="p4.1">Brace</p> <description xml:id="S0.I3">`
+% row:     has `<p xml:id="S0.I3.ix1.p1.1">b</p> </para> </item> </description> <p xml:id="p4.2">brace after.</p> </para>`
+% row:     has `</enumerate> <p xml:id="Thmclaim3.p1.1"><text font="italic" xml:id="Thmclaim3.p1.1.1">Nested tail.</text></p> </para> </theorem> <para xml:id="p5"> <p xml:id="p5.1">End.</p> </para> </document>`
+\documentclass{article}
+\usepackage{amsthm}
+\newtheorem{claim}{Claim}
+\begin{document}
+\begin{proof}
+Outer.
+\begin{claim}
+\enumerate
+\item First.
+\item Second.
+\end{claim}
+Tail.
+\end{proof}
+After.
+
+\begin{claim}
+\enumerate
+\item Own.
+\endenumerate
+Own tail.
+\end{claim}
+Brace {\description \item[a] b} brace after.
+\begin{claim}
+\begin{enumerate}
+\item Nested.
+\end{enumerate}
+Nested tail.
+\end{claim}
+End.
+\end{document}

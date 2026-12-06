@@ -1,0 +1,28 @@
+% A command-form list left open in a `{table}` whose end code is the pre-`\AddToHook` `\AtEndEnvironment` store
+%   (`@environment@table@atend`): deluxetable's binding puts its table-notes spew there (deluxetable_sty.rs,
+%   deluxetable.sty:105-106 `\prepdef\endtable{\spew@tblnotes}`). `\endtable` runs before `\end{table}`'s `\endgroup`
+%   (latex.ltx:15386-15393), so the comments land in the list's last item. On TL 2025 only a binding fills that store:
+%   etoolbox's `\AtEndEnvironment` and a document's `\AddToHook` go through `env/table/end`, and a `\csname`
+%   definition of the name is a macro, not the store. deluxetable.sty is not in TL 2025, so pdflatex cannot run this.
+% witness: synthetic (LISTCMDOPEN round 2, probe d13).
+% status:  GREEN (LISTCMDOPEN round 1; no-regression row for the store's branch, red on main 3428609ffd5)
+% oracle:  deluxetable.sty:105-106 read against latex.ltx:15386-15393 (no pdflatex: the package is not in TL 2025).
+% engines: rust main 3428609ffd5: 0 errors, 1 warning, "After." inside the table; LISTCMDOPEN rounds 1 and 2: the
+%          comments in the item, once, "After." after the table.
+% expect:  0 errors, 0 warnings; "Commented." in the item, once; "After." outside the table.
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<item xml:id="S0.I1.i1"> <tags> <tag>•</tag> <tag role="typerefnum">1st item</tag> </tags> <para xml:id="S0.I1.i1.p1"> <p xml:id="S0.I1.i1.p1.1">A.</p> </para> <para xml:id="S0.I1.i1.p2"> <p xml:id="S0.I1.i1.p2.1"><inline-block class="ltx_parbox" vattach="middle" width="320.0pt" xml:id="S0.I1.i1.p2.1.1"> <p xml:id="S0.I1.i1.p2.1.1.1"><text fontsize="80%" xml:id="S0.I1.i1.p2.1.1.1.1">Note. — Commented.</text></p> </inline-block></p> </para> </item> </itemize> </table> <para xml:id="p1"> <p xml:id="p1.1">After.</p> </para>`
+% row:     count 1 `Commented.`
+\documentclass{article}
+\usepackage{deluxetable}
+\begin{document}
+\begin{table}
+\caption{Cap.}
+\tablecomments{Commented.}
+\itemize
+\item A.
+\end{table}
+After.
+\end{document}

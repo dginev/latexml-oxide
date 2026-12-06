@@ -677,6 +677,7 @@ fn check_timeout_on(exact: bool) -> Result<()> {
 
 use crate::{
   BoxOps, Digested, TexMode,
+  binding::def::dialect::{END_HOOKS_RAN, environment_end_hooks},
   comment::Comment,
   common::{arena, arena::SymHashMap as HashMap, error::*, font, font::Font},
   definition::{
@@ -1288,10 +1289,7 @@ fn close_environment_frame(closer: Token, semi_simple: bool) -> Result<bool> {
     .or_else(|| lookup_token_sym(crate::pin!("groupInitiator")))
     .map(|t| t.to_string())
     .unwrap_or_default();
-  let shown_end = bare
-    .then(|| lookup_token("lx@env@bare@end@shown"))
-    .flatten()
-    .unwrap_or(end);
+  let shown_end = bare.then(bare_end_shown).flatten().unwrap_or(end);
   assign_frame_value_sym(crate::pin!("lx@env@ended@by@group"), true);
   let kind = if is_value_bound("lx@env@tex@group", Some(0)) {
     TexGroup::from_name(&lookup_string("lx@env@tex@group")).unwrap_or(TexGroup::None)
@@ -1348,6 +1346,79 @@ fn close_environment_frame(closer: Token, semi_simple: bool) -> Result<bool> {
 /// end code TeX never runs then (`\end`'s hooks, latex.ltx:15386-15393; a
 /// theorem's end mark and postwork) is skipped by the bindings that emit it.
 pub fn environment_ended_by_group() -> bool { is_value_bound("lx@env@ended@by@group", Some(0)) }
+
+/// The innermost frame recording an open environment (`\@currenvir`): the one `\begin` opened for the environment the
+/// next `\end` checks against, whatever plain groups stand above it.
+fn open_environment_frame() -> Option<usize> {
+  (0..get_frame_depth()).find(|&frame| is_value_bound("current_environment", Some(frame)))
+}
+
+/// Whether the open environment's end hooks ran already, before the end of a command-form environment left open in it
+/// (`end_command_form_before_enclosing_end`): read on that environment's own frame, so a `\begingroup` left above
+/// it (raa.cls) does not hide the flag, and an environment begun and ended inside a hook does not see it.
+pub fn environment_end_hooks_ran() -> bool {
+  open_environment_frame().is_some_and(|open| is_value_bound(END_HOOKS_RAN, Some(open)))
+}
+
+/// `\end{Y}` read with a bare `\X` (command form) left open in Y (`\begin{claim}\enumerate\item a\end{claim}`, ar5iv
+/// #158, math9706207): Y's end hooks, X's end, then `\end{Y}`, as TeX's `\end{Y}` ends X with Y's group
+/// (latex.ltx:15386-15393). OXIDIZED_DESIGN_DIVERGENCES #1252; guard `guard_rows::boxes_groups`.
+fn end_command_form_before_enclosing_end(end: &Token) -> Result<bool> {
+  if !is_value_bound("lx@env@bare@end", Some(0))
+    || is_value_bound("lx@env@tex@group", Some(0))
+      && lookup_string("lx@env@tex@group") != TexGroup::None.as_str()
+    || matches!(lookup_mode(), m if m == crate::pin!("math") || m == crate::pin!("display_math"))
+  {
+    return Ok(false);
+  }
+  // Y is the environment open (`\@checkend`): the innermost frame recording one is the frame `\begin{Y}` opened for
+  // this `\end{Y}`, below X's. An X opened by Y's own begin code (`\AtBeginEnvironment{Y}{\itemize}`) holds Y's record
+  // in its frame and is left alone (row QA47REB).
+  let Some(open) = open_environment_frame() else {
+    return Ok(false);
+  };
+  if open == 0
+    || !is_value_bound("lx@env@begin@end", Some(open))
+    || !matches!(value_in_frame("lx@env@begin@end", open), Some(Stored::Token(t)) if t == *end)
+  {
+    return Ok(false);
+  }
+  let current = lookup_string("current_environment");
+  // `\end{Y}`'s hooks run before its `\endgroup`, so they are read here as input, in X's last item, then `\end{Y}`
+  // again; once (Y's end constructor skips them), as a hook may end X itself (`{…\enditemize}`) or open another.
+  if !is_value_bound(END_HOOKS_RAN, Some(open)) {
+    bind_value_in_frame(END_HOOKS_RAN, open, Stored::Bool(true));
+    let mut input: Vec<Token> = environment_end_hooks(&current, None)
+      .into_iter()
+      .flat_map(Tokens::unlist)
+      .collect();
+    input.push(*end);
+    gullet::unread(Tokens::new(input));
+    return Ok(true);
+  }
+  let Some(Stored::Token(bare_end)) = remove_value("lx@env@bare@end") else {
+    return Ok(false);
+  };
+  let shown_end = bare_end_shown().unwrap_or(bare_end);
+  assign_frame_value_sym(crate::pin!("lx@env@ended@by@group"), true);
+  Info!(
+    "unexpected",
+    *end,
+    s!(
+      "ends environment {current} with a command-form environment open in it: inserting {shown_end}"
+    )
+  );
+  gullet::unread(Tokens::new(vec![bare_end, *end]));
+  Ok(true)
+}
+
+/// A bare frame's `\endX` as the document knows it (`\end{X}`; `\endlx@list` for a raw `\list`), not the binding's
+/// private alias: only the frame on top's own record, never an enclosing bare frame's.
+fn bare_end_shown() -> Option<Token> {
+  is_value_bound("lx@env@bare@end@shown", Some(0))
+    .then(|| lookup_token("lx@env@bare@end@shown"))
+    .flatten()
+}
 
 /// `\end{X}` met while plain `\begingroup` groups opened inside X stand above X's own frame — raa.cls:322-349
 /// `\institutename`: `\begin{flushleft}\begingroup … \end{flushleft}\endgroup`. That is TeX's scoping, not an error:
@@ -1449,6 +1520,8 @@ pub fn end_environment_over_plain_groups(name: &str, end: Token) -> Result<bool>
     "lx@env@tex@group",
     "lx@until@terminal",
     "lx@until@depth",
+    // (a second `\end{X}` over this group runs X's end hooks again, as `\@currenvir` still names X)
+    END_HOOKS_RAN,
   ] {
     unbind_value_in_frame(key, own);
   }
@@ -4700,6 +4773,11 @@ fn digest_body(terminal_opt: Option<Token>, in_paragraph: bool) -> Result<Vec<Di
     // environment's `\endgroup` meets the math shift group, and §1064 `off_save` inserts the `$` — "Missing $ inserted",
     // the formula ended first ([`insert_dollar_sign`]). Before, the end popped the formula's frame as its own.
     if is_environment_end(&token) && insert_dollar_sign(Tokens!(token))? {
+      continue;
+    }
+    // The end of the environment around a bare `\X` left open ends X first, as TeX's group does
+    // ([`end_command_form_before_enclosing_end`]).
+    if is_environment_end(&token) && end_command_form_before_enclosing_end(&token)? {
       continue;
     }
     // first, check for alignment case
