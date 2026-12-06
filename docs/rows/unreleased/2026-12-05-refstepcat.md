@@ -19,8 +19,8 @@
   label takes the figure, not the sub-float; base the same; repro `cleveref_prefix_phantomsubcaption`).
 - CREFSORTCOMPRESS (row) can now read the prefixes: `\cref@currentlabel` carries pdflatex's for kernel steps.
 
-- REFSTEPAT: a counter name with `@` (`\newcounter{my@c}[section]`) misses its `\cl@` list on a direct `\refstepcounter`
-  from `\makeatletter` code: the items and step names make `@` other where TeX keeps the source's catcodes (base same).
+- REFSTEPAT: a counter name with `@` misses its `\cl@` list on a direct `\refstepcounter` from
+  `\makeatletter` code: our items make `@` other, TeX keeps the typed catcode (base same).
 
 ## Closes
 
