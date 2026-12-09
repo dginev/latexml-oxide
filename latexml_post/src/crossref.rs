@@ -1228,28 +1228,24 @@ impl CrossRef {
       let mut stuff = Vec::new();
       let mut id = req_id.to_string();
       let mut pending = String::new();
-      loop {
-        let entry_exists = self.db.lookup(&format!("ID:{}", id)).is_some();
-        if !entry_exists {
-          break;
-        }
+      while let Some(entry) = self.db.lookup(&format!("ID:{}", id)) {
+        // The target's own content is the reference whatever it is made of, as `\ref` prints `\@currentlabel`
+        // alone: `\tag{+}` gives "+", not Perl's "+ ‣ 1" (CrossRef.pm:693 climbs while `checkRefContent`, :720-727,
+        // finds no `\w`; KNOWN_PERL_ERRORS #1420). A refnum that is only the tag as shown still climbs (OD #1267).
+        let own = id == req_id && entry.get_value("refnum:shown").is_none();
         let s = self.generate_ref_aux(&id, show, is_nameref);
         if !s.is_empty() {
           if !pending.is_empty() {
             stuff.push(NodeData::Text(pending.clone()));
           }
           stuff.extend(s);
-          if self.check_ref_content(&stuff) {
+          if (own && !text_content(&stuff).trim().is_empty()) || self.check_ref_content(&stuff) {
             return Some(stuff);
           }
           pending = self.ref_join.clone();
         }
-        let parent = self
-          .db
-          .lookup(&format!("ID:{}", id))
-          .and_then(|e| e.get_string("parent").map(String::from));
-        match parent {
-          Some(pid) => id = pid,
+        match entry.get_string("parent") {
+          Some(pid) => id = pid.to_string(),
           None => break,
         }
       }
