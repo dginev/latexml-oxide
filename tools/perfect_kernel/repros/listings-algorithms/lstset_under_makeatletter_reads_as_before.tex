@@ -1,0 +1,29 @@
+% witness: 2604.14038's own `\makeatletter` styles; the shape every paper that already worked uses
+% oracle:  pdflatex 0 errors: under `\makeatletter` the key list reads the same with or without `\lst@setcatcodes`
+%          (listings.sty:402-404), and `@` is OTHER again after the `\lstset` group; "Inline x y and", "let x = 1"
+%          footnotesize (the display's DisplayStyle hook, :1741), "Cat 12, 12, 12.", "After."
+% engines: rust base (MAIN1242base) and 130ab05667f = 0 errors, the listing at the normal size (the conditional always
+%          false); Perl 0.8.8 = 3 errors (its binding lacks `\lst@ifdisplaystyle`)
+% expect:  0 errors, 0 warnings; the listing in typewriter at 80 %; `@` back to OTHER after each key list
+% status:  RED -> GREEN (LSTSETCATCODES r1: the display size; the catcode rows no-regression)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<listingline xml:id="lstnumberx1"><text class="ltx_lst_identifier" font="typewriter" fontsize="80%" xml:id="lstnumberx1.1">let</text><text class="ltx_lst_space" font="typewriter" fontsize="80%" xml:id="lstnumberx1.2"> </text><text class="ltx_lst_identifier" font="typewriter" fontsize="80%" xml:id="lstnumberx1.3">x</text><text class="ltx_lst_space" font="typewriter" fontsize="80%" xml:id="lstnumberx1.4"> </text><text font="typewriter" fontsize="80%" xml:id="lstnumberx1.5">=</text><text class="ltx_lst_space" font="typewriter" fontsize="80%" xml:id="lstnumberx1.6"> </text><text font="typewriter" fontsize="80%" xml:id="lstnumberx1.7">1</text></listingline>`
+% row:     has `Cat 12, 12, 12.</p>`
+\documentclass{article}
+\usepackage{listings}
+\makeatletter
+\lstset{basicstyle=\ttfamily\lst@ifdisplaystyle\footnotesize\fi}
+\makeatother
+\begin{document}
+Inline \lstinline|x y| and
+\lstset{language=C}\edef\cca{\the\catcode`\@}
+\begin{lstlisting}
+let x = 1
+\end{lstlisting}
+\edef\ccb{\the\catcode`\@}
+Cat \cca, \ccb, \the\catcode`\=.
+
+After.
+\end{document}

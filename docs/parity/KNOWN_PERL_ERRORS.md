@@ -7291,7 +7291,8 @@ listings.sty:1742 `\let\lst@ifdisplaystyle\iffalse`; the Perl binding never defi
 A style that tests it, `\lstdefinelanguage{x}{basicstyle=\ttfamily\lst@ifdisplaystyle\scriptsize\else\fi}`
 with `\lstset{language=x}`, gives three errors per listing (undefined, `\else`, `\fi`):
 arXiv 2605.12091, Fatal. **Rust (FIXED, batch 56hu):** `listings_sty.rs` lets it to
-`\iffalse`. Guard `regress_2605_clusters::lst_ifdisplaystyle_is_false`.
+`\iffalse`, and each display listing to `\iftrue` (the DisplayStyle hook, :1741; OD #1262), so the listing is
+scriptsize as in pdflatex. Guard `regress_2605_clusters::lst_ifdisplaystyle_is_defined_and_true_in_a_display`.
 
 ## 228. xcolor: a repeat load drops its name sets; active separators corrupt expressions (FIXED in Rust)
 
@@ -23550,3 +23551,27 @@ every key. Minimal trigger:
 
 pdflatex (two runs): "Smith et al. (2001); Roe (1999, p. 5)." Perl 0.8.8 + latexmlpost (same host, 2026-11-28): "Smith et al.
 (2001, p. 5); Roe (1999, p. 5)"; ours the same. Not fixed; row R NATBIBPOSTNOTE.
+
+## 1416. Perl's listings binding reads key lists under the document's catcodes
+
+listings.sty:402-404 reads `\lstset`'s key list with `@` a letter and `=` other (`\lst@setcatcodes`), and so do
+`\lstdefinestyle`, `\lstdefinelanguage`, `\lstinputlisting` and each `\lstnewenvironment` environment (:294-303,
+:2068-2069, :2206). listings.sty.ltxml reads them under the document's catcodes (`\lstset RequiredKeyVals:LST` :39,
+`\lstdefinestyle` :701, `\@lstdefinelanguage` :1133, `\begin{lstlisting}` :115, `\lstinputlisting` :124), so a style
+naming a listings internal without `\makeatletter` splits it. Minimal trigger (pdflatex 0 `!`):
+
+```latex
+\documentclass{article}
+\usepackage{listings}
+\lstset{basicstyle=\ttfamily\lst@ifdisplaystyle\footnotesize\fi}
+\begin{document}
+Inline \lstinline|x y| and
+\begin{lstlisting}
+let x = 1
+\end{lstlisting}
+After.
+\end{document}
+```
+
+Perl 0.8.8 (same host, 2026-12-06): 4 Errors (`undefined:\lst`, two `\fi`, `malformed:ltx:text`). Witnesses 2004.10655,
+2604.14038, 2406.07700. Fixed in Rust (OD #1262), not patched in Perl (DG 2026-11-25).

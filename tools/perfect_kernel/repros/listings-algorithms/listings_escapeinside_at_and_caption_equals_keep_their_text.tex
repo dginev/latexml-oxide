@@ -1,0 +1,26 @@
+% witness: none on arXiv by name; what `\lst@setcatcodes` (listings.sty:404) must leave alone when it reads a key list
+% oracle:  pdflatex 0 errors: an `escapeinside={(@}{@)}` read with `@` a letter still escapes `(@\textbf{esc}@)`, an
+%          `a@b` in the code stays code, a caption `{A = B}` keeps its `=`; "Listing 1: A = B", "mail a@b esc x = 1",
+%          "Listing 2: C = D", "mail c@d esc y = 2", "After."
+% engines: rust base (MAIN1242base) = the same XML; Perl 0.8.8 = 0 errors
+% expect:  0 errors, 0 warnings; both escapes styled, both captions whole (no-regression rows: the regime's reach)
+% status:  GREEN (LSTSETCATCODES, no-regression)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<caption><tag close=": ">Listing 1</tag>A = B</caption>`
+% row:     has `<caption><tag close=": ">Listing 2</tag>C = D</caption>`
+% row:     has `<listingline xml:id="lstnumberx1"><text class="ltx_lst_identifier" xml:id="lstnumberx1.1">mail</text><text class="ltx_lst_space" xml:id="lstnumberx1.2"> </text><text class="ltx_lst_identifier" xml:id="lstnumberx1.3">a@b</text><text class="ltx_lst_space" xml:id="lstnumberx1.4"> </text><text font="bold" xml:id="lstnumberx1.5">esc</text><text class="ltx_lst_space" xml:id="lstnumberx1.6"> </text><text class="ltx_lst_identifier" xml:id="lstnumberx1.7">x</text><text class="ltx_lst_space" xml:id="lstnumberx1.8"> </text>=<text class="ltx_lst_space" xml:id="lstnumberx1.9"> </text>1</listingline>`
+% row:     has `<listingline xml:id="lstnumberx2"><text class="ltx_lst_identifier" xml:id="lstnumberx2.1">mail</text><text class="ltx_lst_space" xml:id="lstnumberx2.2"> </text><text class="ltx_lst_identifier" xml:id="lstnumberx2.3">c@d</text><text class="ltx_lst_space" xml:id="lstnumberx2.4"> </text><text font="italic" xml:id="lstnumberx2.5">esc</text><text class="ltx_lst_space" xml:id="lstnumberx2.6"> </text><text class="ltx_lst_identifier" xml:id="lstnumberx2.7">y</text><text class="ltx_lst_space" xml:id="lstnumberx2.8"> </text>=<text class="ltx_lst_space" xml:id="lstnumberx2.9"> </text>2</listingline>`
+\documentclass{article}
+\usepackage{listings}
+\lstset{escapeinside={(@}{@)},caption={A = B}}
+\begin{document}
+\begin{lstlisting}
+mail a@b (@\textbf{esc}@) x = 1
+\end{lstlisting}
+\begin{lstlisting}[escapeinside={(@}{@)},caption={C = D}]
+mail c@d (@\textit{esc}@) y = 2
+\end{lstlisting}
+After.
+\end{document}

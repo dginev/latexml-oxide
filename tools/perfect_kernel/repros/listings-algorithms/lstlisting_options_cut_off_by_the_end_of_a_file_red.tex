@@ -1,0 +1,20 @@
+% witness: none on arXiv by name (review of LSTSETCATCODES, P1; row LSTKVEOF)
+% oracle:  pdflatex 2 `!`: "File ended while scanning use of \lstenv@testopt@." (tex.web §338 runaway at the end of the
+%          `\input` file) and "\begin{lstlisting} on input line 2 ended by \end{document}."; the text "Before words.
+%          In words. After words." kept
+% engines: rust base (MAIN1242base) and 130ab05667f = 101 errors (`expected:]` Fell off end expecting `]` while
+%          reading KeyVal key), `Fatal:TooManyErrors`, "After words." lost; the same for `\lstset{…`,
+%          `\lstinputlisting[…` and a top-level `\begin{lstlisting}[…`
+% expect:  the key list ends at the end of its file with one Error, as TeX's runaway; no Fatal; "After words." kept
+% status:  RED (LSTKVEOF)
+\documentclass{article}
+\usepackage{listings}
+\begin{filecontents*}[overwrite]{lstkveof-in.tex}
+In words.
+\begin{lstlisting}[caption=x,
+\end{filecontents*}
+\begin{document}
+Before words.
+\input{lstkveof-in}
+After words.
+\end{document}

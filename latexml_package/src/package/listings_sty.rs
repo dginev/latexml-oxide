@@ -1885,6 +1885,9 @@ fn lst_process(mode: &str, text: &str) -> Tokens {
     flushed: false,
   };
 
+  // In the listing's group, before its styles apply; again here for a caller without the `\lst@Init` bracket
+  // (tcolorbox's listings).
+  ctx.lsttokens.push(lst_style_hook(mode != "inline"));
   // Add preamble tokens
   if let Some(Stored::Tokens(preamble)) = lookup_value("LISTINGS_PREAMBLE") {
     ctx.lsttokens.extend(preamble.unlist());
@@ -2718,7 +2721,7 @@ pub fn lst_scoped(result: Vec<Token>) -> Vec<Token> { lst_reclose(result, true) 
 fn lst_reclose(mut result: Vec<Token>, bracketed: bool) -> Vec<Token> {
   result.pop();
   if bracketed {
-    lst_bracket(result, T_CS!("\\endgroup"))
+    lst_bracket(result, T_CS!("\\endgroup"), true)
   } else {
     result.push(T_CS!("\\endgroup"));
     result
@@ -2745,12 +2748,27 @@ fn lst_deinit() -> Token {
   }
 }
 
+/// A display listing runs its DisplayStyle hook (listings.sty:2117, :2220), an inline one its TextStyle hook (:1945),
+/// before `\lst@Init`, so a style or a copied `\lst@Init` testing `\lst@ifdisplaystyle` takes the listing's branch
+/// (2110.13238, 2302.12783, 2004.10655, 2604.14038: `basicstyle=…\lst@ifdisplaystyle\footnotesize\fi`).
+fn lst_style_hook(display: bool) -> Token {
+  if display {
+    T_CS!("\\lsthk@DisplayStyle")
+  } else {
+    T_CS!("\\lsthk@TextStyle")
+  }
+}
+
 /// listings.sty:1743-1830: a listing runs `\lst@Init\relax` before its lines and `\lst@DeInit` after them, then
 /// its group's `closer`, so a hook a document adds to either runs where TeX runs it (LISTINLINE, LSTDISPLAYINIT;
-/// witness 2411.07667). The binding's own pair, a group, adds no markup.
-fn lst_bracket(lines: Vec<Token>, closer: Token) -> Vec<Token> {
-  let mut out = Vec::with_capacity(lines.len() + 4);
-  out.extend([T_CS!("\\lst@Init"), T_CS!("\\relax")]);
+/// witness 2411.07667). The binding's own pair, a group, adds no markup. Its style hook (`lst_style_hook`) first.
+fn lst_bracket(lines: Vec<Token>, closer: Token, display: bool) -> Vec<Token> {
+  let mut out = Vec::with_capacity(lines.len() + 5);
+  out.extend([
+    lst_style_hook(display),
+    T_CS!("\\lst@Init"),
+    T_CS!("\\relax"),
+  ]);
   out.extend(lines);
   out.extend([lst_deinit(), closer]);
   out
@@ -3062,11 +3080,10 @@ LoadDefinitions!({
   // :551/:570 calls them around a UTF-8 workaround; class census 2026-09-24).
   def_macro_noop("\\lst@InputCatcodes")?;
   def_macro_noop("\\lst@RestoreCatcodes")?;
-  // listings.sty:1742 `\let\lst@ifdisplaystyle\iffalse` (flipped by the
-  // `DisplayStyle` hook, :1740-1741, which this binding does not run). A style
-  // may test it, e.g. `basicstyle=\ttfamily\lst@ifdisplaystyle\scriptsize\else\fi`
-  // (arXiv 2605.12091: undefined, so every listing raised its `\else` and `\fi`,
-  // `Fatal:TooManyErrors`; Perl's binding lacks it too).
+  // listings.sty:1742 `\let\lst@ifdisplaystyle\iffalse`; each listing sets it in its own group (`lst_style_hook`,
+  // the DisplayStyle/TextStyle hooks of :1740-1741). A style may test it, e.g.
+  // `basicstyle=\ttfamily\lst@ifdisplaystyle\scriptsize\else\fi` (arXiv 2605.12091: undefined, so every listing raised
+  // its `\else` and `\fi`, `Fatal:TooManyErrors`; Perl's binding lacks it too).
   Let!("\\lst@ifdisplaystyle", "\\iffalse");
   // listings.sty:908 `\lst@CCPutMacro{<class>}{<char>}{<code>}…\@empty\z@\@empty`
   // (character-class conversion table) and the per-character hooks
@@ -3158,9 +3175,11 @@ LoadDefinitions!({
   // Region 2: Top-level commands (Perl lines 35-153)
   //======================================================================
 
-  // \lstset — set various Listings keys
-  DefPrimitive!("\\lstset RequiredKeyVals:LST", sub[(kv)] {
-    lst_activate(Some(&kv));
+  // \lstset — set various Listings keys, read under `\lst@setcatcodes` (listings.sty:402)
+  let lstset_keys = lst_setcatcodes_params("RequiredKeyVals:LST", &T_CS!("\\lstset"))?;
+  DefPrimitive!("\\lstset", sub[_args] {
+    let kv: Option<KeyVals> = lst_read_under_setcatcodes(&lstset_keys)?.into_iter().next().unwrap_or_default().into();
+    lst_activate(kv.as_ref());
   });
 
   // \lstinline — inline listing. Robust, as listings.sty:1941 `\newcommand\lstinline[1][]` is
@@ -3180,7 +3199,12 @@ LoadDefinitions!({
     // listings.sty:1941-1953: `\lst@Init\relax` runs before the body is read and `\lst@DeInit\egroup` ends it
     // (:1959, :1966, :1989), so a hook a document adds to either runs where TeX runs it — realboxes'
     // `\Colorbox{…}\bgroup\appto\lst@DeInit{\egroup}` closes its collected box there (witness 2411.07667).
-    Ok(Tokens::new(vec![T_CS!("\\lst@Init"), T_CS!("\\relax"), T_CS!("\\lx@lstinline@")]))
+    Ok(Tokens::new(vec![
+      lst_style_hook(false),
+      T_CS!("\\lst@Init"),
+      T_CS!("\\relax"),
+      T_CS!("\\lx@lstinline@"),
+    ]))
   });
   DefMacro!("\\lx@lstinline@", sub[_args] {
     // Read opening delimiter under NORMAL catcodes — so `{`/`}` keep
@@ -3325,7 +3349,7 @@ LoadDefinitions!({
         }
         // The `\lst@Init`/`\lst@DeInit` bracket, as `\lx@lstinline` (the lines are already read); the closer
         // balances the bgroup, align-neutral.
-        let result = lst_bracket(lines, T_CS!("\\lx@hidden@egroup"));
+        let result = lst_bracket(lines, T_CS!("\\lx@hidden@egroup"), false);
         let mut end_tokens = vec![T_CS!("\\end"), T_BEGIN!()];
         end_tokens.extend(ExplodeText!("lstinline"));
         end_tokens.push(T_END!());
@@ -3341,10 +3365,12 @@ LoadDefinitions!({
   // \begin{lstlisting} — block listing environment
   {
     let cs = T_CS!("\\begin{lstlisting}");
-    let params = parse_parameters("OptionalKeyVals:LST", &cs, true)?;
+    // listings.sty:2275 makes `lstlisting` a `\lstnewenvironment`, whose options are read under
+    // `\lst@setcatcodes` (:2206).
+    let keys = lst_setcatcodes_params("OptionalKeyVals:LST", &cs)?;
     let expansion: Option<ExpansionBody> = Some(ExpansionBody::Closure(Rc::new(
-      move |args: Vec<ArgWrap>| {
-        let kv: Option<KeyVals> = args.into_iter().next().unwrap_or_default().into();
+      move |_args: Vec<ArgWrap>| {
+        let kv: Option<KeyVals> = lst_read_under_setcatcodes(&keys)?.into_iter().next().unwrap_or_default().into();
         // The keys are activated in a frame of the EXPANSION only (they steer
         // how the raw lines are processed), popped before the expansion
         // returns; the digested listing re-activates them inside its own
@@ -3372,7 +3398,7 @@ LoadDefinitions!({
         Ok(Tokens::new(out))
       }
     )));
-    def_macro(cs, params, expansion, None)?;
+    def_macro(cs, None, expansion, None)?;
     DefMacro!(T_CS!("\\end{lstlisting}"), None, Tokens!());
     DefMacro!(T_CS!("\\endlstlisting"), None, Tokens!());
   }
@@ -3394,7 +3420,12 @@ LoadDefinitions!({
   // `\tcbuselistinglisting` the unexpanded `\kvtcb@listingfile`
   // (= `\jobname.listing`). Guard:
   // `perfect_kernel_batch56::raw_tcblisting_environment_round_trips_its_listing_file`.
-  DefMacro!("\\lstinputlisting OptionalKeyVals:LST Semiverbatim", sub[(kv, file)] {
+  // Both arguments are read under `\lst@setcatcodes` (listings.sty:2069).
+  let input_args = lst_setcatcodes_params("OptionalKeyVals:LST Semiverbatim", &T_CS!("\\lstinputlisting"))?;
+  DefMacro!("\\lstinputlisting", sub[_args] {
+    let mut args = lst_read_under_setcatcodes(&input_args)?.into_iter();
+    let kv: Option<KeyVals> = args.next().unwrap_or_default().into();
+    let file: Tokens = args.next().unwrap_or_default().into();
     let filename = Expand!(file).to_string();
     let read = listings_read_raw_file(&filename)?;
     let found = read.is_some();
@@ -3568,16 +3599,9 @@ LoadDefinitions!({
     }
     let cs = T_CS!(s!("\\begin{{{env_name}}}"));
     let cs_bare = T_CS!(s!("\\{env_name}"));
-    let params = if param_spec.is_empty() {
-      None
-    } else {
-      parse_parameters(&param_spec, &cs, true)?
-    };
-    let params_bare = if param_spec.is_empty() {
-      None
-    } else {
-      parse_parameters(&param_spec, &cs_bare, true)?
-    };
+    // The environment's arguments are read under `\lst@setcatcodes` (listings.sty:2206).
+    let params = lst_setcatcodes_params(&param_spec, &cs)?;
+    let params_bare = lst_setcatcodes_params(&param_spec, &cs_bare)?;
     // Move start_code / end_code / env_name directly into the closure
     // capture — none are used outside, so three setup-time clones are
     // avoided per `\lstnewenvironment` definition.
@@ -3606,12 +3630,13 @@ LoadDefinitions!({
     // reading it for `\begin{name}` truncated a top-level listing (and the rest of
     // the document) at `\end{document}`. Guard:
     // `perfect_kernel_batch56::lstnewenvironment_begin_form_keeps_literal_end_document`.
-    let build_expansion = |is_bare: bool| -> Option<ExpansionBody> {
+    let build_expansion = |is_bare: bool, params: Parameters| -> Option<ExpansionBody> {
     let closure_env_name = env_name.clone();
     let start_code = start_code.clone();
     let end_code = end_code.clone();
     Some(ExpansionBody::Closure(Rc::new(
-      move |args: Vec<ArgWrap>| {
+      move |_args: Vec<ArgWrap>| {
+        let args = lst_read_under_setcatcodes(&params)?;
         let sub_args: Vec<Option<Cow<Tokens>>> = args.iter()
           .map(|a| match a {
             ArgWrap::None => None,
@@ -3660,8 +3685,8 @@ LoadDefinitions!({
       }
     )))
     };
-    def_macro(cs_bare, params_bare, build_expansion(true), None)?;
-    def_macro(cs, params, build_expansion(false), None)?;
+    def_macro(cs_bare, None, build_expansion(true, params_bare), None)?;
+    def_macro(cs, None, build_expansion(false, params), None)?;
     let end_cs = T_CS!(s!("\\end{{{env_name}}}"));
     let end_bare_cs = T_CS!(s!("\\end{env_name}"));
     def_macro(
@@ -4186,11 +4211,15 @@ LoadDefinitions!({
   DefKeyVal!("LST", "linerange", "");
   DefKeyVal!("LST", "literate", "");
 
-  // \lstdefinestyle — define a named style
-  DefPrimitive!("\\lstdefinestyle{} RequiredKeyVals:LST", sub[(style, kv)] {
-    let style_name = style.to_string().to_uppercase().replace(char::is_whitespace, "");
+  // \lstdefinestyle — define a named style; its keys are read under `\lst@setcatcodes` (listings.sty:302 by
+  // lstmisc.sty:893-895 `\lst@DefDriver`).
+  let style_keys = lst_setcatcodes_params("RequiredKeyVals:LST", &T_CS!("\\lstdefinestyle"))?;
+  DefPrimitive!("\\lstdefinestyle{}", sub[args] {
+    let style = args.into_iter().next().unwrap_or_default().to_string();
+    let kv: Option<KeyVals> = lst_read_under_setcatcodes(&style_keys)?.into_iter().next().unwrap_or_default().into();
+    let style_name = style.to_uppercase().replace(char::is_whitespace, "");
     let key = s!("LST@STYLE@{style_name}");
-    assign_value(&key, Stored::from(kv), None);
+    assign_value(&key, Stored::from(kv.unwrap_or_default()), None);
   });
 
   // \lstdefinelanguage — define a language
@@ -4199,15 +4228,26 @@ LoadDefinitions!({
   // `alsolanguage=[<base dialect>]<base>,<keys>`: kept beside the keys as `<name>@base`, activated first by
   // `lst_activate_language`. Perl appends `language=…` to the keys, whose clearing then drops the language's own
   // keywords and delimiters (C++'s `class`, Fortran 95's `!` comments).
-  DefPrimitive!("\\@lstdefinelanguage []{}[]{} SkipSpaces RequiredKeyVals:LST []", sub[(dialect, language, base_dialect, base_language, kv, _aspects)] {
-    let lang = language.to_string().to_uppercase().replace(char::is_whitespace, "");
+  // From the base dialect on, the arguments are read under `\lst@setcatcodes` (listings.sty:302 by
+  // lstmisc.sty:907-909), up to the aspects read after its `\endgroup` (:308-309).
+  let language_args = lst_setcatcodes_params("[]{} SkipSpaces RequiredKeyVals:LST", &T_CS!("\\@lstdefinelanguage"))?;
+  DefPrimitive!("\\@lstdefinelanguage []{}", sub[args] {
+    let mut args = args.into_iter();
+    let dialect: Option<Tokens> = args.next().unwrap_or_default().into();
+    let language = args.next().unwrap_or_default().to_string();
+    let mut args = lst_read_under_setcatcodes(&language_args)?.into_iter();
+    let base_dialect: Option<Tokens> = args.next().unwrap_or_default().into();
+    let base_language = args.next().unwrap_or_default().to_string();
+    let kv: KeyVals = Option::<KeyVals>::from(args.next().unwrap_or_default()).unwrap_or_default();
+    read_optional(None)?;
+    let lang = language.to_uppercase().replace(char::is_whitespace, "");
     let mut name = s!("LST@LANGUAGE@{lang}");
     let dialect_str = dialect.map(|d| d.to_string()).unwrap_or_default();
     if !dialect_str.is_empty() {
       let d = dialect_str.to_uppercase().replace(char::is_whitespace, "");
       name = s!("{name}${d}");
     }
-    let base_lang_str = base_language.to_string();
+    let base_lang_str = base_language;
     let (base, base_dialect) = if base_lang_str.trim().is_empty() {
       (Stored::default(), Stored::default())
     } else {
@@ -4933,12 +4973,16 @@ LoadDefinitions!({
   // \endgroup`); here it is not executed, only dropped like the hook's (unchanged from 67int10).
   Let!("\\lst@AddToHookExe", "\\lst@AddToHook");
   Let!("\\lst@AddToHookAtTop", "\\lst@AddToHook");
-  for hook in ["InitVars", "Init", "TextStyle", "InitVarsBOL", "SelectCharTable", "PreSet", "SetLanguage", "EndGroup",
+  for hook in ["InitVars", "Init", "InitVarsBOL", "SelectCharTable", "PreSet", "SetLanguage", "EndGroup",
     "PreInit", "PostOutput", "OutputBox", "EveryLine", "EmptyStyle", "EOL", "DeInit", "OutputOther", "Output",
     "OnNewLine", "OnEmptyLine", "ModeTrue", "InitVarsEOL", "InitBOL", "FontAdjust", "ExitVars", "EveryPar",
-    "DisplayStyle", "BoxUnsafe"] {
+    "BoxUnsafe"] {
     def_macro_noop(&format!("\\lsthk@{hook}"))?;
   }
+  // The two style hooks keep listings.sty:1740-1741's switch (the rest of their code, :1597, :1721, :1737, is caption,
+  // float and skip state the binding keeps itself); `lst_style_hook` runs them.
+  DefMacro!("\\lsthk@TextStyle", "\\let\\lst@ifdisplaystyle\\iffalse");
+  DefMacro!("\\lsthk@DisplayStyle", "\\let\\lst@ifdisplaystyle\\iftrue");
   DefMacro!("\\lst@AddTo {}{}", "\\expandafter\\gdef\\expandafter#1\\expandafter{#1#2}");
   DefMacro!("\\@lst", "lst");
 
@@ -4954,6 +4998,26 @@ LoadDefinitions!({
     let _ = input_definitions(file, NewDefault!(InputDefinitionOptions, noerror => true));
   }
 });
+
+/// The arguments `params` declares, read under listings' `\lst@setcatcodes` (listings.sty:404 `\makeatletter
+/// \catcode`\==12`) in a group that ends once they are read: `\lstset` (:402), `\lstdefinestyle` and
+/// `\lstdefinelanguage` (:302, lstmisc.sty:893, :907), `\lstinputlisting` (:2069), and each `\lstnewenvironment`
+/// environment, `lstlisting` among them (:2206). So `\lstset{basicstyle=\lst@ifdisplaystyle\small\fi}` names one
+/// control sequence without `\makeatletter` (2004.10655, 2604.14038, 2406.07700). Tokens already read keep their
+/// catcodes, as do `\lstinline`'s options (:1941). Perl reads all of them under the document's (KPE #1416).
+fn lst_read_under_setcatcodes(params: &Parameters) -> Result<Vec<ArgWrap>> {
+  push_frame();
+  assign_catcode('@', Catcode::LETTER, Some(Scope::Local));
+  assign_catcode('=', Catcode::OTHER, Some(Scope::Local));
+  let args = params.read_arguments(None);
+  pop_frame()?;
+  args
+}
+
+/// `spec`'s parameters for [`lst_read_under_setcatcodes`], parsed once where `cs` is defined.
+fn lst_setcatcodes_params(spec: &str, cs: &Token) -> Result<Parameters> {
+  Ok(parse_parameters(spec, cs, true)?.unwrap_or_default())
+}
 
 //======================================================================
 // Region 5 continued: lstActivate implementation

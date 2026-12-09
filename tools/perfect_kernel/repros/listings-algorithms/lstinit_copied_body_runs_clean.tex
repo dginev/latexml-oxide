@@ -1,13 +1,16 @@
 % witness: none (LSTDISPLAYINIT review finding 1: a document's copy of listings.sty:1743-1795 `\lst@Init`)
-% oracle:  pdflatex 0 errors: "A" / the listing "x = 1;" / "B y C"
+% oracle:  pdflatex 0 errors: "A" / the listing "x = 1;" / "B y C"; the display runs its DisplayStyle hook before
+%          `\lst@Init` (listings.sty:2220-2222), so the copy takes its display branch, `\par\penalty-50\vspace
+%          \lst@aboveskip` (:1762-1766): the listing starts a new paragraph, `\medskipamount` (6pt) above it
 % engines: rust base = 9 errors, 3 warnings (its `\lstinline` runs the copy: `\lst@abovecaption`, `\lst@Let`,
 %          `\lst@EnterMode`, … undefined); 81e87cee530 = 11 errors, 6 warnings (the display listing runs it too);
 %          perl = 0 errors (it never runs `\lst@Init`, KPE #1403)
-% expect:  0 errors, 0 warnings; the listing and the inline listing as without the copy
-% status:  RED -> GREEN (LSTDISPLAYINIT r1)
+% expect:  0 errors, 0 warnings; the listing in a new paragraph 6pt below "A" (the copy's display branch; up to
+%          130ab05667f it took the text branch), the inline listing as without the copy
+% status:  RED -> GREEN (LSTDISPLAYINIT r1); the display branch (LSTSETCATCODES r1)
 % row:     errors 0
 % row:     warnings 0
-% row:     has `<p>A</p> <listing class="ltx_lstlisting" data="eCA9IDE7" dataencoding="base64" datamimetype="text/plain"> <listingline xml:id="lstnumberx1"><text class="ltx_lst_identifier">x</text><text class="ltx_lst_space"> </text>=<text class="ltx_lst_space"> </text>1;</listingline> </listing> <p>B <text class="ltx_lst_identifier ltx_lstlisting">y</text> C</p>`
+% row:     has `<para xml:id="p1"> <p>A</p> </para> <para cssstyle="--ltx-skip-before:6.0pt" xml:id="p2"> <listing class="ltx_lstlisting" data="eCA9IDE7" dataencoding="base64" datamimetype="text/plain"> <listingline xml:id="lstnumberx1"><text class="ltx_lst_identifier">x</text><text class="ltx_lst_space"> </text>=<text class="ltx_lst_space"> </text>1;</listingline> </listing> <p>B <text class="ltx_lst_identifier ltx_lstlisting">y</text> C</p> </para>`
 \documentclass{article}
 \usepackage{listings}
 \makeatletter

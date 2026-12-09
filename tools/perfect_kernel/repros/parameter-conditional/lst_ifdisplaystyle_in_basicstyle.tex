@@ -1,10 +1,11 @@
 % witness: arXiv 2605.12091 (code.sty: \lstdefinelanguage{splay}{basicstyle=\color{basic}\ttfamily
 %          \lst@ifdisplaystyle\scriptsize\else\fi,…} \lstset{language=splay})
-% oracle:  pdflatex 0 errors (listings.sty:1742 \let\lst@ifdisplaystyle\iffalse)
+% oracle:  pdflatex 0 errors (listings.sty:1742 \let\lst@ifdisplaystyle\iffalse; a display sets it true, :1741): the
+%          listing scriptsize
 % engines: rust (56ht) = 3 errors per listing (undefined + \else + \fi; the paper: Fatal:TooManyErrors);
-%          Perl: the same 3 (its binding lacks it too)
-% expect:  0 errors; the listing's text kept
-% status:  RED (56ht) -> GREEN (56hu; Perl-origin, KNOWN_PERL_ERRORS)
+%          Perl: the same 3 (its binding lacks it too); 56hu to 130ab05667f: 0 errors, the conditional always false
+% expect:  0 errors; the listing's text kept, at 70 % (scriptsize)
+% status:  RED (56ht) -> GREEN (56hu; Perl-origin, KNOWN_PERL_ERRORS); the size RED -> GREEN (LSTSETCATCODES r1)
 \documentclass{article}
 \usepackage{listings}
 \makeatletter

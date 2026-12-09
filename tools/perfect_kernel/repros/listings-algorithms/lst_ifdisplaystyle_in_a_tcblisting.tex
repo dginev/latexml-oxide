@@ -1,0 +1,23 @@
+% witness: none by name; tcolorbox's listing, which our binding builds without listings' `\lst@Init` bracket
+% oracle:  pdflatex 0 errors: tcolorbox typesets the code with `\lstinputlisting` (tcblistings.code.tex:45), a display,
+%          so the style's display branch applies: `let t = 8` footnotesize (8pt); "Inline u v after."
+% engines: rust base (MAIN1242base) and 130ab05667f = 0 errors, `let t = 8` at the normal size; Perl 0.8.8 = 2 errors,
+%          1 warning
+% expect:  0 errors, 0 warnings; the listing at 80 %
+% status:  RED -> GREEN (LSTSETCATCODES r1)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<listingline xml:id="lstnumberx1"><text class="ltx_lst_identifier" color="#000000" font="typewriter" fontsize="80%" xml:id="lstnumberx1.1">let</text><text class="ltx_lst_space" color="#000000" font="typewriter" fontsize="80%" xml:id="lstnumberx1.2"> </text><text class="ltx_lst_identifier" color="#000000" font="typewriter" fontsize="80%" xml:id="lstnumberx1.3">t</text><text class="ltx_lst_space" color="#000000" font="typewriter" fontsize="80%" xml:id="lstnumberx1.4"> </text><text color="#000000" font="typewriter" fontsize="80%" xml:id="lstnumberx1.5">=</text><text class="ltx_lst_space" color="#000000" font="typewriter" fontsize="80%" xml:id="lstnumberx1.6"> </text><text color="#000000" font="typewriter" fontsize="80%" xml:id="lstnumberx1.7">8</text></listingline>`
+% row:     has `<p xml:id="p2.1">Inline <text class="ltx_lstlisting" xml:id="p2.1.1"><text class="ltx_lst_identifier" xml:id="p2.1.1.1">u</text><text class="ltx_lst_space" xml:id="p2.1.1.2"> </text><text class="ltx_lst_identifier" xml:id="p2.1.1.3">v</text></text> after.</p>`
+\documentclass{article}
+\usepackage[listings]{tcolorbox}
+\makeatletter
+\tcbset{listing options={basicstyle=\ttfamily\lst@ifdisplaystyle\footnotesize\fi}}
+\makeatother
+\begin{document}
+\begin{tcblisting}{listing only}
+let t = 8
+\end{tcblisting}
+Inline \lstinline|u v| after.
+\end{document}
