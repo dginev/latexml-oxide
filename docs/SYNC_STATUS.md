@@ -1206,12 +1206,6 @@ Rules that keep this file honest and mergeable:
     prints "?" and 0 errors. Fix: still expand at the `\bibitem`, leaving unexpanded any command undefined there. No
     corpus reach (6 of the 8 census `\nofiles` papers with macro labels byte-identical). Probes `scratch_revRUN423C/p/`
     r08, q02, q04; 1
-  - NOTEX-L3BACKEND-ERA — [io] the backend-load gate (`latex_constructs/sect02.rs`) knows only the file names expl3 has
-    used since 2020-09 (`l3backend-pdftex.def`, `l3backend-dvips.def`); on an older tree (TL 2019, Ubuntu 20.04's) PDF
-    mode loaded `l3backend-pdfmode.def`, so the gate would skip a load the tree can serve and expl3 colour/PDF code
-    would err. Fix: gate on a tree being present at all (`find_file("expl3-code.tex")`, as `expl3_layer()` checks), or
-    also accept `l3backend-pdfmode.def`. Suspected, no pre-2020-09 tree on this host; CI's oldest (TL 2021) and the
-    embedded dump window postdate it; 1
   - NOTEX-L3COLORLEAK — [diagnostics] with no TeX tree, raw expl3 colour reaches the missing backend through `\use:c`,
     which is silent, so its argument is typeset: `Before \ExplSyntaxOn \color_select:n {red} \ExplSyntaxOff after.`
     gives "Before 1.0 0.0 0.0after." (pdflatex "Before after."), now with 0 Warnings (NOTEX-L3BACKEND removed the only
@@ -1243,10 +1237,6 @@ Rules that keep this file honest and mergeable:
     `adopt_box_caption` sets its `inlist` (`titletoc_sty.rs` ~:94-108); pdflatex lists both captions. Fix: pass the
     pending mark up until an element that can hold a caption has its `inlist`; probe
     `scratch_revPRINTCONTENTS2/q/s4_tabular.tex`; 1
-  - SALVAGE-SILENT-MALFORMED — [diagnostics] (SALVMATH reviews) a Fatal salvage can still insert schema-invalid elements
-    with no Error: a `\frac` `XMApp` directly in `<para>` after `\rulebox` (1903.08357 `S6.I9.ix1.p2`, base and head
-    alike), a stray `\left(`, a `<tag>` in `\section` math; "fail toward flagging" asks for a `malformed` Error wherever
-    the salvage inserts an element the schema rejects (changes error counts corpus-wide: needs its own A/B); 2
   - CHANGESFINAL — [binding] (was CHANGESDRAFT; DG 2026-12-05: draft-mode `\deleted` text and remarks stay dropped) the
     changes binding prints `\comment`'s text under `[final]`, where pdflatex prints nothing (Perl's binding the same,
     ar5iv-bindings `changes.sty.ltxml:24-28`); 1
@@ -1323,13 +1313,6 @@ Rules that keep this file honest and mergeable:
     Errors, 0 Warnings since OD #1266 (was 14; pdflatex 101, Perl 9), the fraction and both rows kept; `{a \\ b}` in
     `align` 0 Errors before and after (pdflatex 4); `{array}` cell 0 (pdflatex 20). A `\cr` there errs (`\frac{a \cr
     b}{c}` in an array: 3 Errors; pdflatex 101). Fix: raise TeX's Error at a `\\` met at a nonzero align count; 1
-  - ABSORBFONT — [math] math `tex=` reversions and spacing paddings take the font in force when the math is built, after
-    the end of input, not when it was digested: a size change before `\end{document}` turns every earlier math `\quad` /
-    `\qquad` into `\hskip 10.00002pt` / `\hskip 20.00003pt` (gluing the next letter: `ptb`) and rescales `\,` padding.
-    `\documentclass{article}\usepackage{amsmath}\begin{document} Text $a\qquad b\quad c$ and \[ x \qquad y \]
-    \footnotesize end \end{document}` → `tex="a\hskip 20.00003ptb\hskip 10.00002ptc"`; Perl the same. Witness:
-    2008.11631 (`\footnotesize` before `\printbibliography`; 74 `\qquad` → 0, `rpadding` 1.7pt → 1.3pt once OD #1266
-    removed the error groups that used to undo the size); 2
   - FMCUTREADER (P1, RUST-ONLY) — [frontmatter] the frontmatter emitter writes back a cut of a recursive or delimited
     reader whose call ends the field: the call's cover stops at its own position (gullet.rs `field_cover_of`), so the
     name item (emit.rs `block_names`) and the declaration span (`declaration_cuts`; emit.rs:3604, where `content.rs:99`
@@ -2971,6 +2954,23 @@ v0.8.1 ships. A new finding of those classes, or an approach-breaker, joins v0.8
     revtex4 (60), `\lst@InstallKeywords` (50), `\cellcolor` under acmart (69), `\geometry` under cas-dc (50), `\xspace`
     (70) and `\sep` (68) under revtex4-1, `<ltx:rule>` in `<ltx:listing>` (about 60), substitutefont.sty absent from TL
     (60); classify each against pdflatex; 3
+  - ABSORBFONT — [math] math `tex=` reversions and spacing paddings take the font in force when the math is built, after
+    the end of input, not when it was digested: a size change before `\end{document}` turns every earlier math `\quad` /
+    `\qquad` into `\hskip 10.00002pt` / `\hskip 20.00003pt` (gluing the next letter: `ptb`) and rescales `\,` padding.
+    `\documentclass{article}\usepackage{amsmath}\begin{document} Text $a\qquad b\quad c$ and \[ x \qquad y \]
+    \footnotesize end \end{document}` → `tex="a\hskip 20.00003ptb\hskip 10.00002ptc"`; Perl the same. Witness:
+    2008.11631 (`\footnotesize` before `\printbibliography`; 74 `\qquad` → 0, `rpadding` 1.7pt → 1.3pt once OD #1266
+    removed the error groups that used to undo the size); 2
+  - NOTEX-L3BACKEND-ERA — [io] the backend-load gate (`latex_constructs/sect02.rs`) knows only the file names expl3 has
+    used since 2020-09 (`l3backend-pdftex.def`, `l3backend-dvips.def`); on an older tree (TL 2019, Ubuntu 20.04's) PDF
+    mode loaded `l3backend-pdfmode.def`, so the gate would skip a load the tree can serve and expl3 colour/PDF code
+    would err. Fix: gate on a tree being present at all (`find_file("expl3-code.tex")`, as `expl3_layer()` checks), or
+    also accept `l3backend-pdfmode.def`. Suspected, no pre-2020-09 tree on this host; CI's oldest (TL 2021) and the
+    embedded dump window postdate it; 1
+  - SALVAGE-SILENT-MALFORMED — [diagnostics] (SALVMATH reviews) a Fatal salvage can still insert schema-invalid elements
+    with no Error: a `\frac` `XMApp` directly in `<para>` after `\rulebox` (1903.08357 `S6.I9.ix1.p2`, base and head
+    alike), a stray `\left(`, a `<tag>` in `\section` math; "fail toward flagging" asks for a `malformed` Error wherever
+    the salvage inserts an element the schema rejects (changes error counts corpus-wide: needs its own A/B); 2
 ---
 
 ## Silent-loss inventory — blocks the 98 % claim (user 2026-10-18)
