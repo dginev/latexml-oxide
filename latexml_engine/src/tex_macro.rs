@@ -240,7 +240,7 @@ LoadDefinitions!({
           // Undefined token is an error, as expansion is expected.
           // BUT The unknown token is NOT consumed, (see TeX B book, item 367)
           // since probably in a real TeX run it would have been defined.
-          generate_error_stub(&xtok)?;
+          generate_error_stub(&xtok, StubSite::Input)?;
           retract_scanned_brace(&xtok);
           skipped.push(xtok);
         } else {

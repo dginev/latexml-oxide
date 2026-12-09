@@ -3000,7 +3000,7 @@ fn read_x_token_undefined(token: Token) -> Result<Option<Token>> {
       unread_one(token);
       return Ok(None);
     }
-    Ok(Some(generate_error_stub(&token)?))
+    Ok(Some(generate_error_stub(&token, StubSite::Input)?))
   } else {
     Ok(Some(token))
   }
@@ -3508,7 +3508,14 @@ pub fn read_balanced_with_close(
                 continue;
               }
               // cs SHOULD have defn by now; report early!
-              generate_error_stub(&token)?;
+              generate_error_stub(&token, StubSite::BalancedText)?;
+              // An `\ifX` its text closes is read again as the `\iffalse` it now is, as any conditional of the text
+              // is: stored, it ran off from the macro's use, its `\else`/`\fi` expanded here as strays (2105.10246,
+              // tudscrbook.cls:4887 `\edef…{…\ifGm@includemp includemp=true,\else …\fi…}`). OD #1269.
+              if lookup_conditional(&token).is_some() {
+                unread_one(token);
+                continue;
+              }
             }
           }
           // Return the token — EXCEPT a `\special_relax` (noexpand'd) family token
@@ -4311,6 +4318,123 @@ pub fn read_next_conditional() -> Result<Option<(Token, ConditionalType)>> {
       },
     }
   }
+}
+
+/// Whether the input `token` was just read from — the pushback, then the current mouth to its end — closes a false
+/// conditional that `token` would open: a `\else` or `\fi` at its own level, as [`read_next_conditional`]'s skip
+/// would meet it, `token` itself counting as a conditional. Read on a copy ([`Mouth::copy_for_a_rollback`]) under
+/// the current catcodes, as the skip reads, with nothing consumed and no diagnostic raised (tex.web §494
+/// `pass_text`, §336 the skip ends at its file's end). `in_balanced_text`: `token` was met in a balanced text an
+/// expansion reads (`\edef`), which the closer must come before the end of. [`generate_error_stub`]'s choice for an
+/// undefined `\ifX`.
+pub fn input_closes_conditional(token: &Token, in_balanced_text: bool) -> bool {
+  let (pushback, mut mouth, everyeof) = {
+    let mut g = gullet_mut!();
+    let Some(rt) = g.runtime.as_mut() else {
+      return false;
+    };
+    (
+      rt.pushback.clone(),
+      rt.mouth.copy_for_a_rollback(),
+      rt.insert_everyeof && !rt.eof_seen,
+    )
+  };
+  let mut level = 1usize;
+  let mut groups = align_group_count();
+  // The braces opened since `token`: in a balanced text, a `}` past them ends the text or an enclosing group of it,
+  // and a closer counts only outside them (the `\iffalse` re-read would skip the group's `{` and end the text early).
+  let mut depth = 0usize;
+  // `None` to read on, `Some(closed)` once decided.
+  let mut scan = |t: Token| -> Option<bool> {
+    let cc = t.get_catcode();
+    match cc {
+      Catcode::BEGIN => {
+        groups += 1;
+        depth += 1;
+      },
+      Catcode::END => {
+        if in_balanced_text && depth == 0 {
+          return Some(false);
+        }
+        groups -= 1;
+        depth = depth.saturating_sub(1);
+      },
+      Catcode::MARKER if t.with_str(|s| s == "before-column") => groups = 0,
+      _ => {},
+    }
+    // A column end the skip meets at the brace level 0 puts its column's v-part in first (`handle_template`), which may
+    // close it (`>{\iffalse}c<{\fi}`, 1504.08100). The stub is made before its cell's column starts, so any
+    // conditional in a column's v-part counts as one that closes it; past one, the skip reads on as the count stands.
+    if groups == 0
+      && has_reading_alignment()
+      && let Some((_, _, false)) = is_column_end(&t)
+      && let Some(reading_alignment) = get_reading_alignment()
+      && let DigestedData::Alignment(data) = reading_alignment.data()
+    {
+      // (an alignment in use up the stack: Perl's reading, as before)
+      let Ok(data) = data.try_borrow() else {
+        return Some(true);
+      };
+      let template = data.get_template();
+      let v_parts_close = template
+        .get_columns()
+        .iter()
+        .chain(template.get_repeated())
+        .any(cell_after_has_conditional);
+      if v_parts_close {
+        return Some(true);
+      }
+      groups = 1_000_000;
+      return None;
+    }
+    if !cc.is_active_or_cs() {
+      return None;
+    }
+    // (`token` is `\iffalse` by the time the skip meets it again)
+    let kind = if t == *token {
+      Some(ConditionalType::If)
+    } else {
+      lookup_conditional(&t)
+    };
+    match kind {
+      Some(ConditionalType::If) => level += 1,
+      Some(ConditionalType::Fi | ConditionalType::Else) if level == 1 => {
+        return Some(!in_balanced_text || depth == 0);
+      },
+      Some(ConditionalType::Fi) => level -= 1,
+      _ => {},
+    }
+    None
+  };
+  for &t in pushback.iter().rev() {
+    if let Some(closed) = scan(t) {
+      return closed;
+    }
+  }
+  let _quiet = IgnoreDiagnosticsScope::new();
+  while let Some(t) = mouth.read_token() {
+    if let Some(closed) = scan(t) {
+      return closed;
+    }
+  }
+  if everyeof && let Some(RegisterValue::Tokens(eof_toks)) = internal_register_value("\\everyeof") {
+    for t in eof_toks.unlist() {
+      if let Some(closed) = scan(t) {
+        return closed;
+      }
+    }
+  }
+  false
+}
+
+/// Whether `cell`'s v-part (`<{…}`, `\halign`'s text after `#`) holds a conditional ([`input_closes_conditional`]).
+fn cell_after_has_conditional(cell: &crate::alignment::cell::Cell) -> bool {
+  cell.after.as_ref().is_some_and(|after| {
+    after
+      .unlist_ref()
+      .iter()
+      .any(|t| lookup_conditional(t).is_some())
+  })
 }
 
 //**********************************************************************

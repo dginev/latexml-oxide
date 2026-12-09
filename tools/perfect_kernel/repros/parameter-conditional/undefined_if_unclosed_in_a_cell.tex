@@ -1,0 +1,24 @@
+% witness: synthetic (an IFSTUBRUNOFF sibling: an undefined `\ifX` at a cell's start, where the skip of a false conditional
+%          puts each column's v-part in at a column end (tex.web §342, §789; the hide-column `<{\fi}`, 1504.08100)
+% oracle:  pdflatex (TL 2025) 4 `!` lines (2 "Undefined control sequence", 2 "Extra \fi"), all the cells and text
+% engines: rust base 5 errors, nothing after "Unclosed:" (the second table, its paragraph and the last one lost);
+%          perl 5 errors, nothing after "Closed by the template:" (KNOWN_PERL_ERRORS #1422)
+% expect:  3 errors. The first table's template closes `\ifcelly` (a `\fi` in a v-part), so Perl's reading stands and
+%          its first cell is empty, as before; nothing closes `\ifcellx`: the undefined control sequence, every cell
+%          and paragraph kept (OD #1269)
+% status:  RED -> GREEN (IFSTUBRUNOFF)
+% preload: ar5iv.sty
+% row:     errors 3
+% row:     has `<td xml:id="p1.1.1.1.1"/>`
+% row:     has `<td align="center" xml:id="p2.1.1.1.1"><ERROR class="undefined" xml:id="p2.1.1.1.1.1">\ifcellx</ERROR>e</td>`
+% row:     has `<td align="center" xml:id="p2.1.1.2.2">h</td>`
+% row:     has `<p xml:id="p3.1">Last paragraph.</p>`
+\documentclass{article}
+\usepackage{array}
+\begin{document}
+Closed by the template: \begin{tabular}{c<{\fi}c} \ifcelly a & b \\ c & d \end{tabular} After the first table.
+
+Unclosed: \begin{tabular}{cc} \ifcellx e & f \\ g & h \end{tabular} After the second table.
+
+Last paragraph.
+\end{document}

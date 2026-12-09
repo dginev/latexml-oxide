@@ -5409,7 +5409,8 @@ fn invoke_token_undefined(token: &Token) -> Result<Vec<Digested>> {
   }
 
   // To minimize chatter, go ahead and define it...
-  if cs.starts_with("\\if") {
+  // (an `\ifX` its input leaves unclosed is the `<ltx:ERROR/>` below, `state::stubs_as_conditional`)
+  if stubs_as_conditional(token, &cs, StubSite::Input) {
     // Apparently an \ifsomething ???
     let name = cs.replace("\\if", "");
     if !suppressed {

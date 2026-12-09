@@ -444,6 +444,7 @@ impl Template {
 
   pub fn get_columns(&self) -> &[Cell] { &self.columns }
   pub fn get_columns_mut(&mut self) -> &mut Vec<Cell> { &mut self.columns }
+  pub fn get_repeated(&self) -> &[Cell] { &self.repeated }
   pub fn get_repeated_mut(&mut self) -> &mut Vec<Cell> { &mut self.repeated }
   pub fn set_pseudo(&mut self) { self.pseudorow = true; }
   pub fn unset_pseudo(&mut self) { self.pseudorow = false; }

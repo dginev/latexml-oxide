@@ -1,0 +1,48 @@
+% witness: 2105.10246 (tudscrbook.cls:4887 `\edef\tud@cdgeometry@hmargin{…\ifGm@includemp includemp=true,\else
+%          includemp=false,\fi…}` with geometry's `\ifGm@…` undefined; round 0: E 17 -> 128); synthetic siblings
+% oracle:  pdflatex (TL 2025) 26 `!` lines (undefined names, extra `\else`/`\fi`); every branch's text
+%          ("a=true,a=false,", "AB", "CD", "ABx"; P5 and P6 "[AB]")
+% engines: rust base 10 errors, 3 Warnings: each name an `\edef` stores is `\let…\iffalse`, its `\else`/`\fi`
+%          expanded in the list as strays, and the stored name skips from the macro's use on (P1 reads "Twice: B" and
+%          skips into P2, P3 loses "x", P4 is lost); round 0 (IFSTUBRUNOFF a1548cca71c) 17 errors, 6 Warnings: every
+%          name met in an `\edef` is `<ltx:ERROR/>`, its `\else`/`\fi` strays at each use; perl 10 errors, base's
+%          text (KNOWN_PERL_ERRORS #1422)
+% expect:  12 errors, 2 Warnings. A name met while an `\edef` reads its text is Perl's `\newif` stub when that text
+%          closes it, before its closing brace, and is read again there as the `\iffalse` it now is: the false branch,
+%          no strays, the same reading at each later use (P1 twice through a macro, P2 then in the input, P3 inside a
+%          group of the text), as for a name the input closes (`…_in_the_body` P1-P3). P4: the closer is past the
+%          text's end, so the name is the undefined control sequence and its `\else`/`\fi` are strays, as in TeX
+%          (the bound: read on past the brace, the `\iffalse` would skip out of the `\edef`). The hook line is an
+%          `\AtBeginDocument` hook closed in its own list (a no-regression row the brief asked for). P5-P6: a closer
+%          inside a group opened after the name (`{\else}`, `\unexpanded{\fi}`) does not close it, so the name is
+%          the undefined control sequence and the whole text stays in the `\edef` (round 1 read it closed: the
+%          `\iffalse` re-read skipped the group's `{`, ended the text early and printed "B[]"). OD #1269.
+% status:  RED -> GREEN (IFSTUBRUNOFF round 1; P1-P3 red on base and round 0, P4 the bound; P5-P6 red on round 1)
+% preload: ar5iv.sty
+% row:     errors 12
+% row:     warnings 2
+% row:     has `<p xml:id="p1.1">Hooked. P1 Twice: a=false, then a=false, end.</p>`
+% row:     has `<p xml:id="p2.1">P2 Then in the input: B then D end.</p>`
+% row:     has `<p xml:id="p3.1">P3 In a group: Bx end.</p>`
+% row:     has `<p xml:id="p4.1">P4 Closed past the text: <ERROR class="undefined" xml:id="p4.1.1">\ifQQc</ERROR>AB end.</p>`
+% row:     has `<p xml:id="p5.1">P5 Closer in an inner group: [<ERROR class="undefined" xml:id="p5.1.1">\ifQQe</ERROR>AB] end.</p>`
+% row:     has `<p xml:id="p6.1">P6 Closer kept unexpanded: [<ERROR class="undefined" xml:id="p6.1.1">\ifQQf</ERROR>AB] end.</p>`
+\documentclass{article}
+\makeatletter
+\def\hook{\ifQQ@hook\else Hooked. \fi}
+\AtBeginDocument{\hook}
+\def\setvals{\edef\vals{\ifQQ@a a=true,\else a=false,\fi}}
+\makeatother
+\begin{document}
+P1 Twice: \setvals\vals{} then \setvals\vals{} end.
+
+P2 Then in the input: \edef\wtext{\ifQQb A\else B\fi}\wtext{} then \ifQQb C\else D\fi{} end.
+
+P3 In a group: \edef\gtext{{\ifQQd A\else B\fi}x}\gtext{} end.
+
+P4 Closed past the text: \edef\utext{\ifQQc A}\utext\else B\fi{} end.
+
+P5 Closer in an inner group: \edef\itext{\ifQQe A{\else}B\fi}[\itext] end.
+
+P6 Closer kept unexpanded: \edef\xtext{\ifQQf A\unexpanded{\fi}B}[\xtext] end.
+\end{document}

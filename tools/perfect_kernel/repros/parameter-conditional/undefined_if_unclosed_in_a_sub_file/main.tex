@@ -1,0 +1,12 @@
+% witness: the `\ifb` papers of run 423 (an undefined `\ifb` in an `\input` file); the verbatim `% \fi` is the
+%          catcode trap: the skip reads under the catcodes at the stub, where `%` begins a comment
+% oracle:  pdflatex (TL 2025) 1 `!` ("Undefined control sequence"), every line of both files
+% engines: rust base 2 errors + 1 Warning, "Sub rest words.", the verbatim and "Sub end." lost (the skip of
+%          `\let\ifb\iffalse` stops at the sub-file's end); perl 2 errors, the same loss (KNOWN_PERL_ERRORS #1422)
+% expect:  1 error, every line kept: nothing in the sub-file closes `\ifb` (OD #1269)
+% status:  RED -> GREEN (IFSTUBRUNOFF); guard
+%          perfect_kernel_batchifstubrunoff::an_undefined_if_its_sub_file_leaves_open_is_an_undefined_control_sequence
+\documentclass{article}
+\begin{document}
+Start. \input{sub} After the sub file: kept.
+\end{document}
