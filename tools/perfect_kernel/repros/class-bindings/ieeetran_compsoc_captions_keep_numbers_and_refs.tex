@@ -1,0 +1,28 @@
+% mechanism: under `[compsoc]` IEEEtran's `\@makecaption` is the compsoc journal body (IEEEtran.cls:2752-2771); our
+%   `\caption` sets the class's format itself, so two figures and two tables keep their numbers, labels and references
+%   (ieeetran_cls.rs; OXIDIZED_DESIGN_DIVERGENCES #1261).
+% witness: none (PATCHMAKECAPTION r1: numbering under each body)
+% oracle:  pdflatex 0 errors; "Fig. 1. A caption", "TABLE 1" over "T caption", "After 1, 2, 1, 2."
+% engines: rust MAIN1242base and PATCHMAKECAPTION r0 (dc61451146f): 0 errors, the same XML
+% expect:  0 errors, 0 warnings; each caption's label and number, each `\ref` kept
+% status:  GREEN (no-regression row: the class's body must not reach the numbering)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<tags> <tag>Fig. 1</tag> <tag role="refnum">1</tag> <tag role="typerefnum">Fig. 1</tag> </tags>`
+% row:     has `<caption class="ltx_centering"><tag close=". ">Fig. 1</tag>A caption</caption>`
+% row:     has `<tags> <tag>Fig. 2</tag> <tag role="refnum">2</tag> <tag role="typerefnum">Fig. 2</tag> </tags>`
+% row:     has `<tags> <tag>TABLE 1</tag> <tag role="refnum">1</tag> <tag role="typerefnum">TABLE 1</tag> </tags>`
+% row:     has `<caption><tag>TABLE 1</tag><break/>T caption</caption>`
+% row:     has `<tags> <tag>TABLE 2</tag> <tag role="refnum">2</tag> <tag role="typerefnum">TABLE 2</tag> </tags>`
+% row:     has `<caption><tag>TABLE 2</tag><break/>U caption</caption>`
+% row:     has `<p xml:id="p2.1">After <ref labelref="LABEL:f"/>, <ref labelref="LABEL:g"/>, <ref labelref="LABEL:t"/>, <ref labelref="LABEL:u"/>.</p>`
+\documentclass[compsoc]{IEEEtran}
+\begin{document}
+Text.
+\begin{figure}\centering X\caption{A caption}\label{f}\end{figure}
+\begin{figure}\centering Y\caption{B caption}\label{g}\end{figure}
+\begin{table}\caption{T caption}\label{t}\centering\begin{tabular}{c}a\end{tabular}\end{table}
+\begin{table}\caption{U caption}\label{u}\centering\begin{tabular}{c}b\end{tabular}\end{table}
+After \ref{f}, \ref{g}, \ref{t}, \ref{u}.
+\end{document}

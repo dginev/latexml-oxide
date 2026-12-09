@@ -1,0 +1,25 @@
+% mechanism: a raw package's direct `\@makecaption` call (xtab.sty:63 `\ST@caption`'s `\@makecaption{\csname
+%   fnum@#1\endcsname}{…}`, outside a float, `\@captype` not "table") runs IEEEtran's figure branch
+%   (IEEEtran.cls:2783-2793): "TABLE I." and two no-break spaces, where article.cls's body gave "TABLE I: "
+%   (ieeetran_cls.rs; OXIDIZED_DESIGN_DIVERGENCES #1261). The row reads the XML whitespace-collapsed, U+00A0 too.
+% witness: none (xtab under IEEEtran; the article sibling 1010.5412)
+% oracle:  pdflatex 0 errors; "TABLE I. Xtab caption" over the table, "After I."
+% engines: perl: 4 errors (no xtab binding); rust MAIN1242base: 0 errors, "TABLE I: Xtab caption"
+% expect:  0 errors, 0 warnings; the caption "TABLE I." then the text
+% status:  RED (MAIN1242base) -> GREEN (PATCHMAKECAPTION)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<text fontsize="80%" xml:id="p2.1.1.1">TABLE I. Xtab caption</text>`
+% row:     lacks `TABLE I:`
+\documentclass[journal]{IEEEtran}
+\usepackage{xtab}
+\begin{document}
+Text.
+\topcaption{Xtab caption}\label{x}
+\begin{xtabular}{cc}
+a & b \\
+c & d \\
+\end{xtabular}
+After \ref{x}.
+\end{document}

@@ -1,0 +1,17 @@
+% RED (row CAPTIONCLASSDEFAULTSEP). Under caption.sty a package's direct `\@makecaption` call takes caption's separator;
+% caption's default separator is the class's (caption3.sty:1125-1171: KOMA's `koma` = `\captionformat`,
+% caption-koma.sto:125-126; memoir's `@contdelim` = `\@contdelim`, caption-memoir.sto:43-44), ours always "colon".
+% witness: none in the corpus (2,521 caption papers scanned; 13 direct callers, none KOMA/memoir with own delimiter)
+% oracle:  pdflatex 0 errors: "Table 1 – Koma direct"
+% engines: rust PATCHMAKECAPTION r1 4a262d914b1 = "Table 1: Koma direct" (MAIN1242base: "Table 1 – Koma direct", the
+%          raw class body); the memoir twin (`\captiondelim{. }`) gives pdflatex "Table 0.1. Memoir direct", r1 ":".
+%          The same default reaches `\caption`/`\captionof` (pre-existing): "Table 1: …" against "Table 1 – …".
+\documentclass{scrartcl}
+\usepackage{caption}
+\renewcommand*\captionformat{ -- }
+\begin{document}
+\makeatletter
+\begin{table}[h]
+\refstepcounter{table}\@makecaption{\fnum@table}{Koma direct}
+\end{table}
+\end{document}

@@ -78,9 +78,11 @@ LoadDefinitions!({
   DeclareOption!("cspaper", r"\@IEEEusingcspapertrue\@IEEEusingAfourpaperfalse");
   DeclareOption!("draft", {});
   DeclareOption!("final", {});
-  DeclareOption!("journal", { Let!("\\ifCLASSOPTIONjournal", "\\iftrue"); Let!("\\ifCLASSOPTIONconference", "\\iffalse"); });
-  DeclareOption!("conference", { Let!("\\ifCLASSOPTIONjournal", "\\iffalse"); Let!("\\ifCLASSOPTIONconference", "\\iftrue"); });
-  DeclareOption!("technote", { Let!("\\ifCLASSOPTIONtechnote", "\\iftrue"); });
+  // IEEEtran.cls:345-352 (Perl IEEEtran.cls.ltxml:86-93): each mode sets its flag and clears the other modes, so
+  // `[compsoc,conference,technote]` is a compsoc technote, its `\@makecaption` the journal one.
+  DeclareOption!("journal", r"\CLASSOPTIONpeerreviewfalse\CLASSOPTIONpeerreviewcafalse\CLASSOPTIONjournaltrue\CLASSOPTIONconferencefalse\CLASSOPTIONtechnotefalse");
+  DeclareOption!("conference", r"\CLASSOPTIONpeerreviewfalse\CLASSOPTIONpeerreviewcafalse\CLASSOPTIONjournalfalse\CLASSOPTIONconferencetrue\CLASSOPTIONtechnotefalse");
+  DeclareOption!("technote", r"\CLASSOPTIONpeerreviewfalse\CLASSOPTIONpeerreviewcafalse\CLASSOPTIONjournalfalse\CLASSOPTIONconferencefalse\CLASSOPTIONtechnotetrue");
   DeclareOption!("nofonttune", {});
   DeclareOption!("captionsoff", {});
   // TL `IEEEtran.cls` L254-255 and L364-366: `comsoc`, `compsoc`,
@@ -589,6 +591,78 @@ LoadDefinitions!({
   // captions are kept. Perl's binding keeps the kernel's ": " for every type (IEEEtran.cls.ltxml; KNOWN_PERL_ERRORS
   // #1140). Guards `perfect_kernel_batch78y::ieeetran_*`.
   RawTeX!(r"\def\@IEEEtablestring{table}");
+  // IEEEtran.cls:2704-2705, :2723 and :2730-2794 the class's own `\@makecaption` by mode, for the code that reads it:
+  // a document's `\patchcmd\@makecaption{\\}…` or ieeecolor's `{\hbox}{\fix@ieeecolor@hbox}` patch (2107.00296), a raw
+  // package's direct call (xtab.sty:63 `\ST@caption`); our `\caption` sets the format above. Perl keeps none
+  // (KNOWN_PERL_ERRORS #1415).
+  RawTeX!(r"\def\@IEEEfigurecaptionsepspace{\vskip\abovecaptionskip\relax}%
+\def\@IEEEtablecaptionsepspace{\vskip\abovecaptionskip\relax}%
+\def\@IEEEtabletopskipstrut{\ifdim\prevdepth=-1000pt\rule{0pt}{\topskip}\fi}
+\ifCLASSOPTIONcompsoc
+% V1.7 compsoc \@makecaption
+\ifCLASSOPTIONconference% compsoc conference
+\long\def\@makecaption#1#2{%
+% test if is a for a figure or table
+\ifx\@captype\@IEEEtablestring%
+% if a table, do table caption
+\footnotesize\bgroup\par\centering\@IEEEtabletopskipstrut{\normalfont\footnotesize {#1.}\nobreakspace\scshape #2}\par\addvspace{0.5\baselineskip}\egroup%
+\@IEEEtablecaptionsepspace
+% if not a table, format it as a figure
+\else
+\@IEEEfigurecaptionsepspace
+\setbox\@tempboxa\hbox{\normalfont\footnotesize {#1.}\nobreakspace #2}%
+\ifdim \wd\@tempboxa >\hsize%
+% if caption is longer than a line, let it wrap around
+\setbox\@tempboxa\hbox{\normalfont\footnotesize {#1.}\nobreakspace}%
+\parbox[t]{\hsize}{\normalfont\footnotesize \noindent\unhbox\@tempboxa#2}%
+% if caption is shorter than a line, center
+\else%
+\hbox to\hsize{\normalfont\footnotesize\hfil\box\@tempboxa\hfil}%
+\fi\fi}
+%
+\else% nonconference compsoc
+\long\def\@makecaption#1#2{%
+% test if is a for a figure or table
+\ifx\@captype\@IEEEtablestring%
+% if a table, do table caption
+\footnotesize\bgroup\par\centering\@IEEEtabletopskipstrut{\normalfont\sffamily\footnotesize #1}\\{\normalfont\sffamily\footnotesize #2}\par\addvspace{0.5\baselineskip}\egroup%
+\@IEEEtablecaptionsepspace
+% if not a table, format it as a figure
+\else
+\@IEEEfigurecaptionsepspace
+\setbox\@tempboxa\hbox{\normalfont\sffamily\footnotesize {#1.}\nobreakspace #2}%
+\ifdim \wd\@tempboxa >\hsize%
+% if caption is longer than a line, let it wrap around
+\setbox\@tempboxa\hbox{\normalfont\sffamily\footnotesize {#1.}\nobreakspace}%
+\parbox[t]{\hsize}{\normalfont\sffamily\footnotesize \noindent\unhbox\@tempboxa#2}%
+% if caption is shorter than a line, left justify
+\else%
+\hbox to\hsize{\normalfont\sffamily\footnotesize\box\@tempboxa\hfil}%
+\fi\fi}
+\fi
+%
+\else% traditional noncompsoc \@makecaption
+\long\def\@makecaption#1#2{%
+% test if is a for a figure or table
+\ifx\@captype\@IEEEtablestring%
+% if a table, do table caption
+\footnotesize\bgroup\par\centering\@IEEEtabletopskipstrut{\normalfont\footnotesize #1}\\{\normalfont\footnotesize\scshape #2}\par\addvspace{0.5\baselineskip}\egroup%
+\@IEEEtablecaptionsepspace
+% if not a table, format it as a figure
+\else
+\@IEEEfigurecaptionsepspace
+% 3/2001 use footnotesize, not small; use two nonbreaking spaces, not one
+\setbox\@tempboxa\hbox{\normalfont\footnotesize {#1.}\nobreakspace\nobreakspace #2}%
+\ifdim \wd\@tempboxa >\hsize%
+% if caption is longer than a line, let it wrap around
+\setbox\@tempboxa\hbox{\normalfont\footnotesize {#1.}\nobreakspace\nobreakspace}%
+\parbox[t]{\hsize}{\normalfont\footnotesize\noindent\unhbox\@tempboxa#2}%
+% if caption is shorter than a line, center if conference, left justify otherwise
+\else%
+\ifCLASSOPTIONconference \hbox to\hsize{\normalfont\footnotesize\hfil\box\@tempboxa\hfil}%
+\else \hbox to\hsize{\normalfont\footnotesize\box\@tempboxa\hfil}%
+\fi\fi\fi}
+\fi");
   let fonts = caption_sty::class_caption_fonts();
   let (table_font, compsoc_font) =
     if fonts { (r"\scshape ", r"\def\fnum@font@float{\sffamily}\def\format@title@font@float{\sffamily}%") } else { ("", "") };

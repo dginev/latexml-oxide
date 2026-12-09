@@ -1,0 +1,28 @@
+% mechanism: a paper's own ieeecolor.cls copy (here a cut of it) redefines `\@makecaption` (ieeecolor.cls:2217,
+%   `\color{black}` after the label), but the stand-in copy defines it for its own code only (`state.rs`
+%   `leave_copy_provides_frame`: "`\@makecaption` keeps LaTeXML's definition"), so a document's patch of text only the
+%   copy's body has searches IEEEtran's body (ieeetran_cls.rs), misses and runs its failure branch.
+% witness: none (2107.00296's ieeecolor.cls copy; its `{\hbox}` patch is found in both bodies; row
+%   IEEECOLORCOPYMAKECAPTION)
+% oracle:  pdflatex 0 errors; "Fig. 1: A caption", "After 1."
+% engines: rust MAIN1242base, PATCHMAKECAPTION r0 (dc61451146f) and r1: 1 error (undefined `\fail`)
+% expect:  0 errors, 0 warnings; the caption kept
+% status:  RED (1 error: the binding's `\@makecaption` shadows the copy's)
+% moves:   post-merge (IEEECOLORCOPYMAKECAPTION)
+% preload: ar5iv.sty
+\begin{filecontents*}[overwrite]{ieeecolor.cls}
+\ProvidesClass{ieeecolor}
+\LoadClass{IEEEtran}
+\RequirePackage{color}
+\long\def\@makecaption#1#2{{\color{black}#1}: #2\par}
+\end{filecontents*}
+\documentclass{ieeecolor}
+\usepackage{etoolbox}
+\makeatletter
+\patchcmd\@makecaption{\color{black}}{\color{blue}}{}{\fail}
+\makeatother
+\begin{document}
+Text.
+\begin{figure}\centering X\caption{A caption}\label{f}\end{figure}
+After \ref{f}.
+\end{document}

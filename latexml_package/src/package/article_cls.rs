@@ -222,10 +222,10 @@ LoadDefinitions!( {
     \let\subsectionmark\@gobble
     }");
   // article.cls:480-489: the caption box. The binding's `\caption` builds `ltx:caption` itself and never calls it,
-  // but a raw package setting its own captions does — xtab.sty:84/121/132 `\@makecaption{\@nameuse{fnum@#1}}{…}`
-  // (1010.5412), captcont.sty (1206.7007) — and documents save and wrap it (`\let\old@makecaption\@makecaption`;
-  // 50 papers in all, 1011.6187). Its `Table 1: text` then stands in the text, as LaTeX sets it. Perl's binding
-  // lacks it too (KNOWN_PERL_ERRORS #760).
+  // but a raw package setting its own captions does — xtab.sty:63 `\ST@caption` (1010.5412), captcont.sty:84/121/132
+  // `\@makecaption{\@nameuse{fnum@#1}}{…}` (1206.7007) — and documents save and wrap it
+  // (`\let\old@makecaption\@makecaption`; 50 papers in all, 1011.6187). Its `Table 1: text` then stands in the text,
+  // as LaTeX sets it. Perl's binding lacks it too (KNOWN_PERL_ERRORS #760).
   RawTeX!(r"\long\def\@makecaption#1#2{%
   \vskip\abovecaptionskip
   \sbox\@tempboxa{#1: #2}%

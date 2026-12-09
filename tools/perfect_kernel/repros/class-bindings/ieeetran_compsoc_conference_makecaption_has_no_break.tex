@@ -1,0 +1,29 @@
+% mechanism: the class's mode conditionals choose its `\@makecaption` (IEEEtran.cls:2730-2752): a compsoc conference's
+%   body sets the table's label and text on one line, with no `\\` — so a patch of `\\` fails as in TeX, while one of
+%   `\hbox` is found (ieeetran_cls.rs; OXIDIZED_DESIGN_DIVERGENCES #1261).
+% witness: none (the mode sibling of 2107.00296's patch)
+% oracle:  pdflatex 1 error (undefined `\fail`); "Figure 1. A caption", "TABLE 1. T CAPTION"
+% engines: perl: 2 errors (undefined `\fail`, `\FAILED`); rust MAIN1242base: 2 errors (the same)
+% expect:  1 error (undefined `\fail`), no `\FAILED`; both captions kept
+% status:  RED (MAIN1242base) -> GREEN (PATCHMAKECAPTION)
+% preload: ar5iv.sty
+% row:     errors 1
+% row:     warnings 0
+% row:     count 1 `<ERROR class="undefined" `
+% row:     lacks `\FAILED`
+% row:     has `<caption class="ltx_centering"><tag close=". ">Figure 1</tag>A caption</caption>`
+% row:     has `<caption><tag close=". ">TABLE 1</tag>T caption</caption>`
+\documentclass[compsoc,conference]{IEEEtran}
+\usepackage{etoolbox}
+\makeatletter
+\@ifundefined{color@begingroup}{\let\color@begingroup\relax\let\color@endgroup\relax}{}%
+\def\fix@ieeecolor@hbox#1{\hbox{\color@begingroup#1\color@endgroup}}
+\patchcmd\@makecaption{\\}{.~}{}{\fail}
+\patchcmd\@makecaption{\hbox}{\fix@ieeecolor@hbox}{}{\FAILED}
+\makeatother
+\begin{document}
+Text.
+\begin{figure}\centering X\caption{A caption}\label{f}\end{figure}
+\begin{table}\caption{T caption}\label{t}\centering\begin{tabular}{c}a\end{tabular}\end{table}
+After \ref{f} \ref{t}.
+\end{document}

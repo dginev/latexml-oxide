@@ -392,11 +392,35 @@ LoadDefinitions!({
   RawTeX!(r"\AtBeginDocument{\@ifundefined{lx@caption@kernel@only}{\let\lx@makecaption\lx@caption@makecaption}{}}");
   // caption.sty:243,270 `\let\@makecaption\caption@makecaption`, the TeX-level `\@makecaption` a `cmd/@makecaption` hook
   // patches; its body has no shorthand character (latex.ltx's `>\hsize` under babel-spanish erred: asmeconf.cls:598-604,
-  // 2401.04032). Direct callers (sidecap, supertabular) keep the class's format, `\caption@@make` being a stub here.
-  RawTeX!(r"\long\def\caption@makecaption#1#2{\lx@caption@ORI@makecaption{#1}{#2}}
-\def\lx@caption@let@makecaption{\global\let\lx@caption@ORI@makecaption\@makecaption\global\let\@makecaption\caption@makecaption}
+  // 2401.04032). A direct caller (xtab.sty:63 `\ST@caption`, captcont.sty:84, a document's own call) gets caption's
+  // format, not the class's (caption3.sty:1488-1506 `\caption@@make`): the label, caption's separator and the text
+  // (not its fonts, row CAPTIONDIRECTFONT), one line centred (`singlelinecheck`), else a paragraph, in
+  // article.cls:480-489's shape.
+  RawTeX!(r"\long\def\caption@makecaption#1#2{\lx@caption@direct@make{#1}{#2}}
+\long\def\lx@caption@direct@make#1#2{\vskip\abovecaptionskip\sbox\@tempboxa{#1\lx@caption@direct@lsep#2}%
+\ifdim\wd\@tempboxa>\hsize #1\lx@caption@direct@lsep#2\par
+\else\global\@minipagefalse\hb@xt@\hsize{\hfil\box\@tempboxa\hfil}\fi\vskip\belowcaptionskip}
+\def\lx@caption@let@makecaption{\global\let\@makecaption\caption@makecaption}
 \def\lx@caption@full@load{\@ifundefined{lx@caption@kernel@only}{}%
   {\global\let\lx@caption@kernel@only\@undefined\lx@caption@let@makecaption}}");
+  // (the separator the type's `labelsep=` names, else caption's default for the class; a caller outside a float,
+  // xtab's, takes the general setting, where caption's xtab support types it `table`: caption.sty:1391-1411, row
+  // CAPTIONDIRECTTYPE)
+  DefMacro!("\\lx@caption@direct@lsep", sub[_args] {
+    let captype = T_CS!("\\@captype");
+    let ty = if has_meaning(&captype) { do_expand(captype)?.to_string() } else { String::new() };
+    let default = || match lookup_string(CAPTION_DEFAULT_LABELSEP) {
+      d if d.is_empty() => "colon".to_string(),
+      d => d,
+    };
+    let separator = caption_setting(ty.trim(), "labelsep").filter(|s| s != "default").unwrap_or_else(default);
+    let cs = s!("\\caption@lsep@{separator}");
+    if is_defined(&cs) {
+      return Ok(Tokens!(T_CS!(&cs)));
+    }
+    Error!("undefined", &separator, &s!("Undefined label separator `{separator}'"));
+    Ok(Tokens!(T_CS!(&s!("\\caption@lsep@{}", default()))))
+  });
   // (caption's first full load lets it here; one after caption's kernel alone, `\lx@caption@full@load`)
   if !is_defined("\\lx@caption@kernel@only") {
     RawTeX!(r"\lx@caption@let@makecaption");

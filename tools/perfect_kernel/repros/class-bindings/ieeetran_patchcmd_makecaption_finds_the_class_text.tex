@@ -1,0 +1,31 @@
+% mechanism: IEEEtran's own `\@makecaption` (IEEEtran.cls:2773-2794, the traditional body, here `conference`) is the
+%   text a document's `\patchcmd` searches: its `\\` and its `\hbox` are found, so no failure branch runs
+%   (ieeetran_cls.rs; OXIDIZED_DESIGN_DIVERGENCES #1261). Our `\caption` sets the format itself, so the patched
+%   separator does not reach the caption (row PATCHMAKECAPTIONFMT).
+% witness: 2107.00296 (main.tex:36-37, ieeecolor's `\patchcmd\@makecaption{\hbox}{\fix@ieeecolor@hbox}{}{\FAILED}`)
+% oracle:  pdflatex 0 errors; "Fig. 1. A caption", "TABLE I. T CAPTION" (the `\\` patched to `.~`), "After 1 I."
+% engines: perl: 2 errors (undefined `\fail`, `\FAILED`: no `\@makecaption`, KNOWN_PERL_ERRORS #1415); rust
+%   MAIN1242base: 2 errors (`\meaning\@makecaption` article.cls's body, which holds neither)
+% expect:  0 errors, 0 warnings; both captions and their labels kept
+% status:  RED (MAIN1242base) -> GREEN (PATCHMAKECAPTION)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<caption class="ltx_centering"><tag close=". ">Fig. 1</tag>A caption</caption>`
+% row:     has `<caption><tag>TABLE I</tag><break/>T caption</caption>`
+% row:     lacks `<ERROR`
+\documentclass[conference]{IEEEtran}
+\usepackage{etoolbox}
+\makeatletter
+\@ifundefined{color@begingroup}{\let\color@begingroup\relax\let\color@endgroup\relax}{}%
+\def\fix@ieeecolor@hbox#1{\hbox{\color@begingroup#1\color@endgroup}}
+\patchcmd\@makecaption{\\}{.~}{}{\fail}
+\patchcmd\@makecaption{\hbox}{\fix@ieeecolor@hbox}{}{\FAILED}
+\patchcmd\@makecaption{\hbox}{\fix@ieeecolor@hbox}{}{\FAILED}
+\makeatother
+\begin{document}
+Text.
+\begin{figure}\centering X\caption{A caption}\label{f}\end{figure}
+\begin{table}\caption{T caption}\label{t}\centering\begin{tabular}{c}a\end{tabular}\end{table}
+After \ref{f} \ref{t}.
+\end{document}

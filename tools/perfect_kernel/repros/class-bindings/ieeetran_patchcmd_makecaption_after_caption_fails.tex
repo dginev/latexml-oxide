@@ -1,0 +1,26 @@
+% mechanism: caption replaces IEEEtran's `\@makecaption` with its own (caption.sty:243,270 `\let\@makecaption
+%   \caption@makecaption`), whose text holds neither `\\` nor `\hbox`: a patch after `\usepackage{caption}` fails as in
+%   TeX (ieeetran_cls.rs, caption_sty.rs; OXIDIZED_DESIGN_DIVERGENCES #1261).
+% witness: none (the boundary of 2107.00296's patch)
+% oracle:  pdflatex 1 error (undefined `\fail`); "Fig. 1: A caption", "TABLE I: T caption"
+% engines: perl: 1 error; rust MAIN1242base: 1 error
+% expect:  1 error (undefined `\fail`); both captions kept in caption's format
+% status:  CONTROL (no-regression guard: the class's text must not leak past caption's)
+% preload: ar5iv.sty
+% row:     errors 1
+% row:     warnings 0
+% row:     count 1 `<ERROR class="undefined" `
+% row:     has `<caption class="ltx_centering"><tag close=": ">Fig. 1</tag>A caption</caption>`
+% row:     has `<caption><tag close=": ">TABLE I</tag>T caption</caption>`
+\documentclass[conference]{IEEEtran}
+\usepackage{etoolbox}
+\usepackage{caption}
+\makeatletter
+\patchcmd\@makecaption{\\}{.~}{}{\fail}
+\makeatother
+\begin{document}
+Text.
+\begin{figure}\centering X\caption{A caption}\label{f}\end{figure}
+\begin{table}\caption{T caption}\label{t}\centering\begin{tabular}{c}a\end{tabular}\end{table}
+After \ref{f} \ref{t}.
+\end{document}

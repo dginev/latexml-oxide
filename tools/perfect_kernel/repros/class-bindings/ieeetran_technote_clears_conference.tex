@@ -1,0 +1,22 @@
+% mechanism: IEEEtran's mode options each set their flag and clear the other modes (IEEEtran.cls:345-352), declared
+%   in that order and processed so: `[compsoc,conference,technote]` is a compsoc technote, not a conference, so its
+%   `\@makecaption` is the compsoc journal body (IEEEtran.cls:2753-2771), whose `\\` the patch finds (ieeetran_cls.rs).
+% witness: none (review REV_PATCHMAKECAPTION finding 2, probe md1)
+% oracle:  pdflatex 0 errors; "TABLE 1. T caption" (the `\\` patched to `.~`)
+% engines: perl: 1 error (no `\@makecaption`, KNOWN_PERL_ERRORS #1415); rust MAIN1242base: 1 error; rust
+%   PATCHMAKECAPTION r0 (dc61451146f): 1 error (`technote` left `conference` set: the compsoc conference body, no `\\`)
+% expect:  0 errors, 0 warnings; the table caption in the compsoc journal format (label, break, text)
+% status:  RED (MAIN1242base, dc61451146f) -> GREEN (PATCHMAKECAPTION r1)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<caption><tag>TABLE 1</tag><break/>T caption</caption>`
+\documentclass[compsoc,conference,technote]{IEEEtran}
+\usepackage{etoolbox}
+\makeatletter
+\patchcmd\@makecaption{\\}{.~}{}{\fail}
+\makeatother
+\begin{document}
+Text.
+\begin{table}\caption{T caption}\centering\begin{tabular}{c}a\end{tabular}\end{table}
+\end{document}

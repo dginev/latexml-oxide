@@ -1,0 +1,22 @@
+% mechanism: caption.sty:62-66 checks at `\begin{document}` for packages it cannot work with
+%   (`\caption@setincompatible`): with captcont loaded it errs "The captcont package is incompatible to the current
+%   version of the `caption' package", once; the caption binding has no such check (caption_sty.rs). The continued
+%   caption then takes caption's format, "Fig. 2: Second part" (caption_sty.rs `\lx@caption@direct@make`).
+% witness: none (PATCHMAKECAPTION r1; row CAPTIONCAPTCONTERR)
+% oracle:  pdflatex 1 error (caption's incompatibility); "Fig. 1: First part", "Fig. 2: Second part", "See 1."
+% engines: rust MAIN1242base: 0 errors, "Fig. 2: Second part" (article.cls's body); rust PATCHMAKECAPTION r0
+%   (dc61451146f): 0 errors, "Fig. 2.  Second part" (IEEEtran's body); rust PATCHMAKECAPTION r1: 0 errors, "Fig. 2:
+%   Second part"
+% expect:  1 error (caption's incompatibility), both captions kept, "Fig. 2: Second part"
+% status:  RED (0 errors; the format part GREEN since PATCHMAKECAPTION r1)
+% moves:   post-merge (CAPTIONCAPTCONTERR)
+% preload: ar5iv.sty
+\documentclass[journal]{IEEEtran}
+\usepackage{caption}
+\usepackage{captcont}
+\begin{document}
+Text.
+\begin{figure}\centering X\caption{First part}\label{f1}\end{figure}
+\begin{figure}\centering Y\captcont{Second part}\end{figure}
+See \ref{f1}.
+\end{document}
