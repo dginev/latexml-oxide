@@ -1,0 +1,34 @@
+% witness: issue 1277 (latex.ltx:22153-22166 picks how it reads glyphtounicode.tex by `\pdftexrevision<22`; a tree whose
+%          glyphtounicode.tex ends with `\input glyphtounicode-cmex` broke `--init=latex.ltx`)
+% oracle:  pdflatex (TL 2025, pdfTeX 1.40.28) 0 `!`; "SAME INNER."; with `\def\pdftexrevision{19}` it takes the `\edef`
+%          branch and errs (2 `!`, "File ended while scanning use of \reserved@a"), as `pdftex -ini` of latex.ltx at 19 errs
+%          on the issue's tree ("Argument of \@iinput has an extra }", the init's first Error)
+% engines: rust (MAINDEC09d) = `\pdftexrevision` 19 (Perl's, pdfTeX.pool.ltxml:91) beside a 1.40.28 banner: the `\edef`
+%          branch, 4 Errors + Fatal (no document)
+% expect:  0 errors, 0 warnings; "SAME INNER."
+% status:  RED (MAINDEC09d) -> GREEN (ISSUE1277)
+\begin{filecontents*}[overwrite]{gtuouter.tex}
+\pdfglyphtounicode{A}{0041}
+\input gtuinner
+\end{filecontents*}
+\begin{filecontents*}[overwrite]{gtuinner.tex}
+\pdfglyphtounicode{B}{0042}
+\gdef\innerread{INNER}
+\end{filecontents*}
+\documentclass{article}
+\makeatletter
+% the banner's revision (pdfTeX 1.40.<rev>) and \pdftexrevision are the same pdfTeX's
+\def\bannerrev#1-#2-1.40.#3 #4\relax{#3}
+\edef\fromBanner{\expandafter\bannerrev\pdftexbanner\relax}
+\edef\fromRevision{\pdftexrevision}
+% latex.ltx:22153-22166's test, around a file whose last line inputs another
+\ifnum 0=0\ifnum\pdftexversion=140 \ifnum\pdftexrevision<22 1\fi\fi\relax
+  \input gtuouter
+\else
+  \begingroup\everyeof{\noexpand}\endlinechar-1
+  \edef\x{\endgroup\everyjob{\the\everyjob\@@input gtuouter }}\x
+\fi
+\makeatother
+\begin{document}
+\ifx\fromBanner\fromRevision SAME\else DIFFERENT\fi\ \innerread.
+\end{document}

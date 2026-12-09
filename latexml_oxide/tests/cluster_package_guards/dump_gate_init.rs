@@ -44,7 +44,10 @@ fn brace_catcode_records(dump: &str) -> Vec<&str> {
 /// Run `latexml_oxide --init=<init>` in a tempdir, as release-dumps.yml does
 /// (`LATEXML_INIT_DEBUG=1` keeps every diagnostic visible), writing the dump to
 /// `--dest`. Returns (ANSI-stripped stderr+stdout, dump text).
-fn run_init(init: &str) -> (String, String) {
+fn run_init(init: &str) -> (String, String) { run_init_with(init, &[]) }
+
+/// [`run_init`] with extra child-process environment (a `TEXINPUTS` shadow).
+fn run_init_with(init: &str, env: &[(&str, String)]) -> (String, String) {
   let bin = env!("CARGO_BIN_EXE_latexml_oxide");
   assert!(Path::new(bin).is_file(), "binary not staged at {bin}");
   let workdir = tempfile::tempdir().expect("create tempdir");
@@ -53,20 +56,21 @@ fn run_init(init: &str) -> (String, String) {
     .arg(format!("--init={init}"))
     .arg(format!("--dest={}", dest.display()))
     .env("LATEXML_INIT_DEBUG", "1")
+    .envs(env.iter().map(|(key, value)| (key, value)))
     .current_dir(workdir.path())
     .output()
     .expect("spawn latexml_oxide --init");
-  assert!(
-    output.status.success(),
-    "--init={init} exited {:?}",
-    output.status
-  );
   let log = format!(
     "{}{}",
     String::from_utf8_lossy(&output.stderr),
     String::from_utf8_lossy(&output.stdout)
   )
   .replace('\u{1b}', "");
+  assert!(
+    output.status.success(),
+    "--init={init} exited {:?}\n{log}",
+    output.status
+  );
   let dump = std::fs::read_to_string(&dest).unwrap_or_default();
   (log, dump)
 }
@@ -114,6 +118,51 @@ fn latex_ltx_init_has_zero_errors() {
   ] {
     assert!(has_record(&dump, record), "dump lacks record {record:?}");
   }
+}
+
+/// A tree whose glyphtounicode.tex ends with `\input glyphtounicode-cmex` (TeX Live configured for pdfTeX's math-text
+/// extraction, issue 1277) builds the latex format: `\pdftexrevision` is the tree's pdfTeX, so latex.ltx:22153-22166
+/// reads the file by `\input`, not inside the `\edef` of its pre-1.40.22 branch, where LaTeX's `\input` breaks (pdftex
+/// at revision 19 errs the same). Red (MAINDEC09d): 11 Errors from "Argument of \@iinput has an extra }", then
+/// Fatal:oom. The file is a copy ahead of the tree's on `TEXINPUTS`; skipped where the tree has none of the two files.
+#[test]
+fn latex_ltx_init_reads_a_glyphtounicode_that_inputs_another() {
+  let kpsewhich = |name: &str| {
+    Command::new("kpsewhich")
+      .arg(name)
+      .output()
+      .ok()
+      .map(|out| String::from_utf8_lossy(&out.stdout).trim().to_string())
+      .filter(|path| !path.is_empty())
+  };
+  let (Some(glyphs), Some(_)) = (
+    kpsewhich("glyphtounicode.tex"),
+    kpsewhich("glyphtounicode-cmex.tex"),
+  ) else {
+    eprintln!("SKIP: this TeX tree has no glyphtounicode.tex or glyphtounicode-cmex.tex");
+    return;
+  };
+  let shadow = tempfile::tempdir().expect("create tempdir");
+  let mut text = std::fs::read_to_string(&glyphs).expect("read glyphtounicode.tex");
+  text.push_str("\\input glyphtounicode-cmex\n");
+  std::fs::write(shadow.path().join("glyphtounicode.tex"), text).expect("write the copy");
+  // kpathsea's path separator: `;` on Windows, where `:` follows the drive letter.
+  let sep = if cfg!(windows) { ';' } else { ':' };
+  let texinputs = format!("{}{sep}", shadow.path().display());
+  let (log, dump) = run_init_with("latex.ltx", &[("TEXINPUTS", texinputs)]);
+  assert_eq!(init_error_count(&log), 0, "{log}");
+  assert!(!dump.is_empty(), "no dump written\n{log}");
+  // (the copy is read, then the file its last line inputs, inside it)
+  let copy = shadow.path().join("glyphtounicode.tex");
+  let read = |path: &str| log.find(&format!(" {path}..."));
+  let (Some(outer), Some(inner)) = (
+    read(&copy.display().to_string()),
+    read(&kpsewhich("glyphtounicode-cmex.tex").unwrap_or_default()),
+  ) else {
+    panic!("the copy or glyphtounicode-cmex.tex was not read\n{log}");
+  };
+  assert!(outer < inner, "{log}");
+  assert!(has_record(&dump, "V\tglyphtounicode-cmex_raw_loaded\tB\t1"));
 }
 
 /// The plain init: zero errors, no brace catcode (plain.tex:11-12 restores

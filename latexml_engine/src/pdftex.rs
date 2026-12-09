@@ -178,23 +178,16 @@ LoadDefinitions!({
   });
 
   // Expandable Commands
-  DefMacro!("\\pdftexrevision", "19");
+  // The runtime tree's pdfTeX revision, as its banner's (Perl's is 19, pdfTeX.pool.ltxml:91). latex.ltx:22153-22166
+  // reads glyphtounicode.tex inside an `\edef` for a pdfTeX before 1.40.22, which a LaTeX `\input` there breaks
+  // (issue 1277, `\input glyphtounicode-cmex` appended; pdftex at revision 19 errs the same; OXIDIZED_DESIGN_DIVERGENCES #1272).
+  DefMacro!("\\pdftexrevision", sub[_args] { ExplodeText!(pdftex_release().0) });
   // pdfTeX's banner, of the runtime tree's TeX Live year (Perl's is empty, pdfTeX.pool.ltxml:93): documents parse it
   // for that year — 2309.17381's `\def\gettexliveversion#1(#2 #3 #4#5#6#7#8)#9\relax{#4#5#6#7}` chose a command's
-  // arity by it, and an empty banner ran its argument off the paragraph (the error-limit Fatal). The pdfTeX and kpathsea
-  // versions are each year's TeX Live release's.
+  // arity by it, and an empty banner ran its argument off the paragraph (the error-limit Fatal).
   DefMacro!("\\pdftexbanner", sub[_args] {
     let year = crate::dump_paths::detect_ambient_texlive_year().unwrap_or(2025);
-    let (revision, kpathsea) = match year {
-      ..=2018 => ("19", "6.3.0"),
-      2019 => ("20", "6.3.1"),
-      2020 => ("21", "6.3.2"),
-      2021 => ("22", "6.3.3"),
-      2022 => ("24", "6.3.4"),
-      2023 => ("25", "6.3.5"),
-      2024 => ("26", "6.4.0"),
-      _ => ("28", "6.4.1"),
-    };
+    let (revision, kpathsea) = pdftex_release();
     ExplodeText!(s!(
       "This is pdfTeX, Version 3.141592653-2.6-1.40.{revision} (TeX Live {year}) kpathsea version {kpathsea}"
     ))
@@ -780,6 +773,20 @@ LoadDefinitions!({
   // their preamble (nicematrix.tex L303).
   DefRegister!("\\automatichyphenmode" => Number::new(0));
 });
+
+/// The pdfTeX revision and kpathsea version of the runtime tree's TeX Live release (`\pdftexrevision`, `\pdftexbanner`).
+fn pdftex_release() -> (&'static str, &'static str) {
+  match crate::dump_paths::detect_ambient_texlive_year().unwrap_or(2025) {
+    ..=2018 => ("19", "6.3.0"),
+    2019 => ("20", "6.3.1"),
+    2020 => ("21", "6.3.2"),
+    2021 => ("22", "6.3.3"),
+    2022 => ("24", "6.3.4"),
+    2023 => ("25", "6.3.5"),
+    2024 => ("26", "6.4.0"),
+    _ => ("28", "6.4.1"),
+  }
+}
 
 /// `\pdfliteral`'s operands: `[shipout] [<mode>] <general text>`, the keywords scanned with expansion; pdfTeX's modes
 /// are `direct` and `page`, LuaTeX's add `raw`, `text` and `origin`.
