@@ -1,0 +1,37 @@
+% witness: 2008.11631 (agn_macros.sty:164 `\pdd` = `\frac{\partial\ifx&#1&\else^{#1}\fi #2}{\partial #3}` in `align`
+%          and `alignat` cells: eq. (2.6) kept only `≥0`)
+% oracle:  pdflatex (TL 2025) 0 errors: every fraction whole beside its cell's relation; TeX sets a math-style argument
+%          in a brace (latex.ltx:15742 `{{\begingroup#1\endgroup\over#2}}`, amsmath.sty:233, :312 `\@genfrac`) and an
+%          `&` read at align_state > 0 ends no cell (tex.web §342, §357)
+% engines: rust base (c97642d169a) = 26 errors, the align fractions lost and, silently, the array's `m`, `s` and the
+%          CD label `f`; Perl 0.8.8 = 12 errors, the same losses (latex_constructs.pool.ltxml:2406 digests `\frac`'s
+%          `InFractionStyle` arguments at the cell's ALIGN_STATE 0, Gullet.pm:443; KNOWN_PERL_ERRORS #1419)
+% expect:  0 errors; per case: `\frac` (`\pdd`) in align, `\dfrac` in alignat, `\cfrac` and a nested `\frac` in align,
+%          `\tfrac` and `\genfrac` in an array, an amscd arrow label (ScriptStyle) each keep their `\ifx`-read argument;
+%          `\text` and a superscript in align (no-regression rows: digested in a brace already); a `{array}` in a
+%          `\frac` argument still ends its own cells, a plain `&` still ends the align's (the `z = e` pair)
+% status:  RED -> GREEN (FRACALIGNAMP)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<td align="right"><Math mode="inline" tex="\displaystyle\frac{\partial g}{\partial x}" text="partial-differential@(g) / partial-differential@(x)" xml:id="S0.E1.m1"> <XMath> <XMApp> <XMTok mathstyle="display" meaning="divide" role="FRACOP"/> <XMApp> <XMTok meaning="partial-differential" name="partial" role="DIFFOP">∂</XMTok> <XMTok font="italic" role="UNKNOWN">g</XMTok> </XMApp> <XMApp> <XMTok meaning="partial-differential" name="partial" role="DIFFOP">∂</XMTok> <XMTok font="italic" role="UNKNOWN">x</XMTok> </XMApp> </XMApp> </XMath> </Math></td>`
+% row:     has `<td align="right"><Math mode="inline" tex="\displaystyle\dfrac{a}{b}" text="a / b" xml:id="S0.E2.m1"> <XMath> <XMApp> <XMTok mathstyle="display" meaning="divide" role="FRACOP"/> <XMTok font="italic" role="UNKNOWN">a</XMTok> <XMTok font="italic" role="UNKNOWN">b</XMTok> </XMApp> </XMath> </Math></td>`
+% row:     has `<td align="right"><Math mode="inline" tex="\displaystyle\cfrac{u}{v}" text="continued-fraction@(u, v)" xml:id="S0.E3.m1"> <XMath> <XMApp> <XMTok mathstyle="display" meaning="continued-fraction" name="cfrac"/> <XMTok font="italic" role="UNKNOWN">u</XMTok> <XMTok font="italic" role="UNKNOWN">v</XMTok> </XMApp> </XMath> </Math></td>`
+% row:     has `<td align="left"><Math mode="inline" tex="\displaystyle=\frac{\frac{p}{q}}{r}" text="absent = p / q / r" xml:id="S0.E3.m2"> <XMath> <XMApp> <XMTok meaning="equals" role="RELOP">=</XMTok> <XMTok meaning="absent"/> <XMApp> <XMTok mathstyle="display" meaning="divide" role="FRACOP"/> <XMApp> <XMTok mathstyle="text" meaning="divide" role="FRACOP"/> <XMTok font="italic" fontsize="70%" role="UNKNOWN">p</XMTok> <XMTok font="italic" fontsize="70%" role="UNKNOWN">q</XMTok> </XMApp> <XMTok font="italic" role="UNKNOWN">r</XMTok> </XMApp> </XMApp> </XMath> </Math></td>`
+% row:     has `<XMArray role="ARRAY" vattach="middle"> <XMRow> <XMCell align="center"> <XMApp> <XMTok mathstyle="text" meaning="divide" role="FRACOP"/> <XMTok font="italic" fontsize="70%" role="UNKNOWN">m</XMTok> <XMTok font="italic" fontsize="70%" role="UNKNOWN">n</XMTok> </XMApp> </XMCell> <XMCell align="center"> <XMTok font="italic" role="UNKNOWN">c</XMTok> </XMCell> </XMRow> <XMRow> <XMCell align="center"> <XMApp> <XMTok mathstyle="text" role="FRACOP" thickness="0.0pt"/> <XMTok font="italic" fontsize="70%" role="UNKNOWN">s</XMTok> <XMTok font="italic" fontsize="70%" role="UNKNOWN">t</XMTok> </XMApp> </XMCell> <XMCell align="center"> <XMTok font="italic" role="UNKNOWN">d</XMTok> </XMCell> </XMRow> </XMArray>`
+% row:     has `<XMArray xml:id="S0.Ex2.m1.1"> <XMRow> <XMCell align="center"> <XMTok font="italic" role="UNKNOWN">A</XMTok> </XMCell> <XMCell align="center"> <XMApp> <XMTok role="SUPERSCRIPTOP" scriptpos="mid5"/> <XMTok class="ltx_horizontally_stretchy" meaning="rightarrow" role="ARROW" stretchy="true" width="30.0pt">→</XMTok> <XMTok font="italic" fontsize="70%" role="UNKNOWN">f</XMTok> </XMApp> </XMCell> <XMCell align="center"> <XMTok font="italic" role="UNKNOWN">B</XMTok> </XMCell> </XMRow> </XMArray>`
+% row:     has `<MathBranch> <td align="right"><text class="ltx_markedasmath">yes</text></td> <td align="left"><Math mode="inline" tex="\displaystyle=x^{2}" text="absent = x ^ 2" xml:id="S0.E4.m2"> <XMath> <XMApp> <XMTok meaning="equals" role="RELOP">=</XMTok> <XMTok meaning="absent"/> <XMApp> <XMTok role="SUPERSCRIPTOP" scriptpos="post1"/> <XMTok font="italic" role="UNKNOWN">x</XMTok> <XMTok fontsize="70%" meaning="2" role="NUMBER">2</XMTok> </XMApp> </XMApp> </XMath> </Math></td> </MathBranch>`
+% row:     has `<td align="right"><Math mode="inline" tex="\displaystyle\frac{\begin{array}[]{cc}h&amp;k\end{array}}{w}" text="Array[[h, k]] / w" xml:id="S0.E5.m1"> <XMath> <XMApp> <XMTok mathstyle="display" meaning="divide" role="FRACOP"/> <XMArray role="ARRAY" vattach="middle"> <XMRow> <XMCell align="center"> <XMTok font="italic" role="UNKNOWN">h</XMTok> </XMCell> <XMCell align="center"> <XMTok font="italic" role="UNKNOWN">k</XMTok> </XMCell> </XMRow> </XMArray> <XMTok font="italic" role="UNKNOWN">w</XMTok> </XMApp> </XMath> </Math></td>`
+% row:     has `<td align="right"><Math mode="inline" tex="\displaystyle z" text="z" xml:id="S0.E5.m3"> <XMath> <XMTok font="italic" role="UNKNOWN">z</XMTok> </XMath> </Math></td>`
+% row:     has `<td align="left"><Math mode="inline" tex="\displaystyle=e" text="absent = e" xml:id="S0.E5.m4"> <XMath> <XMApp> <XMTok meaning="equals" role="RELOP">=</XMTok> <XMTok meaning="absent"/> <XMTok font="italic" role="UNKNOWN">e</XMTok> </XMApp> </XMath> </Math></td>`
+\documentclass{article}
+\usepackage{amsmath,amscd}
+\newcommand{\pdd}[3][]{\frac{\partial\ifx&#1&\else^{#1}\fi #2}{\partial #3}}
+\begin{document}
+\begin{align} \pdd{g}{x} &\geq 0 \end{align}
+\begin{alignat}{1} \dfrac{\ifx&&a\fi}{b} &= 0 \end{alignat}
+\begin{align} \cfrac{\ifx&&u\fi}{v} &= \frac{\frac{\ifx&&p\fi}{q}}{r} \end{align}
+\[ \begin{array}{cc} \tfrac{\ifx&&m\fi}{n} & c \\ \genfrac{}{}{0pt}{}{\ifx&&s\fi}{t} & d \end{array} \]
+\[ \begin{CD} A @>{\ifx&&f\fi}>> B \end{CD} \]
+\begin{align} \text{\ifx&&yes\fi} &= x^{\ifx&&2\fi} \end{align}
+\begin{align} \frac{\begin{array}{cc} h & k \end{array}}{w} &= y & z &= e \end{align}
+\end{document}
