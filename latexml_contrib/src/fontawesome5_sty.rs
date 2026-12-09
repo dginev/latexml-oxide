@@ -27,8 +27,8 @@ fn def_fa5_icon(suffix: &str, kebab: &str) -> Result<()> {
 }
 
 /// The icons fontawesome5.sty:172-192 names whose free fonts hold only their `-alt` form (`\faPencil` is
-/// `\faPreselectedIcon{pencil}`, which pdflatex cannot find): each prints its `-alt` form, starred or not (pending DG
-/// ruling FA5ALTONLY, OD #1244).
+/// `\faPreselectedIcon{pencil}`, which pdflatex cannot find): each raises the package's `icon-not-found` Error, as
+/// pdflatex, and prints its `-alt` form, the package's own substitute (ruling FA5ALTONLY, OD #1244).
 const FA_ALT_ONLY: &[&str] = &[
   "arrows",
   "cloud-download",
@@ -1816,15 +1816,21 @@ fn fa5_icon(name: Option<Tokens>) -> Result<Tokens> {
 }
 
 /// The properties of the icon `name` in `style` (`\faStyle`'s when absent): `known` when the package's mapping has it
-/// (else its `icon-not-found` Error, and nothing printed), its glyph, the outline one when the style is not solid.
+/// (else its `icon-not-found` Error, and nothing printed; an alt-only name's Error, and its `-alt` glyph), its glyph,
+/// the outline one when the style is not solid.
 fn fa5_icon_properties(
   name: Option<&Digested>,
   style: Option<&Digested>,
 ) -> Result<SymHashMap<Stored>> {
   let name = name.map(ToString::to_string).unwrap_or_default();
   let name = name.trim();
-  // (the 17 alt-only names keep their -alt glyph where pdflatex errs: pending DG's ruling, OD #1244)
+  // (an alt-only name errs as pdflatex does and keeps its -alt glyph, which pdflatex leaves out: OD #1244)
   let name = if FA_ALT_ONLY.contains(&name) {
+    Error!(
+      "latex",
+      "fontawesome5",
+      s!("Package fontawesome5 Error: The requested icon {name} was not found.")
+    );
     s!("{name}-alt")
   } else {
     name.to_string()
@@ -1965,8 +1971,8 @@ LoadDefinitions!({
   DefMacro!("\\faCss Match:3",          "\\faPreselectedIcon{css3}", protected => true);
 
   // Perl fontawesome5.sty.ltxml — legacy `\faXxx` names whose FA5 free
-  // form is `name-alt` (fontawesome5.sty:172-192, [`FA_ALT_ONLY`]; their -alt
-  // glyph pending DG ruling FA5ALTONLY, OD #1244). No plain
+  // form is `name-alt` (fontawesome5.sty:172-192, [`FA_ALT_ONLY`]; each errs and
+  // keeps its -alt glyph, OD #1244). No plain
   // `\faXxx` entry exists for these in either Perl or Rust, so adding them is
   // pure additive — no shadowing risk.
   for kebab in FA_ALT_ONLY {
