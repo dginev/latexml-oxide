@@ -1,0 +1,23 @@
+% witness: 276 papers whose class copy inlines amsthm 2.20 (icmart 69, emsprocart 57, irmaems 43, icm2010 22,
+%   ws-rv975x65 17; math0512035, math0612455, 1206.1523, 1209.0223, 1003.2759, 1003.4484, 1507.06480, math0401246);
+%   amsthm 2.20's no-amsmath branch, icmart.cls:1330-1333
+% oracle:  pdflatex TL 2025: 5 `!` ("Paragraph ended before \@tempa was complete": `\[` is robust there, no `$`);
+%   legacy-TL: pdflatex with LaTeX 2004's `\[` restored (`\def\[{\relax\ifmmode\@badmath\else\ifvmode\nointerlineskip
+%   \makebox[.6\linewidth]{}\fi$$\fi}`, the `$$` latex.ltx:15711 still keeps for amsthm): 0 `!`, "Text before. a=b Text
+%   after QED. Second paragraph kept."
+% engines: rust MAINDEC09d = 1 error 1 warning (the read runs to the `\par`), perl = 5 errors 1 warning
+% expect:  0 errors 0 warnings; the display kept, "Text after QED.", the second paragraph kept
+% status:  RED (MAINDEC09d) -> GREEN (AMSTHMEMBED: `\[` is `\lx@begin@display@dollars$$\lx@mathdisplay@hook`)
+\documentclass{article}
+\makeatletter
+\def\@tempa#1$#2#3\@nil{%
+  \def\[{#1$#2\def\@currenvir{displaymath}#3}%
+}%
+\expandafter\@tempa\[\@nil
+\providecommand{\qedsymbol}{QED}
+\makeatother
+\begin{document}
+Text before. \[ a = b \] Text after \qedsymbol.
+
+Second paragraph kept.
+\end{document}

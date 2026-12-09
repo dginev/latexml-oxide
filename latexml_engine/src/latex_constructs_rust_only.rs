@@ -82,7 +82,7 @@ LoadDefinitions!({
   // (sect07.rs) — runs `\lx@mathdisplay@hook` where it begins, inside the display's group: empty for latex.ltx's
   // displays, which are `$$`; amsmath's when its `\mathdisplay` sets them in an `\hbox{$…$}` under `\if@fleqn`
   // (amsmath_sty.rs; tex_math.rs `\lx@math@in@hbox`). A primitive `$$` does not run it. `\[` (sect07.rs) is Perl's
-  // (latex_constructs.pool.ltxml:2070) followed by the hook. Guard
+  // (latex_constructs.pool.ltxml:2077) with the `$$` latex.ltx keeps for amsthm, then the hook. Guard
   // `perfect_kernel_batch69c::dollar_in_an_amsmath_fleqn_display_is_text`.
   DefMacro!("\\lx@mathdisplay@hook", "");
   // `{equation}` runs `\lx@equation@hook`, the display hook unless a class sets `{equation}` apart: fleqn.clo:92-103
