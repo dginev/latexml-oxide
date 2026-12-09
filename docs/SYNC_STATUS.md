@@ -1227,7 +1227,9 @@ Rules that keep this file honest and mergeable:
     collaborations" are in the XML and the PDF's page 1, not in the HTML; Perl the same. `\maketitle` inside
     `{titlepage}`, a hand-set cover and `\author` on the cover keep every printed name in the HTML on main
     `41a19f45a27`. Printing creators needs a duplicate check (many classes print `\author` on the cover and also store
-    it); 2
+    it). RED repro `sectioning-frontmatter/cover_class_author_prints_in_place`; design: run a
+    class's printing `\author` on the cover in place, as OD #629 runs `\title` (extend `titlepage_class_call`);
+    classing the cover instead moves the title block below the abstract (1006.5322); 2
   - COVERNOTEHELD — [frontmatter] a title note printed by the cover now prints twice: the cover's own text already holds
     it (a hand-typed copy, or `\thanks{…}\par\@thanks` in one group, where our `\thanks` keeps the note in a local
     `\def`), or the note belongs to a preamble `\title` that no `\maketitle` ever printed (the PDF shows none). The
@@ -1393,6 +1395,16 @@ Rules that keep this file honest and mergeable:
   - PHYSEXPNEST — [binding] the nested form of PHYSEXPBRACKET: `$\exp[[a]b](y)$` reads `[[a]b]` as a power, where
     physics.sty:290 fences it (pdflatex "exp[[a]b](y)"); base read no power there, by accident of its first-`]` reading,
     so the paired reading of PHYSOPTNEST (OD #1265) made it a regression; 1
+  - ITEMLABELPERF — [perf] a speculative label copy (OD #1250) costs ~215k instructions (+6.69 % on 2000
+    `\item[\textbf{…}]`; real papers +0.05-0.09 %); profile first (`kit/perf_profile.sh`, symbolized build). Candidates:
+    `save_diagnostic_gates`' clone of the report maps (`common/error.rs` ~543), one speculative run per `\lx@tags` (not
+    for description); the journal levers (state.rs ~6981-6988, ~1176-1181) are bounded small; 3
+  - MSCOUNTLATEX — [binding] plain's `\mscount` is defined in LaTeX mode (KPE #1413), so a raw pst-node.tex (pst-circ)
+    `\psspan` loops to Fatal:TooManyErrors; pdflatex 0 `!`; RED repros `psspan_raw_pst_node_tex_loops_red`,
+    `mscount_undefined_in_latex_red`; 2
+  - DEBUGLOOPOOM — [perf] at `-v -v` a long plain loop (~730M tokens or more) ends in `Fatal:oom:alloc_failed` (a 6.5 GB
+    allocation) where the default verbosity converts it in 91 MB: something accumulates per token or per progress step
+    at Debug level; base the same (a plain-TeX `\loop` of 9.5M iterations, ~114 tokens each, at `-v -v`); 1
 ---
 
 ## v0.8.2 worklist — ranked, untouched until v0.8.1 ships (DG 2026-11-28)
@@ -2841,10 +2853,6 @@ v0.8.1 ships. A new finding of those classes, or an approach-breaker, joins v0.8
     geometry's `textheight=` (569.05511pt), and the body's `\vsize` follows; CLSPI, a class binding's `\parindent` is
     not the class's, still open after #1231 (IEEEtran and revtex4-2 15pt, pdflatex 10pt; acmart 12pt, pdflatex 10pt,
     acmart.cls:778-785; beamer and moderncv 0pt in pdflatex); 2
-  - ITEMLABELPERF — [perf] a speculative label copy (OD #1250) costs ~215k instructions (+6.69 % on 2000
-    `\item[\textbf{…}]`; real papers +0.05-0.09 %); profile first (`kit/perf_profile.sh`, symbolized build). Candidates:
-    `save_diagnostic_gates`' clone of the report maps (`common/error.rs` ~543), one speculative run per `\lx@tags` (not
-    for description); the journal levers (state.rs ~6981-6988, ~1176-1181) are bounded small; 3
   - AGUOLDKP — [binding] the unbound AGU classes read raw (agujournal, agujournal2018, agujournalarxiv, agujournal2025)
     set `{keypoints}` as a starred heading over a body `itemize` and `\correspondingauthor` as a footnote: words kept,
     no frontmatter note (agujournal2019's binding, AGUKEYPOINTS). 1802.08867 (agujournal), 1802.07556, 1807.03239,
@@ -2853,12 +2861,6 @@ v0.8.1 ships. A new finding of those classes, or an approach-breaker, joins v0.8
     (listings.sty:627-660) are undefined in our binding (Perl's too, listings.sty.ltxml): a style naming one, as
     `commentstyle={\lst@column@fullflexible\color{teal}}` does, errs once (pdflatex 0); the binding models no column
     boxing, so empty macros are its faithful form. Witnesses 2312.13828, 1411.7188, 1511.04380; 1
-  - MSCOUNTLATEX — [binding] plain's `\mscount` is defined in LaTeX mode (KPE #1413), so a raw pst-node.tex (pst-circ)
-    `\psspan` loops to Fatal:TooManyErrors; pdflatex 0 `!`; RED repros `psspan_raw_pst_node_tex_loops_red`,
-    `mscount_undefined_in_latex_red`; 2
-  - DEBUGLOOPOOM — [perf] at `-v -v` a long plain loop (~730M tokens or more) ends in `Fatal:oom:alloc_failed` (a 6.5 GB
-    allocation) where the default verbosity converts it in 91 MB: something accumulates per token or per progress step
-    at Debug level; base the same (a plain-TeX `\loop` of 9.5M iterations, ~114 tokens each, at `-v -v`); 1
   - FMICONINNAME — [frontmatter] an icon in an author name line becomes name text (the icon lost); pdflatex prints the
     icon; 1
   - PGFKEYSNATIVENOEXP (P3, RUST-ONLY) — [expansion] the native pgfkeys key names (pgfkeys_code_tex.rs

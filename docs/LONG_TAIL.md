@@ -1066,7 +1066,8 @@ Rules:
     prints `Y`; `escapechar=!` + `[language={[95]Fortran}]` likewise; clearing `escapechar` does not bring a `!` comment
     back; site `lst_set_defesc` (listings_sty.rs ~:877) and the shared `LST_DELIM@<char>` slot; 1
   - LSTILLEGALTYPE — (issue 1133 round-2 review, pre-existing) `deletestring=[l]` and other illegal types raise no Error
-    where pdflatex stops with `Package Listings Error: Illegal type 'l'`; 1
+    where pdflatex stops with `Package Listings Error: Illegal type 'l'`; an illegal delimiter type (`[ib]`, `[si]`) is read
+    silently, and `[im]`/`[idb]` are not invisible; 1
   - ISSUE1135-SAFARI — (issue 1135) the floats' `align-items: safe center` (OD #1199) is measured in Chrome and Firefox
     only; Safari/WebKit is untested (`\begin{figure}\begin{tabular}{l}<long line>\end{tabular}\end{figure}` at 375 px);
     an engine without `safe` keeps the `center` fallback, today's rendering; 1
@@ -1230,6 +1231,9 @@ Rules:
     prints it there; 1
   - PHYSPVARG — [binding] `\pv(x)`, `\PV[a]` read an argument physics.sty:274-276 does not (`{…}` only); pdflatex "P(x)
     + P.V.[a]", ours principal-value applied; 1
+  - ARABTEXRAW — arabtex without utf8 (`\setcode{arabtex}` transliteration, 8-bit scanners) still prints xnsh glyph
+    slots in visual order; with ARABTEXTRANSUTF8 (`\transtrue`/`\arabfalse` and ASCII inside `\RL` under utf8,
+    2212.06468) it needs a transliteration-to-Unicode table; 5
 
 ## Notes (no weight; SYNC_STATUS rule 8)
 
@@ -1287,7 +1291,6 @@ Findings under the admission bar, one line each, folded from the pull requests' 
 - NAMEREFDOT: a `\nameref` keeps the title's final period, which nameref.sty:69-76 strips; Perl the same.
 - LSTLANGUNDEF: an undefined `language=` raises no Error (pdflatex errs); an unknown dialect falls back to the dialect-free language.
 - LSTFIRSTLAST: `firstnumber=last` after a 3-line listing numbers from 3; pdflatex from 4.
-- LSTILLEGALTYPE: an illegal delimiter type (`[ib]`, `[si]`) is read silently; `[im]`/`[idb]` are not invisible.
 - LSTHTMLKW: an HTML keyword is styled outside a tag; pdflatex styles it only inside one.
 - VERBENDPAR: text, a fancyvrb `Verbatim`, text with no blank line runs on as one paragraph (pdflatex and Perl split it).
 - VBOXPARA: a `<p>` opened by vertical-mode `\hbox`es outlives vertical mode (Perl the same).
@@ -1375,9 +1378,6 @@ Findings under the admission bar, one line each, folded from the pull requests' 
 - TOCLISTCONV: subfigures join the list of figures, and a bibliography with no `\addcontentsline` the contents, where TeX lists neither; `\contentsuse{name}{ext}` lists are not probed.
 - Partial lists follow document order; TeX lists floats in page order (a float that drifts past `\startlist`).
 - SALVFRACSTYLE: a salvaged `\frac` in a display row is marked text style where pdflatex sets it display size.
-  - ARABTEXRAW — arabtex without utf8 (`\setcode{arabtex}` transliteration, 8-bit scanners) still prints xnsh glyph
-    slots in visual order; with ARABTEXTRANSUTF8 (`\transtrue`/`\arabfalse` and ASCII inside `\RL` under utf8,
-    2212.06468) it needs a transliteration-to-Unicode table; 5
 - AMSREFSTHEBIB: under amsrefs, `{thebibliography}` is `\bibdiv\biblist` (amsrefs.sty:1269-1275), so a `\bib` inside it prints where it stands; ours sorts it, as base (repro `scratch_AMSREFSORDER/r3/m/m08_thebib.tex`). Fix: mark it too.
 - AMSREFSCITESORT: amsrefs' default `sorted-cites`/`compressed-cites` (amsrefs.sty:1605-1663) are not honoured: `\cite{Zeta,Mu,Alpha}` gives `[1, 3, 2]` (PDF `[1–3]`).
 - AMSREFSCITENOTE: `\cite{key}*{note}` renders `[2]*p. 3` (PDF `[2, p. 3]`); AMSREFSSTAR: `\bib*` stored entries (`\DefineJournal`) are not handled.
@@ -1385,7 +1385,6 @@ Findings under the admission bar, one line each, folded from the pull requests' 
 - ARABTEXLT: a `<` inside a nested argument of `\RL`/`arabtext` (`\mbox{x<y>z}`) is still read as a Roman insertion.
 - ENDDOCOPENENV: an environment open at `\end{document}` gives a Warning where LaTeX errs "ended by \end{document}".
 - COLLCELLTEX: an `array`'s Math `tex` attribute shows the `\\` that collcell inserts before the end.
-- COVERCREATOR (open): RED repro `sectioning-frontmatter/cover_class_author_prints_in_place`; design: run a class's printing `\author` on the cover in place, as OD #629 runs `\title` (extend `titlepage_class_call`); classing the cover instead moves the title block below the abstract (1006.5322).
 - CREFBOXREPLAY: a `\cref` measured in a box that never reaches the page (`\settowidth`, an unused `\sbox`) replays no held Error (pdflatex 2, ours 0); RED `cleveref_reference_in_an_unused_box_replays_red`.
 - CREFREPLAYONCE: two references printing one erring held tag give 1 Error, pdflatex 2 (by design, ruling 7e).
 - CREFSIBLINGLABEL: a label in a caption-less sibling minipage ties to the outer figure ("Figure 1"; pdflatex "??").
