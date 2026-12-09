@@ -16,3 +16,7 @@
   LaTeXML.css; the indent stays 5em (enumitem: the widest label's width); layout only.
 - ENUMINBOX: a nextline/multiline description in a minipage or a tabular `p{}` cell is a `span.ltx_description`, so
   the `dl.`-keyed layout rules do not apply; layout only.
+- ENUMNLURL: a `style=nextline` label that cannot break (`\url{…}`) overflows a 375px page in Chrome (base too);
+  `overflow-wrap:anywhere` on the nextline `dt` fits it; Firefox breaks it; layout only.
+- ENUMSHRINK: a multiline description inside an `{enumerate}` item: the item's inline-block para shrinks, so the label
+  column is ~91px at 820px and a long word splits mid-word (base/r2 overlapped); layout only.

@@ -2,13 +2,13 @@
 %   item: its labels are `dt.ltx_item` under LaTeXML.css's `.ltx_itemize .ltx_item, .ltx_enumerate .ltx_item`
 %   `white-space:nowrap`, so the label rules set `white-space:normal`; layout only (no XML change).
 %   OXIDIZED_DESIGN_DIVERGENCES #1264.
-% witness: synthetic (issue 1210; review of ENUMNEXTLINE round 2)
+% witness: synthetic (issue 1210)
 % oracle:  pdflatex (TL 2025) 0 errors: the multiline labels broken and hyphenated inside the margin, overprinting
 %   their bodies (enumitem's parbox, as at top level); "A rather long label … phone" then "screen" on lines of their
 %   own above "Inner body text."
-% engines: rust ENUMNEXTLINE r2 (default CSS): the labels stay on one line; at 820px two (Chrome) / three (Firefox)
-%   multiline labels run over their bodies, at 375px the page is 535px / 623px wide. r3: no label over its body,
-%   the page 820px / 375px in both.
+% engines: rust before the reset (default CSS): the labels inherit `nowrap` and stay on one line; at 820px two
+%   (Chrome) / three (Firefox) multiline labels run over their bodies, at 375px the page is 535px / 623px wide.
+%   With it: no label over its body, the page 820px / 375px in both. Base (no class): the labels run in.
 % expect:  0 errors, 0 warnings; guard perfect_kernel_batchenumnextline::description_label_wraps_inside_an_item_list.
 % status:  RED -> GREEN (ENUMNEXTLINE)
 % preload: ar5iv.sty
