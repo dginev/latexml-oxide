@@ -181,7 +181,7 @@ LoadDefinitions!({
   // The runtime tree's pdfTeX revision, as its banner's (Perl's is 19, pdfTeX.pool.ltxml:91). latex.ltx:22153-22166
   // reads glyphtounicode.tex inside an `\edef` for a pdfTeX before 1.40.22, which a LaTeX `\input` there breaks
   // (issue 1277, `\input glyphtounicode-cmex` appended; pdftex at revision 19 errs the same; OXIDIZED_DESIGN_DIVERGENCES #1272).
-  // A token body, as Perl's: `\meaning` is `macro:->28` and the dump carries it.
+  // Token bodies, as Perl's, so `\meaning` shows the number (`macro:->28`); the dump's expl3 copies alias these.
   let year = crate::dump_paths::detect_ambient_texlive_year().unwrap_or(2025);
   let (revision, kpathsea) = pdftex_release(year);
   def_macro(
