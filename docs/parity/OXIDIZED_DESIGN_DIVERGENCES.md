@@ -25226,4 +25226,4 @@ ltx:theorem/ltx:proof (row AMSTHMEMBEDMARKUP).
 **Guards** `perfect_kernel_batchamsthmembed::{amsthm_patch_reads_the_display_dollars,
 amsthm_patch_runs_inside_the_display, class_copy_inlining_amsthm_defines_proof,
 display_bracket_meaning_carries_the_dollars, display_bracket_markup_unchanged}` (repros
-`tools/perfect_kernel/repros/stand-in-copies/amsthm_inlined/`).
+`tools/perfect_kernel/repros/class-bindings/amsthm_inlined/`).

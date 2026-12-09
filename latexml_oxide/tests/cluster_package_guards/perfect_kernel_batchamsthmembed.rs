@@ -3,7 +3,7 @@
 //! papers; math0512035, 1209.0223, 1206.1523, math0612455) patch `\[` by `\expandafter\@tempa\[\@nil` with
 //! `\def\@tempa#1$#2#3\@nil` (icmart.cls:1330-1333); without a `$` the read ran to the `\par` of their `{proof}`.
 //! TL 2025 pdflatex errs on the idiom too (its `\[` is robust); the oracle is pdflatex with LaTeX 2004's `\[`
-//! restored. Repros `tools/perfect_kernel/repros/stand-in-copies/amsthm_inlined/`.
+//! restored. Repros `tools/perfect_kernel/repros/class-bindings/amsthm_inlined/`.
 use latexml::util::test::{assert_element, convert_files_with, convert_with, xml_element};
 
 use super::{
@@ -16,7 +16,7 @@ const PRELOAD: &str = "ar5iv.sty";
 macro_rules! repro {
   ($path:literal) => {
     include_str!(concat!(
-      "../../../tools/perfect_kernel/repros/stand-in-copies/amsthm_inlined/",
+      "../../../tools/perfect_kernel/repros/class-bindings/amsthm_inlined/",
       $path
     ))
   };
