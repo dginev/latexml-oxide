@@ -1,19 +1,23 @@
 ## Rows
 
-v0.8.2:
+v0.8.1:
 
   - IFSTUBPERUSE — [expansion] an undefined `\ifX`'s reading is decided at its first use and stands: a first use its
     input closes makes it `\iffalse`, so a later use nothing closes skips the rest of its file (`First use \ifdraft
     Draft\else Final\fi{} closed. Second use \ifdraft unclosed words. Tail words kept.` keeps nothing after "Second
     use"; pdflatex keeps it all; review probe q10second.tex), likewise a first use closed in an `\edef`, `\message`
     or `\expanded` text, then a bare unclosed use (`\edef\x{\ifXk A\else B\fi}` … `\ifXk Later bare use unclosed
-    words.` stops after the bare use; round-1 review probe b5later.tex); decide per use (OD #1269 residual); 2
+    words.` stops after the bare use; round-1 review probe b5later.tex). The kept `\iffalse` also counts as an opener
+    in every later skip, where TeX's `pass_text` (tex.web §494, `cur_cmd=if_test`) passes an undefined name by.
+    Decide per use, the name staying undefined (OD #1269 residual); content loss, the defect IFSTUBRUNOFF fixes, at a
+    second use; 2
+
+v0.8.2:
+
   - IFSTUBTEXTFONT — [expansion] a closer from the surrounding command's own code closes the name: `\textit{\ifB
     italic words}` (latex.ltx `#1\check@icr\expandafter\egroup\fi`) skips the argument's words and the `\egroup`, and
     the font runs on (review probe q9wrap.tex: P2 and P6, `\textit` and `\textsc`, lose their words); only TeX's
     reading of the name fixes it; 2
-  - IFSTUBCROSSNAME — [expansion] the lookahead counts as openers the name itself and defined conditionals only; count
-    an undefined `\if…` name met while reading ahead as one too, as its own stub would be (review); 1
   - AIPPROCIFTHEN — [binding] aipproc's binding, as Perl's, loads no ifthen: hep-ex0402009 typesets both `\ifthenelse`
     branches, 52 "Attempt to end mode math" Errors from the unused branch's `$\rho\$` typo
     (beauty_vub_proceedings.tex:737). The class is not in TL 2025; 1
@@ -31,6 +35,10 @@ v0.8.2:
 
 ## Notes
 
+- IFSTUBCROSSNAME (withdrawn): the lookahead counts as openers the name itself and defined conditionals only, as the
+  skip it predicts does and as TeX's `pass_text` does (tex.web §494 counts `cur_cmd=if_test`; an undefined name is not
+  one, and nothing is expanded while skipping). Counting an undefined `\if…` met ahead would make the lookahead
+  disagree with the skip.
 - IFSTUBCLOSED (stub reading): an undefined `\ifX` its input closes keeps Perl's `\newif` reading (`\ifdraft A\else
   B\fi` gives "B" with 1 Error; TeX "A B" with 3), also where the closer belongs to other code, and in an `\edef`'s
   text (`\edef\v{\ifX A\else B\fi}` gives "B"; TeX "AB" with 3 `!`) (OD #1269).
