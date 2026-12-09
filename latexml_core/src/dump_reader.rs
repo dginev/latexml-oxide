@@ -262,12 +262,8 @@ fn parse_and_load(line: &str) -> Result<bool, String> {
     // `fontdimen_fontinfo_*_N` record goes into its font's array).
     // An unconditional global write, bar `load_value`'s skip lists.
     //
-    // Skip MAX_ERRORS: it was set to 1_000_000 in `ini_tex.rs` during
-    // dump-build (to let raw latex.ltx run through transient errors)
-    // and got captured into the dump. Loading that into a regular
-    // conversion lets runaway error cascades (e.g. AmS-TeX `\cases`
-    // mis-parse → 1M `\hbox`/`&` errors per paper) bypass the 10000
-    // default cap. Filter at read time so existing dumps are clean.
+    // Skip MAX_ERRORS: older dumps carry the 1_000_000 `ini_tex.rs` set for the build until issue 1277, which let
+    // runaway cascades past the default cap of 100 (AmS-TeX `\cases` mis-parse); dump_writer no longer writes it.
     "V" if key == "MAX_ERRORS" => Ok(false),
     "V" => load_value(key, data),
     // IA: a font's parameter array (`\fontdimen`; expl3 keeps its intarrays

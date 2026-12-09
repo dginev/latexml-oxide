@@ -785,11 +785,14 @@ LoadDefinitions!({
 });
 
 /// The pdfTeX revision and kpathsea version of a TeX Live release (`\pdftexrevision`, `\pdftexbanner`): a year's
-/// final tree, so its post-release pdfTeX where there is one (2021, 2025); pdftex/NEWS and kpathsea/NEWS, which name
-/// the TeX Live year from 2011.
+/// final tree, so its post-release pdfTeX where there is one (2021, 2025); from pdftex/NEWS, which dates each release
+/// and names the TeX Live year from 2011, and kpathsea/NEWS, which names it from 2008. Older trees get 2009's, a floor
+/// we chose.
 fn pdftex_release(year: u32) -> (&'static str, &'static str) {
   match year {
-    ..=2011 => ("12", "6.0.1"),
+    ..=2009 => ("10", "5.0.0"),
+    2010 => ("11", "6.0.0"),
+    2011 => ("12", "6.0.1"),
     2012 => ("13", "6.1.0"),
     2013 => ("14", "6.1.1"),
     2014 => ("15", "6.2.0"),

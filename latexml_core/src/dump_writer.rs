@@ -156,14 +156,9 @@ pub fn write_dump(
       continue;
     }
 
-    // Skip MAX_ERRORS — `ini_tex.rs:189` raises it to 1_000_000 during
-    // dump-build (so raw latex.ltx + expl3-code.tex can run through
-    // transient errors). It must NOT leak into runtime conversions:
-    // a 1M cap lets runaway error cascades (e.g. AmS-TeX `\cases` mis-
-    // parse → 1M `\hbox`/`&` per paper, math0205073) bypass the
-    // 10000 default. dump_reader has a parallel filter for the
-    // already-shipped dumps; this filter keeps future regenerations
-    // clean.
+    // Skip MAX_ERRORS: the error cap is a run's, never a format's. `ini_tex.rs` raised it to 1_000_000 for the build
+    // until issue 1277, and a dump that carried it let runaway cascades past the default 100 (AmS-TeX `\cases`
+    // mis-parse, math0205073). dump_reader drops it from dumps written before this filter.
     if matches!(*table, TableName::Value) && key_str == "MAX_ERRORS" {
       skipped += 1;
       continue;

@@ -4,9 +4,9 @@
 %          branch and errs (2 `!`, "File ended while scanning use of \reserved@a"), as `pdftex -ini` of latex.ltx at 19 errs
 %          on the issue's tree ("Argument of \@iinput has an extra }", the init's first Error)
 % engines: rust (MAINDEC09d) = `\pdftexrevision` 19 (Perl's, pdfTeX.pool.ltxml:91) beside a 1.40.28 banner: the `\edef`
-%          branch, 4 Errors + Fatal (no document)
+%          branch, 9 Errors + Fatal (no document)
 %          `\meaning\pdftexrevision` is Perl's `macro:->19`; ISSUE1277 round 0 `macro:->CODE(pdftexrevision)` (and
-%          `\pdftexbanner`'s `CODE(pdftexbanner)`): closure bodies, which the dump cannot carry
+%          `\pdftexbanner`'s `CODE(pdftexbanner)`): closure bodies
 % expect:  0 errors, 0 warnings; "SAME INNER."; "[macro:->28] SAME SAME" (TL 2025; the tree's revision): token bodies,
 %          Perl's shape with the tree's numbers (pdflatex prints "[\pdftexrevision] DIFFERENT DIFFERENT", its primitives'
 %          names, 0 `!`)
