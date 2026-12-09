@@ -25059,3 +25059,26 @@ batchfloatinnote_sibling_wrap_floats_leave_a_quote_and_stay_in_a_note,
 batchfloatinnote_a_wrapfigure_opening_a_revtex_abstract_follows_it,
 batchfloatinnote_floats_from_two_quotes_keep_document_order, batchfloatinnote_a_wrap_float_in_a_box_is_set_in_place,
 batchfloatinnote_conditional_wrap_floats_leave_a_quote_or_stay}`.
+
+### 1258. physics' `\fbraces`, `\opbraces`, `\trigbraces` are bound; they apply a document's operator (PHYSOPBRACES)
+
+**Rule**: `latexml_package/src/package/physics_sty.rs` defines physics.sty's public builders (`\protected`, as ltcmd
+makes them), reading as their text reads: `\fbraces` (:158-173) a `*` or `\big`…`\Bigg` size, then the two fences, the
+operator and its argument, the star winning over a size (:161-162); `\opbraces{ m g o d() }` (:279-298) fences a
+`{…}`, else a `[…]`, else a `(…)` argument, and leaves what follows a fenced one in the input (the text prints `[#3]`,
+`(#4)` as written); `\trigbraces{ m o d() }` (:300-305) raises the operator to a `[…]` power before a `(…)` argument,
+else prints `[…]` as written. Each builds `\lx@physics@operatorP`'s dual (`phys_braces_dual`) around the document's
+operator, the content applying it with no meaning, the fenced arguments read align-safe (`phys_read_optional`,
+`phys_read_arg`). The presentation operator is an OPFUNCTION, as `\lx@physics@operatorP`'s are (Perl
+physics.sty.ltxml:291): one with no role of its own, UNKNOWN being none (`\sin^2`, `S_{k}`, a bare `h` before `|z|`),
+is wrapped so (`\lx@physics@opfunction`), so it applies; `\nabla` or `\operatorname{sgn}` keeps its own. A document's
+`\renewcommand` replaces them.
+**Perl behavior**: physics.sty.ltxml defines none of them, so
+`\DeclareDocumentCommand\sgn{}{\opbraces{\operatorname{sgn}}}` gives `Error:undefined:\opbraces` and an `<ERROR>` per
+use (1806.11511, 2001.00032, 2212.05351, 2408.08948, 2511.15350, 2604.24399, 2607.27313; ours the same before).
+**Why**: the raw text cannot stand in: `\argopen`'s `\mathopen{}\mathclose\bgroup\left` leaves an empty
+`absent` wrap in our math, and `\lparen` (physics.sty:31) is undefined here. Not changed: the built-in operators keep
+`\lx@physics@operatorP`, so `\exp[2](x)` stays a power where `\opbraces`' text fences `[2]` (pdflatex "exp[2](x)").
+**Guards** `perfect_kernel_batchphysopbraces::physics_opbraces_trigbraces_fbraces_apply_the_documents_operator`; repro
+`tools/perfect_kernel/repros/parameter-conditional/physics_opbraces_wraps_the_documents_operator.tex` (control
+`physics_opbraces_control_builtin_operators.tex`).

@@ -180,8 +180,8 @@ Rules:
     `\tr`/`\Tr` aliases, physics.sty:353-354/371-372) are `\DeclareDocumentCommand`s still unprotected here; no loop
     found (`\edef\x{\svmqty{a}}` clean). Protect them with the others. Post-release; 1
   - PHYS-COTH — physics.sty:346 redefines `\coth` as its other hyperbolic functions; doing so here moves the
-    complex/physics golden (TRIGFUNCTION). Also undefined: `\homework`, `\braces`, `\fbraces`, `\argopen`,
-    `\argclose`, `\opbraces`, `\trigbraces`. Post-release; 1
+    complex/physics golden (TRIGFUNCTION). Also undefined: `\homework`, `\braces`, `\argopen`, `\argclose`
+    (`\fbraces`, `\opbraces`, `\trigbraces`: PHYSOPBRACES, OD #1258). Post-release; 1
   - FMTOWNEDIT — (LTXOWN review, OD #1142) a paper's copy of a format-owned module that is not byte-identical is
     replaced even when the author edited it on purpose: TL's babel.sty plus `\gdef\mybabelextra{EXTRA}` gives an
     undefined `\mybabelextra` (pdflatex prints EXTRA); a private `xparse.sty` defining `\authorsnote` loses it (2 E).

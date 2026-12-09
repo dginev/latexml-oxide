@@ -1,0 +1,34 @@
+% witness: 1806.11511, 2001.00032, 2212.05351, 2408.08948, 2511.15350, 2604.24399, 2607.27313 (`\DeclareDocumentCommand
+%          \sgn{}{\opbraces{\operatorname{sgn}}}`); physics.sty:158-173 `\fbraces`, :279-298 `\opbraces{ m g o d() }`,
+%          :300-305 `\trigbraces{ m o d() }`: `\opbraces`' `[…]` is a bracket fence, `\trigbraces`' a power before `(…)`
+% oracle:  pdflatex 0 errors; "sgn(x) + sgn[a/b] + sgn{y} + sinc(x) + sinc²(x) + sgn z" / "sgn[2](x) + sgn{a}[b](c)" /
+%          "sinc[2]x + sinc y" / "E[X] + δ(x)" / "f(x) + g{y} + h[z]" / align "a = sgn[p q]", "c = sinc(p q)" /
+%          "sgn(x)" (edef) / "sgn(x)" (redefined); "sin²(x) + sgn²(x) + sgn_k[y]" /
+%          "h|z| + ω²(x) + z*(t) + f(x) + ∇(f)" (`\fbraces*\big`: the star wins, plain fences)
+% engines: rust MAIN1242base 3 errors (`\opbraces`, `\trigbraces`, `\fbraces` undefined); perl 0.8.8 the same 3
+%          (physics.sty.ltxml defines none of them)
+% expect:  0 errors, 0 warnings; each applies the document's operator to its argument (an `XMDual` with no meaning),
+%          `\trigbraces`' `[2](x)` raises it to a power, `\opbraces`' `[2](x)` fences 2 and leaves `(x)`; a scripted
+%          or role-less operator is an OPFUNCTION, applied in MathML (`&#x2061;`), `\nabla` keeps its role
+% status:  RED (MAIN1242base) -> GREEN (PHYSOPBRACES); the operator rows RED (PHYSOPBRACES, `&#x2062;`) -> GREEN
+\documentclass{article}
+\usepackage{amsmath,amssymb,physics}
+\DeclareDocumentCommand\sgn{}{\opbraces{\operatorname{sgn}}}
+\DeclareDocumentCommand\sinc{}{\trigbraces{\operatorname{sinc}}}
+\newcommand\m{}
+\newcommand\conj[1]{\opbraces{{#1}^\ast}}
+\begin{document}
+$\sgn(x) + \sgn[\frac{a}{b}] + \sgn{y} + \sinc(x) + \sinc[2](x) + \sgn z$
+$\sgn[2](x) + \sgn{a}[b](c)$
+$\sinc[2] x + \sinc{y}$
+$\opbraces{\mathbb{E}}[X] + \trigbraces{\delta}(x)$
+$\fbraces{(}{)}{f}{x} + \fbraces*{\lbrace}{\rbrace}{g}{y} + \fbraces\big{[}{]}{h}{z}$
+\begin{align}
+a &= \sgn[\begin{matrix} p & q \end{matrix}] \\ c &= \sinc(\begin{matrix} p & q \end{matrix})
+\end{align}
+$\opbraces{\sin^2}(x) + \opbraces{\operatorname{sgn}^2}(x) + \opbraces{\operatorname{sgn}_k}[y]$
+$\fbraces\Bigg{|}{|}{h}{z} + \opbraces{\mathop{\omega\m}\nolimits^{2}}(x) + \conj{z}(t) + \fbraces*\big{(}{)}{f}{x}
++ \opbraces{\nabla}(f)$
+\edef\foo{\sgn(x)}$\foo$
+\renewcommand\opbraces[1]{#1}$\sgn(x)$
+\end{document}

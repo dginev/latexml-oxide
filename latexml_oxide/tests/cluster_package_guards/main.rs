@@ -802,6 +802,8 @@ mod perfect_kernel_batchpgf1007;
 /// PGFMATHSP: pgfmath computes on scaled points as pgf does, its digits pdflatex's (OD #1229).
 mod perfect_kernel_batchpgfmathsp;
 mod perfect_kernel_batchphantom;
+/// PHYSOPBRACES: physics' public `\fbraces`, `\opbraces`, `\trigbraces` around a document's own operator (OD #1258).
+mod perfect_kernel_batchphysopbraces;
 /// PICCAP: a caption in a box in a picture goes to its own float when it alone can; the picture stays whole (OD #529).
 mod perfect_kernel_batchpiccap;
 /// PLACEFIX: run 397's placement rulings — a BibTeX month macro warns, a theorem in an abstract dissolves, a nomenclature
