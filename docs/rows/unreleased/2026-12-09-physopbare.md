@@ -1,5 +1,12 @@
 ## Rows
 
+v0.8.1:
+
+  - PHYSOPTNEST — physics' ltcmd `o` arguments (`\opbraces`, `\trigbraces`, the `\dv`/`\pdv` degrees) pair nested
+    brackets (ltcmd.dtx:3428-3434); `phys_read_optional` (physics_sty.rs:176) stops at the first `]`, as Perl's
+    `readOptional` does (physics.sty.ltxml:283/374/407): `\Tr[\fat[\ell]{h}\,\phi]` mis-nests its fence silently
+    (1810.05092, 2409.06317; 4 of 763 census physics papers). Fix: pair `[`/`]` at brace level 0; 1
+
 v0.8.2:
 
   - PHYSNOTRIG — physics.sty:308-374: under `notrig` the trig family and `\exp`, `\log`, `\ln`, `\det`, `\Pr` stay the
