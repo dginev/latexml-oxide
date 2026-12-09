@@ -85,8 +85,6 @@
       <tag role="refnum">3</tag>
       <tag role="typerefnum">Table 3</tag>
     </tags>
-    <caption><tag close=": ">Table 3</tag>Caption in middle</caption>
-    <toccaption><tag close=" ">3</tag>Caption in middle</toccaption>
     <tabular>
       <tr>
         <td align="left" border="l r t" vattach="top"/>
@@ -129,6 +127,8 @@
           </inline-block></td>
       </tr>
     </tabular>
+    <caption><tag close=": ">Table 3</tag>Caption in middle</caption>
+    <toccaption><tag close=" ">3</tag>Caption in middle</toccaption>
   </table>
   <table inlist="lot" labels="LABEL:cap-end" xml:id="S0.T4">
     <tags>
@@ -136,8 +136,6 @@
       <tag role="refnum">4</tag>
       <tag role="typerefnum">Table 4</tag>
     </tags>
-    <caption><tag close=": ">Table 4</tag>Caption at end</caption>
-    <toccaption><tag close=" ">4</tag>Caption at end</toccaption>
     <tabular>
       <tr>
         <td align="left" border="l r t" vattach="top"/>
@@ -166,5 +164,7 @@
           </inline-block></td>
       </tr>
     </tabular>
+    <caption><tag close=": ">Table 4</tag>Caption at end</caption>
+    <toccaption><tag close=" ">4</tag>Caption at end</toccaption>
   </table>
 </document>

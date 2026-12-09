@@ -1,0 +1,33 @@
+% mechanism: latexml_package longtable_sty.rs `\@@longtable`'s after_digest: every body caption written before the
+%   body's first row (`leading_body_captions`) follows the head's captions before the tabular, as longtable prints
+%   them above the rows (longtable.sty:455-469); only the first was, when no head caption stood, the others set
+%   after the tabular (OD #1187). OD #1268.
+% witness: synthetic (issue 1250's form 2 with a note under the title; LTBODYCAP's `\caption*` notes)
+% oracle:  pdflatex 0 errors: "Table 1: Title", "A note under the title", 1 2, 3 4; "Table 2: Head title", A B,
+%          "Body note", 1 2
+% engines: rust MAINDEC09c = both notes after their tabular, 0 warnings; Perl 0.8.8 (2026-12-09) = "Table 1: *" and
+%          "Table 2: Head title" above, each note's text a table row (`\caption*` unread, KNOWN_PERL_ERRORS #363)
+% expect:  each table's captions, in order, before its tabular (the second's note above its head row A B, where
+%          pdflatex prints it between head and body); 0 errors, 0 warnings
+% status:  RED (MAINDEC09c) -> GREEN (ISSUE1250)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<toccaption><tag close=" ">1</tag>Title</toccaption> <caption>A note under the title</caption> <tabular`
+% row:     has `<toccaption><tag close=" ">2</tag>Head title</toccaption> <caption>Body note</caption> <tabular`
+% row:     lacks `</tabular> <caption`
+\documentclass{article}
+\usepackage{longtable}
+\begin{document}
+\begin{longtable}{cc}
+\caption{Title}\\
+\caption*{A note under the title}\\
+1 & 2\\
+3 & 4\\
+\end{longtable}
+\begin{longtable}{cc}
+\caption{Head title}\\ A & B\\
+\endhead
+\caption*{Body note}\\
+1 & 2\\
+\end{longtable}
+\end{document}
