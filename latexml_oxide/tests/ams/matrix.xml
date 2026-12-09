@@ -197,7 +197,7 @@
     <equation xml:id="S0.Ex7">
       <Math mode="display" tex="\begin{smallmatrix}a&amp;b\\&#10;c\\&#10;\end{smallmatrix}" text="Array[[a, b], [c]]" xml:id="S0.Ex7.m1">
         <XMath>
-          <XMArray>
+          <XMArray class="ltx_scriptstyle_array">
             <XMRow>
               <XMCell align="center">
                 <XMTok font="italic" fontsize="70%" role="UNKNOWN">a</XMTok>

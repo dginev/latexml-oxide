@@ -20304,7 +20304,7 @@ lstmisc.sty:1387-1399 keeps such a value as `\lst@frame`, and the frame code dra
 holds: no frame. **Rust.** `lst_frame_sides` (listings_sty.rs) returns no frame for it, as TeX. **Guard**:
 `perfect_kernel_batchups1::fboxsep_pads_fcolorbox_boxed_and_listing_frames` (its `frame=xyz` listing).
 
-### 1041. `<mtable>` carries no default `rowspacing="0pt"` (issue 695)
+### 1041. `<mtable>` carries no default `rowspacing="0pt"` (issue 695); scriptstyle arrays tighten by class (1254)
 
 **Perl.** `pmml_array` writes `rowspacing` from the XMArray's `rowsep` (default `0pt`) on every table of two or more
 rows (MathML.pm:478-481). **Rust.** The same, except that a missing or zero `rowsep` writes nothing
@@ -20321,6 +20321,25 @@ LaTeXML.css keys `justify-items` on it (#809). The other non-Core attributes sti
 `cluster_cli::aligned_mtable_columnspacing_zero::aligned_emits_zero_columnspacing_and_css_resets_mtd_padding` (the
 four whole `<mtable>` elements: two default, two with the author's `rowspacing`); repro
 `tools/perfect_kernel/repros/alignment/mtable_no_rowspacing.tex`.
+
+**The scriptstyle arrays** (issue 1254, DG ruling 2026-12-09). amsmath sets a `smallmatrix`'s rows a `\baselineskip`
+of `6\ex@` apart (6pt at 10pt), and a `\lineskip` of `1.5\ex@` only where the rows' ink would come closer
+(`\lineskiplimit\lineskip`; amsmath.sty:1060-1066); a `{subarray}`'s (`\substack`, :1059) `\baselineskip` is fontdimen10
++ fontdimen12 of `\scriptfont2`, its `\lineskip` 3 × fontdimen8 of `\scriptfont3`, 3 rule widths (:1030-1041). pdflatex
+sets their baselines 0.60-0.64 em and 0.62 em apart, a `pmatrix`'s 1.2 em. Without a rowspacing their rows stood 0.93
+and 0.86 em apart in Chrome (the `<mtd>`'s 0.5ex padding), 1.62 and 1.11 em in Firefox. Their bindings (amsmath's
+`\smallmatrix` and `\subarray`, mathtools' `{psmallmatrix}` family starred and not, physics' `\lx@physics@smallmatrix`,
+AMS-TeX's `\lx@multilimits@`) pass `class=ltx_scriptstyle_array` to `\lx@gen@matrix@bindings`, which writes it on the
+XMArray as it writes `rowsep` (Perl's `qw(rowsep)` list, Base_XMath.pool.ltxml:586); `pmml` carries it to the
+`<mtable>` (MathML.pm:350-352). LaTeXML.css gives that class's `<mtd>` 0.15ex vertical padding and `line-height:1`:
+Playwright Chrome then sets the rows 0.63 and 0.65 em apart, close to TeX's; Firefox (build 1532) 1.56 and 0.79 em, its
+default 1ex row spacing kept (row SCRIPTARRAYFF). A table nested in such a cell and not itself one resets
+`line-height:normal`, so it keeps its row height as TeX keeps it (latex.ltx:16564-16580 `\@array` sets its own
+`\baselineskip\z@skip` and `\@arstrut`): a `pmatrix` in a `smallmatrix` cell, a `\substack` row or a `{subarray}` cell
+is 44.9 and 30.8 px high in Firefox, as before issue 1254 (38.9 and 27.2 px under `line-height:1` alone); Chrome
+ignores `line-height` there. Other arrays are unchanged. **Guard**: `cluster_cli::scriptstyle_array_class` (the whole
+`<mtable>` start tags of six forms and a `pmatrix` control, AMS-TeX's `\Sb`, both CSS rules); repro
+`tools/perfect_kernel/repros/alignment/scriptstyle_arrays_tight_rows.tex`.
 
 ### 1039. A bibliography href drops TeX's escapes (issue 808)
 

@@ -99,7 +99,7 @@ fn an_xymatrix_cell_may_open_with_substack() {
     &xml,
     "XMArray",
     &[r#"xml:id="p1.m1.pic1.m1.1""#],
-    r#"<XMArray rowsep="0pt" xml:id="p1.m1.pic1.m1.1"><XMRow xml:id="p1.m1.pic1.m1.1.1"><XMCell align="center" xml:id="p1.m1.pic1.m1.1.1.1"><XMTok font="italic" fontsize="70%" role="UNKNOWN">a</XMTok></XMCell></XMRow><XMRow xml:id="p1.m1.pic1.m1.1.2"><XMCell align="center" xml:id="p1.m1.pic1.m1.1.2.1"><XMTok font="italic" fontsize="70%" role="UNKNOWN">b</XMTok></XMCell></XMRow></XMArray>"#,
+    r#"<XMArray class="ltx_scriptstyle_array" rowsep="0pt" xml:id="p1.m1.pic1.m1.1"><XMRow xml:id="p1.m1.pic1.m1.1.1"><XMCell align="center" xml:id="p1.m1.pic1.m1.1.1.1"><XMTok font="italic" fontsize="70%" role="UNKNOWN">a</XMTok></XMCell></XMRow><XMRow xml:id="p1.m1.pic1.m1.1.2"><XMCell align="center" xml:id="p1.m1.pic1.m1.1.2.1"><XMTok font="italic" fontsize="70%" role="UNKNOWN">b</XMTok></XMCell></XMRow></XMArray>"#,
   );
   assert!(xml.contains(r#"tex="\textstyle{c}""#), "{xml}");
   assert_eq!(xml.matches("<p ").count(), 1, "{xml}");
