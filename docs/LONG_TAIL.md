@@ -1066,8 +1066,8 @@ Rules:
     prints `Y`; `escapechar=!` + `[language={[95]Fortran}]` likewise; clearing `escapechar` does not bring a `!` comment
     back; site `lst_set_defesc` (listings_sty.rs ~:877) and the shared `LST_DELIM@<char>` slot; 1
   - LSTILLEGALTYPE — (issue 1133 round-2 review, pre-existing) `deletestring=[l]` and other illegal types raise no Error
-    where pdflatex stops with `Package Listings Error: Illegal type 'l'`; an illegal delimiter type (`[ib]`, `[si]`) is read
-    silently, and `[im]`/`[idb]` are not invisible; 1
+    where pdflatex stops with `Package Listings Error: Illegal type 'l'`; an illegal delimiter type (`[ib]`, `[si]`) is
+    read silently, and `[im]`/`[idb]` are not invisible; 1
   - ISSUE1135-SAFARI — (issue 1135) the floats' `align-items: safe center` (OD #1199) is measured in Chrome and Firefox
     only; Safari/WebKit is untested (`\begin{figure}\begin{tabular}{l}<long line>\end{tabular}\end{figure}` at 375 px);
     an engine without `safe` keeps the `center` fallback, today's rendering; 1
