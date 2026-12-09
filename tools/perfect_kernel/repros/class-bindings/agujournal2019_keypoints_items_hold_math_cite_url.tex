@@ -1,0 +1,53 @@
+% witness: AGUKEYPOINTS coverage (a): `{keypoints}` items holding math, an apacite `\cite` and a `\url` (agujournal2019.cls
+%          :599-601, :1151-1153 `\RequirePackage{apacite}\let\cite\shortcite`; 1810.04324, 2003.03010)
+% oracle:  pdflatex (clean; and with 2003.03010's agujournal2019.cls): "Energy E = mc2 is kept.", "As shown by (Able,
+%          2020).", "Data at http://a.org/x."
+% engines: perl: no binding; rust MAIN1242base = 0 errors, the items one `<classification scheme="keypoints">` string
+% expect:  0 errors, 0 warnings; each item's Math, cite and url inside the highlights note
+% status:  RED (MAIN1242base) -> GREEN (AGUKEYPOINTS)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `<note role="highlights"`
+% row:     has `<note role="highlights" xml:id="id1"><text class="ltx_note_name" xml:id="id1.1">Key Points:</text><itemize xml:id="S0.I1">`
+% row:     has `<p xml:id="S0.I1.i1.p1.1">Energy <Math mode="inline" tex="E=mc^{2}" text="E = m * c ^ 2" xml:id="S0.I1.i1.p1.m1">`
+% row:     has `<p xml:id="S0.I1.i2.p1.1">As shown by <cite class="ltx_citemacro_cite">(<bibref bibrefs="ab" separator=";" show="AuthorsPhrase1Year" yyseparator=","> <bibrefphrase>, </bibrefphrase> </bibref>)</cite>.</p>`
+% row:     has `<p xml:id="S0.I1.i3.p1.1">Data at <ref class="ltx_url" font="typewriter" href="http://a.org/x">http://a.org/x</ref>.</p> </para> </item> </itemize></note>`
+% row:     has `<note role="corresponding" xml:id="id3"><text class="ltx_note_name" xml:id="id3.1">Corresponding author:</text> Ann Able, ann@a.org</note>`
+% row:     lacks `<classification`
+\begin{filecontents*}[overwrite]{agujournal2019.cls}
+\ProvidesClass{agujournal2019}
+\LoadClass{article}
+\def\journalname#1{\gdef\@journalname{#1}}
+\def\authors#1{{\centering \normalsize\bf #1\vskip12pt}}
+\def\affil#1{$^{#1}$\ignorespaces}
+\def\affiliation#1#2{{\centering{\footnotesize $^{#1}$#2\relax}\par}}
+\def\correspondingauthor#1#2{{\let\@thefnmark\relax\@footnotetext{\noindent\vrule
+height 18pt width0pt\relax\hbox to-8pt{}{\small
+Corresponding author: #1,
+{\tt #2}}}}}
+\def\keypoints{\vskip24pt\vskip1sp\subsection*{Key Points:}
+\begin{itemize}}
+\def\endkeypoints{\end{itemize}}
+\RequirePackage{apacite}
+\let\cite\shortcite
+\end{filecontents*}
+\documentclass{agujournal2019}
+\journalname{JGR: Space Physics}
+\begin{document}
+\title{A Title}
+\authors{Ann Able\affil{1}, Bob Baker\affil{2}}
+\affiliation{1}{Univ A, Graz}
+\affiliation{2}{Univ B, Wien}
+\correspondingauthor{Ann Able}{ann@a.org}
+\begin{keypoints}
+\item Energy $E=mc^2$ is kept.
+\item As shown by \cite{ab}.
+\item Data at \url{http://a.org/x}.
+\end{keypoints}
+\begin{abstract} Abstract words. \end{abstract}
+\section{Introduction} Body text.
+\begin{thebibliography}{}
+\bibitem[\protect\citeauthoryear{Able}{Able}{\protect\APACyear{2020}}]{ab} Able, A. (2020). A paper.
+\end{thebibliography}
+\end{document}

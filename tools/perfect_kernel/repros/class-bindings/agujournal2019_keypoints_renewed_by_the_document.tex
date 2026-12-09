@@ -1,0 +1,38 @@
+% witness: review of AGUKEYPOINTS (probe kp_renew): a document's own `\renewenvironment{keypoints}`
+% oracle:  pdflatex (clean): "My Points" over "1. First key point." "2. Second key point."
+% engines: perl: no binding; rust MAIN1242base = 0 errors, the binding's `<classification scheme="keypoints">` (its
+%          `\begin{keypoints}` constructor outranked the document's definition)
+% expect:  0 errors, 0 warnings; the document's heading "My Points" over its `enumerate`, no highlights note
+% status:  RED (MAIN1242base) -> GREEN (AGUKEYPOINTS)
+% preload: ar5iv.sty
+\begin{filecontents*}[overwrite]{agujournal2019.cls}
+\ProvidesClass{agujournal2019}
+\LoadClass{article}
+\def\journalname#1{\gdef\@journalname{#1}}
+\def\authors#1{{\centering \normalsize\bf #1\vskip12pt}}
+\def\affil#1{$^{#1}$\ignorespaces}
+\def\affiliation#1#2{{\centering{\footnotesize $^{#1}$#2\relax}\par}}
+\def\correspondingauthor#1#2{{\let\@thefnmark\relax\@footnotetext{\noindent\vrule
+height 18pt width0pt\relax\hbox to-8pt{}{\small
+Corresponding author: #1,
+{\tt #2}}}}}
+\def\keypoints{\vskip24pt\vskip1sp\subsection*{Key Points:}
+\begin{itemize}}
+\def\endkeypoints{\end{itemize}}
+\end{filecontents*}
+\documentclass{agujournal2019}
+\renewenvironment{keypoints}{\section*{My Points}\begin{enumerate}}{\end{enumerate}}
+\journalname{JGR: Space Physics}
+\begin{document}
+\title{A Title}
+\authors{Ann Able\affil{1}, Bob Baker\affil{2}}
+\affiliation{1}{Univ A, Graz}
+\affiliation{2}{Univ B, Wien}
+\correspondingauthor{Ann Able}{ann@a.org}
+\begin{keypoints}
+\item First key point.
+\item Second key point.
+\end{keypoints}
+\begin{abstract} Abstract words. \end{abstract}
+\section{Introduction} Body text.
+\end{document}

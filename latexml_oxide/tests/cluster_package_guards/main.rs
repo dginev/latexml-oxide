@@ -427,6 +427,7 @@ mod perfect_kernel_batchaalongext;
 mod perfect_kernel_batchabsfix;
 mod perfect_kernel_batchabsname;
 mod perfect_kernel_batchacmteaser;
+mod perfect_kernel_batchagukeypoints;
 mod perfect_kernel_batchalgo397;
 mod perfect_kernel_batchamsppt;
 mod perfect_kernel_batchamspptmat;

@@ -1,0 +1,44 @@
+% witness: AGUKEYPOINTS coverage (c): `{keypoints}` after `{abstract}` (agujournal2019.cls:599-606; the class defines no
+%          `\maketitle`, so there is no before/after `\maketitle` form: pdflatex "Undefined control sequence")
+% oracle:  pdflatex (clean; and with 2003.03010's agujournal2019.cls): "Key Points:" over three bullets
+% engines: perl: no binding; rust MAIN1242base = 0 errors, `<classification scheme="keypoints">`
+% expect:  0 errors, 0 warnings; the highlights note whole, after the abstract
+% status:  RED (MAIN1242base) -> GREEN (AGUKEYPOINTS)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<note role="highlights" xml:id="id1"><text class="ltx_note_name" xml:id="id1.1">Key Points:</text><itemize xml:id="S0.I1"> <item xml:id="S0.I1.i1"> <tags> <tag>•</tag> <tag role="autoref">item <text xml:id="S0.I1.i1.1"/></tag> <tag role="typerefnum">1st item</tag> </tags> <para xml:id="S0.I1.i1.p1"> <p xml:id="S0.I1.i1.p1.1">First key point.</p> </para> </item> <item xml:id="S0.I1.i2"> <tags> <tag>•</tag> <tag role="autoref">item <text xml:id="S0.I1.i2.1"/></tag> <tag role="typerefnum">2nd item</tag> </tags> <para xml:id="S0.I1.i2.p1"> <p xml:id="S0.I1.i2.p1.1">Second key point.</p> </para> </item> <item xml:id="S0.I1.i3"> <tags> <tag>•</tag> <tag role="autoref">item <text xml:id="S0.I1.i3.1"/></tag> <tag role="typerefnum">3rd item</tag> </tags> <para xml:id="S0.I1.i3.p1"> <p xml:id="S0.I1.i3.p1.1">Third key point.</p> </para> </item> </itemize></note>`
+% row:     has `</abstract> <note role="highlights"`
+% row:     has `<note role="corresponding" xml:id="id3"><text class="ltx_note_name" xml:id="id3.1">Corresponding author:</text> Ann Able, ann@a.org</note>`
+% row:     lacks `<classification`
+\begin{filecontents*}[overwrite]{agujournal2019.cls}
+\ProvidesClass{agujournal2019}
+\LoadClass{article}
+\def\journalname#1{\gdef\@journalname{#1}}
+\def\authors#1{{\centering \normalsize\bf #1\vskip12pt}}
+\def\affil#1{$^{#1}$\ignorespaces}
+\def\affiliation#1#2{{\centering{\footnotesize $^{#1}$#2\relax}\par}}
+\def\correspondingauthor#1#2{{\let\@thefnmark\relax\@footnotetext{\noindent\vrule
+height 18pt width0pt\relax\hbox to-8pt{}{\small
+Corresponding author: #1,
+{\tt #2}}}}}
+\def\keypoints{\vskip24pt\vskip1sp\subsection*{Key Points:}
+\begin{itemize}}
+\def\endkeypoints{\end{itemize}}
+\end{filecontents*}
+\documentclass{agujournal2019}
+\journalname{JGR: Space Physics}
+\begin{document}
+\title{A Title}
+\authors{Ann Able\affil{1}, Bob Baker\affil{2}}
+\affiliation{1}{Univ A, Graz}
+\affiliation{2}{Univ B, Wien}
+\correspondingauthor{Ann Able}{ann@a.org}
+\begin{abstract} Abstract words. \end{abstract}
+\begin{keypoints}
+\item First key point.
+\item Second key point.
+\item Third key point.
+\end{keypoints}
+\section{Introduction} Body text.
+\end{document}
