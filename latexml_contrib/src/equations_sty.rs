@@ -9,46 +9,23 @@ LoadDefinitions!({
   DefRegister!("\\@stequation" => Tokens!());
 
   use latexml_package::engine::latex_constructs::{
-    after_equation, before_equation, prepare_equation_counter, set_eqnarray_default_eqnsw, set_eqnarray_eqnsw,
+    eqnarray_bindings_with_equation_columns, eqnarray_math_column, set_eqnarray_default_eqnsw, set_eqnarray_eqnsw,
   };
 
-  // Perl L20-40: {eqalignno} — display_math env wrapping an alignment,
-  // numbered equations.
-  DefEnvironment!(
-    "{eqalignno}",
-    "<ltx:equation xml:id='#id'>#tags<ltx:Math mode='display'>\
-     <ltx:XMath>#body</ltx:XMath></ltx:Math></ltx:equation>",
-    mode => "display_math",
-    before_digest => {
-      prepare_equation_counter(stored_map!("numbered" => true, "preset" => true));
-      before_equation()?;
-      unread_one(T_CS!("\\@start@alignment"));
-      Let!(T_MATH!(), "\\lx@dollar@in@mathmode");
-    },
-    after_digest_body => sub[whatsit] {
-      after_equation(Some(whatsit))?;
-      unread_one(T_CS!("\\@finish@alignment"));
-    },
-    locked => true
-  );
-
-  // Perl L41-60: {eqalignno*} — same but no equation counter preset.
-  DefEnvironment!(
-    "{eqalignno*}",
-    "<ltx:equation xml:id='#id'>#tags<ltx:Math mode='display'>\
-     <ltx:XMath>#body</ltx:XMath></ltx:Math></ltx:equation>",
-    mode => "display_math",
-    before_digest => {
-      before_equation()?;
-      unread_one(T_CS!("\\@start@alignment"));
-      Let!(T_MATH!(), "\\lx@dollar@in@mathmode");
-    },
-    after_digest_body => sub[whatsit] {
-      after_equation(Some(whatsit))?;
-      unread_one(T_CS!("\\@finish@alignment"));
-    },
-    locked => true
-  );
+  // equations.sty:173-194 `{eqalignno}`: plain's `\eqalignno` `\halign` (a right and a left column, then the number's)
+  // numbered row by row through the eqnarray's `\@@eqncr` (below), so built as the kernel's eqnarray over those two
+  // columns; `eqalignno*` is `\@defeqnswfalse\eqalignno`. The ar5iv-bindings Perl copy (equations.sty.ltxml:20-59)
+  // unread the deprecated `\@start@alignment`, which names an undefined `\lx@start@alignment` (KNOWN_PERL_ERRORS
+  // #1423; hep-th0509029, hep-ph0511301, hep-th0603010). Guards `perfect_kernel_batcheqalignno`.
+  DefPrimitive!("\\lx@equations@eqalignno@bindings", {
+    let (right, left) = (eqnarray_math_column(true, false), eqnarray_math_column(false, true));
+    eqnarray_bindings_with_equation_columns(vec![right, left])?;
+  });
+  DefMacro!("\\eqalignno",
+    "\\if@defeqnsw\\else\\lx@equations@unnumbered\\fi\\lx@equations@eqalignno@bindings\\@@eqnarray\
+     \\@equationgroup@numbering{numbered=1,preset=1,deferretract=1,grouped=1,aligned=1,eqncr=1}\
+     \\lx@begin@alignment");
+  Let!("\\endeqalignno", "\\endeqnarray");
 
   // Perl L62-124: eqalign, cases, eqaligntwo, eqaligntwo* (and `\@@eqncr` for eqaligntwo's raw `\halign`).
   // equations.sty:128-160 redefines eqnarray's begin (John Hobby's spacing) and `\@@eqncr` so that the rows start
@@ -108,6 +85,9 @@ $$\displ@y \tabskip\@centering \halign to \displaywidth\bgroup
 
 \def\endeqaligntwo{\@@eqncr\egroup
       \global\advance\c@equation\m@ne$$\global\@ignoretrue}
+
+\@namedef{eqalignno*}{\@defeqnswfalse\eqalignno}
+\@namedef{endeqalignno*}{\endeqalignno}
 
 \@namedef{eqaligntwo*}{\@defeqnswfalse\eqaligntwo}
 \@namedef{endeqaligntwo*}{\endeqaligntwo}

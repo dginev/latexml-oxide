@@ -1458,7 +1458,6 @@ Findings under the admission bar, one line each, folded from the pull requests' 
 - LABELCREFMIXED: `\labelcref{fig:a,tab:a}` prints "1 and 1" where cleveref prints "1 ??" and warns of mixed types (cleveref.sty:1027-1037); no Warning.
 - CREFRANGEMIXED: `\crefrange{eq:a}{fig:a}` prints "eqs. (1) to 1" where cleveref prints "?? 1–1" and warns of mixed types (cleveref.sty:1110-1135); no Warning.
 - CREFREVERSIONLX: `$\cref{eq:a,eq:b}$` reverts in `tex=` to its `\lx@cref{…}` internals, not to `\cref{eq:a,eq:b}`; base the same.
-- SALVCONTRIBUNREAD: contrib `equations`'s `after_digest_body` (equations_sty.rs:28-31, :46-49) pushes back `\@finish@alignment`, now on salvage too; unread after a Fatal? Unprobed.
 - SALVTRAILERFATAL: `salvaged_trailer` (constructor.rs) discards its `beforeAfterGroup` digestion: a second Fatal there is counted, its partial output dropped. Suspected.
 - EMPHEQITX: `\intertext` in an `{empheq}` keeps its text with no diagnostic where empheq.sty:221-231 errs and gobbles it (pdflatex 2 `!`). Fix: an Error that keeps the text.
 - EMPHEQNOALBR: an empheq body opening with `\noalign\bgroup` is read unexpanded, unlike TeX's `scan_left_brace` (§785): `left` stays in front, the `\omit` error stays.

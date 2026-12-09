@@ -22,7 +22,7 @@ fn convert_clean(tex: &str) -> String {
 }
 
 /// Every `<equation>` in document order as `labels:refnum`, `labels:-` for one without tags.
-fn equation_refnums(xml: &str) -> String {
+pub(crate) fn equation_refnums(xml: &str) -> String {
   let re = regex::Regex::new(r#"(?s)<equation ([^>]*)>\s*(<tags>.*?</tags>)?"#).unwrap();
   let labels = regex::Regex::new(r#"labels="([^"]*)""#).unwrap();
   let refnum = regex::Regex::new(r#"<tag role="refnum">([^<]*)</tag>"#).unwrap();
