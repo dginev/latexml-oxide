@@ -1,0 +1,40 @@
+% mechanism: a `style=multiline`/`style=nextline` description (enumitem.sty:476-482) inside an itemize or enumerate
+%   item: its labels are `dt.ltx_item` under LaTeXML.css's `.ltx_itemize .ltx_item, .ltx_enumerate .ltx_item`
+%   `white-space:nowrap`, so the label rules set `white-space:normal`; layout only (no XML change).
+%   OXIDIZED_DESIGN_DIVERGENCES #1264.
+% witness: synthetic (issue 1210)
+% oracle:  pdflatex (TL 2025) 0 errors: the multiline labels broken and hyphenated inside the margin, overprinting
+%   their bodies (enumitem's parbox, as at top level); "A rather long label … phone" then "screen" on lines of their
+%   own above "Inner body text."
+% engines: rust before the reset (default CSS): the labels inherit `nowrap` and stay on one line; at 820px two
+%   (Chrome) / three (Firefox) multiline labels run over their bodies, at 375px the page is 535px / 623px wide.
+%   With it: no label over its body, the page 820px / 375px in both. Base (no class): the labels run in.
+% expect:  0 errors, 0 warnings; guard perfect_kernel_batchenumnextline::description_label_wraps_inside_an_item_list.
+% status:  RED -> GREEN (ENUMNEXTLINE)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{enumitem}
+\begin{document}
+\begin{itemize}
+\item Outer item.
+  \begin{description}[style=multiline]
+  \item[Antidisestablishmentarianismcharacteristically] Inner body text.
+  \item[Short] Second inner body.
+    \begin{description}[style=multiline]
+    \item[Pneumonoultramicroscopicsilicovolcanoconiosis] Doubly nested body text.
+    \end{description}
+  \end{description}
+\end{itemize}
+\begin{enumerate}
+\item Outer item.
+  \begin{description}[style=multiline]
+  \item[Responsibilities and duties of the team] Short body.
+  \end{description}
+\end{enumerate}
+\begin{itemize}
+\item Outer item.
+  \begin{description}[style=nextline]
+  \item[A rather long label of several words that is wider than a phone screen] Inner body text.
+  \end{description}
+\end{itemize}
+\end{document}

@@ -2113,6 +2113,22 @@ mod witnessed_css_delta {
   }
 
   #[test]
+  fn enum_leftmargin_is_not_inherited() {
+    // OXIDIZED_DESIGN_DIVERGENCES #105/#1264: enumitem's `leftmargin` is one list's (`--ltx-enum-leftmargin` in its
+    // `cssstyle`, or `ltx_leftmargin_flush`); registered non-inheriting, a plain list nested in it keeps its own
+    // indent.
+    for name in ["ltx-article.css", "ltx-book.css", "ltx-report.css"] {
+      let css =
+        std::str::from_utf8(embedded_resources::lookup(name).expect("bundled")).expect("UTF-8");
+      assert!(
+        css.contains("@property --ltx-enum-leftmargin { syntax:'*'; inherits:false; }"),
+        "{name} lost the non-inheriting registration of --ltx-enum-leftmargin: a list nested in a \
+         leftmargin=<dim> list would take the outer margin again"
+      );
+    }
+  }
+
+  #[test]
   fn title_pubnote_content_stays_collapsed() {
     // arXiv/html_feedback#6888 (+ #6886): a title footnote (`\thanks`/`\titlenote`,
     // role=note/thanks) stays in the `<h1>` as a `.ltx_pubnotes` block. The bundled

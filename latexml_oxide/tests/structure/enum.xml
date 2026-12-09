@@ -405,7 +405,7 @@ And more.</p>
     </para>
     <para xml:id="S5.p2">
       <p>Some text</p>
-      <description cssstyle="--ltx-enum-leftmargin:3cm" xml:id="S5.I2">
+      <description class="ltx_description_nextline" cssstyle="--ltx-enum-leftmargin:3cm" xml:id="S5.I2">
         <item xml:id="S5.I2.ix1">
           <tags>
             <tag><text font="sansserif bold">Lo primero que tenía el Quijote</text></tag>

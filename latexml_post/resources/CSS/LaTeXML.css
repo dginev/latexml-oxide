@@ -392,6 +392,36 @@ dl.ltx_description dt { margin-right:0.5em; float:left;
                         font-weight:bold; font-size:95%; }
 dl.ltx_description dd { margin-left:5em; }
 dl.ltx_description dl.ltx_description dd { margin-left:3em; }
+/* enumitem style=nextline, style=multiline (issue 1210): the item text starts at the list's body indent, a list's
+   own leftmargin=<length> when it states one. nextline: a label wider than the indent takes its own line;
+   multiline: the label wraps inside the indent. Both labels set white-space:normal: in a list nested in an itemize
+   or enumerate item they are .ltx_items the nowrap rule above matches. */
+dl.ltx_description_nextline,
+dl.ltx_description_multiline { --ltx-desc-indent:5em; }
+dl.ltx_description dl.ltx_description_nextline,
+dl.ltx_description dl.ltx_description_multiline { --ltx-desc-indent:3em; }
+dl.ltx_description.ltx_description_nextline[style*="--ltx-enum-leftmargin"],
+dl.ltx_description.ltx_description_multiline[style*="--ltx-enum-leftmargin"] {
+    --ltx-desc-indent:var(--ltx-enum-leftmargin); }
+/* nextline: a fixed-width formatting root beside a floated label, pushed below a label wider than the indent; an
+   empty body still holds its label's line */
+dl.ltx_description.ltx_description_nextline > dt.ltx_item {
+    clear:left; box-sizing:border-box; min-width:var(--ltx-desc-indent); max-width:100%;
+    margin-right:0; padding-right:0.5em; white-space:normal; }
+dl.ltx_description.ltx_description_nextline > dd.ltx_item {
+    display:flow-root; box-sizing:border-box; width:calc(100% - var(--ltx-desc-indent));
+    margin-left:var(--ltx-desc-indent); min-height:1lh; }
+/* multiline: a two-column grid, the label wrapping in the indent's column; a label word wider than the indent widens
+   the column up to half the list (the body keeps the rest, or all but the indent), then breaks; never hyphenates;
+   the label keeps the body's item spacing below it */
+dl.ltx_description.ltx_description_multiline {
+    display:grid;
+    grid-template-columns:minmax(var(--ltx-desc-indent),min-content) minmax(min(50%,100% - var(--ltx-desc-indent)),1fr);
+    align-items:baseline; }
+dl.ltx_description.ltx_description_multiline > dt.ltx_item {
+    grid-column:1; float:none; text-align:left; margin-right:0; margin-bottom:0.5em; padding-right:0.5em;
+    overflow-wrap:break-word; hyphens:manual; white-space:normal; }
+dl.ltx_description.ltx_description_multiline > dd.ltx_item { grid-column:2; margin-left:0; }
 
 /* Theorems */
 .ltx_theorem  {margin:1em 0em 1em 0em; }

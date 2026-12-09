@@ -1,0 +1,37 @@
+% mechanism: enumitem.sty:476-478, :508-511: `style=multiline` is `align=parleft` (the label in a parbox the margin's
+%   width) and `labelwidth=!`; the `style` key resets the box and next-line flags (:456-462) but not the alignment, so
+%   a later `style=nextline` or `standard` keeps the parboxed label, `align=parleft` alone gives it, and a later
+%   `align=left` ends it. The same over `\setlist*`, which appends its keys (:1597-1612): a stored `multiline` keeps
+%   its alignment under an appended `style=nextline`. `merge_key`, `store_enumitem_defaults`;
+%   OXIDIZED_DESIGN_DIVERGENCES #1264.
+% witness: synthetic (issue 1210)
+% oracle:  pdflatex (TL 2025) 0 errors: "Mixed label wide" broken into lines in the margin for A, C, D, E; "Mixed label
+%   wide text F." run in; "Star appended" broken into lines beside "text G."; "Realigned" on its own line above
+%   "text H.".
+% engines: rust MAINDEC09 no class on any list; ENUMNEXTLINE as expected.
+% expect:  0 errors, 0 warnings; the classes below.
+% status:  RED -> GREEN (ENUMNEXTLINE)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<description class="ltx_description_multiline" xml:id="S0.I1">`
+% row:     has `<description class="ltx_description_multiline" xml:id="S0.I2">`
+% row:     has `<description class="ltx_description_multiline" xml:id="S0.I3">`
+% row:     has `<description class="ltx_description_multiline" xml:id="S0.I4">`
+% row:     has `<description xml:id="S0.I5">`
+% row:     has `<description class="ltx_description_multiline" xml:id="S0.I6">`
+% row:     has `<description class="ltx_description_nextline" xml:id="S0.I7">`
+\documentclass{article}
+\usepackage{enumitem}
+\begin{document}
+\begin{description}[style=multiline,style=nextline]\item[Mixed label wide] text A.\end{description}
+\begin{description}[style=nextline,style=multiline]\item[Mixed label wide] text C.\end{description}
+\begin{description}[style=multiline,style=standard]\item[Mixed label wide] text D.\end{description}
+\begin{description}[align=parleft]\item[Mixed label wide] text E.\end{description}
+\begin{description}[style=multiline,align=left]\item[Mixed label wide] text F.\end{description}
+\setdescription{style = multiline }
+\setlist*[description]{style=nextline}
+\begin{description}\item[Star appended] text G.\end{description}
+\setlist*[description]{align=left}
+\begin{description}\item[Realigned] text H.\end{description}
+\end{document}
