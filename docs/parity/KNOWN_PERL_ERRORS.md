@@ -2653,6 +2653,14 @@ rescued (parity). Boundary, mechanism, refuted alternatives and guards:
 OXIDIZED_DESIGN #65.
 Issue #311. Candidate to upstream (not filed as of 2026-07-23).
 
+The executed preamble is a defect of its own (issue 1251): a sub-file's `\standalonetrue`, `\title` or packages
+run in the main document, where pdflatex reads none of them. Minimal trigger: `child.tex` =
+`\documentclass{article}\usepackage{standalone}\standalonetrue\begin{document}x\ifstandalone Y\fi\end{document}`,
+`\input{child}` from an article that loads standalone; pdflatex prints "x", Perl runs the preamble and errs
+(`\standalonetrue`, `\ifstandalone` undefined, #806). **Fixed in Rust**: the preamble is skipped on every route unless
+the parent loads standalone with `subpreambles`/`sort`/`print` (OXIDIZED_DESIGN #463). The `[tikz]{standalone}` class
+options still load in the group, so the trigger at the top of this entry still meets the hoist.
+
 ## 56. `\includefrom` / `\subincludefrom` silently drop the included file
 
 `import.sty.ltxml` L45/L47 declare one argument after the star but use `#3`:

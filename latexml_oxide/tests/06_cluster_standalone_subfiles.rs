@@ -91,9 +91,10 @@ fn standalone_subimport_documentclass_no_spurious_require() {
 /// after that group closes.
 ///
 /// A standalone subfile's preamble runs inside the group `standalone.sty.ltxml`
-/// opens at the child's `\documentclass`, and LaTeXML — unlike the real package,
-/// which *gobbles* the child preamble — actually executes it, so packages
-/// genuinely load in there. A package is then split in half: its definitions are
+/// opens at the child's `\documentclass` when the parent loads
+/// `[subpreambles]{standalone}` (without it the preamble is skipped, as the real
+/// package gobbles it; issue 1251), so packages genuinely load in there. The
+/// parents here load it so. A package is then split in half: its definitions are
 /// frame-local, while the document-level hooks it registers are global. The
 /// witness is `\documentclass[tikz]{standalone}`, where
 /// `pgfcoreexternal.code.tex` L152 `\newif\ifpgf@external@grabshipout` is popped
@@ -146,7 +147,9 @@ fn standalone_child_preamble_package_survives_the_subfile_group() {
   }
 }
 /// The other half of #311: hoisting a package load past the enclosing group must
-/// NOT hoist the child's OWN preamble, which stays scoped to the child.
+/// NOT hoist the child's OWN preamble, which stays scoped to the child (the
+/// parents load `[subpreambles]{standalone}`, where the preamble runs in place;
+/// pdflatex runs it globally on its second run, row SUBPREAMBLEGLOBAL).
 ///
 /// This is the regression the first attempt at #311 caused — it dropped the
 /// groups instead of fixing the load — and every case here is silent wrong
@@ -214,7 +217,8 @@ fn standalone_child_tikz_survives_the_subfile_group() {
       "tests/cluster_regressions/subimport/index_tikz.tex",
       "[tikz] class option",
     ),
-    // … and plain `\input` + the child's OWN `\usepackage`. The two half-fixes
+    // … and plain `\input` + the child's OWN `\usepackage` (under a
+    // `[subpreambles]` parent, where the preamble runs). The two half-fixes
     // tried in the ticket each covered only one of these.
     (
       "tests/cluster_regressions/subimport/index_tikzpkg.tex",
@@ -269,7 +273,8 @@ fn subimport_sibling_calls_do_not_accumulate_search_paths() {
 /// `tests/100_stale_autoload_no_runaway.rs`.
 #[test]
 fn author_written_group_around_usepackage_still_loses_the_package() {
-  // (b) the harder half: an author's group written INSIDE a subfile preamble.
+  // (b) the harder half: an author's group written INSIDE a subfile preamble
+  // (run under the parent's `[subpreambles]`).
   // The region is active there, so a "am I in a subfile?" test alone hoists it
   // too and Rust drops below Perl by an error. The scope name carries the
   // bracket's frame depth precisely to confine the region to its own level.

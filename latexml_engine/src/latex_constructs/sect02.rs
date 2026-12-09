@@ -859,8 +859,9 @@ fn at_document_hook(
   }) {
     return Ok(Tokens!());
   }
-  // A standalone sub-file's preamble runs inside the main document only for its definitions (standalone_sty.rs
-  // `\@standalone@documentclass`; real standalone.sty:602-646 gobbles it, OXIDIZED_DESIGN_DIVERGENCES #63, #65): its
+  // A standalone sub-file's preamble (under `subpreambles`), or its `[tikz]` class options' packages, run inside the
+  // main document only for their definitions (standalone_sty.rs `\@standalone@documentclass`; real
+  // standalone.sty:602-704 gobbles the preamble, OXIDIZED_DESIGN_DIVERGENCES #63, #65, #463): its
   // begin-document code is not run, as before the document hooks were one-time hooks and as in Perl (its
   // `\AtBeginDocument` list has already run). The main one-time `begindocument` hook would execute it at once, in the
   // middle of the package that adds it — babel.sty:1140-1162 before babel's own internals are defined (2405.01743,

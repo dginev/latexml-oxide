@@ -1253,12 +1253,14 @@ of the old `(oxide)`).
 
 A package must end up defined at the outermost level; real LaTeX guarantees it by
 refusing to load in a group at all. LaTeXML manufactures in-group loads real
-LaTeX does not have — a `standalone`/`\import` subfile's preamble runs inside a
-bracket of ours, and LaTeXML *executes* that preamble (which the real
-`standalone.sty` gobbles) precisely so `\documentclass[tikz]{standalone}` loads
-tikz (divergence #63). The package is then split in half: frame-local
-definitions, global hooks. Anatomy, minimal trigger and the upstream verdict:
-KNOWN_PERL_ERRORS #55.
+LaTeX does not have — a `standalone` sub-file's `\documentclass` opens a bracket
+of ours, in which the `[tikz]{standalone}` class options load their packages
+(#63, KNOWN_PERL_ERRORS #54) and, when the parent loads standalone with
+`subpreambles`/`sort`/`print`, the sub-file's whole preamble runs (#463; without
+them the preamble is skipped, as standalone.sty:602-704 gobbles it; issue 1251).
+`\subimport*` in a preamble brackets the file too (import.sty). The package is
+then split in half: frame-local definitions, global hooks. Anatomy, minimal
+trigger and the upstream verdict: KNOWN_PERL_ERRORS #55.
 
 **`require_package` hoists the load's conditionals past the bracket**
 (`snapshot_top_frame_meaning_keys` + `hoist_top_frame_conditional_delta`), as
@@ -1291,11 +1293,13 @@ Shared upstream defect (KNOWN_PERL_ERRORS #55) fixed at the mechanism;
 surpass-Perl per RELEASE_CRITERIA §8. Neither binding's Perl-derived semantics
 change — they gain only the `activate_scope` marker.
 
-Guards in `06_cluster_regressions`:
+Guards in `06_cluster_standalone_subfiles` (their parents load `[subpreambles]{standalone}`, where the preamble
+still runs; issue 1251):
 `standalone_child_preamble_package_survives_the_subfile_group` (ungated;
 `lx311demo.sty` = `\newif` + `\AtEndDocument`, over all four bracket routes —
 `\input`, `\subimport*`, inside a parent-body group, nested in another child),
-`standalone_child_tikz_survives_the_subfile_group` (the witness, TeX Live-gated),
+`standalone_child_tikz_survives_the_subfile_group` (the witness, TeX Live-gated; its `[tikz]` class-option arm has
+a plain parent),
 `standalone_child_preamble_definitions_stay_scoped` (the half that must not
 leak), `author_written_group_around_usepackage_still_loses_the_package` (the
 boundary), `subimport_sibling_calls_do_not_accumulate_search_paths` (import.sty's
@@ -10152,15 +10156,24 @@ graphic is, through `\graphicspath`. A sub-file read this way has its preamble g
 
 **Rust behavior.** `\includestandalone` follows the mode logic above. The `.tex` is resolved by `image_candidates`, or
 by `find_file` for a `filecontents` file, and inputs it inside `\resizebox`/`\scalebox` when a size is asked for. The
-sub-file's preamble is skipped unless `subpreambles` is set, so a sub-file's `\title`/`\author` print nothing in the
-figure (2504.17583) and its own packages and inputs (`\usepackage{emoji}`, 2403.17633; `\input{config-gfx}`,
-2508.06316) do not run. With `subpreambles` the preamble runs in place, in the sub-file's bracket. A plain `\input` of a
-standalone sub-file keeps running its preamble, as Perl does (#63, #65, the #311 guards in
-`06_cluster_standalone_subfiles.rs`). pdflatex skips those preambles too, so this is a leniency that renders children
-whose packages only their own preamble loads. A sub-file gincltex boxes for `\includegraphics{x.tex}` beside standalone
-(`\gincltex@boxfile`, gincltex.sty:45-56; what standalone.sty:1014-1021's own `\includestandalone` reaches) is no plain
-`\input`: its preamble is skipped as `\includestandalone`'s (int20; 2512.06733, whose sub-file's `\usepackage{cleveref}`
-ran in the body; guard `perfect_kernel_batchint20::gincltex_subfile_preamble_is_skipped`).
+sub-file's preamble is skipped, as on every route a sub-file is read by once the main document has begun (issue 1251):
+`\includestandalone`, `\input`, `\include`, import.sty's `\import`/`\subimport`, a sub-file gincltex boxes for
+`\includegraphics{x.tex}` (`\gincltex@boxfile`, gincltex.sty:45-56). standalone.sty:735-741 makes `\documentclass`
+`\sa@documentclass` at `\begin{document}`, which gobbles to the sub-file's `\begin{document}` at brace level 0
+(:602-704). So a sub-file's `\standalonetrue` leaves the parent's `\ifstandalone` false, its `\title`/`\author` print
+nothing in the figure (2504.17583), its own packages and inputs (`\usepackage{emoji}`, 2403.17633; `\input{config-gfx}`,
+2508.06316; `\usepackage{cleveref}`, 2512.06733) do not run, and a macro only its preamble defines is undefined, an
+Error as in pdflatex. A sub-file with no `\begin{document}` is an Error (pdflatex: "File ended while scanning use of
+\sa@gobble") and none of it is read. The `[tikz]{standalone}` class options still load their packages first (#63,
+KNOWN_PERL_ERRORS #54). Perl runs every sub-file's preamble (standalone.sty.ltxml).
+
+With `subpreambles`, `sort` or `print` as a package option, pdflatex gobbles the preamble too, writes it to
+`\jobname.sta` and runs it on the next run in the parent's `\AtBeginDocument` (:558-574), globally; `print` also
+drops the sub-file's body (:669-675). Here the preamble runs in place, in the sub-file's bracket and scoped to it (#65),
+and the body is kept. After the load those keys are disabled (:256): `\standaloneconfig{subpreambles}` warns and does
+nothing, as xkeyval does. Guards: `perfect_kernel_batchissue1251`, `perfect_kernel_error_boundary` (its two standalone
+rows), `perfect_kernel_batchint20::gincltex_subfile_preamble_is_skipped`; the #311 guards in
+`06_cluster_standalone_subfiles.rs` run on `[subpreambles]` parents.
 
 **Measured.** On the 24 report papers that load standalone, compared with 63o: `.tex` graphic candidates go from 82
 to 0, pictures from 15 to 87, with no new errors. 2404.19456 gains six `\Description` warnings because its figures now

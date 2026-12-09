@@ -1,0 +1,8 @@
+\documentclass{article}
+\usepackage{standalone}
+\standalonetrue
+\begin{document}
+outer child \ifstandalone OUTERSTANDALONE\fi
+\input{kid/child}
+outer after \ifstandalone OUTERAFTERSTANDALONE\fi
+\end{document}

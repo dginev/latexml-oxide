@@ -1,9 +1,11 @@
 % witness: synthetic (REGCDE r2: a standalone sub-file's preamble, run under Perl's `inPreamble`)
 % oracle:  pdflatex 0 `!` (standalone.sty skips the preamble), "Main. Sub text. After yes yes."; Perl 0 errors
-% engines: rust MAIN882 0 errors, "After no no."; REGCDE r2 0 errors, "After yes yes."
-% expect:  0 errors, 0 warnings; the sub-file's \DeclareTextCommandDefault and \listfiles run (sab.tex beside it), and
-%          after its `\begin{document}` they are `\@notprerr` again
-% status:  GREEN (standalone_sty.rs reopens latex.ltx's preamble commands for the sub-file's preamble; OD #226)
+% engines: rust MAIN882 0 errors, "After no no."; REGCDE r2 0 errors, "After yes yes."; ISSUE1251 the same, the
+%          sub-file's preamble skipped
+% expect:  0 errors, 0 warnings; "Main. Sub text. After yes yes.": the sub-file's preamble (sab.tex beside it) is skipped
+%          (issue 1251, OD #463), and latex.ltx's preamble commands, reopened at its `\documentclass`, are `\@notprerr`
+%          again after its `\begin{document}`
+% status:  GREEN (standalone_sty.rs; OD #226)
 \documentclass{article}
 \usepackage{standalone}
 \begin{document}
