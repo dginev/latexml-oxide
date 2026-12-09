@@ -1,0 +1,26 @@
+% MRM with a copy the loader does not read (`mrmlocal`, as mrm_refused_copy) and a paper that redefines the class's
+% `\@abssection`: the binding defines each of `\abssection`, `\@abssection`, `\@@abssection` (MRM.cls:1573-1575) only
+% where it is still undefined, so the paper's italic label stays and `\abssection` is the class's.
+% witness: 2506.14995's MRM.cls (the code); the review's probe (a paper-defined `\@abssection`)
+% oracle:  pdflatex (MRM.cls beside it) 0 errors (a class-name Warning): "Summary / Lead words. / Purpose. To test. /
+%          Methods. We probe. / Results: It works. / Conclusion. Done." (italic "Purpose.", bold "Results:"), then
+%          "1 Introduction"
+% engines: rust MRMABSSECTION r1 3b401df0ef5 = 1 Error (undefined:\abssection): one test of `\@abssection`
+%          decided all three
+% expect:  0 errors, 0 warnings; the paper's italic labels, the class's bold "Results:"
+% status:  RED (3b401df0ef5) -> GREEN (MRMABSSECTION r2)
+% preload: ar5iv.sty
+\documentclass{MRM}
+\makeatletter\renewcommand\@abssection[1]{{\par\textit{#1.}\ }}\makeatother
+\begin{document}
+\title{A Title}
+\author[1]{Ann Able}{}
+\abstract[Summary]{Lead words.
+\section{Purpose} To test.
+\section{Methods} We probe.
+\abssection{Results} It works.
+\section{Conclusion} Done.}
+\maketitle
+\section{Introduction}
+Body text.
+\end{document}

@@ -10503,10 +10503,11 @@ label as in the PDF (were sections nested in the abstract, `malformed:ltx:sectio
 #979): Frontiers (frontiersFPHY/SCNS/HLTH, frontiersinFPHY_FAMS, FrontiersinHarvard: 1508.06756, 1805.07007,
 1902.06410, 1711.03919, 2201.04171, 2103.09201, 2112.09018, 2107.01728, 2212.11157, 2403.18314, 2205.07366, 2206.02832,
 2511.22548, 1507.03572, 1802.07258, 2409.09413), bioinfo.cls:495-500 (0901.4589, 1406.7114, 2108.03515), 4arXiv
-(1404.0027). Not this shape: MRM.cls:1583-1591's `\abstract[2][]` stores its `\let\section\@abssection` in the
-`\@abstract` it prints later (2202.01479, 2511.23135, 2409.04353), scrartcl's `\section*{Abstract:}` inside `{abstract}`
-(1507.08575) and an iopart paper written inside its abstract (1111.0026). Guards
-`perfect_kernel_batch74a::{class_abstract_begin_code_makes_section_a_run_in_label,
+(1404.0027). Not this shape: MRM.cls's `\abstract[2][]` (2409.04353's copy :1583-1591, 2506.14995's :1581-1589)
+stores its `\let\section\@abssection` in the `\@abstract` it prints later, which MRM's binding reads (#1257;
+2202.01479, 2511.23135, 2409.04353), scrartcl's `\section*{Abstract:}` inside `{abstract}` (1507.08575) and an iopart
+paper written inside its abstract (1111.0026).
+Guards `perfect_kernel_batch74a::{class_abstract_begin_code_makes_section_a_run_in_label,
 class_newenvironment_abstract_begin_code_runs}`, `perfect_kernel_batch68n::*` (environ not replayed); repros
 `sectioning-frontmatter/class_abstract/abstract_class_begin_code_runs_{frontiers,bioinfo}`.
 The replay runs the class's own code, and what that code does beyond its output is kept, as in TeX: its global

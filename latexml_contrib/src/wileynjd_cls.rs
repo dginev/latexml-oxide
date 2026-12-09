@@ -21,6 +21,11 @@ LoadDefinitions!({
   wiley_njd_family(&class)?;
 });
 
+/// `\lx@wiley@abstract{heading}{text}`, the family's `\abstract[2][]` (WileyNJD-v2.cls:1857-1864, MRM.cls:1581-1589):
+/// the heading, when given, names the abstract.
+pub(crate) const WILEY_ABSTRACT: &str = r"\def\lx@wiley@abstract#1#2{%
+\if\relax\detokenize{#1}\relax\lx@add@abstract{#2}\else\lx@add@abstract[name={#1}]{#2}\fi}";
+
 /// The definitions every Wiley NJD-family binding shares; `class` is the class the paper asked for (`\@currname`:
 /// `WileyNJD-v2`, `WileyNJDv5`, `WileyASNA-v1`, …). The versions agree but for the box environments and the
 /// theorem set, where the paper's copy decides (the class as its name says without one).
@@ -360,10 +365,7 @@ fn wiley_njd_class_body(class: &str) -> Result<()> {
   // (`\abstract[Summary]{…}`, the templates' form: 45 of 60 sampled papers of the family, 1701.02349, 1712.08341; the
   // kernel's `\abstract` read `[Summary]` as text of the abstract in 219 of 490 papers). The heading names the
   // abstract; without one it keeps the kernel's name.
-  RawTeX!(
-    r"\def\lx@wiley@abstract#1#2{\if\relax\detokenize{#1}\relax\lx@add@abstract{#2}\else%
-\lx@add@abstract[name={#1}]{#2}\fi}"
-  );
+  RawTeX!(WILEY_ABSTRACT);
   DefMacro!("\\abstract[]{}", "\\lx@wiley@abstract{#1}{#2}");
   // WileyNJD-v2.cls:1877-1878 (WileyNJDv5.cls:5169-5170): the parts of a `\fundingInfo` entry, printed as
   // "Agency, Number."; WileyASNA-v1 sets them in running text (wileyasna_cls.rs).

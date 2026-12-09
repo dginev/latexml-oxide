@@ -1,0 +1,26 @@
+% MRM whose copy breaks the class's `\let` with a comment-only line (`\let\section%`, `%note`, `\@abssection%`): a `%`
+% swallows its own line end and the next line's leading spaces are skipped (tex.web \S347), so TeX reads the one
+% assignment and the abstract's `\section` is the run-in label.
+% witness: 2506.14995's MRM.cls:1584 (the line, unbroken); the review's probe
+% oracle:  pdflatex (MRM.cls beside it) 0 errors: "Summary / Lead words. / Purpose: To test. / Methods: We probe. /
+%          Results: It works. / Conclusion: Done.", then "1 Introduction"
+% engines: rust MRMABSSECTION r1 3b401df0ef5 (and MAIN1242base) = 3 Errors (malformed:ltx:section),
+%          "Introduction" section 5
+% expect:  0 errors, 0 warnings; as mrm_abstract_section_is_a_run_in_label
+% status:  RED (note MRMABSLETCOMMENT): `class_code_lets` reads the copy with its comments stripped, so a comment-only
+%          line reads as a blank line and the `\let` is not seen (3 Errors, as base); an earlier regex that skipped
+%          comments could stop inside one and take a commented-out `\@abssection` for the assignment
+% preload: ar5iv.sty
+\documentclass{MRM}
+\begin{document}
+\title{A Title}
+\author[1]{Ann Able}{}
+\abstract[Summary]{Lead words.
+\section{Purpose} To test.
+\section{Methods} We probe.
+\section{Results} It works.
+\section{Conclusion} Done.}
+\maketitle
+\section{Introduction}
+Body text.
+\end{document}

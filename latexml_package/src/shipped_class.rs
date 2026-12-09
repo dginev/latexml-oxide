@@ -149,6 +149,20 @@ pub fn class_text_loads(text: &str, package: &str) -> bool {
 /// `\AfterEndPreamble`, which a copy may have commented out.)
 pub fn class_code_contains(text: &str, needle: &str) -> bool { class_code(text).contains(needle) }
 
+/// Does `text` (a class file's) assign `\let` `cs` the meaning of `meaning` outside a comment, in any spelling TeX
+/// reads as that assignment (`\let\section\@abssection`, `\let \section = \@abssection`; MRM.cls:1584)?
+pub fn class_code_lets(text: &str, cs: &str, meaning: &str) -> bool {
+  // tex.web §1221 `\let⟨cs⟩⟨equals⟩⟨one optional space⟩⟨token⟩`: spaces and one line end are skipped after a control
+  // word or become the optional space after `=`; a second line end would be a `\par`
+  let gap = r"[ \t]*(?:\n[ \t]*)?";
+  Regex::new(&s!(
+    r"\\let{gap}{}{gap}(?:={gap})?{}(?:[^A-Za-z@]|$)",
+    regex::escape(cs),
+    regex::escape(meaning)
+  ))
+  .is_ok_and(|assignment| assignment.is_match(&class_code(text)))
+}
+
 /// The astronomical journal abbreviations (`\apj`, `\mnras`, `\aap`…), aas_macros.sty pasted into individual copies of
 /// a class whose releases have none: aas_macros' binding provides them where the paper's copy of `binding` defines
 /// them, and only the names still undefined (`ProvideOnlyGuard`), so a paper's own definition stays its own.
@@ -542,7 +556,7 @@ pub fn read_raw(spec: &RawRead) -> Result<bool> {
 
 #[cfg(test)]
 mod tests {
-  use super::{class_code_contains, class_text_loads};
+  use super::{class_code_contains, class_code_lets, class_text_loads};
 
   /// A copy with classic Mac line ends (2609.04047's sn-jnl.cls) is code line by line, as TeX reads it: a comment ends
   /// at its carriage return, and the code after it is found (batch 79b).
@@ -556,6 +570,42 @@ mod tests {
     ));
     assert!(class_code_contains(class, "\\def\\y{}"));
     assert!(!class_code_contains(class, "\\def\\x{}"));
+  }
+
+  /// MRM.cls's `\let\section\@abssection` (:1584) in the spellings TeX reads as the assignment; not commented out,
+  /// not a blank line between (a `\par`), not another macro of a longer name (MRMABSSECTION).
+  #[test]
+  fn class_code_lets_reads_the_assignment() {
+    for class in [
+      "\\let\\section\\@abssection%",
+      "  \\let \\section \\@abssection",
+      "\\let\\section=\\@abssection",
+      "\\global\\let \\section = \\@abssection\\relax",
+      "\\let\\section%\n  \\@abssection%",
+      "\\let\\section\r\n  \\@abssection",
+      "\\let\t\\section\t\\@abssection",
+    ] {
+      assert!(
+        class_code_lets(class, "\\section", "\\@abssection"),
+        "{class}"
+      );
+    }
+    for class in [
+      "%\\let\\section\\@abssection",
+      "\\let\\section\n\n\\@abssection",
+      "\\let\\section%\n\n\\@abssection",
+      "\\let\\section\n%note\n\n\\@abssection",
+      "\\def\\x{} %\\let\\section\\@abssection",
+      "\\let\\section% was \\@abssection\n    \\relax",
+      "\\let\\section\\@abssectionx",
+      "\\let\\subsection\\@abssection",
+      "\\let\\sectionmark\\@abssection",
+    ] {
+      assert!(
+        !class_code_lets(class, "\\section", "\\@abssection"),
+        "{class}"
+      );
+    }
   }
 
   #[test]

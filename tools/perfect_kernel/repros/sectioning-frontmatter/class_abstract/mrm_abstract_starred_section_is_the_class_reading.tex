@@ -1,0 +1,18 @@
+% `\section*{…}` in MRM's abstract: the class's `\@abssection` reads the star as its argument, as TeX does, so the
+% label is "*:" and the title is text after it.
+% witness: 2506.14995's MRM.cls:1574, :1584 (the shape; no paper seen writes it)
+% oracle:  pdflatex (MRM.cls beside it) 0 errors: "Summary / Lead. / *: Purpose To test.", then "1 Introduction"
+% engines: rust MAIN1242base = 0 errors, an unnumbered section "Purpose" nested in an abstract named "Abstract"
+% expect:  0 errors, 0 warnings; the abstract named "Summary": "Lead." and a paragraph led by bold "*:", then
+%          "Purpose To test."; "1 Introduction"
+% status:  RED (MAIN1242base) -> GREEN (MRMABSSECTION)
+% preload: ar5iv.sty
+\documentclass{MRM}
+\begin{document}
+\title{A Title}
+\author[1]{Ann Able}{}
+\abstract[Summary]{Lead. \section*{Purpose} To test.}
+\maketitle
+\section{Introduction}
+Body text.
+\end{document}
