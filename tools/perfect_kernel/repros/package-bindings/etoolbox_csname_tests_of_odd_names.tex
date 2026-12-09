@@ -1,0 +1,30 @@
+% etoolbox's `\ifcsdef`, `\ifcsundef` and `\csuse` (etoolbox.sty `\ifcsname #1\endcsname`) over a name holding a
+%   `\relax` or a `\fi`: the name ends there ("Missing \endcsname inserted", pdftex.web:38691-38696), the test is
+%   made on what was read, the rest comes after ("Extra \endcsname"); a `\fi` gets TeX's `\relax` (tex.web:9898) and
+%   then closes the test early ("Extra \else", "Extra \fi").
+% oracle:  pdflatex 11 `!` (5 "Missing \endcsname inserted", 4 "Extra \endcsname", 1 "Extra \else", 1 "Extra \fi");
+%          "[Y] / [Y] / [T] / [YN] / [Y][Y][T]"
+% engines: rust (MAIN1242base) Fatal:Timeout:Recursion at `\ifcsdef{a\fi}`, nothing typeset
+% expect:  11 errors as pdflatex; 1 Warning: a stray `\else` is a Warning and an Error here (pre-existing, any stray
+%          `\else` in a document)
+% status:  RED (MAIN1242base) -> GREEN (IFCSNAMEEND, OD #1260)
+% row:     errors 11
+% row:     warnings 1
+% row:     count 2 `<p>[Y]</p>`
+% row:     has `<p>[T]</p>`
+% row:     has `<p>[YN]</p>`
+% row:     has `<p>[Y][Y][T]</p>`
+\documentclass{article}
+\usepackage{etoolbox}
+\expandafter\def\csname a\endcsname{T}
+\begin{document}
+[\ifcsdef{a\relax}{Y}{N}]
+
+[\ifcsundef{zzq\relax}{Y}{N}]
+
+[\csuse{a\relax}]
+
+[\ifcsdef{a\fi}{Y}{N}]
+
+[\ifcsdef{a}{Y}{N}][\ifcsundef{zzq}{Y}{N}][\csuse{a}]
+\end{document}

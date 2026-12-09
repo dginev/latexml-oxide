@@ -1,0 +1,23 @@
+% No-regression rows for the IFCSNAMEEND change (OD #1260): well-formed \ifcsname names keep reading as e-TeX reads
+%   them: an undefined control sequence in the name is an error and dropped (tex.web §370), a space, `\string`, a
+%   macro or a \protected macro (expanded, as get_x_token does) build the name, a skipped \ifcsname needs no
+%   \endcsname, `\unless` inverts.
+% oracle:  pdflatex 1 `!` ("Undefined control sequence"); "[T] [T][F] [T][F] [T][F] [T][T][Z] [T][F]"
+% engines: rust (MAIN1242base) the same; perl the same
+% status:  GREEN (no-regression)
+% row:     errors 1
+% row:     has `<p>[T] [T][F] [T][F] [T][F] [T][T][Z] [T][F]</p>`
+\documentclass{article}
+\expandafter\def\csname a b\endcsname{}
+\expandafter\def\csname\string\foo\endcsname{}
+\def\nm{a}\def\nz{zzq}
+\protected\def\pp{a}
+\edef\x{\ifcsname a\endcsname T\else F\fi}
+\begin{document}
+[\ifcsname a\undefinedcs\endcsname T\else F\fi]
+[\ifcsname a b\endcsname T\else F\fi][\ifcsname zz q\endcsname T\else F\fi]
+[\ifcsname\string\foo\endcsname T\else F\fi][\ifcsname\string\bar x\endcsname T\else F\fi]
+[\ifcsname\nm\endcsname T\else F\fi][\ifcsname\nz\endcsname T\else F\fi]
+[\ifcsname\pp\endcsname T\else F\fi][\x][\iffalse\ifcsname a\fi\fi Z]
+[\unless\ifcsname zzq\endcsname T\else F\fi][\unless\ifcsname a\endcsname T\else F\fi]
+\end{document}

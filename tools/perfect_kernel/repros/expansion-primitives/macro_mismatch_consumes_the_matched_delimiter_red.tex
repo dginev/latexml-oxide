@@ -1,0 +1,13 @@
+% mechanism: MATCHABANDONTOKEN — a two-token leading delimiter (`\def\z ab`) met with `ac`: TeX matches `a`, fails at
+%   `c` and abandons the call (tex.web §397: s=null, no back_input), so both `a` and `c` are gone. Ours puts back
+%   every token `read_match` read (gullet.rs, as Perl Gullet.pm:619), so `ac` is typeset; SHARED in origin (OD #295)
+% witness: none (synthetic); sibling of `macro_mismatch_consumes_the_token_red.tex` (one-token delimiter)
+% oracle:  pdflatex 1 `!` ("Use of \z doesn't match its definition"); "[]"
+% engines: rust (IFCSNAMEEND round 2) 1 error (expected:Match), "[ac]"; perl 0.8.8 1 error, "[Zac]"
+% expect:  errors 1, "[]"
+% status:  RED
+\documentclass{article}
+\def\z ab{Z}
+\begin{document}
+[\z ac]
+\end{document}

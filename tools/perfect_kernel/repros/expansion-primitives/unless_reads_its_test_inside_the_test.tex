@@ -1,0 +1,25 @@
+% `\unless` reads its test while the frame parses (pdftex.web:11885 `is_unless`), so a `\fi` met by a number or
+%   dimension scan of the test gets TeX's inserted `\relax` (tex.web:9898) and ends the scan, as without `\unless`;
+%   `\ifx` reads its tokens unexpanded and compares `\fi` with `\relax`.
+% oracle:  pdflatex 0 `!`; "[Y] / [Y] / [A] / [R] / [Z]"
+% engines: rust (MAIN1242base) 1 error, everything after "[" lost (the `\fi` closed the `\unless`, the test read on)
+% expect:  0 errors, pdflatex's text
+% status:  RED (MAIN1242base) -> GREEN (IFCSNAMEEND, OD #1260)
+% row:     errors 0
+% row:     has `<p>[Y]</p>`
+% row:     count 2 `<p>[Y]</p>`
+% row:     has `<p>[A]</p>`
+% row:     has `<p>[R]</p>`
+% row:     has `<p>[Z]</p>`
+\documentclass{article}
+\begin{document}
+[\unless\ifnum 1<2\fi Y]
+
+[\unless\ifdim 1pt<2pt\fi Y]
+
+[\unless\ifx\fi\relax A\else B\fi]
+
+[\unless\ifnum 1<2 Q\else R\fi]
+
+[\unless\ifdim 2pt<1pt\fi Z]
+\end{document}

@@ -205,7 +205,7 @@ impl Display for Tokens {
   /// (`mouth::decode_byte_mouth_runs`), so the bindings need no per-site
   /// normalization. Text runs reach the document as single-character boxes
   /// and are reassembled there (`Document::open_text_internal`); `\csname`
-  /// builds its name in the gullet (`read_cs_name_inner`).
+  /// builds its name in the gullet (`read_cs_name`).
   fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
     if crate::state::lookup_bool_sym(crate::pin!("PDFTEX_BYTE_MOUTH")) {
       let mut s = String::new();

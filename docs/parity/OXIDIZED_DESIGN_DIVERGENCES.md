@@ -7339,7 +7339,10 @@ When it is not, TeX reports "Use of \lp doesn't match its definition" and abando
 (tex.web §397-398); the macro does not expand. **Perl** reports "Missing argument" (Parameter.pm
 :93-97), but `readArguments` goes on and the macro expands anyway. **Rust** (batch 56iq,
 parameter.rs `Parameter::read`, expandable.rs) reports the miss with Perl's message and then
-abandons the call, as TeX does. The macro expanding anyway had looped a self-calling macro to the
+abandons the call, as TeX does. TeX also consumes every token it read for the call, the one
+that failed and any delimiter tokens it had matched (§397-398, no `back_input`); ours puts them
+back, as Perl's `readMatch` does (Gullet.pm:604, :619), so they are read again: row
+MATCHABANDONTOKEN. The macro expanding anyway had looped a self-calling macro to the
 digestion fuse (frankenstein/titles via compsci's `\cs\def`). Before this batch the miss was
 silent, which swallowed every expl3 expandable error: those go through `\???`, a `?`-delimited
 macro (expl3-code.tex:11596-11606). A leading delimiter missed because an isolated token list ran

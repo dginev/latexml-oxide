@@ -1,0 +1,14 @@
+% mechanism: FMCUTREADER — the frontmatter emitter writes back a cut of the author block's source tokens; a call whose
+%   reading ends the field (a self-recursive reader taking `\empty`) has a cover that stops at its own position
+%   (gullet.rs `field_cover_of`), so the name item is written `\lx@frontmatter@item{\nm neff}` and its reader runs past
+%   the `}` (emit.rs `block_names`, `declaration_cuts`); RUST-ONLY (Perl 0 errors, "Patrizio Neff")
+% witness: 1912.08447, 2008.11631, 2406.19914 (agn_authors.sty:69-91 `\@authors@readnextauthorchar`; RC_AGNAUTHORS A)
+% oracle:  pdflatex 0 `!`; "T / Patrizio Neff / Body."
+% engines: rust (IFCSNAMEEND) Fatal:Timeout:Recursion (the item then loops as ISOLATEDARGLOOP,
+%          `expansion-primitives/isolated_argument_end_recursive_macro_red.tex`)
+% expect:  errors 0; has `<personname>Patrizio Neff</personname>`, one creator
+% status:  RED
+\documentclass{article}
+\def\nm#1{\ifx#1\empty Patrizio Neff\else\expandafter\nm\fi}
+\title{T}\author{\nm neff\empty}
+\begin{document}\maketitle Body.\end{document}

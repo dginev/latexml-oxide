@@ -101,3 +101,31 @@ then saw a macro and `\expandonce`d the binding into a self-call, first make it 
 `\N␣`, which reads back as `\N`, so `\patchcmd`/`\ifpatchable` refuse it as etoolbox's `\etb@ifscanable` does:
 `package-bindings/etoolbox_patches_a_hooked_robust_binding.tex`, guard
 `perfect_kernel_batchmeaningprotect::etoolbox_patches_a_hooked_robust_binding_as_tex`.
+
+## ifcsname_fi_in_the_name_ends_it, ifcsname_name_ends_at_a_non_character (IFCSNAMEEND)
+e-TeX's `\ifcsname` reads its name as `\csname` does (pdftex.web:38691-38696): the first non-character token that is
+not `\endcsname` ends it ("Missing \endcsname inserted") and is read again. Ours read it with a quiet variant that
+skipped such tokens, so the `\relax` TeX puts before a `\fi` in the name (tex.web:9898) was skipped and the `\fi` came
+back forever (`Fatal:Timeout:Recursion`; 1912.08447, 2008.11631, 2406.19914 via agn_authors.sty). PERL-ORIGIN for the
+Errors (KNOWN_PERL_ERRORS #1414), RUST-ONLY for the loop. GREEN: `\ifcsname` takes the `CSName` reader, `\unless`
+reads its test while the frame parses (OD #1260); guard rows in both files, `ifcsname_well_formed_names.tex` the
+no-regression rows. Outside it: an implicit character (`\let\sp=a`) is still taken as its character (the reader's
+documented substitution), where TeX ends the name.
+
+## csname_noexpand_ends_the_name, unless_reads_its_test_inside_the_test, expl3_c_names_end_at_a_non_character
+(IFCSNAMEEND round 1)
+A `\noexpand`ed control sequence ends a `\csname`/`\ifcsname` name and is read again plain (tex.web §358, §372-373):
+`\csname a\noexpand\foo b\endcsname` typesets "[TFb]", as pdflatex; an undefined one is "Missing \endcsname" and its
+re-read the undefined report. `\unless` over `\ifnum`/`\ifdim` with a `\fi` in the test, and expl3's `c` names
+(`\cs_if_exist:cTF`, `\use:c`) holding a `\relax`, read as pdflatex. RUST-ONLY. GREEN (OD #1260). The etoolbox
+sibling is `package-bindings/etoolbox_csname_tests_of_odd_names.tex`.
+
+## csname_noexpand_stub_second_use_red (CSNAMENOEXPUNDEF)
+After its first use an undefined name is LaTeXML's error stub, so a later `\noexpand` leaves it plain: in a name it is
+discarded silently, where TeX ends the name. RUST-ONLY. RED: marking the stub in `is_dont_expandable` fixes it but
+moves l3fp's `\fp_to_tl:n{1 \undefinedzz 2}` from "0" to "nan" (pdflatex "12").
+
+## isolated_argument_end_recursive_macro_red (ISOLATEDARGLOOP)
+A self-recursive macro whose undelimited argument read meets an isolated argument's end gets an empty argument quietly
+each round and loops (gullet.rs `note_missing_argument`, OD #304); pdflatex "Paragraph ended before \nm was complete"
+and drops the call. SHARED (Perl 101 "Missing argument" + Fatal). RED.

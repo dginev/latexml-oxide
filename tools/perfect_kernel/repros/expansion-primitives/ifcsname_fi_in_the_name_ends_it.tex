@@ -1,0 +1,35 @@
+% e-TeX's \ifcsname reads its name as \csname does (pdftex.web:38691-38696 `if_cs_code`): the first non-character
+%   token that is not \endcsname ends it with "Missing \endcsname inserted" and is read again (tex.web §372-373). A
+%   `\fi` or `\else` met there gets TeX's inserted `\relax` (tex.web:9898), which ends the name; `\unless` too.
+% witness: 1912.08447, 2008.11631, 2406.19914 (agn_authors.sty `\knownauthors` read into `\ifcsname`)
+% oracle:  pdflatex 9 `!` (all "Missing \endcsname inserted"); "A B. / C D. / [XY] / [U] / [W] / E F G1 / H", note
+%          "N M"
+% engines: rust (MAIN1242base) Fatal:Timeout:Recursion, the name scan skipped the `\relax` and the `\fi` came back;
+%          perl 101 errors + Fatal (Gullet.pm:714-725 errs on each token and reads on, KNOWN_PERL_ERRORS #1414)
+% expect:  9 errors, the text kept
+% status:  RED (MAIN1242base) -> GREEN (IFCSNAMEEND, OD #1260)
+% row:     errors 9
+% row:     has `<p>A B.</p>`
+% row:     has `<p>C D.</p>`
+% row:     has `<p>[XY]</p>`
+% row:     has `<p>[U]</p>`
+% row:     has `<p>[W]</p>`
+% row:     has `<p>E F G<note mark="1"`
+% row:     has `<tag role="typerefnum">footnote 1</tag> </tags>N M</note></p>`
+% row:     has `<td align="center">H</td>`
+\documentclass{article}
+\begin{document}
+A \ifcsname a\fi B.
+
+C \ifcsname zzq\fi D.
+
+[\ifcsname zzq\else X\fi Y]
+
+[\unless\ifcsname zzq\fi U]
+
+[\ifcsname zzq\fi\ifcsname a\fi W]
+
+E \mbox{\ifcsname a\fi F} G\footnote{N \ifcsname zzq\fi M}
+
+\begin{tabular}{c}\ifcsname zzq\fi H\\ \end{tabular}
+\end{document}

@@ -509,7 +509,7 @@ per source line, a `Vec` and a `String` per `read_keyword` attempt (`read_unit` 
   token in one reused `String`; `Parameters::get_parameters` returns `&[Parameter]`.
 * **L3, L5** the Mouth keeps a file (or lazily decoded content) once, with line ranges, refills its `chars` in place,
   spells a control sequence in a Mouth-owned `String`, and collects a comment only when `INCLUDE_COMMENTS` keeps it.
-* **L6, L19** `read_keyword` reuses one token buffer and returns the matched `&str`; `read_cs_name_inner` spells the
+* **L6, L19** `read_keyword` reuses one token buffer and returns the matched `&str`; `read_cs_name` spells the
   name in a thread-local buffer (a nested `\csname` takes an empty one).
 Measured (release, best of 3 interleaved, each group against its parent commit; base INTPERF4 `e4ab916a806`; mix
 documents XML with ar5iv.sty unless html, typical papers in cortex's HTML recipe), instructions:u Δ %:

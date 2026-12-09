@@ -1,0 +1,19 @@
+% mechanism: PGFKEYSNATIVENOEXP — the native pgfkeys key names (pgfkeys_code_tex.rs `key_text(&Expand!(…))`, e.g.
+%   `\pgfkeys@ifcsname`, `pgfkey_cs`) are the expansion's text, not a name read by `\csname` (gullet.rs
+%   `read_cs_name`), so a `\noexpand`ed control sequence stays in the key as `\foo` where TeX ends the name at it
+%   ("Missing \endcsname", tex.web §372-373) and re-reads it: the key set with it is never found, silently
+% witness: none (synthetic)
+% oracle:  pdflatex 1 `!` ("Missing \endcsname inserted"); "[V] [W] [] [W]"
+% engines: rust (MAIN1242base, IFCSNAMEEND round 1) 0 errors, "[V] [] [] []"; with LATEXML_PGFKEYS_NATIVE=0
+%          (raw pgfkeys) IFCSNAMEEND round 1 1 error ("\foo should not appear between \csname and \endcsname"),
+%          "[V] [W] [] [W]", MAIN1242base 0 errors with that text; perl 0.8.8 1 error, "[V] [W] [] [W]"
+% expect:  errors 1, "[V] [W] [] [W]"
+% status:  RED
+\documentclass{article}
+\usepackage{pgfkeys}
+\def\foo{F}
+\pgfkeys{/t/k\foo/.initial=V}
+\pgfkeys{/u/k\noexpand\foo/.initial=W}
+\begin{document}
+[\pgfkeysvalueof{/t/kF}] [\pgfkeysvalueof{/u/kF}] [\pgfkeysvalueof{/u/k\noexpand\foo}] [\pgfkeysvalueof{/u/k\foo}]
+\end{document}

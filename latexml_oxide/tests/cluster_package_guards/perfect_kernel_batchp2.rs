@@ -537,10 +537,12 @@ fn a_tab_mark_that_ends_a_cell_is_the_macros() {
       "x[0]",
     ),
     // (the review's implicit column ends, each native and uncounted on P2r3: `x[2]`, E=0)
+    // (the raw run reads `\amp` into l3fp's word name, which pdflatex never does: its `\ifcsname` now ends there with an
+    // Error, as e-TeX's would, OD #1260; pdflatex 17 `!`, row L3FPAMPWORD)
     (
       "a `\\let` copy in an argument",
       row(r"x\FT{\one\amp + 1} \\"),
-      3,
+      4,
       0,
       2,
       1,

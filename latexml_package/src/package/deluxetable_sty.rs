@@ -41,7 +41,6 @@ fn shown_mark(digested: &Digested) -> String {
     "SetlengthGlue",
     "Keyword",
     "CSName",
-    "CSNameQuiet",
     "Token",
     "XToken",
     "DefToken",

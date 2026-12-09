@@ -1,0 +1,29 @@
+% A `\noexpand`ed control sequence ends a `\csname`/`\ifcsname` name ("Missing \endcsname inserted", tex.web §372-373)
+%   and is read again as its plain self (tex.web §358, §325): a macro expands (`[TFb]`, and in an \edef
+%   `\ab F\endcsname`); an undefined one is reported once, by that re-read.
+% oracle:  pdflatex 9 `!` (4 "Missing \endcsname inserted", 2 "Undefined control sequence", 3 "Extra \endcsname");
+%          "[TFb] / macro:->\ab F\endcsname / [T] / [Y]"
+% engines: rust (MAIN1242base) 5 errors, "[Tb]", "\ab \bar \endcsname"; rust (IFCSNAMEEND a4505f34948) 9 errors, the
+%          undefined ones raised twice as undefined and not as "Missing \endcsname"; perl 0.8.8 5 errors
+%          ("\special_relax should not appear"), "[]", "macro:->\ab ", "[T] / [Y]"
+% expect:  9 errors as pdflatex's; LaTeXML typesets the undefined one as <ltx:ERROR/>, where pdflatex typesets nothing
+% status:  RED (MAIN1242base) -> GREEN (IFCSNAMEEND round 1, OD #1260)
+% row:     errors 9
+% row:     has `<p>[TFb]</p>`
+% row:     has `<p><text font="typewriter">macro:-&gt;\ab F\endcsname </text></p>`
+% row:     has `<p>[T<ERROR class="undefined">\undefinedzz</ERROR>]</p>`
+% row:     has `<p>[<ERROR class="undefined">\undefinedyy</ERROR>Y]</p>`
+\documentclass{article}
+\def\foo{F}
+\def\bar{F}
+\expandafter\def\csname a\endcsname{T}
+\edef\y{\expandafter\noexpand\csname ab\noexpand\bar\endcsname}
+\begin{document}
+[\csname a\noexpand\foo b\endcsname]
+
+\texttt{\meaning\y}
+
+[\csname a\noexpand\undefinedzz\endcsname]
+
+[\ifcsname a\noexpand\undefinedyy\endcsname Y\else N\fi]
+\end{document}
