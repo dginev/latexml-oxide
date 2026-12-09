@@ -582,6 +582,8 @@ mod tests {
       "\\let\\section=\\@abssection",
       "\\global\\let \\section = \\@abssection\\relax",
       "\\let\\section%\n  \\@abssection%",
+      "\\let\\section\r\n  \\@abssection",
+      "\\let\t\\section\t\\@abssection",
     ] {
       assert!(
         class_code_lets(class, "\\section", "\\@abssection"),
@@ -591,6 +593,10 @@ mod tests {
     for class in [
       "%\\let\\section\\@abssection",
       "\\let\\section\n\n\\@abssection",
+      "\\let\\section%\n\n\\@abssection",
+      "\\let\\section\n%note\n\n\\@abssection",
+      "\\def\\x{} %\\let\\section\\@abssection",
+      "\\let\\section% was \\@abssection\n    \\relax",
       "\\let\\section\\@abssectionx",
       "\\let\\subsection\\@abssection",
       "\\let\\sectionmark\\@abssection",

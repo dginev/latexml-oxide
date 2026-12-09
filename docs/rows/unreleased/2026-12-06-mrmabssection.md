@@ -14,10 +14,10 @@ v0.8.1:
   Errors (KNOWN_PERL_ERRORS #979's shape; base the same; no copy for pdflatex).
 - MRMABSLABEL: `\label{s:purp}` after an MRM abstract's `\section{Purpose}` shows `LABEL:s:purp` in the HTML and warns
   `expected:ids`; pdflatex's `\ref` prints nothing (base the same).
-- MRMABSLETCOMMENT: a copy's `\let\section%` / `%note` / `\@abssection` is not read as the `\let` (3 Errors, as base;
-  pdflatex 0); RED repro `class_abstract/mrm_let_comment_line/`.
-- MRMABSUSETIME: under a copy the loader refuses, the class's macros come only at `\abstract`: a grouped redefinition
-  then, or none at all, leaves `\@@abssection` undefined (1 Error; pdflatex 0).
+- MRMABSLETCOMMENT: a comment line inside a copy's `\let\section … \@abssection` is not read as the `\let` (3 Errors;
+  pdflatex 0), nor `\let\section% …` + `\relax`; RED repro `mrm_let_comment_line/`.
+- MRMABSUSETIME: under a refused copy the class's macros come at `\abstract`: a grouped redefinition leaves
+  `\@@abssection`, no `\abstract` leaves `\abssection` undefined (1 Error each; pdflatex 0).
 
 ## Closes
 
