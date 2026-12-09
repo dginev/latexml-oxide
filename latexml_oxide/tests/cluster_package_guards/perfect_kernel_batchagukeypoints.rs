@@ -90,10 +90,12 @@ fn agu_keypoints_are_a_highlights_note_under_their_heading() {
     CORRESPONDING
   );
   assert!(!xml.contains("<classification"), "{xml}");
+  assert_eq!(xml.matches(">Key Points:</text>").count(), 1, "{xml}");
 
   let (log, html) = convert_html_with(tex, "--preload=ar5iv.sty");
   assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");
   let html = html.split_whitespace().collect::<Vec<_>>().join(" ");
+  assert_eq!(html.matches(">Key Points:</span>").count(), 1, "{html}");
   let html_item = |n: usize, text: &str| {
     format!(
       r#"<span id="S0.I1.i{n}" class="ltx_item" style="list-style-type:none;"><span class="ltx_tag ltx_tag_item">•</span> <span id="S0.I1.i{n}.p1" class="ltx_para"> <span id="S0.I1.i{n}.p1.1" class="ltx_p">{text}</span> </span></span>"#
