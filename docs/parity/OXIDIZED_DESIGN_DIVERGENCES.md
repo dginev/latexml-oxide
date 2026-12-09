@@ -22938,7 +22938,7 @@ comment, each body ending with its `(OD #N)`.
 | smfart.cls, projlib-author.sty | `smfart_cls.rs`, `projlib_author_sty.rs` | smfart.cls and projlib-author.sty are bindings over the raw files: the other-language abstract and the author-block lines are the frontmatter (Perl: no binding) | #661 |
 | appolb.cls | `appolb_cls.rs` | appolb.cls (Acta Physica Polonica B), not in TeX Live and mostly not shipped, is bound over OmniBus | #719 |
 | an.cls, apa.cls, cclayout.sty | `an_cls.rs`, `apa_cls.rs`, `cclayout_sty.rs` | an.cls, apa.cls and cclayout.sty title-page stores are the frontmatter (Perl: OmniBus for the classes, an Error on `{subject}`) | #763 |
-| blkarray.sty | `blkarray_sty.rs` | A blkarray block's preamble formats its rows; its delimiters are fence columns spanning the block's rows, as `\bordermatrix`'s (Perl: no blkarray binding) | #771 |
+| blkarray.sty | `blkarray_sty.rs` | A blkarray block's preamble formats its rows; its delimiters, and the blockarray's own, are fence columns spanning the block's rows, as `\bordermatrix`'s; one every row spans stands beside the spanning cell (TeX draws it over the cell); a text blockarray's cells are text; `\BAenum` numbers the rows (Perl: no blkarray binding) | #771 |
 | the AISTATS styles | `aistats_sty.rs` | The AISTATS styles' title-block setters are the frontmatter, one binding for every year (Perl: no binding) | #772 |
 | aero.cls | `aero_cls.rs` | aero.cls's `\ADsetup` title page is the frontmatter (Perl: no aero binding, `\ADsetup` undefined) | #775 |
 | entics.cls, entcs.cls | `entics_cls.rs` | entics.cls and entcs.cls are read raw with elsart's frontmatter interface | #790 |

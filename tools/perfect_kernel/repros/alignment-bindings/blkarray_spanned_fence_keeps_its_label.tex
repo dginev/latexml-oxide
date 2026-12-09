@@ -1,0 +1,20 @@
+% BALABELSPAN: where every row of a block spans a fence's gap (`\BAmulticolumn`), TeX draws the fence and its label
+% over the spanning cell (blkarray.sty:1556-1566); here they stand beside it, before an open fence, after a close one.
+% A block with a row free of the span keeps the fence from that row down (control).
+% witness: none
+% oracle:  pdflatex 0 errors; Lbl(wide); (all / xy z)Rbl; Lbl(x 1 2) under "wide z"
+% engines: rust MAINDEC09b: the spanned fences dropped with their labels, 1 Warning each, naming neither
+% expect:  0 errors, 0 warnings; Lbl and Rbl kept, 6 fences
+% status:  RED (MAINDEC09b) -> GREEN (BLKARRAY3)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 6 `stretchy="true">`
+% row:     has `<XMText>Lbl</XMText>`
+% row:     has `<XMText>Rbl</XMText>`
+\documentclass{article}\usepackage{blkarray}\begin{document}
+\[\begin{blockarray}{ccc} \begin{block}{c\Left{Lbl}{(}cc)} \BAmulticolumn{3}{c}{wide} \\ \end{block} \end{blockarray}\]
+\[\begin{blockarray}{ccc} \begin{block}{(c\Right{)}{Rbl}cc} \BAmulticolumn{3}{c}{all} \\ \BAmulticolumn{2}{c}{xy} & z \\
+\end{block} \end{blockarray}\]
+\[\begin{blockarray}{ccc} \begin{block}{c\Left{Lbl}{(}cc)} \BAmulticolumn{2}{c}{wide} & z \\ x & 1 & 2 \\ \end{block}
+\end{blockarray}\]
+\end{document}

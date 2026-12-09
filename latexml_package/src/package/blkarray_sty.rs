@@ -15,7 +15,10 @@
 //! SUB-REGION of the shared matrix (blkarray.sty:1556-1566), which LaTeXML's `array` `left=`/`right=` cannot express.
 //! Each block's rows flow into the single `blockarray` alignment, formatted by the block's own columns (`>{}`/`<{}`,
 //! OXIDIZED_DESIGN_DIVERGENCES #771), and `\lx@blkarray@fences` then draws the delimiters as `\bordermatrix` draws its
-//! parentheses: a fence column whose cell spans the block's rows (1811.10792, 2310.17416, 1405.7962 labels).
+//! parentheses: a fence column whose cell spans the block's rows (1811.10792, 2310.17416, 1405.7962 labels). The
+//! blockarray's own preamble delimiters (`{(cc)}`) fence the rows no inner `block` takes, as an outermost block's; a
+//! fence every row of its block spans (`\BAmulticolumn`) stands beside the spanning cell, which TeX overprints. In text
+//! a blockarray's cells are text (blkarray.sty:1125-1131), a `tabular`'s, each fence a formula of its own in its cell.
 //!
 //! blkarray.sty:868-922 `\BA@beginblock` is a `\noalign` that parses the block's preamble; its rows use the block's
 //! columns (`\BA@col@use`, :838-839, keyed by the block) until `\BA@endblock` restores the blockarray's. A gobbled
@@ -29,7 +32,14 @@
 //! `alignment-bindings/blkarray_block_preamble_formats_its_rows_1706.05431` (control
 //! `blkarray_block_cells_in_text_control`); guards `perfect_kernel_batch77k::{blkarray_block_preamble_formats_its_rows,
 //! blkarray_block_text_cell_in_display_errs}`. (OD #771)
-use latexml_engine::{base_xmath::append_stretchy_fence, tex_math::warn_missing_delimiter};
+use std::cell::RefCell;
+
+use latexml_core::alignment::read_alignment_template;
+use latexml_engine::{
+  base_xmath::append_stretchy_fence,
+  latex_constructs::{array_bindings, tabular_bindings},
+  tex_math::{left_delimiter_glyph, warn_missing_delimiter},
+};
 
 use crate::prelude::*;
 
@@ -37,6 +47,11 @@ use crate::prelude::*;
 const BLOCK_FENCES: &str = "lx@blkarray@block@fences";
 /// The row attribute naming the block a row belongs to, an internal one the document drops.
 const BLOCK_ROW: &str = "_blkarray_block";
+/// The `\omit…\cr` rows `\BAhline` and `\BAhhline` made in a blockarray so far, which blkarray's row count counts: a
+/// property of the blockarray's own alignment, which a tabular nested in a cell does not reach.
+const RULE_ROWS: &str = "lx@blkarray@rulerows";
+/// The enclosing blockarray's row count, restored after a nested one (`\BA@row@shadow`).
+const ROW_SHADOW: &str = "lx@blkarray@rowshadow";
 
 LoadDefinitions!({
   // `\begin{blockarray}[pos]{spec}` is defined as a MAGIC control sequence
@@ -45,14 +60,41 @@ LoadDefinitions!({
   // `block` nested inside must not open a group that crosses the alignment's
   // `\\` row boundaries. Route to the same machinery as `\array`
   // (latex_constructs.rs `\@array@bindings`/`\@@array`/`\lx@begin@alignment`).
-  // blkarray's own blockarray column specs are plain (`c cccccc`, `cccc`) — the
-  // delimiters live on the block specs (below) — so the spec passes to
-  // the AlignmentTemplate parser unchanged.
+  // blkarray.sty:1125-1131: in math the cells are math (`\BA@bdollar` is `$`), in text they are text (a group), as a
+  // `tabular`'s.
   DefMacro!(
     T_CS!("\\begin{blockarray}"),
     "[]{}",
-    "\\let\\begin\\lx@blkarray@begin\\@array@bindings[#1]{#2}\\lx@blkarray@repeating\\@@array[#1]{#2}\\lx@begin@alignment"
+    r"\let\begin\lx@blkarray@begin\lx@blkarray@shadowrows\lx@blkarray@bindings[#1]{#2}\lx@blkarray@repeating\ifmmode\expandafter\@@array\else\expandafter\@@tabular\fi[#1]{#2}\lx@begin@alignment"
   );
+  // The blockarray's preamble is read with blkarray's column types (:1714-1866), local to the reading: its delimiters
+  // fence the rows no inner `block` takes, as an outermost block's (blkarray.sty:203-237 "Delimiters": `{[cc]c\}}`).
+  DefPrimitive!("\\lx@blkarray@bindings[]{}", sub[(pos, spec)] {
+    bgroup();
+    digest(Tokens!(T_CS!("\\lx@blkarray@columntypes"), T_CS!("\\lx@blkarray@delimiters")))?;
+    let template = reading_from_mouth(Mouth::new("", None)?, move || {
+      unread(Tokens!(T_BEGIN!(), spec, T_END!()));
+      read_alignment_template()
+    });
+    egroup()?;
+    let mut template = template?;
+    let fences = template.properties.remove(BLOCK_FENCES);
+    if lookup_bool("IN_MATH") {
+      array_bindings(pos.as_ref(), template)?;
+    } else {
+      let pos = pos.map(|pos| pos.to_string()).unwrap_or_default();
+      let attrs = HashMap::from_iter([(String::from("vattach"), translate_attachment(pos).to_string())]);
+      tabular_bindings(template, SymHashMap::default(), attrs)?;
+    }
+    if let Some(alignment) = lookup_alignment()
+      && let Some(alignment) = alignment.alignment_cell()
+    {
+      alignment.borrow_mut().get_properties_mut().insert(RULE_ROWS, Stored::Int(0));
+      if let Some(Stored::VecDequeStored(fences)) = fences {
+        fence_block_rows(alignment, fences)?;
+      }
+    }
+  });
   // blkarray.sty:1099-1102, :1123 `\\let\\begin\\BA@begin`: inside a `{blockarray}` a `\\begin` of a block is expandable,
   // its `\\noalign` reached by the look-ahead at a cell's head, where the kernel's `\\protected` `\\begin` stops.
   RawTeX!(
@@ -90,24 +132,84 @@ LoadDefinitions!({
   );
   // :1063 `\BAextrarowheight` (1312.6738, 1503.04543, 1503.08375 set it), the height blkarray adds to each row.
   RawTeX!(r"\newdimen\BAextrarowheight");
+  // :2007-2012 `\BAenum`, a column type (no command: in a cell it is undefined, as in TeX): the row's number
+  // `\theBAenumi` in a 2em box, a `!` column's text. blkarray counts the rows in `\c@BAenumi` (`\BA@row`, :704) with
+  // `\everycr` (:1140-1141), so the `\omit…\cr` row of a `\BAhline` or `\BAhhline` (:2057-2091) counts too, an `\hline`
+  // or `\BAnoalign` does not: the alignment's row number plus the rule rows so far.
+  RawTeX!(
+    r"\newcounter{BAenumi}
+\BAnewcolumntype{\BAenum}{!{\lx@blkarray@enum}}
+\def\lx@blkarray@enum{{\global\c@BAenumi=\lx@blkarray@row\relax\def\protect{\noexpand\protect\noexpand}\xdef\@currentlabel{\p@BAenumi\theBAenumi}}\hbox to 2em{\hfil\theBAenumi}}"
+  );
+  DefMacro!("\\lx@blkarray@row", sub[_args] {
+    let row = match lookup_value("alignmentRowNumber") {
+      Some(Stored::Int(row)) => row,
+      _ => 0,
+    };
+    let row = row + rule_rows().unwrap_or(0);
+    Ok(Tokenize!(TeXString::assembled(row.to_string())))
+  });
+  // :1160-1161, :1270: each blockarray counts its own rows from 0 (`\BA@row@shadow`), the enclosing count restored
+  // after it.
+  DefPrimitive!("\\lx@blkarray@shadowrows", {
+    push_value(
+      ROW_SHADOW,
+      Stored::Int(counter_value("BAenumi")?.value_of()),
+    )?;
+    set_row_count(0)?;
+  });
+  DefPrimitive!("\\lx@blkarray@restorerows", {
+    if let Some(Stored::Int(row)) = pop_value(ROW_SHADOW)? {
+      set_row_count(row)?;
+    }
+  });
+  // Counted only in a blockarray's own alignment: a `\BAhline` in a `tabular` nested in a cell makes its `\cr` there,
+  // which blkarray's `\everycr` does not see.
+  DefPrimitive!("\\lx@blkarray@rulerow", {
+    if let Some(rules) = rule_rows()
+      && let Some(alignment) = lookup_alignment()
+      && let Some(alignment) = alignment.alignment_cell()
+    {
+      alignment
+        .borrow_mut()
+        .get_properties_mut()
+        .insert(RULE_ROWS, Stored::Int(rules + 1));
+    }
+  });
   // :1005-1012 `\BAnoalign{material}`/`\BAnoalign*{material}`: material between rows, which the star also lets
   // the current block's delimiters span (1912.05110 `\BAnoalign{\vskip -7ex}`).
   RawTeX!(
     r"\def\BAnoalign{\@ifstar\lx@BA@noalign\lx@BA@noalign}\long\def\lx@BA@noalign#1{\noalign{#1}}"
   );
-  // blkarray.sty:2057-2068: `\BAhline` rules every column (`\BAhhline{*{\BA@col@max}{-}}`), as `\hline` does.
-  Let!("\\BAhline", "\\hline");
+  // blkarray.sty:2057-2068: `\BAhline` rules every column (`\BAhhline{*{\BA@col@max}{-}}`), as `\hline` does;
+  // `\BAhline\BAhline` is one row of double rules (`\BAhhline{*{\BA@col@max}{=}}`, its `\futurelet` test). The rules
+  // are the kernel's, copied at load: a document's `\let\hline\BAhline` must not make `\BAhline` call itself.
+  Let!("\\lx@blkarray@hline", "\\hline");
+  Let!("\\lx@blkarray@cline", "\\cline");
+  DefMacro!("\\BAhline", sub[_args] {
+    let double = match read_token()? {
+      Some(next) if next.defined_as(&T_CS!("\\BAhline")) => true,
+      Some(next) => {
+        unread_one(next);
+        false
+      },
+      None => false,
+    };
+    let hline = T_CS!("\\lx@blkarray@hline");
+    let hline = if double { Tokens!(hline, hline) } else { Tokens!(hline) };
+    Ok(Tokens!(rule_row(), hline))
+  });
   DefMacro!("\\BAhhline Semiverbatim", sub[(spec)] {
     let rules: String = ba_hhline_ruled_columns(&spec.to_string())
       .into_iter()
-      .map(|(first, last)| s!("\\cline{{{first}-{last}}}"))
+      .map(|(first, last)| s!("\\lx@blkarray@cline{{{first}-{last}}}"))
       .collect();
-    Ok(Tokenize!(TeXString::assembled(rules)))
+    Ok(Tokens!(rule_row(), mouth::tokenize_internal(TeXString::assembled(rules))))
   });
   DefMacro!(
     T_CS!("\\end{blockarray}"),
     None,
-    "\\lx@end@alignment\\@end@array\\lx@blkarray@fences\\let\\begin\\lx@blkarray@@begin"
+    "\\lx@end@alignment\\@end@array\\lx@blkarray@fences\\lx@blkarray@restorerows\\let\\begin\\lx@blkarray@@begin"
   );
 
   // A `block`'s own preamble formats its rows (blkarray.sty:868-922 `\BA@beginblock`, `\begin{block}` inside a
@@ -148,6 +250,10 @@ LoadDefinitions!({
     });
     DefColumnType!("<{}", sub[(after)] {
       with_building_template(|template| template.add_after_column(after.unlist()));
+    });
+    // :1862-1866 `!{text}`: text between the columns, their space kept (`@{}` drops it).
+    DefColumnType!("!{}", sub[(filler)] {
+      with_building_template(|template| template.add_between_column(filler.unlist()));
     });
   });
   // :1998-2003 the delimiters are `\Left{label}{delim}`/`\Right{delim}{label}`, a fence beside the block's columns over
@@ -208,38 +314,7 @@ LoadDefinitions!({
     if fences.is_empty() && (!nested || star.is_some()) {
       return Ok(Vec::new());
     }
-    // The block's rows carry its number, which the fences find them by; its labels are text beside the fence (`\llap`).
-    let number = lookup_int("lx@blkarray@blocks") + 1;
-    assign_value("lx@blkarray@blocks", number, Some(Scope::Global));
-    let mut drawn = VecDeque::new();
-    for fence in fences {
-      let Stored::HashStored(mut fence) = fence else { continue };
-      if let Some(Stored::Tokens(label)) = fence.0.remove(&pin!("label"))
-        && !label.is_empty()
-      {
-        let label = digest(Tokens!(T_CS!("\\hbox"), T_BEGIN!(), label, T_END!()))?;
-        fence.insert("label", Stored::Digested(label));
-      }
-      if let Some(Stored::Tokens(delimiter)) = fence.0.remove(&pin!("delimiter")) {
-        // `.` is TeX's null delimiter (`\left.`, tex.web §240 `del_code(".")=0`): no fence drawn, its label kept.
-        // An empty one is TeX's "Missing delimiter (. inserted)" (tex.web §1161), the kernel's Warning, as the null
-        // delimiter; TeX then meets `\left`'s `\vrule` or `\right`'s `$` (blkarray.sty:1558, :1564).
-        let delimiter = digest(delimiter)?.to_attribute();
-        if delimiter.trim().is_empty() {
-          let open = fence.get("role").is_some_and(|role| role.to_string() == "OPEN");
-          warn_missing_delimiter(String::from(if open { "\\vrule" } else { "$" }));
-        }
-        let delimiter = Some(delimiter.trim()).filter(|d| *d != ".").unwrap_or_default();
-        fence.insert("delimiter", Stored::from(delimiter.to_string()));
-      }
-      drawn.push_back(Stored::HashStored(fence));
-    }
-    assign_value(&s!("lx@blkarray@fences@{number}"), Stored::VecDequeStored(drawn), Some(Scope::Global));
-    let mut alignment = alignment.borrow_mut();
-    alignment
-      .get_template_mut()
-      .properties
-      .insert(BLOCK_ROW.to_string(), Stored::from(number.to_string()));
+    fence_block_rows(alignment, fences)?;
   });
   // The fences of the blockarray just built (`\BA@leftdel`/`\BA@rightdel`, blkarray.sty:1556-1566): a fence column
   // at each gap a block puts one, its cell spanning the block's rows, as `\bordermatrix`'s parentheses (OD #771).
@@ -255,6 +330,85 @@ LoadDefinitions!({
     }
   });
 });
+
+/// Numbers the rows that follow as a block of their own, whose `fences` `\lx@blkarray@fences` draws; its labels are
+/// text beside the fence (`\llap`).
+fn fence_block_rows(alignment: &RefCell<Alignment>, fences: VecDeque<Stored>) -> Result<()> {
+  let number = lookup_int("lx@blkarray@blocks") + 1;
+  assign_value("lx@blkarray@blocks", number, Some(Scope::Global));
+  let mut drawn = VecDeque::new();
+  for fence in fences {
+    let Stored::HashStored(mut fence) = fence else {
+      continue;
+    };
+    if let Some(Stored::Tokens(label)) = fence.0.remove(&pin!("label"))
+      && !label.is_empty()
+    {
+      let label = digest(Tokens!(T_CS!("\\hbox"), T_BEGIN!(), label, T_END!()))?;
+      fence.insert("label", Stored::Digested(label));
+    }
+    if let Some(Stored::Tokens(delimiter)) = fence.0.remove(&pin!("delimiter")) {
+      fence.insert("tex", Stored::from(delimiter.clone().untex()));
+      // The glyph `\left` draws, in math as blkarray draws it (blkarray.sty:1558, :1564), also in a text blockarray.
+      // `.` is TeX's null delimiter (`\left.`, tex.web §240 `del_code(".")=0`): no fence drawn, its label kept.
+      // An empty one is TeX's "Missing delimiter (. inserted)" (tex.web §1161), the kernel's Warning, as the null
+      // delimiter; TeX then meets `\left`'s `\vrule` or `\right`'s `$`.
+      let glyph = if delimiter.is_empty() {
+        let open = fence
+          .get("role")
+          .is_some_and(|role| role.to_string() == "OPEN");
+        warn_missing_delimiter(String::from(if open { "\\vrule" } else { "$" }));
+        None
+      } else {
+        left_delimiter_glyph(delimiter)?
+      };
+      fence.insert("delimiter", Stored::from(glyph.unwrap_or_default()));
+    }
+    drawn.push_back(Stored::HashStored(fence));
+  }
+  assign_value(
+    &s!("lx@blkarray@fences@{number}"),
+    Stored::VecDequeStored(drawn),
+    Some(Scope::Global),
+  );
+  alignment
+    .borrow_mut()
+    .get_template_mut()
+    .properties
+    .insert(BLOCK_ROW.to_string(), Stored::from(number.to_string()));
+  Ok(())
+}
+
+/// The `\omit…\cr` row a `\BAhline` or `\BAhhline` makes, which blkarray's row count counts: a hidden `\noalign`
+/// counting it, which adds no row of ours.
+fn rule_row() -> Tokens {
+  Tokens!(
+    T_CS!("\\lx@hidden@noalign"),
+    T_BEGIN!(),
+    T_CS!("\\lx@blkarray@rulerow"),
+    T_END!()
+  )
+}
+
+/// Sets blkarray's row count `\c@BAenumi`, globally as blkarray does (`\global\BA@row`).
+fn set_row_count(row: i64) -> Result<()> {
+  assign_register(
+    "\\c@BAenumi",
+    Number::new(row).into(),
+    Some(Scope::Global),
+    Vec::new(),
+  )
+}
+
+/// The rule rows of the current alignment, when it is a blockarray's.
+fn rule_rows() -> Option<i64> {
+  let alignment = lookup_alignment()?;
+  let alignment = alignment.alignment_cell()?.borrow();
+  match alignment.get_property(RULE_ROWS).as_deref() {
+    Some(Stored::Int(rules)) => Some(*rules),
+    _ => None,
+  }
+}
 
 /// The column runs `\BAhhline{spec}` rules (blkarray.sty:2074-2210), for one `\cline` each: `-` `=` `.` `"` rule a
 /// column and `~` leaves one bare, each moving to the next column unless the current one is still unused; `&` moves to
@@ -340,6 +494,8 @@ struct Fence {
   open:      bool,
   delimiter: String,
   label:     Option<Digested>,
+  /// The delimiter as written, `\left`'s or `\right`'s argument.
+  tex:       String,
 }
 
 fn block_fences(number: &str) -> Vec<Fence> {
@@ -366,6 +522,7 @@ fn block_fences(number: &str) -> Vec<Fence> {
           Some(Stored::Digested(label)) => Some(label.clone()),
           _ => None,
         },
+        tex:       fence.get("tex").map(|d| d.to_string()).unwrap_or_default(),
       }),
       _ => None,
     })
@@ -378,7 +535,22 @@ fn draw_block_fences(document: &mut Document) -> Result<()> {
   let Some(array) = document.get_node().get_last_element_child() else {
     return Ok(());
   };
-  let rows: Vec<Node> = array.get_child_elements();
+  // A math blockarray is an `XMArray` of `XMRow`s; a text one a `tabular` of `tr`s, in its `thead`/`tbody`/`tfoot`.
+  let text = document::get_node_qname(&array) != pin!("ltx:XMArray");
+  let rows: Vec<Node> = if text {
+    array
+      .get_child_elements()
+      .into_iter()
+      .flat_map(
+        |part| match document::get_node_qname(&part) == pin!("ltx:tr") {
+          true => vec![part],
+          false => part.get_child_elements(),
+        },
+      )
+      .collect()
+  } else {
+    array.get_child_elements()
+  };
   let blocks: Vec<Option<String>> = rows
     .iter()
     .map(|row| {
@@ -390,14 +562,6 @@ fn draw_block_fences(document: &mut Document) -> Result<()> {
     })
     .collect();
   if blocks.iter().all(Option::is_none) {
-    return Ok(());
-  }
-  if document::get_node_qname(&array) != pin!("ltx:XMArray") {
-    Warn!(
-      "unexpected",
-      "blockarray",
-      "blkarray block delimiters in a text blockarray are not drawn"
-    );
     return Ok(());
   }
   // Each block's run of rows (first row, count) and fences.
@@ -450,7 +614,7 @@ fn draw_block_fences(document: &mut Document) -> Result<()> {
     cells
       .iter()
       .find(|(_, start, span)| *start < gap && gap < start + span)
-      .map(|(cell, ..)| cell.clone())
+      .cloned()
   };
   let (heights, depths) = row_sizes(document, &array, rows.len());
   let font = lookup_font()
@@ -461,52 +625,55 @@ fn draw_block_fences(document: &mut Document) -> Result<()> {
       .iter()
       .find(|(first, count, _)| (*first..first + count).contains(&i));
     for &(gap, open) in &slots {
-      // The fence's cell stands in the first of its block's rows no cell spans the gap of (`\BAmulticolumn`).
+      // The fence's cell stands in the first of its block's rows no cell spans the gap of (`\BAmulticolumn`). Where every
+      // row spans it, TeX draws the fence and its label over the spanning cell (blkarray.sty:1556-1566); here they stand
+      // beside that cell in the block's first row, before it (OPEN) or after it (CLOSE).
       let fence = run.and_then(|(first, count, fences)| {
         let fence = fences.iter().find(|f| f.gap == gap && f.open == open)?;
-        let start = (*first..first + count).find(|&r| spanning(&grid[r], gap).is_none())?;
+        let start = (*first..first + count)
+          .find(|&r| spanning(&grid[r], gap).is_none())
+          .unwrap_or(*first);
         Some((start, first + count - start, fence))
       });
-      let first_row_fenced = run.is_some_and(|(first, _, fences)| {
-        *first == i && fences.iter().any(|f| f.gap == gap && f.open == open)
-      });
-      match fence {
-        Some((start, ..)) if start < i => continue, // under the fence
-        None if first_row_fenced => {
-          Warn!(
-            "unexpected",
-            "blockarray",
-            "a blkarray block delimiter every row spans is not drawn"
-          );
-        },
-        _ => {},
+      if fence.is_some_and(|(start, ..)| start < i) {
+        continue; // under the fence
       }
       let fence = fence.filter(|(start, ..)| *start == i);
       let cells = &grid[i];
-      if fence.is_none()
-        && let Some(cell) = spanning(cells, gap)
-      {
-        let span = cell
-          .get_attribute("colspan")
-          .and_then(|n| n.parse::<usize>().ok())
-          .unwrap_or(1);
-        let _ = cell
-          .clone()
-          .set_attribute("colspan", &(span + 1).to_string());
-        continue;
-      }
+      let edge = match (fence.is_some(), spanning(cells, gap)) {
+        (false, Some((cell, ..))) => {
+          // widened once per fence column it spans
+          let span = cell
+            .get_attribute("colspan")
+            .and_then(|n| n.parse::<usize>().ok())
+            .unwrap_or(1);
+          let _ = cell
+            .clone()
+            .set_attribute("colspan", &(span + 1).to_string());
+          continue;
+        },
+        (true, Some((_, start, span))) => {
+          if open {
+            start
+          } else {
+            start + span
+          }
+        },
+        (_, None) => gap,
+      };
       let after = cells
         .iter()
-        .find(|(_, start, _)| *start >= gap)
+        .find(|(_, start, _)| *start >= edge)
         .map(|(cell, ..)| cell.clone());
       let extent = cells.last().map_or(0, |(_, start, span)| start + span);
-      if fence.is_none() && extent < gap {
+      if fence.is_none() && extent < edge {
         continue; // a short row needs no cell past its end
       }
       let mut row = row.clone();
       let mut new_cell = |document: &mut Document| -> Result<Node> {
         let attrs = HashMap::from_iter([("class".to_string(), "ltx_nopad".to_string())]);
-        let mut cell = document.open_element_at(&mut row, "ltx:XMCell", Some(attrs), None)?;
+        let name = if text { "ltx:td" } else { "ltx:XMCell" };
+        let mut cell = document.open_element_at(&mut row, name, Some(attrs), None)?;
         document.close_element_at(&mut cell)?;
         let _ = cell.remove_attribute("align");
         if let Some(mut after) = after.clone() {
@@ -516,7 +683,7 @@ fn draw_block_fences(document: &mut Document) -> Result<()> {
         Ok(cell)
       };
       if after.is_none() {
-        for _ in extent..gap {
+        for _ in extent..edge {
           new_cell(document)?;
         }
       }
@@ -525,7 +692,7 @@ fn draw_block_fences(document: &mut Document) -> Result<()> {
       let last = fence.map_or(i, |(first, count, _)| first + count - 1);
       let rules: Vec<&str> = [("t", i), ("b", last)]
         .into_iter()
-        .filter(|&(side, r)| ruled_across(&grid[r], gap, side))
+        .filter(|&(side, r)| ruled_across(&grid[r], edge, side))
         .map(|(side, _)| side)
         .collect();
       if !rules.is_empty() {
@@ -547,7 +714,7 @@ fn draw_block_fences(document: &mut Document) -> Result<()> {
       );
       let drawn = !fence.delimiter.is_empty();
       if drawn && !fence.open {
-        append_stretchy_fence(document, &mut cell, "CLOSE", &fence.delimiter, sizes, &font)?;
+        draw_fence(document, &mut cell, text, fence, sizes, &font)?;
       }
       if let Some(label) = &fence.label {
         let saved = document.get_node().clone();
@@ -556,11 +723,45 @@ fn draw_block_fences(document: &mut Document) -> Result<()> {
         document.set_node(&saved);
       }
       if drawn && fence.open {
-        append_stretchy_fence(document, &mut cell, "OPEN", &fence.delimiter, sizes, &font)?;
+        draw_fence(document, &mut cell, text, fence, sizes, &font)?;
       }
     }
   }
   Ok(())
+}
+
+/// The stretchy fence in `cell`; a text blockarray's cell holds it in a formula of its own, whose `tex` is the fence
+/// as `\left`/`\right` writes it.
+fn draw_fence(
+  document: &mut Document,
+  cell: &mut Node,
+  text: bool,
+  fence: &Fence,
+  sizes: (Dimension, Dimension, Dimension),
+  font: &Font,
+) -> Result<()> {
+  let (delimiter, role) = (
+    fence.delimiter.as_str(),
+    if fence.open { "OPEN" } else { "CLOSE" },
+  );
+  if !text {
+    return append_stretchy_fence(document, cell, role, delimiter, sizes, font);
+  }
+  let side = if fence.open { "\\left" } else { "\\right" };
+  let space = if fence.tex.starts_with(|c: char| c.is_ascii_alphabetic()) {
+    " "
+  } else {
+    ""
+  };
+  let attrs = HashMap::from_iter([
+    ("mode".to_string(), "inline".to_string()),
+    ("tex".to_string(), s!("{side}{space}{}", fence.tex)),
+  ]);
+  let mut math = document.open_element_at(cell, "ltx:Math", Some(attrs), None)?;
+  let mut xmath = document.open_element_at(&mut math, "ltx:XMath", None, None)?;
+  append_stretchy_fence(document, &mut xmath, role, delimiter, sizes, font)?;
+  document.close_element_at(&mut xmath)?;
+  document.close_element_at(&mut math)
 }
 
 /// Whether the cells on both sides of `gap` in a row (one at its edge) carry the border `side`.

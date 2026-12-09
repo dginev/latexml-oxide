@@ -1,0 +1,28 @@
+% BAFENCEGLYPH: blkarray draws a fence as `$\left#2…$` (blkarray.sty:1558, :1564), in math whatever the blockarray's
+% mode, so a fence's glyph is the one `\left` draws: `|` a bar and `<`/`>` angle brackets, as `$\left<x\right|$`
+% gives, in a text blockarray as in a math one; `tex` is the delimiter as written.
+% witness: none
+% oracle:  pdflatex 0 errors; | | ⟨ ⟩ \ / ⟮ ⎱ { ( in both paragraphs
+% engines: rust MAINDEC09b: no fences, 36 `Unrecognized tabular template` Warnings; BLKARRAY3 r1 (95aed4a1075):
+%          text — — ¡ ¿ (the text font's glyphs), math < > (not ⟨ ⟩)
+% expect:  0 errors, 0 warnings; the glyphs pdflatex prints
+% status:  RED (BLKARRAY3 r1) -> GREEN (BLKARRAY3 r2)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 4 `stretchy="true">|<`
+% row:     count 2 `stretchy="true">⟨<`
+% row:     count 2 `stretchy="true">⟩<`
+% row:     count 2 `stretchy="true">⎱<`
+\documentclass{article}\usepackage{blkarray}\begin{document}
+Text \begin{blockarray}{\Left{}{|}c\Right{|}{}} a\\ c \end{blockarray}
+\begin{blockarray}{\Left{}{<}c\Right{>}{}} a\\ c \end{blockarray}
+\begin{blockarray}{\Left{}{\backslash}c\Right{/}{}} a\\ c \end{blockarray}
+\begin{blockarray}{\Left{}{\lgroup}c\Right{\rmoustache}{}} a\\ c \end{blockarray}
+\begin{blockarray}{\Left{}{\{}c\Right{(}{}} a\\ c \end{blockarray}
+
+Math $\begin{blockarray}{\Left{}{|}c\Right{|}{}} a\\ c \end{blockarray}$
+$\begin{blockarray}{\Left{}{<}c\Right{>}{}} a\\ c \end{blockarray}$
+$\begin{blockarray}{\Left{}{\backslash}c\Right{/}{}} a\\ c \end{blockarray}$
+$\begin{blockarray}{\Left{}{\lgroup}c\Right{\rmoustache}{}} a\\ c \end{blockarray}$
+$\begin{blockarray}{\Left{}{\{}c\Right{(}{}} a\\ c \end{blockarray}$
+\end{document}
