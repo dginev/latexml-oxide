@@ -56,6 +56,8 @@ LoadDefinitions!({
 
   RequirePackage!("fancyhdr");
   RequirePackage!("geometry");
+  // (acmart.cls:700's own load: a document's `\usepackage[margin=1in]{geometry}` is LaTeX's "Option clash")
+  record_load_as_the_files_own("geometry.sty");
   RequirePackage!("comment");
   RequirePackage!("natbib");
   // (acmart.cls:299-300 `\if@ACM@natbib\RequirePackage{natbib}`: the class's own load, so a document's
@@ -943,6 +945,15 @@ yysep={,},notesep={, }}}
     let number = ["manuscript", "acmsmall", "acmlarge", "acmtog", "sigconf", "siggraph", "sigplan", "sigchi",
       "sigchi-a", "acmengage", "acmcp"].iter().position(|f| *f == format).unwrap_or(0);
     RawTeX!(&s!("\\def\\ACM@format{{{format}}}\\def\\ACM@format@nr{{{number}}}"));
+    // acmart.cls:700-779: the format's paper, after geometry has read the class options (`screen` is a geometry key
+    // too, its 225mm x 180mm): acmsmall and acmcp 6.75in x 10in, sigchi-a 11in x 8.5in, the others letter. The
+    // margins are not set: they would size every measured picture by the page (OXIDIZED_DESIGN #99).
+    let (paperwidth, paperheight) = match format.as_str() {
+      "acmsmall" | "acmcp" => ("6.75in", "10in"),
+      "sigchi-a" => ("11in", "8.5in"),
+      _ => ("8.5in", "11in"),
+    };
+    RawTeX!(&s!("\\geometry{{paperwidth={paperwidth},paperheight={paperheight}}}"));
     // The page a float's panels are set in rows against (the panel grid rule, `declare_panel_page`): the format's
     // geometry (acmart.cls:701-779), as pdflatex gives it after `\maketitle`, which sets the two-column formats in two
     // columns (:2464-2486 `\twocolumn[\box\mktitle@bx]`) — sigconf, siggraph, sigchi and acmengage 506.295pt in two

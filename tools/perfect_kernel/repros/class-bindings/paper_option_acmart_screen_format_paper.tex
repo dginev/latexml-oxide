@@ -1,0 +1,14 @@
+% witness: none (review REV_BINDGAPS3 r1 B1; 22 of 300 acmart papers pass `screen`); acmart.cls:700-779 the format's
+%   \geometry{paperwidth=…,paperheight=…} after \RequirePackage{geometry}, which has read `screen` (geometry's 225mm x 180mm)
+% oracle: pdflatex 0 errors, "Paper PW=487.8225pt PH=722.7pt." (acmsmall: 6.75in x 10in)
+% engines: rust MAINDEC09c 614.295pt x 794.96999pt (letter, no format paper); BINDGAPS3 round 1 640.187pt x 512.1496pt
+%   (geometry's screen)
+% expect: 0 Errors, 0 warnings; "Paper PW=487.8225pt PH=722.7pt."
+% mechanism: acmart_cls.rs issues the format's paper through \geometry after the format is read
+% status: RED (BINDGAPS3 6ffeabc2638) -> GREEN (BINDGAPS3 round 2)
+% preload: ar5iv.sty
+\documentclass[acmsmall,screen]{acmart}
+\begin{document}
+\title{T}
+Paper PW=\the\paperwidth\ PH=\the\paperheight.
+\end{document}

@@ -1,0 +1,12 @@
+% witness: 1805.05584, 1805.09996, 1807.08269 (`[a4paper]{article}` + layaureo.sty:35 "The paper dimension is not A4")
+% oracle: pdflatex 0 errors, "PW=597.50787pt PH=845.04684pt TW=420.0pt"; article.cls:53-74 sets the paper registers
+% engines: rust MAINDEC09c 1 Error (LayAureo), PW=614.295pt PH=794.96999pt; Perl 0 Errors (it reads no layaureo), letter
+% expect: 0 Errors, 0 warnings; PW=597.50787pt PH=845.04684pt (TW stays 390pt: layaureo's geometry call, a note)
+% mechanism: latex_constructs `declare_standard_class_paper` sets \paperwidth/\paperheight from the class's options
+% status: RED (MAINDEC09c) -> GREEN (BINDGAPS3)
+% preload: ar5iv.sty
+\documentclass[a4paper,12pt]{article}
+\usepackage{layaureo}
+\begin{document}
+Paper PW=\the\paperwidth\ PH=\the\paperheight\ TW=\the\textwidth. After.
+\end{document}
