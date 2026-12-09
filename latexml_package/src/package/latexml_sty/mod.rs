@@ -749,7 +749,8 @@ LoadDefinitions!({
   let limit_of =
     |key: &str| lookup_value(key).map(|v| v.to_string().trim().parse::<usize>().unwrap_or(0));
   if let Some(limit) = limit_of("KV@LTXML@tokenlimit") {
-    set_token_limit((limit > 0).then_some(limit));
+    // Kept as given, as `--token-limit` is: Perl's `$LaTeXML::TOKEN_LIMIT`, which no later file open raises.
+    fix_token_limit((limit > 0).then_some(limit));
   }
   if let Some(limit) = limit_of("KV@LTXML@iflimit") {
     set_if_limit(limit as i64);

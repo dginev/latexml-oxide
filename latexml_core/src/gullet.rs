@@ -388,8 +388,8 @@ pub struct Gullet {
   pub mouthstack:           VecDeque<MouthRuntime>,
   pub pending_comments:     VecDeque<Token>,
   pub token_limit:          Option<usize>,
-  /// The front end's `--token-limit` set [`token_limit`](Self::token_limit): the source size no longer raises it
-  /// ([`fix_token_limit`]).
+  /// `--token-limit` or latexml.sty's `tokenlimit` set [`token_limit`](Self::token_limit): the source size no longer
+  /// raises it ([`fix_token_limit`]).
   pub token_limit_fixed:    bool,
   /// Bytes of every source file opened so far this conversion — the basis
   /// of [`scale_token_limit_to_source`].
@@ -408,7 +408,7 @@ pub struct Gullet {
   /// engages. Defaults to `CYCLE_GUARD_ACTIVATE` (20M). Graphics packages
   /// whose healthy expansion legitimately runs to 100M+ tokens (pgf/tikz/xy)
   /// raise it via [`raise_cycle_guard_activate`] so their streams stay out of
-  /// the per-token fingerprint regime; the 1G `token_limit` remains the hard
+  /// the per-token fingerprint regime; the 20G `token_limit` remains the hard
   /// backstop. `#[derive(Default)]` would zero this (guard-always-on), so it is
   /// set explicitly in the constructor and the per-conversion reset.
   pub cycle_guard_activate: usize,
@@ -711,8 +711,8 @@ pub fn set_token_limit(limit: Option<usize>) -> (Option<usize>, usize) {
   prev
 }
 
-/// The front end's explicit token limit (`--token-limit`): kept as given, as `LATEXML_TOKEN_LIMIT` is, where
-/// [`scale_token_limit_to_source`] would raise a limit below the source's scaled one.
+/// An explicit token limit (the front end's `--token-limit`, latexml.sty's `tokenlimit`): kept as given, as
+/// `LATEXML_TOKEN_LIMIT` is, where [`scale_token_limit_to_source`] would raise a limit below the source's scaled one.
 pub fn fix_token_limit(limit: Option<usize>) {
   set_token_limit(limit);
   gullet_mut!().token_limit_fixed = true;
@@ -836,11 +836,20 @@ pub const DEFAULT_TOKEN_LIMIT: usize = 20_000_000_000;
 
 /// Initialize the runaway-token backstop from the environment, falling back to
 /// [`DEFAULT_TOKEN_LIMIT`].
-fn default_token_limit() -> Option<usize> {
-  match std::env::var("LATEXML_TOKEN_LIMIT")
-    .ok()
-    .and_then(|v| v.parse::<usize>().ok())
-  {
+fn default_token_limit() -> Option<usize> { default_token_limit_for(env_token_limit().as_deref()) }
+
+/// `LATEXML_TOKEN_LIMIT`'s value, if set.
+fn env_token_limit() -> Option<String> { std::env::var("LATEXML_TOKEN_LIMIT").ok() }
+
+/// A `LATEXML_TOKEN_LIMIT` value as a number of tokens: one that is not a number counts as unset, both where the
+/// backstop starts ([`default_token_limit_for`]) and where the source size raises it ([`scale_token_limit_for`]).
+fn explicit_token_limit(value: Option<&str>) -> Option<usize> {
+  value.and_then(|v| v.parse::<usize>().ok())
+}
+
+/// The backstop a `LATEXML_TOKEN_LIMIT` `value` gives: its number, `0` none, else [`DEFAULT_TOKEN_LIMIT`].
+fn default_token_limit_for(value: Option<&str>) -> Option<usize> {
+  match explicit_token_limit(value) {
     Some(0) => None,
     Some(n) => Some(n),
     None => Some(DEFAULT_TOKEN_LIMIT),
@@ -859,10 +868,16 @@ fn default_token_limit() -> Option<usize> {
 /// small documents. The bytes are summed over the main source AND
 /// everything it `\input`s/`\DocInclude`s (every `Mouth::open_file`):
 /// source2e.tex is a 15 KB driver over ~40 `.dtx` files (~2 MB), so the
-/// driver-only sizing never engaged. An explicit `LATEXML_TOKEN_LIMIT` or
-/// `--token-limit` ([`fix_token_limit`]) wins unchanged (including 0 = disabled).
+/// driver-only sizing never engaged. A numeric `LATEXML_TOKEN_LIMIT`,
+/// `--token-limit` or latexml.sty's `tokenlimit` ([`fix_token_limit`]) wins
+/// unchanged (including 0 = disabled).
 pub fn scale_token_limit_to_source(source_bytes: usize) {
-  if std::env::var_os("LATEXML_TOKEN_LIMIT").is_some() {
+  scale_token_limit_for(env_token_limit().as_deref(), source_bytes);
+}
+
+/// [`scale_token_limit_to_source`] under the `LATEXML_TOKEN_LIMIT` `value`.
+fn scale_token_limit_for(value: Option<&str>, source_bytes: usize) {
+  if explicit_token_limit(value).is_some() {
     return;
   }
   let mut gullet = gullet_mut!();
@@ -1624,8 +1639,8 @@ enum CheckedRead {
 /// floor): fingerprint + scan only [`CYCLE_GUARD_DUTY_ON`] of every
 /// [`CYCLE_GUARD_DUTY_PERIOD`] tokens. A genuine infinite expansion loop is
 /// *persistent*, so scanning periodic windows still detects it — worst case
-/// one duty period plus a ring fill later (~36k tokens), four orders of
-/// magnitude before the 1G `token_limit` backstop — while a legitimately
+/// one duty period plus a ring fill later (~36k tokens), five orders of
+/// magnitude before the 20G `token_limit` backstop — while a legitimately
 /// huge healthy stream (pgfplots data plots routinely read 200M+ tokens, past
 /// even the raised graphics floor) stops paying a per-token fingerprint tax
 /// for the whole remainder of the run (`cycle_guard_checkpoint` was 6.07% of
@@ -2272,19 +2287,19 @@ fn read_token_after(first: CheckedRead) -> Result<Option<Token>> {
 /// Engage the expansion-stream cycle guard only after this many tokens — above
 /// the ordinary range (measured known-good papers 0.6–7.5M under the 2026-06-10
 /// all-three-loop accounting; 20M keeps them fingerprint-free with ~2.7×
-/// headroom), so only a runaway (heading for the 1G `token_limit` / RSS cap)
+/// headroom), so only a runaway (heading for the 20G `token_limit` / RSS cap)
 /// records fingerprints, cut off in O(window) tokens (false positives guarded by
 /// the period-`REPEAT` requirement, not this bound). DEFAULT floor; graphics-heavy
 /// packages legitimately reach ~100–155M (math0402448 xy-pic, 1805.03265 tikz-cd)
 /// and raise it to [`CYCLE_GUARD_ACTIVATE_GRAPHICS`] at load via
-/// [`raise_cycle_guard_activate`], the 1G `token_limit` staying the backstop.
+/// [`raise_cycle_guard_activate`], the 20G `token_limit` staying the backstop.
 const CYCLE_GUARD_ACTIVATE: usize = 20_000_000;
 
 /// Cycle-guard activation floor for graphics-heavy bindings (pgf/tikz/xy).
 /// These packages legitimately expand 100M+ tokens; this floor sits above the
 /// heaviest measured healthy graphics doc (1805.03265 tikz-cd ~155M) so they
 /// stay out of the per-token fingerprint regime, while remaining far below the
-/// 1G `token_limit` backstop. Raised — never lowered — per [`raise_cycle_guard_activate`].
+/// 20G `token_limit` backstop. Raised — never lowered — per [`raise_cycle_guard_activate`].
 pub const CYCLE_GUARD_ACTIVATE_GRAPHICS: usize = 150_000_000;
 
 /// Raise the cycle-guard activation floor for the current (thread-local) gullet,
@@ -6552,6 +6567,28 @@ mod token_limit_tests {
       "an empty-text OTHER token is no more a number than `.`"
     );
     assert_ne!(empty, Some(i64::MAX), "never the old fabricated i64::MAX");
+  }
+
+  /// A `LATEXML_TOKEN_LIMIT` that is not a number counts as unset where the source size raises the backstop, as
+  /// where the backstop starts: the default, raised; a number is kept as given.
+  #[test]
+  fn a_non_numeric_token_limit_variable_counts_as_unset() {
+    let scaled = |value: Option<&str>| {
+      initialize_gullet();
+      gullet_mut!().token_limit = default_token_limit_for(value);
+      scale_token_limit_for(value, 30_000_000);
+      gullet_root().borrow().token_limit
+    };
+    assert_eq!(
+      default_token_limit_for(Some("many")),
+      Some(DEFAULT_TOKEN_LIMIT)
+    );
+    assert_eq!(scaled(Some("many")), Some(30_000_000 * 1000));
+    assert_eq!(scaled(Some("")), Some(30_000_000 * 1000));
+    assert_eq!(scaled(None), Some(30_000_000 * 1000));
+    assert_eq!(scaled(Some("5000")), Some(5000));
+    assert_eq!(scaled(Some("0")), None);
+    initialize_gullet();
   }
 
   #[test]

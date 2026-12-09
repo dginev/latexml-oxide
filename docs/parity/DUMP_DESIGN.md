@@ -296,8 +296,10 @@ OXIDIZED_DESIGN_DIVERGENCES #449.
   a thread of its own (fresh engine state, released after; `dump_paths::set_building_format` stands in for
   `--init`'s `dump_paths::set_ini_mode`) and with the cache directory as working directory (like fmtutil, a directory with no TeX
   files; the working directory is the process's, so this comes before any conversion), into
-  `$LATEXML_FORMAT_CACHE`, else an absolute `$XDG_CACHE_HOME`/`~/.cache` `latexml-oxide/formats/`, else
-  `$TMPDIR/latexml-oxide-formats-<uid>/` — one `<version>-<executable SHA-256 prefix>-<tree checksums>/` directory (pruned after 30 days unused, OXIDIZED_DESIGN_DIVERGENCES #449),
+  `$LATEXML_FORMAT_CACHE`, else an absolute `$XDG_CACHE_HOME`/`~/.cache` `latexml-oxide/formats/` the user can create
+  and write (not `HOME=/`'s under `docker run --user`), else `$TMPDIR/latexml-oxide-formats-<uid>/` — one
+  `<version>-<executable SHA-256 prefix>-<tree checksums>/` directory (pruned after 30 days unused,
+  OXIDIZED_DESIGN_DIVERGENCES #449),
   private to the user, built under a `.lock` so one process builds and the others wait (up to 300 s). The build
   counts every error, as `tools/make_formats.sh` does under `LATEXML_INIT_DEBUG=1`, and a dump whose build logged
   one is not kept. A dump on disk (`LATEXML_DUMP_PATH` / `LATEXML_PLAIN_DUMP_PATH`, `LATEXML_DUMP_DIR`, installed,

@@ -22072,8 +22072,9 @@ Perl's `latexml` leaves `INCLUDE_STYLES` and `INCLUDE_CLASSES` at 0 unless `--in
 L55-57): a package without a binding is skipped with a missing_file warning, a class without one is served by
 OmniBus. `$LaTeXML::IF_LIMIT` and `$LaTeXML::ABSORB_LIMIT` are unset unless latexml.sty's `iflimit`/`absorblimit`
 sets them (latexml.sty.ltxml:97-108). The arXiv fleet has always run with `--preload=ar5iv.sty`, which passes
-`rawstyles`, `rawclasses`, `tokenlimit=999999999`, `iflimit` (48,000,000 until DG 2026-11-23, now the front ends'
-480,000,000), `absorblimit=1299999` and `pushbacklimit=5000000` (`ar5iv_sty.rs`).
+`rawstyles`, `rawclasses`, `iflimit` (48,000,000 until DG 2026-11-23, now the front ends'
+480,000,000), `absorblimit=1299999` and `pushbacklimit=5000000` (`ar5iv_sty.rs`; it also passed `tokenlimit=999999999`
+before v0.8.1, OD #1158).
 
 **Rust (DG 2026-11-18).** `latexml_oxide`, the library API (`api::library_config`), cortex's generic profile and the
 LSP pass `Config.include_styles = Some(true)`, `Config.absorb_limit` = ar5iv's 1,299,999 and `Config.if_limit` = ten
@@ -22083,9 +22084,9 @@ ar5iv.sty passes the same constant since DG 2026-11-23, after 2302.07562 hit `If
 (`common::RUNAWAY_IF_LIMIT`, `RUNAWAY_ABSORB_LIMIT`), applied when the session starts and before the preloads
 (`Converter::initialize_session`), so a latexml.sty option still wins. A binding still outranks a raw file
 (`content.rs` `require_package` / `input_definitions_impl` for packages, `content.rs` `load_class` for classes). The other two limits were already the front ends': the
-5,000,000 pushback cap (CLI and cortex worker threads; now the library's too) and the token budget, whose 20G floor
-(`gullet::DEFAULT_TOKEN_LIMIT`, raised per source byte by `scale_token_limit_to_source` on every file the Mouth opens)
-already lifts ar5iv's 999,999,999 at the first file opened after the preload. ar5iv's other options (`ids`,
+5,000,000 pushback cap (CLI and cortex worker threads; now the library's too) and the token budget: a 20G floor
+(`gullet::DEFAULT_TOKEN_LIMIT`, raised per source byte by `scale_token_limit_to_source` on every file the Mouth opens),
+which ar5iv no longer overrides. ar5iv's other options (`ids`,
 `bibconfig`, `nobreakuntex`, `magnify`, `zoomout`) stay the ar5iv profile's. `Config::default`, `CoreOptions` and
 `State` keep Perl's default, so the in-process harness and an embedder building its own `Config` are unchanged; a
 format build (`--init`) keeps it too, so the dumps stay Perl's. Measured on a stratified 697-paper draw from the
@@ -22096,7 +22097,7 @@ format build (`--init`) keeps it too, so the dumps stay Perl's. Measured on a st
 `--noincludestyles` (the last of the two wins, as `--plane1`/`--noplane1`) or the existing
 `--preload='[norawstyles,norawclasses]latexml.sty'` (latexml.sty.ltxml:77-80) gives bindings-only loading (the
 missing-file warning names `rawstyles`, true in every front end); latexml.sty's `iflimit`, `absorblimit` and `pushbacklimit` set those limits
-(`tokenlimit` is lifted to the 20G floor at the next file opened, as ar5iv's is), and `iflimit=0,absorblimit=0`
+(`tokenlimit` sets a fixed limit, as `--token-limit` does, OD #1158), and `iflimit=0,absorblimit=0`
 lifts the two — a limit option of 0 now lifts its limit, as Perl's `int(…)` assignment does (the Rust read had
 ignored 0).
 **Guards**: `perfect_kernel_batchrawdefw::{cli_default_raw_loads_unbound_package_and_class,
@@ -24232,8 +24233,11 @@ latexmlc 0.8.8 on the same host (CLI audit 2026-11-24):
   --dest=x.html` is serialized as HTML and gets the SVG processor. The library callers that name only a built-in sheet
   keep the name test (`PostOptions::is_html` `None`).
 - An explicit `--token-limit` is kept as given, as `LATEXML_TOKEN_LIMIT` is (`gullet::fix_token_limit`); before, the
-  source-size scaling raised any lower value back. latexml.sty's `tokenlimit=` is still scaled (ar5iv.sty passes
-  `tokenlimit=999999999`, 20 times below the scaled default).
+  source-size scaling raised any lower value back. latexml.sty's `tokenlimit=` is kept so too (v0.8.1; Perl
+  latexml.sty.ltxml:97-99), and ar5iv.sty no longer passes one: its `tokenlimit=999999999` was raised by the main
+  source's own open to the scaled default, the backstop the fleet ran with; the one trace left is the token count,
+  no longer reset in the preload, so it runs 378 tokens ahead (the cycle guard's 20M start moves by as much)
+  (`perfect_kernel_batchclismall::batchclismall_tokenlimit_option_holds_past_an_input`).
 - `--verbose`/`--quiet` count (Config.pm L53-54), and the parallel page render's workers take the parent's
   verbosity, logging at no less than Info: their records reach the log whole, as the serial render's do, and the
   console shows them through the parent's gate (`render_workers::stderr_share`). A worker line that opens no record

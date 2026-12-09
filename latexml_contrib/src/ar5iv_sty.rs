@@ -85,15 +85,10 @@ LoadDefinitions!({
   // runaway stops later (a pgfmath-per-iteration loop: 2.3 s → 14.9 s), still
   // bounded by this limit and the timeout.
   //
-  // tokenlimit RECALIBRATED 2026-06-10 (PR #249 review P1-2): the gullet
-  // read checkpoints now count in all three reader loops (was: read_token
-  // only), so the old 249999999 — calibrated under the old accounting —
-  // silently shrank by the multi-counting factor. Measured heaviest
-  // known-good ar5iv-profile paper under the new accounting: math0402448 at
-  // 80.2M (`Info:gullet:progress`). 999999999 keeps the canvas profile's
-  // generous backstop posture (runaways are cut much earlier by the cycle
-  // guards / pushbacklimit / byte budget; the tokenlimit only bounds
-  // aperiodic grind).
+  // No `tokenlimit` (Perl's ar5iv passes 249999999; ours passed 999999999, recalibrated 2026-06-10 for the
+  // three-reader-loop accounting, math0402448 at 80.2M): latexml.sty's limit is now kept as given, as Perl's is,
+  // and the one passed here was raised by the first file open to `gullet::DEFAULT_TOKEN_LIMIT` scaled to the
+  // source, the backstop the fleet has run with and legitimate documents need (lie-hasse's E8 figure, ~8G).
   // `rawclasses` (latexml.sty's option; passing it here is Rust-only, OXIDIZED_DESIGN_DIVERGENCES #444): a class
   // covered by no binding is interpreted raw, as TeX would, instead of falling to OmniBus's guesses — a class shipped
   // with the paper (62k, then `localrawclasses`: webofc 1301.7514, pasj00 0704.3654, raa 0802.3215, cms-tdr
@@ -130,7 +125,6 @@ LoadDefinitions!({
     s!("nobreakuntex"),
     s!("magnify=1.2"),
     s!("zoomout=1.2"),
-    s!("tokenlimit=999999999"),
     s!("iflimit={}", common::RUNAWAY_IF_LIMIT),
     s!("absorblimit=1299999"),
     s!("pushbacklimit=5000000"),
