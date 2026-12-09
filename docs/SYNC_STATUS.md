@@ -102,7 +102,7 @@ Rules that keep this file honest and mergeable:
 
   **The worklist — v0.8.1** (counts are computed by `kit/rowcount.py` outside the repository and never kept here (DG 2026-12-04); DG's patch-release budget is ≈ 500 points with no separate cap on hard items, D-30). Row R (525 items; 1,102 points plus 84 for the 36 items weighted on 2026-11-28 = 1,186) was split in its own order: v0.8.1 keeps the carve-out classes — regressions (12 items, 27 points), silent losses (48, 107), user-reported issues (8, 18), ar5iv open issues (4, 14), and security, crash (the Fatal-salvage family included), performance and infrastructure items (114, 258) — and then row R's first 37 other items (76 points, through QA47R); the other 302 items (686 points) are the ranked [v0.8.2 worklist](#v082-worklist--ranked-untouched-until-v081-ships-dg-2026-11-28) below, untouched until v0.8.1 ships (the per-item classes: `~/data/pk_agents/main/agent_reports/ROWRSPLIT_class_2026-11-28.tsv`). Counted as the `  - ID` bullets from here to the `---` before the v0.8.2 heading, a trailing `; N` the weight; the arXiv long tail — items under 200 articles or synthetic-only — is in [`LONG_TAIL.md`](LONG_TAIL.md), v0.8.2+; residual rule (DG 2026-11-28): a review residual under ~200 articles or
   synthetic-only goes straight to LONG_TAIL.md, while row R keeps at any reach ar5iv open issues, regressions, silent losses and
-  approach-breakers, user issues, and security, crash, performance and infrastructure items — a new item of those classes (approach-breakers included) joins v0.8.1, any other the v0.8.2 list. Row inflow (DG 2026-12-09): a small residual a review or a writer files joins the v0.8.2 list; v0.8.1 takes a new row only for a regression, a content loss (words, numbers, labels or references that differ from the PDF's) or a standing carve-out (a user issue, an ar5iv open issue, security, a crash or Fatal, performance, infrastructure); an Error/Warning count, a markup or attribute difference or a message's wording alone is not a content loss. Every row added or moved from then on carries one mechanism tag right after its dash, the class of the mechanism that would fix it: `[binding]`, `[expansion]`, `[digestion]`, `[alignment]`, `[math]`, `[frontmatter]`, `[xref]`, `[schema]`, `[post]`, `[diagnostics]`, `[io]` or `[perf]`. Before the v0.8.1 publish, a mechanism-analysis pass groups the open rows by their tag, looking for one fix that clears many (DG 2026-12-09). Each item: id — [tag] task; weight — easy 1, medium 3, hard 5):
+  approach-breakers, user issues, and security, crash, performance and infrastructure items — a new item of those classes (approach-breakers included) joins v0.8.1, any other the v0.8.2 list. Row inflow (DG 2026-12-09) restates this for review and writer residuals: a residual joins v0.8.1 only as a regression (against the previous main: any visible output, `tex=` included, or an Error count where TeX errs), a silent loss or wrong visible content (words, numbers, labels or references that differ from the PDF's) with a corpus witness, an approach-breaker, a carve-out above or a pick DG names; a synthetic-only silent loss goes to the v0.8.2 list; every other residual goes to the v0.8.2 list, or to LONG_TAIL when synthetic-only or under ~200 articles. An Error/Warning count, markup, attributes, a message's wording or punctuation alone (a caption separator) is not content. Every row added or moved from 2026-12-09 carries one mechanism tag right after its dash, the class of the mechanism that would fix it: `[binding]`, `[expansion]`, `[digestion]`, `[alignment]`, `[math]`, `[frontmatter]`, `[xref]`, `[schema]`, `[post]`, `[diagnostics]`, `[io]` or `[perf]`. Before the v0.8.1 publish, a mechanism-analysis pass groups the open rows by their tag, looking for one fix that clears many (DG 2026-12-09). Each item: id — [tag] task; weight — easy 1, medium 3, hard 5):
 
 
   - DIGFATAL-CLOSE — (DIGFATAL residual) a digestion Fatal now closes each pending level as its construct would (OD
@@ -1237,6 +1237,10 @@ Rules that keep this file honest and mergeable:
     `adopt_box_caption` sets its `inlist` (`titletoc_sty.rs` ~:94-108); pdflatex lists both captions. Fix: pass the
     pending mark up until an element that can hold a caption has its `inlist`; probe
     `scratch_revPRINTCONTENTS2/q/s4_tabular.tex`; 1
+  - SALVAGE-SILENT-MALFORMED — [diagnostics] (SALVMATH reviews) a Fatal salvage can still insert schema-invalid elements
+    with no Error: a `\frac` `XMApp` directly in `<para>` after `\rulebox` (1903.08357 `S6.I9.ix1.p2`, base and head
+    alike), a stray `\left(`, a `<tag>` in `\section` math; "fail toward flagging" asks for a `malformed` Error wherever
+    the salvage inserts an element the schema rejects (changes error counts corpus-wide: needs its own A/B); 2
   - CHANGESFINAL — [binding] (was CHANGESDRAFT; DG 2026-12-05: draft-mode `\deleted` text and remarks stay dropped) the
     changes binding prints `\comment`'s text under `[final]`, where pdflatex prints nothing (Perl's binding the same,
     ar5iv-bindings `changes.sty.ltxml:24-28`); 1
@@ -1280,9 +1284,6 @@ Rules that keep this file honest and mergeable:
     `\input` file; also `\lstset{…`, `\lstinputlisting[…`) gives 101 Errors, `Fatal:TooManyErrors`, the rest of the
     document lost; pdflatex reports the runaway and keeps it (repro
     `listings-algorithms/lstlisting_options_cut_off_by_the_end_of_a_file_red.tex`, RED); 2
-  - PATCHMAKECAPTIONFMT — [binding] a patched `\@makecaption` (IEEEtran's `\\` → `.~`) does not reach `\caption`, which
-    sets the class format through `\lx@makecaption`: pdflatex "TABLE I. T CAPTION" on one line, ours "TABLE I", a break,
-    "T caption" (repro `class-bindings/ieeetran_patchcmd_makecaption_finds_the_class_text`); 2
   - SPANMATHLOCAL — [alignment] a local assignment after `\span\omit` in a math `array` cell is lost at the next `\span`
     (tex.web §791 keeps it): `\psspan 4` overruns the row, 60 errors in 2503.06763; RED repro
     `local_assignment_survives_span_in_math_cell_red`; 2
@@ -1313,6 +1314,13 @@ Rules that keep this file honest and mergeable:
     Errors, 0 Warnings since OD #1266 (was 14; pdflatex 101, Perl 9), the fraction and both rows kept; `{a \\ b}` in
     `align` 0 Errors before and after (pdflatex 4); `{array}` cell 0 (pdflatex 20). A `\cr` there errs (`\frac{a \cr
     b}{c}` in an array: 3 Errors; pdflatex 101). Fix: raise TeX's Error at a `\\` met at a nonzero align count; 1
+  - ABSORBFONT — [math] math `tex=` reversions and spacing paddings take the font in force when the math is built, after
+    the end of input, not when it was digested: a size change before `\end{document}` turns every earlier math `\quad` /
+    `\qquad` into `\hskip 10.00002pt` / `\hskip 20.00003pt` (gluing the next letter: `ptb`) and rescales `\,` padding.
+    `\documentclass{article}\usepackage{amsmath}\begin{document} Text $a\qquad b\quad c$ and \[ x \qquad y \]
+    \footnotesize end \end{document}` → `tex="a\hskip 20.00003ptb\hskip 10.00002ptc"`; Perl the same. Witness:
+    2008.11631 (`\footnotesize` before `\printbibliography`; 74 `\qquad` → 0, `rpadding` 1.7pt → 1.3pt once OD #1266
+    removed the error groups that used to undo the size); 2
   - FMCUTREADER (P1, RUST-ONLY) — [frontmatter] the frontmatter emitter writes back a cut of a recursive or delimited
     reader whose call ends the field: the call's cover stops at its own position (gullet.rs `field_cover_of`), so the
     name item (emit.rs `block_names`) and the declaration span (`declaration_cuts`; emit.rs:3604, where `content.rs:99`
@@ -1327,20 +1335,20 @@ Rules that keep this file honest and mergeable:
     \footnote{\nm neff} B` with `\def\nm#1{\ifx#1\empty …\else\expandafter\nm\fi}`) gets an empty argument every round
     and loops to `Fatal:Timeout:Recursion`; Perl 101 Errors + Fatal; pdflatex 1 `!` ("Paragraph ended before \nm was
     complete"), the call dropped (tex.web §395-396). OD #304's repeat-miss rule covers only the end of all input. Repro
-    `expansion-primitives/isolated_argument_end_recursive_macro_red.tex`; witnesses as FMCUTREADER.; 3
+    `expansion-primitives/isolated_argument_end_recursive_macro_red.tex`; witnesses as FMCUTREADER; 3
   - IFSTUBRUNOFF — [expansion] an undefined `\ifX` is stubbed as a false conditional (as Perl State.pm:537-545,
     `\newif`'s reading; ours state.rs:2016-2050) whose skip swallows the rest of its file: the document truncated or
     empty, where TeX errs once and forgets the name (tex.web §370, §494, §336). Run 423: 92 error-status papers with the
     stub and "fell off end", plus 7 of the 42 empty-document Fatals. Witnesses hep-ex0402009, hep-ex0510038,
     hep-ph0301176 (`\ifthenelse`), hep-ex0310007 (`\ifmath`), 1809.02037 (`\ifPst@polarplot`), 2007.00651 (`\iftoggle`);
-    empty output 1909.00903, 2001.00380, 0806.4673, 1310.6316. Fix (writer running): keep the conditional only when the
+    empty output 1909.00903, 2001.00380, 0806.4673, 1310.6316. Fix (a PR closes it): keep the conditional only when the
     input closes it at level 1 (a speculative skip on a mouth copy, `mouth.rs` `copy_for_a_rollback`), else TeX's
     undefined-control-sequence stub; OD + KPE; 5
   - EQALIGNNO — [binding] equations.sty's `{eqalignno}`/`{eqalignno*}` (equations.sty:173-194) call `\@start@alignment`
     / `\@finish@alignment`, which `base_deprecated.rs:42-43` maps to the undefined `\lx@start@alignment` /
     `\lx@finish@alignment` (Perl Base_Deprecated.pool.ltxml:66-69 the same; KPE): two `<ERROR>`s per equation and stray
-    `&`, pdflatex 0 `!`. Run 423: 74 papers; witnesses hep-th0509029, hep-ph0511301, hep-th0603010. Fix (writer
-    running): build both as the binding's `{eqaligntwo}`, as a rename alone leaves the `&`; 3
+    `&`, pdflatex 0 `!`. Run 423: 74 papers; witnesses hep-th0509029, hep-ph0511301, hep-th0603010. Fix (a PR
+    closes it): build both as the binding's `{eqaligntwo}`, as a rename alone leaves the `&`; 3
   - SVJOURCLO — [binding] a paper's svjour.cls copy (read as the stand-in's file, `svjour_cls.rs:30-36`) asks for
     `svepj.clo` (`svcmp.clo`, `svglobal.clo`), absent from the paper and TL: "No valid journal specified" and `\stop`
     cut the class. Run 423: 202 papers, Perl 0 Errors; witnesses hep-lat0604004, hep-lat0606006, nucl-ex0607018. Fix:
@@ -1355,7 +1363,7 @@ Rules that keep this file honest and mergeable:
     `\paragraph`) closes `ltx:acknowledgements`; the rest lands outside and the `\end` errs (156 papers, 1 Error each;
     pdflatex 0, Perl 1). DG 2026-12-09: widen `ltx:acknowledgements` to block content as `ltx:abstract` has, and let its
     `\end` pass when a sectional unit already closed it; own A/B. Witnesses 2402.11895, 0807.1196, 0709.0411, 1904.01687
-    (aa, svjour3, acmart, emulateapj); 3
+    and more, over the aa, svjour3, acmart and emulateapj classes; 3
   - TABULARHT — [binding] tabularht.sty:45-60 patches `\@array` by a delimited match on its expansion; ours is a
     binding, so the read runs to the file's end and PostScript text ("currentpoint exch pop 26214 tabH.vspace") prints
     in the body: 75 papers, 4-5 Errors each, pdflatex 0 `!`. Fix (RAWBIND2 part 1, after ECRCSTUB merges): a thin
@@ -1369,6 +1377,22 @@ Rules that keep this file honest and mergeable:
     copernicus.cls:915-917 adds `english` to `\@classoptionslist` and TL 2025's babel loads nil.ldf (pdflatex errs too,
     4 `!`, the heading empty). Run 423 reach 177. DG 2026-12-09: give old copernicus copies their English names, scoped
     to the class, recorded under the legacy-TL rulings; check a 5-line `\documentclass{copernicus}` + `\introduction`; 1
+  - TOKCOUNTPERL — [expansion] (a Fatal new since TOKLIMFLOOR) our token count runs ~3× Perl's, and latexml.sty's
+    `tokenlimit` is now kept as given, so a limit between the two counts Fatals where Perl converts:
+    `\usepackage[tokenlimit=200000]{latexml}`, `Hi.` → ours 1 `Fatal:Timeout:TokenLimit` (~596k tokens), Perl 0; ours
+    also restarts the count at the option, Perl does not; 1
+  - AMSSPLITOPENRECOVER — [alignment] a `{split}` begin/end mismatch inside align/gather (a `\split` symbol in a cell,
+    or `\renewenvironment{split}`) leaves `\insplit@`'s alignment open to the end of input: later words dropped (counted
+    by a Warning), later displays swallowed; pdflatex errs (101 `!`; 26 `!` with a PDF for the renew case) but keeps the
+    damage to the align; base kept the text (review probes sym, renv); 1
+  - AGUKPLATE — [frontmatter] agujournal2019 `{keypoints}` after the body began (after a `\section`) goes to the
+    frontmatter at the head, where pdflatex prints it in the body (probe kp_after_section; base kept it in place); the
+    text before and after it joins into one paragraph. Of 1,039 corpus papers using `{keypoints}`, 3 put it after a
+    `\section*`, all still on the title page, where the move loses nothing. Repro
+    `class-bindings/agujournal2019_keypoints_after_the_body_began_red`; 1
+  - PHYSEXPNEST — [binding] the nested form of PHYSEXPBRACKET: `$\exp[[a]b](y)$` reads `[[a]b]` as a power, where
+    physics.sty:290 fences it (pdflatex "exp[[a]b](y)"); base read no power there, by accident of its first-`]` reading,
+    so the paired reading of PHYSOPTNEST (OD #1265) made it a regression; 1
 ---
 
 ## v0.8.2 worklist — ranked, untouched until v0.8.1 ships (DG 2026-11-28)
@@ -2825,11 +2849,6 @@ v0.8.1 ships. A new finding of those classes, or an approach-breaker, joins v0.8
     set `{keypoints}` as a starred heading over a body `itemize` and `\correspondingauthor` as a footnote: words kept,
     no frontmatter note (agujournal2019's binding, AGUKEYPOINTS). 1802.08867 (agujournal), 1802.07556, 1807.03239,
     2002.03473 (agujournal2018), 1702.02881 (agujournalarxiv), 2604.13291 (agujournal2025); 2
-  - AGUKPLATE — [frontmatter] agujournal2019 `{keypoints}` after the body began (after a `\section`) goes to the
-    frontmatter at the head, where pdflatex prints it in the body (probe kp_after_section; base kept it in place); the
-    text before and after it joins into one paragraph. Of 1,039 corpus papers using `{keypoints}`, 3 put it after a
-    `\section*`, all still on the title page, where the move loses nothing. Repro
-    `class-bindings/agujournal2019_keypoints_after_the_body_began_red`; 1
   - LSTCOLUMNINTERNALS — [binding] listings' `\lst@column@fixed`, `@flexible`, `@fullflexible`, `@spaceflexible`
     (listings.sty:627-660) are undefined in our binding (Perl's too, listings.sty.ltxml): a style naming one, as
     `commentstyle={\lst@column@fullflexible\color{teal}}` does, errs once (pdflatex 0); the binding models no column
@@ -2837,64 +2856,20 @@ v0.8.1 ships. A new finding of those classes, or an approach-breaker, joins v0.8
   - MSCOUNTLATEX — [binding] plain's `\mscount` is defined in LaTeX mode (KPE #1413), so a raw pst-node.tex (pst-circ)
     `\psspan` loops to Fatal:TooManyErrors; pdflatex 0 `!`; RED repros `psspan_raw_pst_node_tex_loops_red`,
     `mscount_undefined_in_latex_red`; 2
-  - TOKCOUNTPERL — [expansion] our token count runs ~3× Perl's, and latexml.sty's `tokenlimit` is now kept as given, so
-    a limit between the two counts Fatals where Perl converts: `\usepackage[tokenlimit=200000]{latexml}`, `Hi.` → ours 1
-    `Fatal:Timeout:TokenLimit` (~596k tokens), Perl 0; ours also restarts the count at the option, Perl does not; 1
   - DEBUGLOOPOOM — [perf] at `-v -v` a long plain loop (~730M tokens or more) ends in `Fatal:oom:alloc_failed` (a 6.5 GB
     allocation) where the default verbosity converts it in 91 MB: something accumulates per token or per progress step
     at Debug level; base the same (a plain-TeX `\loop` of 9.5M iterations, ~114 tokens each, at `-v -v`); 1
   - FMICONINNAME — [frontmatter] an icon in an author name line becomes name text (the icon lost); pdflatex prints the
     icon; 1
-  - PHYSNOTRIG — [binding] physics.sty:308-374: under `notrig` the trig family and `\exp`, `\log`, `\ln`, `\det`, `\Pr`
-    stay the kernel's and `\sine` … are undefined; ours keeps physics' argument-reading forms (`\sin[2](x)` a power
-    where pdflatex prints "sin[2](x)"). Only `\tr`, `\Tr`, `\Res` follow the option (OD #1263). The glyph options
-    (`italicdiff`, `arrowdel`) are accepted and not switched; 1
-  - PHYSDARGPAR — [expansion] physics' `d()`/`d||` arguments and `\qty[…]` have no `\par` bound: `A $\qty(a$ text.` +
-    blank line reads past `\end{document}` (1 Error); pdflatex stops at the `\par`; 1
-  - L3FPAMPWORD (P3, RUST-ONLY) — [expansion] in a TL 2025 tabular cell, `x\FT{\one\amp + 1}` (`\let\amp=&`, `\FT` =
-    `[\fp_to_tl:n{#1}]`, repro `expl3/l3fp_tab_mark_siblings.tex` with its row swapped): pdflatex 17 `!` (the `\amp`
-    read at `align_state` 0 ends the cell, tex.web §342, and is gone), "x[ +1@Γ]"; ours 4 Errors, "x[nan]": the raw run
-    reads `\amp` on into l3fp's word name (`\__fp_parse_word:Nw`), whose `\ifcsname` now errs on it (it was skipped
-    quietly: 3 Errors). Guard `perfect_kernel_batchp2::a_tab_mark_that_ends_a_cell_is_the_macros` pins 4.; 1
-  - CSNAMENOEXPUNDEF (P3, RUST-ONLY) — [expansion] after `[\undefinedzz]`, `\csname a\noexpand\undefinedzz\endcsname`
-    discards the stub silently (pdflatex "Missing \endcsname" + "Undefined control sequence" + "Extra \endcsname" per
-    use) and `\ifx\noexpand\undefinedzz\undefinedzz` is true (pdflatex false): the error stub is a defined
-    non-expandable constructor, which `\noexpand` leaves plain. Repro
-    `expansion-primitives/csname_noexpand_stub_second_use_red.tex` (pdflatex 7 `!`, ours 1 Error). Marking the stub in
-    `state.rs` `is_dont_expandable` fixes the repro but moves l3fp's `\fp_to_tl:n{1 \undefinedzz 2}` from "0" to "nan"
-    (pdflatex "12": TeX drops the undefined token, LaTeXML keeps it as its stub); options: mark the stub and accept the
-    l3fp move, mark it only inside a name read, or leave it.; 1
   - PGFKEYSNATIVENOEXP (P3, RUST-ONLY) — [expansion] the native pgfkeys key names (pgfkeys_code_tex.rs
     `key_text(&Expand!(…))`) are not read by `\csname`'s reader, so `\pgfkeys{/u/k\noexpand\foo/.initial=W}` keeps
     `\foo` in the key and W is never found, silently: ours 0 Errors, "[V] [] [] []"; pdflatex 1 `!`, "[V] [W] [] [W]",
     as ours with `LATEXML_PGFKEYS_NATIVE=0` and Perl. Repro `tikz-pgf/pgfkeys_native_noexpand_in_a_key_name_red.tex`.
-    Synthetic.; 1
-  - LISTCMDOPEN-PROOF — [digestion] `\begin{proof}Start.\itemize\item Two.\end{proof} After.`: "After." stays inside
-    `<ltx:proof>`, no diagnostic (main the same); pdflatex sets it after the proof. The macro-path `\endproof` runs
-    before the `\endgroup` that ends the list, so `\end@proof` cannot close the proof (repro: review probe q03); 2
-  - LISTCMDOPEN-BALHOOK — [digestion] `\AtBeginEnvironment{claim}{\itemize\item Pre.}` +
-    `\AtEndEnvironment{claim}{\enditemize}`: 2 Errors, 1 Warning, the claim ("Body.") after the list; pdflatex clean,
-    the claim in the item (main the same; QA47REC's family; review probe q18); 2
-  - LISTCMDOPEN-AFTERGROUP — [digestion] `\AddToHook{env/quote/end}{Hooked.\aftergroup\foo}` with a bare `\itemize` open
-    in the quote: `\foo`'s text lands inside the quote, after the list; pdflatex sets it after the quote. The hooks are
-    read in the list's frame, whose end fires the `\aftergroup` and undoes the hook's local assignments (review probes
-    c02, e02; main the same); 1
-  - LISTCMDOPEN-GROUPEND — [digestion] `\begin{center}\begingroup\enumerate\item A.\endgroup\end{center}` with an
-    `env/center/end` hook: "Hooked." after the list; pdflatex prints it in the item ("1. A. Hooked."): the `\endgroup`
-    ends the list here (`close_environment_frame`), in TeX only its settings (review probe c11; main the same); 1
+    Synthetic; 1
   - ASLINANY — [binding] asl.cls's own amsmath copy (asl.cls:2430) tests `\ifinany@`, which our `{equation*}` never
     sets: `\begin{split}` there errs "won't work here" (0705.0395, 4 Errors; pdflatex no split error); 2
-  - LSTALIAS — [binding] `\lstalias` is a no-op: `\lstalias{mypy}{Python}` with `language=mypy` styles no keyword and
-    warns nothing (pdflatex styles `def`, `return`); 1
   - SPANREVERT — [alignment] a math-array cell's `tex=` after `\sp@n`/`\psspan` shows `\lx@intercol` and an unbalanced
     `\hbox{` (its `}` comes after `\end{array}`), 2503.06763; 1
-  - STYLEALIGNAMP — [alignment] the required `InScriptStyle` arguments (`\overset`/`\underset`, the amsmath and
-    mathtools x-arrows' `{…}`, `\adjustlimits`) and the plain `{}` second argument of `\overset` are digested at the
-    cell's alignment count, though TeX braces them (amsmath `\ext@arrow`, `\overset` → `\limits^{#1}`): `\begin{align} a
-    \overset{\ifx&&x\fi}{=} b &= 0 \end{align}` 9 Errors (pdflatex 0, Perl 8), the same with `\xrightarrow{\ifx&&x\fi}`.
-    Fix: OD #1266's `begin_style_argument` on those types; needs its own A/B (scripts). `OptionalInScriptStyle` stays as
-    it is: a `]`-delimited argument is read at the cell's brace level, so TeX errs too (`\sqrt[\ifx&&3\fi]{x}`,
-    `\xrightarrow[\ifx&&u\fi]{v}` in `align`: pdflatex 14); 1
   - LTERRSEV-AA — [binding] (LTERRSEV, DG 2026-12-02) longtable's `\LT@err` stays an Info (OD #1197) until no paper gets
     a false Error. aa.cls's wrappers (#1130) and aalongtable.sty are done (AALONGEXT: a file that loads the file it
     declares is that file's extension, read raw, OD #731 rules 0 and 12). Left, LTCHECKFREE: a paper's own longtable
@@ -2954,23 +2929,16 @@ v0.8.1 ships. A new finding of those classes, or an approach-breaker, joins v0.8
     revtex4 (60), `\lst@InstallKeywords` (50), `\cellcolor` under acmart (69), `\geometry` under cas-dc (50), `\xspace`
     (70) and `\sep` (68) under revtex4-1, `<ltx:rule>` in `<ltx:listing>` (about 60), substitutefont.sty absent from TL
     (60); classify each against pdflatex; 3
-  - ABSORBFONT — [math] math `tex=` reversions and spacing paddings take the font in force when the math is built, after
-    the end of input, not when it was digested: a size change before `\end{document}` turns every earlier math `\quad` /
-    `\qquad` into `\hskip 10.00002pt` / `\hskip 20.00003pt` (gluing the next letter: `ptb`) and rescales `\,` padding.
-    `\documentclass{article}\usepackage{amsmath}\begin{document} Text $a\qquad b\quad c$ and \[ x \qquad y \]
-    \footnotesize end \end{document}` → `tex="a\hskip 20.00003ptb\hskip 10.00002ptc"`; Perl the same. Witness:
-    2008.11631 (`\footnotesize` before `\printbibliography`; 74 `\qquad` → 0, `rpadding` 1.7pt → 1.3pt once OD #1266
-    removed the error groups that used to undo the size); 2
   - NOTEX-L3BACKEND-ERA — [io] the backend-load gate (`latex_constructs/sect02.rs`) knows only the file names expl3 has
     used since 2020-09 (`l3backend-pdftex.def`, `l3backend-dvips.def`); on an older tree (TL 2019, Ubuntu 20.04's) PDF
     mode loaded `l3backend-pdfmode.def`, so the gate would skip a load the tree can serve and expl3 colour/PDF code
     would err. Fix: gate on a tree being present at all (`find_file("expl3-code.tex")`, as `expl3_layer()` checks), or
     also accept `l3backend-pdfmode.def`. Suspected, no pre-2020-09 tree on this host; CI's oldest (TL 2021) and the
     embedded dump window postdate it; 1
-  - SALVAGE-SILENT-MALFORMED — [diagnostics] (SALVMATH reviews) a Fatal salvage can still insert schema-invalid elements
-    with no Error: a `\frac` `XMApp` directly in `<para>` after `\rulebox` (1903.08357 `S6.I9.ix1.p2`, base and head
-    alike), a stray `\left(`, a `<tag>` in `\section` math; "fail toward flagging" asks for a `malformed` Error wherever
-    the salvage inserts an element the schema rejects (changes error counts corpus-wide: needs its own A/B); 2
+  - LSTTITLECAPTION — [binding] a listing with both `title={T}` and `caption=…` loses "T"; pdflatex prints it over the
+    listing and puts the caption only in the list of listings (r0 and r1 the same); 1
+  - NTHMSTAREND — [binding] ntheorem's `lem*` shares `\endlem` (ntheorem.sty:762-763), so a later `\apptocmd{\endlem}{
+    EW}` shows in `lem*` too (pdflatex "Star. EW"); ours drops EW, `lem*` having its own end; base the same; 1
 ---
 
 ## Silent-loss inventory — blocks the 98 % claim (user 2026-10-18)
