@@ -1755,7 +1755,8 @@ fn insert_bare_anchor(document: &mut Document, id: &str) -> CoreResult<()> {
 ///      to wrap — localizing would only capture unrelated surrounding content (or the open note of
 ///      the "linked footnote" idiom, OXIDIZED_DESIGN #104) — so a bare anchor at the insertion point.
 ///   2. Where the insertion point admits `ltx:anchor` (running text) and the text is all horizontal
-///      material, the anchor is inserted there with the text as its content.
+///      material, the anchor is inserted there with the text as its content — unless the text holds a
+///      link or destination, which then follows a point destination ([`point_before_links`]).
 ///   3. Where it admits the anchor but the text holds non-horizontal material — a display
 ///      (`A \hypertarget{d}{\[x=1\]} b.`), a list, a tabular, a footnote, a `\par` — the anchor is a
 ///      point destination before the text, hyperref's order, since such material cannot sit inside
@@ -1784,8 +1785,9 @@ fn anchor_own_text(document: &mut Document, id: &str, text: Option<&Digested>) -
     .get_element()
     .is_some_and(|element| can_contain_qsym(get_node_qname(&element), pin!("ltx:anchor")));
   if admits_anchor && is_horizontal_material(text) {
-    document.insert_element("ltx:anchor", vec![text], Some(string_map!("xml:id" => id)))?;
-    Ok(())
+    let anchor =
+      document.insert_element("ltx:anchor", vec![text], Some(string_map!("xml:id" => id)))?;
+    point_before_links(document, anchor)
   } else if admits_anchor {
     insert_bare_anchor(document, id)?;
     document.absorb(text, None)?;
@@ -1794,6 +1796,65 @@ fn anchor_own_text(document: &mut Document, id: &str, text: Option<&Digested>) -
     document.absorb(text, None)?;
     localized_anchor(document, id)
   }
+}
+
+/// An anchor holding a link (`ltx:ref`; `ltx:bibref`, a `ref` after CrossRef; `ltx:glossaryref`) or
+/// another destination (`ltx:anchor`) — each an `<a>` in the HTML, which no `<a>` may hold — becomes
+/// hyperref's default shape, a point destination before its text (`\hyper@@anchor{#1}{\relax}#2`,
+/// hyperref.sty:4805-4810); Perl's wraps the text (OXIDIZED_DESIGN_DIVERGENCES #1245).
+fn point_before_links(document: &mut Document, mut anchor: Node) -> CoreResult<()> {
+  if !holds_link(&anchor) {
+    return Ok(());
+  }
+  // The anchor's `_font` styles its text at finalize (`{\bfseries \hypertarget{b}{bold \ref{y}}}`); text moved
+  // into a parent set in another font or colour keeps it in an `ltx:text` (Inline, as the anchor is), as text
+  // inserted there would open one; its elements carry their own `_font`.
+  let children = anchor.get_child_nodes();
+  if children
+    .iter()
+    .any(|child| child.get_type() == Some(NodeType::TextNode))
+    && anchor
+      .get_parent()
+      .is_some_and(|parent| document.get_node_font(&parent) != document.get_node_font(&anchor))
+  {
+    document.wrap_nodes("ltx:text", children)?;
+  }
+  // Last child first, each straight after the anchor; libxml2 merges a text node into a text
+  // neighbour and frees it, so that merge is done here (as `Document::replace_node` does).
+  for mut child in anchor.get_child_nodes().into_iter().rev() {
+    child.unlink();
+    match anchor.get_next_sibling() {
+      Some(mut next)
+        if child.get_type() == Some(NodeType::TextNode)
+          && next.get_type() == Some(NodeType::TextNode) =>
+      {
+        next.set_content(&format!("{}{}", child.get_content(), next.get_content()))?;
+        document.discard_subtree(child);
+      },
+      _ => anchor.add_next_sibling(&mut child)?,
+    }
+  }
+  Ok(())
+}
+
+/// Whether `node` holds an element the HTML makes an `<a>` (LaTeXML-inline-xhtml.xsl).
+fn holds_link(node: &Node) -> bool {
+  let mut child = node.get_first_child();
+  while let Some(element) = child {
+    if element.get_type() == Some(NodeType::ElementNode) {
+      let qname = get_node_qname(&element);
+      if qname == pin!("ltx:ref")
+        || qname == pin!("ltx:bibref")
+        || qname == pin!("ltx:glossaryref")
+        || qname == pin!("ltx:anchor")
+        || holds_link(&element)
+      {
+        return true;
+      }
+    }
+    child = element.get_next_sibling();
+  }
+  false
 }
 
 /// Whether every box in `text` was digested in a horizontal or math mode — the family
@@ -1895,6 +1956,7 @@ fn localized_anchor(document: &mut Document, id: &str) -> CoreResult<()> {
       if document.is_open(&anchor) {
         document.close_node(&anchor)?;
       }
+      point_before_links(document, anchor)?;
     },
     None => insert_bare_anchor(document, id)?,
   }

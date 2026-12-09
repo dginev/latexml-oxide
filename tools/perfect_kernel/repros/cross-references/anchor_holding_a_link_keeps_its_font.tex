@@ -1,0 +1,27 @@
+% mechanism: a \hypertarget whose text holds a link becomes a point before the text (anchor_holding_a_link_is_a_point);
+%   the anchor's font, set by a switch before it, styled that text at finalize, and the moved text lost it. Text moved
+%   into a parent set in another font or colour goes in an ltx:text with the anchor's font, as text typed there would.
+%   OXIDIZED_DESIGN_DIVERGENCES #1245.
+% witness: synthetic (row R LOFANCHORNEST, round-2 review finding 1)
+% oracle:  pdflatex 0 errors; "bold see 1" bold, "red see 1" red, "it see 1" italic, "blue see 1" blue, "large see 1"
+%   large, "plain see 1" upright; in $x=\ref{…}$ the x italic, the 1 upright (CMR10)
+% engines: rust f4d5a5fb458: <a name="b1" id="b1"></a>bold see <a href=…> — the moved words lose bold, red, italic,
+%   blue and large; base f729ab1da9e keeps them but nests <a> in <a>
+% expect:  0 errors, 0 warnings; HTML: each anchor an empty <a name id> followed by a <span class="ltx_text …"> with
+%   the font or colour holding the words and the link; no extra span for plain text or for math alone; no <a> in <a>
+% status:  GREEN (guard cluster_xslt_split::anchor_in_a_link::anchor_holding_a_link_keeps_its_font)
+\documentclass{article}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\begin{document}
+\section{One}\label{y}
+A {\bfseries \hypertarget{b1}{bold see \ref{y}}} B.
+C {\itshape\hypertarget{i1}{it see \ref{y}}} D.
+E {\color{red}\hypertarget{r1}{red see \ref{y}}} F.
+G \textcolor{blue}{\hypertarget{t1}{blue see \ref{y}}} H.
+I {\large \hypertarget{l1}{large see \ref{y}}} J.
+K \hypertarget{n1}{plain see \ref{y}} L.
+M {\bfseries \hypertarget{m1}{$x=\ref{y}$}} N.
+Back \hyperlink{b1}{1}, \hyperlink{i1}{2}, \hyperlink{r1}{3}, \hyperlink{t1}{4}, \hyperlink{l1}{5},
+\hyperlink{n1}{6}, \hyperlink{m1}{7}.
+\end{document}

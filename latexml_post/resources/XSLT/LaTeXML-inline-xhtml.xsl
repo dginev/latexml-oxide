@@ -309,6 +309,27 @@
     </xsl:element>
   </xsl:template>
 
+  <!-- An anchor in a link (a caption's \hypertarget in its list-of-figures entry, a title's in the TOC, one in a
+       \glslink or an \email): HTML has no <a> in <a>, so a span, keeping its id (OXIDIZED_DESIGN_DIVERGENCES #1245).
+       Plain ancestor patterns, no predicate: an anchor holding a link is a point before it (hyperref binding). -->
+  <xsl:template match="ltx:ref//ltx:anchor | ltx:anchor//ltx:anchor | ltx:glossaryref//ltx:anchor | ltx:contact//ltx:anchor">
+    <xsl:param name="context"/>
+    <xsl:element name="span" namespace="{$html_ns}">
+      <xsl:variable name="innercontext" select="'inline'"/><!-- override -->
+      <xsl:call-template name="add_id"/>
+      <xsl:call-template name="add_attributes"/>
+      <xsl:apply-templates select="." mode="begin">
+        <xsl:with-param name="context" select="$innercontext"/>
+      </xsl:apply-templates>
+      <xsl:apply-templates>
+        <xsl:with-param name="context" select="$innercontext"/>
+      </xsl:apply-templates>
+      <xsl:apply-templates select="." mode="end">
+        <xsl:with-param name="context" select="$innercontext"/>
+      </xsl:apply-templates>
+    </xsl:element>
+  </xsl:template>
+
   <!-- avoid empty cite's from nocite; a cite of text alone (\citetext{x}, a key-less cite's notes) stays
        (OXIDIZED_DESIGN_DIVERGENCES #1216) -->
   <xsl:preserve-space elements="ltx:cite"/>
