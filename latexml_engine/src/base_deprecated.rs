@@ -38,9 +38,10 @@ LoadDefinitions!({
   DefMacro!("\\hidden@cr", "\\lx@hidden@cr");
   DefMacro!("\\hidden@crc", "\\lx@hidden@crcr");
 
-  // Perl L65-72
-  DefMacro!("\\@start@alignment", "\\lx@start@alignment");
-  DefMacro!("\\@finish@alignment", "\\lx@finish@alignment");
+  // Perl L65-72. Perl's targets `\lx@start@alignment`/`\lx@finish@alignment` are defined nowhere; the names these
+  // became are `\lx@begin@alignment`/`\lx@end@alignment` (TeX_Tables.pool.ltxml:27-44; KNOWN_PERL_ERRORS #1423).
+  DefMacro!("\\@start@alignment", "\\lx@begin@alignment");
+  DefMacro!("\\@finish@alignment", "\\lx@end@alignment");
   DefMacro!("\\@close@alignment", "\\lx@close@alignment");
   DefMacro!("\\if@in@alignment", "\\if@in@lx@alignment ");
 

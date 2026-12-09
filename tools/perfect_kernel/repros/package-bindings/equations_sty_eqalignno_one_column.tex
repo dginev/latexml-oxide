@@ -1,0 +1,11 @@
+% witness: none (equations.sty header item 3, rows with no `&`)
+% oracle:  pdflatex 0 errors; "a = b (1) c = d (2)", "See 1, 2."
+% engines: rust (MAINDEC09c) = 2 Errors (undefined \lx@start@alignment, \lx@finish@alignment), no numbers
+% expect:  0 errors; two numbered equations x 1, y 2, each its whole formula
+% mechanism: the first column alone (`\@@eqncr`'s `& &` fills the rest).
+% status:  GREEN (EQALIGNNO)
+\documentstyle[equations]{article}
+\begin{document}
+\begin{eqalignno} a = b \label{x}\\ c = d \label{y} \end{eqalignno}
+See \ref{x}, \ref{y}.
+\end{document}

@@ -528,7 +528,7 @@ pub(crate) fn load() -> Result<()> {
   // number `\eqnarray@row@before@` preset, and are marked for `rearrange_eqnarray` (their labels name the next
   // printed number, `UNNUMBERED_EQNCR_ROW_ATTRIBUTE`; a number printed on an empty row joins the unnumbered equation
   // above, `NUMBER_ROW_PROPERTY`). Only for the environments that opt in with `eqncr=1` (latex.ltx's eqnarray and
-  // eqnarray*; plain-style `\eqnalign` rows all end in `\cr`). Witnesses 1011.0523, nucl-th9903062, 0708.0012,
+  // eqnarray*, equations.sty's eqalignno and eqalignno*; plain-style `\eqnalign` rows all end in `\cr`). Witnesses 1011.0523, nucl-th9903062, 0708.0012,
   // nucl-th9807024, 2112.13115, 1206.6051; Rust-only (OXIDIZED_DESIGN_DIVERGENCES #847).
   DefPrimitive!("\\eqnarray@row@after@", {
     let eqncr = eqnarray_eqncr_numbering();

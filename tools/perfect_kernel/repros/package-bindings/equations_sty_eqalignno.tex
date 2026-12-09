@@ -1,0 +1,16 @@
+% witness: hep-th0509029 (26 Errors), hep-ph0511301 (11), hep-th0603010 (4): `\beq` = `\begin{eqalignno}`
+% oracle:  pdflatex 0 errors (with the arXiv equations.sty, arxiv.org/macros); "a = b, (1) c = d. (2) e = f",
+%          "g = h (3)", "See 1, 2, 3."
+% engines: rust (MAINDEC09c) = 3 Errors (undefined \lx@start@alignment, \lx@finish@alignment, a stray &), no
+%          numbers; perl ar5iv-bindings copy (equations.sty.ltxml:20-59) the same undefined pair
+% expect:  0 errors; a group of three equations, foo 1, bar 2, the third unnumbered; the next equation 3
+% mechanism: equations_sty.rs unread `\@start@alignment`, which Base_Deprecated aliases to an undefined name; now the
+%   kernel eqnarray over equations.sty's right and left columns. KPE #1423.
+% status:  GREEN (EQALIGNNO)
+\documentstyle[equations]{article}
+\begin{document}
+Text.
+\begin{eqalignno} a &= b, \label{foo}\\ c &= d. \label{bar} \\ e &= f \nonumber \end{eqalignno}
+\begin{equation} g = h \label{baz} \end{equation}
+See \ref{foo}, \ref{bar}, \ref{baz}.
+\end{document}
