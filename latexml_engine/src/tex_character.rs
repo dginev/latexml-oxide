@@ -112,9 +112,10 @@ LoadDefinitions!({
   // quant-ph0109041 (R=67 → expected 0).
   DefPrimitive!("\\lx@applyaccent DefToken Token Token {}",
   sub[(accent, combiningchar, standalonechar, letter)] {
-    let combiningchar = combiningchar.with_str(|s| s.chars().next()).unwrap();
+    // Perl's `$combiningchar` is a string: two marks stack (extraipa's `\bibridge` U+032A U+0346).
+    let combining = combiningchar.to_string();
     let standalonechar = standalonechar.to_string();
-    apply_accent(letter.clone(), combiningchar, &standalonechar, Some(
+    apply_accent(letter.clone(), &combining, &standalonechar, Some(
       Tokens!(T_CS!(accent.to_string()),T_BEGIN!(),letter,T_END!())))
   });
 
@@ -296,7 +297,7 @@ LoadDefinitions!({
 // Then we can apply combining accents to it.
 pub fn apply_accent(
   letter: Tokens,
-  combiningchar: char,
+  combining: &str,
   standalonechar: &str,
   reversion: Option<Tokens>,
 ) -> Result<Tbox> {
@@ -315,17 +316,20 @@ pub fn apply_accent(
   // preserve dotless i/j so combining works correctly.
   // U+0300–U+0315 covers grave/acute/circumflex/tilde/macron/dot-above/diaeresis/ring/caron etc.
   // U+0361 (COMBINING DOUBLE INVERTED BREVE from \t) is also an above accent.
-  let is_above_accent = matches!(combiningchar, '\u{0300}'..='\u{0315}' | '\u{0361}');
+  let is_above_accent = combining
+    .chars()
+    .next()
+    .is_some_and(|c| matches!(c, '\u{0300}'..='\u{0315}' | '\u{0361}'));
   if is_above_accent {
     string = string.replace('\u{0131}', "i").replace('\u{0237}', "j");
   }
   string = SPACE_RE.replace_all(&string, " ").into_owned();
 
   // Perl: applying combining dot above (U+0307) to i or j is redundant — remove it.
-  let effective_combiner = if combiningchar == '\u{0307}' && string.contains(['i', 'j']) {
-    '\0' // sentinel for "no combining char"
+  let effective_combiner = if combining == "\u{0307}" && string.contains(['i', 'j']) {
+    ""
   } else {
-    combiningchar
+    combining
   };
 
   // HACK to mimic real LaTeX's encoding mechanism (from Perl).
@@ -360,12 +364,13 @@ pub fn apply_accent(
   } else {
     let mut letters = string.chars();
     let lead_letter = letters.next().unwrap();
-    let mut combined_str = if effective_combiner == '\0' {
-      lead_letter.to_string()
-    } else {
-      compose(lead_letter, effective_combiner)
+    let mut marks = effective_combiner.chars();
+    let mut combined_str = match (marks.next(), marks.next()) {
+      (None, _) => lead_letter.to_string(),
+      (Some(mark), None) => compose(lead_letter, mark)
         .map(|c| c.to_string())
-        .unwrap_or_else(|| format!("{lead_letter}{effective_combiner}"))
+        .unwrap_or_else(|| format!("{lead_letter}{mark}")),
+      _ => format!("{lead_letter}{effective_combiner}"),
     };
     for rest in letters {
       combined_str.push(rest);

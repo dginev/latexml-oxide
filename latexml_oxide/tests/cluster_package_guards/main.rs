@@ -1022,6 +1022,9 @@ mod perfect_kernel_batchtabbinga;
 mod perfect_kernel_batchteamauth;
 mod perfect_kernel_batchtheapa;
 mod perfect_kernel_batchthmedpsres;
+/// TIPA2896: LaTeXML PR 2896's tipa, extraipa and T3 bindings (extraipa's marks, `\textipa` phonetic text, xunicode
+/// slots).
+mod perfect_kernel_batchtipa2896;
 mod perfect_kernel_batchtitlefig;
 /// TITLESEC: a titlesec format applies only while titlesec holds the command; a later `\@startsection` definition or
 /// sectsty's load gives it back to LaTeX (OD #1143, KPE #1317).

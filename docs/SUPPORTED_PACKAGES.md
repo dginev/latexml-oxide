@@ -265,7 +265,7 @@ raw mode.
 | `ws-procs9x6` | `.cls` | contributed | *alias of* `ws-rv9x6.cls` |
 | `ws-rv9x6` | `.cls` | contributed |  |
 
-## Packages (695)
+## Packages (696)
 
 | Name | Kind | Support | Note |
 |---|---|---|---|
@@ -508,6 +508,7 @@ raw mode.
 | `everyshi` | `.sty` | beyond Perl |  |
 | `expl3` | `.sty` | ported, raw + overrides |  |
 | `exscale` | `.sty` | ported |  |
+| `extraipa` | `.sty` | beyond Perl, raw + overrides |  |
 | `fancybox` | `.sty` | ported, raw + overrides |  |
 | `fancyhdr` | `.sty` | ported |  |
 | `fancyheadings` | `.sty` | ported |  |
