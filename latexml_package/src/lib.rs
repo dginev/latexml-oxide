@@ -545,6 +545,10 @@ pub const BINDINGS: &[(&str, &str, BindingLoader)] = &[
     package::iopart_support_sty::load_definitions,
   ),
   ("svjour", "cls", package::svjour_cls::load_definitions),
+  // svjour's journal option files, bound where TeX finds none (`author_files::BOUND_WHERE_ABSENT`)
+  ("svcmp", "clo", package::svcmp_clo::load_definitions),
+  ("svepj", "clo", package::svepj_clo::load_definitions),
+  ("svglobal", "clo", package::svglobal_clo::load_definitions),
   ("svjour1", "cls", package::svjour3_cls::load_definitions),
   ("svjour2", "cls", package::svjour3_cls::load_definitions),
   ("svjour3", "cls", package::svjour3_cls::load_definitions),

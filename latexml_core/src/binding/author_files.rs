@@ -19,6 +19,8 @@
 //! `perfect_kernel_batch68d::author_file_stand_ins_are_bindings_outside_tex_live` (each entry against the registry
 //! and kpathsea, the lists disjoint) and `::every_binding_outside_tex_live_is_listed` (the reverse, on a full tree).
 
+use std::cell::Cell;
+
 /// Bindings for files TeX Live distributed once and no longer does, with the years their file lists show them (TL
 /// 2007-2024 checked; "before 2007" for the ones the 2026-10-15 ruling names that no list from 2007 on has). Each
 /// answers `\IfFileExists` as a TeX Live file does.
@@ -358,6 +360,58 @@ pub const AUTHOR_FILE_STAND_INS: &[&str] = &[
 /// TeX Live files whose copy the paper ships under the file's own name is read after their binding, keeping what the
 /// binding declares (OD #731 rule 15). Not stand-ins: with no shipped copy the load is the binding's alone.
 pub const PAPER_COPIES_READ: &[&str] = &["longtable.sty"];
+
+/// Author files whose binding answers only where TeX finds no file of the name: Springer's svjour journal option
+/// files, which a paper's svjour.cls copy reads by `\InputIfFileExists{sv\CurrentOption.clo}` and which neither TeX
+/// Live nor most of those papers ship (hep-lat0604004, hep-lat0606006, nucl-ex0607018). A file that exists is read as
+/// TeX reads it, as part of the copy (`content::input_definitions`); the binding makes the class's journal check pass.
+pub const BOUND_WHERE_ABSENT: &[&str] = &["svcmp.clo", "svepj.clo", "svglobal.clo"];
+
+// (case-insensitive, as `find_file`'s binding lookup is (Perl pathname_find): a mis-cased `SVepj.clo` finds the binding
+// where TeX on a case-sensitive file system finds no file; no witness)
+fn is_bound_where_absent(file: &str) -> bool {
+  BOUND_WHERE_ABSENT
+    .iter()
+    .any(|name| name.eq_ignore_ascii_case(file))
+}
+
+/// Is `file` on [`BOUND_WHERE_ABSENT`] and found as a file (the paper's own, or a tree's): read raw, not its binding?
+pub fn file_replaces_binding(file: &str) -> bool {
+  is_bound_where_absent(file) && crate::binding::content::find_file(file, None).is_some()
+}
+
+/// Is `file` on [`BOUND_WHERE_ABSENT`] and its binding not to be loaded: a file of the name is found, or no class option
+/// asks for it ([`bound_only_for_a_copy`])?
+pub fn binding_stands_aside(file: &str) -> bool {
+  bound_only_for_a_copy(file) || file_replaces_binding(file)
+}
+
+/// Is `file` on [`BOUND_WHERE_ABSENT`] outside a class's `\DeclareOption*` code ([`ClassDefaultOptionGuard`])? Then its
+/// binding is no file, to `\IfFileExists` or `\input`: TeX finds none, and only the class option asking for it is
+/// answered (svjour.cls:87-91, under any name: 1201.6028's journal.cls; pdflatex "Not found." in a document).
+pub fn bound_only_for_a_copy(file: &str) -> bool {
+  is_bound_where_absent(file) && !CLASS_DEFAULT_OPTION.with(|c| c.get())
+}
+
+thread_local! {
+  static CLASS_DEFAULT_OPTION: Cell<bool> = const { Cell::new(false) };
+}
+
+/// RAII guard: while it lives, a class's `\DeclareOption*` code runs for an undeclared option
+/// (`content::execute_default_option_internal`, `\default@ds`); the previous state is restored on drop.
+pub struct ClassDefaultOptionGuard(bool);
+
+impl ClassDefaultOptionGuard {
+  pub fn new() -> Self { ClassDefaultOptionGuard(CLASS_DEFAULT_OPTION.with(|c| c.replace(true))) }
+}
+
+impl Default for ClassDefaultOptionGuard {
+  fn default() -> Self { Self::new() }
+}
+
+impl Drop for ClassDefaultOptionGuard {
+  fn drop(&mut self) { CLASS_DEFAULT_OPTION.with(|c| c.set(self.0)); }
+}
 
 /// Is `file` on [`PAPER_COPIES_READ`], with no user binding ahead of the compiled one?
 pub fn is_a_paper_copy_read(file: &str) -> bool {
