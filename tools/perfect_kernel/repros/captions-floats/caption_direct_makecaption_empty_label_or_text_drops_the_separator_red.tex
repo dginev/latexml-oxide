@@ -1,0 +1,16 @@
+% RED (row CAPTIONDIRECTEMPTY). caption drops the separator for an empty label or text (caption3.sty:1673-1683);
+% our direct `\@makecaption` path (caption_sty.rs `\lx@caption@direct@make`) always prints it.
+% witness: none in the corpus (synthetic)
+% oracle:  pdflatex 0 errors: "Before. Unlabelled direct text … Table 1 … After."
+% engines: rust PATCHMAKECAPTION r1 4a262d914b1 and MAIN1242base = ": Unlabelled direct text" and "Table 1: "
+\documentclass{article}
+\usepackage{caption}
+\begin{document}
+\makeatletter
+Before.
+\@makecaption{}{Unlabelled direct text}
+\begin{table}[h]
+\refstepcounter{table}\@makecaption{\fnum@table}{}
+\end{table}
+After.
+\end{document}

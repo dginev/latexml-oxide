@@ -23,6 +23,13 @@ v0.8.1:
     ours upright (caption3.sty:1686 `\caption@applyfont`); 1 — LONG_TAIL
   - CAPTIONCAPTCONTERR — `\usepackage{caption}` with captcont: caption.sty:62-66's `\caption@setincompatible` errs
     ("The captcont package is incompatible…"), pdflatex 1 `!`; ours 0 E (base the same); 1 — LONG_TAIL
+  - CAPTIONCLASSDEFAULTSEP — caption's default separator is the class's (caption3.sty:1125-1171: KOMA `\captionformat`,
+    memoir `\@contdelim`, beamer); ours is always ": ", so a KOMA/memoir paper with a custom delimiter gets ":" on
+    `\caption`, `\captionof` and (since PATCHMAKECAPTION) a direct `\@makecaption`: pdflatex "Table 1 – X"; RED repro
+    `captions-floats/caption_direct_makecaption_takes_the_class_default_separator_red`; 1 — LONG_TAIL
+  - CAPTIONDIRECTEMPTY — a direct `\@makecaption` under caption keeps the separator with an empty label or text
+    (caption3.sty:1673-1683 drops it): ": Unlabelled", "Table 1: " (base the same); RED repro
+    `captions-floats/caption_direct_makecaption_empty_label_or_text_drops_the_separator_red`; 1 — LONG_TAIL
 
 ## Closes
 
