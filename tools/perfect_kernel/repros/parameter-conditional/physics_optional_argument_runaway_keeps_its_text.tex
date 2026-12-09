@@ -1,7 +1,7 @@
 % witness: PHYSOPTNEST review of the nested `o` reader. A physics `[…]` whose brackets do not pair before the
-%          paragraph ends (a half-open interval `[0,1[` inside it) runs away in TeX: "Paragraph ended before \opbraces 
-%          was complete" (an extra `}` first gives "Argument of \opbraces  has an extra }"; `\dv` names
-%          `\derivative `), tex.web §395-396, and TeX drops the argument with the call.
+%          paragraph ends (a half-open interval `[0,1[` inside it) runs away in TeX: "Paragraph ended before
+%          \opbraces  was complete" (an extra `}` first gives "Argument of \opbraces  has an extra }"; `\dv`
+%          names `\derivative `), tex.web §395-396, and TeX drops the argument with the call.
 % oracle:  pdflatex (TL 2025) 9 errors (each runaway, then "Missing $ inserted"); "A", "B", "C text three.", "D",
 %          "E after." printed: the arguments, "text one.", "text two." and "text four." lost
 % engines: rust base 0 errors: each optional ends at its first `]` or the next `]` downstream; perl the same
