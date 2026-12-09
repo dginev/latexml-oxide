@@ -123,7 +123,7 @@ fn latex_ltx_init_has_zero_errors() {
 /// A tree whose glyphtounicode.tex ends with `\input glyphtounicode-cmex` (TeX Live configured for pdfTeX's math-text
 /// extraction, issue 1277) builds the latex format: `\pdftexrevision` is the tree's pdfTeX, so latex.ltx:22153-22166
 /// reads the file by `\input`, not inside the `\edef` of its pre-1.40.22 branch, where LaTeX's `\input` breaks (pdftex
-/// at revision 19 errs the same). Red (MAINDEC09d): 11 Errors from "Argument of \@iinput has an extra }", then
+/// at revision 19 errs the same). Red (MAINDEC09d): Errors from "Argument of \@iinput has an extra }", then
 /// Fatal:oom. The file is a copy ahead of the tree's on `TEXINPUTS`; skipped where the tree has none of the two files.
 #[test]
 fn latex_ltx_init_reads_a_glyphtounicode_that_inputs_another() {

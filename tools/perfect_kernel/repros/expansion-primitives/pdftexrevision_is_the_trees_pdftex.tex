@@ -5,8 +5,12 @@
 %          on the issue's tree ("Argument of \@iinput has an extra }", the init's first Error)
 % engines: rust (MAINDEC09d) = `\pdftexrevision` 19 (Perl's, pdfTeX.pool.ltxml:91) beside a 1.40.28 banner: the `\edef`
 %          branch, 4 Errors + Fatal (no document)
-% expect:  0 errors, 0 warnings; "SAME INNER."
-% status:  RED (MAINDEC09d) -> GREEN (ISSUE1277)
+%          `\meaning\pdftexrevision` is Perl's `macro:->19`; ISSUE1277 round 0 `macro:->CODE(pdftexrevision)` (and
+%          `\pdftexbanner`'s `CODE(pdftexbanner)`): closure bodies, which the dump cannot carry
+% expect:  0 errors, 0 warnings; "SAME INNER."; "[macro:->28] SAME SAME" (TL 2025; the tree's revision): token bodies,
+%          Perl's shape with the tree's numbers (pdflatex prints "[\pdftexrevision] DIFFERENT DIFFERENT", its primitives'
+%          names, 0 `!`)
+% status:  RED (MAINDEC09d; ISSUE1277 0f6cb555a41 for the second paragraph) -> GREEN (ISSUE1277)
 \begin{filecontents*}[overwrite]{gtuouter.tex}
 \pdfglyphtounicode{A}{0041}
 \input gtuinner
@@ -28,7 +32,16 @@
   \begingroup\everyeof{\noexpand}\endlinechar-1
   \edef\x{\endgroup\everyjob{\the\everyjob\@@input gtuouter }}\x
 \fi
+% the body \meaning shows is the expansion (both empty in pdflatex, whose \meaning is the primitive's name)
+\def\afterarrow#1->#2->#3\relax{#2}
+\edef\revMeaning{\expandafter\afterarrow\meaning\pdftexrevision->->\relax}
+\edef\revText{\detokenize\expandafter{\pdftexrevision}}
+\edef\bannerMeaning{\expandafter\afterarrow\meaning\pdftexbanner->->\relax}
+\edef\bannerText{\detokenize\expandafter{\pdftexbanner}}
 \makeatother
 \begin{document}
 \ifx\fromBanner\fromRevision SAME\else DIFFERENT\fi\ \innerread.
+
+[\meaning\pdftexrevision] \ifx\revMeaning\revText SAME\else DIFFERENT\fi\
+\ifx\bannerMeaning\bannerText SAME\else DIFFERENT\fi
 \end{document}

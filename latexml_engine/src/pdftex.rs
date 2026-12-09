@@ -181,17 +181,27 @@ LoadDefinitions!({
   // The runtime tree's pdfTeX revision, as its banner's (Perl's is 19, pdfTeX.pool.ltxml:91). latex.ltx:22153-22166
   // reads glyphtounicode.tex inside an `\edef` for a pdfTeX before 1.40.22, which a LaTeX `\input` there breaks
   // (issue 1277, `\input glyphtounicode-cmex` appended; pdftex at revision 19 errs the same; OXIDIZED_DESIGN_DIVERGENCES #1272).
-  DefMacro!("\\pdftexrevision", sub[_args] { ExplodeText!(pdftex_release().0) });
+  // A token body, as Perl's: `\meaning` is `macro:->28` and the dump carries it.
+  let year = crate::dump_paths::detect_ambient_texlive_year().unwrap_or(2025);
+  let (revision, kpathsea) = pdftex_release(year);
+  def_macro(
+    T_CS!("\\pdftexrevision"),
+    None,
+    Tokens::new(ExplodeText!(revision)),
+    None,
+  )?;
   // pdfTeX's banner, of the runtime tree's TeX Live year (Perl's is empty, pdfTeX.pool.ltxml:93): documents parse it
   // for that year — 2309.17381's `\def\gettexliveversion#1(#2 #3 #4#5#6#7#8)#9\relax{#4#5#6#7}` chose a command's
   // arity by it, and an empty banner ran its argument off the paragraph (the error-limit Fatal).
-  DefMacro!("\\pdftexbanner", sub[_args] {
-    let year = crate::dump_paths::detect_ambient_texlive_year().unwrap_or(2025);
-    let (revision, kpathsea) = pdftex_release();
-    ExplodeText!(s!(
-      "This is pdfTeX, Version 3.141592653-2.6-1.40.{revision} (TeX Live {year}) kpathsea version {kpathsea}"
-    ))
-  });
+  let banner = s!(
+    "This is pdfTeX, Version 3.141592653-2.6-1.40.{revision} (TeX Live {year}) kpathsea version {kpathsea}"
+  );
+  def_macro(
+    T_CS!("\\pdftexbanner"),
+    None,
+    Tokens::new(ExplodeText!(banner)),
+    None,
+  )?;
   // pdfTeX manual §8.11: `\pdfcreationdate` expands to the PDF date string
   // `D:YYYYMMDDhhmmss±hh'mm'` of the job start. datetime2.sty:46-48 seeds
   // `\dtm@pdfcreationdate` from it and its `\@dtm@parsepdfdate` splits the
@@ -774,17 +784,27 @@ LoadDefinitions!({
   DefRegister!("\\automatichyphenmode" => Number::new(0));
 });
 
-/// The pdfTeX revision and kpathsea version of the runtime tree's TeX Live release (`\pdftexrevision`, `\pdftexbanner`).
-fn pdftex_release() -> (&'static str, &'static str) {
-  match crate::dump_paths::detect_ambient_texlive_year().unwrap_or(2025) {
-    ..=2018 => ("19", "6.3.0"),
+/// The pdfTeX revision and kpathsea version of a TeX Live release (`\pdftexrevision`, `\pdftexbanner`): a year's
+/// final tree, so its post-release pdfTeX where there is one (2021, 2025); pdftex/NEWS and kpathsea/NEWS, which name
+/// the TeX Live year from 2011.
+fn pdftex_release(year: u32) -> (&'static str, &'static str) {
+  match year {
+    ..=2011 => ("12", "6.0.1"),
+    2012 => ("13", "6.1.0"),
+    2013 => ("14", "6.1.1"),
+    2014 => ("15", "6.2.0"),
+    2015 => ("16", "6.2.1"),
+    2016 => ("17", "6.2.2"),
+    2017 => ("18", "6.2.3"),
+    2018 => ("19", "6.3.0"),
     2019 => ("20", "6.3.1"),
     2020 => ("21", "6.3.2"),
-    2021 => ("22", "6.3.3"),
+    2021 => ("23", "6.3.3"),
     2022 => ("24", "6.3.4"),
     2023 => ("25", "6.3.5"),
     2024 => ("26", "6.4.0"),
-    _ => ("28", "6.4.1"),
+    2025 => ("28", "6.4.1"),
+    _ => ("29", "6.4.2"),
   }
 }
 
