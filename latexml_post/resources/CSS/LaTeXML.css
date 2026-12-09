@@ -316,6 +316,13 @@ a.ltx_LaTeXML_logo { text-decoration: none; }
    `columnspacing` — which some browsers under-honor, leaning on this padding for
    column separation) are left untouched. */
 math mtable[columnspacing="0pt"] mtd { padding-left:0; padding-right:0; }
+/* latexml-oxide local delta (issue 1254): TeX sets a smallmatrix's rows a \baselineskip of 6\ex@ (6pt at 10pt) apart,
+   a subarray's (so a \substack's) fontdimens 10 + 12 of \scriptfont2 apart, and a \lineskip (1.5\ex@; 3 rule widths)
+   only where their ink would come closer (amsmath.sty:1030-1041, 1060-1066). Their cells get 0.15ex above and below in
+   place of Chrome's 0.5ex, and line-height:1 trims Firefox's full-size line per row; a table nested in such a cell (a
+   pmatrix in a smallmatrix) keeps its own row height. */
+math mtable.ltx_scriptstyle_array > mtr > mtd { padding-top:0.15ex; padding-bottom:0.15ex; line-height:1; }
+math mtable.ltx_scriptstyle_array > mtr > mtd mtable:not(.ltx_scriptstyle_array) { line-height:normal; }
 /* MathML Core dropped `columnalign`, and Chrome sets a `columnalign="right"` cell flush left, so
    an aligned left column did not meet its relation (issues #809, #755). */
 math mtd[columnalign="right"] { justify-items:end; }
@@ -392,6 +399,36 @@ dl.ltx_description dt { margin-right:0.5em; float:left;
                         font-weight:bold; font-size:95%; }
 dl.ltx_description dd { margin-left:5em; }
 dl.ltx_description dl.ltx_description dd { margin-left:3em; }
+/* enumitem style=nextline, style=multiline (issue 1210): the item text starts at the list's body indent, a list's
+   own leftmargin=<length> when it states one. nextline: a label wider than the indent takes its own line;
+   multiline: the label wraps inside the indent. Both labels set white-space:normal: in a list nested in an itemize
+   or enumerate item they are .ltx_items the nowrap rule above matches. */
+dl.ltx_description_nextline,
+dl.ltx_description_multiline { --ltx-desc-indent:5em; }
+dl.ltx_description dl.ltx_description_nextline,
+dl.ltx_description dl.ltx_description_multiline { --ltx-desc-indent:3em; }
+dl.ltx_description.ltx_description_nextline[style*="--ltx-enum-leftmargin"],
+dl.ltx_description.ltx_description_multiline[style*="--ltx-enum-leftmargin"] {
+    --ltx-desc-indent:var(--ltx-enum-leftmargin); }
+/* nextline: a fixed-width formatting root beside a floated label, pushed below a label wider than the indent; an
+   empty body still holds its label's line */
+dl.ltx_description.ltx_description_nextline > dt.ltx_item {
+    clear:left; box-sizing:border-box; min-width:var(--ltx-desc-indent); max-width:100%;
+    margin-right:0; padding-right:0.5em; white-space:normal; }
+dl.ltx_description.ltx_description_nextline > dd.ltx_item {
+    display:flow-root; box-sizing:border-box; width:calc(100% - var(--ltx-desc-indent));
+    margin-left:var(--ltx-desc-indent); min-height:1lh; }
+/* multiline: a two-column grid, the label wrapping in the indent's column; a label word wider than the indent widens
+   the column up to half the list (the body keeps the rest, or all but the indent), then breaks; never hyphenates;
+   the label keeps the body's item spacing below it */
+dl.ltx_description.ltx_description_multiline {
+    display:grid;
+    grid-template-columns:minmax(var(--ltx-desc-indent),min-content) minmax(min(50%,100% - var(--ltx-desc-indent)),1fr);
+    align-items:baseline; }
+dl.ltx_description.ltx_description_multiline > dt.ltx_item {
+    grid-column:1; float:none; text-align:left; margin-right:0; margin-bottom:0.5em; padding-right:0.5em;
+    overflow-wrap:break-word; hyphens:manual; white-space:normal; }
+dl.ltx_description.ltx_description_multiline > dd.ltx_item { grid-column:2; margin-left:0; }
 
 /* Theorems */
 .ltx_theorem  {margin:1em 0em 1em 0em; }

@@ -1,0 +1,14 @@
+% witness: none (equations.sty header item 7, subequations around an eqalignno)
+% oracle:  pdflatex 0 errors; "(1a) (1b) (1c)", "See 1, 1a, 1b, 1c.", the next equation "(2)"
+% engines: rust (MAINDEC09c) = 3 Errors (undefined \lx@start@alignment, \lx@finish@alignment, a stray &)
+% expect:  0 errors; rows a, b, c numbered 1a, 1b, 1c in a group labelled grp 1; the next equation 2
+% mechanism: the eqnarray's rows under subeqn's `\lx@equationgroup@subnumbering@begin`.
+% status:  GREEN (EQALIGNNO)
+\documentstyle[equations]{article}
+\begin{document}
+\begin{subequations}\label{grp}
+\begin{eqalignno} a &= b \label{a}\\ c &= d \label{b}\\ e &= f \label{c} \end{eqalignno}
+\end{subequations}
+\begin{equation} g = h \label{d} \end{equation}
+See \ref{grp}, \ref{a}, \ref{b}, \ref{c}, \ref{d}.
+\end{document}

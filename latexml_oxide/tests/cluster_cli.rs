@@ -4406,6 +4406,89 @@ mod aligned_mtable_columnspacing_zero {
   }
 }
 
+mod scriptstyle_array_class {
+  //! Issue 1254: the scriptstyle arrays (amsmath's `smallmatrix` and `{subarray}`/`\substack`, mathtools' and
+  //! physics' small matrices, AMS-TeX's `\Sb`) carry `ltx_scriptstyle_array` on their `<mtable>`, which LaTeXML.css
+  //! gives tighter rows, a table nested in its cell excepted; other arrays keep none, and none gets `rowspacing`
+  //! (OD #1041).
+
+  use std::{fs, path::Path, process::Command};
+
+  /// Converts `tex` to HTML: the `<mtable …>` start tags, (Error, Warning) counts and the bundled LaTeXML.css.
+  fn convert(tex: &str) -> (Vec<String>, (usize, usize), String) {
+    let bin = env!("CARGO_BIN_EXE_latexml_oxide");
+    assert!(Path::new(bin).is_file(), "binary not staged at {bin}");
+    let work = tempfile::tempdir().expect("tempdir");
+    let root = work.path();
+    fs::write(root.join("doc.tex"), tex).unwrap();
+    let out = Command::new(bin)
+      .current_dir(root)
+      .args(["--format=html5", "--destination=out.html", "doc.tex"])
+      .output()
+      .expect("run latexml_oxide");
+    let stderr = String::from_utf8_lossy(&out.stderr).replace('\u{1b}', "");
+    let html = fs::read_to_string(root.join("out.html"))
+      .unwrap_or_else(|e| panic!("no HTML: {e}\n{stderr}"));
+    let tags = html
+      .match_indices("<mtable")
+      .map(|(i, _)| html[i..i + html[i..].find('>').unwrap() + 1].to_string())
+      .collect();
+    let counts = (
+      stderr.matches("Error:").count(),
+      stderr.matches("Warning:").count(),
+    );
+    let css = fs::read_to_string(root.join("LaTeXML.css")).expect("read LaTeXML.css");
+    (tags, counts, css)
+  }
+
+  #[test]
+  fn scriptstyle_arrays_carry_the_class_and_css_tightens_their_rows() {
+    let (tags, counts, css) = convert(include_str!(
+      "../../tools/perfect_kernel/repros/alignment/scriptstyle_arrays_tight_rows.tex"
+    ));
+    let small = "<mtable class=\"ltx_scriptstyle_array\" columnspacing=\"5pt\">";
+    let stack = "<mtable class=\"ltx_scriptstyle_array\">";
+    // smallmatrix, in \left(…\right), \substack, {subarray}{l}, \smallmatrixquantity, {psmallmatrix*}[r]; pmatrix.
+    assert_eq!(
+      tags,
+      [
+        small,
+        small,
+        stack,
+        stack,
+        small,
+        small,
+        "<mtable columnspacing=\"5pt\">"
+      ],
+      "issue 1254: the <mtable> start tags moved"
+    );
+    assert_eq!(counts, (0, 0), "the fixture errs or warns");
+    assert!(
+      css.contains(
+        "math mtable.ltx_scriptstyle_array > mtr > mtd { padding-top:0.15ex; padding-bottom:0.15ex; line-height:1; }"
+      ),
+      "LaTeXML.css is missing the scriptstyle-array row rule (issue 1254)"
+    );
+    // The line-height above is inherited: a pmatrix in a smallmatrix cell lost 6 px of its 45 in Firefox.
+    assert!(
+      css.contains(
+        "math mtable.ltx_scriptstyle_array > mtr > mtd mtable:not(.ltx_scriptstyle_array) { line-height:normal; }"
+      ),
+      "LaTeXML.css is missing the nested-table reset of the scriptstyle-array rule (issue 1254)"
+    );
+  }
+
+  /// AMS-TeX's `\Sb … \endSb` (amstex.sty under `\documentstyle{amsart}`) is its own binding of the subarray.
+  #[test]
+  fn amstex_sb_rows_carry_the_class() {
+    let (tags, counts, _) = convert(
+      "\\documentstyle{amsart}\n\\begin{document}\n$\\sum\\Sb p\\\\ q\\endSb b_{pq}$\n\\end{document}\n",
+    );
+    assert_eq!(tags, ["<mtable class=\"ltx_scriptstyle_array\">"]);
+    assert_eq!(counts, (0, 0), "the fixture errs or warns");
+  }
+}
+
 mod title_pubnote_pollution {
   //! arXiv/html_feedback#6886: publication METADATA pubnotes (conference, DOI,
   //! ISBN, journal, …) were nested inside the title `<h1 class="ltx_title">`,

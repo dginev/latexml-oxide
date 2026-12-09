@@ -1,0 +1,17 @@
+% BAENUM: `\BAenum` (blkarray.sty:2007-2012) is a column type, a `!` column's text: the row's number `\theBAenumi`
+% in a 2em box; blkarray counts every row of the blockarray, a block's too (`\BA@row`, :1140-1141 `\everycr`).
+% witness: none (the blkarray manual's `\BAenum!{.\quad}cc` example)
+% oracle:  pdflatex 0 errors; 1. a b / 2. c d; Text 1: a b / 2: c d after.; 1. a b / (2. c d / 3. e f) / 4. g h
+% engines: rust MAINDEC09b: no numbers, 8 `Unrecognized tabular template` Warnings per `\BAenum!{.\quad}`
+% expect:  0 errors, 0 warnings; every row numbered
+% status:  RED (MAINDEC09b) -> GREEN (BLKARRAY3)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 6 `<XMText width="20.0pt"`
+% row:     has `>2</text>: c</td>`
+\documentclass{article}\usepackage{blkarray}\begin{document}
+\[\begin{blockarray}{\BAenum!{.\quad}cc} a & b \\ c & d \\ \end{blockarray}\]
+Text \begin{blockarray}{\BAenum@{: }cc} a & b \\ c & d \\ \end{blockarray} after.
+\[\begin{blockarray}{\BAenum!{.\quad}cc} a & b \\ \begin{block}{\BAenum!{.\quad}(cc)} c & d \\ e & f \\ \end{block}
+g & h \\ \end{blockarray}\]
+\end{document}

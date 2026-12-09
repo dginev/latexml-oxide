@@ -156,10 +156,16 @@ fn trim_child_data(mut out: Vec<NodeData>) -> Vec<NodeData> {
 /// from Scan's `cleanNode` snapshot, taken before `fragid` is assigned
 /// (`Scan.pm` L290 / `CrossRef.pm` fillInFrags). We clone the live (already
 /// `fragid`'d) title, so we drop `fragid` here to match (issue #356). The
-/// uniquified `xml:id` is kept, as in Perl's snapshot.
-fn strip_ref_display_fragids(doc: &PostDocument) {
+/// uniquified `xml:id` is kept, as in Perl's snapshot. Content authored in a
+/// ref (`\hyperlink{a}{… \hypertarget{b}{…}}`), whose id is in `authored` (the
+/// ids inside refs before CrossRef copies anything; a copy's id is uniquified
+/// against them), is no copy and keeps the `fragid` Perl's fillInFrags gives
+/// it (CrossRef.pm:312-324).
+fn strip_ref_display_fragids(doc: &PostDocument, authored: &HashSet<String>) {
   for mut n in doc.findnodes("//ltx:ref//*[@fragid]") {
-    let _ = n.remove_attribute("fragid");
+    if !get_xml_id(&n).is_some_and(|id| authored.contains(&id)) {
+      let _ = n.remove_attribute("fragid");
+    }
   }
 }
 
@@ -2780,6 +2786,11 @@ impl Processor for CrossRef {
       }]);
     }
 
+    let authored_in_refs: HashSet<String> = doc
+      .findnodes("//ltx:ref//*[@xml:id]")
+      .iter()
+      .filter_map(get_xml_id)
+      .collect();
     self.fill_in_relations(&mut doc);
     self.fill_in_tocs(&mut doc);
     self.fill_in_frags(&doc);
@@ -2790,7 +2801,7 @@ impl Processor for CrossRef {
     self.fill_in_bibrefs(&mut doc);
     self.fill_in_mathlinks(&doc);
     self.copy_resources(&doc);
-    strip_ref_display_fragids(&doc);
+    strip_ref_display_fragids(&doc, &authored_in_refs);
     self.report_missing();
     Ok(vec![doc])
   }

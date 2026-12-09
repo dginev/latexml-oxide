@@ -1,0 +1,18 @@
+% witness: PHYSOPTNEST review: a physics `[…]` whose brackets never pair runs to the end of the input, past
+%          `\end{document}`: "File ended while scanning use of \opbraces " (tex.web §338-339), and in TeX an
+%          "Emergency stop" with no output.
+% oracle:  pdflatex (TL 2025) 3 `!` lines: the runaway, "Emergency stop", no PDF
+% engines: rust base 0 errors (the `[` reads to the end, nothing found, all of it put back); perl the same
+%          (KNOWN_PERL_ERRORS #1418)
+% expect:  1 error; the formula's text and the sentence kept, `\end{document}` read (OD #1265); 1 unparsed_math
+%          Warning for the unpaired brackets
+% status:  RED -> GREEN (PHYSOPTNEST)
+% row:     errors 1
+% row:     warnings 1
+% row:     has `<p>A <Math class="ltx_math_unparsed" mode="inline" tex="\Tr[0,1[x" xml:id="p1.m1">`
+% row:     has `</Math> text one.</p>`
+\documentclass{article}
+\usepackage{amssymb,physics}
+\begin{document}
+A $\Tr[0,1[ x$ text one.
+\end{document}

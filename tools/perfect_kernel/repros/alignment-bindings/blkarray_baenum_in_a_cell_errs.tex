@@ -1,0 +1,12 @@
+% CONTROL for blkarray_baenum_numbers_the_rows: `\BAenum` is a column type only (blkarray.sty:2007), no command, so in
+% a cell it is an undefined control sequence, in pdflatex too.
+% witness: none
+% oracle:  pdflatex 1 error (Undefined control sequence)
+% engines: rust MAINDEC09b 1 Error (undefined:\BAenum)
+% expect:  1 error
+% status:  CONTROL
+% row:     errors 1
+% row:     warnings 0
+\documentclass{article}\usepackage{blkarray}\begin{document}
+\[\begin{blockarray}{cc} a & \BAenum \\ c & d \\ \end{blockarray}\]
+\end{document}

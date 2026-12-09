@@ -441,6 +441,7 @@ mod perfect_kernel_batchaut1;
 mod perfect_kernel_batchbackmatter;
 mod perfect_kernel_batchbc1;
 /// BLKFENCE: blkarray's block delimiters as fence columns; a fence alone in a cell leaves its formula parsed; OD #1218.
+mod perfect_kernel_batchblkarray3;
 mod perfect_kernel_batchblkfence;
 /// BLOCKPLACE: a note its binding declares printed under the names sits there, before the abstract; OD #1074.
 mod perfect_kernel_batchblockplace;
@@ -518,6 +519,7 @@ mod perfect_kernel_batchdigfatalmute;
 mod perfect_kernel_batchdtl1;
 mod perfect_kernel_batche0;
 mod perfect_kernel_batche1x;
+mod perfect_kernel_batchecrcstub;
 /// EJ1: a frontmatter setter inside an emitted item of an author block writes its entry once — ejpecp's `\EMAIL` in a
 /// `\footnote` or `\thanks` of `\AUTHORS` (1406.5876, 1904.02213, 1904.07135, 2206.01959; OD #993).
 mod perfect_kernel_batchej1;
@@ -526,14 +528,22 @@ mod perfect_kernel_batchempheqlefttab;
 /// ENCURL: babel's safe actives in the URL readers, utf8.def's control-character error, inputenc's ranges, xargs's
 /// space-restoring peek.
 mod perfect_kernel_batchencurl;
+/// ENUMNEXTLINE: enumitem's description `style=nextline`/`multiline` is a class on the list the bundled CSS lays out
+/// (issue 1210, OD #1264).
+mod perfect_kernel_batchenumnextline;
 /// EOFBIND: four bindings whose delimited reading ran past the end of the file read as their packages do —
 /// algpseudocodex, amsppt's `\subheading`, longtable's `\longtable`/`\LT@output`, jmlr's `\addr`.
 mod perfect_kernel_batcheofbind;
 /// EOFRUNAWAY: at the true end of input a macro re-requesting an argument it missed there is abandoned, TeX's "File
 /// ended while scanning use of", where Perl's put-back reruns it to the error cap (2511.11682, 2510.17429).
 mod perfect_kernel_batcheofrunaway;
+/// EQALIGNNO: equations.sty's `{eqalignno}`/`{eqalignno*}` are the kernel eqnarray over its two columns, numbered row by
+/// row (KNOWN_PERL_ERRORS #1423).
+mod perfect_kernel_batcheqalignno;
 mod perfect_kernel_batcherr2;
 mod perfect_kernel_batchf1;
+/// FA5ALTONLY: an alt-only FontAwesome name's `icon-not-found` Error names the icon as written (OD #1244).
+mod perfect_kernel_batchfa5altonly;
 /// FAICONS: a FontAwesome icon's unmapped-glyph Warning (ar5iv issue 512).
 mod perfect_kernel_batchfaicons;
 mod perfect_kernel_batchfb2a;
@@ -617,6 +627,8 @@ mod perfect_kernel_batchissue1136;
 mod perfect_kernel_batchissue1146;
 /// ISSUE1208: a glossaries reference links to its entry in the printed list.
 mod perfect_kernel_batchissue1208;
+/// ISSUE1251: a standalone sub-file's preamble is skipped on every route, as standalone.sty does.
+mod perfect_kernel_batchissue1251;
 /// ISSUE1253: a reference to a target whose own tag has no letter or digit prints that tag alone (`\tag{+}`: "+").
 mod perfect_kernel_batchissue1253;
 /// JOVCITEBCA: a refused `\cite`'s label macro whose head has no meaning is not run; a citation's label macros print
@@ -816,6 +828,8 @@ mod perfect_kernel_batchphantom;
 mod perfect_kernel_batchphysopbare;
 /// PHYSOPBRACES: physics' public `\fbraces`, `\opbraces`, `\trigbraces` around a document's own operator (OD #1258).
 mod perfect_kernel_batchphysopbraces;
+/// PHYSOPTNEST: a physics `[…]` that runs away at an extra `}` keeps its formula whole (OD #1265).
+mod perfect_kernel_batchphysoptnest;
 /// PICCAP: a caption in a box in a picture goes to its own float when it alone can; the picture stays whole (OD #529).
 mod perfect_kernel_batchpiccap;
 /// PLACEFIX: run 397's placement rulings — a BibTeX month macro warns, a theorem in an abstract dissolves, a nomenclature

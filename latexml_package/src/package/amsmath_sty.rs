@@ -682,10 +682,12 @@ LoadDefinitions!({
     "\\lx@ams@matrix{name=Vmatrix,delimitermeaning=norm,datameaning=matrix,left=\\lx@left\\|,right=\\lx@right\\|}"
   );
   DefMacro!("\\endVmatrix", "\\lx@end@ams@matrix");
-  // Perl has a typo: "atameaning" instead of "datameaning". Match Perl to avoid XMDual wrapping.
+  // Perl has a typo: "atameaning" instead of "datameaning". Match Perl to avoid XMDual wrapping. The class (ours,
+  // issue 1254, OD #1041): LaTeXML.css sets a scriptstyle array's rows close to TeX's (amsmath.sty `\smallmatrix`,
+  // `\subarray`).
   DefMacro!(
     "\\smallmatrix",
-    "\\lx@ams@matrix{name=smallmatrix,atameaning=matrix,style=\\scriptsize}"
+    "\\lx@ams@matrix{name=smallmatrix,atameaning=matrix,style=\\scriptsize,class=ltx_scriptstyle_array}"
   );
   DefMacro!("\\endsmallmatrix", "\\lx@end@ams@matrix");
 
@@ -1098,10 +1100,18 @@ LoadDefinitions!({
       bgroup();
       merge_font(Font { mathstyle: Some(Cow::Owned(mathstyle.clone())), ..Font::default() });
       merge_font(Font { fraction: Some(true), ..Font::default() });
+      // Each part digested one brace up, as amsmath.sty:312 `\@genfrac` sets it in `{#1{\begingroup#4\endgroup…#5}}`
+      // (tex.web §357): an `&` it reads ends no alignment cell (KNOWN_PERL_ERRORS #1419).
+      let digest_braced = |tokens: Tokens| {
+        increment_align_group_count();
+        let digested = digest(tokens);
+        decrement_align_group_count();
+        digested
+      };
       let numer_tokens = read_arg(ExpansionLevel::Off)?;
-      let numer = digest(numer_tokens.clone())?;
+      let numer = digest_braced(numer_tokens.clone())?;
       let denom_tokens = read_arg(ExpansionLevel::Off)?;
-      let denom = digest(denom_tokens.clone())?;
+      let denom = digest_braced(denom_tokens.clone())?;
       egroup()?;
 
       // thickness=0pt means no rule line (like \atop), so meaning is empty.
@@ -3768,7 +3778,7 @@ pub fn define_ams_setstack_commands() -> Result<()> {
   DefMacro!("\\substack{}", "\\begin{subarray}{c}#1\\end{subarray}", robust => true);
   DefMacro!(
     "\\subarray{}",
-    "\\lx@ams@matrix{name=subarray,style=\\scriptsize,datameaning=list,rowsep=0pt,alignment=#1,alignment-required=true}"
+    "\\lx@ams@matrix{name=subarray,style=\\scriptsize,datameaning=list,rowsep=0pt,alignment=#1,alignment-required=true,class=ltx_scriptstyle_array}"
   );
   DefMacro!("\\endsubarray", "\\lx@end@ams@matrix");
 

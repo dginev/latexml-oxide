@@ -13774,7 +13774,7 @@ fn physics_matrix_keeps_its_body() {
     &xml,
     "XMArray",
     &[r#"xml:id="S0.Ex2.m1.2""#],
-    r##"<XMArray xml:id="S0.Ex2.m1.2"><XMRow><XMCell align="center"><XMTok font="italic" fontsize="70%" role="UNKNOWN">x</XMTok></XMCell></XMRow></XMArray>"##,
+    r##"<XMArray class="ltx_scriptstyle_array" xml:id="S0.Ex2.m1.2"><XMRow><XMCell align="center"><XMTok font="italic" fontsize="70%" role="UNKNOWN">x</XMTok></XMCell></XMRow></XMArray>"##,
   );
 }
 

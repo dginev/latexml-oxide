@@ -1,0 +1,26 @@
+% mechanism: our ltx:anchor held the \hypertarget's own text, so a \hypertarget around a \ref, \cite, \gls or
+%   \section title holding a \ref nested <a> in <a> in the HTML (Perl's localized_anchor wraps the text the same way);
+%   and an anchor inside a \glslink became an <a name> inside the glossary link. hyperref's default
+%   (hyperref.sty:4805-4810) is a point destination before the text. OXIDIZED_DESIGN_DIVERGENCES #1245.
+% witness: synthetic (row R LOFANCHORNEST, review finding 1)
+% oracle:  pdflatex 0 errors
+% engines: rust base f729ab1da9e: <a name="x" id="x"> around each link, <a> depth 2
+% expect:  0 errors, 0 warnings; HTML: no <a> in <a>; x, g, c, and sx (in vertical mode: the walk lands it on the
+%   title's \ref) are empty <a name id> before their text, the
+%   anchor w in the \glslink is <span id="w" class="ltx_anchor">; ids unique
+% status:  GREEN (guard cluster_xslt_split::anchor_in_a_link::anchor_holding_a_link_is_a_point)
+\documentclass{article}
+\usepackage{hyperref}
+\usepackage{glossaries}
+\makeglossaries
+\newglossaryentry{term}{name={term},description={a term}}
+\begin{document}
+\section{One}\label{y}
+A \hypertarget{x}{\ref{y}} B. See \hypertarget{g}{the \gls{term} here}; \hypertarget{c}{see \cite{k}} too.
+See \glslink{term}{the \hypertarget{w}{word}}.
+
+\hypertarget{sx}{\section{See \ref{y}}}
+Back \hyperlink{x}{1}, \hyperlink{g}{2}, \hyperlink{c}{3}, \hyperlink{w}{4}, \hyperlink{sx}{5}.
+\printglossaries
+\begin{thebibliography}{9}\bibitem{k} K. Author, Title.\end{thebibliography}
+\end{document}

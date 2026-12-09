@@ -1,0 +1,59 @@
+% mechanism: latexml_package longtable_sty.rs `leading_body_captions` (`\@@longtable`'s after_digest): a body caption
+%   with more body rows before it than after it goes to the nearer edge, the bottom (longtable.sty:455-469 prints it
+%   between the rows; OD #1268). The rows after are counted as the rows before: a `\kill` row, a rule's `\noalign` and
+%   the rows `\endhead`/`\endfoot` took do not count; of two captions, each goes to its own nearer edge.
+% witness: synthetic (review of ISSUE1250 round 0, finding 1)
+% oracle:  pdflatex 0 errors: 1 2, 3 4, 5 6, "Table 1: Three before", 7 8; 1 2, 3 4, "Table 2: Before a kill", 5 6;
+%          1 2, 3 4, "Table 3: Before a rule", 5 6; H H, H2 H2, 1 2, 3 4, "Table 4: Groups", 5 6, F F, F2 F2;
+%          1 2, "Table 5: Near top", 3 4, 5 6, "Table 5: Near foot", 7 8
+% engines: rust MAINDEC09c = tables 1-4 caption before the tabular, table 5 as expected, 0 warnings; ISSUE1250 round 0
+%          = every caption after it; Perl 0.8.8 (2026-12-09) every caption before its tabular, table 5 "Near top"
+%          lost, 1 error ("Extra alignment tab" in the row after the `\kill`)
+% expect:  tables 1-4 caption after the tabular; table 5 "Near top" before it, "Near foot" after it; 0 errors,
+%          0 warnings
+% status:  RED (MAINDEC09c; ISSUE1250 round 0 on table 5) -> GREEN (ISSUE1250 round 1)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 4 `</tags> <tabular`
+% row:     has `</tabular> <caption><tag close=": ">Table 1</tag>Three before</caption> <toccaption><tag close=" ">1</tag>Three before</toccaption> </table>`
+% row:     has `</tabular> <caption><tag close=": ">Table 2</tag>Before a kill</caption> <toccaption><tag close=" ">2</tag>Before a kill</toccaption> </table>`
+% row:     has `</tabular> <caption><tag close=": ">Table 3</tag>Before a rule</caption> <toccaption><tag close=" ">3</tag>Before a rule</toccaption> </table>`
+% row:     has `</tabular> <caption><tag close=": ">Table 4</tag>Groups</caption> <toccaption><tag close=" ">4</tag>Groups</toccaption> </table>`
+% row:     has `<caption><tag close=": ">Table 5</tag>Near top</caption> <toccaption><tag close=" ">5</tag>Near top</toccaption> <tabular`
+% row:     has `</tabular> <caption><tag close=": ">Table 5</tag>Near foot</caption> <toccaption><tag close=" ">5</tag>Near foot</toccaption> </table>`
+\documentclass{article}
+\usepackage{longtable}
+\begin{document}
+\begin{longtable}{ll}
+1 & 2\\ 3 & 4\\ 5 & 6\\
+\caption{Three before}\\
+7 & 8\\
+\end{longtable}
+\begin{longtable}{ll}
+1 & 2\\ 3 & 4\\
+\caption{Before a kill}\\
+Wide cell & x \kill
+5 & 6\\
+\end{longtable}
+\begin{longtable}{ll}
+1 & 2\\ 3 & 4\\
+\caption{Before a rule}\\ \hline
+5 & 6\\ \hline
+\end{longtable}
+\begin{longtable}{ll}
+H & H\\ H2 & H2\\
+\endhead
+F & F\\ F2 & F2\\
+\endfoot
+1 & 2\\ 3 & 4\\
+\caption{Groups}\\
+5 & 6\\
+\end{longtable}
+\begin{longtable}{ll}
+1 & 2\\
+\caption{Near top}\\
+3 & 4\\ 5 & 6\\
+\caption{Near foot}\\
+7 & 8\\
+\end{longtable}
+\end{document}

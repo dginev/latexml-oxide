@@ -1,0 +1,33 @@
+% witness: PHYSOPTNEST review (B1, r1 probes y3, y5, z5). A physics `[…]` that does not pair before an extra `}`
+%          (a half-open interval `[0,1[` in `\sqrt{…}`, a superscript, a `{\itshape …}` group around the formula, an
+%          `\mbox` in math; `\sin` and `\dv` alike): "Argument of \opbraces  has an extra }" (`\trigbraces`,
+%          `\derivative`), then the `\par` TeX inserts there (tex.web §395) ends the call, "Paragraph ended before
+%          \opbraces  was complete" (§396), and TeX reads that `\par` again inside the formula.
+% oracle:  pdflatex (TL 2025) 30 `!` lines: per formula the two above, then "Missing $ inserted" (B, D, H, I also
+%          "Missing } inserted", "Too many }'s", "Missing $ inserted"); "+ y" and "+ w" set as text, "two." and
+%          "four." as math
+% engines: rust base 0 errors: each optional ends at its first `]`; perl the same (KNOWN_PERL_ERRORS #1418);
+%          before the fix (round 0) 24 errors: the salvage read the argument's rest ahead of the inserted `\par`,
+%          which cut B, D, F, H at the `}` and left a `\par` in G's and I's formula
+% expect:  12 errors, TeX's first two per formula; the inserted `\par` dropped with the salvage (OD #1265), each
+%          formula whole up to its `$`, "two.", "four.", … text; 3 unparsed_math Warnings for the unpaired brackets.
+%          I's `{\sqrt{\derivative[a[b]{}}{f}}` is base's reading of `\dv[…]}` (row PHYSDVBRACE).
+%          Guard `perfect_kernel_batchphysoptnest::batchphysoptnest_extra_brace_runaway_keeps_the_formula_whole`
+% status:  RED -> GREEN (PHYSOPTNEST r1, r2)
+\documentclass{article}
+\usepackage{amssymb,physics}
+\begin{document}
+B $\sqrt{\exp[x\in[0,1[\,]} + y$ two.
+
+D $x^{\exp[x\in[0,1[\,]} + w$ four.
+
+F {\itshape $\exp[x\in[0,1[\,]$} five.
+
+G $\mbox{$\exp[a[b]$} + y$ six.
+
+H $\sqrt{\sin[a[b]}(x) + y$ seven.
+
+I $\sqrt{\dv[a[b]}{f}{x} + y$ eight.
+
+E after.
+\end{document}

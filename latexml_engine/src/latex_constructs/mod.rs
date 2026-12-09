@@ -3535,66 +3535,61 @@ fn retract_equation_step() -> Option<String> {
 /// Perl: latex_constructs.pool.ltxml lines 2287-2325
 /// eqnarrayBindings — creates alignment with equationgroup/equation/_Capture_ hooks
 pub fn eqnarray_bindings() -> Result<()> {
-  install_eqnarray_alignment(eqnarray_columns(), 3)?;
+  eqnarray_bindings_with_equation_columns(vec![
+    eqnarray_math_column(true, false),
+    eqnarray_math_column(true, true),
+    eqnarray_math_column(false, true),
+  ])
+}
+
+/// [`eqnarray_bindings`] over the given equation columns ([`eqnarray_math_column`]) and latex.ltx's number column
+/// after them, with eqnarray's `\\` (`\lx@eqnarray@newline`): equations.sty's `{eqalignno}`, whose `\halign` has a
+/// right and a left column before the number's (equations.sty:173-180).
+pub fn eqnarray_bindings_with_equation_columns(mut columns: Vec<Cell>) -> Result<()> {
+  let equation_columns = columns.len();
+  columns.push(eqnarray_number_column());
+  install_eqnarray_alignment(columns, equation_columns)?;
   // latex.ltx:15793 (`\@@eqncr`): a row ended by `\\` in the number column has too many columns.
   let_i(&T_CS!("\\\\"), &T_CS!("\\lx@eqnarray@newline"), None);
   Ok(())
 }
 
-/// The eqnarray's columns: Perl's three (latex_constructs.pool.ltxml:2231-2236), right, centre and left, math in
-/// `\displaystyle`, and latex.ltx's fourth (:15764, `\hb@xt@\z@\bgroup\hss##\egroup`), the equation number's, in
-/// text. A row ended by `\cr` may fill it (1804.05059: `&\cr`); `rearrange_eqnarray` drops it where empty. The math
-/// columns keep latex.ltx's braces, `$\displaystyle{##}$` (:15760-15763; tex.web §789), as `\lx@template@bgroup`/
-/// `\lx@template@egroup` (tex_box.rs): a cell whose `{`/`}` balance only across them (`G_t(h)=}\det(h)-e^{\frac{a}{2}g_t.`,
-/// 2207.06932, 1912.10594) is one formula, as in pdflatex; Perl's template has none (KNOWN_PERL_ERRORS #908). Guard
+/// An eqnarray equation column (Perl's three, latex_constructs.pool.ltxml:2231-2236): math in `\displaystyle`, with
+/// `\hfil` before (`fill_before`) and after (`fill_after`) it. The math keeps latex.ltx's braces,
+/// `$\displaystyle{##}$` (:15760-15763; tex.web §789), as `\lx@template@bgroup`/`\lx@template@egroup` (tex_box.rs): a
+/// cell whose `{`/`}` balance only across them (`G_t(h)=}\det(h)-e^{\frac{a}{2}g_t.`, 2207.06932, 1912.10594) is one
+/// formula, as in pdflatex; Perl's template has none (KNOWN_PERL_ERRORS #908). Guard
 /// `perfect_kernel_batch69c::eqnarray_cell_braces_balance_across_the_template`.
-fn eqnarray_columns() -> Vec<Cell> {
-  let col1 = Cell {
-    before: Some(Tokens::new(vec![
-      T_CS!("\\hfil"),
-      T_MATH!(),
-      T_CS!("\\displaystyle"),
-      T_CS!("\\lx@template@bgroup"),
-    ])),
-    after: Some(Tokens::new(vec![T_CS!("\\lx@template@egroup"), T_MATH!()])),
+pub fn eqnarray_math_column(fill_before: bool, fill_after: bool) -> Cell {
+  let mut before = Vec::with_capacity(4);
+  if fill_before {
+    before.push(T_CS!("\\hfil"));
+  }
+  before.extend([
+    T_MATH!(),
+    T_CS!("\\displaystyle"),
+    T_CS!("\\lx@template@bgroup"),
+  ]);
+  let mut after = vec![T_CS!("\\lx@template@egroup"), T_MATH!()];
+  if fill_after {
+    after.push(T_CS!("\\hfil"));
+  }
+  Cell {
+    before: Some(Tokens::new(before)),
+    after: Some(Tokens::new(after)),
     empty: true,
     ..Cell::default()
-  };
-  let col2 = Cell {
-    before: Some(Tokens::new(vec![
-      T_CS!("\\hfil"),
-      T_MATH!(),
-      T_CS!("\\displaystyle"),
-      T_CS!("\\lx@template@bgroup"),
-    ])),
-    after: Some(Tokens::new(vec![
-      T_CS!("\\lx@template@egroup"),
-      T_MATH!(),
-      T_CS!("\\hfil"),
-    ])),
-    empty: true,
-    ..Cell::default()
-  };
-  let col3 = Cell {
-    before: Some(Tokens::new(vec![
-      T_MATH!(),
-      T_CS!("\\displaystyle"),
-      T_CS!("\\lx@template@bgroup"),
-    ])),
-    after: Some(Tokens::new(vec![
-      T_CS!("\\lx@template@egroup"),
-      T_MATH!(),
-      T_CS!("\\hfil"),
-    ])),
-    empty: true,
-    ..Cell::default()
-  };
-  let number = Cell {
+  }
+}
+
+/// latex.ltx's eqnarray number column (:15764, `\hb@xt@\z@\bgroup\hss##\egroup`), in text. A row ended by `\cr` may
+/// fill it (1804.05059: `&\cr`); `rearrange_eqnarray` drops it where empty.
+fn eqnarray_number_column() -> Cell {
+  Cell {
     before: Some(Tokens::new(vec![T_CS!("\\hfil")])),
     empty: true,
     ..Cell::default()
-  };
-  vec![col1, col2, col3, number]
+  }
 }
 
 /// [`eqnarray_bindings`] over the given columns: an eqnarray-style alignment whose rows are numbered equations,
@@ -4055,11 +4050,12 @@ fn rearrange_eqnarray(document: &mut Document, equationgroup: &mut Node) -> Resu
 /// unnumbered row move to the next numbered row in `rearrange_eqnarray` (`UNNUMBERED_EQNCR_ROW_ATTRIBUTE`; a `\label`
 /// in a `\nonumber` row, 1206.6051's NA3; in a `\cr` row, 0708.0012), and stay where they are when none follows, with
 /// the counter's next value's reference forms ([`eqnarray_next_number_tags`]; 1303.3431's `appa3`, 1602.03553). A
-/// number `\@@eqncr` prints on an empty row of its own under an unnumbered one (`x &=& y \cr \end{eqnarray}`,
-/// `\cr &&\\`, `\nonumber\\ \end{eqnarray}`) is that equation's (`NUMBER_ROW_PROPERTY`; 0708.0012, nucl-th9807024,
-/// 1206.6051). For the environments that opt in with `eqncr=1`: latex.ltx's eqnarray and eqnarray*. Rust-only (Perl
-/// numbers each row unless it holds `\nonumber`: OXIDIZED_DESIGN_DIVERGENCES #847). Witnesses also 0806.3762,
-/// 0910.0753. Guards `perfect_kernel_batch78n::{eqnarray_row_ended_by_cr_is_unnumbered,
+/// number `\@@eqncr` prints on an empty row of its own under an unnumbered one (`x &=& y \cr \end{eqnarray}`, `\cr
+/// &&\\`, `\nonumber\\ \end{eqnarray}`) is that equation's (`NUMBER_ROW_PROPERTY`; 0708.0012, nucl-th9807024,
+/// 1206.6051). For the environments that opt in with `eqncr=1`: latex.ltx's eqnarray and eqnarray*, equations.sty's
+/// eqalignno and eqalignno*. Rust-only (Perl numbers each row unless it holds `\nonumber`: OXIDIZED_DESIGN_DIVERGENCES
+/// #847). Witnesses also 0806.3762, 0910.0753. Guards
+/// `perfect_kernel_batch78n::{eqnarray_row_ended_by_cr_is_unnumbered,
 /// eqnarray_empty_numbered_row_numbers_the_equation_above, eqnarray_cr_row_label_names_next_number,
 /// eqnarray_nonumber_row_label_names_next_number, eqnarray_nonumber_holds_until_eqncr}`,
 /// `perfect_kernel_batch78r::eqnarray_label_with_no_numbered_row_after_it_names_the_next_number`.
@@ -11087,7 +11083,7 @@ pub use sect08::{
   declare_bound_text_symbols, declare_capital_greek, declare_capital_greek_named,
   define_optional_internal,
 };
-pub use sect10::math_array_bindings;
+pub use sect10::{array_bindings, math_array_bindings};
 pub use sect11::{
   brace_groups, external_label_field, external_label_tex, external_ref_properties,
   external_ref_properties_with, label_type, read_back_aux_text, record_external_cref,

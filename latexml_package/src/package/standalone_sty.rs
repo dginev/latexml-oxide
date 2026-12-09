@@ -26,10 +26,8 @@ LoadDefinitions!({
       if key == "mode" {
         assign_value("standalone_mode", Stored::String(pin(unbraced(value))), Some(Scope::Global));
       }
-      // standalone.sty:97-144: `subpreambles` (or `sortsubpreambles`/`printsubpreambles`) keeps the sub-files'
-      // preambles for the main one
-      if key.ends_with("subpreambles") && value != "false" {
-        assign_value("standalone_subpreambles", Stored::Bool(true), Some(Scope::Global));
+      if let Some(keep) = subpreambles_key(key, value) {
+        assign_value("standalone_subpreambles", Stored::Bool(keep), Some(Scope::Global));
       }
     }
   }
@@ -45,17 +43,18 @@ LoadDefinitions!({
 \@ifundefined{standalone}{\newenvironment{standalone}[1][]{}{}}{}");
   // standalone.sty:296-304 `\standaloneconfig{<keys>}` sets the package's keys as its options do (`\setkeys
   // {standalone.sty}`): `mode=` (`tex`, `image`, `build`, `buildmissing`, `buildnew`; 17 papers: 1905.04614,
-  // 1910.10882, 2210.09924) is the mode `\includestandalone` follows, and `subpreambles` keeps the sub-files'
-  // preambles; the other keys shape a build or the class and are read without effect, their values unexpanded as
-  // `\setkeys` stores them (`build={latexoptions={… -jobname \quote\buildjobname\quote}}`, 1703.03769's copy).
+  // 1910.10882, 2210.09924) is the mode `\includestandalone` follows; the other keys shape a build or the class
+  // and are read without effect, their values unexpanded as `\setkeys` stores them (`build={latexoptions={…
+  // -jobname \quote\buildjobname\quote}}`, 1703.03769's copy).
   DefPrimitive!("\\standaloneconfig Undigested", sub[(keys)] {
     for item in top_level_items(&keys.to_string()) {
       let (key, value) = item.split_once('=').map_or((item.trim(), "true"), |(k, v)| (k.trim(), v.trim()));
       if key == "mode" {
         assign_value("standalone_mode", Stored::String(pin(unbraced(value))), None);
       }
-      if key.ends_with("subpreambles") && value != "false" {
-        assign_value("standalone_subpreambles", Stored::Bool(true), None);
+      // :256 `\disable@keys{standalone.sty}{subpreambles,print,sort}`: xkeyval warns and ignores them after the load
+      if matches!(key, "subpreambles" | "print" | "sort") {
+        Warn!("undefined", "keyval", s!("key `{key}' has been disabled"));
       }
     }
   });
@@ -83,28 +82,15 @@ LoadDefinitions!({
   // (graphicx_sty.rs `\lx@Gin@include`); handed to the image converter it was lost (2511.17298, 2305.04329,
   // 2408.06999, 2305.16841). gincltex has no binding, so it is read raw: only where raw styles are (amsrefs_sty.rs the
   // same). Guard: `perfect_kernel_batch70a::standalone_loads_gincltex`.
-  // A sub-file gincltex boxes (`\gincltex@boxfile`'s `\input`, gincltex.sty:45-56, from its reader `\Gread@tex` or its
-  // include `\Ginclude@tex`, :57-90) is the sub-file `\includestandalone` reads (standalone.sty:1014-1021 hands it to
-  // `\includegraphics`): standalone's `\sa@documentclass` (:602-646) gobbles its preamble, so its packages never load
-  // in the main document's body — 2512.06733's `\includegraphics{figures/c4_ex1.tex}` ran the sub-file's
-  // `\usepackage{cleveref}` after `\begin{document}`, and the begin-document half of cleveref never came
-  // ("`\lx@cleverrefnum@@` undefined" ×8).
-  // Guard `perfect_kernel_batchint20::gincltex_subfile_preamble_is_skipped`.
+  // A sub-file gincltex boxes (`\gincltex@boxfile`'s `\input`, gincltex.sty:45-56) has its preamble skipped as
+  // every sub-file's is (below): 2512.06733's `\includegraphics{figures/c4_ex1.tex}` ran the sub-file's
+  // `\usepackage{cleveref}` after `\begin{document}` ("`\lx@cleverrefnum@@` undefined" ×8). Guard
+  // `perfect_kernel_batchint20::gincltex_subfile_preamble_is_skipped`.
   if lookup_bool("INCLUDE_STYLES") {
     RequirePackage!("gincltex");
-    if IsDefined!(&T_CS!("\\gincltex@boxfile")) {
-      RawTeX!(
-        r"\let\lx@standalone@gincltex@boxfile\gincltex@boxfile
-\def\gincltex@boxfile#1{\lx@standalone@skippreamble\lx@standalone@gincltex@boxfile{#1}}"
-      );
-    }
   }
 
   DefMacro!("\\@standalone@end@input", "\\egroup\\endinput");
-  // The sub-file `\includestandalone` reads next has its preamble skipped (in the group around it).
-  DefPrimitive!("\\lx@standalone@skippreamble", {
-    assign_value("standalone_skip_preamble", Stored::Bool(true), None);
-  });
 
   // Perl L21-23: DefPrimitiveI \@standalone@start@input — sets inPreamble = 0.
   DefPrimitive!("\\@standalone@start@input", {
@@ -148,9 +134,10 @@ LoadDefinitions!({
     bgroup();
     // OXIDIZED_DESIGN #65 (#311): the bracket just opened is a LaTeXML artifact —
     // real standalone.sty *gobbles* the child preamble (`\sa@gobble`), so
-    // nothing loads inside a group there, and LaTeXML only executes that
-    // preamble to make `\documentclass[tikz]{standalone}` work (#63). Name the
-    // region with the engine's own scope machinery (Perl's named scopes, e.g.
+    // nothing loads inside a group there; here the `[tikz]{standalone}` class
+    // options load packages in it (#63), and the whole preamble runs in it
+    // under `subpreambles`. Name the region with the engine's own scope
+    // machinery (Perl's named scopes, e.g.
     // `section:4`/`label:foo`, State.pm L965-975) so `require_package` can give a package
     // loaded in here the outermost-level lifetime real LaTeX would have given
     // it. `activate_scope` marks StashActive with `Scope::Local`, so the region
@@ -186,15 +173,15 @@ LoadDefinitions!({
     }
     Let!(T_CS!("\\begin{document}"), T_CS!("\\@standalone@start@input"));
     Let!(T_CS!("\\end{document}"),   T_CS!("\\@standalone@end@input"));
-    // standalone.sty:602-646 `\sa@documentclass` gobbles the sub-file's preamble to its `\begin{document}`: it never
-    // runs there, so a sub-file's `\title`, its own packages (`\usepackage{emoji}`, LuaTeX only; 2403.17633) and
-    // `\input`s (2508.06316 `config-gfx`) are not the main document's. With `subpreambles` the preambles are kept for the
-    // main preamble of the next run (`\subpreamble`, :654-680), so they run in place, in the bracket above. Done for a
-    // sub-file `\includestandalone` reads; a plain `\input` keeps running the preamble, as Perl does, which renders
-    // children whose packages only their own preamble loads (#311, OXIDIZED_DESIGN_DIVERGENCES #63, #65, #463).
-    if matches!(lookup_value("standalone_skip_preamble"), Some(Stored::Bool(true)))
-      && !matches!(lookup_value("standalone_subpreambles"), Some(Stored::Bool(true)))
-    {
+    // standalone.sty:602-704 `\sa@documentclass`/`\sa@gobble` gobbles the sub-file's preamble to its
+    // `\begin{document}` on every route (`\input`, `\include`, `\import`, `\subimport`, `\includestandalone`): its
+    // `\standalonetrue`, `\title`, packages (2403.17633 emoji) and `\input`s (2508.06316) are not the main
+    // document's (issue 1251, 2408.09583, 2111.08230). With `subpreambles` pdflatex runs them globally on the next
+    // run (:558-574); here they run in place, in the bracket above (OXIDIZED_DESIGN_DIVERGENCES #65, #463). Perl runs
+    // every preamble.
+    if !matches!(lookup_value("standalone_subpreambles"), Some(Stored::Bool(true))) {
+      // (`\sa@gobble#1\begin#2`'s delimiter matches outside braces only)
+      let mut depth = 0usize;
       loop {
         let Some(token) = read_token()? else {
           // pdflatex: "File ended while scanning use of \sa@gobble"
@@ -202,7 +189,12 @@ LoadDefinitions!({
             "the standalone sub-file ended while its preamble was skipped, before its \\begin{document}");
           break;
         };
-        if token == T_CS!("\\begin") {
+        match token.get_catcode() {
+          Catcode::BEGIN => depth += 1,
+          Catcode::END => depth = depth.saturating_sub(1),
+          _ => {},
+        }
+        if depth == 0 && token == T_CS!("\\begin") {
           let name = read_arg(ExpansionLevel::Off)?;
           if name.to_string().trim() == "document" {
             let mut begin = vec![T_CS!("\\begin"), T_BEGIN!()];
@@ -268,7 +260,7 @@ LoadDefinitions!({
         .join(",");
       s!("\\includegraphics[{options}]{{{base}}}")
     } else {
-      let body = s!("{{\\lx@standalone@skippreamble\\input{{{tex}}}}}");
+      let body = s!("{{\\input{{{tex}}}}}");
       match (value("width"), value("height"), value("scale")) {
         (None, None, None) => body,
         (None, None, Some(scale)) => s!("\\scalebox{{{scale}}}{body}"),
@@ -282,6 +274,16 @@ LoadDefinitions!({
     Ok(mouth::tokenize_internal(TeXString::assembled(source)))
   });
 });
+
+/// What a standalone.sty key sets `\ifsa@subpreambles` to (standalone.sty:136-150): `subpreambles=<bool>`; `sort` and
+/// `print`, when true, imply it.
+fn subpreambles_key(key: &str, value: &str) -> Option<bool> {
+  match key {
+    "subpreambles" => Some(value != "false"),
+    "sort" | "print" if value != "false" => Some(true),
+    _ => None,
+  }
+}
 
 /// A keyval value without one balanced outer brace pair, as xkeyval reads it (`{0.5\textwidth}`; not `{a}{b}`).
 pub(crate) fn unbraced(value: &str) -> &str {

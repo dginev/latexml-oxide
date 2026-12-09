@@ -1,0 +1,31 @@
+% mechanism: latexml_package longtable_sty.rs: a `\caption*` (`\lx@longtable@scaption`, longtable.sty:471-474) and a
+%   `\caption[short]{long}` (`\lx@longtable@caption@text`, :458-469) written after the body's rows follow the tabular,
+%   as the plain caption does (OD #1268); the short form stays the List of Tables entry.
+% witness: synthetic (issue 1250's form 5; 2405.15968, 2512.11409: a `\caption*` table note at the end)
+% oracle:  pdflatex 0 errors: List of Tables "2 Short entry"; 1 2, 3 4, "Starred end"; 1 2, 3 4, "Table 2: Long
+%          end caption"
+% engines: rust MAINDEC09c = both captions before their tabular, 0 warnings; Perl 0.8.8 (2026-12-09) = "Table 1: *"
+%          above (KNOWN_PERL_ERRORS #363), "Table 2: Long end caption" above
+% expect:  the starred caption (no number, no list entry) after the first tabular; "Table 2: Long end caption" with
+%          its toccaption "Short entry" after the second; 0 errors, 0 warnings
+% status:  RED (MAINDEC09c) -> GREEN (ISSUE1250)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `</tabular> <caption>Starred end</caption> </table>`
+% row:     has `</tabular> <caption><tag close=": ">Table 2</tag>Long end caption</caption> <toccaption><tag close=" ">2</tag>Short entry</toccaption> </table>`
+% row:     count 1 `<toccaption>`
+\documentclass{article}
+\usepackage{longtable}
+\begin{document}
+\listoftables
+\begin{longtable}{cc}
+1 & 2\\
+3 & 4\\
+\caption*{Starred end}\\
+\end{longtable}
+\begin{longtable}{cc}
+1 & 2\\
+3 & 4\\
+\caption[Short entry]{Long end caption}\\
+\end{longtable}
+\end{document}

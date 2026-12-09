@@ -449,27 +449,7 @@ pub(crate) fn load() -> Result<()> {
   // Array and similar environments
   // Perl: latex_constructs.pool.ltxml lines 3792-3809
   DefPrimitive!("\\@array@bindings [] AlignmentTemplate", sub[(pos, template)] {
-    // A raw `\hbox\bgroup$…\@tabarray` scaffold (latex.ltx:16560 `\@tabular`,
-    // copied by deluxetable-style classes: aguplus.cls:305 `\pt@tabular`,
-    // sgame, mdwtab, fcolumn, plarray) closes with `\endtabular`'s trailing
-    // `$\egroup` (:16554); the constructor `\tabular` opens no scaffold.
-    // Record which one opened the array so `\endtabular` unwinds the right
-    // frames (`\lx@raw@array@close`); `\@tabular@bindings` clears it.
-    AssignValue!("lx@raw@array@open" => true);
-    // Cell mode follows `\@classz` (latex.ltx:16550 `\array` → `\@arrayclassz`
-    // = `$\@sharp$` math cells; :16561 `\@tabular` → `\@tabclassz` = text
-    // cells). Forcing math here re-let `$` to `\lx@dollar@in@mathmode` inside
-    // a deluxetable's text cells, so `$45^\circ$` opened a TEXT box and
-    // `^\circ` fell outside math (aguplus planotable ×6 "Script ^", pdflatex
-    // clean; Perl 8-10). Guard:
-    // `perfect_kernel_batch56::tabarray_cell_mode_follows_classz`.
-    if x_equals(&T_CS!("\\@classz"), &T_CS!("\\@tabclassz")) {
-      let mut attrs = HashMap::default();
-      attrs.insert(String::from("vattach"), array_attachment(pos.as_ref()));
-      tabular_bindings(template, SymHashMap::default(), attrs)?;
-      return Ok(Vec::new());
-    }
-    math_array_bindings(pos.as_ref(), template, true)?;
+    array_bindings(pos.as_ref(), template)?;
   });
 
   // latex.ltx:16550 `\array` `\let\@classz\@arrayclassz` (math cells).
@@ -539,6 +519,33 @@ pub(crate) fn load() -> Result<()> {
   );
   DefMacro!("\\@tabarray", r"\m@th\@ifnextchar[\@array{\@array[c]}");
 
+  Ok(())
+}
+
+/// `\@array@bindings`: an array of `template`, its cells math or text as `\@classz` says; blkarray's `{blockarray}`
+/// binds its own preamble through it.
+pub fn array_bindings(pos: Option<&Tokens>, template: Template) -> Result<()> {
+  // A raw `\hbox\bgroup$…\@tabarray` scaffold (latex.ltx:16560 `\@tabular`,
+  // copied by deluxetable-style classes: aguplus.cls:305 `\pt@tabular`,
+  // sgame, mdwtab, fcolumn, plarray) closes with `\endtabular`'s trailing
+  // `$\egroup` (:16554); the constructor `\tabular` opens no scaffold.
+  // Record which one opened the array so `\endtabular` unwinds the right
+  // frames (`\lx@raw@array@close`); `\@tabular@bindings` clears it.
+  AssignValue!("lx@raw@array@open" => true);
+  // Cell mode follows `\@classz` (latex.ltx:16550 `\array` → `\@arrayclassz`
+  // = `$\@sharp$` math cells; :16561 `\@tabular` → `\@tabclassz` = text
+  // cells). Forcing math here re-let `$` to `\lx@dollar@in@mathmode` inside
+  // a deluxetable's text cells, so `$45^\circ$` opened a TEXT box and
+  // `^\circ` fell outside math (aguplus planotable ×6 "Script ^", pdflatex
+  // clean; Perl 8-10). Guard:
+  // `perfect_kernel_batch56::tabarray_cell_mode_follows_classz`.
+  if x_equals(&T_CS!("\\@classz"), &T_CS!("\\@tabclassz")) {
+    let mut attrs = HashMap::default();
+    attrs.insert(String::from("vattach"), array_attachment(pos));
+    tabular_bindings(template, SymHashMap::default(), attrs)?;
+    return Ok(());
+  }
+  math_array_bindings(pos, template, true)?;
   Ok(())
 }
 

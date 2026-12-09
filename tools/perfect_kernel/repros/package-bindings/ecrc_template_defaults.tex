@@ -1,0 +1,34 @@
+% witness: 1301.6504, 1208.6246 (Elsevier's template: `\runauth{}`, `\dochead{}`); 2202.07115, 1411.2692
+%          (`\CopyrightLine`)
+% oracle:  pdflatex with ecrc.sty v1.2a (1601.00466's copy) beside: 0 `!`; the logo box's default "Journal Logo", no
+%          line above the title, "Crown copyright © 2011 Published by Elsevier Ltd." ending the abstract, the body
+%          "[] [Journal Logo] [] [2011]"
+% engines: rust MAINDEC09c: 7 errors (the setters and stores undefined)
+% expect:  0 errors, 0 warnings; an empty `\dochead` makes no pubnote; the copyright date keeps its optional prefix
+%          before the ©, as its name
+% status:  RED (MAINDEC09c) -> GREEN (pk/ECRCSTUB)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     lacks `role="type"`
+% row:     has `<date name="Crown copyright ©" role="copyright">2011 Published by Elsevier Ltd.</date>`
+% row:     has `<p xml:id="p1.1">Body text: [] [Journal Logo] [] [2011].</p>`
+\documentclass[3p]{elsarticle}
+\usepackage{ecrc}
+\volume{00}
+\firstpage{1}
+\runauth{}
+\CopyrightLine[Crown copyright]{2011}{Published by Elsevier Ltd.}
+\begin{document}
+\begin{frontmatter}
+\dochead{}
+\title{A Title}
+\author{A. Author}
+\begin{abstract}
+An abstract.
+\end{abstract}
+\end{frontmatter}
+\makeatletter
+Body text: [\@runauth] [\@jnltitlelogo] [\@journalname] [\@copyrightyear].
+\makeatother
+\end{document}

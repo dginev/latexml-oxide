@@ -1,0 +1,42 @@
+% mechanism: enumitem.sty:456-482: a description's `style` key; `nextline` (:480-482) puts a label wider than the
+%   margin on its own line, the item text at the margin. `\setlist[description]{…}` keys every level (:977-980), so a
+%   nested description is `nextline` too; the list's own key replaces it (`sameline`, `standard`), the last `style`
+%   stated winning (`nextline,style=standard`). Kept as the class `ltx_description_nextline` on the list, which the
+%   bundled CSS lays out (issue 1210, OXIDIZED_DESIGN_DIVERGENCES #1264); the others leave the list run-in.
+% witness: synthetic (issue 1210: a book's `\setlist[description]{style=nextline}`)
+% oracle:  pdflatex (TL 2025) 0 errors: "Short" and "A label much longer than the margin" on lines of their own, the
+%   item text below at the margin; the nested "Inner label…" too; "Same line label that is long sameline text.",
+%   "Standard standard text.", "Later wins standard again." run in.
+% engines: rust MAINDEC09 no class on any list (every label run in); ENUMNEXTLINE as expected.
+% expect:  0 errors, 0 warnings; S0.I1 and S0.I1.ix3.I1 carry class ltx_description_nextline; S0.I2-S0.I4 none.
+% status:  RED -> GREEN (ENUMNEXTLINE)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<description class="ltx_description_nextline" xml:id="S0.I1">`
+% row:     has `<description class="ltx_description_nextline" xml:id="S0.I1.ix3.I1">`
+% row:     has `<description xml:id="S0.I2">`
+% row:     has `<description xml:id="S0.I3">`
+% row:     has `<description xml:id="S0.I4">`
+\documentclass{article}
+\usepackage{enumitem}
+\setlist[description]{style=nextline}
+\begin{document}
+\begin{description}
+\item[Short] fits in the margin.
+\item[A label much longer than the margin] goes on its own line.
+\item[Outer] with a nested list:
+  \begin{description}
+  \item[Inner label longer than its margin] nested text.
+  \end{description}
+\end{description}
+\begin{description}[style=sameline]
+\item[Same line label that is long] sameline text.
+\end{description}
+\begin{description}[style=standard]
+\item[Standard] standard text.
+\end{description}
+\begin{description}[style=nextline,style=standard]
+\item[Later wins] standard again.
+\end{description}
+\end{document}

@@ -1,0 +1,13 @@
+% witness: none (equations.sty header item 3: "eqalignno* is the same except that the equation numbers are
+%          suppressed (unless a \yesnumber appears)")
+% oracle:  pdflatex 0 errors; "a = b c = d (1) e = f (**) g = h", the next equation "(2)", "See 1, 2."
+% engines: rust (MAINDEC09c) = 3 Errors (undefined \lx@start@alignment, \lx@finish@alignment, a stray &)
+% expect:  0 errors; only the `\yesnumber` rows numbered, p 1, `(**)` stepping nothing, q 2
+% mechanism: `eqalignno*` = `\@defeqnswfalse\eqalignno` (equations.sty:189-190), the eqnarray's `\if@defeqnsw`.
+% status:  GREEN (EQALIGNNO)
+\documentstyle[equations]{article}
+\begin{document}
+\begin{eqalignno*} a &= b \\ c &= d \yesnumber\label{p} \\ e &= f \yesnumber[**] \\ g &= h \end{eqalignno*}
+\begin{equation} i = j \label{q} \end{equation}
+See \ref{p}, \ref{q}.
+\end{document}

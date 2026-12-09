@@ -1,0 +1,30 @@
+% mechanism: LaTeXML-inline-xhtml.xsl makes every ltx:anchor an <a name>, so a \hypertarget copied into a TOC,
+%   list-of-figures or \nameref link, or written inside a \hyperlink/\href, or around a \ref, nested <a> in <a>
+%   (a browser ends the outer link there); and CrossRef's strip_ref_display_fragids dropped the fragid (the HTML
+%   id) of an anchor authored inside a link, so it was reachable only by its obsolete name.
+%   OXIDIZED_DESIGN_DIVERGENCES #1245.
+% witness: synthetic (row R LOFANCHORNEST)
+% oracle:  pdflatex 0 errors (the destinations tg and s are written twice: "duplicate ignored")
+% engines: perl latexmlc 2026-12-05 = <a name> inside the LOF/TOC/nameref and \hyperlink links; rust base
+%   CREFPREFIXbase the same, and in1 has no id
+% expect:  0 errors, 0 warnings; HTML: no <a> in <a>; an anchor in a link is <span class="ltx_anchor">, with the id
+%   where it is the destination (in1) and none in a copy; one holding a link (out2, o3) is an empty <a name id> before
+%   its text; other anchors stay <a name id>; with --splitat=section the cross-page links reach S1.html#s and #in1
+% status:  GREEN (guards cluster_xslt_split::anchor_in_a_link::{anchor_in_a_link_is_a_span_keeping_its_id,
+%   split_pages_link_to_an_anchor_in_a_link})
+\documentclass{article}
+\usepackage{hyperref}
+\begin{document}
+\tableofcontents
+\listoffigures
+\section{Intro \texorpdfstring{\protect\hypertarget{s}{Sec target}}{Sec target} tail}
+Body \hypertarget{b}{body target}; \hyperlink{t1}{link \hypertarget{in1}{inner} tail};
+\hypertarget{out2}{see \ref{fig:a} done}; \hypertarget{o3}{outer \hypertarget{i3}{nested} rest}.
+\begin{figure}[h]
+\centering X
+\caption{Cap \protect\hypertarget{tg}{Tgt} end}\label{fig:a}
+\end{figure}
+See \nameref{fig:a}.
+\section{Other}
+Back \hyperlink{s}{gosec}, \hyperlink{in1}{goin}, \hyperlink{out2}{goout}, \hyperlink{i3}{goi3}; \hypertarget{t1}{plain}.
+\end{document}

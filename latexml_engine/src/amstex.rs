@@ -762,7 +762,7 @@ pub fn define_multilimits(vspace: bool) -> Result<()> {
     RawTeX!(r"\def\multilimits@{\bgroup\lx@multilimits@}");
   }
   RawTeX!(
-    r"\def\lx@multilimits@{\lx@ams@matrix{name=subarray,style=\scriptstyle,datameaning=list,rowsep=0pt,alignment=c,alignment-required=true}}
+    r"\def\lx@multilimits@{\lx@ams@matrix{name=subarray,style=\scriptstyle,datameaning=list,rowsep=0pt,alignment=c,alignment-required=true,class=ltx_scriptstyle_array}}
 \def\Sb{_\multilimits@}\def\Sp{^\multilimits@}\def\endSb{\lx@end@ams@matrix\egroup}\let\endSp\endSb"
   );
   Ok(())

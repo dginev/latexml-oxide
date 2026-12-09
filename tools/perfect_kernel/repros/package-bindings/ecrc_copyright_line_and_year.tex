@@ -1,0 +1,29 @@
+% witness: none (1309.6684, 1411.2692, 2202.07115 call `\CopyrightLine`; the elsart family's `\copyrightyear` beside it)
+% oracle:  pdflatex with ecrc.sty v1.2a (1601.00466's copy) beside: 0 `!`; "© 2013 Published by Elsevier Ltd." ending
+%          the abstract (the line prints `\@copyrightyear`, which the later `\copyrightyear` sets; v1.2a:244-266)
+% engines: rust MAINDEC09c: 1 error (`\CopyrightLine` undefined); pk/ECRCSTUB 63aa684117b: a `copyright` date "2013"
+%          and a `copyright` note "© 2012 Published by Elsevier Ltd." (two elements, the note's year stale)
+% expect:  0 errors, 0 warnings; one copyright date, the line's text with the last year
+% status:  RED (63aa684117b) -> GREEN (pk/ECRCSTUB)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `role="copyright"`
+% row:     has `<date name="©" role="copyright">2013 Published by Elsevier Ltd.</date>`
+\documentclass[3p]{elsarticle}
+\usepackage{ecrc}
+\volume{00}
+\firstpage{1}
+\copyrightyear{2014}
+\CopyrightLine{2012}{Published by Elsevier Ltd.}
+\copyrightyear{2013}
+\begin{document}
+\begin{frontmatter}
+\title{A Title}
+\author{A. Author}
+\begin{abstract}
+An abstract.
+\end{abstract}
+\end{frontmatter}
+Body text.
+\end{document}

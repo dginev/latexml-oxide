@@ -1253,12 +1253,14 @@ of the old `(oxide)`).
 
 A package must end up defined at the outermost level; real LaTeX guarantees it by
 refusing to load in a group at all. LaTeXML manufactures in-group loads real
-LaTeX does not have — a `standalone`/`\import` subfile's preamble runs inside a
-bracket of ours, and LaTeXML *executes* that preamble (which the real
-`standalone.sty` gobbles) precisely so `\documentclass[tikz]{standalone}` loads
-tikz (divergence #63). The package is then split in half: frame-local
-definitions, global hooks. Anatomy, minimal trigger and the upstream verdict:
-KNOWN_PERL_ERRORS #55.
+LaTeX does not have — a `standalone` sub-file's `\documentclass` opens a bracket
+of ours, in which the `[tikz]{standalone}` class options load their packages
+(#63, KNOWN_PERL_ERRORS #54) and, when the parent loads standalone with
+`subpreambles`/`sort`/`print`, the sub-file's whole preamble runs (#463; without
+them the preamble is skipped, as standalone.sty:602-704 gobbles it; issue 1251).
+`\subimport*` in a preamble brackets the file too (import.sty). The package is
+then split in half: frame-local definitions, global hooks. Anatomy, minimal
+trigger and the upstream verdict: KNOWN_PERL_ERRORS #55.
 
 **`require_package` hoists the load's conditionals past the bracket**
 (`snapshot_top_frame_meaning_keys` + `hoist_top_frame_conditional_delta`), as
@@ -1291,11 +1293,13 @@ Shared upstream defect (KNOWN_PERL_ERRORS #55) fixed at the mechanism;
 surpass-Perl per RELEASE_CRITERIA §8. Neither binding's Perl-derived semantics
 change — they gain only the `activate_scope` marker.
 
-Guards in `06_cluster_regressions`:
+Guards in `06_cluster_standalone_subfiles` (their parents load `[subpreambles]{standalone}`, where the preamble
+still runs; issue 1251):
 `standalone_child_preamble_package_survives_the_subfile_group` (ungated;
 `lx311demo.sty` = `\newif` + `\AtEndDocument`, over all four bracket routes —
 `\input`, `\subimport*`, inside a parent-body group, nested in another child),
-`standalone_child_tikz_survives_the_subfile_group` (the witness, TeX Live-gated),
+`standalone_child_tikz_survives_the_subfile_group` (the witness, TeX Live-gated; its `[tikz]` class-option arm has
+a plain parent),
 `standalone_child_preamble_definitions_stay_scoped` (the half that must not
 leak), `author_written_group_around_usepackage_still_loses_the_package` (the
 boundary), `subimport_sibling_calls_do_not_accumulate_search_paths` (import.sty's
@@ -2732,7 +2736,8 @@ public-surface convention (`~/git/ar5iv-css` `docs/rfc_latexml_custom_properties
 
 | entry | the source | emitted | the stylesheet delta | code / guard |
 |---|---|---|---|---|
-| leftmargin | enumitem `leftmargin=*` / `=<dim>` (`wide`, `fullwidth`: `0pt`, `stated_leftmargin`) | `class="ltx_leftmargin_flush"` / `cssstyle="--ltx-enum-leftmargin:<dim>"` | `.ltx_itemize, .ltx_enumerate { margin-left: var(--ltx-enum-leftmargin, 1em) }`, `.ltx_leftmargin_flush { --ltx-enum-leftmargin: 0 }` (ltx-article/book/report.css) | `enumitem_sty.rs::begin_enum_itemize`; `50_structure::enumitem_leftmargin_test` |
+| leftmargin | enumitem `leftmargin=*` / `=<dim>` (`wide`, `fullwidth`: `0pt`, `stated_leftmargin`) | `class="ltx_leftmargin_flush"` / `cssstyle="--ltx-enum-leftmargin:<dim>"` | `.ltx_itemize, .ltx_enumerate { margin-left: var(--ltx-enum-leftmargin, 1em) }`, `.ltx_leftmargin_flush { --ltx-enum-leftmargin: 0 }`, `@property --ltx-enum-leftmargin { inherits: false }` so a nested list keeps its own indent (ltx-article/book/report.css); a nextline/multiline description's indent (LaTeXML.css, #1264) | `enumitem_sty.rs::begin_enum_itemize`; `50_structure::enumitem_leftmargin_test` |
+| description style (#1264) | enumitem `style=nextline` / `style=multiline` on a description list | `class="ltx_description_nextline"` / `class="ltx_description_multiline"` | the label sits in the list's body indent or takes its own line / wraps in it (LaTeXML.css) | `enumitem_sty.rs::begin_enum_itemize`; `perfect_kernel_batchenumnextline` |
 | framed verbatim (ex-#111) | fancyvrb `frame=single`, `framesep`, `framerule`, fvextra `backgroundcolor` | one `ltx_framed_rectangle` box, class `ltx_framed_verbatim`, `cssstyle` padding / border-width / background | `.ltx_framed_verbatim { max-width:100%; overflow-x:auto; box-sizing:border-box; display:block; width:fit-content }` (LaTeXML.css + ar5iv-css) | `fancyvrb_sty.rs`, `fvextra_sty.rs`; fixture `tests/tokenize/fancyvrb_frame.{tex,xml}`, `latexml_post::xslt::witnessed_css_delta::framed_verbatim_responsive_delta_stays_present` |
 | aspect ratio (ex-#139) | the requested `\includegraphics` W/H | `cssstyle="aspect-ratio:W/H"` on the `<img>` | `height:auto` in the flex/minipage image rules | `latexml_post/src/graphics.rs:501 set_graphic_src`; `latexml_post::graphics::tests::set_graphic_src_emits_requested_aspect_ratio_2392` |
 | break space (ex-#142) | `\\[dimen]` (non-zero) | `cssstyle="--ltx-break-space:<pt>"` on `ltx:break` | none: inert until a theme opts in | `\lx@newline`; `06_cluster_regressions::cluster_break_optional_glue_722` |
@@ -10151,15 +10156,24 @@ graphic is, through `\graphicspath`. A sub-file read this way has its preamble g
 
 **Rust behavior.** `\includestandalone` follows the mode logic above. The `.tex` is resolved by `image_candidates`, or
 by `find_file` for a `filecontents` file, and inputs it inside `\resizebox`/`\scalebox` when a size is asked for. The
-sub-file's preamble is skipped unless `subpreambles` is set, so a sub-file's `\title`/`\author` print nothing in the
-figure (2504.17583) and its own packages and inputs (`\usepackage{emoji}`, 2403.17633; `\input{config-gfx}`,
-2508.06316) do not run. With `subpreambles` the preamble runs in place, in the sub-file's bracket. A plain `\input` of a
-standalone sub-file keeps running its preamble, as Perl does (#63, #65, the #311 guards in
-`06_cluster_standalone_subfiles.rs`). pdflatex skips those preambles too, so this is a leniency that renders children
-whose packages only their own preamble loads. A sub-file gincltex boxes for `\includegraphics{x.tex}` beside standalone
-(`\gincltex@boxfile`, gincltex.sty:45-56; what standalone.sty:1014-1021's own `\includestandalone` reaches) is no plain
-`\input`: its preamble is skipped as `\includestandalone`'s (int20; 2512.06733, whose sub-file's `\usepackage{cleveref}`
-ran in the body; guard `perfect_kernel_batchint20::gincltex_subfile_preamble_is_skipped`).
+sub-file's preamble is skipped, as on every route a sub-file is read by once the main document has begun (issue 1251):
+`\includestandalone`, `\input`, `\include`, import.sty's `\import`/`\subimport`, a sub-file gincltex boxes for
+`\includegraphics{x.tex}` (`\gincltex@boxfile`, gincltex.sty:45-56). standalone.sty:735-741 makes `\documentclass`
+`\sa@documentclass` at `\begin{document}`, which gobbles to the sub-file's `\begin{document}` at brace level 0
+(:602-704). So a sub-file's `\standalonetrue` leaves the parent's `\ifstandalone` false, its `\title`/`\author` print
+nothing in the figure (2504.17583), its own packages and inputs (`\usepackage{emoji}`, 2403.17633; `\input{config-gfx}`,
+2508.06316; `\usepackage{cleveref}`, 2512.06733) do not run, and a macro only its preamble defines is undefined, an
+Error as in pdflatex. A sub-file with no `\begin{document}` is an Error (pdflatex: "File ended while scanning use of
+\sa@gobble") and none of it is read. The `[tikz]{standalone}` class options still load their packages first (#63,
+KNOWN_PERL_ERRORS #54). Perl runs every sub-file's preamble (standalone.sty.ltxml).
+
+With `subpreambles`, `sort` or `print` as a package option, pdflatex gobbles the preamble too, writes it to
+`\jobname.sta` and runs it on the next run in the parent's `\AtBeginDocument` (:558-574), globally; `print` also
+drops the sub-file's body (:669-675). Here the preamble runs in place, in the sub-file's bracket and scoped to it (#65),
+and the body is kept. After the load those keys are disabled (:256): `\standaloneconfig{subpreambles}` warns and does
+nothing, as xkeyval does. Guards: `perfect_kernel_batchissue1251`, `perfect_kernel_error_boundary` (its two standalone
+rows), `perfect_kernel_batchint20::gincltex_subfile_preamble_is_skipped`; the #311 guards in
+`06_cluster_standalone_subfiles.rs` run on `[subpreambles]` parents.
 
 **Measured.** On the 24 report papers that load standalone, compared with 63o: `.tex` graphic candidates go from 82
 to 0, pictures from 15 to 87, with no new errors. 2404.19456 gains six `\Description` warnings because its figures now
@@ -20303,7 +20317,7 @@ lstmisc.sty:1387-1399 keeps such a value as `\lst@frame`, and the frame code dra
 holds: no frame. **Rust.** `lst_frame_sides` (listings_sty.rs) returns no frame for it, as TeX. **Guard**:
 `perfect_kernel_batchups1::fboxsep_pads_fcolorbox_boxed_and_listing_frames` (its `frame=xyz` listing).
 
-### 1041. `<mtable>` carries no default `rowspacing="0pt"` (issue 695)
+### 1041. `<mtable>` carries no default `rowspacing="0pt"` (issue 695); scriptstyle arrays tighten by class (1254)
 
 **Perl.** `pmml_array` writes `rowspacing` from the XMArray's `rowsep` (default `0pt`) on every table of two or more
 rows (MathML.pm:478-481). **Rust.** The same, except that a missing or zero `rowsep` writes nothing
@@ -20320,6 +20334,25 @@ LaTeXML.css keys `justify-items` on it (#809). The other non-Core attributes sti
 `cluster_cli::aligned_mtable_columnspacing_zero::aligned_emits_zero_columnspacing_and_css_resets_mtd_padding` (the
 four whole `<mtable>` elements: two default, two with the author's `rowspacing`); repro
 `tools/perfect_kernel/repros/alignment/mtable_no_rowspacing.tex`.
+
+**The scriptstyle arrays** (issue 1254, DG ruling 2026-12-09). amsmath sets a `smallmatrix`'s rows a `\baselineskip`
+of `6\ex@` apart (6pt at 10pt), and a `\lineskip` of `1.5\ex@` only where the rows' ink would come closer
+(`\lineskiplimit\lineskip`; amsmath.sty:1060-1066); a `{subarray}`'s (`\substack`, :1059) `\baselineskip` is fontdimen10
++ fontdimen12 of `\scriptfont2`, its `\lineskip` 3 × fontdimen8 of `\scriptfont3`, 3 rule widths (:1030-1041). pdflatex
+sets their baselines 0.60-0.64 em and 0.62 em apart, a `pmatrix`'s 1.2 em. Without a rowspacing their rows stood 0.93
+and 0.86 em apart in Chrome (the `<mtd>`'s 0.5ex padding), 1.62 and 1.11 em in Firefox. Their bindings (amsmath's
+`\smallmatrix` and `\subarray`, mathtools' `{psmallmatrix}` family starred and not, physics' `\lx@physics@smallmatrix`,
+AMS-TeX's `\lx@multilimits@`) pass `class=ltx_scriptstyle_array` to `\lx@gen@matrix@bindings`, which writes it on the
+XMArray as it writes `rowsep` (Perl's `qw(rowsep)` list, Base_XMath.pool.ltxml:586); `pmml` carries it to the
+`<mtable>` (MathML.pm:350-352). LaTeXML.css gives that class's `<mtd>` 0.15ex vertical padding and `line-height:1`:
+Playwright Chrome then sets the rows 0.63 and 0.65 em apart, close to TeX's; Firefox (build 1532) 1.56 and 0.79 em, its
+default 1ex row spacing kept (row SCRIPTARRAYFF). A table nested in such a cell and not itself one resets
+`line-height:normal`, so it keeps its row height as TeX keeps it (latex.ltx:16564-16580 `\@array` sets its own
+`\baselineskip\z@skip` and `\@arstrut`): a `pmatrix` in a `smallmatrix` cell, a `\substack` row or a `{subarray}` cell
+is 44.9 and 30.8 px high in Firefox, as before issue 1254 (38.9 and 27.2 px under `line-height:1` alone); Chrome
+ignores `line-height` there. Other arrays are unchanged. **Guard**: `cluster_cli::scriptstyle_array_class` (the whole
+`<mtable>` start tags of six forms and a `pmatrix` control, AMS-TeX's `\Sb`, both CSS rules); repro
+`tools/perfect_kernel/repros/alignment/scriptstyle_arrays_tight_rows.tex`.
 
 ### 1039. A bibliography href drops TeX's escapes (issue 808)
 
@@ -22938,7 +22971,7 @@ comment, each body ending with its `(OD #N)`.
 | smfart.cls, projlib-author.sty | `smfart_cls.rs`, `projlib_author_sty.rs` | smfart.cls and projlib-author.sty are bindings over the raw files: the other-language abstract and the author-block lines are the frontmatter (Perl: no binding) | #661 |
 | appolb.cls | `appolb_cls.rs` | appolb.cls (Acta Physica Polonica B), not in TeX Live and mostly not shipped, is bound over OmniBus | #719 |
 | an.cls, apa.cls, cclayout.sty | `an_cls.rs`, `apa_cls.rs`, `cclayout_sty.rs` | an.cls, apa.cls and cclayout.sty title-page stores are the frontmatter (Perl: OmniBus for the classes, an Error on `{subject}`) | #763 |
-| blkarray.sty | `blkarray_sty.rs` | A blkarray block's preamble formats its rows; its delimiters are fence columns spanning the block's rows, as `\bordermatrix`'s (Perl: no blkarray binding) | #771 |
+| blkarray.sty | `blkarray_sty.rs` | A blkarray block's preamble formats its rows; its delimiters, and the blockarray's own, are fence columns spanning the block's rows, as `\bordermatrix`'s; one every row spans stands beside the spanning cell (TeX draws it over the cell); a text blockarray's cells are text; `\BAenum` numbers the rows (Perl: no blkarray binding) | #771 |
 | the AISTATS styles | `aistats_sty.rs` | The AISTATS styles' title-block setters are the frontmatter, one binding for every year (Perl: no binding) | #772 |
 | aero.cls | `aero_cls.rs` | aero.cls's `\ADsetup` title page is the frontmatter (Perl: no aero binding, `\ADsetup` undefined) | #775 |
 | entics.cls, entcs.cls | `entics_cls.rs` | entics.cls and entcs.cls are read raw with elsart's frontmatter interface | #790 |
@@ -25125,3 +25158,48 @@ of `\lst@Init` takes its display branch too, so the listing opens a paragraph wi
 `listings_escapeinside_at_and_caption_equals_keep_their_text.tex`, and the CONTROL
 `lstinline_options_and_tokenized_lstset_keep_the_document_catcodes.tex`;
 `regress_2605_clusters::lst_ifdisplaystyle_is_defined_and_true_in_a_display`.
+
+### 1264. enumitem's description `style=nextline`/`multiline` are a class the bundled CSS lays out (ENUMNEXTLINE)
+
+**Rule** (OD #105's pattern; DG 2026-12-09, issue 1210): `enumitem_sty.rs::begin_enum_itemize` gives a block
+description-type list (`{description}`, a `\newlist{…}{description}{…}`) the class `ltx_description_multiline` when
+its label alignment is `parleft`, and else the class `ltx_description_nextline` when its last `style` is `nextline`,
+beside `ltx_leftmargin_flush`; the keys come from `\setlist` (any level), `\setlist*` or the list's own.
+`style=multiline` is `align=parleft` and `labelwidth=!` (enumitem.sty:476-478): the `style` key resets the box and
+next-line flags (:456-462) but not the alignment, so a later `style=nextline` or `standard` keeps the parboxed label
+and a later `align` replaces it (`merge_key`; `store_enumitem_defaults` keeps it under a `\setlist*`-appended style).
+`standard`, `normal`, a bare `style`, `unboxed` and `sameline` add none: the label runs in, as without the key
+(`sameline` is the stylesheet's existing layout).
+An enumerate's or itemize's `style` adds none (there enumitem sets only the label's width and alignment; the
+own-line test is in a description's `\enit@postlabel`, enumitem.sty:1477-1482), nor does an inline list's (pdflatex
+rejects `\begin{description*}[style=nextline]`: "Non standard \item"). A `\newlist` block list now emits its `class`
+and `cssstyle`, as the standard lists do (an itemize-type `\newlist`'s `leftmargin=*` was lost). The class
+stylesheets register `--ltx-enum-leftmargin` with `inherits:false` (`@property`), so a plain list nested in a
+`leftmargin=<dim>` or `leftmargin=*` list keeps its default indent, as enumitem's per-list `\leftmargin` does; a browser
+without `@property` inherits it, as before.
+LaTeXML.css: the item text starts at the list's body indent (5em, a nested list's 3em, a list's own
+`leftmargin=<length>` when it states one). `nextline` floats the label at least the indent wide beside a fixed-width
+formatting root, which a label wider than the indent pushes below it: a label that fits sits in the indent, a longer
+one takes its own line, as enumitem.sty:1541-1544 (`\ifdim\wd\@tempboxa>\labelwidth` → `\newline`) does, measured
+against the stylesheet's indent rather than TeX's `\leftmargin` (2.5em in article). `multiline` is a two-column grid,
+the label wrapping in the indent's column (a parbox `\labelwidth` wide, :508-511); a label word wider than the indent
+widens the column, up to half the list (the body keeps the other half, or all but the indent when the indent is
+wider), and stays whole (pdflatex hyphenates it in the parbox); a longer word then breaks, so the body keeps its
+column and the page does not overflow; where TeX overlaps a short body with a tall label (the manual's warning), the
+grid row grows and keeps the item spacing below the label. An unbreakable label wider than that (inline math) overlaps
+the body (row ENUMMLATOM). Both labels set `white-space:normal`: in a list nested in an itemize or enumerate item they
+are `.ltx_item`s under that list's `white-space:nowrap` (LaTeXML.css:367-369), which kept a label on one line, over
+its body and off a narrow page.
+**Perl behavior**: `enumitem.sty.ltxml:45-47` keys `style` and does nothing ("# Not done"); the label floats run-in,
+so a label wider than the margin crowds the item text.
+**Why**: the style is presentation the source states, and the layout is the stylesheet's. Not changed: the ar5iv-css
+mirror is its own change there (the bundled `ar5iv.css` is pinned); a `style` value from `\SetEnumitemKey` or
+`\SetEnumitemValue` (both no-ops in the binding) or a macro is not read; an unknown `style` value raises no error
+(enumitem.sty:184-186 does).
+**Guards** `perfect_kernel_batchenumnextline::description_style_class_reaches_the_html`,
+`perfect_kernel_batchenumnextline::description_label_wraps_inside_an_item_list` (repro
+`list-structure/enumitem_description_style_inside_an_item_list.tex`); the `% row:` lines of
+`tools/perfect_kernel/repros/list-structure/enumitem_description_style_nextline_setlist.tex`,
+`enumitem_description_style_list_keys.tex`, `enumitem_newlist_description_style.tex` and
+`enumitem_description_multiline_alignment_persists.tex` (`guard_rows::list_structure`); `50_structure::enum_test`
+(enumitem's manual example, `leftmargin=3cm,style=nextline`).

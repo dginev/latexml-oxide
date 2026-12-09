@@ -1,0 +1,37 @@
+% witness: PHYSOPTNEST review of the nested `o` reader. A physics `[…]` whose brackets do not pair before the
+%          paragraph ends (a half-open interval `[0,1[` inside it) runs away in TeX: "Paragraph ended before
+%          \opbraces  was complete" (an extra `}` first gives "Argument of \opbraces  has an extra }"; `\dv`
+%          names `\derivative `), tex.web §395-396, and TeX drops the argument with the call.
+% oracle:  pdflatex (TL 2025) 9 errors (each runaway, then "Missing $ inserted"); "A", "B", "C text three.", "D",
+%          "E after." printed: the arguments, "text one.", "text two." and "text four." lost
+% engines: rust base 0 errors: each optional ends at its first `]` or the next `]` downstream; perl the same
+%          (KNOWN_PERL_ERRORS #1418)
+% expect:  5 errors (TeX's first per runaway; two at the extra `}`), the text kept: up to the first `]` is the
+%          argument, the rest read again, or with no `]` all of it after the `[` (OD #1265); 2 unparsed_math Warnings
+%          for the unpaired brackets left in the formulas
+% status:  RED -> GREEN (PHYSOPTNEST)
+% row:     errors 5
+% row:     warnings 2
+% row:     has `<p>A <Math class="ltx_math_unparsed" mode="inline" tex="\exp[x\in[0,1[\,]" xml:id="p1.m1">`
+% row:     has `</Math> text one.</p>`
+% row:     has `<p>B <Math class="ltx_math_unparsed" mode="inline" tex="\Tr[0,1[x" xml:id="p2.m1">`
+% row:     has `</Math> text two.</p>`
+% row:     has `<p>C <Math class="ltx_math_unparsed" mode="inline" tex="\Tr[a[b]" text="trace@(a[b)" xml:id="p3.m1">`
+% row:     has `</Math> text three.</p>`
+% row:     has `<p>D <Math class="ltx_math_unparsed" mode="inline" tex="\derivative[0,1[ n]{f}{x}" text="(derivative@(x, 0,1[n))@(f)" xml:id="p4.m1">`
+% row:     has `</Math> text four.</p>`
+% row:     has `<p>E after.</p>`
+% row:     count 4 `<Math `
+\documentclass{article}
+\usepackage{amssymb,physics}
+\begin{document}
+A $\exp[x\in[0,1[\,]$ text one.
+
+B $\Tr[0,1[ x$ text two.
+
+C \mbox{$\Tr[a[b]$} text three.
+
+D $\dv[0,1[ n]{f}{x}$ text four.
+
+E after.
+\end{document}

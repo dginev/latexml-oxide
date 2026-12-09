@@ -1,0 +1,31 @@
+% mechanism: latexml_package longtable_sty.rs: a caption written after the body's rows follows the tabular (OD #1268);
+%   its `\label` still names the table (`\lx@longtable@label`, LONGTABLE_LABEL), which keeps the number its begin
+%   stepped (longtable.sty:115), so `\ref` and hyperref's `\autoref` resolve to it as before.
+% witness: synthetic (issue 1250's form 6: the issue's `\label{tbl:setupp-step5-user-entry-data}`)
+% oracle:  pdflatex 0 errors: "Table 1: Float"; 1 2, 3 4, "Table 2: End caption"; "See 2 and Table 2."
+% engines: rust MAINDEC09c = the caption before the tabular, the label and number the same, 0 warnings; Perl 0.8.8
+%          (2026-12-09) = the caption before the tabular
+% expect:  the longtable labelled LABEL:tbl:end and numbered 2 (its autoref tag "Table 2"), its caption after the
+%          tabular; both references point at it; 0 errors, 0 warnings
+% status:  RED (MAINDEC09c) -> GREEN (ISSUE1250)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<table inlist="lot" labels="LABEL:tbl:end" xml:id="S0.T2"> <tags> <tag>Table 2</tag> <tag role="autoref">Table 2`
+% row:     has `</tabular> <caption><tag close=": ">Table 2</tag>End caption</caption> <toccaption><tag close=" ">2</tag>End caption</toccaption> </table>`
+% row:     has `<ref labelref="LABEL:tbl:end"/>`
+% row:     has `<ref class="ltx_refmacro_autoref" labelref="LABEL:tbl:end" show="autoref"/>`
+\documentclass{article}
+\usepackage{longtable}
+\usepackage{hyperref}
+\begin{document}
+\begin{table}\centering
+\begin{tabular}{c}x\end{tabular}
+\caption{Float}\label{tbl:float}
+\end{table}
+\begin{longtable}{cc}
+1 & 2\\
+3 & 4\\
+\caption{End caption}\label{tbl:end}\\
+\end{longtable}
+See \ref{tbl:end} and \autoref{tbl:end}.
+\end{document}

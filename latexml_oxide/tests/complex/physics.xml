@@ -4591,7 +4591,7 @@
                         <XMTok meaning="matrix"/>
                         <XMRef idref="S1.Ex42.m1.18"/>
                       </XMApp>
-                      <XMArray xml:id="S1.Ex42.m1.18">
+                      <XMArray class="ltx_scriptstyle_array" xml:id="S1.Ex42.m1.18">
                         <XMRow>
                           <XMCell align="center">
                             <XMTok font="italic" fontsize="70%" role="UNKNOWN">a</XMTok>
@@ -4654,7 +4654,7 @@
                     </XMApp>
                     <XMWrap>
                       <XMTok role="OPEN" stretchy="true">|</XMTok>
-                      <XMArray xml:id="S1.Ex42.m1.23">
+                      <XMArray class="ltx_scriptstyle_array" xml:id="S1.Ex42.m1.23">
                         <XMRow>
                           <XMCell align="center">
                             <XMTok font="italic" fontsize="70%" role="UNKNOWN">a</XMTok>
@@ -4703,7 +4703,7 @@
                           <XMTok meaning="matrix"/>
                           <XMRef idref="S1.Ex43.m1.3"/>
                         </XMApp>
-                        <XMArray xml:id="S1.Ex43.m1.3">
+                        <XMArray class="ltx_scriptstyle_array" xml:id="S1.Ex43.m1.3">
                           <XMRow>
                             <XMCell align="center">
                               <XMTok fontsize="70%" meaning="1" role="NUMBER">1</XMTok>
@@ -4752,7 +4752,7 @@
                           <XMTok meaning="matrix"/>
                           <XMRef idref="S1.Ex43.m1.6"/>
                         </XMApp>
-                        <XMArray xml:id="S1.Ex43.m1.6">
+                        <XMArray class="ltx_scriptstyle_array" xml:id="S1.Ex43.m1.6">
                           <XMRow>
                             <XMCell align="center">
                               <XMTok fontsize="70%" meaning="1" role="NUMBER">1</XMTok>
@@ -4790,7 +4790,7 @@
                           <XMTok meaning="matrix"/>
                           <XMRef idref="S1.Ex43.m1.9"/>
                         </XMApp>
-                        <XMArray xml:id="S1.Ex43.m1.9">
+                        <XMArray class="ltx_scriptstyle_array" xml:id="S1.Ex43.m1.9">
                           <XMRow>
                             <XMCell align="center">
                               <XMApp>
@@ -4974,7 +4974,7 @@
                           <XMTok meaning="matrix"/>
                           <XMRef idref="S1.Ex43.m1.30"/>
                         </XMApp>
-                        <XMArray xml:id="S1.Ex43.m1.30">
+                        <XMArray class="ltx_scriptstyle_array" xml:id="S1.Ex43.m1.30">
                           <XMRow>
                             <XMCell align="center">
                               <XMApp>
@@ -5017,7 +5017,7 @@
                           <XMTok meaning="matrix"/>
                           <XMRef idref="S1.Ex43.m1.33"/>
                         </XMApp>
-                        <XMArray xml:id="S1.Ex43.m1.33">
+                        <XMArray class="ltx_scriptstyle_array" xml:id="S1.Ex43.m1.33">
                           <XMRow>
                             <XMCell align="center">
                               <XMApp>
@@ -5056,7 +5056,7 @@
                           <XMTok meaning="matrix"/>
                           <XMRef idref="S1.Ex43.m1.36"/>
                         </XMApp>
-                        <XMArray xml:id="S1.Ex43.m1.36">
+                        <XMArray class="ltx_scriptstyle_array" xml:id="S1.Ex43.m1.36">
                           <XMRow>
                             <XMCell align="center">
                               <XMTok fontsize="70%" meaning="0" role="NUMBER">0</XMTok>
@@ -5104,7 +5104,7 @@
                           <XMTok meaning="matrix"/>
                           <XMRef idref="S1.Ex44.m1.3"/>
                         </XMApp>
-                        <XMArray xml:id="S1.Ex44.m1.3">
+                        <XMArray class="ltx_scriptstyle_array" xml:id="S1.Ex44.m1.3">
                           <XMRow>
                             <XMCell align="center">
                               <XMTok fontsize="70%" meaning="1" role="NUMBER">1</XMTok>
@@ -5136,7 +5136,7 @@
                           <XMTok meaning="matrix"/>
                           <XMRef idref="S1.Ex44.m1.6"/>
                         </XMApp>
-                        <XMArray xml:id="S1.Ex44.m1.6">
+                        <XMArray class="ltx_scriptstyle_array" xml:id="S1.Ex44.m1.6">
                           <XMRow>
                             <XMCell align="center">
                               <XMTok fontsize="70%" meaning="0" role="NUMBER">0</XMTok>
@@ -5168,7 +5168,7 @@
                           <XMTok meaning="matrix"/>
                           <XMRef idref="S1.Ex44.m1.9"/>
                         </XMApp>
-                        <XMArray xml:id="S1.Ex44.m1.9">
+                        <XMArray class="ltx_scriptstyle_array" xml:id="S1.Ex44.m1.9">
                           <XMRow>
                             <XMCell align="center">
                               <XMTok fontsize="70%" meaning="0" role="NUMBER">0</XMTok>
@@ -5203,7 +5203,7 @@
                           <XMTok meaning="matrix"/>
                           <XMRef idref="S1.Ex44.m1.12"/>
                         </XMApp>
-                        <XMArray xml:id="S1.Ex44.m1.12">
+                        <XMArray class="ltx_scriptstyle_array" xml:id="S1.Ex44.m1.12">
                           <XMRow>
                             <XMCell align="center">
                               <XMTok fontsize="70%" meaning="1" role="NUMBER">1</XMTok>

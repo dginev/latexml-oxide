@@ -1,0 +1,28 @@
+% witness: none (siblings of 1807.05213's `\dochead`): a second call, a setter in a group and in a box
+% oracle:  pdflatex with ecrc.sty v1.0 (1207.6920's copy) beside: 2 `!` (`\@vol`, `\@firstpage` undefined in the page
+%          head this document gives no `\volume`/`\firstpage`; LaTeXML typesets no page head), "Review article" alone
+%          above the title, the body "[Grouped Name] [Boxed Run]" (the setters `\gdef`)
+% engines: rust MAINDEC09c: 5 errors (the setters undefined), both lines stray text
+% expect:  0 errors, 0 warnings; one pubnote, the last call's; the stores global
+% status:  RED (MAINDEC09c) -> GREEN (pk/ECRCSTUB)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `role="type"`
+% row:     has `<pubnote role="type">Review article</pubnote>`
+% row:     lacks `Short communication`
+% row:     has `[Grouped Name] [Boxed Run] none.</p>`
+\documentclass[3p]{elsarticle}
+\usepackage{ecrc}
+\dochead{Short communication}
+\begin{document}
+\begin{frontmatter}
+\dochead{Review article}
+\title{A Title}
+\author{A. Author}
+\end{frontmatter}
+{\journalname{Grouped Name}}\mbox{\runauth{Boxed Run}}
+\makeatletter
+[\@journalname] [\@runauth] \IfFileExists{ecrc.sty}{found}{none}.
+\makeatother
+\end{document}
