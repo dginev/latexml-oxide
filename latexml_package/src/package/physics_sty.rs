@@ -169,13 +169,10 @@ fn phys_read_arg(
   }))
 }
 
-/// A physics macro's optional `[…]` argument, read align-safe as ltcmd reads an `o` argument (latex.ltx:2103-2110):
-/// `\exp[ - \frac14 \begin{matrix} a & b \end{matrix} ]` inside an `align` (2606.03447, physics.sty:279 `\opbraces{ m
-/// g o d() }`) kept the matrix's `&` from reaching the row as a cell break, as in pdflatex. Perl reads it bare
-/// (physics.sty.ltxml:283 `readOptional`): 11 Errors and the rest of the alignment lost (KNOWN_PERL_ERRORS #981).
-fn phys_read_optional() -> Result<Option<Tokens>> {
-  let _tabs = SuppressedTabMarks::for_argument_scan();
-  read_optional(None)
+/// The ltcmd `o` argument of the physics.sty command `cs` ([`read_ltcmd_optional_keeping_runaway`]; Perl reads to the
+/// first `]`, KPE #1418). Witnesses 1810.05092, 2409.06317, 2110.07617, 2411.02578; align-safe 2606.03447 (KPE #981).
+fn phys_read_optional(cs: &str) -> Result<Option<Tokens>> {
+  read_ltcmd_optional_keeping_runaway(T_CS!(&format!("{cs} ")))
 }
 
 fn phys_read_arg_here(
@@ -352,7 +349,7 @@ fn phys_opbraces(op: Tokens, rev_head: Vec<Token>) -> Result<Option<Tokens>> {
       a1,
       T_END!(),
     ])
-  } else if let Some(arg) = phys_read_optional()? {
+  } else if let Some(arg) = phys_read_optional("\\opbraces")? {
     (arg, Tokenize!("["), Tokenize!("]"), [
       T_OTHER!("["),
       a1,
@@ -773,7 +770,7 @@ LoadDefinitions!({
 
   // MUST be a DefMacro (expansion-time), not a DefPrimitive — see WISDOM #44's
   // alignment-exception. This operator reads a delimited/optional argument
-  // (`[power]` via `read_optional`, `(arg)` via `phys_read_arg`); as a
+  // (`[power]` via `phys_read_optional`, `(arg)` via `phys_read_arg`); as a
   // digestion-time primitive an enclosing eqnarray's column scan saw the `\\`
   // inside that argument BEFORE this code consumed it — so `\tr\big[ A \\ B \big]`
   // (the trace arg straddling an eqnarray row break) leaked its `\\` into the
@@ -799,7 +796,7 @@ LoadDefinitions!({
     let cs_name = cs_tks.to_string();
     let cs_name = cs_name.trim_start_matches('\\');
     let trig = PHYS_TRIGBRACES.contains(&cs_name);
-    let power = phys_read_optional()?;
+    let power = phys_read_optional(if trig { "\\trigbraces" } else { "\\opbraces" })?;
     let (arg, open, close) = phys_read_arg(false, !trig, |s| {
       if s == "(" { Some(")") } else { None }
     })?;
@@ -913,7 +910,7 @@ LoadDefinitions!({
   }, protected => true);
   // `\trigbraces`: `[…]` is a power before a `(…)` argument, else printed as written.
   DefMacro!("\\trigbraces{}", sub[(op)] {
-    let power = phys_read_optional()?;
+    let power = phys_read_optional("\\trigbraces")?;
     let (arg, open, close) = phys_read_arg(false, false, |s| if s == "(" { Some(")") } else { None })?;
     let (Some(arg), Some(open), Some(close)) = (arg, open, close) else {
       let mut out = op.unlist();
@@ -1151,7 +1148,7 @@ LoadDefinitions!({
     let diff_tks = diff;
     let cfunc = i_symbol(&[("meaning", Tokenize!(semantic_tex))], None);
     let pfunc = i_wrap(Some(Tokenize!("role=DIFFOP")), diff_tks);
-    let degree = phys_read_optional()?;
+    let degree = phys_read_optional(&cs_tks.to_string())?;
     let (arg, open, close) = phys_read_arg(false, true, |s| {
       if s == "(" { Some(")") } else { None }
     })?;
@@ -1238,7 +1235,7 @@ LoadDefinitions!({
     let pfunc = i_wrap(Some(Tokenize!("role=DIFFOP")), diff_tks);
 
     let inline = phys_read_star()?;
-    let degree = phys_read_optional()?;
+    let degree = phys_read_optional(&cs_tks.to_string())?;
     let tmp1 = read_arg(ExpansionLevel::Off)?; // 1st required: var1 or expr
     let (tmp2, open, close) = phys_read_arg(false, true, |s| {
       if s == "(" { Some(")") } else { None }

@@ -1,0 +1,73 @@
+% witness: 1810.05092 (otherimplication.tex:238 `\Tr[\fat[\ell]{h}\,\phi]`), 2409.06317 (`\Pr[…[H_0, \vb{1}]]`),
+%          2110.07617 (`\exp[\int\dd[D]{x}…]`), 2411.02578 (`\Tr[ \e^{…} [\mubf] \Hbf ]`). physics.sty:279
+%          `\opbraces{ m g o d() }`, :300 `\trigbraces{ m o d() }`, :405/:418/:438 `\differential`, `\derivative`,
+%          `\partialderivative` take ltcmd `o` arguments: nested `[`/`]` pair at brace level 0 (ltcmd.dtx:3542-3576
+%          `\__cmd_grab_D_nested:NNnN`), one outer group is stripped (:3499-3506), spaces before `[` are skipped.
+%          The last row is a LaTeX2e optional (`\newcommand`), which stops at the first `]`.
+% oracle:  pdflatex (TL 2025) 0 errors; "Tr[F_ℓ(h) ϕ]", "det[F_ℓ(h) ϕ]", "sin^{F_ℓ(h)}(x)", d^{F_2(n)}f/dx^{F_2(n)},
+%          "Pr[A[B]C]", "Tr[x]]", "Tr[a]", "tr A = B", "d^{F_2(n)}x", "cos^{a[b]}(x)", "Pr[a[b]]", "sin^q(x)",
+%          "sin[a[b]]", "Pr[a[b[c]]d] + Tr[e]", "<a[b>c]"
+% engines: rust base 0 errors, 7 unparsed_math Warnings: each optional ends at its first `]` (`\Tr[\fat[\ell]` a
+%          fence, `{h}\,\phi]` after it); perl 0 errors, the same reading (physics.sty.ltxml:283/374/407
+%          `readOptional`; KNOWN_PERL_ERRORS #1418)
+% expect:  0 errors, 0 warnings; every optional argument whole, each formula in its paragraph; (a)'s `[`/`]` fence
+%          holds F_ℓ, `h` inside the `\big(`…`\big)` and ϕ; (b)'s `tex=` (the argument's reversion) is not pinned
+% status:  RED -> GREEN (PHYSOPTNEST)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>(a) <Math mode="inline" tex="\Tr[\fat[\ell]{h}\,\phi]" text="trace@(F _ ell * h * phi)"`
+% row:     has `<XMWrap> <XMTok role="OPEN" stretchy="true">[</XMTok> <XMApp xml:id="p1.m1.2"> <XMTok meaning="times" role="MULOP">⁢</XMTok> <XMApp> <XMTok role="SUBSCRIPTOP" scriptpos="post2"/> <XMTok font="blackboard" role="UNKNOWN">F</XMTok> <XMTok fontsize="70%" name="ell" role="UNKNOWN">ℓ</XMTok> </XMApp> <XMDual> <XMRef idref="p1.m1.3"/> <XMWrap> <XMTok fontsize="120%" role="OPEN" stretchy="false">(</XMTok> <XMTok font="italic" role="UNKNOWN" xml:id="p1.m1.3">h</XMTok> <XMTok fontsize="120%" role="CLOSE" rpadding="1.7pt" stretchy="false">)</XMTok> </XMWrap> </XMDual> <XMTok font="italic" name="phi" role="UNKNOWN">ϕ</XMTok> </XMApp> <XMTok role="CLOSE" stretchy="true">]</XMTok> </XMWrap>`
+% row:     has `<p>(b) <Math mode="inline" tex="\det[`
+% row:     has `text="determinant@(F _ ell * h * phi)" xml:id="p2.m1">`
+% row:     has `<p>(c) <Math mode="inline" tex="\sin[\fat[\ell]{h}](x)" text="(power@(sine, F _ ell * h))@(x)" xml:id="p3.m1">`
+% row:     has `<p>(d) <Math mode="inline" tex="\derivative[\fat[2]{n}]{f}{x}" text="(derivative@(x, F _ 2 * n))@(f)" xml:id="p4.m1">`
+% row:     has `<p>(e) <Math mode="inline" tex="\Pr[A[B]C]" text="probability@(A@(delimited-[]@(B)) * C)" xml:id="p5.m1">`
+% row:     has `<p>(f) <Math class="ltx_math_unparsed" mode="inline" tex="\Tr[x]]" text="trace@(x])" xml:id="p6.m1">`
+% row:     has `<p>(g) <Math mode="inline" tex="\Tr[a]" text="trace@(a)" xml:id="p7.m1">`
+% row:     has `<p>(i) <Math mode="inline" tex="\trace{A=B}" text="trace@(A) = B" xml:id="p8.m1">`
+% row:     has `<p>(j) <Math mode="inline" tex="\differential[\fat[2]{n}]{x}" text="differential@(x, F _ 2 * n)" xml:id="p9.m1">`
+% row:     has `<p>(k) <Math mode="inline" tex="\partialderivative[\fat[2]{n}]{f}{x}" text="(partial-derivative@(x, F _ 2 * n))@(f)" xml:id="p10.m1">`
+% row:     has `<p>(l) <Math mode="inline" tex="\trigbraces{\cosine}[a[b]](x)" text="(power@(cosine, a@(delimited-[]@(b))))@(x)" xml:id="p11.m1">`
+% row:     has `<p>(m) <Math mode="inline" tex="\opbraces{\Pr}[a[b]]" text="probability@(a@(delimited-[]@(b)))" xml:id="p12.m1">`
+% row:     has `<p>(n) <Math mode="inline" tex="\sin[q](x)" text="(power@(sine, q))@(x)" xml:id="p13.m1">`
+% row:     has `<p>(o) <Math mode="inline" tex="\sin[a[b]]" text="sine@(a@(delimited-[]@(b)))" xml:id="p14.m1">`
+% row:     has `<p>(p) <Math mode="inline" tex="\Pr[a[b[c]]d]+\Tr[e]" text="probability@(a@(delimited-[]@(b@(delimited-[]@(c)))) * d) + trace@(e)" xml:id="p15.m1">`
+% row:     has `<p>(q) <Math mode="inline" tex="&lt;a[b&gt;c]"`
+% row:     count 16 `</Math></p>`
+\documentclass{article}
+\usepackage{amssymb,physics}
+\newcommand{\fat}[2][]{\mathbb{F}_{#1}\big(#2\big)}
+\newcommand{\foo}[1][]{<#1>}
+\begin{document}
+(a) $\Tr[\fat[\ell]{h}\,\phi]$
+
+(b) $\det[\fat[\ell]{h}\,\phi]$
+
+(c) $\sin[\fat[\ell]{h}](x)$
+
+(d) $\dv[\fat[2]{n}]{f}{x}$
+
+(e) $\Pr[A[B]C]$
+
+(f) $\Tr[{x]}]$
+
+(g) $\Tr [a]$
+
+(i) $\trace{A=B}$
+
+(j) $\dd[\fat[2]{n}]{x}$
+
+(k) $\pdv[\fat[2]{n}]{f}{x}$
+
+(l) $\trigbraces{\cosine}[a[b]](x)$
+
+(m) $\opbraces{\Pr}[a[b]]$
+
+(n) $\sin[{q}](x)$
+
+(o) $\sin[a[b]]$
+
+(p) $\Pr[a[b[c]]d] + \Tr[e]$
+
+(q) $\foo[a[b]c]$
+\end{document}

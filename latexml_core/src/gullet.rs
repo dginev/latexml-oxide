@@ -190,8 +190,9 @@ pub enum Runaway {
   /// An argument ran off the end of a file (tex.web §338-339; §392 with `long_state=outer_call`): the tokens it had
   /// read, for [`abandon_runaway_call`].
   FileEnd(Vec<Token>),
-  /// A non-`\long` macro met `\par` in its argument (§392, §399 with `long_state=call`): the `\par` as read.
-  Paragraph(Token),
+  /// A non-`\long` macro met `\par` in its argument (§392, §399 with `long_state=call`): the `\par` as read;
+  /// `inserted` when it is the one §395 inserts at an extra `}` ([`insert_par_at_extra_brace`]), not the input's.
+  Paragraph { par: Token, inserted: bool },
   /// A macro re-requested at the true end of all input an argument it missed there ([`note_missing_argument`]): the
   /// put-back stays in the input; `first` the first such call of that macro and argument, the one reported.
   TrueEnd { first: bool },
@@ -677,9 +678,9 @@ pub fn is_par_ending_argument(token: &Token) -> bool {
 }
 
 /// Abandon the call at the `\par` just read into its argument ([`is_par_ending_argument`]): the readers stop, and
-/// [`abandon_runaway_call`] reports it and puts the `\par` back (tex.web §396).
-pub fn abandon_argument_at_par(par: Token) {
-  gullet_mut!().runaway_argument = Some(Runaway::Paragraph(par));
+/// [`abandon_runaway_call`] reports it and puts the `\par` back (tex.web §396); `inserted` as in [`Runaway::Paragraph`].
+pub fn abandon_argument_at_par(par: Token, inserted: bool) {
+  gullet_mut!().runaway_argument = Some(Runaway::Paragraph { par, inserted });
 }
 
 /// Whether `token`, read into a macro argument, is a `}` that ends the call (tex.web §392 `cur_tok<right_brace_limit`,
@@ -1442,7 +1443,7 @@ pub fn abandon_runaway_call(
     // The reader stopped at the `\par` (tex.web §392, §399): report it and put back only the `\par` (§396
     // `back_error`); the arguments read so far are dropped with the call.
     // The token goes back as TeX's `cur_tok`: a `\noexpand`ed `\par` without its mark (§358).
-    Runaway::Paragraph(par) => {
+    Runaway::Paragraph { par, .. } => {
       Error!(
         "unexpected",
         "\\par",
@@ -3374,7 +3375,7 @@ pub fn read_balanced_with_close(
       // its unmatched braces as §396 does (`align_state-unbalance`).
       Some(token) if is_par_ending_argument(&token) => {
         set_align_group_count(align_group_count() - level);
-        abandon_argument_at_par(token);
+        abandon_argument_at_par(token, false);
         return Ok((Tokens!(), None));
       },
       Some(token) => match token.get_catcode() {
@@ -3382,7 +3383,7 @@ pub fn read_balanced_with_close(
           if let Some(next_t) = read_token()? {
             if is_par_ending_argument(&next_t) {
               set_align_group_count(align_group_count() - level);
-              abandon_argument_at_par(next_t);
+              abandon_argument_at_par(next_t, false);
               return Ok((Tokens!(), None));
             }
             tokens.push(next_t); // Pass on NEXT token, unchanged.
@@ -3727,6 +3728,7 @@ pub fn read_until(delim: &Tokens) -> Result<Option<Tokens>> {
     // The `\par` §395 inserts at a `}`, read next.
     let mut inserted: Option<Token> = None;
     loop {
+      let was_inserted = inserted.is_some();
       let token = match inserted
         .take()
         .map_or_else(read_token, |par| Ok(Some(par)))?
@@ -3753,7 +3755,7 @@ pub fn read_until(delim: &Tokens) -> Result<Option<Tokens>> {
       // After the delimiter test, as tex.web §392 orders them: a `\par` delimiter is matched, any other `\par`
       // ends a non-`\long` macro's call.
       if is_par_ending_argument(&token) {
-        abandon_argument_at_par(token);
+        abandon_argument_at_par(token, was_inserted);
         return Ok(Some(Tokens!()));
       }
       if is_extra_brace_in_argument(&token) {
@@ -3792,6 +3794,7 @@ pub fn read_until(delim: &Tokens) -> Result<Option<Tokens>> {
     loop {
       // prefill the required number of tokens
       while ring.len() < ntomatch {
+        let was_inserted = inserted.is_some();
         let token = match inserted
           .take()
           .map_or_else(read_token, |par| Ok(Some(par)))?
@@ -3815,7 +3818,7 @@ pub fn read_until(delim: &Tokens) -> Result<Option<Tokens>> {
         // A `\par` that continues a partial match of the delimiter is accepted quietly (tex.web §397); any other
         // ends a non-`\long` macro's call (§392).
         if is_par_ending_argument(&token) && !continues_partial_match(&ring, want) {
-          abandon_argument_at_par(token);
+          abandon_argument_at_par(token, was_inserted);
           return Ok(Some(Tokens!()));
         }
         if is_extra_brace_in_argument(&token) {
@@ -3823,7 +3826,7 @@ pub fn read_until(delim: &Tokens) -> Result<Option<Tokens>> {
           // A delimiter starting with `\par` takes the inserted one and meets the `}` again: TeX loops to its error cap;
           // the second `}` ends the call.
           if met_brace {
-            abandon_argument_at_par(par);
+            abandon_argument_at_par(par, true);
             return Ok(Some(Tokens!()));
           }
           met_brace = true;
@@ -3937,12 +3940,12 @@ pub fn read_until_brace() -> Result<Option<Tokens>> {
         break;
       },
       Some(token) if is_par_ending_argument(&token) => {
-        abandon_argument_at_par(token);
+        abandon_argument_at_par(token, false);
         return Ok(None);
       },
       // The `\par` inserted at a `}` is no `{`: it ends the call (§395).
       Some(token) if is_extra_brace_in_argument(&token) => {
-        abandon_argument_at_par(insert_par_at_extra_brace(token)?);
+        abandon_argument_at_par(insert_par_at_extra_brace(token)?, true);
         return Ok(None);
       },
       Some(token) => tokens.push(token),
@@ -4349,13 +4352,13 @@ pub fn read_arg_or_none(expansion_level: ExpansionLevel) -> Result<Option<Tokens
     },
     // An undelimited argument that is `\par` ends a non-`\long` macro's call (tex.web §392).
     Some(token) if is_par_ending_argument(&token) => {
-      abandon_argument_at_par(token);
+      abandon_argument_at_par(token, false);
       Ok(Some(Tokens!()))
     },
     // A `}` is no undelimited macro argument (tex.web §395; Perl's readArg takes it, Gullet.pm:732), and the `\par`
     // inserted for it ends the call. Witness 1012.2852.
     Some(token) if is_extra_brace_in_argument(&token) => {
-      abandon_argument_at_par(insert_par_at_extra_brace(token)?);
+      abandon_argument_at_par(insert_par_at_extra_brace(token)?, true);
       Ok(Some(Tokens!()))
     },
     Some(token) => {
@@ -4416,6 +4419,7 @@ fn read_delimited_balanced_in(
   let mut toks: Vec<Token> = Vec::new();
   let mut inserted: Option<Token> = None;
   loop {
+    let was_inserted = inserted.is_some();
     let Some(tok) = inserted
       .take()
       .map_or_else(read_token, |par| Ok(Some(par)))?
@@ -4431,7 +4435,7 @@ fn read_delimited_balanced_in(
       }
       depth -= 1;
     } else if as_argument && is_par_ending_argument(&tok) {
-      abandon_argument_at_par(tok);
+      abandon_argument_at_par(tok, was_inserted);
       return Ok((Tokens::new(toks), false));
     } else if as_argument && is_extra_brace_in_argument(&tok) {
       inserted = Some(insert_par_at_extra_brace(tok)?);
@@ -4482,24 +4486,59 @@ pub fn read_ltcmd_star() -> Result<bool> { peek_nonspace_remove(&T_OTHER!("*")) 
 /// when absent. Read as the non-`\long` delimited macro ltcmd grabs it with (`\cs_set_protected_nopar:Npn`): a `\par`,
 /// a `}` or a file's end in it ends the call, `None`, with TeX's Error naming `cs` (tex.web §395-396, §338).
 pub fn read_ltcmd_optional(cs: Token) -> Result<Option<Option<Tokens>>> {
+  read_ltcmd_optional_in(cs, false)
+}
+
+/// [`read_ltcmd_optional`], keeping a runaway's text past TeX's Error: up to its first `]` it is the argument and the
+/// rest is read again, or with no `]` the whole of it is, after the `[` (physics' `\exp[x\in[0,1[\,]`, a half-open
+/// interval inside the argument), without the `\par` TeX inserts at an extra `}`. `None` when no argument is read.
+pub fn read_ltcmd_optional_keeping_runaway(cs: Token) -> Result<Option<Tokens>> {
+  Ok(read_ltcmd_optional_in(cs, true)?.flatten())
+}
+
+fn read_ltcmd_optional_in(cs: Token, keep_runaway: bool) -> Result<Option<Option<Tokens>>> {
   let open = T_OTHER!("[");
+  let close = T_OTHER!("]");
   if !peek_nonspace_remove(&open)? {
     return Ok(Some(None));
   }
   let _tabs = SuppressedTabMarks::for_argument_scan();
   let matching = set_scanner_status_checking_par(ScannerStatus::Matching, Some(cs), true);
-  let (arg, closed) = read_delimited_balanced_in(&open, &T_OTHER!("]"), true)?;
-  match matching.end_taking_runaway_argument() {
-    Some(runaway) => {
-      abandon_runaway_call(cs, false, true, runaway)?;
-      return Ok(None);
-    },
+  let (arg, closed) = read_delimited_balanced_in(&open, &close, true)?;
+  let runaway = match matching.end_taking_runaway_argument() {
+    Some(runaway) => Some(runaway),
     // (the end of all input, where no file encloses the read)
-    None if !closed => {
-      abandon_runaway_call(cs, false, true, Runaway::TrueEnd { first: true })?;
+    None if !closed => Some(Runaway::TrueEnd { first: true }),
+    None => None,
+  };
+  if let Some(runaway) = runaway {
+    let inserted_par = matches!(runaway, Runaway::Paragraph { inserted: true, .. });
+    abandon_runaway_call(cs, false, true, runaway)?;
+    if !keep_runaway {
       return Ok(None);
-    },
-    None => {},
+    }
+    // The `\par` TeX inserted at an extra `}` (§395) is not the input's: it goes, so the text read again meets the
+    // `}` as written; a `\par` from the input stays, after it.
+    if inserted_par {
+      read_token()?;
+    }
+    let v = arg.unlist();
+    let mut depth = 0;
+    let first_close = v.iter().position(|t| {
+      depth += t.group_step();
+      depth == 0 && *t == close
+    });
+    return Ok(Some(match first_close {
+      Some(at) => {
+        unread(Tokens::new(v[at + 1..].to_vec()));
+        Some(Tokens::new(v[..at].to_vec()))
+      },
+      None => {
+        unread(Tokens::new(v));
+        unread_one(open);
+        None
+      },
+    }));
   }
   let v = arg.unlist_ref();
   // (one group: its first brace closes at the last token)

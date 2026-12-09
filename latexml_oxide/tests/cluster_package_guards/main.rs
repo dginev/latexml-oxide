@@ -820,6 +820,8 @@ mod perfect_kernel_batchphantom;
 mod perfect_kernel_batchphysopbare;
 /// PHYSOPBRACES: physics' public `\fbraces`, `\opbraces`, `\trigbraces` around a document's own operator (OD #1258).
 mod perfect_kernel_batchphysopbraces;
+/// PHYSOPTNEST: a physics `[…]` that runs away at an extra `}` keeps its formula whole (OD #1265).
+mod perfect_kernel_batchphysoptnest;
 /// PICCAP: a caption in a box in a picture goes to its own float when it alone can; the picture stays whole (OD #529).
 mod perfect_kernel_batchpiccap;
 /// PLACEFIX: run 397's placement rulings — a BibTeX month macro warns, a theorem in an abstract dissolves, a nomenclature
