@@ -1,0 +1,46 @@
+% witness: 1208.6246, 1301.6504, 1309.6684, 1403.1976, 1611.05638, 2003.04565 (`\usepackage{ecrc}`, no copy shipped);
+%          1807.05213, 2004.06408 (`\dochead{XXVIIth International Conference ... (Quark Matter 2018)}`); 1309.6684,
+%          1411.2692, 2202.07115 (`\CopyrightLine{2012}{Published by Elsevier Ltd.}`)
+% oracle:  pdflatex with ecrc.sty v1.2a (1601.00466's copy) beside: 0 `!`; the page head "Physics Letters B 00 (2026)
+%          1–1", "XXVIIth International Conference / (Quark Matter 2018)" above the title, "© 2012 Published by Elsevier
+%          Ltd." ending the abstract, the body "[Physics Letters B] [A. Author et al.] [nupha] [00] [1] [Nuclear
+%          Physics A]"; v1.0 (1207.6920's) has no `\CopyrightLine`
+% engines: rust MAINDEC09c: 12 errors (every setter and `\@…` store undefined: ecrc.sty is in no TeX Live), their
+%          arguments stray text
+% expect:  0 errors, 0 warnings; the stores read back; the page head's values not printed; `\dochead`'s line a pubnote
+%          of role `type` (elsart_support_core's `\articletype`), the copyright line the kernel's copyright date
+% status:  RED (MAINDEC09c) -> GREEN (pk/ECRCSTUB)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<pubnote role="type">XXVIIth International Conference<break/>(Quark Matter 2018)</pubnote>`
+% row:     has `<date name="©" role="copyright">2012 Published by Elsevier Ltd.</date>`
+% row:     has `<pubnote role="volume">00</pubnote>`
+% row:     has `<note role="firstpage" xml:id="id1">1</note>`
+% row:     has `<p xml:id="p1.1">Body text: [Physics Letters B] [A. Author et al.] [nupha] [00] [1] [Nuclear Physics A].</p>`
+% row:     count 1 `<para `
+% row:     lacks `Logo`
+\documentclass[3p]{elsarticle}
+\usepackage{ecrc}
+\volume{00}
+\firstpage{1}
+\journalname{Nuclear Physics A}
+\runauth{A. Author et al.}
+\jid{nupha}
+\jnltitlelogo{Nuclear Physics A}
+\CopyrightLine{2012}{Published by Elsevier Ltd.}
+\begin{document}
+\begin{frontmatter}
+\dochead{XXVIIth International Conference\\ (Quark Matter 2018)}
+\title{A Title}
+\author{A. Author}
+\address{An Institute}
+\begin{abstract}
+An abstract.
+\end{abstract}
+\end{frontmatter}
+\journalname{Physics Letters B}
+\makeatletter
+Body text: [\@journalname] [\@runauth] [\@jid] [\@vol] [\@firstpage] [\@jnltitlelogo].
+\makeatother
+\end{document}
