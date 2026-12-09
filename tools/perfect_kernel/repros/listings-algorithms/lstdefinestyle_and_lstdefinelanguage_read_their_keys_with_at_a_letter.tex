@@ -1,0 +1,35 @@
+% witness: 2604.14038 (styles.tex:170, :191); the definers' own reading of the probe in
+%          lstset_reads_its_keys_with_at_a_letter.tex
+% oracle:  pdflatex 0 errors: `\lstdefinestyle` and `\lstdefinelanguage` (lstmisc.sty:893-895, :907-909) read their keys
+%          under `\lst@setcatcodes` (listings.sty:294-303 `\lst@DefDriver`), the base-dialect form included;
+%          "let x = 1", "let int y = 2", "let z = 3", "After."; display branches: "let x = 1" footnotesize, `let`/`int`
+%          bold italic
+% engines: rust base (MAIN1242base) = 5 errors (`undefined:\lst`, stray `\fi`, `<ltx:text>` in `<ltx:listing>`); Perl
+%          0.8.8 = 4 (KPE #1416); 130ab05667f = 0 errors, no display branch
+% expect:  0 errors, 0 warnings; the style's typewriter at 80 %, the keywords (`let`, C's `int`) bold, in [x]Other
+%          italic too
+% status:  RED -> GREEN (LSTSETCATCODES, r1: the display branches)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     lacks `ifdisplaystyle`
+% row:     has `<listingline xml:id="lstnumberx1"><text class="ltx_lst_identifier" font="typewriter" fontsize="80%" xml:id="lstnumberx1.1">let</text><text class="ltx_lst_space" font="typewriter" fontsize="80%" xml:id="lstnumberx1.2"> </text><text class="ltx_lst_identifier" font="typewriter" fontsize="80%" xml:id="lstnumberx1.3">x</text><text class="ltx_lst_space" font="typewriter" fontsize="80%" xml:id="lstnumberx1.4"> </text><text font="typewriter" fontsize="80%" xml:id="lstnumberx1.5">=</text><text class="ltx_lst_space" font="typewriter" fontsize="80%" xml:id="lstnumberx1.6"> </text><text font="typewriter" fontsize="80%" xml:id="lstnumberx1.7">1</text></listingline>`
+% row:     has `<listingline xml:id="lstnumberx2"><text class="ltx_lst_keyword" font="bold italic" xml:id="lstnumberx2.1">let</text><text class="ltx_lst_space" xml:id="lstnumberx2.2"> </text><text class="ltx_lst_keyword" font="bold italic" xml:id="lstnumberx2.3">int</text><text class="ltx_lst_space" xml:id="lstnumberx2.4"> </text><text class="ltx_lst_identifier" xml:id="lstnumberx2.5">y</text><text class="ltx_lst_space" xml:id="lstnumberx2.6"> </text>=<text class="ltx_lst_space" xml:id="lstnumberx2.7"> </text>2</listingline>`
+% row:     has `<listingline xml:id="lstnumberx3"><text class="ltx_lst_keyword" font="bold" xml:id="lstnumberx3.1">let</text><text class="ltx_lst_space" xml:id="lstnumberx3.2"> </text><text class="ltx_lst_identifier" xml:id="lstnumberx3.3">z</text><text class="ltx_lst_space" xml:id="lstnumberx3.4"> </text>=<text class="ltx_lst_space" xml:id="lstnumberx3.5"> </text>3</listingline>`
+\documentclass{article}
+\usepackage{listings}
+\lstdefinestyle{mine}{basicstyle=\ttfamily\lst@ifdisplaystyle\footnotesize\fi}
+\lstdefinelanguage[x]{Other}[ANSI]{C}{morekeywords={let},keywordstyle=\bfseries\lst@ifdisplaystyle\itshape\fi}
+\lstdefinelanguage{Mine}{morekeywords={let},stringstyle=\lst@ifdisplaystyle\ttfamily\fi}
+\begin{document}
+\begin{lstlisting}[style=mine]
+let x = 1
+\end{lstlisting}
+\begin{lstlisting}[language={[x]Other}]
+let int y = 2
+\end{lstlisting}
+\begin{lstlisting}[language=Mine]
+let z = 3
+\end{lstlisting}
+After.
+\end{document}

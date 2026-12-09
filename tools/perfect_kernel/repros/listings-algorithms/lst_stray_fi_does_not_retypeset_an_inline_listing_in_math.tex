@@ -1,0 +1,19 @@
+% witness: 2206.03537 (`\textup{\lstinline{node} …}` in math), 2609.04372 (`\lstmath` = `\text{\lstinline…}`)
+% oracle:  pdflatex 0 errors, "Tree node l r and leaf." — each inline listing once
+% engines: rust base (23395a25c1e) 11 errors, 3 warnings, "node" twice: the stray `\fi` of the misread style ends
+%          `\textup`'s `\ifmmode` (latex.ltx `\DeclareTextFontCommand`), so its argument is typeset by both branches;
+%          Perl 0.8.8 the same (KPE #1416)
+% expect:  0 errors, 0 warnings; node and leaf once each
+% status:  RED -> GREEN (LSTSETCATCODES)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `>node<`
+% row:     count 1 `>leaf<`
+\documentclass{article}
+\usepackage{amsmath}
+\usepackage{listings}
+\lstset{basicstyle=\ttfamily\lst@ifdisplaystyle\scriptsize\small\fi}
+\begin{document}
+Tree $\textup{\lstinline{node} {$l$} {$r$}}$ and $\text{\lstinline{leaf}}$.
+\end{document}

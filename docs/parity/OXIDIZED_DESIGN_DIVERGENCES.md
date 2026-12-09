@@ -25087,3 +25087,37 @@ use (1806.11511, 2001.00032, 2212.05351, 2408.08948, 2511.15350, 2604.24399, 260
 **Guards** `perfect_kernel_batchphysopbraces::physics_opbraces_trigbraces_fbraces_apply_the_documents_operator`; repro
 `tools/perfect_kernel/repros/parameter-conditional/physics_opbraces_wraps_the_documents_operator.tex` (control
 `physics_opbraces_control_builtin_operators.tex`).
+
+### 1262. listings reads its key lists under its own catcodes (LSTSETCATCODES)
+
+**Rule** (Perl reads them under the document's catcodes, KPE #1416): `\lstset`, `\lstdefinestyle`,
+`\lstdefinelanguage` (from its base dialect on), `\lstinputlisting` and every `\lstnewenvironment` environment,
+`lstlisting` among them, read their arguments under listings' `\lst@setcatcodes` — `@` a letter, `=` other — in a
+group that ends once they are read (listings.sty:402-404, :294-303, :2068-2069, :2206; `listings_sty.rs`
+`lst_read_under_setcatcodes`). `\lstinline`'s options (a `\newcommand` argument, :1941) and a key list already
+tokenized (a macro body, an argument) keep the document's catcodes, as in TeX.
+**Why**: a style `\lstset{basicstyle=\ttfamily\lst@ifdisplaystyle\footnotesize\fi}` without `\makeatletter` split
+into `\lst` and `@ifdisplaystyle`: Errors at each listing (`undefined:\lst`, a stray `\fi`, `malformed:ltx:text`;
+2004.10655 23, 2406.07700 17, 2604.14038 7; pdflatex 0 `!`), and under babel-turkish's active `=` every key was lost
+with a Warning. Residual: in TeX an environment's group (:2206) lasts to its `\end` (:2218), so LaTeX escaped inside
+its listing reads `@` as a letter too; here it ends after the arguments (row LSTENVBODYCATCODES). `\newtcblisting` and
+`\newminted` environments, built here through `\lstnewenvironment`, read their key lists under this regime too, which
+real tcolorbox and minted do not; it shows only for an argument that errs in TeX anyway.
+**Style hooks**: with the styles read, `\lst@ifdisplaystyle` decides their size. As in listings (:1740-1741), each
+listing runs its hook before `\lst@Init`: a display `\lsthk@DisplayStyle` (`\let\lst@ifdisplaystyle\iftrue`; :2117,
+:2220), an inline one `\lsthk@TextStyle` (`\iffalse`; :1945), again in the body's group for tcolorbox's listings, which
+this binding builds without the `\lst@Init` bracket (`lst_style_hook`); a listing diverted to a file
+(`\lst@BeginWriteFile`) still runs `\lst@Init` without it (row LSTWRITEFILEHOOK). The witnesses' displays take
+their `\footnotesize` branch, as in pdflatex (base took it by accident, through the stray `\fi`); a document's copy
+of `\lst@Init` takes its display branch too, so the listing opens a paragraph with `\lst@aboveskip` above it
+(:1762-1766).
+**Guards** `guard_rows::listings_algorithms`, rows of `tools/perfect_kernel/repros/listings-algorithms/`
+`lstset_reads_its_keys_with_at_a_letter.tex`,
+`lstdefinestyle_and_lstdefinelanguage_read_their_keys_with_at_a_letter.tex`,
+`lstlisting_lstinputlisting_and_lstnewenvironment_read_their_options_with_at_a_letter.tex`,
+`listings_key_lists_read_with_equals_other_under_babel_turkish.tex`, `lst_ifdisplaystyle_follows_each_entry_point.tex`,
+`lst_ifdisplaystyle_in_an_environment_class_style_and_escape.tex`, `lst_ifdisplaystyle_in_a_tcblisting.tex`,
+`lstset_under_makeatletter_reads_as_before.tex`, `lstinit_copied_body_runs_clean.tex`, the no-regression
+`listings_escapeinside_at_and_caption_equals_keep_their_text.tex`, and the CONTROL
+`lstinline_options_and_tokenized_lstset_keep_the_document_catcodes.tex`;
+`regress_2605_clusters::lst_ifdisplaystyle_is_defined_and_true_in_a_display`.

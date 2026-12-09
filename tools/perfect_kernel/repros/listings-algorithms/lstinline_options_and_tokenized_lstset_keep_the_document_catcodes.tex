@@ -1,0 +1,21 @@
+% witness: none on arXiv by name; the edge of `\lst@setcatcodes` (listings.sty:404)
+% oracle:  pdflatex 15 `!` (Undefined control sequence `\lst`, Extra `\else`/`\fi`): `\lstinline[…]` is a
+%          `\newcommand` (:1941) whose options keep the document's catcodes, and a `\lstset` inside a macro body is
+%          tokenized with the body, before any `\lstset` runs
+% engines: rust base (MAIN1242base) = 5 errors; Perl 0.8.8 = 5 errors
+% expect:  the same errors as base: `\lst` undefined in both shapes (TeX cannot re-catcode a token list)
+% status:  CONTROL (LSTSETCATCODES)
+% preload: ar5iv.sty
+% row:     errors 5
+% row:     warnings 0
+% row:     count 3 `<ERROR class="undefined"`
+\documentclass{article}
+\usepackage{listings}
+\newcommand\setup{\lstset{basicstyle=\lst@ifdisplaystyle\small\fi}}
+\setup
+\begin{document}
+\begin{lstlisting}
+let x = 1
+\end{lstlisting}
+Inline \lstinline[identifierstyle=\lst@ifdisplaystyle\bfseries\fi]|y| after.
+\end{document}

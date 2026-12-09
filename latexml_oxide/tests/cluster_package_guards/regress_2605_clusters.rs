@@ -351,9 +351,10 @@ fn jmlr_addr_outside_the_author_block_is_empty() {
 
 /// listings.sty:1742 `\let\lst@ifdisplaystyle\iffalse`: a style that tests it
 /// (arXiv 2605.12091's `basicstyle=…\lst@ifdisplaystyle\scriptsize\else\fi`)
-/// raised three errors per listing, Fatal on the paper (Perl the same).
+/// raised three errors per listing, Fatal on the paper (Perl the same). A display
+/// listing takes the display branch (DisplayStyle hook, :1741): scriptsize, as pdflatex.
 #[test]
-fn lst_ifdisplaystyle_is_false() {
+fn lst_ifdisplaystyle_is_defined_and_true_in_a_display() {
   let tex = include_str!(
     "../../../tools/perfect_kernel/repros/parameter-conditional/lst_ifdisplaystyle_in_basicstyle.tex"
   );
@@ -361,7 +362,11 @@ fn lst_ifdisplaystyle_is_false() {
   assert_eq!(error_count(&stderr), 0, "{stderr}");
   assert_eq!(warning_count(&stderr), 0, "{stderr}");
   assert!(
-    xml.contains(r#"<text class="ltx_lst_identifier" font="typewriter">hello</text><text class="ltx_lst_space" font="typewriter"> </text><text class="ltx_lst_identifier" font="typewriter">world</text></listingline>"#),
+    xml.contains(concat!(
+      r#"<text class="ltx_lst_identifier" font="typewriter" fontsize="70%">hello</text>"#,
+      r#"<text class="ltx_lst_space" font="typewriter" fontsize="70%"> </text>"#,
+      r#"<text class="ltx_lst_identifier" font="typewriter" fontsize="70%">world</text></listingline>"#
+    )),
     "{xml}"
   );
 }

@@ -1,0 +1,29 @@
+% witness: 2401.10778 (src/prelude.tex:42, `\lst@ifdisplaystyle\scriptsize\fi` in a style set without `\makeatletter`;
+%          `\if@remove` around a listing in src/background.tex:22-37)
+% oracle:  pdflatex 0 errors, "TRUEBRANCH" once: listings.sty:402-404 reads the key list with `@` a letter, so the
+%          style's `\fi` closes its own `\lst@ifdisplaystyle`
+% engines: rust base (23395a25c1e) 6 errors, 1 warning, both TRUEBRANCH and FALSEBRANCH listings: the key list read with
+%          `@` other leaves a stray `\fi` that ends `\if@remove`, so the `\else` branch runs too; Perl 0.8.8 the same
+%          (KPE #1416)
+% expect:  0 errors, 0 warnings; one listing, TRUEBRANCH only
+% status:  RED -> GREEN (LSTSETCATCODES)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `TRUEBRANCH`
+% row:     lacks `FALSEBRANCH`
+\documentclass{article}
+\usepackage{listings}
+\lstdefinestyle{halide}{basicstyle=\ttfamily\lst@ifdisplaystyle\scriptsize\fi}
+\begin{document}
+\makeatletter\newif\if@remove \@removetrue
+\if@remove
+\begin{lstlisting}[style=halide]
+TRUEBRANCH
+\end{lstlisting}
+\else
+\begin{lstlisting}[style=halide]
+FALSEBRANCH
+\end{lstlisting}
+\fi
+\end{document}
