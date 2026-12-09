@@ -1,0 +1,51 @@
+% witness: 2408.07095 (`>{\raggedleft}p{1cm}` last columns, Main.tex:499, :532; 76 errors, 2 rows merged per table);
+%          every sn-jnl.cls copy read (1802.08831's :442-443, 2412.01641's :424-425) redefines `\raggedleft`/
+%          `\raggedright` without latex.ltx's `\let\\\@centercr`
+% oracle:  pdflatex with 2412.01641's sn-jnl.cls (= 2408.07095's), amsmath and array: 0 `!`; each `\\` ends its row
+%          (3 + 2 + 3 + 2 rows), the flushright and ragged lines broken at `\\`
+% engines: rust base (MAIN1242base) = 5 errors (`\noalign` and extra `&`: rows merged); perl 3 errors (undefined
+%          booktabs rules, no sn-jnl binding), the rows right (its `\raggedleft` constructor lets no `\\`)
+% expect:  0 errors, 0 warnings; every table's rows as pdflatex's, the ragged cells `ltx_align_right`/`_left`
+% status:  GREEN; guard perfect_kernel_batchsnjnlragged::snjnl_ragged_cell_keeps_row_end
+% preload: ar5iv.sty
+\documentclass{sn-jnl}
+\usepackage{amsmath}
+\usepackage{array}
+\begin{document}
+\section{Tables}
+A right column last:
+\begin{tabular}{l>{\raggedleft}p{2cm}}
+\toprule
+Name & Value\\
+\midrule
+alpha & 1.00\\
+beta & 22.5\\
+\botrule
+\end{tabular}
+
+A left column last:
+\begin{tabular}{l>{\raggedright}p{2cm}}
+gamma & 3\\
+delta & 4\\
+\end{tabular}
+
+Empty last cells, a ragged cell body, a ragged multicolumn:
+\begin{tabular}{lp{2cm}}
+eps & \\
+zeta & \raggedleft 6\\
+iota & \multicolumn{1}{>{\raggedleft}p{2cm}}{9}\\
+\end{tabular}
+
+Ragged inside, the last one with arraybackslash:
+\begin{tabular}{>{\raggedleft}p{1cm}>{\raggedleft\arraybackslash}p{1cm}}
+eta & 7\\
+theta & 8\\
+\end{tabular}
+
+\begin{flushright}
+Right line one\\
+right line two
+\end{flushright}
+
+{\raggedleft Ragged one\\ ragged two\par}
+\end{document}

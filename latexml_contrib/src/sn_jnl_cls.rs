@@ -358,6 +358,13 @@ LoadDefinitions!({
 \def\tablefootnotefont{\reset@font\fontsize{8bp}{9.5bp}\selectfont}
 \def\figurecaptionfont{\reset@font\fontfamily{\rmdefault}\fontsize{8}{9.5}\selectfont}"
   );
+  // :442-443 (2412.01641's :424-425; every copy read) redefine `\raggedleft`/`\raggedright` without latex.ltx's
+  // `\let\\\@centercr`, so in a `>{\raggedleft}p{…}` last column `\\` still ends the row (2408.07095), as with
+  // Perl's constructors (latex_constructs.pool.ltxml:1246-1249).
+  RawTeX!(
+    r"\def\raggedleft{\lx@do@raggedleft}
+\def\raggedright{\lx@do@raggedright}"
+  );
   // :1280-1292 `{tablenotes}`, a one-item list of the notes under a table, and `\tnote{a}`, a superscript mark (20 and 4
   // papers: 2102.13454, 2108.07431). The table rules: the class as distributed loads booktabs (:307), the copies
   // that do not (2006.16202's, :1292-1309) define its `\toprule`/`\midrule` themselves (13 and 12 papers had them

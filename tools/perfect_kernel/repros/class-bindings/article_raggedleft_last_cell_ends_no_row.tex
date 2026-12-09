@@ -1,0 +1,15 @@
+% witness: the boundary of snjnl_ragged_cell_keeps_row_end in another class: latex.ltx's `\raggedleft` (`\let\\\@centercr`)
+% oracle:  pdflatex 1 `!` ("Extra alignment tab has been changed to \cr": the first `\\` breaks the cell's line)
+% engines: rust base (MAIN1242base) and head 1 error (extra `&`), XML identical; perl 0 errors
+% expect:  1 error
+% status:  CONTROL
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{amsmath}
+\usepackage{array}
+\begin{document}
+\begin{tabular}{l>{\raggedleft}p{2cm}}
+alpha & 1.00\\
+beta & 22.5\\
+\end{tabular}
+\end{document}
