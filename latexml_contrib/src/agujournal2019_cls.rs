@@ -57,16 +57,30 @@ LoadDefinitions!({
     "\\journalname{}",
     "\\@add@frontmatter{ltx:note}[role=journal]{#1}"
   );
+  // The class's printed label of a note, as markup: `ltx:note` takes no `name` (LaTeXML-meta.rnc:27-36), which
+  // Document.pm:1369-1371 drops, so the label is the note's first element.
+  DefConstructor!(
+    "\\lx@agu@label{}",
+    "<ltx:text class='ltx_note_name'>#1</ltx:text>"
+  );
+  // agujournal2019.cls:587-590 prints "Corresponding author: #1, {\tt #2}".
   DefMacro!(
     "\\correspondingauthor{}{}",
-    "\\@add@frontmatter{ltx:note}[role=corresponding]{#1, #2}"
+    "\\@add@frontmatter{ltx:note}[role=corresponding]{\\lx@agu@label{Corresponding author:} #1, #2}"
   );
 
-  // {keypoints} env — AGU title-page key-points list.
-  DefEnvironment!(
-    "{keypoints}",
-    "<ltx:classification scheme='keypoints'>#body</ltx:classification>"
+  // agujournal2019.cls:599-601: `{keypoints}` is `\subsection*{Key Points:}` over an `itemize`, the title page's
+  // highlights (elsarticle's `{highlights}`): a frontmatter note whose body is the class's list under its heading.
+  // Witnesses 2003.03231, 1810.04324, 1903.07205 (ar5iv #636).
+  DefMacro!(
+    "\\keypoints",
+    "\\lx@add@frontmatter@until{ltx:note}[role=highlights]{\\lx@agu@end@keypoints}\\lx@agu@label{Key Points:}\\begin{itemize}"
   );
+  DefMacro!("\\endkeypoints", "\\end{itemize}\\lx@agu@end@keypoints");
+  // (the body's terminal; met inside a group the body opened, it closes that group, as `\endroster` does)
+  DefPrimitive!("\\lx@agu@end@keypoints", {
+    until_terminal_inside_group(&T_CS!("\\lx@agu@end@keypoints"))?;
+  });
   // AGU plot-axis explanation macros — pass through #2 / #1 so
   // the explanatory text appears in the output.
   DefMacro!("\\xexplain[]{}", "#2");

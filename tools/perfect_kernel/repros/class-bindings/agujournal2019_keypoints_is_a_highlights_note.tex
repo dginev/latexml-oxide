@@ -1,0 +1,41 @@
+% witness: 2003.03231, 1810.04324, 1903.07205, 2003.03010 (AR5IVOPEN, ar5iv #636): agujournal2019.cls:599-601 `{keypoints}`
+%          is `\subsection*{Key Points:}` over an `itemize`; :587-590 `\correspondingauthor` prints "Corresponding author:
+%          #1, {\tt #2}" (the cut of the class below is those lines over article)
+% oracle:  pdflatex (clean): "Key Points:" over three bullets; "Corresponding author: Ann Able, ann@a.org"
+% engines: perl: no binding; rust MAIN1242base = 0 errors, `<classification scheme="keypoints">` holding the three
+%          points as one string (HTML heading "keypoints"), `<note role="corresponding">` with no label
+% expect:  0 errors, 0 warnings; `<note role="highlights">` holding the label `<text class="ltx_note_name">Key
+%          Points:</text>` and the `itemize` of three items; the corresponding note led by its label; XML and HTML
+% status:  RED (MAIN1242base) -> GREEN (AGUKEYPOINTS)
+% preload: ar5iv.sty
+\begin{filecontents*}[overwrite]{agujournal2019.cls}
+\ProvidesClass{agujournal2019}
+\LoadClass{article}
+\def\journalname#1{\gdef\@journalname{#1}}
+\def\authors#1{{\centering \normalsize\bf #1\vskip12pt}}
+\def\affil#1{$^{#1}$\ignorespaces}
+\def\affiliation#1#2{{\centering{\footnotesize $^{#1}$#2\relax}\par}}
+\def\correspondingauthor#1#2{{\let\@thefnmark\relax\@footnotetext{\noindent\vrule
+height 18pt width0pt\relax\hbox to-8pt{}{\small
+Corresponding author: #1,
+{\tt #2}}}}}
+\def\keypoints{\vskip24pt\vskip1sp\subsection*{Key Points:}
+\begin{itemize}}
+\def\endkeypoints{\end{itemize}}
+\end{filecontents*}
+\documentclass{agujournal2019}
+\journalname{JGR: Space Physics}
+\begin{document}
+\title{A Title}
+\authors{Ann Able\affil{1}, Bob Baker\affil{2}}
+\affiliation{1}{Univ A, Graz}
+\affiliation{2}{Univ B, Wien}
+\correspondingauthor{Ann Able}{ann@a.org}
+\begin{keypoints}
+\item First key point.
+\item Second key point.
+\item Third key point.
+\end{keypoints}
+\begin{abstract} Abstract words. \end{abstract}
+\section{Introduction} Body text.
+\end{document}
