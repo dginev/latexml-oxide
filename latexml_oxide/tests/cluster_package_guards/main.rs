@@ -519,6 +519,7 @@ mod perfect_kernel_batchdigfatalmute;
 mod perfect_kernel_batchdtl1;
 mod perfect_kernel_batche0;
 mod perfect_kernel_batche1x;
+mod perfect_kernel_batchecrcstub;
 /// EJ1: a frontmatter setter inside an emitted item of an author block writes its entry once — ejpecp's `\EMAIL` in a
 /// `\footnote` or `\thanks` of `\AUTHORS` (1406.5876, 1904.02213, 1904.07135, 2206.01959; OD #993).
 mod perfect_kernel_batchej1;

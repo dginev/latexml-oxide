@@ -265,7 +265,7 @@ raw mode.
 | `ws-procs9x6` | `.cls` | contributed | *alias of* `ws-rv9x6.cls` |
 | `ws-rv9x6` | `.cls` | contributed |  |
 
-## Packages (694)
+## Packages (695)
 
 | Name | Kind | Support | Note |
 |---|---|---|---|
@@ -469,6 +469,7 @@ raw mode.
 | `doublespace` | `.sty` | ported |  |
 | `dsfont` | `.sty` | ported |  |
 | `eacl` | `.sty` | contributed | *alias of* `acl.sty` |
+| `ecrc` | `.sty` | contributed | ecrc.sty (Elsevier's journal-head style for elsarticle, v1.0 2009/09/21, v1.2a 2011/05/07): a stub of its setters, as it is in no TeX Live; a shipped copy is read alone. |
 | `ed` | `.sty` | ported, raw + overrides |  |
 | `ellipsis` | `.sty` | ported |  |
 | `elsart` | `.sty` | ported |  |

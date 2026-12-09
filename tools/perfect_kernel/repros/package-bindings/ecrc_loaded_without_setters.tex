@@ -1,0 +1,22 @@
+% witness: none (the binding's load alone, beside 1208.6246's setters)
+% oracle:  pdflatex with ecrc.sty v1.0 (1207.6920's copy) beside: 2 `!` (`\@vol`, `\@firstpage` undefined in the page
+%          head: the document gives no `\volume`/`\firstpage`; LaTeXML typesets no page head); "A Title", "A. Author",
+%          "Body text."; without ecrc, 0 `!` and the same text
+% engines: rust MAINDEC09c: 0 errors, 1 warning (`missing_file:ecrc`); the XML as below
+% expect:  0 errors, 0 warnings; the XML of the document without `\usepackage{ecrc}`: no frontmatter note of its own
+% status:  RED (MAINDEC09c, the warning) -> GREEN (pk/ECRCSTUB)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p xml:id="p1.1">Body text.</p>`
+% row:     lacks `<pubnote`
+% row:     lacks `<note`
+\documentclass[3p]{elsarticle}
+\usepackage{ecrc}
+\begin{document}
+\begin{frontmatter}
+\title{A Title}
+\author{A. Author}
+\end{frontmatter}
+Body text.
+\end{document}

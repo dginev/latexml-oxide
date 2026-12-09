@@ -149,6 +149,7 @@ pub mod directory_sty;
 pub mod dmtcs_episciences_cls;
 pub mod doclicense_sty;
 pub mod ecai_cls;
+pub mod ecrc_sty;
 pub mod gtpart_cls;
 pub mod hld_cls;
 pub mod iclr_sty;
@@ -586,6 +587,7 @@ pub const BINDINGS: &[(&str, &str, BindingLoader)] = &[
   ("cmcal", "sty", cmcal_sty::load_definitions),
   ("datetime2", "sty", datetime2_sty::load_definitions),
   ("datetime", "sty", datetime_sty::load_definitions),
+  ("ecrc", "sty", ecrc_sty::load_definitions),
   ("emlines", "sty", emlines_sty::load_definitions),
   ("hypdestopt", "sty", hypdestopt_sty::load_definitions),
   ("hyphenat", "sty", hyphenat_sty::load_definitions),
