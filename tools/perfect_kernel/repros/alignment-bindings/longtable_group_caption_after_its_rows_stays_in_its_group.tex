@@ -1,0 +1,40 @@
+% mechanism: latexml_package longtable_sty.rs `\lx@longtable@grab`: a head or foot group takes every caption since the
+%   previous `\endX` (longtable.sty:520-557 `\LT@end@hd@ft`), wherever among the group's rows it is written; the body
+%   rows counted for OD #1268 do not move a group's caption. No-regression guard (issue 1250's forms 3 and 4).
+% witness: synthetic (issue 1250's forms 3 and 4)
+% oracle:  pdflatex 0 errors: A B, "Table 1: Head after its row", 1 2, X Y, "Foot after its row"; A B, "Table 2:
+%          First head after its row", 1 2, X Y, "Last foot after its row"
+% engines: rust MAINDEC09c = the same; Perl 0.8.8 (2026-12-09) = the head captions above, the starred foot captions
+%          "Table n: *" below (KNOWN_PERL_ERRORS #363)
+% expect:  each head caption before its tabular, each foot caption after it; 0 errors, 0 warnings
+% status:  GREEN (no-regression: MAINDEC09c the same)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<caption><tag close=": ">Table 1</tag>Head after its row</caption> <toccaption><tag close=" ">1</tag>Head after its row</toccaption> <tabular`
+% row:     has `</tabular> <caption>Foot after its row</caption> </table>`
+% row:     has `<caption><tag close=": ">Table 2</tag>First head after its row</caption> <toccaption><tag close=" ">2</tag>First head after its row</toccaption> <tabular`
+% row:     has `</tabular> <caption>Last foot after its row</caption> </table>`
+\documentclass{article}
+\usepackage{longtable}
+\begin{document}
+\begin{longtable}{cc}
+A & B\\
+\caption{Head after its row}\\
+\endhead
+X & Y\\
+\caption*{Foot after its row}\\
+\endfoot
+1 & 2\\
+\end{longtable}
+\begin{longtable}{cc}
+A & B\\
+\caption{First head after its row}\\
+\endfirsthead
+C & D\\
+\endhead
+X & Y\\
+\caption*{Last foot after its row}\\
+\endlastfoot
+1 & 2\\
+\end{longtable}
+\end{document}

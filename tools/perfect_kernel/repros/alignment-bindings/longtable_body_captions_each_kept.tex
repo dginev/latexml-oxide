@@ -1,20 +1,20 @@
 % mechanism: latexml_package longtable_sty.rs `\lx@longtable@caption@`: a `\caption` that no `\endhead`/`\endfoot`
 %   took before the next one came was overwritten by it, so of two body captions in a table without a head caption
-%   the first was lost; it now stands in LONGTABLE_BODY_CAPTIONS, and the first body caption becomes the table's head
-%   caption, every other one following the tabular (OD #1187).
+%   the first was lost; it now stands in LONGTABLE_BODY_CAPTIONS, and each body caption goes to its nearer edge: one
+%   with no more body rows before it than after it leads the tabular, the others follow it (OD #1187, OD #1268).
 % witness: synthetic (LTBODYCAP's repeat sibling)
 % oracle:  pdflatex 0 errors: "Table 1: First", 1 2, "Table 1: Second", 1 2, "Third"; List of Tables: First, Second
 % engines: rust INT081P = the starred "Third" the table's only caption (before the tabular), "First" and "Second"
 %          lost, 0 warnings; Perl the same (longtable.sty.ltxml:132 assigns LONGTABLE_CAPTIONS over the last one)
-% expect:  "First" before the tabular, "Second" and the starred "Third" (no number, no list entry) after it, in that
-%          order; 0 errors, 0 warnings
+% expect:  "First" and "Second" (one row before, one after) before the tabular, the starred "Third" (no number, no
+%          list entry) after it; 0 errors, 0 warnings
 % status:  RED (INT081P) -> GREEN (LTBODYCAP)
 % row:     errors 0
 % row:     warnings 0
 % row:     count 3 `<caption>`
 % row:     count 2 `<toccaption>`
-% row:     has `<caption><tag close=": ">Table 1</tag>First</caption> <toccaption><tag close=" ">1</tag>First</toccaption> <tabular`
-% row:     has `</tabular> <caption><tag close=": ">Table 1</tag>Second</caption> <toccaption><tag close=" ">1</tag>Second</toccaption> <caption>Third</caption> </table>`
+% row:     has `<caption><tag close=": ">Table 1</tag>First</caption> <toccaption><tag close=" ">1</tag>First</toccaption> <caption><tag close=": ">Table 1</tag>Second</caption> <toccaption><tag close=" ">1</tag>Second</toccaption> <tabular`
+% row:     has `</tabular> <caption>Third</caption> </table>`
 \documentclass{article}
 \usepackage{longtable}
 \begin{document}

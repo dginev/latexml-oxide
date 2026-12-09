@@ -1,3 +1,5 @@
+use std::collections::VecDeque;
+
 use latexml_core::alignment::{RowDisposition, template::Row};
 
 use crate::prelude::*;
@@ -97,14 +99,18 @@ LoadDefinitions!({
           with(*k, |key| whatsit.set_property(key, v.clone()));
         }
       }
-      // The shown head's captions (else the body's first), the body's others, the foot's, each group's in order
-      // (0904.2362). Perl's `HEAD_CAPTIONS || CAPTIONS` (longtable.sty.ltxml:51) dropped the body's others, which longtable
-      // prints as table rows (longtable.sty:458-469 `\LT@c@ption`; OD #1187; 1601.05028, 2512.11409's `\caption*` note).
+      // The shown head's captions and the body's nearer its top, the body's others, the foot's, each group's in
+      // order (0904.2362). longtable prints a body caption as a row where it is written (longtable.sty:458-469
+      // `\LT@c@ption`), so one after the rows is under the table (issue 1250; OD #1268). Perl's `HEAD_CAPTIONS ||
+      // CAPTIONS` (longtable.sty.ltxml:51) set the body's last above the table and dropped the others (OD #1187,
+      // KNOWN_PERL_ERRORS #1421; 1601.05028, 2512.11409's `\caption*` note).
+      let lead = leading_body_captions();
       let mut body = take_standing_captions();
-      let head = match lookup_value("LONGTABLE_HEAD_CAPTIONS") {
+      let mut head = match lookup_value("LONGTABLE_HEAD_CAPTIONS") {
         Some(Stored::VecDigested(captions)) => captions,
-        _ => body.drain(..body.len().min(2)).collect(),
+        _ => Vec::new(),
       };
+      head.extend(body.drain(..body.len().min(2 * lead)));
       let foot = match lookup_value("LONGTABLE_FOOT_CAPTIONS") {
         Some(Stored::VecDigested(captions)) => captions,
         _ => Vec::new(),
@@ -306,6 +312,13 @@ LoadDefinitions!({
     if let Some(Stored::VecDigested(standing)) = lookup_value("LONGTABLE_CAPTIONS") {
       standing.into_iter().for_each(|caption| push_digested("LONGTABLE_BODY_CAPTIONS", caption));
     }
+    // The body rows before each standing caption, for its edge (`leading_body_captions`; issue 1250, OD #1268).
+    let mut rows_before = match lookup_value("LONGTABLE_CAPTION_ROWS") {
+      Some(Stored::VecDequeStored(counts)) => counts,
+      _ => VecDeque::new(),
+    };
+    rows_before.push_back(Stored::Int(rows_before_caption() as i64));
+    assign_value("LONGTABLE_CAPTION_ROWS", Stored::VecDequeStored(rows_before), Some(Scope::Global));
     let captions = Stored::VecDigested(vec![toccap_digested, cap_digested]);
     assign_value("LONGTABLE_CAPTIONS", captions, Some(Scope::Global));
     Ok(())
@@ -447,6 +460,7 @@ fn longtable_bindings(template: Template) -> Result<()> {
   assign_value("LONGTABLE_LABEL_TYPE", Stored::None, Some(Scope::Global));
   assign_value("LONGTABLE_CAPTIONS", Stored::None, Some(Scope::Global));
   assign_value("LONGTABLE_BODY_CAPTIONS", Stored::None, Some(Scope::Global));
+  assign_value("LONGTABLE_CAPTION_ROWS", Stored::None, Some(Scope::Global));
   assign_value("LONGTABLE_HEAD_CAPTIONS", Stored::None, Some(Scope::Global));
   assign_value("LONGTABLE_FOOT_CAPTIONS", Stored::None, Some(Scope::Global));
   assign_value("LONGTABLE_HEAD", Stored::None, Some(Scope::Global));
@@ -476,8 +490,9 @@ fn set_captions(whatsit: &mut Whatsit, captions: &[Digested]) {
   }
 }
 
-/// Every caption standing, oldest first, as `[toccaption, caption]` pairs; both slots are emptied.
+/// Every caption standing, oldest first, as `[toccaption, caption]` pairs; both slots and their row counts are emptied.
 fn take_standing_captions() -> Vec<Digested> {
+  assign_value("LONGTABLE_CAPTION_ROWS", Stored::None, Some(Scope::Global));
   ["LONGTABLE_BODY_CAPTIONS", "LONGTABLE_CAPTIONS"]
     .into_iter()
     .flat_map(|key| {
@@ -489,6 +504,69 @@ fn take_standing_captions() -> Vec<Digested> {
       }
     })
     .collect()
+}
+
+/// How many standing body captions lead the table. longtable prints a caption between the rows where it is written; it
+/// cannot sit in a tabular row here, so it goes to the nearer edge (OD #1268, row LTCAPMID): above with no body row
+/// before it, below with none after; else above when the shown head's rows and the body's before it are no more than
+/// the body's after it and the shown foot's (a tie above). Only rows the table shows count (`shown_rows`). Rows before
+/// only grow and rows after only shrink, so these are a prefix. Read before the head and foot rows return.
+fn leading_body_captions() -> usize {
+  let Some((body, head, foot)) = lookup_alignment().and_then(|stored| {
+    stored.alignment_cell().map(|cell| {
+      let alignment = cell.borrow();
+      (
+        shown_rows(alignment.rows()),
+        shown_rows(&alignment.head_rows),
+        shown_rows(&alignment.foot_rows),
+      )
+    })
+  }) else {
+    return 0;
+  };
+  match lookup_value("LONGTABLE_CAPTION_ROWS") {
+    Some(Stored::VecDequeStored(counts)) => counts
+      .iter()
+      .map(|count| match count {
+        Stored::Int(before) => usize::try_from(*before).unwrap_or_default(),
+        _ => 0,
+      })
+      .take_while(|&before| {
+        let after = body.saturating_sub(before);
+        before == 0 || (after > 0 && head + before <= after + foot)
+      })
+      .count(),
+    _ => 0,
+  }
+}
+
+/// The rows the table shows: not a rule's `\noalign` (a pseudo row) and with a cell that shows text
+/// (`typesets_content`). A row of only a `\label{…}`, `\relax`, a rule, an empty box or a bare `\\` after the end
+/// caption's `\\` is not counted, though it may still be emitted as an empty `<tr>`.
+fn shown_rows<'a>(rows: impl IntoIterator<Item = &'a Row>) -> usize {
+  rows
+    .into_iter()
+    .filter(|row| {
+      !row.is_pseudo()
+        && row
+          .get_columns()
+          .iter()
+          .any(|column| column.boxes.as_ref().is_some_and(typesets_content))
+    })
+    .count()
+}
+
+/// The body rows before the caption (`shown_rows`): those since the last `\endX` took them; a dropped one (`\kill`, an
+/// earlier caption's) is gone. The caption's own row counts only when a cell before the caption shows text, a row kept
+/// (`\lx@longtable@caption@row`).
+fn rows_before_caption() -> usize {
+  lookup_alignment()
+    .and_then(|stored| {
+      stored
+        .alignment_cell()
+        .map(|cell| shown_rows(cell.borrow().rows()))
+    })
+    .unwrap_or_default()
 }
 
 /// Ask the current alignment for its row's disposition at the row's end.

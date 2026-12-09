@@ -1,0 +1,40 @@
+% mechanism: latexml_package longtable_sty.rs `\lx@longtable@caption@` and `\@@longtable`'s after_digest: longtable
+%   prints a body `\caption` as a row where it is written (longtable.sty:455-469 `\LT@caption`, `\LT@c@ption`,
+%   :475-483 `\LT@makecaption`), so one written after the body's rows is under the table; ours and Perl set it above
+%   the tabular (Perl `HEAD_CAPTIONS || CAPTIONS`, longtable.sty.ltxml:51). A body caption with more body rows before
+%   it than after it now follows the tabular (OD #1268, KNOWN_PERL_ERRORS #1421).
+% witness: issue 1250 (ledgersmb-book part-getting-started.tex:244, the first table); row LTCAPORDER (the second)
+% oracle:  pdflatex 0 errors: Field Value Description, the two rows, "Table 1: Create first user entry data" under
+%          them; A B, 1 2, "Table 2: Body cap", 3 4
+% engines: rust MAINDEC09c = both captions before the tabular, 0 warnings; Perl 0.8.8 (2026-12-09) the same
+% expect:  the first caption, with its List of Tables entry, after its tabular; the second after its tabular too:
+%          pdflatex prints it under the head row A B and one body row, over one body row, so the bottom is the nearer
+%          edge (a caption cannot sit in a tabular row; the shown head's rows count, OD #1268; row LTCAPMID); the label
+%          on the first table; 0 errors, 0 warnings
+% status:  RED (MAINDEC09c both tables; ISSUE1250 round 1 the second) -> GREEN (ISSUE1250 round 2)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 2 `</tags> <tabular`
+% row:     has `</tabular> <caption><tag close=": ">Table 1</tag>Create first user entry data</caption> <toccaption><tag close=" ">1</tag>Create first user entry data</toccaption> </table>`
+% row:     has `<table inlist="lot" labels="LABEL:tbl:x" xml:id="Ch0.T1">`
+% row:     has `</tabular> <caption><tag close=": ">Table 2</tag>Body cap</caption> <toccaption><tag close=" ">2</tag>Body cap</toccaption> </table>`
+\documentclass{book}
+\usepackage{longtable}
+\begin{document}
+\begin{longtable}{llp{6cm}}
+Field & Value & Description \\ \hline
+\endhead
+User Name & \texttt{admin} & The login user name\\
+Password & \texttt{asdfg} & The password\\
+\\
+\caption{Create first user entry data}
+\label{tbl:x}
+\end{longtable}
+\begin{longtable}{cc}
+A & B\\
+\endfirsthead
+1 & 2\\
+\caption{Body cap}\\
+3 & 4\\
+\end{longtable}
+\end{document}

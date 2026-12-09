@@ -1,0 +1,34 @@
+% mechanism: latexml_package longtable_sty.rs `\lx@longtable@caption@`: a body caption is the table's head caption
+%   when no body row precedes it (`rows_before_caption`): the rows an `\endhead` took, a rule's `\noalign` (a pseudo
+%   row) and a `\kill` row (dropped) are not body rows; longtable prints it above the rows (longtable.sty:455-469).
+%   No-regression guard for the edges of OD #1268's count.
+% witness: synthetic (issue 1250's form 2)
+% oracle:  pdflatex 0 errors: A B, "Table 1: First row", 1 2; "Table 2: After a rule", 1 2; "Table 3: After a
+%          kill", 1 2
+% engines: rust MAINDEC09c = each caption before its tabular, 0 warnings (the same); Perl 0.8.8 (2026-12-09) the same
+% expect:  each caption before its tabular; 0 errors, 0 warnings
+% status:  GREEN (no-regression: MAINDEC09c the same)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 3 `</toccaption> <tabular`
+% row:     lacks `</tabular> <caption`
+\documentclass{article}
+\usepackage{longtable}
+\begin{document}
+\begin{longtable}{cc}
+A & B\\ \hline
+\endhead
+\caption{First row}\\
+1 & 2\\
+\end{longtable}
+\begin{longtable}{cc}
+\hline
+\caption{After a rule}\\
+1 & 2\\
+\end{longtable}
+\begin{longtable}{cc}
+Wide head & cell \kill
+\caption{After a kill}\\
+1 & 2\\
+\end{longtable}
+\end{document}

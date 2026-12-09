@@ -1,0 +1,47 @@
+% mechanism: latexml_package longtable_sty.rs `leading_body_captions` (`\@@longtable`'s after_digest): a body caption
+%   with body rows before and after it is printed between them (longtable.sty:455-469 `\LT@c@ption`, :475-483
+%   `\LT@makecaption`); a caption cannot sit in a tabular row, so it goes to the nearer edge, here the top: the shown
+%   head's rows and the body's before it (a header row nobody marked with `\endhead`) are no more than the body's after
+%   it and the shown foot's (OD #1268).
+% witness: synthetic (review of ISSUE1250 round 0, finding 1: p10_midhead; table 2 the review of round 1, finding 2,
+%          a 3/3 tie; table 3, two body rows before and one with a two-row foot after, ISSUE1250 round 2)
+% oracle:  pdflatex 0 errors: Name Value, "Table 1: After an unmarked header row", 1 2, 3 4, 5 6; "Table 2: Head",
+%          A B, 1 2, 3 4, "Note", 5 6, 7 8, 9 10; 1 2, 3 4, "Table 3: Over a foot", 5 6, F G, H I
+% engines: rust MAINDEC09c = tables 1 and 3 the same, table 2 "Note" after the tabular, 0 warnings; ISSUE1250
+%          round 0 = every body caption after the tabular; round 1 = table 3 after the tabular (foot rows not
+%          counted); Perl 0.8.8 (2026-12-09) table 1 the same, table 2 "Note" lost, 0 errors
+% expect:  each body caption before its tabular (table 2's after the head's caption); 0 errors, 0 warnings
+% status:  RED (ISSUE1250 round 0; MAINDEC09c on table 2; round 1 on table 3) -> GREEN (ISSUE1250 round 2)
+% row:     errors 0
+% row:     warnings 0
+% row:     lacks `</tabular> <caption`
+% row:     has `<caption><tag close=": ">Table 1</tag>After an unmarked header row</caption> <toccaption><tag close=" ">1</tag>After an unmarked header row</toccaption> <tabular`
+% row:     has `<caption><tag close=": ">Table 2</tag>Head</caption> <toccaption><tag close=" ">2</tag>Head</toccaption> <caption>Note</caption> <tabular`
+% row:     has `<caption><tag close=": ">Table 3</tag>Over a foot</caption> <toccaption><tag close=" ">3</tag>Over a foot</toccaption> <tabular`
+\documentclass{article}
+\usepackage{longtable}
+\begin{document}
+\begin{longtable}{ll}
+\hline
+Name & Value\\
+\hline
+\caption{After an unmarked header row}\\
+1 & 2\\
+3 & 4\\
+5 & 6\\
+\end{longtable}
+\begin{longtable}{ll}
+\caption{Head}\\ A & B\\
+\endfirsthead
+1 & 2\\ 3 & 4\\
+\caption*{Note}\\
+5 & 6\\ 7 & 8\\ 9 & 10\\
+\end{longtable}
+\begin{longtable}{ll}
+F & G\\ H & I\\
+\endfoot
+1 & 2\\ 3 & 4\\
+\caption{Over a foot}\\
+5 & 6\\
+\end{longtable}
+\end{document}
