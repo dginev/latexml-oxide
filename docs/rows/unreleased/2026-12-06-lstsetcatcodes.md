@@ -19,6 +19,13 @@ v0.8.1:
   - LSTTITLECAPTION — a listing with both `title={T}` and `caption=…` loses "T"; pdflatex prints it over the listing
     and puts the caption only in the list of listings (r0 and r1 the same); 1 — LONG_TAIL
 
+v0.8.2:
+
+  - LSTCOLUMNINTERNALS — listings' `\lst@column@fixed`, `@flexible`, `@fullflexible`, `@spaceflexible`
+    (listings.sty:627-660) are undefined in our binding (Perl's too, listings.sty.ltxml): a style naming one, as
+    `commentstyle={\lst@column@fullflexible\color{teal}}` does, errs once (pdflatex 0); the binding models no column
+    boxing, so empty macros are its faithful form. Witnesses 2312.13828, 1411.7188, 1511.04380; 1
+
 ## Notes
 
 - LSTENVBODYCATCODES — `(*\lst@ifdisplaystyle D\else T\fi*)` escaped in a `lstlisting`: 3 Errors; pdflatex "D" (the
