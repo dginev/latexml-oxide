@@ -9748,7 +9748,9 @@ candidates are tried, none holds a caption, and Perl errs the same way. There th
 CAPINBLOCK, `plan_placement`): when neither the move of what the box cannot hold to its float (`tail_home`) nor the
 figure panel of a captioned box in a cell places the box with its paras, and one places it without them, the box is
 placed as the same box without `\noindent` (its `ltx:p`s keep `ltx_noindent`); otherwise Perl's verdict stands (a
-`\paragraph` beside the caption). Guards `perfect_kernel_batch64::{caption_in_minipage_with_adjustbox,
+`\paragraph` beside the caption), and so it does for a box holding two numbered captions (two tagged `ltx:caption`s
+or two `ltx:toccaption`s; a `\caption*` is neither), which either route would make one float holding both labels
+(row CAPTWOINBOX). Guards `perfect_kernel_batch64::{caption_in_minipage_with_adjustbox,
 caption_in_centered_minipage_with_adjustbox}`, `perfect_kernel_batchcapinblock::*` (each red box equal to its
 `\noindent`-less twin).
 

@@ -12906,7 +12906,8 @@ Fixed in Rust (64a):
   centred as a box, `ltx_centering`), so the minipage
   becomes its float (OD #447). Since CAPINBLOCK the same unwrap is tried last in running text, where no route places
   the box with its paras: the box is placed as the same box without `\noindent` (the table holds its caption; cells
-  give numbered figure panels), guards `perfect_kernel_batchcapinblock::*`.
+  give numbered figure panels), guards `perfect_kernel_batchcapinblock::*`; a box holding two numbered captions keeps the
+  errors (`two_captions_and_a_noindent_note_in_an_hbox_minipage`).
 
 Guards `perfect_kernel_batch64::{ieee_refmark_sized_marks_link, ieee_refmark_address_and_marks_in_a_line,
 ieee_refmark_orcid_digits_are_no_name, algorithm2e_block_in_algorithmic_line, algorithm2e_line_closed_empty_is_dropped,

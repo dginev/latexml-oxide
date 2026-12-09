@@ -116,8 +116,7 @@ pub(super) fn insert_block_as(
   // `\hspace*{5pt}`'s (or `\hskip`'s) `ltx:break` chose the inline candidate that holds it: the `\parbox` panels
   // after it were hoisted out as `logical-block`s and the caption kept in the capture's `ltx:block` (1710.06503 Fig 1,
   // the ws-procs961x669 binding net; repro captions-floats/an_hspace_star_opens_the_row_paragraph).
-  let mut nodes = content_nodes(&container);
-  nodes.retain(|node| !crate::latex_constructs::is_panel_separator(node));
+  let mut nodes = box_content(&container);
   let mut node_tags = nodes
     .iter()
     .map(document::get_node_qname)
@@ -280,7 +279,7 @@ pub(super) fn insert_block_as(
       .any(|c| unwrapped.iter().all(|t| holds(*c, *t)))
     {
       unwrap_paras(document, &nodes)?;
-      nodes = content_nodes(&container);
+      nodes = box_content(&container);
       node_tags = nodes.iter().map(document::get_node_qname).collect();
     }
   }
@@ -294,29 +293,54 @@ pub(super) fn insert_block_as(
     &nodes,
     &node_tags,
     caption_type,
+    "plan",
   );
   // The same unwrap, last, for a box in running text that no route places (a `\noindent` note beside the caption of
   // a minipage in an `\hbox`, an adjustbox, a `\raisebox` or a cell: bioinfo's `\processtable`, 1004.1307, 2611.39106,
   // 2611.31057, 2306.12670, 0802.0917, 2604.10834): its `ltx:p`s go where the same box's plain paragraphs go — the
-  // float, or a figure panel. Only when that places the box; Perl's verdict otherwise (KNOWN_PERL_ERRORS #553).
+  // float, or a figure panel. Only when that places the box; Perl's verdict otherwise (KNOWN_PERL_ERRORS #553). Not
+  // for a box holding two numbered captions (each with its tag or its list entry; a `\caption*` has neither): either
+  // route makes them one float holding both labels, so the Errors stay (row CAPTWOINBOX).
   if matches!(placement.route, Route::Verdict) && node_tags.contains(&para) {
     let unwrapped = paras_unwrapped(&nodes);
     let unwrapped_tags: Vec<SymStr> = unwrapped.iter().map(document::get_node_qname).collect();
-    let retry = plan_placement(
-      document,
-      &context,
-      &container,
-      context_tag,
-      candidate_set,
-      is_inline,
-      &unwrapped,
-      &unwrapped_tags,
-      caption_type,
+    let (caption, toccaption, tag) = (
+      pin_static("ltx:caption"),
+      pin_static("ltx:toccaption"),
+      pin_static("ltx:tag"),
     );
-    if !matches!(retry.route, Route::Verdict) {
+    let listed = unwrapped_tags.iter().filter(|t| **t == toccaption).count();
+    let tagged = unwrapped
+      .iter()
+      .filter(|n| {
+        document::get_node_qname(n) == caption
+          && n
+            .get_child_elements()
+            .iter()
+            .any(|c| document::get_node_qname(c) == tag)
+      })
+      .count();
+    if listed <= 1
+      && tagged <= 1
+      && !matches!(
+        plan_placement(
+          document,
+          &context,
+          &container,
+          context_tag,
+          candidate_set,
+          is_inline,
+          &unwrapped,
+          &unwrapped_tags,
+          caption_type,
+          "retry",
+        )
+        .route,
+        Route::Verdict
+      )
+    {
       unwrap_paras(document, &nodes)?;
-      nodes = content_nodes(&container);
-      nodes.retain(|node| !crate::latex_constructs::is_panel_separator(node));
+      nodes = box_content(&container);
       node_tags = nodes.iter().map(document::get_node_qname).collect();
       placement = plan_placement(
         document,
@@ -328,7 +352,11 @@ pub(super) fn insert_block_as(
         &nodes,
         &node_tags,
         caption_type,
+        "final",
       );
+      // (the unwrap leaves the nodes the retry planned on, bar text nodes libxml2 merges, so the final plan is the
+      // retry's: unwrapped only when placed)
+      debug_assert!(!matches!(placement.route, Route::Verdict));
     }
   }
   if !matches!(placement.route, Route::Kept) {
@@ -899,6 +927,7 @@ fn plan_placement(
   nodes: &[Node],
   node_tags: &[SymStr],
   caption_type: Option<&str>,
+  pass: &str,
 ) -> Placement {
   let holds = |c: SymStr, t: SymStr| document::sym_can_contain_somehow(c, t).is_some();
   let holds_all = |c: SymStr| node_tags.iter().all(|t| holds(c, *t));
@@ -960,7 +989,7 @@ fn plan_placement(
     .collect();
   if std::env::var_os("LXML_TRACE_INSERT_BLOCK").is_some() {
     eprintln!(
-      "insert_block: context={} inline={} tags={:?} container={:?} hoisted={:?}",
+      "insert_block ({pass}): context={} inline={} tags={:?} container={:?} hoisted={:?}",
       with(context_tag, |s| s.to_string()),
       is_inline,
       node_tags
@@ -1032,14 +1061,22 @@ fn plan_placement(
   Placement { hoisted, route }
 }
 
-/// `nodes` with each `ltx:para` replaced by its content, as [`unwrap_paras`] leaves them.
+/// A box's content as [`insert_block_as`] places it: the container's nodes but the float's row separators, which stay
+/// where they are (`note_panel_separator`).
+fn box_content(container: &Node) -> Vec<Node> {
+  let mut nodes = content_nodes(container);
+  nodes.retain(|node| !crate::latex_constructs::is_panel_separator(node));
+  nodes
+}
+
+/// `nodes` with each `ltx:para` replaced by its content, as [`box_content`] reads them after [`unwrap_paras`].
 fn paras_unwrapped(nodes: &[Node]) -> Vec<Node> {
   let para = pin_static("ltx:para");
   nodes
     .iter()
     .flat_map(|n| {
       if document::get_node_qname(n) == para {
-        content_nodes(n)
+        box_content(n)
       } else {
         vec![n.clone()]
       }

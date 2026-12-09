@@ -116,20 +116,41 @@ fn centered_noindent_note_beside_a_caption_in_an_hbox_minipage() {
   );
 }
 
-/// CAPINBLOCK: a box holding two captions and a `\noindent` note is placed as without the `\noindent`: both captions in
-/// the table, in order, the note after them (one float for two captions is that box's residual, SYNC note CAPINBLOCK).
-/// Repro captions-floats/two_captions_and_a_noindent_note_in_an_hbox_minipage.
+/// CAPINBLOCKPR: a box holding two numbered captions and a `\noindent` note keeps Perl's verdict and its Errors (five:
+/// both captions, both toccaptions and the para in the `ltx:block`): placing it would make one table holding both
+/// labels ("See Tables 2 and 2"), silently (row CAPTWOINBOX, docs/rows/unreleased/2026-12-09-capinblock.md; the Panel
+/// route's sibling, two captions in one cell's minipage, declines on the same test). Repro
+/// captions-floats/two_captions_and_a_noindent_note_in_an_hbox_minipage (RED).
 #[test]
 fn two_captions_and_a_noindent_note_in_an_hbox_minipage() {
   let tex = include_str!(
     "../../../tools/perfect_kernel/repros/captions-floats/two_captions_and_a_noindent_note_in_an_hbox_minipage.tex"
   );
+  let (log, xml) = latexml::util::test::convert_with(tex, Some("ar5iv.sty"));
+  assert_eq!(error_count(&log), 5, "{log}");
+  assert_eq!(warning_count(&log), 1, "{log}");
+  assert_element(
+    &xml,
+    "block",
+    &["xml:id=\"S0.T2.1.1.1\""],
+    "<block class=\"ltx_minipage\" vattach=\"top\" width=\"142.3pt\" xml:id=\"S0.T2.1.1.1\"><toccaption><tag close=\" \">1</tag>Cap A.</toccaption><caption><tag close=\": \">Table 1</tag>Cap A.</caption><tabular vattach=\"middle\" xml:id=\"S0.T2.1.1.1.1\"><tbody><tr xml:id=\"S0.T2.1.1.1.1.1\"><td align=\"center\" xml:id=\"S0.T2.1.1.1.1.1.1\">cell A</td></tr></tbody></tabular><toccaption><tag close=\" \">2</tag>Cap B.</toccaption><caption><tag close=\": \">Table 2</tag>Cap B.</caption><tabular vattach=\"middle\" xml:id=\"S0.T2.1.1.1.2\"><tbody><tr xml:id=\"S0.T2.1.1.1.2.1\"><td align=\"center\" xml:id=\"S0.T2.1.1.1.2.1.1\">cell B</td></tr></tbody></tabular><para class=\"ltx_noindent\" xml:id=\"S0.T2.p1\"><p xml:id=\"S0.T2.p1.1\"><inline-block class=\"ltx_parbox\" vattach=\"middle\" width=\"142.3pt\" xml:id=\"S0.T2.p1.1.1\"><p xml:id=\"S0.T2.p1.1.1.1\">Note six.</p></inline-block></p></para></block>",
+  );
+}
+
+/// CAPINBLOCKPR: a `\caption*` beside the numbered caption is no second number (no tag, no list entry): the box holds
+/// one numbered caption and is placed as without `\noindent`, the table holding both captions. Repro
+/// captions-floats/caption_star_note_and_a_noindent_note_in_an_hbox_minipage.
+#[test]
+fn caption_star_note_and_a_noindent_note_in_an_hbox_minipage() {
+  let tex = include_str!(
+    "../../../tools/perfect_kernel/repros/captions-floats/caption_star_note_and_a_noindent_note_in_an_hbox_minipage.tex"
+  );
   let xml = as_without_noindent(tex);
   assert_element(
     &xml,
     "table",
-    &["xml:id=\"S0.T2\""],
-    "<table class=\"ltx_panels_gallery\" inlist=\"lot\" labels=\"LABEL:ta LABEL:tb\" panelcols=\"1\" xml:id=\"S0.T2\"><tags><tag>Table 2</tag><tag role=\"refnum\">2</tag><tag role=\"typerefnum\">Table 2</tag></tags><p class=\"ltx_figure_panel\" xml:id=\"S0.T2.1\"><text width=\"345.0pt\" xml:id=\"S0.T2.1.1\"/></p><toccaption><tag close=\" \">1</tag>Cap A.</toccaption><caption><tag close=\": \">Table 1</tag>Cap A.</caption><tabular class=\"ltx_figure_panel\" vattach=\"middle\" xml:id=\"S0.T2.2\"><tbody><tr xml:id=\"S0.T2.2.1\"><td align=\"center\" xml:id=\"S0.T2.2.1.1\">cell A</td></tr></tbody></tabular><toccaption><tag close=\" \">2</tag>Cap B.</toccaption><caption><tag close=\": \">Table 2</tag>Cap B.</caption><tabular class=\"ltx_figure_panel\" vattach=\"middle\" xml:id=\"S0.T2.3\"><tbody><tr xml:id=\"S0.T2.3.1\"><td align=\"center\" xml:id=\"S0.T2.3.1.1\">cell B</td></tr></tbody></tabular><break class=\"ltx_break\"/><p class=\"ltx_figure_panel ltx_noindent\" panelwidth=\"0.412\" xml:id=\"S0.T2.4\"><inline-block class=\"ltx_parbox\" vattach=\"middle\" width=\"142.3pt\" xml:id=\"S0.T2.4.1\"><p xml:id=\"S0.T2.4.1.1\">Note six.</p></inline-block></p></table>",
+    &["xml:id=\"S0.T1\""],
+    "<table class=\"ltx_panels_gallery\" inlist=\"lot\" labels=\"LABEL:t6\" panelcols=\"1\" xml:id=\"S0.T1\"><tags><tag>Table 1</tag><tag role=\"refnum\">1</tag><tag role=\"typerefnum\">Table 1</tag></tags><p class=\"ltx_figure_panel\" xml:id=\"S0.T1.1\"><text width=\"345.0pt\" xml:id=\"S0.T1.1.1\"/></p><toccaption><tag close=\" \">1</tag>Cap.</toccaption><caption><tag close=\": \">Table 1</tag>Cap.</caption><tabular class=\"ltx_figure_panel\" vattach=\"middle\" xml:id=\"S0.T1.2\"><tbody><tr xml:id=\"S0.T1.2.1\"><td align=\"center\" xml:id=\"S0.T1.2.1.1\">cell</td></tr></tbody></tabular><caption>Source: here.</caption><p class=\"ltx_figure_panel ltx_noindent\" xml:id=\"S0.T1.3\">Note.</p></table>",
   );
 }
 
