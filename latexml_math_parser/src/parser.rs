@@ -986,13 +986,19 @@ fn is_genuinely_unparsed(node: &Node, document: &Document) -> bool {
 /// (plain_constructs.pool.ltxml:230-271) and blkarray's block delimiters (blkarray.sty:1556-1566): an XMWrap in an
 /// XMCell holding one stretchy OPEN or CLOSE token and its struts (blank tokens of no role); a side label beside it is
 /// the cell's own. The fence is no expression, so it is not parsed and does not leave its formula unparsed (Perl
-/// parses it and fails; OD #1218; 1811.10792, 2310.17416).
+/// parses it and fails; OD #1218; 1811.10792, 2310.17416). A text blockarray's fence is a formula of its own in its
+/// `td`.
 fn is_cell_fence(wrap: &Node) -> bool {
-  if get_node_qname(wrap) != pin!("ltx:XMWrap")
-    || !wrap
-      .get_parent()
-      .is_some_and(|cell| get_node_qname(&cell) == pin!("ltx:XMCell"))
-  {
+  let in_cell = |parent: Node| {
+    let name = get_node_qname(&parent);
+    name == pin!("ltx:XMCell")
+      || (name == pin!("ltx:XMath")
+        && parent
+          .get_parent()
+          .and_then(|math| math.get_parent())
+          .is_some_and(|cell| get_node_qname(&cell) == pin!("ltx:td")))
+  };
+  if get_node_qname(wrap) != pin!("ltx:XMWrap") || !wrap.get_parent().is_some_and(in_cell) {
     return false;
   }
   let (mut fences, mut others) = (0, 0);

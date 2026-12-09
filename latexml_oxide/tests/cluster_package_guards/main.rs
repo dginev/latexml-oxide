@@ -441,6 +441,7 @@ mod perfect_kernel_batchaut1;
 mod perfect_kernel_batchbackmatter;
 mod perfect_kernel_batchbc1;
 /// BLKFENCE: blkarray's block delimiters as fence columns; a fence alone in a cell leaves its formula parsed; OD #1218.
+mod perfect_kernel_batchblkarray3;
 mod perfect_kernel_batchblkfence;
 /// BLOCKPLACE: a note its binding declares printed under the names sits there, before the abstract; OD #1074.
 mod perfect_kernel_batchblockplace;

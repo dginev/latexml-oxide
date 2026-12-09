@@ -2341,6 +2341,40 @@ pub fn stretch_delimiter(document: &mut Document, whatsit: &Whatsit) -> Result<(
   Ok(())
 }
 
+/// The glyph `\left` draws for `delimiter` in a package's own `$\left#1…$` fence (blkarray's `\BA@leftdel`,
+/// blkarray.sty:1556-1566), in text as in math: the tokens digested in math mode as `\left`'s ([`scan_delimiter`],
+/// [`decorate_delimiter`]), so `<` is ⟨ and `|` a bar as in `$\left<x\right|$`; `None` for the null delimiter `.`.
+pub fn left_delimiter_glyph(delimiter: Tokens) -> Result<Option<String>> {
+  use latexml_core::digested::DigestedData;
+  // A mouth of its own, so that the `\everymath` `begin_mode` unreads is never read in the input outside.
+  let digested = reading_from_mouth(Mouth::default(), || {
+    begin_mode("math")?;
+    let mut tokens = vec![T_CS!("\\lx@delim@left")];
+    tokens.extend(delimiter.unlist());
+    let digested = digest(Tokens::new(tokens));
+    end_mode("math")?;
+    digested
+  })?;
+  let glyph = digested
+    .unlist()
+    .into_iter()
+    .find_map(|item| match item.data() {
+      DigestedData::Whatsit(whatsit) if whatsit.borrow().has_property("inmath") => {
+        let whatsit = whatsit.borrow();
+        Some(if whatsit.has_property("hint") {
+          None
+        } else if let Some(glyph) = whatsit.get_property("char") {
+          Some(glyph.to_string())
+        } else {
+          // (outside the map: the digested symbol's own glyph, `\rmoustache`'s ⎱)
+          whatsit.get_arg(1).map(|arg| arg.to_string())
+        })
+      },
+      _ => None,
+    });
+  Ok(glyph.flatten().filter(|glyph| !glyph.is_empty()))
+}
+
 /// Whether a character is a delimiter: tex.web §1160 takes a letter or other character by its `\delcode` (≥ 0;
 /// `\delcode`.=0` is the null delimiter, §240). The characters of [`DELIMITER_MAP`] count too: the base route
 /// (`LATEXML_NODUMP`) loads no `\delcode` table, and a Unicode fence character typed directly (`⟨`, `⌊`) is what

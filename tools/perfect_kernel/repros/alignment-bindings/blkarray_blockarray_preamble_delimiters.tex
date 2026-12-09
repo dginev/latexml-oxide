@@ -1,0 +1,18 @@
+% BAPREAMBLEDELIM: a blockarray's own preamble delimiters fence the rows no inner `block` takes, as an outermost
+% block's (blkarray.sty:203-237 "Delimiters", :1998-2003); a nested `block` splits them. In text the cells are text
+% (:1125-1131) and each fence is a formula of its own in its cell.
+% witness: none (the blkarray manual's `{[cc]c\}}` example)
+% oracle:  pdflatex 0 errors; (1 2 / 3 4); Text [a|b / c|d] after.; {1 2 3} (5 6 / 8 9) {10 11 12}
+% engines: rust MAINDEC09b: no fences, 2 `Unrecognized tabular template` Warnings per case; text "after." in the Math
+% expect:  0 errors, 0 warnings; 10 fences, "after." outside the table
+% status:  RED (MAINDEC09b) -> GREEN (BLKARRAY3)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 10 `stretchy="true">`
+% row:     has `</tabular> after.</p>`
+\documentclass{article}\usepackage{blkarray}\begin{document}
+\[\begin{blockarray}{(cc)} 1 & 2 \\ 3 & 4 \\ \end{blockarray}\]
+Text \begin{blockarray}{[c|c]} a & b \\ c & d \\ \end{blockarray} after.
+\[\begin{blockarray}{\{ccc\}} 1 & 2 & 3 \\ \begin{block}{c(cc)} 4 & 5 & 6 \\ 7 & 8 & 9 \\ \end{block}
+10 & 11 & 12 \\ \end{blockarray}\]
+\end{document}
