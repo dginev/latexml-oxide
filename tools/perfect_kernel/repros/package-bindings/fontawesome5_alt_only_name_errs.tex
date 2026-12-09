@@ -1,0 +1,50 @@
+% witness: none named; ruling FA5ALTONLY (DG 2026-12-09, OD #1244): fontawesome5.sty:172-192's 17 names whose free
+%          fonts hold only their `-alt` form (`\faPencil` is `\faPreselectedIcon{pencil}`)
+% oracle:  pdflatex (TL 2025) 13 `!` lines, each "Package fontawesome5 Error: The requested icon <name> was not found."
+%          (fontawesome5-generic-helper.sty:46-61), nothing printed: pencil 7 times (the \thanks, the link line, E1,
+%          E2, E3 twice, E6), then arrows, compress-arrows, ticket, shield, sign-in, tachometer;
+%          E4's `\faStar` and `pencil-alt` and E5's starred forms (the star names the `-alt` form) 0; E7's width 0.0pt
+% engines: rust base = 0 errors, every alt-only name its -alt glyph; perl = the -alt glyph, no Error
+% expect:  13 errors, one per alt-only use, each naming the icon as written (`pencil`, not `pencil-alt`); the -alt glyph
+%          kept as base prints it (the ruling: the author asked for that icon, its -alt form the nearest one the free
+%          fonts hold), so E7's width is the glyph's; the \thanks and the link line raise theirs once. A section
+%          title's or caption's twice: `fontawesome5_alt_only_name_in_a_title_red.tex`.
+%          2 warnings: the -alt glyphs with no Unicode twin (legitimate) and the content check's spurious "missing:
+%          pencil", the icon's name read as printed words (as `author_icon_star_led_link_line.tex`; a note in SYNC)
+% status:  RED (MAINDEC09b, 0 errors) -> GREEN (FA5ALTONLY)
+% preload: ar5iv.sty
+% row:     errors 13
+% row:     warnings 2
+% row:     has `<creator role="author"> <personname>Ann Able</personname> <note class="ltx_note_frontmatter ltx_thanks_note" mark="*" role="thanks" xml:id="id1"><text aria:label="pencil-alt" aria:role="img" class="fas fa-pencil-alt ltx_standin" xml:id="id1.1">✏︎</text> ann@x.edu</note> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Univ A</contact> <contact class="ltx_author_line" name="Affiliation: " role="affiliation"><text aria:label="pencil-alt" aria:role="img" class="fas fa-pencil-alt ltx_standin" xml:id="id2">✏︎</text> <ref class="ltx_href" font="sansserif" fontsize="90%" href="https://x.org/ann">https://x.org/ann</ref></contact> </creator>`
+% row:     has `<p xml:id="p1.1">E1: <text aria:label="pencil-alt" aria:role="img" class="fas fa-pencil-alt ltx_standin" xml:id="p1.1.1">✏︎</text> a</p>`
+% row:     has `<p xml:id="p2.1">E2: <text aria:label="pencil-alt" aria:role="img" class="fas fa-pencil-alt ltx_standin" xml:id="p2.1.1">✏︎</text> b</p>`
+% row:     has `<p xml:id="p3.1">E3: <text aria:label="pencil-alt" aria:role="img" class="fas fa-pencil-alt ltx_standin" xml:id="p3.1.1">✏︎</text><text aria:label="pencil-alt" aria:role="img" class="fas fa-pencil-alt ltx_standin" xml:id="p3.1.2">✏︎</text> c</p>`
+% row:     has `<p xml:id="p4.1">E4: <text aria:label="star" aria:role="img" class="fas fa-star ltx_standin" xml:id="p4.1.1">★</text><text aria:label="pencil-alt" aria:role="img" class="fas fa-pencil-alt ltx_standin" xml:id="p4.1.2">✏︎</text> d</p>`
+% row:     has `<p xml:id="p5.1">E5: <text aria:label="pencil-alt" aria:role="img" class="fas fa-pencil-alt ltx_standin" xml:id="p5.1.1">✏︎</text><text aria:label="pencil-alt" aria:role="img" class="fas fa-pencil-alt ltx_standin" xml:id="p5.1.2">✏︎</text><text aria:label="pencil-alt" aria:role="img" class="fas fa-pencil-alt ltx_standin" xml:id="p5.1.3">✏︎</text> e</p>`
+% row:     has `<p xml:id="p6.1">E6: <text aria:label="pencil-alt" aria:role="img" class="fas fa-pencil-alt ltx_standin" xml:id="p6.1.1">✏︎</text><text aria:label="arrows-alt" aria:role="img" class="fas fa-arrows-alt" xml:id="p6.1.2"/><text aria:label="compress-arrows-alt" aria:role="img" class="fas fa-compress-arrows-alt" xml:id="p6.1.3"/>f</p>`
+% row:     has `<text aria:label="shield-alt" aria:role="img" class="fa-shield-alt fas ltx_standin" xml:id="p7.1.2">🛡︎</text> 10.0pt g</p>`
+% row:     has `<tag role="typerefnum">footnote 1</tag> </tags><text aria:label="tachometer-alt" aria:role="img" class="fas fa-tachometer-alt" xml:id="footnote1.2"/></note> h</p>`
+\documentclass{article}
+\usepackage{hyperref}
+\usepackage{fontawesome5}
+\newlength\w
+\title{T}
+\author{Ann Able\thanks{\faPencil\ ann@x.edu} \\ Univ A \\ \faPencil \, \href{https://x.org/ann}{\textsf{\small https://x.org/ann}}}
+\begin{document}
+\maketitle
+E1: \faPencil{} a
+
+E2: \faIcon{pencil} b
+
+E3: \faIcon[regular]{pencil}\faPencil[regular] c
+
+E4: \faStar\faIcon{pencil-alt} d
+
+E5: \faIcon*{pencil}\faPencil*\faPreselectedIcon{pencil}* e
+
+E6: \faPreselectedIcon{pencil}\faArrows\faCompressArrows f
+
+E7: $\faTicket$ \mbox{\faShield} \settowidth\w{\faSignIn}\the\w{} g
+
+E8: x\footnote{\faTachometer} h
+\end{document}

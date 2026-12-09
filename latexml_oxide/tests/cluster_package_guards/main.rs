@@ -534,6 +534,8 @@ mod perfect_kernel_batcheofbind;
 mod perfect_kernel_batcheofrunaway;
 mod perfect_kernel_batcherr2;
 mod perfect_kernel_batchf1;
+/// FA5ALTONLY: an alt-only FontAwesome name's `icon-not-found` Error names the icon as written (OD #1244).
+mod perfect_kernel_batchfa5altonly;
 /// FAICONS: a FontAwesome icon's unmapped-glyph Warning (ar5iv issue 512).
 mod perfect_kernel_batchfaicons;
 mod perfect_kernel_batchfb2a;

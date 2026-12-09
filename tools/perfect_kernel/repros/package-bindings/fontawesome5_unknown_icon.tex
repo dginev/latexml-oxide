@@ -4,12 +4,12 @@
 %          `\faPencil\faIcon{pencil}`); E5's `\settowidth` 0.0pt
 % engines: rust base = the star printed, `nosuch` an empty named image; r0 = star-alt, dice-d6-alt, nosuch empty named
 %          images counted in the unmapped Warning, no Error; `\faSync*` `rotate-alt` (Perl's FA 6 name)
-% expect:  4 errors (star-alt, dice-d6-alt, nosuch twice), nothing printed for each, E5's box 0pt; E4 keeps the -alt
-%          glyph of the 17 alt-only names with no Error (pending DG's ruling, OD #1244), `\faSync*` sync-alt; 1 warning
-%          (the unmapped arrows-alt, sync-alt, dice-d6)
-% status:  RED (FA5STAR r0) -> GREEN (FA5STAR r1); E5 RED (r1, 29.78pt) -> GREEN (r2)
+% expect:  6 errors (star-alt, dice-d6-alt, nosuch twice, pencil twice), nothing printed for the first four, E5's box
+%          0pt; E4's alt-only pencil errs and keeps its -alt glyph (ruling FA5ALTONLY, OD #1244), `\faSync*` sync-alt;
+%          1 warning (the unmapped arrows-alt, sync-alt, dice-d6)
+% status:  RED (FA5STAR r0) -> GREEN (FA5STAR r1); E5 RED (r1, 29.78pt) -> GREEN (r2); 4 -> 6 errors (FA5ALTONLY)
 % preload: ar5iv.sty
-% row:     errors 4
+% row:     errors 6
 % row:     warnings 1
 % row:     has `<p xml:id="p1.1">E1: x</p>`
 % row:     has `<p xml:id="p2.1">E2: y</p>`

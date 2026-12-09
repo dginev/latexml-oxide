@@ -1,0 +1,18 @@
+% witness: none named; ruling FA5ALTONLY (DG 2026-12-09, OD #1244), the brief's section-title case
+% oracle:  pdflatex (TL 2025) 3 `!` lines, "Package fontawesome5 Error: The requested icon pencil was not found.", one
+%          per title as typeset (no \tableofcontents or \listoffigures: their copies are typeset on a later run only)
+% engines: rust FA5ALTONLY = 5 Errors: the section title's and the caption's twice, the kernel digesting the title again
+%          for its toc copy (`\@@numbered@section`'s properties digest `$toctitle || $title`, Perl
+%          latex_constructs.pool.ltxml:633-634; the caption's toccaption alike); `\section[Short]{…}` once. The same
+%          class as any Error or Warning in a title (`\PackageError` in `\section{…}`: 2 where pdflatex gives 1;
+%          LONG_TAIL ARABTEXWARNDUP, INPUTNAMEBYTE's inputenc in `\caption`); perl = the -alt glyph, no Error
+% expect:  3 errors, the -alt glyph in each title and toc copy
+% status:  RED (catalog, no guard: a kernel mechanism outside FA5ALTONLY, a SYNC note)
+\documentclass{article}
+\usepackage{fontawesome5}
+\begin{document}
+\section{Edit \faPencil{} here}
+Text.
+\section[Short]{Edit \faPencil{} again}
+\begin{figure}\caption{A \faPencil{} caption}\end{figure}
+\end{document}
