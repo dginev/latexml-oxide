@@ -108,7 +108,7 @@ fn failed_cell_and_wrap_fence_their_brackets() {
     "block",
     "<mtable displaystyle=\"true\"><mtr><mtd><mpadded style=\"width:66.3pt;height:28.6pt;vertical-align:-11.8pt;\" \
      depth=\"11.8pt\" height=\"16.8pt\" width=\"66.3pt\"><munder accentunder=\"true\"><mn>676767</mn>\
-     <mtable displaystyle=\"true\"><mtr><mtd class=\"ltx_align_left\" columnalign=\"left\"><mn mathsize=\"0.700em\">91\
+     <mtable class=\"ltx_scriptstyle_array\" displaystyle=\"true\"><mtr><mtd class=\"ltx_align_left\" columnalign=\"left\"><mn mathsize=\"0.700em\">91\
      </mn></mtd></mtr><mtr><mtd class=\"ltx_align_left\" columnalign=\"left\"><mn mathsize=\"0.700em\">78</mn></mtd>\
      </mtr><mtr><mtd class=\"ltx_align_left\" columnalign=\"left\"><mn mathsize=\"0.700em\">13</mn></mtd></mtr>\
      </mtable></munder><mo>=</mo><mrow><mo>[</mo><mo lspace=\"0em\" rspace=\"0em\">\u{22c5}</mo><mn>67</mn><mo>]</mo>\

@@ -1,0 +1,26 @@
+% witness: issue 1254 (a smallmatrix's rows far apart in the browser), synthetic siblings: `\substack`, `{subarray}{l}`,
+%          physics' `\smallmatrixquantity`, mathtools' `{psmallmatrix*}[r]`; a `pmatrix` control
+% oracle:  pdflatex 0 errors; rows a baseline 0.60-0.64 em apart in the scriptstyle arrays, 1.2 em in the pmatrix.
+%          amsmath.sty:1060-1066 smallmatrix: `\baselineskip6\ex@`, and `\lineskip1.5\ex@` only where the rows' ink
+%          would come closer (`\lineskiplimit\lineskip`): `a b/c d` 0.636 em, `x y/u v` 0.600 em; :1030-1041
+%          `{subarray}` (`\substack`, :1059): `\baselineskip` fontdimen10 + fontdimen12 of `\scriptfont2`, `\lineskip`
+%          3 x fontdimen8 of `\scriptfont3` (3 rule widths): 0.618 em
+% engines: perl 0.8.8 `<mtable columnspacing="5pt" rowspacing="0pt">` for all (MathML.pm:478-481); rust MAINDEC09c no
+%          class and no rowspacing (OD #1041): Chrome sets the smallmatrix rows 0.93 em apart, Firefox 1.62 em
+% expect:  0 errors, 0 warnings; the six scriptstyle `<mtable>`s carry class="ltx_scriptstyle_array" (LaTeXML.css gives
+%          their cells 0.15ex vertical padding: Chrome 0.63 em), the pmatrix none; no `rowspacing` on any
+% status:  RED (MAINDEC09c) -> GREEN (ISSUE1254); guard
+%          cluster_cli::scriptstyle_array_class::scriptstyle_arrays_carry_the_class_and_css_tightens_their_rows
+\documentclass{article}
+\usepackage{amsmath}
+\usepackage{mathtools}
+\usepackage{physics}
+\begin{document}
+$\begin{smallmatrix} a & b \\ c & d \end{smallmatrix}$
+$\left(\begin{smallmatrix} a & b \\ c & d \end{smallmatrix}\right)$
+\[ \sum_{\substack{0<i<m\\0<j<n}} P(i,j) \]
+$\sum_{\begin{subarray}{l} i\in\Lambda\\ 0<j<n\end{subarray}} Q(i,j)$
+$\smallmatrixquantity{a & b \\ c & d}$
+$\begin{psmallmatrix*}[r] -1 & 2 \\ 3 & -4 \end{psmallmatrix*}$
+$\begin{pmatrix} a & b \\ c & d \end{pmatrix}$
+\end{document}

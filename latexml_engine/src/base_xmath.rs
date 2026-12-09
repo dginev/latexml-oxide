@@ -988,6 +988,7 @@ LoadDefinitions!({
   DefKeyVal!("lx@GEN", "alignment", "");
   DefKeyVal!("lx@GEN", "alignment-required", "");
   DefKeyVal!("lx@GEN", "rowsep", "");
+  DefKeyVal!("lx@GEN", "class", "");
   DefKeyVal!("lx@GEN", "conditionmode", "");
   // `atameaning` is a Perl typo retained on purpose (see amsmath_sty.rs
   // around `\smallmatrix` — fixing the typo would change XMDual wrapping
@@ -1057,10 +1058,16 @@ LoadDefinitions!({
       })
     };
 
-    // Collect xml attributes (e.g. rowsep)
+    // Perl's `foreach my $key (qw(rowsep)) { # Probably more?`: the keys written on the XMArray. `class` is ours: the
+    // scriptstyle arrays (`smallmatrix`, `subarray`) mark their rows for LaTeXML.css (issue 1254, OD #1041).
     let mut xml_attributes = HashMap::default();
-    if let Some(rowsep) = kv.get_value("rowsep") {
-      xml_attributes.insert(String::from("rowsep"), rowsep.to_string());
+    for key in ["rowsep", "class"] {
+      if let Some(value) = kv.get_value(key) {
+        let value = value.to_string();
+        if !value.is_empty() {
+          xml_attributes.insert(String::from(key), value);
+        }
+      }
     }
 
     // amsmath's matrices are `\array`s: rows of `\@arstrutbox` height (KNOWN_PERL_ERRORS #445)

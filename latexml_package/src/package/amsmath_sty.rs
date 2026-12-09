@@ -682,10 +682,12 @@ LoadDefinitions!({
     "\\lx@ams@matrix{name=Vmatrix,delimitermeaning=norm,datameaning=matrix,left=\\lx@left\\|,right=\\lx@right\\|}"
   );
   DefMacro!("\\endVmatrix", "\\lx@end@ams@matrix");
-  // Perl has a typo: "atameaning" instead of "datameaning". Match Perl to avoid XMDual wrapping.
+  // Perl has a typo: "atameaning" instead of "datameaning". Match Perl to avoid XMDual wrapping. The class (ours,
+  // issue 1254, OD #1041): LaTeXML.css sets a scriptstyle array's rows close to TeX's (amsmath.sty `\smallmatrix`,
+  // `\subarray`).
   DefMacro!(
     "\\smallmatrix",
-    "\\lx@ams@matrix{name=smallmatrix,atameaning=matrix,style=\\scriptsize}"
+    "\\lx@ams@matrix{name=smallmatrix,atameaning=matrix,style=\\scriptsize,class=ltx_scriptstyle_array}"
   );
   DefMacro!("\\endsmallmatrix", "\\lx@end@ams@matrix");
 
@@ -3776,7 +3778,7 @@ pub fn define_ams_setstack_commands() -> Result<()> {
   DefMacro!("\\substack{}", "\\begin{subarray}{c}#1\\end{subarray}", robust => true);
   DefMacro!(
     "\\subarray{}",
-    "\\lx@ams@matrix{name=subarray,style=\\scriptsize,datameaning=list,rowsep=0pt,alignment=#1,alignment-required=true}"
+    "\\lx@ams@matrix{name=subarray,style=\\scriptsize,datameaning=list,rowsep=0pt,alignment=#1,alignment-required=true,class=ltx_scriptstyle_array}"
   );
   DefMacro!("\\endsubarray", "\\lx@end@ams@matrix");
 
