@@ -165,7 +165,7 @@ impl Definition for Conditional {
   }
 }
 
-/// The skip of a conditional's false branch over `input` ([`Conditional::skip_conditional_body`]): the token it
+/// The skip of a conditional's false branch over `input` (`Conditional::skip_conditional_body`): the token it
 /// skipped to, `None` when it fell off the end. `nskips`: 0 skips to `\fi`, -1 to `\else` or `\fi`, n to the n-th `\or`,
 /// else `\else` or `\fi`. A dry run ([`gullet::input_closes_conditional`]) counts levels only: the conditional it asks
 /// about has no frame yet, and none of the skipped text's conditionals open one.

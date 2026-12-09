@@ -4359,18 +4359,20 @@ pub fn read_next_conditional_in(input: &mut SkipInput) -> Result<Option<(Token, 
         SkipInput::Live => lookup_conditional(&token),
         // An undefined `\if…` counts as one in a dry run: it may be stubbed `\iffalse` before the skip meets it (a
         // later `\newif`, p9), and an opener more can only keep the stub an undefined control sequence.
-        SkipInput::Dry(_) => lookup_conditional(&token).or_else(|| {
-          (cc == Catcode::CS
-            && !has_meaning(&token)
-            && token.with_cs_name(|cs| cs.starts_with("\\if")))
-          .then_some(ConditionalType::If)
-        }),
+        SkipInput::Dry(_) => lookup_conditional(&token).or_else(|| undefined_if_name(&token)),
       };
       if let Some(cond_type) = cond_type {
         return Ok(Some((token, cond_type)));
       }
     }
   }
+}
+
+/// An undefined name spelled `\if…`, which [`crate::state::generate_error_stub`] would make a conditional (Perl
+/// `generateErrorStub`, State.pm:537), as the dry skip counts it ([`read_next_conditional_in`]).
+fn undefined_if_name(token: &Token) -> Option<ConditionalType> {
+  let undefined_if = !has_meaning(token) && token.with_cs_name(|cs| cs.starts_with("\\if"));
+  undefined_if.then_some(ConditionalType::If)
 }
 
 /// The input a conditional's skip reads ([`read_next_conditional_in`]).
@@ -4386,7 +4388,7 @@ const DRY_SKIP_BUDGET: usize = 1 << 22;
 /// A dry run checks the conversion's deadline every this many tokens + 1.
 const DRY_SKIP_DEADLINE_MASK: usize = (1 << 12) - 1;
 
-/// A copy of the input, read as [`read_internal_token_full`] reads it and nothing in the gullet touched: the
+/// A copy of the input, read as `read_internal_token_full` reads it and nothing in the gullet touched: the
 /// pushback, then the current mouth ([`Mouth::copy_for_a_rollback`]), then a pending `\everyeof` once; with its own
 /// brace count, the alignment's at the start. It ends early, undecided, at its budget, the deadline, the end of a
 /// balanced text, or a borrowed alignment.
@@ -4486,7 +4488,7 @@ impl DryInput {
 /// stops at its mouth's end, as Perl's does). The dry run counts an undefined `\if…` as a conditional, the name just
 /// read among them. `in_balanced_text`: the name was met in a balanced text an expansion reads (`\edef`), which the
 /// closer must come before the end of, outside any group opened after the name. Undecided (a budget, the deadline)
-/// is open. [`state::stubs_as_conditional`]'s test for an undefined `\ifX`.
+/// is open. [`crate::state::stubs_as_conditional`]'s test for an undefined `\ifX`.
 pub fn input_closes_conditional(in_balanced_text: bool) -> bool {
   let Some(mut dry) = DryInput::new(in_balanced_text) else {
     return false;
