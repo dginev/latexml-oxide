@@ -1,0 +1,48 @@
+% witness: GitHub issue 1253 (the issue's MWE: `\tag{+}`, `\tag{$\ast$}` in an `align*` in a theorem)
+% oracle:  pdflatex 0 `!`, "A (+) (+) (+) (+) (∗) (∗). B (X) (X) (67) (67). C † (†). D ∗. E • ⋆. F 1 1. G ∗ Intro.
+%          H Equation + eq. (+)."
+% engines: rust MAINDEC09c and Perl (CrossRef.pm:681-727) = "(+ ‣ 1)", "(∗ ‣ 1)", "† ‣ 1", "* ‣ 1", "• ‣ 1": a
+%          reference with no `\w` climbs to its parent's number (KNOWN_PERL_ERRORS #1420)
+% expect:  0 errors, 0 warnings; each reference its target's own tag alone (A, C-E; D's mark is ASCII "*", note
+%          FNSYMBOLASCII); the controls unchanged (B, G, H); F, items that step no counter, keep "• ‣ 1" "+ ‣ 1" (row
+%          SHOWNREFNUM)
+% status:  RED (MAINDEC09c) -> GREEN (pk/ISSUE1253)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<tag role="refnum">+</tag>`
+\documentclass{article}
+\usepackage{amsmath,amsthm,hyperref,cleveref}
+\newtheorem{theorem}{Theorem}
+\begin{document}
+\section{Intro}\label{sec:intro}
+\begin{theorem}
+\begin{align*}
+  A &= 1 \tag{X} \label{eq:A} \\
+  B &= 2 \tag{67} \label{eq:B} \\
+  F &= 6 \tag{+} \label{eq:F} \\
+  G &= 7 \tag{$+$} \label{eq:G} \\
+  H &= 8 \tag{$\ast$} \label{eq:H}
+\end{align*}
+\end{theorem}
+A (\ref{eq:F}) \eqref{eq:F} (\ref{eq:G}) \eqref{eq:G} (\ref{eq:H}) \eqref{eq:H}.
+
+B (\ref{eq:A}) \eqref{eq:A} (\ref{eq:B}) \eqref{eq:B}.
+\begin{equation} x = 1 \tag*{$\dagger$} \label{eq:dag} \end{equation}
+C \ref{eq:dag} \eqref{eq:dag}.
+
+{\renewcommand{\thefootnote}{\fnsymbol{footnote}}D x\footnote{N.\label{fn:a}} \ref{fn:a}.}
+
+\renewcommand{\theenumi}{\textbullet}
+\begin{enumerate}\item a\label{it:a}\end{enumerate}
+\renewcommand{\theenumi}{$\star$}
+\begin{enumerate}\item b\label{it:b}\end{enumerate}
+E \ref{it:a} \ref{it:b}.
+\begin{itemize}\item c\label{it:c}\item[+] d\label{it:d}\end{itemize}
+F \ref{it:c} \ref{it:d}.
+
+\section{$\ast$}\label{sec:ast}
+G \nameref{sec:ast} \nameref{sec:intro}.
+
+H \autoref{eq:F} \cref{eq:F}.
+\end{document}

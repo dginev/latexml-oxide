@@ -629,6 +629,8 @@ mod perfect_kernel_batchissue1146;
 mod perfect_kernel_batchissue1208;
 /// ISSUE1251: a standalone sub-file's preamble is skipped on every route, as standalone.sty does.
 mod perfect_kernel_batchissue1251;
+/// ISSUE1253: a reference to a target whose own tag has no letter or digit prints that tag alone (`\tag{+}`: "+").
+mod perfect_kernel_batchissue1253;
 /// JOVCITEBCA: a refused `\cite`'s label macro whose head has no meaning is not run; a citation's label macros print
 /// its entry's reference forms.
 mod perfect_kernel_batchjovcitebca;
