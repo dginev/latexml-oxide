@@ -22080,7 +22080,7 @@ ar5iv.sty passes the same constant since DG 2026-11-23, after 2302.07562 hit `If
 (`common::RUNAWAY_IF_LIMIT`, `RUNAWAY_ABSORB_LIMIT`), applied when the session starts and before the preloads
 (`Converter::initialize_session`), so a latexml.sty option still wins. A binding still outranks a raw file
 (`content.rs` `require_package` / `input_definitions_impl` for packages, `content.rs` `load_class` for classes). The other two limits were already the front ends': the
-5,000,000 pushback cap (CLI and cortex worker threads; now the library's too) and the token budget, whose 20G floor
+5,000,000 pushback cap (CLI and cortex worker threads; now the library's too) and the token budget: a 20G floor
 (`gullet::DEFAULT_TOKEN_LIMIT`, raised per source byte by `scale_token_limit_to_source` on every file the Mouth opens),
 which ar5iv no longer overrides. ar5iv's other options (`ids`,
 `bibconfig`, `nobreakuntex`, `magnify`, `zoomout`) stay the ar5iv profile's. `Config::default`, `CoreOptions` and

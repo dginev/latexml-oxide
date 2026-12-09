@@ -51,7 +51,7 @@ Without an address-space limit neither is needed. The fleet sets both for its ch
 
 | Variable | Values | Default | Effect |
 |---|---|---|---|
-| `LATEXML_FORMAT_CACHE` | directory | `$XDG_CACHE_HOME/latexml-oxide/formats`, else `~/.cache/latexml-oxide/formats`, else `latexml-oxide-formats-<uid>` in the temp directory (the first one you can create and write) | Where the format built for your TeX tree is cached. It is built once, on the first conversion with a tree the release's embedded dumps were not built from, and kept per binary build (by its content: a copy shares it) and tree; the sets of other builds and trees unused for 30 days are pruned, except the three last used. |
+| `LATEXML_FORMAT_CACHE` | directory | `$XDG_CACHE_HOME/latexml-oxide/formats`, else `~/.cache/latexml-oxide/formats` (each only if you can create and write it), else `latexml-oxide-formats-<uid>` in the temp directory | Where the format built for your TeX tree is cached. It is built once, on the first conversion with a tree the release's embedded dumps were not built from, and kept per binary build (by its content: a copy shares it) and tree; the sets of other builds and trees unused for 30 days are pruned, except the three last used. |
 | `LATEXML_DUMP_DIR` | directory | unset | Also look here for `plain.YYYY.dump.txt` / `latex.YYYY.dump.txt`. |
 | `LATEXML_DUMP_PATH` | file | unset | An explicit LaTeX dump, used when it matches this TeX tree. |
 | `LATEXML_PLAIN_DUMP_PATH` | file | unset | An explicit plain TeX dump. |
