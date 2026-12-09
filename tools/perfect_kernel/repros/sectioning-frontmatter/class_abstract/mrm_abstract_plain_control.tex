@@ -1,0 +1,16 @@
+% Control: an MRM abstract with no heading and no `\section` in it converts as before.
+% witness: 2506.14995's MRM.cls (the class's abstract)
+% oracle:  pdflatex (MRM.cls beside it) 0 errors: "Plain words only.", then "1 Introduction"
+% engines: rust MAIN1242base = 0 errors, the abstract "Plain words only." named "Abstract"
+% expect:  0 errors, 0 warnings; the output byte-identical to MAIN1242base's
+% status:  GREEN (MAIN1242base, MRMABSSECTION; a control)
+% preload: ar5iv.sty
+\documentclass{MRM}
+\begin{document}
+\title{A Title}
+\author[1]{Ann Able}{}
+\abstract{Plain words only.}
+\maketitle
+\section{Introduction}
+Body text.
+\end{document}

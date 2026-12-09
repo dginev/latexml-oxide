@@ -1,0 +1,24 @@
+% MRM with a copy the loader does not read (`mrmlocal`, as mrm_refused_copy) and `\abstract` inside a group: the class
+% defines `\abssection`, `\@abssection` and `\@@abssection` at load, document-wide (MRM.cls:1573-1575), so the binding's
+% stand-ins are global, and the stored text, set at `\maketitle` after the group closes, still finds them.
+% witness: 2506.14995's MRM.cls (the code); the review's probe (a grouped `\abstract`)
+% oracle:  pdflatex (MRM.cls beside it) 0 errors (a class-name Warning): "Summary / Lead words. / Purpose: To test. /
+%          Methods: We probe. / Results: It works. / Conclusion: Done.", then "1 Introduction"
+% engines: rust MRMABSSECTION r1 3b401df0ef5 = 2 Errors (undefined:\section in the abstract, undefined:\abssection):
+%          the use-time definitions were local to the group
+% expect:  0 errors, 0 warnings; as mrm_abstract_section_is_a_run_in_label
+% status:  RED (3b401df0ef5) -> GREEN (MRMABSSECTION r2)
+% preload: ar5iv.sty
+\documentclass{MRM}
+\begin{document}
+\title{A Title}
+\author[1]{Ann Able}{}
+{\abstract[Summary]{Lead words.
+\section{Purpose} To test.
+\section{Methods} We probe.
+\abssection{Results} It works.
+\section{Conclusion} Done.}}
+\maketitle
+\section{Introduction}
+Body text.
+\end{document}

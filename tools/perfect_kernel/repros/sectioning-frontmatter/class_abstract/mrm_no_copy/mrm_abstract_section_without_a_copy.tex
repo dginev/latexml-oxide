@@ -1,0 +1,21 @@
+% MRM where the paper ships no copy of the class: the binding takes the class as distributed (MRM.cls:1573-1575,
+% :1581-1589 of every copy seen), so `\abssection`, `\abssection*` and the abstract's `\section` are run-in bold
+% labels. No MRM.cls in this directory.
+% witness: 2506.14995's MRM.cls (the code), 2202.01479 (its copy is mrm.cls, which `\documentclass{MRM}` does not find)
+% oracle:  the class source (pdflatex has no class to load); with ../MRM.cls beside it: "Summary / Lead. / Purpose:
+%          To test. / Methods: We probe. / Note: Starred.", then "1 Introduction"
+% engines: rust MAIN1242base = 1 Error (undefined:\abssection; two <ERROR>s), "Purpose" a section 1 nested in an abstract
+%          named "Abstract"
+% expect:  0 errors, 0 warnings; the abstract named "Summary": "Lead." and three paragraphs led by bold "Purpose:",
+%          "Methods:", "Note:"; "1 Introduction"
+% status:  RED (MAIN1242base) -> GREEN (MRMABSSECTION)
+% preload: ar5iv.sty
+\documentclass{MRM}
+\begin{document}
+\title{A Title}
+\author[1]{Ann Able}{}
+\abstract[Summary]{Lead. \section{Purpose} To test. \abssection{Methods} We probe. \abssection*{Note} Starred.}
+\maketitle
+\section{Introduction}
+Body text.
+\end{document}

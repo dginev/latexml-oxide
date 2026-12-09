@@ -7,6 +7,11 @@
 //! structured frontmatter instead of leaking. Witness 2509.13644.
 use latexml_package::prelude::*;
 
+use crate::{
+  shipped_class::{class_code_lets, shipped_class_text},
+  wileynjd_cls::WILEY_ABSTRACT,
+};
+
 LoadDefinitions!({
   LoadClass!("OmniBus");
   // A real `.cls` binding owns its dependency loading (the unbound-class dep
@@ -56,8 +61,42 @@ LoadDefinitions!({
   // \citen{keys} — MRM's bare numeric citation (cite.sty convention); map to
   // \cite so references resolve rather than erroring. Witness 2509.13644.
   DefMacro!("\\citen{}", "\\cite{#1}");
-  // \abstract[heading]{body} — Wiley abstract form with an optional heading.
-  // Drop the heading (the standard "Abstract" label is emitted by the schema)
-  // and route the body through the abstract machinery.
-  DefMacro!("\\abstract[]{}", "\\lx@add@abstract{#2}");
+  // MRM.cls:1581-1589 (every copy seen: 2506.14995, 2202.01479's mrm.cls, 2409.04353, 2511.23135, 2608.27212):
+  // `\abstract[2][]` sets its text under `\let\section\@abssection`, so the template's `\section{Purpose}` in the
+  // abstract is a run-in bold "Purpose:" (were sections nested in the abstract, numbering the body's from 5); its
+  // heading names the abstract, as the family's (`wileynjd_cls`). `\@abssection` is the copy's own (:1573-1575, read
+  // after this binding); the class's, defined here where the paper ships none or its copy is not read: document-wide,
+  // as the class's at load, so globally, and each only while undefined (a paper's own stays its own).
+  RawTeX!(
+    r"\def\lx@mrm@abssection{%
+\ifx\abssection\@undefined\long\gdef\abssection{\@ifstar{\@abssection}{\@@abssection}}\fi
+\ifx\@abssection\@undefined\long\gdef\@abssection##1{{\par\textbf{##1:}\ }}\fi
+\ifx\@@abssection\@undefined\long\gdef\@@abssection##1{{\par\textbf{##1:}\ }}\fi}"
+  );
+  let copy = shipped_class_text("MRM")?;
+  if copy.is_none() {
+    RawTeX!(r"\lx@mrm@abssection");
+  }
+  RawTeX!(WILEY_ABSTRACT);
+  if copy
+    .as_deref()
+    .is_none_or(|text| class_code_lets(text, "\\section", "\\@abssection"))
+  {
+    DefMacro!("\\abstract[]{}", sub[(heading, text)] {
+      let text: Tokens = text;
+      // (a copy the loader did not read, `content::copy_is_the_stood_in_file`, defined none of the three)
+      let mut call = vec![T_CS!("\\lx@mrm@abssection"), T_CS!("\\lx@wiley@abstract"), T_BEGIN!()];
+      call.extend(heading.map(Tokens::unlist).unwrap_or_default());
+      call.extend([T_END!(), T_BEGIN!()]);
+      // (the `\let` heads a text there is: an empty `\abstract{}` adds no abstract, `\lx@add@frontmatter`)
+      if !text.to_string().trim().is_empty() {
+        call.extend([T_CS!("\\let"), T_CS!("\\section"), T_CS!("\\@abssection")]);
+      }
+      call.extend(text.unlist());
+      call.push(T_END!());
+      Tokens::new(call)
+    });
+  } else {
+    DefMacro!("\\abstract[]{}", "\\lx@wiley@abstract{#1}{#2}");
+  }
 });

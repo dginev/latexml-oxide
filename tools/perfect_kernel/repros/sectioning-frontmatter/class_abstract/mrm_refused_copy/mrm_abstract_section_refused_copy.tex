@@ -1,0 +1,24 @@
+% MRM with a copy of the class the loader does not read (it declares `mrmlocal`, and shares too few of the binding's
+% names): the copy has the class's `\let\section\@abssection`, so the binding defines the class's `\abssection`,
+% `\@abssection` and `\@@abssection` (MRM.cls:1573-1575) when `\abstract` runs, where none is defined.
+% witness: 2506.14995's MRM.cls (the code); the review's probe (a renamed copy)
+% oracle:  pdflatex (MRM.cls beside it) 0 errors (a class-name Warning): "Summary / Lead words. / Purpose: To test. /
+%          Methods: We probe. / Results: It works. / Conclusion: Done.", then "1 Introduction"
+% engines: rust MAIN1242base = 3 Errors (malformed:ltx:section), "Introduction" section 5; MRMABSSECTION 52bb424827b =
+%          1 Error (undefined:\section, `\@abssection` undefined), <ERROR> markup in the abstract
+% expect:  0 errors, 0 warnings; as mrm_abstract_section_is_a_run_in_label
+% status:  RED (52bb424827b) -> GREEN (MRMABSSECTION r1)
+% preload: ar5iv.sty
+\documentclass{MRM}
+\begin{document}
+\title{A Title}
+\author[1]{Ann Able}{}
+\abstract[Summary]{Lead words.
+\section{Purpose} To test.
+\section{Methods} We probe.
+\section{Results} It works.
+\section{Conclusion} Done.}
+\maketitle
+\section{Introduction}
+Body text.
+\end{document}

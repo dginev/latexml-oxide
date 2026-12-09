@@ -1,0 +1,25 @@
+% MRM's `\abstract[Summary]{… \section{Purpose} …}` (the template's form): the class sets the abstract's text under
+% `\let\section\@abssection`, so each `\section` there is a run-in bold label, the heading names the abstract, and the
+% body's first section is 1.
+% witness: 2506.14995 (MRM.cls:1573-1575, :1581-1589), 2202.01479, 2409.04353, 2511.23135, 2608.27212
+% oracle:  pdflatex (MRM.cls beside it) 0 errors: "Summary / Lead words. / Purpose: To test. / Methods: We probe. /
+%          Results: It works. / Conclusion: Done.", then "1 Introduction"
+% engines: rust MAIN1242base = 3 Errors (malformed:ltx:section), sections 1-4 nested in an abstract named "Abstract",
+%          "Introduction" section 5
+% expect:  0 errors, 0 warnings; the abstract named "Summary", five paragraphs, four led by bold "Purpose:", "Methods:",
+%          "Results:", "Conclusion:"; one ltx:section, "1 Introduction"
+% status:  RED (MAIN1242base) -> GREEN (MRMABSSECTION)
+% preload: ar5iv.sty
+\documentclass{MRM}
+\begin{document}
+\title{A Title}
+\author[1]{Ann Able}{}
+\abstract[Summary]{Lead words.
+\section{Purpose} To test.
+\section{Methods} We probe.
+\section{Results} It works.
+\section{Conclusion} Done.}
+\maketitle
+\section{Introduction}
+Body text.
+\end{document}
