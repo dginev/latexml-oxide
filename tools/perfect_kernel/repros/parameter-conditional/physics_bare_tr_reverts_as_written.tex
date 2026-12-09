@@ -1,0 +1,21 @@
+% witness: 2412.08690 (`\tr\ln`), 1906.04693 (`\Tr_{A}`); physics.sty:353-355 `\DeclareDocumentCommand\tr{}{\opbraces
+%          {\trace}}`: with no `{…}`, `[…]` or `(…)` after it, `\tr` is the operator itself, written `\tr`
+% oracle:  pdflatex 0 errors; "tr ln A", "Tr_A ρ", "Res f", "tr(A)", display "tr ρ" with A under it
+% engines: rust a0469fd230e 0 errors, the bare forms' tex `\operatorname{tr}` (`\trace`'s); perl 0.8.8 `\tr`
+%          (`\lx@physics@operatorP{\tr}…`)
+% expect:  0 errors, 0 warnings; tex `\tr\ln A`, `\Tr_{A}\rho`, `\Res f`, `\tr(A)`, `\tr\limits_{A}\rho`
+%          (scriptpos mid: the `\limits` reaches the operator)
+% status:  RED (a0469fd230e) -> GREEN (PHYSOPBARE r1); guard perfect_kernel_batchphysopbare
+\documentclass{article}
+\usepackage{amsmath,physics}
+\begin{document}
+$\tr\ln A$
+
+$\Tr_{A}\rho$
+
+$\Res f$
+
+$\tr(A)$
+
+\[ \tr\limits_{A}\rho \]
+\end{document}

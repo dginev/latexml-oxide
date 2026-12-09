@@ -1,0 +1,30 @@
+% witness: 2307.12529 (`\trace`, 128 formulas); physics.sty:269-273 `\DeclareMathOperator{\trace}{tr}` etc.: the
+%          document wrote `\trace`, so the formula reverts `\trace`
+% oracle:  pdflatex 0 errors; "tr ρ", "Tr ρ", "rank M", "erf(x)", "Res f", "rank_k M", display "Tr ρ" with A under
+%          it, "foo x"
+% engines: rust fa84127a3cb 0 errors, tex `\operatorname{tr}\rho` (content-tex `\trace\rho`) for each of the five;
+%          perl 0.8.8 1 error (`\Residue` undefined), `\trace`, `\Trace` revert `\tr`, `\Tr` (physics.sty.ltxml:318, :287)
+% expect:  0 errors, 0 warnings; tex `\trace\rho`, `\Trace\rho`, `\rank M`, `\erf(x)`, `\Residue f`, `\rank_{k}M`,
+%          `\Trace\limits_{A}\rho` (scriptpos mid: the `\limits` reaches the operator); the document's own
+%          `\DeclareMathOperator{\foo}` still `\operatorname{foo}x`
+% status:  RED (fa84127a3cb) -> GREEN (PHYSOPBARE r2); guard perfect_kernel_batchphysopbare
+\documentclass{article}
+\usepackage{amsmath,physics}
+\DeclareMathOperator{\foo}{foo}
+\begin{document}
+$\trace\rho$
+
+$\Trace\rho$
+
+$\rank M$
+
+$\erf(x)$
+
+$\Residue f$
+
+$\rank_k M$
+
+\[ \Trace\limits_{A}\rho \]
+
+$\foo x$
+\end{document}

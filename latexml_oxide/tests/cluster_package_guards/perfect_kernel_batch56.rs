@@ -14179,7 +14179,8 @@ fn physics_bare_mqty_prints_parentheses() {
   );
 }
 
-/// 57v: `\opbraces`' `{…}` argument prints between braces (physics.sty:279-298; KPE #356).
+/// 57v: `\opbraces`' `{…}` argument prints between braces (physics.sty:279-298; KPE #356). `\tr` is `\opbraces{\trace}`
+/// (:353), so its content applies the declared `\trace` token (OD #1263).
 #[test]
 fn physics_opbraces_keeps_its_braces() {
   let (stderr, xml) = convert_with(
@@ -14194,7 +14195,7 @@ fn physics_opbraces_keeps_its_braces() {
     &xml,
     "Math",
     &[r#"xml:id="S0.Ex1.m1""#],
-    r##"<Math mode="display" tex="\det{M}+\tr{A}" text="determinant@(M) + trace@(A)" xml:id="S0.Ex1.m1"><XMath><XMApp><XMTok meaning="plus" role="ADDOP">+</XMTok><XMDual><XMApp><XMTok meaning="determinant"/><XMRef idref="S0.Ex1.m1.2"/></XMApp><XMApp><XMTok role="OPFUNCTION" scriptpos="post">det</XMTok><XMWrap><XMTok role="OPEN" stretchy="true">{</XMTok><XMTok font="italic" role="UNKNOWN" xml:id="S0.Ex1.m1.2">M</XMTok><XMTok role="CLOSE" stretchy="true">}</XMTok></XMWrap></XMApp></XMDual><XMDual><XMApp><XMTok meaning="trace"/><XMRef idref="S0.Ex1.m1.4"/></XMApp><XMApp><XMTok role="OPFUNCTION" scriptpos="post">tr</XMTok><XMWrap><XMTok role="OPEN" stretchy="true">{</XMTok><XMTok font="italic" role="UNKNOWN" xml:id="S0.Ex1.m1.4">A</XMTok><XMTok role="CLOSE" stretchy="true">}</XMTok></XMWrap></XMApp></XMDual></XMApp></XMath></Math>"##,
+    r##"<Math mode="display" tex="\det{M}+\tr{A}" text="determinant@(M) + trace@(A)" xml:id="S0.Ex1.m1"><XMath><XMApp><XMTok meaning="plus" role="ADDOP">+</XMTok><XMDual><XMApp><XMTok meaning="determinant"/><XMRef idref="S0.Ex1.m1.2"/></XMApp><XMApp><XMTok role="OPFUNCTION" scriptpos="post">det</XMTok><XMWrap><XMTok role="OPEN" stretchy="true">{</XMTok><XMTok font="italic" role="UNKNOWN" xml:id="S0.Ex1.m1.2">M</XMTok><XMTok role="CLOSE" stretchy="true">}</XMTok></XMWrap></XMApp></XMDual><XMDual><XMApp><XMRef idref="S0.Ex1.m1.3"/><XMRef idref="S0.Ex1.m1.4"/></XMApp><XMApp><XMTok meaning="trace" role="OPFUNCTION" scriptpos="post" xml:id="S0.Ex1.m1.3">tr</XMTok><XMWrap><XMTok role="OPEN" stretchy="true">{</XMTok><XMTok font="italic" role="UNKNOWN" xml:id="S0.Ex1.m1.4">A</XMTok><XMTok role="CLOSE" stretchy="true">}</XMTok></XMWrap></XMApp></XMDual></XMApp></XMath></Math>"##,
   );
 }
 

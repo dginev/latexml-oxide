@@ -1846,11 +1846,11 @@
                   <XMHint name="qquad" role="PUNCT" width="20pt"/>
                   <XMDual xml:id="S1.Ex16.m1.2">
                     <XMApp>
-                      <XMTok meaning="trace"/>
+                      <XMRef idref="S1.Ex16.m1.3"/>
                       <XMRef idref="S1.Ex16.m1.4"/>
                     </XMApp>
                     <XMApp>
-                      <XMTok role="OPFUNCTION" scriptpos="post">tr</XMTok>
+                      <XMTok meaning="trace" role="OPFUNCTION" scriptpos="post" xml:id="S1.Ex16.m1.3">tr</XMTok>
                       <XMWrap>
                         <XMTok role="OPEN" stretchy="true">(</XMTok>
                         <XMApp xml:id="S1.Ex16.m1.4">
@@ -1864,7 +1864,7 @@
                   </XMDual>
                   <XMHint name="qquad" role="PUNCT" width="20pt"/>
                   <XMApp xml:id="S1.Ex16.m1.5">
-                    <XMTok meaning="trace" role="OPFUNCTION" scriptpos="post">Tr</XMTok>
+                    <XMTok meaning="trace" name="Trace" role="OPFUNCTION" scriptpos="post">Tr</XMTok>
                     <XMTok font="italic" name="rho" role="UNKNOWN">ρ</XMTok>
                   </XMApp>
                   <XMHint name="qquad" role="PUNCT" width="20pt"/>
@@ -1875,15 +1875,15 @@
                   <XMHint name="qquad" role="PUNCT" width="20pt"/>
                   <XMDual xml:id="S1.Ex16.m1.7">
                     <XMApp>
-                      <XMTok meaning="error-function"/>
+                      <XMRef idref="S1.Ex16.m1.8"/>
                       <XMRef idref="S1.Ex16.m1.9"/>
                     </XMApp>
                     <XMApp>
-                      <XMTok role="OPFUNCTION" scriptpos="post">erf</XMTok>
+                      <XMTok meaning="error-function" name="erf" role="OPFUNCTION" scriptpos="post" xml:id="S1.Ex16.m1.8">erf</XMTok>
                       <XMWrap>
-                        <XMTok role="OPEN" stretchy="true">(</XMTok>
+                        <XMTok role="OPEN" stretchy="false">(</XMTok>
                         <XMTok font="italic" role="UNKNOWN" xml:id="S1.Ex16.m1.9">x</XMTok>
-                        <XMTok role="CLOSE" stretchy="true">)</XMTok>
+                        <XMTok role="CLOSE" stretchy="false">)</XMTok>
                       </XMWrap>
                     </XMApp>
                   </XMDual>
@@ -1894,9 +1894,9 @@
                       <XMRef idref="S1.Ex16.m1.12"/>
                     </XMApp>
                     <XMApp>
-                      <XMTok meaning="residue" role="OPFUNCTION" scriptpos="post" xml:id="S1.Ex16.m1.11">Res</XMTok>
+                      <XMTok meaning="residue" name="Residue" role="OPFUNCTION" scriptpos="post" xml:id="S1.Ex16.m1.11">Res</XMTok>
                       <XMWrap>
-                        <XMTok role="OPEN" stretchy="false">[</XMTok>
+                        <XMTok role="OPEN" stretchy="true">[</XMTok>
                         <XMApp xml:id="S1.Ex16.m1.12">
                           <XMTok font="italic" role="UNKNOWN">f</XMTok>
                           <XMDual>
@@ -1908,7 +1908,7 @@
                             </XMWrap>
                           </XMDual>
                         </XMApp>
-                        <XMTok role="CLOSE" stretchy="false">]</XMTok>
+                        <XMTok role="CLOSE" stretchy="true">]</XMTok>
                       </XMWrap>
                     </XMApp>
                   </XMDual>

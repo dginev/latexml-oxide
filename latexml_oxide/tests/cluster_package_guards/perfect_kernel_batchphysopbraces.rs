@@ -6,7 +6,7 @@ use latexml::util::test::{assert_element, convert_with, xml_elements};
 use super::perfect_kernel_batch46::{error_count, warning_count};
 
 /// The value of attribute `name` in `element`'s start tag.
-fn attr<'a>(element: &'a str, name: &str) -> &'a str {
+pub(crate) fn attr<'a>(element: &'a str, name: &str) -> &'a str {
   let start_tag = &element[..element.find('>').unwrap()];
   let key = format!(" {name}=\"");
   let from = start_tag.find(&key).map(|i| i + key.len()).unwrap();

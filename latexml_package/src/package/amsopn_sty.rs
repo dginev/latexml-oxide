@@ -1,4 +1,36 @@
 use crate::prelude::*;
+
+/// `\DeclareMathOperator`'s definition (Perl amsopn.sty.ltxml:23-29 `DefMathI`): `cs` typesets `\operatorname{text}`
+/// (`\operatorname*` when starred), a function to the parser (the starred form an operator). `meaning` is the one a
+/// binding gives an operator its package declares (physics.sty:269-273 `\trace`); a document's declaration has none.
+pub fn declare_math_operator(
+  cs: Token,
+  star: bool,
+  text: Tokens,
+  meaning: Option<&str>,
+) -> Result<()> {
+  let mut presentation = vec![T_CS!("\\operatorname")];
+  if star {
+    presentation.push(T_OTHER!("*"));
+  }
+  presentation.push(T_BEGIN!());
+  presentation.extend(text.unlist());
+  presentation.push(T_END!());
+  // Perl L26-29: scriptpos => ($star ? \&doScriptpos : 'post') — the starred form's is `mid` in
+  // display, read with the wrapper's properties at digestion (dialect.rs); revert_as => 'context'
+  // (Perl passes it; the wrapped DefMath does not read it).
+  let opts = MathPrimitiveOptions {
+    role: Some(if star { "OPERATOR" } else { "OPFUNCTION" }.to_string()),
+    meaning: meaning.map(str::to_string),
+    font: Some(fontmap!(family => "serif", series => "medium", shape => "upright").into()),
+    scriptpos: if star { None } else { Some("post".to_string()) },
+    dynamic_scriptpos: star,
+    revert_as: Some(Cow::Borrowed("context")),
+    ..Default::default()
+  };
+  def_math(cs, None, Tokens::new(presentation), opts)
+}
+
 LoadDefinitions!({
   RequirePackage!("amsgen");
 
@@ -47,25 +79,7 @@ LoadDefinitions!({
       }
       unread_vec(std::mem::take(&mut name));
     }
-    let has_star = star.is_some();
-    let mut presentation = vec![T_CS!("\\operatorname")];
-    if has_star {
-      presentation.push(T_OTHER!("*"));
-    }
-    presentation.push(T_BEGIN!());
-    presentation.extend(text.unlist());
-    presentation.push(T_END!());
-    // Perl L26-29: scriptpos => ($star ? \&doScriptpos : 'post') — the starred form's is `mid` in
-    // display, read with the wrapper's properties at digestion (dialect.rs); revert_as => 'context'
-    // (Perl passes it; the wrapped DefMath does not read it).
-    let opts = MathPrimitiveOptions {
-      role: Some(if has_star { "OPERATOR" } else { "OPFUNCTION" }.to_string()),
-      font: Some(fontmap!(family => "serif", series => "medium", shape => "upright").into()),
-      scriptpos: if has_star { None } else { Some("post".to_string()) },
-      dynamic_scriptpos: has_star,
-      revert_as: Some(Cow::Borrowed("context")),
-      ..Default::default()};
-    def_math(cs, None, Tokens::new(presentation), opts)?;
+    declare_math_operator(cs, star.is_some(), text, None)?;
     if !name.is_empty() {
       let operator = T_CS!(s!("\\lx@amsopn@{}", cs.to_string().trim_start_matches('\\')));
       let_i(&operator, &cs, None);

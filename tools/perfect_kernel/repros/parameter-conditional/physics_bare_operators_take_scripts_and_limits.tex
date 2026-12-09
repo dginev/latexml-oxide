@@ -1,0 +1,15 @@
+% witness: physics.sty:269-273 `\DeclareMathOperator` (amsopn.sty:50-53 `\qopname\newmcodes@ o`: `\mathop` with
+%          `\nolimits`, which a following `\limits` overrides)
+% oracle:  pdflatex 0 errors; "tr_A ρ + rank² M + erf⁻¹(x) + Res_{z=0} f + Tr_B σ" (inline: scripts beside); display
+%          "tr ρ + Res f + tr_A(ρ) + Tr²(x)" with A and z=0 set under tr and Res (`\limits`)
+% engines: rust 23395a25c1e 1 error (`\Residue` undefined), `\limits` ignored (scripts beside in display); perl 0.8.8
+%          the same error
+% expect:  0 errors, 0 warnings; the scripts attach to the operator, which applies to what follows; in display
+%          `\limits` sets the script under it (scriptpos mid)
+% status:  RED (23395a25c1e) -> GREEN (PHYSOPBARE); guard perfect_kernel_batchphysopbare
+\documentclass{article}
+\usepackage{amsmath,physics}
+\begin{document}
+$\trace_{A}\rho + \rank^2 M + \erf^{-1}(x) + \Residue_{z=0} f + \Trace\limits_{B} \sigma$
+\[ \trace\limits_{A}\rho + \Residue\limits_{z=0} f + \tr_A(\rho) + \Tr^2(x) \]
+\end{document}
