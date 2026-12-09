@@ -2,7 +2,8 @@
 % oracle:  pdflatex 0 errors; the second read re-declares the same T3 commands
 % engines: rust int36a = 0 errors, "*̃a @ n" (no T3 map); 77x r1 = Fatal:Timeout (the rebinding saved its own wrappers
 %          as the kernel accents, which then expanded to themselves); Perl 1 Error (`\textipa` undefined)
-% expect:  0 errors, 0 warnings; "X: ä é ñ ä é a̰ ə n̥."
+% expect:  0 errors, 0 warnings; "X: ä é ñ ä é a̰ ə n̥.";
+%          each `\textipa` an `ltx_tipa` text tagged und-fonipa (TIPA2896; oracle LaTeXML PR 2896 tipa.sty.ltxml:36-48)
 % status:  GREEN (77x r2, t3enc_def.rs keeps the first saved kernel accents)
 \documentclass{article}
 \usepackage[T1]{fontenc}

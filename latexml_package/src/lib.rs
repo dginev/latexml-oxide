@@ -1173,6 +1173,7 @@ pub const BINDINGS: &[(&str, &str, BindingLoader)] = &[
   ("euler", "sty", package::euler_sty::load_definitions),
   ("eulervm", "sty", package::eulervm_sty::load_definitions),
   ("exscale", "sty", package::exscale_sty::load_definitions),
+  ("extraipa", "sty", package::extraipa_sty::load_definitions),
   ("fourier", "sty", package::fourier_sty::load_definitions),
   ("helvet", "sty", package::helvet_sty::load_definitions),
   ("ifsym", "sty", package::ifsym_sty::load_definitions),

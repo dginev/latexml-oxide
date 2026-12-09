@@ -1,0 +1,16 @@
+% witness: LaTeXML PR 2896 tipa.sty.ltxml:36-48 (`\textipa` as `<ltx:text xml:lang='und-fonipa' class='ltx_tipa'>`)
+% oracle:  pdflatex 0 `!`; tipa.sty:75 `\textipa{#1}` = `{\tipaencoding #1}`, the argument in T3 in a group
+% engines: rust MAINDEC09c = the characters with no element ("ˈfɔnɪks"), math `tex="\text{{S}}"`; Perl (PR 2896) the
+%          element, math `tex="\text{ʃ}"`
+% expect:  0 errors, 0 warnings; each `\textipa` one `<text class="ltx_tipa" xml:lang="und-fonipa">`, bold kept outside,
+%          the font back to OT1 after it ("S" after), an empty one empty; in a formula an XMText carrying the class
+%          and the tag, its tex the characters
+% status:  RED (MAINDEC09c) -> GREEN (TIPA2896, tipa_sty.rs `\lx@tipa@text`)
+\documentclass{article}
+\usepackage{amsmath}
+\usepackage{tipa}
+\begin{document}
+Say \textipa{"fOnIks} S \textbf{\textipa{T@N}} and \textipa{}.
+
+In math $\text{\textipa{S}}_2$.
+\end{document}

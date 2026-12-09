@@ -409,7 +409,7 @@ LoadDefinitions!({
         rev_toks.extend(letter.unlist_ref().iter().copied());
         let reversion = Tokens::new(rev_toks);
         let tbox = tex_character::apply_accent(
-          letter, entry.combiner, entry.standalone, Some(reversion))?;
+          letter, &entry.combiner.to_string(), entry.standalone, Some(reversion))?;
         vec![tbox.into()]
       } else {
         // Unknown accent: overlay glyph on letter using \lx@overlay

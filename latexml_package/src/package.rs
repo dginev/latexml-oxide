@@ -191,6 +191,7 @@ pub mod expl3_sty;
 pub mod exscale_sty;
 pub mod extarticle_cls;
 pub mod extbook_cls;
+pub mod extraipa_sty;
 pub mod extreport_cls;
 pub mod fancybox_sty;
 pub mod fancyhdr_sty;
