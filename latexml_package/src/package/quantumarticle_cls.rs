@@ -172,20 +172,14 @@ LoadDefinitions!({
   // own line with no explicit close, body followed by
   // `\bibliography{...}`). Mirror revtex4_support_sty.rs:79-98 so
   // the bare form opens <ltx:acknowledgements> and the bibliography
-  // / end of document auto-closes it. The tolerant \endacknowledgments
-  // closes only if the element is still open (covers cases where
-  // user did write \begin{acknowledgments}...\end{acknowledgments}
-  // and our opener+auto-close already wrapped the body).
+  // / end of document auto-closes it. `\endacknowledgments` closes it when still open, and passes with a Warning
+  // when a bibliography or sectional unit closed it already (OD #1275).
   // ltx:acknowledgements Tag (autoClose + inlist=toc) is global — set in
   // latex_constructs.rs (arXiv-fork 23771504 removed the binding-local copies).
   DefConstructor!("\\acknowledgments", "<ltx:acknowledgements name='#name'>",
     properties => { Ok(stored_map!("name" => digest_in_group(T_CS!("\\acknowledgmentsname"))?)) });
   DefConstructor!("\\endacknowledgments", sub[document, _whatsit, _props] {
-    let cur = document.get_node().clone();
-    let has_open = document.findnode("ancestor-or-self::ltx:acknowledgements", Some(&cur)).is_some();
-    if has_open {
-      document.close_element("ltx:acknowledgements")?;
-    }
+    engine::latex_constructs::end_acknowledgements(document, "acknowledgments")?;
   });
   DefMacro!("\\acknowledgmentsname", "Acknowledgements");
   Let!("\\acknowledgements", "\\acknowledgments");

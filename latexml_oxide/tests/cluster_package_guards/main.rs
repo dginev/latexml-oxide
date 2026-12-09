@@ -426,6 +426,8 @@ mod perfect_kernel_batchaaailabel;
 mod perfect_kernel_batchaalongext;
 mod perfect_kernel_batchabsfix;
 mod perfect_kernel_batchabsname;
+/// ACKBLOCK: an acknowledgements environment keeps its blocks; its end passes, reported, when a unit closed it.
+mod perfect_kernel_batchackblock;
 mod perfect_kernel_batchacmteaser;
 mod perfect_kernel_batchagukeypoints;
 mod perfect_kernel_batchalgo397;

@@ -1,0 +1,17 @@
+% revtex's {acknowledgments} with the bibliography inside: its end passed silently (a tolerant close, 2202.04803);
+% it now shares the kernel's end and reports the bibliography that closed the element (OD #1275).
+% witness: 2202.04803 (the tolerant close's driver)
+% oracle:  pdflatex 0 errors
+% engines: rust base 0 errors 0 warnings, head 0 errors 1 warning; perl 1 error
+% expect:  0 errors, 1 warning naming <ltx:bibliography>
+% status:  RED -> GREEN (ACKBLOCK)
+\documentclass{revtex4-2}
+\begin{document}
+\title{T}\author{A}\maketitle
+\section{Intro}
+Body text \cite{a}.
+\begin{acknowledgments}
+We thank the referees.
+\begin{thebibliography}{9}\bibitem{a} A. Author, Title.\end{thebibliography}
+\end{acknowledgments}
+\end{document}

@@ -14888,7 +14888,7 @@ own (no hook label is pushed for them, as on the LaTeX of the era). Repro `loade
 ### 766. A paragraph break inside an inline-only frontmatter item is a line break (Perl: the paragraphs run together)
 
 A frontmatter item is digested in text mode (Perl `digestFrontmatterItem` → `DigestText`), where `\par` closes no
-paragraph, so an item whose element holds only inline content — `Inline.model`: no `ltx:p`, but `ltx:break` —
+paragraph, so an item whose element sets its text inline — no `ltx:p`, but `ltx:break` (`Inline.model`; #1275) —
 ran its paragraphs together into one text: apa.cls's `\acknowledgements{We thank …\n\nCorrespondence to …}` (#763)
 read "…agency. Correspondence…". By user ruling (2026-10-18) such a paragraph break is a line break of the item.
 
