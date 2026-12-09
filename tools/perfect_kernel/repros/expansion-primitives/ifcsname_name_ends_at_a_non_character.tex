@@ -1,0 +1,27 @@
+% \ifcsname ends its name at the first non-character token as \csname does (pdftex.web:38696, tex.web §372-373): an
+%   error, the token read again after the test (a `\noexpand`ed `\foo` as plain `\foo`, tex.web §358, §325), the
+%   rest up to the real \endcsname typeset ("Extra \endcsname"); inside an \edef too.
+% oracle:  pdflatex 7 `!` (4 "Missing \endcsname inserted", 3 "Extra \endcsname"); "C DE. / [GT] / [ / T] / [F]"
+% engines: rust (MAIN1242base) 0 errors, the tokens skipped ("[T]" for both `\noexpand\foo` and `\par`); perl 1 error
+%          each, skipped
+% expect:  7 errors, the text as pdflatex's
+% status:  RED (MAIN1242base) -> GREEN (IFCSNAMEEND, OD #1260)
+% row:     errors 7
+% row:     has `<p>C DE.</p>`
+% row:     has `<p>[GT]</p>`
+% row:     has `<p>[</p>`
+% row:     has `<p>T]</p>`
+% row:     has `<p>[F]</p>`
+\documentclass{article}
+\def\foo{G}
+\expandafter\def\csname\endcsname{}
+\edef\y{\ifcsname zzq\relax\endcsname T\else F\fi}
+\begin{document}
+C \ifcsname a\relax\endcsname D\fi E.
+
+[\ifcsname\noexpand\foo\endcsname T\else F\fi]
+
+[\ifcsname a\par\endcsname T\else F\fi]
+
+[\y]
+\end{document}

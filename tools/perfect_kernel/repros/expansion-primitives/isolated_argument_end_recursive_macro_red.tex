@@ -1,0 +1,15 @@
+% mechanism: ISOLATEDARGLOOP — a self-recursive macro whose undelimited argument read meets the end of an isolated
+%   argument (`\footnote{…}`, `\author{…}`) gets an empty argument quietly every round (gullet.rs
+%   `note_missing_argument`: only the end of all input is reported, OD #304), so it loops; SHARED (Perl
+%   Parameter.pm:93-97: 101 "Missing argument" + Fatal)
+% witness: 1912.08447, 2008.11631, 2406.19914 (RC_AGNAUTHORS C, reached through FMCUTREADER)
+% oracle:  pdflatex 1 `!` ("Paragraph ended before \nm was complete", tex.web §395-396), the call dropped; "A", the
+%          mark and "B" kept, the note empty
+% engines: rust (IFCSNAMEEND) Fatal:Timeout:Recursion; perl 101 errors + Fatal
+% expect:  errors 1, fatals 0; "A" and "B" kept around the note
+% status:  RED
+\documentclass{article}
+\def\nm#1{\ifx#1\empty Patrizio Neff\else\expandafter\nm\fi}
+\begin{document}
+A \footnote{\nm neff} B
+\end{document}

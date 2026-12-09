@@ -1,0 +1,12 @@
+% mechanism: FMCUTREADER, the silent variant of `frontmatter_cut_recursive_reader_red.tex`: a delimited reader whose
+%   delimiter ends the field is written back as `\nm n` (its cover stops at the call), so the name is read wrong
+%   with no diagnostic; RUST-ONLY (Perl "Patrizio Neff")
+% witness: 1912.08447, 2008.11631, 2406.19914 (RC_AGNAUTHORS A)
+% oracle:  pdflatex 0 `!`; "T / Patrizio Neff / Body."
+% engines: rust (IFCSNAMEEND) 0 errors, 3 warnings, `<personname>Patrizio Neffn`
+% expect:  errors 0; has `<personname>Patrizio Neff</personname>`, lacks `Neffn`
+% status:  RED
+\documentclass{article}
+\def\nm#1\empty{Patrizio Neff}
+\title{T}\author{\nm neff\empty}
+\begin{document}\maketitle Body.\end{document}

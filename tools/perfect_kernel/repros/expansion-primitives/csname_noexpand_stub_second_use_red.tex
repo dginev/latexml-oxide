@@ -1,0 +1,22 @@
+% RED (CSNAMENOEXPUNDEF): a control sequence undefined at its first use gets LaTeXML's error stub, a defined
+%   non-expandable constructor, so a later `\noexpand` leaves it plain: in a name it is discarded as an undefined one
+%   (tex.web §370) with no word, and `\ifx` finds it equal to itself. TeX: each use is undefined, `\noexpand` marks it
+%   (tex.web §358), it ends the name ("Missing \endcsname inserted") and its re-read is "Undefined control sequence".
+% oracle:  pdflatex 7 `!` (3 "Undefined control sequence", 2 "Missing \endcsname inserted", 2 "Extra \endcsname");
+%          "[] / [T] / [Y] / [F][]"
+% engines: rust (MAIN1242base, IFCSNAMEEND round 1) 1 error, "[T][\undefinedzz]" on the last line; marking the stub
+%          in `is_dont_expandable` fixed this file but moved l3fp's `\fp_to_tl:n{1 \undefinedzz 2}` from "0" to
+%          "nan" (pdflatex "12"), so it was not taken
+% expect:  5 errors (pdflatex's less the undefined re-reads LaTeXML reports once per name), "[F][]"
+% status:  RED
+\documentclass{article}
+\expandafter\def\csname a\endcsname{T}
+\begin{document}
+[\undefinedzz]
+
+[\csname a\noexpand\undefinedzz\endcsname]
+
+[\ifcsname a\noexpand\undefinedzz\endcsname Y\else N\fi]
+
+[\expandafter\ifx\noexpand\undefinedzz\undefinedzz T\else F\fi][\noexpand\undefinedzz]
+\end{document}

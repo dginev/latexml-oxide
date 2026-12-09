@@ -3949,13 +3949,6 @@ pub fn read_until_brace() -> Result<Option<Tokens>> {
   }
 }
 
-pub fn read_cs_name() -> Result<Token> { read_cs_name_inner(false) }
-
-/// Quiet version of read_cs_name — used by \ifcsname.
-/// In TeX, \ifcsname silently skips non-expandable CS tokens and returns the constructed name
-/// without emitting errors (unlike \csname which DOES emit errors).
-pub fn read_cs_name_quiet() -> Result<Token> { read_cs_name_inner(true) }
-
 thread_local! {
   /// e-TeX `\ifincsname` (etex.ch "Implement \ifincsname"): depth of the
   /// `\csname…\endcsname` scans in progress. utf8.def:55-90's octet handlers
@@ -4000,7 +3993,10 @@ pub fn expand_as_file_name<T: Into<Tokens>>(tokens: T) -> Result<Tokens> {
   expand_as_csname_text(tokens)
 }
 
-fn read_cs_name_inner(quiet: bool) -> Result<Token> {
+/// Reads a name to `\endcsname`, for `\csname` and e-TeX's `\ifcsname` alike (Perl Gullet.pm `readCSName`): both
+/// read with `get_x_token` until a non-character token, then complain unless it is `\endcsname` (tex.web §372-373,
+/// pdftex.web `if_cs_code`).
+pub fn read_cs_name() -> Result<Token> {
   CSNAME_DEPTH.set(CSNAME_DEPTH.get() + 1);
   let _csname_scope = CsnameScope;
   // TeX does NOT store the csname with the leading `\`, BUT stores active chars with a flag
@@ -4031,6 +4027,8 @@ fn read_cs_name_inner(quiet: bool) -> Result<Token> {
     // 65 manuals: babel's `\csname l@\beamer@torinoth@language\endcsname`
     // in beamer2thesis, gckanbun's pgf arrow declarations …). Perl consumes
     // the `\endcsname` but also emits a second error; pdflatex emits one.
+    // A stub `\noexpand`ed after its first use comes plain, so it too is discarded here (pdflatex: "Missing
+    // \endcsname", row CSNAMENOEXPUNDEF); a `\noexpand`ed undefined one comes as its marker and ends the name below.
     if token.get_catcode() == Catcode::CS && is_error_stub(&token) {
       continue;
     }
@@ -4153,7 +4151,7 @@ fn read_cs_name_inner(quiet: bool) -> Result<Token> {
                 } else {
                   letted.with_str(|s| cs.push_str(s));
                 }
-              } else if !quiet {
+              } else {
                 if *CSNAME_TRACE {
                   csname_trace_lookahead("let", &cs, &token)?;
                 }
@@ -4173,29 +4171,32 @@ fn read_cs_name_inner(quiet: bool) -> Result<Token> {
               }
             },
             _ => {
-              if !quiet {
-                if lookup_definition(&token)?.is_some() {
-                  if *CSNAME_TRACE {
-                    csname_trace_lookahead("def", &cs, &token)?;
-                  }
-                  let message = s!(
-                    "The control sequence {:?} should not appear between \\csname and \\endcsname (partial cs so far: {:?})",
-                    token,
-                    cs
-                  );
-                  Error!("unexpected", token, message);
-                } else {
-                  let message = s!("The token {:?} is not defined", token);
-                  Error!("undefined", token, message);
+              // A `\noexpand`ed token is named, and read again, as its plain self (tex.web §358 `cur_cs`, §325
+              // `back_input` of `cur_tok`): `\ifcsname\noexpand\foo\endcsname` expands `\foo` after the error. An
+              // undefined one too ends the name ("Missing \endcsname"); the re-read reports it undefined.
+              let shadowed = token.noexpand_shadowed();
+              let noexpanded = shadowed.is_some();
+              let token = shadowed.unwrap_or(token);
+              if noexpanded || lookup_definition(&token)?.is_some() {
+                if *CSNAME_TRACE {
+                  csname_trace_lookahead("def", &cs, &token)?;
                 }
-                // §373 back_error recovery, as above.
-                unread_one(token);
-                break;
+                let message = s!(
+                  "The control sequence {:?} should not appear between \\csname and \\endcsname (partial cs so far: {:?})",
+                  token,
+                  cs
+                );
+                Error!("unexpected", token, message);
+              } else {
+                let message = s!("The token {:?} is not defined", token);
+                Error!("undefined", token, message);
               }
+              // §373 back_error recovery, as above.
+              unread_one(token);
+              break;
             },
           }
         }
-        // In quiet mode (ifcsname), just skip the CS token
       },
       Catcode::SPACE => cs.push(' '), // Keep newlines from having \n!
       _ => {
@@ -4217,7 +4218,7 @@ fn read_cs_name_inner(quiet: bool) -> Result<Token> {
 }
 
 thread_local! {
-  /// The buffer [`read_cs_name_inner`] spells a name in, kept across `\csname`s. `ManuallyDrop`: no TLS
+  /// The buffer [`read_cs_name`] spells a name in, kept across `\csname`s. `ManuallyDrop`: no TLS
   /// destructor to register or check on this hot path; the buffer goes with the thread, as the roots do.
   static CS_NAME_BUFFER: std::mem::ManuallyDrop<Cell<String>> =
     const { std::mem::ManuallyDrop::new(Cell::new(String::new())) };

@@ -2072,7 +2072,7 @@ pub fn generate_error_stub(token: &Token) -> Result<Token> {
     // The stub's provenance travels with the NAME (tex.web §370 discards an
     // undefined cs inside `\csname…\endcsname`; a defined non-expandable one
     // takes the §373 `back_error` path): `<cs>:error@stub`, read by
-    // `gullet::read_cs_name_inner` — not a global "last stubbed token", which
+    // `gullet::read_cs_name` — not a global "last stubbed token", which
     // went stale across interleaved stubs.
     // (at the stub's own scope: a locked name's stub that ends with its group leaves the binding, which is no stub)
     assign_value_sym(

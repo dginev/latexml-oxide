@@ -1,0 +1,20 @@
+% mechanism: MATCHABANDONTOKEN through an expl3 name — `\cs_new:cpn {z\noexpand\foo}` stops the name at `\foo`
+%   ("Missing \endcsname"), so `\z` is defined with the delimiter `\foo\endcsname`; `\use:c{z}` then meets `]`, and
+%   `\use:c{z\noexpand\undefv}` meets `\undefv`, neither the delimiter. TeX drops the token it read (tex.web §398);
+%   ours puts it back (gullet.rs `read_match`, as Perl Gullet.pm:619), so `]` and `\undefv` are read again
+% witness: none (synthetic); sibling of `expansion-primitives/macro_mismatch_consumes_the_token_red.tex`
+% oracle:  pdflatex 5 `!`; "[[N][]"
+% engines: rust (IFCSNAMEEND round 2) 6 errors (2 expected:Match, unexpected:\foo, unexpected:\undefv,
+%          unexpected:\endcsname, undefined:\undefv), "[][N][\undefv]"; perl 0.8.8 2 errors, "[Z][N][Z]"
+% expect:  errors 5, "[[N][]"
+% status:  RED
+\documentclass{article}
+\def\foo{F}
+\ExplSyntaxOn
+\cs_new:cpn {z\noexpand\foo} {Z}
+\ExplSyntaxOff
+\begin{document}
+\ExplSyntaxOn
+[\use:c{z}] [\cs_if_exist:cTF{zF}{E}{N}] [\use:c{z\noexpand\undefv}]
+\ExplSyntaxOff
+\end{document}

@@ -1,0 +1,19 @@
+% expl3's `c` arguments build a name with `\cs:w`/`\if_cs_exist:w` (`\csname`, `\ifcsname`): `\cs_if_exist:cTF` and
+%   `\use:c` over a name holding a `\relax` end the name there ("Missing \endcsname inserted", tex.web §372-373,
+%   pdftex.web:38691-38696) and test or call what was read; well-formed names are unchanged.
+% oracle:  pdflatex 6 `!` (4 "Missing \endcsname inserted", 2 "Extra \endcsname"); "[Y][N][T][Y][T]"
+% engines: rust (MAIN1242base) 3 errors (the `\ifcsname` ones read on silently), the same text
+% expect:  6 errors as pdflatex, the same text
+% status:  RED (MAIN1242base) -> GREEN (IFCSNAMEEND, OD #1260)
+% row:     errors 6
+% row:     has `<p>[Y][N][T][Y][T]</p>`
+\documentclass{article}
+\expandafter\def\csname a\endcsname{T}
+\begin{document}
+\ExplSyntaxOn
+[\cs_if_exist:cTF{a\relax}{Y}{N}]
+[\cs_if_exist:cTF{zzq\relax}{Y}{N}]
+[\use:c{a\relax}]
+[\cs_if_exist:cTF{a}{Y}{N}][\use:c{a}]
+\ExplSyntaxOff
+\end{document}

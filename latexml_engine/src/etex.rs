@@ -622,10 +622,10 @@ LoadDefinitions!({
   // and Perl plain_base.pool.ltxml:40/:56 do. Witness math0402285.
   Let!("\\lx@ifdefined", "\\ifdefined");
 
-  // \ifcsname stuff \endcsname.
-  // Uses CSNameQuiet — unlike \csname, \ifcsname does NOT emit errors
-  // for non-expandable CS tokens encountered during expansion (TeX §506-507).
-  DefConditional!("\\ifcsname CSNameQuiet", sub[(t)] {
+  // \ifcsname stuff \endcsname — the name is read as `\csname` reads it (pdftex.web `if_cs_code`): the first
+  // non-character token that is not `\endcsname` ends it with "Missing \endcsname inserted" and is read again, so a
+  // `\fi` in the name no longer loops (witnesses 1912.08447, 2008.11631, 2406.19914; OD #1260, KPE #1414).
+  DefConditional!("\\ifcsname CSName", sub[(t)] {
     has_meaning(&t)
   });
 
@@ -659,8 +659,13 @@ LoadDefinitions!({
     if let Some(Stored::Conditional(defn)) = lookup_definition_stored(&if_token)?
       && defn.conditional_type == ConditionalType::If
         && let Some(ref test) = defn.test {
-          let args = defn.read_arguments()?;
-          return Ok(!(test(args)?));
+          // The inverted test is still the test (pdftex.web:11885): a `\fi` or `\else` met reading its arguments
+          // gets TeX's `\relax` (tex.web:9898), as without `\unless`; Perl reads them after the test (KPE #1414).
+          let frame = ::latexml_core::state::top_if_frame();
+          frame.iter().for_each(|f| f.borrow_mut().parsing = true);
+          let args = defn.read_arguments();
+          frame.iter().for_each(|f| f.borrow_mut().parsing = false);
+          return Ok(!(test(args?)?));
         }
     let msg = s!("\\unless should not be followed by {}", if_token.stringify());
     Error!("unexpected", if_token, msg);

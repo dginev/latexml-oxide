@@ -917,7 +917,8 @@ impl Parameters {
   /// `read_arguments` for a macro call: `None` when the call does not match its
   /// definition — a `\def` parameter text's leading delimiter is not there
   /// (tex.web §397-398 "Use of \x doesn't match its definition": reported, the
-  /// token backed up, the macro IGNORED). Perl reports it and expands the macro
+  /// macro IGNORED, every token read for the call consumed; we put them back as Perl does, row
+  /// MATCHABANDONTOKEN). Perl reports it and expands the macro
   /// anyway, so a self-calling `\def\lp\x{\lp}` met with `\lp\y` re-reports to
   /// its error cap; the expansion loop has no cap and ran to the digestion fuse.
   /// Arguments after the miss are not read (TeX stops at the mismatch).

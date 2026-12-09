@@ -1,0 +1,17 @@
+% mechanism: MATCHABANDONTOKEN — a macro call whose leading delimiter is not next ("Use of \z doesn't match its
+%   definition") is abandoned with the token it read: tex.web §398 reports and returns with no back_input, so
+%   `\undefv` and `]` are gone. Ours puts the token back (gullet.rs `read_match`'s `unread_vec`, as Perl
+%   Gullet.pm:604 `readMatch`), so it is read again; SHARED in origin (OD #295: Perl also expands the macro)
+% witness: none (synthetic); siblings: a matched delimiter token
+%          (`macro_mismatch_consumes_the_matched_delimiter_red.tex`) and an expl3 `:c` name
+%          (`expl3/use_c_name_with_noexpand_mismatch_consumes_the_token_red.tex`)
+% oracle:  pdflatex 2 `!` (2 "Use of \z doesn't match its definition"); "[] ["
+% engines: rust (MAIN1242base, IFCSNAMEEND round 1) 3 errors (2 "Missing argument Match:\foo", 1 undefined
+%          \undefv), "[\undefv] []" with \undefv an ERROR box; perl 0.8.8 3 errors, "[Z\undefv] [Z]"
+% expect:  errors 2, "[] ["
+% status:  RED
+\documentclass{article}
+\def\z\foo{Z}
+\begin{document}
+[\z\undefv] [\z]
+\end{document}
