@@ -1,0 +1,13 @@
+% witness: physics.sty:353-355 `\tr` expands to `\opbraces{\trace}`, so the `\trace` it applies is looked up at use: a
+%          document's `\renewcommand\trace` reaches `\tr` (`\Residue` and `\Res` alike)
+% oracle:  pdflatex 0 errors; "TR(A) + TR B + RES{f} + RES g + Tr(C)"
+% engines: rust 23395a25c1e 0 errors, `\tr(A)` "tr(A)" (a copy of the old `\trace`); perl 0.8.8 the same
+% expect:  0 errors, 0 warnings; `\tr(A)` applies TR, `\Res{f}` RES, `\Tr(C)` keeps trace
+% status:  RED (23395a25c1e) -> GREEN (PHYSOPBARE); guard perfect_kernel_batchphysopbare
+\documentclass{article}
+\usepackage{amsmath,physics}
+\renewcommand\trace{\operatorname{TR}}
+\renewcommand\Residue{\operatorname{RES}}
+\begin{document}
+$\tr(A) + \trace B + \Res{f} + \Residue g + \Tr(C)$
+\end{document}

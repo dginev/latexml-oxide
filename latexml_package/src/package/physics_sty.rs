@@ -109,9 +109,9 @@ const PHYS_TRIGBRACES: &[&str] = &[
   "coth", "log", "ln",
 ];
 
-/// physics.sty:348-355: the commands built on `\opbraces{ m g o d() }`, whose `{…}` argument
-/// prints between braces.
-const PHYS_OPBRACES: &[&str] = &["exp", "det", "Pr", "tr", "Tr", "Res"];
+/// physics.sty:348-352: the commands built on `\opbraces{ m g o d() }`, whose `{…}` argument
+/// prints between braces (`\tr`, `\Tr`, `\Res` are `\opbraces` itself: `phys_opbraces`).
+const PHYS_OPBRACES: &[&str] = &["exp", "det", "Pr"];
 
 /// The spaces before the next token, read off the input.
 fn phys_skip_spaces() -> Result<Vec<Token>> {
@@ -341,6 +341,55 @@ fn phys_mark_opfunction(document: &mut Document) -> Result<()> {
   Ok(())
 }
 
+/// physics.sty:279-298 `\opbraces{ m g o d() }` applied to `op`: a `{…}`, else a `[…]`, else a `(…)` argument is
+/// fenced, what follows it stays in the input; with none, `None`. `rev_head` reverts the command (`\opbraces{#2}`,
+/// or `\tr` for physics.sty:353-355's `\DeclareDocumentCommand\tr{}{\opbraces{\trace}}`).
+fn phys_opbraces(op: Tokens, rev_head: Vec<Token>) -> Result<Option<Tokens>> {
+  let a1 = i_arg("1");
+  let (arg, open, close, rev_arg) = if let Some(arg) = phys_read_arg_tex()? {
+    (arg, Tokenize!("\\{"), Tokenize!("\\}"), [
+      T_BEGIN!(),
+      a1,
+      T_END!(),
+    ])
+  } else if let Some(arg) = phys_read_optional()? {
+    (arg, Tokenize!("["), Tokenize!("]"), [
+      T_OTHER!("["),
+      a1,
+      T_OTHER!("]"),
+    ])
+  } else {
+    match phys_read_arg(false, false, |s| if s == "(" { Some(")") } else { None })? {
+      (Some(arg), Some(o), Some(c)) => {
+        (arg, Tokens::new(vec![o]), Tokens::new(vec![c]), [o, a1, c])
+      },
+      _ => return Ok(None),
+    }
+  };
+  let mut rev = rev_head;
+  rev.extend(rev_arg);
+  phys_braces_dual(Tokens::new(rev), op, None, arg, open, close, (false, None)).map(Some)
+}
+
+/// `\tr`, `\Tr`, `\Res` (physics.sty:353-355): `\opbraces` of the declared operator `op`, with no argument the
+/// operator itself, written as the document wrote it (`\tr`, not `\trace`).
+fn phys_tr(cs: &str, op: &str) -> Result<Tokens> {
+  Ok(
+    match phys_opbraces(Tokens::new(vec![T_CS!(op)]), vec![T_CS!(cs)])? {
+      Some(dual) => dual,
+      None => Tokens::new(vec![
+        T_CS!("\\lx@physics@aswritten"),
+        T_BEGIN!(),
+        T_CS!(cs),
+        T_END!(),
+        T_BEGIN!(),
+        T_CS!(op),
+        T_END!(),
+      ]),
+    },
+  )
+}
+
 #[rustfmt::skip]
 LoadDefinitions!({
   // physics.sty:15-16 `\RequirePackage{xparse}` then amsmath: a document's `\DeclareDocumentCommand` with
@@ -349,6 +398,14 @@ LoadDefinitions!({
   // `perfect_kernel_batch70a::physics_loads_xparse`.
   RequirePackage!("xparse");
   RequirePackage!("amsmath");
+  // physics.sty:18-26: `trig` (the default) or `notrig` sets `\trigopt`; the glyph options are not switched here.
+  DeclareOption!("trig", "\\let\\trigopt = 1");
+  DeclareOption!("notrig", "\\let\\trigopt = 0");
+  for option in ["uprightdiff", "italicdiff", "bolddel", "arrowdel"] {
+    DeclareOption!(option, None);
+  }
+  Digest!("\\ExecuteOptions{trig,uprightdiff,bolddel}")?;
+  ProcessOptions!();
 
   //======================================================================
   // Automatic bracing — Perl physics.sty.ltxml L132-900
@@ -387,9 +444,10 @@ LoadDefinitions!({
   // re-carry the WISDOM #44 tag to avoid comment noise.
   //
   // The commands physics.sty declares with `\DeclareDocumentCommand` are `protected => true` here, as ltcmd makes
-  // them (all but `\svmqty`, `\trace`/`\Trace`; row R PHYS-PROTECT): the helpers take the command itself as their reversion argument, so in an `\edef` (ifthen's `\equal` under
-  // algpseudocode's `\Function`) an unprotected `\pdv` re-expanded inside its own helper without end (2001.08539,
-  // 2505.01628; Perl physics.sty.ltxml:401/464-476 alike; OXIDIZED_DESIGN_DIVERGENCES #1100). `Let!` copies the flag.
+  // them (all but `\svmqty`; row R PHYS-PROTECT): the helpers take the command itself as their reversion argument,
+  // so in an `\edef` (ifthen's `\equal` under algpseudocode's `\Function`) an unprotected `\pdv` re-expanded inside
+  // its own helper without end (2001.08539, 2505.01628; Perl physics.sty.ltxml:401/464-476 alike;
+  // OXIDIZED_DESIGN_DIVERGENCES #1100). `Let!` copies the flag.
 
   // DefMacro (expansion-time), not DefPrimitive — it reads a delimited `(…)`/`[…]`
   // body via `phys_read_arg`, so inside an alignment a digestion-time primitive would
@@ -721,7 +779,8 @@ LoadDefinitions!({
   // (the trace arg straddling an eqnarray row break) leaked its `\\` into the
   // eqnarray → `\lx@begin@alignment … mode-switch to math due to
   // \lx@begin@inline@math` + `equationgroup`-in-`XMath` cascade (witness
-  // 2003.02721, 13 errors, Perl 0). Perl's `\lx@physics@operatorP` is a DefMacro
+  // 2003.02721, 13 errors, Perl 0; `\tr` has been `\opbraces{\trace}` since, which
+  // reads no size, OD #1263). Perl's `\lx@physics@operatorP` is a DefMacro
   // (expansion-time), so it grabs the argument first. Return the dual(s) instead
   // of `gullet::unread`.
   DefMacro!("\\lx@physics@operatorP{}{}{}", sub[(cs, semantic, function)] {
@@ -815,6 +874,17 @@ LoadDefinitions!({
   DefConstructor!("\\lx@physics@opfunction", "",
     after_construct => sub[document, _whatsit] { phys_mark_opfunction(document)?; },
     reversion => "");
+  // The operator `#2` as the command `#1` that stands for it (`\tr` for `\trace`); a `\limits` after the command
+  // reaches the operator (amsopn.sty:50-53 `\nolimits`, which it overrides).
+  DefConstructor!("\\lx@physics@aswritten Undigested {}", "#2",
+    after_construct => sub[document, whatsit] {
+      if let Some(pos) = whatsit.get_property("scriptpos")
+        && let Some(mut op) = document.get_node().get_last_element_child()
+      {
+        op.set_attribute("scriptpos", &pos.to_string())?;
+      }
+    },
+    reversion => "#1");
   DefMacro!("\\fbraces", {
     let size = phys_read_size()?;
     let open = read_arg(ExpansionLevel::Off)?;
@@ -839,20 +909,7 @@ LoadDefinitions!({
   // `\opbraces`: a `{…}`, else a `[…]`, else a `(…)` argument is fenced; what follows a fenced one (`[#3]`, `(#4)`)
   // the text prints as written, so it stays in the input. Unlike `\lx@physics@operatorP`, `[…]` is no power.
   DefMacro!("\\opbraces{}", sub[(op)] {
-    let a1 = i_arg("1");
-    let (arg, open, close, rev_arg) = if let Some(arg) = phys_read_arg_tex()? {
-      (arg, Tokenize!("\\{"), Tokenize!("\\}"), [T_BEGIN!(), a1, T_END!()])
-    } else if let Some(arg) = phys_read_optional()? {
-      (arg, Tokenize!("["), Tokenize!("]"), [T_OTHER!("["), a1, T_OTHER!("]")])
-    } else {
-      match phys_read_arg(false, false, |s| if s == "(" { Some(")") } else { None })? {
-        (Some(arg), Some(o), Some(c)) => (arg, Tokens::new(vec![o]), Tokens::new(vec![c]), [o, a1, c]),
-        _ => return Ok(op),
-      }
-    };
-    let mut rev = vec![T_CS!("\\opbraces"), T_BEGIN!(), i_arg("2"), T_END!()];
-    rev.extend(rev_arg);
-    phys_braces_dual(Tokens::new(rev), op, None, arg, open, close, (false, None))
+    Ok(phys_opbraces(op.clone(), vec![T_CS!("\\opbraces"), T_BEGIN!(), i_arg("2"), T_END!()])?.unwrap_or(op))
   }, protected => true);
   // `\trigbraces`: `[…]` is a power before a `(…)` argument, else printed as written.
   DefMacro!("\\trigbraces{}", sub[(op)] {
@@ -940,15 +997,35 @@ LoadDefinitions!({
   Let!("\\asecant", "\\arcsec");
   Let!("\\acotangent", "\\arccot");
 
-  DefMacro!("\\trace", "\\lx@physics@operatorP{\\tr}{trace}{\\operatorname{tr}}");
-  DefMacro!("\\Trace", "\\lx@physics@operatorP{\\Tr}{trace}{\\operatorname{Tr}}");
-  DefMacro!("\\rank", "\\lx@physics@operatorP{\\rank}{rank}{\\operatorname{rank}}");
-  DefMacro!("\\erf", "\\lx@physics@operatorP{\\erf}{error-function}{\\operatorname{erf}}");
-  DefMacro!("\\Res", "\\lx@physics@operatorP{\\Res}{residue}{\\operatorname{Res}}", protected => true);
+  // physics.sty:269-273 `\DeclareMathOperator`s: plain operators that read no argument, so in `\trace(\rho &(F+G))`
+  // the `&` ends the cell (2307.12529); their meaning stays for the content. Perl physics.sty.ltxml:318-326 reads a
+  // fenced argument and leaves `\Residue` undefined (OXIDIZED_DESIGN_DIVERGENCES #1263). Each reverts as written
+  // (`\trace\rho`; Perl's reverts `\tr\rho`), the declared operator kept as `\lx@physics@<name>`.
+  for (cs, text, meaning) in [
+    ("\\trace", "tr", "trace"), ("\\Trace", "Tr", "trace"), ("\\rank", "rank", "rank"),
+    ("\\erf", "erf", "error-function"), ("\\Residue", "Res", "residue"),
+  ] {
+    amsopn_sty::declare_math_operator(T_CS!(cs), false, Tokenize!(text), Some(meaning))?;
+    let op = T_CS!(s!("\\lx@physics@{}", &cs[1..]));
+    let_i(&op, &T_CS!(cs), None);
+    DefMacro!(T_CS!(cs), None, Tokens::new(vec![
+      T_CS!("\\lx@physics@aswritten"), T_BEGIN!(), T_CS!(cs), T_END!(), T_BEGIN!(), op, T_END!(),
+    ]), protected => true);
+  }
+  // physics.sty:353-355 `\DeclareDocumentCommand\tr{}{\opbraces{\trace}}`, under `notrig` (:371-373) `{\trace}`; the
+  // operator is looked up at use, so a document's `\renewcommand\trace` reaches `\tr`. Each reverts as written
+  // (2412.08690 `\tr\ln`, 1906.04693 `\Tr_{A}`).
+  if x_equals(&T_CS!("\\trigopt"), &T_OTHER!("1")) {
+    DefMacro!("\\tr", { phys_tr("\\tr", "\\trace") }, protected => true);
+    DefMacro!("\\Tr", { phys_tr("\\Tr", "\\Trace") }, protected => true);
+    DefMacro!("\\Res", { phys_tr("\\Res", "\\Residue") }, protected => true);
+  } else {
+    DefMacro!("\\tr", "\\lx@physics@aswritten{\\tr}{\\trace}", protected => true);
+    DefMacro!("\\Tr", "\\lx@physics@aswritten{\\Tr}{\\Trace}", protected => true);
+    DefMacro!("\\Res", "\\lx@physics@aswritten{\\Res}{\\Residue}", protected => true);
+  }
   DefMacro!("\\principalvalue", "\\lx@physics@operatorP{\\principalvalue}{principal-value}{\\mathcal{P}}", protected => true);
   DefMacro!("\\PV", "\\lx@physics@operatorP{\\PV}{principal-value}{\\operatorname{P.V.}}", protected => true);
-  Let!("\\tr", "\\trace");
-  Let!("\\Tr", "\\Trace");
   // Intentional — WISDOM #44, see physics umbrella L178.
   Let!("\\pv", "\\principalvalue");
 

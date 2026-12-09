@@ -1,0 +1,15 @@
+% witness: physics.sty:19-20 `notrig`, :371-373 `\DeclareDocumentCommand\tr{}{\trace}` (`\Tr`, `\Res` alike): with
+%          `notrig`, `\tr` is the plain operator and reads no argument
+% oracle:  pdflatex 0 errors; "tr A + tr(A) + Tr[A] + Res f + tr(B)" / "Tr_B ρ + tr ln A + Res f"
+% engines: rust 23395a25c1e 0 errors, `\tr{A}` "tr{A}" (the option ignored); perl 0.8.8 the same;
+%          rust a0469fd230e reverts `\tr` as `\operatorname{tr}`
+% expect:  0 errors, 0 warnings; `{A}` and `{f}` are groups, `(A)`, `[A]` plain fences after the operator; tex `\tr…`
+% status:  RED (23395a25c1e, a0469fd230e) -> GREEN (PHYSOPBARE r1); guard perfect_kernel_batchphysopbare
+\documentclass{article}
+\usepackage{amsmath}
+\usepackage[notrig]{physics}
+\begin{document}
+$\tr{A} + \tr(A) + \Tr[A] + \Res{f} + \trace(B)$
+
+$\Tr_{B}\rho + \tr\ln A + \Res f$
+\end{document}

@@ -1,0 +1,27 @@
+% witness: 2307.12529 (`\trace(\rho &(F+G))` in an `align`); physics.sty:269-273 declares `\trace`, `\Trace`, `\rank`,
+%          `\erf`, `\Residue` with `\DeclareMathOperator`: plain operators that read no argument
+% oracle:  pdflatex 0 errors; "tr(A) + tr[B] + tr C + tr D" (each of the five alike: Tr, rank, erf, Res) /
+%          align "a = tr(ρ | (F + G))" (the `&` ends the cell)
+% engines: rust 23395a25c1e 9 errors, 2 warnings (the align's `&` inside a fenced argument; `\Residue` undefined),
+%          `tr{C}` with its braces; perl 0.8.8 8 errors, 1 warning (the same two)
+% expect:  0 errors, 0 warnings; each is an OPFUNCTION token with its meaning (trace, rank, error-function, residue)
+%          that the parser applies to what follows, `{C}` is a group, not braces; the align's cells hold `(\rho` and
+%          `(F+G))`
+% status:  RED (23395a25c1e) -> GREEN (PHYSOPBARE); guard perfect_kernel_batchphysopbare
+\documentclass{article}
+\usepackage{amsmath,physics}
+\begin{document}
+$\trace(A) + \trace[B] + \trace{C} + \trace D$
+
+$\Trace(A) + \Trace[B] + \Trace{C} + \Trace D$
+
+$\rank(A) + \rank[B] + \rank{C} + \rank D$
+
+$\erf(A) + \erf[B] + \erf{C} + \erf D$
+
+$\Residue(A) + \Residue[B] + \Residue{C} + \Residue D$
+
+\begin{align}
+a &= \trace(\rho &(F+G))
+\end{align}
+\end{document}

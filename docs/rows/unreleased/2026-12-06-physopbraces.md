@@ -7,7 +7,7 @@
 
 ## Notes
 
-- PHYSEXPBRACKET: `\exp[2](x)` (`\det`, `\Pr`, `\tr`, `\Tr`, `\Res` alike) reads `[2]` as a power;
+- PHYSEXPBRACKET: `\exp[2](x)` (`\det`, `\Pr` alike; `\tr`, `\Tr`, `\Res` fenced since OD #1263) reads `[2]` as a power;
   physics.sty:290 fences it: pdflatex "exp[2](x)".
 - PHYSLPAREN: physics.sty:31-32 `\lparen`/`\rparen` undefined here: `\fbraces{\lparen}{\rparen}{f}{x}` 2 Errors,
   pdflatex 0.

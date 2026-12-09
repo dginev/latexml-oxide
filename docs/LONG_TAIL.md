@@ -176,9 +176,9 @@ Rules:
     Errors (`\cref@currentprefix` expands into itself; base 0, pdflatex 0). aastex + cleveref in 0 of 35,942 census papers.
     Fix: `unmark_loaded("hyperref.sty")` for AASTeX 5.x after aas_support (A/B AASTeX 5 papers: `\@ifpackageloaded`
     turns false). Post-release; 3
-  - PHYS-PROTECT — (LOOPFIX review) `\svmqty` (physics_sty.rs:1714, physics.sty:108) and `\trace`/`\Trace` (with the
-    `\tr`/`\Tr` aliases, physics.sty:353-354/371-372) are `\DeclareDocumentCommand`s still unprotected here; no loop
-    found (`\edef\x{\svmqty{a}}` clean). Protect them with the others. Post-release; 1
+  - PHYS-PROTECT — (LOOPFIX review) `\svmqty` (physics_sty.rs:1714, physics.sty:108) is a `\DeclareDocumentCommand`
+    still unprotected here; no loop found (`\edef\x{\svmqty{a}}` clean). Protect it with the others (`\trace`/`\Trace`
+    are physics.sty:269-270 `\DeclareMathOperator`s, `\tr`/`\Tr` protected: OD #1263). Post-release; 1
   - PHYS-COTH — physics.sty:346 redefines `\coth` as its other hyperbolic functions; doing so here moves the
     complex/physics golden (TRIGFUNCTION). Also undefined: `\homework`, `\braces`, `\argopen`, `\argclose`
     (`\fbraces`, `\opbraces`, `\trigbraces`: PHYSOPBRACES, OD #1258). Post-release; 1
