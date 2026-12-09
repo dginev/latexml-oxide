@@ -1,0 +1,17 @@
+% witness: the 1004.1307 shape with two captions in the minipage
+% oracle:  pdflatex 0 errors: "Table 1: Cap A." / cell A / "Table 2: Cap B." / cell B / "Note six." / "See Tables 1 and 2."
+% engines: Perl `Warning:malformed:_CaptureBlock_` + 5 errors; rust MAINDEC09d the same
+% expect:  0 errors, 0 warnings; as without `\noindent`: both captions in the table (one float holding both labels, the
+%          residual of the same box without `\noindent`: SYNC note CAPINBLOCK)
+% status:  RED (MAINDEC09d) -> GREEN (CAPINBLOCK)
+\documentclass{article}
+\begin{document}
+\begin{table}
+\hbox to \hsize{\hss\begin{minipage}[t]{5cm}\caption{Cap A.}\label{ta}
+\begin{tabular}{c}cell A\end{tabular}\par
+\caption{Cap B.}\label{tb}
+\begin{tabular}{c}cell B\end{tabular}\par
+\noindent\parbox{5cm}{Note six.}\end{minipage}\hss}
+\end{table}
+See Tables~\ref{ta} and~\ref{tb}.
+\end{document}

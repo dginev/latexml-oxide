@@ -450,6 +450,9 @@ mod perfect_kernel_batchc1;
 /// C1BYTEACTIVE: a C1 byte under `[utf8]` that the document took over (`\catcode`, its own meaning) stays active,
 /// so its `\def` names and prints it (2205.07691; OD #481, OD #1230).
 mod perfect_kernel_batchc1byteactive;
+/// CAPINBLOCK: a `\noindent` paragraph beside a caption in a minipage boxed in running text is placed as without it;
+/// KNOWN_PERL_ERRORS #553.
+mod perfect_kernel_batchcapinblock;
 mod perfect_kernel_batchcau1;
 /// CHARNONBMP: a character code above 255 keeps its character, with a Warning under the pdfTeX persona (D-42).
 mod perfect_kernel_batchcharnonbmp;

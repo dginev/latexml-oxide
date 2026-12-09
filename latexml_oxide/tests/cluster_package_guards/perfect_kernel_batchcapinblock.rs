@@ -1,0 +1,166 @@
+//! Red/green guards for batch CAPINBLOCK: a `\noindent` paragraph beside a caption, in a minipage boxed in running text
+//! (an `\hbox`, an `{adjustbox}`, a `\raisebox`, a tabular cell, a TikZ node), is placed as the same box without
+//! `\noindent` is: its `ltx:para` is unwrapped into its `ltx:p`s when no route places the box with it
+//! (`insert_block_as`, KNOWN_PERL_ERRORS #553, OD #447).
+use latexml::util::test::assert_element;
+
+use super::perfect_kernel_batch46::{error_count, warning_count};
+
+/// The XML of `tex` converted under ar5iv, which must give no error and no warning.
+fn convert_clean(tex: &str) -> String {
+  let (log, xml) = latexml::util::test::convert_with(tex, Some("ar5iv.sty"));
+  assert_eq!(error_count(&log), 0, "{log}");
+  assert_eq!(warning_count(&log), 0, "{log}");
+  xml
+}
+
+/// The XML of `tex`, checked to be that of the same source without `\noindent` but for the class `ltx_noindent` the
+/// unwrapped paragraphs keep.
+fn as_without_noindent(tex: &str) -> String {
+  let xml = convert_clean(tex);
+  let plain = convert_clean(&tex.replace("\\noindent", ""));
+  assert_eq!(
+    xml
+      .replace(" class=\"ltx_noindent\"", "")
+      .replace(" ltx_noindent", ""),
+    plain
+  );
+  xml
+}
+
+/// CAPINBLOCK: bioinfo's `\processtable` shape (`\hbox to \hsize{\hss` minipage: `\caption`, a tabular, `\noindent\parbox`
+/// note `\hss}`, 1004.1307): the table holds its caption, the note a panel. Repro
+/// captions-floats/noindent_note_beside_a_caption_in_an_hbox_minipage.
+#[test]
+fn noindent_note_beside_a_caption_in_an_hbox_minipage() {
+  let tex = include_str!(
+    "../../../tools/perfect_kernel/repros/captions-floats/noindent_note_beside_a_caption_in_an_hbox_minipage.tex"
+  );
+  let xml = as_without_noindent(tex);
+  assert_element(
+    &xml,
+    "table",
+    &["xml:id=\"S0.T1\""],
+    "<table class=\"ltx_panels_gallery\" inlist=\"lot\" labels=\"LABEL:t1\" panelcols=\"1\" xml:id=\"S0.T1\"><tags><tag>Table 1</tag><tag role=\"refnum\">1</tag><tag role=\"typerefnum\">Table 1</tag></tags><p class=\"ltx_figure_panel\" xml:id=\"S0.T1.1\"><text width=\"345.0pt\" xml:id=\"S0.T1.1.1\"/></p><toccaption><tag close=\" \">1</tag>Cap one.</toccaption><caption><tag close=\": \">Table 1</tag>Cap one.</caption><tabular class=\"ltx_figure_panel\" vattach=\"middle\" xml:id=\"S0.T1.2\"><tbody><tr xml:id=\"S0.T1.2.1\"><td align=\"center\" xml:id=\"S0.T1.2.1.1\">cell</td></tr></tbody></tabular><break class=\"ltx_break\"/><p class=\"ltx_figure_panel ltx_noindent\" panelwidth=\"0.412\" xml:id=\"S0.T1.3\"><inline-block class=\"ltx_parbox\" vattach=\"middle\" width=\"142.3pt\" xml:id=\"S0.T1.3.1\"><p xml:id=\"S0.T1.3.1.1\">Note one.</p></inline-block></p></table>",
+  );
+}
+
+/// CAPINBLOCK: the same in an `{adjustbox}` (2611.39106). Repro
+/// captions-floats/noindent_note_beside_a_caption_in_an_adjustbox_minipage.
+#[test]
+fn noindent_note_beside_a_caption_in_an_adjustbox_minipage() {
+  let tex = include_str!(
+    "../../../tools/perfect_kernel/repros/captions-floats/noindent_note_beside_a_caption_in_an_adjustbox_minipage.tex"
+  );
+  let xml = as_without_noindent(tex);
+  assert_element(
+    &xml,
+    "table",
+    &["xml:id=\"S0.T1\""],
+    "<table class=\"ltx_panels_gallery\" inlist=\"lot\" labels=\"LABEL:t3\" panelcols=\"1\" xml:id=\"S0.T1\"><tags><tag>Table 1</tag><tag role=\"refnum\">1</tag><tag role=\"typerefnum\">Table 1</tag></tags><p class=\"ltx_figure_panel\" xml:id=\"S0.T1.1\"><text width=\"345.0pt\" xml:id=\"S0.T1.1.1\"><text xml:id=\"S0.T1.1.1.1\"><text xml:id=\"S0.T1.1.1.1.1\"><inline-block depth=\"20.0pt\" height=\"25.0pt\" width=\"345.0pt\" xml:id=\"S0.T1.1.1.1.1.1\" xscale=\"1\" xtranslate=\"0.0pt\" yscale=\"1\" ytranslate=\"0.0pt\"><p xml:id=\"S0.T1.1.1.1.1.1.1\"><text xml:id=\"S0.T1.1.1.1.1.1.1.1\"/></p></inline-block></text></text></text></p><toccaption><tag close=\" \">1</tag>Cap three.</toccaption><caption><tag close=\": \">Table 1</tag>Cap three.</caption><tabular class=\"ltx_figure_panel\" vattach=\"middle\" xml:id=\"S0.T1.2\"><tbody><tr xml:id=\"S0.T1.2.1\"><td align=\"center\" xml:id=\"S0.T1.2.1.1\">cell</td></tr></tbody></tabular><break class=\"ltx_break\"/><p class=\"ltx_figure_panel ltx_noindent\" panelwidth=\"1\" xml:id=\"S0.T1.3\"><inline-block class=\"ltx_parbox\" vattach=\"middle\" width=\"345.0pt\" xml:id=\"S0.T1.3.1\"><p xml:id=\"S0.T1.3.1.1\">Note three.</p></inline-block></p></table>",
+  );
+}
+
+/// CAPINBLOCK: the same in a `\raisebox{..}[0pt][0pt]` after `\hspace*` (2611.31057). Repro
+/// captions-floats/noindent_note_beside_a_caption_in_a_raisebox_minipage.
+#[test]
+fn noindent_note_beside_a_caption_in_a_raisebox_minipage() {
+  let tex = include_str!(
+    "../../../tools/perfect_kernel/repros/captions-floats/noindent_note_beside_a_caption_in_a_raisebox_minipage.tex"
+  );
+  let xml = as_without_noindent(tex);
+  assert_element(
+    &xml,
+    "table",
+    &["xml:id=\"S0.T1\""],
+    "<table class=\"ltx_panels_gallery\" inlist=\"lot\" labels=\"LABEL:t4\" panelcols=\"1\" xml:id=\"S0.T1\"><tags><tag>Table 1</tag><tag role=\"refnum\">1</tag><tag role=\"typerefnum\">Table 1</tag></tags><p align=\"center\" class=\"ltx_figure_panel\" xml:id=\"S0.T1.1\"><text depth=\"0.0pt\" height=\"0.0pt\" xml:id=\"S0.T1.1.1\" yoffset=\"-28.5pt\"/></p><toccaption class=\"ltx_centering\"><tag close=\" \">1</tag>Cap four.</toccaption><caption class=\"ltx_centering\"><tag close=\": \">Table 1</tag>Cap four.</caption><inline-block align=\"center\" class=\"ltx_figure_panel\" depth=\"41.1pt\" height=\"99.8pt\" width=\"310.5pt\" xml:id=\"S0.T1.2\" xscale=\"11.7415109886305\" xtranslate=\"142.0pt\" yscale=\"11.7415109886305\" ytranslate=\"-64.4pt\"><tabular vattach=\"middle\" xml:id=\"S0.T1.2.1\"><tbody><tr xml:id=\"S0.T1.2.1.1\"><td align=\"center\" xml:id=\"S0.T1.2.1.1.1\">cell</td></tr></tbody></tabular></inline-block><break class=\"ltx_break\"/><p align=\"center\" class=\"ltx_figure_panel ltx_noindent\" panelwidth=\"0.412\" xml:id=\"S0.T1.3\"><inline-block class=\"ltx_parbox\" vattach=\"middle\" width=\"142.3pt\" xml:id=\"S0.T1.3.1\"><p xml:id=\"S0.T1.3.1.1\">Note four.</p></inline-block></p></table>",
+  );
+}
+
+/// CAPINBLOCK: captioned minipages opening with `\noindent` in a tabular's cells (2306.12670, 0802.0917, 2604.10834) are
+/// two numbered figure panels, each with its own label, not one figure holding both. Repro
+/// captions-floats/noindent_panels_in_tabular_cells_are_numbered_figures.
+#[test]
+fn noindent_panels_in_tabular_cells_are_numbered_figures() {
+  let tex = include_str!(
+    "../../../tools/perfect_kernel/repros/captions-floats/noindent_panels_in_tabular_cells_are_numbered_figures.tex"
+  );
+  let xml = as_without_noindent(tex);
+  assert_element(
+    &xml,
+    "figure",
+    &["xml:id=\"S0.F1\""],
+    "<figure class=\"ltx_figure_panel\" inlist=\"lof\" labels=\"LABEL:a\" xml:id=\"S0.F1\"><tags><tag>Figure 1</tag><tag role=\"refnum\">1</tag><tag role=\"typerefnum\">Figure 1</tag></tags><p class=\"ltx_noindent\" xml:id=\"S0.F1.1\">Panel one</p><toccaption><tag close=\" \">1</tag>Left.</toccaption><caption><tag close=\": \">Figure 1</tag>Left.</caption></figure>",
+  );
+  assert_element(
+    &xml,
+    "figure",
+    &["xml:id=\"S0.F2\""],
+    "<figure class=\"ltx_figure_panel\" inlist=\"lof\" labels=\"LABEL:b\" xml:id=\"S0.F2\"><tags><tag>Figure 2</tag><tag role=\"refnum\">2</tag><tag role=\"typerefnum\">Figure 2</tag></tags><p class=\"ltx_noindent\" xml:id=\"S0.F2.1\">Panel two</p><toccaption><tag close=\" \">2</tag>Right.</toccaption><caption><tag close=\": \">Figure 2</tag>Right.</caption></figure>",
+  );
+}
+
+/// CAPINBLOCK: what the unwrapped paragraph carried (`\centering`'s `align`, `ltx_noindent`) goes to its `ltx:p`. Repro
+/// captions-floats/centered_noindent_note_beside_a_caption_in_an_hbox_minipage.
+#[test]
+fn centered_noindent_note_beside_a_caption_in_an_hbox_minipage() {
+  let tex = include_str!(
+    "../../../tools/perfect_kernel/repros/captions-floats/centered_noindent_note_beside_a_caption_in_an_hbox_minipage.tex"
+  );
+  let xml = as_without_noindent(tex);
+  assert_element(
+    &xml,
+    "table",
+    &["xml:id=\"S0.T1\""],
+    "<table class=\"ltx_panels_gallery\" inlist=\"lot\" labels=\"LABEL:t1\" panelcols=\"1\" xml:id=\"S0.T1\"><tags><tag>Table 1</tag><tag role=\"refnum\">1</tag><tag role=\"typerefnum\">Table 1</tag></tags><p class=\"ltx_figure_panel\" xml:id=\"S0.T1.1\"><text width=\"345.0pt\" xml:id=\"S0.T1.1.1\"/></p><toccaption class=\"ltx_centering\"><tag close=\" \">1</tag>Cap five.</toccaption><caption class=\"ltx_centering\"><tag close=\": \">Table 1</tag>Cap five.</caption><tabular class=\"ltx_centering ltx_figure_panel\" vattach=\"middle\" xml:id=\"S0.T1.2\"><tbody><tr xml:id=\"S0.T1.2.1\"><td align=\"center\" xml:id=\"S0.T1.2.1.1\">cell</td></tr></tbody></tabular><break class=\"ltx_break\"/><p align=\"center\" class=\"ltx_figure_panel ltx_noindent\" panelwidth=\"0.412\" xml:id=\"S0.T1.3\"><inline-block class=\"ltx_parbox\" vattach=\"middle\" width=\"142.3pt\" xml:id=\"S0.T1.3.1\"><p xml:id=\"S0.T1.3.1.1\">Note five.</p></inline-block></p></table>",
+  );
+}
+
+/// CAPINBLOCK: a box holding two captions and a `\noindent` note is placed as without the `\noindent`: both captions in
+/// the table, in order, the note after them (one float for two captions is that box's residual, SYNC note CAPINBLOCK).
+/// Repro captions-floats/two_captions_and_a_noindent_note_in_an_hbox_minipage.
+#[test]
+fn two_captions_and_a_noindent_note_in_an_hbox_minipage() {
+  let tex = include_str!(
+    "../../../tools/perfect_kernel/repros/captions-floats/two_captions_and_a_noindent_note_in_an_hbox_minipage.tex"
+  );
+  let xml = as_without_noindent(tex);
+  assert_element(
+    &xml,
+    "table",
+    &["xml:id=\"S0.T2\""],
+    "<table class=\"ltx_panels_gallery\" inlist=\"lot\" labels=\"LABEL:ta LABEL:tb\" panelcols=\"1\" xml:id=\"S0.T2\"><tags><tag>Table 2</tag><tag role=\"refnum\">2</tag><tag role=\"typerefnum\">Table 2</tag></tags><p class=\"ltx_figure_panel\" xml:id=\"S0.T2.1\"><text width=\"345.0pt\" xml:id=\"S0.T2.1.1\"/></p><toccaption><tag close=\" \">1</tag>Cap A.</toccaption><caption><tag close=\": \">Table 1</tag>Cap A.</caption><tabular class=\"ltx_figure_panel\" vattach=\"middle\" xml:id=\"S0.T2.2\"><tbody><tr xml:id=\"S0.T2.2.1\"><td align=\"center\" xml:id=\"S0.T2.2.1.1\">cell A</td></tr></tbody></tabular><toccaption><tag close=\" \">2</tag>Cap B.</toccaption><caption><tag close=\": \">Table 2</tag>Cap B.</caption><tabular class=\"ltx_figure_panel\" vattach=\"middle\" xml:id=\"S0.T2.3\"><tbody><tr xml:id=\"S0.T2.3.1\"><td align=\"center\" xml:id=\"S0.T2.3.1.1\">cell B</td></tr></tbody></tabular><break class=\"ltx_break\"/><p class=\"ltx_figure_panel ltx_noindent\" panelwidth=\"0.412\" xml:id=\"S0.T2.4\"><inline-block class=\"ltx_parbox\" vattach=\"middle\" width=\"142.3pt\" xml:id=\"S0.T2.4.1\"><p xml:id=\"S0.T2.4.1.1\">Note six.</p></inline-block></p></table>",
+  );
+}
+
+/// CAPINBLOCK: a captioned minipage in a TikZ node (a drawing's `svg:foreignObject`), its text opening with `\noindent`.
+/// Repro captions-floats/noindent_note_beside_a_captionof_in_a_tikz_node_minipage.
+#[test]
+fn noindent_note_beside_a_captionof_in_a_tikz_node_minipage() {
+  let tex = include_str!(
+    "../../../tools/perfect_kernel/repros/captions-floats/noindent_note_beside_a_captionof_in_a_tikz_node_minipage.tex"
+  );
+  let xml = as_without_noindent(tex);
+  assert_element(
+    &xml,
+    "figure",
+    &["xml:id=\"S0.F1\""],
+    "<figure class=\"ltx_figure_panel\" inlist=\"lof\" labels=\"LABEL:f7\" xml:id=\"S0.F1\"><tags><tag>Figure 1</tag><tag role=\"refnum\">1</tag><tag role=\"typerefnum\">Figure 1</tag></tags><p class=\"ltx_noindent\" xml:id=\"S0.F1.1\">Seven</p><toccaption><tag close=\" \">1</tag>Cap seven.</toccaption><caption><tag close=\": \">Figure 1</tag>Cap seven.</caption></figure>",
+  );
+}
+
+/// CAPINBLOCK no-regression guard (passes on the base): the same minipage between paragraphs, KNOWN_PERL_ERRORS #553's
+/// path, is its table. Repro captions-floats/noindent_note_beside_a_caption_in_a_minipage_between_paragraphs.
+#[test]
+fn noindent_note_beside_a_caption_in_a_minipage_between_paragraphs() {
+  let tex = include_str!(
+    "../../../tools/perfect_kernel/repros/captions-floats/noindent_note_beside_a_caption_in_a_minipage_between_paragraphs.tex"
+  );
+  let xml = convert_clean(tex);
+  assert_element(
+    &xml,
+    "table",
+    &["xml:id=\"S0.T1\""],
+    "<table class=\"ltx_minipage ltx_panels_gallery\" inlist=\"lot\" labels=\"LABEL:t6\" panelcols=\"1\" vattach=\"top\" width=\"142.3pt\" xml:id=\"S0.T1\"><tags><tag>Table 1</tag><tag role=\"refnum\">1</tag><tag role=\"typerefnum\">Table 1</tag></tags><toccaption><tag close=\" \">1</tag>Cap six.</toccaption><caption><tag close=\": \">Table 1</tag>Cap six.</caption><tabular class=\"ltx_figure_panel\" vattach=\"middle\" xml:id=\"S0.T1.1\"><tbody><tr xml:id=\"S0.T1.1.1\"><td align=\"center\" xml:id=\"S0.T1.1.1.1\">cell</td></tr></tbody></tabular><break class=\"ltx_break\"/><p class=\"ltx_figure_panel ltx_noindent\" xml:id=\"S0.T1.2\"><inline-block class=\"ltx_parbox\" vattach=\"middle\" width=\"142.3pt\" xml:id=\"S0.T1.2.1\"><p xml:id=\"S0.T1.2.1.1\">Note six.</p></inline-block></p></table>",
+  );
+}

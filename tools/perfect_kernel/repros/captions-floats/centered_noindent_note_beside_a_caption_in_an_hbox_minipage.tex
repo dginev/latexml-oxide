@@ -1,0 +1,14 @@
+% witness: the 1004.1307 shape with `\centering` (the para carries `align="center"` and `ltx_noindent`)
+% oracle:  pdflatex 0 errors: "Table 1: Cap five." / cell / "Note five." / "See Table 1."
+% engines: Perl `Warning:malformed:_CaptureBlock_` + 3 errors; rust MAINDEC09d the same
+% expect:  0 errors, 0 warnings; as without `\noindent`; the note's `ltx:p` keeps the para's `align` and `ltx_noindent`
+% status:  RED (MAINDEC09d) -> GREEN (CAPINBLOCK)
+\documentclass{article}
+\begin{document}
+\begin{table}
+\hbox to \hsize{\hss\begin{minipage}[t]{5cm}\centering\caption{Cap five.}\label{t1}
+\begin{tabular}{c}cell\end{tabular}\par
+\noindent\parbox{5cm}{Note five.}\end{minipage}\hss}
+\end{table}
+See Table~\ref{t1}.
+\end{document}

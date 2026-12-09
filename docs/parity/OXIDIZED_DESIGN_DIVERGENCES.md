@@ -9741,8 +9741,16 @@ becomes its float. What the para carried goes to the elements it held, its id go
 (`ltx:p`) takes it as the para had it; a box (the adjustbox's `ltx:inline-block`, a picture) is centred as a box
 (`\centering`'s `align="center"` as `ltx_centering`, LaTeXML.css `display:block; margin:auto` — an `align` on the
 box would centre only its own text), and the paragraph's indentation class is not its. A box's other alignments
-(`\raggedleft`'s `right`) are not carried — no class places a box right — a residual. Guards `perfect_kernel_batch64::{caption_in_minipage_with_adjustbox,
-caption_in_centered_minipage_with_adjustbox}`.
+(`\raggedleft`'s `right`) are not carried — no class places a box right — a residual. In running text (a minipage
+in an `\hbox`, an adjustbox, a `\raisebox`, a tabular cell or a TikZ node: bioinfo's `\processtable`, bioinfoX.cls:634-639,
+cta-author.cls:1007-1012; 1004.1307, 2611.39106, 2611.31057, 2306.12670, 0802.0917, 2604.10834) only the inline
+candidates are tried, none holds a caption, and Perl errs the same way. There the same unwrap is tried last (batch
+CAPINBLOCK, `plan_placement`): when neither the move of what the box cannot hold to its float (`tail_home`) nor the
+figure panel of a captioned box in a cell places the box with its paras, and one places it without them, the box is
+placed as the same box without `\noindent` (its `ltx:p`s keep `ltx_noindent`); otherwise Perl's verdict stands (a
+`\paragraph` beside the caption). Guards `perfect_kernel_batch64::{caption_in_minipage_with_adjustbox,
+caption_in_centered_minipage_with_adjustbox}`, `perfect_kernel_batchcapinblock::*` (each red box equal to its
+`\noindent`-less twin).
 
 
 ### 448. A neurips style names its own conference (Perl: 2022's)

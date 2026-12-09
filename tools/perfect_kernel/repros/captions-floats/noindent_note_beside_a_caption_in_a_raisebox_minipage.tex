@@ -1,0 +1,18 @@
+% witness: 2611.31057 (`\raisebox{..}[0pt][0pt]{\hspace*..minipage}`, `\par\vspace{3mm}\noindent\hspace*{65pt}\parbox`)
+% oracle:  pdflatex 0 errors: "Table 1: Cap four." / cell / "Note four." (raised over "See Table 1.")
+% engines: Perl `Warning:malformed:_CaptureBlock_` + 3 errors; rust MAINDEC09d the same
+% expect:  0 errors, 0 warnings; the same table as without `\noindent`, the note's `ltx:p` keeping `ltx_noindent`
+% status:  RED (MAINDEC09d) -> GREEN (CAPINBLOCK)
+\documentclass{article}
+\usepackage{graphicx}
+\begin{document}
+\begin{table}
+\centering
+\raisebox{-1cm}[0pt][0pt]{\hspace*{-1cm}\begin{minipage}{0.9\textwidth}
+\caption{Cap four.}\label{t4}
+\resizebox{\linewidth}{!}{\begin{tabular}{c}cell\end{tabular}}
+\par\vspace{3mm}\noindent\hspace*{6pt}\parbox{5cm}{Note four.}
+\end{minipage}\par}
+\end{table}
+See Table~\ref{t4}.
+\end{document}
