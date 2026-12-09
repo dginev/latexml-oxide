@@ -1098,10 +1098,18 @@ LoadDefinitions!({
       bgroup();
       merge_font(Font { mathstyle: Some(Cow::Owned(mathstyle.clone())), ..Font::default() });
       merge_font(Font { fraction: Some(true), ..Font::default() });
+      // Each part digested one brace up, as amsmath.sty:312 `\@genfrac` sets it in `{#1{\begingroup#4\endgroup…#5}}`
+      // (tex.web §357): an `&` it reads ends no alignment cell (KNOWN_PERL_ERRORS #1419).
+      let digest_braced = |tokens: Tokens| {
+        increment_align_group_count();
+        let digested = digest(tokens);
+        decrement_align_group_count();
+        digested
+      };
       let numer_tokens = read_arg(ExpansionLevel::Off)?;
-      let numer = digest(numer_tokens.clone())?;
+      let numer = digest_braced(numer_tokens.clone())?;
       let denom_tokens = read_arg(ExpansionLevel::Off)?;
-      let denom = digest(denom_tokens.clone())?;
+      let denom = digest_braced(denom_tokens.clone())?;
       egroup()?;
 
       // thickness=0pt means no rule line (like \atop), so meaning is empty.

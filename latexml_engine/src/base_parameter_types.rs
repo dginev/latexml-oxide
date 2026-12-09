@@ -15,6 +15,22 @@ fn mark_argument_group() {
   }
 }
 
+/// Opens the group a math-style argument is digested in. TeX sets each such argument in a math group, `{`…`}`
+/// (latex.ltx:15742 `{{\begingroup#1\endgroup\over#2}}`, amsmath.sty:233, :312 `\@genfrac`), and counts its brace
+/// (tex.web §357), so an `&` or `\cr` the argument reads while digested ends no alignment cell around it
+/// (KNOWN_PERL_ERRORS #1419; 2008.11631's `\frac{\partial\ifx&#1&…}` in `align`).
+fn begin_style_argument() {
+  bgroup();
+  mark_argument_group();
+  increment_align_group_count();
+}
+
+/// Closes the group [`begin_style_argument`] opened.
+fn end_style_argument() -> Result<()> {
+  decrement_align_group_count();
+  egroup()
+}
+
 /// Shared reader body of the `Optional` / `OptionalAngled` parameter types:
 /// fold a (possibly absent) delimited `value` into the default / `inner`-reparse
 /// contract. The delimiters themselves are the caller's business — see
@@ -2027,33 +2043,30 @@ LoadDefinitions!({
   DefParameterType!(DisplayStyle, sub[_inner, _extra] {
     read_required_arg(ExpansionLevel::Off, "DisplayStyle") },
   before_digest => {
-    bgroup();
-    mark_argument_group();
+    begin_style_argument();
     MergeFont!(mathstyle => "display");
   },
-  after_digest => { egroup()?; },
+  after_digest => { end_style_argument()?; },
   reversion => sub[arg, _inner, _extra] {
     Ok(Tokens!(T_BEGIN!(), Tokens::new(arg).revert(), T_END!()))
   });
   DefParameterType!(TextStyle, sub[_inner, _extra] {
     read_required_arg(ExpansionLevel::Off, "TextStyle") },
   before_digest => {
-    bgroup();
-    mark_argument_group();
+    begin_style_argument();
     MergeFont!(mathstyle => "text");
   },
-  after_digest => { egroup()?; },
+  after_digest => { end_style_argument()?; },
   reversion => sub[arg, _inner, _extra] {
     Ok(Tokens!(T_BEGIN!(), Tokens::new(arg).revert(), T_END!()))
   });
   DefParameterType!(ScriptStyle, sub[_inner, _extra] {
     read_required_arg(ExpansionLevel::Off, "ScriptStyle") },
   before_digest => {
-    bgroup();
-    mark_argument_group();
+    begin_style_argument();
     MergeFont!(mathstyle => "script");
   },
-  after_digest => { egroup()?; },
+  after_digest => { end_style_argument()?; },
   reversion => sub[arg, _inner, _extra] {
     Ok(Tokens!(T_BEGIN!(), Tokens::new(arg).revert(), T_END!()))
   });
@@ -2061,11 +2074,10 @@ LoadDefinitions!({
   DefParameterType!(ScriptscriptStyle,
     sub[_inner, _extra] { read_required_arg(ExpansionLevel::Off, "ScriptscriptStyle") },
   before_digest => {
-    bgroup();
-    mark_argument_group();
+    begin_style_argument();
     MergeFont!(mathstyle => "scriptscript");
   },
-  after_digest => { egroup()?; },
+  after_digest => { end_style_argument()?; },
   reversion => sub[arg, _inner, _extra] {
     Ok(Tokens!(T_BEGIN!(), Tokens::new(arg).revert(), T_END!()))
   });
@@ -2110,13 +2122,10 @@ LoadDefinitions!({
     read_required_arg(ExpansionLevel::Off, "InFractionStyle")
   },
   before_digest => {
-    bgroup();
-    mark_argument_group();
+    begin_style_argument();
     MergeFont!(fraction => true);
   },
-  after_digest => {
-    egroup()?;
-  },
+  after_digest => { end_style_argument()?; },
   reversion => sub[arg,_inner,_extra] {
     let mut reverted = vec![T_BEGIN!()];
     reverted.extend(arg.into_iter().map(Token::revert));
