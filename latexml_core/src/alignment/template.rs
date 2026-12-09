@@ -442,9 +442,20 @@ impl Template {
     }
   }
 
+  /// [`Self::get_column_mut`]'s column `n` (1-based), read-only: a repeated column not made yet is the cell it
+  /// would be copied from.
+  pub fn get_column(&self, n: usize) -> Option<&Cell> {
+    let i = n.checked_sub(1)?;
+    self.columns.get(i).or_else(|| {
+      let m = self.repeated.len();
+      (self.repeating && m > 0)
+        .then(|| i.checked_sub(self.non_repeating))
+        .flatten()
+        .map(|k| &self.repeated[k % m])
+    })
+  }
   pub fn get_columns(&self) -> &[Cell] { &self.columns }
   pub fn get_columns_mut(&mut self) -> &mut Vec<Cell> { &mut self.columns }
-  pub fn get_repeated(&self) -> &[Cell] { &self.repeated }
   pub fn get_repeated_mut(&mut self) -> &mut Vec<Cell> { &mut self.repeated }
   pub fn set_pseudo(&mut self) { self.pseudorow = true; }
   pub fn unset_pseudo(&mut self) { self.pseudorow = false; }

@@ -1576,41 +1576,49 @@ pub fn queue_sizes() -> (usize, usize) {
 /// Note that every char (token) comes through here (maybe even twice, through args parsing),
 /// So, be Fast & Clean!  This method only reads from the current input stream (Mouth).
 fn handle_template(
-  mut alignment: RefMut<Alignment>,
+  alignment: RefMut<Alignment>,
   token: Token,
   vtype: &str,
   hidden: bool,
 ) -> Result<()> {
   //  Append expansion to end!?!?!?!
   let _token_guard = local_current_token_guard(token);
-  let post = alignment.get_column_after();
   set_align_group_count(1000000);
   // ### NOTE: Truly fishy smuggling w/ \lx@hidden@cr
-  let arg_opt = if (vtype == "cr") && hidden {
+  let payload = if (vtype == "cr") && hidden {
     // \lx@hidden@cr gets an argument as payload!!!!!
     Some(read_arg(ExpansionLevel::Off)?)
   } else {
     None
   };
-  // eprintln!("Halign: column after {post}");// . ToString($post) if $LaTeXML::DEBUG{halign};
+  unread_vec(column_end_tokens(&alignment, token, vtype, payload));
+  Ok(())
+}
+
+/// What [`handle_template`] puts back for the column end `token` of type `vtype`, in reading order: the current
+/// column's v-part ([`Alignment::get_column_after`]; tex.web §789), `token`, its `payload` in braces (a hidden
+/// `\cr`'s argument), then `\lx@alignment@row@after` for a row end in a row. The conditional skip's dry run
+/// ([`input_closes_conditional`]) reads the same tokens.
+fn column_end_tokens(
+  alignment: &Alignment,
+  token: Token,
+  vtype: &str,
+  payload: Option<Tokens>,
+) -> Vec<Token> {
+  let mut tokens = alignment.get_column_after().unlist();
+  tokens.push(token);
+  if let Some(arg) = payload {
+    tokens.push(T_BEGIN!());
+    tokens.extend(arg.unlist());
+    tokens.push(T_END!());
+  }
   if (vtype == "cr" || vtype == "crcr")
     && alignment.is_in_row()
-    && !alignment
-      .current_row()
-      .map(|v| v.is_pseudo())
-      .unwrap_or(false)
+    && !alignment.current_row().is_some_and(|row| row.is_pseudo())
   {
-    unread_one(T_CS!("\\lx@alignment@row@after"));
+    tokens.push(T_CS!("\\lx@alignment@row@after"));
   }
-  if let Some(arg) = arg_opt {
-    // slippery - to unread {arg} we first unread } then arg then {, as we push to the front.
-    unread_one(T_END!());
-    unread(arg);
-    unread_one(T_BEGIN!());
-  }
-  unread_one(token);
-  unread(post);
-  Ok(())
+  tokens
 }
 
 /// Where a combined read ([`read_internal_token_checked`]) routes COMMENT
@@ -4261,6 +4269,12 @@ thread_local! {
 /// for the cell's end, as tex.web's `pass_text` does through `get_next` (§342) and
 /// Perl does not (KNOWN_PERL_ERRORS #1183).
 pub fn read_next_conditional() -> Result<Option<(Token, ConditionalType)>> {
+  read_next_conditional_in(&mut SkipInput::Live)
+}
+
+/// [`read_next_conditional`] from `input`: the gullet's own input, or a copy of it in a dry run. One loop, so the dry
+/// run of [`input_closes_conditional`] meets what the skip would: the same braces, column ends and v-parts.
+pub fn read_next_conditional_in(input: &mut SkipInput) -> Result<Option<(Token, ConditionalType)>> {
   loop {
     // The FOURTH reader loop over the combined checked read (the `\else`/`\fi`
     // skipper — it must not delegate to read_token, whose alignment trigger
@@ -4268,42 +4282,10 @@ pub fn read_next_conditional() -> Result<Option<(Token, ConditionalType)>> {
     // resource/cycle checkpoints: a skip over a pathologically large stream
     // must count progress and remain loop-detectable like every other read
     // path (PR #249 review P2-9).
-    match read_internal_token_checked(CommentSink::Pending)? {
-      CheckedRead::NoRuntime => return Ok(None),
-      CheckedRead::Tok(token) => {
-        let cc = token.get_catcode();
-        // Perl L128-130: manual ALIGN_STATE tracking for `{` / `}` (avoids
-        // the trigger check that read_token applies).
-        match cc {
-          Catcode::BEGIN => increment_align_group_count(),
-          Catcode::END => decrement_align_group_count(),
-          _ => {},
-        }
-        // tex.web §342: `pass_text` reads through `get_next`, so a tab or `\cr` met at align_state 0 while a false
-        // branch is skipped ends the cell all the same: the column's v-part goes in ahead of it (§789,
-        // `handle_template` raises the count to 1000000) and the skip reads on through it, where its `\fi` can end
-        // the skip — the hide-column template `>{\iffalse}c<{\fi}` (witness 1504.08100). A column end inside a brace
-        // group of the skipped text is at a nonzero count and is skipped, as the pmatrix `&` above is. The hidden
-        // ends (`\lx@hidden@cr`, `\lx@hidden@align`) stand for LaTeX's `\\` and amsmath's tabs, whose `\cr` or `&`
-        // TeX reaches only by expansion, behind `\relax\iffalse{\fi` (latex.ltx `\@arraycr`), so a skip passes
-        // them (`\ifnum1<\nb\\\hline\fi`, tabularcalc.sty:428). Guard
-        // `perfect_kernel_batch80a::a_false_conditional_in_a_template_ends_at_its_v_part`.
-        if align_group_count() == 0
-          && has_reading_alignment()
-          && let Some((_, atype, false)) = is_column_end(&token)
-          && let Some(reading_alignment) = get_reading_alignment()
-          && let DigestedData::Alignment(data) = reading_alignment.data()
-        {
-          handle_template(data.borrow_mut(), token, atype, false)?;
-          continue;
-        }
-        if cc.is_active_or_cs()
-          && let Some(cond_type) = lookup_conditional(&token)
-        {
-          return Ok(Some((token, cond_type)));
-        }
-      },
-      CheckedRead::Exhausted => {
+    let token = match input {
+      SkipInput::Live => match read_internal_token_checked(CommentSink::Pending)? {
+        CheckedRead::Tok(token) => token,
+        CheckedRead::NoRuntime => return Ok(None),
         // The current mouth is exhausted: the skip ENDS here, like Perl's
         // `skipConditionalBody` (Core/Definition/Conditional.pm:127), which
         // reads `$$gullet{mouth}->readToken()` — the current mouth only —
@@ -4314,127 +4296,208 @@ pub fn read_next_conditional() -> Result<Option<(Token, ConditionalType)>> {
         // PARENT file's `\begin{document}` through EOF — a 39-byte output
         // with no root (thesis-sample; RUST-ONLY, Perl keeps the body). Guard
         // `conditional_skip_stops_at_the_input_file_boundary`.
-        return Ok(None);
+        CheckedRead::Exhausted => return Ok(None),
       },
-    }
-  }
-}
-
-/// Whether the input `token` was just read from — the pushback, then the current mouth to its end — closes a false
-/// conditional that `token` would open: a `\else` or `\fi` at its own level, as [`read_next_conditional`]'s skip
-/// would meet it, `token` itself counting as a conditional. Read on a copy ([`Mouth::copy_for_a_rollback`]) under
-/// the current catcodes, as the skip reads, with nothing consumed and no diagnostic raised (tex.web §494
-/// `pass_text`, §336 the skip ends at its file's end). `in_balanced_text`: `token` was met in a balanced text an
-/// expansion reads (`\edef`), which the closer must come before the end of. [`generate_error_stub`]'s choice for an
-/// undefined `\ifX`.
-pub fn input_closes_conditional(token: &Token, in_balanced_text: bool) -> bool {
-  let (pushback, mut mouth, everyeof) = {
-    let mut g = gullet_mut!();
-    let Some(rt) = g.runtime.as_mut() else {
-      return false;
+      SkipInput::Dry(dry) => match dry.read_token() {
+        Some(token) => token,
+        None => return Ok(None),
+      },
     };
-    (
-      rt.pushback.clone(),
-      rt.mouth.copy_for_a_rollback(),
-      rt.insert_everyeof && !rt.eof_seen,
-    )
-  };
-  let mut level = 1usize;
-  let mut groups = align_group_count();
-  // The braces opened since `token`: in a balanced text, a `}` past them ends the text or an enclosing group of it,
-  // and a closer counts only outside them (the `\iffalse` re-read would skip the group's `{` and end the text early).
-  let mut depth = 0usize;
-  // `None` to read on, `Some(closed)` once decided.
-  let mut scan = |t: Token| -> Option<bool> {
-    let cc = t.get_catcode();
-    match cc {
-      Catcode::BEGIN => {
-        groups += 1;
-        depth += 1;
-      },
-      Catcode::END => {
-        if in_balanced_text && depth == 0 {
-          return Some(false);
+    let cc = token.get_catcode();
+    // Perl L128-130: manual ALIGN_STATE tracking for `{` / `}` (avoids
+    // the trigger check that read_token applies).
+    let count = match input {
+      SkipInput::Live => {
+        match cc {
+          Catcode::BEGIN => increment_align_group_count(),
+          Catcode::END => decrement_align_group_count(),
+          _ => {},
         }
-        groups -= 1;
-        depth = depth.saturating_sub(1);
+        align_group_count()
       },
-      Catcode::MARKER if t.with_str(|s| s == "before-column") => groups = 0,
-      _ => {},
-    }
-    // A column end the skip meets at the brace level 0 puts its column's v-part in first (`handle_template`), which may
-    // close it (`>{\iffalse}c<{\fi}`, 1504.08100). The stub is made before its cell's column starts, so any
-    // conditional in a column's v-part counts as one that closes it; past one, the skip reads on as the count stands.
-    if groups == 0
+      SkipInput::Dry(dry) => {
+        if !dry.count_brace(cc) {
+          return Ok(None);
+        }
+        dry.count
+      },
+    };
+    // tex.web §342: `pass_text` reads through `get_next`, so a tab or `\cr` met at align_state 0 while a false
+    // branch is skipped ends the cell all the same: the column's v-part goes in ahead of it (§789,
+    // `handle_template` raises the count to 1000000) and the skip reads on through it, where its `\fi` can end
+    // the skip — the hide-column template `>{\iffalse}c<{\fi}` (witness 1504.08100). A column end inside a brace
+    // group of the skipped text is at a nonzero count and is skipped, as the pmatrix `&` above is. The hidden
+    // ends (`\lx@hidden@cr`, `\lx@hidden@align`) stand for LaTeX's `\\` and amsmath's tabs, whose `\cr` or `&`
+    // TeX reaches only by expansion, behind `\relax\iffalse{\fi` (latex.ltx `\@arraycr`), so a skip passes
+    // them (`\ifnum1<\nb\\\hline\fi`, tabularcalc.sty:428). Guard
+    // `perfect_kernel_batch80a::a_false_conditional_in_a_template_ends_at_its_v_part`.
+    if count == 0
       && has_reading_alignment()
-      && let Some((_, _, false)) = is_column_end(&t)
+      && let Some((_, atype, false)) = is_column_end(&token)
       && let Some(reading_alignment) = get_reading_alignment()
       && let DigestedData::Alignment(data) = reading_alignment.data()
     {
-      // (an alignment in use up the stack: Perl's reading, as before)
-      let Ok(data) = data.try_borrow() else {
-        return Some(true);
+      match input {
+        SkipInput::Live => handle_template(data.borrow_mut(), token, atype, false)?,
+        SkipInput::Dry(dry) => {
+          // (only `handle_template` holds the alignment across a read, its hidden `\cr`'s unexpanded argument)
+          let Ok(alignment) = data.try_borrow() else {
+            debug_assert!(
+              false,
+              "a dry skip met a column end while its alignment is borrowed"
+            );
+            return Ok(None);
+          };
+          dry.count = 1_000_000;
+          dry.unread(column_end_tokens(&alignment, token, atype, None));
+        },
+      }
+      continue;
+    }
+    if cc.is_active_or_cs() {
+      let cond_type = match input {
+        SkipInput::Live => lookup_conditional(&token),
+        // An undefined `\if…` counts as one in a dry run: it may be stubbed `\iffalse` before the skip meets it (a
+        // later `\newif`, p9), and an opener more can only keep the stub an undefined control sequence.
+        SkipInput::Dry(_) => lookup_conditional(&token).or_else(|| {
+          (cc == Catcode::CS
+            && !has_meaning(&token)
+            && token.with_cs_name(|cs| cs.starts_with("\\if")))
+          .then_some(ConditionalType::If)
+        }),
       };
-      let template = data.get_template();
-      let v_parts_close = template
-        .get_columns()
-        .iter()
-        .chain(template.get_repeated())
-        .any(cell_after_has_conditional);
-      if v_parts_close {
-        return Some(true);
-      }
-      groups = 1_000_000;
-      return None;
-    }
-    if !cc.is_active_or_cs() {
-      return None;
-    }
-    // (`token` is `\iffalse` by the time the skip meets it again)
-    let kind = if t == *token {
-      Some(ConditionalType::If)
-    } else {
-      lookup_conditional(&t)
-    };
-    match kind {
-      Some(ConditionalType::If) => level += 1,
-      Some(ConditionalType::Fi | ConditionalType::Else) if level == 1 => {
-        return Some(!in_balanced_text || depth == 0);
-      },
-      Some(ConditionalType::Fi) => level -= 1,
-      _ => {},
-    }
-    None
-  };
-  for &t in pushback.iter().rev() {
-    if let Some(closed) = scan(t) {
-      return closed;
-    }
-  }
-  let _quiet = IgnoreDiagnosticsScope::new();
-  while let Some(t) = mouth.read_token() {
-    if let Some(closed) = scan(t) {
-      return closed;
-    }
-  }
-  if everyeof && let Some(RegisterValue::Tokens(eof_toks)) = internal_register_value("\\everyeof") {
-    for t in eof_toks.unlist() {
-      if let Some(closed) = scan(t) {
-        return closed;
+      if let Some(cond_type) = cond_type {
+        return Ok(Some((token, cond_type)));
       }
     }
   }
-  false
 }
 
-/// Whether `cell`'s v-part (`<{…}`, `\halign`'s text after `#`) holds a conditional ([`input_closes_conditional`]).
-fn cell_after_has_conditional(cell: &crate::alignment::cell::Cell) -> bool {
-  cell.after.as_ref().is_some_and(|after| {
-    after
-      .unlist_ref()
-      .iter()
-      .any(|t| lookup_conditional(t).is_some())
-  })
+/// The input a conditional's skip reads ([`read_next_conditional_in`]).
+pub enum SkipInput<'a> {
+  /// The gullet's own, read and consumed.
+  Live,
+  /// A copy, read by a dry run.
+  Dry(&'a mut DryInput),
+}
+
+/// The most tokens a dry run reads before it stops undecided.
+const DRY_SKIP_BUDGET: usize = 1 << 22;
+/// A dry run checks the conversion's deadline every this many tokens + 1.
+const DRY_SKIP_DEADLINE_MASK: usize = (1 << 12) - 1;
+
+/// A copy of the input, read as [`read_internal_token_full`] reads it and nothing in the gullet touched: the
+/// pushback, then the current mouth ([`Mouth::copy_for_a_rollback`]), then a pending `\everyeof` once; with its own
+/// brace count, the alignment's at the start. It ends early, undecided, at its budget, the deadline, the end of a
+/// balanced text, or a borrowed alignment.
+pub struct DryInput {
+  pushback: Vec<Token>,
+  mouth:    Mouth,
+  everyeof: bool,
+  count:    i32,
+  /// In a balanced text (`\edef`, `\write`): the braces opened since the start. A `}` past them ends the text.
+  depth:    Option<usize>,
+  reads:    usize,
+}
+
+impl DryInput {
+  /// The input as it stands; `None` with no input in reading.
+  fn new(in_balanced_text: bool) -> Option<DryInput> {
+    let count = align_group_count();
+    let mut g = gullet_mut!();
+    let rt = g.runtime.as_mut()?;
+    Some(DryInput {
+      pushback: rt.pushback.clone(),
+      mouth: rt.mouth.copy_for_a_rollback(),
+      everyeof: rt.insert_everyeof && !rt.eof_seen,
+      count,
+      depth: in_balanced_text.then_some(0),
+      reads: 0,
+    })
+  }
+
+  fn read_token(&mut self) -> Option<Token> {
+    loop {
+      self.reads += 1;
+      if self.reads > DRY_SKIP_BUDGET
+        || (self.reads & DRY_SKIP_DEADLINE_MASK == 0
+          && crate::stomach::conversion_deadline_passed())
+      {
+        return None;
+      }
+      let token = match self.pushback.pop().or_else(|| self.mouth.read_token()) {
+        Some(token) => token,
+        None if self.everyeof => {
+          self.everyeof = false;
+          if let Some(RegisterValue::Tokens(eof_toks)) = internal_register_value("\\everyeof") {
+            self.pushback.extend(eof_toks.unlist().into_iter().rev());
+          }
+          continue;
+        },
+        None => return None,
+      };
+      match token.get_catcode() {
+        Catcode::COMMENT => {},
+        Catcode::MARKER => {
+          if let Some(count) = marker_effect(&token) {
+            self.count = count;
+          }
+        },
+        _ => return Some(token),
+      }
+    }
+  }
+
+  /// Counts a brace as the skip does; false at a `}` that ends the balanced text.
+  fn count_brace(&mut self, cc: Catcode) -> bool {
+    match cc {
+      Catcode::BEGIN => {
+        self.count += 1;
+        self.depth = self.depth.map(|d| d + 1);
+      },
+      Catcode::END => {
+        if self.depth == Some(0) {
+          return false;
+        }
+        self.count -= 1;
+        self.depth = self.depth.map(|d| d - 1);
+      },
+      _ => {},
+    }
+    true
+  }
+
+  /// [`unread_vec`] on the copy, its braces retracted from the count as `unread_vec` retracts them.
+  fn unread(&mut self, tokens: Vec<Token>) {
+    for token in tokens.into_iter().rev() {
+      match token.get_catcode() {
+        Catcode::BEGIN => self.count -= 1,
+        Catcode::END => self.count += 1,
+        _ => {},
+      }
+      self.pushback.push(token);
+    }
+  }
+}
+
+/// Whether the input just read from closes a false conditional opened here: a dry run of its skip
+/// ([`crate::definition::conditional::skip_conditional_to`]) over a copy of the input ([`DryInput`]) finds the `\else`
+/// or `\fi` that would end it, with nothing consumed and no diagnostic raised (tex.web §494 `pass_text`; the skip
+/// stops at its mouth's end, as Perl's does). The dry run counts an undefined `\if…` as a conditional, the name just
+/// read among them. `in_balanced_text`: the name was met in a balanced text an expansion reads (`\edef`), which the
+/// closer must come before the end of, outside any group opened after the name. Undecided (a budget, the deadline)
+/// is open. [`state::stubs_as_conditional`]'s test for an undefined `\ifX`.
+pub fn input_closes_conditional(in_balanced_text: bool) -> bool {
+  let Some(mut dry) = DryInput::new(in_balanced_text) else {
+    return false;
+  };
+  let _quiet = IgnoreDiagnosticsScope::new();
+  let closed = matches!(
+    crate::definition::conditional::skip_conditional_to(-1, &mut SkipInput::Dry(&mut dry)),
+    Ok(Some(_))
+  );
+  // (a closer inside a group opened after the name would end the `\iffalse` re-read inside it)
+  closed && dry.depth.is_none_or(|depth| depth == 0)
 }
 
 //**********************************************************************
@@ -6079,17 +6142,15 @@ pub fn is_column_end(token: &Token) -> Option<(Token, &'static str, bool)> {
 }
 /// Handle a marker token, by updating the current alignment group count
 fn handle_marker(marker_token: Token) {
-  marker_token.with_str(|arg| match arg {
-    "before-column" => {
-      // Were in before-column template
-      set_align_group_count(0);
-    }, // switch to column proper!
-    "after-column" => { // Were in before-column template
-      // let alignment = lookup_alignment();
-      // Debug("Halign $alignment: alignment  after column") if $LaTeXML::DEBUG{halign};
-    },
-    _ => {},
-  });
+  if let Some(count) = marker_effect(&marker_token) {
+    set_align_group_count(count);
+  }
+}
+
+/// The alignment group count a marker token sets ([`handle_marker`], the dry skip's [`DryInput`]): the
+/// `before-column` marker ends the u-part, and the column proper starts at 0. (`after-column` sets nothing.)
+fn marker_effect(marker_token: &Token) -> Option<i32> {
+  marker_token.with_str(|arg| (arg == "before-column").then_some(0))
 }
 
 /// The mouths open: the one in reading ([`Gullet::runtime`]) and those under it. [`open_mouth`] pushes nothing on the stack

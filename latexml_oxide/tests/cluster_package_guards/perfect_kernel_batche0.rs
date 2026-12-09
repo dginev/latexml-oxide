@@ -3334,7 +3334,10 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // TeX's own reading, in one helper for the four argument readers)
   // (IFSTUBRUNOFF, 155 -> 159: `input_closes_conditional` reads ahead as `read_next_conditional` reads — the brace
   // count by catcode 1/2, the `before-column` marker, the control-sequence test —, TeX's own reading, tex.web §494)
-  ("latexml_core/src/gullet.rs", 159),
+  // (IFSTUBRUNOFF round 3, 159 -> 164: the dry run of the skip, `DryInput`, reads a copy of the input as the live read
+  // does — comments, markers, braces by catcode, `marker_effect` —, TeX's own reading; its undefined `\if…` opener is
+  // Perl's `generateErrorStub` spelling test, State.pm:537, the name the stub is made for)
+  ("latexml_core/src/gullet.rs", 164),
   ("latexml_core/src/keyval.rs", 1),
   ("latexml_core/src/keyvals.rs", 22),
   // (MEMA, 47 -> 46: `handle_escape` spells the name in a reused buffer instead of `s!("\\{}", ch)`, which counted)

@@ -9,11 +9,22 @@ v0.8.1:
     or `\expanded` text, then a bare unclosed use (`\edef\x{\ifXk A\else B\fi}` … `\ifXk Later bare use unclosed
     words.` stops after the bare use; round-1 review probe b5later.tex). The kept `\iffalse` also counts as an opener
     in every later skip, where TeX's `pass_text` (tex.web §494, `cur_cmd=if_test`) passes an undefined name by.
-    Decide per use, the name staying undefined (OD #1269 residual); content loss, the defect IFSTUBRUNOFF fixes, at a
-    second use; 2
+    Decide per use, the name staying undefined (OD #1269 residual): the tex.web audit's stronger option, a stub
+    "undecided" until it is expanded, whose `invoke` runs the dry run from the live skip's own start (it also settles
+    IFSTUBCELLHEAD); content loss, the defect IFSTUBRUNOFF fixes, at a second use; 2
+  - IFSKIPCELLEND — [alignment] a false conditional's skip reads past the end of its cell: TeX's v-template ends with
+    the outer `\endtemplate` (tex.web §780, §789), so a skip at align_state 0 never crosses a cell end (§342, §357,
+    §336: the current v-part closes it, or "Incomplete \iffalse" and a frozen `\fi`); ours puts in the v-part, counts
+    1000000 and reads on to the end of the file (`\begin{tabular}{cc} a\iffalse b & c \\ d & e \end{tabular}
+    After words.` keeps nothing, 2 Errors 1 Warning; pdflatex keeps "a", "c", "d e" and "After words.", with
+    "Incomplete \iffalse" and "Missing \endgroup inserted"); content loss; 3
 
 v0.8.2:
 
+  - IFSKIPOUTER — [expansion] an `\outer` macro in skipped text ends TeX's skip with "Incomplete \iffalse" and a
+    frozen `\fi` (tex.web §336 `check_outer_validity`), and the macro is read again; ours and Perl pass it and skip on
+    (`\outer\def\outerx{O}` … `Start \iffalse a \outerx b \fi c.`: pdflatex "Start Ob c." with 2 `!`, ours
+    "Start c." with no Error); synthetic; 1
   - IFSTUBTEXTFONT — [expansion] a closer from the surrounding command's own code closes the name: `\textit{\ifB
     italic words}` (latex.ltx `#1\check@icr\expandafter\egroup\fi`) skips the argument's words and the `\egroup`, and
     the font runs on (review probe q9wrap.tex: P2 and P6, `\textit` and `\textsc`, lose their words); only TeX's
@@ -35,17 +46,28 @@ v0.8.2:
 
 ## Notes
 
-- IFSTUBCROSSNAME (withdrawn): the lookahead counts as openers the name itself and defined conditionals only, as the
-  skip it predicts does and as TeX's `pass_text` does (tex.web §494 counts `cur_cmd=if_test`; an undefined name is not
-  one, and nothing is expanded while skipping). Counting an undefined `\if…` met ahead would make the lookahead
-  disagree with the skip.
 - IFSTUBCLOSED (stub reading): an undefined `\ifX` its input closes keeps Perl's `\newif` reading (`\ifdraft A\else
   B\fi` gives "B" with 1 Error; TeX "A B" with 3), also where the closer belongs to other code, and in an `\edef`'s
   text (`\edef\v{\ifX A\else B\fi}` gives "B"; TeX "AB" with 3 `!`) (OD #1269).
-- IFSTUBVPART (stub reading): at a column end the stub's own column is not known, so a conditional in any column's
-  v-part of the template counts as closing the name (`>{\iffalse}c<{\fi}`, 1504.08100), not only its own column's.
+- IFSTUBVPART (stub reading): the dry run of the skip reads what the skip reads at a column end, from the function
+  `handle_template` uses (`gullet::column_end_tokens`): the current column's v-part only, none for an omitted cell,
+  counted level by level (repros `undefined_if_unclosed_by_another_columns_v_part`, `…_by_a_balanced_v_part`,
+  `…_in_a_multicolumn_cell`).
+- IFSTUBCELLHEAD (stub reading, safe direction): a name at a cell's first token is decided while the cell start peeks
+  for `\omit` (tex_tables.rs), before its column starts: the dry run starts at the count between cells, without the
+  u-part and the `before-column` marker the skip starts after, so a closer in that column's v-part is not seen and the
+  name is TeX's undefined control sequence, as pdflatex reads it (`\begin{tabular}{c<{\fi}c} \ifcelly a & b`:
+  "a" kept, each row's `\fi` a stray; repro `undefined_if_unclosed_in_a_cell`). No text is lost; IFSTUBPERUSE's
+  decision at first expansion would see the closer.
 - IFSTUBCOST (performance): each unclosed name reads its input to the file's end once: 1000 unclosed names in 1 MB cost
-  32.6 G instructions against 2.5 G (review measurement), capped by the Error limit.
+  32.6 G instructions against 2.5 G (review measurement), capped by the Error limit. The dry run stops undecided, as
+  "open", at 4M tokens or the conversion's deadline.
+- IFSTUBSELFCHECK (diagnostics): the next if-frame after a name is predicted closed, its use, carries the note; a skip
+  of it that falls off the end anyway raises `Error:internal:\ifX` beside "conditional fell off end" (unit test
+  `definition::conditional::tests::a_stub_predicted_closed_whose_skip_runs_off_is_an_internal_error`). Nothing is
+  restored; no probe makes it fire.
+- IFSKIPMOUTHS (Perl parity): the skip stops at the end of every mouth, a constructor argument's too, where TeX's
+  `get_next` crosses token-list ends and stops only at a file's end; the dry run stops where the skip does.
 - IFSTUBHELD (stub reading): `StubSite::Held` (a held frontmatter name) is reached by no input found; every probe's
   stub is made at the Input site (round-1 p21 trace).
 - IFSTUBSTOMACH (stub reading): the Stomach's undefined `\if…` stub (`invoke_token_undefined`) shares the test, but no
@@ -59,7 +81,21 @@ v0.8.2:
   `\ifGm@includemp`, `\ifGm@includehead`, `\ifGm@includefoot`, `\ifGm@layout`, `\ifGm@pass` and `\Gm@initnewgm`
   (it defines `\ifGm@lset`… `\ifGm@thset`; Perl's binding none).
 
+LONG_TAIL:
+
+  - IFSKIPEOF — [diagnostics] a skip that reaches its file's end: TeX gives "Incomplete \iffalse", inserts a frozen
+    `\fi` (§336) and the conditional ends, so a later `\fi` is "Extra \fi"; ours says "conditional fell off end" and
+    leaves the if-frame on the stack, which the later `\fi` closes (`\input` of a file ending `Sub \iffalse sub
+    words`, then `middle \fi c.`: the same text, 1 Error where pdflatex has 2 `!`); synthetic, an Error count; 1
+  - IFSKIPEXTRAOR — [diagnostics] a level-1 `\or` of an `\if` in skipped text: TeX gives "Extra \or" and skips on
+    (tex.web §500); ours is silent (`\iffalse a\or b\fi`); synthetic, an Error count; 1
+
 ## Closes
 
+- IFSTUBCROSSNAME: the dry run counts every undefined `\if…` name as a conditional (`gullet::read_next_conditional_in`,
+  dry only). The skip it predicts counts only real ones, so an opener more can only turn "closed" into "open": where the
+  dry run still finds a closer the skip ends at it or before, and "open" runs no skip. A name a later `\newif` defines
+  no longer closes an earlier unclosed one (`\ifthenelse` in the preamble, then `\newif\ifdraft` and `\ifdraft
+  draft\fi` in the body kept nothing before "paragraph kept."; repro `undefined_if_unclosed_but_for_a_later_newif`).
 - WIN1R's item "an undefined `\if…` recovery swallows the rest": the stub is the undefined control sequence where the
   input never closes it (OD #1269); `parameter-conditional/undefined_if_name_swallows_the_rest_red.tex` now has rows.

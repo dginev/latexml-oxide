@@ -2118,12 +2118,17 @@ fn stub_scope(cs: &str) -> Scope {
 /// `\edef` whose `\else`/`\fi` are expanded there, from the macro's use on (1809.02037). OD #1269, KPE #1422; repros
 /// parameter-conditional/undefined_if_unclosed_*.
 pub fn stubs_as_conditional(token: &Token, cs: &str, site: StubSite) -> bool {
-  cs.starts_with("\\if")
+  let closed = cs.starts_with("\\if")
     && match site {
-      StubSite::Input => gullet::input_closes_conditional(token, false),
-      StubSite::BalancedText => gullet::input_closes_conditional(token, true),
+      StubSite::Input => gullet::input_closes_conditional(false),
+      StubSite::BalancedText => gullet::input_closes_conditional(true),
       StubSite::Held => false,
-    }
+    };
+  if closed {
+    // (its skip checks the prediction, `Conditional::skip_conditional_body`)
+    crate::definition::conditional::note_predicted_closed(*token);
+  }
+  closed
 }
 
 /// Run [`generate_error_stub`]'s installs with the state unlocked. The stub is the engine's recovery from an undefined
