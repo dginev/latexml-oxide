@@ -1066,7 +1066,8 @@ Rules:
     prints `Y`; `escapechar=!` + `[language={[95]Fortran}]` likewise; clearing `escapechar` does not bring a `!` comment
     back; site `lst_set_defesc` (listings_sty.rs ~:877) and the shared `LST_DELIM@<char>` slot; 1
   - LSTILLEGALTYPE — (issue 1133 round-2 review, pre-existing) `deletestring=[l]` and other illegal types raise no Error
-    where pdflatex stops with `Package Listings Error: Illegal type 'l'`; 1
+    where pdflatex stops with `Package Listings Error: Illegal type 'l'`; an illegal delimiter type (`[ib]`, `[si]`) is
+    read silently, and `[im]`/`[idb]` are not invisible; 1
   - ISSUE1135-SAFARI — (issue 1135) the floats' `align-items: safe center` (OD #1199) is measured in Chrome and Firefox
     only; Safari/WebKit is untested (`\begin{figure}\begin{tabular}{l}<long line>\end{tabular}\end{figure}` at 375 px);
     an engine without `safe` keeps the `center` fallback, today's rendering; 1
@@ -1115,6 +1116,124 @@ Rules:
     where real natbib defines them (no witness; content kept); 1
   - AMSCOMMENTEOF — (R423FIX residual; Perl the same) an AmS-TeX `\comment` with no `\endcomment` reads to the end of the
     file silently, where TeX reports "File ended while scanning use of `\comment@`"; 1
+  - LSTINLINEESCAPE — [binding] `\lstinline[escapeinside={(*}{*)}]|mail (*\textbf{esc}*) x|` escapes here; pdflatex
+    prints the delimiters and the TeX as code ("mail (*\textbf{esc}*) x"); 1
+  - LSTKVSECONDEQUALS — [binding] an unbraced `\lstset{caption=A = B}` captions "A = B"; keyval.sty's `\KV@split` keeps
+    the text between the first two `=` (pdflatex "Listing 1: A"); 1
+  - IEEECAPTIONSOFF — [binding] IEEEtran's `captionsoff` option leaves `\ifCLASSOPTIONcaptionsoff` false (its
+    `DeclareOption` is empty), so the class's captionsoff `\@makecaption` (IEEEtran.cls:2800-2807) is not installed and
+    captions are kept (a patch of `\\` succeeds where pdflatex's fails); 1
+  - IEEECOLORCOPYMAKECAPTION — [binding] a paper's own ieeecolor.cls (or IEEEtran.cls) copy keeps the binding's
+    `\@makecaption` (the stand-in copy defines it for its own code only), so a patch searches IEEEtran's body, not
+    ieeecolor.cls:2217's (`\fontencoding{T1}`, `\color{black}`, `\stupiddouble`); 2107.00296's `{\hbox}` patch is found
+    in both (OD #1261); 1
+  - CAPTIONDIRECTTYPE — [binding] with caption loaded, xtab's captions outside a float take caption's general separator:
+    caption's xtab support types the caption `table` (caption.sty:1391-1411 `\caption@settype`), so
+    `\captionsetup[table]{labelsep=period}` + `\topcaption{X}` is "TABLE I. X" in pdflatex, "TABLE I: X" ours; 1
+  - CAPTIONCLASSDEFAULTSEP — [binding] caption's default separator is the class's (caption3.sty:1125-1171: KOMA
+    `\captionformat`, memoir `\@contdelim`, beamer); ours is always ": ", so a KOMA/memoir paper with a custom delimiter
+    gets ":" on `\caption`, `\captionof` and (since PATCHMAKECAPTION) a direct `\@makecaption`: pdflatex "Table 1 – X";
+    RED repro `captions-floats/caption_direct_makecaption_takes_the_class_default_separator_red`; 1
+  - CAPTIONDIRECTEMPTY — [binding] a direct `\@makecaption` under caption keeps the separator with an empty label or
+    text (caption3.sty:1673-1683 drops it): ": Unlabelled", "Table 1: " (base the same); RED repro
+    `captions-floats/caption_direct_makecaption_empty_label_or_text_drops_the_separator_red`; 1
+  - WRAPABSPLACE — [schema] a wrap float in an `{abstract}` floats out after it (OD #1254): pdflatex keeps 2604.11706's
+    revtex4-2 graphical abstract inside the abstract, its first lines wrapped around it; a frontmatter container takes
+    no `ltx:inline-logical-block` (OD #689), so keeping it there needs a frontmatter ruling (asked). A wrap float in a
+    `\footnote` of an abstract floats out of both (TeX: in the note). A `{wrapstuff}` in an abstract gives 1 Error and
+    schema-invalid output (base the same; review r1 probe a09). Repro
+    `captions-floats/wrapfigure_opening_a_revtex_abstract`; 1
+  - THMHOOKORDER — [digestion] with `\endX` changed inside the theorem, `\AtEndEnvironment{X}{ AEE}` +
+    `\pretocmd{\endX}{ PE}` print "PE AEE", pdflatex "AEE PE": the raw `\endX` runs before the `env/X/end` hook
+    (sect01.rs `raw_env_end`; floats' `raw_float_end` alike, OD #1210); base the same; 1
+  - PATCHMAKECAPTIONFMT — [binding] a patched `\@makecaption` (IEEEtran's `\\` → `.~`) does not reach `\caption`, which
+    sets the class format through `\lx@makecaption`: pdflatex "TABLE I. T CAPTION" on one line, ours "TABLE I", a break,
+    "T caption" (repro `class-bindings/ieeetran_patchcmd_makecaption_finds_the_class_text`); 2
+  - LISTCMDOPEN-PROOF — [digestion] `\begin{proof}Start.\itemize\item Two.\end{proof} After.`: "After." stays inside
+    `<ltx:proof>`, no diagnostic (main the same); pdflatex sets it after the proof. The macro-path `\endproof` runs
+    before the `\endgroup` that ends the list, so `\end@proof` cannot close the proof (repro: review probe q03); 2
+  - LISTCMDOPEN-BALHOOK — [digestion] `\AtBeginEnvironment{claim}{\itemize\item Pre.}` +
+    `\AtEndEnvironment{claim}{\enditemize}`: 2 Errors, 1 Warning, the claim ("Body.") after the list; pdflatex clean,
+    the claim in the item (main the same; QA47REC's family; review probe q18); 2
+  - LISTCMDOPEN-AFTERGROUP — [digestion] `\AddToHook{env/quote/end}{Hooked.\aftergroup\foo}` with a bare `\itemize` open
+    in the quote: `\foo`'s text lands inside the quote, after the list; pdflatex sets it after the quote. The hooks are
+    read in the list's frame, whose end fires the `\aftergroup` and undoes the hook's local assignments (review probes
+    c02, e02; main the same); 1
+  - LISTCMDOPEN-GROUPEND — [digestion] `\begin{center}\begingroup\enumerate\item A.\endgroup\end{center}` with an
+    `env/center/end` hook: "Hooked." after the list; pdflatex prints it in the item ("1. A. Hooked."): the `\endgroup`
+    ends the list here (`close_environment_frame`), in TeX only its settings (review probe c11; main the same); 1
+  - L3FPAMPWORD (P3, RUST-ONLY) — [expansion] in a TL 2025 tabular cell, `x\FT{\one\amp + 1}` (`\let\amp=&`, `\FT` =
+    `[\fp_to_tl:n{#1}]`, repro `expl3/l3fp_tab_mark_siblings.tex` with its row swapped): pdflatex 17 `!` (the `\amp`
+    read at `align_state` 0 ends the cell, tex.web §342, and is gone), "x[ +1@Γ]"; ours 4 Errors, "x[nan]": the raw run
+    reads `\amp` on into l3fp's word name (`\__fp_parse_word:Nw`), whose `\ifcsname` now errs on it (it was skipped
+    quietly: 3 Errors). Guard `perfect_kernel_batchp2::a_tab_mark_that_ends_a_cell_is_the_macros` pins 4; 1
+  - CSNAMENOEXPUNDEF (P3, RUST-ONLY) — [expansion] after `[\undefinedzz]`, `\csname a\noexpand\undefinedzz\endcsname`
+    discards the stub silently (pdflatex "Missing \endcsname" + "Undefined control sequence" + "Extra \endcsname" per
+    use) and `\ifx\noexpand\undefinedzz\undefinedzz` is true (pdflatex false): the error stub is a defined
+    non-expandable constructor, which `\noexpand` leaves plain. Repro
+    `expansion-primitives/csname_noexpand_stub_second_use_red.tex` (pdflatex 7 `!`, ours 1 Error). Marking the stub in
+    `state.rs` `is_dont_expandable` fixes the repro but moves l3fp's `\fp_to_tl:n{1 \undefinedzz 2}` from "0" to "nan"
+    (pdflatex "12": TeX drops the undefined token, LaTeXML keeps it as its stub); options: mark the stub and accept the
+    l3fp move, mark it only inside a name read, or leave it; 1
+  - LSTALIAS — [binding] `\lstalias` is a no-op: `\lstalias{mypy}{Python}` with `language=mypy` styles no keyword and
+    warns nothing (pdflatex styles `def`, `return`); 1
+  - STYLEALIGNAMP — [alignment] the required `InScriptStyle` arguments (`\overset`/`\underset`, the amsmath and
+    mathtools x-arrows' `{…}`, `\adjustlimits`) and the plain `{}` second argument of `\overset` are digested at the
+    cell's alignment count, though TeX braces them (amsmath `\ext@arrow`, `\overset` → `\limits^{#1}`): `\begin{align} a
+    \overset{\ifx&&x\fi}{=} b &= 0 \end{align}` 9 Errors (pdflatex 0, Perl 8), the same with `\xrightarrow{\ifx&&x\fi}`.
+    Fix: OD #1266's `begin_style_argument` on those types; needs its own A/B (scripts). `OptionalInScriptStyle` stays as
+    it is: a `]`-delimited argument is read at the cell's brace level, so TeX errs too (`\sqrt[\ifx&&3\fi]{x}`,
+    `\xrightarrow[\ifx&&u\fi]{v}` in `align`: pdflatex 14); 1
+  - PHYSNOTRIG — [binding] physics.sty:308-374: under `notrig` the trig family and `\exp`, `\log`, `\ln`, `\det`, `\Pr`
+    stay the kernel's and `\sine` … are undefined; ours keeps physics' argument-reading forms (`\sin[2](x)` a power
+    where pdflatex prints "sin[2](x)"). Only `\tr`, `\Tr`, `\Res` follow the option (OD #1263). The glyph options
+    (`italicdiff`, `arrowdel`) are accepted and not switched; 1
+  - PHYSDARGPAR — [expansion] physics' `d()`/`d||` arguments and `\qty[…]` have no `\par` bound: `A $\qty(a$ text.` +
+    blank line reads past `\end{document}` (1 Error); pdflatex stops at the `\par`; 1
+  - WRAPTEXERR — [diagnostics] TeX's own errors for a float where it cannot go are not emitted (Perl the same):
+    `\@parmoderr` "Not in outer par mode" (latex.ltx:9010) for a kernel `{figure}` in an `l` cell (pdflatex 3 `!`, 0
+    Errors) and "Float(s) lost" in a `\footnote` (note FIGINNOTELOST); a `{wrapfigure}` in an `l` cell (pdflatex 16 `!`;
+    set in place, 0 Errors); floatflt's "Something's wrong--perhaps a missing \item" in a `{quote}` or an article
+    `{abstract}` (floatflt.sty:178-180; pdflatex 2 and 1 `!`, 0 Errors). Fix: TeX's error at the source (the float's
+    begin, in inner mode or a list), not a schema error as a stand-in. Probes FLOATINNOTE p04, p04c, p07, review s09; 1
+  - FLOATUPSIBLINGS — [binding] algorithm2e's `{algorithm}` (algorithm2e_sty.rs ~406) and the aas plate floats
+    (aas_support_sty.rs ~437, ~445) have no `^^` float-up marker: in a `{quote}` "`<ltx:float>` isn't allowed in
+    `<ltx:quote>`" where pdflatex is clean (review probe t01: 0 `!`, 1 Error). Fix: the kernel floats' `^^` (OD #1254);
+    1
+  - WRAPLISTINBOX — [binding] a wrap float in a list inside a box (a `{quote}` in a `\parbox`, a `p{}` cell or a
+    `\footnote`) is kept in the list; wrapfig tests the list first (`\WF@floathand`, wrapfig.sty:94-101: `\par` is not
+    `\@@par`) and forces it to float out of the list, before `\ifinner` (pdflatex: after the quote; base as head).
+    Review r1 probes a13, a14, writer q24; 1
+  - MATCHABANDONTOKEN (P3, SHARED) — [expansion] a macro call whose leading delimiter is not next is abandoned in TeX
+    with every token it read for the call, matched delimiter tokens included (tex.web §397-398, no `back_input`); ours
+    puts them back as Perl's `readMatch` does (Gullet.pm:604, :619; gullet.rs `read_match`). `\def\z\foo{Z}`,
+    `[\z\undefv] [\z]`: pdflatex 2 `!`, "[] ["; ours 3 Errors, "[\undefv] []"; Perl, which expands the macro too,
+    "[Z\undefv] [Z]". `\def\z ab{Z}`, `[\z ac]`: pdflatex "[]"; ours "[ac]"; Perl "[Zac]". OD #295. Repros
+    `expansion-primitives/macro_mismatch_consumes_the_token_red.tex`, `…_consumes_the_matched_delimiter_red.tex`,
+    `expl3/use_c_name_with_noexpand_mismatch_consumes_the_token_red.tex`. Synthetic, no corpus witness; 1
+  - CREFLABELPAGE — [binding] our `\label` under cleveref is the binding's (cleveref_sty.rs, as Perl
+    cleveref.sty.ltxml:20-30), so cleveref's own (cleveref.sty:66-80), which recomputes `\cref@result` for `page`, never
+    runs: in section 2, `\subsection{S}\label{s}\xdef\p{\cref@result}` gives `[2]`, pdflatex `[]` (repro
+    `cleveref_prefix_article_sections_equation`, L); 1
+  - REFSTEPARG — [xref] the kernel's steps pass the counter's name where latex.ltx passes the step's own argument, so
+    cleveref's `\@tempa` (and `\cref@currentlabel`'s type) is `figure`, `enumii`, `thm` where pdflatex's
+    `\meaning\@tempa` shows `\@captype`, `\@listctr`, `\@oparg{…}`; the prefixes agree (repros
+    `cleveref_prefix_report_floats_theorem`, `cleveref_prefix_enumerate_levels`, `cleveref_prefix_subfigure`). Visible
+    in the type: an aliascnt sibling (`\newaliascnt{lem}{thm}`) has `[lem]` in pdflatex, `[thm]` in ours (a
+    `\newtheorem{prop}[thm]` is `[thm]` in both); base the same, and our `\cref` does not read it; 1
+  - PHANTOMCOLLAPSE (P1, Perl-origin, KPE candidate) — [digestion] `A[\emph{\phantom{X}}]B` shows X: the phantom
+    collapses into the `em`, which the phantom template (ltx:text only) misses; Perl and base the same; synthetic; 1
+  - PHANTOMSUBLABEL — [xref] `\phantomsubcaption\label{sb}` in a figure: `\cref{sb}` gives "fig. 1", pdflatex "fig. 1b"
+    (the label takes the figure, not the sub-float; base the same; repro `cleveref_prefix_phantomsubcaption`); 1
+  - MRMABSLABEL — [xref] `\label{s:purp}` after an MRM abstract's `\section{Purpose}` shows `LABEL:s:purp` in the HTML
+    and warns `expected:ids`; pdflatex's `\ref` prints nothing (base the same); 1
+  - BAEVERYMATH — [binding] material `\everymath` adds (`\everymath{X}`) is not drawn beside a blkarray fence; pdflatex
+    prints it there; 1
+  - PHYSPVARG — [binding] `\pv(x)`, `\PV[a]` read an argument physics.sty:274-276 does not (`{…}` only); pdflatex "P(x)
+    + P.V.[a]", ours principal-value applied; 1
+  - ARABTEXRAW — arabtex without utf8 (`\setcode{arabtex}` transliteration, 8-bit scanners) still prints xnsh glyph
+    slots in visual order; with ARABTEXTRANSUTF8 (`\transtrue`/`\arabfalse` and ASCII inside `\RL` under utf8,
+    2212.06468) it needs a transliteration-to-Unicode table; 5
 
 ## Notes (no weight; SYNC_STATUS rule 8)
 
@@ -1172,9 +1291,7 @@ Findings under the admission bar, one line each, folded from the pull requests' 
 - NAMEREFDOT: a `\nameref` keeps the title's final period, which nameref.sty:69-76 strips; Perl the same.
 - LSTLANGUNDEF: an undefined `language=` raises no Error (pdflatex errs); an unknown dialect falls back to the dialect-free language.
 - LSTFIRSTLAST: `firstnumber=last` after a 3-line listing numbers from 3; pdflatex from 4.
-- LSTILLEGALTYPE: an illegal delimiter type (`[ib]`, `[si]`) is read silently; `[im]`/`[idb]` are not invisible.
 - LSTHTMLKW: an HTML keyword is styled outside a tag; pdflatex styles it only inside one.
-- LSTALIAS: `\lstalias` does nothing, so an aliased language prints unstyled.
 - VERBENDPAR: text, a fancyvrb `Verbatim`, text with no blank line runs on as one paragraph (pdflatex and Perl split it).
 - VBOXPARA: a `<p>` opened by vertical-mode `\hbox`es outlives vertical mode (Perl the same).
 - LTCHECKFREE-R13: a copy declared longtable under another name, then `\usepackage{longtable}`: pdflatex reloads it (3 errors), ours 0.
@@ -1261,18 +1378,13 @@ Findings under the admission bar, one line each, folded from the pull requests' 
 - TOCLISTCONV: subfigures join the list of figures, and a bibliography with no `\addcontentsline` the contents, where TeX lists neither; `\contentsuse{name}{ext}` lists are not probed.
 - Partial lists follow document order; TeX lists floats in page order (a float that drifts past `\startlist`).
 - SALVFRACSTYLE: a salvaged `\frac` in a display row is marked text style where pdflatex sets it display size.
-  - ARABTEXRAW — arabtex without utf8 (`\setcode{arabtex}` transliteration, 8-bit scanners) still prints xnsh glyph
-    slots in visual order; with ARABTEXTRANSUTF8 (`\transtrue`/`\arabfalse` and ASCII inside `\RL` under utf8,
-    2212.06468) it needs a transliteration-to-Unicode table; 5
 - AMSREFSTHEBIB: under amsrefs, `{thebibliography}` is `\bibdiv\biblist` (amsrefs.sty:1269-1275), so a `\bib` inside it prints where it stands; ours sorts it, as base (repro `scratch_AMSREFSORDER/r3/m/m08_thebib.tex`). Fix: mark it too.
 - AMSREFSCITESORT: amsrefs' default `sorted-cites`/`compressed-cites` (amsrefs.sty:1605-1663) are not honoured: `\cite{Zeta,Mu,Alpha}` gives `[1, 3, 2]` (PDF `[1–3]`).
 - AMSREFSCITENOTE: `\cite{key}*{note}` renders `[2]*p. 3` (PDF `[2, p. 3]`); AMSREFSSTAR: `\bib*` stored entries (`\DefineJournal`) are not handled.
-- ARABTEXWARNDUP: the utf8 transliteration Warning fires twice in a section title or caption (its toc/lof copy).
 - ARABTEXARABMODE: `\begin{center}` or a nested `arabtext` inside `arabtext` is accepted where TeX errs.
 - ARABTEXLT: a `<` inside a nested argument of `\RL`/`arabtext` (`\mbox{x<y>z}`) is still read as a Roman insertion.
 - ENDDOCOPENENV: an environment open at `\end{document}` gives a Warning where LaTeX errs "ended by \end{document}".
 - COLLCELLTEX: an `array`'s Math `tex` attribute shows the `\\` that collcell inserts before the end.
-- COVERCREATOR (open): RED repro `sectioning-frontmatter/cover_class_author_prints_in_place`; design: run a class's printing `\author` on the cover in place, as OD #629 runs `\title` (extend `titlepage_class_call`); classing the cover instead moves the title block below the abstract (1006.5322).
 - CREFBOXREPLAY: a `\cref` measured in a box that never reaches the page (`\settowidth`, an unused `\sbox`) replays no held Error (pdflatex 2, ours 0); RED `cleveref_reference_in_an_unused_box_replays_red`.
 - CREFREPLAYONCE: two references printing one erring held tag give 1 Error, pdflatex 2 (by design, ruling 7e).
 - CREFSIBLINGLABEL: a label in a caption-less sibling minipage ties to the outer figure ("Figure 1"; pdflatex "??").
@@ -1359,7 +1471,6 @@ Findings under the admission bar, one line each, folded from the pull requests' 
 - GLSNOHYPER: `\gls*`, `\gls[hyper=false]`, `hyperfirst=false`, `\glsdisablehyper` link where pdflatex does not; `\glshyperlink` does not link. Perl the same.
 - GLSIDUNIQUE: a glossary entry's id is not made unique (Perl `glo.main.ledgerb`): a user `\hypertarget{glo.main.ledger}` loses its registration, so its tooltip changes.
 - GLSFIRSTCOPY: a glossary printed twice links its references to the last copy; pdfTeX keeps the first. Perl the same.
-- ITEMLABELANCHOR: hyperref `\item[\hypertarget{tg}{Bar}]` emits `<anchor xml:id="tg">` and a second `tga` in the typerefnum copy (`\lx@toc@copy@neutralize` skips it).
 - ITEMLABELLOC: an Error in an item label's tag (`\item[a_b]`) is located "at Anonymous String." with no line, where pdflatex gives `l.N`.
 - PGFEXPERRS: "Dimension too large" inside pgfmath's `exp` series: `exp(10)` pdflatex 4 `!`, ours 1; `tanh(10)` 8, ours 2; the values are equal.
 - PGFDOMAIN: pgfmath domain errors are silent: `sqrt(-4)`, `ln(-1)`, `asin(1.002)` 0.0, no Error; `x/0`, `divide(x,0)` a Warning where pdflatex gives 2 `!`.
@@ -1396,7 +1507,6 @@ Findings under the admission bar, one line each, folded from the pull requests' 
 - STRAYAMP2: a stray tab outside any alignment gives 1 Error per paragraph where Perl and pdflatex give one per tab (`Text A & B more \mbox{C & D}`: ours 1, Perl 2); the content is kept.
 - EMPHEQEGROUP: a stray `\egroup` in `left`/`right` gives "Attempt to close boxing group" where TeX gives "Extra }, or forgotten $" twice; base the same.
 - FA5FMWORDS: an icon's name and `[style]` count as printed words in the frontmatter checks (`\faHome \, \href…`: "home" missing; base too); a spurious Warning, no witness.
-- FA5ALTONLY: `\faPencil`/`\faIcon{pencil}` (17 alt-only names) print the -alt icon with no Error where pdflatex errs icon-not-found (`\faStar*` now errs); pending DG ruling.
 - FA5NOTESPACE: `\footnote{\faIcon*{file} x}` drops the space after an icon that starts a note (base too); pdflatex keeps it.
 - FA5DICESPACE: `\faDiceD6 F` loses the space (Number parameter); pdflatex keeps it.
 - FA5AUTHORICON: `\faIcon{github} \, \href…` written in an author line is still read as printed words (an affiliation "github https://…"), as on base; `\faXxx` macros get the icon reading.
@@ -1435,3 +1545,97 @@ Findings under the admission bar, one line each, folded from the pull requests' 
 - RESIZEOVERLAP: `\resizebox{0.6\textwidth}{!}{tabular}` scaled up overprints the line above under the default LaTeXML.css; under ar5iv.css no overlap (the table shown unscaled).
 - SALVPENDING: other body-then-caption bindings may lose the caption on salvage, as subfig did.
 - LIBXMLNOENT: post's entity walker stays (DG 2026-12-05): it never reads an external entity, which libxml2's own substitution cannot promise before 2.13; revisit when the crate can require 2.13.
+- FAOFFLINEAR5IV (deploy gate): ar5iv and `--whatsout=fragment` hosts (ar5iv-editor) show a stand-in only once their CSS has LaTeXML.css's two `:where` rules; deploy no later than the binary.
+- FAEPUBREMOTE: EPUB links no remote resource (RSC-006) and keeps the twin as text, math too; the two `:where` rules add 2 epubcheck CSS-008 (50 → 52 on a one-icon book).
+- FAREMOTEUSER (DG ruling 2026-12-05): `--nodefaultresources` drops a document's remote resources (a script always), bar a compiled binding's remote style sheet; default mode links them, as Perl.
+- FARESOURCECONSTRUCT: a construction-time `RequireResource` (no caller today) is queued, where Perl's `addResource` places it at once; digestion-time calls match Perl.
+- FASTANDINTEXT: in html5 the twin is CSS-generated content, so copy-paste and find-in-page miss it (DG ruling 2026-12-05).
+- FASTANDINSHEET: the html5 move is keyed on the sheet's name: a `--stylesheet` importing `LaTeXML-html5.xsl` keeps the twin beside the FA link (two glyphs online); key it on the output format.
+- FATOCLABEL: an icon's TOC copy keeps `ltx_role_img` but no `aria-label`, and its text is empty: no accessible name.
+- BOXEDNEST (Perl-origin, KPE candidate): `$\boxed{\boxed{x}}$` keeps one frame; Perl's one `enclose` the same.
+- FARHAIFORGE: a runtime `.rhai` binding can write `ltx_binding_resource` and keep a remote style sheet under `--nodefaultresources`; cortex_worker forbids runtime bindings (SAFETY.md).
+- FAHEADINGROLE (P2): an icon alone in `\title`/`\paragraph` collapses into the heading, so `h1`/`h3` gets `role="img"` and `aria-label`, hiding the heading from screen readers.
+- FAPORT-SKIPLOG: the contrib test `regular_table_is_the_tfms` skips by `eprintln!` without the fa5 TFMs, so CI's skip summary never lists it (`check_requirements` is in latexml_oxide only).
+- ITEMLABELSUBSCRIPT: `\item[a_b]` holds no command, keeps `\lx@make@tags` (`label_can_act`) and errs twice (pdflatex 4 `!`).
+- ITEMLABELSTRINGFORM: a `\string` formatter's typerefnum keeps `<ERROR>` (now a counted Warning); a fix changes its fonts. Repro `index-bib/item_tag_makelabel_typerefnum` (RED).
+- ITEMLABELFALLBACKSTEP: with no assignment journal (a kept title run) the copy still steps the counter: foo=2, pdflatex 1.
+- ITEMLABELCOPYSTATE: `\item[\stepcounter{foo}\thefoo]` prints label 1 but typerefnum `item 2` (pdflatex 1): the copy reads the label's own step; base the same.
+- LISTCMDOPEN-DIGEST: a `\end{Y}` met in `digest` of a token list (a constructor's argument) is not checked; only `digest_body` checks it, as for the `\left` and `$` recoveries.
+- LISTCMDOPEN-ABSTRACT: `\begin{abstract}We show:\itemize\item One.\end{abstract}` gives 1 Warning naming `\lx@end@abstract` (main the same); pdflatex clean; XML right.
+- TOCCAPID: `\caption{C \protect\hypertarget{tg}{T}}`: the hidden toccaption copy takes id `tg`, the caption `tga`, so `\hyperlink{tg}` reaches no HTML id (base too; also `\section[short]{…}`).
+- ANCHORPERLXML: Perl's XML for `\hypertarget{x}{see \ref{y}}` (also `\cite`, `\textbf{…\ref}`) still gives `<a>` in `<a>`; an `ltx:anchor` descendant predicate fixes it at +0.25-0.29 %.
+- CONTACTANCHORID: a `\hypertarget` in amsart's `\email`/`\urladdr` gets id `ma`/`ua`, so `\hyperlink{m}` leads nowhere (sibling of TOCCAPID).
+- GLSINLINK: `\hyperlink{z}{to \gls{term}}` puts the glossary link's `<a>` inside the ref's `<a>` (base the same).
+- HYPERLINKMISSINGWARN: `\hyperlink{s2}{…}` to a mere `\label{s2}` gives 0 warnings; pdflatex warns "name{s2} has been referenced but does not exist", Perl "Missing DB Entry for ID: s2".
+- HYPERTARGETPOINT: hyperref (hyperref.sty:4805-4810) puts every `\hypertarget` as a point before its text; ours wraps text holding no link. Decide if all become points (keeping font and colour).
+- ITEMHYPERTARGETSPACE: `\item {\small \hypertarget{l}{see \ref{y}}} rest` drops the space before "rest" (Perl and base the same; pdflatex keeps it).
+- REFINMATHITALIC: `$x=\ref{y}$` sets the number italic; pdflatex sets the `\ref` digit upright (math parked).
+- LTCAPBREAKEMU: emulateapj + longtable `\tablecaption` (deluxetable_sty.rs → `\lx@longtable@caption`) errs in pdflatex (15 `!`, with or without a `\\`), so the same path there has no oracle row.
+- LTLOTCR: longtable writes a list entry with `\\` let to `\space` (longtable.sty:464; `\\[3pt]` prints "[3pt]"); ours keeps a `<break/>` in the `toccaption` (base the same).
+- CREFRESULTHYPER: with hyperref, `\cref@result` read inside a theorem body is `[1]` in ours, `[]` in pdflatex (which overwrites it before that point); the aux prefixes agree.
+- LISTCTRCAT: `\@listctr`/`\@enumctr` (dialect.rs `begin_itemize`) are other characters where latex.ltx:16048-16061 gives letters (`enum` plus a roman numeral); no `\ifx` reader found.
+- REFSTEPAT: a counter name with `@` misses its `\cl@` list on a direct `\refstepcounter` from `\makeatletter` code: our items make `@` other, TeX keeps the typed catcode (base same).
+- SHOWBOXSTREAM: `\showbox` and `\showlists` ignore an open `\showstream` (pdfTeX writes "> \box0=void" there); `\showbox` logs a debug line, `\showlists` nothing (tex_debugging.rs).
+- SHOWTHEUNDEF: `x\showthe\undefinedfoo y`: 2 Errors, "xy"; pdflatex 2 `!` (the second on the letter y), "x": `the_toks` takes the undefined name as its operand.
+- NTHMSEP: ntheorem's default style prints "Lemma 1." in ours, "Lemma 1" in pdflatex (no separator); base the same.
+- THMNOCLOSEPAR: `\gdef\endlem{\par GX}` (never closes): GX kept, but in its own paragraph inside the theorem; pdflatex "GX Mid." as one.
+- AGUSI2019: the agujournal2019 binding also serves agutexSI2019, whose class defines neither `{keypoints}` nor `\correspondingauthor` (2408.11032's copy): unchanged there.
+- AGUNOMAKETITLE: agujournal2019 defines no `\maketitle` (pdflatex: undefined, 1 `!`); ours reads one silently (base the same).
+- AGUCORRAUTHORS: `\correspondingauthors` (six arguments; 2512.09915's copy, :592) is unbound: from the copy it is a `footnotetext` note keeping its label and addresses (base the same).
+- AGUCATT: `\correspondingauthor`'s address is not in typewriter as agujournal2019.cls:589-590 `{\tt #2}` prints it (base the same).
+- AGUKPORDER: the key points follow `</abstract>`; the PDF prints them before it (the class's `\abstract` starts with `\newpage`), as elsarticle's highlights: order only, nothing lost.
+- AGUDRAFTOPT: agujournal2019's draft and final options change only the line spacing (agujournal2019.cls:387-389, :404-488), not the key points' layout: no case of their own.
+- FIGINNOTELOST: a kernel `{figure}` in a `\footnote` gives 0 Errors (floated out); pdflatex "Float(s) lost", Perl 1 Error.
+- WRAPLISTHEAD: a wrap float before a list's first `\item` now goes after the list's paragraph, not in a phantom `ltx:item` (OD #1254).
+- FLOATLATEINPARA: a `{figure}[h]` in a `{quote}` lands after the whole paragraph, past later quotes; TeX sets it in place.
+- IFCSNAMELETCHAR: `\let\sp=a [\ifcsname\sp\endcsname T\else F\fi]`: pdflatex 1 `!`, "[F]"; ours 0, "[T]" (the reader's documented char substitution); Perl 1 Error, "[F]".
+- UNLESSNUMSEV: `[\unless\ifnum 1=\fi 2 Y]`: pdflatex 1 `!` ("Missing number"), "[2 Y]"; ours "[2 Y]" (was "[Y]") with the missing number a Warning, not an Error; Perl 0 Errors, "[Y]".
+- CURRENTOPTIONKEPT: after `\usepackage[english]{babel}`, `\meaning\CurrentOption` in the body: ours `macro:->english`, pdflatex `macro:->` (latex.ltx:18595 empties it). Pre-existing.
+- LSTENVBODYCATCODES: `(*\lst@ifdisplaystyle D\else T\fi*)` escaped in a `lstlisting`: 3 Errors; pdflatex "D" (the env keeps `\lst@setcatcodes` to its `\end`, listings.sty:2206-2218).
+- LSTNUMBERSTYLE: the binding applies no `numberstyle` (Perl neither): `numbers=left,numberstyle=\tiny` gives the line number at the text size; pdflatex tiny.
+- TCBNEWLISTINGSTYLE: a `\newtcblisting` body gets no `listing style=tcblatex` default (`\ttfamily\small`): text size, not typewriter; `tcblisting` is right (base the same).
+- MRMCORRESEMAIL: `\corres{Ann Able \email{ann@a.org}}` under MRM gives 1 Warning `unexpected:frontmatter` (the address counted against the author block; base the same).
+- WILEYABSSECTION: a WileyNJD-v2 abstract holding `\section{…}` (no `\@abssection` there) still nests sections, 3 Errors (KNOWN_PERL_ERRORS #979's shape; base the same; no copy for pdflatex).
+- MRMABSLETCOMMENT: a comment line inside a copy's `\let\section … \@abssection` is not read as the `\let` (3 Errors; pdflatex 0), nor `\let\section% …` + `\relax`; RED repro `mrm_let_comment_line/`.
+- MRMABSUSETIME: under a refused copy the class's macros come at `\abstract`: a grouped redefinition leaves `\@@abssection`, no `\abstract` leaves `\abssection` undefined (1 Error each; pdflatex 0).
+- PHYSEXPBRACKET: `\exp[2](x)` (`\det`, `\Pr`) reads `[2]` as a power, physics.sty:290 fences it ("exp[2](x)"); the power reverts as digested tokens (physics_sty.rs:804-815); nested form: PHYSEXPNEST.
+- PHYSLPAREN: physics.sty:31-32 `\lparen`/`\rparen` undefined here: `\fbraces{\lparen}{\rparen}{f}{x}` 2 Errors, pdflatex 0.
+- PSSPANLOOP: `\psspan` in a math array cell leaves an `XMApp` of the cell's letter and an empty or space `XMText` (the `\sp@n` text after the span), base the same for a raw `\sp@n`.
+- PSSPAN209: `\documentclass{article}\newcount\mscount\usepackage{pst-node}`, then `a \psspan 2 & b & c\\` in a 4-column tabular: pdflatex loops to a Fatal, ours spans (OD #1256).
+- SNJNLRAGGEDCENTER: sn-jnl keeps latex.ltx's `\centering`, so a `>{\centering}p{…}` last column errs in pdflatex and ours; CONTROL repro `class-bindings/snjnl_centering_last_cell_ends_no_row`.
+- BAFENCEPARTIAL: a fence a `\BAmulticolumn` spans in some rows of its block starts at the first free row; pdflatex draws it over every row (repro `blkarray_spanned_fence_keeps_its_label`).
+- BAENUMFENCE: in `\begin{block}{\BAenum!{.\quad}(cc)}` the number stands inside the block's fence ("( 2. c d )"); pdflatex sets it before the fence ("2. (c d)").
+- BANOALIGNFENCE: a fence spans a `\BAnoalign{text}` (pdflatex breaks it; only `\BAnoalign*` spans), whose text is a math row, not a paragraph; base the same.
+- BAMULTIROW: `\BAmultirow{20pt}{span}` (blkarray.sty:980, :2016) is undefined: 1 Error, its text kept (as math in a math blockarray, "20pt" shown); pdflatex 0.
+- BATABLENOTES: `\BAtablenotesfalse`/`\BAtablenotestrue` are undefined, 1 Error each (pdflatex 0 for `false`; `true` with a `\footnote` overflows TeX's input stack in TL 2025).
+- BAAMPCOL: blkarray's `&` preamble separator (`{c|c&|c}`, the manual's first example) warns "Unrecognized tabular template &", the rule kept; pdflatex 0.
+- BALEADCOLTEX: a leading `!`/`@` column's text goes into the first cell's `tex` (`\hbox to20.00003pt{\hfil 1}.\quad\lx@intercol\hfil a`), as `{array}{@{…}cc}` does on the base.
+- LIMITOPTPARSE: latexml.sty's `tokenlimit=1e9` (or `2.5e8`, and `iflimit`/`absorblimit` alike) parses as 0 and lifts the limit (`latexml_sty` `limit_of`); Perl's `int()` reads 1000000000.
+- ENUMSTYLEKEYS: `\SetEnumitemKey{x}{style=nextline}` + `[x]`, `\SetEnumitemValue{style}{…}{…}`, `style=\macro`: no class (no-ops in enumitem_sty.rs; a macro value is unexpanded); layout only.
+- ENUMSTYLEBAD: `[style=]` / `[style=foo]`: pdflatex 1 `!` "Unknown value … for key 'style'" (enumitem.sty:184-186), ours 0 Errors; waits on binding `\SetEnumitemValue`.
+- ENUMDESCSTAR: `\begin{description*}[style=nextline]` (`inline`): pdflatex 4 `!` "Non standard \item", ours 0 Errors, no class (pre-existing).
+- ENUMLABELWIDTH: nextline's own-line threshold is TeX's `\labelwidth` (`labelwidth=`, `widest`); the CSS uses the list's indent (OD #1264); no `--ltx-desc-labelwidth` yet.
+- ENUMNARROW: `leftmargin=6cm` on a 375px viewport leaves the body a thin column: pre-existing for itemize, and now for a nextline/multiline description too.
+- ENUMMLATOM: `[style=multiline]` `\item[$a_1+…+a_8$]` at 375px: an unbreakable label overlaps its body (no words lost); `overflow-x:auto` makes each math label a 1-3px scroll box.
+- ENUMFLUSHNL: `\begin{description}[style=nextline,leftmargin=*]`: class `ltx_leftmargin_flush` is not read by LaTeXML.css; the indent stays 5em (enumitem: the widest label's width); layout only.
+- ENUMINBOX: a nextline/multiline description in a minipage or a tabular `p{}` cell is a `span.ltx_description`, so the `dl.`-keyed layout rules do not apply; layout only.
+- ENUMNLURL: a `style=nextline` label that cannot break (`\url{…}`) overflows a 375px page in Chrome (base too); `overflow-wrap:anywhere` on the nextline `dt` fits it; Firefox breaks it; layout only.
+- ENUMSHRINK: a multiline description in an `{enumerate}` item: the item's inline-block para shrinks, so the label column is ~91px at 820px and splits a long word (base overlapped); layout only.
+- FA5SPACEDNAME: `\faIcon{ star }` prints a star where pdflatex errs "icon  star  was not found" (the binding trims).
+- FMCHECKICONWORD: the frontmatter content check reports an icon's name ("pencil") as missing printed words (a Warning the repro `fontawesome5_alt_only_name_errs.tex` pins).
+- FRACBRACELESSAMP: `\begin{align} a\frac1&=2 \end{align}`, a brace-less `&` read as a `\frac` argument: 0 Errors, pdflatex 12 ("Argument of \frac has an extra }"), Perl 9.
+- ACCENTSIALIGNAMP: accents.sty:131-135 sets an accent in an inner `\ialign`, so `\[ \underaccent{\ifx&&\bar\fi}{z} = w \]` errs in pdflatex (76), ours 0 (base and head).
+- PHYSALIGNSPLIT: `b &= \operatorname{rank}[M & N]` (a bracket split by an `align` `&`) gives 3 `unparsed_math` Warnings (pdflatex 0 `!`); `(\rho &(F+G))` parses. Same with or without physics.
+- PHYSMATHOPDEFINED: `\DeclareMathOperator{\rank}{rank}` after physics errs in pdflatex ("Command \rank already defined", amsopn.sty:50 `\@ifdefinable`); ours redefines it silently.
+- ENDINPUTPUTBACK: after a run-off argument is put back at a file's end, `\endinput` no longer cuts the file's tail (found through tabularht).
+- MATHTEXTANCHORID: `$a\text{\hypertarget{hx}{X}}$` gives the anchor the math id `p1.m1.1`, so `\hyperlink{hx}` points to nothing (pdflatex 0 `!`; base the same).
+- PHYSOPTMOUTHMSG: a physics `[…]` running away in an argument (`$\frac{\Pr[a[b]}{c}$`) says "File ended while scanning use of \opbraces", TeX "…has an extra }" (OD #1265).
+- PHYSOPTREVBRACE: `$\Tr[{x]}]$` (pdflatex "Tr[x]]") reverts as `\Tr[x]]`, which reads back as `\Tr[x]` and a `]`: a stripped outer group holding a `]` reverts unbraced.
+- PHYSDVBRACE: `$\sqrt{\dv[a]}{f}{x} + y$` (pdflatex 6 `!`): 0 Errors, the `}` read as an empty function, reverting `{\sqrt{\derivative[a]{}}{f}}{x}+y`.
+- SPLITINALIGNEDREV: `{split}` inside `{aligned}` reverts with `\hfil\displaystyle` in its `tex=` (base the same).
+- LSTWRITEFILEHOOK: a listing diverted to a file (`\lst@BeginWriteFile`, lstmisc.sty:44-62) runs `\lst@Init` without the DisplayStyle hook (listings.sty:2212-2221); no corpus paper.
+- HFILEMPTYTEXT: `\setbox0\hbox{\footnotesize A}\hbox to\hsize{\footnotesize\box0\hfil}` leaves an empty `<text/>` (base the same; xtab's caption under IEEEtran).
+- CAPTIONDIRECTFONT: a direct `\@makecaption` under caption ignores its fonts: `labelfont=bf` gives pdflatex's "TABLE I:" bold, ours upright (caption3.sty:1686 `\caption@applyfont`).
+- CAPTIONCAPTCONTERR: with captcont, pdflatex errs "The captcont package is incompatible" (caption.sty:62-66 `\caption@setincompatible`), ours 0 Errors (base the same).
+- IFINNERMODE: the kernel `\ifinner` is true in a footnote's paragraph (TeX: false) and false at the start of a `{minipage}` (TeX: true); review r1 probe b01.
+- THMMEANING: `\meaning\lem` of a theorem gives `macro:->\lx@thm {lem}` (pdflatex `macro:->\@thm {lem}{Lemma}`), `\meaning\endlem` `\lx@env@bare@end@lem`; base `\lem`.
