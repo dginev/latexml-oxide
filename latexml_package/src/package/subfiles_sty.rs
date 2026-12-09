@@ -15,7 +15,8 @@ LoadDefinitions!({
   );
 
   // Redefine \documentclass to do nothing in subfiles; the sub-file's preamble that follows, which subfiles.sty skips,
-  // runs as a preamble, as standalone_sty.rs runs one (`inPreamble`; its `\AtBeginDocument` code is not run).
+  // runs as a preamble (as standalone_sty.rs does only under `subpreambles`; row SUBFILESPREAMBLE) (`inPreamble`;
+  // its `\AtBeginDocument` code is not run).
   DefPrimitive!(
     "\\documentclass PackageOptions SkipSpaces Semiverbatim []",
     {

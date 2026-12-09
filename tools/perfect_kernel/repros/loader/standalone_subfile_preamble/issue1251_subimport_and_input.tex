@@ -1,0 +1,15 @@
+% witness: issue 1251 (the issue's MWE), 2408.09583 (OPEN_ROWS: a sub-file's preamble run in the main document)
+% oracle:  pdflatex 0 `!`; "this is parent this is child this is child parent after PARENTMAIN" (standalone.sty:602-704
+%          `\sa@documentclass`/`\sa@gobble` gobble the sub-file's preamble on every route; kid/child.tex beside it)
+% engines: rust MAINDEC09c 0 errors, CHILDSTANDALONETEXT twice (the child's `\standalonetrue` ran); Perl 4 errors
+% expect:  0 errors, 0 warnings; "this is child" twice, no CHILDSTANDALONETEXT, PARENTMAIN
+% status:  RED (MAINDEC09c) -> GREEN (ISSUE1251); guard perfect_kernel_batchissue1251
+\documentclass[12pt]{article}
+\usepackage{standalone}
+\usepackage{import}
+\begin{document}
+this is parent
+\subimport*{./kid/}{child.tex}
+\input{kid/child}
+parent after \ifstandalone PARENTSTANDALONE\else PARENTMAIN\fi
+\end{document}

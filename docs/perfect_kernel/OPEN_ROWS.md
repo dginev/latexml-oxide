@@ -739,7 +739,6 @@ dangling `\ref`/`\cite` that pdflatex resolves, once the fixes of 79g–80d land
 | # | Row | Status |
 |---|---|---|
 | — | 2201.04974 (cernall.sty + cernyrep.cls, raw): `\institute{\naff{X}{…}…}` is rerouted to the affiliation API (frontmatter_stores.rs), so its rows (`\refstepcounter{affiliation}\label{aff:X}$^{\arabic{affiliation}}$&#2\\`) are digested out of the class's `longtable`: one "Stray alignment" error, the `\label`s land on no element (25 `\aff{X}` = `$^{\ref{aff:X}}$` dangling), the affiliations form an author-less creator, and a mark after the separating comma (`Ann One,\aff{A} Bob Two`) joins the next author's name. Repro: a 10-line raw class with that `\naff` and `\@maketitle` printing `\@institute` in a `tabular` (pdflatex "Ann One,1 Bob Two2", the numbered list). 2 of 35,942 census papers use `\naff` | open, FM S2 (from brk94) |
-| — | 2408.09583: 13 errors from its standalone sub-preambles `\input{../../preamble/preamble}`, read against the main directory (standalone's `\input@path` is the sub-file's; OD #63) | open (from 80c) |
 | — | math-ph0209020: jfa.sty's `nummer` list does `\let\label\bemlabel` in each `\item`, an aux-only `\newlabel` write (3 of 300 sampled `\newlabel` users write it from their own `.tex`) | open, low (from 79j) |
 | — | 0705.0608: easyeqn's `{EQA}` loses its `\label` and number, even alone (2 census papers) | open (from 79u) |
 | — | 2410.10450: `\renewcommand{\description}{…}` used as a value in math; OD #500 keeps an environment's begin macro locked | awaits a ruling (from 79u) |

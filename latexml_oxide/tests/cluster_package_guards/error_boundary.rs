@@ -81,6 +81,8 @@ const APACITE_NATBIBAPA: &str = r#"<p xml:id="p1.1">A <ERROR class="undefined" x
 
 const QMARK: &str = "Error:undefined:\\qmark The token T_CS[\\qmark] is not defined.";
 
+const SA_GOBBLE_EOF: &str = "Error:expected:\\begin{document} the standalone sub-file ended while its preamble was \
+                             skipped, before its \\begin{document}";
 const NOTPRERR: &str = "Error:latex:\\GenericError LaTeX Error: Can be used only in preamble         See the LaTeX \
                         manual or LaTeX Companion for explanation.         Your command was ignored.";
 
@@ -989,7 +991,8 @@ const BOUNDARY: &[Row] = &[
     )],
   ),
   (
-    "a standalone sub-file's preamble (repro loader/standalone_preamble)",
+    "a standalone sub-file's preamble is skipped, latex.ltx's preamble commands closed after it (repro \
+     loader/standalone_preamble; issue 1251)",
     "pdflatex 0 `!` (standalone.sty skips the preamble), \"Main. Sub text. After yes yes.\"; Perl 0 errors",
     include_str!(
       "../../../tools/perfect_kernel/repros/loader/standalone_preamble/standalone_preamble_reads_preamble_commands.tex"
@@ -1007,8 +1010,9 @@ const BOUNDARY: &[Row] = &[
     )],
   ),
   (
-    "a standalone sub-file with no \\begin{document} (repro loader/standalone_subfile_without_begin_document; \
-     revREGCDE2 C, red on aef337b2747: \"After no no.\")",
+    "a standalone sub-file with no \\begin{document} is gobbled whole, an Error (repro \
+     loader/standalone_subfile_without_begin_document; revREGCDE2 C, red on aef337b2747: \"After no no.\"; issue \
+     1251, red on MAINDEC09c: 0 errors, \"Sub text.\")",
     "pdflatex 1 `!` (File ended while scanning use of \\sa@gobble), \"Main. After yes yes.\"",
     include_str!(
       "../../../tools/perfect_kernel/repros/loader/standalone_subfile_without_begin_document/standalone_subfile_without_begin_document.tex"
@@ -1019,13 +1023,9 @@ const BOUNDARY: &[Row] = &[
         "../../../tools/perfect_kernel/repros/loader/standalone_subfile_without_begin_document/sac.tex"
       ),
     )],
-    (0, 0),
-    &[],
-    &[(
-      "p",
-      "p1.1",
-      "<p xml:id=\"p1.1\">Main.\n\n\nSub text.\n\nAfter yes yes.\n\n</p>",
-    )],
+    (1, 0),
+    &[SA_GOBBLE_EOF],
+    &[("p", "p1.1", "<p xml:id=\"p1.1\">Main. After yes yes.</p>")],
   ),
   (
     "a second \\begin{document} (repro loader/second_begin_document_is_preamble_only)",
