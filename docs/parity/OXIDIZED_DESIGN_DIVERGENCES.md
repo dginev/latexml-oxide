@@ -2732,7 +2732,8 @@ public-surface convention (`~/git/ar5iv-css` `docs/rfc_latexml_custom_properties
 
 | entry | the source | emitted | the stylesheet delta | code / guard |
 |---|---|---|---|---|
-| leftmargin | enumitem `leftmargin=*` / `=<dim>` (`wide`, `fullwidth`: `0pt`, `stated_leftmargin`) | `class="ltx_leftmargin_flush"` / `cssstyle="--ltx-enum-leftmargin:<dim>"` | `.ltx_itemize, .ltx_enumerate { margin-left: var(--ltx-enum-leftmargin, 1em) }`, `.ltx_leftmargin_flush { --ltx-enum-leftmargin: 0 }` (ltx-article/book/report.css) | `enumitem_sty.rs::begin_enum_itemize`; `50_structure::enumitem_leftmargin_test` |
+| leftmargin | enumitem `leftmargin=*` / `=<dim>` (`wide`, `fullwidth`: `0pt`, `stated_leftmargin`) | `class="ltx_leftmargin_flush"` / `cssstyle="--ltx-enum-leftmargin:<dim>"` | `.ltx_itemize, .ltx_enumerate { margin-left: var(--ltx-enum-leftmargin, 1em) }`, `.ltx_leftmargin_flush { --ltx-enum-leftmargin: 0 }`, `@property --ltx-enum-leftmargin { inherits: false }` so a nested list keeps its own indent (ltx-article/book/report.css); a nextline/multiline description's indent (LaTeXML.css, #1264) | `enumitem_sty.rs::begin_enum_itemize`; `50_structure::enumitem_leftmargin_test` |
+| description style (#1264) | enumitem `style=nextline` / `style=multiline` on a description list | `class="ltx_description_nextline"` / `class="ltx_description_multiline"` | the label sits in the list's body indent or takes its own line / wraps in it (LaTeXML.css) | `enumitem_sty.rs::begin_enum_itemize`; `perfect_kernel_batchenumnextline` |
 | framed verbatim (ex-#111) | fancyvrb `frame=single`, `framesep`, `framerule`, fvextra `backgroundcolor` | one `ltx_framed_rectangle` box, class `ltx_framed_verbatim`, `cssstyle` padding / border-width / background | `.ltx_framed_verbatim { max-width:100%; overflow-x:auto; box-sizing:border-box; display:block; width:fit-content }` (LaTeXML.css + ar5iv-css) | `fancyvrb_sty.rs`, `fvextra_sty.rs`; fixture `tests/tokenize/fancyvrb_frame.{tex,xml}`, `latexml_post::xslt::witnessed_css_delta::framed_verbatim_responsive_delta_stays_present` |
 | aspect ratio (ex-#139) | the requested `\includegraphics` W/H | `cssstyle="aspect-ratio:W/H"` on the `<img>` | `height:auto` in the flex/minipage image rules | `latexml_post/src/graphics.rs:501 set_graphic_src`; `latexml_post::graphics::tests::set_graphic_src_emits_requested_aspect_ratio_2392` |
 | break space (ex-#142) | `\\[dimen]` (non-zero) | `cssstyle="--ltx-break-space:<pt>"` on `ltx:break` | none: inert until a theme opts in | `\lx@newline`; `06_cluster_regressions::cluster_break_optional_glue_722` |
@@ -25121,3 +25122,48 @@ of `\lst@Init` takes its display branch too, so the listing opens a paragraph wi
 `listings_escapeinside_at_and_caption_equals_keep_their_text.tex`, and the CONTROL
 `lstinline_options_and_tokenized_lstset_keep_the_document_catcodes.tex`;
 `regress_2605_clusters::lst_ifdisplaystyle_is_defined_and_true_in_a_display`.
+
+### 1264. enumitem's description `style=nextline`/`multiline` are a class the bundled CSS lays out (ENUMNEXTLINE)
+
+**Rule** (OD #105's pattern; DG 2026-12-09, issue 1210): `enumitem_sty.rs::begin_enum_itemize` gives a block
+description-type list (`{description}`, a `\newlist{…}{description}{…}`) the class `ltx_description_multiline` when
+its label alignment is `parleft`, and else the class `ltx_description_nextline` when its last `style` is `nextline`,
+beside `ltx_leftmargin_flush`; the keys come from `\setlist` (any level), `\setlist*` or the list's own.
+`style=multiline` is `align=parleft` and `labelwidth=!` (enumitem.sty:476-478): the `style` key resets the box and
+next-line flags (:456-462) but not the alignment, so a later `style=nextline` or `standard` keeps the parboxed label
+and a later `align` replaces it (`merge_key`; `store_enumitem_defaults` keeps it under a `\setlist*`-appended style).
+`standard`, `normal`, a bare `style`, `unboxed` and `sameline` add none: the label runs in, as without the key
+(`sameline` is the stylesheet's existing layout).
+An enumerate's or itemize's `style` adds none (there enumitem sets only the label's width and alignment; the
+own-line test is in a description's `\enit@postlabel`, enumitem.sty:1477-1482), nor does an inline list's (pdflatex
+rejects `\begin{description*}[style=nextline]`: "Non standard \item"). A `\newlist` block list now emits its `class`
+and `cssstyle`, as the standard lists do (an itemize-type `\newlist`'s `leftmargin=*` was lost). The class
+stylesheets register `--ltx-enum-leftmargin` with `inherits:false` (`@property`), so a plain list nested in a
+`leftmargin=<dim>` or `leftmargin=*` list keeps its default indent, as enumitem's per-list `\leftmargin` does; a browser
+without `@property` inherits it, as before.
+LaTeXML.css: the item text starts at the list's body indent (5em, a nested list's 3em, a list's own
+`leftmargin=<length>` when it states one). `nextline` floats the label at least the indent wide beside a fixed-width
+formatting root, which a label wider than the indent pushes below it: a label that fits sits in the indent, a longer
+one takes its own line, as enumitem.sty:1541-1544 (`\ifdim\wd\@tempboxa>\labelwidth` → `\newline`) does, measured
+against the stylesheet's indent rather than TeX's `\leftmargin` (2.5em in article). `multiline` is a two-column grid,
+the label wrapping in the indent's column (a parbox `\labelwidth` wide, :508-511); a label word wider than the indent
+widens the column, up to half the list (the body keeps the other half, or all but the indent when the indent is
+wider), and stays whole (pdflatex hyphenates it in the parbox); a longer word then breaks, so the body keeps its
+column and the page does not overflow; where TeX overlaps a short body with a tall label (the manual's warning), the
+grid row grows and keeps the item spacing below the label. An unbreakable label wider than that (inline math) overlaps
+the body (row ENUMMLATOM). Both labels set `white-space:normal`: in a list nested in an itemize or enumerate item they
+are `.ltx_item`s under that list's `white-space:nowrap` (LaTeXML.css:367-369), which kept a label on one line, over
+its body and off a narrow page.
+**Perl behavior**: `enumitem.sty.ltxml:45-47` keys `style` and does nothing ("# Not done"); the label floats run-in,
+so a label wider than the margin crowds the item text.
+**Why**: the style is presentation the source states, and the layout is the stylesheet's. Not changed: the ar5iv-css
+mirror is its own change there (the bundled `ar5iv.css` is pinned); a `style` value from `\SetEnumitemKey` or
+`\SetEnumitemValue` (both no-ops in the binding) or a macro is not read; an unknown `style` value raises no error
+(enumitem.sty:184-186 does).
+**Guards** `perfect_kernel_batchenumnextline::description_style_class_reaches_the_html`,
+`perfect_kernel_batchenumnextline::description_label_wraps_inside_an_item_list` (repro
+`list-structure/enumitem_description_style_inside_an_item_list.tex`); the `% row:` lines of
+`tools/perfect_kernel/repros/list-structure/enumitem_description_style_nextline_setlist.tex`,
+`enumitem_description_style_list_keys.tex`, `enumitem_newlist_description_style.tex` and
+`enumitem_description_multiline_alignment_persists.tex` (`guard_rows::list_structure`); `50_structure::enum_test`
+(enumitem's manual example, `leftmargin=3cm,style=nextline`).

@@ -240,10 +240,9 @@ fn begin_enum_itemize(
   // becomes a numeric `--ltx-enum-leftmargin` CSS custom property that the base
   // `.ltx_itemize, .ltx_enumerate { margin-left: var(--ltx-enum-leftmargin, 1em) }`
   // rule consumes (both live in ltx-article/book/report.css).
+  let mut classes = Vec::new();
   match stated_leftmargin(&hash) {
-    Some(Margin::Computed(flush)) if flush == "*" => {
-      props.insert("class", s!("ltx_leftmargin_flush").into());
-    },
+    Some(Margin::Computed(flush)) if flush == "*" => classes.push("ltx_leftmargin_flush"),
     Some(Margin::Stated(lm)) => {
       if let Some(css) = css_length(&lm.to_string()) {
         props.insert("cssstyle", s!("--ltx-enum-leftmargin:{css}").into());
@@ -252,6 +251,19 @@ fn begin_enum_itemize(
     // A non-CSS-length value (a macro/`\dimexpr` like `\parindent`) is dropped rather than leaked into CSS — the
     // list falls back to the default `--ltx-enum-leftmargin` (1em).
     _ => {},
+  }
+  // A description's label layout, kept as a class the stylesheet lays out (issue 1210, OXIDIZED_DESIGN_DIVERGENCES
+  // #1264): a `parleft` alignment (`style=multiline`'s, `merge_key`) wraps the label inside the margin; else the last
+  // `style`, `nextline`, puts a label wider than the margin on its own line (enumitem.sty:456-511, :1541-1544).
+  if enit_type == 2 && !itype.starts_with("inline@") {
+    if key_value(&hash, "align").as_deref() == Some("parleft") {
+      classes.push("ltx_description_multiline");
+    } else if key_value(&hash, "style").as_deref() == Some("nextline") {
+      classes.push("ltx_description_nextline");
+    }
+  }
+  if !classes.is_empty() {
+    props.insert("class", classes.join(" ").into());
   }
 
   // Execute list-level `before` and `first` key code at list start
@@ -513,6 +525,16 @@ fn store_enumitem_defaults(name: &str, kv: &KeyVals, scope: Option<Scope>) {
     // `\setlist*` appends its keys (enumitem.sty:1603-1611): a key stored again applies after the others (`merge_key`).
     keys.retain(|k| k != key);
     keys.push(key.clone());
+    // `style=multiline`'s `parleft` alignment outlives a `style` appended after it (`merge_key`).
+    if is_multiline_style(key, val) {
+      assign_value(
+        &s!("{name}@align"),
+        Stored::Tokens(TokenizeInternal!("parleft")),
+        scope,
+      );
+      keys.retain(|k| k != "align");
+      keys.push("align".to_string());
+    }
   }
   assign_value(
     &s!("{name}@keys"),
@@ -591,8 +613,15 @@ fn merged_enumitem_keyvals(
 }
 
 /// A key merged as enumitem applies it, in order: `wide` and `fullwidth` set `\leftmargin\z@` (enumitem.sty:745-758),
-/// over a `leftmargin` before them, a `\setlist`'s too (`stated_leftmargin`).
+/// over a `leftmargin` before them, a `\setlist`'s too (`stated_leftmargin`); `style=multiline` sets the `parleft`
+/// alignment (:476-478), which a later `style` keeps and a later `align` replaces.
 fn merge_key(hash: &mut rustc_hash::FxHashMap<String, ArgWrap>, key: &str, value: ArgWrap) {
+  if is_multiline_style(key, &value) {
+    hash.insert(
+      "align".to_string(),
+      ArgWrap::Tokens(TokenizeInternal!("parleft")),
+    );
+  }
   if matches!(key, "wide" | "fullwidth") {
     hash.remove("leftmargin");
   }
@@ -602,6 +631,20 @@ fn merge_key(hash: &mut rustc_hash::FxHashMap<String, ArgWrap>, key: &str, value
     hash.remove("format");
   }
   hash.insert(key.to_string(), value);
+}
+
+/// `style=multiline`, which is `align=parleft` and `labelwidth=!` (enumitem.sty:476-478).
+fn is_multiline_style(key: &str, value: &ArgWrap) -> bool {
+  key == "style"
+    && argwrap_to_tokens(value).is_some_and(|style| style.to_string().trim() == "multiline")
+}
+
+/// A key's value as written, trimmed.
+fn key_value(hash: &rustc_hash::FxHashMap<String, ArgWrap>, key: &str) -> Option<String> {
+  hash
+    .get(key)
+    .and_then(argwrap_to_tokens)
+    .map(|value| value.to_string().trim().to_string())
 }
 
 /// Helper: convert ArgWrap to Option<Tokens>
@@ -660,6 +703,14 @@ fn newlist_impl(listname: &str, listtype: &str, maxdepth: i32) -> Result<()> {
     let mut av: HashMap<String, String> = HashMap::default();
     if let Some(id) = props.get("id") {
       av.insert("xml:id".into(), id.to_string());
+    }
+    // A block list's `class` and `cssstyle`, as the standard lists' (`begin_enum_itemize`); an inline one sets none.
+    if !is_inline {
+      for attr in ["class", "cssstyle"] {
+        if let Some(value) = props.get(attr) {
+          av.insert(attr.into(), value.to_string());
+        }
+      }
     }
     document.open_element(&elem_open, Some(av), None)?;
     if let Some(body) = props.get("body") {

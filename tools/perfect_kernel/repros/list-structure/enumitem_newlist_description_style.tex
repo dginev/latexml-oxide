@@ -1,0 +1,39 @@
+% mechanism: enumitem.sty:1460-1484 `\enit@description@i`, a `\newlist{…}{description}{…}` list's, reads its
+%   `\setlist[<name>]` keys as a description does: `style=nextline` is the class `ltx_description_nextline` on it. A
+%   `\newlist` block list sets its `class` and `cssstyle` as the standard lists do (an itemize-type one's
+%   `leftmargin=*`, OD #105, was lost). `\setlist[description,2]` keys only the second level (:977-980).
+%   OXIDIZED_DESIGN_DIVERGENCES #1264.
+% witness: synthetic (issue 1210)
+% oracle:  pdflatex (TL 2025) 0 errors: "Fact label longer than the margin" on its own line above "fact text."; "– step
+%   text." flush; "Level one first level." run in; "Level two label" broken into lines in the margin.
+% engines: rust MAINDEC09 no class on the `facts` or `steps` list, nor on the second level; ENUMNEXTLINE as expected.
+% expect:  0 errors, 0 warnings; the classes below.
+% status:  RED -> GREEN (ENUMNEXTLINE)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<description class="ltx_description_nextline" xml:id="S0.I1">`
+% row:     has `<itemize class="ltx_leftmargin_flush" xml:id="S0.I2">`
+% row:     has `<description xml:id="S0.I3">`
+% row:     has `<description class="ltx_description_multiline" xml:id="S0.I3.ix1.I1">`
+\documentclass{article}
+\usepackage{enumitem}
+\newlist{facts}{description}{2}
+\setlist[facts]{style=nextline}
+\newlist{steps}{itemize}{1}
+\setlist[steps]{label=--,leftmargin=*}
+\setlist[description,2]{style=multiline}
+\begin{document}
+\begin{facts}
+\item[Fact label longer than the margin] fact text.
+\end{facts}
+\begin{steps}
+\item step text.
+\end{steps}
+\begin{description}
+\item[Level one] first level.
+  \begin{description}
+  \item[Level two label] second level.
+  \end{description}
+\end{description}
+\end{document}

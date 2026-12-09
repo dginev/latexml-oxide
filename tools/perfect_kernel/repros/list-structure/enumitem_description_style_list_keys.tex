@@ -1,0 +1,51 @@
+% mechanism: enumitem.sty:456-482: a description list's own `style` key. `multiline` (:476-478, a parbox the margin's
+%   width) is the class `ltx_description_multiline`; `unboxed` and a bare `style` (`normal` = `standard`, :468) set
+%   the label run-in, no class; a key of the outer list does not reach a nested one; `leftmargin=2cm` keeps its
+%   `--ltx-enum-leftmargin` beside the class, `leftmargin=*` its `ltx_leftmargin_flush` (OD #105); an enumerate's
+%   `style` (no description label, `\enit@postlabel` unused) adds nothing. OXIDIZED_DESIGN_DIVERGENCES #1264.
+% witness: synthetic (issue 1210)
+% oracle:  pdflatex (TL 2025) 0 errors: "A long multiline label" broken into lines inside the margin beside
+%   "multiline text."; "Unboxed unboxed text.", "Normal normal text." run in; "Outer next" on its own line, the nested
+%   "Plain inner inner text." run in; "Margined label" on its own line above "margined text."; "1. enumerated text."
+% engines: rust MAINDEC09 no style class on any list (S0.I6 `ltx_leftmargin_flush` only); ENUMNEXTLINE as expected.
+% expect:  0 errors, 0 warnings; the classes below.
+% status:  RED -> GREEN (ENUMNEXTLINE)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<description class="ltx_description_multiline" xml:id="S0.I1">`
+% row:     has `<description xml:id="S0.I2">`
+% row:     has `<description xml:id="S0.I3">`
+% row:     has `<description class="ltx_description_nextline" xml:id="S0.I4">`
+% row:     has `<description xml:id="S0.I4.ix1.I1">`
+% row:     has `<description class="ltx_description_nextline" cssstyle="--ltx-enum-leftmargin:2cm" xml:id="S0.I5">`
+% row:     has `<description class="ltx_leftmargin_flush ltx_description_multiline" xml:id="S0.I6">`
+% row:     has `<enumerate xml:id="S0.I7">`
+\documentclass{article}
+\usepackage{enumitem}
+\begin{document}
+\begin{description}[style=multiline]
+\item[A long multiline label] multiline text.
+\end{description}
+\begin{description}[style=unboxed]
+\item[Unboxed] unboxed text.
+\end{description}
+\begin{description}[style]
+\item[Normal] normal text.
+\end{description}
+\begin{description}[style=nextline]
+\item[Outer next] outer text.
+  \begin{description}
+  \item[Plain inner] inner text.
+  \end{description}
+\end{description}
+\begin{description}[style=nextline,leftmargin=2cm]
+\item[Margined label] margined text.
+\end{description}
+\begin{description}[leftmargin=*,style=multiline]
+\item[Flush] flush text.
+\end{description}
+\begin{enumerate}[style=nextline]
+\item enumerated text.
+\end{enumerate}
+\end{document}

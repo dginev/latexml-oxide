@@ -524,6 +524,9 @@ mod perfect_kernel_batchempheqlefttab;
 /// ENCURL: babel's safe actives in the URL readers, utf8.def's control-character error, inputenc's ranges, xargs's
 /// space-restoring peek.
 mod perfect_kernel_batchencurl;
+/// ENUMNEXTLINE: enumitem's description `style=nextline`/`multiline` is a class on the list the bundled CSS lays out
+/// (issue 1210, OD #1264).
+mod perfect_kernel_batchenumnextline;
 /// EOFBIND: four bindings whose delimited reading ran past the end of the file read as their packages do —
 /// algpseudocodex, amsppt's `\subheading`, longtable's `\longtable`/`\LT@output`, jmlr's `\addr`.
 mod perfect_kernel_batcheofbind;
