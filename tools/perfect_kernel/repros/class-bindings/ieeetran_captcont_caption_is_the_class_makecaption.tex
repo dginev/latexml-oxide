@@ -1,0 +1,28 @@
+% mechanism: captcont's `\captcont` calls `\@makecaption` itself (captcont.sty:84 `\@makecaption{\@nameuse{fnum@#1}}
+%   {…}`, in the float, `\@captype` its type), so it runs IEEEtran's own body (IEEEtran.cls:2773-2794): the figure
+%   "Fig. 2." and two no-break spaces, the table "TABLE I" over its small-caps text, the number not stepped
+%   (ieeetran_cls.rs; OXIDIZED_DESIGN_DIVERGENCES #1261). The row reads the XML whitespace-collapsed, U+00A0 too.
+% witness: none (captcont under IEEEtran; the article sibling 1206.7007)
+% oracle:  pdflatex 0 errors; "Fig. 1. First part", "Fig. 2. Second part", "TABLE I" over "TAB FIRST", "TABLE I" over
+%   "TAB SECOND", "See 1 I."
+% engines: rust MAIN1242base: 0 errors, article.cls's "Fig. 2: Second part", "TABLE I: Tab second"; rust
+%   PATCHMAKECAPTION r0 (dc61451146f): 0 errors, the same XML as now
+% expect:  0 errors, 0 warnings; both continued captions in the class's format
+% status:  RED (MAIN1242base) -> GREEN (PATCHMAKECAPTION); a no-regression row on dc61451146f
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `>Fig. 2. Second part</text>`
+% row:     has `>TABLE I<break/><text font="smallcaps"`
+% row:     lacks `Fig. 2:`
+% row:     lacks `TABLE I:`
+\documentclass[journal]{IEEEtran}
+\usepackage{captcont}
+\begin{document}
+Text.
+\begin{figure}\centering X\caption{First part}\label{f1}\end{figure}
+\begin{figure}\centering Y\captcont{Second part}\end{figure}
+\begin{table}\caption{Tab first}\label{t1}\centering\begin{tabular}{c}a\end{tabular}\end{table}
+\begin{table}\captcont{Tab second}\centering\begin{tabular}{c}b\end{tabular}\end{table}
+See \ref{f1} \ref{t1}.
+\end{document}

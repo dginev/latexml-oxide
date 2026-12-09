@@ -163,7 +163,7 @@ const ROWS: &[Row] = &[
       (
         "text",
         "xml:id=\"p1.1.1\"",
-        r#"<text font="typewriter" xml:id="p1.1.1">\long macro:#1#2-&gt;\UseHookWithArguments {cmd/@makecaption/before}{2}{#1}{#2}\lx@caption@ORI@makecaption {#1}{#2}</text>"#,
+        r#"<text font="typewriter" xml:id="p1.1.1">\long macro:#1#2-&gt;\UseHookWithArguments {cmd/@makecaption/before}{2}{#1}{#2}\lx@caption@direct@make {#1}{#2}</text>"#,
       ),
       (
         "caption",

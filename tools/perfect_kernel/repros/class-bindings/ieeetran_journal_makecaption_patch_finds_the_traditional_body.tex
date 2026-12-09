@@ -1,0 +1,28 @@
+% mechanism: the class options choose IEEEtran's `\@makecaption` body: `[journal]` has the traditional noncompsoc body
+%   (IEEEtran.cls:2773-2794), whose `\nobreakspace\nobreakspace` is found and which has no compsoc `\sffamily`; the
+%   second patch alone runs its failure branch (ieeetran_cls.rs; OXIDIZED_DESIGN_DIVERGENCES #1261).
+% witness: none (PATCHMAKECAPTION r1: the mode matrix of 2107.00296's patch)
+% oracle:  pdflatex 1 error (undefined `\fail`); "Fig. 1. A caption", "TABLE I" over "T CAPTION", "After 1 I."
+% engines: rust MAIN1242base: 2 errors (article.cls's body, both patches miss); rust PATCHMAKECAPTION r0 (dc61451146f):
+%   1 error, the same XML
+% expect:  1 error (undefined `\fail`), no `\FAILED`; both captions and their numbers kept
+% status:  RED (MAIN1242base) -> GREEN (PATCHMAKECAPTION); a no-regression row on dc61451146f
+% preload: ar5iv.sty
+% row:     errors 1
+% row:     warnings 0
+% row:     count 1 `<ERROR class="undefined" `
+% row:     lacks `\FAILED`
+% row:     has `<caption class="ltx_centering"><tag close=". ">Fig. 1</tag>A caption</caption>`
+% row:     has `<caption><tag>TABLE I</tag><break/>T caption</caption>`
+\documentclass[journal]{IEEEtran}
+\usepackage{etoolbox}
+\makeatletter
+\patchcmd\@makecaption{\nobreakspace\nobreakspace}{\nobreakspace\nobreakspace}{}{\FAILED}
+\patchcmd\@makecaption{\sffamily}{\sffamily}{}{\fail}
+\makeatother
+\begin{document}
+Text.
+\begin{figure}\centering X\caption{A caption}\label{f}\end{figure}
+\begin{table}\caption{T caption}\label{t}\centering\begin{tabular}{c}a\end{tabular}\end{table}
+After \ref{f} \ref{t}.
+\end{document}

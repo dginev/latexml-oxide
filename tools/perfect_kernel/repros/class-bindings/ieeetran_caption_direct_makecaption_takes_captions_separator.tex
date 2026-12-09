@@ -1,0 +1,26 @@
+% mechanism: with caption loaded, a raw package's direct `\@makecaption` call (xtab.sty:63 `\ST@caption`, outside a
+%   float) runs caption's `\caption@makecaption` (caption.sty:243,270), which sets the label, caption's separator
+%   (caption3.sty:787 `colon`) and the text, never the class's body (caption_sty.rs `\lx@caption@direct@make`).
+% witness: none (review REV_PATCHMAKECAPTION finding 1, probe xt2)
+% oracle:  pdflatex 0 errors; "TABLE I: Xtab caption" over the table, "After I."
+% engines: perl: 4 errors (no xtab binding); rust MAIN1242base: 0 errors, "TABLE I: Xtab caption" (article.cls's body
+%   by chance); rust PATCHMAKECAPTION r0 (dc61451146f): 0 errors, "TABLE I.  Xtab caption" (IEEEtran's body)
+% expect:  0 errors, 0 warnings; "TABLE I: Xtab caption"
+% status:  RED (dc61451146f) -> GREEN (PATCHMAKECAPTION r1)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<text xml:id="p2.1.1.1">TABLE I: Xtab caption</text>`
+% row:     lacks `TABLE I.`
+\documentclass[journal]{IEEEtran}
+\usepackage{caption}
+\usepackage{xtab}
+\begin{document}
+Text.
+\topcaption{Xtab caption}\label{x}
+\begin{xtabular}{cc}
+a & b \\
+c & d \\
+\end{xtabular}
+After \ref{x}.
+\end{document}

@@ -1,0 +1,28 @@
+% mechanism: a direct `\@makecaption` call in a float, caption loaded, takes the separator caption's settings give the
+%   float's type (`\@captype`; caption3.sty:1488 `\caption@@make` after `\caption@settype`): `\captionsetup[table]
+%   {labelsep=period}` gives the table ". ", the figure keeps caption's default ": " (caption_sty.rs
+%   `\lx@caption@direct@lsep`), as the type's `\caption` does.
+% witness: none (the in-float sibling of review REV_PATCHMAKECAPTION finding 1)
+% oracle:  pdflatex 0 errors; "TABLE I. Direct table", "TABLE I. Real", "Fig. 9: Direct figure", "Fig. 1: Fig real"
+% engines: perl: 1 error; rust MAIN1242base: 0 errors, "TABLE I: Direct table" (article.cls's ": "); rust
+%   PATCHMAKECAPTION r0 (dc61451146f): 0 errors, IEEEtran's "TABLE I", a break, "DIRECT TABLE"; "Fig. 9.  Direct figure"
+% expect:  0 errors, 0 warnings; each direct caption in its type's separator, the `\caption`s unchanged
+% status:  RED (MAIN1242base, dc61451146f) -> GREEN (PATCHMAKECAPTION r1)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<text xml:id="S0.T1.1.1.1">TABLE I. Direct table</text>`
+% row:     has `<caption><tag close=". ">TABLE I</tag>Real</caption>`
+% row:     has `<text xml:id="S0.F1.1.1.1">Fig. 9: Direct figure</text>`
+% row:     has `<caption><tag close=": ">Fig. 1</tag>Fig real</caption>`
+\documentclass[journal]{IEEEtran}
+\usepackage{caption}
+\captionsetup[table]{labelsep=period}
+\begin{document}
+Text.
+\makeatletter
+\begin{table}\@makecaption{TABLE I}{Direct table}\caption{Real}\centering\begin{tabular}{c}a\end{tabular}\end{table}
+\begin{figure}\@makecaption{Fig. 9}{Direct figure}\caption{Fig real}\end{figure}
+\makeatother
+After.
+\end{document}
