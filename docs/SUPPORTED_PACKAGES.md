@@ -965,7 +965,7 @@ raw mode.
 | `xypic` | `.sty` | ported |  |
 | `yfonts` | `.sty` | ported |  |
 
-## Other binding files (engine pools, encodings, language and font-map files, TeX code files) (113)
+## Other binding files (engine pools, encodings, language and font-map files, TeX code files) (116)
 
 | Name | Kind | Support | Note |
 |---|---|---|---|
@@ -1054,6 +1054,9 @@ raw mode.
 | `romanian` | `.ldf` | beyond Perl, raw + overrides | babel-language stubs for `.ldf` files that aren't installed in minimal TeXLive environments. |
 | `slovene` | `.ldf` | beyond Perl, raw + overrides | babel-language stubs for `.ldf` files that aren't installed in minimal TeXLive environments. |
 | `spanish` | `.ldf` | beyond Perl, raw + overrides | babel-language stubs for `.ldf` files that aren't installed in minimal TeXLive environments. |
+| `svcmp` | `.clo` | beyond Perl |  |
+| `svepj` | `.clo` | beyond Perl |  |
+| `svglobal` | `.clo` | beyond Perl |  |
 | `t1` | `.fontmap` | ported |  |
 | `t1enc` | `.def` | ported, raw + overrides |  |
 | `t2a` | `.fontmap` | ported |  |
