@@ -1,0 +1,15 @@
+% mechanism: LaTeXML-structure-xhtml.xsl makes an email or url contact an <a href>, so a \hypertarget inside
+%   \email/\urladdr nested <a name> in it. OXIDIZED_DESIGN_DIVERGENCES #1245.
+% witness: synthetic (row R LOFANCHORNEST, review finding 1)
+% oracle:  pdflatex 0 errors
+% engines: rust base f729ab1da9e: <a href="mailto:…"><a name="ma" id="ma"> (depth 2)
+% expect:  0 errors, 0 warnings; HTML: no <a> in <a>; <span id="ma" class="ltx_anchor"> and id="ua"; ids unique.
+%   The ids are ma/ua, not m/u, so \hyperlink{m} leads nowhere: note CONTACTANCHORID.
+% status:  GREEN (guard cluster_xslt_split::anchor_in_a_link::anchor_in_a_contact_is_a_span)
+\documentclass{amsart}
+\usepackage{hyperref}
+\begin{document}
+\title{T}\author{A. Author}\email{\hypertarget{m}{a@b.org}}\urladdr{\hypertarget{u}{https://b.org}}
+\maketitle
+Mail \hyperlink{m}{her}, see \hyperlink{u}{page}.
+\end{document}

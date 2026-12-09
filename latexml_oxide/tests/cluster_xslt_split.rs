@@ -3486,3 +3486,231 @@ mod fontawesome_standin {
     }
   }
 }
+
+mod anchor_in_a_link {
+  //! A `\hypertarget` inside a link — copied into a TOC, list-of-figures or `\nameref` entry, or written in a
+  //! `\hyperlink`, a `\glslink` or an `\email` — is a `<span>`, never an `<a>` in an `<a>` (a browser ends the outer
+  //! link at the inner one), and keeps its `id` where it is the destination; one around a link is a point before it,
+  //! hyperref's default (OXIDIZED_DESIGN_DIVERGENCES #1245). Repros cross-references/anchor_in_a_link_is_a_span,
+  //! anchor_holding_a_link_is_a_point, anchor_holding_a_link_keeps_its_font, anchor_in_a_contact_is_a_span (pdflatex
+  //! 0 errors).
+  use std::{collections::HashSet, path::Path, process::Command};
+
+  const TEX: &str = include_str!(
+    "../../tools/perfect_kernel/repros/cross-references/anchor_in_a_link_is_a_span.tex"
+  );
+
+  /// Convert the repro in a fresh directory with `args`; 0 errors and 0 warnings.
+  fn convert(args: &[&str]) -> tempfile::TempDir { convert_tex(TEX, args) }
+
+  /// Convert `tex` in a fresh directory with `args`; 0 errors and 0 warnings.
+  fn convert_tex(tex: &str, args: &[&str]) -> tempfile::TempDir {
+    let work = tempfile::tempdir().expect("tempdir");
+    std::fs::write(work.path().join("a.tex"), tex).unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_latexml_oxide"))
+      .arg("a.tex")
+      .args(args)
+      .current_dir(work.path())
+      .output()
+      .expect("spawn latexml_oxide");
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(
+      out.status.success(),
+      "status {:?}:\n{stderr}",
+      out.status.code()
+    );
+    let diagnostic = regex::Regex::new(r"(?m)^(Error|Fatal|Warning):").unwrap();
+    assert!(!diagnostic.is_match(&stderr), "{stderr}");
+    work
+  }
+
+  fn page(dir: &Path, name: &str) -> String {
+    std::fs::read_to_string(dir.join(name)).unwrap_or_else(|e| panic!("{name}: {e}"))
+  }
+
+  /// The deepest nesting of `<a …>` elements in `html`: 1 when no link holds another.
+  fn a_depth(html: &str) -> usize {
+    let tag = regex::Regex::new(r"<a[ >]|</a>").unwrap();
+    let (mut depth, mut max) = (0usize, 0usize);
+    for m in tag.find_iter(html) {
+      if m.as_str() == "</a>" {
+        depth = depth.saturating_sub(1);
+      } else {
+        depth += 1;
+        max = max.max(depth);
+      }
+    }
+    max
+  }
+
+  /// No `id` occurs twice on the page.
+  fn assert_unique_ids(html: &str) {
+    let id = regex::Regex::new(r#" id="([^"]*)""#).unwrap();
+    let mut seen = HashSet::new();
+    for capture in id.captures_iter(html) {
+      assert!(
+        seen.insert(capture[1].to_string()),
+        "id {} twice\n{html}",
+        &capture[1]
+      );
+    }
+  }
+
+  fn assert_has(html: &str, fragments: &[&str]) {
+    for fragment in fragments {
+      assert!(html.contains(fragment), "missing {fragment}\n{html}");
+    }
+  }
+
+  #[test]
+  fn anchor_in_a_link_is_a_span_keeping_its_id() {
+    let dir = convert(&["--dest", "a.html"]);
+    let html = page(dir.path(), "a.html");
+    assert_eq!(a_depth(&html), 1, "{html}");
+    assert_unique_ids(&html);
+    assert_has(&html, &[
+      // the TOC and list-of-figures entries' copies: no id
+      r##"<a href="#S1" title="" class="ltx_ref"><span class="ltx_text ltx_ref_title"><span class="ltx_tag ltx_tag_ref">1 </span>Intro <span class="ltx_anchor">Sec target</span> tail</span></a>"##,
+      r##"<a href="#S1.F1" title="Figure 1" class="ltx_ref"><span class="ltx_text ltx_ref_title"><span class="ltx_tag ltx_tag_ref">1 </span>Cap <span class="ltx_anchor">Tgt</span> end</span></a>"##,
+      // the \nameref copy
+      r##"<a href="#S1.F1" title="Figure 1" class="ltx_ref ltx_refmacro_nameref"><span class="ltx_text ltx_ref_title">Cap <span class="ltx_anchor">Tgt</span> end</span></a>"##,
+      // a destination in a link keeps its id; one around a link is a point before it
+      r##"<a href="#t1" title="plain ‣ 2 Other" class="ltx_ref">link <span id="in1" class="ltx_anchor">inner</span> tail</a>"##,
+      r##"<a name="out2" id="out2" class="ltx_anchor"></a>see <a href="#S1.F1" title="Figure 1 ‣ 1 Intro Sec target tail" class="ltx_ref"><span class="ltx_text ltx_ref_tag">1</span></a> done;"##,
+      r##"<a name="o3" id="o3" class="ltx_anchor"></a>outer <a name="i3" id="i3" class="ltx_anchor">nested</a> rest."##,
+      // anchors outside links are unchanged
+      r##"Intro <a name="s" id="s" class="ltx_anchor">Sec target</a> tail</h2>"##,
+      r##"Body <a name="b" id="b" class="ltx_anchor">body target</a>;"##,
+      r##"Cap <a name="tga" id="tga" class="ltx_anchor">Tgt</a> end</figcaption>"##,
+      r##"<a name="t1" id="t1" class="ltx_anchor">plain</a>"##,
+    ]);
+  }
+
+  /// Split pages: the copies on other pages carry no id, and the links from another page reach the destinations
+  /// written inside a link.
+  #[test]
+  fn split_pages_link_to_an_anchor_in_a_link() {
+    let dir = convert(&["--splitat=section", "--dest", "index.html"]);
+    let (index, s1, s2) = (
+      page(dir.path(), "index.html"),
+      page(dir.path(), "S1.html"),
+      page(dir.path(), "S2.html"),
+    );
+    for html in [&index, &s1, &s2] {
+      assert_eq!(a_depth(html), 1, "{html}");
+      assert_unique_ids(html);
+    }
+    assert_has(&index, &[
+      r##"<a href="S1.html" title="" class="ltx_ref"><span class="ltx_text ltx_ref_title"><span class="ltx_tag ltx_tag_ref">1 </span>Intro <span class="ltx_anchor">Sec target</span> tail</span></a>"##,
+      r##"<a href="S1.html#F1" title="Figure 1" class="ltx_ref"><span class="ltx_text ltx_ref_title"><span class="ltx_tag ltx_tag_ref">1 </span>Cap <span class="ltx_anchor">Tgt</span> end</span></a>"##,
+    ]);
+    assert_has(&s1, &[
+      r##"Intro <a name="s" id="s" class="ltx_anchor">Sec target</a> tail</h1>"##,
+      r##"<a href="S2.html#t1" title="plain ‣ 2 Other" class="ltx_ref">link <span id="in1" class="ltx_anchor">inner</span> tail</a>"##,
+      r##"<a name="out2" id="out2" class="ltx_anchor"></a>see <a href="#F1" title="Figure 1 ‣ 1 Intro Sec target tail" class="ltx_ref"><span class="ltx_text ltx_ref_tag">1</span></a> done;"##,
+      r##"<a name="o3" id="o3" class="ltx_anchor"></a>outer <a name="i3" id="i3" class="ltx_anchor">nested</a> rest."##,
+    ]);
+    assert_has(&s2, &[
+      r##"<a href="S1.html#s" title="Sec target ‣ 1 Intro Sec target tail" class="ltx_ref">gosec</a>"##,
+      r##"<a href="S1.html#in1" title="inner ‣ 1 Intro Sec target tail" class="ltx_ref">goin</a>"##,
+      r##"<a href="S1.html#out2" title="1 Intro Sec target tail" class="ltx_ref">goout</a>"##,
+      r##"<a href="S1.html#i3" title="nested ‣ 1 Intro Sec target tail" class="ltx_ref">goi3</a>"##,
+    ]);
+  }
+
+  /// A `\hypertarget` whose text holds a `\ref`, `\gls` or `\cite` — in running text, or in vertical mode where
+  /// the walk lands it on a section title's `\ref` — is an empty anchor before that text (hyperref_sty.rs
+  /// `point_before_links`); one in a `\glslink` is a span (the XSLT's `ltx:glossaryref//ltx:anchor`).
+  #[test]
+  fn anchor_holding_a_link_is_a_point() {
+    let dir = convert_tex(
+      include_str!(
+        "../../tools/perfect_kernel/repros/cross-references/anchor_holding_a_link_is_a_point.tex"
+      ),
+      &["--dest", "a.html"],
+    );
+    let html = page(dir.path(), "a.html");
+    assert_eq!(a_depth(&html), 1, "{html}");
+    assert_unique_ids(&html);
+    assert_has(&html, &[
+      r##"<p class="ltx_p">A <a name="x" id="x" class="ltx_anchor"></a><a href="#S1" title="1 One" class="ltx_ref"><span class="ltx_text ltx_ref_tag">1</span></a> B. See <a name="g" id="g" class="ltx_anchor"></a>the <a href="#glo.main.term"><span href="#glo.main.term" title="a term" class="ltx_glossaryref">term</span></a> here; <a name="c" id="c" class="ltx_anchor"></a>see <cite class="ltx_cite ltx_cite_numeric ltx_citemacro_cite">[<a href="#bib.bib1" title="" class="ltx_ref">1</a>]</cite> too."##,
+      r##"See <a href="#glo.main.term"><span href="#glo.main.term" title="a term" class="ltx_glossaryref">the <span id="w" class="ltx_anchor">word</span></span></a>."##,
+      r##"<h2 class="ltx_title ltx_title_section"><span class="ltx_tag ltx_tag_section">2 </span>See <a name="sx" id="sx" class="ltx_anchor"></a><a href="#S1" title="1 One" class="ltx_ref"><span class="ltx_text ltx_ref_tag">1</span></a></h2>"##,
+    ]);
+  }
+
+  /// The moved text of an anchor holding a link keeps the font or colour switched on before the `\hypertarget`
+  /// (the anchor's `_font`): an `ltx:text` around it where the paragraph is in another font, none where it is in
+  /// the same one or where the anchor held math alone (hyperref_sty.rs `point_before_links`).
+  #[test]
+  fn anchor_holding_a_link_keeps_its_font() {
+    let dir = convert_tex(
+      include_str!(
+        "../../tools/perfect_kernel/repros/cross-references/anchor_holding_a_link_keeps_its_font.tex"
+      ),
+      &["--dest", "a.html"],
+    );
+    let html = page(dir.path(), "a.html");
+    assert_eq!(a_depth(&html), 1, "{html}");
+    assert_unique_ids(&html);
+    let link = r##"<a href="#S1" title="1 One" class="ltx_ref"><span class="ltx_text ltx_ref_tag">1</span></a>"##;
+    let point = |id: &str| format!(r#"<a name="{id}" id="{id}" class="ltx_anchor"></a>"#);
+    let styled =
+      |id: &str, span: &str, words: &str| format!("{}{span}{words} {link}</span>", point(id));
+    assert_has(&html, &[
+      &format!(
+        "A {} B.\n",
+        styled("b1", r#"<span class="ltx_text ltx_font_bold">"#, "bold see")
+      ),
+      &format!(
+        "C {} D.\n",
+        styled("i1", r#"<span class="ltx_text ltx_font_italic">"#, "it see")
+      ),
+      &format!(
+        "E {} F.\n",
+        styled(
+          "r1",
+          r#"<span class="ltx_text" style="--ltx-fg-color:#FF0000;">"#,
+          "red see"
+        )
+      ),
+      &format!(
+        "G {} H.\n",
+        styled(
+          "t1",
+          r#"<span class="ltx_text" style="--ltx-fg-color:#0000FF;">"#,
+          "blue see"
+        )
+      ),
+      &format!(
+        "I {} J.\n",
+        styled(
+          "l1",
+          r#"<span class="ltx_text" style="font-size:120%;">"#,
+          "large see"
+        )
+      ),
+      &format!("K {}plain see {link} L.\n", point("n1")),
+      &format!(r#"M {}<math id="m1.m1" class="ltx_Math" "#, point("m1")),
+    ]);
+  }
+
+  /// amsart's `\email`/`\urladdr` contact is an `<a href>`: a `\hypertarget` in it is a span (the XSLT's
+  /// `ltx:contact//ltx:anchor`). Its ids `ma`/`ua` are note CONTACTANCHORID.
+  #[test]
+  fn anchor_in_a_contact_is_a_span() {
+    let dir = convert_tex(
+      include_str!(
+        "../../tools/perfect_kernel/repros/cross-references/anchor_in_a_contact_is_a_span.tex"
+      ),
+      &["--dest", "a.html"],
+    );
+    let html = page(dir.path(), "a.html");
+    assert_eq!(a_depth(&html), 1, "{html}");
+    assert_unique_ids(&html);
+    assert_has(&html, &[
+      r##"<a href="mailto:a@b.org"><span id="ma" class="ltx_anchor"><span class="ltx_text ltx_font_typewriter">a@b.org</span></span></a>"##,
+      r##"<a href="https://b.org"><span id="ua" class="ltx_anchor"><span class="ltx_text ltx_font_typewriter">https://b.org</span></span></a>"##,
+    ]);
+  }
+}
