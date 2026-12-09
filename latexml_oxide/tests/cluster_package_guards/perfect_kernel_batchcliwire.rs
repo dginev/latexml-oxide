@@ -13,10 +13,10 @@ const DIR: &str = concat!(
 );
 
 /// A run of the binary in its own directory, holding the repro's `.tex` files.
-struct Run {
-  dir:    tempfile::TempDir,
-  code:   Option<i32>,
-  stderr: String,
+pub(super) struct Run {
+  dir:               tempfile::TempDir,
+  code:              Option<i32>,
+  pub(super) stderr: String,
 }
 
 impl Run {
@@ -32,7 +32,7 @@ impl Run {
   }
 }
 
-fn run_in(dir: tempfile::TempDir, args: &[&str], env: &[(&str, &str)]) -> Run {
+pub(super) fn run_in(dir: tempfile::TempDir, args: &[&str], env: &[(&str, &str)]) -> Run {
   let out = Command::new(env!("CARGO_BIN_EXE_latexml_oxide"))
     .args(args)
     .envs(env.iter().copied())

@@ -495,13 +495,14 @@ fn failure_message(path: &Path, reason: &str) -> String {
 }
 
 /// Where dumps built here go: `$LATEXML_FORMAT_CACHE`, else the user's cache directory
-/// (`$XDG_CACHE_HOME`, `~/.cache`, when absolute), else the temp dir under the user's id — one
+/// (`$XDG_CACHE_HOME`, `~/.cache`, when absolute and this user can make and write it there), else the
+/// temp dir under the user's id — one
 /// directory per engine build and TeX tree, so a process reuses what an earlier one built. The build
 /// is the executable's content ([`executable_digest`]) beside the version: the embedded git revision
 /// is the one `build.rs` last saw, and a dump is the engine's as much as the tree's. Absolute, as the
 /// build runs in it.
 fn cache_dir() -> Result<PathBuf, String> {
-  let base = cache_base(|name| std::env::var_os(name))?;
+  let base = cache_base(|name| std::env::var_os(name), usable_base)?;
   let tree: String = ["plain", "latex"]
     .into_iter()
     .filter_map(dump_paths::runtime_source_stamps)
@@ -625,16 +626,39 @@ fn holds_only_cache_files(dir: &Path) -> bool {
   stamped
 }
 
-/// The directory holding the cache's directories, from the environment `var` reads.
-fn cache_base(var: impl Fn(&str) -> Option<std::ffi::OsString>) -> Result<PathBuf, String> {
+/// The directory holding the cache's directories, from the environment `var` reads: a user's cache
+/// directory only where `usable` (`HOME=/` under `docker run --user`, whose `/.cache` cannot be made),
+/// `$LATEXML_FORMAT_CACHE` as given.
+fn cache_base(
+  var: impl Fn(&str) -> Option<std::ffi::OsString>,
+  usable: impl Fn(&Path) -> bool,
+) -> Result<PathBuf, String> {
   let absolute_var = |name: &str| var(name).map(PathBuf::from).filter(|dir| dir.is_absolute());
   let base = var("LATEXML_FORMAT_CACHE")
     .map(PathBuf::from)
-    .or_else(|| absolute_var("XDG_CACHE_HOME").map(|dir| dir.join("latexml-oxide/formats")))
-    .or_else(|| absolute_var("HOME").map(|dir| dir.join(".cache/latexml-oxide/formats")))
-    .unwrap_or_else(|| std::env::temp_dir().join(format!("latexml-oxide-formats-{}", user_id())));
+    .unwrap_or_else(|| {
+      [
+        absolute_var("XDG_CACHE_HOME").map(|dir| dir.join("latexml-oxide/formats")),
+        absolute_var("HOME").map(|dir| dir.join(".cache/latexml-oxide/formats")),
+      ]
+      .into_iter()
+      .flatten()
+      .find(|dir| usable(dir))
+      .unwrap_or_else(|| std::env::temp_dir().join(format!("latexml-oxide-formats-{}", user_id())))
+    });
   std::path::absolute(&base)
     .map_err(|e| format!("cannot place the format cache {}: {e}", base.display()))
+}
+
+/// Whether `dir` can hold the cache's directories: made if it was not there, and writable by this
+/// user (not on a read-only mount). Each cache directory in it is still made private ([`private_dir`]).
+fn usable_base(dir: &Path) -> bool {
+  #[cfg(unix)]
+  let writable = |dir: &Path| rustix::fs::access(dir, rustix::fs::Access::WRITE_OK).is_ok();
+  #[cfg(not(unix))]
+  let writable =
+    |dir: &Path| std::fs::metadata(dir).is_ok_and(|meta| !meta.permissions().readonly());
+  std::fs::create_dir_all(dir).is_ok() && writable(dir)
 }
 
 /// The file this process runs from. On Linux `/proc/self/exe`, which still opens the running image
@@ -1358,24 +1382,111 @@ mod tests {
       ("HOME", abs("/home/u")),
     ];
     assert_eq!(
-      cache_base(env(all.clone())).expect("place the cache"),
+      cache_base(env(all.clone()), |_| true).expect("place the cache"),
       abs("/pinned/cache")
     );
     assert_eq!(
-      cache_base(env(all[1..].to_vec())).expect("place the cache"),
+      cache_base(env(all[1..].to_vec()), |_| true).expect("place the cache"),
       abs("/xdg").join("latexml-oxide").join("formats")
     );
     assert_eq!(
-      cache_base(env(vec![
-        ("XDG_CACHE_HOME", PathBuf::from("xdg")),
-        ("HOME", abs("/home/u"))
-      ]))
+      cache_base(
+        env(vec![
+          ("XDG_CACHE_HOME", PathBuf::from("xdg")),
+          ("HOME", abs("/home/u"))
+        ]),
+        |_| true
+      )
       .expect("place the cache"),
       abs("/home/u")
         .join(".cache")
         .join("latexml-oxide")
         .join("formats")
     );
+  }
+
+  /// A user's cache directory this user cannot make or write is passed over for the next, and the
+  /// temp dir's last: `HOME=/` under `docker run --user`, whose `/.cache` cannot be made. A file where
+  /// a directory is wanted stands in for `/`, as nothing can be made under it whoever runs the test.
+  /// `$LATEXML_FORMAT_CACHE` is kept as given.
+  #[test]
+  fn an_unusable_cache_home_falls_back_to_the_temp_dir() {
+    let scratch = tempfile::tempdir().expect("tempdir");
+    let blocked = scratch.path().join("blocked");
+    std::fs::write(&blocked, "").expect("write the file");
+    let home = scratch.path().join("home");
+    std::fs::create_dir(&home).expect("make the home");
+    let env = |vars: Vec<(&'static str, PathBuf)>| {
+      move |name: &str| {
+        vars
+          .iter()
+          .find(|(var, _)| *var == name)
+          .map(|(_, value)| value.clone().into_os_string())
+      }
+    };
+    let temp = std::env::temp_dir().join(format!("latexml-oxide-formats-{}", user_id()));
+    let place = |vars| cache_base(env(vars), usable_base).expect("place the cache");
+    assert_eq!(place(vec![("HOME", blocked.clone())]), temp);
+    assert_eq!(
+      place(vec![
+        ("XDG_CACHE_HOME", blocked.clone()),
+        ("HOME", blocked.clone())
+      ]),
+      temp
+    );
+    let in_home = home.join(".cache").join("latexml-oxide").join("formats");
+    assert_eq!(
+      place(vec![
+        ("XDG_CACHE_HOME", blocked.clone()),
+        ("HOME", home.clone())
+      ]),
+      in_home
+    );
+    assert!(
+      in_home.is_dir(),
+      "the usable home's cache directory is made"
+    );
+    assert_eq!(
+      place(vec![
+        ("LATEXML_FORMAT_CACHE", blocked.join("pinned")),
+        ("HOME", home.clone())
+      ]),
+      blocked.join("pinned")
+    );
+    #[cfg(unix)]
+    {
+      use std::os::unix::fs::{PermissionsExt, symlink};
+      // A home whose `.cache` links to a directory elsewhere keeps it; one whose link dangles does not.
+      let linked = scratch.path().join("linked");
+      let elsewhere = scratch.path().join("elsewhere");
+      std::fs::create_dir_all(&linked).expect("make the linked home");
+      std::fs::create_dir(&elsewhere).expect("make the link's target");
+      symlink(&elsewhere, linked.join(".cache")).expect("link the cache");
+      let through_link = linked.join(".cache").join("latexml-oxide").join("formats");
+      assert_eq!(place(vec![("HOME", linked)]), through_link);
+      let dangling = scratch.path().join("dangling");
+      std::fs::create_dir(&dangling).expect("make the dangling home");
+      symlink(scratch.path().join("gone"), dangling.join(".cache")).expect("link to nothing");
+      assert_eq!(place(vec![("HOME", dangling)]), temp);
+      // A home this user cannot write (the superuser can).
+      if user_id() != 0 {
+        let read_only = scratch.path().join("read_only");
+        std::fs::create_dir(&read_only).expect("make the read-only home");
+        std::fs::set_permissions(&read_only, std::fs::Permissions::from_mode(0o500))
+          .expect("make it read-only");
+        assert_eq!(place(vec![("HOME", read_only.clone())]), temp);
+        std::fs::set_permissions(&read_only, std::fs::Permissions::from_mode(0o700))
+          .expect("make it writable again");
+      }
+    }
+    // `HOME=/` itself, its `/.cache` reported unusable rather than made.
+    if cfg!(unix) {
+      let only_scratch = |dir: &Path| dir.starts_with(scratch.path()) && usable_base(dir);
+      assert_eq!(
+        cache_base(env(vec![("HOME", PathBuf::from("/"))]), only_scratch).expect("place the cache"),
+        temp
+      );
+    }
   }
 
   /// A cache key (`<version>-<build>-<tree>`) with the build `n`.

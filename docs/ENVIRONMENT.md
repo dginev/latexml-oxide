@@ -32,7 +32,7 @@ conversion starts.
 |---|---|---|---|
 | `LATEXML_MAX_MEMORY` | MiB; `0` = no ceiling | 90 % of available RAM, at most 64 GiB, at least 2048 MiB | `latexml_oxide` only (not `cortex_worker`). The one memory knob of `latexml_oxide`, the same as `--max-memory`. The watchdog stops the run above it; the cooperative fuse sits at 3/4 of it; streaming spills at a third of the fuse. |
 | `LATEXML_STREAMING` | `true` / `false` | unset = automatic | `latexml_oxide` only (not `cortex_worker`). The same as `--streaming`. `true` streams from the start; `false` never streams. `1` is rejected. |
-| `LATEXML_TOKEN_LIMIT` | tokens; `0` disables | 20,000,000,000, raised to 1000 × the source size | Runaway-expansion backstop (a Fatal). `--token-limit` wins. Setting either at all turns off the scaling with source size. |
+| `LATEXML_TOKEN_LIMIT` | tokens; `0` disables | 20,000,000,000, raised to 1000 × the source size | Runaway-expansion backstop (a Fatal). `--token-limit` and latexml.sty's `tokenlimit` option win. Setting any of them to a number turns off the scaling with source size; a value that is not a number counts as unset. |
 | `LATEXML_EXPAND_DEPTH_LIMIT` | integer; `0` disables | 12,000 | Nested expansion depth before `Fatal:Timeout:Recursion`. |
 | `LATEXML_MAX_GRAMMAR_LEXEMES` | integer; `0` or `none` disables | 12,000 | Formulas longer than this skip the grammar parser for the simpler fallback parser. |
 
@@ -51,7 +51,7 @@ Without an address-space limit neither is needed. The fleet sets both for its ch
 
 | Variable | Values | Default | Effect |
 |---|---|---|---|
-| `LATEXML_FORMAT_CACHE` | directory | `$XDG_CACHE_HOME/latexml-oxide/formats`, else `~/.cache/latexml-oxide/formats`, else `latexml-oxide-formats-<uid>` in the temp directory | Where the format built for your TeX tree is cached. It is built once, on the first conversion with a tree the release's embedded dumps were not built from, and kept per binary build (by its content: a copy shares it) and tree; the sets of other builds and trees unused for 30 days are pruned, except the three last used. |
+| `LATEXML_FORMAT_CACHE` | directory | `$XDG_CACHE_HOME/latexml-oxide/formats`, else `~/.cache/latexml-oxide/formats` (each only if you can create and write it), else `latexml-oxide-formats-<uid>` in the temp directory | Where the format built for your TeX tree is cached. It is built once, on the first conversion with a tree the release's embedded dumps were not built from, and kept per binary build (by its content: a copy shares it) and tree; the sets of other builds and trees unused for 30 days are pruned, except the three last used. |
 | `LATEXML_DUMP_DIR` | directory | unset | Also look here for `plain.YYYY.dump.txt` / `latex.YYYY.dump.txt`. |
 | `LATEXML_DUMP_PATH` | file | unset | An explicit LaTeX dump, used when it matches this TeX tree. |
 | `LATEXML_PLAIN_DUMP_PATH` | file | unset | An explicit plain TeX dump. |

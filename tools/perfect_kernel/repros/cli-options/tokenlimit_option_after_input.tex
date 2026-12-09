@@ -1,0 +1,16 @@
+% witness: none (row TOKLIMFLOOR): latexml.sty's tokenlimit option was raised to the 20G default by any later file
+%          open (l3backend's at \begin{document}, the \input below), so the 100000-step loop (about 2.4M tokens)
+%          converted with 0 Fatals
+% oracle:  pdflatex 0 errors: "Before. Sub text. Done 100000." (latexml.sty from LaTeXML's texmf beside it)
+% engines: Perl 0.8.8 latexmlc same host: Fatal:timeout:token_limit "Token limit of 1000000 exceeded"
+% expect:  1 Fatal:Timeout:TokenLimit "Token limit of 1000000 exceeded", after the \input
+% status:  RED (23395a25c1e) -> GREEN (CLISMALL)
+\documentclass{article}
+\usepackage[tokenlimit=1000000]{latexml}
+\begin{document}
+Before.
+\input{tokenlimit_input/sub}
+\newcount\n
+\loop\advance\n by 1 \ifnum\n<100000 \repeat
+Done \the\n.
+\end{document}
