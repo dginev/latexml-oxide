@@ -275,6 +275,72 @@ fn phys_rev_arg(arg_ref: Tokens, open: &Option<Token>, close: &Option<Token>) ->
   }
 }
 
+/// The dual of physics.sty:158-173 `\fbraces`' text, `#8` then `#9` between `#6` and `#7`: `op` (`#2`) applied to
+/// `arg` (`#1`), the operator raised to `power` (`#3`) as `\trigbraces` raises it (:304). The operator is the
+/// document's own, so the content applies it as written, with no meaning (`\lx@physics@operatorP` names its own).
+fn phys_braces_dual(
+  reversion: Tokens,
+  op: Tokens,
+  power: Option<Tokens>,
+  arg: Tokens,
+  open: Tokens,
+  close: Tokens,
+  (no_stretch, size_tok): (bool, Option<Token>),
+) -> Result<Tokens> {
+  let (a1, a2) = (Tokens::new(vec![i_arg("1")]), Tokens::new(vec![i_arg("2")]));
+  let mut args = vec![arg, op];
+  let (content_op, pres_op) = match power {
+    Some(power) => {
+      args.push(power);
+      let a3 = Tokens::new(vec![i_arg("3")]);
+      (
+        i_apply(
+          &[],
+          i_symbol(&[("meaning", Tokenize!("power"))], None),
+          vec![a2.clone(), a3.clone()],
+        ),
+        i_superscript(&[("role", Tokenize!("OPFUNCTION"))], a2, a3),
+      )
+    },
+    // The presentation operator is a function, as `\lx@physics@operatorP`'s are (Perl physics.sty.ltxml:291
+    // `I_superscript({ role => 'OPFUNCTION' }, …)`); `\lx@physics@opfunction` marks the document's operator so.
+    None => (
+      a2.clone(),
+      Tokens::new(vec![i_arg("2"), T_CS!("\\lx@physics@opfunction")]),
+    ),
+  };
+  let mut pres = pres_op.unlist();
+  pres.extend(phys_open(no_stretch, &size_tok, open).unlist());
+  pres.push(i_arg("1"));
+  pres.extend(phys_close(no_stretch, &size_tok, close).unlist());
+  i_dual(
+    &[("reversion", reversion)],
+    i_apply(&[], content_op, vec![a1]),
+    Tokens::new(pres),
+    args,
+  )
+}
+
+/// Wraps the operator just constructed (the dual's `XMArg`) as an OPFUNCTION, unless it is one node with a role of its
+/// own (`\operatorname{sgn}`, `\nabla`; UNKNOWN is none): a scripted or composite operator (`\sin^2`, `S_{M}`) is
+/// otherwise an atom to the parser, multiplied by its fenced argument, and a bare letter before `|z|` too.
+fn phys_mark_opfunction(document: &mut Document) -> Result<()> {
+  if let Some(op) = document.get_node().get_last_element_child()
+    && document::get_node_qname(&op) == pin!("ltx:XMArg")
+  {
+    let children = op.get_child_elements();
+    let own_role =
+      matches!(&children[..], [one] if one.get_attribute("role").is_some_and(|r| r != "UNKNOWN"));
+    if !own_role {
+      document.wrap_nodes_as("ltx:XMWrap", vec![op], &[(
+        "role".into(),
+        "OPFUNCTION".into(),
+      )])?;
+    }
+  }
+  Ok(())
+}
+
 #[rustfmt::skip]
 LoadDefinitions!({
   // physics.sty:15-16 `\RequirePackage{xparse}` then amsmath: a document's `\DeclareDocumentCommand` with
@@ -741,6 +807,73 @@ LoadDefinitions!({
       Ok(result)
     }
   });
+
+  // physics.sty:158-305: `\fbraces`, `\opbraces{ m g o d() }` and `\trigbraces{ m o d() }`, which a document wraps
+  // its own operator in (`\DeclareDocumentCommand\sgn{}{\opbraces{\operatorname{sgn}}}`; witnesses 1806.11511,
+  // 2001.00032, 2212.05351, 2408.08948, 2511.15350, 2604.24399, 2607.27313). Each reads as its text does and builds
+  // `\lx@physics@operatorP`'s dual around the document's operator; Perl defines none of them (OD #1258).
+  DefConstructor!("\\lx@physics@opfunction", "",
+    after_construct => sub[document, _whatsit] { phys_mark_opfunction(document)?; },
+    reversion => "");
+  DefMacro!("\\fbraces", {
+    let size = phys_read_size()?;
+    let open = read_arg(ExpansionLevel::Off)?;
+    let close = read_arg(ExpansionLevel::Off)?;
+    let op = read_arg(ExpansionLevel::Off)?;
+    let arg = read_arg(ExpansionLevel::Off)?;
+    // physics.sty:161-162: a star wins over a size (`\fbraces*\big` sets plain fences); both stay in the reversion.
+    let mut rev = vec![T_CS!("\\fbraces")];
+    if size.0 {
+      rev.push(T_OTHER!("*"));
+    }
+    rev.extend(size.1);
+    let size = if size.0 { (true, None) } else { size };
+    for part in [&open, &close] {
+      rev.push(T_BEGIN!());
+      rev.extend_from_slice(part.unlist_ref());
+      rev.push(T_END!());
+    }
+    rev.extend([T_BEGIN!(), i_arg("2"), T_END!(), T_BEGIN!(), i_arg("1"), T_END!()]);
+    phys_braces_dual(Tokens::new(rev), op, None, arg, open, close, size)
+  }, protected => true);
+  // `\opbraces`: a `{…}`, else a `[…]`, else a `(…)` argument is fenced; what follows a fenced one (`[#3]`, `(#4)`)
+  // the text prints as written, so it stays in the input. Unlike `\lx@physics@operatorP`, `[…]` is no power.
+  DefMacro!("\\opbraces{}", sub[(op)] {
+    let a1 = i_arg("1");
+    let (arg, open, close, rev_arg) = if let Some(arg) = phys_read_arg_tex()? {
+      (arg, Tokenize!("\\{"), Tokenize!("\\}"), [T_BEGIN!(), a1, T_END!()])
+    } else if let Some(arg) = phys_read_optional()? {
+      (arg, Tokenize!("["), Tokenize!("]"), [T_OTHER!("["), a1, T_OTHER!("]")])
+    } else {
+      match phys_read_arg(false, false, |s| if s == "(" { Some(")") } else { None })? {
+        (Some(arg), Some(o), Some(c)) => (arg, Tokens::new(vec![o]), Tokens::new(vec![c]), [o, a1, c]),
+        _ => return Ok(op),
+      }
+    };
+    let mut rev = vec![T_CS!("\\opbraces"), T_BEGIN!(), i_arg("2"), T_END!()];
+    rev.extend(rev_arg);
+    phys_braces_dual(Tokens::new(rev), op, None, arg, open, close, (false, None))
+  }, protected => true);
+  // `\trigbraces`: `[…]` is a power before a `(…)` argument, else printed as written.
+  DefMacro!("\\trigbraces{}", sub[(op)] {
+    let power = phys_read_optional()?;
+    let (arg, open, close) = phys_read_arg(false, false, |s| if s == "(" { Some(")") } else { None })?;
+    let (Some(arg), Some(open), Some(close)) = (arg, open, close) else {
+      let mut out = op.unlist();
+      if let Some(power) = power {
+        out.push(T_OTHER!("["));
+        out.extend(power.unlist());
+        out.push(T_OTHER!("]"));
+      }
+      return Ok(Tokens::new(out));
+    };
+    let mut rev = vec![T_CS!("\\trigbraces"), T_BEGIN!(), i_arg("2"), T_END!()];
+    if power.is_some() {
+      rev.extend([T_OTHER!("["), i_arg("3"), T_OTHER!("]")]);
+    }
+    rev.extend([open, i_arg("1"), close]);
+    phys_braces_dual(Tokens::new(rev), op, power, arg, Tokens::new(vec![open]), Tokens::new(vec![close]), (false, None))
+  }, protected => true);
 
   // All trig/math operators via \lx@physics@operatorP
   // Perl: loops through @operators list

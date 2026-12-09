@@ -1,0 +1,12 @@
+% witness: control for physics_opbraces_wraps_the_documents_operator.tex: the built-in operators
+%          (`\lx@physics@operatorP`) are untouched by the `\opbraces`/`\trigbraces`/`\fbraces` bindings
+% oracle:  pdflatex 0 errors; "sin(x) + exp[2](y) + det{M} + tr(ρ) + (a/b) + df/dx"
+% engines: rust MAIN1242base 0 errors; PHYSOPBRACES byte-identical; perl 0 errors
+% expect:  0 errors, 0 warnings; output byte-identical to the base (`\exp[2](y)` stays a power: note
+%          PHYSEXPBRACKET)
+% status:  GREEN (no guard: unchanged)
+\documentclass{article}
+\usepackage{amsmath,physics}
+\begin{document}
+$\sin(x) + \exp[2](y) + \det{M} + \tr(\rho) + \qty(\frac{a}{b}) + \dv{f}{x}$
+\end{document}
