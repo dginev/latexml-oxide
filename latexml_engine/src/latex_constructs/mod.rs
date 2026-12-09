@@ -11055,7 +11055,8 @@ mod sect02;
 mod sect03;
 mod sect04;
 pub use sect04::{
-  insert_toc, kernel_chapter_with_warning, toc_select, toc_select_levels, toc_select_with_units,
+  end_acknowledgements, insert_toc, kernel_chapter_with_warning, toc_select, toc_select_levels,
+  toc_select_with_units,
 };
 mod sect05;
 pub use sect05::note_title_page_part;

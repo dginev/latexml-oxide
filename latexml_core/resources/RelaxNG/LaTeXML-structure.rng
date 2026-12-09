@@ -967,8 +967,30 @@ Commonly useful values are specified, but is open-ended to support extension.</a
   </define>
   <define name="acknowledgements_model">
     <a:documentation>Content model for \elementref{acknowledgements}.</a:documentation>
-    <ref name="Inline.model"/>
+    <zeroOrMore>
+      <choice>
+        <text/>
+        <ref name="Inline.class"/>
+        <ref name="equation"/>
+        <ref name="equationgroup"/>
+        <ref name="quote"/>
+        <ref name="block"/>
+        <ref name="listing"/>
+        <ref name="itemize"/>
+        <ref name="enumerate"/>
+        <ref name="description"/>
+        <ref name="pagination"/>
+        <ref name="Misc.class"/>
+        <ref name="Meta.class"/>
+      </choice>
+    </zeroOrMore>
   </define>
+  <!--
+    (latexml-oxide) Inline.model widened with Block.class but p (user ruling 2026-12-09,
+    OXIDIZED_DESIGN #1275): a quote, list or display equation in {acks} stays inside it.
+    Its text stays bare, so its paragraph breaks stay line breaks and no p stands beside
+    bare text. A \newpage stays inside; floats and sectioning units close it.
+  -->
   <!-- ====================================================================== -->
   <define name="keywords">
     <element name="keywords">

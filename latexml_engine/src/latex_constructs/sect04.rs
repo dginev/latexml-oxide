@@ -788,6 +788,34 @@ pub fn kernel_chapter_with_warning(category: &str, message: &str) -> Result<Toke
   Ok(Tokens!(T_CS!("\\lx@kernel@chapter")))
 }
 
+/// The end of a binding's acknowledgements environment (`\endacks`, `\endacknowledgements`, …; Perl's
+/// `"</ltx:acknowledgements>"`): closes the open `ltx:acknowledgements`. When a sectional unit, a bibliography or a float
+/// closed it already (the element auto-closes; pdflatex prints the environment whole), the end passes and a Warning
+/// names the element that follows it: a `\section*` in `{acks}` (2402.11895), a `\bibliography` in aa's
+/// `{acknowledgements}` (0709.0411). OXIDIZED_DESIGN_DIVERGENCES #1275.
+pub fn end_acknowledgements(document: &mut Document, env: &str) -> Result<()> {
+  let current = document.get_node().clone();
+  if document
+    .findnode("ancestor-or-self::ltx:acknowledgements", Some(&current))
+    .is_none()
+    && let Some(acks) = document.findnode("(//ltx:acknowledgements)[last()]", None)
+  {
+    let after = document
+      .findnode("following::*[1]", Some(&acks))
+      .map_or_else(|| current.get_name(), |n| n.get_name());
+    Warn!(
+      "malformed",
+      "ltx:acknowledgements",
+      s!(
+        "\\end{{{env}}}: <ltx:{after}> closed the acknowledgements before their end; it and what follows stand after them"
+      )
+    );
+    return Ok(());
+  }
+  document.close_element("ltx:acknowledgements")?;
+  Ok(())
+}
+
 /// The kernel's `\tableofcontents`/`\listoffigures`/`\listoftables` element, `<ltx:TOC lists=… scope='global'
 /// [select=…]><ltx:title>name</ltx:title></ltx:TOC>` (Perl latex_constructs.pool.ltxml:725-743). Inside a frontmatter
 /// container, whose model refuses it (`ltx:abstract`, Block.model), it goes to the nearest open ancestor that admits

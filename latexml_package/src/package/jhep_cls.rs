@@ -218,7 +218,10 @@ LoadDefinitions!({
       let name_toks = digest_in_group_if(T_CS!("\\acknowlname"))?;
       stored_map!("name" => name_toks)
     });
-  DefConstructor!("\\endacknowledgments", "</ltx:acknowledgements>");
+  // Perl "</ltx:acknowledgements>"; the end passes when a sectional unit closed it (OD #1275).
+  DefConstructor!("\\endacknowledgments", sub[document, _whatsit, _props] {
+    engine::latex_constructs::end_acknowledgements(document, "acknowledgments")?;
+  });
   // Perl L64: explicit autoClose so a stray paragraph or sectioning command
   // can flush an unclosed `\acknowledgments` block (no \endacknowledgments).
   // ltx:acknowledgements Tag (autoClose + inlist=toc) is global — set in

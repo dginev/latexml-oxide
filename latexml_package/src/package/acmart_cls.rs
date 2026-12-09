@@ -415,7 +415,10 @@ yysep={,},notesep={, }}}
       let name_toks = digest_in_group_if(T_CS!("\\acknowledgmentsname"))?;
       stored_map!("name" => name_toks)
     });
-  DefConstructor!("\\endacks", "</ltx:acknowledgements>");
+  // Perl "</ltx:acknowledgements>"; the end passes when a sectional unit closed it (OD #1275).
+  DefConstructor!("\\endacks", sub[document, _whatsit, _props] {
+    engine::latex_constructs::end_acknowledgements(document, "acks")?;
+  });
   DefMacro!("\\grantsponsor Semiverbatim {} Semiverbatim", "Sponsor #2 \\url{#3}");
   DefMacro!("\\grantnum OptionalSemiverbatim Semiverbatim {}", "Grant \\##3");
 

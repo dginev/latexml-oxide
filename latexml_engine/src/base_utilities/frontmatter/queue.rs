@@ -524,13 +524,14 @@ pub(in crate::base_utilities) fn take_author_body_reread() -> Option<Tokens> {
 const AUTHOR_BODY_REREAD: &str = "lx_author_body_reread";
 
 /// A `\par` digested in the frontmatter item `item` (its whatsit's `frontmatter_item`), constructed where the schema is
-/// known: when the item's element holds only inline content (`ltx:acknowledgements`, `ltx:keywords`, `ltx:date`, …: no
-/// `ltx:p`, but `ltx:break`) and is reached from the insertion point without passing an element that holds paragraphs
-/// of its own, the paragraph break is a line break of the item, where text mode would merge the paragraphs (user ruling
-/// 2026-10-18; apa.cls's two-paragraph `\acknowledgements`, OXIDIZED_DESIGN_DIVERGENCES #766). A break only parts
-/// lines: none before the item's first content, none after another (a run of `\par`s), and those left at its end are
-/// dropped when it closes ([`drop_trailing_paragraph_breaks`]). Returns whether the `\par` was the item's (it then
-/// closes nothing); otherwise it is the ordinary `\par`.
+/// known: when the item's element sets its text inline (`ltx:acknowledgements`, `ltx:keywords`, `ltx:date`, …: no
+/// `ltx:p`, but `ltx:break`; the blocks acknowledgements admit are no paragraphs of it, OD #1275) and is reached from
+/// the insertion point without passing an element that holds paragraphs of its own, the paragraph break is a line break
+/// of the item, where text mode would merge the paragraphs (user ruling 2026-10-18; apa.cls's two-paragraph
+/// `\acknowledgements`, OXIDIZED_DESIGN_DIVERGENCES #766). A break only parts lines: none before the item's first
+/// content, none after another (a run of `\par`s), and those left at its end are dropped when it closes
+/// ([`drop_trailing_paragraph_breaks`]). Returns whether the `\par` was the item's (it then closes nothing); otherwise
+/// it is the ordinary `\par`.
 pub(crate) fn frontmatter_paragraph_break(document: &mut Document, item: &str) -> Result<bool> {
   if document::can_contain_qname(item, "ltx:p") || !document::can_contain_qname(item, "ltx:break") {
     return Ok(false);
