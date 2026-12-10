@@ -9750,9 +9750,16 @@ figure panel of a captioned box in a cell places the box with its paras, and one
 placed as the same box without `\noindent` (its `ltx:p`s keep `ltx_noindent`); otherwise Perl's verdict stands (a
 `\paragraph` beside the caption), and so it does for a box holding two numbered captions (two tagged `ltx:caption`s
 or two `ltx:toccaption`s; a `\caption*` is neither), which either route would make one float holding both labels
-(row CAPTWOINBOX). Guards `perfect_kernel_batch64::{caption_in_minipage_with_adjustbox,
+(row CAPTWOINBOX), and for a box whose move to its float would take content other than its caption out of an element
+that draws it on the climb: a frame or a coloured box (an attribute the stylesheet paints: `framed`, `backgroundcolor`,
+a `cssstyle` border, outline or background; `\fbox`, `\framebox`, `\fcolorbox`, adjustbox's `frame`, which would be
+left empty or around the text beside the box) or a drawing (`svg:*`, `ltx:picture`, `ltx:g`: a TikZ node's minipage
+opening with its caption) — rows CAPFRAMEEMPTY, CAPTIKZLEAVE, which the twin without `\noindent` still shows. A
+`\colorbox` is placed: its colour is on each moved element (`backgroundcolor`), and the `ltx:text` it leaves carries
+none. Guards `perfect_kernel_batch64::{caption_in_minipage_with_adjustbox,
 caption_in_centered_minipage_with_adjustbox}`, `perfect_kernel_batchcapinblock::*` (each red box equal to its
-`\noindent`-less twin).
+`\noindent`-less twin; `noindent_note_beside_a_caption_in_an_fbox_minipage` and
+`caption_first_noindent_text_in_a_tikz_node_minipage` keep Perl's verdict and its three Errors).
 
 
 ### 448. A neurips style names its own conference (Perl: 2022's)

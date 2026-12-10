@@ -320,24 +320,26 @@ pub(super) fn insert_block_as(
             .any(|c| document::get_node_qname(c) == tag)
       })
       .count();
-    if listed <= 1
-      && tagged <= 1
-      && !matches!(
-        plan_placement(
-          document,
-          &context,
-          &container,
-          context_tag,
-          candidate_set,
-          is_inline,
-          &unwrapped,
-          &unwrapped_tags,
-          caption_type,
-          "retry",
-        )
-        .route,
-        Route::Verdict
+    let retry = (listed <= 1 && tagged <= 1).then(|| {
+      plan_placement(
+        document,
+        &context,
+        &container,
+        context_tag,
+        candidate_set,
+        is_inline,
+        &unwrapped,
+        &unwrapped_tags,
+        caption_type,
+        "retry",
       )
+    });
+    // (nor where the route home takes the box's other content out of the frame or the drawing that shows it, which
+    // Perl's verdict keeps there: an `\fbox` left empty, TikZ node text moved after the picture; rows CAPFRAMEEMPTY,
+    // CAPTIKZLEAVE)
+    if let Some(retry) = retry
+      && !matches!(retry.route, Route::Verdict)
+      && !home_leaves_a_drawing(&context, &unwrapped, &retry)
     {
       unwrap_paras(document, &nodes)?;
       nodes = box_content(&container);
@@ -888,6 +890,50 @@ fn climb_crosses_drawing(context: &Node, ancestor: &Node) -> bool {
     });
     if let Some(latex_picture) = drawing {
       return latex_picture;
+    }
+    node = n.get_parent();
+  }
+  false
+}
+
+/// Whether `placement` routes content other than a caption home ([`Route::Home`]) out of an element that draws it, on
+/// the climb from `context`: a frame or a coloured box (an attribute the stylesheet paints: `framed`,
+/// `backgroundcolor`, a `cssstyle` border, outline or background; `\fbox`, `\framebox`, `\fcolorbox`, adjustbox's
+/// `frame`) or a drawing (`svg:*`, a LaTeX picture's `ltx:picture` and `ltx:g`).
+fn home_leaves_a_drawing(context: &Node, nodes: &[Node], placement: &Placement) -> bool {
+  let Route::Home { ancestor, .. } = &placement.route else {
+    return false;
+  };
+  let moves_content = nodes.iter().zip(&placement.hoisted).any(|(node, hoisted)| {
+    *hoisted
+      && match node.get_type() {
+        Some(NodeType::ElementNode) => with(document::get_node_qname(node), |q| {
+          q != "ltx:caption" && q != "ltx:toccaption"
+        }),
+        _ => !node.get_content().trim().is_empty(),
+      }
+  });
+  let draws = |n: &Node| {
+    with(document::get_node_qname(n), |q| {
+      q.starts_with("svg:") || q == "ltx:picture" || q == "ltx:g"
+    }) || n.has_attribute("framed")
+      || n.has_attribute("backgroundcolor")
+      || n.get_attribute("cssstyle").is_some_and(|style| {
+        style.split(';').any(|declaration| {
+          let property = declaration.split(':').next().unwrap_or("").trim();
+          ["border", "outline", "background"]
+            .iter()
+            .any(|painted| property.starts_with(painted))
+        })
+      })
+  };
+  let mut node = Some(context.clone());
+  while moves_content && let Some(n) = node {
+    if &n == ancestor {
+      return false;
+    }
+    if draws(&n) {
+      return true;
     }
     node = n.get_parent();
   }

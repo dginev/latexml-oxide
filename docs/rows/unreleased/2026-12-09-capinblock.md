@@ -1,19 +1,5 @@
 ## Rows
 
-v0.8.1:
-
-  - CAPFRAMEEMPTY — [digestion] the move of a box's content to its float (`plan_placement`'s Home, block_insertion.rs)
-    empties a framed box: `\begin{table}\fbox{\begin{minipage}{5cm}\caption{Framed.}\label{fb}\begin{tabular}{c}c\end{tabular}\par\noindent
-    Note fb.\end{minipage}}\end{table}` (pdflatex 0 `!`, all framed) leaves `<text framed="rectangle"
-    cssstyle="padding:3.0pt"/>` empty (a bordered square) and the content unframed; MAINDEC09d errs (E=3) with the
-    content in the frame, CAPINBLOCK 0 Errors and the empty frame; the twin without `\noindent` is the same on both. Fix:
-    when Home would empty a box carrying frame attributes, the Panel route or the frame carried to the moved content; 3
-  - CAPTIKZLEAVE — [digestion] a TikZ node minipage that opens with its caption, `\node at (2,1)
-    {\begin{minipage}{3cm}\caption{Cap q.}\label{fq}\par\noindent Inside text.\end{minipage}};` in a figure: "Inside
-    text." moves out of the drawing to after the `ltx:picture` (MAINDEC09d E=3 with it in place, CAPINBLOCK E=0; the twin
-    the same on both: `climb_crosses_drawing` lets a pgf caption climb, 2008.05535). Fix: Home never moves non-caption
-    text across a drawing; 3
-
 v0.8.2:
 
   - CAPTWOINBOX — [digestion] two captions in one boxed minipage or cell minipage become one float holding both labels:
@@ -31,6 +17,21 @@ v0.8.2:
 
 LONG_TAIL:
 
+  - CAPFRAMEEMPTY — [digestion] the move of a box's content to its float (`plan_placement`'s Home, block_insertion.rs)
+    empties the frame around the box: `\begin{table}\fbox{\begin{minipage}{5cm}\caption{Framed.}\label{fb}\begin{tabular}{c}c\end{tabular}\par
+    Note fb.\end{minipage}}\end{table}` (pdflatex 0 `!`, all framed) leaves `<text framed="rectangle"
+    cssstyle="padding:3.0pt"/>` empty (a bordered square) and the content after it unframed, 0 Errors, on MAINDEC09d
+    and CAPINBLOCK alike (also with no note, caption + tabular only). The `\noindent` shape keeps Perl's verdict (3
+    Errors, content framed; guard `perfect_kernel_batchcapinblock::noindent_note_beside_a_caption_in_an_fbox_minipage`).
+    Not v0.8.1: pre-existing, no words lost, synthetic only. Fix: carry the frame to the moved content, or the Panel
+    route; 3
+  - CAPTIKZLEAVE — [digestion] a TikZ node minipage that opens with its caption, `\node at (2,1)
+    {\begin{minipage}{3cm}\caption{Cap q.}\label{fq}\par Inside text.\end{minipage}};` in a figure: "Inside text."
+    moves out of the drawing to after the `ltx:picture`, 0 Errors, on MAINDEC09d and CAPINBLOCK alike
+    (`climb_crosses_drawing` lets a pgf caption climb, 2008.05535). The `\noindent` shape keeps Perl's verdict (3 Errors,
+    the text in the node; guard `perfect_kernel_batchcapinblock::caption_first_noindent_text_in_a_tikz_node_minipage`).
+    Not v0.8.1: pre-existing, no words lost, synthetic only. Fix: Home never moves non-caption content across a
+    drawing; 3
   - CAPFLOATBLOCK — [digestion] a float holding an `ltx:block` of `Para.class` content beside its caption (the
     CAPINBLOCK census's cluster B, 51 papers: 2004.14960, 1811.08751, 1410.3314, 2310.12571, 2402.17043, 2005.13654,
     0707.2558; overlaps FLT-12 1404.0027, 2108.03515); 3

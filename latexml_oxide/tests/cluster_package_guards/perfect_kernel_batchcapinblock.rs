@@ -185,3 +185,42 @@ fn noindent_note_beside_a_caption_in_a_minipage_between_paragraphs() {
     "<table class=\"ltx_minipage ltx_panels_gallery\" inlist=\"lot\" labels=\"LABEL:t6\" panelcols=\"1\" vattach=\"top\" width=\"142.3pt\" xml:id=\"S0.T1\"><tags><tag>Table 1</tag><tag role=\"refnum\">1</tag><tag role=\"typerefnum\">Table 1</tag></tags><toccaption><tag close=\" \">1</tag>Cap six.</toccaption><caption><tag close=\": \">Table 1</tag>Cap six.</caption><tabular class=\"ltx_figure_panel\" vattach=\"middle\" xml:id=\"S0.T1.1\"><tbody><tr xml:id=\"S0.T1.1.1\"><td align=\"center\" xml:id=\"S0.T1.1.1.1\">cell</td></tr></tbody></tabular><break class=\"ltx_break\"/><p class=\"ltx_figure_panel ltx_noindent\" xml:id=\"S0.T1.2\"><inline-block class=\"ltx_parbox\" vattach=\"middle\" width=\"142.3pt\" xml:id=\"S0.T1.2.1\"><p xml:id=\"S0.T1.2.1.1\">Note six.</p></inline-block></p></table>",
   );
 }
+
+/// CAPINBLOCKPR: the last unwrap declines where the route home would take the box's other content out of the frame
+/// that shows it (an `\fbox` left empty, the table and note after it, unframed): Perl's verdict stands, its three
+/// Errors and the content in the framed block (row CAPFRAMEEMPTY). Repro
+/// captions-floats/noindent_note_beside_a_caption_in_an_fbox_minipage (RED).
+#[test]
+fn noindent_note_beside_a_caption_in_an_fbox_minipage() {
+  let tex = include_str!(
+    "../../../tools/perfect_kernel/repros/captions-floats/noindent_note_beside_a_caption_in_an_fbox_minipage.tex"
+  );
+  let (log, xml) = latexml::util::test::convert_with(tex, Some("ar5iv.sty"));
+  assert_eq!(error_count(&log), 3, "{log}");
+  assert_eq!(warning_count(&log), 1, "{log}");
+  assert_element(
+    &xml,
+    "table",
+    &["xml:id=\"S0.T1\""],
+    "<table inlist=\"lot\" labels=\"LABEL:fb\" xml:id=\"S0.T1\"><tags><tag>Table 1</tag><tag role=\"refnum\">1</tag><tag role=\"typerefnum\">Table 1</tag></tags><p xml:id=\"S0.T1.1\"><block class=\"ltx_minipage\" framed=\"rectangle\" vattach=\"middle\" width=\"142.3pt\" xml:id=\"S0.T1.1.1\"><toccaption><tag close=\" \">1</tag>Framed.</toccaption><caption><tag close=\": \">Table 1</tag>Framed.</caption><tabular vattach=\"middle\" xml:id=\"S0.T1.1.1.1\"><tbody><tr xml:id=\"S0.T1.1.1.1.1\"><td align=\"center\" xml:id=\"S0.T1.1.1.1.1.1\">c</td></tr></tbody></tabular><para class=\"ltx_noindent\" xml:id=\"S0.T1.p1\"><p xml:id=\"S0.T1.p1.1\">Note fb.</p></para></block></p></table>",
+  );
+}
+
+/// CAPINBLOCKPR: the same in a drawing: a TikZ node's minipage opening with its caption keeps its text in the node's
+/// `svg:foreignObject` (Perl's verdict, three Errors) rather than the route home moving it after the picture (row
+/// CAPTIKZLEAVE). Repro captions-floats/caption_first_noindent_text_in_a_tikz_node_minipage (RED).
+#[test]
+fn caption_first_noindent_text_in_a_tikz_node_minipage() {
+  let tex = include_str!(
+    "../../../tools/perfect_kernel/repros/captions-floats/caption_first_noindent_text_in_a_tikz_node_minipage.tex"
+  );
+  let (log, xml) = latexml::util::test::convert_with(tex, Some("ar5iv.sty"));
+  assert_eq!(error_count(&log), 3, "{log}");
+  assert_eq!(warning_count(&log), 1, "{log}");
+  assert_element(
+    &xml,
+    "svg:foreignObject",
+    &[],
+    "<svg:foreignObject height=\"42.66\" overflow=\"visible\" style=\"--ltx-fo-width:8.54em;--ltx-fo-height:1.79em;--ltx-fo-depth:1.29em;font-size:10pt;\" transform=\"matrix(1 0 0 -1 0 24.79)\" width=\"118.17\"><block class=\"ltx_minipage\" vattach=\"middle\" width=\"8.54em\" xml:id=\"pic1.1\"><toccaption><tag close=\" \">1</tag>Cap q.</toccaption><caption><tag close=\": \">Figure 1</tag>Cap q.</caption><para class=\"ltx_noindent\" xml:id=\"pic1.p1\"><p xml:id=\"pic1.p1.1\">Inside text.</p></para></block></svg:foreignObject>",
+  );
+}
