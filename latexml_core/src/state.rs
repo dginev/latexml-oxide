@@ -432,6 +432,10 @@ pub struct State {
   /// - `load_class`'s Perl-parity prefix-match fallback (Package.pm L2702-2706) via the
   ///   `get_class_binding_names()` filtered view.
   pub binding_names:           Vec<&'static [(&'static str, &'static str)]>,
+  /// The `(binding, signature)` pairs a raw class's code is read against before its read: a class whose code matches
+  /// the signature (a regex over its comment-free lines) carries that binding's interface and loads the binding first
+  /// (`binding::content::route_inlined_bindings`). Registered per crate, as `binding_names`.
+  pub copy_signatures:         Vec<&'static [(&'static str, &'static str)]>,
   /// Perl: LABEL_MAPPING_HOOK — closure mapping (label, counter, norefnum) -> (refnum, id)
   pub label_mapping_hook:      Option<LabelMappingHook>,
   /// The names whose current meaning a fallback class installed (`DefinitionOrigin::Fallback`, OmniBus), a kernel stub
@@ -622,6 +626,7 @@ impl State {
       extra_bindings_dispatch: None,
       local_binding_finder:    None,
       binding_names:           Vec::new(),
+      copy_signatures:         Vec::new(),
       label_mapping_hook:      None,
       fallback_meanings:       rustc_hash::FxHashMap::default(),
       provide_only_assigned:   rustc_hash::FxHashSet::default(),
@@ -6497,8 +6502,7 @@ pub fn copies_locked_interface(cs: &str, definition: &Stored) -> bool {
   match called {
     Some(internal) => matches!(definition, Stored::Expandable(defn)
       if matches!(defn.get_expansion(), Some(ExpansionBody::Tokens(body))
-        if body.unlist_ref().iter().any(|t| t.get_catcode() == Catcode::CS
-          && t.get_cs_name() == internal.get_cs_name()))),
+        if body.unlist_ref().contains(&internal))),
     None => takes_optional_first(definition),
   }
 }
@@ -8846,6 +8850,25 @@ pub fn add_binding_names(names: &'static [(&'static str, &'static str)]) {
     return;
   }
   state.binding_names.push(names);
+}
+
+/// Append one crate's `(binding, signature)` pairs ([`State::copy_signatures`]), deduplicated by pointer as
+/// [`add_binding_names`].
+pub fn add_copy_signatures(signatures: &'static [(&'static str, &'static str)]) {
+  let mut state = state_mut!();
+  let ptr = signatures.as_ptr();
+  if state.copy_signatures.iter().any(|s| s.as_ptr() == ptr) {
+    return;
+  }
+  state.copy_signatures.push(signatures);
+}
+/// Every registered `(binding, signature)` pair ([`add_copy_signatures`]).
+pub fn get_copy_signatures() -> Vec<(&'static str, &'static str)> {
+  state!()
+    .copy_signatures
+    .iter()
+    .flat_map(|slice| slice.iter().copied())
+    .collect()
 }
 
 /// Filtered view of `get_binding_names()` returning ONLY class names

@@ -1329,6 +1329,12 @@ fn find_binding(filename: &str) -> Option<&'static (&'static str, &'static str, 
     })
 }
 
+/// The `(binding, signature)` pairs a raw class's code is read against: a class carrying a binding's interface loads
+/// the binding first (`state::add_copy_signatures`, OXIDIZED_DESIGN_DIVERGENCES #1279).
+pub fn copy_signatures() -> &'static [(&'static str, &'static str)] {
+  &[("amsthm", package::amsthm_sty::COPY_SIGNATURE)]
+}
+
 /// All registered (name, extension) pairs across the BINDINGS table.
 /// Consumed by `find_file(notex=true)` to discover whether a compiled
 /// binding exists for a given filename — across `.cls` / `.sty` / `.def`
