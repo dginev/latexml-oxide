@@ -1,5 +1,16 @@
 ## Rows
 
+v0.8.1:
+
+  - QBEZENDEXP — [diagnostics] regression from QBEZIERSEP (OD #1285): a `\qbezier` missing its third pair whose
+    environment ends by expansion is crossed by the unexpanded gap scan, as TeX's is, and the text before the next `(`
+    goes with it, as in TeX; but the picture left open is then only ENDDOCOPENENV's Warning, so the Error count drops
+    where TeX errs. `\newcommand\ep{\end{picture}}`, `A \begin{picture}(40,20) \qbezier(0,0)(20,10) \ep\ B. (3,4)
+    C.`: pdflatex 3 `!`, prints "A"; base 1 Error, text kept; head 0 Errors and 1 Warning, "B." lost, "C." inside the
+    picture (REV_QBEZIERSEP r1 c04). `\newenvironment{mypic}{\picture(40,20)}{\endpicture}`, `\mypic …
+    \qbezier(0,0)(20,10) \endmypic\ B. (3,4) C.`: pdflatex 2 `!`, base 3 Errors, head 0 Errors (r2 e05). Fix route:
+    ENDDOCOPENENV's Error (an unexpanded scan cannot see the end). Synthetic; 2
+
 v0.8.2:
 
   - ENDDOCOPENENV (moved from LONG_TAIL.md:1627, with a repro) — [diagnostics] an environment open at
@@ -8,8 +19,8 @@ v0.8.2:
     "\begin{picture} on input line 4 ended by \end{document}". With it a silent loss passes clean: a `\qbezier` missing
     its third pair whose picture ends by a macro, `\newcommand\ep{\end{picture}}` then `\ep\ B. (3,4) C.`, has TeX's
     unexpanded gap scan cross `\ep` (so does ours: OD #1285) and swallow "\ep\ B. "; pdflatex 3 `!`, ours 0 Errors
-    and 1 Warning, "B." lost and "C." inside the picture (REV_QBEZIERSEP r1 c04). Not the gap scan's: any environment
-    left open. Synthetic here; 2
+    and 1 Warning, "B." lost and "C." inside the picture (REV_QBEZIERSEP r1 c04). Any environment left open; through
+    the gap scan it is QBEZENDEXP's regression (v0.8.1). Synthetic here; 2
 
 LONG_TAIL:
 
@@ -32,20 +43,21 @@ LONG_TAIL:
     `\qbezier(0,0)\begin{small}(20,10)\end{small}(40,0)`, gives pdflatex 0 errors, ours 2 with the text kept (base
     alike; round 1 gave 5), and so does `\qbezier(0,0)\picture(1,1)\endpicture(20,10)(40,0)` in `{picture}` (round 1
     gave 0, as pdflatex, by crossing the `\endpicture`); at different depths, `\qbezier(0,0)(20,10){\begin{small}}x\end{small} (3,4) C.`, pdflatex 0, ours 3 (base
-    alike). Absurd input; pairing them across one call's gaps needs state shared by its `SkipToPair` parameters.
-    Synthetic; 1
+    alike); an end followed by its start in one gap, `\qbezier(0,0)(20,10)\end{picture}\begin{picture}(40,20)(40,0)`
+    in `{picture}`, pdflatex 0, ours 1 Error (base alike; REV_QBEZIERSEP r2 e09). Absurd input; pairing them across
+    one call's gaps needs state shared by its `SkipToPair` parameters. Synthetic; 1
 
 ## Notes
 
 - Placement (SYNC_STATUS.md:103-105 and LONG_TAIL.md rule 2, "a task whose reach is shown under 200 articles, or which
-  is synthetic-only"): the LONG_TAIL residuals are synthetic; ENDDOCOPENENV goes to v0.8.2 as a synthetic silent loss
-  (the QBEZIERSEP round-2 brief's placement). Of the shapes the round-0 review found,
-  QBEZALIGN (the scan crossed a column end) is fixed here. PAIRNAN-SKIP (a later `(` taken past the picture's end with
-  0 errors) is fixed for an end the scan sees unexpanded — `\end{…}` and the picture's own `\endpicture`
-  (`perfect_kernel_batchqbeziersep::qbezier_missing_pair_stops_at_an_environment_end`,
-  `…_stops_at_its_own_environment_end`) — but not for an end reached by expansion, `\newcommand\ep{\end{picture}}`
-  then `\ep`, which an unexpanded scan cannot see and TeX crosses too: that shape loses "B." as pdflatex does, and its
-  severity is row ENDDOCOPENENV above.
+  is synthetic-only"): the LONG_TAIL residuals are synthetic; QBEZENDEXP is a regression from this change, so v0.8.1
+  (SYNC_STATUS row inflow); ENDDOCOPENENV, the general open-environment severity, stays v0.8.2. Of the shapes the
+  round-0 review found, QBEZALIGN (the scan crossed a column end) is fixed here. PAIRNAN-SKIP (a later `(` taken past
+  the picture's end with 0 errors) is fixed for an end the scan sees unexpanded — `\end{…}` and the picture's own
+  `\endpicture` (`perfect_kernel_batchqbeziersep::qbezier_missing_pair_stops_at_an_environment_end`,
+  `…_stops_at_its_own_environment_end`) — but not for an end reached by expansion, `\newcommand\ep{\end{picture}}` then
+  `\ep`, which an unexpanded scan cannot see and TeX crosses too: that shape loses "B." as pdflatex does but with 0
+  Errors where the base had 1 and kept the text (row QBEZENDEXP above).
 - pict2e redefines only `\@bezier` (pict2e.sty:581), so `\qbezier`/`\bezier` keep the kernel's reading under it; its
   `\cbezier` (pict2e.sty:791-794, `\pIIe@@cbezier#1)#2(#3)#4(#5)#6(`) discards between its pairs the same way and is
   covered (`perfect_kernel_batchqbeziersep::pict2e_cbezier_commas_between_pairs`).
