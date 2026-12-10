@@ -688,6 +688,8 @@ mod perfect_kernel_batchloopfix;
 /// LOSTF (OD ruling 13): three frontmatter content regressions — fcs's corresponding mark, vmsta's name parts, the pazh/astl
 /// title code's marks; OD #905, #802, #941.
 mod perfect_kernel_batchlostf;
+/// LRDISPLAY: `\[` and `$$` in restricted horizontal mode are an empty formula, as tex.web §1138; OD #1284.
+mod perfect_kernel_batchlrdisplay;
 /// LTCHECKFREE: a paper's own longtable keeps its own `{longtable}`, with its column check or without it (OD #731
 /// rule 15).
 mod perfect_kernel_batchltcheckfree;

@@ -717,9 +717,9 @@ LoadDefinitions!({
         // maps to MODE="math" via bindable_mode. NOT "inline_math".
         op = "\\lx@end@inline@math";
       } else {
-        // Perl: only check for $$ when within a vertical bound mode
-        let bound = lookup_string_from_sym(pin!("BOUND_MODE"));
-        if bound.ends_with("vertical") && next_is_math_shift()? {
+        // Perl: only check for $$ when within a vertical bound mode (TeX_Math.pool.ltxml:65); a mode-less environment's
+        // body reads the mode it was begun in, as `\[` does (`display_bound_vertical`, OXIDIZED_DESIGN_DIVERGENCES #1284).
+        if display_bound_vertical() && next_is_math_shift()? {
           read_token()?;
           op = "\\lx@begin@display@math";
         }

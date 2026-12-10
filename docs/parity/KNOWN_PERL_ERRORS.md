@@ -13328,6 +13328,13 @@ DefEnvironments is in the 64ra report. Guards `perfect_kernel_batch64ra::{ieeepr
 linenomath_dollardollar_is_display, linenumbers_environment_body_is_vertical,
 omnibus_frontmatter_dollardollar_is_display, autart_pf_dollardollar_is_display}`.
 
+Fixed in Rust for every remaining mode-less binding (LRDISPLAY, OD #1284): such an environment records whether the mode
+it was begun in is vertical, and `$$` and `\[` in its body read that (setspace's `{onehalfspace}`/`{doublespace}`,
+mn2e's `{proof}`, `{landscape}`, `{threeparttable}`, `{alltt}`; 2004.04426), while bindings whose TeX body is an
+`\hbox` (`{sideways}`, `{Sbox}`, …) declare restricted horizontal mode. Guards
+`perfect_kernel_batchlrdisplay::{bracket_and_dollars_in_onehalfspace_are_displays,
+bracket_and_dollars_in_a_mn2e_proof_are_displays, bracket_in_modeless_package_environments_is_a_display}`.
+
 ## 577. `\IEEEQEDhere` pops the QED stack amsthm shares
 
 IEEEtran.cls.ltxml:193-196 makes `\IEEEQEDhere` pop `QED@stack` and push an empty entry, so in an amsthm `{proof}` it

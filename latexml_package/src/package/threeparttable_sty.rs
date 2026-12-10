@@ -61,6 +61,8 @@ LoadDefinitions!({
     before_digest => {
       Digest!("\\@ifundefined{@captype}{\\def\\@captype{figure}}{}")?;
     },
-    // The begin code opens a TeX group of its own: threeparttable.sty:122-128 `\TPT@common`, `\setbox\@tempboxb\hbox\bgroup`.
+    // The begin code opens a TeX group of its own: threeparttable.sty:122-128 `\TPT@common`, `\setbox\@tempboxb\hbox\bgroup`,
+    // an LR body.
+    mode => "restricted_horizontal",
     tex_group => { TexGroup::Box });
 });

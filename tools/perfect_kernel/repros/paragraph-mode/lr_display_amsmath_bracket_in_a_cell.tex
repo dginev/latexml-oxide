@@ -1,0 +1,16 @@
+% witness: brief LRDISPLAY sibling (amsmath's `\[` is `\begin{equation*}`, amsmath.sty:2950)
+% oracle:  pdflatex 3 `!` (the `{equation*}` group the cell's `&` meets: "Extra }, or forgotten \endgroup", "Missing
+%   \endgroup inserted"); "Species Flux [O iii] 2 After the table." — an author error in TeX too, text kept
+% engines: rust MAINDEC10c and LRDISPLAY 8 errors 1 warning (`{equation*}` opens a display in the cell), perl 21 errors
+% expect:  pdflatex's text; errors as TeX's
+% status:  RED (row AMSLRDISPLAY: `{equation*}`, `{equation}`, `{displaymath}` begin a display in every mode)
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+\begin{tabular}{lc}
+Species & Flux \\
+\[[O iii] & 2 \\
+\end{tabular}
+
+After the table.
+\end{document}

@@ -1,0 +1,14 @@
+% witness: brief LRDISPLAY case d (a `\caption`)
+% oracle:  pdflatex 1 `!` ("Bad math environment delimiter"): `\@makecaption` sets a short caption in an `\sbox` first
+%   (LR mode), so its `\[` is an empty formula there and its `\]` errs; no display, "cap i=j tail" inline. A caption
+%   wider than a line is set again in a paragraph, where the display is one
+% engines: rust MAINDEC10c and LRDISPLAY 0 errors, a display in the caption and its toc copy (no trial setting); perl 2
+%   errors (`<ltx:equation>` in caption, toccaption)
+% expect:  1 error; no display; "cap i=j tail" as the caption's text
+% status:  RED (row CAPTIONLRTRIAL; no guard)
+\documentclass{article}
+\begin{document}
+\begin{figure}
+\caption{cap \[ i=j \] tail}
+\end{figure}
+\end{document}

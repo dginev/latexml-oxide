@@ -104,6 +104,15 @@ LoadDefinitions!({
         },
       }
     }
+    // tex.web §1138: a second `$` opens a display only when `mode>0`. In an `l`/`c`/`r` cell or an LR box the shifts go
+    // back to the primitive, whose `$$` is there an empty formula and what follows text (`\\ \[[O iii] & 2`:
+    // 2010.14737, astro-ph9910347; OXIDIZED_DESIGN_DIVERGENCES #1284). The primitive reads the same bound mode
+    // (`display_bound_vertical`: a mode-less environment's body, 2004.04426, opens it). In math the display opens.
+    let mode = lookup_string_from_sym(pin!("MODE"));
+    if !mode.ends_with("math") && !display_bound_vertical() {
+      shifts.into_iter().rev().for_each(unread_one);
+      return Ok(Tokens!());
+    }
     Tokens!(T_CS!("\\lx@begin@display@math"))
   });
   DefMacro!("\\[", "\\lx@begin@display@dollars$$\\lx@mathdisplay@hook");

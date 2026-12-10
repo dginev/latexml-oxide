@@ -1,0 +1,22 @@
+% witness: LRDISPLAY review B1 (a binding environment with no `mode`, Package.pm:1902, KNOWN_PERL_ERRORS #576: its body
+%   has no mode of its own in TeX; paper witness 2004.04426, setspace's `{onehalfspace}`: round 1 5 Errors, 18 equations)
+% oracle:  pdflatex 0 `!`; four displays (`\everydisplay` fires four times: the four packages' bodies are paragraphs, `mode>0`)
+% engines: rust MAINDEC10c 0 errors, four displays; LRDISPLAY round 1 4 errors, no display (the `\[` an empty formula,
+%   each `\]` errs); round 2 0 errors, four displays; perl 1 error, four displays
+% expect:  0 errors 0 warnings; four displays
+% status:  GREEN (guard perfect_kernel_batchlrdisplay::bracket_in_modeless_package_environments_is_a_display)
+\documentclass{article}
+\usepackage{lscape,threeparttable,alltt,epigraph}
+\begin{document}
+First.
+
+\begin{landscape}Land \[ a=b \] tail\end{landscape}
+
+\begin{threeparttable}Tpt \[ c=d \] tail\end{threeparttable}
+
+\begin{alltt}At \[ e=f \] tail\end{alltt}
+
+\begin{epigraphs}\qitem{Ep \[ g=h \] tail}{X}\end{epigraphs}
+
+Last.
+\end{document}

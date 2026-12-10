@@ -1,0 +1,23 @@
+% witness: 2010.14737, astro-ph9910347, 1510.01342, 2301.07697, 1608.00694 (`\\` then `\[[O iii] & …`: the `\[` keeps
+%   `\\` from reading "[O iii]" as its length); ADV_NEXTBATCH16 §2 pick 1
+% oracle:  pdflatex 0 `!`; "First. Species Flux [O iii] 2 [C ii] 3 Box A [N ii] B done. After the table x+y and a=b
+%   Last words." (tex.web §1138: a display only when `mode>0`; in a cell or box `$$` is an empty formula)
+% engines: rust MAINDEC10c 12 errors (both labels lost, the tail set as math), perl 51 errors
+% expect:  0 errors 0 warnings; the labels and "A [N ii] B" as text; the paragraph's `\[ a = b \]` a display
+% status:  RED (MAINDEC10c) -> GREEN (LRDISPLAY; guard perfect_kernel_batchlrdisplay::bracket_row_label_in_a_cell_is_text)
+\documentclass{article}
+\begin{document}
+First.
+
+\begin{tabular}{lc}
+Species & Flux \\
+\[[O iii] & 2 \\
+\[[C ii] & 3 \\
+\end{tabular}
+
+Box \mbox{A \[[N ii] B} done.
+
+After the table $x+y$ and
+\[ a = b \]
+Last words.
+\end{document}

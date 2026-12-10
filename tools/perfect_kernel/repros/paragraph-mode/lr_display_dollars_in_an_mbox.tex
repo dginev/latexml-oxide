@@ -1,0 +1,9 @@
+% witness: brief LRDISPLAY case b (the primitive `$$` in restricted horizontal mode)
+% oracle:  pdflatex 0 `!`; "Before A x B after." (\showbox: A, glue, \mathon\mathoff, x, \mathon\mathoff, glue, B)
+% engines: rust MAINDEC10c 0 errors, perl 0 errors (TeX_Math.pool.ltxml:65 checks BOUND_MODE)
+% expect:  0 errors 0 warnings; "A x B" as text, no formula
+% status:  CONTROL (no-regression; guard perfect_kernel_batchlrdisplay::dollars_in_restricted_horizontal_mode_are_empty_formulas)
+\documentclass{article}
+\begin{document}
+Before \mbox{A $$x$$ B} after.
+\end{document}

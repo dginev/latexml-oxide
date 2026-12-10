@@ -1,0 +1,24 @@
+% witness: 2010.14737 (M31_CII-sub3.tex:133-136, `\startdata` then `\[[O {\sc iii}] & 88.36 …`)
+% oracle:  aastex62.cls is not in TL 2025 (pdflatex alone stops, 3 `!`); with the paper's own aastex62.cls beside it
+%   pdflatex 0 `!`; "Species Rest wavelength Flux [O i] [O iii]
+%   [C ii] 63.18 88.36 157.74 1.06 1.85 2.03 … After the table x and more words."
+% engines: rust MAINDEC10c 12 errors 1 warning, perl 60 errors
+% expect:  0 errors 0 warnings; the three row labels as text in the first column; "After the table" kept
+% status:  RED (MAINDEC10c) -> GREEN (LRDISPLAY; guard perfect_kernel_batchlrdisplay::deluxetable_row_label_is_text)
+\documentclass{aastex62}
+\begin{document}
+Lines.
+
+\begin{deluxetable*}{ccc}
+\tablecaption{Lines observed.}
+\tablehead{\colhead{Species} & \colhead{Rest wavelength} & \colhead{Flux}}
+\startdata
+[O {\sc i}] & 63.18 & 1.06 \\
+\[[O {\sc iii}] & 88.36 & 1.85 \\
+\[[C {\sc ii}] & 157.74 & 2.03 \\
+\enddata
+\tablecomments{The intensity.}
+\end{deluxetable*}
+
+After the table $x$ and more words.
+\end{document}

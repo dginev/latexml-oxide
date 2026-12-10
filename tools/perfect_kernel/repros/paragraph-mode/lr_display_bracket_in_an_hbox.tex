@@ -1,0 +1,10 @@
+% witness: brief LRDISPLAY case c (ADV_NEXTBATCH16 §2's second probe)
+% oracle:  pdflatex 0 `!`; "Before C z D after." (\showbox: C, glue, \mathon\mathoff, glue, z, glue, D: `\[` is a
+%   control symbol, so the space after it is kept)
+% engines: rust MAINDEC10c 1 error ("Extra }, or forgotten $"), "z D" a display; perl 8 errors 1 fatal
+% expect:  0 errors 0 warnings; "C  z D" as text, no formula
+% status:  RED (MAINDEC10c) -> GREEN (LRDISPLAY; guard perfect_kernel_batchlrdisplay::bracket_in_an_hbox_is_an_empty_formula)
+\documentclass{article}
+\begin{document}
+Before \hbox{C \[ z D} after.
+\end{document}

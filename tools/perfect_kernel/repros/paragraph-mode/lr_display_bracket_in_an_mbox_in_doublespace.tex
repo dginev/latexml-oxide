@@ -1,0 +1,13 @@
+% witness: LRDISPLAY review B1 (the look-through is read in the frame that binds the mode: an `\mbox` inside a mode-less
+%   environment keeps its own restricted horizontal mode)
+% oracle:  pdflatex 1 `!` (the `\]`'s "Bad math environment delimiter"); one display, the paragraph's; "a b c" in the box
+% engines: rust MAINDEC10c 0 errors, two displays; LRDISPLAY round 1 2 errors, no display; perl not run
+% expect:  1 error 0 warnings; one display "d=e"; the box text "a b c"
+% status:  GREEN (guard perfect_kernel_batchlrdisplay::bracket_in_an_mbox_in_doublespace_is_an_empty_formula)
+\documentclass{article}
+\usepackage{setspace}
+\begin{document}
+\begin{doublespace}
+Text \mbox{a \[ b \] c} then \[ d = e \] after.
+\end{doublespace}
+\end{document}

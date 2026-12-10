@@ -43,7 +43,8 @@ LoadDefinitions!({
           }
         }
     },
-    // The begin code opens a TeX group of its own: rotating.sty:69-92 `\setbox\z@\color@hbox`.
+    // The begin code opens a TeX group of its own: rotating.sty:69-92 `\setbox\z@\color@hbox`, an LR body.
+    mode => "restricted_horizontal",
     tex_group => { TexGroup::Box });
 
   DefEnvironment!("{turn}{Float}",
@@ -59,7 +60,8 @@ LoadDefinitions!({
           }
         }
     },
-    // The begin code opens a TeX group of its own: rotating.sty:69-92 `\setbox\z@\color@hbox`.
+    // The begin code opens a TeX group of its own: rotating.sty:69-92 `\setbox\z@\color@hbox`, an LR body.
+    mode => "restricted_horizontal",
     tex_group => { TexGroup::Box });
 
   DefEnvironment!("{rotate}{Float}",
@@ -73,7 +75,8 @@ LoadDefinitions!({
           }
         }
     },
-    // The begin code opens a TeX group of its own: rotating.sty:69-92 `\setbox\z@\color@hbox`.
+    // The begin code opens a TeX group of its own: rotating.sty:69-92 `\setbox\z@\color@hbox`, an LR body.
+    mode => "restricted_horizontal",
     tex_group => { TexGroup::Box });
 
   // rotating.sty:100-107 `\turnbox` is `\leavevmode` then `\setbox\z@\hbox{{#2}}`: it starts or
