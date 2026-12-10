@@ -4417,6 +4417,8 @@ pub struct DryInput {
   /// In a balanced text (`\edef`, `\write`): the braces opened since the start. A `}` past them ends the text.
   depth:         Option<usize>,
   reads:         usize,
+  /// The budget or the deadline stopped the read, not the input's end.
+  undecided:     bool,
 }
 
 impl DryInput {
@@ -4434,6 +4436,7 @@ impl DryInput {
       count,
       depth: in_balanced_text.then_some(0),
       reads: 0,
+      undecided: false,
     })
   }
 
@@ -4444,6 +4447,7 @@ impl DryInput {
         || (self.reads & DRY_SKIP_DEADLINE_MASK == 0
           && crate::stomach::conversion_deadline_passed())
       {
+        self.undecided = true;
         return None;
       }
       let token = match self.pushback.pop().or_else(|| self.mouth.read_token()) {
@@ -4521,6 +4525,59 @@ pub fn input_closes_conditional(name: Token, in_balanced_text: bool) -> bool {
   // A closer inside a group opened after the name would end the `\iffalse` re-read inside it. One after another
   // undefined `\if…` may be that name's, and TeX gives it to neither (both undefined as the text expands): open.
   closed && dry.depth.is_none_or(|depth| depth == 0) && !dry.met_undefined
+}
+
+/// What stopped [`delimiter_ahead`]'s search.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum DelimiterAhead {
+  /// The delimiter comes, outside any group opened after the search began.
+  Found,
+  /// A `}` closed a group opened before the search (tex.web §395, "Argument of … has an extra }").
+  GroupClosed,
+  /// The current mouth ended (tex.web §338, "File ended while scanning use of …").
+  InputEnded,
+  /// The dry run's budget or the conversion deadline ran out first.
+  Undecided,
+}
+
+/// Whether [`read_until_token`] of `delim` would find it before the current mouth ends, under the catcodes in force,
+/// nothing consumed and no diagnostic raised: first in the pending tokens and the rest of the current line
+/// ([`peek_upcoming_tokens`]), then in a dry run over a copy of the input ([`DryInput`]). A delimiter inside a group
+/// does not count, as `read_until` reads a group whole, and a `}` closing a group opened before ends the search, as it
+/// ends a macro's argument (tex.web §392, §395).
+pub fn delimiter_ahead(delim: Token) -> DelimiterAhead {
+  /// The delimiter or a closing `}` in `tokens`; `None` when they run out first.
+  fn search(tokens: impl Iterator<Item = Token>, delim: Token) -> Option<DelimiterAhead> {
+    let mut depth = 0usize;
+    for token in tokens {
+      if depth == 0 && token == delim {
+        return Some(DelimiterAhead::Found);
+      }
+      match token.get_catcode() {
+        Catcode::BEGIN => depth += 1,
+        Catcode::END => match depth.checked_sub(1) {
+          Some(outer) => depth = outer,
+          None => return Some(DelimiterAhead::GroupClosed),
+        },
+        _ => {},
+      }
+    }
+    None
+  }
+  const LINE: usize = 4096;
+  // The copied mouth decodes its bytes again: its Info/Warning are the real read's (as `input_closes_conditional`).
+  let _quiet = IgnoreDiagnosticsScope::new();
+  if let Some(stop) = search(peek_upcoming_tokens(0, LINE, LINE), delim) {
+    return stop;
+  }
+  let Some(mut dry) = DryInput::new(delim, false) else {
+    return DelimiterAhead::InputEnded;
+  };
+  match search(std::iter::from_fn(|| dry.read_token()), delim) {
+    Some(stop) => stop,
+    None if dry.undecided => DelimiterAhead::Undecided,
+    None => DelimiterAhead::InputEnded,
+  }
 }
 
 //**********************************************************************

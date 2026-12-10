@@ -1,0 +1,12 @@
+% witness: 2409.10828 (main.bbl:64 `\url https://www.fireeye.com/offers/…-report.html (2015)`; 53 of 73 bibitems lost)
+% preload: ar5iv.sty
+% oracle:  pdflatex 0 errors, "A ttps://www.fireeye.com/rpt-report.tml (2015) B." then "Second paragraph kept."
+% engines: rust=0 perl=0 (2026-12-10); both an empty url and the rest as text, ours with `\end{document}` as "“enddocument"
+% expect:  0 errors; the url is "ttps://www.fireeye.com/rpt-report." (url.sty:88-89 `\def\@tempa##1#1`: the delimiter
+%          `h` as read, a LETTER, ends it at the next `h`), then "tml (2015) B."; the second paragraph whole
+% status:  GREEN (guard perfect_kernel_batchenvtrk1::url_letter_delimiter_ends_at_the_next_letter)
+\documentclass{article}\usepackage{url}\begin{document}
+A \url https://www.fireeye.com/rpt-report.html (2015) B.
+
+Second paragraph kept.
+\end{document}

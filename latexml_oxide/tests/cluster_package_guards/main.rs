@@ -552,6 +552,9 @@ mod perfect_kernel_batchencurl;
 /// ENUMNEXTLINE: enumitem's description `style=nextline`/`multiline` is a class on the list the bundled CSS lays out
 /// (issue 1210, OD #1264).
 mod perfect_kernel_batchenumnextline;
+/// ENVTRK1: a url.sty command's non-brace delimiter ends the url as read (a letter one at the next letter), and one
+/// never closed errs and reads nothing (2409.10828, 2103.11008, 1503.07894; OD #1287).
+mod perfect_kernel_batchenvtrk1;
 /// EOFBIND: four bindings whose delimited reading ran past the end of the file read as their packages do —
 /// algpseudocodex, amsppt's `\subheading`, longtable's `\longtable`/`\LT@output`, jmlr's `\addr`.
 mod perfect_kernel_batcheofbind;

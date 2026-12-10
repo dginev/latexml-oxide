@@ -1,0 +1,22 @@
+% witness: 2103.11008 (main.bbl:5-8: `\doi` = `\textsf{…\begingroup\urlstyle{rm}\Url}` where `\urlstyle` is defined;
+%          21 bibitems flattened into one)
+% preload: ar5iv.sty
+% oracle:  pdflatex without url 0 errors (the `\doi#1` branch); with url or hyperref loaded, as the ar5iv preload's
+%          provide-only url defines `\urlstyle` (OXIDIZED_DESIGN #588): "File ended while scanning use of \@tempa"
+% engines: rust=0 (2026-12-10): one bibitem, the rest of the file as text ("“bibitemb", "“endthebibliography")
+% expect:  2 errors "File ended while scanning use of \Url" (one per `\doi`: inside `\textsf`'s argument no token
+%          after `\Url` comes again, and `\textsf` closes with `\egroup`, no `}`); two bibitems, each "DOI:" then
+%          the DOI as text
+% status:  GREEN (guard perfect_kernel_batchenvtrk1::url_doi_bbl_without_a_delimiter)
+\documentclass{article}
+\begin{document}
+Cite \cite{a}.
+\begin{thebibliography}{10}
+\expandafter\ifx\csname urlstyle\endcsname\relax
+  \providecommand{\doi}[1]{\textsf{\small DOI:\discretionary{}{}{}#1}}\else
+  \providecommand{\doi}{\textsf{\small DOI:\discretionary{}{}{}\begingroup
+  \urlstyle{rm}\Url}}\fi
+\bibitem{a} A. Author, Title, \doi{10.1007/s10664-018-9628-3}.
+\bibitem{b} B. Author, Other, \doi{10.1109/TSE.2014.2312942}.
+\end{thebibliography}
+\end{document}

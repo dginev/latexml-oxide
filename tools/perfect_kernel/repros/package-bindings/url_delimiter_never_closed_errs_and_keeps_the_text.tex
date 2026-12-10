@@ -1,0 +1,13 @@
+% witness: (synthetic; the class of 2409.10828 and 2103.11008, whose reads ran to the end of the file)
+% preload: ar5iv.sty
+% oracle:  pdflatex 3 `!`: "File ended while scanning use of \@tempa", the emergency stop ("no legal \end found")
+% engines: rust=0 (2026-12-10): an empty url, the rest of the file as text with `\end{document}` as "“end–document˝"
+% expect:  1 error "File ended while scanning use of \url: no closing '|'"; nothing is read (OXIDIZED_DESIGN_DIVERGENCES
+%          #1287): the `|` used up, as `\Url@y` uses it, the text after it the paragraph's ("A abc def B."), the
+%          second paragraph whole, the document ended
+% status:  CONTROL (guard perfect_kernel_batchenvtrk1::url_delimiter_never_closed_errs_and_keeps_the_text)
+\documentclass{article}\usepackage{url}\begin{document}
+A \url|abc def B.
+
+Second paragraph kept.
+\end{document}

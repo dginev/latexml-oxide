@@ -97,40 +97,35 @@ LoadDefinitions!({
       close = T_OTHER!("}");
       read_balanced(ExpansionLevel::Off,false,false)?.unwrap_or_default()
     } else {
-      // The ORIGINAL catcode of the delimiter token distinguishes two
-      // very different `\url`/`\path` invocation shapes:
-      let delim_is_explicit = open.get_catcode() == Catcode::OTHER;
-      open = open.as_other();
-      close = open;
-      // EXPLICIT punctuation delimiter (`\url|...|`, `\path!...!`): the
-      // chars between the two delimiter tokens — INCLUDING any `{`/`}` —
-      // are LITERAL url content. Demote `{`/`}` to OTHER so
-      // read_until_token doesn't engage its balanced-read branch on `{`
-      // and overshoot the closing delimiter. Real users write
-      // `\\path|{partial,| ... |partial}|` across multiple `\\urldef`
-      // calls, where `{`/`}` are literal chars in separate `|...|`
-      // paths. Driver 1906.08946 — without this demotion read_until('|')
-      // on `\\path|{...,|` reads PAST the closing `|` looking for a
-      // matching `}`, swallowing intervening `\\urldef` declarations.
-      // (Perl OVERSHOOTS here too — this is a deliberate surpass.)
-      //
-      // SPACE-FORM (`\url www...`, delimiter is the first content char =
-      // a LETTER): a degenerate/misused invocation. The verbatim scan
-      // can never match (OTHER-delimiter vs LETTER content), so — exactly
-      // as in Perl — it runs to the end and unreads, yielding an empty
-      // url + the rest as leftover text. Here we must NOT demote `{`/`}`:
-      // the surrounding `{\url www...pdf}` group's closing `}` must keep
-      // its END catcode so it still closes the group after the unread.
-      // Demoting it froze `}` as OTHER → the `{` group stayed open → the
-      // trailing `\endgroup` from `\url` hit the boxing group and errored
-      // (`Attempt to close non-boxing group`). Perl never demotes `{`/`}`
-      // (semiverbatim SPECIALS = ^_~&$#'). Witness 1503.07894 (bibitem
-      // `{\url www.maths...pdf}`).
-      if delim_is_explicit {
-        assign_catcode('{', Catcode::OTHER, Some(Scope::Local));
-        assign_catcode('}', Catcode::OTHER, Some(Scope::Local));
+      // url.sty:88-89 `\Url@y#1`: `\def\@tempa##1#1` ends the url at the delimiter AS READ, its catcode kept, with
+      // `{`/`}` made letters, so `\url|{a,|` reads to the next `|` (1906.08946) and `\url https://….html` ends at the
+      // next LETTER `h`: "ttps://…." then "tml" (2409.10828; 1503.07894's `{\url www….pdf}` ends at the second `w`).
+      // Perl's delimiter, recatcoded OTHER, never meets a letter delimiter and reads to the end of the file.
+      assign_catcode('{', Catcode::OTHER, Some(Scope::Local));
+      assign_catcode('}', Catcode::OTHER, Some(Scope::Local));
+      let ahead = delimiter_ahead(open);
+      if ahead != DelimiterAhead::Found {
+        // TeX reads on: past an outer `}` "Argument of \@tempa has an extra }" (tex.web §395, then "Paragraph ended
+        // before \@tempa was complete", §396), at the input's end "File ended while scanning use of \@tempa" (§338),
+        // the rest of the file consumed. Here nothing is read: the text after the delimiter is the document's
+        // (OXIDIZED_DESIGN_DIVERGENCES #1287). A character delimiter is used up, as `\Url@y#1` uses it; a control
+        // sequence goes back (2103.11008's `\expandafter`).
+        end_semiverbatim()?;
+        let delim = open.to_string();
+        Error!("expected", delim.clone(), match ahead {
+          DelimiterAhead::GroupClosed => s!("Argument of {cmd} has an extra }}: no closing '{delim}' before it"),
+          DelimiterAhead::InputEnded => s!("File ended while scanning use of {cmd}: no closing '{delim}'"),
+          _ => s!("No closing '{delim}' for {cmd} found within the look-ahead"),
+        });
+        if open.get_catcode() == Catcode::CS {
+          unread_one(open);
+        }
+        return Ok(Tokens::new(vec![T_CS!("\\endgroup")]));
       }
-      read_until_token(close)?
+      close = open;
+      let url = read_until_token(close)?;
+      open = open.as_other();
+      url
     };
     end_semiverbatim()?;
     let toks : Vec<Token> = url.unlist().into_iter().filter(|t| t.get_catcode() != Catcode::SPACE)
@@ -142,7 +137,7 @@ LoadDefinitions!({
     let mut invocation_tokens = Invocation!(T_CS!("\\lx@url@url@nolink"),vec![
         Tokens!(cmd.as_other()),
         Tokens!(open),
-        Tokens!(close),
+        Tokens!(close.as_other()),
         Tokens::new(toks),
         Tokens::new(url_wrapped)]).unlist();
     invocation_tokens.push(T_CS!("\\endgroup"));

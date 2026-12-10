@@ -3340,7 +3340,9 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // (IFSTUBRUNOFF round 7, 164 -> 165: that opener test reads the name's meaning too, a name with the `<ltx:ERROR/>`
   // stub being undefined to TeX, `is_error_stub`; rustfmt puts it on a line of its own, which the `meaning(` pattern
   // counts; no spelling read was added)
-  ("latexml_core/src/gullet.rs", 165),
+  // (ENVTRK1, 165 -> 168: `delimiter_ahead`'s search counts the groups a url delimiter may not be found in, by the
+  // tokens' catcodes, as `read_until` does; no spelling read was added)
+  ("latexml_core/src/gullet.rs", 168),
   ("latexml_core/src/keyval.rs", 1),
   ("latexml_core/src/keyvals.rs", 22),
   // (MEMA, 47 -> 46: `handle_escape` spells the name in a reused buffer instead of `s!("\\{}", ch)`, which counted)

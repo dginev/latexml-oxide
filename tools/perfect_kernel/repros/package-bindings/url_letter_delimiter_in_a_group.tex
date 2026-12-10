@@ -1,0 +1,12 @@
+% witness: 1503.07894 (bibliography `{\url www.maths.adelaide.edu.au/…/QMonoDraft.pdf}`)
+% preload: ar5iv.sty
+% oracle:  pdflatex 0 errors, "Available from w.x.org/a.pdf. After the group." then "Second paragraph kept."
+% engines: rust=0 (2026-12-10): an empty url, "ww.x.org/a.pdf. After the group." and `\end{document}` as text
+% expect:  0 errors; an empty url (the delimiter `w`, the next `w` ends it), "w.x.org/a.pdf." in the group, the group
+%          closed: "After the group." and the second paragraph upright text
+% status:  GREEN (guard perfect_kernel_batchenvtrk1::url_letter_delimiter_in_a_group)
+\documentclass{article}\usepackage{url}\begin{document}
+Available from {\url www.x.org/a.pdf}. After the group.
+
+Second paragraph kept.
+\end{document}
