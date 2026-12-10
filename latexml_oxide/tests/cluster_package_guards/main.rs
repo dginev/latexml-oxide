@@ -442,6 +442,9 @@ mod perfect_kernel_batchamstexw;
 /// AMSTHMEMBED: `\[` carries the `$$` latex.ltx keeps for amsthm's patch, which class copies inlining amsthm 2.20
 /// read; OD #1276.
 mod perfect_kernel_batchamsthmembed;
+/// AMSTHMMARKUP: a raw class that inlines amsthm loads the amsthm binding first, whose locks refuse the copy's
+/// `\newtheorem` and `{proof}`.
+mod perfect_kernel_batchamsthmmarkup;
 /// ARYDSHLN: arydshln's dashed rules are each border side's, drawn dashed in the HTML (upstream PR 2889); OD #1025.
 mod perfect_kernel_batcharydshln;
 mod perfect_kernel_batchaut1;
@@ -456,6 +459,8 @@ mod perfect_kernel_batchblkfence;
 /// BLOCKPLACE: a note its binding declares printed under the names sits there, before the abstract; OD #1074.
 mod perfect_kernel_batchblockplace;
 mod perfect_kernel_batchbmcart;
+/// BOXEDEPS: boxedeps.tex's user layer over `\includegraphics`; a shipped copy is read after the binding.
+mod perfect_kernel_batchboxedeps;
 mod perfect_kernel_batchc1;
 /// C1BYTEACTIVE: a C1 byte under `[utf8]` that the document took over (`\catcode`, its own meaning) stays active,
 /// so its `\def` names and prints it (2205.07691; OD #481, OD #1230).
@@ -654,6 +659,7 @@ mod perfect_kernel_batchjovcitebca;
 /// JOVDOC: `\begin{document}`'s walk lets `\document` to `\@notprerr` (latex.ltx:9537), so
 /// `\ifx\@onlypreamble\document` reads "in the body".
 mod perfect_kernel_batchjovdoc;
+mod perfect_kernel_batchkapproc;
 mod perfect_kernel_batchkb1;
 mod perfect_kernel_batchkb2;
 mod perfect_kernel_batchkey1;

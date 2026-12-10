@@ -1,0 +1,18 @@
+% witness: astro-ph0209066, astro-ph0409327, astro-ph0612071 ({chapthebibliography}, \kluwerbib)
+% oracle:  pdflatex 0 errors: References, the two entries (the class's \kluwerbib prints no labels and "?" cites)
+% engines: base: 3 errors (undefined \kluwerbib, \articletitle, {chapthebibliography}); Perl the same
+% expect:  0 errors; a <bibliography> of two bibitems, the cites linked (perfect_kernel_batchkapproc::chapter_bibliography_is_the_bibliography)
+% status:  GREEN (batch KAPPROC)
+\documentclass{kapproc}
+\kluwerbib
+\begin{document}
+\articletitle{Title}
+\author{Ann Able}
+\affil{Univ A}
+\section{Intro}
+See \cite{one} and \cite{two}.
+\begin{chapthebibliography}{99}
+\bibitem{one} A. Able, First paper, 2001.
+\bibitem{two} B. Baker, Second paper, 2002.
+\end{chapthebibliography}
+\end{document}

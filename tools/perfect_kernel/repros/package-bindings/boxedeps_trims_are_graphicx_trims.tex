@@ -1,0 +1,20 @@
+% witness: synthetic (boxedeps.tex:552-590 `\TrimTop`…`\TrimBoundingBox`)
+% oracle:  pdflatex 0 errors: 180.66pt (20bp off 200bp); 90.33pt ((200-20)bp at 0.5); the third figure untrimmed,
+%          200.74pt
+% engines: rust MAINDEC09d = 1 error per boxedeps command (none bound, the figure lost); Perl has no binding
+% expect:  0 errors, 0 warnings; `trim=<left> <bottom> <right> <top>` on the first two only
+% status:  RED (MAINDEC09d) -> GREEN (BOXEDEPS)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<graphics graphic="f.eps" options="trim=20.1pt 0.0pt 0.0pt 10.0pt" xml:id="p1.g1"/>`
+% row:     has `<graphics graphic="g.eps" options="trim=10.0pt 10.0pt 10.0pt 10.0pt,scale=0.5" xml:id="p2.g1"/>`
+% row:     has `<graphics graphic="h.eps" xml:id="p3.g1"/>`
+\documentclass{article}
+\input boxedeps
+\begin{document}
+\TrimTop{10bp}\TrimLeft{20bp}\BoxedEPSF{f.eps}
+
+\TrimBoundingBox{10bp}\BoxedEPSF{g.eps scaled 500}
+
+\BoxedEPSF{h.eps}
+\end{document}

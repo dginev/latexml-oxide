@@ -32,7 +32,7 @@ pub mod xmath_helpers;
 #[macro_use]
 pub mod package;
 
-use latexml_core::common::error::Result;
+use latexml_core::{common::error::Result, state::CopySignature};
 
 /// Type of a binding loader fn — matches the return type of every
 /// `package::*::load_definitions` / `engine::*::load_definitions`.
@@ -943,6 +943,13 @@ pub const BINDINGS: &[(&str, &str, BindingLoader)] = &[
   ("aipcheck", "tex", package::aipcheck_tex::load_definitions),
   // Perl: epsf.tex.ltxml just does `RequirePackage('epsf')`.
   ("epsf", "tex", package::epsf_sty::load_definitions),
+  // boxedeps.tex under its own three spellings (`\input BoxedEPS.tex`: cond-mat0001390; `\input boxedeps`:
+  // hep-ph0401210; the 1991 utility's `\input BoxedEPSF.tex`: astro-ph9707336) and its LaTeX wrapper boxedeps.sty
+  // (math0408078); no Perl binding.
+  ("boxedeps", "tex", package::boxedeps_tex::load_definitions),
+  ("BoxedEPS", "tex", package::boxedeps_tex::load_definitions),
+  ("BoxedEPSF", "tex", package::boxedeps_tex::load_definitions),
+  ("boxedeps", "sty", package::boxedeps_sty::load_definitions),
   // Perl (post-#2777 / fdc8bf91): pstricks.tex.ltxml now does
   // `InputDefinitions('pstricks', type=>'tex', noltxml=>1)` + then
   // `RequirePackage('pstricks_support')`. See pstricks_tex.rs.
@@ -1328,6 +1335,16 @@ fn find_binding(filename: &str) -> Option<&'static (&'static str, &'static str, 
         .find(|(name, extension, _)| matches_entry_nocase(filename, name, extension))
     })
 }
+
+/// The signatures a raw class's code is read against: a class carrying a binding's interface loads the binding first
+/// (`state::add_copy_signatures`, OXIDIZED_DESIGN_DIVERGENCES #1279).
+pub fn copy_signatures() -> &'static [CopySignature] { &COPY_SIGNATURES }
+
+static COPY_SIGNATURES: [CopySignature; 1] = [CopySignature::new(
+  "amsthm",
+  package::amsthm_sty::COPY_NEEDLES,
+  package::amsthm_sty::COPY_SIGNATURE,
+)];
 
 /// All registered (name, extension) pairs across the BINDINGS table.
 /// Consumed by `find_file(notex=true)` to discover whether a compiled

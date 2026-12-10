@@ -1,0 +1,17 @@
+% witness: none (synthetic; the AMSTHMMARKUP review's p/f2/b_docwrap.tex: the document wraps \newtheorem beside a
+%   class that inlines amsthm as icmart.cls:929-1375 does, math0512035)
+% oracle:  pdflatex TL 2025: 0 `!`, "1 One Theorem 1.1. Every even number is a sum. By Theorem 1.1, done."
+% engines: rust MAINDEC10a = 0 errors, a trivlist item; perl = not run
+% expect:  0 errors 0 warnings; one <theorem labels="LABEL:t:a">, refnum 1.1 (the document's wrapper goes through)
+% status:  RED (MAINDEC10a) -> GREEN (AMSTHMMARKUP)
+\documentclass{amsthmcopy}
+\makeatletter
+\let\docwrap@newtheorem\newtheorem
+\renewcommand{\newtheorem}[2]{\docwrap@newtheorem{#1}{#2}[section]}
+\makeatother
+\newtheorem{theorem}{Theorem}
+\begin{document}
+\section{One}
+\begin{theorem}\label{t:a} Every even number is a sum. \end{theorem}
+By Theorem~\ref{t:a}, done.
+\end{document}

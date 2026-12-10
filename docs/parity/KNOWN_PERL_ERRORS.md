@@ -23592,3 +23592,21 @@ After.
 
 Perl 0.8.8 (same host, 2026-12-06): 4 Errors (`undefined:\lst`, two `\fi`, `malformed:ltx:text`). Witnesses 2004.10655,
 2604.14038, 2406.07700. Fixed in Rust (OD #1262), not patched in Perl (DG 2026-11-25).
+
+## 1428. Perl expands an `\input` met while scanning a file name
+
+TeX scans `\input`'s file name with `name_in_progress` set, so an `\input` the scan expands inserts `\relax` and the
+name ends before it (tex.web:7807-7809 `if name_in_progress then insert_relax`); the second file is read after the
+first. Perl's `TeXFileName` (Base_ParameterTypes.pool.ltxml:296-306) reads expanded tokens until a space or a control
+sequence, so the inner `\input` opens its file at once and that file's first characters continue the first name.
+Minimal trigger, `a.tex` holding `AAA` and `b.tex` `BBB` (pdflatex 0 `!`, "X AAA BBB Y"):
+
+```latex
+\documentclass{article}
+\begin{document}
+X \input a.tex\input b.tex Y
+\end{document}
+```
+
+Perl 0.8.8 (same host, 2026-12-10): 1 Error `missing_file:a.texBBB`, "X Y" — both files lost; ours the same. Witness
+cs0603122. Not fixed; row INPUTRELAX.

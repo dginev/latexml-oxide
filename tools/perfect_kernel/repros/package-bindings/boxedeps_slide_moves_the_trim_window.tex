@@ -1,0 +1,24 @@
+% witness: hep-ex9412002 (Fig. 1: `\TrimLeft{2.0in}`…`\TrimBoundingBox{0.5in}\hSlide{0.5in}\ForceHeight{2.5in}`;
+%          also hep-ex9410008, hep-ph9810513); boxedeps.tex:645-653 `\SetInkShift@`: the ink moves against the box
+% oracle:  pdflatex 0 errors, `\SetInkShift@` traced: A XShift 0.0082pt at scale 500 (the source's x 0 at the box's
+%          left edge: left trim 20bp - 10bp/0.5 = 0, right 20bp), C YShift -10.0285pt (the box's bottom at source y
+%          20bp = 10bp + 5bp/0.5, top trim 10bp), G no trim: the whole figure, the slide layout only
+% engines: rust BOXEDEPS r0 = the slide dropped: trim 20bp 0 0 0 / 0 10bp 0 20bp, the HTML crop cut the ink the slide
+%          brings into the box; Perl has no binding
+% expect:  0 errors, 0 warnings; the trim window moved by the slide over the scale
+% status:  RED (BOXEDEPS r0) -> GREEN (BOXEDEPS r1)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>A <graphics graphic="f.eps" options="trim=0.0pt 0.0pt 20.1pt 0.0pt,scale=0.5" xml:id="p1.g1"/> B</p>`
+% row:     has `<p>C <graphics graphic="f.eps" options="trim=0.0pt 20.1pt 0.0pt 10.0pt,scale=0.5" xml:id="p2.g1"/> D</p>`
+% row:     has `<p>G <graphics graphic="f.eps" xml:id="p3.g1"/> H</p>`
+\documentclass{article}
+\input boxedeps
+\SetRokickiEPSFSpecial
+\begin{document}
+A \TrimLeft{20bp}\hSlide{10bp}\BoxedEPSF{f.eps scaled 500} B
+
+C \TrimBottom{10bp}\TrimTop{20bp}\vSlide{5bp}\BoxedEPSF{f.eps scaled 500} D
+
+G \hSlide{10bp}\BoxedEPSF{f.eps} H
+\end{document}

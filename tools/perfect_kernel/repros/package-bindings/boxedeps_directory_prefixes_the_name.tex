@@ -1,0 +1,16 @@
+% witness: synthetic (boxedeps.tex:521-532 `\SetEPSFDirectory`, set in the current group)
+% oracle:  pdflatex 0 errors: figs/g.eps found, 100.37pt; after the group h.eps read from the document's directory
+% engines: rust MAINDEC09d = 1 error per boxedeps command (none bound, the figure lost); Perl has no binding
+% expect:  0 errors, 0 warnings; `figs/g.eps`, then `h.eps`
+% status:  RED (MAINDEC09d) -> GREEN (BOXEDEPS)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<graphics graphic="figs/g.eps" options="scale=0.5" xml:id="p1.g1"/>`
+% row:     has `<graphics graphic="h.eps" xml:id="p2.g1"/>`
+\documentclass{article}
+\input boxedeps
+\begin{document}
+{\SetEPSFDirectory{figs/}\BoxedEPSF{g.eps scaled 500}}
+
+\BoxedEPSF{h.eps}
+\end{document}

@@ -81,6 +81,8 @@ pub const LATEXML_OWN: &[&str] = &[
 
 /// The stand-ins ([module docs](self)), by the binding's file name.
 pub const AUTHOR_FILE_STAND_INS: &[&str] = &[
+  "BoxedEPS.tex",
+  "BoxedEPSF.tex",
   "CECS.cls",
   "Definitions/mdpi.cls",
   "IEEEAerospaceCLS.cls",
@@ -148,6 +150,8 @@ pub const AUTHOR_FILE_STAND_INS: &[&str] = &[
   "bmcart.cls",
   "bmvc2k.cls",
   "bmvc2k_natbib.sty",
+  "boxedeps.sty",
+  "boxedeps.tex",
   "bytedance_seed.cls",
   "ceurart.cls",
   "cimart.cls",
@@ -253,6 +257,7 @@ pub const AUTHOR_FILE_STAND_INS: &[&str] = &[
   "jpc.sty",
   "jpconf.cls",
   "just.cls",
+  "kapproc.cls",
   "l-aa-ps.cls",
   "l-aa.cls",
   "l4dc2026.cls",

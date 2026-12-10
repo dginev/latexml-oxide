@@ -4,8 +4,9 @@
 %   done. QED Last paragraph."
 % engines: rust MAINDEC09d = 5 errors ({proof} and \qedsymbol undefined), perl = 0 errors 1 warning (OmniBus: the raw
 %   class is not read; its amsthm binding makes the proof an ltx:theorem)
-% expect:  0 errors 0 warnings; the class's {proof} a trivlist item tagged "Proof." holding the display and "done. QED"
-% status:  RED (MAINDEC09d) -> GREEN (AMSTHMEMBED); the ltx:proof markup is row AMSTHMEMBEDMARKUP
+% expect:  0 errors 0 warnings; an <ltx:proof> titled "Proof." holding the display and "done. ∎" (the copy's
+%   `[1][\proofname]` proof loads the amsthm binding first, whose lock keeps its proof: batch AMSTHMMARKUP)
+% status:  RED (MAINDEC09d) -> GREEN (AMSTHMEMBED, a trivlist item) -> GREEN (AMSTHMMARKUP, <ltx:proof>)
 \documentclass{amsthminline}
 \begin{document}
 First \[ a = b \] after.

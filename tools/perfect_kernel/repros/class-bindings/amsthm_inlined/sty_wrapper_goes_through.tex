@@ -1,0 +1,14 @@
+% witness: none (synthetic; the AMSTHMMARKUP review's p/f2/a_stywrap.tex: a package wraps \newtheorem without calling
+%   \@xnthm, beside a class that inlines amsthm as icmart.cls:929-1375 does, math0512035)
+% oracle:  pdflatex TL 2025: 0 `!`, "1 One Theorem 1.1. Every even number is a sum. By Theorem 1.1, done."
+% engines: rust MAINDEC10a = 0 errors, a trivlist item; perl = not run
+% expect:  0 errors 0 warnings; one <theorem labels="LABEL:t:a">, refnum 1.1 (the wrapper goes through)
+% status:  RED (MAINDEC10a) -> GREEN (AMSTHMMARKUP)
+\documentclass{amsthmcopy}
+\usepackage{sectionwrap}
+\newtheorem{theorem}{Theorem}
+\begin{document}
+\section{One}
+\begin{theorem}\label{t:a} Every even number is a sum. \end{theorem}
+By Theorem~\ref{t:a}, done.
+\end{document}

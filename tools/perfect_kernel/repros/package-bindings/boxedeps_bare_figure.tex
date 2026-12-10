@@ -1,0 +1,17 @@
+% witness: cond-mat0001390 (`\input BoxedEPS.tex`, `\SetOzTeXEPSFSpecial`, `\HideDisplacementBoxes`)
+% oracle:  pdflatex 0 errors with math0408078's boxedeps.tex: the figure at its bounding box, 200.74pt for a 200bp-wide
+%          f.eps
+% engines: rust MAINDEC09d = 1 error per boxedeps command (none bound, the figure lost); Perl has no binding
+% expect:  0 errors, 0 warnings; one graphic, no options
+% status:  RED (MAINDEC09d) -> GREEN (BOXEDEPS)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<graphics graphic="f.eps" xml:id="p1.g1"/>`
+% row:     count 1 `<graphics `
+\documentclass{article}
+\input BoxedEPS.tex
+\SetOzTeXEPSFSpecial
+\HideDisplacementBoxes
+\begin{document}
+A figure \BoxedEPSF{f.eps} in the text.
+\end{document}

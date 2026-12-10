@@ -1,0 +1,17 @@
+% witness: hep-ph0401210 (`\input boxedeps`, `\BoxedEPSF{3D1a.eps scaled 450}`), math9806089
+% oracle:  pdflatex 0 errors: 90.33pt (0.45 of 200bp); after `\SetDefaultEPSFScale{250}` 50.19pt
+% engines: rust MAINDEC09d = 1 error per boxedeps command (none bound, the figure lost); Perl has no binding
+% expect:  0 errors, 0 warnings; `scale=0.45`, then the default scale `scale=0.25`
+% status:  RED (MAINDEC09d) -> GREEN (BOXEDEPS)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<graphics graphic="f.eps" options="scale=0.45" xml:id="p1.g1"/>`
+% row:     has `<graphics graphic="g.eps" options="scale=0.25" xml:id="p2.g1"/>`
+\documentclass{article}
+\input boxedeps
+\SetepsfEPSFSpecial
+\begin{document}
+\BoxedEPSF{f.eps scaled 450}
+
+\SetDefaultEPSFScale{250}\BoxedEPSF{g.eps}
+\end{document}

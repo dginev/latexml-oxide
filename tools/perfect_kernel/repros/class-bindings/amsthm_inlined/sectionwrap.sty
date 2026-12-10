@@ -1,0 +1,4 @@
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{sectionwrap}[2026/12/10 a wrapper numbering every theorem within its section]
+\let\sectionwrap@newtheorem\newtheorem
+\renewcommand{\newtheorem}[2]{\sectionwrap@newtheorem{#1}{#2}[section]}
