@@ -97,8 +97,9 @@ LONG_TAIL:
   (`gullet::read_next_conditional_in`, dry only). The skip it predicts would pass such a name and close on its `\fi`;
   counted, it errs toward "open", which runs no skip, so a later `\newif` defines the name before it is read. There an
   opener more can only turn "closed" into "open" (the skip ends at the dry run's closer or before). In a balanced text
-  the dry run counts only real conditionals and the name: an opener more could move the closer out of a group, where
-  it ends the `\iffalse` re-read inside it (repro `undefined_if_closed_in_an_edef_beside_another`). A name a later
+  the name is closed only if a second dry run, counting only real conditionals and the name, closes it too: an opener
+  more could move the closer out of a group, where it ends the `\iffalse` re-read inside it, and an opener less closes
+  on a name a `\newif` after the text defines (repro `undefined_if_closed_in_an_edef_beside_another`). A name a later
   `\newif` defines no longer closes an earlier unclosed one (`\ifthenelse` in the preamble, then `\newif\ifdraft` and `\ifdraft
   draft\fi` in the body kept nothing before "paragraph kept."; repro `undefined_if_unclosed_but_for_a_later_newif`).
 - WIN1R's item "an undefined `\if…` recovery swallows the rest": the stub is the undefined control sequence where the

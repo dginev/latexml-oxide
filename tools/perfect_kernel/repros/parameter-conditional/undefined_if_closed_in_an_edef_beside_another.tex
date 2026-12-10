@@ -1,23 +1,30 @@
 % witness: synthetic (IFSTUBRUNOFF round-3 review B1, probe q1_edef_two.tex: a second undefined `\if…` inside a group
-%          of a balanced text, whose `\fi` closes it there)
-% oracle:  pdflatex (TL 2025) 16 `!` lines (8 "Undefined control sequence", 8 "Extra \fi"); "Mid Alpha Beta Gamma end
-%          words.", P2 and P3 "Mid end words." (the texts go to the terminal), P4 "[Alpha Beta Gamma ] end words."
+%          of a balanced text, whose `\fi` closes it there; P5 round-4 open question m17: a second undefined `\if…` whose
+%          `\fi` closes the first, `\newif`ed after the `\edef`)
+% oracle:  pdflatex (TL 2025) 19 `!` lines (10 "Undefined control sequence", 9 "Extra \fi"); "Mid Alpha Beta Gamma end
+%          words.", P2 and P3 "Mid end words." (the texts go to the terminal), P4 "[Alpha Beta Gamma ] end words.", P5
+%          "Mid Alpha Beta end words."
 % engines: rust base 14 errors, "P1 Mid Mid end words.", P2 lost, P4 "[" and nothing after (a stub's skip reads
-%          past its text's brace); IFSTUBRUNOFF round 3 12 errors, "Gamma" pushed out of each text ahead of it ("Gamma Mid end words.", P4
-%          "[ Gamma ]"), "Alpha" lost; perl not run (KNOWN_PERL_ERRORS #1422)
-% expect:  12 errors (8 undefined names, 4 stray `\fi`). In a balanced text the dry run counts no undefined `\if…` but the name it asks about: counted,
+%          past its text's brace); IFSTUBRUNOFF round 3 (P1-P4) 12 errors, "Gamma" pushed out of each text ahead of it ("Gamma Mid end words.", P4
+%          "[ Gamma ]"), "Alpha" lost; round 4 P5 "Mid end words." (`\ifXn` closed by `\ifYn`'s `\fi`); perl not run
+%          (KNOWN_PERL_ERRORS #1422)
+% expect:  14 errors (10 undefined names, 4 stray `\fi`). In a balanced text a name is closed only if two dry runs close
+%          it, one counting no undefined `\if…` but the name it asks about, one counting every one. Counted,
 %          `\ifYb` made the `\fi` in its group close `\ifXa` past the group's `}`, and the `\iffalse` re-read ended in
 %          the group. Here nothing closes `\ifXa` at its level outside the group, so it is TeX's undefined control
 %          sequence; `\ifYb`, closed by its own `\fi`, is Perl's `\iffalse` and skips "Beta" (row note IFSTUBCLOSED);
-%          "Gamma" stays in the text. P1 `\edef`, P2 `\message`, P3 `\immediate\write`, P4 `\expanded` (OD #1269)
-% status:  RED -> GREEN (IFSTUBRUNOFF round 4)
+%          "Gamma" stays in the text. P1 `\edef`, P2 `\message`, P3 `\immediate\write`, P4 `\expanded` (OD #1269).
+%          P5: not counted, `\ifYn`'s `\fi` closes `\ifXn`; counted, nothing does: open, so "Alpha" stays ("Beta" is
+%          IFSTUBCLOSED's)
+% status:  RED -> GREEN (IFSTUBRUNOFF round 4; P5 round 5)
 % preload: ar5iv.sty
-% row:     errors 12
+% row:     errors 14
 % row:     has `<p xml:id="p1.1">P1 Mid <ERROR class="undefined" xml:id="p1.1.1">\ifXa</ERROR>Alpha Gamma end words.</p>`
 % row:     has `<p xml:id="p2.1">P2 Mid end words.</p>`
 % row:     has `<p xml:id="p3.1">P3 Mid end words.</p>`
 % row:     has `<p xml:id="p4.1">P4 [<ERROR class="undefined" xml:id="p4.1.1">\ifXe</ERROR>Alpha Gamma ] end words.</p>`
-% row:     has `<p xml:id="p5.1">After words kept.</p>`
+% row:     has `<p xml:id="p5.1">P5 Mid <ERROR class="undefined" xml:id="p5.1.1">\ifXn</ERROR>Alpha end words.</p>`
+% row:     has `<p xml:id="p6.1">After words kept.</p>`
 \documentclass{article}
 \begin{document}
 P1 \edef\x{\ifXa Alpha {\ifYb Beta\fi} Gamma \fi}Mid \x{} end words.
@@ -27,6 +34,8 @@ P2 \message{\ifXm Alpha {\ifYm Beta\fi} Gamma \fi}Mid end words.
 P3 \immediate\write16{\ifXw Alpha {\ifYw Beta\fi} Gamma \fi}Mid end words.
 
 P4 [\expanded{\ifXe Alpha {\ifYe Beta\fi} Gamma \fi}] end words.
+
+P5 \edef\z{\ifXn Alpha \ifYn Beta\fi}\newif\ifYn Mid \z{} end words.
 
 After words kept.
 \end{document}
