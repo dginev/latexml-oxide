@@ -1,5 +1,16 @@
 ## Rows
 
+v0.8.1:
+
+  - FORESTNARGS — [binding] a forest style with `n args` that appends its own children (`SB/.style n
+    args={2}{content=$\frac{#1}{#2}$, if={#1>0}{append={[,SB={0}{#2}]}}{}}` then `[,SB={1}{2}]`) gives one empty
+    `ltx_forest_node` and no Warning; pdflatex 0 `!`, nodes 1/2 and 0/2. Rust-only (the forest binding); a silent loss
+    with a corpus witness: 1605.07330 Fig. 1 (the Farey tree), seen once ARABTEXBEGIN let its forest environment run;
+    under the forest full-support row of OPEN_ROWS.md; 3
+  - VERBSTYTAB — [binding] with `\usepackage{verbatim}`, a tab inside `verbatim` prints as Ψ (OT1 slot 9) where pdflatex
+    prints a space; with or without arabtex, base and head; Perl prints Ψ too (0 errors), and KPE #165 fixed only the
+    kernel's verbatim. Wrong visible content with a corpus witness: 1605.07330 (its Maple appendix); 1
+
 v0.8.2:
 
   - BEGINONLYENV — [binding] an environment a binding defines only as `\begin{name}` (about 50: `lstlisting`,
@@ -14,6 +25,9 @@ v0.8.2:
     `<text font="typewriter">` instead of the binding's `<verbatim>` (the text is kept, the markup lost); the fix
     restores the kernel's `\verb` as ARABTEXBEGIN restores `\begin`/`\end`, and flips the row of
     `arabtex_utf8_wrapper_environment_ends_at_its_end.tex` that pins the typewriter text; synthetic; 1
+  - ARABTEXSETCODE — [binding] `\begin{arabtext}\\ \setcode{utf8} \begin{center}\textbf{\large …}` (2312.08032
+    document.tex:486-489) gives 265 errors from `\unp@ck@token` (awrite.sty) and 235 from `\kill@space`, then a Fatal;
+    the same on base and head, pdflatex not checked; 3
 
 ## Notes
 
