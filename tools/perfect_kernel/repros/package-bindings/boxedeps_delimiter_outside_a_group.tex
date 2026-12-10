@@ -1,0 +1,25 @@
+% witness: none in the corpus (BOXEDEPS r1 review S2); boxedeps.tex:160-171 `\IN@`/`\SPLIT@` find ` scaled`, `scaled`
+%          and `pct` as macro delimiters, which TeX never matches inside a `{…}` group (tex.web §392-399), and
+%          `\TrimSide@`'s trim is their delimited argument, one enclosing group stripped (tex.web §400, :552-561)
+% oracle:  pdflatex: A 5 errors from boxedeps's own name reading ("A 400 23scaled@scaled 400 B", no ` scaled` outside
+%          the group: the whole text is the name); C 0 errors, the trim `{1pct}` a 1pct trim; E 0 errors, scale 400
+% engines: rust BOXEDEPS r1 = A split inside the group: an unbalanced `\FigScale=} 400`, 101 errors, a Fatal and the
+%          rest of the document lost; C split inside the group: `\advance\LT@ by {1pt\relax` and 2 warnings; Perl has
+%          no binding
+% expect:  0 errors, 1 warning (the percentage trim, BOXEDEPSPCT); A's whole text the figure's name, B to H kept
+% status:  RED (BOXEDEPS r1) -> GREEN (BOXEDEPS r2)
+% row:     errors 0
+% row:     warnings 1
+% row:     has `<p>A <graphics graphic="f.eps scaled 400" xml:id="p1.g1"/> B</p>`
+% row:     has `<p>C <graphics graphic="f.eps" options="scale=0.5" xml:id="p2.g1"/> D</p>`
+% row:     has `<p>E <graphics graphic="f.eps" options="scale=0.4" xml:id="p3.g1"/> F</p>`
+\documentclass{article}
+\input boxedeps
+\SetRokickiEPSFSpecial
+\begin{document}
+A \BoxedEPSF{f.eps {scaled} 400} B
+
+C \TrimLeft{{1pct}}\BoxedEPSF{f.eps scaled 500} D
+
+E \BoxedEPSF{{f.eps} scaled 400} F
+\end{document}

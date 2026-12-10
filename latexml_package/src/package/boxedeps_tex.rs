@@ -9,6 +9,7 @@
 //! astro-ph9707336 (`\input BoxedEPSF.tex`, its copy shipped).
 
 use latexml_core::{
+  common::dimension::fixedformat,
   definition::register::RegisterValue,
   util::image::{image_candidates, natural_display_size_pt_of_candidates},
 };
@@ -47,14 +48,15 @@ LoadDefinitions!({
 \def\gLinefigure[#1scaled#2]_#3{\BoxedEPSF{#3 scaled #2}}");
   // :521-532 `\SetEPSFDirectory{figs/}`: the prefix of every later file name, set in the current group
   RawTeX!(r"\def\SetEPSFDirectory#1{\edef\lx@boxedeps@dir{#1}\EPSFDirectorytoks@\expandafter{\lx@boxedeps@dir}}");
-  // :552-561 `\TrimSide@`: a trim reading `<n>pct` is a percentage of the figure's side, else a length
+  // :552-561 `\TrimSide@`: a trim reading `<n>pct` is a percentage of the figure's side, else a length. `\IN@`,
+  // `\SPLIT@` and `\TTILPS@` take the trim and the percentage as delimited arguments, so `\TrimLeft{{1pct}}` is 1pct.
   DefMacro!("\\TrimSide@{}{}", sub[(side, amount)] {
-    Ok(match split_at_text(amount.unlist_ref(), "pct") {
+    Ok(match split_at_text(delimited_argument(amount.unlist_ref()), "pct") {
       Some((percent, _)) => {
         let mut out = TokenizeInternal!("\\PCT@true\\advance").unlist();
         out.extend(side.unlist());
         out.extend(TokenizeInternal!(" by ").unlist());
-        out.extend(percent);
+        out.extend_from_slice(delimited_argument(&percent));
         out.extend(TokenizeInternal!("pt\\relax").unlist());
         Tokens::new(out)
       },
@@ -112,6 +114,8 @@ LoadDefinitions!({
     file.extend(trim_spaces(name.unlist()));
     let forced = is_true("\\ifForcedDim@").then(|| (is_true("\\ifForcedHeight@"), dimen("\\ForcedDim@@")));
     let mut options = Vec::new();
+    // The scale a forced size implies, when the window leaves the source on the forced axis
+    let mut forced_scale = None;
     let mut trims = ["\\LT@", "\\BT@", "\\RT@", "\\TT@"].map(dimen);
     if trims.iter().any(|trim| *trim != 0.0) {
       if is_true("\\ifPCT@") {
@@ -122,8 +126,10 @@ LoadDefinitions!({
         // :645-653 `\hSlide`/`\vSlide` move the ink against the box by a length of the page, so the source's window
         // moves by that over the scale (hep-ex9412002 Fig. 1). A forced size's scale needs the bounding box (:615-619).
         let slide = (dimen("\\XSlide@"), dimen("\\YSlide@"));
-        if slide != (0.0, 0.0) {
-          let scale = match forced {
+        let forced_axis = forced.map(|(height, _)| if height { [1, 3] } else { [0, 2] });
+        let off_source = |trims: &[f64; 4]| forced_axis.is_some_and(|axis| axis.iter().any(|&side| trims[side] < 0.0));
+        let scale = if slide != (0.0, 0.0) || off_source(&trims) {
+          match forced {
             None => Some(dimen("\\FigScale") / (1000.0 * 65536.0)),
             Some((height, size)) => {
               let candidates = image_candidates(&Tokens::new(file.clone()).to_string());
@@ -133,17 +139,30 @@ LoadDefinitions!({
                 size / side
               })
             },
-          };
-          if let Some(scale) = scale.filter(|scale| scale.is_finite() && *scale > 0.0) {
-            let (x, y) = (slide.0 / scale, slide.1 / scale);
-            trims = [trims[0] - x, trims[1] + y, trims[2] + x, trims[3] - y];
+          }
+        } else {
+          None
+        };
+        if let Some(scale) = scale.filter(|scale| scale.is_finite() && *scale > 0.0) {
+          let (x, y) = (slide.0 / scale, slide.1 / scale);
+          trims = [trims[0] - x, trims[1] + y, trims[2] + x, trims[3] - y];
+          // A window past the source's edge is blank box in TeX, but the HTML crop stops at the edge and a forced
+          // size would stretch what is left: there the window stops at the edge and the figure takes TeX's scale.
+          if let Some(axis) = forced_axis.filter(|_| off_source(&trims)) {
+            for side in axis {
+              trims[side] = trims[side].max(0.0);
+            }
+            forced_scale = Some(scale);
           }
         }
         let trims = trims.map(|trim| Dimension::new(trim.round() as i64).to_attribute());
         options.push(s!("trim={}", trims.join(" ")));
       }
     }
-    if let Some((height, size)) = forced {
+    if let Some(scale) = forced_scale {
+      // (:605-614 `\CalculateFigScale@`, :214-218 `\Real`: the scale as TeX prints it)
+      options.push(s!("scale={}", fixedformat((scale * 65536.0).round() as i64, None)));
+    } else if let Some((height, size)) = forced {
       let key = if height { "height" } else { "width" };
       options.push(s!("{key}={}", Dimension::new(size as i64).to_attribute()));
     } else {
@@ -203,13 +222,46 @@ fn split_at_text(tokens: &[Token], text: &str) -> Option<(Vec<Token>, Vec<Token>
       token.get_catcode() == catcode && token.with_str(|s| s.chars().eq(std::iter::once(ch)))
     },
   };
+  // A delimiter is never matched inside a `{…}` group (tex.web §392-399 absorbs the group whole): a match starts at
+  // depth 0 only, and the needle has no braces.
+  let mut depth = 0usize;
   let at = tokens.windows(needle.len()).position(|window| {
-    window
-      .iter()
-      .zip(&needle)
-      .all(|(token, ch)| matches(token, *ch))
+    let found = depth == 0
+      && window
+        .iter()
+        .zip(&needle)
+        .all(|(token, ch)| matches(token, *ch));
+    match window[0].get_catcode() {
+      Catcode::BEGIN => depth += 1,
+      Catcode::END => depth = depth.saturating_sub(1),
+      _ => {},
+    }
+    found
   })?;
   Some((tokens[..at].to_vec(), tokens[at + needle.len()..].to_vec()))
+}
+
+/// `tokens` as a delimited macro argument reads them: one `{…}` group around the whole is stripped (tex.web §400).
+fn delimited_argument(tokens: &[Token]) -> &[Token] {
+  let mut depth = 0usize;
+  for (at, token) in tokens.iter().enumerate() {
+    match token.get_catcode() {
+      Catcode::BEGIN => depth += 1,
+      Catcode::END => {
+        depth = depth.saturating_sub(1);
+        if depth == 0 {
+          return if at > 0 && at + 1 == tokens.len() && tokens[0].get_catcode() == Catcode::BEGIN {
+            &tokens[1..at]
+          } else {
+            tokens
+          };
+        }
+      },
+      _ if depth == 0 => return tokens,
+      _ => {},
+    }
+  }
+  tokens
 }
 
 /// `tokens` without its leading and trailing spaces (boxedeps.tex :193-200 `\Trim@` of the name and the directory).

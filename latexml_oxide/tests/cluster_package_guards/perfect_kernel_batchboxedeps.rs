@@ -84,6 +84,10 @@ fn a_shipped_boxedeps_copy_keeps_the_bindings_figures() {
 /// the source's x -10bp, its bottom at y -8bp. A file the binding cannot read keeps the trims as written. Witness
 /// hep-ex9412002 Fig. 1 (`\TrimBoundingBox{0.5in}\hSlide{0.5in}\ForceHeight{2.5in}`: the cropped window cut the left
 /// diagram's W line); hep-ex9410008, hep-ph9810513.
+/// A window past the source's edge on the forced axis (BOXEDEPS r1 review S1: post crops at the edge, and the forced
+/// size stretched what was left, 1.5 times pdflatex's ink) stops at the edge and takes TeX's scale, pdflatex's
+/// `\FigSc@leReal` 499.988 (p1), 524.292 (p3, by a slide), 452.759 (p4, a trim written negative); off the source on the
+/// other axis (p5) the forced width stays.
 #[test]
 fn a_boxedeps_slide_moves_a_forced_figures_trim_window() {
   let tex = r"\documentclass{article}
@@ -92,6 +96,12 @@ fn a_boxedeps_slide_moves_a_forced_figures_trim_window() {
 A \TrimLeft{20bp}\TrimRight{30bp}\TrimTop{10bp}\hSlide{15bp}\vSlide{-4bp}\ForceHeight{45bp}\BoxedEPSF{g.eps} B
 
 C \TrimLeft{20bp}\hSlide{10bp}\ForceWidth{50bp}\BoxedEPSF{nosuch.eps} D
+
+E \ForceWidth{100pt}\TrimLeft{10bp}\hSlide{40pt}\BoxedEPSF{g.eps} F
+
+G \ForceWidth{100pt}\TrimLeft{-20bp}\BoxedEPSF{g.eps} H
+
+I \ForceWidth{100pt}\TrimTop{10bp}\vSlide{-20pt}\BoxedEPSF{g.eps} J
 \end{document}
 ";
   let eps = "%!PS-Adobe-3.0 EPSF-3.0\n%%BoundingBox: 0 0 200 100\nshowpage\n";
@@ -99,10 +109,13 @@ C \TrimLeft{20bp}\hSlide{10bp}\ForceWidth{50bp}\BoxedEPSF{nosuch.eps} D
   assert_eq!(error_count(&log), 0, "{log}");
   assert_eq!(warning_count(&log), 0, "{log}");
   assert_eq!(
-    [para(&xml, "p1"), para(&xml, "p2")],
+    ["p1", "p2", "p3", "p4", "p5"].map(|id| para(&xml, id)),
     [
-      r#"<para xml:id="p1"> <p>A <graphics candidates="g.eps" graphic="g.eps" options="trim=-10.0pt -8.0pt 60.2pt 18.1pt,height=45.2pt,keepaspectratio=true" xml:id="p1.g1"/> B</p> </para>"#,
+      r#"<para xml:id="p1"> <p>A <graphics candidates="g.eps" graphic="g.eps" options="trim=-10.0pt 0.0pt 60.2pt 18.1pt,scale=0.5" xml:id="p1.g1"/> B</p> </para>"#,
       r#"<para xml:id="p2"> <p>C <graphics graphic="nosuch.eps" options="trim=20.1pt 0.0pt 0.0pt 0.0pt,width=50.2pt,keepaspectratio=true" xml:id="p2.g1"/> D</p> </para>"#,
+      r#"<para xml:id="p3"> <p>E <graphics candidates="g.eps" graphic="g.eps" options="trim=0.0pt 0.0pt 76.3pt 0.0pt,scale=0.52435" xml:id="p3.g1"/> F</p> </para>"#,
+      r#"<para xml:id="p4"> <p>G <graphics candidates="g.eps" graphic="g.eps" options="trim=0.0pt 0.0pt 0.0pt 0.0pt,scale=0.45285" xml:id="p4.g1"/> H</p> </para>"#,
+      r#"<para xml:id="p5"> <p>I <graphics candidates="g.eps" graphic="g.eps" options="trim=0.0pt -40.2pt 0.0pt 50.2pt,width=100.0pt,keepaspectratio=true" xml:id="p5.g1"/> J</p> </para>"#,
     ],
     "{xml}"
   );
