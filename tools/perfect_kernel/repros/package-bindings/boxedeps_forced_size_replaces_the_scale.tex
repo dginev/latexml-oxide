@@ -1,0 +1,22 @@
+% witness: cond-mat0001390 (`\ForceWidth{7cm}\centerline{\BoxedEPSF{Fig1.eps}}`)
+% oracle:  pdflatex 0 errors: 142.26pt (5cm; TeX finds no file `f` and sizes its 100bp placeholder, the scale ignored);
+%          the next figure unforced; under `\ForceOn` both figures 2cm high (56.9pt), after `\ForceOff` unforced
+% engines: rust MAINDEC09d = 1 error per boxedeps command (none bound, the figure lost); Perl has no binding
+% expect:  0 errors, 0 warnings; `width=` once, then none; `height=` twice under `\ForceOn`, then none
+% status:  RED (MAINDEC09d) -> GREEN (BOXEDEPS)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<graphics graphic="f" options="width=142.3pt,keepaspectratio=true" xml:id="p1.g1"/>`
+% row:     has `<graphics graphic="g" xml:id="p2.g1"/>`
+% row:     has `<graphics graphic="h.eps" options="height=56.9pt,keepaspectratio=true" xml:id="p3.g1"/>`
+% row:     has `<graphics graphic="i.eps" options="height=56.9pt,keepaspectratio=true" xml:id="p3.g2"/>`
+% row:     has `<graphics graphic="j.eps" xml:id="p3.g3"/>`
+\documentclass{article}
+\input boxedeps.tex
+\begin{document}
+\ForceWidth{5cm}\BoxedEPSF{f scaled 300}
+
+\BoxedEPSF{g}
+
+\ForceOn\ForceHeight{2cm}\BoxedEPSF{h.eps}\BoxedEPSF{i.eps}\ForceOff\BoxedEPSF{j.eps}
+\end{document}

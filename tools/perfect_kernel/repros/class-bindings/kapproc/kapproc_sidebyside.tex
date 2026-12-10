@@ -1,0 +1,16 @@
+% witness: astro-ph0409327 (\sidebyside)
+% oracle:  pdflatex 0 errors: Figure 1. Left caption, Figure 2. Right caption side by side
+% engines: base: 2 errors (undefined \articletitle, \sidebyside); Perl the same
+% expect:  0 errors; one figure of two panels, Figures 1 and 2 (perfect_kernel_batchkapproc::sidebyside_makes_two_panels)
+% status:  GREEN (batch KAPPROC)
+\documentclass{kapproc}
+\begin{document}
+\articletitle{Title}
+\author{Ann Able}
+\affil{Univ A}
+\section{Intro}
+Text.
+\begin{figure}
+\sidebyside{Left art\caption{Left caption}}{Right art\caption{Right caption}}
+\end{figure}
+\end{document}

@@ -13,9 +13,9 @@ here is open unless its status says otherwise; when a row closes, delete it here
   JohanssonArchive.tex:250 on — 43 "Use \Bbb only in math" and 43 "Script ^/_ can only appear in math mode", after
   the `\@@multline`/`\tag` errors at :250 where amams's `\everydisplay{\lookforbreak}` (amams.sty:585-590: the
   display read to its closing `$$` as a macro argument, split at `\splitmath`) meets amstex's `\multline`.
-  math9806089: 13 (no longer Fatal) — 9 from amams's `\split` (lines 3979, 4444) over amstex.tex internals the AmSTeX
-  pool does not have (`\ifinany@`, `\next`, `\@end@split`, two stray `&`), 4 from boxedeps.tex, which neither the
-  paper nor TeX Live ships (harness). math0101270: 8 — `\scriptsize` undefined from our amsmath binding's
+  math9806089: 9 (no longer Fatal) — from amams's `\split` (lines 3979, 4444) over amstex.tex internals the AmSTeX
+  pool does not have (`\ifinany@`, `\next`, `\@end@split`, two stray `&`); boxedeps.tex's 4 went with its binding
+  (BOXEDEPS). math0101270: 8 — `\scriptsize` undefined from our amsmath binding's
   `\smallmatrix` (`style=\scriptsize`, amsmath_sty.rs:560; Zagier.tex:811, plain has no `\scriptsize`) and 7
   "Missing sub/superscript argument" in expanded strings (not root-caused). math0402285: 0 (78i r2: the kernel tests
   with `\lx@ifdefined`, which amams.sty:1099's three-argument `\ifdefined` cannot reach). Fix shape: amstex.tex's

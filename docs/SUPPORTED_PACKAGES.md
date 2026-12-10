@@ -31,7 +31,7 @@ still loaded. A class with no binding is read raw under `INCLUDE_CLASSES` (the s
 `localrawclasses`; off under `norawclasses`), else it falls back to OmniBus. A compiled binding is never displaced by
 raw mode.
 
-## Classes (230)
+## Classes (231)
 
 | Name | Kind | Support | Note |
 |---|---|---|---|
@@ -159,6 +159,7 @@ raw mode.
 | `jmlr` | `.cls` | contributed | Stub for jmlr.cls and clear2025.cls family. |
 | `jpconf` | `.cls` | contributed |  |
 | `just` | `.cls` | beyond Perl |  |
+| `kapproc` | `.cls` | contributed |  |
 | `kluwer` | `.cls` | contributed |  |
 | `knittingpattern` | `.cls` | contributed, raw + overrides |  |
 | `l-aa` | `.cls` | contributed |  |
@@ -377,6 +378,7 @@ raw mode.
 | `bookman` | `.sty` | ported |  |
 | `bookmark` | `.sty` | ported |  |
 | `booktabs` | `.sty` | ported |  |
+| `boxedeps` | `.sty` | beyond Perl |  |
 | `boxedminipage` | `.sty` | ported, raw + overrides |  |
 | `braket` | `.sty` | ported |  |
 | `breakurl` | `.sty` | ported |  |
@@ -969,7 +971,7 @@ raw mode.
 | `xypic` | `.sty` | ported |  |
 | `yfonts` | `.sty` | ported |  |
 
-## Other binding files (engine pools, encodings, language and font-map files, TeX code files) (116)
+## Other binding files (engine pools, encodings, language and font-map files, TeX code files) (119)
 
 | Name | Kind | Support | Note |
 |---|---|---|---|
@@ -985,6 +987,9 @@ raw mode.
 | `australian` | `.ldf` | beyond Perl, raw + overrides | babel-language stubs for `.ldf` files that aren't installed in minimal TeXLive environments. |
 | `babel` | `.def` | ported, raw + overrides |  |
 | `BibTeX` | `.pool` | ported |  |
+| `boxedeps` | `.tex` | beyond Perl |  |
+| `BoxedEPS` | `.tex` | beyond Perl | *alias of* `boxedeps.tex` |
+| `BoxedEPSF` | `.tex` | beyond Perl | *alias of* `boxedeps.tex` |
 | `brazil` | `.ldf` | beyond Perl, raw + overrides | babel-language stubs for `.ldf` files that aren't installed in minimal TeXLive environments. |
 | `brazilian` | `.ldf` | beyond Perl, raw + overrides | babel-language stubs for `.ldf` files that aren't installed in minimal TeXLive environments. |
 | `british` | `.ldf` | beyond Perl, raw + overrides | babel-language stubs for `.ldf` files that aren't installed in minimal TeXLive environments. |

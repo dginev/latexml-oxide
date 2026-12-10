@@ -1,0 +1,18 @@
+% witness: synthetic (boxedeps.tex:315-338: `\BoxedArt`, `\tBoxedEPSF`, `\bBoxedEPSF`, `\EPSFbox`, `\gLinefigure`)
+% oracle:  pdflatex 0 errors: five figures, 200.74pt each but b.eps 100.37pt and g.eps 120.45pt
+% engines: rust MAINDEC09d = 1 error per boxedeps command (none bound, the figure lost); Perl has no binding
+% expect:  0 errors, 0 warnings; five graphics in order
+% status:  RED (MAINDEC09d) -> GREEN (BOXEDEPS)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<graphics graphic="a.eps" xml:id="p1.g1"/>`
+% row:     has `<graphics graphic="t.eps" xml:id="p1.g2"/>`
+% row:     has `<graphics graphic="b.eps" options="scale=0.5" xml:id="p1.g3"/>`
+% row:     has `<graphics graphic="e.eps" xml:id="p1.g4"/>`
+% row:     has `<graphics graphic="g.eps" options="scale=0.6" xml:id="p1.g5"/>`
+\documentclass{article}
+\input boxedeps
+\begin{document}
+\BoxedArt{a.eps} \tBoxedEPSF{t.eps} \bBoxedEPSF{b.eps scaled 500} \EPSFbox{e.eps}
+\gLinefigure[ scaled 600]_{g.eps}
+\end{document}
