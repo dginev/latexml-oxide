@@ -1,0 +1,17 @@
+% witness: 1004.1307 and the bioinfo `\processtable` family (bioinfoX.cls:634-639, cta-author.cls:1007-1012: `\hbox to
+%          \hsize{\hss\begin{minipage}[t]{w}\caption{#1}#2\vskip..\noindent\parbox{w}{#3}\end{minipage}\hss}`)
+% oracle:  pdflatex 0 errors: "Table 1: Cap one." / cell / "Note one." / "See Table 1."
+% engines: Perl `Warning:malformed:_CaptureBlock_` + 3 errors (toccaption, caption, para in `ltx:block`); rust MAINDEC09d
+%          the same (`table > p > text > block`)
+% expect:  0 errors, 0 warnings; as without `\noindent`: the table holds its caption, the note a panel `ltx:p` that
+%          keeps `ltx_noindent`
+% status:  RED (MAINDEC09d) -> GREEN (CAPINBLOCK)
+\documentclass{article}
+\begin{document}
+\begin{table}
+\hbox to \hsize{\hss\begin{minipage}[t]{5cm}\caption{Cap one.}\label{t1}
+\begin{tabular}{c}cell\end{tabular}\par
+\noindent\parbox{5cm}{Note one.}\end{minipage}\hss}
+\end{table}
+See Table~\ref{t1}.
+\end{document}

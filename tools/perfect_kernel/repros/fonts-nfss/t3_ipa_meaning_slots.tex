@@ -6,7 +6,8 @@
 %          the tie bars typed `<` `>` (slots 60, 62) join the letters either side
 % engines: rust int36a = "!a, &; k and t t; a; x", 4 Warnings; 77x r1 = "ǃ" as "!", ̴ for `\&`, "k˺", the hooks on
 %          a no-break space, a̱, the ties on a no-break space; Perl 2 Errors (`\textipa` undefined)
-% expect:  0 errors, 0 warnings; "Click ǃa, ɞ; k̚ and t̢ t̡; a̠; ˹x̚; t͜s and t͡s."
+% expect:  0 errors, 0 warnings; "Click ǃa, ɞ; k̚ and t̢ t̡; a̠; ˹x̚; t͜s and t͡s.";
+%          each `\textipa` an `ltx_tipa` text tagged und-fonipa (TIPA2896; oracle LaTeXML PR 2896 tipa.sty.ltxml:36-48)
 % status:  GREEN (77x r2, t3_fontmap.rs)
 \documentclass{article}
 \usepackage{tipa}

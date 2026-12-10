@@ -1,0 +1,17 @@
+% witness: 2611.39106 (an `{adjustbox}` around a minipage: `\par\vspace{2pt}\noindent\parbox`)
+% oracle:  pdflatex 0 errors: "Table 1: Cap three." / cell / "Note three." / "See Table 1."
+% engines: Perl `Warning:malformed:_CaptureBlock_` + 3 errors; rust MAINDEC09d the same
+% expect:  0 errors, 0 warnings; the same table as without `\noindent`, the note's `ltx:p` keeping `ltx_noindent`
+% status:  RED (MAINDEC09d) -> GREEN (CAPINBLOCK)
+\documentclass{article}
+\usepackage{adjustbox}
+\begin{document}
+\begin{table}
+\begin{adjustbox}{max width=\textwidth,center}\begin{minipage}{\textwidth}
+\caption{Cap three.}\label{t3}
+\begin{tabular}{c}cell\end{tabular}
+\par\vspace{2pt}\noindent\parbox{\linewidth}{Note three.}
+\end{minipage}\end{adjustbox}
+\end{table}
+See Table~\ref{t3}.
+\end{document}

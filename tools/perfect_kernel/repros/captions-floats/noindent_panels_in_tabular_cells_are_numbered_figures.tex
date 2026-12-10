@@ -1,0 +1,16 @@
+% witness: 2306.12670, 0802.0917, 2604.10834 (captioned minipages in a tabular's cells, each opening with `\noindent`)
+% oracle:  pdflatex 0 errors: "Panel one" "Panel two" / "Figure 1: Left." "Figure 2: Right." / "See 1 and 2."
+% engines: Perl `Warning:malformed:_CaptureBlock_` x2 + 6 errors; rust MAINDEC09d the same, both labels on one figure
+%          (`labels="LABEL:a LABEL:b"`, "See 1 and 1")
+% expect:  0 errors, 0 warnings; as without `\noindent`: two numbered figure panels, S0.F1 labelled a, S0.F2 labelled b
+% status:  RED (MAINDEC09d) -> GREEN (CAPINBLOCK)
+\documentclass{article}
+\begin{document}
+\begin{figure*}
+\begin{tabular}{cc}
+\begin{minipage}{0.4\textwidth}\noindent Panel one\caption{Left.}\label{a}\end{minipage} &
+\begin{minipage}{0.4\textwidth}\noindent Panel two\caption{Right.}\label{b}\end{minipage}
+\end{tabular}
+\end{figure*}
+See \ref{a} and \ref{b}.
+\end{document}

@@ -1,0 +1,15 @@
+% emulateapj's `\acknowledgments` is a command (emulateapj.cls:738, aas_support binding: no end): a quote after it
+% stays inside `ltx:acknowledgements` with the text after it (OD #1275), where it closed the element.
+% witness: none named (the emulateapj papers of the run-423 cluster)
+% oracle:  pdflatex 0 errors
+% engines: rust base 0 errors, "And Bob too." outside the acknowledgements; head 0 errors, inside; perl 0 errors
+% expect:  0 errors, 0 warnings; the acknowledgements hold the quote and "And Bob too."
+% status:  RED -> GREEN (ACKBLOCK)
+\documentclass{emulateapj}
+\begin{document}
+\title{T}\author{A}
+\section{Intro}
+Body text.
+\acknowledgments
+We thank Alice.\begin{quote}Quoted thanks.\end{quote}And Bob too.
+\end{document}

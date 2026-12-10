@@ -1,0 +1,10 @@
+% witness: svjour.cls:93-95: an option no journal file answers (svjour papers' invmat, manmat: math0503642, 0807.0619)
+% oracle:  pdflatex with the real svjour.cls: "! Class Springer-SVJour Error: No valid journal specified in option list", then \stop
+% engines: rust MAINDEC09c (c97642d169a) = 1 error, 1 warning ("xyz" not found)
+% expect:  unchanged: 1 error "No valid journal specified in option list", 1 warning
+% status:  GREEN (MAINDEC09c) -> GREEN (SVJOURCLO), no-regression
+% preload: ar5iv.sty
+\documentclass[xyz]{svjour}
+\begin{document}
+Body.
+\end{document}

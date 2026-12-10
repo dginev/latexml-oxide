@@ -272,18 +272,19 @@ impl Scan {
 
     // tag nodes (refnum, typerefnum, etc.)
     let mut has_refnum = false;
+    // Whether the `refnum` is the tag as shown (Scan.pm:267-268: no role), an itemize item's "•", an `\item[+]`'s
+    // "+": the target set no number of its own, so a reference to it still seeks its parent's (OD #1267).
+    let mut refnum_shown = false;
     for tagnode in child_tag_nodes(node) {
-      let key = if let Some(role) = tagnode.get_attribute("role") {
-        if role.ends_with("refnum") {
-          role
-        } else {
-          format!("tag:{}", role)
-        }
-      } else {
-        "refnum".to_string()
+      let role = tagnode.get_attribute("role");
+      let key = match &role {
+        Some(role) if role.ends_with("refnum") => role.clone(),
+        Some(role) => format!("tag:{}", role),
+        None => "refnum".to_string(),
       };
       if key == "refnum" {
         has_refnum = true;
+        refnum_shown = role.is_none();
       }
       // Perl `Scan.pm` L269: the tag is stored as its `cleanNode` copy, which a reference deep-copies. A tag of text
       // alone is stored as that text (the same content, no copy); one with markup as its copy, so that a reference
@@ -296,6 +297,18 @@ impl Scan {
         Value::from(clean_text_content(&tagnode))
       };
       sp.push(&key, value);
+    }
+    // An itemize's item steps no counter whatever role its tag has (enumitem's `label=$\star$` is its `\the@itemi`, a
+    // `refnum`, Perl enumitem.sty.ltxml:94-98), so `\ref` prints the enclosing number: it too keeps the walk (a
+    // `\list` with `\usecounter` steps one, which this cannot see: row LISTCTRSYMREF).
+    let in_itemize = || {
+      matches!(tag, "ltx:item" | "ltx:inline-item")
+        && node.get_parent().is_some_and(|list| {
+          is_ltx(&list) && (name_is(&list, "itemize") || name_is(&list, "inline-itemize"))
+        })
+    };
+    if has_refnum && (refnum_shown || in_itemize()) {
+      sp.push("refnum:shown", Value::Bool(true));
     }
 
     // pdflatex parity (surpass-Perl): a `\label` placed at `\begin{eqnarray}` (or

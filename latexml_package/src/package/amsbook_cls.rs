@@ -11,7 +11,13 @@ LoadDefinitions!({
 \ifx\@classname\@empty \edef\@classname{\@currname}\fi");
   // Ignorable options (Perl L22-30); `oneside`/`twoside` go on to book's (KNOWN_PERL_ERRORS #469:
   // two-sided by default, amsbook.cls:103-104/:329-330).
-  for option in ["a4paper", "letterpaper", "landscape", "portrait",
+  // amsart.cls:97-101 (amsbook.cls the same): the paper options set `\paperheight`/`\paperwidth` (a4paper's `\textheight
+  // 54.5pc` aside), which a package read raw tests (layaureo.sty:35) or sizes the page from; `landscape`, declared
+  // after them, swaps the sides. Letter paper, the default (`\ExecuteOptions`), is the kernel's.
+  DeclareOption!("a4paper", r"\paperheight 297mm\paperwidth 210mm ");
+  DeclareOption!("letterpaper", r"\paperheight 11in\paperwidth 8.5in ");
+  DeclareOption!("landscape", r"\@tempdima\paperheight \paperheight\paperwidth \paperwidth\@tempdima ");
+  for option in ["portrait",
     "draft", "final", "e-only",
     "titlepage", "notitlepage", "onecolumn", "twocolumn",
     "centertags", "tbtags",

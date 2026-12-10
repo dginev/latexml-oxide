@@ -1,0 +1,11 @@
+% witness: none (sibling of the layaureo witnesses' a4paper: article.cls:71-74 `landscape` swaps the sides)
+% oracle: pdflatex 0 errors, "PW=845.04684pt PH=597.50787pt"
+% engines: rust MAINDEC09c letter paper unswapped (614.295pt/794.96999pt); Perl the same
+% expect: 0 Errors, 0 warnings; PW=845.04684pt PH=597.50787pt
+% mechanism: `declare_standard_class_paper`, the last paper option, then `landscape`
+% status: RED (MAINDEC09c) -> GREEN (BINDGAPS3)
+% preload: ar5iv.sty
+\documentclass[a4paper,landscape]{article}
+\begin{document}
+Paper PW=\the\paperwidth\ PH=\the\paperheight\ TW=\the\textwidth. After.
+\end{document}

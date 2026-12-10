@@ -308,7 +308,10 @@ LoadDefinitions!({
 
   // Acknowledgements — Perl L123-125
   DefConstructor!("\\ack", "<ltx:acknowledgements>");
-  DefConstructor!("\\endack", "</ltx:acknowledgements>");
+  // Perl "</ltx:acknowledgements>"; the end passes when a sectional unit closed it (OD #1275).
+  DefConstructor!("\\endack", sub[document, _whatsit, _props] {
+    engine::latex_constructs::end_acknowledgements(document, "ack")?;
+  });
 
   // Acknowledgements tag — Perl L125
   // ltx:acknowledgements Tag (autoClose + inlist=toc) is global — set in

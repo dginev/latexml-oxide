@@ -1,0 +1,21 @@
+% A `\section*` inside acmart's {acks} closes `ltx:acknowledgements` (a sectioning unit has no place in it); the
+% `\end{acks}` then passes with a Warning naming the section (OXIDIZED_DESIGN_DIVERGENCES #1275), where it erred.
+% witness: 2402.11895 (acmart, `\section*{Supplementary Material}` in {acks})
+% oracle:  pdflatex 0 errors
+% engines: rust base 1 error, head 0 errors 1 warning; perl 1 error
+% expect:  0 errors, 1 warning naming <ltx:section>; the section's text and "After acks." once each
+% status:  RED -> GREEN (ACKBLOCK)
+\documentclass[sigconf]{acmart}
+\settopmatter{printacmref=false}\setcopyright{none}
+\begin{document}
+\title{T}\author{A}\maketitle
+\section{Intro}
+Body text.
+\begin{acks}
+We thank the referees.
+
+\section*{Supplementary Material}
+We provide replication code.
+\end{acks}
+After acks.
+\end{document}

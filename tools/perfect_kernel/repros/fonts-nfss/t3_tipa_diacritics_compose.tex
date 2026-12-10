@@ -5,8 +5,10 @@
 % engines: rust int36a = the accent boxes lost or the native accent on the `*` ("*̃a", "∥[t", `\textroundcap{a}` a);
 %          77x the combining marks; Perl as int36a, 2 Errors (`\textipa`
 %          undefined: no tipa.sty)
-% expect:  0 errors, 0 warnings; "n̥ a̰ n̥ t̪ ȃ t͡s t͜s ṳ o̬ ḍ ȁ" "á è ô ū č ż å ĕ ő ü ç ă̇ a᷄ l̴ m̩ t̪ e̞"
-% status:  GREEN (77x, t3enc_def.rs)
+% expect:  0 errors, 0 warnings; "n̥ a̰ n̥ t̪ ȃ t͡s t͜s ṳ o̬ ḍ ȁ" "á è ô ū č ż å ĕ ő ü ç a̐ a᷄ l̴ m̩ t̪ e̞"
+%          (`\textdotbreve` the candrabindu U+0310, xunicode.sty:495; 77x ă̇);
+%          each `\textipa` an `ltx_tipa` text tagged und-fonipa (TIPA2896; oracle LaTeXML PR 2896 tipa.sty.ltxml:36-48)
+% status:  GREEN (77x, t3enc_def.rs; TIPA2896)
 \documentclass{article}
 \usepackage{tipa}
 \begin{document}

@@ -1,0 +1,22 @@
+% aa's {acknowledgements} (aa_support binding): a quote stays inside (0807.1196's Cicero), and a bibliography closes
+% the second one, whose `\end` passes with a Warning (OXIDIZED_DESIGN_DIVERGENCES #1275).
+% witness: 0807.1196 (a quote), 0709.0411 (`\bibliography` before `\end{acknowledgements}`)
+% oracle:  pdflatex 0 errors with 0807.1196's aa.cls beside it (aa.cls is not in TeX Live 2025)
+% engines: rust base 2 errors, head 0 errors 1 warning; perl 2 errors
+% expect:  0 errors, 1 warning naming <ltx:bibliography>; the quote inside the first acknowledgements
+% status:  RED -> GREEN (ACKBLOCK)
+\documentclass{aa}
+\begin{document}
+\title{T}\author{A}\institute{I}\abstract{Abs}\maketitle
+\section{Intro}
+Body text \cite{a}.
+\begin{acknowledgements}
+We thank the referee, in Cicero's words:
+\begin{quote}Patientia est honestatis causa.\end{quote}
+\end{acknowledgements}
+\begin{acknowledgements}
+We thank the archive.
+
+\begin{thebibliography}{9}\bibitem{a} A. Author, Title.\end{thebibliography}
+\end{acknowledgements}
+\end{document}

@@ -120,6 +120,8 @@ LoadDefinitions!({
   //RequirePackage("etexcmds");    // not ported
   RequirePackage!("nameref");
   RequirePackage!("url");
+  // hyperref.sty:4797 keeps url.sty's `\url` before redefining it (`define_hyper_urls`).
+  Let!("\\HyOrg@url", "\\url");
   RequirePackage!("bitset");
   // NOTE: do NOT eager-load `color` here. Perl hyperref.sty.ltxml loads color
   // ONLY on `colorlinks` — in the package-options handler (L476-477, our colorlinks
@@ -647,6 +649,10 @@ LoadDefinitions!({
   // that undoes the wrapping relies on it: pittetd.cls `\AtBeginDocument{\let\maketitle\HyOrg@maketitle}` left
   // `\maketitle` undefined (1509.06375: 101 errors then Fatal; Perl's binding saves none either).
   Let!("\\HyOrg@maketitle", "\\maketitle");
+  // hyperref.sty:6785-6808 keeps the class's `\appendix` before wrapping it; a class carrying hyperref's own wrapper
+  // calls it (JASA.cls:1045-1050 `\def\appendix{\xdef\Hy@chapapp{\Hy@appendixstring}\HyOrg@appendix}`: 2111.09493,
+  // 2201.08583, 2202.04150).
+  RawTeX!(r"\@ifundefined{appendix}{}{\let\HyOrg@appendix\appendix}");
   // The kernel's own, whatever `\refstepcounter` is now, as hyperref.sty:6651 `\let\H@refstepcounter
   // \@kernel@refstepcounter`: our kernel's is `\lx@kernel@refstepcounter` (latex_constructs/sect08.rs; the dump's
   // `\@kernel@refstepcounter` is latex.ltx:14969's raw macro, which bypasses the binding's counter and ID handling).

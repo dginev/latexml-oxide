@@ -1,0 +1,11 @@
+% witness: 1301.4049, 1711.03503, 1808.00085 ([cmp]{svjour}, `\communicated`, no svcmp.clo)
+% oracle:  pdflatex with the real svjour.cls and svcmp.clo (cond-mat0109175's): 0 errors; "Body." then "Communicated by A. Editor" at the end
+% engines: rust MAINDEC09c (c97642d169a) = 2 errors, 1 warning; the journal check and \communicated undefined
+% expect:  0 errors, 0 warnings; the last paragraph "Communicated by A. Editor"
+% status:  RED (MAINDEC09c) -> GREEN (SVJOURCLO)
+% preload: ar5iv.sty
+\documentclass[cmp]{svjour}
+\begin{document}
+\communicated{A. Editor}
+Body.
+\end{document}

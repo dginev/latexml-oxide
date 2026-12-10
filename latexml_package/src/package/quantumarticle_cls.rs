@@ -10,6 +10,9 @@ LoadDefinitions!({
   // setup is not rendered), then `\@blacklistpackage{geometry}`: papers adjust it with `\geometry`/`\newgeometry`
   // (30 of run 353 with them undefined: 1612.06828, 1701.03135, 1712.01826).
   RequirePackage!("geometry");
+  // (the blacklist's `\usepackage` skips a document's geometry load and its options silently, :256-278)
+  AssignValue!("geometry.sty_repeat_clash" => false, Scope::Global);
+  AssignValue!("geometry.sty_keyval_setter" => "\\@gobble", Scope::Global);
   // quantumarticle.cls:197-205: a REVTeX journal option turns on its REVTeX compatibility. That provides the REVTeX
   // front-matter commands, which it does not print (:1462-1471, at `\begin{document}`, so a document's own stays its
   // own), and the journal abbreviations of REVTeX's `.rtx` files (:1429-1460). What `\pacs` and `\preprint` discard is
@@ -172,20 +175,14 @@ LoadDefinitions!({
   // own line with no explicit close, body followed by
   // `\bibliography{...}`). Mirror revtex4_support_sty.rs:79-98 so
   // the bare form opens <ltx:acknowledgements> and the bibliography
-  // / end of document auto-closes it. The tolerant \endacknowledgments
-  // closes only if the element is still open (covers cases where
-  // user did write \begin{acknowledgments}...\end{acknowledgments}
-  // and our opener+auto-close already wrapped the body).
+  // / end of document auto-closes it. `\endacknowledgments` closes it when still open, and passes with a Warning
+  // when a bibliography or sectional unit closed it already (OD #1275).
   // ltx:acknowledgements Tag (autoClose + inlist=toc) is global — set in
   // latex_constructs.rs (arXiv-fork 23771504 removed the binding-local copies).
   DefConstructor!("\\acknowledgments", "<ltx:acknowledgements name='#name'>",
     properties => { Ok(stored_map!("name" => digest_in_group(T_CS!("\\acknowledgmentsname"))?)) });
   DefConstructor!("\\endacknowledgments", sub[document, _whatsit, _props] {
-    let cur = document.get_node().clone();
-    let has_open = document.findnode("ancestor-or-self::ltx:acknowledgements", Some(&cur)).is_some();
-    if has_open {
-      document.close_element("ltx:acknowledgements")?;
-    }
+    engine::latex_constructs::end_acknowledgements(document, "acknowledgments")?;
   });
   DefMacro!("\\acknowledgmentsname", "Acknowledgements");
   Let!("\\acknowledgements", "\\acknowledgments");

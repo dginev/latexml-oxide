@@ -426,6 +426,8 @@ mod perfect_kernel_batchaaailabel;
 mod perfect_kernel_batchaalongext;
 mod perfect_kernel_batchabsfix;
 mod perfect_kernel_batchabsname;
+/// ACKBLOCK: an acknowledgements environment keeps its blocks; its end passes, reported, when a unit closed it.
+mod perfect_kernel_batchackblock;
 mod perfect_kernel_batchacmteaser;
 mod perfect_kernel_batchagukeypoints;
 mod perfect_kernel_batchalgo397;
@@ -440,6 +442,9 @@ mod perfect_kernel_batcharydshln;
 mod perfect_kernel_batchaut1;
 mod perfect_kernel_batchbackmatter;
 mod perfect_kernel_batchbc1;
+/// BINDGAPS3: names a raw-read file takes from a binding — the paper options' registers, hyperref's `\HyOrg@appendix`/
+/// `\HyOrg@url`, graphicx's `\Grot@box@std`/`\Grot@box@kv`.
+mod perfect_kernel_batchbindgaps3;
 /// BLKFENCE: blkarray's block delimiters as fence columns; a fence alone in a cell leaves its formula parsed; OD #1218.
 mod perfect_kernel_batchblkarray3;
 mod perfect_kernel_batchblkfence;
@@ -450,6 +455,9 @@ mod perfect_kernel_batchc1;
 /// C1BYTEACTIVE: a C1 byte under `[utf8]` that the document took over (`\catcode`, its own meaning) stays active,
 /// so its `\def` names and prints it (2205.07691; OD #481, OD #1230).
 mod perfect_kernel_batchc1byteactive;
+/// CAPINBLOCK: a `\noindent` paragraph beside a caption in a minipage boxed in running text is placed as without it;
+/// KNOWN_PERL_ERRORS #553.
+mod perfect_kernel_batchcapinblock;
 mod perfect_kernel_batchcau1;
 /// CHARNONBMP: a character code above 255 keeps its character, with a Warning under the pdfTeX persona (D-42).
 mod perfect_kernel_batchcharnonbmp;
@@ -629,6 +637,8 @@ mod perfect_kernel_batchissue1146;
 mod perfect_kernel_batchissue1208;
 /// ISSUE1251: a standalone sub-file's preamble is skipped on every route, as standalone.sty does.
 mod perfect_kernel_batchissue1251;
+/// ISSUE1253: a reference to a target whose own tag has no letter or digit prints that tag alone (`\tag{+}`: "+").
+mod perfect_kernel_batchissue1253;
 /// JOVCITEBCA: a refused `\cite`'s label macro whose head has no meaning is not run; a citation's label macros print
 /// its entry's reference forms.
 mod perfect_kernel_batchjovcitebca;
@@ -1014,6 +1024,9 @@ mod perfect_kernel_batchst1;
 mod perfect_kernel_batchst3;
 /// STRMWARN: a streamed conversion warns once per failing formula, as the eager one does (OD #1132).
 mod perfect_kernel_batchstrmwarn;
+/// SVJOURCLO: a paper's svjour.cls copy finds its journal option file (svepj.clo, svcmp.clo, svglobal.clo) where TeX finds
+/// none: a binding answers, and a file that exists is read as before.
+mod perfect_kernel_batchsvjourclo;
 mod perfect_kernel_batchta1;
 /// TABBINGA: inside `tabbing`, `\\` is the kernel's `\@tabcr` with our row end, and `\a` is rebound only while it is
 /// the kernel's (KPE #1355).
@@ -1022,6 +1035,9 @@ mod perfect_kernel_batchtabbinga;
 mod perfect_kernel_batchteamauth;
 mod perfect_kernel_batchtheapa;
 mod perfect_kernel_batchthmedpsres;
+/// TIPA2896: LaTeXML PR 2896's tipa, extraipa and T3 bindings (extraipa's marks, `\textipa` phonetic text, xunicode
+/// slots).
+mod perfect_kernel_batchtipa2896;
 mod perfect_kernel_batchtitlefig;
 /// TITLESEC: a titlesec format applies only while titlesec holds the command; a later `\@startsection` definition or
 /// sectsty's load gives it back to LaTeX (OD #1143, KPE #1317).
