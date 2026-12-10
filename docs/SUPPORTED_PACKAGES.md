@@ -267,7 +267,7 @@ raw mode.
 | `ws-procs9x6` | `.cls` | contributed | *alias of* `ws-rv9x6.cls` |
 | `ws-rv9x6` | `.cls` | contributed |  |
 
-## Packages (702)
+## Packages (703)
 
 | Name | Kind | Support | Note |
 |---|---|---|---|
@@ -495,6 +495,7 @@ raw mode.
 | `enumitem` | `.sty` | ported |  |
 | `envmath` | `.sty` | contributed |  |
 | `epigraph` | `.sty` | ported |  |
+| `epsbox` | `.sty` | contributed |  |
 | `epsf` | `.sty` | ported | *alias of* `epsf.tex` |
 | `epsfig` | `.sty` | ported | *alias of* `psfig.tex` |
 | `epstopdf` | `.sty` | ported |  |

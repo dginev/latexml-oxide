@@ -1,0 +1,18 @@
+% mechanism: `\special{psfile=f key=value …}` is read by two regexes ending a value at a space or `}` (Perl
+%   TeX_FileIO.pool.ltxml:181, :186); the text arrives without its braces, so the special's last value was never read:
+%   a name last made no graphic (A, B), a key last was dropped (D, E's vscale, F). KNOWN_PERL_ERRORS #1431, OD #1282.
+% witness: astro-ph9601083 (`hscale=100 vscale=100 psfile=sketch.ps`), gr-qc9505014, cmp-lg9712009 (`psfile=postree.pstex`)
+% oracle:  a DVI special, so pdflatex cannot judge it: latex 0 `!` + dvips 0 messages; dvips includes eps_bbox_plain.eps six
+%   times, at A none, B/C/E `45 @hscale 45 @vscale`, D `-90 @angle`, F `60 @hscale`
+% engines: rust MAINDEC10a: 4 graphics (C both scales, D none, E xscale only, F none), A and B Info only; perl the same
+% expect:  0 errors, 0 warnings; six `<graphics>`: A none, B/C/E xscale=0.45,yscale=0.45, D angle=-90, F xscale=0.6
+% status:  RED (MAINDEC10a) -> GREEN (PSFILELAST); guard perfect_kernel_batchpsfilelast
+\documentclass{article}
+\begin{document}
+A \special{psfile=eps_bbox_plain.eps}
+B \special{hscale=45 vscale=45 psfile=eps_bbox_plain.eps}
+C \special{psfile=eps_bbox_plain.eps hscale=45 vscale=45 }
+D \special{psfile=eps_bbox_plain.eps angle=-90}
+E \special{psfile=eps_bbox_plain.eps hscale=45 vscale=45}
+F \special{psfile=eps_bbox_plain.eps hscale=60}
+\end{document}

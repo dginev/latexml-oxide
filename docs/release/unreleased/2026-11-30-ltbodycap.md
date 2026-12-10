@@ -1,1 +1,0 @@
-  - **A longtable `\caption` in the table's body after its first caption is kept as a further caption of the table, and a head or foot with several captions keeps them all, in order; a later head or foot replaces an earlier one of the same kind, and a head hidden by `\endfirsthead` or a foot hidden by `\endlastfoot` adds no caption.**

@@ -1,0 +1,15 @@
+% witness: astro-ph0209066 (the same shape under kapproc); AASTeX 5's \author{…, …} + one \affil (aas_support_sty.rs `annotate=run`)
+% oracle:  pdflatex with TL 2025's emulateapj.cls (AASTeX 5's title block; TL ships no aastex.cls) 0 errors:
+%          "Ann Able, Bob Baker, and Cy Cole / Univ X"
+% engines: base 396c2bea29f: the same as expect (a control: no-regression); Perl: one creator "Ann Able, Bob Baker, and
+%          Cy Cole" (aas_support.sty.ltxml:103 `\lx@add@author{#2}`)
+% expect:  0 errors; each name owns Univ X (perfect_kernel_batchomnijointauthor::aastex_joint_author_shares_its_affiliation)
+% status:  GREEN (batch OMNIJOINTAUTHOR, no-regression)
+\documentclass{aastex}
+\begin{document}
+\title{Title}
+\author{Ann Able, Bob Baker, and Cy Cole}
+\affil{Univ X}
+\section{Intro}
+Text.
+\end{document}

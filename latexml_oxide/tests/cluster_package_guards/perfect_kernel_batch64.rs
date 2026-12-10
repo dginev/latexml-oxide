@@ -337,15 +337,16 @@ fn author_tied_ampersand() {
 
 /// 64b: a name list closing with `;` (sn-jnl's author lists, 2504.09158; amsart's cautious path). The `;` the PDF
 /// prints after "C. Cole" is trimmed with the list's closing punctuation (`strip_glued_marks`), as the closing period
-/// is. Repro sectioning-frontmatter/amsart_name_list_closing_semicolon.
+/// is. The `\address` after the call is each name's (OMNIJOINTAUTHOR; C. Cole's alone before). Repro
+/// sectioning-frontmatter/amsart_name_list_closing_semicolon.
 #[test]
 fn amsart_name_list_closing_semicolon() {
   let tex = include_str!(
     "../../../tools/perfect_kernel/repros/sectioning-frontmatter/amsart_name_list_closing_semicolon.tex"
   );
   assert_eq!(creators(&convert_clean(tex)), vec![
-    "<creator role=\"author\">\n    <personname>A.\u{a0}Able</personname>\n  </creator>",
-    "<creator before=\", \" role=\"author\">\n    <personname>B.\u{a0}Baker</personname>\n  </creator>",
+    "<creator role=\"author\">\n    <personname>A.\u{a0}Able</personname>\n    <contact name=\"Address:\u{a0}\" role=\"address\">Univ A</contact>\n  </creator>",
+    "<creator before=\", \" role=\"author\">\n    <personname>B.\u{a0}Baker</personname>\n    <contact name=\"Address:\u{a0}\" role=\"address\">Univ A</contact>\n  </creator>",
     "<creator before=\" and \" role=\"author\">\n    <personname>C.\u{a0}Cole</personname>\n    <contact name=\"Address:\u{a0}\" role=\"address\">Univ A</contact>\n  </creator>",
   ]);
 }

@@ -1,0 +1,14 @@
+% witness: quant-ph0408146 (a joint \author line); kapproc's `\\` in \author a line of its own (\yauthor's `\let\\ \chapskip`, kapproc.cls:905-911)
+% oracle:  pdflatex (quant-ph0408146's kapproc.cls) 0 errors: "Ann Able, Bob Baker / Univ A / Cy Cole, Di Dunn / Univ B"
+% engines: base 396c2bea29f: Univ B Di Dunn's only
+% expect:  0 errors; Univ A Ann's and Bob's, Univ B Cy's and Di's: the row under the names above it
+%          (perfect_kernel_batchomnijointauthor::affiliation_after_two_rows_is_the_last_rows)
+% status:  GREEN (batch OMNIJOINTAUTHOR)
+\documentclass{kapproc}
+\begin{document}
+\articletitle{Title}
+\author{Ann Able, Bob Baker\\ Univ A\\ Cy Cole, Di Dunn}
+\affil{Univ B}
+\section{Intro}
+Text.
+\end{document}

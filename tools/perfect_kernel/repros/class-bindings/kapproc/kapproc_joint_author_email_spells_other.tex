@@ -1,0 +1,19 @@
+% witness: the charter's corresponding author's address after the last \author (review B2 of OMNIJOINTAUTHOR, probe r17)
+% oracle:  pdflatex (quant-ph0408146's kapproc.cls) 0 errors: "Ann Able / Univ X / Bob Baker and Cy Cole / Univ Y /
+%          able@x.org"
+% engines: base 396c2bea29f: able@x.org Ann's (`respell_emails`), Univ Y Cy Cole's; OMNIJOINTAUTHOR r0: able@x.org a
+%          nameless creator
+% expect:  0 errors; Univ X Ann's; Univ Y both Bob's and Cy's; able@x.org Ann's, the name it spells
+%          (perfect_kernel_batchomnijointauthor::email_spelling_an_author_off_the_line_is_that_authors)
+% status:  RED (OMNIJOINTAUTHOR r0) -> GREEN (OMNIJOINTAUTHOR round 1)
+\documentclass{kapproc}
+\begin{document}
+\articletitle{Title}
+\author{Ann Able}
+\affil{Univ X}
+\author{Bob Baker and Cy Cole}
+\affil{Univ Y}
+\email{able@x.org}
+\section{Intro}
+Text.
+\end{document}

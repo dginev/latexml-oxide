@@ -31,10 +31,11 @@ fn a_several_address_email_the_plan_cannot_write_out_stays_whole() {
   let tex = repro!("amsart_names_call_with_a_several_address_email_kept_whole.tex");
   let reading = assert_reading(tex, None, &[
     "C Ann Able [] | line:names",
-    "  c email ann@x.org | api:annotate:last ruling3:written-out owner:spelled",
+    "  a Univ X | api:annotate:last api:annotate:line",
+    "  c email ann@x.org | api:annotate:last api:annotate:line ruling3:written-out owner:spelled",
     "C Bob Baker [] | line:names sep:word",
-    "  a Univ X | api:annotate:last",
-    "  c email bob@y.org | api:annotate:last ruling3:written-out owner:spelled",
+    "  a Univ X | api:annotate:last api:annotate:line",
+    "  c email bob@y.org | api:annotate:last api:annotate:line ruling3:written-out owner:spelled",
   ]);
   assert_eq!(reading.3, Value::from(true));
 }

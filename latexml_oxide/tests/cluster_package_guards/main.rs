@@ -555,6 +555,8 @@ mod perfect_kernel_batcheofbind;
 /// EOFRUNAWAY: at the true end of input a macro re-requesting an argument it missed there is abandoned, TeX's "File
 /// ended while scanning use of", where Perl's put-back reruns it to the error cap (2511.11682, 2510.17429).
 mod perfect_kernel_batcheofrunaway;
+/// EPSBOX: epsbox.sty's user layer over `\includegraphics`; a shipped copy is read after the binding.
+mod perfect_kernel_batchepsbox;
 /// EQALIGNNO: equations.sty's `{eqalignno}`/`{eqalignno*}` are the kernel eqnarray over its two columns, numbered row by
 /// row (KNOWN_PERL_ERRORS #1423).
 mod perfect_kernel_batcheqalignno;
@@ -768,6 +770,7 @@ mod perfect_kernel_batchoc1;
 /// OC1c: an API creator call parts at its own `\and` (acmart's `\author` with no comma, authblk's spelling-test
 /// fallback), the reading cutting it inside its `\lx@personname` and the emitter writing a call per piece (OD #993).
 mod perfect_kernel_batchoc1c;
+mod perfect_kernel_batchomnijointauthor;
 /// OMNT: the fnsymbol title block of the binding serving the document's class — a versioned fallback's request, a raw
 /// class file's base (scrarticle) — KOMA's in both title forms, siamonline's and dmtcs's (OD #851).
 mod perfect_kernel_batchomnt;
@@ -865,6 +868,8 @@ mod perfect_kernel_batchplacefix;
 /// PRESBXc: the fail-safes of the title's marks; the lock's refusal record follows a `\let` of `\maketitle` alone.
 mod perfect_kernel_batchpresbxc;
 mod perfect_kernel_batchpsf1;
+/// PSFILELAST: a `\special{psfile=…}`'s last value is read (a name last is a graphic, a key last kept); OD #1282.
+mod perfect_kernel_batchpsfilelast;
 /// PURE: a personname holds the name alone; every mark on it is its note's `mark`, consumed by the contact it labels, or
 /// a mark-only note after it (DG 2026-11-16).
 mod perfect_kernel_batchpure;
