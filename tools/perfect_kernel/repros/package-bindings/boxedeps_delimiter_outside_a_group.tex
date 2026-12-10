@@ -1,8 +1,9 @@
 % witness: none in the corpus (BOXEDEPS r1 review S2); boxedeps.tex:160-171 `\IN@`/`\SPLIT@` find ` scaled`, `scaled`
 %          and `pct` as macro delimiters, which TeX never matches inside a `{…}` group (tex.web §392-399), and
 %          `\TrimSide@`'s trim is their delimited argument, one enclosing group stripped (tex.web §400, :552-561)
-% oracle:  pdflatex: A 5 errors from boxedeps's own name reading ("A 400 23scaled@scaled 400 B", no ` scaled` outside
-%          the group: the whole text is the name); C 0 errors, the trim `{1pct}` a 1pct trim; E 0 errors, scale 400
+% oracle:  pdflatex: A the figure `f.eps` at scale 1000 (traced `\EPSFSpec@`), 5 errors from boxedeps's own name reading
+%          and the stray text "400 23scaled@scaled 400" (row BOXEDEPSGROUPNAME); C 0 errors, the trim `{1pct}` a
+%          1pct trim; E 0 errors, scale 400
 % engines: rust BOXEDEPS r1 = A split inside the group: an unbalanced `\FigScale=} 400`, 101 errors, a Fatal and the
 %          rest of the document lost; C split inside the group: `\advance\LT@ by {1pt\relax` and 2 warnings; Perl has
 %          no binding

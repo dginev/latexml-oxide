@@ -160,7 +160,7 @@ LoadDefinitions!({
       }
     }
     if let Some(scale) = forced_scale {
-      // (:605-614 `\CalculateFigScale@`, :214-218 `\Real`: the scale as TeX prints it)
+      // (:605-614 `\CalculateFigScale@`; printed as `\Real` prints it, :214-218)
       options.push(s!("scale={}", fixedformat((scale * 65536.0).round() as i64, None)));
     } else if let Some((height, size)) = forced {
       let key = if height { "height" } else { "width" };
