@@ -1360,35 +1360,16 @@ LoadDefinitions!({
   // probe `\meaning\mode` = `macro:#1#2#3->`). Faithful shape: star form
   // no-op (Perl L455), angle-spec + brace body = run body when the spec
   // matches the presentation mode (Perl matchesCurrentMode), angle-spec
-  // alone = switchmode: a spec that does not match skips whole lines
-  // (`\lx@beamer@processline` below) outside a frame; inside one beamer
-  // boxes and drops the material up to the next `\mode` (beamerbaseframe.sty:87
-  // `\beamer@startcommentinframe`), which is not done here: it is kept.
+  // alone = switchmode (mode-blind noop here — the till-next-\mode gobble
+  // needs the processline machinery; specs that would DISABLE text in
+  // presentation mode are the rare case).
   RawTeX!(
     r"\def\mode{\@ifstar\lx@beamer@modeoutsideframe\lx@beamer@mode@}
 \def\lx@beamer@modeoutsideframe{}
 \def\lx@beamer@mode@<#1>{\@ifnextchar\bgroup{\lx@beamer@modeinline<#1>}{\lx@beamer@switchmode<#1>}}
 \long\def\lx@beamer@modeinline<#1>#2{\lx@beamer@ifpresmode{#1}{#2}{}}
-\def\lx@beamer@switchmode<#1>{\lx@beamer@ifpresmode{#1}{}{\ifbeamer@inframe\else\expandafter\lx@beamer@processline\fi}}"
+\def\lx@beamer@switchmode<#1>{}"
   );
-  // Perl L476-490 `\beamer@processline` (beamerbasemodes.sty `\beamer@processline`): drop the rest of the current
-  // line, then whole lines up to one that is exactly a stop mark, which is read again. beamer-theme-albi 2.0's
-  // beamerthemeAlbi.sty:61-71 `\mode` / `<article>` block redefines `\Albiotherlogoslist` (TL 2026). The stop line
-  // is put back as text (Perl's `T_CS($line)` names no command for `\mode*`).
-  DefConstructor!(T_CS!("\\lx@beamer@processline"), None, None,
-  after_digest => {
-    const STOP_MARKS: &[&str] = &[
-      "\\mode", "\\mode*", "\\article", "\\presentation", "\\common", "\\end{document}", "\\begin{document}",
-    ];
-    read_raw_line();
-    while let Some(line) = read_raw_line() {
-      if STOP_MARKS.contains(&line.as_str()) {
-        unread(mouth::tokenize(TeXString::assembled(line)));
-        break;
-      }
-    }
-    Ok(Vec::new())
-  });
   // {spec}{yes}{no}: yes when the spec names the presentation-family mode
   // (presentation / beamer / all / second) — beamer_cls IS the presentation
   // context, mirroring Perl matchesCurrentMode(getCurrentMode()).
@@ -1398,10 +1379,18 @@ LoadDefinitions!({
   DefMacro!("\\lx@beamer@ifpresmode{}{}{}", sub[(spec, yes, no)] {
     Ok(if beamer_mode_spec_applies(&spec.to_string()) { yes } else { no })
   });
-  // Perl L493-495 (beamerbasemodes.sty `\presentation`, `\article`, `\common`): the obsolete mode switches.
-  DefMacro!("\\presentation", "\\mode<presentation>");
-  DefMacro!("\\article", "\\mode<article>");
-  DefMacro!("\\common", "\\mode<all>");
+  // Perl L493-495: \presentation / \article / \common route to
+  // \mode<…>. Since the Rust \mode dispatcher is already a no-op for
+  // all overlay modes, the three become empty stubs. Including them
+  // keeps preamble-level `\mode<all>` equivalents (from example
+  // beamer style files) from throwing undefined-CS errors.
+  def_macro_noop("\\presentation")?;
+  def_macro_noop("\\common")?;
+  // `\article` would clash with LaTeX `\article` docclass naming in
+  // principle, but LaTeXML's catcode + class-file routing keeps the
+  // control sequence distinct from the class name string. Perl ships
+  // this alias unconditionally.
+  def_macro_noop("\\article")?;
 
   // Perl L414-416: beamer TODO CSes (expand to warnings under Perl;
   // Rust matches by absorbing args and emitting nothing — same

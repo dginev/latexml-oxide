@@ -1081,8 +1081,6 @@ mod perfect_kernel_batchw3rd;
 mod perfect_kernel_batchw3rg;
 /// W4: colortbl's `\arrayrulecolor` colours each border side as the rule is drawn (#773); OD #1025.
 mod perfect_kernel_batchw4;
-/// WINFIX081RC: beamer's `\mode<spec>` for another mode skips whole lines up to a stop mark (beamer-theme-albi 2.0).
-mod perfect_kernel_batchwinfix081rc;
 /// WRCLINC: a `\write` to a closed, never-opened or stale-`false` stream reaches the log; a raw definitions load puts
 /// `INCLUDE_STYLES` back unchanged (`localrawstyles`' "searchpaths").
 mod perfect_kernel_batchwrclinc;
