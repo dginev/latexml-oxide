@@ -1,0 +1,14 @@
+% witness: math0512035 (icmart.cls:929-1375 inlines amsthm 2.20, its :1014 `\renewcommand{\newtheorem}` over the
+%   kernel's), math0612455 (emsprocart.cls:1017)
+% oracle:  pdflatex TL 2025: 0 `!`, "Theorem 1. Every even number is a sum. By Theorem 1, done."
+% engines: rust MAINDEC10a = 0 errors, a trivlist item, the label on <document> ("By Theorem id1"); perl = 0 errors,
+%   ltx:theorem refnum 1 (OmniBus: the raw class is not read)
+% expect:  0 errors 0 warnings; one <theorem class="ltx_theorem_theorem" labels="LABEL:t:a">, refnum 1
+% status:  RED (MAINDEC10a) -> GREEN (AMSTHMMARKUP)
+\documentclass{amsthmcopy}
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}
+\begin{document}
+\begin{theorem}\label{t:a} Every even number is a sum. \end{theorem}
+By Theorem~\ref{t:a}, done.
+\end{document}

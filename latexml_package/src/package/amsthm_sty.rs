@@ -1,4 +1,16 @@
 use crate::{engine::latex_constructs::*, prelude::*};
+
+/// amsthm.sty's interface in a class's code, which routes the class to this binding (`copy_signatures`, lib.rs; core
+/// `route_inlined_bindings`): its `\renewcommand{\newtheorem}{\@ifstar{\@xnthm *}…}` (amsthm.sty:77),
+/// `\newcommand{\newtheoremstyle}[9]` (:236) or `\newenvironment{proof}[1][\proofname]` (:431). OXIDIZED_DESIGN_DIVERGENCES
+/// #1279.
+pub const COPY_SIGNATURE: &str = concat!(
+  r"\\renewcommand\s*\{?\s*\\newtheorem\s*\}?\s*\{\s*\\@ifstar\s*\{\s*\\@xnthm\s*\*",
+  r"|\\newcommand\s*\{?\s*\\newtheoremstyle\s*\}?\s*\[\s*9\s*\]",
+  r"|\\newenvironment\s*\{\s*proof\s*\}\s*\[\s*1\s*\]\s*\[\s*\\proofname\s*\]"
+);
+/// A literal of each alternative of [`COPY_SIGNATURE`], one of which a class's text must contain to match it.
+pub const COPY_NEEDLES: &[&str] = &["\\@xnthm", "\\newtheoremstyle", "\\proofname"];
 #[rustfmt::skip]
 LoadDefinitions!({
   // A borrow (`require_package_borrowed`: theorem_sty.rs, ntheorem_sty.rs) loads amsthm where LaTeX has none, so it
@@ -362,6 +374,16 @@ LoadDefinitions!({
     AssignValue!("\\proof:locked@files" => true, Some(Scope::Global));
     AssignValue!("\\endproof:locked@files" => true, Some(Scope::Global));
     AssignValue!("\\proof:locked@copies" => Stored::Token(T_CS!("\\@proof")), Some(Scope::Global));
+  }
+  // So is its `\newtheorem` (`\lx@amsthm@newtheorem`, above), against a copy of amsthm.sty:77's — the one whose body
+  // calls `\@xnthm` (`:locked@calls`, state.rs `copies_locked_interface`) — which a class that inlines amsthm runs over
+  // it (icmart.cls:1014, math0512035; emsprocart.cls:1017, math0612455): its theorems were trivlists, their labels on
+  // the section. A class's own `\newtheorem` goes through (IEEEtran 1911.01952, asme2ej 2210.14434). The binding is
+  // loaded ahead of such a class (`COPY_SIGNATURE`). OXIDIZED_DESIGN_DIVERGENCES #1279.
+  if !borrowing {
+    AssignValue!("\\newtheorem:locked@files" => true, Some(Scope::Global));
+    AssignValue!("\\newtheorem:locked@copies" => Stored::Token(T_CS!("\\lx@amsthm@newtheorem")), Some(Scope::Global));
+    AssignValue!("\\newtheorem:locked@calls" => Stored::Token(T_CS!("\\@xnthm")), Some(Scope::Global));
   }
 
   // from older versions of amsthm.sty. amsthm.sty itself defines none of them, so they are provided only: after

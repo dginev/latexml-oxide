@@ -1,0 +1,19 @@
+% witness: math0612455 (emsprocart.cls:1017; aigroupoids.tex:65-87 `\newtheorem{theorem}{Theorem}[section]`,
+%   `[theorem]`, `\newtheorem*`, `\theoremstyle{definition}`)
+% oracle:  pdflatex TL 2025: 0 `!`, "1 One / Definition 1.1. A word. Lemma 1.2. B. Remark. C. See 1.1 and 1.2."
+% engines: rust MAINDEC10a = 0 errors, 3 trivlist items, no ltx:theorem; perl = 0 errors, 3 ltx:theorem
+% expect:  0 errors 0 warnings; Definition 1.1 and Lemma 1.2 on one counter within the section, Remark unnumbered,
+%   the refs to their labels
+% status:  RED (MAINDEC10a) -> GREEN (AMSTHMMARKUP)
+\documentclass{amsthmcopy}
+\theoremstyle{definition}
+\newtheorem{defn}{Definition}[section]
+\newtheorem{lem}[defn]{Lemma}
+\newtheorem*{rem}{Remark}
+\begin{document}
+\section{One}
+\begin{defn}\label{d:a} A word. \end{defn}
+\begin{lem}\label{l:b} B. \end{lem}
+\begin{rem} C. \end{rem}
+See \ref{d:a} and \ref{l:b}.
+\end{document}

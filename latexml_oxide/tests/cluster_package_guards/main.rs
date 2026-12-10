@@ -440,6 +440,9 @@ mod perfect_kernel_batchamstexw;
 /// AMSTHMEMBED: `\[` carries the `$$` latex.ltx keeps for amsthm's patch, which class copies inlining amsthm 2.20
 /// read; OD #1276.
 mod perfect_kernel_batchamsthmembed;
+/// AMSTHMMARKUP: a raw class that inlines amsthm loads the amsthm binding first, whose locks refuse the copy's
+/// `\newtheorem` and `{proof}`.
+mod perfect_kernel_batchamsthmmarkup;
 /// ARYDSHLN: arydshln's dashed rules are each border side's, drawn dashed in the HTML (upstream PR 2889); OD #1025.
 mod perfect_kernel_batcharydshln;
 mod perfect_kernel_batchaut1;
