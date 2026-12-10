@@ -1394,20 +1394,19 @@ Rules that keep this file honest and mergeable:
   - TABLEFOOTNOTEXIFTHEN — [binding] (a Fatal new since IFSTUBRUNOFF) our tablefootnote binding loads no xifthen
     (tablefootnote.sty:52 `\RequirePackage{xifthen}`); 2509.20986's recovered text errs on it (101 Errors, the
     TooManyErrors Fatal, once IFSTUBRUNOFF keeps the text); pdflatex 0 `!`; 1
-  - AMSTHMEMBEDMARKUP — [binding] a class copy that inlines amsthm 2.20 replaces the kernel's `\newtheorem` and
-    the amsthm binding's `{proof}`: theorems and proofs are trivlist items (a proof tagged "Proof.") where Perl
-    (through OmniBus) gives `ltx:theorem` and `ltx:theorem class="ltx_proof"`, and every `\ref` to such a theorem
-    silently prints the section number (38 refs in math0512035), "id1" outside a section: the `\label` is read
-    before the deferred head's `\item` (amsthm.sty:195) and lands on the section. A regression against Perl from raw
-    classes (OD #444): `load_class` reads the class raw (content.rs:5729-5766); the copy's
-    `\renewcommand{\newtheorem}` (icmart.cls:1014) replaces the kernel primitive (sect08.rs:1597, no lock); the
-    copy's `{proof}` (icmart.cls:1362, ap-jnmp.cls:1110) passes because the OD #596 lock (amsthm_sty.rs:342-363) is
-    set only when the amsthm binding loads. Reach 380 papers in 25 classes: 243 full inline (icmart, emsprocart,
-    irmaems, icm2010, …), 137 `{proof}` only (ws-procs11x85, ws-rv975x65, ap-jnmp, …); witnesses math0512035,
-    math0612455, 1209.0223; minimal
+  - AMSTHMEMBEDMARKUP — [binding] a class copy that inlines amsthm 2.20 replaces the kernel's `\newtheorem` and supplies
+    its own `{proof}`: theorems and proofs are trivlist items (a proof tagged "Proof.") where Perl (through OmniBus)
+    gives `ltx:theorem` and `ltx:proof` (`ltx_theorem_proof` from OmniBus's guess), and every `\ref` to such a theorem
+    silently prints the section number (38 refs in math0512035), "id1" outside a section: the `\label` is read before
+    the deferred head's `\item` (amsthm.sty:195) and lands on the section. A regression against Perl from raw classes
+    (OD #444): `load_class` reads the class raw (content.rs:5729-5766); the copy's `\renewcommand{\newtheorem}`
+    (icmart.cls:1014) replaces the kernel primitive (sect08.rs:1597, no lock); the copy's `{proof}` (icmart.cls:1362,
+    ap-jnmp.cls:1110) passes because the OD #596 lock (amsthm_sty.rs:342-363) is set only when the amsthm binding loads.
+    Reach 380 papers in 25 classes: 243 full inline (icmart, emsprocart, irmaems, icm2010, …), 137 `{proof}` only
+    (ws-procs11x85, ws-rv975x65, ap-jnmp, …); witnesses math0512035, math0612455, 1209.0223; minimal
     `tools/perfect_kernel/repros/class-bindings/amsthm_inlined/class_copy_inlining_amsthm.tex`. Fix: load the amsthm
-    binding before a raw class carrying amsthm's interface, and lock `\newtheorem` against amsthm's copy body.
-    Writer AMSTHMMARKUP in flight; 3
+    binding before a raw class carrying amsthm's interface, and lock `\newtheorem` against amsthm's copy body. Writer
+    AMSTHMMARKUP in flight; 3
 ---
 
 ## v0.8.2 worklist — ranked, untouched until v0.8.1 ships (DG 2026-11-28)
@@ -3102,6 +3101,10 @@ v0.8.1 ships. A new finding of those classes, or an approach-breaker, joins v0.8
     `\begin{list}{\thefoo}{\usecounter{foo}}\item a\label{l}` and `\ref{l}` print "* ‣ 1" (base and Perl the same);
     pdflatex prints "∗". The fix needs an engine-side marker of the counter `RefStepItemCounter` stepped;
     unmeasured; 1
+  - NESTACCENTGUARD — [digestion] OD #1277 (DG's ruling: a nested text accent stacks both marks on the letter) has no
+    guard, so a TeX-faithful change to `apply_accent` (tex_character.rs) setting the outer mark beside the letter would
+    pass every test. Add one: `\~{\^{o}}` → U+1ED7, `\'{\=x}` → x carrying both U+0301 and U+0304 (their order is
+    NESTACCENTINNER's RED row), and no standalone U+00B4 or U+02DC; 1
 ---
 
 ## Silent-loss inventory — blocks the 98 % claim (user 2026-10-18)

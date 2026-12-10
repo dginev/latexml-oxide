@@ -1379,8 +1379,8 @@ Rules:
     letter), tipa's `\crtilde{\doubletilde{n}}` n U+034A U+034C where tipa stacks the outer mark on top (pdflatex
     `\showbox`), so Unicode wants n U+034C U+034A; `\crtilde{\bibridge{t}}` likewise. Fix: put the new mark after
     the first grapheme's existing same-side marks (tex_character.rs `apply_accent`; Perl TeX_Character.pool.ltxml:86
-    the same), and add OD #1277's missing guard: `\~{\^{o}}` → U+1ED7, `\'{\=x}` → x U+0301 U+0304 today (a RED row
-    until this fix gives x U+0304 U+0301); synthetic; 1
+    the same); RED row: `\'{\=x}` → x U+0304 U+0301 (x U+0301 U+0304 today); the ruling's guard is row NESTACCENTGUARD;
+    synthetic; 1
   - MAIKRTY — [binding] revtex4 with a `.rty` society file (maik.rty, YFepr.rty): `\sanitize` undefined (136 papers),
     paired with "Missing argument `Match:fnsymbol`"; witnesses physics0209035, 1406.6480, 2507.12817; not rooted; 1
 
@@ -1814,9 +1814,9 @@ Findings under the admission bar, one line each, folded from the pull requests' 
 - ECRCPREFIXITALIC: `\CopyrightLine[\textit{Crown} copyright]{…}{…}` keeps the prefix's words in the copyright date's `name` but not its italic (an attribute holds no markup).
 - EQALIGNNOSHAPES: an empty `{eqalignno}` or a trailing `\\` row prints a lone number in pdflatex, none here; a third `&` errs "Too many columns in eqnarray environment".
 - IFSTUBVPART: the dry run reads the skip's column end (`gullet::column_end_tokens`): the v-part, none if omitted (repros `undefined_if_unclosed_by_*`, `undefined_if_unclosed_in_a_multicolumn_cell`).
-- IFSTUBCELLHEAD: a cell-head name, decided at the `\omit` peek, misses its v-part's closer: undefined, as in pdflatex (`\begin{tabular}{c<{\fi}c} \ifcelly a & b`; `undefined_if_unclosed_in_a_cell`).
+- IFSTUBCELLHEAD: a cell-head name decided at the `\omit` peek misses its v-part's closer: undefined as in pdflatex, rows' `\fi` stray (`{c<{\fi}c} \ifcelly a&b`; `undefined_if_unclosed_in_a_cell`).
 - IFSTUBCOST: each unclosed name reads its input to the file's end once: 1000 in 1 MB cost 32.6 G instructions against 2.5 G; the dry run stops "open" at 4M tokens or the deadline.
-- IFSTUBSELFCHECK: a predicted-closed skip run off: `Error:internal:\ifX` (`…a_stub_predicted_closed_whose_skip_runs_off_is_an_internal_error`); IFSTUBSCANNER a13, `undefined_if_under_expandafter` P1.
+- IFSTUBSELFCHECK: a predicted-closed skip that runs off raises `Error:internal:\ifX` (`…whose_skip_runs_off_is_an_internal_error`); IFSTUBSCANNER a13, `undefined_if_under_expandafter` P1.
 - IFSKIPMOUTHS: the skip stops at the end of every mouth, a constructor argument's too (Perl parity), where TeX's `get_next` stops only at a file's end; the dry run stops there too.
 - IFSTUBHELD: `StubSite::Held` (a held frontmatter name) is reached by no input found; every probe's stub is made at the Input site.
 - IFSTUBSTOMACH: the Stomach's undefined `\if…` stub (`invoke_token_undefined`) shares the test, but no input found reaches it (`\noexpand\ifX` is `\relax`).
@@ -1829,7 +1829,7 @@ Findings under the admission bar, one line each, folded from the pull requests' 
 - ISSUE1251NOSTANDALONE: `\input` of a standalone sub-file from a parent not loading standalone: pdflatex 6 `!`, ours 3 Errors, unchanged.
 - FNSYMBOLASCII: `\fnsymbol` footnote 1 is "*" (ASCII) in the mark and in a `\ref` to it; pdflatex's `\textasteriskcentered` (latex.ltx:10225) prints "∗". Perl alike.
 - NICESMALL: nicematrix's `small` key (nicematrix.sty:1105) gives no `ltx_scriptstyle_array` class: `\lx@nice@matrix@begin` (nicematrix_sty.rs) passes only `\lx@ams@matrix` keys; layout.
-- SCRIPTARRAYWRAP: LaTeXML.css keys on `mtable.ltx_scriptstyle_array`; a wrapped XMArray `pmml` (`<mstyle>`, `<mpadded>`) has the class on the wrapper (MathML.pm:350-352): browser padding; none seen.
+- SCRIPTARRAYWRAP: CSS keys on `mtable.ltx_scriptstyle_array`; a wrapped XMArray's class goes on its `<mstyle>`/`<mpadded>` (MathML.pm:350-352): browser padding; no binding gives one a `mathstyle`.
 - PDFTEX125PRIMS: `\pdfomitinfodict`, `\pdfomitprocset` are undefined while `\pdftexrevision` says 28 (l3backend-testphase-pdftex.def:558, PDF/A-4 only); none seen.
 - PDFTEXBANNERTEX: `\pdftexbanner` says TeX 3.141592653 on every tree; pdfTeX's said 3.14159265 for TL 2014-2020 and 3.1415926 before (pdftex/NEWS).
 - COPERNICUSPREFIX: `copernicus2.cls` (23 run-423 papers: 1301.4032, 1512.04015, 1701.05118, 1804.10900, 2012.08209) binds by `Info:fallback`; `copernicus_discussions.cls` (1102.1343): `missing_file`.
