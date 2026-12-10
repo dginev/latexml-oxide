@@ -1,0 +1,16 @@
+% witness: 1906.08946 (`\path|{partial,|`: braces between `|` are url text)
+% preload: ar5iv.sty
+% oracle:  pdflatex 0 errors, "A ab, a{b}c, p{q}r, q/r and x@y B. C cd and ef D."
+% engines: rust=0 (2026-12-10): the three letter-delimited urls empty, the rest of the file text
+% expect:  0 errors; five urls: `|a b|` (spaces dropped), `qa{b}cq` (a letter delimiter, braces are url text),
+%          `!p{q}r!`, `\path Xq/rX`, a \DeclareUrlCommand'd `\email qx@yq`; then a `|` that closes on the next line
+%          (found by the dry run, past the current line) and one read from a macro's expansion
+% status:  GREEN (guard perfect_kernel_batchenvtrk1::url_commands_read_any_delimiter_as_read)
+\documentclass{article}\usepackage{url}
+\DeclareUrlCommand\email{\urlstyle{rm}}
+\newcommand\myurl{\url|}
+\begin{document}
+A \url|a b|, \url qa{b}cq, \url!p{q}r!, \path Xq/rX and \email qx@yq B.
+C \url|c
+d| and \myurl ef| D.
+\end{document}
