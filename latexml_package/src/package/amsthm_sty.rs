@@ -9,6 +9,8 @@ pub const COPY_SIGNATURE: &str = concat!(
   r"|\\newcommand\s*\{?\s*\\newtheoremstyle\s*\}?\s*\[\s*9\s*\]",
   r"|\\newenvironment\s*\{\s*proof\s*\}\s*\[\s*1\s*\]\s*\[\s*\\proofname\s*\]"
 );
+/// A literal of each alternative of [`COPY_SIGNATURE`], one of which a class's text must contain to match it.
+pub const COPY_NEEDLES: &[&str] = &["\\@xnthm", "\\newtheoremstyle", "\\proofname"];
 #[rustfmt::skip]
 LoadDefinitions!({
   // A borrow (`require_package_borrowed`: theorem_sty.rs, ntheorem_sty.rs) loads amsthm where LaTeX has none, so it

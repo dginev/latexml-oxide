@@ -1,0 +1,11 @@
+% witness: 0705.0395 (asl.cls:5200 `\newcommand{\qedsymbol}{\mbox{$\dashv$}}` beside its inlined amsthm: 27 proofs
+%   end in ⊣); icmart.cls (math0512035), ap-jnmp.cls (1209.0223) `\providecommand{\qedsymbol}{QED}`
+% oracle:  pdflatex TL 2025: 0 `!`, "Proof. Clear from the axioms. ⊣"
+% engines: rust MAINDEC10a = 0 errors, a trivlist item ending "⊣"; AMSTHMMARKUP = 0 errors, a <proof> ending "∎" (the
+%   routed binding keeps its \qedsymbol against the copy's); perl = 0 errors, OmniBus: the binding's ∎
+% expect:  0 errors 0 warnings; one <proof> ending in the copy's ⊣
+% status:  RED (AMSTHMMARKUP; row AMSTHMCOPYQED, awaiting a ruling on FIDELITY_CHARTER §5's text names)
+\documentclass{aslqed}
+\begin{document}
+\begin{proof} Clear from the axioms. \end{proof}
+\end{document}

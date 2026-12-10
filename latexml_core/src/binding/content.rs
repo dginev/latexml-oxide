@@ -3387,14 +3387,15 @@ fn route_inlined_bindings(request: &str, path: &str) -> Result<()> {
   let Some(text) = source_text(path) else {
     return Ok(());
   };
-  for (binding, signature) in signatures {
-    if load_recorded(&s!("{binding}.sty")) {
+  for signature in signatures {
+    let binding = signature.binding;
+    if load_recorded(&s!("{binding}.sty")) || !signature.may_match(&text) {
       continue;
     }
-    let Ok(signature) = Regex::new(signature) else {
+    let Some(regex) = signature.regex() else {
       continue;
     };
-    if !source_code_lines(&text).any(|code| signature.is_match(code)) {
+    if !source_code_lines(&text).any(|code| regex.is_match(code)) {
       continue;
     }
     Info!(

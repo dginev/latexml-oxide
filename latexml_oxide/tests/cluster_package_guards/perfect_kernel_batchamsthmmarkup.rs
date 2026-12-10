@@ -174,3 +174,139 @@ fn class_own_newtheorem_goes_through() {
   </proof>"#,
   );
 }
+
+/// The theorem every refused copy leaves: the binding's, its `\ref` printing 1.
+const THEOREM_ONE: &str = r#"<theorem class="ltx_theorem_theorem" inlist="thm theorem:theorem" labels="LABEL:t:a" xml:id="Thmtheorem1">
+    <tags>
+      <tag>Theorem 1</tag>
+      <tag role="refnum">1</tag>
+      <tag role="typerefnum">Theorem 1</tag>
+    </tags>
+    <title class="ltx_runin"><tag><text font="bold" xml:id="Thmtheorem1.1">Theorem 1</text></tag><text font="bold" xml:id="Thmtheorem1.2">.</text></title>
+    <para xml:id="Thmtheorem1.p1">
+      <p xml:id="Thmtheorem1.p1.1"><text font="italic" xml:id="Thmtheorem1.p1.1.1">Every even number is a sum.</text></p>
+    </para>
+  </theorem>"#;
+
+/// The theorem a wrapper numbering within the section makes: "Theorem 1.1", its `\ref` printing 1.1.
+const THEOREM_ONE_ONE: &str = r#"<theorem class="ltx_theorem_theorem" inlist="thm theorem:theorem" labels="LABEL:t:a" xml:id="S1.Thmtheorem1">
+      <tags>
+        <tag>Theorem 1.1</tag>
+        <tag role="refnum">1.1</tag>
+        <tag role="typerefnum">Theorem 1.1</tag>
+      </tags>
+      <title class="ltx_runin"><tag><text font="bold" xml:id="S1.Thmtheorem1.1">Theorem 1.1</text></tag><text font="bold" xml:id="S1.Thmtheorem1.2">.</text></title>
+      <para xml:id="S1.Thmtheorem1.p1">
+        <p xml:id="S1.Thmtheorem1.p1.1"><text font="italic" xml:id="S1.Thmtheorem1.p1.1.1">Every even number is a sum.</text></p>
+      </para>
+    </theorem>"#;
+
+/// The lock refuses a package's copy of amsthm's `\newtheorem` after `\usepackage{amsthm}`, as it refuses a class's
+/// (the lock is set whenever the binding loads, not only for a routed class; row AMSTHMCOPYSTY's `.sty` copies). Base:
+/// 20 Errors, `\@xnthm` undefined in the binding. pdflatex "Theorem 1. … By Theorem 1, done.", 0 `!`.
+#[test]
+fn sty_copy_after_amsthm_is_refused() {
+  let (log, xml) = convert_files_with(
+    repro!("sty_copy_after_amsthm.tex"),
+    &[("thmcall.sty", repro!("thmcall.sty"))],
+    Some(PRELOAD),
+  );
+  assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");
+  assert_element(&xml, "theorem", &["xml:id=\"Thmtheorem1\""], THEOREM_ONE);
+  assert_element(
+    &xml,
+    "p",
+    &["xml:id=\"p1.1\""],
+    "<p xml:id=\"p1.1\">By Theorem\u{a0}<ref labelref=\"LABEL:t:a\"/>, done.</p>",
+  );
+}
+
+/// A class's `\let\newtheorem` to a copy of amsthm's definer is refused as its `\renewcommand` is (state.rs `let_i`,
+/// `copies_locked_interface`). Base: 20 Errors, `\@xnthm` undefined. pdflatex "Theorem 1. … By Theorem 1, done.", 0 `!`.
+#[test]
+fn let_copy_is_refused() {
+  let (log, xml) = convert_files_with(
+    repro!("let_copy_is_refused.tex"),
+    &[("letcopy.cls", repro!("letcopy.cls"))],
+    Some(PRELOAD),
+  );
+  assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");
+  assert_element(&xml, "theorem", &["xml:id=\"Thmtheorem1\""], THEOREM_ONE);
+}
+
+/// A package wrapping the binding's `\newtheorem` (`\let` it, then `\renewcommand` adding `[section]`) beside a routed
+/// class goes through: its body calls no `\@xnthm`, so it is no copy (a file's definition, decided by
+/// `copies_locked_interface`). Base: a trivlist. pdflatex "Theorem 1.1. … By Theorem 1.1, done.", 0 `!`.
+#[test]
+fn sty_wrapper_goes_through() {
+  let (log, xml) = convert_files_with(
+    repro!("sty_wrapper_goes_through.tex"),
+    &[
+      ("amsthmcopy.cls", COPY),
+      ("sectionwrap.sty", repro!("sectionwrap.sty")),
+    ],
+    Some(PRELOAD),
+  );
+  assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");
+  assert_element(
+    &xml,
+    "theorem",
+    &["xml:id=\"S1.Thmtheorem1\""],
+    THEOREM_ONE_ONE,
+  );
+  assert_element(
+    &xml,
+    "p",
+    &["xml:id=\"S1.p1.1\""],
+    "<p xml:id=\"S1.p1.1\">By Theorem\u{a0}<ref labelref=\"LABEL:t:a\"/>, done.</p>",
+  );
+}
+
+/// The document's own wrapper of `\newtheorem` beside a routed class goes through: the lock never holds against the
+/// document (`redefinition_locked`'s origin test). Base: a trivlist. pdflatex "Theorem 1.1. … By Theorem 1.1, done.",
+/// 0 `!`.
+#[test]
+fn document_wrapper_goes_through() {
+  let (log, xml) = convert_files_with(
+    repro!("document_wrapper_goes_through.tex"),
+    &[("amsthmcopy.cls", COPY)],
+    Some(PRELOAD),
+  );
+  assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");
+  assert_element(
+    &xml,
+    "theorem",
+    &["xml:id=\"S1.Thmtheorem1\""],
+    THEOREM_ONE_ONE,
+  );
+}
+
+/// RED (row AMSTHMCOPYQED): a routed class's own end mark (asl.cls:5200 `\newcommand{\qedsymbol}{\mbox{$\dashv$}}`,
+/// 0705.0395) is the binding's ∎, as the binding loads first; pdflatex "Proof. Clear from the axioms. ⊣", 0 `!`. The
+/// copy may supply it once the amsthm binding declares `\qedsymbol` a text name a signature-routed copy may supply
+/// (FIDELITY_CHARTER §5).
+#[test]
+#[ignore = "RED: row AMSTHMCOPYQED (a routed copy's \\qedsymbol is the binding's)"]
+fn copy_qedsymbol_is_the_copys_red() {
+  let (log, xml) = convert_files_with(
+    repro!("copy_qedsymbol_is_the_copys.tex"),
+    &[("aslqed.cls", repro!("aslqed.cls"))],
+    Some(PRELOAD),
+  );
+  assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");
+  assert_element(
+    &xml,
+    "proof",
+    &["xml:id=\"id1\""],
+    r#"<proof xml:id="id1">
+    <title class="ltx_runin" font="italic">Proof.</title>
+    <para xml:id="p1">
+      <p xml:id="p1.1"><text xml:id="p1.1.1">Clear from the axioms. <text xml:id="p1.1.1.1"/>  <text xml:id="p1.1.1.2"><Math mode="inline" tex="\dashv" text="does-not-prove" xml:id="p1.m1">
+              <XMath xml:id="p1.m1.1">
+                <XMTok meaning="does-not-prove" name="dashv" role="METARELOP">⊣</XMTok>
+              </XMath>
+            </Math></text></text></p>
+    </para>
+  </proof>"#,
+  );
+}

@@ -432,10 +432,10 @@ pub struct State {
   /// - `load_class`'s Perl-parity prefix-match fallback (Package.pm L2702-2706) via the
   ///   `get_class_binding_names()` filtered view.
   pub binding_names:           Vec<&'static [(&'static str, &'static str)]>,
-  /// The `(binding, signature)` pairs a raw class's code is read against before its read: a class whose code matches
-  /// the signature (a regex over its comment-free lines) carries that binding's interface and loads the binding first
-  /// (`binding::content::route_inlined_bindings`). Registered per crate, as `binding_names`.
-  pub copy_signatures:         Vec<&'static [(&'static str, &'static str)]>,
+  /// The bindings' [`CopySignature`]s a raw class's code is read against before its read: a class whose code matches
+  /// one carries that binding's interface and loads the binding first (`binding::content::route_inlined_bindings`).
+  /// Registered per crate, as `binding_names`.
+  pub copy_signatures:         Vec<&'static [CopySignature]>,
   /// Perl: LABEL_MAPPING_HOOK — closure mapping (label, counter, norefnum) -> (refnum, id)
   pub label_mapping_hook:      Option<LabelMappingHook>,
   /// The names whose current meaning a fallback class installed (`DefinitionOrigin::Fallback`, OmniBus), a kernel stub
@@ -8852,9 +8852,47 @@ pub fn add_binding_names(names: &'static [(&'static str, &'static str)]) {
   state.binding_names.push(names);
 }
 
-/// Append one crate's `(binding, signature)` pairs ([`State::copy_signatures`]), deduplicated by pointer as
+/// A binding's interface as a class's code spells it (OXIDIZED_DESIGN_DIVERGENCES #1279): `pattern`, a regex over the
+/// code's comment-free lines, compiled once, and `needles`, literals one of which every match contains, which a file
+/// is searched for first, so that a class without one is not split into lines.
+pub struct CopySignature {
+  pub binding: &'static str,
+  pub needles: &'static [&'static str],
+  pub pattern: &'static str,
+  regex:       std::sync::OnceLock<Option<Regex>>,
+}
+
+impl CopySignature {
+  pub const fn new(
+    binding: &'static str,
+    needles: &'static [&'static str],
+    pattern: &'static str,
+  ) -> Self {
+    CopySignature {
+      binding,
+      needles,
+      pattern,
+      regex: std::sync::OnceLock::new(),
+    }
+  }
+
+  /// Whether `text` may match: it contains one of the needles.
+  pub fn may_match(&self, text: &str) -> bool {
+    self.needles.iter().any(|needle| text.contains(needle))
+  }
+
+  /// The compiled pattern; `None` for one that does not compile.
+  pub fn regex(&self) -> Option<&Regex> {
+    self
+      .regex
+      .get_or_init(|| Regex::new(self.pattern).ok())
+      .as_ref()
+  }
+}
+
+/// Append one crate's [`CopySignature`]s ([`State::copy_signatures`]), deduplicated by pointer as
 /// [`add_binding_names`].
-pub fn add_copy_signatures(signatures: &'static [(&'static str, &'static str)]) {
+pub fn add_copy_signatures(signatures: &'static [CopySignature]) {
   let mut state = state_mut!();
   let ptr = signatures.as_ptr();
   if state.copy_signatures.iter().any(|s| s.as_ptr() == ptr) {
@@ -8862,12 +8900,12 @@ pub fn add_copy_signatures(signatures: &'static [(&'static str, &'static str)]) 
   }
   state.copy_signatures.push(signatures);
 }
-/// Every registered `(binding, signature)` pair ([`add_copy_signatures`]).
-pub fn get_copy_signatures() -> Vec<(&'static str, &'static str)> {
+/// Every registered [`CopySignature`] ([`add_copy_signatures`]).
+pub fn get_copy_signatures() -> Vec<&'static CopySignature> {
   state!()
     .copy_signatures
     .iter()
-    .flat_map(|slice| slice.iter().copied())
+    .flat_map(|slice| slice.iter())
     .collect()
 }
 

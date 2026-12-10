@@ -1,0 +1,14 @@
+% witness: none (synthetic; the AMSTHMMARKUP review's r09: a package's copy of amsthm's \newtheorem after
+%   \usepackage{amsthm}, as the 80 papers of row AMSTHMCOPYSTY ship ws-rv-thm.sty / slthm.sty)
+% oracle:  pdflatex TL 2025: 0 `!`, "Theorem 1. Every even number is a sum. By Theorem 1, done."
+% engines: rust MAINDEC10a = 3 errors (\@xnthm undefined in the binding), no theorem; perl = not run
+% expect:  0 errors 0 warnings; one <theorem labels="LABEL:t:a">, refnum 1 (the package's copy is refused)
+% status:  RED (MAINDEC10a) -> GREEN (AMSTHMMARKUP)
+\documentclass{article}
+\usepackage{amsthm}
+\usepackage{thmcall}
+\newtheorem{theorem}{Theorem}
+\begin{document}
+\begin{theorem}\label{t:a} Every even number is a sum. \end{theorem}
+By Theorem~\ref{t:a}, done.
+\end{document}
