@@ -1,24 +1,31 @@
-//! The 1994-2000 ACL and COLING proceedings styles, none in TeX Live: aclap.sty (ANLP-94), colacl.sty (COLING-ACL
-//! 1998), and eaclap.sty and colap.sty, whose papers cite alike (no copy found). One binding for the family
-//! (FIDELITY_CHARTER §5). A paper's own copy is read after it as a stand-in's (author_files.rs;
-//! OXIDIZED_DESIGN_DIVERGENCES #731): the binding's forms hold over the copy's, whose `\newcite` reads the `\b@key`
-//! data our `\bibitem` does not write ("?)", cs0102021).
-//! The citations are natbib's author-year ones, borrowed (no style loads natbib): the `.bbl` label
-//! `\protect\citename{Names}Year` (acl.bst) is natbib's `\citename` label (natbib_sty.rs `\lx@NAT@parselabel`).
-//! Witnesses cmp-lg9504027, cmp-lg9605007 (aclap), cs0008014, cmp-lg9805008 (colacl).
-use latexml_package::{package::natbib_sty::natbib_invocation, prelude::*};
+//! The 1994-2000 ACL and COLING styles (in no TeX tree): aclap.sty, colacl.sty, eaclap.sty, colap.sty, one binding
+//! (FIDELITY_CHARTER §5); a paper's own copy is read after it (OD #731). Witnesses cmp-lg9504027, cmp-lg9605007 (aclap),
+//! cs0008014, cmp-lg9805008, cs0102021 (colacl), cmp-lg9704011 (aclap with fullname.sty).
+use latexml_package::{
+  package::natbib_sty::{CITENAME_WHOLE, natbib_punctuated},
+  prelude::*,
+};
 
-/// The style's citation `cs` (one of natbib's private forms) over `keys`, its one optional argument the note after the
-/// list, in the style's punctuation for this citation alone: "(", ")", ";" between entries, ", " before the year and
-/// before the note (aclap.sty:146-151 `\@citex`, :158-160, :172 `\@newcite`, :178 `\@cite`).
+/// The style's citation `cs` (one of natbib's private forms) in the style's punctuation: "(", ")", ";" between entries,
+/// ", " before the year and before the note (aclap.sty:146-151 `\@citex`, :158-160, :172 `\@newcite`, :178 `\@cite`).
 pub(crate) fn acl_citation(cs: &str, args: Vec<ArgWrap>) -> Result<Tokens> {
-  let mut it = args.into_iter();
-  let note: Option<Tokens> = it.next().unwrap().into();
-  let keys: Tokens = it.next().unwrap().into();
-  let mut tokens = vec![T_CS!("\\bgroup"), T_CS!("\\lx@aclap@citepunct")];
-  tokens.extend(natbib_invocation(cs, None, note, None, keys).unlist());
-  tokens.push(T_CS!("\\egroup"));
-  Ok(Tokens::new(tokens))
+  natbib_punctuated("\\lx@aclap@citepunct", cs, args)
+}
+
+/// A form through LaTeX's own `\cite` (aclap.sty:157 `\let\@internalcite\cite`, fullname.sty:34): a blank key list, which
+/// that `\cite` makes a `\space` key (latex.ltx:17756-17760 `\@citex@checkblank`), prints "?" and warns "Citation ` '
+/// undefined" (:17767-17770); ours cites nothing, and the Warning counts it.
+pub(crate) fn acl_internal_citation(cs: &str, args: Vec<ArgWrap>) -> Result<Tokens> {
+  let blank = matches!(args.get(1), Some(ArgWrap::Tokens(keys))
+    if keys.unlist_ref().iter().all(|t| t.get_catcode() == Catcode::SPACE));
+  if blank && lookup_meaning(&T_CS!("\\@citex@checkblank")).is_some() {
+    Warn!(
+      "expected",
+      "citation",
+      "Citation ` ' undefined: a blank key cites nothing"
+    );
+  }
+  acl_citation(cs, args)
 }
 
 /// natbib borrowed and the forms the family shares with fullname.sty: `\cite` "(A, Y; B, Z)" and `\shortcite` "(Y)"
@@ -29,6 +36,8 @@ pub(crate) fn define_citation_forms() -> Result<()> {
   if !natbib_before && !lookup_bool("natbib.sty:borrowed") {
     require_package_borrowed("natbib")?;
   }
+  // The acl.bst/fullname.bst label `\protect\citename{Names}Year` names its authors whole (aclap.sty:158).
+  assign_value(CITENAME_WHOLE, true, Some(Scope::Global));
   DefPrimitive!("\\lx@aclap@citepunct", {
     for (key, value) in [
       ("CITE_OPEN", "("),
@@ -43,10 +52,10 @@ pub(crate) fn define_citation_forms() -> Result<()> {
     assign_value("CITE_STYLE", pin("authoryear"), None);
   });
   DefMacro!("\\cite[] Semiverbatim", sub[args] {
-    acl_citation("\\lx@natbib@cite@parenthetical", args)
+    acl_internal_citation("\\lx@natbib@cite@parenthetical", args)
   });
   DefMacro!("\\shortcite[] Semiverbatim", sub[args] {
-    acl_citation("\\lx@natbib@citeyearpar", args)
+    acl_internal_citation("\\lx@natbib@citeyearpar", args)
   });
   if !natbib_before {
     for cs in ["\\citet", "\\citep"] {

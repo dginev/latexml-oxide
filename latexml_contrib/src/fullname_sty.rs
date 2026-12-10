@@ -3,11 +3,11 @@
 //! (fullname.sty:12-22), as the aclap family's (aclap_sty.rs) natbib author-year forms (cmp-lg9704011).
 use latexml_package::prelude::*;
 
-use crate::aclap_sty::{acl_citation, define_citation_forms};
+use crate::aclap_sty::{acl_internal_citation, define_citation_forms};
 
 LoadDefinitions!({
   define_citation_forms()?;
   DefMacro!("\\namecite[] Semiverbatim", sub[args] {
-    acl_citation("\\lx@natbib@citet", args)
+    acl_internal_citation("\\lx@natbib@citet", args)
   });
 });

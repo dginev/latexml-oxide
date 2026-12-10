@@ -2,18 +2,21 @@
 % mechanism: fullname.sty's three forms (`\cite`, `\shortcite`, `\namecite`, fullname.sty:12-22) over the fullname.bst
 %   label `\protect\citename{Names}Year`; the binding was a stub (`\namecite` as LaTeX's `\cite`).
 % oracle:  pdflatex 0 errors (with cmp-lg9704011's fullname.sty): "Plain (Arnold et al., 1988), short (1992a), name Chen
-%   and Lee (1994) says."
-% engines: rust MAINDEC10a 0 errors, "Plain [Arnold et al.,1988], short [Beaven,1992a], name [Chen and Lee,1994] says.";
-%   Perl not run
+%   and Lee (1994) says, three (Marcus, Santorini, and Marcinkiewicz, 1993) and Marcus, Santorini, and Marcinkiewicz
+%   (1993), braced Siegel and Castellan, Jr. (1988)."
+% engines: rust MAINDEC10a 0 errors, "Plain [Arnold et al.,1988], short [Beaven,1992a], name [Chen and Lee,1994] says,
+%   …"; c2305594c00 "(Marcus, Santorini)" (natbib's split at the first ", "); Perl not run
 % expect:  0 errors, 0 warnings; pdflatex's sentence
 % status:  GREEN (ACLAP)
 \documentclass{article}
 \usepackage{fullname}
 \begin{document}
-Plain \cite{Arnold:Relaxed}, short \shortcite{Beaven:a}, name \namecite{Chen:BagGen} says.
+Plain \cite{Arnold:Relaxed}, short \shortcite{Beaven:a}, name \namecite{Chen:BagGen} says, three \cite{Marcus:Penn} and \namecite{Marcus:Penn}, braced \namecite{Siegel:NP}.
 \begin{thebibliography}{}
 \bibitem[\protect\citename{Arnold \bgroup et al.\egroup }1988]{Arnold:Relaxed} D. Arnold. 1988. Relaxed compositionality.
 \bibitem[\protect\citename{Beaven}1992a]{Beaven:a} J. Beaven. 1992a. Lexicalist unification.
 \bibitem[\protect\citename{Chen and Lee}1994]{Chen:BagGen} H. Chen and Y. Lee. 1994. Bag generation.
+\bibitem[\protect\citename{Marcus, Santorini, and Marcinkiewicz}1993]{Marcus:Penn} M. Marcus et al. 1993. Penn.
+\bibitem[\protect\citename{Siegel and {Castellan, Jr.}}1988]{Siegel:NP} S. Siegel and N. Castellan. 1988. Statistics.
 \end{thebibliography}
 \end{document}

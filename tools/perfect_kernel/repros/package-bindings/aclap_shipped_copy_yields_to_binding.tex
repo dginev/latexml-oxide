@@ -1,11 +1,12 @@
 % witness: cs0102021 (its colacl.sty read raw: four `\newcite`s printed "?)"), cmp-lg9704011 (its aclap.sty)
 % mechanism: a paper's own aclap.sty is read after the binding as a stand-in's copy (OD #731), the binding's `\newcite`
 %   holding over the copy's (FIDELITY_CHARTER §5), which reads the `\b@key` data our `\bibitem` does not write. The
-%   guard writes a minimal aclap.sty beside the document.
+%   guard writes a copy beside the document: aclap.sty:159-160 and its `\@citexb`, two of the binding's public names
+%   (read as the file).
 % oracle:  pdflatex 0 errors (with cmp-lg9704011's aclap.sty): "New Chen and Lee (1994) says."
-% engines: rust MAINDEC10a with the stand-in 1 error (`\citename` undefined), "New ?) says."; with cmp-lg9704011's
-%   aclap.sty 0 errors, 1 Warning (Citation undefined), "?)"; Perl not run
-% expect:  0 errors, 0 warnings; one `citet` citation
+% engines: rust MAINDEC10a with the guard's copy (read raw) 1 Warning (Citation undefined), "New ?) says."; with
+%   cmp-lg9704011's aclap.sty 0 errors, 1 Warning, "?)"; Perl not run
+% expect:  0 errors, 0 warnings; the copy read; one `citet` citation
 % status:  GREEN (ACLAP)
 \documentstyle[aclap]{article}
 \begin{document}
