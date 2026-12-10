@@ -3069,6 +3069,39 @@ v0.8.1 ships. A new finding of those classes, or an approach-breaker, joins v0.8
     `\AtEndDocument` output (endfloat's deferred figures alike) is lost. Parent `\AtEndDocument{ENDHOOK}`,
     `\input` of `\documentclass{article}\usepackage{xspace}Sub text.`: pdflatex 1 `!` and ENDHOOK printed; ours 1
     Error and no ENDHOOK (base 0 Errors, also no ENDHOOK). Pre-existing; fix: close the bracket on that path; 1
+  - NOALIGNSPACE — [alignment] `\noalign{\vspace{…}}` between rows: in a math `{array}` it becomes an empty `XMRow`
+    (`\[\begin{array}{cc} x & y \\ \noalign{\vspace{\fill}} z & w\end{array}\]` reads
+    `text="Array[[x, y], [], [z, w]]"`, its `tex=` reverting the space to `\vskip 0.0pt plus 1.0fill\cr`); in a text
+    tabular the space is dropped, where `\\[2pt]` becomes `cssstyle="padding-bottom: 2.0pt"` on the cells above.
+    pdflatex 0 `!`, space only. tabularht's `\interrowspace` is one; unmeasured; 1
+  - EQNOPTARG — [binding] equations.sty's `\begin{equation}[$G$]` (header item 8): 2 Errors, "[G]" kept in the
+    formula; pdflatex errs too in a 2025 compat run, no oracle (binding argument reading); unmeasured; 1
+  - YESNUMLABEL — [xref] (pre-existing; now also `{eqalignno*}`) `\yesnumber[x]\label{k}` makes `\ref{k}` print `x`,
+    where equations.sty's `\@yesnumber` sets `\theequation` only inside `\make@eqnnum` and `\@currentlabel` keeps the
+    counter: `\begin{eqnarray*} a&=&b\\ c&=&d \yesnumber[**]\label{s}\\ e&=&f \yesnumber\label{t}\end{eqnarray*}`
+    `\ref{s}, \ref{t}`: pdflatex "1, 1", ours "**, 1" (`\lx@equation@settag` hands the label the hard tag);
+    unmeasured; 1
+  - SHOWNREFNUM — [xref] (issue 1253) a `\ref` to a target that steps no counter prints its shown tag and its parent's
+    number: an itemize item ("• ‣ 1"), an `\item[+]` or `\item[$\ast$]` in any list ("+ ‣ 1"); pdflatex prints
+    `\@currentlabel`, the enclosing number alone ("1"). Same in Perl. Scan marks the entry `refnum:shown` (OD #1267);
+    options: print the parent's content alone (faithful; `\item[(a)]\label` then prints "1" where ours and Perl print
+    "(a)"), or keep. enumitem's itemize labels (`[label=$\diamond$]`, `itemize*`, `\setlist[itemize]`, a
+    `\newlist{…}{itemize}`) alike ("⋄ ‣ 1"). Repro row F of `cross-references/symbol_reference_prints_its_tag_alone`,
+    `cross-references/itemize_label_reference_keeps_the_enclosing_number`; unmeasured; 1
+  - TAGEMPTYREFNUM — [xref] (issue 1253) `\tag{}` emits no `role="refnum"` tag, so `\ref` prints the shown "()" and
+    the parent's number ("() ‣ 1", `\eqref` "(() ‣ 1)"); pdflatex "" and "()". Same in Perl; unmeasured; 1
+  - TAGRULEREF — [xref] (issue 1253) `\tag{\rule{1ex}{1ex}}`: Scan stores a tag whose markup has no text as empty text
+    (scan.rs `has_markup`; Perl keeps the node, Scan.pm:269), so `\ref` prints the parent's "1"; pdflatex prints the
+    rule; unmeasured; 1
+  - NAVREFTEXT — [xref] (issue 1253) a split page's next/previous link to a section whose title has no letter or
+    digit prints the title alone ("†"), where the base and Perl print "† ‣ 2 +"; the tooltip "In 2 +" keeps the
+    context (OD #1267). No TeX counterpart; keep, or restore the parent context for `rel` links only. Repro
+    `cross-references/symbol_title_in_the_contents_and_navigation`; unmeasured; 1
+  - LISTCTRSYMREF — [xref] (issue 1253) a `\list` with `\usecounter` steps its counter, but Scan's itemize rule (OD
+    #1267) cannot see it: `\newcounter{foo}\renewcommand\thefoo{\fnsymbol{foo}}`, then
+    `\begin{list}{\thefoo}{\usecounter{foo}}\item a\label{l}` and `\ref{l}` print "* ‣ 1" (base and Perl the same);
+    pdflatex prints "∗". The fix needs an engine-side marker of the counter `RefStepItemCounter` stepped;
+    unmeasured; 1
 ---
 
 ## Silent-loss inventory — blocks the 98 % claim (user 2026-10-18)
