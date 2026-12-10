@@ -1,0 +1,17 @@
+% witness: 2311.17712 (`\newcommand{\eth}{\end{theorem}}` after MnSymbol: three theorems swallowed their sections)
+% oracle:  pdflatex 0 errors, "After the theorem." after the theorem (MnSymbol.sty:66 `\let\eth\undefined` in
+%          `\Mn@Fake@Missing`); Perl 0.8.8 (no MnSymbol binding, raw) the same
+% engines: rust MAIN1210 = 0 errors, `Info:ignore:\eth`, the theorem left open and the text inside it
+% expect:  0 errors, 0 warnings; the theorem holds only its claim; a `<p>` "After the theorem."
+% status:  RED (MAIN1210) -> GREEN (ENVTRK2); guard perfect_kernel_batchenvtrk2::mnsymbol_fake_missing_name_is_the_documents
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{MnSymbol}
+\newtheorem{theorem}{Theorem}
+\newcommand{\eth}{\end{theorem}}
+\begin{document}
+\begin{theorem}
+Every finite group is finite.
+\eth
+After the theorem.
+\end{document}

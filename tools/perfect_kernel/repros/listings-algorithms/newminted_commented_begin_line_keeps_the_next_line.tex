@@ -1,0 +1,31 @@
+% witness: none (synthetic; the `\newminted` class of 2104.01661)
+% oracle:  fvextra.sty:512-519 `\FVExtraReadOArgBeforeVEnv@iii` discards, with "Package fvextra Error: Discarded
+%          invalid text …", what it reads after a verbatim environment's optional argument to the line's end; after a
+%          `\begin` line ending in `%` that is the body's first line. pdflatex with `[draft]`, each case alone: the
+%          Error, "wrapped_after = 1" and "opts_after = 2" dropped, "junk" dropped and "kept_line = 3" printed (the
+%          three in one file: minted's draft-mode buffer Error after the first emptied body, then a Fatal)
+% engines: rust MAIN1210 = all lines kept, no message; ENVTRK2 r0 = TeX's three Errors, two body lines lost
+% expect:  1 error (fvextra's, for "junk" on the `\begin` line), 2 warnings (a commented `\begin` line's next line is
+%          kept); listings "wrapped_after = 1", "opts_after = 2", "kept_line = 3" (content first, OD #61 ex-#521)
+% status:  RED (ENVTRK2 r0) -> GREEN (ENVTRK2 r1); guard
+%          perfect_kernel_batchenvtrk2::newminted_commented_begin_line_keeps_the_next_line
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{minted}
+\newminted{python}{}
+\newenvironment{wrap}{\VerbatimEnvironment\begin{pythoncode}}{\end{pythoncode}}
+\begin{document}
+A
+\begin{wrap}%
+wrapped_after = 1
+\end{wrap}
+B
+\begin{pythoncode}[escapeinside=||]% note
+opts_after = 2
+\end{pythoncode}
+C
+\begin{pythoncode} junk
+kept_line = 3
+\end{pythoncode}
+D
+\end{document}

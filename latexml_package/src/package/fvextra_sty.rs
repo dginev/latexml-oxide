@@ -86,4 +86,49 @@ LoadDefinitions!({
   // #111). Only the framed case is marked — a frameless breaklines verbatim has no
   // single wrapper to hang the class on; that is a follow-up.
   RawTeX!(r"\def\lx@fv@breakclass{\ifFV@breaklines 1\fi}");
+
+  // fvextra.sty:512-519 discards, with an Error, the text `\FVExtraReadOArgBeforeVEnv` reads after a verbatim
+  // environment's optional argument, to the line's end (a `\newminted` environment, minted.sty:1855-1857). After a
+  // `\begin` line ending in a `%` comment that text is the body's whole first line: kept, with a Warning, as
+  // `{lstlisting}` keeps it (content first, OD #61 ex-#521). Text on the `\begin` line itself keeps fvextra's Error.
+  Let!("\\lx@fvextra@ReadOArgBeforeVEnv@iii", "\\FVExtraReadOArgBeforeVEnv@iii");
+  DefMacro!("\\FVExtraReadOArgBeforeVEnv@iii{}{}{}", sub[(cont, opt, rest)] {
+    let env_cs = T_CS!("\\FV@EnvironName");
+    let env = if lookup_meaning(&env_cs).is_some() && !x_equals(&env_cs, &T_CS!("\\relax")) {
+      Some(Expand!(Tokens!(env_cs)).to_string())
+    } else {
+      None
+    };
+    let first_body_line = !rest.is_empty()
+      && env.is_some_and(|env| {
+        peek_raw_current_line().is_some_and(|line| !line.contains(&format!("\\begin{{{env}}}")))
+      });
+    let mut out = Vec::new();
+    if rest.is_empty() || first_body_line {
+      if first_body_line {
+        Warn!(
+          "latex",
+          "(fvextra)",
+          "The line after a verbatim environment's commented-out \\begin line is kept as its first line, where \
+           fvextra discards it"
+        );
+      }
+      out.extend(cont.unlist());
+      out.push(T_BEGIN!());
+      out.extend(opt.unlist());
+      out.push(T_END!());
+      out.extend(rest.unlist());
+      if first_body_line {
+        out.push(T_ACTIVE!('\r'));
+      }
+    } else {
+      out.push(T_CS!("\\lx@fvextra@ReadOArgBeforeVEnv@iii"));
+      for arg in [cont, opt, rest] {
+        out.push(T_BEGIN!());
+        out.extend(arg.unlist());
+        out.push(T_END!());
+      }
+    }
+    Tokens::new(out)
+  });
 });

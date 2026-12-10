@@ -1,0 +1,26 @@
+% witness: none (synthetic; the document-`\lstset` sibling of minted_strings_show_no_visible_spaces)
+% oracle:  minted's options are its own (minted.sty:976-977, no `showstringspaces`): a document's
+%          `\lstset{showstringspaces=true}` for its `{lstlisting}`s does not reach a minted body; listings.sty's own
+%          default `showstringspaces=true` still marks the `{lstlisting}`'s string spaces; pdflatex with `[draft]`:
+%          minted's errors for the missing executable only (2 `!`), "A s = "u v" B t = "w␣x" C"
+% engines: rust ENVTRK2 round 1 = ␣ in the minted string too
+% expect:  0 errors, 0 warnings; the minted string "u v" plain, the lstlisting string "w␣x"
+% status:  RED (ENVTRK2 r1) -> GREEN (ENVTRK2 r2); guard
+%          perfect_kernel_batchenvtrk2::minted_ignores_the_document_showstringspaces
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage[T1]{fontenc}
+\usepackage[draft]{minted}
+\usepackage{listings}
+\lstset{showstringspaces=true}
+\begin{document}
+A
+\begin{minted}{python}
+s = "u v"
+\end{minted}
+B
+\begin{lstlisting}[language=Python]
+t = "w x"
+\end{lstlisting}
+C
+\end{document}

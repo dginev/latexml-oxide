@@ -1,0 +1,21 @@
+% witness: none (synthetic; the review of ENVTRK2 r0, the shared listings reader)
+% oracle:  listings.sty:2203-2222 `\lstnewenvironment{code}[1][]`: the optional-argument probe under `\obeyspaces`
+%          finds an active space, the body's indentation, not the `\begin` line's end; pdflatex: "A indented = 1 B"
+% engines: rust ENVTRK2 r0 = an empty listing and "Text dropped after begin of listing" (the active space read as a
+%          line end); MAIN1210 = the line kept
+% expect:  0 errors, 0 warnings; a listing of "   indented = 1"
+% status:  RED (ENVTRK2 r0) -> GREEN (ENVTRK2 r1); guard
+%          perfect_kernel_batchenvtrk2::lstnewenvironment_obeyspaces_keeps_the_first_line
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{listings}
+\lstnewenvironment{code}[1][]{\lstset{#1}}{}
+\begin{document}
+A
+{\obeyspaces
+\begin{code}
+   indented = 1
+\end{code}
+}
+B
+\end{document}

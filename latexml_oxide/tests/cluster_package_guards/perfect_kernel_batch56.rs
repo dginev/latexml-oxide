@@ -1404,7 +1404,7 @@ fn raw_tcblisting_minted_engine_reads_its_listing_file() {
   assert_eq!(warning_count(&stderr), 0, "{stderr}");
   // base64 of `\DrawZorp[Colors=blue]{h(x)}`
   assert!(
-    xml.contains(r#"<listing class="ltx_lstlisting" data="XERyYXdab3JwW0NvbG9ycz1ibHVlXXtoKHgpfQ==" dataencoding="base64" datamimetype="text/plain">"#),
+    xml.contains(r#"<listing class="ltx_lst_language_latex ltx_lstlisting" data="XERyYXdab3JwW0NvbG9ycz1ibHVlXXtoKHgpfQ==" dataencoding="base64" datamimetype="text/plain">"#),
     "{xml}"
   );
   assert!(

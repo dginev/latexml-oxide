@@ -1,0 +1,26 @@
+% witness: 2104.01661 (the class: `\newminted` environments)
+% oracle:  minted.sty:1855-1866 (`\FVExtraReadOArgBeforeVEnv`: an optional argument on the `\begin` line only, so a
+%          first code line opening with `[` is code; `#1*` takes its options as an argument; the `\newminted` options
+%          lead); pdflatex with `[draft]`: minted's errors for the missing executable only, "[1, 2, 3]" a code line
+% engines: rust MAIN1210 = "Text dropped after begin of listing" for `[escapeinside=||]`, the line's label never set
+% expect:  0 errors, 0 warnings; three listings: "[1, 2, 3]" + "print(x)", "int y = 2;" labelled `ln:y`,
+%          "int z = 3;" labelled `ln:z`
+% status:  RED (MAIN1210) -> GREEN (ENVTRK2); guard perfect_kernel_batchenvtrk2::newminted_reads_options_on_its_begin_line
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{minted}
+\newminted[pycode]{python}{}
+\newminted{cpp}{escapeinside=||}
+\begin{document}
+\begin{pycode}
+[1, 2, 3]
+print(x)
+\end{pycode}
+\begin{cppcode}[escapeinside=!!]
+int y = 2; !\label{ln:y}!
+\end{cppcode}
+\begin{cppcode*}{frame=single}
+int z = 3; |\label{ln:z}|
+\end{cppcode*}
+Text after the code.
+\end{document}

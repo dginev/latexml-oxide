@@ -1,0 +1,20 @@
+% witness: 2104.01661 (`\newminted{cpp}{}` + `\newenvironment{cplus}{\VerbatimEnvironment\begin{cppcode}}{\end{cppcode}}`:
+%          five subsections read into one listing)
+% oracle:  minted.sty:1849-1869 (`\newminted` = `\VerbatimEnvironment` + `\begin{minted}`), fancyvrb.sty:295-297 (the
+%          outermost wrapper names the end); pdflatex with `[draft]` (no shell escape): minted's 2 errors for the missing
+%          executable, "int x = 1;" then "Text after the code."
+% engines: rust MAIN1210 = 0 errors, the listing runs to the end of the file ("\end{cplus}", "Text after the code.",
+%          "\end{document}" as code lines); Perl 0.8.8: no minted binding
+% expect:  0 errors, 0 warnings; one listing of one line "int x = 1;"; a `<p>` "Text after the code."
+% status:  RED (MAIN1210) -> GREEN (ENVTRK2); guard perfect_kernel_batchenvtrk2::newminted_wrapper_names_the_end
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{minted}
+\newminted{cpp}{}
+\newenvironment{cplus}{\VerbatimEnvironment\begin{cppcode}}{\end{cppcode}}
+\begin{document}
+\begin{cplus}
+int x = 1;
+\end{cplus}
+Text after the code.
+\end{document}

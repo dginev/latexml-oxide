@@ -1,0 +1,18 @@
+% witness: 2311.17712 (the class: a name MnSymbol undefines, met by the document)
+% oracle:  pdflatex: `\ifdefined\varkappa` false, `\mho`/`\Bbbk`/`\Game` the document's (MnSymbol.sty:66-77); `$\eth$`
+%          and the second `$\Finv$` are "Undefined control sequence" (2 errors) where ours keeps amssymb's glyph
+%          (OXIDIZED_DESIGN_DIVERGENCES #545)
+% engines: rust MAIN1210 = "DEF", ℧ 𝕜 for the document's `\mho`/`\Bbbk` (`Info:ignore`), ð
+% expect:  0 errors, 0 warnings; "UNDEF", MHO, BBBK, GAME; ð; `\Finv` the document's FINV after a first use's Ⅎ
+% status:  RED (MAIN1210) -> GREEN (ENVTRK2); guard perfect_kernel_batchenvtrk2::mnsymbol_fake_missing_names_undefined_until_used
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{MnSymbol}
+\newcommand{\mho}{MHO}
+\providecommand{\Bbbk}{BBBK}
+\def\Game{GAME}
+\begin{document}
+Before: \ifdefined\varkappa DEF\else UNDEF\fi; \mho, \Bbbk, \Game; $\eth$ and $\Finv$.
+\newcommand{\Finv}{FINV}
+After: \Finv.
+\end{document}

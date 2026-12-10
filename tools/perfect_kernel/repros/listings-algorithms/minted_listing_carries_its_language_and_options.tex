@@ -1,0 +1,35 @@
+% witness: 2104.01661 (the class: `ltx_lst_language_cpp` on its `\newminted{cpp}` listings)
+% oracle:  minted.sty `\begin{minted}[opts]{lexer}`: the lexer and options apply to the listing; listings.sty's own
+%          `{lstlisting}` replays its keys inside the listing's group (the `language` class, the `frame`/`numbers`
+%          hooks); pdflatex with `[draft]`: minted's errors for the missing executable only, "A plain = 1 B framed = 2
+%          C int c = 3; D" with a frame and line numbers
+% engines: rust MAIN1210 = no `ltx_lst_language_*` class on a `\begin{minted}` listing, no frame or numbers from its
+%          options; ENVTRK2 round 0 = the same for every `\newminted` listing
+% expect:  0 errors, 0 warnings; listings classed `ltx_lst_language_python`, `…_c` (framed), `…_python` (framed,
+%          `topbottom`, from `\newminted`'s `frame=lines`), `…_cpp` (numbered from the `\begin` line's options)
+% status:  RED (MAIN1210, ENVTRK2 r0) -> GREEN (ENVTRK2 r1); guard
+%          perfect_kernel_batchenvtrk2::minted_listing_carries_its_language_and_options
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{minted}
+\newminted{python}{frame=lines}
+\newminted{cpp}{}
+\begin{document}
+A
+\begin{minted}{python}
+plain = 1
+\end{minted}
+B
+\begin{minted}[frame=single]{c}
+int c = 2;
+\end{minted}
+C
+\begin{pythoncode}
+lines = 3
+\end{pythoncode}
+D
+\begin{cppcode}[numbers=left]
+int n = 4;
+\end{cppcode}
+E
+\end{document}

@@ -1,0 +1,18 @@
+% witness: math9807091, math9512221 (the class: amsart's 2.09 `pf`/`pf*`)
+% oracle:  pdflatex 2 errors, both amsart compat's own (`\negmedspace`, `\negthickspace` already defined); "Proof. [Sketch]
+%          Body." (amsart.cls:1922 `\@newpf[\proofname]` takes no optional argument of the document's), "Proof of the
+%          Lemma. Starred body." (:1923)
+% engines: rust MAIN1210 = the first proof titled "Sketch."; Perl 0.8.8 the same
+% expect:  0 errors, 0 warnings; two closed proofs, titled "Proof." (its text "[Sketch] Body.") and "Proof of the Lemma."
+% status:  RED (MAIN1210) -> GREEN (ENVTRK2); guard perfect_kernel_batchenvtrk2::amsart_compat_pf_environments_read_as_amsart
+% preload: ar5iv.sty
+\documentstyle{amsart}
+\begin{document}
+\begin{pf}[Sketch]
+Body.
+\end{pf}
+\begin{pf*}{Proof of the Lemma}
+Starred body.
+\end{pf*}
+Text after.
+\end{document}

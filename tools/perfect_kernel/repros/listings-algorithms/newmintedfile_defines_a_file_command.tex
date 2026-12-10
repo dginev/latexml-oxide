@@ -1,0 +1,20 @@
+% witness: 2104.01661 (the class: the `\newminted` family of definers)
+% oracle:  minted.sty:1897-1909 (`\newmintedfile[name]{lexer}{opts}` defines `\name[opts]{file}`, default `\<lexer>file`,
+%          as `\inputminted[<opts>,<its own>]{lexer}{file}`); pdflatex with `[draft]`: minted's errors for the missing
+%          executable only, the file's line twice, then "Text after the code."
+% engines: rust MAIN1210 = 6 errors ("Missing control sequence inserted", …), "yf" and "document" printed as text
+% expect:  0 errors, 0 warnings; two listings of the line "x = 1"; a `<p>` "Text after the code."
+% status:  RED (MAIN1210) -> GREEN (ENVTRK2); guard perfect_kernel_batchenvtrk2::newmintedfile_defines_a_file_command
+% preload: ar5iv.sty
+\begin{filecontents*}[overwrite]{\jobname-code.py}
+x = 1
+\end{filecontents*}
+\documentclass{article}
+\usepackage{minted}
+\newmintedfile{python}{}
+\newmintedfile[pyf]{python}{}
+\begin{document}
+\pythonfile{\jobname-code.py}
+\pyf[escapeinside=||]{\jobname-code.py}
+Text after the code.
+\end{document}

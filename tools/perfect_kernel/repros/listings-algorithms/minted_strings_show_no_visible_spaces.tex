@@ -1,0 +1,28 @@
+% witness: 2105.06361, 2401.13034, 2405.21060 (␣ inside their minted strings once the listings had a language)
+% oracle:  minted.sty:976-977: minted's only visible-space keys are fancyvrb's `showspaces`/`showtabs` (default false);
+%          it has no `showstringspaces`, so Pygments prints a string's spaces plain, `[showspaces]` makes every space
+%          visible; pdflatex with `[draft]`: minted's errors for the missing executable only (4 `!`), "A print("a b c")
+%          """doc string""" B "a b" C x␣=␣"p␣q" D"
+% engines: rust ENVTRK2 round 1 = ␣ for every space inside a string (listings' default `showstringspaces=true`);
+%          MAIN1210 = the same ␣ (the `{minted}` block's strings marked, its language class missing)
+% expect:  0 errors, 0 warnings; no U+2423 in the python block or the inline snippet, the block classed
+%          `ltx_lst_language_python`; under `[showspaces]` every space (strings and code) a ␣
+% status:  RED (MAIN1210, ENVTRK2 r1) -> GREEN (ENVTRK2 r2); guard
+%          perfect_kernel_batchenvtrk2::minted_strings_show_no_visible_spaces
+% note:    T1, so a code `"` stays `"` (under OT1 the listings roman font prints ”, row MINTEDTTFONT)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage[T1]{fontenc}
+\usepackage[draft]{minted}
+\begin{document}
+A
+\begin{minted}{python}
+print("a b c")
+"""doc string"""
+\end{minted}
+B \mintinline{python}{"a b"} C
+\begin{minted}[showspaces]{python}
+x = "p q"
+\end{minted}
+D
+\end{document}
