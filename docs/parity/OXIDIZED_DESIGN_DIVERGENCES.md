@@ -25249,7 +25249,7 @@ loads amsmath and keeps only `\tint`…`\dbiguplus`), so each of these names is 
 **Why**: the names are the file's user layer, and the guard is the file's own; the binding reads it as the copy would
 at `\input{tcilatex}`. A paper that ships its copy reads it after the binding (#731); with no AMS package loaded before,
 the copy's guard lets it continue to its end, as in TeX: its 2.5/3.0 `\ifx` closes, the names the binding defines keep
-the binding's definitions (`Info:provide`), and those it does not — 3.0's `{multiline}`, `{arrax}`, `{tabulax}`
+the binding's definitions (`Info:provide`), and those it does not — 2.5/3.0's `{multiline}`, `{arrax}`, `{tabulax}`
 verbatim notes — are the copy's. With an AMS package first the 2.5/3.0 guard `\endinput`s inside its `\else` and leaves
 the `\ifx` open, in TeX ("\ifx … was incomplete") and here (1 `Warning:unexpected`; 1305.1383, iopams → amsgen).
 **Guards** `perfect_kernel_batchtcilatexams::{tcilatex_ams_section_forms, tcilatex_ams_section_after_amsmath,

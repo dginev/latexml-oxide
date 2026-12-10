@@ -7,7 +7,9 @@ LONG_TAIL (v0.8.2+):
     "align" environment in a style in which it is not defined") and its `\tag`/`\@@eqncr`/`\endequation` patches
     (:1098-1152) are not defined: amsmath's, which the binding loads, stand instead, and `{multiline}`, `{arrax}`,
     `{tabulax}` are `Error:undefined`; with a paper's own copy (no AMS package first) those three are the copy's
-    (`perfect_kernel_batchtcilatexams::tcilatex_shipped_copy_reads_to_its_end`); 0 papers; 1
+    (`perfect_kernel_batchtcilatexams::tcilatex_shipped_copy_reads_to_its_end`), while `{align}`, `{gather}`,
+    `{alignat}`, `{xalignat}`, `\tag` and `\endequation` keep amsmath's (`Info:provide`) where TeX prints the copy's note
+    (Perl the same, tcilatex.tex.ltxml:667); 0 papers; 1
   - TCISBCR — [alignment] `\\[dim]` and `\vspace` inside `\Sb … \endSb` (the shared `amstex::define_multilimits`,
     amstex too): `$\sum\Sb i \\[2pt] j \endSb w$` / `$\sum\Sb i \\ \vspace{3pt} j \endSb v$` — TeX's `\Let@` makes
     `\\` a `\cr`, so "[2pt]" is typeset at row 2's start and `\vspace` is a 3pt `\noalign` (0 `!`); ours takes "[2pt]"

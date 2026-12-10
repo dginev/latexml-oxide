@@ -275,7 +275,7 @@ fn tcilatex_shipped_copy_keeps_section() {
 }
 
 /// A paper's own 2.5 or 3.0 copy with no AMS package before `\input{tcilatex}`: its guard (2.5 :709-718, 3.0 :758-770)
-/// falls through its `\else` and the copy reads to its end, its `\ifx` closed (1108.5392, 1305.1383), as pdflatex 0 `!`
+/// falls through its `\else` and the copy reads to its end, its `\ifx` closed (1108.5392; the 3.0 cut is from 1305.1383's copy), as pdflatex 0 `!`
 /// and no "incomplete \ifx", `\QATOP` and `\stackunder` the binding's (repro `tcilatex_shipped_copy_ifx/`); 3.0's
 /// `{multiline}` (:1013-1015; amsmath has `{multline}`), which the binding does not define, is the copy's verbatim
 /// note, as pdflatex prints it, its spaces `\@vobeyspaces`'s no-break spaces (repro `tcilatex_shipped_copy_multiline/`).
@@ -467,8 +467,8 @@ fn tcilatex_copy_loading_amsmath_stops_ams_section() {
 
 /// A class binding that loads amsmath beyond its original (spie.cls's; ~20 such bindings and OmniBus,
 /// `amsmath_sty::require_amsmath_beyond_original`) leaves amsgen not loaded, as TeX Live's spie.cls does: the
-/// document's own amsbsy then loads it and tcilatex.tex's guard (3.0 :767) ends the file. q04: `\stackunder`, `\Sb`,
-/// `\endSb` undefined, as pdflatex's 3 "Undefined control sequence", `\QATOP` the file's; q14: the author's later
+/// document's own amsbsy then loads it and tcilatex.tex's guard (3.0 :767) ends the file. `\stackunder`, `\Sb`,
+/// `\endSb` undefined, as pdflatex's 3 "Undefined control sequence", `\QATOP` the file's; the author's later
 /// `\newcommand{\stackunder}[1]{\underset{#1}}` is the one read (repro
 /// `tcilatex_beyond_original_then_amsbsy_author_stackunder.tex`).
 #[test]
@@ -542,7 +542,7 @@ fn tcilatex_after_binding_loaded_ams_package_keeps_section() {
 /// A document's `\usepackage{amsmath}` after a class binding that loaded amsmath's packages beyond the original loads
 /// them as TeX's first load does, over what came between: llncs's amsbsy, then bm, then amsmath — amsbsy.sty:28's
 /// `\boldsymbol` replaces bm.sty:468's `\let\boldsymbol\bm` (pdflatex `\protect \boldsymbol`); spie's amsmath, then
-/// `\renewcommand{\log}`, then amsmath — amsopn.sty:81's `\log` replaces the author's (pdflatex prints "log").
+/// `\renewcommand{\log}`, then amsmath — amsopn.sty:79's `\log` replaces the author's (pdflatex prints "log").
 #[test]
 fn amsmath_after_class_binding_loads_its_packages_again() {
   let xml = convert_clean(repro!("amsmath_after_bm_rereads_amsbsy.tex"));
