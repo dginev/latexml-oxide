@@ -121,21 +121,31 @@ LONG_TAIL:
     `\if…` name keeps the `\iffalse` reading, and the other name's own closed skip then takes the `\fi` the first
     needs (`\edef\z{\ifXf a\else b\ifYf c\fi}`: "b", 2 Errors and the Warning "Attempt to end document with open
     groups, environments or conditionals"; pdflatex "abc", 4 `!`; round-6 review probe b6). Option: when the closer is
-    an `\else`, run the dry run on to its `\fi` and apply `met_undefined` over that span. Synthetic only; 2
+    an `\else`, run the dry run on to its `\fi` and apply `met_undefined` over that span. Second form, the other name
+    already stubbed: `\edef\v{\ifYq q}\edef\z{\ifXq a\else b\ifYq c\fi}` gives "b", `\ifYq`'s ERROR, "c" (2 Errors, no
+    Warning; pdflatex "abc", 5 `!`; round-7 review probe e8); the same option covers it. Synthetic only; 2
+  - IFSTUBRETIRED — [expansion] a stubbed `\if…` name `\def`ed only inside a group loses `is_error_stub` for good:
+    `install_definition` clears `<cs>:error@stub` at global scope even for a local `\def` (state.rs:1797-1801), so
+    after the group the name has its `<ltx:ERROR/>` stub back but the dry run no longer counts it as undefined, and
+    another name closes on its `\fi`: `\edef\v{\ifYq q}{\def\ifYq{Y}}\edef\z{\ifXq a\ifYq b\fi}` gives "Mid end."
+    (pdflatex "Mid ab end.", 4 `!`); at the input site `{\def\ifYr{Y}}Body \ifXr a\ifYr b\fi c` gives "Body c"
+    (pdflatex "Body abc"). Fix: clear the flag at the definition's own scope, after the `locked` refusal (a refused
+    redefinition clears it today); leave `\let` alone (clearing it there sends `\let\ifYq\relax` back to the closed
+    reading). Round-7 review probes e1, e4 (`scratch_revIFSTUBr7/tex/`). Synthetic only; 1
 
 ## Closes
 
 - IFSTUBCROSSNAME: for a name read from the input, the dry run counts every undefined `\if…` name as a conditional
-  (`gullet::read_next_conditional_in`, dry only), one already given the `<ltx:ERROR/>` stub included (TeX still reads
-  it as undefined; repro `undefined_if_closed_in_an_edef_beside_another` P7, P8). The skip it predicts would pass such
-  a name and close on its `\fi`; counted, it errs toward "open", which runs no skip, so a later `\newif` defines the
-  name before it is read. There an opener more can only turn "closed" into "open" (the skip ends at the dry run's
-  closer or before). In a balanced text
-  the dry run counts only real conditionals and the name, as an opener more could move the closer out of a group,
-  where it ends the `\iffalse` re-read inside it; and a closer met after another undefined `\if…` name leaves the name
-  open: the closer the live skip would use may belong to that name's text, and TeX gives that `\fi` to neither name,
-  both being undefined when the text expands (repro `undefined_if_closed_in_an_edef_beside_another`). A name a later
-  `\newif` defines no longer closes an earlier unclosed one (`\ifthenelse` in the preamble, then `\newif\ifdraft` and `\ifdraft
-  draft\fi` in the body kept nothing before "paragraph kept."; repro `undefined_if_unclosed_but_for_a_later_newif`).
+  (`gullet::read_next_conditional_in`, dry only), one `state::is_error_stub` reports included (stubbed as `<ltx:ERROR/>`
+  and not `\def`ed since; TeX still reads it as undefined; repro `undefined_if_closed_in_an_edef_beside_another` P7,
+  P8). The skip it predicts would pass such a name and close on its `\fi`; counted, it errs toward "open", which runs no
+  skip, so a later `\newif` defines the name before it is read. There an opener more can only turn "closed" into "open"
+  (the skip ends at the dry run's closer or before). In a balanced text the dry run counts only real conditionals and
+  the name, as an opener more could move the closer out of a group, where it ends the `\iffalse` re-read inside it; and
+  a closer met after another undefined `\if…` name leaves the name open: the closer the live skip would use may belong
+  to that name's text, and TeX gives that `\fi` to neither name, both being undefined when the text expands (repro
+  `undefined_if_closed_in_an_edef_beside_another`). A name a later `\newif` defines no longer closes an earlier unclosed
+  one (`\ifthenelse` in the preamble, then `\newif\ifdraft` and `\ifdraft draft\fi` in the body kept nothing before
+  "paragraph kept."; repro `undefined_if_unclosed_but_for_a_later_newif`).
 - WIN1R's item "an undefined `\if…` recovery swallows the rest": the stub is the undefined control sequence where the
   input never closes it (OD #1269); `parameter-conditional/undefined_if_name_swallows_the_rest_red.tex` now has rows.
