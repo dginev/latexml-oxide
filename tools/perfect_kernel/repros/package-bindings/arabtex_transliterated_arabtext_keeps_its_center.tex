@@ -1,0 +1,28 @@
+% witness: 1108.0452 (:181-192, `\transfalse` and a transliterated `arabtext` holding two `center`s)
+% oracle:  pdflatex 1 `!` ("Illegal arabic command: \propagate@doendpe": TL 2025's `\end` tail meets arabtex's
+%          scanner, which predates it), the Arabic printed right to left, "After the Arabic text." after it
+% engines: rust MAINDEC10a: 0 errors, 1 warning (xnsh has no glyph map), the heading's glyphs and the body's;
+%          a restore of the kernel's `\end` inside `arabtext` lost the paper after it (54,114 -> 922 words)
+% expect:  unchanged: inside `arabtext` the scanner's `\a@c@begin` environments close with alatex's `\end`
+% status:  GREEN (no-regression guard, pk/ARABTEXBEGIN)
+% requires: arabtex.sty
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 1
+% row:     has `<p xml:id="p1.1">Before the Arabic text.</p>`
+% row:     has `<p xml:id="p3.1"><text width="345.0pt" xml:id="p3.1.1">Q<inline-block vattach="bottom" xml:id="p3.1.1.1"> <p xml:id="p3.1.1.1.1"><text width="0.0pt" xoffset="2.56944pt" xml:id="p3.1.1.1.1.1">ı</text><text xml:id="p3.1.1.1.1.2">J</text></p> </inline-block><inline-block vattach="bottom" xml:id="p3.1.1.2"> <p xml:id="p3.1.1.2.1"><text width="0.0pt" xoffset="1.52779pt" xml:id="p3.1.1.2.1.1">Ψ</text><text xml:id="p3.1.1.2.1.2">j</text></p> </inline-block>Σ<text xml:id="p3.1.1.3"><text width="0.0pt" xml:id="p3.1.1.3.1"/></text></text></p>`
+% row:     has `<p xml:id="p5.1">After the Arabic text.</p>`
+% row:     count 4 `<para class="ltx_noindent"`
+\documentclass{article}
+\usepackage{arabtex}
+\begin{document}
+Before the Arabic text.
+\transfalse
+\begin{arabtext}
+\begin{center}
+m--_ht.sr
+\end{center}
+nt`r.d fy h_dh
+\end{arabtext}
+After the Arabic text.
+\end{document}

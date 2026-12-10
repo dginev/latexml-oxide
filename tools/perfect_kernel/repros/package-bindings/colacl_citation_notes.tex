@@ -1,0 +1,18 @@
+% witness: cs0008014, cmp-lg9805008 (colacl.sty, 1998; its copy ships in cs0102021)
+% mechanism: colacl.sty:265-267 are aclap.sty's three forms; the optional argument is the note after the year
+%   (colacl.sty:253-258 `\@citex[#1]`, :284 `\@newcite`). eaclap and colap share the binding.
+% oracle:  pdflatex 0 errors (with cs0102021's colacl.sty): "Note (Arnold et al., 1988, p. 3), short (1992a, ch. 2), new
+%   Chen and Lee (1994, p. 5)."
+% engines: rust MAINDEC10a 3 errors (`\shortcite`, `\newcite`, `\citename` undefined); Perl not run
+% expect:  0 errors, 0 warnings; pdflatex's sentence
+% status:  GREEN (ACLAP)
+\documentclass[11pt]{article}
+\usepackage{colacl}
+\begin{document}
+Note \cite[p.~3]{Arnold:Relaxed}, short \shortcite[ch.~2]{Beaven:a}, new \newcite[p.~5]{Chen:BagGen}.
+\begin{thebibliography}{}
+\bibitem[\protect\citename{Arnold \bgroup et al.\egroup }1988]{Arnold:Relaxed} D. Arnold. 1988. Relaxed compositionality.
+\bibitem[\protect\citename{Beaven}1992a]{Beaven:a} J. Beaven. 1992a. Lexicalist unification.
+\bibitem[\protect\citename{Chen and Lee}1994]{Chen:BagGen} H. Chen and Y. Lee. 1994. Bag generation.
+\end{thebibliography}
+\end{document}

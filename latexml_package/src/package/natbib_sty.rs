@@ -213,6 +213,11 @@ fn swap_pre_post(pre: Option<Tokens>, post: Option<Tokens>) -> (Option<Tokens>, 
   }
 }
 
+/// Set by a binding whose style prints `\citename`'s argument whole (aclap.sty:158, colacl.sty:265, fullname.sty:35
+/// `\def\citename##1{##1, }`): a `\citename{A, B, and C}1993` label is authors "A, B, and C" and year "1993", not
+/// natbib's apalike split at the first ", " (cs0008014, cmp-lg9704011, cs0106039).
+pub const CITENAME_WHOLE: &str = "natbib.sty:citename_whole";
+
 /// `cs` re-invoked over a natbib citation's arguments as they were read: a present note is `[…]` even when empty, which
 /// natbib's commands tell from an absent one (`swap_pre_post`), and a post-note given without a pre-note has an empty
 /// one before it. `Invocation!` reverts an empty optional argument to nothing, as Perl's `Optional` reversion does
@@ -244,6 +249,19 @@ pub fn natbib_invocation(
   tokens.extend(keys.revert());
   tokens.push(T_END!());
   Tokens::new(tokens)
+}
+
+/// A borrowed natbib citation `cs` over `keys` in a style's own punctuation, set for this citation alone by `punct` (a
+/// primitive of the binding's assigning `CITE_OPEN` and its kin), the one optional argument the note after the list
+/// (ijcai21.sty:284-314 `\@citex`, aclap.sty:146-151).
+pub fn natbib_punctuated(punct: &str, cs: &str, args: Vec<ArgWrap>) -> Result<Tokens> {
+  let mut it = args.into_iter();
+  let note: Option<Tokens> = it.next().unwrap().into();
+  let keys: Tokens = it.next().unwrap().into();
+  let mut tokens = vec![T_CS!("\\bgroup"), T_CS!(punct)];
+  tokens.extend(natbib_invocation(cs, None, note, None, keys).unlist());
+  tokens.push(T_CS!("\\egroup"));
+  Ok(Tokens::new(tokens))
 }
 
 /// The label's full-author part without the characters that still mean utf8.def's undeclared-character error
@@ -1554,12 +1572,17 @@ LoadDefinitions!({
       } else if cs == T_CS!("\\citename") {
         // natbib.sty:1029 `\citename#1#2(@)(@)\@nil#3{\expandafter\NAT@apalk#1#2, \@nil{#3}}`: the name and the rest
         // are split at their first `, ` as an apalike label (`\citename{Jones et al., }1990` is "Jones et al." and
-        // "1990"); Perl kept the name's `, ` in the authors (KNOWN_PERL_ERRORS #1332).
+        // "1990"); Perl kept the name's `, ` in the authors (KNOWN_PERL_ERRORS #1332). A style that reads the name
+        // whole (`CITENAME_WHOLE`) is not split.
         tokens.remove(0);
         let (a1, rest) = nat_peel_arg(tokens);
-        let mut whole = a1.clone().map(Tokens::unlist).unwrap_or_default();
-        whole.extend(rest.iter().copied());
-        let (apa_authors, apa_year) = nat_apalk(&whole);
+        let (apa_authors, apa_year) = if lookup_bool(CITENAME_WHOLE) {
+          (Vec::new(), Vec::new())
+        } else {
+          let mut whole = a1.clone().map(Tokens::unlist).unwrap_or_default();
+          whole.extend(rest.iter().copied());
+          nat_apalk(&whole)
+        };
         if apa_year.is_empty() {
           authors = a1;
           year = Some(Tokens::new(rest));

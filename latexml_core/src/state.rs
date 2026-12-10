@@ -8838,6 +8838,25 @@ pub fn source_date_epoch() -> Option<i64> { SOURCE_DATE_EPOCH.with(std::cell::Ce
 pub fn get_binding_names() -> Vec<&'static [(&'static str, &'static str)]> {
   state!().binding_names.clone()
 }
+/// `true` when `file` is the registry entry `(name, ext)`, i.e. `file == "{name}.{ext}"`. Split at `name`'s length,
+/// not at a `.`, so `pgfmath.code.tex` is `("pgfmath", "code.tex")` and `phy-ab.braket.sty` is `("phy-ab.braket", "sty")`.
+pub fn binding_entry_matches(file: &str, name: &str, ext: &str) -> bool {
+  let bytes = file.as_bytes();
+  bytes.len() == name.len() + 1 + ext.len()
+    && bytes.starts_with(name.as_bytes())
+    && bytes[name.len()] == b'.'
+    && bytes.ends_with(ext.as_bytes())
+}
+/// [`binding_entry_matches`] up to ASCII case only, where Perl's `/i` also folds Unicode (OXIDIZED_DESIGN_DIVERGENCES
+/// #1280). Compared as bytes: a non-ASCII request need not have a char boundary at `name`'s length (2412.08441's
+/// `babel-journal，11pt.tex`).
+pub fn binding_entry_matches_nocase(file: &str, name: &str, ext: &str) -> bool {
+  let bytes = file.as_bytes();
+  bytes.len() == name.len() + 1 + ext.len()
+    && bytes[..name.len()].eq_ignore_ascii_case(name.as_bytes())
+    && bytes[name.len()] == b'.'
+    && bytes[name.len() + 1..].eq_ignore_ascii_case(ext.as_bytes())
+}
 /// Append one crate's `(name, ext)` slice. Companion to
 /// `set_bindings_dispatch` / `set_extra_bindings_dispatch` — call alongside
 /// dispatcher registration so `find_file` can resolve compile-time

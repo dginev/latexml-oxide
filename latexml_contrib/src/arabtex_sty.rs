@@ -54,7 +54,27 @@ fn read_text_body() -> Result<Vec<Token>> {
 }
 
 LoadDefinitions!({
+  // alatex.sty:105-120 replaces `\end` and `\begin` with LaTeX2e's old pair, whose `\@ifundefined{#1}` misses an
+  // environment a binding defines only as `\begin{name}` (lstlisting) and whose `\end` a verbatim reader
+  // (verbatim.sty's `comment`) never meets: the rest of the paper was lost (2504.05154, 1212.3393). The kernel's pair
+  // stays, its `\end` ending with `\a@endx`'s `\if@ignore` test (latex.ltx:15392); alatex's `\end` serves the Arabic
+  // environments.
+  Let!("\\lx@arabtex@kernel@begin", "\\begin");
+  Let!("\\lx@arabtex@kernel@end", "\\end");
   InputDefinitions!("arabtex", noltxml => true, extension => Some(Cow::Borrowed("sty")));
+  Let!("\\lx@arabtex@end", "\\end");
+  Let!("\\begin", "\\lx@arabtex@kernel@begin");
+  Let!("\\end", "\\lx@arabtex@kernel@end");
+  // In Arabic mode the scanner runs `\a@c@begin` and `\a@c@end` (acmd.sty:44-47, :163), whose environments close with
+  // alatex's `\end` and continue scanning (`\a@endy`, alatex.sty:125-135): a transliterated `arabtext` with a
+  // `center` inside (1108.0452). arabtex.sty:329's `\RLtext` and `\arabtex` are copies of `\arabtext`; the tail
+  // alatex's `\begin` gave the environment (`\aftergroup\a@endx`, alatex.sty:119) comes with its `\end`.
+  RawTeX!(
+    r"\def\lx@arabtex@alatex@end#1{%
+  \expandafter\let\csname lx@arabtex@alatex@#1\expandafter\endcsname\csname#1\endcsname
+  \expandafter\def\csname#1\endcsname{\let\end\lx@arabtex@end\aftergroup\a@endx\csname lx@arabtex@alatex@#1\endcsname}}
+\lx@arabtex@alatex@end{arabtext}\lx@arabtex@alatex@end{RLtext}\lx@arabtex@alatex@end{arabtex}"
+  );
   DefMacro!("\\lx@arabtex@chars{}", sub[(text)] { Ok(utf_text(text)) });
   DefMacro!("\\lx@arabtex@env", {
     Ok(utf_text(Tokens::new(read_text_body()?)))
