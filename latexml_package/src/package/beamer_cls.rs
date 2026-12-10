@@ -133,34 +133,47 @@ fn beamer_color_opts(opts: &str) -> Vec<(String, String)> {
   out
 }
 
-/// Does a beamer `<…>` specification apply in presentation mode? Parts are
-/// separated by `|`; a part `mode:overlays` or bare `mode` names a mode
-/// (beamer, presentation, handout, trans, article, second, all); a part with
-/// no mode name is an overlay spec and applies. False only when every part
-/// names a mode other than beamer/presentation/all.
-fn beamer_mode_spec_applies(spec: &str) -> bool {
-  const MODES: &[&str] = &[
-    "beamer",
-    "presentation",
-    "handout",
-    "trans",
-    "article",
-    "second",
-    "all",
-  ];
-  let mut saw_part = false;
+/// The presentation's mode, beamer.cls:127-129 `\beamer@currentmode`: `beamer`, or `handout` / `trans` by the class
+/// option (Perl's `\beamer@mode` is always `beamer`, beamer.cls.ltxml:421).
+fn beamer_current_mode() -> Result<String> {
+  let mode = T_CS!("\\beamer@currentmode");
+  Ok(if lookup_definition(&mode)?.is_some() {
+    do_expand(mode)?.to_string()
+  } else {
+    String::from("beamer")
+  })
+}
+
+/// Does a beamer `<…>` specification show its material in mode `mode`? beamerbasedecode.sty:76-130
+/// `\beamer@decode` (OD #1286); every slide is shown here, so only an overlay of exactly `0` hides.
+fn beamer_mode_spec_applies(spec: &str, mode: &str) -> bool {
+  let spec: String = spec.chars().filter(|c| !c.is_whitespace()).collect();
+  if spec.is_empty() {
+    return true;
+  }
+  let mut found: Option<&str> = None;
   for part in spec.split('|') {
-    let part = part.trim();
-    if part.is_empty() {
-      continue;
+    let (mut ovmode, overlay) = part.split_once(':').unwrap_or(("beamer", part));
+    // `\beamer@decodeaction`: `action@overlay`; only the default action sets what is shown.
+    let (default_action, mut overlay) = match overlay.split_once('@') {
+      Some((_, overlay)) => (false, overlay),
+      None => (true, overlay),
+    };
+    // `\beamer@checkcat`: catcode letter.
+    if overlay.starts_with(|c: char| c.is_ascii_alphabetic()) {
+      ovmode = overlay;
+      found.get_or_insert("0");
+      overlay = "1-";
     }
-    saw_part = true;
-    let mode = part.split(':').next().unwrap_or("").trim();
-    if !MODES.contains(&mode) || matches!(mode, "beamer" | "presentation" | "all") {
-      return true;
+    let matches = ovmode == mode
+      || ovmode == "all"
+      || (ovmode == "presentation" && mode != "article")
+      || (ovmode == "beamer" && mode == "second");
+    if matches && default_action {
+      found = Some(overlay);
     }
   }
-  !saw_part
+  found != Some("0")
 }
 
 /// Halve adjacent `Catcode::PARAM` tokens (`##` -> `#`), mirroring TeX's
@@ -481,10 +494,10 @@ LoadDefinitions!({
   );
 
   // Overlay specification commands — stub as no-ops
-  // Rust's \alt{}{}/\only/\onslide/\temporal/\pause take the
-  // "always-true" branch (first arg, or body) — faithful to what a
-  // reader expects from beamer slides printed as a continuous
-  // document. See Perl L793-834 for the full overlay/pause machinery.
+  // Rust's \onslide/\temporal/\pause take the "always-true" branch (first
+  // arg, or body), and \only/\alt do unless the spec's mode hides it —
+  // faithful to what a reader expects from beamer slides printed as a
+  // continuous document. See Perl L793-834 for the full overlay/pause machinery.
   // \only<spec>{stuff} — the leading angle-spec must be CONSUMED (the old
   // `\only{}` identity ate `{stuff}` but left `<handout>` to typeset AND
   // execute never-taken branches: beamerswitch.cls L226's
@@ -493,14 +506,14 @@ LoadDefinitions!({
   // beamer.cls.ltxml L745). The trailing-spec form `\only{stuff}<spec>` is
   // absorbed by the OptionalAngled tail.
   // beamer's mode specifications (beamerbasemodes.sty:33-70 `\mode<…>`, and
-  // the `<…>` of `\only`/`\alt`/`\uncover`: `\beamer@masterdecode`): a spec
-  // whose parts all name OTHER modes — `<handout>`, `<handout:0| trans:0>`,
-  // `<article>` — makes the action a no-op in the presentation mode this
-  // binding lives in (beamerswitch.cls:226 `\only<handout>{\pgfpagesuselayout…}`
-  // with pgfpages unloaded; Perl beamer.cls.ltxml:435 `matchesMode` answers
-  // handout=beamer, a Perl-origin bug). A part with no mode name (`<2->`) or
-  // naming `beamer`/`presentation`/`all` applies.
-  // Guard: `perfect_kernel_batch56::beamer_only_discards_other_mode_specs`.
+  // the `<…>` of `\only`/`\alt`: `\beamer@masterdecode`) are read for the
+  // presentation's mode (`beamer_mode_spec_applies`): `<handout>` and `<article>`
+  // drop the material in beamer mode (beamerswitch.cls:226
+  // `\only<handout>{\pgfpagesuselayout…}` with pgfpages unloaded), `<handout:0>`
+  // only under the `handout` option. Perl beamer.cls.ltxml:435 `matchesMode`
+  // answers handout=beamer, a Perl-origin bug.
+  // Guards: `perfect_kernel_batch56::beamer_only_discards_other_mode_specs`,
+  // `perfect_kernel_batchbeamermode`.
   // beamerbasetitle.sty:213 `\subject{text}` = `\hypersetup{pdfsubject=…}`
   // (PDF metadata; shipunov lecture-slides-ex, beamerswitch-example).
   def_macro_noop("\\subject{}")?;
@@ -552,7 +565,10 @@ LoadDefinitions!({
     let body: Tokens = it.next().unwrap().into();
     let spec2: Option<Tokens> = it.next().unwrap().into();
     let spec = spec.or(spec2);
-    let applies = spec.as_ref().is_none_or(|s| beamer_mode_spec_applies(&s.to_string()));
+    let applies = match spec {
+      Some(spec) => beamer_mode_spec_applies(&spec.to_string(), &beamer_current_mode()?),
+      None => true,
+    };
     Ok(if applies { body } else { Tokens!() })
   });
   // pgfpages.sty `\pgfpagesuselayout{layout}[options]` (beamerswitch.cls:226
@@ -561,7 +577,18 @@ LoadDefinitions!({
   def_macro_noop("\\onslide")?;
   DefMacro!("\\temporal OptionalAngled {}{}{}", "#3");
   def_macro_noop("\\pause")?;
-  DefMacro!("\\alt OptionalAngled {}{} OptionalAngled", "#2");
+  // beamerbaseoverlay.sty `\alt<spec>{default}{alternative}`: the alternative where the spec hides the material.
+  DefMacro!("\\alt OptionalAngled {}{} OptionalAngled", sub[args] {
+    let mut it = args.into_iter();
+    let spec: Option<Tokens> = it.next().unwrap().into();
+    let default: Tokens = it.next().unwrap().into();
+    let alternative: Tokens = it.next().unwrap().into();
+    let spec2: Option<Tokens> = it.next().unwrap().into();
+    Ok(match spec.or(spec2) {
+      Some(spec) if !beamer_mode_spec_applies(&spec.to_string(), &beamer_current_mode()?) => alternative,
+      _ => default,
+    })
+  });
 
   // Perl beamer.cls.ltxml L796-798 dispatches \visible/\uncover/
   // \invisible via \alt to the \beamer@{visible,uncovered,…}
@@ -828,7 +855,8 @@ LoadDefinitions!({
   // and no-op'd `\ProcessOptionsBeamer`, so `\usetheme[sidebar]{Verona}` never
   // set `\ifbeamer@sidebar` and the theme installed its "defined only with
   // the 'sidebar' option" stub (beamer-verona-sidebar; Perl no-ops
-  // `\usetheme`). Guard: `perfect_kernel_batch54::usetheme_options_reach_the_theme`.
+  // `\usetheme`). Guard: `perfect_kernel_batch54::usetheme_options_reach_the_theme`. An option no key takes is
+  // dropped (`\setkeys*`; beamerbaseoptions.sty:24-28 lets `\KV@errx` gobble), as the class's own `aspectratio=169`.
   // beamerbasecompatibility.sty:510-583, 620-635 verbatim (`\newcommand` →
   // `\providecommand`): the `\beamertemplate…` aliases old themes still call
   // (beamerouterthememiniframes.sty:49 `\beamertemplatedotitem` via mirage's
@@ -936,7 +964,7 @@ LoadDefinitions!({
 \def\ProcessOptionsBeamer{\let\@tempa\@empty
   \ifx\@currext\@clsextension\else
   \@for\CurrentOption:=\@classoptionslist\do{\@ifundefined{KV@\@currname @\CurrentOption}{}{\edef\@tempa{\@tempa,\CurrentOption,}}}\fi
-  \edef\@tempa{\noexpand\setkeys{\@currname}{\@tempa\@ptionlist{\@currname.\@currext}}}\@tempa}"
+  \edef\@tempa{\noexpand\setkeys*{\@currname}{\@tempa\@ptionlist{\@currname.\@currext}}}\@tempa}"
   );
   // Theme-file surface the raw loads touch.
   // beamerbaseoptions.sty:34-38: the theme option layer is keyval —
@@ -947,8 +975,8 @@ LoadDefinitions!({
   // `\ExecuteOptionsBeamer{left}`, beamerinnerthemerounded.sty:11-12
   // (`\beamer@themerounded@shadow`); as no-ops, every Berkeley/Madrid/
   // sidebar/rounded document errored `undefined:\beamer@sidebarside` (8 docs,
-  // sweep 30). `\ProcessOptionsBeamer` stays a no-op (`\usetheme` drops the
-  // user options). Perl no-ops `\usetheme` itself.
+  // sweep 30). The class's own `\ProcessOptionsBeamer` runs below (beamer.cls:360).
+  // Perl no-ops `\usetheme` itself.
   // beamer.cls:144-156: `\beamer@size` = the size .clo the class inputs at
   // :363; themes read it (beamerthemeAlbi.sty:192 `size/.expanded=\beamer@size`
   // as a pgfkeys choice). The class options set it; here the default plus the
@@ -974,6 +1002,14 @@ LoadDefinitions!({
     r"\DeclareOptionBeamer{14pt}{\def\beamer@size{{size14.clo}}}",
     r"\DeclareOptionBeamer{17pt}{\def\beamer@size{{size17.clo}}}",
     r"\DeclareOptionBeamer{20pt}{\def\beamer@size{{size20.clo}}}"
+  ));
+  // beamer.cls:127-129, :360: the mode `\mode<…>`, `\only<…>` and `\alt<…>` read (`beamer_current_mode`), set by
+  // the class options `handout` and `trans` (beamerswitch.cls:164 `\LoadClass[handout]{beamer}`).
+  RawTeX!(concat!(
+    r"\def\beamer@currentmode{beamer}",
+    r"\DeclareOptionBeamer{handout}{\gdef\beamer@currentmode{handout}}",
+    r"\DeclareOptionBeamer{trans}{\gdef\beamer@currentmode{trans}}",
+    r"\ProcessOptionsBeamer"
   ));
   // beamerbasetemplates.sty:76-89 `\defbeamertemplateparent{name}[option]{children}
   // [nargs][default]{arguments}`.
@@ -1360,37 +1396,45 @@ LoadDefinitions!({
   // probe `\meaning\mode` = `macro:#1#2#3->`). Faithful shape: star form
   // no-op (Perl L455), angle-spec + brace body = run body when the spec
   // matches the presentation mode (Perl matchesCurrentMode), angle-spec
-  // alone = switchmode (mode-blind noop here — the till-next-\mode gobble
-  // needs the processline machinery; specs that would DISABLE text in
-  // presentation mode are the rare case).
+  // alone = switchmode: a spec that does not match skips whole lines
+  // (`\lx@beamer@processline` below) outside a frame; inside one beamer
+  // boxes and drops the material up to the next `\mode` (beamerbaseframe.sty:87
+  // `\beamer@startcommentinframe`), which is not done here: it is kept.
   RawTeX!(
     r"\def\mode{\@ifstar\lx@beamer@modeoutsideframe\lx@beamer@mode@}
 \def\lx@beamer@modeoutsideframe{}
 \def\lx@beamer@mode@<#1>{\@ifnextchar\bgroup{\lx@beamer@modeinline<#1>}{\lx@beamer@switchmode<#1>}}
 \long\def\lx@beamer@modeinline<#1>#2{\lx@beamer@ifpresmode{#1}{#2}{}}
-\def\lx@beamer@switchmode<#1>{}"
+\def\lx@beamer@switchmode<#1>{\lx@beamer@ifpresmode{#1}{}{\ifbeamer@inframe\else\expandafter\lx@beamer@processline\fi}}"
   );
-  // {spec}{yes}{no}: yes when the spec names the presentation-family mode
-  // (presentation / beamer / all / second) — beamer_cls IS the presentation
-  // context, mirroring Perl matchesCurrentMode(getCurrentMode()).
-  // One decider for every mode specification (`\mode<…>` here, `\only<…>`/
-  // `\alt<…>` below): `beamer_mode_spec_applies` parses the `|`/`:` parts as
-  // Perl `matchesMode` does — a substring test read `<install>` as `all`.
-  DefMacro!("\\lx@beamer@ifpresmode{}{}{}", sub[(spec, yes, no)] {
-    Ok(if beamer_mode_spec_applies(&spec.to_string()) { yes } else { no })
+  // Perl L476-490 `\beamer@processline` (beamerbasemodes.sty `\beamer@processline`): drop the rest of the current
+  // line, then whole lines up to one that is exactly a stop mark, which is read again. beamer-theme-albi 2.0's
+  // beamerthemeAlbi.sty:61-71 `\mode` / `<article>` block redefines `\Albiotherlogoslist` (TL 2026). The stop line
+  // is put back as text (Perl's `T_CS($line)` names no command for `\mode*`).
+  DefConstructor!(T_CS!("\\lx@beamer@processline"), None, None,
+  after_digest => {
+    const STOP_MARKS: &[&str] = &[
+      "\\mode", "\\mode*", "\\article", "\\presentation", "\\common", "\\end{document}", "\\begin{document}",
+    ];
+    read_raw_line();
+    while let Some(line) = read_raw_line() {
+      if STOP_MARKS.contains(&line.as_str()) {
+        unread(mouth::tokenize(TeXString::assembled(line)));
+        break;
+      }
+    }
+    Ok(Vec::new())
   });
-  // Perl L493-495: \presentation / \article / \common route to
-  // \mode<…>. Since the Rust \mode dispatcher is already a no-op for
-  // all overlay modes, the three become empty stubs. Including them
-  // keeps preamble-level `\mode<all>` equivalents (from example
-  // beamer style files) from throwing undefined-CS errors.
-  def_macro_noop("\\presentation")?;
-  def_macro_noop("\\common")?;
-  // `\article` would clash with LaTeX `\article` docclass naming in
-  // principle, but LaTeXML's catcode + class-file routing keeps the
-  // control sequence distinct from the class name string. Perl ships
-  // this alias unconditionally.
-  def_macro_noop("\\article")?;
+  // {spec}{yes}{no}: yes when the spec shows its material in the presentation's mode (Perl
+  // matchesCurrentMode(getCurrentMode())). One decider for every mode specification (`\mode<…>` here, `\only<…>`/
+  // `\alt<…>` above): `beamer_mode_spec_applies` parses the `|`/`:` parts — a substring test read `<install>` as `all`.
+  DefMacro!("\\lx@beamer@ifpresmode{}{}{}", sub[(spec, yes, no)] {
+    Ok(if beamer_mode_spec_applies(&spec.to_string(), &beamer_current_mode()?) { yes } else { no })
+  });
+  // Perl L493-495 (beamerbasemodes.sty `\presentation`, `\article`, `\common`): the obsolete mode switches.
+  DefMacro!("\\presentation", "\\mode<presentation>");
+  DefMacro!("\\article", "\\mode<article>");
+  DefMacro!("\\common", "\\mode<all>");
 
   // Perl L414-416: beamer TODO CSes (expand to warnings under Perl;
   // Rust matches by absorbing args and emitting nothing — same

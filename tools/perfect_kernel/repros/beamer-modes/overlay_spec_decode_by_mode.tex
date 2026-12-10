@@ -1,0 +1,15 @@
+% witness: none (the decoder under `\mode<…>`, `\only<…>` and `\alt<…>`; perfect_kernel_batch56
+%          beamer_only_discards_other_mode_specs's `<handout:0| trans:0>`, which pdflatex prints in beamer mode)
+% oracle:  pdflatex 0 `!`: "Z(ACDFL)"; with `[handout]` "Z(ACEGHJKL)" (beamerbasedecode.sty:76-130 `\beamer@decode`:
+%          spaces zapped, a bare overlay is `beamer:overlay`, an overlay led by a letter is a mode and the first such
+%          part hides the material unless a matching part sets it, no matching part leaves every slide)
+% engines: rust 0.8.1-rc1 = "Z(ABDEGHIK)" under both (a part naming another mode hid, `0` showed); Perl not run (Fatal
+%          on `\only<…>` with a mode, getMaxSlideNumber)
+% expect:  0 errors; the frame reads "Z(ACDFL)"
+% status:  RED (0.8.1-rc1) -> GREEN (BEAMERMODE)
+\documentclass{beamer}
+\begin{document}
+\begin{frame}
+Z(\only<alert@1>{A}\only<all:0>{B}\only<handout:all>{C}\only< beamer >{D}\only<handout|beamer:0>{E}\only<handout:0| trans:0>{F}\only<0>{G}\only<beamer:0>{H}\only<presentation:0>{I}\only<article|handout>{J}\only<beamer:0|handout>{K}\only<trans:1>{L})
+\end{frame}
+\end{document}

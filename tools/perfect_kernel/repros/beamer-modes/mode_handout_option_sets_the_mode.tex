@@ -1,0 +1,34 @@
+% witness: beamerswitch.cls:164 `\LoadClass[handout]{beamer}`; review REV_WINFIX081RC finding 1 (the line skip dropped a
+%          `\mode<handout>` block under `[handout]`)
+% oracle:  pdflatex 0 `!`: "HPRHP OHAH" (beamer.cls:127-129: `handout` and `trans` set \beamer@currentmode;
+%          beamerbasedecode.sty:76-130 reads every `<…>` for it, `presentation` being every mode but article); with
+%          `[trans]` or `[handout,trans]` (the last option wins) "PPRPP ANZO", with no option "PBRPB OBANZO"
+% engines: rust 0.8.1-rc1 = "HBRPB OBAH" under every option (the mode was always beamer, `<handout>` blocks kept by no
+%          line skip); rust WINFIX081RC's line skip = "PBRPB OBAH"; Perl 0.8.8 Fatal on `\only<handout>`
+%          (getMaxSlideNumber) and keeps a `\mode<handout>` block with no option (KNOWN_PERL_ERRORS #1434)
+% expect:  0 errors; the frame reads "HPRHP OHAH"
+% status:  RED (0.8.1-rc1) -> GREEN (BEAMERMODE)
+\documentclass[handout]{beamer}
+\def\X{P}\def\Y{P}\def\Z{P}\def\V{P}\def\U{P}
+% a handout block, kept under handout only
+\mode<handout>
+\def\X{H}
+\mode
+<all>
+% a beamer block, skipped under handout and trans
+\mode<beamer>
+\def\Y{B}
+\mode
+<all>
+% presentation is every mode but article
+\mode
+<presentation>
+\def\Z{R}
+\mode
+<all>
+% inline blocks
+\mode<handout>{\def\V{H}}
+\mode<beamer>{\def\U{B}}
+\begin{document}
+\begin{frame}\X\Y\Z\V\U{} \only<handout>{OH}\only<beamer>{OB}\alt<handout>{AH}{AN}\only<handout:0>{ZO}\end{frame}
+\end{document}

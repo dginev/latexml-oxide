@@ -3223,15 +3223,18 @@ x = 1
 
 /// `\only<handout>{…}` is discarded in presentation mode (beamerswitch.cls:
 /// 226 runs `\pgfpagesuselayout` with pgfpages unloaded there); overlay
-/// specs and beamer-mode specs still apply. seminar.cls:760 probes
-/// `\ps@fancy` (semsamp1/2). Repro `beamer-stubs/beamer_only_modespec.tex`.
+/// specs and beamer-mode specs still apply, and so does a spec whose parts
+/// all set another mode's overlays (`<handout:0| trans:0>`: pdflatex prints
+/// it in beamer mode, beamerbasedecode.sty:76-130; batch BEAMERMODE).
+/// seminar.cls:760 probes `\ps@fancy` (semsamp1/2). Repro
+/// `beamer-stubs/beamer_only_modespec.tex`.
 #[test]
 fn beamer_only_discards_other_mode_specs() {
   let tex = r"\documentclass{beamer}
 \begin{document}
 \begin{frame}
 \only<handout>{\undefinedhandoutonly}
-\only<handout:0| trans:0>{\undefinedhandoutonly}
+\only<handout:0| trans:0>{Shown.}
 \only<2->{Overlay.}
 \only<beamer>{Beamer.}
 \end{frame}
@@ -3239,7 +3242,10 @@ fn beamer_only_discards_other_mode_specs() {
 ";
   let (stderr, xml) = convert(tex, true);
   assert_eq!(error_count(&stderr), 0, "{stderr}");
-  assert!(xml.contains("Overlay.") && xml.contains("Beamer."), "{xml}");
+  assert!(
+    xml.contains("Shown.") && xml.contains("Overlay.") && xml.contains("Beamer."),
+    "{xml}"
+  );
   let fancy = r"\documentclass{article}
 \usepackage{fancyhdr}
 \pagestyle{fancy}
