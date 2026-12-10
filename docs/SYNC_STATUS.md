@@ -1546,9 +1546,10 @@ Rules that keep this file honest and mergeable:
     `\documentclass{beamer}\usetheme{Albi}` gives pdflatex 0 `!`, ours 1 Error "Command '\Albiotherlogoslist' already
     defined" (`perfect_kernel_batch54::usetheme_options_reach_the_theme` skips its Albi half visibly on 2.0). A fix is
     prepared for its own pull request (58 TL 2025 beamer themes byte-identical) but needs a beamer-paper A/B; ruled:
-    `[handout]`/`[trans]` set the mode, as beamer.cls does; fix in flight (BEAMERMODE). Before the ruling its line skip
-    dropped a `\mode<handout>` block that pdflatex and Perl keep (Perl's beamer.cls.ltxml:436 `matchesMode` counts
-    `handout` as every mode but article; the binding's mode is always `beamer` on main); 3
+    `[handout]`/`[trans]` set the mode, as beamer.cls does; fix in flight (BEAMERMODE). The prepared fix's line skip,
+    with the mode fixed at `beamer`, dropped a `\mode<handout>` block that pdflatex and Perl keep (Perl's
+    beamer.cls.ltxml:436 `matchesMode` counts `handout` as every mode but article; the binding's mode is always `beamer`
+    on main); 3
   - AASREPLACED — [binding] aastex6*'s edit commands print deleted text: aas_support_sty.rs:86-89 gives `\added`,
     `\replaced`, `\deleted` and `\explain` each `#1`, so `\replaced{old}{new}` prints the old text and then a `{new}`
     group, and `\deleted{x}` prints x, where the class's non-tracking branch (aastex63.cls:5859-6052; `\iftrack` is
@@ -1566,8 +1567,23 @@ Rules that keep this file honest and mergeable:
   - QCIRCUITDIMEN — [expansion] run 423's "Dimension too large" cluster (197 papers): 0802.1207, a `\Qcircuit` in
     `align*`, gives 101 Errors and `Fatal:TooManyErrors`; the other papers were not read (ADV_NEXTBATCH16 §4). Root the
     witness, then split the cluster; not rooted, the tag provisional; 3
-  - CRATESTABLE — [build] (a release step; REV_RELPREP081 P2) the publish table of
-    docs/release/CRATES_IO_PUBLISH.md:27-35 still lists the 0.8.0 line: refresh it at the 0.8.1 promotion with the new
+  - ARABTEXSETCODE — [expansion] `\begin{arabtext}\\ \setcode{utf8} \begin{center}\textbf{\large …}` (2312.08032
+    document.tex:486-489) cascades into 1,001 errors (530 from `\unp@ck@token`, awrite.sty: 265 `unexpected:}` and 265
+    `unexpected:\par`; 471 from `\kill@space`: 235 `expected:Match` and 236 `unexpected:\else`) and the TooManyErrors
+    Fatal, keeping 2,398 words; the same on base and head. pdflatex errs 9 times (8 "Loading a class or package in a
+    group", 1 "Illegal arabic command: \propagate@doendpe" at the `\end{center}` inside `arabtext`, document.tex:490)
+    and writes the whole PDF. arabtex is loaded raw (no binding in Perl or Rust). v0.8.1 as crash class (a TooManyErrors
+    Fatal with a corpus witness, as QCIRCUITDIMEN and G1); pdflatex errs 9 times on that paper too, so a fix aims at the
+    Fatal, not at 0 Errors. Reach not measured; 3
+  - TOKENLOCFEAT — the `token-locators` feature fails to build when enabled through latexml_package or latexml_contrib:
+    `T_CS!` (latexml_core/src/token.rs:720) has `#[cfg(feature = "token-locators")]` inside `macro_rules`, which
+    evaluates in the calling crate, and package's `token-locators = ["latexml_core/token-locators"]` turns on core's
+    field without engine's feature: `missing field loc` (setup_binding_language.rs:1064). It blocks cargo-semver-checks
+    on package and contrib (REV_RELPREP081 P1), which decides the crate versions at a release ("Where it stands" above,
+    SYNC_STATUS.md:64-66), so v0.8.1. Fix: forward `latexml_engine/token-locators` from every crate's feature, or make
+    the macro feature-independent; row TOKLOCLINT adds the CI check; 1
+  - CRATESTABLE — (a release step; REV_RELPREP081 P2) the publish table of
+    docs/release/CRATES_IO_PUBLISH.md:27-36 still lists the 0.8.0 line: refresh it at the 0.8.1 promotion with the new
     sibling versions; 1
 ---
 
@@ -3335,12 +3351,6 @@ v0.8.1 ships. A new finding of those classes, or an approach-breaker, joins v0.8
     (pdflatex 0 `!`; the same with `\let\a@l@end\end` and no arabtex). arabtex's own copy (alatex.sty:113-120) is
     answered by its binding since ARABTEXBEGIN. Witness 2510.12845 (295 errors, its preamble patches `\begin` for
     arabtex; unchanged by ARABTEXBEGIN); reach not measured; 3
-  - ARABTEXSETCODE — [expansion] `\begin{arabtext}\\ \setcode{utf8} \begin{center}\textbf{\large …}` (2312.08032
-    document.tex:486-489) cascades into 1,001 errors (530 from `\unp@ck@token`, awrite.sty: 265 `unexpected:}` and 265
-    `unexpected:\par`; 471 from `\kill@space`: 235 `expected:Match` and 236 `unexpected:\else`) and the TooManyErrors
-    Fatal, keeping 2,398 words; the same on base and head. pdflatex errs 9 times (8 "Loading a class or package in a
-    group", 1 "Illegal arabic command: \propagate@doendpe" at the `\end{center}` inside `arabtext`, document.tex:490)
-    and writes the whole PDF. arabtex is loaded raw (no binding in Perl or Rust). Reach not measured; 3
   - DOCSTYLEOPTSILENT — [diagnostics] a `\documentstyle` option that is neither the class's nor a file the tree or the
     paper has (a missing `.sty`) logs only `Info:unexpected:<option>` "Unexpected option '<option>' passed via
     \documentstyle" (latex_constructs/sect01.rs:606, as Perl's `\compat@loadpackages`, latex_constructs.pool.ltxml),
@@ -3401,11 +3411,6 @@ v0.8.1 ships. A new finding of those classes, or an approach-breaker, joins v0.8
     once-per-file key agree); the PATHAPI rule is `/` at the string layer. Fix shape: `canonical` the source directory
     and `concat` the candidate, checking Linux `./` paths (the `Gin_image_read:` key) stay byte-identical. CI Windows
     log 2026-12-10, perfect_kernel_batchimgonedpi; 1
-  - AGUPLUSTL2026 — [binding] aguplus.cls is in TL 2025 and missing from TL 2026's repository catalog (FORMER_TEX_LIVE
-    since WINFIX081RC); the aguplus binding loads the raw class, so on a TL 2026 tree a paper with
-    `\documentclass{aguplus}` that ships no aguplus.cls gets `missing_file:aguplus` and loses the class's frontmatter
-    (2 census papers, `who_uses.py --class aguplus --not shipped:aguplus.cls`). Matters when the fleet moves to TL 2026;
-    options: a legacy-TL tree for these papers, or a binding that stands without the raw class; 3
   - ENDDOCOPENENV — [diagnostics] (moved from LONG_TAIL.md's notes) an environment open at `\end{document}` is a Warning
     ("Attempt to end document with open groups, environments or conditionals", latex_constructs/sect02.rs:780, as Perl's
     latex_constructs.pool.ltxml:385) where LaTeX's `\@checkend` errs "\begin{picture} on input line 4 ended by
@@ -3414,11 +3419,6 @@ v0.8.1 ships. A new finding of those classes, or an approach-breaker, joins v0.8
     ours: OD #1285) and swallow "\ep\ B. "; pdflatex 3 `!`, ours 0 Errors and 1 Warning, "B." lost and "C." inside the
     picture (REV_QBEZIERSEP r1 c04). Any environment left open; through the gap scan it is QBEZENDEXP's regression
     (v0.8.1). Synthetic here; 2
-  - PSBOXTEX — [binding] `\input psbox.tex` (Jean Orloff's psbox macros, `\psbox{file}`; not in TeX Live) unshipped:
-    `\input psbox.tex` 1 Error (missing file), the first `\psbox` 1 Error (once per document), its offset registers
-    undefined, every figure lost (astro-ph9505105: 4 Errors). Reach: 9 of the census's 35,942 papers write `\psbox`
-    without epsbox (3 in its uniform 30k, about 280 on arXiv at that rate; an upper bound, a paper's own `\psbox`
-    included), so not shown under 200; 1
   - ALGXBOXNUM — [binding] algorithmicx: a box after a `\State` (a minipage holding `\State`s) loses the printed line
     numbers 2:, 3: with 0 Errors: `open_algorithmicx_line` (algorithmicx_sty.rs:182) walks out through the box to the
     open line and inserts `<break/>` (repro scratch_rcLISTBLK/r/a2.tex; pdflatex prints them). A synthetic-only silent
@@ -3428,13 +3428,6 @@ v0.8.1 ships. A new finding of those classes, or an approach-breaker, joins v0.8
   - FLOATINLINE — [digestion] run 423's `<ltx:float> isn't allowed in <ltx:inline-block>`: 3 of 3 sampled still err on
     the 2026-12-10 binary (1110.3898, 1202.1692, 1509.08764; ADV_NEXTBATCH16 §4); not probed against pdflatex, not
     rooted, the cluster not counted; 3
-  - TOKENLOCFEAT — [build] the `token-locators` feature fails to build when enabled through latexml_package or
-    latexml_contrib: `T_CS!` (latexml_core/src/token.rs:720) has `#[cfg(feature = "token-locators")]` inside
-    `macro_rules`, which evaluates in the calling crate, and package's `token-locators =
-    ["latexml_core/token-locators"]` turns on core's field without engine's feature: `missing field loc`
-    (setup_binding_language.rs:1064). It also blocks cargo-semver-checks on package and contrib (REV_RELPREP081 P1).
-    Fix: forward `latexml_engine/token-locators` from every crate's feature, or make the macro feature-independent; row
-    TOKLOCLINT adds the CI check; 1
 ---
 
 ## Silent-loss inventory — blocks the 98 % claim (user 2026-10-18)

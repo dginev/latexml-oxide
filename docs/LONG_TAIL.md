@@ -267,9 +267,9 @@ Rules:
     a whole `{thebibliography}` opens in the footnote (1001.2197, 1510.06283; 38 so far; Perl the same,
     latex_constructs.pool.ltxml:4116-4129). General fix: `\bibitem` in a `\list`-based environment other than
     thebibliography acts as `\item[\@biblabel{n}]` + anchor; keep astro-ph9806175, 2103.15495, 0801.2060.
-    NOTEOPENSECTION (ADV_NEXTBATCH16 §5.3) is likely this root, not checked: run 423's
-    `<ltx:section>`/`<ltx:bibliography> isn't allowed in <ltx:note>` under a shipped piparticle-final.cls (0909.2244,
-    0911.3295; about 60 papers by sample); 3
+    NOTEOPENSECTION (ADV_NEXTBATCH16 §5.3) is the same root (0911.3295: the `{theaffiliation}` bibliography in the
+    footnotetext note): run 423's `<ltx:section>`/`<ltx:bibliography> isn't allowed in <ltx:note>` under a shipped
+    piparticle-final.cls (0909.2244, 0911.3295; about 60 papers by sample); 3
   - PLACENEST — (PLACEFIX final review; synthetic, 0 of 86 witnesses) a theorem dissolved into an abstract splices every
     non-`ltx:para` child as it is, so a nested `{proof}`/`{lemma}` or a `{figure}` inside it lands directly in
     `ltx:abstract` (schema-invalid, no Error; base raised "isn't allowed"). Fix in `document.rs`
@@ -1280,7 +1280,7 @@ Rules:
     CAPTIKZLEAVE); 3
   - CAPFLOATBLOCK — [digestion] a float holding an `ltx:block` of `Para.class` content beside its caption (the
     CAPINBLOCK census's cluster B, 51 papers: 2004.14960, 1811.08751, 1410.3314, 2310.12571, 2402.17043, 2005.13654,
-    0707.2558; overlaps FLT-12 1404.0027, 2108.03515; four unrelated shapes); 3
+    0707.2558; four unrelated shapes); 3
   - CAPSVGG — [digestion] a caption beside `svg:g` drawing content in one box (cluster C: 1703.06327, 253 Errors;
     2410.22798); the Home route does not cross the drawing; 3
   - CAPLISTINGLINE — [digestion] a caption in a box inside a `ltx:listingline` (`[break, para, caption]`; 4 papers:
@@ -1490,17 +1490,22 @@ Rules:
     (astro-ph0004139, astro-ph0108176, astro-ph9704140, astro-ph9711353); of popEPSBOX's 240 papers, 55 load no epsbox:
     this, `eclepsf.sty`, psbox.tex (PSBOXTEX) or a paper's own macro. For the Japanese epsf.sty the epsf binding gives
     `\epsfile` epsbox's reading where the shipped copy defines it; 3
+  - PSBOXTEX — [binding] `\input psbox.tex` (Jean Orloff's psbox macros, `\psbox{file}`; not in TeX Live) unshipped:
+    `\input psbox.tex` 1 Error (missing file), the first `\psbox` 1 Error (once per document), its offset registers
+    undefined, every figure lost (astro-ph9505105: 4 Errors). Reach: 4 of the census's 9 `\psbox`-without-epsbox
+    papers lack psbox.tex (astro-ph9505105, cond-mat0004318, cond-mat9811218, nucl-th9512010), 0 in its uniform 30k
+    (the census: 35,942 papers; a paper's own `\psbox` among the 9); 1
   - EPSBOXNOFILE — [binding] `\epsfile{width=3cm}` without a `file` key is a `<graphics>` without a `graphic` attribute
     and no diagnostic at the XML stage (the HTML post warns "source was 'none'"); epsbox frames "EPS File .epsf not
     found" (epsbox.sty:174-178, :326-335, pdflatex 0 `!`). Synthetic; 1
-  - BINDCASEFOLD — [io] a request differing from a built-in binding's name only in ASCII case
-    (`\IfFileExists{Keyval.sty}`, `AMSSYMB.STY`) finds that binding, as Perl's `/i` fallback does (Pathname.pm:373,
-    :392), where pdflatex on a case-sensitive file system says no (kpathsea folds case only outside system trees,
-    texmf.cnf:789); guard row P of `perfect_kernel_batchfindfileutf8` pins today's answer. Kept as Perl parity;
-    synthetic; 1
   - PATHNONASCIIGUARD — [io] a guard (a test or a `% row:` repro) that writes `éfoo.sty` beside the document and expects
     `\IfFileExists{éfoo.sty}` and `{./éfoo.sty}` to say "yes" (KNOWN_PERL_ERRORS #1430's trigger: Perl "no", pdflatex
     "yes"); a file system that cannot hold the name skips it visibly; synthetic; 1
+  - AGUPLUSTL2026 — [binding] aguplus.cls is in TL 2025 and missing from TL 2026's repository catalog (FORMER_TEX_LIVE
+    since WINFIX081RC); the aguplus binding loads the raw class, so on a TL 2026 tree a paper with
+    `\documentclass{aguplus}` that ships no aguplus.cls gets `missing_file:aguplus` and loses the class's frontmatter (2
+    census papers, 0 in its uniform 30k; `who_uses.py --class aguplus --not shipped:aguplus.cls`). The fleet's TL 2026
+    move is its own item; options: a legacy-TL tree for these papers, or a binding that stands without the raw class; 3
   - AMSLRDISPLAY — [digestion] amsmath's `\[` (`\begin{equation*}`, amsmath.sty:2950), `{displaymath}` (latex.ltx:15734
     `\def\displaymath{\[}`) and `{equation}` (`$$\refstepcounter{equation}`) begin a display in an `l`/`c`/`r` cell or
     an LR box, where TeX's `$$` is an empty formula and pdflatex errs: `\[[O iii] & 2 \\` under amsmath gives 3 `!`
@@ -1509,13 +1514,6 @@ Rules:
     `paragraph-mode/lr_display_amsmath_bracket_in_a_cell.tex`, `lr_display_environments_in_an_mbox.tex` (RED, no
     guard). Synthetic-only: of the 4 census papers (35,245 indexed) with the row-label idiom, the one loading amsmath
     (2010.08051) uses real displays; 3
-  - CAPTIONLRTRIAL — [digestion] a short `\caption{cap \[ i=j \] tail}`: latex.ltx's `\@makecaption` sets it in an
-    `\sbox` first (LR mode), so pdflatex prints "cap i=j tail" inline and errs once at the `\]`; ours a display in the
-    caption and its toc copy, 0 Errors (Perl 2 Errors, `<ltx:equation>` in `<ltx:caption>`). Repro
-    `paragraph-mode/lr_display_in_a_caption.tex` (RED, no guard); synthetic; 3
-  - UNDERLINELRMODE — [digestion] `\underline{ul $$a=b$$ tail}` in text is LR in TeX (latex.ltx `\underline` in text
-    sets `\hbox{…}` in math), so its `$$` is an empty formula and "a=b" text; ours opens a display (the `\[` form too,
-    where pdflatex also errs once at the `\]`); synthetic; 1
   - MODELESSENVMODE — [digestion] a binding environment with no `mode` digests its body in restricted horizontal mode
     (Package.pm:1902, KNOWN_PERL_ERRORS #576) where TeX's body is in the mode it was begun in: since LRDISPLAY `\[` and
     `$$` read that mode (OD #1284), but `\par` and paragraph structure in the body still do not (141 such bindings, 5
@@ -1526,10 +1524,6 @@ Rules:
     `\mbox{\begin{beamercolorbox}[wd=4cm]{title} A $$ a_1 $$ B \end{beamercolorbox}}` pdflatex 0 `!` and a display,
     ours 1 Error and none (as before LRDISPLAY; beamerbasecolor.sty:149-183); each needs `mode => "internal_vertical"`.
     Unchecked LR candidates: `{psclip}` (pstricks' `\hbox`) and beamer `{columns}`; synthetic; 5
-  - BRACKETINMATH — [digestion] `$a \[ b \] c$`: pdflatex 2 `!` (latex.ltx:15708-15730 `\ifmmode\@badmath`, at `\[`
-    and at `\]`), no display; ours 1 Error and a display (the math path of `\[` as before LRDISPLAY); synthetic; 1
-  - ARRAYCELLBRACKET — [digestion] `$\begin{array}{l}\[[x]\\y\end{array}$`: pdflatex 1 `!`, "[x]" in the cell; ours 0
-    Errors, "[x]" in the cell (the helper is expanded before the cell's math begins); Error count only; synthetic; 1
   - TWOCALLSAFFIL — [frontmatter] `\author{Ann Able}\author{Bob Baker}\affil{Univ X}` under kapproc/OmniBus gives Univ X
     to Bob Baker alone; kapproc.cls:905-933 prints both names, then the affiliation under both (pdflatex 0 `!`), and
     aastex's `annotate=run` already shares it (aas_support_sty.rs). Outside OD #1283's line (one call); fix shape:
@@ -1578,15 +1572,6 @@ Rules:
     `\qbezier(0,0),(,10),(40,0)` in `{picture}` gives pdflatex 0 errors and a curve; ours 2 Errors with the pairs as
     text (base alike). Taking it needs `read_pair` to read an empty item as 1, not only the gap scan to accept it
     (REV_QBEZIERSEP r1 c01). Synthetic; 1
-  - ENDBALANCED — [binding] the `\qbezier` gap scan pairs environment commands within one gap at brace depth 0 (OD
-    #1285), where TeX discards each gap whole: a start and its end in different gaps,
-    `\qbezier(0,0)\begin{small}(20,10)\end{small}(40,0)`, gives pdflatex 0 errors, ours 2 with the text kept (base
-    alike; round 1 gave 5), and so does `\qbezier(0,0)\picture(1,1)\endpicture(20,10)(40,0)` in `{picture}` (round 1
-    gave 0, as pdflatex, by crossing the `\endpicture`); at different depths,
-    `\qbezier(0,0)(20,10){\begin{small}}x\end{small} (3,4) C.`, pdflatex 0, ours 3 (base alike); an end followed by its
-    start in one gap, `\qbezier(0,0)(20,10)\end{picture}\begin{picture}(40,20)(40,0)` in `{picture}`, pdflatex 0, ours 1
-    Error (base alike; REV_QBEZIERSEP r2 e09). Absurd input; pairing them across one call's gaps needs state shared by
-    its `SkipToPair` parameters. Synthetic; 1
   - MDWTABCR — [binding] mdwtab_sty.rs is a stub over our tabular, so under array + mdwtab a `>{\raggedright}` column
     keeps `\raggedright`'s `\let\\\@normalcr` (latex_constructs/sect06.rs:225) and `\\` breaks the line inside the
     p-box, where mdwtab's cell resets `\\` to `\tabularnewline` after the `>` text (mdwtab.sty:92-104 `\tab@commit`,
@@ -1945,6 +1930,7 @@ Findings under the admission bar, one line each, folded from the pull requests' 
 - PLAINFAMS: LaTeX documents start with plain's families 4-7: `\fontname\textfont5` gives cmsl10 (4 cmti10, 6 cmbx10, 7 cmtt10); pdflatex nullfont.
 - FONTCHARGUARD: fontchar_reads_font_identifier row A uses `\x`=cmr10, the current font, so a fallback passes too; use cmbx10.
 - QA47REB: a box environment in a begin hook (`\AtBeginEnvironment{thm}{\begin{minipage}{3cm}}` + its `\end` hook): 3 Errors, pdflatex 0, text kept, the box lost; base and Perl the same.
+- QA47REB-SAMEPAGE: `\AtBeginEnvironment{onehalfspace}{\begin{samepage}}`: pdflatex 0 `!`, ours 1 Error and 1 Warning, base the same; a second QA47REB probe, its mechanism unchecked.
 - QA47REC: an environment opened in a begin hook (`environment_begin_hook_holds_an_environment`): since #1237 `\begin{itemize}\item` there gives 0 Errors (base, Perl 3) but its item stays empty.
 - NOPRELOADFORMAT: route test `has_latex_cue` (converter.rs `compile_route`): strip `\iffalse…\fi`, use `CLASS_IN_USE`, ignore a document's own `\def\include` (SALTA2.1 Q4; not re-checked).
 - QA47REU: an unclosed begin-hook `\begingroup` gets a Warning at `\end{document}` where pdflatex's `\@badend` errs (Perl the same; RED `environment_begin_hook_unbalanced_group_red`).
@@ -2145,9 +2131,12 @@ Findings under the admission bar, one line each, folded from the pull requests' 
 - EPSBOXASPECT: epsbox's `aspect` beside both `width` and `height` is ignored (:320), beside one fixes the other (:205-227), as in the binding.
 - EPSBOXKEYSPACE: `\epsfile{file=f.eps, width=3cm}` (a key after a space) is no key to epsbox: TeX typesets "3cm" and a natural-size figure; the binding reads it; no popEPSBOX paper writes one.
 - EPSBOXTRAILCOMMA: a final comma (`\epsfile{file=f.eps,}`, `\psbox[]{f}`) errs in TeX (4 `!`) and ours (`Missing argument Until:=`); repro `package-bindings/epsbox_trailing_comma_errs_as_tex.tex`.
-- LRDISPLAYAUDIT: `$$`/`\[` at 34 kernel places and 37 package environments open a display where pdflatex does, but a short `\caption` and `\underline` (rows CAPTIONLRTRIAL, UNDERLINELRMODE).
+- LRDISPLAYAUDIT: `$$`/`\[` at 34 kernel places and 37 package environments open a display where pdflatex does, but a short `\caption` and `\underline` (notes CAPTIONLRTRIAL, UNDERLINELRMODE).
+- CAPTIONLRTRIAL: a short `\caption{cap \[ i=j \] tail}` is LR (`\@makecaption`'s `\sbox`): pdflatex 1 `!`, inline; ours a display, 0 Errors. Repro `paragraph-mode/lr_display_in_a_caption.tex`.
+- UNDERLINELRMODE: `\underline{ul $$a=b$$ tail}` in text is LR in TeX (an `\hbox`), so `$$` is an empty formula, "a=b" text; ours a display (the `\[` form too, where pdflatex errs once).
+- BRACKETINMATH: `$a \[ b \] c$`: pdflatex 2 `!` (latex.ltx:15708-15730 `\ifmmode\@badmath`), no display; ours 1 Error and a display (`\[`'s math path as before LRDISPLAY).
+- ARRAYCELLBRACKET: `$\begin{array}{l}\[[x]\\y\end{array}$`: pdflatex 1 `!`, ours 0 Errors, "[x]" in the cell in both (the helper expands before the cell's math begins).
 - LRDISPLAYLR: `{sideways}`, `{turn}`, `{rotate}`, `{Sbox}`, `{measuredfigure}`, `{rotatebox}` are LR, as in TeX; mn2e.cls, aastex62.cls, widetext.sty not in TL 2025 (`{widetext}` has no oracle).
-- QA47REB-SAMEPAGE: `\AtBeginEnvironment{onehalfspace}{\begin{samepage}}`: pdflatex 0 `!`, ours 1 Error and 1 Warning, base the same; a second QA47REB witness, its mechanism unchecked.
 - LRDISPLAYSPACE: a failed `\]` outside math keeps the space after it; latex.ltx:15730 ends `\]` with `\ignorespaces` (`\text{in \[ q \] out}`: ours "in  q  out", TeX "in␣[]␣q␣out").
 - PICT2EBEZIER: pict2e redefines only `\@bezier` (pict2e.sty:581), so `\qbezier`/`\bezier` keep the kernel's reading under it.
 - PICT2ECBEZIER: pict2e's `\cbezier` (pict2e.sty:791-794, `\pIIe@@cbezier#1)#2(#3)#4(#5)#6(`) discards between its pairs too (`perfect_kernel_batchqbeziersep::pict2e_cbezier_commas_between_pairs`).
@@ -2155,5 +2144,7 @@ Findings under the admission bar, one line each, folded from the pull requests' 
 - ACLEMPTYCITE: a blank `\cite{}`/`\shortcite{}`/`\namecite{}` warns "Citation undefined" as pdflatex (latex.ltx:17756-17760; `perfect_kernel_batchaclap::aclap_empty_cite_warns`); no "(?)" printed.
 - LRDISPLAYDOLLARS: the primitive `$$` already followed `mode>0` (Perl TeX_Math.pool.ltxml:65 `BOUND_MODE`): `\mbox{A $$x$$ B}` and `$$x$$ y` at an `l` cell's start were right before LRDISPLAY.
 - QBEZGAPEND: the `\qbezier` gap scan stops at an end it sees unexpanded: `perfect_kernel_batchqbeziersep::qbezier_missing_pair_stops_at_an_environment_end`, `…_stops_at_its_own_environment_end`.
+- ENDBALANCED: the `\qbezier` gap scan pairs environment commands within one gap (OD #1285): `\qbezier(0,0)\begin{small}(20,10)\end{small}(40,0)` 2 Errors, pdflatex 0; text kept.
 - RUN423CLEAN: run-423 clusters clean on 396c2bea29f by sample: `\noalign cannot be used here` 11/14, icmart-family `\@tempa` 3/4, caption in `ltx:block` 3/3, acknowledgements close 3/3.
+- BINDCASEFOLD: `\IfFileExists{Keyval.sty}` finds keyval's binding, as Perl's `/i` fallback (Pathname.pm:373, :392); pdflatex "no" (texmf.cnf:789); row P of `perfect_kernel_batchfindfileutf8` pins it.
 - RUN423LSTTEXT: listings-only `<ltx:text>` in `ltx:listing` (run 423): 12 of 13 sampled clean on 396c2bea29f (likely #1261); 2512.00123's `\ttfamily%\small` errs in pdflatex too.
