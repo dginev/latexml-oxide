@@ -1,9 +1,10 @@
 //! Guards for KAPPROC: the kapproc.cls binding (Kluwer's proceedings class, not in TeX Live; witnesses
 //! astro-ph0209066, q-bio0310016, astro-ph0612071, cond-mat0307735, astro-ph0409327). One guard per path of the
-//! binding: the title block (`\articletitle` as the document title), the chapter bibliography, the table rules and
-//! notes, the lettered captions' numbering, `\sidebyside`'s panels, `\chapappendix`'s lettering, the 2001 version's
-//! AASTeX symbols beside a document's own, and a shipped copy read after the binding. Each converts its repro
-//! (pdflatex-checked against the shipped class) and asserts zero Errors and Warnings and the whole element.
+//! binding: the title block (`\articletitle` as the document title, the class's fonts), the chapter bibliography and
+//! the named `.bbl`, the table rules and notes, the lettered captions' numbering, `\sidebyside`'s panels,
+//! `\chapappendix`'s lettering, the 2001 version's macros beside a document's own, and a shipped copy read after the
+//! binding. Each converts its repro (pdflatex-checked against the shipped class) and asserts zero Errors and Warnings
+//! and the whole element.
 
 use latexml::util::test::{convert_files_with, convert_with, error_count, warning_count};
 
@@ -39,7 +40,8 @@ fn texts(xml: &str, open: &str, close: &str) -> Vec<String> {
 }
 
 /// `\articletitle[short]{long}` is the document's title and its short form the toc title; `\articlesubtitle` the
-/// subtitle; each `\author` with its `\affil` and `\email` a creator (kapproc.cls :1004-1005, :840-909).
+/// subtitle; each `\author` with its `\affil` and `\email` a creator (kapproc.cls :1004-1005, :840-909); the class's
+/// `\font\emailfont` (2004 :2403) sets a document's own text (math0309216).
 #[test]
 fn title_subtitle_and_authors() {
   let xml = convert_clean(repro!("kapproc_title_authors.tex"));
@@ -55,6 +57,32 @@ fn title_subtitle_and_authors() {
   .map(|c| c.iter().map(|s| (*s).to_string()).collect())
   .collect();
   assert_eq!(creators(&xml), want, "{xml}");
+  assert!(
+    xml.contains(
+      "<p xml:id=\"S1.p1.1\">Body text, mail <text font=\"sansserif\" fontsize=\"80%\" xml:id=\"S1.p1.1.1\">ann@a.org</text>.</p>"
+    ),
+    "{xml}"
+  );
+}
+
+/// `\chapbblname{name}` names the `.bbl` that `\chapbibliography` reads (:1974-1993): none before it is named, and a
+/// named file that does not exist is skipped as `\@input` skips it ("No file …", no Error); the existing one is the
+/// bibliography.
+#[test]
+fn chapbibliography_reads_the_named_bbl() {
+  let (log, xml) = convert_files_with(
+    repro!("bbl/kapproc_chapbibliography.tex"),
+    &[("kapproc_refs.bbl", repro!("bbl/kapproc_refs.bbl"))],
+    Some(PRELOAD),
+  );
+  assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");
+  assert_eq!(texts(&xml, "<bibliography ", "</bibliography>"), [
+    "References [1] 1 A. Able, First paper, 2001."
+  ]);
+  assert!(
+    xml.contains("<bibitem key=\"one\" xml:id=\"bib.bib1\">"),
+    "{xml}"
+  );
 }
 
 /// `{chapthebibliography}{n}` under `\kluwerbib` is the article's bibliography (:1753-1786), its cites linked.
@@ -92,20 +120,36 @@ fn sphline_rules_and_tablenotes() {
   ]);
 }
 
-/// A lettered caption appends its letter to the number; an `a` (or the first after a plain caption) steps the counter,
-/// another letter keeps it (kapproc.cls 2004 :1686-1709): 1a, 1b, 2, 3a, 4a, a short caption kept.
+/// A lettered caption appends its letter to the number (kapproc.cls 2004 :1686-1709). One flag across figures and
+/// tables: a plain caption of either kind, an `a` or an `A` starts a series, whose first caption steps its counter and
+/// the rest keep theirs; an appendix's reset of the counters is no plain caption (pdflatex: Figure 5b after Table 1,
+/// Table 1b, Figure A.0b). A short caption is kept.
 #[test]
 fn lettered_captions_number_as_the_class() {
   let xml = convert_clean(repro!("kapproc_lettered_caption.tex"));
-  assert_eq!(texts(&xml, "<tag role=\"refnum\">", "</tag>")[1..], [
-    "1a", "1b", "2", "3a", "4a"
+  assert_eq!(texts(&xml, "<tag>", "</tag>")[1..], [
+    "Figure 1a",
+    "Figure 1b",
+    "Figure 2",
+    "Figure 3a",
+    "Figure 4a",
+    "Table 1",
+    "Figure 5b",
+    "Table 1b",
+    "Figure 6A",
+    "Figure A.0b"
   ]);
   assert_eq!(texts(&xml, "<toccaption", "</toccaption>"), [
     "1a First panel",
     "1b Second panel",
     "2 Plain",
     "3a Third first",
-    "4a Short"
+    "4a Short",
+    "1 Plain table",
+    "5b After a table",
+    "1b Table in the series",
+    "6A Capital",
+    "A.0b Appendix b"
   ]);
 }
 
@@ -127,11 +171,37 @@ fn sidebyside_makes_two_panels() {
   ]);
 }
 
-/// `\chapappendix{title}` heads "Appendix: title" and letters its equations; an empty title heads "Appendix B"
-/// (:1057-1076).
+/// `\chapappendix{title}` heads "Appendix: title" and letters its equations, figures and tables (the class's one
+/// `\ifappendon`, :1029-1076, :1345-1373); an empty title heads "Appendix B". pdflatex: "See Figures 1 and A.1, Table
+/// A.1" (math0309216's appendix figures).
 #[test]
 fn chapappendix_letters_its_equations() {
   let xml = convert_clean(repro!("kapproc_appendix.tex"));
+  let floats: Vec<(String, String)> = xml
+    .match_indices(" labels=\"LABEL:")
+    .map(|(at, open)| {
+      let label = &xml[at + open.len()..];
+      const REFNUM: &str = "<tag role=\"refnum\">";
+      let refnum = &label[label.find(REFNUM).expect("refnum") + REFNUM.len()..];
+      (
+        label[..label.find('"').expect("closed label")].to_string(),
+        refnum[..refnum.find('<').expect("closed refnum")].to_string(),
+      )
+    })
+    .collect();
+  assert_eq!(
+    floats,
+    [("f1", "1"), ("t1", "1"), ("f2", "A.1"), ("t2", "A.1")]
+      .map(|(l, r)| (l.to_string(), r.to_string()))
+  );
+  assert_eq!(texts(&xml, "<tag>", "</tag>")[1..], [
+    "(1)",
+    "Figure 1",
+    "Table 1",
+    "(A.1)",
+    "Figure A.1",
+    "Table A.1"
+  ]);
   assert_eq!(texts(&xml, "<title>", "</title>"), [
     "Title",
     "1 Intro",
@@ -147,8 +217,9 @@ fn chapappendix_letters_its_equations() {
   );
 }
 
-/// The 2001/05/23 version's `\la` (:3387) where the document defines none; the document's own `\ga` (`\newcommand`,
-/// which the other versions leave free: cond-mat0504307's `\la`) is kept.
+/// The 2001/05/23 version's `\la` (:3387) where the document defines none; the document's own `\ga` and `\plotone`
+/// (`\newcommand` in the preamble, which the other versions leave free: cond-mat0504307's `\la`) and `\plottwo`
+/// (in the text) are kept, as pdflatex with the 2000 and 2004 versions: "MYPLOT x.eps BODYPLOT y.eps z.eps".
 #[test]
 fn aastex_symbols_yield_to_the_document() {
   let xml = convert_clean(repro!("kapproc_aastex_symbols.tex"));
@@ -159,13 +230,22 @@ fn aastex_symbols_yield_to_the_document() {
     ),
     "{xml}"
   );
-  assert!(xml.contains(">\u{3b3}</XMTok>"), "{xml}");
+  assert!(
+    xml.contains("<XMTok font=\"italic\" name=\"gamma\" role=\"UNKNOWN\">\u{3b3}</XMTok>"),
+    "{xml}"
+  );
+  assert_eq!(texts(&xml, "<p xml:id=\"S1.F1.1\">", "</p>"), [
+    "MYPLOT x.eps BODYPLOT y.eps z.eps"
+  ]);
+  assert!(!xml.contains("<graphics"), "{xml}");
 }
 
 /// A paper's shipped kapproc.cls (14 census papers; hep-th0202015) is an author's file the binding stands in for
 /// (`author_files::AUTHOR_FILE_STAND_INS`): the binding wins (FIDELITY_CHARTER §5), and the copy, read after it,
 /// provides only what the binding lacks (OXIDIZED_DESIGN_DIVERGENCES #731). The stand-in, written from scratch, heads
-/// the article "RAWCLASS" in pdflatex; its `\kapextra` stays.
+/// the article "RAWCLASS" in pdflatex; its `\kapextra` stays. Like the class, it names the figure "Fig." while its
+/// `\fnum@figure` prints "Figure" (2000 :299/:1585, 2004 :302/:1713): the tag says "Figure 1", a document's
+/// `\figurename` "Fig." (pdflatex: "Figure 1: A figure", "see Fig. 1").
 #[test]
 fn binding_wins_over_a_shipped_copy() {
   let (log, xml) = convert_files_with(
@@ -182,7 +262,11 @@ fn binding_wins_over_a_shipped_copy() {
     "Ann Able".to_string(),
     "affiliation=Univ A".to_string()
   ]]);
-  assert_eq!(texts(&xml, "<p xml:id=\"S1.p1.1\">", "</p>"), [
-    "Text with the copy extra."
-  ]);
+  assert!(
+    xml.contains(
+      "<p xml:id=\"S1.p1.1\">Text with the copy extra; see Fig.\u{a0}<ref labelref=\"LABEL:f1\"/>.</p>"
+    ),
+    "{xml}"
+  );
+  assert_eq!(texts(&xml, "<caption", "</caption>"), ["Figure 1 A figure"]);
 }

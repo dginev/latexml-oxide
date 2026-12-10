@@ -1,14 +1,17 @@
 % witness: astro-ph0209256, astro-ph0212395 (\la, \ga, \plotone of the 2001/05/23 version), cond-mat0504307 (its own \newcommand{\la}{\label})
-% oracle:  pdflatex with the 2001/05/23 class: 1 error (\ga already defined; \la prints a less-than-or-similar); with the 2004 class: 1 error (\la undefined; \ga = gamma)
-% engines: base: 2 errors (undefined \articletitle, \la); Perl the same
-% expect:  0 errors; the union of the versions: \la the 2001 class's U+2272, \ga the document's own gamma (perfect_kernel_batchkapproc::aastex_symbols_yield_to_the_document)
+% oracle:  pdflatex with the 2001/05/23 class: 12 errors (\ga, \plotone, \plottwo already defined; \la prints a less-than-or-similar); with the 2000 and 2004 classes: 1 error (\la undefined; \ga = gamma; MYPLOT x.eps BODYPLOT y.eps z.eps)
+% engines: base: 2 errors (undefined \articletitle, \la); Perl the same; KAPPROC r0: the binding's \plotone and \plottwo (graphics)
+% expect:  0 errors; the union of the versions: \la the 2001 class's U+2272, \ga, \plotone and the text's \plottwo the document's own (perfect_kernel_batchkapproc::aastex_symbols_yield_to_the_document)
 % status:  GREEN (batch KAPPROC)
 \documentclass{kapproc}
 \newcommand{\ga}{\gamma}
+\newcommand{\plotone}[1]{\fbox{MYPLOT #1}}
 \begin{document}
+\newcommand{\plottwo}[2]{\fbox{BODYPLOT #1 #2}}
 \articletitle{Title}
 \author{Ann Able}
 \affil{Univ A}
 \section{Intro}
 Masses $M \la 10$ and $\ga$.
+\begin{figure}\plotone{x.eps}\plottwo{y.eps}{z.eps}\caption{Plots}\end{figure}
 \end{document}

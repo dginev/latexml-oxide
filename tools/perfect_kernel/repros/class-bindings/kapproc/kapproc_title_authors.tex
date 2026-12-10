@@ -1,7 +1,7 @@
 % witness: astro-ph0209066, q-bio0310016, cond-mat0307735 (\articletitle, \articlesubtitle, \author/\affil/\email after \begin{document})
 % oracle:  pdflatex 0 errors with the shipped kapproc.cls (2004/04/04, astro-ph0410295): A LONG TITLE / ON TWO LINES, The Subtitle, Ann Able, Univ A, Town A, ann@a.org, Bob Baker, ...
 % engines: base MAINDEC09d: 4 errors (undefined \articletitle, \articlesubtitle, \chaptitlerunninghead, \upperandlowercase), no <title>; Perl: no kapproc binding (OmniBus), the same
-% expect:  0 errors; <title> with its break, <toctitle>Short Title</toctitle>, <subtitle>, two creators each with affiliation and e-mail (perfect_kernel_batchkapproc::title_subtitle_and_authors)
+% expect:  0 errors; <title> with its break, <toctitle>Short Title</toctitle>, <subtitle>, two creators each with affiliation and e-mail, the class's \emailfont a sans-serif 8pt (perfect_kernel_batchkapproc::title_subtitle_and_authors; KAPPROC r0: \emailfont undefined, math0309216)
 % status:  GREEN (batch KAPPROC)
 \documentclass{kapproc}
 \upperandlowercase
@@ -22,5 +22,5 @@ Abstract text.
 alpha, beta
 \end{keywords}
 \section{Intro}
-Body text.
+Body text, mail {\emailfont ann@a.org}.
 \end{document}

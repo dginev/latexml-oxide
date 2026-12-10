@@ -1,7 +1,7 @@
 % witness: cond-mat0504307, math0309216 (\chapappendix), astro-ph0410295 (\appendix{title})
-% oracle:  pdflatex 0 errors: (1), Appendix: Proofs, (A.1), Appendix B
-% engines: base: 2 errors (undefined \articletitle, \chapappendix); Perl the same
-% expect:  0 errors; sections Appendix: Proofs and Appendix B, equation (A.1) (perfect_kernel_batchkapproc::chapappendix_letters_its_equations)
+% oracle:  pdflatex 0 errors (2000 and 2004 versions): See Figures 1 and A.1, Table A.1; (1), Appendix: Proofs, (A.1), Figure A.1, Table A.1, Appendix B
+% engines: base: 2 errors (undefined \articletitle, \chapappendix); Perl the same; KAPPROC r0: Figure 1, Table 1 in the appendix
+% expect:  0 errors; sections Appendix: Proofs and Appendix B, equation (A.1), Figure A.1 and Table A.1 with their refnums (perfect_kernel_batchkapproc::chapappendix_letters_its_equations)
 % status:  GREEN (batch KAPPROC)
 \documentclass{kapproc}
 \begin{document}
@@ -9,14 +9,18 @@
 \author{Ann Able}
 \affil{Univ A}
 \section{Intro}
-Text
+See Figures \ref{f1} and \ref{f2}, Table \ref{t2}.
 \begin{equation}x=1\end{equation}
+\begin{figure}\caption{Body fig}\label{f1}\end{figure}
+\begin{table}\caption{Body tab}\label{t1}\end{table}
 \begin{acknowledgments}
 Thanks.
 \end{acknowledgments}
 \chapappendix{Proofs}
 Appendix text
 \begin{equation}y=2\end{equation}
+\begin{figure}\caption{Appendix fig}\label{f2}\end{figure}
+\begin{table}\caption{Appendix tab}\label{t2}\end{table}
 \chapappendix{}
 More
 \end{document}
