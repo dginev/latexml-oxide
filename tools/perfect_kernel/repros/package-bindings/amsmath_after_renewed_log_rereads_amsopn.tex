@@ -1,0 +1,14 @@
+% witness: synthetic (spie.cls's binding loads amsmath beyond the original, `amsmath_sty::require_amsmath_beyond_original`;
+%          the document's amsmath then runs again, as TeX's first load)
+% oracle:  pdflatex 0 `!`, "\log=\protected macro:->\qopname \relax o{log}" (amsopn.sty:81 redefines it after the
+%          author's `\renewcommand`), "Logs log x + sin y here."
+% engines: rust MAINDEC09d = 0/0, `\log` the author's (`\mathrm{LOG}x+\sin y`); TCILATEXAMS round 2 = 0/0, amsopn's
+% expect:  0 errors, 0 warnings; the formula `\log x+\sin y`, read `logarithm@(x) + sine@(y)`
+% status:  RED (MAINDEC09d) -> GREEN (TCILATEXAMS round 2)
+% preload: ar5iv.sty
+\documentclass{spie}
+\renewcommand{\log}{\mathrm{LOG}}
+\usepackage{amsmath}
+\begin{document}
+Logs $\log x+\sin y$ here.
+\end{document}

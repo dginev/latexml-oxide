@@ -1,4 +1,4 @@
-% witness: REV_TCILATEXAMS r1 S1 (synthetic; spie.cls's binding loads amsmath beyond the original, and with it amstext,
+% witness: synthetic ( spie.cls's binding loads amsmath beyond the original, and with it amstext,
 %          amsbsy, amsopn, amsgen: `amsmath_sty::amsmath_loaded_beyond_original`)
 % oracle:  pdflatex 0 `!`, "L: amstext=Y amsgen=Y amsmath=N amsbsy=N ." (TeX Live's spie.cls loads no AMS package;
 %          the document's amstext loads amsgen); without `\usepackage{amstext}` all four N

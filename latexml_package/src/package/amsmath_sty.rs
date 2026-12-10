@@ -4028,7 +4028,7 @@ const AMSMATH_PACKAGES: [&str; 4] = ["amstext.sty", "amsbsy.sty", "amsopn.sty", 
 /// original file does not load it — amsthm's amsgen (amsthm.sty loads nothing), llncs's amsbsy, xy's amstext: its
 /// definitions stay in force, and it and the amsgen it loaded count as not loaded unless they were before
 /// ([`amsmath_loaded_beyond_original`]), so tcilatex.tex's `\@ifpackageloaded{amsgen}` guard reads what TeX loaded
-/// (REV_TCILATEXAMS r1 q01-q03).
+/// (guard `perfect_kernel_batchtcilatexams::tcilatex_after_binding_loaded_ams_package_keeps_section`).
 pub fn require_ams_package_beyond_original(name: &str) -> Result<()> {
   let not_loaded_before = amsmath_packages_not_loaded();
   require_package(name, RequireOptions::default())?;

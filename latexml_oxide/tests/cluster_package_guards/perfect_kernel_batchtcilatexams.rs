@@ -248,11 +248,10 @@ fn tcilatex_delimited_fraction_forms() {
 }
 
 /// A paper that ships its tcilatex.tex (1108.5392's 2.5): the copy is read after the binding (a stand-in's copy,
-/// OXIDIZED_DESIGN_DIVERGENCES #731; this cut declares itself, 2.5's copies pass by their command set) and stops at its
-/// own guard (the binding's amsmath loaded), so the section's names are the binding's. This cut is a synthetic hybrid,
-/// 2.5's `\typeout` and amsgen leg with 5.0's guard
-/// (:854-870, `\aftergroup\ExitTCILatex` after `\fi`), which closes its conditional; 2.5's and 3.0's `\endinput` inside
-/// the `\else` leaves it open (repro `tcilatex_shipped_copy_ifx/`, row TCISHIPIFX).
+/// OXIDIZED_DESIGN_DIVERGENCES #731; this cut declares itself, 2.5's copies pass by their command set). This cut is a
+/// synthetic hybrid, 2.5's `\typeout` and amsgen leg with 5.0's guard (:854-870, `\aftergroup\ExitTCILatex` after
+/// `\fi`): no AMS package loaded in TeX, so its guard lets it continue to its end; `\QATOP` and `\stackunder` keep the
+/// binding's definitions, the copy's for its own code only (an `Info:provide` each).
 #[test]
 fn tcilatex_shipped_copy_keeps_section() {
   let copy = "\\ProvidesFile{tcilatex.tex}\n\\typeout{TCILATEX Macros for Scientific Word 2.5 <04 SEP 96>.}\n\\makeatletter\n\
@@ -272,6 +271,54 @@ fn tcilatex_shipped_copy_keeps_section() {
   assert_formulas(&xml, &[
     ("{a\\atop b}", "a FRACOP b"),
     ("x\\mathrel{\\mathop{=}\\limits_{k}}y", "x = _ k y"),
+  ]);
+}
+
+/// A paper's own 2.5 or 3.0 copy with no AMS package before `\input{tcilatex}`: its guard (2.5 :709-718, 3.0 :758-770)
+/// falls through its `\else` and the copy reads to its end, its `\ifx` closed (1108.5392, 1305.1383), as pdflatex 0 `!`
+/// and no "incomplete \ifx", `\QATOP` and `\stackunder` the binding's (repro `tcilatex_shipped_copy_ifx/`); 3.0's
+/// `{multiline}` (:1013-1015; amsmath has `{multline}`), which the binding does not define, is the copy's verbatim
+/// note, as pdflatex prints it, its spaces `\@vobeyspaces`'s no-break spaces (repro `tcilatex_shipped_copy_multiline/`).
+#[test]
+fn tcilatex_shipped_copy_reads_to_its_end() {
+  let (log, xml) = convert_files_with(
+    repro!("tcilatex_shipped_copy_ifx/tcilatex_shipped_copy_open_ifx.tex"),
+    &[(
+      "tcilatex.tex",
+      repro!("tcilatex_shipped_copy_ifx/tcilatex.tex"),
+    )],
+    Some(PRELOAD),
+  );
+  assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");
+  assert_formulas(&xml, &[
+    ("{a\\atop b}", "a FRACOP b"),
+    ("x\\mathrel{\\mathop{=}\\limits_{k}}y", "x = _ k y"),
+  ]);
+  assert_eq!(paragraphs(&xml), [[
+    "Ships",
+    "${a\\atop b}$",
+    ",",
+    "$x\\mathrel{\\mathop{=}\\limits_{k}}y$",
+    "and f."
+  ]]);
+  let (log, xml) = convert_files_with(
+    repro!("tcilatex_shipped_copy_multiline/tcilatex_shipped_copy_multiline.tex"),
+    &[(
+      "tcilatex.tex",
+      repro!("tcilatex_shipped_copy_multiline/tcilatex.tex"),
+    )],
+    Some(PRELOAD),
+  );
+  assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");
+  assert_eq!(paragraphs(&xml), [["Before f."], ["End."]]);
+  let doc = roxmltree::Document::parse(&xml).expect("well-formed XML");
+  let verbatims: Vec<String> = doc
+    .descendants()
+    .filter(|n| n.has_tag_name("verbatim"))
+    .map(without_ids)
+    .collect();
+  assert_eq!(verbatims, [
+    "<verbatim font=typewriter>You are using the \"multiline\" environment in a style in which it is not defined.\np\u{a0}=\u{a0}q</>"
   ]);
 }
 
@@ -307,7 +354,7 @@ fn errors(log: &str) -> Vec<String> {
 }
 
 /// amsmath before `\input{tcilatex}`: the guard ends the file (3.0 :761 "amsmath already loaded", 2.5 :715 through
-/// amsgen), `\Sp` and `\Sb` stay undefined and the author's `\newcommand`s define them — the paragraph whole (REV B1).
+/// amsgen), `\Sp` and `\Sb` stay undefined and the author's `\newcommand`s define them — the paragraph whole.
 #[test]
 fn tcilatex_ams_first_author_newcommand() {
   let xml = convert_clean(repro!("tcilatex_ams_first_author_newcommand.tex"));
@@ -422,7 +469,8 @@ fn tcilatex_copy_loading_amsmath_stops_ams_section() {
 /// `amsmath_sty::require_amsmath_beyond_original`) leaves amsgen not loaded, as TeX Live's spie.cls does: the
 /// document's own amsbsy then loads it and tcilatex.tex's guard (3.0 :767) ends the file. q04: `\stackunder`, `\Sb`,
 /// `\endSb` undefined, as pdflatex's 3 "Undefined control sequence", `\QATOP` the file's; q14: the author's later
-/// `\newcommand{\stackunder}[1]{\underset{#1}}` is the one read (REV_TCILATEXAMS r1 S1).
+/// `\newcommand{\stackunder}[1]{\underset{#1}}` is the one read (repro
+/// `tcilatex_beyond_original_then_amsbsy_author_stackunder.tex`).
 #[test]
 fn tcilatex_after_beyond_original_amsmath_reads_documents_amsgen() {
   let (log, xml) = convert_with(
@@ -469,7 +517,7 @@ fn beyond_original_amsmath_packages_count_as_not_loaded() {
 
 /// A binding that loads one of amsmath's packages where its original does not — amsthm's amsgen (amsthm.sty loads
 /// nothing), llncs's amsbsy, xy's amstext (`amsmath_sty::require_ams_package_beyond_original`) — leaves it not loaded,
-/// so tcilatex.tex's guard lets the AMS section in: pdflatex 0 `!` with the 3.0 copy (REV_TCILATEXAMS r1 q01-q03).
+/// so tcilatex.tex's guard lets the AMS section in: pdflatex 0 `!` with the 3.0 copy.
 #[test]
 fn tcilatex_after_binding_loaded_ams_package_keeps_section() {
   for preamble in [
@@ -489,4 +537,26 @@ fn tcilatex_after_binding_loaded_ams_package_keeps_section() {
       ),
     ]);
   }
+}
+
+/// A document's `\usepackage{amsmath}` after a class binding that loaded amsmath's packages beyond the original loads
+/// them as TeX's first load does, over what came between: llncs's amsbsy, then bm, then amsmath — amsbsy.sty:28's
+/// `\boldsymbol` replaces bm.sty:468's `\let\boldsymbol\bm` (pdflatex `\protect \boldsymbol`); spie's amsmath, then
+/// `\renewcommand{\log}`, then amsmath — amsopn.sty:81's `\log` replaces the author's (pdflatex prints "log").
+#[test]
+fn amsmath_after_class_binding_loads_its_packages_again() {
+  let xml = convert_clean(repro!("amsmath_after_bm_rereads_amsbsy.tex"));
+  let doc = roxmltree::Document::parse(&xml).expect("well-formed XML");
+  let maths: Vec<String> = doc
+    .descendants()
+    .filter(|n| n.has_tag_name("Math"))
+    .map(without_ids)
+    .collect();
+  assert_eq!(maths, [
+    "<Math mode=inline tex=\\boldsymbol{x}+\\boldsymbol{\\alpha}+\\bm{y} text=x + alpha + y><XMath ><XMApp \
+     ><XMTok meaning=plus role=ADDOP>+</><XMTok font=bold italic role=UNKNOWN>x</><XMTok font=bold italic \
+     name=alpha role=UNKNOWN>\u{3B1}</><XMTok font=bold italic role=UNKNOWN>y</></></></>"
+  ]);
+  let xml = convert_clean(repro!("amsmath_after_renewed_log_rereads_amsopn.tex"));
+  assert_formulas(&xml, &[("\\log x+\\sin y", "logarithm@(x) + sine@(y)")]);
 }

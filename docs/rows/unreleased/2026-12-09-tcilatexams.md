@@ -1,19 +1,13 @@
 ## Rows
 
-v0.8.2:
-
-  - TCISHIPIFX — [binding] a paper that ships tcilatex.tex 2.5 (1108.5392, guard :709-718) or 3.0 (1305.1383, guard
-    :758-770) reads it after the binding, which has loaded amsmath, so the copy's guard `\endinput`s inside its
-    `\ifx…\else` and leaves the conditional open: 1 `Warning:unexpected` ("Conditional \ifx started tcilatex.tex") per
-    such paper, where pdflatex with the copy alone warns nothing (with amsmath first it prints the same "\ifx … was
-    incomplete"); pre-existing; RED `tools/perfect_kernel/repros/package-bindings/tcilatex_shipped_copy_ifx/`; 1
-
 LONG_TAIL (v0.8.2+):
 
-  - TCIALIGNVERB — [binding] tcilatex.tex 2.5's verbatim stand-ins for `{align}`, `{gather}`, `{multiline}`, `{alignat}`,
-    `{xalignat}`, `{arrax}`, `{tabulax}` (:994-1092; "You are using the "align" environment in a style in which it is
-    not defined") and its `\tag`/`\@@eqncr`/`\endequation` patches (:1098-1152) are not defined: amsmath's environments
-    and `\tag`, which the binding loads, stand instead; 0 papers; 1
+  - TCIALIGNVERB — [binding] a paper without its own tcilatex.tex: the file's verbatim stand-ins for `{align}`,
+    `{gather}`, `{multiline}`, `{alignat}`, `{xalignat}`, `{arrax}`, `{tabulax}` (2.5 :994-1092; "You are using the
+    "align" environment in a style in which it is not defined") and its `\tag`/`\@@eqncr`/`\endequation` patches
+    (:1098-1152) are not defined: amsmath's, which the binding loads, stand instead, and `{multiline}`, `{arrax}`,
+    `{tabulax}` are `Error:undefined`; with a paper's own copy (no AMS package first) those three are the copy's
+    (`perfect_kernel_batchtcilatexams::tcilatex_shipped_copy_reads_to_its_end`); 0 papers; 1
   - TCISBCR — [alignment] `\\[dim]` and `\vspace` inside `\Sb … \endSb` (the shared `amstex::define_multilimits`,
     amstex too): `$\sum\Sb i \\[2pt] j \endSb w$` / `$\sum\Sb i \\ \vspace{3pt} j \endSb v$` — TeX's `\Let@` makes
     `\\` a `\cr`, so "[2pt]" is typeset at row 2's start and `\vspace` is a 3pt `\noalign` (0 `!`); ours takes "[2pt]"
@@ -22,13 +16,10 @@ LONG_TAIL (v0.8.2+):
     `\above`, `\…withdelims`, `\choose`, the `\lx@generalized@over` path) opens math silently and swallows the rest of
     the paragraph into a Math (`tex="a \atop bhere."`), 0 Errors, where pdflatex gives 3 "Missing $ inserted";
     pre-existing; 3
-  - AMSBEYONDREST — [binding] the rest of "a binding loads AMS packages its original does not": amsthm, llncs, xy and
-    amsmath beyond its original now leave amsgen/amstext/amsbsy/amsopn not loaded
-    (`amsmath_sty::require_ams_package_beyond_original`, guard
-    `perfect_kernel_batchtcilatexams::tcilatex_after_binding_loaded_ams_package_keeps_section`); not yet: aa_support's
-    amssymb and the class bindings' own amsthm loads (spie.cls loads no amsthm; `\@ifpackageloaded{amsthm}` true here),
-    sagej's amsbsy, arximspdf's amsopn (originals not read); `\documentclass{spie}\makeatletter
-    \@ifpackageloaded{amsthm}{Y}{N}` pdflatex N, ours Y; 1
+  - AMSBEYONDREST — [binding] AMS packages a binding loads where its original does not, still marked loaded:
+    aa_support's amssymb, the class bindings' own amsthm loads (spie.cls loads no amsthm), sagej's amsbsy, arximspdf's
+    amsopn (originals not read): `\documentclass{spie}\makeatletter\@ifpackageloaded{amsthm}{Y}{N}` pdflatex N, ours
+    Y; route each through `amsmath_sty::require_ams_package_beyond_original` (amsmath's packages) or its like; 1
   - TCIAAOLD — [binding] aa.cls without a paper's copy is assumed the old one (no amsmath, `aa_cls.rs`
     `shipped_class_loads_or("aa", "amsmath", false)`), so tcilatex.tex's AMS section is defined after it; today's aa.cls
     (v9.4 :205 `\RequirePackage[tbtags,fleqn]{amsmath}`) loads amsmath and TeX stops at the guard

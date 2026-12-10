@@ -690,7 +690,8 @@ freely copied and distributed.}
   }
   // The AMS section after the guard (2.5 <04 SEP 96> :719-1161, 1108.5392's copy; cond-mat0001144, hep-th0109212):
   // its own names; the AMS ones (`\dfrac`, `\binom`, `\text`, `\iint`, `\overrightarrow`, `\varinjlim`…) stay
-  // amsmath's, as do its verbatim `{align}`… stand-ins and `\tag`, `\@@eqncr`, `\endequation` patches.
+  // amsmath's; its verbatim `{align}`… stand-ins and `\tag`, `\@@eqncr`, `\endequation` patches are not defined (a
+  // paper's own copy defines those amsmath lacks, `{multiline}`…; row TCIALIGNVERB).
   RawTeX!(r##"
 \makeatletter
 \def\vspace@{\def\vspace##1{\crcr\noalign{\vskip##1\relax}}}%
