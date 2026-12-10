@@ -1394,19 +1394,113 @@ Rules that keep this file honest and mergeable:
   - TABLEFOOTNOTEXIFTHEN — [binding] (a Fatal new since IFSTUBRUNOFF) our tablefootnote binding loads no xifthen
     (tablefootnote.sty:52 `\RequirePackage{xifthen}`); 2509.20986's recovered text errs on it (101 Errors, the
     TooManyErrors Fatal, once IFSTUBRUNOFF keeps the text); pdflatex 0 `!`; 1
-  - AMSTHMEMBEDMARKUP — [binding] a class copy that inlines amsthm 2.20 replaces the kernel's `\newtheorem` and supplies
-    its own `{proof}`: theorems and proofs are trivlist items (a proof tagged "Proof.") where Perl (through OmniBus)
-    gives `ltx:theorem` and `ltx:proof` (`ltx_theorem_proof` from OmniBus's guess), and every `\ref` to such a theorem
-    silently prints the section number (38 refs in math0512035), "id1" outside a section: the `\label` is read before
-    the deferred head's `\item` (amsthm.sty:195) and lands on the section. A regression against Perl from raw classes
-    (OD #444): `load_class` reads the class raw (content.rs:5729-5766); the copy's `\renewcommand{\newtheorem}`
-    (icmart.cls:1014) replaces the kernel primitive (sect08.rs:1597, no lock); the copy's `{proof}` (icmart.cls:1362,
-    ap-jnmp.cls:1110) passes because the OD #596 lock (amsthm_sty.rs:342-363) is set only when the amsthm binding loads.
-    Reach 380 papers in 25 classes: 243 full inline (icmart, emsprocart, irmaems, icm2010, …), 137 `{proof}` only
-    (ws-procs11x85, ws-rv975x65, ap-jnmp, …); witnesses math0512035, math0612455, 1209.0223; minimal
-    `tools/perfect_kernel/repros/class-bindings/amsthm_inlined/class_copy_inlining_amsthm.tex`. Fix: load the amsthm
-    binding before a raw class carrying amsthm's interface, and lock `\newtheorem` against amsthm's copy body. Writer
-    AMSTHMMARKUP in flight; 3
+  - OMNIJOINTAUTHOR — [frontmatter] a regression against the previous main for papers that ship kapproc.cls: a joint
+    `\author{A$^1$, B$^2$, and C$^2$}` followed by one `\affil` (or `\email`) gives it to the last name only, through
+    OmniBus's `\author`/`\affil`/`\email`, which the binding now uses where base read the shipped copy raw and gave it
+    to all three. quant-ph0408146 (Sherson and Julsgaard lose the affiliation; Polzik keeps it), astro-ph0209066 (no
+    copy: Vanbeveren's e-mail and affiliation on De Donder, base alike). No word is lost (the affiliation prints once).
+    RED guard `perfect_kernel_batchkapproc::joint_author_shares_its_affiliation_red` (repro
+    class-bindings/kapproc/kapproc_joint_author_affil_red.tex): each author the `\author` names owns the affiliation; 2
+  - AMSTHMCOPYQED — [binding] a raw class routed to the amsthm binding by its code (OD #1279) loses its own end mark:
+    the binding loads first, so the class's `\newcommand{\qedsymbol}` (asl.cls:5200 `\mbox{$\dashv$}`: 0705.0395's 27
+    proofs end in ⊣ in the PDF and in the previous main, ∎ now) and `\providecommand{\qedsymbol}{QED}` (icmart,
+    math0512035; ap-jnmp, 1209.0223) leave the binding's ∎ (likewise amsthm's own □ in nyjm, 1410.0062's 10 proofs,
+    and univzil, math0511496); the same for the copy's `\proofname`, `\openbox`, `\qed` (`Info:ignore`). The charter
+    does not admit the copy's names yet: FIDELITY_CHARTER §5 says "A copy may supply only the **text names its binding
+    declares** … and only a standard-class derivative (OD #731 rule 13) or a copy routed to a binding by its
+    `\Provides` line (rule 14, 1402.7103)"; a signature-routed class is neither. Fix shape, if admitted: the amsthm
+    binding declares `\qedsymbol` a text name (`state::declare_copy_text_names`; `\proofname` is a kernel one already)
+    and a signature-routed class reads as a routed copy (`reading_a_routed_copy`), its `\qedsymbol` body passing
+    `text_body_refusal` (not probed); guards `copy_proof_is_the_bindings` and
+    `perfect_kernel_batchamsthmembed::class_copy_inlining_amsthm_defines_proof` then move from ∎ to "QED"; RED
+    `perfect_kernel_batchamsthmmarkup::copy_qedsymbol_is_the_copys_red`, repro
+    `class-bindings/amsthm_inlined/copy_qedsymbol_is_the_copys.tex`; 1
+  - PSFILEVSCALE — [digestion] the last `key=value` of a raw `\special{psfile=…}` is never read, and when the file name
+    is last no graphic is made, only `Info:ignored:special`: `PSFILE_REGEX` (tex_file_io.rs:6) and the per-key regex
+    (:277, the `SpecialPS` keys) end in `(?:\s|\})`, but the argument arrives without its braces. `psfile=fig1.eps`
+    alone and `hscale=45 vscale=45 psfile=fig1.eps` make no `<graphics>`; `\special{psfile="f.eps" hscale=45 vscale=45}`
+    keeps only `xscale` (the figure out of proportion); `psfile=f angle=-90` is not rotated; `hsize=`, `vsize=`,
+    `voffset=` last are dropped; a space before the `}` reads all. Same-host Perl loses the same: its emitter maps both
+    scales (TeX_FileIO.pool.ltxml:217-224) but reads them with the same two regexes (:181, :186), so a KPE and an OD
+    entry. Lost figures, 0 Errors: astro-ph9601083 (4 specials, `hscale=100 vscale=100 psfile=sketch.ps`), gr-qc9505014
+    (5), cmp-lg9712009 (11, `psfile=postree.pstex`); one scale only: math0408078 before BOXEDEPS (42 graphics
+    `xscale=0.4`), astro-ph9707336 (33 `{psfile="…" vscale=32 hscale=32}` figures `yscale=0.32` only; base and head
+    equal). Census of 35,942 papers (source grep, upper bounds): name-last 84 (38 in a `.tex`, 3 of 6 sampled lose
+    figures), key-last 242. Fix: both regexes accept the string's end (`(?:\s|\}|$)`), the per-key `Regex::new` seven
+    statics. Writer PSFILELAST in flight; 1
+  - HEPUNITSV1 — [binding] `\usepackage{hepunits}` written for hepunits 1.x loses every unit: TL 2025's hepunits
+    2.0.0 (2020/04/10) loads siunitx (:33) and declares its units with `\DeclareSIUnit`, free-standing only under its
+    `freestanding` option (:25, :37-39; the prefixed lengths, times and rates under `sicmds`), so siunitx 3.4.14 makes
+    each free unit `\protected` and `\ERROR` at `\begin{document}` (siunitx.sty:8369-8378; ours `siunitx_sty.rs`
+    `six_command_create`): `$m=125\,\GeV$` prints "m=125", a text unit an `<ERROR>`, one in math `\ERROR` in `tex=`.
+    TL 2025 pdflatex errs too (17 `!` on the probe); hepunits 1.1.1 (2007/09/27: amsmath, xspace, SIunits at :81-83,
+    each unit SIunits' `\addunit` :18, :88-172) prints "125 GeV". `hepunits_sty.rs` is siunitx plus the raw TL file
+    (Perl hepunits.sty.ltxml the same; assumed to lose the units silently, KPE #1181, not run). 166 run-423 papers
+    (of the 394 in the `\ERROR` cluster; 164 dated 2009-2020); witnesses 1104.2893 (31 `<ERROR>`), 1111.2437 (26),
+    1808.02634 (24), 1012.5966, 1510.07658, each 0 Errors with the 1.1.1 copy beside it (shipped in 1908.02179,
+    1202.1391). Fix, two routes: (a) without a version-2 option define 1.1.1's commands over `siunits_sty.rs`, still
+    loading siunitx (simulated: 5 of 5 clean); (b) version 2 with `freestanding` and `sicmds` forced plus the 1.x-only
+    names (`\lumiunits`, `\invcmsqpersec`), where SIunits' `\unit{5}{\GeV}` meets siunitx's one-argument `\unit`.
+    Guards: `[noprefixcmds]` leaves `\mm`, `\ns`, `\GeV` undefined as 1.1.1 does (:89, :121, :149), `\eV` defined;
+    `[freestanding]` and `\SI{5}{\GeV}` unchanged; a paper's own `\newcommand{\GeV}` errs "already defined"; 3
+  - MAINNOBEGIN — [io] main-file detection picks a `\documentclass` file with no `\begin{document}` while the real
+    main sits beside it: `Fatal:Document:Malformed`, 39 bytes of XML. main_tex.rs scores a file 3.0 and stops at its
+    first `\documentclass` (:165), so a preamble file with its own `\documentclass` ties with the main, the main's
+    later `\input{preamble}` is never a veto, and `drivers` (:174, the files with `\begin{document}`) never holds a
+    file that named `\documentclass` first; the tie falls to the `.bbl` filter (:319), the pdf marker, common names and
+    the alphabet (the driver veto at :246, 1402.3465, 2503.12837, covers only a class-less driver). Witnesses, picked →
+    real: 1710.02427 top-apj.tex → w49b_cloudy.tex, 2501.05096 mac.tex → recreationalweb.tex, 1409.3401
+    Header_eng.tex → relative-case-arxiv.tex, 1907.13413 Preamble.tex → Yousef201XCV-I.tex, 1501.01918
+    ArticleSettingsEngl.tex → Ehrenfeucht.tex, 1310.8238 abstract.tex → note2575.tex, 2407.16897
+    EGauthorGuidelines-eurovis24-full.tex → template.tex (7 of run 423's 42 no-root Fatals; the real main named:
+    1710.02427 0 Errors and 8,513 words, 2501.05096 166,019, 1409.3401 18,994, 1907.13413 23,101). Perl assumed the
+    same (Pack.pm's scan stops at `\documentclass` too; not re-read). Fix: among the top-score candidates, after the
+    `.bbl` filter, when one has an uncommented `\begin{document}` drop those with none (an OD entry beside OD #132).
+    Must stay: no candidate with `\begin{document}` (2506.15424, math0507272, alg-geom9606013), a `00README` entry,
+    math0202133 (ConTeXt's m-pictex inlined; e-TeX ends the file at its `\endinput`); guards beside
+    `driver_vetoes_the_preamble_it_inputs`; 1
+  - UTF8XUCS — [binding] `\usepackage[utf8x]{inputenc}` loads no ucs: `\PrerenderUnicode{éÉ}`,
+    `\PreloadUnicodePage{4}` and `\SetUnicodeOption{autogenerated}` err and print their argument as text, and
+    `\unichar{8364}` its digits; with `\usepackage{ucs}` added the document is clean (ucs_sty.rs:56 binds
+    `\PrerenderUnicode` as a no-op). The `utf8x` `.def` entry dispatches to utf8.def's loader
+    (latexml_package/src/lib.rs:721-723, after Perl's utf8x.def.ltxml, "a copy of utf8.def.ltxml for now": shared),
+    where utf8x.def:62 `\ifx\@nodocument\relax\else\AtEndOfPackage{\RequirePackage{ucs}}\fi` loads ucs; TL 2025
+    pdflatex reads no ucs.sty on the probe and errs 4 times (why the hook no longer fires is not rooted). 89 run-423
+    papers (`\PrerenderUnicode` undefined); witnesses 0706.2600, 0908.2125, 1305.0499 (a shared template; the paper's
+    only Error). Fix: the utf8x route requires the ucs binding at the end of inputenc and defines `\unichar`
+    (utf8x.def's own, € for 8364) if ucs does not; a KPE entry. Guards: `[utf8]` loads no ucs; `\usepackage{ucs}`
+    first unchanged; 1
+  - NOROOTREST — [expansion] run 423's "no root element" Fatals (empty output) whose main file is right: 18 papers
+    once MAINNOBEGIN's 7 are out (of 42; 15 no longer Fatal on the 2026-12-10 binary). Most have `\begin{document}` in
+    the picked main and an argument reader that runs to the file's end before it (hep-th9305103, 2611.28383 …); three
+    archives hold no complete document; math0202133 ends itself under e-TeX. Classify, then salvage what the reader
+    swallowed; mechanism not rooted, the tag provisional; 3
+  - PARAMSPECFATAL — [expansion] a definition whose parameters are "not in order" stops the conversion with a Fatal,
+    where TeX reports "Parameters must be numbered consecutively" and goes on (tex.web §476): 11 run-423 papers;
+    2412.11450 (`\in@@`, after a missing `\@lbibitem` argument: root that first), quant-ph0310101 (`\next`),
+    1711.06297 still Fatal; 2009.05456, 2102.06311 now Errors only; 3
+  - PARSEINTFATAL — [expansion] 2207.03859 ends in `Fatal:Document:Generic(ParseIntError { kind: InvalidDigit })` with
+    0 Errors (2 run-423 papers; 2106.15921 clean now): a `ParseIntError` turned into a Document Fatal
+    (error.rs:1738; gullet.rs:5361-5374 recovers one such site); not rooted, the tag provisional; 1
+  - ADDCHILDNULL — [schema] 2401.10137 (1 run-423 paper) ends in a Fatal `add_child encountered NULL pointer` after
+    `<ltx:note> isn't allowed in <#BrokenNode>`; not rooted, the tag provisional; 1
+  - BABELFONT — [binding] `\babelfont` raises babel's "only in LuaLaTeX and XeLaTeX" Error (babel.sty:2165, v25.15,
+    `\providecommand\babelfont{\bbl@error{only-lua-xe}{}{}{}}`; the real one is in the LuaTeX/XeTeX branch and we
+    identify as pdfTeX) and prints its arguments as body text: `\babelfont[punjabi]{rm}[Scale=1.1]{TeX Gyre Termes}`
+    starts the body "[punjabi]rm[Scale=1.1]TeX Gyre Termes" (lualatex 0 `!`; Perl 2 Errors and the same text). 110
+    run-423 papers, every one numbered 2512 or later (growing); witnesses 2607.24782, 2607.19201, 2605.26114,
+    2603.27356, 2608.28924, 2606.05678, 2607.23442, 2606.04964, 2609.10758, 2610.31821, 2605.08600, 2604.22517 (the
+    babel Error each one's only Error). Fix: after the raw load `\babelfont[langs]{family}[features]{font}` reads its
+    four arguments and does nothing, as `fontspec_sty.rs` treats `\setmainfont` (simulated: 0 Errors on all 12, 1-38
+    stray words gone); OD and KPE entries; `\babelprehyphenation`, `\babelposthyphenation` (babel.sty:2166) and
+    `\babeladjust{bidi…}` (:3949) not probed; 1
+  - LOOP423 — [expansion] run 423's loop Fatals keep an empty document: `Timeout:PushbackLimit` (228 papers; 16 of 23
+    sampled still Fatal with a 39-byte document on the 2026-12-10 binary) and `Timeout:Recursion` (106; 6 of 8).
+    Sub-clusters: pgfplots "nested axis environments" then the limit (1709.04302, 2410.06382, 2211.11156); a loop
+    right at `\begin{document}` (quant-ph0211014, gr-qc0309110, 2611.18145, 2508.18788); amsart/amsbook with a
+    Frontmatter key `scheme` (1704.02889, 1910.11719); 2610.37668 digests the whole paper and its `.bbl` before the
+    limit fires in its appendix and keeps nothing (R35.A, settled 2026-11-26: a resource Fatal keeps nothing; the
+    2605.25400 hazard, the build re-entering the loop). Mixed mechanisms: cluster and root each first; 3
 ---
 
 ## v0.8.2 worklist — ranked, untouched until v0.8.1 ships (DG 2026-11-28)
@@ -3105,6 +3199,46 @@ v0.8.1 ships. A new finding of those classes, or an approach-breaker, joins v0.8
     guard, so a TeX-faithful change to `apply_accent` (tex_character.rs) setting the outer mark beside the letter would
     pass every test. Add one: `\~{\^{o}}` → U+1ED7, `\'{\=x}` → x carrying both U+0301 and U+0304 (their order is
     NESTACCENTINNER's RED row), and no standalone U+00B4 or U+02DC; 1
+  - BOXEDEPSNEGTRIM — [post] a negative graphicx trim with `width` or `height` is clamped to the image's edge, not
+    padded with blank as pdfTeX does, and the cropped image is stretched to the size, so its ink is larger than the
+    PDF's: `\includegraphics[trim=-66bp 0 76bp 0,width=100pt]{f.eps}` (BoundingBox 0 0 200 100) shows the ink at
+    0.80 where pdflatex has 0.524 (util/image.rs `graphicx_crop_rect`). For boxedeps's own shape (a slide or a written
+    negative trim on the forced axis) the binding keeps the ink at TeX's scale since BOXEDEPS r2 (clamped trim +
+    `scale=` from the bounding box), but the forced box loses its blank margin until post pads a negative trim (a
+    100pt forced width shows a 65pt image); reach unmeasured; 3
+  - BOXEDEPSSPECIAL — [binding] the epsf/OzTeX driver special `\special{PSfile=f.eps llx=0 lly=0 urx=200 ury=100
+    rwi=900}` (boxedeps.tex:879-899 `\SetepsfEPSFSpecial`, also `\SetOzTeXEPSFSpecial`, `\SetDirectTeXEPSFSpecial`,
+    `\SetCMacTeXEPSFSpecial`) makes no graphic, only `Info:ignored:special`: a copy of boxedeps.tex the binding does
+    not answer (inlined in a preamble, or `\input` under another name) loses its figures in silence. The named routes
+    are the binding's since BOXEDEPS (math0408078's copy beside cond-mat0001390 and hep-ph0401210: 0 graphics before).
+    Fix shape: the `PSfile=` special read as `psfile=` already is (a graphic, `rwi`/`rhi` its size in tenths of bp); 1
+  - INPUTRELAX — [expansion] an `\input` met while scanning `\input`'s file name is expanded, where TeX inserts
+    `\relax` and ends the name (tex.web:7807-7809 `name_in_progress` → `insert_relax`): `X \input a.tex\input b.tex Y`
+    (pdflatex 0 `!`, "X AAA BBB Y") gives 1 Error `missing_file:a.texBBB` and "X Y"; Perl the same (KNOWN_PERL_ERRORS
+    #1428). Witness cs0603122 (`\input boxedeps.tex\input epsf.tex`): on BOXEDEPS 1 Error, from
+    `\SetRokickiEPSFSpecial` expanded during the name scan before boxedeps is loaded, and its 3 graphics kept; reach
+    not measured; 3
+  - DOCSTYLEOPTS — [binding] `\documentstyle[pkg]{<binding>}` drops its options when the class binding does not call
+    `ProcessOptions` (46 bindings call `LoadClass!("OmniBus")` without it): `\documentstyle[psfig]{sagej}` +
+    `\psfig{file=x.ps}` gives "\psfig undefined", where LaTeX 2.09 compatibility loads psfig.sty (Perl
+    latex_constructs.pool.ltxml:94-153 `\compat@loadpackages` loads only the options the class left unused). Fix: one
+    kernel rule, a class binding that processes no options leaves them all unused (kapproc's binding calls
+    `ProcessOptions!()` itself, astro-ph0306553). Reach not measured; 3
+  - AMSTHMCOPYSTYLE — [binding] a raw class that inlines amsthm (OD #1279) keeps the copy's `\theoremstyle`
+    (amsthm.sty:59, a `\newcommand` over the `\theoremstyle` autoload trigger, which `is_definable_latex` admits while
+    its `:autoload` flag is set, even after amsthm loaded) and `\th@definition`/`\th@remark`, so
+    `\theoremstyle{definition}` leaves the binding's theorems with plain style: a definition's body italic where
+    pdflatex and Perl set it upright (math0612455 "Definition 2.1"); typography only (charter §5); the stale trigger is
+    general: after `\usepackage{amsthm}` a class or the document's `\newcommand{\theoremstyle}` replaces the binding's
+    where Perl's `isDefinableLaTeX` ignores it (`\usepackage{amsfonts}\newcommand{\mathbb}[1]{BB#1}` then `$\mathbb{R}$`
+    gives BBR with 0 Errors, where LaTeX errs "already defined" and keeps its own); fix: `tex::unfired_autoload_package`
+    in `is_definable_latex`; repro `class-bindings/amsthm_inlined/copy_newtheorem_forms.tex`; symptom: the copy's
+    `\theoremstyle` stores its style name, which `frontmatter:unclaimed_store` reports as a lost word (2101.04481,
+    fcaa-var.cls: "not in the output: defi"; `\newtheoremstyle{defi}…\theoremstyle{defi}\maketitle` after a class
+    carrying amsthm's code warns on the previous main too; one more Warning in 18 of the 96 extra-class A/B papers); 2
+  - PSFILEQUOTE — [digestion] a quoted `psfile=` name holding a space (`\special{psfile="fig 1.eps"}`) is cut at the
+    space (`PSFILE_REGEX`, tex_file_io.rs:6; Perl TeX_FileIO.pool.ltxml:181 the same), so the figure is not found and
+    is lost; not in PSFILELAST; synthetic (no corpus witness); 1
 ---
 
 ## Silent-loss inventory — blocks the 98 % claim (user 2026-10-18)
