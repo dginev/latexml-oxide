@@ -202,6 +202,9 @@ LoadDefinitions!({
   }
   if matches!(jtype, 1 | 3 | 5) {
     RequirePackage!("geometry");
+    // (the class's own load, elsarticle.cls:1253: a document's `\usepackage[margin=1in]{geometry}` is LaTeX's "Option
+    // clash")
+    record_load_as_the_files_own("geometry.sty");
     let twocolumn = jtype == 5 || if_condition(&T_CS!("\\if@twocolumn"))?.unwrap_or(false);
     if !twocolumn {
       let (textheight, textwidth, footskip) = if jtype == 1 { ("562pt", "384pt", "12pt") } else { ("622pt", "468pt", "18pt") };

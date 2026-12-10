@@ -1,0 +1,17 @@
+% witness: the 1004.1307 shape with a caption.sty `\caption*` source line beside the numbered caption
+% oracle:  pdflatex 0 errors: "Table 1: Cap." / cell / "Source: here." / "Note." / "See 1."
+% engines: rust MAINDEC09d `Warning:malformed:_CaptureBlock_` + 4 errors; rust CAPINBLOCKPR 0
+% expect:  0 errors, 0 warnings; as without `\noindent`: the table holds its numbered caption and the unnumbered one (a
+%          `\caption*` has no tag and no list entry, so the box holds one numbered caption and the last unwrap places it)
+% status:  RED (MAINDEC09d) -> GREEN (CAPINBLOCKPR)
+\documentclass{article}
+\usepackage{caption}
+\begin{document}
+\begin{table}
+\hbox to \hsize{\hss\begin{minipage}[t]{5cm}\caption{Cap.}\label{t6}
+\begin{tabular}{c}cell\end{tabular}\par
+\caption*{Source: here.}\par
+\noindent Note.\end{minipage}\hss}
+\end{table}
+See \ref{t6}.
+\end{document}

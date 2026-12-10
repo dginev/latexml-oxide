@@ -1,0 +1,34 @@
+% witness: review of issue 1253's fix (enumitem itemize labels: `[label=$\diamond$]`, `itemize*`, `\setlist`, `\newlist`)
+% oracle:  pdflatex 0 `!`, "A 1. B 1. C 1. D 1. E ∗ †." (an itemize steps no counter: `\ref` prints the section's
+%          `\@currentlabel`; enumitem's enumerate label is its `\theenumi`)
+% engines: rust MAINDEC09c and Perl = "⋄ ‣ 1" "∗ ‣ 1" "∘ ‣ 1" "⋆ ‣ 1", "∗ ‣ 1" "† ‣ 1" (KNOWN_PERL_ERRORS #1420);
+%          pk/ISSUE1253 r0 = "⋄" "∗" "∘" "⋆": enumitem's itemize label is a `role="refnum"` tag (its `\the@itemi`)
+% expect:  0 errors, 0 warnings; an itemize item's reference keeps Perl's walk ("⋄ ‣ 1", row SHOWNREFNUM), an
+%          enumerate item's prints its label alone (OD #1267)
+% status:  RED (pk/ISSUE1253 r0: A-D; MAINDEC09c: E) -> GREEN (pk/ISSUE1253 r1)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+\documentclass{article}
+\usepackage[inline]{enumitem}
+\newlist{circles}{itemize}{1}
+\setlist[circles]{label=$\circ$}
+\begin{document}
+\section{Intro}
+\begin{itemize}[label=$\diamond$]\item a\label{it:a}\end{itemize}
+\begin{itemize*}[label=$\ast$]\item b\label{it:b}\end{itemize*}
+\begin{circles}\item c\label{it:c}\end{circles}
+\begin{enumerate}[label=$\ast$]\item d\label{it:d}\end{enumerate}
+\begin{enumerate*}[label=$\dagger$]\item e\label{it:e}\end{enumerate*}
+\setlist[itemize]{label=$\star$}
+\begin{itemize}\item f\label{it:f}\end{itemize}
+A \ref{it:a}.
+
+B \ref{it:b}.
+
+C \ref{it:c}.
+
+D \ref{it:f}.
+
+E \ref{it:d} \ref{it:e}.
+\end{document}

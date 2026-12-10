@@ -1,0 +1,12 @@
+% witness: SVJOURCLO round 1 (the review's probe d, by \input): svcmp.clo/svepj.clo read outside a svjour.cls copy, on no tree
+% oracle:  pdflatex with optbound.cls beside it: "! LaTeX Error: File `svcmp.clo' not found." (then the emergency stop, nonstop); likewise svepj.clo in the document
+% engines: rust SVJOURCLO 6ad0a6679fe = 0 errors, 0 warnings, "Bound.Bound." (both bindings loaded); MAINDEC09c = 1 error, 1 warning, "Unbound.Unbound."
+% expect:  1 error `missing_file:svepj.clo` (the document's \input), 1 warning `missing_file:svcmp.clo` (the class's); "Unbound.Unbound."
+% status:  RED (SVJOURCLO 6ad0a6679fe) -> GREEN (the commit after it)
+% preload: ar5iv.sty
+\documentclass{optbound}
+\begin{document}
+\input{svepj.clo}
+\ifdefined\communicated Bound.\else Unbound.\fi
+\ifdefined\hugehead Bound.\else Unbound.\fi
+\end{document}

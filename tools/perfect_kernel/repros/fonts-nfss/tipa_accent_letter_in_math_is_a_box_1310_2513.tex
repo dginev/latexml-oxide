@@ -4,9 +4,9 @@
 % witness: 1310.2513 (`\def\gst{\sliding{$g_4$}}`, `$\gst(K)$`; extraipa.sty:47 `\sliding` = `\tipxloweraccent`)
 % oracle:  pdflatex 0 `!`; "The genus g4(K) is here." (the sliding mark under g4)
 % engines: rust INT081G 1 error (Script _); perl 3 errors (`\sliding` undefined, then "Attempt to end mode math")
-% expect:  0 errors, 2 warnings (tipx's slot 9 has no combining mark: printed without it; U/tipx has no glyph map,
-%   read as OT1, since DINGBAT); the `g_4` formula an `\hbox` inside the enclosing formula
-% status:  RED (INT081G) -> GREEN (REGTAILB)
+% expect:  0 errors, 0 warnings; the `g_4` formula an `\hbox` inside the enclosing formula, the sliding mark U+0362
+%   after it (TIPA2896: extraipa_sty.rs; REGTAILB had 2 Warnings, tipx's slot 9 and U/tipx unmapped)
+% status:  RED (INT081G) -> GREEN (REGTAILB, TIPA2896)
 \documentclass{article}
 \usepackage{extraipa}
 \def\gst{\sliding{$g_4$}}

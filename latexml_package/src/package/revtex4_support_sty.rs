@@ -307,16 +307,10 @@ LoadDefinitions!({
   // latex_constructs.rs (arXiv-fork 23771504 removed the binding-local copies).
   DefConstructor!("\\acknowledgments", "<ltx:acknowledgements name='#name'>",
     properties => { Ok(stored_map!("name" => digest_in_group(T_CS!("\\acknowledgmentsname"))?)) });
-  // Tolerant close — see omnibus_cls.rs commentary on the
-  // \begin{acknowledgments} ... \bibliography ... \end{acknowledgments}
-  // pattern that auto-closes the env via \bibliography opening
-  // <ltx:bibliography>. Driver: 2202.04803 R=1 → R=0.
+  // A `\bibliography` in `{acknowledgments}` auto-closes the element; the end then passes with a Warning naming it
+  // (OD #1275). Driver 2202.04803.
   DefConstructor!("\\endacknowledgments", sub[document, _whatsit, _props] {
-    let cur = document.get_node().clone();
-    let has_open = document.findnode("ancestor-or-self::ltx:acknowledgements", Some(&cur)).is_some();
-    if has_open {
-      document.close_element("ltx:acknowledgements")?;
-    }
+    engine::latex_constructs::end_acknowledgements(document, "acknowledgments")?;
   });
   DefMacro!("\\acknowledgmentsname", "Acknowledgements");
   Let!("\\acknowledgements", "\\acknowledgments");

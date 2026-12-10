@@ -1,0 +1,26 @@
+% witness: synthetic (IFSTUBRUNOFF tex.web audit F1, probe p7: the cell's own v-part holds a balanced conditional,
+%          `<{\ifmmode\relax\fi}`, whose `\fi` closes its own `\ifmmode`, not the name)
+% oracle:  pdflatex (TL 2025) 1 `!` line ("Undefined control sequence"); `xa | b`, `c | d`, "After the table."
+% engines: rust base 3 errors 1 warning, nothing after "Before the table."; IFSTUBRUNOFF round 2 the same (any
+%          conditional in a v-part counted as a closer); perl not run (KNOWN_PERL_ERRORS #1422)
+% expect:  1 error. The dry run counts the v-part's levels as the skip does: `\ifmmode` opens, its `\fi` closes it, and
+%          nothing closes `\ifX` (OD #1269)
+% status:  RED -> GREEN (IFSTUBRUNOFF round 3)
+% preload: ar5iv.sty
+% row:     errors 1
+% row:     has `<td align="center" xml:id="p1.1.1.1.1">x<ERROR class="undefined" xml:id="p1.1.1.1.1.1">\ifX</ERROR>a</td>`
+% row:     has `<td align="center" xml:id="p1.1.1.1.2">b</td>`
+% row:     has `<td align="center" xml:id="p1.1.1.2.2">d</td>`
+% row:     has `<p xml:id="p2.1">After the table.</p>`
+\documentclass{article}
+\usepackage{array}
+\newcolumntype{M}{c<{\ifmmode\relax\fi}}
+\begin{document}
+Before the table.
+\begin{tabular}{Mc}
+x\ifX a & b \\
+c & d \\
+\end{tabular}
+
+After the table.
+\end{document}

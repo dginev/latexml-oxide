@@ -1,0 +1,15 @@
+% witness: none (review REV_BINDGAPS3 r0+r1 B2); the copy neurips_2022.sty:35 `\usepackage[verbose=true,letterpaper]
+%   {geometry}` after neurips_sty.rs loaded geometry: the copy's load is the one TeX sees, its options set the paper
+% oracle: pdflatex 0 errors (TL 2025, -no-shell-escape, with neurips_2022.sty beside it), "Paper PW=614.295pt
+%   PH=794.96999pt."
+% engines: rust MAINDEC09c letter (geometry ignores the class's a4paper); BINDGAPS3 round 1 597.50787pt x 845.04684pt
+%   (the repeat's options dropped)
+% expect: 0 Errors, 0 warnings; "Paper PW=614.295pt PH=794.96999pt."
+% mechanism: geometry_sty.rs names \Gm@opt its repeat-load setter (binding/content.rs apply_new_options_on_reload)
+% status: RED (BINDGAPS3 6ffeabc2638) -> GREEN (BINDGAPS3 round 2)
+% preload: ar5iv.sty
+\documentclass[a4paper]{article}
+\usepackage{neurips_2022}
+\begin{document}
+Paper PW=\the\paperwidth\ PH=\the\paperheight.
+\end{document}

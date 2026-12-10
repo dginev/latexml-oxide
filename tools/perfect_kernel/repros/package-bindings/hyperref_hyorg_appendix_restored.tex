@@ -1,0 +1,17 @@
+% witness: none (the save used as a value: a class undoing hyperref's wrapper, as pittetd.cls does `\HyOrg@maketitle`)
+% oracle: pdflatex 0 errors, "A App"
+% engines: rust MAINDEC09c 1 Error (`\appendix` undefined at its use)
+% expect: 0 Errors, 0 warnings; the second unit an <appendix> "A"
+% mechanism: hyperref binding `\let\HyOrg@appendix\appendix`
+% status: RED (MAINDEC09c) -> GREEN (BINDGAPS3)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{hyperref}
+\makeatletter
+\AtBeginDocument{\let\appendix\HyOrg@appendix}
+\makeatother
+\begin{document}
+\section{One} Text.
+\appendix
+\section{App} Appendix text.
+\end{document}

@@ -1,0 +1,10 @@
+% witness: review of SVJOURCLO (probe f): a missing .clo whose version-stripped name is bound (svcmp2.clo -> svcmp.clo)
+% oracle:  pdflatex with optmissing.cls beside it: "! LaTeX Error: File `svcmp2.clo' not found." (then the emergency stop, nonstop)
+% engines: rust SVJOURCLO e7799233232 = 0 errors, 1 warning `missing_file:svcmp2` (the name lost its .clo); MAINDEC09c = 1 warning `missing_file:svcmp2.clo`
+% expect:  0 errors, 1 warning `missing_file:svcmp2.clo`; "Unbound.": no svcmp.clo binding loaded for it
+% status:  RED (SVJOURCLO r0) -> GREEN (SVJOURCLO r1)
+% preload: ar5iv.sty
+\documentclass{optmissing}
+\begin{document}
+\ifdefined\communicated Bound.\else Unbound.\fi
+\end{document}

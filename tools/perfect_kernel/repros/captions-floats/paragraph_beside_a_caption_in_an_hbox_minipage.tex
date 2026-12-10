@@ -1,0 +1,18 @@
+% witness: the inline-sectioning shape of the CAPINBLOCK census (1703.03459 `\paragraph`s, 2609.22868 `\section`s beside a
+%          caption in a boxed minipage)
+% oracle:  pdflatex 0 errors: "Table 1: Cap nineteen." / cell / "Note nineteen." / "Para Text." / "See 1."
+% engines: Perl and rust MAINDEC09d `Warning:malformed:_CaptureBlock_` + 4 errors (toccaption, caption, para, paragraph in
+%          `ltx:block`); rust CAPINBLOCK the same, byte-identical (the last unwrap places no `ltx:paragraph`)
+% expect:  the table holds its caption, the `\paragraph` placed after the box (row CAPINSECT,
+%          docs/rows/unreleased/2026-12-09-capinblock.md)
+% status:  RED (SHARED; CAPINBLOCK leaves it as it was)
+\documentclass{article}
+\begin{document}
+\begin{table}
+\hbox to \hsize{\hss\begin{minipage}[t]{5cm}\caption{Cap nineteen.}\label{t19}
+\begin{tabular}{c}cell\end{tabular}\par
+\noindent Note nineteen.
+\paragraph{Para} Text.\end{minipage}\hss}
+\end{table}
+See \ref{t19}.
+\end{document}

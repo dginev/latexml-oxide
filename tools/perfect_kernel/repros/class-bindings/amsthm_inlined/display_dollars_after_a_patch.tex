@@ -1,0 +1,16 @@
+% witness: none in the census (2,156 of 35,942 papers patch a command; none patches `\[`); the direction OD #1276 opens:
+%   code that edits `\[`'s body before its `$$` (xpatch here; etoolbox `\patchcmd`, a macro giving `$$`, `\@gobble`)
+% oracle:  pdflatex TL 2025: 0 `!`, "PATCH OK", "Before. a+b After." (xpatch patches the robust `\[ `, whose `$$` is
+%   latex.ltx:15716's); legacy-TL (LaTeX 2004's `\[` restored): 0 `!`, the same
+% engines: rust MAINDEC09d = 0 errors ("PATCH FAILED": no `$$` to patch), AMSTHMEMBED r0 = 1 error (the helper's
+%   delimited read found `\relax`), perl = 9 errors (xpatch does not load there: `\xpatchcmd` undefined)
+% expect:  0 errors 0 warnings; "PATCH OK"; the display as a plain `\[ a+b \]` gives it, byte for byte
+% status:  RED (AMSTHMEMBED r0) -> GREEN (AMSTHMEMBED r1: the helper takes only two shifts that follow it)
+\documentclass{article}
+\usepackage{xpatch}
+\xpatchcmd{\[}{$$}{\relax$$}{\typeout{PATCH OK}}{\typeout{PATCH FAILED}}
+\begin{document}
+Before.
+\[ a+b \]
+After.
+\end{document}

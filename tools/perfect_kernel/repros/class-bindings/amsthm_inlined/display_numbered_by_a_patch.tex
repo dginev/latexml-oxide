@@ -1,0 +1,18 @@
+% witness: none in the census; the "number every display" recipe (xpatch on `\[`'s `$$` and `\]`'s `\dollardollar@end`)
+% oracle:  pdflatex TL 2025: 0 `!`, "OPEN OK", "CLOSE OK", "Before. a+b (1) After."
+% engines: rust MAINDEC09d = 0 errors, unnumbered ("OPEN FAILED"); AMSTHMEMBED r0 = 1 error; AMSTHMEMBED r1 = 0 errors,
+%   unnumbered ("OPEN OK", "CLOSE FAILED": our `\]` is `\lx@end@display@math`, with no `\dollardollar@end`); perl =
+%   16 errors (xpatch does not load there), unnumbered
+% expect:  0 errors 0 warnings; the display numbered (1)
+% status:  RED (numbering; row AMSTHMEMBEDPATCH-END); the 0 errors are GREEN (AMSTHMEMBED r1)
+\documentclass{article}
+\usepackage{xpatch}
+\makeatletter
+\xpatchcmd{\[}{$$}{\begin{equation}}{\typeout{OPEN OK}}{\typeout{OPEN FAILED}}
+\xpatchcmd{\]}{\dollardollar@end}{\end{equation}}{\typeout{CLOSE OK}}{\typeout{CLOSE FAILED}}
+\makeatother
+\begin{document}
+Before.
+\[ a+b \]
+After.
+\end{document}

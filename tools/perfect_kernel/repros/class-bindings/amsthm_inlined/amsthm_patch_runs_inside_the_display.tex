@@ -1,0 +1,17 @@
+% witness: as amsthm_patch_reads_the_display_dollars.tex (math0512035, 1209.0223)
+% oracle:  pdflatex TL 2025: 3 `!` (robust `\[`); legacy-TL (LaTeX 2004's `\[` restored, as there): 0 `!`, "A displaymath
+%   B center." — the patched `\def\@currenvir{displaymath}` runs inside the display's group, local to it
+% engines: rust MAINDEC09d = 3 errors, perl = 7 errors
+% expect:  0 errors 0 warnings; the display shows "displaymath", the text after it "center"
+% status:  RED (MAINDEC09d) -> GREEN (AMSTHMEMBED)
+\documentclass{article}
+\makeatletter
+\def\@tempa#1$#2#3\@nil{\def\[{#1$#2\def\@currenvir{displaymath}#3}}
+\expandafter\@tempa\[\@nil
+\def\cur{\@currenvir}
+\makeatother
+\begin{document}
+\begin{center}
+A \[ \mbox{\cur} \] B \cur.
+\end{center}
+\end{document}

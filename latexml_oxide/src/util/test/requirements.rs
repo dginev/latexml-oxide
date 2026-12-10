@@ -160,9 +160,22 @@ pub mod fixtures {
     ),
   ];
 
+  /// `tests/fonts` (Perl t/22_fonts.t): tipa with its tone and extraipa options (LaTeXML PR 2896's t/fonts/tipa).
+  pub static FONTS: &RequirementTable = &[(
+    "tipa",
+    Requirements::packages(&[
+      "tipa.sty",
+      "t3enc.def",
+      "tone.sty",
+      "extraipa.sty",
+      "tipx.sty",
+    ]),
+  )];
+
   /// The table of fixture directory `dir` (`tests/structure`), if it has one here.
   pub fn table(dir: &str) -> Option<&'static RequirementTable> {
     match dir.trim_end_matches('/') {
+      "tests/fonts" => Some(FONTS),
       "tests/structure" => Some(STRUCTURE),
       "tests/cluster_regressions" => Some(CLUSTER_REGRESSIONS),
       _ => None,

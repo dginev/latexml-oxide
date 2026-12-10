@@ -1,0 +1,12 @@
+% witness: the 56 census papers shipping svepj.clo, svcmp.clo or svglobal.clo (hep-ph0504019, 0710.1789, cond-mat0109175, 0710.3603)
+% oracle:  pdflatex with the real svjour.cls and svepj.clo: 0 errors; "Body.", "Read." (svjour.cls:227 `\describelabel`, after the journal check)
+% engines: rust MAINDEC09c (c97642d169a) = 0 errors, 0 warnings; the shipped svepj.clo read as part of the copy
+% expect:  as MAINDEC09c (no-regression): the shipped file is read, its binding not loaded
+% status:  GREEN (MAINDEC09c) -> GREEN (SVJOURCLO), no-regression
+% preload: ar5iv.sty
+\documentclass[epj]{svjour}
+\begin{document}
+\hugehead
+Body.
+\describelabel{Read.}
+\end{document}

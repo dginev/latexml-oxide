@@ -1,0 +1,24 @@
+% witness: 2009.06413, 2102.01824, 2205.06372 (`\usepackage[vlines]{tabularht}`, the environments unused)
+% oracle:  pdflatex 0 `!`; the tabulars as written
+% engines: rust MAINDEC09d: 5 errors ("Missing DVI driver", "Unsupported driver", `\tabH@headerps` undefined, a
+%          stray `\fi`: the `vlines` part runs past the file's `\endinput`, note ENDINPUTPUTBACK; `\tabH@literalps`
+%          undefined, its PostScript printed); Perl 4 errors (`{tabularht}`, `\interrowspace` undefined), 1 warning
+% expect:  0 errors, 0 warnings; the options accepted, the rule fill a print feature
+% status:  RED (MAINDEC09d) -> GREEN (pk/RAWBIND2)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<td align="left" border="l r" xml:id="p1.1.1.1">a</td>`
+% row:     has `<td align="left" border="l r" xml:id="p2.1.1.1">c</td>`
+\documentclass{article}
+\usepackage[vlines]{tabularht}
+\begin{document}
+\begin{tabular}{|l|l|}
+a & b
+\end{tabular}
+
+\begin{tabularht}{1cm}{|l|l|}
+c & d\\ \interrowspace[1]{2mm}
+e & f
+\end{tabularht}
+\end{document}

@@ -1,0 +1,23 @@
+% svjour3's {acknowledgements} (sv_support binding): a list stays inside, and a `\section*` closes the second one,
+% whose `\end` passes with a Warning (OXIDIZED_DESIGN_DIVERGENCES #1275).
+% witness: none named (the svjour3 papers of the run-423 cluster)
+% oracle:  pdflatex 0 errors with a paper's svjour3.cls and svglov3.clo beside it (not in TeX Live 2025)
+% engines: rust base 2 errors, head 0 errors 1 warning; perl 2 errors
+% expect:  0 errors, 1 warning naming <ltx:section>; the itemize inside the first acknowledgements
+% status:  RED -> GREEN (ACKBLOCK)
+\documentclass{svjour3}
+\begin{document}
+\title{T}\author{A}\institute{I}\maketitle
+\section{Intro}
+Body text.
+\begin{acknowledgements}
+We thank:\begin{itemize}\item Alice\end{itemize}for help.
+\end{acknowledgements}
+\begin{acknowledgements}
+We thank Bob.
+
+\section*{Conflict of interest}
+None declared.
+\end{acknowledgements}
+After acks.
+\end{document}
