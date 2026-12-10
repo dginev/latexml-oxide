@@ -551,71 +551,55 @@ impl Resolver {
     }
   }
 
-  /// An unlabelled contact today's gave the last author of a call that names several on one line (`api:annotate:last`,
-  /// Perl's last parent: Base_Utility.pool.ltxml:516-530), when today's grid left the pile as it is: an affiliation or an
-  /// address every name of the line's ([`Resolver::call_line`]), as the class prints it under the whole line and as
-  /// Perl's one creator of the call held it (OmniBus.cls.ltxml:93; DG's FMWITNESS ruling of 2026-11-27); an e-mail of
-  /// one address the name it spells (`respell_emails`), else no one name's, an address being one person's: the block
-  /// (FIDELITY_CHARTER §4). quant-ph0408146's `\author{J. Sherson$^1$, B. Julsgaard$^2$, and E. S.
-  /// Polzik$^2$}\affil{…}`, astro-ph0209066 (OXIDIZED_DESIGN_DIVERGENCES #1283).
+  /// An unlabelled affiliation or address today's gave the last author of a call naming several on one line is every
+  /// name's of the line ([`Resolver::call_line`]; quant-ph0408146, OXIDIZED_DESIGN_DIVERGENCES #1283).
   pub(super) fn share_call_lines(&mut self) {
     if self.upfront_grid {
       return;
     }
-    // (each contact to move: its holder, the contact, and its owners — none for the block)
+    // (each contact to move: its holder, the contact, and the line's names)
     let mut moves: Vec<(usize, Assoc, Vec<usize>)> = Vec::new();
     for c in self.live() {
       let creator = &self.out.creators[c];
-      let placed = |a: &&Assoc| a.label.is_none() && a.rule == "api:annotate:last";
+      let placed = |a: &&Assoc| {
+        a.label.is_none()
+          && a.rule == "api:annotate:last"
+          && matches!(
+            a.role.as_str(),
+            "affiliation" | "address" | "altaffiliation"
+          )
+      };
       for a in creator
         .affiliations
         .iter()
         .chain(&creator.contacts)
         .filter(placed)
       {
-        let affiliation = matches!(
-          a.role.as_str(),
-          "affiliation" | "address" | "altaffiliation"
-        );
-        if !affiliation && a.role != "email" {
-          continue;
-        }
-        // (several of the role are a pile today's grid could not part — amsart's `\email{}` before three
-        // `\address`/`\email` pairs, 1302.1274 —, no evidence of one shared item: left as they are)
-        if creator
+        // (several of the role are a pile today's grid could not part — 1302.1274, row JOINTPILE —, and an entry printing
+        // marks of its own is several names' lines — cond-mat0105187, row MARKEDBLOBSHARE: left as they are)
+        let pile = creator
           .affiliations
           .iter()
           .chain(&creator.contacts)
           .filter(placed)
           .filter(|b| b.role == a.role)
           .count()
-          > 1
+          > 1;
+        if pile
+          || a
+            .source
+            .is_some_and(|(at, _)| self.line_marked.contains(&at))
         {
           continue;
         }
         let line = self.call_line(c, &a.role, a.source);
-        if line == [c] {
-          continue;
-        }
-        if affiliation {
+        if line != [c] {
           moves.push((c, a.clone(), line));
-        } else if let [address] = addresses_in(&a.text).as_slice()
-          && self.spelled(address, &line).is_none()
-        {
-          moves.push((
-            c,
-            a.clone(),
-            if line.len() == 1 { line } else { Vec::new() },
-          ));
         }
       }
     }
     for (c, assoc, owners) in moves {
-      let rule = if owners.is_empty() {
-        s!("{} api:annotate:line owner:block", assoc.rule)
-      } else {
-        s!("{} api:annotate:line", assoc.rule)
-      };
+      let rule = s!("{} api:annotate:line", assoc.rule);
       // (the holder keeps its copy in its place, tagged, when it is one of the line's owners)
       let holder = &mut self.out.creators[c];
       let held =
@@ -633,10 +617,6 @@ impl Resolver {
         holder.affiliations.remove(at);
       } else if let Some(at) = holder.contacts.iter_mut().position(|a| held(&a)) {
         holder.contacts.remove(at);
-      }
-      if owners.is_empty() {
-        self.attach(None, Assoc { rule, ..assoc }, false);
-        continue;
       }
       for owner in owners.into_iter().filter(|&o| o != c) {
         self.attach(
@@ -2137,40 +2117,35 @@ impl Resolver {
   pub(super) fn answer_listed_emails(&mut self) {
     let live = self.live();
     for (addresses, assoc, owners, rule) in std::mem::take(&mut self.listed_emails) {
-      // (a list after a call naming several on one line, when today's grid left the pile as it is (`share_call_lines`):
-      // one address per name of the line, every spelled one at its name's place, the name at its place —
-      // FIDELITY_CHARTER §4's author-order step, `\author{Dany Vanbeveren and Erwin De Donder}`'s `\email{dvbevere@…,
-      // ededonde@…}`, astro-ph0209066 —, else an unspelled address no one name's, an address being one person's: the block)
-      let (owners, line) = match owners.as_slice() {
+      // (a list of one address per name of the call's line, every spelled one at its name's place: each the name at its
+      // place — FIDELITY_CHARTER §4's author-order step, astro-ph0209066's `dvbevere@…, ededonde@…`; OD #1283)
+      let line = match owners.as_slice() {
         [c] if !self.upfront_grid && rule == "api:annotate:last" => {
-          let line = self.call_line(*c, "email", assoc.source);
-          let several = line.len() > 1;
-          (if several { line } else { owners }, several)
+          self.call_line(*c, "email", assoc.source)
         },
-        _ => (owners, false),
+        _ => Vec::new(),
       };
-      let rule = if line {
+      let spelled: Vec<Option<usize>> = addresses.iter().map(|a| self.spelled(a, &live)).collect();
+      let in_order = line.len() > 1
+        && line.len() == addresses.len()
+        && spelled
+          .iter()
+          .zip(&line)
+          .all(|(s, c)| s.is_none_or(|s| s == *c));
+      let rule = if in_order {
         s!("{rule} api:annotate:line")
       } else {
         rule
       };
-      let spelled: Vec<Option<usize>> = addresses.iter().map(|a| self.spelled(a, &live)).collect();
-      let in_order = line
-        && owners.len() == addresses.len()
-        && spelled
-          .iter()
-          .zip(&owners)
-          .all(|(s, c)| s.is_none_or(|s| s == *c));
       for (at, (address, spelled)) in addresses.into_iter().zip(spelled).enumerate() {
         let (to, tag) = match spelled {
-          Some(owner) => (vec![Some(owner)], "owner:spelled"),
-          None if in_order => (vec![Some(owners[at])], "owner:order"),
-          None if line => (vec![None], "owner:block"),
-          None => (owners.iter().copied().map(Some).collect(), "owner:call"),
+          Some(owner) => (vec![owner], "owner:spelled"),
+          None if in_order => (vec![line[at]], "owner:order"),
+          None => (owners.clone(), "owner:call"),
         };
         for owner in to {
           self.attach(
-            owner,
+            Some(owner),
             Assoc {
               rule: s!("{rule} ruling3:written-out {tag}"),
               text: address.clone(),

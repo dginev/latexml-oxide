@@ -454,6 +454,9 @@ impl Resolver {
         self.lined.push((index, text.clone(), lined));
       }
     }
+    if splits_contacts && lines_marked(events) {
+      self.line_marked.push(index);
+    }
     let role_owned = contact_role(Some(role), &text);
     let role = if tag == "ltx:contact" {
       role_owned.as_str()

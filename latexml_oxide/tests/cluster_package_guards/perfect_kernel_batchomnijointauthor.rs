@@ -1,11 +1,13 @@
-//! Guards for OMNIJOINTAUTHOR: an unlabelled affiliation, address or e-mail set after one `\author` call that names
-//! several people on one line is that line's (the resolver's `call_line`, OXIDIZED_DESIGN_DIVERGENCES #1283; DG's
-//! FMWITNESS ruling of 2026-11-27). Witnesses quant-ph0408146 (`\author{J. Sherson$^1$, B. Julsgaard$^2$, and E. S.
+//! Guards for OMNIJOINTAUTHOR: an unlabelled affiliation or address set after one `\author` call that names several
+//! people on one line is that line's (the resolver's `call_line`, OXIDIZED_DESIGN_DIVERGENCES #1283; DG's FMWITNESS
+//! ruling of 2026-11-27). Witnesses quant-ph0408146 (`\author{J. Sherson$^1$, B. Julsgaard$^2$, and E. S.
 //! Polzik$^2$}` and one `\affil`, ships kapproc.cls) and astro-ph0209066 (`\author{Dany Vanbeveren and Erwin De
 //! Donder}`, one `\affil`, two addresses). One guard per path: the shared affiliation (XML and HTML), the e-mail no name
-//! spells (the block's), the address list by place, a line's name a mark answers left out, the row above ending the
-//! line, an unmarked line directly under marked names (IEEEtran), amsart's `\address`; and the controls the brief names (one `\author` per name, marked lines, AASTeX 5). Each
-//! repro is pdflatex-checked (0 `!`) and converts with no Error or Warning.
+//! spells (left where Perl's rule puts it), the e-mail spelling an author off the line, the address list by place, a
+//! line's name a mark answers left out, the row above ending the line, an unmarked line directly under marked names
+//! (IEEEtran), amsart's `\address`, an entry with marks of its own left whole; and the controls the brief names (one
+//! `\author` per name, marked lines, AASTeX 5). Each repro is pdflatex-checked (0 `!`) and converts with no Error or
+//! Warning.
 
 use latexml::util::test::{convert_to_html_page, convert_with, error_count, warning_count};
 
@@ -87,22 +89,42 @@ fn joint_author_html_shares_its_affiliation() {
   );
 }
 
-/// An `\email` after the joint line whose address spells none of its names is no one name's (FIDELITY_CHARTER §4: an
-/// address that spells no one is not guessed onto an author; an address is one person's): the block's, a creator of its
-/// own, printed once as TeX prints it. Base gave it, and the affiliation, to Cy Cole alone.
+/// An `\email` after the joint line whose address spells none of its names stays where Perl's rule puts it, the last
+/// name's: an address is one person's, and no nameless creator is made for it (FMNAMELESS, DG 2026-11-27; row
+/// JOINTEMAILNOTE). OMNIJOINTAUTHOR r0 made it a creator of its own (1110.4868, 1910.08220, 2001.07138, 2109.10467,
+/// astro-ph9803258).
 #[test]
-fn joint_author_email_no_name_spells_is_the_blocks() {
+fn joint_author_unspelled_email_stays_the_last_names() {
   let xml = convert_clean(kapproc!("kapproc_joint_author_affil_email.tex"));
   assert_eq!(
     creators(&xml),
     want(&[
       &["Ann Able", "affiliation=Univ X"],
       &["Bob Baker", "affiliation=Univ X"],
-      &["Cy Cole", "affiliation=Univ X"],
-      &["email=office@x.org"],
+      &["Cy Cole", "affiliation=Univ X", "email=office@x.org"],
     ]),
     "{xml}"
   );
+}
+
+/// An `\email` after a joint line that spells an author of an earlier call is that author's (`respell_emails`, any
+/// live author), kapproc and amsart; the line's own `\affil`/`\address` both its names'. OMNIJOINTAUTHOR r0 made the
+/// address a creator of its own (review B2, probes r17 and r18).
+#[test]
+fn email_spelling_an_author_off_the_line_is_that_authors() {
+  let wanted = |role: &str| {
+    want(&[
+      &["Ann Able", &format!("{role}=Univ X"), "email=able@x.org"],
+      &["Bob Baker", &format!("{role}=Univ Y")],
+      &["Cy Cole", &format!("{role}=Univ Y")],
+    ])
+  };
+  let xml = convert_clean(kapproc!("kapproc_joint_author_email_spells_other.tex"));
+  assert_eq!(creators(&xml), wanted("affiliation"), "{xml}");
+  let xml = convert_clean(include_str!(
+    "../../../tools/perfect_kernel/repros/sectioning-frontmatter/amsart_joint_author_email_spells_other.tex"
+  ));
+  assert_eq!(creators(&xml), wanted("address"), "{xml}");
 }
 
 /// A list of one address per name of the line, none spelling another name than its place's: each the name at its place
@@ -204,6 +226,27 @@ fn amsart_joint_author_address_is_each_names() {
     ],]),
     "{xml}"
   );
+}
+
+/// An entry whose lines carry marks of their own stays whole on the last name, as before (the fail-safe of row
+/// MARKEDBLOBSHARE, `lines_marked`): a superscript mark (`Univ X \\ $^*$Univ Y`, cond-mat0105187, cond-mat0502211) and a
+/// hand-printed number leading a line (`(1) Univ X \\ (2) Univ Y`, astro-ph0309439). OMNIJOINTAUTHOR r0 copied each
+/// to every name.
+#[test]
+fn an_entry_with_marks_of_its_own_is_not_shared() {
+  let xml = convert_clean(kapproc!("kapproc_joint_author_marked_lines_stay_whole.tex"));
+  assert_eq!(creator_elements(&xml), [
+    "<creator role=\"author\">\n    <personname>Ann Able</personname>\n  </creator>",
+    "<creator before=\"\u{2003}\u{2003}\" role=\"author\">\n    <personname>Bob Baker</personname>\n    <note mark=\"*\" role=\"footnotemark\" xml:id=\"id1\"/>\n  </creator>",
+    "<creator before=\"\u{2003}\u{2003}\" role=\"author\">\n    <personname>Cy Cole</personname>\n    <note mark=\"*\" role=\"footnotemark\" xml:id=\"id2\"/>\n    <contact name=\"Affiliation:\u{a0}\" role=\"affiliation\">Univ X<break/><sup xml:id=\"id3\">\u{2217}</sup>Univ Y</contact>\n  </creator>",
+  ]);
+  let xml = convert_clean(kapproc!(
+    "kapproc_joint_author_hand_numbered_lines_stay_whole.tex"
+  ));
+  assert_eq!(creator_elements(&xml), [
+    "<creator role=\"author\">\n    <personname>Ann Able</personname>\n    <note mark=\"1\" role=\"footnotemark\" xml:id=\"id1\"/>\n  </creator>",
+    "<creator before=\"\u{2003}\u{2003}\" role=\"author\">\n    <personname>Bob Baker</personname>\n    <note mark=\"2\" role=\"footnotemark\" xml:id=\"id2\"/>\n    <contact name=\"Affiliation:\u{a0}\" role=\"affiliation\">(1) Univ X<break/>(2) Univ Y</contact>\n  </creator>",
+  ]);
 }
 
 /// No-regression (the brief's control): one `\author` per name, each followed by its own `\affil`, keeps it.

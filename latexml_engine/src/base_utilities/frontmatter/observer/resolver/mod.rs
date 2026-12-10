@@ -678,6 +678,9 @@ struct Resolver {
   /// whether today's grid distributed the last author's pile ([`Resolver::distribute_upfront`]): its contacts are each
   /// one author's, no line's ([`Resolver::share_call_lines`])
   upfront_grid:       bool,
+  /// the affiliation calls (ledger index) whose content prints marks of its own or a line led by a hand-printed number
+  /// ([`lines_marked`]): no call line shares them ([`Resolver::share_call_lines`], row MARKEDBLOBSHARE)
+  line_marked:        Vec<usize>,
 }
 
 /// A note's link placed once every name of the document is read (`Resolver::answer_note_links`; main-session decisions
@@ -784,6 +787,7 @@ impl Resolver {
       unframed:           Vec::new(),
       collaboration_from: 0,
       upfront_grid:       false,
+      line_marked:        Vec::new(),
     }
   }
 
@@ -929,15 +933,8 @@ impl Resolver {
       .unwrap_or_default()
   }
 
-  /// The names a block printed on one line with creator `last` (its call, `source`, and its `\and` column), whose an
-  /// unlabelled contact of `role` printed at `printed` after the call is, as the class prints it under that line
-  /// (kapproc.cls:928 `\def\affil`, AASTeX 5) and as Perl's one creator of the call held it: back from `last` to a name
-  /// holding the role by a line of the block (the row above: `Ann Able, Bob Baker \\ Univ A \\ Cy Cole, Di Dunn`),
-  /// not a group the line listed ([`LISTED_GROUP`]). Directly under the names it is the whole line's, marks
-  /// notwithstanding (FIDELITY_CHARTER §4 R1: "unmarked lines directly under the names row stay with that row"); printed
-  /// after an entry of the role a mark labels, it is no name's that entries of the role answer by their marks (R1: `Ann
-  /// Able, Bob Baker$^1$`'s Univ Y after `\affil{$^1$Univ X}` is Ann's) — `last` alone when every name is so answered
-  /// or the creator is no block's (an API call's, `column` none).
+  /// The names the block printed on creator `last`'s line, whose an unlabelled contact of `role` printed at `printed`
+  /// under it is (kapproc.cls:928; OXIDIZED_DESIGN_DIVERGENCES #1283): `last` alone when it is no block's.
   fn call_line(&self, last: usize, role: &str, printed: Option<Source>) -> Vec<usize> {
     let (source, column) = (self.out.creators[last].source, self.column[last]);
     if column.is_none() {
