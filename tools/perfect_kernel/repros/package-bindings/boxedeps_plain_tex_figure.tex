@@ -1,0 +1,14 @@
+% witness: synthetic (boxedeps.tex is generic TeX: `\input boxedeps` in a plain TeX document)
+% oracle:  pdftex 0 errors with math0408078's boxedeps.tex: the figure 90.33pt (0.45 of 200bp)
+% engines: rust a13b9f863a6 (BOXEDEPS round 1, through `\includegraphics`) = 3 errors (`\@ifnextchar` undefined in
+%          plain TeX, the figure's options lost); MAINDEC09d 3 errors (no boxedeps.tex, two commands undefined)
+% expect:  0 errors, 0 warnings; one graphic, `scale=0.45`
+% status:  RED (a13b9f863a6) -> GREEN (BOXEDEPS)
+% preload: none
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<graphics graphic="f.eps" options="scale=0.45" xml:id="g1"/>`
+\input boxedeps
+\SetepsfEPSFSpecial
+A \BoxedEPSF{f.eps scaled 450} B
+\bye
