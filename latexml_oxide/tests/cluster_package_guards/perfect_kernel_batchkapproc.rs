@@ -2,7 +2,7 @@
 //! astro-ph0209066, q-bio0310016, astro-ph0612071, cond-mat0307735, astro-ph0409327). One guard per path of the
 //! binding: the title block (`\articletitle` as the document title), the chapter bibliography, the table rules and
 //! notes, the lettered captions' numbering, `\sidebyside`'s panels, `\chapappendix`'s lettering, the 2001 version's
-//! AASTeX symbols beside a document's own, and the binding read in place of a shipped copy. Each converts its repro
+//! AASTeX symbols beside a document's own, and a shipped copy read after the binding. Each converts its repro
 //! (pdflatex-checked against the shipped class) and asserts zero Errors and Warnings and the whole element.
 
 use latexml::util::test::{convert_files_with, convert_with, error_count, warning_count};
@@ -162,9 +162,10 @@ fn aastex_symbols_yield_to_the_document() {
   assert!(xml.contains(">\u{3b3}</XMTok>"), "{xml}");
 }
 
-/// A paper's shipped kapproc.cls (14 census papers; hep-th0202015) is not read: the binding is, as a binding always
-/// wins over a shipped copy (FIDELITY_CHARTER §5; Perl Package.pm:2127-2130). The stand-in, written from scratch,
-/// would head the article "RAWCLASS".
+/// A paper's shipped kapproc.cls (14 census papers; hep-th0202015) is an author's file the binding stands in for
+/// (`author_files::AUTHOR_FILE_STAND_INS`): the binding wins (FIDELITY_CHARTER §5), and the copy, read after it,
+/// provides only what the binding lacks (OXIDIZED_DESIGN_DIVERGENCES #731). The stand-in, written from scratch, heads
+/// the article "RAWCLASS" in pdflatex; its `\kapextra` stays.
 #[test]
 fn binding_wins_over_a_shipped_copy() {
   let (log, xml) = convert_files_with(
@@ -181,4 +182,7 @@ fn binding_wins_over_a_shipped_copy() {
     "Ann Able".to_string(),
     "affiliation=Univ A".to_string()
   ]]);
+  assert_eq!(texts(&xml, "<p xml:id=\"S1.p1.1\">", "</p>"), [
+    "Text with the copy extra."
+  ]);
 }

@@ -4,7 +4,8 @@
 //! affiliations and e-mails follow it in the body, as OmniBus reads them, and its references are a chapter
 //! bibliography (:1772). OmniBus supplies the rest. Witnesses (undefined under OmniBus alone): astro-ph0209066,
 //! q-bio0310016, astro-ph0612071, cond-mat0307735, astro-ph0409327. Line numbers are the 2000 version's unless marked
-//! (2004 = astro-ph0410295's copy).
+//! (2004 = astro-ph0410295's copy). A paper's shipped copy is an author's file (`author_files::AUTHOR_FILE_STAND_INS`):
+//! read after the binding, it provides only what the binding lacks (OXIDIZED_DESIGN_DIVERGENCES #731).
 use latexml_package::prelude::*;
 
 LoadDefinitions!({
