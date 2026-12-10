@@ -64,9 +64,10 @@ Rules that keep this file honest and mergeable:
   new versions: core 0.8.0, engine 0.9.0 and post 0.7.0 by cargo-semver-checks' breaking findings against the published
   crates; math_parser 0.6.0, codegen 0.6.0, package 0.9.0 and contrib 0.7.0 by their public dependency on core 0.8
   (semver-checks found nothing for math_parser, codegen has no library to check, and package and contrib did not build
-  for it). It is to be checked by the full local gates, CI, the release workflow's Linux, macOS and
-  Windows suites and an all-years A/B of its binary against the published 0.8.0 (popT3, 10,574 papers, 1991-2026). Row
-  R's v0.8.1 list holds 256 open items (553 points; NEXTBATCH16's count on `d8a4d15fdef`).
+  for it). It is fast-tracked (DG 2026-12-10): checked by its pull request's CI and the release workflow's Linux, macOS
+  and Windows suites; the full local gates and the all-years A/B of the binary against the published 0.8.0 (popT3,
+  10,574 papers, 1991-2026) move to rc2. Row R's v0.8.1 list holds 256 open items (553 points; NEXTBATCH16's count on
+  `d8a4d15fdef`).
 - **Where it stands (2026-11-25):** the full arXiv run on the cutoff is run 397 (November 2026, 98.1 % of 2,962,950
   error-free); its regressions were classified and the clusters our changes caused fixed (#954-#964), the residue in
   row R. **0.8.0-rc1** is published as a prerelease (tag `f7f8120f349`, merged to main as #919). **0.8.0-rc2** is
