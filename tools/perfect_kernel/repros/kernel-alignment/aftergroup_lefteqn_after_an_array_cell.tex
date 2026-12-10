@@ -1,0 +1,13 @@
+% witness: none in the A/B (a sibling reader of math0511271's panic: `\if@in@firstcolumn`, sect07.rs `in_first_column`)
+% oracle:  pdflatex TL 2025: 0 `!`, "Before az b after."
+% engines: rust MAINDEC09d and AMSTHMEMBED r1 = Fatal (panic "RefCell already mutably borrowed" at
+%   latex_constructs/sect07.rs `in_first_column`, reached by `\lefteqn` from the cell's `\aftergroup` list); perl not run
+% expect:  0 errors 0 warnings; the array's two cells, the first holding a then the overprinted z
+% status:  RED (r1) -> GREEN (AMSTHMEMBED r2)
+\documentclass{article}
+\begin{document}
+\def\x{\lefteqn{z}}
+Before
+$\begin{array}{cc} a\aftergroup\x & b \end{array}$
+after.
+\end{document}

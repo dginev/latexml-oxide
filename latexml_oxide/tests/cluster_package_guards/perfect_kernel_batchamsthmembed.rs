@@ -5,7 +5,9 @@
 //! TL 2025 pdflatex errs on the idiom too (its `\[` is robust); the oracle is pdflatex with LaTeX 2004's `\[`
 //! restored. Code that edits `\[` before its `$$` (a patch, `\@gobble`) runs first and the `$$` opens the display.
 //! Repros `tools/perfect_kernel/repros/class-bindings/amsthm_inlined/`.
-use latexml::util::test::{assert_element, convert_files_with, convert_with, xml_element};
+use latexml::util::test::{
+  assert_element, convert_files_with, convert_with, xml_element, xml_elements,
+};
 
 use super::{
   perfect_kernel_batch46::{error_count, warning_count},
@@ -273,4 +275,148 @@ fn without_ids(markup: &str) -> String {
     out.push_str(part.split_once('"').map_or(part, |(_, rest)| rest));
   }
   out
+}
+
+/// A cell's `\aftergroup` list is digested with the alignment unborrowed (`alignment::AlignmentSteps`): its `\hbox{\vbox
+/// {\hrule}}` asks `\hrule`'s between-rows test, which read the alignment `end_column` held, and panicked ("RefCell
+/// already mutably borrowed"; math0511271's `\openbox`). The rule is the box's material, no border; the cells stay
+/// whole. Where the box lands (before the tabular, not at its cell's end) is row AMSTHMEMBEDAFTERCELL. pdflatex: "Before.
+/// a c b d After.", 0 `!`. Repro `kernel-alignment/aftergroup_box_rule_after_a_cell.tex`.
+#[test]
+fn box_rule_after_a_cell() {
+  let (log, xml) = convert_with(
+    include_str!(
+      "../../../tools/perfect_kernel/repros/kernel-alignment/aftergroup_box_rule_after_a_cell.tex"
+    ),
+    Some(PRELOAD),
+  );
+  assert_eq!(
+    (
+      error_count(&log),
+      warning_count(&log),
+      log.matches("Fatal:").count()
+    ),
+    (0, 0, 0),
+    "{log}"
+  );
+  assert_element(
+    &xml,
+    "tabular",
+    &[],
+    r#"<tabular vattach="middle" xml:id="p1.1.3">
+        <tbody>
+          <tr xml:id="p1.1.3.1">
+            <td align="center" xml:id="p1.1.3.1.1">a</td>
+            <td align="center" xml:id="p1.1.3.1.2">b</td>
+          </tr>
+          <tr xml:id="p1.1.3.2">
+            <td align="center" xml:id="p1.1.3.2.1">c</td>
+            <td align="center" xml:id="p1.1.3.2.2">d</td>
+          </tr>
+        </tbody>
+      </tabular>"#,
+  );
+  // each `\x` once, its rule the box's own
+  assert_eq!(
+    xml_elements(&xml, "rule", &[]),
+    vec![r#"<rule height="1px" vattach="bottom" width="10.0pt"/>"#; 2],
+    "{xml}"
+  );
+}
+
+/// The sibling reader `\if@in@firstcolumn` (sect07.rs `in_first_column`), reached by `\lefteqn` from an array cell's
+/// `\aftergroup` list, panicked the same way. The array keeps its two cells; the `z` is kept once (before the array,
+/// row AMSTHMEMBEDAFTERCELL). pdflatex: "Before az b after.", 0 `!`. Repro
+/// `kernel-alignment/aftergroup_lefteqn_after_an_array_cell.tex`.
+#[test]
+fn lefteqn_after_an_array_cell() {
+  let (log, xml) = convert_with(
+    include_str!(
+      "../../../tools/perfect_kernel/repros/kernel-alignment/aftergroup_lefteqn_after_an_array_cell.tex"
+    ),
+    Some(PRELOAD),
+  );
+  assert_eq!(
+    (
+      error_count(&log),
+      warning_count(&log),
+      log.matches("Fatal:").count()
+    ),
+    (0, 0, 0),
+    "{log}"
+  );
+  assert_element(
+    &xml,
+    "XMArray",
+    &[],
+    r#"<XMArray role="ARRAY" vattach="middle" xml:id="p1.m1.1.1.3">
+              <XMRow xml:id="p1.m1.1.1.3.1">
+                <XMCell align="center" xml:id="p1.m1.1.1.3.1.1">
+                  <XMTok font="italic" role="UNKNOWN">a</XMTok>
+                </XMCell>
+                <XMCell align="center" xml:id="p1.m1.1.1.3.1.2">
+                  <XMTok font="italic" role="UNKNOWN">b</XMTok>
+                </XMCell>
+              </XMRow>
+            </XMArray>"#,
+  );
+  assert_eq!(
+    xml_elements(&xml, "XMTok", &["width=\"0.0pt\""]),
+    vec![r#"<XMTok font="italic" role="UNKNOWN" width="0.0pt">z</XMTok>"#],
+    "{xml}"
+  );
+}
+
+/// math0511271's shape: irmaems.cls inlines amsthm 2.20 and amsmath comes after it, so `\qedhere` in an `align*` row
+/// puts `\displaymath@qed` after the row's group, and its `\aftergroup` sets `\openbox` (a `\vbox` of `\hrule`s) from
+/// the cell's own list: the panic of `box_rule_after_a_cell`, paper Fatal with 0 words. The rows stay whole and the box
+/// is kept once (its place, row AMSTHMEMBEDAFTERCELL). pdflatex: "Proof. Clear: a=b = c. Last paragraph.", 0 `!`.
+#[test]
+fn qedhere_in_an_align_row_after_a_cell() {
+  let (log, xml) = convert_files_with(
+    repro!("qedhere_in_an_align_row.tex"),
+    &[("amsthmqed.cls", repro!("amsthmqed.cls"))],
+    Some(PRELOAD),
+  );
+  assert_eq!(
+    (
+      error_count(&log),
+      warning_count(&log),
+      log.matches("Fatal:").count()
+    ),
+    (0, 0, 0),
+    "{log}"
+  );
+  let tex = |id: &str| {
+    xml_element(&xml, "Math", &[&format!("xml:id=\"{id}\"")]).and_then(|math| {
+      math
+        .split("tex=\"")
+        .nth(1)?
+        .split('"')
+        .next()
+        .map(str::to_string)
+    })
+  };
+  assert_eq!(
+    (
+      tex("S0.Ex1.m1"),
+      tex("S0.Ex1.m2"),
+      tex("S0.Ex2.m1"),
+      xml_elements(&xml, "equation", &[]).len()
+    ),
+    (
+      Some(r"\displaystyle a".to_string()),
+      Some(r"\displaystyle=b".to_string()),
+      Some(r"\displaystyle=c.".to_string()),
+      2
+    ),
+    "{xml}"
+  );
+  assert_eq!(
+    xml_elements(&xml, "inline-block", &[]),
+    vec![
+      r#"<inline-block vattach="bottom" xml:id="S0.I1.ix1.p1.1.1.1"><rule height="1px" width="6.0pt"/><rule height="1px" width="100%"/></inline-block>"#
+    ],
+    "{xml}"
+  );
 }

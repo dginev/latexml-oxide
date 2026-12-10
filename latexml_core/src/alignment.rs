@@ -93,6 +93,7 @@ fn row_span(row: &Row) -> Option<crate::common::locator::Locator> {
 }
 use std::{
   borrow::Cow,
+  cell::RefCell,
   collections::VecDeque,
   fmt::{self, Debug, Display},
   rc::Rc,
@@ -553,50 +554,87 @@ impl Alignment {
   /// A math alignment (`array`, amsmath's environments), not a text one (`tabular`).
   pub fn is_math(&self) -> bool { self.is_math }
   pub fn is_in_column(&self) -> bool { self.in_column }
-  pub fn start_row(&mut self, pseudorow: bool) -> Result<()> {
-    self.new_row();
+  pub fn set_in_tabular_head(&mut self) { self.in_tabular_head = true; }
+  pub fn unset_in_tabular_head(&mut self) { self.in_tabular_head = false; }
+  pub fn is_in_tabular_head(&self) -> bool { self.in_tabular_head }
+
+  pub fn get_properties_mut(&mut self) -> &mut SymHashMap<Stored> { &mut self.properties }
+  pub fn get_xml_attributes_mut(&mut self) -> &mut HashMap<String, String> {
+    &mut self.xml_attributes
+  }
+}
+
+/// The row and cell steps of an alignment being built (Perl `Alignment.pm` `startRow`/`endRow`/`startColumn`/
+/// `endColumn`, L222-263), on the shared alignment. They digest tokens — `\lx@alignment@row@before` (`\rowcolors`'s
+/// hook), a cell's `\aftergroup` list — whose commands read the alignment (`\hrule`'s between-rows test, a
+/// `\lefteqn`'s `\if@in@firstcolumn`), so the alignment is borrowed around its own bookkeeping only,
+/// never across a digestion: math0511271 (amsthm 2.20's `\openbox` from a `\qedhere` in an `align*` row) panicked
+/// "RefCell already mutably borrowed". Guards `perfect_kernel_batchamsthmembed::*_after_a_cell`.
+pub trait AlignmentSteps {
+  fn start_row(&self, pseudorow: bool) -> Result<()>;
+  fn end_row(&self) -> Result<()>;
+  fn start_column(&self, pseudorow: bool) -> Result<()>;
+  fn end_column(&self) -> Result<()>;
+}
+
+impl AlignmentSteps for RefCell<Alignment> {
+  fn start_row(&self, pseudorow: bool) -> Result<()> {
+    let row_num = {
+      let mut alignment = self.borrow_mut();
+      alignment.new_row();
+      if pseudorow {
+        alignment.current_row_mut().unwrap().set_pseudo();
+      }
+      alignment.current_row_number()
+    };
     bgroup(); // Grouping around ROW!
-    if pseudorow {
-      self.current_row_mut().unwrap().set_pseudo()
-    } else {
-      // Store row number before digest — row hooks may need it (e.g. \rowcolors)
-      // and cannot re-borrow the alignment which is already mutably borrowed.
-      let row_num = self.current_row_number();
+    if !pseudorow {
+      // The row's number for its hooks (`\rowcolors`, blkarray's `\BAenum`).
       assign_value("alignmentRowNumber", row_num as i32, None);
       let row_before = digest(T_CS!("\\lx@alignment@row@before"))?;
       push_box_list(row_before);
     }
-    self.in_row = true;
+    self.borrow_mut().in_row = true;
     assign_value("alignmentStartColumn", 0, None); // ???
     Ok(())
   }
 
-  pub fn end_row(&mut self) -> Result<()> {
-    if self.in_row {
-      if self.in_column {
+  fn end_row(&self) -> Result<()> {
+    let (in_row, in_column) = {
+      let alignment = self.borrow();
+      (alignment.in_row, alignment.in_column)
+    };
+    if in_row {
+      if in_column {
         self.end_column()?;
       }
       egroup()?; // Grouping around ROW!
-      self.in_row = false;
+      self.borrow_mut().in_row = false;
     }
     Ok(()) //  Digest(T_CS('\lx@alignment@row@after'));
   }
 
-  pub fn start_column(&mut self, pseudorow: bool) -> Result<()> {
-    if !self.in_row {
+  fn start_column(&self, pseudorow: bool) -> Result<()> {
+    let in_row = self.borrow().in_row;
+    if !in_row {
       self.start_row(pseudorow)?;
     } else if pseudorow {
-      self.current_row_mut().unwrap().set_pseudo();
+      self.borrow_mut().current_row_mut().unwrap().set_pseudo();
     }
     bgroup(); // Grouping around CELL!
+    let mut alignment = self.borrow_mut();
     // Note: a VERY round-about way of tracking the column spanning!
-    assign_value("alignmentStartColumn", self.current_column_number(), None);
-    self.cell_start_column = self.current_column_number();
-    self.cell_in_math = lookup_bool("IN_MATH");
+    assign_value(
+      "alignmentStartColumn",
+      alignment.current_column_number(),
+      None,
+    );
+    alignment.cell_start_column = alignment.current_column_number();
+    alignment.cell_in_math = lookup_bool("IN_MATH");
     // Propagate `?` so a TooManyErrors Fatal (e.g. from a runaway
     // `&` storm in a malformed alignment, paper 1112.6246) actually
     // aborts rather than getting silently swallowed by `let _ =`.
-    let _colspec = self.next_column()?;
+    let _colspec = alignment.next_column()?;
     // Mark the cell frame: its `\aftergroup` tokens are run at the cell's
     // end (see `end_column`).
     assign_frame_value_sym(crate::pin!("alignCellGroup"), true);
@@ -609,73 +647,65 @@ impl Alignment {
     // `perfect_kernel_batch70b::tabular_stray_close_brace_keeps_its_cells`.
     assign_value(TEMPLATE_BRACE_OPEN, true, None);
     set_align_group_count(1000000);
-    self.in_column = true;
+    alignment.in_column = true;
     Ok(())
   }
 
-  pub fn end_column(&mut self) -> Result<()> {
-    if self.in_column {
-      // The template's `}` (see `start_column`): when the cell's own `}` closed the template's `{` and a `{` was
-      // inserted after it (tex.web §1127 `align_error`), that `{` is the group open at the cell's end, and this `}`
-      // closes it. Then the cell frame is popped as itself, never taken for a template brace again.
-      if !is_value_bound("alignCellGroup", Some(0))
-        && !lookup_bool(TEMPLATE_BRACE_OPEN)
-        && off_save_closer().is_some_and(|closer| closer == T_END!())
-      {
-        egroup()?;
-      }
-      if is_value_bound("alignCellGroup", Some(0)) {
-        assign_value(TEMPLATE_BRACE_OPEN, false, None);
-      }
-      // `\aftergroup` IN A CELL FIRES INSIDE THE CELL. LaTeX's tabular/array
-      // entry template wraps every entry in a brace group (latex.ltx
-      // `\@classz`: `{\hfil\hskip1sp\ignorespaces\@sharp\unskip\hfil}`), so an
-      // `\aftergroup` in the entry binds to THAT group and its tokens run at
-      // the entry's `}` — while the cell is still open, before `&`/`\cr` is
-      // acted on (tex.web §282 `unsave` back-inputs them; a bare `\halign`
-      // has no such group and the tokens would start the next cell/row).
-      // The cell frame here is that group, but `egroup` unread its tokens
-      // AFTER the column had ended, so they were read as the NEXT cell — and
-      // after the last cell they opened a spurious one: babel.def:738-742
-      // `\selectlanguage` = `\aftergroup\bbl@pop@language…` in a tabular
-      // cell (uantwerpenexam.cls:426 `\engdut`, uantwerpenexam-example2 41;
-      // derivative 101; Perl identical) ended with "`\@end@tabular` Attempt
-      // to close boxing group". So run the cell frame's `\aftergroup` list
-      // now, inside the cell. Guard:
-      // `perfect_kernel_batch54::aftergroup_in_a_tabular_cell_fires_inside_the_cell`.
-      if is_value_bound("alignCellGroup", Some(0))
-        && let Some(Stored::VecDequeStored(after)) = lookup_value("afterGroup")
-        && !after.is_empty()
-      {
-        assign_value(
-          "afterGroup",
-          Stored::VecDequeStored(VecDeque::new()),
-          Some(Scope::Local),
-        );
-        let mut toks: Vec<crate::token::Token> = Vec::new();
-        for entry in after {
-          match entry {
-            Stored::Tokens(t) => toks.extend(t.unlist()),
-            Stored::Token(t) => toks.push(t),
-            _ => {},
-          }
-        }
-        let digested = digest(Tokens::new(toks))?;
-        push_box_list(digested);
-      }
-      egroup()?; // Grouping around CELL!
-      self.in_column = false;
+  fn end_column(&self) -> Result<()> {
+    if !self.borrow().in_column {
+      return Ok(());
     }
+    // The template's `}` (see `start_column`): when the cell's own `}` closed the template's `{` and a `{` was
+    // inserted after it (tex.web §1127 `align_error`), that `{` is the group open at the cell's end, and this `}`
+    // closes it. Then the cell frame is popped as itself, never taken for a template brace again.
+    if !is_value_bound("alignCellGroup", Some(0))
+      && !lookup_bool(TEMPLATE_BRACE_OPEN)
+      && off_save_closer().is_some_and(|closer| closer == T_END!())
+    {
+      egroup()?;
+    }
+    if is_value_bound("alignCellGroup", Some(0)) {
+      assign_value(TEMPLATE_BRACE_OPEN, false, None);
+    }
+    // `\aftergroup` IN A CELL FIRES INSIDE THE CELL. LaTeX's tabular/array
+    // entry template wraps every entry in a brace group (latex.ltx
+    // `\@classz`: `{\hfil\hskip1sp\ignorespaces\@sharp\unskip\hfil}`), so an
+    // `\aftergroup` in the entry binds to THAT group and its tokens run at
+    // the entry's `}` — while the cell is still open, before `&`/`\cr` is
+    // acted on (tex.web §282 `unsave` back-inputs them; a bare `\halign`
+    // has no such group and the tokens would start the next cell/row).
+    // The cell frame here is that group, but `egroup` unread its tokens
+    // AFTER the column had ended, so they were read as the NEXT cell — and
+    // after the last cell they opened a spurious one: babel.def:738-742
+    // `\selectlanguage` = `\aftergroup\bbl@pop@language…` in a tabular
+    // cell (uantwerpenexam.cls:426 `\engdut`, uantwerpenexam-example2 41;
+    // derivative 101; Perl identical) ended with "`\@end@tabular` Attempt
+    // to close boxing group". So run the cell frame's `\aftergroup` list
+    // now, inside the cell. Guard:
+    // `perfect_kernel_batch54::aftergroup_in_a_tabular_cell_fires_inside_the_cell`.
+    if is_value_bound("alignCellGroup", Some(0))
+      && let Some(Stored::VecDequeStored(after)) = lookup_value("afterGroup")
+      && !after.is_empty()
+    {
+      assign_value(
+        "afterGroup",
+        Stored::VecDequeStored(VecDeque::new()),
+        Some(Scope::Local),
+      );
+      let mut toks: Vec<crate::token::Token> = Vec::new();
+      for entry in after {
+        match entry {
+          Stored::Tokens(t) => toks.extend(t.unlist()),
+          Stored::Token(t) => toks.push(t),
+          _ => {},
+        }
+      }
+      let digested = digest(Tokens::new(toks))?;
+      push_box_list(digested);
+    }
+    egroup()?; // Grouping around CELL!
+    self.borrow_mut().in_column = false;
     Ok(())
-  }
-
-  pub fn set_in_tabular_head(&mut self) { self.in_tabular_head = true; }
-  pub fn unset_in_tabular_head(&mut self) { self.in_tabular_head = false; }
-  pub fn is_in_tabular_head(&self) -> bool { self.in_tabular_head }
-
-  pub fn get_properties_mut(&mut self) -> &mut SymHashMap<Stored> { &mut self.properties }
-  pub fn get_xml_attributes_mut(&mut self) -> &mut HashMap<String, String> {
-    &mut self.xml_attributes
   }
 }
 

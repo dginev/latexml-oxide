@@ -1,0 +1,20 @@
+% witness: math0511271 (irmaems.cls inlining amsthm 2.20, amsmath loaded after it; spinsl2-prelim-elisha.tex:479
+%   `\qedhere` in an `align*` row)
+% oracle:  pdflatex TL 2025: 0 `!`, "Proof. Clear: a=b = c. Last paragraph." (the box a rule-drawn square)
+% engines: rust MAINDEC09d and AMSTHMEMBED r1 = Fatal (panic "RefCell already mutably borrowed", tex_box.rs `\hrule`'s
+%   between-rows test under `end_column`'s borrow); the paper reached it only from r0, whose `\[` lets the class copy
+%   define its proof (base: E=5, the proof undefined); perl not run
+% expect:  0 errors 0 warnings; the align* rows whole, the second row's cell ending in the `\openbox` box
+% status:  RED (r1) -> GREEN (AMSTHMEMBED r2)
+\documentclass{amsthmqed}
+\usepackage{amsmath}
+\begin{document}
+\begin{proof}
+Clear:
+\begin{align*}
+ a &= b\\
+   &= c.\qedhere
+\end{align*}
+\end{proof}
+Last paragraph.
+\end{document}
