@@ -32,7 +32,13 @@ pub mod xmath_helpers;
 #[macro_use]
 pub mod package;
 
-use latexml_core::{common::error::Result, state::CopySignature};
+use latexml_core::{
+  common::error::Result,
+  state::{
+    CopySignature, binding_entry_matches as matches_entry,
+    binding_entry_matches_nocase as matches_entry_nocase,
+  },
+};
 
 /// Type of a binding loader fn — matches the return type of every
 /// `package::*::load_definitions` / `engine::*::load_definitions`.
@@ -1258,26 +1264,10 @@ pub const BINDINGS: &[(&str, &str, BindingLoader)] = &[
 /// Runtime lookup: route `filename` (e.g. `"aastex.cls"`, `"pgfmath.code.tex"`)
 /// through its compiled `load_definitions` fn, or return `None` when the
 /// filename has no registered binding (caller falls back to raw
-/// `.sty` / `.cls` / similar). Splits on the *first* `.` so multi-dot
-/// filenames like `pgfmath.code.tex` are matched as `("pgfmath", "code.tex")`
-/// rather than `("pgfmath.code", "tex")` — the latter silently dropped
-/// pgf / pgfmath / pgfmathcalc bindings, breaking tikz tests.
-#[inline]
-fn matches_entry(target: &str, name: &str, ext: &str) -> bool {
-  target.len() == name.len() + 1 + ext.len()
-    && target.starts_with(name)
-    && target.as_bytes()[name.len()] == b'.'
-    && target.ends_with(ext)
-}
-
-#[inline]
-fn matches_entry_nocase(target: &str, name: &str, ext: &str) -> bool {
-  target.len() == name.len() + 1 + ext.len()
-    && target[..name.len()].eq_ignore_ascii_case(name)
-    && target.as_bytes()[name.len()] == b'.'
-    && target[name.len() + 1..].eq_ignore_ascii_case(ext)
-}
-
+/// `.sty` / `.cls` / similar). An entry matches by
+/// [`latexml_core::state::binding_entry_matches`], else its ASCII-case-insensitive
+/// twin: split at the entry name's length, so `pgfmath.code.tex` is
+/// `("pgfmath", "code.tex")`.
 pub fn dispatch(filename: &str) -> Option<Result<()>> {
   if !filename.contains('.') {
     return None;
@@ -1296,7 +1286,7 @@ pub fn dispatch(filename: &str) -> Option<Result<()>> {
   // config, not this dispatch, governs whether a local file raw-loads). A future RUNTIME `.rhai`
   // binding follows the path (`Definitions/mdpi.cls.rhai`) and is looked up there, not here.
   //
-  // Perl pathname_find L383-389: try strict-case match first, then fall back to case-insensitive
+  // Perl pathname_find L383-389: try strict-case match first, then fall back to case-insensitive, ASCII only (OD #1280)
   // (`m/$i_regex/i` then `@nocase_paths`) — so `\documentclass{jhep}` resolves the
   // `JHEP.cls.ltxml`-derived binding. Without the fallback, lowercase-input / uppercase-binding
   // pairs miss and trigger spurious `missing_file` warnings.

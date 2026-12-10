@@ -1,0 +1,14 @@
+% witness: none (synthetic; 0 of the 202 `\citename` witnesses): ACLEMPTYCITE
+% mechanism: a blank key list cites nothing in our output, where the forms through LaTeX's own `\cite` (aclap.sty:157-159
+%   `\@internalcite`; latex.ltx:17756-17760 makes a blank key `\space`) print "?" and warn "Citation ` ' on page 1
+%   undefined" (aclap.sty:146-151 `\@citex`): the binding's `acl_internal_citation` warns, so the loss is counted.
+%   `\newcite{}` goes through the style's own `\@citexb` (aclap.sty:164), which loops over no key: ")", no Warning.
+% oracle:  pdflatex 0 errors (with cmp-lg9704011's aclap.sty): "A (?) B (?) C ) D (?) E.", 3 "Citation ` ' on page 1
+%   undefined" Warnings
+% engines: rust c2305594c00 0 errors, 0 warnings, "A B C D E."; Perl not run
+% expect:  0 errors, 3 warnings
+% status:  GREEN (ACLAP)
+\documentstyle[aclap]{article}
+\begin{document}
+A \cite{} B \shortcite{} C \newcite{} D \cite{ } E.
+\end{document}
