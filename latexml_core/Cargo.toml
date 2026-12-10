@@ -117,7 +117,7 @@ rustix = { version = "1.1.6", default-features = false, features = ["fs", "param
 # `mach_host_self` (watchdog.rs `available_memory_bytes`): libc deprecated its Mach
 # APIs in favour of the `mach2` crate.
 [target.'cfg(target_os = "macos")'.dependencies]
-mach2 = "0.7"
+mach2 = "0.8"
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.101", features = [
