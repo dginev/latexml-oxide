@@ -265,7 +265,7 @@ raw mode.
 | `ws-procs9x6` | `.cls` | contributed | *alias of* `ws-rv9x6.cls` |
 | `ws-rv9x6` | `.cls` | contributed |  |
 
-## Packages (695)
+## Packages (696)
 
 | Name | Kind | Support | Note |
 |---|---|---|---|
@@ -376,6 +376,7 @@ raw mode.
 | `bookman` | `.sty` | ported |  |
 | `bookmark` | `.sty` | ported |  |
 | `booktabs` | `.sty` | ported |  |
+| `boxedeps` | `.sty` | beyond Perl |  |
 | `boxedminipage` | `.sty` | ported, raw + overrides |  |
 | `braket` | `.sty` | ported |  |
 | `breakurl` | `.sty` | ported |  |
@@ -965,7 +966,7 @@ raw mode.
 | `xypic` | `.sty` | ported |  |
 | `yfonts` | `.sty` | ported |  |
 
-## Other binding files (engine pools, encodings, language and font-map files, TeX code files) (113)
+## Other binding files (engine pools, encodings, language and font-map files, TeX code files) (115)
 
 | Name | Kind | Support | Note |
 |---|---|---|---|
@@ -981,6 +982,8 @@ raw mode.
 | `australian` | `.ldf` | beyond Perl, raw + overrides | babel-language stubs for `.ldf` files that aren't installed in minimal TeXLive environments. |
 | `babel` | `.def` | ported, raw + overrides |  |
 | `BibTeX` | `.pool` | ported |  |
+| `boxedeps` | `.tex` | beyond Perl |  |
+| `BoxedEPS` | `.tex` | beyond Perl | *alias of* `boxedeps.tex` |
 | `brazil` | `.ldf` | beyond Perl, raw + overrides | babel-language stubs for `.ldf` files that aren't installed in minimal TeXLive environments. |
 | `brazilian` | `.ldf` | beyond Perl, raw + overrides | babel-language stubs for `.ldf` files that aren't installed in minimal TeXLive environments. |
 | `british` | `.ldf` | beyond Perl, raw + overrides | babel-language stubs for `.ldf` files that aren't installed in minimal TeXLive environments. |

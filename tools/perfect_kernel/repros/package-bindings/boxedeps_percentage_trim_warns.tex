@@ -1,0 +1,13 @@
+% witness: synthetic (boxedeps.tex:552-561, :577-583: a trim of `<n>pct` of the bounding box TeX reads from the file)
+% oracle:  pdflatex 0 errors: 180.66pt (10% off 200bp)
+% engines: rust MAINDEC09d = 1 error per boxedeps command (none bound, the figure lost); Perl has no binding
+% expect:  0 errors, 1 warning (the trim not applied); the figure kept untrimmed
+% status:  RED (MAINDEC09d) -> GREEN (BOXEDEPS)
+% row:     errors 0
+% row:     warnings 1
+% row:     has `<graphics graphic="f.eps" xml:id="p1.g1"/>`
+\documentclass{article}
+\input boxedeps
+\begin{document}
+\TrimLeft{10pct}\BoxedEPSF{f.eps}
+\end{document}

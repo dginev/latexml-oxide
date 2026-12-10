@@ -446,6 +446,8 @@ mod perfect_kernel_batchblkfence;
 /// BLOCKPLACE: a note its binding declares printed under the names sits there, before the abstract; OD #1074.
 mod perfect_kernel_batchblockplace;
 mod perfect_kernel_batchbmcart;
+/// BOXEDEPS: boxedeps.tex's user layer over `\includegraphics`; a shipped copy is read after the binding.
+mod perfect_kernel_batchboxedeps;
 mod perfect_kernel_batchc1;
 /// C1BYTEACTIVE: a C1 byte under `[utf8]` that the document took over (`\catcode`, its own meaning) stays active,
 /// so its `\def` names and prints it (2205.07691; OD #481, OD #1230).
