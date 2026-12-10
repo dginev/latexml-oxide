@@ -270,3 +270,55 @@ fn binding_wins_over_a_shipped_copy() {
   );
   assert_eq!(texts(&xml, "<caption", "</caption>"), ["Figure 1 A figure"]);
 }
+
+/// `\acknowledgments` heads "Acknowledgments" and `\acknowledgment` (and `{acknowledgment}`) "Acknowledgment", as every
+/// version prints them (2000 :1996-2000, 2004 :2241-2249; astro-ph0209256), not OmniBus's "Acknowledgements".
+#[test]
+fn acknowledgment_headings_are_the_class() {
+  let xml = convert_clean(repro!("kapproc_acknowledgments.tex"));
+  let opens: Vec<&str> = xml
+    .match_indices("<acknowledgements ")
+    .map(|(at, _)| &xml[at..=at + xml[at..].find('>').expect("open tag")])
+    .collect();
+  assert_eq!(opens, [
+    r#"<acknowledgements inlist="toc" name="Acknowledgments" xml:id="S1.acknowledgements1">"#,
+    r#"<acknowledgements inlist="toc" name="Acknowledgments" xml:id="S1.acknowledgements2">"#,
+    r#"<acknowledgements inlist="toc" name="Acknowledgment" xml:id="S1.acknowledgements3">"#
+  ]);
+  assert_eq!(texts(&xml, "<acknowledgements ", "</acknowledgements>"), [
+    "Thanks to all.",
+    "Thanks again.",
+    "One thanks."
+  ]);
+}
+
+/// The class's text where OmniBus or the kernel print otherwise: the 2001 version's `\ion{H}{1}` "H I" in small roman
+/// numerals (:3401; astro-ph0212395's copy), not OmniBus's "H \textsc{1}"; every version's enumerate labels without a
+/// period (2000 :521-524, 2004 :526-529).
+#[test]
+fn ion_and_enumerate_labels_are_the_class() {
+  let xml = convert_clean(repro!("kapproc_ion_enumerate.tex"));
+  assert!(
+    xml.contains(
+      "<p xml:id=\"S1.p1.1\">Lines of H\u{a0}<text fontsize=\"90%\" xml:id=\"S1.p1.1.1\">I</text> and O\u{a0}<text fontsize=\"90%\" xml:id=\"S1.p1.1.2\">VI</text>.</p>"
+    ),
+    "{xml}"
+  );
+  assert_eq!(texts(&xml, "<tags>", "</tags>")[1..], [
+    "1 1 item 1",
+    "2 2 item 2"
+  ]);
+}
+
+/// A joint `\author{A, B, and C}` followed by one `\affil`: each author it names owns the affiliation (quant-ph0408146;
+/// astro-ph0209066 alike under OmniBus alone). OmniBus's `\author` gives it to the last name only.
+#[test]
+#[ignore = "RED: row OMNIJOINTAUTHOR (a joint \\author's one \\affil goes to its last name only)"]
+fn joint_author_shares_its_affiliation_red() {
+  let xml = convert_clean(repro!("kapproc_joint_author_affil_red.tex"));
+  let want: Vec<Vec<String>> = ["Ann Able", "Bob Baker", "Cy Cole"]
+    .iter()
+    .map(|name| vec![(*name).to_string(), "affiliation=Univ X".to_string()])
+    .collect();
+  assert_eq!(creators(&xml), want, "{xml}");
+}

@@ -17,7 +17,7 @@ LoadDefinitions!({
   ProcessOptions!();
   // The class's user layer. The title block's fonts are its `\font`s (2000 :2136-2150, 2004 :2389-2403;
   // `{\emailfont …}` in math0309216's text); `\chapbibliography` reads the named `.bbl` by `\@input` (:1976-1990), so
-  // a missing one is skipped.
+  // a missing one is skipped; enumerate labels carry no period (2000 :521-524, 2004 :526-529).
   RawTeX!(
     r"\let\savefootnote\footnote
 \let\savefootnotetext\footnotetext
@@ -51,20 +51,24 @@ LoadDefinitions!({
 \def\endchapreferences{\end{thebibliography}}
 \def\chapbblname#1{\def\currentfilename{#1}}
 \def\chapbibliography#1{\expandafter\ifx\csname currentfilename\endcsname\relax\else\@input{\currentfilename.bbl}\fi}
+\def\acknowledgmentsname{Acknowledgments}
+\def\labelenumi{\theenumi}
+\def\labelenumiii{\theenumiii}
+\def\labelenumiv{\theenumiv}
 \def\sphline{\hline}
 \def\tablenotes{\par\footnotesize}
 \def\endtablenotes{\par}
 "
   );
-  // Numbering (2000 :1029-1076, :1345-1373, :1564-1586; 2004 :1088-1137, :1457-1493, :1686-1714). One global
-  // `\ifappendon`, set by either appendix and cleared by a new article (`\@chapter`, :951), puts the appendix letter
-  // before the equation, figure and table numbers (A.1). The tags print "Figure 1"/"Table 1": each version's last
-  // `\fnum@figure` hard-codes the word while its `\figurename` (what a document's own `\figurename` prints) is "Fig.".
-  // Lettered captions (`\letteredcaption{b}`: 1a 1b) follow 2004's one `\ifxfirsttime` across figures and tables: a
-  // plain caption, an `a` or an `A` starts a series, whose first caption steps its counter and the rest keep theirs
-  // (2000/2001 start one only at a plain caption). The class sets the flag in its own `\caption`; the binding keeps the
-  // kernel's, so a plain caption since the last lettered one is told by the float counters having moved, and an
-  // appendix's reset of them is not one.
+  // The headings every version prints (2000 :1996-2000, 2004 :2241-2249; astro-ph0209256): `\acknowledgments`
+  // "Acknowledgments" (above), `\acknowledgment` and its environment "Acknowledgment".
+  DefConstructor!(
+    "\\acknowledgment",
+    "<ltx:acknowledgements name='Acknowledgment'>"
+  );
+  Let!("\\endacknowledgment", "\\endacknowledgments");
+  // Numbering (2000 :1029-1076, :1345-1373; 2004 :1088-1137, :1457-1493, :1686-1714) as the 2004 class: appendix
+  // floats lettered (math0309216), tags "Figure 1" from `\fnum@figure` while `\figurename` is "Fig." (astro-ph0301448).
   RawTeX!(
     r"\newif\ifappendon
 \def\theequation{\ifappendon\applett.\arabic{equation}\else\arabic{equation}\fi}
@@ -111,7 +115,7 @@ LoadDefinitions!({
 \def\term#1{\par\noindent{\bf #1}\hskip1em\relax}"
   );
   // The 2001/05/23 version (astro-ph0209256, astro-ph0212395: their shipped copy) carries AASTeX's figure and symbol
-  // macros (:1458-1480, :3373-3388); the other versions have none, so a paper written for one of them defines such a
+  // macros (:1458-1480, :3373-3401); the other versions have none, so a paper written for one of them defines such a
   // name itself, and its own `\newcommand` wins over ours, in the preamble or the text (`DefinitionOrigin::Fallback`,
   // as jfm_cls.rs's union of versions does): cond-mat0504307 makes `\la` its `\label`.
   {
@@ -126,5 +130,8 @@ LoadDefinitions!({
   \includegraphics[width={\eps@scaling\columnwidth}]{#1}\hfil\includegraphics[width={\eps@scaling\columnwidth}]{#2}}}
 \def\plotfiddle#1#2#3#4#5#6#7{\centering\leavevmode\includegraphics[scale=#4,angle=#3,origin=c]{#1}}"
     );
+    // :3401 `\ion{H}{1}` "H I" in small roman numerals, over OmniBus's "H \textsc{1}" (astro-ph0212395); its `$\;$`
+    // is the unbreakable space here.
+    RawTeX!(r"\def\ion#1#2{#1~{\small\rm\@Roman{#2}}}");
   }
 });
