@@ -1,0 +1,28 @@
+% witness: q-bio0310016 (\letteredcaption)
+% oracle:  pdflatex 0 errors: Figure 1a, Figure 1b, Figure 2, Figure 3a, Figure 4a (an `a' starts a series, kapproc.cls 2004 :1692-1709)
+% engines: base: 2 errors (undefined \articletitle, \letteredcaption); Perl the same
+% expect:  0 errors; refnums 1a 1b 2 3a 4a, the short caption kept (perfect_kernel_batchkapproc::lettered_captions_number_as_the_class)
+% status:  GREEN (batch KAPPROC)
+\documentclass{kapproc}
+\begin{document}
+\articletitle{Title}
+\author{Ann Able}
+\affil{Univ A}
+\section{Intro}
+Text.
+\begin{figure}
+\letteredcaption{a}{First panel}
+\end{figure}
+\begin{figure}
+\letteredcaption{b}{Second panel}
+\end{figure}
+\begin{figure}
+\caption{Plain}
+\end{figure}
+\begin{figure}
+\letteredcaption{a}{Third first}
+\end{figure}
+\begin{figure}
+\letteredcaption{a}[Short]{Fourth first}
+\end{figure}
+\end{document}

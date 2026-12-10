@@ -1,0 +1,14 @@
+% witness: hep-th0202015 and 13 more census papers ship kapproc.cls
+% oracle:  pdflatex 0 errors with the stand-in kapproc.cls beside it: RAWCLASS Shipped Title
+% engines: base: the stand-in read raw (RAWCLASS heading, no <title>); Perl: no binding, the copy read raw
+% expect:  0 errors; the binding is read in the copy's place (FIDELITY_CHARTER §5, Perl Package.pm:2127-2130): <title>Shipped Title</title> (perfect_kernel_batchkapproc::binding_wins_over_a_shipped_copy)
+% status:  GREEN (batch KAPPROC)
+\documentclass{kapproc}
+\kluwerbib
+\begin{document}
+\articletitle{Shipped Title}
+\author{Ann Able}
+\affil{Univ A}
+\section{Intro}
+Text.
+\end{document}

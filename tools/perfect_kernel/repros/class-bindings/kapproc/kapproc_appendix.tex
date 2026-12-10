@@ -1,0 +1,22 @@
+% witness: cond-mat0504307, math0309216 (\chapappendix), astro-ph0410295 (\appendix{title})
+% oracle:  pdflatex 0 errors: (1), Appendix: Proofs, (A.1), Appendix B
+% engines: base: 2 errors (undefined \articletitle, \chapappendix); Perl the same
+% expect:  0 errors; sections Appendix: Proofs and Appendix B, equation (A.1) (perfect_kernel_batchkapproc::chapappendix_letters_its_equations)
+% status:  GREEN (batch KAPPROC)
+\documentclass{kapproc}
+\begin{document}
+\articletitle{Title}
+\author{Ann Able}
+\affil{Univ A}
+\section{Intro}
+Text
+\begin{equation}x=1\end{equation}
+\begin{acknowledgments}
+Thanks.
+\end{acknowledgments}
+\chapappendix{Proofs}
+Appendix text
+\begin{equation}y=2\end{equation}
+\chapappendix{}
+More
+\end{document}

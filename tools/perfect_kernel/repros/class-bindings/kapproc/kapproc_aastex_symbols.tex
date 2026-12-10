@@ -1,0 +1,14 @@
+% witness: astro-ph0209256, astro-ph0212395 (\la, \ga, \plotone of the 2001/05/23 version), cond-mat0504307 (its own \newcommand{\la}{\label})
+% oracle:  pdflatex with the 2001/05/23 class: 1 error (\ga already defined; \la prints a less-than-or-similar); with the 2004 class: 1 error (\la undefined; \ga = gamma)
+% engines: base: 2 errors (undefined \articletitle, \la); Perl the same
+% expect:  0 errors; the union of the versions: \la the 2001 class's U+2272, \ga the document's own gamma (perfect_kernel_batchkapproc::aastex_symbols_yield_to_the_document)
+% status:  GREEN (batch KAPPROC)
+\documentclass{kapproc}
+\newcommand{\ga}{\gamma}
+\begin{document}
+\articletitle{Title}
+\author{Ann Able}
+\affil{Univ A}
+\section{Intro}
+Masses $M \la 10$ and $\ga$.
+\end{document}
