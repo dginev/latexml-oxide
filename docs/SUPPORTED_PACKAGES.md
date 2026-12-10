@@ -266,7 +266,7 @@ raw mode.
 | `ws-procs9x6` | `.cls` | contributed | *alias of* `ws-rv9x6.cls` |
 | `ws-rv9x6` | `.cls` | contributed |  |
 
-## Packages (696)
+## Packages (697)
 
 | Name | Kind | Support | Note |
 |---|---|---|---|
