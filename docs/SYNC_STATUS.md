@@ -60,9 +60,11 @@ Rules that keep this file honest and mergeable:
 - **The goal now (DG 2026-11-23): [`GOAL_v_0_8_1.md`](GOAL_v_0_8_1.md).** Two timelines: v0.8.0 final on `main` by 2026-11-30 (small reviewed fixes only: regressions, crashes, rc2 and rc3 tester reports); everything else in this list landed on `int/towards_v0_8_1`, which merged into `main` 2026-11-28; from there each task is its own PR against `main`. Each task ends fixed, ruled or moved (the goal page defines each).
 - **Where it stands (2026-12-10):** **0.8.1-rc1** is cut from main `74901217f1d` (frozen for the tag, DG 2026-12-10) so
   that external applications can use this cycle's fixes before 0.8.1 final. Its release-prep pull request folds the 178
-  changelog entries and 158 OD/KPE entry files, sets `latexml` 0.8.1-rc1 and the sibling crates' new versions (sized by
-  cargo-semver-checks against the published crates: core 0.8.0, engine 0.9.0, package 0.9.0, contrib 0.7.0, post 0.7.0,
-  math_parser 0.6.0, codegen 0.6.0), and is checked by the full local gates, CI, the release workflow's Linux, macOS and
+  changelog entry files (200 entries) and 158 OD/KPE entry files and sets `latexml` 0.8.1-rc1 and the sibling crates'
+  new versions: core 0.8.0, engine 0.9.0 and post 0.7.0 by cargo-semver-checks' breaking findings against the published
+  crates; math_parser 0.6.0, codegen 0.6.0, package 0.9.0 and contrib 0.7.0 by their public dependency on core 0.8
+  (semver-checks found nothing for math_parser, codegen has no library to check, and package and contrib did not build
+  for it). It is to be checked by the full local gates, CI, the release workflow's Linux, macOS and
   Windows suites and an all-years A/B of its binary against the published 0.8.0 (popT3, 10,574 papers, 1991-2026). Row
   R's v0.8.1 list holds 256 open items (553 points; NEXTBATCH16's count on `d8a4d15fdef`).
 - **Where it stands (2026-11-25):** the full arXiv run on the cutoff is run 397 (November 2026, 98.1 % of 2,962,950

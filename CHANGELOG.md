@@ -4,14 +4,14 @@
 
 Two weeks of fixes on top of 0.8.0, driven by its full arXiv run and by user reports. In short:
 
-- **A Fatal no longer empties the document:** the text read before it is kept, and each unfinished float, caption
-  and formula is closed as its own.
+- **A Fatal during digestion no longer empties the document:** the text read before it is kept, and each unfinished
+  float, caption and formula is closed as its own.
 - **Confined input:** an archive conversion reads only from its own roots, and the new `--paranoid-input` confines a
   `.tex` file or a source directory the same way.
 - **Figures at the size pdflatex sets them,** cropped at the density they are rendered at.
 - **New bindings** (manyfoot, picins, kapproc, tabularht, BoxedEPS, epsbox, arabtex, the 1990s ACL and COLING styles
   and more), and listings, longtable, nicematrix, cleveref, physics, theapa and AMS-TeX follow their sources closer.
-- **Frontmatter:** affiliations, notices and title-page notes go to the authors the PDF gives them to.
+- **Frontmatter:** affiliations and notices go to the authors the PDF gives them to, and a title page shows its notes.
 - **Builds on stable Rust** (MSRV 1.100); `cargo install latexml` installs the two user binaries.
 
 Every change, with its guard tests and design references, is listed in
@@ -52,7 +52,7 @@ Every change, with its guard tests and design references, is listed in
 - **Stable Rust and the library:** the `maxperf` binary built on stable is as fast as nightly's or faster (−5 %
   cycles, −1.4 % instructions on pst-calendar, median of interleaved runs). `latexml::api` reuses a bounded pool of
   worker threads: a long-lived host no longer grows by 36.4 MB of heap per call (flat over 300 calls). `unsafe`
-  keywords fall from 80 to 65 (issue 937).
+  keywords fall from 83 to 70 (issue 937), the stable allocator wrapper's five included.
 
 </details>
 
@@ -63,7 +63,8 @@ Every change, with its guard tests and design references, is listed in
   `latexml_oxide` and `latexmlmath_oxide` only; `genschema_oxide`, `cortex_worker`, `ab_audit` and `binding_audit`
   install from a checkout with `cargo install --path latexml_oxide --features extended-install`.
 - **Confinement:** archive inputs, and every `cortex_worker` job, are now always confined: a file the document names
-  by `../` or an absolute path is refused, and a `\graphicspath` outside the roots is dropped with a Warning. Pass
+  outside its roots (by `../` or an absolute path) is refused with `Error:refused_file`, and a `\graphicspath` outside
+  them is dropped with a Warning. Pass
   `--paranoid-input` to confine an untrusted `.tex` file or folder too, and give it a `--dest` in an empty folder,
   since a confined document may read every file of the destination's folder.
 - **Graphic sizes change:** HTML pixel sizes use the CSS inch (96 px, was 100), so a graphic given a width is about
@@ -71,9 +72,12 @@ Every change, with its guard tests and design references, is listed in
   basis. A float states `panelline`/`panelwidth` only where its widths are exact; `panelrows`, `panelspan` and the
   `--ltx-panel-rows`/`--ltx-panel-span` properties are gone from the schema and the XSLT, so drop them from a
   custom stylesheet.
-- **Fatal runs:** they now write the text before the Fatal and stay Fatal; Errors after the first Fatal are no
-  longer printed, so their Error counts fall. A `--timeout` run mostly ends in `Fatal:Timeout:Convert` with exit 1,
-  where it almost always exited 124; 124 remains when engine startup outlasts the watchdog's poll.
+- **Fatal runs:** a Fatal during digestion now writes the text before it, and the run stays Fatal; Errors after the
+  first Fatal are no longer printed, so their Error counts fall. A `--timeout` run mostly ends in
+  `Fatal:Timeout:Convert` with exit 1, where it almost always exited 124; 124 remains when engine startup outlasts the
+  watchdog's poll.
+- **Format builds:** `--init` stops at the error cap of 100, as Perl does; a build that ends in a fatal error writes
+  no format, and a build with errors still writes its format and exits nonzero.
 - **HTML:** an unresolved reference prints its label key, marked `broken="1"` in the XML. A FontAwesome document
   links Font Awesome's stylesheet from cdnjs; `--nodefaultresources` keeps that remote stylesheet, drops the
   document's own remote resources, and EPUB links none. The new list, matrix and float rules need this release's
@@ -85,10 +89,11 @@ Every change, with its guard tests and design references, is listed in
 - **Format cache:** it is keyed by the executable's SHA-256, so a copied binary reuses its formats; caches of other
   builds unused for 30 days are removed. Under `HOME=/` the cache goes to the temp directory.
 - **Containers:** figures now convert where `latexml_oxide` runs as PID 1; 0.8.0 images needed `docker run --init`.
-- **Rust library:** a panicking `latexml::api` call returns `Err`; `latexml_core::reset_thread_engine` returns
-  `bool` and `shrink_thread_engine` is new; `NO_PROPERTIES` is a `const` reference; `KeyvalConfig.choices` is
-  `Vec<String>`. The global allocator is a wrapper (`alloc_hook::HookedAlloc`), so a failed allocation, a fallible
-  one such as `fs::read`'s included, ends in `Fatal:oom:alloc_failed` (exit 137).
+- **Rust library:** a panicking `latexml::api` call returns `Err`; `latexml_core::reset_thread_engine` returns `bool`
+  and `shrink_thread_engine` is new; `NO_PROPERTIES` is a `const` reference; `KeyvalConfig.choices` is `Vec<String>`;
+  `latexml::main_tex::find_main_tex`, `main_tex_in` and `find_top_level_texs` take a `confined: bool`. The global
+  allocator is a wrapper (`alloc_hook::HookedAlloc`), so a failed allocation, a fallible one such as `fs::read`'s
+  included, ends in `Fatal:oom:alloc_failed` (exit 137).
 
 </details>
 
