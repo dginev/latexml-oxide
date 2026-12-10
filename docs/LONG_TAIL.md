@@ -1388,19 +1388,14 @@ Rules:
   - BOXEDEPSPCT — [binding] a boxedeps trim by percentage (`\TrimLeft{10pct}\BoxedEPSF{f.eps}`, boxedeps.tex:552-561,
     :577-583: a share of the bounding box TeX reads from the file) is not applied: one Warning, the figure untrimmed
     (pdflatex 180.66pt of 200bp); repro `package-bindings/boxedeps_percentage_trim_warns.tex`. Fix: the bounding box
-    `natural_display_size_pt_of_candidates` reads (as the slide's forced scale already does) converts it; 1
-  - GINCOLLIDE — [binding] the boxedeps binding loads graphicx, which boxedeps.tex does not, so a paper's own
-    `\newcommand{\includegraphics}[1]{[#1]}` after `\input boxedeps` is passed over in silence and the figure is
-    graphicx's (pdflatex 0 `!`, "[X2.eps]"). Synthetic; no popBOXEDEPS paper redefines a graphicx name; 1
+    `natural_display_size_pt_of_candidates` reads (as the slide's forced scale already does) converts it; synthetic: no
+    paper of popBOXEDEPS (229, the CorTeX papers with `\BoxedEPSF` undefined, and controls) trims by `pct`; 1
   - BOXEDEPSGROUPNAME — [binding] `\BoxedEPSF{f.eps {scaled} 400}`: TeX's figure is `f.eps` at scale 1000 (traced
     `\EPSFSpec@`, the DVI special), with 5 errors from boxedeps's name reading (`\Trim@`, :193-200) and the stray text
     "400 23scaled@scaled 400"; we show the same figure (`graphic="f.eps scaled 400"`, which post resolves to `f`) with
     no diagnostic. `\BoxedEPSF{{f.eps scaled 400}}`: pdflatex 101 errors and a Fatal, we 0 Errors and `f.eps` at 100 %.
     Owed: a diagnostic for a name with an inner group or space (repro
     `package-bindings/boxedeps_delimiter_outside_a_group.tex`). Synthetic; 1
-  - IMGCASE — [post] two figures whose names differ only by case (`X.eps`, `x.eps`) collide on a case-insensitive
-    file system, for any graphicx figure (BOXEDEPS r0 review; not reproduced on this host's case-sensitive file
-    system); 1
   - KAPPROCREST — [binding] kapproc.cls (latexml_contrib/src/kapproc_cls.rs) leaves these user forms undefined (an
     undefined Error each where used; class census of 32 users, 5 witnesses): the book layer (`\booktitle`, `\editor`,
     `\edaffil`, `\seriestitle`, `\seriespage`, `\titlepage`, `\halftitlepage`, `\preface`, `\foreword`,
@@ -1418,25 +1413,6 @@ Rules:
     `{theorem}`, `{definition}`, `{example}`, `{lemma}`, `{exercise}`, `{corollary}` (2004 :3533-3549; the binding
     leaves them to OmniBus's stubs) with `\thetheorem`'s appendix prefix, which the versions disagree on (2000/2001
     :3269 `\ifappendon\thechapter\fi\the\c@theorem`, "A1"; 2004 :3534 none); 1
-  - KAPPROCNOTES — [binding] kapproc.cls makes `\footnote` an endnote (:2024-2029) that `\notes` (called by each
-    bibliography) prints under "Notes"; the binding keeps footnotes as notes where they stand and `\notes` prints
-    nothing. And the binding is the union of the versions, where they differ following 2000/2004 for a document's own
-    names and 2004 for numbering: a document's `\newcommand` (preamble or text) or `\providecommand` of `\la`, `\ga`,
-    `\plotone`, `\plottwo`, `\plotfiddle`, `\epsscale` wins over the 2001 version's, where pdflatex with that copy says
-    "already defined" and keeps the class's (repro class-bindings/kapproc/kapproc_aastex_symbols.tex: 12 `!` with the
-    2001 copy), and a document's conditional definition of one of those names sees ours as defined, so it keeps ours:
-    `\@ifundefined{la}{\def\la{\langle}}{}` or `\ifx\ga\undefined \def\ga{\rangle}\fi` gives ≲/≳ where pdflatex with the
-    2000/2004 copies gives ⟨/⟩ (likewise `\@ifundefined{ion}{\def\ion#1#2{#1-#2}}{}`: "H I" where pdflatex with the 2004
-    copy prints "H-1"; base, through OmniBus's `\ion`, kept OmniBus's too), and `\renewcommand{\plotone}` (or `{\ga}`)
-    passes silently where pdflatex says "Command \plotone undefined" (repro
-    class-bindings/kapproc/kapproc_aastex_symbols_conditional.tex; none of the ~210 class users does either; installing
-    them at `\AtBeginDocument` instead would bring back the 2001 copy's `<∼` in astro-ph0212395); the lettered-caption
-    series restarts at `a`/`A` as in 2004 (:1695-1702), where 2000/2001 restart only at a plain caption (2000: 3a, 3a,
-    4b, 4A for 2004's 3a, 4a, 5b, 6A); the 2001 version's `\deg` (:3370 a degree sign) stays the math operator "deg" of
-    2000/2004 and the kernel (no class user in the A/B writes `\deg` with that copy), and its journal abbreviations are
-    OmniBus's ("Appl. Opt.", "Phys. Rev. Lett.", "Sol. Phys." where the copy prints "Appl.Optics", "Phys.Rev.Lett",
-    "Solar Phys.", :3339-3366); `a4paper` is declared as in 2004 (2000 leaves it unused, LaTeX's "Unused global
-    option"); accept or decide; 1
   - TCIALIGNVERB — [binding] a paper without its own tcilatex.tex: the file's verbatim stand-ins for `{align}`,
     `{gather}`, `{multiline}`, `{alignat}`, `{xalignat}`, `{arrax}`, `{tabulax}` (2.5 :994-1092; "You are using the
     "align" environment in a style in which it is not defined") and its `\tag`/`\@@eqncr`/`\endequation` patches
@@ -1445,45 +1421,39 @@ Rules:
     (`perfect_kernel_batchtcilatexams::tcilatex_shipped_copy_reads_to_its_end`), while `{align}`, `{gather}`,
     `{alignat}`, `{xalignat}`, `\tag` and `\endequation` keep amsmath's (`Info:provide`) where TeX prints the copy's
     note (Perl the same, tcilatex.tex.ltxml:667); 0 papers; 1
-  - TCISBCR — [alignment] `\\[dim]` and `\vspace` inside `\Sb … \endSb` (the shared `amstex::define_multilimits`,
-    amstex too): `$\sum\Sb i \\[2pt] j \endSb w$` / `$\sum\Sb i \\ \vspace{3pt} j \endSb v$` — TeX's `\Let@` makes
-    `\\` a `\cr`, so "[2pt]" is typeset at row 2's start and `\vspace` is a 3pt `\noalign` (0 `!`); ours takes "[2pt]"
-    as row spacing (the text lost) and makes `\vspace` an empty row, `Array[[i], [], [j]]`; synthetic only; 1
-  - ATOPHMODE — [digestion] a generalized fraction in horizontal mode (`Text {a \atop b} here.`; siblings `\over`,
-    `\above`, `\…withdelims`, `\choose`, the `\lx@generalized@over` path) opens math silently and swallows the rest of
-    the paragraph into a Math (`tex="a \atop bhere."`), 0 Errors, where pdflatex gives 3 "Missing $ inserted";
-    pre-existing; 3
   - AMSBEYONDREST — [binding] AMS packages a binding loads where its original does not, still marked loaded:
     aa_support's amssymb, the class bindings' own amsthm loads (spie.cls loads no amsthm), sagej's amsbsy, arximspdf's
-    amsopn (originals not read): `\documentclass{spie}\makeatletter\@ifpackageloaded{amsthm}{Y}{N}` pdflatex N, ours
-    Y; route each through `amsmath_sty::require_ams_package_beyond_original` (amsmath's packages) or its like; 1
+    amsopn (originals not read): `\documentclass{spie}\makeatletter\@ifpackageloaded{amsthm}{Y}{N}` pdflatex N, ours Y;
+    route each through `amsmath_sty::require_ams_package_beyond_original` (amsmath's packages) or its like; synthetic:
+    none of the 22 spie, sagej, aa or arximspdf papers in popTCIBEYOND (275) tests `\@ifpackageloaded` on these four; 1
   - TCIAAOLD — [binding] aa.cls without a paper's copy is assumed the old one (no amsmath, `aa_cls.rs`
     `shipped_class_loads_or("aa", "amsmath", false)`), so tcilatex.tex's AMS section is defined after it; today's aa.cls
     (v9.4 :205 `\RequirePackage[tbtags,fleqn]{amsmath}`) loads amsmath and TeX stops at the guard
-    (`perfect_kernel_batchtcilatexams::tcilatex_old_aa_class_keeps_section` pins the old-aa reading); deciding needs
-    the aa.cls version a copy-less paper was written for; 1
-  - DS209RELAX — [binding] `\documentstyle[amstex]{article}\makeatletter\typeout{\meaning\ds@amstex}`: pdflatex
-    `\relax` (2.09 compatibility), ours `undefined`; tcilatex's guard still stops through its
-    `\@ifpackageloaded{amstex}` leg (`perfect_kernel_batchtcilatexams::tcilatex_guard_stops_ams_section`), no other
-    reader known; 1
+    (`perfect_kernel_batchtcilatexams::tcilatex_old_aa_class_keeps_section` pins the old-aa reading); deciding needs the
+    aa.cls version a copy-less paper was written for; synthetic: popTCILATEXAMS (460, the CorTeX papers with a tcilatex
+    name undefined, and controls) holds no aa paper; 1
+  - DS209RELAX — [binding] `\documentstyle[amstex]{article}\makeatletter\typeout{\meaning\ds@amstex}`: pdflatex `\relax`
+    (2.09 compatibility), ours `undefined`; tcilatex's guard still stops through its `\@ifpackageloaded{amstex}` leg
+    (`perfect_kernel_batchtcilatexams::tcilatex_guard_stops_ams_section`), no other reader known; synthetic: every
+    `\ds@amstex` reader in popTCILATEXAMS and popTCISHIP (1,877 papers) is a tcilatex copy's guard; 1
   - AMSTHMCOPYSTY — [binding] amsthm inlined in a `.sty` the paper ships (ws-rv-thm.sty, slthm.sty, my_proof.sty; 80
     papers of run 423) is not routed to the binding (OD #1279 routes classes only); Perl's arXiv profile reads such a
     `.sty` raw too (shared), so its theorems are trivlists in both; 1
-  - IOPINDENTED — [binding] under iopart, `\end{indented}` with a `tabular` inside errs "Can't close environment"
-    (101 run-423 papers; cond-mat0310185:205-225); the binding defines both `{indented}` (iopart_support_sty.rs:266)
-    and `\indented`/`\endindented` as `\itemize` (:557-558); not rooted; 1
-  - BINDGAPS4 — [binding] package internals that papers' preambles name and the bindings leave undefined (Errors
-    only; run-423 counts; Perl the same for wrapfig and footmisc): `\c@WF@wrappedlines` (wrapfig.sty:33 `\newcount`;
-    the idiom `\ifnum\c@WF@wrappedlines>1 … \fi\WFclear`, 41 papers, all 2609-2611: 2611.12956, 2609.32791,
-    2610.24453, 2609.34221; wrapfig_sty.rs, `\WFclear` at :99); `\ifFN@multiplefootnote`, `\FN@mf@prepare`,
-    `\FN@mf@check`, `\ifFN@pp@towrite` (footmisc.sty:152, :232; LyX's
-    `\ifFN@multiplefootnote\renewcommand*\@footnotemark{…}\fi`, 35: 2102.09531, 1411.4285, 1902.11279, 2601.03876;
-    footmisc_sty.rs, `\ifFN@robust` at :22 the model); `\tfn@tablefootnoteprintout` (tablefootnote.sty:296
-    `\newcommand{…}{\relax}`, called after a framed table, 29: 1902.08695, 2602.14632, 2109.01623);
-    `\if@IEEEprevauthorblockincol` (IEEEtran.cls:4617 `\newif`; a shipped iaria.cls over IEEEtran, 28: 2410.12804,
-    2607.00558, 2508.16856). Fix: each binding defines the name as its package does (the counter 0, as we wrap no
-    lines; the footmisc conditional false unless `multiple`; the hook `\relax`; the IEEEtran conditional false), a
-    guard per name with its idiom; 1
+  - IOPINDENTED — [binding] under iopart, `\end{indented}` with a `tabular` inside errs "Can't close environment" (101
+    run-423 papers; cond-mat0310185:205-225); the binding defines `{indented}` as `DefEnvironment!("{indented}",
+    "#body")` (iopart_support_sty.rs:266) and, separately, the macros `\indented`/`\endindented` as
+    `\itemize`/`\enditemize` (:557-558); not rooted; 1
+  - BINDGAPS4 — [binding] package internals that papers' preambles name and the bindings leave undefined (Errors only;
+    run-423 counts; Perl the same for wrapfig and footmisc): `\c@WF@wrappedlines` (wrapfig.sty:33 `\newcount`; the idiom
+    `\ifnum\c@WF@wrappedlines>1 … \fi\WFclear`, 41 papers, all 2609-2611: 2611.12956, 2609.32791, 2610.24453,
+    2609.34221; wrapfig_sty.rs, `\WFclear` at :99); `\ifFN@multiplefootnote`, `\FN@mf@prepare`, `\FN@mf@check`,
+    `\ifFN@pp@towrite` (footmisc.sty:152, :232; LyX's `\ifFN@multiplefootnote\renewcommand*\@footnotemark{…}\fi`, 35:
+    2102.09531, 1411.4285, 1902.11279, 2601.03876; footmisc_sty.rs, `\ifFN@robust` at :22 the model);
+    `\tfn@tablefootnoteprintout` (tablefootnote.sty:296 `\newcommand{…}{\relax}`, called after a framed table, 29:
+    1902.08695, 2602.14632, 2109.01623; tablefootnote_sty.rs); `\if@IEEEprevauthorblockincol` (IEEEtran.cls:4617
+    `\newif`; a shipped iaria.cls over IEEEtran, 28: 2410.12804, 2607.00558, 2508.16856; ieeetran_cls.rs). Fix: each
+    binding defines the name as its package does (the counter 0, as we wrap no lines; the footmisc conditional false
+    unless `multiple`; the hook `\relax`; the IEEEtran conditional false), a guard per name with its idiom; 1
 
 ## Notes (no weight; SYNC_STATUS rule 8)
 

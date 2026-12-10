@@ -1420,29 +1420,32 @@ Rules that keep this file honest and mergeable:
     (:277, the `SpecialPS` keys) end in `(?:\s|\})`, but the argument arrives without its braces. `psfile=fig1.eps`
     alone and `hscale=45 vscale=45 psfile=fig1.eps` make no `<graphics>`; `\special{psfile="f.eps" hscale=45 vscale=45}`
     keeps only `xscale` (the figure out of proportion); `psfile=f angle=-90` is not rotated; `hsize=`, `vsize=`,
-    `voffset=` last are dropped; a space before the `}` reads all. Same-host Perl loses the same: its emitter maps both
-    scales (TeX_FileIO.pool.ltxml:217-224) but reads them with the same two regexes (:181, :186), so a KPE and an OD
-    entry. Lost figures, 0 Errors: astro-ph9601083 (4 specials, `hscale=100 vscale=100 psfile=sketch.ps`), gr-qc9505014
-    (5), cmp-lg9712009 (11, `psfile=postree.pstex`); one scale only: math0408078 before BOXEDEPS (42 graphics
-    `xscale=0.4`), astro-ph9707336 (33 `{psfile="…" vscale=32 hscale=32}` figures `yscale=0.32` only; base and head
-    equal). Census of 35,942 papers (source grep, upper bounds): name-last 84 (38 in a `.tex`, 3 of 6 sampled lose
-    figures), key-last 242. Fix: both regexes accept the string's end (`(?:\s|\}|$)`), the per-key `Regex::new` seven
-    statics. Writer PSFILELAST in flight; 1
-  - HEPUNITSV1 — [binding] `\usepackage{hepunits}` written for hepunits 1.x loses every unit: TL 2025's hepunits
-    2.0.0 (2020/04/10) loads siunitx (:33) and declares its units with `\DeclareSIUnit`, free-standing only under its
+    `voffset=` last are dropped; a space before the `}` reads all; keys outside the list (:276; Perl :185) are never
+    read, so `llx`/`lly`/`urx`/`ury`, `rwi`/`rhi` and `clip` are lost (`psfile=f.eps llx=0 lly=0 urx=200 ury=100
+    rwi=900` keeps the natural size). Same-host Perl loses the same: its emitter maps both scales
+    (TeX_FileIO.pool.ltxml:217-224) but reads them with the same two regexes (:181, :186), so a KPE and an OD entry.
+    Lost figures, 0 Errors: astro-ph9601083 (4 specials, `hscale=100 vscale=100 psfile=sketch.ps`), gr-qc9505014 (5),
+    cmp-lg9712009 (11, `psfile=postree.pstex`); one scale only: math0408078 before BOXEDEPS (42 graphics `xscale=0.4`),
+    astro-ph9707336 (33 `{psfile="…" vscale=32 hscale=32}` figures `yscale=0.32` only; base and head equal). Census of
+    35,942 papers (source grep, upper bounds): name-last 84 (38 in a `.tex`, 3 of 6 sampled lose figures), key-last 242.
+    Fix: both regexes accept the string's end (`(?:\s|\}|$)`), the per-key `Regex::new` becomes seven statics. Writer
+    PSFILELAST in flight; 1
+  - HEPUNITSV1 — [binding] `\usepackage{hepunits}` written for hepunits 1.x loses every unit: TL 2025's hepunits 2.0.0
+    (2020/04/10) loads siunitx (:33) and declares its units with `\DeclareSIUnit`, free-standing only under its
     `freestanding` option (:25, :37-39; the prefixed lengths, times and rates under `sicmds`), so siunitx 3.4.14 makes
     each free unit `\protected` and `\ERROR` at `\begin{document}` (siunitx.sty:8369-8378; ours `siunitx_sty.rs`
-    `six_command_create`): `$m=125\,\GeV$` prints "m=125", a text unit an `<ERROR>`, one in math `\ERROR` in `tex=`.
-    TL 2025 pdflatex errs too (17 `!` on the probe); hepunits 1.1.1 (2007/09/27: amsmath, xspace, SIunits at :81-83,
-    each unit SIunits' `\addunit` :18, :88-172) prints "125 GeV". `hepunits_sty.rs` is siunitx plus the raw TL file
-    (Perl hepunits.sty.ltxml the same; assumed to lose the units silently, KPE #1181, not run). 166 run-423 papers
-    (of the 394 in the `\ERROR` cluster; 164 dated 2009-2020); witnesses 1104.2893 (31 `<ERROR>`), 1111.2437 (26),
-    1808.02634 (24), 1012.5966, 1510.07658, each 0 Errors with the 1.1.1 copy beside it (shipped in 1908.02179,
-    1202.1391). Fix, two routes: (a) without a version-2 option define 1.1.1's commands over `siunits_sty.rs`, still
-    loading siunitx (simulated: 5 of 5 clean); (b) version 2 with `freestanding` and `sicmds` forced plus the 1.x-only
-    names (`\lumiunits`, `\invcmsqpersec`), where SIunits' `\unit{5}{\GeV}` meets siunitx's one-argument `\unit`.
-    Guards: `[noprefixcmds]` leaves `\mm`, `\ns`, `\GeV` undefined as 1.1.1 does (:89, :121, :149), `\eV` defined;
-    `[freestanding]` and `\SI{5}{\GeV}` unchanged; a paper's own `\newcommand{\GeV}` errs "already defined"; 3
+    `six_command_create`): `$m=125\,\GeV$` prints "m=125", a text unit an `<ERROR>`, one in math `\ERROR` in `tex=`. TL
+    2025 pdflatex errs too (17 `!` on the probe); hepunits 1.1.1 (2007/09/27: amsmath, xspace, SIunits at :81-83, each
+    unit SIunits' `\addunit` :18, :88-172) prints "125 GeV". `hepunits_sty.rs` is siunitx plus the raw TL file (Perl
+    hepunits.sty.ltxml the same; assumed to lose the units silently, KPE #1181, not run). 166 run-423 papers (of the 394
+    in the `\ERROR` cluster; 164 dated 2009-2020); witnesses 1104.2893 (31 `<ERROR>`), 1111.2437 (26), 1808.02634 (24),
+    1012.5966, 1510.07658, each 0 Errors with the 1.1.1 copy beside it (shipped in 1908.02179, 1202.1391). Fix, two
+    routes: (a) without a version-2 option define 1.1.1's commands over `siunits_sty.rs`, still loading siunitx
+    (simulated: 5 of 5 clean); (b) version 2 with `freestanding` and `sicmds` forced plus the 1.x-only names
+    (`\lumiunits`, `\invcmsqpersec`), where SIunits' `\unit{5}{\GeV}` meets siunitx's one-argument `\unit`. Guards:
+    `[noprefixcmds]` leaves `\mm`, `\ns`, `\GeV` undefined as 1.1.1 does (:89, :121, :149), `\eV` defined;
+    `[freestanding]` and `\SI{5}{\GeV}` unchanged; a paper's own `\newcommand{\GeV}` errs "already defined" and
+    `\providecommand` keeps the package's; 3
   - MAINNOBEGIN — [io] main-file detection picks a `\documentclass` file with no `\begin{document}` while the real
     main sits beside it: `Fatal:Document:Malformed`, 39 bytes of XML. main_tex.rs scores a file 3.0 and stops at its
     first `\documentclass` (:165), so a preamble file with its own `\documentclass` ties with the main, the main's
@@ -1470,11 +1473,11 @@ Rules that keep this file honest and mergeable:
     only Error). Fix: the utf8x route requires the ucs binding at the end of inputenc and defines `\unichar`
     (utf8x.def's own, € for 8364) if ucs does not; a KPE entry. Guards: `[utf8]` loads no ucs; `\usepackage{ucs}`
     first unchanged; 1
-  - NOROOTREST — [expansion] run 423's "no root element" Fatals (empty output) whose main file is right: 18 papers
-    once MAINNOBEGIN's 7 are out (of 42; 15 no longer Fatal on the 2026-12-10 binary). Most have `\begin{document}` in
-    the picked main and an argument reader that runs to the file's end before it (hep-th9305103, 2611.28383 …); three
-    archives hold no complete document; math0202133 ends itself under e-TeX. Classify, then salvage what the reader
-    swallowed; mechanism not rooted, the tag provisional; 3
+  - NOROOTREST — [expansion] run 423's "no root element" Fatals (empty output) whose main file is right: 18 papers by
+    the advisor's count once MAINNOBEGIN's 7 are out. Most have `\begin{document}` in the picked main and an argument
+    reader that runs to the file's end before it (hep-th9305103, 2611.28383 …); three archives hold no complete
+    document; math0202133 ends itself under e-TeX. Classify, then salvage what the reader swallowed; mechanism not
+    rooted, the tag provisional; 3
   - PARAMSPECFATAL — [expansion] a definition whose parameters are "not in order" stops the conversion with a Fatal,
     where TeX reports "Parameters must be numbered consecutively" and goes on (tex.web §476): 11 run-423 papers;
     2412.11450 (`\in@@`, after a missing `\@lbibitem` argument: root that first), quant-ph0310101 (`\next`),
@@ -1496,11 +1499,12 @@ Rules that keep this file honest and mergeable:
     `\babeladjust{bidi…}` (:3949) not probed; 1
   - LOOP423 — [expansion] run 423's loop Fatals keep an empty document: `Timeout:PushbackLimit` (228 papers; 16 of 23
     sampled still Fatal with a 39-byte document on the 2026-12-10 binary) and `Timeout:Recursion` (106; 6 of 8).
-    Sub-clusters: pgfplots "nested axis environments" then the limit (1709.04302, 2410.06382, 2211.11156); a loop
-    right at `\begin{document}` (quant-ph0211014, gr-qc0309110, 2611.18145, 2508.18788); amsart/amsbook with a
-    Frontmatter key `scheme` (1704.02889, 1910.11719); 2610.37668 digests the whole paper and its `.bbl` before the
-    limit fires in its appendix and keeps nothing (R35.A, settled 2026-11-26: a resource Fatal keeps nothing; the
-    2605.25400 hazard, the build re-entering the loop). Mixed mechanisms: cluster and root each first; 3
+    Sub-clusters: pgfplots "nested axis environments" then the limit (1709.04302, 2410.06382, 2211.11156); a loop right
+    at `\begin{document}` (quant-ph0211014, gr-qc0309110, 2611.18145, 2508.18788); amsart/amsbook with a Frontmatter key
+    `scheme` (1704.02889, 1910.11719); 2610.37668 digests the whole paper and its `.bbl` before the limit fires in its
+    appendix and keeps nothing (R35.A, settled 2026-11-26: a resource Fatal keeps nothing; the 2605.25400 hazard, the
+    build re-entering the loop). Mixed mechanisms: cluster and root each first; see G1 for run 329's PushbackLimit
+    residuals; 3
 ---
 
 ## v0.8.2 worklist — ranked, untouched until v0.8.1 ships (DG 2026-11-28)
@@ -3239,6 +3243,40 @@ v0.8.1 ships. A new finding of those classes, or an approach-breaker, joins v0.8
   - PSFILEQUOTE — [digestion] a quoted `psfile=` name holding a space (`\special{psfile="fig 1.eps"}`) is cut at the
     space (`PSFILE_REGEX`, tex_file_io.rs:6; Perl TeX_FileIO.pool.ltxml:181 the same), so the figure is not found and
     is lost; not in PSFILELAST; synthetic (no corpus witness); 1
+  - GINCOLLIDE — [binding] the boxedeps binding loads graphicx, which boxedeps.tex does not, so a paper's own
+    `\newcommand{\includegraphics}[1]{[#1]}` after `\input boxedeps` is passed over in silence and the figure is
+    graphicx's (pdflatex 0 `!`, "[X2.eps]"). Synthetic; no popBOXEDEPS paper redefines a graphicx name; 1
+  - IMGCASE — [post] two figures whose names differ only by case (`X.eps`, `x.eps`) collide on a case-insensitive file
+    system, for any graphicx figure (BOXEDEPS r0 review; not reproduced on this host's case-sensitive file system); 1
+  - KAPPROCNOTES — [binding] kapproc.cls makes `\footnote` an endnote (:2024-2029) that `\notes` (called by each
+    bibliography) prints under "Notes"; the binding keeps footnotes as notes where they stand and `\notes` prints
+    nothing. And the binding is the union of the versions, where they differ following 2000/2004 for a document's own
+    names and 2004 for numbering: a document's `\newcommand` (preamble or text) or `\providecommand` of `\la`, `\ga`,
+    `\plotone`, `\plottwo`, `\plotfiddle`, `\epsscale` wins over the 2001 version's, where pdflatex with that copy says
+    "already defined" and keeps the class's (repro class-bindings/kapproc/kapproc_aastex_symbols.tex: 12 `!` with the
+    2001 copy), and a document's conditional definition of one of those names sees ours as defined, so it keeps ours:
+    `\@ifundefined{la}{\def\la{\langle}}{}` or `\ifx\ga\undefined \def\ga{\rangle}\fi` gives ≲/≳ where pdflatex with the
+    2000/2004 copies gives ⟨/⟩ (likewise `\@ifundefined{ion}{\def\ion#1#2{#1-#2}}{}`: "H I" where pdflatex with the 2004
+    copy prints "H-1"; base, through OmniBus's `\ion`, kept OmniBus's too), and `\renewcommand{\plotone}` (or `{\ga}`)
+    passes silently where pdflatex says "Command \plotone undefined" (repro
+    class-bindings/kapproc/kapproc_aastex_symbols_conditional.tex; none of the ~210 class users does either; installing
+    them at `\AtBeginDocument` instead would bring back the 2001 copy's `<∼` in astro-ph0212395); the lettered-caption
+    series restarts at `a`/`A` as in 2004 (:1695-1702), where 2000/2001 restart only at a plain caption (2000: 3a, 3a,
+    4b, 4A for 2004's 3a, 4a, 5b, 6A); the 2001 version's `\deg` (:3370 a degree sign) stays the math operator "deg" of
+    2000/2004 and the kernel (no class user in the A/B writes `\deg` with that copy), and its journal abbreviations are
+    OmniBus's ("Appl. Opt.", "Phys. Rev. Lett.", "Sol. Phys." where the copy prints "Appl.Optics", "Phys.Rev.Lett",
+    "Solar Phys.", :3339-3366); `a4paper` is declared as in 2004 (2000 leaves it unused, LaTeX's "Unused global
+    option"). Reach: every kapproc paper with a footnote (popKAPPROC, the class's 210 users; the share with a footnote
+    not counted). Task: make `\footnote` an endnote and `\notes` its list, through the borrowed endnotes binding as
+    `kluwer_cls.rs` does for klunote (:111, :128), and pin each version choice above with a guard row; 3
+  - TCISBCR — [alignment] `\\[dim]` and `\vspace` inside `\Sb … \endSb` (the shared `amstex::define_multilimits`, amstex
+    too): `$\sum\Sb i \\[2pt] j \endSb w$` / `$\sum\Sb i \\ \vspace{3pt} j \endSb v$` — TeX's `\Let@` makes `\\` a
+    `\cr`, so "[2pt]" is typeset at row 2's start and `\vspace` is a 3pt `\noalign` (0 `!`); ours takes "[2pt]" as row
+    spacing (the text lost) and makes `\vspace` an empty row, `Array[[i], [], [j]]`; synthetic only; 1
+  - ATOPHMODE — [digestion] a generalized fraction in horizontal mode (`Text {a \atop b} here.`; siblings `\over`,
+    `\above`, `\…withdelims`, `\choose`, the `\lx@generalized@over` path) opens math silently and swallows the rest of
+    the paragraph into a Math (`tex="a \atop bhere."`), 0 Errors, where pdflatex gives 3 "Missing $ inserted";
+    pre-existing; a kernel construct, reach not measured; 3
 ---
 
 ## Silent-loss inventory — blocks the 98 % claim (user 2026-10-18)
