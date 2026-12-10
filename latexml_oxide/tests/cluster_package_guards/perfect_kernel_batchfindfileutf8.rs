@@ -47,12 +47,10 @@ fn nonascii_request_astride_every_registry_name_length() {
   assert!(probed > 3000, "probed only {probed} requests");
 }
 
-/// The witness's shape through `FindFile` (`find_file_aux`'s registry scan): the class option with a full-width comma
-/// that babel looks up as a language file, and `\IfFileExists` of a 2-byte and a 3-byte name, first character and
-/// astride a name's length. pdflatex: 0 errors, "Hello. A no. B no. C no. D no. E no. K no. P no." The fallback folds
-/// ASCII only, one row per fold family: full casefold (D `amßymb.sty`, E `amſsymb.sty`), simple lowercase (K, keyval
-/// with U+212A KELVIN SIGN), where Perl's `/i` says "yes" (OXIDIZED_DESIGN_DIVERGENCES #1280, KNOWN_PERL_ERRORS #1429);
-/// ASCII (P `Keyval.sty`): "yes" as in Perl, a no-regression row (kpathsea folds no system tree: pdflatex "no").
+/// The witness's shape through `FindFile` (`find_file_aux`'s registry scan): a full-width-comma class option babel
+/// looks up as a language file, and `\IfFileExists` of 2- and 3-byte names astride a name's length. pdflatex: 0
+/// errors, "Hello. A no. B no. C no. D no. E no. K no. P no."; rows D, E, K fold ASCII only
+/// (OXIDIZED_DESIGN_DIVERGENCES #1280), row P `Keyval.sty` says "yes" as Perl does (row BINDCASEFOLD).
 #[test]
 fn nonascii_file_names_reach_findfile_without_panic() {
   let (log, xml) = convert(

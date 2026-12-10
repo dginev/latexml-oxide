@@ -6,8 +6,8 @@
 % engines: perl 0.8.8: 0 errors, "A yes. B yes. C yes. D yes. E yes. F no."; rust MAINDEC10a: Fatal:panic "end byte
 %   index 3 is not a char boundary; it is inside 'ß'"
 % expect:  0 errors, 0 warnings, 0 fatals; "A no. B no. C no. D no. E yes. F no."
-% status:  GREEN (perfect_kernel_batchfindfileutf8::nonascii_file_names_reach_findfile_without_panic guards A, B, D as
-%   its rows D, E, K: one per fold family; C and F unguarded)
+% status:  GREEN (perfect_kernel_batchfindfileutf8::nonascii_file_names_reach_findfile_without_panic guards A, B (full
+%   casefold) and D (simple lowercase) as its rows D, E, K; C, E, F unguarded)
 \documentclass{article}
 \begin{document}
 A \IfFileExists{amßymb.sty}{yes}{no}. B \IfFileExists{amſsymb.sty}{yes}{no}. C \IfFileExists{AMẞYMB.STY}{yes}{no}.
