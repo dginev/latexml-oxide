@@ -652,6 +652,7 @@ mod perfect_kernel_batchjovcitebca;
 /// JOVDOC: `\begin{document}`'s walk lets `\document` to `\@notprerr` (latex.ltx:9537), so
 /// `\ifx\@onlypreamble\document` reads "in the body".
 mod perfect_kernel_batchjovdoc;
+mod perfect_kernel_batchkapproc;
 mod perfect_kernel_batchkb1;
 mod perfect_kernel_batchkb2;
 mod perfect_kernel_batchkey1;

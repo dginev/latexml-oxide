@@ -1,0 +1,15 @@
+% witness: quant-ph0408146 (\author{J. Sherson$^1$, B. Julsgaard$^2$, and E. S. Polzik$^2$} + one \affil; ships kapproc.cls),
+%          astro-ph0209066 (the same under OmniBus alone)
+% oracle:  pdflatex (2004 copy) 0 errors: one author line "Ann Able, Bob Baker, and Cy Cole", one affiliation "Univ X"
+% engines: base (shipped copy read raw): all three own "Univ X"; head: Cy Cole only (OmniBus's \author splits the list)
+% expect:  0 errors; each author named by the \author owns the affiliation
+%          (perfect_kernel_batchkapproc::joint_author_shares_its_affiliation_red)
+% status:  RED (row OMNIJOINTAUTHOR)
+\documentclass{kapproc}
+\begin{document}
+\articletitle{Title}
+\author{Ann Able, Bob Baker, and Cy Cole}
+\affil{Univ X}
+\section{Intro}
+Text.
+\end{document}

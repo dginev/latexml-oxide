@@ -1,0 +1,18 @@
+% witness: astro-ph0212395 (ships the 2001/05/23 copy: \ion{H}{1} "H I", 27 numerals)
+% oracle:  pdflatex (2001 copy) 0 errors: "H I and O VI"; items "1 First", "2 Second" (no period; 2000/2004 alike)
+% engines: base (copy read raw) "H I"; r1 "H 1" in small caps (OmniBus's \ion) and items "1." (the kernel's \labelenumi)
+% expect:  0 errors; "H I and O VI" in small roman; enumerate tags 1, 2
+%          (perfect_kernel_batchkapproc::ion_and_enumerate_labels_are_the_class)
+% status:  GREEN (batch KAPPROC)
+\documentclass{kapproc}
+\begin{document}
+\articletitle{Title}
+\author{Ann Able}
+\affil{Univ A}
+\section{Intro}
+Lines of \ion{H}{1} and \ion{O}{6}.
+\begin{enumerate}
+\item First
+\item Second
+\end{enumerate}
+\end{document}

@@ -156,6 +156,7 @@ pub mod hld_cls;
 pub mod iclr_sty;
 pub mod imakeidx_sty;
 pub mod jurabib_sty;
+pub mod kapproc_cls;
 pub mod kluwer_cls;
 pub mod knittingpattern_cls;
 pub mod lni_cls;
@@ -536,6 +537,7 @@ pub const BINDINGS: &[(&str, &str, BindingLoader)] = &[
   ("hepnames", "sty", hepnames_sty::load_definitions),
   ("hepparticles", "sty", hepparticles_sty::load_definitions),
   ("jpc", "sty", jpc_sty::load_definitions),
+  ("kapproc", "cls", kapproc_cls::load_definitions),
   ("kluwer", "cls", kluwer_cls::load_definitions),
   ("kotexutf", "sty", kotexutf_sty::load_definitions),
   ("lanlmac", "tex", lanlmac_tex::load_definitions),
