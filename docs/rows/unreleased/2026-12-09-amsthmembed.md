@@ -17,12 +17,26 @@ v0.8.2:
     patch to find (latex.ltx's `\] ` ends in it); synthetic only, no census paper patches `\[`; repro
     `class-bindings/amsthm_inlined/display_numbered_by_a_patch.tex`; 3
 
+  - AMSTHMEMBEDAFTERCELL — [alignment] a cell's `\aftergroup` material is set before the alignment, not at the end of
+    its cell, and is digested before the cell frame's `unsave`, so cell-local font and colour leak onto it (and onto the
+    whole table): `\bfseries a\aftergroup\x & b\aftergroup\y & c` gives pdflatex "aX bY c" (X in CMR10), ours X bold and
+    a Y box before the tabular, the tabular wrapped in bold (base the same; Perl puts X at the start of the next cell);
+    tex.web §282 runs the tokens after `unsave`. Witness math0511271 (amsthm's `\qedhere` square in `align*` rows lands
+    before the display); the lefteqn repro reads `z * Array`. Fix: digest the list at the column end after the cell
+    frame's `unsave`; the guards pinning today's ids (`box_rule_after_a_cell`, `lefteqn_after_an_array_cell`, the
+    qedhere guard) move with it; batch 54's in-cell reading is then a Perl divergence to record. RED
+    `kernel-alignment/aftergroup_material_ends_its_cell_red.tex`; 3
+
 LONG_TAIL:
 
   - ETBPATCHCAT — [expansion] etoolbox's `\patchcmd` rescans the patched body under the internal catcode table
     (`latexml_package/src/package/etoolbox_sty.rs:1633`, `mouth::tokenize_internal`), not the current one: with `$` at
     catcode 12, pdflatex reports "PATCH FAILED" (TL 2025 and legacy) while ours applies the patch and takes the success
     branch; same output on the probe, a failure branch with content would diverge; synthetic only; 1
+
+  - TRIMREVERTBORROW — [alignment] `tex_tables.rs` `trim_column_template(alignment_cell.borrow_mut(),
+    p_revert(cell.clone())?)` reverts the cell while the alignment is mutably borrowed (arguments evaluate left to
+    right); no reversion reads the alignment today, so nothing panics; bind the reversions first; 1
 
 ## Notes
 

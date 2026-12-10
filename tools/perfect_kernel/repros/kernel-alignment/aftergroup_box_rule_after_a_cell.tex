@@ -2,8 +2,9 @@
 % oracle:  pdflatex TL 2025: 0 `!`, "Before. a c b d After."
 % engines: rust MAINDEC09d and AMSTHMEMBED r1 = Fatal (panic "RefCell already mutably borrowed", tex_box.rs `\hrule`'s
 %   between-rows test while `end_column` digested the list under the alignment's borrow); perl not run
-% expect:  0 errors 0 warnings; the 2x2 tabular whole, each `\x` box inside its cell after the cell's text, its
-%   `\hrule` the box's material (no border)
+% expect:  0 errors 0 warnings; the 2x2 tabular whole (a c / b d), each `\x` box kept once, its `\hrule` the box's
+%   material (no border). Placement is row AMSTHMEMBEDAFTERCELL: the boxes are set before the tabular, where TeX sets
+%   each at the end of its cell (`aftergroup_material_ends_its_cell_red.tex`)
 % status:  RED (r1) -> GREEN (AMSTHMEMBED r2)
 \documentclass{article}
 \begin{document}

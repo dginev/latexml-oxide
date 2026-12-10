@@ -2,7 +2,8 @@
 % oracle:  pdflatex TL 2025: 0 `!`, "Before az b after."
 % engines: rust MAINDEC09d and AMSTHMEMBED r1 = Fatal (panic "RefCell already mutably borrowed" at
 %   latex_constructs/sect07.rs `in_first_column`, reached by `\lefteqn` from the cell's `\aftergroup` list); perl not run
-% expect:  0 errors 0 warnings; the array's two cells, the first holding a then the overprinted z
+% expect:  0 errors 0 warnings; the array's two cells whole (a, b), z kept once. Placement is row
+%   AMSTHMEMBEDAFTERCELL: z is set before the array (and read as `z * Array`), where TeX overprints it in the first cell
 % status:  RED (r1) -> GREEN (AMSTHMEMBED r2)
 \documentclass{article}
 \begin{document}
