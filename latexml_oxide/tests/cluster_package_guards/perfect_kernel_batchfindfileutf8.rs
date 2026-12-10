@@ -49,16 +49,18 @@ fn nonascii_request_astride_every_registry_name_length() {
 
 /// The witness's shape through `FindFile` (`find_file_aux`'s registry scan): the class option with a full-width comma
 /// that babel looks up as a language file, and `\IfFileExists` of a 2-byte and a 3-byte name, first character and
-/// astride a name's length. pdflatex: 0 errors, "Hello. A no. B no. C no. D no. E no." D and E: the fallback folds
-/// ASCII only, where Perl's `/i` finds amssymb for `amßymb.sty` and `amſsymb.sty` ("yes"; OXIDIZED_DESIGN_DIVERGENCES
-/// #1280, KNOWN_PERL_ERRORS #1429).
+/// astride a name's length. pdflatex: 0 errors, "Hello. A no. B no. C no. D no. E no. K no. P no." The fallback folds
+/// ASCII only, one row per fold family: full casefold (D `amßymb.sty`, E `amſsymb.sty`), simple lowercase (K, keyval
+/// with U+212A KELVIN SIGN), where Perl's `/i` says "yes" (OXIDIZED_DESIGN_DIVERGENCES #1280, KNOWN_PERL_ERRORS #1429);
+/// ASCII (P `Keyval.sty`): "yes" as in Perl, a no-regression row (kpathsea folds no system tree: pdflatex "no").
 #[test]
 fn nonascii_file_names_reach_findfile_without_panic() {
   let (log, xml) = convert(
     "\\documentclass[journal，11pt]{article}\n\\usepackage[english]{babel}\n\\begin{document}\nHello.\nA \
      \\IfFileExists{amsmaté.sty}{yes}{no}. B \\IfFileExists{，.sty}{yes}{no}. C \
      \\IfFileExists{babel-journal，11pt.tex}{yes}{no}. D \\IfFileExists{amßymb.sty}{yes}{no}. E \
-     \\IfFileExists{amſsymb.sty}{yes}{no}.\n\\end{document}\n",
+     \\IfFileExists{amſsymb.sty}{yes}{no}. K \\IfFileExists{\u{212A}eyval.sty}{yes}{no}. P \
+     \\IfFileExists{Keyval.sty}{yes}{no}.\n\\end{document}\n",
     false,
   );
   assert_eq!(error_count(&log), 0, "{log}");
@@ -73,7 +75,7 @@ fn nonascii_file_names_reach_findfile_without_panic() {
   assert_eq!(
     words,
     [
-      "Hello.", "A", "no.", "B", "no.", "C", "no.", "D", "no.", "E", "no."
+      "Hello.", "A", "no.", "B", "no.", "C", "no.", "D", "no.", "E", "no.", "K", "no.", "P", "yes."
     ],
     "{xml}"
   );
