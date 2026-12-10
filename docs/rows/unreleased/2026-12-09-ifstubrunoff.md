@@ -15,10 +15,6 @@ v0.8.1:
 
 v0.8.2:
 
-  - IFSKIPOUTER — [expansion] an `\outer` macro in skipped text ends TeX's skip with "Incomplete \iffalse" and a
-    frozen `\fi` (tex.web §336 `check_outer_validity`), and the macro is read again; ours and Perl pass it and skip on
-    (`\outer\def\outerx{O}` … `Start \iffalse a \outerx b \fi c.`: pdflatex "Start Ob c." with 2 `!`, ours
-    "Start c." with no Error); synthetic; 1
   - IFSTUBTEXTFONT — [expansion] a closer from the surrounding command's own code closes the name: `\textit{\ifB
     italic words}` (latex.ltx `#1\check@icr\expandafter\egroup\fi`) skips the argument's words and the `\egroup`, and
     the font runs on (review probe q9wrap.tex: P2 and P6, `\textit` and `\textsc`, lose their words); only TeX's
@@ -42,7 +38,10 @@ v0.8.2:
 
 - IFSTUBCLOSED (stub reading): an undefined `\ifX` its input closes keeps Perl's `\newif` reading (`\ifdraft A\else
   B\fi` gives "B" with 1 Error; TeX "A B" with 3), also where the closer belongs to other code, and in an `\edef`'s
-  text (`\edef\v{\ifX A\else B\fi}` gives "B"; TeX "AB" with 3 `!`) (OD #1269).
+  text (`\edef\v{\ifX A\else B\fi}` gives "B"; TeX "AB" with 3 `!`) (OD #1269). In a balanced text it stays only for
+  a name no other undefined name follows before its closer, the innermost: `\edef\z{\ifX a\ifY b\fi\fi}` gives "a" with 3 Errors, `\ifY` closed by its
+  own `\fi` skipping "b" (TeX "ab" with 4 `!`; round-5 probe r05, repro `undefined_if_closed_in_an_edef_beside_another`
+  P6); `\edef\z{\ifX a\ifY b\ifZ c\fi\fi}` gives "ab" with 4 Errors, "c" lost to `\ifZ` (TeX "abc" with 5 `!`; r13).
 - IFSTUBVPART (stub reading): the dry run of the skip reads what the skip reads at a column end, from the function
   `handle_template` uses (`gullet::column_end_tokens`): the current column's v-part only, none for an omitted cell,
   counted level by level (repros `undefined_if_unclosed_by_another_columns_v_part`, `…_by_a_balanced_v_part`,
@@ -59,8 +58,9 @@ v0.8.2:
 - IFSTUBSELFCHECK (diagnostics): the next if-frame after a name is predicted closed, its use, carries the note; a skip
   of it that falls off the end anyway raises `Error:internal:\ifX` beside "conditional fell off end" (unit test
   `definition::conditional::tests::a_stub_predicted_closed_whose_skip_runs_off_is_an_internal_error`). Nothing is
-  restored; no probe makes it fire now that a name `\expandafter` expands is not stubbed `\iffalse` (it fired on the
-  round-3 review's `\expandafter\swap\ifXs\fi`, repro `undefined_if_under_expandafter` P1).
+  restored. It fires on IFSTUBSCANNER's `\romannumeral` shape (`\expandafter\swap\romannumeral-`0\ifXs\fi{A}{B}`,
+  review probe a13), as it did on the round-3 review's `\expandafter\swap\ifXs\fi` before a name `\expandafter` expands
+  was made the `<ltx:ERROR/>` stub (repro `undefined_if_under_expandafter` P1).
 - IFSKIPMOUTHS (Perl parity): the skip stops at the end of every mouth, a constructor argument's too, where TeX's
   `get_next` crosses token-list ends and stops only at a file's end; the dry run stops where the skip does.
 - IFSTUBHELD (stub reading): `StubSite::Held` (a held frontmatter name) is reached by no input found; every probe's
@@ -78,6 +78,30 @@ v0.8.2:
 
 LONG_TAIL:
 
+  - IFSKIPOUTER — [expansion] an `\outer` macro in skipped text ends TeX's skip with "Incomplete \iffalse" and a
+    frozen `\fi` (tex.web §336 `check_outer_validity`), and the macro is read again; ours and Perl pass it and skip on
+    (`\outer\def\outerx{O}` … `Start \iffalse a \outerx b \fi c.`: pdflatex "Start Ob c." with 2 `!`, ours
+    "Start c." with no Error); synthetic; 1
+  - IFSTUBSCANNER — [expansion] a name a scanner reads inside a balanced text (a number, an optional space,
+    `\csname`, a conditional's test) takes the input's site, `StubSite::Input` (gullet.rs `read_x_token_undefined`),
+    whose dry run has no brace limit: a closer past the text's brace closes it, and the skip reads on to the end of
+    the document (`\edef\x{\number\ifXa 7} Mid \fi\x{} end words.` keeps only the text before it, "readBalanced ran
+    out of input"; pdflatex "Mid 7 end words." and the rest, 2 `!`; `\csname rel\ifXb ax\endcsname} Mid \fi` alike;
+    `\edef\x{\number\ifXa 7{\fi}x}` gives "x Mid 0 end words." and "Attempt to close a group", pdflatex "Mid 7x end
+    words."; review probes a10, a11, a1). A scanner under `\expandafter` gets the stub token back unexpanded (Perl
+    Gullet.pm:417-419, gullet.rs `read_x_token`), so the skip starts where the token is next read, past the held
+    token (`\def\swap#1#2{#2#1}` … `\expandafter\swap\romannumeral-`0\ifXs\fi{A}{B} Rest words.` keeps only the text
+    before it, with IFSTUBSELFCHECK's `Error:internal`; pdflatex "BA Rest words.", 2 `!`; a13); `\count255=\ifXt
+    7\fi\relax` gives 0 with "Missing number", TeX 7 (a14), the same root. Options: a thread-local depth counter while
+    `read_balanced` expands, passing `in_balanced_text` at the Input site (an RAII guard for unwinding; fixes a1, a10,
+    a11); for a conditional stub, unread it and expand it in place in `read_x_token` (tex.web §367, §370 order;
+    fixes a13, an OD since Perl returns the token); IFSTUBPERUSE. Synthetic only; 2
+  - UNLESSNONCOND — [expansion] `\unless` before a token that is not an `\if…` conditional (an undefined `\ifX`; any
+    other takes the same branch) makes a false conditional, whose skip reads to the end of the file (etex.rs `\unless`,
+    as Perl eTeX.pool.ltxml:338-346): `\unless\ifXu Alpha words.` keeps nothing after it, with 2 Errors (Perl's
+    "\unless should not be followed by …" and the skip's). TeX gives "You can't use `\unless' before …", backs the
+    token up and keeps everything (pdftex.web:38660-38669, eTeX's "Negate a boolean conditional"; pdflatex "Alpha
+    words. After words kept.", 2 `!`; review probe a15). Synthetic only; 1
   - IFSKIPCELLEND — [alignment] a false conditional's skip reads past the end of its cell: TeX's v-template ends with
     the outer `\endtemplate` (tex.web §780, §789), so a skip at align_state 0 never crosses a cell end (§342, §357,
     §336: the current v-part closes it, or "Incomplete \iffalse" and a frozen `\fi`); ours puts in the v-part, counts
@@ -97,9 +121,10 @@ LONG_TAIL:
   (`gullet::read_next_conditional_in`, dry only). The skip it predicts would pass such a name and close on its `\fi`;
   counted, it errs toward "open", which runs no skip, so a later `\newif` defines the name before it is read. There an
   opener more can only turn "closed" into "open" (the skip ends at the dry run's closer or before). In a balanced text
-  the name is closed only if a second dry run, counting only real conditionals and the name, closes it too: an opener
-  more could move the closer out of a group, where it ends the `\iffalse` re-read inside it, and an opener less closes
-  on a name a `\newif` after the text defines (repro `undefined_if_closed_in_an_edef_beside_another`). A name a later
+  the dry run counts only real conditionals and the name, as an opener more could move the closer out of a group,
+  where it ends the `\iffalse` re-read inside it; and a closer met after another undefined `\if…` name leaves the name
+  open: the closer the live skip would use may belong to that name's text, and TeX gives that `\fi` to neither name,
+  both being undefined when the text expands (repro `undefined_if_closed_in_an_edef_beside_another`). A name a later
   `\newif` defines no longer closes an earlier unclosed one (`\ifthenelse` in the preamble, then `\newif\ifdraft` and `\ifdraft
   draft\fi` in the body kept nothing before "paragraph kept."; repro `undefined_if_unclosed_but_for_a_later_newif`).
 - WIN1R's item "an undefined `\if…` recovery swallows the rest": the stub is the undefined control sequence where the
