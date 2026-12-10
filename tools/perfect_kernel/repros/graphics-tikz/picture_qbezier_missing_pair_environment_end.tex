@@ -1,0 +1,18 @@
+% A \qbezier missing its third pair, a numeric pair later in the paragraph: TeX's \bezier swallows
+% "\end{picture} B. " as its #4 and draws the curve to (3,4), and the picture, left open, errs at
+% \end{document}. The SkipToPair scan stops at an \end at brace depth 0 instead (where crossing it
+% breaks the document in TeX too), puts back what it read, and the Pair is missing: an Error, the
+% picture closed, all the text kept.
+% witness: the QBEZIERSEP round-1 probe matrix (row b05; round 0's r17 shape with a numeric pair)
+% oracle:  pdflatex 3 errors; only "A" printed
+% engines: rust (MAINDEC10c) = 1 error, the same XML; QBEZIERSEP round 0 = 0 errors, 1 warning, "B." lost
+% expect:  1 error (expected:Pair); "B. (3,4) C." after the picture
+% status:  GREEN (QBEZIERSEP; guard perfect_kernel_batchqbeziersep::qbezier_missing_pair_stops_at_an_environment_end)
+\documentclass{article}
+\begin{document}
+A \begin{picture}(40,20)
+\qbezier(0,0)(20,10)
+\end{picture} B. (3,4) C.
+
+D.
+\end{document}

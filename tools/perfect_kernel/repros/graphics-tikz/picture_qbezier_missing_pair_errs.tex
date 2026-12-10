@@ -1,9 +1,9 @@
 % CONTROL: a missing third pair. TeX's delimited scan for it ends at a \par ("Paragraph ended before
-% \bezier was complete") or at an extra } ("Argument of \bezier has an extra }"); the delimited-pair
-% reader stops there too, puts back what it read and the Pair is missing: one Error each, the text kept.
+% \bezier was complete") or at an extra } ("Argument of \bezier has an extra }"); the SkipToPair scan
+% stops there too, puts back what it read and the Pair is missing: one Error each, the text kept.
 % witness: the QBEZIERSEP probe matrix (rows r14, r15)
 % oracle:  pdflatex 3 errors (2 at the extra }, 1 at the \par); "C (1,2)" printed
-% engines: rust (MAINDEC10b) = 2 errors, the same XML
+% engines: rust (MAINDEC10c) = 2 errors (expected:Pair), the same XML
 % expect:  2 errors (expected:Pair); "C (1,2)" kept as text
 % status:  CONTROL (QBEZIERSEP; guard perfect_kernel_batchqbeziersep::qbezier_missing_pair_still_errs)
 \documentclass{article}

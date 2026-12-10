@@ -1,0 +1,15 @@
+% A \qbezier missing its third pair in a tabular cell, a pair in the next cell: TeX's delimited scan
+% for the pair meets the & at alignment brace count 0, the column's v-part goes in (tex.web §342,
+% §789) and its } ends the scan ("Argument of \bezier has an extra }"). The SkipToPair scan stops
+% at the column end, puts back what it read, and the Pair is missing; the next cell is kept.
+% witness: review probe a2 (REV_QBEZIERSEP B1)
+% oracle:  pdflatex 5 errors; "(5,5) x" printed in the second cell
+% engines: rust (MAINDEC10c) = 1 error, the same XML; QBEZIERSEP round 0 = 7 errors, "(5,5) x" lost
+% expect:  1 error (expected:Pair); the second cell "(5,5) x"
+% status:  GREEN (QBEZIERSEP; guard perfect_kernel_batchqbeziersep::qbezier_missing_pair_stops_at_a_tabular_column_end)
+\documentclass{article}
+\begin{document}
+\begin{tabular}{cc}
+\begin{picture}(40,20)\qbezier(0,0)(20,10)\end{picture} & (5,5) x\\
+\end{tabular}
+\end{document}

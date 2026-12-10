@@ -1,0 +1,18 @@
+% A \qbezier missing its third pair at the end of a plain \halign row, ended by \cr and by \crcr,
+% a pair in the next row: both are column ends (tex.web §342, §789), so the SkipToPair scan stops
+% there; the next row is kept.
+% witness: REV_QBEZIERSEP B1 ("a \cr/\crcr row end")
+% oracle:  pdflatex 4 errors each (8); "(5,5) x y" printed twice
+% engines: rust (MAINDEC10c) = 2 errors, the same XML; QBEZIERSEP round 0 = 8 errors, the next rows lost
+% expect:  2 errors (expected:Pair); each table's second row "(5,5) x", "y"
+% status:  GREEN (QBEZIERSEP; guard perfect_kernel_batchqbeziersep::qbezier_missing_pair_stops_at_a_cr_and_a_crcr)
+\documentclass{article}
+\begin{document}
+\halign{#\hfil&\quad#\cr
+\begin{picture}(40,20)\qbezier(0,0)(20,10)\end{picture}\cr
+(5,5) x&y\cr}
+\halign{#\hfil&\quad#\crcr
+\begin{picture}(40,20)\qbezier(0,0)(20,10)\end{picture}\crcr
+(5,5) x&y\crcr}
+After.
+\end{document}

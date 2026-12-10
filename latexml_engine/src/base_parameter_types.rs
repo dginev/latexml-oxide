@@ -78,30 +78,87 @@ fn optional_arg_reversion(
   Ok(Tokens::new(read_tokens))
 }
 
-/// The tokens a TeX delimited parameter `#n(` reads and discards before a pair: latex.ltx:17102
-/// `\def\bezier#1)#2(#3)#4({\@bezier#1)(#3)(}` (pict2e.sty:794 `\pIIe@@cbezier`, four pairs) drops `#2` and `#4`, so
-/// `\qbezier[20](0,0),(0,30),(0,60)` draws its curve (math0210428, math0502385, quant-ph0509019). Read unexpanded and
-/// balanced, as tex.web §392 reads it; where TeX's scan would fail (a `\par`, an extra `}`, the input's end) no pair
-/// follows: the tokens go back and the `Pair` is missing, as before.
-fn skip_to_pair() -> Result<()> {
-  let mut skipped = Vec::new();
+/// Reads raw tokens into `read` up to `delimiter` at brace depth 0, which stays unread: a TeX delimited parameter's
+/// scan (tex.web §392), unexpanded and balanced. False where TeX's scan fails, all read kept in `read`: a `\par` (the
+/// readers are plain `\def`s, not `\long`), an extra `}` (§395), a marker, the input's end, or a column end at
+/// alignment brace count 0, whose template TeX would insert (§342, §789; [`read_token`] would run it). Also false at an
+/// `\end` at depth 0, where TeX reads on but leaves the environment open, so pdflatex errs at a later `\end`. (A `\\`
+/// is crossed, as in TeX: its `\cr` comes only by expansion.)
+fn scan_to_delimiter(read: &mut Vec<Token>, delimiter: Token) -> Result<bool> {
   let mut depth = 0usize;
-  while let Some(token) = read_token()? {
-    if depth == 0 && token == T_OTHER!("(") {
-      unread_one(token);
-      return Ok(());
+  loop {
+    if has_reading_alignment()
+      && align_group_count() == 0
+      && peek_token()?.is_some_and(|next| is_column_end(&next).is_some())
+    {
+      return Ok(false);
     }
-    skipped.push(token);
+    let Some(token) = read_token()? else {
+      return Ok(false);
+    };
+    if depth == 0 && token == delimiter {
+      unread_one(token);
+      return Ok(true);
+    }
+    read.push(token);
     match token.get_catcode() {
       Catcode::BEGIN => depth += 1,
       Catcode::END if depth > 0 => depth -= 1,
-      Catcode::END | Catcode::MARKER => break,
-      _ if token.noexpand_shadowed().unwrap_or(token) == T_CS!("\\par") => break,
+      Catcode::END | Catcode::MARKER => return Ok(false),
+      _ if token.noexpand_shadowed().unwrap_or(token) == T_CS!("\\par") => return Ok(false),
+      _ if depth == 0 && token == T_CS!("\\end") => return Ok(false),
       _ => {},
     }
   }
-  unread(Tokens::new(skipped));
+}
+
+/// Whether a coordinate's tokens can start the number latex.ltx's `\@defaultunitsset` scans (tex.web §440-§442: signs,
+/// a digit, `.`/`,`, a `'`/`"`/`` ` `` constant, or a control sequence that may expand to one); a braced coordinate is
+/// [`read_pair`]'s. Anything else is TeX's "Missing number".
+fn starts_a_number(tokens: &[Token]) -> bool {
+  match tokens.iter().find(|t| t.get_catcode() != Catcode::SPACE) {
+    None => false,
+    Some(t) => match t.get_catcode() {
+      Catcode::CS | Catcode::ACTIVE | Catcode::BEGIN => true,
+      Catcode::OTHER => {
+        t.with_str(|s| s.starts_with(|c: char| c.is_ascii_digit() || "+-.,'\"`".contains(c)))
+      },
+      _ => false,
+    },
+  }
+}
+
+/// The `SkipToPair` parameter type: what a TeX delimited parameter `#n(` reads and discards before a pair.
+/// latex.ltx:17102 `\def\bezier#1)#2(#3)#4({\@bezier#1)(#3)(}` (pict2e.sty:794 `\pIIe@@cbezier`, four pairs) drops `#2`
+/// and `#4`, so `\qbezier[20](0,0),(0,30),(0,60)` draws its curve (math0210428, math0502385, quant-ph0509019). Where
+/// TeX's scan fails ([`scan_to_delimiter`]), or `\@bezier`'s own `(#2,#3)` would (no `,`/`)` before a `\par`, or an
+/// item that is no number: "Missing number"), the tokens go back and the next `Pair` is missing, an Error: the text
+/// TeX would swallow is kept.
+fn skip_to_pair() -> Result<()> {
+  let mut read = Vec::new();
+  if scan_to_delimiter(&mut read, T_OTHER!("("))? {
+    let skipped = read.len();
+    // (an adjacent pair is read by `Pair` as ever)
+    if skipped == 0 || whole_pair_follows(&mut read)? {
+      unread(Tokens::new(read.split_off(skipped)));
+      return Ok(());
+    }
+  }
+  unread(Tokens::new(read));
   Ok(())
+}
+
+/// Whether `(x,y)` follows, as `\@bezier#1(#2,#3)` reads it (latex.ltx:17103), each item starting a number; its
+/// tokens are appended to `read`.
+fn whole_pair_follows(read: &mut Vec<Token>) -> Result<bool> {
+  read.extend(read_token()?); // the `(`
+  let x = read.len();
+  if !scan_to_delimiter(read, T_OTHER!(","))? || !starts_a_number(&read[x..]) {
+    return Ok(false);
+  }
+  read.extend(read_token()?); // the `,`
+  let y = read.len();
+  Ok(scan_to_delimiter(read, T_OTHER!(")"))? && starts_a_number(&read[y..]))
 }
 
 /// Perl `ReadPair` (latex_constructs.pool.ltxml:4846-4870), the `Pair` parameter type's reader: `ArgWrap::Pair` if a
@@ -664,11 +721,11 @@ LoadDefinitions!({
 
   // Read a Pair (x,y) — parenthesized, comma-separated pair of Float values.
   DefParameterType!(Pair, sub[_inner, _extra] { read_pair() });
-  // A Pair after a TeX delimited parameter `#n(` that discards what stands before it ([`skip_to_pair`]).
-  DefParameterType!(DelimitedPair, sub[_inner, _extra] {
+  // What a TeX delimited parameter `#n(` discards before the next `Pair` ([`skip_to_pair`]); no value, as
+  // `SkipSpaces`.
+  DefParameterType!(SkipToPair, sub[_inner, _extra] {
     skip_to_pair()?;
-    read_pair()
-  });
+  }, novalue => true);
 
   // Read until the next (balanced) open brace {
   // used for the last TeX-style delimited argument

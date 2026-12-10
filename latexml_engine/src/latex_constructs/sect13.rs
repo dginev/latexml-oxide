@@ -595,11 +595,10 @@ pub(crate) fn load() -> Result<()> {
   // as text to a `{}{}…` constructor measured the digits as the whatsit's size
   // (an auto-opened picture's size). The points are scaled by \unitlength to
   // px — a pre-existing divergence from Perl's raw `&ptValue(#pt)` storage,
-  // kept unchanged. The second and third pairs are `DelimitedPair`s: latex.ltx:17102
-  // `\def\bezier#1)#2(#3)#4(` discards what stands between the pairs, so
-  // `\qbezier[20](0,0),(0,30),(0,60)` draws (math0210428; Perl reads a `Pair` and errs: KNOWN_PERL_ERRORS, the entry
-  // "`\qbezier` and `\bezier` read nothing between their pairs"). Guards: `perfect_kernel_batchqbeziersep`.
-  DefConstructor!("\\qbezier [Number] Pair DelimitedPair DelimitedPair",
+  // kept unchanged. A `SkipToPair` stands before the second and third pairs, as latex.ltx:17102
+  // `\def\bezier#1)#2(#3)#4(` discards what stands between the pairs, so `\qbezier[20](0,0),(0,30),(0,60)` draws
+  // (math0210428; Perl reads a `Pair` and errs: KNOWN_PERL_ERRORS #1433). Guards: `perfect_kernel_batchqbeziersep`.
+  DefConstructor!("\\qbezier [Number] Pair SkipToPair Pair SkipToPair Pair",
     "<ltx:bezier ?#npoints(displayedpoints='#npoints') points='#points' stroke='#color' stroke-width='#thick'/>",
     alias => "\\qbezier",
     properties => sub[args] { pic_bezier_properties(args[0].as_ref(), &args[1..=3]) }
@@ -613,7 +612,7 @@ pub(crate) fn load() -> Result<()> {
     "\\bezier Until:(",
     "\\ifx.#1.\\lx@pic@bezier{0}(\\else\\lx@pic@bezier{#1}(\\fi"
   );
-  DefConstructor!("\\lx@pic@bezier {Number} Pair DelimitedPair DelimitedPair",
+  DefConstructor!("\\lx@pic@bezier {Number} Pair SkipToPair Pair SkipToPair Pair",
     "<ltx:bezier ?#npoints(displayedpoints='#npoints') points='#points' stroke='#color' stroke-width='#thick'/>",
     alias => "\\bezier",
     properties => sub[args] { pic_bezier_properties(args[0].as_ref(), &args[1..=3]) }
