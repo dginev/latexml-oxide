@@ -39,9 +39,12 @@ v0.8.2:
 - IFSTUBCLOSED (stub reading): an undefined `\ifX` its input closes keeps Perl's `\newif` reading (`\ifdraft A\else
   B\fi` gives "B" with 1 Error; TeX "A B" with 3), also where the closer belongs to other code, and in an `\edef`'s
   text (`\edef\v{\ifX A\else B\fi}` gives "B"; TeX "AB" with 3 `!`) (OD #1269). In a balanced text it stays only for
-  a name no other undefined name follows before its closer, the innermost: `\edef\z{\ifX a\ifY b\fi\fi}` gives "a" with 3 Errors, `\ifY` closed by its
-  own `\fi` skipping "b" (TeX "ab" with 4 `!`; round-5 probe r05, repro `undefined_if_closed_in_an_edef_beside_another`
-  P6); `\edef\z{\ifX a\ifY b\ifZ c\fi\fi}` gives "ab" with 4 Errors, "c" lost to `\ifZ` (TeX "abc" with 5 `!`; r13).
+  an undefined `\if…` name whose closer comes before any other undefined `\if…` name: the innermost of a nest,
+  `\edef\z{\ifX a\ifY b\fi\fi}` gives "a" with 3 Errors, `\ifY` closed by its own `\fi` skipping "b" (TeX "ab" with 4
+  `!`; round-5 probe r05, repro `undefined_if_closed_in_an_edef_beside_another` P6); `\edef\z{\ifX a\ifY b\ifZ
+  c\fi\fi}` gives "ab" with 4 Errors, "c" lost to `\ifZ` (TeX "abc" with 5 `!`; r13); and each name of a sequence,
+  `\edef\z{\ifX a\fi\ifY b\fi}` and `\edef\z{\ifX a\fi{\ifY b\fi}}` give no text with 2 Errors (TeX "ab" with 4 `!`;
+  round-6 review probes b5, b11).
 - IFSTUBVPART (stub reading): the dry run of the skip reads what the skip reads at a column end, from the function
   `handle_template` uses (`gullet::column_end_tokens`): the current column's v-part only, none for an omitted cell,
   counted level by level (repros `undefined_if_unclosed_by_another_columns_v_part`, `…_by_a_balanced_v_part`,
@@ -114,13 +117,20 @@ LONG_TAIL:
     words`, then `middle \fi c.`: the same text, 1 Error where pdflatex has 2 `!`); synthetic, an Error count; 1
   - IFSKIPEXTRAOR — [diagnostics] a level-1 `\or` of an `\if` in skipped text: TeX gives "Extra \or" and skips on
     (tex.web §500); ours is silent (`\iffalse a\or b\fi`); synthetic, an Error count; 1
+  - IFSTUBELSEFI — [expansion] in a balanced text, a name whose dry run closes at an `\else` before another undefined
+    `\if…` name keeps the `\iffalse` reading, and the other name's own closed skip then takes the `\fi` the first
+    needs (`\edef\z{\ifXf a\else b\ifYf c\fi}`: "b", 2 Errors and the Warning "Attempt to end document with open
+    groups, environments or conditionals"; pdflatex "abc", 4 `!`; round-6 review probe b6). Option: when the closer is
+    an `\else`, run the dry run on to its `\fi` and apply `met_undefined` over that span. Synthetic only; 2
 
 ## Closes
 
 - IFSTUBCROSSNAME: for a name read from the input, the dry run counts every undefined `\if…` name as a conditional
-  (`gullet::read_next_conditional_in`, dry only). The skip it predicts would pass such a name and close on its `\fi`;
-  counted, it errs toward "open", which runs no skip, so a later `\newif` defines the name before it is read. There an
-  opener more can only turn "closed" into "open" (the skip ends at the dry run's closer or before). In a balanced text
+  (`gullet::read_next_conditional_in`, dry only), one already given the `<ltx:ERROR/>` stub included (TeX still reads
+  it as undefined; repro `undefined_if_closed_in_an_edef_beside_another` P7, P8). The skip it predicts would pass such
+  a name and close on its `\fi`; counted, it errs toward "open", which runs no skip, so a later `\newif` defines the
+  name before it is read. There an opener more can only turn "closed" into "open" (the skip ends at the dry run's
+  closer or before). In a balanced text
   the dry run counts only real conditionals and the name, as an opener more could move the closer out of a group,
   where it ends the `\iffalse` re-read inside it; and a closer met after another undefined `\if…` name leaves the name
   open: the closer the live skip would use may belong to that name's text, and TeX gives that `\fi` to neither name,

@@ -4379,9 +4379,11 @@ pub fn read_next_conditional_in(input: &mut SkipInput) -> Result<Option<(Token, 
 }
 
 /// An undefined name spelled `\if…`, which [`crate::state::generate_error_stub`] would make a conditional (Perl
-/// `generateErrorStub`, State.pm:537), as the dry skip counts it ([`read_next_conditional_in`]).
+/// `generateErrorStub`, State.pm:537), as the dry skip counts it ([`read_next_conditional_in`]). A name already
+/// stubbed as `<ltx:ERROR/>` ([`crate::state::is_error_stub`]) counts too: to TeX it is still undefined.
 fn undefined_if_name(token: &Token) -> Option<ConditionalType> {
-  let undefined_if = !has_meaning(token) && token.with_cs_name(|cs| cs.starts_with("\\if"));
+  let undefined_if = token.with_cs_name(|cs| cs.starts_with("\\if"))
+    && (!has_meaning(token) || is_error_stub(token));
   undefined_if.then_some(ConditionalType::If)
 }
 
