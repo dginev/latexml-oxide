@@ -1,6 +1,6 @@
 [package]
 name = "latexml_package"
-version = "0.8.0"
+version = "0.9.0"
 edition = "2024"
 rust-version.workspace = true
 license = "CC0-1.0"
@@ -24,7 +24,7 @@ regex = { version = "1.7.1", default-features = false, features = ["std", "perf"
 libxml = "0.3.28"
 rustc-hash = "2.0.0"
 base64 = "0.23"
-latexml_codegen = { path = "../latexml_codegen", version = "0.5.0" }
-latexml_core = { path = "../latexml_core", version = "0.7.0" }
+latexml_codegen = { path = "../latexml_codegen", version = "0.6.0" }
+latexml_core = { path = "../latexml_core", version = "0.8.0" }
 winnow = "1.0"
-latexml_engine = { path = "../latexml_engine", version = "0.8.0" }
+latexml_engine = { path = "../latexml_engine", version = "0.9.0" }

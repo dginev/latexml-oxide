@@ -58,6 +58,16 @@ Rules that keep this file honest and mergeable:
 
 - **The campaign (DG 2026-11-14), in order:** (1) finish latexml-oxide's open PRs and issues and ALL the Bruce Q&A residuals (the QA lines below); (2) a cutoff commit — output-changing merges freeze; (3) rerun the 2605/2606 cortex sandboxes and review regressions against runs 375/376; (4) reconvert the whole arXiv corpus in cortex (ARXIV); (5) sync to ar5iv.
 - **The goal now (DG 2026-11-23): [`GOAL_v_0_8_1.md`](GOAL_v_0_8_1.md).** Two timelines: v0.8.0 final on `main` by 2026-11-30 (small reviewed fixes only: regressions, crashes, rc2 and rc3 tester reports); everything else in this list landed on `int/towards_v0_8_1`, which merged into `main` 2026-11-28; from there each task is its own PR against `main`. Each task ends fixed, ruled or moved (the goal page defines each).
+- **Where it stands (2026-12-10):** **0.8.1-rc1** is cut from main `74901217f1d` (frozen for the tag, DG 2026-12-10) so
+  that external applications can use this cycle's fixes before 0.8.1 final. Its release-prep pull request folds the 178
+  changelog entry files (200 entries) and 158 OD/KPE entry files and sets `latexml` 0.8.1-rc1 and the sibling crates'
+  new versions: core 0.8.0, engine 0.9.0 and post 0.7.0 by cargo-semver-checks' breaking findings against the published
+  crates; math_parser 0.6.0, codegen 0.6.0, package 0.9.0 and contrib 0.7.0 by their public dependency on core 0.8
+  (semver-checks found nothing for math_parser, codegen has no library to check, and package and contrib did not build
+  for it). It is fast-tracked (DG 2026-12-10): checked by its pull request's CI and the release workflow's Linux, macOS
+  and Windows suites; the full local gates and the all-years A/B of the binary against the published 0.8.0 (popT3,
+  10,574 papers, 1991-2026) move to rc2. Row R's v0.8.1 list holds 256 open items (553 points; NEXTBATCH16's count on
+  `d8a4d15fdef`).
 - **Where it stands (2026-11-25):** the full arXiv run on the cutoff is run 397 (November 2026, 98.1 % of 2,962,950
   error-free); its regressions were classified and the clusters our changes caused fixed (#954-#964), the residue in
   row R. **0.8.0-rc1** is published as a prerelease (tag `f7f8120f349`, merged to main as #919). **0.8.0-rc2** is
