@@ -5,8 +5,9 @@
 %          the template:" (KNOWN_PERL_ERRORS #1422);
 %          IFSTUBRUNOFF round 2: 5 errors, the first cell empty (any column's v-part counted as a closer)
 % expect:  6 errors. A name at a cell's first token (`\ifcelly`) is decided while the cell start peeks for `\omit`,
-%          before its column starts: the dry run of the skip from there meets the `&` past the cell's count 0 and puts
-%          in no v-part, so `\ifcelly` is TeX's undefined control sequence and each row's `\fi` a stray, as in TeX (row
+%          before its column starts: the dry run of the skip from there starts at the count between cells, not the
+%          cell's 0 (the `before-column` marker sets that later), so the `&` it meets puts in no v-part; with no literal
+%          closer after it, `\ifcelly` is TeX's undefined control sequence and each row's `\fi` a stray, as in TeX (row
 %          IFSTUBCELLHEAD); nothing closes `\ifcellx`: every cell and paragraph kept; `\ifcellz`, mid-cell, is closed
 %          by its own column's `<{\fi}` (`gullet::column_end_tokens`), so Perl's reading stands and its `a` is skipped
 %          (OD #1269)

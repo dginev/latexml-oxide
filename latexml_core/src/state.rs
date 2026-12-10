@@ -2001,6 +2001,9 @@ pub enum StubSite {
   BalancedText,
   /// A held name raised after a frontmatter flush (`HeldUndefined::raise_unraised`): it stands in no input.
   Held,
+  /// Expanded once by `\expandafter` (tex.web §368): TeX's undefined control sequence (§370), nothing skipped. A stub's
+  /// skip would start past the next token's expansion, where no read-ahead looks (repro undefined_if_under_expandafter).
+  ExpandedOnce,
 }
 
 /// Generate a stub definition for an undefined control-sequence,
@@ -2120,9 +2123,9 @@ fn stub_scope(cs: &str) -> Scope {
 pub fn stubs_as_conditional(token: &Token, cs: &str, site: StubSite) -> bool {
   let closed = cs.starts_with("\\if")
     && match site {
-      StubSite::Input => gullet::input_closes_conditional(false),
-      StubSite::BalancedText => gullet::input_closes_conditional(true),
-      StubSite::Held => false,
+      StubSite::Input => gullet::input_closes_conditional(*token, false),
+      StubSite::BalancedText => gullet::input_closes_conditional(*token, true),
+      StubSite::Held | StubSite::ExpandedOnce => false,
     };
   if closed {
     // (its skip checks the prediction, `Conditional::skip_conditional_body`)

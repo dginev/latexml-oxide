@@ -12,12 +12,6 @@ v0.8.1:
     Decide per use, the name staying undefined (OD #1269 residual): the tex.web audit's stronger option, a stub
     "undecided" until it is expanded, whose `invoke` runs the dry run from the live skip's own start (it also settles
     IFSTUBCELLHEAD); content loss, the defect IFSTUBRUNOFF fixes, at a second use; 2
-  - IFSKIPCELLEND — [alignment] a false conditional's skip reads past the end of its cell: TeX's v-template ends with
-    the outer `\endtemplate` (tex.web §780, §789), so a skip at align_state 0 never crosses a cell end (§342, §357,
-    §336: the current v-part closes it, or "Incomplete \iffalse" and a frozen `\fi`); ours puts in the v-part, counts
-    1000000 and reads on to the end of the file (`\begin{tabular}{cc} a\iffalse b & c \\ d & e \end{tabular}
-    After words.` keeps nothing, 2 Errors 1 Warning; pdflatex keeps "a", "c", "d e" and "After words.", with
-    "Incomplete \iffalse" and "Missing \endgroup inserted"); content loss; 3
 
 v0.8.2:
 
@@ -65,7 +59,8 @@ v0.8.2:
 - IFSTUBSELFCHECK (diagnostics): the next if-frame after a name is predicted closed, its use, carries the note; a skip
   of it that falls off the end anyway raises `Error:internal:\ifX` beside "conditional fell off end" (unit test
   `definition::conditional::tests::a_stub_predicted_closed_whose_skip_runs_off_is_an_internal_error`). Nothing is
-  restored; no probe makes it fire.
+  restored; no probe makes it fire now that a name `\expandafter` expands is not stubbed `\iffalse` (it fired on the
+  round-3 review's `\expandafter\swap\ifXs\fi`, repro `undefined_if_under_expandafter` P1).
 - IFSKIPMOUTHS (Perl parity): the skip stops at the end of every mouth, a constructor argument's too, where TeX's
   `get_next` crosses token-list ends and stops only at a file's end; the dry run stops where the skip does.
 - IFSTUBHELD (stub reading): `StubSite::Held` (a held frontmatter name) is reached by no input found; every probe's
@@ -83,6 +78,12 @@ v0.8.2:
 
 LONG_TAIL:
 
+  - IFSKIPCELLEND — [alignment] a false conditional's skip reads past the end of its cell: TeX's v-template ends with
+    the outer `\endtemplate` (tex.web §780, §789), so a skip at align_state 0 never crosses a cell end (§342, §357,
+    §336: the current v-part closes it, or "Incomplete \iffalse" and a frozen `\fi`); ours puts in the v-part, counts
+    1000000 and reads on to the end of the file (`\begin{tabular}{cc} a\iffalse b & c \\ d & e \end{tabular}
+    After words.` keeps nothing, 2 Errors 1 Warning; pdflatex keeps "a", "c", "d e" and "After words.", with
+    "Incomplete \iffalse" and "Missing \endgroup inserted"); content loss, synthetic only, pre-existing; 3
   - IFSKIPEOF — [diagnostics] a skip that reaches its file's end: TeX gives "Incomplete \iffalse", inserts a frozen
     `\fi` (§336) and the conditional ends, so a later `\fi` is "Extra \fi"; ours says "conditional fell off end" and
     leaves the if-frame on the stack, which the later `\fi` closes (`\input` of a file ending `Sub \iffalse sub
@@ -92,10 +93,13 @@ LONG_TAIL:
 
 ## Closes
 
-- IFSTUBCROSSNAME: the dry run counts every undefined `\if…` name as a conditional (`gullet::read_next_conditional_in`,
-  dry only). The skip it predicts counts only real ones, so an opener more can only turn "closed" into "open": where the
-  dry run still finds a closer the skip ends at it or before, and "open" runs no skip. A name a later `\newif` defines
-  no longer closes an earlier unclosed one (`\ifthenelse` in the preamble, then `\newif\ifdraft` and `\ifdraft
+- IFSTUBCROSSNAME: for a name read from the input, the dry run counts every undefined `\if…` name as a conditional
+  (`gullet::read_next_conditional_in`, dry only). The skip it predicts would pass such a name and close on its `\fi`;
+  counted, it errs toward "open", which runs no skip, so a later `\newif` defines the name before it is read. There an
+  opener more can only turn "closed" into "open" (the skip ends at the dry run's closer or before). In a balanced text
+  the dry run counts only real conditionals and the name: an opener more could move the closer out of a group, where
+  it ends the `\iffalse` re-read inside it (repro `undefined_if_closed_in_an_edef_beside_another`). A name a later
+  `\newif` defines no longer closes an earlier unclosed one (`\ifthenelse` in the preamble, then `\newif\ifdraft` and `\ifdraft
   draft\fi` in the body kept nothing before "paragraph kept."; repro `undefined_if_unclosed_but_for_a_later_newif`).
 - WIN1R's item "an undefined `\if…` recovery swallows the rest": the stub is the undefined control sequence where the
   input never closes it (OD #1269); `parameter-conditional/undefined_if_name_swallows_the_rest_red.tex` now has rows.

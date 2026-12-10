@@ -4357,9 +4357,18 @@ pub fn read_next_conditional_in(input: &mut SkipInput) -> Result<Option<(Token, 
     if cc.is_active_or_cs() {
       let cond_type = match input {
         SkipInput::Live => lookup_conditional(&token),
-        // An undefined `\if…` counts as one in a dry run: it may be stubbed `\iffalse` before the skip meets it (a
-        // later `\newif`, p9), and an opener more can only keep the stub an undefined control sequence.
-        SkipInput::Dry(_) => lookup_conditional(&token).or_else(|| undefined_if_name(&token)),
+        // `name` is `\iffalse` when the skip meets it again. From the input, any undefined `\if…` counts: toward "open"
+        // (OD #1269); in a balanced text it could move a closer out of a group (repro
+        // undefined_if_closed_in_an_edef_beside_another).
+        SkipInput::Dry(dry) => lookup_conditional(&token).or_else(|| {
+          if token == dry.name {
+            Some(ConditionalType::If)
+          } else if dry.depth.is_none() {
+            undefined_if_name(&token)
+          } else {
+            None
+          }
+        }),
       };
       if let Some(cond_type) = cond_type {
         return Ok(Some((token, cond_type)));
@@ -4393,6 +4402,8 @@ const DRY_SKIP_DEADLINE_MASK: usize = (1 << 12) - 1;
 /// brace count, the alignment's at the start. It ends early, undecided, at its budget, the deadline, the end of a
 /// balanced text, or a borrowed alignment.
 pub struct DryInput {
+  /// The undefined `\if…` the dry run asks about.
+  name:     Token,
   pushback: Vec<Token>,
   mouth:    Mouth,
   everyeof: bool,
@@ -4404,11 +4415,12 @@ pub struct DryInput {
 
 impl DryInput {
   /// The input as it stands; `None` with no input in reading.
-  fn new(in_balanced_text: bool) -> Option<DryInput> {
+  fn new(name: Token, in_balanced_text: bool) -> Option<DryInput> {
     let count = align_group_count();
     let mut g = gullet_mut!();
     let rt = g.runtime.as_mut()?;
     Some(DryInput {
+      name,
       pushback: rt.pushback.clone(),
       mouth: rt.mouth.copy_for_a_rollback(),
       everyeof: rt.insert_everyeof && !rt.eof_seen,
@@ -4485,12 +4497,13 @@ impl DryInput {
 /// Whether the input just read from closes a false conditional opened here: a dry run of its skip
 /// ([`crate::definition::conditional::skip_conditional_to`]) over a copy of the input ([`DryInput`]) finds the `\else`
 /// or `\fi` that would end it, with nothing consumed and no diagnostic raised (tex.web §494 `pass_text`; the skip
-/// stops at its mouth's end, as Perl's does). The dry run counts an undefined `\if…` as a conditional, the name just
-/// read among them. `in_balanced_text`: the name was met in a balanced text an expansion reads (`\edef`), which the
-/// closer must come before the end of, outside any group opened after the name. Undecided (a budget, the deadline)
-/// is open. [`crate::state::stubs_as_conditional`]'s test for an undefined `\ifX`.
-pub fn input_closes_conditional(in_balanced_text: bool) -> bool {
-  let Some(mut dry) = DryInput::new(in_balanced_text) else {
+/// stops at its mouth's end, as Perl's does). The dry run counts `name` as a conditional and, read from the input,
+/// any undefined `\if…`. `in_balanced_text`: the name was met in a balanced text an expansion reads (`\edef`), which
+/// the closer must come before the end of, outside any group opened after the name; there it counts no other
+/// undefined name (`undefined_if_closed_in_an_edef_beside_another`). Undecided (a budget, the deadline) is open.
+/// [`crate::state::stubs_as_conditional`]'s test for an undefined `\ifX`.
+pub fn input_closes_conditional(name: Token, in_balanced_text: bool) -> bool {
+  let Some(mut dry) = DryInput::new(name, in_balanced_text) else {
     return false;
   };
   let _quiet = IgnoreDiagnosticsScope::new();
