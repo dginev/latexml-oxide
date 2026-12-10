@@ -128,6 +128,7 @@ pub mod colm2025_conference_sty;
 pub mod colt2024_cls;
 pub mod combine_cls;
 pub mod commath_sty;
+pub mod copernicus_cls;
 pub mod cprotect_sty;
 pub mod crckapb_sty;
 pub mod crossreftools_sty;
@@ -384,6 +385,7 @@ pub mod svn_multi_sty;
 pub mod svninfo_sty;
 pub mod svproc_cls;
 pub mod tabu_sty;
+pub mod tabularht_sty;
 pub mod tabularray_sty;
 pub mod tipa_sty;
 pub mod tkz_euclide_sty;
@@ -613,6 +615,7 @@ pub const BINDINGS: &[(&str, &str, BindingLoader)] = &[
   ("jinstpub", "sty", jinstpub_sty::load_definitions),
   ("CECS", "cls", cecs_cls::load_definitions),
   ("compositio", "cls", compositio_cls::load_definitions),
+  ("copernicus", "cls", copernicus_cls::load_definitions),
   ("alggeom", "cls", alggeom_cls::load_definitions),
   ("moduli", "cls", moduli_cls::load_definitions),
   ("hha", "cls", hha_cls::load_definitions),
@@ -960,6 +963,7 @@ pub const BINDINGS: &[(&str, &str, BindingLoader)] = &[
   ("svninfo", "sty", svninfo_sty::load_definitions),
   ("srdp-tables", "sty", srdp_tables_sty::load_definitions),
   ("tabu", "sty", tabu_sty::load_definitions),
+  ("tabularht", "sty", tabularht_sty::load_definitions),
   ("ucs", "sty", ucs_sty::load_definitions),
   ("updatemarks", "sty", updatemarks_sty::load_definitions),
   ("ut-thesis", "cls", ut_thesis_cls::load_definitions),

@@ -1,0 +1,15 @@
+% witness: 1807.08269 (`[12pt]{article}`, `\geometry{a4paper}`, then layaureo.sty:35 "The paper dimension is not A4")
+% oracle: pdflatex 0 errors, "PW=597.50787pt PH=845.04684pt"; geometry.sty:1113-1116 `\geometry` runs `\Gm@process`,
+%   whose `\Gm@adjustpaper` (:625-645) sets the paper registers
+% engines: rust MAINDEC09c 1 Error (LayAureo), letter paper; Perl 0 Errors (it reads no layaureo), letter paper
+% expect: 0 Errors, 0 warnings; PW=597.50787pt PH=845.04684pt
+% mechanism: geometry_sty.rs `\Gm@adjustpaper` at the package's load and in `\geometry`
+% status: RED (MAINDEC09c) -> GREEN (BINDGAPS3)
+% preload: ar5iv.sty
+\documentclass[12pt]{article}
+\usepackage{geometry}
+\geometry{a4paper}
+\usepackage{layaureo}
+\begin{document}
+Paper PW=\the\paperwidth\ PH=\the\paperheight\ TW=\the\textwidth. After.
+\end{document}

@@ -8,11 +8,11 @@ use super::perfect_kernel_batch46::{error_count, warning_count};
 
 fn squash(xml: &str) -> String { xml.split_whitespace().collect::<Vec<_>>().join(" ") }
 
-/// The acknowledgements' paragraphs (`Inline.model`) are lines, in a group of the item too, and so are a keywords
-/// environment's (the `\lx@add@frontmatter@until` path); breaks at an item's or a group's ends and a run of them add
-/// nothing; an element that holds paragraphs keeps the ordinary `\par`: the abstract (`Block.model`) its paragraphs, a
-/// note its one run of text with its space, a minipage in an item its blocks with no break between them; in a box or
-/// a `c` cell inside an item a `\par` ends nothing (tex.web §1096).
+/// The acknowledgements' paragraphs (no `ltx:p` in its model, OD #1275) are lines, in a group of the item too, and so
+/// are a keywords environment's (the `\lx@add@frontmatter@until` path); breaks at an item's or a group's ends and a run
+/// of them add nothing; an element that holds paragraphs keeps the ordinary `\par`: the abstract (`Block.model`) its
+/// paragraphs, a note its one run of text with its space, a minipage in an item its blocks with no break between them;
+/// in a box or a `c` cell inside an item a `\par` ends nothing (tex.web §1096).
 #[test]
 fn inline_item_paragraphs_are_line_breaks() {
   let (log, xml) = convert_with(

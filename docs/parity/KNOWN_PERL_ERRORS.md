@@ -12865,7 +12865,11 @@ author_block_in_macro, ieeetran_author_list_in_macro, author_names_in_command_ar
 - `\caption{First}` beside an `{adjustbox}` in a `{minipage}` in a float (2312.04535, 2209.02973, 2404.07198, 2404.18532,
   2406.00259, 2502.04073): collectbox's `\noindent` opens an `ltx:para` in the block capture, which no candidate holds
   beside the caption; Perl warns `Did not find a block-like candidate` and the caption and para land in an `ltx:block`
-  (3 errors).
+  (3 errors). The same in running text — a `\noindent` note beside the caption of a minipage in an `\hbox` (bioinfo's
+  `\processtable`, 1004.1307), an adjustbox (2611.39106), a `\raisebox` (2611.31057) or a tabular cell (2306.12670,
+  0802.0917, 2604.10834): `insertBlock` tries the inline candidates only (TeX_Box.pool.ltxml:502-505), none holds a
+  caption, and the caption, toccaption and para land in an `ltx:block` (3 errors a box; in cells both labels go to one
+  figure). Minimal trigger: `\begin{table}\hbox{\begin{minipage}{5cm}\caption{C}\par\noindent N\end{minipage}}\end{table}`.
 
 Fixed in Rust (64a):
 - A name's command argument without letters of any script (`\orcidicon{0000-0001-8953-1075}`, 2104.02493) is no name
@@ -12900,7 +12904,12 @@ Fixed in Rust (64a):
 - A captured box that no candidate holds only because of its `ltx:para` wrappers is placed with them unwrapped (their
   `ltx:p`s beside the caption, the #244 demotion; a text paragraph keeps the para's `align` and class, a box is
   centred as a box, `ltx_centering`), so the minipage
-  becomes its float (OD #447).
+  becomes its float (OD #447). Since CAPINBLOCK the same unwrap is tried last in running text, where no route places
+  the box with its paras: the box is placed as the same box without `\noindent` (the table holds its caption; cells
+  give numbered figure panels), guards `perfect_kernel_batchcapinblock::*`; a box holding two numbered captions keeps the
+  errors (`two_captions_and_a_noindent_note_in_an_hbox_minipage`), and so does one whose move would take its other
+  content out of a frame (`\fbox`) or a drawing (a TikZ node), `noindent_note_beside_a_caption_in_an_fbox_minipage`,
+  `caption_first_noindent_text_in_a_tikz_node_minipage`.
 
 Guards `perfect_kernel_batch64::{ieee_refmark_sized_marks_link, ieee_refmark_address_and_marks_in_a_line,
 ieee_refmark_orcid_digits_are_no_name, algorithm2e_block_in_algorithmic_line, algorithm2e_line_closed_empty_is_dropped,

@@ -1,0 +1,12 @@
+% witness: reviewer probe k (SVJOURCLO r1): the svjour.cls copy's \AtEndOfClass asks \IfFileExists{svcmp.clo}, outside
+%          its \DeclareOption* (svjour.cls beside this file: the cut copy plus that line); no svepj.clo, no svcmp.clo
+% oracle:  pdflatex with the real svjour.cls and svepj.clo, no svcmp.clo: 0 errors; "Body. Not found."
+% engines: rust MAINDEC09c (c97642d169a) = the class stops at its journal check; SVJOURCLOr1 (f8e1beac08b) = 0 errors, "Found."
+%          (the binding answered for the whole stand-in copy's read and its hooks)
+% expect:  0 errors, 0 warnings; "Body. Not found."
+% status:  RED (SVJOURCLOr1) -> GREEN (SVJOURCLOr2)
+% preload: ar5iv.sty
+\documentclass[epj]{svjour}
+\begin{document}
+Body. \eoc.
+\end{document}

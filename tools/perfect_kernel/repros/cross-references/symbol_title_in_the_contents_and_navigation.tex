@@ -1,0 +1,23 @@
+% witness: review of issue 1253's fix (`\addcontentsline` of an unnumbered `$\dagger$` subsection, split pages)
+% oracle:  pdflatex 0 `!`, contents "1 Intro", "2 +", "†", "3 Last"; "N † +."
+% engines: rust MAINDEC09c and Perl = contents entry and `\nameref` "† ‣ 2 +" / "† ‣ +" (KNOWN_PERL_ERRORS #1420)
+% expect:  0 errors, 0 warnings; the contents entry, the split pages' next/previous link and `\nameref` print the
+%          title "†" alone, the tooltip "In 2 +" keeps the context (OD #1267; the link text, row NAVREFTEXT)
+% status:  RED (MAINDEC09c) -> GREEN (pk/ISSUE1253)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+\documentclass{article}
+\usepackage{hyperref}
+\begin{document}
+\tableofcontents
+\section{Intro}\label{sec:intro}
+A.
+\section{$+$}\label{sec:plus}
+B.
+\subsection*{$\dagger$}\label{sec:dag}
+\addcontentsline{toc}{subsection}{$\dagger$}
+C.
+\section{Last}
+N \nameref{sec:dag} \nameref{sec:plus}.
+\end{document}

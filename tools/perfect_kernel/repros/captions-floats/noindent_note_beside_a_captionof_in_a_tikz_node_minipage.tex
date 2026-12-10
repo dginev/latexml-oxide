@@ -1,0 +1,15 @@
+% witness: the drawing context of the census's `svg:g > foreignObject > block` shape (a captioned minipage in a TikZ node)
+% oracle:  pdflatex 0 errors: "Seven" / "Figure 1: Cap seven." / "See 1."
+% engines: Perl has no capt-of binding (`\captionof` undefined, 1 error); rust MAINDEC09d
+%          `Warning:malformed:_CaptureBlock_` + 3 errors (para, toccaption, caption in `svg:foreignObject > ltx:block`)
+% expect:  0 errors, 0 warnings; as without `\noindent`
+% status:  RED (MAINDEC09d) -> GREEN (CAPINBLOCK)
+\documentclass{article}
+\usepackage{tikz}
+\usepackage{capt-of}
+\begin{document}
+\begin{figure}
+\begin{tikzpicture}\node{\begin{minipage}{3cm}\noindent Seven\captionof{figure}{Cap seven.}\label{f7}\end{minipage}};\end{tikzpicture}
+\end{figure}
+See \ref{f7}.
+\end{document}

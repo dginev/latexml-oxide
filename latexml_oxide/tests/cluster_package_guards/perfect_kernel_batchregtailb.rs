@@ -79,9 +79,10 @@ fn breqn_resets_script_catcodes_at_load() {
 
 /// fonts-nfss/tipa_accent_letter_in_math_is_a_box: t3enc.def's accent sets its letter in an `\hbox` (:270, :284), so
 /// a formula in the letter is a formula of its own inside the enclosing one (1310.2513's `\sliding{$g_4$}` in
-/// `$\gst(K)$`). Red (INT081G): "Script _ can only appear in math mode". The two Warnings: tipx's slot 9 has no
-/// combining mark, the letter is printed without it; and U/tipx has no glyph map, its slots read as OT1 (DINGBAT,
-/// OXIDIZED_DESIGN_DIVERGENCES #645; was an Info).
+/// `$\gst(K)$`). Red (INT081G): "Script _ can only appear in math mode". extraipa_sty.rs's `\sliding` is the double
+/// rightwards arrow below U+0362 (TIPA2896), which follows the inner formula as its standalone mark: composed, the
+/// formula would flatten to its characters. TIPA2896 drops REGTAILB's two Warnings (tipx slot 9 had no mark; U/tipx
+/// had no glyph map).
 #[test]
 fn tipa_accent_letter_in_math_is_a_box() {
   let (log, xml) = convert_with(
@@ -90,23 +91,17 @@ fn tipa_accent_letter_in_math_is_a_box() {
     ),
     Some("ar5iv.sty"),
   );
-  assert_eq!((error_count(&log), warning_count(&log)), (0, 2), "{log}");
-  assert!(
-    log.contains("has no combining mark for the accent in slot 9"),
-    "{log}"
-  );
-  assert!(
-    log.contains("Warning:unexpected:tipx Font family \"tipx\" in encoding \"U\" has no glyph map"),
-    "{log}"
-  );
+  assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");
   assert_element(
     &xml,
     "Math",
-    &[],
-    "<Math mode=\"inline\" tex=\"\\hbox{$g_{4}$}(K)\" text=\"g _ 4 * K\" xml:id=\"p1.m1\"><XMath xml:id=\"p1.m1.2\"><XMApp \
-     xml:id=\"p1.m1.2.1\"><XMTok meaning=\"times\" role=\"MULOP\">\u{2062}</XMTok><XMApp xml:id=\"p1.m1.2.1.2\"><XMTok \
-     role=\"SUBSCRIPTOP\" scriptpos=\"post1\"/><XMTok font=\"italic\" role=\"UNKNOWN\">g</XMTok><XMTok fontsize=\"70%\" \
-     meaning=\"4\" role=\"NUMBER\">4</XMTok></XMApp><XMDual xml:id=\"p1.m1.2.1.3\"><XMRef idref=\"p1.m1.1\" \
+    &["xml:id=\"p1.m1\""],
+    "<Math mode=\"inline\" tex=\"\\hbox{$g_{4}$\u{00A0}\u{0362}}(K)\" text=\"[g4\u{00A0}\u{0362}] * K\" xml:id=\"p1.m1\"><XMath \
+     xml:id=\"p1.m1.2\"><XMApp xml:id=\"p1.m1.2.1\"><XMTok meaning=\"times\" role=\"MULOP\">\u{2062}</XMTok><XMText \
+     xml:id=\"p1.m1.2.1.2\"><Math mode=\"inline\" tex=\"g_{4}\" text=\"g _ 4\" xml:id=\"p1.m1.m1\"><XMath \
+     xml:id=\"p1.m1.m1.1\"><XMApp xml:id=\"p1.m1.m1.1.1\"><XMTok role=\"SUBSCRIPTOP\" scriptpos=\"post1\"/><XMTok \
+     font=\"italic\" role=\"UNKNOWN\">g</XMTok><XMTok fontsize=\"70%\" meaning=\"4\" role=\"NUMBER\">4</XMTok></XMApp>\
+     </XMath></Math>\u{00A0}\u{0362}</XMText><XMDual xml:id=\"p1.m1.2.1.3\"><XMRef idref=\"p1.m1.1\" \
      xml:id=\"p1.m1.2.1.3.1\"/><XMWrap xml:id=\"p1.m1.2.1.3.2\"><XMTok role=\"OPEN\" stretchy=\"false\">(</XMTok><XMTok \
      font=\"italic\" role=\"UNKNOWN\" xml:id=\"p1.m1.1\">K</XMTok><XMTok role=\"CLOSE\" \
      stretchy=\"false\">)</XMTok></XMWrap></XMDual></XMApp></XMath></Math>",

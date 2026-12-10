@@ -1,0 +1,35 @@
+% witness: synthetic (an IFSTUBRUNOFF sibling: an undefined `\ifX` in a cell, where the skip of a false conditional puts
+%          the current column's v-part in at a column end (tex.web §342, §789; the hide-column `<{\fi}`, 1504.08100)
+% oracle:  pdflatex (TL 2025) 7 `!` lines (3 "Undefined control sequence", 4 "Extra \fi"), all the cells and text
+% engines: rust base 5 errors, nothing after "Unclosed:"; perl (the first two tables) 5 errors, nothing after "Closed by
+%          the template:" (KNOWN_PERL_ERRORS #1422);
+%          IFSTUBRUNOFF round 2: 5 errors, the first cell empty (any column's v-part counted as a closer)
+% expect:  6 errors. A name at a cell's first token (`\ifcelly`) is decided while the cell start peeks for `\omit`,
+%          before its column starts: the dry run of the skip from there starts at the count between cells, not the
+%          cell's 0 (the `before-column` marker sets that later), so the `&` it meets puts in no v-part; with no literal
+%          closer after it, `\ifcelly` is TeX's undefined control sequence and each row's `\fi` a stray, as in TeX (row
+%          IFSTUBCELLHEAD); nothing closes `\ifcellx`: every cell and paragraph kept; `\ifcellz`, mid-cell, is closed
+%          by its own column's `<{\fi}` (`gullet::column_end_tokens`), so Perl's reading stands and its `a` is skipped
+%          (OD #1269)
+% status:  RED -> GREEN (IFSTUBRUNOFF)
+% preload: ar5iv.sty
+% row:     errors 6
+% row:     has `<td align="center" xml:id="p1.1.1.1.1"><ERROR class="undefined" xml:id="p1.1.1.1.1.1">\ifcelly</ERROR>a</td>`
+% row:     has `<td align="center" xml:id="p2.1.1.1.1"><ERROR class="undefined" xml:id="p2.1.1.1.1.1">\ifcellx</ERROR>e</td>`
+% row:     has `<td align="center" xml:id="p2.1.1.2.2">h</td>`
+% row:     has `<p xml:id="p3.1">Last paragraph.</p>`
+% row:     has `<td align="center" xml:id="p4.1.1.1.1">x</td>`
+% row:     has `<td align="center" xml:id="p4.1.1.1.2">b</td>`
+% row:     has `</tabular> After the third table.</p>`
+\documentclass{article}
+\usepackage{array}
+\newcolumntype{F}{c<{\fi}}
+\begin{document}
+Closed by the template: \begin{tabular}{c<{\fi}c} \ifcelly a & b \\ c & d \end{tabular} After the first table.
+
+Unclosed: \begin{tabular}{cc} \ifcellx e & f \\ g & h \end{tabular} After the second table.
+
+Last paragraph.
+
+Closed mid-cell: \begin{tabular}{Fc} x\ifcellz a & b \\ c & d \end{tabular} After the third table.
+\end{document}

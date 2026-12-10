@@ -5,8 +5,11 @@
 %   the stub conditional is false and skips to the end, "abXY After the call." lost; perl the same recovery
 %   (State.pm:532-553 `generateErrorStub`, :540)
 % expect:  1 error (the undefined `\ifstr`), "Before. abXY After the call." kept as TeX prints it
-% status:  RED (WIN1cf)
+% status:  RED (WIN1cf) -> GREEN (IFSTUBRUNOFF: the input never closes `\ifstr`, so it is the undefined control
+%          sequence, OD #1269)
 % moves:   post-merge
+% row:     errors 1
+% row:     has `<p>Before. <ERROR class="undefined">\ifstr</ERROR>abXY After the call.</p>`
 \documentclass{article}
 \begin{document}
 Before.

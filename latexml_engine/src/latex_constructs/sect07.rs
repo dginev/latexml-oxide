@@ -414,8 +414,9 @@ pub(crate) fn load() -> Result<()> {
     mode => "restricted_horizontal"
   );
 
-  // Perl latex_constructs.pool.ltxml:2070, followed by the display hook (latex_constructs_rust_only.rs; amsmath's
+  // Perl latex_constructs.pool.ltxml:2077, followed by the display hook (latex_constructs_rust_only.rs; amsmath's
   // `\if@fleqn` form, amsmath_sty.rs). Guard `perfect_kernel_batch69c::dollar_in_an_amsmath_fleqn_display_is_text`.
+  // latex_constructs_rust_only.rs redefines it with the `$$` latex.ltx keeps for amsthm (math0512035, 1209.0223).
   DefMacro!("\\[", "\\lx@begin@display@math\\lx@mathdisplay@hook");
   DefMacro!("\\]", "\\lx@end@display@math");
   DefMacro!("\\(", "\\lx@begin@inline@math");

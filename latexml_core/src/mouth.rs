@@ -156,7 +156,8 @@ impl PartialEq for Mouth {
 }
 
 impl Mouth {
-  /// A copy of this mouth, to read on while this one stays where it is (`state::input_stream_to_change`): a file it reads from
+  /// A copy of this mouth, to read on while this one stays where it is (`state::input_stream_to_change`; the lookahead
+  /// of `gullet::input_closes_conditional`): a file it reads from
   /// disk is opened again at the same offset; one that cannot be ends where the lines it holds end, enough for a run about to
   /// be undone.
   pub fn copy_for_a_rollback(&mut self) -> Mouth {

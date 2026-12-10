@@ -1,0 +1,11 @@
+% witness: none (review REV_BINDGAPS3 F2; IEEEtran.cls:374 \ExecuteOptions{letterpaper,...})
+% oracle: pdflatex 0 errors, "Paper letter, 8.5in by 11in."
+% engines: rust MAINDEC09c and BINDGAPS3 (round 0) 2 Errors (\CLASSOPTIONpaper, \CLASSINFOpaperwidth undefined)
+% expect: 0 Errors, 0 warnings; "Paper letter, 8.5in by 11in."
+% mechanism: ieeetran_cls.rs runs the class's letterpaper default before its options
+% status: RED (BINDGAPS3 8fd38cc9ea9) -> GREEN (BINDGAPS3 round 1)
+% preload: ar5iv.sty
+\documentclass{IEEEtran}
+\begin{document}
+Paper \CLASSOPTIONpaper, \CLASSINFOpaperwidth\ by \CLASSINFOpaperheight.
+\end{document}

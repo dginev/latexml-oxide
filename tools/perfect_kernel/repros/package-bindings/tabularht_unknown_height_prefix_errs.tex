@@ -1,0 +1,14 @@
+% witness: none (the package's own check, tabularht.sty:95-102)
+% oracle:  pdflatex 1 `!` ("Package tabularht Error: Unknown height specifier `height'"), the table typeset
+% engines: rust MAINDEC09d: 5 errors (4 from the package's load, the specifier's); Perl 2 (`{tabularht}` undefined)
+% expect:  the package's Error, once; the cells kept
+% status:  CONTROL
+% preload: ar5iv.sty
+% row:     errors 1
+% row:     warnings 0
+% row:     has `<td align="left" xml:id="p1.1.1.2">b</td>`
+\documentclass{article}
+\usepackage{tabularht}
+\begin{document}
+\begin{tabularht}{height=1in}{ll}a & b\end{tabularht}
+\end{document}

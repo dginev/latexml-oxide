@@ -1,0 +1,11 @@
+% witness: as class_copy_inlining_amsthm.tex; amsmath loaded after the class (the class took the no-amsmath branch)
+% oracle:  pdflatex TL 2025: 7 `!`; legacy-TL (LaTeX 2004's `\[` restored): 0 `!`, "First a=b after. Proof. Clear. QED"
+% engines: rust MAINDEC09d = 5 errors, perl = 0 errors 1 warning (OmniBus)
+% expect:  0 errors 0 warnings; amsmath's `\[` (`{equation*}`) replaces the patched one
+% status:  RED (MAINDEC09d) -> GREEN (AMSTHMEMBED)
+\documentclass{amsthminline}
+\usepackage{amsmath}
+\begin{document}
+First \[ a = b \] after.
+\begin{proof} Clear. \end{proof}
+\end{document}

@@ -1,0 +1,49 @@
+% A block inside acmart's {acks} — a quote, a list, a display equation — stays inside `ltx:acknowledgements`, which
+% admits Block.class but `p` beside its inline content (user ruling 2026-12-09, OXIDIZED_DESIGN_DIVERGENCES #1275);
+% before, its Inline.model closed the element at the block, the rest landed outside and `\end{acks}` erred. A plain
+% two-paragraph ack keeps today's one run of text.
+% witness: 0807.1196 (aa, a quote); the acmart shapes are synthetic
+% oracle:  pdflatex 0 errors, every block under its "Acknowledgments" heading
+% engines: rust base 9 errors, head 0; perl 9 errors
+% expect:  0 errors, 0 warnings; each of the ten acknowledgements holds its block and the text after it
+% status:  RED -> GREEN (ACKBLOCK)
+\documentclass[sigconf]{acmart}
+\settopmatter{printacmref=false}\setcopyright{none}
+\begin{document}
+\title{T}\author{A}\maketitle
+\section{Intro}
+Body text.
+\begin{acks}
+We thank Alice.\begin{quote}Quoted thanks.\end{quote}And Bob.
+\end{acks}
+\begin{acks}
+We thank:\begin{itemize}\item Carol\end{itemize}for help.
+\end{acks}
+\begin{acks}
+We thank:\begin{enumerate}\item Dan\end{enumerate}for help.
+\end{acks}
+\begin{acks}
+We thank:\begin{description}\item[E] Eve\end{description}for help.
+\end{acks}
+\begin{acks}
+We thank Fay, \[ a+b=c \] and Gus.
+\end{acks}
+\begin{acks}
+We thank Hal, \begin{equation} d=e \end{equation} and Ivy.
+\end{acks}
+\begin{acks}
+We thank:\begin{itemize}\item Jo \begin{quote}inner\end{quote}\end{itemize}done.
+\end{acks}
+\begin{acks}
+\begin{quote}Quoted first.\end{quote}Then text.
+\end{acks}
+\begin{acks}
+Text first.\begin{quote}Quoted last.\end{quote}
+\end{acks}
+\begin{acks}
+We thank Kim.
+
+We also thank Lee.
+\end{acks}
+After acks.
+\end{document}

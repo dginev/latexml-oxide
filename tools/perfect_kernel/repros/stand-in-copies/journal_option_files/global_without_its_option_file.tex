@@ -1,0 +1,11 @@
+% witness: [global]{svjour} without svglobal.clo (20 of the error population; 0710.3603, 0902.2189 ship one)
+% oracle:  pdflatex with the real svjour.cls and svglobal.clo: 0 errors; "Body.", "Read." (svjour.cls:227 `\describelabel`, after the journal check)
+% engines: rust MAINDEC09c (c97642d169a) = 2 errors (the journal check; the class cut at \stop: \describelabel undefined), 1 warning
+% expect:  0 errors, 0 warnings; svglobal_clo.rs loaded; "Body. Read."
+% status:  RED (MAINDEC09c) -> GREEN (SVJOURCLO)
+% preload: ar5iv.sty
+\documentclass[global]{svjour}
+\begin{document}
+Body.
+\describelabel{Read.}
+\end{document}

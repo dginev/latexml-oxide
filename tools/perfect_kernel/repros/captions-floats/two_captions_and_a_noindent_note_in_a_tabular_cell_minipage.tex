@@ -1,0 +1,18 @@
+% witness: the Panel-route sibling of two_captions_and_a_noindent_note_in_an_hbox_minipage (2306.12670's captioned cell
+%          minipages, two captions in one)
+% oracle:  pdflatex 0 errors: "Panel one" "Figure 1: Left." "Panel two" "Figure 2: Right." / "See 1 and 2."
+% engines: Perl `Warning:malformed:_CaptureBlock_` + Errors; rust MAINDEC09d and CAPINBLOCKPR the same (Errors kept: the
+%          last unwrap declines a box holding two captions); the twin without `\noindent` is silent with one figure
+%          panel holding both captions and both labels ("See 1 and 1")
+% expect:  two numbered figures, S0.F1 labelled a, S0.F2 labelled b (row CAPTWOINBOX, docs/rows/unreleased/2026-12-09-capinblock.md)
+% status:  RED (SHARED)
+\documentclass{article}
+\begin{document}
+\begin{figure*}
+\begin{tabular}{c}
+\begin{minipage}{0.4\textwidth}\noindent Panel one\caption{Left.}\label{a}\par
+\noindent Panel two\caption{Right.}\label{b}\end{minipage}
+\end{tabular}
+\end{figure*}
+See \ref{a} and \ref{b}.
+\end{document}

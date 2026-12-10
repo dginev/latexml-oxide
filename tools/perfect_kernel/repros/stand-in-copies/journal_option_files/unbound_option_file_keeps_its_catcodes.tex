@@ -1,0 +1,10 @@
+% witness: review of SVJOURCLO (probe b2): a .clo binding extension must not reroute an unbound .clo
+% oracle:  pdflatex with optcatcodes.cls and optcatcodes.clo beside it: 0 errors; "Result: X@z." (`\makeatother` before the \input)
+% engines: rust SVJOURCLO e7799233232 = 1 error (\x@z undefined: the .clo read with @ a letter); MAINDEC09c = 0 errors, "Result: X@z."
+% expect:  0 errors, 0 warnings; "Result: X@z.": an unbound .clo is read under the class's catcodes
+% status:  RED (SVJOURCLO r0) -> GREEN (SVJOURCLO r1)
+% preload: ar5iv.sty
+\documentclass{optcatcodes}
+\begin{document}
+Result: \y.
+\end{document}

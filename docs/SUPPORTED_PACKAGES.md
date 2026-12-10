@@ -31,7 +31,7 @@ still loaded. A class with no binding is read raw under `INCLUDE_CLASSES` (the s
 `localrawclasses`; off under `norawclasses`), else it falls back to OmniBus. A compiled binding is never displaced by
 raw mode.
 
-## Classes (229)
+## Classes (230)
 
 | Name | Kind | Support | Note |
 |---|---|---|---|
@@ -93,6 +93,7 @@ raw mode.
 | `colt2026` | `.cls` | contributed | *alias of* `colt2024.cls`; Stub for colt2024.cls (COLT 2024 — Conference on Learning Theory); also serves the sibling PMLR proceedings classes via the registry — colt2025, colt2026, l4dc2026 (Learning for Dynamics & Control), … |
 | `combine` | `.cls` | contributed | Stub for combine.cls (multi-document combiner). |
 | `compositio` | `.cls` | contributed |  |
+| `copernicus` | `.cls` | contributed |  |
 | `czipreprint` | `.cls` | contributed |  |
 | `czjphys` | `.cls` | contributed, raw + overrides |  |
 | `daj` | `.cls` | contributed | Stub for daj.cls (Discrete Analysis journal class). |
@@ -265,7 +266,7 @@ raw mode.
 | `ws-procs9x6` | `.cls` | contributed | *alias of* `ws-rv9x6.cls` |
 | `ws-rv9x6` | `.cls` | contributed |  |
 
-## Packages (695)
+## Packages (697)
 
 | Name | Kind | Support | Note |
 |---|---|---|---|
@@ -508,6 +509,7 @@ raw mode.
 | `everyshi` | `.sty` | beyond Perl |  |
 | `expl3` | `.sty` | ported, raw + overrides |  |
 | `exscale` | `.sty` | ported |  |
+| `extraipa` | `.sty` | beyond Perl, raw + overrides |  |
 | `fancybox` | `.sty` | ported, raw + overrides |  |
 | `fancyhdr` | `.sty` | ported |  |
 | `fancyheadings` | `.sty` | ported |  |
@@ -867,6 +869,7 @@ raw mode.
 | `tabls` | `.sty` | contributed | Stub: pre-define `\@unrecurse` as `\relax` so the cleanup is a no-op. |
 | `tabto` | `.sty` | beyond Perl |  |
 | `tabu` | `.sty` | contributed |  |
+| `tabularht` | `.sty` | contributed |  |
 | `tabularray` | `.sty` | contributed |  |
 | `tabularx` | `.sty` | ported |  |
 | `tabulary` | `.sty` | ported |  |
@@ -965,7 +968,7 @@ raw mode.
 | `xypic` | `.sty` | ported |  |
 | `yfonts` | `.sty` | ported |  |
 
-## Other binding files (engine pools, encodings, language and font-map files, TeX code files) (113)
+## Other binding files (engine pools, encodings, language and font-map files, TeX code files) (116)
 
 | Name | Kind | Support | Note |
 |---|---|---|---|
@@ -1054,6 +1057,9 @@ raw mode.
 | `romanian` | `.ldf` | beyond Perl, raw + overrides | babel-language stubs for `.ldf` files that aren't installed in minimal TeXLive environments. |
 | `slovene` | `.ldf` | beyond Perl, raw + overrides | babel-language stubs for `.ldf` files that aren't installed in minimal TeXLive environments. |
 | `spanish` | `.ldf` | beyond Perl, raw + overrides | babel-language stubs for `.ldf` files that aren't installed in minimal TeXLive environments. |
+| `svcmp` | `.clo` | beyond Perl |  |
+| `svepj` | `.clo` | beyond Perl |  |
+| `svglobal` | `.clo` | beyond Perl |  |
 | `t1` | `.fontmap` | ported |  |
 | `t1enc` | `.def` | ported, raw + overrides |  |
 | `t2a` | `.fontmap` | ported |  |

@@ -8,7 +8,7 @@ use std::{
 };
 
 use latexml_core::alignment::{
-  is_column_rule_token, read_alignment_template, template::TemplateConfig,
+  AlignmentSteps, is_column_rule_token, read_alignment_template, template::TemplateConfig,
 };
 
 use crate::prelude::*;
@@ -1281,19 +1281,19 @@ pub fn digest_alignment_body(whatsit: &mut Whatsit, runs_everycr: bool) -> Resul
       || next == Some(T_CS!("\\lx@close@alignment"));
     if (vtype.is_none() || vtype.as_ref().unwrap().is_empty()) && (next.is_none() || next_is_end) {
       // End of alignment
-      alignment_cell.borrow_mut().end_row()?;
+      alignment_cell.end_row()?;
       break;
     } else if vtype.as_deref() == Some("align") {
-      alignment_cell.borrow_mut().end_column()?;
+      alignment_cell.end_column()?;
       alignment_cell.borrow_mut().column_ended();
       if !hidden {
         reversion.push(next.unwrap()); // and record the &
         creversion.push(next.unwrap()); // and record the &
       }
     } else if vtype.as_deref() == Some("insert") {
-      alignment_cell.borrow_mut().end_column()?;
+      alignment_cell.end_column()?;
     } else if matches!(vtype.as_deref(), Some("cr" | "crcr" | "noalign")) {
-      alignment_cell.borrow_mut().end_row()?;
+      alignment_cell.end_row()?;
       // A binding's request for the row just ended (`RowDisposition`: longtable's `\kill` and caption row, witness
       // 2010.09763), taken after the row end has closed its column boxes (no locked-frame Fatal).
       alignment_cell.borrow_mut().dispose_ended_row();
@@ -1321,7 +1321,7 @@ pub fn digest_alignment_body(whatsit: &mut Whatsit, runs_everycr: bool) -> Resul
       Error!("unexpected", next_tok, s!("Column ended with {next_tok}"));
     }
   }
-  alignment_cell.borrow_mut().end_row()?;
+  alignment_cell.end_row()?;
   {
     let borrowed = alignment_cell.borrow();
     let n_rows = borrowed.rows().len();
@@ -1463,7 +1463,7 @@ pub fn digest_alignment_column(alignment: &RefCell<Alignment>, lastwascr: bool) 
           // The row group opens here: end the override in the frame that
           // set it and re-enter inside the row's frame (see `AlignPeekMode`).
           drop(peek_mode.take());
-          alignment.borrow_mut().start_row(false)?;
+          alignment.start_row(false)?;
           peek_mode = Some(AlignPeekMode::enter());
         }
         // tex.web §789: `\omit` drops the u/v template, so in an amsmath alignment or an `array`, whose math is
@@ -1495,9 +1495,9 @@ pub fn digest_alignment_column(alignment: &RefCell<Alignment>, lastwascr: bool) 
         // material's own -vmode (§15513) is bound inside its group below.
         drop(peek_mode.take());
         if alignment.borrow().is_in_row() {
-          alignment.borrow_mut().end_row()?;
+          alignment.end_row()?;
         }
-        alignment.borrow_mut().start_column(true)?;
+        alignment.start_column(true)?;
         alignment.borrow_mut().last_column();
         // tex.web §15513: `\noalign` does `scan_left_brace`, opens the
         // no_align_group, and the material is EXECUTED up to the `}` that
@@ -1581,7 +1581,7 @@ pub fn digest_alignment_column(alignment: &RefCell<Alignment>, lastwascr: bool) 
         } else {
           List::new(body).into()
         };
-        alignment.borrow_mut().end_row()?;
+        alignment.end_row()?;
         expire_local_box_list();
         // A `\noalign`'s material is digested as a row ended by `\cr`, but it ends no row (vtype `noalign`: no
         // `\everycr` after it, tex.web §1133).
@@ -1650,7 +1650,7 @@ pub fn digest_alignment_column(alignment: &RefCell<Alignment>, lastwascr: bool) 
       spanning = false;
       alignment.borrow_mut().next_column()?;
     } else {
-      alignment.borrow_mut().start_column(false)?;
+      alignment.start_column(false)?;
     }
     // An `\omit`ted cell that ends at once (`\omit\span`, latex.ltx `\multispan`; an empty `\omit&`) has nothing to
     // box as text: no empty box for each spanned column.

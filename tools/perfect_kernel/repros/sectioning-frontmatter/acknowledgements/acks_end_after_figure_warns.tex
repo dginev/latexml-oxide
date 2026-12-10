@@ -1,0 +1,20 @@
+% A {figure} inside acmart's {acks} closes `ltx:acknowledgements` (a float is outside the abstract's block content
+% too, and the element auto-closes); the `\end{acks}` passes with a Warning naming the figure (OD #1275).
+% witness: 1904.01687 (acmart sigchi-a, two {marginfigure}s in {acks})
+% oracle:  pdflatex 0 errors, the figure floats and the ack's text runs on
+% engines: rust base 1 error, head 0 errors 1 warning; perl 1 error
+% expect:  0 errors, 1 warning naming <ltx:figure>; "the funders." once, after the figure
+% status:  RED -> GREEN (ACKBLOCK)
+\documentclass[sigconf]{acmart}
+\settopmatter{printacmref=false}\setcopyright{none}
+\begin{document}
+\title{T}\author{A}\maketitle
+\section{Intro}
+Body text.
+\begin{acks}
+We thank the referees and
+\begin{figure}[h]\centering FigBody\caption{Fig cap}\end{figure}
+the funders.
+\end{acks}
+After acks.
+\end{document}

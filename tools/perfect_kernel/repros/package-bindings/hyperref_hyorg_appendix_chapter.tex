@@ -1,0 +1,17 @@
+% witness: none (b01's wrapper in a class with chapters: the saved `\appendix` is report's)
+% oracle: pdflatex 0 errors, "Appendix A App"
+% engines: rust MAINDEC09c 1 Error (`\HyOrg@appendix` undefined), the appendix a chapter "2"
+% expect: 0 Errors, 0 warnings; the second chapter an <appendix> "A"
+% mechanism: hyperref binding `\let\HyOrg@appendix\appendix`
+% status: RED (MAINDEC09c) -> GREEN (BINDGAPS3)
+% preload: ar5iv.sty
+\documentclass{report}
+\usepackage{hyperref}
+\makeatletter
+\def\appendix{\xdef\Hy@chapapp{\Hy@appendixstring}\HyOrg@appendix}
+\makeatother
+\begin{document}
+\chapter{One} Text.
+\appendix
+\chapter{App} Appendix text.
+\end{document}

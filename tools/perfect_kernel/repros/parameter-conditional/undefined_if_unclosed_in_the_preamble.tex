@@ -1,0 +1,20 @@
+% witness: hep-ex0402009, hep-ex0510038, hep-ph0301176 (`\ifthenelse` without ifthen, in the preamble)
+% oracle:  pdflatex (TL 2025) 4 `!` lines (3 "Undefined control sequence", "Missing \begin{document}"), all the text
+% engines: rust base 2 errors + Fatal:Document:Malformed, no text (`\ifthenelse` stubbed `\let\ifthenelse\iffalse`
+%          skips to the end of the file); perl 3 errors, no text (KNOWN_PERL_ERRORS #1422)
+% expect:  3 errors (`\ifthenelse`, `\equal`, `\note`), no Fatal, both paragraphs kept: the input never closes
+%          `\ifthenelse`, so it is the undefined control sequence TeX reads (OD #1269)
+% status:  RED -> GREEN (IFSTUBRUNOFF)
+% preload: ar5iv.sty
+% row:     errors 3
+% row:     fatals 0
+% row:     has `<p xml:id="p1.3">finaldraft First paragraph kept.</p>`
+% row:     has `<p xml:id="S1.p1.1">Second paragraph <ERROR class="undefined" xml:id="S1.p1.1.1">\note</ERROR>n kept.</p>`
+\documentclass{article}
+\newcommand{\mode}{final}
+\ifthenelse{\equal{\mode}{draft}}{\newcommand{\note}[1]{[#1]}}{\newcommand{\note}[1]{}}
+\begin{document}
+First paragraph kept.
+\section{One}
+Second paragraph \note{n} kept.
+\end{document}

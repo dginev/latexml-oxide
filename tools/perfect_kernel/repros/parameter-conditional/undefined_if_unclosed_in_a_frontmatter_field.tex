@@ -1,0 +1,20 @@
+% witness: synthetic (an IFSTUBRUNOFF sibling: an undefined `\ifX` inside the `\title` and `\author` fields, read
+%          from their stored token lists, not from the file)
+% oracle:  pdflatex (TL 2025) 2 `!` lines ("Undefined control sequence"), "The Title", "Ann Able", the body
+% engines: rust base 3 errors, 1 Warning, the title "The" and the name "Ann" (each `\let\ifX\iffalse` stub skips to the
+%          field's end; the title's runs off its token list, "conditional fell off end"); perl 4 errors, 1 Warning, the
+%          same text (KNOWN_PERL_ERRORS #1422)
+% expect:  2 errors, the whole title and name, each with its `<ltx:ERROR/>` (OD #1269)
+% status:  RED -> GREEN (IFSTUBRUNOFF)
+% preload: ar5iv.sty
+% row:     errors 2
+% row:     has `<title>The <ERROR class="undefined" xml:id="id1">\ifttl</ERROR>Title</title>`
+% row:     has `<personname>Ann <ERROR class="undefined" xml:id="id2">\ifauth</ERROR>Able</personname>`
+% row:     has `<p xml:id="p1.1">Body text kept.</p>`
+\documentclass{article}
+\title{The \ifttl Title}
+\author{Ann \ifauth Able}
+\begin{document}
+\maketitle
+Body text kept.
+\end{document}

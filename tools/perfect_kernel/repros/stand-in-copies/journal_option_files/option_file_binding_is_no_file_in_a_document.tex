@@ -1,0 +1,12 @@
+% witness: review of SVJOURCLO (probe d): the svepj.clo/svcmp.clo bindings answer only the class copy asking for them
+% oracle:  pdflatex (no svepj.clo, svcmp.clo on the tree): 0 errors; "Not found. Missing. Unbound."
+% engines: rust SVJOURCLO e7799233232 = 0 errors; "Found. Loaded.Bound." (the svcmp binding loaded); MAINDEC09c = 0 errors, "Not found. Missing. Unbound."
+% expect:  0 errors, 0 warnings; "Not found. Missing. Unbound."
+% status:  RED (SVJOURCLO r0) -> GREEN (SVJOURCLO r1)
+% preload: ar5iv.sty
+\documentclass{article}
+\begin{document}
+\IfFileExists{svepj.clo}{Found.}{Not found.}
+\InputIfFileExists{svcmp.clo}{Loaded.}{Missing.}
+\ifdefined\communicated Bound.\else Unbound.\fi
+\end{document}
