@@ -410,8 +410,8 @@ LoadDefinitions!({
               "hsize" => options_vec.extend(dvips_size(&s).map(|v| format!("width={v}"))),
               "vsize" => options_vec.extend(dvips_size(&s).map(|v| format!("height={v}"))),
               "angle" => options_vec.push(format!("angle={n}")),
-              // dvips only moves the figure by its offsets (special.pro `@setspecial`: `ho vo TR`) and clips only
-              // under `clip`, so they make no `trim`/`clip` (Perl :237-245 crops; hep-ph0309202, OD #1282).
+              // dvips only moves the figure by its offsets (special.pro `@setspecial`: `ho vo TR`); an offset
+              // alone clips nothing, so they make no `trim`/`clip` (Perl :237-245 crops; hep-ph0309202, OD #1282).
               _ => {},
             }
           }

@@ -123,7 +123,7 @@ fn psfile_positive_offsets_add_no_margin() {
 }
 
 /// A negative offset with a unit (hep-ph0309202 `hoffset=-130pt voffset=-240pt`, dvips `-130 @hoffset -240
-/// @voffset`) keeps the figure whole: dvips clips only under `clip`. Was `trim=130 240 0 0,clip=true`, ~90 % of the ink.
+/// @voffset`) keeps the figure whole: an offset alone clips nothing in dvips. Perl's crop would lose ~90 % of the ink.
 #[test]
 fn psfile_negative_offset_with_a_unit_keeps_the_figure_whole() {
   assert_clean_paragraph(
@@ -142,9 +142,9 @@ fn psfile_unitless_negative_offset_keeps_the_figure_whole() {
   );
 }
 
-/// A size with a unit is copied with it, as Perl copies the string (`hsize=3in` is `width=3in`, as before PSFILELAST
-/// round 1), a unitless one is its number (`vsize=1e2` is dvips's `100 @vsize`). Was `width=3,height=2` (3 bp) and
-/// `width=0.5`; dvips's `@hsize` is a clip window (row PSFILEHSIZECLIP).
+/// A size with a unit is copied with it, as Perl copies the string (`hsize=3in` is `width=3in`, as on main), a
+/// unitless one is its number (`vsize=1e2` is dvips's `100 @vsize`); dvips's `@hsize` is a clip window
+/// (row PSFILEHSIZECLIP).
 #[test]
 fn psfile_size_with_a_unit_keeps_its_unit() {
   assert_clean_paragraph(
@@ -281,7 +281,7 @@ fn psfile_in_a_postscript_literal_is_no_figure() {
 }
 
 /// A dvips header (`!`) is PostScript run before the page: a `psfile=` in it is no figure, an Info. Red on MAINDEC10b
-/// (a graphic `fig1.eps)`); green since round 1, unguarded until now.
+/// (a graphic `fig1.eps)`).
 #[test]
 fn psfile_in_a_dvips_header_is_no_figure() {
   let (log, p) = paragraph("", r"N \special{! (psfile=fig1.eps) pop}");
@@ -298,7 +298,7 @@ fn psfile_in_a_dvips_header_is_no_figure() {
 }
 
 /// A `header=` special names a PostScript header file (dvips: "Couldn't find header file: psfile=fig1.eps"), no figure:
-/// an Info. Red on MAINDEC10b (a graphic `fig1.eps`); green since round 1, unguarded until now.
+/// an Info. Red on MAINDEC10b (a graphic `fig1.eps`).
 #[test]
 fn psfile_in_a_header_file_special_is_no_figure() {
   let (log, p) = paragraph("", r"H \special{header=psfile=fig1.eps }");
