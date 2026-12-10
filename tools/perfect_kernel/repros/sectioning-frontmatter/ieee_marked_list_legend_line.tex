@@ -4,7 +4,7 @@
 % witness: 2511.18221
 % oracle:  pdflatex (TL 2025, -no-shell-escape) 0 errors: "Ann Able, Bob Baker, Cy Cole†", "School A, Univ A, Town A", "† Corresponding Author. E-mail: cy@a.edu"
 % engines: P4cbase: Cy Cole "School A , Univ A , Town A" and the note; P4c WIP: the legend merged into everyone's affiliation; perl: no cut of the list
-% expect:  0 errors, 0 warnings; Cy Cole "School A , Univ A , Town A" and note "† Corresponding Author. E-mail: cy@a.edu"; Ann Able, Bob Baker none (known gap, the base's)
+% expect:  0 errors, 0 warnings; Cy Cole "School A , Univ A , Town A" and note "† Corresponding Author. E-mail: cy@a.edu"; Ann Able, Bob Baker the same affiliation, the line under the whole names row (OMNIJOINTAUTHOR; none before)
 % status:  RED (P4c WIP 0f8a176508) -> GREEN (P4c2)
 % preload: ar5iv.sty
 \documentclass[conference]{IEEEtran}

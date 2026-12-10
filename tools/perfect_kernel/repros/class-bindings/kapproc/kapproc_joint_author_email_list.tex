@@ -1,0 +1,16 @@
+% witness: astro-ph0209066 (\author{Dany Vanbeveren and Erwin De Donder} \affil{…} \email{dvbevere@vub.ac.be, ededonde@vub.ac.be})
+% oracle:  pdflatex (quant-ph0408146's kapproc.cls) 0 errors: "Dany Vanbeveren and Erwin De Donder / Univ X /
+%          dvbevere@x.org, ededonde@x.org": one address per name, in the names' order
+% engines: base 396c2bea29f: Univ X and both addresses Erwin De Donder's
+% expect:  0 errors; Univ X each name's; each address the name at its place (FIDELITY_CHARTER §4's author-order step)
+%          (perfect_kernel_batchomnijointauthor::joint_author_email_list_goes_by_place)
+% status:  GREEN (batch OMNIJOINTAUTHOR)
+\documentclass{kapproc}
+\begin{document}
+\articletitle{Title}
+\author{Dany Vanbeveren and Erwin De Donder}
+\affil{Univ X}
+\email{dvbevere@x.org, ededonde@x.org}
+\section{Intro}
+Text.
+\end{document}

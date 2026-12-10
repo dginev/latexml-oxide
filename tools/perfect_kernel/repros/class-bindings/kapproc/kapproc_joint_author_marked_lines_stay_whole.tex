@@ -1,0 +1,16 @@
+% witness: cond-mat0105187 (jltp: \author{Roberto Monaco, Ray Rivers$^*$ and Eleftheria Kavoussanaki$^*$} and one
+%          \address whose last line `$^*$Theoretical Physics, …` its mark labels), cond-mat0502211
+% oracle:  pdflatex (quant-ph0408146's kapproc.cls) 0 errors: "Ann Able, Bob Baker∗ and Cy Cole∗ / Univ X / ∗ Univ Y"
+% engines: base 396c2bea29f: the entry whole, Cy Cole's; OMNIJOINTAUTHOR r0: the entry whole, every name's (Ann holds
+%          Univ Y)
+% expect:  0 errors; the entry whole, Cy Cole's, as base (row MARKEDBLOBSHARE: cut by its marks first)
+%          (perfect_kernel_batchomnijointauthor::an_entry_with_marks_of_its_own_is_not_shared)
+% status:  RED (OMNIJOINTAUTHOR r0) -> GREEN (OMNIJOINTAUTHOR round 1)
+\documentclass{kapproc}
+\begin{document}
+\articletitle{Title}
+\author{Ann Able, Bob Baker$^*$ and Cy Cole$^*$}
+\affil{Univ X\\ $^*$Univ Y}
+\section{Intro}
+Text.
+\end{document}

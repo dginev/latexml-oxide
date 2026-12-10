@@ -1,0 +1,15 @@
+% witness: quant-ph0408146 (marks on a joint \author line)
+% oracle:  pdflatex (quant-ph0408146's kapproc.cls) 0 errors: "Ann Able, Bob Baker1 / 1 Univ X / Univ Y"
+% engines: base 396c2bea29f: Univ X and Univ Y both Bob Baker's
+% expect:  0 errors; Univ X Bob's by its mark; Univ Y Ann's, the line's name no mark of the role answers (user ruling R1)
+%          (perfect_kernel_batchomnijointauthor::unmarked_affiliation_skips_a_name_a_mark_answers)
+% status:  GREEN (batch OMNIJOINTAUTHOR)
+\documentclass{kapproc}
+\begin{document}
+\articletitle{Title}
+\author{Ann Able, Bob Baker$^1$}
+\affil{$^1$Univ X}
+\affil{Univ Y}
+\section{Intro}
+Text.
+\end{document}

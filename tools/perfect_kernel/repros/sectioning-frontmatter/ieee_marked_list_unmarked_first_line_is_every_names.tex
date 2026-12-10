@@ -1,0 +1,16 @@
+% mechanism: a one-block IEEEtran marked list whose first line is unmarked (`Dept X\\ $^1$Univ A\\ $^2$Univ B`): the unmarked
+%   line, directly under the names, is every name's, marks notwithstanding (FIDELITY_CHARTER §4 R1; the resolver's
+%   `call_line`; the iopart sibling `iopart_marked_list_unmarked_first_line`)
+% witness: synthetic (revP4cR2b pre-existing); quant-ph0408146 (the same rule for a kapproc \affil under a joint \author)
+% oracle:  pdflatex (TL 2025, -no-shell-escape) 0 `!`: "Dept X" over both names
+% engines: P4b2 = P4cR2b = base 396c2bea29f: Dept X to Bob only
+% expect:  0 errors; Dept X on both, 1 Univ A Ann's, 2 Univ B Bob's
+%          (perfect_kernel_batchomnijointauthor::ieee_unmarked_first_line_is_every_names)
+% status:  RED (P4b2, P4cR2b; was ieee_marked_list_unmarked_first_line_last_author_red) -> GREEN (OMNIJOINTAUTHOR)
+\documentclass[conference]{IEEEtran}
+\begin{document}
+\title{T}
+\author{\IEEEauthorblockN{Ann Able$^1$, Bob Baker$^2$}\IEEEauthorblockA{Dept X\\ $^1$Univ A\\ $^2$Univ B}}
+\maketitle
+Body.
+\end{document}

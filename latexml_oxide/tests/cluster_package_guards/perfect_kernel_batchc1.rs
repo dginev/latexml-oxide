@@ -621,11 +621,15 @@ fn marked_list_cut_as_its_binding_declares() {
     (
       repro!("ieee_marked_list_legend_line"),
       0,
-      &[&["Ann Able"], &["Bob Baker"], &[
-        "Cy Cole",
-        "affiliation=School A , Univ A , Town A",
-        "mark=†",
-      ]],
+      &[
+        &["Ann Able", "affiliation=School A , Univ A , Town A"],
+        &["Bob Baker", "affiliation=School A , Univ A , Town A"],
+        &[
+          "Cy Cole",
+          "affiliation=School A , Univ A , Town A",
+          "mark=†",
+        ],
+      ],
       &["note:thanks=Corresponding Author. E-mail: cy@a.edu"],
     ),
     (
@@ -860,13 +864,18 @@ fn marked_list_cut_as_its_binding_declares() {
       ],
       &[],
     ),
-    // (RED, the base's: "Univ A, Town A" Cy Cole's alone — iopart_marked_list_unmarked_first_line_every_authors_red)
+    // (the unmarked first line every author's, directly under the names: OMNIJOINTAUTHOR `call_line`; Cy Cole's alone
+    // before)
     (
       repro!("iopart_marked_list_unmarked_first_line"),
       0,
       &[
-        &["Ann Able", "email=ann@a.edu"],
-        &["Bob Baker", "affiliation=1 Univ B, Town B"],
+        &["Ann Able", "affiliation=Univ A, Town A", "email=ann@a.edu"],
+        &[
+          "Bob Baker",
+          "affiliation=Univ A, Town A",
+          "affiliation=1 Univ B, Town B",
+        ],
         &["Cy Cole", "affiliation=Univ A, Town A"],
       ],
       &[],

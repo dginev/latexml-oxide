@@ -2,8 +2,53 @@
 //!
 //! Core TeX Implementation for LaTeXML
 use crate::prelude::*;
+// A `psfile=` special's keys (Perl TeX_FileIO.pool.ltxml:181, :186), read where dvips reads a keyword: at the start
+// or after a space, with spaces allowed around `=` (Perl `\bpsfile=`). A value also ends at the end of the text, which
+// arrives without its braces: Perl's `(?:\s|\})` misses a last key (KNOWN_PERL_ERRORS #1431).
+// `\s` also takes a catcode-12 tab as a blank, which dvips does not (synthetic: a tab needs a changed catcode).
 static PSFILE_REGEX: LazyLock<Regex> =
-  LazyLock::new(|| Regex::new(r"\bpsfile=(.+?)(?:\s|\})").unwrap());
+  LazyLock::new(|| Regex::new(r"(?:^|\s)psfile\s*=\s*(.+?)(?:\s|\}|$)").unwrap());
+static PSFILE_KEY_REGEX: LazyLock<Regex> =
+  LazyLock::new(|| Regex::new(r"(?:^|\s)psfile\s*=").unwrap());
+static PSFILE_PROP_REGEXES: LazyLock<Vec<(&'static str, Regex)>> = LazyLock::new(|| {
+  [
+    "voffset", "hoffset", "hscale", "vscale", "hsize", "vsize", "angle",
+  ]
+  .into_iter()
+  .map(|prop| {
+    (
+      prop,
+      Regex::new(&format!(r"(?:^|\s){prop}\s*=\s*(.+?)(?:\s|\}}|$)")).unwrap(),
+    )
+  })
+  .collect()
+});
+/// The specials dvips passes on as PostScript (`ps:`, `"`, `!`, `header=`): a `psfile=` in their text is no figure.
+const DVIPS_LITERAL_PREFIXES: [&str; 4] = ["ps:", "\"", "!", "header="];
+/// A `psfile=` key's value as dvips reads it, its leading number (`sscanf %f`: `50,vscale=40` is 50, `50.5` is 50.5);
+/// Perl's `int` drops the fraction (KNOWN_PERL_ERRORS #1431).
+static DVIPS_NUMBER_REGEX: LazyLock<Regex> =
+  LazyLock::new(|| Regex::new(r"^\s*[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?").unwrap());
+fn dvips_number(value: &str) -> Option<f64> {
+  DVIPS_NUMBER_REGEX
+    .find(value)
+    .and_then(|m| m.as_str().trim().parse().ok())
+}
+/// An `hsize`/`vsize` value: its leading number, with the unit written after it (`3in`) as Perl copies the string;
+/// dvips reads 3 bp of a clip window, Perl a scaling width (row PSFILEHSIZECLIP).
+fn dvips_size(value: &str) -> Option<String> {
+  let number = DVIPS_NUMBER_REGEX.find(value)?;
+  let n: f64 = number.as_str().trim().parse().ok()?;
+  let rest = &value[number.end()..];
+  let unit = &rest[..rest
+    .find(|c: char| !c.is_ascii_alphabetic())
+    .unwrap_or(rest.len())];
+  Some(if unit.is_empty() {
+    n.to_string()
+  } else {
+    format!("{}{unit}", number.as_str().trim())
+  })
+}
 /// A numeric constant a dvips header special defines: `/Ldensity {0.25} def`, `/Tdensity {0.10}def`, `/x 3 def`.
 static PS_HEADER_NUMBER_REGEX: LazyLock<Regex> = LazyLock::new(|| {
   Regex::new(r"/([A-Za-z][A-Za-z0-9_.]*)\s*(?:\{\s*([-+]?(?:\d+\.?\d*|\.\d+))\s*\}\s*|([-+]?(?:\d+\.?\d*|\.\d+))\s+)def\b")
@@ -269,12 +314,18 @@ LoadDefinitions!({
   DefPrimitive!("\\special XGeneralText", sub[(arg)] {
     let special_str = arg.to_string();
     // recognize one special graphics inclusion case
-    if let Some(cap) = PSFILE_REGEX.captures(&special_str) {
-      let graphic = cap.get(1).unwrap().as_str();
+    // The name as `\lx@special@graphics` reads it (trimmed, its quotes stripped); none makes no graphic.
+    let literal = DVIPS_LITERAL_PREFIXES.iter().any(|p| special_str.trim_start().starts_with(p));
+    let named = PSFILE_REGEX
+      .captures(&special_str)
+      .filter(|_| !literal)
+      .map(|cap| cap.get(1).unwrap().as_str())
+      .filter(|graphic| !graphic.trim().trim_matches('"').trim().is_empty());
+    if let Some(graphic) = named {
       RequirePackage!("graphicx", searchpaths_only => true);
       let mut kv = Vec::new();
-      for prop in ["voffset","hoffset","hscale","vscale","hsize","vsize","angle"] {
-        let prop_regex = Regex::new(&s!("\\b{prop}=(.+?)(?:\\s|\\}})")).unwrap();
+      for (prop, prop_regex) in PSFILE_PROP_REGEXES.iter() {
+        let prop = *prop;
         if let Some(cap) = prop_regex.captures(&special_str) {
           let prop_val = cap.get(1).unwrap().as_str();
           if !kv.is_empty() {
@@ -295,6 +346,9 @@ LoadDefinitions!({
       unread_vec(vec![T_BEGIN!(), T_OTHER!(graphic), T_END!()]);
       unread_vec(kv);
       unread_one(T_CS!("\\lx@special@graphics"));
+    } else if !literal && PSFILE_KEY_REGEX.is_match(&special_str) {
+      // dvips would include a figure here; a lost figure is counted (Perl: an Info).
+      Warn!("expected", "special", s!("A psfile= special without a file name makes no graphic: {arg}"));
     } else {
       // A dvips header (`\special{! …}`) is PostScript run before the page; its numeric constants are recorded as
       // `dvips_header:<name>`, as PostScript drawing commands may name them in their arguments (axodraw's,
@@ -345,28 +399,21 @@ LoadDefinitions!({
       let mut options_vec: Vec<String> = Vec::new();
       if let Some(ref kv_digested) = args[0]
         && let DigestedData::KeyVals(kv) = kv_digested.data() {
-          let mut h_off: f64 = 0.0;
-          let mut v_off: f64 = 0.0;
           for (key, value) in kv.get_pairs() {
             let s = value.to_string();
+            // dvips reads every key as a number (Perl `int` for the scales and offsets, a string for the rest).
+            let Some(n) = dvips_number(&s) else { continue };
             match key.as_str() {
-              "hscale" => if let Ok(n) = s.trim().parse::<f64>() {
-                options_vec.push(format!("xscale={}", n / 100.0));
-              },
-              "vscale" => if let Ok(n) = s.trim().parse::<f64>() {
-                options_vec.push(format!("yscale={}", n / 100.0));
-              },
-              "hsize" => options_vec.push(format!("width={}", s.trim())),
-              "vsize" => options_vec.push(format!("height={}", s.trim())),
-              "angle" => options_vec.push(format!("angle={}", s.trim())),
-              "hoffset" => h_off = s.trim().parse::<f64>().unwrap_or(0.0),
-              "voffset" => v_off = s.trim().parse::<f64>().unwrap_or(0.0),
+              "hscale" => options_vec.push(format!("xscale={}", n / 100.0)),
+              "vscale" => options_vec.push(format!("yscale={}", n / 100.0)),
+              // A size with a unit (`hsize=3in`) is copied as Perl copies it (row PSFILEHSIZECLIP).
+              "hsize" => options_vec.extend(dvips_size(&s).map(|v| format!("width={v}"))),
+              "vsize" => options_vec.extend(dvips_size(&s).map(|v| format!("height={v}"))),
+              "angle" => options_vec.push(format!("angle={n}")),
+              // dvips only moves the figure by its offsets (special.pro `@setspecial`: `ho vo TR`); an offset
+              // alone clips nothing, so they make no `trim`/`clip` (Perl :237-245 crops; hep-ph0309202, OD #1282).
               _ => {},
             }
-          }
-          if h_off != 0.0 || v_off != 0.0 {
-            options_vec.push(format!("trim={} {} 0 0", -h_off, -v_off));
-            options_vec.push("clip=true".to_string());
           }
         }
       let options = options_vec.join(",");
