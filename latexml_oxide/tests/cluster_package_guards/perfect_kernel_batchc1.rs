@@ -865,7 +865,7 @@ fn marked_list_cut_as_its_binding_declares() {
       &[],
     ),
     // (the unmarked first line every author's, directly under the names: OMNIJOINTAUTHOR `call_line`; Cy Cole's alone
-    // before, the row iopart_marked_list_unmarked_first_line_every_authors_red)
+    // before)
     (
       repro!("iopart_marked_list_unmarked_first_line"),
       0,
