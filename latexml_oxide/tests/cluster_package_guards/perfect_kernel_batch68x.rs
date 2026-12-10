@@ -17,7 +17,7 @@
 //!
 //! Every repro is checked against pdflatex (its header holds the oracle).
 use latexml::util::test::{
-  assert_element, check_requirements, convert_files_with, error_count, warning_count,
+  assert_element, check_requirements, convert_files_with, error_count, kpse_text, warning_count,
 };
 
 use super::perfect_kernel_batch57::{RAW, assert_elements, assert_elements_with};
@@ -67,6 +67,10 @@ fn spelled(expected: &str) -> String {
 /// contacts.
 #[test]
 fn aguplus_authors_carry_affiliations_and_addresses() {
+  // aguplus left TeX Live after TL 2025 (FORMER_TEX_LIVE)
+  if !check_requirements(&["aguplus.cls", "agupp.sty"]) {
+    return;
+  }
   let xml = assert_elements(
     include_str!(
       "../../../tools/perfect_kernel/repros/class-bindings/aguplus/aguplus_author_block_and_citations.tex"
@@ -172,20 +176,28 @@ fn cjs_rcs_abstracts_and_keywords_are_frontmatter() {
   ]) {
     return;
   }
-  // (the three Warnings are memoir.cls's, which the class loads: :5454 `\newif \@iffirstamp`, :7811
+  // (the Warnings are memoir.cls's, which the class loads; in v3.8.4b, TL 2025: :5454 `\newif \@iffirstamp`, :7811
   // `\addtodef{\endthebibliography}` — its deprecation warning pdflatex prints too — on a kernel environment end; its
-  // two hooks on bound commands, :5832-5833 `cmd/end@float/before`, `cmd/end@dblfloat/before`, are Infos, QA47A)
+  // two hooks on bound commands, :5832-5833 `cmd/end@float/before`, `cmd/end@dblfloat/before`, are Infos, QA47A).
+  // A memoir without that `\addtodef` line gives the first Warning only (CI's Windows TL 2026, 2026-12-10).
+  let addtodef =
+    kpse_text("memoir.cls").is_some_and(|cls| cls.contains(r"\addtodef{\endthebibliography}"));
+  let warnings: &[&str] = if addtodef {
+    &[
+      "Warning:misdefined:\\@iffirstamp",
+      "Class memoir Warning: \\addtodef is marked deprecated",
+      "`\\endthebibliography' is not a macro",
+    ]
+  } else {
+    &["Warning:misdefined:\\@iffirstamp"]
+  };
   let xml = assert_elements_with(
     include_str!(
       "../../../tools/perfect_kernel/repros/class-bindings/cjs_rcs_article_abstracts_keywords.tex"
     ),
     RAW,
-    (0, 3),
-    &[
-      "Warning:misdefined:\\@iffirstamp",
-      "Class memoir Warning: \\addtodef is marked deprecated",
-      "`\\endthebibliography' is not a macro",
-    ],
+    (0, warnings.len()),
+    warnings,
     &[
       (
         "abstract",

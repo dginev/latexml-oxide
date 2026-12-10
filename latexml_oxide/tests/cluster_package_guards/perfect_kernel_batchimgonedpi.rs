@@ -53,7 +53,8 @@ fn batchimgonedpi_too_small_resolution_is_ignored_with_its_warning() {
   let warned: Vec<&str> = log
     .lines()
     .filter_map(|line| line.split("too small image resolution ignored in ").nth(1))
-    .map(|path| path.rsplit('/').next().unwrap_or(path))
+    // (on Windows an `\includegraphics` path is spelled with `\`, a `\pdfximage` one with `/`)
+    .map(|path| path.rsplit(['/', '\\']).next().unwrap_or(path))
     .collect();
   assert_eq!(
     warned,

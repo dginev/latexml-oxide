@@ -3067,14 +3067,17 @@ fn beamer_metropolis_font_theme_patches_apply() {
 /// Repro `loader/aguplus_figcaps.tex`.
 #[test]
 fn loadclass_return_retracts_kernel_chapter() {
-  let tex = r"\documentclass[twoside,agupp]{aguplus}
+  // aguplus left TeX Live after TL 2025 (FORMER_TEX_LIVE): its half skips visibly where it is absent
+  if check_requirements(&["aguplus.cls", "agupp.sty"]) {
+    let tex = r"\documentclass[twoside,agupp]{aguplus}
 \begin{document}
 ok
 \end{document}
 ";
-  let (stderr, xml) = convert(tex, true);
-  assert_eq!(error_count(&stderr), 0, "{stderr}");
-  assert!(xml.contains("ok"), "{xml}");
+    let (stderr, xml) = convert(tex, true);
+    assert_eq!(error_count(&stderr), 0, "{stderr}");
+    assert!(xml.contains("ok"), "{xml}");
+  }
   let book = r"\documentclass{book}
 \begin{document}
 \chapter{One}
