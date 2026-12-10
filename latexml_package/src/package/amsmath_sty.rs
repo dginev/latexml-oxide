@@ -4024,7 +4024,7 @@ pub fn require_amsmath_beyond_original(original_loads: bool, options: &[&str]) -
 /// The packages amsmath.sty loads (:126-128 amstext, amsbsy, amsopn; each of them amsgen), as its binding does.
 const AMSMATH_PACKAGES: [&str; 4] = ["amstext.sty", "amsbsy.sty", "amsopn.sty", "amsgen.sty"];
 
-/// Load one of amsmath's packages ([`AMSMATH_PACKAGES`]: `name` amsgen, amstext, amsbsy or amsopn) for a binding whose
+/// Load one of amsmath's packages (`AMSMATH_PACKAGES`: `name` amsgen, amstext, amsbsy or amsopn) for a binding whose
 /// original file does not load it — amsthm's amsgen (amsthm.sty loads nothing), llncs's amsbsy, xy's amstext: its
 /// definitions stay in force, and it and the amsgen it loaded count as not loaded unless they were before
 /// ([`amsmath_loaded_beyond_original`]), so tcilatex.tex's `\@ifpackageloaded{amsgen}` guard reads what TeX loaded
@@ -4038,7 +4038,7 @@ pub fn require_ams_package_beyond_original(name: &str) -> Result<()> {
   Ok(())
 }
 
-/// Which of the packages amsmath loads ([`AMSMATH_PACKAGES`]) are not loaded now: those an amsmath loaded beyond its
+/// Which of the packages amsmath loads (`AMSMATH_PACKAGES`) are not loaded now: those an amsmath loaded beyond its
 /// original will load, which TeX did not ([`amsmath_loaded_beyond_original`]).
 pub fn amsmath_packages_not_loaded() -> Vec<&'static str> {
   AMSMATH_PACKAGES
