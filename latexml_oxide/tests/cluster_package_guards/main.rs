@@ -644,6 +644,8 @@ mod perfect_kernel_batchissue1208;
 mod perfect_kernel_batchissue1251;
 /// ISSUE1253: a reference to a target whose own tag has no letter or digit prints that tag alone (`\tag{+}`: "+").
 mod perfect_kernel_batchissue1253;
+/// ISSUE1277: `\pdftexrevision` is the tree's pdfTeX; latex.ltx reads a glyphtounicode.tex that inputs another.
+mod perfect_kernel_batchissue1277;
 /// JOVCITEBCA: a refused `\cite`'s label macro whose head has no meaning is not run; a citation's label macros print
 /// its entry's reference forms.
 mod perfect_kernel_batchjovcitebca;
@@ -1037,6 +1039,9 @@ mod perfect_kernel_batchta1;
 /// TABBINGA: inside `tabbing`, `\\` is the kernel's `\@tabcr` with our row end, and `\a` is rebound only while it is
 /// the kernel's (KPE #1355).
 mod perfect_kernel_batchtabbinga;
+/// TCILATEXAMS: tcilatex.tex 2.5's last section (`\stackunder`, the `\Q…` fractions, `\Sb`) is defined whatever was loaded
+/// before it (DG 2026-12-09, OD #1278).
+mod perfect_kernel_batchtcilatexams;
 /// TEAMAUTH: a team the author line enumerates is an author (DG 2026-11-27, OD #459).
 mod perfect_kernel_batchteamauth;
 mod perfect_kernel_batchtheapa;

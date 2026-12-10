@@ -594,10 +594,16 @@ freely copied and distributed.}
   // pdflatex, no "Old form" error); 5.x's does (2212.12000's :851 "Always load amsmath in LaTeX2e mode"): the paper's
   // copy decides. amsmath's `\tag`, `\iint`… for the definitions below either way
   // (`amsmath_sty::require_amsmath_beyond_original`; KNOWN_PERL_ERRORS #993).
-  amsmath_sty::require_amsmath_beyond_original(
-    crate::shipped_class::shipped_file_loads("tcilatex", "tex", "amsmath"),
-    &[],
-  )?;
+  // The guard before tcilatex.tex's AMS section reads the state at `\input{tcilatex}`, before this amsmath, unless
+  // the paper's copy loads amsmath itself first: 4.0 <27 Sept 2001> :822 always, 4.0 <12 Mar 2002> :822-826 and 5.0
+  // <13 Feb 2003> :850-852 under `\if@compatibility\else`, not in 2.09's `\documentstyle`.
+  let copy_loads_amsmath = crate::shipped_class::shipped_file_loads("tcilatex", "tex", "amsmath")
+    && !(lookup_bool("2.09_COMPATIBILITY")
+      && crate::shipped_class::shipped_file_has_code("tcilatex", "tex", &[
+        r"\if@compatibility\else\RequirePackage{amsmath}",
+      ]));
+  let ams_section_skipped = ams_loaded_before_tcilatex() || copy_loads_amsmath;
+  amsmath_sty::require_amsmath_beyond_original(copy_loads_amsmath, &[])?;
   RawTeX!(r##"
 \makeatletter
 
@@ -655,4 +661,57 @@ freely copied and distributed.}
 \def\dbiguplus{\mathop{\displaystyle \biguplus }}%
 \makeatother
 "##);
+  // The `\Q…` fractions: 3.0 and later define them before the AMS guard, whatever was loaded first (3.0 <19 May 1997>
+  // :691, 4.0 <12 Mar 2002> :760, 5.0 <13 Feb 2003> :788; 2.5 has them after it, :921-937); 0705.4556 loads amsmath
+  // first and its arXiv PDF typesets `\QATOP` (eq. (2.3)). Perl's binding has none (OXIDIZED_DESIGN_DIVERGENCES #1278).
+  RawTeX!(r##"
+\makeatletter
+\def\QATOP#1#2{{#1 \atop #2}}%
+\def\QTATOP#1#2{{\textstyle {#1 \atop #2}}}%
+\def\QDATOP#1#2{{\displaystyle {#1 \atop #2}}}%
+\def\QABOVE#1#2#3{{#2 \above#1 #3}}%
+\def\QTABOVE#1#2#3{{\textstyle {#2 \above#1 #3}}}%
+\def\QDABOVE#1#2#3{{\displaystyle {#2 \above#1 #3}}}%
+\def\QOVERD#1#2#3#4{{#3 \overwithdelims#1#2 #4}}%
+\def\QTOVERD#1#2#3#4{{\textstyle {#3 \overwithdelims#1#2 #4}}}%
+\def\QDOVERD#1#2#3#4{{\displaystyle {#3 \overwithdelims#1#2 #4}}}%
+\def\QATOPD#1#2#3#4{{#3 \atopwithdelims#1#2 #4}}%
+\def\QTATOPD#1#2#3#4{{\textstyle {#3 \atopwithdelims#1#2 #4}}}%
+\def\QDATOPD#1#2#3#4{{\displaystyle {#3 \atopwithdelims#1#2 #4}}}%
+\def\QABOVED#1#2#3#4#5{{#4 \abovewithdelims#1#2#3 #5}}%
+\def\QTABOVED#1#2#3#4#5{{\textstyle
+   {#4 \abovewithdelims#1#2#3 #5}}}%
+\def\QDABOVED#1#2#3#4#5{{\displaystyle
+   {#4 \abovewithdelims#1#2#3 #5}}}%
+\makeatother
+"##);
+  if ams_section_skipped {
+    return Ok(());
+  }
+  // The AMS section after the guard (2.5 <04 SEP 96> :719-1161, 1108.5392's copy; cond-mat0001144, hep-th0109212):
+  // its own names; the AMS ones (`\dfrac`, `\binom`, `\text`, `\iint`, `\overrightarrow`, `\varinjlim`…) stay
+  // amsmath's; its verbatim `{align}`… stand-ins and `\tag`, `\@@eqncr`, `\endequation` patches are not defined (a
+  // paper's own copy defines those amsmath lacks, `{multiline}`…; row TCIALIGNVERB).
+  RawTeX!(r##"
+\makeatletter
+\def\vspace@{\def\vspace##1{\crcr\noalign{\vskip##1\relax}}}%
+\let\overarrow\overrightarrow
+\let\underarrow\underrightarrow
+\def\stackunder#1#2{\mathrel{\mathop{#2}\limits_{#1}}}%
+\makeatother
+"##);
+  // :830-840 `\Sb … \endSb` / `\Sp … \endSp`: amstex.tex's multi-line limits, `\vspace@` included.
+  latexml_engine::amstex::define_multilimits(true)?;
 });
+
+/// The guard before tcilatex.tex's AMS section, which then ends the file (2.5 <04 SEP 96> :709-718; 3.0 <19 May 1997>
+/// :758-770 adds amsmath, which loads amsgen; 4.0 :837 and 5.0 :857 load amsmath first in LaTeX2e):
+/// `\ifx\ds@amstex\relax` (2.09's `\documentstyle[amstex]`), else `\@ifpackageloaded` amsmath, amstex or amsgen (an
+/// amsmath a binding loaded beyond its original, and its amsgen, count as not loaded:
+/// `amsmath_sty::amsmath_loaded_beyond_original`).
+fn ams_loaded_before_tcilatex() -> bool {
+  T_CS!("\\ds@amstex").defined_as(&TOKEN_RELAX)
+    || package_loaded("amsmath")
+    || package_loaded("amstex")
+    || package_loaded("amsgen")
+}

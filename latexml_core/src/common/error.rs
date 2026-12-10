@@ -244,8 +244,8 @@ thread_local! {
 /// Threshold for "same error fired this many times in a row → bail."
 /// Set well above any legitimate same-error pattern (a paper with
 /// 500+ identical errors would already be near-useless output) but
-/// well below the 10000 MAX_ERRORS cap so runaway papers don't
-/// accumulate huge noise logs. Empirically, the pathological
+/// below a raised MAX_ERRORS cap (the default is 100; tikz_sty raises it
+/// to 1000) so runaway papers don't accumulate huge noise logs. Empirically, the pathological
 /// `\tabalign`-in-math-mode runaway hits >9000 consecutive same
 /// errors; this catches that at 500 instead. The threshold was
 /// tightened from an initial 2000 after verifying no test in the
@@ -1229,8 +1229,7 @@ macro_rules! Error {
     // Match Perl LaTeXML default of 100 errors before Fatal('too_many_errors').
     // Past 100 errors a paper has already failed comprehension; continuing
     // produces noise without information. Override via state for tests
-    // or specific bindings (e.g. tikz_sty raises to 1000, dump-build raises
-    // to 1_000_000).
+    // or specific bindings (e.g. tikz_sty raises to 1000).
     let maxerrors = match max_from_state {
       // STATE contended: we cannot read the (possibly raised) cap, so skip the
       // too-many-errors check for *this* error rather than risk a spurious

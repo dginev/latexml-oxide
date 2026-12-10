@@ -391,13 +391,24 @@ pub fn shipped_copy_loads(ext: &str, package: &str) -> Result<bool> {
 /// 2206.02837, 2402.13480; 2209.10785's cidr.cls, an acmart.cls copy whose `\ExecuteOptionsX{natbib=true}` is commented
 /// out).
 pub fn shipped_copy_makes_load(ext: &str, code: &[&str]) -> Result<bool> {
-  Ok(shipped_copy_text(ext)?.is_none_or(|text| {
-    let copy: String = class_code(&text)
-      .chars()
-      .filter(|c| !c.is_whitespace())
-      .collect();
-    code.iter().all(|piece| copy.contains(piece))
-  }))
+  Ok(shipped_copy_text(ext)?.is_none_or(|text| class_code_has(&text, code)))
+}
+
+/// Does the paper's own `file` of type `ext` ([`shipped_file_text`]) have every one of `code` in its code (comments
+/// out, spaces ignored), as [`shipped_copy_makes_load`] reads a copy? `false` when the source has none: for a file read
+/// by `\input` (Scientific Word 4.0 <12 Mar 2002>'s tcilatex.tex loads amsmath under `\if@compatibility\else`, 4.0
+/// <27 Sept 2001>'s unconditionally).
+pub fn shipped_file_has_code(file: &str, ext: &str, code: &[&str]) -> bool {
+  shipped_file_text(file, ext).is_some_and(|text| class_code_has(&text, code))
+}
+
+/// Has `text`'s code (comments out, spaces ignored) every one of `code`?
+fn class_code_has(text: &str, code: &[&str]) -> bool {
+  let copy: String = class_code(text)
+    .chars()
+    .filter(|c| !c.is_whitespace())
+    .collect();
+  code.iter().all(|piece| copy.contains(piece))
 }
 
 /// Does the paper's own `file` of type `ext` (not a binding) load `package` ([`class_text_loads`])? `false` when the

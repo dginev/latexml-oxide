@@ -64,7 +64,8 @@ present via `include_str!`, so a binary built without a co-located
 available at runtime via the embedded fallback. Dev/CI builds embed
 whatever the local `tools/make_formats.sh` run produced (typically
 just the ambient year; nothing on a fresh clone — the runtime then
-falls back to raw format loading).
+falls back to raw format loading). An `--init` run keeps the error cap of 100, and one that ends in a Fatal writes
+no dump; Errors alone still write it, with exit 1 (OXIDIZED_DESIGN_DIVERGENCES #1272).
 
 ## Architecture
 
