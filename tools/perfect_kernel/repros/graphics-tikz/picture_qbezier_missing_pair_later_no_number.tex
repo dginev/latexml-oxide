@@ -1,0 +1,18 @@
+% A \qbezier missing its third pair, a parenthesis later in the paragraph whose first item is no
+% number: TeX's \bezier takes "\end{picture} B. " as its #4, and \@bezier's (#6,#7) errs "Missing
+% number" on "see 1" (latex.ltx:17103), the picture left open. The SkipToPair scan takes a pair only
+% when each item starts a number (tex.web §440-§442); else it puts back what it read and the Pair is
+% missing: an Error, the picture closed, all the text kept.
+% witness: review probe a9 (REV_QBEZIERSEP B2)
+% oracle:  pdflatex 7 errors; only "A" printed
+% engines: rust (MAINDEC10c) = 1 error, the same XML; QBEZIERSEP round 0 = 0 errors, 1 warning, "B." lost
+% expect:  1 error (expected:Pair); "B. (see 1,2) C." after the picture
+% status:  GREEN (QBEZIERSEP; guard perfect_kernel_batchqbeziersep::qbezier_missing_pair_keeps_a_later_parenthesis_that_is_no_pair)
+\documentclass{article}
+\begin{document}
+A \begin{picture}(40,20)
+\qbezier(0,0)(20,10)
+\end{picture} B. (see 1,2) C.
+
+D.
+\end{document}

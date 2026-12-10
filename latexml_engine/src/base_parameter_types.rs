@@ -78,6 +78,213 @@ fn optional_arg_reversion(
   Ok(Tokens::new(read_tokens))
 }
 
+/// Reads raw tokens into `read` up to `delimiter` at brace depth 0, which stays unread: a TeX delimited parameter's
+/// scan (tex.web §392), unexpanded and balanced. False where TeX's scan fails, all read kept in `read`: a `\par` (the
+/// readers are plain `\def`s, not `\long`), an extra `}` (§395), a marker, the input's end, or a column end at
+/// alignment brace count 0, whose template TeX would insert (§342, §789; [`read_token`] would run it). Also false, where
+/// TeX reads on, unless the `environments` commands crossed at depth 0 pair up, each start with an end after it: an end
+/// no start opened (an `\end`, the current environment's `\endX`) stops the scan, and a start left open at the
+/// delimiter fails it (OXIDIZED_DESIGN_DIVERGENCES #1285). (A `\\` is crossed, as in TeX: its `\cr` comes only by
+/// expansion.)
+fn scan_to_delimiter(
+  read: &mut Vec<Token>,
+  delimiter: Token,
+  environments: &[(Token, Token)],
+) -> Result<bool> {
+  let mut depth = 0usize;
+  let mut open = vec![0usize; environments.len()];
+  loop {
+    if has_reading_alignment()
+      && align_group_count() == 0
+      && peek_token()?.is_some_and(|next| is_column_end(&next).is_some())
+    {
+      return Ok(false);
+    }
+    let Some(token) = read_token()? else {
+      return Ok(false);
+    };
+    if depth == 0 && token == delimiter {
+      unread_one(token);
+      // (nor is a start discarded without its end)
+      return Ok(open.iter().all(|&n| n == 0));
+    }
+    read.push(token);
+    match token.get_catcode() {
+      Catcode::BEGIN => depth += 1,
+      Catcode::END if depth > 0 => depth -= 1,
+      Catcode::END | Catcode::MARKER => return Ok(false),
+      _ if token.noexpand_shadowed().unwrap_or(token) == T_CS!("\\par") => return Ok(false),
+      Catcode::CS if depth == 0 => {
+        for ((start, end), open) in environments.iter().zip(open.iter_mut()) {
+          if token == *start {
+            *open += 1;
+          } else if token == *end {
+            if *open == 0 {
+              return Ok(false);
+            }
+            *open -= 1;
+          }
+        }
+      },
+      _ => {},
+    }
+  }
+}
+
+/// The environment commands a skipped scan pairs, each start with its end, by name as tex.web §392 tests `\par`:
+/// `\begin`/`\end`, and the current environment's own `\X`/`\endX`, `X` being `\@currenvir` (latex.ltx:15350, set by
+/// `\begin`) or a bare `\X`'s frame record, which sets no `\@currenvir`.
+fn environment_commands() -> Result<Vec<(Token, Token)>> {
+  let mut commands = vec![(T_CS!("\\begin"), T_CS!("\\end"))];
+  let currenvir = T_CS!("\\@currenvir");
+  if lookup_meaning(&currenvir).is_some() {
+    let name = Expand!(Tokens!(currenvir)).to_string();
+    if !name.is_empty() {
+      commands.push((T_CS!(s!("\\{name}")), T_CS!(s!("\\end{name}"))));
+    }
+  }
+  if let (Some(start), Some(end)) = (
+    lookup_token("lx@env@bare@shown"),
+    lookup_token("lx@env@bare@end@shown"),
+  ) {
+    commands.push((start, end));
+  }
+  Ok(commands)
+}
+
+/// Whether a coordinate's tokens can start the number latex.ltx's `\@defaultunits` reads: each coordinate is
+/// `\dimexpr#2\unitlength\relax` (latex.ltx:16766-16767), so eTeX's expression grammar applies — signs, a digit,
+/// `.`/`,`, a `'`/`"`/`` ` `` constant, or a control sequence that may expand to one; a braced coordinate is
+/// [`read_pair`]'s. Anything else is TeX's "Missing number". (An empty item, valid there as `\dimexpr\unitlength`, is
+/// not taken: row PAIREMPTY.)
+fn starts_a_number(tokens: &[Token]) -> bool {
+  match tokens.iter().find(|t| t.get_catcode() != Catcode::SPACE) {
+    None => false,
+    Some(t) => match t.get_catcode() {
+      Catcode::CS | Catcode::ACTIVE | Catcode::BEGIN => true,
+      Catcode::OTHER => {
+        t.with_str(|s| s.starts_with(|c: char| c.is_ascii_digit() || "+-.,'\"`".contains(c)))
+      },
+      _ => false,
+    },
+  }
+}
+
+/// The `SkipToPair` parameter type: what a TeX delimited parameter `#n(` reads and discards before a pair.
+/// latex.ltx:17102 `\def\bezier#1)#2(#3)#4({\@bezier#1)(#3)(}` (pict2e.sty:794 `\pIIe@@cbezier`, four pairs) drops `#2`
+/// and `#4`, so `\qbezier[20](0,0),(0,30),(0,60)` draws its curve (math0210428, math0502385, quant-ph0509019). Where
+/// TeX's scan fails ([`scan_to_delimiter`]), or `\@bezier`'s own `(#2,#3)` would (no `,`/`)` before a `\par`, or an
+/// item that is no number: "Missing number"), the tokens go back and the next `Pair` is missing, an Error: the text
+/// TeX would swallow is kept (OXIDIZED_DESIGN_DIVERGENCES #1285).
+fn skip_to_pair() -> Result<()> {
+  let environments = environment_commands()?;
+  let mut read = Vec::new();
+  if scan_to_delimiter(&mut read, T_OTHER!("("), &environments)? {
+    let skipped = read.len();
+    // (an adjacent pair is read by `Pair` as ever)
+    if skipped == 0 || whole_pair_follows(&mut read, &environments)? {
+      unread(Tokens::new(read.split_off(skipped)));
+      return Ok(());
+    }
+  }
+  unread(Tokens::new(read));
+  Ok(())
+}
+
+/// Whether `(x,y)` follows, as `\@bezier#1(#2,#3)` reads it (latex.ltx:17103), each item starting a number; its
+/// tokens are appended to `read`.
+fn whole_pair_follows(read: &mut Vec<Token>, environments: &[(Token, Token)]) -> Result<bool> {
+  read.extend(read_token()?); // the `(`
+  let x = read.len();
+  if !scan_to_delimiter(read, T_OTHER!(","), environments)? || !starts_a_number(&read[x..]) {
+    return Ok(false);
+  }
+  read.extend(read_token()?); // the `,`
+  let y = read.len();
+  Ok(scan_to_delimiter(read, T_OTHER!(")"), environments)? && starts_a_number(&read[y..]))
+}
+
+/// Perl `ReadPair` (latex_constructs.pool.ltxml:4846-4870), the `Pair` parameter type's reader: `ArgWrap::Pair` if a
+/// `(` follows, `ArgWrap::None` otherwise (for `Optional`).
+fn read_pair() -> Result<ArgWrap> {
+  use latexml_core::{common::pair::Pair, token::Catcode};
+  // A coordinate may be braced (`{36.5}`): authors brace one to keep a negative number or a `\multiput`/`\put` pair
+  // together. Witness: hep-th/9610147 — `\multiput(-89,{36.5})(-6,-1){6}{…}`.
+  fn read_pair_float() -> Result<Float> {
+    skip_spaces()?;
+    // If next is BEGIN brace, consume to matching END brace and read float inside.
+    if let Some(tok) = read_token()? {
+      if tok.get_catcode() == Catcode::BEGIN {
+        skip_spaces()?;
+        let f = read_float()?;
+        skip_spaces()?;
+        // Consume matching close brace
+        if let Some(close) = read_token()?
+          && close.get_catcode() != Catcode::END
+        {
+          unread_one(close);
+        }
+        return Ok(f);
+      }
+      unread_one(tok);
+    }
+    read_float()
+  }
+  skip_spaces()?;
+  // Kernel picture trampoline (latex.ltx L16768): `\long\def\picture#1
+  // {\pictur@#1}` strips ONE brace group before the `(`-scan, so the
+  // braced form `\begin{axopicture}{(90,140)(-10,0)}` (axodraw2-man,
+  // 101 errs) works exactly like the plain form. Mirror it here: a BEGIN
+  // group ahead of a Pair is unwrapped and its content re-scanned. Perl's
+  // ReadPair lacks this (shared failure with the braced form).
+  // A group that is no pair (`\diaghead{$V_i$}{a}{b}`, makecell's `OptionalPair` with no slope) is put back whole: its
+  // braces are the next argument's (2111.10338).
+  if if_next(T_BEGIN!())? {
+    read_token()?; // consume {  (counted; the group read below balances)
+    let group = read_balanced(ExpansionLevel::Off, false, false)?;
+    let pair = group
+      .unlist_ref()
+      .iter()
+      .find(|t| t.get_catcode() != Catcode::SPACE)
+      .is_some_and(|t| *t == T_OTHER!("("));
+    if pair {
+      unread(group);
+      skip_spaces()?;
+    } else {
+      let mut whole = vec![T_BEGIN!()];
+      whole.extend(group.unlist());
+      whole.push(T_END!());
+      unread(Tokens::new(whole));
+    }
+  }
+  if if_next(T_OTHER!("("))? {
+    read_token()?; // consume (
+    skip_spaces()?;
+    let x = read_pair_float()?;
+    // Perl latex_constructs.pool.ltxml:ReadPair L4865-4867 uses (no `eval`: a read's `Err` propagates)
+    //   $gullet->skipSpaces; $gullet->readUntil(T_OTHER(',')); $gullet->skipSpaces;
+    //   my $y = ...;
+    //   $gullet->skipSpaces; $gullet->readUntil(T_OTHER(')')); $gullet->skipSpaces;
+    // — `readUntil` is tolerant of extra junk between the float and the
+    // separator. Witness: physics/9709007 line 1594
+    //   \multiput(3.2,3,8)(.3,0){2}{\circle*{.1}}
+    // The user typoed `3,8` for `3.8`; Perl reads x=3.2, swallows nothing
+    // up to the comma, reads y=3, then `readUntil(')')` consumes the
+    // extra `,8` silently. The earlier Rust port read one token after y
+    // and only consumed it if literally `)` — bailing the second pair.
+    skip_spaces()?;
+    read_until(&Tokens!(T_OTHER!(",")))?;
+    skip_spaces()?;
+    let y = read_pair_float()?;
+    skip_spaces()?;
+    read_until(&Tokens!(T_OTHER!(")")))?;
+    skip_spaces()?;
+    Ok(ArgWrap::Pair(Pair::new(x, y)))
+  } else {
+    Ok(ArgWrap::None)
+  }
+}
+
 /// `tokens` as a TeX decimal constant (tex.web §441, `<optional signs>` and
 /// digits with a `.` or `,`), when they are nothing else but spaces around it.
 fn plain_decimal(tokens: &[Token]) -> Option<f64> {
@@ -556,89 +763,12 @@ LoadDefinitions!({
   DefParameterType!(MuGlue, sub[_inner, _extra] { read_mu_glue()? });
 
   // Read a Pair (x,y) — parenthesized, comma-separated pair of Float values.
-  // Perl: ReadPair in latex_constructs.pool.ltxml
-  // Returns ArgWrap::Pair if ( is found, ArgWrap::None otherwise (for Optional).
-  //
-  // Helper: read a float that may be wrapped in braces (e.g. `{36.5}`).
-  // Some authors brace pair coordinates to disambiguate negative-number
-  // tokenization or to keep \multiput / \put pair args together.
-  // Witness: hep-th/9610147 — `\multiput(-89,{36.5})(-6,-1){6}{…}`.
-  DefParameterType!(Pair, sub[_inner, _extra] {
-    use latexml_core::common::pair::Pair;
-    use latexml_core::token::Catcode;
-    fn read_pair_float() -> Result<Float> {
-      skip_spaces()?;
-      // If next is BEGIN brace, consume to matching END brace and read float inside.
-      if let Some(tok) = read_token()? {
-        if tok.get_catcode() == Catcode::BEGIN {
-          skip_spaces()?;
-          let f = read_float()?;
-          skip_spaces()?;
-          // Consume matching close brace
-          if let Some(close) = read_token()?
-            && close.get_catcode() != Catcode::END {
-              unread_one(close);
-            }
-          return Ok(f);
-        }
-        unread_one(tok);
-      }
-      read_float()
-    }
-    skip_spaces()?;
-    // Kernel picture trampoline (latex.ltx L16768): `\long\def\picture#1
-    // {\pictur@#1}` strips ONE brace group before the `(`-scan, so the
-    // braced form `\begin{axopicture}{(90,140)(-10,0)}` (axodraw2-man,
-    // 101 errs) works exactly like the plain form. Mirror it here: a BEGIN
-    // group ahead of a Pair is unwrapped and its content re-scanned. Perl's
-    // ReadPair lacks this (shared failure with the braced form).
-    // A group that is no pair (`\diaghead{$V_i$}{a}{b}`, makecell's `OptionalPair` with no slope) is put back whole: its
-    // braces are the next argument's (2111.10338).
-    if if_next(T_BEGIN!())? {
-      read_token()?; // consume {  (counted; the group read below balances)
-      let group = read_balanced(ExpansionLevel::Off, false, false)?;
-      let pair = group
-        .unlist_ref()
-        .iter()
-        .find(|t| t.get_catcode() != Catcode::SPACE)
-        .is_some_and(|t| *t == T_OTHER!("("));
-      if pair {
-        unread(group);
-        skip_spaces()?;
-      } else {
-        let mut whole = vec![T_BEGIN!()];
-        whole.extend(group.unlist());
-        whole.push(T_END!());
-        unread(Tokens::new(whole));
-      }
-    }
-    if if_next(T_OTHER!("("))? {
-      read_token()?; // consume (
-      skip_spaces()?;
-      let x = read_pair_float()?;
-      // Perl latex_constructs.pool.ltxml:ReadPair L4865-4867 uses (no `eval`: a read's `Err` propagates)
-      //   $gullet->skipSpaces; $gullet->readUntil(T_OTHER(',')); $gullet->skipSpaces;
-      //   my $y = ...;
-      //   $gullet->skipSpaces; $gullet->readUntil(T_OTHER(')')); $gullet->skipSpaces;
-      // — `readUntil` is tolerant of extra junk between the float and the
-      // separator. Witness: physics/9709007 line 1594
-      //   \multiput(3.2,3,8)(.3,0){2}{\circle*{.1}}
-      // The user typoed `3,8` for `3.8`; Perl reads x=3.2, swallows nothing
-      // up to the comma, reads y=3, then `readUntil(')')` consumes the
-      // extra `,8` silently. The earlier Rust port read one token after y
-      // and only consumed it if literally `)` — bailing the second pair.
-      skip_spaces()?;
-      read_until(&Tokens!(T_OTHER!(",")))?;
-      skip_spaces()?;
-      let y = read_pair_float()?;
-      skip_spaces()?;
-      read_until(&Tokens!(T_OTHER!(")")))?;
-      skip_spaces()?;
-      Ok(ArgWrap::Pair(Pair::new(x, y)))
-    } else {
-      Ok(ArgWrap::None)
-    }
-  });
+  DefParameterType!(Pair, sub[_inner, _extra] { read_pair() });
+  // What a TeX delimited parameter `#n(` discards before the next `Pair` ([`skip_to_pair`]); no value, as
+  // `SkipSpaces`.
+  DefParameterType!(SkipToPair, sub[_inner, _extra] {
+    skip_to_pair()?;
+  }, novalue => true);
 
   // Read until the next (balanced) open brace {
   // used for the last TeX-style delimited argument

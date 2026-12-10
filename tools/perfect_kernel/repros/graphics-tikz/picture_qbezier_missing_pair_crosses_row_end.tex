@@ -1,0 +1,18 @@
+% A \qbezier (outside a picture) missing its third pair before a tabular's \\, with a pair on the
+% next line: \\ is a macro whose \cr TeX reaches only by expansion, so the unexpanded scan crosses it
+% and takes (5,5); the rows join. The SkipToPair scan crosses it too.
+% witness: the QBEZIERSEP round-1 probe matrix (row b18: the row-end stop the review named, not taken)
+% oracle:  pdflatex 0 errors; the curve, then "x y After."
+% engines: rust (MAINDEC10c) = 1 error, "(5,5) x" a second row; QBEZIERSEP round 0 = the expected XML
+% expect:  0 errors; one row: a picture with the curve to (5,5) and "x", then "y"
+% status:  GREEN (QBEZIERSEP; guard perfect_kernel_batchqbeziersep::qbezier_missing_pair_crosses_a_row_end_as_tex_does)
+\documentclass{article}
+\begin{document}
+\setlength{\unitlength}{1pt}
+\begin{tabular}{cc}
+\qbezier(0,0)(20,10)\\
+(5,5) x & y\\
+\end{tabular}
+
+After.
+\end{document}

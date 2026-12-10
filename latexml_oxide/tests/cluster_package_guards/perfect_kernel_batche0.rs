@@ -3398,7 +3398,14 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   ("latexml_core/src/whatsit.rs", 4),
   // (R423FIX, 30 -> 29: `\comment` finds `\endcomment` in its raw lines, as amstex.tex:293-298 does, no line equality)
   ("latexml_engine/src/amstex.rs", 29),
-  ("latexml_engine/src/base_parameter_types.rs", 54),
+  // (QBEZIERSEP, 54 -> 60: `skip_to_pair` reads a delimited parameter `#n(` as tex.web §392 does — the `(` delimiter
+  // matched by catcode and character, the brace count by catcode 1/2, the `\par` and marker stops —, TeX's own reading)
+  // (QBEZIERSEP r1, 60 -> 65: `whole_pair_follows` reads `\@bezier`'s `(#2,#3)` delimiters `,` and `)` as the `(`;
+  // `starts_a_number` tests a coordinate's first token by catcode and character, tex.web §440-§442's number syntax; the
+  // scan stops at the control sequence `\end`, tested by name as §392 tests `\par`)
+  // (QBEZIERSEP r2, 65 -> 66: the scan pairs `\begin` with `\end`, and the current environment's own `\X` with `\endX`
+  // (`\@currenvir` or a bare frame's record), by name as the `\end` stop was)
+  ("latexml_engine/src/base_parameter_types.rs", 66),
   ("latexml_engine/src/base_xmath.rs", 13),
   ("latexml_engine/src/bibtex.rs", 9),
   ("latexml_engine/src/etex.rs", 15),

@@ -1,0 +1,24 @@
+% A \qbezier missing its third pair in a picture its own \endpicture ends: a bare \picture (which
+% sets no \@currenvir; the frame's record names it) and a \begin{picture} (\@currenvir). TeX's
+% \bezier swallows "\endpicture\ B. " as its #4 and draws the curve to (3,4); the picture, left
+% open, errs at \end{document}. The SkipToPair scan stops at the current environment's own \endX
+% as at an \end (OXIDIZED_DESIGN_DIVERGENCES #1285): the Pair is missing, an Error, the text kept.
+% witness: REV_QBEZIERSEP r1 S1, probe c05 (the bare form); QBEZIERSEP round-2 probe d01
+% oracle:  pdflatex 6 errors ("\begin{picture} on input line 7 ended by \end{document}", ...);
+%          only "A" printed
+% engines: rust (MAINDEC10c) = 2 errors, the same XML; QBEZIERSEP round 1 = 0 errors, 1 warning,
+%          "B." and "E." lost, "C."/"F." inside the pictures
+% expect:  2 errors (expected:Pair); "B. (3,4) C." and "E. (3,4) F." after the pictures
+% status:  GREEN (QBEZIERSEP; guard perfect_kernel_batchqbeziersep::qbezier_missing_pair_stops_at_its_own_environment_end)
+\documentclass{article}
+\begin{document}
+A \picture(40,20)
+\qbezier(0,0)(20,10)
+\endpicture\ B. (3,4) C.
+
+D. \begin{picture}(40,20)
+\qbezier(0,0)(20,10)
+\endpicture\ E. (3,4) F.
+
+G.
+\end{document}

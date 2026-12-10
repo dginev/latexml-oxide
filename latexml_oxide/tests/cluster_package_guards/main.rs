@@ -892,6 +892,9 @@ mod perfect_kernel_batchqab57;
 mod perfect_kernel_batchqab8;
 /// QAPRELOAD: a class binding loads xcolor with its class's options; no `table` preload puts array before ltxutil.
 mod perfect_kernel_batchqapreload;
+/// QBEZIERSEP: `\qbezier`/`\bezier`/`\cbezier` discard what stands between their pairs, as latex.ltx's delimited
+/// parameters do (`SkipToPair`), unless no whole pair follows.
+mod perfect_kernel_batchqbeziersep;
 mod perfect_kernel_batchr1;
 /// R2A: a name's request leaves its mark where it printed; one settle step pairs it by key; OD #1061, #1062.
 mod perfect_kernel_batchr2a;

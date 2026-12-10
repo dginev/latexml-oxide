@@ -1,0 +1,17 @@
+% A \qbezier missing its third pair, a parenthesis later in the paragraph with no "," before the
+% \par: TeX's \@bezier scan for (#6,#7) runs into the \par ("Paragraph ended before \@bezier was
+% complete"). The SkipToPair scan stops at the \par, puts back what it read, and the Pair is
+% missing: an Error, the picture closed, all the text kept.
+% witness: review probe a10 (REV_QBEZIERSEP B2)
+% oracle:  pdflatex 4 errors; only "A" printed
+% engines: rust (MAINDEC10c) = 1 error, the same XML; QBEZIERSEP round 0 = 0 errors, 1 warning, "B. Compare Fig. 1" lost
+% expect:  1 error (expected:Pair); "B. Compare Fig. 1 (left) with C." after the picture
+% status:  GREEN (QBEZIERSEP; guard perfect_kernel_batchqbeziersep::qbezier_missing_pair_stops_at_a_paragraph_end_in_the_pair)
+\documentclass{article}
+\begin{document}
+A \begin{picture}(40,20)
+\qbezier(0,0)(20,10)
+\end{picture} B. Compare Fig.~1 (left) with C.
+
+D.
+\end{document}

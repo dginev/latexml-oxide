@@ -1,0 +1,12 @@
+% CONTROL: adjacent pairs, the usual form, read as before the delimited-pair reader (no-regression row
+% the QBEZIERSEP brief asks for): \qbezier, \qbezier[N] and \bezier{N} with no separator.
+% oracle:  pdflatex 0 errors, three curves
+% engines: rust (MAINDEC10b) = 0 errors, the same XML
+% expect:  0 errors; three <bezier> through (0,0) (1,1) (2,2)
+% status:  CONTROL (QBEZIERSEP; guard perfect_kernel_batchqbeziersep::qbezier_adjacent_pairs_unchanged)
+\documentclass{article}
+\begin{document}
+A \begin{picture}(40,20)
+\qbezier(0,0)(1,1)(2,2)\qbezier[5](0,0)(1,1)(2,2)\bezier{30}(0,0)(1,1)(2,2)
+\end{picture} B.
+\end{document}

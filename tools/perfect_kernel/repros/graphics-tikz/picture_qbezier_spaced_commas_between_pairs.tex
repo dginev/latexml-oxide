@@ -1,0 +1,14 @@
+% \qbezier(p1), (p2), (p3) with no count, a space after each comma and spaces inside a pair: the
+% delimited #2/#4 of latex.ltx:17102 take ", " whole; the first pair is read as before.
+% witness: math0502385 (its \qbezier pairs are comma-separated)
+% oracle:  pdflatex 0 errors, both curves drawn, no text between A and B
+% engines: rust (MAINDEC10b) = 4 errors, ", (20,10), (40,0)" and ", (10, 5), (17,3)" as text
+% expect:  0 errors; two <bezier>, no text in the picture
+% status:  GREEN (QBEZIERSEP; guard perfect_kernel_batchqbeziersep::qbezier_spaced_commas_between_pairs)
+\documentclass{article}
+\begin{document}
+A \begin{picture}(40,20)
+\qbezier(0,0), (20,10), (40,0)
+\qbezier[12](5,0), (10, 5), (17,3)
+\end{picture} B.
+\end{document}

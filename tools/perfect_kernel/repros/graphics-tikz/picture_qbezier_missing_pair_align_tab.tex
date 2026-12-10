@@ -1,0 +1,16 @@
+% The tabular case (picture_qbezier_missing_pair_tabular_column_end) in amsmath's align: the & of
+% the formula row ends the scan as a column end at brace count 0; the next cell and row are kept.
+% witness: REV_QBEZIERSEP B1 ("an amsmath align &")
+% oracle:  pdflatex 18 errors (the picture in math mode); "(5, 5)x", "yz", "After." printed
+% engines: rust (MAINDEC10c) = 1 error, the same XML; QBEZIERSEP round 0 = 7 errors, 2 warnings
+% expect:  1 error (expected:Pair); the second cell "(5,5) x", the second row "y", "z"
+% status:  GREEN (QBEZIERSEP; guard perfect_kernel_batchqbeziersep::qbezier_missing_pair_stops_at_an_align_tab)
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+\begin{align}
+\begin{picture}(40,20)\qbezier(0,0)(20,10)\end{picture} & (5,5) x\\
+y & z
+\end{align}
+After.
+\end{document}
