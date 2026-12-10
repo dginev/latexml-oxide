@@ -25212,9 +25212,14 @@ before `\input{tcilatex}`. The copy's AMS section — `\stackunder`, `\overarrow
 `\overrightarrow`/`\underrightarrow`), `\Sb … \endSb`/`\Sp … \endSp` (amstex.tex's `\multilimits@`, the `{subarray}{c}`
 script `amstex::define_multilimits` builds) — it defines only when the copy's guard lets the file continue:
 `\ds@amstex` is not `\relax` and none of amsmath, amstex, amsgen is loaded, read before the binding's own amsmath
-(`ams_loaded_before_tcilatex`; the amsgen an amsmath loaded beyond its original leaves, aa.cls's old copy, does not
-count), and the paper's own copy does not load amsmath before its guard (4.0 `<12 Mar 2002>` :822, 5.0 :851, outside
-2.09 compatibility). The section's AMS names (`\dfrac`, `\binom`, `\text`, `\iint`…, `\varinjlim`…) stay amsmath's, which the binding
+(`ams_loaded_before_tcilatex`), and the paper's own copy does not load amsmath before its guard (4.0 `<27 Sept 2001>`
+:822 always; 4.0 `<12 Mar 2002>` :822-826 and 5.0 :850-852 under `\if@compatibility\else`, a code test over the copy,
+`shipped_class::shipped_file_has_code`). An AMS package a binding loads where its original does not counts as not
+loaded (`\@ifpackageloaded` false, as in TeX, until the document loads it; TeX Live's spie.cls, amsthm.sty, llncs.cls,
+xy.sty load none): amsmath's binding loaded beyond its original marks itself and the packages it newly loaded — amstext,
+amsbsy, amsopn, amsgen (amsmath.sty:126-128) — not loaded (`amsmath_sty::amsmath_loaded_beyond_original`; its callers
+OmniBus's autoload, aa.cls without a copy, and 19 latexml_contrib classes), and amsthm's amsgen, llncs's amsbsy, xy's
+amstext likewise (`amsmath_sty::require_ams_package_beyond_original`). The section's AMS names (`\dfrac`, `\binom`, `\text`, `\iint`…, `\varinjlim`…) stay amsmath's, which the binding
 loads in every case (`require_amsmath_beyond_original`); its verbatim `{align}`… stand-ins and `\tag`, `\@@eqncr`,
 `\endequation` patches are not defined.
 **TeX**: the shipped copies (REV_TCILATEXAMS):
@@ -25222,7 +25227,8 @@ loads in every case (`require_amsmath_beyond_original`); its verbatim `{align}`�
 | copy | `\Q…` fractions | AMS guard | guarded names |
 |---|---|---|---|
 | 2.5 `<04 SEP 96>` (1108.5392; `<22 Dec 95>` the same, guard :678) | after the guard (:921-937) | :709-718: `\ds@amstex`, amstex, amsgen | :837-986 |
-| 3.0 `<19 May 1997>` (1305.1383), `<05 August 1998>` (0810.0344) | before it (:691-706) | :758-770 adds amsmath | :854-930 |
+| 3.0 `<19 May 1997>` (1305.1383) | before it (:691-706) | :758-770 adds amsmath | :854-930 |
+| 3.0 `<05 August 1998>` (0810.0344) | before it (`\QATOP` :702) | :769 adds amsmath | :865-941 |
 | 4.0 `<27 Sept 2001>` (1103.1316) | :760 | none: `\RequirePackage{amsmath}` :822, the file ends :824 | none |
 | 4.0 `<12 Mar 2002>` (1701.01158) | :760 | in LaTeX2e `\RequirePackage{amsmath}` and the file ends (:822-826); 2.09 :837 | :933-1009, 2.09 only |
 | 5.0 `<13 Feb 2003>` (2212.12000) | :788 | :857, after `\RequirePackage{amsmath}` in LaTeX2e (:851) | :962-1038, 2.09 only |
@@ -25235,7 +25241,8 @@ before `\input{tcilatex}` is overwritten, as the file's `\def` does (0708.2195, 
 **Perl behavior**: `tcilatex.tex.ltxml` is one `RawTeX` block that stops before the section, whatever was loaded (it
 loads amsmath and keeps only `\tint`…`\dbiguplus`), so each of these names is `Error:undefined` per use (cond-mat0001144
 `\stackunder` 1, 1108.5392 1, hep-th0109212 6: `\QATOP`, `\QTATOP`, `\QATOPD`, `\Sb`, `\endSb`, `\stackunder`;
-0705.4556 1; CorTeX error:undefined, 362 papers over the eight names; ours the same before).
+0705.4556 1; CorTeX error:undefined, 362 papers over the eight names; ours the same before); Perl's amsthm binding loads amsgen
+(amsthm.sty.ltxml:24) and its aa_support amsmath (aa_support.sty.ltxml:55), both left marked loaded.
 **Why**: the names are the file's user layer, and the guard is the file's own; the binding reads it as the copy would
 at `\input{tcilatex}`. A paper that ships its copy reads it after the binding (#731) and stops at the copy's guard, the
 binding's amsmath being loaded, so the binding's definitions hold there; its 2.5/3.0 guard leaves its `\ifx` open (row
@@ -25243,6 +25250,9 @@ TCISHIPIFX).
 **Guards** `perfect_kernel_batchtcilatexams::{tcilatex_ams_section_forms, tcilatex_ams_section_after_amsmath,
 tcilatex_sb_endsb_scripts, tcilatex_delimited_fraction_forms, tcilatex_shipped_copy_keeps_section,
 tcilatex_ams_first_author_newcommand, tcilatex_amsgen_first_author_stackunder, tcilatex_guard_stops_ams_section,
-tcilatex_old_aa_class_keeps_section, tcilatex_copy_loading_amsmath_stops_ams_section}`; repros
-`tools/perfect_kernel/repros/package-bindings/tcilatex_{ams_section_forms,ams_section_after_amsmath,sb_endsb_scripts,delimited_fraction_forms,ams_first_author_newcommand,amsgen_first_author_stackunder,ams_first_stackunder_undefined,documentstyle_amstex_stops,old_aa_class_keeps_section}.tex`;
+tcilatex_old_aa_class_keeps_section, tcilatex_copy_loading_amsmath_stops_ams_section,
+tcilatex_after_beyond_original_amsmath_reads_documents_amsgen, beyond_original_amsmath_packages_count_as_not_loaded,
+tcilatex_after_binding_loaded_ams_package_keeps_section}`; repros
+`tools/perfect_kernel/repros/package-bindings/tcilatex_{ams_section_forms,ams_section_after_amsmath,sb_endsb_scripts,delimited_fraction_forms,ams_first_author_newcommand,amsgen_first_author_stackunder,ams_first_stackunder_undefined,documentstyle_amstex_stops,old_aa_class_keeps_section,beyond_original_then_amsbsy_stops,beyond_original_then_amsbsy_author_stackunder}.tex`,
+`amsmath_beyond_original_packages_not_loaded.tex`;
 RED `tcilatex_shipped_copy_ifx/` (TCISHIPIFX).

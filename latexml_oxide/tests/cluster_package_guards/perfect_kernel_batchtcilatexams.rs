@@ -249,7 +249,8 @@ fn tcilatex_delimited_fraction_forms() {
 
 /// A paper that ships its tcilatex.tex (1108.5392's 2.5): the copy is read after the binding (a stand-in's copy,
 /// OXIDIZED_DESIGN_DIVERGENCES #731; this cut declares itself, 2.5's copies pass by their command set) and stops at its
-/// own guard (the binding's amsmath loaded), so the section's names are the binding's. This cut's guard is 5.0's
+/// own guard (the binding's amsmath loaded), so the section's names are the binding's. This cut is a synthetic hybrid,
+/// 2.5's `\typeout` and amsgen leg with 5.0's guard
 /// (:854-870, `\aftergroup\ExitTCILatex` after `\fi`), which closes its conditional; 2.5's and 3.0's `\endinput` inside
 /// the `\else` leaves it open (repro `tcilatex_shipped_copy_ifx/`, row TCISHIPIFX).
 #[test]
@@ -347,8 +348,9 @@ fn tcilatex_guard_stops_ams_section() {
   }
 }
 
-/// A class whose binding loads amsmath beyond the original (an old aa.cls assumed, `aa_cls.rs`) leaves amsgen marked
-/// loaded; TeX loaded no AMS package there, so the guard lets the section in.
+/// A class whose binding loads amsmath beyond the original (an old aa.cls assumed, `aa_cls.rs`, row TCIAAOLD) leaves
+/// amsgen not loaded (`amsmath_sty::amsmath_loaded_beyond_original`); TeX loaded no AMS package there, so the guard
+/// lets the section in.
 #[test]
 fn tcilatex_old_aa_class_keeps_section() {
   let xml = convert_clean(repro!("tcilatex_old_aa_class_keeps_section.tex"));
@@ -364,6 +366,8 @@ fn tcilatex_old_aa_class_keeps_section() {
 /// A paper's copy that loads amsmath itself before its guard (5.0 <13 Feb 2003> :851, 4.0 <12 Mar 2002> :822, in
 /// LaTeX2e; this cut keeps 5.0's lines) stops its AMS section: `\stackunder` undefined, one Error as pdflatex's
 /// "Undefined control sequence"; in 2.09 compatibility (`\documentstyle`) the copy loads no amsmath and defines it.
+/// 4.0 <27 Sept 2001> (1103.1316) loads amsmath unconditionally and ends there (:822-824), under `\documentstyle`
+/// too: `\stackunder` undefined (pdflatex 1 "Undefined control sequence" beside amsmath's own errors in 2.09).
 #[test]
 fn tcilatex_copy_loading_amsmath_stops_ams_section() {
   let copy = "\\ProvidesFile{tcilatex.tex}\n\\typeout{TCILATEX Macros for Scientific Word 5.0 <13 Feb 2003>.}\n\
@@ -398,4 +402,91 @@ fn tcilatex_copy_loading_amsmath_stops_ams_section() {
     ("{a\\atop b}", "a FRACOP b"),
     ("x\\mathrel{\\mathop{=}\\limits_{k}}y", "x = _ k y"),
   ]);
+  let sept_2001 = "\\ProvidesFile{tcilatex.tex}\n\\typeout{TCILATEX Macros for Scientific Word 4.0 <27 Sept 2001>.}\n\
+                   \\makeatletter\n\\def\\FILENAME#1{#1}%\n\\def\\QATOP#1#2{{#1 \\atop #2}}%\n\n\
+                   \\RequirePackage{amsmath}\n\\makeatother\n\\endinput\n";
+  let (log, xml) = convert_files_with(
+    &format!("\\documentstyle{{article}}\n{body}"),
+    &[("tcilatex.tex", sept_2001)],
+    Some(PRELOAD),
+  );
+  assert_eq!(errors(&log), ["undefined:\\stackunder"], "{log}");
+  assert_eq!((error_count(&log), warning_count(&log)), (1, 0), "{log}");
+  assert_formulas(&xml, &[
+    ("{a\\atop b}", "a FRACOP b"),
+    ("x\\stackunder{k}{=}y", "x * [\\stackunder] * k = y"),
+  ]);
+}
+
+/// A class binding that loads amsmath beyond its original (spie.cls's; ~20 such bindings and OmniBus,
+/// `amsmath_sty::require_amsmath_beyond_original`) leaves amsgen not loaded, as TeX Live's spie.cls does: the
+/// document's own amsbsy then loads it and tcilatex.tex's guard (3.0 :767) ends the file. q04: `\stackunder`, `\Sb`,
+/// `\endSb` undefined, as pdflatex's 3 "Undefined control sequence", `\QATOP` the file's; q14: the author's later
+/// `\newcommand{\stackunder}[1]{\underset{#1}}` is the one read (REV_TCILATEXAMS r1 S1).
+#[test]
+fn tcilatex_after_beyond_original_amsmath_reads_documents_amsgen() {
+  let (log, xml) = convert_with(
+    repro!("tcilatex_beyond_original_then_amsbsy_stops.tex"),
+    Some(PRELOAD),
+  );
+  assert_eq!(
+    errors(&log),
+    [
+      "undefined:\\stackunder",
+      "undefined:\\Sb",
+      "undefined:\\endSb"
+    ],
+    "{log}"
+  );
+  assert_eq!((error_count(&log), warning_count(&log)), (3, 0), "{log}");
+  assert_formulas(&xml, &[
+    ("x\\stackunder{k}{=}y", "x * [\\stackunder] * k = y"),
+    (
+      "\\sum\\Sb i\\\\\nj\\endSb c",
+      "sum@([\\Sb] * i * j * [\\endSb] * c)",
+    ),
+    ("{a\\atop b}", "a FRACOP b"),
+  ]);
+  let xml = convert_clean(repro!(
+    "tcilatex_beyond_original_then_amsbsy_author_stackunder.tex"
+  ));
+  assert_formulas(&xml, &[("x\\underset{k}{=}y", "x * k@(=) * y")]);
+}
+
+/// The packages amsmath loads (amstext, amsbsy, amsopn, amsgen) count as not loaded after a binding's amsmath beyond
+/// its original (spie.cls's, `amsmath_sty::amsmath_loaded_beyond_original`) until the document loads one:
+/// `\@ifpackageloaded` as pdflatex prints it with TeX Live's spie.cls, "amstext=Y amsgen=Y amsmath=N amsbsy=N" after
+/// `\usepackage{amstext}`, all four N without it.
+#[test]
+fn beyond_original_amsmath_packages_count_as_not_loaded() {
+  let loaded = |xml: &str| paragraphs(xml).concat().join(" ");
+  let tex = repro!("amsmath_beyond_original_packages_not_loaded.tex");
+  let xml = convert_clean(tex);
+  assert_eq!(loaded(&xml), "L: amstext=Y amsgen=Y amsmath=N amsbsy=N .");
+  let xml = convert_clean(&tex.replace("\\usepackage{amstext}\n", ""));
+  assert_eq!(loaded(&xml), "L: amstext=N amsgen=N amsmath=N amsbsy=N .");
+}
+
+/// A binding that loads one of amsmath's packages where its original does not — amsthm's amsgen (amsthm.sty loads
+/// nothing), llncs's amsbsy, xy's amstext (`amsmath_sty::require_ams_package_beyond_original`) — leaves it not loaded,
+/// so tcilatex.tex's guard lets the AMS section in: pdflatex 0 `!` with the 3.0 copy (REV_TCILATEXAMS r1 q01-q03).
+#[test]
+fn tcilatex_after_binding_loaded_ams_package_keeps_section() {
+  for preamble in [
+    "\\documentclass{article}\n\\usepackage{amsthm}",
+    "\\documentclass{llncs}",
+    "\\documentclass{article}\n\\usepackage[all]{xy}",
+  ] {
+    let xml = convert_clean(&format!(
+      "{preamble}\n\\input{{tcilatex}}\n\\begin{{document}}\nA $x\\stackunder{{k}}{{=}}y$ B $\\sum\\Sb i\\\\ j\\endSb c$. \
+       After text.\n\\end{{document}}\n"
+    ));
+    assert_formulas(&xml, &[
+      ("x\\mathrel{\\mathop{=}\\limits_{k}}y", "x = _ k y"),
+      (
+        "\\sum_{\\begin{subarray}{c}i\\\\\nj\\end{subarray}}c",
+        "(sum _ (list@(Array[[i], [j]])))@(c)",
+      ),
+    ]);
+  }
 }

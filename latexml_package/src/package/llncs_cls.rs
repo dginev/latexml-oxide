@@ -76,8 +76,8 @@ LoadDefinitions!({
   // (amssymb) in math without explicit \usepackage. The real Springer
   // llncs.cls quietly tolerates these because most authors run pdflatex
   // with amssymb/amsbsy pulled in by transitive paper deps; mirror by
-  // eager-loading here. Witness 2211.16852.
-  RequirePackage!("amsbsy");
+  // eager-loading here, as not loaded (`amsmath_sty::require_ams_package_beyond_original`). Witness 2211.16852.
+  amsmath_sty::require_ams_package_beyond_original("amsbsy")?;
   RequirePackage!("amssymb");
   // llncs.cls:521-522 (every version sampled, the v2.x copies of 1006.0220, 1006.0673 too): the first level's item
   // label is a bold en dash, the second a bullet (`$\m@th\bullet$`, set as the kernel's text bullet) — article's

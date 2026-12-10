@@ -4010,26 +4010,59 @@ pub fn require_amsmath_beyond_original(original_loads: bool, options: &[&str]) -
   {
     return Ok(());
   }
+  let not_loaded_before = amsmath_packages_not_loaded();
   require_package("amsmath", RequireOptions {
     options: options.iter().map(|option| option.to_string()).collect(),
     ..RequireOptions::default()
   })?;
   if !original_loads {
-    amsmath_loaded_beyond_original();
+    amsmath_loaded_beyond_original(&not_loaded_before);
   }
   Ok(())
+}
+
+/// The packages amsmath.sty loads (:126-128 amstext, amsbsy, amsopn; each of them amsgen), as its binding does.
+const AMSMATH_PACKAGES: [&str; 4] = ["amstext.sty", "amsbsy.sty", "amsopn.sty", "amsgen.sty"];
+
+/// Load one of amsmath's packages ([`AMSMATH_PACKAGES`]: `name` amsgen, amstext, amsbsy or amsopn) for a binding whose
+/// original file does not load it — amsthm's amsgen (amsthm.sty loads nothing), llncs's amsbsy, xy's amstext: its
+/// definitions stay in force, and it and the amsgen it loaded count as not loaded unless they were before
+/// ([`amsmath_loaded_beyond_original`]), so tcilatex.tex's `\@ifpackageloaded{amsgen}` guard reads what TeX loaded
+/// (REV_TCILATEXAMS r1 q01-q03).
+pub fn require_ams_package_beyond_original(name: &str) -> Result<()> {
+  let not_loaded_before = amsmath_packages_not_loaded();
+  require_package(name, RequireOptions::default())?;
+  for file in not_loaded_before {
+    mark_unloaded(file);
+  }
+  Ok(())
+}
+
+/// Which of the packages amsmath loads ([`AMSMATH_PACKAGES`]) are not loaded now: those an amsmath loaded beyond its
+/// original will load, which TeX did not ([`amsmath_loaded_beyond_original`]).
+pub fn amsmath_packages_not_loaded() -> Vec<&'static str> {
+  AMSMATH_PACKAGES
+    .into_iter()
+    .filter(|file| !load_recorded(file) && !file_loaded(file))
+    .collect()
 }
 
 /// The state after amsmath's binding was loaded where the original file does not load amsmath
 /// ([`require_amsmath_beyond_original`]; aa.cls's aa_support): amsmath's definitions stay in force, its old-form
 /// error is off (`\matrix@error` gobbles the command), and amsmath counts as not loaded
-/// ([`latexml_core::state::mark_unloaded`]), so the next request for it runs its binding again.
-pub fn amsmath_loaded_beyond_original() {
+/// ([`latexml_core::state::mark_unloaded`]), so the next request for it runs its binding again; so do the packages
+/// it loaded that were not loaded before (`not_loaded_before`, [`amsmath_packages_not_loaded`]): TeX loaded none, so
+/// `\@ifpackageloaded{amsgen}` is false (tcilatex.tex's guard; spie, then `\input{tcilatex}`) until a document's
+/// own `\usepackage{amsbsy}` loads it, with no option clash.
+pub fn amsmath_loaded_beyond_original(not_loaded_before: &[&str]) {
   let_i(
     &T_CS!("\\matrix@error"),
     &T_CS!("\\@gobble"),
     Some(Scope::Global),
   );
   mark_unloaded("amsmath.sty");
+  for file in not_loaded_before {
+    mark_unloaded(file);
+  }
   assign_value("amsmath.sty:beyond_original", true, Some(Scope::Global));
 }

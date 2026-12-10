@@ -22,11 +22,18 @@ LONG_TAIL (v0.8.2+):
     `\above`, `\…withdelims`, `\choose`, the `\lx@generalized@over` path) opens math silently and swallows the rest of
     the paragraph into a Math (`tex="a \atop bhere."`), 0 Errors, where pdflatex gives 3 "Missing $ inserted";
     pre-existing; 3
-  - AMSTHMAMSGEN — [binding] our amsthm binding loads amsgen as Perl's does (amsthm.sty.ltxml:24, amsthm_sty.rs:12);
-    real amsthm.sty (TL 2025) loads nothing, so `\@ifpackageloaded{amsgen}` is true here where TeX says false:
-    `\usepackage{amsthm}\input{tcilatex}` `$x\stackunder{k}{=}y$` is 1 Error:undefined where pdflatex has 0 `!`
-    (tcilatex's guard stops); witness 1505.06279 (jmlr2e → amsthm before `\input{tcilatex}`; defines its own `\Sb`, so
-    its output is unaffected); 1
+  - AMSBEYONDREST — [binding] the rest of "a binding loads AMS packages its original does not": amsthm, llncs, xy and
+    amsmath beyond its original now leave amsgen/amstext/amsbsy/amsopn not loaded
+    (`amsmath_sty::require_ams_package_beyond_original`, guard
+    `perfect_kernel_batchtcilatexams::tcilatex_after_binding_loaded_ams_package_keeps_section`); not yet: aa_support's
+    amssymb and the class bindings' own amsthm loads (spie.cls loads no amsthm; `\@ifpackageloaded{amsthm}` true here),
+    sagej's amsbsy, arximspdf's amsopn (originals not read); `\documentclass{spie}\makeatletter
+    \@ifpackageloaded{amsthm}{Y}{N}` pdflatex N, ours Y; 1
+  - TCIAAOLD — [binding] aa.cls without a paper's copy is assumed the old one (no amsmath, `aa_cls.rs`
+    `shipped_class_loads_or("aa", "amsmath", false)`), so tcilatex.tex's AMS section is defined after it; today's aa.cls
+    (v9.4 :205 `\RequirePackage[tbtags,fleqn]{amsmath}`) loads amsmath and TeX stops at the guard
+    (`perfect_kernel_batchtcilatexams::tcilatex_old_aa_class_keeps_section` pins the old-aa reading); deciding needs
+    the aa.cls version a copy-less paper was written for; 1
   - DS209RELAX — [binding] `\documentstyle[amstex]{article}\makeatletter\typeout{\meaning\ds@amstex}`: pdflatex
     `\relax` (2.09 compatibility), ours `undefined`; tcilatex's guard still stops through its `\@ifpackageloaded{amstex}`
     leg (`perfect_kernel_batchtcilatexams::tcilatex_guard_stops_ams_section`), no other reader known; 1

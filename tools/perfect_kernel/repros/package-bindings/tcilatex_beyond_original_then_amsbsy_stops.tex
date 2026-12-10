@@ -1,0 +1,13 @@
+% witness: REV_TCILATEXAMS r1 q04 (synthetic; spie.cls's binding loads amsmath beyond the original)
+% oracle:  pdflatex 3 `!` "Undefined control sequence" (`\stackunder`, `\Sb`, `\endSb`) with tcilatex.tex 3.0 <19 May
+%          1997>: the document's amsbsy loads amsgen, so the guard (:767) ends the file after the `\Q…` fractions
+% engines: rust MAINDEC09d = 4 Error:undefined (`\QATOP` too); TCILATEXAMS round 1 = 0 errors (the section defined)
+% expect:  3 Error:undefined (`\stackunder`, `\Sb`, `\endSb`), 0 warnings; `\QATOP` the file's fraction
+% status:  RED (TCILATEXAMS round 1) -> GREEN (TCILATEXAMS round 2)
+% preload: ar5iv.sty
+\documentclass{spie}
+\usepackage{amsbsy}
+\input{tcilatex}
+\begin{document}
+A $x\stackunder{k}{=}y$ B $\sum\Sb i\\ j\endSb c$ C $\QATOP{a}{b}$. After text.
+\end{document}

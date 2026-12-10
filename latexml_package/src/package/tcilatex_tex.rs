@@ -595,10 +595,14 @@ freely copied and distributed.}
   // copy decides. amsmath's `\tag`, `\iint`… for the definitions below either way
   // (`amsmath_sty::require_amsmath_beyond_original`; KNOWN_PERL_ERRORS #993).
   // The guard before tcilatex.tex's AMS section reads the state at `\input{tcilatex}`, before this amsmath, unless
-  // the paper's copy loads amsmath itself first (4.0 <12 Mar 2002> :822, 5.0 <13 Feb 2003> :851, in LaTeX2e).
-  let copy_loads_amsmath = crate::shipped_class::shipped_file_loads("tcilatex", "tex", "amsmath");
-  let ams_section_skipped = ams_loaded_before_tcilatex()
-    || (copy_loads_amsmath && !lookup_bool("2.09_COMPATIBILITY"));
+  // the paper's copy loads amsmath itself first: 4.0 <27 Sept 2001> :822 always, 4.0 <12 Mar 2002> :822-826 and 5.0
+  // <13 Feb 2003> :850-852 under `\if@compatibility\else`, not in 2.09's `\documentstyle`.
+  let copy_loads_amsmath = crate::shipped_class::shipped_file_loads("tcilatex", "tex", "amsmath")
+    && !(lookup_bool("2.09_COMPATIBILITY")
+      && crate::shipped_class::shipped_file_has_code("tcilatex", "tex", &[
+        r"\if@compatibility\else\RequirePackage{amsmath}",
+      ]));
+  let ams_section_skipped = ams_loaded_before_tcilatex() || copy_loads_amsmath;
   amsmath_sty::require_amsmath_beyond_original(copy_loads_amsmath, &[])?;
   RawTeX!(r##"
 \makeatletter
@@ -701,12 +705,12 @@ freely copied and distributed.}
 
 /// The guard before tcilatex.tex's AMS section, which then ends the file (2.5 <04 SEP 96> :709-718; 3.0 <19 May 1997>
 /// :758-770 adds amsmath, which loads amsgen; 4.0 :837 and 5.0 :857 load amsmath first in LaTeX2e):
-/// `\ifx\ds@amstex\relax` (2.09's `\documentstyle[amstex]`), else `\@ifpackageloaded` amsmath, amstex or amsgen. The
-/// amsgen an amsmath loaded beyond its original leaves (aa.cls's old copy, `amsmath_sty::amsmath_loaded_beyond_original`)
-/// is not the document's: TeX loaded none.
+/// `\ifx\ds@amstex\relax` (2.09's `\documentstyle[amstex]`), else `\@ifpackageloaded` amsmath, amstex or amsgen (an
+/// amsmath a binding loaded beyond its original, and its amsgen, count as not loaded:
+/// `amsmath_sty::amsmath_loaded_beyond_original`).
 fn ams_loaded_before_tcilatex() -> bool {
   T_CS!("\\ds@amstex").defined_as(&TOKEN_RELAX)
     || package_loaded("amsmath")
     || package_loaded("amstex")
-    || (package_loaded("amsgen") && !lookup_bool("amsmath.sty:beyond_original"))
+    || package_loaded("amsgen")
 }

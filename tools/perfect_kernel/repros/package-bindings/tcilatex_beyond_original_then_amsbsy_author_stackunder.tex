@@ -1,0 +1,18 @@
+% witness: REV_TCILATEXAMS r1 q14 (synthetic; spie.cls's binding loads amsmath beyond the original, as ~20 class
+%          bindings and OmniBus do: `amsmath_sty::require_amsmath_beyond_original`); the 1305.1383 shape after it
+% oracle:  pdflatex 0 `!` with tcilatex.tex 2.5 <04 SEP 96> and 3.0 <19 May 1997>: TeX Live's spie.cls loads no AMS
+%          package, the document's amsbsy loads amsgen, "amsgen already loaded" ends the file, and the author's
+%          `\newcommand{\stackunder}` defines it: k under =
+% engines: rust MAINDEC09d = 0 errors, `\underset`; TCILATEXAMS round 1 = 0 errors but the author's `\newcommand`
+%          ignored (amsgen counted as the beyond-original amsmath's): `x\mathrel{\mathop{=}\limits_{k}}y`
+% expect:  0 errors, 0 warnings; the formula is `x\underset{k}{=}y`
+% status:  RED (TCILATEXAMS round 1) -> GREEN (TCILATEXAMS round 2)
+% preload: ar5iv.sty
+\documentclass{spie}
+\usepackage{amsbsy}
+\input{tcilatex}
+\usepackage{amsmath}
+\newcommand{\stackunder}[1]{\underset{#1}}
+\begin{document}
+A $x\stackunder{k}{=}y$ B. After text.
+\end{document}

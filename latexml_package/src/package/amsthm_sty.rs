@@ -9,7 +9,8 @@ LoadDefinitions!({
     && lookup_bool("amsthm.sty:borrowed")
     && is_defined("\\proof")
     && !x_equals(&T_CS!("\\proof"), &T_CS!("\\@proof"));
-  RequirePackage!("amsgen");
+  // (amsthm.sty loads no amsgen: Perl amsthm.sty.ltxml:24 does)
+  amsmath_sty::require_ams_package_beyond_original("amsgen")?;
   // amsthm.sty's `\newtheorem` (its own `\@xnthm`) prints `\the<within>`, replacing a class's (IEEEtran.cls:5612;
   // ntheorem and theorem.sty borrow this binding, and replace it alike). Witness 1911.01952 (IEEEtran).
   clear_theorem_within_display();
