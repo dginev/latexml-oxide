@@ -2,8 +2,24 @@
 //!
 //! Core TeX Implementation for LaTeXML
 use crate::prelude::*;
+// A `psfile=` special's keys (Perl TeX_FileIO.pool.ltxml:181, :186). A value also ends at the end of the text, which
+// arrives without its braces: Perl's `(?:\s|\})` misses a last key (KNOWN_PERL_ERRORS #1431).
 static PSFILE_REGEX: LazyLock<Regex> =
-  LazyLock::new(|| Regex::new(r"\bpsfile=(.+?)(?:\s|\})").unwrap());
+  LazyLock::new(|| Regex::new(r"\bpsfile=(.+?)(?:\s|\}|$)").unwrap());
+static PSFILE_KEY_REGEX: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\bpsfile=").unwrap());
+static PSFILE_PROP_REGEXES: LazyLock<Vec<(&'static str, Regex)>> = LazyLock::new(|| {
+  [
+    "voffset", "hoffset", "hscale", "vscale", "hsize", "vsize", "angle",
+  ]
+  .into_iter()
+  .map(|prop| {
+    (
+      prop,
+      Regex::new(&format!(r"\b{prop}=(.+?)(?:\s|\}}|$)")).unwrap(),
+    )
+  })
+  .collect()
+});
 /// A numeric constant a dvips header special defines: `/Ldensity {0.25} def`, `/Tdensity {0.10}def`, `/x 3 def`.
 static PS_HEADER_NUMBER_REGEX: LazyLock<Regex> = LazyLock::new(|| {
   Regex::new(r"/([A-Za-z][A-Za-z0-9_.]*)\s*(?:\{\s*([-+]?(?:\d+\.?\d*|\.\d+))\s*\}\s*|([-+]?(?:\d+\.?\d*|\.\d+))\s+)def\b")
@@ -269,12 +285,14 @@ LoadDefinitions!({
   DefPrimitive!("\\special XGeneralText", sub[(arg)] {
     let special_str = arg.to_string();
     // recognize one special graphics inclusion case
-    if let Some(cap) = PSFILE_REGEX.captures(&special_str) {
-      let graphic = cap.get(1).unwrap().as_str();
+    // The name as `\lx@special@graphics` reads it (trimmed, its quotes stripped); none makes no graphic.
+    let named = PSFILE_REGEX.captures(&special_str).map(|cap| cap.get(1).unwrap().as_str())
+      .filter(|graphic| !graphic.trim().trim_matches('"').is_empty());
+    if let Some(graphic) = named {
       RequirePackage!("graphicx", searchpaths_only => true);
       let mut kv = Vec::new();
-      for prop in ["voffset","hoffset","hscale","vscale","hsize","vsize","angle"] {
-        let prop_regex = Regex::new(&s!("\\b{prop}=(.+?)(?:\\s|\\}})")).unwrap();
+      for (prop, prop_regex) in PSFILE_PROP_REGEXES.iter() {
+        let prop = *prop;
         if let Some(cap) = prop_regex.captures(&special_str) {
           let prop_val = cap.get(1).unwrap().as_str();
           if !kv.is_empty() {
@@ -295,6 +313,9 @@ LoadDefinitions!({
       unread_vec(vec![T_BEGIN!(), T_OTHER!(graphic), T_END!()]);
       unread_vec(kv);
       unread_one(T_CS!("\\lx@special@graphics"));
+    } else if PSFILE_KEY_REGEX.is_match(&special_str) {
+      // dvips would include a figure here; a lost figure is counted (Perl: an Info).
+      Warn!("expected", "special", s!("A psfile= special without a file name makes no graphic: {arg}"));
     } else {
       // A dvips header (`\special{! …}`) is PostScript run before the page; its numeric constants are recorded as
       // `dvips_header:<name>`, as PostScript drawing commands may name them in their arguments (axodraw's,

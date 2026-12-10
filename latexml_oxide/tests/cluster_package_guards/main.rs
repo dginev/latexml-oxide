@@ -859,6 +859,8 @@ mod perfect_kernel_batchplacefix;
 /// PRESBXc: the fail-safes of the title's marks; the lock's refusal record follows a `\let` of `\maketitle` alone.
 mod perfect_kernel_batchpresbxc;
 mod perfect_kernel_batchpsf1;
+/// PSFILELAST: a `\special{psfile=…}`'s last value is read (a name last is a graphic, a key last kept); OD #1282.
+mod perfect_kernel_batchpsfilelast;
 /// PURE: a personname holds the name alone; every mark on it is its note's `mark`, consumed by the contact it labels, or
 /// a mark-only note after it (DG 2026-11-16).
 mod perfect_kernel_batchpure;

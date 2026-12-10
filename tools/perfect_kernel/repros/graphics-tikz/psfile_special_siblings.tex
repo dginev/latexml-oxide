@@ -1,0 +1,22 @@
+% mechanism: siblings of psfile_special_last_key.tex on the same `\special` reader: a quoted name last (G), a macro's
+%   `\special{psfile=#1 hscale=#2}` (H), offsets last (I: the trim), sizes last (J), a special with no file name (K, L,
+%   S: dvips "No \special psfile was given; figure will be blank", now a counted Warning, was an Info), a missing file
+%   (M: post's missing-file Warning), a dvips header and a colour special (N, O: unchanged, Info), in a box (Q, R).
+% oracle:  latex 0 `!`; dvips includes the file at G, H (30 @hscale), I (10 @hoffset 20 @voffset), J (100 @hsize 50
+%   @vsize), Q, R (50 @vscale); blank at K, L, S; "Could not find figure file nosuch.eps" at M
+% engines: rust MAINDEC10a: graphics at H (no option), I (no voffset), J (no height), R (no vscale); G, K-M, Q, S Info only
+% expect:  0 errors, 3 warnings (K, L, S) before post; eight `<graphics>`, G H I J M Q R each with its last key
+% status:  RED (MAINDEC10a) -> GREEN (PSFILELAST); guard perfect_kernel_batchpsfilelast
+\documentclass{article}
+\newcommand{\fig}[2]{\special{psfile=#1 hscale=#2}}
+\begin{document}
+G \special{psfile="eps_bbox_plain.eps"}
+H \fig{eps_bbox_plain.eps}{30}
+I \special{psfile=eps_bbox_plain.eps hoffset=10 voffset=20}
+J \special{psfile=eps_bbox_plain.eps hsize=100 vsize=50}
+K \special{psfile=} L \special{psfile= } S \special{psfile=""}
+M \special{psfile=nosuch.eps}
+N \special{! /Ldensity {0.25} def} O \special{color push rgb 1 0 0}X\special{color pop}
+Q \mbox{\special{psfile=eps_bbox_plain.eps}}
+R \begin{minipage}{3cm}\special{psfile=eps_bbox_plain.eps vscale=50}\end{minipage}
+\end{document}
