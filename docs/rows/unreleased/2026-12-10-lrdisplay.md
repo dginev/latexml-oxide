@@ -21,7 +21,12 @@ LONG_TAIL (v0.8.2+):
     (Package.pm:1902, KNOWN_PERL_ERRORS #576) where TeX's body is in the mode it was begun in: since LRDISPLAY `\[` and
     `$$` read that mode (OD #1284), but `\par` and paragraph structure in the body still do not (141 such bindings, 5
     in the engine; setspace's bodies close their paragraph by hand, `body_closing_its_paragraph`). Fix: give each the
-    mode its TeX macro pair has (the 64ra census lists 65); per-environment XML moves; synthetic; 5
+    mode its TeX macro pair has (the 64ra census lists 65); per-environment XML moves. The record copies the
+    enclosing mode, so an environment whose TeX body is always a `\vbox` (beamer `{beamercolorbox}`, `{column}`,
+    `{overlayarea}`; `{floatingfigure}`, `{floatingtable}`, `{wide}`) begun inside an LR box loses its `$$` display:
+    `\mbox{\begin{beamercolorbox}[wd=4cm]{title} A $$ a_1 $$ B \end{beamercolorbox}}` pdflatex 0 `!` and a display,
+    ours 1 Error and none (as before LRDISPLAY; beamerbasecolor.sty:149-183); each needs `mode => "internal_vertical"`.
+    Unchecked LR candidates: `{psclip}` (pstricks' `\hbox`) and beamer `{columns}`; synthetic; 5
   - BRACKETINMATH — [digestion] `$a \[ b \] c$`: pdflatex 2 `!` (latex.ltx:15708-15730 `\ifmmode\@badmath`, at `\[`
     and at `\]`), no display; ours 1 Error and a display (the math path of `\[` as before LRDISPLAY); synthetic; 1
   - ARRAYCELLBRACKET — [digestion] `$\begin{array}{l}\[[x]\\y\end{array}$`: pdflatex 1 `!`, "[x]" in the cell; ours 0
@@ -44,10 +49,13 @@ LONG_TAIL (v0.8.2+):
   `dollars_in_restricted_horizontal_mode_are_empty_formulas`).
 - The mode stack against TeX, `$$` and `\[` at 34 kernel places and 37 package environments (pdflatex `\everydisplay`
   count against ours; two classes not in TL 2025 aside): ours opens a display where TeX does not in a short `\caption`
-  and in `\underline`; everywhere else ours and TeX agree, the mode-less binding environments included (they read the
-  mode they were begun in; `{sideways}`, `{turn}`, `{rotate}`, `{Sbox}`, `{measuredfigure}`, `{rotatebox}` are LR, as
-  in TeX). Oracle limits: mn2e.cls, aastex62.cls and widetext.sty are not in TL 2025 (mnras.cls and the paper's own
-  aastex62.cls stood in; `{widetext}` has no pdflatex oracle).
+  and in `\underline`; everywhere else ours and TeX agree, the mode-less binding environments begun in a paragraph
+  included (they read the mode they were begun in; `{sideways}`, `{turn}`, `{rotate}`, `{Sbox}`, `{measuredfigure}`,
+  `{rotatebox}` are LR, as in TeX). Oracle limits: mn2e.cls, aastex62.cls and widetext.sty are not in TL 2025
+  (mnras.cls and the paper's own aastex62.cls stood in; `{widetext}` has no pdflatex oracle).
+- `\AtBeginEnvironment{onehalfspace}{\begin{samepage}}`: pdflatex 0 `!`, ours 1 Error and 1 Warning, base the same
+  (pre-existing, not this mechanism); the shape of QA47REB (an environment begun in a begin hook), its mechanism
+  unchecked; carried there as a second witness.
 - A failed `\]` outside math keeps the space after it, where latex.ltx:15730 ends `\]` with `\ignorespaces`
   (`\text{in \[ q \] out}`: ours "in  q  out", TeX "in␣[]␣q␣out"); whitespace only.
 - Placement (LONG_TAIL.md rule 2): "a task whose reach is shown under 200 articles, or which is synthetic-only"; and
