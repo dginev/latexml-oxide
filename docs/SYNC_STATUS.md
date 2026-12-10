@@ -1474,10 +1474,10 @@ Rules that keep this file honest and mergeable:
     (utf8x.def's own, € for 8364) if ucs does not; a KPE entry. Guards: `[utf8]` loads no ucs; `\usepackage{ucs}`
     first unchanged; 1
   - NOROOTREST — [expansion] run 423's "no root element" Fatals (empty output) whose main file is right: 18 papers by
-    the advisor's count once MAINNOBEGIN's 7 are out. Most have `\begin{document}` in the picked main and an argument
-    reader that runs to the file's end before it (hep-th9305103, 2611.28383 …); three archives hold no complete
-    document; math0202133 ends itself under e-TeX. Classify, then salvage what the reader swallowed; mechanism not
-    rooted, the tag provisional; 3
+    the advisor's count (run 423: 42) once MAINNOBEGIN's 7 are out. Most have `\begin{document}` in the picked main and
+    an argument reader that runs to the file's end before it (hep-th9305103, 2611.28383 …); three archives hold no
+    complete document; math0202133 ends itself under e-TeX. Classify, then salvage what the reader swallowed; mechanism
+    not rooted, the tag provisional; 3
   - PARAMSPECFATAL — [expansion] a definition whose parameters are "not in order" stops the conversion with a Fatal,
     where TeX reports "Parameters must be numbered consecutively" and goes on (tex.web §476): 11 run-423 papers;
     2412.11450 (`\in@@`, after a missing `\@lbibitem` argument: root that first), quant-ph0310101 (`\next`),
@@ -3248,27 +3248,6 @@ v0.8.1 ships. A new finding of those classes, or an approach-breaker, joins v0.8
     graphicx's (pdflatex 0 `!`, "[X2.eps]"). Synthetic; no popBOXEDEPS paper redefines a graphicx name; 1
   - IMGCASE — [post] two figures whose names differ only by case (`X.eps`, `x.eps`) collide on a case-insensitive file
     system, for any graphicx figure (BOXEDEPS r0 review; not reproduced on this host's case-sensitive file system); 1
-  - KAPPROCNOTES — [binding] kapproc.cls makes `\footnote` an endnote (:2024-2029) that `\notes` (called by each
-    bibliography) prints under "Notes"; the binding keeps footnotes as notes where they stand and `\notes` prints
-    nothing. And the binding is the union of the versions, where they differ following 2000/2004 for a document's own
-    names and 2004 for numbering: a document's `\newcommand` (preamble or text) or `\providecommand` of `\la`, `\ga`,
-    `\plotone`, `\plottwo`, `\plotfiddle`, `\epsscale` wins over the 2001 version's, where pdflatex with that copy says
-    "already defined" and keeps the class's (repro class-bindings/kapproc/kapproc_aastex_symbols.tex: 12 `!` with the
-    2001 copy), and a document's conditional definition of one of those names sees ours as defined, so it keeps ours:
-    `\@ifundefined{la}{\def\la{\langle}}{}` or `\ifx\ga\undefined \def\ga{\rangle}\fi` gives ≲/≳ where pdflatex with the
-    2000/2004 copies gives ⟨/⟩ (likewise `\@ifundefined{ion}{\def\ion#1#2{#1-#2}}{}`: "H I" where pdflatex with the 2004
-    copy prints "H-1"; base, through OmniBus's `\ion`, kept OmniBus's too), and `\renewcommand{\plotone}` (or `{\ga}`)
-    passes silently where pdflatex says "Command \plotone undefined" (repro
-    class-bindings/kapproc/kapproc_aastex_symbols_conditional.tex; none of the ~210 class users does either; installing
-    them at `\AtBeginDocument` instead would bring back the 2001 copy's `<∼` in astro-ph0212395); the lettered-caption
-    series restarts at `a`/`A` as in 2004 (:1695-1702), where 2000/2001 restart only at a plain caption (2000: 3a, 3a,
-    4b, 4A for 2004's 3a, 4a, 5b, 6A); the 2001 version's `\deg` (:3370 a degree sign) stays the math operator "deg" of
-    2000/2004 and the kernel (no class user in the A/B writes `\deg` with that copy), and its journal abbreviations are
-    OmniBus's ("Appl. Opt.", "Phys. Rev. Lett.", "Sol. Phys." where the copy prints "Appl.Optics", "Phys.Rev.Lett",
-    "Solar Phys.", :3339-3366); `a4paper` is declared as in 2004 (2000 leaves it unused, LaTeX's "Unused global
-    option"). Reach: every kapproc paper with a footnote (popKAPPROC, the class's 210 users; the share with a footnote
-    not counted). Task: make `\footnote` an endnote and `\notes` its list, through the borrowed endnotes binding as
-    `kluwer_cls.rs` does for klunote (:111, :128), and pin each version choice above with a guard row; 3
   - TCISBCR — [alignment] `\\[dim]` and `\vspace` inside `\Sb … \endSb` (the shared `amstex::define_multilimits`, amstex
     too): `$\sum\Sb i \\[2pt] j \endSb w$` / `$\sum\Sb i \\ \vspace{3pt} j \endSb v$` — TeX's `\Let@` makes `\\` a
     `\cr`, so "[2pt]" is typeset at row 2's start and `\vspace` is a 3pt `\noalign` (0 `!`); ours takes "[2pt]" as row

@@ -1413,6 +1413,27 @@ Rules:
     `{theorem}`, `{definition}`, `{example}`, `{lemma}`, `{exercise}`, `{corollary}` (2004 :3533-3549; the binding
     leaves them to OmniBus's stubs) with `\thetheorem`'s appendix prefix, which the versions disagree on (2000/2001
     :3269 `\ifappendon\thechapter\fi\the\c@theorem`, "A1"; 2004 :3534 none); 1
+  - KAPPROCNOTES — [binding] kapproc.cls makes `\footnote` an endnote (:2024-2029) that `\notes` (called by each
+    bibliography) prints under "Notes"; the binding keeps footnotes as notes where they stand and `\notes` prints
+    nothing. And the binding is the union of the versions, where they differ following 2000/2004 for a document's own
+    names and 2004 for numbering: a document's `\newcommand` (preamble or text) or `\providecommand` of `\la`, `\ga`,
+    `\plotone`, `\plottwo`, `\plotfiddle`, `\epsscale` wins over the 2001 version's, where pdflatex with that copy says
+    "already defined" and keeps the class's (repro class-bindings/kapproc/kapproc_aastex_symbols.tex: 12 `!` with the
+    2001 copy), and a document's conditional definition of one of those names sees ours as defined, so it keeps ours:
+    `\@ifundefined{la}{\def\la{\langle}}{}` or `\ifx\ga\undefined \def\ga{\rangle}\fi` gives ≲/≳ where pdflatex with the
+    2000/2004 copies gives ⟨/⟩ (likewise `\@ifundefined{ion}{\def\ion#1#2{#1-#2}}{}`: "H I" where pdflatex with the 2004
+    copy prints "H-1"; base, through OmniBus's `\ion`, kept OmniBus's too), and `\renewcommand{\plotone}` (or `{\ga}`)
+    passes silently where pdflatex says "Command \plotone undefined" (repro
+    class-bindings/kapproc/kapproc_aastex_symbols_conditional.tex; none of the 195 class users does either; installing
+    them at `\AtBeginDocument` instead would bring back the 2001 copy's `<∼` in astro-ph0212395); the lettered-caption
+    series restarts at `a`/`A` as in 2004 (:1695-1702), where 2000/2001 restart only at a plain caption (2000: 3a, 3a,
+    4b, 4A for 2004's 3a, 4a, 5b, 6A); the 2001 version's `\deg` (:3370 a degree sign) stays the math operator "deg" of
+    2000/2004 and the kernel (no class user in the A/B writes `\deg` with that copy), and its journal abbreviations are
+    OmniBus's ("Appl. Opt.", "Phys. Rev. Lett.", "Sol. Phys." where the copy prints "Appl.Optics", "Phys.Rev.Lett",
+    "Solar Phys.", :3339-3366); `a4paper` is declared as in 2004 (2000 leaves it unused, LaTeX's "Unused global
+    option"). Reach: 156 of popKAPPROC's 195 kapproc papers write `\footnote` (source scan, an upper bound), under 200,
+    so LONG_TAIL (rule 2). Task: make `\footnote` an endnote and `\notes` its list, through the borrowed endnotes
+    binding as `kluwer_cls.rs` does for klunote (:111, :128), and pin each version choice above with a guard row; 3
   - TCIALIGNVERB — [binding] a paper without its own tcilatex.tex: the file's verbatim stand-ins for `{align}`,
     `{gather}`, `{multiline}`, `{alignat}`, `{xalignat}`, `{arrax}`, `{tabulax}` (2.5 :994-1092; "You are using the
     "align" environment in a style in which it is not defined") and its `\tag`/`\@@eqncr`/`\endequation` patches
