@@ -1,4 +1,4 @@
-//! Red/green guards for batch AMSTHMEMBED: `\[` carries the `$$` latex.ltx:15711 keeps for amsthm's patch (OD
+//! Red/green guards for batch AMSTHMEMBED: `\[` carries the `$$` latex.ltx:15716 keeps for amsthm's patch (OD
 //! #1276, legacy-TL). Class copies that inline amsthm 2.20 (icmart, emsprocart, irmaems, icm2010, ws-rv975x65: 276
 //! papers; math0512035, 1209.0223, 1206.1523, math0612455) patch `\[` by `\expandafter\@tempa\[\@nil` with
 //! `\def\@tempa#1$#2#3\@nil` (icmart.cls:1330-1333); without a `$` the read ran to the `\par` of their `{proof}`.
@@ -146,7 +146,7 @@ fn class_copy_inlining_amsthm_defines_proof() {
   );
 }
 
-/// `\meaning\[` shows the `$$` amsthm reads (latex.ltx:15711; TL 2025's robust `\[` shows `\x@protect \[\protect \[ `,
+/// `\meaning\[` shows the `$$` amsthm reads (latex.ltx:15716; TL 2025's robust `\[` shows `\x@protect \[\protect \[ `,
 /// LaTeX 2004's `\relax \ifmmode …$$\fi `; Perl `\lx@begin@display@math`, latex_constructs.pool.ltxml:2077).
 #[test]
 fn display_bracket_meaning_carries_the_dollars() {
@@ -231,9 +231,13 @@ fn display_dollars_after_an_edit_open_the_display() {
     ),
     doc("\\makeatletter", "\\expandafter\\@gobble\\[ a+b \\]"),
   ];
-  for source in &cases {
+  for (case, source) in cases.iter().enumerate() {
     let (log, xml) = convert_with(source, Some(PRELOAD));
-    assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");
+    assert_eq!(
+      (error_count(&log), warning_count(&log)),
+      (0, 0),
+      "case {case}: {log}"
+    );
     assert_element(&xml, "para", &["xml:id=\"p1\""], BEFORE_DISPLAY_AFTER);
   }
 
@@ -251,4 +255,22 @@ fn display_dollars_after_an_edit_open_the_display() {
     &["xml:id=\"p1.2\""],
     r#"<p xml:id="p1.2">After.</p>"#,
   );
+  // The display itself is the plain `\[`'s, whatever number row AMSTHMEMBEDPATCH-END later gives it: ids aside.
+  let display =
+    |xml: &str| xml_element(xml, "Math", &["mode=\"display\""]).map(|math| without_ids(&math));
+  assert_eq!(
+    display(&xml),
+    display(BEFORE_DISPLAY_AFTER),
+    "the a+b display of the numbering recipe"
+  );
+}
+
+/// `markup` without its `xml:id` attributes, so an element compares whatever its number.
+fn without_ids(markup: &str) -> String {
+  let mut parts = markup.split(" xml:id=\"");
+  let mut out = parts.next().unwrap_or_default().to_string();
+  for part in parts {
+    out.push_str(part.split_once('"').map_or(part, |(_, rest)| rest));
+  }
+  out
 }

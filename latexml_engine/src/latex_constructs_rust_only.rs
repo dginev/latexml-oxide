@@ -85,7 +85,7 @@ LoadDefinitions!({
   // (latex_constructs.pool.ltxml:2077) with the `$$` latex.ltx keeps for amsthm, then the hook. Guard
   // `perfect_kernel_batch69c::dollar_in_an_amsmath_fleqn_display_is_text`.
   DefMacro!("\\lx@mathdisplay@hook", "");
-  // `\[` holds the `$$` latex.ltx:15711 keeps "because amsthm tries to patch this and expects a $": amsthm 2.20,
+  // `\[` holds the `$$` latex.ltx:15716 keeps (its comment: "amsthm tries to patch this and expects a $"): amsthm 2.20,
   // inlined by class copies (icmart.cls:1330-1333 `\expandafter\@tempa\[\@nil`; math0512035, 1209.0223), reads up
   // to it (OXIDIZED_DESIGN_DIVERGENCES #1276). The helper takes the two shifts back and opens the display, as before;
   // code that put something before them (`\patchcmd{\[}{$$}{\relax$$}`) runs first, and the `$$` then opens the

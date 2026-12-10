@@ -3,7 +3,7 @@
 %   amsthm 2.20's no-amsmath branch, icmart.cls:1330-1333
 % oracle:  pdflatex TL 2025: 5 `!` ("Paragraph ended before \@tempa was complete": `\[` is robust there, no `$`);
 %   legacy-TL: pdflatex with LaTeX 2004's `\[` restored (`\def\[{\relax\ifmmode\@badmath\else\ifvmode\nointerlineskip
-%   \makebox[.6\linewidth]{}\fi$$\fi}`, the `$$` latex.ltx:15711 still keeps for amsthm): 0 `!`, "Text before. a=b Text
+%   \makebox[.6\linewidth]{}\fi$$\fi}`, the `$$` latex.ltx:15716 still keeps for amsthm): 0 `!`, "Text before. a=b Text
 %   after QED. Second paragraph kept."
 % engines: rust MAINDEC09d = 1 error 1 warning (the read runs to the `\par`), perl = 5 errors 1 warning
 % expect:  0 errors 0 warnings; the display kept, "Text after QED.", the second paragraph kept
