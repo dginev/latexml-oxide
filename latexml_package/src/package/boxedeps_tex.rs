@@ -88,7 +88,7 @@ LoadDefinitions!({
   Let!("\\BoxedArt",   "\\BoxedEPSF");
   Let!("\\EPSFbox",    "\\bBoxedEPSF");
   Let!("\\EPSFfile",   "\\bBoxedEPSF");
-  // The figure as `\includegraphics` keys: a forced width or height (:605-627, which replaces the scale), else the
+  // The figure as `\includegraphics`'s keys: a forced width or height (:605-627, which replaces the scale), else the
   // scale in thousandths; the trims of the source's sides (:585-590) as `trim`, unclipped as boxedeps leaves the ink
   // (:268-272 `\Scrunched`). Then the per-figure state is reset as `\ScaleFigDims@` and `\CleanRegisters@` do
   // (:627, :659).
@@ -122,7 +122,8 @@ LoadDefinitions!({
       Ok(Some(RegisterValue::Tokens(tokens))) => tokens.unlist(),
       _ => Vec::new(),
     };
-    let mut out = vec![T_CS!("\\includegraphics")];
+    // (graphicx's body, `\Gin@i`'s: `\includegraphics` reads its `[`s by `\@ifnextchar`, which plain TeX lacks)
+    let mut out = vec![T_CS!("\\lx@Gin@include")];
     if !options.is_empty() {
       out.push(T_OTHER!("["));
       out.extend(ExplodeText!(options.join(",")));
