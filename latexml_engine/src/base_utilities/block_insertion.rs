@@ -116,8 +116,7 @@ pub(super) fn insert_block_as(
   // `\hspace*{5pt}`'s (or `\hskip`'s) `ltx:break` chose the inline candidate that holds it: the `\parbox` panels
   // after it were hoisted out as `logical-block`s and the caption kept in the capture's `ltx:block` (1710.06503 Fig 1,
   // the ws-procs961x669 binding net; repro captions-floats/an_hspace_star_opens_the_row_paragraph).
-  let mut nodes = content_nodes(&container);
-  nodes.retain(|node| !crate::latex_constructs::is_panel_separator(node));
+  let mut nodes = box_content(&container);
   let mut node_tags = nodes
     .iter()
     .map(document::get_node_qname)
@@ -271,128 +270,98 @@ pub(super) fn insert_block_as(
     .any(|c| node_tags.iter().all(|t| holds(*c, *t)))
     && node_tags.contains(&para)
   {
-    let unwrapped: Vec<SymStr> = nodes
+    let unwrapped: Vec<SymStr> = paras_unwrapped(&nodes)
       .iter()
-      .flat_map(|n| {
-        if document::get_node_qname(n) == para {
-          content_nodes(n)
-            .iter()
-            .map(document::get_node_qname)
-            .collect::<Vec<_>>()
-        } else {
-          vec![document::get_node_qname(n)]
-        }
-      })
+      .map(document::get_node_qname)
       .collect();
     if candidate_set
       .iter()
       .any(|c| unwrapped.iter().all(|t| holds(*c, *t)))
     {
-      for wrapper in nodes.iter().filter(|n| document::get_node_qname(n) == para) {
-        // (what the paragraph carried goes to the elements it held, its id going with it: a text paragraph (`ltx:p`)
-        // takes it as the para had it; a box (an adjustbox's `ltx:inline-block`, a picture) is centred as a box
-        // (`ltx_centering`: an `align` on it centres only its own text), and the paragraph's indentation is not its)
-        let attributes = wrapper.get_attributes();
-        for mut child in wrapper.get_child_elements() {
-          let tag = document::get_node_qname(&child);
-          let text_block = tag == pin_static("ltx:p");
-          for (key, value) in &attributes {
-            if key == "id" || key == "xml:id" || key.starts_with('_') {
-              continue;
-            }
-            if key == "class" {
-              for class in value.split_whitespace() {
-                if text_block || (class != "ltx_indent" && class != "ltx_noindent") {
-                  document.add_class(&mut child, class)?;
-                }
-              }
-            } else if key == "align" && !text_block {
-              // (a box's other alignments are not carried: no class places a box right; a residual)
-              if value == "center" {
-                document.add_class(&mut child, "ltx_centering")?;
-              }
-            } else if !child.has_attribute(key) && document::sym_can_have_attribute(tag, pin(key)) {
-              document.set_attribute(&mut child, key, value)?;
-            }
-          }
-        }
-        document.unwrap_nodes(wrapper.clone())?;
-      }
-      nodes = content_nodes(&container);
+      unwrap_paras(document, &nodes)?;
+      nodes = box_content(&container);
       node_tags = nodes.iter().map(document::get_node_qname).collect();
     }
   }
-  let holds_all = |c: SymStr| node_tags.iter().all(|t| holds(c, *t));
-  // Perl's order (TeX_Box.pool.ltxml:503-509): the first candidate that holds all the content and that the context
-  // holds, else the first that holds all the content.
-  let allowed = |c: SymStr| document::can_contain_qsym(context_tag, c);
-  let fits_all = candidate_set
-    .iter()
-    .copied()
-    .find(|c| holds_all(*c) && allowed(*c))
-    .or_else(|| candidate_set.iter().copied().find(|c| holds_all(*c)));
-  // Whether [`caption_hoist_is_safe`] vetted the hoist (below).
-  let mut hoist_vetted = false;
-  let container_tag = match fits_all {
-    // One the context does not hold (a figure for a `\parbox` with a closing `\caption` in a `\rotatebox`'s
-    // `ltx:inline-block`, LaTeXML-misc.rnc:28: heria.cls:737-745 `SidewaysFigure`, schema-invalid) gives way to one it
-    // holds for the box's leading content, when what that one cannot hold is the caption closing the box and it has
-    // a home after it ([`tail_home`]: the caption goes to the figure the box is in, read in the same order; 1810.08269).
-    // A box that opens with its caption (`\rotatebox{90}{\begin{minipage}…\caption…\begin{tabular}…}`) keeps Perl's
-    // choice: hoisting the caption would put it after the content it precedes, and an empty box would be left in the
-    // transform; so does one whose closing part holds more than a caption, one beside other content in the
-    // transform or a frame around it (`\scalebox{…}{minipage \hfill minipage}`, 2605.06364: the hoist moves the
-    // insertion point, so the next panel would leave the transform), and one whose float holds another caption
-    // ([`caption_hoist_is_safe`]: two captions would become one float).
-    Some(c) if !allowed(c) => {
-      let alt = candidate_set
-        .iter()
-        .copied()
-        .filter(|alt| allowed(*alt))
-        .find(|alt| {
-          let kept = node_tags.iter().take_while(|t| holds(*alt, **t)).count();
-          let tail = &node_tags[kept..];
-          kept > 0
-            && !tail.is_empty()
-            && tail.iter().all(|t| {
-              !holds(*alt, *t) && with(*t, |q| q == "ltx:caption" || q == "ltx:toccaption")
-            })
-            && tail_home(
-              &context,
-              &container,
-              tail,
-              nodes[..kept]
-                .iter()
-                .all(|n| n.get_content().trim().is_empty()),
-            )
-            .is_some_and(|(_, home)| caption_hoist_is_safe(document, &context, &home))
-        });
-      hoist_vetted = alt.is_some();
-      alt.or(Some(c))
-    },
-    Some(c) => Some(c),
-    None => node_tags
-      .first()
-      .and_then(|first| candidate_set.iter().copied().find(|c| holds(*c, *first))),
-  };
-  let hoisted: Vec<bool> = node_tags
-    .iter()
-    .map(|t| container_tag.is_none_or(|c| !holds(c, *t)))
-    .collect();
-  if std::env::var_os("LXML_TRACE_INSERT_BLOCK").is_some() {
-    eprintln!(
-      "insert_block: context={} inline={} tags={:?} container={:?} hoisted={:?}",
-      with(context_tag, |s| s.to_string()),
-      is_inline,
-      node_tags
-        .iter()
-        .map(|t| with(*t, |s| s.to_string()))
-        .collect::<Vec<_>>(),
-      container_tag.map(|c| with(c, |s| s.to_string())),
-      hoisted
+  let mut placement = plan_placement(
+    document,
+    &context,
+    &container,
+    context_tag,
+    candidate_set,
+    is_inline,
+    &nodes,
+    &node_tags,
+    caption_type,
+    "plan",
+  );
+  // The same unwrap, last, for a box in running text that no route places (a `\noindent` note beside the caption of
+  // a minipage in an `\hbox`, an adjustbox, a `\raisebox` or a cell: bioinfo's `\processtable`, 1004.1307, 2611.39106,
+  // 2611.31057, 2306.12670, 0802.0917, 2604.10834): its `ltx:p`s go where the same box's plain paragraphs go — the
+  // float, or a figure panel. Only when that places the box; Perl's verdict otherwise (KNOWN_PERL_ERRORS #553). Not
+  // for a box holding two numbered captions (each with its tag or its list entry; a `\caption*` has neither): either
+  // route makes them one float holding both labels, so the Errors stay (row CAPTWOINBOX).
+  if matches!(placement.route, Route::Verdict) && node_tags.contains(&para) {
+    let unwrapped = paras_unwrapped(&nodes);
+    let unwrapped_tags: Vec<SymStr> = unwrapped.iter().map(document::get_node_qname).collect();
+    let (caption, toccaption, tag) = (
+      pin_static("ltx:caption"),
+      pin_static("ltx:toccaption"),
+      pin_static("ltx:tag"),
     );
+    let listed = unwrapped_tags.iter().filter(|t| **t == toccaption).count();
+    let tagged = unwrapped
+      .iter()
+      .filter(|n| {
+        document::get_node_qname(n) == caption
+          && n
+            .get_child_elements()
+            .iter()
+            .any(|c| document::get_node_qname(c) == tag)
+      })
+      .count();
+    let retry = (listed <= 1 && tagged <= 1).then(|| {
+      plan_placement(
+        document,
+        &context,
+        &container,
+        context_tag,
+        candidate_set,
+        is_inline,
+        &unwrapped,
+        &unwrapped_tags,
+        caption_type,
+        "retry",
+      )
+    });
+    // (nor where the route home takes the box's other content out of the frame or the drawing that shows it, which
+    // Perl's verdict keeps there: an `\fbox` left empty, TikZ node text moved after the picture; rows CAPFRAMEEMPTY,
+    // CAPTIKZLEAVE)
+    if let Some(retry) = retry
+      && !matches!(retry.route, Route::Verdict)
+      && !home_leaves_a_drawing(&context, &unwrapped, &retry)
+    {
+      unwrap_paras(document, &nodes)?;
+      nodes = box_content(&container);
+      node_tags = nodes.iter().map(document::get_node_qname).collect();
+      placement = plan_placement(
+        document,
+        &context,
+        &container,
+        context_tag,
+        candidate_set,
+        is_inline,
+        &nodes,
+        &node_tags,
+        caption_type,
+        "final",
+      );
+      // (the unwrap leaves the nodes the retry planned on, bar text nodes libxml2 merges, so the final plan is the
+      // retry's: unwrapped only when placed)
+      debug_assert!(!matches!(placement.route, Route::Verdict));
+    }
   }
-  if hoisted.iter().any(|h| *h) {
+  if !matches!(placement.route, Route::Kept) {
     // The box's content in source order, for a figure panel that takes all of it (below).
     let in_order = nodes.clone();
     let order_tags = node_tags.clone();
@@ -400,7 +369,7 @@ pub(super) fn insert_block_as(
     let mut kept = Vec::new();
     let mut kept_tags = Vec::new();
     for (n, (node, tag)) in nodes.drain(..).zip(node_tags.iter().copied()).enumerate() {
-      if hoisted[n] {
+      if placement.hoisted[n] {
         tail.push(node);
       } else {
         kept.push(node);
@@ -408,81 +377,55 @@ pub(super) fn insert_block_as(
       }
     }
     let tail_tags: Vec<SymStr> = tail.iter().map(document::get_node_qname).collect();
-    // A text container: holds paragraphs, or text itself (`ltx:p`, an
-    // inline block). A drawing (`ltx:picture`, `svg:g`) holds neither —
-    // backmatter trapped in a drawing (xebaposter's References `\headerbox`
-    // is a pgf node → `svg:foreignObject`) still floats to the enclosing flow
-    // exactly as from a plain minipage, but never at the cost of stranding
-    // TEXT: the climb crosses a drawing only when no kept node carries
-    // non-whitespace text (a graphic in the box is drawing content and stays
-    // where it is; Perl's `adjustBackmatterElement` cannot cross at all —
-    // `ltx:bibliography` isn't allowed in `ltx:block`, SHARED; batch 56bq).
-    let kept_empty = kept.iter().all(|n| n.get_content().trim().is_empty());
-    // A caption the hoist did not vet climbs out of a picture's drawing (`ltx:picture`, the `ltx:g` of a `\put` or
-    // `\makebox(w,h)`, which their constructors still close) only to its own float, alone
-    // ([`picture_caption_hoist_is_safe`]), and the insertion point stays in the drawing, where Perl's ends
-    // (TeX_Box.pool.ltxml:477 `closeToNode($context, 1)`): the next `\put` stays in the picture. Otherwise it stays in
-    // its box as a figure panel, Perl's place (Perl never hoists). Witness 1007.1727.
-    let carries_caption = tail_tags
-      .iter()
-      .any(|t| with(*t, |s| s == "ltx:caption" || s == "ltx:toccaption"));
-    let home = tail_home(&context, &container, &tail_tags, kept_empty);
-    let leaves_drawing = !hoist_vetted
-      && carries_caption
-      && home
-        .as_ref()
-        .is_some_and(|(_, ancestor)| climb_crosses_drawing(&context, ancestor));
-    let home = home.filter(|(_, ancestor)| {
-      !leaves_drawing || picture_caption_hoist_is_safe(document, ancestor, &tail_tags, caption_type)
-    });
-    if let Some((anchor, ancestor)) = home {
-      // `anchor` is an element and a box's content nodes are already
-      // coalesced, so no two adjacent text nodes reach `add_next_sibling`
-      // (libxml2 merges those and frees the second — see `replace_node`).
-      let mut prev = anchor;
-      for mut n in tail {
-        n.unlink();
-        prev.add_next_sibling(&mut n)?;
-        prev = n;
-      }
-      document.set_node(if leaves_drawing { &context } else { &ancestor });
-      nodes = kept;
-      node_tags = kept_tags;
-      if nodes.is_empty() {
-        document.remove_node(container);
-        return Ok(Vec::new());
-      }
-    } else if is_inline
-      && order_tags
-        .iter()
-        .any(|t| with(*t, |s| s == "ltx:caption" || s == "ltx:toccaption"))
-      && order_tags
-        .iter()
-        .all(|t| holds(pin_static("ltx:figure"), *t))
-    {
-      // A box in running text holding a caption, all of whose content a figure may hold — a minipage in a table
-      // cell captioned as a figure, caption first or last: it becomes a figure panel in the box, its content in
-      // source order, as the same minipage between paragraphs
-      // becomes one (`figure class="ltx_figure_panel ltx_minipage"`), the box an inline logical block, whose model
-      // holds a figure where a cell holds none (captions_in_minipages_in_a_tabular; Perl reports the captions in
-      // an `ltx:block`).
-      drop((kept, tail));
-      if let Some(mut panel) = document.wrap_nodes("ltx:figure", in_order.clone())? {
-        document.add_class(&mut panel, "ltx_figure_panel")?;
-        nodes = vec![panel];
-        node_tags = vec![pin_static("ltx:figure")];
-      } else {
-        // The model's verdict, as below (a box's own nodes always wrap).
-        nodes = in_order;
-        node_tags = order_tags;
-      }
-    } else {
-      // No flow ancestor holds it: the content stays in the box and the
-      // model reports it (Perl's outcome).
-      nodes = kept;
-      nodes.extend(tail);
-      node_tags = kept_tags;
-      node_tags.extend(tail_tags);
+    match placement.route {
+      Route::Home {
+        anchor,
+        ancestor,
+        leaves_drawing,
+      } => {
+        // `anchor` is an element and a box's content nodes are already
+        // coalesced, so no two adjacent text nodes reach `add_next_sibling`
+        // (libxml2 merges those and frees the second — see `replace_node`).
+        let mut prev = anchor;
+        for mut n in tail {
+          n.unlink();
+          prev.add_next_sibling(&mut n)?;
+          prev = n;
+        }
+        document.set_node(if leaves_drawing { &context } else { &ancestor });
+        nodes = kept;
+        node_tags = kept_tags;
+        if nodes.is_empty() {
+          document.remove_node(container);
+          return Ok(Vec::new());
+        }
+      },
+      Route::Panel => {
+        // A box in running text holding a caption, all of whose content a figure may hold — a minipage in a table
+        // cell captioned as a figure, caption first or last: it becomes a figure panel in the box, its content in
+        // source order, as the same minipage between paragraphs
+        // becomes one (`figure class="ltx_figure_panel ltx_minipage"`), the box an inline logical block, whose model
+        // holds a figure where a cell holds none (captions_in_minipages_in_a_tabular; Perl reports the captions in
+        // an `ltx:block`).
+        drop((kept, tail));
+        if let Some(mut panel) = document.wrap_nodes("ltx:figure", in_order.clone())? {
+          document.add_class(&mut panel, "ltx_figure_panel")?;
+          nodes = vec![panel];
+          node_tags = vec![pin_static("ltx:figure")];
+        } else {
+          // The model's verdict, as below (a box's own nodes always wrap).
+          nodes = in_order;
+          node_tags = order_tags;
+        }
+      },
+      Route::Kept | Route::Verdict => {
+        // No flow ancestor holds it: the content stays in the box and the
+        // model reports it (Perl's outcome).
+        nodes = kept;
+        nodes.extend(tail);
+        node_tags = kept_tags;
+        node_tags.extend(tail_tags);
+      },
     }
   }
   let nnodes = nodes.len();
@@ -951,4 +894,274 @@ fn climb_crosses_drawing(context: &Node, ancestor: &Node) -> bool {
     node = n.get_parent();
   }
   false
+}
+
+/// Whether `placement` routes content other than a caption home ([`Route::Home`]) out of an element that draws it, on
+/// the climb from `context`: a frame or a coloured box (an attribute the stylesheet paints: `framed`,
+/// `backgroundcolor`, a `cssstyle` border, outline or background; `\fbox`, `\framebox`, `\fcolorbox`, adjustbox's
+/// `frame`) or a drawing (`svg:*`, a LaTeX picture's `ltx:picture` and `ltx:g`).
+fn home_leaves_a_drawing(context: &Node, nodes: &[Node], placement: &Placement) -> bool {
+  let Route::Home { ancestor, .. } = &placement.route else {
+    return false;
+  };
+  let moves_content = nodes.iter().zip(&placement.hoisted).any(|(node, hoisted)| {
+    *hoisted
+      && match node.get_type() {
+        Some(NodeType::ElementNode) => with(document::get_node_qname(node), |q| {
+          q != "ltx:caption" && q != "ltx:toccaption"
+        }),
+        _ => !node.get_content().trim().is_empty(),
+      }
+  });
+  let draws = |n: &Node| {
+    with(document::get_node_qname(n), |q| {
+      q.starts_with("svg:") || q == "ltx:picture" || q == "ltx:g"
+    }) || n.has_attribute("framed")
+      || n.has_attribute("backgroundcolor")
+      || n.get_attribute("cssstyle").is_some_and(|style| {
+        style.split(';').any(|declaration| {
+          let property = declaration.split(':').next().unwrap_or("").trim();
+          ["border", "outline", "background"]
+            .iter()
+            .any(|painted| property.starts_with(painted))
+        })
+      })
+  };
+  let mut node = Some(context.clone());
+  while moves_content && let Some(n) = node {
+    if &n == ancestor {
+      return false;
+    }
+    if draws(&n) {
+      return true;
+    }
+    node = n.get_parent();
+  }
+  false
+}
+
+/// Where [`insert_block_as`] places a box's content: all in the box's container (`Kept`), the content that container
+/// cannot hold moved after the box into `ancestor` (`Home`), all in a figure panel (`Panel`), or left for the model to
+/// report (`Verdict`, Perl's outcome).
+enum Route {
+  Kept,
+  Home {
+    anchor:         Node,
+    ancestor:       Node,
+    leaves_drawing: bool,
+  },
+  Panel,
+  Verdict,
+}
+
+/// The decision of [`insert_block_as`] for `nodes`, read without changing the document: which nodes the chosen
+/// container cannot hold (`hoisted`) and where they go.
+struct Placement {
+  hoisted: Vec<bool>,
+  route:   Route,
+}
+
+/// [`insert_block_as`]'s choice of a container for `nodes` and the place of what it cannot hold.
+#[allow(clippy::too_many_arguments)]
+fn plan_placement(
+  document: &Document,
+  context: &Node,
+  container: &Node,
+  context_tag: SymStr,
+  candidate_set: &[SymStr],
+  is_inline: bool,
+  nodes: &[Node],
+  node_tags: &[SymStr],
+  caption_type: Option<&str>,
+  pass: &str,
+) -> Placement {
+  let holds = |c: SymStr, t: SymStr| document::sym_can_contain_somehow(c, t).is_some();
+  let holds_all = |c: SymStr| node_tags.iter().all(|t| holds(c, *t));
+  // Perl's order (TeX_Box.pool.ltxml:503-509): the first candidate that holds all the content and that the context
+  // holds, else the first that holds all the content.
+  let allowed = |c: SymStr| document::can_contain_qsym(context_tag, c);
+  let fits_all = candidate_set
+    .iter()
+    .copied()
+    .find(|c| holds_all(*c) && allowed(*c))
+    .or_else(|| candidate_set.iter().copied().find(|c| holds_all(*c)));
+  // Whether [`caption_hoist_is_safe`] vetted the hoist (below).
+  let mut hoist_vetted = false;
+  let container_tag = match fits_all {
+    // One the context does not hold (a figure for a `\parbox` with a closing `\caption` in a `\rotatebox`'s
+    // `ltx:inline-block`, LaTeXML-misc.rnc:28: heria.cls:737-745 `SidewaysFigure`, schema-invalid) gives way to one it
+    // holds for the box's leading content, when what that one cannot hold is the caption closing the box and it has
+    // a home after it ([`tail_home`]: the caption goes to the figure the box is in, read in the same order; 1810.08269).
+    // A box that opens with its caption (`\rotatebox{90}{\begin{minipage}…\caption…\begin{tabular}…}`) keeps Perl's
+    // choice: hoisting the caption would put it after the content it precedes, and an empty box would be left in the
+    // transform; so does one whose closing part holds more than a caption, one beside other content in the
+    // transform or a frame around it (`\scalebox{…}{minipage \hfill minipage}`, 2605.06364: the hoist moves the
+    // insertion point, so the next panel would leave the transform), and one whose float holds another caption
+    // ([`caption_hoist_is_safe`]: two captions would become one float).
+    Some(c) if !allowed(c) => {
+      let alt = candidate_set
+        .iter()
+        .copied()
+        .filter(|alt| allowed(*alt))
+        .find(|alt| {
+          let kept = node_tags.iter().take_while(|t| holds(*alt, **t)).count();
+          let tail = &node_tags[kept..];
+          kept > 0
+            && !tail.is_empty()
+            && tail.iter().all(|t| {
+              !holds(*alt, *t) && with(*t, |q| q == "ltx:caption" || q == "ltx:toccaption")
+            })
+            && tail_home(
+              context,
+              container,
+              tail,
+              nodes[..kept]
+                .iter()
+                .all(|n| n.get_content().trim().is_empty()),
+            )
+            .is_some_and(|(_, home)| caption_hoist_is_safe(document, context, &home))
+        });
+      hoist_vetted = alt.is_some();
+      alt.or(Some(c))
+    },
+    Some(c) => Some(c),
+    None => node_tags
+      .first()
+      .and_then(|first| candidate_set.iter().copied().find(|c| holds(*c, *first))),
+  };
+  let hoisted: Vec<bool> = node_tags
+    .iter()
+    .map(|t| container_tag.is_none_or(|c| !holds(c, *t)))
+    .collect();
+  if std::env::var_os("LXML_TRACE_INSERT_BLOCK").is_some() {
+    eprintln!(
+      "insert_block ({pass}): context={} inline={} tags={:?} container={:?} hoisted={:?}",
+      with(context_tag, |s| s.to_string()),
+      is_inline,
+      node_tags
+        .iter()
+        .map(|t| with(*t, |s| s.to_string()))
+        .collect::<Vec<_>>(),
+      container_tag.map(|c| with(c, |s| s.to_string())),
+      hoisted
+    );
+  }
+  if !hoisted.iter().any(|h| *h) {
+    return Placement { hoisted, route: Route::Kept };
+  }
+  let tail_tags: Vec<SymStr> = node_tags
+    .iter()
+    .zip(&hoisted)
+    .filter(|(_, h)| **h)
+    .map(|(t, _)| *t)
+    .collect();
+  // A text container: holds paragraphs, or text itself (`ltx:p`, an
+  // inline block). A drawing (`ltx:picture`, `svg:g`) holds neither —
+  // backmatter trapped in a drawing (xebaposter's References `\headerbox`
+  // is a pgf node → `svg:foreignObject`) still floats to the enclosing flow
+  // exactly as from a plain minipage, but never at the cost of stranding
+  // TEXT: the climb crosses a drawing only when no kept node carries
+  // non-whitespace text (a graphic in the box is drawing content and stays
+  // where it is; Perl's `adjustBackmatterElement` cannot cross at all —
+  // `ltx:bibliography` isn't allowed in `ltx:block`, SHARED; batch 56bq).
+  let kept_empty = nodes
+    .iter()
+    .zip(&hoisted)
+    .filter(|(_, h)| !**h)
+    .all(|(n, _)| n.get_content().trim().is_empty());
+  // A caption the hoist did not vet climbs out of a picture's drawing (`ltx:picture`, the `ltx:g` of a `\put` or
+  // `\makebox(w,h)`, which their constructors still close) only to its own float, alone
+  // ([`picture_caption_hoist_is_safe`]), and the insertion point stays in the drawing, where Perl's ends
+  // (TeX_Box.pool.ltxml:477 `closeToNode($context, 1)`): the next `\put` stays in the picture. Otherwise it stays in
+  // its box as a figure panel, Perl's place (Perl never hoists). Witness 1007.1727.
+  let carries_caption = tail_tags
+    .iter()
+    .any(|t| with(*t, |s| s == "ltx:caption" || s == "ltx:toccaption"));
+  let home = tail_home(context, container, &tail_tags, kept_empty);
+  let leaves_drawing = !hoist_vetted
+    && carries_caption
+    && home
+      .as_ref()
+      .is_some_and(|(_, ancestor)| climb_crosses_drawing(context, ancestor));
+  let home = home.filter(|(_, ancestor)| {
+    !leaves_drawing || picture_caption_hoist_is_safe(document, ancestor, &tail_tags, caption_type)
+  });
+  let route = if let Some((anchor, ancestor)) = home {
+    Route::Home {
+      anchor,
+      ancestor,
+      leaves_drawing,
+    }
+  } else if is_inline
+    && node_tags
+      .iter()
+      .any(|t| with(*t, |s| s == "ltx:caption" || s == "ltx:toccaption"))
+    && node_tags
+      .iter()
+      .all(|t| holds(pin_static("ltx:figure"), *t))
+  {
+    Route::Panel
+  } else {
+    Route::Verdict
+  };
+  Placement { hoisted, route }
+}
+
+/// A box's content as [`insert_block_as`] places it: the container's nodes but the float's row separators, which stay
+/// where they are (`note_panel_separator`).
+fn box_content(container: &Node) -> Vec<Node> {
+  let mut nodes = content_nodes(container);
+  nodes.retain(|node| !crate::latex_constructs::is_panel_separator(node));
+  nodes
+}
+
+/// `nodes` with each `ltx:para` replaced by its content, as [`box_content`] reads them after [`unwrap_paras`].
+fn paras_unwrapped(nodes: &[Node]) -> Vec<Node> {
+  let para = pin_static("ltx:para");
+  nodes
+    .iter()
+    .flat_map(|n| {
+      if document::get_node_qname(n) == para {
+        box_content(n)
+      } else {
+        vec![n.clone()]
+      }
+    })
+    .collect()
+}
+
+/// Unwrap each `ltx:para` of `nodes` (a box's content, [`insert_block_as`]) into the elements it holds.
+fn unwrap_paras(document: &mut Document, nodes: &[Node]) -> Result<()> {
+  let para = pin_static("ltx:para");
+  for wrapper in nodes.iter().filter(|n| document::get_node_qname(n) == para) {
+    // (what the paragraph carried goes to the elements it held, its id going with it: a text paragraph (`ltx:p`)
+    // takes it as the para had it; a box (an adjustbox's `ltx:inline-block`, a picture) is centred as a box
+    // (`ltx_centering`: an `align` on it centres only its own text), and the paragraph's indentation is not its)
+    let attributes = wrapper.get_attributes();
+    for mut child in wrapper.get_child_elements() {
+      let tag = document::get_node_qname(&child);
+      let text_block = tag == pin_static("ltx:p");
+      for (key, value) in &attributes {
+        if key == "id" || key == "xml:id" || key.starts_with('_') {
+          continue;
+        }
+        if key == "class" {
+          for class in value.split_whitespace() {
+            if text_block || (class != "ltx_indent" && class != "ltx_noindent") {
+              document.add_class(&mut child, class)?;
+            }
+          }
+        } else if key == "align" && !text_block {
+          // (a box's other alignments are not carried: no class places a box right; a residual)
+          if value == "center" {
+            document.add_class(&mut child, "ltx_centering")?;
+          }
+        } else if !child.has_attribute(key) && document::sym_can_have_attribute(tag, pin(key)) {
+          document.set_attribute(&mut child, key, value)?;
+        }
+      }
+    }
+    document.unwrap_nodes(wrapper.clone())?;
+  }
+  Ok(())
 }
