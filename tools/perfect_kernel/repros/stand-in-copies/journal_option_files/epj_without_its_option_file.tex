@@ -1,0 +1,13 @@
+% witness: hep-lat0604004, hep-lat0606006, nucl-ex0607018 (`\hugehead`): [epj]{svjour} with the class copy, no svepj.clo
+% oracle:  pdflatex with the real svjour.cls and svepj.clo beside it: 0 errors; "Body.", "Read." (svjour.cls:227 `\describelabel`, after the journal check)
+% engines: rust MAINDEC09c (c97642d169a) = 3 errors ("No valid journal specified in option list", \hugehead and
+%          \describelabel undefined: the class cut at \stop), 1 warning ("epj" not found)
+% expect:  0 errors, 0 warnings; svepj_clo.rs loaded; "Body. Read."
+% status:  RED (MAINDEC09c) -> GREEN (SVJOURCLO)
+% preload: ar5iv.sty
+\documentclass[epj]{svjour}
+\begin{document}
+\hugehead
+Body.
+\describelabel{Read.}
+\end{document}

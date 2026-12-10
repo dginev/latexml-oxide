@@ -1088,7 +1088,9 @@ fn input_definitions_impl(
   // (a copy is read after this binding: a stand-in's, or the paper's own copy of a file on `PAPER_COPIES_READ` — asked
   // once, here, for the binding's ownership below and the copy's read after it)
   let reads_papers_copy = crate::binding::author_files::reads_the_papers_copy(&filename);
-  let loaded = if options.noltxml {
+  // (a binding of an author file that answers only in its absence, and only to the class option asking for it: the file
+  // found is read, as TeX reads it, `author_files::BOUND_WHERE_ABSENT`)
+  let loaded = if options.noltxml || crate::binding::author_files::binding_stands_aside(&filename) {
     None
   } else {
     // (what a binding standing in for an author's file defines is its own, which the paper's copy read after it only
@@ -2244,6 +2246,24 @@ pub fn substitute_file_request(request: &str) -> Option<String> {
   result
 }
 
+/// The ten extensions whose every file an `\input` sends on the binding route (`input_definitions`: the binding ladder
+/// and its version-strip fallback, Package.pm:2109-2135; `@` a letter in definitions, Package.pm:2287-2288); a request
+/// splits at its last dot, so `pgfmath.code.tex` is a `tex`.
+const BINDING_ROUTE_EXTENSIONS: &[&str] = &[
+  "cls", "def", "fontmap", "ldf", "ltx", "lua", "plus", "pool", "sty", "tex",
+];
+
+/// Does an `\input{<stem>.<ext>}` take the binding route? Of another binding extension only an exactly bound name
+/// does: a new extension's bindings reroute no other file of it (a class's `\makeatother\input{myopt.clo}` reads
+/// under its catcodes, a missing `svcmp2.clo` is no `svcmp.clo`), and svjour's option files only for the class option
+/// asking for them (`author_files::bound_only_for_a_copy`; guards `perfect_kernel_batchsvjourclo::*`).
+fn takes_the_binding_route(stem: &str, ext: &str) -> bool {
+  is_binding_extension(ext)
+    && (BINDING_ROUTE_EXTENSIONS.contains(&ext)
+      || (binding_exists(stem, ext)
+        && !crate::binding::author_files::bound_only_for_a_copy(&s!("{stem}.{ext}"))))
+}
+
 /// This is essentially the `\input` equivalent
 ///
 /// we are most likely expecting to get actual content,
@@ -2330,9 +2350,12 @@ pub fn input(request: &str, options: InputOptions) -> Result<()> {
     // earlier Rust port dropped the extension and the fallback never
     // resolved.
     let has_dir = clean_req.contains('/') || clean_req.contains('\\');
+    // (a file whose binding answers only in its absence, found, is read on the content route below as before its
+    // binding existed: svjour.cls's `\InputIfFileExists{svepj.clo}`, `author_files::BOUND_WHERE_ABSENT`)
     if !has_dir
       && let Some((stem, ext)) = clean_req.rsplit_once('.')
-      && is_binding_extension(ext)
+      && takes_the_binding_route(stem, ext)
+      && !crate::binding::author_files::file_replaces_binding(&clean_req)
     {
       let reread = reread_raw(&clean_req);
       return input_definitions(stem, InputDefinitionOptions {
@@ -2352,12 +2375,12 @@ pub fn input(request: &str, options: InputOptions) -> Result<()> {
     // `\BabelBeforeIni` descriptor never recorded, and french.ldf (→ `\og`,
     // `\ieme`) never loaded (paresse-fra; `\documentclass[french]{…}` +
     // `main=french`). Guard: `perfect_kernel_batch54::content_tex_reinput_during_definitions_rereads`.
-    // It is read under the current catcodes, as TeX's `\input` reads. Only a request with a directory or with no binding
-    // extension (`.clo`, `.txt`, none) comes here: the `is_binding_extension` branch above still forces `@` to letter. The
-    // definitions mouth's forced `@`-letter broke CoverPage.sty:58-70, which makes `@` the escape character and
-    // inputs `\jobname.BibTeX.txt` so that `@article{…}` runs `\article` — the cover page printed "title
-    // undefined" (coverpage SimpleSample; Perl Package.pm:2287-2288 + Mouth.pm:98-100 alike). Inside a package `@`
-    // is already a letter, so only a package that changed it sees the difference.
+    // It is read under the current catcodes, as TeX's `\input` reads. Only a request with a directory, with no binding
+    // extension (`.txt`, none) or not bound (`.clo`, [`takes_the_binding_route`]) comes here: the branch above still
+    // forces `@` to letter. The definitions mouth's forced `@`-letter broke CoverPage.sty:58-70, which makes `@` the
+    // escape character and inputs `\jobname.BibTeX.txt` so that `@article{…}` runs `\article` — the cover page printed
+    // "title undefined" (coverpage SimpleSample; Perl Package.pm:2287-2288 + Mouth.pm:98-100 alike). Inside a package
+    // `@` is already a letter, so only a package that changed it sees the difference.
     // Guard: `perfect_kernel_batch61::input_from_a_package_keeps_the_catcodes`.
     let is_plain_tex = clean_req.ends_with(".tex") || !clean_req.contains('.');
     let reread = reread_raw(&clean_req);
@@ -2427,8 +2450,11 @@ pub fn input(request: &str, options: InputOptions) -> Result<()> {
           read_stand_in_copy(stem, stem, "tex", false)?;
         }
         loaded
-      } else if is_binding_extension(ext)
-        && !(lookup_catcode('%') != Some(Catcode::COMMENT) && find_file(&clean_req, None).is_some())
+      } else if takes_the_binding_route(
+        clean_req.rsplit_once('.').map_or("", |(stem, _)| stem),
+        ext,
+      ) && !(lookup_catcode('%') != Some(Catcode::COMMENT)
+        && find_file(&clean_req, None).is_some())
       {
         // Not while `%` is ignored or other: doc.sty:895-897 `\DocInput{#1}` is
         // `\MakePercentIgnore\input{#1}\MakePercentComment`, reading the raw
@@ -4383,6 +4409,11 @@ fn execute_default_option_internal(option: SymStr) -> Result<bool> {
     option_argument_tokens(&arena::to_string(option)),
     None,
   )?;
+  // (a class's `\DeclareOption*` code may ask for svjour's journal option files, which only it finds bound:
+  // `author_files::bound_only_for_a_copy`)
+  let _class_option = do_expand(T_CS!("\\@currext"))?
+    .eq_text("cls")
+    .then(crate::binding::author_files::ClassDefaultOptionGuard::new);
   digest(T_CS!("\\default@ds"))?;
   Ok(true)
 }
@@ -5927,9 +5958,11 @@ fn find_file_requested(file: &str, options: Option<FindFileOptions>) -> Option<S
 /// babel's `\InputIfFileExists{italian.ldf}` on a tree without it find their bindings. A binding standing in for an
 /// author's file is not that file ([`crate::binding::author_files`]): TeX finds `arxiv.sty` only where the paper ships
 /// it, and so do we, by the disk search the caller makes first (2606.27281; Perl answers true for its own such
-/// bindings, `neurips.sty`, KNOWN_PERL_ERRORS #770).
+/// bindings, `neurips.sty`, KNOWN_PERL_ERRORS #770). Nor is a binding of svjour's option files outside the class option
+/// asking for it ([`crate::binding::author_files::bound_only_for_a_copy`]).
 pub fn binding_counts_as_file(file: &str) -> bool {
   !crate::binding::author_files::stands_in_for_an_author_file(file)
+    && !crate::binding::author_files::bound_only_for_a_copy(file)
     && find_file(
       file,
       Some(FindFileOptions {
