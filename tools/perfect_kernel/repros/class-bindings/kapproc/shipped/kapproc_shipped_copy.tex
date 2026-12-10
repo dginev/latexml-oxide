@@ -1,0 +1,15 @@
+% witness: hep-th0202015 and 13 more census papers ship kapproc.cls
+% oracle:  pdflatex 0 errors with the stand-in kapproc.cls beside it: RAWCLASS Shipped Title, Text with the copy extra; see Fig. 1., Figure 1: A figure
+% engines: base: the stand-in read raw (RAWCLASS heading, no <title>); Perl: no binding, the copy read raw
+% expect:  0 errors; the binding wins and the copy provides (FIDELITY_CHARTER §5; OXIDIZED_DESIGN_DIVERGENCES #731, author_files.rs AUTHOR_FILE_STAND_INS): <title>Shipped Title</title>, the copy's extra \kapextra kept, the tag Figure 1 and the text's \figurename Fig. as the class (KAPPROC r0: tag Fig. 1; astro-ph0301448, astro-ph0410295, physics0412141) (perfect_kernel_batchkapproc::binding_wins_over_a_shipped_copy)
+% status:  GREEN (batch KAPPROC)
+\documentclass{kapproc}
+\kluwerbib
+\begin{document}
+\articletitle{Shipped Title}
+\author{Ann Able}
+\affil{Univ A}
+\section{Intro}
+Text with the \kapextra; see \figurename~\ref{f1}.
+\begin{figure}\caption{A figure}\label{f1}\end{figure}
+\end{document}

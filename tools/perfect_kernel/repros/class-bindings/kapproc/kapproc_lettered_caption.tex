@@ -1,0 +1,34 @@
+% witness: q-bio0310016 (\letteredcaption)
+% oracle:  pdflatex 0 errors with the 2004 version: Figure 1a, 1b, 2, 3a, 4a, Table 1, Figure 5b, Table 1b, Figure 6A, Figure A.0b (one flag across figures and tables; a plain caption, `a' or `A' starts a series, kapproc.cls 2004 :1686-1709); the 2000 version starts one only at a plain caption (3a, 3a, 4b, 4A)
+% engines: base: 2 errors (undefined \articletitle, \letteredcaption); Perl the same; KAPPROC r0: Figure 4b, Table 2b, Figure 5A, Figure 1b
+% expect:  0 errors; the 2004 sequence, the short caption kept (perfect_kernel_batchkapproc::lettered_captions_number_as_the_class)
+% status:  GREEN (batch KAPPROC)
+\documentclass{kapproc}
+\begin{document}
+\articletitle{Title}
+\author{Ann Able}
+\affil{Univ A}
+\section{Intro}
+Text.
+\begin{figure}
+\letteredcaption{a}{First panel}
+\end{figure}
+\begin{figure}
+\letteredcaption{b}{Second panel}
+\end{figure}
+\begin{figure}
+\caption{Plain}
+\end{figure}
+\begin{figure}
+\letteredcaption{a}{Third first}
+\end{figure}
+\begin{figure}
+\letteredcaption{a}[Short]{Fourth first}
+\end{figure}
+\begin{table}\caption{Plain table}\end{table}
+\begin{figure}\letteredcaption{b}{After a table}\end{figure}
+\begin{table}\letteredcaption{b}{Table in the series}\end{table}
+\begin{figure}\letteredcaption{A}{Capital}\end{figure}
+\chapappendix{More}
+\begin{figure}\letteredcaption{b}{Appendix b}\end{figure}
+\end{document}

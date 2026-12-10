@@ -1,0 +1,18 @@
+% witness: kapproc.cls :1974-1993 (\chapbblname, \chapbibliography; the class's BibTeX route)
+% oracle:  pdflatex 0 errors with the 2000 and 2004 versions: References, A. Able, First paper, 2001. (an unnamed or missing .bbl prints nothing: \@input's "No file")
+% engines: base: 5 errors, 1 warning (undefined \articletitle, \chapbibliography, \chapbblname; its argument's `_` out of math); KAPPROC r0: 1 error (\input of the missing kapproc_nosuch.bbl)
+% expect:  0 errors; one bibliography from kapproc_refs.bbl (perfect_kernel_batchkapproc::chapbibliography_reads_the_named_bbl)
+% status:  GREEN (batch KAPPROC)
+\documentclass{kapproc}
+\begin{document}
+\articletitle{Title}
+\author{Ann Able}
+\affil{Univ A}
+\section{Intro}
+See \cite{one}.
+\chapbibliography{refs}
+\chapbblname{kapproc_nosuch}
+\chapbibliography{refs}
+\chapbblname{kapproc_refs}
+\chapbibliography{refs}
+\end{document}

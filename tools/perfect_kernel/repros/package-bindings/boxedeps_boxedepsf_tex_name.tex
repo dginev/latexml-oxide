@@ -1,0 +1,19 @@
+% witness: astro-ph9707336 (`\input BoxedEPSF.tex`, the 1991 utility under its own name, boxedeps.tex:34; ships its copy)
+% oracle:  pdflatex (the 1995 boxedeps.tex copied as BoxedEPSF.tex; astro-ph9707336's 1991 copy errs at :153
+%          `\getpt@ks`) 0 errors: "A 464.26796pt" (162mm and the space after `\ForceWidth{162mm}`), "C 100.3711pt D"
+% engines: rust MAINDEC09d = 1 error per boxedeps command (`BoxedEPSF.tex` not found, no binding), the figures lost;
+%          Perl has no binding
+% expect:  0 errors, 0 warnings; the forced width and the scale as `\includegraphics` keys
+% status:  RED (MAINDEC09d) -> GREEN (BOXEDEPS r1)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>A <graphics graphic="fig1.ps" options="width=460.9pt,keepaspectratio=true" xml:id="p1.g1"/> B</p>`
+% row:     has `<p>C <graphics graphic="fig2.ps" options="scale=0.5" xml:id="p2.g1"/> D</p>`
+\documentclass{article}
+\input BoxedEPSF.tex
+\SetRokickiEPSFSpecial
+\begin{document}
+A \ForceWidth{162mm} \BoxedEPSF{fig1.ps} B
+
+C \BoxedEPSF{fig2.ps scaled 500} D
+\end{document}

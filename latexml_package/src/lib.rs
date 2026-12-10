@@ -948,6 +948,13 @@ pub const BINDINGS: &[(&str, &str, BindingLoader)] = &[
   ("aipcheck", "tex", package::aipcheck_tex::load_definitions),
   // Perl: epsf.tex.ltxml just does `RequirePackage('epsf')`.
   ("epsf", "tex", package::epsf_sty::load_definitions),
+  // boxedeps.tex under its own three spellings (`\input BoxedEPS.tex`: cond-mat0001390; `\input boxedeps`:
+  // hep-ph0401210; the 1991 utility's `\input BoxedEPSF.tex`: astro-ph9707336) and its LaTeX wrapper boxedeps.sty
+  // (math0408078); no Perl binding.
+  ("boxedeps", "tex", package::boxedeps_tex::load_definitions),
+  ("BoxedEPS", "tex", package::boxedeps_tex::load_definitions),
+  ("BoxedEPSF", "tex", package::boxedeps_tex::load_definitions),
+  ("boxedeps", "sty", package::boxedeps_sty::load_definitions),
   // Perl (post-#2777 / fdc8bf91): pstricks.tex.ltxml now does
   // `InputDefinitions('pstricks', type=>'tex', noltxml=>1)` + then
   // `RequirePackage('pstricks_support')`. See pstricks_tex.rs.

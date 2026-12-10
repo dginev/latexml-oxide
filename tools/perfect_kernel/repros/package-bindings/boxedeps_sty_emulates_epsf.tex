@@ -1,0 +1,13 @@
+% witness: math0408078 (`\usepackage[hideboxes]{boxedeps}`); boxedeps.sty:54-55 `emulaterokicki`
+% oracle:  pdflatex 0 errors: 113.81pt (`\epsfxsize=4cm`, boxedeps.tex:340-350)
+% engines: rust MAINDEC09d = 1 error per boxedeps command (none bound, the figure lost); Perl has no binding
+% expect:  0 errors, 0 warnings; `width=113.8pt`
+% status:  RED (MAINDEC09d) -> GREEN (BOXEDEPS)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<graphics graphic="f.eps" options="width=113.8pt,keepaspectratio=true" xml:id="p1.g1"/>`
+\documentclass{article}
+\usepackage[hideboxes,emulaterokicki,oztex]{boxedeps}
+\begin{document}
+\epsfxsize=4cm\epsfbox{f.eps}
+\end{document}

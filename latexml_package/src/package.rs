@@ -98,6 +98,8 @@ pub mod book_cls;
 pub mod bookman_sty;
 pub mod bookmark_sty;
 pub mod booktabs_sty;
+pub mod boxedeps_sty;
+pub mod boxedeps_tex;
 pub mod boxedminipage_sty;
 pub mod braket_sty;
 pub mod breakurl_sty;

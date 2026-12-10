@@ -1,0 +1,30 @@
+% witness: q-alg9610033 (`\tBoxedEPSF{step2.eps⏎scaled 400 }`, hecke10_6_98.tex:2463-2488), gr-qc0105081 (12 figures),
+%          math0312027 (3), hep-ph0409065 (1)
+% oracle:  pdflatex 0 errors: "A 80.29688pt B", "C 80.29688pt D" (0.4 of 200bp; the end of line is the space before
+%          `scaled`, boxedeps.tex:289 `\IN@0 scaled@`), "E 160.58594pt F" (`20⏎pct` a percentage), "G 200.74219pt H"
+% engines: rust BOXEDEPS r0 = 3 warnings (2 "Illegal unit of measure") and the text "scaled1000pt" before each of
+%          the first two figures (the end-of-line space token's text is "\n", matched by character); Perl has no binding
+% expect:  0 errors, 1 warning (the percentage trim, BOXEDEPSPCT); `scale=0.4` and no "scaled" text
+% status:  RED (BOXEDEPS r0) -> GREEN (BOXEDEPS r1)
+% row:     errors 0
+% row:     warnings 1
+% row:     has `<p>A <graphics graphic="f.eps" options="scale=0.4" xml:id="p1.g1"/> B</p>`
+% row:     has `<p>C <graphics graphic="g.eps" options="scale=0.4" xml:id="p2.g1"/> D</p>`
+% row:     has `<p>E <graphics graphic="f.eps" xml:id="p3.g1"/> F</p>`
+% row:     has `<p>G <graphics graphic="f.eps" xml:id="p4.g1"/> H</p>`
+\documentclass{article}
+\input boxedeps
+\SetRokickiEPSFSpecial
+\begin{document}
+A \BoxedEPSF{f.eps
+scaled 400} B
+
+C \tBoxedEPSF{g.eps
+scaled 400 } D
+
+E \TrimLeft{20
+pct}\BoxedEPSF{f.eps} F
+
+G \BoxedEPSF{f.eps
+} H
+\end{document}
