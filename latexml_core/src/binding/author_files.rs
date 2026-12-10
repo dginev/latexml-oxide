@@ -160,6 +160,7 @@ pub const AUTHOR_FILE_STAND_INS: &[&str] = &[
   "colt2026.cls",
   "compositio.cls",
   "conll.sty",
+  "copernicus.cls",
   "corl.sty",
   "crckapb.sty",
   "cvpr.sty",
