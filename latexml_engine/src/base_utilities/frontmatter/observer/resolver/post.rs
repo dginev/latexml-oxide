@@ -563,7 +563,10 @@ impl Resolver {
       let creator = &self.out.creators[c];
       let placed = |a: &&Assoc| {
         a.label.is_none()
-          && a.rule == "api:annotate:last"
+          && matches!(
+            a.rule.as_str(),
+            "api:annotate:last" | "api:annotate:last api:marked-lines"
+          )
           && matches!(
             a.role.as_str(),
             "affiliation" | "address" | "altaffiliation"
@@ -575,8 +578,9 @@ impl Resolver {
         .chain(&creator.contacts)
         .filter(placed)
       {
-        // (several of the role are a pile today's grid could not part — 1302.1274, row JOINTPILE —, and an entry printing
-        // marks of its own is several names' lines — cond-mat0105187, row MARKEDBLOBSHARE: left as they are)
+        // (several of the role are a pile today's grid could not part — 1302.1274, row JOINTPILE —: left as they are; an
+        // entry printing marks of its own, `api:marked-lines`, is several names' lines — cond-mat0105187, row
+        // MARKEDBLOBSHARE)
         let pile = creator
           .affiliations
           .iter()
@@ -585,11 +589,7 @@ impl Resolver {
           .filter(|b| b.role == a.role)
           .count()
           > 1;
-        if pile
-          || a
-            .source
-            .is_some_and(|(at, _)| self.line_marked.contains(&at))
-        {
+        if pile || a.rule != "api:annotate:last" {
           continue;
         }
         let line = self.call_line(c, &a.role, a.source);

@@ -678,9 +678,6 @@ struct Resolver {
   /// whether today's grid distributed the last author's pile ([`Resolver::distribute_upfront`]): its contacts are each
   /// one author's, no line's ([`Resolver::share_call_lines`])
   upfront_grid:       bool,
-  /// the affiliation calls (ledger index) whose content prints marks of its own or a line led by a hand-printed number
-  /// ([`lines_marked`]): no call line shares them ([`Resolver::share_call_lines`], row MARKEDBLOBSHARE)
-  line_marked:        Vec<usize>,
 }
 
 /// A note's link placed once every name of the document is read (`Resolver::answer_note_links`; main-session decisions
@@ -787,7 +784,6 @@ impl Resolver {
       unframed:           Vec::new(),
       collaboration_from: 0,
       upfront_grid:       false,
-      line_marked:        Vec::new(),
     }
   }
 

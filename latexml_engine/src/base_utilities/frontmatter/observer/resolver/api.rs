@@ -454,9 +454,8 @@ impl Resolver {
         self.lined.push((index, text.clone(), lined));
       }
     }
-    if splits_contacts && lines_marked(events) {
-      self.line_marked.push(index);
-    }
+    // (its lines' own marks: no joint line shares it, `share_call_lines`)
+    let marked_lines = splits_contacts && lines_marked(events);
     let role_owned = contact_role(Some(role), &text);
     let role = if tag == "ltx:contact" {
       role_owned.as_str()
@@ -1084,7 +1083,14 @@ impl Resolver {
         .rev()
         .find(|&c| !self.listed_group(c))
         .unwrap_or(n - 1);
-      (vec![last], "api:annotate:last")
+      (
+        vec![last],
+        if marked_lines {
+          "api:annotate:last api:marked-lines"
+        } else {
+          "api:annotate:last"
+        },
+      )
     };
     // (an e-mail call printing several addresses alone — a list, a group, a list sharing the domain: revtex's
     // `\email{seracre, hanaki, jimliu, pszepiet@umich.edu}` after the last `\author`, 0812.3572; `\email{tuhin@…;
