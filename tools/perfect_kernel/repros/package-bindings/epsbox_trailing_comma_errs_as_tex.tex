@@ -1,0 +1,13 @@
+% witness: (synthetic) a key list ending in a comma: epsbox.sty:86 `\def\@setparms#1=#2,` reads past the empty item
+% oracle:  pdflatex with 1007.4418's epsbox.sty 4 `!` ("Argument of \@setparms has an extra }", "Paragraph ended
+%   before \@setparms was complete", …, "Emergency stop")
+% engines: rust MAINDEC10a = 2 errors (`\epsfile`, `\psbox` undefined); EPSBOX = 2 errors (`Missing argument Until:=`)
+% expect:  2 errors; TeX errs too (a CONTROL: the binding reads the key list as epsbox does)
+% status:  CONTROL
+\documentclass{article}
+\usepackage{epsbox}
+\begin{document}
+U \epsfile{file=f.eps,} x
+
+X \psbox[]{g.eps} y
+\end{document}

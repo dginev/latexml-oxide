@@ -195,6 +195,7 @@ pub const AUTHOR_FILE_STAND_INS: &[&str] = &[
   "entics.cls",
   "epl.cls",
   "epl2.cls",
+  "epsbox.sty",
   "eptcs.cls",
   "equations.sty",
   "espcrc.sty",

@@ -1,0 +1,23 @@
+% witness: cond-mat0409673, cond-mat9906231 (`\epsfile{file=…,width=…}`), cond-mat9807340, astro-ph0001273
+%   (`\psbox[height=…]{….ps}`), 0710.5209 (`\usepackage{epsbox}`); epsbox.sty 1.5 as 1007.4418 ships it
+% oracle:  pdflatex with that epsbox.sty 0 errors; the boxes (`\wd` x `\ht`): A 200.75pt x 100.375pt, B 85.35826pt x
+%   42.67912pt, C 56.90549pt x 28.45274pt, D 90.33688pt x 45.16844pt, E 100.375pt x 25.09375pt, F 100.375pt x
+%   100.375pt, G 56.9055pt x 56.9055pt, H 85.35826pt x 42.67912pt, I 85.35782pt x 42.67891pt, L 85.35826pt x
+%   85.35826pt, M 85.35823pt x 28.45274pt, N 42.67912pt x 14.22636pt, O 42.67912pt x 85.35825pt, Q 200.75pt x
+%   100.375pt, S 100.375pt x 50.1875pt, T 85.35826pt x 56.9055pt, Y 100.375pt x 100.375pt, Z 42.67912pt x 21.33955pt
+%   (`\psdraft` frames the name, J, which latex 2.09's `\viiipt` needs: 1 `!` under LaTeX2e)
+% engines: rust MAINDEC10a = 1 error per call, no graphic; Perl has no binding (the same)
+% expect:  0 errors, 0 warnings; one `<graphics>` per call at epsbox's size (graphicx's own where it equals it)
+% status:  RED (MAINDEC10a) -> GREEN (EPSBOX); guard perfect_kernel_batchepsbox::epsbox_forms_are_graphics
+\documentclass{article}
+\usepackage{epsbox}
+\begin{document}
+A \epsfile{file=epsbox_wide.eps} B \epsfile{file=epsbox_wide.eps,width=3cm} C \epsfile{file=epsbox_wide.eps,height=1cm}
+D \epsfile{file=epsbox_wide.eps,scale=0.45} E \epsfile{file=epsbox_wide.eps,hscale=0.5,vscale=0.25}
+F \psbox{epsbox_square.eps} G \psbox[width=2cm]{epsbox_square.eps} H \postscriptbox{3cm}{1.5cm}{epsbox_square.eps}
+I \setlength{\unitlength}{1mm}\postscriptbox(30,15){epsbox_square.eps} J {\psdraft\epsfile{file=epsbox_wide.eps,width=3cm}}
+K \psfull L \epsfile{file=epsbox_wide.eps,width=3cm,aspect=1} M \epsfile{file=epsbox_wide.eps,height=1cm,aspect=3}
+N \epsfile{file=epsbox_wide.eps,width=3cm,height=1cm,scale=0.5} O \epsfile{file=epsbox_wide.eps,width=3cm,hscale=0.5,vscale=2}
+Q \epsfile{file=epsbox_wide} S \psbox[scale=0.5]{epsbox_wide.eps} T \epsfile{file=epsbox_wide.eps,width=3cm,aspect=2,height=2cm}
+Y \epsfile{file=epsbox_wide.eps,scale=1,hscale=0.5} Z \epsfile{file=epsbox_wide.eps,width=3cm,scale=0.5}.
+\end{document}

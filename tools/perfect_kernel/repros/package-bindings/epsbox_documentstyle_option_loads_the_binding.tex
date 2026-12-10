@@ -1,0 +1,19 @@
+% witness: cond-mat0409673 (`\documentstyle[aps,preprint,epsbox]{revtex}`), cond-mat9906231, astro-ph0001273
+%   (`\documentstyle[epsbox,12pt]{article}`)
+% oracle:  pdflatex (TL 2025 has no revtex 3; the same option on `{article}`) with 1007.4418's epsbox.sty 0 errors:
+%   latex209.def:125 `\RequirePackage\@unusedoptionlist` loads the option's .sty; without the file, 3 `!` ("File
+%   `epsbox.sty' not found", Emergency stop)
+% engines: rust MAINDEC10a = 1 error (`\epsfile` undefined), the option an Info only; Perl the same
+% expect:  0 errors, 0 warnings; the figure is a graphic 10cm wide
+% status:  RED (MAINDEC10a) -> GREEN (EPSBOX)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<graphics graphic="f.eps" options="width=284.52756pt,keepaspectratio=true" xml:id="S0.F1.g1"/>`
+\documentstyle[aps,preprint,epsbox]{revtex}
+\begin{document}
+Text.
+\begin{figure}
+\epsfile{file=f.eps,width=10cm}
+\caption{One.}
+\end{figure}
+\end{document}

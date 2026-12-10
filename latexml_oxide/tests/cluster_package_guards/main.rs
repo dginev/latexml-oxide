@@ -548,6 +548,8 @@ mod perfect_kernel_batcheofbind;
 /// EOFRUNAWAY: at the true end of input a macro re-requesting an argument it missed there is abandoned, TeX's "File
 /// ended while scanning use of", where Perl's put-back reruns it to the error cap (2511.11682, 2510.17429).
 mod perfect_kernel_batcheofrunaway;
+/// EPSBOX: epsbox.sty's user layer over `\includegraphics`; a shipped copy is read after the binding.
+mod perfect_kernel_batchepsbox;
 /// EQALIGNNO: equations.sty's `{eqalignno}`/`{eqalignno*}` are the kernel eqnarray over its two columns, numbered row by
 /// row (KNOWN_PERL_ERRORS #1423).
 mod perfect_kernel_batcheqalignno;

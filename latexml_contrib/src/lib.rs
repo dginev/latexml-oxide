@@ -172,6 +172,7 @@ pub mod elife_cls;
 pub mod emlines_sty;
 pub mod entics_cls;
 pub mod envmath_sty;
+pub mod epsbox_sty;
 pub mod equations_sty;
 pub mod eso_pic_sty;
 pub mod examdesign_cls;
@@ -591,6 +592,7 @@ pub const BINDINGS: &[(&str, &str, BindingLoader)] = &[
   ("datetime", "sty", datetime_sty::load_definitions),
   ("ecrc", "sty", ecrc_sty::load_definitions),
   ("emlines", "sty", emlines_sty::load_definitions),
+  ("epsbox", "sty", epsbox_sty::load_definitions),
   ("hypdestopt", "sty", hypdestopt_sty::load_definitions),
   ("hyphenat", "sty", hyphenat_sty::load_definitions),
   ("l3draw", "sty", l3draw_sty::load_definitions),
