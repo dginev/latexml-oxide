@@ -6158,8 +6158,8 @@ pub fn lock_holds_against(cs: &str, copies_interface: impl FnOnce() -> bool) -> 
 
 /// Whether a lock against the class and package files on `cs` holds against this redefinition. Most such locks hold
 /// against every one. One that holds only against a COPY of the binding's interface (`"{cs}:locked@copies"`: amsthm's
-/// proof, amsthm_sty.rs) holds against a redefinition taking an optional argument with a default first
-/// ([`takes_optional_first`]) — amsthm.sty:431's own
+/// proof and `\newtheorem`, amsthm_sty.rs) holds against a redefinition that copies it ([`copies_locked_interface`]):
+/// for the proof, one taking an optional argument with a default first ([`takes_optional_first`]) — amsthm.sty:431's own
 /// `{proof}[1][\proofname]`, which smfart.cls:1194, ijmart.cls:336 or thuthesis.cls:4052 re-implement over a
 /// `\trivlist` — and lets one with a head of its own through (fascicules.sty:142 `{\textbf{D\'emonstration:} \par}`,
 /// NotesTeX.sty:124, a paper's own `\renewenvironment{proof}{…Beweisskizze:…}{…$\blacksquare$}`), whose head text
@@ -6431,7 +6431,7 @@ fn redefinition_locked(cs: &str, definition: &Stored) -> bool {
   }
   let holds = crate::definition::origin::current_origin()
     != crate::definition::origin::DefinitionOrigin::Document
-    && files_lock_holds(cs, || takes_optional_first(definition));
+    && files_lock_holds(cs, || copies_locked_interface(cs, definition));
   if !holds {
     drop_copies_lock_aside(cs);
   }
@@ -6479,6 +6479,28 @@ pub fn record_redefined_default(token: &Token, default: Tokens) {
     Stored::Tokens(default),
     Some(Scope::Global),
   );
+}
+
+/// Whether `definition` copies the interface the copies lock on `cs` protects ([`files_lock_holds`]): where the lock
+/// names the internal its copies call (`"{cs}:locked@calls"`), a definition whose body calls it — amsthm.sty:77's
+/// `\renewcommand{\newtheorem}{\@ifstar{\@xnthm *}{\@xnthm \relax}}`, which icmart.cls:1014 inlines (math0512035),
+/// against a class's own `\newtheorem` (IEEEtran, asme2ej); else one taking an optional argument with a default first
+/// ([`takes_optional_first`], amsthm's proof).
+pub fn copies_locked_interface(cs: &str, definition: &Stored) -> bool {
+  let called = arena::get(s!("{cs}:locked@calls")).and_then(|_| {
+    match lookup_value(&s!("{cs}:locked@calls")) {
+      Some(Stored::Token(internal)) => Some(internal),
+      _ => None,
+    }
+  });
+  // (by name: the copy defines the internal itself, so its meaning is the copy's own)
+  match called {
+    Some(internal) => matches!(definition, Stored::Expandable(defn)
+      if matches!(defn.get_expansion(), Some(ExpansionBody::Tokens(body))
+        if body.unlist_ref().iter().any(|t| t.get_catcode() == Catcode::CS
+          && t.get_cs_name() == internal.get_cs_name()))),
+    None => takes_optional_first(definition),
+  }
 }
 
 /// Whether a definition takes an optional argument first whose default is not empty — `[1][\proofname]`
@@ -8198,7 +8220,7 @@ pub fn let_i(token1: &Token, token2: &Token, scope: Option<Scope>) {
     && token1.with_cs_name(|cs| arena::get(s!("{cs}:locked@files")).is_some_and(lookup_bool_sym))
   {
     let cs = token1.with_cs_name(|cs| cs.to_string());
-    let holds = files_lock_holds(&cs, || takes_optional_first(&meaning));
+    let holds = files_lock_holds(&cs, || copies_locked_interface(&cs, &meaning));
     if holds && !matches!(meaning, Stored::None) {
       restore_cleared_binding(token1);
       let _ = after_assignment();

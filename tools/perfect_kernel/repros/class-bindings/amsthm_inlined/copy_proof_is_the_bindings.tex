@@ -1,0 +1,10 @@
+% witness: 1209.0223 (ap-jnmp.cls:1109-1118 inlines amsthm 2.20's {proof} alone, its theorems the kernel's)
+% oracle:  pdflatex TL 2025: 0 `!`, "Proof. Clear from the axioms. QED Sketch. Count. QED"
+% engines: rust MAINDEC10a = 0 errors, 2 trivlist items; perl = 0 errors, 2 <theorem class="ltx_theorem_proof">
+% expect:  0 errors 0 warnings; two <proof>, the first titled "Proof.", the second "Sketch."
+% status:  RED (MAINDEC10a) -> GREEN (AMSTHMMARKUP)
+\documentclass{proofcopy}
+\begin{document}
+\begin{proof} Clear from the axioms. \end{proof}
+\begin{proof}[Sketch] Count. \end{proof}
+\end{document}

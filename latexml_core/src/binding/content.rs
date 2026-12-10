@@ -1483,6 +1483,10 @@ fn input_definitions_impl(
       // check `_loaded || _raw_loaded` to detect "any load happened".
       // The title-page setters the file defines are its own, even when a binding reads it
       // (`store_setters::mark_raw`).
+      // (a class read raw for want of a binding, which carries amsthm's interface: the binding first)
+      if as_type == "cls" && !options.noltxml {
+        route_inlined_bindings(&filename, &file)?;
+      }
       let setters_before = crate::binding::store_setters::snapshot()?;
       let class_read = (as_type == "cls").then(crate::binding::store_setters::RawClassRead::begin);
       // (a binding's own raw read of a file is a request of its own, which TeX's `\RequirePackage` would make)
@@ -3366,6 +3370,42 @@ fn binding_base_class_stands_for(name: &str) -> Result<bool> {
     )
   );
   Ok(true)
+}
+
+/// Load the amsthm binding ahead of the raw read of a class (`request`, the file at `path`) that inlines amsthm.sty's
+/// interface — its `\renewcommand{\newtheorem}{\@ifstar{\@xnthm *}…}` (amsthm.sty:77), `\newcommand{\newtheoremstyle}[9]`
+/// (:236) or `{proof}[1][\proofname]` (:431) — with its own declaration commented out (icmart.cls:977-1375, math0512035;
+/// emsprocart.cls, math0612455; ap-jnmp.cls:1109-1118's proof alone, 1209.0223): the copy is routed to the binding whose
+/// command set it defines (FIDELITY_CHARTER §5), whose locks then keep its theorems and proof against the copy's
+/// (amsthm_sty.rs). Perl never reads such a class (OmniBus, Package.pm:2702-2733); `\@ifpackageloaded{amsthm}` holds
+/// where LaTeX's does not (OXIDIZED_DESIGN_DIVERGENCES #1279).
+fn route_inlined_bindings(request: &str, path: &str) -> Result<()> {
+  static AMSTHM: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(concat!(
+      r"\\renewcommand\s*\{?\s*\\newtheorem\s*\}?\s*\{\s*\\@ifstar\s*\{\s*\\@xnthm\s*\*",
+      r"|\\newcommand\s*\{?\s*\\newtheoremstyle\s*\}?\s*\[\s*9\s*\]",
+      r"|\\newenvironment\s*\{\s*proof\s*\}\s*\[\s*1\s*\]\s*\[\s*\\proofname\s*\]"
+    ))
+    .unwrap()
+  });
+  if load_recorded("amsthm.sty") || pathname::is_literaldata(path) {
+    return Ok(());
+  }
+  let Some(text) = source_text(path) else {
+    return Ok(());
+  };
+  if !source_code_lines(&text).any(|code| AMSTHM.is_match(code)) {
+    return Ok(());
+  }
+  Info!(
+    "provide",
+    request,
+    s!("The class {request} inlines amsthm's interface: the amsthm binding is loaded first")
+  );
+  require_package("amsthm", RequireOptions {
+    notex: Some(true),
+    ..RequireOptions::default()
+  })
 }
 
 /// The text of the file at `path`: a `{filecontents}` virtual file, else the file on disk, each byte a character.

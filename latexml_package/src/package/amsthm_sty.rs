@@ -362,6 +362,16 @@ LoadDefinitions!({
     AssignValue!("\\endproof:locked@files" => true, Some(Scope::Global));
     AssignValue!("\\proof:locked@copies" => Stored::Token(T_CS!("\\@proof")), Some(Scope::Global));
   }
+  // So is its `\newtheorem` (`\lx@amsthm@newtheorem`, above), against a copy of amsthm.sty:77's — the one whose body
+  // calls `\@xnthm` (`:locked@calls`, state.rs `copies_locked_interface`) — which a class that inlines amsthm runs over
+  // it (icmart.cls:1014, math0512035; emsprocart.cls:1017, math0612455): its theorems were trivlists, their labels on
+  // the section. A class's own `\newtheorem` goes through (IEEEtran 1911.01952, asme2ej 2210.14434). The binding is
+  // loaded ahead of such a class (content.rs `route_inlined_bindings`). OXIDIZED_DESIGN_DIVERGENCES #1279.
+  if !borrowing {
+    AssignValue!("\\newtheorem:locked@files" => true, Some(Scope::Global));
+    AssignValue!("\\newtheorem:locked@copies" => Stored::Token(T_CS!("\\lx@amsthm@newtheorem")), Some(Scope::Global));
+    AssignValue!("\\newtheorem:locked@calls" => Stored::Token(T_CS!("\\@xnthm")), Some(Scope::Global));
+  }
 
   // from older versions of amsthm.sty. amsthm.sty itself defines none of them, so they are provided only: after
   // theorem.sty (whose binding borrowed amsthm), the real load keeps theorem.sty's own, which set theorem.sty's
