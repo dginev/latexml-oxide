@@ -53,8 +53,8 @@ LoadDefinitions!({
 \def\lx@epsbox@graphic#1#2{\edef\lx@epsbox@keys{#1}\expandafter\lx@epsbox@include\expandafter{\lx@epsbox@keys}{#2}}
 \def\lx@epsbox@include#1#2{\lx@Gin@include[#1]{#2}}"
   );
-  // :303-306 the draft switch: TeX frames the file name; a no-op here, as Perl's epsfig `\psdraft`
-  // (epsfig.sty.ltxml:62)
+  // :303-306 the draft switch: TeX frames the file name; here it sets a flag nothing reads, so the figure shows, as
+  // Perl's epsfig makes `\psdraft` a no-op (epsfig.sty.ltxml:62)
   RawTeX!(
     r"\newif\if@psdraft
 \let\psdraft=\@psdrafttrue
