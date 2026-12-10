@@ -64,9 +64,8 @@ Every change, with its guard tests and design references, is listed in
   install from a checkout with `cargo install --path latexml_oxide --features extended-install`.
 - **Confinement:** archive inputs, and every `cortex_worker` job, are now always confined: a file the document names
   outside its roots (by `../` or an absolute path) is refused with `Error:refused_file`, and a `\graphicspath` outside
-  them is dropped with a Warning. Pass
-  `--paranoid-input` to confine an untrusted `.tex` file or folder too, and give it a `--dest` in an empty folder,
-  since a confined document may read every file of the destination's folder.
+  them is dropped with a Warning. Pass `--paranoid-input` to confine an untrusted `.tex` file or folder too, and give it
+  a `--dest` in an empty folder, since a confined document may read every file of the destination's folder.
 - **Graphic sizes change:** HTML pixel sizes use the CSS inch (96 px, was 100), so a graphic given a width is about
   4 % smaller; natural-size rasters follow their file's resolution. `latexml.sty`'s `dpi=` still sets another
   basis. A float states `panelline`/`panelwidth` only where its widths are exact; `panelrows`, `panelspan` and the
