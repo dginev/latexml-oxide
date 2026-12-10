@@ -1,6 +1,7 @@
 % witness: cs0102021 (its colacl.sty read raw: four `\newcite`s printed "?)"), cmp-lg9704011 (its aclap.sty)
-% mechanism: a paper's own aclap.sty is not read beside the binding (FIDELITY_CHARTER §5): the copy's `\newcite`
-%   reads the `\b@key` data our `\bibitem` does not write. The guard writes a stand-in aclap.sty beside the document.
+% mechanism: a paper's own aclap.sty is read after the binding as a stand-in's copy (OD #731), the binding's `\newcite`
+%   holding over the copy's (FIDELITY_CHARTER §5), which reads the `\b@key` data our `\bibitem` does not write. The
+%   guard writes a minimal aclap.sty beside the document.
 % oracle:  pdflatex 0 errors (with cmp-lg9704011's aclap.sty): "New Chen and Lee (1994) says."
 % engines: rust MAINDEC10a with the stand-in 1 error (`\citename` undefined), "New ?) says."; with cmp-lg9704011's
 %   aclap.sty 0 errors, 1 Warning (Citation undefined), "?)"; Perl not run

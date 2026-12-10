@@ -78,9 +78,10 @@ fn colacl_citation_notes() {
   }
 }
 
-/// A paper's own aclap.sty beside it is not read (FIDELITY_CHARTER §5: a binding wins over a shipped copy): the copy's
-/// `\newcite` reads the `\b@key` data our `\bibitem` does not write, and printed "?)" (cs0102021's colacl.sty,
-/// cmp-lg9704011's aclap.sty). The stand-in is written here, from scratch. RED on MAINDEC10a: 1 error, "New ?) says.".
+/// A paper's own aclap.sty beside it is read as a stand-in's copy, and the binding's `\newcite` holds over the copy's
+/// (FIDELITY_CHARTER §5: a binding wins over a shipped copy; OXIDIZED_DESIGN_DIVERGENCES #731), which reads the `\b@key`
+/// data our `\bibitem` does not write and printed "?)" (cs0102021's colacl.sty, cmp-lg9704011's aclap.sty). The
+/// copy is written here, from scratch. RED on MAINDEC10a: 1 error, "New ?) says.".
 #[test]
 fn aclap_shipped_copy_yields_to_binding() {
   let tex = include_str!(

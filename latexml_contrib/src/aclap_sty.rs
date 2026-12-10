@@ -1,7 +1,8 @@
 //! The 1994-2000 ACL and COLING proceedings styles, none in TeX Live: aclap.sty (ANLP-94), colacl.sty (COLING-ACL
 //! 1998), and eaclap.sty and colap.sty, whose papers cite alike (no copy found). One binding for the family
-//! (FIDELITY_CHARTER §5); a paper's own copy is not read, as its `\newcite` reads the `\b@key` data our `\bibitem`
-//! does not write ("?)").
+//! (FIDELITY_CHARTER §5). A paper's own copy is read after it as a stand-in's (author_files.rs;
+//! OXIDIZED_DESIGN_DIVERGENCES #731): the binding's forms hold over the copy's, whose `\newcite` reads the `\b@key`
+//! data our `\bibitem` does not write ("?)", cs0102021).
 //! The citations are natbib's author-year ones, borrowed (no style loads natbib): the `.bbl` label
 //! `\protect\citename{Names}Year` (acl.bst) is natbib's `\citename` label (natbib_sty.rs `\lx@NAT@parselabel`).
 //! Witnesses cmp-lg9504027, cmp-lg9605007 (aclap), cs0008014, cmp-lg9805008 (colacl).
