@@ -31,12 +31,34 @@ show_mirrors() {
   fi
 }
 
+# ensure_ubuntu_index <seconds>: some runners come up with no Ubuntu source loaded — `apt-get update` fetches only
+# packages.microsoft.com although the mirror list names the archive, and every install then fails "Unable to locate
+# package" (ubuntu-26.04 images 20261207.23 and 20261207.648, 2026-12-10; intermittent: other runners on the same image
+# version install fine). When the update left no Ubuntu index, add the archive for this release explicitly and update
+# again; a runner whose sources work never reaches the fallback.
+ensure_ubuntu_index() {
+  local secs=$1
+  compgen -G '/var/lib/apt/lists/*ubuntu.com_ubuntu_dists_*' >/dev/null && return 0
+  local codename
+  codename=$(. /etc/os-release && echo "$VERSION_CODENAME")
+  echo "::warning::apt update loaded no Ubuntu index; adding archive.ubuntu.com for ${codename}"
+  printf '%s\n' \
+    'Types: deb' 'URIs: http://archive.ubuntu.com/ubuntu/' \
+    "Suites: ${codename} ${codename}-updates ${codename}-backports" \
+    'Components: main restricted universe multiverse' 'Signed-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg' '' \
+    'Types: deb' 'URIs: http://security.ubuntu.com/ubuntu/' "Suites: ${codename}-security" \
+    'Components: main restricted universe multiverse' 'Signed-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg' |
+    sudo tee /etc/apt/sources.list.d/ci-ubuntu-fallback.sources >/dev/null
+  sudo timeout -k 10 "$secs" "${APT[@]}" update
+}
+
 # fetch <seconds> <package>...: refresh the indexes and download every archive the install needs, each
 # within <seconds>.
 fetch() {
   local secs=$1
   shift
   sudo timeout -k 10 "$secs" "${APT[@]}" update &&
+    ensure_ubuntu_index "$secs" &&
     sudo timeout -k 10 "$secs" "${APT[@]}" install -y --no-install-recommends --download-only "$@"
 }
 
