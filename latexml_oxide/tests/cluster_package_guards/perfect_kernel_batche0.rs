@@ -3398,7 +3398,9 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   ("latexml_core/src/whatsit.rs", 4),
   // (R423FIX, 30 -> 29: `\comment` finds `\endcomment` in its raw lines, as amstex.tex:293-298 does, no line equality)
   ("latexml_engine/src/amstex.rs", 29),
-  ("latexml_engine/src/base_parameter_types.rs", 54),
+  // (QBEZIERSEP, 54 -> 60: `skip_to_pair` reads a delimited parameter `#n(` as tex.web §392 does — the `(` delimiter
+  // matched by catcode and character, the brace count by catcode 1/2, the `\par` and marker stops —, TeX's own reading)
+  ("latexml_engine/src/base_parameter_types.rs", 60),
   ("latexml_engine/src/base_xmath.rs", 13),
   ("latexml_engine/src/bibtex.rs", 9),
   ("latexml_engine/src/etex.rs", 15),
