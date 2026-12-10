@@ -1,5 +1,18 @@
 ## Rows
 
+v0.8.1:
+
+  - MODELESSENVLR — [digestion] (regression of LRDISPLAY, synthetic) a binding environment declared with no `mode`
+    digests its body in restricted horizontal mode (Package.pm:1902; KNOWN_PERL_ERRORS #576), where TeX's body is a
+    paragraph: since LRDISPLAY a `\[` there is an empty formula and its `\]` errs, as `$$` there already was —
+    `{landscape}` (lscape, pdflscape), `{threeparttable}`, `{alltt}`, `{epigraphs}`, `{preview}`, `{titlingpage}`,
+    `{floatingfigure}`, `{savequote}` (pdflatex 0 `!`, a display each; MAINDEC10c a display each; LRDISPLAY 1 Error each,
+    no display). `{sideways}` is LR in TeX too (pdflatex errs once). Of 35,245 census papers, 7 without amsmath put `\[` in
+    an environment of a scanned name (1101.3497, 0906.1361, 1912.02648, 2407.03991, 2601.01113, 2604.14361,
+    2605.02648): all byte-identical. Fix: mark the frame a mode-less environment binds and let `\[` and the primitive `$`
+    open the display there, or give such bodies the mode TeX's macro pair has (the 64ra census lists 65); repro
+    `paragraph-mode/lr_display_in_a_modeless_binding_environment.tex` (RED); 3
+
 LONG_TAIL (v0.8.2+):
 
   - AMSLRDISPLAY — [digestion] amsmath's `\[` (`\begin{equation*}`, amsmath.sty:2950), `{displaymath}` (latex.ltx:15734
@@ -27,12 +40,15 @@ LONG_TAIL (v0.8.2+):
   `\tableline`, `\mbox{` or `\colhead{`, in the TooManyErrors, `\lx@begin@alignment` and `expected:$` sets) all
   convert with 0 Errors (20 were `Fatal:TooManyErrors`): 2010.14737, astro-ph9910347, 1510.01342, 2301.07697 101 → 0,
   1608.00694 84 → 0. Guards `perfect_kernel_batchlrdisplay::*`.
-- The primitive `$$` already followed `mode>0` (Perl's TeX_Math.pool.ltxml:63 `BOUND_MODE` check): `\mbox{A $$x$$ B}`
+- The primitive `$$` already followed `mode>0` (Perl's TeX_Math.pool.ltxml:65 `BOUND_MODE` check): `\mbox{A $$x$$ B}`
   and `$$x$$ y` at an `l` cell's start were right before (no-regression guard
   `dollars_in_restricted_horizontal_mode_are_empty_formulas`).
-- The mode stack against TeX, `$$` and `\[` at 34 places (pdflatex `\everydisplay` count against ours): every place
-  where TeX opens a display ours does; ours opens one where TeX does not only in a short `\caption` and in
-  `\underline` (rows above).
+- The mode stack against TeX, `$$` and `\[` at 34 kernel places and 37 package environments (pdflatex `\everydisplay`
+  count against ours; two classes not in TL 2025 aside): ours opens a display where TeX does not in a short `\caption` and in `\underline`, and no longer
+  opens one where TeX does in the binding environments of row MODELESSENVLR; everywhere else ours and TeX agree.
+- Unchanged edges: `\[` in inline math (`$a \[ b \] c$`) — pdflatex 2 `!` (latex.ltx's `\ifmmode\@badmath`, twice), no
+  display; ours 1 Error and a display, the math path as before. `\[[x]` first in an `array` cell — pdflatex 1 `!`, "[x]"
+  in the cell; ours 0 Errors (MAINDEC10c 6), "[x]" in the cell: the helper is expanded before the cell's math begins.
 - A failed `\]` outside math keeps the space after it, where latex.ltx:15730 ends `\]` with `\ignorespaces`
   (`\text{in \[ q \] out}`: ours "in  q  out", TeX "in␣[]␣q␣out"); whitespace only.
 - Placement (LONG_TAIL.md rule 2): "a task whose reach is shown under 200 articles, or which is synthetic-only"; and

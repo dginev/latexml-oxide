@@ -146,7 +146,7 @@ fn deluxetable_row_label_is_text() {
 }
 
 /// No-regression guard (the brief's cases b and g; green before LRDISPLAY): the primitive `$$` in an `\mbox` and at
-/// the start of an `l` cell is an empty formula, as TeX_Math.pool.ltxml:63 has it. pdflatex 0 `!`, "A x B", "x y".
+/// the start of an `l` cell is an empty formula, as TeX_Math.pool.ltxml:65 has it. pdflatex 0 `!`, "A x B", "x y".
 #[test]
 fn dollars_in_restricted_horizontal_mode_are_empty_formulas() {
   let (log, xml) = convert_with(repro!("lr_display_dollars_in_an_mbox.tex"), Some(PRELOAD));
