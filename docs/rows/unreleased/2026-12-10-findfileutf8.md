@@ -14,7 +14,8 @@ v0.8.1:
 
 LONG_TAIL:
 
-  - BINDCASEFOLD — [io] a request differing from a built-in binding's name only in ASCII case (`\IfFileExists{Keyval.sty}`,
-    `AMSSYMB.STY`) finds that binding, as Perl's `/i` fallback does (Pathname.pm:373, :392), where pdflatex on a
-    case-sensitive file system says no (kpathsea folds case only outside system trees, texmf.cnf:789); guard row P of
-    `perfect_kernel_batchfindfileutf8` pins today's answer. Kept as Perl parity; synthetic; 1
+  - BINDCASEFOLD — [io] a request differing from a built-in binding's name only in ASCII case
+    (`\IfFileExists{Keyval.sty}`, `AMSSYMB.STY`) finds that binding, as Perl's `/i` fallback does (Pathname.pm:373,
+    :392), where pdflatex on a case-sensitive file system says no (kpathsea folds case only outside system trees,
+    texmf.cnf:789); guard row P of `perfect_kernel_batchfindfileutf8` pins today's answer. Kept as Perl parity;
+    synthetic; 1
