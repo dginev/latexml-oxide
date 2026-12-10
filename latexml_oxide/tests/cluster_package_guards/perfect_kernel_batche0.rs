@@ -3403,7 +3403,9 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // (QBEZIERSEP r1, 60 -> 65: `whole_pair_follows` reads `\@bezier`'s `(#2,#3)` delimiters `,` and `)` as the `(`;
   // `starts_a_number` tests a coordinate's first token by catcode and character, tex.web §440-§442's number syntax; the
   // scan stops at the control sequence `\end`, tested by name as §392 tests `\par`)
-  ("latexml_engine/src/base_parameter_types.rs", 65),
+  // (QBEZIERSEP r2, 65 -> 66: the scan pairs `\begin` with `\end`, and the current environment's own `\X` with `\endX`
+  // (`\@currenvir` or a bare frame's record), by name as the `\end` stop was)
+  ("latexml_engine/src/base_parameter_types.rs", 66),
   ("latexml_engine/src/base_xmath.rs", 13),
   ("latexml_engine/src/bibtex.rs", 9),
   ("latexml_engine/src/etex.rs", 15),

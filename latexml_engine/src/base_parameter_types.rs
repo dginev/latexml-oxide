@@ -81,11 +81,18 @@ fn optional_arg_reversion(
 /// Reads raw tokens into `read` up to `delimiter` at brace depth 0, which stays unread: a TeX delimited parameter's
 /// scan (tex.web §392), unexpanded and balanced. False where TeX's scan fails, all read kept in `read`: a `\par` (the
 /// readers are plain `\def`s, not `\long`), an extra `}` (§395), a marker, the input's end, or a column end at
-/// alignment brace count 0, whose template TeX would insert (§342, §789; [`read_token`] would run it). Also false at an
-/// `\end` at depth 0, where TeX reads on but leaves the environment open, so pdflatex errs at a later `\end`. (A `\\`
-/// is crossed, as in TeX: its `\cr` comes only by expansion.)
-fn scan_to_delimiter(read: &mut Vec<Token>, delimiter: Token) -> Result<bool> {
+/// alignment brace count 0, whose template TeX would insert (§342, §789; [`read_token`] would run it). Also false, where
+/// TeX reads on, unless the `environments` commands crossed at depth 0 pair up, each start with an end after it: an end
+/// no start opened (an `\end`, the current environment's `\endX`) stops the scan, and a start left open at the
+/// delimiter fails it (OXIDIZED_DESIGN_DIVERGENCES #1285). (A `\\` is crossed, as in TeX: its `\cr` comes only by
+/// expansion.)
+fn scan_to_delimiter(
+  read: &mut Vec<Token>,
+  delimiter: Token,
+  environments: &[(Token, Token)],
+) -> Result<bool> {
   let mut depth = 0usize;
+  let mut open = vec![0usize; environments.len()];
   loop {
     if has_reading_alignment()
       && align_group_count() == 0
@@ -98,7 +105,8 @@ fn scan_to_delimiter(read: &mut Vec<Token>, delimiter: Token) -> Result<bool> {
     };
     if depth == 0 && token == delimiter {
       unread_one(token);
-      return Ok(true);
+      // (nor is a start discarded without its end)
+      return Ok(open.iter().all(|&n| n == 0));
     }
     read.push(token);
     match token.get_catcode() {
@@ -106,15 +114,49 @@ fn scan_to_delimiter(read: &mut Vec<Token>, delimiter: Token) -> Result<bool> {
       Catcode::END if depth > 0 => depth -= 1,
       Catcode::END | Catcode::MARKER => return Ok(false),
       _ if token.noexpand_shadowed().unwrap_or(token) == T_CS!("\\par") => return Ok(false),
-      _ if depth == 0 && token == T_CS!("\\end") => return Ok(false),
+      Catcode::CS if depth == 0 => {
+        for ((start, end), open) in environments.iter().zip(open.iter_mut()) {
+          if token == *start {
+            *open += 1;
+          } else if token == *end {
+            if *open == 0 {
+              return Ok(false);
+            }
+            *open -= 1;
+          }
+        }
+      },
       _ => {},
     }
   }
 }
 
-/// Whether a coordinate's tokens can start the number latex.ltx's `\@defaultunitsset` scans (tex.web §440-§442: signs,
-/// a digit, `.`/`,`, a `'`/`"`/`` ` `` constant, or a control sequence that may expand to one); a braced coordinate is
-/// [`read_pair`]'s. Anything else is TeX's "Missing number".
+/// The environment commands a skipped scan pairs, each start with its end, by name as tex.web §392 tests `\par`:
+/// `\begin`/`\end`, and the current environment's own `\X`/`\endX`, `X` being `\@currenvir` (latex.ltx:15350, set by
+/// `\begin`) or a bare `\X`'s frame record, which sets no `\@currenvir`.
+fn environment_commands() -> Result<Vec<(Token, Token)>> {
+  let mut commands = vec![(T_CS!("\\begin"), T_CS!("\\end"))];
+  let currenvir = T_CS!("\\@currenvir");
+  if lookup_meaning(&currenvir).is_some() {
+    let name = Expand!(Tokens!(currenvir)).to_string();
+    if !name.is_empty() {
+      commands.push((T_CS!(s!("\\{name}")), T_CS!(s!("\\end{name}"))));
+    }
+  }
+  if let (Some(start), Some(end)) = (
+    lookup_token("lx@env@bare@shown"),
+    lookup_token("lx@env@bare@end@shown"),
+  ) {
+    commands.push((start, end));
+  }
+  Ok(commands)
+}
+
+/// Whether a coordinate's tokens can start the number latex.ltx's `\@defaultunits` reads: each coordinate is
+/// `\dimexpr#2\unitlength\relax` (latex.ltx:16766-16767), so eTeX's expression grammar applies — signs, a digit,
+/// `.`/`,`, a `'`/`"`/`` ` `` constant, or a control sequence that may expand to one; a braced coordinate is
+/// [`read_pair`]'s. Anything else is TeX's "Missing number". (An empty item, valid there as `\dimexpr\unitlength`, is
+/// not taken: row PAIREMPTY.)
 fn starts_a_number(tokens: &[Token]) -> bool {
   match tokens.iter().find(|t| t.get_catcode() != Catcode::SPACE) {
     None => false,
@@ -133,13 +175,14 @@ fn starts_a_number(tokens: &[Token]) -> bool {
 /// and `#4`, so `\qbezier[20](0,0),(0,30),(0,60)` draws its curve (math0210428, math0502385, quant-ph0509019). Where
 /// TeX's scan fails ([`scan_to_delimiter`]), or `\@bezier`'s own `(#2,#3)` would (no `,`/`)` before a `\par`, or an
 /// item that is no number: "Missing number"), the tokens go back and the next `Pair` is missing, an Error: the text
-/// TeX would swallow is kept.
+/// TeX would swallow is kept (OXIDIZED_DESIGN_DIVERGENCES #1285).
 fn skip_to_pair() -> Result<()> {
+  let environments = environment_commands()?;
   let mut read = Vec::new();
-  if scan_to_delimiter(&mut read, T_OTHER!("("))? {
+  if scan_to_delimiter(&mut read, T_OTHER!("("), &environments)? {
     let skipped = read.len();
     // (an adjacent pair is read by `Pair` as ever)
-    if skipped == 0 || whole_pair_follows(&mut read)? {
+    if skipped == 0 || whole_pair_follows(&mut read, &environments)? {
       unread(Tokens::new(read.split_off(skipped)));
       return Ok(());
     }
@@ -150,15 +193,15 @@ fn skip_to_pair() -> Result<()> {
 
 /// Whether `(x,y)` follows, as `\@bezier#1(#2,#3)` reads it (latex.ltx:17103), each item starting a number; its
 /// tokens are appended to `read`.
-fn whole_pair_follows(read: &mut Vec<Token>) -> Result<bool> {
+fn whole_pair_follows(read: &mut Vec<Token>, environments: &[(Token, Token)]) -> Result<bool> {
   read.extend(read_token()?); // the `(`
   let x = read.len();
-  if !scan_to_delimiter(read, T_OTHER!(","))? || !starts_a_number(&read[x..]) {
+  if !scan_to_delimiter(read, T_OTHER!(","), environments)? || !starts_a_number(&read[x..]) {
     return Ok(false);
   }
   read.extend(read_token()?); // the `,`
   let y = read.len();
-  Ok(scan_to_delimiter(read, T_OTHER!(")"))? && starts_a_number(&read[y..]))
+  Ok(scan_to_delimiter(read, T_OTHER!(")"), environments)? && starts_a_number(&read[y..]))
 }
 
 /// Perl `ReadPair` (latex_constructs.pool.ltxml:4846-4870), the `Pair` parameter type's reader: `ArgWrap::Pair` if a

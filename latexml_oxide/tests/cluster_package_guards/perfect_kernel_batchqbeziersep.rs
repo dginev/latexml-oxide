@@ -1,7 +1,8 @@
 //! Guards for QBEZIERSEP: `\qbezier`, `\bezier` and pict2e's `\cbezier` discard what stands between their pairs, as the
 //! delimited parameters of latex.ltx:17102 `\def\bezier#1)#2(#3)#4(` and pict2e.sty:794 `\pIIe@@cbezier` do (the
 //! `SkipToPair` parameter type); the first pair is read as before. Where no whole pair follows (TeX's scan or
-//! `\@bezier`'s would fail, or the scan meets an `\end`) the Pair is missing, an `expected:Pair` Error as Perl's, and
+//! `\@bezier`'s would fail, or the scan meets an `\end` no `\begin` in it opened, or the current environment's own
+//! `\endX`) the Pair is missing, an `expected:Pair` Error as Perl's, and
 //! the text is kept. Witnesses math0210428, math0502385, quant-ph0509019; repros in
 //! `tools/perfect_kernel/repros/graphics-tikz/`.
 
@@ -216,6 +217,34 @@ fn qbezier_missing_pair_stops_at_a_paragraph_end_in_the_pair() {
 fn qbezier_missing_pair_stops_at_an_environment_end() {
   let xml = convert_missing_pairs(repro!("picture_qbezier_missing_pair_environment_end"), 1);
   assert_text_kept_after_picture(&xml, "B. (3,4) C.");
+}
+
+/// A missing third pair in a picture its own `\endpicture` ends, bare (the frame's record) and begun (`\@currenvir`):
+/// the scan stops there as at an `\end`, and the text stays (REV_QBEZIERSEP r1 S1, probe c05; OD #1285).
+#[test]
+fn qbezier_missing_pair_stops_at_its_own_environment_end() {
+  let xml = convert_missing_pairs(
+    repro!("picture_qbezier_missing_pair_own_environment_end"),
+    2,
+  );
+  let picture = |id: &str| PICTURE_PAIR_MISSING.replace("p1.pic1", id);
+  assert_all_elements(&xml, "p", &[], &[
+    format!("<p>A {} B. (3,4) C.</p>", picture("p1.pic1")),
+    format!("<p>D. {} E. (3,4) F.</p>", picture("p2.pic1")),
+    "<p>G.</p>".to_string(),
+  ]);
+}
+
+/// `\begin{small}x\end{small}` between two pairs, and two nested: discarded whole, as TeX's `#2`/`#4` (REV_QBEZIERSEP
+/// r1 S2, probe c03): the scan stops only at an `\end` no `\begin` in it opened.
+#[test]
+fn qbezier_balanced_environment_between_pairs() {
+  assert_clean_picture(
+    repro!("picture_qbezier_balanced_environment_between_pairs"),
+    r##"<picture fill="none" height="20.0pt" stroke="none" unitlength="1.0pt" width="40.0pt" xml:id="p1.pic1">
+      <bezier points="0,0 27.67,13.84 55.35,0" stroke="#000000" stroke-width="0.4"/>
+    </picture>"##,
+  );
 }
 
 /// A missing third pair before a tabular's `\\`: TeX's unexpanded scan crosses it (its `\cr` comes by expansion)

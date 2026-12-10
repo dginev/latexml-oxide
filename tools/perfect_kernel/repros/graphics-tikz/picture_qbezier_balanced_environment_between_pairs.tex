@@ -1,0 +1,14 @@
+% An environment begun and ended between two pairs, and two nested: TeX's #2/#4 discard them whole
+% (latex.ltx:17102), so the curve is drawn and "x"/"y" are gone. The SkipToPair scan counts each
+% \begin against an \end at brace depth 0 and stops only at an \end no \begin in the scan opened.
+% witness: REV_QBEZIERSEP r1 S2, probe c03; QBEZIERSEP round-2 probe d02 (the nested pair)
+% oracle:  pdflatex 0 errors; one curve; "A B." printed
+% engines: rust (MAINDEC10c) = 2 errors, "x (20,10) y (40,0)" as text; QBEZIERSEP round 1 = the same
+% expect:  0 errors; one <bezier> through (0,0) (20,10) (40,0); no text in the picture
+% status:  GREEN (QBEZIERSEP; guard perfect_kernel_batchqbeziersep::qbezier_balanced_environment_between_pairs)
+\documentclass{article}
+\begin{document}
+A \begin{picture}(40,20)
+\qbezier(0,0)\begin{small}x\end{small}(20,10)\begin{small}\begin{tiny}y\end{tiny}\end{small}(40,0)
+\end{picture} B.
+\end{document}
