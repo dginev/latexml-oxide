@@ -11,3 +11,10 @@ v0.8.1:
     slices `text` at a prefix of its full `to_lowercase()`, safe only because no `SPEAKS_FOR` phrase holds a `k`
     (U+212A KELVIN SIGN lowercases to ASCII `k`). Tagged `[frontmatter]`: the one fragile site found is
     the frontmatter reader's, over author-written names and affiliations; reach unmeasured; 1
+
+LONG_TAIL:
+
+  - BINDCASEFOLD — [io] a request differing from a built-in binding's name only in ASCII case (`\IfFileExists{Keyval.sty}`,
+    `AMSSYMB.STY`) finds that binding, as Perl's `/i` fallback does (Pathname.pm:373, :392), where pdflatex on a
+    case-sensitive file system says no (kpathsea folds case only outside system trees, texmf.cnf:789); guard row P of
+    `perfect_kernel_batchfindfileutf8` pins today's answer. Kept as Perl parity; synthetic; 1
