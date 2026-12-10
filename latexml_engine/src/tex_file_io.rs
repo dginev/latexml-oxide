@@ -2,11 +2,13 @@
 //!
 //! Core TeX Implementation for LaTeXML
 use crate::prelude::*;
-// A `psfile=` special's keys (Perl TeX_FileIO.pool.ltxml:181, :186). A value also ends at the end of the text, which
+// A `psfile=` special's keys (Perl TeX_FileIO.pool.ltxml:181, :186), read where dvips reads a keyword: at the start
+// or after a space, with spaces allowed around `=` (Perl `\bpsfile=`). A value also ends at the end of the text, which
 // arrives without its braces: Perl's `(?:\s|\})` misses a last key (KNOWN_PERL_ERRORS #1431).
 static PSFILE_REGEX: LazyLock<Regex> =
-  LazyLock::new(|| Regex::new(r"\bpsfile=(.+?)(?:\s|\}|$)").unwrap());
-static PSFILE_KEY_REGEX: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\bpsfile=").unwrap());
+  LazyLock::new(|| Regex::new(r"(?:^|\s)psfile\s*=\s*(.+?)(?:\s|\}|$)").unwrap());
+static PSFILE_KEY_REGEX: LazyLock<Regex> =
+  LazyLock::new(|| Regex::new(r"(?:^|\s)psfile\s*=").unwrap());
 static PSFILE_PROP_REGEXES: LazyLock<Vec<(&'static str, Regex)>> = LazyLock::new(|| {
   [
     "voffset", "hoffset", "hscale", "vscale", "hsize", "vsize", "angle",
@@ -15,11 +17,22 @@ static PSFILE_PROP_REGEXES: LazyLock<Vec<(&'static str, Regex)>> = LazyLock::new
   .map(|prop| {
     (
       prop,
-      Regex::new(&format!(r"\b{prop}=(.+?)(?:\s|\}}|$)")).unwrap(),
+      Regex::new(&format!(r"(?:^|\s){prop}\s*=\s*(.+?)(?:\s|\}}|$)")).unwrap(),
     )
   })
   .collect()
 });
+/// The specials dvips passes on as PostScript (`ps:`, `"`, `!`, `header=`): a `psfile=` in their text is no figure.
+const DVIPS_LITERAL_PREFIXES: [&str; 4] = ["ps:", "\"", "!", "header="];
+/// A `psfile=` key's value as dvips reads it, its leading number (`sscanf %f`: `50,vscale=40` is 50, `50.5` is 50.5);
+/// Perl's `int` drops the fraction (KNOWN_PERL_ERRORS #1431).
+static DVIPS_NUMBER_REGEX: LazyLock<Regex> =
+  LazyLock::new(|| Regex::new(r"^\s*[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?").unwrap());
+fn dvips_number(value: &str) -> Option<f64> {
+  DVIPS_NUMBER_REGEX
+    .find(value)
+    .and_then(|m| m.as_str().trim().parse().ok())
+}
 /// A numeric constant a dvips header special defines: `/Ldensity {0.25} def`, `/Tdensity {0.10}def`, `/x 3 def`.
 static PS_HEADER_NUMBER_REGEX: LazyLock<Regex> = LazyLock::new(|| {
   Regex::new(r"/([A-Za-z][A-Za-z0-9_.]*)\s*(?:\{\s*([-+]?(?:\d+\.?\d*|\.\d+))\s*\}\s*|([-+]?(?:\d+\.?\d*|\.\d+))\s+)def\b")
@@ -286,8 +299,12 @@ LoadDefinitions!({
     let special_str = arg.to_string();
     // recognize one special graphics inclusion case
     // The name as `\lx@special@graphics` reads it (trimmed, its quotes stripped); none makes no graphic.
-    let named = PSFILE_REGEX.captures(&special_str).map(|cap| cap.get(1).unwrap().as_str())
-      .filter(|graphic| !graphic.trim().trim_matches('"').is_empty());
+    let literal = DVIPS_LITERAL_PREFIXES.iter().any(|p| special_str.trim_start().starts_with(p));
+    let named = PSFILE_REGEX
+      .captures(&special_str)
+      .filter(|_| !literal)
+      .map(|cap| cap.get(1).unwrap().as_str())
+      .filter(|graphic| !graphic.trim().trim_matches('"').trim().is_empty());
     if let Some(graphic) = named {
       RequirePackage!("graphicx", searchpaths_only => true);
       let mut kv = Vec::new();
@@ -313,7 +330,7 @@ LoadDefinitions!({
       unread_vec(vec![T_BEGIN!(), T_OTHER!(graphic), T_END!()]);
       unread_vec(kv);
       unread_one(T_CS!("\\lx@special@graphics"));
-    } else if PSFILE_KEY_REGEX.is_match(&special_str) {
+    } else if !literal && PSFILE_KEY_REGEX.is_match(&special_str) {
       // dvips would include a figure here; a lost figure is counted (Perl: an Info).
       Warn!("expected", "special", s!("A psfile= special without a file name makes no graphic: {arg}"));
     } else {
@@ -370,23 +387,22 @@ LoadDefinitions!({
           let mut v_off: f64 = 0.0;
           for (key, value) in kv.get_pairs() {
             let s = value.to_string();
+            // dvips reads every key as a number (Perl `int` for the scales and offsets, a string for the rest).
+            let Some(n) = dvips_number(&s) else { continue };
             match key.as_str() {
-              "hscale" => if let Ok(n) = s.trim().parse::<f64>() {
-                options_vec.push(format!("xscale={}", n / 100.0));
-              },
-              "vscale" => if let Ok(n) = s.trim().parse::<f64>() {
-                options_vec.push(format!("yscale={}", n / 100.0));
-              },
-              "hsize" => options_vec.push(format!("width={}", s.trim())),
-              "vsize" => options_vec.push(format!("height={}", s.trim())),
-              "angle" => options_vec.push(format!("angle={}", s.trim())),
-              "hoffset" => h_off = s.trim().parse::<f64>().unwrap_or(0.0),
-              "voffset" => v_off = s.trim().parse::<f64>().unwrap_or(0.0),
+              "hscale" => options_vec.push(format!("xscale={}", n / 100.0)),
+              "vscale" => options_vec.push(format!("yscale={}", n / 100.0)),
+              "hsize" => options_vec.push(format!("width={n}")),
+              "vsize" => options_vec.push(format!("height={n}")),
+              "angle" => options_vec.push(format!("angle={n}")),
+              "hoffset" => h_off = n,
+              "voffset" => v_off = n,
               _ => {},
             }
           }
           if h_off != 0.0 || v_off != 0.0 {
-            options_vec.push(format!("trim={} {} 0 0", -h_off, -v_off));
+            // `+ 0.0` turns a negated zero into 0, as Perl prints it (`trim=-5 0 0 0`, not `-0`).
+            options_vec.push(format!("trim={} {} 0 0", -h_off + 0.0, -v_off + 0.0));
             options_vec.push("clip=true".to_string());
           }
         }

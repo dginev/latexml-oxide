@@ -1,0 +1,19 @@
+% mechanism: a `\special{psfile=…}` key is read where dvips reads a keyword: spaces around `=` (A, B: the name, a key,
+%   and the no-name Warning), a key only at the start or after a space (C: `,vscale=40` is part of hscale's value), a
+%   value's leading number (C, D: `50,vscale=40` is 50); a PostScript literal (`ps:`, `"`, `!`) is no figure (L). Perl
+%   TeX_FileIO.pool.ltxml:181, :186 (`\bpsfile=`), :217-238 (`int`). KNOWN_PERL_ERRORS #1431, OD #1282.
+% oracle:  a DVI special, so pdflatex cannot judge it: latex 0 `!` + dvips: A `50 @hscale`, then "No \special psfile was
+%   given" for the empty name; B `50 @hscale 40 @vscale`; C `50 @hscale 5 @hoffset`; D `100 @hsize`; L no figure
+% engines: rust PSFILELAST r0 (9d36349eea3): A Info only, then a no-name Info; B yscale only; C `yscale=0.4,trim=-0 -7 0
+%   0`; D `width=100,vsize=50,height=50`; L graphics `)` and `eps_bbox_plain.eps)`, a no-name Warning
+% expect:  0 errors, 1 warning (A's empty name); `<graphics>` A xscale=0.5, B xscale=0.5,yscale=0.4, C
+%   xscale=0.5,trim=-5 0 0 0,clip=true, D width=100; L three Infos, no graphic
+% status:  RED (PSFILELAST r0) -> GREEN (PSFILELAST r1); guard perfect_kernel_batchpsfilelast
+\documentclass{article}
+\begin{document}
+A \special{psfile = eps_bbox_plain.eps hscale=50} \special{psfile = }
+B \special{psfile=eps_bbox_plain.eps hscale = 50 vscale=40}
+C \special{psfile=eps_bbox_plain.eps hscale=50,vscale=40 hoffset=5,voffset=7}
+D \special{psfile=eps_bbox_plain.eps hsize=100,vsize=50}
+L \special{ps: 0 0 moveto (psfile=) show} \special{" (psfile=eps_bbox_plain.eps) show} \special{ps: /psfile=}
+\end{document}

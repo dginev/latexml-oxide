@@ -111,7 +111,8 @@ fn psfile_special_in_a_macro_body_keeps_its_last_argument() {
   );
 }
 
-/// `voffset` last: the offsets make the trim (Perl :232-238), whose bottom was 0 (dvips `10 @hoffset 20 @voffset`).
+/// `voffset` last: the offsets make a trim, Perl's mapping (TeX_FileIO.pool.ltxml:237-245), whose bottom was 0; dvips
+/// reads `10 @hoffset 20 @voffset` and moves the figure (row PSFILEOFFSETSHIFT).
 #[test]
 fn psfile_voffset_last_trims_the_bottom() {
   assert_clean_paragraph(
@@ -177,4 +178,69 @@ fn psfile_missing_file_keeps_its_warning() {
     ],
     "{log}"
   );
+}
+
+/// Spaces around the name's `=` (dvips `50 @hscale`, then "No \special psfile was given" for the empty name): was no
+/// graphic and an Info for each.
+#[test]
+fn psfile_spaces_around_the_name_equals_sign_are_read() {
+  let (log, p) = paragraph(
+    "",
+    r"A \special{psfile = fig1.eps hscale=50} \special{psfile = }",
+  );
+  assert_eq!((error_count(&log), warning_count(&log)), (0, 1), "{log}");
+  let warnings: Vec<&str> = log.lines().filter(|l| l.starts_with("Warning:")).collect();
+  assert_eq!(
+    warnings,
+    ["Warning:expected:special A psfile= special without a file name makes no graphic: psfile = "],
+    "{log}"
+  );
+  assert_eq!(
+    p,
+    r#"<p>A <graphics candidates="fig1.eps" graphic="fig1.eps" options="xscale=0.5" xml:id="p1.g1"/></p>"#,
+    "{log}"
+  );
+}
+
+/// Spaces around a key's `=` (dvips `50 @hscale 40 @vscale`): was `yscale` only, the figure out of proportion.
+#[test]
+fn psfile_spaces_around_a_key_equals_sign_are_read() {
+  assert_clean_paragraph(
+    r"B \special{psfile=fig1.eps hscale = 50 vscale=40}",
+    r#"<p>B <graphics candidates="fig1.eps" graphic="fig1.eps" options="xscale=0.5,yscale=0.4" xml:id="p1.g1"/></p>"#,
+  );
+}
+
+/// A value is its leading number and a key starts only after a space: `hscale=50,vscale=40` is dvips's `50 @hscale`
+/// alone, `hoffset=5,voffset=7` its `5 @hoffset`, `hsize=100,vsize=50` its `100 @hsize`. Was `yscale=0.4` (the other
+/// axis), `trim=-0 -7 0 0` and `width=100,vsize=50,height=50`.
+#[test]
+fn psfile_value_is_its_leading_number_and_a_comma_starts_no_key() {
+  assert_clean_paragraph(
+    r"C \special{psfile=fig1.eps hscale=50,vscale=40 hoffset=5,voffset=7} D \special{psfile=fig1.eps hsize=100,vsize=50}",
+    concat!(
+      r#"<p>C <graphics candidates="fig1.eps" graphic="fig1.eps" options="xscale=0.5,trim=-5 0 0 0,clip=true" xml:id="p1.g1"/>"#,
+      r#" D <graphics candidates="fig1.eps" graphic="fig1.eps" options="width=100" xml:id="p1.g2"/></p>"#
+    ),
+  );
+}
+
+/// A `psfile=` inside a PostScript literal (`ps:`, `"`) is text dvips passes on, no figure: an Info each. Was the
+/// graphics `)` and `fig1.eps)` and a no-name Warning.
+#[test]
+fn psfile_in_a_postscript_literal_is_no_figure() {
+  let (log, p) = paragraph(
+    "",
+    r#"L \special{ps: 0 0 moveto (psfile=) show} \special{" (psfile=fig1.eps) show} \special{ps: /psfile=}"#,
+  );
+  assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");
+  assert_eq!(
+    log
+      .lines()
+      .filter(|l| l.starts_with("Info:ignored:special"))
+      .count(),
+    3,
+    "{log}"
+  );
+  assert_eq!(p, r#"<p>L</p>"#, "{log}");
 }
