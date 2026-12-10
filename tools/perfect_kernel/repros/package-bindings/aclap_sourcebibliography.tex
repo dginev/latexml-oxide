@@ -1,0 +1,17 @@
+% witness: none in the corpus seen; aclap.sty:198-211, colacl.sty:312-322
+% mechanism: `{thesourcebibliography}` is a second bibliography headed "Sources of Attested Examples"
+% oracle:  pdflatex 0 errors (with cmp-lg9704011's aclap.sty): "References" then "Sources of Attested Examples" and
+%   "The Times. 1990."
+% engines: rust MAINDEC10a 2 errors (`\citename`, `{thesourcebibliography}` undefined); Perl not run
+% expect:  0 errors, 0 warnings; two bibliographies, the second titled "Sources of Attested Examples"
+% status:  GREEN (ACLAP)
+\documentstyle[aclap]{article}
+\begin{document}
+Example from \cite{Arnold:Relaxed}.
+\begin{thebibliography}{}
+\bibitem[\protect\citename{Arnold}1988]{Arnold:Relaxed} D. Arnold. 1988. Relaxed compositionality.
+\end{thebibliography}
+\begin{thesourcebibliography}{}
+\bibitem[\protect\citename{Times}1990]{Times:90} The Times. 1990.
+\end{thesourcebibliography}
+\end{document}

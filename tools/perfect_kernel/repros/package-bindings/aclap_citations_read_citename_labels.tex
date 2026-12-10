@@ -1,0 +1,21 @@
+% witness: cmp-lg9504027, cmp-lg9605007 (aclap); cs0008014, cmp-lg9805008 (colacl): acl.bst labels
+%   `\bibitem[\protect\citename{Names}Year]{key}`
+% mechanism: aclap.sty and its kin are in no TeX tree and had no binding: `\citename`, `\shortcite`, `\newcite`
+%   undefined. The binding gives aclap.sty:158-160's forms on natbib's author-year citations.
+% oracle:  pdflatex 0 errors (with cmp-lg9704011's aclap.sty): "Plain (Arnold et al., 1988), short (1992a), new Chen and
+%   Lee (1994) says, two (Arnold et al., 1988; Beaven, 1992a)."; authors First Author, Second Author
+% engines: rust MAINDEC10a 3 errors (`\shortcite`, `\newcite`, `\citename` undefined), keys printed; Perl 3 errors
+% expect:  0 errors, 0 warnings; pdflatex's sentence; two creators
+% status:  GREEN (ACLAP)
+\documentstyle[aclap]{article}
+\title{A Title}
+\author{First Author \\ Dept One \And Second Author \\ Dept Two}
+\begin{document}
+\maketitle
+Plain \cite{Arnold:Relaxed}, short \shortcite{Beaven:Lexicalist}, new \newcite{Chen:BagGen} says, two \cite{Arnold:Relaxed,Beaven:Lexicalist}.
+\begin{thebibliography}{}
+\bibitem[\protect\citename{Arnold \bgroup et al.\egroup }1988]{Arnold:Relaxed} D. Arnold. 1988. Relaxed compositionality.
+\bibitem[\protect\citename{Beaven}1992a]{Beaven:Lexicalist} J. Beaven. 1992a. Lexicalist unification.
+\bibitem[\protect\citename{Chen and Lee}1994]{Chen:BagGen} H. Chen and Y. Lee. 1994. Bag generation.
+\end{thebibliography}
+\end{document}

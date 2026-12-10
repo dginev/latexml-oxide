@@ -64,6 +64,7 @@ pub mod aamas_cls;
 pub mod abntex2cite_sty;
 pub mod achemso_cls;
 pub mod acl_sty;
+pub mod aclap_sty;
 pub mod aero_cls;
 pub mod agujournal2019_cls;
 pub mod aguplus_cls;
@@ -454,6 +455,11 @@ pub const BINDINGS: &[(&str, &str, BindingLoader)] = &[
   ("naacl", "sty", acl_sty::load_definitions),
   ("naaclhlt", "sty", acl_sty::load_definitions),
   ("tacl", "sty", acl_sty::load_definitions),
+  // The 1994-2000 ACL and COLING styles (aclap_sty.rs): one binding, under each name.
+  ("aclap", "sty", aclap_sty::load_definitions),
+  ("colacl", "sty", aclap_sty::load_definitions),
+  ("colap", "sty", aclap_sty::load_definitions),
+  ("eaclap", "sty", aclap_sty::load_definitions),
   // The NIPS style's descendants (iclr_sty.rs), each family by the name the versioned fallback strips its years to.
   ("iclr", "sty", iclr_sty::load_definitions),
   ("tmlr", "sty", iclr_sty::load_definitions),

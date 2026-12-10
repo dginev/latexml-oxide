@@ -266,7 +266,7 @@ raw mode.
 | `ws-procs9x6` | `.cls` | contributed | *alias of* `ws-rv9x6.cls` |
 | `ws-rv9x6` | `.cls` | contributed |  |
 
-## Packages (697)
+## Packages (701)
 
 | Name | Kind | Support | Note |
 |---|---|---|---|
@@ -285,6 +285,7 @@ raw mode.
 | `abntex2cite` | `.sty` | contributed, raw + overrides |  |
 | `accents` | `.sty` | ported |  |
 | `acl` | `.sty` | contributed |  |
+| `aclap` | `.sty` | contributed |  |
 | `acronym` | `.sty` | ported |  |
 | `actuarialangle` | `.sty` | ported, raw + overrides |  |
 | `adjmulticol` | `.sty` | beyond Perl |  |
@@ -420,6 +421,8 @@ raw mode.
 | `cmpj2` | `.sty` | beyond Perl, raw + overrides |  |
 | `cmpj3` | `.sty` | beyond Perl, raw + overrides |  |
 | `codehigh` | `.sty` | beyond Perl, raw + overrides |  |
+| `colacl` | `.sty` | contributed | *alias of* `aclap.sty` |
+| `colap` | `.sty` | contributed | *alias of* `aclap.sty` |
 | `coling` | `.sty` | contributed | *alias of* `acl.sty` |
 | `collcell` | `.sty` | contributed |  |
 | `colm` | `.sty` | contributed | *alias of* `colm2025_conference.sty`; Stub for colm2025_conference.sty (COLM 2025 conference template), and the COLM family binding: registered also as `colm`, which the versioned fallback reaches from colm2024_conference, colm2024_arxiv … |
@@ -470,6 +473,7 @@ raw mode.
 | `doublespace` | `.sty` | ported |  |
 | `dsfont` | `.sty` | ported |  |
 | `eacl` | `.sty` | contributed | *alias of* `acl.sty` |
+| `eaclap` | `.sty` | contributed | *alias of* `aclap.sty` |
 | `ecrc` | `.sty` | contributed | ecrc.sty (Elsevier's journal-head style for elsarticle, v1.0 2009/09/21, v1.2a 2011/05/07): a stub of its setters, as it is in no TeX Live; a shipped copy is read alone. |
 | `ed` | `.sty` | ported, raw + overrides |  |
 | `ellipsis` | `.sty` | ported |  |

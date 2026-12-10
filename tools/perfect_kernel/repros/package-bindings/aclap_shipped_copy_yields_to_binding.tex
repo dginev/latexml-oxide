@@ -1,0 +1,15 @@
+% witness: cs0102021 (its colacl.sty read raw: four `\newcite`s printed "?)"), cmp-lg9704011 (its aclap.sty)
+% mechanism: a paper's own aclap.sty is not read beside the binding (FIDELITY_CHARTER §5): the copy's `\newcite`
+%   reads the `\b@key` data our `\bibitem` does not write. The guard writes a stand-in aclap.sty beside the document.
+% oracle:  pdflatex 0 errors (with cmp-lg9704011's aclap.sty): "New Chen and Lee (1994) says."
+% engines: rust MAINDEC10a with the stand-in 1 error (`\citename` undefined), "New ?) says."; with cmp-lg9704011's
+%   aclap.sty 0 errors, 1 Warning (Citation undefined), "?)"; Perl not run
+% expect:  0 errors, 0 warnings; one `citet` citation
+% status:  GREEN (ACLAP)
+\documentstyle[aclap]{article}
+\begin{document}
+New \newcite{Chen:BagGen} says.
+\begin{thebibliography}{}
+\bibitem[\protect\citename{Chen and Lee}1994]{Chen:BagGen} H. Chen and Y. Lee. 1994. Bag generation.
+\end{thebibliography}
+\end{document}
