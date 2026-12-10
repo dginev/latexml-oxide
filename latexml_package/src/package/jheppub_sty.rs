@@ -70,7 +70,10 @@ LoadDefinitions!({
       Ok(stored_map!("name" =>
         digest_in_group(T_CS!("\\acknowledgmentsname"))?))
     });
-  DefConstructor!("\\endacknowledgments", "</ltx:acknowledgements>");
+  // Perl "</ltx:acknowledgements>"; the end passes when a sectional unit closed it (OD #1275).
+  DefConstructor!("\\endacknowledgments", sub[document, _whatsit, _props] {
+    engine::latex_constructs::end_acknowledgements(document, "acknowledgments")?;
+  });
   // ltx:acknowledgements Tag (autoClose + inlist=toc) is global — set in
   // latex_constructs.rs (arXiv-fork 23771504 removed the binding-local copies).
 

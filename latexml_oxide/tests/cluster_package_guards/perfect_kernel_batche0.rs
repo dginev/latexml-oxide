@@ -3474,7 +3474,7 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   ("latexml_engine/src/tex.rs", 8),
   ("latexml_engine/src/tex_box.rs", 11),
   // (EOFPUTBACK fix 1, -1 each: `\string`'s and `\meaning`'s end-of-input `\relax` is `gullet::token_or_relax`'s)
-  ("latexml_engine/src/tex_character.rs", 9),
+  ("latexml_engine/src/tex_character.rs", 8),
   // (MEANINGPROTECT, 18 -> 20: `\meaning`'s robust-wrapper text names `\N␣` and `\N code` from the definition's name,
   // as latex.ltx's `\MakeRobust` names `\N␣`, and reads both by meaning, `has_meaning`)
   // (MEANINGPROTECT r2, 20 -> 21: `robust_binding_inner` reads the binding by meaning, `lookup_meaning`, for etoolbox's

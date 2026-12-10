@@ -1,0 +1,11 @@
+% witness: none (IEEEtran's own paper options, IEEEtran.cls:296-320)
+% oracle: pdflatex 0 errors, "PW=597.50787pt PH=845.04684pt"
+% engines: rust MAINDEC09c letter paper (the options set only the class's flags); Perl the same
+% expect: 0 Errors, 0 warnings; PW=597.50787pt PH=845.04684pt
+% mechanism: ieeetran_cls.rs `letterpaper`, `a4paper`, `cspaper` set the registers as IEEEtran.cls does
+% status: RED (MAINDEC09c) -> GREEN (BINDGAPS3)
+% preload: ar5iv.sty
+\documentclass[a4paper]{IEEEtran}
+\begin{document}
+Paper PW=\the\paperwidth\ PH=\the\paperheight\ TW=\the\textwidth. After.
+\end{document}

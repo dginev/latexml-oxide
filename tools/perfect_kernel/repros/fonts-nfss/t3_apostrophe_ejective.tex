@@ -1,0 +1,11 @@
+% witness: LaTeXML PR 2896 t/fonts/tipa.tex (`\textipa{p'a}`)
+% oracle:  pdflatex 0 `!`; T3 slot 39 is tipa's apostrophe, the IPA ejective mark (tipaman §3); tipa10.tfm has no
+%          ligature for `''`; outside T3 the apostrophe stays the right quote
+% engines: rust MAINDEC09c = p’a; Perl (PR 2896) pʼa
+% expect:  0 errors, 0 warnings; "pʼa kʼʼ" in T3, "it’s" outside
+% status:  RED (MAINDEC09c) -> GREEN (TIPA2896, t3_fontmap.rs)
+\documentclass{article}
+\usepackage{tipa}
+\begin{document}
+\textipa{p'a k''} it's
+\end{document}

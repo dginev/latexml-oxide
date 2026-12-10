@@ -1,0 +1,17 @@
+% witness: review REV_CAPINBLOCK finding 3 (caption first in a TikZ node minipage; the caption-last sibling is
+%          noindent_note_beside_a_captionof_in_a_tikz_node_minipage, 2008.05535's pgf caption hoist)
+% oracle:  pdflatex 0 errors: in the drawn rectangle "Figure 1: Cap q." / "Inside text."; "See 1."
+% engines: Perl `Warning:malformed:_CaptureBlock_` + 3 errors (toccaption, caption, para in `ltx:block`); rust MAINDEC09d
+%          the same, the text in the node's `svg:foreignObject`; CAPINBLOCKPR round 1 0 errors and "Inside text." moved
+%          out of the drawing, after `ltx:picture`
+% expect:  0 errors, the figure holding its caption and the drawing the text (row CAPTIKZLEAVE; the twin without
+%          `\noindent` moves the text out silently); until then Perl's verdict and its Errors (the last unwrap declines)
+% status:  RED (SHARED)
+\documentclass{article}
+\usepackage{tikz}
+\begin{document}
+\begin{figure}
+\begin{tikzpicture}\draw (0,0) rectangle (4,2);\node at (2,1) {\begin{minipage}{3cm}\caption{Cap q.}\label{fq}\par\noindent Inside text.\end{minipage}};\end{tikzpicture}
+\end{figure}
+See \ref{fq}.
+\end{document}

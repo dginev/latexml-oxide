@@ -4,7 +4,8 @@
 % engines: rust int36a = the symbols dropped, 8 Warnings ("T3 has no font map"), `\textbarb` a two-row table; 77x
 %          the letters, 0 Warnings; Perl reads no tipa.sty: 3 Errors
 %          (`\textipa`, `IPA` undefined), the symbols dropped
-% expect:  0 errors, 0 warnings; "A ə, ʃ, ʌ, ɲ and ɚʘʤɤ." "B ʃəŋ and tʃ C ə … ə … D ƀđʣ."
+% expect:  0 errors, 0 warnings; "A ə, ʃ, ʌ, ɲ and ɚʘʤɤ." "B ʃəŋ and tʃ C ə … ə … D ƀđʣ.";
+%          each `\textipa` an `ltx_tipa` text tagged und-fonipa (TIPA2896; oracle LaTeXML PR 2896 tipa.sty.ltxml:36-48)
 % status:  GREEN (77x, t3_fontmap.rs, t3enc_def.rs)
 \documentclass{article}
 \usepackage{tipa}

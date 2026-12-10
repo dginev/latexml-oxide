@@ -9,7 +9,8 @@ use super::perfect_kernel_batch57::{RAW, assert_elements, assert_elements_with};
 
 /// tipa's input convention (tipaman §3): in T3 the digits, capitals and `@ : ; " |` are IPA letters, `g` the
 /// single-storey ɡ, `""` and `||` the ligatures ˌ ǁ (tipa10.tfm), and tipa.sty's `\;` `\:` `\!` `\*` composites small
-/// capitals, retroflexes, implosives and turned letters. Red (int36a): the OT1 letters, "[D@”lIm@] 0123456789 ABC…".
+/// capitals, retroflexes, implosives and turned letters; each `\textipa` an `ltx_tipa` text tagged und-fonipa
+/// (TIPA2896; oracle LaTeXML PR 2896 tipa.sty.ltxml:36-48). Red (int36a): the OT1 letters, "[D@”lIm@] 0123456789 ABC…".
 /// Repro fonts-nfss/t3_tipa_input_letters_print.
 #[test]
 fn t3_tipa_input_letters_print() {
@@ -21,17 +22,13 @@ fn t3_tipa_input_letters_print() {
   assert_elements(tex, RAW, (0, 0), &[(
     "para",
     "p1",
-    "<para xml:id=\"p1\"><p>[\u{00F0}\u{0259}\u{02C8}l\u{026A}m\u{0259}] \
-     \u{0289}\u{0268}\u{028C}\u{025C}\u{0265}\u{0250}\u{0252}\u{0264}\u{0275}\u{0258} \
-     \u{0251}\u{03B2}\u{0255}\u{00F0}\u{025B}\u{0278}\u{0263}\u{0266}\u{026A}\u{029D}\u{0281}\u{028E}\u{0271}\u{014B}\
-     \u{0254}\u{0294}\u{0295}\u{027E}\u{0283}\u{03B8}\u{028A}\u{028B}\u{026F}\u{03C7}\u{028F}\u{0292} \u{0259} \
-     \u{0261} a\u{02D0} e\u{02D1} \u{02CC}a \u{02CC}\u{02C8}a \u{01C0} \u{01C1} \u{1D07} \u{0288} \u{0253} \
-     \u{029E}</p></para>",
+    r##"<para xml:id="p1"><p><text class="ltx_tipa" xml:lang="und-fonipa">[ðəˈlɪmə]</text> <text class="ltx_tipa" xml:lang="und-fonipa">ʉɨʌɜɥɐɒɤɵɘ ɑβɕðɛɸɣɦɪʝʁʎɱŋɔʔʕɾʃθʊʋɯχʏʒ ə ɡ</text> <text class="ltx_tipa" xml:lang="und-fonipa">aː eˑ ˌa ˌˈa ǀ ǁ ᴇ ʈ ɓ ʞ</text></p></para>"##,
   )]);
 }
 
-/// tipa's named symbols (t3enc.def's slots), the macro-made letters Unicode has (ƀ đ ʣ), `\tipaencoding`, the
-/// IPA environment and T3 in an `\mbox` in a formula. Red (int36a): the symbols dropped with 8 Warnings, `\textbarb` a
+/// tipa's named symbols (t3enc.def's slots), the macro-made letters Unicode has (ƀ đ ʣ), `\tipaencoding`, the IPA
+/// environment and T3 in an `\mbox` in a formula; each `\textipa` an `ltx_tipa` text tagged und-fonipa (TIPA2896;
+/// oracle LaTeXML PR 2896 tipa.sty.ltxml:36-48). Red (int36a): the symbols dropped with 8 Warnings, `\textbarb` a
 /// two-row table, "@" in the formula. Witness 2405.01972 (`\textipa{\textltailn}`). Repro
 /// fonts-nfss/t3_tipa_symbols_print.
 #[test]
@@ -45,24 +42,21 @@ fn t3_tipa_symbols_print() {
     (
       "para",
       "p1",
-      "<para xml:id=\"p1\"><p>A \u{0259}, \u{0283}, \u{028C}, \u{0272} and \
-       \u{025A}\u{0298}\u{02A4}\u{0264}.</p></para>",
+      r##"<para xml:id="p1"><p>A ə, ʃ, ʌ, ɲ and <text class="ltx_tipa" xml:lang="und-fonipa">ɚʘʤɤ</text>.</p></para>"##,
     ),
     (
       "para",
       "p2",
-      "<para xml:id=\"p2\"><p>B \u{0283}\u{0259}\u{014B} and t\u{0283} C \u{0259} <Math mode=\"inline\" \
-       tex=\"x\\mbox{{@}}\" text=\"x * [\u{0259}]\" xml:id=\"p2.m1\"><XMath><XMApp><XMTok meaning=\"times\" \
-       role=\"MULOP\">\u{2062}</XMTok><XMTok font=\"italic\" role=\"UNKNOWN\">x</XMTok><XMText>\u{0259}</XMText>\
-       </XMApp></XMath></Math> D \u{0180}\u{0111}\u{02A3}.</p></para>",
+      r##"<para xml:id="p2"><p>B ʃəŋ and tʃ C <text class="ltx_tipa" xml:lang="und-fonipa">ə</text> <Math mode="inline" tex="x\mbox{ə}" text="x * [ə]" xml:id="p2.m1"><XMath><XMApp><XMTok meaning="times" role="MULOP">⁢</XMTok><XMTok font="italic" role="UNKNOWN">x</XMTok><XMText class="ltx_tipa">ə</XMText></XMApp></XMath></Math> D ƀđʣ.</p></para>"##,
     ),
   ]);
 }
 
-/// t3enc.def's diacritics are the tipa font's accent slots set above or below the letter: the combining marks, the
-/// `*` forms below (`\~*` U+0330, `\r*` U+0325, `\t*` U+035C), `\|[` the subscript bridge, the kernel accents in
-/// T3 precomposed (á), nested accents in order (`\textdotbreve` ă̇), the tone accents (U+1DC4). Red (int36a): "n *̃a
-/// *̊n ∥[t a t͡s *͡ts …" — the accent boxes lost, the native accents on the `*`. Repro
+/// t3enc.def's diacritics are the tipa font's accent slots set above or below the letter: the combining marks, the `*`
+/// forms below (`\~*` U+0330, `\r*` U+0325, `\t*` U+035C), `\|[` the subscript bridge, the kernel accents in T3
+/// precomposed (á), `\textdotbreve` the candrabindu a̐ (xunicode.sty:495, TIPA2896), the tone accents (U+1DC4); each
+/// `\textipa` an `ltx_tipa` text tagged und-fonipa (TIPA2896; oracle LaTeXML PR 2896 tipa.sty.ltxml:36-48). Red
+/// (int36a): "n *̃a *̊n ∥[t a t͡s *͡ts …" — the accent boxes lost, the native accents on the `*`. Repro
 /// fonts-nfss/t3_tipa_diacritics_compose.
 #[test]
 fn t3_tipa_diacritics_compose() {
@@ -75,14 +69,13 @@ fn t3_tipa_diacritics_compose() {
     (
       "para",
       "p1",
-      "<para xml:id=\"p1\"><p>n\u{0325} a\u{0330} n\u{0325} t\u{032A} \u{0203} t\u{0361}s t\u{035C}s \u{1E73} \
-       o\u{032C} \u{1E0D} \u{0201}</p></para>",
+      r##"<para xml:id="p1"><p><text class="ltx_tipa" xml:lang="und-fonipa">n̥ a̰ n̥ t̪ ȃ t͡s t͜s ṳ o̬ ḍ ȁ</text></p></para>"##,
     ),
     (
       "para",
       "p2",
-      "<para xml:id=\"p2\"><p>\u{00E1} \u{00E8} \u{00F4} \u{016B} \u{010D} \u{017C} \u{00E5} \u{0115} \u{0151} \
-       \u{00FC} \u{00E7} \u{0103}\u{0307} a\u{1DC4}\nl\u{0334} m\u{0329} t\u{032A} e\u{031E}</p></para>",
+      r##"<para xml:id="p2"><p><text class="ltx_tipa" xml:lang="und-fonipa">á è ô ū č ż å ĕ ő ü ç a̐ a᷄
+l̴ m̩ t̪ e̞</text></p></para>"##,
     ),
   ]);
 }
@@ -124,8 +117,10 @@ fn t3_accent_outside_t3_text() {
   )]);
 }
 
-/// A T3 glyph Unicode has no character for — the hooktop (slot 35), the subscript W set above (`\textoverw`) — is
-/// dropped with a Warning each. Red (int36a): one Warning ("T3 has no font map"), the over-w lost silently. Repro
+/// The hooktop (slot 35) is the combining hook above U+0309 on the letter before it and the subscript W set above
+/// (`\textoverw`) U+1DD3, as xunicode.sty writes them (TIPA2896; 77x dropped both with a Warning each); the tone-letter
+/// stem (slot 191, t3enc.def:207) has no character and is dropped with one Warning however often it is used (LaTeXML
+/// PR 2896 prints │ U+2502). Red (int36a): one Warning ("T3 has no font map"), the over-w lost silently. Repro
 /// fonts-nfss/t3_slot_without_unicode_warns.
 #[test]
 fn t3_slot_without_unicode_warns() {
@@ -138,16 +133,23 @@ fn t3_slot_without_unicode_warns() {
   assert_elements_with(
     tex,
     RAW,
-    (0, 2),
+    (0, 1),
     &[
-      "Font encoding T3 has no Unicode glyph for it: the text symbol \\texthooktop has no glyph and is dropped",
-      "Font encoding T3 has no combining mark for the accent in slot 22 set Above",
+      "Warning:missing_font_encoding:T3 Font encoding T3 has no Unicode glyph for it: the text symbol \
+       \\texttoneletterstem has no glyph and is dropped",
     ],
-    &[(
-      "para",
-      "p1",
-      "<para xml:id=\"p1\"><p>Hook b and a.</p></para>",
-    )],
+    &[
+      (
+        "para",
+        "p1",
+        r##"<para xml:id="p1"><p>Hook <text class="ltx_tipa" xml:lang="und-fonipa">b̉</text> and <text class="ltx_tipa" xml:lang="und-fonipa">aᷓ</text>.</p></para>"##,
+      ),
+      (
+        "para",
+        "p2",
+        r##"<para xml:id="p2"><p>Stem <text class="ltx_tipa" xml:lang="und-fonipa"/> and <text class="ltx_tipa" xml:lang="und-fonipa">ab</text>.</p></para>"##,
+      ),
+    ],
   );
 }
 
@@ -258,9 +260,10 @@ fn t3_tipa_after_amsmath_accent_at_boundary() {
   );
 }
 
-/// t3enc.def read a second time (after fontenc's T3 and tipa.sty) keeps the kernel accents the binding saved the
-/// first time: it does not save its own wrappers as them, which then expanded to themselves. Red (77x r1):
-/// Fatal:Timeout. Repro fonts-nfss/t3enc_def_loaded_twice.
+/// t3enc.def read a second time (after fontenc's T3 and tipa.sty) keeps the kernel accents the binding saved the first
+/// time: it does not save its own wrappers as them, which then expanded to themselves; each `\textipa` an `ltx_tipa`
+/// text tagged und-fonipa (TIPA2896; oracle LaTeXML PR 2896 tipa.sty.ltxml:36-48). Red (77x r1): Fatal:Timeout. Repro
+/// fonts-nfss/t3enc_def_loaded_twice.
 #[test]
 fn t3enc_def_loaded_twice() {
   if !check_requirements(loads::TIPA) {
@@ -271,16 +274,17 @@ fn t3enc_def_loaded_twice() {
   assert_elements(tex, RAW, (0, 0), &[(
     "para",
     "p1",
-    "<para xml:id=\"p1\"><p>X: \u{00E4} \u{00E9} \u{00F1} \u{00E4} \u{00E9} a\u{0330} \u{0259} n\u{0325}.</p></para>",
+    r##"<para xml:id="p1"><p>X: ä é ñ <text class="ltx_tipa" xml:lang="und-fonipa">ä é a̰ ə</text> n̥.</p></para>"##,
   )]);
 }
 
 /// The T3 slots whose drawn glyph and IPA meaning differ follow the IPA meaning (tipauni.sty; user ruling 2026-10-20):
 /// `!` the alveolar click ǃ, `&` ɞ, `\textcorner` the combining no-audible-release mark U+031A and `\textsubbar` the
 /// minus sign below U+0320; the corner and the hooks (`\textrthook`, `\textpalhook`) attach to the letter before them,
-/// the tie bars typed `<` `>` join the letters either side;
-/// `\textopencorner` has no IPA mapping and stays ˹. Red (77x r1): "!a", ̴, "k˺", the hooks on a no-break space, a̱.
-/// Witnesses 2606.11542, 2601.02906, 2609.04232. Repro fonts-nfss/t3_ipa_meaning_slots.
+/// the tie bars typed `<` `>` join the letters either side; `\textopencorner` has no IPA mapping and stays ˹; each
+/// `\textipa` an `ltx_tipa` text tagged und-fonipa (TIPA2896; oracle LaTeXML PR 2896 tipa.sty.ltxml:36-48). Red (77x
+/// r1): "!a", ̴, "k˺", the hooks on a no-break space, a̱. Witnesses 2606.11542, 2601.02906, 2609.04232. Repro
+/// fonts-nfss/t3_ipa_meaning_slots.
 #[test]
 fn t3_ipa_meaning_slots() {
   if !check_requirements(loads::TIPA) {
@@ -291,16 +295,14 @@ fn t3_ipa_meaning_slots() {
   assert_elements(tex, RAW, (0, 0), &[(
     "para",
     "p1",
-    "<para xml:id=\"p1\"><p>Click \u{01C3}a, \u{025E}; k\u{031A} and t\u{0322} t\u{0321}; a\u{0320}; \u{02F9}x\u{031A}; t\u{035C}s \
-     and t\u{0361}s.</p></para>",
+    r##"<para xml:id="p1"><p>Click <text class="ltx_tipa" xml:lang="und-fonipa">ǃa</text>, <text class="ltx_tipa" xml:lang="und-fonipa">ɞ</text>; <text class="ltx_tipa" xml:lang="und-fonipa">k̚</text> and <text class="ltx_tipa" xml:lang="und-fonipa">t̢</text> t̡;
+a̠; ˹x̚; <text class="ltx_tipa" xml:lang="und-fonipa">t͜s</text> and <text class="ltx_tipa" xml:lang="und-fonipa">t͡s</text>.</p></para>"##,
   )]);
 }
 
-/// t3enc.def's `\ipabar` sets a stroke over a character run (`\textbarc` c̵, `\textcrg` ɡ̵); over anything else —
-/// `\textdoublebaresh`'s `\hb@xt@` box of another `\ipabar` — it keeps t3enc.def's construction, with no TeX source in
-/// the text. Red (77x r1): "\̵hboxto7.5pt{\hss\ipabar{{\textesh}}\hss}". Repro fonts-nfss/t3_ipabar_built_symbols.
-/// The prefix and no-source checks are deliberate: the rest of the paragraph is t3enc.def's box construction (the
-/// bars as rules beneath ʃ, a SYNC_STATUS 77x residual), which a whole-element pin would freeze.
+/// The letters t3enc.def builds with `\ipabar` are xunicode.sty's (TIPA2896): `\textbarc` ꞓ, `\textcrg` ǥ, and
+/// `\textdoublebaresh` ʄ with a second stroke (77x: c̵ ɡ̵ overlays, the esh t3enc.def's two-row rules). Red (77x r1):
+/// "\̵hboxto7.5pt{\hss\ipabar{{\textesh}}\hss}". Repro fonts-nfss/t3_ipabar_built_symbols.
 #[test]
 fn t3_ipabar_built_symbols() {
   if !check_requirements(loads::TIPA) {
@@ -308,13 +310,11 @@ fn t3_ipabar_built_symbols() {
   }
   let tex =
     include_str!("../../../tools/perfect_kernel/repros/fonts-nfss/t3_ipabar_built_symbols.tex");
-  let xml = assert_elements(tex, RAW, (0, 0), &[]);
-  let para = latexml::util::test::xml_element(&xml, "para", &["xml:id=\"p1\""]).expect("para p1");
-  assert!(
-    para.starts_with("<para xml:id=\"p1\"><p>Barred c\u{0335} and \u{0261}\u{0335}; esh "),
-    "{para}"
-  );
-  assert!(!para.contains('\\') && !para.contains("hbox"), "{para}");
+  assert_elements(tex, RAW, (0, 0), &[(
+    "para",
+    "p1",
+    r##"<para xml:id="p1"><p>Barred <text class="ltx_tipa" xml:lang="und-fonipa">ꞓ</text> and <text class="ltx_tipa" xml:lang="und-fonipa">ǥ</text>; esh <text class="ltx_tipa" xml:lang="und-fonipa">ʄ̵</text>.</p></para>"##,
+  )]);
 }
 
 /// latex.ltx:9958-9965 `\UseTextAccent{OT1}{\'}{e}`: `\add@accent` (:9906-9912) sets `\accent19 \fontencoding{OT1}

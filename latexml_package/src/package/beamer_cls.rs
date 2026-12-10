@@ -319,8 +319,10 @@ LoadDefinitions!({
   // beamer.cls:343-350 `\RequirePackage[papersize=…,hmargin=1cm,…]{geometry}`:
   // beamerposter.sty:176 calls `\geometry{…}` for poster sizes, which was
   // undefined (beamertheme-mirage posters ×2; SHARED — Perl beamer.cls.ltxml:30-32
-  // omits it too). Guard: `perfect_kernel_batch56::beamer_requires_geometry`.
+  // omits it too). Guard: `perfect_kernel_batch56::beamer_requires_geometry`. (The class's own load: a document's
+  // `\usepackage[margin=1in]{geometry}` is LaTeX's "Option clash".)
   RequirePackage!("geometry");
+  record_load_as_the_files_own("geometry.sty");
   // Real beamer requires pgfcore (beamer.cls → beamerbasemodes → pgfcore);
   // themes then use shadings/pictures directly (epyt's
   // \pgfdeclareverticalshading, gotham). Load our pgf binding so that raw

@@ -1,0 +1,17 @@
+% witness: LaTeXML PR 2896 t/fonts/tipa.tex (extIPA diacritics, `\usepackage[tone,extra]{tipa}`); 1310.2513
+%          (`\sliding` in a formula)
+% oracle:  pdflatex 0 `!`; extraipa.sty:20-61, :92-96 set each extIPA diacritic under or over the letter (tipx slots,
+%          glyph boxes, two tipa accents stacked); the marks as xunicode.sty's TIPA table writes them
+% engines: rust MAINDEC09c = "s t͆ t̪͆ t̠̠ t ˌ t s ꜛ sh ñ .. ñ ñ̃ a a", 7 Warnings (tipx map, slots 10/9/94/143/189/190);
+%          Perl (PR 2896) s͍ t͆ t̪͆ t̳ t͈ t͉ s͎ s͢h n͊ ñ̇ n͌ a͔ a͕ (its `\dottedtilde` U+0303 U+0307; xunicode.sty:628 U+034B)
+% expect:  0 errors, 0 warnings; "s͍ t͆ t̪͆ t̳ t͈ t͉ s͎ s͢h n͊ n͋ n͌ a͔ a͕", inside `\textipa` the same mark on the T3
+%          letter (ʃ͍), an empty argument the mark alone
+% status:  RED (MAINDEC09c) -> GREEN (TIPA2896, extraipa_sty.rs)
+\documentclass{article}
+\usepackage{extraipa}
+\begin{document}
+\spreadlips{s} \overbridge{t} \bibridge{t} \subdoublebar{t} \subdoublevert{t} \subcorner{t} \whistle{s}
+\sliding{sh} \crtilde{n} \dottedtilde{n} \doubletilde{n} \sublptr{a} \subrptr{a}
+
+IPA \textipa{\spreadlips{S}a} and mark \whistle{}.
+\end{document}

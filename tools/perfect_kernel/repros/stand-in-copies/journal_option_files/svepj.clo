@@ -1,0 +1,25 @@
+% svepj.clo (2002/03/11 v1.2, hep-ph0504019's copy), cut to its declarations (:23-45).
+\ProvidesFile{svepj.clo}
+              [2002/03/11 v1.2
+      style option for The European Physical Journal]
+\typeout{SVJour Class option: svepj.clo for The European Physical Journal}
+\DeclareOption{leqno}{\input{leqno.clo}}
+\let\if@nopacs\iffalse
+\DeclareOption{nopacs}{\let\if@nopacs\iftrue}
+\ExecuteOptions{final,twocolumn,10pt}
+\newif\if@normhead \@normheadtrue
+\def\hugehead{\@normheadfalse
+\let\ProcessRunnHead=\relax
+\onecolumn
+\let\thanks=\footnote
+\long\def\@makefntext##1{\parindent\bibindent
+     \columnwidth\textwidth
+     \advance\columnwidth -\columnsep
+     \divide\columnwidth\tw@
+     \hsize\columnwidth
+     \linewidth\columnwidth
+     \noindent\hbox to\parindent{\hss\@makefnmark\enspace}##1}%
+}
+\let\if@mathematic\iffalse
+% No size changing allowed, hence a copy of size10.clo is included
+\endinput

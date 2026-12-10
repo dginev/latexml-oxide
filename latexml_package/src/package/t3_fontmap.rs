@@ -18,8 +18,7 @@
 //! An accent slot holds the combining mark it is set as (decoded alone on a no-break space, the Perl fontmaps' shape),
 //! or the spacing accent where T1 has one (0-12); [`t3_accent_mark`] gives the mark above or below a letter that
 //! t3enc.def's `\upper@accent`/`\lower@accent` set it as (t3enc_def.rs). Slots with no Unicode character — the tone
-//! letters' parts 128-145 and stem 191 (tone.sty assembles them; tone_sty.rs maps `\tone{51}` to ˥˩), the Celtic
-//! palatalization mark 32, the hooktop 35, the Viby and left-hooktop long letters 166, 167, 182, 183 — decode to
+//! letters' parts 128-145 and stem 191 (tone.sty assembles them; tone_sty.rs maps `\tone{51}` to ˥˩) — decode to
 //! nothing, and a text symbol at one warns where it is used (`\lx@unmapped@text@symbol`, sect08.rs).
 //!
 //! Perl has no T3 map: tipa's symbols printed nothing and `\textipa`'s input letters decoded as OT1 ("D@"lIm@" for
@@ -39,11 +38,12 @@ fn t3_map() -> Rc<[Option<char>]> {
     '\u{0311}', '\u{032A}', '\u{033A}', '\u{033B}', '\u{0339}', '\u{031C}', '\u{032B}', '\u{033C}',
     // 0x18: over-cross, ı ȷ (tiparoml.mf:774-788), plus, raising, lowering, advancing, retracting signs (:415-503)
     '\u{033D}', '\u{0131}', '\u{0237}', '\u{031F}', '\u{031D}', '\u{031E}', '\u{0318}', '\u{0319}',
-    // 0x20: Celtic palatalization mark, the alveolar click ǃ (the font draws an exclamation mark: tipaman2.tex:1105
-    // "(post)alveolar click"; 2606.11542 "!Xoon"), primary stress ˈ, hooktop, right hook, palatal hook, ɞ (the font
-    // draws the superimposed tilde, tipauni.sty's `&` is the closed reversed epsilon; `t3_accent_mark` keeps the
-    // tilde for `\textsuperimposetilde`), ’
-    None,       '\u{01C3}', '\u{02C8}', None,       '\u{0322}', '\u{0321}', '\u{025E}', '\u{2019}',
+    // 0x20: Celtic palatalization mark ʹ (xunicode.sty), the alveolar click ǃ (the font draws an exclamation mark:
+    // tipaman2.tex:1105 "(post)alveolar click"; 2606.11542 "!Xoon"), primary stress ˈ, hooktop, right hook, palatal
+    // hook, ɞ (the font draws the superimposed tilde, tipauni.sty's `&` is the closed reversed epsilon;
+    // `t3_accent_mark` keeps the tilde for `\textsuperimposetilde`), the apostrophe as the IPA ejective ʼ
+    // (`\textipa{p'a}` pʼa)
+    '\u{02B9}', '\u{01C3}', '\u{02C8}', '\u{0309}', '\u{0322}', '\u{0321}', '\u{025E}', '\u{02BC}',
     // 0x28: ( ) * + , - . / (tipapnct.mf)
     '\u{0028}', '\u{0029}', '\u{002A}', '\u{002B}', '\u{002C}', '\u{002D}', '\u{002E}', '\u{002F}',
     // 0x30: the digits: ʉ ɨ ʌ ɜ ɥ ɐ ɒ ɤ (tipasym1.mf:21-244; t3enc.def:47-54)
@@ -75,12 +75,13 @@ fn t3_map() -> Rc<[Option<char>]> {
     // 0x98: the tone accents (tipatone.mf:203-282: mid acute, grave mid, rising-falling, falling-rising), vertical
     // bar, double vertical bar, grave dot, acute dot accents (tipadiac.mf:685-752)
     '\u{1DC4}', '\u{1DC5}', '\u{1DC8}', '\u{1DC9}', '\u{030D}', '\u{030E}', '\u{1DC0}', '\u{1DC1}',
-    // 0xA0: ƀ đ ȡ ᶑ ᴇ g, left-hooktop long i, Viby i (t3enc.def:176-183, tipasym4.mf:21-149)
-    '\u{0180}', '\u{0111}', '\u{0221}', '\u{1D91}', '\u{1D07}', '\u{0067}', None,       None,
+    // 0xA0: ƀ đ ȡ ᶑ ᴇ g, left-hooktop long i ɿ, Viby i ʅ (t3enc.def:176-183, tipasym4.mf:21-149; the letters as
+    // xunicode.sty maps them)
+    '\u{0180}', '\u{0111}', '\u{0221}', '\u{1D91}', '\u{1D07}', '\u{0067}', '\u{027F}', '\u{0285}',
     // 0xA8: ᴊ ʞ ƚ λ ƛ ɮ ȵ ꭢ (:184-191; 175 is tipasym4.mf:299 "Open O-E Ligature")
     '\u{1D0A}', '\u{029E}', '\u{019A}', '\u{03BB}', '\u{019B}', '\u{026E}', '\u{0235}', '\u{AB62}',
-    // 0xB0: ω ꭥ ʆ ƫ ȶ ʦ, left-hooktop long y, Viby y (:192-199)
-    '\u{03C9}', '\u{AB65}', '\u{0286}', '\u{01AB}', '\u{0236}', '\u{02A6}', None,       None,
+    // 0xB0: ω ꭥ ʆ ƫ ȶ ʦ, left-hooktop long y ʮ, Viby y ʯ (:192-199; xunicode.sty)
+    '\u{03C9}', '\u{AB65}', '\u{0286}', '\u{01AB}', '\u{0236}', '\u{02A6}', '\u{02AE}', '\u{02AF}',
     // 0xB8: ʓ ƹ ь ъ ˀ ˂ ˃, the tone letter stem (:200-207)
     '\u{0293}', '\u{01B9}', '\u{044C}', '\u{044A}', '\u{02C0}', '\u{02C2}', '\u{02C3}', None,
     // 0xC0: ᴀ ƈ ʗ ʤ ɚ ʚ ɞ ɝ (:141-148)
@@ -118,8 +119,8 @@ pub enum AccentPlace {
 /// The combining mark of T3 slot `slot` set `place` on a letter, the glyph tipadiac.mf/tipatone.mf draw there as
 /// t3enc.def:368-516 sets it: the tilde (3) above is U+0303, below (`\~*`, `\textsubtilde`) U+0330; the round cap (16)
 /// above is the inverted breve U+0311, below (`\textsubarch`, `\u*`) U+032F; the stroke of `"` (34) below is the
-/// syllabicity mark U+0329 (`\textsyllabic`, `\s`). `None` where Unicode has no mark: the subscript W set above
-/// (`\textoverw`).
+/// syllabicity mark U+0329 (`\textsyllabic`, `\s`); the subscript W set above (`\textoverw`) the flattened open a
+/// above U+1DD3, as xunicode.sty:408 writes it (marked "???" there). `None` where Unicode has no mark.
 pub fn t3_accent_mark(slot: i64, place: AccentPlace) -> Option<char> {
   use AccentPlace::{Above, Below, Over};
   let mark = match (slot, place) {
@@ -161,6 +162,7 @@ pub fn t3_accent_mark(slot: i64, place: AccentPlace) -> Option<char> {
     (21, Below) => '\u{031C}',
     (22, Below) => '\u{032B}',
     (23, Below) => '\u{033C}',
+    (22, Above) => '\u{1DD3}',
     (24, Above) => '\u{033D}',
     (27, Below) => '\u{031F}',
     (28, Below) => '\u{031D}',
@@ -211,11 +213,13 @@ fn is_t3(font: &Font) -> bool { font.get_encoding().is_some_and(|encoding| encod
 
 LoadDefinitions!({
   DeclareFontMap!("T3", t3_map());
-  // The marks t3enc.def:213-219 sets after the letter they modify — `\textrthook`, `\textpalhook`, `\textcorner`,
-  // drawn to hang off the letter before them (`t\textrthook` t̢, `k\textcorner` k̚: 2601.02906, 2609.04232) — are the
-  // bare combining marks, which attach to that letter, not the no-break space a standalone combining mark is
-  // decoded on; so are the tie bars typed `<` `>` (60, 62), set between the letters they join (`\textipa{t<s}` t͜s).
+  // The marks t3enc.def:213-219 sets after the letter they modify — `\texthooktop` (U+0309), `\textrthook`,
+  // `\textpalhook`, `\textcorner`, drawn to hang off the letter before them (`t\textrthook` t̢, `k\textcorner` k̚:
+  // 2601.02906, 2609.04232) — are the bare combining marks, which attach to that letter, not the no-break space a
+  // standalone combining mark is decoded on; so are the tie bars typed `<` `>` (60, 62), set between the letters they
+  // join (`\textipa{t<s}` t͜s).
   DeclareFontMapMultichar!("T3", {
+    35u8 => "\u{0309}",
     36u8 => "\u{0322}",
     37u8 => "\u{0321}",
     60u8 => "\u{035C}",

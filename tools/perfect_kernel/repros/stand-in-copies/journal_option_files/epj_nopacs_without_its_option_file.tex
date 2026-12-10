@@ -1,0 +1,11 @@
+% witness: hep-lat0604004, nucl-ex0607018 ([epj,nopacs]{svjour}, no svepj.clo)
+% oracle:  pdflatex with the real svjour.cls and svepj.clo: 0 errors; "PACS off."
+% engines: rust MAINDEC09c (c97642d169a) = 2 errors (the journal check, \if@nopacs undefined), 2 warnings ("epj", "nopacs" not found); "PACS on."
+% expect:  0 errors, 0 warnings; "PACS off.": svepj.clo's nopacs option, declared while the class processes its options
+% status:  RED (MAINDEC09c) -> GREEN (SVJOURCLO)
+% preload: ar5iv.sty
+\documentclass[epj,nopacs]{svjour}
+\begin{document}
+\makeatletter
+\if@nopacs PACS off.\else PACS on.\fi
+\end{document}

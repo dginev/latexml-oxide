@@ -1,0 +1,18 @@
+% witness: LaTeXML PR 2896 t3.fontmap.ltxml and tipa.sty.ltxml (the code points of xunicode.sty's TIPA table)
+% oracle:  pdflatex 0 `!`; t3enc.def:181-183, :198-199 (the left-hooktop long and Viby letters), :210-212 (Celtic
+%          palatalization mark, hooktop), :410 (`\textoverw` slot 22 above), :452 (`\textdotbreve`), :523-547 (the
+%          letters t3enc.def builds); xunicode.sty: ɿ ʅ ʮ ʯ ʹ, U+1DD3, U+0310, ꞓ ǥ ≠, `\textraisevibyi` ʅ,
+%          `\textdoublebaresh` ʄ with a stroke
+% engines: rust MAINDEC09c = the slot letters, ʹ and the hooktop dropped with 6 Warnings, a for `\textoverw{a}` (1
+%          Warning), ă̇, c̵ ɡ̵ =/ (an overlay), the raised Viby empty, the esh's bars two-row rules; Perl (PR 2896)
+%          ɿʅʮʯ ʹ t ̉ aᷓ a̐ ꞓ ǥ ≠ ʅ ʃ̶
+% expect:  0 errors, 0 warnings; "ɿʅʮʯ ʹ t̉ aᷓ a̐; ꞓ ǥ ≠ ʅ ʄ̵"
+% status:  RED (MAINDEC09c) -> GREEN (TIPA2896, t3_fontmap.rs, t3enc_def.rs)
+\documentclass{article}
+\usepackage{tipa}
+\begin{document}
+\textlhtlongi\textvibyi\textlhtlongy\textvibyy{} \textipa{\textceltpal} \textipa{t\texthooktop}
+\textoverw{a} \textdotbreve{a};
+\textipa{\textbarc} \textipa{\textcrg} \textipa{\textdoublebarslash} \textipa{\textraisevibyi}
+\textipa{\textdoublebaresh}
+\end{document}

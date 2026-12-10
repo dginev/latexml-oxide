@@ -73,9 +73,17 @@ LoadDefinitions!({
   DeclareOption!("10pt", r"\def\CLASSOPTIONpt{10}");
   DeclareOption!("11pt", r"\def\CLASSOPTIONpt{11}");
   DeclareOption!("12pt", r"\def\CLASSOPTIONpt{12}");
-  DeclareOption!("letterpaper", r"\@IEEEusingAfourpaperfalse\@IEEEusingcspaperfalse");
-  DeclareOption!("a4paper", r"\@IEEEusingAfourpapertrue\@IEEEusingcspaperfalse");
-  DeclareOption!("cspaper", r"\@IEEEusingcspapertrue\@IEEEusingAfourpaperfalse");
+  // IEEEtran.cls:296-320 (Perl IEEEtran.cls.ltxml:46-66): each also sets `\paperwidth`/`\paperheight`, which a package
+  // read raw tests (layaureo.sty:35) or sizes the page from, and names the paper.
+  DeclareOption!("letterpaper",
+    r"\setlength{\paperwidth}{8.5in}\setlength{\paperheight}{11in}\@IEEEusingAfourpaperfalse\@IEEEusingcspaperfalse
+\def\CLASSOPTIONpaper{letter}\def\CLASSINFOpaperwidth{8.5in}\def\CLASSINFOpaperheight{11in}");
+  DeclareOption!("a4paper",
+    r"\setlength{\paperwidth}{210mm}\setlength{\paperheight}{297mm}\@IEEEusingAfourpapertrue\@IEEEusingcspaperfalse
+\def\CLASSOPTIONpaper{a4}\def\CLASSINFOpaperwidth{210mm}\def\CLASSINFOpaperheight{297mm}");
+  DeclareOption!("cspaper",
+    r"\setlength{\paperwidth}{7.875in}\setlength{\paperheight}{10.75in}\@IEEEusingcspapertrue\@IEEEusingAfourpaperfalse
+\def\CLASSOPTIONpaper{ieeecs}\def\CLASSINFOpaperwidth{7.875in}\def\CLASSINFOpaperheight{10.75in}");
   DeclareOption!("draft", {});
   DeclareOption!("final", {});
   // IEEEtran.cls:345-352 (Perl IEEEtran.cls.ltxml:86-93): each mode sets its flag and clears the other modes, so
@@ -192,6 +200,8 @@ LoadDefinitions!({
   Let!("\\ifCLASSOPTIONpeerreviewca", "\\iffalse");
   Let!("\\ifCLASSOPTIONnofonttune", "\\iffalse");
 
+  // IEEEtran.cls:374's default paper, so `\CLASSOPTIONpaper` and `\CLASSINFOpaperwidth` are letter's with no option.
+  Digest!("\\ExecuteOptions{letterpaper}")?;
   ProcessOptions!();
 
   // Load article as base
