@@ -144,8 +144,8 @@ const SHIPPED_COPY: &str = r"\endlinechar=-1
 
 /// "A shipped epsbox.sty loses every figure" (FIDELITY_CHARTER §5: the binding wins): the copy is read after the
 /// binding as its stand-in's copy, so `\epsfile`, `\psbox`, `\postscriptbox` and `\psdraft` stay the binding's.
-/// Witnesses 1007.4418, hep-th9609014 (each ships and loads epsbox.sty; cond-mat0202248 ships one but loads a Japanese
-/// epsf.sty: row EPSFJP). Red (MAINDEC10a): 1 error (`\viiipt`), 0 graphics.
+/// Witness 1007.4418 (ships and loads epsbox.sty; cond-mat0202248 ships one but loads a Japanese epsf.sty: row EPSFJP;
+/// hep-th9609014 ships it as `jepsbox.sty`, never read). Red (MAINDEC10a): 1 error (`\viiipt`), 0 graphics.
 #[test]
 fn epsbox_shipped_copy_keeps_the_bindings_figures() {
   let (log, xml) = convert_files_with(
