@@ -6175,7 +6175,8 @@ x \noalign{\hrule} y
 /// options and `\ProcessOptionsBeamer` applies them (beamerbasethemes.sty:
 /// 18, beamerbaseoptions.sty:15): Verona's `sidebar` option installs the
 /// real `\sidegraphics` instead of its "defined only with the 'sidebar'
-/// option" stub. A theme without options (Albi) loads as before.
+/// option" stub. A theme without options (Albi) loads as before; Albi 2.0
+/// (TL 2026) needs its `\mode` / `<article>` block skipped (batchwinfix081rc).
 #[test]
 fn usetheme_options_reach_the_theme() {
   let tex = r"\documentclass{beamer}

@@ -21,6 +21,7 @@
 use std::{path::Path, process::Command};
 
 use latexml::util::test::assert_element;
+use latexml_core::util::pathname::same_file;
 
 use super::perfect_kernel_batch46::{convert, error_count, warning_count};
 
@@ -173,13 +174,17 @@ fn latex_ltx_init_reads_a_glyphtounicode_that_inputs_another() {
   let (log, dump) = run_init_with("latex.ltx", &[("TEXINPUTS", texinputs)]);
   assert_eq!(init_error_count(&log), 0, "{log}");
   assert!(!dump.is_empty(), "no dump written\n{log}");
-  // (the copy is read, then the file its last line inputs, inside it)
+  // (the copy is read, then the file its last line inputs, inside it; compared as files, for kpathsea spells a path
+  // its own way: on Windows `/`, a lower-case drive and the long name of the temporary directory's `RUNNER~1`)
   let copy = shadow.path().join("glyphtounicode.tex");
-  let read = |path: &str| log.find(&format!(" {path}..."));
-  let (Some(outer), Some(inner)) = (
-    read(&copy.display().to_string()),
-    read(&kpsewhich("glyphtounicode-cmex.tex").unwrap_or_default()),
-  ) else {
+  let cmex = kpsewhich("glyphtounicode-cmex.tex").unwrap_or_default();
+  let processed: Vec<&str> = log
+    .split("(Processing definitions ")
+    .skip(1)
+    .filter_map(|rest| rest.split_once("...").map(|(path, _)| path))
+    .collect();
+  let read = |file: &Path| processed.iter().position(|path| same_file(path, file));
+  let (Some(outer), Some(inner)) = (read(&copy), read(Path::new(&cmex))) else {
     panic!("the copy or glyphtounicode-cmex.tex was not read\n{log}");
   };
   assert!(outer < inner, "{log}");

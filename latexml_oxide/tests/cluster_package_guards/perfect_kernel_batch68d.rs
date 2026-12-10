@@ -178,10 +178,14 @@ fn in_tex_live(file: &str) -> bool {
 /// The stand-ins a TeX Live after 2025 distributes: TL 2026's rasti.cls (rasti-journal).
 const ADDED_AFTER_2025: &[&str] = &["rasti.cls"];
 
+/// The former TeX Live files TL 2025 still distributes: aguplus.cls, missing from the TL 2026 repository catalog.
+const REMOVED_AFTER_2025: &[&str] = &["aguplus.cls"];
+
 /// Every stand-in for an author's file, every former TeX Live file and every LaTeXML-own file
 /// (`latexml_core::binding::author_files`) is a registered binding TeX Live 2025 does not distribute (kpathsea finds
 /// none of them in its trees; it finds `article.cls`, so it is there to ask), and no name is on two lists. A later tree
 /// may distribute a stand-in (`ADDED_AFTER_2025`); it still stands in, for the paper's copy (batch72a's tree_file row).
+/// A former TeX Live file a later tree dropped (`REMOVED_AFTER_2025`) is still on TL 2025's.
 #[test]
 fn author_file_stand_ins_are_bindings_outside_tex_live() {
   use latexml_core::binding::author_files::{AUTHOR_FILE_STAND_INS, FORMER_TEX_LIVE, LATEXML_OWN};
@@ -206,7 +210,9 @@ fn author_file_stand_ins_are_bindings_outside_tex_live() {
         "{list}: {file} is no registered binding"
       );
       assert!(
-        !in_tex_live(file) || (*list == "AUTHOR_FILE_STAND_INS" && ADDED_AFTER_2025.contains(file)),
+        !in_tex_live(file)
+          || (*list == "AUTHOR_FILE_STAND_INS" && ADDED_AFTER_2025.contains(file))
+          || (*list == "FORMER_TEX_LIVE" && REMOVED_AFTER_2025.contains(file)),
         "{list}: {file} is a TeX Live file"
       );
       assert!(

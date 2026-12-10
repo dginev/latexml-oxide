@@ -1,0 +1,46 @@
+% witness: beamer-theme-albi 2.0 (CTAN 2026-12-06) beamerthemeAlbi.sty:61-71 — `\mode` alone on its line, `<article>`
+%          on the next, then a second `\NewDocumentCommand\Albiotherlogoslist` (perfect_kernel_batch54
+%          usetheme_options_reach_the_theme on TL 2026)
+% oracle:  pdflatex 0 errors (beamerbasemodes.sty \beamer@switchmode / \beamer@processline: a non-matching mode skips
+%          whole lines up to one that is exactly \mode, \mode*, \article, \presentation, \common, \begin{document}
+%          or \end{document}, so a `\mode<all>` line is skipped too); the frame reads "P1 P2 P3 P4 P5 P6 Q"
+% engines: rust 0.8.1-rc1 = 0 errors, the article blocks run: the frame reads "A1 A2 P3 A4 P5 A6 A7";
+%          Perl (beamer.cls.ltxml:466-490 \beamer@processline) skips them and the presentation block too: "P1 P2 X3 P4
+%          P5 P6 Q"
+% expect:  0 errors; the frame reads "P1 P2 P3 P4 P5 P6 Q"
+% status:  RED (0.8.1-rc1) -> GREEN (WINFIX081RC)
+\documentclass{beamer}
+\def\One{P1}
+\def\Two{P2}
+\def\Three{X3}
+\def\Four{P4}
+\def\Five{P5}
+\def\Six{P6}
+% the Albi shape: \mode alone, the angle spec on the next line
+\mode
+<article>% keep \mode ALONE on the line above
+\def\One{A1}
+\mode
+<all>
+% the single-line form; a `\mode<all>` line is no stop line
+\mode<article>
+\def\Two{A2}
+\mode<all>
+\def\Six{A6}
+\mode
+<presentation>
+% a matching mode keeps its block
+\def\Three{P3}
+\mode
+<all>
+% the obsolete \article / \common switches, and an inline block
+\article
+\def\Four{A4}
+\common
+\mode<article>{\def\Five{A5}}
+\mode<article>
+\def\Q{A7}
+\begin{document}
+\providecommand\Q{Q}
+\begin{frame}\One{} \Two{} \Three{} \Four{} \Five{} \Six{} \Q\end{frame}
+\end{document}
