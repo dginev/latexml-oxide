@@ -1483,6 +1483,10 @@ fn input_definitions_impl(
       // check `_loaded || _raw_loaded` to detect "any load happened".
       // The title-page setters the file defines are its own, even when a binding reads it
       // (`store_setters::mark_raw`).
+      // (a class read raw for want of a binding, which carries a binding's interface: the binding first)
+      if as_type == "cls" && !options.noltxml {
+        route_inlined_bindings(&filename, &file)?;
+      }
       let setters_before = crate::binding::store_setters::snapshot()?;
       let class_read = (as_type == "cls").then(crate::binding::store_setters::RawClassRead::begin);
       // (a binding's own raw read of a file is a request of its own, which TeX's `\RequirePackage` would make)
@@ -3366,6 +3370,47 @@ fn binding_base_class_stands_for(name: &str) -> Result<bool> {
     )
   );
   Ok(true)
+}
+
+/// Load a binding ahead of the raw read of a class (`request`, the file at `path`) whose code carries that binding's
+/// interface, read against the bindings' registered signatures ([`get_copy_signatures`]): amsthm.sty's, inlined by
+/// icmart.cls:929-1375 (math0512035), emsprocart.cls (math0612455) and, its `{proof}` alone, ap-jnmp.cls:1109-1118
+/// (1209.0223), each with its own declaration commented out. The copy is routed to the binding whose command set it
+/// defines (FIDELITY_CHARTER §5), whose locks then keep its markup against the copy's definitions. Perl never reads
+/// such a class (OmniBus, Package.pm:2702-2733); `\@ifpackageloaded{<binding>}` holds where LaTeX's does not
+/// (OXIDIZED_DESIGN_DIVERGENCES #1279).
+fn route_inlined_bindings(request: &str, path: &str) -> Result<()> {
+  let signatures = get_copy_signatures();
+  if signatures.is_empty() || pathname::is_literaldata(path) {
+    return Ok(());
+  }
+  let Some(text) = source_text(path) else {
+    return Ok(());
+  };
+  for signature in signatures {
+    let binding = signature.binding;
+    if load_recorded(&s!("{binding}.sty")) || !signature.may_match(&text) {
+      continue;
+    }
+    let Some(regex) = signature.regex() else {
+      continue;
+    };
+    if !source_code_lines(&text).any(|code| regex.is_match(code)) {
+      continue;
+    }
+    Info!(
+      "provide",
+      request,
+      s!(
+        "The class {request} carries the {binding} binding's interface: the binding is loaded first"
+      )
+    );
+    require_package(binding, RequireOptions {
+      notex: Some(true),
+      ..RequireOptions::default()
+    })?;
+  }
+  Ok(())
 }
 
 /// The text of the file at `path`: a `{filecontents}` virtual file, else the file on disk, each byte a character.

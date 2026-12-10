@@ -35,7 +35,8 @@ pub mod package;
 use latexml_core::{
   common::error::Result,
   state::{
-    binding_entry_matches as matches_entry, binding_entry_matches_nocase as matches_entry_nocase,
+    CopySignature, binding_entry_matches as matches_entry,
+    binding_entry_matches_nocase as matches_entry_nocase,
   },
 };
 
@@ -1324,6 +1325,16 @@ fn find_binding(filename: &str) -> Option<&'static (&'static str, &'static str, 
         .find(|(name, extension, _)| matches_entry_nocase(filename, name, extension))
     })
 }
+
+/// The signatures a raw class's code is read against: a class carrying a binding's interface loads the binding first
+/// (`state::add_copy_signatures`, OXIDIZED_DESIGN_DIVERGENCES #1279).
+pub fn copy_signatures() -> &'static [CopySignature] { &COPY_SIGNATURES }
+
+static COPY_SIGNATURES: [CopySignature; 1] = [CopySignature::new(
+  "amsthm",
+  package::amsthm_sty::COPY_NEEDLES,
+  package::amsthm_sty::COPY_SIGNATURE,
+)];
 
 /// All registered (name, extension) pairs across the BINDINGS table.
 /// Consumed by `find_file(notex=true)` to discover whether a compiled

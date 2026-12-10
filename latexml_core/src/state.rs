@@ -432,6 +432,10 @@ pub struct State {
   /// - `load_class`'s Perl-parity prefix-match fallback (Package.pm L2702-2706) via the
   ///   `get_class_binding_names()` filtered view.
   pub binding_names:           Vec<&'static [(&'static str, &'static str)]>,
+  /// The bindings' [`CopySignature`]s a raw class's code is read against before its read: a class whose code matches
+  /// one carries that binding's interface and loads the binding first (`binding::content::route_inlined_bindings`).
+  /// Registered per crate, as `binding_names`.
+  pub copy_signatures:         Vec<&'static [CopySignature]>,
   /// Perl: LABEL_MAPPING_HOOK — closure mapping (label, counter, norefnum) -> (refnum, id)
   pub label_mapping_hook:      Option<LabelMappingHook>,
   /// The names whose current meaning a fallback class installed (`DefinitionOrigin::Fallback`, OmniBus), a kernel stub
@@ -622,6 +626,7 @@ impl State {
       extra_bindings_dispatch: None,
       local_binding_finder:    None,
       binding_names:           Vec::new(),
+      copy_signatures:         Vec::new(),
       label_mapping_hook:      None,
       fallback_meanings:       rustc_hash::FxHashMap::default(),
       provide_only_assigned:   rustc_hash::FxHashSet::default(),
@@ -6158,8 +6163,8 @@ pub fn lock_holds_against(cs: &str, copies_interface: impl FnOnce() -> bool) -> 
 
 /// Whether a lock against the class and package files on `cs` holds against this redefinition. Most such locks hold
 /// against every one. One that holds only against a COPY of the binding's interface (`"{cs}:locked@copies"`: amsthm's
-/// proof, amsthm_sty.rs) holds against a redefinition taking an optional argument with a default first
-/// ([`takes_optional_first`]) — amsthm.sty:431's own
+/// proof and `\newtheorem`, amsthm_sty.rs) holds against a redefinition that copies it ([`copies_locked_interface`]):
+/// for the proof, one taking an optional argument with a default first ([`takes_optional_first`]) — amsthm.sty:431's own
 /// `{proof}[1][\proofname]`, which smfart.cls:1194, ijmart.cls:336 or thuthesis.cls:4052 re-implement over a
 /// `\trivlist` — and lets one with a head of its own through (fascicules.sty:142 `{\textbf{D\'emonstration:} \par}`,
 /// NotesTeX.sty:124, a paper's own `\renewenvironment{proof}{…Beweisskizze:…}{…$\blacksquare$}`), whose head text
@@ -6431,7 +6436,7 @@ fn redefinition_locked(cs: &str, definition: &Stored) -> bool {
   }
   let holds = crate::definition::origin::current_origin()
     != crate::definition::origin::DefinitionOrigin::Document
-    && files_lock_holds(cs, || takes_optional_first(definition));
+    && files_lock_holds(cs, || copies_locked_interface(cs, definition));
   if !holds {
     drop_copies_lock_aside(cs);
   }
@@ -6479,6 +6484,27 @@ pub fn record_redefined_default(token: &Token, default: Tokens) {
     Stored::Tokens(default),
     Some(Scope::Global),
   );
+}
+
+/// Whether `definition` copies the interface the copies lock on `cs` protects ([`files_lock_holds`]): where the lock
+/// names the internal its copies call (`"{cs}:locked@calls"`), a definition whose body calls it — amsthm.sty:77's
+/// `\renewcommand{\newtheorem}{\@ifstar{\@xnthm *}{\@xnthm \relax}}`, which icmart.cls:1014 inlines (math0512035),
+/// against a class's own `\newtheorem` (IEEEtran, asme2ej); else one taking an optional argument with a default first
+/// ([`takes_optional_first`], amsthm's proof).
+pub fn copies_locked_interface(cs: &str, definition: &Stored) -> bool {
+  let called = arena::get(s!("{cs}:locked@calls")).and_then(|_| {
+    match lookup_value(&s!("{cs}:locked@calls")) {
+      Some(Stored::Token(internal)) => Some(internal),
+      _ => None,
+    }
+  });
+  // (by name: the copy defines the internal itself, so its meaning is the copy's own)
+  match called {
+    Some(internal) => matches!(definition, Stored::Expandable(defn)
+      if matches!(defn.get_expansion(), Some(ExpansionBody::Tokens(body))
+        if body.unlist_ref().contains(&internal))),
+    None => takes_optional_first(definition),
+  }
 }
 
 /// Whether a definition takes an optional argument first whose default is not empty — `[1][\proofname]`
@@ -8198,7 +8224,7 @@ pub fn let_i(token1: &Token, token2: &Token, scope: Option<Scope>) {
     && token1.with_cs_name(|cs| arena::get(s!("{cs}:locked@files")).is_some_and(lookup_bool_sym))
   {
     let cs = token1.with_cs_name(|cs| cs.to_string());
-    let holds = files_lock_holds(&cs, || takes_optional_first(&meaning));
+    let holds = files_lock_holds(&cs, || copies_locked_interface(&cs, &meaning));
     if holds && !matches!(meaning, Stored::None) {
       restore_cleared_binding(token1);
       let _ = after_assignment();
@@ -8843,6 +8869,63 @@ pub fn add_binding_names(names: &'static [(&'static str, &'static str)]) {
     return;
   }
   state.binding_names.push(names);
+}
+
+/// A binding's interface as a class's code spells it (OXIDIZED_DESIGN_DIVERGENCES #1279): `pattern`, a regex over the
+/// code's comment-free lines, compiled once, and `needles`, literals one of which every match contains, which a file
+/// is searched for first, so that a class without one is not split into lines.
+pub struct CopySignature {
+  pub binding: &'static str,
+  pub needles: &'static [&'static str],
+  pub pattern: &'static str,
+  regex:       std::sync::OnceLock<Option<Regex>>,
+}
+
+impl CopySignature {
+  pub const fn new(
+    binding: &'static str,
+    needles: &'static [&'static str],
+    pattern: &'static str,
+  ) -> Self {
+    CopySignature {
+      binding,
+      needles,
+      pattern,
+      regex: std::sync::OnceLock::new(),
+    }
+  }
+
+  /// Whether `text` may match: it contains one of the needles.
+  pub fn may_match(&self, text: &str) -> bool {
+    self.needles.iter().any(|needle| text.contains(needle))
+  }
+
+  /// The compiled pattern; `None` for one that does not compile.
+  pub fn regex(&self) -> Option<&Regex> {
+    self
+      .regex
+      .get_or_init(|| Regex::new(self.pattern).ok())
+      .as_ref()
+  }
+}
+
+/// Append one crate's [`CopySignature`]s ([`State::copy_signatures`]), deduplicated by pointer as
+/// [`add_binding_names`].
+pub fn add_copy_signatures(signatures: &'static [CopySignature]) {
+  let mut state = state_mut!();
+  let ptr = signatures.as_ptr();
+  if state.copy_signatures.iter().any(|s| s.as_ptr() == ptr) {
+    return;
+  }
+  state.copy_signatures.push(signatures);
+}
+/// Every registered [`CopySignature`] ([`add_copy_signatures`]).
+pub fn get_copy_signatures() -> Vec<&'static CopySignature> {
+  state!()
+    .copy_signatures
+    .iter()
+    .flat_map(|slice| slice.iter())
+    .collect()
 }
 
 /// Filtered view of `get_binding_names()` returning ONLY class names

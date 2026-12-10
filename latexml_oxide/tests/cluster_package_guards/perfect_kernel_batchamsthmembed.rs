@@ -83,10 +83,12 @@ fn amsthm_patch_runs_inside_the_display() {
   );
 }
 
-/// The class copy's own block: `\qedsymbol` and `{proof}` are defined after the patch, the proof a trivlist item
-/// tagged "Proof." (its ltx:proof markup is row AMSTHMEMBEDMARKUP). Legacy-TL oracle: "First a=b after. Proof.
-/// Clear: c=d done. QED Last paragraph.", 0 `!`. With amsmath loaded after the class, amsmath's `\[` replaces the
-/// patched one (oracle "First a=b after. Proof. Clear. QED", 0 `!`).
+/// The class copy's own block: `\qedsymbol` and `{proof}` are defined after the patch; the copy's `[1][\proofname]`
+/// proof loads the amsthm binding first, whose proof it keeps (batch AMSTHMMARKUP, content.rs `route_inlined_bindings`;
+/// it was a trivlist item tagged "Proof."), as Perl's OmniBus route makes it (perl: an amsthm proof) and as pdflatex
+/// prints it. Legacy-TL oracle: "First a=b after. Proof. Clear: c=d done. QED Last paragraph.", 0 `!`; the end mark is
+/// the binding's `\qedsymbol`, which the copy's `\providecommand` leaves. With amsmath loaded after the class,
+/// amsmath's `\[` replaces the patched one (oracle "First a=b after. Proof. Clear. QED", 0 `!`).
 #[test]
 fn class_copy_inlining_amsthm_defines_proof() {
   let (log, xml) = convert_files_with(
@@ -97,36 +99,32 @@ fn class_copy_inlining_amsthm_defines_proof() {
   assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");
   assert_element(
     &xml,
-    "itemize",
-    &["xml:id=\"S0.I1\""],
-    r#"<itemize class="ltx_trivlist" xml:id="S0.I1">
-      <item xml:id="S0.I1.ix1">
-        <tags>
-          <tag><text font="italic" xml:id="S0.I1.ix1.1">Proof.</text></tag>
-        </tags>
-        <para xml:id="S0.I1.ix1.p1">
-          <p xml:id="S0.I1.ix1.p1.1">Clear:</p>
-          <equation xml:id="S0.Ex2">
-            <Math mode="display" tex="c=d" text="c = d" xml:id="S0.Ex2.m1">
-              <XMath xml:id="S0.Ex2.m1.1">
-                <XMApp xml:id="S0.Ex2.m1.1.1">
-                  <XMTok meaning="equals" role="RELOP">=</XMTok>
-                  <XMTok font="italic" role="UNKNOWN">c</XMTok>
-                  <XMTok font="italic" role="UNKNOWN">d</XMTok>
-                </XMApp>
-              </XMath>
-            </Math>
-          </equation>
-          <p xml:id="S0.I1.ix1.p1.2">done. QED</p>
-        </para>
-      </item>
-    </itemize>"#,
+    "proof",
+    &["xml:id=\"id1\""],
+    r#"<proof xml:id="id1">
+    <title class="ltx_runin" font="italic">Proof.</title>
+    <para xml:id="p2">
+      <p xml:id="p2.1"><text xml:id="p2.1.1">Clear:</text></p>
+      <equation xml:id="S0.Ex2">
+        <Math mode="display" tex="c=d" text="c = d" xml:id="S0.Ex2.m1">
+          <XMath xml:id="S0.Ex2.m1.1">
+            <XMApp xml:id="S0.Ex2.m1.1.1">
+              <XMTok meaning="equals" role="RELOP">=</XMTok>
+              <XMTok font="italic" role="UNKNOWN">c</XMTok>
+              <XMTok font="italic" role="UNKNOWN">d</XMTok>
+            </XMApp>
+          </XMath>
+        </Math>
+      </equation>
+      <p xml:id="p2.2"><text xml:id="p2.2.1">done. ∎</text></p>
+    </para>
+  </proof>"#,
   );
   assert_element(
     &xml,
     "p",
-    &["xml:id=\"p2.1\""],
-    r#"<p xml:id="p2.1">Last paragraph.</p>"#,
+    &["xml:id=\"p3.1\""],
+    r#"<p xml:id="p3.1">Last paragraph.</p>"#,
   );
 
   let (log, xml) = convert_files_with(
@@ -137,14 +135,14 @@ fn class_copy_inlining_amsthm_defines_proof() {
   assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");
   assert_element(
     &xml,
-    "item",
-    &["xml:id=\"S0.I1.ix1\""],
-    r#"<item xml:id="S0.I1.ix1">
-        <tags>
-          <tag><text font="italic" xml:id="S0.I1.ix1.1">Proof.</text></tag>
-        </tags>
-        <para xml:id="S0.I1.ix1.p1"><p xml:id="S0.I1.ix1.p1.1">Clear. QED</p></para>
-      </item>"#,
+    "proof",
+    &["xml:id=\"id1\""],
+    r#"<proof xml:id="id1">
+    <title class="ltx_runin" font="italic">Proof.</title>
+    <para xml:id="p2">
+      <p xml:id="p2.1"><text xml:id="p2.1.1">Clear. ∎</text></p>
+    </para>
+  </proof>"#,
   );
 }
 

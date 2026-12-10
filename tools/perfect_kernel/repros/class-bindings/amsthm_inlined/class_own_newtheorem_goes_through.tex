@@ -1,0 +1,13 @@
+% witness: 1911.01952 (IEEEtran.cls:5612), 2210.14434 (asme2ej): a class's own \newtheorem; with amsthm's proof
+%   inlined beside it (1209.0223's ap-jnmp.cls:1109-1118) the amsthm binding loads and its lock refuses only a copy of
+%   amsthm's \newtheorem
+% oracle:  pdflatex TL 2025: 0 `!`, "Claim. Two is even. Proof. Clear. QED"
+% engines: rust MAINDEC10a = 0 errors, the claim a paragraph headed "Claim.", the proof a trivlist item
+% expect:  0 errors 0 warnings; the claim stays the class's paragraph (no ltx:theorem), the proof a <proof>
+% status:  RED (MAINDEC10a, the proof) -> GREEN (AMSTHMMARKUP)
+\documentclass{ownthm}
+\newtheorem{claim}{Claim}
+\begin{document}
+\begin{claim} Two is even. \end{claim}
+\begin{proof} Clear. \end{proof}
+\end{document}

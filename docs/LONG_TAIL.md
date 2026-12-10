@@ -311,7 +311,9 @@ Rules:
     copy). Fix: keep the request pending until `\begin{document}`; 3
   - COPYSMALL — (COPYROUTE residual, OD #1118) an author's file of four names or fewer passes on one shared name, so
     `\ProvidesPackage{tikz-cd}` with `\def\ar{…}`, or a `{tcolorbox}` file renewing `\arraystretch`, is read as the real
-    file and the document's later real load is a no-op; 3
+    file and the document's later real load is a no-op; the converse beside a binding: quant-ph0402145's 605-byte
+    tcilatex.tex stub (`\def\stackunder#1#2{#2_{#1}}`, a side subscript in its PDF) is not read, so with amsmath first
+    its `\stackunder` is undefined (1 Error, base the same); 3
   - NOLTAAUTHOR — nolta.cls's `\AUTHOR{…}` stores `\author{Name}{1}\orcid{…}` in `\@Mauthor`, run only by its
     `\@maketitle`; the lock refuses the class's `\author`, so there is no creator (the name a block note) and
     `Error:undefined:\current@author` (2404.06828, 2509.07487, 2604.20333, 2605.00366, 2605.05978; census reach ≈0): a
@@ -1383,6 +1385,96 @@ Rules:
     synthetic; 1
   - MAIKRTY — [binding] revtex4 with a `.rty` society file (maik.rty, YFepr.rty): `\sanitize` undefined (136 papers),
     paired with "Missing argument `Match:fnsymbol`"; witnesses physics0209035, 1406.6480, 2507.12817; not rooted; 1
+  - BOXEDEPSPCT — [binding] a boxedeps trim by percentage (`\TrimLeft{10pct}\BoxedEPSF{f.eps}`, boxedeps.tex:552-561,
+    :577-583: a share of the bounding box TeX reads from the file) is not applied: one Warning, the figure untrimmed
+    (pdflatex 180.66pt of 200bp); repro `package-bindings/boxedeps_percentage_trim_warns.tex`. Fix: the bounding box
+    `natural_display_size_pt_of_candidates` reads (as the slide's forced scale already does) converts it; synthetic: no
+    paper of popBOXEDEPS (229, the CorTeX papers with `\BoxedEPSF` undefined, and controls) trims by `pct`; 1
+  - BOXEDEPSGROUPNAME — [binding] `\BoxedEPSF{f.eps {scaled} 400}`: TeX's figure is `f.eps` at scale 1000 (traced
+    `\EPSFSpec@`, the DVI special), with 5 errors from boxedeps's name reading (`\Trim@`, :193-200) and the stray text
+    "400 23scaled@scaled 400"; we show the same figure (`graphic="f.eps scaled 400"`, which post resolves to `f`) with
+    no diagnostic. `\BoxedEPSF{{f.eps scaled 400}}`: pdflatex 101 errors and a Fatal, we 0 Errors and `f.eps` at 100 %.
+    Owed: a diagnostic for a name with an inner group or space (repro
+    `package-bindings/boxedeps_delimiter_outside_a_group.tex`). Synthetic; 1
+  - KAPPROCREST — [binding] kapproc.cls (latexml_contrib/src/kapproc_cls.rs) leaves these user forms undefined (an
+    undefined Error each where used; class census of 32 users, 5 witnesses): the book layer (`\booktitle`, `\editor`,
+    `\edaffil`, `\seriestitle`, `\seriespage`, `\titlepage`, `\halftitlepage`, `\preface`, `\foreword`,
+    `\contributingauthors`, `\introduction`, `\dedication`, `\partwithtext`; 0 users), `\articletop` (2004 :1044),
+    `\chaptersection` (2004 :1155; numbering by an article chapter the binding does not step), `{algorithm}`/
+    `{codesamp}`/`\codebox` (2004 :2216-2270; astro-ph0306094, astro-ph0508552, astro-ph0508677), the index commands
+    `\inx`/`\inxx`/`\anx`/`\anxx`/`\kluwerprintindex` (the same three papers, astro-ph0309439, astro-ph0501572),
+    `{widefigure}`/`{widetable}`/`{landscapemode}` (astro-ph0410295), `\contcaption`/`\narrowcontcaption`/
+    `\dblcaption`/`\lettereddblcaption`, `\mathletter`/`\spletter`, `{leftequation}`/`{lefteqnarray}`, `\fakesc`,
+    `\draft`, `\startauthorindex` (astro-ph0305209, astro-ph0306265), the item bullet (`\labelitemi` a 4pt square rule,
+    `\sqbullet`, 2004 :534-536; ours •), and the 2001/05/23 version's AASTeX block beyond the plots and `\la`/`\ga`
+    (deluxetable, `\case`, its own `\caption`, which numbers no lettered captions and leaves appendix floats unlettered;
+    astro-ph0209256, astro-ph0212395 ship that copy); the class's other `\font` switches (the book layer's,
+    `\tocauthorfont`, `\chaptertitlefont`; the binding defines `\authorfont`, `\affilfont`, `\emailfont`); the class's
+    `{theorem}`, `{definition}`, `{example}`, `{lemma}`, `{exercise}`, `{corollary}` (2004 :3533-3549; the binding
+    leaves them to OmniBus's stubs) with `\thetheorem`'s appendix prefix, which the versions disagree on (2000/2001
+    :3269 `\ifappendon\thechapter\fi\the\c@theorem`, "A1"; 2004 :3534 none); 1
+  - KAPPROCNOTES — [binding] kapproc.cls makes `\footnote` an endnote (:2024-2029) that `\notes` (called by each
+    bibliography) prints under "Notes"; the binding keeps footnotes as notes where they stand and `\notes` prints
+    nothing. And the binding is the union of the versions, where they differ following 2000/2004 for a document's own
+    names and 2004 for numbering: a document's `\newcommand` (preamble or text) or `\providecommand` of `\la`, `\ga`,
+    `\plotone`, `\plottwo`, `\plotfiddle`, `\epsscale` wins over the 2001 version's, where pdflatex with that copy says
+    "already defined" and keeps the class's (repro class-bindings/kapproc/kapproc_aastex_symbols.tex: 12 `!` with the
+    2001 copy), and a document's conditional definition of one of those names sees ours as defined, so it keeps ours:
+    `\@ifundefined{la}{\def\la{\langle}}{}` or `\ifx\ga\undefined \def\ga{\rangle}\fi` gives ≲/≳ where pdflatex with the
+    2000/2004 copies gives ⟨/⟩ (likewise `\@ifundefined{ion}{\def\ion#1#2{#1-#2}}{}`: "H I" where pdflatex with the 2004
+    copy prints "H-1"; base, through OmniBus's `\ion`, kept OmniBus's too), and `\renewcommand{\plotone}` (or `{\ga}`)
+    passes silently where pdflatex says "Command \plotone undefined" (repro
+    class-bindings/kapproc/kapproc_aastex_symbols_conditional.tex; none of the 195 class users does either; installing
+    them at `\AtBeginDocument` instead would bring back the 2001 copy's `<∼` in astro-ph0212395); the lettered-caption
+    series restarts at `a`/`A` as in 2004 (:1695-1702), where 2000/2001 restart only at a plain caption (2000: 3a, 3a,
+    4b, 4A for 2004's 3a, 4a, 5b, 6A); the 2001 version's `\deg` (:3370 a degree sign) stays the math operator "deg" of
+    2000/2004 and the kernel (no class user in the A/B writes `\deg` with that copy), and its journal abbreviations are
+    OmniBus's ("Appl. Opt.", "Phys. Rev. Lett.", "Sol. Phys." where the copy prints "Appl.Optics", "Phys.Rev.Lett",
+    "Solar Phys.", :3339-3366); `a4paper` is declared as in 2004 (2000 leaves it unused, LaTeX's "Unused global
+    option"). Reach: 156 of popKAPPROC's 195 kapproc papers write `\footnote` (source scan, an upper bound), under 200,
+    so LONG_TAIL (rule 2). Task: make `\footnote` an endnote and `\notes` its list, through the borrowed endnotes
+    binding as `kluwer_cls.rs` does for klunote (:111, :128), and pin each version choice above with a guard row; 3
+  - TCIALIGNVERB — [binding] a paper without its own tcilatex.tex: the file's verbatim stand-ins for `{align}`,
+    `{gather}`, `{multiline}`, `{alignat}`, `{xalignat}`, `{arrax}`, `{tabulax}` (2.5 :994-1092; "You are using the
+    "align" environment in a style in which it is not defined") and its `\tag`/`\@@eqncr`/`\endequation` patches
+    (:1098-1152) are not defined: amsmath's, which the binding loads, stand instead, and `{multiline}`, `{arrax}`,
+    `{tabulax}` are `Error:undefined`; with a paper's own copy (no AMS package first) those three are the copy's
+    (`perfect_kernel_batchtcilatexams::tcilatex_shipped_copy_reads_to_its_end`), while `{align}`, `{gather}`,
+    `{alignat}`, `{xalignat}`, `\tag` and `\endequation` keep amsmath's (`Info:provide`) where TeX prints the copy's
+    note (Perl the same, tcilatex.tex.ltxml:667); 0 papers; 1
+  - AMSBEYONDREST — [binding] AMS packages a binding loads where its original does not, still marked loaded:
+    aa_support's amssymb, the class bindings' own amsthm loads (spie.cls loads no amsthm), sagej's amsbsy, arximspdf's
+    amsopn (originals not read): `\documentclass{spie}\makeatletter\@ifpackageloaded{amsthm}{Y}{N}` pdflatex N, ours Y;
+    route each through `amsmath_sty::require_ams_package_beyond_original` (amsmath's packages) or its like; synthetic:
+    none of the 22 spie, sagej, aa or arximspdf papers in popTCIBEYOND (275) tests `\@ifpackageloaded` on these four; 1
+  - TCIAAOLD — [binding] aa.cls without a paper's copy is assumed the old one (no amsmath, `aa_cls.rs`
+    `shipped_class_loads_or("aa", "amsmath", false)`), so tcilatex.tex's AMS section is defined after it; today's aa.cls
+    (v9.4 :205 `\RequirePackage[tbtags,fleqn]{amsmath}`) loads amsmath and TeX stops at the guard
+    (`perfect_kernel_batchtcilatexams::tcilatex_old_aa_class_keeps_section` pins the old-aa reading); deciding needs the
+    aa.cls version a copy-less paper was written for; synthetic: popTCILATEXAMS (460, the CorTeX papers with a tcilatex
+    name undefined, and controls) holds no aa paper; 1
+  - DS209RELAX — [binding] `\documentstyle[amstex]{article}\makeatletter\typeout{\meaning\ds@amstex}`: pdflatex `\relax`
+    (2.09 compatibility), ours `undefined`; tcilatex's guard still stops through its `\@ifpackageloaded{amstex}` leg
+    (`perfect_kernel_batchtcilatexams::tcilatex_guard_stops_ams_section`), no other reader known; synthetic: every
+    `\ds@amstex` reader in popTCILATEXAMS and popTCISHIP (1,877 papers) is a tcilatex copy's guard; 1
+  - AMSTHMCOPYSTY — [binding] amsthm inlined in a `.sty` the paper ships (ws-rv-thm.sty, slthm.sty, my_proof.sty; 80
+    papers of run 423) is not routed to the binding (OD #1279 routes classes only); Perl's arXiv profile reads such a
+    `.sty` raw too (shared), so its theorems are trivlists in both; 1
+  - IOPINDENTED — [binding] under iopart, `\end{indented}` with a `tabular` inside errs "Can't close environment" (101
+    run-423 papers; cond-mat0310185:205-225); the binding defines `{indented}` as `DefEnvironment!("{indented}",
+    "#body")` (iopart_support_sty.rs:266) and, separately, the macros `\indented`/`\endindented` as
+    `\itemize`/`\enditemize` (:557-558); not rooted; 1
+  - BINDGAPS4 — [binding] package internals that papers' preambles name and the bindings leave undefined (Errors only;
+    run-423 counts; Perl the same for wrapfig and footmisc): `\c@WF@wrappedlines` (wrapfig.sty:33 `\newcount`; the idiom
+    `\ifnum\c@WF@wrappedlines>1 … \fi\WFclear`, 41 papers, all 2609-2611: 2611.12956, 2609.32791, 2610.24453,
+    2609.34221; wrapfig_sty.rs, `\WFclear` at :99); `\ifFN@multiplefootnote`, `\FN@mf@prepare`, `\FN@mf@check`,
+    `\ifFN@pp@towrite` (footmisc.sty:152, :232; LyX's `\ifFN@multiplefootnote\renewcommand*\@footnotemark{…}\fi`, 35:
+    2102.09531, 1411.4285, 1902.11279, 2601.03876; footmisc_sty.rs, `\ifFN@robust` at :22 the model);
+    `\tfn@tablefootnoteprintout` (tablefootnote.sty:296 `\newcommand{…}{\relax}`, called after a framed table, 29:
+    1902.08695, 2602.14632, 2109.01623; tablefootnote_sty.rs); `\if@IEEEprevauthorblockincol` (IEEEtran.cls:4617
+    `\newif`; a shipped iaria.cls over IEEEtran, 28: 2410.12804, 2607.00558, 2508.16856; ieeetran_cls.rs). Fix: each
+    binding defines the name as its package does (the counter 0, as we wrap no lines; the footmisc conditional false
+    unless `multiple`; the hook `\relax`; the IEEEtran conditional false), a guard per name with its idiom; 1
 
 ## Notes (no weight; SYNC_STATUS rule 8)
 
@@ -1848,3 +1940,29 @@ Findings under the admission bar, one line each, folded from the pull requests' 
 - EPSFBOXNOEPSF: an Error cluster on `\epsfbox` without epsf (187 papers); not rooted, no witness yet.
 - EPSFILENOEPSF: an Error cluster on `\epsfile` without epsf (155 papers); not rooted, no witness yet.
 - PLUSTABERR: an Error cluster on `\+` (131 papers); not rooted, no witness yet.
+- BOXEDEPSLAYOUT: layout, dropped: `\ShowDisplacementBoxes`'s frames (boxedeps.sty `showboxes`), `\tBoxedEPSF`/`\bBoxedEPSF` vs `\BoxedEPSF`'s centring, `\hSlide`/`\vSlide` on an untrimmed figure.
+- BOXEDEPSSLIDE: a slide moves a trimmed figure's crop window: guards `boxedeps_slide_moves_the_trim_window`, `perfect_kernel_batchboxedeps::a_boxedeps_slide_moves_a_forced_figures_trim_window`.
+- BOXEDEPSARITH: boxedeps.tex's `\Scrunched`, `\Real`, `\Mult`, `\Rescale`, `\Scale` are defined only where the paper ships the file (its copy is read after the binding); none seen used.
+- BOXEDEPSMATHREVERT: a boxedeps figure in math reverts in `tex=` to `\includegraphics[scale={0.1}]{X3.eps}`, not the author's `\BoxedEPSF{X3.eps scaled 100}` (plain TeX has no `\includegraphics`).
+- BOXEDEPSOWNCOPYERR: astro-ph9707336's own 1991 BoxedEPSF.tex errs under TeX too (`\getpt@ks` at its :153, pdflatex 2 `!`): its 1 Error stays.
+- KAPPROCNUMBERING: kapproc's numbering follows the 2004 class (2000 :1029-1076, :1345-1373, :1564-1586; 2004 :1088-1137, :1457-1493, :1686-1714).
+- KAPPROCAPPENDON: a global `\ifappendon`, set by either appendix, cleared by a new article (`\@chapter`, :951), puts the appendix letter before equation, figure, table numbers (A.1, math0309216).
+- KAPPROCFIGNAME: kapproc tags print "Figure 1"/"Table 1": each version's last `\fnum@figure` hard-codes the word, while its `\figurename` (what a document's own prints) is "Fig." (astro-ph0301448).
+- KAPPROCLETTERED: lettered captions (`\letteredcaption{b}`: 1a 1b) follow 2004's one `\ifxfirsttime` for figures and tables: a plain caption, `a` or `A` starts a series; its first steps the counter.
+- KAPPROCLETTEREDFLAG: kapproc sets the flag in its `\caption`; the binding keeps the kernel's: a plain caption since the last lettered one shows as moved float counters (not an appendix reset).
+- KAPPROCTYPEREF: a kapproc figure's HTML tooltip reads "Fig. 1 ‣ …" (typerefnum from `\figurename`, Perl latex_constructs.pool.ltxml:1387) while its caption reads "Figure 1"; pdflatex prints none.
+- KAPPROCACKS: kapproc's headings are its own ("Acknowledgments"; "Acknowledgment" for `\acknowledgment`, `{acknowledgment}`; astro-ph0209256); OmniBus's `\acknowledgements` gives the plural.
+- KAPPROCION: kapproc's `\ion{H}{1}` is the 2001 version's "H I" (small roman, :3401; astro-ph0212395) over OmniBus's "H \textsc{1}"; a document's own `\ion` wins. Enumerate labels: no period.
+- KAPPROCBRITACK: OmniBus's `\acknowledgements`, which no kapproc version defines, gives 0 Errors (pdflatex: "Undefined control sequence") and a heading the PDF lacks (0 papers in the A/B).
+- KAPPROCACKRENAME: `\renewcommand{\acknowledgmentsname}{Thanks}` renames our kapproc heading; each version hard-codes `\section*{Acknowledgments}` (pdflatex: name undefined; 0 papers).
+- KAPPROCACKEND: an early-closed kapproc `{acknowledgment}` warns as `\end{acknowledgments}` (`\endacknowledgment` is a Let of the plural, sect04.rs:796).
+- TCISTACKUNDERREL: `\stackunder{a=1,2}{\sum}` (cond-mat0001144) is a `\mathrel` round the operator, as tcilatex defines it, so the parser reads `absent sum _ (…)`: the file's markup; math (parked).
+- TCIAMSTEXSB: amstex.sty first: our binding defines `\Sb` (amstex_sty.rs, `define_multilimits(false)`); pdflatex with TL 2025's amstex.sty and tcilatex errs "Undefined control sequence" on `\Sb`.
+- TCIAMSAFTER: amsmath after `\input{tcilatex}`: pdflatex errs 16 times ("Command \iint already defined"…, tcilatex's section first); ours none, the binding's amsmath being loaded already (Perl too).
+- BINDGAPS4THMT: (BINDGAPS4's tier 2, root first) `\ifthmt@thisistheone` (thm-restate.sty:102) undefined in 34 run-423 papers: `thm_restate_sty.rs` names it, yet 2504.18385's `\IfRestatedTF` errs.
+- BINDGAPS4NOMENCL: (BINDGAPS4's tier 2, root first) `\if@nomentbl` (nomencl.sty:41) undefined in 24 run-423 papers; witness 2505.11569.
+- PIIEARC: `Expansion of '\pIIearc' has unbalanced {}` was a Fatal in 7 run-423 papers; 3 of 3 sampled now end in 3-4 Errors, no Fatal; not rooted, no witness named.
+- SIUNITXFREE: 190 run-423 papers load siunitx and write a unit outside `\si` (`$30\arcsecond$`, `\num{99}{\percent}`): siunitx's own `\ERROR` trap (siunitx.sty:8369-8378); honest Errors.
+- XETEXPRIMS: `\XeTeXlinebreaklocale`, `\XeTeXlinebreakskip` undefined, 2 Errors (29 run-423 papers, all 2026, growing); packages test XeTeX names to detect the engine; no witness named.
+- USEVALUE: `\usevalue` "no value recorded" (xkeyval_sty.rs:1254) under annotate-equations: 28 run-423 papers, 33-44 Errors each; not rooted, no witness named.
+- TIKZOLDCOPY: a shipped old `tikz.code.tex` against the tree's pgf (`\pgf@arrows@invertto` undefined): 26 run-423 papers, up to 248 Errors; not rooted, no witness named.

@@ -13,7 +13,8 @@ use latexml_core::{
   list::List,
   report_mut, s,
   state::{
-    self, add_binding_names, set_bindings_dispatch, source_map_enabled, source_table_snapshot,
+    self, add_binding_names, add_copy_signatures, set_bindings_dispatch, source_map_enabled,
+    source_table_snapshot,
   },
   telemetry::{self, Phase},
   util::pathname,
@@ -612,6 +613,8 @@ pub(crate) fn install_binding_dispatch(extra: Option<BindingDispatcher>) {
   // class-filtered `state::get_class_binding_names()` view. Source of
   // truth: `latexml_package::BINDINGS`.
   add_binding_names(latexml_package::binding_names());
+  // (a raw class carrying a binding's interface loads the binding first: `route_inlined_bindings`)
+  add_copy_signatures(latexml_package::copy_signatures());
 }
 
 /// Everything a fresh `Core` needs before its first `input_definitions`:
