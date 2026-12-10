@@ -1,6 +1,6 @@
-% A \qbezier (outside a picture) missing its third pair before a tabular's \\, a pair in the next
-% row: \\ is a macro whose \cr TeX reaches only by expansion, so the unexpanded scan crosses it and
-% takes (5,5); the rows join. The SkipToPair scan crosses it too.
+% A \qbezier (outside a picture) missing its third pair before a tabular's \\, with a pair on the
+% next line: \\ is a macro whose \cr TeX reaches only by expansion, so the unexpanded scan crosses it
+% and takes (5,5); the rows join. The SkipToPair scan crosses it too.
 % witness: the QBEZIERSEP round-1 probe matrix (row b18: the row-end stop the review named, not taken)
 % oracle:  pdflatex 0 errors; the curve, then "x y After."
 % engines: rust (MAINDEC10c) = 1 error, "(5,5) x" a second row; QBEZIERSEP round 0 = the expected XML

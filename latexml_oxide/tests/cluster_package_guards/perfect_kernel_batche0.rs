@@ -3400,10 +3400,10 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   ("latexml_engine/src/amstex.rs", 29),
   // (QBEZIERSEP, 54 -> 60: `skip_to_pair` reads a delimited parameter `#n(` as tex.web §392 does — the `(` delimiter
   // matched by catcode and character, the brace count by catcode 1/2, the `\par` and marker stops —, TeX's own reading)
-  // (QBEZIERSEP r1, 60 -> 64: `whole_pair_follows` reads `\@bezier`'s `(#2,#3)` delimiters `,` and `)` as the `(`;
+  // (QBEZIERSEP r1, 60 -> 65: `whole_pair_follows` reads `\@bezier`'s `(#2,#3)` delimiters `,` and `)` as the `(`;
   // `starts_a_number` tests a coordinate's first token by catcode and character, tex.web §440-§442's number syntax; the
   // scan stops at the control sequence `\end`, tested by name as §392 tests `\par`)
-  ("latexml_engine/src/base_parameter_types.rs", 64),
+  ("latexml_engine/src/base_parameter_types.rs", 65),
   ("latexml_engine/src/base_xmath.rs", 13),
   ("latexml_engine/src/bibtex.rs", 9),
   ("latexml_engine/src/etex.rs", 15),
