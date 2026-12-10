@@ -831,7 +831,6 @@ improvements in scope, high-difficulty recovery deferred with witnesses (`../par
 | — | tabularray: a guessed header row depends on the drawn borders (2206.04438 7 → 3 tables); `halign` and inner keys unrendered (`\multicolumn` dropped rules: 2408.02133, 2403.06461); `cell{i}{j}={r=,c=}` spans, `\SetCells`, a row span over a non-empty cell below, a math table's `tex=` after a span | open (from 78p, 78l; digest FLT-9) |
 | — | trimclip's PGF fall-back under `[dvipdfmx]`/`[dvipdf]`: adjustbox ships tc-pdftex/dvips/xetex/luatex only, so `\clipbox` becomes an `ltx:picture` (svg:clipPath, text in foreignObject) where pdftex/dvips give `ltx:text` (68h review finding 8) | open (from 68h; digest FLT-10) |
 | — | panel-grid evaluation limits: a width macro defined in a group inside the float, a register set in a region of another column setting, `keepaspectratio` with both keys, `\resizebox{!}{h}` (78x residuals) | open (from silent-loss panel grid; digest FLT-11) |
-| — | 1404.0027 and 2108.03515 keep a `caption`/`toccaption`/`para` in `ltx:block` error (a figure's) | open (from 74a; digest FLT-12) |
 | — | `\multirow{3}{*}{\textsc{X}}` under a size change nests its fonts differently (2509.09853, rendering unchanged) | open, low (from 69a; digest FLT-13) |
 
 #### Numbering / refs / captions
