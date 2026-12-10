@@ -1,0 +1,18 @@
+% witness: 0705.4556 (amsmath at line 6, \input{tcilatex} at 47, \QATOP{n}{2} at 667: its arXiv PDF, eq. (2.3)
+%          p. 7, prints (-1) to the power (n over 2))
+% oracle:  the arXiv PDF of 0705.4556; pdflatex with the shipped tcilatex.tex 2.5 errs here (4 `!`: its guard
+%          :709-718 ends the file once amsgen is loaded), so the copy arXiv ran was a later one (DG 2026-12-09:
+%          define the section whatever was loaded before)
+% engines: rust MAINDEC09d = 4 Error:undefined (\QATOP, \stackunder, \Sb, \endSb); Perl 0.8.8 = the same
+% expect:  0 errors, 0 warnings; \QATOP, \stackunder, \Sb...\endSb as without amsmath; \dfrac, \tfrac, \binom,
+%          \dbinom amsmath's, the formula identical to amsmath alone's
+% status:  RED (MAINDEC09d) -> GREEN (TCILATEXAMS)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{amsmath}
+\input{tcilatex}
+\begin{document}
+Sign $(-1)^{\left(\QATOP{n}{2}\right)}$, stack $a\stackunder{k}{\longrightarrow}b$,
+fractions $\dfrac{a}{b}+\tfrac{c}{d}+\binom{n}{k}+\dbinom{n}{k}$,
+\[ \sum\Sb i<n \\ j<m \endSb x_{ij} \]
+\end{document}

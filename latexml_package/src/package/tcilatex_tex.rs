@@ -655,4 +655,37 @@ freely copied and distributed.}
 \def\dbiguplus{\mathop{\displaystyle \biguplus }}%
 \makeatother
 "##);
+  // tcilatex.tex 2.5 :719-1161, which 2.5 reads only when amstex/amsgen is not loaded (:709-718), defined whatever was
+  // loaded before: 0705.4556 loads amsmath first and its arXiv PDF typesets `\QATOP` (eq. (2.3)), so the copy arXiv
+  // ran did not stop there (DG 2026-12-09); Perl's binding stops before it (OXIDIZED_DESIGN_DIVERGENCES #1278). The
+  // section's AMS names (`\dfrac`, `\binom`, `\text`, `\iint`, `\overrightarrow`, `\varinjlim`…) stay amsmath's; its
+  // verbatim `{align}`… stand-ins and `\tag`, `\@@eqncr`, `\endequation` patches are amsmath's work here
+  // (cond-mat0001144, 1108.5392, hep-th0109212).
+  RawTeX!(r##"
+\makeatletter
+\def\vspace@{\def\vspace##1{\crcr\noalign{\vskip##1\relax}}}%
+\let\overarrow\overrightarrow
+\let\underarrow\underrightarrow
+\def\QATOP#1#2{{#1 \atop #2}}%
+\def\QTATOP#1#2{{\textstyle {#1 \atop #2}}}%
+\def\QDATOP#1#2{{\displaystyle {#1 \atop #2}}}%
+\def\QABOVE#1#2#3{{#2 \above#1 #3}}%
+\def\QTABOVE#1#2#3{{\textstyle {#2 \above#1 #3}}}%
+\def\QDABOVE#1#2#3{{\displaystyle {#2 \above#1 #3}}}%
+\def\QOVERD#1#2#3#4{{#3 \overwithdelims#1#2 #4}}%
+\def\QTOVERD#1#2#3#4{{\textstyle {#3 \overwithdelims#1#2 #4}}}%
+\def\QDOVERD#1#2#3#4{{\displaystyle {#3 \overwithdelims#1#2 #4}}}%
+\def\QATOPD#1#2#3#4{{#3 \atopwithdelims#1#2 #4}}%
+\def\QTATOPD#1#2#3#4{{\textstyle {#3 \atopwithdelims#1#2 #4}}}%
+\def\QDATOPD#1#2#3#4{{\displaystyle {#3 \atopwithdelims#1#2 #4}}}%
+\def\QABOVED#1#2#3#4#5{{#4 \abovewithdelims#1#2#3 #5}}%
+\def\QTABOVED#1#2#3#4#5{{\textstyle
+   {#4 \abovewithdelims#1#2#3 #5}}}%
+\def\QDABOVED#1#2#3#4#5{{\displaystyle
+   {#4 \abovewithdelims#1#2#3 #5}}}%
+\def\stackunder#1#2{\mathrel{\mathop{#2}\limits_{#1}}}%
+\makeatother
+"##);
+  // :830-840 `\Sb … \endSb` / `\Sp … \endSp`: amstex.tex's multi-line limits, `\vspace@` included.
+  latexml_engine::amstex::define_multilimits(true)?;
 });

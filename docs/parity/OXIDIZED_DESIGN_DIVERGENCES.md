@@ -25203,3 +25203,30 @@ mirror is its own change there (the bundled `ar5iv.css` is pinned); a `style` va
 `enumitem_description_style_list_keys.tex`, `enumitem_newlist_description_style.tex` and
 `enumitem_description_multiline_alignment_persists.tex` (`guard_rows::list_structure`); `50_structure::enum_test`
 (enumitem's manual example, `leftmargin=3cm,style=nextline`).
+
+### 1278. tcilatex.tex's last section is defined whatever was loaded before it (TCILATEXAMS)
+
+**Rule**: `latexml_package/src/package/tcilatex_tex.rs` defines the user layer of Scientific Word 2.5's tcilatex.tex
+`<04 SEP 96>` (1108.5392's copy) after its amstex guard (:709-718): the fifteen `\Q…` fractions (`\QATOP`, `\QTATOP`,
+`\QDATOP`, `\QABOVE`…`\QDABOVED`, :921-937) as the file's raw `\atop`/`\above`/`\…withdelims` bodies, `\stackunder`
+(:986), `\overarrow`/`\underarrow` (`\let` to `\overrightarrow`/`\underrightarrow`, :859, :870) and `\Sb … \endSb`/`\Sp
+… \endSp` (:830-840, amstex.tex's `\multilimits@`, the `{subarray}{c}` script `amstex::define_multilimits` builds). The
+section's AMS names (`\dfrac`, `\tfrac`, `\binom`, `\dbinom`, `\tbinom`, `\text`, `\iint`…, the over/under arrows,
+`\projlim`, `\injlim`, `\varinjlim`, `\varprojlim`, `\varliminf`, `\varlimsup`) stay amsmath's, which the binding
+loads in every case (`require_amsmath_beyond_original`); its verbatim `{align}`/`{gather}`/`{multiline}`… stand-ins,
+`\tag` and its `\@@eqncr`/`\endequation` patches are not defined.
+**TeX**: 2.5 reads the section only when amstex/amsgen is not loaded; with amsmath first it ends the file and
+`\QATOP` is undefined. DG ruled 2026-12-09 to define it unconditionally: 0705.4556 loads amsmath (line 6) before
+`\input{tcilatex}` (line 47) and uses `\QATOP{n}{2}` (line 667), and its arXiv PDF (eq. (2.3), p. 7) prints (−1) to the
+power (n over 2), so the copy arXiv compiled it with defined the name after amsmath. No later copy was found locally;
+the choice rests on that PDF, not on 2.5's text.
+**Perl behavior**: `tcilatex.tex.ltxml` is one `RawTeX` block that stops before the section (it loads amsmath and keeps
+only `\tint`…`\dbiguplus`), so each of these names is `Error:undefined` per use (cond-mat0001144 `\stackunder` 1,
+1108.5392 1, hep-th0109212 6: `\QATOP`, `\QTATOP`, `\QATOPD`, `\Sb`, `\endSb`, `\stackunder`; 0705.4556 1; CorTeX
+error:undefined, 362 papers over the eight names; ours the same before).
+**Why**: the names are the file's user layer and arXiv's copies define them. A paper that ships its 2.5 copy reads it
+after the binding (#731), and the copy stops at its own guard, the binding's amsmath being loaded, so the binding's
+definitions hold there too.
+**Guards** `perfect_kernel_batchtcilatexams::{tcilatex_ams_section_forms, tcilatex_ams_section_after_amsmath,
+tcilatex_sb_endsb_scripts, tcilatex_delimited_fraction_forms, tcilatex_shipped_copy_keeps_section}`; repros
+`tools/perfect_kernel/repros/package-bindings/tcilatex_{ams_section_forms,ams_section_after_amsmath,sb_endsb_scripts,delimited_fraction_forms}.tex`.
