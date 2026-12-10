@@ -61,6 +61,8 @@ LoadDefinitions!({
   // geometry's `twocolumn`), which longtable's check reads (OD #1197).
   RawTeX!(r"\if@referee\global\@twocolumnfalse\else\if@onecolumn\global\@twocolumnfalse
 \else\global\@twocolumntrue\fi\fi");
+  // (amsmath's packages loaded before aa_support's amsmath: `amsmath_sty::amsmath_loaded_beyond_original` below)
+  let ams_not_loaded_before = amsmath_sty::amsmath_packages_not_loaded();
   RequirePackage!("aa_support");
   // aa.cls defines no `\author`: the kernel's `\def\author#1{\gdef\@author{#1}}` keeps the last call's names, so this
   // binding's `\author` clears the authors queued before it, then hands the whole list to the reading in one
@@ -129,7 +131,7 @@ LoadDefinitions!({
   // beyond the original (`amsmath_sty::amsmath_loaded_beyond_original`, the rule of every such binding). A document's
   // own `\usepackage{amsmath}` restores the error, as pdflatex gives it.
   if !shipped_class_loads_or("aa", "amsmath", false)? {
-    amsmath_sty::amsmath_loaded_beyond_original();
+    amsmath_sty::amsmath_loaded_beyond_original(&ams_not_loaded_before);
   }
   // Perl aa.cls.ltxml L57 resets the amsmath loaded-flag so a document's own `\usepackage{amsmath}` runs the binding
   // again (arXiv:astro-ph/0203101, for its {cases}); kept for Perl parity where the copy loads amsmath too.

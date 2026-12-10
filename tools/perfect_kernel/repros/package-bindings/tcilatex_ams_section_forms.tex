@@ -1,0 +1,24 @@
+% witness: cond-mat0001144 (\stackunder), hep-th0109212 (\QATOP, \QTATOP, \QATOPD, \Sb), 1108.5392 (\stackunder),
+%          0705.4556 (\QATOP); CorTeX error:undefined \stackunder 168, \QATOPD 91, \QATOP 73, \QOVERD 21, \QTATOP 11,
+%          \QDATOP 10, \QDABOVE 7 papers
+% oracle:  pdflatex 0 `!` with the shipped tcilatex.tex 2.5 <04 SEP 96> (1108.5392's): :921-937 the \Q... fractions,
+%          :986 \stackunder, :859 \overarrow, :870 \underarrow; amsmath's names (\projlim, \varinjlim, \dbinom, \text,
+%          \iint) typeset too
+% engines: rust MAINDEC09d = 18 Error:undefined (each \Q... form, \stackunder, \overarrow, \underarrow);
+%          Perl 0.8.8 = the same (tcilatex.tex.ltxml stops before tcilatex.tex 2.5's last section)
+% expect:  0 errors, 0 warnings; each \Q... form is its \atop / \above / ...withdelims fraction in its style,
+%          \stackunder a relation with an underscript, \overarrow / \underarrow amsmath's arrows
+% status:  RED (MAINDEC09d) -> GREEN (TCILATEXAMS)
+% preload: ar5iv.sty
+\documentclass{article}
+\input{tcilatex}
+\begin{document}
+A $\QATOP{a}{b}$ B $\QTATOP{a}{b}$ C $\QDATOP{a}{b}$
+D $\QABOVE{1pt}{a}{b}$ E $\QTABOVE{1pt}{a}{b}$ F $\QDABOVE{1pt}{a}{b}$
+G $\QOVERD(){a}{b}$ H $\QTOVERD[]{a}{b}$ I $\QDOVERD\{\}{a}{b}$
+J $\QATOPD(){a}{b}$ K $\QTATOPD..{a}{b}$ L $\QDATOPD||{a}{b}$
+M $\QABOVED(){2pt}{a}{b}$ N $\QTABOVED[]{2pt}{a}{b}$ O $\QDABOVED\langle\rangle{2pt}{a}{b}$
+P $x\stackunder{k}{=}y$ Q $\overarrow{AB}$ R $\underarrow{CD}$
+S $\projlim_k A_k$ T $\varinjlim B$ U $\varprojlim C$ V $\varliminf D$ W $\varlimsup E$ X $\injlim F$
+Y $\dbinom{n}{k}+\tbinom{n}{k}$ Z $\text{word}$ $\iint f$
+\end{document}
