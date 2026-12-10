@@ -1,0 +1,13 @@
+% witness: synthetic (SUBFILEGROUP: a subfile whose \begin{document} has no \end{document})
+% oracle:  pdflatex 0 `!`, "Main text. Sub text without end. Closing text."
+% engines: rust base (main fbf55376966) 0 errors; the group alone (no \lx@subfiles@end) 1 error (\endgroup "Attempt to
+%          close a group that switched to mode horizontal")
+% expect:  0 errors, 0 warnings, "Closing text." in the paragraph the subfile's last line began (no blank line between)
+% status:  GREEN (subfiles_sty.rs \lx@subfiles@end ends the subfile's document at the subfile's end)
+\documentclass{article}
+\usepackage{subfiles}
+\begin{document}
+Main text.
+\subfile{sections/no_end}
+Closing text.
+\end{document}

@@ -1,0 +1,13 @@
+% witness: synthetic (SUBFILEGROUP round 1: subfiles' manual-style \providecommand{\main}{..} ahead of the subfile's
+%          \documentclass[\main/...]{subfiles})
+% oracle:  pdflatex 0 `!`, "Main text. Inside: SUBLOCAL."
+% engines: rust base (main fbf55376966) 0 errors, the same text; round 1 without the carry over the closed group
+%          1 error (undefined:\subLocal in the subfile's body)
+% expect:  0 errors, 0 warnings, the same text
+% status:  GREEN (subfiles_sty.rs \documentclass: what the subfile defined before it stays for its preamble and body)
+\documentclass{article}
+\usepackage{subfiles}
+\begin{document}
+Main text.
+\subfile{sections/before_class}
+\end{document}

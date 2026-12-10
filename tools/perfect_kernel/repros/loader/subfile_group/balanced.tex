@@ -1,0 +1,12 @@
+% witness: synthetic (SUBFILEGROUP: a balanced subfile with its own preamble)
+% oracle:  pdflatex 0 `!`, "Main text. 1 Appendix • First point. Sub text. Closing text."
+% engines: rust base (main fbf55376966) 0 errors 0 warnings; the fix's output is byte-identical
+% expect:  0 errors, 0 warnings, the list closed by its own \end, "Closing text." after it
+% status:  GREEN (no-regression)
+\documentclass{article}
+\usepackage{subfiles}
+\begin{document}
+Main text.
+\subfile{sections/balanced}
+Closing text.
+\end{document}

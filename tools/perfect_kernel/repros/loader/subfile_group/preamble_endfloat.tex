@@ -1,0 +1,14 @@
+% witness: synthetic (SUBFILEGROUP review B1, q8: a real package first loaded in a subfile's preamble)
+% requires: endfloat.sty
+% oracle:  pdflatex 0 `!`, "Main text. Inside. Closing text."
+% engines: rust base (main fbf55376966) 0 errors; round 0 (4522d4d047c) 1 error (undefined:\processdelayedfloats,
+%          endfloat's \AtEndDocument)
+% expect:  0 errors, 0 warnings
+% status:  GREEN (subfiles_sty.rs: the subfile's preamble runs outside \subfile's group)
+\documentclass{article}
+\usepackage{subfiles}
+\begin{document}
+Main text.
+\subfile{sections/endfloat_part}
+Closing text.
+\end{document}

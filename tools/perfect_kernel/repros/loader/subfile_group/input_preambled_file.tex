@@ -1,0 +1,14 @@
+% witness: synthetic (SUBFILEGROUP round 1: a body-only subfile \input's a file with its own
+%          \documentclass[...]{subfiles})
+% oracle:  pdflatex 0 `!`, "Main text. Body A: BODYA. In B. Again: BODYA. After: undefined."
+% engines: rust base (main fbf55376966) 0 errors, "After: defined" (no group); round 1 without the mouth test
+%          "After: defined" (the \input file's \documentclass closed the subfile's group)
+% expect:  0 errors, 0 warnings, the pdflatex text: only the subfile's own \documentclass closes its group
+% status:  GREEN (subfiles_sty.rs \documentclass compares the mouth depth \lx@subfiles@begingroup recorded)
+\documentclass{article}
+\usepackage{subfiles}
+\begin{document}
+Main text.
+\subfile{sections/body_inputs}
+After: \ifdefined\bodyA defined\else undefined\fi.
+\end{document}

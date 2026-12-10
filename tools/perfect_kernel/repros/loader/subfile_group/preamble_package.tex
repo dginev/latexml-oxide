@@ -1,0 +1,14 @@
+% witness: synthetic (SUBFILEGROUP review B1: a package the subfile's preamble loads registers an \AtEndDocument
+%          that reads its own macro and \newif; glossaries, endfloat, nomencl's shape)
+% oracle:  pdflatex 0 `!` (subfiles.sty skips the subfile's preamble), "Main text. Inside. Closing text."
+% engines: rust base (main fbf55376966) 0 errors; round 0 (4522d4d047c, the preamble inside \subfile's group)
+%          1 error (undefined:\lx@sfdemo@fin at \end{document})
+% expect:  0 errors, 0 warnings
+% status:  GREEN (subfiles_sty.rs: the group closes for the subfile's preamble, reopens at its \begin{document})
+\documentclass{article}
+\usepackage{subfiles}
+\begin{document}
+Main text.
+\subfile{sections/pkg_preamble}
+Closing text.
+\end{document}

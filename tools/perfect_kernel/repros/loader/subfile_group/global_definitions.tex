@@ -1,0 +1,12 @@
+% witness: synthetic (SUBFILEGROUP: what a subfile defines globally outlives its group)
+% oracle:  pdflatex 0 `!`, "Inside. Use: GDEFG, GLOBALH. Count: 5. Theorem 1 After theorem."
+% engines: rust base (main fbf55376966) 0 errors, the same text
+% expect:  0 errors, 0 warnings, the same text (\gdef, \global\def, \newcounter, \setcounter, \newtheorem are global)
+% status:  GREEN (no-regression)
+\documentclass{article}
+\usepackage{subfiles}
+\begin{document}
+Main text.
+\subfile{sections/global_defs} Use: \subG, \subH. \stepcounter{foo}Count: \thefoo.
+\begin{thm}After theorem.\end{thm}
+\end{document}

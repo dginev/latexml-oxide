@@ -1,0 +1,14 @@
+% witness: synthetic (SUBFILEGROUP: a subfile's \newcommand is local to \subfiles@subfile's group, subfiles.sty:126-131)
+% oracle:  pdflatex 2 `!` (Undefined control sequence, \subMacro and \subMacroB), "Inside: SUBMACRO. Use: . Included:
+%          SUBMACROB. Use: ."
+% engines: rust base (main fbf55376966) 0 errors (the definitions outlived the subfiles)
+% expect:  2 errors (undefined:\subMacro, undefined:\subMacroB), 0 warnings
+% status:  GREEN
+\documentclass{article}
+\usepackage{subfiles}
+\begin{document}
+Main text.
+\subfile{sections/local_def} Use: \subMacro.
+\subfileinclude{sections/local_def_include} Use: \subMacroB.
+Closing text.
+\end{document}
