@@ -1,0 +1,13 @@
+% witness: 1007.4418 ships and loads epsbox.sty; with 1007.4418's copy beside the forms repro our
+%   figures were lost: the copy places each by a jdvi2kps `\special{postscriptbox…}` (epsbox.sty:292) and `\psdraft`
+%   frames the name in LaTeX 2.09's `\viiipt` (:283)
+% oracle:  pdflatex with that copy 1 `!` (the `\viiipt` of `\psdraft`), the boxes as in epsbox_forms_are_graphics.tex
+% engines: rust MAINDEC10a = 0 graphics, 1 error (`\viiipt`); Perl the same
+% expect:  0 errors, 0 warnings; the binding's graphics (FIDELITY_CHARTER §5), the copy read after it as its
+%   stand-in's copy; the guard ships a minimal copy of the same shape as epsbox.sty
+% status:  RED (MAINDEC10a) -> GREEN (EPSBOX); guard perfect_kernel_batchepsbox::epsbox_shipped_copy_keeps_the_bindings_figures
+\documentclass{article}
+\usepackage{epsbox}
+\begin{document}
+A \epsfile{file=f.eps,width=3cm} B {\psdraft\psbox[height=1cm]{g.eps}} C \postscriptbox{3cm}{1.5cm}{g.eps}
+\end{document}

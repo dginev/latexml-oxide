@@ -1,0 +1,11 @@
+% witness: (synthetic) a paper whose figure file is not in its source; epsbox.sty 1.5:174-178, 326-335 prints a framed
+%   "EPS File missing.eps not found" box and types the message out, without a TeX error
+% oracle:  pdflatex with 1007.4418's epsbox.sty 0 errors, the frame 151.33998pt x 75.66998pt
+% engines: rust MAINDEC10a = 1 error (`\epsfile` undefined); Perl the same
+% expect:  0 errors, 1 warning: the HTML post's "No graphic source found" for missing.eps, as `\includegraphics`
+% status:  RED (MAINDEC10a) -> GREEN (EPSBOX); guard perfect_kernel_batchepsbox::epsbox_missing_figure_keeps_the_post_warning
+\documentclass{article}
+\usepackage{epsbox}
+\begin{document}
+R: \epsfile{file=missing.eps,width=3cm}
+\end{document}
