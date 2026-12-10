@@ -25203,27 +25203,3 @@ mirror is its own change there (the bundled `ar5iv.css` is pinned); a `style` va
 `enumitem_description_style_list_keys.tex`, `enumitem_newlist_description_style.tex` and
 `enumitem_description_multiline_alignment_persists.tex` (`guard_rows::list_structure`); `50_structure::enum_test`
 (enumitem's manual example, `leftmargin=3cm,style=nextline`).
-
-### 1276. `\[` carries the `$$` latex.ltx keeps for amsthm's patch (AMSTHMEMBED, legacy-TL)
-
-**Rule** (DG 2026-12-09): `\[` is `\lx@begin@display@dollars$$\lx@mathdisplay@hook`, where `\lx@begin@display@dollars`
-is `\def\lx@begin@display@dollars$${\lx@begin@display@math}` (sect07.rs): the two math shifts are read as its
-delimiter and never reach the stomach, so a display opens as before (its XML byte-identical; one more expansion per
-`\[`). latex.ltx:15711 keeps a literal `$$` in `\[` because "amsthm tries to patch this and expects a `$`": amsthm
-2.20's no-amsmath branch runs `\def\@tempa#1$#2#3\@nil{\def\[{#1$#2\def\@currenvir{displaymath}#3}}`
-`\expandafter\@tempa\[\@nil`, inlined by class copies (icmart.cls:1330-1333 and emsprocart, irmaems, icm2010,
-ws-rv975x65, ap-jnmp, ws-jnmp, emsart, QT, ws-fnl, slthm.sty: 276 papers, cortex `\qedsymbol` undefined). Patched,
-`\[` is the helper, `$$`, `\def\@currenvir{displaymath}`, the hook — what LaTeX's patched `\[` does.
-**Perl behavior**: latex_constructs.pool.ltxml:2077 `\[` is `\lx@begin@display@math`, no `$`; Perl reads these class
-copies only through OmniBus, so its papers convert (a document running the idiom itself errs 5 times in Perl). Rust
-reads them raw, and the delimited read ran to the `\par` of their `\newenvironment{proof}…{\par` (icmart.cls:1362),
-dropping `\providecommand{\qedsymbol}` and `{proof}` (4-6 Errors a paper; math0512035, math0612455, 1206.1523,
-1209.0223, 1003.2759, 1003.4484, 1507.06480 now 0, math0401246 20 → 15, the rest its own).
-**Why legacy-TL**: TL 2025's `\[` is robust (`\protect\[ `), so its pdflatex fails on the 2004 idiom too (5 `!`);
-amsthm.sty:394-402 now patches `\csname[ \endcsname`. The oracle is pdflatex with LaTeX 2004's `\[` restored (0 `!`).
-Not changed: the inlined raw `\newtheorem`/`{proof}` replace the amsthm binding's, so these papers get no
-ltx:theorem/ltx:proof (row AMSTHMEMBEDMARKUP).
-**Guards** `perfect_kernel_batchamsthmembed::{amsthm_patch_reads_the_display_dollars,
-amsthm_patch_runs_inside_the_display, class_copy_inlining_amsthm_defines_proof,
-display_bracket_meaning_carries_the_dollars, display_bracket_markup_unchanged}` (repros
-`tools/perfect_kernel/repros/class-bindings/amsthm_inlined/`).

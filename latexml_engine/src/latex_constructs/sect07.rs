@@ -416,11 +416,8 @@ pub(crate) fn load() -> Result<()> {
 
   // Perl latex_constructs.pool.ltxml:2077, followed by the display hook (latex_constructs_rust_only.rs; amsmath's
   // `\if@fleqn` form, amsmath_sty.rs). Guard `perfect_kernel_batch69c::dollar_in_an_amsmath_fleqn_display_is_text`.
-  // The `$$` latex.ltx:15711 keeps for amsthm, which reads up to it (amsthm 2.20 inlined in class copies: icmart.cls
-  // :1330-1333 `\expandafter\@tempa\[\@nil`; math0512035, 1209.0223); `\lx@begin@display@dollars` takes it back.
-  // Guards `perfect_kernel_batchamsthmembed::*`.
-  RawTeX!(r"\def\lx@begin@display@dollars$${\lx@begin@display@math}");
-  DefMacro!("\\[", "\\lx@begin@display@dollars$$\\lx@mathdisplay@hook");
+  // latex_constructs_rust_only.rs redefines it with the `$$` latex.ltx keeps for amsthm (math0512035, 1209.0223).
+  DefMacro!("\\[", "\\lx@begin@display@math\\lx@mathdisplay@hook");
   DefMacro!("\\]", "\\lx@end@display@math");
   DefMacro!("\\(", "\\lx@begin@inline@math");
   DefMacro!("\\)", "\\lx@end@inline@math");

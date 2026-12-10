@@ -3,7 +3,8 @@
 //! papers; math0512035, 1209.0223, 1206.1523, math0612455) patch `\[` by `\expandafter\@tempa\[\@nil` with
 //! `\def\@tempa#1$#2#3\@nil` (icmart.cls:1330-1333); without a `$` the read ran to the `\par` of their `{proof}`.
 //! TL 2025 pdflatex errs on the idiom too (its `\[` is robust); the oracle is pdflatex with LaTeX 2004's `\[`
-//! restored. Repros `tools/perfect_kernel/repros/class-bindings/amsthm_inlined/`.
+//! restored. Code that edits `\[` before its `$$` (a patch, `\@gobble`) runs first and the `$$` opens the display.
+//! Repros `tools/perfect_kernel/repros/class-bindings/amsthm_inlined/`.
 use latexml::util::test::{assert_element, convert_files_with, convert_with, xml_element};
 
 use super::{
@@ -190,5 +191,64 @@ fn display_bracket_markup_unchanged() {
     </equation>
     <p xml:id="p1.2">more.</p>
   </para>"#,
+  );
+}
+
+/// The `\[ a+b \]` display between "Before." and "After.", as a plain `\[` gives it.
+const BEFORE_DISPLAY_AFTER: &str = r#"<para xml:id="p1">
+    <p xml:id="p1.1">Before.</p>
+    <equation xml:id="S0.Ex1">
+      <Math mode="display" tex="a+b" text="a + b" xml:id="S0.Ex1.m1">
+        <XMath xml:id="S0.Ex1.m1.1">
+          <XMApp xml:id="S0.Ex1.m1.1.1">
+            <XMTok meaning="plus" role="ADDOP">+</XMTok>
+            <XMTok font="italic" role="UNKNOWN">a</XMTok>
+            <XMTok font="italic" role="UNKNOWN">b</XMTok>
+          </XMApp>
+        </XMath>
+      </Math>
+    </equation>
+    <p xml:id="p1.2">After.</p>
+  </para>"#;
+
+/// Code that edits `\[` before its `$$` runs first; the `$$` then opens the display as a primitive `$$` does
+/// (tex_math.rs), the markup a plain `\[` gives. xpatch: TL 2025 pdflatex 0 `!`, "PATCH OK"; etoolbox `\patchcmd` and
+/// `\expandafter\@gobble\[`: legacy-TL oracle 0 `!` (TL 2025's robust `\[`: "PATCH FAILED", and 1 `!` for the gobble).
+/// The "number every display" recipe converts cleanly; its numbering is row AMSTHMEMBEDPATCH-END (our `\]` has no
+/// `\dollardollar@end`).
+#[test]
+fn display_dollars_after_an_edit_open_the_display() {
+  let doc = |preamble: &str, display: &str| {
+    format!(
+      "\\documentclass{{article}}\n{preamble}\n\\begin{{document}}\nBefore.\n{display}\nAfter.\n\\end{{document}}\n"
+    )
+  };
+  let cases = [
+    repro!("display_dollars_after_a_patch.tex").to_string(),
+    doc(
+      "\\usepackage{etoolbox}\n\\patchcmd{\\[}{$$}{\\relax$$}{}{\\ERROR}",
+      "\\[ a+b \\]",
+    ),
+    doc("\\makeatletter", "\\expandafter\\@gobble\\[ a+b \\]"),
+  ];
+  for source in &cases {
+    let (log, xml) = convert_with(source, Some(PRELOAD));
+    assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");
+    assert_element(&xml, "para", &["xml:id=\"p1\""], BEFORE_DISPLAY_AFTER);
+  }
+
+  let (log, xml) = convert_with(repro!("display_numbered_by_a_patch.tex"), Some(PRELOAD));
+  assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");
+  assert_element(
+    &xml,
+    "p",
+    &["xml:id=\"p1.1\""],
+    r#"<p xml:id="p1.1">Before.</p>"#,
+  );
+  assert_element(
+    &xml,
+    "p",
+    &["xml:id=\"p1.2\""],
+    r#"<p xml:id="p1.2">After.</p>"#,
   );
 }
