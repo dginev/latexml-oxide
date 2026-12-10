@@ -882,6 +882,8 @@ mod perfect_kernel_batchr423fix;
 /// RA0: a title-code definee declared with no parameters (`\newcommand`'s `[0]`) is taken by the name it follows;
 /// OD #983.
 mod perfect_kernel_batchra0;
+/// RAWBIND2: an old copernicus.cls copy gets its English section names when babel loads `nil`; OD #1273.
+mod perfect_kernel_batchrawbind2;
 /// RAWDEFW: the CLI raw-loads unbound packages and classes by default; OD #1080.
 mod perfect_kernel_batchrawdefw;
 /// RB1, RB1c: REVTeX's `\maketitle` switches off an author block the document repeats after it, from its first
