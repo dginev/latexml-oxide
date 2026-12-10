@@ -203,7 +203,8 @@ const THEOREM_ONE_ONE: &str = r#"<theorem class="ltx_theorem_theorem" inlist="th
 
 /// The lock refuses a package's copy of amsthm's `\newtheorem` after `\usepackage{amsthm}`, as it refuses a class's
 /// (the lock is set whenever the binding loads, not only for a routed class; row AMSTHMCOPYSTY's `.sty` copies). Base:
-/// 20 Errors, `\@xnthm` undefined in the binding. pdflatex "Theorem 1. … By Theorem 1, done.", 0 `!`.
+/// 20 Errors: the kernel's `\@xnthm#1#2[#3]` (latex.ltx:17176), which the binding does not replace, reads the copy's
+/// call. pdflatex "Theorem 1. … By Theorem 1, done.", 0 `!`.
 #[test]
 fn sty_copy_after_amsthm_is_refused() {
   let (log, xml) = convert_files_with(
@@ -222,7 +223,8 @@ fn sty_copy_after_amsthm_is_refused() {
 }
 
 /// A class's `\let\newtheorem` to a copy of amsthm's definer is refused as its `\renewcommand` is (state.rs `let_i`,
-/// `copies_locked_interface`). Base: 20 Errors, `\@xnthm` undefined. pdflatex "Theorem 1. … By Theorem 1, done.", 0 `!`.
+/// `copies_locked_interface`). Base: 20 Errors, the kernel's `\@xnthm#1#2[#3]` (latex.ltx:17176) reading the copy's
+/// call. pdflatex "Theorem 1. … By Theorem 1, done.", 0 `!`.
 #[test]
 fn let_copy_is_refused() {
   let (log, xml) = convert_files_with(

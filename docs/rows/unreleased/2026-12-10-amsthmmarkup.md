@@ -3,17 +3,17 @@
 v0.8.1:
 
   - AMSTHMCOPYQED — [binding] a raw class routed to the amsthm binding by its code (#1279) loses its own end mark: the
-    binding loads first, so the class's `\newcommand{\qedsymbol}` (asl.cls:5200 `\mbox{$\dashv$}`: 0705.0395's 27
-    proofs end in ⊣ in the PDF and in the previous main, ∎ now) and `\providecommand{\qedsymbol}{QED}` (icmart,
-    math0512035; ap-jnmp, 1209.0223) leave the binding's ∎; the same for the copy's `\proofname`, `\openbox`, `\qed`
-    (`Info:ignore`). Needs a ruling: FIDELITY_CHARTER §5 says "A copy may supply only the **text names its binding
-    declares** … and only a standard-class derivative (OD #731 rule 13) or a copy routed to a binding by its
-    `\Provides` line (rule 14, 1402.7103)"; a signature-routed class is neither. Fix shape, if ruled: the amsthm
-    binding declares `\qedsymbol` a text name (`state::declare_copy_text_names`; `\proofname` is a kernel one already)
-    and a signature-routed class reads as a routed copy (`reading_a_routed_copy`), its `\qedsymbol` body passing
-    `text_body_refusal` (not probed); guards `copy_proof_is_the_bindings` and `perfect_kernel_batchamsthmembed::
-    class_copy_inlining_amsthm_defines_proof` then move from ∎ to "QED"; RED
-    `perfect_kernel_batchamsthmmarkup::copy_qedsymbol_is_the_copys_red`, repro
+    binding loads first, so the class's `\newcommand{\qedsymbol}` (asl.cls:5200 `\mbox{$\dashv$}`: 0705.0395's 27 proofs
+    end in ⊣ in the PDF and in the previous main, ∎ now) and `\providecommand{\qedsymbol}{QED}` (icmart, math0512035;
+    ap-jnmp, 1209.0223) leave the binding's ∎ (likewise amsthm's own □ in nyjm, 1410.0062's 10 proofs, and univzil,
+    math0511496); the same for the copy's `\proofname`, `\openbox`, `\qed` (`Info:ignore`). Needs a ruling:
+    FIDELITY_CHARTER §5 says "A copy may supply only the **text names its binding declares** … and only a standard-class
+    derivative (OD #731 rule 13) or a copy routed to a binding by its `\Provides` line (rule 14, 1402.7103)"; a
+    signature-routed class is neither. Fix shape, if ruled: the amsthm binding declares `\qedsymbol` a text name
+    (`state::declare_copy_text_names`; `\proofname` is a kernel one already) and a signature-routed class reads as a
+    routed copy (`reading_a_routed_copy`), its `\qedsymbol` body passing `text_body_refusal` (not probed); guards
+    `copy_proof_is_the_bindings` and `perfect_kernel_batchamsthmembed:: class_copy_inlining_amsthm_defines_proof` then
+    move from ∎ to "QED"; RED `perfect_kernel_batchamsthmmarkup::copy_qedsymbol_is_the_copys_red`, repro
     `class-bindings/amsthm_inlined/copy_qedsymbol_is_the_copys.tex`; 1
 
 v0.8.2:
