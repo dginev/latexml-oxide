@@ -1,0 +1,20 @@
+% witness: hep-th0109212 (heptese.tex:5364 `\sum\Sb j=1 \\ j\neq i \endSb ^{\ell}`); CorTeX error:undefined \Sb 43
+% oracle:  pdflatex 0 `!` with the shipped tcilatex.tex 2.5: :830-840 \Sb/\Sp are amstex.tex's \multilimits@, a
+%          centred one-column alignment in \scriptstyle ending at \endSb/\endSp
+% engines: rust MAINDEC09d = 4 Error:undefined (\Sb, \endSb, \Sp, \endSp); Perl 0.8.8 = the same
+% expect:  0 errors, 0 warnings; each \Sb/\Sp is a {subarray}{c} script of its operator (one row, two rows, in a
+%          display, in a fraction's denominator, in an eqnarray cell whose \\ ends the script's row, not the eqnarray's:
+%          the eqnarray keeps its two rows)
+% status:  RED (MAINDEC09d) -> GREEN (TCILATEXAMS)
+% preload: ar5iv.sty
+\documentclass{article}
+\input{tcilatex}
+\begin{document}
+Text $\sum\Sb j=1 \\ j\neq i \endSb^{\ell} a_j$ and $\prod\Sp k \\ m \endSp b$ and $\sum\Sb i \endSb c_i$.
+\[ \sum\Sb 0\le i\le m \\ 0<j<n \endSb P(i,j) = \frac{1}{\sum\Sb k \\ l \endSb Q} \]
+\begin{eqnarray}
+x &=& \sum\Sb j=1 \\ j\neq i \endSb y_j \\
+z &=& w
+\end{eqnarray}
+After.
+\end{document}

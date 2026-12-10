@@ -1,0 +1,15 @@
+% witness: aa_cls.rs (an old aa.cls assumed without a paper's copy, astro-ph/0002145; its amsmath loaded beyond the
+%          original, `amsmath_sty::amsmath_loaded_beyond_original`, which leaves amsgen marked loaded)
+% oracle:  aa.cls is not in TeX Live; the old aa.cls loads no AMS package, so tcilatex.tex's guard (2.5 :709-718, 3.0
+%          :758-770) lets the file continue, as pdflatex with the 2.5 copy and `\documentclass{article}` shows (0 `!`,
+%          k under =, a two-row script under the sum)
+% engines: rust MAINDEC09d = 3 Error:undefined (`\stackunder`, `\Sb`, `\endSb`); a guard reading binding-loaded amsgen
+%          as the document's would stop here and keep them
+% expect:  0 errors, 0 warnings; `\stackunder` tcilatex's relation, `\Sb … \endSb` a `{subarray}{c}` script
+% status:  RED (MAINDEC09d) -> GREEN (TCILATEXAMS round 1)
+% preload: ar5iv.sty
+\documentclass{aa}
+\input{tcilatex}
+\begin{document}
+A $x\stackunder{k}{=}y$ B $\sum\Sb i\\ j\endSb c$. After text.
+\end{document}

@@ -1,0 +1,27 @@
+\ProvidesFile{tcilatex.tex}
+\typeout{TCILATEX Macros for Scientific Word 3.0 <19 May 1997>.}
+\makeatletter
+\def\FILENAME#1{#1}%
+\ifx\ds@amstex\relax
+   \message{amstex already loaded}\makeatother\endinput% 2.09 compatability
+\else
+   \@ifpackageloaded{amsmath}%
+      {\message{amsmath already loaded}\makeatother\endinput}
+      {}
+   \@ifpackageloaded{amstex}%
+      {\message{amstex already loaded}\makeatother\endinput}
+      {}
+   \@ifpackageloaded{amsgen}%
+      {\message{amsgen already loaded}\makeatother\endinput}
+      {}
+\fi
+\begingroup \catcode `|=0 \catcode `[= 1
+\catcode`]=2 \catcode `\{=12 \catcode `\}=12
+\catcode`\\=12 
+|gdef|@multilineverbatim#1\end{multiline}[#1|end[multiline]]
+|endgroup
+\def\multiline{\@verbatim \frenchspacing\@vobeyspaces \@multilineverbatim
+You are using the "multiline" environment in a style in which it is not defined.}
+\let\endmultiline=\endtrivlist
+\makeatother
+\endinput

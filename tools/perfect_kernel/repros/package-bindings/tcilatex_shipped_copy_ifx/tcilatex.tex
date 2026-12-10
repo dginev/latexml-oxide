@@ -1,0 +1,18 @@
+\ProvidesFile{tcilatex.tex}
+\typeout{TCILATEX Macros for Scientific Word 2.5 <04 SEP 96>.}
+\makeatletter
+\def\FILENAME#1{#1}%
+\ifx\ds@amstex\relax
+   \message{amstex already loaded}\makeatother\endinput% 2.09 compatability
+\else
+   \@ifpackageloaded{amstex}%
+      {\message{amstex already loaded}\makeatother\endinput}
+      {}
+   \@ifpackageloaded{amsgen}%
+      {\message{amsgen already loaded}\makeatother\endinput}
+      {}
+\fi
+\def\QATOP#1#2{{#1 \atop #2}}%
+\def\stackunder#1#2{\mathrel{\mathop{#2}\limits_{#1}}}%
+\makeatother
+\endinput

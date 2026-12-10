@@ -1,0 +1,15 @@
+% witness: 1108.5392 (ships tcilatex.tex 2.5 <04 SEP 96>, guard :709-718); 1305.1383 (a 3.0 copy, guard :758, the same
+%          `\ifx`); the beside tcilatex.tex is a cut of that copy, its guard verbatim
+% oracle:  pdflatex 0 `!` and no "incomplete \ifx" with the copy alone: no AMS package is loaded, the guard falls
+%          through its `\else` and the file reads to its end
+% engines: rust MAINDEC09d = 2 errors, 1 Warning:unexpected "Conditional \ifx started tcilatex.tex"; TCILATEXAMS
+%          round 1 = 0 errors, the same Warning (the binding's amsmath left amsgen marked loaded, the copy's guard
+%          `\endinput`s inside its `\else`); round 2 = 0/0 (amsgen not loaded, the copy reads to its end, as in TeX)
+% expect:  0 errors, 0 warnings; `{a\atop b}`, `x\mathrel{\mathop{=}\limits_{k}}y`, "Ships f."
+% status:  RED (TCILATEXAMS round 1) -> GREEN (TCILATEXAMS round 2)
+% preload: ar5iv.sty
+\documentclass{article}
+\input{tcilatex}
+\begin{document}
+Ships $\QATOP{a}{b}$, $x\stackunder{k}{=}y$ and \FILENAME{f}.
+\end{document}

@@ -1,0 +1,17 @@
+% witness: 1305.1383 (iopart + iopams.sty's `\RequirePackage{amsgen}` before `\input{tcilatex}`, a 3.0 copy; then
+%          `\newcommand{\stackunder}[1]{\underset{#1}}`, six uses; its arXiv PDF stacks them)
+% oracle:  pdflatex 0 `!` with tcilatex.tex 2.5 <04 SEP 96> and 3.0 <19 May 1997>: "amsgen already loaded" (2.5 :715,
+%          3.0 :767) ends the file, `\stackunder` is undefined and the author's `\newcommand` defines it: k under =
+% engines: rust MAINDEC09d = 0 errors, the author's `\underset`; TCILATEXAMS round 0 = 0 errors but
+%          "Info:ignore Ignoring redefinition (\newcommand) of \stackunder": tcilatex's `\mathrel{\mathop{=}\limits_{k}}`
+% expect:  0 errors, 0 warnings; the formula is `x\underset{k}{=}y`
+% status:  RED (TCILATEXAMS round 0) -> GREEN (TCILATEXAMS round 1)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{amsgen}
+\input{tcilatex}
+\usepackage{amsmath}
+\newcommand{\stackunder}[1]{\underset{#1}}
+\begin{document}
+A $x\stackunder{k}{=}y$ B. After text.
+\end{document}
