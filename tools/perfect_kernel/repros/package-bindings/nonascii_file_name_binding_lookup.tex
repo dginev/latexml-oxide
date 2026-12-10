@@ -4,7 +4,7 @@
 %   match compares bytes (`state::binding_entry_matches_nocase`) and the name is simply not found.
 % witness: 2412.08441 (`\documentclass[lettersize,journal，11pt]{IEEEtran}` with babel)
 % oracle:  pdflatex 0 errors; "Hello. A no. B no. C no."
-% engines: perl: not run; rust MAINDEC10a: Fatal:panic "end byte index 15 is not a char boundary; it is inside '，'"
+% engines: perl 0.8.8: 0 errors, 0 warnings, "Hello. A no. B no. C no."; rust MAINDEC10a: Fatal:panic "end byte index 15 is not a char boundary; it is inside '，'"
 % expect:  0 errors, 0 warnings, 0 fatals; "Hello. A no. B no. C no."
 % status:  GREEN (perfect_kernel_batchfindfileutf8::nonascii_file_names_reach_findfile_without_panic)
 \documentclass[journal，11pt]{article}

@@ -1,0 +1,14 @@
+% mechanism: when no compiled binding matches a requested file name exactly, the fallback matches up to ASCII case only
+%   (`state::binding_entry_matches_nocase`), so a non-ASCII letter matches only itself; Perl `pathname_find`'s `/i`
+%   (Pathname.pm:373) folds Unicode: ß ~ "ss", ſ ~ "s", ẞ ~ "SS", U+212A KELVIN SIGN ~ "k" (D: keyval.sty with it).
+%   OXIDIZED_DESIGN_DIVERGENCES #1280, KNOWN_PERL_ERRORS #1429.
+% oracle:  pdflatex 0 errors; "A no. B no. C no. D no. E yes. F no."
+% engines: perl 0.8.8: 0 errors, "A yes. B yes. C yes. D yes. E yes. F no."; rust MAINDEC10a: Fatal:panic "end byte
+%   index 3 is not a char boundary; it is inside 'ß'"
+% expect:  0 errors, 0 warnings, 0 fatals; "A no. B no. C no. D no. E yes. F no."
+% status:  GREEN (perfect_kernel_batchfindfileutf8::nonascii_file_names_reach_findfile_without_panic, rows D and E)
+\documentclass{article}
+\begin{document}
+A \IfFileExists{amßymb.sty}{yes}{no}. B \IfFileExists{amſsymb.sty}{yes}{no}. C \IfFileExists{AMẞYMB.STY}{yes}{no}.
+D \IfFileExists{Keyval.sty}{yes}{no}. E \IfFileExists{amssymb.sty}{yes}{no}. F \IfFileExists{ʾamsmath.sty}{yes}{no}.
+\end{document}

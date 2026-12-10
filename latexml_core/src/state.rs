@@ -8821,8 +8821,10 @@ pub fn binding_entry_matches(file: &str, name: &str, ext: &str) -> bool {
     && bytes[name.len()] == b'.'
     && bytes.ends_with(ext.as_bytes())
 }
-/// [`binding_entry_matches`] up to ASCII case (Perl `pathname_find` L383-389's case-insensitive fallback). Compared as
-/// bytes: a non-ASCII request need not have a char boundary at `name`'s length (2412.08441's `babel-journal，11pt.tex`).
+/// [`binding_entry_matches`] up to ASCII case only: Perl `pathname_find`'s fallback (Pathname.pm:373, :383-392) is a `/i`
+/// regex that also folds Unicode (`amßymb.sty` finds amssymb), where TeX finds nothing (OXIDIZED_DESIGN_DIVERGENCES #1280).
+/// Compared as bytes: a non-ASCII request need not have a char boundary at `name`'s length (2412.08441's
+/// `babel-journal，11pt.tex`).
 pub fn binding_entry_matches_nocase(file: &str, name: &str, ext: &str) -> bool {
   let bytes = file.as_bytes();
   bytes.len() == name.len() + 1 + ext.len()

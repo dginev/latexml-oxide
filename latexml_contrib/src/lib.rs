@@ -989,9 +989,9 @@ pub const BINDINGS: &[(&str, &str, BindingLoader)] = &[
 
 /// Runtime lookup: route `filename` (e.g. `"MnSymbol.sty"`) through its
 /// compiled `load_definitions` fn, or return `None` when the filename has no
-/// registered binding. Splits on the *first* `.` so a multi-part extension
-/// like `("foo", "code.tex", …)` matches correctly — mirrors
-/// `latexml_package::dispatch`. (The former `hobby.code.tex` refusal stub was
+/// registered binding. An entry matches by
+/// [`latexml_core::state::binding_entry_matches`], else its ASCII-case-insensitive
+/// twin, as in `latexml_package::dispatch`. (The former `hobby.code.tex` refusal stub was
 /// retired in perfect-kernel batch 54: the real file raw-loads with 0 errors;
 /// guard `perfect_kernel_batch54::hobby_code_tex_raw_loads`.)
 pub fn dispatch(filename: &str) -> Option<Result<()>> {
@@ -1006,7 +1006,7 @@ pub fn dispatch(filename: &str) -> Option<Result<()>> {
   let base_only = filename
     .rsplit_once(['/', '\\'])
     .map_or(filename, |(_, b)| b);
-  // Perl pathname_find L383-389: strict-case first, case-insensitive fallback
+  // Perl pathname_find L383-389: strict-case first, case-insensitive fallback (ASCII only, OD #1280)
   // (matches `\documentclass{jhep}` against `JHEP.cls.ltxml`-style entries).
   // See latexml_package::dispatch for the parallel comment.
   BINDINGS

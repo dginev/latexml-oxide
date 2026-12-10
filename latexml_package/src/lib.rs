@@ -1256,10 +1256,10 @@ pub const BINDINGS: &[(&str, &str, BindingLoader)] = &[
 /// Runtime lookup: route `filename` (e.g. `"aastex.cls"`, `"pgfmath.code.tex"`)
 /// through its compiled `load_definitions` fn, or return `None` when the
 /// filename has no registered binding (caller falls back to raw
-/// `.sty` / `.cls` / similar). Splits on the *first* `.` so multi-dot
-/// filenames like `pgfmath.code.tex` are matched as `("pgfmath", "code.tex")`
-/// rather than `("pgfmath.code", "tex")` — the latter silently dropped
-/// pgf / pgfmath / pgfmathcalc bindings, breaking tikz tests.
+/// `.sty` / `.cls` / similar). An entry matches by
+/// [`latexml_core::state::binding_entry_matches`], else its ASCII-case-insensitive
+/// twin: split at the entry name's length, so `pgfmath.code.tex` is
+/// `("pgfmath", "code.tex")`.
 pub fn dispatch(filename: &str) -> Option<Result<()>> {
   if !filename.contains('.') {
     return None;
@@ -1278,7 +1278,7 @@ pub fn dispatch(filename: &str) -> Option<Result<()>> {
   // config, not this dispatch, governs whether a local file raw-loads). A future RUNTIME `.rhai`
   // binding follows the path (`Definitions/mdpi.cls.rhai`) and is looked up there, not here.
   //
-  // Perl pathname_find L383-389: try strict-case match first, then fall back to case-insensitive
+  // Perl pathname_find L383-389: try strict-case match first, then fall back to case-insensitive, ASCII only (OD #1280)
   // (`m/$i_regex/i` then `@nocase_paths`) — so `\documentclass{jhep}` resolves the
   // `JHEP.cls.ltxml`-derived binding. Without the fallback, lowercase-input / uppercase-binding
   // pairs miss and trigger spurious `missing_file` warnings.
