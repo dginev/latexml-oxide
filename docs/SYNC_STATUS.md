@@ -1415,21 +1415,6 @@ Rules that keep this file honest and mergeable:
     `perfect_kernel_batchamsthmembed::class_copy_inlining_amsthm_defines_proof` then move from ∎ to "QED"; RED
     `perfect_kernel_batchamsthmmarkup::copy_qedsymbol_is_the_copys_red`, repro
     `class-bindings/amsthm_inlined/copy_qedsymbol_is_the_copys.tex`; 1
-  - PSFILEVSCALE — [digestion] the last `key=value` of a raw `\special{psfile=…}` is never read, and when the file name
-    is last no graphic is made, only `Info:ignored:special`: `PSFILE_REGEX` (tex_file_io.rs:6) and the per-key regex
-    (:277, the `SpecialPS` keys) end in `(?:\s|\})`, but the argument arrives without its braces. `psfile=fig1.eps`
-    alone and `hscale=45 vscale=45 psfile=fig1.eps` make no `<graphics>`; `\special{psfile="f.eps" hscale=45 vscale=45}`
-    keeps only `xscale` (the figure out of proportion); `psfile=f angle=-90` is not rotated; `hsize=`, `vsize=`,
-    `voffset=` last are dropped; a space before the `}` reads all; keys outside the list (:276; Perl :185) are never
-    read, so `llx`/`lly`/`urx`/`ury`, `rwi`/`rhi` and `clip` are lost (`psfile=f.eps llx=0 lly=0 urx=200 ury=100
-    rwi=900` keeps the natural size). Same-host Perl loses the same: its emitter maps both scales
-    (TeX_FileIO.pool.ltxml:217-224) but reads them with the same two regexes (:181, :186), so a KPE and an OD entry.
-    Lost figures, 0 Errors: astro-ph9601083 (4 specials, `hscale=100 vscale=100 psfile=sketch.ps`), gr-qc9505014 (5),
-    cmp-lg9712009 (11, `psfile=postree.pstex`); one scale only: math0408078 before BOXEDEPS (42 graphics `xscale=0.4`),
-    astro-ph9707336 (33 `{psfile="…" vscale=32 hscale=32}` figures `yscale=0.32` only; base and head equal). Census of
-    35,942 papers (source grep, upper bounds): name-last 84 (38 in a `.tex`, 3 of 6 sampled lose figures), key-last 242.
-    Fix: both regexes accept the string's end (`(?:\s|\}|$)`), the per-key `Regex::new` becomes seven statics. Writer
-    PSFILELAST in flight; 1
   - HEPUNITSV1 — [binding] `\usepackage{hepunits}` written for hepunits 1.x loses every unit: TL 2025's hepunits 2.0.0
     (2020/04/10) loads siunitx (:33) and declares its units with `\DeclareSIUnit`, free-standing only under its
     `freestanding` option (:25, :37-39; the prefixed lengths, times and rates under `sicmds`), so siunitx 3.4.14 makes
