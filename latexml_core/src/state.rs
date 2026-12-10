@@ -1992,9 +1992,23 @@ pub fn install_definition<T: Into<Stored>>(definition: T, scope: Option<Scope>) 
   }
 }
 
+/// Where an undefined name was met ([`generate_error_stub`]): what [`stubs_as_conditional`] reads ahead in.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum StubSite {
+  /// Read from the input, to be expanded or digested there: read ahead to the input's end.
+  Input,
+  /// Met while an expansion reads a balanced text (`\edef`, `\write`): read ahead to the text's closing brace.
+  BalancedText,
+  /// A held name raised after a frontmatter flush (`HeldUndefined::raise_unraised`): it stands in no input.
+  Held,
+  /// Expanded once by `\expandafter` (tex.web §368): TeX's undefined control sequence (§370), nothing skipped. A stub's
+  /// skip would start past the next token's expansion, where no read-ahead looks (repro undefined_if_under_expandafter).
+  ExpandedOnce,
+}
+
 /// Generate a stub definition for an undefined control-sequence,
-/// along with appropriate error messge.
-pub fn generate_error_stub(token: &Token) -> Result<Token> {
+/// along with appropriate error messge. `site`: where `token` was met; see [`stubs_as_conditional`].
+pub fn generate_error_stub(token: &Token, site: StubSite) -> Result<Token> {
   let cs = token.with_cs_name(ToString::to_string);
   // Perl `generateErrorStub` (State.pm L532-553) has no counter branch: an undefined `\c@<ctr>` read as a
   // control sequence is the error TeX raises too (`! Undefined control sequence.`). The leniency Perl has is in
@@ -2012,7 +2026,7 @@ pub fn generate_error_stub(token: &Token) -> Result<Token> {
     note_status(LogStatus::Undefined, Some(&cs));
   }
   // To minimize chatter, go ahead and define it...
-  if cs.starts_with("\\if") {
+  if stubs_as_conditional(token, &cs, site) {
     // Apparently an \ifsomething ???
     let name = cs.replace("\\if", "");
     // Perl `generateErrorStub` (State.pm L539-540) passes the recovery note
@@ -2100,6 +2114,26 @@ fn stub_scope(cs: &str) -> Scope {
   }
 }
 
+/// Whether an undefined `\ifX` (`cs`) gets Perl's `\newif` stub, `\let\ifX\iffalse` (State.pm:537-545), not the
+/// `<ltx:ERROR/>` TeX's reading gives any undefined name (tex.web §370): only where the input it was read from closes
+/// it ([`gullet::input_closes_conditional`]) — in a balanced text, before the text's closing brace. Unclosed, the false
+/// stub skipped the rest of the file (hep-ex0402009, 2007.00651; empty documents 1909.00903, 2001.00380); stored by an
+/// `\edef` whose `\else`/`\fi` are expanded there, from the macro's use on (1809.02037). OD #1269, KPE #1422; repros
+/// parameter-conditional/undefined_if_unclosed_*.
+pub fn stubs_as_conditional(token: &Token, cs: &str, site: StubSite) -> bool {
+  let closed = cs.starts_with("\\if")
+    && match site {
+      StubSite::Input => gullet::input_closes_conditional(*token, false),
+      StubSite::BalancedText => gullet::input_closes_conditional(*token, true),
+      StubSite::Held | StubSite::ExpandedOnce => false,
+    };
+  if closed {
+    // (its skip checks the prediction, `Conditional::skip_conditional_body`)
+    crate::definition::conditional::note_predicted_closed(*token);
+  }
+  closed
+}
+
 /// Run [`generate_error_stub`]'s installs with the state unlocked. The stub is the engine's recovery from an undefined
 /// control sequence, not a source redefinition, so a lock does not refuse it: a document's `\let` of a locked binding to
 /// an undefined name (`\let\cite\parencite` with `\parencite` undefined, 2006.07968's apa6 paper; pittetd.cls:313
@@ -2124,7 +2158,10 @@ pub fn remove_error_stub(token: &Token) {
   // made in has ended, which gave the binding back — and undone there, so the binding of the enclosing groups stands.
   let scope = stub_scope(&cs);
   let local = matches!(scope, Scope::Local);
-  if let Some(name) = cs.strip_prefix("\\if") {
+  // (an `\ifX` its input left unclosed was stubbed as `<ltx:ERROR/>`, [`stubs_as_conditional`])
+  if let Some(name) = cs.strip_prefix("\\if")
+    && !is_error_stub(token)
+  {
     for setter in [T_CS!(s!("\\{name}true")), T_CS!(s!("\\{name}false"))] {
       assign_meaning(&setter, Stored::None, Some(Scope::Global));
     }

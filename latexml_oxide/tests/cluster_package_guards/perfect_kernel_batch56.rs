@@ -2557,13 +2557,16 @@ fn conditional_skip_stops_at_the_input_file_boundary() {
   assert!(xml.contains("Body survives."), "{xml}");
 }
 
-/// A conversion whose document never opened its root (an undefined `\ifX`
-/// in the main file skipped `\begin{document}` through EOF: xwatermark-guide,
-/// skeyval-pokayoke2) wrote a bare XML declaration and reported status 2.
-/// Empty output is a Fatal — the messages are the success signal.
+/// A conversion whose document never opened its root (a conditional left
+/// open in the main file skipped `\begin{document}` through EOF:
+/// xwatermark-guide, skeyval-pokayoke2) wrote a bare XML declaration and
+/// reported status 2. Empty output is a Fatal — the messages are the success
+/// signal. (The witnesses' undefined `\ifdefTF` no longer skips — OD #1269 —
+/// so a real `\iffalse` stands in.)
 #[test]
 fn document_without_a_root_is_a_fatal() {
-  let tex = "\\documentclass{article}\n\\ifdefTF\\relax{}{}\n\\begin{document}\nBody eaten.\n\\end{document}\n";
+  let tex =
+    "\\documentclass{article}\n\\iffalse\n\\begin{document}\nBody eaten.\n\\end{document}\n";
   // The CLI path (`Converter::convert`), which the corpus harness and
   // cortex_worker use; the editor's in-process fragment fallback is exempt.
   let (stderr, xml) = convert_args(tex, &[]);

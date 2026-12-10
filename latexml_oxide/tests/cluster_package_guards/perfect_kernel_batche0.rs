@@ -3332,7 +3332,15 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // of the bracket-nesting read became `read_delimited_balanced`, whose catcode-1 test is TeX's own group reading)
   // (RUNAWAY395, 154 -> 155: `is_extra_brace_in_argument`, tex.web §392's catcode-2 test on a macro argument's token,
   // TeX's own reading, in one helper for the four argument readers)
-  ("latexml_core/src/gullet.rs", 155),
+  // (IFSTUBRUNOFF, 155 -> 159: `input_closes_conditional` reads ahead as `read_next_conditional` reads — the brace
+  // count by catcode 1/2, the `before-column` marker, the control-sequence test —, TeX's own reading, tex.web §494)
+  // (IFSTUBRUNOFF round 3, 159 -> 164: the dry run of the skip, `DryInput`, reads a copy of the input as the live read
+  // does — comments, markers, braces by catcode, `marker_effect` —, TeX's own reading; its undefined `\if…` opener is
+  // Perl's `generateErrorStub` spelling test, State.pm:537, the name the stub is made for)
+  // (IFSTUBRUNOFF round 7, 164 -> 165: that opener test reads the name's meaning too, a name with the `<ltx:ERROR/>`
+  // stub being undefined to TeX, `is_error_stub`; rustfmt puts it on a line of its own, which the `meaning(` pattern
+  // counts; no spelling read was added)
+  ("latexml_core/src/gullet.rs", 165),
   ("latexml_core/src/keyval.rs", 1),
   ("latexml_core/src/keyvals.rs", 22),
   // (MEMA, 47 -> 46: `handle_escape` spells the name in a reused buffer instead of `s!("\\{}", ch)`, which counted)
@@ -3375,7 +3383,8 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // `is_list_tail_transparent` reads it; no token is read)
   // (HANDBACKBLOCK round 1, 85 -> 86: the text a `$` opened in math is known the same way, by its definition,
   // `\lx@begin@inmath@text`, `stomach::is_math_shift_text`; no token is read)
-  ("latexml_core/src/stomach.rs", 86),
+  // (IFSTUBRUNOFF, 86 -> 85: the undefined `\if…` name test is `state::stubs_as_conditional`'s, shared with the gullet's stub)
+  ("latexml_core/src/stomach.rs", 85),
   // (MEMB, -1: `be_absorbed` reads its text through `arena::with`, not `get_string()`)
   ("latexml_core/src/tbox.rs", 2),
   ("latexml_core/src/telemetry.rs", 1),

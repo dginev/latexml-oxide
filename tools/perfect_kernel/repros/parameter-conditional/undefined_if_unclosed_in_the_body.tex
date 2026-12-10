@@ -1,0 +1,69 @@
+% witness: hep-ex0310007 (`\ifmath`), 2007.00651 (`\iftoggle` without etoolbox), the `\ifig` plain-TeX figure macro;
+%          1809.02037 (`\ifPst@polarplot` stored by an `\edef`); the empty documents 1909.00903, 2001.00380
+% oracle:  pdflatex (TL 2025) 26 `!` lines (16 "Undefined control sequence", 4 "Extra \else", 5 "Extra \fi",
+%          "Extra \or"), every paragraph's text
+% engines: rust base 8 errors, 1 Warning, nothing between "P4 Closed in an edef:" and P5's "Five.", nothing after
+%          "P6 Unclosed in a macro body:" (each `\let\ifX\iffalse` stub skips to the end of the file); perl 9 errors,
+%          the same text (KNOWN_PERL_ERRORS #1422)
+% expect:  17 errors, 0 Warnings, every paragraph from P4 on kept. P1-P3: the input closes the undefined `\ifX` (a
+%          level-1 `\else` or `\fi`, after a macro's body too), so Perl's `\newif` reading stands, as before. P4: the
+%          `\edef`'s text closes it, so it is read again there as the `\iffalse` it now is: "B", no stray `\else`/`\fi`
+%          (round 0: 3 errors, 1 Warning, "AB"). From P5 on nothing closes it: the undefined control sequence TeX
+%          reads (OD #1269). P5 counts its own second use as a conditional (the skip would meet it as `\iffalse`), P10
+%          a real nested one, P11 skips a level-1 `\or`; P6 is in a macro's body, P12-P14 are met by `\expandafter`,
+%          inside an `\edef` its text leaves open, and in math.
+% status:  RED -> GREEN (IFSTUBRUNOFF; P4 and the counts, round 1)
+% preload: ar5iv.sty
+% row:     errors 17
+% row:     warnings 0
+% row:     has `<p xml:id="p1.1">P1 Balanced: Final words. Middle.</p>`
+% row:     has `<p xml:id="p2.1">P2 Closed in a macro body: Other. Kept.</p>`
+% row:     has `<p xml:id="p3.1">P3 Inside a true branch: Inner Tail. End.</p>`
+% row:     has `<p xml:id="p4.1">P4 Closed in an edef: B After the edef.</p>`
+% row:     has `<p xml:id="p5.1">P5 Twice: <ERROR class="undefined" xml:id="p5.1.1">\iftwo</ERROR>Two. <ERROR class="undefined" xml:id="p5.1.2">\iftwo</ERROR>Four. Five.</p>`
+% row:     has `<p xml:id="p6.1">P6 Unclosed in a macro body: <ERROR class="undefined" xml:id="p6.1.1">\ifshow</ERROR>Shown text. After the macro.</p>`
+% row:     has `<p xml:id="p7.1">P7 Figure: <ERROR class="undefined" xml:id="p7.1.1">\ifig</ERROR><ERROR class="undefined" xml:id="p7.1.2">\figone</ERROR>A caption.FIGUREBODY After the figure.</p>`
+% row:     has `<p xml:id="p8.1">P8 Toggle: <ERROR class="undefined" xml:id="p8.1.1">\iftoggle</ERROR>longLong version.Short version. End words.</p>`
+% row:     has `<p xml:id="p9.1">P9 Group: <ERROR class="undefined" xml:id="p9.1.1">\ifgrp</ERROR>grouped words. After the group.</p>`
+% row:     has `<p xml:id="p10.1">P10 Nested: <ERROR class="undefined" xml:id="p10.1.1">\ifnst</ERROR>A B C. Nested end.</p>`
+% row:     has `<p xml:id="p11.1">P11 Or: <ERROR class="undefined" xml:id="p11.1.1">\iforr</ERROR>A B. Or end.</p>`
+% row:     has `<p xml:id="p12.1">P12 Expandafter: <ERROR class="undefined" xml:id="p12.1.1">\ifexp</ERROR>Text after.</p>`
+% row:     has `<p xml:id="p13.1">P13 Edef: <ERROR class="undefined" xml:id="p13.1.1">\ifedf</ERROR>Inside. After the edef.</p>`
+% row:     has `<p xml:id="p14.1">P14 Math: <Math mode="inline" tex="x\ifmathy+y" text="x * [\ifmathy] + y" xml:id="p14.m1">`
+% row:     has `</Math> after the math.</p>`
+% row:     has `<p xml:id="S1.p1.1">Section two text.</p>`
+\documentclass{article}
+\newcommand{\pick}[1]{\ifpick #1\else Other.\fi}
+\newcommand{\opt}[1]{\ifshow #1}
+\begin{document}
+P1 Balanced: \ifdraft Draft words. \else Final words. \fi Middle.
+
+P2 Closed in a macro body: \pick{Picked.} Kept.
+
+P3 Inside a true branch: \iftrue Inner \ifinr hidden. \fi Tail. \else Never. \fi End.
+
+P4 Closed in an edef: \edef\z{\ifedc A\else B\fi}\z{} After the edef.
+
+P5 Twice: \iftwo Two. \iftwo Four. \fi Five.
+
+P6 Unclosed in a macro body: \opt{Shown text.} After the macro.
+
+P7 Figure: \ifig\figone{A caption.}{FIGUREBODY} After the figure.
+
+P8 Toggle: \iftoggle{long}{Long version.}{Short version.} End words.
+
+P9 Group: {\ifgrp grouped words.} After the group.
+
+P10 Nested: \ifnst A \ifnum1=1 B\fi\space C. Nested end.
+
+P11 Or: \iforr A \or B. Or end.
+
+P12 Expandafter: \expandafter\relax\ifexp Text after.
+
+P13 Edef: \edef\y{\ifedf Inside.}\y{} After the edef.
+
+P14 Math: $x \ifmathy + y$ after the math.
+
+\section{Two}
+Section two text.
+\end{document}

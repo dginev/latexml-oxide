@@ -1293,6 +1293,32 @@ pub fn dispatch(filename: &str) -> Option<Result<()>> {
   // (`m/$i_regex/i` then `@nocase_paths`) — so `\documentclass{jhep}` resolves the
   // `JHEP.cls.ltxml`-derived binding. Without the fallback, lowercase-input / uppercase-binding
   // pairs miss and trigger spurious `missing_file` warnings.
+  find_binding(filename).map(|(name, extension, loader)| {
+    // K1 provenance: a binding's own definitions are `Binding`; a `.pool`
+    // entry is a pool; a binding a fallback class requires stays part of its
+    // guess, `Fallback` (`input_definitions`), and one a binding borrows stays
+    // `Borrowed` (`require_package_borrowed`).
+    use ::latexml_core::definition::origin::{DefinitionOrigin, current_origin, with_origin};
+    let origin = if *extension == "pool" {
+      DefinitionOrigin::Pool
+    } else if matches!(
+      current_origin(),
+      DefinitionOrigin::Fallback | DefinitionOrigin::Borrowed
+    ) {
+      current_origin()
+    } else {
+      DefinitionOrigin::Binding
+    };
+    // (the frontmatter observer notes the binding whose load defines `\author`, its conventions' key; under its
+    // shadow switch only: OXIDIZED_DESIGN_DIVERGENCES #837)
+    ::latexml_engine::base_utilities::note_binding_load(name, extension, || {
+      with_origin(origin, loader)
+    })
+  })
+}
+
+/// [`dispatch`]'s match: the binding registered for `filename`, by its exact name, else case-insensitively.
+fn find_binding(filename: &str) -> Option<&'static (&'static str, &'static str, BindingLoader)> {
   BINDINGS
     .iter()
     .find(|(name, extension, _)| matches_entry(filename, name, extension))
@@ -1300,28 +1326,6 @@ pub fn dispatch(filename: &str) -> Option<Result<()>> {
       BINDINGS
         .iter()
         .find(|(name, extension, _)| matches_entry_nocase(filename, name, extension))
-    })
-    .map(|(name, extension, loader)| {
-      // K1 provenance: a binding's own definitions are `Binding`; a `.pool`
-      // entry is a pool; a binding a fallback class requires stays part of its
-      // guess, `Fallback` (`input_definitions`), and one a binding borrows stays
-      // `Borrowed` (`require_package_borrowed`).
-      use ::latexml_core::definition::origin::{DefinitionOrigin, current_origin, with_origin};
-      let origin = if *extension == "pool" {
-        DefinitionOrigin::Pool
-      } else if matches!(
-        current_origin(),
-        DefinitionOrigin::Fallback | DefinitionOrigin::Borrowed
-      ) {
-        current_origin()
-      } else {
-        DefinitionOrigin::Binding
-      };
-      // (the frontmatter observer notes the binding whose load defines `\author`, its conventions' key; under its
-      // shadow switch only: OXIDIZED_DESIGN_DIVERGENCES #837)
-      ::latexml_engine::base_utilities::note_binding_load(name, extension, || {
-        with_origin(origin, loader)
-      })
     })
 }
 
@@ -1417,9 +1421,18 @@ mod tests {
     assert!(dispatch("nonexistent.code.tex").is_none());
   }
 
+  /// `dispatch`'s match, without its loader: running pgfmath.code.tex needs a conversion's state, which a unit test
+  /// has none of (it passed only while the file's first `\ifx`, undefined there, skipped the rest of it).
   #[test]
   fn dispatch_matches_multi_dot_binding() {
-    assert!(dispatch("pgfmath.code.tex").is_some());
-    assert!(dispatch("pgfmath.code.TEX").is_some());
+    assert!(
+      find_binding("pgfmath.code.tex")
+        .is_some_and(|(name, ext, _)| (*name, *ext) == ("pgfmath", "code.tex"))
+    );
+    assert!(
+      find_binding("pgfmath.code.TEX")
+        .is_some_and(|(name, ext, _)| (*name, *ext) == ("pgfmath", "code.tex"))
+    );
+    assert!(find_binding("pgfmath.tex").is_none());
   }
 }

@@ -612,6 +612,8 @@ mod perfect_kernel_batchieeeappx;
 mod perfect_kernel_batchieeeroute;
 /// IFCSNAMEEND: a `\noexpand`ed control sequence ends a `\csname` name as "Missing \endcsname"; OD #1260.
 mod perfect_kernel_batchifcsnameend;
+/// IFSTUBRUNOFF: an undefined `\ifX` its input never closes is an undefined control sequence, not a skip; OD #1269.
+mod perfect_kernel_batchifstubrunoff;
 /// IJCAICITENAME: the ijcai binding borrows natbib; a paper's copy keeps the names the binding claims.
 mod perfect_kernel_batchijcaicitename;
 mod perfect_kernel_batchimg1;

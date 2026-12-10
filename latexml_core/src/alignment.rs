@@ -523,8 +523,12 @@ impl Alignment {
     }
   }
 
-  pub fn get_column_after(&mut self) -> Tokens {
-    if let Some(column) = self.current_column() {
+  pub fn get_column_after(&self) -> Tokens {
+    // (read-only: the conditional skip's dry run reads it too, `gullet::column_end_tokens`)
+    if let Some(column) = self
+      .current_row
+      .and_then(|cw| self.rows.get(cw)?.get_column(self.current_column))
+    {
       if !column.omitted {
         // Possible \lx@column@trimright ??? (if LaTeX style???)
         Tokens!(
