@@ -1,4 +1,4 @@
-use crate::{package::natbib_sty::natbib_invocation, prelude::*};
+use crate::{package::natbib_sty::natbib_punctuated, prelude::*};
 
 /// This binding's frontmatter conventions (the observer's, OXIDIZED_DESIGN_DIVERGENCES #837), declared at its load
 /// (`declare_frontmatter_conventions`, user ruling 2026-10-28: each binding declares its own):
@@ -16,17 +16,11 @@ pub const FRONTMATTER_CONVENTIONS: FmConventions = FmConventions {
   ..FM_KERNEL_CONVENTIONS
 };
 
-/// IJCAI's bracketed citation `cs` (the borrowed natbib's form) over `keys`, its one optional argument the note after
-/// the list, in IJCAI's punctuation for this citation alone: `[`, `]`, ";" between entries and between the years of
-/// one author, ", " before a year and before the note (ijcai21.sty:284-314 `\@icite`, `\@citex`).
+/// IJCAI's bracketed citation `cs` over `keys` in IJCAI's punctuation for this citation alone: `[`, `]`, ";" between
+/// entries and between the years of one author, ", " before a year and before the note (ijcai21.sty:284-314 `\@icite`,
+/// `\@citex`).
 fn ijcai_bracketed(cs: &str, args: Vec<ArgWrap>) -> Result<Tokens> {
-  let mut it = args.into_iter();
-  let note: Option<Tokens> = it.next().unwrap().into();
-  let keys: Tokens = it.next().unwrap().into();
-  let mut tokens = vec![T_CS!("\\bgroup"), T_CS!("\\lx@ijcai@citepunct")];
-  tokens.extend(natbib_invocation(cs, None, note, None, keys).unlist());
-  tokens.push(T_CS!("\\egroup"));
-  Ok(Tokens::new(tokens))
+  natbib_punctuated("\\lx@ijcai@citepunct", cs, args)
 }
 
 #[rustfmt::skip]

@@ -428,6 +428,8 @@ mod perfect_kernel_batchabsfix;
 mod perfect_kernel_batchabsname;
 /// ACKBLOCK: an acknowledgements environment keeps its blocks; its end passes, reported, when a unit closed it.
 mod perfect_kernel_batchackblock;
+/// ACLAP: one binding for the 1994-2000 ACL and COLING styles (aclap, colacl, eaclap, colap) and fullname.sty.
+mod perfect_kernel_batchaclap;
 mod perfect_kernel_batchacmteaser;
 mod perfect_kernel_batchagukeypoints;
 mod perfect_kernel_batchalgo397;
