@@ -3,6 +3,8 @@
 - PSFILEVSCALE (SYNC_STATUS.md, v0.8.1 list; the 2026-12-10 fold moved it there from the BOXEDEPS fragment, and this
   branch deletes it there): a `psfile=` special's last key is read since PSFILELAST (OD #1282, KNOWN_PERL_ERRORS
   #1431); its "Perl emits both, Rust-only" was wrong (Perl shares the defect).
+- PSFILEOFFSETSHIFT (opened in round 1): an offset makes no `trim`/`clip` since round 2 (OD #1282), as dvips only
+  moves the figure; hep-ph0309202 keeps its three figures whole.
 - The review's PSFILEKEYSPACE (spaces around `=`), PSFILECOMMA (a value's leading number, no key after a comma) and
   PSFILELITERAL (a `ps:`/`"`/`!`/`header=` special read as `psfile=`) are fixed in round 1 and are not rows; the
   keyword case (`PSfile=`) is row BOXEDEPSSPECIAL (SYNC_STATUS.md).
@@ -28,8 +30,12 @@ LONG_TAIL:
   - PSFRAGSPECIAL — [binding] a `\psfrag` fragment over a `\special{psfile=f.eps}` graphic is not counted: the kernel's
     `\lx@special@graphics` does not call `psfrag_sty::psfrag_graphic`, which `\includegraphics`, `\epsfbox` and
     `\psfig` do (PSF1b), so its lost tags carry no Warning. Synthetic; 1
-  - PSFILEOFFSETSHIFT — [binding] a `psfile=` special's `hoffset`/`voffset` become a crop, `trim=<-h> <-v> 0
-    0,clip=true` (Perl's mapping, TeX_FileIO.pool.ltxml:237-245; tex_file_io.rs `\lx@special@graphics`), where dvips
-    only moves the figure (special.pro `@setspecial`: `ho vo TR`) and clips only under the `clip` key: a negative
-    offset can crop ink. astro-ph9601083 Fig 3 (`trim=20 10`) and Fig 4 (`trim=30 40`) crop strips with 0 dark pixels
-    (gs at 72 dpi, review of 2026-12-10), so no witness loses ink yet; 3
+  - PSFILEHSIZECLIP — [binding] a `psfile=` special's `hsize`/`vsize` become a scaling `width`/`height` (Perl
+    TeX_FileIO.pool.ltxml:225-232; tex_file_io.rs `\lx@special@graphics`), where dvips's `@hsize`/`@vsize` set a clip
+    window of that many bp (special.pro `/@hsize{/hs X/CLIP 1 N}`) and leave the figure's scale alone: `hsize=100`
+    draws the figure at its natural size cut to 100 bp, ours scales it to 100 bp; a unit is not dvips's (`hsize=3in` is
+    `3 @hsize`, kept `width=3in` as Perl copies it). Synthetic in the population: 0 `hsize`/`vsize` among the 161
+    popPSFILELAST papers with a literal `\special{psfile=…}` (astro-ph0002170, outside it, writes `hsize=`); 1
+  - PSFILEKEYREPEAT — [digestion] a repeated `psfile=` key keeps its first value
+    (`\special{psfile=f.eps hscale=50 hscale=30}` is `xscale=0.5`), where dvips takes the last (`50 @hscale 30
+    @hscale`, so 30); Perl the same as ours (tex_file_io.rs `PSFILE_PROP_REGEXES` take the first match). Synthetic: 0 repeated keys among those 161 papers; 1

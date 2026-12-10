@@ -5,6 +5,7 @@ use crate::prelude::*;
 // A `psfile=` special's keys (Perl TeX_FileIO.pool.ltxml:181, :186), read where dvips reads a keyword: at the start
 // or after a space, with spaces allowed around `=` (Perl `\bpsfile=`). A value also ends at the end of the text, which
 // arrives without its braces: Perl's `(?:\s|\})` misses a last key (KNOWN_PERL_ERRORS #1431).
+// `\s` also takes a catcode-12 tab as a blank, which dvips does not (synthetic: a tab needs a changed catcode).
 static PSFILE_REGEX: LazyLock<Regex> =
   LazyLock::new(|| Regex::new(r"(?:^|\s)psfile\s*=\s*(.+?)(?:\s|\}|$)").unwrap());
 static PSFILE_KEY_REGEX: LazyLock<Regex> =
@@ -32,6 +33,21 @@ fn dvips_number(value: &str) -> Option<f64> {
   DVIPS_NUMBER_REGEX
     .find(value)
     .and_then(|m| m.as_str().trim().parse().ok())
+}
+/// An `hsize`/`vsize` value: its leading number, with the unit written after it (`3in`) as Perl copies the string;
+/// dvips reads 3 bp of a clip window, Perl a scaling width (row PSFILEHSIZECLIP).
+fn dvips_size(value: &str) -> Option<String> {
+  let number = DVIPS_NUMBER_REGEX.find(value)?;
+  let n: f64 = number.as_str().trim().parse().ok()?;
+  let rest = &value[number.end()..];
+  let unit = &rest[..rest
+    .find(|c: char| !c.is_ascii_alphabetic())
+    .unwrap_or(rest.len())];
+  Some(if unit.is_empty() {
+    n.to_string()
+  } else {
+    format!("{}{unit}", number.as_str().trim())
+  })
 }
 /// A numeric constant a dvips header special defines: `/Ldensity {0.25} def`, `/Tdensity {0.10}def`, `/x 3 def`.
 static PS_HEADER_NUMBER_REGEX: LazyLock<Regex> = LazyLock::new(|| {
@@ -383,8 +399,6 @@ LoadDefinitions!({
       let mut options_vec: Vec<String> = Vec::new();
       if let Some(ref kv_digested) = args[0]
         && let DigestedData::KeyVals(kv) = kv_digested.data() {
-          let mut h_off: f64 = 0.0;
-          let mut v_off: f64 = 0.0;
           for (key, value) in kv.get_pairs() {
             let s = value.to_string();
             // dvips reads every key as a number (Perl `int` for the scales and offsets, a string for the rest).
@@ -392,18 +406,14 @@ LoadDefinitions!({
             match key.as_str() {
               "hscale" => options_vec.push(format!("xscale={}", n / 100.0)),
               "vscale" => options_vec.push(format!("yscale={}", n / 100.0)),
-              "hsize" => options_vec.push(format!("width={n}")),
-              "vsize" => options_vec.push(format!("height={n}")),
+              // A size with a unit (`hsize=3in`) is copied as Perl copies it (row PSFILEHSIZECLIP).
+              "hsize" => options_vec.extend(dvips_size(&s).map(|v| format!("width={v}"))),
+              "vsize" => options_vec.extend(dvips_size(&s).map(|v| format!("height={v}"))),
               "angle" => options_vec.push(format!("angle={n}")),
-              "hoffset" => h_off = n,
-              "voffset" => v_off = n,
+              // dvips only moves the figure by its offsets (special.pro `@setspecial`: `ho vo TR`) and clips only
+              // under `clip`, so they make no `trim`/`clip` (Perl :237-245 crops; hep-ph0309202, OD #1282).
               _ => {},
             }
-          }
-          if h_off != 0.0 || v_off != 0.0 {
-            // `+ 0.0` turns a negated zero into 0, as Perl prints it (`trim=-5 0 0 0`, not `-0`).
-            options_vec.push(format!("trim={} {} 0 0", -h_off + 0.0, -v_off + 0.0));
-            options_vec.push("clip=true".to_string());
           }
         }
       let options = options_vec.join(",");

@@ -1,8 +1,9 @@
 //! PSFILELAST: a dvips `\special{psfile=f key=value …}` is read to its last value (OD #1282, KNOWN_PERL_ERRORS #1431).
 //! The special's text arrives without its braces, and the two readers ended a value only at a space or `}`, so a file
 //! name last made no graphic and a key last was dropped. Oracle: latex + dvips, which includes the file with every key
-//! (repros `tools/perfect_kernel/repros/graphics-tikz/psfile_special_{last_key,siblings}.tex`); pdflatex cannot judge a
-//! DVI special. Witnesses astro-ph9601083, gr-qc9505014, cmp-lg9712009. One minimal document per row (DG 2026-12-09).
+//! (repros `tools/perfect_kernel/repros/graphics-tikz/psfile_special_{last_key,siblings,key_reading,offsets}.tex`);
+//! pdflatex cannot judge a DVI special. Witnesses astro-ph9601083, gr-qc9505014, cmp-lg9712009, hep-ph0309202. One
+//! minimal document per row (DG 2026-12-09).
 
 use latexml::util::test::xml_elements;
 
@@ -111,13 +112,47 @@ fn psfile_special_in_a_macro_body_keeps_its_last_argument() {
   );
 }
 
-/// `voffset` last: the offsets make a trim, Perl's mapping (TeX_FileIO.pool.ltxml:237-245), whose bottom was 0; dvips
-/// reads `10 @hoffset 20 @voffset` and moves the figure (row PSFILEOFFSETSHIFT).
+/// Positive offsets last (dvips `10 @hoffset 20 @voffset`) move the figure and add no blank margin: no option (OD
+/// #1282). Was `trim=-10 -20 0 0,clip=true`, Perl's mapping (TeX_FileIO.pool.ltxml:237-245).
 #[test]
-fn psfile_voffset_last_trims_the_bottom() {
+fn psfile_positive_offsets_add_no_margin() {
   assert_clean_paragraph(
     r"I \special{psfile=fig1.eps hoffset=10 voffset=20}",
-    r#"<p>I <graphics candidates="fig1.eps" graphic="fig1.eps" options="trim=-10 -20 0 0,clip=true" xml:id="p1.g1"/></p>"#,
+    r#"<p>I <graphics candidates="fig1.eps" graphic="fig1.eps" xml:id="p1.g1"/></p>"#,
+  );
+}
+
+/// A negative offset with a unit (hep-ph0309202 `hoffset=-130pt voffset=-240pt`, dvips `-130 @hoffset -240
+/// @voffset`) keeps the figure whole: dvips clips only under `clip`. Was `trim=130 240 0 0,clip=true`, ~90 % of the ink.
+#[test]
+fn psfile_negative_offset_with_a_unit_keeps_the_figure_whole() {
+  assert_clean_paragraph(
+    r"J \special{psfile=fig1.eps hscale=60 vscale=60 hoffset=-130pt voffset=-240pt}",
+    r#"<p>J <graphics candidates="fig1.eps" graphic="fig1.eps" options="xscale=0.6,yscale=0.6" xml:id="p1.g1"/></p>"#,
+  );
+}
+
+/// A unitless negative offset (astro-ph9601083 Fig 3, dvips `-20 @hoffset -10 @voffset`) keeps the figure whole too,
+/// where Perl crops (`trim=20 10 0 0,clip=true`, the output before this fix as well).
+#[test]
+fn psfile_unitless_negative_offset_keeps_the_figure_whole() {
+  assert_clean_paragraph(
+    r"K \special{psfile=fig1.eps hoffset=-20 voffset=-10}",
+    r#"<p>K <graphics candidates="fig1.eps" graphic="fig1.eps" xml:id="p1.g1"/></p>"#,
+  );
+}
+
+/// A size with a unit is copied with it, as Perl copies the string (`hsize=3in` is `width=3in`, as before PSFILELAST
+/// round 1), a unitless one is its number (`vsize=1e2` is dvips's `100 @vsize`). Was `width=3,height=2` (3 bp) and
+/// `width=0.5`; dvips's `@hsize` is a clip window (row PSFILEHSIZECLIP).
+#[test]
+fn psfile_size_with_a_unit_keeps_its_unit() {
+  assert_clean_paragraph(
+    r"E \special{psfile=fig1.eps hsize=3in vsize=2in} F \special{psfile=fig1.eps hsize=.5in vsize=1e2}",
+    concat!(
+      r#"<p>E <graphics candidates="fig1.eps" graphic="fig1.eps" options="width=3in,height=2in" xml:id="p1.g1"/>"#,
+      r#" F <graphics candidates="fig1.eps" graphic="fig1.eps" options="width=.5in,height=100" xml:id="p1.g2"/></p>"#
+    ),
   );
 }
 
@@ -212,14 +247,14 @@ fn psfile_spaces_around_a_key_equals_sign_are_read() {
 }
 
 /// A value is its leading number and a key starts only after a space: `hscale=50,vscale=40` is dvips's `50 @hscale`
-/// alone, `hoffset=5,voffset=7` its `5 @hoffset`, `hsize=100,vsize=50` its `100 @hsize`. Was `yscale=0.4` (the other
-/// axis), `trim=-0 -7 0 0` and `width=100,vsize=50,height=50`.
+/// alone, `hoffset=5,voffset=7` its `5 @hoffset` (no option, OD #1282), `hsize=100,vsize=50` its `100 @hsize`. Was
+/// `yscale=0.4` (the other axis), `trim=-0 -7 0 0` and `width=100,vsize=50,height=50`.
 #[test]
 fn psfile_value_is_its_leading_number_and_a_comma_starts_no_key() {
   assert_clean_paragraph(
     r"C \special{psfile=fig1.eps hscale=50,vscale=40 hoffset=5,voffset=7} D \special{psfile=fig1.eps hsize=100,vsize=50}",
     concat!(
-      r#"<p>C <graphics candidates="fig1.eps" graphic="fig1.eps" options="xscale=0.5,trim=-5 0 0 0,clip=true" xml:id="p1.g1"/>"#,
+      r#"<p>C <graphics candidates="fig1.eps" graphic="fig1.eps" options="xscale=0.5" xml:id="p1.g1"/>"#,
       r#" D <graphics candidates="fig1.eps" graphic="fig1.eps" options="width=100" xml:id="p1.g2"/></p>"#
     ),
   );
@@ -243,4 +278,38 @@ fn psfile_in_a_postscript_literal_is_no_figure() {
     "{log}"
   );
   assert_eq!(p, r#"<p>L</p>"#, "{log}");
+}
+
+/// A dvips header (`!`) is PostScript run before the page: a `psfile=` in it is no figure, an Info. Red on MAINDEC10b
+/// (a graphic `fig1.eps)`); green since round 1, unguarded until now.
+#[test]
+fn psfile_in_a_dvips_header_is_no_figure() {
+  let (log, p) = paragraph("", r"N \special{! (psfile=fig1.eps) pop}");
+  assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");
+  assert_eq!(
+    log
+      .lines()
+      .filter(|l| l.starts_with("Info:ignored:special"))
+      .count(),
+    1,
+    "{log}"
+  );
+  assert_eq!(p, r#"<p>N</p>"#, "{log}");
+}
+
+/// A `header=` special names a PostScript header file (dvips: "Couldn't find header file: psfile=fig1.eps"), no figure:
+/// an Info. Red on MAINDEC10b (a graphic `fig1.eps`); green since round 1, unguarded until now.
+#[test]
+fn psfile_in_a_header_file_special_is_no_figure() {
+  let (log, p) = paragraph("", r"H \special{header=psfile=fig1.eps }");
+  assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");
+  assert_eq!(
+    log
+      .lines()
+      .filter(|l| l.starts_with("Info:ignored:special"))
+      .count(),
+    1,
+    "{log}"
+  );
+  assert_eq!(p, r#"<p>H</p>"#, "{log}");
 }

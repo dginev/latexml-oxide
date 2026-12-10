@@ -1,0 +1,23 @@
+% mechanism: a `\special{psfile=…}`'s `hoffset`/`voffset` make no trim or clip (J: with a unit, hep-ph0309202; K:
+%   unitless and negative, astro-ph9601083 Fig 3; I: positive, no blank margin); an `hsize`/`vsize` with a unit keeps it
+%   (E, F); a `psfile=` in a dvips header (N: `!`) or a header-file special (H: `header=`) is no figure. Perl
+%   TeX_FileIO.pool.ltxml:225-245. OD #1282, KNOWN_PERL_ERRORS #1431.
+% oracle:  a DVI special, so pdflatex cannot judge it: latex 0 `!` + dvips: J `60 @hscale 60 @vscale -130 @hoffset -240
+%   @voffset`, K `-20 @hoffset -10 @voffset`, I `10 @hoffset 20 @voffset` (special.pro `@setspecial`: `ho vo TR`, a
+%   move; a clip only under `clip`); E `3 @hsize 2 @vsize`, F `0.5 @hsize 100 @vsize`; N the text in the prolog; H
+%   "Couldn't find header file: psfile=eps_bbox_plain.eps" (a header, no figure)
+% engines: rust PSFILELAST r1 (6d5089d8037): J `trim=130 240 0 0,clip=true`, K `trim=20 10 0 0,clip=true`, I
+%   `trim=-10 -20 0 0,clip=true`, E `width=3,height=2`, F `width=0.5,height=100`; MAINDEC10b: K, I a trim, N and H a
+%   graphic each; Perl 0.8.8: J, K a trim, E `width=3in,height=2in`
+% expect:  0 errors, 0 warnings, 2 Infos (N, H); `<graphics>` J xscale=0.6,yscale=0.6; K, I no options; E
+%   width=3in,height=2in; F width=.5in,height=100
+% status:  RED (PSFILELAST r1) -> GREEN (PSFILELAST r2); guard perfect_kernel_batchpsfilelast
+\documentclass{article}
+\begin{document}
+J \special{psfile=eps_bbox_plain.eps hscale=60 vscale=60 hoffset=-130pt voffset=-240pt}
+K \special{psfile=eps_bbox_plain.eps hoffset=-20 voffset=-10}
+I \special{psfile=eps_bbox_plain.eps hoffset=10 voffset=20}
+E \special{psfile=eps_bbox_plain.eps hsize=3in vsize=2in} F \special{psfile=eps_bbox_plain.eps hsize=.5in vsize=1e2}
+N \special{! (psfile=eps_bbox_plain.eps) pop}
+H \special{header=psfile=eps_bbox_plain.eps }
+\end{document}

@@ -7,7 +7,7 @@
 % engines: rust PSFILELAST r0 (9d36349eea3): A Info only, then a no-name Info; B yscale only; C `yscale=0.4,trim=-0 -7 0
 %   0`; D `width=100,vsize=50,height=50`; L graphics `)` and `eps_bbox_plain.eps)`, a no-name Warning
 % expect:  0 errors, 1 warning (A's empty name); `<graphics>` A xscale=0.5, B xscale=0.5,yscale=0.4, C
-%   xscale=0.5,trim=-5 0 0 0,clip=true, D width=100; L three Infos, no graphic
+%   xscale=0.5 (r1: also trim=-5 0 0 0,clip=true; offsets make none since r2), D width=100; L three Infos, no graphic
 % status:  RED (PSFILELAST r0) -> GREEN (PSFILELAST r1); guard perfect_kernel_batchpsfilelast
 \documentclass{article}
 \begin{document}
