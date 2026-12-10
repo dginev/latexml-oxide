@@ -30,7 +30,8 @@ LONG_TAIL:
   - ENDBALANCED — [binding] the `\qbezier` gap scan pairs environment commands within one gap at brace depth 0 (OD
     #1285), where TeX discards each gap whole: a start and its end in different gaps,
     `\qbezier(0,0)\begin{small}(20,10)\end{small}(40,0)`, gives pdflatex 0 errors, ours 2 with the text kept (base
-    alike); at different depths, `\qbezier(0,0)(20,10){\begin{small}}x\end{small} (3,4) C.`, pdflatex 0, ours 3 (base
+    alike; round 1 gave 5), and so does `\qbezier(0,0)\picture(1,1)\endpicture(20,10)(40,0)` in `{picture}` (round 1
+    gave 0, as pdflatex, by crossing the `\endpicture`); at different depths, `\qbezier(0,0)(20,10){\begin{small}}x\end{small} (3,4) C.`, pdflatex 0, ours 3 (base
     alike). Absurd input; pairing them across one call's gaps needs state shared by its `SkipToPair` parameters.
     Synthetic; 1
 
