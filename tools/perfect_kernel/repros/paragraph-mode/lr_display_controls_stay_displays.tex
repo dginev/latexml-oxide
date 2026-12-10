@@ -1,0 +1,26 @@
+% witness: brief LRDISPLAY case d (the mode stack: every place here is internal vertical in TeX, `mode>0` after the
+%   paragraph starts)
+% oracle:  pdflatex 0 `!`; seven displays (\everydisplay fires seven times)
+% engines: rust MAINDEC10c 0 errors, seven equations; perl 0 errors, seven equations
+% expect:  0 errors 0 warnings; seven equations, byte-identical to MAINDEC10c
+% status:  CONTROL (no-regression; guard perfect_kernel_batchlrdisplay::displays_outside_restricted_horizontal_mode_stay)
+\documentclass{article}
+\begin{document}
+Para \[ a=b \] after.
+
+\begin{tabular}{p{3cm}}
+cell \[ c=d \] tail \\
+\end{tabular}
+
+\parbox{5cm}{pb \[ e=f \] tail}
+
+\begin{minipage}{5cm}
+mp \[ g=h \] tail
+\end{minipage}
+
+Note\footnote{fn \[ k=l \] tail} end.
+
+\vbox{vb \[ m=n \] tail}
+
+\fbox{\parbox{5cm}{fp \[ o=p \] tail}}
+\end{document}

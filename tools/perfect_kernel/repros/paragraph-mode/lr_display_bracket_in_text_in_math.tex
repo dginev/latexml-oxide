@@ -1,0 +1,12 @@
+% witness: brief LRDISPLAY case e (amstext's `\text`, so `\[` is the kernel's, not amsmath's `{equation*}`)
+% oracle:  pdflatex 1 `!` ("Bad math environment delimiter": `\]` outside math is `\@badmath`, latex.ltx:15720-15730);
+%   "Text a + in q out + b end." (\showbox: in, glue, \mathon\mathoff, glue, q, glue, out)
+% engines: rust MAINDEC10c 0 errors, a display inside the `\text`; perl 1 error (`<ltx:equation>` in `<ltx:text>`)
+% expect:  1 error (the `\]`: "Attempt to end mode display_math"); the XMText "in  q  out" (one space more than TeX
+%   after the `\]`, whose `\ignorespaces` ours lacks), no display
+% status:  RED (MAINDEC10c) -> GREEN (LRDISPLAY; guard perfect_kernel_batchlrdisplay::bracket_pair_in_text_in_math_errs_once)
+\documentclass{article}
+\usepackage{amstext}
+\begin{document}
+Text $a + \text{in \[ q \] out} + b$ end.
+\end{document}

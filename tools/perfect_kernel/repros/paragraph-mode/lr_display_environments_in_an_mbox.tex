@@ -1,0 +1,13 @@
+% witness: brief LRDISPLAY sibling (latex.ltx:15734 `\def\displaymath{\[}`; `\equation` is `$$\refstepcounter…`)
+% oracle:  pdflatex 2 `!` ("Bad math environment delimiter"; "You can't use `\eqno' in restricted horizontal mode");
+%   "Box A xB done. Box C y(1)D done."
+% engines: rust MAINDEC10c and LRDISPLAY 0 errors, two displays in the boxes; perl 2 errors (`<ltx:equation>` in
+%   `<ltx:text>`)
+% expect:  pdflatex's text and errors
+% status:  RED (row AMSLRDISPLAY: the display environments open a display in an LR box)
+\documentclass{article}
+\begin{document}
+Box \mbox{A \begin{displaymath}x\end{displaymath} B} done.
+
+Box \mbox{C \begin{equation}y\end{equation} D} done.
+\end{document}
