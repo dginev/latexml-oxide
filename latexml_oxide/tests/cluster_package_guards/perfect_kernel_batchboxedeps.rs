@@ -4,6 +4,14 @@
 
 use super::perfect_kernel_batch46::{convert_files, convert_html, error_count, warning_count};
 
+/// The `<para>` element of `xml` with id `id`, whole, its whitespace runs collapsed to one space.
+fn para(xml: &str, id: &str) -> String {
+  let re = regex::Regex::new(&format!(r#"(?s)<para xml:id="{id}">.*?</para>"#)).unwrap();
+  re.find(xml)
+    .map(|m| m.as_str().split_whitespace().collect::<Vec<_>>().join(" "))
+    .unwrap_or_default()
+}
+
 /// The `<graphics …/>` elements of `xml`, whole, in document order.
 fn graphics(xml: &str) -> Vec<String> {
   let re = regex::Regex::new(r"<graphics [^>]*/>").unwrap();
@@ -62,9 +70,41 @@ fn a_shipped_boxedeps_copy_keeps_the_bindings_figures() {
     ],
     "{xml}"
   );
-  assert!(
-    xml.contains(">Kept</"),
+  assert_eq!(
+    para(&xml, "p2"),
+    r#"<para xml:id="p2"> <graphics graphic="g.eps" options="scale=0.45" xml:id="p2.g1"/> <p><text width="0.0pt">Kept</text></p> </para>"#,
     "the copy's \\Scrunched lost its text:\n{xml}"
+  );
+}
+
+/// "`\hSlide`/`\vSlide` are layout only" (BOXEDEPS r0 review S1): with trims they move the window the HTML crops to
+/// (boxedeps.tex:645-653 `\SetInkShift@`: the ink moves against the box by a length of the page, so the source's window
+/// by that over the scale), and a forced size's scale is the bounding box's (:605-619), read from the file. pdflatex's
+/// `\SetInkShift@` for the first figure: XShift 5.02852pt, YShift 4.015pt at scale 499.988 — the box's left edge at
+/// the source's x -10bp, its bottom at y -8bp. A file the binding cannot read keeps the trims as written. Witness
+/// hep-ex9412002 Fig. 1 (`\TrimBoundingBox{0.5in}\hSlide{0.5in}\ForceHeight{2.5in}`: the cropped window cut the left
+/// diagram's W line); hep-ex9410008, hep-ph9810513.
+#[test]
+fn a_boxedeps_slide_moves_a_forced_figures_trim_window() {
+  let tex = r"\documentclass{article}
+\input boxedeps
+\begin{document}
+A \TrimLeft{20bp}\TrimRight{30bp}\TrimTop{10bp}\hSlide{15bp}\vSlide{-4bp}\ForceHeight{45bp}\BoxedEPSF{g.eps} B
+
+C \TrimLeft{20bp}\hSlide{10bp}\ForceWidth{50bp}\BoxedEPSF{nosuch.eps} D
+\end{document}
+";
+  let eps = "%!PS-Adobe-3.0 EPSF-3.0\n%%BoundingBox: 0 0 200 100\nshowpage\n";
+  let (log, xml) = convert_files(tex, &[("g.eps", eps)]);
+  assert_eq!(error_count(&log), 0, "{log}");
+  assert_eq!(warning_count(&log), 0, "{log}");
+  assert_eq!(
+    [para(&xml, "p1"), para(&xml, "p2")],
+    [
+      r#"<para xml:id="p1"> <p>A <graphics candidates="g.eps" graphic="g.eps" options="trim=-10.0pt -8.0pt 60.2pt 18.1pt,height=45.2pt,keepaspectratio=true" xml:id="p1.g1"/> B</p> </para>"#,
+      r#"<para xml:id="p2"> <p>C <graphics graphic="nosuch.eps" options="trim=20.1pt 0.0pt 0.0pt 0.0pt,width=50.2pt,keepaspectratio=true" xml:id="p2.g1"/> D</p> </para>"#,
+    ],
+    "{xml}"
   );
 }
 

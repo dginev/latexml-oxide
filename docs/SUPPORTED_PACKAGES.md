@@ -969,7 +969,7 @@ raw mode.
 | `xypic` | `.sty` | ported |  |
 | `yfonts` | `.sty` | ported |  |
 
-## Other binding files (engine pools, encodings, language and font-map files, TeX code files) (118)
+## Other binding files (engine pools, encodings, language and font-map files, TeX code files) (119)
 
 | Name | Kind | Support | Note |
 |---|---|---|---|
@@ -987,6 +987,7 @@ raw mode.
 | `BibTeX` | `.pool` | ported |  |
 | `boxedeps` | `.tex` | beyond Perl |  |
 | `BoxedEPS` | `.tex` | beyond Perl | *alias of* `boxedeps.tex` |
+| `BoxedEPSF` | `.tex` | beyond Perl | *alias of* `boxedeps.tex` |
 | `brazil` | `.ldf` | beyond Perl, raw + overrides | babel-language stubs for `.ldf` files that aren't installed in minimal TeXLive environments. |
 | `brazilian` | `.ldf` | beyond Perl, raw + overrides | babel-language stubs for `.ldf` files that aren't installed in minimal TeXLive environments. |
 | `british` | `.ldf` | beyond Perl, raw + overrides | babel-language stubs for `.ldf` files that aren't installed in minimal TeXLive environments. |

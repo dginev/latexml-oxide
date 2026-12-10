@@ -1,12 +1,17 @@
-//! boxedeps.tex (Laurent Siebenmann, 1991-1995; also shipped as `BoxedEPS.tex`): `\BoxedEPSF{<file> scaled <mils>}`
-//! sizes an EPS figure from its `%%BoundingBox` and places it by a driver `\special` the author picks
-//! (`\Set<driver>EPSFSpecial`). Not in TeX Live and not in Perl LaTeXML. The user layer maps onto `\includegraphics`:
-//! the scale, a forced width or height and the trims become its keys, and the driver and frame switches do nothing.
+//! boxedeps.tex (Laurent Siebenmann, 1991-1995; also shipped as `BoxedEPS.tex`, and as the 1991 `BoxedEPSF.tex`):
+//! `\BoxedEPSF{<file> scaled <mils>}` sizes an EPS figure from its `%%BoundingBox` and places it by a driver
+//! `\special` the author picks (`\Set<driver>EPSFSpecial`). Not in TeX Live and not in Perl LaTeXML. The user layer
+//! maps onto `\includegraphics`: the scale, a forced width or height and the trims become its keys, and the driver and
+//! frame switches do nothing.
 //! Line numbers are boxedeps.tex's (Nov 1995, as math0408078 ships it).
 //! Witnesses cond-mat0001390 (`\input BoxedEPS.tex`, `\ForceWidth`), hep-ph0401210 (`\input boxedeps`, `scaled 450`),
-//! math9806089 (`\input boxedeps.tex`), math0408078 (`\usepackage[hideboxes]{boxedeps}`, its copy shipped).
+//! math9806089 (`\input boxedeps.tex`), math0408078 (`\usepackage[hideboxes]{boxedeps}`, its copy shipped),
+//! astro-ph9707336 (`\input BoxedEPSF.tex`, its copy shipped).
 
-use latexml_core::definition::register::RegisterValue;
+use latexml_core::{
+  definition::register::RegisterValue,
+  util::image::{image_candidates, natural_display_size_pt_of_candidates},
+};
 
 use crate::prelude::*;
 
@@ -89,39 +94,64 @@ LoadDefinitions!({
   Let!("\\EPSFbox",    "\\bBoxedEPSF");
   Let!("\\EPSFfile",   "\\bBoxedEPSF");
   // The figure as `\includegraphics`'s keys: a forced width or height (:605-627, which replaces the scale), else the
-  // scale in thousandths; the trims of the source's sides (:585-590) as `trim`, unclipped as boxedeps leaves the ink
-  // (:268-272 `\Scrunched`). Then the per-figure state is reset as `\ScaleFigDims@` and `\CleanRegisters@` do
+  // scale in thousandths; the trims of the source's sides (:585-590) as `trim`. boxedeps never clips (:268-272
+  // `\Scrunched`), but the HTML shows only the trimmed window: post crops every trim (util/image.rs:666, as Perl
+  // Util/Image.pm:180-185 does). Then the per-figure state is reset as `\ScaleFigDims@` and `\CleanRegisters@` do
   // (:627, :659).
   DefMacro!("\\lx@boxedeps@graphic{}", sub[(name)] {
     let dimen = |register: &str| match lookup_register(register, Vec::new()) {
-      Ok(Some(RegisterValue::Dimension(d))) => d,
-      _ => Dimension::new(0),
+      Ok(Some(RegisterValue::Dimension(d))) => d.value_of() as f64,
+      _ => 0.0,
     };
     let is_true = |switch: &str| x_equals(&T_CS!(switch), &T_CS!("\\iftrue"));
+    let directory = match lookup_register("\\EPSFDirectorytoks@", Vec::new()) {
+      Ok(Some(RegisterValue::Tokens(tokens))) => tokens.unlist(),
+      _ => Vec::new(),
+    };
+    let mut file = trim_spaces(directory);
+    file.extend(trim_spaces(name.unlist()));
+    let forced = is_true("\\ifForcedDim@").then(|| (is_true("\\ifForcedHeight@"), dimen("\\ForcedDim@@")));
     let mut options = Vec::new();
-    let trims = ["\\LT@", "\\BT@", "\\RT@", "\\TT@"].map(dimen);
-    if trims.iter().any(|trim| trim.value_of() != 0) {
+    let mut trims = ["\\LT@", "\\BT@", "\\RT@", "\\TT@"].map(dimen);
+    if trims.iter().any(|trim| *trim != 0.0) {
       if is_true("\\ifPCT@") {
         // (:577-583 scales a percentage by the bounding box TeX reads from the file; `trim` takes lengths only)
         Warn!("unexpected", "\\BoxedEPSF",
           "boxedeps trims by percentage (\\TrimLeft{10pct}) are not applied; the figure is shown untrimmed");
       } else {
-        options.push(s!("trim={}", trims.map(|trim| trim.to_attribute()).join(" ")));
+        // :645-653 `\hSlide`/`\vSlide` move the ink against the box by a length of the page, so the source's window
+        // moves by that over the scale (hep-ex9412002 Fig. 1). A forced size's scale needs the bounding box (:615-619).
+        let slide = (dimen("\\XSlide@"), dimen("\\YSlide@"));
+        if slide != (0.0, 0.0) {
+          let scale = match forced {
+            None => Some(dimen("\\FigScale") / (1000.0 * 65536.0)),
+            Some((height, size)) => {
+              let candidates = image_candidates(&Tokens::new(file.clone()).to_string());
+              natural_display_size_pt_of_candidates(&candidates, &lookup_string("SOURCEDIRECTORY")).map(|(w, h)| {
+                let [left, bottom, right, top] = trims;
+                let side = if height { h * 65536.0 - top - bottom } else { w * 65536.0 - left - right };
+                size / side
+              })
+            },
+          };
+          if let Some(scale) = scale.filter(|scale| scale.is_finite() && *scale > 0.0) {
+            let (x, y) = (slide.0 / scale, slide.1 / scale);
+            trims = [trims[0] - x, trims[1] + y, trims[2] + x, trims[3] - y];
+          }
+        }
+        let trims = trims.map(|trim| Dimension::new(trim.round() as i64).to_attribute());
+        options.push(s!("trim={}", trims.join(" ")));
       }
     }
-    if is_true("\\ifForcedDim@") {
-      let key = if is_true("\\ifForcedHeight@") { "height" } else { "width" };
-      options.push(s!("{key}={}", dimen("\\ForcedDim@@").to_attribute()));
+    if let Some((height, size)) = forced {
+      let key = if height { "height" } else { "width" };
+      options.push(s!("{key}={}", Dimension::new(size as i64).to_attribute()));
     } else {
-      let scale = dimen("\\FigScale").value_of();
-      if scale != 1000 * 65536 {
-        options.push(s!("scale={}", scale as f64 / (1000.0 * 65536.0)));
+      let scale = dimen("\\FigScale");
+      if scale != 1000.0 * 65536.0 {
+        options.push(s!("scale={}", scale / (1000.0 * 65536.0)));
       }
     }
-    let directory = match lookup_register("\\EPSFDirectorytoks@", Vec::new()) {
-      Ok(Some(RegisterValue::Tokens(tokens))) => tokens.unlist(),
-      _ => Vec::new(),
-    };
     // (graphicx's body, `\Gin@i`'s: `\includegraphics` reads its `[`s by `\@ifnextchar`, which plain TeX lacks)
     let mut out = vec![T_CS!("\\lx@Gin@include")];
     if !options.is_empty() {
@@ -130,8 +160,7 @@ LoadDefinitions!({
       out.push(T_OTHER!("]"));
     }
     out.push(T_BEGIN!());
-    out.extend(trim_spaces(directory));
-    out.extend(trim_spaces(name.unlist()));
+    out.extend(file);
     out.push(T_END!());
     out.extend(TokenizeInternal!("\\lx@boxedeps@clean").unlist());
     Ok(Tokens::new(out))
@@ -157,16 +186,22 @@ LoadDefinitions!({
   }
 });
 
-/// Split `tokens` at the first run of character tokens spelling `text` (a space matching a space token), as
-/// boxedeps.tex's `\IN@`/`\SPLIT@` (:160-171) find a delimiter in an unexpanded argument: the tokens before it and
-/// after it.
+/// Split `tokens` at the first run of character tokens spelling `text`, as boxedeps.tex's `\IN@`/`\SPLIT@`
+/// (:160-171) find a delimiter in an unexpanded argument: the tokens before it and after it. A token matches by
+/// catcode and character as a delimiter does (tex.web:8029 `cur_tok=info(r)`): a space is any space token, also an end
+/// of line (q-alg9610033 `\tBoxedEPSF{step2.eps⏎scaled 400 }`), a letter a letter.
 fn split_at_text(tokens: &[Token], text: &str) -> Option<(Vec<Token>, Vec<Token>)> {
   let needle: Vec<char> = text.chars().collect();
-  let matches = |token: &Token, ch: char| {
-    !token.is_active_or_cs()
-      && token.get_catcode() != Catcode::BEGIN
-      && token.get_catcode() != Catcode::END
-      && token.with_str(|s| s.chars().eq(std::iter::once(ch)))
+  let matches = |token: &Token, ch: char| match ch {
+    ' ' => token.get_catcode() == Catcode::SPACE,
+    _ => {
+      let catcode = if ch.is_ascii_alphabetic() {
+        Catcode::LETTER
+      } else {
+        Catcode::OTHER
+      };
+      token.get_catcode() == catcode && token.with_str(|s| s.chars().eq(std::iter::once(ch)))
+    },
   };
   let at = tokens.windows(needle.len()).position(|window| {
     window
