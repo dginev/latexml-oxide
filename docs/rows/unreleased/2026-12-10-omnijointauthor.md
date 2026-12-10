@@ -42,6 +42,9 @@ v0.8.2:
   - JHOFFRESPELL — [frontmatter] an e-mail whose local part is an initial plus the start of the surname
     (`jhoff@math.brown.edu` for Jeff Hoffstein) is not matched to its author by `respell_emails`, so it stays where
     Perl's rule put it (1110.4868, the same on main). Reach not measured; 1
+  - KAPAFFILBRACKET — [binding] under kapproc, OmniBus's `\affil{[1] Univ X\\ [2] Univ Y}` reads `[2]` as `\\`'s
+    optional skip ("Illegal unit of measure") and drops it, where kapproc.cls:933 `\let\\ \chapskip` prints "[2] Univ Y"
+    (pdflatex 0 `!`). A lost word, synthetic-only; 1
 
 LONG_TAIL:
 
@@ -57,9 +60,6 @@ LONG_TAIL:
     X\\ (2)Univ Y}` (no space after the parenthesis) — kapproc probes n06 and n08 of the OMNIJOINTAUTHOR r1 review,
     pdflatex 0 `!`, the PDF printing each line for its mark. Fix: accept a digits-only label followed by `.` and a
     blank, and `(N)` with digits inside with or without a blank. Synthetic-only; 1
-  - KAPAFFILBRACKET — [binding] under kapproc, OmniBus's `\affil{[1] Univ X\\ [2] Univ Y}` reads `[2]` as `\\`'s
-    optional skip ("Illegal unit of measure") and drops it, where kapproc.cls:933 `\let\\ \chapskip` prints "[2] Univ Y"
-    (pdflatex 0 `!`). A lost word, synthetic-only; 1
   - JOINTCURR — [frontmatter] amsart's `\curraddr` and `\urladdr` (and any other unlabelled contact role of the call)
     after `\author{Ann Able and Bob Baker}\address{Univ X}` stay Bob Baker's while OD #1283 gives the `\address` to
     both names; amsart prints all three lines as one block for the call (pdflatex 0 `!`; probe r13 of the
