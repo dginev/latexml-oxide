@@ -1,5 +1,97 @@
 # Change Log
 
+## [0.8.1] (text kept past a Fatal; confined reads with `--paranoid-input`; figures at the size pdflatex sets; new and closer bindings; builds on stable Rust)
+
+Two weeks of fixes on top of 0.8.0, driven by its full arXiv run and by user reports. In short:
+
+- **A Fatal no longer empties the document:** the text read before it is kept, and each unfinished float, caption
+  and formula is closed as its own.
+- **Confined input:** an archive conversion reads only from its own roots, and the new `--paranoid-input` confines a
+  `.tex` file or a source directory the same way.
+- **Figures at the size pdflatex sets them,** cropped at the density they are rendered at.
+- **New bindings** (manyfoot, picins, kapproc, tabularht, BoxedEPS, epsbox, arabtex, the 1990s ACL and COLING styles
+  and more), and listings, longtable, nicematrix, cleveref, physics, theapa and AMS-TeX follow their sources closer.
+- **Frontmatter:** affiliations, notices and title-page notes go to the authors the PDF gives them to.
+- **Builds on stable Rust** (MSRV 1.100); `cargo install latexml` installs the two user binaries.
+
+Every change, with its guard tests and design references, is listed in
+[`docs/release/CHANGES_v0.8.1.md`](docs/release/CHANGES_v0.8.1.md).
+
+<details>
+<summary><b>Highlights</b></summary>
+
+- **Text kept past a Fatal:** a Fatal during digestion (an argument running off the end of the file, an unbalanced
+  definition, a binding's own Fatal) wrote a 39-byte document; the text digested before it is now kept, with each
+  float's number, label and list entry, and the run stays Fatal. After a Fatal, later Errors are dropped, as in
+  Perl, and a Fatal raised in a loop prints once.
+- **Fewer runs end early:** several bindings and AMS-TeX macro files no longer read to the end of the file or loop,
+  an undefined `\if…` no longer swallows the rest of its file, and a file name with a non-ASCII character no longer
+  stops the conversion.
+- **Confined reads** ([`docs/release/SAFETY.md`](docs/release/SAFETY.md)): a confined conversion reads its source
+  directory, the destination and site directories, the `--path` directories and the TeX installation. A file named
+  outside them is refused with `Error:refused_file`; a test of whether it exists takes its not-found branch with a
+  Warning. Document Lua and the resources post copies are held to the same roots.
+- **Graphics:** a PNG or JPEG at its natural size takes the resolution its file states, or 72 dpi, as pdflatex
+  does; it was read at 100 dpi, so a 200-pixel PNG with no resolution came out at 72 % of its printed width. A
+  `trim` of a rasterised PDF cut at 72 pixels per inch, so at the default 120 dpi it removed 60 % of what it asked
+  for; it is now cut at the render density. A PDF figure converted to SVG shows at the author's size under any
+  stylesheet, and a dvips `\special{psfile=…}` reads its last key, so its figure shows, uncropped by its offsets.
+- **Bindings:** new for manyfoot, nccfoots, bigfoot, picins, kapproc, tabularht, BoxedEPS, epsbox, arabtex,
+  Elsevier's ecrc.sty, equations.sty, Scientific Word's tcilatex.tex and the 1994-2000 ACL and COLING styles.
+  dingbat, ccicons, manfnt, cmll and tipa's extIPA print their glyphs, and FontAwesome icons render. listings reads
+  strings and comments per language (issue 1133); longtable keeps its later captions; nicematrix, blkarray, empheq
+  and physics read their options as their packages do; amsrefs prints its entries in their written order, and
+  apacite and theapa citations keep their years. cleveref's counter prefix is computed natively: 8 % fewer
+  instructions on a cleveref paper, output identical.
+- **Frontmatter:** an affiliation under a line of several authors belongs to each of them, AAAI's affiliation lines
+  and ICML's notices go to the names that carry their marks, a title page shows the title's notes, and an author
+  name keeps its accents and formulas.
+- **Pages in browsers:** content wider than its figure stays in scroll reach (issue 1135), note pop-ups are readable
+  in dark mode (issue 1207), enumitem's `nextline` and `multiline` descriptions are laid out (issue 1210), small
+  matrices set their rows close to TeX's in Chrome (issue 1254), and an unresolved `\ref` shows its label key.
+- **Stable Rust and the library:** the `maxperf` binary built on stable is as fast as nightly's or faster (−5 %
+  cycles, −1.4 % instructions on pst-calendar, median of interleaved runs). `latexml::api` reuses a bounded pool of
+  worker threads: a long-lived host no longer grows by 36.4 MB of heap per call (flat over 300 calls). `unsafe`
+  keywords fall from 80 to 65 (issue 937).
+
+</details>
+
+<details>
+<summary><b>Upgrading from 0.8.0</b>: stable Rust, confined archives, graphic sizes, Fatal logs, split names</summary>
+
+- **Install:** stable Rust 1.100 or later builds it; `cargo install latexml` needs no `+nightly`. It installs
+  `latexml_oxide` and `latexmlmath_oxide` only; `genschema_oxide`, `cortex_worker`, `ab_audit` and `binding_audit`
+  install from a checkout with `cargo install --path latexml_oxide --features extended-install`.
+- **Confinement:** archive inputs, and every `cortex_worker` job, are now always confined: a file the document names
+  by `../` or an absolute path is refused, and a `\graphicspath` outside the roots is dropped with a Warning. Pass
+  `--paranoid-input` to confine an untrusted `.tex` file or folder too, and give it a `--dest` in an empty folder,
+  since a confined document may read every file of the destination's folder.
+- **Graphic sizes change:** HTML pixel sizes use the CSS inch (96 px, was 100), so a graphic given a width is about
+  4 % smaller; natural-size rasters follow their file's resolution. `latexml.sty`'s `dpi=` still sets another
+  basis. A float states `panelline`/`panelwidth` only where its widths are exact; `panelrows`, `panelspan` and the
+  `--ltx-panel-rows`/`--ltx-panel-span` properties are gone from the schema and the XSLT, so drop them from a
+  custom stylesheet.
+- **Fatal runs:** they now write the text before the Fatal and stay Fatal; Errors after the first Fatal are no
+  longer printed, so their Error counts fall. A `--timeout` run mostly ends in `Fatal:Timeout:Convert` with exit 1,
+  where it almost always exited 124; 124 remains when engine startup outlasts the watchdog's poll.
+- **HTML:** an unresolved reference prints its label key, marked `broken="1"` in the XML. A FontAwesome document
+  links Font Awesome's stylesheet from cdnjs; `--nodefaultresources` keeps that remote stylesheet, drops the
+  document's own remote resources, and EPUB links none. The new list, matrix and float rules need this release's
+  bundled stylesheets.
+- **Split output:** under `--splitnaming=label` and `labelrelative` a labelled element's `id` and link fragment are
+  its label; under `labelrelative` an unlabelled page is named from its parent's id (`sec/SS1.html`, was
+  `sec/S1.SS1.html`). When two labels name one file, the earlier page keeps it and the later takes its id, with a
+  Warning; a label leading outside the destination is an Error.
+- **Format cache:** it is keyed by the executable's SHA-256, so a copied binary reuses its formats; caches of other
+  builds unused for 30 days are removed. Under `HOME=/` the cache goes to the temp directory.
+- **Containers:** figures now convert where `latexml_oxide` runs as PID 1; 0.8.0 images needed `docker run --init`.
+- **Rust library:** a panicking `latexml::api` call returns `Err`; `latexml_core::reset_thread_engine` returns
+  `bool` and `shrink_thread_engine` is new; `NO_PROPERTIES` is a `const` reference; `KeyvalConfig.choices` is
+  `Vec<String>`. The global allocator is a wrapper (`alloc_hook::HookedAlloc`), so a failed allocation, a fallible
+  one such as `fs::read`'s included, ends in `Fatal:oom:alloc_failed` (exit 137).
+
+</details>
+
 ## [0.8.0] (98 % of arXiv without an error; packages read from their own sources; 199 new bindings; a frontmatter engine; faster, in less memory)
 
 Highlights since v0.7.6 in August:
