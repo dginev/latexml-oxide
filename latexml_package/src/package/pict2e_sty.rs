@@ -322,9 +322,11 @@ LoadDefinitions!({
   });
   // pict2e.sty:791 `\cbezier[N](p0)(p1)(p2)(p3)` — the cubic Bézier pict2e adds
   // beside the kernel's `\qbezier` (halloweenmath-man draws its pumpkins with
-  // it); forwarded to the kernel's four-point `\lx@pic@cbezier`.
-  // Guard: `perfect_kernel_batch56::pict2e_cbezier_cubic`.
-  DefMacro!("\\cbezier [Number] Pair Pair Pair Pair", sub[args] {
+  // it); forwarded to the kernel's four-point `\lx@pic@cbezier`. Its `\pIIe@@cbezier#1)#2(#3)#4(#5)#6(` (:794)
+  // discards what stands between the pairs, as the kernel's `\bezier` does (`DelimitedPair`).
+  // Guards: `perfect_kernel_batch56::pict2e_cbezier_cubic`,
+  // `perfect_kernel_batchqbeziersep::pict2e_cbezier_commas_between_pairs`.
+  DefMacro!("\\cbezier [Number] Pair DelimitedPair DelimitedPair DelimitedPair", sub[args] {
     let get_pair = |i: usize| -> (f64, f64) {
       args.get(i).and_then(|a| match a {
         ArgWrap::Pair(p) => Some((p.x.0, p.y.0)),

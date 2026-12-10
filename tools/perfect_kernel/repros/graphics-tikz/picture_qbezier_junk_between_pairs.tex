@@ -1,0 +1,18 @@
+% What a delimited parameter discards is any balanced token list, read unexpanded: a comment and its
+% line end, a tie, a \relax, a braced group holding a pair (tex.web §392: a `(` inside braces is no
+% delimiter). Nothing is discarded after the third pair: ",(5,5)" is text, as pdflatex prints it.
+% witness: the QBEZIERSEP probe matrix (rows r04, r08, r09, r10)
+% oracle:  pdflatex 0 errors; four curves; the only text in the picture is ",(5,5)"
+% engines: rust (MAINDEC10b) = 3 errors, "(40,0)" and pair text kept, the braced pair read as the second
+% expect:  0 errors; four <bezier> through (0,0) (20,10) (40,0); the text ",(5,5)" only
+% status:  GREEN (QBEZIERSEP; guard perfect_kernel_batchqbeziersep::qbezier_junk_between_pairs)
+\documentclass{article}
+\begin{document}
+A \begin{picture}(40,20)
+\qbezier(0,0) % a comment
+  (20,10)~(40,0)
+\qbezier(0,0)\relax(20,10)\relax(40,0)
+\qbezier(0,0){(9,9)}(20,10)(40,0)
+\qbezier(0,0)(20,10)(40,0),(5,5)
+\end{picture} B.
+\end{document}

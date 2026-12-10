@@ -1,0 +1,13 @@
+% \bezier{N}(p1),(p2),(p3), the LaTeX 2.09 form: latex.ltx:17102 \def\bezier#1)#2(#3)#4( discards
+% #2 and #4; the Rust \lx@pic@bezier reads its pairs as \qbezier does.
+% witness: quant-ph0509019
+% oracle:  pdflatex 0 errors, the curve drawn, no text between A and B
+% engines: rust (MAINDEC10b) = 2 errors, ",(20,15),(40,5)" as text
+% expect:  0 errors; one <bezier displayedpoints="30">, no text in the picture
+% status:  GREEN (QBEZIERSEP; guard perfect_kernel_batchqbeziersep::bezier_commas_between_pairs)
+\documentclass{article}
+\begin{document}
+A \begin{picture}(40,20)
+\bezier{30}(0,5),(20,15),(40,5)
+\end{picture} B.
+\end{document}
