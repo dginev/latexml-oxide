@@ -266,7 +266,10 @@ Rules:
   - PLACEB1 — piparticle(-final).cls:648-666 `{theaffiliation}` does `\let\institution\bibitem` inside `\blfootnote`, so
     a whole `{thebibliography}` opens in the footnote (1001.2197, 1510.06283; 38 so far; Perl the same,
     latex_constructs.pool.ltxml:4116-4129). General fix: `\bibitem` in a `\list`-based environment other than
-    thebibliography acts as `\item[\@biblabel{n}]` + anchor; keep astro-ph9806175, 2103.15495, 0801.2060; 3
+    thebibliography acts as `\item[\@biblabel{n}]` + anchor; keep astro-ph9806175, 2103.15495, 0801.2060.
+    NOTEOPENSECTION (ADV_NEXTBATCH16 §5.3) is likely this root, not checked: run 423's
+    `<ltx:section>`/`<ltx:bibliography> isn't allowed in <ltx:note>` under a shipped piparticle-final.cls (0909.2244,
+    0911.3295; about 60 papers by sample); 3
   - PLACENEST — (PLACEFIX final review; synthetic, 0 of 86 witnesses) a theorem dissolved into an abstract splices every
     non-`ltx:para` child as it is, so a nested `{proof}`/`{lemma}` or a `{figure}` inside it lands directly in
     `ltx:abstract` (schema-invalid, no Error; base raised "isn't allowed"). Fix in `document.rs`
@@ -861,10 +864,6 @@ Rules:
     `titlefig_vgtc2006_centred_subfigure_teaser`); 1
   - CREFMATHNAME — (run-423 mechanism study, Perl-shared, pdflatex clean) a cleveref name holding math errs
     (`\crefname{section}{$\S$}{…}`; repro `scratch_advRUN423MECH/min/t12.tex`); at most 17 papers; 1
-  - DISPLAYINCELL — (run-423 mechanism study; pdflatex clean, Perl errs) `\[` in an l/c/r table cell errs: in
-    restricted horizontal mode `$$` is an empty formula (astro-ph0401156), while in a p-cell `\[` is a real display; the
-    sampled paper ends Fatal (TooManyErrors); about 40 papers [7-218], within the 64 `expected:$` papers; repro
-    `scratch_advRUN423MECH/min/t1.tex`; 1
   - LTCAPTOPRULE — (run-423 mechanism study, Rust-only: Perl and pdflatex clean) a longtable whose caption row is
     followed by `\toprule` under `>{\centering}m{…}` columns raises `\noalign cannot be used here`; one sampled paper;
     repro `scratch_advRUN423MECH/min/t7.tex`; 1
@@ -1475,6 +1474,177 @@ Rules:
     `\newif`; a shipped iaria.cls over IEEEtran, 28: 2410.12804, 2607.00558, 2508.16856; ieeetran_cls.rs). Fix: each
     binding defines the name as its package does (the counter 0, as we wrap no lines; the footmisc conditional false
     unless `multiple`; the hook `\relax`; the IEEEtran conditional false), a guard per name with its idiom; 1
+  - EACLAPCOLAPUNVERIFIED — [binding] eaclap.sty and colap.sty are bound as aclap.sty (no copy in the census; the papers
+    read use the same acl.bst labels and `\cite`/`\shortcite`/`\newcite`): check the binding against an arXiv PDF of one
+    eaclap and one colap paper (cmp-lg9502017, cmp-lg9608014); census: 4 of 35,942 papers name eaclap or colap (0 in its
+    uniform 30k); 1
+  - EPSFJP — [binding] a paper's shipped copy of a bound file that defines or `\input`s epsbox's `\epsfile` is passed
+    over for the binding: the Japanese "ASCII" epsf.sty (jdvi2kps;
+    `\def\epsfile{\@ifnextchar[{\@epsfile}{\@epsfile[]}}`, the keys of epsbox's `\epsfile`) shipped as `epsf.sty` loses
+    to the epsf binding (TeX Live's epsf.sty, no `\epsfile`), and a one-line `psfig.sty` wrapper doing `\input
+    epsbox.sty` loses to the psfig binding (cond-mat9903003: 1 Error, 2 of 4 figures lost), so the first `\epsfile` is 1
+    Error (`undefined:\epsfile`, once per document) and every `\epsfile` figure is lost, its key list typeset
+    (astro-ph0004139: 4 Errors, 1 `undefined:\epsfile` and 3 from an `_` in a typeset file name; cond-mat0202248). Fix
+    shape: honour the wrapper's epsbox beside the binding (reading the wrapper instead loses `\psfig`'s figures), as
+    `epsf_sty.rs:84-125` detects wrappers that load epsfig. 18 of popEPSBOX's papers ship such an epsf.sty
+    (astro-ph0004139, astro-ph0108176, astro-ph9704140, astro-ph9711353); of popEPSBOX's 240 papers, 55 load no epsbox:
+    this, `eclepsf.sty`, psbox.tex (PSBOXTEX) or a paper's own macro. For the Japanese epsf.sty the epsf binding gives
+    `\epsfile` epsbox's reading where the shipped copy defines it; 3
+  - EPSBOXNOFILE — [binding] `\epsfile{width=3cm}` without a `file` key is a `<graphics>` without a `graphic` attribute
+    and no diagnostic at the XML stage (the HTML post warns "source was 'none'"); epsbox frames "EPS File .epsf not
+    found" (epsbox.sty:174-178, :326-335, pdflatex 0 `!`). Synthetic; 1
+  - BINDCASEFOLD — [io] a request differing from a built-in binding's name only in ASCII case
+    (`\IfFileExists{Keyval.sty}`, `AMSSYMB.STY`) finds that binding, as Perl's `/i` fallback does (Pathname.pm:373,
+    :392), where pdflatex on a case-sensitive file system says no (kpathsea folds case only outside system trees,
+    texmf.cnf:789); guard row P of `perfect_kernel_batchfindfileutf8` pins today's answer. Kept as Perl parity;
+    synthetic; 1
+  - PATHNONASCIIGUARD — [io] a guard (a test or a `% row:` repro) that writes `éfoo.sty` beside the document and expects
+    `\IfFileExists{éfoo.sty}` and `{./éfoo.sty}` to say "yes" (KNOWN_PERL_ERRORS #1430's trigger: Perl "no", pdflatex
+    "yes"); a file system that cannot hold the name skips it visibly; synthetic; 1
+  - AMSLRDISPLAY — [digestion] amsmath's `\[` (`\begin{equation*}`, amsmath.sty:2950), `{displaymath}` (latex.ltx:15734
+    `\def\displaymath{\[}`) and `{equation}` (`$$\refstepcounter{equation}`) begin a display in an `l`/`c`/`r` cell or
+    an LR box, where TeX's `$$` is an empty formula and pdflatex errs: `\[[O iii] & 2 \\` under amsmath gives 3 `!`
+    and keeps "[O iii]" (ours 8 Errors, the label lost); `\mbox{A \begin{displaymath}x\end{displaymath} B}` and
+    `\mbox{C \begin{equation}y\end{equation} D}` give 2 `!`, "A xB", "C y(1)D" (ours two displays, 0 Errors). Repros
+    `paragraph-mode/lr_display_amsmath_bracket_in_a_cell.tex`, `lr_display_environments_in_an_mbox.tex` (RED, no
+    guard). Synthetic-only: of the 4 census papers (35,245 indexed) with the row-label idiom, the one loading amsmath
+    (2010.08051) uses real displays; 3
+  - CAPTIONLRTRIAL — [digestion] a short `\caption{cap \[ i=j \] tail}`: latex.ltx's `\@makecaption` sets it in an
+    `\sbox` first (LR mode), so pdflatex prints "cap i=j tail" inline and errs once at the `\]`; ours a display in the
+    caption and its toc copy, 0 Errors (Perl 2 Errors, `<ltx:equation>` in `<ltx:caption>`). Repro
+    `paragraph-mode/lr_display_in_a_caption.tex` (RED, no guard); synthetic; 3
+  - UNDERLINELRMODE — [digestion] `\underline{ul $$a=b$$ tail}` in text is LR in TeX (latex.ltx `\underline` in text
+    sets `\hbox{…}` in math), so its `$$` is an empty formula and "a=b" text; ours opens a display (the `\[` form too,
+    where pdflatex also errs once at the `\]`); synthetic; 1
+  - MODELESSENVMODE — [digestion] a binding environment with no `mode` digests its body in restricted horizontal mode
+    (Package.pm:1902, KNOWN_PERL_ERRORS #576) where TeX's body is in the mode it was begun in: since LRDISPLAY `\[` and
+    `$$` read that mode (OD #1284), but `\par` and paragraph structure in the body still do not (141 such bindings, 5
+    in the engine; setspace's bodies close their paragraph by hand, `body_closing_its_paragraph`). Fix: give each the
+    mode its TeX macro pair has (the 64ra census lists 65); per-environment XML moves. The record copies the
+    enclosing mode, so an environment whose TeX body is always a `\vbox` (beamer `{beamercolorbox}`, `{column}`,
+    `{overlayarea}`; `{floatingfigure}`, `{floatingtable}`, `{wide}`) begun inside an LR box loses its `$$` display:
+    `\mbox{\begin{beamercolorbox}[wd=4cm]{title} A $$ a_1 $$ B \end{beamercolorbox}}` pdflatex 0 `!` and a display,
+    ours 1 Error and none (as before LRDISPLAY; beamerbasecolor.sty:149-183); each needs `mode => "internal_vertical"`.
+    Unchecked LR candidates: `{psclip}` (pstricks' `\hbox`) and beamer `{columns}`; synthetic; 5
+  - BRACKETINMATH — [digestion] `$a \[ b \] c$`: pdflatex 2 `!` (latex.ltx:15708-15730 `\ifmmode\@badmath`, at `\[`
+    and at `\]`), no display; ours 1 Error and a display (the math path of `\[` as before LRDISPLAY); synthetic; 1
+  - ARRAYCELLBRACKET — [digestion] `$\begin{array}{l}\[[x]\\y\end{array}$`: pdflatex 1 `!`, "[x]" in the cell; ours 0
+    Errors, "[x]" in the cell (the helper is expanded before the cell's math begins); Error count only; synthetic; 1
+  - TWOCALLSAFFIL — [frontmatter] `\author{Ann Able}\author{Bob Baker}\affil{Univ X}` under kapproc/OmniBus gives Univ X
+    to Bob Baker alone; kapproc.cls:905-933 prints both names, then the affiliation under both (pdflatex 0 `!`), and
+    aastex's `annotate=run` already shares it (aas_support_sty.rs). Outside OD #1283's line (one call); fix shape:
+    OmniBus's `\affil`/`\affiliation` text path declares `annotate=run` as the in-place setters do
+    (frontmatter_stores.rs `IN_PLACE_CONTACT_SETTERS`), whose marked-line interplay needs its own rows (a leading-mark
+    `\affil{$^1$…}` with `annotate=run` records a run that a later unmarked `\affil` continues over a mark-answered
+    name). Synthetic-only (no corpus witness), so LONG_TAIL; 3
+  - MARKEDHAND2 — [frontmatter] `lines_marked` (resolver/lines.rs) misses two hand-numbering shapes, so the entry is
+    shared whole instead of kept: `\affil{1. Univ X\\ 2. Univ Y}` (a digits-only label and a period) and `\affil{(1)Univ
+    X\\ (2)Univ Y}` (no space after the parenthesis) — kapproc probes n06 and n08 of the OMNIJOINTAUTHOR r1 review,
+    pdflatex 0 `!`, the PDF printing each line for its mark. Fix: accept a digits-only label followed by `.` and a
+    blank, and `(N)` with digits inside with or without a blank. Synthetic-only; 1
+  - JOINTCURR — [frontmatter] amsart's `\curraddr` and `\urladdr` (and any other unlabelled contact role of the call)
+    after `\author{Ann Able and Bob Baker}\address{Univ X}` stay Bob Baker's while OD #1283 gives the `\address` to
+    both names; amsart prints all three lines as one block for the call (pdflatex 0 `!`; probe r13 of the
+    OMNIJOINTAUTHOR review). Fix: share every unlabelled contact role of the call's block with the `\address`
+    (`share_call_lines`' role filter). Synthetic-only; 1
+  - PSFILEQUOTE — [digestion] a quoted `psfile=` name with a space is cut at the space: `\special{psfile="fig 1.eps"
+    hscale=50}` gives `graphic="fig"` with no candidates and post's missing-source Warning, where dvips includes `fig
+    1.eps` at 50 % (tex_file_io.rs:9 `PSFILE_REGEX` ends a value at `\s`; Perl TeX_FileIO.pool.ltxml:181 the same).
+    Synthetic: no paper of the 328 census `psfile=` papers quotes a name with a space. Same reader:
+    `\special{psfile="f.eps"hscale=50}` (no space after the closing quote) gives `graphic="f.eps&quot;hscale=50"`, where
+    dvips ends the value at the quote and includes `f.eps` at `50 @hscale`; 1
+  - PSFILEBBOX — [digestion] a `psfile=` special's `llx`/`lly`/`urx`/`ury`, `rwi`/`rhi` and `clip` (dvips `@llx` …
+    `@rwi @clip`: the bounding box, the size in tenths of bp, the clip) are never read, so the figure keeps its file's
+    own box and natural size (`SpecialPS` declares seven keys; Perl TeX_FileIO.pool.ltxml:197-203 the same). 1 of the
+    328 census `psfile=` papers (astro-ph9712142: its 13 gnuplot `\special{psfile=cf.eps llx=0 lly=0 urx=864 ury=1008
+    rwi=8640}` make 13 graphics with no options, 0 Errors); `PSfile=` (epsf's driver form) is row BOXEDEPSSPECIAL; 1
+  - PSFRAGSPECIAL — [binding] a `\psfrag` fragment over a `\special{psfile=f.eps}` graphic is not counted: the kernel's
+    `\lx@special@graphics` does not call `psfrag_sty::psfrag_graphic`, which `\includegraphics`, `\epsfbox` and
+    `\psfig` do (PSF1b), so its lost tags carry no Warning. Synthetic; 1
+  - PSFILEKEYREPEAT — [digestion] a repeated `psfile=` key keeps its first value (`\special{psfile=f.eps hscale=50
+    hscale=30}` is `xscale=0.5`), where dvips takes the last (`50 @hscale 30 @hscale`, so 30); Perl the same as ours
+    (tex_file_io.rs `PSFILE_PROP_REGEXES` take the first match). Synthetic: 0 repeated keys among those 161 papers; 1
+  - MULTIPUTSEP — [binding] `\multiput(0,0),(10,0){3}{x}` (junk between `\multiput`'s pairs): latex.ltx:16793
+    `\def\multiput(#1,#2)#3{…\@multiput(}` takes the comma as its undelimited `#3`, so pdflatex errs 3 times but still
+    sets three "x"; ours errs once and prints "(" and "10,0)3x" as text (base and head alike: not QBEZIERSEP's
+    delimited-parameter mechanism). Synthetic, no corpus witness; 1
+  - PAIRNAN — [diagnostics] a `Pair` item that is no number reads 0 without a diagnostic: `\put(see 1,2){x}` gives 0
+    errors where pdflatex errs twice ("Missing number"); likewise an adjacent `\qbezier(0,0)(see,1)(2,2)` (pdflatex 6
+    `!`, ours 0, base and head alike). `read_pair` also reads 0 for coordinates TeX evaluates in `\dimexpr`
+    (latex.ltx:16766-16767): `\dimexpr 2pt\relax` (TeX 2pt), `\unitlength` (TeX 1 unitlength), `-,5` (TeX -0.5);
+    pdflatex draws them, ours draws the curve with wrong coordinates, 0 errors on both (REV_QBEZIERSEP r1 c12, c13).
+    Pre-existing, synthetic; 1
+  - PAIREMPTY — [binding] an empty pair item is valid under `\dimexpr` (`\dimexpr\unitlength` = 1 unitlength):
+    `\qbezier(0,0),(,10),(40,0)` in `{picture}` gives pdflatex 0 errors and a curve; ours 2 Errors with the pairs as
+    text (base alike). Taking it needs `read_pair` to read an empty item as 1, not only the gap scan to accept it
+    (REV_QBEZIERSEP r1 c01). Synthetic; 1
+  - ENDBALANCED — [binding] the `\qbezier` gap scan pairs environment commands within one gap at brace depth 0 (OD
+    #1285), where TeX discards each gap whole: a start and its end in different gaps,
+    `\qbezier(0,0)\begin{small}(20,10)\end{small}(40,0)`, gives pdflatex 0 errors, ours 2 with the text kept (base
+    alike; round 1 gave 5), and so does `\qbezier(0,0)\picture(1,1)\endpicture(20,10)(40,0)` in `{picture}` (round 1
+    gave 0, as pdflatex, by crossing the `\endpicture`); at different depths,
+    `\qbezier(0,0)(20,10){\begin{small}}x\end{small} (3,4) C.`, pdflatex 0, ours 3 (base alike); an end followed by its
+    start in one gap, `\qbezier(0,0)(20,10)\end{picture}\begin{picture}(40,20)(40,0)` in `{picture}`, pdflatex 0, ours 1
+    Error (base alike; REV_QBEZIERSEP r2 e09). Absurd input; pairing them across one call's gaps needs state shared by
+    its `SkipToPair` parameters. Synthetic; 1
+  - MDWTABCR — [binding] mdwtab_sty.rs is a stub over our tabular, so under array + mdwtab a `>{\raggedright}` column
+    keeps `\raggedright`'s `\let\\\@normalcr` (latex_constructs/sect06.rs:225) and `\\` breaks the line inside the
+    p-box, where mdwtab's cell resets `\\` to `\tabularnewline` after the `>` text (mdwtab.sty:92-104 `\tab@commit`,
+    :484 `\tab@midtext`, :855 `\tab@setcr`; `\tabularnewline` :498). Repro scratch_rcNOALIGN/probe/r1.tex: pdflatex 0
+    `!`, Perl 0, ours 2 Errors (`\noalign cannot be used here`, then "Extra alignment tab") and the cells merged into
+    one `<tr>`; 1906.06113 259 Errors (Perl 0: Rust-only; Perl's `\raggedright` never redefines `\\`). With array alone
+    pdflatex errs too. Second gap: mdwtab alone provides `>`, `<`, `m`, `b` (mdwtab.sty:340-351) and marks array.sty
+    loaded (`\xdef\ver@array.sty`); ours warns "Unrecognized tabular template `>`" and drops the `>` text. Fix: `>`/`<`
+    as mdwtab's through `add_before_column`, `m`/`b` as array's, a later array load a no-op; keep
+    `perfect_kernel_batch69b::mdwtab_array_in_text_is_a_formula`,
+    `perfect_kernel_batch54::mdwtab_hlx_ends_the_row_and_rules`, witnesses 0910.3293, 1807.04837. Reach: 0 of the
+    census's 37 mdwtab + array papers write the shape (1906.06113 is outside the census); 1
+  - INTERACTRULES — [binding] interact_cls.rs (latexml_contrib) requires booktabs (:18) and copies the class's
+    `\colrule` and `\botrule` (:181-183), but not interact.cls's redefinitions `\toprule` = `\\[-5.5pt]\hline\\[-5pt]`,
+    `\midrule` = `\\[-7.5pt]\hline\\[-5pt]`, `\bottomrule` = `\\[-7.5pt]\hline` (v1.03 :509-511, v1.05 :643-645), so a
+    cell opened before a rule (`\scriptsize` then `\midrule`) gets booktabs' `\noalign` inside it. Repro
+    scratch_rcNOALIGN/probe4/u1.tex (the paper's interact.cls beside it): pdflatex 0 `!`, ours 1 Error; 2411.10184 1
+    Error (Perl, with no interact binding, 101 Errors and a Fatal); plain booktabs errs in pdflatex too. Fix: the three
+    `\renewcommand`s after booktabs, but not for a shipped copy that is really gNST2e v4.0 (1709.02637, `\colrule` only;
+    the RawTeX block's `DefinitionOrigin::Fallback`). Risks: the border markup of 13 of the census's 40 interact papers
+    that write these rules (1712.07848, 1903.06666, 2003.02200: booktabs `tt`/`bb` become `t`/`b`), and empty `XMRow`s
+    in a math `matrix` (u4: 9 rows for 5); keep
+    `perfect_kernel_batch65j::interact_bm_unpaired_left_right_at_the_outer_level`, witnesses 2112.10522, 2312.11500,
+    1711.05866; 1
+  - LISTINGBOX — [binding] (ALGMINIPAGE of ADV_NEXTBATCH16 §5.3 is this row) a box holding `\STATE` lines inside
+    `{algorithmic}` (minipage, tcolorbox, mdframed, framed, `\colorbox{\parbox{…}}`): the line constructor
+    (algorithmic_sty.rs:100, :111; Perl algorithmic.sty.ltxml:57-65, PERL-ORIGIN) opens `<ltx:listingline>` in the box's
+    `ltx:_CaptureBlock_` (Model.pm:94-99), which errs (document.rs:4827), and the lines are hoisted to the outer listing
+    (block_insertion.rs, the `tail_home` hoist): numbering right, the box's frame or colour lost; a tcolorbox nests the
+    lines in its foreignObject `p/text`; algorithmic's `\hfill` (algorithmic_sty.rs:133, float:right text) after
+    `\end{minipage}` lands in `ltx:listing` (about 21 of the 235 run-423 `<ltx:text> isn't allowed in <ltx:listing>`
+    papers). Repros (RC_LISTINGBLOCK) scratch_rcLISTBLK/r/a1.tex (minipage; pdflatex 0 `!`, Rust 2, Perl 5), a3
+    (tcolorbox; 0, 2, 3), a4 (colorbox + parbox; 0, 2, 5); witnesses 2505.12345, 2508.01587 (Rust 3, Perl 7), 1303.5692,
+    2504.12742, 2509.22310, 2206.03271, 2401.07122 (6, 22), 1101.0428, 2501.19090 (the `\tcolorbox … \endtcolorbox`
+    form). Reach: about 131 of run 423's 148 `<ltx:listingline> isn't allowed in <ltx:_CaptureBlock_>` papers (static;
+    content kept, Error-only). Fix: both line constructors close an open line, open `<ltx:listing _autoclose=1>` when
+    `ltx:listingline` is not openable (algorithm2e_sty.rs ~925-930), then the line; risk MED (about 130 papers go from
+    flat lines to a box nesting a listing; check the CSS); 1
+  - LISTINGAUTOOPEN — [binding] material before the first `\STATE` of an algorithmic body (words or math, or a body with
+    no line command) or a rule there (`\hrule`, `\algrule`, `\lws`) goes straight into `ltx:listing` (model
+    `listingline*`, LaTeXML-block.rnc:176): one Error per node and schema-invalid XML, the content kept (SHARED with
+    Perl). TeX errs once for text ("Something's wrong--perhaps a missing \item", latex.ltx:9016-9018, from
+    `\@trivlist`'s `\@setpar`, :15890-15897, or `\endtrivlist`, :15917-15921) and not for a rule. Repros
+    (RC_LISTINGBLOCK) scratch_rcLISTBLK/r/b1.tex (pdflatex 1 `!`, Rust 3, Perl 3; 2012.07283, 2509.19947 Rust 24 vs Perl
+    77, 2205.01556), b2 (algpseudocode, no `\State`; 2001.05033:282), c3 (`\algrule`; 0, 1, 1; 2108.05165, 2302.08993),
+    c5 (`\hrule` first; 1211.4909; 1804.09646 Rust 1, Perl 3); a rule after a line is fine (c4); `\STATE` under
+    algpseudocode (2603.01241) is undefined in TeX too. Reach: about 90 of run 423's 235 `<ltx:text> isn't allowed in
+    <ltx:listing>` papers and about 82 of its 94 `<ltx:rule>` ones. Fix: `Tag!("ltx:listingline", auto_open => true)` in
+    the algorithmic and algorithmicx bindings (Perl's `Tag('ltx:item', autoOpen => 1)`,
+    latex_constructs.pool.ltxml:1284; the hint commented out at algorithm2e.sty.ltxml:225) and one "missing \item" Error
+    when the auto-opened first line (Document.pm:986 `_autoopened`) holds inline content. Risks: typewriter spaces
+    before the first `\item` (WileyNJDv5; 2608.15322, 2602.03247, 2607.19926; document.rs ~3466) must open no empty
+    line, and algorithm2e's `auto_close` (algorithm2e_sty.rs:939) must not change; 3
+  - TBLRINTARRAY — [expansion] tabularray errs "`\g__tblr_cell_N_intarray` is not a font": 2208.06445 (45 Errors),
+    2606.23917 (618); fewer than 10 run-423 papers (ADV_NEXTBATCH16 §4); pdflatex not run, not rooted, the tag
+    provisional; 3
+  - JLCODECOLOR — [binding] jlcode's `jlrule` colour errs: 46 run-423 papers (2003.11952, 69 Errors; ADV_NEXTBATCH16
+    §4); pdflatex not run, not rooted; 1
 
 ## Notes (no weight; SYNC_STATUS rule 8)
 
@@ -1624,7 +1794,6 @@ Findings under the admission bar, one line each, folded from the pull requests' 
 - AMSREFSCITENOTE: `\cite{key}*{note}` renders `[2]*p. 3` (PDF `[2, p. 3]`); AMSREFSSTAR: `\bib*` stored entries (`\DefineJournal`) are not handled.
 - ARABTEXARABMODE: `\begin{center}` or a nested `arabtext` inside `arabtext` is accepted where TeX errs.
 - ARABTEXLT: a `<` inside a nested argument of `\RL`/`arabtext` (`\mbox{x<y>z}`) is still read as a Roman insertion.
-- ENDDOCOPENENV: an environment open at `\end{document}` gives a Warning where LaTeX errs "ended by \end{document}".
 - COLLCELLTEX: an `array`'s Math `tex` attribute shows the `\\` that collcell inserts before the end.
 - CREFBOXREPLAY: a `\cref` measured in a box that never reaches the page (`\settowidth`, an unused `\sbox`) replays no held Error (pdflatex 2, ours 0); RED `cleveref_reference_in_an_unused_box_replays_red`.
 - CREFREPLAYONCE: two references printing one erring held tag give 1 Error, pdflatex 2 (by design, ruling 7e).
@@ -1938,7 +2107,6 @@ Findings under the admission bar, one line each, folded from the pull requests' 
 - CITENAMEBBL: an Error cluster on `\citename` in `.bbl` files (202 papers); not rooted, no witness yet.
 - CITEAUTHORYEARBBL: an Error cluster on `\citeauthoryear` in `.bbl` files (150 papers); not rooted, no witness yet.
 - EPSFBOXNOEPSF: an Error cluster on `\epsfbox` without epsf (187 papers); not rooted, no witness yet.
-- EPSFILENOEPSF: an Error cluster on `\epsfile` without epsf (155 papers); not rooted, no witness yet.
 - PLUSTABERR: an Error cluster on `\+` (131 papers); not rooted, no witness yet.
 - BOXEDEPSLAYOUT: layout, dropped: `\ShowDisplacementBoxes`'s frames (boxedeps.sty `showboxes`), `\tBoxedEPSF`/`\bBoxedEPSF` vs `\BoxedEPSF`'s centring, `\hSlide`/`\vSlide` on an untrimmed figure.
 - BOXEDEPSSLIDE: a slide moves a trimmed figure's crop window: guards `boxedeps_slide_moves_the_trim_window`, `perfect_kernel_batchboxedeps::a_boxedeps_slide_moves_a_forced_figures_trim_window`.
@@ -1966,3 +2134,26 @@ Findings under the admission bar, one line each, folded from the pull requests' 
 - XETEXPRIMS: `\XeTeXlinebreaklocale`, `\XeTeXlinebreakskip` undefined, 2 Errors (29 run-423 papers, all 2026, growing); packages test XeTeX names to detect the engine; no witness named.
 - USEVALUE: `\usevalue` "no value recorded" (xkeyval_sty.rs:1254) under annotate-equations: 28 run-423 papers, 33-44 Errors each; not rooted, no witness named.
 - TIKZOLDCOPY: a shipped old `tikz.code.tex` against the tree's pgf (`\pgf@arrows@invertto` undefined): 26 run-423 papers, up to 248 Errors; not rooted, no witness named.
+- ACLNEWCITELIST: `\newcite{a,b}`: pdflatex prints aclap.sty's unbalanced "Arnold et al. (1988; Chen and Lee (1994)" (aclap.sty:172 closes one parenthesis); ours natbib's `\citet`.
+- ACLNAMECITE: `\documentstyle[aclap,fullname]`: pdflatex prints `\namecite{k}` as the key ("Chen:BagGen"; fullname.sty's `\@internalcite` is aclap's `\cite`), ours "Chen and Lee (1994)".
+- ACLEMPTYNEWCITE: `\newcite{}` (its own `\@citexb`, aclap.sty:164) warns in neither; pdflatex prints ")", ours nothing.
+- ACLEMPTYNOTE: with a note a blank key keeps its separator: `\cite[p.~3]{}`, `\shortcite[x]{ }` print "(, p. 3)", "(, x)", pdflatex "(?, p. 3)", "(?, x)" (the Warning counts it).
+- ACLNATBIBAFTER: natbib loaded after colacl: pdflatex "A ?. B ?)." and 1 `!`, no target; natbib alone splits `\citename` at the first ", " ("(Marcus, Santorini)"), kept (`CITENAME_WHOLE`).
+- ACLCITENAMEEDGE: `\citename{Smith, }1993` (aclap.sty:155) under colacl: pdflatex "(Smith, , 1993)", ours "(Smith,, 1993)"; yearless `\citename{Lee}` at `\newcite`: pdflatex "Lee ()", ours "Lee".
+- ARABTEXEDMAC: with plain edmac.tex, aedpatch.sty:183-188 patches `\begin`; the ARABTEXBEGIN restore overwrites that patch. Not probed, no witness.
+- EPSBOXPSDRAFT: epsbox's `\psdraft` boxes the file name (epsbox.sty:276-289); the binding shows the figure, as Perl's epsfig `\psdraft` is a no-op (epsfig.sty.ltxml:62, `epsfig_sty.rs:93`).
+- EPSBOXASPECT: epsbox's `aspect` beside both `width` and `height` is ignored (:320), beside one fixes the other (:205-227), as in the binding.
+- EPSBOXKEYSPACE: `\epsfile{file=f.eps, width=3cm}` (a key after a space) is no key to epsbox: TeX typesets "3cm" and a natural-size figure; the binding reads it; no popEPSBOX paper writes one.
+- EPSBOXTRAILCOMMA: a final comma (`\epsfile{file=f.eps,}`, `\psbox[]{f}`) errs in TeX (4 `!`) and ours (`Missing argument Until:=`); repro `package-bindings/epsbox_trailing_comma_errs_as_tex.tex`.
+- LRDISPLAYAUDIT: `$$`/`\[` at 34 kernel places and 37 package environments open a display where pdflatex does, but a short `\caption` and `\underline` (rows CAPTIONLRTRIAL, UNDERLINELRMODE).
+- LRDISPLAYLR: `{sideways}`, `{turn}`, `{rotate}`, `{Sbox}`, `{measuredfigure}`, `{rotatebox}` are LR, as in TeX; mn2e.cls, aastex62.cls, widetext.sty not in TL 2025 (`{widetext}` has no oracle).
+- QA47REB-SAMEPAGE: `\AtBeginEnvironment{onehalfspace}{\begin{samepage}}`: pdflatex 0 `!`, ours 1 Error and 1 Warning, base the same; a second QA47REB witness, its mechanism unchecked.
+- LRDISPLAYSPACE: a failed `\]` outside math keeps the space after it; latex.ltx:15730 ends `\]` with `\ignorespaces` (`\text{in \[ q \] out}`: ours "in  q  out", TeX "in␣[]␣q␣out").
+- PICT2EBEZIER: pict2e redefines only `\@bezier` (pict2e.sty:581), so `\qbezier`/`\bezier` keep the kernel's reading under it.
+- PICT2ECBEZIER: pict2e's `\cbezier` (pict2e.sty:791-794, `\pIIe@@cbezier#1)#2(#3)#4(#5)#6(`) discards between its pairs too (`perfect_kernel_batchqbeziersep::pict2e_cbezier_commas_between_pairs`).
+- ACLAPCOPY: a shipped aclap.sty/colacl.sty is read after the binding (OD #731), its cites the binding's (`perfect_kernel_batchaclap::aclap_shipped_copy_yields_to_binding`; cs0102021).
+- ACLEMPTYCITE: a blank `\cite{}`/`\shortcite{}`/`\namecite{}` warns "Citation undefined" as pdflatex (latex.ltx:17756-17760; `perfect_kernel_batchaclap::aclap_empty_cite_warns`); no "(?)" printed.
+- LRDISPLAYDOLLARS: the primitive `$$` already followed `mode>0` (Perl TeX_Math.pool.ltxml:65 `BOUND_MODE`): `\mbox{A $$x$$ B}` and `$$x$$ y` at an `l` cell's start were right before LRDISPLAY.
+- QBEZGAPEND: the `\qbezier` gap scan stops at an end it sees unexpanded: `perfect_kernel_batchqbeziersep::qbezier_missing_pair_stops_at_an_environment_end`, `…_stops_at_its_own_environment_end`.
+- RUN423CLEAN: run-423 clusters clean on 396c2bea29f by sample: `\noalign cannot be used here` 11/14, icmart-family `\@tempa` 3/4, caption in `ltx:block` 3/3, acknowledgements close 3/3.
+- RUN423LSTTEXT: listings-only `<ltx:text>` in `ltx:listing` (run 423): 12 of 13 sampled clean on 396c2bea29f (likely #1261); 2512.00123's `\ttfamily%\small` errs in pdflatex too.

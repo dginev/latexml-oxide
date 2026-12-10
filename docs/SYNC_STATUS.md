@@ -1404,13 +1404,6 @@ Rules that keep this file honest and mergeable:
   - TABLEFOOTNOTEXIFTHEN — [binding] (a Fatal new since IFSTUBRUNOFF) our tablefootnote binding loads no xifthen
     (tablefootnote.sty:52 `\RequirePackage{xifthen}`); 2509.20986's recovered text errs on it (101 Errors, the
     TooManyErrors Fatal, once IFSTUBRUNOFF keeps the text); pdflatex 0 `!`; 1
-  - OMNIJOINTAUTHOR — [frontmatter] a regression against the previous main for papers that ship kapproc.cls: a joint
-    `\author{A$^1$, B$^2$, and C$^2$}` followed by one `\affil` (or `\email`) gives it to the last name only, through
-    OmniBus's `\author`/`\affil`/`\email`, which the binding now uses where base read the shipped copy raw and gave it
-    to all three. quant-ph0408146 (Sherson and Julsgaard lose the affiliation; Polzik keeps it), astro-ph0209066 (no
-    copy: Vanbeveren's e-mail and affiliation on De Donder, base alike). No word is lost (the affiliation prints once).
-    RED guard `perfect_kernel_batchkapproc::joint_author_shares_its_affiliation_red` (repro
-    class-bindings/kapproc/kapproc_joint_author_affil_red.tex): each author the `\author` names owns the affiliation; 2
   - AMSTHMCOPYQED — [binding] a raw class routed to the amsthm binding by its code (OD #1279) loses its own end mark:
     the binding loads first, so the class's `\newcommand{\qedsymbol}` (asl.cls:5200 `\mbox{$\dashv$}`: 0705.0395's 27
     proofs end in ⊣ in the PDF and in the previous main, ∎ now) and `\providecommand{\qedsymbol}{QED}` (icmart,
@@ -1500,6 +1493,82 @@ Rules that keep this file honest and mergeable:
     appendix and keeps nothing (R35.A, settled 2026-11-26: a resource Fatal keeps nothing; the 2605.25400 hazard, the
     build re-entering the loop). Mixed mechanisms: cluster and root each first; see G1 for run 329's PushbackLimit
     residuals; 3
+  - ACLSAMEAUTHOR — [binding] two works of one author in one aclap/colacl/fullname `\cite`: cmp-lg9704011's
+    `\cite{BrillSimpleRule,BrillAdvances,BrillCLArticle}` prints "(Brill, 1992; 1994; 1995)", where aclap.sty:146-151
+    prints each label whole, "(Brill, 1992; Brill, 1994; Brill, 1995)" (synthetic `\cite{Beaven:a,Beaven:b}`: pdflatex
+    "(Beaven, 1992a; Beaven, 1992b)", ours "(Beaven, 1992a; b)"); the post-processor folds same-author years for every
+    show naming authors and a year (`crossref.rs` `checkdups`, Perl CrossRef.pm:563), natbib's compression, which no
+    `show` can switch off; two fixes: a bibref attribute (schema + post) saying "no folding", or binding-only, one
+    `bibref` per key inside the parentheses joined by "; " with the note after the last (`checkdups` folds only within
+    one `bibref`); 3
+  - FORESTNARGS — [binding] a forest style with `n args` that appends its own children (`SB/.style n
+    args={2}{content=$\frac{#1}{#2}$, if={#1>0}{append={[,SB={0}{#2}]}}{}}` then `[,SB={1}{2}]`) gives one empty
+    `ltx_forest_node` and no Warning; pdflatex 0 `!`, nodes 1/2 and 0/2. Rust-only (the forest binding; Perl has none:
+    `{forest}` is undefined there and its source leaks as text, 5 errors); a silent loss with a corpus witness:
+    1605.07330 Fig. 1 (the Farey tree), seen once ARABTEXBEGIN let its forest environment run; under the forest
+    full-support row of OPEN_ROWS.md; 3
+  - VERBSTYTAB — [binding] with `\usepackage{verbatim}`, a tab inside `verbatim` prints as Ψ (OT1 slot 9) where pdflatex
+    prints a space; with or without arabtex, base and head; Perl prints Ψ too (0 errors), and KPE #165 fixed only the
+    kernel's verbatim. Wrong visible content with a corpus witness: 1605.07330 (its Maple appendix); 1
+  - UTF8SLICEAUDIT — [frontmatter] (crash carve-out: a possible panic) a read-only audit of the `str` slices at a
+    constant byte index (`&s[..4]`, `&s[1..]`; about 125 sites outside tests) for a multi-byte character at that index:
+    the FINDFILEUTF8 sweep cleared every slice at another string's `len()` and every `split_at` (a prefix of the same
+    string, or ASCII counted in bytes), not these. Audited safe (FINDFILEUTF8 review, behind an ASCII `starts_with` or a
+    token slice): make_index.rs:1392, crossref.rs:1331/1341, make_bibliography.rs:4452, relocate.rs:875,
+    email_block_calls.rs:754, title_code.rs:203, graphics.rs:2989. `speaks_for_after_notes` (collaborations.rs:236)
+    slices `text` at a prefix of its full `to_lowercase()`, safe only because no `SPEAKS_FOR` phrase holds a `k` (U+212A
+    KELVIN SIGN lowercases to ASCII `k`). Tagged `[frontmatter]`: the one fragile site found is the frontmatter
+    reader's, over author-written names and affiliations; reach unmeasured; 1
+  - PSFILEHSIZECLIP — [binding] a `psfile=` special's `hsize`/`vsize` become a scaling `width`/`height` (Perl
+    TeX_FileIO.pool.ltxml:225-232; tex_file_io.rs `\lx@special@graphics`), where dvips's `@hsize`/`@vsize` set a clip
+    window of that many bp, placed before the offset (special.pro `/@hsize{/hs X/CLIP 1 N}`), and leave the figure's
+    scale alone. astro-ph0112082 (all 35 figures `hscale=20 vscale=20 hoffset=-20 voffset=50 hsize=500 vsize=800
+    psfile="…"`, shown since PSFILELAST, none before) gets every figure stretched to 500×800 bp (1:1.6), where dvips
+    draws NGC1184.ps (a square box) whole at about 79 bp; Perl makes the same mapping
+    (`xscale=0.2,yscale=0.2,width=500,height=800`) but never shows these figures (it misses a last `psfile=`); also
+    hep-lat9206011 (`hsize=#1 vsize=#1` in `\psfigure`). Reach 2 of the 197 popPSFILELAST papers with a `psfile=`
+    special, about 270 on arXiv at the census rate. Fix shape: `hsize`/`vsize` make no `width`/`height` (the figure at
+    its scale), the window a graphicx clip when it cuts ink; a unit is not dvips's (`hsize=3in` is `3 @hsize`; kept
+    `width=3in` as Perl copies it); 3
+  - QBEZENDEXP — [diagnostics] regression from QBEZIERSEP (OD #1285): a `\qbezier` missing its third pair whose
+    environment ends by expansion is crossed by the unexpanded gap scan, as TeX's is, and the text before the next `(`
+    goes with it, as in TeX; but the picture left open is then only ENDDOCOPENENV's Warning, so the Error count drops
+    where TeX errs. `\newcommand\ep{\end{picture}}`, `A \begin{picture}(40,20) \qbezier(0,0)(20,10) \ep\ B. (3,4)
+    C.`: pdflatex 3 `!`, prints "A"; base 1 Error, text kept; head 0 Errors and 1 Warning, "B." lost, "C." inside the
+    picture (REV_QBEZIERSEP r1 c04). `\newenvironment{mypic}{\picture(40,20)}{\endpicture}`, `\mypic …
+    \qbezier(0,0)(20,10) \endmypic\ B. (3,4) C.`: pdflatex 2 `!`, base 3 Errors, head 0 Errors (r2 e05). Fix route:
+    ENDDOCOPENENV's Error (an unexpanded scan cannot see the end). Synthetic; 2
+  - BEAMERMODESKIP — [binding] beamer's `\mode<spec>` without a braced body, for a mode the presentation does not match,
+    should skip whole lines up to an exact stop line (`\mode`, `\mode*`, `\article`, `\presentation`, `\common`,
+    `\begin{document}`, `\end{document}`; beamerbasemodes.sty `\beamer@processline`, Perl beamer.cls.ltxml:466-490); the
+    binding keeps every such block. beamer-theme-albi 2.0 (CTAN 2026-12-06, TeX Live 2026) puts a second
+    `\NewDocumentCommand\Albiotherlogoslist` in a `\mode` / `<article>` block (beamerthemeAlbi.sty:61-71):
+    `\documentclass{beamer}\usetheme{Albi}` gives pdflatex 0 `!`, ours 1 Error "Command '\Albiotherlogoslist' already
+    defined" (`perfect_kernel_batch54::usetheme_options_reach_the_theme` skips its Albi half visibly on 2.0). A fix is
+    prepared for its own pull request (58 TL 2025 beamer themes byte-identical) but needs a beamer-paper A/B; ruled:
+    `[handout]`/`[trans]` set the mode, as beamer.cls does; fix in flight (BEAMERMODE). Before the ruling its line skip
+    dropped a `\mode<handout>` block that pdflatex and Perl keep (Perl's beamer.cls.ltxml:436 `matchesMode` counts
+    `handout` as every mode but article; the binding's mode is always `beamer` on main); 3
+  - AASREPLACED — [binding] aastex6*'s edit commands print deleted text: aas_support_sty.rs:86-89 gives `\added`,
+    `\replaced`, `\deleted` and `\explain` each `#1`, so `\replaced{old}{new}` prints the old text and then a `{new}`
+    group, and `\deleted{x}` prints x, where the class's non-tracking branch (aastex63.cls:5859-6052; `\iftrack` is
+    false unless the class option `trackchanges`, :253-254) gives `\added[]{}` its #2, `\deleted` nothing,
+    `\replaced[]{}{}` its #3 and `\explain` nothing. Repro scratch_rcNOALIGN/probe2/s1.tex (the paper's aastex63.cls
+    beside it): pdflatex 0 `!`, "Text NEWWORD here; ADDWORD and ." and table rows 5/6, 7/8, 9/10; ours 6 Errors
+    ("Missing } inserted" at stomach.rs:5104 in the deluxetable, then `\noalign cannot be used here`) and "Text
+    OLDWORDNEWWORD here; ADDWORD and DELWORD."; Perl (aas_support.sty.ltxml:52-54: one argument, empty) 6 Errors, "Text
+    NEWWORD here;  and ." (ADDWORD lost: a KNOWN_PERL_ERRORS entry with the fix). Source scan: at least 10 of the
+    census's 421 aastex6* papers write `\replaced` or `\deleted` (1805.08820, 1902.02820, 2104.11118, 2110.00013,
+    2406.14466); 2301.07039 (8 Errors, one of run 423's `\noalign` residuals; RC_NOALIGNREST). aastex 7 errs and stops
+    on them (aastex701.cls:12519-12527): not this fix. Keep
+    `perfect_kernel_batch68a::{aastex63x_table_and_edit_commands, aastex5_newer_commands_yield}` and
+    `80_complex::aastex631_deluxetable_test`; 1
+  - QCIRCUITDIMEN — [expansion] run 423's "Dimension too large" cluster (197 papers): 0802.1207, a `\Qcircuit` in
+    `align*`, gives 101 Errors and `Fatal:TooManyErrors`; the other papers were not read (ADV_NEXTBATCH16 §4). Root the
+    witness, then split the cluster; not rooted, the tag provisional; 3
+  - CRATESTABLE — [build] (a release step; REV_RELPREP081 P2) the publish table of
+    docs/release/CRATES_IO_PUBLISH.md:27-35 still lists the 0.8.0 line: refresh it at the 0.8.1 promotion with the new
+    sibling versions; 1
 ---
 
 ## v0.8.2 worklist — ranked, untouched until v0.8.1 ships (DG 2026-11-28)
@@ -2287,6 +2356,10 @@ v0.8.1 ships. A new finding of those classes, or an approach-breaker, joins v0.8
     - Mis-read affiliation: 2407.14164 reads "Nina Markl" as Eddie's affiliation (catalog repro
       `aaailabel_unrequested_label_line_is_a_document_note`).
     - 2410.23435: a hand-typed `$^1$` answers the thanks number (RED `autart_mark_typed_after_a_name_call_red`).
+    - IEEEtran `\IEEEauthorblockN{Ann Able, Bob Baker}\IEEEauthorblockA{Univ X\\ office@x.org}`: the address is a
+      creator of its own on main (probe r10 of the OMNIJOINTAUTHOR review).
+    - iopart's joint `\author{A. Bal and C. Cole}\address{…}\ead{zq1@kit.edu}`: `zq1@` is the author block's creator
+      (`perfect_kernel_batch78f::iopart_author_groups_own_their_ead`).
     - Guard nit: `aaai_affiliations_rows` checks each note's role and text, not its position (a line after the last creator and
       before the abstract; a thanks after the abstract). JATS `<fn>` carries no `fn-type` (reviewed: the tag set names none of
       these roles); 2
@@ -2587,9 +2660,13 @@ v0.8.1 ships. A new finding of those classes, or an approach-breaker, joins v0.8
   - AMSREFSDUPKEY — a `\bib` key given twice keeps one entry silently (E=0 W=0), at the first copy's position with the
     last copy's data; TeX prints both and warns `Duplicate \bib key`. Probe
     `scratch_revAMSREFSORDER/src/p09_dupkey.tex`; 1
-  - ARABTEXVERB — `\verb` or a `verbatim` inside an `arabtext` body under utf8: the body is read ahead, so a `%` starts
-    a comment before `\verb` sees it; text after it is lost and a literal `\end{document}` can print (TeX errs
-    "Illegal arabic command: \verb" too). Probes `scratch_revARABTEXBIND2/p/a02*`, `a03*`, `a06*`; 1
+  - ARABTEXVERB — [binding] two `\verb` gaps under arabtex: (a) alatex.sty:34-41 replaces `\verb`, so under arabtex an
+    inline `\verb|a%b|` is `<text font="typewriter">` instead of the binding's `<verbatim>` (the text is kept, the
+    markup lost); the fix restores the kernel's `\verb` as ARABTEXBEGIN restores `\begin`/`\end`, and flips the row of
+    `arabtex_utf8_wrapper_environment_ends_at_its_end.tex` that pins the typewriter text; synthetic; (b) `\verb` or a
+    `verbatim` inside an `arabtext` body under utf8: the body is read ahead, so a `%` starts a comment before `\verb`
+    sees it; text after it is lost and a literal `\end{document}` can print (TeX errs "Illegal arabic command: \verb"
+    too). Probes `scratch_revARABTEXBIND2/p/a02*`, `a03*`, `a06*`; 2
   - TXTSYMUNAVAIL — with `[LAE,T1]{fontenc}`, an Arabic letter in T1 text is dropped silently (`\TextSymbolUnavailable`
     is a no-op in sect08.rs) where pdflatex errs "Command \dal unavailable in encoding T1"; SHARED with Perl; 1
   - PROTUCHAR — `\DeclareUnicodeCharacter` defines an unprotected active character (sect08.rs; Perl the same), where
@@ -2989,7 +3066,7 @@ v0.8.1 ships. A new finding of those classes, or an approach-breaker, joins v0.8
   - IJCAINATBIBRESET (RED) — [binding] natbib's `\reset@natbib@cites` re-installs its `\citename` at every `\bibitem`
     while ijcai borrows natbib, so a document's own `\citename` inside a bibliography entry errs (2 errors; pdflatex 0).
     Repro `package-bindings/ijcai_document_citename_inside_a_bibitem.tex`; theapa_sty.rs:100-104 has the same family
-    (1708.02153); 1
+    (1708.02153); aclap, colacl and fullname borrow natbib the same way (ACLAP); 1
   - NOSKIPRESET — [binding] (LTCHECKFREE; DG 2026-12-04 interim, normal ranking) clear `\if@noskipsec` at
     `\begin{document}` (latex.ltx:9509), add fancyvrb's vertical-mode `\par` (fancyvrb.sty:646), restore
     longtable.sty:93 in the binding's `\longtable` and remove OD #1202's stock keep; witnesses
@@ -3235,9 +3312,6 @@ v0.8.1 ships. A new finding of those classes, or an approach-breaker, joins v0.8
     `\theoremstyle` stores its style name, which `frontmatter:unclaimed_store` reports as a lost word (2101.04481,
     fcaa-var.cls: "not in the output: defi"; `\newtheoremstyle{defi}…\theoremstyle{defi}\maketitle` after a class
     carrying amsthm's code warns on the previous main too; one more Warning in 18 of the 96 extra-class A/B papers); 2
-  - PSFILEQUOTE — [digestion] a quoted `psfile=` name holding a space (`\special{psfile="fig 1.eps"}`) is cut at the
-    space (`PSFILE_REGEX`, tex_file_io.rs:6; Perl TeX_FileIO.pool.ltxml:181 the same), so the figure is not found and
-    is lost; not in PSFILELAST; synthetic (no corpus witness); 1
   - GINCOLLIDE — [binding] the boxedeps binding loads graphicx, which boxedeps.tex does not, so a paper's own
     `\newcommand{\includegraphics}[1]{[#1]}` after `\input boxedeps` is passed over in silence and the figure is
     graphicx's (pdflatex 0 `!`, "[X2.eps]"). Synthetic; no popBOXEDEPS paper redefines a graphicx name; 1
@@ -3251,6 +3325,116 @@ v0.8.1 ships. A new finding of those classes, or an approach-breaker, joins v0.8
     `\above`, `\…withdelims`, `\choose`, the `\lx@generalized@over` path) opens math silently and swallows the rest of
     the paragraph into a Math (`tex="a \atop bhere."`), 0 Errors, where pdflatex gives 3 "Missing $ inserted";
     pre-existing; a kernel construct, reach not measured; 3
+  - IJCAIBLANKCITE — [binding] IJCAI's blank `\cite{ }` (pdflatex with ijcai20.sty "[?]" and a Warning; `\cite{}` "[]",
+    none) prints nothing and does not warn; synthetic silent loss; 1
+  - BEGINONLYENV — [binding] an environment a binding defines only as `\begin{name}` (about 50: `lstlisting`, `minted`,
+    `forest`, `dmath`, `NoHyper` …), or whose `\name` form does not open the frame `\end{name}` closes, is invisible to
+    a copy of latex.ltx's `\begin` (`\@ifundefined{#1}…\csname #1\endcsname`): a preamble's own copy,
+    `\protected\def\begin#1{\@ifundefined{#1}{…}{…\csname #1\endcsname}…\begingroup\let\end\a@l@end…}`, then
+    `\begin{figure}\caption{A caption.}\end{figure}` gives 1 Error "Can't close environment figure" and 1 Warning
+    (pdflatex 0 `!`; the same with `\let\a@l@end\end` and no arabtex). arabtex's own copy (alatex.sty:113-120) is
+    answered by its binding since ARABTEXBEGIN. Witness 2510.12845 (295 errors, its preamble patches `\begin` for
+    arabtex; unchanged by ARABTEXBEGIN); reach not measured; 3
+  - ARABTEXSETCODE — [expansion] `\begin{arabtext}\\ \setcode{utf8} \begin{center}\textbf{\large …}` (2312.08032
+    document.tex:486-489) cascades into 1,001 errors (530 from `\unp@ck@token`, awrite.sty: 265 `unexpected:}` and 265
+    `unexpected:\par`; 471 from `\kill@space`: 235 `expected:Match` and 236 `unexpected:\else`) and the TooManyErrors
+    Fatal, keeping 2,398 words; the same on base and head. pdflatex errs 9 times (8 "Loading a class or package in a
+    group", 1 "Illegal arabic command: \propagate@doendpe" at the `\end{center}` inside `arabtext`, document.tex:490)
+    and writes the whole PDF. arabtex is loaded raw (no binding in Perl or Rust). Reach not measured; 3
+  - DOCSTYLEOPTSILENT — [diagnostics] a `\documentstyle` option that is neither the class's nor a file the tree or the
+    paper has (a missing `.sty`) logs only `Info:unexpected:<option>` "Unexpected option '<option>' passed via
+    \documentstyle" (latex_constructs/sect01.rs:606, as Perl's `\compat@loadpackages`, latex_constructs.pool.ltxml),
+    where TeX errs: latex209.def:125 `\RequirePackage\@unusedoptionlist` gives "File `epsbox.sty' not found" (pdflatex 3
+    `!` on `\documentstyle[epsbox,12pt]{article}` without the file). So a 2.09 paper's missing style is in no
+    `missing_file` report: four of the five EPSBOX witnesses (cond-mat0409673, cond-mat9906231, cond-mat9807340,
+    astro-ph0001273) logged none before the binding. Options: a `Warning:missing_file` as a missing `\usepackage` gets
+    (recommended: the paper converts on); keep the Info. Reach: every 2.09 paper naming an unbound, unshipped style; 1
+  - DSOWNADDRESS — [frontmatter] a `\documentstyle` paper that defines its own `\address`
+    (`\def\address#1{\begin{center}{\it #1}\end{center}}`) gets its affiliation as an unowned centred italic block
+    outside `<creator>` once its options are all bound: before EPSBOX the unbound `epsbox` option loaded OmniBus
+    provide-only (`\compat@loadpackages`, latex_constructs/sect01.rs:617-624; Perl loads it whole,
+    latex_constructs.pool.ltxml:148-151), whose locked `\address` ignored the paper's macro and made a `<contact
+    role="address">`. The text is kept word for word (markup only, SYNC_STATUS.md:105). gr-qc9912103, gr-qc9912121 (A/B
+    EPSBOXr0, 2 of 183 changed papers); fix shape: the frontmatter engine reads a paper-defined `\address` after a
+    recognised `\author` as an address. Reach not measured; 3
+  - JOINTPILE — [frontmatter] two or more unlabelled affiliations (or addresses) after one `\author` call naming several
+    on one line stay on its last name (OD #1283 `share_call_lines` moves only a single one; the grid,
+    `distribute_upfront`, parts a pile only of N·m in period): kapproc `\author{Ann Able, Bob Baker, and Cy Cole}
+    \affil{Univ X}\affil{Univ Y}` prints both lines under the whole line (pdflatex 0 `!`), Cy Cole holds both; amsart's
+    `\email{}` then three `\address`/`\email` pairs (1302.1274,
+    `perfect_kernel_batchfms2a2r4::an_empty_entry_is_in_todays_pile`) the same. Options: every name each line (the
+    ruling read literally), or a pile one per name in order when its count is the names' (the grid with the empty entry
+    dropped). Reach not measured; 3
+  - JOINTEMAILNOTE — [frontmatter] an `\email` of one address that spells no name, after one `\author` call naming
+    several on one line, stays the last name's (Perl's `api:annotate:last`), though the class prints it once under the
+    whole line: kapproc `\author{Ann Able, Bob Baker, and Cy Cole}\affil{Univ X}\email{office@x.org}` (repro
+    class-bindings/kapproc/kapproc_joint_author_affil_email.tex, guard
+    `perfect_kernel_batchomnijointauthor::joint_author_unspelled_email_stays_the_last_names`); amsart, aastex, aastex6,
+    aas_support's `\authoremail`, revtex4-2 the same. Target: a document-level `ltx:note role="email"` (OD #1063), never
+    a nameless creator (FMNAMELESS, DG 2026-11-27) — `insert::unclaimed_block_notes` is switched on only by the
+    whole-document flag `\lx@names@unclaimed@notes`, so it needs a per-item route first. Witnesses 1110.4868,
+    1910.08220, 2001.07138, 2109.10467, astro-ph9803258; 3
+  - MARKEDBLOBSHARE — [frontmatter] one unlabelled affiliation or address after a joint `\author` line whose lines carry
+    marks of their own (`Univ X \\ $^*$Univ Y`, `(1) Univ X \\ (2) Univ Y`) stays whole on the last name (the fail-safe
+    of OD #1283, `resolver/lines.rs` `lines_marked`); the PDF prints each marked line for the names showing its mark and
+    an unmarked first line for every name (FIDELITY_CHARTER §4 R1). Fix: cut the entry by its marks, and by hand-printed
+    `(n)`/`n)` line labels (which no Mark event reads today), before sharing its unmarked first line. Witnesses
+    cond-mat0105187, cond-mat0502211 (jltp), astro-ph0309439 (kapproc); guard
+    `perfect_kernel_batchomnijointauthor::an_entry_with_marks_of_its_own_is_not_shared`. The fail-safe also keeps a mark
+    that labels nothing whole (`\affil{Calle 5 N$^\circ$ 62, Bogota}` stays the last name's), as does any superscript in
+    the text (`Lab for $^{3}$He Research`) or a line led by a parenthesised word (`(SA) Italy`); only a line-leading
+    number keeps an entry whole, so quant-ph0408146's mid-line "(1)…(2)…" is still shared; 3
+  - COMMANAME — [frontmatter] ws-ijmpd's `\author{Xing Hu, Li}` (a `Given, Family` name written with a comma) is two
+    creators, "Xing Hu" and "Li"; the PDF prints one author. Pre-existing; OD #1283 now gives the call's address to both
+    halves. Witness 1603.00224. Reach not measured; 3
+  - JHOFFRESPELL — [frontmatter] an e-mail whose local part is an initial plus the start of the surname
+    (`jhoff@math.brown.edu` for Jeff Hoffstein) is not matched to its author by `respell_emails`, so it stays where
+    Perl's rule put it (1110.4868, the same on main). Reach not measured; 1
+  - KAPAFFILBRACKET — [binding] under kapproc, OmniBus's `\affil{[1] Univ X\\ [2] Univ Y}` reads `[2]` as `\\`'s
+    optional skip ("Illegal unit of measure") and drops it, where kapproc.cls:933 `\let\\ \chapskip` prints "[2] Univ Y"
+    (pdflatex 0 `!`). A lost word, synthetic-only; 1
+  - WINSRCDIRSEP — [io] on Windows an `\includegraphics` raster's "too small image resolution ignored" Warning spells
+    its path with `\` and the long name (`C:\Users\runneradmin\…\a.png`), a `\pdfximage` one with `/`
+    (`C:/Users/…/x.png`): `SOURCEDIRECTORY` is `pathname::canonicalize(request).parent()` without
+    `pathname::canonical` (core_interface.rs:1231-1242, :1287), and image.rs:1557 `resolve_candidate` joins with
+    `PathBuf::join`, not `pathname::concat` (pathname.rs:787). Only the message's spelling differs (sizes and the
+    once-per-file key agree); the PATHAPI rule is `/` at the string layer. Fix shape: `canonical` the source directory
+    and `concat` the candidate, checking Linux `./` paths (the `Gin_image_read:` key) stay byte-identical. CI Windows
+    log 2026-12-10, perfect_kernel_batchimgonedpi; 1
+  - AGUPLUSTL2026 — [binding] aguplus.cls is in TL 2025 and missing from TL 2026's repository catalog (FORMER_TEX_LIVE
+    since WINFIX081RC); the aguplus binding loads the raw class, so on a TL 2026 tree a paper with
+    `\documentclass{aguplus}` that ships no aguplus.cls gets `missing_file:aguplus` and loses the class's frontmatter
+    (2 census papers, `who_uses.py --class aguplus --not shipped:aguplus.cls`). Matters when the fleet moves to TL 2026;
+    options: a legacy-TL tree for these papers, or a binding that stands without the raw class; 3
+  - ENDDOCOPENENV — [diagnostics] (moved from LONG_TAIL.md's notes) an environment open at `\end{document}` is a Warning
+    ("Attempt to end document with open groups, environments or conditionals", latex_constructs/sect02.rs:780, as Perl's
+    latex_constructs.pool.ltxml:385) where LaTeX's `\@checkend` errs "\begin{picture} on input line 4 ended by
+    \end{document}". With it a silent loss passes clean: a `\qbezier` missing its third pair whose picture ends by a
+    macro, `\newcommand\ep{\end{picture}}` then `\ep\ B. (3,4) C.`, has TeX's unexpanded gap scan cross `\ep` (so does
+    ours: OD #1285) and swallow "\ep\ B. "; pdflatex 3 `!`, ours 0 Errors and 1 Warning, "B." lost and "C." inside the
+    picture (REV_QBEZIERSEP r1 c04). Any environment left open; through the gap scan it is QBEZENDEXP's regression
+    (v0.8.1). Synthetic here; 2
+  - PSBOXTEX — [binding] `\input psbox.tex` (Jean Orloff's psbox macros, `\psbox{file}`; not in TeX Live) unshipped:
+    `\input psbox.tex` 1 Error (missing file), the first `\psbox` 1 Error (once per document), its offset registers
+    undefined, every figure lost (astro-ph9505105: 4 Errors). Reach: 9 of the census's 35,942 papers write `\psbox`
+    without epsbox (3 in its uniform 30k, about 280 on arXiv at that rate; an upper bound, a paper's own `\psbox`
+    included), so not shown under 200; 1
+  - ALGXBOXNUM — [binding] algorithmicx: a box after a `\State` (a minipage holding `\State`s) loses the printed line
+    numbers 2:, 3: with 0 Errors: `open_algorithmicx_line` (algorithmicx_sty.rs:182) walks out through the box to the
+    open line and inserts `<break/>` (repro scratch_rcLISTBLK/r/a2.tex; pdflatex prints them). A synthetic-only silent
+    loss (no corpus witness: such papers raise no Error). The walk is deliberate for algpseudocodex's `\Statex`
+    (`perfect_kernel_batch54::statex_continues_the_open_line_box`), so a fix keeps `\item[]` a break; a box before the
+    first `\State` (r/a5.tex) errs in pdflatex too (`Missing number`, `\ALG@currentblock@1`); 5
+  - FLOATINLINE — [digestion] run 423's `<ltx:float> isn't allowed in <ltx:inline-block>`: 3 of 3 sampled still err on
+    the 2026-12-10 binary (1110.3898, 1202.1692, 1509.08764; ADV_NEXTBATCH16 §4); not probed against pdflatex, not
+    rooted, the cluster not counted; 3
+  - TOKENLOCFEAT — [build] the `token-locators` feature fails to build when enabled through latexml_package or
+    latexml_contrib: `T_CS!` (latexml_core/src/token.rs:720) has `#[cfg(feature = "token-locators")]` inside
+    `macro_rules`, which evaluates in the calling crate, and package's `token-locators =
+    ["latexml_core/token-locators"]` turns on core's field without engine's feature: `missing field loc`
+    (setup_binding_language.rs:1064). It also blocks cargo-semver-checks on package and contrib (REV_RELPREP081 P1).
+    Fix: forward `latexml_engine/token-locators` from every crate's feature, or make the macro feature-independent; row
+    TOKLOCLINT adds the CI check; 1
 ---
 
 ## Silent-loss inventory — blocks the 98 % claim (user 2026-10-18)
