@@ -31,7 +31,10 @@ pub const FORMER_TEX_LIVE: &[(&str, &str)] = &[
   ("aastex62.cls", "2018"),
   ("aastex63.cls", "2019"),
   ("aastex631.cls", "2020-2024"),
-  ("aguplus.cls", "until 2025"),
+  (
+    "aguplus.cls",
+    "2025; not in the TL 2026 repository on 2026-12-10",
+  ),
   ("cropmark.sty", "2007-2019"),
   ("elsart.cls", "2007-2009"),
   ("elsart1p.cls", "2007-2009"),
