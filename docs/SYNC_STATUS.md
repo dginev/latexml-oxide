@@ -1573,8 +1573,7 @@ Rules that keep this file honest and mergeable:
     Fatal, keeping 2,398 words; the same on base and head. pdflatex errs 9 times (8 "Loading a class or package in a
     group", 1 "Illegal arabic command: \propagate@doendpe" at the `\end{center}` inside `arabtext`, document.tex:490)
     and writes the whole PDF. arabtex is loaded raw (no binding in Perl or Rust). v0.8.1 as crash class (a TooManyErrors
-    Fatal with a corpus witness, as QCIRCUITDIMEN and G1); pdflatex errs 9 times on that paper too, so a fix aims at the
-    Fatal, not at 0 Errors. Reach not measured; 3
+    Fatal with a corpus witness, as QCIRCUITDIMEN and G1), so a fix aims at the Fatal, not at 0 Errors. Reach not measured; 3
   - TOKENLOCFEAT — the `token-locators` feature fails to build when enabled through latexml_package or latexml_contrib:
     `T_CS!` (latexml_core/src/token.rs:720) has `#[cfg(feature = "token-locators")]` inside `macro_rules`, which
     evaluates in the calling crate, and package's `token-locators = ["latexml_core/token-locators"]` turns on core's
