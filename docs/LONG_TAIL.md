@@ -618,10 +618,6 @@ Rules:
     `\caption{}` with an empty mandatory argument writes none; caption's `list=no` and `\captionlistentry`; a shown head with
     no caption still gets "Table 1" tags and `inlist="lot"` where pdflatex prints no number and an empty List of Tables
     (reviewer u03/u06; base the same). Ours: one toccaption per non-starred caption; 1
-  - LTCAPORDER — (LTBODYCAP round-2 review, pre-existing) after a captionless `\endfirsthead`, a body `\caption` moves before
-    the rows above it: `A & B\\ \endfirsthead 1 & 2\\ \caption{Body cap}\\ 3 & 4\\` gives pdflatex "A B | 1 2 | Table 1: Body
-    cap | 3 4", ours the caption first (Perl `HEAD_CAPTIONS || CAPTIONS`, longtable.sty.ltxml:51; ours `longtable_sty.rs`
-    after_digest); no words lost; 1
   - TITLESECSPBRACE — (TITLESECSTAR round-2 review SF-A, synthetic; the round-0 census found no spaces around `=` and no
     `page=` key) a keyed `\titleformat` value braced with a space outside the braces (`page= { odd }`, `numberless= { false } `)
     keeps its inner spaces in keyval (keyval.sty `\KV@@sp@b`/`\KV@@sp@c`), so titlesec's suffix is `/ odd` and the call is
@@ -1026,7 +1022,10 @@ Rules:
     it: `\begin{tabular}{cc} j & $\begin{array}{cc} x & y\\ \rowcolor{blue} u & v\end{array}$ & k\end{tabular}` gives
     "k" a blue text background, pdflatex none (colortbl.sty:119-128 `\CT@start`/`\CT@end` save and restore
     `\CT@row@color` around each table; ours saves only the rule colours, and a math array runs no
-    `\@tabular@row@after`); base the same; 1
+    `\@tabular@row@after`); base the same. Wider than a math array in a cell: in a plain text tabular,
+    `\begin{tabular}{p{2cm}l} cellA & cellB \\ \rowcolor{red}cellC & cellD \\ cellE & cellF \\ \end{tabular}`
+    gives the third row's cell contents (`cellE`'s `p{}` block, `cellF`) `backgroundcolor="#FF0000"`; pdflatex
+    colours row 2 only; 1
   - ROWOVERCOL — (issue 1131, suspected) `\begin{tabular}{>{\columncolor{green}}cc} x & y\\ \rowcolor{blue} u & v`:
     pdflatex paints "u" blue (the row colour over the column's); ours puts green on the `td` and blue on the `tr`, so
     CSS shows green; 1
@@ -1234,6 +1233,205 @@ Rules:
   - ARABTEXRAW — arabtex without utf8 (`\setcode{arabtex}` transliteration, 8-bit scanners) still prints xnsh glyph
     slots in visual order; with ARABTEXTRANSUTF8 (`\transtrue`/`\arabfalse` and ASCII inside `\RL` under utf8,
     2212.06468) it needs a transliteration-to-Unicode table; 5
+  - ACKPARBREAK — [digestion] paragraph breaks inside an acknowledgements environment run together (`Text
+    one.\n\nText two.` gives "Text one.\nText two."; Perl too; pdflatex separate paragraphs); the frontmatter-item
+    path gets `<break/>` for the same input (#766), the environment path nothing. Make them `<break/>` as in #766,
+    keeping `p` out (acknowledgements); synthetic; 3
+  - ACKENDPAR — [binding] after an early-closed aa/svjour3 acks, the text after `\end{acknowledgements}` joins the
+    unit's last `<p>` ("Inner text.\n\nAfter acks."); pdflatex starts a new paragraph (aa.cls:945 `\endtrivlist`).
+    acmart's `\specialcomment` end matches pdflatex. Synthetic only; 1
+  - AMSTHMEMBEDPATCH-END — [expansion] the xpatch recipe that numbers every display
+    (`\xpatchcmd{\[}{$$}{\begin{equation}}` + `\xpatchcmd{\]}{\dollardollar@end}{\end{equation}}`) leaves
+    `\[ a+b \]` unnumbered with 0 Errors ("CLOSE FAILED"), where pdflatex prints "(1)": our `\]` is
+    `\lx@end@display@math`, with no `\dollardollar@end` for the patch to find (latex.ltx's `\] ` ends in it);
+    synthetic only, no census paper patches `\[`; repro
+    `class-bindings/amsthm_inlined/display_numbered_by_a_patch.tex`; 3
+  - PAPERTEXTWIDTH — [binding] `\textwidth` from the paper: geometry's and layaureo's (pdflatex 420pt, ours 390pt on
+    `[a4paper,12pt]` + layaureo), extarticle 14pt (430pt, ours 345pt), amsart (360pt, ours 345pt), IEEEtran (516pt,
+    ours 345pt), revtex4-2 (510pt, ours 345pt). Mechanism: class/package page geometry; synthetic; 2
+  - GEOMPREAMBLE — [binding] `\geometry` in the body: geometry.sty:1117 `\@onlypreamble\geometry`, so pdflatex errs
+    "Can be used only in preamble" (1 `!`), keeps the paper and prints the keys; ours sets the paper (body
+    `\geometry{a5paper}` over `[a4paper]{article}`: 421.10078pt by 597.50787pt, 0 Errors; base kept letter, 0 Errors).
+    Mechanism: geometry binding's `\geometry` not preamble-only; synthetic; 1
+  - BEAMERPAPER — [binding] beamer_cls.rs:323 loads geometry without beamer.cls:343-350's
+    `papersize={\beamer@paperwidth,\beamer@paperheight}`/`hmargin=1cm`: `[a4paper]{beamer}` `\paperwidth` 597.50787pt
+    (base letter), pdflatex 364.19536pt by 273.14662pt. Needs its own A/B (every beamer picture sized by the page);
+    synthetic; 1
+  - CONTRIBGEOMOWN — [binding] contrib bindings whose real class loads geometry (achemso.cls:308, ejpecp.cls:100,
+    ut-thesis.cls:98; sn-jnl, mdpi, bmvc2k, fairmeta, WileyMSP, bytedance_seed, PRIMEarxiv's arxiv.sty copy) do not
+    record that load as the class's own, so a document's later geometry options apply: `{achemso}` +
+    `[a4paper,margin=1in]{geometry}` gives A4, 0 Errors; pdflatex 1 `!` Option clash, letter. Fix:
+    `record_load_as_the_files_own("geometry.sty")` gated by `shipped_class::shipped_copy_makes_load` (37 of 148 sn-jnl
+    copies load no geometry). 0 of ~800 sampled papers. Mechanism: `_repeat_clash` adopters among the bindings; 1
+  - CAPFRAMEEMPTY — [digestion] the move of a box's content to its float (`plan_placement`'s Home,
+    block_insertion.rs) empties the frame around the box:
+    `\begin{table}\fbox{\begin{minipage}{5cm}\caption{Framed.}\label{fb}\begin{tabular}{c}c\end{tabular}\par
+    Note fb.\end{minipage}}\end{table}` (pdflatex 0 `!`, all framed) leaves `<text framed="rectangle"
+    cssstyle="padding:3.0pt"/>` empty (a bordered square) and the content after it unframed, 0 Errors, on MAINDEC09d
+    and CAPINBLOCK alike (also with no note, caption + tabular only). The `\noindent` shape keeps Perl's verdict (3
+    Errors, content framed; guard `perfect_kernel_batchcapinblock::noindent_note_beside_a_caption_in_an_fbox_minipage`).
+    Not v0.8.1: pre-existing, no words lost, synthetic only. Fix: carry the frame to the moved content, or the Panel
+    route; 3
+  - CAPTIKZLEAVE — [digestion] a TikZ node minipage that opens with its caption, `\node at (2,1)
+    {\begin{minipage}{3cm}\caption{Cap q.}\label{fq}\par Inside text.\end{minipage}};` in a figure: "Inside text."
+    moves out of the drawing to after the `ltx:picture`, 0 Errors, on MAINDEC09d and CAPINBLOCK alike
+    (`climb_crosses_drawing` lets a pgf caption climb, 2008.05535). The `\noindent` shape keeps Perl's verdict (3
+    Errors, the text in the node; guard
+    `perfect_kernel_batchcapinblock::caption_first_noindent_text_in_a_tikz_node_minipage`). Not v0.8.1: pre-existing,
+    no words lost, synthetic only. Fix: Home never moves non-caption content across a drawing; 3
+  - CAPMIDORDER — [digestion] a caption in the middle of a boxed minipage moves after the box's trailing content:
+    `\hbox to \hsize{\hss\begin{minipage}[t]{5cm}\noindent Before text.\caption{Cap mid.}\label{tm}\par\noindent More
+    after.\end{minipage}\hss}` in a table gives "Before text. More after." then the caption (pdflatex: source order);
+    MAINDEC09d and CAPINBLOCK alike, twin too. Not v0.8.1: pre-existing, no words lost, synthetic only (as
+    CAPTIKZLEAVE); 3
+  - CAPFLOATBLOCK — [digestion] a float holding an `ltx:block` of `Para.class` content beside its caption (the
+    CAPINBLOCK census's cluster B, 51 papers: 2004.14960, 1811.08751, 1410.3314, 2310.12571, 2402.17043, 2005.13654,
+    0707.2558; overlaps FLT-12 1404.0027, 2108.03515; four unrelated shapes, ADV_NEXTBATCH12 §4); 3
+  - CAPSVGG — [digestion] a caption beside `svg:g` drawing content in one box (cluster C: 1703.06327, 253 Errors;
+    2410.22798); the Home route does not cross the drawing; 3
+  - CAPLISTINGLINE — [digestion] a caption in a box inside a `ltx:listingline` (`[break, para, caption]`; 4 papers:
+    0812.4293, 2210.04312, 2506.04194, 2607.08677); 3
+  - CAPNOCONTEXT — [diagnostics] the `malformed:_CaptureBlock_` warning of a caption box with no context in its
+    message (12 papers: cond-mat0511175, 2006.04079, 1806.02704, 1904.12595); triage which box each is; 1
+  - CAPINSECT — [digestion] inline sectioning beside a caption in a boxed minipage (1703.03459 `\paragraph`s,
+    2609.22868 `\section`s; repro captions-floats/paragraph_beside_a_caption_in_an_hbox_minipage): E=4 in Perl and
+    ours, the table should hold its caption and the `\paragraph` go after the box; 3
+  - RAWCOPYK11 — [binding] a `.sty` binding that reads its own file raw (`InputDefinitions!` with `noltxml`) without
+    `shipped_class::input_shipped_package` skips the loader's `\lx@package@loaded@raw` (content.rs), so the table and
+    contact setters the file defines are not rerouted to the frontmatter: abntex2cite, aistats, AlegreyaSans,
+    aliascnt, apxproof, arabtex, arxiv, bfhlayout, bussproofs, changepage, chemformula, chngpage, clefval, commath,
+    crossreftools, curve2e, cuted, cvpr (`input_definitions`), datetime2, derivative, dhucs, directory, doclicense,
+    fancyvrb-ex, figbib, fp, hepnames, hepparticles, hpstatement, iccv, ifoddpage, imakeidx, jurabib, keytheorems,
+    kotexutf, letltxmacro, mhchem, multibib, needspace, nlctuserguide, nmbib, nomentbl, pb-diagram, phy-ab.braket,
+    pinlabel, PRIMEarxiv, program, projlib-author, quotchap, rccol, refstyle, robustindex, rsphrase, schooldocs,
+    scrbase, scrkbase, scrlayer, scrlayer-scrpage, scrlfile, scrlogo, semantic, sourcecodepro, spotcolor, svn-multi,
+    tex-label, textpos, tgpagella, theoremref, tipa, tkz-euclide, tocbasic, tocloft, typearea, versonotes. Files that
+    define such a setter: cvpr.sty and iccv.sty (`\affiliation`, a store: a probe's affiliation is lost under the
+    binding, kept read as `cvprq.sty`), arxiv.sty and PRIMEarxiv.sty (`\keywords`, printed in place: the same output
+    either way), bfhlayout.sty (`\department`, `\institute`), schooldocs.sty (`\institute`, `\subtitle`),
+    projlib-author.sty (`\keywords`), program.sty (`\keyword`, its code-keyword font, not a field). No arXiv witness
+    of lost content (150 cvpr/iccv papers: none calls `\affiliation`; bfhlayout, schooldocs, projlib-author: no
+    census paper). A fix (a `binding_read_a_package` sibling of `binding_read_a_class`) needs an A/B over the users
+    of every binding above whose file defines a table or contact setter; 3
+  - IFSTUBSCANNER — [expansion] a name a scanner reads inside a balanced text (a number, an optional space,
+    `\csname`, a conditional's test) takes the input's site, `StubSite::Input` (gullet.rs `read_x_token_undefined`),
+    whose dry run has no brace limit: a closer past the text's brace closes it, and the skip reads on to the end of
+    the document (`\edef\x{\number\ifXa 7} Mid \fi\x{} end words.` keeps only the text before it, "readBalanced ran
+    out of input"; pdflatex "Mid 7 end words." and the rest, 2 `!`; `\csname rel\ifXb ax\endcsname} Mid \fi` alike;
+    `\edef\x{\number\ifXa 7{\fi}x}` gives "x Mid 0 end words." and "Attempt to close a group", pdflatex "Mid 7x end
+    words."; review probes a10, a11, a1). A scanner under `\expandafter` gets the stub token back unexpanded (Perl
+    Gullet.pm:417-419, gullet.rs `read_x_token`), so the skip starts where the token is next read, past the held
+    token (`\def\swap#1#2{#2#1}` … `\expandafter\swap\romannumeral-`0\ifXs\fi{A}{B} Rest words.` keeps only the text
+    before it, with IFSTUBSELFCHECK's `Error:internal`; pdflatex "BA Rest words.", 2 `!`; a13); `\count255=\ifXt
+    7\fi\relax` gives 0 with "Missing number", TeX 7 (a14), the same root. Options: a thread-local depth counter while
+    `read_balanced` expands, passing `in_balanced_text` at the Input site (an RAII guard for unwinding; fixes a1, a10,
+    a11); for a conditional stub, unread it and expand it in place in `read_x_token` (tex.web §367, §370 order;
+    fixes a13, an OD since Perl returns the token); IFSTUBPERUSE. Synthetic only; 2
+  - UNLESSNONCOND — [expansion] `\unless` before a token that is not an `\if…` conditional (an undefined `\ifX`; any
+    other takes the same branch) makes a false conditional, whose skip reads to the end of the file (etex.rs
+    `\unless`, as Perl eTeX.pool.ltxml:338-346): `\unless\ifXu Alpha words.` keeps nothing after it, with 2 Errors
+    (Perl's "\unless should not be followed by …" and the skip's). TeX gives "You can't use `\unless' before …",
+    backs the token up and keeps everything (pdftex.web:38660-38669, eTeX's "Negate a boolean conditional"; pdflatex
+    "Alpha words. After words kept.", 2 `!`; review probe a15). Synthetic only; 1
+  - IFSKIPCELLEND — [alignment] a false conditional's skip reads past the end of its cell: TeX's v-template ends with
+    the outer `\endtemplate` (tex.web §780, §789), so a skip at align_state 0 never crosses a cell end (§342, §357,
+    §336: the current v-part closes it, or "Incomplete \iffalse" and a frozen `\fi`); ours puts in the v-part, counts
+    1000000 and reads on to the end of the file (`\begin{tabular}{cc} a\iffalse b & c \\ d & e \end{tabular}
+    After words.` keeps nothing, 2 Errors 1 Warning; pdflatex keeps "a", "c", "d e" and "After words.", with
+    "Incomplete \iffalse" and "Missing \endgroup inserted"); content loss, synthetic only, pre-existing; 3
+  - IFSTUBELSEFI — [expansion] in a balanced text, a name whose dry run closes at an `\else` before another undefined
+    `\if…` name keeps the `\iffalse` reading, and the other name's own closed skip then takes the `\fi` the first
+    needs (`\edef\z{\ifXf a\else b\ifYf c\fi}`: "b", 2 Errors and the Warning "Attempt to end document with open
+    groups, environments or conditionals"; pdflatex "abc", 4 `!`; round-6 review probe b6). Option: when the closer is
+    an `\else`, run the dry run on to its `\fi` and apply `met_undefined` over that span. Second form, the other name
+    already stubbed: `\edef\v{\ifYq q}\edef\z{\ifXq a\else b\ifYq c\fi}` gives "b", `\ifYq`'s ERROR, "c" (2 Errors, no
+    Warning; pdflatex "abc", 5 `!`; round-7 review probe e8); the same option covers it. Synthetic only; 2
+  - IFSTUBRETIRED — [expansion] a stubbed `\if…` name `\def`ed only inside a group loses `is_error_stub` for good:
+    `install_definition` clears `<cs>:error@stub` at global scope even for a local `\def` (state.rs:1797-1801), so
+    after the group the name has its `<ltx:ERROR/>` stub back but the dry run no longer counts it as undefined, and
+    another name closes on its `\fi`: `\edef\v{\ifYq q}{\def\ifYq{Y}}\edef\z{\ifXq a\ifYq b\fi}` gives "Mid end."
+    (pdflatex "Mid ab end.", 4 `!`); at the input site `{\def\ifYr{Y}}Body \ifXr a\ifYr b\fi c` gives "Body c"
+    (pdflatex "Body abc"). Fix: clear the flag at the definition's own scope, after the `locked` refusal (a refused
+    redefinition clears it today); leave `\let` alone (clearing it there sends `\let\ifYq\relax` back to the closed
+    reading). Round-7 review probes e1, e4 (`scratch_revIFSTUBr7/tex/`). Synthetic only; 1
+  - IFSTUBCLOSED — [expansion] (stub reading) an undefined `\ifX` its input closes keeps Perl's `\newif` reading
+    (`\ifdraft A\else B\fi` gives "B" with 1 Error; TeX "A B" with 3), also where the closer belongs to other code,
+    and in an `\edef`'s text (`\edef\v{\ifX A\else B\fi}` gives "B"; TeX "AB" with 3 `!`) (OD #1269). In a balanced
+    text it stays only for an undefined `\if…` name whose closer comes before any other undefined `\if…` name: the
+    innermost of a nest, `\edef\z{\ifX a\ifY b\fi\fi}` gives "a" with 3 Errors, `\ifY` closed by its own `\fi`
+    skipping "b" (TeX "ab" with 4 `!`; round-5 probe r05, repro `undefined_if_closed_in_an_edef_beside_another` P6);
+    `\edef\z{\ifX a\ifY b\ifZ c\fi\fi}` gives "ab" with 4 Errors, "c" lost to `\ifZ` (TeX "abc" with 5 `!`; r13); and
+    each name of a sequence, `\edef\z{\ifX a\fi\ifY b\fi}` and `\edef\z{\ifX a\fi{\ifY b\fi}}` give no text with 2
+    Errors (TeX "ab" with 4 `!`; round-6 review probes b5, b11). Synthetic only; 1
+  - EQNOPTARG — [binding] equations.sty's `\begin{equation}[$G$]` (header item 8): 2 Errors, "[G]" kept in the
+    formula; pdflatex errs too in a 2025 compat run, no oracle (binding argument reading); synthetic; 1
+  - YESNUMLABEL — [xref] (pre-existing; now also `{eqalignno*}`) `\yesnumber[x]\label{k}` makes `\ref{k}` print `x`,
+    where equations.sty's `\@yesnumber` sets `\theequation` only inside `\make@eqnnum` and `\@currentlabel` keeps the
+    counter: `\begin{eqnarray*} a&=&b\\ c&=&d \yesnumber[**]\label{s}\\ e&=&f \yesnumber\label{t}\end{eqnarray*}`
+    `\ref{s}, \ref{t}`: pdflatex "1, 1", ours "**, 1" (`\lx@equation@settag` hands the label the hard tag);
+    synthetic; 1
+  - SHOWNREFNUM — [xref] (issue 1253) a `\ref` to a target that steps no counter prints its shown tag and its parent's
+    number: an itemize item ("• ‣ 1"), an `\item[+]` or `\item[$\ast$]` in any list ("+ ‣ 1"); pdflatex prints
+    `\@currentlabel`, the enclosing number alone ("1"). Same in Perl. Scan marks the entry `refnum:shown` (OD #1267);
+    options: print the parent's content alone (faithful; `\item[(a)]\label` then prints "1" where ours and Perl print
+    "(a)"), or keep; DG's call. enumitem's itemize labels (`[label=$\diamond$]`, `itemize*`, `\setlist[itemize]`, a
+    `\newlist{…}{itemize}`) alike ("⋄ ‣ 1"). Repro row F of `cross-references/symbol_reference_prints_its_tag_alone`,
+    `cross-references/itemize_label_reference_keeps_the_enclosing_number`; synthetic; 1
+  - TAGEMPTYREFNUM — [xref] (issue 1253) `\tag{}` emits no `role="refnum"` tag, so `\ref` prints the shown "()" and
+    the parent's number ("() ‣ 1", `\eqref` "(() ‣ 1)"); pdflatex "" and "()". Same in Perl; synthetic; 1
+  - TAGRULEREF — [xref] (issue 1253) `\tag{\rule{1ex}{1ex}}`: Scan stores a tag whose markup has no text as empty text
+    (scan.rs `has_markup`; Perl keeps the node, Scan.pm:269), so `\ref` prints the parent's "1"; pdflatex prints the
+    rule; synthetic; 1
+  - NAVREFTEXT — [xref] (issue 1253) a split page's next/previous link to a section whose title has no letter or
+    digit prints the title alone ("†"), where the base and Perl print "† ‣ 2 +"; the tooltip "In 2 +" keeps the
+    context (OD #1267). No TeX counterpart; keep, or restore the parent context for `rel` links only; DG's call.
+    Repro `cross-references/symbol_title_in_the_contents_and_navigation`; 1
+  - PAGEREFREFNUM — [xref] (issue 1253) `\pageref` prints the target's refnum, not its page: `\begin{equation} a
+    \tag{$\ast$}\label{e} \end{equation} \pageref{e}` gives "∗" (the base and Perl "∗ ‣ 1"; the core writes the same
+    `<ref labelref>` as `\ref`); pdflatex prints the page, "1". Pre-existing; synthetic; 1
+  - LISTCTRSYMREF — [xref] (issue 1253) a `\list` with `\usecounter` steps its counter, but Scan's itemize rule (OD
+    #1267) cannot see it: `\newcounter{foo}\renewcommand\thefoo{\fnsymbol{foo}}`, then
+    `\begin{list}{\thefoo}{\usecounter{foo}}\item a\label{l}` and `\ref{l}` print "* ‣ 1" (base and Perl the same);
+    pdflatex prints "∗". The fix needs an engine-side marker of the counter `RefStepItemCounter` stepped; 1
+  - SCRIPTARRAYFF — [post] (issue 1254) Firefox keeps its default 1ex row spacing between the rows of a scriptstyle
+    array (OD #1041 writes no `rowspacing`): a `smallmatrix`'s rows stand 1.56 em apart (Playwright Firefox 1532;
+    pdflatex 0.64 em, Chrome 0.63 em), a `\substack`'s 0.79 em (pdflatex 0.62 em). Options: `rowspacing="0pt"` on
+    `ltx_scriptstyle_array` tables only (measured: the smallmatrix 1.13 em, the `\substack` unchanged; the rest is
+    its cells' full-size line), or accept. Also in Firefox under LaTeXML.css, a smallmatrix whose cell is taller than
+    a line (`\frac`, a nested table) stands about 1.1 px taller than before issue 1254 (`line-height:1` on a row
+    taller than its strut); layout only; 1
+  - EXPLBODY — [expansion] `\ExplSyntaxOn` in the preamble does not reach the body (Rust-only):
+    `\documentclass{article}\ExplSyntaxOn\begin{document}V~\c_sys_engine_version_str.\end{document}` gives 4 Errors
+    and "V _̧sys_engine_version_str."; Perl 0 Errors "V 1.40.19."; pdflatex 0 `!` "V 1.40.28." Synthetic only; 1
+  - ENDINPUTPUTBACK — [expansion] a delimited argument that runs off a package file's end is silent and the file's
+    tail runs, `\endinput` in it included: a `.sty` holding `\long\def\x#1\stopmark{}` `\x Head` `\endinput`
+    `\def\tailmacro{TAIL}`: ours 0 Errors, `\tailmacro` defined; Perl 1 Error ("Missing argument Until:\stopmark"),
+    defined; pdflatex 1 `!` ("File ended while scanning use of \x"), undefined (the tail swallowed). Found through
+    tabularht.sty's `\@array` patch (2009.06413, 2102.01824, 2205.06372 on base; clean since the tabularht
+    binding); 1
+  - NOALIGNSPACE — [alignment] `\noalign{\vspace{…}}` between rows: in a math `{array}` it becomes an empty `XMRow`
+    (`\[\begin{array}{cc} x & y \\ \noalign{\vspace{\fill}} z & w\end{array}\]` reads
+    `text="Array[[x, y], [], [z, w]]"`, its `tex=` reverting the space to `\vskip 0.0pt plus 1.0fill\cr`); in a text
+    tabular the space is dropped, where `\\[2pt]` becomes `cssstyle="padding-bottom: 2.0pt"` on the cells above.
+    pdflatex 0 `!`, space only. tabularht's `\interrowspace` is one; synthetic; 1
+  - COPERNAMERENEW — [binding] in an old copernicus.cls copy's caption block (babel `nil`), `\renewcommand`,
+    `\newcommand`, `\providecommand` and `\DeclareRobustCommand` go around the name gate (copernicus_cls.rs): ours are
+    primitives, not `\def`-callers, so inside the gate's group they define locally and are lost at `\endgroup`.
+    `\addto\captionsenglish{\renewcommand\introductionname{Overview}}` keeps "Introduction" where the class's era of
+    babel printed "Overview" and the `\def` spelling gives "Overview"; `\newcommand\myname{N}` there leaves `\myname`
+    undefined (1 Error). Under pdflatex the gate prints the body as stray text (latex.ltx's `\renewcommand` runs
+    `\def`). Fix: route a `\newcommand`-family definition of a name the block provides to the provider. No corpus
+    witness (of 448 copernicus papers only one calls `\captionsenglish`, output unchanged); 1
+  - NESTACCENTINNER — [digestion] (OD #1277's order residual, formerly NESTACCENTORDER) a stacked accent's mark goes
+    straight after the base character, before the marks already on it, so the marks come out innermost-last: kernel
+    `\'{\=x}` gives x U+0301 U+0304 (the macron, the inner accent, should be nearest the letter), tipa's
+    `\crtilde{\doubletilde{n}}` n U+034A U+034C where tipa stacks the outer mark on top (pdflatex `\showbox`), so
+    Unicode wants n U+034C U+034A; `\crtilde{\bibridge{t}}` likewise. Fix: put the new mark after the first
+    grapheme's existing same-side marks (tex_character.rs `apply_accent`; Perl TeX_Character.pool.ltxml:86 the same);
+    synthetic; 1
+  - MAIKRTY — [binding] revtex4 with a `.rty` society file (maik.rty, YFepr.rty): `\sanitize` undefined (136 papers),
+    paired with "Missing argument `Match:fnsymbol`"; witnesses physics0209035, 1406.6480, 2507.12817; not rooted
+    (ADV_NEXTBATCH12 §4); 1
 
 ## Notes (no weight; SYNC_STATUS rule 8)
 
@@ -1626,7 +1824,6 @@ Findings under the admission bar, one line each, folded from the pull requests' 
 - ACCENTSIALIGNAMP: accents.sty:131-135 sets an accent in an inner `\ialign`, so `\[ \underaccent{\ifx&&\bar\fi}{z} = w \]` errs in pdflatex (76), ours 0 (base and head).
 - PHYSALIGNSPLIT: `b &= \operatorname{rank}[M & N]` (a bracket split by an `align` `&`) gives 3 `unparsed_math` Warnings (pdflatex 0 `!`); `(\rho &(F+G))` parses. Same with or without physics.
 - PHYSMATHOPDEFINED: `\DeclareMathOperator{\rank}{rank}` after physics errs in pdflatex ("Command \rank already defined", amsopn.sty:50 `\@ifdefinable`); ours redefines it silently.
-- ENDINPUTPUTBACK: after a run-off argument is put back at a file's end, `\endinput` no longer cuts the file's tail (found through tabularht).
 - MATHTEXTANCHORID: `$a\text{\hypertarget{hx}{X}}$` gives the anchor the math id `p1.m1.1`, so `\hyperlink{hx}` points to nothing (pdflatex 0 `!`; base the same).
 - PHYSOPTMOUTHMSG: a physics `[…]` running away in an argument (`$\frac{\Pr[a[b]}{c}$`) says "File ended while scanning use of \opbraces", TeX "…has an extra }" (OD #1265).
 - PHYSOPTREVBRACE: `$\Tr[{x]}]$` (pdflatex "Tr[x]]") reverts as `\Tr[x]]`, which reads back as `\Tr[x]` and a `]`: a stripped outer group holding a `]` reverts unbraced.
@@ -1638,3 +1835,65 @@ Findings under the admission bar, one line each, folded from the pull requests' 
 - CAPTIONCAPTCONTERR: with captcont, pdflatex errs "The captcont package is incompatible" (caption.sty:62-66 `\caption@setincompatible`), ours 0 Errors (base the same).
 - IFINNERMODE: the kernel `\ifinner` is true in a footnote's paragraph (TeX: false) and false at the start of a `{minipage}` (TeX: true); review r1 probe b01.
 - THMMEANING: `\meaning\lem` of a theorem gives `macro:->\lx@thm {lem}` (pdflatex `macro:->\@thm {lem}{Lemma}`), `\meaning\endlem` `\lx@env@bare@end@lem`; base `\lem`.
+- ACKBODYSILENT: `#body` acks bindings (sagej, ejpecp, imsart, aipproc, …) pass silently when a `\section*` closed the element (replacement.rs's tolerant close); a Warning needs its own A/B.
+- ACKCENTERLINE: `\centerline`/`\leftline` in `{acks}` opens `ltx:p` (tex_paragraph.rs `align_line`), which the model keeps out (OD #1275), so it closes the element and the end warns.
+- ACKENDWARNNAME: the acks end's Warning names the closure's environment: revtex `\endacknowledgements` (a `Let`) says `acknowledgments`; aa's `\endacknowledgement` says `acknowledgements`.
+- ACKINPARA: an acks opened inside a paragraph (revtex acks in `{abstract}`) is closed by its first block, as before; only the Warning now names that block.
+- ACKPAGINATION: a `\newpage`/`\clearpage` in an ack holding no block now stays inside it (pagination admitted): the one change an A/B of block-less acks can show.
+- ETBPATCHCAT: etoolbox's `\patchcmd` rescans under the internal catcodes (etoolbox_sty.rs:1633), so a patch pdflatex fails (`$` catcode 12) applies; same output on the probe; synthetic.
+- TRIMREVERTBORROW: `tex_tables.rs` `trim_column_template(alignment_cell.borrow_mut(), p_revert(…))` reverts while the alignment is borrowed; no reversion reads it, nothing panics.
+- AMSTHMEMBEDROBUST: our `\[`/`\]` test no mode: `$a \[ b \] c$`, `\mbox{In \[ a+b \] box.}`, `\begin{equation} a \]`, a `\halign` cell's `\[ c \]` pass where `\@badmath` errs; Errors only.
+- AMSTHMPATCHDOLLARS: a patch removing `\[`'s `$$` (`\patchcmd{\[}{$$}{}`) applies and errs once at `\]`, as LaTeX 2004 (legacy-TL 1 `!`); TL 2025's etoolbox patch fails (0 `!`).
+- AMSTHMGOBBLE: `\expandafter\@gobbletwo\[` leaves `$\lx@mathdisplay@hook`: 2 Errors (legacy-TL 3 `!`; TL 2025 0, its robust `\[` survives).
+- DOCSTYLEPAPER: `\documentstyle{article}`: pdflatex's paper is 0pt (no paper option in compatibility mode), ours the kernel's letter (Perl's too).
+- APPENDIXTWICE: two `\appendix` calls in article: pdflatex numbers both appendix sections "A", ours "A", "B" (pre-existing, with or without hyperref).
+- AMSARTA4HEIGHT: amsart's `a4paper` also sets `\textheight 54.5pc` (amsart.cls:97-98); the binding sets only the paper.
+- HYORGCOND: hyperref's conditional `\HyOrg@title`/`@author` (hyperref.sty:6209-6229), `\HyOrg@TX@endtabularx`, `\HyOrg@float@makebox`, `\HyOrg@make@df@tag@@`/`@@@` undefined; none in run 423.
+- UNUSEDGLOBALOPT: LaTeX's "Unused global option(s)" Warning (`\documentclass[a3paper]{article}` + geometry) is not given; pre-existing.
+- ACMARTMARGINS: acmart's format margins (acmart.cls:700-779) are not passed to geometry: they would size every measured picture by the page (`\Gm@tw`, OD #99).
+- QARTICLEORACLE: quantumarticle on TL 2025 pdflatex stops at a too-late `begindocument` hook rule; its geometry blacklist is judged against quantumarticle.cls:256-286.
+- QAGOBBLEINFO: quantumarticle's blacklisted geometry load still logs "Applying options … from a repeat load" though gobbled (quantumarticle_cls.rs:14-15, content.rs:768-777).
+- GEOMOWNUNGATED: the acmart, beamer and elsarticle calls recording geometry as the class's own are not gated by a shipped copy, as natbib's are; every release loads geometry.
+- CAPPANELEMPTY: an `\hbox`/adjustbox the Home route empties leaves an empty `figure_panel`, tagging the float `ltx_panels_gallery` (guard `…::noindent_note_beside_a_caption_in_an_hbox_minipage`).
+- CAPQUOTE: a `{quote}` around a boxed captioned minipage loses its content to the float (the 62zd leak), twin and `\noindent` shape alike.
+- CAPIDPREFIX: ids in an unwrapped note keep the removed para's prefix (`S0.T1.p1.m1` after `S0.T1.p1` is gone); no id is duplicated (KNOWN_PERL_ERRORS #553's unwrap).
+- ECRCARTICLETYPE: under ecrc `\dochead` clears every `pubnote role=type`, `\articletype`'s too; elsarticle has no `\articletype` (pdflatex 1 `!`).
+- ECRCARTICLE: `\documentclass{article}\usepackage{ecrc}` errs in pdflatex (`\jtype` undefined, ecrc.sty:7; `\lastpage`, :83); the binding runs clean.
+- ECRCUNPRINTED: kept though pdflatex never prints it: `\dochead` after `\end{frontmatter}`, `\CopyrightLine` with no or after `{abstract}`; a later `\copyrightyear` rewrites the year.
+- ECRCPREFIXITALIC: `\CopyrightLine[\textit{Crown} copyright]{…}{…}` keeps the prefix's words in the copyright date's `name` but not its italic (an attribute holds no markup).
+- EQALIGNNOSHAPES: an empty `{eqalignno}` or a trailing `\\` row prints a lone number in pdflatex, none here; a third `&` errs "Too many columns in eqnarray environment".
+- IFSTUBVPART: the dry run reads what the skip reads at a column end (`gullet::column_end_tokens`): the current v-part only, none for an omitted cell (repros `undefined_if_unclosed_by_*`).
+- IFSTUBCELLHEAD: a name at a cell's first token is decided at the `\omit` peek (tex_tables.rs), before the v-part's closer is seen: undefined, as pdflatex (repro `undefined_if_unclosed_in_a_cell`).
+- IFSTUBCOST: each unclosed name reads its input to the file's end once: 1000 in 1 MB cost 32.6 G instructions against 2.5 G; the dry run stops "open" at 4M tokens or the deadline.
+- IFSTUBSELFCHECK: a predicted-closed skip that runs off raises `Error:internal:\ifX` (unit test `…a_stub_predicted_closed_whose_skip_runs_off_is_an_internal_error`); IFSTUBSCANNER's a13 fires it.
+- IFSKIPMOUTHS: the skip stops at the end of every mouth, a constructor argument's too (Perl parity), where TeX's `get_next` stops only at a file's end; the dry run stops there too.
+- IFSTUBHELD: `StubSite::Held` (a held frontmatter name) is reached by no input found; every probe's stub is made at the Input site.
+- IFSTUBSTOMACH: the Stomach's undefined `\if…` stub (`invoke_token_undefined`) shares the test, but no input found reaches it (`\noexpand\ifX` is `\relax`).
+- IFSTUBABFATALS: TooManyErrors on text IFSTUBRUNOFF keeps: 2302.00761 (versionPO.sty missing), 1511.02087, 1511.04790 (ametsoc2col.sty/ametsoc.sty missing).
+- IFSKIPEOF: a skip reaching its file's end: TeX "Incomplete \iffalse" and a frozen `\fi` (tex.web §336); ours "conditional fell off end", a later `\fi` closes it; 1 Error vs 2 `!`.
+- IFSKIPEXTRAOR: a level-1 `\or` of an `\if` in skipped text: TeX "Extra \or" (tex.web §500); ours silent (`\iffalse a\or b\fi`); an Error count, synthetic.
+- LTDELUXEEND: aastex701 `\tablecaption{…}\\` as a `{longtable}`'s last row prints no caption in pdflatex; ours its numbered caption (`\lx@deluxe@caption@inlongtable`), after the tabular.
+- LTPOSAUTO: caption.sty `position=auto` in a longtable reads `rows().len() > 1` (longtable_sty.rs), counting rule rows and the caption's row; spacing side only.
+- ISSUE1251MATHBB: a `{standalone}` sub-file's `$\mathbb{R}$` without amssymb is clean here, 1 `!` in pdflatex: the kernel defines `\mathbb` without amssymb.
+- ISSUE1251NOSTANDALONE: `\input` of a standalone sub-file from a parent not loading standalone: pdflatex 6 `!`, ours 3 Errors, unchanged.
+- FNSYMBOLASCII: `\fnsymbol` footnote 1 is "*" (ASCII) in the mark and in a `\ref` to it; pdflatex's `\textasteriskcentered` (latex.ltx:10225) prints "∗". Perl alike.
+- NICESMALL: nicematrix's `small` key (nicematrix.sty:1105) gives no `ltx_scriptstyle_array` class: `\lx@nice@matrix@begin` (nicematrix_sty.rs) passes only `\lx@ams@matrix` keys; layout.
+- SCRIPTARRAYWRAP: an XMArray whose `pmml` wraps (`<mstyle>`, `<mpadded>`) takes `ltx_scriptstyle_array` on the wrapper (MathML.pm:350-352), keeping the padding; no binding does it.
+- PDFTEX125PRIMS: `\pdfomitinfodict`, `\pdfomitprocset` are undefined while `\pdftexrevision` says 28 (l3backend-testphase-pdftex.def:558, PDF/A-4 only); none seen.
+- PDFTEXBANNERTEX: `\pdftexbanner` says TeX 3.141592653 on every tree; pdfTeX's said 3.14159265 for TL 2014-2020 and 3.1415926 before (pdftex/NEWS).
+- COPERNICUSPREFIX: a paper's `copernicus2.cls` (1301.4032, 1512.04015, …) reaches the binding by `Info:fallback`, `copernicus_discussions.cls` (1102.1343) by `missing_file` (OD #1273).
+- SVJOURRENAMED: svjour1.cls/svjour2.cls copies are svjour.cls renamed: physics0101008, hep-ph0310058, 0712.4224, 1301.5646, 1710.10527 each Error 1 → 0, words equal.
+- SVJOURCLOCMD: svcmp.clo's `\invthanks`, `\switchtointtoc` and svepj.clo's `\epjabstract` stay unbound (census: 1, 1 and 0 uses outside shipped option files).
+- SVJOURCLOSCOPE-NEST: the class-option flag stays set in a package a class loads from `\DeclareOption*`; TeX rejects that input, so no legal document reaches it (probe r2/p/nest).
+- SVJOURCLOTWO: two journal options (`[epj,global]`) read both option files: pdflatex errs 8 times on their `\newcommand` sizes; the bindings declare none and convert clean.
+- TIPAXMTEXTLANG: `$\text{\textipa{S}}$` loses `xml:lang="und-fonipa"` when the text merges into the math XMText (its class kept); PR 2896's golden keeps it.
+- TEXTSYMREVERT: a text symbol reverts as its internal name (`\T3\textthorn` in `tex=`), as Perl's (CharDef.pm:65-73); fix: `alias` on `\DeclareTextSymbol`'s primitive (sect08.rs).
+- TIPAMATH: `$\textipa{S}$` gives text ʃ (`ltx_markedasmath`); pdflatex prints math-italic S, the encoding switch not reaching math fonts; base gave a formula of ʃ.
+- TIPAREVERT: `\textipa` reverts as its printed characters: `\textbf` inside is lost, a brace unescaped (`$x+\text{\textipa{a\textbraceleft b}}$` has `tex="x+\text{a{b}"`).
+- TIPASUBDOUBLEBAR: `\subdoublebar` is U+0333 (xunicode.sty:581, PR 2896); Unicode's extIPA alveolar mark is U+0347, which xunicode.sty:582 left commented out.
+- TIPANRSUPER: `\nrsuper{h}` keeps tipa.sty's lowered `\textsuperscript` (`yoffset="-3.4pt"`); PR 2896 has a plain `<sup>`.
+- CITENAMEBBL: an Error cluster on `\citename` in `.bbl` files (202 papers, ADV_NEXTBATCH12 §5); not rooted, no witness yet.
+- CITEAUTHORYEARBBL: an Error cluster on `\citeauthoryear` in `.bbl` files (150 papers, ADV_NEXTBATCH12 §5); not rooted, no witness yet.
+- EPSFBOXNOEPSF: an Error cluster on `\epsfbox` without epsf (187 papers, ADV_NEXTBATCH12 §5); not rooted, no witness yet.
+- EPSFILENOEPSF: an Error cluster on `\epsfile` without epsf (155 papers, ADV_NEXTBATCH12 §5); not rooted, no witness yet.
+- PLUSTABERR: an Error cluster on `\+` (131 papers, ADV_NEXTBATCH12 §5); not rooted, no witness yet.
