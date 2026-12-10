@@ -31,22 +31,33 @@ show_mirrors() {
   fi
 }
 
-# ensure_ubuntu_index <seconds>: some runners come up with no Ubuntu source loaded — `apt-get update` fetches only
-# packages.microsoft.com although the mirror list names the archive, and every install then fails "Unable to locate
-# package" (ubuntu-26.04 images 20261207.23 and 20261207.648, 2026-12-10; intermittent: other runners on the same image
-# version install fine). When the update left no Ubuntu index, add the archive for this release explicitly and update
-# again; a runner whose sources work never reaches the fallback.
+# ensure_ubuntu_index <seconds>: some runners come up with no apt source for Ubuntu at all — no source reads the mirror
+# list (their logs never print "file:/etc/apt/apt-mirrors.txt Mirrorlist"), `apt-get update` fetches only
+# packages.microsoft.com, and every install fails "Unable to locate package" (ubuntu-26.04 image 20261207.23.1,
+# 2026-12-10; intermittent: other runners on the same image install fine; the failing ones listed
+# us-east-1.ec2.archive.ubuntu.com first). When the update left no Ubuntu index, add the archive for this release
+# explicitly and update again. The test reads the index's content, `Origin: Ubuntu`, not its file name: apt names a list
+# file after the source URI, which for the images' `mirror+file:` source is the mirror list's path, not a host — so a
+# runner whose sources work always passes it and never reaches the fallback.
 ensure_ubuntu_index() {
   local secs=$1
-  compgen -G '/var/lib/apt/lists/*ubuntu.com_ubuntu_dists_*' >/dev/null && return 0
-  local codename
-  codename=$(. /etc/os-release && echo "$VERSION_CODENAME")
-  echo "::warning::apt update loaded no Ubuntu index; adding archive.ubuntu.com for ${codename}"
+  grep -qsx 'Origin: Ubuntu' /var/lib/apt/lists/*InRelease && return 0
+  local id codename archive security
+  id=$(. /etc/os-release && echo "${ID:-}")
+  codename=$(. /etc/os-release && echo "${VERSION_CODENAME:-}")
+  if [[ $id != ubuntu || -z $codename ]]; then
+    echo "::error::apt update loaded no Ubuntu index and this is not an Ubuntu release with a codename (ID=${id})"
+    return 1
+  fi
+  case $(dpkg --print-architecture) in
+    amd64 | i386) archive=http://archive.ubuntu.com/ubuntu/ security=http://security.ubuntu.com/ubuntu/ ;;
+    *) archive=http://ports.ubuntu.com/ubuntu-ports/ security=$archive ;;
+  esac
+  echo "::warning::apt update loaded no Ubuntu index; adding ${archive} for ${codename}"
   printf '%s\n' \
-    'Types: deb' 'URIs: http://archive.ubuntu.com/ubuntu/' \
-    "Suites: ${codename} ${codename}-updates ${codename}-backports" \
+    'Types: deb' "URIs: ${archive}" "Suites: ${codename} ${codename}-updates ${codename}-backports" \
     'Components: main restricted universe multiverse' 'Signed-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg' '' \
-    'Types: deb' 'URIs: http://security.ubuntu.com/ubuntu/' "Suites: ${codename}-security" \
+    'Types: deb' "URIs: ${security}" "Suites: ${codename}-security" \
     'Components: main restricted universe multiverse' 'Signed-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg' |
     sudo tee /etc/apt/sources.list.d/ci-ubuntu-fallback.sources >/dev/null
   sudo timeout -k 10 "$secs" "${APT[@]}" update
