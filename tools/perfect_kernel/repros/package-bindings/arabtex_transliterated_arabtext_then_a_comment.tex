@@ -1,0 +1,28 @@
+% witness: 2504.05154 (a verbatim.sty `comment` under arabtex), 1108.0452 (a transliterated `arabtext`)
+% oracle:  pdflatex 0 `!`; "Before.", the Arabic word, "Between. After the comment."; the comment body hidden
+% engines: rust MAINDEC10a: 0 errors, 2 warnings (xnsh has no glyph map; "Attempt to end document with open
+%          groups"), "After the comment." lost
+% expect:  0 errors, 1 warning (xnsh); alatex's `\end` stays inside `arabtext`: the comment after it ends
+% status:  RED (MAINDEC10a) -> GREEN (pk/ARABTEXBEGIN)
+% requires: arabtex.sty verbatim.sty
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 1
+% row:     has `<p xml:id="p1.1">Before.</p>`
+% row:     has `<p xml:id="p2.1"><text width="345.0pt" xml:id="p2.1.1"><inline-block vattach="bottom" xml:id="p2.1.1.1"> <p xml:id="p2.1.1.1.1">I</p> <p xml:id="p2.1.1.1.2"><text width="0.0pt" xoffset="1.80556pt" xml:id="p2.1.1.1.2.1">.</text></p> </inline-block><inline-block vattach="bottom" xml:id="p2.1.1.2"> <p xml:id="p2.1.1.2.1"><text width="0.0pt" xoffset="2.56944pt" xml:id="p2.1.1.2.1.1">ı</text><text xml:id="p2.1.1.2.1.2">J</text></p> </inline-block></text></p>`
+% row:     has `<p xml:id="p3.1">Between. After the comment.</p>`
+% row:     lacks `hidden_r`
+\documentclass{article}
+\usepackage{verbatim}
+\usepackage{arabtex}
+\begin{document}
+Before.
+\begin{arabtext}
+ktb
+\end{arabtext}
+Between.
+\begin{comment}
+hidden_r
+\end{comment}
+After the comment.
+\end{document}

@@ -1,0 +1,28 @@
+% witness: 38 arabtex papers with `\begin{IEEEkeywords}` (source grep of the run's arabtex papers)
+% oracle:  pdflatex 0 `!`; "Abstract—Abstract text.", "Index Terms—alpha, beta", "I. Intro", "Body text."
+% engines: rust MAINDEC10a: 0 errors, 0 warnings, the same (the IEEEtran binding defines `\IEEEkeywords`, which
+%          alatex.sty:113's `\@ifundefined` finds)
+% expect:  unchanged under the kernel's `\begin`: the keywords element, then the section
+% status:  GREEN (no-regression guard, pk/ARABTEXBEGIN)
+% requires: arabtex.sty IEEEtran.cls
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p xml:id="abstract1.1">Abstract text.</p>`
+% row:     has `<keywords name="Index Terms: "> alpha, beta </keywords>`
+% row:     has `<p xml:id="S1.p1.1">Body text.</p>`
+\documentclass{IEEEtran}
+\usepackage{arabtex}
+\begin{document}
+\title{The Title}
+\author{An Author}
+\maketitle
+\begin{abstract}
+Abstract text.
+\end{abstract}
+\begin{IEEEkeywords}
+alpha, beta
+\end{IEEEkeywords}
+\section{Intro}
+Body text.
+\end{document}

@@ -1,0 +1,38 @@
+% witness: 2310.14819 2608.13580 (`\setcode{utf8}`, `arabtext`), 2003.09520 2511.14696 (`\RL`), 2504.05154 (a
+%          verbatim.sty `comment` under arabtex)
+% oracle:  pdflatex 0 `!`; "A", the Arabic word, "B.", the `arabtext` and `RLtext` lines, "Between.",
+%          "After the Arabic text."; the comment body hidden
+% engines: rust MAINDEC10a: 0 errors, 1 warning ("Attempt to end document with open groups"), the Arabic in
+%          logical order, "After the Arabic text." lost
+% expect:  0 errors, 0 warnings; the Arabic unchanged, then "After the Arabic text."
+% status:  RED (MAINDEC10a) -> GREEN (pk/ARABTEXBEGIN)
+% requires: arabtex.sty verbatim.sty
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p xml:id="p1.1">A دار B.</p>`
+% row:     has `<p xml:id="p2.1">الرجاء العربية</p>`
+% row:     has `<p xml:id="p3.1">Between.</p>`
+% row:     has `<p xml:id="p4.1">باللغة</p>`
+% row:     has `<p xml:id="p5.1">After the Arabic text.</p>`
+% row:     lacks `hidden_e`
+\documentclass{article}
+\usepackage[utf8]{inputenc}
+\usepackage{verbatim}
+\usepackage{arabtex}
+\usepackage{utf8}
+\setcode{utf8}
+\begin{document}
+A \RL{دار} B.
+\begin{arabtext}
+الرجاء العربية
+\end{arabtext}
+Between.
+\begin{RLtext}
+باللغة
+\end{RLtext}
+\begin{comment}
+hidden_e
+\end{comment}
+After the Arabic text.
+\end{document}
