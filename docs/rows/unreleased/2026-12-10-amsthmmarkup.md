@@ -25,11 +25,11 @@ v0.8.2:
     "Definition 2.1"); typography only (charter §5); the stale trigger is general: after `\usepackage{amsthm}` a class
     or the document's `\newcommand{\theoremstyle}` replaces the binding's where Perl's `isDefinableLaTeX` ignores it
     (`\usepackage{amsfonts}\newcommand{\mathbb}[1]{BB#1}` then `$\mathbb{R}$` gives BBR with 0 Errors, where LaTeX errs
-    "already defined" and keeps its own); fix: `tex::unfired_autoload_package` in
-    `is_definable_latex`; repro `class-bindings/amsthm_inlined/copy_newtheorem_forms.tex`; symptom: the copy's
-    `\theoremstyle` stores its style name, which `frontmatter:unclaimed_store` reports as a lost word (2101.04481,
-    fcaa-var.cls: "not in the output: defi"; `\newtheoremstyle{defi}…\theoremstyle{defi}\maketitle` after a class
-    carrying amsthm's code warns on the previous main too); 2
+    "already defined" and keeps its own); fix: `tex::unfired_autoload_package` in `is_definable_latex`; repro
+    `class-bindings/amsthm_inlined/copy_newtheorem_forms.tex`; symptom: the copy's `\theoremstyle` stores its style
+    name, which `frontmatter:unclaimed_store` reports as a lost word (2101.04481, fcaa-var.cls: "not in the output:
+    defi"; `\newtheoremstyle{defi}…\theoremstyle{defi}\maketitle` after a class carrying amsthm's code warns on the
+    previous main too; one more Warning in 18 of the 96 extra-class A/B papers); 2
 
 LONG_TAIL:
 
