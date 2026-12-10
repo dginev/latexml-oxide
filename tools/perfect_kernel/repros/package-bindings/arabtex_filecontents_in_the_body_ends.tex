@@ -1,0 +1,20 @@
+% witness: none in the corpus sample; the same reader-meets-alatex's-`\end` loss as verbatim.sty's `comment`
+%          (2504.05154)
+% oracle:  pdflatex 0 `!`; "Before. After the file.", the file written
+% engines: rust MAINDEC10a: 0 errors, 0 warnings, only "Before." (the `filecontents*` reader never met its end)
+% expect:  0 errors, 0 warnings; "Before. After the file."
+% status:  RED (MAINDEC10a) -> GREEN (pk/ARABTEXBEGIN)
+% requires: arabtex.sty
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p xml:id="p1.1">Before. After the file.</p>`
+\documentclass{article}
+\usepackage{arabtex}
+\begin{document}
+Before.
+\begin{filecontents*}[overwrite]{arabtexbeginfc.dat}
+fc_line
+\end{filecontents*}
+After the file.
+\end{document}

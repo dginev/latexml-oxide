@@ -1,0 +1,24 @@
+% witness: 1212.3393 1703.00948 (`lstlisting` under arabtex: 37 and 25 errors)
+% oracle:  pdflatex 0 `!`; "Before the listing.", the listing "x_1 = 2", "After the listing."
+% engines: rust MAINDEC10a: 3 errors ("Environment lstlisting undefined": alatex.sty:113-120's `\@ifundefined{#1}`
+%          cannot see the binding's `\begin{lstlisting}`; `_` outside math; `\begin{document}` ended by
+%          `\end{lstlisting}`), the body as text
+% expect:  0 errors, 0 warnings; the listing between the two paragraphs
+% status:  RED (MAINDEC10a) -> GREEN (pk/ARABTEXBEGIN)
+% requires: arabtex.sty listings.sty
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p xml:id="p1.1">Before the listing.</p>`
+% row:     has `<listingline xml:id="lstnumberx1"><text class="ltx_lst_identifier" xml:id="lstnumberx1.1">x_1</text><text class="ltx_lst_space" xml:id="lstnumberx1.2"> </text>=<text class="ltx_lst_space" xml:id="lstnumberx1.3"> </text>2</listingline>`
+% row:     has `<p xml:id="p1.3">After the listing.</p>`
+\documentclass{article}
+\usepackage{listings}
+\usepackage{arabtex}
+\begin{document}
+Before the listing.
+\begin{lstlisting}
+x_1 = 2
+\end{lstlisting}
+After the listing.
+\end{document}

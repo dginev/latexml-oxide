@@ -22,7 +22,12 @@ extern crate latexml_engine;
 extern crate latexml_package;
 #[macro_use]
 extern crate latexml_codegen;
-use latexml_core::common::error::*;
+use latexml_core::{
+  common::error::*,
+  state::{
+    binding_entry_matches as matches_entry, binding_entry_matches_nocase as matches_entry_nocase,
+  },
+};
 
 // Runtime script bindings (docs/parity/script_bindings_plan.md). Feature-gated; OFF by
 // default. The ONLY module that embeds Rhai.
@@ -64,6 +69,7 @@ pub mod aamas_cls;
 pub mod abntex2cite_sty;
 pub mod achemso_cls;
 pub mod acl_sty;
+pub mod aclap_sty;
 pub mod aero_cls;
 pub mod agujournal2019_cls;
 pub mod aguplus_cls;
@@ -456,6 +462,11 @@ pub const BINDINGS: &[(&str, &str, BindingLoader)] = &[
   ("naacl", "sty", acl_sty::load_definitions),
   ("naaclhlt", "sty", acl_sty::load_definitions),
   ("tacl", "sty", acl_sty::load_definitions),
+  // The 1994-2000 ACL and COLING styles (aclap_sty.rs): one binding, under each name.
+  ("aclap", "sty", aclap_sty::load_definitions),
+  ("colacl", "sty", aclap_sty::load_definitions),
+  ("colap", "sty", aclap_sty::load_definitions),
+  ("eaclap", "sty", aclap_sty::load_definitions),
   // The NIPS style's descendants (iclr_sty.rs), each family by the name the versioned fallback strips its years to.
   ("iclr", "sty", iclr_sty::load_definitions),
   ("tmlr", "sty", iclr_sty::load_definitions),
@@ -988,27 +999,11 @@ pub const BINDINGS: &[(&str, &str, BindingLoader)] = &[
 
 /// Runtime lookup: route `filename` (e.g. `"MnSymbol.sty"`) through its
 /// compiled `load_definitions` fn, or return `None` when the filename has no
-/// registered binding. Splits on the *first* `.` so a multi-part extension
-/// like `("foo", "code.tex", …)` matches correctly — mirrors
-/// `latexml_package::dispatch`. (The former `hobby.code.tex` refusal stub was
+/// registered binding. An entry matches by
+/// [`latexml_core::state::binding_entry_matches`], else its ASCII-case-insensitive
+/// twin, as in `latexml_package::dispatch`. (The former `hobby.code.tex` refusal stub was
 /// retired in perfect-kernel batch 54: the real file raw-loads with 0 errors;
 /// guard `perfect_kernel_batch54::hobby_code_tex_raw_loads`.)
-#[inline]
-fn matches_entry(target: &str, name: &str, ext: &str) -> bool {
-  target.len() == name.len() + 1 + ext.len()
-    && target.starts_with(name)
-    && target.as_bytes()[name.len()] == b'.'
-    && target.ends_with(ext)
-}
-
-#[inline]
-fn matches_entry_nocase(target: &str, name: &str, ext: &str) -> bool {
-  target.len() == name.len() + 1 + ext.len()
-    && target[..name.len()].eq_ignore_ascii_case(name)
-    && target.as_bytes()[name.len()] == b'.'
-    && target[name.len() + 1..].eq_ignore_ascii_case(ext)
-}
-
 pub fn dispatch(filename: &str) -> Option<Result<()>> {
   if !filename.contains('.') {
     return None;
@@ -1021,7 +1016,7 @@ pub fn dispatch(filename: &str) -> Option<Result<()>> {
   let base_only = filename
     .rsplit_once(['/', '\\'])
     .map_or(filename, |(_, b)| b);
-  // Perl pathname_find L383-389: strict-case first, case-insensitive fallback
+  // Perl pathname_find L383-389: strict-case first, case-insensitive fallback (ASCII only, OD #1280)
   // (matches `\documentclass{jhep}` against `JHEP.cls.ltxml`-style entries).
   // See latexml_package::dispatch for the parallel comment.
   BINDINGS
