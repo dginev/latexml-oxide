@@ -1,0 +1,23 @@
+% witness: LRDISPLAY review B1 step 4 (binding environments whose TeX body is an `\hbox`: rotating.sty:69-92
+%   `\setbox\z@\color@hbox`, fancybox.sty:167 `\global\setbox\@Sbox\hbox\bgroup`, threeparttable.sty:122-128
+%   `\setbox\@tempboxb\hbox\bgroup`; the binding's `{rotatebox}`, as graphics.sty:445-451 `\hbox{{#2}}`)
+% oracle:  pdflatex 6 `!` (each `\]`'s "Bad math environment delimiter"); no display
+% engines: rust MAINDEC10c 0 errors, six displays; LRDISPLAY round 2 without the explicit `mode` (mode-less, looking
+%   through to the paragraph) six displays; perl not run
+% expect:  6 errors 0 warnings; no display; "x a1 y" … as text
+% status:  GREEN (guard perfect_kernel_batchlrdisplay::bracket_in_lr_bodied_environments_is_an_empty_formula)
+\documentclass{article}
+\usepackage{rotating,fancybox,graphicx,threeparttable}
+\begin{document}
+A \begin{sideways}x \[ a1 \] y\end{sideways} B
+
+A \begin{turn}{30}x \[ a2 \] y\end{turn} B
+
+A \begin{rotate}{30}x \[ a3 \] y\end{rotate} B
+
+\begin{Sbox}x \[ a4 \] y\end{Sbox}\TheSbox
+
+A \begin{rotatebox}{30}{x \[ a5 \] y}\end{rotatebox} B
+
+\begin{measuredfigure}x \[ a6 \] y\end{measuredfigure}
+\end{document}

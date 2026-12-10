@@ -1,0 +1,12 @@
+% witness: LRDISPLAY review B1 (mn2e/mnras `{proof}`, a mode-less binding environment, mn2e_support_sty.rs)
+% oracle:  mn2e.cls is not in TL 2025; with mnras.cls (whose `{proof}` is a paragraph too) pdflatex 0 `!`, two displays
+% engines: rust MAINDEC10c 0 errors, one display (the `$$` an empty formula); LRDISPLAY round 1 1 error, no display
+%   (the `\[` an empty formula too); perl not run
+% expect:  0 errors 0 warnings; two displays, "x=1" and "y=2"
+% status:  GREEN (guard perfect_kernel_batchlrdisplay::bracket_and_dollars_in_a_mn2e_proof_are_displays)
+\documentclass{mn2e}
+\begin{document}
+\begin{proof}
+Text \[ x = 1 \] and $$ y = 2 $$ more.
+\end{proof}
+\end{document}

@@ -529,7 +529,9 @@ LoadDefinitions!({
           whatsit.set_property(k, v);
         }
       }
-  });
+  },
+  // An LR body, as `\rotatebox`'s (graphics.sty:445-451 `\setbox\z@\hbox{{#2}}`).
+  mode => "restricted_horizontal");
 
   // Now re-register the bare `\rotatebox` as a DefConstructor, overriding
   // the env's auto-registered bare form. `\rotatebox[keys]{angle}{body}`

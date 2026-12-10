@@ -43,7 +43,8 @@ LoadDefinitions!({
         assign_value("Sbox", Stored::Digested(body), Some(Scope::Global));
       }
     },
-    // The begin code opens a TeX group of its own: fancybox.sty:167 `\global\setbox\@Sbox\hbox\bgroup`.
+    // The begin code opens a TeX group of its own: fancybox.sty:167 `\global\setbox\@Sbox\hbox\bgroup`, an LR body.
+    mode => "restricted_horizontal",
     tex_group => { TexGroup::Box });
   DefPrimitive!("\\TheSbox", {
     let stashed = lookup_value("Sbox");

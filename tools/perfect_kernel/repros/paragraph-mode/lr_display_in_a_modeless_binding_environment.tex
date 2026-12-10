@@ -1,13 +1,10 @@
-% witness: LRDISPLAY mode-stack probe (OXIDIZED_DESIGN_DIVERGENCES #1284; KNOWN_PERL_ERRORS #576: a binding
-%   environment with no `mode` digests its body in restricted horizontal mode, Package.pm:1902); census: 7 non-amsmath
-%   papers of 35,245 put `\[` in an environment so named (48 names scanned; 1101.3497, 0906.1361, 1912.02648, 2407.03991, 2601.01113,
-%   2604.14361, 2605.02648), all byte-identical on LRDISPLAY
+% witness: LRDISPLAY review B1 (a binding environment with no `mode`, Package.pm:1902, KNOWN_PERL_ERRORS #576: its body
+%   has no mode of its own in TeX; paper witness 2004.04426, setspace's `{onehalfspace}`: round 1 5 Errors, 18 equations)
 % oracle:  pdflatex 0 `!`; four displays (`\everydisplay` fires four times: the four packages' bodies are paragraphs, `mode>0`)
-% engines: rust MAINDEC10c 0 errors, four displays; LRDISPLAY 4 errors, no display (the `\[` an empty formula, each
-%   `\]` errs); perl 1 error, four displays
-% expect:  0 errors; four displays
-% status:  RED (row MODELESSENVLR: the binding bodies are restricted horizontal where TeX's are not; `$$` there is
-%   already an empty formula, KPE #576)
+% engines: rust MAINDEC10c 0 errors, four displays; LRDISPLAY round 1 4 errors, no display (the `\[` an empty formula,
+%   each `\]` errs); round 2 0 errors, four displays; perl 1 error, four displays
+% expect:  0 errors 0 warnings; four displays
+% status:  GREEN (guard perfect_kernel_batchlrdisplay::bracket_in_modeless_package_environments_is_a_display)
 \documentclass{article}
 \usepackage{lscape,threeparttable,alltt,epigraph}
 \begin{document}

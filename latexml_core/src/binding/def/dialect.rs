@@ -1718,6 +1718,7 @@ pub fn def_environment(
   // Perl Package.pm:1902: $mode = 'restricted_horizontal' if !$mode || ($mode eq 'text');
   // Environments ALWAYS have a mode — defaults to restricted_horizontal.
   // This means \end{env} always calls endMode(), never egroup().
+  let modeless = options.mode.is_none();
   let mode = match options.mode.as_deref() {
     None | Some("text") => Some("restricted_horizontal".to_string()),
     _ => options.mode,
@@ -1821,10 +1822,19 @@ pub fn def_environment(
     let bmode = mode.clone();
     let mode_end = T_CS!(end_name.as_str());
     let mode_closure = before_digest_simple!({
+      // A mode-less body is in TeX in the mode the environment was begun in: recorded beside its restricted
+      // horizontal mode, for `\[`/`$$` (`display_bound_vertical`; setspace's `{onehalfspace}`, 2004.04426).
+      let enclosing = modeless.then(display_bound_vertical);
       if environment_frame_under_hook_groups(&mode_end, &bmode).is_some() {
         begin_mode_under_hook_groups(&bmode, &mode_end)?;
       } else {
         begin_mode_opt(&bmode, true)?;
+      }
+      if let Some(enclosing) = enclosing {
+        let frame = environment_frame_under_hook_groups(&mode_end, &bmode)
+          .filter(|&frame| is_value_bound("BOUND_MODE", Some(frame)))
+          .unwrap_or(0);
+        bind_value_in_frame(DISPLAY_BOUND, frame, Stored::Bool(enclosing));
       }
     });
     before_digest_env.push(mode_closure);

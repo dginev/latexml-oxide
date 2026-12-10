@@ -1,0 +1,16 @@
+% witness: 2004.04426 (LyX, setspace, no amsmath: `\[ … \]` in `{onehalfspace}`; LRDISPLAY round 1 5 Errors and 18
+%   equations, MAINDEC10c and round 2 0 Errors and 20)
+% oracle:  pdflatex 0 `!`; two displays (`\everydisplay` twice: setspace's `{onehalfspace}` has no mode of its own, its
+%   body a paragraph, `mode>0`)
+% engines: rust MAINDEC10c 1 error, one display (the `$$` an empty formula); LRDISPLAY round 1 3 errors, no display;
+%   perl 1 error, one display (KNOWN_PERL_ERRORS #576)
+% expect:  0 errors 0 warnings; two displays, "x_1=1" and "y_2=2"
+% status:  GREEN (guard perfect_kernel_batchlrdisplay::bracket_and_dollars_in_onehalfspace_are_displays)
+\documentclass{article}
+\usepackage{setspace}
+\onehalfspacing
+\begin{document}
+\begin{onehalfspace}
+The folding \[ x_1 = 1 \] of proteins and $$ y_2 = 2 $$ of coils.
+\end{onehalfspace}
+\end{document}

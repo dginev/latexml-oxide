@@ -1956,6 +1956,34 @@ pub fn with_own_adjust_queue<R>(f: impl FnOnce() -> R) -> R {
   result
 }
 
+/// The frame value a mode-less binding environment records: whether the mode it was begun in is vertical
+/// ([`display_bound_vertical`]).
+pub const DISPLAY_BOUND: &str = "lx@display@bound";
+
+/// Whether a second `$` opens a display (tex.web §1138: only when `mode>0`, vertical; Perl TeX_Math.pool.ltxml:65
+/// reads `BOUND_MODE`), for the primitive `$` and `\[` alike. A mode-less binding environment's body has no mode of
+/// its own in TeX (Perl Package.pm:1902 binds restricted horizontal there): it reads the mode the environment was
+/// begun in (OXIDIZED_DESIGN_DIVERGENCES #1284). Read in the frame binding `BOUND_MODE` only, so a box inside such a
+/// body keeps its own mode (`\mbox{\[x\]}`).
+pub fn display_bound_vertical() -> bool {
+  if arena::with(
+    lookup_string_sym_from_sym(crate::pin!("BOUND_MODE")),
+    |bound| bound.ends_with("vertical"),
+  ) {
+    return true;
+  }
+  for frame in 0..undo_depth() {
+    if is_value_bound("BOUND_MODE", Some(frame)) {
+      return is_value_bound(DISPLAY_BOUND, Some(frame))
+        && matches!(
+          value_in_frame(DISPLAY_BOUND, frame),
+          Some(Stored::Bool(true))
+        );
+    }
+  }
+  false
+}
+
 /// Begin processing in `mode`; one of "text", "display-math" or "inline-math".
 /// This also begins a new level of grouping and switches to a font
 /// appropriate for the mode.

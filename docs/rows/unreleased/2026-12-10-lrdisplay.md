@@ -1,18 +1,5 @@
 ## Rows
 
-v0.8.1:
-
-  - MODELESSENVLR — [digestion] (regression of LRDISPLAY, synthetic) a binding environment declared with no `mode`
-    digests its body in restricted horizontal mode (Package.pm:1902; KNOWN_PERL_ERRORS #576), where TeX's body is a
-    paragraph: since LRDISPLAY a `\[` there is an empty formula and its `\]` errs, as `$$` there already was —
-    `{landscape}` (lscape, pdflscape), `{threeparttable}`, `{alltt}`, `{epigraphs}`, `{preview}`, `{titlingpage}`,
-    `{floatingfigure}`, `{savequote}` (pdflatex 0 `!`, a display each; MAINDEC10c a display each; LRDISPLAY 1 Error each,
-    no display). `{sideways}` is LR in TeX too (pdflatex errs once). Of 35,245 census papers, 7 without amsmath put `\[` in
-    an environment of a scanned name (1101.3497, 0906.1361, 1912.02648, 2407.03991, 2601.01113, 2604.14361,
-    2605.02648): all byte-identical. Fix: mark the frame a mode-less environment binds and let `\[` and the primitive `$`
-    open the display there, or give such bodies the mode TeX's macro pair has (the 64ra census lists 65); repro
-    `paragraph-mode/lr_display_in_a_modeless_binding_environment.tex` (RED); 3
-
 LONG_TAIL (v0.8.2+):
 
   - AMSLRDISPLAY — [digestion] amsmath's `\[` (`\begin{equation*}`, amsmath.sty:2950), `{displaymath}` (latex.ltx:15734
@@ -26,11 +13,19 @@ LONG_TAIL (v0.8.2+):
   - CAPTIONLRTRIAL — [digestion] a short `\caption{cap \[ i=j \] tail}`: latex.ltx's `\@makecaption` sets it in an
     `\sbox` first (LR mode), so pdflatex prints "cap i=j tail" inline and errs once at the `\]`; ours a display in the
     caption and its toc copy, 0 Errors (Perl 2 Errors, `<ltx:equation>` in `<ltx:caption>`). Repro
-    `paragraph-mode/lr_display_in_a_caption.tex` (pinned as today's output by
-    `perfect_kernel_batchlrdisplay::displays_outside_restricted_horizontal_mode_stay`); synthetic; 3
+    `paragraph-mode/lr_display_in_a_caption.tex` (RED, no guard); synthetic; 3
   - UNDERLINELRMODE — [digestion] `\underline{ul $$a=b$$ tail}` in text is LR in TeX (latex.ltx `\underline` in text
     sets `\hbox{…}` in math), so its `$$` is an empty formula and "a=b" text; ours opens a display (the `\[` form too,
     where pdflatex also errs once at the `\]`); synthetic; 1
+  - MODELESSENVMODE — [digestion] a binding environment with no `mode` digests its body in restricted horizontal mode
+    (Package.pm:1902, KNOWN_PERL_ERRORS #576) where TeX's body is in the mode it was begun in: since LRDISPLAY `\[` and
+    `$$` read that mode (OD #1284), but `\par` and paragraph structure in the body still do not (141 such bindings, 5
+    in the engine; setspace's bodies close their paragraph by hand, `body_closing_its_paragraph`). Fix: give each the
+    mode its TeX macro pair has (the 64ra census lists 65); per-environment XML moves; synthetic; 5
+  - BRACKETINMATH — [digestion] `$a \[ b \] c$`: pdflatex 2 `!` (latex.ltx:15708-15730 `\ifmmode\@badmath`, at `\[`
+    and at `\]`), no display; ours 1 Error and a display (the math path of `\[` as before LRDISPLAY); synthetic; 1
+  - ARRAYCELLBRACKET — [digestion] `$\begin{array}{l}\[[x]\\y\end{array}$`: pdflatex 1 `!`, "[x]" in the cell; ours 0
+    Errors, "[x]" in the cell (the helper is expanded before the cell's math begins); Error count only; synthetic; 1
 
 ## Notes
 
@@ -40,15 +35,19 @@ LONG_TAIL (v0.8.2+):
   `\tableline`, `\mbox{` or `\colhead{`, in the TooManyErrors, `\lx@begin@alignment` and `expected:$` sets) all
   convert with 0 Errors (20 were `Fatal:TooManyErrors`): 2010.14737, astro-ph9910347, 1510.01342, 2301.07697 101 → 0,
   1608.00694 84 → 0. Guards `perfect_kernel_batchlrdisplay::*`.
+- A binding environment with no `mode` records whether the mode it was begun in is vertical, and `\[` and the primitive
+  `$$` in its body read that (one predicate, `display_bound_vertical`): setspace's `{onehalfspace}` keeps 2004.04426's
+  20 equations at 0 Errors (round 1 of LRDISPLAY 18 and 5), and `$$` there is a display where it was an empty formula
+  (KNOWN_PERL_ERRORS #576). The six bindings whose TeX body is an `\hbox` declare restricted horizontal mode.
 - The primitive `$$` already followed `mode>0` (Perl's TeX_Math.pool.ltxml:65 `BOUND_MODE` check): `\mbox{A $$x$$ B}`
   and `$$x$$ y` at an `l` cell's start were right before (no-regression guard
   `dollars_in_restricted_horizontal_mode_are_empty_formulas`).
 - The mode stack against TeX, `$$` and `\[` at 34 kernel places and 37 package environments (pdflatex `\everydisplay`
-  count against ours; two classes not in TL 2025 aside): ours opens a display where TeX does not in a short `\caption` and in `\underline`, and no longer
-  opens one where TeX does in the binding environments of row MODELESSENVLR; everywhere else ours and TeX agree.
-- Unchanged edges: `\[` in inline math (`$a \[ b \] c$`) — pdflatex 2 `!` (latex.ltx's `\ifmmode\@badmath`, twice), no
-  display; ours 1 Error and a display, the math path as before. `\[[x]` first in an `array` cell — pdflatex 1 `!`, "[x]"
-  in the cell; ours 0 Errors (MAINDEC10c 6), "[x]" in the cell: the helper is expanded before the cell's math begins.
+  count against ours; two classes not in TL 2025 aside): ours opens a display where TeX does not in a short `\caption`
+  and in `\underline`; everywhere else ours and TeX agree, the mode-less binding environments included (they read the
+  mode they were begun in; `{sideways}`, `{turn}`, `{rotate}`, `{Sbox}`, `{measuredfigure}`, `{rotatebox}` are LR, as
+  in TeX). Oracle limits: mn2e.cls, aastex62.cls and widetext.sty are not in TL 2025 (mnras.cls and the paper's own
+  aastex62.cls stood in; `{widetext}` has no pdflatex oracle).
 - A failed `\]` outside math keeps the space after it, where latex.ltx:15730 ends `\]` with `\ignorespaces`
   (`\text{in \[ q \] out}`: ours "in  q  out", TeX "in␣[]␣q␣out"); whitespace only.
 - Placement (LONG_TAIL.md rule 2): "a task whose reach is shown under 200 articles, or which is synthetic-only"; and
