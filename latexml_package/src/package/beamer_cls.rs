@@ -145,11 +145,7 @@ fn beamer_current_mode() -> Result<String> {
 }
 
 /// Does a beamer `<…>` specification show its material in mode `mode`? beamerbasedecode.sty:76-130
-/// `\beamer@decode`: the parts (`|`, spaces zapped) are `mode:overlay`, a bare overlay meaning `beamer:overlay`; an
-/// overlay that starts with a letter is itself a mode (`<handout>`), and the first such part hides the material
-/// (`0`) unless a part for a matching mode sets its overlay; no matching part leaves every slide. A matching mode is
-/// the presentation's, `all`, `presentation` outside article, `beamer` in second. Every slide is shown here, so
-/// only an overlay of `0` hides.
+/// `\beamer@decode` (OD #1286); every slide is shown here, so only an overlay of exactly `0` hides.
 fn beamer_mode_spec_applies(spec: &str, mode: &str) -> bool {
   let spec: String = spec.chars().filter(|c| !c.is_whitespace()).collect();
   if spec.is_empty() {
@@ -979,8 +975,8 @@ LoadDefinitions!({
   // `\ExecuteOptionsBeamer{left}`, beamerinnerthemerounded.sty:11-12
   // (`\beamer@themerounded@shadow`); as no-ops, every Berkeley/Madrid/
   // sidebar/rounded document errored `undefined:\beamer@sidebarside` (8 docs,
-  // sweep 30). `\ProcessOptionsBeamer` stays a no-op (`\usetheme` drops the
-  // user options). Perl no-ops `\usetheme` itself.
+  // sweep 30). The class's own `\ProcessOptionsBeamer` runs below (beamer.cls:360).
+  // Perl no-ops `\usetheme` itself.
   // beamer.cls:144-156: `\beamer@size` = the size .clo the class inputs at
   // :363; themes read it (beamerthemeAlbi.sty:192 `size/.expanded=\beamer@size`
   // as a pgfkeys choice). The class options set it; here the default plus the

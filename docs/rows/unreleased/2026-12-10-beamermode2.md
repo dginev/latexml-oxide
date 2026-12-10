@@ -17,7 +17,8 @@ v0.8.2:
 
   - BEAMERONLYSPACE — [binding] `\only<beamer>{OB} X` reads "OBX": the `\only` binding's trailing `OptionalAngled`
     (the `\only{…}<spec>` form) skips the space while looking for a spec; pdflatex 0 `!` "OB X". `\alt` has the same
-    tail; 1
+    tail, and ordinary overlays join too: `\only<2->{Aa} \only<-3>{Bb}` reads "AaBb", pdflatex "Aa Bb" (REV_BEAMERMODE
+    P2); 1
 
 LONG_TAIL:
 
@@ -33,12 +34,22 @@ LONG_TAIL:
     hook prints nothing here; 3
   - BEAMERUNCOVERMODE — [binding] `\uncover<spec>`, `\visible<spec>` and `\temporal<spec>` read their material
     whatever the spec's mode: under `[handout]`, `\uncover<beamer>{UB}` and `\visible<handout:0>{VH}` print, where
-    pdflatex 0 `!` leaves both invisible, and `\temporal<beamer>{TB}{TD}{TA}` prints "TD", pdflatex "TA". Fix shape: `beamer_mode_spec_applies` as `\only`/`\alt` use it
-    (OD #1286); 1
+    pdflatex 0 `!` leaves both invisible, and `\temporal<beamer>{TB}{TD}{TA}` prints "TD", pdflatex "TA". Fix shape:
+    `beamer_mode_spec_applies` as `\only`/`\alt` use it (OD #1286); 1
   - KEYVALCSKEY — [binding] keyval's `\setkeys{fam}{\macro,…}` looks the key up as the literal `\macro`, where
     keyval.sty:36-39 `\csname\KV@prefix\@tempa\endcsname` expands it to the key it names: under the `handout` option,
     beamerswitch's `\handoutlayout` (beamerswitch.cls:272 `\pgfpagesuselayout{1 by 1}[\beamerswitch@handoutpaper,…]`)
     gives a Warning "unknown KeyVals key '\beamerswitch@handoutpaper'" where pdflatex 0 `!` sets `a4paper`; 1
+  - BEAMERSLIDEZERO — [binding] `beamer_mode_spec_applies` (beamer_cls.rs, OD #1286) hides only an overlay written
+    exactly `0`; beamer hides any overlay that resolves to slide 0 alone: `\only<0-0>{Vv}` prints "Vv", pdflatex 0 `!`
+    prints nothing (REV_BEAMERMODE N1). `<.>` before any `+` and a `<+(-k)>` clamped to 0 are the same mechanism,
+    unprobed. Fix shape: resolve the overlay to its slide set before comparing; 1
+  - BEAMERMODESTAR — [binding] `\mode*` and the class option `ignorenonframetext` do nothing: text outside frames
+    ("Outside one.") prints, where pdflatex prints only the frames (REV_BEAMERMODE P1); Perl has the same TODO
+    (beamer.cls.ltxml `\beamer@modeoutsideframe`); 1
+  - BEAMERPAPERSIZE — [binding] under `[handout]`, beamerswitch's `\handoutlayout` runs pgfpages, which Warns
+    "driver pgfsys-latexml.def does not support papersize"; pdflatex's pgfsys-pdftex.def sets it silently. A Warning
+    only, no content (REV_BEAMERMODE N6); 1
 
 ## Closes
 
