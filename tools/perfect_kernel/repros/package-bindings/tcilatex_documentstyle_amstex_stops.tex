@@ -1,0 +1,14 @@
+% witness: tcilatex.tex's guard first leg `\ifx\ds@amstex\relax` "2.09 compatability" (2.5 :709-710, 3.0 :758-759)
+% oracle:  pdflatex with tcilatex.tex 3.0 <19 May 1997>: "amstex already loaded" (compatibility mode loads amstex.sty
+%          as a package, and `\ds@amstex` is `\relax`); 3 `!`: `\stackunder` undefined, and TL's amstex.sty beside
+%          amsmath's "Command \negmedspace / \negthickspace already defined" (not tcilatex's); `\QATOP` a fraction
+% engines: rust MAINDEC09d = 2 Error:undefined (`\QATOP`, `\stackunder`); TCILATEXAMS round 0 = 0 errors; ours leaves
+%          `\ds@amstex` undefined, its `\@ifpackageloaded{amstex}` leg stops the section (row DS209RELAX)
+% expect:  1 error (Error:undefined `\stackunder`), 0 warnings; `\QATOP{a}{b}` the `\atop` fraction
+% status:  RED (TCILATEXAMS round 0) -> GREEN (TCILATEXAMS round 1)
+% preload: ar5iv.sty
+\documentstyle[amstex]{article}
+\input{tcilatex}
+\begin{document}
+A $\QATOP{a}{b}$ B $x\stackunder{k}{=}y$ C. After text.
+\end{document}

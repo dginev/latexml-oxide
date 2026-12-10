@@ -1,0 +1,14 @@
+% witness: synthetic (spie.cls's binding loads amsmath beyond the original, and with it amstext,
+%          amsbsy, amsopn, amsgen: `amsmath_sty::amsmath_loaded_beyond_original`)
+% oracle:  pdflatex 0 `!`, "L: amstext=Y amsgen=Y amsmath=N amsbsy=N ." (TeX Live's spie.cls loads no AMS package;
+%          the document's amstext loads amsgen); without `\usepackage{amstext}` all four N
+% engines: rust MAINDEC09d and TCILATEXAMS round 1 = "amstext=Y amsgen=Y amsmath=N amsbsy=Y"
+% expect:  0 errors, 0 warnings; "amstext=Y amsgen=Y amsmath=N amsbsy=N"
+% status:  RED (MAINDEC09d) -> GREEN (TCILATEXAMS round 2)
+% preload: ar5iv.sty
+\documentclass{spie}
+\usepackage{amstext}
+\makeatletter\def\chk#1{#1=\@ifpackageloaded{#1}{Y}{N} }\makeatother
+\begin{document}
+L: \chk{amstext}\chk{amsgen}\chk{amsmath}\chk{amsbsy}.
+\end{document}

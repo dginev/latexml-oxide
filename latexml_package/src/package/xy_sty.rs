@@ -407,8 +407,9 @@ LoadDefinitions!({
   // it inside math (witness: math0211451 `\text{deg}` in math).
   // amstext provides a clean DefConstructor path. This is a
   // pragmatic Rust-side bridge; not a Perl divergence since amstext
-  // is part of the standard math chain Perl effectively reaches.
-  RequirePackage!("amstext");
+  // is part of the standard math chain Perl effectively reaches. xy.sty loads no amstext, so it counts as not loaded
+  // (`amsmath_sty::require_ams_package_beyond_original`).
+  amsmath_sty::require_ams_package_beyond_original("amstext")?;
 
   //======================================================================
   // Step 5: DeclareOption (Perl xy.sty.ltxml L27-53)

@@ -1,0 +1,19 @@
+% witness: 1305.1383 (ships tcilatex.tex 3.0 <19 May 1997>; the beside tcilatex.tex is a cut of that copy: its guard
+%          :758-770 and its `{multiline}` stand-in :957, :1013-1015 verbatim)
+% oracle:  pdflatex 0 `!`: no AMS package is loaded, the guard lets the file continue and `{multiline}` (amsmath has
+%          `{multline}`) is the copy's verbatim note: "You are using the "multiline" environment in a style in which
+%          it is not defined." then "p = q"
+% engines: rust MAINDEC09d = 1 Error:undefined:{multiline}, 1 Warning:unexpected (the copy stopped at its guard, its
+%          `\ifx` open); TCILATEXAMS round 2 = 0/0, the copy's note
+% expect:  0 errors, 0 warnings; one verbatim: the note, then "p = q"
+% status:  RED (MAINDEC09d) -> GREEN (TCILATEXAMS round 2)
+% preload: ar5iv.sty
+\documentclass{article}
+\input{tcilatex}
+\begin{document}
+Before \FILENAME{f}.
+\begin{multiline}
+p = q
+\end{multiline}
+End.
+\end{document}

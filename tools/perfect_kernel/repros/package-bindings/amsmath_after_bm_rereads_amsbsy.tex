@@ -1,0 +1,15 @@
+% witness: synthetic (llncs.cls's binding loads amsbsy beyond the original, `amsmath_sty::require_ams_package_beyond_original`;
+%          the document's amsmath then loads amsbsy again, as TeX's first load)
+% oracle:  pdflatex 0 `!`, "\boldsymbol=macro:->\protect \boldsymbol  " (amsbsy.sty:28 redefines it after bm.sty:468
+%          `\let\boldsymbol\bm`), "Bold x + α + y here." in bold italic
+% engines: rust MAINDEC09d = 0/0, `\boldsymbol` bm's (the formula's source `\bm{x}+\bm{\alpha}+\bm{y}`); TCILATEXAMS
+%          round 2 = 0/0, amsbsy's
+% expect:  0 errors, 0 warnings; the formula `\boldsymbol{x}+\boldsymbol{\alpha}+\bm{y}`, its three tokens bold italic
+% status:  RED (MAINDEC09d) -> GREEN (TCILATEXAMS round 2)
+% preload: ar5iv.sty
+\documentclass{llncs}
+\usepackage{bm}
+\usepackage{amsmath}
+\begin{document}
+Bold $\boldsymbol{x}+\boldsymbol{\alpha}+\bm{y}$ here.
+\end{document}
