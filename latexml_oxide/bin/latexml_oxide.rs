@@ -1597,6 +1597,14 @@ fn real_main() -> Result<(), Box<dyn Error>> {
         if latexml_core::util::logger::stderr_shows_info() {
           eprintln!("Format dump complete: {count} entries written");
         }
+        // A format that logged Errors is written (a diff against a clean one finds what they cost) but the run fails,
+        // as `tools/make_formats.sh` and release-dumps.yml do; Perl exits 0 (OXIDIZED_DESIGN_DIVERGENCES #1272).
+        let errors =
+          latexml_core::common::error::get_status(latexml_core::common::error::LogStatus::Error);
+        if errors > 0 {
+          eprintln!("Format dump written with {errors} error(s)");
+          exit_removing(&mut archive_tempdir, 1);
+        }
       },
       Err(e) => {
         eprintln!("Format dump failed: {}", e);

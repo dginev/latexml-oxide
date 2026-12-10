@@ -181,7 +181,7 @@ impl HeldUndefined {
         )
       });
       if !raised && !assigned {
-        generate_error_stub(&token)?;
+        generate_error_stub(&token, StubSite::Held)?;
       }
     }
     Ok(())

@@ -1,0 +1,42 @@
+% witness: none on arXiv uses them (2009.06413, 2102.01824, 2205.06372 load `[vlines]{tabularht}`); the manual's
+%          forms (tabularht.pdf §1, §1.1): `\interrowspace{<dim>}`, `\interrowfill`, `\interrowstart`…`\interrowstop`,
+%          each with and without its `[<list>]`, after the first row, before the first row, after the last, after an
+%          `\hline`; tabularkv.sty's environment over the binding
+% oracle:  pdflatex 0 `!`, the cells' words alone, space between the rows
+% engines: rust MAINDEC09d: 5 errors (4 from the package's load, 1 `\tabH@literalps`), each interrow command printing
+%          "\tabH@literalps []currentpoint exch pop … 26214 tabH.vspace" in a row of its own; Perl 12 errors (each
+%          command and environment undefined), 1 warning
+% expect:  0 errors, 0 warnings; the space adds no row and no text
+% status:  RED (MAINDEC09d) -> GREEN (pk/RAWBIND2)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 8 `<tr `
+% row:     lacks `tabH`
+% row:     lacks `currentpoint`
+% row:     has `<tr xml:id="p1.1.1"> <td align="left" border="l r" xml:id="p1.1.1.1">a</td> <td align="left" border="r" xml:id="p1.1.1.2">b</td> </tr>`
+% row:     has `<tr xml:id="p1.1.2"> <td align="left" border="l r" xml:id="p1.1.2.1">c</td> <td align="left" border="r" xml:id="p1.1.2.2">d</td> </tr>`
+% row:     has `<tr xml:id="p1.1.3"> <td align="left" border="l r" xml:id="p1.1.3.1">e</td> <td align="left" border="r" xml:id="p1.1.3.2">f</td> </tr>`
+% row:     has `<tr xml:id="p1.1.4"> <td align="left" border="l r" xml:id="p1.1.4.1">g</td> <td align="left" border="r" xml:id="p1.1.4.2">h</td> </tr>`
+% row:     has `<tr xml:id="p1.1.5"> <td align="left" border="l r t" xml:id="p1.1.5.1">i</td> <td align="left" border="r t" xml:id="p1.1.5.2">j</td> </tr>`
+% row:     has `<tr xml:id="p2.1.1"> <td align="left" xml:id="p2.1.1.1">k</td> <td align="left" xml:id="p2.1.1.2">l</td> </tr>`
+% row:     has `<tr xml:id="p3.1.1"> <td align="left" xml:id="p3.1.1.1">m</td> <td align="left" xml:id="p3.1.1.2">n</td> </tr>`
+% row:     has `<tr xml:id="p3.1.2"> <td align="left" xml:id="p3.1.2.1">o</td> <td align="left" xml:id="p3.1.2.2">p</td> </tr>`
+\documentclass{article}
+\usepackage{tabularkv}
+\begin{document}
+\begin{tabularht}{5cm}{|l|l|}
+a & b\\ \interrowspace{3mm}
+c & d\\ \interrowfill
+e & f\\ \interrowstart \interrowstop
+g & h\\ \hline \interrowspace[0]{1mm}
+i & j\\ \interrowfill[1,3] \interrowstart[2] \interrowstop
+\end{tabularht}
+
+\begin{tabularht}{1cm}{ll}\interrowspace{2mm} k & l\end{tabularht}
+
+\begin{tabularkv}[height=1in]{ll}
+m & n\\ \interrowspace{2mm}
+o & p
+\end{tabularkv}
+\end{document}

@@ -1,0 +1,15 @@
+% witness: review REV_CAPINBLOCK finding 3 (the `\fbox` sibling of the `\hbox` shape, 1004.1307)
+% oracle:  pdflatex 0 errors: a frame around "Table 1: Framed." / "c" / "Note fb."; "See 1."
+% engines: Perl `Warning:malformed:_CaptureBlock_` + 3 errors (toccaption, caption, para in `ltx:block`); rust MAINDEC09d
+%          the same, the content in the framed `ltx:block`; CAPINBLOCKPR round 1 0 errors and the frame an empty
+%          `ltx:text framed="rectangle"`, the content after it, unframed
+% expect:  0 errors, the table holding its caption and the frame its other content (row CAPFRAMEEMPTY; the twin without
+%          `\noindent` empties the frame silently); until then Perl's verdict and its Errors (the last unwrap declines)
+% status:  RED (SHARED)
+\documentclass{article}
+\begin{document}
+\begin{table}
+\fbox{\begin{minipage}{5cm}\caption{Framed.}\label{fb}\begin{tabular}{c}c\end{tabular}\par\noindent Note fb.\end{minipage}}
+\end{table}
+See \ref{fb}.
+\end{document}

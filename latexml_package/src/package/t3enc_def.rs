@@ -25,19 +25,67 @@ const T3_ACCENTS: [&str; 17] = [
   "\\d", "\\t", "\\k", "\\|",
 ];
 
-/// The macro-made T3 symbols (t3enc.def:523-560) Unicode has a letter for: barred b, d and g, the crossed two and
-/// crossed inverted glottal stop, and the kerned ligatures ʣ ʥ ʨ (tipauni.sty's `\textdzlig` "02A3 …). The others keep
-/// t3enc.def's construction (`\ipabar` → a stroke overlay below; `\textctdctzlig` the two letters).
-const T3_MADE_LETTERS: [(&str, &str); 8] = [
+/// The macro-made T3 symbols (t3enc.def:523-560) Unicode has a letter for: barred b, c, d and g, the crossed g, two
+/// and inverted glottal stop, the kerned ligatures ʣ ʥ ʨ (tipauni.sty's `\textdzlig` "02A3 …), and as xunicode.sty
+/// writes them the double-barred slash ≠ (`\textlstrikethru{=}`), the raised Viby i ʅ (`\textvibyi` raised) and the
+/// double-barred esh (`\textsstrokethru{\texthtbardotlessj}`, ʄ with a second bar). The others keep t3enc.def's
+/// construction (`\textctdctzlig` the two letters).
+const T3_MADE_LETTERS: [(&str, &str); 13] = [
   ("\\T3\\textbarb", "\u{0180}"),
+  ("\\T3\\textbarc", "\u{A793}"),
   ("\\T3\\textbard", "\u{0111}"),
   ("\\T3\\textbarg", "\u{01E5}"),
+  ("\\T3\\textcrg", "\u{01E5}"),
   ("\\T3\\textcrtwo", "\u{01BB}"),
   ("\\T3\\textcrinvglotstop", "\u{01BE}"),
+  ("\\T3\\textdoublebarslash", "\u{2260}"),
+  ("\\T3\\textraisevibyi", "\u{0285}"),
+  ("\\T3\\textdoublebaresh", "\u{0284}\u{0335}"),
   ("\\T3\\textdzlig", "\u{02A3}"),
   ("\\T3\\textdctzlig", "\u{02A5}"),
   ("\\T3\\texttctclig", "\u{02A8}"),
 ];
+
+/// `marks` composed on `letter` as the kernel's `\accent` composes (`\lx@applyaccent`, reverting as `accent{letter}`),
+/// between `before` and `after`. In math the whole is an `\hbox`, as t3enc.def:270, :284 set the letter: its own `$…$`
+/// is a formula of its own (extraipa.sty:47 `\sliding{$g_4$}` in a formula closed the formula: 1310.2513), which
+/// keeps its markup with the standalone mark after it — composing would flatten it to its characters.
+pub fn tipa_accented(
+  accent: Token,
+  marks: &str,
+  standalone: &str,
+  before: &[Token],
+  letter: Vec<Token>,
+  after: &[Token],
+) -> Tokens {
+  let in_math = lookup_bool("IN_MATH");
+  let mut tokens = Vec::with_capacity(letter.len() + before.len() + after.len() + 9);
+  if in_math {
+    tokens.extend([T_CS!("\\hbox"), T_BEGIN!()]);
+  }
+  tokens.extend_from_slice(before);
+  if marks.is_empty() {
+    tokens.extend(letter);
+  } else if letter.iter().any(|t| t.get_catcode() == Catcode::MATH) {
+    tokens.extend(letter);
+    tokens.push(T_OTHER!(standalone));
+  } else {
+    tokens.extend([
+      T_CS!("\\lx@applyaccent"),
+      accent,
+      Token::new(marks, Catcode::OTHER),
+      T_OTHER!(standalone),
+      T_BEGIN!(),
+    ]);
+    tokens.extend(letter);
+    tokens.push(T_END!());
+  }
+  tokens.extend_from_slice(after);
+  if in_math {
+    tokens.push(T_END!());
+  }
+  Tokens::new(tokens)
+}
 
 fn current_encoding() -> String {
   lookup_font()
@@ -106,27 +154,8 @@ LoadDefinitions!({
   DefMacro!("\\lx@tipa@accent@apply{}", sub[(letter)] {
     let value = lookup_string(MARK_KEY);
     assign_value(MARK_KEY, String::new(), Some(Scope::Global));
-    let letter = letter.unlist();
-    let mut tokens = match value.split_once('\t') {
-      Some((mark, standalone)) => {
-        let mut tokens = vec![
-          T_CS!("\\lx@applyaccent"), T_CS!("\\lx@tipa@accent@apply"),
-          Token::new(mark, Catcode::OTHER), T_OTHER!(standalone), T_BEGIN!(),
-        ];
-        tokens.extend(letter);
-        tokens.push(T_END!());
-        tokens
-      },
-      None => letter,
-    };
-    // t3enc.def:270, :284 set the letter in an `\hbox`, so in math it is text, its own `$…$` a formula of its own
-    // (extraipa.sty:47 `\sliding{$g_4$}` in a formula closed the formula: 1310.2513).
-    if lookup_bool("IN_MATH") {
-      tokens.insert(0, T_BEGIN!());
-      tokens.insert(0, T_CS!("\\hbox"));
-      tokens.push(T_END!());
-    }
-    Tokens::new(tokens)
+    let (mark, standalone) = value.split_once('\t').unwrap_or_default();
+    tipa_accented(T_CS!("\\lx@tipa@accent@apply"), mark, standalone, &[], letter.unlist(), &[])
   }, protected => true);
 
   // t3enc.def:268-294: the `a` form's accent is slot #4 of the font #2 selects; the `b` form's is material, set raw.
@@ -207,6 +236,10 @@ LoadDefinitions!({
     }
     Tokens::new(tokens)
   });
+  // `\textdotbreve` is the candrabindu U+0310 (xunicode.sty), not t3enc.def:452-454's breve with a dot over it.
+  DefMacro!(T_CS!("\\T3\\textdotbreve"), "{}", sub[(letter)] {
+    tipa_accented(T_CS!("\\textdotbreve"), "\u{0310}", "\u{0310}", &[], letter.unlist(), &[])
+  }, protected => true);
   for (cs, glyph) in T3_MADE_LETTERS {
     def_primitive(
       T_CS!(cs),

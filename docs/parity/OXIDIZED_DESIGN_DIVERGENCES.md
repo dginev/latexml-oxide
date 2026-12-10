@@ -9741,8 +9741,27 @@ becomes its float. What the para carried goes to the elements it held, its id go
 (`ltx:p`) takes it as the para had it; a box (the adjustbox's `ltx:inline-block`, a picture) is centred as a box
 (`\centering`'s `align="center"` as `ltx_centering`, LaTeXML.css `display:block; margin:auto` — an `align` on the
 box would centre only its own text), and the paragraph's indentation class is not its. A box's other alignments
-(`\raggedleft`'s `right`) are not carried — no class places a box right — a residual. Guards `perfect_kernel_batch64::{caption_in_minipage_with_adjustbox,
-caption_in_centered_minipage_with_adjustbox}`.
+(`\raggedleft`'s `right`) are not carried — no class places a box right — a residual. In running text (a minipage
+in an `\hbox`, an adjustbox, a `\raisebox`, a tabular cell or a TikZ node: bioinfo's `\processtable`, bioinfoX.cls:634-639,
+cta-author.cls:1007-1012; 1004.1307, 2611.39106, 2611.31057, 2306.12670, 0802.0917, 2604.10834) only the inline
+candidates are tried, none holds a caption, and Perl errs the same way. There the same unwrap is tried last (batch
+CAPINBLOCK, `plan_placement`): when neither the move of what the box cannot hold to its float (`tail_home`) nor the
+figure panel of a captioned box in a cell places the box with its paras, and one places it without them, the box is
+placed as the same box without `\noindent` (its `ltx:p`s keep `ltx_noindent`); otherwise Perl's verdict stands (a
+`\paragraph` beside the caption), and so it does for a box holding two numbered captions (two tagged `ltx:caption`s
+or two `ltx:toccaption`s; a `\caption*` is neither), which either route would make one float holding both labels
+(row CAPTWOINBOX), and for a box whose move to its float would take content other than its caption out of an element
+that draws it on the climb: a frame or a coloured box (an attribute the stylesheet paints: `framed`, `backgroundcolor`,
+a `cssstyle` border, outline or background; `\fbox`, `\framebox`, `\fcolorbox`, adjustbox's `frame`, which would be
+left empty or around the text beside the box) or a drawing (`svg:*`, `ltx:picture`, `ltx:g`: a TikZ node's minipage
+opening with its caption) — rows CAPFRAMEEMPTY, CAPTIKZLEAVE, which the twin without `\noindent` still shows. A
+`\colorbox` (or adjustbox `bgcolor=`) is placed: its colour, merged from the font after the decision, lands on each
+moved element (`backgroundcolor`) and on the List of Tables entry, splitting the one painted rectangle pdflatex shows,
+and the `ltx:text` it leaves carries none — the paint test reads only colour present when an element opens (row
+CAPCOLORSPLIT). Guards `perfect_kernel_batch64::{caption_in_minipage_with_adjustbox,
+caption_in_centered_minipage_with_adjustbox}`, `perfect_kernel_batchcapinblock::*` (each red box equal to its
+`\noindent`-less twin; `noindent_note_beside_a_caption_in_an_fbox_minipage` and
+`caption_first_noindent_text_in_a_tikz_node_minipage` keep Perl's verdict and its three Errors).
 
 
 ### 448. A neurips style names its own conference (Perl: 2022's)
@@ -14888,7 +14907,7 @@ own (no hook label is pushed for them, as on the LaTeX of the era). Repro `loade
 ### 766. A paragraph break inside an inline-only frontmatter item is a line break (Perl: the paragraphs run together)
 
 A frontmatter item is digested in text mode (Perl `digestFrontmatterItem` → `DigestText`), where `\par` closes no
-paragraph, so an item whose element holds only inline content — `Inline.model`: no `ltx:p`, but `ltx:break` —
+paragraph, so an item whose element sets its text inline — no `ltx:p`, but `ltx:break` (`Inline.model`; #1275) —
 ran its paragraphs together into one text: apa.cls's `\acknowledgements{We thank …\n\nCorrespondence to …}` (#763)
 read "…agency. Correspondence…". By user ruling (2026-10-18) such a paragraph break is a line break of the item.
 
@@ -15330,19 +15349,19 @@ they modify — `\textrthook` 36, `\textpalhook` 37, `\textcorner` 94 — are th
 (`DeclareFontMapMultichar`), which attach to that letter (`t\textrthook` t̢, `k\textcorner` k̚), not to the no-break
 space a standalone combining mark is decoded on; so are the tie bars typed `<` `>` (60, 62), between the letters they
 join (`\textipa{t<s}` t͜s). Slots with no Unicode character decode to nothing, and a text symbol at one warns where it
-is used (`\lx@unmapped@text@symbol`, now for an empty slot of a mapped encoding too): the Celtic palatalization mark 32,
-the hooktop 35, the tone-letter parts 128-145 and stem 191, the left-hooktop long i/y and Viby i/y 166, 167, 182, 183.
+is used (`\lx@unmapped@text@symbol`, now for an empty slot of a mapped encoding too): the tone-letter parts 128-145 and
+stem 191.
 `t3enc_def.rs` reads t3enc.def raw, then sets the `a` form of `\upper@accent`/`\lower@accent` as the slot's combining
 mark above or below (`t3_accent_mark`: the tilde 3 is U+0303 above, U+0330 below; the round cap 16 U+0311/U+032F; the
 stroke 34 below the syllabicity mark U+0329; the tone accents 152-159 U+1DC4 U+1DC5 U+1DC8 U+1DC9 U+030D U+030E U+1DC0
 U+1DC1), decoded in the font `#2` selects and applied as the kernel's `\accent` (`\lx@applyaccent`: `\'a` á,
-`\textdotbreve{a}` ă̇, `\t{ts}` t͡s); the `b` (box) form stays raw (tipa.sty:477 `\sups`). `\textsuperimposetilde` is
-U+0334, `\ipabar` the stroke overlay U+0335 over a character run (`\textbarc` c̵, `\textcrg` ɡ̵; over another
-construction — `\textdoublebaresh`'s `\hb@xt@` box, :535-537 — t3enc.def's raw `\ipabar`, which r1's overlay printed as
-TeX source), and the made letters Unicode has are its letters (`\textbarb` ƀ, `\textbard` đ, `\textbarg` ǥ, `\textcrtwo`
-ƻ, `\textcrinvglotstop` ƾ, the kerned `\textdzlig` ʣ, `\textdctzlig` ʥ, `\texttctclig` ʨ). In T3 text, outside math, the
+`\t{ts}` t͡s); the `b` (box) form stays raw (tipa.sty:477 `\sups`). `\textsuperimposetilde` is
+U+0334, `\ipabar` the stroke overlay U+0335 over a character run (over another construction, t3enc.def's raw
+`\ipabar`, which r1's overlay printed as TeX source), and the made letters Unicode has are its letters (`\textbarb` ƀ,
+`\textbard` đ, `\textbarg` ǥ, `\textcrtwo` ƻ, `\textcrinvglotstop` ƾ, the kerned `\textdzlig` ʣ, `\textdctzlig` ʥ,
+`\texttctclig` ʨ). In T3 text, outside math, the
 kernel accents and `\|` take T3's command (an expandable macro to the native accent elsewhere; a protected step to
-T3's). The subscript W set above (`\textoverw`) has no Unicode mark: the letter prints alone with a Warning.
+T3's).
 `tone_sty.rs` reads tone.sty raw and writes `\tone`/`\stone` as the Chao tone letters ˥˦˧˨˩ (U+02E5-02E9) and `\rtone`
 as the left-stem ones (U+A712-A716): `\tone{51}` ˥˩; a level outside 1-5 keeps tone.sty's boxes, which print nothing,
 with a Warning (witnesses 2601.19932, 2602.10003). t3enc.def or tone.sty read a second time (`\input{t3enc.def}` after
@@ -15375,6 +15394,35 @@ t3_tipa_after_amsmath_accent_at_boundary, t3enc_def_loaded_twice, t3_ipa_meaning
 use_text_accent_font_assignments, ot4_ly1_dotless_j, lae_shadda_vowels, t3_tone_level_outside_range_warns}`; guards
 `perfect_kernel_batch77x::*` (the same names), `perfect_kernel_batch77u::text_symbol_of_an_unmapped_encoding_warns` (now
 a document-declared encoding).
+
+TIPA2896 (LaTeXML PR 2896's Perl tipa/extraipa/tone/T3 bindings, translated into this family): `extraipa_sty.rs` reads
+extraipa.sty raw (tipx.sty's commands stay) and sets its diacritics, whose tipx slots and glyph boxes have no Unicode
+map, as the combining marks of xunicode.sty's TIPA table (:580-768: `\spreadlips` U+034D, `\overbridge` U+0346,
+`\bibridge` U+032A U+0346, `\subdoublebar` U+0333, `\subdoublevert` U+0348, `\subcorner` U+0349, `\whistle` U+034E,
+`\sliding` U+0362, `\crtilde` U+034A, `\dottedtilde` U+034B, `\doubletilde` U+034C, `\sublptr` U+0354, `\subrptr`
+U+0355), and the partial (de)voicing marks, which xunicode.sty leaves empty (:1237-1242), as the PR's ring/wedge below
+between U+208D/U+208E (`\partvoiceless{z}` ₍z̥₎); the kernel's `\lx@applyaccent` takes a mark string, as Perl's
+`applyAccent` does (two marks stack). An accented letter holding a formula keeps it and takes the standalone mark after
+it (1310.2513's `\sliding{$g_4$}`). `\textipa` is `\lx@tipa@text{\tipaencoding #1}`, an `ltx:text` with
+`xml:lang="und-fonipa"` and class `ltx_tipa` reverting as its characters (`\text{\textipa{S}}` has `tex="\text{ʃ}"`). T3
+maps slots the tipa fonts draw with no tipauni.sty mapping. xunicode.sty's code points: 166 ɿ (:2533), 167 ʅ (:2550),
+182 ʮ (:2625), 183 ʯ (:2627), 32 ʹ (:2640, marked "??"), `\textoverw` (22 above) U+1DD3 (:408, marked "???"; Unicode
+names it a flattened open a above), `\textdotbreve` the candrabindu U+0310 (:495), and the made letters `\textcrg` ǥ
+(:2282), `\textdoublebarslash` ≠ (:1227, `=` with U+0338), `\textraisevibyi` ʅ (:1208, the raised `\textvibyi`),
+`\textdoublebaresh` ʄ with a second stroke U+0335 (:2871). The PR's code points where xunicode.sty has none: the
+apostrophe 39 the ejective ʼ (`\textipa{p'a}` pʼa), the hooktop 35 the bare U+0309 on the letter before it (:2828
+"x????"), and `\textbarc` Unicode's ꞓ U+A793 (xunicode.sty:2835 overlays c̵). Kept where PR 2896's Perl binding differs:
+`\dottedtilde` U+034B (PR U+0303 U+0307); `\textbabygamma` ɤ (U+0264's Unicode 1.0 name is BABY GAMMA; PR and
+xunicode.sty:2474 ɣ); `\textgravecircum` U+1DC8, `\textcircumacute` U+1DC9, `\textgravedot` U+1DC0, `\textdotacute`
+U+1DC1 (the dedicated marks; PR and xunicode.sty:773-780 stack two); `\textturncelig` ꭢ (tipa.mf "Open O-E"; PR ᴔ);
+`\textcorner` U+031A and `\textsubbar` U+0320 (tipauni.sty, the 2026-10-20 ruling; PR and xunicode.sty:432, :578 ˺ and
+U+0331); `\textctdctzlig`, `\textcttctclig` the two letters (t3enc.def's construction; PR ʥ ʨ); `\texttoneletterstem` no
+character, one Warning (a drawing part; PR │); `\tone{55}` one Chao letter per digit ˥˥ (PR collapses a repeated level
+to ˥); `t\textrthook` t̢ attached (PR on a no-break space). Repros `fonts-nfss/{extraipa_diacritics_combine,
+extraipa_partvoice_parentheses, tipa_textipa_phonetic_text, t3_xunicode_slots_and_letters, t3_apostrophe_ejective}`;
+guards `perfect_kernel_batchtipa2896::*` (the same names); the stem's Warning
+`perfect_kernel_batch77x::t3_slot_without_unicode_warns`; fixture `tests/fonts/tipa` (PR 2896's `t/fonts/tipa.tex` less
+`\texttoneletterstem`).
 
 ### 782. A binding may port a non-`\long` TeX macro as one: its arguments stop at a `\par` (Perl: every binding macro reads `\long`)
 

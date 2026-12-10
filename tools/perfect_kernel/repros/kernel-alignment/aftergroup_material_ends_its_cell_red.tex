@@ -1,0 +1,17 @@
+% witness: math0511271 (amsthm's `\qedhere` square in an `align*` row lands before the display)
+% oracle:  pdflatex TL 2025: 0 `!`, "Before. aX bY c After." with X in CMR10, not bold (tex.web §282: the cell's
+%          `\aftergroup` tokens run after `unsave`, at the end of the cell, outside the cell's `\bfseries`)
+% engines: rust MAINDEC09d = AMSTHMEMBED r2 = "X" and a "Y" box before the tabular, the whole tabular wrapped in bold
+%          text; perl: X at the start of the next cell
+% expect:  0 errors; the first cell "aX" (X not bold), the second "bY", the third "c"; nothing before the tabular
+% status:  RED
+% moves:   AMSTHMEMBEDAFTERCELL (digest the cell's `\aftergroup` list at the column end after the cell frame's unsave)
+\documentclass{article}
+\begin{document}
+\def\x{X}\def\y{\hbox{Y}}
+Before.
+\begin{tabular}{ccc}
+\bfseries a\aftergroup\x & b\aftergroup\y & c
+\end{tabular}
+After.
+\end{document}

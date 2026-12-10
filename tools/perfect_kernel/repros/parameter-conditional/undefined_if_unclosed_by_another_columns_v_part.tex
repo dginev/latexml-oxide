@@ -1,0 +1,29 @@
+% witness: synthetic (IFSTUBRUNOFF tex.web audit F1, probe p1c: an undefined `\ifX` in a cell whose own column has no
+%          conditional in its v-part, beside a hide column `>{\iffalse}c<{\fi}` (1504.08100's template))
+% oracle:  pdflatex (TL 2025) 1 `!` line ("Undefined control sequence"); "Before the table.", `xa | y`, `c | e`,
+%          "After the table."
+% engines: rust base 3 errors 1 warning, nothing after "Before the table." (the false stub's skip runs off the file);
+%          IFSTUBRUNOFF round 2 the same (its read-ahead took a conditional in ANY column's v-part, here the hidden
+%          column's `\fi`, for one that closes the name); perl not run (it stubs every `\if…` name, KNOWN_PERL_ERRORS #1422)
+% expect:  1 error. At the `&` the skip puts in only the current column's v-part (`gullet::column_end_tokens`), which
+%          holds no `\fi`: the dry run of that skip finds no closer, and `\ifX` is an undefined control sequence;
+%          every cell and the text after the table are kept (OD #1269)
+% status:  RED -> GREEN (IFSTUBRUNOFF round 3)
+% preload: ar5iv.sty
+% row:     errors 1
+% row:     has `<td align="center" thead="column" xml:id="p1.1.1.1.1">x<ERROR class="undefined" xml:id="p1.1.1.1.1.1">\ifX</ERROR>a</td>`
+% row:     has `<td align="center" thead="column" xml:id="p1.1.1.1.3">y</td>`
+% row:     has `<td align="center" xml:id="p1.1.1.2.3">e</td>`
+% row:     has `<p xml:id="p2.1">After the table.</p>`
+\documentclass{article}
+\usepackage{array}
+\newcolumntype{H}{>{\iffalse}c<{\fi}}
+\begin{document}
+Before the table.
+\begin{tabular}{cHc}
+x\ifX a & hidden & y \\
+c & d & e \\
+\end{tabular}
+
+After the table.
+\end{document}

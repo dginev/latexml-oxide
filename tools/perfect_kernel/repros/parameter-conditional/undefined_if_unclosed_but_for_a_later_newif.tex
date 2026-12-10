@@ -1,0 +1,23 @@
+% witness: synthetic (IFSTUBRUNOFF tex.web audit F2, probe p9: `\ifthenelse` without ifthen in the preamble, then
+%          `\newif\ifdraft`, whose `\fi` in the body closed the name when read ahead, `\ifdraft` being undefined then)
+% oracle:  pdflatex (TL 2025) 3 `!` lines (2 "Undefined control sequence", "Missing \begin{document}"); "ab First
+%          paragraph kept.", "Second paragraph kept."
+% engines: rust base 1 error 1 warning, only "paragraph kept." (the skip ate `\begin{document}`, the first paragraph and
+%          "Second"); IFSTUBRUNOFF round 2 the same; perl not run (KNOWN_PERL_ERRORS #1422)
+% expect:  2 errors (`\ifthenelse`, `\equal`; ours raises no "Missing \begin{document}" for text in the preamble). The
+%          dry run counts the undefined `\ifdraft` as a conditional, so its `\fi` closes that one: nothing closes
+%          `\ifthenelse`, an undefined control sequence, and every paragraph is kept (OD #1269)
+% status:  RED -> GREEN (IFSTUBRUNOFF round 3)
+% preload: ar5iv.sty
+% row:     errors 2
+% row:     has `<ERROR class="undefined" xml:id="p1.1">\ifthenelse</ERROR>`
+% row:     has `<p xml:id="p1.3">ab First paragraph kept.</p>`
+% row:     has `<p xml:id="p2.1">Second paragraph kept.</p>`
+\documentclass{article}
+\ifthenelse{\equal{a}{b}}{\newcommand\note{N}}{\newcommand\note{}}
+\newif\ifdraft
+\begin{document}
+First paragraph kept.
+
+Second \ifdraft draft\fi{} paragraph kept.
+\end{document}

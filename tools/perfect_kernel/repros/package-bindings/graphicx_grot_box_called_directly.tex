@@ -1,0 +1,14 @@
+% witness: none (graphicx's two readers called by name, as realboxes and xwatermark.sty:2461 reach them)
+% oracle: pdflatex 0 errors, "A Direct std B Direct kv C."
+% engines: rust MAINDEC09c 2 Errors (both undefined); Perl 2 Errors
+% expect: 0 Errors, 0 warnings; two rotated boxes, 90 and 30 degrees
+% mechanism: graphicx binding `\Grot@box@std`/`\Grot@box@kv`
+% status: RED (MAINDEC09c) -> GREEN (BINDGAPS3)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{graphicx}
+\begin{document}
+\makeatletter
+A \Grot@box@std{90}{Direct std} B \Grot@box@kv[origin=br]{30}{Direct kv} C.
+\makeatother
+\end{document}

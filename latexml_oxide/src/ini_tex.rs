@@ -204,14 +204,10 @@ pub fn dump_format(
   state::assign_value("SUPPRESS_UNDEFINED_ERRORS", !count_all, None);
   state::assign_value("SUPPRESS_UNEXPECTED_ERRORS", !count_all, None);
 
-  // Lift the MAX_ERRORS cap during dump-build. Raw latex.ltx contains
-  // many CSes our engine reports as errors (forward references in
-  // expl3-code.tex, `\@onlypreamble` checks, autoload triggers, etc.).
-  // The default 10000-error cap aborts dump-build before plain.tex's
-  // `\outer\def\newread`, `\loop`, etc. land in the diff. Mirrors Perl
-  // `DumpFile`'s behavior — Perl runs latex.ltx through to `\dump`
-  // regardless of error count.
-  state::assign_value("MAX_ERRORS", 1_000_000_i64, None);
+  // MAX_ERRORS keeps its default of 100 (Perl State.pm:96), as for a document: a format that errs past it ends in
+  // `Fatal:TooManyErrors` and is not written, as initex stops at "That makes 100 errors" (tex.web §82,
+  // `history:=fatal_error_stop`, `jump_out`) and dumps nothing. Issue 1277: a runaway logged 533,271 Errors before
+  // `Fatal:Timeout:PushbackLimit`, and its dump was written (OXIDIZED_DESIGN_DIVERGENCES #1272).
 
   // Read the format file with the braces as initex has them: initex starts with
   // every character but `\`, `%`, space, the letters, `^^M`, `^^@` and `^^?` at
@@ -233,15 +229,28 @@ pub fn dump_format(
     noltxml: true,
     ..InputDefinitionOptions::default()
   });
-  if let Err(e) = result {
-    eprintln!("[ini_tex] Warning during loading: {}", e);
-  }
 
   // Restore limits and suppression
   latexml_core::gullet::restore_token_limit(saved_limit);
   latexml_core::common::error::set_suppress_log_output(prev_suppress);
   state::assign_value("SUPPRESS_UNDEFINED_ERRORS", false, None);
   state::assign_value("SUPPRESS_UNEXPECTED_ERRORS", false, None);
+
+  // A run that ended in a Fatal writes no format, nor touches one already at the destination: Perl's `Fatal` dies
+  // before `DumpFile` opens it (TeX_Job.pool.ltxml:142, :207), and initex's fatal stop jumps past `\dump` (tex.web
+  // §81-82). Errors alone still write it; the caller reports them (OXIDIZED_DESIGN_DIVERGENCES #1272).
+  let fatal_logged = latexml_core::common::error::snapshot_report_counts().fatal;
+  if fatal_logged || result.is_err() {
+    // (a logged Fatal has said why; an `Err` without one says it here)
+    let why = result
+      .err()
+      .filter(|_| !fatal_logged)
+      .map(|e| format!(" ({e})"))
+      .unwrap_or_default();
+    return Err(format!(
+      "{init_file} ended in a Fatal error{why}; no format written"
+    ));
+  }
 
   // Step 3: Compute the diff — only entries that changed.
   let diff = state::diff_snapshot(&snap);

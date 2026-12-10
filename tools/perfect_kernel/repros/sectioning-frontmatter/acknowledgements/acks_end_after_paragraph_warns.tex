@@ -1,0 +1,20 @@
+% A `\paragraph` inside acmart's {acks} closes `ltx:acknowledgements`; the `\end{acks}` passes with a Warning naming
+% the paragraph unit (OXIDIZED_DESIGN_DIVERGENCES #1275), where it erred.
+% witness: none (the advisor's acmart probes, ADV_NEXTBATCH11 §5)
+% oracle:  pdflatex 0 errors
+% engines: rust base 1 error, head 0 errors 1 warning; perl 1 error
+% expect:  0 errors, 1 warning naming <ltx:paragraph>; "Grant one." once
+% status:  RED -> GREEN (ACKBLOCK)
+\documentclass[sigconf]{acmart}
+\settopmatter{printacmref=false}\setcopyright{none}
+\begin{document}
+\title{T}\author{A}\maketitle
+\section{Intro}
+Body text.
+\begin{acks}
+We thank the referees.
+
+\paragraph{Funding} Grant one.
+\end{acks}
+After acks.
+\end{document}

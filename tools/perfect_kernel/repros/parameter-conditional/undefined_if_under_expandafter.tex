@@ -1,0 +1,32 @@
+% witness: synthetic (IFSTUBRUNOFF round-3 review S1, probe q3_expandafter_swap.tex: `\expandafter` expands an undefined
+%          `\if…` once, and the macro after it reads the closer away)
+% oracle:  pdflatex (TL 2025) 7 `!` lines (3 "Undefined control sequence", 4 "Extra \fi" / "Extra \else"); P1 and P2
+%          "Rest words.", P3 "AB Rest words.", "After words kept."
+% engines: rust base 3 errors: P1's `\iffalse` stub is read again past `\swap`'s expansion, which took its `\fi`, and
+%          skips to P2's (P1's words and P2's head lost; "P1 Rest words." is P2's tail), P3 "B Rest words." (Perl's
+%          reading); IFSTUBRUNOFF round 3 the same, no self-check firing (alone, as q3, P1 loses the rest of the file
+%          and the check fires; P2 alone loses it with no check, its macro opening `\iftrue\fi` first); perl not run
+%          (KNOWN_PERL_ERRORS #1422)
+% expect:  7 errors (3 undefined names, 3 stray `\fi`, 1 stray `\else`), 1 Warning (the stray `\else`'s "no active
+%          if-frame", as for any). A name `\expandafter` expands is TeX's undefined control sequence (tex.web §368, §370:
+%          the error, nothing skipped; `state::StubSite::ExpandedOnce`), so every paragraph is kept and P3 reads both
+%          branches, as TeX (OD #1269)
+% status:  RED -> GREEN (IFSTUBRUNOFF round 4)
+% preload: ar5iv.sty
+% row:     errors 7
+% row:     warnings 1
+% row:     has `<p xml:id="p1.1">P1 <ERROR class="undefined" xml:id="p1.1.1">\ifXs</ERROR>Rest words.</p>`
+% row:     has `<p xml:id="p2.1">P2 <ERROR class="undefined" xml:id="p2.1.1">\ifXt</ERROR>Rest words.</p>`
+% row:     has `<p xml:id="p3.1">P3 <ERROR class="undefined" xml:id="p3.1.1">\ifXk</ERROR>AB Rest words.</p>`
+% row:     has `<p xml:id="p4.1">After words kept.</p>`
+\documentclass{article}
+\begin{document}
+\def\swap#1#2{#2#1}\def\swapt#1#2{\iftrue\fi#2#1}\def\keep#1{#1}
+P1 \expandafter\swap\ifXs\fi Rest words.
+
+P2 \expandafter\swapt\ifXt\fi Rest words.
+
+P3 \expandafter\keep\ifXk A\else B\fi{} Rest words.
+
+After words kept.
+\end{document}

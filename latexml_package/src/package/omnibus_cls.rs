@@ -757,20 +757,10 @@ LoadDefinitions!({
     properties => {
       Ok(stored_map!("name" => digest_in_group(T_CS!("\\acknowledgmentsname"))?))
     });
-  // \endacknowledgments — tolerant close. A common pattern is
-  //   \begin{acknowledgments} ... \bibliography{...} \end{acknowledgments}
-  // where \bibliography opens <ltx:bibliography>; the auto_close on
-  // <ltx:acknowledgements> below cascades shut at that point, so the
-  // explicit \end{acknowledgments} would otherwise hit a malformed-close
-  // error. Check current node first; only emit </ltx:acknowledgements>
-  // when one is actually open. Driver: 2202.04803 R=1 → R=0; ~9 papers
-  // in this cluster.
+  // \endacknowledgments: `\begin{acknowledgments} … \bibliography{…} \end{acknowledgments}` auto-closes the
+  // element at the bibliography; the end then passes with a Warning naming it (OD #1275). Driver 2202.04803.
   DefConstructor!("\\endacknowledgments", sub[document, _whatsit, _props] {
-    let cur = document.get_node().clone();
-    let has_open = document.findnode("ancestor-or-self::ltx:acknowledgements", Some(&cur)).is_some();
-    if has_open {
-      document.close_element("ltx:acknowledgements")?;
-    }
+    engine::latex_constructs::end_acknowledgements(document, "acknowledgments")?;
   });
   Tag!("ltx:acknowledgements", auto_close => true);
   DefMacro!("\\acknowledgmentsname", "Acknowledgements");

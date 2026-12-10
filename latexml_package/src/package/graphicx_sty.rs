@@ -91,6 +91,16 @@ LoadDefinitions!({
   // This is used by adjustbox.
   // See \Gin@erotate, \Grot@box
 
+  // graphicx.sty:217-226: `\rotatebox` reads its `[…]` form through `\Grot@box@kv`, its bare form through
+  // `\Grot@box@std`, which realboxes.sty:299-302 `\Rotatebox` calls itself (2010.14413, 2010.15742, 2011.08018);
+  // graphics.sty has neither. Both are the constructor's two forms (graphics_sty.rs `\rotatebox`), kept under a name of
+  // their own so a document's `\rotatebox` built on them, as graphicx.sty:217's, does not call itself.
+  RawTeX!(
+    r"\let\Grot@rotatebox\rotatebox
+\long\def\Grot@box@std#1#2{\Grot@rotatebox{#1}{#2}}
+\long\def\Grot@box@kv[#1]#2#3{\Grot@rotatebox[#1]{#2}{#3}}"
+  );
+
   // Perl L45-46: LaTeXML extensions.
   DefKeyVal!("Gin", "vrml", "Semiverbatim");
   DefKeyVal!("Gin", "magnifiable", "", "true");

@@ -1,0 +1,16 @@
+% witness: none (review REV_BINDGAPS3 F4; graphicx.sty:217-219 \rotatebox over \Grot@box@kv/\Grot@box@std)
+% oracle: pdflatex 0 errors, "Before Rot middle Kv after." with both boxes rotated
+% engines: rust MAINDEC09c 1 Error (\Grot@box@std undefined); BINDGAPS3 (round 0) Fatal "Infinite expansion loop"
+%   (the readers called \rotatebox, the document's, which calls them)
+% expect: 0 Errors, 0 warnings; angles 90, 45; the text whole
+% mechanism: graphicx_sty.rs's readers call the constructor under its own name, \Grot@rotatebox
+% status: RED (BINDGAPS3 8fd38cc9ea9) -> GREEN (BINDGAPS3 round 1)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{graphicx}
+\makeatletter
+\protected\def\rotatebox{\leavevmode\@ifnextchar[\Grot@box@kv\Grot@box@std}
+\makeatother
+\begin{document}
+Before \rotatebox{90}{Rot} middle \rotatebox[origin=c]{45}{Kv} after.
+\end{document}

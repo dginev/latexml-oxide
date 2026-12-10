@@ -1,0 +1,13 @@
+% witness: 1201.6028 (svjour.cls v1.11 shipped as journal.cls, \ProvidesClass{journal}, [epj]): a class copy under
+%          another name asks for sv\CurrentOption.clo by its \DeclareOption* (journal.cls:86-94)
+% oracle:  pdflatex with the real svjour.cls renamed and svglobal.clo beside it: 0 errors; "Body.", "Read."
+% engines: rust MAINDEC09c (c97642d169a) = 2 errors (the journal check; \describelabel undefined), 1 warning;
+%          SVJOURCLOr1 (f8e1beac08b) the same (the binding answered only inside a stand-in copy)
+% expect:  0 errors, 0 warnings; svglobal_clo.rs loaded; "Body. Read."
+% status:  RED (MAINDEC09c, SVJOURCLOr1) -> GREEN (SVJOURCLOr2)
+% preload: ar5iv.sty
+\documentclass[global]{myjournal}
+\begin{document}
+Body.
+\describelabel{Read.}
+\end{document}

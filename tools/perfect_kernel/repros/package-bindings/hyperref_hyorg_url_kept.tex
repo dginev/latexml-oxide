@@ -1,0 +1,15 @@
+% witness: none (hyperref.sty:4797 `\let\HyOrg@url\url`, url.sty's `\url` before hyperref redefines it)
+% oracle: pdflatex 0 errors, "See http://example.org/a_b there."
+% engines: rust MAINDEC09c 2 Errors (`\plainurl` undefined, then `_` in text); Perl 2 Errors
+% expect: 0 Errors, 0 warnings; the URL kept whole
+% mechanism: hyperref binding `\let\HyOrg@url\url` after url loads
+% status: RED (MAINDEC09c) -> GREEN (BINDGAPS3)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{hyperref}
+\makeatletter
+\let\plainurl\HyOrg@url
+\makeatother
+\begin{document}
+See \plainurl{http://example.org/a_b} there.
+\end{document}

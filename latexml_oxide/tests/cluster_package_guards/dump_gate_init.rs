@@ -44,31 +44,54 @@ fn brace_catcode_records(dump: &str) -> Vec<&str> {
 /// Run `latexml_oxide --init=<init>` in a tempdir, as release-dumps.yml does
 /// (`LATEXML_INIT_DEBUG=1` keeps every diagnostic visible), writing the dump to
 /// `--dest`. Returns (ANSI-stripped stderr+stdout, dump text).
-fn run_init(init: &str) -> (String, String) {
+fn run_init(init: &str) -> (String, String) { run_init_with(init, &[]) }
+
+/// [`run_init`] with extra child-process environment (a `TEXINPUTS` shadow).
+fn run_init_with(init: &str, env: &[(&str, String)]) -> (String, String) {
+  let workdir = tempfile::tempdir().expect("create tempdir");
+  let (success, log, dump) = run_init_in(workdir.path(), init, env);
+  assert!(success, "--init={init} failed\n{log}");
+  (log, dump.unwrap_or_default())
+}
+
+/// `latexml_oxide --init=<init>` in `workdir` under `LATEXML_INIT_DEBUG=1`, the dump to `workdir/format.dump.txt`.
+/// Returns (exit success, ANSI-stripped stderr+stdout, the dump file's text if there is one).
+fn run_init_in(
+  workdir: &Path,
+  init: &str,
+  env: &[(&str, String)],
+) -> (bool, String, Option<String>) {
   let bin = env!("CARGO_BIN_EXE_latexml_oxide");
   assert!(Path::new(bin).is_file(), "binary not staged at {bin}");
-  let workdir = tempfile::tempdir().expect("create tempdir");
-  let dest = workdir.path().join("format.dump.txt");
+  let dest = workdir.join("format.dump.txt");
   let output = Command::new(bin)
     .arg(format!("--init={init}"))
     .arg(format!("--dest={}", dest.display()))
     .env("LATEXML_INIT_DEBUG", "1")
-    .current_dir(workdir.path())
+    .envs(env.iter().map(|(key, value)| (key, value)))
+    .current_dir(workdir)
     .output()
     .expect("spawn latexml_oxide --init");
-  assert!(
-    output.status.success(),
-    "--init={init} exited {:?}",
-    output.status
-  );
   let log = format!(
     "{}{}",
     String::from_utf8_lossy(&output.stderr),
     String::from_utf8_lossy(&output.stdout)
   )
   .replace('\u{1b}', "");
-  let dump = std::fs::read_to_string(&dest).unwrap_or_default();
-  (log, dump)
+  (
+    output.status.success(),
+    log,
+    std::fs::read_to_string(&dest).ok(),
+  )
+}
+
+/// The `Error:` and `Fatal:` lines of an init log, counted apart.
+fn errors_and_fatals(log: &str) -> (usize, Vec<&str>) {
+  let errors = log.lines().filter(|l| l.starts_with("Error:")).count();
+  (
+    errors,
+    log.lines().filter(|l| l.starts_with("Fatal:")).collect(),
+  )
 }
 
 /// Convert `tex` with the CLI binary in a tempdir, with no preload (so a document without `\documentclass` stays plain
@@ -114,6 +137,172 @@ fn latex_ltx_init_has_zero_errors() {
   ] {
     assert!(has_record(&dump, record), "dump lacks record {record:?}");
   }
+}
+
+/// The tree's path of `name`, by `kpsewhich`.
+fn kpsewhich(name: &str) -> Option<String> {
+  Command::new("kpsewhich")
+    .arg(name)
+    .output()
+    .ok()
+    .map(|out| String::from_utf8_lossy(&out.stdout).trim().to_string())
+    .filter(|path| !path.is_empty())
+}
+
+/// A tree whose glyphtounicode.tex ends with `\input glyphtounicode-cmex` (TeX Live configured for pdfTeX's math-text
+/// extraction, issue 1277) builds the latex format: `\pdftexrevision` is the tree's pdfTeX, so latex.ltx:22153-22166
+/// reads the file by `\input`, not inside the `\edef` of its pre-1.40.22 branch, where LaTeX's `\input` breaks (pdftex
+/// at revision 19 errs the same). Red (MAINDEC09d): Errors from "Argument of \@iinput has an extra }", then
+/// Fatal:oom. The file is a copy ahead of the tree's on `TEXINPUTS`; skipped where the tree has none of the two files.
+#[test]
+fn latex_ltx_init_reads_a_glyphtounicode_that_inputs_another() {
+  let (Some(glyphs), Some(_)) = (
+    kpsewhich("glyphtounicode.tex"),
+    kpsewhich("glyphtounicode-cmex.tex"),
+  ) else {
+    eprintln!("SKIP: this TeX tree has no glyphtounicode.tex or glyphtounicode-cmex.tex");
+    return;
+  };
+  let shadow = tempfile::tempdir().expect("create tempdir");
+  let mut text = std::fs::read_to_string(&glyphs).expect("read glyphtounicode.tex");
+  text.push_str("\\input glyphtounicode-cmex\n");
+  std::fs::write(shadow.path().join("glyphtounicode.tex"), text).expect("write the copy");
+  // kpathsea's path separator: `;` on Windows, where `:` follows the drive letter.
+  let sep = if cfg!(windows) { ';' } else { ':' };
+  let texinputs = format!("{}{sep}", shadow.path().display());
+  let (log, dump) = run_init_with("latex.ltx", &[("TEXINPUTS", texinputs)]);
+  assert_eq!(init_error_count(&log), 0, "{log}");
+  assert!(!dump.is_empty(), "no dump written\n{log}");
+  // (the copy is read, then the file its last line inputs, inside it)
+  let copy = shadow.path().join("glyphtounicode.tex");
+  let read = |path: &str| log.find(&format!(" {path}..."));
+  let (Some(outer), Some(inner)) = (
+    read(&copy.display().to_string()),
+    read(&kpsewhich("glyphtounicode-cmex.tex").unwrap_or_default()),
+  ) else {
+    panic!("the copy or glyphtounicode-cmex.tex was not read\n{log}");
+  };
+  assert!(outer < inner, "{log}");
+  assert!(has_record(&dump, "V\tglyphtounicode-cmex_raw_loaded\tB\t1"));
+}
+
+/// A latex init that errs on and on stops at the error cap and writes no format (DG 2026-12-09, issue 1277): Perl's
+/// `MAX_ERRORS` of 100 (State.pm:96) ends it in `Fatal:TooManyErrors` at the 101st Error, as initex stops at "That
+/// makes 100 errors" (tex.web §82) and never reaches `\dump`. The shape is latex.ltx's pre-1.40.22 reader, kept by a
+/// shadow glyphtounicode.tex, around a file whose LaTeX `\input` an `\edef` cannot run. Red (c035b642c5b): 533,271
+/// Errors, then `Fatal:Timeout:PushbackLimit`, and the dump written. Skipped where latex.ltx reads no glyphtounicode.tex.
+#[test]
+fn latex_ltx_init_stops_at_the_error_cap_and_writes_no_format() {
+  let reads_glyphs = kpsewhich("latex.ltx")
+    .and_then(|path| std::fs::read_to_string(path).ok())
+    .is_some_and(|ltx| ltx.contains("glyphtounicode"));
+  if !reads_glyphs {
+    eprintln!("SKIP: this tree's latex.ltx reads no glyphtounicode.tex");
+    return;
+  }
+  let shadow = tempfile::tempdir().expect("create tempdir");
+  std::fs::write(
+    shadow.path().join("glyphtounicode.tex"),
+    "\\begingroup\\everyeof{\\noexpand}\\endlinechar-1 \
+     \\edef\\x{\\endgroup\\everyjob{\\the\\everyjob\\@@input zzgtu }}\\x\n",
+  )
+  .expect("write the shadow");
+  std::fs::write(
+    shadow.path().join("zzgtu.tex"),
+    "\\pdfglyphtounicode{A}{0041}\n\\input glyphtounicode-cmex\n",
+  )
+  .expect("write zzgtu.tex");
+  let sep = if cfg!(windows) { ';' } else { ':' };
+  let texinputs = format!("{}{sep}", shadow.path().display());
+  let workdir = tempfile::tempdir().expect("create tempdir");
+  let (success, log, dump) = run_init_in(workdir.path(), "latex.ltx", &[("TEXINPUTS", texinputs)]);
+  assert!(!success, "{log}");
+  assert_eq!(
+    errors_and_fatals(&log),
+    (101, vec![
+      "Fatal:TooManyErrors:MaxLimit(100) Too many errors (> 100)!"
+    ]),
+    "{log}"
+  );
+  assert!(
+    log.contains("Format dump failed: latex.ltx ended in a Fatal error; no format written"),
+    "{log}"
+  );
+  assert_eq!(dump, None, "a format was written\n{log}");
+}
+
+/// An init that ends in a Fatal writes no format and leaves the file already at its destination as it was (Perl's
+/// `Fatal` dies before `DumpFile` opens it, TeX_Job.pool.ltxml:142, :207): the error cap on a plain-kind init of its
+/// own, needing no TeX tree, and a Fatal of another kind, the pushback limit of a macro that doubles its argument. Red
+/// (c035b642c5b): exit 1 with the dump written over the old file, the cap's run at 501 Errors (the consecutive limit).
+#[test]
+fn an_init_that_ends_in_a_fatal_writes_no_format() {
+  let preamble = "\\catcode`\\{=1 \\catcode`\\}=2 \\catcode`\\#=6\n";
+  for (name, body, errors, fatal) in [
+    (
+      "plaincap.tex",
+      "\\def\\a{\\errmessage{again}\\a}\\a\n",
+      101,
+      "Fatal:TooManyErrors:MaxLimit(100) Too many errors (> 100)!",
+    ),
+    (
+      "plaindouble.tex",
+      "\\def\\a#1{\\a{#1#1}}\\a x\n",
+      0,
+      "Fatal:Timeout:PushbackLimit Pushback limit of 5000000 exceeded, infinite loop?",
+    ),
+  ] {
+    let workdir = tempfile::tempdir().expect("create tempdir");
+    std::fs::write(
+      workdir.path().join(name),
+      format!("{preamble}{body}\\def\\kept{{yes}}\n"),
+    )
+    .expect("write the init file");
+    let old = "an earlier format\n";
+    std::fs::write(workdir.path().join("format.dump.txt"), old).expect("write the earlier format");
+    let (success, log, dump) = run_init_in(workdir.path(), name, &[]);
+    assert!(!success, "{name}\n{log}");
+    assert_eq!(
+      errors_and_fatals(&log),
+      (errors, vec![fatal]),
+      "{name}\n{log}"
+    );
+    assert!(
+      log.contains(&format!(
+        "Format dump failed: {name} ended in a Fatal error; no format written"
+      )),
+      "{name}\n{log}"
+    );
+    assert_eq!(
+      dump.as_deref(),
+      Some(old),
+      "{name}: the earlier format changed\n{log}"
+    );
+  }
+}
+
+/// An init that logs Errors and no Fatal writes its format and fails (DG 2026-12-09): the dump is there to be diffed
+/// against a clean one, and the exit is nonzero, where Perl's is 0. Red (c035b642c5b): exit 0.
+#[test]
+fn an_init_with_errors_writes_its_format_and_fails() {
+  let workdir = tempfile::tempdir().expect("create tempdir");
+  std::fs::write(
+    workdir.path().join("plainerrs.tex"),
+    "\\catcode`\\{=1 \\catcode`\\}=2\n\\errmessage{one}\n\\errmessage{two}\n\\errmessage{three}\n\\def\\kept{yes}\n",
+  )
+  .expect("write the init file");
+  let (success, log, dump) = run_init_in(workdir.path(), "plainerrs.tex", &[]);
+  assert!(!success, "{log}");
+  assert_eq!(errors_and_fatals(&log), (3, vec![]), "{log}");
+  assert!(
+    log.contains("Format dump written with 3 error(s)\n"),
+    "{log}"
+  );
+  let dump = dump.unwrap_or_default();
+  assert!(
+    has_record(&dump, "M\t\\kept\tE\t\\kept\t0\t\t11:y,11:e,11:s\t\t"),
+    "dump lacks \\kept\n{dump}"
+  );
 }
 
 /// The plain init: zero errors, no brace catcode (plain.tex:11-12 restores

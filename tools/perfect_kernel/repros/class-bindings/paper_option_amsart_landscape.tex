@@ -1,0 +1,11 @@
+% witness: none (amsart's own paper options, amsart.cls:97-101)
+% oracle: pdflatex 0 errors, "PW=845.04684pt PH=597.50787pt"
+% engines: rust MAINDEC09c letter paper (ams_core_cls.rs declared the options without a body); Perl the same
+% expect: 0 Errors, 0 warnings; PW=845.04684pt PH=597.50787pt
+% mechanism: ams_core_cls.rs / amsbook_cls.rs `a4paper`, `letterpaper`, `landscape` as amsart.cls declares them
+% status: RED (MAINDEC09c) -> GREEN (BINDGAPS3)
+% preload: ar5iv.sty
+\documentclass[a4paper,landscape]{amsart}
+\begin{document}
+Paper PW=\the\paperwidth\ PH=\the\paperheight\ TW=\the\textwidth. After.
+\end{document}

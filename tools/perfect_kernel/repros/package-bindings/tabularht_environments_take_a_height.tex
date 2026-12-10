@@ -1,0 +1,35 @@
+% witness: none on arXiv uses the environments (2009.06413, 2102.01824, 2205.06372 load `[vlines]{tabularht}`); the
+%          manual's forms (tabularht.pdf §1): `{<dim>}`, `{to=<dim>}`, `{spread=<dim>}`, spaces around `=`, each
+%          environment, one nested in a cell
+% oracle:  pdflatex 0 `!`, every cell's word typeset
+% engines: rust MAINDEC09d: 4 errors (tabularht.sty's `\@array` patch runs off the file), every word kept; Perl 12
+%          errors (each environment undefined, 8 stray `&`), 1 warning (no binding)
+% expect:  0 errors, 0 warnings; each environment the kernel's tabular/array/tabularx with the cells as written
+% status:  RED (MAINDEC09d) -> GREEN (pk/RAWBIND2)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 8 `<tabular `
+% row:     has `<tr xml:id="p1.1.1"> <td align="left" xml:id="p1.1.1.1">a</td> <td align="left" xml:id="p1.1.1.2">b</td> </tr>`
+% row:     has `<tr xml:id="p1.2.1"> <td align="left" xml:id="p1.2.1.1">c</td> <td align="left" xml:id="p1.2.1.2">d</td> </tr>`
+% row:     has `<tr xml:id="p1.3.1"> <td align="left" xml:id="p1.3.1.1">e</td> <td align="left" xml:id="p1.3.1.2">f</td> </tr>`
+% row:     has `<tabular vattach="top" xml:id="p1.4"> <tbody> <tr xml:id="p1.4.1"> <td align="left" xml:id="p1.4.1.1">q</td> <td align="left" xml:id="p1.4.1.2">r</td> </tr>`
+% row:     has `<tr xml:id="p2.1.1"> <td align="left" xml:id="p2.1.1.1">g</td> <td align="left" xml:id="p2.1.1.2">h</td> </tr>`
+% row:     has `<tr xml:id="p2.2.1"> <td align="left" xml:id="p2.2.1.1">i</td> <td align="left" xml:id="p2.2.1.2"><inline-block vattach="top" xml:id="p2.2.1.2.1"> <p xml:id="p2.2.1.2.1.1">j</p> </inline-block></td> </tr>`
+% row:     has `<XMRow xml:id="p2.m1.1.1.1"> <XMCell align="center" xml:id="p2.m1.1.1.1.1"> <XMTok font="italic" role="UNKNOWN">k</XMTok> </XMCell> <XMCell align="center" xml:id="p2.m1.1.1.1.2"> <XMTok font="italic" role="UNKNOWN">l</XMTok> </XMCell> </XMRow>`
+% row:     has `<tr xml:id="p3.1.1"> <td align="left" xml:id="p3.1.1.1">m</td> <td align="left" xml:id="p3.1.1.2"><tabular vattach="middle" xml:id="p3.1.1.2.1"> <tr xml:id="p3.1.1.2.1.1"> <td align="left" xml:id="p3.1.1.2.1.1.1">n</td> </tr> </tabular></td> </tr>`
+\documentclass{article}
+\usepackage{tabularx}
+\usepackage{tabularht}
+\begin{document}
+\begin{tabularht}{2cm}{ll}a & b\end{tabularht}
+\begin{tabularht}{to=1in}{ll}c & d\end{tabularht}
+\begin{tabularht}{spread=0pt}{ll}e & f\end{tabularht}
+\begin{tabularht}{to = 1in}[t]{ll}q & r\end{tabularht}
+
+\begin{tabularht*}{3cm}{5cm}{ll}g & h\end{tabularht*}
+\begin{tabularhtx}{2cm}{5cm}{lX}i & j\end{tabularhtx}
+$\begin{arrayht}{1cm}{cc} k & l \end{arrayht}$
+
+\begin{tabularht}{3cm}{ll}m & \begin{tabularht}{1cm}{l}n\end{tabularht}\end{tabularht}
+\end{document}

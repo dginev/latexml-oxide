@@ -16,7 +16,7 @@ use crate::{
   },
   definition::{BeforeDigestClosure, ConditionalClosure, Definition, DigestionClosure},
   document::Document,
-  gullet,
+  gullet::{self, SkipInput},
   parameter::Parameters,
   pin,
   state::*,
@@ -165,19 +165,94 @@ impl Definition for Conditional {
   }
 }
 
+/// The skip of a conditional's false branch over `input` (`Conditional::skip_conditional_body`): the token it
+/// skipped to, `None` when it fell off the end. `nskips`: 0 skips to `\fi`, -1 to `\else` or `\fi`, n to the n-th `\or`,
+/// else `\else` or `\fi`. A dry run ([`gullet::input_closes_conditional`]) counts levels only: the conditional it asks
+/// about has no frame yet, and none of the skipped text's conditionals open one.
+pub fn skip_conditional_to(nskips: i64, input: &mut SkipInput) -> Result<Option<Token>> {
+  let live = matches!(input, SkipInput::Live);
+  let mut level = 1;
+  let mut n_ors = 0;
+  // NOTE: Open-coded manipulation of if_stack!
+  // [we're only reading tokens & looking up, so state::shouldn't change behind our backs]
+  while let Some((t, cond_type)) = gullet::read_next_conditional_in(input)? {
+    match cond_type {
+      ConditionalType::If => level += 1, //  Found a \ifxx of some sort
+      ConditionalType::Fi if !live => {
+        level -= 1;
+        if level == 0 {
+          return Ok(Some(t));
+        }
+      },
+      ConditionalType::Fi => {
+        // Found a \fi
+        if let Some(stack_frame) = pop_if_frame() {
+          if !is_local_frame(&stack_frame) {
+            // But is it for a condition nested in the test clause?
+            // then DO pop that conditional's frame; it's DONE!
+          } else {
+            level -= 1;
+            if level == 0 {
+              // otherwise, if no more nesting, we're done.
+              // Done with this frame, keep it removed
+              return Ok(Some(t)); // AND Return the finishing token.
+            }
+            push_if_frame(stack_frame);
+          }
+        }
+      },
+      other_type => {
+        if level > 1 {
+          // Ignore: \else,\or nested in the body.
+        } else if other_type == ConditionalType::Or {
+          n_ors += 1;
+          if n_ors == nskips {
+            return Ok(Some(t));
+          }
+        } else if other_type == ConditionalType::Else && nskips != 0 {
+          if !live {
+            return Ok(Some(t));
+          }
+          // Found \else and we're looking for one?
+          // Make sure this \else is NOT for a nested \if that is part of the test clause!
+          if let Some(stack_frame) = top_if_frame()
+            && is_local_frame(&stack_frame)
+          {
+            // No need to actually call elseHandler, but note that we've seen an \else!
+            stack_frame.borrow_mut().elses = true;
+            return Ok(Some(t));
+          }
+        }
+      },
+    };
+  }
+  Ok(None)
+}
+
+thread_local! {
+  /// The undefined `\ifX` a dry run last predicted closed ([`note_predicted_closed`]), until the next if-frame opens.
+  static PREDICTED_CLOSED: std::cell::Cell<Option<Token>> = const { std::cell::Cell::new(None) };
+}
+
+/// Notes that `token`'s input was predicted to close it ([`gullet::input_closes_conditional`]), and so it is stubbed
+/// as `\iffalse`: the next if-frame, its use, is marked [`IfFrame::predicted_closed`].
+pub fn note_predicted_closed(token: Token) { PREDICTED_CLOSED.set(Some(token)); }
+
 /// A Frame of data for the currently active conditional, stored in State
 #[derive(Debug, Clone, PartialEq)]
 pub struct IfFrame {
   /// the token which started the conditional
-  pub token:   Token,
+  pub token:            Token,
   /// source location of the conditional start
-  pub start:   Locator,
+  pub start:            Locator,
   /// flag: currently parsing the test
-  pub parsing: bool,
+  pub parsing:          bool,
   /// flag: already seen an else at this level
-  pub elses:   bool,
+  pub elses:            bool,
   /// in nested conditionals, give each an id
-  pub ifid:    i64,
+  pub ifid:             i64,
+  /// the use of an undefined `\ifX` whose input a dry run predicted would close it ([`note_predicted_closed`])
+  pub predicted_closed: bool,
 }
 
 impl Conditional {
@@ -203,7 +278,12 @@ impl Conditional {
       parsing: true,
       elses: false,
       ifid,
+      predicted_closed: false,
     }));
+    if let Some(predicted) = PREDICTED_CLOSED.take() {
+      let mut frame = if_frame.borrow_mut();
+      frame.predicted_closed = frame.token == predicted;
+    }
     // (Perl's `local $LaTeXML::IFFRAME`, Conditional.pm:66: the frame goes however the conditional ends, an `Err` too)
     let _if_frame_guard = local_ifframe_guard(Some(Rc::clone(&if_frame)));
     push_if_frame(Rc::clone(&if_frame));
@@ -262,56 +342,24 @@ impl Conditional {
   // The inner \ifx should expand to "XY junk", since A==A
   // Return the token we've skipped to, and the frame that this applies to.
   fn skip_conditional_body(&self, nskips: i64) -> Result<Tokens> {
-    let mut level = 1;
-    let mut n_ors = 0;
-    // NOTE: Open-coded manipulation of if_stack!
-    // [we're only reading tokens & looking up, so state::shouldn't change behind our backs]
-    loop {
-      let (t, cond_type) = match gullet::read_next_conditional()? {
-        Some((tok, typ)) => (Tokens!(tok), Some(typ)),
-        None => (Tokens!(), None),
-      };
-      match cond_type {
-        None => break,
-        Some(ConditionalType::If) => level += 1, //  Found a \ifxx of some sort
-        Some(ConditionalType::Fi) => {
-          // Found a \fi
-          if let Some(stack_frame) = pop_if_frame() {
-            if !is_local_frame(&stack_frame) {
-              // But is it for a condition nested in the test clause?
-              // then DO pop that conditional's frame; it's DONE!
-            } else {
-              level -= 1;
-              if level == 0 {
-                // otherwise, if no more nesting, we're done.
-                // Done with this frame, keep it removed
-                return Ok(t); // AND Return the finishing token.
-              }
-              push_if_frame(stack_frame);
-            }
-          }
-        },
-        Some(other_type) => {
-          if level > 1 {
-            // Ignore: \else,\or nested in the body.
-          } else if other_type == ConditionalType::Or {
-            n_ors += 1;
-            if n_ors == nskips {
-              return Ok(t);
-            }
-          } else if other_type == ConditionalType::Else && nskips != 0 {
-            // Found \else and we're looking for one?
-            // Make sure this \else is NOT for a nested \if that is part of the test clause!
-            if let Some(stack_frame) = top_if_frame()
-              && is_local_frame(&stack_frame)
-            {
-              // No need to actually call elseHandler, but note that we've seen an \else!
-              stack_frame.borrow_mut().elses = true;
-              return Ok(t);
-            }
-          }
-        },
-      };
+    if let Some(t) = skip_conditional_to(nskips, &mut SkipInput::Live)? {
+      return Ok(Tokens!(t));
+    }
+    let frame = get_ifframe();
+    // The self-check of the dry run that made this `\ifX` Perl's `\iffalse` stub: its own skip ran off after all.
+    if let Some(frame) = &frame
+      && frame.borrow().predicted_closed
+    {
+      let token = frame.borrow().token;
+      Error!(
+        "internal",
+        token,
+        s!(
+          "The undefined {} was defined as with \\newif because its input was predicted to close it, but its skip \
+           fell off the end: text was lost",
+          token.stringify()
+        )
+      );
     }
     Error!(
       "expected",
@@ -319,7 +367,7 @@ impl Conditional {
       self,
       s!(
         "Missing \\fi or \\else, conditional fell off end. Conditional started at {}",
-        get_ifframe().map_or_else(String::new, |frame| frame.borrow().start.to_string())
+        frame.map_or_else(String::new, |frame| frame.borrow().start.to_string())
       )
     );
     Ok(Tokens!())
@@ -531,17 +579,85 @@ mod tests {
     assert_eq!(open_conditional_count(), 0, "the test's Err");
     // `\else` of a true branch breaching the budget while it skips to `\fi`
     let frame = Rc::new(RefCell::new(IfFrame {
-      token:   T_CS!("\\iftrue"),
-      start:   Locator::default(),
-      parsing: false,
-      elses:   false,
-      ifid:    1,
+      token:            T_CS!("\\iftrue"),
+      start:            Locator::default(),
+      parsing:          false,
+      elses:            false,
+      ifid:             1,
+      predicted_closed: false,
     }));
     push_if_frame(Rc::clone(&frame));
     let else_ = conditional("\\else", ConditionalType::Else, None);
     assert!(read_budget_failed(&else_, "\\else"));
     assert_eq!(open_conditional_count(), 0, "the else's skip's Err");
     pop_if_frame();
+  }
+
+  /// The self-check of an undefined `\ifX` stubbed as `\iffalse` because a dry run of its skip found it closed
+  /// (`gullet::input_closes_conditional`): a skip of that use that falls off the end anyway raises an `internal` Error
+  /// naming it, beside the skip's own. Desynchronised by hand here: the dry run and the skip share one routine, so no
+  /// input makes them disagree. The note goes to the next if-frame only, and only for the name it was made for.
+  #[test]
+  fn a_stub_predicted_closed_whose_skip_runs_off_is_an_internal_error() {
+    use crate::{
+      common::local_assignments::{
+        expire_current_token, initialize_localized, local_current_token,
+      },
+      gullet::{reading_from_mouth, unread},
+      mouth::Mouth,
+      util::logger::{bind_log, flush_log},
+    };
+    let iffalse = Conditional {
+      cs: T_CS!("\\iffalse"),
+      test: Some(Rc::new(|_| Ok(false))),
+      conditional_type: ConditionalType::If,
+      ..Conditional::default()
+    };
+    // `\ifX` invoked as `\iffalse` over a text with no `\fi`: the log's Error lines
+    let run_off = |noted: Option<&str>| -> Vec<String> {
+      if let Some(cs) = noted {
+        note_predicted_closed(T_CS!(cs));
+      }
+      bind_log();
+      local_current_token(T_CS!("\\ifX"));
+      reading_from_mouth(Mouth::default(), || {
+        unread(Tokens::new(vec![T_LETTER!("a"); 3]));
+        iffalse.invoke(false)
+      })
+      .unwrap();
+      expire_current_token();
+      flush_log()
+        .lines()
+        .filter(|line| line.starts_with("Error:"))
+        .map(|line| {
+          line
+            .split_whitespace()
+            .next()
+            .unwrap_or_default()
+            .to_string()
+        })
+        .collect()
+    };
+    let _ = crate::util::logger::init(log::LevelFilter::Warn);
+    initialize_report();
+    initialize_localized();
+    assert_eq!(run_off(None), ["Error:expected:\\fi"], "unpredicted");
+    assert_eq!(
+      run_off(Some("\\ifX")),
+      ["Error:internal:\\ifX", "Error:expected:\\fi"],
+      "predicted closed"
+    );
+    assert_eq!(run_off(None), ["Error:expected:\\fi"], "the note is spent");
+    assert_eq!(
+      run_off(Some("\\ifY")),
+      ["Error:expected:\\fi"],
+      "another name's note"
+    );
+    assert_eq!(
+      run_off(None),
+      ["Error:expected:\\fi"],
+      "that note is spent too"
+    );
   }
 
   #[test]

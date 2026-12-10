@@ -1,0 +1,15 @@
+% witness: 2010.14413, 2010.15742, 2011.08018 (`\usepackage[graphicx]{realboxes}`, a rotated table)
+% oracle: pdflatex 0 errors; realboxes.sty:299-302 `\Rotatebox` calls graphicx.sty:217-226 `\Grot@box@kv`/`\Grot@box@std`
+% engines: rust MAINDEC09c 1 Error (`\Grot@box@std` undefined; the box unrotated); Perl 1 Error (`\Rotatebox` undefined)
+% expect: 0 Errors, 0 warnings; the table rotated 90 degrees
+% mechanism: graphicx binding `\Grot@box@std`/`\Grot@box@kv` over the `\rotatebox` constructor
+% status: RED (MAINDEC09c) -> GREEN (BINDGAPS3)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage[graphicx]{realboxes}
+\begin{document}
+\begin{table}
+\Rotatebox{90}{\begin{tabular}{cc}Cell one & Cell two\\ Cell three & Cell four\end{tabular}}
+\caption{Rotated table.}
+\end{table}
+\end{document}

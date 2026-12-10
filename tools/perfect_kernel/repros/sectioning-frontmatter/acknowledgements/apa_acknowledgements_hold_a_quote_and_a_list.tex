@@ -1,0 +1,25 @@
+% apa.cls's `\acknowledgements{…}` is a frontmatter item (`\lx@add@frontmatter`, OD #763): a quote and a list in it
+% stay inside `ltx:acknowledgements` (OD #1275), where they and the text after them fell out into the document
+% unreported; its paragraph break stays a line break (OD #766: the element still holds no `ltx:p`).
+% witness: none (apa.cls:461)
+% oracle:  pdflatex 0 errors, the quote and the list in the author note
+% engines: rust base 0 errors 1 warning (the class's), the blocks outside; head the same counts, inside; perl 0 errors
+% expect:  0 errors, 1 warning (the class's); the quote, the break and the itemize inside the acknowledgements
+% status:  RED -> GREEN (ACKBLOCK)
+\documentclass[doc]{apa}
+\title{A Title}
+\author{Ann Author}
+\affiliation{Some University}
+\abstract{The abstract text here.}
+\acknowledgements{We thank the funding agency:
+\begin{quote}Quoted thanks.\end{quote}
+and the referees.
+
+Correspondence to:
+\begin{itemize}\item A. Author\end{itemize}
+at the address.}
+\begin{document}
+\maketitle
+\section{Intro}
+Body text.
+\end{document}
