@@ -185,13 +185,14 @@ fn iopart_ead_after_all_addresses_takes_no_mark() {
 }
 
 /// Each iopart `\author` is a group whose `\address` and `\ead` follow it (iopart.cls:225-231): yy2@ is B. Maier's,
-/// his group's only author; zq1@, under a group of two, the author block's. Red (78f r1): both on the block; int47a: the
+/// his group's only author; zq1@, under a group of two, the author block's; KIT both A. Bal's and C. Cole's, printed under
+/// their line (OMNIJOINTAUTHOR; C. Cole's alone before, the last author's). Red (78f r1): both on the block; int47a: the
 /// last author's each. Witness 2311.17496. Repro sectioning-frontmatter/iopart_author_groups_own_their_ead.
 #[test]
 fn iopart_author_groups_own_their_ead() {
   let xml = convert_repro!("iopart_author_groups_own_their_ead.tex");
   assert_eq!(creators(&xml), [
-    creator(true, "A. Bal", ""),
+    creator(true, "A. Bal", &contact("affiliation", "KIT, Karlsruhe")),
     creator(false, "C. Cole", &contact("affiliation", "KIT, Karlsruhe")),
     creator(
       false,
@@ -206,13 +207,21 @@ fn iopart_author_groups_own_their_ead() {
   ]);
 }
 
-/// `\ead{a@x and b@y}` is an address each, each on the author it spells. Red (78f r1, int47a): one contact on Bob
-/// Baker. Witnesses 0710.2104, 1003.0073. Repro sectioning-frontmatter/iopart_ead_and_list_is_an_address_each.
+/// `\ead{a@x and b@y}` is an address each, each on the author it spells; the `\address` both names' (OMNIJOINTAUTHOR;
+/// Bob Baker's alone before). Red (78f r1, int47a): one contact on Bob Baker. Witnesses 0710.2104, 1003.0073. Repro sectioning-frontmatter/iopart_ead_and_list_is_an_address_each.
 #[test]
 fn iopart_ead_and_list_is_an_address_each() {
   let xml = convert_repro!("iopart_ead_and_list_is_an_address_each.tex");
   assert_eq!(creators(&xml), [
-    creator(true, "Ann Able", &email("id1", "able@x.org")),
+    creator(
+      true,
+      "Ann Able",
+      &format!(
+        "{} {}",
+        contact("affiliation", "Univ A, Town"),
+        email("id1", "able@x.org")
+      )
+    ),
     creator(
       false,
       "Bob Baker",
@@ -504,7 +513,8 @@ fn jheppub_note_number_carried_by_two_stays_the_blocks() {
 }
 
 /// An `\ead` belongs to the author group it follows (iopart.cls:225-231): zq1@, under A. Bal and C. Cole, is not B.
-/// Maier's, though he alone is marked corresponding in the next group; it stays the author block's. Red (78f r2): B.
+/// Maier's, though he alone is marked corresponding in the next group; it stays the author block's; KIT both names'
+/// (OMNIJOINTAUTHOR). Red (78f r2): B.
 /// Maier's. Witness 2311.17496. Repro sectioning-frontmatter/iopart_ead_corresponding_author_of_another_group (rev78f2
 /// probe i1).
 #[test]
@@ -512,7 +522,7 @@ fn iopart_ead_corresponding_author_of_another_group() {
   let xml = convert_repro!("iopart_ead_corresponding_author_of_another_group.tex");
   // (P4b2b: the names' printed marks, as pdflatex prints them)
   assert_eq!(creators(&xml), [
-    creator(true, "A. Bal", ""),
+    creator(true, "A. Bal", &contact("affiliation", "KIT, Karlsruhe")),
     creator(false, "C. Cole", &contact("affiliation", "KIT, Karlsruhe")),
     // (97e, iopart written: the `$^*$` line the legend of B. Maier's mark, a correspondence note; zq1@ the block's still,
     // the corresponding step looking within the `\ead`'s group, `resolver::post::answer_sequence`)

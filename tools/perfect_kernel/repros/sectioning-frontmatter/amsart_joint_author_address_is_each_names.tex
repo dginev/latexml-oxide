@@ -1,0 +1,17 @@
+% witness: quant-ph0408146 (the same shape under kapproc); amsart's \address (ams_support_sty.rs, no `annotate=`)
+% oracle:  pdflatex 0 errors: "ANN ABLE AND BOB BAKER", and at the end "Univ X / Email address: able@x.org"
+% engines: base 396c2bea29f: Univ X Bob Baker's, able@x.org Ann Able's (spelled); Perl: one creator "Ann Able and Bob
+%          Baker" (ams_support.sty.ltxml's \author is \lx@add@author)
+% expect:  0 errors; Univ X each name's; able@x.org Ann's, the name it spells
+%          (perfect_kernel_batchomnijointauthor::amsart_joint_author_address_is_each_names)
+% status:  GREEN (batch OMNIJOINTAUTHOR)
+\documentclass{amsart}
+\begin{document}
+\title{Title}
+\author{Ann Able and Bob Baker}
+\address{Univ X}
+\email{able@x.org}
+\maketitle
+\section{Intro}
+Text.
+\end{document}

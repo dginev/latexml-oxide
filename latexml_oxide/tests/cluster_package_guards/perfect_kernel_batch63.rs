@@ -399,7 +399,8 @@ fn author_aastex_mark_after_comma_is_the_name_before() {
 }
 
 /// 63e: amsart's `\author{Klemens Fellner and Bao Quoc Tang}` names two (1708.01427, 1012.2719; Perl ams_support.sty.ltxml:99
-/// makes one). Repro sectioning-frontmatter/author_per_author_class_and_list_splits.
+/// makes one), the `\address` after it both's (OMNIJOINTAUTHOR; Tang's alone before). Repro
+/// sectioning-frontmatter/author_per_author_class_and_list_splits.
 #[test]
 fn author_per_author_class_and_list_splits() {
   assert_creators(
@@ -407,7 +408,7 @@ fn author_per_author_class_and_list_splits() {
       "../../../tools/perfect_kernel/repros/sectioning-frontmatter/author_per_author_class_and_list_splits.tex"
     ),
     &[
-      "<creator role=\"author\"><personname>Klemens Fellner</personname></creator>",
+      "<creator role=\"author\"><personname>Klemens Fellner</personname><contact name=\"Address:\u{a0}\" role=\"address\">Institute of Mathematics, University of Graz</contact></creator>",
       "<creator before=\" and \" role=\"author\"><personname>Bao Quoc Tang</personname><contact name=\"Address:\u{a0}\" role=\"address\">Institute of Mathematics, University of Graz</contact></creator>",
     ],
   );

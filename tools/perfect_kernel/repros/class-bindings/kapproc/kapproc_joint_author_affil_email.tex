@@ -1,0 +1,18 @@
+% witness: quant-ph0408146 (one \affil and an \email after a joint \author); the e-mail shape of 1110.4868, 1910.08220,
+%          2001.07138, 2109.10467, astro-ph9803258 (an address no name spells after a joint line)
+% oracle:  pdflatex (quant-ph0408146's kapproc.cls) 0 errors: "Ann Able, Bob Baker, and Cy Cole / Univ X / office@x.org":
+%          the address printed once under the whole line, no name it spells
+% engines: base 396c2bea29f: Univ X and office@x.org both Cy Cole's; OMNIJOINTAUTHOR r0: office@x.org a nameless creator
+% expect:  0 errors; Univ X each name's; office@x.org stays Cy Cole's, where Perl's rule puts it (no nameless creator,
+%          FMNAMELESS; row JOINTEMAILNOTE: a document-level e-mail note)
+%          (perfect_kernel_batchomnijointauthor::joint_author_unspelled_email_stays_the_last_names)
+% status:  GREEN (batch OMNIJOINTAUTHOR round 1)
+\documentclass{kapproc}
+\begin{document}
+\articletitle{Title}
+\author{Ann Able, Bob Baker, and Cy Cole}
+\affil{Univ X}
+\email{office@x.org}
+\section{Intro}
+Text.
+\end{document}

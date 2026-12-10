@@ -309,16 +309,3 @@ fn ion_and_enumerate_labels_are_the_class() {
     "2 2 item 2"
   ]);
 }
-
-/// A joint `\author{A, B, and C}` followed by one `\affil`: each author it names owns the affiliation (quant-ph0408146;
-/// astro-ph0209066 alike under OmniBus alone). OmniBus's `\author` gives it to the last name only.
-#[test]
-#[ignore = "RED: row OMNIJOINTAUTHOR (a joint \\author's one \\affil goes to its last name only)"]
-fn joint_author_shares_its_affiliation_red() {
-  let xml = convert_clean(repro!("kapproc_joint_author_affil_red.tex"));
-  let want: Vec<Vec<String>> = ["Ann Able", "Bob Baker", "Cy Cole"]
-    .iter()
-    .map(|name| vec![(*name).to_string(), "affiliation=Univ X".to_string()])
-    .collect();
-  assert_eq!(creators(&xml), want, "{xml}");
-}

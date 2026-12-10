@@ -675,6 +675,9 @@ struct Resolver {
   /// the first creator no collaboration covers yet, of the document (a call of its own naming one covers from here:
   /// [`Resolver::names_line_events`])
   collaboration_from: usize,
+  /// whether today's grid distributed the last author's pile ([`Resolver::distribute_upfront`]): its contacts are each
+  /// one author's, no line's ([`Resolver::share_call_lines`])
+  upfront_grid:       bool,
 }
 
 /// A note's link placed once every name of the document is read (`Resolver::answer_note_links`; main-session decisions
@@ -780,6 +783,7 @@ impl Resolver {
       lined:              Vec::new(),
       unframed:           Vec::new(),
       collaboration_from: 0,
+      upfront_grid:       false,
     }
   }
 
@@ -923,6 +927,66 @@ impl Resolver {
       .and_then(|last| self.group_members.get(last))
       .cloned()
       .unwrap_or_default()
+  }
+
+  /// The names the block printed on creator `last`'s line, whose an unlabelled contact of `role` printed at `printed`
+  /// under it is (kapproc.cls:928; OXIDIZED_DESIGN_DIVERGENCES #1283): `last` alone when it is no block's.
+  fn call_line(&self, last: usize, role: &str, printed: Option<Source>) -> Vec<usize> {
+    let (source, column) = (self.out.creators[last].source, self.column[last]);
+    if column.is_none() {
+      return vec![last];
+    }
+    let holds_in_block = |c: usize| {
+      let creator = &self.out.creators[c];
+      creator
+        .affiliations
+        .iter()
+        .chain(&creator.contacts)
+        .any(|a| a.role == role && a.source.is_some_and(|(at, _)| at == source))
+    };
+    let mut line = vec![last];
+    for c in (0..last).rev() {
+      if self.out.creators[c].source != source || self.column[c] != column || holds_in_block(c) {
+        break;
+      }
+      if !self.listed_group(c) && !self.replaced.contains(&c) {
+        line.push(c);
+      }
+    }
+    line.reverse();
+    // (the labels the entries of the role printed before it answer by a printed mark: a block's labelled line, an API
+    // call's leading or `_withsup` mark)
+    let before =
+      |at: Option<Source>| matches!((at, printed), (Some(at), Some(printed)) if at < printed);
+    let answered: Vec<&String> = self
+      .pending
+      .iter()
+      .filter(|(_, _, a)| {
+        a.role == role
+          && before(a.source)
+          && a.rule.split_whitespace().any(|t| {
+            matches!(
+              t,
+              "ruling1:request" | "api:leading-mark" | "api:withsup-mark"
+            )
+          })
+      })
+      .flat_map(|(labels, ..)| labels)
+      .collect();
+    let unanswered: Vec<usize> = line
+      .iter()
+      .copied()
+      .filter(|&c| {
+        !self.out.creators[c]
+          .requests()
+          .any(|r| answered.contains(&r))
+      })
+      .collect();
+    if unanswered.is_empty() {
+      vec![last]
+    } else {
+      unanswered
+    }
   }
 
   /// The one live creator no list enumerated as a group, and the groups its line listed beside it: a sole author's
@@ -1421,6 +1485,7 @@ fn read(
   // a label places are no part of the pile — 2311.04097's two `\email`s under `\author{A$^1$ and B$^2$}` with their
   // affiliations marked; the amsart upfront grids 1302.1274, 1610.05835, 2204.13910, 2205.05923, 2507.07513)
   resolver.distribute_upfront();
+  resolver.share_call_lines();
   resolver.answer_note_links();
   resolver.answer_pending();
   resolver.answer_note_texts();

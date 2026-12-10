@@ -526,6 +526,30 @@ fn mark_text_symbols(label: &str) -> String {
     .collect()
 }
 
+/// Whether an entry prints a mark of its own (`$^a$Dept`, `$^*$Lab`) or a line it leads with a hand-printed number
+/// (`(1) Univ A`, `2) Univ B`): marked lines of several names in one call (cond-mat0502211, astro-ph0309439).
+pub(super) fn lines_marked(events: &[Event]) -> bool {
+  let hand = |text: &str| {
+    let text = text.trim_start();
+    let label = text.strip_prefix('(').unwrap_or(text);
+    // (its own word: `(Sa), Italy` is a place)
+    label.find(')').is_some_and(|end| {
+      (1..=2).contains(&label[..end].chars().count())
+        && label[..end].chars().all(char::is_alphanumeric)
+        && label[end + 1..].starts_with(char::is_whitespace)
+    })
+  };
+  events.iter().any(|e| {
+    e.kind == EventKind::Mark
+      && !is_class_request(e)
+      && !e.ordinal
+      && e.label.as_deref().is_some_and(|l| !l.is_empty())
+  }) || events
+    .split(|e| e.kind == EventKind::Break)
+    .filter_map(|line| line.iter().find(|e| inked(e)))
+    .any(|e| e.kind == EventKind::Name && hand(&e.text))
+}
+
 /// Whether a Mark is the class's own request (`RCreator::class_requests`): its `\inst` (role `inst`, `inst parted`) or
 /// a binding's request command (`request`) — not a mark printed by hand (`math`, `sup`, a footnote symbol).
 pub(super) fn is_class_request(event: &Event) -> bool {
