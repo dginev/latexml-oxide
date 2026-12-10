@@ -9755,8 +9755,10 @@ that draws it on the climb: a frame or a coloured box (an attribute the styleshe
 a `cssstyle` border, outline or background; `\fbox`, `\framebox`, `\fcolorbox`, adjustbox's `frame`, which would be
 left empty or around the text beside the box) or a drawing (`svg:*`, `ltx:picture`, `ltx:g`: a TikZ node's minipage
 opening with its caption) — rows CAPFRAMEEMPTY, CAPTIKZLEAVE, which the twin without `\noindent` still shows. A
-`\colorbox` is placed: its colour is on each moved element (`backgroundcolor`), and the `ltx:text` it leaves carries
-none. Guards `perfect_kernel_batch64::{caption_in_minipage_with_adjustbox,
+`\colorbox` (or adjustbox `bgcolor=`) is placed: its colour, merged from the font after the decision, lands on each
+moved element (`backgroundcolor`) and on the List of Tables entry, splitting the one painted rectangle pdflatex shows,
+and the `ltx:text` it leaves carries none — the paint test reads only colour present when an element opens (row
+CAPCOLORSPLIT). Guards `perfect_kernel_batch64::{caption_in_minipage_with_adjustbox,
 caption_in_centered_minipage_with_adjustbox}`, `perfect_kernel_batchcapinblock::*` (each red box equal to its
 `\noindent`-less twin; `noindent_note_beside_a_caption_in_an_fbox_minipage` and
 `caption_first_noindent_text_in_a_tikz_node_minipage` keep Perl's verdict and its three Errors).

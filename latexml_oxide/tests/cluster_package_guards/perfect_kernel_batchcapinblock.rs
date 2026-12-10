@@ -119,7 +119,7 @@ fn centered_noindent_note_beside_a_caption_in_an_hbox_minipage() {
 /// CAPINBLOCKPR: a box holding two numbered captions and a `\noindent` note keeps Perl's verdict and its Errors (five:
 /// both captions, both toccaptions and the para in the `ltx:block`): placing it would make one table holding both
 /// labels ("See Tables 2 and 2"), silently (row CAPTWOINBOX, docs/rows/unreleased/2026-12-09-capinblock.md; the Panel
-/// route's sibling, two captions in one cell's minipage, declines on the same test). Repro
+/// route's sibling is `two_captions_and_noindent_panels_in_a_tabular_cell_minipage`). Repro
 /// captions-floats/two_captions_and_a_noindent_note_in_an_hbox_minipage (RED).
 #[test]
 fn two_captions_and_a_noindent_note_in_an_hbox_minipage() {
@@ -134,6 +134,27 @@ fn two_captions_and_a_noindent_note_in_an_hbox_minipage() {
     "block",
     &["xml:id=\"S0.T2.1.1.1\""],
     "<block class=\"ltx_minipage\" vattach=\"top\" width=\"142.3pt\" xml:id=\"S0.T2.1.1.1\"><toccaption><tag close=\" \">1</tag>Cap A.</toccaption><caption><tag close=\": \">Table 1</tag>Cap A.</caption><tabular vattach=\"middle\" xml:id=\"S0.T2.1.1.1.1\"><tbody><tr xml:id=\"S0.T2.1.1.1.1.1\"><td align=\"center\" xml:id=\"S0.T2.1.1.1.1.1.1\">cell A</td></tr></tbody></tabular><toccaption><tag close=\" \">2</tag>Cap B.</toccaption><caption><tag close=\": \">Table 2</tag>Cap B.</caption><tabular vattach=\"middle\" xml:id=\"S0.T2.1.1.1.2\"><tbody><tr xml:id=\"S0.T2.1.1.1.2.1\"><td align=\"center\" xml:id=\"S0.T2.1.1.1.2.1.1\">cell B</td></tr></tbody></tabular><para class=\"ltx_noindent\" xml:id=\"S0.T2.p1\"><p xml:id=\"S0.T2.p1.1\"><inline-block class=\"ltx_parbox\" vattach=\"middle\" width=\"142.3pt\" xml:id=\"S0.T2.p1.1.1\"><p xml:id=\"S0.T2.p1.1.1.1\">Note six.</p></inline-block></p></para></block>",
+  );
+}
+
+/// CAPINBLOCKPR: the Panel route's sibling — a tabular cell's minipage holding two numbered captions, each after a
+/// `\noindent` panel line — declines on the same test and keeps Perl's verdict and its Errors (six, Perl's count too:
+/// the captions, their toccaptions and the paras stay in the `ltx:block`); placing it would make one figure panel holding
+/// both labels ("See 1 and 1"; pdflatex "See 1 and 2", 0 `!`). Repro
+/// captions-floats/two_captions_and_a_noindent_note_in_a_tabular_cell_minipage (RED).
+#[test]
+fn two_captions_and_noindent_panels_in_a_tabular_cell_minipage() {
+  let tex = include_str!(
+    "../../../tools/perfect_kernel/repros/captions-floats/two_captions_and_a_noindent_note_in_a_tabular_cell_minipage.tex"
+  );
+  let (log, xml) = latexml::util::test::convert_with(tex, Some("ar5iv.sty"));
+  assert_eq!(error_count(&log), 6, "{log}");
+  assert_eq!(warning_count(&log), 1, "{log}");
+  assert_element(
+    &xml,
+    "block",
+    &["xml:id=\"S0.F2.1.1.1.1\""],
+    "<block class=\"ltx_minipage\" vattach=\"middle\" width=\"138.0pt\" xml:id=\"S0.F2.1.1.1.1\"><para class=\"ltx_noindent\" xml:id=\"S0.F2.p1\"><p xml:id=\"S0.F2.p1.1\">Panel one</p></para><toccaption><tag close=\" \">1</tag>Left.</toccaption><caption><tag close=\": \">Figure 1</tag>Left.</caption><para class=\"ltx_noindent\" xml:id=\"S0.F2.p2\"><p xml:id=\"S0.F2.p2.1\">Panel two</p></para><toccaption><tag close=\" \">2</tag>Right.</toccaption><caption><tag close=\": \">Figure 2</tag>Right.</caption></block>",
   );
 }
 
