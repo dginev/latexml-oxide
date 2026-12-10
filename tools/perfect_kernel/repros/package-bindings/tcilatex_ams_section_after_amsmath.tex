@@ -1,18 +1,18 @@
 % witness: 0705.4556 (amsmath at line 6, \input{tcilatex} at 47, \QATOP{n}{2} at 667: its arXiv PDF, eq. (2.3)
 %          p. 7, prints (-1) to the power (n over 2))
-% oracle:  the arXiv PDF of 0705.4556; pdflatex with the shipped tcilatex.tex 2.5 errs here (4 `!`: its guard
-%          :709-718 ends the file once amsgen is loaded), so the copy arXiv ran was a later one (DG 2026-12-09:
-%          define the section whatever was loaded before)
-% engines: rust MAINDEC09d = 4 Error:undefined (\QATOP, \stackunder, \Sb, \endSb); Perl 0.8.8 = the same
-% expect:  0 errors, 0 warnings; \QATOP, \stackunder, \Sb...\endSb as without amsmath; \dfrac, \tfrac, \binom,
-%          \dbinom amsmath's, the formula identical to amsmath alone's
+% oracle:  pdflatex 0 `!` with tcilatex.tex 3.0 <19 May 1997> (1305.1383's copy): the `\Q...` fractions precede its AMS
+%          guard (:691-706, guard :758), so `\QATOP` is defined after amsmath, as 0705.4556's arXiv PDF shows; 2.5
+%          <04 SEP 96> has them after its guard (:921, 1 `!`); the AMS section's names after amsmath are
+%          tcilatex_ams_first_stackunder_undefined.tex's
+% engines: rust MAINDEC09d = 1 Error:undefined (\QATOP); Perl 0.8.8 = the same
+% expect:  0 errors, 0 warnings; \QATOP the `\atop` fraction; \dfrac, \tfrac, \binom, \dbinom amsmath's, the formula
+%          identical to amsmath alone's
 % status:  RED (MAINDEC09d) -> GREEN (TCILATEXAMS)
 % preload: ar5iv.sty
 \documentclass{article}
 \usepackage{amsmath}
 \input{tcilatex}
 \begin{document}
-Sign $(-1)^{\left(\QATOP{n}{2}\right)}$, stack $a\stackunder{k}{\longrightarrow}b$,
-fractions $\dfrac{a}{b}+\tfrac{c}{d}+\binom{n}{k}+\dbinom{n}{k}$,
-\[ \sum\Sb i<n \\ j<m \endSb x_{ij} \]
+Sign $(-1)^{\left(\QATOP{n}{2}\right)}$,
+fractions $\dfrac{a}{b}+\tfrac{c}{d}+\binom{n}{k}+\dbinom{n}{k}$.
 \end{document}

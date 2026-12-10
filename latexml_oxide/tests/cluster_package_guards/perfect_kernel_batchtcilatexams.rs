@@ -1,8 +1,9 @@
-//! Red/green guards for batch TCILATEXAMS: tcilatex.tex 2.5's last section (:719-1161, `<04 SEP 96>`) — the `\Q…`
-//! fractions, `\stackunder`, `\Sb … \endSb`/`\Sp … \endSp`, `\overarrow`/`\underarrow` — is defined whatever was
-//! loaded before `\input{tcilatex}` (DG 2026-12-09; OXIDIZED_DESIGN_DIVERGENCES #1278). Each guard converts its repro
-//! under `tools/perfect_kernel/repros/package-bindings/` (pdflatex-checked with the shipped 2.5 copy; the amsmath-first
-//! one against 0705.4556's arXiv PDF) and asserts every formula's source and reading in order.
+//! Red/green guards for batch TCILATEXAMS: tcilatex.tex's `\Q…` fractions are defined whatever was loaded before
+//! `\input{tcilatex}` (3.0 and later define them before the AMS guard); its AMS section — `\stackunder`, `\Sb … \endSb`/
+//! `\Sp … \endSp`, `\overarrow`/`\underarrow` — only when the guard lets the file continue: no `\ds@amstex` set to
+//! `\relax`, no amsmath, amstex or amsgen loaded (OXIDIZED_DESIGN_DIVERGENCES #1278). Each guard converts its repro
+//! under `tools/perfect_kernel/repros/package-bindings/` (pdflatex-checked with the shipped 2.5 and 3.0 copies; the
+//! amsmath-first fraction against 0705.4556's arXiv PDF) and asserts every formula's source and reading in order.
 use latexml::util::test::{convert_files_with, convert_with, element_count};
 
 use super::perfect_kernel_batch46::{error_count, warning_count};
@@ -147,24 +148,17 @@ fn tcilatex_ams_section_forms() {
 }
 
 /// amsmath loaded before `\input{tcilatex}` (0705.4556: amsmath at line 6, `\QATOP{n}{2}` at 667, typeset in its
-/// arXiv PDF, eq. (2.3)): the section's names are defined as without amsmath, where 2.5's guard :709-718 ends the
-/// file; `\dfrac`, `\tfrac`, `\binom`, `\dbinom` stay amsmath's, the formula the same as amsmath alone makes.
+/// arXiv PDF, eq. (2.3)): the `\Q…` fractions precede the AMS guard in 3.0 and later (3.0 :691, guard :758), so
+/// `\QATOP` is defined; `\dfrac`, `\tfrac`, `\binom`, `\dbinom` stay amsmath's, the formula the same as amsmath alone
+/// makes.
 #[test]
 fn tcilatex_ams_section_after_amsmath() {
   let xml = convert_clean(repro!("tcilatex_ams_section_after_amsmath.tex"));
   assert_formulas(&xml, &[
     ("(-1)^{\\left({n\\atop 2}\\right)}", "(- 1) ^ (n FRACOP 2)"),
     (
-      "a\\mathrel{\\mathop{\\longrightarrow}\\limits_{k}}b",
-      "a longrightarrow _ k b",
-    ),
-    (
       "\\dfrac{a}{b}+\\tfrac{c}{d}+\\binom{n}{k}+\\dbinom{n}{k}",
       "a / b + c / d + binomial@(n, k) + binomial@(n, k)",
-    ),
-    (
-      "\\sum_{\\begin{subarray}{c}i<n\\\\\nj<m\\end{subarray}}x_{ij}",
-      "(sum _ (list@(Array[[i < n], [j < m]])))@(x _ (i * j))",
     ),
   ]);
   let alone = convert_clean(
@@ -255,28 +249,151 @@ fn tcilatex_delimited_fraction_forms() {
 
 /// A paper that ships its tcilatex.tex (1108.5392's 2.5): the copy is read after the binding (a stand-in's copy,
 /// OXIDIZED_DESIGN_DIVERGENCES #731; this cut declares itself, 2.5's copies pass by their command set) and stops at its
-/// own guard (:709-718, the binding's amsmath loaded), so the section's names are the binding's. The copy's
-/// `\endinput` inside its `\else` leaves the `\ifx` open: one Warning, where pdflatex with the copy alone has none
-/// (row TCISHIPIFX, pre-existing).
+/// own guard (the binding's amsmath loaded), so the section's names are the binding's. This cut's guard is 5.0's
+/// (:854-870, `\aftergroup\ExitTCILatex` after `\fi`), which closes its conditional; 2.5's and 3.0's `\endinput` inside
+/// the `\else` leaves it open (repro `tcilatex_shipped_copy_ifx/`, row TCISHIPIFX).
 #[test]
 fn tcilatex_shipped_copy_keeps_section() {
   let copy = "\\ProvidesFile{tcilatex.tex}\n\\typeout{TCILATEX Macros for Scientific Word 2.5 <04 SEP 96>.}\n\\makeatletter\n\
               \\def\\FILENAME#1{#1}%\n\
-              \\ifx\\ds@amstex\\relax\n   \\message{amstex already loaded}\\makeatother\\endinput\n\\else\n\
-              \\@ifpackageloaded{amstex}%\n      {\\message{amstex already loaded}\\makeatother\\endinput}\n      {}\n\
-              \\@ifpackageloaded{amsgen}%\n      {\\message{amsgen already loaded}\\makeatother\\endinput}\n      {}\n\
-              \\fi\n\
+              \\def\\ExitTCILatex{\\makeatother\\endinput}\n\
+              \\bgroup\n\\ifx\\ds@amstex\\relax\n   \\message{amstex already loaded}\\aftergroup\\ExitTCILatex\n\\else\n\
+              \\@ifpackageloaded{amstex}%\n      {\\message{amstex already loaded}\\aftergroup\\ExitTCILatex}\n      {}\n\
+              \\@ifpackageloaded{amsgen}%\n      {\\message{amsgen already loaded}\\aftergroup\\ExitTCILatex}\n      {}\n\
+              \\fi\n\\egroup\n\
               \\def\\QATOP#1#2{{#1 \\atop #2}}%\n\
               \\def\\stackunder#1#2{\\mathrel{\\mathop{#2}\\limits_{#1}}}%\n\
               \\makeatother\n\\endinput\n";
   let tex = "\\documentclass{article}\n\\input{tcilatex}\n\\begin{document}\n\
              Ships $\\QATOP{a}{b}$, $x\\stackunder{k}{=}y$ and \\FILENAME{f}.\n\\end{document}\n";
   let (log, xml) = convert_files_with(tex, &[("tcilatex.tex", copy)], Some(PRELOAD));
-  assert_eq!((error_count(&log), warning_count(&log)), (0, 1), "{log}");
-  assert!(
-    log.contains("Conditional \\ifx started tcilatex.tex"),
-    "{log}"
+  assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");
+  assert_formulas(&xml, &[
+    ("{a\\atop b}", "a FRACOP b"),
+    ("x\\mathrel{\\mathop{=}\\limits_{k}}y", "x = _ k y"),
+  ]);
+}
+
+/// Every paragraph in document order: its text pieces, a formula as `$tex$`.
+fn paragraphs(xml: &str) -> Vec<Vec<String>> {
+  let doc = roxmltree::Document::parse(xml).expect("well-formed XML");
+  doc
+    .descendants()
+    .filter(|n| n.has_tag_name("p"))
+    .map(|p| {
+      p.children()
+        .filter_map(|c| {
+          if c.is_text() {
+            Some(c.text().unwrap_or_default().trim().to_string()).filter(|t| !t.is_empty())
+          } else if c.has_tag_name("Math") {
+            Some(format!("${}$", c.attribute("tex").unwrap_or_default()))
+          } else {
+            Some(format!("<{}>", c.tag_name().name()))
+          }
+        })
+        .collect()
+    })
+    .collect()
+}
+
+/// The `Error:` lines' `category:object` heads, in order.
+fn errors(log: &str) -> Vec<String> {
+  log
+    .lines()
+    .filter_map(|l| l.strip_prefix("Error:"))
+    .map(|l| l.split_whitespace().next().unwrap_or_default().to_string())
+    .collect()
+}
+
+/// amsmath before `\input{tcilatex}`: the guard ends the file (3.0 :761 "amsmath already loaded", 2.5 :715 through
+/// amsgen), `\Sp` and `\Sb` stay undefined and the author's `\newcommand`s define them — the paragraph whole (REV B1).
+#[test]
+fn tcilatex_ams_first_author_newcommand() {
+  let xml = convert_clean(repro!("tcilatex_ams_first_author_newcommand.tex"));
+  assert_eq!(paragraphs(&xml), [[
+    "The group",
+    "$\\mathrm{Sp}(2n)$",
+    "acts on",
+    "$\\mathrm{Sb}$",
+    "here. After text."
+  ]]);
+}
+
+/// amsgen alone before `\input{tcilatex}` (1305.1383: iopams.sty's `\RequirePackage{amsgen}`): the guard's amsgen leg
+/// (2.5 :715, 3.0 :767) ends the file, and the author's later `\newcommand{\stackunder}[1]{\underset{#1}}` is the one
+/// read.
+#[test]
+fn tcilatex_amsgen_first_author_stackunder() {
+  let xml = convert_clean(repro!("tcilatex_amsgen_first_author_stackunder.tex"));
+  assert_formulas(&xml, &[("x\\underset{k}{=}y", "x * k@(=) * y")]);
+}
+
+/// The guard stops the AMS section, `\QATOP` defined before it: amsmath first (3.0 :761) and `\documentstyle[amstex]`
+/// (2.09 compatibility loads amstex.sty: 2.5 :712, 3.0 :764) leave `\stackunder` undefined — one Error each, as
+/// pdflatex's "Undefined control sequence".
+#[test]
+fn tcilatex_guard_stops_ams_section() {
+  for tex in [
+    repro!("tcilatex_ams_first_stackunder_undefined.tex"),
+    repro!("tcilatex_documentstyle_amstex_stops.tex"),
+  ] {
+    let (log, xml) = convert_with(tex, Some(PRELOAD));
+    assert_eq!(errors(&log), ["undefined:\\stackunder"], "{log}");
+    assert_eq!((error_count(&log), warning_count(&log)), (1, 0), "{log}");
+    assert_formulas(&xml, &[
+      ("{a\\atop b}", "a FRACOP b"),
+      ("x\\stackunder{k}{=}y", "x * [\\stackunder] * k = y"),
+    ]);
+  }
+}
+
+/// A class whose binding loads amsmath beyond the original (an old aa.cls assumed, `aa_cls.rs`) leaves amsgen marked
+/// loaded; TeX loaded no AMS package there, so the guard lets the section in.
+#[test]
+fn tcilatex_old_aa_class_keeps_section() {
+  let xml = convert_clean(repro!("tcilatex_old_aa_class_keeps_section.tex"));
+  assert_formulas(&xml, &[
+    ("x\\mathrel{\\mathop{=}\\limits_{k}}y", "x = _ k y"),
+    (
+      "\\sum_{\\begin{subarray}{c}i\\\\\nj\\end{subarray}}c",
+      "(sum _ (list@(Array[[i], [j]])))@(c)",
+    ),
+  ]);
+}
+
+/// A paper's copy that loads amsmath itself before its guard (5.0 <13 Feb 2003> :851, 4.0 <12 Mar 2002> :822, in
+/// LaTeX2e; this cut keeps 5.0's lines) stops its AMS section: `\stackunder` undefined, one Error as pdflatex's
+/// "Undefined control sequence"; in 2.09 compatibility (`\documentstyle`) the copy loads no amsmath and defines it.
+#[test]
+fn tcilatex_copy_loading_amsmath_stops_ams_section() {
+  let copy = "\\ProvidesFile{tcilatex.tex}\n\\typeout{TCILATEX Macros for Scientific Word 5.0 <13 Feb 2003>.}\n\
+              \\makeatletter\n\\def\\FILENAME#1{#1}%\n\\def\\QATOP#1#2{{#1 \\atop #2}}%\n\
+              \\if@compatibility\\else\n  \\RequirePackage{amsmath}\n\\fi\n\
+              \\def\\ExitTCILatex{\\makeatother\\endinput}\n\
+              \\bgroup\n\\ifx\\ds@amstex\\relax\n   \\message{amstex already loaded}\\aftergroup\\ExitTCILatex\n\\else\n\
+              \\@ifpackageloaded{amsmath}%\n      {\\if@compatibility\\message{amsmath already loaded}\\fi\
+              \\aftergroup\\ExitTCILatex}\n      {}\n\\fi\n\\egroup\n\
+              \\def\\stackunder#1#2{\\mathrel{\\mathop{#2}\\limits_{#1}}}%\n\
+              \\makeatother\n\\endinput\n";
+  let body = "\\input{tcilatex}\n\\begin{document}\n\
+              Ships $\\QATOP{a}{b}$, $x\\stackunder{k}{=}y$ and \\FILENAME{f}.\n\\end{document}\n";
+  let (log, xml) = convert_files_with(
+    &format!("\\documentclass{{article}}\n{body}"),
+    &[("tcilatex.tex", copy)],
+    Some(PRELOAD),
   );
+  assert_eq!(errors(&log), ["undefined:\\stackunder"], "{log}");
+  assert_eq!((error_count(&log), warning_count(&log)), (1, 0), "{log}");
+  assert_formulas(&xml, &[
+    ("{a\\atop b}", "a FRACOP b"),
+    ("x\\stackunder{k}{=}y", "x * [\\stackunder] * k = y"),
+  ]);
+  let (log, xml) = convert_files_with(
+    &format!("\\documentstyle{{article}}\n{body}"),
+    &[("tcilatex.tex", copy)],
+    Some(PRELOAD),
+  );
+  assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");
   assert_formulas(&xml, &[
     ("{a\\atop b}", "a FRACOP b"),
     ("x\\mathrel{\\mathop{=}\\limits_{k}}y", "x = _ k y"),

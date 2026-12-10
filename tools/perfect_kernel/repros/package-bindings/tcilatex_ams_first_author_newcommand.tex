@@ -1,0 +1,18 @@
+% witness: REV_TCILATEXAMS B1 (r3_userSp); 1305.1383's `\newcommand{\stackunder}` after amsgen (tcilatex_amsgen_first_author_stackunder.tex)
+% oracle:  pdflatex 0 `!` with tcilatex.tex 3.0 <19 May 1997> (1305.1383's copy) and 2.5 <04 SEP 96> (1108.5392's):
+%          "amsmath already loaded" (3.0 :761) / "amsgen already loaded" (2.5 :715) ends the file before its AMS
+%          section, so `\Sp` and `\Sb` are undefined and the author's `\newcommand`s succeed: "The group Sp(2n) acts on Sb
+%          here. After text."
+% engines: rust MAINDEC09d = 0 errors, the text as pdflatex; TCILATEXAMS round 0 = 6 errors, 3 warnings (tcilatex's
+%          `\Sb` kept, the paragraph lost in an unclosed alignment); Perl 0.8.8 = 0 errors
+% expect:  0 errors, 0 warnings; `\Sp` and `\Sb` the author's `\mathrm`, the paragraph whole
+% status:  RED (TCILATEXAMS round 0) -> GREEN (TCILATEXAMS round 1)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{amsmath}
+\input{tcilatex}
+\newcommand{\Sp}{\mathrm{Sp}}
+\newcommand{\Sb}{\mathrm{Sb}}
+\begin{document}
+The group $\Sp(2n)$ acts on $\Sb$ here. After text.
+\end{document}

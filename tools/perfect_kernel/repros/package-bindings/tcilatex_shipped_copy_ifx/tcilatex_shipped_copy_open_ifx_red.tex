@@ -1,0 +1,16 @@
+% witness: 1108.5392 (ships tcilatex.tex 2.5 <04 SEP 96>, guard :709-718); 1305.1383 (a 3.0 copy, guard :758, the same
+%          `\ifx`); the beside tcilatex.tex is a cut of that copy, its guard verbatim
+% oracle:  pdflatex 0 `!` and no "incomplete \ifx" with the copy alone: no AMS package is loaded, the guard falls
+%          through its `\else` and the file reads to its end
+% engines: rust TCILATEXAMS round 1 = 0 errors, 1 Warning:unexpected "Conditional \ifx started tcilatex.tex" (the
+%          binding loaded amsmath, whose amsgen the copy's guard sees: `\endinput` inside the `\else` leaves the `\ifx`
+%          open); pre-existing (MAINDEC09d the same Warning)
+% expect:  0 errors, 0 warnings; `\QATOP` and `\stackunder` defined, "Ships f."
+% status:  RED
+% moves:   TCISHIPIFX (docs/rows/unreleased/2026-12-09-tcilatexams.md)
+% preload: ar5iv.sty
+\documentclass{article}
+\input{tcilatex}
+\begin{document}
+Ships $\QATOP{a}{b}$, $x\stackunder{k}{=}y$ and \FILENAME{f}.
+\end{document}

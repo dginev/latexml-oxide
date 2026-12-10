@@ -594,10 +594,12 @@ freely copied and distributed.}
   // pdflatex, no "Old form" error); 5.x's does (2212.12000's :851 "Always load amsmath in LaTeX2e mode"): the paper's
   // copy decides. amsmath's `\tag`, `\iint`… for the definitions below either way
   // (`amsmath_sty::require_amsmath_beyond_original`; KNOWN_PERL_ERRORS #993).
-  amsmath_sty::require_amsmath_beyond_original(
-    crate::shipped_class::shipped_file_loads("tcilatex", "tex", "amsmath"),
-    &[],
-  )?;
+  // The guard before tcilatex.tex's AMS section reads the state at `\input{tcilatex}`, before this amsmath, unless
+  // the paper's copy loads amsmath itself first (4.0 <12 Mar 2002> :822, 5.0 <13 Feb 2003> :851, in LaTeX2e).
+  let copy_loads_amsmath = crate::shipped_class::shipped_file_loads("tcilatex", "tex", "amsmath");
+  let ams_section_skipped = ams_loaded_before_tcilatex()
+    || (copy_loads_amsmath && !lookup_bool("2.09_COMPATIBILITY"));
+  amsmath_sty::require_amsmath_beyond_original(copy_loads_amsmath, &[])?;
   RawTeX!(r##"
 \makeatletter
 
@@ -655,17 +657,11 @@ freely copied and distributed.}
 \def\dbiguplus{\mathop{\displaystyle \biguplus }}%
 \makeatother
 "##);
-  // tcilatex.tex 2.5 :719-1161, which 2.5 reads only when amstex/amsgen is not loaded (:709-718), defined whatever was
-  // loaded before: 0705.4556 loads amsmath first and its arXiv PDF typesets `\QATOP` (eq. (2.3)), so the copy arXiv
-  // ran did not stop there (DG 2026-12-09); Perl's binding stops before it (OXIDIZED_DESIGN_DIVERGENCES #1278). The
-  // section's AMS names (`\dfrac`, `\binom`, `\text`, `\iint`, `\overrightarrow`, `\varinjlim`…) stay amsmath's; its
-  // verbatim `{align}`… stand-ins and `\tag`, `\@@eqncr`, `\endequation` patches are amsmath's work here
-  // (cond-mat0001144, 1108.5392, hep-th0109212).
+  // The `\Q…` fractions: 3.0 and later define them before the AMS guard, whatever was loaded first (3.0 <19 May 1997>
+  // :691, 4.0 <12 Mar 2002> :760, 5.0 <13 Feb 2003> :788; 2.5 has them after it, :921-937); 0705.4556 loads amsmath
+  // first and its arXiv PDF typesets `\QATOP` (eq. (2.3)). Perl's binding has none (OXIDIZED_DESIGN_DIVERGENCES #1278).
   RawTeX!(r##"
 \makeatletter
-\def\vspace@{\def\vspace##1{\crcr\noalign{\vskip##1\relax}}}%
-\let\overarrow\overrightarrow
-\let\underarrow\underrightarrow
 \def\QATOP#1#2{{#1 \atop #2}}%
 \def\QTATOP#1#2{{\textstyle {#1 \atop #2}}}%
 \def\QDATOP#1#2{{\displaystyle {#1 \atop #2}}}%
@@ -683,9 +679,34 @@ freely copied and distributed.}
    {#4 \abovewithdelims#1#2#3 #5}}}%
 \def\QDABOVED#1#2#3#4#5{{\displaystyle
    {#4 \abovewithdelims#1#2#3 #5}}}%
+\makeatother
+"##);
+  if ams_section_skipped {
+    return Ok(());
+  }
+  // The AMS section after the guard (2.5 <04 SEP 96> :719-1161, 1108.5392's copy; cond-mat0001144, hep-th0109212):
+  // its own names; the AMS ones (`\dfrac`, `\binom`, `\text`, `\iint`, `\overrightarrow`, `\varinjlim`…) stay
+  // amsmath's, as do its verbatim `{align}`… stand-ins and `\tag`, `\@@eqncr`, `\endequation` patches.
+  RawTeX!(r##"
+\makeatletter
+\def\vspace@{\def\vspace##1{\crcr\noalign{\vskip##1\relax}}}%
+\let\overarrow\overrightarrow
+\let\underarrow\underrightarrow
 \def\stackunder#1#2{\mathrel{\mathop{#2}\limits_{#1}}}%
 \makeatother
 "##);
   // :830-840 `\Sb … \endSb` / `\Sp … \endSp`: amstex.tex's multi-line limits, `\vspace@` included.
   latexml_engine::amstex::define_multilimits(true)?;
 });
+
+/// The guard before tcilatex.tex's AMS section, which then ends the file (2.5 <04 SEP 96> :709-718; 3.0 <19 May 1997>
+/// :758-770 adds amsmath, which loads amsgen; 4.0 :837 and 5.0 :857 load amsmath first in LaTeX2e):
+/// `\ifx\ds@amstex\relax` (2.09's `\documentstyle[amstex]`), else `\@ifpackageloaded` amsmath, amstex or amsgen. The
+/// amsgen an amsmath loaded beyond its original leaves (aa.cls's old copy, `amsmath_sty::amsmath_loaded_beyond_original`)
+/// is not the document's: TeX loaded none.
+fn ams_loaded_before_tcilatex() -> bool {
+  T_CS!("\\ds@amstex").defined_as(&TOKEN_RELAX)
+    || package_loaded("amsmath")
+    || package_loaded("amstex")
+    || (package_loaded("amsgen") && !lookup_bool("amsmath.sty:beyond_original"))
+}

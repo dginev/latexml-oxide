@@ -1,0 +1,16 @@
+% witness: REV_TCILATEXAMS B2 (every shipped copy defines `\stackunder` after its AMS guard: 2.5 :986, 3.0 :930,
+%          4.0 :1009, 5.0 :1038); 0705.4556 (amsmath first, `\QATOP{n}{2}` typeset in its arXiv PDF, eq. (2.3))
+% oracle:  pdflatex with tcilatex.tex 3.0 <19 May 1997>: 1 `!` "Undefined control sequence" (`\stackunder`; "amsmath
+%          already loaded", 3.0 :761), `\QATOP` a fraction (3.0 :691, before the guard); with 2.5 <04 SEP 96> 2 `!`
+%          (`\QATOP` too, 2.5 :921 after its guard)
+% engines: rust MAINDEC09d = 2 Error:undefined (`\QATOP`, `\stackunder`); TCILATEXAMS round 0 = 0 errors (`\stackunder`
+%          defined after amsmath); Perl 0.8.8 = 2 Error:undefined
+% expect:  1 error (Error:undefined `\stackunder`), 0 warnings; `\QATOP{a}{b}` the `\atop` fraction
+% status:  RED (TCILATEXAMS round 0) -> GREEN (TCILATEXAMS round 1)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{amsmath}
+\input{tcilatex}
+\begin{document}
+A $\QATOP{a}{b}$ B $x\stackunder{k}{=}y$ C. After text.
+\end{document}
