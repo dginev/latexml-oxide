@@ -1,0 +1,15 @@
+% mechanism: `FindFile` and the binding dispatchers match a requested name case-insensitively against each compiled
+%   binding's `name.ext`, sliced at the binding name's byte length; a multi-byte character astride that length panicked.
+%   babel's ProcessOptions asks `\InputIfFileExists{babel-journal，11pt.tex}` for the unknown global option. Now the
+%   match compares bytes (`state::binding_entry_matches_nocase`) and the name is simply not found.
+% witness: 2412.08441 (`\documentclass[lettersize,journal，11pt]{IEEEtran}` with babel)
+% oracle:  pdflatex 0 errors; "Hello. A no. B no. C no."
+% engines: perl: not run; rust MAINDEC10a: Fatal:panic "end byte index 15 is not a char boundary; it is inside '，'"
+% expect:  0 errors, 0 warnings, 0 fatals; "Hello. A no. B no. C no."
+% status:  GREEN (perfect_kernel_batchfindfileutf8::nonascii_file_names_reach_findfile_without_panic)
+\documentclass[journal，11pt]{article}
+\usepackage[english]{babel}
+\begin{document}
+Hello.
+A \IfFileExists{amsmaté.sty}{yes}{no}. B \IfFileExists{，.sty}{yes}{no}. C \IfFileExists{babel-journal，11pt.tex}{yes}{no}.
+\end{document}

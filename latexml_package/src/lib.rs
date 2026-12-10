@@ -32,7 +32,12 @@ pub mod xmath_helpers;
 #[macro_use]
 pub mod package;
 
-use latexml_core::common::error::Result;
+use latexml_core::{
+  common::error::Result,
+  state::{
+    binding_entry_matches as matches_entry, binding_entry_matches_nocase as matches_entry_nocase,
+  },
+};
 
 /// Type of a binding loader fn — matches the return type of every
 /// `package::*::load_definitions` / `engine::*::load_definitions`.
@@ -1255,22 +1260,6 @@ pub const BINDINGS: &[(&str, &str, BindingLoader)] = &[
 /// filenames like `pgfmath.code.tex` are matched as `("pgfmath", "code.tex")`
 /// rather than `("pgfmath.code", "tex")` — the latter silently dropped
 /// pgf / pgfmath / pgfmathcalc bindings, breaking tikz tests.
-#[inline]
-fn matches_entry(target: &str, name: &str, ext: &str) -> bool {
-  target.len() == name.len() + 1 + ext.len()
-    && target.starts_with(name)
-    && target.as_bytes()[name.len()] == b'.'
-    && target.ends_with(ext)
-}
-
-#[inline]
-fn matches_entry_nocase(target: &str, name: &str, ext: &str) -> bool {
-  target.len() == name.len() + 1 + ext.len()
-    && target[..name.len()].eq_ignore_ascii_case(name)
-    && target.as_bytes()[name.len()] == b'.'
-    && target[name.len() + 1..].eq_ignore_ascii_case(ext)
-}
-
 pub fn dispatch(filename: &str) -> Option<Result<()>> {
   if !filename.contains('.') {
     return None;

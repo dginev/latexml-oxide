@@ -6203,22 +6203,14 @@ fn find_file_aux(file: &str, options: &FindFileOptions) -> Option<String> {
         // fallback (mirrors the dispatcher's lookup). Without this, requests
         // like `find_file("jhep.cls", notex=true)` would miss `("JHEP","cls")`
         // entries that derive from Perl's `JHEP.cls.ltxml` filename.
-        let exact = get_binding_names().iter().any(|slice| {
-          slice.iter().any(|(n, e)| {
-            file.len() == n.len() + 1 + e.len()
-              && file.starts_with(n)
-              && file.as_bytes()[n.len()] == b'.'
-              && file.ends_with(e)
-          })
-        });
+        let exact = get_binding_names()
+          .iter()
+          .any(|slice| slice.iter().any(|(n, e)| binding_entry_matches(file, n, e)));
         let nocase = exact
           || get_binding_names().iter().any(|slice| {
-            slice.iter().any(|(n, e)| {
-              file.len() == n.len() + 1 + e.len()
-                && file[..n.len()].eq_ignore_ascii_case(n)
-                && file.as_bytes()[n.len()] == b'.'
-                && file[n.len() + 1..].eq_ignore_ascii_case(e)
-            })
+            slice
+              .iter()
+              .any(|(n, e)| binding_entry_matches_nocase(file, n, e))
           });
         if nocase {
           return Some(file.to_string());

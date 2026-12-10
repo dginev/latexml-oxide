@@ -560,6 +560,8 @@ mod perfect_kernel_batchfaicons;
 mod perfect_kernel_batchfb2a;
 mod perfect_kernel_batchfb2b2;
 mod perfect_kernel_batchfb2b3;
+/// FINDFILEUTF8: a non-ASCII file name matched against the binding registry by bytes.
+mod perfect_kernel_batchfindfileutf8;
 mod perfect_kernel_batchfix991;
 /// FIX995: an image copy honours `--sitedirectory`; generated image names are shared by every page of a run (issue 995).
 mod perfect_kernel_batchfix995;
