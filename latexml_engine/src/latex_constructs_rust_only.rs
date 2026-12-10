@@ -81,10 +81,32 @@ LoadDefinitions!({
   // A LaTeX display — `\[`, `{displaymath}` (latex.ltx:15734 `\def\displaymath{\[}`), `{equation}`, `{equation*}`
   // (sect07.rs) — runs `\lx@mathdisplay@hook` where it begins, inside the display's group: empty for latex.ltx's
   // displays, which are `$$`; amsmath's when its `\mathdisplay` sets them in an `\hbox{$…$}` under `\if@fleqn`
-  // (amsmath_sty.rs; tex_math.rs `\lx@math@in@hbox`). A primitive `$$` does not run it. `\[` (sect07.rs) is Perl's
-  // (latex_constructs.pool.ltxml:2070) followed by the hook. Guard
+  // (amsmath_sty.rs; tex_math.rs `\lx@math@in@hbox`). A primitive `$$` does not run it. `\[` (below) is Perl's
+  // (latex_constructs.pool.ltxml:2077) with the `$$` latex.ltx keeps for amsthm, then the hook. Guard
   // `perfect_kernel_batch69c::dollar_in_an_amsmath_fleqn_display_is_text`.
   DefMacro!("\\lx@mathdisplay@hook", "");
+  // `\[` holds the `$$` latex.ltx:15716 keeps (its comment: "amsthm tries to patch this and expects a $"): amsthm 2.20,
+  // inlined by class copies (icmart.cls:1330-1333 `\expandafter\@tempa\[\@nil`; math0512035, 1209.0223), reads up
+  // to it (OXIDIZED_DESIGN_DIVERGENCES #1276). The helper takes the two shifts back and opens the display, as before;
+  // code that put something before them (`\patchcmd{\[}{$$}{\relax$$}`) runs first, and the `$$` then opens the
+  // display as a primitive `$$` does (tex_math.rs). Guards `perfect_kernel_batchamsthmembed::*`.
+  DefMacro!("\\lx@begin@display@dollars", {
+    let mut shifts = Vec::with_capacity(2);
+    while shifts.len() < 2 {
+      match read_token()? {
+        Some(token) if token.defined_as(&T_MATH!()) => shifts.push(token),
+        other => {
+          other
+            .into_iter()
+            .chain(shifts.into_iter().rev())
+            .for_each(unread_one);
+          return Ok(Tokens!());
+        },
+      }
+    }
+    Tokens!(T_CS!("\\lx@begin@display@math"))
+  });
+  DefMacro!("\\[", "\\lx@begin@display@dollars$$\\lx@mathdisplay@hook");
   // `{equation}` runs `\lx@equation@hook`, the display hook unless a class sets `{equation}` apart: fleqn.clo:92-103
   // sets it as `\hb@xt@\linewidth\bgroup $\m@th\displaystyle\hskip\mathindent`, so an author's `$` in it ends that
   // math and starts text in the box (fleqn_sty.rs `math_displays_in_hbox`), where its `\[` (:50-73) opens a `\bgroup`

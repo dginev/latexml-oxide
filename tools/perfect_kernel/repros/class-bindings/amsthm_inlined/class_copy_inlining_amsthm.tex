@@ -1,0 +1,14 @@
+% witness: math0512035 (icmart.cls), 1209.0223, 1206.1523, math0612455: the inlined amsthm's `{proof}` and `\qedsymbol`
+%   were swallowed by the `\[` patch's read (icmart.cls:1333 to the `\par` of :1362)
+% oracle:  pdflatex TL 2025: 7 `!`; legacy-TL (LaTeX 2004's `\[` restored): 0 `!`, "First a=b after. Proof. Clear: c=d
+%   done. QED Last paragraph."
+% engines: rust MAINDEC09d = 5 errors ({proof} and \qedsymbol undefined), perl = 0 errors 1 warning (OmniBus: the raw
+%   class is not read; its amsthm binding makes the proof an ltx:theorem)
+% expect:  0 errors 0 warnings; the class's {proof} a trivlist item tagged "Proof." holding the display and "done. QED"
+% status:  RED (MAINDEC09d) -> GREEN (AMSTHMEMBED); the ltx:proof markup is row AMSTHMEMBEDMARKUP
+\documentclass{amsthminline}
+\begin{document}
+First \[ a = b \] after.
+\begin{proof} Clear: \[ c = d \] done. \end{proof}
+Last paragraph.
+\end{document}

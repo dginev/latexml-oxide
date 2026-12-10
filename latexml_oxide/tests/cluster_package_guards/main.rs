@@ -437,6 +437,9 @@ mod perfect_kernel_batchamspptmat;
 /// of `\split`.
 mod perfect_kernel_batchamssplitrelet;
 mod perfect_kernel_batchamstexw;
+/// AMSTHMEMBED: `\[` carries the `$$` latex.ltx keeps for amsthm's patch, which class copies inlining amsthm 2.20
+/// read; OD #1276.
+mod perfect_kernel_batchamsthmembed;
 /// ARYDSHLN: arydshln's dashed rules are each border side's, drawn dashed in the HTML (upstream PR 2889); OD #1025.
 mod perfect_kernel_batcharydshln;
 mod perfect_kernel_batchaut1;

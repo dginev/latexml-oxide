@@ -1569,8 +1569,7 @@ LoadDefinitions!({
       }
     },
     after_digest => sub[whatsit] {
-      // Read row number from state (set by start_row before digest) instead of
-      // borrowing the alignment, which is already mutably borrowed during start_row.
+      // The row's number, set by `AlignmentSteps::start_row` before it digests the row hook.
       let n = lookup_value("alignmentRowNumber")
         .and_then(|v| match v {
           Stored::Int(i) => Some(i as usize),
