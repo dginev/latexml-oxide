@@ -43,6 +43,7 @@ pub fn new_test_engine() -> Core {
     latexml_package::dispatch,
   ));
   state::add_binding_names(latexml_package::binding_names());
+  state::add_copy_signatures(latexml_package::copy_signatures());
   core_engine
 }
 
