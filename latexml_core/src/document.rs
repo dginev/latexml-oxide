@@ -9253,6 +9253,23 @@ fn is_lenient_sectioning_unit(qsym: SymStr) -> bool {
     || qsym == pin!("ltx:subparagraph")
 }
 
+/// Whether a sectioning unit opened at `node` goes into an `ltx:inline-sectional-block` (`AUTO_OPEN_BRIDGES`): one is
+/// open above it, or the labelled list item holding it does not auto-close. That block holds sections, not appendices.
+pub fn sectioning_unit_lands_in_a_block(node: &Node) -> bool {
+  let mut cur = Some(node.clone());
+  while let Some(n) = cur {
+    let qname = get_node_qname(&n);
+    if qname == pin!("ltx:inline-sectional-block") {
+      return true;
+    }
+    if qname == pin!("ltx:item") {
+      return item_has_label(&n) && !can_auto_close(&n);
+    }
+    cur = n.get_parent();
+  }
+  false
+}
+
 /// Whether a list item carries its label (`ltx:tags`: a bullet, a number, a description term); a margin list's
 /// `\item[]` has none.
 fn item_has_label(node: &Node) -> bool {

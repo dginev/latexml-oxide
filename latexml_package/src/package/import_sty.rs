@@ -175,10 +175,12 @@ LoadDefinitions!({
     "\\global\\let\\import@path\\@empty\\lx@import@save\\lx@set@path #1{#2}\\lx@import@input{\\input}{#3}\\lx@import@restore");
   DefMacro!("\\includefrom OptionalMatch:* {}{}",
     "\\global\\let\\import@path\\@empty\\lx@import@save\\lx@set@path #1{#2}\\lx@import@input{\\include}{#3}\\lx@import@restore");
-  DefMacro!("\\subimport OptionalMatch:* {}{}",
-    "\\lx@import@save\\lx@append@path #1{#2}\\lx@import@input{\\input}{#3}\\lx@import@restore");
-  DefMacro!("\\subincludefrom OptionalMatch:* {}{}",
-    "\\lx@import@save\\lx@append@path #1{#2}\\lx@import@input{\\include}{#3}\\lx@import@restore");
+  // `\lx@subimport{reader}{dir}{file}`: `\subimport`'s steps with `reader` given the file's name (subfiles_sty.rs puts
+  // `\subfile`'s group inside the path's save and restore).
+  DefMacro!("\\lx@subimport{}{}{}",
+    "\\lx@import@save\\lx@append@path{#2}\\lx@import@input{#1}{#3}\\lx@import@restore");
+  DefMacro!("\\subimport OptionalMatch:* {}{}", "\\lx@subimport{\\input}{#2}{#3}");
+  DefMacro!("\\subincludefrom OptionalMatch:* {}{}", "\\lx@subimport{\\include}{#2}{#3}");
   Let!("\\inputfrom", "\\import");
   Let!("\\subinputfrom", "\\subimport");
 });

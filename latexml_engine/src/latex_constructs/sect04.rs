@@ -256,8 +256,12 @@ pub(crate) fn load() -> Result<()> {
       let mut attrs = string_map!("xml:id" => clean_id, "inlist" => inlist);
       // An appendix unit in a float body goes into its inline sectional block (document.rs `AUTO_OPEN_BRIDGES`),
       // which holds sections, not appendices: a section of class `ltx_appendix`, its letter, id and labels kept
-      // (2609 witnesses, 41 of the 117 errors).
-      if tagname == "ltx:appendix" && props.get("in_float_body").is_some() {
+      // (2609 witnesses, 41 of the 117 errors). So does one in a list item's block (2507.22160's appendix subfile,
+      // whose unclosed `itemize` holds its last `\section`).
+      if tagname == "ltx:appendix"
+        && (props.get("in_float_body").is_some()
+          || document::sectioning_unit_lands_in_a_block(document.get_node()))
+      {
         tagname = "ltx:section".into();
         attrs.insert("class".to_string(), "ltx_appendix".to_string());
       }
@@ -387,9 +391,12 @@ pub(crate) fn load() -> Result<()> {
           "xml:id" => clean_id(&id),
           "inlist"  => inlist.to_string()
         );
-      // An appendix unit in a float body, as in `\@@numbered@section` (a `\section*` after `\appendix` in a figure:
-      // 2605.02378, 2605.25534).
-      if tagname == "ltx:appendix" && props.get("in_float_body").is_some() {
+      // An appendix unit in a float body or a list item's block, as in `\@@numbered@section` (a `\section*` after
+      // `\appendix` in a figure: 2605.02378, 2605.25534).
+      if tagname == "ltx:appendix"
+        && (props.get("in_float_body").is_some()
+          || document::sectioning_unit_lands_in_a_block(document.get_node()))
+      {
         tagname = "ltx:section".into();
         attrs.insert("class".to_string(), "ltx_appendix".to_string());
       }

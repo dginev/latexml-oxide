@@ -1,0 +1,14 @@
+% witness: 2507.22160 (sections/8_appendix.tex:52 opens an itemize it never closes; RC_ENVTRACK M4)
+% oracle:  pdflatex 0 `!`, AFTER=[document], "(\end occurred inside a group at level 1)"; "Closing text." set outside the
+%          list; Perl 0 errors, AFTER=[itemize] (\subfile is \input), the rest of the document in the item
+% engines: rust base (main fbf55376966) 0 errors 1 warning, AFTER=[itemize], "Closing text." in the item
+% expect:  0 errors, 1 warning (the group left open at \end{document}), AFTER=[document], "Closing text." after the list
+% status:  GREEN (subfiles_sty.rs: \subfile's \begingroup ... \endgroup; the \endgroup ends the open itemize)
+\documentclass{article}
+\usepackage{subfiles}
+\begin{document}
+Main text.
+\subfile{sections/open_list}
+\makeatletter\typeout{AFTER=[\@currenvir]}\makeatother
+Closing text.
+\end{document}

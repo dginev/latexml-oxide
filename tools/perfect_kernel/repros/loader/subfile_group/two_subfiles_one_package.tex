@@ -1,0 +1,16 @@
+% witness: synthetic (SUBFILEGROUP review B2: two subfiles load the same package in their preambles)
+% oracle:  pdflatex 3 `!` (subfiles.sty skips both preambles: \xcmd undefined), "Main before. In A: . Main after: .
+%          In B: . End."
+% engines: rust base (main fbf55376966) 0 errors, every \xcmd XCMDTEXT; round 0 (4522d4d047c) 1 error, B's
+%          \usepackage a no-op (the loaded flag global, the macros gone with A's group): "Main after: \xcmd. In B: \xcmd."
+% expect:  0 errors, 0 warnings, every \xcmd XCMDTEXT (row SUBFILESPREAMBLE: our binding runs the subfile's preamble)
+% status:  GREEN (subfiles_sty.rs: the subfile's preamble runs outside \subfile's group)
+\documentclass{article}
+\usepackage{subfiles}
+\begin{document}
+Main before.
+\subfile{sections/xp_a}
+Main after: \xcmd.
+\subfile{sections/xp_b}
+End.
+\end{document}

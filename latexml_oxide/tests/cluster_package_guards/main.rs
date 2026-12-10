@@ -1057,6 +1057,8 @@ mod perfect_kernel_batchst1;
 mod perfect_kernel_batchst3;
 /// STRMWARN: a streamed conversion warns once per failing formula, as the eager one does (OD #1132).
 mod perfect_kernel_batchstrmwarn;
+/// SUBFILEGROUP: `\subfile` loads its file in subfiles.sty's `\begingroup … \endgroup` (OD #1288).
+mod perfect_kernel_batchsubfilegroup;
 /// SVJOURCLO: a paper's svjour.cls copy finds its journal option file (svepj.clo, svcmp.clo, svglobal.clo) where TeX finds
 /// none: a binding answers, and a file that exists is read as before.
 mod perfect_kernel_batchsvjourclo;

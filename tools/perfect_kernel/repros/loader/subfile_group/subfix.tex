@@ -1,0 +1,11 @@
+% witness: synthetic (SUBFILEGROUP coverage: subfiles.sty:132 \subfix)
+% oracle:  pdflatex 0 `!`, "Path: [sections/img.png]. FRAGMENT TEXT."
+% engines: rust base (main fbf55376966) 2 errors (undefined:\subfix, missing_file)
+% expect:  0 errors, 0 warnings, the same text
+% status:  GREEN (subfiles_sty.rs \subfix)
+\documentclass{article}
+\usepackage{subfiles}
+\begin{document}
+Main text.
+\subfile{sections/subfix_part}
+\end{document}

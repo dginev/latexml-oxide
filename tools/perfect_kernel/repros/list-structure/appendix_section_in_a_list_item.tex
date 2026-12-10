@@ -1,0 +1,20 @@
+% witness: 2507.22160 (its appendix subfile's unclosed itemize holds its last \section, after \appendix)
+% oracle:  pdflatex 0 `!`, "A First • First point. A.1 Later Later text. B Second Second text. Closing text."
+% engines: rust base (main fbf55376966) 1 error (malformed: <ltx:appendix> isn't allowed in <ltx:inline-sectional-block>)
+% expect:  0 errors, 0 warnings; "Second" a section of class ltx_appendix in the item's inline sectional block
+% status:  GREEN (sect04.rs: an appendix unit landing in a list item's block is a section, as one in a float body)
+\documentclass{article}
+\begin{document}
+Main text.
+\appendix
+\section{First}
+\begin{itemize}
+\item First point.
+
+\subsection{Later}
+Later text.
+\section{Second}
+Second text.
+\end{itemize}
+Closing text.
+\end{document}

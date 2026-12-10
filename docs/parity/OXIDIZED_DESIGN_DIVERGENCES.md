@@ -17217,8 +17217,8 @@ the base keeps its extension) and `\subfileinclude` the same through `\subinclud
 figures it names are found in its own directory, as pdflatex finds them. Perl's subfiles.sty.ltxml binds `\subfile` as
 `\input`, so 2209.05589's `\subfile{./sub/OPA_v2.tex}` lost all 11 figures (`\includegraphics{FigScheme.eps}`, in
 `sub/`) to `ltx_missing_image`. Ours (subfiles_sty.rs): `\subfile` splits its argument at the last `/` and calls our
-`\subimport`. The group `\subfiles@subfile` opens around the load is not taken, as Perl takes none: a subfile's own
-definitions stay visible after it. Repro package-bindings/subfile_figure_in_its_directory; guard
+`\subimport` (`\lx@subimport`), the subfile's body inside the group `\subfiles@subfile` opens around the load (#1288; Perl
+takes none). Repro package-bindings/subfile_figure_in_its_directory; guard
 `perfect_kernel_batch79g::a_subfile_finds_the_figures_in_its_directory`.
 
 ### 891. xr's `\externaldocument` imports the other document's labels: `\ref` prints its numbers (Perl: no binding)
