@@ -1,0 +1,26 @@
+% witness: astro-ph0409327 (\sphline, {tablenotes})
+% oracle:  pdflatex 0 errors: Table 1. Data, A B / 1 2, Note on the data.
+% engines: base: 3 errors (undefined \articletitle, \sphline, {tablenotes}: the first use each); Perl the same
+% expect:  0 errors; ruled rows, the note in the table (perfect_kernel_batchkapproc::sphline_rules_and_tablenotes)
+% status:  GREEN (batch KAPPROC)
+\documentclass{kapproc}
+\begin{document}
+\articletitle{Title}
+\author{Ann Able}
+\affil{Univ A}
+\section{Intro}
+Text.
+\begin{table}
+\caption{Data}
+\begin{tabular}{ll}
+\sphline
+A & B\\
+\sphline
+1 & 2\\
+\sphline
+\end{tabular}
+\begin{tablenotes}
+Note on the data.
+\end{tablenotes}
+\end{table}
+\end{document}

@@ -1,0 +1,22 @@
+% witness: astro-ph0209256 (\acknowledgments, a shipped 2001 copy); class users of \acknowledgments (about 40)
+% oracle:  pdflatex (2004 copy) 0 errors: headings "Acknowledgments", "Acknowledgments", "Acknowledgment"
+% engines: base: "Acknowledgements" (OmniBus's \acknowledgmentsname), 1 error ({acknowledgment} undefined)
+% expect:  0 errors; three acknowledgements named as the class prints them (2000 :1996-2000, 2004 :2241-2249)
+%          (perfect_kernel_batchkapproc::acknowledgment_headings_are_the_class)
+% status:  GREEN (batch KAPPROC)
+\documentclass{kapproc}
+\begin{document}
+\articletitle{Title}
+\author{Ann Able}
+\affil{Univ A}
+\section{Intro}
+Text.
+\acknowledgments
+Thanks to all.
+\begin{acknowledgments}
+Thanks again.
+\end{acknowledgments}
+\begin{acknowledgment}
+One thanks.
+\end{acknowledgment}
+\end{document}

@@ -31,7 +31,7 @@ still loaded. A class with no binding is read raw under `INCLUDE_CLASSES` (the s
 `localrawclasses`; off under `norawclasses`), else it falls back to OmniBus. A compiled binding is never displaced by
 raw mode.
 
-## Classes (230)
+## Classes (231)
 
 | Name | Kind | Support | Note |
 |---|---|---|---|
@@ -159,6 +159,7 @@ raw mode.
 | `jmlr` | `.cls` | contributed | Stub for jmlr.cls and clear2025.cls family. |
 | `jpconf` | `.cls` | contributed |  |
 | `just` | `.cls` | beyond Perl |  |
+| `kapproc` | `.cls` | contributed |  |
 | `kluwer` | `.cls` | contributed |  |
 | `knittingpattern` | `.cls` | contributed, raw + overrides |  |
 | `l-aa` | `.cls` | contributed |  |

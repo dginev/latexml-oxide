@@ -1,0 +1,16 @@
+% witness: hep-th0109212 (heptese.tex:8272 `\QATOPD\{ . {0}{-1/2}`, a cases-like brace with a null right delimiter),
+%          CorTeX error:undefined \QATOPD 91, \QOVERD 21, \QDABOVE 7
+% oracle:  pdflatex 0 `!` with the shipped tcilatex.tex 2.5: :927-937 the delimiters are the two tokens after the
+%          name (`\{ .`, `( )`, `[ ]`, `\langle\rangle`, `||`, `..`), the rule thickness a braced dimen
+% engines: rust MAINDEC09d = 8 Error:undefined; Perl 0.8.8 = the same
+% expect:  0 errors, 0 warnings; each form is its ...withdelims fraction, the delimiters its OPEN/CLOSE (a `.` none),
+%          \QDABOVE{1pt} and \QABOVED(){0pt} the rule thickness 1pt, 0pt
+% status:  RED (MAINDEC09d) -> GREEN (TCILATEXAMS)
+% preload: ar5iv.sty
+\documentclass{article}
+\input{tcilatex}
+\begin{document}
+\[ F=\QATOPD\{ . {0}{-1/2} \qquad G=\QOVERD( ) {a}{b} \qquad H=\QDABOVE{1pt}{a}{b} \]
+\[ \QTOVERD[ ] {n}{k} + \QDATOPD\langle\rangle{x}{y} + \QABOVED(){0pt}{u}{v} + \QTABOVED..{2pt}{p}{q} \]
+Inline $\QATOPD\{ . {1}{2}$ and $\QDOVERD||{r}{s}$.
+\end{document}
