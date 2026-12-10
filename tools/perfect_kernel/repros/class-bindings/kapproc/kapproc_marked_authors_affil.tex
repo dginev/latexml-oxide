@@ -1,0 +1,14 @@
+% witness: quant-ph0408146's marks (\author{J. Sherson$^1$, …}); the marked shape
+% oracle:  pdflatex (quant-ph0408146's kapproc.cls) 0 errors: "Ann Able1, Bob Baker2 / 1 Univ X / 2 Univ Y"
+% engines: base 396c2bea29f: the same as expect (a control: no-regression)
+% expect:  0 errors; each \affil the name its mark labels (perfect_kernel_batchomnijointauthor::marked_affiliations_keep_their_marks)
+% status:  GREEN (batch OMNIJOINTAUTHOR, no-regression)
+\documentclass{kapproc}
+\begin{document}
+\articletitle{Title}
+\author{Ann Able$^1$, Bob Baker$^2$}
+\affil{$^1$Univ X}
+\affil{$^2$Univ Y}
+\section{Intro}
+Text.
+\end{document}

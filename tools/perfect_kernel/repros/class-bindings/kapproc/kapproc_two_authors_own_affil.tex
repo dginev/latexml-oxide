@@ -1,0 +1,15 @@
+% witness: astro-ph0209066's class, the usual one-name-per-\author shape (q-bio0310016, cond-mat0307735)
+% oracle:  pdflatex (quant-ph0408146's kapproc.cls) 0 errors: "Ann Able / Univ A / Bob Baker / Univ B"
+% engines: base 396c2bea29f: the same as expect (a control: no-regression)
+% expect:  0 errors; each \affil the \author's before it (perfect_kernel_batchomnijointauthor::each_author_keeps_its_own_affiliation)
+% status:  GREEN (batch OMNIJOINTAUTHOR, no-regression)
+\documentclass{kapproc}
+\begin{document}
+\articletitle{Title}
+\author{Ann Able}
+\affil{Univ A}
+\author{Bob Baker}
+\affil{Univ B}
+\section{Intro}
+Text.
+\end{document}

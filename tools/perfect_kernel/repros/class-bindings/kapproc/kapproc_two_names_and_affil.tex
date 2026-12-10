@@ -1,0 +1,13 @@
+% witness: astro-ph0209066 (two names joined by "and" in one \author)
+% oracle:  pdflatex (quant-ph0408146's kapproc.cls) 0 errors: "Ann Able and Bob Baker / Univ X"
+% engines: base 396c2bea29f: Bob Baker only
+% expect:  0 errors; both names own Univ X (perfect_kernel_batchomnijointauthor::two_names_share_their_affiliation)
+% status:  GREEN (batch OMNIJOINTAUTHOR)
+\documentclass{kapproc}
+\begin{document}
+\articletitle{Title}
+\author{Ann Able and Bob Baker}
+\affil{Univ X}
+\section{Intro}
+Text.
+\end{document}

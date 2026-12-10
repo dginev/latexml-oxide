@@ -1,0 +1,16 @@
+% witness: quant-ph0408146 (\author{J. Sherson$^1$, B. Julsgaard$^2$, and E. S. Polzik$^2$} + one \affil; ships kapproc.cls),
+%          astro-ph0209066 (\author{Dany Vanbeveren and Erwin De Donder} + one \affil; kapproc, no copy)
+% oracle:  pdflatex (quant-ph0408146's kapproc.cls) 0 errors: one author line "Ann Able, Bob Baker, and Cy Cole", one affiliation "Univ X"
+% engines: base 396c2bea29f: Cy Cole only (the unlabelled \affil went to the last name the reading parted); Perl the same
+%          (its kernel \author parts the list at commas and " and ", the \affil goes to the last creator)
+% expect:  0 errors; each author named by the \author owns the affiliation, XML and HTML
+%          (perfect_kernel_batchomnijointauthor::joint_author_shares_its_affiliation, ::joint_author_html_shares_its_affiliation)
+% status:  GREEN (batch OMNIJOINTAUTHOR; was RED, row OMNIJOINTAUTHOR)
+\documentclass{kapproc}
+\begin{document}
+\articletitle{Title}
+\author{Ann Able, Bob Baker, and Cy Cole}
+\affil{Univ X}
+\section{Intro}
+Text.
+\end{document}

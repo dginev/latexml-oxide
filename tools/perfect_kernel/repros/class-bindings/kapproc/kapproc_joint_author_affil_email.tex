@@ -1,0 +1,17 @@
+% witness: quant-ph0408146 (one \affil and an \email after a joint \author)
+% oracle:  pdflatex (quant-ph0408146's kapproc.cls) 0 errors: "Ann Able, Bob Baker, and Cy Cole / Univ X / office@x.org":
+%          the address printed once under the whole line, no name it spells
+% engines: base 396c2bea29f: Univ X and office@x.org both Cy Cole's
+% expect:  0 errors; Univ X each name's; office@x.org no one name's: the block's (FIDELITY_CHARTER §4, an address that
+%          spells no one is not guessed onto an author), a creator of its own
+%          (perfect_kernel_batchomnijointauthor::joint_author_email_no_name_spells_is_the_blocks)
+% status:  GREEN (batch OMNIJOINTAUTHOR)
+\documentclass{kapproc}
+\begin{document}
+\articletitle{Title}
+\author{Ann Able, Bob Baker, and Cy Cole}
+\affil{Univ X}
+\email{office@x.org}
+\section{Intro}
+Text.
+\end{document}
