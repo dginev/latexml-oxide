@@ -1,0 +1,13 @@
+% witness: none (the row just outside: graphics.sty, not graphicx, defines no `\Grot@box@std`)
+% oracle: pdflatex 1 error "Undefined control sequence" (`\Grot@box@std`), "A 90Rot graphics B."
+% engines: rust MAINDEC09c 1 Error; BINDGAPS3 the same; Perl 1 Error (`\Rotatebox`)
+% expect: 1 Error, 0 warnings: the readers are graphicx's only
+% mechanism: graphicx binding, not graphics, defines `\Grot@box@std`/`\Grot@box@kv`
+% status: GREEN (no-regression row of the change)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{graphics}
+\usepackage{realboxes}
+\begin{document}
+A \Rotatebox{90}{Rot graphics} B.
+\end{document}

@@ -42,15 +42,16 @@ LoadDefinitions!({
                                            % (tudapub.cls L506 \g_ptxcd_headwidth_dim)
 \newif\ifGm@lset \newif\ifGm@rset \newif\ifGm@tset \newif\ifGm@bset
 \newif\ifGm@twset \newif\ifGm@thset
-% The paper is kept PORTRAIT (\Gm@ppw/\Gm@pph) plus a landscape flag
-% (geometry.sty:34 \ifGm@landscape, :471-473 the `landscape` key only sets it);
-% \Gm@setpaper derives \Gm@pw/\Gm@ph from both, so `landscape,a4paper` and
-% `a4paper,landscape` agree (the eager swap of the KERNEL registers was
-% order-dependent and a later paper key clobbered it — elzcards root-causer).
+% The paper as geometry.sty keeps it (:34-35, :377-383, :471-478): the size its paper keys give (\Gm@ppw/\Gm@pph,
+% geometry's \Gm@dimlist) and \ifGm@swap@papersize, which a paper key sets from \ifGm@landscape and `landscape`/
+% `portrait` flip only when they change the flag; \Gm@setpaper swaps only on it. With no paper key among the class
+% options the registers are taken as they stand, the class's landscape already applied (:619-624 \Gm@setdefaultpaper).
+% So `landscape,a4paper` and `a4paper,landscape` agree (elzcards root-causer), and a class's `landscape` is not undone.
 \newdimen\Gm@ppw \newdimen\Gm@pph
-\newif\ifGm@landscape
+\newif\ifGm@landscape \newif\ifGm@swap@papersize \newif\ifGm@newgm
+\let\Gm@paper\@undefined
 \Gm@ppw=\paperwidth \Gm@pph=\paperheight
-\def\Gm@setpaper{\ifGm@landscape\Gm@pw=\Gm@pph\Gm@ph=\Gm@ppw\else\Gm@pw=\Gm@ppw\Gm@ph=\Gm@pph\fi}
+\def\Gm@setpaper{\ifGm@swap@papersize\Gm@pw=\Gm@pph\Gm@ph=\Gm@ppw\else\Gm@pw=\Gm@ppw\Gm@ph=\Gm@pph\fi}
 \Gm@setpaper
 \Gm@tw=\textwidth  \Gm@th=\textheight
 \Gm@doctw=\textwidth
@@ -68,18 +69,40 @@ LoadDefinitions!({
 % assignment read `2\marklength' and ran the rest as arithmetic on the
 % operands (\spinewidth became 0: the cover's spine and flaps vanished).
 % (geometry defers each \setlength to \Gm@expandlengths; here it runs at the key.)
-% Paper sizes
-\define@key{Gm}{paperwidth}{\setlength\Gm@ppw{#1}\Gm@setpaper}
-\define@key{Gm}{paperheight}{\setlength\Gm@pph{#1}\Gm@setpaper}
-\define@key{Gm}{papersize}{\Gm@pair{#1}\setlength\Gm@ppw{\Gm@vA}\setlength\Gm@pph{\Gm@vB}\Gm@setpaper}
-\define@key{Gm}{letterpaper}[]{\Gm@ppw=8.5in\Gm@pph=11in \Gm@setpaper}
-\define@key{Gm}{legalpaper}[]{\Gm@ppw=8.5in\Gm@pph=14in \Gm@setpaper}
-\define@key{Gm}{executivepaper}[]{\Gm@ppw=7.25in\Gm@pph=10.5in \Gm@setpaper}
-\define@key{Gm}{a4paper}[]{\Gm@ppw=210mm\Gm@pph=297mm \Gm@setpaper}
-\define@key{Gm}{a5paper}[]{\Gm@ppw=148mm\Gm@pph=210mm \Gm@setpaper}
-\define@key{Gm}{b5paper}[]{\Gm@ppw=176mm\Gm@pph=250mm \Gm@setpaper}
-\define@key{Gm}{landscape}[true]{\csname Gm@landscape#1\endcsname\Gm@setpaper}
-\define@key{Gm}{portrait}[true]{\ifx f#1\Gm@landscapetrue\else\Gm@landscapefalse\fi\Gm@setpaper}
+% Paper sizes (geometry.sty:61-65, :182-186, :377-478); paper keys are preamble-only, skipped in \newgeometry.
+\def\Gm@warning#1{\PackageWarningNoLine{geometry}{#1}}
+\def\ifGm@preamble#1{\ifGm@newgm
+  \Gm@warning{`#1': not available in `\string\newgeometry'; skipped}\else\expandafter\@firstofone\fi}
+\def\Gm@reverse#1{\csname ifGm@#1\endcsname
+  \csname Gm@#1false\endcsname\else\csname Gm@#1true\endcsname\fi}
+\def\Gm@setsize(#1,#2)#3{\setlength\Gm@ppw{#1#3}\setlength\Gm@pph{#2#3}%
+  \ifGm@landscape\Gm@swap@papersizetrue\else\Gm@swap@papersizefalse\fi}
+\def\Gm@setpaper@ifpre#1{\ifGm@preamble{#1}{\def\Gm@paper{#1}\@nameuse{Gm@#1}\Gm@setpaper}}
+\def\Gm@paperkey#1(#2,#3)#4{\@namedef{Gm@#1}{\Gm@setsize(#2,#3){#4}}%
+  \define@key{Gm}{#1}[true]{\Gm@setpaper@ifpre{#1}}}
+\Gm@paperkey{a0paper}(841,1189){mm}\Gm@paperkey{a1paper}(594,841){mm}\Gm@paperkey{a2paper}(420,594){mm}
+\Gm@paperkey{a3paper}(297,420){mm}\Gm@paperkey{a4paper}(210,297){mm}\Gm@paperkey{a5paper}(148,210){mm}
+\Gm@paperkey{a6paper}(105,148){mm}\Gm@paperkey{b0paper}(1000,1414){mm}\Gm@paperkey{b1paper}(707,1000){mm}
+\Gm@paperkey{b2paper}(500,707){mm}\Gm@paperkey{b3paper}(353,500){mm}\Gm@paperkey{b4paper}(250,353){mm}
+\Gm@paperkey{b5paper}(176,250){mm}\Gm@paperkey{b6paper}(125,176){mm}\Gm@paperkey{c0paper}(917,1297){mm}
+\Gm@paperkey{c1paper}(648,917){mm}\Gm@paperkey{c2paper}(458,648){mm}\Gm@paperkey{c3paper}(324,458){mm}
+\Gm@paperkey{c4paper}(229,324){mm}\Gm@paperkey{c5paper}(162,229){mm}\Gm@paperkey{c6paper}(114,162){mm}
+\Gm@paperkey{b0j}(1030,1456){mm}\Gm@paperkey{b1j}(728,1030){mm}\Gm@paperkey{b2j}(515,728){mm}
+\Gm@paperkey{b3j}(364,515){mm}\Gm@paperkey{b4j}(257,364){mm}\Gm@paperkey{b5j}(182,257){mm}
+\Gm@paperkey{b6j}(128,182){mm}\Gm@paperkey{ansiapaper}(8.5,11){in}\Gm@paperkey{ansibpaper}(11,17){in}
+\Gm@paperkey{ansicpaper}(17,22){in}\Gm@paperkey{ansidpaper}(22,34){in}\Gm@paperkey{ansiepaper}(34,44){in}
+\Gm@paperkey{letterpaper}(8.5,11){in}\Gm@paperkey{legalpaper}(8.5,14){in}
+\Gm@paperkey{executivepaper}(7.25,10.5){in}\Gm@paperkey{screen}(225,180){mm}
+\define@key{Gm}{paperwidth}{\ifGm@preamble{paperwidth}{\def\Gm@paper{custom}\setlength\Gm@ppw{#1}\Gm@setpaper}}
+\define@key{Gm}{paperheight}{\ifGm@preamble{paperheight}{\def\Gm@paper{custom}\setlength\Gm@pph{#1}\Gm@setpaper}}
+\define@key{Gm}{papersize}{\ifGm@preamble{papersize}{\def\Gm@paper{custom}%
+  \Gm@pair{#1}\setlength\Gm@ppw{\Gm@vA}\setlength\Gm@pph{\Gm@vB}\Gm@setpaper}}
+% (true/false as geometry's \Gm@doifelse; another value does nothing, where geometry warns)
+\def\Gm@orient@true{\ifGm@landscape\else\Gm@landscapetrue\Gm@reverse{swap@papersize}\fi\Gm@setpaper}
+\def\Gm@orient@false{\ifGm@landscape\Gm@landscapefalse\Gm@reverse{swap@papersize}\fi\Gm@setpaper}
+\define@key{Gm}{landscape}[true]{\ifGm@preamble{landscape}{\@nameuse{Gm@orient@#1}}}
+\define@key{Gm}{portrait}[true]{\ifGm@preamble{portrait}{\@nameuse{Gm@orient@\@nameuse{Gm@not@#1}}}}
+\def\Gm@not@true{false}\def\Gm@not@false{true}
 % Margins (each with the aliases geometry accepts)
 \define@key{Gm}{left}{\setlength\Gm@l{#1}\Gm@lsettrue}
 \define@key{Gm}{lmargin}{\setlength\Gm@l{#1}\Gm@lsettrue}
@@ -127,19 +150,35 @@ LoadDefinitions!({
     \fi\fi
   \fi}
 
+% geometry.sty:625-645 \Gm@adjustpaper: the paper is the kernel's registers, set at the package's load (:1006
+% \Gm@process) and by each preamble \geometry (:1113-1116), which a package read after tests (layaureo.sty:35,
+% 1807.08269's `\geometry{a4paper}`); \newgeometry keeps the paper (its paper keys preamble-only, :61-65, :1130-1137).
+\def\Gm@adjustpaper{\paperwidth=\Gm@pw \paperheight=\Gm@ph}
 % \geometry{keys} — parse (ignoring unimplemented keys) and recompute.
-\def\geometry#1{\setkeys*{Gm}{#1}\Gm@recalc}
-\def\newgeometry#1{\setkeys*{Gm}{#1}\Gm@recalc}
+\def\geometry#1{\setkeys*{Gm}{#1}\Gm@recalc\Gm@adjustpaper}
+\def\newgeometry#1{\Gm@newgmtrue\setkeys*{Gm}{#1}\Gm@newgmfalse\Gm@recalc}
 \let\restoregeometry\@empty
 \def\savegeometry#1{}
 \def\loadgeometry#1{}
 
+% geometry.sty:976-990, :1003 \ProcessOptionsKV[c]: first the class options that name a geometry key
+% (`\documentclass[a4paper,landscape]{article}`), then the registers if none was a paper (:1004 \Gm@setdefaultpaper).
+\let\@tempa\@empty
+\@for\CurrentOption:=\@classoptionslist\do{%
+  \@ifundefined{KV@Gm@\CurrentOption}{}{\edef\@tempa{\@tempa,\CurrentOption,}}}
+\edef\@tempa{\noexpand\setkeys{Gm}{\@tempa}}
+\@tempa
+\def\Gm@setdefaultpaper{\ifx\Gm@paper\@undefined
+  \Gm@ppw=\paperwidth \Gm@pph=\paperheight \Gm@swap@papersizefalse \Gm@setpaper\fi}
+\Gm@setdefaultpaper
 % Package options — `\usepackage[left=...,margin=...]{geometry}` — are routed
-% through the same key parser; each comma item arrives as \CurrentOption.
-\def\Gm@opt#1{\setkeys*{Gm}{#1}}
+% through the same key parser; each comma item arrives as \CurrentOption. A repeat load's options take it too, the
+% paper reaching the registers as at the first load (:1003-1006; neurips_2022.sty:35 after neurips_sty.rs's load).
+\def\Gm@opt#1{\setkeys*{Gm}{#1}\Gm@recalc\Gm@adjustpaper}
 \DeclareOption*{\expandafter\Gm@opt\expandafter{\CurrentOption}}
 \ProcessOptions*\relax
 \Gm@recalc
+\Gm@adjustpaper
 
 %% ---- SVG-scope injection -------------------------------------------------
 % Applied at the start of an SVG-producing picture: raise \linewidth (and the
@@ -175,4 +214,10 @@ LoadDefinitions!({
     \def\endpgfpicture{\Gm@orig@endpgfpicture\endgroup}}%
 }
 \makeatother"#);
+  // A repeat load's new options are geometry's keys, set as at its first load, where TeX sees that load: after a
+  // compiled binding's early load (neurips_sty.rs before the paper's neurips_2022.sty:35
+  // `\usepackage[verbose=true,letterpaper]{geometry}`); otherwise LaTeX's "Option clash" (latex.ltx `\@if@ptions`),
+  // the first options kept (binding/content.rs `apply_new_options_on_reload`, natbib's rule).
+  AssignValue!("geometry.sty_keyval_setter" => "\\Gm@opt", Scope::Global);
+  AssignValue!("geometry.sty_repeat_clash" => true, Scope::Global);
 });

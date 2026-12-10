@@ -442,6 +442,9 @@ mod perfect_kernel_batcharydshln;
 mod perfect_kernel_batchaut1;
 mod perfect_kernel_batchbackmatter;
 mod perfect_kernel_batchbc1;
+/// BINDGAPS3: names a raw-read file takes from a binding — the paper options' registers, hyperref's `\HyOrg@appendix`/
+/// `\HyOrg@url`, graphicx's `\Grot@box@std`/`\Grot@box@kv`.
+mod perfect_kernel_batchbindgaps3;
 /// BLKFENCE: blkarray's block delimiters as fence columns; a fence alone in a cell leaves its formula parsed; OD #1218.
 mod perfect_kernel_batchblkarray3;
 mod perfect_kernel_batchblkfence;

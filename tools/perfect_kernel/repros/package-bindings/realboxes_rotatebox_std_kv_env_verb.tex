@@ -1,0 +1,19 @@
+% witness: 2010.14413, 2010.15742, 2011.08018 (sibling forms of the rotated table)
+% oracle: pdflatex 0 errors, "A Rot std B. A Rot kv B. A Rot env B. X v_b End."
+% engines: rust MAINDEC09c 1 Error per undefined name (`\Grot@box@std`, `\Grot@box@kv`), nothing rotated
+% expect: 0 Errors, 0 warnings; four rotated boxes: 90, 45 (about the centre), 90 (the environment), 90 (a \verb)
+% mechanism: graphicx binding `\Grot@box@std`/`\Grot@box@kv`
+% status: RED (MAINDEC09c) -> GREEN (BINDGAPS3)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{graphicx}
+\usepackage{realboxes}
+\begin{document}
+A \Rotatebox{90}{Rot std} B.
+
+A \Rotatebox[origin=c]{45}{Rot kv} B.
+
+A \begin{Rotatebox}{90}Rot env\end{Rotatebox} B.
+
+X \Rotatebox{90}{\verb|v_b|} End.
+\end{document}

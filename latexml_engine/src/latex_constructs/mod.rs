@@ -6000,6 +6000,16 @@ fn standard_class_options(class: &str) -> Vec<String> {
 /// size11.clo, size12.clo and bk1x.clo `\@tempdimb`: 345/360/390pt for the last of `10pt`/`11pt`/`12pt`), in points;
 /// under 2.09 compatibility bk1x.clo:105's one column is 4.5in/5in/5in instead (`declare_standard_class_page`).
 fn standard_class_size_file(class: &str) -> (f64, f64) {
+  (
+    standard_class_paper(class).0 as f64 / 65536.0,
+    standard_class_one_column(standard_class_ptsize(class)),
+  )
+}
+
+/// The paper's width and height in sp that article.cls:53-74 (report.cls, book.cls alike) sets: the last declared of
+/// its paper options among those `class` was given (letter paper by `\ExecuteOptions`, article.cls:111), `landscape`
+/// swapping the sides; TeX's values for `210mm`, `11in`, … (pdflatex `\number\paperwidth`).
+fn standard_class_paper(class: &str) -> (i64, i64) {
   let given = standard_class_options(class);
   let (width, height) = match last_declared_option(&given, &[
     "a4paper",
@@ -6009,21 +6019,54 @@ fn standard_class_size_file(class: &str) -> (f64, f64) {
     "legalpaper",
     "executivepaper",
   ]) {
-    Some("a4paper") => (597.50787, 845.04684),
-    Some("a5paper") => (421.10078, 597.50787),
-    Some("b5paper") => (500.76849, 711.31892),
-    Some("legalpaper") => (614.295, 1011.78),
-    Some("executivepaper") => (523.9575, 758.835),
-    _ => (614.295, 794.97),
+    Some("a4paper") => (39_158_276, 55_380_990),
+    Some("a5paper") => (27_597_261, 39_158_276),
+    Some("b5paper") => (32_818_364, 46_616_995),
+    Some("legalpaper") => (40_258_437, 66_308_014),
+    Some("executivepaper") => (34_338_078, 49_731_010),
+    _ => (40_258_437, 52_099_153),
   };
-  let width = if given.iter().any(|o| o == "landscape") {
-    height
+  if given.iter().any(|o| o == "landscape") {
+    (height, width)
   } else {
-    width
-  };
-  (
-    width,
-    standard_class_one_column(standard_class_ptsize(class)),
+    (width, height)
+  }
+}
+
+/// article.cls:53-74's paper options (report.cls, book.cls alike) set `\paperwidth` and `\paperheight`, which a
+/// package read raw tests (layaureo.sty:35 errs unless A4: 1805.05584, 1805.09996, 1807.08269) or sizes the page from
+/// (geometry, typearea); the binding declares the options without a body, so they are set here once they have run.
+/// Only when `class` was given one: its default is the kernel's letter paper, and a binding built on the class sets
+/// its own (a0poster_cls.rs, ams_core_cls.rs). Under 2.09 compatibility the class declares none (article.cls:52).
+fn declare_standard_class_paper(class: &str) -> Result<()> {
+  const PAPER: [&str; 7] = [
+    "a4paper",
+    "a5paper",
+    "b5paper",
+    "letterpaper",
+    "legalpaper",
+    "executivepaper",
+    "landscape",
+  ];
+  if lookup_bool("2.09_COMPATIBILITY")
+    || !standard_class_options(class)
+      .iter()
+      .any(|o| PAPER.contains(&o.as_str()))
+  {
+    return Ok(());
+  }
+  let (width, height) = standard_class_paper(class);
+  assign_register(
+    "\\paperwidth",
+    Dimension::new(width).into(),
+    None,
+    Vec::new(),
+  )?;
+  assign_register(
+    "\\paperheight",
+    Dimension::new(height).into(),
+    None,
+    Vec::new(),
   )
 }
 
@@ -6069,8 +6112,9 @@ pub fn declare_standard_class_lists(class: &str) -> Result<()> {
 /// registers' 345pt read as the column and twice it as the text (`panel_page`; rev79c2: `figure*` `panelline` 2 for
 /// the PDF's 2.044). A class loading it (OmniBus, elsarticle, REVTeX) declares its own page. In one column it sets
 /// `\textwidth` from the options it was given, a loading class's own setting after it standing (llncs.cls:55). In
-/// either it sets the size file's `\parindent`.
+/// either it sets the size file's `\parindent`, and first the paper's registers (`declare_standard_class_paper`).
 pub fn declare_standard_class_page(class: &str) -> Result<()> {
+  declare_standard_class_paper(class)?;
   if last_declared_option(&standard_class_options(class), &["onecolumn", "twocolumn"])
     == Some("twocolumn")
   {

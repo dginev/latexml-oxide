@@ -1,0 +1,17 @@
+% witness: 2111.09493, 2201.08583, 2202.04150 (JASA.cls:1045-1050 carries hyperref's own `\appendix` wrapper)
+% oracle: pdflatex 0 errors, "A App"; hyperref.sty:6785-6808 `\let\HyOrg@appendix\appendix` when `\appendix` is defined
+% engines: rust MAINDEC09c 1 Error (`\HyOrg@appendix` undefined), the appendix a section "2"; Perl 2 Errors
+% expect: 0 Errors, 0 warnings; the second unit an <appendix> "A"
+% mechanism: hyperref binding `\@ifundefined{appendix}{}{\let\HyOrg@appendix\appendix}`
+% status: RED (MAINDEC09c) -> GREEN (BINDGAPS3)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{hyperref}
+\makeatletter
+\def\appendix{\xdef\Hy@chapapp{\Hy@appendixstring}\HyOrg@appendix}
+\makeatother
+\begin{document}
+\section{One} Text.
+\appendix
+\section{App} Appendix text.
+\end{document}

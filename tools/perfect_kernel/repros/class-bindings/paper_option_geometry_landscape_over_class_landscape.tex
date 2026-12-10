@@ -1,0 +1,17 @@
+% witness: none (review REV_BINDGAPS3 h2; geometry.sty:619-624 \Gm@setdefaultpaper, :471-478 the landscape key)
+% oracle: pdflatex 0 errors, "Paper PW=794.96999pt PH=614.295pt. After.", \textwidth 681.15898pt (the picture's width)
+% engines: rust MAINDEC09c letter portrait registers, picture 943.07px; BINDGAPS3 (round 0) swapped twice, portrait
+%   registers and a 693.07px picture; Perl letter portrait (geometry options are no-ops)
+% expect: 0 Errors, 0 warnings; PW=794.96999pt PH=614.295pt; the svg 943.07 wide
+% mechanism: geometry_sty.rs reads the class's `landscape` first, takes the already swapped registers with no swap,
+%   and its own `landscape` changes nothing more
+% status: RED (BINDGAPS3 8fd38cc9ea9) -> GREEN (BINDGAPS3 round 1)
+% preload: ar5iv.sty
+\documentclass[landscape]{article}
+\usepackage{tikz}
+\usepackage[landscape,margin=2cm]{geometry}
+\begin{document}
+Paper PW=\the\paperwidth\ PH=\the\paperheight. After.
+
+\begin{tikzpicture}\draw (0,0) rectangle (\linewidth,1cm);\end{tikzpicture}
+\end{document}

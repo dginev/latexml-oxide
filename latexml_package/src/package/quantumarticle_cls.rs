@@ -10,6 +10,9 @@ LoadDefinitions!({
   // setup is not rendered), then `\@blacklistpackage{geometry}`: papers adjust it with `\geometry`/`\newgeometry`
   // (30 of run 353 with them undefined: 1612.06828, 1701.03135, 1712.01826).
   RequirePackage!("geometry");
+  // (the blacklist's `\usepackage` skips a document's geometry load and its options silently, :256-278)
+  AssignValue!("geometry.sty_repeat_clash" => false, Scope::Global);
+  AssignValue!("geometry.sty_keyval_setter" => "\\@gobble", Scope::Global);
   // quantumarticle.cls:197-205: a REVTeX journal option turns on its REVTeX compatibility. That provides the REVTeX
   // front-matter commands, which it does not print (:1462-1471, at `\begin{document}`, so a document's own stays its
   // own), and the journal abbreviations of REVTeX's `.rtx` files (:1429-1460). What `\pacs` and `\preprint` discard is

@@ -9,8 +9,14 @@ LoadDefinitions!({
 
   // None of the options are vital, I think; deferred.
   // [though loading an unwanted amsfonts (noamsfonts) could be an issue]
+  // amsart.cls:97-101 (amsbook.cls alike): the paper options set `\paperheight`/`\paperwidth` (a4paper's `\textheight
+  // 54.5pc` aside), which a package read raw tests (layaureo.sty:35) or sizes the page from; `landscape`, declared
+  // after them, swaps the sides. Letter paper, the default (`\ExecuteOptions`), is the kernel's.
+  DeclareOption!("a4paper", r"\paperheight 297mm\paperwidth 210mm ");
+  DeclareOption!("letterpaper", r"\paperheight 11in\paperwidth 8.5in ");
+  DeclareOption!("landscape", r"\@tempdima\paperheight \paperheight\paperwidth \paperwidth\@tempdima ");
   for option in [
-    "a4paper", "letterpaper", "landscape", "portrait",
+    "portrait",
     "draft", "final", "e-only",
     "titlepage", "notitlepage",
     "openright", "openany", "onecolumn", "twocolumn",
