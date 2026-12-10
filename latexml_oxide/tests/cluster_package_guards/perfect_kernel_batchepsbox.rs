@@ -116,7 +116,12 @@ fn epsbox_missing_figure_keeps_the_post_warning() {
     log.contains("No graphic source found; skipping (source was 'missing.eps')"),
     "{log}"
   );
-  assert!(!html.is_empty(), "no HTML:\n{log}");
+  assert!(
+    html.contains(
+      r#"<img src="" id="p1.g1" class="ltx_graphics ltx_missing ltx_missing_image" alt="[Uncaptioned image]">"#
+    ),
+    "{html}"
+  );
 }
 
 /// A copy of epsbox.sty shipped as the paper's own, of the original's shape: its figures are a jdvi2kps
@@ -166,8 +171,8 @@ fn epsbox_shipped_copy_keeps_the_bindings_figures() {
 
 /// The binding loads through a 2.09 journal style the paper ships, as its `\documentstyle` class
 /// (`[preprint,epsbox]{jpsj}`: the option goes to `\compat@loadpackages`, cond-mat9807340), and through a style that
-/// `\input`s it (`\input epsbox.sty`: cs0105008's iceccs.sty, cond-mat9903003's psfig.sty). Red (MAINDEC10a): 1 error
-/// each (`\epsfile` undefined), 0 graphics.
+/// `\input`s it (`\input epsbox.sty`: cs0105008's iceccs.sty; a bound file's wrapper, as cond-mat9903003's psfig.sty,
+/// is row EPSFJP). Red (MAINDEC10a): 1 error each (`\epsfile` undefined), 0 graphics.
 #[test]
 fn epsbox_loads_through_a_shipped_style() {
   let jpsj = r"\documentstyle[preprint,epsbox]{jpsj}
