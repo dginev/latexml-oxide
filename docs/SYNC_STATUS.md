@@ -1364,10 +1364,17 @@ Rules that keep this file honest and mergeable:
   - DEBUGLOOPOOM — [perf] at `-v -v` a long plain loop (~730M tokens or more) ends in `Fatal:oom:alloc_failed` (a 6.5 GB
     allocation) where the default verbosity converts it in 91 MB: something accumulates per token or per progress step
     at Debug level; base the same (a plain-TeX `\loop` of 9.5M iterations, ~114 tokens each, at `-v -v`); 1
-  - ACKSNAME — [binding] acmart `{acks}` gets name "Acknowledgements" (`\acknowledgmentsname`, as Perl
-    acmart.cls.ltxml:158) where acmart.cls:3570-3573 prints `\acksname`, "Acknowledgments" (and acmart's
-    French/German/Spanish captions): take the name from `\acksname`. Witness 2402.11895 (guard repro
-    `acks_end_after_section_star_warns`, pdftotext "Acknowledgments") (headings); 1
+  - ACKSNAME — [binding] a binding fixes the acknowledgements `name` (rendered as a heading,
+    LaTeXML-structure-xhtml.xsl:174-183) where the class has its own: acmart `{acks}` gets "Acknowledgements"
+    (`\acknowledgmentsname`, as Perl acmart.cls.ltxml:158) where acmart.cls:3570-3573 prints `\acksname`,
+    "Acknowledgments" (and acmart's French/German/Spanish captions); revtex4_support_sty.rs:315 (Perl
+    revtex4_support.sty.ltxml:105) defines `\acknowledgmentsname` "Acknowledgements" over revtex4-2.cls:7505's
+    "Acknowledgments" (revtex4-1.cls:7484, revtex4.cls:5950 alike), and under `[prl]` (aps4-2.rtx:570
+    `\@booleanfalse\acknowledgments@sw`) pdflatex prints no heading while ours still writes the `name` (review probe:
+    pdflatex 0 `!`, "Body. Text one. Text two."). Take the name from the class's macro, none where the class prints
+    none. aa_support_sty.rs:184 and jheppub_sty.rs:67 (Perl the same) also fix "Acknowledgements"; aa.cls and
+    jheppub.sty are not in TL 2025, unchecked. Witness 2402.11895 (guard repro `acks_end_after_section_star_warns`,
+    pdftotext "Acknowledgments") (headings); 2
   - CAPCOLORSPLIT — [digestion] a coloured box the Home route empties:
     `\colorbox{yellow}{\begin{minipage}{5cm}\caption{Cap.}\label{t1}\begin{tabular}{c}cell\end{tabular}\par
     \noindent Note text.\end{minipage}}` in a table (pdflatex 0 `!`, one yellow 5 cm rectangle) gives on CAPINBLOCK
@@ -1383,21 +1390,24 @@ Rules that keep this file honest and mergeable:
     without one the binding keeps it as a `pubnote role=type`. Joins DG's binding-vs-copy design item; 1
   - ECRCFURNITURE — [frontmatter] under the ecrc binding the page-head words (`\journalname`, `\runauth`, `\jid`,
     `\jnltitlelogo`) leave with no count (1404.3714: 23 words, 1408.5384: 17, 2003.04565: 16), where the copy path
-    counts them (`unclaimed_store`): one Info per store, or the page-furniture element; 1
-  - STANDALONENOBEGINEOF — [binding] (issue 1251) a standalone sub-file with no `\begin{document}` leaves the sub-file
-    bracket open (`standalone_sty.rs` ~183-190, the end-of-file branch): its `\Let` of `\end{document}` to
-    `\@standalone@end@input` stays, so the parent's `\end{document}` never runs `\enddocument` and its
-    `\AtEndDocument` output (endfloat's deferred figures alike) is lost. Parent `\AtEndDocument{ENDHOOK}`,
-    `\input` of `\documentclass{article}\usepackage{xspace}Sub text.`: pdflatex 1 `!` and ENDHOOK printed; ours 1
-    Error and no ENDHOOK (base 0 Errors, also no ENDHOOK). Pre-existing; fix: close the bracket on that path; 1
-  - LTCAPGAP — [post] (issue 1250) no space between a table and a caption under it: the bundled CSS gives
-    `.ltx_table` and `.ltx_figure` the same rules (ltx-book.css:47-48, :54-57, likewise ltx-article.css and
-    ltx-report.css; LaTeXML.css none) and no `.ltx_caption` margin in either, so a figure has no caption gap of its
-    own to copy. Fix: a top margin on the caption after the table's content, a bare `.ltx_tabular` or the
-    inline-block wrapping it (2008.12009), and its ar5iv-css mirror; measure with `kit/css_measure.mjs`; 1
+    counts them (`unclaimed_store`): one Warning per store, as the copy path's, or the page-furniture element; 1
   - TABLEFOOTNOTEXIFTHEN — [binding] (a Fatal new since IFSTUBRUNOFF) our tablefootnote binding loads no xifthen
     (tablefootnote.sty:52 `\RequirePackage{xifthen}`); 2509.20986's recovered text errs on it (101 Errors, the
     TooManyErrors Fatal, once IFSTUBRUNOFF keeps the text); pdflatex 0 `!`; 1
+  - AMSTHMEMBEDMARKUP — [binding] a class copy that inlines amsthm 2.20 replaces the kernel's `\newtheorem` and
+    the amsthm binding's `{proof}`: theorems and proofs are trivlist items (a proof tagged "Proof.") where Perl
+    (through OmniBus) gives `ltx:theorem` and `ltx:theorem class="ltx_proof"`, and every `\ref` to such a theorem
+    silently prints the section number (38 refs in math0512035), "id1" outside a section: the `\label` is read
+    before the deferred head's `\item` (amsthm.sty:195) and lands on the section. A regression against Perl from raw
+    classes (OD #444): `load_class` reads the class raw (content.rs:5729-5766); the copy's
+    `\renewcommand{\newtheorem}` (icmart.cls:1014) replaces the kernel primitive (sect08.rs:1597, no lock); the
+    copy's `{proof}` (icmart.cls:1362, ap-jnmp.cls:1110) passes because the OD #596 lock (amsthm_sty.rs:342-363) is
+    set only when the amsthm binding loads. Reach 380 papers in 25 classes: 243 full inline (icmart, emsprocart,
+    irmaems, icm2010, …), 137 `{proof}` only (ws-procs11x85, ws-rv975x65, ap-jnmp, …); witnesses math0512035,
+    math0612455, 1209.0223; minimal
+    `tools/perfect_kernel/repros/class-bindings/amsthm_inlined/class_copy_inlining_amsthm.tex`. Fix: load the amsthm
+    binding before a raw class carrying amsthm's interface, and lock `\newtheorem` against amsthm's copy body.
+    Writer AMSTHMMARKUP in flight; 3
 ---
 
 ## v0.8.2 worklist — ranked, untouched until v0.8.1 ships (DG 2026-11-28)
@@ -2920,10 +2930,10 @@ v0.8.1 ships. A new finding of those classes, or an approach-breaker, joins v0.8
   - SELINPUT — [binding] selinput.sty:52-101 tests encodings through inputenc's byte machinery and errs once (88 papers,
     run 423; text right for UTF-8 sources; pdflatex 0 `!`). Fix (RAWBIND2 part 2): a binding picking the encoding
     natively from the mapping's bytes. Witnesses 1901.03618, 1901.08989, 1903.09609; 3
-  - SINGLEERR423 — [diagnostics] run 423's single-Error clusters not yet classified (papers; live witnesses from
-    ADV_NEXTBATCH12 §4): `\twocolumn@sw` under revtex4 (60; 1405.6823, 2006.13061), `\lst@InstallKeywords` (50;
-    1610.06067, 2303.00793, 2507.21685), `\cellcolor` under acmart (69; 1804.08822, 2306.02270), `\geometry` under
-    cas-dc (50; 1506.09024 mnras, 2505.15825 cas-dc), `\xspace` (70; 1805.00329, 2406.03148) and `\sep` (68;
+  - SINGLEERR423 — [diagnostics] run 423's single-Error clusters not yet classified (papers; live witnesses):
+    `\twocolumn@sw` under revtex4 (60; 1405.6823, 2006.13061), `\lst@InstallKeywords` (50; 1610.06067, 2303.00793,
+    2507.21685), `\cellcolor` under acmart (69; 1804.08822, 2306.02270), `\geometry` under cas-dc and mnras (50;
+    1506.09024 mnras, 2505.15825 cas-dc), `\xspace` (70; 1805.00329, 2406.03148) and `\sep` (68;
     cond-mat0201344, 1407.2277; 2603.20409 now clean) under revtex4-1, `<ltx:rule>` in `<ltx:listing>` (about 60),
     substitutefont.sty absent from TL (60); classify each against pdflatex; 3
   - NOTEX-L3BACKEND-ERA — [io] the backend-load gate (`latex_constructs/sect02.rs`) knows only the file names expl3 has
@@ -2941,13 +2951,6 @@ v0.8.1 ships. A new finding of those classes, or an approach-breaker, joins v0.8
     the ack on; the text after it leaves the acknowledgements, the end now warns (OD #1275). Option: a non-closing
     float out of any auto-closing frontmatter container, as from `ltx:abstract`. Witness 1904.01687 (two
     `{marginfigure}`s in acmart `{acks}`) (float placement); 1
-  - AMSTHMEMBEDMARKUP — [binding] a class copy that inlines amsthm 2.20's raw `\newtheorem` and `{proof}` replaces the
-    amsthm binding's, so a proof is a trivlist item tagged "Proof." where Perl (through OmniBus) gives `ltx:theorem
-    class="ltx_proof"`, and its theorems lose their ltx:theorem markup; minimal
-    `tools/perfect_kernel/repros/class-bindings/amsthm_inlined/class_copy_inlining_amsthm.tex`; witnesses math0512035,
-    1209.0223 (276 papers: icmart, emsprocart, irmaems, icm2010, ws-rv975x65 copies). Options: reload the binding's
-    definitions after the class, protect the binding's definers, or accept; a root-causer first; the text matches the
-    PDF, only the markup differs (inflow rule: markup alone → v0.8.2); 3
   - AMSTHMEMBEDAFTERCELL — [alignment] a cell's `\aftergroup` material is set before the alignment, not at the end of
     its cell, and is digested before the cell frame's `unsave`, so cell-local font and colour leak onto it (and onto the
     whole table): `\bfseries a\aftergroup\x & b\aftergroup\y & c` gives pdflatex "aX bY c" (X in CMR10), ours X bold and
@@ -3001,9 +3004,9 @@ v0.8.1 ships. A new finding of those classes, or an approach-breaker, joins v0.8
     tabular's nearer edge (the shown head's rows and the body rows before it against the body rows after it and the
     shown foot's, a tie at the top), where pdflatex prints it between those rows (LTCAPORDER's `A & B\\
     \endfirsthead 1 & 2\\ \caption{Body cap}\\ 3 & 4\\`: ours after the tabular, one row off; Perl `HEAD_CAPTIONS ||
-    CAPTIONS`, longtable.sty.ltxml:51); a caption cannot sit in a tabular row (OD #1187, #1268); no words lost. A row
-    that shows ink but no text (only a `\rule`, `\mbox{}` or an empty `\parbox`) is not counted, so such a caption can
-    land one row off too; 1
+    CAPTIONS`, longtable.sty.ltxml:51; ours `longtable_sty.rs` after_digest); a caption cannot sit in a tabular row
+    (OD #1187, #1268); no words lost. A row that shows ink but no text (only a `\rule`, `\mbox{}` or an empty
+    `\parbox`) is not counted, so such a caption can land one row off too; 1
   - LTLEADHEAD — [binding] (issue 1250) a body caption written right after a head group, captioned or not (`A & B\\
     \endhead \caption{First row}\\ 1 & 2\\`; `\caption{H}\\ A & B\\ \endhead \caption*{note}\\ 1 & 2\\`), is set
     before the tabular, above the head row A B, where pdflatex prints it between the head and the body; no words
@@ -3036,6 +3039,36 @@ v0.8.1 ships. A new finding of those classes, or an approach-breaker, joins v0.8
     `svglobal.clo`/`svepj.clo`/`svcmp.clo` finds the binding, so it skips its own `svglov3.clo` fallback
     (svjour3.cls:118-131), which TeX reads (1406.4364; minimal: a svjour3.cls copy with `[global]` or `[epj]` and
     svglov3.clo beside it, Warning 1 → 0); 2
+  - ACKPARBREAK — [digestion] paragraph breaks inside an acknowledgements environment run together (`Text
+    one.\n\nText two.` gives "Text one.\nText two."; Perl too; pdflatex separate paragraphs); the frontmatter-item
+    path gets `<break/>` for the same input (#766), the environment path nothing. Make them `<break/>` as in #766,
+    keeping `p` out (acknowledgements). The default path of acmart `{acks}` and revtex4-2 `{acknowledgments}`
+    (review probes: E=0, pdflatex two paragraphs, 0 `!`); 3
+  - PAPERTEXTWIDTH — [binding] `\textwidth` from the paper: geometry's and layaureo's (pdflatex 420pt, ours 390pt on
+    `[a4paper,12pt]` + layaureo), extarticle 14pt (430pt, ours 345pt), amsart (360pt, ours 345pt), IEEEtran (516pt,
+    ours 345pt), revtex4-2 (510pt, ours 345pt); the last three with no option (`\the\textwidth` in an empty
+    document, pdflatex 0 `!`). Mechanism: class/package page geometry; 2
+  - PAGEREFREFNUM — [xref] (issue 1253) `\pageref` prints the target's refnum, not its page: `\begin{equation} a
+    \tag{$\ast$}\label{e} \end{equation} \pageref{e}` gives "∗" (the base and Perl "∗ ‣ 1"; the core writes the same
+    `<ref labelref>` as `\ref`); pdflatex prints the page, "1". Pre-existing; every `\pageref` takes this path; 1
+  - SCRIPTARRAYFF — [post] (issue 1254) Firefox keeps its default 1ex row spacing between the rows of a scriptstyle
+    array (OD #1041 writes no `rowspacing`): a `smallmatrix`'s rows stand 1.56 em apart (Playwright Firefox 1532;
+    pdflatex 0.64 em, Chrome 0.63 em), a `\substack`'s 0.79 em (pdflatex 0.62 em). Options: `rowspacing="0pt"` on
+    `ltx_scriptstyle_array` tables only (measured: the smallmatrix 1.13 em, the `\substack` unchanged; the rest is
+    its cells' full-size line), or accept. Also in Firefox under LaTeXML.css, a smallmatrix whose cell is taller than
+    a line (`\frac`, a nested table) stands about 1.1 px taller than before issue 1254 (`line-height:1` on a row
+    taller than its strut); layout only; 1
+  - LTCAPGAP — [post] (issue 1250) no space between a table and a caption under it: the bundled CSS gives
+    `.ltx_table` and `.ltx_figure` the same rules (ltx-book.css:47-48, :54-57, likewise ltx-article.css and
+    ltx-report.css; LaTeXML.css none) and no `.ltx_caption` margin in either, so a figure has no caption gap of its
+    own to copy. Fix: a top margin on the caption after the table's content, a bare `.ltx_tabular` or the
+    inline-block wrapping it (2008.12009), and its ar5iv-css mirror; measure with `kit/css_measure.mjs`; 1
+  - STANDALONENOBEGINEOF — [binding] (issue 1251) a standalone sub-file with no `\begin{document}` leaves the sub-file
+    bracket open (`standalone_sty.rs` ~183-190, the end-of-file branch): its `\Let` of `\end{document}` to
+    `\@standalone@end@input` stays, so the parent's `\end{document}` never runs `\enddocument` and its
+    `\AtEndDocument` output (endfloat's deferred figures alike) is lost. Parent `\AtEndDocument{ENDHOOK}`,
+    `\input` of `\documentclass{article}\usepackage{xspace}Sub text.`: pdflatex 1 `!` and ENDHOOK printed; ours 1
+    Error and no ENDHOOK (base 0 Errors, also no ENDHOOK). Pre-existing; fix: close the bracket on that path; 1
 ---
 
 ## Silent-loss inventory — blocks the 98 % claim (user 2026-10-18)
