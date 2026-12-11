@@ -41,6 +41,48 @@ pub fn altaffil_markup() -> Result<()> {
   Ok(())
 }
 
+/// AASTeX 6+'s edit marks `\added`, `\deleted`, `\replaced`, `\explain`, as the class defines them (aastex63.cls:5859-6052,
+/// the same reading in aastex6/61/62/631): each takes an optional `[id]`; unless the class option `trackchanges` sets
+/// `\iftrack` (:253-254, aastex_cls.rs) `\added` gives its text, `\replaced{old}{new}` the new text, `\deleted` and
+/// `\explain` nothing (2301.07039, 1805.08820). Under it they print the marks in aastex631.cls's wording, with no list
+/// of changes; AASTeX 7's `\added` prints its text in bold, `[id] text` (`aastex7`, aastex701.cls:12470-12517). Perl
+/// (aas_support.sty.ltxml:52-55) reads one argument and drops it (KNOWN_PERL_ERRORS #1436). Only the 6+ classes define
+/// them (aastex_cls.rs), so under emulateapj or AASTeX 5.x a paper's own definition stands.
+pub fn define_edit_marks(aastex7: bool) -> Result<()> {
+  // The text comes out bare, the class's `\fi` already gone: `\added{\section{…}…}` spans paragraphs and sections, which
+  // no wrapper element could hold (2110.12098).
+  RawTeX!(
+    r"\@ifundefined{iftrack}{\newif\iftrack}{}
+\providecolor{trackchange}{cmyk}{0,0,0,1}\providecolor{explain}{cmyk}{0,0,0,1}
+\def\lx@aas@iftrack{\iftrack\expandafter\@firstoftwo\else\expandafter\@secondoftwo\fi}
+\def\added{\@ifnextchar[{\xadded}{\yadded}}
+\def\deleted{\@ifnextchar[{\xdeleted}{\ydeleted}}
+\long\def\xdeleted[#1]#2{\lx@aas@iftrack{{\color{trackchange}\bf(Deleted: [#1] \sout{#2}) }}{}}
+\long\def\ydeleted#1{\lx@aas@iftrack{{\color{trackchange}\bf(Deleted: \sout{#1})}}{}}
+\def\replaced{\@ifnextchar[{\xreplaced}{\yreplaced}}
+\long\def\xreplaced[#1]#2#3{\lx@aas@iftrack{{\color{trackchange}\bf(Replaced: [#1] \sout{#2}}%
+{\color{black}replaced with:} {\color{trackchange}\bf\relax #3)}}{#3}}
+\long\def\yreplaced#1#2{\lx@aas@iftrack{{\color{trackchange}\bf\relax(Replaced: \sout{#1} }%
+{\color{black}replaced with:} {\color{trackchange}\bf\relax #2)}}{#2}}
+\def\explain{\@ifnextchar[{\xexplain}{\yexplain}}
+\def\xexplain[#1]#2{\iftrack\ {\bfseries\itshape\color{explain} [Explanation of change: #2 (#1)]\ }\fi}
+\def\yexplain#1{\iftrack\ {\bfseries\itshape\color{explain} [Explanation of change: #1]\ }\fi}"
+  );
+  if aastex7 {
+    // (7's `\deleted` and `\replaced` are an Error and `\stop`, :12519-12527: read as 6.x's, row AASTEX7MARKS)
+    RawTeX!(
+      r"\long\def\xadded[#1]#2{\lx@aas@iftrack{{\color{trackchange}\bf [#1] #2}}{#2}}
+\long\def\yadded#1{\lx@aas@iftrack{{\color{trackchange}\bf #1}}{#1}}"
+    );
+  } else {
+    RawTeX!(
+      r"\long\def\xadded[#1]#2{\lx@aas@iftrack{{\color{trackchange}\bf(Added: [#1] #2)}}{#2}}
+\long\def\yadded#1{\lx@aas@iftrack{{\color{trackchange}\bf(Added: #1)}}{#1}}"
+    );
+  }
+  Ok(())
+}
+
 #[rustfmt::skip]
 LoadDefinitions!({
   // Perl: aas_support.sty.ltxml — support macros for AAS styles
@@ -73,20 +115,6 @@ LoadDefinitions!({
     "\\lx@add@frontmatter{ltx:note}[role=paperid]{#1}");
   DefMacro!("\\msid{}",
     "\\lx@add@frontmatter{ltx:note}[role=msid]{#1}");
-  // Review markup — pass-through (#1) for now, since no LaTeXML container
-  // element accepts ltx:section. ltx:text is inline-only, ltx:inline-block
-  // takes Block.model (paragraphs/equations but no sections), ltx:note
-  // takes Flow.model (still no sections). When authors use
-  // `\added{\section{...}...multi-paragraph...}` to annotate a whole
-  // revised section (common in aastex appendices), any wrapper auto-
-  // closes when \section opens, then the }-token tries to close an
-  // already-closed wrapper → `Error:malformed:ltx:text/inline-block`.
-  // Witness 2110.12098. Pass-through preserves content; the review
-  // semantic class is lost in HTML output but the body survives.
-  DefMacro!("\\added{}",    "#1");
-  DefMacro!("\\replaced{}", "#1");
-  DefMacro!("\\deleted{}",  "#1");
-  DefMacro!("\\explain{}",  "#1");
   DefMacro!("\\edit{}{}",   "#2");
   def_macro_noop("\\ccc{}")?;
   DefMacro!("\\cpright{}{}", "\\lx@add@copyright{#2: #1}");
@@ -566,9 +594,8 @@ LoadDefinitions!({
   // `\suppressAffiliations` 104, `\NewPageAfterKeywords` 93, `\setwatermarkfontsize` 65; witnesses 2604.07983,
   // 2508.14467, 2604.22347, 2103.02219, 2103.05148, 1904.02673). Perl's aas_support.sty.ltxml defines none of them
   // (KNOWN_PERL_ERRORS #633).
-  // The edit-tracking switches and the list of changes (aastex631.cls:5789-5798, :6108): the `\added`/`\deleted`
-  // marks above print as plain text here, so the switches change nothing, and the list, a print summary of those
-  // marks, is not typeset.
+  // The edit-tracking switches and the list of changes (aastex631.cls:5789-5798, :6108): the list, the class's print
+  // summary of the `trackchanges` marks above (empty without the option), is not typeset.
   // The switches keep their flags (aastex631.cls:5790-5809, the copy 2107.07519 ships), which papers set directly
   // (`\turnoffonetrue`: 2609.30834) and the class's `\authorcomment` (below) reads; `\edit` here prints its text
   // whatever they say (the class drops a turned-off `\edit<n>`'s text, :5823-5833: a residual).

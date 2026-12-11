@@ -1,0 +1,29 @@
+% witness: 2301.07039, 1805.08820, 2104.11118, 2110.00013 (aastex6x's `\added`, `\deleted`, `\replaced` in running text)
+% oracle:  pdflatex with 2301.07039's aastex63.cls (:5859-6052, `\iftrack` false): 0 `!`, "R NEWR NEWS R. D D. A ADDA ADDB
+%          ADDC A. E E. M x − yz. N P R S Y N. T BB CC T." — `\added[id]{t}` gives t, `\replaced[id]{old}{new}` new,
+%          `\deleted` and `\explain` nothing, each with an optional `[id]`
+% engines: rust main fbf55376966 = 0 errors, "R OLDRNEWR [r1]OLDSNEWS R. D DELD [d1]DELE D. A ADDA [a1]ADDB [a2] ADDC A.
+%          E WHYE [e1]WHYF E." (each read one argument, `#1`); Perl 0.8.8 = 0 errors, "R NEWR r1]OLDSNEWS R. D d1]DELE D.
+%          A a1]ADDB a2] ADDC A. E e1]WHYF E. … N N." (one argument, dropped: KNOWN_PERL_ERRORS #1436)
+% expect:  0 errors, 0 warnings; the text pdflatex prints
+% status:  RED (main fbf55376966) -> GREEN (AASREPLACED)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p xml:id="p1.1">R NEWR NEWS R.</p>`
+\documentclass{aastex63}
+\begin{document}
+R \replaced{OLDR}{NEWR} \replaced[r1]{OLDS}{NEWS} R.
+
+D \deleted{DELD} \deleted[d1]{DELE} D.
+
+A \added{ADDA} \added[a1]{ADDB} \added [a2] {ADDC} A.
+
+E \explain{WHYE} \explain[e1]{WHYF} E.
+
+M $x \replaced{+}{-} y \added{z}\deleted{w}$.
+
+N \added{P \replaced{Q}{R} S} \replaced{\deleted{X}}{\added{Y}} N.
+
+T \begin{tabular}{cc}\replaced{AA}{BB} & \added{CC}\deleted{DD}\end{tabular} T.
+\end{document}

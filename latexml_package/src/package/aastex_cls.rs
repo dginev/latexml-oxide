@@ -38,13 +38,6 @@ LoadDefinitions!({
   // `\bibinfo` it chooses is set below).
   RawTeX!(r"\newif\iflongbib");
   DeclareOption!("longbib", "\\global\\longbibtrue");
-  // Anything else is for article
-  DeclareOption!(None, {
-    Digest!("\\PassOptionsToClass{\\CurrentOption}{article}")?;
-  });
-
-  ProcessOptions!();
-
   // The AASTeX version the document asked for: a versioned fallback's request (`aastex701`, `aastex61` answered by this
   // binding), else the name this class loads under (`aastex`, `aastex63`, `aastex7`; emulateapj_cls.rs loads it as
   // `aastex`, then undefines both versions' own commands).
@@ -61,6 +54,19 @@ LoadDefinitions!({
     .strip_prefix("aastex")
     .is_some_and(|version| version.starts_with(|c: char| c.is_ascii_digit()))
     || bundled_aastex_is_6_plus();
+  // aastex63.cls:253-254 (aastex6 … aastex701; no 5.x or emulateapj option): `trackchanges` makes `\added` & co. print
+  // their marks (aas_support_sty.rs `define_edit_marks`).
+  if aastex6_plus {
+    RawTeX!(r"\newif\iftrack");
+    DeclareOption!("trackchanges", "\\global\\tracktrue");
+  }
+  // Anything else is for article
+  DeclareOption!(None, {
+    Digest!("\\PassOptionsToClass{\\CurrentOption}{article}")?;
+  });
+
+  ProcessOptions!();
+
   // AASTeX 5.x is built on article (aastex.cls 5.2:136, 0908.0069's copy), with no REVTeX `\switch@longtable`: its
   // longtable keeps the column check (OD #1197). emulateapj and AASTeX 6+ are REVTeX underneath.
   let aastex5 = is_document_class("aastex") && !aastex6_plus;
@@ -134,6 +140,11 @@ LoadDefinitions!({
     revtex4_support_sty::define_float_repair()?;
   }
   RequirePackage!("aas_support");
+  // The edit marks are AASTeX 6+'s (aastex6.cls … aastex701.cls); emulateapj and 5.x define none, so a paper's own
+  // `\newcommand{\added}` or `\providecommand{\explain}` stands there.
+  if aastex6_plus {
+    aas_support_sty::define_edit_marks(requested.starts_with("aastex7"))?;
+  }
   // aas_support's hyperref preload re-installs hyperref's `\refstepcounter` dispatch (a format before 2024-11-01) that
   // revtex4_support_sty.rs undid; AASTeX 5.x loads no hyperref (6+ does), and a shipped ltxutil.sty:682
   // `\let\H@refstepcounter\refstepcounter` closed a loop through it (astro-ph0112270; OXIDIZED_DESIGN_DIVERGENCES

@@ -1,0 +1,23 @@
+% witness: emulateapj and AASTeX 5.x define none of `\added`, `\deleted`, `\replaced`, `\explain` (AASTeX 6+'s only,
+%          aastex6.cls … aastex701.cls); a paper's own `\newcommand` or `\providecommand` of them is its text
+% oracle:  pdflatex with TL 2025's emulateapj.cls: 0 `!`, "A ADDW DELW OLDW NEWW B." (DELW, OLDW struck out) and
+%          "C (WHYW) C."
+% engines: rust AASREPLACED round 0 16bfba8a7fe = 0 errors, "A ADDW NEWW B." and "C C." (the binding's AASTeX 6 marks
+%          over the paper's, "Ignoring redefinition"); rust main fbf55376966 = 0 errors, "A ADDW DELW OLDWNEWW B." and
+%          "C WHYW C." (the binding's one-argument pass-throughs)
+% expect:  0 errors, 0 warnings; the paper's definitions
+% status:  RED (AASREPLACED round 0) -> GREEN (AASREPLACED round 1)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+\documentclass{emulateapj}
+\usepackage{ulem}
+\newcommand{\added}[1]{#1}
+\newcommand{\deleted}[1]{\sout{#1}}
+\newcommand{\replaced}[2]{\sout{#1} #2}
+\providecommand{\explain}[1]{(#1)}
+\begin{document}
+A \added{ADDW} \deleted{DELW} \replaced{OLDW}{NEWW} B.
+
+C \explain{WHYW} C.
+\end{document}

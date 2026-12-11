@@ -1,0 +1,15 @@
+% witness: the class option `trackchanges` (aastex631.cls:253-254, 2110.00013's copy; 32 census aastex6x papers set it)
+% oracle:  pdflatex with 2110.00013's aastex631.cls: 0 `!`, "Text (Replaced: OLDW replaced with: NEWW); (Replaced: [r1]
+%          OLDXreplaced with: NEWX); (Added: ADDW); (Added: [a1] ADDX); (Deleted: DELW); (Deleted: [d1] DELX) ;
+%          [Explanation of change: WHYW] ; [Explanation of change: WHYX (e1)] ." (old text struck out, marks bold)
+% engines: rust main fbf55376966 = 0 errors, "Text OLDWNEWW; [r1]OLDXNEWX; ADDW; [a1]ADDX; DELW; [d1]DELX; WHYW;
+%          [e1]WHYX." (the option unread); Perl 0.8.8 = 0 errors, "Text NEWW; r1]OLDXNEWX; ; a1]ADDX; ; d1]DELX; ; e1]WHYX."
+% expect:  0 errors, 0 warnings; the marks pdflatex prints, the struck text `ltx_ulem_sout`
+% status:  RED (main fbf55376966) -> GREEN (AASREPLACED)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+\documentclass[trackchanges]{aastex631}
+\begin{document}
+Text \replaced{OLDW}{NEWW}; \replaced[r1]{OLDX}{NEWX}; \added{ADDW}; \added[a1]{ADDX}; \deleted{DELW}; \deleted[d1]{DELX}; \explain{WHYW}; \explain[e1]{WHYX}.
+\end{document}

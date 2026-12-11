@@ -1,0 +1,17 @@
+% witness: AASTeX 7 under the class option `trackchanges` (aastex701.cls:159-160; 28 of the census's 72 aastex7 papers set
+%          it, 3 write `\added`): `\added` prints its text in bold, `[id] text` (:12470-12517); `\explain` as in 6.x
+% oracle:  pdflatex with TL 2025's aastex701.cls: 0 `!`, "Text ADDW and [a1] ADDX here. [Explanation of change: WHYW] ."
+%          (the added text bold)
+% engines: rust AASREPLACED round 0 16bfba8a7fe = 0 errors, "Text (Added: ADDW) and (Added: [a1] ADDX) here." (aastex631's
+%          wording); rust main fbf55376966 = 0 errors, "Text ADDW and [a1]ADDX here. WHYW." (the option unread)
+% expect:  0 errors, 0 warnings; the added text bold, no "(Added: …)"
+% status:  RED (AASREPLACED round 0) -> GREEN (AASREPLACED round 1)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+\documentclass[trackchanges]{aastex701}
+\begin{document}
+Text \added{ADDW} and \added[a1]{ADDX} here.
+
+\explain{WHYW}.
+\end{document}
