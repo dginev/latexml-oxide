@@ -609,8 +609,8 @@
       </xsl:when>
       <!-- (latexml-oxide) an untagged row of a leqno table that shows a tag keeps an empty tag cell, so its cells stay
            under the numbered rows' columns, as in TeX's leqno layout (Perl omits it; witness 1403.1525;
-           OXIDIZED_DESIGN_DIVERGENCES #1297). $padtag is computed once per table (f:showstag) and cleared under a
-           tagged group whose rowspan covers its rows, so this test is O(1) per row. -->
+           OXIDIZED_DESIGN_DIVERGENCES #1297). $padtag is computed once per table (f:showstag) and cleared for every
+           row inside a tagged group with no tagged descendant, so this test is O(1) per row. -->
       <xsl:when test="$side = 'left' and $padtag">
         <xsl:text>&#x0A;</xsl:text>
         <xsl:element name="{f:blockelement($context,'td')}" namespace="{$html_ns}">
@@ -765,8 +765,8 @@
     <xsl:param name="padtag"/>
     <xsl:param name="ncolumns"/>
     <xsl:param name="spanned"/> <!--If this group is (row)spanned by an equation number column. -->
-    <!-- (latexml-oxide) a tagged group with no tagged descendant rowspans its tag over its rows (eqnumtd): they gain
-         no empty tag cell (OXIDIZED_DESIGN_DIVERGENCES #1297) -->
+    <!-- (latexml-oxide) rows inside a tagged group with no tagged descendant gain no empty tag cell, whether or not
+         the group's tag rowspan (eqnumtd) reaches them (OXIDIZED_DESIGN_DIVERGENCES #1297; row SUBEQGROUPTAG) -->
     <xsl:variable name="rowpadtag"
                   select="$padtag and not(ltx:tags and ltx:equation
                                           and not(descendant::ltx:equationgroup/ltx:tags | descendant::ltx:equation/ltx:tags))"/>

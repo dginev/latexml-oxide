@@ -1,15 +1,16 @@
 ## Rows
 
-Found by LEQNOCELL's probes and its review (`~/data/pk_wt/scratch_LEQNOCELL/m/`, `scratch_revLEQNOCELL/p/`), on
-MAIN1317/MAIN1323 as on the branch.
+Found by LEQNOCELL's probes and its reviews, on MAIN1317/MAIN1323 as on the branch.
 
 v0.8.2:
 
-  - SUBEQGROUPTAG — [binding] a `{subequations}` none of whose rows is numbered gets a group tag pdflatex does not
-    print (faux content): `\documentclass{amsart}` + `\begin{subequations}\begin{equation*} x = 1 \end{equation*}
-    \end{subequations}` prints "(1)" (also with `{equation*}` then `{align*}` inside, either order, and under
-    `reqno`); pdflatex prints none. The tag's `rowspan` counts the equations but not a nested group's id row, so it
-    stops one row short (repro `alignment/leqno_group_rowspan_rows_gain_no_tag_cell`, review probe q07); 1
+  - SUBEQGROUPTAG — [binding] a `{subequations}` holding an unnumbered `{equation*}` gets a group tag pdflatex does
+    not print (faux content; an all-`\notag` `{align}` inside gets none, as in pdflatex): `\documentclass{amsart}` +
+    `\begin{subequations}\begin{equation*} x = 1 \end{equation*}\end{subequations}` prints "(1)" (also with
+    `{equation*}` then `{align*}` inside, either order, and under `reqno`); pdflatex prints none. The tag's
+    `rowspan` counts the equations but not a nested group's id row, so it stops one row short (repro
+    `alignment/leqno_group_rowspan_rows_gain_no_tag_cell`, review probe q07); the fix updates guard table S0.E12 of
+    `perfect_kernel_batchleqnocell`; 1
 
 LONG_TAIL:
 

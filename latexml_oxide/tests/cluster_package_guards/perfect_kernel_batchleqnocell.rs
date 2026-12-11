@@ -92,9 +92,10 @@ fn table(id: &str, rows: &[&[&str]]) -> String {
 /// `{subequations}` and in a minipage (the span form): each row has as many cells as a numbered row, its first an
 /// empty tag cell. A table no row of which shows a tag (`{align*}`, `{subequations}` around `{align*}`, whose group
 /// tag is never shown) gains no column, nor does a display in a `\parbox` in a numbered `{align}` (its own table),
-/// nor a row under a group tag's rowspan (`{subequations}` around `{equation*}` and `{align*}`).
-/// Red (MAIN1317): an untagged row lacks the left cell; red (751e80fa5e7): the rows under the group's rowspan gained
-/// one. Repros alignment/leqno_untagged_row_keeps_its_tag_cell, alignment/leqno_group_rowspan_rows_gain_no_tag_cell.
+/// nor a row inside a tagged group with no tagged descendant (`{subequations}` around `{equation*}` and `{align*}`),
+/// whether or not the group's rowspan reaches it (S0.E12 pins the invented group tag, row SUBEQGROUPTAG).
+/// Red (MAIN1317): an untagged row lacks the left cell; red (751e80fa5e7): the rows inside the group gained one.
+/// Repros alignment/leqno_untagged_row_keeps_its_tag_cell, alignment/leqno_group_rowspan_rows_gain_no_tag_cell.
 #[test]
 fn leqno_untagged_rows_keep_the_tag_column() {
   let tex = r"\documentclass{amsart}
