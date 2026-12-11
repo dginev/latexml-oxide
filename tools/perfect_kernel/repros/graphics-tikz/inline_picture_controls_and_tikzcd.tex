@@ -1,0 +1,16 @@
+% witness: synthetic (INLINETIKZBASE controls: a \tikz as the whole formula, a \tikz in text, a LaTeX picture in a
+%          formula, an inline tikzcd in a formula)
+% oracle:  pdflatex 0 errors
+% engines: rust MAIN1211 0 errors; the first three as INLINETIKZBASE byte for byte (the whole formula and the text
+%          picture are no mtext; the LaTeX picture's svg is made after math, bare in its mtext, as perl 0.8.8); the
+%          tikzcd took the NBSP-svg-NBSP mtext of inline_tikz_in_formula_sits_on_the_line
+% expect:  0 errors; the tikzcd mtext is the wrapped svg alone, the others unchanged
+% status:  GREEN (INLINETIKZBASE)
+\documentclass{article}
+\usepackage{tikz,tikz-cd}
+\begin{document}
+Whole $\tikz{\node (X) {$A$}; \draw (0,0)--(1,0);}$ here.
+Text \tikz{\node (X) {$A$}; \draw (0,0)--(1,0);} here.
+Picture $f:\begin{picture}(20,10)\put(0,0){\line(1,0){20}}\end{picture}$ here.
+Map $f:\begin{tikzcd}A\arrow[r]&B\end{tikzcd}$ here.
+\end{document}

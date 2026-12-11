@@ -2639,25 +2639,37 @@ three `\Delta_k(S):=\sup\{…:\parbox{…}{$A\in…$,\\$B\in…$}\}` displays).
 
 **Divergence** (surpass-Perl): `rebuild_text_subtree_with_doc`
 (`latexml_post/src/mathml/mod.rs`) — the shared XMText-subtree materializer —
-now CONVERTS a nested `ltx:Math` to a self-contained inline `<m:math>` element
-(`nested_ltx_math_to_inline_mathml`) instead of cloning its `<ltx:XMath>` raw,
-so the parbox's inline math renders as real math in reading order (`A ∈ ℒ(…)`,
-subscripts and all). The `<math>` wrapper is load-bearing: the parbox becomes an
-HTML `<span class="ltx_inline-block">`, and `span` is an HTML5 MathML-**breakout**
-tag, so a bare `<mrow>` there would be parsed as HTML and render as flat text —
-the `<math>` re-enters MathML context. (The top-level pass gets the equivalent
-wrapper from `MathProcessor::outer_wrapper`; this is its nested analogue. The
-sibling direct-child case — a nested `ltx:Math` DIRECTLY in an `m:mtext`, as
-`\text{$x$}` yields — needs no wrapper because `<mrow>` in `<mtext>` stays
-MathML, so `pmml_text_aux`'s `ltx:Math` arm deliberately keeps the bare form.)
+converts the `ltx:XMath` of a nested `ltx:Math` to an `m:math`
+(`nested_xmath_to_mathml`, its attributes Perl's `outerWrapper`'s,
+`math_wrapper_attributes`) and copies the `ltx:Math` around it, on the raw-subtree
+arm too, where Perl clones the subtree unconverted. The shape is the one Perl's
+`convertXMTextContent` (Post.pm L466-470) makes for the math in a picture in
+math (`pmml_text_aux`'s `ltx:picture` arm, which converts the picture node itself,
+MathML.pm L1061-1063), so the parbox's inline math renders as real math in reading
+order (`A ∈ ℒ(…)`, subscripts and all). The kept `ltx:Math` is load-bearing: the
+XSLT renders an `ltx:Math` holding an `m:math` as a `<math>` both in the normal
+mode and in an svg `foreignObject`'s copy-foreign mode (`ltx:*` re-enters the
+normal templates, LaTeXML-common.xsl:376-381), where a bare `m:math` loses its
+wrapper (`m:*`, LaTeXML-math-xhtml.xsl:145-147) and its `<mi>` renders as HTML
+text; and a display in a parbox in math renders inside its equation cell, whose
+template drops a bare `m:math` (`\[ x : \parbox{30mm}{text \[ y^2 \] more} \]`
+lost y²). The `<math>` re-enters MathML context inside the HTML `<span>` of an
+inline-block or a picture label (`span` is an HTML5 MathML-breakout tag, so a
+bare `<mrow>` there would render as flat text). The nested `m:math` carries no
+`id` (Perl's `fragid` remap needs the processor's suffix) and no ar5iv `intent`.
+(The sibling direct-child case — a nested `ltx:Math` DIRECTLY in an `m:mtext`,
+as `\text{$x$}` yields — needs no wrapper because `<mrow>` in `<mtext>` stays
+MathML, so `pmml_text_aux`'s `ltx:Math` arm keeps Perl's bare form.)
 This requires `convert_to_pmml` to be **reentrancy-safe**: it overwrites the
 inherited style/font/color thread-locals, so it now snapshots and restores them,
 letting a nested conversion run mid-outer-conversion without corrupting the outer
 math's remaining tokens. The `unexpected:nested-math` warning is retired.
 
-**Guard**: `124_parbox_nested_math::parbox_nested_math_converts_to_presentation_mathml`
+**Guards**: `cluster_sizing::parbox_nested_math_converts_to_presentation_mathml`
 (full-pipeline binary run: no `XMTok`/`XMApp` leaks into the HTML, and the
-operand `A` precedes the relation `∈` inside the parbox).
+operand `A` precedes the relation `∈` inside the parbox);
+`perfect_kernel_batchinlinetikzbase` (a picture label's formula and a parbox's
+display are whole `<math>` elements).
 
 ### 102. The title-page date renders bare, with no surrounding parentheses
 

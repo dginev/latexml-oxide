@@ -1,0 +1,10 @@
+% witness: synthetic (INLINETIKZBASE; a display inside the \parbox of html_feedback #6847's shape)
+% oracle:  pdflatex 0 errors: "text", y^2 displayed, "more", in a parbox beside x :
+% engines: rust MAIN1211 0 errors, y^2 lost (a bare `m:math` in the equation, which the XSLT's equation cell drops);
+%          perl 0.8.8 0 errors, the parbox cloned raw with `unexpected:nested-math`
+% expect:  0 errors; the equation cell holds `<math class="ltx_Math" alttext="y^{2}" display="block">`
+% status:  RED (MAIN1211) -> GREEN (INLINETIKZBASE)
+\documentclass{article}
+\begin{document}
+\[ x : \parbox{30mm}{text \[ y^2 \] more} \]
+\end{document}

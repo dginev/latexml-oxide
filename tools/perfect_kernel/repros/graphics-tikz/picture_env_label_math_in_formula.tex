@@ -1,0 +1,10 @@
+% witness: synthetic (INLINETIKZBASE; the LaTeX picture sibling of inline_tikz_in_formula_sits_on_the_line)
+% oracle:  pdflatex 0 errors: f: then x_1 in a 20x10 picture
+% engines: rust MAIN1211 0 errors, the label a bare `<msub>` in the foreignObject (HTML, not MathML: upright, the
+%          subscript inline); perl 0.8.8 0 errors, `<math class="ltx_Math">` around it
+% expect:  0 errors; the foreignObject holds a whole `<math class="ltx_Math" alttext="x_{1}">`
+% status:  RED (MAIN1211) -> GREEN (INLINETIKZBASE)
+\documentclass{article}
+\begin{document}
+Picture $f:\begin{picture}(20,10)\put(0,0){$x_1$}\end{picture}$ here.
+\end{document}
