@@ -4518,8 +4518,8 @@ pub fn define_new_theorem(
     // A theorem declared with a counter of its own steps that counter, even where an earlier `\newtheorem{X}[Y]`
     // made X share Y's (latex.ltx `\@xnthm`: `\newcounter{X}`, `\theX` its own): the shared mapping goes, or its
     // numbers step Y's counter and print X's, "Proposition 1.0" (2407.21129, a paper's `\newtheorem{proposition}
-    // {Proposition}[section]` over tac's `[theorem]` one) and "Remark 0" (1205.2947, 1307.5990: arxbj's
-    // `\newtheorem{rem}{Remark}` over elsart_support's `[thm]` one). Guards
+    // {Proposition}[section]` over a binding's `[theorem]` one, tac's before it numbered as tac.cls does) and
+    // "Remark 0" (1205.2947, 1307.5990: arxbj's `\newtheorem{rem}{Remark}` over elsart_support's `[thm]` one). Guards
     // `perfect_kernel_batch77v::{newtheorem_over_shared_counter_theorem, elsart_support_theorem_tag_zero}`.
     assign_mapping::<Stored>("counter_for_type", &thmset_str, None);
     let idprefix = s!("Thm{}", classname.replace('*', "."));

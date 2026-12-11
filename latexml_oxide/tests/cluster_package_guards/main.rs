@@ -1091,6 +1091,7 @@ mod perfect_kernel_batchta1;
 /// TABBINGA: inside `tabbing`, `\\` is the kernel's `\@tabcr` with our row end, and `\a` is rebound only while it is
 /// the kernel's (KPE #1355).
 mod perfect_kernel_batchtabbinga;
+mod perfect_kernel_batchtacthmnum;
 /// TCILATEXAMS: tcilatex.tex 2.5's last section (`\stackunder`, the `\Q…` fractions, `\Sb`) is defined whatever was loaded
 /// before it (DG 2026-12-09, OD #1278).
 mod perfect_kernel_batchtcilatexams;

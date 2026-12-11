@@ -5,7 +5,8 @@
 %          number by section)
 % engines: rust 77v2-rel (f30e7bb268): "Theorem 1", "Theorem 2" (refused, an "already defined" Info); 77v-rel:
 %          "Theorem 1", "Proposition 2"
-% expect:  0 errors, 0 warnings; "Theorem 1", "Proposition 2", "Remark 3", no "already defined" message
+% expect:  0 errors, 0 warnings; "Theorem 0.1", "Proposition 0.2", "Remark 0.3" (the oracle's numbers since TACTHMNUM;
+%          "1", "2", "3" before), no "already defined" message
 % status:  RED -> GREEN (77v r3; guard perfect_kernel_batch77v::tac_newtheorem_redeclares)
 \documentclass{tac}
 \begin{document}
