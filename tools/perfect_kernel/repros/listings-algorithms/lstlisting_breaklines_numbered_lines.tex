@@ -1,0 +1,15 @@
+% witness: 2203.13474 (breaklines listings, ar5iv issue 130); ar5iv issue 344 (numbered listing lines with blank rows)
+% oracle:  pdflatex 0 errors; two numbered lines, the long one broken (no Overfull)
+% engines: rust OVERFLOWWRAP r0 = each line's tags' XML indentation is HTML text in the line, which `pre-wrap` shows
+%          as blank rows (90 px a line at 1280 px, not 18); MAIN1317 the same text, hidden by `nowrap`; Perl's XSLT keeps
+%          it too
+% expect:  0 errors; each ltx_listingline div holds its number span, then the code, then the closing newline
+% status:  RED (OVERFLOWWRAP r0) -> GREEN (OVERFLOWWRAP r1)
+\documentclass{article}
+\usepackage{listings}
+\begin{document}
+\begin{lstlisting}[breaklines,numbers=left,language=Python]
+def f(x):
+    return some_really_long_function_name(argument_one, argument_two, argument_three, argument_four, argument_five)
+\end{lstlisting}
+\end{document}

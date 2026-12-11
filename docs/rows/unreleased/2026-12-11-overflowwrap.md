@@ -6,7 +6,9 @@ Closed by OVERFLOWWRAP (markup side of PAGEOVERFLOW's ar5iv issues 341, 130 and 
 (`white-space:pre-wrap` in LaTeXML.css); a listing set with `breaklines` is `ltx_lst_breaklines` (its lines and spaces
 `pre-wrap`, `overflow-wrap:anywhere`); acmart's `\showeprint` (acmart.cls:3595-3608) links an arXiv eprint. Witness
 renders, pinned Chrome at 1280 px, `doc_overflow_px` base → head with the pinned ar5iv.css → head with the companion
-ar5iv-css rules below: 2302.04761 1422 → 1422 → 0, 2203.13474 719 → 719 → 0, 2108.07258 136 → 0 → 0.
+ar5iv-css rules below: 2302.04761 1422 → 1422 → 0, 2203.13474 719 → 719 → 0, 2108.07258 136 → 0 → 0. Also closed:
+LSTLINEWS (ar5iv issue 344): the XSLT drops a listing line's tags' indentation, which showed as blank rows (a numbered
+line under the pinned ar5iv.css 120 px → 24 px at 1280 px; guard `numbered_breaklines_listing_lines_hold_no_indentation`).
 
 Residuals found by OVERFLOWWRAP; each is the same on main (MAIN1317).
 
@@ -23,8 +25,12 @@ v0.8.1:
 
 v0.8.2:
 
-  - OBEYSPHSKIP — [digestion] an obeyed space whose `\@xobeysp` sets glue other than a space token or `\ ` (an
-    `\hskip`) reads as unbreakable (`obeyed_space_breaks`, fail-safe): pdflatex breaks
-    `\def\@xobeysp{\hskip.5em}` (Overfull 1.5pt, not 300pt); no such package seen; 1
+  - OBEYSPMISS — [digestion] an obeyed space read as unbreakable where pdflatex breaks (`obeyed_space_breaks`,
+    fail-safe; OXIDIZED_DESIGN_DIVERGENCES #1298): a kern followed by glue (`\def\@xobeysp{\kern1pt\ }`), `\hskip`
+    after a penalty (`\nobreak\hskip1pt\penalty0`), a command whose arguments are not a group (`\hbox to 0pt{}\space`),
+    a conditional (`\iftrue\space\fi`), a macro with parameters (`\@firstofone\space`); no such package seen; 1
+  - LSTBREAKINDENT — [css] a wrapped `breaklines` listing line starts its continuation at the margin; listings indents
+    it by `breakindent` (20pt, lstmisc.sty), and `breakatwhitespace` (tcblatex) still breaks inside a long word in the
+    HTML (`overflow-wrap:anywhere`); cosmetic; 1
   - EMPTYMBOXTEXT — [digestion] an empty `\mbox{}` is an empty `<ltx:text xml:id=…/>`: spverbatim makes one per space
     (`a<text xml:id="p1.1.1"/> b`), an empty span per space in the HTML; 1

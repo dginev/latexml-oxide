@@ -1523,7 +1523,8 @@ fn algorithmic_nested_in_algorithmic() {
 
 /// 64h: the `\@verbatim` stand-in obeys lines (latex.ltx:15455): a blank line in spverbatim is no `\par` and the line
 /// ends stay (107 of run 336's papers). Its spaces are spverbatim's `\mbox{}\space` (OVERFLOWWRAP: latex.ltx:15431's
-/// `\@xobeysp`, no longer a no-break space). Repro string-mouth/spverbatim_blank_line.
+/// `\@xobeysp`, no longer a no-break space); each empty `<text/>` is the `\mbox{}` (row EMPTYMBOXTEXT). Repro
+/// string-mouth/spverbatim_blank_line.
 #[test]
 fn spverbatim_blank_line() {
   let xml = convert_clean(include_str!(
