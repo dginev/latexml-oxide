@@ -1,0 +1,13 @@
+% witness: none (form row; no-regression)
+% oracle:  amsmath.sty:2535-2600 `{multline}`: one number, its label made with it; pdflatex (TL 2025) "See 1."
+% engines: rust base the same
+% expect:  0 errors; links S2.E1 "1"
+% status:  GREEN (no-regression)
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+\section{One}
+\section{Two}
+\begin{multline} x = 1 \label{j} \\ y = 2 \end{multline}
+See \ref{j}.
+\end{document}

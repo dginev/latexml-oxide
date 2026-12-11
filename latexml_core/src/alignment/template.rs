@@ -483,6 +483,16 @@ pub const TAGGED_ROW_ATTRIBUTE: &str = "_tagged";
 /// is stripped with the other `_` attributes at finalization.
 pub const NUMBER_ROW_PROPERTY: &str = "_number_row";
 
+/// The property a math alignment's row carries when the empty last row normalization prunes after it printed a number
+/// (a trailing `\\` before `\end{align}`: pdflatex numbers that empty row, and amsmath's `\make@display@tag` makes a
+/// waiting `\label` there, amsmath.sty:1240-1252, 1833-1843). Stripped with the other `_` attributes at finalization.
+pub const PRUNED_NUMBER_ROW_PROPERTY: &str = "_pruned_number_row_follows";
+
+/// The property a math alignment's row carries when the empty last row normalization prunes after it printed none
+/// (`\intertext{w} \nonumber \end{align}`): ntheorem's `[amsmath,thmmarks]` tags that row (ntheorem.sty:371-387
+/// `\SetOnlyEndMark`), so a waiting `\label` is made there. Stripped with the other `_` attributes at finalization.
+pub const PRUNED_LAST_ROW_PROPERTY: &str = "_pruned_last_row_follows";
+
 #[cfg(test)]
 mod tests {
   use super::*;

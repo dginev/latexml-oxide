@@ -101,9 +101,18 @@ fn ams_rearrangeable_bindings(
   // the step current where the display starts (`{gather*}` after a step: that step, a step in the cell the section's
   // 7). The align family (`redirect_label`: `{align}`, `{flalign}`, `{alignat}`, starred or not) makes it only under
   // `\iftag@` (:1833-1843): an untagged row's label is the next tagged row's (`\df@label` carried) or none (`??`),
-  // never a held step — it names none (kept on the section or the row as before; review probe rev78g2 al2.tex,
-  // repro `cross-references/amsmath_row_label_names_the_display_step.tex`; OXIDIZED_DESIGN_DIVERGENCES #813).
+  // never a held step: it waits on the group for the next tagged row (`make_waiting_label`), and past the display's
+  // end for the next display's tag (`carry_waiting_label`; review probe rev78g2 al2.tex, repros
+  // `cross-references/amsmath_row_label_names_the_display_step.tex`, `cross-references/amsmath_align_*`; witness
+  // 2208.01343; OXIDIZED_DESIGN_DIVERGENCES #813).
   hold_raw_refstep_for_display(!redirect_label);
+  if redirect_label {
+    display_labels_wait_for_a_tag();
+  }
+  // ntheorem's `[amsmath,thmmarks]` `\endalign` tags the last row (ntheorem_sty.rs): the waiting label is made there.
+  let last_row_tagged = redirect_label
+    && lookup_bool("ntheorem_amsmath_option")
+    && lookup_bool("ntheorem_thmmarks_option");
   // amsmath.sty `\start@align`, `\start@gather`: the `\halign` is the display itself (`$$\halign`).
   let mut properties = SymHashMap::default();
   properties.insert(engine::tex_tables::ALIGNMENT_IS_DISPLAY, Stored::Bool(true));
@@ -137,13 +146,22 @@ fn ams_rearrangeable_bindings(
       if let Some(id) = &group_id {
         props.insert(String::from("xml:id"), id.clone());
       }
+      if redirect_label {
+        props.insert(
+          String::from(engine::latex_constructs::LABELS_WAIT_ATTRIBUTE),
+          String::from("true"),
+        );
+      }
       // Merge xml_attributes into props
       // (attributes passed at creation time)
-      document
-        .open_element("ltx:equationgroup", Some(props), None)
-        .map(Some)
+      let group = document.open_element("ltx:equationgroup", Some(props), None)?;
+      engine::latex_constructs::wait_with_carried_label(document)?;
+      Ok(Some(group))
     }),
-    close_container: Rc::new(|document| document.close_element("ltx:equationgroup")),
+    close_container: Rc::new(move |document| {
+      engine::latex_constructs::carry_waiting_label(document, last_row_tagged)?;
+      document.close_element("ltx:equationgroup")
+    }),
     open_row: Rc::new(|document, mut props| {
       // Read equation tags from state
       if let Some(Stored::HashStored(eq_props)) = remove_value("EQUATIONROW_PROPS")
@@ -153,8 +171,15 @@ fn ams_rearrangeable_bindings(
       }
       // Extract tags (Digested) before converting to string props
       let tags_digested = props.remove("tags");
-      let str_props: HashMap<String, String> =
+      let mut str_props: HashMap<String, String> =
         props.into_iter().map(|(k, v)| (k, v.to_string())).collect();
+      // (the row makes its display tag, even an empty `\tag*{}` whose `ltx:tags` is dropped: `make_waiting_label`)
+      if tags_digested.is_some() {
+        str_props.insert(
+          String::from(engine::latex_constructs::ROW_TAGGED_ATTRIBUTE),
+          String::from("true"),
+        );
+      }
       document.open_element("ltx:equation", Some(str_props), None)?;
       // If we have digested tags, absorb them into the opened element
       if let Some(Stored::Digested(d)) = tags_digested {
@@ -162,7 +187,10 @@ fn ams_rearrangeable_bindings(
       }
       Ok(())
     }),
-    close_row: Rc::new(|document| document.close_element("ltx:equation")),
+    close_row: Rc::new(move |document| {
+      engine::latex_constructs::make_waiting_label(document, !redirect_label)?;
+      document.close_element("ltx:equation")
+    }),
     open_column: Rc::new(|document, props| {
       document
         .open_element("ltx:_Capture_", Some(props), None)
@@ -1669,6 +1697,7 @@ LoadDefinitions!({
   },
   reversion => "\\begin{multline}#1\\end{multline}",
   after_construct => sub[document, whatsit] {
+    engine::latex_constructs::multline_takes_carried_label(document, whatsit.get_property("tags").is_some())?;
     // Perl: lastChild->lastChild->lastChild->lastChild
     // equation > Math > XMath > XMArray
     let node = document.get_node();
@@ -1724,6 +1753,7 @@ LoadDefinitions!({
   },
   reversion => "\\begin{multline*}#1\\end{multline*}",
   after_construct => sub[document, whatsit] {
+    engine::latex_constructs::multline_takes_carried_label(document, whatsit.get_property("tags").is_some())?;
     let node = document.get_node();
     if let Some(array) = node.get_last_child()
       .and_then(|n| n.get_last_child())

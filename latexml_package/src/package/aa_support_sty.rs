@@ -233,8 +233,10 @@ LoadDefinitions!({
   // original is `locked => true`, but re-DefEnvironment inside the
   // aa_support load path replaces it before any document body runs.
   use crate::engine::latex_constructs::{
-    after_equation, before_equation, prepare_equation_counter, prepare_latex_equation_counter,
+    after_equation, before_equation, clear_carried_label, prepare_equation_counter, prepare_latex_equation_counter,
   };
+  // (as the kernel's, they empty amsmath's `\df@label`, `\mathdisplay` amsmath.sty:2800: a label an `{align*}`
+  // left waits no further; witness 1408.4895, aadmbook taking the aa binding)
   DefEnvironment!(
     "{equation}",
     "<ltx:equation xml:id='#id'>#tags<ltx:Math mode='display'><ltx:XMath>#body</ltx:XMath></ltx:Math></ltx:equation>",
@@ -249,6 +251,7 @@ LoadDefinitions!({
     after_digest_body => sub[whatsit] {
       after_equation(Some(whatsit))?;
     },
+    after_construct => sub[_document, _whatsit] { clear_carried_label(); },
     locked => true);
   DefEnvironment!(
     "{equation*}",
@@ -262,6 +265,7 @@ LoadDefinitions!({
     after_digest_body => sub[whatsit] {
       after_equation(Some(whatsit))?;
     },
+    after_construct => sub[_document, _whatsit] { clear_carried_label(); },
     locked => true);
 
   //======================================================================

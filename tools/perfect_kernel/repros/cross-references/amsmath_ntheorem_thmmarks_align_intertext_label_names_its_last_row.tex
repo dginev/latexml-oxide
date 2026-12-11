@@ -1,0 +1,15 @@
+% witness: none (round-3 probe n03; the ntheorem sibling of amsmath_align_intertext_before_trailing_row_takes_the_label.tex, whose rule is witness 2506.19332's)
+% oracle:  ntheorem.sty:301-501 (`[amsmath,thmmarks]`) `\endalign` runs `\TagsPlusEndmarks` (:371-387), whose `\SetOnlyEndMark` sets `\tag@true`: the `\nonumber` empty last row after the `\intertext` makes its display tag and the waiting label, `\@currentlabel` the section; pdflatex (TL 2025) 0 `!`, "See 2 and 1."
+% engines: rust base: 0 errors, a "2" on S2.Ex1; round 2: 0 errors, 1 warning (Missing Target), a `LABEL:a` (the label went to the intertext row); Perl as base
+% expect:  0 errors, 0 warnings; a links S2.Ex1 "2", the nearest real row above the pruned one; c links S2.E1 "1"
+% status:  GREEN (AMSNONUMLABEL round 3)
+\documentclass{article}
+\usepackage{amsmath}
+\usepackage[amsmath,thmmarks]{ntheorem}
+\begin{document}
+\section{One}
+\section{Two}
+\begin{align} a &= 1 \label{a}\nonumber \\ \intertext{words} \nonumber \end{align}
+\begin{align} c &= 3 \label{c} \end{align}
+See \ref{a} and \ref{c}.
+\end{document}

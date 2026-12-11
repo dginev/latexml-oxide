@@ -15813,8 +15813,8 @@ prepare_latex_equation_counter`.
   Residuals (decided main session 2026-10-21: the section fallback stays, no `ltx:g` schema change; `Labelled.attributes`
   on `ltx:g` and an `id` on `svg:g` remain the future path): an unnumbered listing's line label prints the section's
   number (listings steps `lstnumber` per line); a second raw step in one picture (`\put(0,0){\refstepcounter{foo}\label{p:a}…}
-  \put(50,0){…\label{p:b}…}`) labels the section (pdflatex 42); an untagged `{align*}`/`{flalign*}`/`{multline*}` row's
-  label (pdflatex `??`, "Multiple \label's"); a saved `\oldlabel` in a later `{align*}` row (`u&=v
+  \put(50,0){…\label{p:b}…}`) labels the section (pdflatex 42); an untagged `{multline*}` row's label (pdflatex `??`;
+  the align family's: the AMSNONUMLABEL bullet below); a saved `\oldlabel` in a later `{align*}` row (`u&=v
   \refstepcounter{foo}\oldlabel{o2} \\ w&=x \oldlabel{o3}`: ours 45, pdflatex 7; rev78g2 obs.tex o3); a `$$…$$` label after
   an `{align*}` whose cell stepped (`\begin{align*} u&=v \refstepcounter{foo}\\ w&=x \end{align*} $$ a=b \label{d3} $$`:
   ours 7, pdflatex 42; leak2.tex d3); a label after an `\eqno` (`$$ \refstepcounter{foo} c=d \eqno(E) \label{x5}$$`: "(E)",
@@ -15939,6 +15939,44 @@ prepare_latex_equation_counter`.
   \ref{k}.`: pdflatex "See 1.", ours "See 2."; rev78t2's lb2; SYNC_STATUS row). Repros
   listings-algorithms/algorithm2e_line_label_names_the_line, cross-references/the_later_label_wins; guards
   `perfect_kernel_batch78t::{algorithm2e_line_label_names_the_line, the_later_label_wins}`.
+- **An align-family row's label waits for the next tagged row** (AMSNONUMLABEL). amsmath's `\label@in@display` only
+  stores the key in `\df@label`, erring "Multiple \label's: label '…' will be lost" when one is already stored
+  (amsmath.sty:1230-1236); `\make@display@tag` makes the label in the tag cell of a row `\math@cr@@@align` tags
+  (:1240-1252, :1833-1843). So in `{align}`, `{flalign}`, `{alignat}` (and `{xalignat}`, starred or not) a `\label` on a
+  `\nonumber`/`\notag` row names the next tagged row: its number, its `\tag` (an empty `\tag*{}` too, which sets
+  `\iftag@`, :1253-1263), its sub-number in `{subequations}`, and hyperref's `\autoref` its "Equation". Perl leaves the
+  label on the untagged row, where `\ref` prints the enclosing section's number (KNOWN_PERL_ERRORS #1441; Perl 0.8.8 on
+  2208.01343's shape: "See 1.1 and subsection 1.1", pdflatex "See 1 and Equation 1"). `\df@label` is global and no
+  display end empties it (AMSLABELCARRY): a label no row of its display took waits for the next display's tag — the
+  first tagged row of an align-family display, the first row of a `{gather}` (which makes the display tag on every row,
+  :1621-1627), a tagged `{multline}` (:2631-2648) — and a `\label` of that display before it errs "Multiple \label's";
+  `{equation}`, `{equation*}` and `\[` (`\mathdisplay`, :2799-2800) empty it (pdflatex `??`) — a class binding's own
+  `{equation}` too (aa's, which aadmbook takes, mn2e's, revtex3's; witness 1408.4895) — as does nothing else (a
+  `$$` display, `{multline*}`, the kernel's `{eqnarray}` pass it on). A trailing `\\` before `\end{align}` opens a
+  numbered empty row (pdflatex prints its number on an empty line), which makes the label still waiting: it never
+  reaches the next display (witnesses 2606.12409, 1810.05854). Under ntheorem's `[amsmath,thmmarks]` (siamart)
+  `\endalign` tags the last row (ntheorem.sty:371-387, :419-435), which takes it (witness 2506.19332). Ours: the
+  align-family group is marked (`LABELS_WAIT_ATTRIBUTE`); the display's own `\label`
+  (`display_label_waits_for_a_tag`) waits on it, a second erring as amsmath (`wait_for_a_tag`, sect11.rs; `\label{}`
+  waits for nothing, 1508.05984); a row marked tagged by its tags property (`ROW_TAGGED_ATTRIBUTE`) takes it as it
+  closes (`make_waiting_label`); the group's close keeps one left in a global state value (`carry_waiting_label`),
+  which the next align-family or `{gather}` group (`wait_with_carried_label`) or `{multline}`
+  (`multline_takes_carried_label`) takes and the `{equation}`-like displays clear (`clear_carried_label`). A
+  numbered empty last row, which normalization prunes as Perl does, leaves `PRUNED_NUMBER_ROW_PROPERTY` on the
+  nearest kept row above that is not an `\intertext`/`\noalign` pseudo-row, which then takes the waiting label at the
+  group's close; an unnumbered one leaves `PRUNED_LAST_ROW_PROPERTY` there, the row ntheorem's tagged last row
+  becomes. `\nonumber` after a `\tag` in a row
+  (`\tag{B}\notag`, witness 1312.1622) leaves the tag, as amsmath's `\nonumber` is only `\global\@eqnswfalse`
+  (latex.ltx:15775; Perl's second `retractEquation` dropped it, KNOWN_PERL_ERRORS #1441). A label in a paragraph
+  box of the display labels at once, as before; `{gather}`'s, `{multline}`'s, a `{split}` in `{equation}`'s and the
+  kernel `{eqnarray}`'s own labels stay where they were. Residuals (rows): the pruned empty row's number is not
+  printed, so a `\ref` to a label it made prints what the kept row's does, the section's number (AMSEMPTYLASTROW);
+  an empty-tag row's `\ref` prints a number for pdflatex's empty text (EMPTYTAGROW); a
+  `{multline*}`'s own label, which amsmath carries on, stays on it (MULTLINESTARLABEL). Repros
+  `cross-references/amsmath_align_*`, `amsmath_carried_label_*`, `amsmath_aa_equation_clears_the_carried_label`, `amsmath_ntheorem_thmmarks_*`, `amsmath_flalign_*`,
+  `amsmath_alignat_*`, `amsmath_subequations_align_*`, `amsmath_gather_row_labels_name_their_rows`,
+  `amsmath_multline_label_names_its_number`, `amsmath_split_row_label_names_the_equation`,
+  `eqnarray_nonumber_row_label_names_the_next_number`; guards `perfect_kernel_batchamsnonumlabel::*`.
 - Related: #491 (IEEEeqnarray's columns), #360 (a duplicated label in streaming vs eager), KNOWN_PERL_ERRORS #46 (#54, #888).
 
 ### 823. biblatex's own `.bib` fields are read by the biblatex binding only

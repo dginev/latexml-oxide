@@ -1,0 +1,13 @@
+% witness: none (form row)
+% oracle:  amsmath.sty:1230-1236 `\label@in@display` keeps the key in `\df@label`; :1240-1252 `\make@display@tag` makes it; :1833-1843 `\math@cr@@@align` only under `\iftag@`; the second `\label` errs "Multiple \label's: label 'c' will be lost"; pdflatex (TL 2025) 1 `!` (amsmath Error, Multiple \label's); "See 1." (newlabel d {1}, c undefined)
+% engines: rust base: 0 errors, both labels on the untagged row; Perl the same
+% expect:  1 Error (Multiple \label's, c lost); `\ref{d}` links S2.E1 "1"
+% status:  GREEN (AMSNONUMLABEL)
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+\section{One}
+\section{Two}
+\begin{align} x &= 1 \label{c}\label{d}\nonumber \\ y &= 2 \end{align}
+See \ref{d}.
+\end{document}

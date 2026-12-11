@@ -1,0 +1,13 @@
+% witness: none (form row; no-regression; kernel, not amsmath)
+% oracle:  latex.ltx:15750-15797 `\eqnarray`, `\@@eqncr`: `\@currentlabel` is `\p@equation\theequation`, the next number; pdflatex (TL 2025) "See 1."
+% engines: rust base the same (OXIDIZED_DESIGN_DIVERGENCES #847)
+% expect:  0 errors; links S2.E1 "1"
+% status:  GREEN (no-regression)
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+\section{One}
+\section{Two}
+\begin{eqnarray} x &=& 1 \label{o}\nonumber \\ y &=& 2 \end{eqnarray}
+See \ref{o}.
+\end{document}

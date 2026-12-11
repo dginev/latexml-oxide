@@ -782,6 +782,26 @@ pub fn leave_display_for_parbox() {
 /// display started ([`hold_raw_refstep_for_display`]), until [`end_display_label`].
 pub fn mark_display_label() { assign_value(RAW_REFSTEP_DISPLAY_LABEL, true, Some(Scope::Global)); }
 
+/// The align family's display (`{align}`, `{flalign}`, `{alignat}`, starred or not) keeps its own `\label` for the
+/// next tagged row ([`display_label_waits_for_a_tag`]). Local to the display.
+const RAW_REFSTEP_DISPLAY_WAITS: &str = "raw_refstep_display_waits";
+
+/// The display starting now is the align family's: amsmath's `\label@in@display` only stores the key in `\df@label`
+/// (amsmath.sty:1230-1236), which `\make@display@tag` makes a label in the next row `\math@cr@@@align` tags
+/// (:1833-1843, :1240-1252). Called after [`hold_raw_refstep_for_display`]. Witness 2208.01343.
+pub fn display_labels_wait_for_a_tag() {
+  assign_value(RAW_REFSTEP_DISPLAY_WAITS, true, Some(Scope::Local));
+}
+
+/// The label the display's own `\label` is making ([`mark_display_label`]) waits for the next tagged row of an
+/// align-family display ([`display_labels_wait_for_a_tag`]); a paragraph box in it ([`leave_display_for_parbox`])
+/// labels at once.
+pub fn display_label_waits_for_a_tag() -> bool {
+  lookup_bool(RAW_REFSTEP_DISPLAY_LABEL)
+    && lookup_bool(RAW_REFSTEP_DISPLAY_WAITS)
+    && matches!(lookup_value(RAW_REFSTEP_DISPLAY), Some(Stored::Bool(true)))
+}
+
 /// The kernel's `\label` made the label [`mark_display_label`] announced.
 pub fn end_display_label() {
   if lookup_bool(RAW_REFSTEP_DISPLAY_LABEL) {

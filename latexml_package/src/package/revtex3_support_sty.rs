@@ -240,6 +240,8 @@ LoadDefinitions!({
       Let!(T_MATH!(), "\\lx@dollar@in@oldrevtex");
     },
     properties => { ref_step_counter_by_meaning("equation") },
+    // (as the kernel's: amsmath's `\mathdisplay` empties `\df@label`, amsmath.sty:2800)
+    after_construct => sub[_document, _whatsit] { engine::latex_constructs::clear_carried_label(); },
     locked => true);
 
   DefEnvironment!("{equation*}",
@@ -251,6 +253,7 @@ LoadDefinitions!({
       Let!(T_MATH!(), "\\lx@dollar@in@oldrevtex");
     },
     properties => { ref_step_id("equation") },
+    after_construct => sub[_document, _whatsit] { engine::latex_constructs::clear_carried_label(); },
     locked => true);
 
   // Perl revtex3_support.sty.ltxml L90-101: DefConstructorI('\[', undef, ...,
@@ -265,6 +268,7 @@ LoadDefinitions!({
       Let!(T_MATH!(), "\\lx@dollar@in@oldrevtex");
     },
     properties => { ref_step_id("equation") },
+    after_construct => sub[_document, _whatsit] { engine::latex_constructs::clear_carried_label(); },
     capture_body => true);
   // Its closer is the kernel's `\]` (latex_constructs.pool.ltxml:2078), which the `amsmath` option's `\]` →
   // `\end{equation*}` (#929, OXIDIZED_DESIGN #1091) replaced: "Can't close environment equation*" per display

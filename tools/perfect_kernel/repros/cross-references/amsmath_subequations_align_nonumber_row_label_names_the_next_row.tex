@@ -1,0 +1,13 @@
+% witness: none (form row)
+% oracle:  amsmath.sty:1230-1236 `\label@in@display` keeps the key in `\df@label`; :1240-1252 `\make@display@tag` makes it; :1833-1843 `\math@cr@@@align` only under `\iftag@`; pdflatex (TL 2025) "See 1 and 1a."
+% engines: rust base: m on the untagged row S2.E1.x1
+% expect:  0 errors; l links S2.E1 "1", m the tagged row S2.E1.1 "1a"
+% status:  GREEN (AMSNONUMLABEL)
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+\section{One}
+\section{Two}
+\begin{subequations}\label{l} \begin{align} x &= 1 \label{m}\nonumber \\ y &= 2 \\ z &= 3 \end{align} \end{subequations}
+See \ref{l} and \ref{m}.
+\end{document}

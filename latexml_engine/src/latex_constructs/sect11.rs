@@ -41,27 +41,17 @@ pub(crate) fn load() -> Result<()> {
   DefConstructor!("\\lx@label Semiverbatim", sub[document, _olabel, props] {
     let raw_step = raw_refstep_of(props);
     let after_undone_step = matches!(props.get("after_undone_step"), Some(Stored::Bool(true)));
+    let label = props.get("label").map(ToString::to_string);
+    if matches!(props.get(WAITS_FOR_A_TAG), Some(Stored::Bool(true)))
+      && let Some(label) = &label
+      && wait_for_a_tag(document, label)?
+    {
+      return Ok(());
+    }
     if let Some(savenode) =
       document.float_to_label_scoped(raw_step.as_ref().map(|step| step.serial), after_undone_step)
     {
-      let mut labels : HashMap<String,bool> = HashMap::default();
-      if let Some(label) = props.get("label") {
-        labels.insert(label.to_string(), true);
-      }
-      for label in document.node_get_attribute("labels").unwrap_or_default().split_whitespace() {
-        labels.insert(label.to_string(), true);
-      }
-      let mut sorted_labels: Vec<String> = labels.into_keys().collect();
-      sorted_labels.sort();
-      document.node_set_attribute("labels", &sorted_labels.join(" "))?;
-      // The later `\label` of a key wins (`release_earlier_label_holders`; witness 2001.00288's `\label{algo2}` on a
-      // line and again on its algorithm, pdflatex "Algorithm 2").
-      if let Some(label) = props.get("label").map(ToString::to_string) {
-        let holder = document.get_node().clone();
-        if holder.get_attribute("labels").is_some_and(|labels| labels.split_whitespace().any(|l| l == label)) {
-          document.release_earlier_label_holders(&label, &holder);
-        }
-      }
+      label_current_node(document, label)?;
       if let Some(step) = raw_step {
         document.take_raw_refstep_number(&step.tags, step.serial)?;
       }
@@ -95,6 +85,9 @@ pub(crate) fn load() -> Result<()> {
     if let Some(step) = current_raw_refstep() {
       whatsit.set_property("raw_refstep_tags", Stored::Digested(step.tags));
       whatsit.set_property("raw_refstep_serial", Stored::Int(step.serial));
+    }
+    if display_label_waits_for_a_tag() {
+      whatsit.set_property(WAITS_FOR_A_TAG, true);
     }
     end_display_label();
 
@@ -1798,6 +1791,212 @@ pub(crate) fn load() -> Result<()> {
   });
   def_primitive_noop("\\typein[]{}")?;
 
+  Ok(())
+}
+
+/// The `\label` whatsit's property: an align-family display's own `\label` (`display_label_waits_for_a_tag`).
+const WAITS_FOR_A_TAG: &str = "waits_for_a_tag";
+/// An align-family `ltx:equationgroup` whose rows' labels wait for a tagged row (internal, removed at its close).
+pub const LABELS_WAIT_ATTRIBUTE: &str = "_labels_wait_for_a_tag";
+/// An amsmath row that makes its display tag (`\iftag@`: numbered, or a `\tag`, even an empty `\tag*{}` that prints
+/// nothing); internal, removed as the row closes. (Not the alignment's `TAGGED_ROW_ATTRIBUTE`, an explicit `\tag` only.)
+pub const ROW_TAGGED_ATTRIBUTE: &str = "_makes_display_tag";
+/// The label waiting on such a group, amsmath's `\df@label` (internal, removed by the row that takes it or the close).
+const WAITING_LABEL_ATTRIBUTE: &str = "_waiting_label";
+/// amsmath's `\df@label` between displays (a state value, global as `\gdef\df@label` is): the label a display left.
+const CARRIED_LABEL: &str = "ams_carried_df_label";
+
+/// Adds `label` to the current node's `labels` (kept sorted, as Perl's `\label` constructor does); the later `\label`
+/// of a key wins (`release_earlier_label_holders`; witness 2001.00288's `\label{algo2}` on a line and again on its
+/// algorithm, pdflatex "Algorithm 2").
+fn label_current_node(document: &mut Document, label: Option<String>) -> Result<()> {
+  let node = document.get_node().clone();
+  label_node(document, node, label)
+}
+
+/// [`label_current_node`] on `node`.
+fn label_node(document: &mut Document, mut node: Node, label: Option<String>) -> Result<()> {
+  let mut labels: HashMap<String, bool> = HashMap::default();
+  if let Some(label) = &label {
+    labels.insert(label.clone(), true);
+  }
+  for label in node
+    .get_attribute("labels")
+    .unwrap_or_default()
+    .split_whitespace()
+  {
+    labels.insert(label.to_string(), true);
+  }
+  let mut sorted_labels: Vec<String> = labels.into_keys().collect();
+  sorted_labels.sort();
+  document.set_attribute(&mut node, "labels", &sorted_labels.join(" "))?;
+  if let Some(label) = label
+    && node
+      .get_attribute("labels")
+      .is_some_and(|labels| labels.split_whitespace().any(|l| l == label))
+  {
+    document.release_earlier_label_holders(&label, &node);
+  }
+  Ok(())
+}
+
+/// amsmath's "Multiple \label's" (amsmath.sty:1230-1236): a `\label` in a display while `\df@label` holds `lost`.
+fn multiple_labels_error(lost: &str) -> Result<()> {
+  let lost = lost.strip_prefix("LABEL:").unwrap_or(lost);
+  Error!(
+    "latex",
+    "amsmath",
+    s!("Package amsmath Error: Multiple \\label's: label '{lost}' will be lost")
+  );
+  Ok(())
+}
+
+/// The label an earlier display left in amsmath's `\df@label`, taken out of it.
+fn take_carried_label() -> Option<String> {
+  let label = lookup_string(CARRIED_LABEL);
+  if label.is_empty() {
+    return None;
+  }
+  assign_value(CARRIED_LABEL, "", Some(Scope::Global));
+  Some(label)
+}
+
+/// amsmath's `\mathdisplay` (`{equation}`, `{equation*}`, `\[`, amsmath.sty:2800) empties `\df@label`: the label an
+/// earlier display left is lost (pdflatex `??`). A `$$` display, `{eqnarray}` and `{multline*}` keep it.
+pub fn clear_carried_label() {
+  if !lookup_string(CARRIED_LABEL).is_empty() {
+    assign_value(CARRIED_LABEL, "", Some(Scope::Global));
+  }
+}
+
+/// amsmath's `\label@in@display` in the align family (amsmath.sty:1230-1236): the key waits on the display's group as
+/// `\df@label`, replacing one still waiting with the "Multiple \label's" error, until a tagged row makes it
+/// ([`make_waiting_label`]). False outside such a group (a label in a box the display holds is placed as before).
+fn wait_for_a_tag(document: &mut Document, label: &str) -> Result<bool> {
+  let mut node = Some(document.get_node().clone());
+  while let Some(mut group) = node {
+    if group.get_name() == "equationgroup" {
+      if group.get_attribute(LABELS_WAIT_ATTRIBUTE).is_none() {
+        return Ok(false);
+      }
+      if let Some(lost) = group.get_attribute(WAITING_LABEL_ATTRIBUTE) {
+        multiple_labels_error(&lost)?;
+      }
+      // (`\label{}` stores an empty `\df@label`, which is `\@empty`: no label waits; 1508.05984)
+      if label.strip_prefix("LABEL:").unwrap_or(label).is_empty() {
+        let _ = group.remove_attribute(WAITING_LABEL_ATTRIBUTE);
+      } else {
+        document.set_attribute(&mut group, WAITING_LABEL_ATTRIBUTE, label)?;
+      }
+      return Ok(true);
+    }
+    node = group.get_parent();
+  }
+  Ok(false)
+}
+
+/// An align-family or `{gather}` group opens (the current node): the label an earlier display left in `\df@label`
+/// (`\start@align`/`\start@gather` do not empty it) waits on it. Repro
+/// `cross-references/amsmath_align_star_label_names_the_next_align_row.tex`.
+pub fn wait_with_carried_label(document: &mut Document) -> Result<()> {
+  if let Some(label) = take_carried_label() {
+    let mut group = document.get_node().clone();
+    document.set_attribute(&mut group, WAITING_LABEL_ATTRIBUTE, &label)?;
+  }
+  Ok(())
+}
+
+/// An amsmath row closes (the current node) and calls `\make@display@tag`, which makes the waiting `\df@label` in its
+/// tag cell (amsmath.sty:1240-1252): the align family's under `\iftag@` only (`\math@cr@@@align`, :1833-1843), so a
+/// `\label` on a `\nonumber`/`\notag` row names the next tagged row (Perl leaves it on its row, `\autoref` naming the
+/// section); `{gather}`'s on every row (`every_row`, `\math@cr@@@gather`, :1621-1627), where the row's own `\label`
+/// meets the waiting one with "Multiple \label's". Witness 2208.01343; OXIDIZED_DESIGN_DIVERGENCES #813; repros
+/// `cross-references/amsmath_align_*`.
+pub fn make_waiting_label(document: &mut Document, every_row: bool) -> Result<()> {
+  let mut row = document.get_node().clone();
+  let tagged = row.get_attribute(ROW_TAGGED_ATTRIBUTE).is_some();
+  if tagged {
+    let _ = row.remove_attribute(ROW_TAGGED_ATTRIBUTE);
+  }
+  if !(tagged || every_row) {
+    return Ok(());
+  }
+  let Some(mut group) = row.get_parent() else {
+    return Ok(());
+  };
+  let Some(label) = group.get_attribute(WAITING_LABEL_ATTRIBUTE) else {
+    return Ok(());
+  };
+  let _ = group.remove_attribute(WAITING_LABEL_ATTRIBUTE);
+  if every_row && row.get_attribute("labels").is_some() {
+    multiple_labels_error(&label)?;
+    return Ok(());
+  }
+  label_current_node(document, Some(label))
+}
+
+/// An align-family or `{gather}` group closes (the current node): a label still waiting stays in `\df@label`, which
+/// no display end empties (`\endalign`), for the next display's tag ([`wait_with_carried_label`],
+/// [`multline_takes_carried_label`]) or until `{equation}`, `{equation*}` or `\[` empties it
+/// ([`clear_carried_label`]); none taking it, pdflatex prints `??`. The display's last real row takes it instead when
+/// a numbered empty row followed it, which normalization pruned (`PRUNED_NUMBER_ROW_PROPERTY`: `x &= 1 \label{a}
+/// \nonumber \\ \end{align}`, pdflatex a = 1, also past an `\intertext`/`\noalign` between them; witnesses
+/// 2606.12409, 1810.05854), or when the last row is tagged under ntheorem's `[amsmath,thmmarks]` (`last_row_tagged`,
+/// ntheorem.sty:371-387 `\SetOnlyEndMark`; 2506.19332), the last real row when the empty one was pruned
+/// (`PRUNED_LAST_ROW_PROPERTY`).
+pub fn carry_waiting_label(document: &mut Document, last_row_tagged: bool) -> Result<()> {
+  let mut group = document.get_node().clone();
+  let _ = group.remove_attribute(LABELS_WAIT_ATTRIBUTE);
+  let mut rows = group.get_child_elements();
+  rows.retain(|row| row.get_name() == "equation");
+  // A marked row is the last real one: an `\intertext`/`\noalign` row after it is an `ltx:equation` here too.
+  let (mut pruned_number_row, mut pruned_last_row) = (None, None);
+  for row in &mut rows {
+    for (property, marked) in [
+      (PRUNED_NUMBER_ROW_PROPERTY, &mut pruned_number_row),
+      (PRUNED_LAST_ROW_PROPERTY, &mut pruned_last_row),
+    ] {
+      if row.get_attribute(property).is_some() {
+        let _ = row.remove_attribute(property);
+        *marked = Some(row.clone());
+      }
+    }
+  }
+  let Some(label) = group.get_attribute(WAITING_LABEL_ATTRIBUTE) else {
+    return Ok(());
+  };
+  let _ = group.remove_attribute(WAITING_LABEL_ATTRIBUTE);
+  let last_row = pruned_number_row.or_else(|| {
+    last_row_tagged
+      .then(|| pruned_last_row.or_else(|| rows.pop()))
+      .flatten()
+  });
+  match last_row {
+    Some(row) => label_node(document, row, Some(label)),
+    None => {
+      assign_value(CARRIED_LABEL, label, Some(Scope::Global));
+      Ok(())
+    },
+  }
+}
+
+/// A `{multline}` or `{multline*}` built (its `ltx:equation` the current node's last child): its one tag (`tagged`,
+/// `\iftag@`) makes the label an earlier display left (`\rendmultline@`'s `\make@display@tag`, amsmath.sty:2631-2648),
+/// which its own `\label` meets with "Multiple \label's" instead. Untagged, it keeps the label for a later display.
+pub fn multline_takes_carried_label(document: &mut Document, tagged: bool) -> Result<()> {
+  if lookup_string(CARRIED_LABEL).is_empty() {
+    return Ok(());
+  }
+  let Some(equation) = document.get_node().get_last_child() else {
+    return Ok(());
+  };
+  if equation.get_attribute("labels").is_some() {
+    if let Some(label) = take_carried_label() {
+      multiple_labels_error(&label)?;
+    }
+  } else if tagged {
+    label_node(document, equation, take_carried_label())?;
+  }
   Ok(())
 }
 

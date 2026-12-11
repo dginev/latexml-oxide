@@ -1,0 +1,14 @@
+% witness: 2208.01343 (q18, review probe revAUTOREFSELF)
+% oracle:  amsmath.sty:1230-1236 `\label@in@display` keeps the key in `\df@label`; :1240-1252 `\make@display@tag` makes it; :1833-1843 `\math@cr@@@align` only under `\iftag@`; hyperref `\autoref` names the anchor of the row that made the label; pdflatex (TL 2025) "See 1 and Equation 1."
+% engines: rust base: "See 1 and section 2" (the label on the untagged row S2.Ex1); Perl 0.8.8 "See 1.1 and subsection 1.1" (amsart)
+% expect:  0 errors; both link S2.E1, "1" and "Equation 1"
+% status:  GREEN (AMSNONUMLABEL)
+\documentclass{article}
+\usepackage{amsmath}
+\usepackage{hyperref}
+\begin{document}
+\section{One}
+\section{Two}
+\begin{align}\label{p} x &= 1 \nonumber \\ y &= 2 \end{align}
+See \ref{p} and \autoref{p}.
+\end{document}

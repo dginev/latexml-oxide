@@ -1,0 +1,14 @@
+% witness: none (form row)
+% oracle:  `\label@in@display` (amsmath.sty:1230-1236) errs when `\df@label` holds a key: the `{align*}`'s waiting `a` meets the next `{align}`'s `\label{b}`; pdflatex (TL 2025) 1 `!` ("Package amsmath Error: Multiple \label's: label 'a' will be lost"), "See ?? and 1."
+% engines: rust base: 0 errors, a the section's "2"; round 0: 0 errors, a `LABEL:a`; Perl as base
+% expect:  1 Error ("Package amsmath Error: Multiple \label's: label 'a' will be lost"), 1 Warning (post: Missing Target for Label: LABEL:a); b links S2.E1 "1"
+% status:  GREEN (AMSNONUMLABEL round 1)
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+\section{One}
+\section{Two}
+\begin{align*} x &= 1 \label{a} \end{align*}
+\begin{align} y &= 2 \label{b} \\ z &= 3 \end{align}
+See \ref{a} and \ref{b}.
+\end{document}

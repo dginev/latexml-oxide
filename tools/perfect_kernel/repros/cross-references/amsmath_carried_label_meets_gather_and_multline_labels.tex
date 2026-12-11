@@ -1,0 +1,16 @@
+% witness: none (form row)
+% oracle:  `\label@in@display` (amsmath.sty:1230-1236) errs on a `{gather}` row's or a `{multline}`'s own `\label` while an `{align*}`'s key waits in `\df@label`; pdflatex (TL 2025) 2 `!` (Multiple \label's: 'a', then 'c'), "See ??, 1, ?? and 3."
+% engines: rust base: 0 errors, a and c the section's "2"; round 0: 0 errors, a and c `LABEL:`; Perl as base
+% expect:  2 Errors (Multiple \label's: 'a', then 'c'), 1 Warning (post: Missing Target for Label: LABEL:a,LABEL:c); b S2.E1 "1", d S2.E3 "3"
+% status:  GREEN (AMSNONUMLABEL round 1)
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+\section{One}
+\section{Two}
+\begin{align*} x &= 1 \label{a} \end{align*}
+\begin{gather} y = 2 \label{b} \\ z = 3 \end{gather}
+\begin{align*} w &= 0 \label{c} \end{align*}
+\begin{multline} v \\ = 4 \label{d} \end{multline}
+See \ref{a}, \ref{b}, \ref{c} and \ref{d}.
+\end{document}

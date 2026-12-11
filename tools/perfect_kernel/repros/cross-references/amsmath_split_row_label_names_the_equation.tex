@@ -1,0 +1,13 @@
+% witness: none (form row; no-regression)
+% oracle:  amsmath.sty:2821-2826 `\endmathdisplay@a`: the `{equation}` makes the label its `{split}` row stored; pdflatex (TL 2025) "See 1."
+% engines: rust base the same
+% expect:  0 errors; links S2.E1 "1"
+% status:  GREEN (no-regression)
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+\section{One}
+\section{Two}
+\begin{equation} \begin{split} x &= 1 \label{k} \\ y &= 2 \end{split} \end{equation}
+See \ref{k}.
+\end{document}

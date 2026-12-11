@@ -1,0 +1,14 @@
+% witness: none (form row)
+% oracle:  a `\tag*{}` row is tagged (`\iftag@`, `\tag@in@align`, amsmath.sty:1253-1263): its own `\label`, after or before the tag, is made there (:1833-1843); pdflatex (TL 2025) 0 `!`, "See [] and []."
+% engines: rust base: S2.Ex2 and S2.Ex3 (as here); round 0: a lost (`LABEL:a`), b the third row S2.E1; Perl as base
+% expect:  0 errors, 0 warnings; a links S2.Ex2, b S2.Ex3; the printed text ("2", "1") for pdflatex's empty one is row EMPTYTAGROW
+% status:  GREEN (AMSNONUMLABEL round 1)
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+\section{One}
+\section{Two}
+\begin{align} x &= 1 \nonumber\\ y &= 2 \tag*{} \label{a} \end{align}
+\begin{align} x &= 1 \label{b}\tag*{} \\ z &= 3 \end{align}
+See [\ref{a}] and [\ref{b}].
+\end{document}

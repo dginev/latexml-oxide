@@ -1,0 +1,13 @@
+% witness: none (form row)
+% oracle:  amsmath.sty:1230-1236 `\label@in@display` keeps the key in `\df@label`; :1240-1252 `\make@display@tag` makes it; :1833-1843 `\math@cr@@@align` only under `\iftag@`; :1253-1263 `\tag@in@align` sets `\iftag@`; pdflatex (TL 2025) "See T." (newlabel n {{T}})
+% engines: rust base: the label on the untagged row S2.Ex1
+% expect:  0 errors; links the tagged row S2.Ex2 "T"
+% status:  GREEN (AMSNONUMLABEL)
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+\section{One}
+\section{Two}
+\begin{align} x &= 1 \label{n}\nonumber \\ y &= 2 \tag{T} \end{align}
+See \ref{n}.
+\end{document}
