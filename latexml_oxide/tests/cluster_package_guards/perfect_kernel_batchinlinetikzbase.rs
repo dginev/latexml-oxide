@@ -199,8 +199,8 @@ fn minipage_in_formula_gains_no_spaces() {
 
 /// Control: an authored space at the edge of text in a formula, and between two boxes of a node label in a formula,
 /// stays one NBSP (Perl Post.pm:463, MathML.pm:1036), as INLINETIKZBASE and Perl `latexmlc`: a space, a line end (Perl's
-/// "\n" space token, Mouth.pm:231), `~` before a line end, a line end before `\ ` (PICFOLABEL round 0 kept the first
-/// three as "\n", "\n", "\u{a0}\n" and the last as "\n "); `~` and `\ ` in a formula stay an `lspace`.
+/// "\n" space token, Mouth.pm:230), `~` before a line end, a line end before `\ `: a line end is not the serializer's
+/// indentation; `~` and `\ ` in a formula stay an `lspace`.
 #[test]
 fn authored_edge_space_in_formula_text_stays_nbsp() {
   let html = html_clean(repro!(

@@ -14,6 +14,12 @@ LONG_TAIL:
     (`rebuild_text_subtree_with_doc(node, true, …)`), where Perl clones it verbatim (Post/MathML.pm:1064-1073). No
     minimal input found yet (a one-paragraph `minipage` in a formula goes through `mpadded`/`pmml_text_aux`); a
     visible difference is unlikely (an NBSP for a space at a text edge). Synthetic; 1
+  - PICFOLABELEVEN — [post] in a picture or boxed `minipage` inside a formula, an authored line end followed by an even
+    number of spaces next to markup (`\fbox{t}<EOL>\ \ \fbox{u}`; `\obeyspaces` with two spaces at a line's start) has
+    the core serializer's indentation shape ("\n" + 2k spaces), so `is_serializer_indentation` keeps it as whitespace
+    where Perl `latexmlc` gives one NBSP (OXIDIZED_DESIGN_DIVERGENCES #1295). Renders the same between inline boxes;
+    differs at a block edge. The cure is the handoff: give post the tree without indentation, as Perl's in-memory DOM.
+    Repros `scratch_revPICFOLABEL1/p/ob.tex`, the m16 probe of the PICFOLABEL round-1 report. Synthetic; 1
 
 ## Closes
 

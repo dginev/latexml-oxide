@@ -1,12 +1,12 @@
 % witness: control of boxed_node_label_in_formula_sits_in_its_shape (2001.07488, 2404.07016): authored space at the
 %          edge of text in a formula, and between two boxes of a node label in a formula: a space, a line end
-%          (Perl's "\n" space token, Mouth.pm:231), `~` before a line end, a line end before `\ `
+%          (Perl's "\n" space token, Mouth.pm:230), `~` before a line end, a line end before `\ `
 % oracle:  pdflatex 0 errors: "a and b", "a b", "a b", "ax b", the labels "f g", "P Q", "p q", "r s", "t u" with their
 %          spaces
 % engines: rust INLINETIKZBASE 0 errors, each \text edge space and each label's space one NBSP (Perl Post.pm:463,
 %          MathML.pm:1036), ~ and \ an lspace; perl latexmlc the same (each label's space one NBSP)
 % expect:  0 errors; as INLINETIKZBASE
-% status:  GREEN (control; the line-end labels red on PICFOLABEL round 0, which kept their "\n")
+% status:  GREEN (control: a line end is not the serializer's indentation and stays one NBSP)
 \documentclass{article}
 \usepackage{amsmath}
 \usepackage{tikz}
