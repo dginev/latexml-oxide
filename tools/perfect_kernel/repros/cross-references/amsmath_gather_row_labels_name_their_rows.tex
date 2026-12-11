@@ -1,0 +1,14 @@
+% witness: none (form row; no-regression)
+% oracle:  amsmath.sty:1621-1627 `\math@cr@@@gather` makes the display tag on every row; pdflatex (TL 2025) "See 1 and 2." (f {1}; g the section's {2})
+% engines: rust base the same
+% expect:  0 errors; f links S2.E1 "1", g the `gather*` row S2.Ex1 "2"
+% status:  GREEN (no-regression)
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+\section{One}
+\section{Two}
+\begin{gather} x = 1 \label{f} \\ y = 2 \end{gather}
+\begin{gather*} z = 3 \label{g} \end{gather*}
+See \ref{f} and \ref{g}.
+\end{document}

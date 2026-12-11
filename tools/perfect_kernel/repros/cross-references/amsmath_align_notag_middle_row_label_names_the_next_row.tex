@@ -1,0 +1,13 @@
+% witness: none (form row)
+% oracle:  amsmath.sty:1230-1236 `\label@in@display` keeps the key in `\df@label`; :1240-1252 `\make@display@tag` makes it; :1833-1843 `\math@cr@@@align` only under `\iftag@`; pdflatex (TL 2025) "See 2." (newlabel b {2})
+% engines: rust base: the label on the `\notag` row S2.Ex1; Perl the section's
+% expect:  0 errors; links S2.E2, "2"
+% status:  GREEN (AMSNONUMLABEL)
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+\section{One}
+\section{Two}
+\begin{align} x &= 1 \\ y &= 2 \label{b}\notag \\ z &= 3 \end{align}
+See \ref{b}.
+\end{document}

@@ -1,0 +1,14 @@
+% witness: none (form row)
+% oracle:  amsmath.sty:1230-1236 `\label@in@display` keeps the key in `\df@label`; :1240-1252 `\make@display@tag` makes it; :1833-1843 `\math@cr@@@align` only under `\iftag@`; `{align*}` tags no row, `\begin{equation}` (`\mathdisplay`, :2799-2800) clears `\df@label`; pdflatex (TL 2025) 0 `!`; "See ??." and "Reference `e' undefined"
+% engines: rust base: the label on the row S2.Ex1, `\ref` the section's "2"; Perl the section's
+% expect:  0 errors, 1 Warning (post: Missing Target for Label); `\ref{e}` the missing-label span
+% status:  GREEN (AMSNONUMLABEL)
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+\section{One}
+\section{Two}
+\begin{align*} x &= 1 \label{e} \end{align*}
+\begin{equation} y = 2 \end{equation}
+See \ref{e}.
+\end{document}

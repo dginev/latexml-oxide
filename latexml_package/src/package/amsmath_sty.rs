@@ -101,9 +101,14 @@ fn ams_rearrangeable_bindings(
   // the step current where the display starts (`{gather*}` after a step: that step, a step in the cell the section's
   // 7). The align family (`redirect_label`: `{align}`, `{flalign}`, `{alignat}`, starred or not) makes it only under
   // `\iftag@` (:1833-1843): an untagged row's label is the next tagged row's (`\df@label` carried) or none (`??`),
-  // never a held step — it names none (kept on the section or the row as before; review probe rev78g2 al2.tex,
-  // repro `cross-references/amsmath_row_label_names_the_display_step.tex`; OXIDIZED_DESIGN_DIVERGENCES #813).
+  // never a held step: it waits on the group for the next tagged row (`make_waiting_label`), and is lost at the
+  // display's end (`drop_waiting_label`; review probe rev78g2 al2.tex, repros
+  // `cross-references/amsmath_row_label_names_the_display_step.tex`, `cross-references/amsmath_align_*`; witness
+  // 2208.01343; OXIDIZED_DESIGN_DIVERGENCES #813).
   hold_raw_refstep_for_display(!redirect_label);
+  if redirect_label {
+    display_labels_wait_for_a_tag();
+  }
   // amsmath.sty `\start@align`, `\start@gather`: the `\halign` is the display itself (`$$\halign`).
   let mut properties = SymHashMap::default();
   properties.insert(engine::tex_tables::ALIGNMENT_IS_DISPLAY, Stored::Bool(true));
@@ -137,13 +142,24 @@ fn ams_rearrangeable_bindings(
       if let Some(id) = &group_id {
         props.insert(String::from("xml:id"), id.clone());
       }
+      if redirect_label {
+        props.insert(
+          String::from(engine::latex_constructs::LABELS_WAIT_ATTRIBUTE),
+          String::from("true"),
+        );
+      }
       // Merge xml_attributes into props
       // (attributes passed at creation time)
       document
         .open_element("ltx:equationgroup", Some(props), None)
         .map(Some)
     }),
-    close_container: Rc::new(|document| document.close_element("ltx:equationgroup")),
+    close_container: Rc::new(move |document| {
+      if redirect_label {
+        engine::latex_constructs::drop_waiting_label(document);
+      }
+      document.close_element("ltx:equationgroup")
+    }),
     open_row: Rc::new(|document, mut props| {
       // Read equation tags from state
       if let Some(Stored::HashStored(eq_props)) = remove_value("EQUATIONROW_PROPS")
@@ -162,7 +178,12 @@ fn ams_rearrangeable_bindings(
       }
       Ok(())
     }),
-    close_row: Rc::new(|document| document.close_element("ltx:equation")),
+    close_row: Rc::new(move |document| {
+      if redirect_label {
+        engine::latex_constructs::make_waiting_label(document)?;
+      }
+      document.close_element("ltx:equation")
+    }),
     open_column: Rc::new(|document, props| {
       document
         .open_element("ltx:_Capture_", Some(props), None)

@@ -1,0 +1,13 @@
+% witness: 2208.01343 (q18 shape)
+% oracle:  amsmath.sty:1230-1236 `\label@in@display` keeps the key in `\df@label`; :1240-1252 `\make@display@tag` makes it; :1833-1843 `\math@cr@@@align` only under `\iftag@`; pdflatex (TL 2025) "See 1 and (1)." (newlabel a {1})
+% engines: rust base MAIN1210T: the label on the unnumbered row S2.Ex1 (printed 1 by the post, linked to the untagged row); Perl 0.8.8 the section's
+% expect:  0 errors; `\ref` and `\eqref` link the tagged row S2.E1, "1" and "(1)"
+% status:  GREEN (AMSNONUMLABEL)
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+\section{One}
+\section{Two}
+\begin{align}\label{a} x &= 1 \nonumber \\ y &= 2 \end{align}
+See \ref{a} and \eqref{a}.
+\end{document}
