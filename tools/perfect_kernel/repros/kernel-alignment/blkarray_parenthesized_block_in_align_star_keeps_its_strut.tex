@@ -1,0 +1,10 @@
+% The unnumbered `align*` of blkarray_block_in_align_keeps_its_strut, with a parenthesized block `{(cc)}` and
+% alignment `&`s: the cell holding the blockarray is the row's last, and its edge trim stops at the formula, so the
+% `)` keeps its strut (2310.17416, ar5iv issue 473; OD #1294).
+% oracle:  pdflatex 0 errors; prints x = the row a b over (1 2), no text after the parenthesis
+% engines: rust MAIN1211: the last strut emptied, HTML `<mi>UNKNOWN</mi>`; perl: n/a (no blkarray fences)
+% expect:  0 errors, 0 warnings; both fence struts keep their space, no "UNKNOWN"
+% status:  RED (MAIN1211 3990bda4699) -> GREEN (BLKFENCEUNK)
+\documentclass{article}\usepackage{amsmath,blkarray}\begin{document}
+\begin{align*}x &= \begin{blockarray}{cc} a & b \\ \begin{block}{(cc)} 1 & 2 \\ \end{block} \end{blockarray}\end{align*}
+\end{document}

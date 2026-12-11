@@ -465,6 +465,8 @@ mod perfect_kernel_batchbindgaps3;
 /// BLKFENCE: blkarray's block delimiters as fence columns; a fence alone in a cell leaves its formula parsed; OD #1218.
 mod perfect_kernel_batchblkarray3;
 mod perfect_kernel_batchblkfence;
+/// BLKFENCEUNK: the cell and paragraph edge trims stop at a formula; a fence's strut no longer prints "UNKNOWN".
+mod perfect_kernel_batchblkfenceunk;
 /// BLOCKPLACE: a note its binding declares printed under the names sits there, before the abstract; OD #1074.
 mod perfect_kernel_batchblockplace;
 mod perfect_kernel_batchbmcart;

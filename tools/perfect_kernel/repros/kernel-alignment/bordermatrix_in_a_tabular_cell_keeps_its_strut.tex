@@ -1,0 +1,10 @@
+% plain's `\bordermatrix` in a text cell: its `)` (plain_constructs.pool.ltxml:251-271) is the formula's last token,
+% and the cell's edge trim emptied its strut; Perl does the same (KNOWN_PERL_ERRORS #1443, `<mi></mi>`), we printed
+% "UNKNOWN". The trim stops at the formula (tex.web §1105), as TeX's `\unskip` does.
+% oracle:  pdflatex 0 errors; prints the bordered 1 2 under x y, no text after the parenthesis
+% engines: rust MAIN1211: the last strut emptied, HTML `<mi>UNKNOWN</mi>`; perl 0.8.8: the last strut emptied
+% expect:  0 errors, 0 warnings; both fence struts keep their space, no "UNKNOWN"
+% status:  RED (MAIN1211 3990bda4699) -> GREEN (BLKFENCEUNK)
+\documentclass{article}\begin{document}
+\begin{tabular}{c} $\bordermatrix{ & x & y \cr a & 1 & 2 \cr}$ \end{tabular}
+\end{document}
