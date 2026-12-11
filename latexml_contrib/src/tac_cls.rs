@@ -89,40 +89,40 @@ LoadDefinitions!({
   // in author block. Use a no-op \\ since phantom is layout-only.
   DefMacro!("\\CR", "\\\\");
 
-  // tac.cls L192-200: theorem-likes. Pre-register so they don't fire
-  // undefined errors. \newtheoremrm{remark} is just like \newtheorem
-  // (the rm marker is roman-text styling, irrelevant for HTML).
-  RawTeX!(r"\newtheorem{theorem}{Theorem}");
-  RawTeX!(r"\newtheorem{proposition}[theorem]{Proposition}");
-  RawTeX!(r"\newtheorem{corollary}[theorem]{Corollary}");
-  RawTeX!(r"\newtheorem{lemma}[theorem]{Lemma}");
-  RawTeX!(r"\newtheorem{definition}[theorem]{Definition}");
-  RawTeX!(r"\newtheorem{scholium}[theorem]{Scholium}");
-  RawTeX!(r"\newtheorem{assumption}[theorem]{Assumption}");
-  RawTeX!(r"\newtheorem{remark}[theorem]{Remark}");
-  RawTeX!(r"\newtheorem{example}[theorem]{Example}");
-  // tac.cls (every copy: 0708.1921's :466-470, 2401.05974's) `\newtheoremrm{remarks}{Remarks}`,
-  // `\newtheoremrm{examples}{Examples}` (8 witnesses: 0907.2460, 1003.5552, 1202.1004, 1203.4318, 1309.4821),
-  // defined at the document's start where the paper has not: tac.cls's own `\newtheorem` is a `\def` (0708.1921's
-  // :409-418), so a paper's `\newtheoremrm{examples}{Examples}[section]` replaces the class's (2407.21129), which a
-  // theorem declared here first would not cleanly (its counter stays the shared one: "Examples 2.0"). A guess
-  // (`\lx@guess@newtheorem`, sect08.rs), it never claims the name from the document's own declaration.
-  RawTeX!(
-    r"\AtBeginDocument{\@ifundefined{remarks}{\lx@guess@newtheorem{remarks}[theorem]{Remarks}}{}%
-\@ifundefined{examples}{\lx@guess@newtheorem{examples}[theorem]{Examples}}{}}"
-  );
-  RawTeX!(r"\newtheorem{notation}[theorem]{Notation}");
-  // tac.cls's `\newtheorem`, `\newtheoremrm` (0708.1921's :409-418, `\@@newthm`/`\@@newthmrm`) are `\def`s that define
-  // `\<name>` outright, so a second declaration of a name replaces the first where latex.ltx's `\@nthm` refuses it
-  // (pdflatex "0.2. Proposition." for `\newtheorem{thm}{Theorem}` then `\newtheorem{thm}{Proposition}`): `\<name>` is
-  // freed, then declared by the kernel's, as ntheorem's `\renewtheorem` does. Guard
-  // `perfect_kernel_batch77v::tac_newtheorem_redeclares`.
+  // tac.cls:153-173: a theorem is a `\state` heading on a sectioning counter (subsection; `\thirdleveltheorems`
+  // subsubsection; `\firstleveltheorems` section/subsubsection), so it shares that counter here and stays a theorem
+  // (2202.12012, ar5iv issue 373; 0708.1921).
+  RawTeX!(r"\def\lx@tac@level@state{subsection}\def\lx@tac@level@staterm{subsection}");
+  // tac.cls:177-188 `\@@newthm`: the shared and within counters are dropped (2407.21129, 2401.17250) and a redeclaration
+  // replaces the first (0708.1921); each theorem is recorded once for the level switches. Guards
+  // `perfect_kernel_batch77v::tac_newtheorem_redeclares`, `perfect_kernel_batchtacthmnum::*`.
   Let!("\\lx@tac@newtheorem", "\\newtheorem");
   DefMacro!(
-    "\\newtheorem OptionalMatch:* {}",
-    "\\expandafter\\let\\csname #2\\endcsname\\relax\\lx@tac@newtheorem#1{#2}"
+    "\\lx@tac@newthm{}{}[]{}[]",
+    "\\expandafter\\let\\csname #2\\endcsname\\relax\\lx@tac@newtheorem{#2}[#1]{#4}\\lx@tac@register#1{#2}{#4}"
   );
-  Let!("\\newtheoremrm", "\\newtheorem");
+  RawTeX!(
+    r"\def\newtheorem{\@ifstar\lx@tac@newthm@star{\lx@tac@newthm\lx@tac@level@state}}
+\def\newtheoremrm{\@ifstar\lx@tac@newthm@star{\lx@tac@newthm\lx@tac@level@staterm}}
+\def\lx@tac@newthm@star#1{\expandafter\let\csname #1\endcsname\relax\lx@tac@newtheorem*{#1}}
+\def\lx@tac@theorems{}
+\def\lx@tac@register#1#2#3{\@ifundefined{lx@tac@thm@#2}{\g@addto@macro\lx@tac@theorems{\lx@tac@redeclare{#2}}}{}%
+\expandafter\gdef\csname lx@tac@thm@#2\endcsname{{#1}{#3}}}
+\def\lx@tac@redeclare#1{\expandafter\expandafter\expandafter\lx@tac@redeclare@\csname lx@tac@thm@#1\endcsname{#1}}
+\def\lx@tac@redeclare@#1#2#3{\lx@tac@newthm#1{#3}[]{#2}[]}
+\def\lx@tac@levels#1#2{\def\lx@tac@level@state{#1}\def\lx@tac@level@staterm{#2}\lx@tac@theorems}"
+  );
+  // tac.cls:192-204 (every copy: 0708.1921's :460-472, 0709.0837's :434-446, 2401.05974's): the class set, none sharing
+  // a counter.
+  // `remarks`/`examples` are used undeclared (0907.2460, 1003.5552, 1202.1004, 1203.4318, 1309.4821) or declared again
+  // (2407.21129's `\newtheoremrm{examples}{Examples}[section]`, which replaces the class's as above).
+  RawTeX!(
+    r"\newtheorem{theorem}{Theorem}\newtheorem{proposition}{Proposition}\newtheorem{corollary}{Corollary}
+\newtheorem{lemma}{Lemma}\newtheorem{definition}{Definition}\newtheorem{scholium}{Scholium}
+\newtheorem{assumption}{Assumption}
+\newtheoremrm{remark}{Remark}\newtheoremrm{example}{Example}\newtheoremrm{remarks}{Remarks}
+\newtheoremrm{examples}{Examples}\newtheoremrm{notation}{Notation}"
+  );
 
   // What every tac.cls copy papers ship defines (83 of 83: 2015/03/16 and 2023/03/06 versions; line numbers from
   // 2401.05974's 2023 copy, then 0708.1921's 2015 copy) and Perl has no binding for:
@@ -136,8 +136,9 @@ LoadDefinitions!({
   // - `\dedication{…}` (:311-312), printed under the title (12 papers: 0812.1674, 1002.1372); `\cauthor{…}` (:485), the
   //   copyright line's author; `\endproofbox` (:236-238), the end-of-proof square; `\proofof[…]` (0708.1921 :428).
   // - The class's own statement headings `\state`/`\staterm` (:148-157) and `\thirdleveltheorems` (:159-163), which
-  //   moves them down a sectioning level (13 papers: 1106.1983, 1112.0560). The class's theorems are such headings; this
-  //   binding's are theorem environments, which the switch leaves as they are.
+  //   moves them down a sectioning level (13 papers: 1106.1983, 1112.0560), `\firstleveltheorems` (:166-173) up one;
+  //   each declares the theorems declared so far again on its level's counter (2202.12012). `\firstleveltheorems`'s
+  //   run-in `\section` restyle is presentation and is not modelled.
   let xspace = crate::shipped_class::shipped_class_text("tac")?
     .is_none_or(|text| crate::shipped_class::class_text_loads(&text, "xspace"));
   if xspace {
@@ -179,7 +180,9 @@ LoadDefinitions!({
 \def\staterm#1{\subsection{\sc#1}\begingroup\@ifnextchar[{\@credit}{}}
 \def\endstate{\endgroup\par\addvspace{\medskipamount}}
 \def\thirdleveltheorems{\def\state##1{\subsubsection{\sc##1}\begingroup\em\@ifnextchar[{\@credit}{}}%
-\def\staterm##1{\subsubsection{\sc##1}\begingroup\@ifnextchar[{\@credit}{}}}"
+\def\staterm##1{\subsubsection{\sc##1}\begingroup\@ifnextchar[{\@credit}{}}\lx@tac@levels{subsubsection}{subsubsection}}
+\def\firstleveltheorems{\def\state##1{\section{\sc##1}\begingroup\em\@ifnextchar[{\@credit}{}}%
+\def\staterm##1{\subsubsection{\sc##1}\begingroup\@ifnextchar[{\@credit}{}}\lx@tac@levels{section}{subsubsection}}"
   );
   // tac.cls:311-312, :493-495: the dedication in large italics, no label (FIDELITY_CHARTER §4, user ruling 2026-10-30; OXIDIZED_DESIGN_DIVERGENCES #921) (2509.18410).
   DefMacro!(

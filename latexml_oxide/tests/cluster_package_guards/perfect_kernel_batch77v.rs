@@ -501,7 +501,8 @@ fn neurips_guess_yields_to_document_newtheorem() {
 
 /// tac.cls's `\newtheorem`/`\newtheoremrm` are `\def`s that define `\<name>` outright (0708.1921's tac.cls:409-418):
 /// a second declaration of `thm` replaces the first, never refused ("Theorem 2", "Theorem 3" and two "already
-/// defined" messages under r2; pdflatex "0.2. Proposition.", "0.3. Remark."). Repro
+/// defined" messages under r2). Since TACTHMNUM the numbers are pdflatex's too, "0.1. Theorem.", "0.2. Proposition.",
+/// "0.3. Remark." (a theorem steps the subsection counter, tac.cls:153; "1", "2", "3" before). Repro
 /// class-bindings/tac_newtheorem_redeclares.
 #[test]
 fn tac_newtheorem_redeclares() {
@@ -520,9 +521,9 @@ fn tac_newtheorem_redeclares() {
     .map(|tags| xml_element(tags, "tag", &[]).unwrap_or_default())
     .collect();
   assert_eq!(titles, [
-    "<tag>Theorem 1</tag>",
-    "<tag>Proposition 2</tag>",
-    "<tag>Remark 3</tag>"
+    "<tag>Theorem 0.1</tag>",
+    "<tag>Proposition 0.2</tag>",
+    "<tag>Remark 0.3</tag>"
   ]);
 }
 

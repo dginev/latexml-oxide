@@ -1598,11 +1598,11 @@ pub(crate) fn load() -> Result<()> {
   // prop a counter of its own and renumbered every theorem (pdflatex "Theorem 1, Prop 2, Theorem 3"). Guard
   // `perfect_kernel_batch77v::newtheorem_twice_keeps_the_first`.
   // A binding's declaration does not claim the name, so the document's own replaces it: where the binding declares
-  // more than its class does (2407.21129, 1205.2947), the document's declaration gives the theorem the title pdflatex
-  // prints (tac's numbering on its one `\subsection` sequence is not modelled); where the real class declares it too,
-  // LaTeX refuses the document's (llncs `{theorem}`: OXIDIZED_DESIGN_DIVERGENCES #783).
+  // more than its class does (1205.2947; 2407.21129 under tac), the document's declaration gives the theorem the
+  // title pdflatex prints (tac's own `\newtheorem`, tac_cls.rs, numbers it on the class's sectioning counter); where
+  // the real class declares it too, LaTeX refuses the document's (llncs `{theorem}`: OXIDIZED_DESIGN_DIVERGENCES #783).
   // Nor does a binding's guess made while the document is read (OmniBus's set at the first undeclared `\begin{proof}`,
-  // a binding's `\AtBeginDocument` set: neurips, tac), which declares through `\lx@guess@newtheorem` below: the
+  // a binding's `\AtBeginDocument` set: neurips), which declares through `\lx@guess@newtheorem` below: the
   // author's later `\newtheorem{note}{Notation}` is the theorem. Guards
   // `perfect_kernel_batch77v::{omnibus,neurips}_guess_yields_to_document_newtheorem`.
   DefPrimitive!("\\newtheorem OptionalMatch:* [] {}[]{}[]", sub[(flag, _style_opt, thmset, otherthmset, typ, reset)] {
@@ -1645,7 +1645,7 @@ pub(crate) fn load() -> Result<()> {
   // itself. It runs the `\newtheorem` in force (the kernel's, or amsthm's, ntheorem's, theorem.sty's, a class's), whose
   // declarations do not claim their names while it runs (`GUESSING_NEWTHEOREM`), so the document's own later
   // `\newtheorem` of the name replaces the guess rather than being refused. Callers: OmniBus `theorem_preload`,
-  // neurips_sty.rs and tac_cls.rs `\AtBeginDocument` sets.
+  // neurips_sty.rs's `\AtBeginDocument` set.
   // The guess is a fallback's (`DefinitionOrigin::Fallback`): what it defines yields to the document's own
   // `\newcommand`/`\newenvironment` too (`state::is_fallback_meaning`), as in LaTeX, where the class never defined the
   // name — 2606.17122's `\newcommand{\result}[2]{#1{\(\pm\,#2\)}}` after the neurips binding's guessed `{result}`

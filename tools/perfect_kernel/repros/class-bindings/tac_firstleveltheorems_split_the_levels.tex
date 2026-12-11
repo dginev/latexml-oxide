@@ -1,0 +1,20 @@
+% tac.cls:166-173 `\firstleveltheorems` (2202.12012's copy; 0708.1921's :396-403): `\state` becomes a `\section`,
+% `\staterm` (the class's `\newtheoremrm` set: remark, example, remarks, examples, notation) a `\subsubsection`, so a
+% theorem takes a section number and a remark a subsubsection one; the next section counts the theorem.
+% witness: none uses it (the binding's comment witnesses use `\thirdleveltheorems` or the default); it is the one
+%          switch whose two levels differ
+% oracle:  pdflatex with 2202.12012's tac.cls beside it: 0 errors; "1. One", "2. Theorem.", "2.0.1. Remark.",
+%          "3. Two"; "See 2, 2.0.1 and 3."
+% engines: rust MAIN1317 (9701d298bba): 1 error (undefined `\firstleveltheorems`); "Theorem 1", "Remark 2", section 2
+% expect:  0 errors, 0 warnings; "Theorem 2", "Remark 2.0.1", section 3
+% status:  RED (MAIN1317) -> GREEN (TACTHMNUM; guard perfect_kernel_batchtacthmnum::tac_firstleveltheorems_split_the_levels)
+% preload: ar5iv.sty
+\documentclass{tac}
+\firstleveltheorems
+\begin{document}
+\section{One}
+\begin{theorem}\label{t}Thm text.\end{theorem}
+\begin{remark}\label{r}Remark text.\end{remark}
+\section{Two}\label{s}
+See \ref{t}, \ref{r} and \ref{s}.
+\end{document}
