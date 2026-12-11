@@ -1,0 +1,17 @@
+% witness: 2203.13474 (code_codegen/prob48.tex, \lstset{style=mystyle} with breaklines=true; ar5iv issue 130)
+% oracle:  pdflatex 0 errors; the breaklines listing breaks its long line (no Overfull), the other does not
+%          (Overfull 393pt)
+% engines: rust MAIN1317 = both <listing class="ltx_lstlisting">, the HTML one unbroken line; Perl no breaking either
+% expect:  0 errors; the first listing's class carries ltx_lst_breaklines, the second's not
+% status:  RED (MAIN1317) -> GREEN (OVERFLOWWRAP)
+\documentclass{article}
+\usepackage{listings}
+\lstdefinestyle{wrap}{breaklines=true}
+\begin{document}
+\begin{lstlisting}[style=wrap]
+x = alpha + beta + gamma + delta + epsilon + zeta + eta + theta + iota + kappa + lambda + mu + nu + xi
+\end{lstlisting}
+\begin{lstlisting}
+y = alpha + beta + gamma + delta + epsilon + zeta + eta + theta + iota + kappa + lambda + mu + nu + xi
+\end{lstlisting}
+\end{document}

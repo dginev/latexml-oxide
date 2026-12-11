@@ -421,6 +421,22 @@ yysep={,},notesep={, }}}
   DefConstructor!("\\endacks", sub[document, _whatsit, _props] {
     engine::latex_constructs::end_acknowledgements(document, "acks")?;
   });
+  // acmart.cls:3595-3608 (v2.16; v1.78's :3074): an ACM-Reference-Format `.bbl`'s eprint, linked; the `.bbl`'s own
+  // `\providecommand\showeprint[2][]{arXiv:#2}` fallback printed it as plain text (2108.07258, ar5iv issue 277).
+  RawTeX!(r"\newcommand\showeprint[2][arxiv]{%
+  \def\@tempa{#1}%
+  \ifx\@tempa\@empty\def\@tempa{arxiv}\fi
+  \def\@tempb{arxiv}%
+  \ifx\@tempa\@tempb\relax
+     arXiv:\href{https://arxiv.org/abs/#2}{#2}%
+  \else
+     \def\@tempb{arXiv}%
+     \ifx\@tempa\@tempb\relax
+       arXiv:\href{https://arxiv.org/abs/#2}{#2}%
+     \else
+       #1:#2%
+    \fi
+  \fi}");
   DefMacro!("\\grantsponsor Semiverbatim {} Semiverbatim", "Sponsor #2 \\url{#3}");
   DefMacro!("\\grantnum OptionalSemiverbatim Semiverbatim {}", "Grant \\##3");
 

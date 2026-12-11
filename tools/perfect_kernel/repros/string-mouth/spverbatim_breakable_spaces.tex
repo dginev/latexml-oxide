@@ -1,0 +1,25 @@
+% witness: 2302.04761 (main.tex:583-596, ar5iv issue 341: the page scrolls sideways where the PDF wraps)
+% oracle:  pdflatex 0 errors; the spverbatim line breaks at its spaces (Overfull 1.5pt, not 300pt), the verbatim not
+% engines: rust MAIN1317 = one unbreakable line (each space a no-break U+00A0: `\@vobeyspaces` bound `\nobreakspace`,
+%          not latex.ltx:15431's `\@xobeysp`, which spverbatim.sty:43 makes `\mbox{}\space`); Perl Error undefined
+%          {spverbatim}
+% expect:  0 errors; the spverbatim is <verbatim class="ltx_verbatim_breakspaces"> with plain spaces, the verbatim
+%          after it keeps its no-break spaces and no class
+% status:  RED (MAIN1317) -> GREEN (OVERFLOWWRAP)
+\documentclass{article}
+\usepackage{spverbatim}
+\makeatletter
+% spverbatim's shape with an obeyed space after a penalty, which breaks nowhere (verbatim.sty:53's)
+\begingroup\catcode`|=0 \catcode`[=1 \catcode`]=2 \catcode`\{=12 \catcode`\}=12 \catcode`\\=12
+|gdef|nbv@xverbatim#1\end{nobreakverb}[#1|end[nobreakverb]]
+|endgroup
+\newenvironment{nobreakverb}{\def\@xobeysp{\leavevmode\penalty\@M\ }\let\@xverbatim\nbv@xverbatim\verbatim}{}
+\makeatother
+\begin{document}
+\begin{spverbatim}
+a b  c
+\end{spverbatim}
+\begin{nobreakverb}
+d e
+\end{nobreakverb}
+\end{document}

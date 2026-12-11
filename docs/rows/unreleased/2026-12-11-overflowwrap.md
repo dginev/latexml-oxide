@@ -1,0 +1,30 @@
+## Rows
+
+Closed by OVERFLOWWRAP (markup side of PAGEOVERFLOW's ar5iv issues 341, 130 and 277; guards
+`perfect_kernel_batchoverflowwrap`): the obeyed space is `\@xobeysp` (latex.ltx:15431), so spverbatim's
+`\mbox{}\space` (spverbatim.sty:43) is a breakable space and its verbatim is `ltx_verbatim_breakspaces`
+(`white-space:pre-wrap` in LaTeXML.css); a listing set with `breaklines` is `ltx_lst_breaklines` (its lines and spaces
+`pre-wrap`, `overflow-wrap:anywhere`); acmart's `\showeprint` (acmart.cls:3595-3608) links an arXiv eprint. Witness
+renders, pinned Chrome at 1280 px, `doc_overflow_px` base → head with the pinned ar5iv.css → head with the companion
+ar5iv-css rules below: 2302.04761 1422 → 1422 → 0, 2203.13474 719 → 719 → 0, 2108.07258 136 → 0 → 0.
+
+Residuals found by OVERFLOWWRAP; each is the same on main (MAIN1317).
+
+v0.8.1:
+
+  - AR5IVWRAPCSS — [css] ar5iv-css companion to OVERFLOWWRAP: ar5iv.css (0.9.6) drops LaTeXML.css, and its
+    `.ltx_listing .ltx_listingline{white-space:pre!important}` and `.ltx_lst_space{white-space:pre!important}` sit in
+    `@layer components`, where a layered `!important` beats any unlayered one, so the listing rules go in that layer:
+    `.ltx_verbatim.ltx_verbatim_breakspaces{white-space:pre-wrap}` (beats `.ltx_verbatim:not(code)`, unlayered or not) and
+    `@layer components{.ltx_listing.ltx_lst_breaklines .ltx_listingline{white-space:pre-wrap!important;overflow-wrap:anywhere}
+    .ltx_listing.ltx_lst_breaklines .ltx_lst_space{white-space:pre-wrap!important}}` (without the second rule the
+    `.ltx_text{overflow-wrap:break-word}` spans keep the min-content wide and a `p{}` table of listings stays 1690 px);
+    ar5iv issues 341 (2302.04761), 130 (2203.13474); 1
+
+v0.8.2:
+
+  - OBEYSPHSKIP — [digestion] an obeyed space whose `\@xobeysp` sets glue other than a space token or `\ ` (an
+    `\hskip`) reads as unbreakable (`obeyed_space_breaks`, fail-safe): pdflatex breaks
+    `\def\@xobeysp{\hskip.5em}` (Overfull 1.5pt, not 300pt); no such package seen; 1
+  - EMPTYMBOXTEXT — [digestion] an empty `\mbox{}` is an empty `<ltx:text xml:id=…/>`: spverbatim makes one per space
+    (`a<text xml:id="p1.1.1"/> b`), an empty span per space in the HTML; 1

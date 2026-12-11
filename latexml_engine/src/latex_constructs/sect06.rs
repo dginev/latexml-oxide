@@ -1179,11 +1179,27 @@ pub(crate) fn load() -> Result<()> {
   // produced `section 1` (regular space) instead of `section\u{00A0}1`.
   Let!("\\nobreakspace", "\\lx@nobreakspace");
 
-  DefPrimitive!("\\@vobeyspaces", {
+  // latex.ltx:15431: the obeyed space is `\@xobeysp` as it stands now (Perl latex_constructs.pool.ltxml:1796 binds
+  // `\nobreakspace`, the default), so spverbatim.sty:43's `\mbox{}\space` is a breakable space, and its verbatim is
+  // marked so the HTML wraps there, as pdflatex does (2302.04761, ar5iv issue 341).
+  DefPrimitive!("\\@vobeyspaces", sub[_args] {
     AssignCatcode!(' ', Catcode::ACTIVE);
-    Let!(&T_ACTIVE!(' '), T_CS!("\\nobreakspace"));
+    Let!(&T_ACTIVE!(' '), T_CS!("\\@xobeysp"));
+    if obeyed_space_breaks() {
+      return Ok(digest(Tokens!(T_CS!("\\lx@verbatim@breakspaces")))?.unlist());
+    }
+    Ok(Vec::new())
   });
   DefMacro!("\\@xobeysp", "\\nobreakspace");
+  // The verbatim being read breaks its lines at its spaces (`ltx_verbatim_breakspaces`, `white-space:pre-wrap`).
+  DefConstructor!("\\lx@verbatim@breakspaces", "",
+    reversion => "",
+    after_construct => sub[document, _whatsit] {
+      let mut node = document.get_node().clone();
+      if document::get_node_qname(&node) == pin!("ltx:verbatim") {
+        document.add_class(&mut node, "ltx_verbatim_breakspaces")?;
+      }
+    });
 
   // WARNING: Need to be careful about what catcodes are active here
   // And clearly separate expansion from digestion
@@ -1249,6 +1265,100 @@ pub(crate) fn load() -> Result<()> {
   DefMacro!(T_CS!("\\normalsfcodes"), None, Tokens!());
 
   Ok(())
+}
+
+/// Whether TeX may break a line at an obeyed space, `\@xobeysp`: it sets interword glue (a space token, `\ `) that no
+/// penalty precedes (tex.web §866-868: glue is a breakpoint after a non-discardable item, a `\penalty\@M` forbids it).
+/// Read through parameterless macros, a `\penalty`'s or `\char`'s number skipped; any other expandable command, or an
+/// undefined one, reads as no break (the kernel's behaviour). spverbatim.sty:43 `\mbox{}\space` breaks; latex.ltx:9420
+/// `\nobreakspace`, verbatim.sty:53 `\leavevmode\penalty\@M\ ` and latex.ltx:15476-15480's visible spaces do not.
+fn obeyed_space_breaks() -> bool {
+  let (space, penalty, nobreak, char) = (
+    T_CS!("\\ "),
+    T_CS!("\\penalty"),
+    T_CS!("\\nobreak"),
+    T_CS!("\\char"),
+  );
+  // the tokens still to read, the next last
+  let mut pending = vec![T_CS!("\\@xobeysp")];
+  let mut after_penalty = false;
+  let mut budget = 256;
+  while let Some(token) = pending.pop() {
+    budget -= 1;
+    if budget == 0 {
+      return false;
+    }
+    match token.get_catcode() {
+      Catcode::SPACE if !after_penalty => return true,
+      Catcode::SPACE | Catcode::BEGIN | Catcode::END => continue,
+      Catcode::CS | Catcode::ACTIVE => {},
+      _ => {
+        after_penalty = false;
+        continue;
+      },
+    }
+    if x_equals(&token, &space) {
+      if !after_penalty {
+        return true;
+      }
+    } else if x_equals(&token, &nobreak) {
+      after_penalty = true;
+    } else if x_equals(&token, &penalty) || x_equals(&token, &char) {
+      skip_number(&mut pending);
+      after_penalty = x_equals(&token, &penalty);
+    } else {
+      match lookup_definition(&token).ok().flatten() {
+        Some(defn) if defn.is_expandable() => match (defn.get_parameters(), defn.get_expansion()) {
+          (params, Some(ExpansionBody::Tokens(body)))
+            if params.is_none_or(|p| p.get_parameters().is_empty()) =>
+          {
+            pending.extend(body.unlist_ref().iter().rev().cloned());
+          },
+          _ => return false,
+        },
+        // an unexpandable command: an item of the list (a box, a character)
+        Some(_) => after_penalty = false,
+        None => match lookup_meaning(&token) {
+          // `\let` to a character or a space (`\@sptoken`)
+          Some(Stored::Token(meaning)) => pending.push(meaning),
+          _ => return false,
+        },
+      }
+    }
+  }
+  false
+}
+
+/// Drops the number a `\penalty` or `\char` reads from `pending` (the next token last): signs and spaces, then a
+/// control sequence (`\@M`) or the digits and the one space ending them (tex.web §440-445).
+fn skip_number(pending: &mut Vec<Token>) {
+  while pending
+    .last()
+    .is_some_and(|t| t.get_catcode() == Catcode::SPACE || t.with_str(|s| s == "-" || s == "+"))
+  {
+    pending.pop();
+  }
+  if pending
+    .last()
+    .is_some_and(|t| matches!(t.get_catcode(), Catcode::CS | Catcode::ACTIVE))
+  {
+    pending.pop();
+    return;
+  }
+  let mut digits = false;
+  while pending.last().is_some_and(|t| {
+    t.get_catcode() == Catcode::OTHER && t.with_str(|s| s.chars().all(|c| c.is_ascii_digit()))
+  }) {
+    pending.pop();
+    digits = true;
+  }
+  if digits
+    && pending
+      .last()
+      .is_some_and(|t| t.get_catcode() == Catcode::SPACE)
+  {
+    pending.pop();
+  }
 }
 
 /// Closes the innermost open `\trivlist` list begun at group level `level` or deeper (the one an `\endtrivlist` ends).

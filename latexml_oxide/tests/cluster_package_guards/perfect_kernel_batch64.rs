@@ -1522,7 +1522,8 @@ fn algorithmic_nested_in_algorithmic() {
 }
 
 /// 64h: the `\@verbatim` stand-in obeys lines (latex.ltx:15455): a blank line in spverbatim is no `\par` and the line
-/// ends stay (107 of run 336's papers). Repro string-mouth/spverbatim_blank_line.
+/// ends stay (107 of run 336's papers). Its spaces are spverbatim's `\mbox{}\space` (OVERFLOWWRAP: latex.ltx:15431's
+/// `\@xobeysp`, no longer a no-break space). Repro string-mouth/spverbatim_blank_line.
 #[test]
 fn spverbatim_blank_line() {
   let xml = convert_clean(include_str!(
@@ -1532,7 +1533,8 @@ fn spverbatim_blank_line() {
     &xml,
     "verbatim",
     &["xml:id=\"p2.1\""],
-    "<verbatim font=\"typewriter\" xml:id=\"p2.1\">a_b\u{a0}{x}\u{a0}\\foo second\u{a0}para</verbatim>",
+    "<verbatim class=\"ltx_verbatim_breakspaces\" font=\"typewriter\" xml:id=\"p2.1\">a_b<text xml:id=\"p2.1.1\"/> \
+     {x}<text xml:id=\"p2.1.2\"/> \\foo second<text xml:id=\"p2.1.3\"/> para</verbatim>",
   );
   // (the line ends themselves, which the element comparison normalizes away)
   assert!(xml.contains("\\foo\n\nsecond"), "{xml}");
