@@ -1,0 +1,15 @@
+% witness: none (form row)
+% oracle:  amsmath's `\[` is `{equation*}`, whose `\mathdisplay` empties `\df@label` (amsmath.sty:2799-2800, :2950): the later `{align}` takes nothing; pdflatex (TL 2025) 0 `!`, "See ??.", "Reference `a' undefined"
+% engines: rust base: the section's "2" (S2.Ex1); round 0: `LABEL:a` (as here); Perl the section's
+% expect:  0 errors, 1 Warning (post: Missing Target for Label: LABEL:a); `\ref{a}` the missing-label span
+% status:  GREEN (AMSNONUMLABEL round 1)
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+\section{One}
+\section{Two}
+\begin{align*} x &= 1 \label{a} \end{align*}
+\[ y = 2 \]
+\begin{align} z &= 3 \end{align}
+See \ref{a}.
+\end{document}

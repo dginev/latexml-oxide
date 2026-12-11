@@ -280,6 +280,7 @@ pub(crate) fn load() -> Result<()> {
       ams_mathdisplay_end()?;
     }
   },
+  after_construct => sub[_document, _whatsit] { clear_carried_label(); },
   properties   => { ref_step_id("equation") },
   locked     => true);
   DefEnvironment!("{math}",
@@ -310,6 +311,8 @@ pub(crate) fn load() -> Result<()> {
         ams_mathdisplay_end()?;
       }
     },
+    // (amsmath's `\mathdisplay` empties `\df@label`, amsmath.sty:2800: an earlier display's waiting label is lost)
+    after_construct => sub[_document, _whatsit] { clear_carried_label(); },
     locked => true);
 
   // Perl: latex_constructs.pool.ltxml lines 2109-2125
@@ -332,6 +335,7 @@ pub(crate) fn load() -> Result<()> {
         ams_mathdisplay_end()?;
       }
     },
+    after_construct => sub[_document, _whatsit] { clear_carried_label(); },
     locked => true);
 
   // Perl: latex_constructs.pool.ltxml lines 2039-2057

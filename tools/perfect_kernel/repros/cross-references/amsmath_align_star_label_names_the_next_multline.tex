@@ -1,0 +1,14 @@
+% witness: none (form row)
+% oracle:  `\df@label` (amsmath.sty:1230-1236) is made by the `{multline}`'s one tag (`\rendmultline@` `\make@display@tag`, :2631-2648); pdflatex (TL 2025) 0 `!`, "See 1."
+% engines: rust base: the section's "2" (S2.Ex1); round 0: lost, `LABEL:a`; Perl the section's
+% expect:  0 errors, 0 warnings; `\ref{a}` links the `{multline}` S2.E1 "1"
+% status:  GREEN (AMSNONUMLABEL round 1)
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+\section{One}
+\section{Two}
+\begin{align*} x &= 1 \label{a} \end{align*}
+\begin{multline} y \\ = 2 \end{multline}
+See \ref{a}.
+\end{document}

@@ -1,0 +1,14 @@
+% witness: 1508.05984
+% oracle:  `\label{}` in a display stores an empty `\df@label` (amsmath.sty:1230-1236), which is `\@empty`: nothing waits and the next display's `\label` raises no "Multiple \label's"; pdflatex (TL 2025) 0 `!`, "See 1."
+% engines: rust base, round 0 and round 1: 0 errors, "1" (S2.E1); a round-1 draft erred "label '' will be lost" (witness 1508.05984)
+% expect:  0 errors, 0 warnings; `\ref{b}` links S2.E1 "1"
+% status:  GREEN, catalog only (no guard: base passes)
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+\section{One}
+\section{Two}
+\begin{align*} x &= 1 \label{} \end{align*}
+\begin{align} y &= 2 \label{b} \end{align}
+See \ref{b}.
+\end{document}

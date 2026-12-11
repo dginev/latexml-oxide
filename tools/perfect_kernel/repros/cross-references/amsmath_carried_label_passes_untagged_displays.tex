@@ -1,0 +1,17 @@
+% witness: none (form row)
+% oracle:  a `$$` display, `{multline*}` (no tag: `\rendmultline@` skips `\make@display@tag`, amsmath.sty:2631-2648) and the kernel's `{eqnarray}` (its `\label` the kernel's) leave `\df@label`; the `{align}` after them takes it; pdflatex (TL 2025) 0 `!`, "See 2."
+% engines: rust base: the section's "2" linking the `{align*}` row S2.Ex1; round 0: lost, `LABEL:a`; Perl as base
+% expect:  0 errors, 0 warnings; `\ref{a}` links the `{align}` row S2.E2 "2"
+% status:  GREEN (AMSNONUMLABEL round 1)
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+\section{One}
+\section{Two}
+\begin{align*} x &= 1 \label{a} \end{align*}
+$$ y = 2 $$
+\begin{multline*} v \\ = 4 \end{multline*}
+\begin{eqnarray} u &=& 5 \end{eqnarray}
+\begin{align} z &= 3 \end{align}
+See \ref{a}.
+\end{document}

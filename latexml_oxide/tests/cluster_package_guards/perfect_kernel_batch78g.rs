@@ -202,7 +202,8 @@ fn amsmath_row_label_names_the_display_step() {
     &[r#"id="S2.p4.2""#],
     &format!(
       r#"<p id="S2.p4.2" class="ltx_p">Also {}, {}, {}, {} and {}.</p>"#,
-      // (an untagged align/alignat row's label is the next tagged row's, which it links: AMSNONUMLABEL)
+      // (an untagged align/alignat row's label is the next tagged row's, which it links: AMSNONUMLABEL; pdflatex 22/23,
+      // hyperref's anchor the tagged row's)
       link("S2.E22", "In 2 Two", "22"),
       link("S2.E23", "In 2 Two", "23"),
       link("S2.Ex8", "2 Two", "2"),

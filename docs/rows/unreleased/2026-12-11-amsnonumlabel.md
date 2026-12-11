@@ -2,21 +2,29 @@
 
 Residuals found by AMSNONUMLABEL's probes; each is the same on main (MAIN1210T) unless the row says otherwise.
 
-v0.8.1:
+v0.8.2:
 
-  - AMSLABELCARRY — [binding] amsmath keeps a label no tagged row of an align-family display took in `\df@label` until
-    the next `\mathdisplay` (`{equation}`, `{equation*}`, `\[`; amsmath.sty:2799-2800, :2813-2819) clears it, so the
-    next align-family, `{gather}` or `{multline}` display's first tagged row takes it, and a label of that display errs
-    "Multiple \label's" (`\begin{align*} x&=1 \label{a} \end{align*}\begin{gather} c=d \end{gather}`: pdflatex 1;
-    `\begin{align*}…\label{c}\end{align*}\begin{align} c&=d \label{d}\end{align}`: 1 `!`, c lost, d 1). Ours loses
-    the label at the display's end (`??`, main the section's number) and errs only within one display. Census (30k
-    sample): 252 papers leave a label in an `{align*}`/`{flalign*}`/`{alignat*}`; the next display is `{align*}` in 87,
-    `{equation}` 68, `\[` 45, `{align}` 34, `{equation*}` 29, `$$` 27, none 11. Fix shape: the group's close stashes
-    the waiting key, the next amsmath display's first tagged row (gather: first row) takes it, `\mathdisplay` clears
-    it; 2
+  - MULTILABELDISPLAY — [binding] amsmath's "Multiple \label's" is not raised in `{equation}`, `{gather}` or
+    `{multline}` (two `\label`s before the display's tag: amsmath keeps the second, the first is `??`); ours keeps both,
+    0 Errors. Repro: `\begin{equation} a \label{x}\label{y} \end{equation}\begin{gather} a \label{u}\label{v} \\ b
+    \end{gather}\begin{multline} a \label{p} \\ b \label{q} \end{multline}` (pdflatex 3 `!`, x u p `??`); 1
 
 LONG_TAIL:
 
+  - EMPTYTAGROW — [binding] a row tagged `\tag*{}` (or `\tag{}`) takes its waiting label (AMSNONUMLABEL round 1), but
+    `\ref` prints a number (the section's, "1") or "() ‣ 2" where pdflatex prints nothing: the empty `refnum` tag is
+    dropped (`\lx@tag@intags`, `\lx@tags` remove empty elements, tags_refnums.rs), so the post falls back. Repros
+    `cross-references/amsmath_align_empty_tag_*` (pdflatex "See [] and []."); 1
+  - MULTLINESTARLABEL — [binding] a `{multline*}`'s own `\label` is never made there (`\rendmultline@` skips
+    `\make@display@tag` without `\iftag@`, amsmath.sty:2631-2648): it waits in `\df@label` for the next display's tag
+    (`\begin{multline*} y \\ = 2 \label{b} \end{multline*}\begin{align} z &= 3 \end{align}`: pdflatex b = 1); ours
+    labels the `{multline*}` (the section's number); 1
+  - GATHERNNFIRST — [binding] a label carried into a `{gather}` whose first row is `\nonumber` (or a `{gather*}`) is made
+    there with `\@currentlabel` the section's (pdflatex "2"); ours prints the next number ("5" for pdflatex's "2" after
+    `\setcounter{equation}{4}`, as GATHERNNLABEL); 1
+  - AUTOREFDELIMNAME — [binding] a document's `\def\equationautorefname~#1\@empty\@empty\null{(#1\@empty\@empty\null)}`
+    (hyperref's `\autoref` passes `<name>~<number>\@empty\@empty\null`) prints "()4.2.5" for every equation `\autoref`
+    (48 in 2208.01343), pdflatex "(4.2.5)"; 1
   - AMSTAGNONUMBER — [binding] `\tag{U}\nonumber` (in that order) in an `{align}` row drops the tag: amsmath's
     `\nonumber` is only `\global\@eqnswfalse` and `\tag@in@align` already set `\iftag@` (amsmath.sty:1253-1263), so
     pdflatex prints "(U)" and a label there names U; ours prints the next row's number. Repro:
@@ -35,5 +43,8 @@ LONG_TAIL:
 ## Closes
 
   - AMSNONUMLABEL (a `\label` on an align-family `\nonumber`/`\notag` row names the next tagged row; two labels before a
-    tag err "Multiple \label's"; a label no later row takes is lost, `??`; OXIDIZED_DESIGN_DIVERGENCES #813; guards
+    tag err "Multiple \label's"; OXIDIZED_DESIGN_DIVERGENCES #813, KNOWN_PERL_ERRORS #1441; guards
     `perfect_kernel_batchamsnonumlabel`)
+  - AMSLABELCARRY (a label no row of its display took goes to the next display's tag: align family, `{gather}`,
+    `{multline}`; `{equation}`, `{equation*}`, `\[` empty it; ntheorem `[amsmath,thmmarks]` tags the last row; guards
+    `perfect_kernel_batchamsnonumlabel::{align_star_label_*, carried_label_*, ntheorem_thmmarks_*}`)

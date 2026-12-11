@@ -1,0 +1,14 @@
+% witness: none (form row)
+% oracle:  `\df@label` (amsmath.sty:1230-1236) is made by the next `\make@display@tag`, which `{gather}` calls on every row (`\math@cr@@@gather`, :1621-1627); pdflatex (TL 2025) 0 `!`, "See 1."
+% engines: rust base: the section's "2" (S2.Ex1); round 0: lost, `LABEL:a`; Perl the section's
+% expect:  0 errors, 0 warnings; `\ref{a}` links the `{gather}`'s first row S2.E1 "1"
+% status:  GREEN (AMSNONUMLABEL round 1)
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+\section{One}
+\section{Two}
+\begin{align*} x &= 1 \label{a} \end{align*}
+\begin{gather} y = 2 \\ z = 3 \end{gather}
+See \ref{a}.
+\end{document}

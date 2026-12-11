@@ -21,7 +21,12 @@ LoadDefinitions!({
   // Declare options
   DeclareOption!("leqno", None);
   DeclareOption!("fleqn", None);
-  DeclareOption!("amsmath", None);
+  // ntheorem.sty:301-501: with `thmmarks` too, `amsmath` redefines `\endalign` to set `\tag@true` (`\TagsPlusEndmarks`,
+  // `\SetOnlyEndMark`, :371-387, :419-435), so every align-family display's last row makes its tag and a waiting
+  // `\label` there (amsmath_sty.rs `ams_rearrangeable_bindings`; siamart's `[amsmath,thmmarks]`, witness 2506.19332).
+  DeclareOption!("amsmath", sub {
+    AssignValue!("ntheorem_amsmath_option" => true, Some(Scope::Global));
+  });
   // ntheorem.sty:668-711: the `amsthm` option defines `\swapnumbers`, `\openbox`, `\proofname` and `{proof}`,
   // which the binding takes from the borrowed amsthm; they are ntheorem's own then, so a later package's
   // `\newenvironment{proof}` is refused, as LaTeX refuses it (`claim_borrowed_meanings`).
@@ -37,7 +42,9 @@ LoadDefinitions!({
   });
   DeclareOption!("noconfig", None);
   DeclareOption!("framed", None);
-  DeclareOption!("thmmarks", None);
+  DeclareOption!("thmmarks", sub {
+    AssignValue!("ntheorem_thmmarks_option" => true, Some(Scope::Global));
+  });
 
   DeclareOption!("thref", sub {
     Let!("\\orig@label", "\\label");

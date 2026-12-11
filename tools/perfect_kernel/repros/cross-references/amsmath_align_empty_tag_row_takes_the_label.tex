@@ -1,0 +1,14 @@
+% witness: none (form row)
+% oracle:  `\tag*{}`/`\tag{}` set `\iftag@` (amsmath.sty:1253-1263 `\tag@in@align`), so the row makes its display tag and takes the waiting `\df@label` (:1833-1843) though it prints nothing; pdflatex (TL 2025) 0 `!`, "See [] and []."
+% engines: rust base: a on its untagged row S2.Ex1 "1"; round 0: a links the third row S2.E1 "1"; b the `\tag{}` row S2.Ex4 "() ‣ 2" (base and round 0); Perl a on its row
+% expect:  0 errors, 0 warnings; a links the `\tag*{}` row S2.Ex2, b the `\tag{}` row S2.Ex4; the printed text "1" / "() ‣ 2" for pdflatex's empty one is row EMPTYTAGROW
+% status:  GREEN (AMSNONUMLABEL round 1)
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+\section{One}
+\section{Two}
+\begin{align} x &= 1 \label{a}\nonumber\\ y &= 2 \tag*{} \\ z &= 3 \end{align}
+\begin{align} x &= 1 \label{b}\nonumber\\ y &= 2 \tag{} \\ z &= 3 \end{align}
+See [\ref{a}] and [\ref{b}].
+\end{document}

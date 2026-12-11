@@ -1,0 +1,14 @@
+% witness: none (form row)
+% oracle:  `\label@in@display` (amsmath.sty:1230-1236) keeps the key in the global `\df@label`, which no display end empties (`\endalign`); the next `{align}`'s first row `\math@cr@@@align` tags (:1833-1843) makes it (`\make@display@tag`, :1240-1252); pdflatex (TL 2025) 0 `!`, "See 1."
+% engines: rust base: the label on the `{align*}` row S2.Ex1, `\ref` the section's "2"; round 0 (AMSNONUMLABEL r0): lost, `LABEL:a`; Perl the section's
+% expect:  0 errors, 0 warnings; `\ref{a}` links the second display's tagged row S2.E1 "1"
+% status:  GREEN (AMSNONUMLABEL round 1)
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+\section{One}
+\section{Two}
+\begin{align*} x &= 1 \label{a} \end{align*}
+\begin{align} y &= 2 \nonumber \\ z &= 3 \end{align}
+See \ref{a}.
+\end{document}
