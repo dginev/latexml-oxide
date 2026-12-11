@@ -1,0 +1,20 @@
+% witness: CLASSCITESTYLE review S1: an emulateapj copy before 2009 (astro-ph/0310062's :183-185, 1006.0775's
+%          :343-344) turns REVTeX's natbib sorting off with `\def\NAT@sort{0}` alone, so natbib still compresses a
+%          run of consecutive numbers under a document's `\bibpunct{[}{]}{,}{n}{}{,}`; emulateapj.cls beside is a
+%          stand-in of those lines.
+% oracle:  pdflatex 0 errors (2 passes, with the stand-in class): "See [1–3] and [3, 1]."
+% engines: rust CLASSCITESTYLE r0 "See [1, 2, 3] and [3, 1]."; NATEXLABNUMPR "See [1–3] and [1, 3]."
+% expect:  0 errors, 0 warnings; the pdflatex text
+% status:  RED (CLASSCITESTYLE r0) -> GREEN (CLASSCITESTYLE r1)
+\documentclass{emulateapj}
+\bibpunct{[}{]}{,}{n}{}{,}
+\begin{document}
+See \citep{a1,a2,z} and \citep{z,a1}.
+\begin{thebibliography}{4}
+\providecommand{\natexlab}[1]{#1}
+\bibitem[{Ahmad} et~al.(2025{\natexlab{a}})]{a1} A. Ahmad. First, 2025{\natexlab{a}}.
+\bibitem[{Ahmad} et~al.(2025{\natexlab{b}})]{a2} A. Ahmad. Second, 2025{\natexlab{b}}.
+\bibitem[{Zed}(2020)]{z} Z. Zed. Third, 2020.
+\bibitem[{Brown} \& {Green}(2019)]{bg} B. Brown and G. Green. Fourth, 2019.
+\end{thebibliography}
+\end{document}

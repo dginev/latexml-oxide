@@ -40,8 +40,11 @@ LoadDefinitions!({
   LoadClass!("article");
   declare_mn_page();
   RequirePackage!("mn2e_support");
-  // mn2e.cls:1201-1206 (0711.3034's copy), as mnras.cls:1333-1340 (mnras_cls.rs): with `usenatbib`, its author-year
-  // punctuation "(Draine 2011)", no comma, and `\bibname`.
+  // mn2e.cls:1184, :1207 (0711.3034's copy): its bibliography heading, "REFERENCES" with or without `usenatbib`, as
+  // mnras.cls (mnras_cls.rs).
+  RawTeX!(r"\renewcommand\refname{REFERENCES}");
+  // mn2e.cls:1201-1206, as mnras.cls:1333-1340 (mnras_cls.rs): with `usenatbib`, its author-year punctuation
+  // "(Draine 2011)", no comma, and `\bibname`.
   if lookup_int("@usenatbib") != 0 {
     RawTeX!(r"\bibpunct{(}{)}{;}{a}{}{,}\renewcommand\bibname{BIBLIOGRAPHY}");
   }

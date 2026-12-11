@@ -23,6 +23,21 @@ v0.8.2:
     none; sn-jnl.cls:1656-1713 numbers or author-year per reference style (1802.08831), sn_jnl_cls.rs:206 plain (its
     comment); MRM.cls:2441-2442 `[numbers,super]{NJDnatbib}` under `AMA` (2202.01479), mrm_cls.rs:21-22 none;
     WileyNJD-v1.cls:3256, :3747 `\@citestyle` (1511.08547). Minimal input: per class, its option and a two-key `\cite`; 3
+  - YEARLETTERMERGE — [natbib] a same-author year-letter run after another year of that author is not merged:
+    `\usepackage{natbib}` `\citep{k04,k08a,k08b}` (Knebe 2004, 2008a, 2008b) prints "(Knebe et al., 2004, 2008a,
+    2008b)" where natbib's year merge gives "(Knebe et al., 2004, 2008a,b)" (pdflatex; 1006.0775). Minimal input: three author-year
+    `\bibitem`s of one author, years 2004, 2008{\natexlab{a}}, 2008{\natexlab{b}}, cited together; 2
+  - NATBIBOPTCLASH — [kernel] `\documentclass{aastex701}` + `\usepackage[sort]{natbib}`: pdflatex raises "Option
+    clash for package natbib" (an Error) and keeps the class's unsorted order; ours applies `sort` silently (the
+    binding's natbib already loaded with other options). Minimal input: those two lines and `\citep{z,a}`; 2
+  - MN2ENOUSENATBIB — [binding] mn2e without `usenatbib` (the class's own `\cite`, mn2e.cls:1369 `\def\@cite#1#2{(#1…)}`, :1399; no natbib)
+    prints "(Han et al.(2022a))" in pdflatex (0711.3034's copy); ours "[Han et al.(2022a)]". Minimal input:
+    `\documentclass{mn2e}`, `\cite{h1}` with `\bibitem[Han {\em et~al.\/}(2022{\natexlab{a}})]{h1}`; 2
+  - EMULATEAPJPRESORT — [binding] emulateapj copies before 7/8/2003 (their changelog: "7/8/3: redefine NAT@sort@cites
+    after loding revtex4 to prevent citations from being sorted"; astro-ph/0310062's copy :123-124) keep REVTeX's
+    `sort&compress`: pdflatex sorts "[1–3] and [1, 3]", ours keeps the source order "[1, 2, 3] and [3, 1]" (a stand-in
+    copy without `\def\NAT@sort{0}`; no corpus copy of that age checked). Fix shape: sorting on too where the copy
+    loads revtex4 without `\def\NAT@sort{0}` (aastex_cls.rs, `class_code_contains`); 2
 
 Settled by the audit (no change): jmlr.cls:179 `\bibpunct{(}{)}{;}{a}{,}{,}` equals natbib's defaults; aguplus.cls:855-867
 embeds natbib 7.0 with `\def\NAT@sort{0}` (natbib's default) and `[`/`]`, as aguplus_cls.rs:32 `[square]`;
@@ -33,8 +48,11 @@ elsart.cls call no natbib style; mn.cls (no copy found) loads natbib only throug
 
 ## Closes
 
-  - AASNOSORT (aastex_cls.rs after `\@citestyle{aas}`: `CITE_SORTCITES`, `CITE_COMPRESS` false, global; guard
-    `perfect_kernel_batchclasscitestyle::aas_citations_keep_source_order`)
-  - CLASSCITESTYLE (jfm.cls:104-109 ported to jfm_cls.rs, mn2e.cls:1201-1206 `usenatbib` `\bibpunct` to mn2e_cls.rs;
+  - AASNOSORT (aastex_cls.rs after `\@citestyle{aas}`: `CITE_SORTCITES` false, global; `CITE_COMPRESS` false too
+    unless the paper's copy turns only the sorting off, `\def\NAT@sort{0}` without `\def\NAT@cmprs{0}` (emulateapj
+    before 2009); guards `perfect_kernel_batchclasscitestyle::{aas_citations_keep_source_order,
+    aas_old_emulateapj_copy_keeps_compression}`)
+  - CLASSCITESTYLE (jfm.cls:104-109 ported to jfm_cls.rs, mn2e.cls:1201-1206 `usenatbib` `\bibpunct` and its
+    "REFERENCES" heading (:1184, :1207) to mn2e_cls.rs;
     the audit's residuals are CLASSNATBIBOPTS and CLASSCITEOPTSTYLE above; guards
     `perfect_kernel_batchclasscitestyle::{jfm_class_cites_authoryear_over_numbers, mn2e_usenatbib_citation_punctuation}`)
