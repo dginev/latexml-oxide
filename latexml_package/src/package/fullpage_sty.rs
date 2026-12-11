@@ -28,6 +28,7 @@ LoadDefinitions!({
 \ifFP@plain\else \advance\FP@textheight-\headheight \advance\FP@textheight-\headsep \fi
 \ifFP@empty\else \advance\FP@textheight-\footskip \fi
 \advance\FP@textheight-2\FP@margin"#);
-  // Two columns keep the column's widths (pdflatex's \columnwidth, 229.8775pt in a [twocolumn] article).
+  // Two columns keep the kernel's column widths (pdflatex: \columnwidth 229.8775pt in a [twocolumn] article; row
+  // GEOMTWOCOLPIC).
   geometry_sty::install_svg_page("\\FP@svgpage", "\\FP@textwidth", "\\FP@textheight", false)?;
 });

@@ -2571,8 +2571,8 @@ all, as before (a `figure*` right, a column picture the page's width: row
 GEOMTWOCOLPIC). Residuals: the text height is computed with the kernel's head and
 foot registers, all 0 (Perl's pool), so it is the PDF's only under `empty`, and
 above it by `\footskip` under the default `plain` (650.43001pt for 620.43001pt in
-a 10pt or 11pt article or a 12pt report, 700.50687pt for 670.50687pt in a
-12pt a4paper article), by 12pt in amsart and acmart (650.43001pt for
+a 10pt or 11pt article or a 12pt report, 700.50687pt for 670.50687pt in an
+a4paper article), by 12pt in amsart and acmart (650.43001pt for
 638.43001pt), by 25.29494pt in book (650.43001pt for 625.13507pt), and by the head
 and foot under `headings`/`myheadings` (650.43001pt for 583.43001pt);
 `\restoregeometry` is a no-op, so a picture after it keeps the `\newgeometry`
