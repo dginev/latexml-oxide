@@ -1,0 +1,14 @@
+% Under a class with no binding (OmniBus), `\split` is an autoload trigger until amsmath loads; after the document's
+% `\usepackage{amsmath}` it is amsmath's, and `\providecommand{\split}` leaves it, as LaTeX's `\providecommand` does.
+% witness: reviewer probe q15 (REV_OMNIHOOK 2026-12-11, B1)
+% oracle:  pdflatex (article + amsmath) 0 errors: "One. a = b = c (1) Two."
+% engines: rust (MAIN1210T) 0 errors, split kept; rust (OMNIHOOK r0) 3 errors, the formula "SPLITCMDa&=b\\=c{}"
+%   (the trigger's stale `:autoload` mark read as undefined); perl not run
+% expect:  0 errors; the split kept, no SPLITCMD
+% status:  RED (OMNIHOOK r0) -> GREEN (OMNIHOOK r1)
+\documentclass{lx_no_such_class}
+\usepackage{amsmath}
+\providecommand{\split}{SPLITCMD}
+\begin{document}
+One. \begin{equation}\begin{split} a&=b\\&=c\end{split}\end{equation} Two.
+\end{document}

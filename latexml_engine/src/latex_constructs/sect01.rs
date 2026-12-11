@@ -691,6 +691,12 @@ pub(crate) fn load() -> Result<()> {
   DefMacro!("\\begin{}", sub[(env)] {
     let name = Expand!(env.clone()).to_string();
     let begin_name = format!("\\begin{{{name}}}");
+    // An environment whose `\name` is an unfired autoload trigger (tex.rs, OmniBus's `\align`) loads its package
+    // before the hooks below read it, so they run once and see the package, as TeX does where the class loaded it
+    // (2108.00037).
+    if !is_defined(&begin_name) {
+      crate::tex::fire_unfired_autoload(&T_CS!(format!("\\{name}")))?;
+    }
     let before_opt = lookup_tokens(&format!("@environment@{name}@beforebegin"));
     let after_opt  = lookup_tokens(&format!("@environment@{name}@atbegin"));
     let use_hook = |point: &str| env_hook_tokens(&name, point);

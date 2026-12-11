@@ -1,0 +1,15 @@
+% A class binding built on OmniBus that loads amsmath itself (agujournal2019_cls.rs): amsmath's `\align` replaces
+% OmniBus's trigger, so `\begin{align}` runs its hooks once.
+% witness: arXiv 2108.00037 (agujournal2019; its `\BeforeBeginEnvironment{align}{\begin{linenomath}}` ran twice and
+%   left a linenomath open at `\end{document}`)
+% oracle:  pdflatex (article + amsmath) 0 errors: "Text before. BEFORE a=b AFTER Text after."
+% engines: rust (MAIN1210T) "BEFORE BEFORE": the `\begin{align}` trigger outlived the load; perl (the class unbound, OmniBus) 0 errors, no hook runs
+% expect:  0 errors, 0 warnings; BEFORE and AFTER once
+% status:  RED (MAIN1210T) -> GREEN (OMNIHOOK)
+% preload: ar5iv.sty
+\documentclass{agujournal2019}
+\BeforeBeginEnvironment{align}{BEFORE }
+\AfterEndEnvironment{align}{AFTER }
+\begin{document}
+Text before. \begin{align} a &= b \end{align} Text after.
+\end{document}

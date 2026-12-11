@@ -1,0 +1,17 @@
+% OmniBus's `\begin{align}` autoload: the package loads before `\begin`'s hooks run, so etoolbox's
+% `\AtBeginEnvironment{align}` code may use amsmath's `\text`, as where the class loaded amsmath.
+% witness: arXiv 2108.00037 (the hook shape; agujournal2019)
+% oracle:  pdflatex (article + amsmath) 0 errors: "Text before. BEFORE ATBEGIN a = bATEND Text after."
+% engines: rust (MAIN1210T) "BEFORE BEFORE ATBEGIN", 0 errors; firing at `\align` inside the group instead (Perl's
+%   order) runs the hook before amsmath: Error:undefined:\text; perl 1 error (the same `\text`), BEFORE once
+% expect:  0 errors; BEFORE and ATBEGIN once
+% status:  RED (MAIN1210T) -> GREEN (OMNIHOOK)
+% preload: ar5iv.sty
+\documentclass{lx_no_such_class}
+\usepackage{etoolbox}
+\AtBeginEnvironment{align}{\text{ATBEGIN}}
+\AtEndEnvironment{align}{\text{ATEND}}
+\BeforeBeginEnvironment{align}{BEFORE }
+\begin{document}
+Text before. \begin{align} a &= b \end{align} Text after.
+\end{document}

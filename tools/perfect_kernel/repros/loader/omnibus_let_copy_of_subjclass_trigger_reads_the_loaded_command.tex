@@ -1,0 +1,18 @@
+% Under a class with no binding (OmniBus), `\let\mysubjclass\subjclass` before ams_support loads copies OmniBus's
+% autoload trigger; after `\subjclass` loaded the package, the copy re-reads `\subjclass`, now the package's, and
+% does not clear it (`tex::def_autoload`'s already-loaded guard, witness 2310.13684's `\let\varmathbb\mathbb`).
+% witness: reviewer probe q11's mechanism (REV_OMNIHOOK 2026-12-11, S2), on a trigger that is no environment
+% oracle:  pdflatex (amsart) 0 errors (amsart keeps the last \subjclass: "Secondary 22B")
+% engines: rust (MAIN1210T, OMNIHOOK r0) 1 error, Error:undefined:\subjclass (the copy cleared the loaded command and
+%   re-read it); perl not run
+% expect:  0 errors; both classifications (the binding adds one per call, as Perl's ams_support)
+% status:  RED (MAIN1210T, OMNIHOOK r0) -> GREEN (OMNIHOOK r1)
+\documentclass{lx_no_such_class}
+\let\mysubjclass\subjclass
+\begin{document}
+\title{T}\author{A}
+\subjclass{Primary 11A}
+\mysubjclass{Secondary 22B}
+\maketitle
+One two.
+\end{document}

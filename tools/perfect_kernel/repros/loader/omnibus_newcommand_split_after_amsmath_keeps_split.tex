@@ -1,0 +1,15 @@
+% Under a class with no binding (OmniBus), `\newcommand{\split}` after the document's `\usepackage{amsmath}` meets
+% amsmath's `\split`, which stays: the definition is refused, as Perl's `\newcommand` refuses a defined name.
+% witness: reviewer probe q13 (REV_OMNIHOOK 2026-12-11, B1)
+% oracle:  pdflatex (article + amsmath) 1 `!` line "LaTeX Error: Command \split already defined", the split kept
+% engines: rust (MAIN1210T) 0 errors, split kept; rust (OMNIHOOK r0) 3 errors, the formula "SPLITCMDa&=b\\=c{}";
+%   perl not run
+% expect:  0 errors, `Info:ignore` (Perl's `\newcommand` of a defined name, latex_constructs.pool.ltxml:2528-2531, where
+%   pdflatex errs, as for any defined name), the split kept
+% status:  RED (OMNIHOOK r0) -> GREEN (OMNIHOOK r1)
+\documentclass{lx_no_such_class}
+\usepackage{amsmath}
+\newcommand{\split}{SPLITCMD}
+\begin{document}
+One. \begin{equation}\begin{split} a&=b\\&=c\end{split}\end{equation} Two.
+\end{document}

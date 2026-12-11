@@ -235,15 +235,15 @@ pub fn is_definable_latex(cs: &Token) -> Result<(bool, bool)> {
   if active_character_latex_name(cs).is_some() {
     return Ok((true, defined_by_plain(cs)?));
   }
-  // Autoload triggers (installed by `def_autoload` in tex.rs) appear
-  // defined but should not block `\newcommand` — Perl's analogous
-  // `DefAutoload` entries live in `OmniBus.cls.ltxml`, which isn't
-  // loaded for typical papers, so the user's `\newcommand` sees the
-  // CS as undefined and succeeds. Mirror that by treating the
-  // trigger as redefinable. (`plain_origin` stays false: there is
-  // no `<cs>:locked` guard to bypass for an autoload trigger.)
-  if has_value(&s!("{}:autoload", cs.to_string())) {
-    return Ok((true, false));
+  // An autoload trigger (`def_autoload`, tex.rs) does not block `\newcommand`/`\providecommand`: a `.sty` trigger
+  // only while unfired (`tex::unfired_autoload_package`, as `\@ifundefined` reads it, 1611.02736), `.pool`/`.cls`
+  // triggers by their bare flag (row POOLAUTOLOADSTALE); no `<cs>:locked` guard to bypass. OXIDIZED_DESIGN #1290.
+  match lookup_value(&s!("{}:autoload", cs.to_string())) {
+    Some(Stored::String(_)) if crate::tex::unfired_autoload_package(cs).is_some() => {
+      return Ok((true, false));
+    },
+    Some(Stored::Bool(true)) => return Ok((true, false)),
+    _ => {},
   }
   // A fallback class's guess (OmniBus's `\let\abst\abstract`, for a class with no binding): a document that
   // compiles with its real class and `\newcommand`s the name shows that class leaves it undefined, so the
