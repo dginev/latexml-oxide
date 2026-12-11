@@ -2,7 +2,8 @@
 //! element (a graphic, a formula, a nested text: overpic's `\put(0,0){\makebox(0,0)[bl]{\usebox\OVP@box}}`, an
 //! `\mbox`/`\fbox` round a graphic, `A \textbf{B}`) goes whole into a `foreignObject` (latexml_post `svg.rs`
 //! `convert_node`): a browser draws no `foreignObject` or nested `svg:text` inside an `svg:text`, so the overpic image
-//! was invisible. A label's `color` fills its `svg:text`. Each guard converts its repro under
+//! was invisible. A label's `color` fills its `svg:text`. That `foreignObject`'s span does not wrap (TeX never breaks
+//! an `\hbox`), and content outside a `\put` sits at the picture's origin (round 1). Each guard converts its repro under
 //! `tools/perfect_kernel/repros/graphics-post/` (pdflatex: 0 errors) to HTML, the image a 4x2 px PNG standing in for
 //! `quadrants.pdf` (the same 2:1 box, no PDF converter needed), and asserts the picture's whole `svg`.
 use std::process::Command;
@@ -72,7 +73,7 @@ fn overpic_image_is_drawn_under_its_labels() {
       r##"<g transform="translate(0,132.84) scale(1,-1)">"##,
       r##"<foreignObject height="132.84" overflow="visible" width="265.67">"##,
       r##"<span class="ltx_foreignobject_container"><span class="ltx_foreignobject_content">"##,
-      r##"<span class="ltx_text" id="S0.F1.pic1.1"><img alt="Refer to caption""##,
+      r##"<span class="ltx_text" id="S0.F1.pic1.1" style="white-space:nowrap;"><img alt="Refer to caption""##,
       r##" class="ltx_graphics ltx_img_landscape" height="133" id="S0.F1.pic1.g1""##,
       r##" src="quadrants.png" style="aspect-ratio:266/133;" width="266"></span></span></span>"##,
       r##"</foreignObject></g></g></g><g transform="translate(27.67,27.67)"><text fill="black""##,
@@ -106,7 +107,7 @@ fn overpic_percent_and_abs_place_labels_alike() {
       r##"<g transform="translate(0,132.84) scale(1,-1)">"##,
       r##"<foreignObject height="132.84" overflow="visible" width="265.67">"##,
       r##"<span class="ltx_foreignobject_container"><span class="ltx_foreignobject_content">"##,
-      r##"<span class="ltx_text" id="p1.pic1.1"><img alt="[Uncaptioned image]""##,
+      r##"<span class="ltx_text" id="p1.pic1.1" style="white-space:nowrap;"><img alt="[Uncaptioned image]""##,
       r##" class="ltx_graphics ltx_img_landscape" height="133" id="p1.pic1.g1""##,
       r##" src="quadrants.png" style="aspect-ratio:266/133;" width="266"></span></span></span>"##,
       r##"</foreignObject></g></g></g><g transform="translate(207.56,96.86)"><text fill="black""##,
@@ -120,7 +121,7 @@ fn overpic_percent_and_abs_place_labels_alike() {
       r##"<g transform="translate(0,132.84) scale(1,-1)">"##,
       r##"<foreignObject height="132.84" overflow="visible" width="265.67">"##,
       r##"<span class="ltx_foreignobject_container"><span class="ltx_foreignobject_content">"##,
-      r##"<span class="ltx_text" id="p2.pic1.1"><img alt="[Uncaptioned image]""##,
+      r##"<span class="ltx_text" id="p2.pic1.1" style="white-space:nowrap;"><img alt="[Uncaptioned image]""##,
       r##" class="ltx_graphics ltx_img_landscape" height="133" id="p2.pic1.g1""##,
       r##" src="quadrants.png" style="aspect-ratio:266/133;" width="266"></span></span></span>"##,
       r##"</foreignObject></g></g></g><g transform="translate(207.56,96.86)"><text fill="black""##,
@@ -151,7 +152,7 @@ fn picture_label_colour_fills_its_text() {
       r##"<g transform="translate(0,132.84) scale(1,-1)">"##,
       r##"<foreignObject height="132.84" overflow="visible" width="265.67">"##,
       r##"<span class="ltx_foreignobject_container"><span class="ltx_foreignobject_content">"##,
-      r##"<span class="ltx_text" id="p1.pic1.1"><img alt="[Uncaptioned image]""##,
+      r##"<span class="ltx_text" id="p1.pic1.1" style="white-space:nowrap;"><img alt="[Uncaptioned image]""##,
       r##" class="ltx_graphics ltx_img_landscape" height="133" id="p1.pic1.g1""##,
       r##" src="quadrants.png" style="aspect-ratio:266/133;" width="266"></span></span></span>"##,
       r##"</foreignObject></g></g></g><g transform="translate(166.04,110.7)"><text"##,
@@ -185,7 +186,7 @@ fn picture_boxed_graphic_in_put_is_drawn() {
       r##"<g transform="translate(0,0)"><g transform="translate(0,132.84) scale(1,-1)">"##,
       r##"<foreignObject height="132.84" overflow="visible" width="265.67">"##,
       r##"<span class="ltx_foreignobject_container"><span class="ltx_foreignobject_content">"##,
-      r##"<span class="ltx_text" id="p1.pic1.1"><img alt="[Uncaptioned image]""##,
+      r##"<span class="ltx_text" id="p1.pic1.1" style="white-space:nowrap;"><img alt="[Uncaptioned image]""##,
       r##" class="ltx_graphics ltx_img_landscape" height="133" id="p1.pic1.g1""##,
       r##" src="quadrants.png" style="aspect-ratio:266/133;" width="266"></span></span></span>"##,
       r##"</foreignObject></g></g><g transform="translate(166.04,83.02)">"##,
@@ -193,7 +194,7 @@ fn picture_boxed_graphic_in_put_is_drawn() {
       r##"<foreignObject height="31.08" overflow="visible" width="62.17">"##,
       r##"<span class="ltx_foreignobject_container"><span class="ltx_foreignobject_content">"##,
       r##"<span class="ltx_text ltx_framed ltx_framed_rectangle" id="p1.pic1.2""##,
-      r##" style="--ltx-border-color:#000000;padding:3.0pt;"><img alt="[Uncaptioned image]""##,
+      r##" style="--ltx-border-color:#000000;padding:3.0pt;white-space:nowrap;"><img alt="[Uncaptioned image]""##,
       r##" class="ltx_graphics ltx_img_landscape" height="27" id="p1.pic1.g2""##,
       r##" src="quadrants.png" style="aspect-ratio:54/27;" width="54"></span></span></span>"##,
       r##"</foreignObject></g></g><g transform="translate(27.67,27.67)"><text fill="black""##,
@@ -225,13 +226,13 @@ fn picture_text_label_with_inner_markup_is_one_foreign_object() {
       r##"<g transform="translate(13.84,69.19)"><g transform="translate(0,9.17) scale(1,-1)">"##,
       r##"<foreignObject height="9.17" overflow="visible" width="25.24">"##,
       r##"<span class="ltx_foreignobject_container"><span class="ltx_foreignobject_content">"##,
-      r##"<span class="ltx_text" id="p1.pic1.2">A "##,
+      r##"<span class="ltx_text" id="p1.pic1.2" style="white-space:nowrap;">A "##,
       r##"<span class="ltx_text ltx_font_bold" id="p1.pic1.2.1">B</span></span></span></span>"##,
       r##"</foreignObject></g></g><g transform="translate(13.84,27.67)">"##,
       r##"<g transform="translate(0,8.24) scale(1,-1)">"##,
       r##"<foreignObject height="5.71" overflow="visible" width="33.74">"##,
       r##"<span class="ltx_foreignobject_container"><span class="ltx_foreignobject_content">"##,
-      r##"<span class="ltx_text" id="p1.pic1.3">y = "##,
+      r##"<span class="ltx_text" id="p1.pic1.3" style="white-space:nowrap;">y = "##,
       r##"<math alttext="x" class="ltx_Math" display="inline" id="p1.pic1.m1" intent=":literal">"##,
       r##"<mi>x</mi></math></span></span></span></foreignObject></g></g></g></svg>"##,
     ),
@@ -259,7 +260,7 @@ fn overpic_package_option_and_setoverpic_set_the_mode() {
         r##"<g transform="translate(0,132.84) scale(1,-1)">"##,
         r##"<foreignObject height="132.84" overflow="visible" width="265.67">"##,
         r##"<span class="ltx_foreignobject_container"><span class="ltx_foreignobject_content">"##,
-        r##"<span class="ltx_text" id="p1.pic1.1"><img alt="[Uncaptioned image]""##,
+        r##"<span class="ltx_text" id="p1.pic1.1" style="white-space:nowrap;"><img alt="[Uncaptioned image]""##,
         r##" class="ltx_graphics ltx_img_landscape" height="133" id="p1.pic1.g1""##,
         r##" src="quadrants.png" style="aspect-ratio:266/133;" width="266"></span></span></span>"##,
         r##"</foreignObject></g></g></g><g transform="translate(207.56,96.86)"><text"##,
@@ -273,7 +274,7 @@ fn overpic_package_option_and_setoverpic_set_the_mode() {
         r##"<g transform="translate(0,132.84) scale(1,-1)">"##,
         r##"<foreignObject height="132.84" overflow="visible" width="265.67">"##,
         r##"<span class="ltx_foreignobject_container"><span class="ltx_foreignobject_content">"##,
-        r##"<span class="ltx_text" id="p2.pic1.1"><img alt="[Uncaptioned image]""##,
+        r##"<span class="ltx_text" id="p2.pic1.1" style="white-space:nowrap;"><img alt="[Uncaptioned image]""##,
         r##" class="ltx_graphics ltx_img_landscape" height="133" id="p2.pic1.g1""##,
         r##" src="quadrants.png" style="aspect-ratio:266/133;" width="266"></span></span></span>"##,
         r##"</foreignObject></g></g></g><g transform="translate(207.56,96.86)"><text"##,
@@ -284,4 +285,118 @@ fn overpic_package_option_and_setoverpic_set_the_mode() {
     .map(normalize_markup),
     "{html}"
   );
+}
+
+/// A `\put` label is an `\hbox`, which TeX never breaks: a label holding an element says `white-space:nowrap` inline
+/// (any stylesheet), and a box set at a width inside it (a `\parbox`, a `p{}` cell) breaks at that width
+/// (`white-space:normal`); a `\parbox` put on its own carries neither. Witnesses 2405.00666 (58 labels on two or more
+/// lines in Chrome), 2003.04321 (S3.F8).
+#[test]
+fn picture_label_stays_on_one_line() {
+  let (stderr, html) = html_of(repro!("picture_label_stays_on_one_line.tex"));
+  assert_eq!(
+    (error_count(&stderr), warning_count(&stderr)),
+    (0, 0),
+    "{stderr}"
+  );
+  assert_element(
+    &html,
+    "svg",
+    &["width=\"318.80\""],
+    concat!(
+      r##"<svg fill="none" height="159.40" overflow="visible" stroke="none" version="1.1" width="318.80">"##,
+      r##"<g transform="translate(0,159.40) scale(1,-1)"><g transform="translate(13.84,138.37)">"##,
+      r##"<g transform="translate(0,9.17) scale(1,-1)">"##,
+      r##"<foreignObject height="9.17" overflow="visible" width="114.24">"##,
+      r##"<span class="ltx_foreignobject_container"><span class="ltx_foreignobject_content">"##,
+      r##"<span class="ltx_text" id="p1.pic1.1" style="white-space:nowrap;">Centered "##,
+      r##"<span class="ltx_text ltx_font_bold" id="p1.pic1.1.1">Bold</span> mid</span></span></span>"##,
+      r##"</foreignObject></g></g><g transform="translate(13.84,103.78)">"##,
+      r##"<g transform="translate(0,11.69) scale(1,-1)">"##,
+      r##"<foreignObject height="9.17" overflow="visible" width="83.15">"##,
+      r##"<span class="ltx_foreignobject_container"><span class="ltx_foreignobject_content">"##,
+      r##"<span class="ltx_text" id="p1.pic1.2" style="white-space:nowrap;">Ag "##,
+      r##"<em class="ltx_emph ltx_font_italic" id="p1.pic1.2.1">gy</em> descend</span></span></span>"##,
+      r##"</foreignObject></g></g><g transform="translate(13.84,69.19)">"##,
+      r##"<g transform="translate(0,43.57) scale(1,-1)">"##,
+      r##"<foreignObject height="9.17" overflow="visible" width="80.76">"##,
+      r##"<span class="ltx_foreignobject_container"><span class="ltx_foreignobject_content">"##,
+      r##"<span class="ltx_text" id="p1.pic1.3" style="white-space:nowrap;">A"##,
+      r##"<span class="ltx_inline-block ltx_parbox ltx_align_top" id="p1.pic1.3.1""##,
+      r##" style="--ltx-box-width:50.0pt;white-space:normal;">"##,
+      r##"<span class="ltx_p" id="p1.pic1.3.1.1">long parbox text that wraps</span></span></span></span>"##,
+      r##"</span></foreignObject></g></g><g transform="translate(179.88,69.19)">"##,
+      r##"<g transform="translate(0,43.57) scale(1,-1)">"##,
+      r##"<foreignObject height="9.17" overflow="visible" width="66.42">"##,
+      r##"<span class="ltx_foreignobject_container"><span class="ltx_foreignobject_content">"##,
+      r##"<span class="ltx_inline-block ltx_parbox ltx_align_top" id="p1.pic1.4""##,
+      r##" style="--ltx-box-width:50.0pt;"><span class="ltx_p" id="p1.pic1.4.1">direct parbox text that wraps"##,
+      r##"</span></span></span></span></foreignObject></g></g><g transform="translate(179.88,138.37)">"##,
+      r##"<g transform="translate(0,45.70) scale(1,-1)">"##,
+      r##"<foreignObject height="26.17" overflow="visible" width="83.42">"##,
+      r##"<span class="ltx_foreignobject_container"><span class="ltx_foreignobject_content">"##,
+      r##"<span class="ltx_text" id="p1.pic1.5" style="white-space:nowrap;">X"##,
+      r##"<span class="ltx_tabular ltx_align_middle" id="p1.pic1.5.1"><span class="ltx_tbody">"##,
+      r##"<span class="ltx_tr" id="p1.pic1.5.1.1">"##,
+      r##"<span class="ltx_td ltx_align_left ltx_align_top" id="p1.pic1.5.1.1.1">"##,
+      r##"<span class="ltx_inline-block ltx_align_top" id="p1.pic1.5.1.1.1.1""##,
+      r##" style="--ltx-box-width:40.0pt;white-space:normal;">"##,
+      r##"<span class="ltx_p" id="p1.pic1.5.1.1.1.1.1">long cell text wraps</span></span></span></span></span>"##,
+      r##"</span></span></span></span></foreignObject></g></g></g></svg>"##,
+    ),
+  );
+}
+
+/// Text or a formula typed in a picture outside any `\put` sits at the picture's origin, TeX's current point there,
+/// with its own size (none recorded: 1pt), not the picture's (which drew it at the top-left).
+#[test]
+fn picture_stray_text_and_formula_sit_at_the_origin() {
+  let (stderr, html) = html_of(repro!("picture_stray_text_at_origin.tex"));
+  assert_eq!(
+    (error_count(&stderr), warning_count(&stderr)),
+    (0, 0),
+    "{stderr}"
+  );
+  let pictures = xml_elements(&html, "svg", &["width=\"265.67\""]);
+  let expected = [
+    concat!(
+      r##"<svg fill="none" height="79.70" overflow="visible" stroke="none" version="1.1" width="265.67">"##,
+      r##"<g transform="translate(0,79.70) scale(1,-1)"><g transform="translate(138.37,41.51)">"##,
+      r##"<text fill="black" style="--ltx-fill-color:black;" transform="scale(1,-1)" x="0" y="0">a</text></g>"##,
+      r##"<g transform="translate(0,1.33) scale(1,-1)">"##,
+      r##"<foreignObject height="1.33" overflow="visible" width="1.33">"##,
+      r##"<span class="ltx_foreignobject_container"><span class="ltx_foreignobject_content">"##,
+      r##"<span class="ltx_text" id="p1.pic1.2" style="white-space:nowrap;">Stray "##,
+      r##"<span class="ltx_text ltx_font_bold" id="p1.pic1.2.1">x</span></span></span></span></foreignObject>"##,
+      r##"</g></g></svg>"##,
+    ),
+    concat!(
+      r##"<svg fill="none" height="79.70" overflow="visible" stroke="none" version="1.1" width="265.67">"##,
+      r##"<g transform="translate(0,79.70) scale(1,-1)"><g transform="translate(138.37,41.51)">"##,
+      r##"<text fill="black" style="--ltx-fill-color:black;" transform="scale(1,-1)" x="0" y="0">b</text></g>"##,
+      r##"<g transform="translate(0,1.33) scale(1,-1)">"##,
+      r##"<foreignObject height="1.33" overflow="visible" width="1.33">"##,
+      r##"<span class="ltx_foreignobject_container"><span class="ltx_foreignobject_content">"##,
+      r##"<math alttext="y^{2}" class="ltx_Math" display="inline" id="p1.pic2.m1" intent=":literal"><msup>"##,
+      r##"<mi>y</mi><mn>2</mn></msup></math></span></span></foreignObject></g></g></svg>"##,
+    ),
+  ];
+  assert_eq!(pictures, expected.map(normalize_markup), "{html}");
+}
+
+/// `\setOverpic` is overpic.sty's strict `\setkeys{OVP}` (overpic.sty:128-130): an unknown key is reported (keyval's
+/// unknown-key Warning, as for any strict `\setkeys`; pdflatex errs); the document goes on.
+#[test]
+fn setoverpic_reports_an_unknown_key() {
+  let (stderr, html) = html_of(repro!("overpic_setoverpic_unknown_key.tex"));
+  assert_eq!(
+    (error_count(&stderr), warning_count(&stderr)),
+    (0, 1),
+    "{stderr}"
+  );
+  assert!(
+    stderr.contains("Warning:undefined:Encountered unknown KeyVals key 'bogus'"),
+    "{stderr}"
+  );
+  assert_element(&html, "p", &[], r##"<p class="ltx_p" id="p1.1">Text.</p>"##);
 }

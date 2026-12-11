@@ -25,4 +25,9 @@
   `picture_text_label_with_inner_markup.tex` (GREEN, OVERPICSVG): a picture's `svg:text` draws characters only, so an
   `ltx:text` holding a graphic, formula or nested text (overpic's base image, an `\mbox`/`\fbox` round a graphic,
   `A \textbf{B}`) is one `foreignObject`, and a label's `color` fills its text (OXIDIZED_DESIGN_DIVERGENCES #1293,
-  KNOWN_PERL_ERRORS #1441); overpic's package options and `\setOverpic`. Guards `perfect_kernel_batchoverpicsvg`.
+  KNOWN_PERL_ERRORS #1442); overpic's package options and `\setOverpic`. Guards `perfect_kernel_batchoverpicsvg`.
+- `picture_label_stays_on_one_line.tex`, `picture_stray_text_at_origin.tex`, `overpic_setoverpic_unknown_key.tex`
+  (GREEN, OVERPICSVG r1): that `foreignObject`'s span says `white-space:nowrap` (a `\put` label is an `\hbox`), a
+  `\parbox`/`p{}` block in it `white-space:normal`; content outside a `\put` sits at the origin with its own size;
+  `\setOverpic` is strict. `picture_stray_text_swallows_later_puts_red.tex` (RED, row PICSTRAYTEXT): the stray
+  text's `ltx:text` takes in the later `\put` and the next picture.

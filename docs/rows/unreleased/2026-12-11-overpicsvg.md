@@ -1,11 +1,14 @@
 ## Rows
 
 Closed by OVERPICSVG: OVERPICSVGTEXT — an overpic figure's image (and any boxed graphic in a picture `\put`) was a
-`foreignObject` inside an `svg:text`, not drawn by browsers; a coloured picture label was black (OD #1293, KPE #1441,
+`foreignObject` inside an `svg:text`, not drawn by browsers; a coloured picture label was black (OD #1293, KPE #1442,
 guards `perfect_kernel_batchoverpicsvg`); overpic's own keys (`percent`, `abs`, `unit=`) no longer warn as unknown
 `Gin` keys (the binding relaxes `\KV@errx` round its `\includegraphics`, as overpic.sty); the package options
-`percent`/`permil`/`abs` and `\setOverpic` are ported (`\usepackage[abs]{overpic}` was read as `percent`). Witnesses 2201.05136, 2003.04321, 2406.16860, 2405.00666: 0 images inside an
-`svg:text` (base 1, 59, 4, 128).
+`percent`/`permil`/`abs` and `\setOverpic` (strict) are ported (`\usepackage[abs]{overpic}` was read as `percent`); the
+label's span says `white-space:nowrap` inline (a `\parbox`/`p{}` block in it `normal`), so no label wraps under either
+stylesheet; stray content in a picture sits at its origin. Witnesses 2201.05136, 2003.04321, 2406.16860, 2405.00666:
+0 images or `foreignObject`s inside an `svg:text` (base: 0/1, 0/108, 2/7, 128/190), 0 picture labels on two lines in
+Chrome (round 0: 0, 2, 0, 58).
 
 Residuals found by OVERPICSVG's probes; each is the same on main (MAIN1211).
 
@@ -19,7 +22,11 @@ v0.8.1:
     `foreignObject`/`svg:text` counter-scaled), golden SVG strings move in `cluster_xslt_split`; 2
   - PICFODEPTH — [post] a `foreignObject` in a picture sits at `translate(0,h+d)` with height `h` (Perl
     `convertNode` L176-181), so content with depth is raised by its depth: `\put(120,60){\fbox{…}}` 4.5 px above
-    pdflatex's. Repro `graphics-post/picture_boxed_graphic_in_put.tex` (shot beside pdflatex); 1
+    pdflatex's. OVERPICSVG moved the mixed labels (`A \textbf{B}`, `y = $x$`) into this class, 3-6 px higher than
+    their former `svg:text` (Perl's h+d placement); a `\parbox[t]` label rises by its whole depth; LaTeXML.css centres
+    the content in the box (`align-items:center`), so stray text in its 1pt box straddles the picture's bottom edge,
+    ar5iv.css sets it on it. Repros `graphics-post/picture_boxed_graphic_in_put.tex` (shot beside pdflatex),
+    `picture_label_stays_on_one_line.tex`; 2
   - PICOVERLAY — [post] not cured by OVERPICSVG: xfig's `\begin{picture}(0,0)\includegraphics{…}\end{picture}`
     overlay gives a 0x0 `svg` root, and Chrome paints nothing of it, `overflow="visible"` or not (the image's box is
     laid out, no pixels); 1
@@ -30,3 +37,19 @@ v0.8.1:
   - OVERPICLINEWIDTH — [engine] an `abs`-mode overpic sized `width=\linewidth` under a class that widens the text
     block with geometry (2406.16860's cambrian.cls, `margin=1in`: 450pt) gets our 345pt `\linewidth`, so its labels,
     placed in points, run past the smaller image (Figure 2's `\put(385,4)`). Not root-caused past the width; 1
+  - PICSTRAYTEXT — [engine] text typed in a picture outside any `\put` opens an `ltx:text` that stays open: a later
+    `\put(100,30){a}` becomes a nested `ltx:picture` inside it, and the next picture after `\qquad` is nested in it
+    too (drawn inside the stray text's `foreignObject`, off its place). Repro
+    `graphics-post/picture_stray_text_swallows_later_puts_red.tex` (RED); 2
+  - PSRPUTSIZE — [post] a pstricks `\rput`/`\uput` group carries no `innerwidth`/`innerheight`, so its label's
+    `foreignObject` takes the 1pt fallback: the label starts at the point instead of centring on it (`\rput(2.5,1.5){A
+    \textbf{B} $x^2$ tail}`); the no-wrap span keeps it on one line. Fix site: pstricks_support's `\rput` box records its
+    size; 1
+  - PICMATHTEXTOVERLAP — [post] sibling text and formula in one group each go to the group's origin: `\makebox(0,0){$x$
+    text}`'s `Math` and `ltx:text`, `\put(…){$x$ math first}`, pstricks `\uput[0](3,0.5){\emph{up} put}` (the `emph`
+    and "put" drawn on one another). Repro `graphics-axodraw/picture_label_mixed_text_and_math.tex`; fix site: svg.rs,
+    a group's run of non-picture children as one `foreignObject`; 2
+  - TIKZNODEWRAP — [post/css] a TikZ node's `foreignObject` label (the pgf LaTeXML driver, not svg.rs) wraps in Chrome
+    when the browser font is wider than TeX's box, as the picture labels did: 2003.04321 S3.F8 "Lagrangian coordinates
+    (z=∞)", "Variants 1-5 (z)" on two lines (main the same). Fix: the same inline `white-space:nowrap` on a node
+    without `text width`; 1

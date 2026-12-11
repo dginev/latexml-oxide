@@ -5,7 +5,7 @@
 % engines: rust MAIN1211 = the image's `ltx:graphics` sits in an `ltx:text` (overpic's
 %          `\put(0,0){\makebox(0,0)[bl]{\usebox\OVP@box}}`, the box an `\hbox` given an id under ar5iv.sty), and the
 %          SVG puts its `foreignObject` inside an `svg:text`, where a browser draws nothing: only the labels show.
-%          Perl drops the whole picture (its overpic binding leaves it to the unwired PictureImages; KPE #1441)
+%          Perl drops the whole picture (its overpic binding leaves it to the unwired PictureImages; KPE #1442)
 % expect:  0 errors, 0 warnings; HTML (EXT=html): no `foreignObject` inside an `svg:text`; the image's
 %          `foreignObject` (266x133) under the makebox `svg:g`; "A label" an `svg:text` at translate(27.67,27.67)
 % status:  RED (MAIN1211) -> GREEN (OVERPICSVG)

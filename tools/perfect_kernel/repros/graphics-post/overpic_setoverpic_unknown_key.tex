@@ -1,0 +1,13 @@
+% witness: synthetic (review of OVERPICSVG); overpic.sty:128-130 `\setOverpic` is a strict `\setkeys{OVP}`
+% oracle:  pdflatex 1 error: "! Package keyval Error: bogus undefined."
+% engines: rust OVERPICSVG round 0 = `\setkeys*`: the unknown key passed silently (0 errors); MAIN1211 = `\setOverpic`
+%          undefined (1 error, "Undefined control sequence")
+% expect:  0 errors, 1 warning: the unknown key reported at the severity of every strict `\setkeys` (LaTeXML's KeyVals
+%          Warning "unknown KeyVals key 'bogus'"); the document goes on
+% status:  RED (OVERPICSVG r0) -> GREEN (OVERPICSVG r1)
+\documentclass{article}
+\usepackage{overpic}
+\setOverpic{abs,bogus}
+\begin{document}
+Text.
+\end{document}

@@ -111,8 +111,11 @@ impl SVG {
       // An `svg:text` draws characters only: a `foreignObject` or `svg:text` in it is not drawn (Perl's
       // `convertText` L256-261 nests them), so a text holding elements is foreign whole: overpic's image,
       // `\put(0,0){\makebox(0,0)[bl]{\usebox\OVP@box}}` (2201.05136, 2003.04321, 2406.16860, 2405.00666).
-      // OXIDIZED_DESIGN_DIVERGENCES #1293, KNOWN_PERL_ERRORS #1441.
-      "ltx:text" if node.get_first_element_child().is_some() => self.convert_foreign(doc, node),
+      // OXIDIZED_DESIGN_DIVERGENCES #1293, KNOWN_PERL_ERRORS #1442.
+      "ltx:text" if node.get_first_element_child().is_some() => {
+        keep_label_unbroken(doc, node);
+        self.convert_foreign(doc, node)
+      },
       "ltx:text" => self.convert_text(doc, node),
       _ => {
         // Foreign element: wrap in svg:foreignObject
@@ -454,7 +457,7 @@ impl SVG {
     // by `convertText` L251-254 to an attribute the text does not set). The picture's own `fill="none"` (its
     // shapes are unfilled, latex_constructs.pool.ltxml:4960) is on the `svg:svg` and is inherited: without
     // this every picture label (`\put(…){text}`) was invisible in the HTML. A coloured label (`\color{white}`)
-    // carries its colour as `color`, which fills it (Perl fills it black, KNOWN_PERL_ERRORS #1441).
+    // carries its colour as `color`, which fills it (Perl fills it black, KNOWN_PERL_ERRORS #1442).
     attrs.insert(
       "fill".to_string(),
       node
@@ -479,8 +482,12 @@ impl SVG {
   /// `depth` — a `\makebox(0,0){$x$}` label's `<Math>` carries no size of its
   /// own, the `<g>` that `\put` built around it does. `1pt` (non-zero,
   /// required) when nothing is recorded.
-  fn convert_foreign(&self, _doc: &PostDocument, node: &Node) -> Option<NodeData> {
-    let parent = node.get_parent();
+  fn convert_foreign(&self, doc: &PostDocument, node: &Node) -> Option<NodeData> {
+    // Only a `\put` group's size is its content's: stray content in a picture sits at the origin (TeX's current
+    // point there), where Perl (L162-170) also reads the picture's own size and draws it at the top-left.
+    let parent = node
+      .get_parent()
+      .filter(|p| doc.get_qname(p).as_deref() == Some("ltx:g"));
     let parent_attr = |name: &str| parent.as_ref().and_then(|p| p.get_attribute(name));
     let width = node
       .get_attribute("width")
@@ -616,6 +623,35 @@ impl Processor for SVG {
 /// #813): what it draws.
 fn drawn_children<'a>(doc: &'a PostDocument, node: &Node) -> impl Iterator<Item = Node> + 'a {
   element_children_iter(node).filter(|child| doc.get_qname(child).as_deref() != Some("ltx:tags"))
+}
+
+/// A `\put` label is an `\hbox`, which TeX never breaks, but its `foreignObject` is as wide as TeX's box and the
+/// browser's font is wider: the label's span says `white-space:nowrap` (2405.00666: 58 labels on two or more lines),
+/// inline so that it holds under any stylesheet. A box set at a width inside it (`\parbox`, `minipage`, a `p{}`
+/// cell: an `inline-block` with a `width`) breaks its lines at that width as in TeX.
+fn keep_label_unbroken(doc: &PostDocument, node: &Node) {
+  add_cssstyle(node, "white-space:nowrap");
+  let mut pending: Vec<Node> = element_children_iter(node).collect();
+  while let Some(child) = pending.pop() {
+    let qname = doc.get_qname(&child);
+    if matches!(
+      qname.as_deref(),
+      Some("ltx:inline-block" | "ltx:inline-logical-block")
+    ) && child.get_attribute("width").is_some()
+    {
+      add_cssstyle(&child, "white-space:normal");
+    }
+    pending.extend(element_children_iter(&child));
+  }
+}
+
+/// Append a declaration to a node's `cssstyle`.
+fn add_cssstyle(node: &Node, declaration: &str) {
+  let style = match node.get_attribute("cssstyle") {
+    Some(s) if !s.is_empty() => format!("{s};{declaration}"),
+    _ => declaration.to_string(),
+  };
+  node.clone().set_attribute("cssstyle", &style).ok();
 }
 
 /// Convert a TeX dimension string to SVG pixels.

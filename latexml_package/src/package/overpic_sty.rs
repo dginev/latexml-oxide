@@ -63,9 +63,10 @@ LoadDefinitions!({
     r"\define@key{OVP}{unit}{\unitlength=\dimexpr#1\relax}", "\n",
     r"\define@key{OVP}{grid}[true]{}", "\n",
     r"\define@key{OVP}{tics}{}", "\n",
-    // overpic.sty `\ExecuteOptions{percent}`, and its user command `\setOverpic{<keys>}`.
+    // overpic.sty `\ExecuteOptions{percent}`, and its user command `\setOverpic{<keys>}` (overpic.sty:128-130,
+    // strict: an unknown key errs).
     r"\def\OVP@scale{100}\let\OVP@calc\OVP@calc@rel ", "\n",
-    r"\newcommand*\setOverpic[1]{\setkeys*{OVP}{#1}}", "\n",
+    r"\newcommand*\setOverpic[1]{\setkeys{OVP}{#1}}", "\n",
     r"\newenvironment{overpic}[2][]{%", "\n",
     // `\OVP@setkeys@relaxed`/`@strict` (overpic.sty, keyval branch): `\includegraphics` passes over the OVP keys
     // (`percent`, `abs`, `unit=`…) without a keyval error; a Warning each before (2405.00666).

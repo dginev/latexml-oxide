@@ -2,7 +2,7 @@
 % oracle:  pdflatex 0 errors: a white "W" over the green quadrant, a red "R" over the yellow one, a black "K"
 % engines: rust MAIN1211 = the image invisible (an `svg:text` holds its `foreignObject`); W and R drawn black: the
 %          `ltx:text`'s `color` is not carried to the `svg:text`'s fill. Perl drops the colour too (`convertText`
-%          copies only the attributes its schema allows on `svg:text`, then fills black, SVG.pm:82, :221-254; KPE #1441)
+%          copies only the attributes its schema allows on `svg:text`, then fills black, SVG.pm:82, :221-254; KPE #1442)
 % expect:  0 errors, 0 warnings; HTML: W `fill="#FFFFFF"`, R `fill="#FF0000"`, K `fill="black"`
 % status:  RED (MAIN1211) -> GREEN (OVERPICSVG)
 % preload: ar5iv.sty
