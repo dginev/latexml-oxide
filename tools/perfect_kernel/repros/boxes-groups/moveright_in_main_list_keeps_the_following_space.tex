@@ -1,0 +1,17 @@
+% witness: none (the reviewer's main-vertical-list probe)
+% mechanism: in the main vertical list the moved box keeps Perl's enterHorizontal: it opens the paragraph, so the
+%   space before the text after it, and the line end between two moved boxes, stay.
+% oracle:  pdflatex 0 errors; "cd" then "more text here." (TeX: a new paragraph); "A", "B" stacked
+% engines: rust (main cbb4cba440f) = 0 errors, "cd</text> more text here." and "A</text>\n<text>B"; round 0 of
+%          MOVERIGHTVMODE "cdmore" and "AB"; perl = as main cbb4cba440f
+% expect:  0 errors, 0 warnings; the paragraphs as main cbb4cba440f's, their words apart
+% status:  GREEN (MOVERIGHTVMODE; guard perfect_kernel_batchmoverightvmode::moveright_in_main_list_keeps_the_following_space)
+\documentclass{article}
+\begin{document}
+Para.
+
+\moveright 5pt\hbox{cd} more text here.
+
+\moveright 5pt\hbox{A}
+\moveright 5pt\hbox{B}
+\end{document}

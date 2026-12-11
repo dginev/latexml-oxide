@@ -1,0 +1,10 @@
+% witness: none (plain TeX's way to indent a display of lines; xy.tex:2691 moves its boxes so)
+% mechanism: each \moveright in the vbox appends one shifted box: two lines, the vbox width(p)+s wide
+%   (tex.web 670); in a vertical box's list each moved box is a line of its own, as \hbox there.
+% oracle:  pdftex 0 errors; "W:44.44449pt." then the lines "line one", "line two" 10pt in
+% engines: rust (main cbb4cba440f) = 0 errors, W:469.75499pt. (plain \hsize), both lines in one ltx:p; perl = as main cbb4cba440f
+% expect:  0 errors, 0 warnings; W as pdftex's; one ltx:p per line, each ltx:text xoffset="10.0pt"
+% status:  GREEN (MOVERIGHTVMODE; guard perfect_kernel_batchmoverightvmode::moveright_plain_vbox_indents_its_lines)
+\setbox0\vbox{\moveright 10pt\hbox{line one}\moveright 10pt\hbox{line two}}
+W:\the\wd0. \box0
+\bye

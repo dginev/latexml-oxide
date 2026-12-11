@@ -1,0 +1,17 @@
+% witness: 1007.4105, 1307.8289 (youngtab enableskew rows, in xy-pic cells)
+% mechanism: \moveright in vertical mode appends the box shifted (tex.web 1073, 1076) and starts no paragraph;
+%   the enclosing vbox is width(p)+s wide (tex.web 670 vpack). Perl's enterHorizontal => 1
+%   (TeX_Kern.pool.ltxml:122-131) set it as a paragraph \hsize wide.
+% oracle:  pdflatex 0 errors; "A:15.55559pt,6.94444pt,0.0pt. C:34.00002pt. G:15.55559pt."
+% engines: rust (main cbb4cba440f) = 0 errors, A:345.0pt,6.94444pt,0.0pt. C:345.0pt. G:345.0pt.; perl = as main cbb4cba440f (same definition)
+% expect:  0 errors, 0 warnings; the widths as pdflatex's
+% status:  GREEN (MOVERIGHTVMODE; guard perfect_kernel_batchmoverightvmode::moveright_vbox_width_is_box_plus_shift)
+\documentclass{article}
+\usepackage[enableskew]{youngtab}
+\begin{document}
+\setbox0\vbox{\moveright 5pt\hbox{ab}}A:\the\wd0,\the\ht0,\the\dp0.
+
+\setbox0\hbox{$\young(:12,34)$}C:\the\wd0.
+
+\setbox2\hbox{ab}\setbox0\vbox{\moveright 5pt\box2}G:\the\wd0.
+\end{document}

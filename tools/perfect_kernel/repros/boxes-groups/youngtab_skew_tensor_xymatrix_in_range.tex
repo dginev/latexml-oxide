@@ -1,0 +1,18 @@
+% witness: 1007.4105 (4 errors), 1307.8289 (60), 1802.09253 (8), math0210463, 1103.1456, 1103.3437, 1108.1172,
+%   1211.3349, 1302.0319, 1404.1036, 1501.05250, 1703.10321, 1805.04065
+% mechanism: a youngtab enableskew entry measured \hsize wide (the \moveright rows a paragraph) took xy's
+%   column halves past 163.8pt, and \pre@emit@i's \R@=\xy@cotabs@@\dimen@ (100 x the size, xymatrix.tex:201)
+%   overflowed. The paper's *+{...} entries are braced here: under *+ a separate xy measuring defect (row
+%   XYSTARMEASURE) reads every column width as 0, which hides the overflow.
+% oracle:  pdflatex 0 errors
+% engines: rust (main cbb4cba440f) = 4 errors "Dimension too large."; perl = as main cbb4cba440f's widths (not run)
+% expect:  0 errors, 0 warnings; nine nodes "1 ⊗ 1" .. "3 ⊗ 3"
+% status:  GREEN (MOVERIGHTVMODE; guard perfect_kernel_batchmoverightvmode::youngtab_skew_tensor_xymatrix_in_range)
+\documentclass{article}
+\usepackage[vcentermath,enableskew]{youngtab}
+\usepackage[all]{xy}
+\begin{document}
+\[\xymatrix{{\young(1)\otimes\young(1)} \ar[r] \ar[d] & {\young(2)\otimes\young(1)} \ar[r] & {\young(3)\otimes\young(1)} \ar[d] \\
+{\young(1)\otimes\young(2)} \ar[r] & {\young(2)\otimes\young(2)} & {\young(3)\otimes\young(2)} \\
+{\young(1)\otimes\young(3)} & {\young(2)\otimes\young(3)} \ar[u] & {\young(3)\otimes\young(3)}}\]
+\end{document}

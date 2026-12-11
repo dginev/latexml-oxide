@@ -19,14 +19,14 @@ macro_rules! repro {
 
 /// One matrix node: its text and its centre in pt, y growing downwards.
 #[derive(Debug)]
-struct Node {
-  text: String,
-  x:    f64,
-  y:    f64,
+pub(super) struct Node {
+  pub(super) text: String,
+  pub(super) x:    f64,
+  pub(super) y:    f64,
 }
 
 /// Every `ltx:picture`'s nodes (the SVG groups holding a `foreignObject`), in document order.
-fn pictures(xml: &str) -> Vec<Vec<Node>> {
+pub(super) fn pictures(xml: &str) -> Vec<Vec<Node>> {
   let doc = roxmltree::Document::parse(xml).expect("well-formed XML");
   doc
     .descendants()
@@ -71,10 +71,10 @@ fn pictures(xml: &str) -> Vec<Vec<Node>> {
 }
 
 /// The node texts of a picture, in order.
-fn texts(nodes: &[Node]) -> Vec<&str> { nodes.iter().map(|n| n.text.as_str()).collect() }
+pub(super) fn texts(nodes: &[Node]) -> Vec<&str> { nodes.iter().map(|n| n.text.as_str()).collect() }
 
 /// `got` is `want` pt to within the SVG's two-decimal rounding.
-fn assert_pt(got: f64, want: f64, what: &str, nodes: &[Node]) {
+pub(super) fn assert_pt(got: f64, want: f64, what: &str, nodes: &[Node]) {
   assert!(
     (got - want).abs() < 0.05,
     "{what}: {got:.3}pt, expected {want:.3}pt\n{nodes:#?}"

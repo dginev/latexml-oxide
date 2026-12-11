@@ -1,0 +1,15 @@
+% witness: 1007.4105, 1307.8289 (the diagrams' layout)
+% mechanism: a skew tableau is now as wide as TeX makes it (34.00002pt), so xymatrix's columns stand
+%   34pt + 2 x 3pt object margin + 2pc apart, as pdflatex sets them.
+% oracle:  pdflatex 0 errors; the columns' "1" glyphs 63.761bp = 64.0pt apart
+% engines: rust (main cbb4cba440f) = 4 errors "Dimension too large.", columns 375pt apart; perl = not run
+% expect:  0 errors, 0 warnings; nine nodes, columns 64.0pt apart
+% status:  GREEN (MOVERIGHTVMODE; guard perfect_kernel_batchmoverightvmode::youngtab_skew_xymatrix_columns_as_tex)
+\documentclass{article}
+\usepackage[vcentermath,enableskew]{youngtab}
+\usepackage[all]{xy}
+\begin{document}
+\[\xymatrix{{\young(:12,34)} \ar[r] \ar[d] & {\young(:12,34)} \ar[r] & {\young(:12,34)} \ar[d] \\
+{\young(:12,34)} \ar[r] & {\young(:12,34)} & {\young(:12,34)} \\
+{\young(:12,34)} & {\young(:12,34)} \ar[u] & {\young(:12,34)}}\]
+\end{document}

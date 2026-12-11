@@ -1,0 +1,14 @@
+% witness: none (tex.web 1048 forbidden cases; the sibling of the vertical-mode fix)
+% mechanism: hmode+hmove and mmode+hmove are forbidden: report_illegal_case (tex.web 1049-1050) prints
+%   "You can't use `\moveright' in restricted horizontal mode" and ignores the command, so the dimen and the box
+%   that follow are ordinary material. Taken only where our mode is TeX's: a box (\mbox) and math; in a
+%   paragraph pdflatex errs too, ours keeps Perl's markup (a missed Error, OD #1291).
+% oracle:  pdflatex 3 errors (restricted horizontal, math, display math mode); "x2ptyz a3ptbc" and "a2ptyb"
+% engines: rust (main cbb4cba440f) = 0 errors, "xyz", the box shifted; perl = as main cbb4cba440f
+% expect:  3 errors, in TeX's words; the text as pdflatex's
+% status:  GREEN (MOVERIGHTVMODE; guard perfect_kernel_batchmoverightvmode::moveright_in_a_box_or_math_is_an_error)
+\documentclass{article}
+\begin{document}
+\mbox{x\moveright 2pt\hbox{y}z} $a\moveleft 3pt\hbox{b}c$
+\[ a\moveright 2pt\hbox{y} b \]
+\end{document}

@@ -1,0 +1,24 @@
+% witness: none (the MOVERIGHTVMODE round-1 review's probes: a \marginpar, \vadjust and \noalign body)
+% mechanism: in these bodies our mode is a vertical box's (OD #1291's vertical branch runs), but no `_CaptureBlock_`
+%   opens the line element, so the word after the moved box joins its `ltx:p` or cell. The space before it was
+%   skipped at digestion (TeX's vertical mode), before the document node existed. A footnote body fuses the same
+%   way (`Text\footnote{\moveright 5pt\hbox{FN} more}`: "FN</text>more"), but there pdflatex errs (FOOTNOTEMODE).
+% oracle:  pdflatex 0 `!`: each moved box a line of its own, the word "more" a new paragraph after it
+%   (pdftotext -bbox: "MG" over "more" in the margin, "VA" then "more" below "after.", "NA" then "more" between the rows)
+% engines: rust main cbb4cba440f = 0 errors, 0 warnings, "MG</text> more", "VA</text> more", "NA</text> more" (one line,
+%   the words apart; Perl's markup); MOVERIGHTVMODE (b19bc95e237) 0 errors, 0 warnings, "MG</text>more",
+%   "VA</text>more", "NA</text>more" (the words run together)
+% expect:  0 errors, 0 warnings; in each body "more" apart from the moved box's word: a line element of its own, as
+%   TeX's new line, or at least the space
+% status:  RED (VMOVENOLINE)
+\documentclass{article}
+\begin{document}
+% (1) a \marginpar body
+Text\marginpar{\moveright 5pt\hbox{MG} more} after.
+
+% (2) a \vadjust body
+Text\vadjust{\moveright 5pt\hbox{VA} more} after.
+
+% (3) a \noalign body
+\begin{tabular}{l}a\\\noalign{\moveright 5pt\hbox{NA} more}b\end{tabular}
+\end{document}

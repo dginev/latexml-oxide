@@ -1,0 +1,13 @@
+% witness: none (TeX is in vertical mode after \item until its text starts)
+% mechanism: after \item[L] TeX appends the moved box to the vertical list (tex.web 1073), no error; ours sets it in
+%   the item's paragraph, as Perl (no Error, no dimen text).
+% oracle:  pdflatex 0 errors; "L" then "DE"
+% engines: rust (main cbb4cba440f) = 0 errors, <p><text xoffset="5.0pt">DE</text></p> in the item; perl = as main cbb4cba440f
+% expect:  0 errors, 0 warnings; the item's paragraph as main cbb4cba440f's
+% status:  GREEN (MOVERIGHTVMODE; no-regression guard perfect_kernel_batchmoverightvmode::moveright_after_item_is_set_in_place)
+\documentclass{article}
+\begin{document}
+\begin{description}
+\item[L] \moveright 5pt\hbox{DE}
+\end{description}
+\end{document}

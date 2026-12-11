@@ -745,6 +745,8 @@ mod perfect_kernel_batchmem1;
 /// MLN1: names led by their marks read as names (`names_led_by_marks`); OD #1019.
 mod perfect_kernel_batchmln1;
 mod perfect_kernel_batchmml2;
+/// MOVERIGHTVMODE: `\moveleft`/`\moveright` are vertical-mode commands (tex.web §1073), forbidden in a paragraph.
+mod perfect_kernel_batchmoverightvmode;
 /// MRMABSSECTION: MRM.cls's `\abstract[2][]` sets its text under `\let\section\@abssection` (2506.14995).
 mod perfect_kernel_batchmrmabssection;
 /// MSCINFER: the MSC edition a classification is stamped with follows its codes (OD #1168).

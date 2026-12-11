@@ -1,0 +1,13 @@
+% witness: none (a minipage is a vertical box: \ifinner, tex.web 1073)
+% mechanism: in a vertical box each \moveright appends one shifted box, a line of its own; text after it starts
+%   a new paragraph (TeX's lines "M1", "M2", "more").
+% oracle:  pdflatex 0 errors; the lines "M1", "M2" (shifted 5pt), "more"
+% engines: rust (main cbb4cba440f) = 0 errors, "M1 M2 more" in one ltx:p; perl = as main cbb4cba440f
+% expect:  0 errors, 0 warnings; three ltx:p in the minipage: M1, M2 (each one ltx:text xoffset), more
+% status:  GREEN (MOVERIGHTVMODE; guard perfect_kernel_batchmoverightvmode::moveright_in_minipage_stacks_its_lines)
+\documentclass{article}
+\begin{document}
+\begin{minipage}{3cm}\moveright 5pt\hbox{M1}
+\moveright 5pt\hbox{M2} more
+\end{minipage}
+\end{document}
