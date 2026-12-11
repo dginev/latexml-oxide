@@ -84,8 +84,9 @@ LoadDefinitions!({
   // aastex701.cls:6905-6906, aastex631.cls:323-324; aastex.cls 5.2:133 loads natbib without `sort`): a citation's keys
   // in source order, "(Zed 2020; Ahmad et al. 2025a; Brown & Green 2019)" (1006.0775).
   assign_value("CITE_SORTCITES", false, Some(Scope::Global));
-  // Compression too, except where the paper's copy turns only the sorting off and keeps REVTeX's compression: the
-  // emulateapj copies before 2009 (`\def\NAT@sort{0}` alone; astro-ph/0310062's :184, 1006.0775's :343), "[1–3]".
+  // Compression too, except where the class copy that loads (the paper's, else TeX Live's) turns only the sorting off
+  // and keeps REVTeX's compression: the emulateapj copies before 2009 (`\def\NAT@sort{0}` alone; astro-ph/0310062's
+  // :184, 1006.0775's :343), "[1–3]".
   let class_copy = shipped_class_text(if is_document_class("emulateapj") { "emulateapj" } else { &requested })?;
   let keeps_compress = class_copy.is_some_and(|text| {
     class_code_contains(&text, "\\def\\NAT@sort{0}") && !class_code_contains(&text, "\\def\\NAT@cmprs{0}")

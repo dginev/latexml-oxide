@@ -37,7 +37,16 @@ v0.8.2:
     after loding revtex4 to prevent citations from being sorted"; astro-ph/0310062's copy :123-124) keep REVTeX's
     `sort&compress`: pdflatex sorts "[1–3] and [1, 3]", ours keeps the source order "[1, 2, 3] and [3, 1]" (a stand-in
     copy without `\def\NAT@sort{0}`; no corpus copy of that age checked). Fix shape: sorting on too where the copy
-    loads revtex4 without `\def\NAT@sort{0}` (aastex_cls.rs, `class_code_contains`); 2
+    loads revtex4 without `\def\NAT@sort{0}` (aastex_cls.rs, `class_code_contains`); compression is already on there
+    and stays on: both flags on; 2
+  - EMULATEAPJFLAGSPELL — [binding] aastex_cls.rs `class_code_contains` reads the flags only as the literal
+    `\def\NAT@sort{0}` / `\def\NAT@cmprs{0}`: `\def\NAT@cmprs {0}` (pdflatex "[1, 2, 3]", ours "[1–3]"), `\gdef`, `{\z@}`,
+    `\let\NAT@cmprs\z@`, `\renewcommand` are missed. No real copy writes them otherwise (synthetic). Fix: a regex as
+    `class_code_lets`, `\\g?def\s*\\NAT@cmprs\s*\{\s*(?:0|\\z@)\s*\}`; agent_reports/REV_CLASSCITESTYLE_r1_2026-12-11.md S1; 1
+  - MN2EREFNAME — [binding] real mn2e.cls never loads article and never defines `\refname` outside `usenatbib`
+    (0711.3034's copy :1184-1185, :1207): `\renewcommand\refname{Bibliography}` errs "Command \refname undefined" in
+    pdflatex and the heading stays REFERENCES; ours 0 errors and "Bibliography"; a bare `\refname` in text is an
+    undefined control sequence there, ours prints it. Cause: the binding loads article (next to MN2ENOUSENATBIB); 1
 
 Settled by the audit (no change): jmlr.cls:179 `\bibpunct{(}{)}{;}{a}{,}{,}` equals natbib's defaults; aguplus.cls:855-867
 embeds natbib 7.0 with `\def\NAT@sort{0}` (natbib's default) and `[`/`]`, as aguplus_cls.rs:32 `[square]`;
