@@ -3,9 +3,10 @@
 % oracle:  pdflatex 0 errors: "Stray x" and y² at the bottom-left of their pictures, "a"/"b" at (100,30)
 % engines: rust OVERPICSVG round 0 = the stray text's `foreignObject` took the picture's 200x60pt size, drawn at
 %          translate(0,79.70): top-left; the formula alike; MAIN1211 = "Stray" an `svg:text` at the origin, "x" not drawn
-% expect:  0 errors, 0 warnings; HTML: each stray `foreignObject` at translate(0,1.33), 1pt (1.33 px) on a side
-%          (Perl's fallback size), its text unbroken
-% status:  RED (OVERPICSVG r0) -> GREEN (OVERPICSVG r1)
+% expect:  0 errors, 0 warnings; HTML: the stray text an `svg:text` at the origin, its bold run a `tspan`
+%          (PICLABELS); the stray formula's `foreignObject` at translate(0,1.33), 1pt (1.33 px) on a side (Perl's
+%          fallback size)
+% status:  RED (OVERPICSVG r0) -> GREEN (OVERPICSVG r1) -> GREEN (PICLABELS)
 % preload: ar5iv.sty
 \documentclass{article}
 \begin{document}

@@ -906,6 +906,9 @@ mod perfect_kernel_batchphysopbraces;
 mod perfect_kernel_batchphysoptnest;
 /// PICCAP: a caption in a box in a picture goes to its own float when it alone can; the picture stays whole (OD #529).
 mod perfect_kernel_batchpiccap;
+/// PICLABELS: picture labels and lines as TeX draws them — the current colour strokes, font runs are `tspan`s of one
+/// `svg:text`, a `\makebox[W]` label anchored on W, pgfmath's `0.` written as a number (OD #NNNN).
+mod perfect_kernel_batchpiclabels;
 /// PLACEFIX: run 397's placement rulings — a BibTeX month macro warns, a theorem in an abstract dissolves, a nomenclature
 /// keeps its box, a bibliography floats out of a float or heading (OD #1096-#1099).
 mod perfect_kernel_batchplacefix;

@@ -1,0 +1,28 @@
+% witness: 2003.04321 (ar5iv issue 28: overpic arrows in \color); r2 of the OVERPICLABELS root cause
+% oracle:  pdflatex 0 errors: the coloured lines, arrow, circles, oval, curve and frames drawn in their colour (red,
+%          blue, green pixels), the first line black; the picture inside {\color{red}…} red
+% engines: rust MAIN1323 = every line, curve and frame stroke="#000000" (sect13.rs hard-coded black); perl the same
+%          (picProperties `color => Black`, latex_constructs.pool.ltxml:4935; KNOWN_PERL_ERRORS fragment)
+% expect:  0 errors, 0 warnings; each picture primitive strokes (\circle* fills) in the colour in force, black only
+%          where none is set
+% status:  RED (MAIN1323) -> GREEN (PICLABELS)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{xcolor}
+\begin{document}
+\setlength{\unitlength}{1pt}
+\begin{picture}(200,100)
+\put(0,0){\line(1,0){50}}
+\put(0,10){\color{red}\line(1,0){50}}
+\put(0,20){\textcolor{blue}{\vector(1,0){50}}}
+\put(80,20){\color{red}\circle{10}}
+\put(100,20){\color{red}\circle*{10}}
+\put(130,20){\color{blue}\oval(20,10)}
+\put(0,40){\color{red}\qbezier(0,0)(25,20)(50,0)}
+\put(80,40){\color{blue}\framebox(30,10){F}}
+\put(130,40){\color{red}\dashbox{2}(30,10){D}}
+\color{green}
+\put(0,80){\line(1,0){50}}
+\end{picture}
+{\color{red}\begin{picture}(60,10)\put(0,5){\line(1,0){50}}\end{picture}}
+\end{document}

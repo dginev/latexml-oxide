@@ -135,3 +135,9 @@ A pgf path of 300 `\pgfpathcurveto` segments. It covers the memory half of tkz-g
   path of 9000 `C` in 1.3 s.
 - The witness's sweep-#126 Fatal is the stomach's box-cycle guard (batch 56kh), not memory.
 - Guard: `perfect_kernel_batch56::pgf_path_keeps_no_prefix_of_itself`. WISDOM #86.
+
+## PICLABELS (2026-12-11)
+
+- `draw_opacity_bare_point.tex` (GREEN, PICLABELS): pgfmath's bare-point result (`draw opacity=0.` → `0.`) is written as
+  a whole number in a pgf group's attributes (`\lxSVG@begingroup@`), which a browser otherwise drops (2211.09760 Fig. 1).
+  Guard `perfect_kernel_batchpiclabels::tikz_bare_point_opacity_is_a_number`.

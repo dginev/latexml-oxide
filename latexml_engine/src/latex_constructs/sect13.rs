@@ -412,7 +412,7 @@ pub(crate) fn load() -> Result<()> {
       Ok(stored_map!(
         "points" => Stored::String(pin(format!("0,0 {},{}", fmt_px(ex), fmt_px(ey)))),
         "thick"  => Stored::String(pin(format!("{thick}"))),
-        "color"  => "#000000"
+        "color"  => Stored::String(pin(pic_color()))
       ))
     }
   );
@@ -459,6 +459,7 @@ pub(crate) fn load() -> Result<()> {
         Some(RegisterValue::Dimension(d)) => d.pt_value(None),
         _ => 0.4,
       };
+      let color = pic_color();
       let mut pairs = read_pic_pairs()?;
       if closed && let Some(first) = pairs.first().copied() {
         pairs.push(first);
@@ -469,8 +470,8 @@ pub(crate) fn load() -> Result<()> {
       Ok(stored_map!(
         "points" => Stored::String(pin(points)),
         "thick"  => Stored::String(pin(format!("{thick}"))),
-        "color"  => if filled { "none" } else { "#000000" },
-        "fill"   => if filled { "#000000" } else { "" },
+        "color"  => Stored::String(pin(if filled { s!("none") } else { color.clone() })),
+        "fill"   => Stored::String(pin(if filled { color } else { String::new() })),
         "terminators" => Stored::String(pin(terminators))
       ))
     }
@@ -499,7 +500,7 @@ pub(crate) fn load() -> Result<()> {
       Ok(stored_map!(
         "points" => Stored::String(pin(format!("0,0 {},{}", fmt_px(ex), fmt_px(ey)))),
         "thick"  => Stored::String(pin(format!("{thick}"))),
-        "color"  => "#000000"
+        "color"  => Stored::String(pin(pic_color()))
       ))
     }
   );
@@ -521,15 +522,16 @@ pub(crate) fn load() -> Result<()> {
         _ => 0.4,
       };
       let radius = px_value(dia * unit * 0.5);
+      let color = pic_color();
       let (fill, stroke) = if filled {
-        ("#000000", "none")
+        (color, s!("none"))
       } else {
-        ("none", "#000000")
+        (s!("none"), color)
       };
       Ok(stored_map!(
         "radius" => Stored::String(pin(fmt_px(radius))),
-        "fill"   => fill,
-        "stroke" => stroke,
+        "fill"   => Stored::String(pin(fill)),
+        "stroke" => Stored::String(pin(stroke)),
         "thick"  => Stored::String(pin(format!("{thick}")))
       ))
     }
@@ -574,7 +576,7 @@ pub(crate) fn load() -> Result<()> {
         "height"  => to_dim(sy),
         "radius"  => Stored::String(pin(fmt_px(px_value(r)))),
         "thick"   => Stored::String(pin(s!("{thick}"))),
-        "color"   => "#000000"
+        "color"   => Stored::String(pin(pic_color()))
       ))
     }
   );
@@ -646,7 +648,7 @@ pub(crate) fn load() -> Result<()> {
       Ok(stored_map!(
         "points" => Stored::String(pin(pts.join(" "))),
         "thick"  => Stored::String(pin(format!("{thick}"))),
-        "color"  => "#000000"
+        "color"  => Stored::String(pin(pic_color()))
       ))
     }
   );
@@ -717,7 +719,7 @@ pub(crate) fn load() -> Result<()> {
           "x" => "0".to_string(), "y" => "0".to_string(),
           "width" => props.get("fwidth").map(|s| s.to_attribute()).unwrap_or_else(|| "0".into()),
           "height" => props.get("fheight").map(|s| s.to_attribute()).unwrap_or_else(|| "0".into()),
-          "stroke" => "#000000".to_string(),
+          "stroke" => props.get("color").map(|c| c.to_string()).unwrap_or_else(|| s!("#000000")),
           "stroke-width" => format!("{thick}"),
           "fill" => "none".to_string()
         );
@@ -845,6 +847,7 @@ pub(crate) fn load() -> Result<()> {
         }
       }
       map.insert("thick", Stored::String(pin(s!("{thick}"))));
+      map.insert("color", Stored::String(pin(pic_color())));
       Ok(map)
     },
     mode => "text"
@@ -2560,6 +2563,15 @@ fn typeset_text(digested: &Digested, in_formula: bool) -> Option<String> {
   }
 }
 
+/// The colour a picture line, curve, circle, oval or frame is drawn in: the current colour, as TeX's line-font
+/// characters and rules take the colour special in force; black when none is set. Perl `picProperties` writes `Black`
+/// unless a colour is passed (latex_constructs.pool.ltxml:4935; KNOWN_PERL_ERRORS).
+fn pic_color() -> String {
+  lookup_font()
+    .and_then(|f| f.get_color().map(|c| c.to_attribute()))
+    .unwrap_or_else(|| s!("#000000"))
+}
+
 /// Perl `picProperties(pt => PairList(picScale(p1), picScale(p2),
 /// picScale(p3)))` for `\qbezier` and `\bezier` (latex_constructs.pool.ltxml
 /// :5027-5039): the three points, scaled by `\unitlength`, in px (Perl stores
@@ -2592,7 +2604,7 @@ fn pic_bezier_properties(
   let mut map = stored_map!(
     "points" => Stored::String(pin(points)),
     "thick"  => Stored::String(pin(format!("{thick}"))),
-    "color"  => "#000000"
+    "color"  => Stored::String(pin(pic_color()))
   );
   if let Some(count) = count
     .map(|c| c.to_string())

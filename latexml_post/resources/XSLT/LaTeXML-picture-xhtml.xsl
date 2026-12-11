@@ -26,6 +26,8 @@
   <xsl:param name="USE_SVG">true</xsl:param>
 
   <xsl:strip-space elements="ltx:picture svg:*"/>
+  <!-- A space between a text's runs (its tspans) is a word space, as in ltx:text. -->
+  <xsl:preserve-space elements="svg:text svg:tspan"/>
 
   <!-- The namespace to use on SVG elements (typically SVG_NAMESPACE or none) -->
   <xsl:param name="svg_ns">
