@@ -29,6 +29,13 @@ v0.8.2:
     fail-safe; OXIDIZED_DESIGN_DIVERGENCES #1298): a kern followed by glue (`\def\@xobeysp{\kern1pt\ }`), `\hskip`
     after a penalty (`\nobreak\hskip1pt\penalty0`), a command whose arguments are not a group (`\hbox to 0pt{}\space`),
     a conditional (`\iftrue\space\fi`), a macro with parameters (`\@firstofone\space`); no such package seen; 1
+  - OBEYSPGLUECMD — [digestion] the opposite direction, marked breakable where pdflatex overflows (worse than a miss):
+    `obeyed_space_breaks` reads a command that adds glue or removes items as one item: `\nobreak\hfil\space`,
+    `\nobreak\hfill\ `, `\nobreak\hspace{.5em}\space`, `\nobreak\unskip\ `, `\ignorespaces\space`,
+    `\nobreak\color{red}\space` (pdflatex Overfull 117-337pt each); no TeX Live 2025 package sets `\@xobeysp` so. Fix:
+    `\hfil`/`\hfill`/`\hss`/`\hfilneg` as glue by meaning, `\unskip`/`\unpenalty`/`\unkern`/`\ignorespaces` stop as no
+    break, or fail-safe: any other parameterless unexpandable command reads as no break (`\mbox{}` stays an item);
+    probes scratch_revOFW1/v/a01-a11, agent_reports/REV_OVERFLOWWRAP_r1_2026-12-11.md S1; 1
   - LSTBREAKINDENT — [css] a wrapped `breaklines` listing line starts its continuation at the margin; listings indents
     it by `breakindent` (20pt, lstmisc.sty), and `breakatwhitespace` (tcblatex) still breaks inside a long word in the
     HTML (`overflow-wrap:anywhere`); cosmetic; 1

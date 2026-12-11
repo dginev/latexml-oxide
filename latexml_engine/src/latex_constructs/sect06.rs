@@ -1276,13 +1276,8 @@ enum ListEnd {
   Discardable,
 }
 
-/// Whether TeX may break a line at an obeyed space, `\@xobeysp` (OXIDIZED_DESIGN_DIVERGENCES #1298), read as the
-/// items it appends after a character (tex.web §866-868): glue is a breakpoint after a non-discardable item, a
-/// `\penalty` below 10000 is one itself. Read through parameterless macros and bare groups; an unexpandable command
-/// and the group after it is one item (`\mbox{\space}` does not break); `\relax` and `\leavevmode` append nothing.
-/// Kerns, a command whose arguments are not a group, any other expandable command or an undefined one read as no
-/// break (fail-safe: the verbatim is not marked). spverbatim.sty:43 `\mbox{}\space` breaks; latex.ltx:9420 `\nobreakspace`,
-/// verbatim.sty:53 `\leavevmode\penalty\@M\ ` and latex.ltx:15476-15480's visible spaces do not.
+/// Whether TeX may break a line at an obeyed space, `\@xobeysp`, read as the items it appends after a character
+/// (tex.web §866-868); OXIDIZED_DESIGN_DIVERGENCES #1298 lists what it reads and its known misses.
 fn obeyed_space_breaks() -> bool {
   let is = |token: &Token, name: &str| x_equals(token, &T_CS!(name));
   // the tokens still to read, the next last
