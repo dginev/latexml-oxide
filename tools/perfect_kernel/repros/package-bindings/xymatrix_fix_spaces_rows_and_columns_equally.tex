@@ -1,0 +1,12 @@
+% \xymatrix@!: xymatrix.tex:403-406 binds \mkHrow@/\mkWcol@ to \Hrow@HWmax/\Wcol@HWmax, so every row and column
+% takes the larger of the widest column and the tallest row (\HWmax@max) and rows stand as far apart as columns.
+% witness: 0809.2627, 0911.4047, 1305.2495 (\xymatrix@! diagrams)
+% oracle:  pdflatex 0 errors; column pitch 94.09bp, row pitch 94.34bp (both \HW@max + 2pc)
+% engines: rust (MAIN1210) = 0 errors, rows 31.3pt apart and columns 66.3pt; perl = the same (it ignores @!)
+% expect:  0 errors; column pitch = row pitch = 94.69pt
+% status:  GREEN (XYMEASURE; guard perfect_kernel_batchxymeasure::fix_spaces_rows_and_columns_equally)
+\documentclass{article}
+\usepackage[all]{xy}
+\begin{document}
+\[\xymatrix@!{A \ar[r] & BBBBBBBB \ar[d] \\ C & D}\]
+\end{document}

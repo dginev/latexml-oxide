@@ -1,0 +1,12 @@
+% Each \xymatrix starts from \mkHWdefaults@ (xymatrix.tex:66, 225-230), so a plain matrix after an @!0 one is
+% measured again: its picture is the one it has alone. A no-regression check for the measuring primitive.
+% oracle:  pdflatex 0 errors
+% engines: rust (MAIN1210) = 0 errors; perl = 0 errors
+% expect:  0 errors; the plain matrix's picture unchanged
+% status:  GREEN (XYMEASURE; guard perfect_kernel_batchxymeasure::plain_matrix_after_fix_zero_keeps_its_sizes)
+\documentclass{article}
+\usepackage[all]{xy}
+\begin{document}
+\[\xymatrix@!0{A \ar[r] & BBBBBBBB}\]
+\[\xymatrix{A \ar[r] & B}\]
+\end{document}

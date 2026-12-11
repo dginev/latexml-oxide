@@ -1,0 +1,15 @@
+% witness: synthetic (XYROWHEIGHT; no corpus overlap found in 12 papers with multi-line xymatrix entries)
+% oracle:  pdflatex 0 errors; the two 8-line arrays 125.5bp apart, no overlap; with @H=2pc, \Hrow@1 30pt
+% engines: rust (XYMEASURE, = MAIN1210) = 0 errors, the arrays 71.16pt apart while each is 88.3pt tall, so they
+%          overlap by about 17pt; with @H=2pc, \Hrow@1 15.92pt (the alignment's row heights under-measure
+%          multi-line entries and ignore @H and the object margin)
+% expect:  0 errors, 0 warnings; the arrays at least their height apart; with @H=2pc, rows as far apart as pdflatex's
+% status:  RED
+% moves:   v0.8.2 (XYROWHEIGHT: row heights that cover multi-line entries, @H and the object margin)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage[all]{xy}
+\begin{document}
+\[\xymatrix{ {\begin{array}{c}a\\b\\c\\d\\e\\f\\g\\h\end{array}} \ar[d] \\ {\begin{array}{c}p\\q\\r\\s\\t\\u\\v\\w\end{array}} }\]
+\[\xymatrix@H=2pc{ A \ar[d] \\ B }\]
+\end{document}
