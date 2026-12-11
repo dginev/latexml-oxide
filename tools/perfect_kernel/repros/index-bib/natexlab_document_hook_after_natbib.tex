@@ -1,0 +1,19 @@
+% witness: NATEXLABNUM review B1 (r1). natbib.sty:674 adds `\NAT@set@cites` to the begindocument hook under natbib's
+%          label; the document's own `\AtBeginDocument` is top-level code, which lthooks runs last, so its
+%          `\natexlab` stands.
+% oracle:  pdflatex 0 errors (2 passes): "[1] A. Ahmad. First, 2025(a)."
+% engines: Perl "2025(a)."; rust MAIN1317 "2025(a)."; NATEXLABNUM r0 "2025." (the binding's private store ran after
+%          the L3 hook)
+% expect:  0 errors, 0 warnings; the pdflatex text
+% status:  RED (NATEXLABNUM r0) -> GREEN (NATEXLABNUM r1)
+\documentclass{article}
+\usepackage[numbers]{natbib}
+\AtBeginDocument{\renewcommand\natexlab[1]{(#1)}}
+\begin{document}
+See \cite{a1} and \cite{a2}.
+\begin{thebibliography}{2}
+\providecommand{\natexlab}[1]{#1}
+\bibitem[Ahmad et~al.(2025{\natexlab{a}})]{a1} A. Ahmad. First, 2025{\natexlab{a}}.
+\bibitem[Ahmad et~al.(2025{\natexlab{b}})]{a2} A. Ahmad. Second, 2025{\natexlab{b}}.
+\end{thebibliography}
+\end{document}

@@ -59,14 +59,21 @@ fn natbib_style_option(option: &str) {
       natbib_style_option("sort");
       natbib_style_option("compress");
     },
-    "nobibstyle" => {
-      Let!("\\bibstyle", "\\@gobble");
-    },
-    "bibstyle" => {
-      Let!("\\bibstyle", "\\@citestyle");
-    },
+    "nobibstyle" => natbib_let("\\bibstyle", "\\@gobble", None),
+    "bibstyle" => natbib_let("\\bibstyle", "\\@citestyle", None),
     _ => {},
   }
+}
+
+/// A `\let` of natbib's style state kept as a meaning (`\ifNAT@numbers`, `\ifNAT@super`, `\bibstyle`) beside the
+/// values `CITE_STYLE`…: this binding's own code, so it stands for the document also where a stand-in's copy calls the
+/// setter (`state::note_copy_provides_assignment` keeps only the copy's own definitions aside, as the counters
+/// `counter::dialect::new_counter` declares): icml2025.sty:577's `\setcitestyle{authoryear,…}` after a passed
+/// `numbers` left `\ifNAT@numbers` true under author-year citations (2503.03656).
+fn natbib_let(cs: &str, to: &str, scope: Option<Scope>) {
+  let _binding_state = (definition::origin::copy_provides() != 0)
+    .then(|| definition::origin::CopyProvidesGuard::new(0));
+  let_definition(&T_CS!(cs), &T_CS!(to), scope);
 }
 
 fn set_citation_style(pairs: &[(&str, Option<Tokens>)]) {
@@ -179,8 +186,8 @@ fn sync_nat_conditionals(style: &str, scope: Option<Scope>) {
     "super" => ("\\iftrue", "\\iftrue"),
     _ => ("\\iffalse", "\\iffalse"),
   };
-  let_definition(&T_CS!("\\ifNAT@numbers"), &T_CS!(numbers), scope);
-  let_definition(&T_CS!("\\ifNAT@super"), &T_CS!(sup), scope);
+  natbib_let("\\ifNAT@numbers", numbers, scope);
+  natbib_let("\\ifNAT@super", sup, scope);
 }
 
 fn is_some_and_nonempty(opt: &Option<Tokens>) -> bool {
@@ -746,12 +753,15 @@ LoadDefinitions!({
   AssignValue!("CITE_AY_SEPARATOR", T_OTHER!(","));
 
   // natbib internals consulted by other packages (multibib, etc.) even
-  // though our \cite is hand-bound and doesn't go through these.
-  // Define as no-ops + a real counter so `\@ifpackageloaded{natbib}{...}`
-  // bodies that touch them don't crash.
-  // Witness 2405.19536: multibib's \AtBeginDocument fires \NAT@set@cites.
+  // though our \cite is hand-bound and doesn't go through these: a real
+  // counter so `\@ifpackageloaded{natbib}{...}` bodies that touch it don't crash.
   NewCounter!("NAT@ctr");
-  def_macro_noop("\\NAT@set@cites")?;
+  // natbib.sty:645-674: `\NAT@set@cites` makes `\natexlab` (a `.bbl`'s same-author-year letter, `2025{\natexlab{a}}`)
+  // print nothing in numbers mode and its letter otherwise, at begin document and, through `\NAT@@setcites`
+  // (:346-347), after each later `\setcitestyle`/`\bibpunct`/`\citestyle`; the citation macros it also lets are this
+  // binding's own. Perl keeps the letter in every mode (natbib.sty.ltxml:672; KNOWN_PERL_ERRORS #1445). Witnesses
+  // 2511.18538, 2405.19536 (multibib's `\AtBeginDocument` fires `\NAT@set@cites`).
+  RawTeX!(r"\def\NAT@set@cites{\ifNAT@numbers\def\natexlab##1{}\else\def\natexlab##1{##1}\fi}");
   def_macro_noop("\\NAT@@setcites")?;
   // natbib.sty:344-345: split a `key=value` option word (acmart-tagged calls it;
   // class census 2026-09-24).
@@ -1224,6 +1234,8 @@ LoadDefinitions!({
         }
       }
     }
+    // natbib.sty:342
+    Digest!(TokenizeInternal!(r"\NAT@@setcites"))?;
   });
 
   // \bibpunct
@@ -1263,6 +1275,8 @@ LoadDefinitions!({
     if is_some_and_nonempty(&notesep) {
       assign_value("CITE_NOTE_SEPARATOR", Stored::Tokens(notesep.unwrap()), None);
     }
+    // natbib.sty:301
+    Digest!(TokenizeInternal!(r"\NAT@@setcites"))?;
   });
 
   DefMacro!("\\citestyle{}", "\\@citestyle{#1}\\let\\bibstyle\\@gobble");
@@ -1895,6 +1909,7 @@ LoadDefinitions!({
   Let!("\\shortcite", "\\cite");
   Let!("\\citeasnoun", "\\cite");
 
+  // (natbib.sty defines it only at begin document, by the mode: `\NAT@set@cites` above)
   DefMacro!("\\natexlab{}", "#1");
 
   // natbib.sty:1111-1115: the hyperref hooks natbib's citations and bibliography run, provided empty
@@ -1907,6 +1922,12 @@ LoadDefinitions!({
 \providecommand\hyper@natlinkstart[1]{}\providecommand\hyper@natlinkend{}
 \providecommand\hyper@natlinkbreak[2]{#1}"
   );
+
+  // natbib.sty:347, :674: in the begindocument hook under natbib's label, so a document's own (top-level, run last)
+  // `\AtBeginDocument{\renewcommand\natexlab…}` stands, as in LaTeX. Last, after the binding's load-time `\natexlab`
+  // (natbib.sty has none): natbib loaded while that hook runs (quantumarticle_cls.rs's `\AtBeginDocument` load under
+  // `[aps]`) runs it at once.
+  RawTeX!(r"\AtBeginDocument{\let\NAT@@setcites\NAT@set@cites\NAT@set@cites}");
 });
 
 /// natbib.sty:1005 `\NAT@apalk#1, #2, #3\@nil#4`, as called on a label (`\NAT@apalk<label>, , \@nil`): the text

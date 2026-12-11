@@ -1,0 +1,14 @@
+% witness: NATEXLABNUM (elsarticle.cls:1240-1243 loads natbib with `numbers` unless `authoryear` is given)
+% oracle:  pdflatex 0 errors (2 passes): "See [1] and [2]. [1] A. Ahmad. First, 2025. [2] A. Ahmad. Second, 2025."
+% engines: Perl "Ahmad et al. [2025a] A. Ahmad. First, 2025a."; rust MAIN1317 "First, 2025a."
+% expect:  0 errors, 0 warnings; the pdflatex text
+% status:  RED (MAIN1317) -> GREEN (NATEXLABNUM)
+\documentclass{elsarticle}
+\begin{document}
+See \cite{a1} and \cite{a2}.
+\begin{thebibliography}{2}
+\providecommand{\natexlab}[1]{#1}
+\bibitem[Ahmad et~al.(2025{\natexlab{a}})]{a1} A. Ahmad. First, 2025{\natexlab{a}}.
+\bibitem[Ahmad et~al.(2025{\natexlab{b}})]{a2} A. Ahmad. Second, 2025{\natexlab{b}}.
+\end{thebibliography}
+\end{document}

@@ -1,0 +1,20 @@
+% witness: 2503.03656 (ICML 2025: `\PassOptionsToPackage{numbers,compress}{natbib}`, then the paper's icml2025.sty,
+%          whose :577 `\setcitestyle{authoryear,...}` follows its natbib load). The copy is read over the icml binding
+%          (a stand-in); the conditional `\setcitestyle` sets must outlive the copy's read as its citation style does.
+%          natexlab_stand_in_copy_setcitestyle.sty beside this file, as icml2025.sty.
+% oracle:  pdflatex 0 errors (2 passes): "See Ahmad et al. (2025a) and (Ahmad et al., 2025b)." ... "First, 2025a."
+% engines: rust MAIN1317 the pdflatex text; NATEXLABNUM r0/r1 "(2025)" twice, "First, 2025." (`\ifNAT@numbers` put back
+%          true after the copy's read)
+% expect:  0 errors, 0 warnings; the pdflatex text
+% status:  RED (NATEXLABNUM r1) -> GREEN (NATEXLABNUM r2)
+\documentclass{article}
+\PassOptionsToPackage{numbers,compress}{natbib}
+\usepackage{icml2025}
+\begin{document}
+See \citet{a1} and \citep{a2}.
+\begin{thebibliography}{2}
+\providecommand{\natexlab}[1]{#1}
+\bibitem[Ahmad et~al.(2025{\natexlab{a}})]{a1} A. Ahmad. First, 2025{\natexlab{a}}.
+\bibitem[Ahmad et~al.(2025{\natexlab{b}})]{a2} A. Ahmad. Second, 2025{\natexlab{b}}.
+\end{thebibliography}
+\end{document}

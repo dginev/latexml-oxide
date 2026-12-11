@@ -27,9 +27,15 @@ macro_rules! repro {
 
 /// `tex` converted to HTML by the binary in a directory of its own, as a paper is (the citation and `\ref` text are the
 /// post-processor's): its HTML, the conversion free of errors and warnings.
-pub(super) fn html_of(tex: &str) -> String {
+pub(super) fn html_of(tex: &str) -> String { html_of_with(tex, &[]) }
+
+/// [`html_of`] with side `files` (a class, a `.bib`) written beside `t.tex`.
+pub(super) fn html_of_with(tex: &str, files: &[(&str, &str)]) -> String {
   let workdir = tempfile::tempdir().expect("create tempdir");
   std::fs::write(workdir.path().join("t.tex"), tex).expect("write t.tex");
+  for (name, content) in files {
+    std::fs::write(workdir.path().join(name), content).expect("write a side file");
+  }
   let output = std::process::Command::new(env!("CARGO_BIN_EXE_latexml_oxide"))
     .args([
       "t.tex",

@@ -1105,7 +1105,7 @@ impl MakeBibliography {
 
     // Authors/fullauthors tags — extracted from bibentry XML if available
     let (author_tag_nodes, has_names, has_key, has_year, has_typetag) =
-      self.build_author_year_tags(doc, entry, bibentry);
+      self.build_author_year_tags(doc, entry, bibentry, style);
     tags.extend(author_tag_nodes);
 
     // Refnum tag: depends on citation style
@@ -1321,6 +1321,7 @@ impl MakeBibliography {
     doc: &PostDocument,
     entry: &BibEntryData,
     bibentry: &Node,
+    style: &CitationStyle,
   ) -> (Vec<NodeData>, bool, bool, bool, bool) {
     let mut tags = Vec::new();
     let mut has_names = false;
@@ -1422,7 +1423,14 @@ impl MakeBibliography {
     {
       has_year = true;
       let year_text = extract_four_digit_year(&date_node.get_content());
-      let suffix = entry.suffix.as_deref().unwrap_or("");
+      // natbib.sty:645-674: numbered citations print no same-author-year letter (`\natexlab##1{}`), so neither
+      // does `\citeyear`, which reads this tag; Perl adds it in every style (MakeBibliography.pm:465;
+      // KNOWN_PERL_ERRORS #1445).
+      let suffix = if *style == CitationStyle::Numbers {
+        ""
+      } else {
+        entry.suffix.as_deref().unwrap_or("")
+      };
       tags.push(NodeData::Element {
         tag:        "ltx:tag".to_string(),
         attributes: Some(HashMap::from_iter([

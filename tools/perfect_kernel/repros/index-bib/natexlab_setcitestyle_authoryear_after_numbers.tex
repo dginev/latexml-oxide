@@ -1,0 +1,18 @@
+% witness: NATEXLABNUM r2 (the B2 class without a stand-in: `numbers` passed, then `\setcitestyle{authoryear}` in
+%          the preamble; natbib.sty:320-324 sets `\NAT@numbersfalse`)
+% oracle:  pdflatex 0 errors (2 passes): "See Ahmad et al. (2025a) and Ahmad et al. (2025b)." ... "First, 2025a."
+% engines: rust MAIN1317, NATEXLABNUM r0, r1, r2 the pdflatex text
+% expect:  0 errors, 0 warnings; the pdflatex text
+% status:  GREEN (no-regression row, the brief's)
+\documentclass{article}
+\PassOptionsToPackage{numbers,compress}{natbib}
+\usepackage{natbib}
+\setcitestyle{authoryear,round}
+\begin{document}
+See \citet{a1} and \citet{a2}.
+\begin{thebibliography}{2}
+\providecommand{\natexlab}[1]{#1}
+\bibitem[Ahmad et~al.(2025{\natexlab{a}})]{a1} A. Ahmad. First, 2025{\natexlab{a}}.
+\bibitem[Ahmad et~al.(2025{\natexlab{b}})]{a2} A. Ahmad. Second, 2025{\natexlab{b}}.
+\end{thebibliography}
+\end{document}
