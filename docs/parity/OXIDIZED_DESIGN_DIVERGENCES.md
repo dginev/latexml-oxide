@@ -2554,17 +2554,32 @@ less two margins of 1in, or 1.5cm under `cm`, the height less the head and
 foot registers its page-style options keep) into `\FP@textwidth`/
 `\FP@textheight` and hands them to the same injector: 469.75502pt inside a
 tikzpicture, pgfpicture or tcolorbox of an `[11pt]{article}`, the HTML flow
-360pt. The page package loaded last sets the page, as its `\textwidth`
-assignment does in TeX (fullpage after geometry: fullpage's). Witness
+360pt. The last page assignment sets the page, as the last `\textwidth`
+assignment does in TeX: each package's load (`install_svg_page` defines and runs
+`\FP@svgpage`/`\Gm@svgpage`) and geometry's `\geometry`, `\newgeometry` and a
+repeat load's options (`\Gm@opt`), which run `\Gm@svgpage` again
+(geometry.sty:1006, :1113-1116, :1130-1137 `\Gm@process`): fullpage after
+geometry gives fullpage's, a `\geometry{margin=3cm}` or `\newgeometry{margin=3cm}`
+after both geometry's 443.57848pt. Witness
 **arXiv:2211.09760** Fig. 1 (ar5iv issue 293): a `\textwidth` image in a node
 under a note and an arrow placed in cm, which landed off the image at 360pt.
-The panel rows (#885) keep `\Gm@tw` alone. Residuals: the text height under the
-default `plain` is the PDF's plus `\footskip` (the kernel's head and foot
-registers are 0, Perl's pool; exact under `empty`); in two columns the injector
-gives a column picture the text width where TeX's `\linewidth` is the column, as
-for geometry (the kernel keeps `\columnwidth` = `\textwidth`, `\columnsep` 0).
+The panel rows (#885) keep `\Gm@tw` alone. In two columns fullpage's page is the
+picture's `\textwidth` and `\textheight` only; `\linewidth`, `\columnwidth` and
+`\hsize` keep the kernel's (345pt in a `[twocolumn]` article; pdflatex 229.8775pt
+in a column, a `figure*`'s `\linewidth` 469.75502pt), while geometry's sets them
+all, as before (a `figure*` right, a column picture the page's width: row
+GEOMTWOCOLPIC). Residuals: the text height is computed with the kernel's head and
+foot registers, all 0 (Perl's pool), so it is the PDF's only under `empty`, and
+above it by `\footskip` under the default `plain` (650.43001pt for 620.43001pt in
+a 10pt or 11pt article or a 12pt report, 700.50687pt for 670.50687pt in a
+12pt a4paper article), by 12pt in amsart and acmart (650.43001pt for
+638.43001pt), by 25.29494pt in book (650.43001pt for 625.13507pt), and by the head
+and foot under `headings`/`myheadings` (650.43001pt for 583.43001pt);
+`\restoregeometry` is a no-op, so a picture after it keeps the `\newgeometry`
+page (pdflatex: the page at `\begin{document}`).
 Guards `perfect_kernel_batchfullpagewidth::{fullpage_options_set_the_text_width_in_svg_pictures,
-fullpage_sizes_a_graphic_in_a_tikzpicture, fullpage_after_geometry_sets_the_picture_page}`.
+fullpage_sizes_a_graphic_in_a_tikzpicture, fullpage_after_geometry_sets_the_picture_page,
+a_later_geometry_command_sets_the_picture_page, fullpage_in_two_columns_keeps_the_column_widths}`.
 
 **Known residual**: a `\ttfamily` code box (2605.29955 Fig 1 right card) can
 still poke a few px past its border — the browser's monospace is wider than

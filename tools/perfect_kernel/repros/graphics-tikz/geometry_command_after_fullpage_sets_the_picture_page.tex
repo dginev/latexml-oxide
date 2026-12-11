@@ -1,0 +1,17 @@
+% witness: synthetic (review of FULLPAGEWIDTH round 0, B1; 25 census papers load fullpage and geometry and call
+%          \geometry or \newgeometry): the last page assignment sets the picture's page, here geometry's `\geometry`
+%          after fullpage (geometry.sty:1113-1116 \Gm@process); the guard's other rows move it to \newgeometry in the
+%          body (:1130-1137) and to a repeat load's options after neurips_sty.rs loaded geometry (\Gm@opt)
+% oracle:  pdflatex 0 errors: TW=LW=CW=443.57848pt (\paperwidth - 6cm) in both shapes
+% engines: rust MAIN1323 0 errors, 443.57848pt (geometry's page alone); FULLPAGEWIDTH round 0 469.75502pt (fullpage's
+%          page kept, geometry's later commands never re-pointed it)
+% expect:  0 errors, 0 warnings; TW=LW=CW=443.57848pt
+% status:  RED (0e65145aa62) -> GREEN (FULLPAGEWIDTH round 1)
+\documentclass[11pt]{article}
+\usepackage{geometry}
+\usepackage{fullpage}
+\usepackage{tikz}
+\geometry{margin=3cm}
+\begin{document}
+\begin{tikzpicture}\node{TW=\the\textwidth\ LW=\the\linewidth\ CW=\the\columnwidth.};\end{tikzpicture}
+\end{document}

@@ -24,14 +24,23 @@ use crate::prelude::*;
 
 /// The page a page-layout package computed (`width`/`height`: the registers it keeps, geometry's `\Gm@tw`/`\Gm@th`,
 /// fullpage's `\FP@textwidth`/`\FP@textheight`), in force inside SVG-producing pictures only (OXIDIZED_DESIGN #99).
-/// The last package loaded sets the page, as its `\textwidth` assignment would in TeX; the hooks are installed once.
-pub(crate) fn install_svg_page(width: &str, height: &str) -> Result<()> {
+/// Defines `page` (`\Gm@svgpage`, `\FP@svgpage`) to make it the picture's page and runs it: the last page assignment
+/// sets the page, as the last `\textwidth` assignment does in TeX, so a package's later commands that set its page
+/// again call `page` (geometry's `\geometry`, `\newgeometry`, a repeat load). Under `\if@twocolumn`, `columns` says
+/// whether `\linewidth`/`\columnwidth`/`\hsize` take the page width too (geometry's, which a `figure*` reads) or keep
+/// the column (fullpage, pdflatex's column). The hooks are installed once.
+pub(crate) fn install_svg_page(page: &str, width: &str, height: &str, columns: bool) -> Result<()> {
   if !is_defined("\\lx@svgpage@apply") {
     RawTeX!(SVG_PAGE_HOOKS);
   }
+  let columns = if columns {
+    "\\@firstofone"
+  } else {
+    "\\lx@svgpage@onecolumn"
+  };
   // The class-default `\textwidth` (the full column) as this package found it.
   RawTeX!(&format!(
-    "\\lx@svgpage@doctw=\\textwidth \\def\\lx@svgpage@tw{{{width}}}\\def\\lx@svgpage@th{{{height}}}"
+    "\\lx@svgpage@doctw=\\textwidth \\def{page}{{\\lx@svgpage@set{{{width}}}{{{height}}}{columns}}}{page}"
   ));
   Ok(())
 }
@@ -48,9 +57,13 @@ const SVG_PAGE_HOOKS: &str = r#"\newdimen\lx@svgpage@doctw
 % HTML flow is never touched.
 \def\lx@svgpage@apply{%
   \ifdim\linewidth=\lx@svgpage@doctw
-    \linewidth=\lx@svgpage@tw \columnwidth=\lx@svgpage@tw \hsize=\lx@svgpage@tw \textwidth=\lx@svgpage@tw
-    \textheight=\lx@svgpage@th
+    \lx@svgpage@columns{\linewidth=\lx@svgpage@tw \columnwidth=\lx@svgpage@tw \hsize=\lx@svgpage@tw}%
+    \textwidth=\lx@svgpage@tw \textheight=\lx@svgpage@th
   \fi}
+% The page: its width, its height, and \@firstofone where the column widths follow it, \lx@svgpage@onecolumn where
+% they do only in one-column mode.
+\def\lx@svgpage@set#1#2#3{\def\lx@svgpage@tw{#1}\def\lx@svgpage@th{#2}\let\lx@svgpage@columns#3}
+\def\lx@svgpage@onecolumn{\if@twocolumn\expandafter\@gobble\else\expandafter\@firstofone\fi}
 % Install the picture hooks after all packages have loaded (tcolorbox/tikz/pgf
 % are raw-loaded and only then defined). Prepend, so the width is in force
 % before the box reads its `width=...\linewidth` key.
@@ -77,6 +90,9 @@ LoadDefinitions!({
   RequirePackage!("ifpdf");
   RequirePackage!("ifvtex");
   RequirePackage!("ifxetex");
+  // Before the options: each setting of the page (\geometry, \newgeometry, \Gm@opt at this load or a repeat one) makes
+  // it the picture's page again (geometry.sty:1006, :1113-1116, :1130-1137 \Gm@process).
+  install_svg_page("\\Gm@svgpage", "\\Gm@tw", "\\Gm@th", true)?;
 
   RawTeX!(r#"\makeatletter
 %% ---- state ---------------------------------------------------------------
@@ -204,8 +220,8 @@ LoadDefinitions!({
 % 1807.08269's `\geometry{a4paper}`); \newgeometry keeps the paper (its paper keys preamble-only, :61-65, :1130-1137).
 \def\Gm@adjustpaper{\paperwidth=\Gm@pw \paperheight=\Gm@ph}
 % \geometry{keys} — parse (ignoring unimplemented keys) and recompute.
-\def\geometry#1{\setkeys*{Gm}{#1}\Gm@recalc\Gm@adjustpaper}
-\def\newgeometry#1{\Gm@newgmtrue\setkeys*{Gm}{#1}\Gm@newgmfalse\Gm@recalc}
+\def\geometry#1{\setkeys*{Gm}{#1}\Gm@recalc\Gm@adjustpaper\Gm@svgpage}
+\def\newgeometry#1{\Gm@newgmtrue\setkeys*{Gm}{#1}\Gm@newgmfalse\Gm@recalc\Gm@svgpage}
 \let\restoregeometry\@empty
 \def\savegeometry#1{}
 \def\loadgeometry#1{}
@@ -223,14 +239,13 @@ LoadDefinitions!({
 % Package options — `\usepackage[left=...,margin=...]{geometry}` — are routed
 % through the same key parser; each comma item arrives as \CurrentOption. A repeat load's options take it too, the
 % paper reaching the registers as at the first load (:1003-1006; neurips_2022.sty:35 after neurips_sty.rs's load).
-\def\Gm@opt#1{\setkeys*{Gm}{#1}\Gm@recalc\Gm@adjustpaper}
+\def\Gm@opt#1{\setkeys*{Gm}{#1}\Gm@recalc\Gm@adjustpaper\Gm@svgpage}
 \DeclareOption*{\expandafter\Gm@opt\expandafter{\CurrentOption}}
 \ProcessOptions*\relax
 \Gm@recalc
 \Gm@adjustpaper
 
 \makeatother"#);
-  install_svg_page("\\Gm@tw", "\\Gm@th")?;
   // A repeat load's new options are geometry's keys, set as at its first load, where TeX sees that load: after a
   // compiled binding's early load (neurips_sty.rs before the paper's neurips_2022.sty:35
   // `\usepackage[verbose=true,letterpaper]{geometry}`); otherwise LaTeX's "Option clash" (latex.ltx `\@if@ptions`),
