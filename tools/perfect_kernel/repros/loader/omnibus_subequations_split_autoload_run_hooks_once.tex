@@ -1,0 +1,16 @@
+% OmniBus's `{subequations}` and `{split}` autoloads (unknown class): `\begin`'s hooks run once for each
+% environment, the first ams environment being `{subequations}` (with an align inside) or `{split}` in an equation.
+% witness: arXiv 2108.00037 (the align shape)
+% oracle:  pdflatex (article + amsmath) 0 errors: "SBEFORE ABEFORE a=b (1a) c=d (1b) SAFTER" and "a=b =c (2)"
+% engines: rust (MAIN1210T) "SBEFORE SBEFORE ABEFORE ABEFORE"; perl 3 errors ({split} undefined after the subequations' load was popped), no hook runs
+% expect:  0 errors; each hook once; three equations and the split
+% status:  RED (MAIN1210T) -> GREEN (OMNIHOOK)
+% preload: ar5iv.sty
+\documentclass{lx_no_such_class}
+\BeforeBeginEnvironment{subequations}{SBEFORE }
+\AfterEndEnvironment{subequations}{SAFTER }
+\BeforeBeginEnvironment{align}{ABEFORE }
+\begin{document}
+Text. \begin{subequations}\begin{align} a &= b \\ c &= d \end{align}\end{subequations} Middle.
+\begin{equation} \begin{split} a &= b \\ &= c \end{split} \end{equation} After.
+\end{document}

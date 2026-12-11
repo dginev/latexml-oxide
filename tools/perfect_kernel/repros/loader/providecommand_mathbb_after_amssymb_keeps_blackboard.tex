@@ -1,0 +1,13 @@
+% `\mathbb` is an ambient autoload trigger (tex.rs, amsfonts) until amsfonts loads; after `\usepackage{amssymb}` it is
+% amsfonts', and `\providecommand{\mathbb}{\mathbf}` leaves it, as LaTeX's `\providecommand` does.
+% witness: reviewer probe q14 (REV_OMNIHOOK 2026-12-11, P1)
+% oracle:  pdflatex 0 errors, a blackboard R
+% engines: rust (MAIN1210T, OMNIHOOK r0) 0 errors, a bold R (the trigger's stale `:autoload` mark read as undefined)
+% expect:  0 errors; the R blackboard, not bold
+% status:  RED (MAIN1210T) -> GREEN (OMNIHOOK r1)
+\documentclass{article}
+\usepackage{amssymb}
+\providecommand{\mathbb}{\mathbf}
+\begin{document}
+One $\mathbb{R}$ two.
+\end{document}

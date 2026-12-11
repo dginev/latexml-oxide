@@ -852,42 +852,51 @@ LoadDefinitions!({
   // an `\include`'d chapter; saunders.cls is unbound so OmniBus takes over,
   // and the chapter trigger hits `\thechapter`). Perl handles it cleanly
   // by autoloading the class binding instead of the obsolete sty.
-  for (trigger, name, ext) in [
-    // env triggers: `\begin{align}` etc. In Rust, we only dispatch on the
-    // bare CS name of the trigger — works for control sequences like
-    // `\multline`, `\numberwithin`, `\mathfrak`, `\mathbb`, `\deluxetable`,
-    // `\curraddr`, `\subjclass`, `\thechapter`. For envs, autoload key is
-    // `\begin{env}` which is a CS token.
-    ("\\begin{align}",                "amsmath",      "sty"),
-    ("\\begin{subequations}",         "amsmath",      "sty"),
-    ("\\begin{split}",                "amsmath",      "sty"),
-    ("\\multline",                    "amsmath",      "sty"),
-    ("\\csname multline*\\endcsname", "amsmath",      "sty"),
-    ("\\numberwithin",                "amsmath",      "sty"),
-    ("\\mathfrak",                    "amsfonts",     "sty"),
-    ("\\mathbb",                      "amsfonts",     "sty"),
-    ("\\begin{deluxetable}",          "deluxetable",  "sty"),
-    ("\\curraddr",                    "ams_support",  "sty"),
-    ("\\subjclass",                   "ams_support",  "sty"),
-    ("\\thechapter",                  "book",         "cls"),
+  //
+  // An environment's trigger is its `\env`, as Perl's `DefAutoload('align', …)` makes it (Package.pm:1089-1090), and
+  // `\begin` fires it before its hooks (`tex::fire_unfired_autoload`), so they run once with the package loaded
+  // (latex.ltx:15346-15364); a `\begin{align}` trigger re-read `\begin{align}` and ran them twice (2108.00037). It
+  // replaces TeX.pool's unfired `\align`/`\subequations` (tex.rs), so the load stays OmniBus's guess; a package
+  // defining the name replaces the trigger (Perl clears it at the load, `ClearAutoLoad`, Package.pm:2334).
+  for (trigger, name, ext, environment) in [
+    ("\\align",                       "amsmath",      "sty", true),
+    ("\\subequations",                "amsmath",      "sty", true),
+    ("\\split",                       "amsmath",      "sty", true),
+    ("\\multline",                    "amsmath",      "sty", false),
+    ("\\csname multline*\\endcsname", "amsmath",      "sty", false),
+    ("\\numberwithin",                "amsmath",      "sty", false),
+    ("\\mathfrak",                    "amsfonts",     "sty", false),
+    ("\\mathbb",                      "amsfonts",     "sty", false),
+    ("\\deluxetable",                 "deluxetable",  "sty", true),
+    ("\\curraddr",                    "ams_support",  "sty", false),
+    ("\\subjclass",                   "ams_support",  "sty", false),
+    ("\\thechapter",                  "book",         "cls", false),
   ] {
     let cs = T_CS!(trigger);
-    if !IsDefined!(&cs) {
-      let cs_clone = cs;
+    if !IsDefined!(&cs) || (environment && engine::tex::unfired_autoload_package(&cs).is_some()) {
       let name_str = name.to_string();
-      let trigger_str = trigger.to_string();
       let is_cls = ext == "cls";
       def_macro(cs, None,
         ExpansionBody::Closure(Rc::new(move |_args| {
-          // Mirrors Perl's DefAutoload → ClearAutoLoad in Package.pm:
-          // clear this autoload CS before loading, then re-emit the trigger as
-          // tokenized text. Re-tokenizing is important for `\begin{env}` triggers
-          // — amsmath defines `\split` (not `\begin{split}`), so the raw single-CS
-          // token would look undefined after clearing. Tokenizing expands into
-          // `\begin` + `{env}` which the standard `\begin{}` dispatcher resolves.
-          assign_meaning(
-            &cs_clone, Stored::None,
-            Some(Scope::Global));
+          // Already loaded, as `tex::def_autoload`'s guard: the firing name is a `\let` copy of the trigger taken
+          // before the load (`\let\myalign\align`), so the name itself holds the package's meaning, re-read; only a
+          // trigger outliving its load (a group) is cleared, to be undefined.
+          let loaded = if is_cls {
+            load_recorded(&s!("{name_str}.cls"))
+          } else {
+            load_recorded(&s!("{name_str}.sty"))
+              || (name_str == "amsmath" && lookup_bool("amsmath.sty:beyond_original"))
+          };
+          if loaded {
+            if get_current_token() == Some(cs) {
+              assign_meaning(&cs, Stored::None, Some(Scope::Global));
+            }
+            return Ok(Tokens::new(vec![cs]));
+          }
+          // Perl's DefAutoload → ClearAutoLoad (Package.pm:1100-1105, :1111-1116): the trigger cleared, the file
+          // loaded (what it installs in a group hoisted, as `tex::fire_autoload`), the trigger re-read.
+          assign_meaning(&cs, Stored::None, Some(Scope::Global));
+          let pre_keys = snapshot_top_frame_keys();
           if is_cls {
             load_class(
               &name_str, Vec::new(), Tokens::default())?;
@@ -898,8 +907,13 @@ LoadDefinitions!({
           } else {
             require_package(&name_str, RequireOptions::default())?;
           }
-          Ok(mouth::tokenize_internal(TeXString::assembled(trigger_str.clone())))
+          hoist_top_frame_package_load(pre_keys);
+          Ok(Tokens::new(vec![cs]))
         })), None)?;
+      if environment {
+        // (it reads undefined to `\@ifundefined` and `\newcommand` while unfired, as the pool's triggers)
+        engine::tex::mark_autoload_trigger(&cs, name);
+      }
     }
   }
 

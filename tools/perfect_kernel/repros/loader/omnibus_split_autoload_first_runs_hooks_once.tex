@@ -1,0 +1,14 @@
+% OmniBus's `{split}` autoload fired first, inside an equation (its group): amsmath stays loaded after it, and
+% the align after it runs its hook once.
+% witness: arXiv 2108.00037 (the align shape)
+% oracle:  pdflatex (article + amsmath) 0 errors: "Text before. a=b =c (1) Text after. BEFORE x=y (2) End."
+% engines: rust (MAIN1210T) "BEFORE BEFORE"; perl 101 errors + Fatal (`\align` undefined: the load inside the equation was popped with it)
+% expect:  0 errors; BEFORE once; the split and the align
+% status:  RED (MAIN1210T) -> GREEN (OMNIHOOK)
+% preload: ar5iv.sty
+\documentclass{lx_no_such_class}
+\BeforeBeginEnvironment{align}{BEFORE }
+\begin{document}
+Text before. \begin{equation} \begin{split} a &= b \\ &= c \end{split} \end{equation} Text after.
+\begin{align} x &= y \end{align} End.
+\end{document}

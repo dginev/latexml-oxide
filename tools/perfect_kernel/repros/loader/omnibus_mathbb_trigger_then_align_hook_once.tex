@@ -1,0 +1,13 @@
+% The autoloads that are no environment (`\mathbb`, `\mathfrak`: amsfonts, fired in math) are unchanged; an align
+% after them runs its hook once.
+% witness: arXiv 2108.00037 (the align shape)
+% oracle:  pdflatex (article + amsmath + amssymb) 0 errors: "Set R and g then BEFORE a=b done."
+% engines: rust (MAIN1210T) "BEFORE BEFORE", the two symbols kept; perl 0 errors, no hook runs
+% expect:  0 errors; the two symbols; BEFORE once
+% status:  RED (MAIN1210T) -> GREEN (OMNIHOOK)
+% preload: ar5iv.sty
+\documentclass{lx_no_such_class}
+\BeforeBeginEnvironment{align}{BEFORE }
+\begin{document}
+Set $\mathbb{R}$ and $\mathfrak{g}$ then \begin{align} a &= b \end{align} done.
+\end{document}

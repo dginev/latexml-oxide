@@ -1,0 +1,17 @@
+% Under a class with no binding (OmniBus), `\let\myalign\align` before amsmath loads copies the autoload trigger;
+% after the first align loaded amsmath, the copy's firing re-reads `\align`, now amsmath's, and must not clear it
+% (`tex::def_autoload`'s already-loaded guard, witness 2310.13684's `\let\varmathbb\mathbb`).
+% witness: reviewer probe q11 (REV_OMNIHOOK 2026-12-11, S2)
+% oracle:  pdflatex (article + amsmath) 0 errors, 4 displays: "One. a = b Two. c = d Three. e = f Four. g = h Five."
+% engines: rust (MAIN1210T) 5 errors, words lost; rust (OMNIHOOK r0) 9 errors, `\align` undefined after the copy
+%   (later aligns raw text); perl 101 errors + Fatal
+% engines: rust (OMNIHOOK r1) 5 errors, as MAIN1210T: `\align` is kept, but `\endmyalign` copied an undefined
+%   `\endalign`, so `\end{myalign}` leaves the alignment open and the rest of the document's 6 words are dropped (a
+%   Warning counts them)
+% expect:  0 errors, the four formulas kept
+% status:  RED (row OMNIBUSLETENDTRIGGER; no guard: OmniBus has no `\endalign` trigger)
+\documentclass{lx_no_such_class}
+\let\myalign\align \let\endmyalign\endalign
+\begin{document}
+One. \begin{align} a &= b \end{align} Two. \begin{myalign} c &= d \end{myalign} Three. \begin{align} e &= f \end{align} Four. \begin{align} g &= h \end{align} Five.
+\end{document}

@@ -106,6 +106,16 @@ pub fn def_autoload(cs_name: &str, package: &str) -> Result<()> {
   // returned "undefined" (the stale flag masked the real `\align`), breaking
   // extract.sty's `\begin ` env-existence probe → 90-error cascade on
   // 1611.02736. `.pool` triggers keep the bool form (no `<pkg>.sty_loaded`).
+  mark_autoload_trigger(&cs_tok, package);
+  Ok(())
+}
+
+/// Record `cs`, now holding its trigger definition, as an unfired autoload trigger of the `.sty` `package`: the
+/// `:autoload` flag and the `:autoload_trigger` snapshot [`def_autoload`] explains, read by `\@ifundefined`,
+/// `\newcommand` and [`unfired_autoload_package`].
+pub fn mark_autoload_trigger(cs: &Token, package: &str) {
+  use latexml_core::common::store::Stored;
+  let cs_name = cs.to_string();
   assign_value(
     &s!("{cs_name}:autoload"),
     Stored::String(pin(package)),
@@ -124,14 +134,13 @@ pub fn def_autoload(cs_name: &str, package: &str) -> Result<()> {
   // the following `\ProvidesExplPackage` as the phantom second branch —
   // expl3 catcodes never turned on, 89 cascade errors (21-doc
   // `unexpected:_` cluster).
-  if let Some(trigger_meaning) = lookup_meaning(&cs_tok) {
+  if let Some(trigger_meaning) = lookup_meaning(cs) {
     assign_value(
       &s!("{cs_name}:autoload_trigger"),
       trigger_meaning,
       Some(Scope::Global),
     );
   }
-  Ok(())
 }
 
 /// Perl's `DefAutoload($cs, $defnfile)` (Package.pm:1086-1107): `defnfile` is `name.pool`, `name.sty` or `name.cls`
@@ -218,6 +227,24 @@ pub fn unfired_autoload_package(cs: &Token) -> Option<String> {
     _ => false,
   };
   holds_trigger.then_some(package)
+}
+
+/// Fire `cs` now if it is an unfired autoload trigger ([`unfired_autoload_package`]): its own closure loads the
+/// package, and the `cs` it hands back to be re-read is dropped, for the caller reads `cs` anew. `\begin` fires an
+/// environment's trigger first, so its hooks run once, with the package loaded, as in TeX where the class had loaded it.
+pub fn fire_unfired_autoload(cs: &Token) -> Result<bool> {
+  // probe-only: a name never made a trigger has no interned key (`\begin` asks for every environment)
+  if cs.with_cs_name(|name| get(format!("{name}:autoload")).is_none())
+    || unfired_autoload_package(cs).is_none()
+  {
+    return Ok(false);
+  }
+  let Some(trigger) = lookup_expandable(cs, None)? else {
+    return Ok(false);
+  };
+  let _current = local_current_token_guard(*cs);
+  trigger.invoke(false)?;
+  Ok(true)
 }
 
 /// Variant of `def_autoload` that loads a `.pool` (engine-level

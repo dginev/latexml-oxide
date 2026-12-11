@@ -1,0 +1,18 @@
+% OmniBus's `\begin{align}` autoload (unknown class): `\begin`'s hooks run once, around the align, whose content
+% is kept; the second align (the trigger gone) as well.
+% witness: arXiv 2108.00037 (agujournal2019, preamble.tex:88-95 `\BeforeBeginEnvironment{align}{\begin{linenomath}}`)
+% oracle:  pdflatex (article + amsmath) 0 errors: "One. BEFORE HBEFORE a=b AFTER HAFTER Two. BEFORE HBEFORE c=d AFTER HAFTER Three."
+% engines: rust (MAIN1210T) "BEFORE HBEFORE BEFORE HBEFORE" before the first align; perl 101 errors + Fatal (`\align` undefined at the second align: the first load's definitions were popped with its group)
+% expect:  0 errors; each hook once per align; both equations
+% status:  RED (MAIN1210T) -> GREEN (OMNIHOOK)
+% mechanism: the trigger was the CS `\begin{align}`, which re-read `\begin{align}` after loading amsmath, so `\begin`
+%   ran its hooks again; the trigger is now `\align` (Perl's), and `\begin` fires it before its hooks.
+% preload: ar5iv.sty
+\documentclass{lx_no_such_class}
+\BeforeBeginEnvironment{align}{BEFORE }
+\AfterEndEnvironment{align}{AFTER }
+\AddToHook{env/align/before}{HBEFORE }
+\AddToHook{env/align/after}{HAFTER }
+\begin{document}
+One. \begin{align} a &= b \end{align} Two. \begin{align} c &= d \end{align} Three.
+\end{document}
