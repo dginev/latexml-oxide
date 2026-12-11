@@ -1,7 +1,8 @@
 //! Red/green guards for batch BLKFENCEUNK: the edge trims of a cell and of a paragraph (Perl trimNodeWhitespace,
 //! `Document::trim_node_whitespace`) stop at a formula, as TeX's `\unskip` and paragraph end remove only a trailing
 //! glue node (tex.web §1105, §816). They emptied the strut of a stretchy fence the formula ends with, printed
-//! "UNKNOWN" (2310.17416 eq. (1), ar5iv issue 473), and the edge spaces of a `\text` in it. Each asserts whole formulas.
+//! "UNKNOWN" (2310.17416 eq. (1), ar5iv issue 473), and the edge spaces of a `\text` in it (OD #1294; Perl alike,
+//! KNOWN_PERL_ERRORS #1443). Each asserts whole formulas.
 use super::perfect_kernel_batch57::{RAW, assert_elements_with};
 
 /// A blkarray block in an `align` (numbered) and in an `align*` cell (`{(cc)}`): the closing fence `\lx@blkarray@fences`
@@ -52,7 +53,7 @@ fn blkarray_block_in_an_align_cell_keeps_its_strut() {
 }
 
 /// plain's `\bordermatrix` in a text cell: its `)` ends the formula, the cell trim emptied its strut (Perl alike,
-/// KNOWN_PERL_ERRORS). Repro kernel-alignment/bordermatrix_in_a_tabular_cell_keeps_its_strut.
+/// KNOWN_PERL_ERRORS #1443). Repro kernel-alignment/bordermatrix_in_a_tabular_cell_keeps_its_strut.
 #[test]
 fn bordermatrix_in_a_tabular_cell_keeps_its_strut() {
   assert_elements_with(

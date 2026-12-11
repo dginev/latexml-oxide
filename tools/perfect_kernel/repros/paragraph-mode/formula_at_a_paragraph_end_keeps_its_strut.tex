@@ -1,7 +1,7 @@
 % A paragraph ending in a formula: the paragraph's edge trim (Perl trimNodeWhitespace on `ltx:p`,
 % TeX_Paragraph.pool.ltxml:208) walked into the formula and emptied the strut of `\bordermatrix`'s `)`. TeX's
 % paragraph end removes only a trailing glue node (tex.web §816), never a space inside the formula: the trim stops
-% at it (document.rs `is_formula`).
+% at it (document.rs `is_formula`; OD #1294, KNOWN_PERL_ERRORS #1443).
 % oracle:  pdflatex 0 errors; prints "Text" and the bordered 1 2 under x y, no text after the parenthesis
 % engines: rust MAIN1211: the last strut emptied, HTML `<mi>UNKNOWN</mi>`; perl: n/a
 % expect:  0 errors, 0 warnings; both fence struts keep their space, no "UNKNOWN"

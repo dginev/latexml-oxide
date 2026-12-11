@@ -9,6 +9,13 @@ v0.8.2:
     `$role` is the attribute, never a default), in red. presentation.rs `pmml_token_inner` defaults the role to
     `UNKNOWN` before the fallback reads it, and reads `meaning` before `name`. No producer left after BLKFENCEUNK
     (an emptied fence strut was the one witness: 2310.17416); probe a token emptied by a binding's `\lx@…` constructor; 1
+  - NUMCTLSPACE — [math] control spaces before a number merge into the number token (`XMTok role="NUMBER"` text
+    "  2", `<mn>  2</mn>`), where after a number `3\ \ ` gives `<XMHint name="quad">`. Trigger (pdflatex 0 `!`):
+    `\begin{tabular}{|c|c|} $\ \ 2$ & $y\ \ 2$\\ \end{tabular}` and `$\ \ 2$ middle $\ \ 4$`.
+    main 9701d298bba | BLKFENCEUNK | Perl: at a cell's or paragraph's left edge `2` | `  2` | `2`; mid-formula `  2` | `  2` | `  2`
+    (the edge trim hid it on main and Perl; OXIDIZED_DESIGN_DIVERGENCES #1294). 1912.00362 `&\ \ \ \ 2\mathbb{E}`:
+    `<mn>2</mn>` → `<mn>    2</mn>`. Fix in number-token formation (the spaces become a hint, as after a number), not
+    in the trim; 2
 
 ## Closes
 

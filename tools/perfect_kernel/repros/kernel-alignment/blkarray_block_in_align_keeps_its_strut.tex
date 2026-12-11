@@ -2,7 +2,7 @@
 % trimNodeWhitespace, TeX_Tables.pool.ltxml:51) walked into the formula and emptied the strut token of the fence
 % `\lx@blkarray@fences` draws last in the row, which MathML then printed as "UNKNOWN" after the `]` (2310.17416
 % eq. (1), ar5iv issue 473). A cell's `\unskip` removes only its trailing glue (tex.web §1105): the trim stops at a
-% formula (document.rs `is_formula`).
+% formula (document.rs `is_formula`; OD #1294, KNOWN_PERL_ERRORS #1443).
 % oracle:  pdflatex 0 errors; prints Gamma = the row g1 g2 over [rho1 rho2], no text after the bracket
 % engines: rust MAIN1211: the last strut `<XMTok depth="6.0pt" height="6.0pt"/>`, HTML `<mi>UNKNOWN</mi>`; perl: n/a
 %          (no blkarray fences; its `\bordermatrix` in `align` empties the strut alike)

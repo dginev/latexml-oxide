@@ -1,5 +1,5 @@
 % No-regression control for blkarray_block_in_align_keeps_its_strut: a blockarray in an `equation`, a `gather` and
-% `\[ \]` is no cell's last formula, so its struts were never trimmed; the output is unchanged by the fix.
+% `\[ \]` is no cell's last formula, so its struts were never trimmed; the output is unchanged by the fix (OD #1294).
 % oracle:  pdflatex 0 errors
 % engines: rust MAIN1211: both struts kept; perl: n/a
 % expect:  0 errors, 0 warnings; byte-equal to MAIN1211
