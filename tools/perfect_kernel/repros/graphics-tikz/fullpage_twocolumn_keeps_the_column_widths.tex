@@ -1,0 +1,21 @@
+% witness: synthetic (review of FULLPAGEWIDTH round 0, S2; no corpus witness found): under `twocolumn` fullpage's
+%          \textwidth reaches the picture, the column's widths stay (fullpage.sty:63-72 sets \textwidth only; the
+%          column is \textwidth less \columnsep, halved)
+% oracle:  pdflatex 0 errors: TW=469.75502pt, LW=CW=229.8775pt in the column and in a figure; in a figure*
+%          LW=469.75502pt, CW=229.8775pt
+% engines: rust MAIN1323 0 errors, 345.0pt everywhere (the kernel's two-column \textwidth, \columnsep 0); FULLPAGEWIDTH
+%          round 0 469.75502pt everywhere
+% expect:  0 errors, 0 warnings; TW=469.75502pt, LW=CW=345.0pt in all three pictures (the kernel's column, as at base;
+%          a figure*'s \linewidth is row GEOMTWOCOLPIC)
+% status:  RED (0e65145aa62) -> GREEN (FULLPAGEWIDTH round 1)
+\documentclass[11pt,twocolumn]{article}
+\usepackage{fullpage}
+\usepackage{tikz}
+\begin{document}
+OUT=\the\textwidth.
+
+\begin{tikzpicture}\node{TW=\the\textwidth\ LW=\the\linewidth\ CW=\the\columnwidth.};\end{tikzpicture}
+
+\begin{figure}\begin{tikzpicture}\node{TW=\the\textwidth\ LW=\the\linewidth\ CW=\the\columnwidth.};\end{tikzpicture}\end{figure}
+\begin{figure*}\begin{tikzpicture}\node{TW=\the\textwidth\ LW=\the\linewidth\ CW=\the\columnwidth.};\end{tikzpicture}\end{figure*}
+\end{document}

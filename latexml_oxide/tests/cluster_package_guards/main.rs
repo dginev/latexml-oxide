@@ -619,6 +619,7 @@ mod perfect_kernel_batchfmwitness;
 mod perfect_kernel_batchfn1;
 mod perfect_kernel_batchfs1;
 /// FUPB: #944's follow-ups — a declared math alphabet's name is a token; the TeX-level `\DeclareOption{}` keeps `\ds@`.
+mod perfect_kernel_batchfullpagewidth;
 mod perfect_kernel_batchfupb;
 mod perfect_kernel_batchfx24;
 mod perfect_kernel_batchfx25;

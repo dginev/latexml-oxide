@@ -2501,7 +2501,7 @@ math group here, where pdflatex typesets `\@eqnnum` outside the cell's `$…$`; 
 vdm-style `\everymath{\let~…}` still meets the rebinding. The delimiter idiom still matches the active token. Guard
 `perfect_kernel_batch63::autoref_tag_tilde_is_the_kernel_space`.
 
-### 99. `geometry` sizes measured SVG graphics (not the HTML flow)
+### 99. `geometry` and `fullpage` size measured SVG graphics (not the HTML flow)
 
 **Perl** (`geometry.sty.ltxml` L27-59) makes every geometry macro a no-op —
 *"AND, in the end, they're all ignored!"* — so `\textwidth` keeps the class
@@ -2524,15 +2524,17 @@ this is a beyond-Perl improvement toward the PDF, opted into by the user.
 
 **Mechanism** (`geometry_sty.rs`): parse the margin/paper keys (via `\setkeys*`,
 so the ~40 unimplemented keys are silently ignored — divergence-adjacent fix to
-`\setkeys*` in `keyval_sty.rs`), compute `\Gm@tw`/`\Gm@th`, and at
+`\setkeys*` in `keyval_sty.rs`), compute `\Gm@tw`/`\Gm@th`, and
+(`install_svg_page`, shared with fullpage below) at
 `\AtBeginDocument` prepend an SVG-scope injector to `\tcolorbox` (the whole
 tcolorbox family funnels through it — `\newtcolorbox` envs call `\tcolorbox`),
 `\tikzpicture`, and `\pgfpicture`. The injector raises `\linewidth`/`\hsize`/
-`\columnwidth`/`\textwidth` to `\Gm@tw` **only when `\linewidth=\textwidth`**
-(top level) so a locally-reduced `\linewidth` (nesting minipage/parbox) is
+`\columnwidth`/`\textwidth` to `\Gm@tw` **only when `\linewidth` is the
+class-default `\textwidth`** captured at the package's load (top level) so a
+locally-reduced `\linewidth` (nesting minipage/parbox) is
 preserved, and only inside the picture's group so the surrounding HTML flow is
-never touched. Whole feature is gated on `geometry` being loaded — zero effect
-on documents that do not use it. A paper-class binding that omitted geometry as
+never touched. Whole feature is gated on `geometry` or `fullpage` being loaded —
+zero effect on documents that use neither. A paper-class binding that omitted geometry as
 "visual-only" must now load it with the class's margins to benefit
 (`fairmeta_cls.rs`, which is why the boxes were 2:1 before).
 
@@ -2545,6 +2547,39 @@ content stays class-default — with every panel's stated width taken at that
 geometry too (#885, `install_panel_line`; before #885 `after_float` took
 `\Gm@tw` as the row width while the HTML-flow panels kept their 345pt-based
 widths, 2605.03152 S3.F2 3 | 1 for pdflatex's 2 | 2).
+
+**fullpage** (`fullpage_sty.rs`; Perl's `fullpage.sty.ltxml` ignores the
+options) computes fullpage.sty's page (`fullpage.sty:42-72`: `\paperwidth`
+less two margins of 1in, or 1.5cm under `cm`, the height less the head and
+foot registers its page-style options keep) into `\FP@textwidth`/
+`\FP@textheight` and hands them to the same injector: 469.75502pt inside a
+tikzpicture, pgfpicture or tcolorbox of an `[11pt]{article}`, the HTML flow
+360pt. The last page assignment sets the page, as the last `\textwidth`
+assignment does in TeX: each package's load (`install_svg_page` defines and runs
+`\FP@svgpage`/`\Gm@svgpage`) and geometry's `\geometry`, `\newgeometry` and a
+repeat load's options (`\Gm@opt`), which run `\Gm@svgpage` again
+(geometry.sty:1006, :1113-1116, :1130-1137 `\Gm@process`): fullpage after
+geometry gives fullpage's, a `\geometry{margin=3cm}` or `\newgeometry{margin=3cm}`
+after both geometry's 443.57848pt. Witness
+**arXiv:2211.09760** Fig. 1 (ar5iv issue 293): a `\textwidth` image in a node
+under a note and an arrow placed in cm, which landed off the image at 360pt.
+The panel rows (#885) keep `\Gm@tw` alone. In two columns fullpage's page is the
+picture's `\textwidth` and `\textheight` only; `\linewidth`, `\columnwidth` and
+`\hsize` keep the kernel's (345pt in a `[twocolumn]` article; pdflatex 229.8775pt
+in a column, a `figure*`'s `\linewidth` 469.75502pt), while geometry's sets them
+all, as before (a `figure*` right, a column picture the page's width: row
+GEOMTWOCOLPIC). Residuals: the text height is computed with the kernel's head and
+foot registers, all 0 (Perl's pool), so it is the PDF's only under `empty`, and
+above it by `\footskip` under the default `plain` (650.43001pt for 620.43001pt in
+a 10pt or 11pt article or a 12pt report, 700.50687pt for 670.50687pt in an
+a4paper article), by 12pt in amsart and acmart (650.43001pt for
+638.43001pt), by 25.29494pt in book (650.43001pt for 625.13507pt), and by the head
+and foot under `headings`/`myheadings` (650.43001pt for 583.43001pt);
+`\restoregeometry` is a no-op, so a picture after it keeps the `\newgeometry`
+page (pdflatex: the page at `\begin{document}`).
+Guards `perfect_kernel_batchfullpagewidth::{fullpage_options_set_the_text_width_in_svg_pictures,
+fullpage_sizes_a_graphic_in_a_tikzpicture, fullpage_after_geometry_sets_the_picture_page,
+a_later_geometry_command_sets_the_picture_page, fullpage_in_two_columns_keeps_the_column_widths}`.
 
 **Known residual**: a `\ttfamily` code box (2605.29955 Fig 1 right card) can
 still poke a few px past its border — the browser's monospace is wider than

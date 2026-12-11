@@ -1,0 +1,15 @@
+% witness: 2211.09760 (ar5iv issue 293, Fig. 1): the image a note's anchor (8.85,5.1) and an arrow's tip (6.47,3.2)
+%          are placed on, in cm, is fullpage's text width wide
+% oracle:  pdflatex 0 errors: the image 469.75502pt wide (fullpage.sty:63-64)
+% engines: rust MAIN1323 0 errors, `width=360.0pt`, the svg 498.13 wide (the arrow lands at 0.51 of the image's width
+%          against the PDF's 0.39); Perl's fullpage.sty.ltxml ignores the options (not run)
+% expect:  0 errors, 0 warnings; the graphic `width=469.75502pt`, the svg 650 x 487.5 (469.75502pt x 100/72.27 px)
+% status:  RED (MAIN1323) -> GREEN (FULLPAGEWIDTH)
+\documentclass[11pt]{article}
+\usepackage{fullpage,tikz}
+\begin{document}
+\begin{tikzpicture}
+\node[above right, inner sep=0] (image) at (0,0) {\includegraphics[width=\textwidth]{example-image}};
+\draw [->,line width=2pt] (8.8,4.8) to [out=180,in=90] (6.47,3.2);
+\end{tikzpicture}
+\end{document}
