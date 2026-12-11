@@ -388,21 +388,21 @@ pub struct Gullet {
   pub runtime:              Option<MouthRuntime>,
   pub mouthstack:           VecDeque<MouthRuntime>,
   pub pending_comments:     VecDeque<Token>,
-  pub token_limit:          Option<usize>,
+  pub token_limit:          Option<u64>,
   /// `--token-limit` or latexml.sty's `tokenlimit` set [`token_limit`](Self::token_limit): the source size no longer
   /// raises it ([`fix_token_limit`]).
   pub token_limit_fixed:    bool,
   /// Bytes of every source file opened so far this conversion — the basis
   /// of [`scale_token_limit_to_source`].
-  pub source_bytes_total:   usize,
+  pub source_bytes_total:   u64,
   pub pushback_limit:       Option<usize>,
-  pub progress:             usize,
+  pub progress:             u64,
   /// The value of [`progress`](Self::progress) at which [`read_internal_token_checked`] next has more to do than
   /// take a token off the pushback: the token limit, the deadline's period, the cycle guard's window. 0 asks for it
   /// to be worked out on the next read ([`Gullet::next_full_read`]), and a write to any of those fields sets it so.
-  full_read_at:             usize,
+  full_read_at:             u64,
   /// The value of [`progress`](Self::progress) past which a read fails, a budgeted run's ([`read_budget`]).
-  read_budget_at:           Option<usize>,
+  read_budget_at:           Option<u64>,
   /// A read failed for [`read_budget_at`](Self::read_budget_at).
   read_budget_spent:        bool,
   /// Token-progress floor above which [`cycle_guard`](Self::cycle_guard)
@@ -412,7 +412,7 @@ pub struct Gullet {
   /// the per-token fingerprint regime; the 20G `token_limit` remains the hard
   /// backstop. `#[derive(Default)]` would zero this (guard-always-on), so it is
   /// set explicitly in the constructor and the per-conversion reset.
-  pub cycle_guard_activate: usize,
+  pub cycle_guard_activate: u64,
   /// Windowed cycle detector over the expansion (read-token) stream — catches
   /// small-period infinite expansion loops (`\def\x{a\x}` etc.) far earlier
   /// and more cheaply than `token_limit`/`pushback_limit`. Gated on a high
@@ -703,7 +703,7 @@ pub fn insert_par_at_extra_brace(brace: Token) -> Result<Token> {
 }
 
 /// Set the token limit and reset progress. Returns previous (limit, progress) for restoration.
-pub fn set_token_limit(limit: Option<usize>) -> (Option<usize>, usize) {
+pub fn set_token_limit(limit: Option<u64>) -> (Option<u64>, u64) {
   let mut g = gullet_mut!();
   let prev = (g.token_limit, g.progress);
   g.token_limit = limit;
@@ -714,7 +714,7 @@ pub fn set_token_limit(limit: Option<usize>) -> (Option<usize>, usize) {
 
 /// An explicit token limit (the front end's `--token-limit`, latexml.sty's `tokenlimit`): kept as given, as
 /// `LATEXML_TOKEN_LIMIT` is, where [`scale_token_limit_to_source`] would raise a limit below the source's scaled one.
-pub fn fix_token_limit(limit: Option<usize>) {
+pub fn fix_token_limit(limit: Option<u64>) {
   set_token_limit(limit);
   gullet_mut!().token_limit_fixed = true;
 }
@@ -726,13 +726,13 @@ pub fn set_pushback_limit(limit: Option<usize>) { gullet_mut!().pushback_limit =
 /// telemetry basis for `token_limit` / `CYCLE_GUARD_ACTIVATE`; during one, the
 /// input a stretch of digestion consumed, for the stomach's box-cycle guard
 /// (`stomach.rs` `cycle_guard_record`).
-pub fn token_progress() -> usize { gullet!().progress }
+pub fn token_progress() -> u64 { gullet!().progress }
 
 /// Count `reads` tokens as read, where a run's reading is known without making it (the frontmatter's rehearsal of a
 /// text it rehearsed before): [`progress`](Gullet::progress) stands where the run would leave it, its limits read again.
 pub fn count_reads(reads: usize) {
   let mut g = gullet_mut!();
-  g.progress = g.progress.saturating_add(reads);
+  g.progress = g.progress.saturating_add(reads as u64);
   g.full_read_at = 0;
 }
 
@@ -745,7 +745,7 @@ pub fn count_reads(reads: usize) {
 pub fn read_budget(reads: usize) -> ReadBudget {
   let mut g = gullet_mut!();
   let start = g.progress;
-  g.read_budget_at = Some(start.saturating_add(reads));
+  g.read_budget_at = Some(start.saturating_add(reads as u64));
   g.read_budget_spent = false;
   g.full_read_at = 0;
   ReadBudget { start, reads }
@@ -753,7 +753,7 @@ pub fn read_budget(reads: usize) -> ReadBudget {
 
 /// What [`read_budget`] began; the budget is off once this is ended or dropped.
 pub struct ReadBudget {
-  start: usize,
+  start: u64,
   reads: usize,
 }
 
@@ -764,12 +764,13 @@ impl ReadBudget {
   /// as it found it. (A failed run's reset is that path's own.)
   pub fn end(self) -> ReadBudgetEnd {
     let mut g = gullet_mut!();
-    let at = g.read_budget_at.unwrap_or(usize::MAX);
-    let left = at.saturating_sub(g.progress);
+    let at = g.read_budget_at.unwrap_or(u64::MAX);
+    // (`left` past `usize::MAX` leaves no read: the budget's own `reads` is a `usize`)
+    let left = usize::try_from(at.saturating_sub(g.progress)).unwrap_or(usize::MAX);
     let reads = self.reads.saturating_sub(left);
     let over = g.read_budget_spent;
     if over {
-      g.progress = self.start.saturating_add(reads);
+      g.progress = self.start.saturating_add(reads as u64);
     }
     drop(g);
     ReadBudgetEnd { reads, over }
@@ -795,7 +796,7 @@ pub struct ReadBudgetEnd {
 }
 
 /// Restore the token limit and progress from a previous set_token_limit call.
-pub fn restore_token_limit(saved: (Option<usize>, usize)) {
+pub fn restore_token_limit(saved: (Option<u64>, u64)) {
   let mut g = gullet_mut!();
   g.token_limit = saved.0;
   g.progress = saved.1;
@@ -833,23 +834,23 @@ macro_rules! runtime {
 /// (completes at ~8e9 in 124 s with a 304 KB picture; pdflatex 83 s) and
 /// mislabelled it "infinite loop" with a 39-byte XML. True loops are still
 /// bounded by the wall clock, the cycle guards and the RSS cap.
-pub const DEFAULT_TOKEN_LIMIT: usize = 20_000_000_000;
+pub const DEFAULT_TOKEN_LIMIT: u64 = 20_000_000_000;
 
 /// Initialize the runaway-token backstop from the environment, falling back to
 /// [`DEFAULT_TOKEN_LIMIT`].
-fn default_token_limit() -> Option<usize> { default_token_limit_for(env_token_limit().as_deref()) }
+fn default_token_limit() -> Option<u64> { default_token_limit_for(env_token_limit().as_deref()) }
 
 /// `LATEXML_TOKEN_LIMIT`'s value, if set.
 fn env_token_limit() -> Option<String> { std::env::var("LATEXML_TOKEN_LIMIT").ok() }
 
 /// A `LATEXML_TOKEN_LIMIT` value as a number of tokens: one that is not a number counts as unset, both where the
 /// backstop starts ([`default_token_limit_for`]) and where the source size raises it ([`scale_token_limit_for`]).
-fn explicit_token_limit(value: Option<&str>) -> Option<usize> {
-  value.and_then(|v| v.parse::<usize>().ok())
+fn explicit_token_limit(value: Option<&str>) -> Option<u64> {
+  value.and_then(|v| v.parse::<u64>().ok())
 }
 
 /// The backstop a `LATEXML_TOKEN_LIMIT` `value` gives: its number, `0` none, else [`DEFAULT_TOKEN_LIMIT`].
-fn default_token_limit_for(value: Option<&str>) -> Option<usize> {
+fn default_token_limit_for(value: Option<&str>) -> Option<u64> {
   match explicit_token_limit(value) {
     Some(0) => None,
     Some(n) => Some(n),
@@ -872,12 +873,12 @@ fn default_token_limit_for(value: Option<&str>) -> Option<usize> {
 /// driver-only sizing never engaged. A numeric `LATEXML_TOKEN_LIMIT`,
 /// `--token-limit` or latexml.sty's `tokenlimit` ([`fix_token_limit`]) wins
 /// unchanged (including 0 = disabled).
-pub fn scale_token_limit_to_source(source_bytes: usize) {
+pub fn scale_token_limit_to_source(source_bytes: u64) {
   scale_token_limit_for(env_token_limit().as_deref(), source_bytes);
 }
 
 /// [`scale_token_limit_to_source`] under the `LATEXML_TOKEN_LIMIT` `value`.
-fn scale_token_limit_for(value: Option<&str>, source_bytes: usize) {
+fn scale_token_limit_for(value: Option<&str>, source_bytes: u64) {
   if explicit_token_limit(value).is_some() {
     return;
   }
@@ -1661,10 +1662,11 @@ enum CheckedRead {
 /// within that same window; both widths doubled with `MAX_WINDOW` 10 → 32, so
 /// the fingerprinted share stays 1/8. Bursts that end on their own inside an
 /// OFF window are, by definition, not infinite loops — the guard's only target.
-const CYCLE_GUARD_DUTY_PERIOD: usize = 32_768; // power of two (masked below)
-const CYCLE_GUARD_DUTY_ON: usize = 4_096;
-const _: () =
-  assert!(CYCLE_GUARD_DUTY_ON > crate::cycle_guard::MAX_WINDOW * crate::cycle_guard::REPEAT + 256);
+const CYCLE_GUARD_DUTY_PERIOD: u64 = 32_768; // power of two (masked below)
+const CYCLE_GUARD_DUTY_ON: u64 = 4_096;
+const _: () = assert!(
+  CYCLE_GUARD_DUTY_ON > (crate::cycle_guard::MAX_WINDOW * crate::cycle_guard::REPEAT + 256) as u64
+);
 
 /// Per-token combined step for all FOUR reader loops (`read_token`,
 /// `read_x_token`, `read_balanced`, `read_next_conditional`): resource
@@ -1729,7 +1731,7 @@ fn read_internal_token_checked(sink: CommentSink) -> Result<CheckedRead> {
 #[inline(never)]
 fn read_internal_token_full(mut sink: CommentSink) -> Result<CheckedRead> {
   enum Breach {
-    TokenLimit(usize),
+    TokenLimit(u64),
     PushbackLimit(usize),
     Cycle(usize, Token),
     Deadline,
@@ -1933,7 +1935,7 @@ fn read_budget_error() -> Result<CheckedRead> {
 impl Gullet {
   /// The next value of `progress` at which a read has anything to do but pop a token: [`next_due_read`], or 0 under
   /// `LATEXML_DEBUG_FATAL`, whose ring records every token.
-  fn next_full_read(&self) -> usize {
+  fn next_full_read(&self) -> u64 {
     if *DEBUG_FATAL {
       return 0;
     }
@@ -1948,9 +1950,9 @@ impl Gullet {
 /// The first count past `read` at which [`read_internal_token_full`]'s tests have something to do, by the count alone:
 /// past the token `limit`, a multiple of the deadline's period, or in one of the cycle guard's windows, phases
 /// 1..=`CYCLE_GUARD_DUTY_ON` of a period past its `floor`.
-fn next_due_read(read: usize, limit: Option<usize>, floor: usize) -> usize {
+fn next_due_read(read: u64, limit: Option<u64>, floor: u64) -> u64 {
   let deadline = (read | DEADLINE_CHECK_MASK) + 1;
-  let limit = limit.map_or(usize::MAX, |limit| limit.saturating_add(1));
+  let limit = limit.map_or(u64::MAX, |limit| limit.saturating_add(1));
   let guard = match read.checked_sub(floor) {
     None => floor + 1,
     Some(past) => {
@@ -1965,7 +1967,7 @@ fn next_due_read(read: usize, limit: Option<usize>, floor: usize) -> usize {
   deadline.min(limit).min(guard)
 }
 
-const DEADLINE_CHECK_MASK: usize = (1 << 16) - 1;
+const DEADLINE_CHECK_MASK: u64 = (1 << 16) - 1;
 
 /// TeX's limit on simultaneously open input files (`\input` files and `\scantokens` pseudo-files): `max_in_open`,
 /// texmf.cnf:868 (TL 2025; tex.web §328 `begin_file_reading` checks `in_open = max_in_open` before opening another).
@@ -1981,7 +1983,7 @@ pub const MAX_IN_OPEN: usize = 15;
 /// 42 s silent grind).
 #[cold]
 #[inline(never)]
-fn token_limit_fatal(limit: usize) -> Result<CheckedRead> {
+fn token_limit_fatal(limit: u64) -> Result<CheckedRead> {
   let msg = s!("Token limit of {} exceeded, infinite loop?", limit);
   if *DEBUG_FATAL {
     eprintln!("[debug-fatal] token limit tripped: {msg}");
@@ -2302,14 +2304,14 @@ fn read_token_after(first: CheckedRead) -> Result<Option<Token>> {
 /// packages legitimately reach ~100–155M (math0402448 xy-pic, 1805.03265 tikz-cd)
 /// and raise it to [`CYCLE_GUARD_ACTIVATE_GRAPHICS`] at load via
 /// [`raise_cycle_guard_activate`], the 20G `token_limit` staying the backstop.
-const CYCLE_GUARD_ACTIVATE: usize = 20_000_000;
+const CYCLE_GUARD_ACTIVATE: u64 = 20_000_000;
 
 /// Cycle-guard activation floor for graphics-heavy bindings (pgf/tikz/xy).
 /// These packages legitimately expand 100M+ tokens; this floor sits above the
 /// heaviest measured healthy graphics doc (1805.03265 tikz-cd ~155M) so they
 /// stay out of the per-token fingerprint regime, while remaining far below the
 /// 20G `token_limit` backstop. Raised — never lowered — per [`raise_cycle_guard_activate`].
-pub const CYCLE_GUARD_ACTIVATE_GRAPHICS: usize = 150_000_000;
+pub const CYCLE_GUARD_ACTIVATE_GRAPHICS: u64 = 150_000_000;
 
 /// Raise the cycle-guard activation floor for the current (thread-local) gullet,
 /// only ever upward. Called from graphics package bindings (pgf/tikz/xy) whose
@@ -2317,7 +2319,7 @@ pub const CYCLE_GUARD_ACTIVATE_GRAPHICS: usize = 150_000_000;
 /// Idempotent and order-independent: loading several graphics packages just
 /// re-asserts the same floor. The per-conversion reset (`initialize_gullet`)
 /// restores the default so the raise does not leak across documents.
-pub fn raise_cycle_guard_activate(floor: usize) {
+pub fn raise_cycle_guard_activate(floor: u64) {
   let mut g = gullet_mut!();
   if floor > g.cycle_guard_activate {
     g.cycle_guard_activate = floor;
@@ -6777,7 +6779,7 @@ mod token_limit_tests {
   }
 
   /// What [`read_internal_token_full`] tests per count, spelled as it spells them.
-  fn is_due(count: usize, limit: Option<usize>, floor: usize) -> bool {
+  fn is_due(count: u64, limit: Option<u64>, floor: u64) -> bool {
     limit.is_some_and(|limit| count > limit)
       || count & DEADLINE_CHECK_MASK == 0
       || (count > floor
@@ -6787,10 +6789,10 @@ mod token_limit_tests {
   /// Runs `reads` counts from `start` as the read does, and fails if a due count takes the fast path. `change` is what
   /// a writer of the limit or floor does at one count: sets them and resets `full_read_at`.
   fn no_due_count_takes_the_fast_path(
-    start: usize,
-    reads: usize,
-    (mut limit, mut floor): (Option<usize>, usize),
-    change: Option<(usize, Option<usize>, usize)>,
+    start: u64,
+    reads: u64,
+    (mut limit, mut floor): (Option<u64>, u64),
+    change: Option<(u64, Option<u64>, u64)>,
   ) {
     let mut full_read_at = 0;
     for count in start + 1..=start + reads {
@@ -6910,6 +6912,45 @@ mod token_limit_tests {
     assert_eq!(scaled(None), Some(30_000_000 * 1000));
     assert_eq!(scaled(Some("5000")), Some(5000));
     assert_eq!(scaled(Some("0")), None);
+    initialize_gullet();
+  }
+
+  /// Tokens are counted in `u64` on every target (issue 1326: a `usize` 20G default did not compile where `usize` is
+  /// 32 bits, and a `usize` count stops short of any limit past `u32::MAX` there): a `LATEXML_TOKEN_LIMIT` past
+  /// `u32::MAX` is kept exactly, the count runs past `u32::MAX`, and the backstop trips at the limit.
+  #[test]
+  fn token_limits_and_counts_past_u32_max_are_exact() {
+    const PAST_U32: u64 = 5_000_000_000;
+    assert_eq!(default_token_limit_for(None), Some(20_000_000_000));
+    assert_eq!(explicit_token_limit(Some("5000000000")), Some(PAST_U32));
+    assert_eq!(default_token_limit_for(Some("5000000000")), Some(PAST_U32));
+    // (the source's bytes scale the default past `u32::MAX` too: 30M bytes give 30G)
+    initialize_gullet();
+    gullet_mut!().token_limit = default_token_limit_for(None);
+    scale_token_limit_for(None, 30_000_000);
+    let scaled: Option<u64> = gullet_root().borrow().token_limit;
+    assert_eq!(scaled, Some(30_000_000_000));
+    initialize_report();
+    let limit = default_token_limit_for(Some("5000000002"));
+    let saved = set_token_limit(None);
+    restore_token_limit((limit, PAST_U32));
+    let tripped = reading_from_mouth(Mouth::default(), || {
+      unread(Tokens::new(vec![T_LETTER!("a"); 3]));
+      assert_eq!(read_token()?, Some(T_LETTER!("a")));
+      assert_eq!(read_token()?, Some(T_LETTER!("a")));
+      let progress: u64 = token_progress();
+      assert_eq!(progress, PAST_U32 + 2);
+      read_token()
+    })
+    .unwrap_err();
+    assert!(matches!(tripped.category, ErrorCategory::TokenLimit));
+    assert_eq!(
+      tripped.message,
+      "Token limit of 5000000002 exceeded, infinite loop?"
+    );
+    assert!(take_last_resource_fatal().is_some());
+    restore_token_limit(saved);
+    initialize_report();
     initialize_gullet();
   }
 

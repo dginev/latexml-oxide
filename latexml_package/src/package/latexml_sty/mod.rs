@@ -747,7 +747,7 @@ LoadDefinitions!({
   // Apply limit options from keyvals (Perl L97-108: `$LaTeXML::…_LIMIT = int(…)`, so 0 lifts a limit; it is how a
   // user restores Perl's unlimited `\if`/absorb defaults under the front ends' ar5iv values, OD #1080).
   let limit_of =
-    |key: &str| lookup_value(key).map(|v| v.to_string().trim().parse::<usize>().unwrap_or(0));
+    |key: &str| lookup_value(key).map(|v| v.to_string().trim().parse::<u64>().unwrap_or(0));
   if let Some(limit) = limit_of("KV@LTXML@tokenlimit") {
     // Kept as given, as `--token-limit` is: Perl's `$LaTeXML::TOKEN_LIMIT`, which no later file open raises.
     fix_token_limit((limit > 0).then_some(limit));
@@ -759,7 +759,8 @@ LoadDefinitions!({
     set_absorb_limit(limit as i64);
   }
   if let Some(limit) = limit_of("KV@LTXML@pushbacklimit") {
-    set_pushback_limit((limit > 0).then_some(limit));
+    // (a pushback past `usize::MAX` tokens cannot be held: a larger limit is none)
+    set_pushback_limit((limit > 0).then(|| usize::try_from(limit).unwrap_or(usize::MAX)));
   }
 
   // Perl latexml.sty.ltxml L86-96: \lx@save@parameter{key}{value} records a

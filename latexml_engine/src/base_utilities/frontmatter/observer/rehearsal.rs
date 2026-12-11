@@ -1375,7 +1375,7 @@ pub(in crate::base_utilities) fn rehearse_call(
     && FOOTNOTE_STEPS.with(Cell::get) == 0
   {
     let reads = left - READS_LEFT.get();
-    if token_progress() == progress + reads {
+    if token_progress() == progress + reads as u64 {
       seen.0.insert(key, (value.clone(), reads));
     }
   }

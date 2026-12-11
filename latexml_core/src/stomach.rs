@@ -752,14 +752,14 @@ pub struct Stomach {
   /// past any flushed-document size. See [`crate::cycle_guard`].
   cycle_guard:         crate::cycle_guard::CycleGuard,
   /// The gullet's token progress at the last box the cycle guard recorded.
-  cycle_progress:      usize,
+  cycle_progress:      u64,
   /// The tokens read for each recorded box ([`crate::cycle_guard::SpanHistory`]):
   /// a box period is a loop only when its input repeats too.
   cycle_spans:         crate::cycle_guard::SpanHistory,
   /// The same spans without the register values read: a loop whose counters move repeats these (OD #538).
   cycle_spans_raw:     crate::cycle_guard::SpanHistory,
   /// Boxes the cycle guard has recorded this conversion, the clock `cycle_stuck` is measured on.
-  cycle_records:       usize,
+  cycle_records:       u64,
   /// How long a box period whose spans repeat with their register values has held (`STOMACH_CYCLE_HOLD_STUCK`).
   cycle_stuck:         crate::cycle_guard::Persistence,
   /// How long, in tokens read, a box period whose spans repeat register values aside has held
@@ -3188,7 +3188,7 @@ pub fn digest_speculatively<T>(
 /// with a clean Fatal long before the RSS soft cap. Caller must already hold
 /// the stomach borrow and have appended past the activation size.
 #[inline]
-fn cycle_guard_record(st: &mut Stomach, d: &Digested, progress: usize) {
+fn cycle_guard_record(st: &mut Stomach, d: &Digested, progress: u64) {
   // Once a fatal is pending, further detection work is pointless — the raise
   // happens at the NEXT `check_timeout` tick, which (since PR #249 review
   // P2-6) every digestion loop runs per iteration (`digest_next_body`,
@@ -3259,7 +3259,8 @@ fn cycle_guard_record(st: &mut Stomach, d: &Digested, progress: usize) {
     // `\advance\cdbfl1 \repeat` (0805.0686, 0808.1477, 1812.11491, math0609583), so a longer finite loop is left to run.
     // A line read by `\read`/`\readline` moves both spans, so a loop over a file's equal lines is no loop
     // (repro expansion-primitives/cycle_guard_read_loop_lines).
-    let span = progress.saturating_sub(st.cycle_progress);
+    // (a box's span past `usize::MAX` tokens is the longest one, on a 32-bit target)
+    let span = usize::try_from(progress.saturating_sub(st.cycle_progress)).unwrap_or(usize::MAX);
     st.cycle_spans
       .push(span, crate::cycle_guard::take_span_salt());
     st.cycle_spans_raw
@@ -3468,13 +3469,13 @@ const STOMACH_CYCLE_ACTIVATE: usize = 50_000;
 /// How long, in boxes recorded, a box period from repeating input — register values and all — must hold before it
 /// is a loop: as long again as the activation size, so a finite run of repeated data (2210.07754's pgfplots table,
 /// a thousand equal rows of 13 boxes) ends first, and a loop that changes nothing still stops near 100k boxes.
-const STOMACH_CYCLE_HOLD_STUCK: usize = STOMACH_CYCLE_ACTIVATE;
+const STOMACH_CYCLE_HOLD_STUCK: u64 = STOMACH_CYCLE_ACTIVATE as u64;
 /// How long, in tokens read, a box period from input that repeats only register values aside must hold: a counter
 /// moves, so the period cannot tell a finite `\loop` from a runaway (TeX itself stops an unshipped list only at main
 /// memory, "TeX capacity exceeded"). Measured in work, not boxes: a finite loop printing letters reads ~3 tokens a box
 /// (190k tokens for 66k boxes, `cycle_guard_counter_loop_boxes`), Taylor's `\reformatrow` ~150 and its cost grows
 /// with the list (150k boxes took 100 s), so a box count long enough for the one kept the other past the deadline.
-const STOMACH_CYCLE_HOLD_MOVING: usize = 2_000_000;
+const STOMACH_CYCLE_HOLD_MOVING: u64 = 2_000_000;
 /// The longest box window the moving class looks at: 0.8.0's `cycle_guard::MAX_WINDOW`, where every such period was
 /// a loop at once, so the hold only makes it later. Past it a finite counter loop of 12 boxes can run past both
 /// the activation and the hold (30,000 × 12 boxes) and end. A finite 2-box counter loop still Fatals past about

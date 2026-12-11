@@ -320,7 +320,7 @@ impl CycleGuard {
 /// inside the hold is no loop; one that runs past it still reads as one.
 #[derive(Default)]
 pub struct Persistence {
-  since: Option<usize>,
+  since: Option<u64>,
 }
 
 impl Persistence {
@@ -329,7 +329,7 @@ impl Persistence {
 
   /// Note a check at clock reading `now` that saw the period (`holds`) or not; how long the run has held.
   #[inline]
-  pub fn note(&mut self, holds: bool, now: usize) -> usize {
+  pub fn note(&mut self, holds: bool, now: u64) -> u64 {
     if holds {
       now.saturating_sub(*self.since.get_or_insert(now))
     } else {
