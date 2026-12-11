@@ -81,7 +81,8 @@ fn missing_listing_file_is_an_io_error() {
     &xml,
     "listing",
     &[r#"dataname="listings-nonexistent-b.txt""#],
-    r#"<listing class="ltx_lstlisting" dataencoding="base64" datamimetype="text/plain" dataname="listings-nonexistent-b.txt"/>"#,
+    // (tcolorbox's `tcblatex` style sets `breaklines`, tcblistings.code.tex:38)
+    r#"<listing class="ltx_lstlisting ltx_lst_breaklines" dataencoding="base64" datamimetype="text/plain" dataname="listings-nonexistent-b.txt"/>"#,
   );
 }
 

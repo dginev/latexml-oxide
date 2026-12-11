@@ -3921,7 +3921,7 @@ LoadDefinitions!({
   // OXIDIZED_DESIGN_DIVERGENCES #813). A tcolorbox listing box notes its own step again where its phantom code runs
   // (`with_tcb_phantom`, `\lx@lst@renote@raw@refstep`; 2609.20563).
   DefConstructor!("\\@@listings@block {} {} {}",
-    "<ltx:listing class='ltx_lstlisting' data='#lstdata' datamimetype='#lstmime' \
+    "<ltx:listing class='#lstclass' data='#lstdata' datamimetype='#lstmime' \
      dataencoding='#lstenc' dataname='#3' cssstyle='#cssstyle' framed='#framed' \
      framecolor='#framecolor'>#2</ltx:listing>",
     mode => "internal_vertical",
@@ -3949,7 +3949,12 @@ LoadDefinitions!({
       // The listing's own settings, for its size ([`lst_block_size`]), read while they are in force.
       props.insert("lst_aboveskip", Stored::Dimension(lst_skip("aboveskip")?));
       props.insert("lst_belowskip", Stored::Dimension(lst_skip("belowskip")?));
-      props.insert("lst_breaklines", Stored::Bool(lst_get_boolean("breaklines")));
+      let breaklines = lst_get_boolean("breaklines");
+      props.insert("lst_breaklines", Stored::Bool(breaklines));
+      // A line longer than `\linewidth` breaks (lstmisc.sty:1308-1326), so the HTML wraps it (`ltx_lst_breaklines`;
+      // 2203.13474, ar5iv issue 130). Perl's listing never breaks.
+      let class = if breaklines { "ltx_lstlisting ltx_lst_breaklines" } else { "ltx_lstlisting" };
+      props.insert("lstclass", Stored::String(pin(class)));
       if let Some(frame) = lst_frame_sides(&lst_get_literal("frame")) {
         let margin = Some(lst_get_literal("framesep"));
         props.0.extend(framed_properties(FramedOptions { frame: Some(frame), margin, ..FramedOptions::default() }).0);

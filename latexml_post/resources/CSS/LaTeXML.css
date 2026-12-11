@@ -477,6 +477,10 @@ dl.ltx_description.ltx_description_multiline > dd.ltx_item { grid-column:2; marg
 .ltx_inline-block.ltx_leaderfill { display:block; }
 .ltx_listingline { white-space:nowrap; min-height:1em; }
 .ltx_lst_space { white-space: pre; }
+/* listings' breaklines=true breaks a line longer than \linewidth (lstmisc.sty:1308-1326): at its spaces, else
+   inside a word. */
+.ltx_listing.ltx_lst_breaklines .ltx_listingline { white-space:pre-wrap; overflow-wrap:anywhere; }
+.ltx_listing.ltx_lst_breaklines .ltx_lst_space { white-space:pre-wrap; }
 .ltx_lst_numbers_left .ltx_listingline .ltx_tag {
     user-select: none;
     background-color:transparent;
@@ -731,6 +735,8 @@ span.ltx_eqn_table > span:not([class]) > .ltx_eqn_row > .ltx_eqn_cell[colspan]:o
    line's \parbox, `pre` would render the markup's newlines as blank lines: the
    box is `normal`, its paragraph's text `pre-wrap` (wraps, keeps the spaces). */
 .ltx_verbatim { white-space:pre; }
+/* An obeyed space that breaks (spverbatim's `\mbox{}\space`, latex.ltx `\@vobeyspaces`) wraps the line there. */
+.ltx_verbatim.ltx_verbatim_breakspaces { white-space:pre-wrap; }
 code.ltx_verbatim { white-space:pre-wrap; overflow-wrap:break-word; }
 .ltx_td code.ltx_verbatim, .ltx_th code.ltx_verbatim { white-space:pre; }
 .ltx_verbatim .ltx_parbox { white-space:normal; }

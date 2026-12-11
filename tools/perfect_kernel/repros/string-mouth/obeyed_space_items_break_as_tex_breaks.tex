@@ -1,0 +1,44 @@
+% witness: 2302.04761 (spverbatim's `\mbox{}\space`, ar5iv issue 341); the shapes below are the obeyed spaces a
+%          package can set, each read as the items TeX appends (tex.web 866-868)
+% oracle:  pdflatex 0 errors; Overfull per verbatim: \hbox{\ } 227pt, \mbox{\space} 227pt, \nobreakspace\space 337pt,
+%          \kern0pt\space 117pt (the unit eats the space), \penalty10000\space 117pt (the number eats it) do not
+%          break; \penalty0\  17pt, \penalty\z@\  (in a macro) 17pt, \hskip.5em 17pt break
+% engines: rust OVERFLOWWRAP r0 = the first four marked (it read inside the box, took glue after glue and a kern as
+%          breakpoints), the two penalties unmarked (their number was skipped), \hskip unmarked; MAIN1317 marks none;
+%          Perl binds every obeyed space to \nobreakspace (no break)
+% expect:  0 errors; only the verbatims of \penalty0, \penalty\z@ and \hskip.5em are ltx_verbatim_breakspaces
+% status:  RED (OVERFLOWWRAP r0) -> GREEN (OVERFLOWWRAP r1)
+\documentclass{article}
+\makeatletter
+\begingroup\catcode`|=0 \catcode`[=1 \catcode`]=2 \catcode`\{=12 \catcode`\}=12 \catcode`\\=12
+|gdef|tv@x#1\end{tv}[#1|end[tv]]
+|endgroup
+\newenvironment{tv}[1]{\def\@xobeysp{#1}\let\@xverbatim\tv@x\verbatim}{}
+\def\zeropenaltyspace{\penalty\z@\ }
+\makeatother
+\begin{document}
+\begin{tv}{\hbox{\ }}
+aaaa bbbb cccc dddd eeee ffff gggg hhhh iiii jjjj kkkk llll mmmm nnnn oooo pppp qqqq rrrr ssss tttt uuuu vvvv
+\end{tv}
+\begin{tv}{\mbox{\space}}
+aaaa bbbb cccc dddd eeee ffff gggg hhhh iiii jjjj kkkk llll mmmm nnnn oooo pppp qqqq rrrr ssss tttt uuuu vvvv
+\end{tv}
+\begin{tv}{\nobreakspace\space}
+aaaa bbbb cccc dddd eeee ffff gggg hhhh iiii jjjj kkkk llll mmmm nnnn oooo pppp qqqq rrrr ssss tttt uuuu vvvv
+\end{tv}
+\begin{tv}{\kern0pt\space}
+aaaa bbbb cccc dddd eeee ffff gggg hhhh iiii jjjj kkkk llll mmmm nnnn oooo pppp qqqq rrrr ssss tttt uuuu vvvv
+\end{tv}
+\begin{tv}{\penalty10000\space}
+aaaa bbbb cccc dddd eeee ffff gggg hhhh iiii jjjj kkkk llll mmmm nnnn oooo pppp qqqq rrrr ssss tttt uuuu vvvv
+\end{tv}
+\begin{tv}{\penalty0\ }
+aaaa bbbb cccc dddd eeee ffff gggg hhhh iiii jjjj kkkk llll mmmm nnnn oooo pppp qqqq rrrr ssss tttt uuuu vvvv
+\end{tv}
+\begin{tv}{\zeropenaltyspace}
+aaaa bbbb cccc dddd eeee ffff gggg hhhh iiii jjjj kkkk llll mmmm nnnn oooo pppp qqqq rrrr ssss tttt uuuu vvvv
+\end{tv}
+\begin{tv}{\hskip.5em}
+aaaa bbbb cccc dddd eeee ffff gggg hhhh iiii jjjj kkkk llll mmmm nnnn oooo pppp qqqq rrrr ssss tttt uuuu vvvv
+\end{tv}
+\end{document}

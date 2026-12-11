@@ -100,11 +100,12 @@ fn raw_tcblisting_read_back_is_not_listed() {
     &["class=\"ltx_minipage\""],
     r##"<inline-block class="ltx_minipage" vattach="bottom" width="31.37em"><p><text color="#FFFFFF">Plain Title</text></p></inline-block>"##,
   );
+  // (tcolorbox's `tcblatex` style sets `breaklines`, tcblistings.code.tex:38)
   assert_element(
     &xml,
     "listing",
     &["dataname=\"t.listing\""],
-    r##"<listing class="ltx_lst_language_TeX_LaTeX ltx_lstlisting" data="eCA9IDE=" dataencoding="base64" datamimetype="text/plain" dataname="t.listing"><listingline xml:id="lstnumberx1"><text class="ltx_lst_identifier" color="#000000" font="typewriter" fontsize="90%">x</text><text class="ltx_lst_space" color="#000000" font="typewriter" fontsize="90%"> </text><text color="#000000" font="typewriter" fontsize="90%">=</text><text class="ltx_lst_space" color="#000000" font="typewriter" fontsize="90%"> </text><text color="#000000" font="typewriter" fontsize="90%">1</text></listingline></listing>"##,
+    r##"<listing class="ltx_lst_breaklines ltx_lst_language_TeX_LaTeX ltx_lstlisting" data="eCA9IDE=" dataencoding="base64" datamimetype="text/plain" dataname="t.listing"><listingline xml:id="lstnumberx1"><text class="ltx_lst_identifier" color="#000000" font="typewriter" fontsize="90%">x</text><text class="ltx_lst_space" color="#000000" font="typewriter" fontsize="90%"> </text><text color="#000000" font="typewriter" fontsize="90%">=</text><text class="ltx_lst_space" color="#000000" font="typewriter" fontsize="90%"> </text><text color="#000000" font="typewriter" fontsize="90%">1</text></listingline></listing>"##,
   );
   assert!(!xml.contains("<float"), "{xml}");
   assert!(!xml.contains(".listing</toccaption>"), "{xml}");

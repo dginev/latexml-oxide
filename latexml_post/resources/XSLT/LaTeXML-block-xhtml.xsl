@@ -165,6 +165,10 @@
   </xsl:template>
 
 
+  <!-- A line's tags hold only ltx:tag elements: their whitespace is the XML's indentation, which a line keeping its
+       spaces (white-space:pre or pre-wrap) shows as blank rows before the code (OXIDIZED_DESIGN_DIVERGENCES #1298). -->
+  <xsl:template match="ltx:listingline/ltx:tags/text()[not(normalize-space())]"/>
+
   <xsl:preserve-space elements="ltx:listingline"/>
   <xsl:template match="ltx:listingline">
     <xsl:param name="context"/>

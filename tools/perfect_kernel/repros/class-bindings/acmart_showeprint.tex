@@ -1,0 +1,16 @@
+% witness: 2108.07258 (main.bbl, ACM-Reference-Format; ar5iv issue 277: a long eprint URL scrolled the page)
+% oracle:  pdflatex 0 errors; acmart.cls:3595-3608 `\showeprint` links an arXiv eprint (`arXiv:\href{…/abs/#2}{#2}`)
+%          and prints another archive's as `#1:#2`; the .bbl's `\providecommand` fallback is not used
+% engines: rust MAIN1317 = the fallback's plain `arXiv:#2` text, no link; Perl the same (its acmart binding has none)
+% expect:  0 errors; arXiv eprints are ltx:ref links to https://arxiv.org/abs/<id>, `[hal]` prints hal:<id>
+% status:  RED (MAIN1317) -> GREEN (OVERFLOWWRAP)
+\documentclass[acmsmall,screen]{acmart}
+\begin{document}
+\title{T}\author{A}\maketitle
+\providecommand\showeprint[2][]{arXiv:#2}
+\begin{thebibliography}{9}
+\bibitem{a} One. \showeprint[arxiv]{2107.06955}
+\bibitem{b} Two. \showeprint{https://doi.org/10.1/x}
+\bibitem{c} Three. \showeprint[hal]{hal-01234567}
+\end{thebibliography}
+\end{document}

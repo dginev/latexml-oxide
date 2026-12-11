@@ -1179,11 +1179,27 @@ pub(crate) fn load() -> Result<()> {
   // produced `section 1` (regular space) instead of `section\u{00A0}1`.
   Let!("\\nobreakspace", "\\lx@nobreakspace");
 
-  DefPrimitive!("\\@vobeyspaces", {
+  // latex.ltx:15431: the obeyed space is `\@xobeysp` as it stands now (Perl latex_constructs.pool.ltxml:1796 binds
+  // `\nobreakspace`, the default), so spverbatim.sty:43's `\mbox{}\space` is a breakable space, and its verbatim is
+  // marked so the HTML wraps there, as pdflatex does (2302.04761, ar5iv issue 341; OXIDIZED_DESIGN_DIVERGENCES #1298).
+  DefPrimitive!("\\@vobeyspaces", sub[_args] {
     AssignCatcode!(' ', Catcode::ACTIVE);
-    Let!(&T_ACTIVE!(' '), T_CS!("\\nobreakspace"));
+    Let!(&T_ACTIVE!(' '), T_CS!("\\@xobeysp"));
+    if obeyed_space_breaks() {
+      return Ok(digest(Tokens!(T_CS!("\\lx@verbatim@breakspaces")))?.unlist());
+    }
+    Ok(Vec::new())
   });
   DefMacro!("\\@xobeysp", "\\nobreakspace");
+  // The verbatim being read breaks its lines at its spaces (`ltx_verbatim_breakspaces`, `white-space:pre-wrap`).
+  DefConstructor!("\\lx@verbatim@breakspaces", "",
+    reversion => "",
+    after_construct => sub[document, _whatsit] {
+      let mut node = document.get_node().clone();
+      if document::get_node_qname(&node) == pin!("ltx:verbatim") {
+        document.add_class(&mut node, "ltx_verbatim_breakspaces")?;
+      }
+    });
 
   // WARNING: Need to be careful about what catcodes are active here
   // And clearly separate expansion from digestion
@@ -1249,6 +1265,239 @@ pub(crate) fn load() -> Result<()> {
   DefMacro!(T_CS!("\\normalsfcodes"), None, Tokens!());
 
   Ok(())
+}
+
+/// What a horizontal list ends with, for a break at the glue that comes next (tex.web §866-868).
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum ListEnd {
+  /// A character, box, rule or whatsit: the glue after it is a breakpoint.
+  Item,
+  /// Glue, a kern or a `\penalty` of 10000 or more: the glue after it is none.
+  Discardable,
+}
+
+/// Whether TeX may break a line at an obeyed space, `\@xobeysp`, read as the items it appends after a character
+/// (tex.web §866-868); OXIDIZED_DESIGN_DIVERGENCES #1298 lists what it reads and its known misses.
+fn obeyed_space_breaks() -> bool {
+  let is = |token: &Token, name: &str| x_equals(token, &T_CS!(name));
+  // the tokens still to read, the next last
+  let mut pending = vec![T_CS!("\\@xobeysp")];
+  let mut end = ListEnd::Item;
+  let mut budget = 256;
+  while let Some(token) = pending.pop() {
+    budget -= 1;
+    if budget == 0 {
+      return false;
+    }
+    let glue = match token.get_catcode() {
+      Catcode::SPACE => true,
+      Catcode::BEGIN | Catcode::END => continue,
+      Catcode::CS | Catcode::ACTIVE => is(&token, "\\ ") || is(&token, "\\hskip"),
+      _ => {
+        end = ListEnd::Item;
+        continue;
+      },
+    };
+    if glue {
+      if end == ListEnd::Item {
+        return true;
+      }
+      if is(&token, "\\hskip") {
+        // its glue specification is not read: whatever follows it is not known
+        return false;
+      }
+      end = ListEnd::Discardable;
+    } else if is(&token, "\\penalty") {
+      match read_int(&mut pending) {
+        Some(n) if n < 10000 => return true,
+        Some(_) => end = ListEnd::Discardable,
+        None => return false,
+      }
+    } else if is(&token, "\\nobreak") {
+      end = ListEnd::Discardable;
+    } else if is(&token, "\\lx@nobreakspace") || is(&token, "\\lx@NBSP") {
+      // latex.ltx:9411-9419 `\nobreak\ `: a penalty and its glue
+      end = ListEnd::Discardable;
+    } else if is(&token, "\\char") {
+      if read_int(&mut pending).is_none() {
+        return false;
+      }
+      end = ListEnd::Item;
+    } else if is(&token, "\\relax") || is(&token, "\\leavevmode") {
+      // nothing, in a paragraph
+    } else if is(&token, "\\kern") {
+      return false;
+    } else {
+      match lookup_definition(&token).ok().flatten() {
+        Some(defn) if defn.is_expandable() => match parameterless_body(defn.as_ref()) {
+          Some(body) => pending.extend(body),
+          None => return false,
+        },
+        // an unexpandable command (a box, a character) and the group it reads: one item, not read inside
+        Some(defn) => {
+          let takes_arguments = defn
+            .get_parameters()
+            .is_some_and(|p| !p.get_parameters().is_empty());
+          let opens_group = |pending: &Vec<Token>| {
+            pending
+              .last()
+              .is_some_and(|t| t.get_catcode() == Catcode::BEGIN)
+          };
+          if takes_arguments && !(opens_group(&pending) && skip_group(&mut pending)) {
+            return false;
+          }
+          end = ListEnd::Item;
+        },
+        None => match lookup_meaning(&token) {
+          // `\let` to a character or a space (`\@sptoken`)
+          Some(Stored::Token(meaning)) => pending.push(meaning),
+          _ => return false,
+        },
+      }
+    }
+  }
+  false
+}
+
+/// The body of a parameterless macro, the next token last; `None` for any other definition.
+fn parameterless_body(defn: &dyn Definition) -> Option<Vec<Token>> {
+  match (defn.get_parameters(), defn.get_expansion()) {
+    (params, Some(ExpansionBody::Tokens(body)))
+      if params.is_none_or(|p| p.get_parameters().is_empty()) =>
+    {
+      Some(body.unlist_ref().iter().rev().cloned().collect())
+    },
+    _ => None,
+  }
+}
+
+/// Drops the balanced group that opens `pending` (the next token last); false when it does not close.
+fn skip_group(pending: &mut Vec<Token>) -> bool {
+  let mut depth = 0usize;
+  while let Some(token) = pending.pop() {
+    match token.get_catcode() {
+      Catcode::BEGIN => depth += 1,
+      Catcode::END => {
+        depth -= 1;
+        if depth == 0 {
+          return true;
+        }
+      },
+      _ => {},
+    }
+  }
+  false
+}
+
+/// Reads the integer a `\penalty` or `\char` reads from `pending` (the next token last), as `scan_int` does
+/// (tex.web §440-445): signs and spaces, then digits (`'` octal, `"` hex, `` ` `` a character code) and the one space
+/// ending them, a parameterless macro expanded, or an internal integer (`\@M`, `\z@`, a count register). `None` when
+/// it is none of these.
+fn read_int(pending: &mut Vec<Token>) -> Option<i64> {
+  let mut negative = false;
+  let mut budget = 64;
+  loop {
+    budget -= 1;
+    if budget == 0 {
+      return None;
+    }
+    let token = pending.pop()?;
+    match token.get_catcode() {
+      Catcode::SPACE => continue,
+      Catcode::OTHER if token.with_str(|s| s == "+") => continue,
+      Catcode::OTHER if token.with_str(|s| s == "-") => {
+        negative = !negative;
+        continue;
+      },
+      Catcode::OTHER => {
+        let (radix, first) = match token.with_str(ToString::to_string).as_str() {
+          "'" => (8, None),
+          "\"" => (16, None),
+          "`" => {
+            let code = pending
+              .pop()?
+              .with_str(|s| s.chars().last().map(|c| i64::from(u32::from(c))))?;
+            skip_one_space(pending);
+            return Some(if negative { -code } else { code });
+          },
+          s => (10, s.chars().next().and_then(|c| c.to_digit(10))),
+        };
+        if radix == 10 && first.is_none() {
+          return None;
+        }
+        let mut value = i64::from(first.unwrap_or(0));
+        let mut digits = first.is_some();
+        while let Some(digit) = pending.last().and_then(|t| {
+          let upper = radix == 16 && t.get_catcode() == Catcode::LETTER;
+          if t.get_catcode() == Catcode::OTHER || upper {
+            t.with_str(|s| {
+              let mut chars = s.chars();
+              // TeX's hex digits are 0-9 and A-F (tex.web §445)
+              match (chars.next(), chars.next()) {
+                (Some(c), None) if !c.is_ascii_lowercase() => c.to_digit(radix),
+                _ => None,
+              }
+            })
+          } else {
+            None
+          }
+        }) {
+          pending.pop();
+          value = value
+            .saturating_mul(i64::from(radix))
+            .saturating_add(i64::from(digit));
+          digits = true;
+        }
+        if !digits {
+          return None;
+        }
+        skip_one_space(pending);
+        return Some(if negative { -value } else { value });
+      },
+      Catcode::CS | Catcode::ACTIVE => match lookup_definition(&token).ok().flatten() {
+        Some(defn) if defn.is_expandable() => pending.extend(parameterless_body(defn.as_ref())?),
+        Some(defn)
+          if defn.is_register()
+            && defn
+              .get_parameters()
+              .is_none_or(|p| p.get_parameters().is_empty()) =>
+        {
+          let value = match defn.value_of(Vec::new())? {
+            value @ (RegisterValue::Number(_)
+            | RegisterValue::Dimension(_)
+            | RegisterValue::Glue(_)
+            | RegisterValue::MuDimension(_)
+            | RegisterValue::MuGlue(_)) => value.value_of(),
+            _ => return None,
+          };
+          return Some(if negative { -value } else { value });
+        },
+        _ => return None,
+      },
+      _ => return None,
+    }
+  }
+}
+
+/// Drops the one optional space after a number, expanding parameterless macros to find it (tex.web §443: `\penalty
+/// 10000\space` is a penalty only).
+fn skip_one_space(pending: &mut Vec<Token>) {
+  for _ in 0..64 {
+    let Some(token) = pending.last() else { return };
+    if token.get_catcode() == Catcode::SPACE {
+      pending.pop();
+      return;
+    }
+    let Some(body) = lookup_definition(token)
+      .ok()
+      .flatten()
+      .and_then(|defn| parameterless_body(defn.as_ref()))
+    else {
+      return;
+    };
+    pending.pop();
+    pending.extend(body);
+  }
 }
 
 /// Closes the innermost open `\trivlist` list begun at group level `level` or deeper (the one an `\endtrivlist` ends).

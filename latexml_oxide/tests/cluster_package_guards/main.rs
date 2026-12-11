@@ -811,6 +811,9 @@ mod perfect_kernel_batchomnijointauthor;
 /// OMNT: the fnsymbol title block of the binding serving the document's class — a versioned fallback's request, a raw
 /// class file's base (scrarticle) — KOMA's in both title forms, siamonline's and dmtcs's (OD #851).
 mod perfect_kernel_batchomnt;
+/// Batch OVERFLOWWRAP: lines the PDF wraps that the HTML scrolled sideways (spverbatim's spaces, listings `breaklines`,
+/// acmart's `\showeprint` link).
+mod perfect_kernel_batchoverflowwrap;
 /// Batch OVERPICSVG: a picture's `svg:text` holds characters only; a text holding a graphic, formula or nested
 /// text is one `foreignObject` (overpic's base image), and a label's colour fills its text.
 mod perfect_kernel_batchoverpicsvg;
