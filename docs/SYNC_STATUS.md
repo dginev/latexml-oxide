@@ -1582,6 +1582,14 @@ Rules that keep this file honest and mergeable:
     `\setminted{escapeinside=||}` leaves `|$\label{line:…}$|` printed as code and three `\ref`s dangling (pdflatex:
     the labels set). Fix shape: `\setminted` stores its keys (per lexer, or for all) and `minted_lst_keys` puts them
     before a listing's own options, as minted.sty's option levels do; 1
+  - MINTEDTTFONT — [binding] a minted listing is typeset in the listings default (roman) font with its curly quotes,
+    where minted's fancyvrb uses typewriter (`fontfamily=tt`) and straight quotes (fvextra.sty:2239
+    `curlyquotes=false`): in any encoding `x = 'a'` and `` z = `q' `` print `x = ’a’` and `z = ‘q’` (pdflatex `[draft]`
+    straight `'` and `` ` ``), and under OT1 a code `"` prints as ” too (`print("a b")`: ours `”a b”`) — every
+    single-quoted string in a minted Python listing. Pre-existing (MAIN1210 the same). Fix shape:
+    `basicstyle=\ttfamily,upquote=true` in `MINTED_LST_RESET` (minted_sty.rs; the listings binding honours `upquote`,
+    listings_sty.rs:23-55), re-pinning the minted guards' font attributes. Witnesses: 2105.06361 (14 `’` in its
+    minted listings), 2401.13034 (12 `”` for a code `"`), 2405.21060 (2 `’`); 2
 ---
 
 ## v0.8.2 worklist — ranked, untouched until v0.8.1 ships (DG 2026-11-28)
@@ -3442,14 +3450,6 @@ v0.8.1 ships. A new finding of those classes, or an approach-breaker, joins v0.8
     `\end{cppcode}`; pdflatex `[draft]`: Fatal "File ended while scanning use of \FancyVerbGetLine"; ours 0 Errors,
     "\end{plain}", "Text." and "\end{document}" as code lines (ENDDOCOPENENV hides it). Fix shape:
     `listings_read_raw_lines` raises an Error when the input ends before its end line. Synthetic; 2
-  - MINTEDTTFONT — [binding] a minted listing is typeset in the listings default (roman) font with its curly quotes,
-    where minted's fancyvrb uses typewriter (`fontfamily=tt`) and straight quotes (fvextra.sty:2239
-    `curlyquotes=false`): in any encoding `x = 'a'` and `` z = `q' `` print `x = ’a’` and `z = ‘q’` (pdflatex `[draft]`
-    straight `'` and `` ` ``), and under OT1 a code `"` prints as ” too (`print("a b")`: ours `”a b”`) — every
-    single-quoted string in a minted Python listing. Pre-existing (MAIN1210 the same). Fix shape:
-    `basicstyle=\ttfamily,upquote=true` in `MINTED_LST_RESET` (minted_sty.rs; the listings binding honours `upquote`,
-    listings_sty.rs:23-55), re-pinning the minted guards' font attributes; probes scratch_revENVTRK2r2/p/q4.tex and
-    scratch_ENVTRK2/r2_probe/pm.tex row PFIVE; reach unmeasured; 2
   - MINTEDKEYSWARN — [binding] minted's own keys (`linenos`, `fontsize`, `bgcolor`, …) in `\begin{minted}[…]`, and
     since ENVTRK2 in a `\newminted{lang}{opts}`'s options and its `[opts]` and in `\inputminted[…]`/`\newmintedfile`,
     warn "Encountered unknown KeyVals key 'linenos' … not defined in 'LST'" once per key and document: the binding
@@ -3470,8 +3470,7 @@ v0.8.1 ships. A new finding of those classes, or an approach-breaker, joins v0.8
     `[draft]` plain spaces (only an `{lstlisting}` shows ␣); `MINTED_LST_RESET` resets `showstringspaces` but not
     `showspaces`/`showtabs`, minted's two visible-space keys (minted.sty:976-977, fvextra defaults false). Pre-existing.
     Fix shape: add `showspaces=false,showtabs=false` to the reset and make
-    `minted_ignores_the_document_showstringspaces` use `\lstset{showspaces=true}`; RED probe
-    scratch_revENVTRK2r2/p/q2.tex; 1
+    `minted_ignores_the_document_showstringspaces` use `\lstset{showspaces=true}`; 1
   - MINTINLINEOPTS — [binding] `\mint[<opts>]{lang}|…|` and `\mintinline[<opts>]{lang}{…}` drop their options
     (minted_sty.rs ~:267 and ~:283 `_opts`): `\mintinline[showspaces]{python}{"a b"}` prints `"a b"`, pdflatex `"a␣b"`
     (base printed `"a␣b"` only through listings' default string spaces). Fix shape: pass `minted_lst_keys(Some(&lang),
