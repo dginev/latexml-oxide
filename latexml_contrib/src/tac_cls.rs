@@ -89,21 +89,13 @@ LoadDefinitions!({
   // in author block. Use a no-op \\ since phantom is layout-only.
   DefMacro!("\\CR", "\\\\");
 
-  // tac.cls:153-163 (2202.12012's 2015/03/16 copy; 0708.1921's :382-403): a theorem is the class's `\state` heading, a
-  // `\subsection{\sc Name.}` (`\staterm`'s for `\newtheoremrm`, upright), so it steps the subsection counter and is
-  // numbered with the subsections; `\thirdleveltheorems` makes both `\subsubsection`s, `\firstleveltheorems`
-  // (:166-173) `\state` a `\section` and `\staterm` a `\subsubsection`. Here a theorem shares that sectioning counter
-  // (`\newtheorem{X}[subsection]{H}`, `define_new_theorem`'s shared counter), its markup still a theorem: pdflatex
-  // "1.1.2. Definition.", ours "Definition 1.1.2" (2202.12012, whose every theorem number and reference differed
-  // before; ar5iv issue 373).
+  // tac.cls:153-173: a theorem is a `\state` heading on a sectioning counter (subsection; `\thirdleveltheorems`
+  // subsubsection; `\firstleveltheorems` section/subsubsection), so it shares that counter here and stays a theorem
+  // (2202.12012, ar5iv issue 373; 0708.1921).
   RawTeX!(r"\def\lx@tac@level@state{subsection}\def\lx@tac@level@staterm{subsection}");
-  // tac.cls:177-188: `\newtheorem{X}[shared]{H}[within]` is `\@@newthm`, a `\def\X{\state{H.}…}`: the shared counter
-  // and the within counter are read and dropped (2407.21129's `[section]`, 2401.17250's `[theorem]`), and a second
-  // declaration of X replaces the first where latex.ltx's `\@nthm` refuses it (0708.1921's :409-418; pdflatex "0.2.
-  // Proposition." for `\newtheorem{thm}{Theorem}` then `\newtheorem{thm}{Proposition}`): `\X` is freed, then declared
-  // by the kernel's on the level's counter, as ntheorem's `\renewtheorem` does. tac.cls has no starred form; ours is
-  // amsthm's. Each declaration is recorded (`\lx@tac@thm@X`, once in `\lx@tac@theorems`) for the level switches below.
-  // Guards `perfect_kernel_batch77v::tac_newtheorem_redeclares`, `perfect_kernel_batchtacthmnum::*`.
+  // tac.cls:177-188 `\@@newthm`: the shared and within counters are dropped (2407.21129, 2401.17250) and a redeclaration
+  // replaces the first (0708.1921); each theorem is recorded once for the level switches. Guards
+  // `perfect_kernel_batch77v::tac_newtheorem_redeclares`, `perfect_kernel_batchtacthmnum::*`.
   Let!("\\lx@tac@newtheorem", "\\newtheorem");
   DefMacro!(
     "\\lx@tac@newthm{}{}[]{}[]",
