@@ -2004,8 +2004,8 @@ pub fn define_hyper_anchors() -> Result<()> {
 
 /// hyperref's `\href` and its `\url` (hyperref.sty:4801 `\DeclareRobustCommand*{\url}`), with the reader and the
 /// constructor they share; `href`/`url` choose which of the two user commands are defined. The ar5iv preload gives a
-/// document that never loaded hyperref the ones it lacks at `\begin{document}`, as arXiv's build, which loads hyperref
-/// into every paper, does (`ar5iv_sty.rs`, OXIDIZED_DESIGN #588).
+/// document that never loaded hyperref the ones it lacks at `\begin{document}`, as arXiv's build,
+/// which tried LaTeX papers with hyperref first (the AutoTeX era), does (`ar5iv_sty.rs`, OXIDIZED_DESIGN #588).
 pub fn define_hyper_urls(href: bool, url: bool) -> Result<()> {
   if href {
     // \href{url}{text}

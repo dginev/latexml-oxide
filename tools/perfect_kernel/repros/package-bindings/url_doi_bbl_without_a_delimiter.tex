@@ -1,13 +1,16 @@
 % witness: 2103.11008 (main.bbl:5-8: `\doi` = `\textsf{…\begingroup\urlstyle{rm}\Url}` where `\urlstyle` is defined;
-%          21 bibitems flattened into one)
-% preload: ar5iv.sty
-% oracle:  pdflatex without url 0 errors (the `\doi#1` branch); with url or hyperref loaded, as the ar5iv preload's
-%          provide-only url defines `\urlstyle` (OXIDIZED_DESIGN #588): "File ended while scanning use of \@tempa"
-% engines: rust=0 (2026-12-10): one bibitem, the rest of the file as text ("“bibitemb", "“endthebibliography")
-% expect:  2 errors "File ended while scanning use of \Url" (one per `\doi`: inside `\textsf`'s argument no token
-%          after `\Url` comes again, and `\textsf` closes with `\egroup`, no `}`); two bibitems, each "DOI:" then
-%          the DOI as text
-% status:  GREEN (guard perfect_kernel_batchenvtrk1::url_doi_bbl_without_a_delimiter)
+%          21 bibitems flattened into one), 2103.08701, 2103.08769, 2103.13198, 1512.08409 (Fatal past 100 Errors)
+% preload: ar5iv.sty (and none: the control, `\urlstyle` undefined)
+% oracle:  pdflatex 0 `!` (the `\doi#1` branch); with hyperref injected as arXiv's AutoTeX did, or url loaded, as the
+%          ar5iv preload's provide-only url defines `\urlstyle` (OXIDIZED_DESIGN #588): 3 `!`, "File ended while scanning
+%          use of \@tempa" — AutoTeX then rebuilt without hyperref, the published paper error-free
+% engines: rust=2 errors (2026-12-10, main a655d563c5c); before ENVTRK1 one bibitem, the rest of the file as text
+% expect:  under ar5iv: 2 warnings "File ended while scanning use of \Url: no closing '\expandafter'; the ar5iv preload
+%          supplied url.sty, …" (one per `\doi`: inside `\textsf`'s argument no token after `\Url` comes again, and
+%          `\textsf` closes with `\egroup`, no `}`), 0 errors; two bibitems, each "DOI:" then the DOI as text; the text
+%          after the bibliography kept. Without a preload: 0/0, the `\doi#1` branch, the DOI in sans serif
+% status:  GREEN (guards perfect_kernel_batchenvtrk1::url_doi_bbl_without_a_delimiter,
+%          perfect_kernel_batchurldoiprovb::url_doi_bbl_without_a_preload_takes_the_plain_branch)
 \documentclass{article}
 \begin{document}
 Cite \cite{a}.
@@ -19,4 +22,5 @@ Cite \cite{a}.
 \bibitem{a} A. Author, Title, \doi{10.1007/s10664-018-9628-3}.
 \bibitem{b} B. Author, Other, \doi{10.1109/TSE.2014.2312942}.
 \end{thebibliography}
+After the bibliography.
 \end{document}

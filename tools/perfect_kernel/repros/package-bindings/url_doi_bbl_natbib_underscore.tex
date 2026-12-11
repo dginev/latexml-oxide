@@ -1,0 +1,20 @@
+% witness: (synthetic; the plainnat/abbrvnat `.bbl` `\doi` = `\begingroup\urlstyle{rm}\Url`, a DOI with `_`; 0806.0715,
+%          1704.04522 take this branch under the ar5iv preload)
+% preload: ar5iv.sty
+% oracle:  pdflatex 0 `!` with hyperref injected as arXiv's AutoTeX did (the `\Url` branch); 6 `!` without (the `#1`
+%          branch: "Missing $ inserted" at `_`), so arXiv published the `\Url` branch
+% engines: rust=0/0 (2026-12-10, main a655d563c5c)
+% expect:  0 errors, 0 warnings; each DOI a `ltx_Url` ref, `_` kept
+% status:  GREEN, no-regression (guard perfect_kernel_batchurldoiprovb::url_doi_bbl_natbib_keeps_the_url)
+\documentclass{article}
+\begin{document}
+Cite \cite{a}.
+\begin{thebibliography}{10}
+\expandafter\ifx\csname urlstyle\endcsname\relax
+  \providecommand{\doi}[1]{doi: #1}\else
+  \providecommand{\doi}{doi: \begingroup \urlstyle{rm}\Url}\fi
+\bibitem{a} A. Author, Title, \doi{10.1000/abc_1}.
+\bibitem{b} B. Author, Other, \doi{10.1000/x_y}.
+\end{thebibliography}
+After the bibliography.
+\end{document}

@@ -9,6 +9,14 @@ use crate::prelude::*;
 
 pub static LEADING_BACKSLASH_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^\\").unwrap());
 
+/// Set when url.sty is loaded only because the ar5iv preload supplied it at `\begin{document}`
+/// (`ar5iv_sty.rs`, OD #588). Where LaTeX's hook system runs `\AtBeginDocument` (every shipped format)
+/// no request of the paper's can follow: its `\AtBeginDocument` code runs before the preload's
+/// (sect02.rs), and a body `\usepackage` is refused as LaTeX refuses it. Without that hook system
+/// (`LATEXML_NODUMP`, a kernel before 2020-10) the preload's step runs first and a paper's
+/// `\AtBeginDocument{\usepackage{url}}` finds the flag set (row URLPRELOADHOOKORDER).
+pub const SUPPLIED_BY_PRELOAD: &str = "url.sty:supplied_by_preload";
+
 LoadDefinitions!({
   AssignValue!("BASE_URL", "");
 
@@ -112,11 +120,18 @@ LoadDefinitions!({
         // sequence goes back (2103.11008's `\expandafter`).
         end_semiverbatim()?;
         let delim = open.to_string();
-        Error!("expected", delim.clone(), match ahead {
+        let message = match ahead {
           DelimiterAhead::GroupClosed => s!("Argument of {cmd} has an extra }}: no closing '{delim}' before it"),
           DelimiterAhead::InputEnded => s!("File ended while scanning use of {cmd}: no closing '{delim}'"),
           _ => s!("No closing '{delim}' for {cmd} found within the look-ahead"),
-        });
+        };
+        // Where only the ar5iv preload supplied url.sty (OD #588), a Warning (DG ruling 2026-12-10): arXiv's AutoTeX
+        // tried hyperref, which loads url.sty, first and rebuilt without it on any TeX error (2103.11008, 1512.08409).
+        if lookup_bool(SUPPLIED_BY_PRELOAD) {
+          Warn!("expected", delim, s!("{message}; the ar5iv preload supplied url.sty, which arXiv's build dropped on error"));
+        } else {
+          Error!("expected", delim, message);
+        }
         if open.get_catcode() == Catcode::CS {
           unread_one(open);
         }

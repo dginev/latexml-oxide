@@ -1,0 +1,21 @@
+% witness: (synthetic; url.sty requested in the paper's `\AtBeginDocument`, the hook the ar5iv preload's step shares)
+% preload: ar5iv.sty
+% oracle:  pdflatex 3 `!`: "File ended while scanning use of \@tempa" (the paper's hook loads url.sty before the `.bbl`)
+% engines: rust=2 errors (2026-12-10, main a655d563c5c)
+% expect:  2 errors, 0 warnings: the paper's begin-document code runs before the bindings' (sect02.rs), so url.sty is
+%          the paper's before the preload's step
+% status:  GREEN, no-regression (guard perfect_kernel_batchurldoiprovb::url_doi_bbl_url_requested_after_the_preload_errs)
+\documentclass{article}
+\AtBeginDocument{\usepackage{url}}
+\begin{document}
+Cite \cite{a}.
+\begin{thebibliography}{10}
+\expandafter\ifx\csname urlstyle\endcsname\relax
+  \providecommand{\doi}[1]{\textsf{\small DOI:\discretionary{}{}{}#1}}\else
+  \providecommand{\doi}{\textsf{\small DOI:\discretionary{}{}{}\begingroup
+  \urlstyle{rm}\Url}}\fi
+\bibitem{a} A. Author, Title, \doi{10.1007/s10664-018-9628-3}.
+\bibitem{b} B. Author, Other, \doi{10.1109/TSE.2014.2312942}.
+\end{thebibliography}
+After the bibliography.
+\end{document}

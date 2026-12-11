@@ -1,5 +1,6 @@
-//! Red/green guards for batch 67a: arXiv's build loads hyperref into every paper, so the ar5iv preload gives a paper
-//! that never loaded url.sty or hyperref their `\url`/`\href` at `\begin{document}` — only the ones still undefined
+//! Red/green guards for batch 67a: arXiv's build tried LaTeX papers with hyperref first in the AutoTeX
+//! era (OD #588), so the ar5iv preload gives a paper that never loaded url.sty or hyperref their
+//! `\url`/`\href` at `\begin{document}` — only the ones still undefined
 //! (user ruling 2026-10-14, OXIDIZED_DESIGN #588).
 use super::perfect_kernel_batch46::{error_count, warning_count};
 

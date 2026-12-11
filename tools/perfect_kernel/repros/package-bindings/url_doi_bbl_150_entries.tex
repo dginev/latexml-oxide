@@ -1,0 +1,167 @@
+% witness: (synthetic; 1512.08409's 156 `\doi` in the shape of 2103.11008's `.bbl`)
+% preload: ar5iv.sty
+% oracle:  pdflatex 0 `!` (the `\doi#1` branch); 3 `!` with hyperref injected (AutoTeX rebuilt without it)
+% engines: rust=101 errors + Fatal "too many errors" (2026-12-10, main a655d563c5c; MAIN1210T), 101 bibitems, the rest lost
+% expect:  0 errors, no Fatal, 150 warnings; 150 bibitems, the text after the bibliography kept
+% status:  GREEN (guard perfect_kernel_batchurldoiprovb::url_doi_bbl_150_entries_no_fatal)
+\documentclass{article}
+\begin{document}
+Cite \cite{a}.
+\begin{thebibliography}{10}
+\expandafter\ifx\csname urlstyle\endcsname\relax
+  \providecommand{\doi}[1]{\textsf{\small DOI:\discretionary{}{}{}#1}}\else
+  \providecommand{\doi}{\textsf{\small DOI:\discretionary{}{}{}\begingroup
+  \urlstyle{rm}\Url}}\fi
+\bibitem{a} Author 1, Title, \doi{10.1000/item.1}.
+\bibitem{k2} Author 2, Title, \doi{10.1000/item.2}.
+\bibitem{k3} Author 3, Title, \doi{10.1000/item.3}.
+\bibitem{k4} Author 4, Title, \doi{10.1000/item.4}.
+\bibitem{k5} Author 5, Title, \doi{10.1000/item.5}.
+\bibitem{k6} Author 6, Title, \doi{10.1000/item.6}.
+\bibitem{k7} Author 7, Title, \doi{10.1000/item.7}.
+\bibitem{k8} Author 8, Title, \doi{10.1000/item.8}.
+\bibitem{k9} Author 9, Title, \doi{10.1000/item.9}.
+\bibitem{k10} Author 10, Title, \doi{10.1000/item.10}.
+\bibitem{k11} Author 11, Title, \doi{10.1000/item.11}.
+\bibitem{k12} Author 12, Title, \doi{10.1000/item.12}.
+\bibitem{k13} Author 13, Title, \doi{10.1000/item.13}.
+\bibitem{k14} Author 14, Title, \doi{10.1000/item.14}.
+\bibitem{k15} Author 15, Title, \doi{10.1000/item.15}.
+\bibitem{k16} Author 16, Title, \doi{10.1000/item.16}.
+\bibitem{k17} Author 17, Title, \doi{10.1000/item.17}.
+\bibitem{k18} Author 18, Title, \doi{10.1000/item.18}.
+\bibitem{k19} Author 19, Title, \doi{10.1000/item.19}.
+\bibitem{k20} Author 20, Title, \doi{10.1000/item.20}.
+\bibitem{k21} Author 21, Title, \doi{10.1000/item.21}.
+\bibitem{k22} Author 22, Title, \doi{10.1000/item.22}.
+\bibitem{k23} Author 23, Title, \doi{10.1000/item.23}.
+\bibitem{k24} Author 24, Title, \doi{10.1000/item.24}.
+\bibitem{k25} Author 25, Title, \doi{10.1000/item.25}.
+\bibitem{k26} Author 26, Title, \doi{10.1000/item.26}.
+\bibitem{k27} Author 27, Title, \doi{10.1000/item.27}.
+\bibitem{k28} Author 28, Title, \doi{10.1000/item.28}.
+\bibitem{k29} Author 29, Title, \doi{10.1000/item.29}.
+\bibitem{k30} Author 30, Title, \doi{10.1000/item.30}.
+\bibitem{k31} Author 31, Title, \doi{10.1000/item.31}.
+\bibitem{k32} Author 32, Title, \doi{10.1000/item.32}.
+\bibitem{k33} Author 33, Title, \doi{10.1000/item.33}.
+\bibitem{k34} Author 34, Title, \doi{10.1000/item.34}.
+\bibitem{k35} Author 35, Title, \doi{10.1000/item.35}.
+\bibitem{k36} Author 36, Title, \doi{10.1000/item.36}.
+\bibitem{k37} Author 37, Title, \doi{10.1000/item.37}.
+\bibitem{k38} Author 38, Title, \doi{10.1000/item.38}.
+\bibitem{k39} Author 39, Title, \doi{10.1000/item.39}.
+\bibitem{k40} Author 40, Title, \doi{10.1000/item.40}.
+\bibitem{k41} Author 41, Title, \doi{10.1000/item.41}.
+\bibitem{k42} Author 42, Title, \doi{10.1000/item.42}.
+\bibitem{k43} Author 43, Title, \doi{10.1000/item.43}.
+\bibitem{k44} Author 44, Title, \doi{10.1000/item.44}.
+\bibitem{k45} Author 45, Title, \doi{10.1000/item.45}.
+\bibitem{k46} Author 46, Title, \doi{10.1000/item.46}.
+\bibitem{k47} Author 47, Title, \doi{10.1000/item.47}.
+\bibitem{k48} Author 48, Title, \doi{10.1000/item.48}.
+\bibitem{k49} Author 49, Title, \doi{10.1000/item.49}.
+\bibitem{k50} Author 50, Title, \doi{10.1000/item.50}.
+\bibitem{k51} Author 51, Title, \doi{10.1000/item.51}.
+\bibitem{k52} Author 52, Title, \doi{10.1000/item.52}.
+\bibitem{k53} Author 53, Title, \doi{10.1000/item.53}.
+\bibitem{k54} Author 54, Title, \doi{10.1000/item.54}.
+\bibitem{k55} Author 55, Title, \doi{10.1000/item.55}.
+\bibitem{k56} Author 56, Title, \doi{10.1000/item.56}.
+\bibitem{k57} Author 57, Title, \doi{10.1000/item.57}.
+\bibitem{k58} Author 58, Title, \doi{10.1000/item.58}.
+\bibitem{k59} Author 59, Title, \doi{10.1000/item.59}.
+\bibitem{k60} Author 60, Title, \doi{10.1000/item.60}.
+\bibitem{k61} Author 61, Title, \doi{10.1000/item.61}.
+\bibitem{k62} Author 62, Title, \doi{10.1000/item.62}.
+\bibitem{k63} Author 63, Title, \doi{10.1000/item.63}.
+\bibitem{k64} Author 64, Title, \doi{10.1000/item.64}.
+\bibitem{k65} Author 65, Title, \doi{10.1000/item.65}.
+\bibitem{k66} Author 66, Title, \doi{10.1000/item.66}.
+\bibitem{k67} Author 67, Title, \doi{10.1000/item.67}.
+\bibitem{k68} Author 68, Title, \doi{10.1000/item.68}.
+\bibitem{k69} Author 69, Title, \doi{10.1000/item.69}.
+\bibitem{k70} Author 70, Title, \doi{10.1000/item.70}.
+\bibitem{k71} Author 71, Title, \doi{10.1000/item.71}.
+\bibitem{k72} Author 72, Title, \doi{10.1000/item.72}.
+\bibitem{k73} Author 73, Title, \doi{10.1000/item.73}.
+\bibitem{k74} Author 74, Title, \doi{10.1000/item.74}.
+\bibitem{k75} Author 75, Title, \doi{10.1000/item.75}.
+\bibitem{k76} Author 76, Title, \doi{10.1000/item.76}.
+\bibitem{k77} Author 77, Title, \doi{10.1000/item.77}.
+\bibitem{k78} Author 78, Title, \doi{10.1000/item.78}.
+\bibitem{k79} Author 79, Title, \doi{10.1000/item.79}.
+\bibitem{k80} Author 80, Title, \doi{10.1000/item.80}.
+\bibitem{k81} Author 81, Title, \doi{10.1000/item.81}.
+\bibitem{k82} Author 82, Title, \doi{10.1000/item.82}.
+\bibitem{k83} Author 83, Title, \doi{10.1000/item.83}.
+\bibitem{k84} Author 84, Title, \doi{10.1000/item.84}.
+\bibitem{k85} Author 85, Title, \doi{10.1000/item.85}.
+\bibitem{k86} Author 86, Title, \doi{10.1000/item.86}.
+\bibitem{k87} Author 87, Title, \doi{10.1000/item.87}.
+\bibitem{k88} Author 88, Title, \doi{10.1000/item.88}.
+\bibitem{k89} Author 89, Title, \doi{10.1000/item.89}.
+\bibitem{k90} Author 90, Title, \doi{10.1000/item.90}.
+\bibitem{k91} Author 91, Title, \doi{10.1000/item.91}.
+\bibitem{k92} Author 92, Title, \doi{10.1000/item.92}.
+\bibitem{k93} Author 93, Title, \doi{10.1000/item.93}.
+\bibitem{k94} Author 94, Title, \doi{10.1000/item.94}.
+\bibitem{k95} Author 95, Title, \doi{10.1000/item.95}.
+\bibitem{k96} Author 96, Title, \doi{10.1000/item.96}.
+\bibitem{k97} Author 97, Title, \doi{10.1000/item.97}.
+\bibitem{k98} Author 98, Title, \doi{10.1000/item.98}.
+\bibitem{k99} Author 99, Title, \doi{10.1000/item.99}.
+\bibitem{k100} Author 100, Title, \doi{10.1000/item.100}.
+\bibitem{k101} Author 101, Title, \doi{10.1000/item.101}.
+\bibitem{k102} Author 102, Title, \doi{10.1000/item.102}.
+\bibitem{k103} Author 103, Title, \doi{10.1000/item.103}.
+\bibitem{k104} Author 104, Title, \doi{10.1000/item.104}.
+\bibitem{k105} Author 105, Title, \doi{10.1000/item.105}.
+\bibitem{k106} Author 106, Title, \doi{10.1000/item.106}.
+\bibitem{k107} Author 107, Title, \doi{10.1000/item.107}.
+\bibitem{k108} Author 108, Title, \doi{10.1000/item.108}.
+\bibitem{k109} Author 109, Title, \doi{10.1000/item.109}.
+\bibitem{k110} Author 110, Title, \doi{10.1000/item.110}.
+\bibitem{k111} Author 111, Title, \doi{10.1000/item.111}.
+\bibitem{k112} Author 112, Title, \doi{10.1000/item.112}.
+\bibitem{k113} Author 113, Title, \doi{10.1000/item.113}.
+\bibitem{k114} Author 114, Title, \doi{10.1000/item.114}.
+\bibitem{k115} Author 115, Title, \doi{10.1000/item.115}.
+\bibitem{k116} Author 116, Title, \doi{10.1000/item.116}.
+\bibitem{k117} Author 117, Title, \doi{10.1000/item.117}.
+\bibitem{k118} Author 118, Title, \doi{10.1000/item.118}.
+\bibitem{k119} Author 119, Title, \doi{10.1000/item.119}.
+\bibitem{k120} Author 120, Title, \doi{10.1000/item.120}.
+\bibitem{k121} Author 121, Title, \doi{10.1000/item.121}.
+\bibitem{k122} Author 122, Title, \doi{10.1000/item.122}.
+\bibitem{k123} Author 123, Title, \doi{10.1000/item.123}.
+\bibitem{k124} Author 124, Title, \doi{10.1000/item.124}.
+\bibitem{k125} Author 125, Title, \doi{10.1000/item.125}.
+\bibitem{k126} Author 126, Title, \doi{10.1000/item.126}.
+\bibitem{k127} Author 127, Title, \doi{10.1000/item.127}.
+\bibitem{k128} Author 128, Title, \doi{10.1000/item.128}.
+\bibitem{k129} Author 129, Title, \doi{10.1000/item.129}.
+\bibitem{k130} Author 130, Title, \doi{10.1000/item.130}.
+\bibitem{k131} Author 131, Title, \doi{10.1000/item.131}.
+\bibitem{k132} Author 132, Title, \doi{10.1000/item.132}.
+\bibitem{k133} Author 133, Title, \doi{10.1000/item.133}.
+\bibitem{k134} Author 134, Title, \doi{10.1000/item.134}.
+\bibitem{k135} Author 135, Title, \doi{10.1000/item.135}.
+\bibitem{k136} Author 136, Title, \doi{10.1000/item.136}.
+\bibitem{k137} Author 137, Title, \doi{10.1000/item.137}.
+\bibitem{k138} Author 138, Title, \doi{10.1000/item.138}.
+\bibitem{k139} Author 139, Title, \doi{10.1000/item.139}.
+\bibitem{k140} Author 140, Title, \doi{10.1000/item.140}.
+\bibitem{k141} Author 141, Title, \doi{10.1000/item.141}.
+\bibitem{k142} Author 142, Title, \doi{10.1000/item.142}.
+\bibitem{k143} Author 143, Title, \doi{10.1000/item.143}.
+\bibitem{k144} Author 144, Title, \doi{10.1000/item.144}.
+\bibitem{k145} Author 145, Title, \doi{10.1000/item.145}.
+\bibitem{k146} Author 146, Title, \doi{10.1000/item.146}.
+\bibitem{k147} Author 147, Title, \doi{10.1000/item.147}.
+\bibitem{k148} Author 148, Title, \doi{10.1000/item.148}.
+\bibitem{k149} Author 149, Title, \doi{10.1000/item.149}.
+\bibitem{k150} Author 150, Title, \doi{10.1000/item.150}.
+\end{thebibliography}
+After the bibliography.
+\end{document}
