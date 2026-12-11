@@ -5,4 +5,4 @@
     `perfect_kernel_batchinlinetikzbase`.
   - **A picture followed by negative space in a formula keeps its width**: a picture, TikZ drawing, image or rule
     pulled closer to what follows with `\!` now leaves its own width less that space, instead of no room at all or a
-    blank of up to a dozen ems after it. Guards: `perfect_kernel_batchinlinetikzbase`.
+    blank of tens of ems after it. Guards: `perfect_kernel_batchinlinetikzbase`.

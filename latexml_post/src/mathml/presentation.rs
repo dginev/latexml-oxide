@@ -3022,9 +3022,9 @@ fn get_node_text(node: &NodeData) -> String {
 }
 
 /// An atom's box for the negative-space rewrap in `adjust_pair`: the text to measure in the math font, and the sp
-/// declared by the svg, graphic or rule it holds. A box is as wide as TeX made it, not its labels' text (Perl
+/// declared by the svg, graphic or rule it holds: the box as the page draws it, not its labels' text (Perl
 /// MathML.pm:1256 measures the first child's string: KNOWN_PERL_ERRORS #1446, OXIDIZED_DESIGN_DIVERGENCES #1296;
-/// hep-th0208058, 2607.15091, 2312.16301, 1611.07444).
+/// hep-th0208058, 2607.15091, 2312.16301, 1611.07444, 2108.10297).
 fn atom_box_parts(node: &NodeData) -> (String, i64) {
   // An svg width and an imagewidth are CSS px (96 per inch, the width the page draws); a rule's is a TeX dimension.
   fn px_sp(v: &str) -> f64 { v.trim().parse::<f64>().unwrap_or(0.0) * 72.27 / 96.0 * 65536.0 }

@@ -261,9 +261,8 @@ fn mpadded_boxes(html: &str) -> Vec<(f64, String)> {
 
 /// A picture, a `\tikz` and a rule followed by negative space in a formula: the `<mpadded>` holding each is its box
 /// less the space, by the svg's or the rule's declared width (pdflatex 16.66699pt for the picture's 30pt less eight
-/// `\!`, here with the Bin space before `\otimes`). INLINETIKZBASE: 0em, 0em, 0em; PICFOLABEL round 1: 1.293em,
-/// 1.660em, 0em (the svg's labels and indentation measured as text); Perl `latexmlc` 882.794em (KNOWN_PERL_ERRORS
-/// #1446). A text atom's mpadded is unchanged (no-regression rows, byte-identical to INLINETIKZBASE).
+/// `\!`, here with the Bin space before `\otimes`). INLINETIKZBASE: 0em, 0em, 0em; Perl `latexmlc` 882.794em
+/// (KNOWN_PERL_ERRORS #1446). A text atom's mpadded is unchanged (no-regression rows, byte-identical to INLINETIKZBASE).
 #[test]
 fn picture_before_negative_space_in_formula_keeps_its_width() {
   let html = html_clean(repro!(
