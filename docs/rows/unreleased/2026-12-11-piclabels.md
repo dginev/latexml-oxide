@@ -8,8 +8,10 @@ other: now one `svg:text` of `tspan`s (which also takes the font-run labels out 
 `0.` in a pgf group's opacity; PICRUNFAMILY — a run's `\texttt`/`\textsf`/`\textrm` is its `tspan`'s `font-family`
 (PICLABELS r1), a family SVG cannot name keeps its label a `foreignObject`; PICLABELDECOR — a label's own frame,
 background or underline round characters (`\colorbox{white}{\textbf{(a)}}`, `\fbox{\textcolor{red}{(c)}}`) was
-dropped (a bare `svg:text` on main): now one `foreignObject`. Witnesses 2003.04321 (3 white scale bars, 1 group's opacities), 2201.05989 Fig. 3 (5
-labels), 2211.09760 Fig. 1 (2 groups), 2405.00666 (12 red frames); 2412.15262, 2510.17772, 2401.13599, 2409.06474
+dropped (a bare `svg:text` on main): now one `foreignObject`; PICLABELID — a label's own id is its `svg:text`'s `id`,
+the id its `foreignObject` had (`\put(…){\small\textbf{(1)} Hashing}` keeps `p1.pic1.1`; Perl's
+`copy_valid_attributes`, SVG.pm:53-60; PICLABELS r2). Witnesses 2003.04321 (3 white scale bars, 1 group's
+opacities), 2201.05989 Fig. 3 (5 labels), 2211.09760 Fig. 1 (2 groups), 2405.00666 (12 red frames); 2412.15262, 2510.17772, 2401.13599, 2409.06474
 byte-identical.
 
 Residuals found by PICLABELS's probes; each is the same on main (MAIN1325).
@@ -21,7 +23,9 @@ v0.8.1:
     it (2003.04321 Fig. 9: 30 such labels). Options: the engine records the content's natural width on the text (as
     `\@makebox` measures it) and `convert_foreign` shifts by (W − w)/2; or a 0-wide `foreignObject` with CSS
     `display:flex; justify-content:center` round an overflowing span (browser check needed). Repro
-    `scratch_OVERPICLABELS/r4/r4.tex`; 1
+    `scratch_OVERPICLABELS/r4/r4.tex`. The same for a decorated label in `\makebox[0pt]`: `\makebox[0pt]{\fbox{Fbx}}`
+    is a framed `foreignObject` 0 px wide that starts at its point, where pdflatex centres it (main: an unframed bare
+    `<text>Fbx</text>` at the point; repro `graphics-post/picture_decorated_label_is_one_foreign_object.tex`); 1
   - PICSIBLINGSPACE — [core] the space between two font runs of one `\put` (`\put(…){\textbf{(1)} Hashing}`) is dropped
     by the document (Document.pm:747-749 `openText` drops whitespace where the `ltx:g` takes no text), so the joined
     runs read "(1)Hashing" where pdflatex sets "(1) Hashing" (2201.05989 Fig. 3, five labels). A leading space
@@ -39,8 +43,7 @@ v0.8.1:
     96 dpi (svg.rs `DPI`, `to_px`), its coordinates and group transforms at the engine's 100 (Dimension.pm:102
     `pxValue`; Perl's SVG.pm:73 `to_px` uses `Image::DPI` = 100 for both): a 200pt picture's `svg` is 265.67 px wide
     while a `\put(200,0)` sits at 276.74 (Perl's `Image::DPI`, Util/Image.pm:37). The inside-a-picture side of
-    PGFSVGDPI; same on main; a one-constant fix with picture-wide churn (every svg width, every foreignObject).
-    Rust-only; 2
-  - PICLABELID — [post] a label's own `xml:id` is not carried to its `svg:text` (Perl's `copy_valid_attributes`,
-    SVG.pm:53-60, moves it where the model allows), so a `\label`led label's target is gone; its runs' ids are kept on
-    their `tspan`s (PICLABELS r1). Same on main; 1
+    PGFSVGDPI; same on main; a one-constant fix with picture-wide churn (every svg width, every foreignObject). The
+    engine side is not a constant: `px_value` reads `DPI` from the state (numeric_ops.rs:173, `\usepackage[dpi=N]
+    {latexml}`), while svg.rs's `ENGINE_DPI` (the `\makebox[W]` anchor's scale) is hard-coded 100, so the anchors
+    drift under a non-default DPI (suspected, not probed; Perl SVG.pm `to_px` assumes the same). Rust-only; 2

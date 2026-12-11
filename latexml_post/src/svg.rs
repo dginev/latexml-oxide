@@ -443,6 +443,11 @@ impl SVG {
     }
     // Text needs to be un-flipped
     attrs.insert("transform".to_string(), "scale(1,-1)".to_string());
+    // The label's own id, as its `foreignObject`'s HTML said it (`tspan_of`'s rule; Perl SVG.pm:53-60
+    // `copy_valid_attributes`): `\put(…){\small\textbf{(1)} Hashing}` keeps `p1.pic1.1` (2201.05989 Fig. 3).
+    if let Some(id) = node.get_attribute("fragid").or_else(|| get_xml_id(node)) {
+      attrs.insert("id".to_string(), id);
+    }
 
     // Font attributes. A stylesheet's `svg text` rule beats a size or family the text says as an attribute (ar5iv.css
     // sets both), never one its `tspan` says: a label with either says its font on a `tspan` holding its content, so

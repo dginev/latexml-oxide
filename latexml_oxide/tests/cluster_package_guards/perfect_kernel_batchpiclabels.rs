@@ -67,12 +67,14 @@ fn picture_lines_take_the_current_colour() {
       r##"<rect fill="none" height="10.0pt" stroke="#0000FF" stroke-width="0.4" style="--ltx-stroke-color:#0000FF;""##,
       r##" width="30.0pt" x="0" y="0">"##,
       r##"</rect><g class="makebox" transform="translate(16.24,2.19)">"##,
-      r##"<text fill="#0000FF" style="--ltx-fill-color:#0000FF;" transform="scale(1,-1)" x="0" y="0">F</text></g></g>"##,
+      r##"<text fill="#0000FF" id="p1.pic1.1""##,
+      r##" style="--ltx-fill-color:#0000FF;" transform="scale(1,-1)" x="0" y="0">F</text></g></g>"##,
       r##"<g transform="translate(179.88,55.35)">"##,
       r##"<rect fill="none" height="10.0pt" stroke="#FF0000" stroke-dasharray="2.0" stroke-width="0.4""##,
       r##" style="--ltx-stroke-color:#FF0000;" width="30.0pt" x="0" y="0">"##,
       r##"</rect><g class="makebox" transform="translate(15.47,2.19)">"##,
-      r##"<text fill="#FF0000" style="--ltx-fill-color:#FF0000;" transform="scale(1,-1)" x="0" y="0">D</text></g></g>"##,
+      r##"<text fill="#FF0000" id="p1.pic1.2""##,
+      r##" style="--ltx-fill-color:#FF0000;" transform="scale(1,-1)" x="0" y="0">D</text></g></g>"##,
       r##"<g transform="translate(0,110.7)">"##,
       r##"<path d="M 0,0 69.19,0" stroke="#00FF00" stroke-width="0.4""##,
       r##" style="--ltx-stroke-color:#00FF00;"></path></g></g>"##,
@@ -93,8 +95,9 @@ fn picture_lines_take_the_current_colour() {
   );
 }
 
-/// A label of font runs is one `svg:text`: a nested run a `tspan` with its id (`\small \textbf{(1)} Hashing`, 2201.05989
-/// Fig. 3; the label's own size and bold on a `tspan` holding its content),
+/// A label of font runs is one `svg:text` carrying the label's own id, the one its `foreignObject` had (`p1.pic1.1`):
+/// a nested run a `tspan` with its id (`\small \textbf{(1)} Hashing`, 2201.05989
+/// Fig. 3; the label's own size and bold on a `tspan` holding its content), no id twice in the page,
 /// sibling runs one text of `tspan`s (`\textbf{A}\textit{B}\textup{C}`), a coloured run filled with its colour, the
 /// space between runs kept; a label holding a frame (`\fbox`) or a formula (`\makebox[0pt]{$L=16$}`, 2003.04321 Fig. 9)
 /// is one `foreignObject`, never inside an `svg:text` (the formula's 0 wide at its point, not yet centred on it: row
@@ -110,19 +113,20 @@ fn picture_label_runs_are_tspans_of_one_text() {
     concat!(
       r##"<svg fill="none" height="132.84" overflow="visible" stroke="none" version="1.1" width="265.67">"##,
       r##"<g transform="translate(0,132.84) scale(1,-1)"><g transform="translate(13.84,13.84)">"##,
-      r##"<text fill="black" style="--ltx-fill-color:black;" transform="scale(1,-1)" x="0" y="0">"##,
+      r##"<text fill="black" id="p1.pic1.1" style="--ltx-fill-color:black;" transform="scale(1,-1)" x="0" y="0">"##,
       r##"<tspan font-size="90%" font-weight="bold">(1)<tspan font-weight="normal" id="p1.pic1.1.1"> Hashing</tspan>"##,
       r##"</tspan></text></g><g transform="translate(13.84,41.51)">"##,
       r##"<text fill="black" style="--ltx-fill-color:black;" transform="scale(1,-1)" x="0" y="0">"##,
       r##"<tspan font-weight="bold" id="p1.pic1.2">A</tspan><tspan font-style="italic" id="p1.pic1.3">B</tspan>"##,
       r##"<tspan id="p1.pic1.4">C</tspan></text></g>"##,
       r##"<g transform="translate(13.84,69.19)">"##,
-      r##"<text fill="black" style="--ltx-fill-color:black;" transform="scale(1,-1)" x="0" y="0">A "##,
+      r##"<text fill="black" id="p1.pic1.5" style="--ltx-fill-color:black;" transform="scale(1,-1)" x="0" y="0">A "##,
       r##"<tspan fill="#FF0000" id="p1.pic1.5.1" style="--ltx-fill-color:#FF0000;">B</tspan> "##,
       r##"<tspan font-style="italic" id="p1.pic1.5.2">C"##,
       r##" </tspan>D</text>"##,
       r##"</g><g transform="translate(13.84,96.86)">"##,
-      r##"<text fill="black" style="--ltx-fill-color:black;" transform="scale(1,-1)" x="0" y="0">Plain</text></g>"##,
+      r##"<text fill="black" id="p1.pic1.6""##,
+      r##" style="--ltx-fill-color:black;" transform="scale(1,-1)" x="0" y="0">Plain</text></g>"##,
       r##"<g transform="translate(138.37,13.84)"><g transform="translate(0,17.27) scale(1,-1)">"##,
       r##"<foreignObject height="10.23" overflow="visible" width="24.04"><span class="ltx_foreignobject_container">"##,
       r##"<span class="ltx_foreignobject_content">"##,
@@ -141,6 +145,17 @@ fn picture_label_runs_are_tspans_of_one_text() {
       r##"</foreignObject></g></g></g></svg>"##,
     ),
   );
+  let ids: Vec<&str> = html
+    .match_indices(" id=\"")
+    .map(|(at, attr)| {
+      html[at + attr.len()..]
+        .split('"')
+        .next()
+        .unwrap_or_default()
+    })
+    .collect();
+  let distinct: std::collections::HashSet<&&str> = ids.iter().collect();
+  assert_eq!(distinct.len(), ids.len(), "{ids:?}");
 }
 
 /// `\makebox[W]{…}` is `\hbox to W{\hss …\hss}`: centred on W/2 (`[c]`, the default; `\makebox[0pt]{Centred}` on its
@@ -161,18 +176,23 @@ fn picture_makebox_text_is_anchored_on_its_width() {
     concat!(
       r##"<svg fill="none" height="132.84" overflow="visible" stroke="none" version="1.1" width="265.67">"##,
       r##"<g transform="translate(0,132.84) scale(1,-1)"><g transform="translate(138.37,13.84)">"##,
-      r##"<text fill="black" style="--ltx-fill-color:black;" text-anchor="middle" transform="scale(1,-1)" x="0""##,
+      r##"<text fill="black" id="p1.pic1.1""##,
+      r##" style="--ltx-fill-color:black;" text-anchor="middle" transform="scale(1,-1)" x="0""##,
       r##" y="0">"##,
       r##"Centred</text></g><g transform="translate(138.37,41.51)">"##,
-      r##"<text fill="black" style="--ltx-fill-color:black;" text-anchor="middle" transform="scale(1,-1)" x="27.67""##,
+      r##"<text fill="black" id="p1.pic1.2""##,
+      r##" style="--ltx-fill-color:black;" text-anchor="middle" transform="scale(1,-1)" x="27.67""##,
       r##" y="0">"##,
       r##"Mid</text></g><g transform="translate(138.37,69.19)">"##,
-      r##"<text fill="black" style="--ltx-fill-color:black;" text-anchor="end" transform="scale(1,-1)" x="55.35""##,
+      r##"<text fill="black" id="p1.pic1.3""##,
+      r##" style="--ltx-fill-color:black;" text-anchor="end" transform="scale(1,-1)" x="55.35""##,
       r##" y="0">"##,
       r##"Right</text></g><g transform="translate(138.37,96.86)">"##,
-      r##"<text fill="black" style="--ltx-fill-color:black;" transform="scale(1,-1)" x="0" y="0">Left</text></g>"##,
+      r##"<text fill="black" id="p1.pic1.4""##,
+      r##" style="--ltx-fill-color:black;" transform="scale(1,-1)" x="0" y="0">Left</text></g>"##,
       r##"<g transform="translate(138.37,124.53)">"##,
-      r##"<text fill="black" style="--ltx-fill-color:black;" text-anchor="middle" transform="scale(1,-1)" x="0""##,
+      r##"<text fill="black" id="p1.pic1.5""##,
+      r##" style="--ltx-fill-color:black;" text-anchor="middle" transform="scale(1,-1)" x="0""##,
       r##" y="0">"##,
       r##"<tspan font-weight="bold" id="p1.pic1.5.1">C</tspan> d</text></g></g></svg>"##,
     ),
@@ -182,7 +202,8 @@ fn picture_makebox_text_is_anchored_on_its_width() {
 /// A label's own frame, background or underline is drawn by the HTML of one `foreignObject`, whatever it holds: font
 /// runs (`\fbox{F \textbf{B}}`, `\colorbox{yellow}{C \textbf{D}}`, `\underline{U \textbf{V}}`) or characters
 /// (`\colorbox{white}{\textbf{(a)}}`, `\fbox{\textcolor{red}{(c)}}`, `\makebox[0pt]{\fbox{Fbx}}`); an `svg:text` says none
-/// of them. The plain label beside them is an `svg:text`.
+/// of them. The plain label beside them is an `svg:text`. The `\makebox[0pt]` frame is 0 wide and starts at its point,
+/// where pdflatex centres it on the point (row PICMAKEBOXMATH).
 #[test]
 fn picture_decorated_label_is_one_foreign_object() {
   let (stderr, html) = html_of(repro!(
@@ -230,7 +251,8 @@ fn picture_decorated_label_is_one_foreign_object() {
       r##"<span class="ltx_text ltx_align_center ltx_framed ltx_framed_rectangle ltx_inline-block" id="p1.pic1.6""##,
       r##" style="--ltx-box-width:0.0pt;--ltx-border-color:#000000;padding:3.0pt;white-space:nowrap;">Fbx"##,
       r##"</span></span></span></foreignObject></g></g><g transform="translate(13.84,179.88)">"##,
-      r##"<text fill="black" style="--ltx-fill-color:black;" transform="scale(1,-1)" x="0" y="0">Plain</text></g>"##,
+      r##"<text fill="black" id="p1.pic1.7""##,
+      r##" style="--ltx-fill-color:black;" transform="scale(1,-1)" x="0" y="0">Plain</text></g>"##,
       r##"</g></svg>"##,
     ),
   );
@@ -253,15 +275,15 @@ fn picture_label_font_survives_a_stylesheet() {
     concat!(
       r##"<svg fill="none" height="132.84" overflow="visible" stroke="none" version="1.1" width="265.67">"##,
       r##"<g transform="translate(0,132.84) scale(1,-1)"><g transform="translate(13.84,13.84)">"##,
-      r##"<text fill="black" style="--ltx-fill-color:black;" transform="scale(1,-1)" x="0" y="0">call "##,
+      r##"<text fill="black" id="p1.pic1.1" style="--ltx-fill-color:black;" transform="scale(1,-1)" x="0" y="0">call "##,
       r##"<tspan font-family="monospace" id="p1.pic1.1.1">foo()</tspan> now</text></g>"##,
       r##"<g transform="translate(13.84,41.51)">"##,
       r##"<text fill="black" style="--ltx-fill-color:black;" transform="scale(1,-1)" x="0" y="0">"##,
       r##"<tspan font-family="sans-serif" id="p1.pic1.2">Sans</tspan><tspan id="p1.pic1.3">and roman</tspan></text>"##,
       r##"</g><g transform="translate(13.84,69.19)">"##,
-      r##"<text fill="black" style="--ltx-fill-color:black;" transform="scale(1,-1)" x="0" y="0">"##,
+      r##"<text fill="black" id="p1.pic1.4" style="--ltx-fill-color:black;" transform="scale(1,-1)" x="0" y="0">"##,
       r##"<tspan font-family="monospace">tt</tspan></text></g><g transform="translate(13.84,96.86)">"##,
-      r##"<text fill="black" style="--ltx-fill-color:black;" transform="scale(1,-1)" x="0" y="0">"##,
+      r##"<text fill="black" id="p1.pic1.5" style="--ltx-fill-color:black;" transform="scale(1,-1)" x="0" y="0">"##,
       r##"<tspan font-size="90%">small</tspan></text></g><g transform="translate(13.84,124.53)">"##,
       r##"<g transform="translate(0,9.03) scale(1,-1)">"##,
       r##"<foreignObject height="9.03" overflow="visible" width="30.82"><span class="ltx_foreignobject_container">"##,
