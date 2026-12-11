@@ -5137,6 +5137,16 @@ fn register_value_from(
       }
     },
     _ => {
+      // A math symbol is the `\mathchardef` integer it displaced (tex.web §413 `math_given`): `\number\partial` is
+      // 320, and `\edef\partial{\mathchar\number\partial\!}` no longer defines `\partial` as itself (witnesses
+      // 1403.2526, 2406.19197). Perl's `readNumber` takes registers only (Gullet.pm:793-820).
+      if value_type == RegisterType::Number
+        && let Some(code) = crate::definition::math_primitive::math_code_meaning(&token)
+      {
+        let value = RegisterValue::Number(Number::new(i64::from(code)));
+        crate::cycle_guard::note_value(Some(&value));
+        return Ok(Scanned::Value(Some(value)));
+      }
       // calc.sty seam: `\widthof{box}` &friends yield an internal dimension
       // by reading their own argument. Only in dimension-like contexts
       // (calc errors "not expected here" for a Number). On decline the

@@ -1,0 +1,13 @@
+% witness: 2406.19197 (the idiom after a math font package redeclaring the letters)
+% oracle: pdflatex 0 errors; "∂f/∂x" (mathdesign never redeclares \partial: still \mathchar"140)
+% engines: pdflatex; ours main Fatal:Stomach:MemoryBudget (2026-12-11)
+% requires: mathdesign.sty
+% expect: 0 errors, no Fatal; two ∂ DIFFOP tokens with rpadding="-1.7pt"
+% status: GREEN (NUMBERMATHSYM, 2026-12-11; OD #1292)
+% mechanism: the raw mathdesign redeclares the symbol fonts; \partial keeps the number it displaced.
+\documentclass{article}
+\usepackage[utopia]{mathdesign}
+\edef\partial{\mathchar\number\partial\noexpand\!}
+\begin{document}
+$\partial f/\partial x$
+\end{document}

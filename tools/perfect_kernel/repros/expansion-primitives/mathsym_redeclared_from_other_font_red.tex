@@ -1,0 +1,14 @@
+% witness: review of NUMBERMATHSYM (S3, decision D1): a kernel symbol redeclared from a non-kernel symbol font
+% oracle:  pdflatex 0 errors; "N:13366." (hex 3436: AMSa is family 4), both formulas a ⩽ b
+% engines: pdflatex; ours main 0 + 2 Missing-number Warnings, "N:0⩽.", a Γ in the first formula;
+%          ours NUMBERMATHSYM 0/0/0, "N:12820.", `a ≤ b` then `a ⩽ b` (the bare `\mathchar\number\leq` decodes the displaced
+%          kernel number: the kernel's ≤) (2026-12-11)
+% expect:  0 errors, 0 warnings; "N:13366."; ⩽ in both formulas
+% status:  RED
+% moves:   AMSSYMBOLNUMBERS (a non-kernel symbol font's family number: \DeclareSymbolFont allocates no family here)
+\documentclass{article}
+\usepackage{amssymb}
+\DeclareMathSymbol{\leq}{\mathrel}{AMSa}{"36}
+\begin{document}
+N:\number\leq. $a\mathchar\number\leq b$ $a\leq b$
+\end{document}

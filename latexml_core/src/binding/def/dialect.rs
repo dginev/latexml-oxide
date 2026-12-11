@@ -2419,6 +2419,11 @@ pub fn def_math(
   if options.hide_content_reversion {
     options.revert_as = Some(Cow::Borrowed("context"));
   }
+  // A symbol keeps the number of the `\mathchardef` it displaces (the dump's `\partial` is 320), so `\number\partial`
+  // is TeX's (tex.web §413). Perl's symbol has none (Package.pm:1617-1669; OXIDIZED_DESIGN_DIVERGENCES #1292).
+  if nargs == 0 && options.mathcode.is_none() {
+    options.mathcode = crate::definition::math_primitive::math_code_meaning(&cs);
+  }
 
   let locked = options.locked;
   // Store some data for introspection

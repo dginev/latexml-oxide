@@ -3301,7 +3301,9 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // `\IfHookEmptyTF`, and `\if:w I` (`hook_used_once`) compares the slot's first token with the character `I`; QAB2b -1.
   // QA47RA +3, no decision by spelling: `set_currenvir` defines `\@currenvline` (as it defines `\@currenvir`) and
   // compares `\on@line`'s meaning with the kernel's (`x_equals` with `\lx@kernel@on@line`).
-  ("latexml_core/src/binding/def/dialect.rs", 45),
+  // NUMBERMATHSYM +1: `def_math` reads the meaning it replaces (`math_code_meaning`), a meaning read the count takes for
+  // a spelling.
+  ("latexml_core/src/binding/def/dialect.rs", 46),
   ("latexml_core/src/binding/def/replacement.rs", 3),
   // (MEMB, +1: store_setters.rs builds a setter's CS token from its probed symbol, `Catcode::CS` a construction, no read)
   ("latexml_core/src/binding/store_setters.rs", 1),
@@ -3319,7 +3321,8 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   ("latexml_core/src/definition/conditional.rs", 9),
   ("latexml_core/src/definition/constructor.rs", 2),
   ("latexml_core/src/definition/expandable.rs", 49),
-  ("latexml_core/src/definition/math_primitive.rs", 1),
+  // NUMBERMATHSYM +2: `math_code_meaning` reads a token's meaning (`with_meaning`); no spelling is read.
+  ("latexml_core/src/definition/math_primitive.rs", 3),
   ("latexml_core/src/definition/primitive.rs", 1),
   ("latexml_core/src/definition/register.rs", 2),
   ("latexml_core/src/digested.rs", 9),
@@ -3342,7 +3345,8 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // counts; no spelling read was added)
   // (ENVTRK1, 165 -> 168: `delimiter_ahead`'s search counts the groups a url delimiter may not be found in, by the
   // tokens' catcodes, as `read_until` does; no spelling read was added)
-  ("latexml_core/src/gullet.rs", 168),
+  // (NUMBERMATHSYM, 168 -> 169: `register_value_from` reads a math symbol's number by meaning, `math_code_meaning`)
+  ("latexml_core/src/gullet.rs", 169),
   ("latexml_core/src/keyval.rs", 1),
   ("latexml_core/src/keyvals.rs", 22),
   // (MEMA, 47 -> 46: `handle_escape` spells the name in a reused buffer instead of `s!("\\{}", ch)`, which counted)
@@ -3467,7 +3471,10 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // `\ifnum\catcode\count@=13` does; the `Catcode::` pattern counts it, no token spelling is read)
   // (STARTTOC r1, 70 -> 71: `\lx@starttoc@listof` compares a float type's `\ext@<type>` expansion with the list's name,
   // a file name as `\jobname.<ext>` reads it, not a token's spelling)
-  ("latexml_engine/src/latex_constructs/sect08.rs", 71),
+  // (NUMBERMATHSYM, 71 -> 73: `\DeclareMathSymbol` reads `\sym<font>`'s meaning, `lookup_meaning`, and
+  // `math_class_number` tests the class token by `\ifx` against `\mathord`…`\mathpunct`, `\mathchar@type`'s own table
+  // (latex.ltx:13701), by meaning)
+  ("latexml_engine/src/latex_constructs/sect08.rs", 73),
   ("latexml_engine/src/latex_constructs/sect09.rs", 1),
   ("latexml_engine/src/latex_constructs/sect10.rs", 3),
   // (JOVCITEBCA r2, 28 -> 29: `label_macros_from_refused_cite`'s head test, `has_meaning`; a definedness test reads the
@@ -3509,7 +3516,8 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   ("latexml_engine/src/tex_job.rs", 2),
   ("latexml_engine/src/tex_logic.rs", 5),
   // (EOFPUTBACK fix 1, 15 -> 12: `\let`'s and `\expandafter`'s end-of-input `\relax`, `gullet::token_or_relax`)
-  ("latexml_engine/src/tex_macro.rs", 12),
+  // (NUMBERMATHSYM, 12 -> 13: `\the` of a math symbol reads its number by meaning, `math_code_meaning`)
+  ("latexml_engine/src/tex_macro.rs", 13),
   ("latexml_engine/src/tex_math.rs", 80),
   ("latexml_engine/src/tex_paragraph.rs", 2),
   ("latexml_engine/src/tex_registers.rs", 5),

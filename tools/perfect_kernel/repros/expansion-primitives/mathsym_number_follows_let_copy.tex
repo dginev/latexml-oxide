@@ -1,0 +1,9 @@
+% oracle: pdflatex 0 errors; text "L:320,12820."
+% engines: pdflatex; ours main 0 + a Missing-number Warning each (2026-12-11)
+% expect: 0 errors, 0 warnings; text "L:320,12820."
+% status: GREEN (NUMBERMATHSYM, 2026-12-11; OD #1292)
+% mechanism: the number belongs to the meaning, so a \let copy (the paper's, the kernel's \le) carries it.
+\documentclass{article}
+\begin{document}
+\let\oldpartial\partial L:\number\oldpartial,\number\le.
+\end{document}

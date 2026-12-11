@@ -1,0 +1,11 @@
+% witness: 1403.4917 (\mathchardef\myphi=\varphi)
+% oracle: pdflatex 0 errors; "φ+φ", the same glyph twice
+% engines: pdflatex; ours main a stray Γ before φ + a Missing-number Warning (2026-12-11)
+% expect: 0 errors, 0 warnings; \myphi is \varphi's φ (U+03C6)
+% status: GREEN (NUMBERMATHSYM, 2026-12-11; OD #1292)
+% mechanism: \mathchardef reads \varphi as its number, 299 ("12B).
+\documentclass{article}
+\mathchardef\myphi=\varphi
+\begin{document}
+$\myphi+\varphi$
+\end{document}

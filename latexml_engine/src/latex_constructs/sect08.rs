@@ -947,6 +947,17 @@ pub(crate) fn load() -> Result<()> {
     if math_italic {
       opts.letters_class = letters_class(sym_type.to_string().trim());
     }
+    // latex.ltx `\set@mathsymbol` makes it `\mathchardef`'d class·"1000 + fam·"100 + slot, the family `\sym<font>`.
+    // Another font's `\sym<font>` is the `\z@` stub below, a `\dimen` the CharDef test rejects, so the symbol keeps
+    // the displaced number (`def_math`; row AMSSYMBOLNUMBERS); the names only bound it to fontmath.ltx:59-62's four.
+    if matches!(font_name.as_str(), "operators" | "letters" | "symbols" | "largesymbols")
+      && let Some(class) = math_class_number(&sym_type)
+      && let Some(Stored::Register(family)) = lookup_meaning(&T_CS!(s!("\\sym{}", font_name)))
+      && family.register_type == RegisterType::CharDef
+      && let Some(family) = family.value.clone().map(NumericOps::value_of)
+    {
+      opts.mathcode = u16::try_from((class << 12) | ((family & 0xF) << 8) | (code.value_of() & 0xFF)).ok();
+    }
     def_math(cs, None, presentation, opts)?;
   });
 
@@ -2653,6 +2664,32 @@ fn symbol_font_lacks_slot(encoding: &str, decl: Option<&Rc<Font>>, code: i64) ->
     .into_iter()
     .chain([s!("{encoding}_fontmap_lacks")])
     .any(|key| matches!(lookup_value(&key), Some(Stored::HashString(lacks)) if lacks.contains_key(&slot)))
+}
+
+/// latex.ltx:13701-13718 `\mathchar@type`: a digit is the class itself, a token `\ifx`-equal to `\mathord`…`\mathpunct`
+/// 0-6, anything else 7 (variable ord); `None` for 8 and 9, which make no math code.
+fn math_class_number(sym_type: &Token) -> Option<i64> {
+  if let Some(digit) = char::from_u32(sym_type.get_charcode())
+    .and_then(|code| code.to_digit(10))
+    .filter(|_| !sym_type.is_executable())
+  {
+    return (digit < 8).then_some(i64::from(digit));
+  }
+  let classes = [
+    "\\mathord",
+    "\\mathop",
+    "\\mathbin",
+    "\\mathrel",
+    "\\mathopen",
+    "\\mathclose",
+    "\\mathpunct",
+  ];
+  Some(
+    classes
+      .iter()
+      .position(|class| x_equals(sym_type, &T_CS!(*class)))
+      .map_or(7, |class| class as i64),
+  )
 }
 
 /// The math-italic class of a `\DeclareMathSymbol` math class (`\mathchar@type`: a `\math…` name or its number):

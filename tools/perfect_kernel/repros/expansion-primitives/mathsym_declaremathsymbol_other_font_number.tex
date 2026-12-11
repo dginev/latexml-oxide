@@ -1,0 +1,10 @@
+% oracle: pdflatex 0 errors; "B:13374." ("343E: AMSa is family 4 there)
+% engines: pdflatex; ours main 0 + a Missing-number Warning (2026-12-11)
+% expect: 0 errors, 1 warning ("Missing number": a non-kernel symbol font's family is not modelled, row AMSSYMBOLNUMBERS); "B:0⩾."
+% status: RED (row AMSSYMBOLNUMBERS: \sym<font> of a declared font is the \z@ stub, so no number; the guard pins today's 0 + Warning)
+\documentclass{article}
+\usepackage{amssymb}
+\DeclareMathSymbol{\fooc}{\mathrel}{AMSa}{"3E}
+\begin{document}
+B:\number\fooc. $\fooc$
+\end{document}
