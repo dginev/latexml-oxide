@@ -1630,6 +1630,89 @@ Rules:
     provisional; 3
   - JLCODECOLOR — [binding] jlcode's `jlrule` colour errs: 46 run-423 papers (2003.11952, 69 Errors; ADV_NEXTBATCH16
     §4); pdflatex not run, not rooted; 1
+  - BEAMERMODEINFRAME — [binding] inside a frame, beamer's `\mode<spec>` for a mode the presentation does not match
+    drops the material up to the next `\mode` (beamerbaseframe.sty:87 lets `\beamer@startcomment` be
+    `\beamer@startcommentinframe`, which boxes it); the binding keeps it: `\begin{frame}One \mode<article> Two
+    \mode<all> Three\end{frame}` reads "One Two Three", pdflatex 0 `!` "One Three" (repro
+    beamer-modes/mode_article_in_frame_is_kept_red.tex; under `[handout]` the same with `\mode<beamer>`). Fix shape:
+    the in-frame branch of `\lx@beamer@switchmode` drops the material up to the next `\mode`, which it now keeps; 3
+  - BEAMERFRAMESPEC — [binding] `\begin{frame}<spec>` prints its specification as text ("¡beamer¿F2") and keeps a frame
+    its mode hides (`<handout:0>` and `<beamer>` under `[handout]`); pdflatex 0 `!` prints neither. The binding's frame
+    reads no overlay specification. The corpus uses (1105.6286, 1111.6823, 1307.1503) sit in `\AtBeginSection`, whose
+    hook prints nothing here; 3
+  - BEAMERUNCOVERMODE — [binding] `\uncover<spec>`, `\visible<spec>` and `\temporal<spec>` read their material
+    whatever the spec's mode: under `[handout]`, `\uncover<beamer>{UB}` and `\visible<handout:0>{VH}` print, where
+    pdflatex 0 `!` leaves both invisible, and `\temporal<beamer>{TB}{TD}{TA}` prints "TD", pdflatex "TA". Fix shape:
+    `beamer_mode_spec_applies` as `\only`/`\alt` use it (OD #1286); 1
+  - BEAMERSLIDEZERO — [binding] `beamer_mode_spec_applies` (beamer_cls.rs, OD #1286) hides only an overlay written
+    exactly `0`; beamer hides any overlay that resolves to slide 0 alone: `\only<0-0>{Vv}` prints "Vv", pdflatex 0 `!`
+    prints nothing (no option). `<.>` before any `+` and a `<+(-k)>` clamped to 0 are the same mechanism,
+    unprobed. Fix shape: resolve the overlay to its slide set before comparing; 1
+  - BEAMERMODESTAR — [binding] `\mode*` and the class option `ignorenonframetext` do nothing: text outside frames
+    ("Outside one.") prints, where pdflatex prints only the frames; Perl has the same TODO
+    (beamer.cls.ltxml `\beamer@modeoutsideframe`); 1
+  - URLDOIPROVIDED — [binding] a `.bbl` whose `\doi` is `\textsf{…\begingroup\urlstyle{rm}\Url}` when `\urlstyle` is
+    defined (2103.11008's bst preamble) takes that branch under the ar5iv preload, whose provide-only url defines
+    `\urlstyle` (OD #588), where pdflatex without url takes the `\doi#1` branch: one Error per `\doi` (21 in 2103.11008)
+    for a paper pdflatex builds clean, its DOIs kept as text outside the sans-serif font. With url or hyperref loaded
+    pdflatex stops there ("File ended while scanning use of \@tempa"). No such paper among the census's 584 `\doi`
+    users built on `\Url` (`\Url}}` shape, ENVTRK1 report). A `.bbl` with more than 100 such `\doi` ends in
+    `Fatal:TooManyErrors`, the rest of the document lost past it, where main was silent (synthetic: E=101, F=1; census
+    0). Options: leave `\urlstyle` to url.sty and hyperref loaded by the paper; or accept the Errors; 3
+  - URLPARBLANK — [binding] a blank line inside a non-brace url, `\url|a b` blank line `c|`, gives the url "ab\parc"
+    (text and `href`); pdflatex 0 `!` prints "abc" (url.sty:89 reads the url under `\obeylines`). Synthetic; 1
+  - MNAFTERAMSSYMB — [binding] amssymb loaded after MnSymbol leaves `\eth`, `\Bbbk` (MnSymbol's `\Mn@Fake@Missing`
+    names) undefined to `\ifdefined`, where amssymb redeclares them (pdflatex "DEF; DEF", ours "UNDEF; UNDEF";
+    `\usepackage{MnSymbol}\usepackage{amssymb}` then `\ifdefined\eth DEF\else UNDEF\fi`), and a document's
+    `\newcommand{\eth}` there is accepted where TeX errs. TeX itself errs on that load order ("\centerdot already
+    defined"). Fix shape: a later amssymb load re-runs the provider for the faked names; 1
+  - PFNESTED — [binding] a bare `\pf` never `\endpf`ed (2.09 amsart) keeps its `<proof>` open to the end of the
+    section, so the next bare `\pf` nests in it (math9807091, math9512221: depth 2); TeX nests its trivlists the same
+    way, with no difference on the page. Since ENVTRK2 no environment stays open (KNOWN_PERL_ERRORS #1435). Fix shape:
+    none needed unless a reader asks for sibling proofs; 1
+  - NEWMINTEDBEGINPOS — [binding] the content-first override of fvextra's `\FVExtraReadOArgBeforeVEnv@iii`
+    (fvextra_sty.rs ~:101-105) tells the `\begin` line from the first body line by matching `\begin{<env>}` in the raw
+    line, so it misfires: `\begin {pythoncode} junk` (a space) prints the `\begin` line as code; `\begin{pythoncode}
+    junk %` drops "junk" under the commented-line Warning where fvextra Errors; a `%`-ended `\begin` line whose next
+    line repeats `\begin{pythoncode}` drops that code line (base kept it). Synthetic. Fix shape: record the mouth's
+    line number in `@i` (still on the `\begin` line) and take "first body line" in `@iii` only when the line advanced;
+    guard the three shapes; 1
+  - LSTENVNEXTLINEOPT — [binding] `\lstnewenvironment{code}[1][]{\lstset{#1}}{}` then `\begin{code}` with `[a, b] = 4`
+    on the next line reads `[a, b]` as keys (two unknown-key Warnings + "Text dropped", the line lost); pdflatex
+    prints "[a, b] = 4". The optional-argument probe crosses the line end (OD #162's mechanism). Pre-existing,
+    synthetic; 1
+  - SUBFILESTYPATHS — [binding] subfiles.sty:141-157 redefines `\bibliography` and (with graphics) `\graphicspath` to
+    put each name through `\subfix`, so a subfile's `\bibliography{refs}` finds `sections/refs.bib`; the binding binds
+    `\subfix` but not the two redefinitions; 1
+  - SUBFILEENVDOC — [binding] a subfile with its own `\begin{document}` that leaves an environment open
+    (`\begin{itemize}\item x` before its `\end{document}`): pdflatex stops with a Fatal (subfiles.sty's restored `\end`
+    is undone by the `\endgroup` that ends the list, so the main `\end{document}` is an `\endinput`: "job aborted, no
+    legal \end found"); ours 1 Error ("Attempt to close a group that switched to mode internal_vertical" at `\subfile`'s
+    `\endgroup`), 0 on main. Not always invalid: nested in a body-only subfile (outer `\subfile{inner}`, inner =
+    `\documentclass[../t.tex]{subfiles}\begin{document}\begin{itemize}\item Inner point.\end{document}`, writer probe
+    p42) pdflatex gives 0 `!` and prints "Inner point."; ours 2 Errors / 1 Warning (main 0 E / 1 W), and "Inner point."
+    is lost on main and here. Fix shape: the fake `\end{document}` leaves an open environment to the `\endgroup`, as
+    TeX's `\endinput` does. Synthetic; 2
+  - SUBFILEINPREAMBLE — [binding] a `\subfile` in the main preamble whose subfile has its own `\begin{document}` …
+    `\end{document}` (`\subfile{sections/a}` before `\begin{document}`; review q2) empties the document: ours
+    `<document/>`, pdflatex "Main: XCMDTEXT." (subfiles.sty skips the subfile's preamble and its `\end{document}` is an
+    `\endinput`). The fake `\begin{document}`/`\end{document}` are armed only at the main `\begin{document}`
+    (`\lx@subfiles@setup`), so the subfile's run the real ones; same on main; 2
+  - SUBFILEPREDEF — [binding] what a subfile defines before its own `\documentclass` (`\providecommand{\subLocal}{…}`)
+    is carried over the group's close for its preamble and outlives the subfile (`\ifdefined\subLocal` after it:
+    defined; pdflatex: undefined, the definition ending with `\subfiles@subfile`'s group); same on main. The carry
+    (`top_frame_new_meanings`) moves definitions only: a catcode change or register assignment before the subfile's
+    `\documentclass` (`\makeatletter` there, then a preamble `\def\a@b{}`) is undone before its preamble runs, where
+    main kept it (suspected, unprobed). Settles with SUBFILESPREAMBLE; 1
+  - QCIRCLEGACY — [expansion] papers that ship an old Qcircuit.tex v1.x, whose `\Qcircuit` is `\xymatrix @*[o] @*=<#1>`,
+    fail in pdflatex on TL 2025 too: with a zero divisor xy's `\quotient@` (xy.tex:242-252) leaves the dividend and the
+    next `\multiply\A@\quotPTK@` overflows (0802.1207, a `\Qcircuit` in `align*`: ours 101 "Dimension too large" and
+    `Fatal:TooManyErrors`, pdflatex 101 `!`; repro scratch_rcQCIRCUIT/r2/x2.tex). qcircuit.sty 2.6.0 dropped `@*[o]` for
+    xy 3.8, so these papers likely built under xy 3.7. 112 papers of the 286-paper cluster (RC_QCIRCUITDIMEN). Legacy-TL
+    track (an xy 3.7 tree), witness 0802.1207; 3
+  - PICTEXDIMEN — [expansion] PiCTeX and other papers of the 286-paper "Dimension too large" cluster (RC_QCIRCUITDIMEN):
+    16 papers (1306.1593, 1404.7265), and one modern qcircuit inside tikzcd (2203.10018); not rooted, the tag
+    provisional; 3
 
 ## Notes (no weight; SYNC_STATUS rule 8)
 
@@ -2148,3 +2231,12 @@ Findings under the admission bar, one line each, folded from the pull requests' 
 - RUN423CLEAN: run-423 clusters clean on 396c2bea29f by sample: `\noalign cannot be used here` 11/14, icmart-family `\@tempa` 3/4, caption in `ltx:block` 3/3, acknowledgements close 3/3.
 - BINDCASEFOLD: `\IfFileExists{Keyval.sty}` finds keyval's binding, as Perl's `/i` fallback (Pathname.pm:373, :392); pdflatex "no" (texmf.cnf:789); row P of `perfect_kernel_batchfindfileutf8` pins it.
 - RUN423LSTTEXT: listings-only `<ltx:text>` in `ltx:listing` (run 423): 12 of 13 sampled clean on 396c2bea29f (likely #1261); 2512.00123's `\ttfamily%\small` errs in pdflatex too.
+- KEYVALCSKEY: keyval's `\setkeys{fam}{\macro,…}` reads the literal `\macro` (keyval.sty:36-39 expands it): beamerswitch.cls:272's `\handoutlayout` Warns "unknown KeyVals key"; pdflatex sets `a4paper`.
+- BEAMERPAPERSIZE: under `[handout]`, beamerswitch's `\handoutlayout` runs pgfpages, which Warns "driver pgfsys-latexml.def does not support papersize"; pdflatex is silent. A Warning only.
+- URLMOVINGARG: `\section{See \url{http://x.org} now}`: pdflatex 2 `!` "\url used in a moving argument" (url.sty:160-170 `\Url@movingtest`); ours 0 Errors, the url kept whole.
+- MBOXARGTOKENIZE: `\mbox{\url|abc} after-box BETA| tail.` reads the url across the `}` (`\mbox` reads its argument from the source); pdflatex: "Argument of \@tempa has an extra }", as ours for `\fbox`.
+- URLLETTERREVERT: `$\url http://x.org/a.html$`: `\lx@url@url@nolink`'s reversion `#1#2#4#3` gives `tex="\urlhttp://x.org/a.html"` for a letter delimiter; fix: a space after `#1` (pdflatex errs on it).
+- SUBFILEBRACEEND: a subfile leaving a `{` open (`Before {\bfseries bold text not closed.`): 1 Error (stomach.rs), as pdflatex, but the bold runs past the subfile; fix: tex.web §1069 `off_save`.
+- SUBFILEQUOTEMARGIN: a subfile in `quote` leaving an `itemize` open (probe p12): pdflatex sets "Closing text." at the quote's margin, ours after `\end{quote}` closes `<quote>`; no words lost.
+- STANDALONEHOOKS: standalone `subpreambles=true`, a sub-preamble with glossaries, nomencl, endfloat: 11 Errors (`\@gls@doautomake`, `\processdelayedfloats`), pdflatex 0; #65's bracket ends the macros.
+- APPXCHAPTERITEM: a book `\chapter` after `\appendix` in a list item (`sect/s5_book_chapter_item.tex`): 2 Errors, `<ltx:chapter>`/`<ltx:appendix>` not allowed in `<ltx:item>` (sect04.rs); pdflatex 0.

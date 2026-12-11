@@ -1538,18 +1538,6 @@ Rules that keep this file honest and mergeable:
     picture (REV_QBEZIERSEP r1 c04). `\newenvironment{mypic}{\picture(40,20)}{\endpicture}`, `\mypic …
     \qbezier(0,0)(20,10) \endmypic\ B. (3,4) C.`: pdflatex 2 `!`, base 3 Errors, head 0 Errors (r2 e05). Fix route:
     ENDDOCOPENENV's Error (an unexpanded scan cannot see the end). Synthetic; 2
-  - BEAMERMODESKIP — [binding] beamer's `\mode<spec>` without a braced body, for a mode the presentation does not match,
-    should skip whole lines up to an exact stop line (`\mode`, `\mode*`, `\article`, `\presentation`, `\common`,
-    `\begin{document}`, `\end{document}`; beamerbasemodes.sty `\beamer@processline`, Perl beamer.cls.ltxml:466-490); the
-    binding keeps every such block. beamer-theme-albi 2.0 (CTAN 2026-12-06, TeX Live 2026) puts a second
-    `\NewDocumentCommand\Albiotherlogoslist` in a `\mode` / `<article>` block (beamerthemeAlbi.sty:61-71):
-    `\documentclass{beamer}\usetheme{Albi}` gives pdflatex 0 `!`, ours 1 Error "Command '\Albiotherlogoslist' already
-    defined" (`perfect_kernel_batch54::usetheme_options_reach_the_theme` skips its Albi half visibly on 2.0). A fix is
-    prepared for its own pull request (58 TL 2025 beamer themes byte-identical) but needs a beamer-paper A/B; ruled:
-    `[handout]`/`[trans]` set the mode, as beamer.cls does; fix in flight (BEAMERMODE). The prepared fix's line skip,
-    with the mode fixed at `beamer`, dropped a `\mode<handout>` block that pdflatex and Perl keep (Perl's
-    beamer.cls.ltxml:436 `matchesMode` counts `handout` as every mode but article; the binding's mode is always `beamer`
-    on main); 3
   - AASREPLACED — [binding] aastex6*'s edit commands print deleted text: aas_support_sty.rs:86-89 gives `\added`,
     `\replaced`, `\deleted` and `\explain` each `#1`, so `\replaced{old}{new}` prints the old text and then a `{new}`
     group, and `\deleted{x}` prints x, where the class's non-tracking branch (aastex63.cls:5859-6052; `\iftrack` is
@@ -1564,16 +1552,21 @@ Rules that keep this file honest and mergeable:
     on them (aastex701.cls:12519-12527): not this fix. Keep
     `perfect_kernel_batch68a::{aastex63x_table_and_edit_commands, aastex5_newer_commands_yield}` and
     `80_complex::aastex631_deluxetable_test`; 1
-  - QCIRCUITDIMEN — [expansion] run 423's "Dimension too large" cluster (197 papers): 0802.1207, a `\Qcircuit` in
-    `align*`, gives 101 Errors and `Fatal:TooManyErrors`; the other papers were not read (ADV_NEXTBATCH16 §4). Root the
-    witness, then split the cluster; not rooted, the tag provisional; 3
+  - XYMEASURE — [binding] xymatrix's `@!` options (`@!0`, `@!`, `@!R`, `@!C`) are ignored by our `\xymatrix@measureit`
+    (xylatexml_tex.rs:1374-1414, as Perl's xylatexml.tex.ltxml:1068-1090), which writes `\Hrow@N`, `\Wcol@N`, `\H@max`,
+    `\W@max` and `\HW@max` past the hooks the `@!` parser rebinds (xymatrix.tex:236-254, :399-411), so
+    `\R@=\xy@cotabs@@\dimen@` (xymatrix.tex:201) overflows: "Dimension too large" in 0711.3845 (4 Errors, pdflatex 0
+    `!`) and 0809.2627 (repro scratch_rcQCIRCUIT/r4/w6.tex). 15 papers of run 423's "Dimension too large" cluster of 286
+    (197 with Errors and the 89 TooManyErrors papers that CorTeX's Error report omits; RC_QCIRCUITDIMEN, ADV_NEXTBATCH16
+    §4), which splits into XYMEASURE, QCIRCLEGACY, XYWIDECOL, PGFDIMEN and PICTEXDIMEN. Fix in flight on `pk/XYMEASURE`,
+    closing in its own pull request; 1
   - ARABTEXSETCODE — [expansion] `\begin{arabtext}\\ \setcode{utf8} \begin{center}\textbf{\large …}` (2312.08032
     document.tex:486-489) cascades into 1,001 errors (530 from `\unp@ck@token`, awrite.sty: 265 `unexpected:}` and 265
     `unexpected:\par`; 471 from `\kill@space`: 235 `expected:Match` and 236 `unexpected:\else`) and the TooManyErrors
     Fatal, keeping 2,398 words; the same on base and head. pdflatex errs 9 times (8 "Loading a class or package in a
     group", 1 "Illegal arabic command: \propagate@doendpe" at the `\end{center}` inside `arabtext`, document.tex:490)
     and writes the whole PDF. arabtex is loaded raw (no binding in Perl or Rust). v0.8.1 as crash class (a TooManyErrors
-    Fatal with a corpus witness, as QCIRCUITDIMEN and G1), so a fix aims at the Fatal, not at 0 Errors. Reach not measured; 3
+    Fatal with a corpus witness, as G1), so a fix aims at the Fatal, not at 0 Errors. Reach not measured; 3
   - TOKENLOCFEAT — the `token-locators` feature fails to build when enabled through latexml_package or latexml_contrib:
     `T_CS!` (latexml_core/src/token.rs:720) has `#[cfg(feature = "token-locators")]` inside `macro_rules`, which
     evaluates in the calling crate, and package's `token-locators = ["latexml_core/token-locators"]` turns on core's
@@ -1584,6 +1577,11 @@ Rules that keep this file honest and mergeable:
   - CRATESTABLE — (a release step; REV_RELPREP081 P2) the publish table of
     docs/release/CRATES_IO_PUBLISH.md:27-36 still lists the 0.8.0 line: refresh it at the 0.8.1 promotion with the new
     sibling versions; 1
+  - SETMINTEDIGNORED — [binding] `\setminted[<lexer>]{<opts>}` is a no-op (`minted_sty.rs`
+    `def_macro_noop("\\setminted[]{}")`), so its keys never reach a listing: 2104.01661's
+    `\setminted{escapeinside=||}` leaves `|$\label{line:…}$|` printed as code and three `\ref`s dangling (pdflatex:
+    the labels set). Fix shape: `\setminted` stores its keys (per lexer, or for all) and `minted_lst_keys` puts them
+    before a listing's own options, as minted.sty's option levels do; 1
 ---
 
 ## v0.8.2 worklist — ranked, untouched until v0.8.1 ships (DG 2026-11-28)
@@ -1678,7 +1676,10 @@ v0.8.1 ships. A new finding of those classes, or an approach-breaker, joins v0.8
   - TAILN — a name ending in a bare accent command (`A.~Pompo\v`, 0705.2788) falls to the plain-text path and loses its no-break space, counted (PMK1's `tail_call`; CL165); `tail_call` on an operand (`authblk_mark_macro_ending_in_let_operand_red`) (revPMK1); 1
   - LOADFMT — the strict-`LoadFormat` audit's live residual: a ~72-CS Perl-only long tail (the 58 "misc atomics" + the investigate bucket, minus the ported `\bib@*` family; [`archive/PERL_LOADFORMAT_AUDIT.md`](archive/PERL_LOADFORMAT_AUDIT.md)) — demand-driven, bounded by the corpus success gate, not a release blocker; 3
   - KPEDUP — KNOWN_PERL_ERRORS numbers 80-86 are used twice (`parity/KNOWN_PERL_ERRORS.md`: entries 80-86 once from `pdfcol.sty` (80) and again from `\define@cmdkey` (80)), a pre-existing registry defect `next_entry_numbers.sh` surfaced (#846's body): renumber the later set to free numbers and carry every inbound `KPE #8x` reference; 1
-  - BEAMSLIDE — beamer's faithful Perl frame model (`ltx:slide` in `ltx:slidesequence`, Perl `beamer.cls.ltxml`) in place of the document-top frontmatter fallback for `\titlepage`/`\maketitle` in a frame (`beamer_cls.rs` `\titlepage`; P12's follow-up, `perfect_kernel/archive/PLANS_DONE_PHASE56_2026-09-27.md`; witnesses beamerthemecelestia demos, beamerthemeNord, beamertheme-simpleplus); 5
+  - BEAMSLIDE — beamer's faithful Perl frame model (`ltx:slide` in `ltx:slidesequence`, Perl `beamer.cls.ltxml`) in place of the document-top frontmatter fallback for `\titlepage`/`\maketitle` in a frame (`beamer_cls.rs` `\titlepage`; P12's follow-up, `perfect_kernel/archive/PLANS_DONE_PHASE56_2026-09-27.md`; witnesses beamerthemecelestia demos, beamerthemeNord, beamertheme-simpleplus).
+    Direction (owner ruling 2026-12-10): Perl omits the beamer HTML deliverable on purpose; a slideshow layer (the
+    faithful `ltx:slide` model, then an embedded CSS+JS presentation mode) is a later surpass-Perl goal, not v0.8.1;
+    deferred with all beamer work until the slide-output stage; 5
   - CNTE — counter readers' leniency where pdflatex errs: `\newcounter{foo}[nosuch]`, `\setcounter{chapter}` in article, `\addtocounter{zzz}` (pdflatex 4 `!`; ours 0 E 5 W) (revGA1d); `\bibitem` does not step enumiv (`bibitem_steps_the_list_counter_red`); cleveref + varioref FIXED by VREFCLEV (OD #1144); 3
   - EBN — EB1's nits: the calc Warning's wording when calc is not loaded; the ifpdf Error row's message; the DTL1 row's whole `<para>`; one jing process per row; 1
   - MENC — `<m:menclose>` still emitted for `\cancel`/`\boxed` (MathML Core removed it; no mechanical replacement: a rendering + golden change on its own branch; deferred by DG 2026-07-30); 3
@@ -3427,6 +3428,69 @@ v0.8.1 ships. A new finding of those classes, or an approach-breaker, joins v0.8
   - FLOATINLINE — [digestion] run 423's `<ltx:float> isn't allowed in <ltx:inline-block>`: 3 of 3 sampled still err on
     the 2026-12-10 binary (1110.3898, 1202.1692, 1509.08764; ADV_NEXTBATCH16 §4); not probed against pdflatex, not
     rooted, the cluster not counted; 3
+  - BEAMERONSLIDESPEC — [binding] `\onslide<3->` prints its specification as text ("¡3-¿ This imp…" in 1307.1503, 3
+    times; `Z(\onslide<2->{OS} Y \onslide<3> W)` reads "Z(¡2-¿OS Y ¡3¿ W)"): the binding defines `\onslide` with no
+    parameters (`def_macro_noop`), where beamerbaseoverlay.sty's `\onslide` reads an optional `*`/`+` and the
+    `<overlay>`; pdflatex prints no spec. Fix shape: consume them as `\only` does, and drop the material its mode hides
+    (BEAMERUNCOVERMODE); deferred with all beamer work until the slide-output stage (owner ruling 2026-12-10); 1
+  - BEAMERONLYSPACE — [binding] `\only<beamer>{OB} X` reads "OBX": the `\only` binding's trailing `OptionalAngled`
+    (the `\only{…}<spec>` form) skips the space while looking for a spec; pdflatex 0 `!` "OB X". `\alt` has the same
+    tail, and ordinary overlays join too: `\only<2->{Aa} \only<-3>{Bb}` reads "AaBb", pdflatex "Aa Bb"; 1
+  - VERBENVEOF — [binding] a listings or minted body whose end never comes reads silently to the end of the file: a
+    `\newminted` environment wrapped without `\VerbatimEnvironment` (`\newminted{cpp}{}`,
+    `\newenvironment{plain}{\begin{cppcode}}{\end{cppcode}}`, `\begin{plain}…\end{plain} Text.`) waits for a literal
+    `\end{cppcode}`; pdflatex `[draft]`: Fatal "File ended while scanning use of \FancyVerbGetLine"; ours 0 Errors,
+    "\end{plain}", "Text." and "\end{document}" as code lines (ENDDOCOPENENV hides it). Fix shape:
+    `listings_read_raw_lines` raises an Error when the input ends before its end line. Synthetic; 2
+  - MINTEDTTFONT — [binding] a minted listing is typeset in the listings default (roman) font with its curly quotes,
+    where minted's fancyvrb uses typewriter (`fontfamily=tt`) and straight quotes (fvextra.sty:2239
+    `curlyquotes=false`): in any encoding `x = 'a'` and `` z = `q' `` print `x = ’a’` and `z = ‘q’` (pdflatex `[draft]`
+    straight `'` and `` ` ``), and under OT1 a code `"` prints as ” too (`print("a b")`: ours `”a b”`) — every
+    single-quoted string in a minted Python listing. Pre-existing (MAIN1210 the same). Fix shape:
+    `basicstyle=\ttfamily,upquote=true` in `MINTED_LST_RESET` (minted_sty.rs; the listings binding honours `upquote`,
+    listings_sty.rs:23-55), re-pinning the minted guards' font attributes; probes scratch_revENVTRK2r2/p/q4.tex and
+    scratch_ENVTRK2/r2_probe/pm.tex row PFIVE; reach unmeasured; 2
+  - MINTEDKEYSWARN — [binding] minted's own keys (`linenos`, `fontsize`, `bgcolor`, …) in `\begin{minted}[…]`, and
+    since ENVTRK2 in a `\newminted{lang}{opts}`'s options and its `[opts]` and in `\inputminted[…]`/`\newmintedfile`,
+    warn "Encountered unknown KeyVals key 'linenos' … not defined in 'LST'" once per key and document: the binding
+    feeds them to `\lstset`. pdflatex: valid keys. Fix shape: declare minted's keys (minted.sty's option list) as
+    no-ops in the listings substrate; 1
+  - INPUTMINTEDOPTS — [binding] `\inputminted[<opts>]{lexer}{file}` (and a `\newmintedfile` command's options) ignores
+    its options: `\inputminted[firstline=2]{python}{f.py}` prints both lines of `def f(x):`/`return x`, pdflatex
+    `[draft]` only "return x". Passing them to `\lstset` (as `\begin{minted}` does) works for listings keys, but
+    tcolorbox's minted engine hands every listing `autogobble` and a `fontsize`, two unknown-key Warnings per document
+    (MINTEDKEYSWARN). Fix shape: after MINTEDKEYSWARN, `minted_lst_keys(Some(&lang), opts)` in `\inputminted`; 1
+  - NEWMINTOPTS — [binding] a `\newmint`/`\newmintinline` command ignores the definer's `{opts}` and reads a use's
+    `[opts]` as the snippet's delimiter: `\newmint{python}{}` then `A \python[escapeinside=!!]|x = 1| B.` reads to the
+    end of the file ("escapeinside=!!]|x = 1| B.\end{document}" as text); pdflatex `[draft]` "A x = 1 B."
+    (minted.sty:1867- 1886, the use's `[opts]` read by `\FVExtraReadOArgBeforeVArg`). Fix shape: define the command
+    with `[1][]` and pass `<opts>,<its own>` to `\lstinline`, as `\newmintedfile` now does. Synthetic; 1
+  - MINTEDSHOWSPACESLEAK — [binding] a document's `\lstset{showspaces=true}` (or `showtabs`) reaches every minted
+    listing: `a = "a b"` in `{minted}{python}` and `\mintinline{python}{"c d"}` print `a␣=␣"a␣b"` and `"c␣d"`, pdflatex
+    `[draft]` plain spaces (only an `{lstlisting}` shows ␣); `MINTED_LST_RESET` resets `showstringspaces` but not
+    `showspaces`/`showtabs`, minted's two visible-space keys (minted.sty:976-977, fvextra defaults false). Pre-existing.
+    Fix shape: add `showspaces=false,showtabs=false` to the reset and make
+    `minted_ignores_the_document_showstringspaces` use `\lstset{showspaces=true}`; RED probe
+    scratch_revENVTRK2r2/p/q2.tex; 1
+  - MINTINLINEOPTS — [binding] `\mint[<opts>]{lang}|…|` and `\mintinline[<opts>]{lang}{…}` drop their options
+    (minted_sty.rs ~:267 and ~:283 `_opts`): `\mintinline[showspaces]{python}{"a b"}` prints `"a b"`, pdflatex `"a␣b"`
+    (base printed `"a␣b"` only through listings' default string spaces). Fix shape: pass `minted_lst_keys(Some(&lang),
+    opts)` into the `\lstinline[…]`; depends on MINTEDKEYSWARN (minted-only keys would warn); synthetic; 1
+  - XYWIDECOL — [alignment] xymatrix without `@!` errs "Dimension too large" where pdflatex is clean: our `\Wcol@N`
+    column widths pass 327.68pt where TeX's stay below, so xy's ×100 cotangent step overflows; the
+    `APPROXIMATED_MEASURE` downgrade (latexml_core/src/common/error.rs:392-413) does not reach widths that enter xy
+    through `\Wcol@N` (0810.1785, wide `\underset` entries; 1007.4105, `\young`; 0704.0778). 72 papers of the 286-paper
+    cluster (RC_QCIRCUITDIMEN); not rooted, the tag provisional. Next: compare `\Wcol@N` with TeX's `\wd` per entry; 3
+  - PGFDIMEN — [expansion] TikZ/pgf/pgfplots papers err "Dimension too large" where pdflatex has none: 1506.02515 (a
+    pgfplots axis), 1608.00293 (tikz-dependency `\depedge`), 0801.4037 (decorations.shapes). 70 papers of the 286-paper
+    cluster (RC_QCIRCUITDIMEN); not rooted, several mechanisms (one probe per witness), the tag provisional; 3
+  - ARITHOVERFLOW — [kernel] `\multiply` and `\divide` never raise "Arithmetic overflow" and store the out-of-range
+    value (tex_registers.rs:133-170; Perl-origin, TeX_Registers.pool.ltxml:111-125): `\A=10000pt \multiply\A 1024` gives
+    10240000.0pt and an integer `\count255` 4000000000, which err only when scanned later ("Dimension too large");
+    tex.web §1236/§1240 (`mult_and_add`, `x_over_n`) err "Arithmetic overflow" on an overflow or a division by 0 and
+    leave the register unchanged. Repro scratch_rcQCIRCUIT/r3/m1.tex (pdflatex 3 × "Arithmetic overflow"). Fix: checked
+    int, dimen and glue arithmetic, the Error, no `set_value`, still `after_assignment()`; a KNOWN_PERL_ERRORS entry.
+    Cures no paper (TeX errs on them too); 1
 ---
 
 ## Silent-loss inventory — blocks the 98 % claim (user 2026-10-18)
