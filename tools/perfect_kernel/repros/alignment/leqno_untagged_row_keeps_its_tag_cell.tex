@@ -1,0 +1,16 @@
+% witness: 1403.1525 (S3.EGx2, ar5iv issue 227: the page scrolls sideways), amsart = leqno
+% oracle:  pdflatex 0 errors; the tag column sits left of every row, the untagged "where" row's text right of the "="
+% engines: pdflatex 0 / Perl 0 / ours 0 (MAIN1317): in both HTMLs the untagged row has 4 cells where the numbered rows have
+%          5 (XSLT eqnumtd, LaTeXML-block-xhtml.xsl, emits no left cell for an untagged row), so its long right side
+%          lands in the LHS column and widens the table (1085 px in the 832 px column)
+% expect:  0 errors; every row of the table has 5 cells, the untagged row's first an empty ltx_eqn_eqno ltx_align_left
+% status:  RED (MAIN1317) -> GREEN (LEQNOCELL, OXIDIZED_DESIGN_DIVERGENCES #1297); guard
+%          perfect_kernel_batchleqnocell::leqno_untagged_rows_keep_the_tag_column
+\documentclass{amsart}
+\begin{document}
+\begin{align}
+P^k &= B^k - x, \\
+&\quad\text{where } B^k=\frac{\lambda}{\lambda+r}(Q^{k-1}-b^{k-1})+\frac{r}{\lambda+r}(R^{k-1}-d^{k-1})-\frac{1}{\lambda+r}H \nonumber\\
+Q^k &= y
+\end{align}
+\end{document}

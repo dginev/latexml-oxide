@@ -604,8 +604,31 @@
           </xsl:element>
         </xsl:if>                                                      <!--Else NOTHING (rowspan'd!) -->
       </xsl:when>
+      <!-- (latexml-oxide) an untagged row of a leqno table in which a branch above sets a tag cell keeps an empty
+           one, so its cells stay under the numbered rows' columns, as in TeX's leqno layout (Perl omits it;
+           witness 1403.1525; OXIDIZED_DESIGN_DIVERGENCES #1297). The two kinds of tag owner mirror the branches
+           above; a nested display's own table (a \parbox in a cell) is not this one. -->
+      <xsl:when test="$side = 'left'
+                      and f:eqntable(.)/descendant-or-self::*
+                          [self::ltx:equation[ltx:tags]
+                           or self::ltx:equationgroup[ltx:tags][ltx:equation]
+                              [not(descendant::ltx:equationgroup/ltx:tags | descendant::ltx:equation/ltx:tags)]]
+                          [generate-id(f:eqntable(.)) = generate-id(f:eqntable(current()))]">
+        <xsl:text>&#x0A;</xsl:text>
+        <xsl:element name="{f:blockelement($context,'td')}" namespace="{$html_ns}">
+          <xsl:attribute name="class">ltx_eqn_cell ltx_eqn_eqno ltx_align_middle ltx_align_left</xsl:attribute>
+        </xsl:element>
+      </xsl:when>
     </xsl:choose>
   </xsl:template>
+
+  <!-- (latexml-oxide) the equation or equationgroup whose aligned table holds $node: the nearest ancestor-or-self
+       equation or equationgroup that is not itself set inside an equationgroup. -->
+  <func:function name="f:eqntable">
+    <xsl:param name="node"/>
+    <func:result
+        select="$node/ancestor-or-self::*[self::ltx:equation or self::ltx:equationgroup][not(parent::ltx:equationgroup)][1]"/>
+  </func:function>
 
   <!-- Handle the equation left side, possibly including equation number -->
   <xsl:template name="eq-left">
