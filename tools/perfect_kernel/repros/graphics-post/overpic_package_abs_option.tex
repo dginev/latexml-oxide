@@ -1,0 +1,21 @@
+% witness: 2406.16860 (`\usepackage[abs]{overpic}`, Figure 2's `\put(385,4){\parbox{80pt}{…}}` labels under seven
+%          panels of a `\linewidth` image); overpic.sty's options `percent`/`permil`/`abs` set the package's mode, which
+%          an environment's keys and `\setOverpic{<keys>}` override
+% oracle:  pdflatex 0 errors: in both images Q and P over the upper-right (green) quadrant, at one point
+% engines: rust MAIN1211 = the binding reset every environment to `percent`, so Q's `\put(150,70)` read 150 % of the
+%          width: Q far right of the image (translate(415.11,193.72)); `\setOverpic` undefined (1 error)
+% expect:  0 errors, 0 warnings; HTML: Q and P at translate(207.56,96.86), each image's `foreignObject` under its group
+% status:  RED (MAIN1211) -> GREEN (OVERPICSVG)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage[abs]{overpic}
+\begin{document}
+\begin{overpic}[width=200pt]{quadrants}
+\put(150,70){Q}
+\end{overpic}
+
+\setOverpic{percent}
+\begin{overpic}[width=200pt]{quadrants}
+\put(75,35){P}
+\end{overpic}
+\end{document}

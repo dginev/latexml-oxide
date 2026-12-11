@@ -1,0 +1,22 @@
+% witness: synthetic (review of OVERPICSVG, PICSTRAYTEXT); text typed in a picture outside any `\put`, then a `\put`
+% oracle:  pdflatex 0 errors: "Stray x" at the bottom-left of the first picture, "a" at (100,30); the second picture
+%          beside it with its own M_k labels
+% engines: rust MAIN1211 and OVERPICSVG = the stray text's `ltx:text` stays open: the later `\put(100,30){a}` becomes a
+%          nested `ltx:picture` inside it, and the second picture is nested inside it too
+% expect:  0 errors, 0 warnings; the stray `ltx:text` closes before the next `\put`'s `ltx:g`; two sibling pictures
+% status:  RED
+% moves:   v0.8.1 row PICSTRAYTEXT (engine: picture mode closes a stray text at the next `\put`)
+\documentclass{article}
+\begin{document}
+\setlength{\unitlength}{1pt}
+\begin{picture}(200,60)
+\put(0,0){\framebox(200,60){}}
+Stray \textbf{x}
+\put(100,30){a}
+\end{picture}
+\qquad
+\begin{picture}(200,60)
+\put(0,0){\framebox(200,60){}}
+\multiput(10,10)(40,10){4}{\textbf{M}$_k$}
+\end{picture}
+\end{document}

@@ -108,10 +108,24 @@ impl SVG {
       "ltx:arc" => self.convert_arc(doc, node),
       "ltx:wedge" => self.convert_wedge(doc, node),
       "ltx:dots" => self.convert_dots(doc, node),
+      // An `svg:text` draws characters only: a `foreignObject` or `svg:text` in it is not drawn (Perl's
+      // `convertText` L256-261 nests them), so a text holding elements is foreign whole: overpic's image,
+      // `\put(0,0){\makebox(0,0)[bl]{\usebox\OVP@box}}` (2201.05136, 2003.04321, 2406.16860, 2405.00666).
+      // OXIDIZED_DESIGN_DIVERGENCES #1293, KNOWN_PERL_ERRORS #1442.
+      "ltx:text" if node.get_first_element_child().is_some() => {
+        let one_line = keep_label_unbroken(doc, node);
+        self.convert_foreign(doc, node, one_line)
+      },
       "ltx:text" => self.convert_text(doc, node),
       _ => {
-        // Foreign element: wrap in svg:foreignObject
-        self.convert_foreign(doc, node)
+        // Foreign element: wrap in svg:foreignObject. A box or tabular put alone is a label too
+        // (`\put(…){\scalebox{…}{…}}`), unless TeX set it at a measure.
+        let one_line = matches!(
+          tag.as_str(),
+          "ltx:inline-block" | "ltx:inline-logical-block" | "ltx:tabular"
+        ) && !is_measured_box(node)
+          && keep_label_unbroken(doc, node);
+        self.convert_foreign(doc, node, one_line)
       },
     }
   }
@@ -411,9 +425,10 @@ impl SVG {
     let x = node.get_attribute("x").unwrap_or_else(|| "0".to_string());
     let y = node.get_attribute("y").unwrap_or_else(|| "0".to_string());
     // Mixed content, as `SVG.pm::convertText` (L256-261): a text child is
-    // appended as text, an element child (a nested `<text>`, a `<Math>` or
-    // `<graphics>` label) recurses through `convert_node`. `get_content`
-    // would flatten the subtree to its characters and drop the elements.
+    // appended as text, an element child recurses through `convert_node`
+    // (`convert_node` sends a text holding elements to `convert_foreign`, so
+    // only characters reach here). `get_content` would flatten the subtree to
+    // its characters and drop the elements.
     let children: Vec<NodeData> =
       std::iter::successors(node.get_first_child(), |c| c.get_next_sibling())
         .filter_map(|child| match child.get_type() {
@@ -447,11 +462,13 @@ impl SVG {
     // Black unless the text says otherwise: Perl's font stack starts `{ fill => 'black' }` (SVG.pm:82, applied
     // by `convertText` L251-254 to an attribute the text does not set). The picture's own `fill="none"` (its
     // shapes are unfilled, latex_constructs.pool.ltxml:4960) is on the `svg:svg` and is inherited: without
-    // this every picture label (`\put(…){text}`) was invisible in the HTML.
+    // this every picture label (`\put(…){text}`) was invisible in the HTML. A coloured label (`\color{white}`)
+    // carries its colour as `color`, which fills it (Perl fills it black, KNOWN_PERL_ERRORS #1442).
     attrs.insert(
       "fill".to_string(),
       node
         .get_attribute("fill")
+        .or_else(|| node.get_attribute("color"))
         .unwrap_or_else(|| "black".to_string()),
     );
 
@@ -471,8 +488,15 @@ impl SVG {
   /// `depth` — a `\makebox(0,0){$x$}` label's `<Math>` carries no size of its
   /// own, the `<g>` that `\put` built around it does. `1pt` (non-zero,
   /// required) when nothing is recorded.
-  fn convert_foreign(&self, _doc: &PostDocument, node: &Node) -> Option<NodeData> {
-    let parent = node.get_parent();
+  ///
+  /// `one_line`: a `\\` was dropped from the label's own `\hbox` (`keep_label_unbroken`), so the group's
+  /// `innerdepth`, which counts the lines it broke into, is not the one line's: depth 0, the line on the `\put` point.
+  fn convert_foreign(&self, doc: &PostDocument, node: &Node, one_line: bool) -> Option<NodeData> {
+    // Only a `\put` group's size is its content's: stray content in a picture sits at the origin (TeX's current
+    // point there), where Perl (L162-170) also reads the picture's own size and draws it at the top-left.
+    let parent = node
+      .get_parent()
+      .filter(|p| doc.get_qname(p).as_deref() == Some("ltx:g"));
     let parent_attr = |name: &str| parent.as_ref().and_then(|p| p.get_attribute(name));
     let width = node
       .get_attribute("width")
@@ -490,6 +514,7 @@ impl SVG {
       .get_attribute("depth")
       .or_else(|| parent_attr("innerdepth"))
       .or_else(|| parent_attr("depth"))
+      .filter(|_| !one_line)
       .unwrap_or_else(|| "0pt".to_string());
 
     let h_px = to_px(&height);
@@ -608,6 +633,75 @@ impl Processor for SVG {
 /// #813): what it draws.
 fn drawn_children<'a>(doc: &'a PostDocument, node: &Node) -> impl Iterator<Item = Node> + 'a {
   element_children_iter(node).filter(|child| doc.get_qname(child).as_deref() != Some("ltx:tags"))
+}
+
+/// A `\put` label is an `\hbox`, which TeX never breaks, but its `foreignObject` is as wide as TeX's box and the
+/// browser's font is wider: the label's span says `white-space:nowrap` (2405.00666: 58 labels on two or more lines),
+/// inline so that it holds under any stylesheet, and so does each `ltx:p`/`ltx:td` in it, whose classes both
+/// stylesheets set `normal` (LaTeXML.css `.ltx_p`, ar5iv.css `.ltx_td` and its `.ltx_text:has(>.ltx_parbox)`). A box
+/// TeX set at a measure breaks its lines there (`white-space:normal`), its content untouched. A `\\` or `\newline`
+/// in the label's own `\hbox` is the kernel's `\@gnewline` (`\unskip … \nobreak\hfil\break`, latex.ltx:9262): in
+/// restricted horizontal mode its `\break` does nothing and its `\unskip` drops the space before it (its `\hfil` only
+/// stretches in a box set wider than its text: row PICBREAKHFIL); its `ltx:break` is dropped, and the result says
+/// whether one was.
+fn keep_label_unbroken(doc: &PostDocument, label: &Node) -> bool {
+  add_cssstyle(label, "white-space:nowrap");
+  // Each pending node with whether it is in the label's own `\hbox` (a `\shortstack`'s or `\vbox`'s lines are not).
+  let hbox = doc.get_qname(label).as_deref() == Some("ltx:text") || is_transformed(label);
+  let mut pending: Vec<(Node, bool)> = element_children_iter(label).map(|c| (c, hbox)).collect();
+  let mut dropped = false;
+  while let Some((mut node, in_hbox)) = pending.pop() {
+    let qname = doc.get_qname(&node);
+    if qname.as_deref() == Some("ltx:picture") {
+      continue; // a picture in the label converts its own labels (`convert_picture`)
+    }
+    if is_measured_box(&node) {
+      add_cssstyle(&node, "white-space:normal");
+      continue;
+    }
+    match qname.as_deref() {
+      Some("ltx:break") if in_hbox => {
+        node.unlink_node();
+        dropped = true;
+        continue;
+      },
+      Some("ltx:p" | "ltx:td") => add_cssstyle(&node, "white-space:nowrap"),
+      Some("ltx:text") if element_children_iter(&node).any(|c| is_measured_box(&c)) => {
+        add_cssstyle(&node, "white-space:nowrap")
+      },
+      _ => {},
+    }
+    // A transformed box's content is an `\hbox` as well (in its `ltx:p`); any other box or a tabular is not.
+    let in_hbox =
+      in_hbox && (matches!(qname.as_deref(), Some("ltx:text" | "ltx:p")) || is_transformed(&node));
+    pending.extend(element_children_iter(&node).map(|c| (c, in_hbox)));
+  }
+  dropped
+}
+
+/// A box TeX set at a measure: a `\parbox`, `minipage` or `p{}` cell records its `width` and `vattach` (on an
+/// `inline-block`, or on the `ltx:p` a `\parbox` alone in a box becomes). A `\scalebox`, `\resizebox` or `\rotatebox`
+/// records a `width` too, but its content is an `\hbox`, transformed (the schema's `Transformable.attributes`).
+fn is_measured_box(node: &Node) -> bool {
+  node.get_attribute("width").is_some()
+    && node.get_attribute("vattach").is_some()
+    && !is_transformed(node)
+}
+
+/// A box carrying any of the schema's `Transformable.attributes` (`\scalebox`, `\resizebox`, `\rotatebox`).
+fn is_transformed(node: &Node) -> bool {
+  ["xscale", "yscale", "angle", "xtranslate", "ytranslate"]
+    .iter()
+    .any(|attr| node.get_attribute(attr).is_some())
+}
+
+/// Append a declaration to a node's `cssstyle`.
+fn add_cssstyle(node: &Node, declaration: &str) {
+  let style = match node.get_attribute("cssstyle") {
+    Some(s) if !s.is_empty() => format!("{s};{declaration}"),
+    _ => declaration.to_string(),
+  };
+  node.clone().set_attribute("cssstyle", &style).ok();
 }
 
 /// Convert a TeX dimension string to SVG pixels.

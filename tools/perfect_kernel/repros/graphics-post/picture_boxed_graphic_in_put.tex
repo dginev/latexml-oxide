@@ -1,0 +1,21 @@
+% witness: the general class behind overpic (2201.05136, 2003.04321): a `\put` of a BOX holding a graphic. A bare
+%          `\put(0,0){\includegraphics…}` puts the `ltx:graphics` straight into the `ltx:g` and was always drawn
+%          (1605.07806, `svg_root_display_size_picture_1605.07806.tex`); an `\mbox`/`\hbox`/`\usebox` (an `ltx:text` with an
+%          id under ar5iv.sty) or an `\fbox` (an `ltx:text` with a frame) around it was not
+% oracle:  pdflatex 0 errors: the 200x100pt image at the origin, a small framed copy at (120,60), "Label" at (20,20)
+% engines: rust MAIN1211 = only "Label" visible: the `\mbox` and `\fbox` graphics are `foreignObject`s inside
+%          `svg:text`. Perl (with ids, `--preload=[ids]latexml.sty`) builds the same `ltx:text` wrappers
+% expect:  0 errors, 0 warnings; HTML: no `foreignObject` inside an `svg:text`; the framed `ltx:text` an
+%          `ltx_framed` span in a `foreignObject`; "Label" an `svg:text`
+% status:  RED (MAIN1211) -> GREEN (OVERPICSVG)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{graphicx}
+\begin{document}
+\setlength{\unitlength}{1pt}
+\begin{picture}(200,100)
+\put(0,0){\mbox{\includegraphics[width=200pt]{quadrants}}}
+\put(120,60){\fbox{\includegraphics[width=40pt]{quadrants}}}
+\put(20,20){Label}
+\end{picture}
+\end{document}

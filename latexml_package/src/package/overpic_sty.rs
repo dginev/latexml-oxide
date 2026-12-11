@@ -63,12 +63,18 @@ LoadDefinitions!({
     r"\define@key{OVP}{unit}{\unitlength=\dimexpr#1\relax}", "\n",
     r"\define@key{OVP}{grid}[true]{}", "\n",
     r"\define@key{OVP}{tics}{}", "\n",
+    // overpic.sty `\ExecuteOptions{percent}`, and its user command `\setOverpic{<keys>}` (overpic.sty:128-130,
+    // strict: an unknown key errs).
+    r"\def\OVP@scale{100}\let\OVP@calc\OVP@calc@rel ", "\n",
+    r"\newcommand*\setOverpic[1]{\setkeys{OVP}{#1}}", "\n",
     r"\newenvironment{overpic}[2][]{%", "\n",
+    // `\OVP@setkeys@relaxed`/`@strict` (overpic.sty, keyval branch): `\includegraphics` passes over the OVP keys
+    // (`percent`, `abs`, `unit=`…) without a keyval error; a Warning each before (2405.00666).
+    r"  \let\OVP@KV@errx\KV@errx \let\KV@errx\@gobble ", "\n",
     r"  \sbox\OVP@box{\includegraphics[#1]{#2}}%", "\n",
-    // per-env default is percent (overpic.sty `\ExecuteOptions{percent}`); then
-    // read any OVP keys from the optarg. `\setkeys*` is relaxed — it ignores the
-    // graphicx keys (width/trim/clip/...) that also live in `#1`.
-    r"  \def\OVP@scale{100}\let\OVP@calc\OVP@calc@rel ", "\n",
+    r"  \let\KV@errx\OVP@KV@errx ", "\n",
+    // read any OVP keys from the optarg over the package's mode (its options, `\setOverpic`), local to the
+    // environment. `\setkeys*` is relaxed — it ignores the graphicx keys (width/trim/clip/...) that also live in `#1`.
     r"  \setkeys*{OVP}{#1}%", "\n",
     r"  \@tempcnta=\wd\OVP@box ", "\n",
     r"  \@tempcntb=\ht\OVP@box \advance\@tempcntb\dp\OVP@box ", "\n",
@@ -80,6 +86,13 @@ LoadDefinitions!({
     r"  \end{picture}%", "\n",
     r"}",
   ));
+  // overpic.sty's options set the package's coordinate mode, which an environment's keys override:
+  // `\usepackage[abs]{overpic}` (2406.16860's `\put(385,4)` labels in points, read as percent before).
+  DeclareOption!("percent", r"\setkeys{OVP}{percent}");
+  DeclareOption!("permil", r"\setkeys{OVP}{permil}");
+  DeclareOption!("abs", r"\setkeys{OVP}{abs}");
+  DeclareOption!("", r"\PassOptionsToPackage{\CurrentOption}{graphicx}");
+  ProcessOptions!();
 
   // Perl: {Overpic} (capital O) takes arbitrary TeX instead of an image — used in
   // ~3 arXiv papers, not ported (none of the 44 overpic reports use it).

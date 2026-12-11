@@ -1,0 +1,21 @@
+% witness: 2405.00666 (128 overpic environments), 2406.16860; overpic.sty's coordinate keys: `percent` (the default,
+%          the image's longer side is 100 units), `abs` (units of \unitlength, set by `unit=`)
+% oracle:  pdflatex 0 errors: both images 200x100pt; in each, "P" and "Q" over the upper-right (green) quadrant
+% engines: rust MAIN1211 = both images invisible (their `foreignObject` inside an `svg:text`); the labels placed;
+%          3 Warnings: `percent`, `abs`, `unit` unknown `Gin` keys (overpic.sty relaxes `\KV@errx` round its
+%          `\includegraphics`, the binding did not)
+% expect:  0 errors, 0 warnings; HTML: two pictures, each image's `foreignObject` under its makebox `svg:g`; P at
+%          translate(207.56,96.86) (percent: 75,35 units of 2pt), Q at translate(207.56,96.86) (abs: 150,70 units of 1pt)
+% status:  RED (MAIN1211) -> GREEN (OVERPICSVG)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{overpic}
+\begin{document}
+\begin{overpic}[percent,width=200pt]{quadrants}
+\put(75,35){P}
+\end{overpic}
+
+\begin{overpic}[abs,unit=1pt,width=200pt]{quadrants}
+\put(150,70){Q}
+\end{overpic}
+\end{document}

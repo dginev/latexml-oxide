@@ -1,0 +1,38 @@
+% witness: 2405.00666 (58 of its overpic labels on two or more lines), 2003.04321 (S3.F8); a `\put` label is an
+%          `\hbox`, which TeX never breaks, but its `foreignObject` is TeX's box width and the browser's font is wider;
+%          a `\parbox` or `p{}` cell in a label breaks at its own width; a `\\` in the label's own `\hbox` is
+%          `\break` in restricted horizontal mode, a no-op (latex.ltx `\@gnewline`)
+% oracle:  pdflatex 0 errors: "Centered Bold mid", "Ag gy descend" each on one line; the two parboxes break into
+%          three lines at 50pt ("long par-/box text/that wraps"), the `p{40pt}` cell into three; second picture:
+%          "S scaled long label text", "direct scaled label text", "Twolines bb" one line each, the shortstack two
+%          lines, the parbox "one two/three" two
+% engines: rust OVERPICSVG round 0 = the mixed labels wrap in Chrome under ar5iv.css and LaTeXML.css ("Centered
+%          Bold / mid"); round 1 = the `\scalebox` labels wrap ("scaled long label / text"), the shortstack's top
+%          line wraps under LaTeXML.css, "Two / lines bb"; MAIN1211 = not drawn (a nested `svg:text` or
+%          `foreignObject` inside an `svg:text`)
+% expect:  0 errors, 0 warnings; HTML: each mixed label's span `white-space:nowrap`, and each `ltx_p`/`ltx_td` in it;
+%          a box set at a measure (the parbox, the `p{}` cell's block) `white-space:normal`; the parbox put directly
+%          carries neither; the scaled box put directly is nowrap; the `\\` in the label's own `\hbox` (in its bold
+%          text too) gives no `br`, its `foreignObject` at the one line's place; the one in the parbox's bold does
+% status:  RED (OVERPICSVG r0) -> GREEN (OVERPICSVG r1); second picture RED (r1) -> GREEN (r2)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{graphicx}
+\begin{document}
+\setlength{\unitlength}{1pt}
+\begin{picture}(240,120)
+\put(10,100){Centered \textbf{Bold} mid}
+\put(10,75){Ag \emph{gy} descend}
+\put(10,50){A \parbox[t]{50pt}{long parbox text that wraps}}
+\put(130,50){\parbox[t]{50pt}{direct parbox text that wraps}}
+\put(130,100){X \begin{tabular}{p{40pt}}long cell text wraps\end{tabular}}
+\end{picture}
+
+\begin{picture}(240,85)
+\put(10,60){S \scalebox{0.8}{scaled long label text}}
+\put(130,60){T \shortstack{a longer top line\\bottom line}}
+\put(10,35){\scalebox{0.8}{direct scaled \textbf{label} text}}
+\put(130,35){P \parbox[t]{50pt}{one \textbf{two\\three}}}
+\put(10,10){Two\\lines \textbf{b\\b}}
+\end{picture}
+\end{document}

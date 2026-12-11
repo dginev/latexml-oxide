@@ -3631,7 +3631,9 @@ possible.
 **Impact:** ~37 arXiv papers (44 html_feedback reports) whose overpic figures were
 missing/blank now render the image + labels. Faithful to overpic.sty's percent-mode
 coordinate math; the `grid` option (epic's `\grid`, no Rust binding) and the
-`\Overpic` capital-O variant are unported (no report uses either).
+`\Overpic` capital-O variant are unported (no report uses either). The image was a `foreignObject` inside an
+`svg:text`, which browsers do not draw, until #1293; the package options `percent`/`permil`/`abs` and `\setOverpic` are
+ported there as well.
 
 **Upstream:** n/a — a Rust-rendering-model adaptation, not a Perl bug. Approved by
 the maintainer 2026-08-18.
