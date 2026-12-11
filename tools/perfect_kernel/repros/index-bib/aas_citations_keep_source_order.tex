@@ -1,0 +1,20 @@
+% witness: 1006.0775 (emulateapj; its PDF "(Oemler 1974; Weinmann et al. 2006; Park & Hwang 2009)"). Every AAS class
+%          turns natbib's sorting off before `\@citestyle{aas}` (emulateapj.cls:184-185, aastex701.cls:6905-6906
+%          `\def\NAT@sort{0}\def\NAT@cmprs{0}`), over REVTeX's `sort&compress`.
+% oracle:  pdflatex 0 errors (2 passes): "See (Zed 2020; Ahmad et al. 2025a; Brown & Green 2019) and Brown & Green
+%          2019; Zed 2020."
+% engines: Perl (natbib.sty.ltxml:69-71, sort a no-op) the source order; rust NATEXLABNUMPR "See (Ahmad et al. 2025a;
+%          Zed 2020; Brown & Green 2019) and Zed 2020; Brown & Green 2019."
+% expect:  0 errors, 0 warnings; the pdflatex text
+% status:  RED (NATEXLABNUMPR) -> GREEN (CLASSCITESTYLE)
+\documentclass{emulateapj}
+\begin{document}
+See \citep{z,a1,bg} and \citealp{bg,z}.
+\begin{thebibliography}{4}
+\providecommand{\natexlab}[1]{#1}
+\bibitem[{Ahmad} et~al.(2025{\natexlab{a}})]{a1} A. Ahmad. First, 2025{\natexlab{a}}.
+\bibitem[{Ahmad} et~al.(2025{\natexlab{b}})]{a2} A. Ahmad. Second, 2025{\natexlab{b}}.
+\bibitem[{Zed}(2020)]{z} Z. Zed. Third, 2020.
+\bibitem[{Brown} \& {Green}(2019)]{bg} B. Brown and G. Green. Fourth, 2019.
+\end{thebibliography}
+\end{document}

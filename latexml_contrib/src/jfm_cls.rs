@@ -21,6 +21,9 @@ LoadDefinitions!({
   RequirePackage!("graphicx");
   RequirePackage!("hyperref");
   RequirePackage!("natbib");
+  // jfm.cls:104-109 (v1.27, 2410.01932's copy): author-year citations at the start of the document, over a paper's
+  // `\usepackage[numbers]{natbib}` (pdflatex "Han et al. 2022a", its `\natexlab` letter kept).
+  RawTeX!(r"\AtBeginDocument{\@ifpackageloaded{natbib}{\bibpunct{(}{)}{;}{a}{}{,}}{}}");
   // jfm.cls:663-712 builds subeqnarray in (2512.18771: `{subeqnarray}` undefined, its body read as text).
   RequirePackage!("subeqnarray");
   // jfm.cls (v1.27/v1.28 headers, which every copy keeps; line numbers from 2103.10260's v1.28 copy unless said)

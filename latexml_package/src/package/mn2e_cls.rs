@@ -40,6 +40,11 @@ LoadDefinitions!({
   LoadClass!("article");
   declare_mn_page();
   RequirePackage!("mn2e_support");
+  // mn2e.cls:1201-1206 (0711.3034's copy), as mnras.cls:1333-1340 (mnras_cls.rs): with `usenatbib`, its author-year
+  // punctuation "(Draine 2011)", no comma, and `\bibname`.
+  if lookup_int("@usenatbib") != 0 {
+    RawTeX!(r"\bibpunct{(}{)}{;}{a}{}{,}\renewcommand\bibname{BIBLIOGRAPHY}");
+  }
   // mn2e.cls:1370, after its natbib load (:1201-1203): the reference list prints no label, `\def\@biblabel#1{}`
   // (with natbib or without), as mnras.cls:1636 (mnras_cls.rs). Without natbib a
   // `\bibitem[\protect\citeauthoryear{…}{…}]` label is then typeset only by a `\cite` (sect11.rs `\lx@bibitem`;

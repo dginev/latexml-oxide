@@ -80,6 +80,11 @@ LoadDefinitions!({
   // aastex631.cls:333-334, emulateapj.cls:194-195): `\ifNAT@numbers` false, so a `.bbl`'s `\natexlab` letter prints
   // (1310.1926, 2510.16668).
   RawTeX!(r"\providecommand{\bibstyle@aas}{\bibpunct{(}{)}{;}{a}{}{,}}\@citestyle{aas}");
+  // …with natbib's sorting off, which REVTeX passes on (`\def\NAT@sort{0}\def\NAT@cmprs{0}`: emulateapj.cls:184-185,
+  // aastex701.cls:6905-6906, aastex631.cls:323-324; aastex.cls 5.2:133 loads natbib without `sort`): a citation's keys
+  // in source order, "(Zed 2020; Ahmad et al. 2025a; Brown & Green 2019)" (1006.0775).
+  assign_value("CITE_SORTCITES", false, Some(Scope::Global));
+  assign_value("CITE_COMPRESS", false, Some(Scope::Global));
   // AASTeX's own `\affil` (aastex.cls 5.x; aastex701.cls:13186 and emulateapj.cls:460 `\let\affil\affiliation`): the
   // REVTeX binding's, which REVTeX itself lacks and so gives a document's `\newcommand{\affil}` way
   // (revtex4_support_sty.rs), is the class's here, and a document's `\newcommand` of it is refused, as in LaTeX. The

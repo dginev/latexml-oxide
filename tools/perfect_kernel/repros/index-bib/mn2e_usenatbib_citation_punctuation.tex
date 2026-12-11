@@ -1,0 +1,17 @@
+% witness: CLASSCITESTYLE's audit: mn2e.cls:1201-1206 (0711.3034's copy) under `usenatbib`
+%          `\usepackage[authoryear]{natbib}\bibpunct{(}{)}{;}{a}{}{,}`, as mnras.cls:1333-1340: no comma between
+%          author and year.
+% oracle:  pdflatex 0 errors (2 passes, with the witness's mn2e.cls): "See Han et al. (2022a) and (Han et al.
+%          2022a,b)."
+% engines: rust NATEXLABNUMPR "(Han et al., 2022a, b)" without a copy of the class beside the paper
+% expect:  0 errors, 0 warnings; the pdflatex text (the year list's ", b" is natbib's merge, pre-existing)
+% status:  RED (NATEXLABNUMPR) -> GREEN (CLASSCITESTYLE)
+\documentclass[usenatbib]{mn2e}
+\begin{document}
+See \citet{h1} and \citep{h1,h2}.
+\begin{thebibliography}{2}
+\providecommand{\natexlab}[1]{#1}
+\bibitem[Han {\em et~al.\/}(2022{\natexlab{a}})]{h1} A. Han. First, 2022{\natexlab{a}}.
+\bibitem[Han {\em et~al.\/}(2022{\natexlab{b}})]{h2} A. Han. Second, 2022{\natexlab{b}}.
+\end{thebibliography}
+\end{document}
