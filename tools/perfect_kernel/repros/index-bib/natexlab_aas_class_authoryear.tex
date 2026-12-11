@@ -1,0 +1,18 @@
+% witness: 1310.1926 (emulateapj), 2510.16668 (aastex631). Every AAS class cites author-year after its natbib load
+%          (aastex.cls 5.2:140-142, aastex631.cls:333-334, emulateapj.cls:194-195 `\@citestyle{aas}`, a `\bibpunct`
+%          of style `a`), so `\NAT@set@cites` keeps the `.bbl`'s letter.
+% oracle:  pdflatex 0 errors (2 passes): "See Ahmad et al. (2025a) and (Ahmad et al. 2025b), 2025b." ... "First, 2025a."
+% engines: rust MAIN1317 "See Ahmad et al. [1] and [2], 2025b." (REVTeX's numbers), "First, 2025a."; NATEXLABNUM r0/r1
+%          the same numbers and "2025", "First, 2025."
+% expect:  0 errors, 0 warnings; the pdflatex text (the list's author-year labels aside)
+% status:  RED (NATEXLABNUM r1) -> GREEN (NATEXLABNUM r2)
+\documentclass[iop]{emulateapj}
+\usepackage{natbib}
+\begin{document}
+See \citet{a1} and \citep{a2}, \citeyear{a2}.
+\begin{thebibliography}{2}
+\providecommand{\natexlab}[1]{#1}
+\bibitem[Ahmad et~al.(2025{\natexlab{a}})]{a1} A. Ahmad. First, 2025{\natexlab{a}}.
+\bibitem[Ahmad et~al.(2025{\natexlab{b}})]{a2} A. Ahmad. Second, 2025{\natexlab{b}}.
+\end{thebibliography}
+\end{document}

@@ -237,11 +237,10 @@ fn natexlab_without_natbib_prints_letter() {
 /// empty_set_cites_keeps_letter}.
 #[test]
 fn natexlab_begin_document_hook_order() {
-  let entry = |block: &str| {
-    format!(
-      "<li id=\"bib.bib1\" class=\"ltx_bibitem\"><span class=\"ltx_tag ltx_role_refnum ltx_tag_bibitem\">[1]</span>\n<span class=\"ltx_bibblock\"> A. Ahmad. First, {block}.\n\n</span></li>"
-    )
-  };
+  // (the entry's block: the list label is not this mechanism's, and pdflatex's emptied-`\NAT@set@cites` row cites
+  // author-year with no label where ours numbers it "[1]")
+  let entry =
+    |block: &str| format!("<span class=\"ltx_bibblock\"> A. Ahmad. First, {block}.\n\n</span>");
   let rows = [
     (
       html_of(repro!("index-bib/natexlab_document_hook_after_natbib.tex")),
@@ -267,8 +266,8 @@ fn natexlab_begin_document_hook_order() {
       entry("2025a"),
     ),
   ];
-  for (html, li) in &rows {
-    assert_element(html, "li", &["id=\"bib.bib1\""], li);
+  for (html, block) in &rows {
+    assert_element(html, "span", &["class=\"ltx_bibblock\""], block);
   }
 }
 
@@ -287,4 +286,82 @@ fn natexlab_bib_numbers_citeyear() {
     &["id=\"p1.1\""],
     r##"<p id="p1.1" class="ltx_p">See <cite class="ltx_cite ltx_citemacro_citet">Ahmad et al. [<a href="#bib.bib1" title="First" class="ltx_ref">1</a>]</cite>, <cite class="ltx_cite ltx_citemacro_citeyear"><a href="#bib.bib2" title="Second" class="ltx_ref">2025</a></cite>.</p>"##,
   );
+}
+
+// NATEXLABNUM round 2.
+
+/// The entry's block of each row's first bibliography item.
+fn first_block(html: &str, block: &str) {
+  assert_element(
+    html,
+    "span",
+    &["class=\"ltx_bibblock\""],
+    &format!("<span class=\"ltx_bibblock\"> A. Ahmad. First, {block}.\n\n</span>"),
+  );
+}
+
+/// natbib loaded while the begin-document hook runs (quantumarticle's `[aps]` compatibility mode, quantumarticle_cls.rs's
+/// `\AtBeginDocument` load; quantumarticle.cls:1474-1477 `\AtEndPreamble`) runs natbib.sty:674's `\NAT@set@cites` at
+/// once, so it is the binding's last statement: no load-time `\natexlab` after it undoes it. Red (NATEXLABNUM r1):
+/// `\citeyear` "2025b", "First, 2025a.". Repro index-bib/natexlab_quantumarticle_late_natbib.
+#[test]
+fn natexlab_quantumarticle_late_natbib() {
+  let html = html_of(repro!("index-bib/natexlab_quantumarticle_late_natbib.tex"));
+  assert_element(
+    &html,
+    "p",
+    &["id=\"p1.1\""],
+    r##"<p id="p1.1" class="ltx_p">See <cite class="ltx_cite ltx_cite_numeric ltx_citemacro_cite">[<a href="#bib.bib1" title="" class="ltx_ref">1</a>]</cite> and <cite class="ltx_cite ltx_cite_numeric ltx_citemacro_cite">[<a href="#bib.bib2" title="" class="ltx_ref">2</a>]</cite>, <cite class="ltx_cite ltx_citemacro_citeyear"><a href="#bib.bib2" title="" class="ltx_ref">2025</a></cite>.</p>"##,
+  );
+  first_block(&html, "2025");
+}
+
+/// A stand-in's copy (the paper's icml2025.sty, read over the icml binding) whose `\setcitestyle{authoryear,…}`
+/// (icml2025.sty:577) follows a passed `numbers`: the `\ifNAT@numbers` the binding's setter lets stands for the document,
+/// as its citation style does, so the letter prints (2503.03656). Red (NATEXLABNUM r1): "Ahmad et al. (2025)",
+/// "First, 2025.". The second row, no stand-in (the setter in the document's preamble), is a no-regression row (the
+/// brief's). Repros index-bib/natexlab_stand_in_copy_setcitestyle (+ `.sty`),
+/// index-bib/natexlab_setcitestyle_authoryear_after_numbers.
+#[test]
+fn natexlab_setcitestyle_authoryear_after_numbers() {
+  let html = html_of_with(
+    repro!("index-bib/natexlab_stand_in_copy_setcitestyle.tex"),
+    &[(
+      "icml2025.sty",
+      repro!("index-bib/natexlab_stand_in_copy_setcitestyle.sty"),
+    )],
+  );
+  assert_element(
+    &html,
+    "p",
+    &["id=\"p1.1\""],
+    r##"<p id="p1.1" class="ltx_p">See <cite class="ltx_cite ltx_citemacro_citet">Ahmad et al. (<a href="#bib.bib1" title="" class="ltx_ref">2025a</a>)</cite> and <cite class="ltx_cite ltx_citemacro_citep">(Ahmad et al., <a href="#bib.bib2" title="" class="ltx_ref">2025b</a>)</cite>.</p>"##,
+  );
+  first_block(&html, "2025a");
+  let html = html_of(repro!(
+    "index-bib/natexlab_setcitestyle_authoryear_after_numbers.tex"
+  ));
+  assert_element(
+    &html,
+    "p",
+    &["id=\"p1.1\""],
+    r##"<p id="p1.1" class="ltx_p">See <cite class="ltx_cite ltx_citemacro_citet">Ahmad et al. (<a href="#bib.bib1" title="" class="ltx_ref">2025a</a>)</cite> and <cite class="ltx_cite ltx_citemacro_citet">Ahmad et al. (<a href="#bib.bib2" title="" class="ltx_ref">2025b</a>)</cite>.</p>"##,
+  );
+  first_block(&html, "2025a");
+}
+
+/// Every AAS class cites author-year after its natbib load (aastex.cls 5.2:140-142, aastex631.cls:333-334,
+/// emulateapj.cls:194-195 `\@citestyle{aas}`), over the REVTeX binding's numbers: author-year citations, and the letter
+/// prints (1310.1926, 2510.16668). Red (NATEXLABNUM r1): "See Ahmad et al. [1] and [2], 2025.", "First, 2025." (MAIN1317
+/// the same numbers with the letter). Repro index-bib/natexlab_aas_class_authoryear.
+#[test]
+fn natexlab_aas_class_authoryear() {
+  let html = html_of(repro!("index-bib/natexlab_aas_class_authoryear.tex"));
+  assert_element(
+    &html,
+    "p",
+    &["id=\"p1.1\""],
+    r##"<p id="p1.1" class="ltx_p">See <cite class="ltx_cite ltx_citemacro_citet">Ahmad et al. (<a href="#bib.bib1" title="" class="ltx_ref">2025a</a>)</cite> and <cite class="ltx_cite ltx_citemacro_citep">(Ahmad et al. <a href="#bib.bib2" title="" class="ltx_ref">2025b</a>)</cite>, <cite class="ltx_cite ltx_citemacro_citeyear"><a href="#bib.bib2" title="" class="ltx_ref">2025b</a></cite>.</p>"##,
+  );
+  first_block(&html, "2025a");
 }

@@ -1,0 +1,19 @@
+% witness: NATEXLABNUM review r1 B1r1. quantumarticle's compatibility mode loads natbib `numbers` while the
+%          begin-document hook runs (quantumarticle_cls.rs `\AtBeginDocument`; quantumarticle.cls:1428-1429, :1474-1477
+%          `\AtEndPreamble`), so natbib's own `\AtBeginDocument{\NAT@set@cites}` (natbib.sty:674) runs at once.
+% oracle:  pdflatex cannot compile it on TL 2025 (the class's own `\pdfoutput` error, "Sorting rule for 'begindocument'
+%          applied too late"); the same timing without the class compiles with 0 errors and prints "2025":
+%          `\usepackage{etoolbox}\AtEndPreamble{\usepackage[numbers]{natbib}}` -> "See [1] and [2], 2025. ... First, 2025."
+% engines: rust MAIN1317 and NATEXLABNUM r1 "2025b", "First, 2025a." (the binding's load-time `\natexlab` overwrote
+%          the hook's); NATEXLABNUM r0 and r2 "2025", "First, 2025."
+% expect:  0 errors, 0 warnings; "See [1] and [2], 2025." and "First, 2025."
+% status:  RED (NATEXLABNUM r1) -> GREEN (NATEXLABNUM r2)
+\documentclass[a4paper,aps]{quantumarticle}
+\begin{document}
+See \cite{a1} and \cite{a2}, \citeyear{a2}.
+\begin{thebibliography}{2}
+\providecommand{\natexlab}[1]{#1}
+\bibitem[Ahmad et~al.(2025{\natexlab{a}})]{a1} A. Ahmad. First, 2025{\natexlab{a}}.
+\bibitem[Ahmad et~al.(2025{\natexlab{b}})]{a2} A. Ahmad. Second, 2025{\natexlab{b}}.
+\end{thebibliography}
+\end{document}

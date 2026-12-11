@@ -751,17 +751,18 @@ fn bibliography_after_an_implicit_one_is_printed() {
     )],
   );
   assert_eq!(xml.matches("<bibliography ").count(), 2, "{xml}");
+  // (author-year, as every AAS class cites, aastex631.cls:333-334 `\@citestyle{aas}`: aastex_cls.rs)
   assert_element(
     &xml,
     "bibliography",
     &["xml:id=\"bib\""],
-    r#"<bibliography citestyle="numbers" inlist="toc" xml:id="bib"><title>References</title><biblist><bibitem key="a" xml:id="bib.bib1"><tags><tag role="number">1</tag><tag role="refnum">[1]</tag><tag role="key">a</tag></tags><bibblock> Able, A. 2011, ApJ.</bibblock></bibitem></biblist></bibliography>"#,
+    r#"<bibliography citestyle="authoryear" inlist="toc" xml:id="bib"><title>References</title><biblist><bibitem key="a" xml:id="bib.bib1"><tags><tag role="number">1</tag><tag role="refnum">(1)</tag><tag role="key">a</tag></tags><bibblock> Able, A. 2011, ApJ.</bibblock></bibitem></biblist></bibliography>"#,
   );
   assert_element(
     &xml,
     "bibliography",
     &["xml:id=\"biba\""],
-    r#"<bibliography inlist="toc" xml:id="biba"><title>References</title><biblist><bibitem key="z" xml:id="biba.bib1"><tags><tag role="number">1</tag><tag role="year">2020</tag><tag role="authors">Zed</tag><tag role="refnum">[1]</tag><tag role="key">z</tag></tags><bibblock> Zed, Z. 2020, Real Bibliography Entry.</bibblock></bibitem></biblist></bibliography>"#,
+    r#"<bibliography inlist="toc" xml:id="biba"><title>References</title><biblist><bibitem key="z" xml:id="biba.bib1"><tags><tag role="number">1</tag><tag role="year">2020</tag><tag role="authors">Zed</tag><tag role="refnum">Zed (2020)</tag><tag role="key">z</tag></tags><bibblock> Zed, Z. 2020, Real Bibliography Entry.</bibblock></bibitem></biblist></bibliography>"#,
   );
 }
 

@@ -25,5 +25,6 @@ v0.8.2:
 ## Closes
 
   - NATEXLABNUM (new: natbib's numbers and super modes print no `\natexlab` letter, natbib.sty:645-674, and neither
-    does numbers-mode `\citeyear` on a `.bib` database; KNOWN_PERL_ERRORS #NEW1; guards
+    does numbers-mode `\citeyear` on a `.bib` database; author-year routes keep it: a stand-in's copy calling
+    `\setcitestyle` (icml2025.sty:577), the AAS classes' `\@citestyle{aas}`; KNOWN_PERL_ERRORS #1445; guards
     `perfect_kernel_batchnatbib::natexlab_*`)

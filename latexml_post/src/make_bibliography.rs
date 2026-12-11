@@ -1425,7 +1425,7 @@ impl MakeBibliography {
       let year_text = extract_four_digit_year(&date_node.get_content());
       // natbib.sty:645-674: numbered citations print no same-author-year letter (`\natexlab##1{}`), so neither
       // does `\citeyear`, which reads this tag; Perl adds it in every style (MakeBibliography.pm:465;
-      // KNOWN_PERL_ERRORS #NEW1).
+      // KNOWN_PERL_ERRORS #1445).
       let suffix = if *style == CitationStyle::Numbers {
         ""
       } else {
