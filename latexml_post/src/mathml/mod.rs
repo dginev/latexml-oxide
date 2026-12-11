@@ -1239,7 +1239,8 @@ fn nested_xmath_to_mathml(doc: &PostDocument, xmath: &Node) -> NodeData {
 ///
 /// When `convert_spaces` is true, leading/trailing whitespace on text
 /// nodes is replaced with NBSP so the rendered MathML does not collapse
-/// the space. The `ltx:XMath` of a nested `ltx:Math` is converted to an
+/// the space; the core serializer's indentation stays whitespace
+/// (`is_serializer_indentation`). The `ltx:XMath` of a nested `ltx:Math` is converted to an
 /// `m:math` (`nested_xmath_to_mathml`), as Perl does here.
 pub fn convert_xm_text_content(
   doc: &PostDocument,
@@ -1282,7 +1283,7 @@ pub fn rebuild_text_subtree_with_doc(
   match node.get_type() {
     Some(NodeType::TextNode) => {
       let mut text = node.get_content();
-      if convert_spaces {
+      if convert_spaces && !is_serializer_indentation(node, &text) {
         if text.starts_with(char::is_whitespace) {
           text = format!("\u{00A0}{}", text.trim_start());
         }
@@ -1366,6 +1367,16 @@ pub fn rebuild_text_subtree_with_doc(
     },
     _ => None,
   }
+}
+
+/// The core serializer's indentation (a newline, then two spaces a level) beside an element of a picture or raw
+/// markup in an `m:mtext`, which stays whitespace: OXIDIZED_DESIGN_DIVERGENCES #1295 (2001.07488, 2404.07016).
+fn is_serializer_indentation(node: &Node, text: &str) -> bool {
+  use libxml::tree::NodeType;
+  let beside_markup = |n: Option<Node>| n.is_some_and(|n| n.get_type() != Some(NodeType::TextNode));
+  text.strip_prefix('\n').is_some_and(|indent| {
+    !indent.is_empty() && indent.len() % 2 == 0 && indent.bytes().all(|b| b == b' ')
+  }) && (beside_markup(node.get_prev_sibling()) || beside_markup(node.get_next_sibling()))
 }
 
 /// Unwrap an mrow if it has no attributes.
