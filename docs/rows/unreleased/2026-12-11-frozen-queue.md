@@ -2,15 +2,18 @@
 
 Rows queued while main was frozen for 0.8.1-rc1 (sources: the NEXTBATCH17 study and the ENDDOCOPENENV re-measure). Each is the same on main cbb4cba440f.
 
+v0.8.1:
+
+  - MEMBUDGETREST — [perf] unrooted MemoryBudget Fatals: math0111222, math0305287 (amsppt paperdef.tex),
+    1912.12759, math0306435, 1701.09181; root-cause first; a Fatal family joins v0.8.1 at any reach; 2
+
 v0.8.2:
 
-  - MATHSCRIPTSIZE — [kernel] script-size boxes measure at text size: `\underset{long}{X}` 140.4pt vs TeX 88.65pt, a
+  - MATHSCRIPTSIZE — [digestion] script-size boxes measure at text size: `\underset{long}{X}` 140.4pt vs TeX 88.65pt, a
     `\scriptstyle` run 119.5pt vs 88.65pt; 0810.1785's entry 483.8pt vs 280.5pt (XYWIDECOL's residue); 2
   - PTPTEXAMSMATH — [binding] OmniBus's fallback loads amsmath under ptptex, so plain `\pmatrix` raises amsmath's
     "Old form" Error (~12 papers); 1
-  - MEMBUDGETREST — [kernel] unrooted MemoryBudget Fatals: math0111222, math0305287 (amsppt paperdef.tex),
-    1912.12759, math0306435, 1701.09181; root-cause first; 2
-  - CONSTANTSENDJOB — [binding] constants_sty.rs lacks constants.sty:139-164's `\AtEndDocument{…\deadcycles\z@\@@end}`
+  - CONSTANTSENDJOB — [binding] constants_sty.rs lacks constants.sty:138-164's `\AtEndDocument{…\deadcycles\z@\@@end}`
     (32 of ENDDOCOPENENV's 167 papers); no output change while ENDDOCOPENENV stays a Warning, a prerequisite for
     making it an Error; 1
   - MDPIISPREPRINTS — [binding] mdpi_cls.rs:444 hard-codes `\isPreprints{}{}` to #2, where mdpi.cls:171-175 tests
