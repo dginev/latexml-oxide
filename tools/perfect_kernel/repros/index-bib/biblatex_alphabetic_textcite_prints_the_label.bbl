@@ -1,0 +1,100 @@
+% $ biblatex auxiliary file $
+% $ biblatex bbl format version 3.3 $
+% Do not modify the above lines!
+%
+% This is an auxiliary file used by the 'biblatex' package.
+% This file may safely be deleted. It will be recreated by
+% biber as required.
+%
+\begingroup
+\makeatletter
+\@ifundefined{ver@biblatex.sty}
+  {\@latex@error
+     {Missing 'biblatex' package}
+     {The bibliography requires the 'biblatex' package.}
+      \aftergroup\endinput}
+  {}
+\endgroup
+
+
+\refsection{0}
+  \datalist[entry]{anyt/global//global/global/global}
+    \entry{ang}{article}{}{}
+      \name{author}{5}{}{%
+        {{hash=ab4a713b0ee991d87b0eeda400ad210a}{%
+           family={Angiuli},
+           familyi={A\bibinitperiod},
+           given={Carlo},
+           giveni={C\bibinitperiod}}}%
+        {{hash=53dc8f3c495b26c98e56971f67e8e71c}{%
+           family={Brunerie},
+           familyi={B\bibinitperiod},
+           given={Guillaume},
+           giveni={G\bibinitperiod}}}%
+        {{hash=9a0915de15d028e82e7de497c09fe93c}{%
+           family={Coquand},
+           familyi={C\bibinitperiod},
+           given={Thierry},
+           giveni={T\bibinitperiod}}}%
+        {{hash=73259fe928ce8add0f265e234f8de3a6}{%
+           family={Harper},
+           familyi={H\bibinitperiod},
+           given={Robert},
+           giveni={R\bibinitperiod}}}%
+        {{hash=8e65bae7de11b3b01a30763513af9945}{%
+           family={Licata},
+           familyi={L\bibinitperiod},
+           given={Daniel},
+           giveni={D\bibinitperiod}}}%
+      }
+      \strng{namehash}{660a95c89c1f46183a438ac0a9a336ee}
+      \strng{fullhash}{dcf80aadf6de75912e76bf8561e2adac}
+      \strng{fullhashraw}{dcf80aadf6de75912e76bf8561e2adac}
+      \strng{bibnamehash}{660a95c89c1f46183a438ac0a9a336ee}
+      \strng{authorbibnamehash}{660a95c89c1f46183a438ac0a9a336ee}
+      \strng{authornamehash}{660a95c89c1f46183a438ac0a9a336ee}
+      \strng{authorfullhash}{dcf80aadf6de75912e76bf8561e2adac}
+      \strng{authorfullhashraw}{dcf80aadf6de75912e76bf8561e2adac}
+      \field{labelalpha}{Ang+21}
+      \field{sortinit}{A}
+      \field{sortinithash}{2f401846e2029bad6b3ecc16d50031e2}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{journaltitle}{MSCS}
+      \field{title}{Syntax and models of Cartesian cubical type theory}
+      \field{year}{2021}
+    \endentry
+    \entry{sh}{article}{}{}
+      \name{author}{2}{}{%
+        {{hash=04b614a536506d432f9ad4bf46f70f5e}{%
+           family={Sterling},
+           familyi={S\bibinitperiod},
+           given={Jonathan},
+           giveni={J\bibinitperiod}}}%
+        {{hash=73259fe928ce8add0f265e234f8de3a6}{%
+           family={Harper},
+           familyi={H\bibinitperiod},
+           given={Robert},
+           giveni={R\bibinitperiod}}}%
+      }
+      \strng{namehash}{db0b4815c7a35093827ad61b88cf3447}
+      \strng{fullhash}{db0b4815c7a35093827ad61b88cf3447}
+      \strng{fullhashraw}{db0b4815c7a35093827ad61b88cf3447}
+      \strng{bibnamehash}{db0b4815c7a35093827ad61b88cf3447}
+      \strng{authorbibnamehash}{db0b4815c7a35093827ad61b88cf3447}
+      \strng{authornamehash}{db0b4815c7a35093827ad61b88cf3447}
+      \strng{authorfullhash}{db0b4815c7a35093827ad61b88cf3447}
+      \strng{authorfullhashraw}{db0b4815c7a35093827ad61b88cf3447}
+      \field{labelalpha}{SH21}
+      \field{sortinit}{S}
+      \field{sortinithash}{b164b07b29984b41daf1e85279fbc5ab}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{journaltitle}{J. ACM}
+      \field{title}{Logical Relations as Types}
+      \field{year}{2021}
+    \endentry
+  \enddatalist
+\endrefsection
+\endinput
+

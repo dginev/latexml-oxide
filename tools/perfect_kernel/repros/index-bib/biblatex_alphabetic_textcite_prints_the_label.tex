@@ -1,0 +1,22 @@
+% A textual biblatex citation of an entry its backend labelled prints the label in the brackets, as \cite does:
+% alphabetic.cbx:23-42 `textcite` = labelname, \bibopenbracket, the `cite` macro (:14-21, labelalpha + extraalpha).
+% The post cross-referencer's `Number` show took the entry's number tag, which a labelled entry has none of.
+% witness: arXiv 2202.12012 (macros.sty:15-26, style=alphabetic with natbib=true; 55 "Name []"), 1612.02057 (79),
+%          2402.00791, 2503.17572, 1405.2249 (ar5iv issue 373)
+% oracle:  pdflatex + biber 0 errors: "Text Sterling and Harper [SH21] and Angiuli et al. [Ang+21]; cite [SH21]. See
+%          Angiuli et al. [see Ang+21, p. 3]."
+% engines: rust MAIN1211 "Sterling and Harper []", "Angiuli et al. [see , p. 3]" (empty links), \cite [SH21];
+%          Perl + ar5iv-bindings "[SH21]" (the names lost: the plain \cite fallback)
+% source:  the .bbl beside it is biber 2.21 (bbl format 3.3) output for r.bib: sh = Sterling, Jonathan and Harper,
+%          Robert 2021; ang = Angiuli, Brunerie, Coquand, Harper, Licata 2021; hott = {Univalent Foundations Program}
+%          2013, shorthand = {HoTT}
+% expect:  0 errors, 0 warnings; the oracle's text, each label a link
+% status:  RED (MAIN1211) -> GREEN (BIBLATEXCITET)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage[backend=biber,natbib=true,style=alphabetic]{biblatex}
+\addbibresource{r.bib}
+\begin{document}
+Text \citet{sh} and \textcite{ang}; cite \cite{sh}. See \textcite[see][p.~3]{ang}.
+\printbibliography
+\end{document}

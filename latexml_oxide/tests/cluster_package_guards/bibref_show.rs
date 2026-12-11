@@ -39,7 +39,11 @@ fn convert_html(tex: &str, files: &[(&str, &str)]) -> (String, String) {
 }
 
 /// [`convert_html`] under `preload` (a `--preload=…` argument).
-fn convert_html_with(tex: &str, files: &[(&str, &str)], preload: &str) -> (String, String) {
+pub(super) fn convert_html_with(
+  tex: &str,
+  files: &[(&str, &str)],
+  preload: &str,
+) -> (String, String) {
   convert_source_html("t.tex", tex, files, preload)
 }
 

@@ -459,6 +459,9 @@ mod perfect_kernel_batchbc1;
 /// BEAMERMODE: beamer's `\mode<spec>` for another mode skips whole lines up to a stop mark (beamer-theme-albi 2.0);
 /// the class options `handout` and `trans` set the mode every `<…>` is read for, by beamerbasedecode.sty's rules.
 mod perfect_kernel_batchbeamermode;
+/// BIBLATEXCITET: a textual biblatex citation of a labelled entry (alphabetic, a shorthand) prints its label, not
+/// "Name []"; OD #786.
+mod perfect_kernel_batchbiblatexcitet;
 /// BINDGAPS3: names a raw-read file takes from a binding — the paper options' registers, hyperref's `\HyOrg@appendix`/
 /// `\HyOrg@url`, graphicx's `\Grot@box@std`/`\Grot@box@kv`.
 mod perfect_kernel_batchbindgaps3;
