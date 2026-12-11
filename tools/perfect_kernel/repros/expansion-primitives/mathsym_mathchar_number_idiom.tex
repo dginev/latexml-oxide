@@ -1,0 +1,12 @@
+% witness: 1403.2526, 1512.07644, 1608.07108, 1811.05310, 2312.03221, 2406.19197, 2107.07104
+% oracle: pdflatex 0 errors; "∂f/∂x", each ∂ followed by a negative thin space
+% engines: pdflatex; perl timeout; ours main Fatal:Stomach:MemoryBudget (\partial defined as itself) (2026-12-11)
+% expect: 0 errors, 0 warnings, no Fatal; two ∂ DIFFOP tokens with rpadding="-1.7pt"
+% status: GREEN (NUMBERMATHSYM, 2026-12-11; OD #1292)
+% mechanism: \number\partial is 320 (\partial keeps its \mathchardef number), so the \edef makes
+%   \mathchar320 \! and not \mathchar0\partial\!, which expanded \partial into itself forever.
+\documentclass{article}
+\edef\partial{\mathchar\number\partial\noexpand\!}
+\begin{document}
+$\partial f/\partial x$
+\end{document}

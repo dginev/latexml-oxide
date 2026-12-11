@@ -93,6 +93,9 @@ pub struct MathPrimitiveOptions {
   /// (`\DeclareMathSymbol`, OXIDIZED_DESIGN_DIVERGENCES #27). A property, so a simple symbol stays on the primitive
   /// path with a simple symbol's box and sizing.
   pub absorb_warning:         Option<Stored>,
+  /// The math code the symbol stands for, as the `\mathchardef` it displaces holds it (`\partial` is
+  /// `\mathchar"140`, tex.web §1151): an integer where TeX scans one (tex.web §413), so `\number\partial` is 320.
+  pub mathcode:               Option<u16>,
 }
 impl PartialEq for MathPrimitiveOptions {
   fn eq(&self, other: &MathPrimitiveOptions) -> bool {
@@ -219,6 +222,27 @@ impl MathPrimitiveOptions {
       || !self.before_construct.is_empty()
       || !self.after_construct.is_empty()
   }
+}
+
+/// The math code `token` stands for, as a number: the value of a `\mathchardef` (a character definition carrying a
+/// math glyph) or a math symbol's [`MathPrimitiveOptions::mathcode`]; `None` for any other meaning (tex.web §413:
+/// `math_given` is an integer, `char_given` too but is no math symbol).
+pub fn math_code_meaning(token: &Token) -> Option<u16> {
+  use crate::{
+    common::numeric_ops::NumericOps, definition::register::RegisterType, state::with_meaning,
+  };
+  with_meaning(token, |meaning| match meaning? {
+    Stored::Register(register)
+      if register.register_type == RegisterType::CharDef && register.mathglyph.is_some() =>
+    {
+      register
+        .value
+        .as_ref()
+        .and_then(|value| u16::try_from(value.clone().value_of()).ok())
+    },
+    Stored::MathPrimitive(primitive) => primitive.options.mathcode,
+    _ => None,
+  })
 }
 
 #[derive(Clone)]

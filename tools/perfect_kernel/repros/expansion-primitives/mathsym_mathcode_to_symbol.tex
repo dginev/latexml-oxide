@@ -1,0 +1,10 @@
+% witness: 2406.10564, 2406.12149 (\mathcode`l=\ell); 1403.0400, 1811.05687, 1811.07659 (\O=\Omega, \u=\mu)
+% oracle: pdflatex 0 errors; "ℓ+1 l"
+% engines: pdflatex; ours main a stray Γ before ℓ + a Missing-number Warning (2026-12-11)
+% expect: 0 errors, 0 warnings; ℓ inside the group, l italic after it
+% status: GREEN (NUMBERMATHSYM, 2026-12-11; OD #1292)
+% mechanism: \mathcode`l= reads \ell as its number, 352 ("160); the group restores l.
+\documentclass{article}
+\begin{document}
+{\mathcode`l=\ell $l+1$} $l$
+\end{document}

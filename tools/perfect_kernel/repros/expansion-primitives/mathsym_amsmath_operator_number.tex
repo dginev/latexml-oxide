@@ -1,0 +1,14 @@
+% witness: review of NUMBERMATHSYM (B1): amsmath's operators and \colon under `\number` and the `\edef` idiom
+% oracle:  pdflatex 6 errors (4 "Missing number", 2 "Missing $ inserted" by `\slimits@` in text): each number 0, the
+%          operator printed after it (amsmath.sty:318-347 makes \sum..\bigsqcup `\DOTSB\X@\slimits@` macros, :409
+%          \colon a robust macro); the idiom `\mathchar0\DOTSB\sum@\slimits@\limits` prints Γ∑
+% engines: pdflatex; ours main 4 Missing-number Warnings, then Fatal:Timeout:Recursion (the idiom re-expands \sum);
+%          ours NUMBERMATHSYM 0/0/0, "S:4944. P:4945. C:24634.", one ∑ (2026-12-11)
+% expect:  0 errors, 0 warnings, no Fatal; "S:4944. P:4945. C:24634."; one ∑ SUMOP (the approved divergence, OD #1292)
+% status:  GREEN (approved divergence, DG 2026-12-11: our amsmath keeps these primitives, OD #1100; row AMSDOTSBNUMBER)
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+S:\number\sum. P:\number\prod. C:\number\colon.
+\edef\sum{\mathchar\number\sum\noexpand\limits}$\sum_{i} a_i$
+\end{document}

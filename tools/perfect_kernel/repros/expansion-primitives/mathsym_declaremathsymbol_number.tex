@@ -1,0 +1,17 @@
+% oracle: pdflatex 0 errors; "A:12824,28939,12349,12824,9040."
+% engines: pdflatex; ours main 0 + a Missing-number Warning each (2026-12-11)
+% expect: 0 errors, 0 warnings; "A:12824,28939,12349,12824,9040."
+% status: GREEN (NUMBERMATHSYM, 2026-12-11; OD #1292)
+% mechanism: latex.ltx:13528 \set@mathsymbol: \mathchardef class·"1000 + \sym<font>·"100 + slot, for the four
+%   symbol fonts the kernel declares (their \sym<font> a \chardef); the class a digit, \mathalpha (7) or a token
+%   \ifx-equal to \mathord…\mathpunct (latex.ltx:13701 \mathchar@type), so a \let copy of \mathrel is 3.
+\documentclass{article}
+\let\myrel\mathrel
+\DeclareMathSymbol{\foo}{\mathrel}{symbols}{"18}
+\DeclareMathSymbol{\fooa}{\mathalpha}{letters}{"0B}
+\DeclareMathSymbol{\foob}{3}{operators}{"3D}
+\DeclareMathSymbol{\fooc}{\myrel}{symbols}{"18}
+\DeclareMathSymbol{\food}{\mathbin}{largesymbols}{"50}
+\begin{document}
+A:\number\foo,\number\fooa,\number\foob,\number\fooc,\number\food. $\foo\fooa\foob$
+\end{document}

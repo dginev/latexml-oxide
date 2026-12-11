@@ -1,0 +1,8 @@
+% oracle: pdflatex 1 error ("Missing number, treated as zero"); text "R:0."
+% engines: pdflatex; ours main 0 + a Missing-number Warning (2026-12-11)
+% expect: 0 errors, 1 warning ("Missing number"); text "R:0."
+% status: CONTROL (NUMBERMATHSYM, 2026-12-11; OD #1292: a non-math meaning has no number)
+\documentclass{article}
+\begin{document}
+\let\partial\relax R:\number\partial.
+\end{document}

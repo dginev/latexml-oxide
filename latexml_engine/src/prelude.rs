@@ -57,7 +57,7 @@ pub use latexml_core::{
     conditional::{Conditional, ConditionalOptions, ConditionalType},
     constructor::{ConstructorOptions, TexGroup},
     expandable::{Expandable, ExpandableOptions},
-    math_primitive::{MathPrimitive, MathPrimitiveOptions},
+    math_primitive::{MathPrimitive, MathPrimitiveOptions, math_code_meaning},
     primitive::{Primitive, PrimitiveOptions},
     register::{CharDefProps, Register, RegisterType, RegisterValue},
   },

@@ -1,0 +1,14 @@
+% witness: 1403.2526, 2406.19197 (the \edef\partial{\mathchar\number\partial\!} idiom reads this number)
+% oracle: pdflatex 0 errors; text "N:320,267,4944,12820. T:320,267. C:320. E:321."
+% engines: pdflatex; perl 0 + "Missing number" Warning (Gullet.pm:896-906); ours main 0 + Warning each, `\the\partial` an Error "You can't use" (2026-12-11)
+% expect: 0 errors, 0 warnings; the text as pdflatex prints it
+% status: GREEN (NUMBERMATHSYM, 2026-12-11: a math symbol keeps the \mathchardef number it displaces; OD #1292)
+% mechanism: a \mathchardef token is an internal integer (tex.web §413 math_given), read by \number, \the,
+%   \count0= and \numexpr; the kernel symbols are math primitives carrying the dump's number (def_math).
+\documentclass{article}
+\begin{document}
+N:\number\partial,\number\alpha,\number\sum,\number\leq.
+T:\the\partial,\the\alpha.
+\count0=\partial C:\the\count0.
+E:\the\numexpr\partial+1\relax.
+\end{document}

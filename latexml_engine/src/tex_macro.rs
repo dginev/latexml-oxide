@@ -338,6 +338,9 @@ pub(crate) fn the_toks() -> Result<Tokens> {
             Some(other) => Ok(Tokens!(Explode!(other.to_string()))),
             None => Ok(Tokens!()),
           };
+        } else if let Some(code) = math_code_meaning(&effective_token) {
+          // A math symbol is its `\mathchardef` integer (tex.web §413 `math_given`): `\the\partial` is 320.
+          return Ok(Tokens::new(Explode!(code.to_string())));
         } else if defn.get_cs_name() == "\\font" {
           // Perl's HACK (TeX_Macro.pool.ltxml:272) answers the last `\font`
           // identifier invoked, else `\lx@default@font`; TeX answers the

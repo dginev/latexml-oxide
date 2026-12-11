@@ -1,0 +1,10 @@
+% witness: 1403.1892, 1403.6400, 1811.05489, 2406.08865 (\mathchar\sim), 2406.07340 (\mathchar\frown)
+% oracle: pdflatex 0 errors; "a∼b x⌢y"
+% engines: pdflatex; ours main a stray Γ (\mathchar0) per call + a Missing-number Warning (2026-12-11)
+% expect: 0 errors, 0 warnings; ∼ RELOP in the \hbox, ⌢ RELOP, no Γ
+% status: GREEN (NUMBERMATHSYM, 2026-12-11; OD #1292)
+% mechanism: \mathchar reads \sim as its number, 12824 ("3218).
+\documentclass{article}
+\begin{document}
+a\hbox{$\mathchar\sim$}b $x\mathchar\frown y$
+\end{document}
