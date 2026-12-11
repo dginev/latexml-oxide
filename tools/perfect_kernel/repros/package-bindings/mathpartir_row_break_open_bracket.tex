@@ -5,7 +5,8 @@
 % engines: rust INT081TR = `\frac{a\hskip 8.19447pt}{c\\&#10;0,1)d}` (the premise's `[0,1) b` skipped silently, the
 %   conclusion's `[` read by `\\`); MPRCONCL 0f30be73115 = `\frac{a\hskip 8.19447pt}{c\hskip 8.19447pt}` (both pieces
 %   eaten, no Warning); Perl: no binding
-% expect:  0 errors, 3 warnings (the stub's missing_file + two unparsed-math); `[0,1)b` and `[0,1)d` kept
+% expect:  0 errors, 1 warning (the stub's missing_file; MPRLAYOUT: the 2em, in display style, is a PUNCT hint, so the
+%   two unparsed-math Warnings of MPRCONCL are gone); `[0,1)b` and `[0,1)d` kept
 % status:  RED (INT081TR, 0f30be73115) -> GREEN
 % preload: ar5iv.sty
 \documentclass{article}

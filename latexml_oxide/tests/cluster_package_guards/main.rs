@@ -766,6 +766,8 @@ mod perfect_kernel_batchmml2;
 mod perfect_kernel_batchmoverightvmode;
 /// MPRBREAKS: mathpartir's `{mathpar}` is a centred paragraph of rule formulas; `\\\\` stacks premise rows.
 mod perfect_kernel_batchmprbreaks;
+/// MPRLAYOUT: a mathpartir rule is set in display style, its pieces `\mpr@sep` apart, its name above it through the hooks.
+mod perfect_kernel_batchmprlayout;
 /// MRMABSSECTION: MRM.cls's `\abstract[2][]` sets its text under `\let\section\@abssection` (2506.14995).
 mod perfect_kernel_batchmrmabssection;
 /// MSCINFER: the MSC edition a classification is stamped with follows its codes (OD #1168).

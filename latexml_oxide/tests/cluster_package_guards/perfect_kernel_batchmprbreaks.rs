@@ -75,12 +75,12 @@ fn mathpar_rules_are_formulas_of_one_paragraph() {
   let xml = xml_of(repro!("mathpartir_mathpar_rules_wrap"));
   assert_eq!(rule_lines(&xml), [concat!(
     r#"<p align="center" xml:id="p1.1">"#,
-    r"[\displaystyle\frac{\begin{array}[]{c}AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\\&#10;",
-    r"BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB\\&#10;CCCC\end{array}}{D}]",
+    r"[\displaystyle\frac{\begin{array}[]{c}\displaystyle AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\\&#10;",
+    r"\displaystyle BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB\\&#10;\displaystyle CCCC\end{array}}{\displaystyle D}]",
     "{em}{em}",
-    r"[\displaystyle\frac{EEEEEEEEEEEEEEEEEEEEEEEEEEEEEE}{F}]",
+    r"[\displaystyle\frac{\displaystyle EEEEEEEEEEEEEEEEEEEEEEEEEEEEEE}{\displaystyle F}]",
     "{em}{em}",
-    r"[\displaystyle\frac{GGGGGGGGGGGGGGGGGGGGGGGGGGGGGG}{H}]</p>"
+    r"[\displaystyle\frac{\displaystyle GGGGGGGGGGGGGGGGGGGGGGGGGGGGGG}{\displaystyle H}]</p>"
   )]);
   assert_eq!(element_count(&xml, "XMRow", &[]), 3, "{xml}");
   assert!(!xml.contains(" and "), "{xml}");
@@ -99,19 +99,19 @@ fn mathpar_breaks_set_no_empty_formula() {
   let xml = xml_of(repro!("mathpartir_mathpar_breaks"));
   assert_eq!(rule_lines(&xml), [
     concat!(
-      r#"<p align="center" xml:id="p1.1">[\displaystyle\frac{a}{b}]{em}{em}[\displaystyle\frac{c}{d}]<break/>"#,
-      r"[\displaystyle\frac{e}{f}]{em}{em}[\displaystyle\frac{g}{h}]<break/>[\displaystyle\frac{i}{j}]</p>"
+      r#"<p align="center" xml:id="p1.1">[\displaystyle\frac{\displaystyle a}{\displaystyle b}]{em}{em}[\displaystyle\frac{\displaystyle c}{\displaystyle d}]<break/>"#,
+      r"[\displaystyle\frac{\displaystyle e}{\displaystyle f}]{em}{em}[\displaystyle\frac{\displaystyle g}{\displaystyle h}]<break/>[\displaystyle\frac{\displaystyle i}{\displaystyle j}]</p>"
     ),
     concat!(
-      r#"<p align="center" xml:id="p2.1">[\displaystyle\frac{k}{l}]{em}{em}[\displaystyle\frac{m}{n}]<break/>"#,
-      r"[\displaystyle\frac{o}{p}]{em}{em}[\displaystyle\frac{q}{r}]</p>"
+      r#"<p align="center" xml:id="p2.1">[\displaystyle\frac{\displaystyle k}{\displaystyle l}]{em}{em}[\displaystyle\frac{\displaystyle m}{\displaystyle n}]<break/>"#,
+      r"[\displaystyle\frac{\displaystyle o}{\displaystyle p}]{em}{em}[\displaystyle\frac{\displaystyle q}{\displaystyle r}]</p>"
     ),
     concat!(
-      r#"<p align="center" xml:id="p3.1">[\displaystyle\frac{s}{t}]{em}{em}[\displaystyle\frac{u}{v}]{em}{em}"#,
+      r#"<p align="center" xml:id="p3.1">[\displaystyle\frac{\displaystyle s}{\displaystyle t}]{em}{em}[\displaystyle\frac{\displaystyle u}{\displaystyle v}]{em}{em}"#,
       r"[\displaystyle(1)]</p>"
     ),
-    r#"<p align="center" xml:id="p4.1">[\displaystyle\frac{w}{x}]{em}{em}[\displaystyle\frac{y}{z}]</p>"#,
-    r#"<p align="center" xml:id="p5.1">[\displaystyle\frac{a}{b}]<break/>[\displaystyle{u\qquad v}]</p>"#,
+    r#"<p align="center" xml:id="p4.1">[\displaystyle\frac{\displaystyle w}{\displaystyle x}]{em}{em}[\displaystyle\frac{\displaystyle y}{\displaystyle z}]</p>"#,
+    r#"<p align="center" xml:id="p5.1">[\displaystyle\frac{\displaystyle a}{\displaystyle b}]<break/>[\displaystyle{u\qquad v}]</p>"#,
   ]);
   assert_eq!(element_count(&xml, "equation", &[]), 0, "{xml}");
 }
@@ -122,8 +122,8 @@ fn mathpar_breaks_set_no_empty_formula() {
 fn inferrule_and_is_qquad() {
   let xml = xml_of(repro!("mathpartir_inferrule_and_qquad"));
   assert_eq!(rule_lines(&xml), [concat!(
-    r#"<p align="center" xml:id="p1.1">[\displaystyle\frac{a\qquad b}{c}]{em}{em}[\displaystyle{x\qquad y}]{em}{em}"#,
-    r"[\displaystyle\frac{p}{q}]</p>"
+    r#"<p align="center" xml:id="p1.1">[\displaystyle\frac{\displaystyle a\qquad b}{\displaystyle c}]{em}{em}[\displaystyle{x\qquad y}]{em}{em}"#,
+    r"[\displaystyle\frac{\displaystyle p}{\displaystyle q}]</p>"
   )]);
   let inline = xml_elements(&xml, "p", &[r#"xml:id="p2.1""#]);
   assert_eq!(inline.len(), 1, "{xml}");
@@ -149,28 +149,36 @@ fn inferrule_empty_piece_stacks_rows() {
   let xml = xml_of(repro!("mathpartir_stacked_premise_rows"));
   assert_eq!(rule_lines(&xml), [concat!(
     r#"<p align="center" xml:id="p1.1">"#,
-    r"[\displaystyle\frac{\begin{array}[]{c}a\\&#10;b\quad c\end{array}}{\begin{array}[]{c}d\\&#10;e\end{array}}",
-    r"\quad\textsc{Lab}]{em}{em}[\displaystyle\frac{p\quad\quad q}{r}]{em}{em}[\displaystyle\frac{s}{t}]{em}{em}",
-    r"[\displaystyle\frac{\frac{\begin{array}[]{c}a\\&#10;b\end{array}}{c}\quad d}{e}]{em}{em}",
-    r"[\displaystyle\frac{\begin{array}[]{c}d\\&#10;e\end{array}}{f}\quad\textsc{R}]{em}{em}",
-    r"[\displaystyle\textsc{L}\quad\frac{g}{\begin{array}[]{c}h\\&#10;i\end{array}}]</p>"
+    r"[\displaystyle\begin{array}[b]{@{}l@{}}\hbox{\small\small{Lab}}\\&#10;\displaystyle\frac{\begin{array}[]{c}",
+    r"\displaystyle a\\&#10;\displaystyle b\qquad c\end{array}}{\begin{array}[]{c}\displaystyle d\\&#10;\displaystyle e",
+    r"\end{array}}\end{array}]{em}{em}[\displaystyle\frac{\displaystyle p\qquad\qquad q}{\displaystyle r}]{em}{em}",
+    r"[\displaystyle\frac{\displaystyle s}{\displaystyle t}]{em}{em}",
+    r"[\displaystyle\frac{\displaystyle\frac{\begin{array}[]{c}\displaystyle a\\&#10;\displaystyle b\end{array}}",
+    r"{\displaystyle c}\qquad d}{\displaystyle e}]{em}{em}",
+    r"[\displaystyle\frac{\begin{array}[]{c}\displaystyle d\\&#10;\displaystyle e\end{array}}{\displaystyle f}",
+    r"\quad\hbox{\small\small{R}}]{em}{em}",
+    r"[\displaystyle\hbox{\small\small{L}}\quad\frac{\displaystyle g}{\begin{array}[]{c}\displaystyle h\\&#10;",
+    r"\displaystyle i\end{array}}]</p>"
   )]);
 }
 
 /// The body is one formula, so one group (mathpartir.sty:80-85): a `\newcommand` between two rules (2609.16389), a
 /// `\def` and a `\let` hold in the rules after them and not after `\end{mathpar}`; a math style and a font switch
-/// carry to the next rules (c/d in script style, z bold).
+/// carry to the next formulas (z bold), while a rule is display style wherever it stands (mathpartir.sty:244-245: c/d
+/// at full size in pdflatex; MPRLAYOUT).
 #[test]
 fn mathpar_body_is_one_group() {
   let xml = xml_of(repro!("mathpartir_mathpar_one_group"));
   assert_eq!(rule_lines(&xml), [
     concat!(
-      r#"<p align="center" xml:id="p1.1">[\displaystyle\frac{a}{b}]{em}{em}"#,
-      r"[\displaystyle\frac{g_{s}}{c}\quad\textsc{Fence}]{em}{em}[\displaystyle\frac{y_{1}}{g_{s}}]</p>"
+      r#"<p align="center" xml:id="p1.1">[\displaystyle\frac{\displaystyle a}{\displaystyle b}]{em}{em}"#,
+      r"[\displaystyle\frac{\displaystyle g_{s}}{\displaystyle c}\quad\hbox{\small\small{Fence}}]{em}{em}",
+      r"[\displaystyle\frac{\displaystyle y_{1}}{\displaystyle g_{s}}]</p>"
     ),
     concat!(
-      r#"<p align="center" xml:id="p2.2">[\displaystyle\scriptstyle\frac{a}{b}]{em}{em}[\scriptstyle\frac{c}{d}]<break/>"#,
-      r"[\scriptstyle\textstyle\frac{e}{f}]</p>"
+      r#"<p align="center" xml:id="p2.2">[\displaystyle\scriptstyle\displaystyle\frac{\displaystyle a}{\displaystyle b}]"#,
+      r"{em}{em}[\scriptstyle\displaystyle\frac{\displaystyle c}{\displaystyle d}]<break/>",
+      r"[\scriptstyle\textstyle\displaystyle\frac{\displaystyle e}{\displaystyle f}]</p>"
     ),
     concat!(
       r#"<p align="center" xml:id="p2.3">[\displaystyle\mathbf{x}]{em}{em}[\displaystyle\bf y]{em}{em}"#,
@@ -182,9 +190,9 @@ fn mathpar_body_is_one_group() {
   ]);
   assert_eq!(xml_elements(&xml, "XMApp", &[r#"xml:id="p2.m2.1.1""#]), [
     concat!(
-      r#"<XMApp xml:id="p2.m2.1.1"><XMTok mathstyle="script" meaning="divide" role="FRACOP"/>"#,
-      r#"<XMTok font="italic" fontsize="50%" role="UNKNOWN">c</XMTok>"#,
-      r#"<XMTok font="italic" fontsize="50%" role="UNKNOWN">d</XMTok></XMApp>"#
+      r#"<XMApp xml:id="p2.m2.1.1"><XMTok mathstyle="display" meaning="divide" role="FRACOP"/>"#,
+      r#"<XMTok font="italic" role="UNKNOWN">c</XMTok>"#,
+      r#"<XMTok font="italic" role="UNKNOWN">d</XMTok></XMApp>"#
     )
   ]);
   assert_eq!(xml_elements(&xml, "XMath", &[r#"xml:id="p2.m6.1""#]), [
@@ -201,21 +209,21 @@ fn mathpar_par_in_groups_is_space() {
   let xml = xml_of(repro!("mathpartir_mathpar_par_in_groups"));
   assert_eq!(rule_lines(&xml), [
     concat!(
-      r#"<p align="center" xml:id="p1.1">[\displaystyle\frac{a}{b}\frac{g}{h}]{em}{em}"#,
-      r"[\displaystyle\frac{i}{j}\frac{k}{l}]</p>"
+      r#"<p align="center" xml:id="p1.1">[\displaystyle\frac{\displaystyle a}{\displaystyle b}\frac{\displaystyle g}{\displaystyle h}]{em}{em}"#,
+      r"[\displaystyle\frac{\displaystyle i}{\displaystyle j}\frac{\displaystyle k}{\displaystyle l}]</p>"
     ),
     concat!(
       r#"<p align="center" xml:id="p2.1">[\displaystyle 1\leq b]{em}{em}[\displaystyle A+A\leq b]<break/>"#,
-      r"[\displaystyle\frac{}{\Gamma\vdash t:b}\quad\textsc{I}]{em}{em}",
-      r"[\displaystyle\frac{\Gamma\vdash V:b\quad\Gamma\vdash E:T}{\Gamma\vdash V:T}\quad\textsc{E}]<break/>",
-      r"[\displaystyle x\leq y]{em}{em}[\displaystyle y\leq z]<break/>[\displaystyle\frac{m}{n}]</p>"
+      r"[\displaystyle\frac{}{\displaystyle\Gamma\vdash t:b}\quad\hbox{\small\small{I}}]{em}{em}",
+      r"[\displaystyle\frac{\displaystyle\Gamma\vdash V:b\qquad\Gamma\vdash E:T}{\displaystyle\Gamma\vdash V:T}\quad\hbox{\small\small{E}}]<break/>",
+      r"[\displaystyle x\leq y]{em}{em}[\displaystyle y\leq z]<break/>[\displaystyle\frac{\displaystyle m}{\displaystyle n}]</p>"
     ),
     concat!(
-      r#"<p align="center" xml:id="p3.1">[\displaystyle\frac{a}{b}]{em}{em}"#,
+      r#"<p align="center" xml:id="p3.1">[\displaystyle\frac{\displaystyle a}{\displaystyle b}]{em}{em}"#,
       r"[\displaystyle\begin{array}[]{c}p\\&#10;q\qquad r\end{array}]</p>"
     ),
     concat!(
-      r#"<p align="center" xml:id="p4.1">[\displaystyle\frac{s}{t}]{em}{em}"#,
+      r#"<p align="center" xml:id="p4.1">[\displaystyle\frac{\displaystyle s}{\displaystyle t}]{em}{em}"#,
       r#"<text class="ltx_markedasmath" xml:id="p4.1.1">p{em}{em}q</text>{em}{em}[\displaystyle\boxed{x\qquad y}]</p>"#
     ),
   ]);

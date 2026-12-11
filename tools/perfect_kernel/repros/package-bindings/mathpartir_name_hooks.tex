@@ -1,0 +1,34 @@
+% mechanism: a rule's name goes through mathpartir's hooks (mathpartir.sty:411-421): `\DefTirName` =
+%   `\lefttir@name` = `\hbox{\small\LeftTirNameStyle{#1}}`, `\LeftTirNameStyle`/`\RightTirNameStyle` call
+%   `\TirNameStyle` = `\small\textsc`; the `lab` key lets `\DefTirName` be `\LabTirName` (:346), `left`/`Left` set
+%   `\LeftTirName{#1}\;` before the rule (:360-362), `right`/`Right` `\;\RightTirName{#1}` after it (:363-370),
+%   `LEFT`/`RIGHT` the bare value (:358, :366), `leftstyle`/`rightstyle` the side hooks (:349-350); `\\` pieces
+%   are `\mpr@sep` apart, and the `sep` key sets it (:344); a document's `\renewcommand` of a hook takes effect
+% witness: synthetic (10 of the 30 mathpartir papers of the 30k census sample touch `\TirNameStyle`; 1808.02010)
+% oracle:  pdflatex (TL 2025, mathpartir 1.3.2) 0 errors: "Name" in small bold above "a"/"b" at the left; "c"/"d"
+%   inline in display size; X in italics above e/f; L in small bold before g/h; R in small italics after i/j; LL
+%   before and RR after k/l; "p q" over r 4em apart; "Text Rule here." with Rule in small bold (CMBX9, CMTI10, CMTI9)
+% engines: rust MPRBREAKS-rel = every name in smallcaps (`\textsc`) right of or beside the rule, a `\quad` from it,
+%   `\TirNameStyle`, `\LabTirName` and `rightstyle` ignored; inline rule in text style; Perl: no binding
+% expect:  0 errors, 1 warning (the stub's missing_file); each name above or beside its rule through its hook, a side
+%   name a `\quad` from its rule (mathpartir: `\;` or nothing) so that the parser reads two fragments
+% status:  RED (MPRBREAKS) -> GREEN (MPRLAYOUT)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{mathpartir}
+\renewcommand{\TirNameStyle}[1]{\textbf{#1}}
+\makeatletter
+\renewcommand{\LabTirName}[1]{\hbox{\itshape #1}}
+\makeatother
+\begin{document}
+\[\inferrule[Name]{a}{b}\]
+Inline $\inferrule{c}{d}$ rule.
+\begin{mathpar}
+\inferrule*[lab=X]{e}{f} \and
+\inferrule*[left=L]{g}{h} \and
+\inferrule*[rightstyle=\textit, right=R]{i}{j} \and
+\inferrule*[LEFT=LL, RIGHT=RR]{k}{l} \and
+\inferrule*[sep=4em]{p \\ q}{r}
+\end{mathpar}
+Text \TirName{Rule} here.
+\end{document}

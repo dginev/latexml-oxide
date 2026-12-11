@@ -1,0 +1,25 @@
+% mechanism: a rule is set in display style, its premises and conclusion too (mathpartir.sty:244-245
+%   `\hbox{$\displaystyle{#1\mpr@over #2}$}`, :298 `\everymath={\displaystyle}`, :176 `\mpr@item`), its `\\` pieces
+%   `\hskip\mpr@sep` = 2em apart (:177, :201-211) and `\and` a `\qquad` (:291); a named rule is
+%   `\vbox{\hbox{\DefTirName{#1}}\box0}` (:307-311), the name above the rule, flush left
+% witness: 2210.08663 S2.F3 (premises run together under `\scriptsize` in an array cell), 1808.02010 S6.F3 (the name
+%   above the rule)
+% oracle:  pdflatex (TL 2025, mathpartir 1.3.2) 0 errors: "Γ ⊢ a1 : C1  Γ ⊢ a2 : C2" over d with a wide gap, at
+%   display size; "a1 : C1  Γ ⊢ b" over c; "Eq-Sym" above "χ ≡ γ", at the rule's left edge
+% engines: rust MPRBREAKS-rel = the numerators in text style, the `\\` gap a `\quad`, under `\scriptsize` below the
+%   PUNCT threshold, so `C _ 1 * Gamma`; the name right of the rule (`\quad\textsc{Eq-Sym}`); Perl: no binding (2
+%   Errors, undefined `\inferrule` and `{mathpar}`)
+% expect:  0 errors, 1 warning (the stub's missing_file); a PUNCT hint between the premises; the name above
+% status:  RED (MPRBREAKS) -> GREEN (MPRLAYOUT)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{mathpartir}
+\begin{document}
+\begin{scriptsize}
+\[\inferrule{\Gamma \vdash a_1 : C_1 \\ \Gamma \vdash a_2 : C_2}{d}\]
+\[\begin{array}{l}\inferrule{a_1 : C_1 \and \Gamma \vdash b}{c}\end{array}\]
+\end{scriptsize}
+\begin{mathpar}
+\inferrule[Eq-Sym]{\chi\equiv\gamma}{\gamma\equiv\chi}
+\end{mathpar}
+\end{document}
