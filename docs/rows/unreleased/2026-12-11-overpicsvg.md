@@ -58,7 +58,21 @@ v0.8.1:
   - PICVBOXHSIZE — [engine/post] a `\vbox` with its own `\hsize` in a picture label (`\put(0,0){V \vbox{\hsize=50pt
     a long vbox text that TeX breaks}}`, also put alone) records `vattach` but no `width` (only the `\put` group's
     `innerwidth` has it), so svg.rs cannot tell it from an unmeasured box and keeps it on one line where pdflatex
-    breaks it at 50pt (three lines). Fix site: the `\vbox` constructor records its width; 0
+    breaks it at 50pt (three lines). Put ALONE (`\put(10,10){\vbox{\hsize=60pt …}}`, also `\vtop`) this is a
+    REGRESSION against main and round 1, which wrapped it at its width (69 px inside the 79.7 px foreignObject; now
+    one 166 px line past the box): OVERPICSVG's put-alone-is-a-label rule marks the unmeasured `ltx:inline-block`
+    nowrap. No corpus witness: 7 of 3,516 census `\put` papers put a `\vbox`/`\vtop` alone, all unaffected
+    (review probes scratch_revOVERPICSVG2/tex/p1.tex P6, P10). Cheapest fix (post): `is_measured_box` counts an
+    untransformed `ltx:inline-block`/`ltx:inline-logical-block` with `vattach` as measured (a vertical box is set at
+    `\hsize`; `ltx:tabular` is another element); else the `\vbox` constructor records its width; 1
+  - PICBREAKHFIL — [post] a `\\` in a label's `\hbox` is `\@gnewline` (`\unskip … \nobreak\hfil\break`,
+    latex.ltx:9262): its `\hfil` stretches in a box set wider than its text, `\framebox(100,20){Line1\\Line2}` and
+    `\makebox[100pt][l]{mL\\mR}` spread the two words across the box in pdflatex; we drop the break and print them
+    joined ("Line1Line2"). Option: where the dropped break's box has a `width`, keep a stretch gap. No corpus witness
+    among 3,516 `\put` papers (review p1.tex P2, P17); 1
+  - PICLABELNITS — [post] (N1) an `\hbox{a\\b}` inside a `\vbox` in a label keeps its break (TeX prints "ab"):
+    the walk never re-enters `\hbox` mode below a vertical box; (N2) a `\verb` in a label can still wrap
+    (`code.ltx_verbatim{white-space:pre-wrap}` in both stylesheets overrides the inherited nowrap); 1
   - PICBREAKBOXSIZE — [engine] a `\\` inside a `\scalebox` in a label (`\put(…){A \scalebox{0.8}{x\\y}}`) is dropped
     in the HTML ("A xy", as pdflatex), but the scaled box keeps the two-line `height`/`depth` the engine computed, so
     under LaTeXML.css "xy" sits a line below "A". Fix site: `\\` in restricted horizontal mode adds no line to the box's

@@ -291,8 +291,8 @@ fn overpic_package_option_and_setoverpic_set_the_mode() {
 /// (any stylesheet), and so does each `ltx_p`/`ltx_td` in it, which the stylesheets set `normal` (a `\scalebox`'s
 /// line, a `\shortstack`'s, a cell); a box set at a measure inside it (a `\parbox`, a `p{}` cell's block: `width` and
 /// `vattach`, no transform) breaks at that width (`white-space:normal`); a `\parbox` put on its own carries neither, a
-/// `\scalebox` put on its own is a label. A `\\` in the label's own `\hbox` does nothing in TeX (restricted
-/// horizontal mode): no `br`, the `foreignObject` at the one line's place; inside the parbox it breaks. Witnesses
+/// `\scalebox` put on its own is a label. A `\\` in the label's own `\hbox` breaks no line in TeX (`\@gnewline`'s
+/// `\break` in restricted horizontal mode; its `\hfil` stretches only in a wider box): no `br`, the `foreignObject` at the one line's place; inside the parbox it breaks. Witnesses
 /// 2405.00666 (58 labels on two or more lines in Chrome), 2003.04321 (S3.F8).
 #[test]
 fn picture_label_stays_on_one_line() {

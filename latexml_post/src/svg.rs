@@ -640,8 +640,10 @@ fn drawn_children<'a>(doc: &'a PostDocument, node: &Node) -> impl Iterator<Item 
 /// inline so that it holds under any stylesheet, and so does each `ltx:p`/`ltx:td` in it, whose classes both
 /// stylesheets set `normal` (LaTeXML.css `.ltx_p`, ar5iv.css `.ltx_td` and its `.ltx_text:has(>.ltx_parbox)`). A box
 /// TeX set at a measure breaks its lines there (`white-space:normal`), its content untouched. A `\\` or `\newline`
-/// in the label's own `\hbox` is TeX's `\break` in restricted horizontal mode, which does nothing (latex.ltx
-/// `\@gnewline`): its `ltx:break` is dropped, and the result says whether one was.
+/// in the label's own `\hbox` is the kernel's `\@gnewline` (`\unskip … \nobreak\hfil\break`, latex.ltx:9262): in
+/// restricted horizontal mode its `\break` does nothing and its `\unskip` drops the space before it (its `\hfil` only
+/// stretches in a box set wider than its text: row PICBREAKHFIL); its `ltx:break` is dropped, and the result says
+/// whether one was.
 fn keep_label_unbroken(doc: &PostDocument, label: &Node) -> bool {
   add_cssstyle(label, "white-space:nowrap");
   // Each pending node with whether it is in the label's own `\hbox` (a `\shortstack`'s or `\vbox`'s lines are not).
