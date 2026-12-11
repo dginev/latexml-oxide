@@ -1369,18 +1369,14 @@ pub fn rebuild_text_subtree_with_doc(
   }
 }
 
-/// Whether `text`, a text node of a picture or raw markup in an `m:mtext`, is the indentation the core serializer
-/// put between the children of an element whose model holds no `#PCDATA` (`Document::serialize_to_string`): a
-/// whitespace run with a newline beside an element (or comment). Perl's `latexmlc` hands post the DOM itself
-/// (LaTeXML.pm:445), which has no such node, so its NBSP rule (Post.pm:463) meets only authored space, which holds no
-/// newline; made an NBSP here, each run is a line of its own around a box's paragraph, lifting a node's label out of
-/// its shape (2001.07488, 2404.07016). See OXIDIZED_DESIGN_DIVERGENCES #1295.
+/// The core serializer's indentation (a newline, then two spaces a level) beside an element of a picture or raw
+/// markup in an `m:mtext`, which stays whitespace: OXIDIZED_DESIGN_DIVERGENCES #1295 (2001.07488, 2404.07016).
 fn is_serializer_indentation(node: &Node, text: &str) -> bool {
   use libxml::tree::NodeType;
   let beside_markup = |n: Option<Node>| n.is_some_and(|n| n.get_type() != Some(NodeType::TextNode));
-  text.contains('\n')
-    && text.chars().all(char::is_whitespace)
-    && (beside_markup(node.get_prev_sibling()) || beside_markup(node.get_next_sibling()))
+  text.strip_prefix('\n').is_some_and(|indent| {
+    !indent.is_empty() && indent.len() % 2 == 0 && indent.bytes().all(|b| b == b' ')
+  }) && (beside_markup(node.get_prev_sibling()) || beside_markup(node.get_next_sibling()))
 }
 
 /// Unwrap an mrow if it has no attributes.

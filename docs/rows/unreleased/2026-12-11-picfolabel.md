@@ -1,3 +1,20 @@
+## Rows
+
+Residuals of PICFOLABEL (REV_PICFOLABEL); both are the same on its base (INLINETIKZBASE).
+
+LONG_TAIL:
+
+  - GUARDNBSPNORM — [tests] `normalize_markup` (`latexml_oxide/src/util/test.rs`, under `xml_elements` and
+    `assert_element`) treats an NBSP as collapsible whitespace (Rust `char::is_whitespace`) and erases a whitespace run
+    holding a newline at a tag boundary, so a whole-element guard cannot see an NBSP line ("\u{a0}\n"): minimal
+    `normalize_markup("<a>\u{a0}\n<b/></a>") == "<a><b/></a>"`. Fix shape: collapse only ASCII whitespace; repins the
+    guards that embed NBSPs. `perfect_kernel_batchinlinetikzbase` counts NBSP texts in the raw page meanwhile. 1
+  - RAWMTEXTNBSP — [post] raw markup in an `m:mtext` (the `_` arm of post `mathml/mod.rs`, a `\raisebox`ed or
+    `\fbox`ed `minipage` in a formula) turns an authored edge space of its texts into an NBSP
+    (`rebuild_text_subtree_with_doc(node, true, …)`), where Perl clones it verbatim (Post/MathML.pm:1064-1073). No
+    minimal input found yet (a one-paragraph `minipage` in a formula goes through `mpadded`/`pmml_text_aux`); a
+    visible difference is unlikely (an NBSP for a space at a text edge). Synthetic; 1
+
 ## Closes
 
   - PICFOLABEL (new: a node label in a box — `\scalebox`, `\resizebox`, `\rotatebox`, `\parbox`, a tabular — in a picture

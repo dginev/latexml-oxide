@@ -197,16 +197,17 @@ fn minipage_in_formula_gains_no_spaces() {
   ]);
 }
 
-/// No-regression control: an authored space at the edge of text in a formula, and between two boxes of a node label in
-/// a formula, holds no newline and stays an NBSP (Perl Post.pm:463, MathML.pm L1035); `~` and `\ ` stay an `lspace`;
-/// all as INLINETIKZBASE.
+/// Control: an authored space at the edge of text in a formula, and between two boxes of a node label in a formula,
+/// stays one NBSP (Perl Post.pm:463, MathML.pm:1036), as INLINETIKZBASE and Perl `latexmlc`: a space, a line end (Perl's
+/// "\n" space token, Mouth.pm:231), `~` before a line end, a line end before `\ ` (PICFOLABEL round 0 kept the first
+/// three as "\n", "\n", "\u{a0}\n" and the last as "\n "); `~` and `\ ` in a formula stay an `lspace`.
 #[test]
 fn authored_edge_space_in_formula_text_stays_nbsp() {
   let html = html_clean(repro!(
     "authored_edge_space_in_formula_text_is_nbsp_CONTROL.tex"
   ));
-  // The one NBSP-only text: the label's authored space between its two boxes.
-  assert_eq!(nbsp_only_texts_in_formulas(&html), 1, "{html}");
+  // The NBSP-only texts: each label's authored space between its two boxes.
+  assert_eq!(nbsp_only_texts_in_formulas(&html), 5, "{html}");
   let formulas: Vec<String> = xml_elements(&html, "math", &[])
     .into_iter()
     .filter(|m| !m.contains("<svg"))
@@ -218,6 +219,10 @@ fn authored_edge_space_in_formula_text_stays_nbsp() {
     "<math alttext=\"a\\text{x\\ }b\" class=\"ltx_Math\" display=\"inline\" id=\"p1.m4\" intent=\":literal\"><mrow><mi>a</mi><mo>\u{2062}</mo><mtext>x\u{a0}</mtext><mo>\u{2062}</mo><mi>b</mi></mrow></math>"
   ]);
   assert_eq!(label_contents(&html), [
-    "<span class=\"ltx_foreignobject_content\"><span class=\"ltx_text ltx_framed ltx_framed_rectangle\" style=\"--ltx-border-color:#000000;padding:3.0pt;\">f</span><span class=\"ltx_text\">\u{a0}<span class=\"ltx_text ltx_framed ltx_framed_rectangle\" style=\"--ltx-border-color:#000000;padding:3.0pt;\">g</span></span></span>"
+    "<span class=\"ltx_foreignobject_content\"><span class=\"ltx_text ltx_framed ltx_framed_rectangle\" style=\"--ltx-border-color:#000000;padding:3.0pt;\">f</span><span class=\"ltx_text\">\u{a0}<span class=\"ltx_text ltx_framed ltx_framed_rectangle\" style=\"--ltx-border-color:#000000;padding:3.0pt;\">g</span></span></span>",
+    "<span class=\"ltx_foreignobject_content\"><span class=\"ltx_text ltx_font_bold\">P<span class=\"ltx_text ltx_font_medium\">\u{a0}<span class=\"ltx_text ltx_font_italic\">Q</span></span></span></span>",
+    "<span class=\"ltx_foreignobject_content\"><span class=\"ltx_text ltx_framed ltx_framed_rectangle\" style=\"--ltx-border-color:#000000;padding:3.0pt;\">p</span><span class=\"ltx_text\">\u{a0}<span class=\"ltx_text ltx_framed ltx_framed_rectangle\" style=\"--ltx-border-color:#000000;padding:3.0pt;\">q</span></span></span>",
+    "<span class=\"ltx_foreignobject_content\"><span class=\"ltx_text ltx_framed ltx_framed_rectangle\" style=\"--ltx-border-color:#000000;padding:3.0pt;\">r</span><span class=\"ltx_text\">\u{a0}<span class=\"ltx_text ltx_framed ltx_framed_rectangle\" style=\"--ltx-border-color:#000000;padding:3.0pt;\">s</span></span></span>",
+    "<span class=\"ltx_foreignobject_content\"><span class=\"ltx_text ltx_framed ltx_framed_rectangle\" style=\"--ltx-border-color:#000000;padding:3.0pt;\">t</span><span class=\"ltx_text\">\u{a0}<span class=\"ltx_text ltx_framed ltx_framed_rectangle\" style=\"--ltx-border-color:#000000;padding:3.0pt;\">u</span></span></span>"
   ]);
 }
