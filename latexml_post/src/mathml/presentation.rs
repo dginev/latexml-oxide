@@ -3021,6 +3021,45 @@ fn get_node_text(node: &NodeData) -> String {
   }
 }
 
+/// An atom's box for the negative-space rewrap in `adjust_pair`: the text to measure in the math font, and the sp
+/// declared by the svg, graphic or rule it holds. A box is as wide as TeX made it, not its labels' text (Perl
+/// MathML.pm:1256 measures the first child's string: KNOWN_PERL_ERRORS #1446, OXIDIZED_DESIGN_DIVERGENCES #1296;
+/// hep-th0208058, 2607.15091, 2312.16301, 1611.07444).
+fn atom_box_parts(node: &NodeData) -> (String, i64) {
+  // An svg width and an imagewidth are CSS px (96 per inch, the width the page draws); a rule's is a TeX dimension.
+  fn px_sp(v: &str) -> f64 { v.trim().parse::<f64>().unwrap_or(0.0) * 72.27 / 96.0 * 65536.0 }
+  fn walk(node: &NodeData, text: &mut String, sp: &mut f64) {
+    let NodeData::Element { tag, attributes, children } = node else {
+      if let NodeData::Text(t) = node {
+        text.push_str(t);
+      }
+      return;
+    };
+    let attr = |k: &str| attributes.as_ref().and_then(|a| a.get(k));
+    if tag == "svg:svg" {
+      *sp += attr("width").map_or(0.0, |w| px_sp(w));
+    } else if let Some(w) = attr("imagewidth") {
+      *sp += px_sp(w);
+    } else if tag == "ltx:rule" {
+      let pt = attr("width").and_then(|w| w.trim().strip_suffix("pt")?.trim().parse::<f64>().ok());
+      *sp += pt.unwrap_or(0.0) * 65536.0;
+    } else {
+      let is_elt = |i: usize| matches!(children.get(i), Some(NodeData::Element { .. }));
+      for (i, child) in children.iter().enumerate() {
+        // Collapsible whitespace beside markup (the serializer's indentation) adds no width.
+        let collapsible =
+          matches!(child, NodeData::Text(t) if t.bytes().all(|b| b.is_ascii_whitespace()));
+        if !(collapsible && ((i > 0 && is_elt(i - 1)) || is_elt(i + 1))) {
+          walk(child, text, sp);
+        }
+      }
+    }
+  }
+  let (mut text, mut sp) = (String::new(), 0.0);
+  walk(node, &mut text, &mut sp);
+  (text, sp.round() as i64)
+}
+
 /// Check if all text in `node` consists only of invisible-op characters,
 /// without allocating a concatenated String like `get_node_text` does.
 /// Used by `adjust_spacing` where we only need the boolean answer.
@@ -3368,7 +3407,8 @@ fn adjust_pair(
   // relative +/- widths are unsupported — so a NEGATIVE target rewraps prev
   // in an m:mpadded with an ADJUSTED absolute width (Perl L1252-1260,
   // compute_size L1135-1145: atoms only, string metrics of the default math
-  // font, with the ridiculous-but-Perl minimum-10pt hack for mathscript).
+  // font, with the ridiculous-but-Perl minimum-10pt hack for mathscript); a
+  // picture, graphic or rule counts its declared width (`atom_box_parts`).
   if target < 0.0 {
     let sizeable = match node_at(root, prev) {
       NodeData::Element { tag, attributes, .. } if walk_type(tag) == WalkType::Atom => Some(
@@ -3381,10 +3421,10 @@ fn adjust_pair(
       _ => None,
     };
     if let Some(class) = sizeable {
-      let text = get_node_text(node_at(root, prev));
+      let (text, declared_sp) = atom_box_parts(node_at(root, prev));
       let font = latexml_core::common::font::Font::math_default();
       let (w, _h, _d) = font.compute_string_size(&text, Default::default());
-      let mut w_sp = w.0;
+      let mut w_sp = w.0 + declared_sp;
       // Perl L1140-1141: minimum of 10pt for mathscript — Dimension(10*65535)
       // (Perl's constant, one sp shy of 10pt), applied regardless of width
       // (Perl's $w is an always-truthy Dimension object).

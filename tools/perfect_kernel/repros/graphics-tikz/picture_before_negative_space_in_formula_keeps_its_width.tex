@@ -1,0 +1,21 @@
+% witness: hep-th0208058 (a picture, then \!\!\!\!\!\!\!\!, then \otimes, in a display), 2312.16301, 2607.15091,
+%          1611.07444: a picture in a formula followed by negative space
+% oracle:  pdflatex 0 errors: \showthe\wd0 = 16.66699pt (the picture's 30pt less eight \!); the tikz line's box
+%          28.85pt and the rule's 28.45pt, each less two \!
+% engines: rust INLINETIKZBASE 0 errors, the mpadded around the picture 0em, the tikz 0em, the rule 0em; rust PICFOLABEL
+%          round 1 1.293em, 1.660em, 0em (the svg's labels and indentation measured as text); perl latexmlc 882.794em
+%          around the picture (MathML.pm:1256 measures the stringified svg node, KNOWN_PERL_ERRORS #1446)
+% expect:  0 errors; each mpadded as wide as its box less the negative space (the picture's 1.80-1.95em with the Bin
+%          space before the \otimes); the text atoms' mpaddeds unchanged
+% status:  RED (INLINETIKZBASE, PICFOLABEL round 1) -> GREEN (PICFOLABEL round 2)
+\documentclass{article}
+\usepackage{tikz}
+\begin{document}
+\[ \begin{picture}(30,30)\put(0,0){\line(1,0){30}}
+\put(5,5){$x$}
+\put(5,15){$y$}
+\end{picture}\!\!\!\!\!\!\!\!\otimes z \]
+\setbox0\hbox{$\begin{picture}(30,30)\put(0,0){\line(1,0){30}}\end{picture}\!\!\!\!\!\!\!\!$}
+\showthe\wd0
+$\tikz\draw (0,0)--(1,0);\!\!x$, $\rule{1cm}{1pt}\!\!x$, $ab\!\!c$ and $\mathrm{abc}\!\!d$.
+\end{document}

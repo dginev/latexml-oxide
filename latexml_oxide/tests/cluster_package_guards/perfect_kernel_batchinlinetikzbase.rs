@@ -226,3 +226,64 @@ fn authored_edge_space_in_formula_text_stays_nbsp() {
     "<span class=\"ltx_foreignobject_content\"><span class=\"ltx_text ltx_framed ltx_framed_rectangle\" style=\"--ltx-border-color:#000000;padding:3.0pt;\">t</span><span class=\"ltx_text\">\u{a0}<span class=\"ltx_text ltx_framed ltx_framed_rectangle\" style=\"--ltx-border-color:#000000;padding:3.0pt;\">u</span></span></span>"
   ]);
 }
+
+/// Each `<mpadded>` of `html`: its `width` in em, and its child's tag and class with its grandchild's, as
+/// `mtext.[svg.]`.
+fn mpadded_boxes(html: &str) -> Vec<(f64, String)> {
+  xml_elements(html, "mpadded", &[])
+    .into_iter()
+    .map(|mpadded| {
+      let doc = roxmltree::Document::parse(&mpadded).expect("a well-formed mpadded");
+      let root = doc.root_element();
+      let width = root
+        .attribute("width")
+        .and_then(|w| w.strip_suffix("em")?.parse().ok());
+      let shape = |n: roxmltree::Node| {
+        format!(
+          "{}.{}",
+          n.tag_name().name(),
+          n.attribute("class").unwrap_or("")
+        )
+      };
+      let child = root.first_element_child().expect("a child");
+      let below: Vec<String> = child
+        .children()
+        .filter(|n| n.is_element())
+        .map(shape)
+        .collect();
+      (
+        width.expect("an em width"),
+        format!("{}[{}]", shape(child), below.join(" ")),
+      )
+    })
+    .collect()
+}
+
+/// A picture, a `\tikz` and a rule followed by negative space in a formula: the `<mpadded>` holding each is its box
+/// less the space, by the svg's or the rule's declared width (pdflatex 16.66699pt for the picture's 30pt less eight
+/// `\!`, here with the Bin space before `\otimes`). INLINETIKZBASE: 0em, 0em, 0em; PICFOLABEL round 1: 1.293em,
+/// 1.660em, 0em (the svg's labels and indentation measured as text); Perl `latexmlc` 882.794em (KNOWN_PERL_ERRORS
+/// #1446). A text atom's mpadded is unchanged (no-regression rows, byte-identical to INLINETIKZBASE).
+#[test]
+fn picture_before_negative_space_in_formula_keeps_its_width() {
+  let html = html_clean(repro!(
+    "picture_before_negative_space_in_formula_keeps_its_width.tex"
+  ));
+  let boxes = mpadded_boxes(&html);
+  let shapes: Vec<&str> = boxes.iter().map(|(_, shape)| shape.as_str()).collect();
+  assert_eq!(shapes, [
+    "mtext.[svg.]",
+    "mtext.[span.ltx_inline-block]",
+    "mtext.[span.ltx_rule]",
+    "mi.[]",
+    "mi.[]"
+  ]);
+  let in_range = |i: usize, lo: f64, hi: f64| (lo..=hi).contains(&boxes[i].0);
+  assert!(in_range(0, 1.80, 1.95), "the picture: {boxes:?}");
+  assert!(in_range(1, 2.50, 2.80), "the tikz line: {boxes:?}");
+  assert!(in_range(2, 2.45, 2.60), "the rule: {boxes:?}");
+  assert_eq!(xml_elements(&html, "mpadded", &[])[3..], [
+    "<mpadded style=\"width:0.089em;\" width=\"0.089em\"><mi>b</mi></mpadded>",
+    "<mpadded style=\"width:1.051em;\" width=\"1.051em\"><mi>abc</mi></mpadded>"
+  ]);
+}

@@ -1,6 +1,6 @@
 ## Rows
 
-Residuals of PICFOLABEL (REV_PICFOLABEL); both are the same on its base (INLINETIKZBASE).
+Residuals of PICFOLABEL (REV_PICFOLABEL, PFLWIDTH); each is the same on its base (INLINETIKZBASE).
 
 LONG_TAIL:
 
@@ -20,6 +20,14 @@ LONG_TAIL:
     where Perl `latexmlc` gives one NBSP (OXIDIZED_DESIGN_DIVERGENCES #1295). Renders the same between inline boxes;
     differs at a block edge. The cure is the handoff: give post the tree without indentation, as Perl's in-memory DOM.
     Repros `scratch_revPICFOLABEL1/p/ob.tex`, the m16 probe of the PICFOLABEL round-1 report. Synthetic; 1
+  - PFLBINLSPACE — [post] after an atom rewrapped for negative space, a following Bin `<mo>` keeps its
+    dictionary `lspace` though the mpadded's width already holds TeX's space before it (Perl adjust_pair,
+    Post/MathML.pm:1256-1260, adds the space to the mpadded and leaves the mo): the 0.222em before `\otimes` counts
+    twice, the operator 0.2em right of pdflatex's. Minimal: the KNOWN_PERL_ERRORS #1446 trigger (repro
+    `graphics-tikz/picture_before_negative_space_in_formula_keeps_its_width`). Perl-origin; synthetic; 1
+  - PFLRPAD — [core] eight `\!` in a formula give the XMath an `rpadding` of -13.6pt where TeX's eight -3mu are
+    -13.33pt (each `\!` -1.7pt, rounded?): the mpadded after a picture is 0.03em narrower than pdflatex's box
+    (1.862em vs 1.889em, same repro). Perl -13.3pt. Uninvestigated; synthetic; 1
 
 ## Closes
 
@@ -28,3 +36,8 @@ LONG_TAIL:
     as NBSPs: the label ~19 px above its shape's centre, a tabular label beside its frame (2001.07488 ar5iv issue 30,
     2404.07016); an indentation run stays whitespace, OXIDIZED_DESIGN_DIVERGENCES #1295, KNOWN_PERL_ERRORS #1444 for
     Perl's `latexmlpost`-from-file path; guards `perfect_kernel_batchinlinetikzbase`)
+  - PFLWIDTH (new in PICFOLABEL round 1, and wrong on its base: the `m:mpadded` around a picture followed by negative
+    space measured the svg's label text and indentation, 0em on the base and up to 48.8em for a 10em picture with the
+    indentation kept (2607.15091, 2312.16301, 1611.07444, hep-th0208058); an svg, graphic or rule counts its declared
+    width, OXIDIZED_DESIGN_DIVERGENCES #1296, KNOWN_PERL_ERRORS #1446 for Perl's 882.794em; guard
+    `perfect_kernel_batchinlinetikzbase::picture_before_negative_space_in_formula_keeps_its_width`)
