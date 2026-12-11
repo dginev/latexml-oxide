@@ -649,11 +649,14 @@ fn keep_label_unbroken(doc: &PostDocument, label: &Node) -> bool {
   let mut pending: Vec<(Node, bool)> = element_children_iter(label).map(|c| (c, hbox)).collect();
   let mut dropped = false;
   while let Some((mut node, in_hbox)) = pending.pop() {
+    let qname = doc.get_qname(&node);
+    if qname.as_deref() == Some("ltx:picture") {
+      continue; // a picture in the label converts its own labels (`convert_picture`)
+    }
     if is_measured_box(&node) {
       add_cssstyle(&node, "white-space:normal");
       continue;
     }
-    let qname = doc.get_qname(&node);
     match qname.as_deref() {
       Some("ltx:break") if in_hbox => {
         node.unlink_node();
