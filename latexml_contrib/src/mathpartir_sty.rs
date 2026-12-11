@@ -137,9 +137,10 @@ fn at_rule() -> bool {
 }
 
 // Whether a box opened in the `{mathpar}` formula, around a `\mbox` or a tabular cell, restored `\par` (the innermost
-// `\let\par` wins, as in TeX): a vertical box (a `\parbox`, `{minipage}` or `p` cell; a raw `\vbox` loops in TeX) or an
-// alignment, before the formula's frame is reached. Asked in restricted horizontal mode only, where an alignment is a
-// tabular (TeX allows no `\halign` there; math cells, `{array}`'s, are left to `\mpr@andcr`).
+// `\let\par` wins, as in TeX): a vertical box (meant for a `\parbox`, `{minipage}` or `p` cell; it also takes a plain
+// `\vbox`/`\vtop`/`\vcenter`, which keeps `\par` as the break in TeX: row MPRPARVBOX) or an alignment (the stub's own
+// stacked-rows `{array}` too: row MPRSTACKARRAY), before the formula's frame is reached. Asked in restricted horizontal
+// mode only, where an alignment is a tabular (math cells, `{array}`'s, are left to `\mpr@andcr`).
 fn par_restored() -> bool {
   for frame in 0..undo_depth() {
     if is_value_bound("lx@mpr@level", Some(frame)) {

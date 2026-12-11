@@ -14,11 +14,20 @@ v0.8.1:
     (latex.ltx:16272-16288), and its tabular and array lack `\@array`'s `\def\par{\ifnum\currentgrouptype=6 \else
     \@@par\fi}` (:16577), so a `\par` rebound outside (mathpartir's `\MathparBindings`) keeps its meaning inside
     them; the mathpartir binding stands in (`\lx@mpr@par` is `\@@par` in a paragraph of a box in a rule, and in
-    restricted horizontal mode under such a box or a tabular, where it is nothing; 2604.09165 `\dbox`; repro
+    restricted horizontal mode under any vertical box or alignment, where it is nothing — wider than TeX: rows
+    MPRPARVBOX, MPRSTACKARRAY; 2604.09165 `\dbox`; repro
     `mathpartir_mathpar_par_restored`). Fix: port the `\let`s into the kernel's boxes and alignments (pool code, dump
     rebuild + A/B); then `\lx@mpr@par` becomes `\mpr@andcr` everywhere, and `\par` in an `{array}` cell of a rule errs
     "Missing $ inserted" as in TeX (ours space). Repro: `{\let\par\relax \parbox{3cm}{a\par b}}` (pdflatex: a and b
     on two lines; ours one paragraph "ab"; `{minipage}` the same); 2
+
+  - MPRPARVBOX — [binding] `\begin{mathpar}\inferrule{a}{b} \and \vbox{\hbox{cc\par dd}}\end{mathpar}` (also `\vtop`,
+    `\vcenter`): pdflatex "cc dd" 2 em apart; ours two paragraphs (base too). `par_restored()` counts any vertical
+    frame, where TeX restores `\par` only under `\@parboxrestore` (`\parbox`, `{minipage}`, p cells, footnotes). Closes
+    with KERNELPARBOXRESTORE; 1
+  - MPRSTACKARRAY — [binding] `\newcommand\twoline{aa\par bb}` then `\inferrule{p \\\\ \mbox{\twoline}}{r}`: pdflatex
+    "aa bb" 2 em apart; ours "aabb" (the stub's own stacked-rows `{array}` counts as a tabular; mathpartir.sty:179-199
+    stacks with `\vbox`/`\hbox`). Fix: mark the stub's array so the frame walk skips it; 1
 
 ## Closes
 
