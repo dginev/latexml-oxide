@@ -1,7 +1,7 @@
 # Goal: towards v0.8.1
 
 **The assignment (DG 2026-11-23).** Solve all planned tasks in row R's v0.8.1 list in [`SYNC_STATUS.md`](SYNC_STATUS.md)
-(≈ 500 points, DG 2026-11-28; the rest wait in its v0.8.2 worklist). The arXiv long tail —
+(at most 1,000 points, DG 2026-12-11, raised from ≈ 500 of 2026-11-28; the rest wait in its v0.8.2 worklist). The arXiv long tail —
 tasks affecting fewer than 200 articles, or synthetic-only — is out of scope: it lives in [`LONG_TAIL.md`](LONG_TAIL.md)
 for v0.8.2 and later (DG 2026-11-23). Land the work
 on the integration branch `int/towards_v0_8_1`. Then work through the open user-reported issues and pull requests,
@@ -50,8 +50,8 @@ Each task ends in exactly one of these states, recorded in the pull request that
   difficulty; DG may overrule".
 
 "Solve all" is measured on row R's v0.8.1 list: the count of open items, with its weight (1 easy, 3 medium, 5 hard),
-drops to zero. The list holds ≈ 500 points (DG 2026-11-28, D-30: a patch release takes about 500 points, no separate cap
-on hard items); row R's other items wait in the ranked v0.8.2 worklist in `SYNC_STATUS.md`. Report progress as "X of Y remain", never as "fixed" by cluster coverage.
+drops to zero. The list holds at most 1,000 points (DG 2026-12-11; D-30's ≈ 500 of 2026-11-28 before it), with no separate cap
+on hard items; row R's other items wait in the ranked v0.8.2 worklist in `SYNC_STATUS.md`. Report progress as "X of Y remain", never as "fixed" by cluster coverage.
 
 ## The bar for merging `int/towards_v0_8_1` into `main`
 
