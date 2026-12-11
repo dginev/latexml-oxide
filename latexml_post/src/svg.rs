@@ -15,7 +15,7 @@ use libxml::tree::{Node, NodeType};
 use rustc_hash::FxHashMap as HashMap;
 
 use crate::{
-  document::{NodeData, PostDocument, element_children_iter},
+  document::{NodeData, PostDocument, element_children_iter, get_xml_id},
   processor::{ProcessResult, Processor},
 };
 
@@ -790,10 +790,7 @@ fn tspan_of(doc: &PostDocument, node: &Node) -> NodeData {
     attrs.insert("fill".to_string(), color);
   }
   // The run's id, as the HTML of its `foreignObject` said it (`add_id`: the `fragid`): a reference's target.
-  if let Some(id) = node
-    .get_attribute("fragid")
-    .or_else(|| node.get_attribute("xml:id"))
-  {
+  if let Some(id) = node.get_attribute("fragid").or_else(|| get_xml_id(node)) {
     attrs.insert("id".to_string(), id);
   }
   NodeData::Element {
