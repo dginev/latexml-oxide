@@ -113,13 +113,19 @@ impl SVG {
       // `\put(0,0){\makebox(0,0)[bl]{\usebox\OVP@box}}` (2201.05136, 2003.04321, 2406.16860, 2405.00666).
       // OXIDIZED_DESIGN_DIVERGENCES #1293, KNOWN_PERL_ERRORS #1442.
       "ltx:text" if node.get_first_element_child().is_some() => {
-        keep_label_unbroken(doc, node);
-        self.convert_foreign(doc, node)
+        let one_line = keep_label_unbroken(doc, node);
+        self.convert_foreign(doc, node, one_line)
       },
       "ltx:text" => self.convert_text(doc, node),
       _ => {
-        // Foreign element: wrap in svg:foreignObject
-        self.convert_foreign(doc, node)
+        // Foreign element: wrap in svg:foreignObject. A box or tabular put alone is a label too
+        // (`\put(…){\scalebox{…}{…}}`), unless TeX set it at a measure.
+        let one_line = matches!(
+          tag.as_str(),
+          "ltx:inline-block" | "ltx:inline-logical-block" | "ltx:tabular"
+        ) && !is_measured_box(node)
+          && keep_label_unbroken(doc, node);
+        self.convert_foreign(doc, node, one_line)
       },
     }
   }
@@ -482,7 +488,10 @@ impl SVG {
   /// `depth` — a `\makebox(0,0){$x$}` label's `<Math>` carries no size of its
   /// own, the `<g>` that `\put` built around it does. `1pt` (non-zero,
   /// required) when nothing is recorded.
-  fn convert_foreign(&self, doc: &PostDocument, node: &Node) -> Option<NodeData> {
+  ///
+  /// `one_line`: a `\\` was dropped from the label's own `\hbox` (`keep_label_unbroken`), so the group's
+  /// `innerdepth`, which counts the lines it broke into, is not the one line's: depth 0, the line on the `\put` point.
+  fn convert_foreign(&self, doc: &PostDocument, node: &Node, one_line: bool) -> Option<NodeData> {
     // Only a `\put` group's size is its content's: stray content in a picture sits at the origin (TeX's current
     // point there), where Perl (L162-170) also reads the picture's own size and draws it at the top-left.
     let parent = node
@@ -505,6 +514,7 @@ impl SVG {
       .get_attribute("depth")
       .or_else(|| parent_attr("innerdepth"))
       .or_else(|| parent_attr("depth"))
+      .filter(|_| !one_line)
       .unwrap_or_else(|| "0pt".to_string());
 
     let h_px = to_px(&height);
@@ -627,22 +637,57 @@ fn drawn_children<'a>(doc: &'a PostDocument, node: &Node) -> impl Iterator<Item 
 
 /// A `\put` label is an `\hbox`, which TeX never breaks, but its `foreignObject` is as wide as TeX's box and the
 /// browser's font is wider: the label's span says `white-space:nowrap` (2405.00666: 58 labels on two or more lines),
-/// inline so that it holds under any stylesheet. A box set at a width inside it (`\parbox`, `minipage`, a `p{}`
-/// cell: an `inline-block` with a `width`) breaks its lines at that width as in TeX.
-fn keep_label_unbroken(doc: &PostDocument, node: &Node) {
-  add_cssstyle(node, "white-space:nowrap");
-  let mut pending: Vec<Node> = element_children_iter(node).collect();
-  while let Some(child) = pending.pop() {
-    let qname = doc.get_qname(&child);
-    if matches!(
-      qname.as_deref(),
-      Some("ltx:inline-block" | "ltx:inline-logical-block")
-    ) && child.get_attribute("width").is_some()
-    {
-      add_cssstyle(&child, "white-space:normal");
+/// inline so that it holds under any stylesheet, and so does each `ltx:p`/`ltx:td` in it, whose classes both
+/// stylesheets set `normal` (LaTeXML.css `.ltx_p`, ar5iv.css `.ltx_td` and its `.ltx_text:has(>.ltx_parbox)`). A box
+/// TeX set at a measure breaks its lines there (`white-space:normal`), its content untouched. A `\\` or `\newline`
+/// in the label's own `\hbox` is TeX's `\break` in restricted horizontal mode, which does nothing (latex.ltx
+/// `\@gnewline`): its `ltx:break` is dropped, and the result says whether one was.
+fn keep_label_unbroken(doc: &PostDocument, label: &Node) -> bool {
+  add_cssstyle(label, "white-space:nowrap");
+  // Each pending node with whether it is in the label's own `\hbox` (a `\shortstack`'s or `\vbox`'s lines are not).
+  let hbox = doc.get_qname(label).as_deref() == Some("ltx:text") || is_transformed(label);
+  let mut pending: Vec<(Node, bool)> = element_children_iter(label).map(|c| (c, hbox)).collect();
+  let mut dropped = false;
+  while let Some((mut node, in_hbox)) = pending.pop() {
+    if is_measured_box(&node) {
+      add_cssstyle(&node, "white-space:normal");
+      continue;
     }
-    pending.extend(element_children_iter(&child));
+    let qname = doc.get_qname(&node);
+    match qname.as_deref() {
+      Some("ltx:break") if in_hbox => {
+        node.unlink_node();
+        dropped = true;
+        continue;
+      },
+      Some("ltx:p" | "ltx:td") => add_cssstyle(&node, "white-space:nowrap"),
+      Some("ltx:text") if element_children_iter(&node).any(|c| is_measured_box(&c)) => {
+        add_cssstyle(&node, "white-space:nowrap")
+      },
+      _ => {},
+    }
+    // A transformed box's content is an `\hbox` as well (in its `ltx:p`); any other box or a tabular is not.
+    let in_hbox =
+      in_hbox && (matches!(qname.as_deref(), Some("ltx:text" | "ltx:p")) || is_transformed(&node));
+    pending.extend(element_children_iter(&node).map(|c| (c, in_hbox)));
   }
+  dropped
+}
+
+/// A box TeX set at a measure: a `\parbox`, `minipage` or `p{}` cell records its `width` and `vattach` (on an
+/// `inline-block`, or on the `ltx:p` a `\parbox` alone in a box becomes). A `\scalebox`, `\resizebox` or `\rotatebox`
+/// records a `width` too, but its content is an `\hbox`, transformed (the schema's `Transformable.attributes`).
+fn is_measured_box(node: &Node) -> bool {
+  node.get_attribute("width").is_some()
+    && node.get_attribute("vattach").is_some()
+    && !is_transformed(node)
+}
+
+/// A box carrying any of the schema's `Transformable.attributes` (`\scalebox`, `\resizebox`, `\rotatebox`).
+fn is_transformed(node: &Node) -> bool {
+  ["xscale", "yscale", "angle", "xtranslate", "ytranslate"]
+    .iter()
+    .any(|attr| node.get_attribute(attr).is_some())
 }
 
 /// Append a declaration to a node's `cssstyle`.

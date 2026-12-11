@@ -288,9 +288,12 @@ fn overpic_package_option_and_setoverpic_set_the_mode() {
 }
 
 /// A `\put` label is an `\hbox`, which TeX never breaks: a label holding an element says `white-space:nowrap` inline
-/// (any stylesheet), and a box set at a width inside it (a `\parbox`, a `p{}` cell) breaks at that width
-/// (`white-space:normal`); a `\parbox` put on its own carries neither. Witnesses 2405.00666 (58 labels on two or more
-/// lines in Chrome), 2003.04321 (S3.F8).
+/// (any stylesheet), and so does each `ltx_p`/`ltx_td` in it, which the stylesheets set `normal` (a `\scalebox`'s
+/// line, a `\shortstack`'s, a cell); a box set at a measure inside it (a `\parbox`, a `p{}` cell's block: `width` and
+/// `vattach`, no transform) breaks at that width (`white-space:normal`); a `\parbox` put on its own carries neither, a
+/// `\scalebox` put on its own is a label. A `\\` in the label's own `\hbox` does nothing in TeX (restricted
+/// horizontal mode): no `br`, the `foreignObject` at the one line's place; inside the parbox it breaks. Witnesses
+/// 2405.00666 (58 labels on two or more lines in Chrome), 2003.04321 (S3.F8).
 #[test]
 fn picture_label_stays_on_one_line() {
   let (stderr, html) = html_of(repro!("picture_label_stays_on_one_line.tex"));
@@ -302,7 +305,7 @@ fn picture_label_stays_on_one_line() {
   assert_element(
     &html,
     "svg",
-    &["width=\"318.80\""],
+    &["height=\"159.40\""],
     concat!(
       r##"<svg fill="none" height="159.40" overflow="visible" stroke="none" version="1.1" width="318.80">"##,
       r##"<g transform="translate(0,159.40) scale(1,-1)"><g transform="translate(13.84,138.37)">"##,
@@ -338,11 +341,60 @@ fn picture_label_stays_on_one_line() {
       r##"<span class="ltx_text" id="p1.pic1.5" style="white-space:nowrap;">X"##,
       r##"<span class="ltx_tabular ltx_align_middle" id="p1.pic1.5.1"><span class="ltx_tbody">"##,
       r##"<span class="ltx_tr" id="p1.pic1.5.1.1">"##,
-      r##"<span class="ltx_td ltx_align_left ltx_align_top" id="p1.pic1.5.1.1.1">"##,
+      r##"<span class="ltx_td ltx_align_left ltx_align_top" id="p1.pic1.5.1.1.1" style="white-space:nowrap;">"##,
       r##"<span class="ltx_inline-block ltx_align_top" id="p1.pic1.5.1.1.1.1""##,
       r##" style="--ltx-box-width:40.0pt;white-space:normal;">"##,
       r##"<span class="ltx_p" id="p1.pic1.5.1.1.1.1.1">long cell text wraps</span></span></span></span></span>"##,
       r##"</span></span></span></span></foreignObject></g></g></g></svg>"##,
+    ),
+  );
+  assert_element(
+    &html,
+    "svg",
+    &["height=\"112.91\""],
+    concat!(
+      r##"<svg fill="none" height="112.91" overflow="visible" stroke="none" version="1.1" width="318.80">"##,
+      r##"<g transform="translate(0,112.91) scale(1,-1)"><g transform="translate(13.84,83.02)">"##,
+      r##"<g transform="translate(0,11.16) scale(1,-1)">"##,
+      r##"<foreignObject height="9.03" overflow="visible" width="110.52">"##,
+      r##"<span class="ltx_foreignobject_container"><span class="ltx_foreignobject_content">"##,
+      r##"<span class="ltx_text" id="p2.pic1.1" style="white-space:nowrap;">S"##,
+      r##"<span class="ltx_inline-block ltx_transformed_outer" id="p2.pic1.1.1""##,
+      r##" style="--ltx-box-width:74.3pt;--ltx-box-height:5.6pt;--ltx-box-depth:1.6pt;">"##,
+      r##"<span class="ltx_transformed_inner" style="transform:translate(-9.3pt,0.9pt) scale(0.8,0.8) ;">"##,
+      r##"<span class="ltx_p" id="p2.pic1.1.1.1" style="white-space:nowrap;">scaled long label text</span>"##,
+      r##"</span></span></span></span></span></foreignObject></g></g><g transform="translate(179.88,83.02)">"##,
+      r##"<g transform="translate(0,25.11) scale(1,-1)">"##,
+      r##"<foreignObject height="25.11" overflow="visible" width="109.32">"##,
+      r##"<span class="ltx_foreignobject_container"><span class="ltx_foreignobject_content">"##,
+      r##"<span class="ltx_text" id="p2.pic1.2" style="white-space:nowrap;">T"##,
+      r##"<span class="ltx_inline-block" id="p2.pic1.2.1">"##,
+      r##"<span class="ltx_p" id="p2.pic1.2.1.1" style="white-space:nowrap;">a longer top line</span>"##,
+      r##"<span class="ltx_p" id="p2.pic1.2.1.2" style="white-space:nowrap;">bottom line</span>"##,
+      r##"</span></span></span></span></foreignObject></g></g><g transform="translate(13.84,48.43)">"##,
+      r##"<g transform="translate(0,7.44) scale(1,-1)">"##,
+      r##"<foreignObject height="7.44" overflow="visible" width="109.06">"##,
+      r##"<span class="ltx_foreignobject_container"><span class="ltx_foreignobject_content">"##,
+      r##"<div class="ltx_inline-block ltx_transformed_outer" id="p2.pic1.3""##,
+      r##" style="--ltx-box-width:82.1pt;--ltx-box-height:5.6pt;--ltx-box-depth:0.0pt;white-space:nowrap;">"##,
+      r##"<span class="ltx_transformed_inner" style="transform:translate(-10.3pt,0.7pt) scale(0.8,0.8) ;">"##,
+      r##"<p class="ltx_p" id="p2.pic1.3.1" style="white-space:nowrap;">direct scaled "##,
+      r##"<span class="ltx_text ltx_font_bold" id="p2.pic1.3.1.1">label</span> text</p></span></div>"##,
+      r##"</span></span></foreignObject></g></g><g transform="translate(179.88,48.43)">"##,
+      r##"<g transform="translate(0,24.97) scale(1,-1)">"##,
+      r##"<foreignObject height="9.03" overflow="visible" width="79.83">"##,
+      r##"<span class="ltx_foreignobject_container"><span class="ltx_foreignobject_content">"##,
+      r##"<span class="ltx_text" id="p2.pic1.4" style="white-space:nowrap;">P"##,
+      r##"<span class="ltx_inline-block ltx_parbox ltx_align_top" id="p2.pic1.4.1""##,
+      r##" style="--ltx-box-width:50.0pt;white-space:normal;"><span class="ltx_p" id="p2.pic1.4.1.1">one "##,
+      r##"<span class="ltx_text ltx_font_bold" id="p2.pic1.4.1.1.1">two<br class="ltx_break">three</span>"##,
+      r##"</span></span></span></span></span></foreignObject></g></g><g transform="translate(13.84,13.84)">"##,
+      r##"<g transform="translate(0,9.03) scale(1,-1)">"##,
+      r##"<foreignObject height="9.03" overflow="visible" width="38.79">"##,
+      r##"<span class="ltx_foreignobject_container"><span class="ltx_foreignobject_content">"##,
+      r##"<span class="ltx_text" id="p2.pic1.5" style="white-space:nowrap;">Twolines "##,
+      r##"<span class="ltx_text ltx_font_bold" id="p2.pic1.5.1">bb</span></span></span></span>"##,
+      r##"</foreignObject></g></g></g></svg>"##,
     ),
   );
 }

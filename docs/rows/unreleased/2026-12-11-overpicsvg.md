@@ -5,8 +5,10 @@ Closed by OVERPICSVG: OVERPICSVGTEXT — an overpic figure's image (and any boxe
 guards `perfect_kernel_batchoverpicsvg`); overpic's own keys (`percent`, `abs`, `unit=`) no longer warn as unknown
 `Gin` keys (the binding relaxes `\KV@errx` round its `\includegraphics`, as overpic.sty); the package options
 `percent`/`permil`/`abs` and `\setOverpic` (strict) are ported (`\usepackage[abs]{overpic}` was read as `percent`); the
-label's span says `white-space:nowrap` inline (a `\parbox`/`p{}` block in it `normal`), so no label wraps under either
-stylesheet; stray content in a picture sits at its origin. Witnesses 2201.05136, 2003.04321, 2406.16860, 2405.00666:
+label's span says `white-space:nowrap` inline, and each `ltx_p`/`ltx_td` in it (a box set at a measure, `\parbox`,
+`minipage`, a `p{}` block, `normal`), so no label wraps under either stylesheet, `\scalebox`/`\resizebox`/`\rotatebox`
+and `\shortstack` labels included; a `\\` in a label's own `\hbox` gives no line break (TeX's restricted horizontal
+mode); stray content in a picture sits at its origin. Witnesses 2201.05136, 2003.04321, 2406.16860, 2405.00666:
 0 images or `foreignObject`s inside an `svg:text` (base: 0/1, 0/108, 2/7, 128/190), 0 picture labels on two lines in
 Chrome (round 0: 0, 2, 0, 58).
 
@@ -23,9 +25,9 @@ v0.8.1:
   - PICFODEPTH — [post] a `foreignObject` in a picture sits at `translate(0,h+d)` with height `h` (Perl
     `convertNode` L176-181), so content with depth is raised by its depth: `\put(120,60){\fbox{…}}` 4.5 px above
     pdflatex's. OVERPICSVG moved the mixed labels (`A \textbf{B}`, `y = $x$`) into this class, 3-6 px higher than
-    their former `svg:text` (Perl's h+d placement); a `\parbox[t]` label rises by its whole depth; LaTeXML.css centres
-    the content in the box (`align-items:center`), so stray text in its 1pt box straddles the picture's bottom edge,
-    ar5iv.css sets it on it. Repros `graphics-post/picture_boxed_graphic_in_put.tex` (shot beside pdflatex),
+    their former `svg:text` (Perl's h+d placement); a `\parbox[t]` label rises by its whole depth; in its 1pt box, stray
+    text straddles the picture's bottom edge under LaTeXML.css (`align-items:center`) and sits on it under ar5iv.css,
+    while a lone stray formula straddles it under ar5iv.css too (its `:has(>…>math:only-child)` rule centres it). Repros `graphics-post/picture_boxed_graphic_in_put.tex` (shot beside pdflatex),
     `picture_label_stays_on_one_line.tex`; 2
   - PICOVERLAY — [post] not cured by OVERPICSVG: xfig's `\begin{picture}(0,0)\includegraphics{…}\end{picture}`
     overlay gives a 0x0 `svg` root, and Chrome paints nothing of it, `overflow="visible"` or not (the image's box is
@@ -53,3 +55,14 @@ v0.8.1:
     when the browser font is wider than TeX's box, as the picture labels did: 2003.04321 S3.F8 "Lagrangian coordinates
     (z=∞)", "Variants 1-5 (z)" on two lines (main the same). Fix: the same inline `white-space:nowrap` on a node
     without `text width`; 1
+  - PICVBOXHSIZE — [engine/post] a `\vbox` with its own `\hsize` in a picture label (`\put(0,0){V \vbox{\hsize=50pt
+    a long vbox text that TeX breaks}}`, also put alone) records `vattach` but no `width` (only the `\put` group's
+    `innerwidth` has it), so svg.rs cannot tell it from an unmeasured box and keeps it on one line where pdflatex
+    breaks it at 50pt (three lines). Fix site: the `\vbox` constructor records its width; 0
+  - PICBREAKBOXSIZE — [engine] a `\\` inside a `\scalebox` in a label (`\put(…){A \scalebox{0.8}{x\\y}}`) is dropped
+    in the HTML ("A xy", as pdflatex), but the scaled box keeps the two-line `height`/`depth` the engine computed, so
+    under LaTeXML.css "xy" sits a line below "A". Fix site: `\\` in restricted horizontal mode adds no line to the box's
+    size (engine); 0
+  - PICMINIPAGEAR5IV — [css] a `minipage` in a picture label (`\put(…){M \begin{minipage}[t]{50pt}…\end{minipage}}`)
+    stays on one line under ar5iv.css (LaTeXML.css breaks it at 50pt, as pdflatex); its `foreignObject` is 458 px wide
+    (the `\put` group's `innerwidth` is `\linewidth`, see the r1 SYNC note). Not root-caused past that; 0

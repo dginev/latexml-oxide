@@ -27,7 +27,9 @@
   `A \textbf{B}`) is one `foreignObject`, and a label's `color` fills its text (OXIDIZED_DESIGN_DIVERGENCES #1293,
   KNOWN_PERL_ERRORS #1442); overpic's package options and `\setOverpic`. Guards `perfect_kernel_batchoverpicsvg`.
 - `picture_label_stays_on_one_line.tex`, `picture_stray_text_at_origin.tex`, `overpic_setoverpic_unknown_key.tex`
-  (GREEN, OVERPICSVG r1): that `foreignObject`'s span says `white-space:nowrap` (a `\put` label is an `\hbox`), a
-  `\parbox`/`p{}` block in it `white-space:normal`; content outside a `\put` sits at the origin with its own size;
+  (GREEN, OVERPICSVG r1, r2): that `foreignObject`'s span says `white-space:nowrap` (a `\put` label is an `\hbox`), and
+  each `ltx_p`/`ltx_td` in it (a `\scalebox`'s or `\shortstack`'s line, a cell), a box set at a measure (`width` and
+  `vattach`, untransformed: `\parbox`, `minipage`, a `p{}` block) `white-space:normal`; a `\scalebox` put alone is a
+  label too; a `\\` in the label's own `\hbox` gives no `br`; content outside a `\put` sits at the origin with its own size;
   `\setOverpic` is strict. `picture_stray_text_swallows_later_puts_red.tex` (RED, row PICSTRAYTEXT): the stray
   text's `ltx:text` takes in the later `\put` and the next picture.
