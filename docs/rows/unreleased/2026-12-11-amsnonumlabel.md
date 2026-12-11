@@ -14,7 +14,9 @@ LONG_TAIL:
   - EMPTYTAGROW — [binding] a row tagged `\tag*{}` (or `\tag{}`) takes its waiting label (AMSNONUMLABEL round 1), but
     `\ref` prints a number (the section's, "1") or "() ‣ 2" where pdflatex prints nothing: the empty `refnum` tag is
     dropped (`\lx@tag@intags`, `\lx@tags` remove empty elements, tags_refnums.rs), so the post falls back. Repros
-    `cross-references/amsmath_align_empty_tag_*` (pdflatex "See [] and []."); 1
+    `cross-references/amsmath_align_empty_tag_*` (pdflatex "See [] and []."). A `\tag*{}` row followed by a trailing
+    `\\` loses the label it takes: `\begin{align} a &= 1 \label{a}\nonumber \\ \tag*{}\\ \end{align}` — pdflatex prints
+    an empty reference text, MAIN1211 "2" (S2.Ex1), AMSNONUMLABEL `LABEL:a` with 1 Warning (Missing Target); 1
   - MULTLINESTARLABEL — [binding] a `{multline*}`'s own `\label` is never made there (`\rendmultline@` skips
     `\make@display@tag` without `\iftag@`, amsmath.sty:2631-2648): it waits in `\df@label` for the next display's tag
     (`\begin{multline*} y \\ = 2 \label{b} \end{multline*}\begin{align} z &= 3 \end{align}`: pdflatex b = 1); ours
@@ -28,7 +30,8 @@ LONG_TAIL:
   - AMSEMPTYLASTROW — [binding] a trailing `\\` before `\end{align}` opens an empty row that pdflatex numbers (its
     number on an empty line), and a `\label` still waiting names it; normalization prunes that row with its number
     (Perl alike, Alignment.pm:730-799), so the label goes to the row above (AMSNONUMLABEL round 2) and `\ref` prints the
-    section's number: `\section{One}\section{Two}\begin{align}\label{a} x &= 1, \nonumber \\ \end{align} See \ref{a}.`:
+    section's number (past an `\intertext` or `\noalign` between them too, AMSNONUMLABEL round 3):
+    `\section{One}\section{Two}\begin{align}\label{a} x &= 1, \nonumber \\ \end{align} See \ref{a}.`:
     pdflatex "See 1.", ours "See 2." (witnesses 2606.12409 eq:N3_pfaffian pdflatex 10, ours "A"; 1810.05854 Qeor3
     pdflatex 18, ours "IV B"; same on main); 1
   - GATHERNNLABEL — [binding] a `\label` on a `\nonumber` row of `{gather}` names the step current where the display

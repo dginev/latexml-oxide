@@ -15941,8 +15941,10 @@ prepare_latex_equation_counter`.
   closes (`make_waiting_label`); the group's close keeps one left in a global state value (`carry_waiting_label`),
   which the next align-family or `{gather}` group (`wait_with_carried_label`) or `{multline}`
   (`multline_takes_carried_label`) takes and the `{equation}`-like displays clear (`clear_carried_label`). A
-  numbered empty last row, which normalization prunes as Perl does, leaves `PRUNED_NUMBER_ROW_PROPERTY` on the row
-  above, which then takes the waiting label at the group's close. `\nonumber` after a `\tag` in a row
+  numbered empty last row, which normalization prunes as Perl does, leaves `PRUNED_NUMBER_ROW_PROPERTY` on the
+  nearest kept row above that is not an `\intertext`/`\noalign` pseudo-row, which then takes the waiting label at the
+  group's close; an unnumbered one leaves `PRUNED_LAST_ROW_PROPERTY` there, the row ntheorem's tagged last row
+  becomes. `\nonumber` after a `\tag` in a row
   (`\tag{B}\notag`, witness 1312.1622) leaves the tag, as amsmath's `\nonumber` is only `\global\@eqnswfalse`
   (latex.ltx:15775; Perl's second `retractEquation` dropped it, KNOWN_PERL_ERRORS #1441). A label in a paragraph
   box of the display labels at once, as before; `{gather}`'s, `{multline}`'s, a `{split}` in `{equation}`'s and the

@@ -1,0 +1,14 @@
+% witness: none (review probe q23, AMSNONUMLABEL round 2; the round-2 rule of amsmath_align_trailing_numbered_row_takes_the_label.tex, witnesses 2606.12409, 1810.05854, with an `\intertext` before the trailing row)
+% oracle:  `\intertext` is a `\noalign` (amsmath.sty:1187-1199 `\intertext@`); the empty row after it is numbered (`\math@cr@@@align` under `\if@eqnsw`, :1833-1843) and makes the waiting `\df@label` (:1240-1252); pdflatex (TL 2025) 0 `!`, "See 1 and 2."
+% engines: rust base: 0 errors, a the section's "2" on S2.Ex1; round 2: 0 errors, 1 warning (Missing Target), a `LABEL:a` (the label went to the intertext row); Perl as base
+% expect:  0 errors, 0 warnings; a links S2.Ex1, the nearest real row above the pruned one (its number goes with it: the section's "2", row AMSEMPTYLASTROW); c links S2.E2 "2"
+% status:  GREEN (AMSNONUMLABEL round 3)
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+\section{One}
+\section{Two}
+\begin{align} a &= 1 \label{a}\nonumber \\ \intertext{words} \end{align}
+\begin{align} c &= 3 \label{c} \end{align}
+See \ref{a} and \ref{c}.
+\end{document}

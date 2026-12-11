@@ -24,7 +24,8 @@ pub use latexml_core::{
     Alignment, AlignmentConfig,
     cell::Cell,
     template::{
-      Align, NUMBER_ROW_PROPERTY, PRUNED_NUMBER_ROW_PROPERTY, TAGGED_ROW_ATTRIBUTE, Template,
+      Align, NUMBER_ROW_PROPERTY, PRUNED_LAST_ROW_PROPERTY, PRUNED_NUMBER_ROW_PROPERTY,
+      TAGGED_ROW_ATTRIBUTE, Template,
     },
   },
   binding::{

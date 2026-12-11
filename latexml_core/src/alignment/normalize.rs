@@ -654,13 +654,21 @@ pub fn normalize_prune_rows(alignment: &mut Alignment) -> Result<()> {
       if prune_both > 0 {
         rows[prev_idx].bottom_padding = Some(Dimension::new(prune_both));
       }
-      // (a numbered empty last row goes, its number with it, as Perl prunes it; the row above records it for the
-      // label amsmath makes there, `template::PRUNED_NUMBER_ROW_PROPERTY`; witnesses 2606.12409, 1810.05854)
-      if alignment.is_math && !rows[i].is_pseudo() && rows[i].properties.contains_key("tags") {
-        rows[prev_idx].properties.insert(
-          template::PRUNED_NUMBER_ROW_PROPERTY.to_string(),
-          Stored::from("true"),
-        );
+      // (an empty last row goes, a number with it, as Perl prunes it; the nearest kept real row above records it for
+      // the label amsmath or ntheorem makes there, `template::PRUNED_NUMBER_ROW_PROPERTY` and `PRUNED_LAST_ROW_PROPERTY`
+      // — never an `\intertext`/`\noalign` pseudo-row, which keeps no label; witnesses 2606.12409, 1810.05854)
+      if alignment.is_math && !rows[i].is_pseudo() {
+        let property = if rows[i].properties.contains_key("tags") {
+          template::PRUNED_NUMBER_ROW_PROPERTY
+        } else {
+          template::PRUNED_LAST_ROW_PROPERTY
+        };
+        let labelled = (0..i).rev().find(|&k| keep[k] && !rows[k].is_pseudo());
+        if let Some(row) = labelled.and_then(|k| rows.get_mut(k)) {
+          row
+            .properties
+            .insert(property.to_string(), Stored::from("true"));
+        }
       }
     }
   }

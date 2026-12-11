@@ -505,3 +505,45 @@ fn aa_equation_clears_the_carried_label() {
     ),
   );
 }
+
+/// Round 3: an `\intertext` or `\noalign{\smallskip}` between the label's row and the pruned numbered empty last row
+/// (amsmath.sty:1187-1199, 1833-1843): the nearest real row above takes the label, never the pseudo-row (pdflatex
+/// "See 1 and 2"; ours the section's "2", row AMSEMPTYLASTROW). Red: round 2 one Warning, "Missing Target for Label:
+/// LABEL:a", in each (the label went to the pseudo-row, which keeps none).
+#[test]
+fn align_pseudo_row_before_trailing_numbered_row_passes_the_label_up() {
+  for repro in [
+    repro!("amsmath_align_intertext_before_trailing_row_takes_the_label.tex"),
+    repro!("amsmath_align_noalign_before_trailing_row_takes_the_label.tex"),
+  ] {
+    let html = html_of(repro, 0, 0);
+    assert_see(
+      &html,
+      &format!(
+        "{} and {}",
+        link("S2.Ex1", "2 Two", "2"),
+        link("S2.E2", "In 2 Two", "2")
+      ),
+    );
+  }
+}
+
+/// Round 3: under ntheorem's `[amsmath,thmmarks]` the `\nonumber` empty last row after an `\intertext` is tagged
+/// (`\SetOnlyEndMark`, ntheorem.sty:371-387) and makes the label; normalization prunes it, so the nearest real row
+/// above takes it (pdflatex "See 2 and 1"). Red: round 2 one Warning, "Missing Target for Label: LABEL:a".
+#[test]
+fn ntheorem_thmmarks_align_intertext_label_names_its_last_row() {
+  let html = html_of(
+    repro!("amsmath_ntheorem_thmmarks_align_intertext_label_names_its_last_row.tex"),
+    0,
+    0,
+  );
+  assert_see(
+    &html,
+    &format!(
+      "{} and {}",
+      link("S2.Ex1", "2 Two", "2"),
+      link("S2.E1", "In 2 Two", "1")
+    ),
+  );
+}

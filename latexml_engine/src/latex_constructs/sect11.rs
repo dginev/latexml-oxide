@@ -1938,30 +1938,39 @@ pub fn make_waiting_label(document: &mut Document, every_row: bool) -> Result<()
 /// An align-family or `{gather}` group closes (the current node): a label still waiting stays in `\df@label`, which
 /// no display end empties (`\endalign`), for the next display's tag ([`wait_with_carried_label`],
 /// [`multline_takes_carried_label`]) or until `{equation}`, `{equation*}` or `\[` empties it
-/// ([`clear_carried_label`]); none taking it, pdflatex prints `??`. The display's last row takes it instead when a
-/// numbered empty row followed it, which normalization pruned (`PRUNED_NUMBER_ROW_PROPERTY`: `x &= 1 \label{a}
-/// \nonumber \\ \end{align}`, pdflatex a = 1; witnesses 2606.12409, 1810.05854), or when the last row is tagged
-/// under ntheorem's `[amsmath,thmmarks]` (`last_row_tagged`, ntheorem.sty:371-387 `\SetOnlyEndMark`; 2506.19332).
+/// ([`clear_carried_label`]); none taking it, pdflatex prints `??`. The display's last real row takes it instead when
+/// a numbered empty row followed it, which normalization pruned (`PRUNED_NUMBER_ROW_PROPERTY`: `x &= 1 \label{a}
+/// \nonumber \\ \end{align}`, pdflatex a = 1, also past an `\intertext`/`\noalign` between them; witnesses
+/// 2606.12409, 1810.05854), or when the last row is tagged under ntheorem's `[amsmath,thmmarks]` (`last_row_tagged`,
+/// ntheorem.sty:371-387 `\SetOnlyEndMark`; 2506.19332), the last real row when the empty one was pruned
+/// (`PRUNED_LAST_ROW_PROPERTY`).
 pub fn carry_waiting_label(document: &mut Document, last_row_tagged: bool) -> Result<()> {
   let mut group = document.get_node().clone();
   let _ = group.remove_attribute(LABELS_WAIT_ATTRIBUTE);
-  let mut last_row = group
-    .get_child_elements()
-    .into_iter()
-    .rev()
-    .find(|row| row.get_name() == "equation");
-  let pruned_number_row = last_row.as_mut().is_some_and(|row| {
-    let marked = row.get_attribute(PRUNED_NUMBER_ROW_PROPERTY).is_some();
-    if marked {
-      let _ = row.remove_attribute(PRUNED_NUMBER_ROW_PROPERTY);
+  let mut rows = group.get_child_elements();
+  rows.retain(|row| row.get_name() == "equation");
+  // A marked row is the last real one: an `\intertext`/`\noalign` row after it is an `ltx:equation` here too.
+  let (mut pruned_number_row, mut pruned_last_row) = (None, None);
+  for row in &mut rows {
+    for (property, marked) in [
+      (PRUNED_NUMBER_ROW_PROPERTY, &mut pruned_number_row),
+      (PRUNED_LAST_ROW_PROPERTY, &mut pruned_last_row),
+    ] {
+      if row.get_attribute(property).is_some() {
+        let _ = row.remove_attribute(property);
+        *marked = Some(row.clone());
+      }
     }
-    marked
-  });
+  }
   let Some(label) = group.get_attribute(WAITING_LABEL_ATTRIBUTE) else {
     return Ok(());
   };
   let _ = group.remove_attribute(WAITING_LABEL_ATTRIBUTE);
-  let last_row = last_row.filter(|_| last_row_tagged || pruned_number_row);
+  let last_row = pruned_number_row.or_else(|| {
+    last_row_tagged
+      .then(|| pruned_last_row.or_else(|| rows.pop()))
+      .flatten()
+  });
   match last_row {
     Some(row) => label_node(document, row, Some(label)),
     None => {
