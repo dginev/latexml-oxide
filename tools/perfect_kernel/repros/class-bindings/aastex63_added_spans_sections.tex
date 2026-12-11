@@ -1,0 +1,29 @@
+% witness: 2110.12098 (`\added{\section{Model Limitations} …}` over a whole section)
+% oracle:  pdflatex with 2301.07039's aastex63.cls: 0 `!`, "Intro. 1. SNEW Para one. Para two. 1.1. SSUB Para three.
+%          2. SREP New para. New para two. After." (the text of a `\long` mark comes out bare, the sections whole)
+% engines: rust main fbf55376966 = 0 errors, keeps the old section "SOLD Old para." too; Perl 0.8.8 = 0 errors, drops
+%          the added section "SNEW … Para three." (KNOWN_PERL_ERRORS #1436)
+% expect:  0 errors, 0 warnings; sections SNEW (with SSUB) and SREP, no SOLD
+% status:  RED (main fbf55376966) -> GREEN (AASREPLACED)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+\documentclass{aastex63}
+\begin{document}
+Intro.
+
+\added{\section{SNEW}
+Para one.
+
+Para two.
+\subsection{SSUB}
+Para three.}
+
+\replaced{\section{SOLD}
+Old para.}{\section{SREP}
+New para.
+
+New para two.}
+
+After.
+\end{document}

@@ -424,6 +424,9 @@ mod perfect_kernel_batchaaailabel;
 /// AALONGEXT: a shipped file that loads the file it declares is that file's extension, read raw as itself (OD #731
 /// rules 0 and 12): A&A's aalongtable.sty.
 mod perfect_kernel_batchaalongext;
+/// AASREPLACED: AASTeX 6.x's `\added`/`\deleted`/`\replaced`/`\explain` read with the class's arity and optional
+/// `[id]`: the added and the new text, nothing for the rest, unless the class option `trackchanges`.
+mod perfect_kernel_batchaasreplaced;
 mod perfect_kernel_batchabsfix;
 mod perfect_kernel_batchabsname;
 /// ACKBLOCK: an acknowledgements environment keeps its blocks; its end passes, reported, when a unit closed it.

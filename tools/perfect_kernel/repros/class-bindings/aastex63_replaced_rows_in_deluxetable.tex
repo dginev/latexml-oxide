@@ -1,0 +1,21 @@
+% witness: 2301.07039 (`\replaced{old rows}{new rows}` in a deluxetable's `\startdata`, 8 Errors on main)
+% oracle:  pdflatex with 2301.07039's aastex63.cls: 0 `!`, Table 1 "T", rows A/B, 5/6, 7/8, 9/10 (the rule above 9/10)
+% engines: rust main fbf55376966 = 6 errors, 3 warnings ("Missing } inserted" in the `{new}` group the one-argument
+%          `\replaced` left, then `\noalign cannot be used here` at `\hline`), rows 1-10; Perl 0.8.8 = 6 errors
+% expect:  0 errors, 0 warnings; rows 5/6, 7/8, 9/10
+% status:  RED (main fbf55376966) -> GREEN (AASREPLACED)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+\documentclass{aastex63}
+\begin{document}
+\begin{deluxetable}{cc}
+\tablecaption{T}
+\tablehead{\colhead{A} & \colhead{B}}
+\startdata
+\replaced{1 & 2 \\ 3 & 4 \\}{5 & 6 \\ 7 & 8 \\}
+\hline
+9 & 10
+\enddata
+\end{deluxetable}
+\end{document}
