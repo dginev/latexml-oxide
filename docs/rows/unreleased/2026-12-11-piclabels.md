@@ -5,7 +5,10 @@ circles, ovals and frames were black whatever the colour; PICTEXTMODEL — a lab
 inside an `svg:text` (MAIN1323) or a `foreignObject` (OVERPICSVG), and sibling runs of one `\put` were drawn over each
 other: now one `svg:text` of `tspan`s (which also takes the font-run labels out of PICFODEPTH's raised
 `foreignObject`s); PICMAKEBOXCENTER (text) — `\makebox[W][c|r]{text}` anchored at W/2 or W; SVGOPACITYDOT — pgfmath's
-`0.` in a pgf group's opacity. Witnesses 2003.04321 (3 white scale bars, 1 group's opacities), 2201.05989 Fig. 3 (5
+`0.` in a pgf group's opacity; PICRUNFAMILY — a run's `\texttt`/`\textsf`/`\textrm` is its `tspan`'s `font-family`
+(PICLABELS r1), a family SVG cannot name keeps its label a `foreignObject`; PICLABELDECOR — a label's own frame,
+background or underline round characters (`\colorbox{white}{\textbf{(a)}}`, `\fbox{\textcolor{red}{(c)}}`) was
+dropped (a bare `svg:text` on main): now one `foreignObject`. Witnesses 2003.04321 (3 white scale bars, 1 group's opacities), 2201.05989 Fig. 3 (5
 labels), 2211.09760 Fig. 1 (2 groups), 2405.00666 (12 red frames); 2412.15262, 2510.17772, 2401.13599, 2409.06474
 byte-identical.
 
@@ -28,6 +31,16 @@ v0.8.1:
     `ltx:text` and an `ltx:Math` siblings in the `ltx:g`) draws the text and the formula's `foreignObject` both at the
     group's origin, over each other. Fix shape: a group with mixed siblings is one `foreignObject` holding them in
     order. Perl the same; 1
-  - PICRUNFAMILY — [post] a font run's family (`\texttt`, `\textsf`) is not said on its `svg:tspan`/`svg:text`
-    (Perl SVG.pm:244-245 drops it too), so `\put(…){\texttt{c}}` is drawn in the picture's serif; `monospace`/
-    `sans-serif` would say it. Synthetic; 1
+  - PICMAKEBOXSPREAD — [post] `\makebox[W][s]{Ess Tee}` in a picture (`align="justified"`) starts at the point,
+    the words not spread across W as pdflatex sets them (`\hbox to W` with the interword glue stretched). Option:
+    `textLength`=W with `lengthAdjust="spacing"` on the `svg:text` (stretches letter spacing too in Chrome; browser
+    check needed). Synthetic; 1
+  - PICSVGDPI — [post] the picture's `svg` box, a `foreignObject`'s size and an `svg:rect`'s pt `width` are sized at
+    96 dpi (svg.rs `DPI`, `to_px`), its coordinates and group transforms at the engine's 100 (Dimension.pm:102
+    `pxValue`; Perl's SVG.pm:73 `to_px` uses `Image::DPI` = 100 for both): a 200pt picture's `svg` is 265.67 px wide
+    while a `\put(200,0)` sits at 276.74 (Perl's `Image::DPI`, Util/Image.pm:37). The inside-a-picture side of
+    PGFSVGDPI; same on main; a one-constant fix with picture-wide churn (every svg width, every foreignObject).
+    Rust-only; 2
+  - PICLABELID — [post] a label's own `xml:id` is not carried to its `svg:text` (Perl's `copy_valid_attributes`,
+    SVG.pm:53-60, moves it where the model allows), so a `\label`led label's target is gone; its runs' ids are kept on
+    their `tspan`s (PICLABELS r1). Same on main; 1

@@ -1,0 +1,24 @@
+% witness: synthetic, the PICLABELS review (B1): a label's own \fbox, \colorbox and \underline around font runs were
+%          dropped when the label became an svg:text; the childless shapes were bare svg:texts on main already
+% oracle:  pdflatex 0 errors: each label drawn with its frame, yellow or white background, or underline
+% engines: rust PICLABELS r0 = a label whose children are font runs is an svg:text whatever it carries: frame,
+%          background and underline lost; MAIN1325 = the childless ones (rows 4-7) the same; perl the same
+%          (SVG.pm convertText copies no frame, background or class)
+% expect:  0 errors, 0 warnings; each label is one foreignObject holding its whole ltx:text (framed, background,
+%          ltx_underline); the plain label beside them is an svg:text
+% status:  RED (PICLABELS r0, MAIN1325) -> GREEN (PICLABELS r1)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{xcolor}
+\begin{document}
+\setlength{\unitlength}{1pt}
+\begin{picture}(200,140)
+\put(10,10){\fbox{F \textbf{B}}}
+\put(10,30){\colorbox{yellow}{C \textbf{D}}}
+\put(10,50){\underline{U \textbf{V}}}
+\put(10,70){\colorbox{white}{\textbf{(a)}}}
+\put(10,90){\fbox{\textcolor{red}{(c)}}}
+\put(100,110){\makebox[0pt]{\fbox{Fbx}}}
+\put(10,130){Plain}
+\end{picture}
+\end{document}

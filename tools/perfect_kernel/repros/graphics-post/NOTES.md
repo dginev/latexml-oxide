@@ -39,3 +39,9 @@
   is one `svg:text` of `tspan`s, sibling runs of a `\put` joined; `\makebox[W][c|r]{text}` anchored at W/2 or W.
   Guards `perfect_kernel_batchpiclabels`. Not covered: a `\makebox[W]` holding a formula (row PICMAKEBOXMATH), the
   space between sibling runs the document drops (row PICSIBLINGSPACE).
+- `picture_decorated_label_is_one_foreign_object.tex`, `picture_label_font_survives_a_stylesheet.tex` (GREEN, PICLABELS
+  r1): a label carrying its own frame, background, underline class or `cssstyle` (`\fbox{F \textbf{B}}`,
+  `\colorbox{white}{\textbf{(a)}}`) is one `foreignObject`, with or without nested runs; a run's `typewriter`,
+  `sansserif`, `serif` is its `tspan`'s `font-family`, a family SVG cannot name (fraktur) keeps the label foreign, and a
+  label's own size or family is said on a `tspan` holding its content (ar5iv.css's `svg text` rule overrides both on
+  the `svg:text`). Guards `perfect_kernel_batchpiclabels`.

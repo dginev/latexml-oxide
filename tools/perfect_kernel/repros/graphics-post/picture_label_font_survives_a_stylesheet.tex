@@ -1,0 +1,23 @@
+% witness: synthetic, the PICLABELS review (B2, SF1); 2201.05989 Fig. 3 ("\small \textbf{(1)} Hashing")
+% oracle:  pdflatex 0 errors: "call foo() now" with foo() in typewriter, "Sans and roman" (Sans sans-serif), "tt" in
+%          typewriter, "small" at 9pt, "a B c" with B in Euler Fraktur
+% engines: rust PICLABELS r0 = a nested \texttt/\textsf run a plain tspan (its family lost), the label's own size
+%          and family attributes on the svg:text (ar5iv.css's `svg text` rule overrides both); MAIN1325 = the nested
+%          ones one foreignObject, the childless ones svg:texts with the size attribute and no family; perl drops the
+%          family (SVG.pm:247-248)
+% expect:  0 errors, 0 warnings; a run's typewriter/sansserif/serif is font-family monospace/sans-serif/serif on its
+%          tspan; a label's own size or family is said on a tspan holding its content; a label holding a fraktur run
+%          is one foreignObject
+% status:  RED (PICLABELS r0, MAIN1325) -> GREEN (PICLABELS r1)
+% preload: ar5iv.sty
+\documentclass{article}
+\begin{document}
+\setlength{\unitlength}{1pt}
+\begin{picture}(200,100)
+\put(10,10){call \texttt{foo()} now}
+\put(10,30){\textsf{Sans} and \textrm{roman}}
+\put(10,50){\texttt{tt}}
+\put(10,70){\small small}
+\put(10,90){a {\usefont{U}{euf}{m}{n}B} c}
+\end{picture}
+\end{document}

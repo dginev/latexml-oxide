@@ -1,7 +1,8 @@
 //! Red/green guards for batch PICLABELS (ar5iv issues 28, 57, 293): a picture's lines, curves and frames stroke in
 //! the current colour (TeX's line-font characters and rules take the colour special in force; latex_constructs
 //! `sect13.rs`); a label of font runs is one `svg:text` of `tspan`s, sibling runs joined as they flow in the `\put`'s
-//! `\hbox`, and a label holding any other element one `foreignObject` (latexml_post `svg.rs`); a `\makebox[W][c|r]`
+//! `\hbox`, and a label holding any other element, or carrying a frame, background, class or a family SVG cannot name,
+//! one `foreignObject` (latexml_post `svg.rs`); a label's own size or family is said on a `tspan`; a `\makebox[W][c|r]`
 //! label is anchored at W/2 or W; pgfmath's bare-point `0.` is written as the number `0` in a pgf group's attributes
 //! (`pgfsys_latexml_def.rs`). Each guard converts its repro (pdflatex: 0 errors) to HTML under the ar5iv.sty preload
 //! and asserts the picture's whole `svg` (the pgf groups' whole start tags).
@@ -92,10 +93,12 @@ fn picture_lines_take_the_current_colour() {
   );
 }
 
-/// A label of font runs is one `svg:text`: a nested run a `tspan` (`\small \textbf{(1)} Hashing`, 2201.05989 Fig. 3),
+/// A label of font runs is one `svg:text`: a nested run a `tspan` with its id (`\small \textbf{(1)} Hashing`, 2201.05989
+/// Fig. 3; the label's own size and bold on a `tspan` holding its content),
 /// sibling runs one text of `tspan`s (`\textbf{A}\textit{B}\textup{C}`), a coloured run filled with its colour, the
 /// space between runs kept; a label holding a frame (`\fbox`) or a formula (`\makebox[0pt]{$L=16$}`, 2003.04321 Fig. 9)
-/// is one `foreignObject`, never inside an `svg:text`.
+/// is one `foreignObject`, never inside an `svg:text` (the formula's 0 wide at its point, not yet centred on it: row
+/// PICMAKEBOXMATH).
 #[test]
 fn picture_label_runs_are_tspans_of_one_text() {
   let (stderr, html) = html_of(repro!("graphics-post", "picture_label_runs_are_tspans.tex"));
@@ -107,14 +110,16 @@ fn picture_label_runs_are_tspans_of_one_text() {
     concat!(
       r##"<svg fill="none" height="132.84" overflow="visible" stroke="none" version="1.1" width="265.67">"##,
       r##"<g transform="translate(0,132.84) scale(1,-1)"><g transform="translate(13.84,13.84)">"##,
-      r##"<text fill="black" font-size="90%" font-weight="bold" style="--ltx-fill-color:black;""##,
-      r##" transform="scale(1,-1)" x="0" y="0">"##,
-      r##"(1)<tspan font-weight="normal"> Hashing</tspan></text></g><g transform="translate(13.84,41.51)">"##,
       r##"<text fill="black" style="--ltx-fill-color:black;" transform="scale(1,-1)" x="0" y="0">"##,
-      r##"<tspan font-weight="bold">A</tspan><tspan font-style="italic">B</tspan><tspan>C</tspan></text></g>"##,
+      r##"<tspan font-size="90%" font-weight="bold">(1)<tspan font-weight="normal" id="p1.pic1.1.1"> Hashing</tspan>"##,
+      r##"</tspan></text></g><g transform="translate(13.84,41.51)">"##,
+      r##"<text fill="black" style="--ltx-fill-color:black;" transform="scale(1,-1)" x="0" y="0">"##,
+      r##"<tspan font-weight="bold" id="p1.pic1.2">A</tspan><tspan font-style="italic" id="p1.pic1.3">B</tspan>"##,
+      r##"<tspan id="p1.pic1.4">C</tspan></text></g>"##,
       r##"<g transform="translate(13.84,69.19)">"##,
       r##"<text fill="black" style="--ltx-fill-color:black;" transform="scale(1,-1)" x="0" y="0">A "##,
-      r##"<tspan fill="#FF0000" style="--ltx-fill-color:#FF0000;">B</tspan> <tspan font-style="italic">C"##,
+      r##"<tspan fill="#FF0000" id="p1.pic1.5.1" style="--ltx-fill-color:#FF0000;">B</tspan> "##,
+      r##"<tspan font-style="italic" id="p1.pic1.5.2">C"##,
       r##" </tspan>D</text>"##,
       r##"</g><g transform="translate(13.84,96.86)">"##,
       r##"<text fill="black" style="--ltx-fill-color:black;" transform="scale(1,-1)" x="0" y="0">Plain</text></g>"##,
@@ -140,7 +145,8 @@ fn picture_label_runs_are_tspans_of_one_text() {
 
 /// `\makebox[W]{…}` is `\hbox to W{\hss …\hss}`: centred on W/2 (`[c]`, the default; `\makebox[0pt]{Centred}` on its
 /// point, as pdflatex sets it from 82.6pt to 117.4pt), ending at W (`[r]`), from 0 (`[l]`); runs inside it anchor
-/// together.
+/// together. W is in the picture's pixels (the groups' 100 dpi): `[40pt]` centres at 27.67 (pdflatex +20pt), ends at
+/// 55.35 (+39.85pt).
 #[test]
 fn picture_makebox_text_is_anchored_on_its_width() {
   let (stderr, html) = html_of(repro!(
@@ -158,17 +164,111 @@ fn picture_makebox_text_is_anchored_on_its_width() {
       r##"<text fill="black" style="--ltx-fill-color:black;" text-anchor="middle" transform="scale(1,-1)" x="0""##,
       r##" y="0">"##,
       r##"Centred</text></g><g transform="translate(138.37,41.51)">"##,
-      r##"<text fill="black" style="--ltx-fill-color:black;" text-anchor="middle" transform="scale(1,-1)" x="26.57""##,
+      r##"<text fill="black" style="--ltx-fill-color:black;" text-anchor="middle" transform="scale(1,-1)" x="27.67""##,
       r##" y="0">"##,
       r##"Mid</text></g><g transform="translate(138.37,69.19)">"##,
-      r##"<text fill="black" style="--ltx-fill-color:black;" text-anchor="end" transform="scale(1,-1)" x="53.13""##,
+      r##"<text fill="black" style="--ltx-fill-color:black;" text-anchor="end" transform="scale(1,-1)" x="55.35""##,
       r##" y="0">"##,
       r##"Right</text></g><g transform="translate(138.37,96.86)">"##,
       r##"<text fill="black" style="--ltx-fill-color:black;" transform="scale(1,-1)" x="0" y="0">Left</text></g>"##,
       r##"<g transform="translate(138.37,124.53)">"##,
       r##"<text fill="black" style="--ltx-fill-color:black;" text-anchor="middle" transform="scale(1,-1)" x="0""##,
       r##" y="0">"##,
-      r##"<tspan font-weight="bold">C</tspan> d</text></g></g></svg>"##,
+      r##"<tspan font-weight="bold" id="p1.pic1.5.1">C</tspan> d</text></g></g></svg>"##,
+    ),
+  );
+}
+
+/// A label's own frame, background or underline is drawn by the HTML of one `foreignObject`, whatever it holds: font
+/// runs (`\fbox{F \textbf{B}}`, `\colorbox{yellow}{C \textbf{D}}`, `\underline{U \textbf{V}}`) or characters
+/// (`\colorbox{white}{\textbf{(a)}}`, `\fbox{\textcolor{red}{(c)}}`, `\makebox[0pt]{\fbox{Fbx}}`); an `svg:text` says none
+/// of them. The plain label beside them is an `svg:text`.
+#[test]
+fn picture_decorated_label_is_one_foreign_object() {
+  let (stderr, html) = html_of(repro!(
+    "graphics-post",
+    "picture_decorated_label_is_one_foreign_object.tex"
+  ));
+  clean(&stderr);
+  assert_element(
+    &html,
+    "svg",
+    &["width=\"265.67\""],
+    concat!(
+      r##"<svg fill="none" height="185.97" overflow="visible" stroke="none" version="1.1" width="265.67">"##,
+      r##"<g transform="translate(0,185.97) scale(1,-1)"><g transform="translate(13.84,13.84)">"##,
+      r##"<g transform="translate(0,18.20) scale(1,-1)">"##,
+      r##"<foreignObject height="13.68" overflow="visible" width="32.94"><span class="ltx_foreignobject_container">"##,
+      r##"<span class="ltx_foreignobject_content">"##,
+      r##"<span class="ltx_text ltx_framed ltx_framed_rectangle" id="p1.pic1.1""##,
+      r##" style="--ltx-border-color:#000000;padding:3.0pt;white-space:nowrap;">F "##,
+      r##"<span class="ltx_text ltx_font_bold" id="p1.pic1.1.1">B</span></span></span></span></foreignObject></g>"##,
+      r##"</g><g transform="translate(13.84,41.51)"><g transform="translate(0,9.17) scale(1,-1)">"##,
+      r##"<foreignObject height="9.17" overflow="visible" width="25.77"><span class="ltx_foreignobject_container">"##,
+      r##"<span class="ltx_foreignobject_content">"##,
+      r##"<span class="ltx_text" id="p1.pic1.2" style="--ltx-bg-color:#FFFF00;white-space:nowrap;">C "##,
+      r##"<span class="ltx_text ltx_font_bold" id="p1.pic1.2.1">D</span></span></span></span></foreignObject></g>"##,
+      r##"</g><g transform="translate(13.84,69.19)"><g transform="translate(0,9.17) scale(1,-1)">"##,
+      r##"<foreignObject height="9.17" overflow="visible" width="25.90"><span class="ltx_foreignobject_container">"##,
+      r##"<span class="ltx_foreignobject_content">"##,
+      r##"<span class="ltx_text ltx_underline" id="p1.pic1.3" style="white-space:nowrap;">U "##,
+      r##"<span class="ltx_text ltx_font_bold" id="p1.pic1.3.1">V</span></span></span></span></foreignObject></g>"##,
+      r##"</g><g transform="translate(13.84,96.86)"><g transform="translate(0,13.28) scale(1,-1)">"##,
+      r##"<foreignObject height="9.96" overflow="visible" width="19.26"><span class="ltx_foreignobject_container">"##,
+      r##"<span class="ltx_foreignobject_content">"##,
+      r##"<span class="ltx_text ltx_font_bold" id="p1.pic1.4" style="--ltx-bg-color:#FFFFFF;white-space:nowrap;">(a)"##,
+      r##"</span></span></span></foreignObject></g></g><g transform="translate(13.84,124.53)">"##,
+      r##"<g transform="translate(0,22.32) scale(1,-1)">"##,
+      r##"<foreignObject height="14.48" overflow="visible" width="25.24"><span class="ltx_foreignobject_container">"##,
+      r##"<span class="ltx_foreignobject_content">"##,
+      r##"<span class="ltx_text ltx_framed ltx_framed_rectangle" id="p1.pic1.5""##,
+      r##" style="--ltx-fg-color:#FF0000;--ltx-border-color:#000000;padding:3.0pt;white-space:nowrap;">(c)"##,
+      r##"</span></span></span></foreignObject></g></g><g transform="translate(138.37,152.21)">"##,
+      r##"<g transform="translate(0,18.20) scale(1,-1)">"##,
+      r##"<foreignObject height="13.68" overflow="visible" width="0.00"><span class="ltx_foreignobject_container">"##,
+      r##"<span class="ltx_foreignobject_content">"##,
+      r##"<span class="ltx_text ltx_align_center ltx_framed ltx_framed_rectangle ltx_inline-block" id="p1.pic1.6""##,
+      r##" style="--ltx-box-width:0.0pt;--ltx-border-color:#000000;padding:3.0pt;white-space:nowrap;">Fbx"##,
+      r##"</span></span></span></foreignObject></g></g><g transform="translate(13.84,179.88)">"##,
+      r##"<text fill="black" style="--ltx-fill-color:black;" transform="scale(1,-1)" x="0" y="0">Plain</text></g>"##,
+      r##"</g></svg>"##,
+    ),
+  );
+}
+
+/// A run's family is its `tspan`'s `font-family` (`\texttt` monospace, `\textsf` sans-serif); a label's own size or
+/// family is said on a `tspan` holding its content, where a stylesheet's `svg text` rule (ar5iv.css: size and family)
+/// does not reach; a family SVG cannot name (`euf`, fraktur) keeps its label one `foreignObject`.
+#[test]
+fn picture_label_font_survives_a_stylesheet() {
+  let (stderr, html) = html_of(repro!(
+    "graphics-post",
+    "picture_label_font_survives_a_stylesheet.tex"
+  ));
+  clean(&stderr);
+  assert_element(
+    &html,
+    "svg",
+    &["width=\"265.67\""],
+    concat!(
+      r##"<svg fill="none" height="132.84" overflow="visible" stroke="none" version="1.1" width="265.67">"##,
+      r##"<g transform="translate(0,132.84) scale(1,-1)"><g transform="translate(13.84,13.84)">"##,
+      r##"<text fill="black" style="--ltx-fill-color:black;" transform="scale(1,-1)" x="0" y="0">call "##,
+      r##"<tspan font-family="monospace" id="p1.pic1.1.1">foo()</tspan> now</text></g>"##,
+      r##"<g transform="translate(13.84,41.51)">"##,
+      r##"<text fill="black" style="--ltx-fill-color:black;" transform="scale(1,-1)" x="0" y="0">"##,
+      r##"<tspan font-family="sans-serif" id="p1.pic1.2">Sans</tspan><tspan id="p1.pic1.3">and roman</tspan></text>"##,
+      r##"</g><g transform="translate(13.84,69.19)">"##,
+      r##"<text fill="black" style="--ltx-fill-color:black;" transform="scale(1,-1)" x="0" y="0">"##,
+      r##"<tspan font-family="monospace">tt</tspan></text></g><g transform="translate(13.84,96.86)">"##,
+      r##"<text fill="black" style="--ltx-fill-color:black;" transform="scale(1,-1)" x="0" y="0">"##,
+      r##"<tspan font-size="90%">small</tspan></text></g><g transform="translate(13.84,124.53)">"##,
+      r##"<g transform="translate(0,9.03) scale(1,-1)">"##,
+      r##"<foreignObject height="9.03" overflow="visible" width="30.82"><span class="ltx_foreignobject_container">"##,
+      r##"<span class="ltx_foreignobject_content">"##,
+      r##"<span class="ltx_text" id="p1.pic1.6" style="white-space:nowrap;">a "##,
+      r##"<span class="ltx_text ltx_font_fraktur" id="p1.pic1.6.1">B</span> c</span></span></span></foreignObject>"##,
+      r##"</g></g></g></svg>"##,
     ),
   );
 }

@@ -3,7 +3,8 @@
 % oracle:  pdflatex 0 errors: "Centred" centred on x=100 (82.6pt to 117.4pt), "Mid" centred on 120, "Right" ending at
 %          140, "Left" from 100, "C d" centred on 100
 % engines: rust MAIN1323 = every label starts at its \put point (align and width ignored); perl the same
-% expect:  0 errors, 0 warnings; \makebox[W][c] text-anchor="middle" at W/2, [r] text-anchor="end" at W, [l] as before
+% expect:  0 errors, 0 warnings; \makebox[W][c] text-anchor="middle" at W/2, [r] text-anchor="end" at W, [l] as before;
+%          W in the picture's 100-dpi pixels (40pt: 27.67 and 55.35; PICLABELS r0 used 96 dpi, 26.57 and 53.13)
 % status:  RED (MAIN1323) -> GREEN (PICLABELS)
 % preload: ar5iv.sty
 \documentclass{article}

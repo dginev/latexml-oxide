@@ -5,8 +5,10 @@
 % engines: rust MAIN1323 = a nested text is an svg:text inside the svg:text (not drawn) and the formula's
 %          foreignObject sits inside the svg:text; sibling texts are three svg:texts at one point, drawn over each
 %          other; perl the same (SVG.pm convertText L256-261; KNOWN_PERL_ERRORS fragment)
-% expect:  0 errors, 0 warnings; a label of font runs is one svg:text, each run a tspan with its font and colour,
-%          sibling runs joined; a label holding a frame or a formula is one foreignObject, never inside an svg:text
+% expect:  0 errors, 0 warnings; a label of font runs is one svg:text, each run a tspan with its font, colour and
+%          id, a label's own size on a tspan holding its content, sibling runs joined; a label holding a frame or a
+%          formula is one foreignObject, never inside an svg:text; the \makebox[0pt] formula's foreignObject is 0 wide
+%          at the \put point, not yet centred on it (row PICMAKEBOXMATH)
 % status:  RED (MAIN1323) -> GREEN (PICLABELS)
 % preload: ar5iv.sty
 \documentclass{article}

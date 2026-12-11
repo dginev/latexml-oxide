@@ -21,6 +21,8 @@ use crate::{
 
 const SVG_URI: &str = "http://www.w3.org/2000/svg";
 const DPI: f64 = 96.0;
+/// The resolution of the engine's picture coordinates (Perl `Dimension.pm:102` `pxValue`, `DPI` unset: 100).
+const ENGINE_DPI: f64 = 100.0;
 
 /// SVG post-processor.
 ///
@@ -109,12 +111,14 @@ impl SVG {
       // An `svg:text` draws characters and `tspan`s only: a `foreignObject` or `svg:text` in it is not drawn (Perl's
       // `convertText` L256-261 nests them), so a text holding elements other than font runs is foreign whole:
       // overpic's image, `\put(0,0){\makebox(0,0)[bl]{\usebox\OVP@box}}` (2201.05136, 2003.04321, 2406.16860,
-      // 2405.00666). OXIDIZED_DESIGN_DIVERGENCES #1293, KNOWN_PERL_ERRORS #1442.
-      "ltx:text" if !is_text_run(doc, node) => {
+      // 2405.00666); so is one whose own frame, background, underline or family a text cannot say
+      // (`\fbox{F \textbf{B}}`, `\colorbox{yellow}{\textbf{(a)}}`). OXIDIZED_DESIGN_DIVERGENCES #1293, #1299,
+      // KNOWN_PERL_ERRORS #1442.
+      "ltx:text" if is_label_text(doc, node) => self.convert_text(doc, node),
+      "ltx:text" => {
         let one_line = keep_label_unbroken(doc, node);
         self.convert_foreign(doc, node, one_line)
       },
-      "ltx:text" => self.convert_text(doc, node),
       _ => {
         // Foreign element: wrap in svg:foreignObject. A box or tabular put alone is a label too
         // (`\put(…){\scalebox{…}{…}}`), unless TeX set it at a measure.
@@ -425,7 +429,7 @@ impl SVG {
     // Mixed content, as `SVG.pm::convertText` (L256-261): characters as text, and a nested font run (`\small
     // \textbf{(1)} Hashing`) an `svg:tspan`, which SVG admits in a text where Perl nests an `svg:text` (2201.05989
     // Fig. 3); `convert_node` sends a text holding any other element to `convert_foreign`.
-    let children = text_run_children(doc, node);
+    let mut children = text_run_children(doc, node);
 
     let mut attrs = HashMap::default();
     // `\makebox[W][c|r]{…}` is `\hbox to W{\hss …\hss}` (latex.ltx:16083-16106 `\@imakebox`): the text is centred
@@ -440,8 +444,20 @@ impl SVG {
     // Text needs to be un-flipped
     attrs.insert("transform".to_string(), "scale(1,-1)".to_string());
 
-    // Font attributes
-    font_attrs(node, &mut attrs);
+    // Font attributes. A stylesheet's `svg text` rule beats a size or family the text says as an attribute (ar5iv.css
+    // sets both), never one its `tspan` says: a label with either says its font on a `tspan` holding its content, so
+    // `\small` stays 90% of the label size the stylesheet gives.
+    let mut font = HashMap::default();
+    font_attrs(node, &mut font);
+    if font.contains_key("font-size") || font.contains_key("font-family") {
+      children = vec![NodeData::Element {
+        tag: "svg:tspan".to_string(),
+        attributes: Some(font),
+        children,
+      }];
+    } else {
+      attrs.extend(font);
+    }
     // Black unless the text says otherwise: Perl's font stack starts `{ fill => 'black' }` (SVG.pm:82, applied
     // by `convertText` L251-254 to an attribute the text does not set). The picture's own `fill="none"` (its
     // shapes are unfilled, latex_constructs.pool.ltxml:4960) is on the `svg:svg` and is inherited: without
@@ -718,21 +734,40 @@ fn is_transformed(node: &Node) -> bool {
 /// (`get_properties` keys attributes by local name) with the `fragid` the post-processor derives from it.
 const RUN_ATTRIBUTES: [&str; 5] = ["id", "fragid", "font", "fontsize", "color"];
 
-/// An `ltx:text` an `svg:text` can draw: characters and nested font runs (`is_font_run`); a frame, a width, a class
-/// or a transform needs the HTML of `convert_foreign`.
-fn is_text_run(doc: &PostDocument, node: &Node) -> bool {
-  element_children_iter(node).all(|child| is_font_run(doc, &child))
+/// What a label's `svg:text` says besides a run's attributes: its place, its fill and the width and alignment of a
+/// `\makebox[W][pos]` (`makebox_anchor`).
+const LABEL_ATTRIBUTES: [&str; 5] = ["x", "y", "fill", "width", "align"];
+
+/// A label an `svg:text` can draw: carrying only `RUN_ATTRIBUTES` and `LABEL_ATTRIBUTES` with a font SVG can say,
+/// holding characters and font runs. A frame, a background, a class (`ltx_underline`), a `cssstyle` or a measure
+/// needs the HTML of `convert_foreign`.
+fn is_label_text(doc: &PostDocument, node: &Node) -> bool {
+  says_only(node, &[&RUN_ATTRIBUTES, &LABEL_ATTRIBUTES]) && holds_runs(doc, node)
 }
 
-/// An `ltx:text` carrying only `RUN_ATTRIBUTES`, holding characters and font runs: a `tspan`, which flows after
-/// what precedes it. One placed by its own `x`/`y` or set at a width (`\makebox[W]`, `makebox_anchor`) is not one.
+/// An `ltx:text` carrying only `RUN_ATTRIBUTES` with a font SVG can say, holding characters and font runs: a `tspan`,
+/// which flows after what precedes it. One placed by its own `x`/`y` or set at a width (`\makebox[W]`) is not one.
 fn is_font_run(doc: &PostDocument, node: &Node) -> bool {
   doc.get_qname(node).as_deref() == Some("ltx:text")
+    && says_only(node, &[&RUN_ATTRIBUTES])
+    && holds_runs(doc, node)
+}
+
+/// Whether every attribute of `node` but the internal `_…` ones is in one of `allowed`, and its font's words all
+/// have an SVG attribute (`font_words`).
+fn says_only(node: &Node, allowed: &[&[&str]]) -> bool {
+  node
+    .get_properties()
+    .keys()
+    .all(|attr| attr.starts_with('_') || allowed.iter().any(|list| list.contains(&attr.as_str())))
     && node
-      .get_properties()
-      .keys()
-      .all(|attr| attr.starts_with('_') || RUN_ATTRIBUTES.contains(&attr.as_str()))
-    && is_text_run(doc, node)
+      .get_attribute("font")
+      .is_none_or(|font| font_words(&font).is_some())
+}
+
+/// Whether every element child of `node` is a font run.
+fn holds_runs(doc: &PostDocument, node: &Node) -> bool {
+  element_children_iter(node).all(|child| is_font_run(doc, &child))
 }
 
 /// A text's content as `svg:text` content: its characters, and each nested font run a `tspan`.
@@ -754,6 +789,13 @@ fn tspan_of(doc: &PostDocument, node: &Node) -> NodeData {
   if let Some(color) = node.get_attribute("color") {
     attrs.insert("fill".to_string(), color);
   }
+  // The run's id, as the HTML of its `foreignObject` said it (`add_id`: the `fragid`): a reference's target.
+  if let Some(id) = node
+    .get_attribute("fragid")
+    .or_else(|| node.get_attribute("xml:id"))
+  {
+    attrs.insert("id".to_string(), id);
+  }
   NodeData::Element {
     tag:        "svg:tspan".to_string(),
     attributes: if attrs.is_empty() { None } else { Some(attrs) },
@@ -762,26 +804,40 @@ fn tspan_of(doc: &PostDocument, node: &Node) -> NodeData {
 }
 
 /// SVG font attributes for an `ltx:text`'s `fontsize` and `font` (SVG.pm `convertText` L230-254). Each word of the
-/// font says its own attribute, so a nested `medium` run (`\small \textbf{(1)} Hashing`) resets its parent's bold;
-/// Perl keeps the first word its chain matches and writes `upright` as `font-variant`.
+/// font says its own attribute, so a nested `medium` run resets its parent's bold; Perl keeps the first word its chain
+/// matches, writes `upright` as `font-variant` and drops the family (L247-248).
 fn font_attrs(node: &Node, attrs: &mut HashMap<String, String>) {
   if let Some(fontsize) = node.get_attribute("fontsize") {
     attrs.insert("font-size".to_string(), fontsize);
   }
-  if let Some(font) = node.get_attribute("font") {
-    for word in font.split_whitespace() {
-      let (attr, value) = match word {
-        "italic" => ("font-style", "italic"),
-        "slanted" => ("font-style", "oblique"),
-        "upright" => ("font-style", "normal"),
-        "bold" => ("font-weight", "bold"),
-        "medium" => ("font-weight", "normal"),
-        "smallcaps" => ("font-variant", "small-caps"),
-        _ => continue,
-      };
+  if let Some(words) = node
+    .get_attribute("font")
+    .and_then(|font| font_words(&font))
+  {
+    for (attr, value) in words {
       attrs.insert(attr.to_string(), value.to_string());
     }
   }
+}
+
+/// The SVG attribute of each word of a `font` (`Font.pm` family, series, shape), or `None` when a word has none: a
+/// `caligraphic`, `fraktur`, `script` or `blackboard` family is drawn by the HTML of a `foreignObject`.
+fn font_words(font: &str) -> Option<Vec<(&'static str, &'static str)>> {
+  font
+    .split_whitespace()
+    .map(|word| match word {
+      "serif" => Some(("font-family", "serif")),
+      "sansserif" => Some(("font-family", "sans-serif")),
+      "typewriter" => Some(("font-family", "monospace")),
+      "italic" => Some(("font-style", "italic")),
+      "slanted" => Some(("font-style", "oblique")),
+      "upright" => Some(("font-style", "normal")),
+      "bold" => Some(("font-weight", "bold")),
+      "medium" => Some(("font-weight", "normal")),
+      "smallcaps" => Some(("font-variant", "small-caps")),
+      _ => None,
+    })
+    .collect()
 }
 
 /// A text set at a width `W` by `\makebox[W][pos]` (`width` and `align`): the `x` and `text-anchor` that put it
@@ -796,8 +852,10 @@ fn makebox_anchor(node: &Node, x: &str) -> (String, Option<&'static str>) {
     "right" => (1.0, "end"),
     _ => return (x.to_string(), None),
   };
+  // In the picture's own pixels: the engine writes its coordinates and transforms at 100 dpi (Dimension.pm:102
+  // `pxValue`), where `to_px` sizes the `svg` at 96.
   let x0 = x.parse::<f64>().unwrap_or(0.0);
-  let shift = x0 + fraction * to_px(&width);
+  let shift = x0 + fraction * to_px(&width) * ENGINE_DPI / DPI;
   (fmt_coord(shift), Some(anchor))
 }
 
