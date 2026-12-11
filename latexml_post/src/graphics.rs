@@ -1938,10 +1938,35 @@ impl Graphics {
     }
     let cairo = crate::writer::Staged::beside(Path::new(dest));
     let cairo_path = cairo.path().to_string_lossy();
-    if Self::convert_image_svg_pdftocairo(source, &cairo_path, page) {
+    if Self::convert_image_svg_pdftocairo(source, &cairo_path, page)
+      && Self::unitless_root_size(cairo.path())
+    {
       let _ = cairo.install(Path::new(dest));
     }
     true
+  }
+
+  /// pdftocairo sizes its root `width`/`height` in `pt`, mutool in bare bp, which a browser reads as px: the redraw
+  /// of a CMYK figure takes mutool's sizes, so its `<object>` is an RGB figure's (SVGSIZE). `false` where the rewrite
+  /// fails; a root not sized `Npt` on both axes is left as it is.
+  fn unitless_root_size(path: &Path) -> bool {
+    use latexml_core::util::image::{svg_attr_value, svg_root_tag};
+    let Ok(text) = std::fs::read_to_string(path) else {
+      return false;
+    };
+    let Some(tag) = svg_root_tag(&text) else {
+      return true;
+    };
+    let bare = |name: &str| {
+      let num = svg_attr_value(tag, name)?.trim().strip_suffix("pt")?;
+      let v: f64 = num.parse().ok()?;
+      (v.is_finite() && v > 0.0).then(|| num.to_string())
+    };
+    let (Some(width), Some(height)) = (bare("width"), bare("height")) else {
+      return true;
+    };
+    Self::with_svg_root_attrs(&text, &[("width", width), ("height", height)])
+      .is_ok_and(|text| std::fs::write(path, text).is_ok())
   }
 
   /// Maximum acceptable SVG output size from a vector conversion. Above
@@ -6477,6 +6502,27 @@ endobj
     for (uri, cmyk) in rows {
       assert_eq!(svg_has_cmyk_jpeg(&svg(&uri)), cmyk, "{uri}");
     }
+    // A 5000-byte APP15 puts a 4-component SOF2 past the 4096-byte prefix: the full decode finds it.
+    let mut big = vec![0xFF, 0xD8, 0xFF, 0xEF, 0x13, 0x88];
+    big.resize(4 + 5000, 0x5A);
+    big.extend_from_slice(b"\xFF\xC2\x00\x14\x08\x00\x50\x00\x78\x04");
+    big.extend_from_slice(&[1, 0x11, 0, 2, 0x11, 1, 3, 0x11, 1, 4, 0x11, 1, 0xFF, 0xDA]);
+    const B64: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let encoded: String = big
+      .chunks(3)
+      .flat_map(|c| {
+        let n = c
+          .iter()
+          .enumerate()
+          .fold(0u32, |n, (i, b)| n | u32::from(*b) << (16 - 8 * i));
+        (0..=c.len()).map(move |i| B64[(n >> (18 - 6 * i) & 63) as usize] as char)
+      })
+      .collect();
+    assert_eq!(base64_prefix(&encoded, usize::MAX), big);
+    assert_eq!(jpeg_components(&base64_prefix(&encoded, 4096)), None);
+    assert!(svg_has_cmyk_jpeg(&svg(&format!(
+      "data:image/jpeg;base64,{encoded}"
+    ))));
   }
 
   /// A PDF figure holding a CMYK JPEG, written the Illustrator way (no `/Decode`, Adobe APP14) or
@@ -6588,6 +6634,40 @@ endobj
         gs_program()
       );
     }
+  }
+
+  /// A CMYK figure redrawn by pdftocairo keeps mutool's root size (bare bp, read as px), so its `<object>` is an RGB
+  /// figure's: pdftocairo's `120pt` root made a `scale=0.5` figure 80x54 where mutool's gives 60x40 (SVGSIZE; OD #1034).
+  #[cfg(unix)]
+  #[test]
+  fn a_redrawn_cmyk_render_keeps_mutools_size() {
+    if !(svg_tool_or_skip("mutool", "a_redrawn_cmyk_render")
+      && svg_tool_or_skip("pdftocairo", "a_redrawn_cmyk_render"))
+    {
+      return;
+    }
+    let tmp = TempDir::new("cmyk_redraw_size");
+    let fixtures = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures");
+    for name in ["cmyk_jpeg_adobe.pdf", "rgb_jpeg_pdftex.pdf"] {
+      std::fs::copy(fixtures.join(name), tmp.join(name)).unwrap();
+    }
+    // Both pages are 120x80 bp.
+    let rows = [
+      ("natural", "cmyk_jpeg_adobe.pdf", ""),
+      ("half", "cmyk_jpeg_adobe.pdf", "scale=0.5"),
+      ("double", "cmyk_jpeg_adobe.pdf", "scale=2"),
+      ("rgb", "rgb_jpeg_pdftex.pdf", "scale=0.5"),
+    ];
+    let dest = tmp.join("out").join("out.html");
+    let got = sized_render_rows("a_redrawn_cmyk_render", tmp.path(), &dest, &rows).unwrap();
+    let want = [
+      "cmyk_jpeg_adobe.svg 120x80 | cmyk_jpeg_adobe.svg 120x80 viewBox=0 0 120 80 par=",
+      "x1.svg 60x40 | x1.svg 60x40 viewBox=0 0 120 80 par=",
+      "x2.svg 240x160 | x2.svg 240x160 viewBox=0 0 120 80 par=",
+      "rgb_jpeg_pdftex.svg 60x40 | rgb_jpeg_pdftex.svg 60x40 viewBox=0 0 120 80 par=",
+    ]
+    .map(|row| (row.to_string(), true));
+    assert_eq!(got, want);
   }
 
   /// A sibling page-render worker writes and removes the same `fig.svg` (`render_workers`): a
