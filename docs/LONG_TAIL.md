@@ -1673,10 +1673,9 @@ Rules:
   - NEWMINTEDBEGINPOS — [binding] the content-first override of fvextra's `\FVExtraReadOArgBeforeVEnv@iii`
     (fvextra_sty.rs ~:101-105) tells the `\begin` line from the first body line by matching `\begin{<env>}` in the raw
     line, so it misfires: `\begin {pythoncode} junk` (a space) prints the `\begin` line as code; `\begin{pythoncode}
-    junk %` drops "junk" under the commented-line Warning where fvextra Errors; a `%`-ended `\begin` line whose next
-    line repeats `\begin{pythoncode}` drops that code line (base kept it). Synthetic. Fix shape: record the mouth's
-    line number in `@i` (still on the `\begin` line) and take "first body line" in `@iii` only when the line advanced;
-    guard the three shapes; 1
+    junk %` drops "junk" under the commented-line Warning where fvextra Errors (the regression shape is
+    NEWMINTEDREPEATBEGIN, v0.8.1). Synthetic. Fix shape: record the mouth's line number in `@i` (still on the `\begin`
+    line) and take "first body line" in `@iii` only when the line advanced; guard the shapes; 1
   - LSTENVNEXTLINEOPT — [binding] `\lstnewenvironment{code}[1][]{\lstset{#1}}{}` then `\begin{code}` with `[a, b] = 4`
     on the next line reads `[a, b]` as keys (two unknown-key Warnings + "Text dropped", the line lost); pdflatex
     prints "[a, b] = 4". The optional-argument probe crosses the line end (OD #162's mechanism). Pre-existing,
@@ -1693,11 +1692,6 @@ Rules:
     p42) pdflatex gives 0 `!` and prints "Inner point."; ours 2 Errors / 1 Warning (main 0 E / 1 W), and "Inner point."
     is lost on main and here. Fix shape: the fake `\end{document}` leaves an open environment to the `\endgroup`, as
     TeX's `\endinput` does. Synthetic; 2
-  - SUBFILEINPREAMBLE — [binding] a `\subfile` in the main preamble whose subfile has its own `\begin{document}` …
-    `\end{document}` (`\subfile{sections/a}` before `\begin{document}`; review q2) empties the document: ours
-    `<document/>`, pdflatex "Main: XCMDTEXT." (subfiles.sty skips the subfile's preamble and its `\end{document}` is an
-    `\endinput`). The fake `\begin{document}`/`\end{document}` are armed only at the main `\begin{document}`
-    (`\lx@subfiles@setup`), so the subfile's run the real ones; same on main; 2
   - SUBFILEPREDEF — [binding] what a subfile defines before its own `\documentclass` (`\providecommand{\subLocal}{…}`)
     is carried over the group's close for its preamble and outlives the subfile (`\ifdefined\subLocal` after it:
     defined; pdflatex: undefined, the definition ending with `\subfiles@subfile`'s group); same on main. The carry
@@ -1709,10 +1703,7 @@ Rules:
     next `\multiply\A@\quotPTK@` overflows (0802.1207, a `\Qcircuit` in `align*`: ours 101 "Dimension too large" and
     `Fatal:TooManyErrors`, pdflatex 101 `!`; repro scratch_rcQCIRCUIT/r2/x2.tex). qcircuit.sty 2.6.0 dropped `@*[o]` for
     xy 3.8, so these papers likely built under xy 3.7. 112 papers of the 286-paper cluster (RC_QCIRCUITDIMEN). Legacy-TL
-    track (an xy 3.7 tree), witness 0802.1207; 3
-  - PICTEXDIMEN — [expansion] PiCTeX and other papers of the 286-paper "Dimension too large" cluster (RC_QCIRCUITDIMEN):
-    16 papers (1306.1593, 1404.7265), and one modern qcircuit inside tikzcd (2203.10018); not rooted, the tag
-    provisional; 3
+    track (an xy 3.7 tree), witness 0802.1207; the tag provisional; 3
 
 ## Notes (no weight; SYNC_STATUS rule 8)
 
@@ -2232,11 +2223,11 @@ Findings under the admission bar, one line each, folded from the pull requests' 
 - BINDCASEFOLD: `\IfFileExists{Keyval.sty}` finds keyval's binding, as Perl's `/i` fallback (Pathname.pm:373, :392); pdflatex "no" (texmf.cnf:789); row P of `perfect_kernel_batchfindfileutf8` pins it.
 - RUN423LSTTEXT: listings-only `<ltx:text>` in `ltx:listing` (run 423): 12 of 13 sampled clean on 396c2bea29f (likely #1261); 2512.00123's `\ttfamily%\small` errs in pdflatex too.
 - KEYVALCSKEY: keyval's `\setkeys{fam}{\macro,…}` reads the literal `\macro` (keyval.sty:36-39 expands it): beamerswitch.cls:272's `\handoutlayout` Warns "unknown KeyVals key"; pdflatex sets `a4paper`.
-- BEAMERPAPERSIZE: under `[handout]`, beamerswitch's `\handoutlayout` runs pgfpages, which Warns "driver pgfsys-latexml.def does not support papersize"; pdflatex is silent. A Warning only.
+- BEAMERPAPERSIZE: under `[handout]`, beamerswitch's `\handoutlayout` runs pgfpages: "driver pgfsys-latexml.def does not support papersize"; pgfsys-pdftex.def sets it. A Warning only.
 - URLMOVINGARG: `\section{See \url{http://x.org} now}`: pdflatex 2 `!` "\url used in a moving argument" (url.sty:160-170 `\Url@movingtest`); ours 0 Errors, the url kept whole.
 - MBOXARGTOKENIZE: `\mbox{\url|abc} after-box BETA| tail.` reads the url across the `}` (`\mbox` reads its argument from the source); pdflatex: "Argument of \@tempa has an extra }", as ours for `\fbox`.
 - URLLETTERREVERT: `$\url http://x.org/a.html$`: `\lx@url@url@nolink`'s reversion `#1#2#4#3` gives `tex="\urlhttp://x.org/a.html"` for a letter delimiter; fix: a space after `#1` (pdflatex errs on it).
-- SUBFILEBRACEEND: a subfile leaving a `{` open (`Before {\bfseries bold text not closed.`): 1 Error (stomach.rs), as pdflatex, but the bold runs past the subfile; fix: tex.web §1069 `off_save`.
+- SUBFILEBRACEEND: a subfile leaving a `{` open: 1 Error "Attempt to close non-boxing group" (stomach.rs), as pdflatex, but the bold runs past the subfile; fix: tex.web §1069 `off_save`.
 - SUBFILEQUOTEMARGIN: a subfile in `quote` leaving an `itemize` open (probe p12): pdflatex sets "Closing text." at the quote's margin, ours after `\end{quote}` closes `<quote>`; no words lost.
 - STANDALONEHOOKS: standalone `subpreambles=true`, a sub-preamble with glossaries, nomencl, endfloat: 11 Errors (`\@gls@doautomake`, `\processdelayedfloats`), pdflatex 0; #65's bracket ends the macros.
 - APPXCHAPTERITEM: a book `\chapter` after `\appendix` in a list item (`sect/s5_book_chapter_item.tex`): 2 Errors, `<ltx:chapter>`/`<ltx:appendix>` not allowed in `<ltx:item>` (sect04.rs); pdflatex 0.

@@ -1553,13 +1553,33 @@ Rules that keep this file honest and mergeable:
     `perfect_kernel_batch68a::{aastex63x_table_and_edit_commands, aastex5_newer_commands_yield}` and
     `80_complex::aastex631_deluxetable_test`; 1
   - XYMEASURE — [binding] xymatrix's `@!` options (`@!0`, `@!`, `@!R`, `@!C`) are ignored by our `\xymatrix@measureit`
-    (xylatexml_tex.rs:1374-1414, as Perl's xylatexml.tex.ltxml:1068-1090), which writes `\Hrow@N`, `\Wcol@N`, `\H@max`,
-    `\W@max` and `\HW@max` past the hooks the `@!` parser rebinds (xymatrix.tex:236-254, :399-411), so
+    (xylatexml_tex.rs:1374-1414, as Perl's xylatexml.tex.ltxml:1068-1090), which writes `\Hrow@N`, `\Wcol@N`,
+    `\H@max`, `\W@max` and `\HW@max` past the hooks the `@!` parser rebinds (xymatrix.tex:236-254, :399-411), so
     `\R@=\xy@cotabs@@\dimen@` (xymatrix.tex:201) overflows: "Dimension too large" in 0711.3845 (4 Errors, pdflatex 0
-    `!`) and 0809.2627 (repro scratch_rcQCIRCUIT/r4/w6.tex). 15 papers of run 423's "Dimension too large" cluster of 286
-    (197 with Errors and the 89 TooManyErrors papers that CorTeX's Error report omits; RC_QCIRCUITDIMEN, ADV_NEXTBATCH16
-    §4), which splits into XYMEASURE, QCIRCLEGACY, XYWIDECOL, PGFDIMEN and PICTEXDIMEN. Fix in flight on `pk/XYMEASURE`,
-    closing in its own pull request; 1
+    `!`; repro scratch_rcQCIRCUIT/r4/w6.tex, shrunk from it) and 0809.2627. 15 papers of run 423's "Dimension too
+    large" cluster of 286 (197 with Errors and the 89 TooManyErrors papers that CorTeX's Error report omits;
+    RC_QCIRCUITDIMEN, ADV_NEXTBATCH16 §4), which splits into XYMEASURE, QCIRCLEGACY, XYWIDECOL, PGFDIMEN and
+    PICTEXDIMEN. Fix in #1310; close this row at the fold after it merges; 1
+  - XYWIDECOL — [alignment] xymatrix without `@!` errs "Dimension too large" where pdflatex is clean: our `\Wcol@N`
+    column widths pass 327.68pt where TeX's stay below, so xy's ×100 cotangent step overflows; the
+    `APPROXIMATED_MEASURE` downgrade (latexml_core/src/common/error.rs:396-415) does not reach widths that enter xy
+    through `\Wcol@N` (0810.1785, wide `\underset` entries; 1007.4105, `\young`; 0704.0778). 72 papers of the 286-paper
+    cluster (RC_QCIRCUITDIMEN), 7 ending in `Fatal:TooManyErrors` (1103.1294, 1104.3607, 1307.0064, 1312.7155,
+    1503.05496, 1507.03634, 2111.02490; pdflatex not run on them), so crash class; not rooted, the tag provisional.
+    Next: compare `\Wcol@N` with TeX's `\wd` per entry; 3
+  - PGFDIMEN — [expansion] TikZ/pgf/pgfplots papers err "Dimension too large" where pdflatex has none: 1506.02515 (a
+    pgfplots axis), 1608.00293 (tikz-dependency `\depedge`), 0801.4037 (decorations.shapes). 70 papers of the 286-paper
+    cluster (RC_QCIRCUITDIMEN), 5 ending in `Fatal:TooManyErrors` (2008.04356, 2112.06692, 2401.12327, 2602.19673,
+    2604.14869; pdflatex not run on them), so crash class; not rooted, several mechanisms (one probe per witness), the
+    tag provisional; 3
+  - PICTEXDIMEN — [expansion] PiCTeX and other papers of the 286-paper "Dimension too large" cluster (RC_QCIRCUITDIMEN):
+    16 papers (1306.1593, 1404.7265; math-ph0303049 ends in `Fatal:TooManyErrors`, so crash class), and one modern
+    qcircuit inside tikzcd (2203.10018); not rooted, the tag provisional; 3
+  - NEWMINTEDREPEATBEGIN — [binding] regression from #1309 (ENVTRK2): a `%`-ended `\begin{pythoncode}` line whose next
+    line repeats `\begin{pythoncode}` drops that code line (main before #1309 kept it): the content-first override of
+    fvextra's `\FVExtraReadOArgBeforeVEnv@iii` (fvextra_sty.rs ~:101-105) tells the `\begin` line from the first body
+    line by matching `\begin{<env>}` in the raw line. Synthetic. Fix shape: NEWMINTEDBEGINPOS's (the mouth's line number
+    recorded in `@i`, compared in `@iii`); 1
   - ARABTEXSETCODE — [expansion] `\begin{arabtext}\\ \setcode{utf8} \begin{center}\textbf{\large …}` (2312.08032
     document.tex:486-489) cascades into 1,001 errors (530 from `\unp@ck@token`, awrite.sty: 265 `unexpected:}` and 265
     `unexpected:\par`; 471 from `\kill@space`: 235 `expected:Match` and 236 `unexpected:\else`) and the TooManyErrors
@@ -3453,8 +3473,8 @@ v0.8.1 ships. A new finding of those classes, or an approach-breaker, joins v0.8
   - MINTEDKEYSWARN — [binding] minted's own keys (`linenos`, `fontsize`, `bgcolor`, …) in `\begin{minted}[…]`, and
     since ENVTRK2 in a `\newminted{lang}{opts}`'s options and its `[opts]` and in `\inputminted[…]`/`\newmintedfile`,
     warn "Encountered unknown KeyVals key 'linenos' … not defined in 'LST'" once per key and document: the binding
-    feeds them to `\lstset`. pdflatex: valid keys. Fix shape: declare minted's keys (minted.sty's option list) as
-    no-ops in the listings substrate; 1
+    feeds them to `\lstset`. pdflatex: valid keys. Witnesses: 2103.00587, 2111.00655 (`linenos`). Fix shape: declare
+    minted's keys (minted.sty's option list) as no-ops in the listings substrate; 1
   - INPUTMINTEDOPTS — [binding] `\inputminted[<opts>]{lexer}{file}` (and a `\newmintedfile` command's options) ignores
     its options: `\inputminted[firstline=2]{python}{f.py}` prints both lines of `def f(x):`/`return x`, pdflatex
     `[draft]` only "return x". Passing them to `\lstset` (as `\begin{minted}` does) works for listings keys, but
@@ -3475,15 +3495,7 @@ v0.8.1 ships. A new finding of those classes, or an approach-breaker, joins v0.8
     (minted_sty.rs ~:267 and ~:283 `_opts`): `\mintinline[showspaces]{python}{"a b"}` prints `"a b"`, pdflatex `"a␣b"`
     (base printed `"a␣b"` only through listings' default string spaces). Fix shape: pass `minted_lst_keys(Some(&lang),
     opts)` into the `\lstinline[…]`; depends on MINTEDKEYSWARN (minted-only keys would warn); synthetic; 1
-  - XYWIDECOL — [alignment] xymatrix without `@!` errs "Dimension too large" where pdflatex is clean: our `\Wcol@N`
-    column widths pass 327.68pt where TeX's stay below, so xy's ×100 cotangent step overflows; the
-    `APPROXIMATED_MEASURE` downgrade (latexml_core/src/common/error.rs:392-413) does not reach widths that enter xy
-    through `\Wcol@N` (0810.1785, wide `\underset` entries; 1007.4105, `\young`; 0704.0778). 72 papers of the 286-paper
-    cluster (RC_QCIRCUITDIMEN); not rooted, the tag provisional. Next: compare `\Wcol@N` with TeX's `\wd` per entry; 3
-  - PGFDIMEN — [expansion] TikZ/pgf/pgfplots papers err "Dimension too large" where pdflatex has none: 1506.02515 (a
-    pgfplots axis), 1608.00293 (tikz-dependency `\depedge`), 0801.4037 (decorations.shapes). 70 papers of the 286-paper
-    cluster (RC_QCIRCUITDIMEN); not rooted, several mechanisms (one probe per witness), the tag provisional; 3
-  - ARITHOVERFLOW — [kernel] `\multiply` and `\divide` never raise "Arithmetic overflow" and store the out-of-range
+  - ARITHOVERFLOW — [digestion] `\multiply` and `\divide` never raise "Arithmetic overflow" and store the out-of-range
     value (tex_registers.rs:133-170; Perl-origin, TeX_Registers.pool.ltxml:111-125): `\A=10000pt \multiply\A 1024` gives
     10240000.0pt and an integer `\count255` 4000000000, which err only when scanned later ("Dimension too large");
     tex.web §1236/§1240 (`mult_and_add`, `x_over_n`) err "Arithmetic overflow" on an overflow or a division by 0 and
@@ -3491,6 +3503,11 @@ v0.8.1 ships. A new finding of those classes, or an approach-breaker, joins v0.8
     int, dimen and glue arithmetic, the Error, no `set_value`, still `after_assignment()`; a KNOWN_PERL_ERRORS entry.
     Cures no paper (TeX errs on them too); 1
 ---
+  - SUBFILEINPREAMBLE — [binding] a `\subfile` in the main preamble whose subfile has its own `\begin{document}` …
+    `\end{document}` (`\subfile{sections/a}` before `\begin{document}`; review q2) empties the document: ours
+    `<document/>`, pdflatex "Main: XCMDTEXT." (subfiles.sty skips the subfile's preamble and its `\end{document}` is an
+    `\endinput`). The fake `\begin{document}`/`\end{document}` are armed only at the main `\begin{document}`
+    (`\lx@subfiles@setup`), so the subfile's run the real ones; same on main; 2
 
 ## Silent-loss inventory — blocks the 98 % claim (user 2026-10-18)
 
