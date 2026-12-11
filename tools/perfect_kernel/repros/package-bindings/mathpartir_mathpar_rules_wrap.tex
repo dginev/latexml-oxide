@@ -1,0 +1,24 @@
+% mechanism: `{mathpar}` is one centred paragraph of display-style math under `\MathparBindings`
+%   (mathpartir.sty:70-85): `\and` is breakable space (`\mpr@andcr`, :66), so TeX wraps the rules at the line's width;
+%   in `\inferrule` an empty piece (`\\\\`) ends a premise row and the next stacks below it (`\mpr@hovbox`,
+%   :196-199, `\mpr@htovlist` :155-174)
+% witness: 2210.05420 (S4, paper.tex:901-945, 1048-1070; ar5iv issue 370), 2210.00758 (Fig. 1; ar5iv issue 372)
+% oracle:  pdflatex (TL 2025, mathpartir 1.3.2) 0 errors, 0 Overfull: A over B over C, rule, D; E over F; G over H:
+%   each rule on a line of its own, the paragraph wrapped at the line's width
+% engines: rust MAIN1317 = one `{equation*}` formula `\frac{A\quad\quad B\quad\quad C}{D}\and\frac{E}{F}\and…`,
+%   " and " printed twice, 1395 px wide in an 832 px column; Perl: no binding
+% expect:  0 errors, 1 warning (the stub's missing_file); one centred paragraph of three formulas, the first
+%   `\frac{\begin{array}{c}A\\B\\C\end{array}}{D}`; no " and "
+% status:  RED (MAIN1317) -> GREEN (MPRBREAKS)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{mathpartir}
+\begin{document}
+\begin{mathpar}
+\inferrule{AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA \\\\ BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB \\\\ CCCC}{D}
+\and
+\inferrule{EEEEEEEEEEEEEEEEEEEEEEEEEEEEEE}{F}
+\and
+\inferrule{GGGGGGGGGGGGGGGGGGGGGGGGGGGGGG}{H}
+\end{mathpar}
+\end{document}

@@ -1,0 +1,31 @@
+% mechanism: a box in a `{mathpar}` rule that restores `\par` makes it TeX's own again, the innermost `\let\par`
+%   winning over `\MathparBindings`' `\mpr@andcr` (mathpartir.sty:70-77): a tabular (`\@array`'s `\par`,
+%   latex.ltx:16577, nothing in a cell's group, `\@@par` otherwise, so nothing in an `\mbox` of a cell; a p cell's
+%   `\@arrayparboxrestore`, :16272) and a `\parbox` or `{minipage}` (`\@parboxrestore`, :16288: `\@@par`, which is
+%   nothing in an `\mbox` of its paragraph); a `{mathpar}` inside such a box rebinds it (`\mbox` there is space)
+% witness: none in the corpus (review of MPRBREAKS round 1, probe q4)
+% oracle:  pdflatex (TL 2025, mathpartir 1.3.2) 0 errors: a/b beside a tabular "aabb" over "cc" beside a p cell of
+%   two lines dd, ee; c/d beside a tabular "ffgg" beside a parbox "hh iijj kk" over "ll"; e/f beside a minipage
+%   "mm nnoo"; in a tabular cell's minipage, g/h and "pp  qq" (two em apart)
+% engines: rust MPRBREAKS c4be94aa86d = `\par` in the cells and the boxes' `\mbox`es two em spaces ("aa  bb");
+%   rust MAIN1323 = one `{equation*}` formula each, the tabular "aabb"; Perl: no binding
+% expect:  0 errors, 1 warning (the stub's missing_file); the cells' and the boxes' `\mbox` text joined, the p cell
+%   and the parbox two paragraphs, the inner `{mathpar}`'s `\mbox` two em spaces
+% status:  RED (MPRBREAKS c4be94aa86d) -> GREEN (MPRBREAKS round 2)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{mathpartir}
+\begin{document}
+\begin{mathpar}
+\inferrule{a}{b} \and \begin{tabular}{l} aa\par bb \\ cc \end{tabular} \and \begin{tabular}{p{2cm}} dd\par ee \end{tabular}
+\end{mathpar}
+\begin{mathpar}
+\inferrule{c}{d} \and \begin{tabular}{l} \mbox{ff\par gg} \end{tabular} \and \parbox{3cm}{hh \mbox{ii\par jj} kk\par ll}
+\end{mathpar}
+\begin{mathpar}
+\inferrule{e}{f} \and \begin{minipage}{3cm}mm \mbox{nn\par oo}\end{minipage}
+\end{mathpar}
+\begin{tabular}{l}
+\begin{minipage}{6cm}\begin{mathpar}\inferrule{g}{h} \and \mbox{pp\par qq}\end{mathpar}\end{minipage}
+\end{tabular}
+\end{document}

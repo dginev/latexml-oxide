@@ -1,0 +1,28 @@
+% mechanism: `\mpr@hovbox` (mathpartir.sty:179-231) sets a rule's premises and its conclusion as pieces split at `\\`
+%   (`\mpr@makelist`, :133-143); an empty piece (`\\\\`) ends a row and the next stacks below it (:196-199); a piece of
+%   one space (`\\ \\`) is a blank item on the same row; a row with nothing in it (`\\\\` first or last) is a strut
+% witness: 2210.05420 (paper.tex:1048-1070, six `\\\\`-stacked premises)
+% oracle:  pdflatex (TL 2025, mathpartir 1.3.2) 0 errors: "a" over "b c", rule, "d" over "e", labelled Lab; "p q"
+%   over r; s over t; a over b, rule, c, beside d, rule, e; d over e, rule, f, named R; named L, g, rule, h over i
+% engines: rust MAIN1317 = every `\\\\` two `\quad`s on one row; Perl: no binding
+% expect:  0 errors, 1 warning (the stub's missing_file); stacked rows as a one-column array, the conclusion's too;
+%   `\\ \\` stays on one row; no empty row
+% status:  RED (MAIN1317) -> GREEN (MPRBREAKS)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{mathpartir}
+\begin{document}
+\begin{mathpar}
+\inferrule[Lab]{a \\\\ b \\ c}{d \\\\ e}
+\and
+\inferrule{p \\ \\ q}{r}
+\and
+\inferrule{\\\\ s \\\\}{t}
+\and
+\inferrule{\inferrule{a \\\\ b}{c} \\ d}{e}
+\and
+\inferrule*[right=R]{d \\\\ e}{f}
+\and
+\inferrule*[left=L]{g}{h \\\\ i}
+\end{mathpar}
+\end{document}

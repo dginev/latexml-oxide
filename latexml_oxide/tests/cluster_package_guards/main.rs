@@ -761,6 +761,8 @@ mod perfect_kernel_batchmln1;
 mod perfect_kernel_batchmml2;
 /// MOVERIGHTVMODE: `\moveleft`/`\moveright` are vertical-mode commands (tex.web §1073), forbidden in a paragraph.
 mod perfect_kernel_batchmoverightvmode;
+/// MPRBREAKS: mathpartir's `{mathpar}` is a centred paragraph of rule formulas; `\\\\` stacks premise rows.
+mod perfect_kernel_batchmprbreaks;
 /// MRMABSSECTION: MRM.cls's `\abstract[2][]` sets its text under `\let\section\@abssection` (2506.14995).
 mod perfect_kernel_batchmrmabssection;
 /// MSCINFER: the MSC edition a classification is stamped with follows its codes (OD #1168).

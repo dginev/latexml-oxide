@@ -1,0 +1,23 @@
+% mechanism: mathpartir's `\\` reads no `[dim]`: `\mpr@makelist` splits at each `\\` (mathpartir.sty:133-146), so a
+%   piece that starts with `[` after `\\ ` or `\\\\ ` is set as math, brackets and all; the stacked rows' array `\\`
+%   must not take that `[…]` as its spacing (`\@arraycr`'s `\@ifnextchar[`, latex.ltx:16583)
+% witness: 2010.14166 (main.tex:1006-1010, `\\\\ [x : A, …]`), 2604.22210 (mypaper.tex:1237, :1301, an
+%   `\inferrule*[left=…]` behind `\drule`, `\\\\ [N_{…}(ret)]^{…}_{…} = v`)
+% oracle:  pdflatex (TL 2025, mathpartir 1.3.2) 0 errors: "p [a]q" over "[b]r" over s; "[c]t" over u over "[d]v";
+%   w over "[e]" over "x" over "[f]y [g]"; L beside p over "[N_{1}(r)]^{2}_{3} = v  k" over m
+% engines: rust MPRBREAKS c4be94aa86d = the stacked rows' `[b]`, `[e]`, `[f]`, `[N_{1}(r)]` read as the `\\`'s
+%   spacing and dropped (Warning "Unexpected text after the value", "Missing number"); rust MAIN1323 = every bracket
+%   kept, `\\\\` two `\quad`s in one row; Perl: no binding
+% expect:  0 errors, 1 warning (the stub's missing_file); every bracket kept, the rows stacked
+% status:  RED (MPRBREAKS c4be94aa86d) -> GREEN (MPRBREAKS round 2)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{mathpartir}
+\begin{document}
+\begin{mathpar}
+\inferrule{p \\ [a] q \\\\ [b] r}{s} \and
+\inferrule{[c] t \\\\ u}{[d] v} \and
+\inferrule{w \\\\ [e]}{x \\\\ [f] y \\ [g]} \and
+\inferrule*[left=L]{p \\\\ [N_{1}(r)]^{2}_{3} = v \\ k}{m}
+\end{mathpar}
+\end{document}

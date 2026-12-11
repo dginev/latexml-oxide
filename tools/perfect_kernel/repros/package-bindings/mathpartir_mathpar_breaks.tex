@@ -1,0 +1,39 @@
+% mechanism: `\MathparBindings` (mathpartir.sty:70-77): `\and`, `\par` (a blank line) and `\eqno` (`\mpr@eqno`, :68)
+%   are breakable space between rules, `\\` a forced line break (`\mpr@cr`, :67); `{mathparpagebreakable}` (:87-100)
+%   and an environment that wraps `{mathpar}` take the same bindings. A break first, last or doubled sets no rule
+% witness: 2210.05420 (paper.tex:812-855, `{mathparpagebreakable}` with a mid-body `\\`)
+% oracle:  pdflatex (TL 2025, mathpartir 1.3.2) 0 errors: a/b c/d; e/f g/h; i/j on three lines; then k/l m/n; o/p
+%   q/r; s/t u/v and the "(1)" pieces beside them (`\mpr@eqno` reads `(` as its argument); w/x y/z; a/b, then "u v"
+%   below it (`\par` in a brace group is `\mpr@andcr`'s space); nothing for the empty environments
+% engines: rust MAIN1317 = each environment one `{equation*}` formula, " and " printed for every `\and`, `\\` a
+%   newline hint in it, `\eqno(1)` its tag; rust MPRBREAKS e49e2ae770f = `{u \par v}` "Missing $ inserted" (2 errors);
+%   Perl: no binding
+% expect:  0 errors, 1 warning (the stub's missing_file); each environment one centred paragraph, one formula per rule,
+%   a line break for each `\\`, no empty formula
+% status:  RED (MAIN1317, MPRBREAKS e49e2ae770f) -> GREEN (MPRBREAKS round 1)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{mathpartir}
+\newenvironment{rules}{\begin{mathpar}}{\end{mathpar}}
+\begin{document}
+\begin{mathpar}
+\and \inferrule{a}{b} \and\and \inferrule{c}{d} \\ \inferrule{e}{f}
+
+\inferrule{g}{h} \\ \and \inferrule{i}{j} \and
+\end{mathpar}
+\begin{mathparpagebreakable}
+\inferrule{k}{l} \and \inferrule{m}{n} \\
+\inferrule{o}{p} \and \inferrule{q}{r}
+\end{mathparpagebreakable}
+\begin{mathpar}
+\inferrule{s}{t} \and \inferrule{u}{v} \eqno(1)
+\end{mathpar}
+\begin{rules}
+\inferrule{w}{x} \and \inferrule{y}{z}
+\end{rules}
+\begin{mathpar}
+\inferrule{a}{b} \\ {u \par v}
+\end{mathpar}
+\begin{mathpar}\end{mathpar}
+\begin{mathpar} \and \\ \and \end{mathpar}
+\end{document}

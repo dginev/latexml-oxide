@@ -1,0 +1,59 @@
+% mechanism: `\par` is `\mpr@andcr` in the whole `{mathpar}` formula (mathpartir.sty:66, 70-77), in an environment of
+%   its body too: a blank line in an environment there is breakable space between rules, and so is `\and`, since an
+%   environment's `\begingroup` is no group of the formula; in an array cell or a brace group it is space in that
+%   piece (no line break), and in an `\mbox` or `\boxed` space in the box
+% witness: 1811.02440 (gtt.tex:4942-4970, a `{longonly}` `\NewEnviron` with blank lines in a `{mathpar}`)
+% oracle:  pdflatex (TL 2025, mathpartir 1.3.2) 0 errors: a/b g/h abutting, i/j k/l abutting, on one line; "1 ≤ b",
+%   "A+A ≤ b"; the rules I and E; "x ≤ y", "y ≤ z"; m/n, each group on a line; a/b beside an array of p over "q r";
+%   s/t beside "p q" (the `\mbox`) beside a boxed "x y"
+% engines: rust MPRBREAKS e49e2ae770f = `\@@par` off the rule's level: "Missing $ inserted" (4 errors, 3 warnings),
+%   the environment's rules one formula; rust MAIN1317 = one `{equation*}` formula each; Perl: no binding
+% expect:  0 errors, 1 warning (the stub's missing_file); a formula per rule, the environments' blank lines and
+%   `\and` space between rules, `\\` a line break; the array, the `\mbox` and the `\boxed` whole, space in them
+% status:  RED (MPRBREAKS e49e2ae770f) -> GREEN (MPRBREAKS round 1)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{amsmath}
+\usepackage{mathpartir}
+\usepackage{environ}
+\newenvironment{rg}{}{}
+\newif\iflong \longtrue
+\NewEnviron{longonly}{\iflong\BODY \fi}
+\begin{document}
+\begin{mathpar}
+\inferrule{a}{b}
+\begin{rg}
+\inferrule{g}{h}
+
+\inferrule{i}{j}
+\end{rg}
+\inferrule{k}{l}
+\end{mathpar}
+\begin{mathpar}
+  1 \le b \and
+  A + A \le b
+
+  \begin{longonly}
+    \\
+  \inferrule*[right=I]
+  { }
+  {\Gamma \vdash t : b}
+
+  \inferrule*[right=E]
+  {\Gamma \vdash V : b\\ \Gamma \vdash E : T}
+  {\Gamma \vdash V : T}
+
+  \\
+  x \le y \and
+  y \le z\\
+  \end{longonly}
+
+  \inferrule{m}{n}
+\end{mathpar}
+\begin{mathpar}
+\inferrule{a}{b} \and \begin{array}{c} p \\ q \and r \end{array}
+\end{mathpar}
+\begin{mathpar}
+\inferrule{s}{t} \and \mbox{p\par q} \and \boxed{x \and y}
+\end{mathpar}
+\end{document}

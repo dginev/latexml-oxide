@@ -1,0 +1,22 @@
+% mechanism: `\inferrule` lets `\and` be `\qquad` in its premises and conclusion (mathpartir.sty:291); in a
+%   `{mathpar}` an `\and` inside a group of a rule is `\mpr@andcr`'s space in that formula, not a break between rules
+%   (:66, 70-77); `\and` between authors is the kernel's
+% witness: synthetic (siblings of 2210.05420)
+% oracle:  pdflatex (TL 2025, mathpartir 1.3.2) 0 errors: "Ann Bob" as authors; "a b" over c, "x y", p over q on one
+%   line; "Inline m n over o rule."
+% engines: rust MAIN1317 = `\and` reached the kernel's constructor: "a and b", "x and y", "m and n" printed; Perl: no
+%   binding
+% expect:  0 errors, 1 warning (the stub's missing_file); `\qquad` for each `\and` in a rule or group; two authors
+% status:  RED (MAIN1317) -> GREEN (MPRBREAKS)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{mathpartir}
+\author{Ann \and Bob}
+\title{T}
+\begin{document}
+\maketitle
+\begin{mathpar}
+\inferrule{a \and b}{c} \and {x \and y} \and \inferrule{p}{q}
+\end{mathpar}
+Inline \inferrule{m \and n}{o} rule.
+\end{document}

@@ -1,0 +1,24 @@
+% mechanism: as mathpartir_mathpar_rules_wrap: `{mathpar}`'s `\and` is breakable space between its rules
+%   (mathpartir.sty:66, 70-85), `\\\\` stacks a rule's premises (:196-199)
+% witness: 2210.05420 (S4.Ex3/S4.Ex5 shape; ar5iv issue 370)
+% oracle:  pdflatex (TL 2025) 0 errors, 0 Overfull: the stacked rule, then the four others, each on a line of its own
+%   (the paragraph wrapped at the line's width)
+% engines: rust MAIN1317 = one display formula of five fractions and four " and ", 1395 px wide; Perl: no binding
+% expect:  0 errors, 1 warning (the stub's missing_file); five formulas in one centred paragraph, separated by space
+% status:  RED (MAIN1317) -> GREEN (MPRBREAKS)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{mathpartir}
+\begin{document}
+\begin{mathpar}
+\inferrule{AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA \\\\ BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB \\\\ CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC}{D}
+\and
+\inferrule{EEEEEEEEEEEEEEEEEEEEEEEEE}{E}
+\and
+\inferrule{GGGGGGGGGGGGGGGGGGGGGGGGG}{G}
+\and
+\inferrule{JJJJJJJJJJJJJJJJJJJJJJJJJ}{J}
+\and
+\inferrule{KKKKKKKKKKKKKKKKKKKKKKKKK}{K}
+\end{mathpar}
+\end{document}

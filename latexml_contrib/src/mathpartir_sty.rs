@@ -22,20 +22,31 @@
 //! Stub the public API as faithful enough wrappers — inference
 //! rules render as a vertical `numerator / line / denominator`
 //! frac-style — so the raw file is skipped and the document
-//! continues. Lost fidelity: precise label placement, multi-rule
-//! `\and` separation. Gained: error-free conversion + readable
-//! inference rules.
+//! continues. A `{mathpar}` is a centred paragraph of one formula per
+//! rule, which wraps at the column's width as TeX's paragraph does
+//! (2210.05420, 2210.00758), and `\\\\` stacks a rule's premise rows.
+//! Still lost: the wrapping of one rule's pieces at `\hsize`
+//! (`\mpr@hovbox`, mathpartir.sty:204-222: they stay on one row), the
+//! label's place above the rule, `\mprset`'s and the environments'
+//! layout keys; a rule's `tex` starts with the math style in force at the
+//! break before it (also where an environment that set it closes inside
+//! the rule) and names no other font, colour or style switch made before
+//! it, which still applies to the rule's content. Rules in a brace group
+//! of the body are one formula, as they are one atom in TeX. Gained:
+//! error-free conversion + readable inference rules.
 use latexml_package::prelude::*;
 
 // mathpartir lays out the `\\`-separated pieces of a rule's premises AND conclusion side by side (mathpartir.sty:305,
 // :133-146 `\mpr@makelist`); in our `\frac` each top-level `\\` becomes `\quad`, as raw it errs in `\frac`, starts a
-// row in `gather*` (1702.02972) or ends a `p{}` cell's row with math open (1706.02701). A `\\` inside a group or an
-// environment stays (braced `cases`, 2604.09165; an unbraced `array`, rows in mathpartir 1.1.1, 1703.06021). A `[dim]`
-// after `\\` is skipped when its `]` closes in the piece, though mathpartir prints it
-// (RED mathpartir_row_break_spacing_red).
+// row in `gather*` (1702.02972) or ends a `p{}` cell's row with math open (1706.02701). An empty piece (`\\\\`) ends a
+// row, the rows stack as a one-column array (:196-199; 2210.05420). A `\\` inside a group or an environment stays
+// (braced `cases`, 2604.09165; an unbraced `array`, rows in mathpartir 1.1.1, 1703.06021). A `[dim]` after `\\` is
+// skipped when its `]` closes in the piece, though mathpartir prints it (RED mathpartir_row_break_spacing_red).
 fn split_rows(arg: Tokens, out: &mut Vec<Token>) {
   let toks = arg.unlist();
   let is_other = |t: &Token, c: &str| t.get_catcode() == Catcode::OTHER && t.to_string() == c;
+  // The pieces of each row; a piece is `None` where nothing at all stood between two `\\`.
+  let mut pieces: Vec<Option<Vec<Token>>> = vec![None];
   let (mut depth, mut envs) = (0usize, 0usize);
   let mut i = 0;
   while i < toks.len() {
@@ -49,16 +60,48 @@ fn split_rows(arg: Tokens, out: &mut Vec<Token>) {
     }
     i += 1;
     if depth > 0 || envs > 0 || t != T_CS!("\\\\") {
-      out.push(t);
+      pieces.last_mut().unwrap().get_or_insert_default().push(t);
       continue;
     }
-    out.push(T_CS!("\\quad"));
+    pieces.push(None);
     if i < toks.len()
       && is_other(&toks[i], "[")
       && let Some(close) = dim_close(&toks[i..])
     {
+      // (a skipped `[dim]` leaves a piece, not an empty one)
+      pieces.last_mut().unwrap().get_or_insert_default();
       i += close + 1;
     }
+  }
+  // mathpartir.sty:196-199: an empty piece (`\\\\`) ends a row, the next pieces stack below it (`\mpr@htovlist`); an
+  // empty row (a leading, trailing or tripled `\\`) is only a strut, dropped here.
+  let mut rows: Vec<Vec<Vec<Token>>> = vec![Vec::new()];
+  for piece in pieces {
+    match piece {
+      Some(piece) => rows.last_mut().unwrap().push(piece),
+      None => rows.push(Vec::new()),
+    }
+  }
+  rows.retain(|row| !row.is_empty());
+  let stacked = rows.len() > 1;
+  if stacked {
+    out.extend(TokenizeInternal!(r"\begin{array}{c}").unlist());
+  }
+  for (r, row) in rows.into_iter().enumerate() {
+    // `\relax`: the next row's `[` is text, as mathpartir's `\\` reads no `[dim]` (`\@arraycr`'s `\@ifnextchar[`,
+    // latex.ltx:16583, would take `[x : A]`; 2010.14166 main.tex:1006, 2604.22210 mypaper.tex:1237).
+    if r > 0 {
+      out.extend([T_CS!("\\\\"), T_CS!("\\relax")]);
+    }
+    for (k, piece) in row.into_iter().enumerate() {
+      if k > 0 {
+        out.push(T_CS!("\\quad"));
+      }
+      out.extend(piece);
+    }
+  }
+  if stacked {
+    out.extend(TokenizeInternal!(r"\end{array}").unlist());
   }
 }
 
@@ -86,6 +129,107 @@ fn is_blank(tokens: &Tokens) -> bool {
     .all(|t| t.get_catcode() == Catcode::SPACE)
 }
 
+// Directly in the formula of a `{mathpar}`, not in a group of its own (a brace group, a box, an array cell): where
+// TeX may break the line at a break's penalty. A `\begingroup` (an environment) is no such group (Perl
+// `Stomach.pm:293` `begingroup` pushes no boxing level).
+fn at_rule() -> bool {
+  lookup_mode() == pin!("math") && lookup_int("lx@mpr@level") == get_boxing_level() as i64
+}
+
+// Whether a box opened in the `{mathpar}` formula, around a `\mbox` or a tabular cell, restored `\par` (the innermost
+// `\let\par` wins, as in TeX): a vertical box (meant for a `\parbox`, `{minipage}` or `p` cell; it also takes a plain
+// `\vbox`/`\vtop`/`\vcenter`, which keeps `\par` as the break in TeX: row MPRPARVBOX) or an alignment (the stub's own
+// stacked-rows `{array}` too: row MPRSTACKARRAY), before the formula's frame is reached. Asked in restricted horizontal
+// mode only, where an alignment is a tabular (math cells, `{array}`'s, are left to `\mpr@andcr`).
+fn par_restored() -> bool {
+  for frame in 0..undo_depth() {
+    if is_value_bound("lx@mpr@level", Some(frame)) {
+      return false;
+    }
+    let alignment = is_value_bound("Alignment", Some(frame))
+      && matches!(value_in_frame("Alignment", frame),
+        Some(Stored::Digested(d)) if matches!(d.data(), DigestedData::Alignment(_)));
+    let vertical = is_value_bound("BOUND_MODE", Some(frame))
+      && matches!(value_in_frame("BOUND_MODE", frame),
+        Some(Stored::String(mode)) if with(mode, |m| m.ends_with("vertical")));
+    if alignment || vertical {
+      return true;
+    }
+  }
+  false
+}
+
+// mathpartir.sty:66-67 `\mpr@andcr`, `\mpr@cr`, `tex` digested at once (the kernel's internal `\par`, a `\vskip` in a
+// paragraph, expects it to act there). At the formula's level it is also a break between two rules (`kind`: 1 space,
+// 2 a line break), where the formula is split at its end, and it keeps the math style in force, which the next rule
+// starts in; in a constructor's argument of the formula, which no split reaches (`\boxed{p \and q}`), it stays space.
+fn mpr_break(kind: i64, tex: &'static str) -> Result<Vec<Digested>> {
+  let sep = digest(TokenizeInternal!(tex))?;
+  if at_rule() {
+    sep.try_set_property("lx@mpr@break", kind);
+    let style = lookup_font().and_then(|f| f.get_mathstyle().map(|ms| ms.to_string()));
+    if let Some(style) = style
+      && let Some(switch) = invoke_token(&T_CS!(&s!("\\{style}style")))?
+        .into_iter()
+        .next()
+    {
+      sep.try_set_property("lx@mpr@style", Stored::Digested(switch));
+    }
+  }
+  Ok(vec![sep])
+}
+
+// The rules of the `{mathpar}` formula just ended: its body split at the breaks of its own level, each piece a formula
+// of its own (an empty one, from a leading, trailing or doubled break, dropped), and between two rules the space or
+// line break that followed the rule before (a line break winning over space).
+fn split_formula() -> Result<Vec<Digested>> {
+  let Some(math) = peek_own_box().filter(|b| b.get_property_string("mode") == "math") else {
+    return Ok(Vec::new());
+  };
+  let DigestedData::Whatsit(whatsit) = math.data() else {
+    return Ok(Vec::new());
+  };
+  let whatsit = whatsit.borrow().clone();
+  let body = whatsit.get_body()?.map(|b| b.unlist()).unwrap_or_default();
+  let kind = |d: &Digested| match d.get_property("lx@mpr@break").as_deref() {
+    Some(Stored::Int(k)) => *k,
+    _ => 0,
+  };
+  pop_own_box();
+  let trailer = whatsit.get_trailer().unwrap_or_default();
+  let mut pieces: Vec<(i64, Vec<Digested>)> = vec![(0, Vec::new())];
+  for item in body {
+    match kind(&item) {
+      0 => pieces.last_mut().unwrap().1.push(item),
+      k => pieces.push((k, match item.get_property("lx@mpr@style").as_deref() {
+        Some(Stored::Digested(switch)) => vec![switch.clone()],
+        _ => Vec::new(),
+      })),
+    }
+  }
+  let (mut out, mut pending, mut any) = (Vec::new(), 0, false);
+  for (k, mut piece) in pieces {
+    pending = pending.max(k);
+    piece.push(trailer.clone());
+    let mut formula = whatsit.clone();
+    formula.set_body(piece);
+    let formula = Digested::from(formula);
+    if formula.is_skippable() {
+      continue;
+    }
+    if any {
+      out.push(digest(TokenizeInternal!(if pending > 1 {
+        r"\newline"
+      } else {
+        r"\mpr@andcr"
+      }))?);
+    }
+    out.push(formula);
+    (any, pending) = (true, 0);
+  }
+  Ok(out)
+}
+
 // mathpartir.sty:338-373, the keys of `\inferrule*`'s options.
 const MPR_KEYS: &str = "flushleft center rewrite myfraction fraction width sep before lab Lab style rightstyle \
   leftstyle vskip narrower leftskip reduce rightskip LEFT left Left right RIGHT Right vdots after vcenter";
@@ -94,7 +238,7 @@ LoadDefinitions!({
   Warn!(
     "missing_file",
     "mathpartir.sty",
-    "mathpartir.sty is minimally stubbed — \\inferrule renders as a frac; mathpar / mathparpagebreakable wrap their body in a display equation."
+    "mathpartir.sty is minimally stubbed — \\inferrule renders as a frac; mathpar / mathparpagebreakable set each rule as a formula of a centred paragraph."
   );
   // mathpartir.sty:34 `\RequirePackage{keyval}`.
   RequirePackage!("keyval");
@@ -110,6 +254,8 @@ LoadDefinitions!({
     let mut out: Vec<Token> = Vec::new();
     out.push(T_CS!("\\ensuremath"));
     out.push(T_BEGIN!());
+    // mathpartir.sty:291 `\let \and \qquad` in the rule (no group in the `tex`).
+    out.extend(TokenizeInternal!(r"\lx@hidden@bgroup\let\and\qquad\let\hva\mpr@hva").unlist());
     out.push(T_CS!("\\frac"));
     out.push(T_BEGIN!());
     split_rows(prem, &mut out);
@@ -117,6 +263,7 @@ LoadDefinitions!({
     out.push(T_BEGIN!());
     split_rows(conc, &mut out);
     out.push(T_END!());
+    out.push(T_CS!("\\lx@hidden@egroup"));
     out.push(T_END!());
     if let Some(lab) = label
       && !is_blank(&lab) {
@@ -178,20 +325,45 @@ LoadDefinitions!({
 \def\mpr@and{\hskip \mpr@andskip}
 \def\mpr@andcr{\penalty 50\mpr@and}
 \def\mpr@cr{\penalty -10000\mpr@and}
-\def\mpr@eqno#1{\mpr@andcr #1\hskip 0em plus -1fil \penalty 10}"
+\def\mpr@eqno#1{\mpr@andcr #1\hskip 0em plus -1fil \penalty 10}
+\let\mpr@hva\empty"
   );
 
-  // `mathpar` environment: wrap body in a display equation.
-  // Optional `[keys]` consumed and discarded — we don't honour
-  // mathpartir's lineskip / column-width keys, those are
-  // typesetting hints with no HTML equivalent.
-  DefMacro!("\\mathpar []", "\\begin{equation*}");
-  DefMacro!("\\endmathpar", "\\end{equation*}");
-  // mathparpagebreakable is identical for our rendering purposes —
-  // it differs from `mathpar` only in page-break behaviour, which
-  // is irrelevant in HTML.
-  DefMacro!("\\mathparpagebreakable []", "\\begin{equation*}");
-  DefMacro!("\\endmathparpagebreakable", "\\end{equation*}");
+  // mathpartir.sty:80-100: `{mathpar}` and `{mathparpagebreakable}` set one centred paragraph of ONE display-style
+  // formula, under `\MathparBindings` (:70-77), where `\and`, `\par` and `\eqno` are breakable space (`\mpr@andcr`)
+  // and `\\` a forced line break (`\mpr@cr`), so TeX wraps the rules at the line's width. Here the formula is digested
+  // as one (one group: a definition between two rules holds to the end, 2609.16389) and split at its breaks into a
+  // formula per rule, the break the space or line break between them, so the rules wrap in HTML too (2210.05420
+  // S4.Ex3, 2210.00758 Fig. 1: one formula ran wider than the page). `[options]` are lineskip settings, no text.
+  DefMacro!("\\mathpar []", r"\begin{center}\lx@mpr@begin");
+  DefMacro!("\\endmathpar", r"\lx@mpr@end\end{center}");
+  DefMacro!("\\mathparpagebreakable []", r"\begin{center}\lx@mpr@begin");
+  DefMacro!("\\endmathparpagebreakable", r"\lx@mpr@end\end{center}");
+  DefMacro!(
+    "\\lx@mpr@begin",
+    r"\begingroup\let\and\lx@mpr@and\let\par\lx@mpr@par\let\\\lx@mpr@cr\let\eqno\lx@mpr@and\let\hva\mpr@hva
+    $\displaystyle\lx@mpr@mark"
+  );
+  DefMacro!("\\lx@mpr@end", r"\ifmmode$\fi\lx@mpr@split\endgroup");
+  // The formula's own level, where a break splits it.
+  DefPrimitive!("\\lx@mpr@mark", {
+    assign_value("lx@mpr@level", get_boxing_level() as i64, None);
+  });
+  DefPrimitive!("\\lx@mpr@split", { split_formula() });
+  DefPrimitive!("\\lx@mpr@and", { mpr_break(1, r"\mpr@andcr") });
+  DefPrimitive!("\\lx@mpr@cr", { mpr_break(2, r"\mpr@cr") });
+  // `\par` is `\mpr@andcr` in the whole formula, in its groups, environments and `\hbox`es too (a blank line in an
+  // environment of the body, 1811.02440). In a box in a rule that restores it, it is TeX's own: a paragraph box
+  // (`\@parboxrestore`, latex.ltx:16275) or a tabular (`\@array`'s `\par`, :16577, nothing in a cell), which the
+  // kernel's boxes and tabulars lack (row KERNELPARBOXRESTORE; dashbox's `\dbox` in a rule, 2604.09165).
+  DefPrimitive!("\\lx@mpr@par", {
+    let mode = lookup_mode();
+    if mode == pin!("math") || (mode == pin!("restricted_horizontal") && !par_restored()) {
+      mpr_break(1, r"\mpr@andcr")
+    } else {
+      Ok(vec![digest(TokenizeInternal!(r"\@@par"))?])
+    }
+  });
 
   // Configuration setters: silently consume their keyval argument.
   DefMacro!("\\mprset {}", "");

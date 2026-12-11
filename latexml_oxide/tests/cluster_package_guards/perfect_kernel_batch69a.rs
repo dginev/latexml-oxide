@@ -203,7 +203,8 @@ fn cases_amsstyle_explanation_is_math() {
 /// mathpartir splits a rule's premises and conclusion at their own `\\` only (mathpartir.sty:133-146, 305): a `\\` in
 /// a braced `cases` (2604.09165) or an unbraced `array` (1703.06021) is the environment's row; a conclusion's `\\` is a
 /// separator, where raw it ended a `p{}` cell's row and lost the rest of the document (1706.02701); a `[` not closed
-/// in its piece is printed. Each row: (repro, (errors, warnings), parts); the stub's one Warning stays.
+/// in its piece is printed. Each row: (repro, (errors, warnings), parts); the stub's one Warning stays. A rule in a
+/// `{mathpar}` is a display-style formula of its own (mathpartir.sty:83 `$\displaystyle`; MPRBREAKS).
 #[test]
 fn mathpartir_splits_only_its_own_row_breaks() {
   // The side-by-side pieces' fraction, their tokens and no `\\` left in the formula; not the parser's reading of them.
@@ -219,8 +220,8 @@ fn mathpartir_splits_only_its_own_row_breaks() {
       ),
       (0, 1),
       &[
-        r#"tex="\frac{o={\begin{cases}a&amp;\text{if }b\\&#10;c&amp;\text{otherwise}\end{cases}}\quad d}{e}\quad\textsc{Step}""#,
-        r#"<XMRow xml:id="S0.Ex1.m1.2.3.2.2.2"> <XMCell align="left" xml:id="S0.Ex1.m1.2.3.2.2.2.1"> <XMTok font="italic" role="UNKNOWN" xml:id="S0.Ex1.m1.5">c</XMTok> </XMCell> <XMCell align="left" xml:id="S0.Ex1.m1.2.3.2.2.2.2"> <XMText xml:id="S0.Ex1.m1.6">otherwise</XMText> </XMCell> </XMRow>"#,
+        r#"tex="\displaystyle\frac{o={\begin{cases}a&amp;\text{if }b\\&#10;c&amp;\text{otherwise}\end{cases}}\quad d}{e}\quad\textsc{Step}""#,
+        r#"<XMRow xml:id="m1.2.3.2.2.2"> <XMCell align="left" xml:id="m1.2.3.2.2.2.1"> <XMTok font="italic" role="UNKNOWN" xml:id="m1.5">c</XMTok> </XMCell> <XMCell align="left" xml:id="m1.2.3.2.2.2.2"> <XMText xml:id="m1.6">otherwise</XMText> </XMCell> </XMRow>"#,
       ],
     ),
     (
@@ -229,9 +230,9 @@ fn mathpartir_splits_only_its_own_row_breaks() {
       ),
       (0, 1),
       &[
-        r#"tex="\frac{\begin{array}[]{c}p\\&#10;q\end{array}}{\begin{array}[]{c}M\mid N\\&#10;M^{\prime}\mid N^{\prime}\end{array}}\quad\textsc{(In)}""#,
-        r#"<XMRow xml:id="S0.Ex1.m1.1.2.2">"#,
-        r#"<XMRow xml:id="S0.Ex1.m1.1.3.2">"#,
+        r#"tex="\displaystyle\frac{\begin{array}[]{c}p\\&#10;q\end{array}}{\begin{array}[]{c}M\mid N\\&#10;M^{\prime}\mid N^{\prime}\end{array}}\quad\textsc{(In)}""#,
+        r#"<XMRow xml:id="p1.m1.1.2.2">"#,
+        r#"<XMRow xml:id="p1.m1.1.3.2">"#,
       ],
     ),
     (
