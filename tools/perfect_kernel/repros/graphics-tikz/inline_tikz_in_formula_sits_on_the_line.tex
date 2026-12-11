@@ -1,0 +1,13 @@
+% witness: 2210.04202 (Construction 43), 2307.09497, 2202.12012, 2210.05420, 2001.07488 (ar5iv issues 369/370/371/373):
+%          an inline \tikz that is one token of a larger formula
+% oracle:  pdflatex 0 errors: the arrow A -> B on the text line, its baseline on B's
+% engines: rust MAIN1211 0 errors, the svg between two NBSPs in the mtext with no wrapper (Chrome wraps them onto three
+%          lines, the picture hangs below the line) and the labels' `<math>` lost; perl 0.8.8 0 errors,
+%          `<mtext><span class="ltx_inline-block"><svg class="ltx_picture">`, labels `<math class="ltx_Math">`
+% expect:  0 errors; the mtext is the wrapped svg alone; each label a whole `<math class="ltx_Math">`
+% status:  RED (MAIN1211) -> GREEN (INLINETIKZBASE)
+\documentclass{article}
+\usepackage{tikz}
+\begin{document}
+A section $s:\tikz[baseline=(Y.base)]{\node (X) {$A$}; \node (Y) at (1,0) {$B$}; \draw[->] (X) -- (Y);}$ here.
+\end{document}

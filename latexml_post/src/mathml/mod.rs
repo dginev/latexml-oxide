@@ -334,74 +334,7 @@ impl MathProcessor for MathML {
   }
 
   fn outer_wrapper(&self, _doc: &PostDocument, xmath: &Node, conversion: NodeData) -> NodeData {
-    let mut attrs = HashMap::default();
-    // Determine display mode and alttext from parent Math element
-    // Port of MathML::outerWrapper (L77-100)
-    if let Some(math) = xmath.get_parent() {
-      let mode = math
-        .get_attribute("mode")
-        .unwrap_or_else(|| "inline".to_string());
-      attrs.insert(
-        "display".to_string(),
-        if mode == "display" {
-          "block".to_string()
-        } else {
-          "inline".to_string()
-        },
-      );
-      if let Some(tex) = math.get_attribute("tex") {
-        attrs.insert("alttext".to_string(), tex);
-      }
-      if let Some(class) = math.get_attribute("class") {
-        attrs.insert("class".to_string(), class);
-      }
-
-      // Image fallback (Perl L81-87): when the `--mathimages` post-processor has
-      // rendered this formula, advertise the bitmap so a renderer without MathML
-      // support can show it. `altimg-valign` carries the baseline offset and Perl
-      // NEGATES the depth ("Note the sign!"): `imagedepth="5"` → `-5px`.
-      if let Some(src) = math.get_attribute("imagesrc").filter(|s| !s.is_empty()) {
-        attrs.insert("altimg".to_string(), src);
-        // Perl appends 'px' unconditionally once `imagesrc` is present, so a
-        // missing `imagewidth` yields the literal `"px"` rather than omitting the
-        // attribute. Mirrored: `--mathimages` always sets both dimensions, so the
-        // quirk is unreachable in practice, and diverging here would cost
-        // byte-parity for no gain.
-        attrs.insert(
-          "altimg-width".to_string(),
-          format!("{}px", math.get_attribute("imagewidth").unwrap_or_default()),
-        );
-        attrs.insert(
-          "altimg-height".to_string(),
-          format!(
-            "{}px",
-            math.get_attribute("imageheight").unwrap_or_default()
-          ),
-        );
-        // Perl-falsy depth (absent, empty, or "0") omits the attribute entirely
-        // rather than emitting a bare "-px" or "-0px".
-        if let Some(depth) = math
-          .get_attribute("imagedepth")
-          .filter(|d| !d.is_empty() && d != "0")
-        {
-          attrs.insert("altimg-valign".to_string(), format!("-{depth}px"));
-        }
-      }
-
-      // RDFa (Perl L88-90): the Math element's own value, else the XMath's.
-      // Perl's `$math->getAttribute($_) || $xmath->getAttribute($_)` is a TRUTH
-      // test, so an EMPTY value on the Math falls through to the XMath rather
-      // than shadowing it; the trailing `$val ? … : ()` then drops the pair if
-      // neither had one.
-      for key in [
-        "about", "resource", "property", "rel", "rev", "typeof", "datatype", "content",
-      ] {
-        let non_empty = |n: &Node| n.get_attribute(key).filter(|v| !v.is_empty());
-        if let Some(val) = non_empty(&math).or_else(|| non_empty(xmath)) {
-          attrs.insert(key.to_string(), val);
-        }
-      }
-    }
+    let mut attrs = math_wrapper_attributes(xmath);
 
     // ar5iv.sty.ltxml: intent=":literal" for all math elements
     if self.intent_literal {
@@ -1155,11 +1088,14 @@ pub fn pmml_text_aux(doc: &PostDocument, node: &Node, attrs: &TextAttrs) -> Vec<
           // memory — reproducible on 0710.1208 / 1110.2158 / 1605.07431).
           // Perl L1061-1063 passes no %attr through this arm — the picture is
           // its own rendering, so the surrounding math font/color does not
-          // restyle it.
+          // restyle it — and converts the picture NODE, not its children: the
+          // XSLT's `ltx:picture` (as-svg) then wraps the svg and drops the
+          // picture's whitespace, which as bare NBSPs broke the line around the
+          // svg (2210.04202, 2307.09497, 2202.12012).
           vec![NodeData::Element {
             tag:        "m:mtext".to_string(),
             attributes: None,
-            children:   convert_xm_text_content(doc, node, true),
+            children:   convert_xm_text_content(doc, true, std::slice::from_ref(node)),
           }]
         },
         _ => {
@@ -1177,8 +1113,9 @@ pub fn pmml_text_aux(doc: &PostDocument, node: &Node, attrs: &TextAttrs) -> Vec<
           // `unexpected:nested-math` and leaves the content-MathML unconverted,
           // which renders operator-first (garbled) in the browser. We instead
           // convert any nested `ltx:Math` in `rebuild_text_subtree_with_doc`
-          // below (to a self-contained inline `<m:math>` — see
-          // `nested_ltx_math_to_inline_mathml`), so a `\parbox`/`\mbox`-with-math
+          // below (its `ltx:XMath` becomes an `<m:math>`, as Perl's
+          // `convertXMTextContent` makes it — see
+          // `nested_xmath_to_mathml`), so a `\parbox`/`\mbox`-with-math
           // in math renders correctly (arXiv html_feedback #6847). Surpass-Perl;
           // see OXIDIZED_DESIGN #101.
           // Perl `my ($ignore, %mmlattr) = …` — the raw subtree is carried over
@@ -1198,42 +1135,95 @@ pub fn pmml_text_aux(doc: &PostDocument, node: &Node, attrs: &TextAttrs) -> Vec<
   }
 }
 
-/// Convert a nested `ltx:Math` — a `$...$` inside a text box (`\parbox`/`\mbox`/
-/// `\text`) that itself sits in math — into a self-contained INLINE `<m:math>`
-/// element, or `None` if the Math is empty.
-///
-/// Why a full `<m:math>` rather than the bare presentation `convert_to_pmml`
-/// returns: this node lands inside the text box's HTML (`ltx:inline-block` /
-/// `ltx:text` → `<span>`), and per HTML5's MathML text-integration-point rules a
-/// bare `<mrow>` inside that HTML is parsed as HTML and renders as flat text —
-/// not math (subscripts/superscripts/calligraphic lost). The `<math>` re-enters
-/// MathML context. Nested math is always inline (a `$...$`), so `display=inline`;
-/// `alttext`/`class` ride from the `ltx:Math`. The top-level pass gets the same
-/// wrapper from `MathProcessor::outer_wrapper`; this is its nested analogue
+/// The `m:math` wrapper's attributes, read from the XMath's `ltx:Math` parent: Perl
+/// `MathML::outerWrapper` (Post/MathML.pm L77-97), less the processor's own `intent`. Shared
+/// by `outer_wrapper` and the nested math of an `m:mtext` (`nested_xmath_to_mathml`).
+fn math_wrapper_attributes(xmath: &Node) -> HashMap<String, String> {
+  let mut attrs = HashMap::default();
+  // Determine display mode and alttext from parent Math element
+  // Port of MathML::outerWrapper (L77-100)
+  if let Some(math) = xmath.get_parent() {
+    let mode = math
+      .get_attribute("mode")
+      .unwrap_or_else(|| "inline".to_string());
+    attrs.insert(
+      "display".to_string(),
+      if mode == "display" {
+        "block".to_string()
+      } else {
+        "inline".to_string()
+      },
+    );
+    if let Some(tex) = math.get_attribute("tex") {
+      attrs.insert("alttext".to_string(), tex);
+    }
+    if let Some(class) = math.get_attribute("class") {
+      attrs.insert("class".to_string(), class);
+    }
+
+    // Image fallback (Perl L81-87): when the `--mathimages` post-processor has
+    // rendered this formula, advertise the bitmap so a renderer without MathML
+    // support can show it. `altimg-valign` carries the baseline offset and Perl
+    // NEGATES the depth ("Note the sign!"): `imagedepth="5"` → `-5px`.
+    if let Some(src) = math.get_attribute("imagesrc").filter(|s| !s.is_empty()) {
+      attrs.insert("altimg".to_string(), src);
+      // Perl appends 'px' unconditionally once `imagesrc` is present, so a
+      // missing `imagewidth` yields the literal `"px"` rather than omitting the
+      // attribute. Mirrored: `--mathimages` always sets both dimensions, so the
+      // quirk is unreachable in practice, and diverging here would cost
+      // byte-parity for no gain.
+      attrs.insert(
+        "altimg-width".to_string(),
+        format!("{}px", math.get_attribute("imagewidth").unwrap_or_default()),
+      );
+      attrs.insert(
+        "altimg-height".to_string(),
+        format!(
+          "{}px",
+          math.get_attribute("imageheight").unwrap_or_default()
+        ),
+      );
+      // Perl-falsy depth (absent, empty, or "0") omits the attribute entirely
+      // rather than emitting a bare "-px" or "-0px".
+      if let Some(depth) = math
+        .get_attribute("imagedepth")
+        .filter(|d| !d.is_empty() && d != "0")
+      {
+        attrs.insert("altimg-valign".to_string(), format!("-{depth}px"));
+      }
+    }
+
+    // RDFa (Perl L88-90): the Math element's own value, else the XMath's.
+    // Perl's `$math->getAttribute($_) || $xmath->getAttribute($_)` is a TRUTH
+    // test, so an EMPTY value on the Math falls through to the XMath rather
+    // than shadowing it; the trailing `$val ? … : ()` then drops the pair if
+    // neither had one.
+    for key in [
+      "about", "resource", "property", "rel", "rev", "typeof", "datatype", "content",
+    ] {
+      let non_empty = |n: &Node| n.get_attribute(key).filter(|v| !v.is_empty());
+      if let Some(val) = non_empty(&math).or_else(|| non_empty(xmath)) {
+        attrs.insert(key.to_string(), val);
+      }
+    }
+  }
+  attrs
+}
+
+/// Convert the `ltx:XMath` of a nested `ltx:Math` — a `$...$` inside a text box
+/// (`\parbox`/`\mbox`/`\text`) or a picture that itself sits in math — into an
+/// `<m:math>`, the `ltx:Math` kept around it: Perl `convertXMTextContent` (Post.pm
+/// L466-470) converts an `ltx:XMath` and wraps it with `outerWrapper`, copying every
+/// other element. Both XSLT modes route an `ltx:Math` holding an `m:math` to a `<math>`
+/// (`ltx:Math` as-MathML; `ltx:*` copy-foreign in an svg `foreignObject`), which
+/// re-enters MathML inside the HTML `<span>` of an inline-block or a picture label
 /// (arXiv html_feedback #6847 / OXIDIZED_DESIGN #101).
-fn nested_ltx_math_to_inline_mathml(doc: &PostDocument, math_node: &Node) -> Option<NodeData> {
-  let inner = match doc.findnode_at("ltx:XMath", math_node) {
-    Some(xmath) => presentation::convert_to_pmml(doc, &xmath),
-    // No XMath left => already converted on an earlier pass; its `<m:math>` is
-    // already a full element, so reuse it as-is.
-    None => {
-      return element_child_named(math_node, MML_URI, "math")
-        .and_then(|mml| rebuild_text_subtree_with_doc(&mml, true, Some(doc)));
-    },
-  };
-  let mut attrs: HashMap<String, String> = HashMap::default();
-  attrs.insert("display".to_string(), "inline".to_string());
-  if let Some(tex) = math_node.get_attribute("tex") {
-    attrs.insert("alttext".to_string(), tex);
-  }
-  if let Some(class) = math_node.get_attribute("class") {
-    attrs.insert("class".to_string(), class);
-  }
-  Some(NodeData::Element {
+fn nested_xmath_to_mathml(doc: &PostDocument, xmath: &Node) -> NodeData {
+  NodeData::Element {
     tag:        "m:math".to_string(),
-    attributes: Some(attrs),
-    children:   vec![inner],
-  })
+    attributes: Some(math_wrapper_attributes(xmath)),
+    children:   vec![presentation::convert_to_pmml(doc, xmath)],
+  }
 }
 
 /// Eagerly materialize an XMText-or-picture subtree into owned NodeData.
@@ -1249,18 +1239,14 @@ fn nested_ltx_math_to_inline_mathml(doc: &PostDocument, math_node: &Node) -> Opt
 ///
 /// When `convert_spaces` is true, leading/trailing whitespace on text
 /// nodes is replaced with NBSP so the rendered MathML does not collapse
-/// the space. A nested `ltx:Math` (a `$...$` inside a text box that itself
-/// sits in math) is CONVERTED to presentation MathML by
-/// `rebuild_text_subtree_with_doc` rather than cloned raw — see the
-/// reentrancy note there (arXiv html_feedback #6847); Perl leaves it raw and
-/// warns `unexpected:nested-math`, which renders operator-first (garbled).
+/// the space. The `ltx:XMath` of a nested `ltx:Math` is converted to an
+/// `m:math` (`nested_xmath_to_mathml`), as Perl does here.
 pub fn convert_xm_text_content(
   doc: &PostDocument,
-  node: &Node,
   convert_spaces: bool,
+  nodes: &[Node],
 ) -> Vec<NodeData> {
-  node
-    .get_child_nodes()
+  nodes
     .iter()
     .filter_map(|c| rebuild_text_subtree_with_doc(c, convert_spaces, Some(doc)))
     .collect()
@@ -1307,20 +1293,19 @@ pub fn rebuild_text_subtree_with_doc(
       Some(NodeData::Text(text))
     },
     Some(NodeType::ElementNode) => {
-      // A nested `ltx:Math` — a `$...$` inside a \parbox/\mbox/inline-block that
-      // itself sits in math. The top-level pass skipped it
+      // The XMath of a nested `ltx:Math` — a `$...$` inside a \parbox/\mbox/
+      // picture that itself sits in math. The top-level pass skipped it
       // (`//ltx:Math[not(ancestor::ltx:Math)]`), so cloning it verbatim leaks
-      // unconverted `<ltx:XMath>` content-MathML into the HTML, which the browser
-      // renders in operator-first document order (garbled, arXiv html_feedback
-      // #6847 / arXiv:2608.05024). Convert it here instead. Needs `doc` for
-      // URI→prefix + the ancestor style/font context; the doc-less
-      // `rebuild_text_subtree` callers keep the verbatim clone (they never carry
-      // nested math). See OXIDIZED_DESIGN #101.
+      // unconverted content-MathML into the HTML, which the browser renders in
+      // operator-first document order (garbled, arXiv html_feedback #6847 /
+      // arXiv:2608.05024). Convert it here, as Perl's `convertXMTextContent`
+      // (Post.pm L466-470); the `ltx:Math` around it is copied below. Needs
+      // `doc` for URI→prefix + the ancestor style/font context. See
+      // OXIDIZED_DESIGN #101.
       if let Some(d) = doc
-        && d.get_qname(node).as_deref() == Some("ltx:Math")
-        && let Some(mml) = nested_ltx_math_to_inline_mathml(d, node)
+        && d.get_qname(node).as_deref() == Some("ltx:XMath")
       {
-        return Some(mml);
+        return Some(nested_xmath_to_mathml(d, node));
       }
       let tag = {
         let local = node.get_name();
