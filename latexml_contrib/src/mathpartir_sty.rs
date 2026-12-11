@@ -28,8 +28,10 @@
 //! Still lost: the wrapping of one rule's pieces at `\hsize`
 //! (`\mpr@hovbox`, mathpartir.sty:204-222: they stay on one row), the
 //! label's place above the rule, `\mprset`'s and the environments'
-//! layout keys; a rule's `tex` names only the math style it starts in,
-//! not a font switch made in a rule before it. Rules in a brace group
+//! layout keys; a rule's `tex` starts with the math style in force at the
+//! break before it (also where an environment that set it closes inside
+//! the rule) and names no other font, colour or style switch made before
+//! it, which still applies to the rule's content. Rules in a brace group
 //! of the body are one formula, as they are one atom in TeX. Gained:
 //! error-free conversion + readable inference rules.
 use latexml_package::prelude::*;
@@ -86,8 +88,10 @@ fn split_rows(arg: Tokens, out: &mut Vec<Token>) {
     out.extend(TokenizeInternal!(r"\begin{array}{c}").unlist());
   }
   for (r, row) in rows.into_iter().enumerate() {
+    // `\relax`: the next row's `[` is text, as mathpartir's `\\` reads no `[dim]` (`\@arraycr`'s `\@ifnextchar[`,
+    // latex.ltx:16583, would take `[x : A]`; 2010.14166 main.tex:1006, 2604.22210 mypaper.tex:1237).
     if r > 0 {
-      out.push(T_CS!("\\\\"));
+      out.extend([T_CS!("\\\\"), T_CS!("\\relax")]);
     }
     for (k, piece) in row.into_iter().enumerate() {
       if k > 0 {
@@ -130,6 +134,28 @@ fn is_blank(tokens: &Tokens) -> bool {
 // `Stomach.pm:293` `begingroup` pushes no boxing level).
 fn at_rule() -> bool {
   lookup_mode() == pin!("math") && lookup_int("lx@mpr@level") == get_boxing_level() as i64
+}
+
+// Whether a box opened in the `{mathpar}` formula, around a `\mbox` or a tabular cell, restored `\par` (the innermost
+// `\let\par` wins, as in TeX): a vertical box (a `\parbox`, `{minipage}` or `p` cell; a raw `\vbox` loops in TeX) or an
+// alignment, before the formula's frame is reached. Asked in restricted horizontal mode only, where an alignment is a
+// tabular (TeX allows no `\halign` there; math cells, `{array}`'s, are left to `\mpr@andcr`).
+fn par_restored() -> bool {
+  for frame in 0..undo_depth() {
+    if is_value_bound("lx@mpr@level", Some(frame)) {
+      return false;
+    }
+    let alignment = is_value_bound("Alignment", Some(frame))
+      && matches!(value_in_frame("Alignment", frame),
+        Some(Stored::Digested(d)) if matches!(d.data(), DigestedData::Alignment(_)));
+    let vertical = is_value_bound("BOUND_MODE", Some(frame))
+      && matches!(value_in_frame("BOUND_MODE", frame),
+        Some(Stored::String(mode)) if with(mode, |m| m.ends_with("vertical")));
+    if alignment || vertical {
+      return true;
+    }
+  }
+  false
 }
 
 // mathpartir.sty:66-67 `\mpr@andcr`, `\mpr@cr`, `tex` digested at once (the kernel's internal `\par`, a `\vskip` in a
@@ -326,12 +352,12 @@ LoadDefinitions!({
   DefPrimitive!("\\lx@mpr@and", { mpr_break(1, r"\mpr@andcr") });
   DefPrimitive!("\\lx@mpr@cr", { mpr_break(2, r"\mpr@cr") });
   // `\par` is `\mpr@andcr` in the whole formula, in its groups, environments and `\hbox`es too (a blank line in an
-  // environment of the body, 1811.02440). In a paragraph of a box in a rule it is TeX's own: such a box restores it
-  // (`\@parboxrestore`, latex.ltx:16275, missing from the kernel's `\parbox`/`{minipage}`, row KERNELPARBOXRESTORE;
-  // dashbox's `\dbox` in a rule, 2604.09165).
+  // environment of the body, 1811.02440). In a box in a rule that restores it, it is TeX's own: a paragraph box
+  // (`\@parboxrestore`, latex.ltx:16275) or a tabular (`\@array`'s `\par`, :16577, nothing in a cell), which the
+  // kernel's boxes and tabulars lack (row KERNELPARBOXRESTORE; dashbox's `\dbox` in a rule, 2604.09165).
   DefPrimitive!("\\lx@mpr@par", {
     let mode = lookup_mode();
-    if mode == pin!("math") || mode == pin!("restricted_horizontal") {
+    if mode == pin!("math") || (mode == pin!("restricted_horizontal") && !par_restored()) {
       mpr_break(1, r"\mpr@andcr")
     } else {
       Ok(vec![digest(TokenizeInternal!(r"\@@par"))?])

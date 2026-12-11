@@ -220,3 +220,61 @@ fn mathpar_par_in_groups_is_space() {
     ),
   ]);
 }
+
+/// A tabular or a paragraph box in a rule restores `\par` (`\@array`'s, latex.ltx:16577; `\@arrayparboxrestore`'s and
+/// `\@parboxrestore`'s `\@@par`, :16272-16288): nothing in a tabular cell and in an `\mbox` of a cell or of a parbox's
+/// or minipage's paragraph, a paragraph end in a p cell and a parbox; a `{mathpar}` in such a box rebinds it (space).
+#[test]
+fn mathpar_par_restored_in_tabular_and_parbox() {
+  let xml = xml_of(repro!("mathpartir_mathpar_par_restored"));
+  assert_eq!(xml_elements(&xml, "text", &[]), [
+    r#"<text xml:id="p1.1.1.1.1.1">aabb</text>"#,
+    r#"<text xml:id="p1.1.1.2.1.1">cc</text>"#,
+    r#"<text xml:id="p2.1.1.1.1.1">ffgg</text>"#,
+    r#"<text xml:id="p2.1.2.1.1">iijj</text>"#,
+    r#"<text xml:id="p3.1.1.1.1">nnoo</text>"#,
+    "<text class=\"ltx_markedasmath\" xml:id=\"p4.1.1.1.1.1.1\">pp\u{2003}\u{2003}qq</text>",
+  ]);
+  assert_eq!(
+    xml_elements(&xml, "inline-block", &[r#"width="56.9pt""#]),
+    [
+      r#"<inline-block vattach="top" width="56.9pt" xml:id="p1.1.2.1.1.1"><p xml:id="p1.1.2.1.1.1.1">dd</p><p xml:id="p1.1.2.1.1.1.2">ee</p></inline-block>"#
+    ]
+  );
+  assert_eq!(
+    xml_elements(&xml, "inline-block", &[r#"width="85.4pt""#]),
+    [
+      r#"<inline-block class="ltx_markedasmath ltx_parbox" vattach="middle" width="85.4pt" xml:id="p2.1.2"><p xml:id="p2.1.2.1">hh <text xml:id="p2.1.2.1.1">iijj</text> kk</p><p xml:id="p2.1.2.2">ll</p></inline-block>"#,
+      r#"<inline-block class="ltx_markedasmath ltx_minipage" vattach="middle" width="85.4pt" xml:id="p3.1.1"><p xml:id="p3.1.1.1">mm <text xml:id="p3.1.1.1.1">nnoo</text></p></inline-block>"#,
+    ]
+  );
+  assert_eq!(element_count(&xml, "Math", &[]), 4, "{xml}");
+}
+
+/// mathpartir's `\\` reads no `[dim]` (mathpartir.sty:133-146), so a piece starting with `[` after `\\ ` or `\\\\ `,
+/// or a premise or conclusion starting with it, keeps its brackets; the stacked rows' `\\` takes none of them as its
+/// spacing (2010.14166 `\\\\ [x : A, …]`, 2604.22210 `\\\\ [N_{…}(ret)]^{…}_{…}`). Every bracketed text, in order.
+#[test]
+fn inferrule_rows_keep_bracketed_text() {
+  let xml = xml_of(repro!("mathpartir_stacked_rows_bracket_text"));
+  let tokens: Vec<String> = xml_elements(&xml, "XMTok", &[])
+    .iter()
+    .map(|t| text(t))
+    .filter(|t| !t.is_empty())
+    .collect();
+  let mut bracketed = Vec::new();
+  let mut tokens = tokens.iter();
+  while tokens.any(|t| t == "[") {
+    let inside: Vec<&str> = tokens
+      .by_ref()
+      .take_while(|t| *t != "]")
+      .map(String::as_str)
+      .collect();
+    bracketed.push(inside.join(" "));
+  }
+  assert_eq!(
+    bracketed,
+    ["a", "b", "c", "d", "e", "f", "g", "\u{2062} N 1 ( r )"],
+    "{xml}"
+  );
+}
