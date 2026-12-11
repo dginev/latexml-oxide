@@ -33,7 +33,17 @@ LONG_TAIL:
     section's number (past an `\intertext` or `\noalign` between them too, AMSNONUMLABEL round 3):
     `\section{One}\section{Two}\begin{align}\label{a} x &= 1, \nonumber \\ \end{align} See \ref{a}.`:
     pdflatex "See 1.", ours "See 2." (witnesses 2606.12409 eq:N3_pfaffian pdflatex 10, ours "A"; 1810.05854 Qeor3
-    pdflatex 18, ours "IV B"; same on main); 1
+    pdflatex 18, ours "IV B"; same on main). Also: inside `{subequations}` it prints the previous subnumber ("1a" where
+    pdflatex prints "1b"), and the link lands on the last real row even when the `\label` sat on an earlier one (review
+    probes scratch_revAMSNONUMLABEL3/p/x04, q27, x11); 1
+  - LEADINTERTEXTNUM — [binding] a leading `\intertext` in an `{align}` uses up an equation number:
+    `\begin{align} \intertext{w} \label{a} \end{align} \begin{align} e&=5\label{e}\end{align}` pdflatex prints (1), (2) with
+    a=1 e=2, ours (2), (3) with a=2 e=3 (Perl prints only (3)); same on main (review probe x10); 1
+  - GATHERINTERTEXTLABEL — [binding] `{gather}` with `\label{a}\nonumber \\ \intertext{w}`: pdflatex carries the label on to
+    the next display's numbered row (a=2); ours links a's own row (the text "2" matches by coincidence); same on main
+    (review probe x06); 1
+  - NTHMTHMMARKSLABEL — [binding] ntheorem `[amsmath,thmmarks]`, a waiting label after a numbered row prints "1" where
+    pdflatex prints the section's "2"; same on main (review probe y01); 1
   - GATHERNNLABEL — [binding] a `\label` on a `\nonumber` row of `{gather}` names the step current where the display
     started (the cell group restored `\@currentlabel`: the section's), ours prints the next row's number:
     `\section{One}\begin{gather} x = 1 \\ y = 2 \label{a5}\nonumber \\ z = 3 \end{gather} See \ref{a5}.`:
