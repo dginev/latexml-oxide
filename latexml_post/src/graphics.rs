@@ -1900,7 +1900,8 @@ impl Graphics {
   /// `svg_convert_timeout_secs`) and an output-size cap
   /// (`MAX_SVG_OUTPUT_BYTES`): a converter still running after the deadline
   /// is SIGKILLed, and oversized output is discarded — either way we fall
-  /// through to the next converter, then to raster.
+  /// through to the next converter, then to raster. A mutool render holding a CMYK JPEG is
+  /// redrawn by pdftocairo, or kept for the caller to refuse where pdftocairo fails.
   fn convert_image_svg(source: &str, dest: &str, page: Option<u32>) -> bool {
     let alias = Self::reachable_source(source);
     let source = Self::file_arg(
@@ -1926,8 +1927,21 @@ impl Graphics {
     // pulls a GTK/X11 stack, is 20-40× slower, and is timeout-prone, while
     // adding no real coverage — when both converters above fail, the worker
     // rasterizes to PNG anyway.
-    Self::convert_image_svg_mutool(source, dest, page)
-      || Self::convert_image_svg_pdftocairo(source, dest, page)
+    if !Self::convert_image_svg_mutool(source, dest, page) {
+      return Self::convert_image_svg_pdftocairo(source, dest, page);
+    }
+    // mutool 1.27 writes a CMYK image as a 4-component JPEG of plain CMYK under an Adobe marker, which
+    // browsers paint inverted (1611.08097, ar5iv issue 361); pdftocairo writes it as an RGB PNG. Where
+    // pdftocairo fails, mutool's render stays for the caller to refuse (`svg_has_cmyk_jpeg`, OD #1034).
+    if !std::fs::read(dest).is_ok_and(|bytes| svg_has_cmyk_jpeg(&String::from_utf8_lossy(&bytes))) {
+      return true;
+    }
+    let cairo = crate::writer::Staged::beside(Path::new(dest));
+    let cairo_path = cairo.path().to_string_lossy();
+    if Self::convert_image_svg_pdftocairo(source, &cairo_path, page) {
+      let _ = cairo.install(Path::new(dest));
+    }
+    true
   }
 
   /// Maximum acceptable SVG output size from a vector conversion. Above
@@ -3170,6 +3184,57 @@ fn data_uri_pixels(uri: &str) -> Option<(usize, usize)> {
   })
 }
 
+/// Whether a base64 `data:image/jpeg` URI in `text` holds a 4-component (CMYK or YCCK) JPEG: browsers read
+/// one as Adobe-inverted CMYK and paint mutool's plain CMYK near black (1611.08097, ar5iv issue 361).
+fn svg_has_cmyk_jpeg(text: &str) -> bool {
+  text.match_indices("data:").any(|(at, _)| {
+    let Some((meta, data)) = text[at + "data:".len()..].split_once(',') else {
+      return false;
+    };
+    // A JPEG's frame header may sit past its metadata, as in `data_uri_pixels`.
+    meta
+      .strip_suffix(";base64")
+      .is_some_and(|mime| mime.eq_ignore_ascii_case("image/jpeg"))
+      && [4096, usize::MAX]
+        .into_iter()
+        .find_map(|limit| jpeg_components(&base64_prefix(data, limit)))
+        == Some(4)
+  })
+}
+
+/// The component count of a JPEG's first frame header (SOFn), reached by walking the marker segments
+/// (ITU T.81 B.1.1: `0xFF` fill bytes, standalone `RSTn`/`TEM`, every other segment length-prefixed);
+/// `None` where `bytes` ends or the scan starts first.
+fn jpeg_components(bytes: &[u8]) -> Option<u8> {
+  if bytes.get(..2)? != [0xFF, 0xD8] {
+    return None;
+  }
+  let mut at = 2;
+  loop {
+    if *bytes.get(at)? != 0xFF {
+      return None;
+    }
+    while *bytes.get(at)? == 0xFF {
+      at += 1;
+    }
+    let marker = bytes[at];
+    at += 1;
+    match marker {
+      // SOF0-SOF15 but DHT (C4), JPG (C8) and DAC (CC): length, precision, height, width, Nf.
+      0xC0..=0xCF if !matches!(marker, 0xC4 | 0xC8 | 0xCC) => return bytes.get(at + 7).copied(),
+      0x01 | 0xD0..=0xD7 => {},
+      0x00 | 0xD8..=0xDA => return None,
+      _ => {
+        let length = usize::from(u16::from_be_bytes([*bytes.get(at)?, *bytes.get(at + 1)?]));
+        if length < 2 {
+          return None;
+        }
+        at += length;
+      },
+    }
+  }
+}
+
 /// Decode base64 `data` (whitespace skipped) up to `limit` bytes.
 fn base64_prefix(data: &str, limit: usize) -> Vec<u8> {
   let mut out = Vec::new();
@@ -3487,6 +3552,17 @@ impl Processor for Graphics {
                           source,
                           pixels.map_or("?".to_string(), |(w, h)| format!("{w}x{h}")),
                           scale.map_or("?".to_string(), |s| format!("{s:.2}"))
+                        );
+                        break 'svg None;
+                      }
+                      // mutool's render when pdftocairo could not replace it, or one cached before.
+                      if svg_has_cmyk_jpeg(&text) {
+                        Info!(
+                          "shell",
+                          "svg",
+                          "Graphics: the vector render of {} holds a CMYK JPEG, which browsers \
+                           paint inverted; using a PNG",
+                          source
                         );
                         break 'svg None;
                       }
@@ -6348,6 +6424,167 @@ endobj
     } else {
       eprintln!(
         "SKIP small_raster_pdf's PNG output check: {} not on PATH (the SVG drop is still checked)",
+        gs_program()
+      );
+    }
+  }
+
+  /// The JPEG component count comes from the first frame header the marker walk reaches: an APPn
+  /// payload that spells a SOF2 of 4 components, a DHT (`C4`, not a frame) and `0xFF` fill bytes
+  /// are stepped over; a header cut short, a scan first or no SOI reads nothing. The SVG scan finds
+  /// the 4-component JPEG among base64 `data:` URIs only (1611.08097, ar5iv issue 361).
+  #[test]
+  fn jpeg_components_walks_the_marker_segments() {
+    let jpeg = |head: &[u8], components: u8| {
+      let mut bytes = vec![0xFF, 0xD8];
+      bytes.extend_from_slice(head);
+      bytes.extend_from_slice(b"\xFF\xEE\x00\x0EAdobe\x00\x64\x00\x00\x00\x00\x02");
+      bytes.extend_from_slice(b"\xFF\xE1\x00\x0E\xFF\xC2\x00\x11\x08\x00\x10\x00\x10\x04\xFF\xDA");
+      bytes.extend_from_slice(b"\xFF\xC4\x00\x03\xAA\xFF\xFF\xFF\xC0");
+      bytes.extend_from_slice(&[0, 8 + 3 * components, 8, 0, 0x50, 0, 0x78, components]);
+      bytes
+    };
+    assert_eq!(jpeg_components(&jpeg(b"", 3)), Some(3));
+    assert_eq!(jpeg_components(&jpeg(b"", 4)), Some(4));
+    assert_eq!(jpeg_components(&jpeg(b"\xFF\x01\xFF\xD3", 1)), Some(1));
+    let whole = jpeg(b"", 4);
+    assert_eq!(jpeg_components(&whole[..whole.len() - 1]), None);
+    assert_eq!(jpeg_components(&whole[2..]), None);
+    assert_eq!(
+      jpeg_components(&jpeg(b"\xFF\xDA\x00\x02", 4)),
+      None,
+      "a scan before any frame"
+    );
+    // The same headers as base64 (whitespace inside is skipped, as mutool breaks its lines).
+    const RGB: &str =
+      "/9j/7gAOQWRvYmUAZAAAAAAC/+EADv/CABEIABAAEAT/2v/EAAOq////wAARCABQAHgDAAAAAAAAAAAA";
+    const CMYK: &str =
+      "/9j/7gAOQWRvYmUAZAAAAAAC/+EADv/CABEIABAAEAT/2v/E\nAAOq////wAAUCABQAHgEAAAAAAAAAAAAAAAA";
+    let svg = |uri: &str| format!(r#"<svg><image width="9" height="9" xlink:href="{uri}"/></svg>"#);
+    let rows = [
+      (format!("data:image/jpeg;base64,{CMYK}"), true),
+      (format!("data:image/JPEG;base64,\n{CMYK}"), true),
+      (format!("data:image/jpeg;base64,{RGB}"), false),
+      (format!("data:image/png;base64,{CMYK}"), false),
+      (format!("data:image/jpeg,{CMYK}"), false),
+      (
+        format!(
+          "data:image/jpeg;base64,{RGB}\"/><image xlink:href=\"data:image/jpeg;base64,{CMYK}"
+        ),
+        true,
+      ),
+    ];
+    for (uri, cmyk) in rows {
+      assert_eq!(svg_has_cmyk_jpeg(&svg(&uri)), cmyk, "{uri}");
+    }
+  }
+
+  /// A PDF figure holding a CMYK JPEG, written the Illustrator way (no `/Decode`, Adobe APP14) or
+  /// by pdfTeX (`/Decode [1 0 1 0 1 0 1 0]`), leaves the SVG path with no 4-component JPEG and an
+  /// RGB PNG in its place (pdftocairo's render): mutool 1.27 writes it as plain CMYK a browser
+  /// paints inverted (1611.08097, ar5iv issue 361; OD #1034). An RGB JPEG keeps mutool's render
+  /// byte for byte. With pdftocairo failing, mutool's render is refused and the figure takes the
+  /// PNG path with one Info. Fixtures: `tests/fixtures/{cmyk,rgb}_jpeg_pdftex.tex`,
+  /// `cmyk_jpeg_adobe.pdf`.
+  #[cfg(unix)]
+  #[test]
+  fn cmyk_jpeg_pdf_svg_carries_no_cmyk_jpeg() {
+    let fixture = |name: &str| format!("{}/tests/fixtures/{name}.pdf", env!("CARGO_MANIFEST_DIR"));
+    if !(svg_tool_or_skip("mutool", "cmyk_jpeg_pdf")
+      && svg_tool_or_skip("pdftocairo", "cmyk_jpeg_pdf"))
+    {
+      return;
+    }
+    let tmp = TempDir::new("cmyk_jpeg_pdf");
+    let render = |name: &str, convert: fn(&str, &str, Option<u32>) -> bool, tag: &str| {
+      let dest = tmp.join(&format!("{name}.{tag}.svg"));
+      assert!(
+        convert(&fixture(name), dest.to_str().unwrap(), None),
+        "{name} {tag}"
+      );
+      std::fs::read_to_string(&dest).unwrap()
+    };
+    for name in ["cmyk_jpeg_adobe", "cmyk_jpeg_pdftex"] {
+      let svg = render(name, Graphics::convert_image_svg, "svg");
+      assert!(!svg_has_cmyk_jpeg(&svg), "{name}: {svg:.300}");
+      assert!(svg.contains("data:image/png;base64,"), "{name}: {svg:.300}");
+    }
+    assert_eq!(
+      render("rgb_jpeg_pdftex", Graphics::convert_image_svg, "svg"),
+      render(
+        "rgb_jpeg_pdftex",
+        Graphics::convert_image_svg_mutool,
+        "mutool"
+      ),
+      "an RGB JPEG keeps mutool's render"
+    );
+    let _ = latexml_core::util::logger::init(log::LevelFilter::Info);
+    log::set_max_level(log::LevelFilter::Info);
+    latexml_core::util::logger::bind_log();
+    let pipeline = |name: &str, dir: &str| {
+      let dir = tmp.join(dir);
+      std::fs::create_dir_all(&dir).unwrap();
+      let src = dir.join(format!("{name}.pdf"));
+      std::fs::copy(fixture(name), &src).unwrap();
+      let xml = format!(
+        r#"<document xmlns="http://dlmf.nist.gov/LaTeXML"><graphics graphic="{name}.pdf" candidates="{}"/></document>"#,
+        src.display()
+      );
+      let doc_opts = crate::document::PostDocumentOptions {
+        destination: Some(dir.join("out.html").display().to_string()),
+        source_directory: Some(dir.display().to_string()),
+        ..Default::default()
+      };
+      let doc = PostDocument::new_from_string(&xml, doc_opts).expect("parse");
+      let mut graphics =
+        Graphics::new(None, true).with_cache_policy(crate::graphics_cache::CachePolicy::Bypass);
+      let nodes = graphics.to_process(&doc);
+      assert_eq!(nodes.len(), 1);
+      let before = latexml_core::common::error::snapshot_report_counts();
+      let out = graphics.process(doc, nodes).expect("graphics process")[0].to_xml_string();
+      let after = latexml_core::common::error::snapshot_report_counts();
+      assert_eq!(
+        (after.error, after.warning),
+        (before.error, before.warning),
+        "{out}"
+      );
+      (out, dir, after.info - before.info)
+    };
+    let (out, dir, cairo_infos) = pipeline("cmyk_jpeg_pdftex", "cairo");
+    assert!(
+      out.contains(r#" imagesrc="cmyk_jpeg_pdftex.svg" "#),
+      "{out}"
+    );
+    let svg = std::fs::read_to_string(dir.join("cmyk_jpeg_pdftex.svg")).unwrap();
+    assert!(!svg_has_cmyk_jpeg(&svg) && svg.contains("data:image/png;base64,"));
+    // A pdftocairo that fails, first on PATH.
+    use std::os::unix::fs::PermissionsExt;
+    let bin = tmp.join("bin");
+    std::fs::create_dir_all(&bin).unwrap();
+    let fake = bin.join("pdftocairo");
+    std::fs::write(&fake, "#!/bin/sh\nexit 1\n").unwrap();
+    std::fs::set_permissions(&fake, std::fs::Permissions::from_mode(0o755)).unwrap();
+    let old_path = std::env::var("PATH").unwrap_or_default();
+    let mut env = EnvGuard::acquire();
+    env.set("PATH", &format!("{}:{}", bin.display(), old_path));
+    let (out, dir, infos) = pipeline("cmyk_jpeg_adobe", "nocairo");
+    drop(env);
+    assert!(
+      !out.contains(r#" imagesrc="cmyk_jpeg_adobe.svg" "#),
+      "{out}"
+    );
+    assert!(!dir.join("cmyk_jpeg_adobe.svg").exists());
+    // The refusal's Info, beside the "to process" one both runs log.
+    assert_eq!(infos, cairo_infos + 1, "{out}");
+    let raster = std::process::Command::new(gs_program())
+      .arg("--version")
+      .output()
+      .is_ok_and(|o| o.status.success());
+    if raster {
+      assert!(out.contains(r#" imagesrc="cmyk_jpeg_adobe.png" "#), "{out}");
+    } else {
+      eprintln!(
+        "SKIP cmyk_jpeg_pdf's PNG output check: {} not on PATH",
         gs_program()
       );
     }

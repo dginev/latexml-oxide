@@ -20273,6 +20273,19 @@ longer matters (the PNG path renders such a raster as main does). **Guards**:
 `native_raster_vector.tex`, a 64×64 PNG at 48 bp, stays SVG; `mixed_raster_vector.tex`, a 4×4 tile at 1 cm, takes the
 PNG path), `graphics::tests::svg_enlarged_raster_reads_every_placement`, `graphics::tests::should_try_svg_path_auto_detect`.
 
+**No 4-component JPEG in an SVG** (CMYKSVG; ar5iv issue 361, 1611.08097). mutool 1.27 writes a PDF's CMYK image
+(`/DeviceCMYK /DCTDecode`, with or without pdfTeX's `/Decode [1 0 1 0 1 0 1 0]`) into its SVG as a 4-component JPEG
+of plain CMYK under an Adobe APP14 marker; browsers read a CMYK JPEG as Adobe-inverted, so the photo paints near black
+(Chrome, and dropping the marker does not help). pdftocairo writes the same image as an RGB PNG. So
+`Graphics::convert_image_svg` keeps mutool's SVG only when no base64 `data:image/jpeg` in it has a 4-component frame
+header (`svg_has_cmyk_jpeg`, the first SOFn reached by walking the JPEG's marker segments); otherwise pdftocairo's render
+replaces it, vectors kept. Where pdftocairo fails, and for an SVG from the graphics cache, the same test at the decision
+sends the figure to the PNG path with an `Info`, as an enlarged raster. `SVG_KEY_VERSION` changed so the mutool SVGs
+cached before miss. An RGB or gray JPEG keeps mutool's SVG byte for byte; a `.jpg` included directly is copied as Perl
+copies it (`Post/Graphics.pm` L68-71). **Guards**: `graphics::tests::cmyk_jpeg_pdf_svg_carries_no_cmyk_jpeg`
+(`cmyk_jpeg_adobe.pdf`, `cmyk_jpeg_pdftex.tex`, the control `rgb_jpeg_pdftex.tex`; a failing pdftocairo on PATH),
+`graphics::tests::jpeg_components_walks_the_marker_segments`.
+
 **A sized render carries its display size** (SVGSCALE). Rule: a vector render that graphicx scales (`width`, `height`,
 `totalheight`, `scale`; Perl's parser also reads `xscale`/`yscale`, `Util/Image.pm` L166-167, which `\includegraphics`
 rejects) by positive factors has its root `width`/`height` set to the pixels the `<object>` gets, its

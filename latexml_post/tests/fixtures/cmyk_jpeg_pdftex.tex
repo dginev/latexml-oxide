@@ -1,0 +1,10 @@
+% Source of cmyk_jpeg_pdftex.pdf: `pdflatex -no-shell-escape cmyk_jpeg_pdftex.tex` (TeX Live 2025), cmyk.jpg a 120x80
+% `magick rgb.png -colorspace CMYK cmyk.jpg` (a yellow square, a red disc): pdfTeX writes it /DeviceCMYK /DCTDecode with
+% /Decode [1 0 1 0 1 0 1 0]. Its sibling cmyk_jpeg_adobe.pdf holds the same picture the Illustrator way (no /Decode,
+% Adobe APP14), written by hand. mutool writes either as a CMYK JPEG a browser paints inverted: the SVG path refuses
+% it, OD #1034; the guard is graphics::tests::cmyk_jpeg_pdf_svg_carries_no_cmyk_jpeg (1611.08097, ar5iv issue 361).
+\pdfcompresslevel=9 \pdfobjcompresslevel=2
+\pdfinfoomitdate=1 \pdftrailerid{} \pdfsuppressptexinfo=-1
+\documentclass{standalone}
+\usepackage{graphicx}
+\begin{document}\includegraphics{cmyk.jpg}\end{document}
