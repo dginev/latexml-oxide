@@ -382,9 +382,17 @@ fn cluster_listings_tail_leak_6681() {
       "internal constructor `{marker}` leaked as text — the listings tail regressed:\n{xml}"
     );
   }
-  // Both witness-table listings survive as real listings, not swallowed text.
+  // Both witness-table listings survive as real listings, not swallowed text (each `breaklines`, so its class also
+  // holds `ltx_lst_breaklines`).
   assert_eq!(
-    xml.matches(r#"class="ltx_lstlisting""#).count(),
+    xml
+      .split("<listing ")
+      .skip(1)
+      .filter(|start| start
+        .split('>')
+        .next()
+        .is_some_and(|tag| tag.contains("ltx_lstlisting")))
+      .count(),
     2,
     "both lstlisting blocks must render as listings:\n{xml}"
   );
