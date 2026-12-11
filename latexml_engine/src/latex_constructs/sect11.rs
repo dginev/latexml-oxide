@@ -1799,8 +1799,8 @@ const WAITS_FOR_A_TAG: &str = "waits_for_a_tag";
 /// An align-family `ltx:equationgroup` whose rows' labels wait for a tagged row (internal, removed at its close).
 pub const LABELS_WAIT_ATTRIBUTE: &str = "_labels_wait_for_a_tag";
 /// An amsmath row that makes its display tag (`\iftag@`: numbered, or a `\tag`, even an empty `\tag*{}` that prints
-/// nothing); internal, removed as the row closes.
-pub const ROW_TAGGED_ATTRIBUTE: &str = "_tagged";
+/// nothing); internal, removed as the row closes. (Not the alignment's `TAGGED_ROW_ATTRIBUTE`, an explicit `\tag` only.)
+pub const ROW_TAGGED_ATTRIBUTE: &str = "_makes_display_tag";
 /// The label waiting on such a group, amsmath's `\df@label` (internal, removed by the row that takes it or the close).
 const WAITING_LABEL_ATTRIBUTE: &str = "_waiting_label";
 /// amsmath's `\df@label` between displays (a state value, global as `\gdef\df@label` is): the label a display left.
