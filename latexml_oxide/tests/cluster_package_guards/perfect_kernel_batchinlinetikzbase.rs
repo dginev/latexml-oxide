@@ -76,6 +76,24 @@ fn inline_tikz_in_formula_is_the_wrapped_picture() {
   assert_eq!(picture_mtexts(&html), [
     "span.ltx_inline-block[svg.ltx_picture]"
   ]);
+  // The picture's depth below its `baseline=(Y.base)` reaches the page as the svg's `vertical-align`; its value moves
+  // with the TeX Live year, so only its presence is asserted.
+  for mtext in xml_elements(&html, "mtext", &[])
+    .into_iter()
+    .filter(|m| m.contains("<svg"))
+  {
+    let doc = roxmltree::Document::parse(&mtext).expect("a well-formed mtext");
+    let svg = doc
+      .descendants()
+      .find(|n| n.tag_name().name() == "svg")
+      .expect("an svg");
+    assert!(
+      svg
+        .attribute("style")
+        .is_some_and(|s| s.contains("vertical-align:-")),
+      "{mtext}"
+    );
+  }
   assert_eq!(label_contents(&html), [
     "<span class=\"ltx_foreignobject_content\"><math alttext=\"A\" class=\"ltx_Math\" display=\"inline\"><mi>A</mi></math></span>",
     "<span class=\"ltx_foreignobject_content\"><math alttext=\"B\" class=\"ltx_Math\" display=\"inline\"><mi>B</mi></math></span>",
