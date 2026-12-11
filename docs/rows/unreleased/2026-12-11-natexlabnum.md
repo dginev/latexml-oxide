@@ -2,6 +2,21 @@
 
 Residuals found by NATEXLABNUM's probes and its review; each is the same on main 9701d298bba.
 
+v0.8.1:
+
+  - AASNOSORT — [binding] every AAS class turns natbib's sorting off before `\@citestyle{aas}` (`\def\NAT@sort{0}\def\NAT@cmprs{0}`:
+    emulateapj.cls:184-185, aastex701.cls:6905-6906, aastex631.cls:323-324, aastex63.cls:319-320, aastex6.cls:243-244;
+    aastex.cls 5.2:133 loads natbib without `sort`), but the REVTeX binding under aastex_cls.rs passes `sort&compress`
+    (revtex4_cls.rs:178-182), so a multi-key `\citep{z,a1,bg}` prints in bibliography order where pdflatex and Perl keep
+    the source order: "(Zed 2020; Ahmad et al. 2025a; Brown & Green 2019)" (witness 1006.0775). Fix: after the
+    `\@citestyle{aas}` line set `CITE_SORTCITES` and `CITE_COMPRESS` false; 1
+  - CLASSCITESTYLE — [binding] a class binding that loads natbib must apply the class's own citation-style call, as the
+    real class does after or around natbib (audit every such binding once). First row: jfm.cls:104-109
+    `\AtBeginDocument{\@ifpackageloaded{natbib}{\bibpunct{(}{)}{;}{a}{}{,}}{}}` turns a paper's `[numbers]` into
+    author-year, which jfm_cls.rs:23 lacks, so 2410.01932 cites by number and, since natbib's numbers mode drops
+    `\natexlab`, loses its "2022a/b" letters (pdflatex "Han et al. 2022a"). Minimal input: a jfm.cls copy,
+    `\usepackage[numbers]{natbib}`, a two-entry `\natexlab` thebibliography; 2
+
 v0.8.2:
 
   - NATBIBNUMLABEL — [binding] natbib's numbers-mode bibliography label ignores `\bibnumfmt` (the kernel's `\@biblabel`,

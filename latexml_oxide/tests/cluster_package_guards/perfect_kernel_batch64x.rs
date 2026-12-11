@@ -751,7 +751,8 @@ fn bibliography_after_an_implicit_one_is_printed() {
     )],
   );
   assert_eq!(xml.matches("<bibliography ").count(), 2, "{xml}");
-  // (author-year, as every AAS class cites, aastex631.cls:333-334 `\@citestyle{aas}`: aastex_cls.rs)
+  // (author-year, as every AAS class cites, aastex701.cls:6914-6915 `\@citestyle{aas}`: aastex_cls.rs; the
+  // "(1)" list label where pdflatex prints "[1]" is row NATBIBNUMLABEL)
   assert_element(
     &xml,
     "bibliography",
