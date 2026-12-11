@@ -2220,6 +2220,10 @@ fn external_autoref_text(label: &str) -> Result<Option<Digested>> {
     .into_iter()
     .find(|cs| is_defined(cs));
     match name {
+      // (a name that names itself errs here, where the reference prints it: `names_itself`)
+      Some(cs) if names_itself(T_CS!(&cs)) => {
+        tokens.extend([T_CS!("\\lx@selfnamed"), T_CS!(cs), T_ACTIVE!('~')])
+      },
       Some(cs) if cs.ends_with("autorefname") || is_name_noun_cs(&cs) => {
         tokens.extend([T_CS!(cs), T_ACTIVE!('~')])
       },
@@ -2799,7 +2803,7 @@ pub(crate) fn autoref_tag(type_s: &str, capital: bool) -> Result<Tokens> {
   // — is not run, as for the other tags (`\iflx@namenoun`, KNOWN_PERL_ERRORS #194): at every target it drew a
   // `\node` outside a picture (argumentation-doc, sweep #136). The `*autorefname`s are hyperref's own and may
   // read their `~#1\null` themselves (`\def\equationautorefname~#1\null{(#1)\null}`, DIVERGENCES #98), so they
-  // are taken as they are.
+  // are taken as they are, unless they name themselves (`names_itself`).
   let name = [
     s!("\\{type_s}autorefname"),
     s!("\\{name_type}autorefname"),
@@ -2828,6 +2832,13 @@ fn autoref_tag_with_name(name: Option<String>, counter_str: &str) -> Result<Toke
     T_CS!("\\lx@autoref@null"),
   ];
   tokens.extend(match name {
+    // A name whose definition names itself (`\renewcommand{\subsectionautorefname}{\sf \subsectionautorefname}`) is
+    // not run: pdflatex loops on it only where an `\autoref` prints it, ours at every target (a Fatal at the first
+    // `\subsection`; 2205.00761, 2103.03515, 2408.15153, 1807.07417, 2208.01343); the same through an alias, hyperref's
+    // own `\enumiautorefname` → `\itemautorefname` (`names_itself`). Its Error (`\lx@selfnamed`) is held as the name's are.
+    Some(cs) if names_itself(T_CS!(&cs)) => {
+      vec![T_CS!("\\lx@selfnamed"), T_CS!(cs), T_ACTIVE!('~')]
+    },
     Some(cs)
       if cs.ends_with("autorefname") || cs.ends_with("Autorefname") || is_name_noun_cs(&cs) =>
     {

@@ -1,0 +1,12 @@
+% witness: none in the corpus (AUTOREFSELF round 2, review B1: the title tag's sibling, `\chaptername`)
+% oracle:  pdflatex never ends at the first chapter head (`\@makechapterhead` prints `\@chapapp`, `\chaptername`)
+% engines: rust main cbb4cba440f = 6 Errors (3 per chapter); AUTOREFSELF r0, r1 = 0 Errors, the name dropped silently
+% expect:  2 errors (`recursion`, one per printed chapter title), 0 warnings; each title's tag the number alone
+% status:  RED (AUTOREFSELF r0, r1) -> GREEN (AUTOREFSELF r2)
+% preload: ar5iv.sty
+\documentclass{report}
+\renewcommand{\chaptername}{\chaptername}
+\begin{document}
+\chapter{One}\label{c} Text one.
+\chapter{Two} See \ref{c}. Last words.
+\end{document}

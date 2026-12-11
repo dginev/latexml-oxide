@@ -1,0 +1,16 @@
+% witness: AUTOREFSELF's sibling for a label xr imports (`external_autoref_text`; the guard supplies the `supp.aux`
+%          of package-bindings/xr_external_cref_autoref)
+% oracle:  pdflatex never ends at `\autoref{S-sec:sa}` (`\subsectionautorefname` names itself); with `See
+%          \ref{S-sec:sa}. Last words.` alone, 0 errors, "See II-A. Last words."
+% engines: rust main cbb4cba440f = Fatal at the `\autoref` (the name run without end)
+% expect:  1 error (`recursion`), 0 Fatal; the reference prints the number alone, "Last words." kept
+% status:  RED (main cbb4cba440f) -> GREEN (AUTOREFSELF)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{hyperref}
+\usepackage{xr}
+\externaldocument[S-]{supp}
+\renewcommand{\subsectionautorefname}{\sf \subsectionautorefname}
+\begin{document}
+See \autoref{S-sec:sa}. Last words.
+\end{document}

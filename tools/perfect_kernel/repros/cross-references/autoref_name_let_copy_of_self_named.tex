@@ -1,0 +1,16 @@
+% witness: none in the corpus (AUTOREFSELF round 1: a `\let` copy, the alias walk's sibling)
+% oracle:  pdflatex 0 errors; "1. One Text one. 1.1. Sub. More text. 2. Two See 1.1. Last words."
+% engines: rust main cbb4cba440f and AUTOREFSELF round 0 = Fatal (Stomach:MemoryBudget) at the first `\section`; the
+%          subsection's name, a `\let` copy, shares the section name's body, which names `\sectionautorefname`, not
+%          the copy, and ran at the subsection
+% expect:  0 errors, 0 warnings; every paragraph kept; every autoref tag the number alone
+% status:  RED (main cbb4cba440f, AUTOREFSELF r0) -> GREEN (AUTOREFSELF r1)
+% preload: ar5iv.sty
+\documentclass{amsart}
+\usepackage{hyperref}
+\renewcommand{\sectionautorefname}{\sf \sectionautorefname}\let\subsectionautorefname\sectionautorefname
+\begin{document}
+\section{One}\label{s} Text one.
+\subsection{Sub}\label{ss} More text.
+\section{Two} See \ref{ss}. Last words.
+\end{document}

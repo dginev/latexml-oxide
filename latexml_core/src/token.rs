@@ -14,7 +14,7 @@ use crate::{
     numeric_ops::NumericOps,
     store::Stored,
   },
-  definition::{Definition, register::Register},
+  definition::{Definition, ExpansionBody, register::Register},
   state,
   tokens::Tokens,
 };
@@ -1569,6 +1569,44 @@ impl Token {
       || self
         .meaning_name()
         .is_some_and(|letto| letto.spelled_as(other))
+  }
+
+  /// Whether this token, by meaning, reads the token after it without expanding it: `\noexpand`, `\string`,
+  /// `\meaning` (tex.web §367, §470-471), and the primitives that read a control sequence to assign with
+  /// `get_r_token` (§1215; §1218, §1221, §1224, §1257): `\def`, `\gdef`, `\edef`, `\xdef`, `\let`, `\futurelet`, the
+  /// `\chardef` family, `\font`. Not `\global`, `\long`, `\protected` (a prefix expands what follows, §1211), nor
+  /// `\expandafter` (its first operand is put back and read again, §368).
+  pub fn reads_next_unexpanded(&self) -> bool {
+    // (one meaning lookup; a macro the document named `\def` is not the primitive)
+    let named = self.with_meaning_name(|named, meaning| match meaning {
+      Some(Stored::Expandable(defn))
+        if matches!(defn.expansion, Some(ExpansionBody::Tokens(_))) =>
+      {
+        None
+      },
+      _ => named,
+    });
+    let Some(named) = named else {
+      return false;
+    };
+    let defined_as = |cs: Token| named.spelled_as(&cs);
+    defined_as(T_CS!("\\noexpand"))
+      || defined_as(T_CS!("\\string"))
+      || defined_as(T_CS!("\\meaning"))
+      || defined_as(T_CS!("\\def"))
+      || defined_as(T_CS!("\\gdef"))
+      || defined_as(T_CS!("\\edef"))
+      || defined_as(T_CS!("\\xdef"))
+      || defined_as(T_CS!("\\let"))
+      || defined_as(T_CS!("\\futurelet"))
+      || defined_as(T_CS!("\\chardef"))
+      || defined_as(T_CS!("\\mathchardef"))
+      || defined_as(T_CS!("\\countdef"))
+      || defined_as(T_CS!("\\dimendef"))
+      || defined_as(T_CS!("\\skipdef"))
+      || defined_as(T_CS!("\\muskipdef"))
+      || defined_as(T_CS!("\\toksdef"))
+      || defined_as(T_CS!("\\font"))
   }
 
   /// Whether this token is `other` itself, as `defined_as` compares: the same catcode and, but for a space, the same

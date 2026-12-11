@@ -116,12 +116,17 @@ pub fn tag_forms(ttype: &Tokens, reread_source: bool) -> Result<Vec<(bool, Token
       _ => Vec::new(),
     });
   let mut forms = Vec::new();
+  // (whether the type's `\<type>name` names itself, asked once: its tags at the target hold the Error it raises)
+  let mut self_named: Option<bool> = None;
   for (role, formatter_opt) in role_formatters {
     let Some(formatter_token) = formatter_opt else {
       continue;
     };
-    // A tag only a reference prints (`type_tag_deferred`) holds its diagnostics (`\lx@tag@intags@held`).
-    let constructor = if with_mapping("type_tag_deferred", &role, |held| held.is_some()) {
+    // A tag only a reference prints (`type_tag_deferred`) holds its diagnostics (`\lx@tag@intags@held`); so does every
+    // tag of a type whose `\<type>name` names itself (`\lx@selfnamed`), which TeX prints only in a caption or title.
+    let held = with_mapping("type_tag_deferred", &role, |held| held.is_some())
+      || *self_named.get_or_insert_with(|| names_itself(T_CS!(s!("\\{ttype}name"))));
+    let constructor = if held {
       "\\lx@tag@intags@held"
     } else {
       "\\lx@tag@intags"

@@ -1,0 +1,16 @@
+% witness: none in the corpus (review of AUTOREFSELF round 0, q08); row AUTOREFSELFOVER
+% oracle:  pdflatex 0 errors; "2. Two See Sub 1.1. Last words." (etoolbox's `\ifdefempty` takes the first branch)
+% engines: rust main cbb4cba440f = the same; AUTOREFSELF = " 1.1" + Error:recursion: a macro-level conditional is not seen
+%          through, so its branches count as unconditional (`names_unconditionally`)
+% expect:  0 errors, 0 warnings; the subsection's autoref tag "Sub 1.1"
+% status:  RED (AUTOREFSELF) — row AUTOREFSELFOVER
+% preload: ar5iv.sty
+\documentclass{amsart}
+\usepackage{etoolbox}
+\usepackage{hyperref}
+\def\foo{}\def\subsectionautorefname{\ifdefempty{\foo}{Sub}{\subsectionautorefname}}
+\begin{document}
+\section{One}\label{s} Text one.
+\subsection{Sub}\label{ss} More text.
+\section{Two} See \autoref{ss}. Last words.
+\end{document}

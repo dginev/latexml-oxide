@@ -451,6 +451,9 @@ mod perfect_kernel_batchamsthmmarkup;
 /// ARYDSHLN: arydshln's dashed rules are each border side's, drawn dashed in the HTML (upstream PR 2889); OD #1025.
 mod perfect_kernel_batcharydshln;
 mod perfect_kernel_batchaut1;
+/// AUTOREFSELF: an autoref name whose definition names itself is not run at its targets; a reference printing it errs
+/// once.
+mod perfect_kernel_batchautorefself;
 mod perfect_kernel_batchbackmatter;
 mod perfect_kernel_batchbc1;
 /// BEAMERMODE: beamer's `\mode<spec>` for another mode skips whole lines up to a stop mark (beamer-theme-albi 2.0);

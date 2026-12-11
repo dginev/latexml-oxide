@@ -1,0 +1,15 @@
+% witness: none in the corpus (AUTOREFSELF round 2: the typerefnum tag of a type whose `\<type>name` names itself)
+% oracle:  pdflatex never ends at the caption (`\figurename` is `\sf\figurename`)
+% engines: rust main cbb4cba440f = Fatal at the figure; AUTOREFSELF r0, r1 = 0 Errors, the name dropped silently
+% expect:  2 errors (`recursion`): the caption's, and the typerefnum tag's, held at the figure and raised where
+%          ntheorem's `\thref` shows it; 0 warnings; "Last words." kept
+% status:  RED (AUTOREFSELF r1) -> GREEN (AUTOREFSELF r2)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage[thref]{ntheorem}
+\def\figurename{\sf\figurename}
+\begin{document}
+\section{One} Text one.
+\begin{figure}\caption{C}\label{f}\end{figure}
+See \thref{f}. Last words.
+\end{document}

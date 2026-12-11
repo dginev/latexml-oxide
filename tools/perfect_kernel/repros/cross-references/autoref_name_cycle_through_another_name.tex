@@ -1,0 +1,17 @@
+% witness: none in the corpus (AUTOREFSELF's two-step sibling, row AUTOREFCYCLE's two-step part)
+% oracle:  pdflatex 0 errors; "c Figure 1. Cap 1. One Text one. 1.1. Sub. More text. 2. Two See 1.1. Last words."
+%          (no `\autoref`, so neither name is expanded)
+% engines: rust main cbb4cba440f and AUTOREFSELF round 0 = Fatal at the figure: its autoref tag runs `\figureautorefname`,
+%          which runs `\tableautorefname`, which runs it again; round 0's one-level check saw a name naming itself only
+% expect:  0 errors, 0 warnings, every paragraph kept; the figure's autoref tag " 1" (no name)
+% status:  RED (main cbb4cba440f, AUTOREFSELF r0) -> GREEN (AUTOREFSELF r1, the alias walk)
+% preload: ar5iv.sty
+\documentclass{amsart}
+\usepackage{hyperref}
+\def\figureautorefname{\tableautorefname}\def\tableautorefname{\figureautorefname}
+\begin{document}
+\section{One} Text one.
+\subsection{Sub}\label{ss} More text.
+\section{Two} See \ref{ss}.
+\begin{figure}c\caption{Cap}\label{f}\end{figure} Last words.
+\end{document}

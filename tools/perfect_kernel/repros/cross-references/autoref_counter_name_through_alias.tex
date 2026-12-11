@@ -1,0 +1,15 @@
+% witness: none in the corpus (AUTOREFSELF round 1: the kernel's name-noun test, `is_name_noun`)
+% oracle:  pdflatex 0 errors; "1. One Text one. 2. Two See 1. Last words."
+% engines: rust main cbb4cba440f and AUTOREFSELF round 0 = Fatal (Stomach:MemoryBudget) at `\refstepcounter{foo}`: the
+%          kernel's role-less tag takes `\fooname`, an alias of the self-naming `\barname`, for a name and runs it
+% expect:  0 errors, 0 warnings; every paragraph kept
+% status:  RED (main cbb4cba440f, AUTOREFSELF r0) -> GREEN (AUTOREFSELF r1)
+% preload: ar5iv.sty
+\documentclass{amsart}
+\usepackage{hyperref}
+\newcounter{foo}\def\barname{\sf\barname}\def\fooname{\barname}
+\begin{document}
+\section{One}\label{s} Text one.
+\refstepcounter{foo}\label{f}
+\section{Two} See \ref{f}. Last words.
+\end{document}

@@ -1,0 +1,15 @@
+% witness: none in the corpus (review of AUTOREFSELF round 0, q13)
+% oracle:  pdflatex 0 errors; "2. Two See Sub 1.1. Last words." (`\noexpand` reads the name without expanding it; in
+%          a typeset tag it is `\relax`, tex.web §367)
+% engines: rust main cbb4cba440f = the same; AUTOREFSELF round 0 = " 1.1" + Error:recursion (the mention taken for a loop)
+% expect:  0 errors, 0 warnings; the subsection's autoref tag "Sub 1.1", as main cbb4cba440f
+% status:  RED (AUTOREFSELF r0) -> GREEN (AUTOREFSELF r1)
+% preload: ar5iv.sty
+\documentclass{amsart}
+\usepackage{hyperref}
+\def\subsectionautorefname{Sub\noexpand\subsectionautorefname}
+\begin{document}
+\section{One}\label{s} Text one.
+\subsection{Sub}\label{ss} More text.
+\section{Two} See \autoref{ss}. Last words.
+\end{document}
