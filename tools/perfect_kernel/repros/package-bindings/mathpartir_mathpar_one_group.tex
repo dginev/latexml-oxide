@@ -1,0 +1,33 @@
+% mechanism: `{mathpar}` is ONE formula (mathpartir.sty:80-85 `$$ … \vbox\bgroup … \noindent $\displaystyle`; `\and`,
+%   `\par` and `\\` are `\mpr@andcr`/`\mpr@cr`, :66-77, no math shift), so its body is one TeX group: a definition, a
+%   `\let`, a math style or a font switch between rules holds in the rules after it, up to `\end{mathpar}` only
+% witness: 2609.16389 (tex_gpu/9_am_figures.tex:512, `\newcommand{\ExecG}` between two `\inferrule*`); 1310.8644
+%   (`\xymatrixrowsep` before the first of nine diagrams)
+% oracle:  pdflatex (TL 2025, mathpartir 1.3.2) 0 errors: a/b, g_s/c named Fence, y1/g_s on one line; "After:
+%   undefined."; a/b and c/d in script style, e/f in text style below them; x y z all bold
+% engines: rust MPRBREAKS e49e2ae770f = each rule its own formula and group: `\Ex` undefined in the second rule
+%   (1 error), c/d in display style, z upright; rust MAIN1317 = one `{equation*}` formula; Perl: no binding
+% expect:  0 errors, 1 warning (the stub's missing_file); three formulas each for the first two environments, the
+%   definitions applied; c/d set in script style, z bold
+% status:  RED (MPRBREAKS e49e2ae770f) -> GREEN (MPRBREAKS round 1)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{mathpartir}
+\begin{document}
+\begin{mathpar}
+\inferrule{a}{b}
+
+\newcommand{\Ex}{g_{s}}
+\inferrule*[right=Fence]{\Ex}{c}
+\and
+\def\Ey{y_1}\let\Ez=\Ex
+\inferrule{\Ey}{\Ez}
+\end{mathpar}
+After: \ifdefined\Ey defined\else undefined\fi.
+\begin{mathpar}
+\scriptstyle\inferrule{a}{b} \and \inferrule{c}{d} \\ \textstyle \inferrule{e}{f}
+\end{mathpar}
+\begin{mathpar}
+\mathbf{x} \and \bf y \and z
+\end{mathpar}
+\end{document}

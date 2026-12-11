@@ -28,8 +28,10 @@
 //! Still lost: the wrapping of one rule's pieces at `\hsize`
 //! (`\mpr@hovbox`, mathpartir.sty:204-222: they stay on one row), the
 //! label's place above the rule, `\mprset`'s and the environments'
-//! layout keys. Gained: error-free conversion + readable inference
-//! rules.
+//! layout keys; a rule's `tex` names only the math style it starts in,
+//! not a font switch made in a rule before it. Rules in a brace group
+//! of the body are one formula, as they are one atom in TeX. Gained:
+//! error-free conversion + readable inference rules.
 use latexml_package::prelude::*;
 
 // mathpartir lays out the `\\`-separated pieces of a rule's premises AND conclusion side by side (mathpartir.sty:305,
@@ -123,21 +125,82 @@ fn is_blank(tokens: &Tokens) -> bool {
     .all(|t| t.get_catcode() == Catcode::SPACE)
 }
 
-// Directly in a rule's formula of a `{mathpar}`, not in a group inside it.
+// Directly in the formula of a `{mathpar}`, not in a group of its own (a brace group, a box, an array cell): where
+// TeX may break the line at a break's penalty. A `\begingroup` (an environment) is no such group (Perl
+// `Stomach.pm:293` `begingroup` pushes no boxing level).
 fn at_rule() -> bool {
-  lookup_mode() == pin!("math") && lookup_int("lx@mpr@depth") == get_frame_depth() as i64
+  lookup_mode() == pin!("math") && lookup_int("lx@mpr@level") == get_boxing_level() as i64
 }
 
-// mathpartir.sty:66-67 `\mpr@andcr`, `\mpr@cr`: between two rules, the rule's formula ends and the next begins; in a
-// group inside a rule, `tex` (TeX's space, or its `\par`), digested at once, as the kernel's internal `\par` (a
-// `\vskip` in a paragraph) expects.
-fn mpr_break(between: &'static str, tex: &'static str) -> Result<Vec<Digested>> {
+// mathpartir.sty:66-67 `\mpr@andcr`, `\mpr@cr`, `tex` digested at once (the kernel's internal `\par`, a `\vskip` in a
+// paragraph, expects it to act there). At the formula's level it is also a break between two rules (`kind`: 1 space,
+// 2 a line break), where the formula is split at its end, and it keeps the math style in force, which the next rule
+// starts in; in a constructor's argument of the formula, which no split reaches (`\boxed{p \and q}`), it stays space.
+fn mpr_break(kind: i64, tex: &'static str) -> Result<Vec<Digested>> {
+  let sep = digest(TokenizeInternal!(tex))?;
   if at_rule() {
-    unread(TokenizeInternal!(between));
-    Ok(Vec::new())
-  } else {
-    Ok(vec![digest(TokenizeInternal!(tex))?])
+    sep.try_set_property("lx@mpr@break", kind);
+    let style = lookup_font().and_then(|f| f.get_mathstyle().map(|ms| ms.to_string()));
+    if let Some(style) = style
+      && let Some(switch) = invoke_token(&T_CS!(&s!("\\{style}style")))?
+        .into_iter()
+        .next()
+    {
+      sep.try_set_property("lx@mpr@style", Stored::Digested(switch));
+    }
   }
+  Ok(vec![sep])
+}
+
+// The rules of the `{mathpar}` formula just ended: its body split at the breaks of its own level, each piece a formula
+// of its own (an empty one, from a leading, trailing or doubled break, dropped), and between two rules the space or
+// line break that followed the rule before (a line break winning over space).
+fn split_formula() -> Result<Vec<Digested>> {
+  let Some(math) = peek_own_box().filter(|b| b.get_property_string("mode") == "math") else {
+    return Ok(Vec::new());
+  };
+  let DigestedData::Whatsit(whatsit) = math.data() else {
+    return Ok(Vec::new());
+  };
+  let whatsit = whatsit.borrow().clone();
+  let body = whatsit.get_body()?.map(|b| b.unlist()).unwrap_or_default();
+  let kind = |d: &Digested| match d.get_property("lx@mpr@break").as_deref() {
+    Some(Stored::Int(k)) => *k,
+    _ => 0,
+  };
+  pop_own_box();
+  let trailer = whatsit.get_trailer().unwrap_or_default();
+  let mut pieces: Vec<(i64, Vec<Digested>)> = vec![(0, Vec::new())];
+  for item in body {
+    match kind(&item) {
+      0 => pieces.last_mut().unwrap().1.push(item),
+      k => pieces.push((k, match item.get_property("lx@mpr@style").as_deref() {
+        Some(Stored::Digested(switch)) => vec![switch.clone()],
+        _ => Vec::new(),
+      })),
+    }
+  }
+  let (mut out, mut pending, mut any) = (Vec::new(), 0, false);
+  for (k, mut piece) in pieces {
+    pending = pending.max(k);
+    piece.push(trailer.clone());
+    let mut formula = whatsit.clone();
+    formula.set_body(piece);
+    let formula = Digested::from(formula);
+    if formula.is_skippable() {
+      continue;
+    }
+    if any {
+      out.push(digest(TokenizeInternal!(if pending > 1 {
+        r"\newline"
+      } else {
+        r"\mpr@andcr"
+      }))?);
+    }
+    out.push(formula);
+    (any, pending) = (true, 0);
+  }
+  Ok(out)
 }
 
 // mathpartir.sty:338-373, the keys of `\inferrule*`'s options.
@@ -239,12 +302,12 @@ LoadDefinitions!({
 \let\mpr@hva\empty"
   );
 
-  // mathpartir.sty:80-100: `{mathpar}` and `{mathparpagebreakable}` set one centred paragraph of display-style math
-  // under `\MathparBindings` (:70-77), where `\and`, `\par` and `\eqno` are breakable space (`\mpr@andcr`) and `\\` a
-  // forced line break (`\mpr@cr`), so TeX wraps the rules at the line's width. Here each rule between two such breaks
-  // is its own formula and the break is the space or line break between them, so the rules wrap in HTML too
-  // (2210.05420 S4.Ex3, 2210.00758 Fig. 1: one formula ran wider than the page). A break in a group inside a rule is
-  // TeX's space (`\par` TeX's own, below). `[options]` are lineskip settings, no text.
+  // mathpartir.sty:80-100: `{mathpar}` and `{mathparpagebreakable}` set one centred paragraph of ONE display-style
+  // formula, under `\MathparBindings` (:70-77), where `\and`, `\par` and `\eqno` are breakable space (`\mpr@andcr`)
+  // and `\\` a forced line break (`\mpr@cr`), so TeX wraps the rules at the line's width. Here the formula is digested
+  // as one (one group: a definition between two rules holds to the end, 2609.16389) and split at its breaks into a
+  // formula per rule, the break the space or line break between them, so the rules wrap in HTML too (2210.05420
+  // S4.Ex3, 2210.00758 Fig. 1: one formula ran wider than the page). `[options]` are lineskip settings, no text.
   DefMacro!("\\mathpar []", r"\begin{center}\lx@mpr@begin");
   DefMacro!("\\endmathpar", r"\lx@mpr@end\end{center}");
   DefMacro!("\\mathparpagebreakable []", r"\begin{center}\lx@mpr@begin");
@@ -252,55 +315,27 @@ LoadDefinitions!({
   DefMacro!(
     "\\lx@mpr@begin",
     r"\begingroup\let\and\lx@mpr@and\let\par\lx@mpr@par\let\\\lx@mpr@cr\let\eqno\lx@mpr@and\let\hva\mpr@hva
-    \lx@mpr@open"
+    $\displaystyle\lx@mpr@mark"
   );
-  DefMacro!("\\lx@mpr@open", r"$\displaystyle\lx@mpr@mark");
-  // The rule's formula: the group a break must be in to end it.
+  DefMacro!("\\lx@mpr@end", r"\ifmmode$\fi\lx@mpr@split\endgroup");
+  // The formula's own level, where a break splits it.
   DefPrimitive!("\\lx@mpr@mark", {
-    assign_value("lx@mpr@depth", get_frame_depth() as i64, None);
+    assign_value("lx@mpr@level", get_boxing_level() as i64, None);
   });
-  DefPrimitive!("\\lx@mpr@and", {
-    mpr_break(r"$\lx@mpr@close{and}\lx@mpr@open", r"\mpr@andcr")
-  });
-  DefPrimitive!("\\lx@mpr@cr", {
-    mpr_break(r"$\lx@mpr@close{cr}\lx@mpr@open", r"\mpr@cr")
-  });
-  // Off the rule's level a `\par` is TeX's own: a box that restores it (`\@parboxrestore`, latex.ltx:16275; dashbox's
-  // `\dbox` in a rule, 2604.09165) is where one meets it, as a blank line cannot reach a rule's argument (pdflatex
-  // "Paragraph ended before \mpr@fraction").
+  DefPrimitive!("\\lx@mpr@split", { split_formula() });
+  DefPrimitive!("\\lx@mpr@and", { mpr_break(1, r"\mpr@andcr") });
+  DefPrimitive!("\\lx@mpr@cr", { mpr_break(2, r"\mpr@cr") });
+  // `\par` is `\mpr@andcr` in the whole formula, in its groups, environments and `\hbox`es too (a blank line in an
+  // environment of the body, 1811.02440). In a paragraph of a box in a rule it is TeX's own: such a box restores it
+  // (`\@parboxrestore`, latex.ltx:16275, missing from the kernel's `\parbox`/`{minipage}`, row KERNELPARBOXRESTORE;
+  // dashbox's `\dbox` in a rule, 2604.09165).
   DefPrimitive!("\\lx@mpr@par", {
-    mpr_break(r"$\lx@mpr@close{and}\lx@mpr@open", r"\@@par")
-  });
-  DefMacro!("\\lx@mpr@end", {
-    Ok(if at_rule() {
-      TokenizeInternal!(r"$\lx@mpr@close{end}\endgroup")
+    let mode = lookup_mode();
+    if mode == pin!("math") || mode == pin!("restricted_horizontal") {
+      mpr_break(1, r"\mpr@andcr")
     } else {
-      TokenizeInternal!(r"\endgroup")
-    })
-  });
-  // After a rule's formula: an empty one (a leading, trailing or doubled break) is dropped; before a rule that is not
-  // the first goes the break that came after the rule before it, a line break winning over space.
-  DefPrimitive!("\\lx@mpr@close {}", sub[(kind)] {
-    let kind = kind.to_string();
-    let math = peek_own_box().filter(|b| b.get_property_string("mode") == "math");
-    let pending = lookup_int("lx@mpr@pending");
-    let mut out = Vec::new();
-    if let Some(math) = math {
-      pop_own_box();
-      if !math.is_skippable() {
-        if pending > 0 && lookup_bool("lx@mpr@any") {
-          out.push(digest(TokenizeInternal!(if pending > 1 { r"\newline" } else { r"\mpr@andcr" }))?);
-        }
-        out.push(math);
-        assign_value("lx@mpr@any", true, None);
-        assign_value("lx@mpr@pending", 0i64, None);
-      }
+      Ok(vec![digest(TokenizeInternal!(r"\@@par"))?])
     }
-    let next = match kind.as_str() { "cr" => 2, "and" => 1, _ => 0 };
-    if next > lookup_int("lx@mpr@pending") {
-      assign_value("lx@mpr@pending", next as i64, None);
-    }
-    Ok(out)
   });
 
   // Configuration setters: silently consume their keyval argument.

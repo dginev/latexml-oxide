@@ -3,10 +3,14 @@
 //! space and `\\` a forced line break, so each rule is a formula of its own and the rules wrap at the column's width;
 //! `\inferrule` lets `\and` be `\qquad` (:291) and stacks the rows its empty pieces (`\\\\`) end (:196-199). Repros
 //! under `tools/perfect_kernel/repros/package-bindings/` (pdflatex reference text in each header). Witnesses
-//! 2210.05420 (ar5iv issue 370), 2210.00758 (ar5iv issue 372).
+//! 2210.05420 (ar5iv issue 370), 2210.00758 (ar5iv issue 372). The body is one formula and one group (round 1):
+//! 2609.16389, 1811.02440.
 use latexml::util::test::{convert_with, element_count, xml_elements};
 
-use super::perfect_kernel_batch46::{error_count, warning_count};
+use super::{
+  perfect_kernel_batch46::{error_count, warning_count},
+  perfect_kernel_batch84b::{creators, text},
+};
 
 macro_rules! repro {
   ($name:literal) => {
@@ -89,7 +93,7 @@ fn mathpar_rules_are_formulas_of_one_paragraph() {
 
 /// A break first, last or doubled sets no empty formula; `\\` is a line break, a blank line and `\eqno` are space;
 /// `{mathparpagebreakable}` and an environment wrapping `{mathpar}` take the same bindings; an empty `{mathpar}`, or
-/// one of breaks only, sets nothing (2210.05420 paper.tex:812-855).
+/// one of breaks only, sets nothing (2210.05420 paper.tex:812-855); `\par` in a brace group is space in it.
 #[test]
 fn mathpar_breaks_set_no_empty_formula() {
   let xml = xml_of(repro!("mathpartir_mathpar_breaks"));
@@ -107,12 +111,13 @@ fn mathpar_breaks_set_no_empty_formula() {
       r"[\displaystyle(1)]</p>"
     ),
     r#"<p align="center" xml:id="p4.1">[\displaystyle\frac{w}{x}]{em}{em}[\displaystyle\frac{y}{z}]</p>"#,
+    r#"<p align="center" xml:id="p5.1">[\displaystyle\frac{a}{b}]<break/>[\displaystyle{u\qquad v}]</p>"#,
   ]);
   assert_eq!(element_count(&xml, "equation", &[]), 0, "{xml}");
 }
 
 /// `\and` in a rule's premises (in or out of a `{mathpar}`) and in a group of a `{mathpar}` is a `\qquad` in that
-/// formula; between authors it stays the kernel's.
+/// formula, space between the pieces it parses as fragments; between authors it stays the kernel's.
 #[test]
 fn inferrule_and_is_qquad() {
   let xml = xml_of(repro!("mathpartir_inferrule_and_qquad"));
@@ -120,19 +125,20 @@ fn inferrule_and_is_qquad() {
     r#"<p align="center" xml:id="p1.1">[\displaystyle\frac{a\qquad b}{c}]{em}{em}[\displaystyle{x\qquad y}]{em}{em}"#,
     r"[\displaystyle\frac{p}{q}]</p>"
   )]);
-  let inline: Vec<String> = xml_elements(&xml, "p", &[r#"xml:id="p2.1""#])
-    .iter()
-    .map(|p| shown(p))
-    .collect();
-  // (in text style `\qquad` is the 16.4pt of the script font's 2em)
-  assert_eq!(inline, [
-    r#"<p xml:id="p2.1">Inline [\frac{m\hskip 16.38895ptn}{o}] rule.</p>"#
-  ]);
-  assert_eq!(
-    element_count(&xml, "creator", &[r#"role="author""#]),
-    2,
-    "{xml}"
-  );
+  let inline = xml_elements(&xml, "p", &[r#"xml:id="p2.1""#]);
+  assert_eq!(inline.len(), 1, "{xml}");
+  assert_eq!(text(&inline[0]), "Inline m n o rule.");
+  // the parser's reading: m and n two fragments, the hint between them no operand
+  let math = xml_elements(&inline[0], "Math", &[]);
+  assert_eq!(math.len(), 1, "{xml}");
+  let reading = math[0]
+    .split(" text=\"")
+    .nth(1)
+    .and_then(|t| t.split('"').next());
+  assert_eq!(reading, Some("fragments@(m, n) / o"), "{xml}");
+  assert_eq!(creators(&xml), [vec!["Ann".to_string()], vec![
+    "Bob".to_string()
+  ]]);
   assert!(!xml.contains(" and "), "{xml}");
 }
 
@@ -149,4 +155,68 @@ fn inferrule_empty_piece_stacks_rows() {
     r"[\displaystyle\frac{\begin{array}[]{c}d\\&#10;e\end{array}}{f}\quad\textsc{R}]{em}{em}",
     r"[\displaystyle\textsc{L}\quad\frac{g}{\begin{array}[]{c}h\\&#10;i\end{array}}]</p>"
   )]);
+}
+
+/// The body is one formula, so one group (mathpartir.sty:80-85): a `\newcommand` between two rules (2609.16389), a
+/// `\def` and a `\let` hold in the rules after them and not after `\end{mathpar}`; a math style and a font switch
+/// carry to the next rules (c/d in script style, z bold).
+#[test]
+fn mathpar_body_is_one_group() {
+  let xml = xml_of(repro!("mathpartir_mathpar_one_group"));
+  assert_eq!(rule_lines(&xml), [
+    concat!(
+      r#"<p align="center" xml:id="p1.1">[\displaystyle\frac{a}{b}]{em}{em}"#,
+      r"[\displaystyle\frac{g_{s}}{c}\quad\textsc{Fence}]{em}{em}[\displaystyle\frac{y_{1}}{g_{s}}]</p>"
+    ),
+    concat!(
+      r#"<p align="center" xml:id="p2.2">[\displaystyle\scriptstyle\frac{a}{b}]{em}{em}[\scriptstyle\frac{c}{d}]<break/>"#,
+      r"[\scriptstyle\textstyle\frac{e}{f}]</p>"
+    ),
+    concat!(
+      r#"<p align="center" xml:id="p2.3">[\displaystyle\mathbf{x}]{em}{em}[\displaystyle\bf y]{em}{em}"#,
+      r"[\displaystyle z]</p>"
+    ),
+  ]);
+  assert_eq!(xml_elements(&xml, "p", &[r#"xml:id="p2.1""#]), [
+    r#"<p xml:id="p2.1">After: undefined.</p>"#
+  ]);
+  assert_eq!(xml_elements(&xml, "XMApp", &[r#"xml:id="p2.m2.1.1""#]), [
+    concat!(
+      r#"<XMApp xml:id="p2.m2.1.1"><XMTok mathstyle="script" meaning="divide" role="FRACOP"/>"#,
+      r#"<XMTok font="italic" fontsize="50%" role="UNKNOWN">c</XMTok>"#,
+      r#"<XMTok font="italic" fontsize="50%" role="UNKNOWN">d</XMTok></XMApp>"#
+    )
+  ]);
+  assert_eq!(xml_elements(&xml, "XMath", &[r#"xml:id="p2.m6.1""#]), [
+    r#"<XMath xml:id="p2.m6.1"><XMTok font="bold" role="UNKNOWN">z</XMTok></XMath>"#
+  ]);
+}
+
+/// `\par` is `\mpr@andcr` in the whole formula: a blank line in an environment of the body (a `\NewEnviron`'s, as
+/// 1811.02440's `{longonly}`) and `\and` there are space between rules, the environment no group of the formula;
+/// `\and` in an array cell is space in its rule; `\par` in an `\mbox` and `\and` in a `\boxed` (an argument of the
+/// formula, which the split leaves whole) are space in the box.
+#[test]
+fn mathpar_par_in_groups_is_space() {
+  let xml = xml_of(repro!("mathpartir_mathpar_par_in_groups"));
+  assert_eq!(rule_lines(&xml), [
+    concat!(
+      r#"<p align="center" xml:id="p1.1">[\displaystyle\frac{a}{b}\frac{g}{h}]{em}{em}"#,
+      r"[\displaystyle\frac{i}{j}\frac{k}{l}]</p>"
+    ),
+    concat!(
+      r#"<p align="center" xml:id="p2.1">[\displaystyle 1\leq b]{em}{em}[\displaystyle A+A\leq b]<break/>"#,
+      r"[\displaystyle\frac{}{\Gamma\vdash t:b}\quad\textsc{I}]{em}{em}",
+      r"[\displaystyle\frac{\Gamma\vdash V:b\quad\Gamma\vdash E:T}{\Gamma\vdash V:T}\quad\textsc{E}]<break/>",
+      r"[\displaystyle x\leq y]{em}{em}[\displaystyle y\leq z]<break/>[\displaystyle\frac{m}{n}]</p>"
+    ),
+    concat!(
+      r#"<p align="center" xml:id="p3.1">[\displaystyle\frac{a}{b}]{em}{em}"#,
+      r"[\displaystyle\begin{array}[]{c}p\\&#10;q\qquad r\end{array}]</p>"
+    ),
+    concat!(
+      r#"<p align="center" xml:id="p4.1">[\displaystyle\frac{s}{t}]{em}{em}"#,
+      r#"<text class="ltx_markedasmath" xml:id="p4.1.1">p{em}{em}q</text>{em}{em}[\displaystyle\boxed{x\qquad y}]</p>"#
+    ),
+  ]);
 }

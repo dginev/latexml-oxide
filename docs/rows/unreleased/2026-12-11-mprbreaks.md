@@ -6,7 +6,18 @@ v0.8.2:
     starts a new premise row when the next piece would pass `\hsize`, so a rule with many `\\`-separated premises wraps
     in the PDF, while the stub keeps them in one `\frac` numerator joined by `\quad`. Repro:
     `\begin{mathpar}\inferrule{AAAA…(20 letters) \\ BBBB…(20) \\ CCCC…(20)}{D}\end{mathpar}` (pdflatex: A alone
-    on the top row, B and C below it, a premise row filling from the rule up; ours one row); 1
+    on the top row, B and C below it, a premise row filling from the rule up; ours one row). Rules in an environment of
+    the `{mathpar}` body wrap (the body is one formula split at its own level, an environment's `\begingroup` no level);
+    rules in a brace group stay one formula, as TeX sets a brace group as one atom; 1
+
+v0.8.1:
+
+  - KERNELPARBOXRESTORE — [kernel] the kernel's `\parbox` and `{minipage}` lack `\@parboxrestore`'s `\let\par\@@par`
+    (latex.ltx:16272-16288), so a `\par` rebound outside (mathpartir's `\MathparBindings`) keeps its meaning inside
+    them; the mathpartir binding stands in (`\lx@mpr@par` is `\@@par` in a paragraph of a box in a rule; 2604.09165
+    `\dbox`). Fix: port the `\let` into the kernel's boxes (pool code, dump rebuild + A/B); then `\lx@mpr@par` becomes
+    `\mpr@andcr` everywhere. Repro: `{\let\par\relax \parbox{3cm}{a\par b}}` (pdflatex: a and b on two lines; ours
+    one paragraph "ab"; `{minipage}` the same); 2
 
 ## Closes
 
@@ -18,5 +29,7 @@ v0.8.2:
     premise/conclusion residuals stay.
   - MPRAND (ar5iv issue 374): same mechanism; `\documentclass{llncs}` + `\begin{mathpar}\inferrule{a}{b} \and
     \inferrule{c}{d}\end{mathpar}` was one formula `\frac{a}{b}\and\frac{c}{d}` (MAIN1317), now two formulas two em
-    spaces apart (pdflatex "a c / b d" apart); the witness 2202.07329 is not re-converted here.
+    spaces apart (pdflatex "a c / b d" apart); 2202.07329 re-converted: base (1d8869e900e) one `{equation*}`, its two
+    rules abutting, head two formulas two em apart. Its four biblatex cite labels (Mar84, Nip98, AAG05, FPS21) are
+    filled by the base itself (MAIN1317 left them `[]`), not by this change.
   - PAGEOVERFLOW's mathpar clause (2210.00758 Fig. 1): `doc_overflow_px` 602 → 0; the row's other papers are untouched.

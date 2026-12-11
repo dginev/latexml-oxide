@@ -3,8 +3,7 @@
 %   one space (`\\ \\`) is a blank item on the same row; a row with nothing in it (`\\\\` first or last) is a strut
 % witness: 2210.05420 (paper.tex:1048-1070, six `\\\\`-stacked premises)
 % oracle:  pdflatex (TL 2025, mathpartir 1.3.2) 0 errors: "a" over "b c", rule, "d" over "e", labelled Lab; "p q"
-%   over r; s over t; "u [2pt] v" over w; a/b over c beside d, over e; d over e, rule, f, named R; g over h over i,
-%   named L
+%   over r; s over t; a over b, rule, c, beside d, rule, e; d over e, rule, f, named R; named L, g, rule, h over i
 % engines: rust MAIN1317 = every `\\\\` two `\quad`s on one row; Perl: no binding
 % expect:  0 errors, 1 warning (the stub's missing_file); stacked rows as a one-column array, the conclusion's too;
 %   `\\ \\` stays on one row; no empty row
