@@ -108,6 +108,11 @@ impl SVG {
       "ltx:arc" => self.convert_arc(doc, node),
       "ltx:wedge" => self.convert_wedge(doc, node),
       "ltx:dots" => self.convert_dots(doc, node),
+      // An `svg:text` draws characters only: a `foreignObject` or `svg:text` in it is not drawn (Perl's
+      // `convertText` L256-261 nests them), so a text holding elements is foreign whole: overpic's image,
+      // `\put(0,0){\makebox(0,0)[bl]{\usebox\OVP@box}}` (2201.05136, 2003.04321, 2406.16860, 2405.00666).
+      // OXIDIZED_DESIGN_DIVERGENCES #1293, KNOWN_PERL_ERRORS #1441.
+      "ltx:text" if node.get_first_element_child().is_some() => self.convert_foreign(doc, node),
       "ltx:text" => self.convert_text(doc, node),
       _ => {
         // Foreign element: wrap in svg:foreignObject
@@ -411,9 +416,10 @@ impl SVG {
     let x = node.get_attribute("x").unwrap_or_else(|| "0".to_string());
     let y = node.get_attribute("y").unwrap_or_else(|| "0".to_string());
     // Mixed content, as `SVG.pm::convertText` (L256-261): a text child is
-    // appended as text, an element child (a nested `<text>`, a `<Math>` or
-    // `<graphics>` label) recurses through `convert_node`. `get_content`
-    // would flatten the subtree to its characters and drop the elements.
+    // appended as text, an element child recurses through `convert_node`
+    // (`convert_node` sends a text holding elements to `convert_foreign`, so
+    // only characters reach here). `get_content` would flatten the subtree to
+    // its characters and drop the elements.
     let children: Vec<NodeData> =
       std::iter::successors(node.get_first_child(), |c| c.get_next_sibling())
         .filter_map(|child| match child.get_type() {
@@ -447,11 +453,13 @@ impl SVG {
     // Black unless the text says otherwise: Perl's font stack starts `{ fill => 'black' }` (SVG.pm:82, applied
     // by `convertText` L251-254 to an attribute the text does not set). The picture's own `fill="none"` (its
     // shapes are unfilled, latex_constructs.pool.ltxml:4960) is on the `svg:svg` and is inherited: without
-    // this every picture label (`\put(…){text}`) was invisible in the HTML.
+    // this every picture label (`\put(…){text}`) was invisible in the HTML. A coloured label (`\color{white}`)
+    // carries its colour as `color`, which fills it (Perl fills it black, KNOWN_PERL_ERRORS #1441).
     attrs.insert(
       "fill".to_string(),
       node
         .get_attribute("fill")
+        .or_else(|| node.get_attribute("color"))
         .unwrap_or_else(|| "black".to_string()),
     );
 

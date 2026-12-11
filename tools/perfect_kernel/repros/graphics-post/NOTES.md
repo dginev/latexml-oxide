@@ -20,3 +20,9 @@
   (260.172pt for 216.81pt), base and head alike. The post side reads the EPS again (`Graphics::our_output`). Fix site:
   `latexml_core` `image_candidates`/`first_natural_size`, which do not see the destination's cache. An SVG render never
   leaks there: `.svg` is no declared extension, so the PDF sorts first (`in_graphics_type_order`).
+- `overpic_image_under_its_labels.tex`, `overpic_percent_and_abs_modes.tex`, `overpic_package_abs_option.tex`,
+  `picture_label_colour_fills_its_text.tex`, `picture_boxed_graphic_in_put.tex`,
+  `picture_text_label_with_inner_markup.tex` (GREEN, OVERPICSVG): a picture's `svg:text` draws characters only, so an
+  `ltx:text` holding a graphic, formula or nested text (overpic's base image, an `\mbox`/`\fbox` round a graphic,
+  `A \textbf{B}`) is one `foreignObject`, and a label's `color` fills its text (OXIDIZED_DESIGN_DIVERGENCES #1293,
+  KNOWN_PERL_ERRORS #1441); overpic's package options and `\setOverpic`. Guards `perfect_kernel_batchoverpicsvg`.

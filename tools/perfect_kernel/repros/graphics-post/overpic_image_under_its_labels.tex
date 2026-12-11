@@ -1,0 +1,23 @@
+% witness: 2201.05136 (A1.F12: `\begin{overpic}[trim=0 0 0 40,clip,width=14cm]{…}` + four `\put(x,28){$n\tau=…$}`);
+%          also 2003.04321 (59 overpic sites), 2406.16860 (4), 2405.00666 (128)
+% oracle:  pdflatex 0 errors: the 200x100pt image (quadrants.pdf, four coloured quadrants) with "A label" over its
+%          lower-left (blue) quadrant and x^2 over the lower-right (yellow) one
+% engines: rust MAIN1211 = the image's `ltx:graphics` sits in an `ltx:text` (overpic's
+%          `\put(0,0){\makebox(0,0)[bl]{\usebox\OVP@box}}`, the box an `\hbox` given an id under ar5iv.sty), and the
+%          SVG puts its `foreignObject` inside an `svg:text`, where a browser draws nothing: only the labels show.
+%          Perl drops the whole picture (its overpic binding leaves it to the unwired PictureImages; KPE #1441)
+% expect:  0 errors, 0 warnings; HTML (EXT=html): no `foreignObject` inside an `svg:text`; the image's
+%          `foreignObject` (266x133) under the makebox `svg:g`; "A label" an `svg:text` at translate(27.67,27.67)
+% status:  RED (MAIN1211) -> GREEN (OVERPICSVG)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{overpic}
+\begin{document}
+\begin{figure}
+\begin{overpic}[width=200pt]{quadrants}
+\put(10,10){A label}
+\put(80,5){$x^2$}
+\end{overpic}
+\caption{An overpic figure}
+\end{figure}
+\end{document}

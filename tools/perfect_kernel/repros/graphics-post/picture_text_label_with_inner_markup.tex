@@ -1,0 +1,18 @@
+% witness: the sibling of the overpic class: a `\put` label whose `ltx:text` holds an element, a nested `ltx:text`
+%          (`\textbf`) or a formula; a plain-text `\put` stays an `svg:text` (unchanged)
+% oracle:  pdflatex 0 errors: "Plain", "A B" (B bold) and "y = x" (x a formula) at their points
+% engines: rust MAIN1211 = "Plain" drawn; in "A B" the `svg:text` holds a nested `svg:text` for B, which a browser does
+%          not draw (only "A" shows); in the mixed label the formula's `foreignObject` sits in the `svg:text`, not drawn
+% expect:  0 errors, 0 warnings; HTML: "Plain" an `svg:text`; the other two labels each one `foreignObject` holding
+%          the `ltx_text` span (B bold, the formula a `math`), no `svg:text` inside an `svg:text`
+% status:  RED (MAIN1211) -> GREEN (OVERPICSVG)
+% preload: ar5iv.sty
+\documentclass{article}
+\begin{document}
+\setlength{\unitlength}{1pt}
+\begin{picture}(200,100)
+\put(10,80){Plain}
+\put(10,50){A \textbf{B}}
+\put(10,20){y = $x$}
+\end{picture}
+\end{document}
