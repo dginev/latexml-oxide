@@ -752,13 +752,13 @@ LoadDefinitions!({
   // natbib.sty:645-674: `\NAT@set@cites` makes `\natexlab` (a `.bbl`'s same-author-year letter, `2025{\natexlab{a}}`)
   // print nothing in numbers mode and its letter otherwise, at begin document and, through `\NAT@@setcites`
   // (:346-347), after each later `\setcitestyle`/`\bibpunct`/`\citestyle`; the citation macros it also lets are this
-  // binding's own. Perl keeps the letter in every mode (natbib.sty.ltxml:672). Witnesses
+  // binding's own. Perl keeps the letter in every mode (natbib.sty.ltxml:672; KNOWN_PERL_ERRORS #NEW1). Witnesses
   // 2511.18538, 2405.19536 (multibib's `\AtBeginDocument` fires `\NAT@set@cites`).
   RawTeX!(r"\def\NAT@set@cites{\ifNAT@numbers\def\natexlab##1{}\else\def\natexlab##1{##1}\fi}");
   def_macro_noop("\\NAT@@setcites")?;
-  at_begin_document(TokenizeInternal!(
-    r"\let\NAT@@setcites\NAT@set@cites\NAT@set@cites"
-  ))?;
+  // natbib.sty:674: in the begindocument hook under natbib's label, so a document's own (top-level, run last)
+  // `\AtBeginDocument{\renewcommand\natexlab…}` stands, as in LaTeX.
+  RawTeX!(r"\AtBeginDocument{\let\NAT@@setcites\NAT@set@cites\NAT@set@cites}");
   // natbib.sty:344-345: split a `key=value` option word (acmart-tagged calls it;
   // class census 2026-09-24).
   RawTeX!(

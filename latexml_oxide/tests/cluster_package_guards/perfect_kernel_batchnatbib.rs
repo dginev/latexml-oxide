@@ -5,7 +5,7 @@
 //! against pdflatex. Witness 2505.11584.
 use latexml::util::test::assert_element;
 
-use super::perfect_kernel_batch78j::html_of;
+use super::perfect_kernel_batch78j::{html_of, html_of_with};
 
 macro_rules! repro {
   ($path:literal) => {
@@ -223,5 +223,68 @@ fn natexlab_without_natbib_prints_letter() {
 <span class="ltx_bibblock"> A. Ahmad. First, 2025a.
 
 </span></li>"##,
+  );
+}
+
+// NATEXLABNUM round 1.
+
+/// natbib's begin-document `\NAT@set@cites` (natbib.sty:674) joins the begindocument hook under natbib's label, so
+/// code lthooks runs after it stands: the document's own `\AtBeginDocument` (top-level, last) after the natbib load
+/// (`#`-bearing) and before it (`#`-free), and a raw class's added after its natbib load. A package that empties
+/// `\NAT@set@cites` (nmbib.sty:89-95) keeps the `.bbl`'s letter (no-regression row). Red (NATEXLABNUM r0, the binding's
+/// private store ran after the L3 hook): "First, 2025." in the first three. Repros
+/// index-bib/natexlab_{document_hook_after_natbib,document_hook_before_natbib,class_hook_after_natbib,
+/// empty_set_cites_keeps_letter}.
+#[test]
+fn natexlab_begin_document_hook_order() {
+  let entry = |block: &str| {
+    format!(
+      "<li id=\"bib.bib1\" class=\"ltx_bibitem\"><span class=\"ltx_tag ltx_role_refnum ltx_tag_bibitem\">[1]</span>\n<span class=\"ltx_bibblock\"> A. Ahmad. First, {block}.\n\n</span></li>"
+    )
+  };
+  let rows = [
+    (
+      html_of(repro!("index-bib/natexlab_document_hook_after_natbib.tex")),
+      entry("2025(a)"),
+    ),
+    (
+      html_of(repro!("index-bib/natexlab_document_hook_before_natbib.tex")),
+      entry("2025<span id=\"bib.bib1.2\" class=\"ltx_text ltx_font_bold\">a</span>"),
+    ),
+    (
+      html_of_with(repro!("index-bib/natexlab_class_hook_after_natbib.tex"), &[
+        (
+          "natexlab_class_hook_after_natbib.cls",
+          repro!("index-bib/natexlab_class_hook_after_natbib.cls"),
+        ),
+      ]),
+      entry("2025(a)"),
+    ),
+    (
+      html_of(repro!(
+        "index-bib/natexlab_empty_set_cites_keeps_letter.tex"
+      )),
+      entry("2025a"),
+    ),
+  ];
+  for (html, li) in &rows {
+    assert_element(html, "li", &["id=\"bib.bib1\""], li);
+  }
+}
+
+/// A `.bib` database and no `.bbl`: the post stage builds the list, and numbered natbib's `\citeyear` prints no
+/// same-author-year letter (natbib.sty:645-674; Perl MakeBibliography.pm:465 adds it in every style). Red (MAIN1317,
+/// NATEXLABNUM r0): "2025b". Repro index-bib/natexlab_bib_numbers_citeyear.
+#[test]
+fn natexlab_bib_numbers_citeyear() {
+  let html = html_of_with(repro!("index-bib/natexlab_bib_numbers_citeyear.tex"), &[(
+    "natexlab_bib_numbers_citeyear.bib",
+    repro!("index-bib/natexlab_bib_numbers_citeyear.bib"),
+  )]);
+  assert_element(
+    &html,
+    "p",
+    &["id=\"p1.1\""],
+    r##"<p id="p1.1" class="ltx_p">See <cite class="ltx_cite ltx_citemacro_citet">Ahmad et al. [<a href="#bib.bib1" title="First" class="ltx_ref">1</a>]</cite>, <cite class="ltx_cite ltx_citemacro_citeyear"><a href="#bib.bib2" title="Second" class="ltx_ref">2025</a></cite>.</p>"##,
   );
 }

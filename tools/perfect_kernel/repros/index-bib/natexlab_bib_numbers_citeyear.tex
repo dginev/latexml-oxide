@@ -1,0 +1,14 @@
+% witness: NATEXLABNUM review S2 (r10). A `.bib` database and no `.bbl`: the post stage builds the list and the year
+%          tag `\citeyear` reads. Numbered natbib prints no same-author-year letter (natbib.sty:645-674, plainnat.bst's
+%          `{\natexlab{b}}`), so neither does `\citeyear`; Perl MakeBibliography.pm:465 adds it in every style.
+% oracle:  pdflatex + bibtex 0 errors: "See Ahmad et al. [1], 2025."
+% engines: rust MAIN1317 and NATEXLABNUM r0 "See Ahmad et al. [1], 2025b."
+% expect:  0 errors, 0 warnings; the pdflatex text
+% status:  RED (MAIN1317) -> GREEN (NATEXLABNUM r1)
+\documentclass{article}
+\usepackage[numbers]{natbib}
+\begin{document}
+See \citet{a1}, \citeyear{a2}.
+\bibliographystyle{plainnat}
+\bibliography{natexlab_bib_numbers_citeyear}
+\end{document}

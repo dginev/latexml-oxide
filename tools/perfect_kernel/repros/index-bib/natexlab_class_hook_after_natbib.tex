@@ -1,0 +1,16 @@
+% witness: NATEXLABNUM review B1. A raw class that loads natbib and then adds its own `\AtBeginDocument` (its label
+%          first used after natbib's): lthooks runs natbib's chunk (natbib.sty:674) first, the class's `\natexlab`
+%          stands. Class natexlab_class_hook_after_natbib.cls beside this file.
+% oracle:  pdflatex 0 errors (2 passes): "[1] A. Ahmad. First, 2025(a)."
+% engines: rust MAIN1317 the pdflatex text; NATEXLABNUM r0 "2025."
+% expect:  0 errors, 0 warnings; the pdflatex text
+% status:  RED (NATEXLABNUM r0) -> GREEN (NATEXLABNUM r1)
+\documentclass{natexlab_class_hook_after_natbib}
+\begin{document}
+See \cite{a1} and \cite{a2}.
+\begin{thebibliography}{2}
+\providecommand{\natexlab}[1]{#1}
+\bibitem[Ahmad et~al.(2025{\natexlab{a}})]{a1} A. Ahmad. First, 2025{\natexlab{a}}.
+\bibitem[Ahmad et~al.(2025{\natexlab{b}})]{a2} A. Ahmad. Second, 2025{\natexlab{b}}.
+\end{thebibliography}
+\end{document}
