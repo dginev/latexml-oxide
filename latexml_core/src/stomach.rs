@@ -3384,7 +3384,12 @@ const BYTES_PER_LIGHT_BOX: u64 = 2_416;
 /// megabyte ceiling on the process. (The "tracks true RSS within ~10 %" claim
 /// this doc used to carry held only for its calibration paper, math0102053: a
 /// plain-TeX `\@whiledim` line-drawing loop whose ~1.87 M boxes are shallow.)
-fn box_bytes_budget() -> Option<usize> { resolve_rss_cap().map(|cap| (cap / 3 * 2) as usize) }
+///
+/// A budget past `usize::MAX` (a 32-bit build on a large host) is one no estimate can reach, so it saturates rather
+/// than wrapping to a tiny or zero budget (issue 1326).
+fn box_bytes_budget() -> Option<usize> {
+  resolve_rss_cap().map(|cap| usize::try_from(cap / 3 * 2).unwrap_or(usize::MAX))
+}
 /// Don't bother byte-sampling until the list is already well past the cycle
 /// activation size (a normal list never gets here).
 const BYTE_CHECK_ACTIVATE: usize = 200_000;
