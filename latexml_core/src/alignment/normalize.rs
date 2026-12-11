@@ -654,6 +654,14 @@ pub fn normalize_prune_rows(alignment: &mut Alignment) -> Result<()> {
       if prune_both > 0 {
         rows[prev_idx].bottom_padding = Some(Dimension::new(prune_both));
       }
+      // (a numbered empty last row goes, its number with it, as Perl prunes it; the row above records it for the
+      // label amsmath makes there, `template::PRUNED_NUMBER_ROW_PROPERTY`; witnesses 2606.12409, 1810.05854)
+      if alignment.is_math && !rows[i].is_pseudo() && rows[i].properties.contains_key("tags") {
+        rows[prev_idx].properties.insert(
+          template::PRUNED_NUMBER_ROW_PROPERTY.to_string(),
+          Stored::from("true"),
+        );
+      }
     }
   }
 

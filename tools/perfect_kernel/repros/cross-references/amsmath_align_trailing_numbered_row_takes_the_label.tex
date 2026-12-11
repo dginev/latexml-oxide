@@ -1,0 +1,20 @@
+% witness: 2606.12409 (pfaffian_quantum_hall.tex:339-343: `\label{eq:N3_pfaffian}` on an `{align}`'s first row, which ends `\nonumber \\` before `\end{align}`; the next `{align}` has its own `\label`; pdflatex eq:N3_pfaffian = 10)
+% oracle:  the empty row the trailing `\\` opens is numbered (`\math@cr@@@align` under `\if@eqnsw`, amsmath.sty:1833-1843) and `\make@display@tag` makes the waiting `\df@label` there (:1240-1252): the label never reaches the next display; pdflatex (TL 2025) 0 `!`, "See 1 and 2."
+% engines: rust base: 0 errors, a the section's "2" on the first row S2.Ex1; round 1: 1 Error ("Multiple \label's: label 'a' will be lost"), a `LABEL:a`; Perl as base
+% expect:  0 errors, 0 warnings; a links the display's last row S2.Ex1, which normalization keeps (the empty numbered row it prunes takes its number with it: the section's "2" prints, row AMSEMPTYLASTROW); b links S2.E2 "2"
+% status:  GREEN (AMSNONUMLABEL round 2)
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+\section{One}
+\section{Two}
+\begin{align}\
+\label{a}
+x &= 1, \nonumber \\
+\end{align}
+\begin{align}
+\label{b}
+y &= 2
+\end{align}
+See \ref{a} and \ref{b}.
+\end{document}

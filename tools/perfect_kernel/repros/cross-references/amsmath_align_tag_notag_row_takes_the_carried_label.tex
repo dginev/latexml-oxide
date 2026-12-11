@@ -1,0 +1,14 @@
+% witness: 1312.1622 (G3M.tex:236-242: an `{align}` whose last row ends `\label{eq:M-1} \notag`, then an `{align}` whose rows carry `\tag{by Lemma 4} \notag`; pdflatex eq:M-1 = "by Lemma 4")
+% oracle:  amsmath's `\nonumber`/`\notag` is only `\global\@eqnswfalse` (latex.ltx:15775); `\tag@in@align` already set `\iftag@` (amsmath.sty:1253-1263), so `\tag{B}\notag` prints (B) and `\make@display@tag` makes the carried `\df@label` there (:1240-1252); `b`, waiting at the end with no display after it, is lost; pdflatex (TL 2025) 0 `!`, "See B and ??."
+% engines: rust base: 0 errors, a "A", b "2" (the tag (B) dropped); round 1: 1 Error ("Multiple \label's: label 'a' will be lost"), a and b `LABEL:`; Perl as base
+% expect:  0 errors, 1 Warning (post: Missing Target for Label: LABEL:b); the second display's first row prints (B) and a links it S2.Ex3 "B"
+% status:  GREEN (AMSNONUMLABEL round 2)
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+\section{One}
+\section{Two}
+\begin{align} x &= 1 \tag{A} \\ y &= 2 \label{a} \notag \end{align}
+\begin{align} z &= 3 \tag{B} \notag \\ w &= 4 \label{b} \notag \end{align}
+See \ref{a} and \ref{b}.
+\end{document}

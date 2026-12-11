@@ -1,0 +1,22 @@
+% witness: 1810.05854 (impurity_SOC_v2.tex:536-545: `\label{Qeor3}` on the first of six `\nonumber` rows of an `{align}` ending `\\` before `\end{align}`; a later `{align}` has its own `\label`; pdflatex Qeor3 = 18)
+% oracle:  as `amsmath_align_trailing_numbered_row_takes_the_label.tex`: the label waits past the untagged rows for the numbered empty last row (amsmath.sty:1240-1252, 1833-1843); pdflatex (TL 2025) 0 `!`, "See 1 and 2."
+% engines: rust base: 0 errors, a the section's "2" on the first row S2.Ex1; round 1: 1 Error ("Multiple \label's: label 'a' will be lost"), a `LABEL:a`; Perl as base
+% expect:  0 errors, 0 warnings; a links the display's last kept row S2.Ex3 (the section's "2", row AMSEMPTYLASTROW); b links S2.E2 "2"
+% status:  GREEN (AMSNONUMLABEL round 2)
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+\section{One}
+\section{Two}
+\begin{align}
+\label{a}
+x &= 1, \nonumber \\
+y &= 2, \nonumber \\
+v &= 5, \nonumber \\
+\end{align}
+\begin{align}
+\label{b}
+z &= 3
+\end{align}
+See \ref{a} and \ref{b}.
+\end{document}

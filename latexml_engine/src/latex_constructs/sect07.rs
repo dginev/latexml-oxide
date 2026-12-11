@@ -354,6 +354,11 @@ pub(crate) fn load() -> Result<()> {
     let stepped = with_value("EQUATIONROW_TAGS", |v| {
       matches!(v, Some(Stored::HashStored(t)) if matches!(t.get("preset"), Some(&Stored::Bool(true))))
     });
+    // (the row's author tagged it: `\lx@equation@settag` took the number back and set `tags`, `Template::has_explicit_tags`)
+    let explicitly_tagged = with_value("EQUATIONROW_TAGS", |v| {
+      matches!(v, Some(Stored::HashStored(t))
+        if t.contains_key("tags") && matches!(t.get("reset"), Some(&Stored::Bool(true))))
+    });
     if eqnarray_eqncr_numbering() {
       // latex.ltx:15775 `\global\@eqnswfalse`: the next `\@@eqncr` prints no number (`eqnarray_eqncr_numbering`).
       assign_value(EQNARRAY_EQNSW, Stored::Bool(false), Some(Scope::Global));
@@ -389,9 +394,12 @@ pub(crate) fn load() -> Result<()> {
             }
           }
         });
-      } else {
+      } else if !explicitly_tagged {
         retract_equation();
       }
+      // (else: `\nonumber` is only `\global\@eqnswfalse` (latex.ltx:15775); a `\tag` before it set `\iftag@`
+      // (`\tag@in@align`, amsmath.sty:1253-1263), so the row keeps its tag: `\tag{B}\notag`, pdflatex "(B)";
+      // witness 1312.1622. Perl's second `retractEquation` dropped it.)
     }
   });
 

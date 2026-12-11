@@ -25,12 +25,12 @@ LONG_TAIL:
   - AUTOREFDELIMNAME — [binding] a document's `\def\equationautorefname~#1\@empty\@empty\null{(#1\@empty\@empty\null)}`
     (hyperref's `\autoref` passes `<name>~<number>\@empty\@empty\null`) prints "()4.2.5" for every equation `\autoref`
     (48 in 2208.01343), pdflatex "(4.2.5)"; 1
-  - AMSTAGNONUMBER — [binding] `\tag{U}\nonumber` (in that order) in an `{align}` row drops the tag: amsmath's
-    `\nonumber` is only `\global\@eqnswfalse` and `\tag@in@align` already set `\iftag@` (amsmath.sty:1253-1263), so
-    pdflatex prints "(U)" and a label there names U; ours prints the next row's number. Repro:
-    `\documentclass{article}\usepackage{amsmath}\begin{document}\begin{align} x &= 1 \label{b}\tag*{U}\nonumber \\ y &= 2
-    \end{align} \ref{b}\end{document}` (pdflatex "U"; ours 1). The `{equation}` form is done (sect07.rs
-    `\lx@equation@nonumber`, `AMS_EQUATION`); 1
+  - AMSEMPTYLASTROW — [binding] a trailing `\\` before `\end{align}` opens an empty row that pdflatex numbers (its
+    number on an empty line), and a `\label` still waiting names it; normalization prunes that row with its number
+    (Perl alike, Alignment.pm:730-799), so the label goes to the row above (AMSNONUMLABEL round 2) and `\ref` prints the
+    section's number: `\section{One}\section{Two}\begin{align}\label{a} x &= 1, \nonumber \\ \end{align} See \ref{a}.`:
+    pdflatex "See 1.", ours "See 2." (witnesses 2606.12409 eq:N3_pfaffian pdflatex 10, ours "A"; 1810.05854 Qeor3
+    pdflatex 18, ours "IV B"; same on main); 1
   - GATHERNNLABEL — [binding] a `\label` on a `\nonumber` row of `{gather}` names the step current where the display
     started (the cell group restored `\@currentlabel`: the section's), ours prints the next row's number:
     `\section{One}\begin{gather} x = 1 \\ y = 2 \label{a5}\nonumber \\ z = 3 \end{gather} See \ref{a5}.`:
@@ -41,6 +41,10 @@ LONG_TAIL:
     `\begin{align} x &= 1 \label[equation]{b1}\nonumber \\ y &= 2 \end{align} \ref{b1}`; 1
 
 ## Closes
+
+  - AMSTAGNONUMBER (`\tag{U}\nonumber` or `\tag{B}\notag` in an `{align}`, `{gather}`, `{multline}` or `{alignat}` row
+    keeps the tag, as amsmath's `\nonumber` is only `\global\@eqnswfalse`; KNOWN_PERL_ERRORS #1441; guard
+    `perfect_kernel_batchamsnonumlabel::align_tag_notag_row_takes_the_carried_label`, witness 1312.1622)
 
   - AMSNONUMLABEL (a `\label` on an align-family `\nonumber`/`\notag` row names the next tagged row; two labels before a
     tag err "Multiple \label's"; OXIDIZED_DESIGN_DIVERGENCES #813, KNOWN_PERL_ERRORS #1441; guards

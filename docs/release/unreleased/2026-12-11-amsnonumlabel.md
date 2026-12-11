@@ -4,4 +4,5 @@
     the unnumbered row and `\autoref` named the section. A label no row of its display takes (such as one in `align*`)
     goes, as in LaTeX, to the next display's first numbered row (`align`, `gather`, `multline`), unless an `equation`,
     `equation*` or `\[` comes first: then it is undefined. Two labels waiting for the same row give amsmath's
-    "Multiple \label's" error and the first is lost. Guards: `perfect_kernel_batchamsnonumlabel`.
+    "Multiple \label's" error and the first is lost. A `\tag` followed by `\notag` or `\nonumber` on the same row now keeps
+    the tag, as in LaTeX; before, the tag was dropped. Guards: `perfect_kernel_batchamsnonumlabel`.

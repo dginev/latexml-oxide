@@ -1,0 +1,15 @@
+% witness: 1408.4895 (Manuscript.tex:290-316, aadmbook, which takes the aa binding: `\begin{align*}\label{new}`, then `\begin{equation}\label{4.6}`, then an `{align}` with `\label{4.8}`; pdflatex `new` undefined, no `!`)
+% oracle:  amsmath's `{equation}` (`\mathdisplay`, amsmath.sty:2800) empties `\df@label` whatever class defined it before; pdflatex (TL 2025, the same body under `\documentclass{article}`: aa.cls is not in TeX Live) 0 `!`, "See ??, 1 and 2."
+% engines: rust base: 0 errors, a the section's "2"; round 1: 1 Error ("Multiple \label's: label 'a' will be lost"; the aa binding's `{equation}` kept the carried label); Perl as base
+% expect:  0 errors, 1 Warning (post: Missing Target for Label: LABEL:a); b links S2.E1 "1", c links S2.E2 "2"
+% status:  GREEN (AMSNONUMLABEL round 2)
+\documentclass{aa}
+\usepackage{amsmath}
+\begin{document}
+\section{One}
+\section{Two}
+\begin{align*} \label{a} x &= 1 \end{align*}
+\begin{equation} \label{b} y = 2 \end{equation}
+\begin{align} z &= 3 \label{c} \end{align}
+See \ref{a}, \ref{b} and \ref{c}.
+\end{document}

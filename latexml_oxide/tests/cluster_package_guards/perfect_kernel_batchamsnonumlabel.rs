@@ -431,3 +431,77 @@ fn align_empty_tag_last_row_takes_its_label() {
   );
   assert_link_targets(&html, &["S2.Ex2", "S2.Ex3"]);
 }
+
+/// Round 2: `\tag{B}\notag` keeps the tag (amsmath's `\notag` only clears `\@eqnswfalse`), so that row takes the label
+/// the display before left (pdflatex "See B and ??"; witness 1312.1622). Red: round 1 one Error, "Multiple \label's:
+/// label 'a' will be lost" (the row's tag dropped, the carried `a` met `b`); MAIN1211 "A and 2", no (B).
+#[test]
+fn align_tag_notag_row_takes_the_carried_label() {
+  let (html, log) = html_and_log_of(
+    repro!("amsmath_align_tag_notag_row_takes_the_carried_label.tex"),
+    0,
+    1,
+  );
+  assert_diagnostics(&log, &[
+    "Warning:expected:ids Missing Target for Label: LABEL:b",
+  ]);
+  assert_see(
+    &html,
+    &format!(
+      r#"{} and <span class="ltx_ref ltx_missing_label ltx_ref_self">LABEL:b</span>"#,
+      link("S2.Ex3", "In 2 Two", "B")
+    ),
+  );
+}
+
+/// Round 2: a trailing `\\` opens a numbered empty last row, which makes the waiting label (amsmath.sty:1240-1252,
+/// 1833-1843); normalization prunes that row, so the last kept row takes the label, which never reaches the next
+/// display (pdflatex "See 1 and 2"; ours prints the section's "2" and its title, row AMSEMPTYLASTROW). The label on the only row
+/// (witness 2606.12409) and on the first of three (witness 1810.05854). Red: round 1 one Error, "Multiple \label's:
+/// label 'a' will be lost", in each.
+#[test]
+fn align_trailing_numbered_row_takes_the_label() {
+  for (repro, row) in [
+    (
+      repro!("amsmath_align_trailing_numbered_row_takes_the_label.tex"),
+      "S2.Ex1",
+    ),
+    (
+      repro!("amsmath_align_trailing_numbered_row_takes_the_first_row_label.tex"),
+      "S2.Ex3",
+    ),
+  ] {
+    let html = html_of(repro, 0, 0);
+    assert_see(
+      &html,
+      &format!(
+        "{} and {}",
+        link(row, "2 Two", "2"),
+        link("S2.E2", "In 2 Two", "2")
+      ),
+    );
+  }
+}
+
+/// Round 2: a class binding's own `{equation}` (aa's, which aadmbook takes; mn2e's, revtex3's alike) empties the label
+/// an `{align*}` left, as amsmath's `\mathdisplay` does (amsmath.sty:2800; pdflatex "See ??, 1 and 2"; witness
+/// 1408.4895). Red: round 1 one Error, "Multiple \label's: label 'a' will be lost".
+#[test]
+fn aa_equation_clears_the_carried_label() {
+  let (html, log) = html_and_log_of(
+    repro!("amsmath_aa_equation_clears_the_carried_label.tex"),
+    0,
+    1,
+  );
+  assert_diagnostics(&log, &[
+    "Warning:expected:ids Missing Target for Label: LABEL:a",
+  ]);
+  assert_see(
+    &html,
+    &format!(
+      r#"<span class="ltx_ref ltx_missing_label ltx_ref_self">LABEL:a</span>, {} and {}"#,
+      link("S2.E1", "In 2 Two", "1"),
+      link("S2.E2", "In 2 Two", "2")
+    ),
+  );
+}
