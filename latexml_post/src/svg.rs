@@ -443,8 +443,10 @@ impl SVG {
     }
     // Text needs to be un-flipped
     attrs.insert("transform".to_string(), "scale(1,-1)".to_string());
-    // The label's own id, as its `foreignObject`'s HTML said it (`tspan_of`'s rule; Perl SVG.pm:53-60
-    // `copy_valid_attributes`): `\put(…){\small\textbf{(1)} Hashing}` keeps `p1.pic1.1` (2201.05989 Fig. 3).
+    // The label's own id (`tspan_of`'s rule): the one its `foreignObject` had, or its own where main drew a bare
+    // `svg:text`. `\put(…){\small\textbf{(1)} Hashing}` keeps `p1.pic1.1` (the guard repro; 2201.05989 Fig. 8's
+    // labels `S5.F8.pic1.2`-`.7`, while Fig. 3's joined runs keep theirs on the `tspan`s). Beyond Perl, whose
+    // `svg:text` has no id: SVG.pm:53-60 `copy_valid_attributes` copies only what LaTeXML.model:329 admits (OD #1299).
     if let Some(id) = node.get_attribute("fragid").or_else(|| get_xml_id(node)) {
       attrs.insert("id".to_string(), id);
     }

@@ -9,10 +9,11 @@ other: now one `svg:text` of `tspan`s (which also takes the font-run labels out 
 (PICLABELS r1), a family SVG cannot name keeps its label a `foreignObject`; PICLABELDECOR — a label's own frame,
 background or underline round characters (`\colorbox{white}{\textbf{(a)}}`, `\fbox{\textcolor{red}{(c)}}`) was
 dropped (a bare `svg:text` on main): now one `foreignObject`; PICLABELID — a label's own id is its `svg:text`'s `id`,
-the id its `foreignObject` had (`\put(…){\small\textbf{(1)} Hashing}` keeps `p1.pic1.1`; Perl's
-`copy_valid_attributes`, SVG.pm:53-60; PICLABELS r2). Witnesses 2003.04321 (3 white scale bars, 1 group's
-opacities), 2201.05989 Fig. 3 (5 labels), 2211.09760 Fig. 1 (2 groups), 2405.00666 (12 red frames); 2412.15262, 2510.17772, 2401.13599, 2409.06474
-byte-identical.
+the id its `foreignObject` had or its own where main drew a bare `svg:text` (`\put(…){\small\textbf{(1)} Hashing}`
+keeps `p1.pic1.1`; beyond Perl, whose `svg:text` has no id, LaTeXML.model:329; PICLABELS r2). Witnesses 2003.04321
+(3 white scale bars, 1 group's opacities), 2201.05989 Fig. 3 (5 labels), 2211.09760 Fig. 1 (2 groups), 2405.00666
+(12 red frames); 2412.15262 and 2401.13599 byte-identical; 2510.17772 and 2409.06474 identical but for their labels'
+new ids.
 
 Residuals found by PICLABELS's probes; each is the same on main (MAIN1325).
 
