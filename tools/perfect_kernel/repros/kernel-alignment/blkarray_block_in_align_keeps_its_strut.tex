@@ -1,0 +1,13 @@
+% A blkarray block in an amsmath `align` keeps its closing fence's strut. The cell's edge trim (Perl's
+% trimNodeWhitespace, TeX_Tables.pool.ltxml:51) walked into the formula and emptied the strut token of the fence
+% `\lx@blkarray@fences` draws last in the row, which MathML then printed as "UNKNOWN" after the `]` (2310.17416
+% eq. (1), ar5iv issue 473). A cell's `\unskip` removes only its trailing glue (tex.web §1105): the trim stops at a
+% formula (document.rs `is_formula`).
+% oracle:  pdflatex 0 errors; prints Gamma = the row g1 g2 over [rho1 rho2], no text after the bracket
+% engines: rust MAIN1211: the last strut `<XMTok depth="6.0pt" height="6.0pt"/>`, HTML `<mi>UNKNOWN</mi>`; perl: n/a
+%          (no blkarray fences; its `\bordermatrix` in `align` empties the strut alike)
+% expect:  0 errors, 0 warnings; both fence struts keep their space, no "UNKNOWN"
+% status:  RED (MAIN1211 3990bda4699) -> GREEN (BLKFENCEUNK)
+\documentclass{article}\usepackage{amsmath,blkarray}\begin{document}
+\begin{align}\Gamma = \begin{blockarray}{cc} g_1 & g_2 \\ \begin{block}{[cc]} \rho_1 & \rho_2 \\ \end{block} \end{blockarray}\end{align}
+\end{document}

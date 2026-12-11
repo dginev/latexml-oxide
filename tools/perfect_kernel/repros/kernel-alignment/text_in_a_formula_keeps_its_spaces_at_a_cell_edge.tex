@@ -1,0 +1,10 @@
+% A formula at a cell's edge keeps the spaces inside it: `\text{ if }` is a box in the formula, which the cell's
+% `\unskip` (tex.web §1105) does not reach. The edge trim walked into the formula and dropped the trailing space of
+% the last `\text` and the leading space of the first. The cell's own spaces around the formula are still trimmed.
+% oracle:  pdflatex 0 errors; prints "x if" and "if x" in two cells
+% engines: rust MAIN1211: `<XMText> if</XMText>` and `<XMText>if </XMText>`; perl: alike (the trim is Perl's)
+% expect:  0 errors, 0 warnings; `<XMText> if </XMText>` in both formulas
+% status:  RED (MAIN1211 3990bda4699) -> GREEN (BLKFENCEUNK)
+\documentclass{article}\usepackage{amsmath}\begin{document}
+\begin{tabular}{c|c} $x\text{ if }$ & $\text{ if }x$ \end{tabular}
+\end{document}

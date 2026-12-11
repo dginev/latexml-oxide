@@ -8064,7 +8064,9 @@ impl Document {
             first_child.set_content(trimmed_content)?;
           }
         },
-        Some(NodeType::ElementNode) if !self.is_typewriter_wrapper(&first_child) => {
+        Some(NodeType::ElementNode)
+          if !self.is_typewriter_wrapper(&first_child) && !is_formula(&first_child) =>
+        {
           self.trim_node_left_whitespace(&first_child)?
         },
         _ => {},
@@ -8114,7 +8116,9 @@ impl Document {
             }
           }
         },
-        Some(NodeType::ElementNode) if !self.is_typewriter_wrapper(&last_child) => {
+        Some(NodeType::ElementNode)
+          if !self.is_typewriter_wrapper(&last_child) && !is_formula(&last_child) =>
+        {
           self.trim_node_right_whitespace(&last_child)?
         },
         _ => {},
@@ -9658,6 +9662,12 @@ fn namespace_prefixes_in_use<'p>(root: &Node, prefixes: &[&'p str]) -> HashSet<&
   }
   found
 }
+
+/// A formula is one item of its paragraph or cell, so the edge trims (`trim_node_whitespace`) stop at it: TeX's
+/// `\unskip` and the paragraph's end remove only a trailing glue node (tex.web §1105, §816), never a space inside the
+/// formula, such as the strut of a stretchy fence (`append_stretchy_fence`, 2310.17416; Perl trims it,
+/// KNOWN_PERL_ERRORS).
+fn is_formula(node: &Node) -> bool { get_node_qname(node) == pin!("ltx:Math") }
 
 /// An empty construction-time marker element (`*_Capture_`: `ltx:_Frontmatter_Capture_`, the cover-title marks), which
 /// never reaches the output.
