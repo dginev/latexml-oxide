@@ -33,7 +33,7 @@
 //! `#008000`/`#0000FF` spans, a no-cache control). (OD #157)
 use latexml_package::{
   package::listings_sty::{
-    listings_read_raw_file, lst_group_opener, lst_process_display_scoped, lst_scoped,
+    listings_read_raw_file, lst_group_opener_keys, lst_process_display_scoped, lst_scoped,
   },
   prelude::*,
 };
@@ -43,8 +43,26 @@ use latexml_package::{
 /// `\lstset{mathescape=true}` for its `{lstlisting}`s must not reach the minted bodies listings stands in for here —
 /// the `$` of a shell `sed "s/$/…/"` opened math (1812.09490, whose program.sty then made it a Fatal). A minted
 /// body's own `[mathescape]`/`[escapeinside=!!]` follow them (html_feedback#1028). Guard
-/// `perfect_kernel_batch77q::minted_body_ignores_the_document_listings_escapes`.
-const MINTED_LST_RESET: &str = "mathescape=false,escapechar={},escapeinside={},texcl=false";
+/// `perfect_kernel_batch77q::minted_body_ignores_the_document_listings_escapes`. `showstringspaces=false`: minted's
+/// only visible spaces are fancyvrb's `showspaces`/`showtabs` (minted.sty:976-977), none for strings alone, so a lexer's
+/// strings print plain spaces (2105.06361, 2401.13034, 2405.21060). Guard
+/// `perfect_kernel_batchenvtrk2::minted_strings_show_no_visible_spaces`.
+const MINTED_LST_RESET: &str =
+  "mathescape=false,escapechar={},escapeinside={},texcl=false,showstringspaces=false";
+
+/// The listings keys a minted listing runs under: `<MINTED_LST_RESET>,language=<lang>,<opts>`.
+fn minted_lst_keys(lang: Option<&Tokens>, opts: Option<&Tokens>) -> Vec<Token> {
+  let mut kv: Vec<Token> = Tokenize!(MINTED_LST_RESET).unlist();
+  if let Some(lang) = lang.filter(|l| !l.unlist_ref().is_empty()) {
+    kv.extend(Tokenize!(",language=").unlist());
+    kv.extend(lang.unlist_ref().iter().cloned());
+  }
+  if let Some(opts) = opts.filter(|o| !o.unlist_ref().is_empty()) {
+    kv.push(T_OTHER!(","));
+    kv.extend(opts.unlist_ref().iter().cloned());
+  }
+  kv
+}
 
 LoadDefinitions!({
   // minted.sty:282 reads its options with `\ProcessPgfOptions`, which marks them processed: `\@curroptions` stays as it was.
@@ -117,7 +135,7 @@ LoadDefinitions!({
   // lst_process_display directly with the file contents, mirroring
   // what `\begin{lstlisting}` does internally but with our string in
   // place of the read_raw_lines call.
-  DefMacro!("\\inputminted[]{}{}", sub[(_opts, _lang, file_arg)] {
+  DefMacro!("\\inputminted[]{}{}", sub[(_opts, lang, file_arg)] {
     // The file name is expanded, as minted's `\input` of it does and as
     // `\lstinputlisting` does: tcolorbox's minted library reads a listing back
     // from `\minted@outputdir <jobname>.listing` (tcbminted.code.tex:49-55), and
@@ -131,9 +149,13 @@ LoadDefinitions!({
     // (tutodoc-en/fr) — and an `I/O` error when the file is nowhere (minted.sty
     // :1420 `\minted@error{Cannot find input file …}`).
     let contents = listings_read_raw_file(file_str.trim())?.unwrap_or_default();
+    // The language applies as `\begin{minted}`'s does (minted.sty `\inputminted` typesets the file as that environment's
+    // body; Perl's binding expands to `\begin{minted}{lang}`). The options are not passed: tcolorbox's minted engine
+    // hands every listing minted-only keys (`autogobble`, `fontsize`) that would warn (rows INPUTMINTEDOPTS, MINTEDKEYSWARN).
+    let kv = minted_lst_keys(Some(&lang), None);
     bgroup();
     let mut reset = vec![T_CS!("\\lstset"), T_BEGIN!()];
-    reset.extend(Tokenize!(MINTED_LST_RESET).unlist());
+    reset.extend(kv.iter().cloned());
     reset.push(T_END!());
     digest(Tokens::new(reset))?;
     assign_value(
@@ -166,7 +188,7 @@ LoadDefinitions!({
     // `perfect_kernel_batch54::{inputminted_inside_a_minipage_keeps_its_box,
     // minted_in_a_p_column_keeps_the_cell}`.
     egroup()?;
-    let mut out = lst_group_opener("lstlisting", None)?;
+    let mut out = lst_group_opener_keys("lstlisting", kv);
     out.extend(result);
     Ok(Tokens::new(out))
   });
@@ -198,16 +220,19 @@ LoadDefinitions!({
   // delimiter-based, so the common `\mintinline{lang}{code}` BRACE form read `{` as
   // the delimiter and ran past the closing `}` (garbled code + unbalanced-group
   // errors that broke following content); `\lstinline` accepts braces and, given the
-  // language, highlights the snippet. listings is the Perl-chosen substrate (L30),
-  // so a `\newminted` env delegates to `\lstnewenvironment{name}` (as the tcolorbox
-  // binding's `\newtcblisting` does) — whose verbatim reader stops at the env's own
-  // `\end{name}` (the prior alias to `\begin{lstlisting}` read raw until the literal
-  // `\end{lstlisting}`, so a `\newminted` env used normally ran to EOF) — and its
-  // start code activates the language via `\lstset{language=<lang>}` for keyword/
-  // string/comment highlighting. Language matching is case-insensitive and an unknown
+  // language, highlights the snippet. Language matching is case-insensitive and an unknown
   // language (e.g. `lean4`) is a silent no-op, so minted's Pygments lexer name passes
-  // through verbatim and degrades to plain text rather than erroring. `\newmintedfile`
-  // binds either the given optional macro or `\<lang>file` to `\inputminted`.
+  // through verbatim and degrades to plain text rather than erroring. `\newmintedfile[name]{lang}{opts}` defines
+  // `\name[opts]{file}` (default `\<lang>file`) as `\inputminted[<opts>,<its own>]{lang}{file}` (minted.sty:1897-1909;
+  // the former `\let` of the name to `\inputminted` took `[name]` for a control sequence and dropped the language).
+  //
+  // A `\newminted` environment is minted's own (minted.sty:1849-1866): `\VerbatimEnvironment`, an optional argument on
+  // the `\begin` line only (fvextra's `\FVExtraReadOArgBeforeVEnv`, so a first code line opening with `[` is code), then
+  // `\begin{minted}[<\newminted options>,<its own>]{lang}` and its active end of line; the `*` form takes its options
+  // as an argument. `\begin{minted}` reads to `\end{\FV@EnvironName}`, so a wrapper declaring `\VerbatimEnvironment`
+  // names the end (fancyvrb.sty:295-297); `\lstnewenvironment`, used before, read to its own `\end{cppcode}` and ran
+  // to the end of the file (2104.01661). Guards `perfect_kernel_batchenvtrk2::{newminted_wrapper_names_the_end,
+  // newminted_reads_options_on_its_begin_line}`, `minted_newminted_optional_env_name`.
   RawTeX!(&r#"\def\newmint{\@ifnextchar[\lx@minted@nm@opt\lx@minted@nm@noopt}
 \def\lx@minted@nm@noopt#1#2{\expandafter\def\csname #1\endcsname{\lstinline[@RESET@,language=#1]}}
 \def\lx@minted@nm@opt[#1]#2#3{\expandafter\def\csname #1\endcsname{\lstinline[@RESET@,language=#2]}}
@@ -215,14 +240,18 @@ LoadDefinitions!({
 \def\lx@minted@nmi@noopt#1#2{\expandafter\def\csname #1inline\endcsname{\lstinline[@RESET@,language=#1]}}
 \def\lx@minted@nmi@opt[#1]#2#3{\expandafter\def\csname #1\endcsname{\lstinline[@RESET@,language=#2]}}
 \def\newminted{\@ifnextchar[\lx@minted@nmd@opt\lx@minted@nmd@noopt}
-\def\lx@minted@nmd@noopt#1#2{\lx@minted@nmd@def{#1code}{#1}}
-\def\lx@minted@nmd@opt[#1]#2#3{\lx@minted@nmd@def{#1}{#2}}
-\def\lx@minted@nmd@def#1#2{%
-  \lstnewenvironment{#1}{\lstset{@RESET@,language=#2}}{}%
-  \lstnewenvironment{#1*}[1]{\lstset{@RESET@,language=#2,##1}}{}}
+\def\lx@minted@nmd@noopt#1#2{\lx@minted@nmd@def{#1code}{#1}{#2}}
+\def\lx@minted@nmd@opt[#1]#2#3{\ifstrempty{#1}{\lx@minted@nmd@def{#2code}}{\lx@minted@nmd@def{#1}}{#2}{#3}}
+\begingroup\catcode`\^^M=\active%
+\gdef\lx@minted@nmd@def#1#2#3{%
+  \expandafter\def\csname #1@i\endcsname##1{\begin{minted}[#3,##1]{#2}^^M}%
+  \newenvironment{#1}{\VerbatimEnvironment\FVExtraReadOArgBeforeVEnv{\csname #1@i\endcsname}}{\end{minted}}%
+  \newenvironment{#1*}[1]{\VerbatimEnvironment\begin{minted}[#3,##1]{#2}}{\end{minted}}}%
+\endgroup
 \def\newmintedfile{\@ifnextchar[\lx@minted@nmf@opt\lx@minted@nmf@noopt}
-\def\lx@minted@nmf@opt[#1]#2{\let#1\inputminted}
-\def\lx@minted@nmf@noopt#1{\expandafter\let\csname #1file\endcsname\inputminted}
+\def\lx@minted@nmf@opt[#1]#2#3{\ifstrempty{#1}{\lx@minted@nmf@def{#2file}}{\lx@minted@nmf@def{#1}}{#2}{#3}}
+\def\lx@minted@nmf@noopt#1#2{\lx@minted@nmf@def{#1file}{#1}{#2}}
+\def\lx@minted@nmf@def#1#2#3{\expandafter\newcommand\csname #1\endcsname[2][]{\inputminted[#3,##1]{#2}{##2}}}
 "#.replace("@RESET@", MINTED_LST_RESET));
   def_macro_noop("\\setminted[]{}")?;
   def_macro_noop("\\setmintedinline[]{}")?;
@@ -327,8 +356,8 @@ LoadDefinitions!({
     // through `\lstset{…}` (the same activation `\begin{lstlisting}` uses), so
     // minted's `escapeinside`/`mathescape` — shared verbatim with the listings
     // substrate — take effect and the language activates listings' keyword/string/
-    // comment highlighting; minted-only keys (`linenos`, `fontsize`, …) are stored
-    // harmlessly. Scoped to the environment's `bgroup`.
+    // comment highlighting; minted-only keys (`linenos`, `fontsize`, …) warn as unknown
+    // listings keys (row MINTEDKEYSWARN). Scoped to the environment's `bgroup`.
     let params = parse_parameters("[]{}", &cs, true)?;
     let expansion: Option<ExpansionBody> = Some(ExpansionBody::Closure(Rc::new(
       move |args: Vec<ArgWrap>| {
@@ -354,20 +383,12 @@ LoadDefinitions!({
         // no-op, so passing minted's Pygments lexer name verbatim degrades to the
         // old plain rendering rather than erroring. The `[opts]` still ride along
         // for `escapeinside`/`mathescape` (html_feedback#1028); minted-only keys
-        // (`linenos`, `fontsize`, …) are stored harmlessly.
-        let mut kv: Vec<Token> = Tokenize!(MINTED_LST_RESET).unlist();
-        if let Some(lang) = lang.as_ref().filter(|l| !l.unlist_ref().is_empty()) {
-          kv.extend(Tokenize!(",language=").unlist());
-          kv.extend(lang.unlist_ref().iter().cloned());
-        }
-        if let Some(opts) = opts.as_ref().filter(|o| !o.unlist_ref().is_empty()) {
-          kv.push(T_OTHER!(","));
-          kv.extend(opts.unlist_ref().iter().cloned());
-        }
+        // (`linenos`, `fontsize`, …) warn as unknown listings keys (row MINTEDKEYSWARN).
+        let kv = minted_lst_keys(lang.as_ref(), opts.as_ref());
         let _ = digest(Tokens::new(
           std::iter::once(T_CS!("\\lstset"))
             .chain(std::iter::once(T_BEGIN!()))
-            .chain(kv)
+            .chain(kv.iter().cloned())
             .chain(std::iter::once(T_END!()))
             .collect(),
         ));
@@ -398,10 +419,11 @@ LoadDefinitions!({
           Some(body) => lst_scoped(lst_process_display_with(None, &text, body)),
           None => lst_process_display_scoped(None, &text),
         };
-        // As `\inputminted`: close the key-scoping `bgroup()` here and emit
-        // the `\begingroup` token opener for the listing's own group.
+        // As `\inputminted`: close the key-scoping `bgroup()` here and emit the `\begingroup` token opener for the
+        // listing's own group, its keys replayed there as `\begin{lstlisting}`'s are: the language class and the
+        // `frame`/`numbers` preamble hooks (2104.01661, `\newminted{cpp}`).
         egroup()?;
-        let mut out = lst_group_opener("minted", None)?;
+        let mut out = lst_group_opener_keys("minted", kv);
         out.extend(result);
         let mut end_tokens = vec![T_CS!("\\end"), T_BEGIN!()];
         end_tokens.extend(ExplodeText!(env_name));

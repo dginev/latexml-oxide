@@ -1173,7 +1173,12 @@ never looks at the token after `\verbatim@start`, and drops begin-line text with
   (Favalon-en.tex:663/783 `…{*}]]`, pdflatex takes the `]` as lstlisting's #2, listings.sty:2267-2276); 1606.07935
   (spedoc.tex:274 `…][t!]`) is a real drop pdflatex warns about. Guards
   `perfect_kernel_batch64zf::{lstlisting_begin_line_text_is_dropped_with_a_warning,
-  lstlisting_begin_line_percent_that_is_no_comment_is_dropped_text}`.
+  lstlisting_begin_line_percent_that_is_no_comment_is_dropped_text}`. A minted `\newminted` environment, direct or
+  in a `\VerbatimEnvironment` wrapper, keeps the line after a `%`-ended `\begin` line the same way: fvextra.sty:512-519
+  (`\FVExtraReadOArgBeforeVEnv`, minted.sty:1855-1857) discards it with an Error, ours keeps it with a Warning
+  (`fvextra_sty.rs`); text on the `\begin` line itself keeps fvextra's Error in the canonical shape
+  (`\begin{<env>code} text`), decided today by matching the line's text (row NEWMINTEDBEGINPOS). Guard
+  `perfect_kernel_batchenvtrk2::newminted_commented_begin_line_keeps_the_next_line`.
 - **`\verbatim@start` heads line 1 with a pending command** (ex-#274, 56hc). Perl's `\verbatim@start` =
   `\lx@verbatim@\verbatim@` (verbatim.sty.ltxml:76) never inspects the next token, so verbatimbox's
   `\verbatim\verbbox@inner` captured `\begin{verbbox}[\footnotesize]`'s bracket as text (6 errors, empty boxes). As
@@ -23004,7 +23009,7 @@ comment, each body ending with its `(OD #N)`.
 | the OSA journal styles | `osa_journal_sty.rs` | The OSA journal styles have a binding (Perl: a missing package) | #495 |
 | REVTeX 3 | `revtex3_support_sty.rs` | REVTeX 3's own options, numbering and author lists belong to revtex3_support (Perl: its options missing, OmniBus loaded over the binding) | #504 |
 | svmono.cls | `svmult_cls.rs` | svmono uses the svmult binding (Perl: no svmono binding, the class raw-loaded) | #512 |
-| MnSymbol.sty | `mnsymbol_sty.rs` | The MnSymbol binding declares every MnSymbol name, and a name already defined keeps its definition (Perl: no binding; MnSymbol.sty redeclares the whole AMS set) | #545 |
+| MnSymbol.sty | `mnsymbol_sty.rs` | The MnSymbol binding declares every MnSymbol name, and a name already defined keeps its definition (Perl: no binding; MnSymbol.sty redeclares the whole AMS set). The names `\Mn@Fake@Missing` undefines (`\eth`, `\mho`, `\Finv`…, MnSymbol.sty:66-77; unless `retainmissing` kept one defined before) are undefined to `\ifdefined` and to the document's `\newcommand` until first used (a `\newcommand` after a use still defines it), and a use of the name prints the glyph, where pdflatex reports it undefined (2311.17712; guards `perfect_kernel_batchenvtrk2::mnsymbol_*`) | #545 |
 | pnas-new.cls, achemso.cls | `pnas_new_cls.rs`, `achemso_cls.rs` | The pnas-new and achemso class bindings load what their classes load and define their setters (Perl: no binding) | #548 |
 | SIunits.sty | `siunits_sty.rs` | SIunits defines its own commands and units over the siunitx shim (Perl: a siunitx shim with `\squaren` only) | #565 |
 | diagrams.tex | `diagrams_tex.rs` | Paul Taylor's `diagrams`: a diagram is a math array of its objects and arrows (Perl: `<ERROR>{diagram}</ERROR>`) | #589 |

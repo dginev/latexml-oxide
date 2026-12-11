@@ -23,8 +23,9 @@
 //! AMS set (`\Decl@Mn@Sym` first `\let`s the name undefined); here a name the kernel, amsmath or amssymb already
 //! defines keeps that definition, whose role and meaning are richer than the slot's class, and a name sharing an
 //! already defined name's slot and class is `\let` to it (`\nin` to `\notin`, `\rightvdash` to `\vdash`). So
-//! `\Mn@Fake@Missing` (:29-78) has nothing left to fake, and its undefining of `\eth`, `\mho`, `\Finv`… is not
-//! carried out: a document that uses them keeps them. The package's own declarators stay available to a document
+//! `\Mn@Fake@Missing` (:29-78) has nothing left to fake; the names it undefines (`\eth`, `\mho`, `\Finv`…, :66-77) are
+//! undefined to the document, whose `\newcommand` defines them as in TeX, and a use of one still finds its glyph
+//! (`fake_missing`; 2311.17712). The package's own declarators stay available to a document
 //! under the same rule (2410.20575 `\Decl@Mn@Open{\lsem}{MNlargesymbols}{'102}` after loading MnSymbol); a new name
 //! takes the glyph the tables give its slot (`slot_glyph`), and a slot they do not map goes to the kernel's
 //! `\DeclareMathSymbol` with an `Info:unmapped`.
@@ -41,8 +42,9 @@
 //! composites and `\coloneq`; the internal `\@cdots`/`\@vdots` are not. More `\let`s by slot and class: `\nin` →
 //! `\notin` with `meaning="not-element-of"`, `\meddiamond` → `\Diamond`, `\cupplus` → `\uplus`, `\lcurvearrowright` →
 //! `\curvearrowright` (the rule of OmniBus's theorem set, OD #533). `\Mn@Fake@Missing`'s `\let\eth\undefined`, `\mho`,
-//! `\Finv`, `\Game`, `\Bbbk`, `\digamma`, `\varkappa`, `\backepsilon` are not carried out, so a document using them
-//! keeps them where pdflatex reports them undefined; `\lneq`/`\gneq`/`\precneqq`/`\succneqq` keep amssymb's ⪇ ⪈ ⪵ ⪶
+//! `\Finv`, `\Game`, `\Bbbk`, `\digamma`, `\varkappa`, `\backepsilon` (and the kernel's `\mapstochar`, `\lhook`,
+//! `\rhook`) leave the names undefined, yet a document using one gets the glyph where pdflatex reports it undefined;
+//! `\lneq`/`\gneq`/`\precneqq`/`\succneqq` keep amssymb's ⪇ ⪈ ⪵ ⪶
 //! instead of MnSymbol's stand-ins `\nleq` ≰, `\ngeq` ≱, `\npreceq`, `\nsucceq` (:57-60); `\not` stays the kernel's
 //! (SYNC_STATUS "Kept as is", 2605.05506).
 //!
@@ -71,7 +73,8 @@
 //! (`\medstar`), 1704.05595, 2303.04612 (`\leftmapsto`). Guards
 //! `perfect_kernel_batch65l::{mnsymbol_symbols_are_defined, mnsymbol_declares_every_name,
 //! mnsymbol_delimiters_fence_after_left, mnsymbol_declares_an_undefined_vec, mnsymbol_own_declarators_keep_the_binding,
-//! mnsymbol_declarators_take_slot_glyphs}`, this module's `tests::{mnsymbol_table_glyphs_are_characters,
+//! mnsymbol_declarators_take_slot_glyphs}`, `perfect_kernel_batchenvtrk2::{mnsymbol_fake_missing_name_is_the_documents,
+//! mnsymbol_fake_missing_names_undefined_until_used, mnsymbol_retainmissing_keeps_defined_names}`, this module's `tests::{mnsymbol_table_glyphs_are_characters,
 //! mnsymbol_slots_resolve_to_glyphs}`, `perfect_kernel_batch56::{font_symbol_packages_carry_amssymb,
 //! sweep44_single_name_gaps}`; repros `tools/perfect_kernel/repros/class-bindings/mnsymbol_*`. (OD #545)
 use latexml_package::prelude::*;
@@ -206,7 +209,55 @@ fn kernel_declaration(cmd: &str, args: &[&Tokens], slot: i64) -> Tokens {
   Tokens::new(toks)
 }
 
+/// MnSymbol.sty:66-77, the names `\Mn@Fake@Missing` undefines (`\let\eth\undefined`, …).
+const MN_FAKED_MISSING: [&str; 11] = [
+  "\\eth",
+  "\\digamma",
+  "\\varkappa",
+  "\\backepsilon",
+  "\\mho",
+  "\\Finv",
+  "\\Game",
+  "\\Bbbk",
+  "\\mapstochar",
+  "\\lhook",
+  "\\rhook",
+];
+
+/// MnSymbol.sty:66-77 `\Mn@Fake@Missing`: the names it undefines are left undefined, so a document's
+/// `\newcommand{\eth}{\end{theorem}}` defines `\eth` as in TeX (2311.17712), and a use of one finds the meaning it had
+/// (amssymb's glyph, OD #545) on its first use (`kernel_autoload::name_first_use_provider`), as a borrowed meaning a
+/// later `\newcommand` still replaces. `retainmissing` (:79) keeps those the document had defined before MnSymbol.
+fn fake_missing(defined_before: [bool; 11]) -> Result<()> {
+  let retain = lookup_bool("MnSymbol@retainmissing");
+  for (cs, before) in MN_FAKED_MISSING.into_iter().zip(defined_before) {
+    if retain && before {
+      continue;
+    }
+    let name = &cs[1..];
+    let saved = T_CS!(s!("\\lx@Mn@missing@{name}"));
+    let provider = T_CS!(s!("\\lx@Mn@provide@{name}"));
+    let_i(&saved, &T_CS!(cs), None);
+    let_i(&T_CS!(cs), &T_CS!("\\undefined"), None);
+    def_macro(
+      provider,
+      None,
+      ExpansionBody::Closure(Rc::new(move |_args| {
+        definition::origin::with_origin(definition::origin::DefinitionOrigin::Borrowed, || {
+          let_i(&T_CS!(cs), &saved, Some(Scope::Global));
+        });
+        Ok(Tokens!())
+      })),
+      None,
+    )?;
+    binding::kernel_autoload::name_first_use_provider(&T_CS!(cs), provider);
+  }
+  Ok(())
+}
+
 LoadDefinitions!({
+  // (which of `\Mn@Fake@Missing`'s names the document defined before MnSymbol, for `retainmissing`)
+  let defined_before = MN_FAKED_MISSING.map(is_defined);
   // MnSymbol.sty:30-31 `\Mn@Fake@Missing` loads textcomp and eufrak, :83 the package amsmath.
   RequirePackage!("textcomp");
   RequirePackage!("eufrak");
@@ -216,9 +267,12 @@ LoadDefinitions!({
   RequirePackage!("amssymb");
   // :14-28, :79-82: `mnsy`/`cmsy`/`abx` choose the `\mathcal` font, `retainmissing` skips `\Mn@Fake@Missing`; the
   // calligraphic alphabet is the kernel's either way.
-  for option in ["mnsy", "cmsy", "abx", "retainmissing"] {
+  for option in ["mnsy", "cmsy", "abx"] {
     DeclareOption!(option, None);
   }
+  DeclareOption!("retainmissing", {
+    AssignValue!("MnSymbol@retainmissing" => true);
+  });
   ProcessOptions!();
   // MnSymbol.sty never sets `\slimits@`: amsmath's `\displaylimits` stands, so a `\Decl@Mn@Op` operator takes its
   // limits above and below in display math.
@@ -440,6 +494,7 @@ LoadDefinitions!({
 \def\Decl@Mn@Open#1#2#3{\Decl@Mn@Delim{#1}{\mathopen}{#2}{#3}}
 \def\Decl@Mn@Close#1#2#3{\Decl@Mn@Delim{#1}{\mathclose}{#2}{#3}}"
   );
+  fake_missing(defined_before)?;
 });
 
 // MnSymbol.sty:1651-1710 the `largesymbols` delimiters, one row per slot (octal in the comments) and the names the

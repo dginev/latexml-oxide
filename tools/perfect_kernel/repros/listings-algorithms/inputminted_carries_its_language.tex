@@ -1,0 +1,23 @@
+% witness: none (synthetic; the `\inputminted` sibling of the `\begin{minted}` class, 2104.01661)
+% oracle:  minted.sty `\inputminted[opts]{lexer}{file}` typesets the file as a `{minted}` body, its lexer applied;
+%          pdflatex with `[draft]`: minted's errors for the missing executable only, "A def f(x): return x B def f(x):
+%          return x C"
+% engines: rust MAIN1210 = no language (no class, no keywords); the options are not applied (row INPUTMINTEDOPTS)
+% expect:  0 errors, 0 warnings; two listings classed `ltx_lst_language_python`, `def` and `return` keywords
+% status:  RED (MAIN1210, ENVTRK2 r0) -> GREEN (ENVTRK2 r1); guard
+%          perfect_kernel_batchenvtrk2::inputminted_carries_its_language
+% preload: ar5iv.sty
+\begin{filecontents*}[overwrite]{\jobname-code.py}
+def f(x):
+    return x
+\end{filecontents*}
+\documentclass{article}
+\usepackage{minted}
+\newmintedfile[pyfile]{python}{}
+\begin{document}
+A
+\inputminted{python}{\jobname-code.py}
+B
+\pyfile{\jobname-code.py}
+C
+\end{document}

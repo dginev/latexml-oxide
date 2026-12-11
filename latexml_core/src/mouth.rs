@@ -1500,6 +1500,19 @@ impl Mouth {
     Some(line)
   }
 
+  /// The WHOLE current line as raw text, from column 0, left in place ([`Self::read_raw_line_from_start`] without
+  /// consuming it). `None` when no line is loaded.
+  pub fn current_raw_line(&self) -> Option<String> {
+    if self.nchars == 0 && self.colno == 0 {
+      return None;
+    }
+    let mut line: String = self.chars.iter().collect();
+    if line.ends_with('\r') {
+      line.pop();
+    }
+    Some(line)
+  }
+
   /// [`read_raw_line`](Self::read_raw_line) with the line's input bytes turned
   /// into the characters the declared input encoding makes of them
   /// (`eight_bit_input_char`, as the tokenizer does for a byte line). For a

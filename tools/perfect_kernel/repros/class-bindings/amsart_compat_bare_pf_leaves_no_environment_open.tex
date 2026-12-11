@@ -1,0 +1,16 @@
+% witness: math9807091, math9512221 (six bare `\pf` each, never `\endpf`: the proofs nested to the end)
+% oracle:  pdflatex 2 errors, both amsart compat's own ("Command \negmedspace already defined", "…\negthickspace…");
+%          "Env: document." (amsart.cls:1921-1923 `\newenvironment{pf}{\@newpf[\proofname]}`, no group)
+% engines: rust MAIN1210 = "Env: @proof." and "Attempt to end document with open groups" (1 warning); Perl 0.8.8 the
+%          same (KNOWN_PERL_ERRORS #1435)
+% expect:  0 errors, 0 warnings; one proof titled "Proof."; "Env: document."
+% status:  RED (MAIN1210) -> GREEN (ENVTRK2); guard perfect_kernel_batchenvtrk2::amsart_compat_bare_pf_leaves_no_environment_open
+% preload: ar5iv.sty
+\documentstyle{amsart}
+\begin{document}
+\section{One}
+\pf (1). The proof is standard.
+
+More text after the proof.
+\makeatletter Env: \@currenvir.\makeatother
+\end{document}

@@ -381,7 +381,7 @@ After.
 /// minted's options are its own (minted.sty:1005 `mathescape=false`, :1013 `texcl=false`, :1019 `escapeinside=`): a
 /// document's `\lstset{mathescape=true,escapechar=|}` for its listings does not reach a minted body that listings
 /// stands in for (1812.09490: the `$` of `sed "s/$/…/"` opened math). pdflatex: minted's own errors only (no
-/// Pygments, a harness limit).
+/// Pygments, a harness limit). The string's spaces print plain: minted has no `showstringspaces` (minted.sty:976-977).
 #[test]
 fn minted_body_ignores_the_document_listings_escapes() {
   assert_elements(
@@ -400,7 +400,7 @@ After.
     &[(
       "listing",
       "p1.1",
-      r#"<listing class="ltx_lstlisting" data="c2VkICJzLyQvIC1hIDEyNy8iIHwgYmFzaA==" dataencoding="base64" datamimetype="text/plain" xml:id="p1.1"><listingline xml:id="lstnumberx1"><text class="ltx_lst_keyword" font="bold" xml:id="lstnumberx1.1">sed</text><text class="ltx_lst_space" xml:id="lstnumberx1.2"> </text><text class="ltx_lst_string" xml:id="lstnumberx1.3">”s/$/<text class="ltx_lst_space" xml:id="lstnumberx1.3.1">␣</text>-a<text class="ltx_lst_space" xml:id="lstnumberx1.3.2">␣</text>127/”</text><text class="ltx_lst_space" xml:id="lstnumberx1.4"> </text>|<text class="ltx_lst_space" xml:id="lstnumberx1.5"> </text><text class="ltx_lst_identifier" xml:id="lstnumberx1.6">bash</text></listingline></listing>"#,
+      r#"<listing class="ltx_lst_language_bash ltx_lstlisting" data="c2VkICJzLyQvIC1hIDEyNy8iIHwgYmFzaA==" dataencoding="base64" datamimetype="text/plain" xml:id="p1.1"><listingline xml:id="lstnumberx1"><text class="ltx_lst_keyword" font="bold" xml:id="lstnumberx1.1">sed</text><text class="ltx_lst_space" xml:id="lstnumberx1.2"> </text><text class="ltx_lst_string" xml:id="lstnumberx1.3">”s/$/<text class="ltx_lst_space" xml:id="lstnumberx1.3.1"> </text>-a<text class="ltx_lst_space" xml:id="lstnumberx1.3.2"> </text>127/”</text><text class="ltx_lst_space" xml:id="lstnumberx1.4"> </text>|<text class="ltx_lst_space" xml:id="lstnumberx1.5"> </text><text class="ltx_lst_identifier" xml:id="lstnumberx1.6">bash</text></listingline></listing>"#,
     )],
   );
 }

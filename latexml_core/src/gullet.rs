@@ -3047,6 +3047,14 @@ pub fn pushback_text() -> String {
   }
 }
 
+/// The current mouth line as raw text from column 0, left in place with the pushback.
+pub fn peek_raw_current_line() -> Option<String> {
+  gullet!()
+    .runtime
+    .as_ref()
+    .and_then(|rt| rt.mouth.current_raw_line())
+}
+
 /// The current mouth line as raw text from column 0, DROPPING the pushback:
 /// for a reader that knows the pushback holds tokens probed off this very
 /// line (`pushback_holds_nonspace`), so the line comes back whole — with its

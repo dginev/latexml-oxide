@@ -1,0 +1,14 @@
+% witness: 2311.17712 (the class); MnSymbol.sty:79 `\DeclareOption{retainmissing}{\let\Mn@Fake@Missing\relax}`
+% oracle:  pdflatex 0 errors, "mho DEF, varkappa UNDEF, mapstochar DEF": `retainmissing` keeps amsfonts' `\mho` and the
+%          kernel's `\mapstochar`; MnSymbol loads no amssymb, so `\varkappa` was never defined
+% engines: rust MAIN1210 = "mho DEF, varkappa DEF, mapstochar DEF" (the binding's amssymb, OD #545)
+% expect:  0 errors, 0 warnings; "mho DEF, varkappa UNDEF, mapstochar DEF"
+% status:  RED (MAIN1210) -> GREEN (ENVTRK2); guard perfect_kernel_batchenvtrk2::mnsymbol_retainmissing_keeps_defined_names
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{amsfonts}
+\usepackage[retainmissing]{MnSymbol}
+\begin{document}
+\ifdefined\mho mho DEF\else mho UNDEF\fi, \ifdefined\varkappa varkappa DEF\else varkappa UNDEF\fi,
+\ifdefined\mapstochar mapstochar DEF\else mapstochar UNDEF\fi.
+\end{document}

@@ -379,9 +379,12 @@ LoadDefinitions!({
   if lookup_bool("2.09_COMPATIBILITY") {
     DefMacro!("\\defaultfont", "\\normalfont");
     DefMacro!("\\rom", "\\textup");
+    // amsart.cls:1921-1923 (amsbook.cls:1870-1872, amsproc.cls:1857-1859): `pf` is `\@newpf[\proofname]`, the
+    // proof's code with no group, so a bare `\pf` never `\endpf`ed leaves no environment open; Perl's
+    // `\begin{@proof}` opened a group per `\pf`, left open to the end (math9807091, math9512221; KNOWN_PERL_ERRORS #1435).
     raw_tex(
-      "\\newenvironment{pf}{\\begin{@proof}}{\\end{@proof}}\
-       \\newenvironment{pf*}[1]{\\begin{@proof}[#1]}{\\end{@proof}}"
+      "\\newenvironment{pf}{\\@proof[\\proofname]}{\\end@proof}\
+       \\newenvironment{pf*}[1]{\\@proof[#1]}{\\end@proof}"
     )?;
   }
 

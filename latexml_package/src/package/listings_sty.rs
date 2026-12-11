@@ -151,7 +151,18 @@ pub fn listings_read_raw_lines_with_outer(environment: &str, outer_env: Option<&
       )),
     );
   }
-  let mut first_line = if pushback_holds_nonspace() {
+  // fvextra's `\FVExtraReadOArgBeforeVEnv` (a `\newminted` environment, minted.sty:1855-1857) reads the `\begin` line
+  // to its end and hands back that line's active end of line (fvextra.sty:496-519): nothing of the line is left. Tested
+  // on tokens: an active SPACE (`\obeyspaces`) is the body's own indentation, not the line's end.
+  let line_end_only = with_pushback(|pending| {
+    let active_eol = |t: &Token| t.get_catcode() == Catcode::ACTIVE && t.get_charcode() == 13;
+    pending.iter().any(active_eol)
+      && pending
+        .iter()
+        .all(|t| t.get_catcode() == Catcode::SPACE || active_eol(t))
+  })
+  .unwrap_or(false);
+  let mut first_line = if pushback_holds_nonspace() && !line_end_only {
     // A begin-line argument the environment's mapping could not consume
     // leaves non-space pushback while the mouth is STILL on the `\begin`
     // line; that line is not content — re-inputting it re-entered the
@@ -2684,6 +2695,16 @@ pub fn lst_run_body_via_input(env: &str, text: &str) -> Result<Tokens> {
 }
 
 pub fn lst_group_opener(env: &str, kv: Option<&KeyVals>) -> Result<Vec<Token>> {
+  let keys = match kv {
+    Some(kv) => kv.revert()?.unlist(),
+    None => Vec::new(),
+  };
+  Ok(lst_group_opener_keys(env, keys))
+}
+
+/// [`lst_group_opener`] for a caller holding its keys as the tokens of a key list (`key=value,…`), as minted's
+/// `\begin{minted}` builds `language=<lang>,<opts>`.
+pub fn lst_group_opener_keys(env: &str, keys: Vec<Token>) -> Vec<Token> {
   let mut out = vec![
     T_CS!("\\begingroup"),
     T_CS!("\\lx@lst@activate"),
@@ -2691,15 +2712,12 @@ pub fn lst_group_opener(env: &str, kv: Option<&KeyVals>) -> Result<Vec<Token>> {
   ];
   out.extend(ExplodeText!(env));
   out.push(T_END!());
-  if let Some(kv) = kv {
-    let body = kv.revert()?;
-    if !body.is_empty() {
-      out.push(T_OTHER!("["));
-      out.extend(body.unlist());
-      out.push(T_OTHER!("]"));
-    }
+  if !keys.is_empty() {
+    out.push(T_OTHER!("["));
+    out.extend(keys);
+    out.push(T_OTHER!("]"));
   }
-  Ok(out)
+  out
 }
 
 /// [`lst_process_display`] for a caller whose group is the `\begingroup`
