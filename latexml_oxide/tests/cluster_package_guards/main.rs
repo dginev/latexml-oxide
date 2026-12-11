@@ -1089,6 +1089,9 @@ mod perfect_kernel_batchtitlesec;
 mod perfect_kernel_batchunc;
 /// UPS1: the upstream LaTeXML master commits since #2833 (frames padded as TeX draws them, #2820).
 mod perfect_kernel_batchups1;
+/// URLDOIPROVB: under the ar5iv preload, a url.sty command's runaway where only the preload supplied url.sty is a
+/// Warning, arXiv's build having dropped hyperref on error (2103.11008, 1512.08409; OD #588).
+mod perfect_kernel_batchurldoiprovb;
 /// VARW: a varwidth box measures its widest line (algxpar-doc, 2401.12710); KNOWN_PERL_ERRORS #1234.
 mod perfect_kernel_batchvarw;
 /// VREFCLEV: after varioref, cleveref's `\vref` family are the binding's page-less `\cref` forms (OD #1144).

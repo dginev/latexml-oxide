@@ -131,7 +131,8 @@ LoadDefinitions!({
   ])?;
   RequirePackage!("latexml");
 
-  // arXiv's build loads hyperref into every paper (a 00README `nohypertex` opts out), so a paper that uses `\url` or
+  // arXiv's build (AutoTeX, Submission 1.0) tried every LaTeX paper with hyperref first and rebuilt without it on any
+  // TeX error (a 00README `nohypertex` opts out; Submission 1.5, 2025, adds none), so a paper that uses `\url` or
   // `\href` without loading url.sty or hyperref builds there, while pdflatex alone stops at "Undefined control
   // sequence" (~1,300 papers in run 349: cond-mat0407333, cs0409028, hep-th0411273; 2101.07380's PDF says "LaTeX with
   // hyperref" though its source never loads it). Provide-only (user ruling 2026-10-14): at `\begin{document}` the one of
@@ -173,7 +174,13 @@ LoadDefinitions!({
           hyperref_sty::define_hyper_anchors,
         )?;
       }
+      // url.sty loaded here alone is the preload's: arXiv's AutoTeX dropped hyperref, and with it url.sty, on any TeX
+      // error, so a runaway url there is a Warning (`url_sty::SUPPLIED_BY_PRELOAD`; DG ruling 2026-12-10)
+      let supplied = !load_recorded("url.sty");
       RequirePackage!("url");
+      if supplied {
+        AssignValue!(url_sty::SUPPLIED_BY_PRELOAD => true, Scope::Global);
+      }
     }
   });
   at_begin_document(Tokens!(T_CS!("\\lx@arxiv@provide@hyper@urls")))?;

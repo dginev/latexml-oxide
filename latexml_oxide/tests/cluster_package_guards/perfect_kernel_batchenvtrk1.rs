@@ -191,9 +191,11 @@ fn url_delimiter_never_closed_errs_and_keeps_the_text() {
 
 /// 2103.11008's `.bbl` `\doi` = `\textsf{…\begingroup\urlstyle{rm}\Url}` (taken where `\urlstyle` is defined, as the
 /// ar5iv preload's provide-only url defines it, OD #588): inside `\textsf`'s argument `\Url` reads a token that never
-/// comes again. One Error per `\doi` (pdflatex with url loaded stops at the first), each bibitem its own, its DOI kept
-/// as text. The base gave one bibitem with the rest of the file as text. Distinct: a delimiter from an expansion, not
-/// the source.
+/// comes again. Each bibitem its own, its DOI kept as text, the text after the bibliography kept. The base gave one
+/// bibitem with the rest of the file as text. Distinct: a delimiter from an expansion, not the source. One Warning per
+/// `\doi`, not an Error (URLDOIPROVB, DG ruling 2026-12-10): url.sty is here only because the preload supplied it, and
+/// arXiv's AutoTeX rebuilt without hyperref on this error; with the paper's url or hyperref it is an Error
+/// (`perfect_kernel_batchurldoiprovb`).
 #[test]
 fn url_doi_bbl_without_a_delimiter() {
   let (log, xml) = convert_files_with(
@@ -201,10 +203,14 @@ fn url_doi_bbl_without_a_delimiter() {
     &[],
     Some("ar5iv.sty"),
   );
-  let missing =
-    r"Error:expected:\expandafter File ended while scanning use of \Url: no closing '\expandafter'";
-  assert_eq!(errors(&log), [missing, missing], "{log}");
-  assert_eq!(warning_count(&log), 0, "{log}");
+  let missing = r"Warning:expected:\expandafter File ended while scanning use of \Url: no closing '\expandafter'; the ar5iv preload supplied url.sty, which arXiv's build dropped on error";
+  assert_eq!(error_count(&log), 0, "{log}");
+  let warnings: Vec<&str> = log.lines().filter(|l| l.starts_with("Warning:")).collect();
+  assert_eq!(warnings, [missing, missing], "{log}");
+  assert!(
+    xml.contains("<p xml:id=\"p2.1\">After the bibliography.</p>"),
+    "{xml}"
+  );
   let blocks: Vec<&str> = xml
     .match_indices("<bibblock>")
     .map(|(i, _)| &xml[i..i + xml[i..].find("</bibblock>").expect("a closed bibblock") + 11])

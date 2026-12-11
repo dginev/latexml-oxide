@@ -1,0 +1,20 @@
+% witness: (synthetic; the shape of 2103.11008's `.bbl` `\doi`, with hyperref the paper's own, which loads url.sty)
+% preload: ar5iv.sty
+% oracle:  pdflatex 3 `!`: "File ended while scanning use of \@tempa"
+% engines: rust=2 errors (2026-12-10, main a655d563c5c)
+% expect:  2 errors "File ended while scanning use of \Url: no closing '\expandafter'", 0 warnings; both bibitems kept
+% status:  GREEN (guard perfect_kernel_batchurldoiprovb::url_doi_bbl_paper_hyperref_errs)
+\documentclass{article}
+\usepackage{hyperref}
+\begin{document}
+Cite \cite{a}.
+\begin{thebibliography}{10}
+\expandafter\ifx\csname urlstyle\endcsname\relax
+  \providecommand{\doi}[1]{\textsf{\small DOI:\discretionary{}{}{}#1}}\else
+  \providecommand{\doi}{\textsf{\small DOI:\discretionary{}{}{}\begingroup
+  \urlstyle{rm}\Url}}\fi
+\bibitem{a} A. Author, Title, \doi{10.1007/s10664-018-9628-3}.
+\bibitem{b} B. Author, Other, \doi{10.1109/TSE.2014.2312942}.
+\end{thebibliography}
+After the bibliography.
+\end{document}
