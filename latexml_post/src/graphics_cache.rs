@@ -130,8 +130,9 @@ const STALE_TMP_AGE: std::time::Duration = std::time::Duration::from_secs(3600);
 
 /// Mixed into every SVG key (DG 2026-11-16): before mutool's page ≥ 2 fix, a page ≥ 2 SVG was pdftocairo's
 /// render; every SVG key is retired so each page comes from the same converter (the fleet re-renders
-/// each vector SVG once). Change it whenever cached SVGs must not be served again.
-const SVG_KEY_VERSION: &str = "mutool-page-fix-2026-11-16";
+/// each vector SVG once); a mutool SVG cached with a CMYK JPEG (ar5iv issue 361) misses, to be redrawn by pdftocairo.
+/// Change it whenever cached SVGs must not be served again.
+const SVG_KEY_VERSION: &str = "cmyk-jpeg-pdftocairo-2026-12-11";
 
 /// Memoised disabled flag (read env once at first call).
 fn disabled() -> bool {

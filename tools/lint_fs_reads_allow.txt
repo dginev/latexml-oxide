@@ -231,6 +231,8 @@ latexml_post/src/graphics.rs:1:&& tmp_pdf.exists();  # own behalf: a converter's
 latexml_post/src/graphics.rs:1:for entry in std::fs::read_dir(parent).ok()? {  # row 26: casefold_resolve lists the parent of a judged name; the match is judged before it is returned
 latexml_post/src/graphics.rs:1:if !(status.success() && Path::new(dest).exists()) {  # own behalf: a converter's output in the destination or its own staging file
 latexml_post/src/graphics.rs:1:if !ran || !tmp.exists() || staged.install(Path::new(dest)).is_err() {  # own behalf: a converter's output in its own staging file
+latexml_post/src/graphics.rs:1:if !std::fs::read(dest).is_ok_and(|bytes| svg_has_cmyk_jpeg(&String::from_utf8_lossy(&bytes))) {  # own behalf: mutool's SVG in the job's own staging file
+latexml_post/src/graphics.rs:1:let Ok(text) = std::fs::read_to_string(path) else {  # own behalf: pdftocairo's redraw in the job's own staging file (unitless_root_size)
 latexml_post/src/graphics.rs:1:if name.eq_ignore_ascii_case(want) && entry.path().is_file() {  # row 26: casefold_resolve, the match judged before it is returned
 latexml_post/src/graphics.rs:1:if p.exists() {  # row 26: casefold_resolve, the name judged (read_allowed) first
 latexml_post/src/graphics.rs:1:latexml_core::util::pathname::read_allowed(path) && Path::new(path).exists()  # rows 24-25: readable = read_allowed && exists, the same string
