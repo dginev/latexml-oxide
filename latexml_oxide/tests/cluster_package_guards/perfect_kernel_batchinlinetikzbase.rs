@@ -6,6 +6,11 @@
 //! mtext keeps its `ltx:Math` around the converted `m:math` (Post.pm L466-470), which both XSLT modes render as a
 //! `<math>` (OXIDIZED_DESIGN #101). Each guard converts its repro under `tools/perfect_kernel/repros/graphics-tikz/`
 //! (pdflatex: 0 errors) to HTML in-process.
+//!
+//! PICFOLABEL: inside that mtext, the indentation the core serializer puts between the children of an element-only
+//! model (`Document::serialize_to_string`) stays whitespace; made an NBSP (Post.pm:463, which Perl `latexmlc`'s
+//! in-memory tree never meets) it was a line of its own around a box's paragraph, lifting a node label out of its
+//! shape (2001.07488 ar5iv issue 30, 2404.07016; OXIDIZED_DESIGN_DIVERGENCES #1295).
 use latexml::util::test::{convert_with, xml_elements};
 
 use super::{
@@ -140,5 +145,79 @@ fn inline_picture_controls_and_tikzcd() {
     "<span class=\"ltx_foreignobject_content\"><math alttext=\"A\" class=\"ltx_Math\" display=\"inline\" id=\"p1.pic1.m1\" intent=\":literal\"><mi>A</mi></math></span>",
     "<span class=\"ltx_foreignobject_content\"><math alttext=\"{A}\" class=\"ltx_Math\" display=\"inline\"><mi>A</mi></math></span>",
     "<span class=\"ltx_foreignobject_content\"><math alttext=\"{B}\" class=\"ltx_Math\" display=\"inline\"><mi>B</mi></math></span>",
+  ]);
+}
+
+/// The text nodes of `html` inside a `<math>` (at any depth: a label's formula nests in its picture's) that are
+/// whitespace holding an NBSP, read from the raw page: `xml_elements` normalizes a whitespace run holding a newline away,
+/// and Rust's whitespace includes the NBSP, so the whole-element asserts below cannot see one (PICFOLABEL).
+fn nbsp_only_texts_in_formulas(html: &str) -> usize {
+  let mut depth = 0usize;
+  let mut count = 0;
+  for segment in html.split('<').skip(1) {
+    if segment.starts_with("math ") || segment.starts_with("math>") {
+      depth += 1;
+    } else if segment.starts_with("/math>") {
+      depth = depth.saturating_sub(1);
+    }
+    let text = segment.split_once('>').map_or("", |(_, text)| text);
+    if depth > 0 && text.contains('\u{a0}') && text.chars().all(char::is_whitespace) {
+      count += 1;
+    }
+  }
+  count
+}
+
+/// A node label in a box (`\scalebox`, with `\tiny`, `\parbox`, `\rotatebox`, `\resizebox`, a tabular) in a picture
+/// inside a formula: each label's box is whole, its paragraph alone (INLINETIKZBASE: NBSP, paragraph, NBSP, three
+/// lines, the label ~19 px above its shape's centre; the tabular's NBSPs fostered before the table).
+#[test]
+fn boxed_node_label_in_formula_sits_in_its_shape() {
+  let html = html_clean(repro!("boxed_node_label_in_formula_sits_in_its_shape.tex"));
+  assert_eq!(nbsp_only_texts_in_formulas(&html), 0, "{html}");
+  assert_eq!(label_contents(&html), [
+    "<span class=\"ltx_foreignobject_content\"><div class=\"ltx_inline-block ltx_transformed_outer\" style=\"--ltx-box-width:0.54em;--ltx-box-height:4.1pt;--ltx-box-depth:0.6pt;\"><span class=\"ltx_transformed_inner\" style=\"transform:translate(-1.2pt,1.0pt) scale(0.7,0.7) ;\"><p class=\"ltx_p\"><math alttext=\"+\" class=\"ltx_Math\" display=\"inline\"><mo>+</mo></math></p></span></div></span>",
+    "<span class=\"ltx_foreignobject_content\"><div class=\"ltx_inline-block ltx_transformed_outer\" style=\"--ltx-box-width:0.27em;--ltx-box-height:3.5pt;--ltx-box-depth:0.0pt;\"><span class=\"ltx_transformed_inner\" style=\"transform:translate(0.0pt,0.0pt) scale(1.0,1.0) ;\"><p class=\"ltx_p\"><math alttext=\"\\mathsf{L}\" class=\"ltx_Math\" display=\"inline\"><mi mathsize=\"0.500em\">𝖫</mi></math></p></span></div></span>",
+    "<span class=\"ltx_foreignobject_content\"><span class=\"ltx_inline-block ltx_parbox ltx_align_middle\" style=\"--ltx-box-width:2.85em;\"><span class=\"ltx_p\">p q</span></span></span>",
+    "<span class=\"ltx_foreignobject_content\"><div class=\"ltx_inline-block ltx_transformed_outer\" style=\"--ltx-box-width:0.63em;--ltx-box-height:5.6pt;--ltx-box-depth:0.0pt;\"><span class=\"ltx_transformed_inner\" style=\"--ltx-box-width:5.6pt;transform:translate(0.3pt,0.3pt) rotate(-90deg) ;\"><p class=\"ltx_p\">p</p></span></div></span>",
+    "<span class=\"ltx_foreignobject_content\"><div class=\"ltx_inline-block ltx_transformed_outer\" style=\"--ltx-box-width:0.39em;--ltx-box-height:4.3pt;--ltx-box-depth:0.0pt;\"><span class=\"ltx_transformed_inner\" style=\"transform:translate(0.0pt,0.0pt) scale(1,1) ;\"><p class=\"ltx_p\">r</p></span></div></span>",
+    "<span class=\"ltx_foreignobject_content\"><table class=\"ltx_tabular ltx_align_middle\"><tbody class=\"ltx_tbody\"><tr class=\"ltx_tr\"><td class=\"ltx_td ltx_align_center\"><span class=\"ltx_text\">p</span></td></tr><tr class=\"ltx_tr\"><td class=\"ltx_td ltx_align_center\"><span class=\"ltx_text\">q</span></td></tr></tbody></table></span>"
+  ]);
+}
+
+/// The raw-markup sibling: a `minipage` boxed directly in a formula is the minipage with its two paragraphs
+/// (INLINETIKZBASE: an NBSP before, between and after them, doubling the box's width).
+#[test]
+fn minipage_in_formula_gains_no_spaces() {
+  let html = html_clean(repro!("minipage_in_formula_gains_no_spaces.tex"));
+  assert_eq!(nbsp_only_texts_in_formulas(&html), 0, "{html}");
+  assert_eq!(xml_elements(&html, "mtext", &["class=\"ltx_minipage\""]), [
+    "<mtext class=\"ltx_minipage\"><span class=\"ltx_inline-block ltx_minipage ltx_align_middle\" style=\"--ltx-box-width:28.5pt;\"><span class=\"ltx_p\">p</span><span class=\"ltx_p\">q</span></span></mtext>",
+    "<mtext class=\"ltx_minipage\"><span class=\"ltx_inline-block ltx_minipage ltx_align_middle ltx_framed ltx_framed_rectangle\" style=\"--ltx-box-width:28.5pt;\"><span class=\"ltx_p\">p</span><span class=\"ltx_p\">q</span></span></mtext>"
+  ]);
+}
+
+/// No-regression control: an authored space at the edge of text in a formula, and between two boxes of a node label in
+/// a formula, holds no newline and stays an NBSP (Perl Post.pm:463, MathML.pm L1035); `~` and `\ ` stay an `lspace`;
+/// all as INLINETIKZBASE.
+#[test]
+fn authored_edge_space_in_formula_text_stays_nbsp() {
+  let html = html_clean(repro!(
+    "authored_edge_space_in_formula_text_is_nbsp_CONTROL.tex"
+  ));
+  // The one NBSP-only text: the label's authored space between its two boxes.
+  assert_eq!(nbsp_only_texts_in_formulas(&html), 1, "{html}");
+  let formulas: Vec<String> = xml_elements(&html, "math", &[])
+    .into_iter()
+    .filter(|m| !m.contains("<svg"))
+    .collect();
+  assert_eq!(formulas, [
+    "<math alttext=\"a\\text{ and }b\" class=\"ltx_Math\" display=\"inline\" id=\"p1.m1\" intent=\":literal\"><mrow><mi>a</mi><mo>\u{2062}</mo><mtext>\u{a0}and\u{a0}</mtext><mo>\u{2062}</mo><mi>b</mi></mrow></math>",
+    "<math alttext=\"a~b\" class=\"ltx_Math\" display=\"inline\" id=\"p1.m2\" intent=\":literal\"><mrow><mi>a</mi><mo lspace=\"0.330em\">\u{2062}</mo><mi>b</mi></mrow></math>",
+    "<math alttext=\"a\\ b\" class=\"ltx_Math\" display=\"inline\" id=\"p1.m3\" intent=\":literal\"><mrow><mi>a</mi><mo lspace=\"0.500em\">\u{2062}</mo><mi>b</mi></mrow></math>",
+    "<math alttext=\"a\\text{x\\ }b\" class=\"ltx_Math\" display=\"inline\" id=\"p1.m4\" intent=\":literal\"><mrow><mi>a</mi><mo>\u{2062}</mo><mtext>x\u{a0}</mtext><mo>\u{2062}</mo><mi>b</mi></mrow></math>"
+  ]);
+  assert_eq!(label_contents(&html), [
+    "<span class=\"ltx_foreignobject_content\"><span class=\"ltx_text ltx_framed ltx_framed_rectangle\" style=\"--ltx-border-color:#000000;padding:3.0pt;\">f</span><span class=\"ltx_text\">\u{a0}<span class=\"ltx_text ltx_framed ltx_framed_rectangle\" style=\"--ltx-border-color:#000000;padding:3.0pt;\">g</span></span></span>"
   ]);
 }

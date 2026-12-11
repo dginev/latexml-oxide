@@ -1,0 +1,19 @@
+% witness: 2001.07488 (ar5iv issue 30, \circL: \scalebox{\tiny{$\mathsf{L}$}} in a circle), 2404.07016 (\circledplus:
+%          \mathbin{\tikz{\node[circle]{\scalebox{0.7}{$+$}}}}): a node label in a box, in a picture inside a formula
+% oracle:  pdflatex 0 errors: each label centred in its shape
+% engines: rust INLINETIKZBASE 0 errors, every indentation run inside the label's box an NBSP (NBSP, paragraph, NBSP:
+%          three lines, the label ~19 px above its shape's centre; the tabular's NBSPs fostered before the table);
+%          perl latexmlc 0 errors, no NBSP, the label centred (perl latexml + latexmlpost: the NBSPs, KNOWN_PERL_ERRORS #1444)
+% expect:  0 errors; no NBSP-only text in any foreignObject; each label's box whole
+% status:  RED (INLINETIKZBASE) -> GREEN (PICFOLABEL)
+\documentclass{article}
+\usepackage{tikz}
+\newcommand\C[1]{\tikz[baseline={([yshift=-0.6ex]current bounding box.center)}]{\node[circle,draw,inner sep=0.75pt]{#1};}}
+\begin{document}
+$a\mathbin{\tikz[baseline=-0.6ex]{\node[draw,circle,inner sep=0.5pt]{\scalebox{0.7}{$+$}};}}b$,
+$a\mathbin{\C{\scalebox{1}{\tiny{$\mathsf{L}$}}}}b$,
+$a\mathbin{\tikz[baseline=-0.5ex]{\node[draw]{\parbox{1cm}{p q}};}}b$,
+$a\mathbin{\tikz[baseline=-0.5ex]{\node[draw]{\rotatebox{90}{p}};}}b$,
+$a\mathbin{\tikz[baseline=-0.5ex]{\node[draw]{\resizebox{!}{1ex}{r}};}}b$ and
+$a\mathbin{\tikz[baseline=-0.5ex]{\node[draw]{\begin{tabular}{c}p\\q\end{tabular}};}}b$.
+\end{document}

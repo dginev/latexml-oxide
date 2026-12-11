@@ -1,0 +1,13 @@
+% witness: control of boxed_node_label_in_formula_sits_in_its_shape (2001.07488, 2404.07016): an authored space at the
+%          edge of text in a formula, and between two boxes of a node label in a formula, which holds no newline
+% oracle:  pdflatex 0 errors: "a and b", "a b", "a b", "ax b", the label "f g" with their spaces
+% engines: rust INLINETIKZBASE 0 errors, each \text edge space and the label's space an NBSP (Perl Post.pm:463,
+%          MathML.pm L1035), ~ and \ an lspace; perl the same
+% expect:  0 errors; as INLINETIKZBASE
+% status:  GREEN (no-regression control)
+\documentclass{article}
+\usepackage{amsmath}
+\usepackage{tikz}
+\begin{document}
+$a\text{ and }b$, $a~b$, $a\ b$, $a\text{x\ }b$ and $a\mathbin{\tikz[baseline=-0.5ex]{\node[draw]{\fbox{f} \fbox{g}};}}b$.
+\end{document}

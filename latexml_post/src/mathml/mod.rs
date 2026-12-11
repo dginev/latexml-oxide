@@ -1239,7 +1239,8 @@ fn nested_xmath_to_mathml(doc: &PostDocument, xmath: &Node) -> NodeData {
 ///
 /// When `convert_spaces` is true, leading/trailing whitespace on text
 /// nodes is replaced with NBSP so the rendered MathML does not collapse
-/// the space. The `ltx:XMath` of a nested `ltx:Math` is converted to an
+/// the space; the core serializer's indentation stays whitespace
+/// (`is_serializer_indentation`). The `ltx:XMath` of a nested `ltx:Math` is converted to an
 /// `m:math` (`nested_xmath_to_mathml`), as Perl does here.
 pub fn convert_xm_text_content(
   doc: &PostDocument,
@@ -1282,7 +1283,7 @@ pub fn rebuild_text_subtree_with_doc(
   match node.get_type() {
     Some(NodeType::TextNode) => {
       let mut text = node.get_content();
-      if convert_spaces {
+      if convert_spaces && !is_serializer_indentation(node, &text) {
         if text.starts_with(char::is_whitespace) {
           text = format!("\u{00A0}{}", text.trim_start());
         }
@@ -1366,6 +1367,20 @@ pub fn rebuild_text_subtree_with_doc(
     },
     _ => None,
   }
+}
+
+/// Whether `text`, a text node of a picture or raw markup in an `m:mtext`, is the indentation the core serializer
+/// put between the children of an element whose model holds no `#PCDATA` (`Document::serialize_to_string`): a
+/// whitespace run with a newline beside an element (or comment). Perl's `latexmlc` hands post the DOM itself
+/// (LaTeXML.pm:445), which has no such node, so its NBSP rule (Post.pm:463) meets only authored space, which holds no
+/// newline; made an NBSP here, each run is a line of its own around a box's paragraph, lifting a node's label out of
+/// its shape (2001.07488, 2404.07016). See OXIDIZED_DESIGN_DIVERGENCES #1295.
+fn is_serializer_indentation(node: &Node, text: &str) -> bool {
+  use libxml::tree::NodeType;
+  let beside_markup = |n: Option<Node>| n.is_some_and(|n| n.get_type() != Some(NodeType::TextNode));
+  text.contains('\n')
+    && text.chars().all(char::is_whitespace)
+    && (beside_markup(node.get_prev_sibling()) || beside_markup(node.get_next_sibling()))
 }
 
 /// Unwrap an mrow if it has no attributes.

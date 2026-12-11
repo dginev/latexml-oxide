@@ -1,0 +1,12 @@
+% witness: the raw-markup sibling of boxed_node_label_in_formula_sits_in_its_shape (2001.07488, 2404.07016): a box with
+%          paragraphs directly in a formula, carried into its m:mtext as raw markup (Perl MathML.pm L1064-1073)
+% oracle:  pdflatex 0 errors: the minipage's two lines p, q between a and b
+% engines: rust INLINETIKZBASE 0 errors, an NBSP before, between and after the two paragraphs (Chrome: the box 43.9 px
+%          wide, 22.7 px without them); perl latexmlc 0 errors, the two paragraphs alone
+% expect:  0 errors; the minipage holds its two paragraphs and no NBSP
+% status:  RED (INLINETIKZBASE) -> GREEN (PICFOLABEL)
+\documentclass{article}
+\begin{document}
+$a\raisebox{1pt}{\begin{minipage}{1cm}p\par q\end{minipage}}b$ and
+$a\fbox{\begin{minipage}{1cm}p\par q\end{minipage}}b$.
+\end{document}
