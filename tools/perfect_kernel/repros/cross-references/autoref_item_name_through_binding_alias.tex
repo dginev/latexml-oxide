@@ -1,0 +1,16 @@
+% witness: none in the corpus (review of AUTOREFSELF round 0, q16)
+% oracle:  pdflatex 0 errors; "1. One Text one. (1) First 2. Two See 1. Last words."
+% engines: rust main cbb4cba440f and AUTOREFSELF round 0 = Fatal (Stomach:MemoryBudget) at the item: its autoref tag reads
+%          the binding's `\enumiautorefname`, an alias of `\itemautorefname` (Perl hyperref.sty.ltxml:390-393), which
+%          names itself; round 0 checked one level only
+% expect:  0 errors, 0 warnings; every paragraph kept; the item's autoref tag " 1" (no name)
+% status:  RED (main cbb4cba440f, AUTOREFSELF r0) -> GREEN (AUTOREFSELF r1)
+% preload: ar5iv.sty
+\documentclass{amsart}
+\usepackage{hyperref}
+\renewcommand{\itemautorefname}{\sf \itemautorefname}
+\begin{document}
+\section{One} Text one.
+\begin{enumerate}\item First\label{i}\end{enumerate}
+\section{Two} See \ref{i}. Last words.
+\end{document}

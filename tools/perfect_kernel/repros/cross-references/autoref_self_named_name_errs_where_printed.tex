@@ -1,0 +1,17 @@
+% witness: the AUTOREFSELF template (2205.00761, 1807.07417, 2208.01343) with an `\autoref` to its subsection
+% oracle:  pdflatex never ends at the first `\autoref{ss}` (`\sf` + the name, without end; killed at 60 s); its
+%          first run, the label not yet known, "And ?? and ??. Last words."
+% engines: rust main cbb4cba440f = Fatal at the first `\subsection`, the rest lost; Perl the same (Out of memory)
+% expect:  1 error (`recursion`, the held name's, raised once its tag is printed), 0 Fatal; the references print the
+%          number alone, the text after them kept
+% status:  RED (main cbb4cba440f) -> GREEN (AUTOREFSELF)
+% preload: ar5iv.sty
+\documentclass{amsart}
+\usepackage{hyperref}
+\renewcommand{\subsectionautorefname}{\sf \subsectionautorefname}
+\begin{document}
+\section{One} Text one.
+\subsection{Sub}\label{ss} More text.
+\section{Two} See \ref{ss}.
+And \autoref{ss} and \autoref{ss}. Last words.
+\end{document}

@@ -1,0 +1,15 @@
+% witness: none (no-regression: hyperref's own aliases, hyperref.sty:8293-8294)
+% oracle:  pdflatex 0 errors; "1. One Text one.1 (1) x=1 2. Two See Equation 1 and footnote 1. Last words."
+% engines: rust main cbb4cba440f and AUTOREFSELF = the same: `\AMSautorefname` and `\Hfootnoteautorefname` name another
+%          name, which ends; the alias walk follows them and finds no loop
+% expect:  0 errors, 0 warnings; "Equation 1" and "footnote 1" autoref tags
+% status:  GREEN (main cbb4cba440f, AUTOREFSELF)
+% preload: ar5iv.sty
+\documentclass{amsart}
+\usepackage{amsmath}
+\usepackage{hyperref}
+\begin{document}
+\section{One} Text one.\footnote{A note.\label{fn}}
+\begin{align} x=1\label{e}\end{align}
+\section{Two} See \autoref{e} and \autoref{fn}. Last words.
+\end{document}

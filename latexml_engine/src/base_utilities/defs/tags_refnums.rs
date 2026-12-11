@@ -281,6 +281,23 @@ pub(in crate::base_utilities) fn load() -> Result<()> {
       _ => false,
     }
   });
+  // A `\<type>name` declined for naming itself (`names_itself`) errs where its tag prints, as TeX loops there: a
+  // caption's `\fnum@figure`, a title's `\chaptername`; a target's tags hold it (`tag_forms`). Row AUTOREFSELF.
+  DefMacro!("\\lx@selfnamed@check Token", sub[(t)] {
+    if names_itself(t) {
+      Tokens!(T_CS!("\\lx@selfnamed"), t)
+    } else {
+      Tokens!()
+    }
+  });
+  DefPrimitive!("\\lx@selfnamed Token", sub[(cs)] {
+    Error!(
+      "recursion",
+      cs.to_string(),
+      s!("{cs} names itself, directly or through an alias: it expands without end where it is typeset here; its name is left out")
+    );
+    Ok(vec![])
+  });
   // LaTeXML's own English reference names (`\footnotetyperefname` "footnote", `\itemtyperefname` "item", a binding's
   // `\<type>typerefname`) are Latin text: set in babel's `\latinencoding` (babel.sty:3915-3933 in TL2025 — TU under
   // fontspec, T1 when loaded, else OT1; what babel's `\textlatin` selects), else OT1, whatever the tag's encoding. In
@@ -294,7 +311,7 @@ pub(in crate::base_utilities) fn load() -> Result<()> {
   );
   DefMacro!(
     "\\lx@@fnum@@ {}",
-    r"\@ifundefined{lx@name@#1}{\@ifundefined{#1name}{\lx@the@@{#1}}{\expandafter\iflx@namenoun\csname #1name\endcsname\lx@refnum@compose{\csname #1name\endcsname}{\lx@the@@{#1}}\else\lx@the@@{#1}\fi}}{\lx@refnum@compose{\csname lx@name@#1\endcsname}{\lx@the@@{#1}}}"
+    r"\@ifundefined{lx@name@#1}{\@ifundefined{#1name}{\lx@the@@{#1}}{\expandafter\iflx@namenoun\csname #1name\endcsname\lx@refnum@compose{\csname #1name\endcsname}{\lx@the@@{#1}}\else\expandafter\lx@selfnamed@check\csname #1name\endcsname\lx@the@@{#1}\fi}}{\lx@refnum@compose{\csname lx@name@#1\endcsname}{\lx@the@@{#1}}}"
   );
 
   AssignMapping!("type_tag_formatter", "" => "\\lx@fnum@@"); // Default!
@@ -326,7 +343,7 @@ pub(in crate::base_utilities) fn load() -> Result<()> {
 
   DefMacro!(
     "\\lx@@typerefnum@@{}",
-    r"\@ifundefined{#1typerefname}{\@ifundefined{lx@name@#1}{\@ifundefined{#1name}{}{\expandafter\iflx@namenoun\csname #1name\endcsname\lx@refnum@compose{\csname #1name\endcsname}{\lx@p@the@@{#1}}\fi}}{\lx@refnum@compose{\csname lx@name@#1\endcsname}{\lx@p@the@@{#1}}}}{\lx@refnum@compose{\csname #1typerefname\endcsname}{\lx@p@the@@{#1}}}"
+    r"\@ifundefined{#1typerefname}{\@ifundefined{lx@name@#1}{\@ifundefined{#1name}{}{\expandafter\iflx@namenoun\csname #1name\endcsname\lx@refnum@compose{\csname #1name\endcsname}{\lx@p@the@@{#1}}\else\expandafter\lx@selfnamed@check\csname #1name\endcsname\fi}}{\lx@refnum@compose{\csname lx@name@#1\endcsname}{\lx@p@the@@{#1}}}}{\lx@refnum@compose{\csname #1typerefname\endcsname}{\lx@p@the@@{#1}}}"
   );
 
   AssignMapping!("type_tag_formatter", "typerefnum" => "\\lx@typerefnum@@");

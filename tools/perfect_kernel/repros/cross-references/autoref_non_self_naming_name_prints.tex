@@ -1,0 +1,20 @@
+% witness: the AUTOREFSELF template's other line (2205.00761, 2208.01343:1471), `\renewcommand{\subsubsectionautorefname}
+%          {\sectionautorefname}`: a name naming another name, not itself; and a name naming itself only inside a
+%          conditional (`\ifx…\else\subsectionautorefname\fi`), which ends
+% oracle:  pdflatex 0 errors; "1. One Text one. 1.1. Sub. More text. 2. Two See 1.1. And Sub 1.1. 2.0.1. Deep. And
+%          section 2.0.1. Last words."
+% engines: rust main cbb4cba440f = the same, 0 errors
+% expect:  0 errors, 0 warnings; "Sub 1.1" and "section 2.0.1" (no-regression: the self-naming check leaves both
+%          alone; an AUTOREFSELF draft that did not look at conditionals printed " 1.1" and erred)
+% status:  GREEN (main cbb4cba440f, AUTOREFSELF)
+% preload: ar5iv.sty
+\documentclass{amsart}
+\usepackage{hyperref}
+\renewcommand{\subsubsectionautorefname}{\sectionautorefname}
+\def\subsectionautorefname{\ifx\relax\relax Sub\else\subsectionautorefname\fi}
+\begin{document}
+\section{One} Text one.
+\subsection{Sub}\label{ss} More text.
+\section{Two} See \ref{ss}. And \autoref{ss}.
+\subsubsection{Deep}\label{sss} And \autoref{sss}. Last words.
+\end{document}

@@ -1,0 +1,18 @@
+% witness: 2205.00761, 2103.03515, 2408.15153, 1807.07417, 2208.01343 (Fatal), 2505.09912, 2610.40583 (source match):
+%          a template's `\renewcommand{\subsectionautorefname}{\sectionsize\sf \subsectionautorefname}`
+% oracle:  pdflatex 0 errors; "1. One Text one. 1.1. Sub. More text. 2. Two See 1.1. Last words." (hyperref expands
+%          the name only where an `\autoref` prints it, hyperref.sty:8211-8268)
+% engines: rust main cbb4cba440f = Fatal (Timeout or Stomach:MemoryBudget) at the first `\subsection`, the rest lost: the
+%          autoref tag built at every target runs `\sf` + the name, without end; Perl the same (Out of memory)
+% expect:  0 errors, 0 warnings; every paragraph kept; the subsection's autoref tag " 1.1" (no name); the same for a
+%          `\DeclareRobustCommand` name (its inner macro names it)
+% status:  RED (main cbb4cba440f) -> GREEN (AUTOREFSELF)
+% preload: ar5iv.sty
+\documentclass{amsart}
+\usepackage{hyperref}
+\renewcommand{\subsectionautorefname}{\sf \subsectionautorefname}
+\begin{document}
+\section{One} Text one.
+\subsection{Sub}\label{ss} More text.
+\section{Two} See \ref{ss}. Last words.
+\end{document}

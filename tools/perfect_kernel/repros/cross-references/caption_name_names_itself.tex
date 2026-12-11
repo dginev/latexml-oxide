@@ -1,0 +1,18 @@
+% witness: none in the corpus (AUTOREFSELF round 2, review B1: a `\<type>name` the kernel declines for naming itself)
+% oracle:  pdflatex never ends at the first caption (`\fnum@figure` prints `\figurename`, which is itself); Perl 3
+%          `Error:recursion` at the first figure (its role-less and typerefnum tags and its caption), none at the second
+% engines: rust main cbb4cba440f = 6 Errors (3 per figure, as Perl); AUTOREFSELF r0, r1 = 0 Errors, the name dropped silently
+% expect:  2 errors (`recursion`, one per printed caption), 0 warnings; each caption's tag the number alone; every
+%          paragraph kept
+% status:  RED (AUTOREFSELF r0, r1) -> GREEN (AUTOREFSELF r2)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage[english]{babel}
+\usepackage{hyperref}
+\addto\captionsenglish{\def\figurename{\figurename}}
+\begin{document}
+\section{One}\label{s} Text one.
+\begin{figure}\caption{C}\label{f}\end{figure}
+\begin{figure}\caption{D}\label{g}\end{figure}
+See \autoref{s}, \ref{f} and \autoref{g}. Last words.
+\end{document}

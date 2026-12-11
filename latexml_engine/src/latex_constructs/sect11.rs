@@ -1872,15 +1872,28 @@ fn record_bibliography_normalfont() -> Result<()> {
 /// The held diagnostics are raised if a reference shows the role (logger.rs `replay_shown_deferred`). Witness
 /// biblatex-gost-examples.
 fn tie_held_tags(node: &Node, labels: &str) {
-  let roles = held_tag_roles(with_mapping_keys("type_tag_deferred", |keys| keys));
-  if roles.is_empty() {
-    return;
-  }
+  let mut roles = held_tag_roles(with_mapping_keys("type_tag_deferred", |keys| keys));
   // A node's element children, walked lazily (an ancestor may be wide: the document root).
   let elements = |parent: &Node| {
     std::iter::successors(parent.get_first_child(), |child| child.get_next_sibling())
       .filter(|child| child.get_type() == Some(NodeType::ElementNode))
   };
+  // (a tag of another role held for a self-naming `\<type>name`, `tag_forms`, answers for its own node: ntheorem's
+  // `\thref` prints the typerefnum)
+  if util::logger::deferred_kept() {
+    for tags in elements(node).filter(|child| child.get_name() == "tags") {
+      for tag in elements(&tags).filter(|tag| tag.has_attribute("_deferred")) {
+        if let Some(role) = tag.get_attribute("role")
+          && !roles.contains(&role)
+        {
+          roles.push(role);
+        }
+      }
+    }
+  }
+  if roles.is_empty() {
+    return;
+  }
   for role in &roles {
     let mut cursor = Some(node.clone());
     while let Some(current) = cursor {

@@ -1,0 +1,13 @@
+% witness: none in the corpus (AUTOREFSELF round 2, review B1 v17: a `\<type>name` that names itself through an alias)
+% oracle:  pdflatex never ends at the caption (`\figurename` -> `\myfig` -> `\textbf{F}\figurename` ...)
+% engines: rust main cbb4cba440f and AUTOREFSELF r0 = Fatal at the figure; AUTOREFSELF r1 = 0 Errors, the name dropped
+%          silently
+% expect:  1 error (`recursion`, at the caption), 0 warnings; the caption's tag the number alone; "Last words." kept
+% status:  RED (main cbb4cba440f, AUTOREFSELF r1) -> GREEN (AUTOREFSELF r2)
+% preload: ar5iv.sty
+\documentclass{article}
+\def\figurename{\myfig}\def\myfig{\textbf{F}\figurename}
+\begin{document}
+\begin{figure}\caption{C}\label{f}\end{figure}
+See \ref{f}. Last words.
+\end{document}

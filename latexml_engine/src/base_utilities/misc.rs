@@ -346,6 +346,106 @@ pub fn escapechar() -> String {
   }
 }
 
+/// Whether `body` names one of `targets` outside every `\if…\fi` it opens (`\def\x{\sf\x}`, not `\def\x{\ifx\a\b
+/// X\else\x\fi}`), a mention read unexpanded aside (`Token::reads_next_unexpanded`; rows AUTOREFSELF, AUTOREFSELFOVER).
+pub fn names_unconditionally(body: &[Token], targets: &[Token]) -> bool {
+  let mut depth = 0_usize;
+  let mut next_unexpanded = false;
+  body.iter().any(|token| {
+    let unexpanded = std::mem::replace(&mut next_unexpanded, token.reads_next_unexpanded());
+    if unexpanded {
+      // (read as an operand: it neither runs nor opens a conditional, nor reads the token after it)
+      next_unexpanded = false;
+      return false;
+    }
+    match lookup_definition(token)
+      .ok()
+      .flatten()
+      .and_then(|defn| defn.get_conditional_type())
+    {
+      Some(ConditionalType::If) => depth += 1,
+      Some(ConditionalType::Fi) => depth = depth.saturating_sub(1),
+      _ => {},
+    }
+    depth == 0 && targets.contains(token)
+  })
+}
+
+/// The most macros `names_itself_through` follows, and `is_name_noun`'s fuse: a name's alias chain is short
+/// (the binding's `\enumiautorefname` to `\itemautorefname` is one hop, a robust name over an alias three); past it
+/// the walk says "may end", and its cost per numbered target stays bounded.
+const NAME_HOPS: usize = 32;
+
+/// Whether expanding the macro `name` runs without end where it is typeset: its body, or that of a macro it aliases
+/// (`\enumiautorefname`, Perl hyperref.sty.ltxml:390-393), names a macro of the chain (row AUTOREFSELF, AUTOREFCYCLE).
+pub fn names_itself(name: Token) -> bool {
+  macro_body(&name).is_some_and(|body| names_itself_through(body, chain_of(vec![name])))
+}
+
+/// `visited` with, after each macro, the one it is a `\let` copy of, while that one is unchanged (`let_original`).
+fn chain_of(visited: Vec<Token>) -> Vec<Token> {
+  let mut chain = Vec::with_capacity(visited.len() + 1);
+  for token in visited {
+    chain.push(token);
+    if let Some(original) = let_original(&token)
+      && !chain.contains(&original)
+    {
+      chain.push(original);
+    }
+  }
+  chain
+}
+
+/// The macro `token` is a `\let` copy of, while it still means the copy's definition: once redefined it is another
+/// macro (`\let\Z\X\def\X{Sec}`, pdflatex "Sec 1").
+fn let_original(token: &Token) -> Option<Token> {
+  let original = token.meaning_name().filter(|original| original != token)?;
+  match (lookup_definition(token), lookup_definition(&original)) {
+    (Ok(Some(copy)), Ok(Some(now))) => Rc::ptr_eq(&copy, &now).then_some(original),
+    _ => None,
+  }
+}
+
+/// `names_itself` from a body already read, `visited` the macros of the chain that led to it.
+fn names_itself_through(mut body: Vec<Token>, mut visited: Vec<Token>) -> bool {
+  loop {
+    if names_unconditionally(&body, &visited) {
+      return true;
+    }
+    let next = match body.as_slice() {
+      [protect, inner] if protect.defined_as(&T_CS!("\\protect")) => *inner,
+      [alias] if is_parameterless_macro(alias) => *alias,
+      _ => return false,
+    };
+    if visited.len() >= NAME_HOPS {
+      return false;
+    }
+    visited = chain_of([visited, vec![next]].concat());
+    match macro_body(&next) {
+      Some(next_body) => body = next_body,
+      None => return false,
+    }
+  }
+}
+
+/// The token body of the macro `token` means, if it is one.
+fn macro_body(token: &Token) -> Option<Vec<Token>> {
+  match lookup_definition(token) {
+    Ok(Some(defn)) => match defn.get_expansion() {
+      Some(ExpansionBody::Tokens(body)) => Some(body.clone().unlist()),
+      _ => None,
+    },
+    _ => None,
+  }
+}
+
+/// Whether `token` means a macro taking no arguments: one that, alone in a body, stands for its own body.
+fn is_parameterless_macro(token: &Token) -> bool {
+  matches!(lookup_definition(token), Ok(Some(defn))
+    if matches!(defn.get_expansion(), Some(ExpansionBody::Tokens(_)))
+      && defn.get_parameters().is_none_or(|p| p.get_parameters().is_empty()))
+}
+
 /// Whether `cs` is defined as a name noun (an expandable macro whose arguments are all optional, `is_name_noun`):
 /// `\figurename`, not a drawing command that only shares the `\<counter>name` spelling (argumentation.sty:403
 /// `\afname`).
@@ -367,9 +467,8 @@ pub fn is_name_noun_cs(cs: &str) -> bool {
 /// (pdflatex "Fx 1", ours "1"; `[figurename=\rb]{caption}` stores the same body). `visited` holds the macros
 /// followed so far: a hop back to one of them is a loop (`\def\x{\protect\x}`, on which pdflatex never ends) and
 /// is not a name; a chain of any length otherwise is followed (pdflatex "Ex 1" through five `\protect` hops), with a
-/// fuse of `MAX_HOPS` distinct macros. Guard `perfect_kernel_batch68h::protected_robust_name_is_a_name_noun`.
+/// fuse of `NAME_HOPS` distinct macros. Guard `perfect_kernel_batch68h::protected_robust_name_is_a_name_noun`.
 pub(super) fn is_name_noun(def: &Rc<dyn Definition>, visited: &mut Vec<Token>) -> bool {
-  const MAX_HOPS: usize = 32;
   // A name is set before `~<number>\null` (hyperref's autoref) or in a tag's composition: optional arguments find
   // none and take their defaults, a required one would swallow what follows.
   if !def.is_expandable()
@@ -383,6 +482,12 @@ pub(super) fn is_name_noun(def: &Rc<dyn Definition>, visited: &mut Vec<Token>) -
     return true;
   };
   let toks = body.clone().unlist();
+  // A body naming a macro followed so far (`\def\fooname{\sf\fooname}`), itself or through an alias
+  // (`\def\fooname{\barname}`, `names_itself`), expands without end where it is typeset: a loop, not a name; it errs
+  // where a caption or title prints it (`\lx@selfnamed@check`), silent at a target LaTeX never prints (row AUTOREFSELF).
+  if names_itself_through(toks.clone(), chain_of(visited.clone())) {
+    return false;
+  }
   let Some(first) = toks.first() else {
     return true;
   };
@@ -392,7 +497,7 @@ pub(super) fn is_name_noun(def: &Rc<dyn Definition>, visited: &mut Vec<Token>) -
   let head = first.to_string();
   // `\DeclareRobustCommand`'s wrapper `\protect \<cs>␣`: the name is the inner macro.
   let mut follow = |next: &Token| {
-    if visited.len() >= MAX_HOPS || visited.contains(next) {
+    if visited.len() >= NAME_HOPS || visited.contains(next) {
       return false;
     }
     visited.push(*next);

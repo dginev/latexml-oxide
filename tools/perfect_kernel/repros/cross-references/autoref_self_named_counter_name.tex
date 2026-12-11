@@ -1,0 +1,21 @@
+% witness: AUTOREFSELF's siblings through `\<type>name`: hyperref's (hyperref.sty:8236-8278 `\HyRef@testreftype`,
+%          a claim's `\claimname`) and the kernel's role-less and typerefnum tags (`\iflx@namenoun`, a counter's
+%          `\fooname`, which LaTeX never prints); no corpus witness
+% oracle:  pdflatex never ends at `\autoref{c}` (`\claimname` names itself); without that `\autoref`, 0 errors,
+%          "1. One Text one. Claim 1. A claim. 2. Two See 1. X Last words."
+% engines: rust main cbb4cba440f = Fatal at the claim (its autoref tag runs `\claimname` without end), and at
+%          `\refstepcounter{foo}` (its tags run `\fooname`); Perl not run
+% expect:  1 error (`recursion`, at the `\autoref`), 0 Fatal; the claim and the text after the references kept
+% status:  RED (main cbb4cba440f) -> GREEN (AUTOREFSELF)
+% preload: ar5iv.sty
+\documentclass{amsart}
+\usepackage{hyperref}
+\newtheorem{claim}{Claim}
+\def\claimname{\sf\claimname}
+\newcounter{foo}
+\def\fooname{\sf\fooname}
+\begin{document}
+\section{One} Text one.
+\begin{claim}\label{c} A claim.\end{claim}
+\section{Two} See \ref{c}. And \autoref{c}. X\refstepcounter{foo} Last words.
+\end{document}

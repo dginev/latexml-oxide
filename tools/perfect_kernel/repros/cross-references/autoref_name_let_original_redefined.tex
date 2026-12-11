@@ -1,0 +1,13 @@
+% witness: none in the corpus (AUTOREFSELF round 2, review S1 v04: a `\let` copy whose original is redefined after)
+% oracle:  pdflatex 0 errors; "1 A 1.1 B Figure 1: C See Sec 1, subsection 1.1, Figure 1."
+% engines: rust main cbb4cba440f and AUTOREFSELF r0 = "Sec 1", 0 errors; AUTOREFSELF r1 = " 1" and Error:recursion: the walk
+%          took `\Z` for the `\X` it was copied from, after `\X` was redefined
+% expect:  0 errors, 0 warnings; the section's autoref tag "Sec 1"
+% status:  RED (AUTOREFSELF r1) -> GREEN (AUTOREFSELF r2)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{hyperref}
+\def\X{\Y}\let\Z\X\def\X{Sec}\def\Y{\X}\def\sectionautorefname{\Z}
+\begin{document}
+\section{A}\label{a}\subsection{B}\label{b}\begin{figure}\caption{C}\label{f}\end{figure}See \autoref{a}, \autoref{b}, \autoref{f}.
+\end{document}
