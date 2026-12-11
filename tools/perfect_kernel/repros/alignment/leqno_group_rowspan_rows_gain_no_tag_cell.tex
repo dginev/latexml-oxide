@@ -1,0 +1,15 @@
+% witness: none (LEQNOCELL review S3; sibling of leqno_untagged_row_keeps_its_tag_cell), amsart = leqno
+% oracle:  pdflatex 0 errors; prints no tag at all (subequations around equation* and align*)
+% engines: pdflatex 0 / ours 0: the subequations group carries a tag (1) (row SUBEQGROUPTAG) set in eqnumtd's first
+%          branch with rowspan=3 over the equation* row, the align*'s id row and its first row; 751e80fa5e7 gave the
+%          align* rows an empty tag cell too, so its first row had 6 columns
+% expect:  0 errors; the rows inside the tagged group gain no empty ltx_eqn_eqno cell (MAIN1323's cells)
+% status:  RED (751e80fa5e7) -> GREEN (LEQNOCELL round 1, OXIDIZED_DESIGN_DIVERGENCES #1297); guard
+%          perfect_kernel_batchleqnocell::leqno_untagged_rows_keep_the_tag_column (table S0.E12)
+\documentclass{amsart}
+\begin{document}
+\begin{subequations}
+\begin{equation*} x = 1 \end{equation*}
+\begin{align*} a&=1\\ b&=2 \end{align*}
+\end{subequations}
+\end{document}

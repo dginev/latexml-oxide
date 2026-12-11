@@ -483,6 +483,7 @@
         <xsl:with-param name="ncolumns" select="$ncolumns"/>
         <xsl:with-param name="spanned" select="false()"/>
         <xsl:with-param name="context" select="$context"/>
+        <xsl:with-param name="padtag" select="f:showstag(.)"/>
       </xsl:apply-templates>
       <xsl:apply-templates select="." mode="aligned-end">
         <xsl:with-param name="context" select="$context"/>
@@ -516,6 +517,7 @@
         <xsl:with-param name="ncolumns" select="$ncolumns"/>
         <xsl:with-param name="spanned" select="false()"/>
         <xsl:with-param name="context" select="$context"/>
+        <xsl:with-param name="padtag" select="f:showstag(.)"/>
       </xsl:apply-templates>
       <xsl:apply-templates select="." mode="aligned-end">
         <xsl:with-param name="context" select="$context"/>
@@ -543,6 +545,7 @@
   <xsl:template name="eqnumtd">
     <xsl:param name="context"/>
     <xsl:param name="side"/>                                   <!-- left or right -->
+    <xsl:param name="padtag" select="false()"/>                <!-- (latexml-oxide) see the last branch -->
     <xsl:param name="eqnopos"
                select="f:if(ancestor-or-self::*[contains(@class,'ltx_leqno')],'left','right')"/>
     <xsl:choose>
@@ -604,16 +607,41 @@
           </xsl:element>
         </xsl:if>                                                      <!--Else NOTHING (rowspan'd!) -->
       </xsl:when>
+      <!-- (latexml-oxide) an untagged row of a leqno table that shows a tag keeps an empty tag cell, so its cells stay
+           under the numbered rows' columns, as in TeX's leqno layout (Perl omits it; witness 1403.1525;
+           OXIDIZED_DESIGN_DIVERGENCES #1297). $padtag is computed once per table (f:showstag) and cleared for every
+           row inside a tagged group with no tagged descendant, so this test is O(1) per row. -->
+      <xsl:when test="$side = 'left' and $padtag">
+        <xsl:text>&#x0A;</xsl:text>
+        <xsl:element name="{f:blockelement($context,'td')}" namespace="{$html_ns}">
+          <xsl:attribute name="class">ltx_eqn_cell ltx_eqn_eqno ltx_align_middle ltx_align_left</xsl:attribute>
+        </xsl:element>
+      </xsl:when>
     </xsl:choose>
   </xsl:template>
+
+  <!-- (latexml-oxide) Does the aligned table of these equations/equationgroups show a tag? A tagged equation, or a
+       tagged equationgroup with an equation child and no tagged descendant: the two owners eqnumtd sets a tag cell
+       for. Only equationgroup children are walked (a display nested in a cell is its own table), never the Math. -->
+  <func:function name="f:showstag">
+    <xsl:param name="nodes"/>
+    <xsl:variable name="inner" select="$nodes[self::ltx:equationgroup]/ltx:equation
+                                       | $nodes[self::ltx:equationgroup]/ltx:equationgroup"/>
+    <func:result select="boolean($nodes[self::ltx:equation][ltx:tags]
+                                 | $nodes[self::ltx:equationgroup][ltx:tags][ltx:equation]
+                                   [not(descendant::ltx:equationgroup/ltx:tags | descendant::ltx:equation/ltx:tags)])
+                         or ($inner and f:showstag($inner))"/>
+  </func:function>
 
   <!-- Handle the equation left side, possibly including equation number -->
   <xsl:template name="eq-left">
     <xsl:param name="context"/>
+    <xsl:param name="padtag" select="false()"/>
     <xsl:param name="eqpos"
                select="f:if(ancestor-or-self::*[contains(@class,'ltx_fleqn')],'left','center')"/>
     <xsl:call-template name="eqnumtd">                         <!--Place left number, if any -->
       <xsl:with-param name="context" select="$context"/>
+      <xsl:with-param name="padtag" select="$padtag"/>
       <xsl:with-param name='side' select="'left'"/>
     </xsl:call-template>
     <xsl:text>&#x0A;</xsl:text>
@@ -734,8 +762,14 @@
        We'll wrap in a tbody (with ID), unless we're already spanned by an equation number. -->
   <xsl:template match="ltx:equationgroup" mode="inalignment">
     <xsl:param name="context"/>
+    <xsl:param name="padtag"/>
     <xsl:param name="ncolumns"/>
     <xsl:param name="spanned"/> <!--If this group is (row)spanned by an equation number column. -->
+    <!-- (latexml-oxide) rows inside a tagged group with no tagged descendant gain no empty tag cell, whether or not
+         the group's tag rowspan (eqnumtd) reaches them (OXIDIZED_DESIGN_DIVERGENCES #1297; row SUBEQGROUPTAG) -->
+    <xsl:variable name="rowpadtag"
+                  select="$padtag and not(ltx:tags and ltx:equation
+                                          and not(descendant::ltx:equationgroup/ltx:tags | descendant::ltx:equation/ltx:tags))"/>
     <xsl:choose>
       <!-- IF we can't wrap with tbody, or don't need to (have no id & all children will wrap)-->
       <xsl:when test="$spanned or (not(child::ltx:tags) and not(parent::ltx:equationgroup and @fragid))">
@@ -752,6 +786,7 @@
           </xsl:element>
         </xsl:if>
         <xsl:apply-templates select="." mode="ininalignment">
+          <xsl:with-param name="padtag" select="$rowpadtag"/>
           <xsl:with-param name="ncolumns" select="$ncolumns"/>
           <xsl:with-param name="context" select="$context"/>
           <xsl:with-param name="spanned" select="$spanned"/>
@@ -765,6 +800,7 @@
             <xsl:call-template name="add_id"/>
           </xsl:if>
           <xsl:apply-templates select="." mode="ininalignment">
+            <xsl:with-param name="padtag" select="$rowpadtag"/>
             <xsl:with-param name="ncolumns" select="$ncolumns"/>
             <xsl:with-param name="context" select="$context"/>
             <xsl:with-param name="spanned" select="child::ltx:tags"/>
@@ -777,6 +813,7 @@
   <!-- innermost equationgroup; simply handle the content equations/equationgroups -->
   <xsl:template match="ltx:equationgroup" mode="ininalignment">
     <xsl:param name="context"/>
+    <xsl:param name="padtag"/>
     <xsl:param name="ncolumns"/>
     <xsl:param name="spanned"/>
     <xsl:apply-templates select="." mode="inalignment-begin">
@@ -785,6 +822,7 @@
       <xsl:with-param name="spanned" select="$spanned"/>
     </xsl:apply-templates>
     <xsl:apply-templates select="ltx:equationgroup | ltx:equation | ltx:p" mode="inalignment">
+      <xsl:with-param name="padtag" select="$padtag"/>
       <xsl:with-param name="ncolumns" select="$ncolumns"/>
       <xsl:with-param name="context" select="$context"/>
       <xsl:with-param name="spanned" select="$spanned"/>
@@ -804,6 +842,7 @@
        We'll wrap in a tbody (with ID), unless we're already spanned by an equation number. -->
   <xsl:template match="ltx:equation" mode="inalignment">
     <xsl:param name="context"/>
+    <xsl:param name="padtag"/>
     <xsl:param name="ncolumns"/>
     <xsl:param name="spanned"/> <!--If this equation is (row)spanned by an equation number column. -->
     <!-- The main issue here is whether to wrap with a tbody (putting any id there),
@@ -814,6 +853,7 @@
       <!-- Equation contained within a (spanning) numbered eqngroup, so can't wrap w/tbody -->
       <xsl:when test="$spanned">
         <xsl:apply-templates select="." mode="ininalignment">
+          <xsl:with-param name="padtag" select="$padtag"/>
           <xsl:with-param name="ncolumns" select="$ncolumns"/>
           <xsl:with-param name="context" select="$context"/>
           <xsl:with-param name="need_id" select="true()"/>
@@ -828,6 +868,7 @@
             <xsl:call-template name="add_id"/>
           </xsl:if>
           <xsl:apply-templates select="." mode="ininalignment">
+            <xsl:with-param name="padtag" select="$padtag"/>
             <xsl:with-param name="ncolumns" select="$ncolumns"/>
             <xsl:with-param name="context" select="$context"/>
             <xsl:with-param name="need_id" select="false()"/>
@@ -842,6 +883,7 @@
        This is template must sort through all the MathFork's and recover the rows & columns -->
   <xsl:template match="ltx:equation" mode="ininalignment">
     <xsl:param name="context"/>
+    <xsl:param name="padtag"/>
     <xsl:param name="ncolumns"/>
     <xsl:param name="need_id"/> <!--Need to put id in best, first row. -->
     <xsl:param name="spanned"/>
@@ -865,6 +907,7 @@
           </xsl:apply-templates>
           <xsl:call-template name="eq-left">
             <xsl:with-param name="context" select="$context"/>
+            <xsl:with-param name="padtag" select="$padtag"/>
           </xsl:call-template>
           <xsl:apply-templates select="ltx:MathFork/ltx:MathBranch[1]/ltx:tr[1]/ltx:td"
                                mode="inalignment">
@@ -883,6 +926,7 @@
             <xsl:attribute name="class">ltx_eqn_row ltx_align_baseline</xsl:attribute>
             <xsl:call-template name="eq-left">
               <xsl:with-param name="context" select="$context"/>
+              <xsl:with-param name="padtag" select="$padtag"/>
             </xsl:call-template>
             <xsl:apply-templates select="ltx:td" mode="inalignment">
               <xsl:with-param name="context" select="$context"/>
@@ -912,6 +956,7 @@
           </xsl:apply-templates>
           <xsl:call-template name="eq-left">
             <xsl:with-param name="context" select="$context"/>
+            <xsl:with-param name="padtag" select="$padtag"/>
           </xsl:call-template>
           <xsl:apply-templates select="ltx:MathFork/ltx:MathBranch[1]/*"
                                mode="inalignment">
@@ -941,6 +986,7 @@
           </xsl:apply-templates>
           <xsl:call-template name="eq-left">
             <xsl:with-param name="context" select="$context"/>
+            <xsl:with-param name="padtag" select="$padtag"/>
           </xsl:call-template>
           <xsl:text>&#x0A;</xsl:text>
           <xsl:element name="{f:blockelement($context,'td')}" namespace="{$html_ns}">
