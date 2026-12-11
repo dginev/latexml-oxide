@@ -1,0 +1,13 @@
+% witness: 1007.4105 (youngtab enableskew in running text and in math)
+% mechanism: youngtab.sty:114-116 moves each skew row with \moveright inside the tableau's \vbox; in vertical
+%   mode each moved row is a line of its own (the element \hbox takes in a vertical box, TeX_Box.pool.ltxml:352),
+%   so the rows stay stacked as Perl's paragraphs did.
+% oracle:  pdflatex 0 errors; two-row tableaux, the first row shifted one box right
+% engines: rust (main cbb4cba440f) = 0 errors, each row its own ltx:p (as head); perl = as main cbb4cba440f
+% expect:  0 errors, 0 warnings; every row one ltx:p holding one ltx:text xoffset (11.23334pt for a skew row)
+% status:  GREEN (MOVERIGHTVMODE; no-regression guard perfect_kernel_batchmoverightvmode::youngtab_skew_tableau_rows_stay_lines)
+\documentclass{article}
+\usepackage[enableskew]{youngtab}
+\begin{document}
+The tableau \young(:12,34) is skew; in math $\young(:1,23)$ too.
+\end{document}

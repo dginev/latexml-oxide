@@ -1,0 +1,20 @@
+% witness: 1007.4105 (the shape of youngtab's skew rows, moved by \moveleft)
+% mechanism: tex.web 670 vpack: a vbox is max(0, width(p)+s) over its boxes, so a box moved left counts its
+%   width less the shift and a longer line after it sets the width; a box moved past the left edge counts 0pt.
+%   Starting no paragraph in the vbox, it fires no \everypar (LONG_TAIL MOVELEFTEVERYPAR; the main vertical
+%   list keeps Perl's paragraph, and \everypar there).
+% oracle:  pdflatex 0 errors; "B:28.3334pt. E:5.55559pt. Z:0.0pt. a"
+% engines: rust (main cbb4cba440f) = 0 errors, B:345.0pt. E:345.0pt. Z:345.0pt. and a bold "E" before "a" in the vbox;
+%          perl = as main cbb4cba440f (same definition)
+% expect:  0 errors, 0 warnings; the widths as pdflatex's
+% status:  GREEN (MOVERIGHTVMODE; guard perfect_kernel_batchmoverightvmode::moveleft_vbox_width_is_the_widest_line)
+\documentclass{article}
+\begin{document}
+\setbox0\vbox{\moveleft 5pt\hbox{ab}\hbox{abcdef}}B:\the\wd0.
+
+\setbox0\vbox{\moveleft 5pt\hbox{ab}}E:\the\wd0.
+
+\setbox0\vbox{\moveleft 20pt\hbox{ab}}Z:\the\wd0.
+
+\vbox{\everypar{\textbf{E}}\moveleft 1pt\hbox{a}}
+\end{document}

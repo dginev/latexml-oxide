@@ -213,26 +213,125 @@ LoadDefinitions!({
   // \moveleft         c  shifts a box left and appends it to the current vertical list.
   // \moveright        c  shifts a box right and appends it to the current vertical list.
   // \moveleft<dimen><box>, \moveright<dimen><box>
-  // \moveleft<dimen><box>, \moveright<dimen><box>
-  // Perl: enterHorizontal => 1
-  DefConstructor!("\\moveleft Dimension MoveableBox",
-  "<ltx:text xoffset='#x' _noautoclose='true'>#2</ltx:text>",
-  enter_horizontal => true,
-  after_digest => sub[whatsit] {
-    if let DigestedData::RegisterValue(d) = whatsit.get_arg(1).unwrap().data() {
-      whatsit.set_property("x", d.clone().multiply(Number::new(-1)));
-    }
+  // tex.web §1073/§1048: vertical-mode commands, forbidden in a box and in math (KNOWN_PERL_ERRORS #1439); where our
+  // mode is not TeX's, Perl's markup (OXIDIZED_DESIGN_DIVERGENCES #1291; 1007.4105, 1307.8289, 0908.3066).
+  DefPrimitive!("\\moveleft", {
+    moving_horizontally("\\moveleft", "\\lx@tex@moveleft")
   });
-  // Perl: enterHorizontal => 1
-  DefConstructor!("\\moveright Dimension MoveableBox",
-  "<ltx:text xoffset='#x' _noautoclose='true'>#2</ltx:text>",
-  enter_horizontal => true,
+  DefPrimitive!("\\moveright", {
+    moving_horizontally("\\moveright", "\\lx@tex@moveright")
+  });
+  DefConstructor!("\\lx@tex@moveleft Dimension MoveableBox", sub[document, args, props] {
+    construct_moved_box(document, args.get(1).and_then(Option::as_ref), props.get("x"))?;
+  },
+  reversion => "\\moveleft#1#2",
+  sizer => sub[whatsit] {
+    moved_sizer(whatsit, -1)
+  },
   after_digest => sub[whatsit] {
-    if let Some(dimension) = whatsit.get_arg(1) {
-      whatsit.set_property("x", dimension.clone());
-    }
+    let x = Dimension::new(-whatsit.get_arg(1).map(|a| a.value_of()).unwrap_or(0));
+    whatsit.set_property("x", x);
+  });
+  DefConstructor!("\\lx@tex@moveright Dimension MoveableBox", sub[document, args, props] {
+    construct_moved_box(document, args.get(1).and_then(Option::as_ref), props.get("x"))?;
+  },
+  reversion => "\\moveright#1#2",
+  sizer => sub[whatsit] {
+    moved_sizer(whatsit, 1)
+  },
+  after_digest => sub[whatsit] {
+    let x = Dimension::new(whatsit.get_arg(1).map(|a| a.value_of()).unwrap_or(0));
+    whatsit.set_property("x", x);
   });
 });
+
+/// `\moveleft`/`\moveright`: in a vertical box (`\ifinner`) `constructor` (tex.web §1073); in restricted horizontal
+/// and math mode TeX's `report_illegal_case` (§1049-1050), one Error, the command ignored. In the main vertical list
+/// and in a paragraph, whose mode is not TeX's after a heading or a display, the constructor's `enterHorizontal => 1`
+/// as before (Perl TeX_Kern.pool.ltxml:122-131; `\everypar` as OD #148), then `constructor`: Perl's markup, no Error.
+fn moving_horizontally(cs: &str, constructor: &str) -> Result<Vec<Digested>> {
+  let mode = lookup_mode();
+  let mode_name = if mode == pin!("restricted_horizontal") {
+    "restricted horizontal"
+  } else if mode == pin!("math") {
+    "math"
+  } else if mode == pin!("display_math") {
+    "display math"
+  } else {
+    if !(mode == pin!("internal_vertical") && lookup_bool_sym(pin!("INNER_BOX"))) {
+      enter_horizontal();
+    }
+    return invoke_token(&T_CS!(constructor));
+  };
+  Error!(
+    "unexpected",
+    cs,
+    s!("You can't use `{cs}' in {mode_name} mode")
+  );
+  Ok(Vec::new())
+}
+
+/// Perl's template `<ltx:text xoffset='#x' _noautoclose='1'>#2</ltx:text>`; in a vertical box's list
+/// (`ltx:_CaptureBlock_`) the moved box is a line of its own, in the element `\hbox` takes there
+/// (TeX_Box.pool.ltxml:352-354); in one `ltx:p` a tableau's skew rows stood side by side (youngtab, 1007.4105).
+fn construct_moved_box(
+  document: &mut Document,
+  content: Option<&Digested>,
+  x: Option<&Stored>,
+) -> Result<()> {
+  let line = document.get_element().and_then(|current| {
+    document::with_node_qname(&current, |qname| qname == "ltx:_CaptureBlock_").then(|| {
+      if document::can_contain(&current, "#PCDATA") {
+        "ltx:inline-block"
+      } else {
+        "ltx:p"
+      }
+    })
+  });
+  let line = match line {
+    Some(tag) => {
+      Some(document.open_element(tag, Some(string_map!("_noautoclose" => "true")), None)?)
+    },
+    None => None,
+  };
+  let xoffset = match x {
+    Some(Stored::Dimension(x)) => x.to_string(),
+    _ => String::new(),
+  };
+  let node = document.open_element(
+    "ltx:text",
+    Some(string_map!("xoffset" => xoffset, "_noautoclose" => "true")),
+    None,
+  )?;
+  if let Some(content) = content {
+    document.absorb(content, None)?;
+  }
+  document.maybe_close_node(&node)?;
+  if let Some(line) = line {
+    document.maybe_close_node(&line)?;
+  }
+  Ok(())
+}
+
+/// The size a box moved by `sign` × its dimen contributes to its vertical list (tex.web §670 `vpack`: `width(p)+s`,
+/// the list at least 0pt wide; height and depth unmoved); set in a paragraph (Perl's path), the box's own size.
+fn moved_sizer(whatsit: &Whatsit, sign: i64) -> Result<(Dimension, Dimension, Dimension)> {
+  let vertical = whatsit.get_property("mode").is_some_and(
+    |mode| matches!(&*mode, Stored::String(mode) if with(*mode, |m| m.ends_with("vertical"))),
+  );
+  let x = if vertical {
+    sign * whatsit.get_arg(1).map(|a| a.value_of()).unwrap_or(0)
+  } else {
+    0
+  };
+  match whatsit.get_arg(2) {
+    Some(content) => {
+      let (w, h, d) = content.compute_size(Default::default())?;
+      Ok((Dimension::new((w.value_of() + x).max(0)), h, d))
+    },
+    None => Ok((Dimension::new(0), Dimension::new(0), Dimension::new(0))),
+  }
+}
 
 /// Perl `raisedSizer` (TeX_Kern.pool.ltxml:86-92): the size of `content` raised
 /// by `y` sp, its height and depth shifted and floored at 0 (tex.web §1076:
