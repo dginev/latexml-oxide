@@ -15591,7 +15591,8 @@ macro's labelalpha + extraalpha (:14-21), numeric.cbx:23-41 the labelnumber, whi
 (biblatex.sty:8920). Such a labelled entry has no number tag (make_bibliography.rs `given_label`), so the `Number` slot
 takes the entry's refnum, its printed label (crossref.rs `make_bibcite`): "Sterling and Harper [SH21]", "Univalent
 Foundations Program [HoTT]", where the link was empty ("Sterling and Harper []"); same-author entries merge into one
-bracket (with natbib's `,` between them, where alphabetic's `\multicitedelim` is `; `: row CITEMULTIDELIM). Witnesses 2202.12012, 1612.02057, 2402.00791, 2503.17572, 1405.2249. Guards
+bracket (with natbib's `,` between them, where alphabetic's `\multicitedelim` is `; `: row CITEMULTIDELIM). Witnesses
+2202.12012, 1612.02057, 2402.00791, 2503.17572, 1405.2249. Guards
 `perfect_kernel_batchbiblatexcitet::*`.
 
 ### 787. → SYNC_STATUS "Rust Error Fixes" (a port-bug fix: nicematrix's `\Block{i-j}<tokens>{content}` sets the tokens before the content (Perl: no nicematrix binding))

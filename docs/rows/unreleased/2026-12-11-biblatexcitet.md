@@ -17,6 +17,17 @@ v0.8.1:
     Witnesses 2302.07029, 2609.15539 (root-cause report). Option: the `.bib` route computes biber's labelalpha
     (`make_alpha_label` is Perl's BibTeX `alpha`, not biber's template); 2
 
+  - BLXSORTCOMPRESS — [binding] biblatex citations ignore `sortcites` and `numeric-comp` compression: `style=numeric-comp`,
+    `\cite{sh3,ang,sh,sh2}` pdflatex "[1, 3–5]", ours "[5, 1, 3, 4]"; `\textcite{sh,sh2,sh3}` "[3–5]" vs "[3, 4, 5]";
+    `style=alphabetic,sortcites` "[Ang+21; SH21a; SH21b; SH21c]" vs input order. The biblatex bibref lacks the
+    `ltx_cite_sort`/`ltx_cite_compress` classes sect11.rs gives natbib and cite. Repro: the BIBLATEXCITET review's
+    `p/n1.tex`, `p/a1.tex`. Same on main; 2
+  - BLXLABELPREFIX — [binding] (suspected) `given_label` (make_bibliography.rs:3808) builds shorthand or
+    labelalpha+extraalpha but not the `labelprefix` alphabetic.cbx:16 / numeric.cbx:17 print before the label; confirm with
+    `\newrefcontext[labelprefix=A]` + `\printbibliography` against pdflatex; 1
+  - BLXAUTHORTITLETEXTCITE — [binding] under `style=authortitle`/`verbose`, `\textcite` takes the numeric form ("Knuth
+    [2, MFbook]", biblatex_sty.rs:1347 `!blx_is_authoryear()`) where pdflatex prints "Knuth (TeXbook) and Knuth (MFbook)"; 1
+
 LONG_TAIL:
 
   - BLXAYSHORTHAND — [binding] under `style=authoryear` an entry's `shorthand` replaces the year in a citation
