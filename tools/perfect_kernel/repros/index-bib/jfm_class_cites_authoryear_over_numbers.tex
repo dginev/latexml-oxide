@@ -1,0 +1,18 @@
+% witness: 2410.01932 (jfm v1.27 + `\usepackage[numbers]{natbib}`; its PDF "Han et al. 2022a"). jfm.cls:104-109
+%          `\AtBeginDocument{\@ifpackageloaded{natbib}{\bibpunct{(}{)}{;}{a}{}{,}…}{\relax}}`: author-year over the
+%          paper's `numbers`, so the `.bbl`'s `\natexlab` letter prints.
+% oracle:  pdflatex 0 errors (2 passes, with the witness's jfm.cls, which is not redistributable): "See Han et al.
+%          (2022a) and (Han et al. 2022b), 2022b." ... "First, 2022a."
+% engines: rust NATEXLABNUMPR "See Han et al. [1] and [2], 2022."
+% expect:  0 errors, 0 warnings; the pdflatex text
+% status:  RED (NATEXLABNUMPR) -> GREEN (CLASSCITESTYLE)
+\documentclass{jfm}
+\usepackage[numbers]{natbib}
+\begin{document}
+See \citet{h1} and \citep{h2}, \citeyear{h2}.
+\begin{thebibliography}{2}
+\providecommand{\natexlab}[1]{#1}
+\bibitem[Han {\em et~al.\/}(2022{\natexlab{a}})]{h1} A. Han. First, 2022{\natexlab{a}}.
+\bibitem[Han {\em et~al.\/}(2022{\natexlab{b}})]{h2} A. Han. Second, 2022{\natexlab{b}}.
+\end{thebibliography}
+\end{document}

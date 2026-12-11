@@ -1,0 +1,18 @@
+% witness: AASNOSORT's numeric row: aastex701.cls:6905-6906 `\def\NAT@sort{0}\def\NAT@cmprs{0}` keeps a citation's
+%          numbers unsorted and uncompressed under a document's `\bibpunct{[}{]}{,}{n}{}{,}` too.
+% oracle:  pdflatex 0 errors (2 passes): "See [3, 1] and [4, 2, 1, 3]."
+% engines: rust NATEXLABNUMPR "See [1, 3] and [1–4]."
+% expect:  0 errors, 0 warnings; the pdflatex text
+% status:  RED (NATEXLABNUMPR) -> GREEN (CLASSCITESTYLE)
+\documentclass{aastex701}
+\bibpunct{[}{]}{,}{n}{}{,}
+\begin{document}
+See \citep{z,a1} and \citep{bg,a2,a1,z}.
+\begin{thebibliography}{4}
+\providecommand{\natexlab}[1]{#1}
+\bibitem[{Ahmad} et~al.(2025{\natexlab{a}})]{a1} A. Ahmad. First, 2025{\natexlab{a}}.
+\bibitem[{Ahmad} et~al.(2025{\natexlab{b}})]{a2} A. Ahmad. Second, 2025{\natexlab{b}}.
+\bibitem[{Zed}(2020)]{z} Z. Zed. Third, 2020.
+\bibitem[{Brown} \& {Green}(2019)]{bg} B. Brown and G. Green. Fourth, 2019.
+\end{thebibliography}
+\end{document}
