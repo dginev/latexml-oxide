@@ -1,0 +1,19 @@
+% witness: 2211.09760 (ar5iv issue 293, Fig. 1: `[11pt]{article}` + fullpage, an `\includegraphics[width=\textwidth]`
+%          in a tikzpicture node under a note and an arrow placed in cm): fullpage's page inside SVG pictures
+% oracle:  pdflatex 0 errors: TW=469.75502pt LW=469.75502pt TH=620.43001pt in the tikzpicture and the pgfpicture
+%          (fullpage.sty:63-72: \paperwidth - 2in; the height less \footskip under the default `plain`), 469.75502pt outside
+% engines: rust MAIN1323 0 errors, 360.0pt everywhere (fullpage_sty.rs ignored the options, as Perl's
+%          fullpage.sty.ltxml does; Perl not run); the HTML flow keeps the class's 360pt by design (OD #99, as geometry)
+% expect:  0 errors, 0 warnings; TW=LW=469.75502pt in both pictures, 360.0pt outside; TH=620.43001pt is the PDF's,
+%          ours 650.43001pt (the kernel's \footskip is 0, Perl's pool: residual)
+% status:  RED (MAIN1323) -> GREEN (FULLPAGEWIDTH)
+\documentclass[11pt]{article}
+\usepackage{fullpage}
+\usepackage{tikz}
+\begin{document}
+OUT=\the\textwidth.
+
+\begin{tikzpicture}\node{TW=\the\textwidth\ LW=\the\linewidth\ TH=\the\textheight.};\end{tikzpicture}
+
+\begin{pgfpicture}\pgftext{TW=\the\textwidth\ LW=\the\linewidth\ TH=\the\textheight.}\end{pgfpicture}
+\end{document}

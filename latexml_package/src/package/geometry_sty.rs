@@ -18,8 +18,57 @@
 //! and inject it into `\linewidth`/`\hsize`/`\columnwidth`/`\textwidth` — but
 //! ONLY inside SVG-producing pictures, never into the main HTML flow. The guard
 //! `\ifdim\linewidth=\textwidth` applies it only at the top level, leaving a
-//! locally-reduced `\linewidth` (nested minipage/parbox) alone.
+//! locally-reduced `\linewidth` (nested minipage/parbox) alone. The injection
+//! (`install_svg_page`) is shared with fullpage.sty's binding.
 use crate::prelude::*;
+
+/// The page a page-layout package computed (`width`/`height`: the registers it keeps, geometry's `\Gm@tw`/`\Gm@th`,
+/// fullpage's `\FP@textwidth`/`\FP@textheight`), in force inside SVG-producing pictures only (OXIDIZED_DESIGN #99).
+/// The last package loaded sets the page, as its `\textwidth` assignment would in TeX; the hooks are installed once.
+pub(crate) fn install_svg_page(width: &str, height: &str) -> Result<()> {
+  if !is_defined("\\lx@svgpage@apply") {
+    RawTeX!(SVG_PAGE_HOOKS);
+  }
+  // The class-default `\textwidth` (the full column) as this package found it.
+  RawTeX!(&format!(
+    "\\lx@svgpage@doctw=\\textwidth \\def\\lx@svgpage@tw{{{width}}}\\def\\lx@svgpage@th{{{height}}}"
+  ));
+  Ok(())
+}
+
+#[rustfmt::skip]
+const SVG_PAGE_HOOKS: &str = r#"\newdimen\lx@svgpage@doctw
+% Applied at the start of an SVG-producing picture: raise \linewidth (and the
+% siblings measured graphics read) to the package's text width, but ONLY when the
+% picture is at the FULL column width — compared against the class-default
+% \textwidth captured at load (\lx@svgpage@doctw), NOT the live \textwidth. A minipage
+% sets \textwidth=\linewidth locally, so `\linewidth=\textwidth` is true inside
+% one too; comparing to \lx@svgpage@doctw instead keeps a reduced \linewidth (nesting
+% minipage/parbox) untouched. Scoped to the picture's group, so the surrounding
+% HTML flow is never touched.
+\def\lx@svgpage@apply{%
+  \ifdim\linewidth=\lx@svgpage@doctw
+    \linewidth=\lx@svgpage@tw \columnwidth=\lx@svgpage@tw \hsize=\lx@svgpage@tw \textwidth=\lx@svgpage@tw
+    \textheight=\lx@svgpage@th
+  \fi}
+% Install the picture hooks after all packages have loaded (tcolorbox/tikz/pgf
+% are raw-loaded and only then defined). Prepend, so the width is in force
+% before the box reads its `width=...\linewidth` key.
+\AtBeginDocument{%
+  \@ifundefined{tcolorbox}{}{%
+    \let\lx@svgpage@orig@tcolorbox\tcolorbox
+    \def\tcolorbox{\lx@svgpage@apply\lx@svgpage@orig@tcolorbox}}%
+  \@ifundefined{tikzpicture}{}{%
+    \let\lx@svgpage@orig@tikzpicture\tikzpicture
+    \def\tikzpicture{\lx@svgpage@apply\lx@svgpage@orig@tikzpicture}}%
+  \@ifundefined{pgfpicture}{}{%
+    \let\lx@svgpage@orig@pgfpicture\pgfpicture
+    \let\lx@svgpage@orig@endpgfpicture\endpgfpicture
+    % \pgfpicture opens its own group internally, so wrap it in an explicit
+    % group of our own to keep the width change from leaking past the picture.
+    \def\pgfpicture{\begingroup\lx@svgpage@apply\lx@svgpage@orig@pgfpicture}%
+    \def\endpgfpicture{\lx@svgpage@orig@endpgfpicture\endgroup}}%
+}"#;
 
 #[rustfmt::skip]
 LoadDefinitions!({
@@ -180,40 +229,8 @@ LoadDefinitions!({
 \Gm@recalc
 \Gm@adjustpaper
 
-%% ---- SVG-scope injection -------------------------------------------------
-% Applied at the start of an SVG-producing picture: raise \linewidth (and the
-% siblings measured graphics read) to the geometry text width, but ONLY when the
-% picture is at the FULL column width — compared against the class-default
-% \textwidth captured at load (\Gm@doctw), NOT the live \textwidth. A minipage
-% sets \textwidth=\linewidth locally, so `\linewidth=\textwidth` is true inside
-% one too; comparing to \Gm@doctw instead keeps a reduced \linewidth (nesting
-% minipage/parbox) untouched. Scoped to the picture's group, so the surrounding
-% HTML flow is never touched.
-\def\Gm@applysvgwidth{%
-  \ifdim\linewidth=\Gm@doctw
-    \linewidth=\Gm@tw \columnwidth=\Gm@tw \hsize=\Gm@tw \textwidth=\Gm@tw
-    \textheight=\Gm@th
-  \fi}
-
-% Install the picture hooks after all packages have loaded (tcolorbox/tikz/pgf
-% are raw-loaded and only then defined). Prepend, so the width is in force
-% before the box reads its `width=...\linewidth` key.
-\AtBeginDocument{%
-  \@ifundefined{tcolorbox}{}{%
-    \let\Gm@orig@tcolorbox\tcolorbox
-    \def\tcolorbox{\Gm@applysvgwidth\Gm@orig@tcolorbox}}%
-  \@ifundefined{tikzpicture}{}{%
-    \let\Gm@orig@tikzpicture\tikzpicture
-    \def\tikzpicture{\Gm@applysvgwidth\Gm@orig@tikzpicture}}%
-  \@ifundefined{pgfpicture}{}{%
-    \let\Gm@orig@pgfpicture\pgfpicture
-    \let\Gm@orig@endpgfpicture\endpgfpicture
-    % \pgfpicture opens its own group internally, so wrap it in an explicit
-    % group of our own to keep the width change from leaking past the picture.
-    \def\pgfpicture{\begingroup\Gm@applysvgwidth\Gm@orig@pgfpicture}%
-    \def\endpgfpicture{\Gm@orig@endpgfpicture\endgroup}}%
-}
 \makeatother"#);
+  install_svg_page("\\Gm@tw", "\\Gm@th")?;
   // A repeat load's new options are geometry's keys, set as at its first load, where TeX sees that load: after a
   // compiled binding's early load (neurips_sty.rs before the paper's neurips_2022.sty:35
   // `\usepackage[verbose=true,letterpaper]{geometry}`); otherwise LaTeX's "Option clash" (latex.ltx `\@if@ptions`),

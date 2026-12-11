@@ -1,0 +1,14 @@
+% witness: synthetic (the shared picture page, geometry_sty.rs `install_svg_page`): the page package loaded last sets
+%          the text width, as its \textwidth assignment does in TeX
+% oracle:  pdflatex 0 errors: TW=LW=469.75502pt in the tikzpicture (fullpage after `[margin=2cm]{geometry}`);
+%          500.484pt with the two loads swapped
+% engines: rust MAIN1323 0 errors, 500.484pt in both orders (geometry's alone applied)
+% expect:  0 errors, 0 warnings; TW=LW=469.75502pt (swapped: 500.484pt, unchanged)
+% status:  RED (MAIN1323) -> GREEN (FULLPAGEWIDTH)
+\documentclass[11pt]{article}
+\usepackage[margin=2cm]{geometry}
+\usepackage{fullpage}
+\usepackage{tikz}
+\begin{document}
+\begin{tikzpicture}\node{TW=\the\textwidth\ LW=\the\linewidth.};\end{tikzpicture}
+\end{document}
