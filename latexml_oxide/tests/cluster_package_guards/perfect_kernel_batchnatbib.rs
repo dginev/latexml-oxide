@@ -48,3 +48,180 @@ fn natbib_citename_label_splits_at_comma() {
 <cite class="ltx_cite ltx_citemacro_citeyear"><a href="#bib.bib2" title="" class="ltx_ref">1990</a></cite>.</p>"##,
   );
 }
+
+// NATEXLABNUM: natbib's numbers mode prints no `\natexlab` letter (natbib.sty:645-674).
+
+/// natbib's numbers mode prints no `\natexlab` letter: `\NAT@set@cites` (natbib.sty:645-674) defines `\natexlab##1{}` at
+/// begin document, and the `.bbl`'s `\providecommand{\natexlab}[1]{#1}` keeps it. Red (MAIN1317): "First, 2025a."
+/// (Perl natbib.sty.ltxml:672 alike). Witness 2511.18538. Repro index-bib/natexlab_numbers_prints_no_letter.
+#[test]
+fn natexlab_numbers_prints_no_letter() {
+  let html = html_of(repro!("index-bib/natexlab_numbers_prints_no_letter.tex"));
+  assert_element(
+    &html,
+    "li",
+    &["id=\"bib.bib1\""],
+    r##"<li id="bib.bib1" class="ltx_bibitem"><span class="ltx_tag ltx_role_refnum ltx_tag_bibitem">[1]</span>
+<span class="ltx_bibblock"> A. Ahmad. First, 2025.
+
+</span></li>"##,
+  );
+}
+
+/// The `super` option sets `\ifNAT@numbers` too (natbib.sty:244-245): no letter. Red (MAIN1317): "First, 2025a.". The
+/// list label "1" (pdflatex "[1]") is a residual outside this mechanism, so the entry's block is asserted. Repro
+/// index-bib/natexlab_super_prints_no_letter.
+#[test]
+fn natexlab_super_prints_no_letter() {
+  let html = html_of(repro!("index-bib/natexlab_super_prints_no_letter.tex"));
+  assert_element(
+    &html,
+    "span",
+    &["class=\"ltx_bibblock\""],
+    r##"<span class="ltx_bibblock"> A. Ahmad. First, 2025.
+
+</span>"##,
+  );
+}
+
+/// `\setcitestyle{numbers}` in the preamble of an optionless natbib (natbib.sty:320-321): the begin-document
+/// `\NAT@set@cites` reads it. Red (MAIN1317): "First, 2025a.". The list label "(1)" (pdflatex "[1]") is a residual
+/// outside this mechanism, so the entry's block is asserted. Repro index-bib/natexlab_setcitestyle_numbers_prints_no_letter.
+#[test]
+fn natexlab_setcitestyle_numbers_prints_no_letter() {
+  let html = html_of(repro!(
+    "index-bib/natexlab_setcitestyle_numbers_prints_no_letter.tex"
+  ));
+  assert_element(
+    &html,
+    "p",
+    &["id=\"p1.1\""],
+    r##"<p id="p1.1" class="ltx_p">See <cite class="ltx_cite ltx_cite_numeric ltx_citemacro_citep">(<a href="#bib.bib1" title="" class="ltx_ref">1</a>)</cite> and <cite class="ltx_cite ltx_cite_numeric ltx_citemacro_citep">(<a href="#bib.bib2" title="" class="ltx_ref">2</a>)</cite>.</p>"##,
+  );
+  assert_element(
+    &html,
+    "span",
+    &["class=\"ltx_bibblock\""],
+    r##"<span class="ltx_bibblock"> A. Ahmad. First, 2025.
+
+</span>"##,
+  );
+}
+
+/// `\bibpunct{[}{]}{,}{n}{}{,}` after `\begin{document}` re-runs `\NAT@set@cites` through `\NAT@@setcites`
+/// (natbib.sty:301, 347), the path of `\setcitestyle` and `\citestyle` there too. Red (MAIN1317): "First, 2025a.". Repro
+/// index-bib/natexlab_bibpunct_in_body_prints_no_letter.
+#[test]
+fn natexlab_bibpunct_in_body_prints_no_letter() {
+  let html = html_of(repro!(
+    "index-bib/natexlab_bibpunct_in_body_prints_no_letter.tex"
+  ));
+  assert_element(
+    &html,
+    "p",
+    &["id=\"p1.1\""],
+    r##"<p id="p1.1" class="ltx_p">See <cite class="ltx_cite ltx_cite_numeric ltx_citemacro_citep">[<a href="#bib.bib1" title="" class="ltx_ref">1</a>]</cite> and <cite class="ltx_cite ltx_cite_numeric ltx_citemacro_citep">[<a href="#bib.bib2" title="" class="ltx_ref">2</a>]</cite>.</p>"##,
+  );
+  assert_element(
+    &html,
+    "li",
+    &["id=\"bib.bib1\""],
+    r##"<li id="bib.bib1" class="ltx_bibitem"><span class="ltx_tag ltx_role_refnum ltx_tag_bibitem">[1]</span>
+<span class="ltx_bibblock"> A. Ahmad. First, 2025.
+
+</span></li>"##,
+  );
+}
+
+/// Numbers mode's `\citet`/`\citealp`/`\citeyear`/`\citeyearpar`/`\citeauthor` read the label's year with `\natexlab`
+/// empty: "Ahmad et al. [1], 2, 2025, [2025], Ahmad et al.." as pdflatex. Red (MAIN1317): "2025a, [2025b]". Repro
+/// index-bib/natexlab_numbers_citet_citeyear.
+#[test]
+fn natexlab_numbers_citet_citeyear() {
+  let html = html_of(repro!("index-bib/natexlab_numbers_citet_citeyear.tex"));
+  assert_element(
+    &html,
+    "p",
+    &["id=\"p1.1\""],
+    r##"<p id="p1.1" class="ltx_p">See <cite class="ltx_cite ltx_citemacro_citet">Ahmad et al. [<a href="#bib.bib1" title="" class="ltx_ref">1</a>]</cite>, <cite class="ltx_cite ltx_cite_numeric ltx_citemacro_citep"><a href="#bib.bib2" title="" class="ltx_ref">2</a></cite>, <cite class="ltx_cite ltx_citemacro_citeyear"><a href="#bib.bib1" title="" class="ltx_ref">2025</a></cite>, <cite class="ltx_cite ltx_citemacro_citeyearpar">[<a href="#bib.bib2" title="" class="ltx_ref">2025</a>]</cite>, <cite class="ltx_cite ltx_citemacro_citeauthor"><a href="#bib.bib1" title="" class="ltx_ref">Ahmad et al.</a></cite>.</p>"##,
+  );
+  assert_element(
+    &html,
+    "li",
+    &["id=\"bib.bib1\""],
+    r##"<li id="bib.bib1" class="ltx_bibitem"><span class="ltx_tag ltx_role_refnum ltx_tag_bibitem">[1]</span>
+<span class="ltx_bibblock"> A. Ahmad. First, 2025.
+
+</span></li>"##,
+  );
+}
+
+/// A class that loads natbib in numbers mode itself: elsarticle.cls:1240-1243 (`numbers` unless `authoryear`). Red
+/// (MAIN1317): "First, 2025a.". Repro index-bib/natexlab_elsarticle_numbers_prints_no_letter.
+#[test]
+fn natexlab_elsarticle_numbers_prints_no_letter() {
+  let html = html_of(repro!(
+    "index-bib/natexlab_elsarticle_numbers_prints_no_letter.tex"
+  ));
+  assert_element(
+    &html,
+    "p",
+    &["id=\"p1.1\""],
+    r##"<p id="p1.1" class="ltx_p">See <cite class="ltx_cite ltx_cite_numeric ltx_citemacro_cite">[<a href="#bib.bib1" title="" class="ltx_ref">1</a>]</cite> and <cite class="ltx_cite ltx_cite_numeric ltx_citemacro_cite">[<a href="#bib.bib2" title="" class="ltx_ref">2</a>]</cite>.</p>"##,
+  );
+  assert_element(
+    &html,
+    "li",
+    &["id=\"bib.bib1\""],
+    r##"<li id="bib.bib1" class="ltx_bibitem"><span class="ltx_tag ltx_role_refnum ltx_tag_bibitem">[1]</span>
+<span class="ltx_bibblock"> A. Ahmad. First, 2025.
+
+</span></li>"##,
+  );
+}
+
+/// No-regression guard (the brief's): author-year natbib prints the letter everywhere (natbib.sty:672). Repro
+/// index-bib/natexlab_authoryear_prints_letter.
+#[test]
+fn natexlab_authoryear_prints_letter() {
+  let html = html_of(repro!("index-bib/natexlab_authoryear_prints_letter.tex"));
+  assert_element(
+    &html,
+    "p",
+    &["id=\"p1.1\""],
+    r##"<p id="p1.1" class="ltx_p">See <cite class="ltx_cite ltx_citemacro_citep">(Ahmad et al., <a href="#bib.bib1" title="" class="ltx_ref">2025a</a>)</cite> and <cite class="ltx_cite ltx_citemacro_citet">Ahmad et al. (<a href="#bib.bib2" title="" class="ltx_ref">2025b</a>)</cite>; <cite class="ltx_cite ltx_citemacro_citeyear"><a href="#bib.bib1" title="" class="ltx_ref">2025a</a></cite>.</p>"##,
+  );
+  assert_element(
+    &html,
+    "li",
+    &["id=\"bib.bib1\""],
+    r##"<li id="bib.bib1" class="ltx_bibitem"><span class="ltx_tag ltx_role_refnum ltx_tag_bibitem">Ahmad et al. (2025a)</span>
+<span class="ltx_bibblock"> A. Ahmad. First, 2025a.
+
+</span></li>"##,
+  );
+}
+
+/// No-regression guard (the brief's): without natbib the `.bbl`'s own `\providecommand{\natexlab}[1]{#1}` prints the
+/// letter. Repro index-bib/natexlab_without_natbib_prints_letter.
+#[test]
+fn natexlab_without_natbib_prints_letter() {
+  let html = html_of(repro!(
+    "index-bib/natexlab_without_natbib_prints_letter.tex"
+  ));
+  assert_element(
+    &html,
+    "p",
+    &["id=\"p1.1\""],
+    r##"<p id="p1.1" class="ltx_p">See <cite class="ltx_cite ltx_cite_numeric ltx_citemacro_cite">[<a href="#bib.bibx1" title="" class="ltx_ref">Ahmad et al.(2025a)</a>]</cite> and <cite class="ltx_cite ltx_cite_numeric ltx_citemacro_cite">[<a href="#bib.bibx2" title="" class="ltx_ref">Ahmad et al.(2025b)</a>]</cite>.</p>"##,
+  );
+  assert_element(
+    &html,
+    "li",
+    &["id=\"bib.bibx1\""],
+    r##"<li id="bib.bibx1" class="ltx_bibitem"><span class="ltx_tag ltx_tag_bibitem">[Ahmad et al.(2025a)]</span>
+<span class="ltx_bibblock"> A. Ahmad. First, 2025a.
+
+</span></li>"##,
+  );
+}

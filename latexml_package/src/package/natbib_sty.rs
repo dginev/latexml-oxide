@@ -746,13 +746,19 @@ LoadDefinitions!({
   AssignValue!("CITE_AY_SEPARATOR", T_OTHER!(","));
 
   // natbib internals consulted by other packages (multibib, etc.) even
-  // though our \cite is hand-bound and doesn't go through these.
-  // Define as no-ops + a real counter so `\@ifpackageloaded{natbib}{...}`
-  // bodies that touch them don't crash.
-  // Witness 2405.19536: multibib's \AtBeginDocument fires \NAT@set@cites.
+  // though our \cite is hand-bound and doesn't go through these: a real
+  // counter so `\@ifpackageloaded{natbib}{...}` bodies that touch it don't crash.
   NewCounter!("NAT@ctr");
-  def_macro_noop("\\NAT@set@cites")?;
+  // natbib.sty:645-674: `\NAT@set@cites` makes `\natexlab` (a `.bbl`'s same-author-year letter, `2025{\natexlab{a}}`)
+  // print nothing in numbers mode and its letter otherwise, at begin document and, through `\NAT@@setcites`
+  // (:346-347), after each later `\setcitestyle`/`\bibpunct`/`\citestyle`; the citation macros it also lets are this
+  // binding's own. Perl keeps the letter in every mode (natbib.sty.ltxml:672). Witnesses
+  // 2511.18538, 2405.19536 (multibib's `\AtBeginDocument` fires `\NAT@set@cites`).
+  RawTeX!(r"\def\NAT@set@cites{\ifNAT@numbers\def\natexlab##1{}\else\def\natexlab##1{##1}\fi}");
   def_macro_noop("\\NAT@@setcites")?;
+  at_begin_document(TokenizeInternal!(
+    r"\let\NAT@@setcites\NAT@set@cites\NAT@set@cites"
+  ))?;
   // natbib.sty:344-345: split a `key=value` option word (acmart-tagged calls it;
   // class census 2026-09-24).
   RawTeX!(
@@ -1224,6 +1230,8 @@ LoadDefinitions!({
         }
       }
     }
+    // natbib.sty:342
+    Digest!(TokenizeInternal!(r"\NAT@@setcites"))?;
   });
 
   // \bibpunct
@@ -1263,6 +1271,8 @@ LoadDefinitions!({
     if is_some_and_nonempty(&notesep) {
       assign_value("CITE_NOTE_SEPARATOR", Stored::Tokens(notesep.unwrap()), None);
     }
+    // natbib.sty:301
+    Digest!(TokenizeInternal!(r"\NAT@@setcites"))?;
   });
 
   DefMacro!("\\citestyle{}", "\\@citestyle{#1}\\let\\bibstyle\\@gobble");
@@ -1895,6 +1905,7 @@ LoadDefinitions!({
   Let!("\\shortcite", "\\cite");
   Let!("\\citeasnoun", "\\cite");
 
+  // (natbib.sty defines it only at begin document, by the mode: `\NAT@set@cites` above)
   DefMacro!("\\natexlab{}", "#1");
 
   // natbib.sty:1111-1115: the hyperref hooks natbib's citations and bibliography run, provided empty

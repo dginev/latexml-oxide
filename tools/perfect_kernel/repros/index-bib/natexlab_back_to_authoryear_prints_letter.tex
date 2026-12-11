@@ -1,0 +1,16 @@
+% witness: NATEXLABNUM (`[numbers]`, then `\setcitestyle{authoryear}` in the body: `\NAT@@setcites` gives the letter back, natbib.sty:342, 672)
+% oracle:  pdflatex 0 errors (2 passes): "See [Ahmad et al., 2025a] and Ahmad et al. [2025b]. A. Ahmad. First, 2025a. A. Ahmad. Second, 2025b."
+% engines: rust MAIN1317 the same (the letter printed)
+% expect:  0 errors, 0 warnings; the pdflatex text
+% status:  GREEN (catalog row of the probe matrix, no guard: the same on MAIN1317)
+\documentclass{article}
+\usepackage[numbers]{natbib}
+\begin{document}
+\setcitestyle{authoryear}
+See \citep{a1} and \citet{a2}.
+\begin{thebibliography}{2}
+\providecommand{\natexlab}[1]{#1}
+\bibitem[Ahmad et~al.(2025{\natexlab{a}})]{a1} A. Ahmad. First, 2025{\natexlab{a}}.
+\bibitem[Ahmad et~al.(2025{\natexlab{b}})]{a2} A. Ahmad. Second, 2025{\natexlab{b}}.
+\end{thebibliography}
+\end{document}
