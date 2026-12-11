@@ -1103,6 +1103,9 @@ mod perfect_kernel_batchwrclinc;
 /// WRONGFIX: four wrong, invented or mis-linked frontmatter marks (a note before a name, a typed symbol no name prints,
 /// a mark character inside a name's bracket, an elsarticle `\cortext` reached through `\author[…]` keys).
 mod perfect_kernel_batchwrongfix;
+/// XYMEASURE: `\xymatrix@measureit` feeds its sizes through xymatrix.tex's hooks, so `@!`, `@!0`, `@!R`, `@!C`,
+/// `@!=<dim>` take effect.
+mod perfect_kernel_batchxymeasure;
 mod perfect_kernel_batchz1;
 mod perfect_kernel_batchz14;
 mod perfect_kernel_batchz18c;

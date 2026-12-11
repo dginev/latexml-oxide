@@ -1,0 +1,16 @@
+% \xymatrix@!R, @!C, @!=<dim>: xymatrix.tex:402-414 bind \mkHrow@ (R) or \mkWcol@ (C) to the largest row or column
+% (\Hrow@max/\Wcol@max, which read \H@max/\W@max when the matrix is set), or every size to <dim> (\HWmax@set).
+% witness: 1402.7117, 1405.3695 (\xymatrix@! variants)
+% oracle:  pdflatex 0 errors; @!R: three rows of growing height evenly spaced; @!C: column pitch 94.09bp, row
+%          pitch as without the option; @!=2pc: 48pt both ways
+% engines: rust (MAIN1210) = 0 errors, the options ignored; perl = the same
+% expect:  0 errors; @!R row pitches equal; @!C column pitch 94.69pt, row pitch that of a plain matrix; @!=2pc 48pt
+% status:  GREEN (XYMEASURE; guard perfect_kernel_batchxymeasure::fix_one_axis_or_a_set_size)
+\documentclass{article}
+\usepackage[all]{xy}
+\begin{document}
+\[\xymatrix@!R{A & B \\ {\begin{array}{c}x\\y\end{array}} & D \\ {\begin{array}{c}u\\v\\w\\t\end{array}} & F}\]
+\[\xymatrix@!C{A \ar[r] & BBBBBBBB \ar[d] \\ C & D}\]
+\[\xymatrix{A \ar[r] & BBBBBBBB \ar[d] \\ C & D}\]
+\[\xymatrix@!=2pc{A \ar[r] & BBBBBBBB \ar[d] \\ C & D}\]
+\end{document}

@@ -1372,9 +1372,8 @@ LoadDefinitions!({
   });
 
   // \xymatrix@measureit — matrix dimension measurement (Perl L1068-1090)
-  // xy-pic's own measurement uses \lastbox which doesn't work in LaTeXML.
-  // Instead, read the saved alignment's computed row heights and column widths,
-  // and define \Hrow@N, \Wcol@N, \H@max, \W@max macros for xy-pic.
+  // Feeds the saved alignment's row heights and column widths through xymatrix.tex's size
+  // program (:240-254), whose hooks the @! options rebind (:399-414); 0711.3845 (@!0).
   DefPrimitive!("\\xymatrix@measureit", {
     let alignment_d = lookup_value("xymatrix_alignment")
       .and_then(|v| if let Stored::Digested(d) = v { Some(d) } else { None });
@@ -1384,35 +1383,23 @@ LoadDefinitions!({
         alignment.borrow_mut().normalize()?;
         let row_heights = alignment.borrow().get_row_heights().to_vec();
         let col_widths = alignment.borrow().get_column_widths().to_vec();
-        // Define \Hrow@1, \Hrow@2, ... and find \H@max
-        // Must be global scope — Perl DefMacroI defaults to global
-        let global_opts = |_: &str| -> Option<ExpandableOptions> {
-          Some(ExpandableOptions { scope: Some(Scope::Global), ..Default::default() })
-        };
-        let mut h_max = Dimension::default();
-        for (i, h) in row_heights.iter().enumerate() {
-          let name = s!("\\Hrow@{}", i + 1);
-          def_macro(T_CS!(&name), None, Tokenize!(TeXString::assembled(h.to_string())), global_opts(&name))?;
-          h_max = h_max.larger(*h);
+        // Add fake last row, since even preserve_structure may remove an empty last row
+        // (Perl L1077-1078); global, as the hooks' \xdef/\gdef are.
+        let name = s!("\\Hrow@{}", row_heights.len() + 1);
+        let global = ExpandableOptions { scope: Some(Scope::Global), ..Default::default() };
+        def_macro(T_CS!(&name), None, Tokenize!("0pt"), Some(global))?;
+        // Rows, then columns, last to first (TeX takes the columns inside row \maxcolrow@; the
+        // hooks are maxima and per-index writes); \dimen@ is local to TeX's measuring \vbox.
+        let mut program = String::from("\\xdef\\H@max{\\z@}\\xdef\\W@max{\\z@}\\begingroup");
+        for (i, h) in row_heights.iter().enumerate().rev() {
+          program.push_str(&s!("\\global\\Row={}\\relax\\dimen@={}\\relax\\mkHrow@\\mkHmax@", i + 1, h));
         }
-        // Add fake last row (Perl L1077-1078)
-        let last_idx = row_heights.len() + 1;
-        let name = s!("\\Hrow@{}", last_idx);
-        def_macro(T_CS!(&name), None, Tokenize!("0pt"), global_opts(&name))?;
-        def_macro(T_CS!("\\H@max"), None, Tokenize!(TeXString::assembled(h_max.to_string())), global_opts(""))?;
-        // Define \Wcol@1, \Wcol@2, ... and find \W@max
-        let mut w_max = Dimension::default();
-        for (j, w) in col_widths.iter().enumerate() {
-          let name = s!("\\Wcol@{}", j + 1);
-          def_macro(T_CS!(&name), None, Tokenize!(TeXString::assembled(w.to_string())), global_opts(&name))?;
-          w_max = w_max.larger(*w);
+        for (j, w) in col_widths.iter().enumerate().rev() {
+          program.push_str(&s!("\\global\\Col={}\\relax\\dimen@={}\\relax\\mkWcol@\\mkWmax@", j + 1, w));
         }
-        def_macro(T_CS!("\\W@max"), None, Tokenize!(TeXString::assembled(w_max.to_string())), global_opts(""))?;
-        def_macro(T_CS!("\\HW@max"), None, Tokenize!(TeXString::assembled(h_max.larger(w_max).to_string())), global_opts(""))?;
         // Reset counters (Perl L1086-1088)
-        assign_register("\\Col", RegisterValue::Number(Number::new(0)), Some(Scope::Global), Vec::new())?;
-        assign_register("\\Row", RegisterValue::Number(Number::new(0)), Some(Scope::Global), Vec::new())?;
-        assign_register("\\count@@", RegisterValue::Number(Number::new(0)), Some(Scope::Global), Vec::new())?;
+        program.push_str("\\endgroup\\mkHWmax@\\global\\Col=\\z@\\global\\Row=\\z@\\global\\count@@=\\z@");
+        unread(TokenizeInternal!(TeXString::assembled(program)));
       }
   });
 

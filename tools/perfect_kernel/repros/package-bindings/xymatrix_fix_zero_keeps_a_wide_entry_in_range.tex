@@ -1,0 +1,13 @@
+% \xymatrix@!0: xymatrix.tex:409 binds \mkHWmax@ to \HWmax@set\z@, so every row and column measures 0pt and
+% \pre@emit@i's \R@=\xy@cotabs@@\dimen@ (100 x the size, xymatrix.tex:201) stays in range; the measuring primitive
+% (Perl xylatexml.tex.ltxml:1068) wrote the measured sizes past that hook and a 343pt entry overflowed.
+% witness: 0711.3845 (\xymatrix@!0 over a wide entry)
+% oracle:  pdflatex 0 errors; rows 2pc apart (the same diagram without @!0 errs 2x "Dimension too large", correctly)
+% engines: rust (MAIN1210) = 2 errors "Dimension too large."; perl = 0 errors (it never checks the overflow)
+% expect:  0 errors; the two nodes 2pc apart vertically
+% status:  GREEN (XYMEASURE; guard perfect_kernel_batchxymeasure::fix_zero_keeps_a_wide_entry_in_range)
+\documentclass{article}
+\usepackage[all]{xy}
+\begin{document}
+\[ \xymatrix@!0{ AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA \ar[d] \\ BBBBBBBBBBBBBBBBBBBBBBBB } \]
+\end{document}
