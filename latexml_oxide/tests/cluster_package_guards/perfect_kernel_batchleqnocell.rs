@@ -91,8 +91,10 @@ fn table(id: &str, rows: &[&[&str]]) -> String {
 /// `{align}`, `{gather}`, `{eqnarray}`, `{alignat}`, an `{align*}` with one `\tag`, past an `\intertext`, in
 /// `{subequations}` and in a minipage (the span form): each row has as many cells as a numbered row, its first an
 /// empty tag cell. A table no row of which shows a tag (`{align*}`, `{subequations}` around `{align*}`, whose group
-/// tag is never shown) gains no column, nor does a display in a `\parbox` in a numbered `{align}` (its own table).
-/// Red (MAIN1317): an untagged row lacks the left cell. Repro alignment/leqno_untagged_row_keeps_its_tag_cell.
+/// tag is never shown) gains no column, nor does a display in a `\parbox` in a numbered `{align}` (its own table),
+/// nor a row under a group tag's rowspan (`{subequations}` around `{equation*}` and `{align*}`).
+/// Red (MAIN1317): an untagged row lacks the left cell; red (751e80fa5e7): the rows under the group's rowspan gained
+/// one. Repros alignment/leqno_untagged_row_keeps_its_tag_cell, alignment/leqno_group_rowspan_rows_gain_no_tag_cell.
 #[test]
 fn leqno_untagged_rows_keep_the_tag_column() {
   let tex = r"\documentclass{amsart}
@@ -109,6 +111,7 @@ fn leqno_untagged_rows_keep_the_tag_column() {
 \begin{align*} a &= 1 \\ e &= 2 \end{align*}
 \begin{subequations}\begin{align*} a &= 1 \\ e &= 2 \end{align*}\end{subequations}
 \begin{align} a &= 1 \\ b &= \parbox{3cm}{\begin{equation*} x \end{equation*}} \end{align}
+\begin{subequations}\begin{equation*} x = 1 \end{equation*}\begin{align*} a &= 1 \\ e &= 2 \end{align*}\end{subequations}
 \end{document}
 ";
   let (stderr, html) = convert_html(tex);
@@ -160,11 +163,24 @@ fn leqno_untagged_rows_keep_the_tag_column() {
       &[PADL, R, L, PADR],
       &[PADL, R, L, PADR],
     ]),
-    // The `\parbox`'s display (the last table) is its own, untagged table.
+    // The `\parbox`'s display (the table after it) is its own, untagged table.
     table("S0.EGx12", &[&[&tag("(11)"), PADL, R, L, PADR], &[
       NOTAG, PADL, R, L, PADR,
     ]]),
     table("", &[&[PADL, G, PADR]]),
+    // A group tag with no tagged row rowspans its rows (eqnumtd's first branch): rows under it gain no cell, as before.
+    // pdflatex prints no tag here, and the rowspan of 3 stops short of the last row: row SUBEQGROUPTAG.
+    table("S0.E12", &[
+      &[
+        "ltx_eqn_cell ltx_eqn_eqno ltx_align_middle ltx_align_left rowspan=3 [(12)]",
+        PADL,
+        "ltx_eqn_cell ltx_align_center colspan=2",
+        PADR,
+      ],
+      &["ltx_eqn_cell colspan=5"],
+      &[PADL, R, L, PADR],
+      &[PADL, R, L, PADR],
+    ]),
   ];
   assert_eq!(eqn_tables(&html), expected, "{html}");
 }
