@@ -1,0 +1,16 @@
+% No-regression row of BIBLATEXCITET: natbib's numbers-mode \citet over labelled \bibitem[Author(Year)]s prints the
+% entry's number (natbib.sty \NAT@wrout; natbib_sty.rs keeps a number tag on every bibitem).
+% oracle:  pdflatex 0 errors: "Text Smith [1] and Jones et al. [2]; cite [1]."
+% engines: rust MAIN1211 the same, byte-identical to BIBLATEXCITET
+% expect:  0 errors, 0 warnings; the oracle's text
+% status:  GREEN (no-regression)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage[numbers]{natbib}
+\begin{document}
+Text \citet{k} and \citet{j}; cite \citep{k}.
+\begin{thebibliography}{9}
+\bibitem[Smith(2000)]{k} A. Smith, Title, 2000.
+\bibitem[Jones et~al.(2001)]{j} B. Jones, Title, 2001.
+\end{thebibliography}
+\end{document}

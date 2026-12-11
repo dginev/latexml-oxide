@@ -1,0 +1,18 @@
+% An entry's shorthand is its label in a numeric style too (biblatex.sty:8920 \let\abx@field@labelnumber
+% \abx@field@shorthand; numeric.cbx:15-21 prints labelnumber): the textual citation brackets it.
+% witness: BIBLATEXCITET root-cause probe r4 (4 of the 155 biblatex papers with a textual cite give a shorthand)
+% oracle:  pdflatex + biber 0 errors: "Text Univalent Foundations Program [HoTT]; cite [HoTT]."
+% engines: rust MAIN1211 "Univalent Foundations Program []" (an empty link), \cite [HoTT]
+% source:  the .bbl beside it is biber 2.21 (bbl format 3.3) output for r.bib: sh = Sterling, Jonathan and Harper,
+%          Robert 2021; ang = Angiuli, Brunerie, Coquand, Harper, Licata 2021; hott = {Univalent Foundations Program}
+%          2013, shorthand = {HoTT}
+% expect:  0 errors, 0 warnings; the oracle's text
+% status:  RED (MAIN1211) -> GREEN (BIBLATEXCITET)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage[backend=biber,style=numeric]{biblatex}
+\addbibresource{r.bib}
+\begin{document}
+Text \textcite{hott}; cite \cite{hott}.
+\printbibliography
+\end{document}

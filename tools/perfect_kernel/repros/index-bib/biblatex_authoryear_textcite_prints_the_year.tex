@@ -1,0 +1,17 @@
+% No-regression row of BIBLATEXCITET: an author-year textual citation links the year (authoryear.cbx `textcite`),
+% not the label or number.
+% oracle:  pdflatex + biber 0 errors: "Text Angiuli et al. (2021) and Sterling and Harper (2021)."
+% engines: rust MAIN1211 the same, byte-identical to BIBLATEXCITET
+% source:  the .bbl beside it is biber 2.21 (bbl format 3.3) output for r.bib: sh = Sterling, Jonathan and Harper,
+%          Robert 2021; ang = Angiuli, Brunerie, Coquand, Harper, Licata 2021; hott = {Univalent Foundations Program}
+%          2013, shorthand = {HoTT}
+% expect:  0 errors, 0 warnings; the oracle's text
+% status:  GREEN (no-regression)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage[backend=biber,style=authoryear]{biblatex}
+\addbibresource{r.bib}
+\begin{document}
+Text \textcite{ang} and \textcite{sh}.
+\printbibliography
+\end{document}

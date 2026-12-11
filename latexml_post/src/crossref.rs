@@ -2520,7 +2520,11 @@ impl CrossRef {
           year: trim_child_nodes(year.or(typetag)),
           rawyear,
           suffix,
-          number: trim_child_nodes(val("number")),
+          // An entry its backend labelled has no number tag (make_bibliography.rs `given_label`): its label is what
+          // its style brackets where a number would stand (biblatex.sty:8920 `\let\abx@field@labelnumber
+          // \abx@field@shorthand`; alphabetic.cbx:14-21, :23-42 as numeric.cbx:18), so "Name [SH21]", not
+          // "Name []" (arXiv 2202.12012, 1612.02057; OXIDIZED_DESIGN_DIVERGENCES #786).
+          number: trim_child_nodes(val("number").or_else(|| val("refnum"))),
           refnum: trim_child_nodes(val("refnum")),
           title: trim_child_nodes(title.or(keytag)),
           fullentry,

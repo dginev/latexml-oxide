@@ -15586,6 +15586,14 @@ nameless entry prints its number ("3"), where biblatex prints nothing. Guards
 `perfect_kernel_batch78a::biblatex_numeric_textcite_without_author_keeps_its_brackets`,
 `bibref_show::natbib_numbers_citet_merges_same_authors`.
 
+The bracket holds the label the style prints (BIBLATEXCITET): alphabetic.cbx:23-42's `textcite` brackets the `cite`
+macro's labelalpha + extraalpha (:14-21), numeric.cbx:23-41 the labelnumber, which an entry's `shorthand` replaces
+(biblatex.sty:8920). Such a labelled entry has no number tag (make_bibliography.rs `given_label`), so the `Number` slot
+takes the entry's refnum, its printed label (crossref.rs `make_bibcite`): "Sterling and Harper [SH21]", "Univalent
+Foundations Program [HoTT]", where the link was empty ("Sterling and Harper []"); same-author entries merge into one
+bracket (with natbib's `,` between them, where alphabetic's `\multicitedelim` is `; `: row CITEMULTIDELIM). Witnesses 2202.12012, 1612.02057, 2402.00791, 2503.17572, 1405.2249. Guards
+`perfect_kernel_batchbiblatexcitet::*`.
+
 ### 787. → SYNC_STATUS "Rust Error Fixes" (a port-bug fix: nicematrix's `\Block{i-j}<tokens>{content}` sets the tokens before the content (Perl: no nicematrix binding))
 
 ### 788. `\pdfxform` keeps its box as the form, `\pdfrefxform` places it (Perl: `\pdfxformname` only)
