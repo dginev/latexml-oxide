@@ -1,0 +1,20 @@
+% witness: 1808.02010 (S8.F6 WF-Val, T-Lam, T-TyApp; S8.F7 K-Pi, K-forall: mathpartir premises `\hskip 18.5pt` apart),
+%          2210.05420 (S4.SS1 two premises glued); ar5iv issues 87 and 370
+% oracle:  pdflatex 0 errors; R1 "Σ⊢Γ  Γ; Σ ⊢ τ :: ⋆  x ̸∈ Γ" with two 2em gaps; R2 "a=b  c=d"; R3 a 1em gap;
+%          R4 a 9pt gap
+% engines: rust 356fc8e075c = a space of 10pt or more (a virtual PUNCT, MathParser.pm:476-487) is lost when the
+%          formula does not parse: R1 and R3 have no `<mspace>`, "Σ⊢ΓΓ;Σ⊢τ::⋆x∉Γ"; R2 (parsed) a 2em `<mspace>`; R4
+%          none (9pt is padding: `\Gamma\Gamma` has no place for it, Perl's Info "No place to set spacing");
+%          Perl 0.8.8 = R1 `<mspace width="2em">` and `width="2.222em"`, R2 2em, R3 1em, R4 none (`parse_kludge`
+%          re-filters the list, :530-566)
+% expect:  0 errors; R1 two `<XMHint name="qquad" role="PUNCT" width="20pt"/>` after Γ and ⋆, R3 one `quad` of 10pt
+%          after Γ, R4 none (the 9pt on Γ's `rpadding`), R2 unchanged
+% status:  RED (356fc8e075c) -> GREEN (MATHKLUDGEHINT)
+% preload: ar5iv.sty
+\documentclass{article}
+\begin{document}
+R1 \[\Sigma\vdash\Gamma\qquad\Gamma;\Sigma\vdash\tau::\star\qquad x\not\in\Gamma\]
+R2 \[a = b\qquad c = d\]
+R3 \[\Sigma\vdash\Gamma\quad\Gamma;\Sigma\vdash\tau::\star\]
+R4 \[\Sigma\vdash\Gamma\hskip9pt\Gamma;\Sigma\vdash\tau::\star\]
+\end{document}

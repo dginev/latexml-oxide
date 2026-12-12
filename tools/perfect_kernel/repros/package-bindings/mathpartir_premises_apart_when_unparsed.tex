@@ -1,0 +1,17 @@
+% witness: 1808.02010 (S8.F6.m3 WF-Val: "Σ⊢ΓΓ;Σ⊢τ::⋆x∉Γ"), ar5iv issue 87
+% oracle:  pdflatex (TL 2025, mathpartir 1.3.2) 0 errors: "WF-Val" left of the rule, the three premises 2em apart
+%          over "Σ ⊢ Γ, x : τ"
+% engines: rust 356fc8e075c = the premises, `\hskip 18.49988pt` apart (mathpartir.sty:177, :201-211), do not parse:
+%          no gap, "Σ⊢ΓΓ;Σ⊢τ::⋆x∉Γ" (the page before #1337 had a 9.25pt gap, padding below the PUNCT threshold);
+%          Perl 0.8.8: no binding (raw mathpartir under --includestyles: the numerator unparsed, no `<mspace>`)
+% expect:  0 errors; two 2em `<mspace>` between the premises (20pt, normal size) (the kernel rule of
+%          math-parse/wide_space_in_an_unparsed_formula.tex)
+% status:  RED (356fc8e075c) -> GREEN (MATHKLUDGEHINT)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{mathpartir}
+\begin{document}
+\begin{mathpar}
+\inferrule*[left=WF-Val]{\Sigma\vdash\Gamma \\ \Gamma;\Sigma\vdash\tau::\star \\ x\not\in\Gamma}{\Sigma\vdash\Gamma,x:\tau}
+\end{mathpar}
+\end{document}
