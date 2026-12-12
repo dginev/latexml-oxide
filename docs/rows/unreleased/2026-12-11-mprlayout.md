@@ -29,6 +29,28 @@ v0.8.2:
   - MPREMPTYBAR — [binding] (MPRSTUB residual, unchanged) `\inferrule{}{C}` draws a fraction bar where mathpartir
     draws none (mathpartir.sty:299-303 `\ifx \empty \@test`: an empty, not blank, premise or conclusion sets the other
     side alone); `\inferrule{ }{C}` keeps its bar; 1
+  - MPRNAMEBASELINE — [binding, css] a named rule sits lower than an unnamed one in Chrome: its bottom-attached
+    label array is an `<mtable>`, which MathML Core centres on the math axis (MathML Core §3.5.1; the table takes only
+    global attributes), where TeX's `\vbox` has the baseline of its last box, the rule (mathpartir.sty:307-311). In a
+    `{mathpar}` row the bar of `App` is about 10px below its unnamed neighbour's; inline, `In p/q`'s bar is below the
+    axis (review probe `scratch_revMPRLAYOUT/p/d1.tex`, `hh.png` vs `d1pdf-1.png`; 1808.02010 S6.F3). Candidates: an
+    `<mpadded>` with depth or `voffset` around the table, or CSS on `mtable[vattach=bottom]`, measured with
+    `kit/css_measure.mjs`; 1
+  - MTABLEALIGN — [post, SHARED] `<mtable align="baseline-1">` (and `baseline1`) for a bottom- (top-) attached array
+    is not MathML Core (§3.5.1: `<mtable>` takes only global attributes), so Chrome ignores it; Perl the same
+    (Post/MathML.pm:439-440, upstream #2875, ported in UPS1). Drop it or carry the attachment another way
+    (MPRNAMEBASELINE); 1
+  - HBOXTEXFONT — [kernel] the `tex=` of an `\hbox` drops the font commands inside it: `$x\hbox{\textsc{Nm}}$` →
+    `x\hbox{{Nm}}`, every named mathpartir rule `\hbox{\small\small{Nm}}`; the XML keeps the font (`font="smallcaps"
+    fontsize="90%"`) (review probe `scratch_revMPRLAYOUT/p/c1.tex`); 1
+  - MPRTEXGROUP — [binding] a rule after a style switch in the same formula has a `tex=` that does not revert the
+    rule's hidden group: `\[\scriptstyle x + \inferrule{a}{b} + y\]` → `\scriptstyle x+\displaystyle\frac{…}+y`, which
+    re-rendered sets `+y` in display style; the XML is right (y at 70%) (review probe `p/b1.tex`); 1
+  - MPRVDOTS — [binding] (MPRSTUB residual) `\inferrule*`'s `vdots` (mathpartir.sty:371) and `vcenter` (:373) keys and
+    `\mprset`'s layout keys (`flushleft`, `center`, the fraction forms, `vskip`) are read and ignored; 1
+  - MPREVERYMATH — [binding] a rule's `\everymath={\displaystyle}` (mathpartir.sty:298) is not emulated: a `$…$` in an
+    `\mbox` of a premise stays in text style (`\inferrule{\mbox{$\sum_i x$}}{c}`: pdflatex sets the limits below, ours
+    `mathstyle="text"` beside); 1
 
 Notes for existing rows:
 
@@ -39,7 +61,11 @@ Notes for existing rows:
 
 ## Closes
 
+  - MPRSTACKARRAY (rows `2026-12-11-mprbreaks.md`), widened by this change to every named rule's label array: the
+    stub's own arrays mark their cells (`\lx@mpr@cell`) and `par_restored` skips them, so `\par` in an `\mbox` of a
+    named rule or of stacked rows in a `{mathpar}` is `\mpr@andcr`, "aa  bb", while a document's `{array}` still
+    restores it ("aabb"); guard `perfect_kernel_batchmprlayout::mathpartir_own_arrays_keep_par`.
   - MPRLAYOUT (2210.08663 S2.F3, 1808.02010 S6.F3; ar5iv issues reopened for visual fidelity): a rule is
-    `\hbox{$\displaystyle{#1\mpr@over #2}$}` (mathpartir.sty:244-245, :298) with `\mpr@item`s `\hskip\mpr@sep` apart
+    `\hbox{$\displaystyle{#1\mpr@over #2}$}` (mathpartir.sty:244-245) with `\mpr@item`s `\hskip\mpr@sep` apart
     (:176-177, :201-211), a named rule `\vbox{\hbox{\DefTirName{#1}}\box0}` (:307-311) through the hooks of :411-421;
     guards `perfect_kernel_batchmprlayout`.

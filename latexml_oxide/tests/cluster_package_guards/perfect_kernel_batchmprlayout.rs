@@ -41,8 +41,9 @@ fn math_attr(xml: &str, attr: &str) -> Vec<String> {
 }
 
 /// Under `\scriptsize`, a rule's `\\` pieces (in display math) and its `\and` (in an array cell) keep mathpartir's
-/// separation: display style, so the 2em skip is 16.4pt, a PUNCT hint between two formulae, not padding of the token
-/// before it; the parser reads the premises apart, not `C _ 1 * Gamma` (2210.08663 S2.F3).
+/// separation: display style, so the 2em skip is 16.4pt, a PUNCT hint between two formulae rather than padding of the
+/// token before it (2210.08663 S2.F3). The first rule's reading stays wrong: the premises are read inside one colon
+/// chain, `fragments@(C _ 1, Gamma)` (row MPRPARSE).
 #[test]
 fn mathpartir_premises_keep_their_separation() {
   let xml = xml_of(repro!("mathpartir_layout_min"));
@@ -123,5 +124,51 @@ fn mathpartir_name_hooks_take_effect() {
   ]);
   assert_eq!(xml_elements(&xml, "XMHint", &[r#"width="40pt""#]), [
     r#"<XMHint name="qqqquad" role="PUNCT" width="40pt" xml:id="p1.m6.3.1.2.2.1"/>"#
+  ]);
+}
+
+/// In a `{mathpar}`, `\par` in an `\mbox` of a rule is `\mpr@andcr` (two em spaces) also in the stub's own arrays, a
+/// named rule's and the stacked premise rows', which are mathpartir's boxes (:179-199, :307-311), not tabulars; a
+/// document's `{array}` in a premise restores `\par` (`\@array`), "aabb" (review of MPRLAYOUT; row MPRSTACKARRAY).
+#[test]
+fn mathpartir_own_arrays_keep_par() {
+  let xml = xml_of(repro!("mathpartir_own_arrays_keep_par"));
+  let em2 = "aa\u{2003}\u{2003}bb";
+  assert_eq!(xml_elements(&xml, "XMText", &[]), [
+    concat!(
+      r#"<XMText xml:id="m1.1.1.1.1.1"><text font="smallcaps" fontsize="90%" xml:id="m1.1.1.1.1.1.1">Nm</text>"#,
+      "</XMText>"
+    ),
+    format!(r#"<XMText xml:id="m1.1.1.2.1.1.2.3">{em2}</XMText>"#).as_str(),
+    format!(r#"<XMText xml:id="m2.1.1.2.2.1.1">{em2}</XMText>"#).as_str(),
+    concat!(
+      r#"<XMText xml:id="m3.1.1.1.1.1"><text font="smallcaps" fontsize="90%" xml:id="m3.1.1.1.1.1.1">Mm</text>"#,
+      "</XMText>"
+    ),
+    format!(r#"<XMText xml:id="m3.1.1.2.1.1.2.2.1.1">{em2}</XMText>"#).as_str(),
+    concat!(
+      r#"<XMText xml:id="m4.1.1.1.1.1"><text font="smallcaps" fontsize="90%" xml:id="m4.1.1.1.1.1.1">Ar</text>"#,
+      "</XMText>"
+    ),
+    r#"<XMText xml:id="m4.1.1.2.1.1.2.1.1.1">aabb</XMText>"#,
+    format!(r#"<XMText xml:id="m5.1.1.2.3">{em2}</XMText>"#).as_str(),
+  ]);
+}
+
+/// `\mprset` sets mathpartir's keys (mathpartir.sty:318-335): `sep` the pieces' skip, `leftstyle`/`rightstyle` the
+/// name hooks, in its group; the layout keys are taken without error (review of MPRLAYOUT, probe f1).
+#[test]
+fn mathpartir_mprset_keys_take_effect() {
+  let xml = xml_of(repro!("mathpartir_mprset_keys"));
+  assert_eq!(math_attr(&xml, "tex"), [
+    r"\frac{\displaystyle a\enskip b}{\displaystyle c}",
+    r"\begin{array}[b]{@{}l@{}}\hbox{\small{Lt}}\\&#10;\displaystyle\frac{\displaystyle d}{\displaystyle e}\end{array}",
+    r"\frac{\displaystyle f}{\displaystyle g}\quad\hbox{\small{Rt}}",
+    r"\begin{array}[b]{@{}l@{}}\hbox{\small\small{N}}\\&#10;\displaystyle\frac{\displaystyle h\enskip i}{\displaystyle j}\end{array}",
+  ]);
+  assert_eq!(xml_elements(&xml, "text", &[]), [
+    r#"<text font="italic" fontsize="90%" xml:id="S0.Ex2.m1.1.1.1.1.1.1">Lt</text>"#,
+    r#"<text font="bold" fontsize="90%" xml:id="S0.Ex3.m1.2.1">Rt</text>"#,
+    r#"<text font="smallcaps" fontsize="90%" xml:id="S0.Ex4.m1.1.1.1.1.1.1">N</text>"#,
   ]);
 }

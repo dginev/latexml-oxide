@@ -1,0 +1,21 @@
+% mechanism: `\mprset` sets mathpartir's keys (mathpartir.sty:318-335): `sep` the skip between a rule's `\\` pieces
+%   (`\mpr@sep`, :177), `leftstyle`/`rightstyle` the name hooks (:333-334, used by `\DefTirName` and `right=`), in the
+%   group it is used in; the layout keys (centring, the fraction forms, the skips) are taken without error
+% witness: synthetic (review of MPRLAYOUT, probe f1)
+% oracle:  pdflatex (TL 2025, mathpartir 1.3.2) 0 errors: "a b" half an em apart over c; Lt in small italics above d/e;
+%   Rt in small bold after f/g; N in small caps above "h i" (half an em apart) over j
+% engines: rust MPRLAYOUT ed6fc5a6751 = `\mprset` ignored: `a\qquad b`, Lt and Rt in small caps; Perl: no binding
+% expect:  0 errors, 1 warning (the stub's missing_file); `\enskip` between the pieces, Lt italic, Rt bold, N small caps
+% status:  RED (MPRLAYOUT ed6fc5a6751) -> GREEN (MPRLAYOUT round 1)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{mathpartir}
+\mprset{sep=0.5em}
+\begin{document}
+\[\inferrule{a \\ b}{c}\]
+{\mprset{leftstyle=\textit}\[\inferrule[Lt]{d}{e}\]}
+{\mprset{rightstyle=\textbf}\[\inferrule*[right=Rt]{f}{g}\]}
+\mprset{flushleft, center, lessskip, vskip=0ex, andskip=4em, lineskip=1pt, fractionaboveskip=1ex, fractionbelowskip=1ex}
+\[\inferrule[N]{h \\ i}{j}\]
+\mprset{fraction={===}, atop, defaultfraction, rewrite, myfraction=\over}
+\end{document}
