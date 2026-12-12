@@ -1255,7 +1255,7 @@ impl DigestionAPI for Core {
     // A file source is counted when its Mouth opens it (`Mouth::open_file`);
     // literal data has no file, so count it here.
     if pathname::is_literaldata(&request) {
-      gullet::scale_token_limit_to_source(request.len());
+      gullet::scale_token_limit_to_source(request.len() as u64);
     }
     let digestion_note = s!("Digesting {}", name);
     note_begin(&digestion_note);

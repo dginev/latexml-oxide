@@ -158,7 +158,7 @@ fn a_drop_pdflatex_makes_too_is_no_loss() {
   clippy::zombie_processes,
   reason = "`libc::wait4` reaps the child, which `Child::wait` cannot do with its resource usage"
 )]
-fn conversion_with_peak_kb(tex: &str) -> (String, String, i64) {
+fn conversion_with_peak_kb(tex: &str) -> (String, String, libc::c_long) {
   use std::process::{Command, Stdio};
   let bin = env!("CARGO_BIN_EXE_latexml_oxide");
   let workdir = tempfile::tempdir().expect("create tempdir");

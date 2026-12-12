@@ -466,7 +466,7 @@ struct Cli {
   /// expansion (default: 20G, raised to 1000 per source byte read; env
   /// `LATEXML_TOKEN_LIMIT`, 0 disables).
   #[arg(long, value_name = "N")]
-  token_limit: Option<usize>,
+  token_limit: Option<u64>,
 
   /// Navigation table-of-contents style of a split site: context, normal or
   /// none (the default; case-insensitive).
@@ -866,7 +866,7 @@ fn resolve_max_memory(explicit: Option<u64>) -> u64 {
 /// literal `Some(0)` would instead fatal on the first token. Like the env var, the
 /// value is kept as given, never raised to the source's size. A fresh session's
 /// gullet starts from the default, so a streaming restart and a supplement re-apply it.
-fn apply_token_limit(limit: Option<usize>) {
+fn apply_token_limit(limit: Option<u64>) {
   if let Some(limit) = limit {
     latexml_core::gullet::fix_token_limit((limit != 0).then_some(limit));
   }

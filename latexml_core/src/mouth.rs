@@ -727,7 +727,7 @@ impl Mouth {
         Ok(meta) => {
           // Every opened source file raises the runaway-token backstop in
           // proportion (see `gullet::scale_token_limit_to_source`).
-          crate::gullet::scale_token_limit_to_source(meta.len() as usize);
+          crate::gullet::scale_token_limit_to_source(meta.len());
           // Check for binary file (non-empty and appears binary)
           // Perl's -B heuristic: check first block for high proportion of non-text bytes
           if meta.len() > 0
