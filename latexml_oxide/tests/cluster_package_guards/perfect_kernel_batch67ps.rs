@@ -165,7 +165,7 @@ fn theorem_then_amsthm_locks_a_copy() {
 
 /// theorem.sty, then apxproof (whose raw file loads amsthm for real and wraps its proof): the theoremrep's proof
 /// follows the restated theorem in the appendix, the inline proof stays (pdflatex t3: "Proof. Inline proof body." in
-/// the body, "Proof. Appendix proof body." after the restated theorem).
+/// the body, "Proof. Appendix proof body." after the restated theorem, in "A Proofs for Section 1 (Main)", issue 1328).
 #[test]
 fn theorem_then_apxproof_wraps_the_proof() {
   let xml = convert_clean(
@@ -199,8 +199,8 @@ Inline proof body.
   assert_element(
     &xml,
     "proof",
-    &["xml:id=\"S1.2\""],
-    r#"<proof xml:id="S1.2"><title class="ltx_runin" font="italic">Proof.</title><para xml:id="S1.p2"><p xml:id="S1.p2.1"><text xml:id="S1.p2.1.1">Appendix proof body. ∎</text></p></para></proof>"#,
+    &["xml:id=\"A1.1\""],
+    r#"<proof xml:id="A1.1"><title class="ltx_runin" font="italic">Proof.</title><para xml:id="A1.p1"><p xml:id="A1.p1.1"><text xml:id="A1.p1.1.1">Appendix proof body. ∎</text></p></para></proof>"#,
   );
 }
 

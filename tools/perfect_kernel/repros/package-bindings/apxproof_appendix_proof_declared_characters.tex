@@ -1,0 +1,25 @@
+% Issue 1328: a deferred proof and a restated theorem with declared characters (`α` = `\ifmmode\alpha\else$\alpha$\fi`,
+% `𝕍` = `\ensuremath`, `…` = `\makebox`), T1 + utf8. The `.axp` write runs inside apxproof's eight-bit loop
+% (apxproof.sty:215-226), which in pdfTeX keeps every UTF-8 byte; the native mouth's characters above U+00FF are
+% de-activated by apxproof_sty.rs's wrapper in the same group.
+% oracle:  pdflatex 0 errors; "A Proofs for Section 1 (Maps x + α and α → V Erdős) / Theorem 1 (Name α → V). Statement
+%          α + V → x ... y. / Proof. Proof α + V → x ... y."
+% engines: rust=MAIN1337 and ISSUE1328 r1: 3 Errors (`α` evaluated at the write), the proof's body lost ("Proof." only);
+%          perl=no apxproof run (KPE #1448)
+% expect:  0 errors, 0 warnings; the appendix proof "Proof [\alpha+\mathbf{V}] → x . . . y."
+% status:  RED (MAIN1337, ISSUE1328 r1) -> GREEN (perfect_kernel_batchissue1328::apxproof_deferred_proof_keeps_declared_characters)
+\documentclass{article}\usepackage[T1]{fontenc}\usepackage[utf8]{inputenc}\usepackage{amssymb}
+\DeclareUnicodeCharacter{1D54D}{\ensuremath{\mathbf{V}}}
+\DeclareUnicodeCharacter{03B1}{\ifmmode\alpha\else$\alpha$\fi}
+\newcommand\mydots{\makebox[0.6em][c]{.\hfil.\hfil.}}\DeclareUnicodeCharacter{2026}{\mydots}
+\usepackage{apxproof}\newtheoremrep{theorem}{Theorem}
+\begin{document}
+\section{Maps $x+α$ and α → 𝕍 Erdős}
+Text.
+\begin{theoremrep}[Name α → 𝕍]
+Statement $α+𝕍$ → x … y.
+\end{theoremrep}
+\begin{proof}
+Proof $α+𝕍$ → x … y.
+\end{proof}
+\end{document}

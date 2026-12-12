@@ -1,0 +1,24 @@
+% Issue 1328, no-regression control: CJKutf8 (the pdfTeX byte mouth, PDFTEX_BYTE_MOUTH) with apxproof, text only. The
+% file's own loop already covers every byte there, so apxproof_sty.rs's wrapper does nothing.
+% oracle:  pdflatex 0 errors; "Body 中文 café. / A Proofs for Section 1 (Intro) / Theorem 1. 定理 café. / Proof. 证明
+%          naïve – done. / Appendix 附录 café – x."
+% engines: rust=MAIN1337, ISSUE1328 r1 and r3 the same as head
+% expect:  0 errors, 0 warnings; the CJK and Latin-1 text in body and appendix
+% status:  GREEN (no-regression; perfect_kernel_batchissue1328::apxproof_cjkutf8_appendix_text_unchanged)
+\documentclass{article}
+\usepackage{CJKutf8}
+\usepackage{apxproof}
+\newtheoremrep{theorem}{Theorem}
+\begin{document}
+\section{Intro}
+Body \begin{CJK}{UTF8}{gbsn}中文\end{CJK} café.
+\begin{theoremrep}
+\begin{CJK}{UTF8}{gbsn}定理\end{CJK} café.
+\end{theoremrep}
+\begin{proof}
+\begin{CJK}{UTF8}{gbsn}证明\end{CJK} naïve – done.
+\end{proof}
+\begin{toappendix}
+Appendix \begin{CJK}{UTF8}{gbsn}附录\end{CJK} café – x.
+\end{toappendix}
+\end{document}

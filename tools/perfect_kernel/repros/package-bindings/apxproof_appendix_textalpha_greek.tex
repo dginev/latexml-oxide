@@ -1,0 +1,17 @@
+% Issue 1328, another declarer on the same path: textalpha's Greek (declared through lgrenc.dfu, above U+00FF) in a
+% `toappendix` block. Covered by apxproof_sty.rs's wrapper as the `\DeclareUnicodeCharacter` guards; no guard of its own.
+% oracle:  pdflatex 0 errors; "Body άλφα. / A Proofs for Section 1 (Intro) / Appendix άλφα and α."
+% engines: rust=MAIN1337 3 Errors, "\LGRά\LGRλ\LGRφ\LGRαand \LGRα."; ISSUE1328 r1 5 Errors and 1 Warning; perl=no apxproof run
+% expect:  0 errors, 0 warnings; "Appendix άλφα and α."
+% status:  GREEN (catalog; the path of perfect_kernel_batchissue1328::apxproof_appendix_keeps_declared_unicode_characters)
+\documentclass{article}
+\usepackage[T1]{fontenc}
+\usepackage{textalpha}
+\usepackage{apxproof}
+\begin{document}
+\section{Intro}
+Body άλφα.
+\begin{toappendix}
+Appendix άλφα and α.
+\end{toappendix}
+\end{document}

@@ -685,6 +685,8 @@ mod perfect_kernel_batchissue1251;
 mod perfect_kernel_batchissue1253;
 /// ISSUE1277: `\pdftexrevision` is the tree's pdfTeX; latex.ltx reads a glyphtounicode.tex that inputs another.
 mod perfect_kernel_batchissue1277;
+/// ISSUE1328: apxproof's `\section` wrapper titles each appendix group "Proofs for Section N (title)".
+mod perfect_kernel_batchissue1328;
 /// JOVCITEBCA: a refused `\cite`'s label macro whose head has no meaning is not run; a citation's label macros print
 /// its entry's reference forms.
 mod perfect_kernel_batchjovcitebca;

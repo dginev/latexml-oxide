@@ -33,6 +33,29 @@ use latexml_package::prelude::*;
 // binding, goes through). Without the wrappers 2502.18805's 53 proofs stayed in the body instead of the appendix, after their
 // restated theorems, where pdflatex prints them. Guards `perfect_kernel_batch67s::apxproof_wraps_the_locked_proof`,
 // `perfect_kernel_batch67ps::theorem_then_apxproof_wraps_the_proof`.
+//
+// The kernel's lock refuses apxproof's `\section` wrapper (apxproof.sty:476-477), so the appendix lost its "Proofs
+// for Section N" headings (KNOWN_PERL_ERRORS #1448; issue 1328, 2411.16612): the unlocked binding re-issues it in the
+// deferring branch, the only one that defines `\axp@@@section`. Guards `perfect_kernel_batchissue1328`.
 LoadDefinitions!({
   InputDefinitions!("apxproof", noltxml => true, extension => Some(Cow::Borrowed("sty")));
+  if is_defined("\\axp@@@section") {
+    RawTeX!(r"\def\section{\@ifstar\@section\@@section}");
+  }
+  // Each appendix block is written inside `\begingroup\axp@unactivateeightbit` (apxproof.sty:215-226), whose
+  // `\catcode 128..255 = 12` lets pdfTeX write a character's UTF-8 bytes raw (utf8.def:180-188 makes them active). In
+  // the native mouth a character above U+00FF is one active token that loop misses, so the write expanded a
+  // `\DeclareUnicodeCharacter` (`{}ensuremath`, lost spaces, Errors; issue 1328, 2504.12846, 2410.10627, 2410.10643,
+  // 2507.18238): the wrapper makes those OTHER too, in the same group (KNOWN_PERL_ERRORS #1451).
+  if is_defined("\\axp@unactivateeightbit") {
+    Let!("\\lx@axp@unactivateeightbit", "\\axp@unactivateeightbit");
+    DefPrimitive!("\\lx@axp@unactivatewide", {
+      if !lookup_bool("PDFTEX_BYTE_MOUTH") && !unicode_engine_profile() {
+        for c in chars_above_with_catcode('\u{FF}', Catcode::ACTIVE) {
+          assign_catcode(c, Catcode::OTHER, Some(Scope::Local));
+        }
+      }
+    });
+    RawTeX!(r"\def\axp@unactivateeightbit{\lx@axp@unactivateeightbit\lx@axp@unactivatewide}");
+  }
 });

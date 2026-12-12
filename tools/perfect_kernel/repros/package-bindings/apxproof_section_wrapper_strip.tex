@@ -1,0 +1,18 @@
+% apxproof's appendix=strip mode takes the deferring branch, so the \section wrapper (apxproof.sty:477) is re-issued
+% (issue 1328) as the file makes it; nothing is appended (:517), so the proof is dropped and the body is unchanged.
+% oracle:  pdflatex 0 errors; "1 A section / Theorem 1. A theorem." and no proof, no appendix
+% engines: rust=0 errors, 1 section, no proof (MAIN1325)
+% expect:  0 errors; 1 section, no proof (the same before and after issue 1328)
+% status:  GREEN (no guard: the inline control and the deferring branch cover it)
+\documentclass{article}
+\usepackage[appendix=strip]{apxproof}
+\newtheoremrep{theorem}{Theorem}
+\begin{document}
+\section{A section}
+\begin{theoremrep}
+A theorem.
+\end{theoremrep}
+\begin{proof}
+A proof for a theorem.
+\end{proof}
+\end{document}

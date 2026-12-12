@@ -5873,6 +5873,29 @@ pub fn is_unicode_letter_or_mark(c: char) -> bool {
   (c.is_alphabetic() && !c.is_numeric()) || unicode_normalization::char::is_combining_mark(c)
 }
 
+/// The characters above `floor` whose catcode assigned in the catcode table is `catcode` (lazy defaults are not
+/// listed), in code-point order: e.g. the active ones a
+/// package's eight-bit loop (`\catcode 128..255`) misses in the native mouth, where a declared character is one token.
+pub fn chars_above_with_catcode(floor: char, catcode: Catcode) -> Vec<char> {
+  let state = state!();
+  let mut chars: Vec<char> = state
+    .catcode
+    .iter()
+    .filter(|(_, values)| matches!(values.front(), Some(Stored::Catcode(cc)) if *cc == catcode))
+    .filter_map(|(key, _)| {
+      arena::with(*key, |s| {
+        let mut it = s.chars();
+        match (it.next(), it.next()) {
+          (Some(c), None) if c > floor => Some(c),
+          _ => None,
+        }
+      })
+    })
+    .collect();
+  chars.sort_unstable();
+  chars
+}
+
 /// assigns a Catcode for a given character
 pub fn assign_catcode(key: char, value: Catcode, scope: Option<Scope>) {
   let s = arena::pin_char(key);

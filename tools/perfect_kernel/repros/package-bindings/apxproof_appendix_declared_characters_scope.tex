@@ -1,0 +1,18 @@
+% Issue 1328, scope of the eight-bit wrapper: the declaration comes after apxproof, and the paragraph after the
+% `toappendix` block still expands the character (the loop's catcodes end with the block's group, apxproof.sty:225-237).
+% oracle:  pdflatex 0 errors; "1 Intro / After V → x. / A Proofs for Section 1 (Intro) / Appendix (V, a) and V → x."
+% engines: rust=MAIN1337 "→x" in the appendix (`\textrightarrow` written, its space eaten); ISSUE1328 r1 "({}ensuremath…"
+%          and "ensuremathV →x", 1 Warning; perl=no apxproof run (KPE #1448)
+% expect:  0 errors, 0 warnings; "After [\mathbf{V}] → x." and "Appendix [(\mathbf{V},a)] and [\mathbf{V}] → x."
+% status:  RED (MAIN1337, ISSUE1328 r1) -> GREEN (perfect_kernel_batchissue1328::apxproof_wrapper_ends_with_the_block)
+\documentclass{article}
+\usepackage{apxproof}
+\usepackage{amssymb}
+\DeclareUnicodeCharacter{1D54D}{\ensuremath{\mathbf{V}}}
+\begin{document}
+\section{Intro}
+\begin{toappendix}
+Appendix $(𝕍,a)$ and 𝕍 → x.
+\end{toappendix}
+After 𝕍 → x.
+\end{document}

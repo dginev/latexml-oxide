@@ -1,0 +1,32 @@
+% Issue 1328's example: two sections, each with a deferred proof and toappendix text; apxproof.sty:476-477's \section
+% wrapper (refused by the kernel's lock before) titles each appendix group "Proofs for Section N (title)".
+% oracle:  pdflatex 0 errors; "A Proofs for Section 1 (A section) / Theorem 1 ... Some text. /
+%          B Proofs for Section 2 (Another section) / Theorem 2 ... Some more text."
+% engines: rust=0 errors, 2 sections, the proofs and texts inside the 2nd (MAIN1325)
+% expect:  0 errors; 4 sections, A and B each hold its section's restated theorem, proof and toappendix text
+% status:  GREEN (perfect_kernel_batchissue1328::apxproof_titles_each_sections_appendix_group)
+\documentclass{article}
+\usepackage{apxproof}
+\newtheoremrep{theorem}{Theorem}
+\begin{document}
+\section{A section}
+\begin{theoremrep}
+A theorem.
+\end{theoremrep}
+\begin{proof}
+A proof for a theorem.
+\end{proof}
+\begin{toappendix}
+Some text.
+\end{toappendix}
+\section{Another section}
+\begin{theoremrep}
+Another theorem.
+\end{theoremrep}
+\begin{proof}
+A proof for another theorem.
+\end{proof}
+\begin{toappendix}
+Some more text.
+\end{toappendix}
+\end{document}
