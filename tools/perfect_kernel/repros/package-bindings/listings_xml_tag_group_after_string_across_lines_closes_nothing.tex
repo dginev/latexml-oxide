@@ -1,0 +1,16 @@
+% witness: 2312.11805 (KPE #1357); XML's `tag=**[s]<>` (lstlang1.sty:3322), the HTML repro's sibling language
+% oracle:  pdflatex 0 `!`; "<p ” x" / "y ”>"
+% engines: rust MAIN1337 1 error ("Error:malformed:ltx:text Attempt to close </ltx:text>, which isn't open. Currently in
+%          ...<ltx:document><ltx:para><ltx:listing><ltx:listingline><ltx:text>"); Perl 0.8.8 the same Error
+% expect:  0 errors, 0 warnings; line 2 is the italic `y”` and an upright `>`
+% status:  RED (MAIN1337) -> GREEN (pk/TCBLST); catalog only, on the guarded path of
+%          listings_tag_group_after_string_across_lines_closes_nothing
+% requires: listings.sty
+\documentclass{article}
+\usepackage{listings}
+\begin{document}
+\begin{lstlisting}[language=XML,stringstyle=\itshape]
+<p "x
+y">
+\end{lstlisting}
+\end{document}

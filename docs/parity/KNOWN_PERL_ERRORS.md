@@ -23535,10 +23535,15 @@ star, so `\\**` keeps its second `*` and `\\ *x` loses its one, as in LaTeX), an
 `\@tabacckludge`. Guards `perfect_kernel_batchtabbinga::{tabbing_line_end_is_the_kernels_tabcr,
 tabbing_keeps_an_authors_a}`.
 
-## 1357. Perl's listings binding cannot keep a string style open across a line break
+## 1357. Perl's listings binding closes an outer text after a nested group crosses a line break
 
-A `listings` string styled with `stringstyle=\color{…}` that runs across a line break closes its `ltx:text` twice:
-listings.sty.ltxml:1508-1517 (`\@listingGroup`) opens an `ltx:text` for the string's style that may not stay open across lines.
+A styled `listings` string that runs across a line break inside an HTML or XML tag (`tag=**[s]<>`, lstlang1.sty:427, :3322: a
+group nested in a group) closes one `ltx:text` too many. listings.sty.ltxml:1508-1518 (`\@listingGroup`) opens the group's
+`ltx:text` and leaves it open; `</ltx:listingline>` auto-closes both groups' texts, and the new line takes the string's font. The
+string's close finds the line and does nothing; the tag's `>` is upright, so it opens a `_fontswitch` text, and the tag group's
+`closeElement('ltx:text')` skips that text (Document.pm:812) and walks out of the line: with no outer text an Error, under an
+outer `ltx:text` (`\textbf{…\usebox{…}…}` of a minipage holding the listing) it closes the listing there and tears it. A lone
+string across lines (`language=C`) closes cleanly.
 Minimal trigger (pdflatex 0 `!`):
 
 ```latex
@@ -23554,7 +23559,10 @@ b" alt="O">
 ```
 
 Perl 0.8.8 (same host, 2026-11-28): 1 Error, `Error:malformed:ltx:text Attempt to close </ltx:text>, which isn't open`; ours the
-same. Witness 2312.11805 (via its own listings-rust.sty, whose `style=boxed` sets a string style). Not fixed; row R AR5IVOPEN.
+same before TCBLST, 0 Errors now. Witness 2312.11805 (via its own listings-rust.sty, whose `style=boxed` sets a string style). Fixed in Rust, not patched in
+Perl (DG 2026-11-25): the group closes its own text only, the first ancestor past `_fontswitch` texts, and nothing when that is not
+a text (`listings_sty.rs`, `\@listingGroup`). Guards `listings_group_closes_its_own_text::{a_tag_group_after_a_string_across_lines_closes_nothing,
+a_listing_in_a_box_under_a_text_stays_whole}`.
 
 ## 1358. Perl's natbib repeats a textual citation's post-note on every key
 

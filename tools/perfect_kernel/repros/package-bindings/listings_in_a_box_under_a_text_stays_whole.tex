@@ -1,0 +1,24 @@
+% witness: 2312.11805 (KPE #1357; the tear a tcolorbox flow box around its listing would make, I694)
+% oracle:  pdflatex 0 `!`; "A", the box's three lines "<p ” x" / "y ”>" / "z", "B"
+% engines: rust MAIN1337 4 errors ("Closing tag "ltx:text" whose open descendents do not auto-close. Descendants are
+%          "listingline,listing,_CaptureBlock_""; "Attempt to close </ltx:listingline>, which isn't open. Currently in
+%          #document<ltx:document><ltx:para><ltx:p><ltx:text>"; "<ltx:listingline> isn't allowed in <ltx:text>";
+%          "Attempt to close ltx:_CaptureBlock_, which isn't open. Currently in
+%          "#document<ltx:document><ltx:para><ltx:p><ltx:text>""), line 3 a `listingline` in the bold text after
+%          the minipage; Perl 0.8.8 5 errors, the same tear
+% expect:  0 errors, 0 warnings; the three lines in one `ltx:listing` inside the minipage
+% status:  RED (MAIN1337) -> GREEN (pk/TCBLST); guard listings_group_closes_its_own_text
+% requires: listings.sty
+\documentclass{article}
+\usepackage{listings}
+\newsavebox{\mybox}
+\begin{document}
+\begin{lrbox}{\mybox}\begin{minipage}{5cm}
+\begin{lstlisting}[language=HTML,stringstyle=\itshape]
+<p "x
+y">
+z
+\end{lstlisting}
+\end{minipage}\end{lrbox}
+\textbf{A \usebox{\mybox} B}
+\end{document}

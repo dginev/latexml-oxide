@@ -141,6 +141,7 @@ mod etex_logo;
 mod glossary_refs_post;
 mod kernel_fallbacks_never_block_newcommand;
 mod latex_via_exemplos_residue;
+mod listings_group_closes_its_own_text;
 mod listings_virtual_file;
 mod mbox_argument_is_bounded;
 /// Issue #824: mhchem formulas as chemistry math.
