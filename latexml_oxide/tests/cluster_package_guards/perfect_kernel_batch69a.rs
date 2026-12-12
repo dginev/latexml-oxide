@@ -204,15 +204,17 @@ fn cases_amsstyle_explanation_is_math() {
 /// a braced `cases` (2604.09165) or an unbraced `array` (1703.06021) is the environment's row; a conclusion's `\\` is a
 /// separator, where raw it ended a `p{}` cell's row and lost the rest of the document (1706.02701); a `[` not closed
 /// in its piece is printed. Each row: (repro, (errors, warnings), parts); the stub's one Warning stays. A rule in a
-/// `{mathpar}` is a display-style formula of its own (mathpartir.sty:83 `$\displaystyle`; MPRBREAKS).
+/// `{mathpar}` is a display-style formula of its own (mathpartir.sty:83 `$\displaystyle`; MPRBREAKS); a rule is set in
+/// display style, its pieces 2em apart, its name above it (mathpartir.sty:176-177, 244-245, 307-311; MPRLAYOUT).
 #[test]
 fn mathpartir_splits_only_its_own_row_breaks() {
-  // The side-by-side pieces' fraction, their tokens and no `\\` left in the formula; not the parser's reading of them.
+  // The side-by-side pieces' display-style fraction, the conclusion's 2em between c and d and no `\\` left in the
+  // formula.
   const PIECES: &[&str] = &[
-    r#"<XMTok mathstyle="text" meaning="divide" role="FRACOP"/>"#,
-    r#"<XMTok font="italic" fontsize="70%" role="UNKNOWN" rpadding="8.2pt">c</XMTok> <XMTok font="italic" fontsize="70%" role="UNKNOWN">d</XMTok>"#,
+    r#"<XMTok mathstyle="display" meaning="divide" role="FRACOP"/>"#,
+    r#"<XMHint name="qquad" role="PUNCT" width="20pt" xml:id="p1.m1.5.1.3.2.1"/>"#,
   ];
-  const TEX: &str = r#"tex="\frac{a\hskip 8.19447ptb}{c\hskip 8.19447ptd}""#;
+  const TEX: &str = r#"tex="\displaystyle\frac{\displaystyle a\qquad b}{\displaystyle c\qquad d}""#;
   const ROWS: &[(&str, (usize, usize), &[&str])] = &[
     (
       include_str!(
@@ -220,8 +222,12 @@ fn mathpartir_splits_only_its_own_row_breaks() {
       ),
       (0, 1),
       &[
-        r#"tex="\displaystyle\frac{o={\begin{cases}a&amp;\text{if }b\\&#10;c&amp;\text{otherwise}\end{cases}}\quad d}{e}\quad\textsc{Step}""#,
-        r#"<XMRow xml:id="m1.2.3.2.2.2"> <XMCell align="left" xml:id="m1.2.3.2.2.2.1"> <XMTok font="italic" role="UNKNOWN" xml:id="m1.5">c</XMTok> </XMCell> <XMCell align="left" xml:id="m1.2.3.2.2.2.2"> <XMText xml:id="m1.6">otherwise</XMText> </XMCell> </XMRow>"#,
+        concat!(
+          r#"tex="\displaystyle\begin{array}[b]{@{}l@{}}\hbox{\small\small{Step}}\\&#10;\displaystyle\frac{\displaystyle "#,
+          r#"o={\begin{cases}a&amp;\text{if }b\\&#10;c&amp;\text{otherwise}\end{cases}}\qquad d}{\displaystyle e}"#,
+          r#"\end{array}""#
+        ),
+        r#"<XMRow xml:id="m1.1.3.2.2.2"> <XMCell align="left" xml:id="m1.1.3.2.2.2.1"> <XMTok font="italic" role="UNKNOWN" xml:id="m1.4">c</XMTok> </XMCell> <XMCell align="left" xml:id="m1.1.3.2.2.2.2"> <XMText xml:id="m1.5">otherwise</XMText> </XMCell> </XMRow>"#,
       ],
     ),
     (
@@ -230,9 +236,13 @@ fn mathpartir_splits_only_its_own_row_breaks() {
       ),
       (0, 1),
       &[
-        r#"tex="\displaystyle\frac{\begin{array}[]{c}p\\&#10;q\end{array}}{\begin{array}[]{c}M\mid N\\&#10;M^{\prime}\mid N^{\prime}\end{array}}\quad\textsc{(In)}""#,
-        r#"<XMRow xml:id="p1.m1.1.2.2">"#,
-        r#"<XMRow xml:id="p1.m1.1.3.2">"#,
+        concat!(
+          r#"tex="\displaystyle\begin{array}[b]{@{}l@{}}\hbox{\small\small{(In)}}\\&#10;\displaystyle\frac{\displaystyle"#,
+          r#"\begin{array}[]{c}p\\&#10;q\end{array}}{\displaystyle\begin{array}[]{c}M\mid N\\&#10;"#,
+          r#"M^{\prime}\mid N^{\prime}\end{array}}\end{array}""#
+        ),
+        r#"<XMRow xml:id="p1.m1.1.1.2.1.1.2.2">"#,
+        r#"<XMRow xml:id="p1.m1.1.1.2.1.1.3.2">"#,
       ],
     ),
     (
@@ -256,13 +266,14 @@ fn mathpartir_splits_only_its_own_row_breaks() {
         r#"</Math> After.</p>"#,
       ],
     ),
-    // Two unparsed_math Warnings: the parser cannot read `a[0,1)b`.
+    // In display style the 2em is a PUNCT hint, so the parser reads `a [0,1)b` as two fragments (was: two
+    // unparsed_math Warnings).
     (
       include_str!(
         "../../../tools/perfect_kernel/repros/package-bindings/mathpartir_row_break_open_bracket.tex"
       ),
-      (0, 3),
-      &[r#"tex="\frac{a\hskip 8.19447pt[0,1)b}{c\hskip 8.19447pt[0,1)d}""#],
+      (0, 1),
+      &[r#"tex="\displaystyle\frac{\displaystyle a\qquad[0,1)b}{\displaystyle c\qquad[0,1)d}""#],
     ),
   ];
   for (i, (tex, counts, parts)) in ROWS.iter().enumerate() {

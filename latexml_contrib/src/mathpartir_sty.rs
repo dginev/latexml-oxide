@@ -25,19 +25,23 @@
 //! continues. A `{mathpar}` is a centred paragraph of one formula per
 //! rule, which wraps at the column's width as TeX's paragraph does
 //! (2210.05420, 2210.00758), and `\\\\` stacks a rule's premise rows.
+//! A rule is set in display style, its pieces `\mpr@sep` apart, its name
+//! above it through mathpartir's own name hooks (MPRLAYOUT).
 //! Still lost: the wrapping of one rule's pieces at `\hsize`
-//! (`\mpr@hovbox`, mathpartir.sty:204-222: they stay on one row), the
-//! label's place above the rule, `\mprset`'s and the environments'
-//! layout keys; a rule's `tex` starts with the math style in force at the
-//! break before it (also where an environment that set it closes inside
-//! the rule) and names no other font, colour or style switch made before
-//! it, which still applies to the rule's content. Rules in a brace group
-//! of the body are one formula, as they are one atom in TeX. Gained:
-//! error-free conversion + readable inference rules.
+//! (`\mpr@hovbox`, mathpartir.sty:204-222: they stay on one row),
+//! the layout keys of `\mprset`, `\inferrule*` and the environments,
+//! the `\everymath{\displaystyle}` of a rule (:298: a `$…$` in an `\mbox`
+//! of a premise stays in text style); a rule's `tex` starts with the math
+//! style in force at the break before it (also where an environment that
+//! set it closes inside the rule) and names no other font, colour or style
+//! switch made before it, which still applies to the rule's content. Rules
+//! in a brace group of the body are one formula, as they are one atom in
+//! TeX. Gained: error-free conversion + readable inference rules.
 use latexml_package::prelude::*;
 
 // mathpartir lays out the `\\`-separated pieces of a rule's premises AND conclusion side by side (mathpartir.sty:305,
-// :133-146 `\mpr@makelist`); in our `\frac` each top-level `\\` becomes `\quad`, as raw it errs in `\frac`, starts a
+// :133-146 `\mpr@makelist`), each `$\displaystyle …$` (:176 `\mpr@item`) and `\hskip\mpr@sep` apart (:177, :201-211);
+// in our `\frac` each top-level `\\` becomes that skip, as raw it errs in `\frac`, starts a
 // row in `gather*` (1702.02972) or ends a `p{}` cell's row with math open (1706.02701). An empty piece (`\\\\`) ends a
 // row, the rows stack as a one-column array (:196-199; 2210.05420). A `\\` inside a group or an environment stays
 // (braced `cases`, 2604.09165; an unbraced `array`, rows in mathpartir 1.1.1, 1703.06021). A `[dim]` after `\\` is
@@ -93,9 +97,15 @@ fn split_rows(arg: Tokens, out: &mut Vec<Token>) {
     if r > 0 {
       out.extend([T_CS!("\\\\"), T_CS!("\\relax")]);
     }
+    if stacked {
+      out.push(T_CS!("\\lx@mpr@cell"));
+    }
     for (k, piece) in row.into_iter().enumerate() {
       if k > 0 {
-        out.push(T_CS!("\\quad"));
+        out.extend(TokenizeInternal!(r"\hskip\mpr@sep\relax").unlist());
+      }
+      if !piece.iter().all(|t| t.get_catcode() == Catcode::SPACE) {
+        out.push(T_CS!("\\lx@mpr@display"));
       }
       out.extend(piece);
     }
@@ -138,17 +148,24 @@ fn at_rule() -> bool {
 
 // Whether a box opened in the `{mathpar}` formula, around a `\mbox` or a tabular cell, restored `\par` (the innermost
 // `\let\par` wins, as in TeX): a vertical box (meant for a `\parbox`, `{minipage}` or `p` cell; it also takes a plain
-// `\vbox`/`\vtop`/`\vcenter`, which keeps `\par` as the break in TeX: row MPRPARVBOX) or an alignment (the stub's own
-// stacked-rows `{array}` too: row MPRSTACKARRAY), before the formula's frame is reached. Asked in restricted horizontal
+// `\vbox`/`\vtop`/`\vcenter`, which keeps `\par` as the break in TeX: row MPRPARVBOX) or an alignment, before the
+// formula's frame is reached. The stub's own arrays (a named rule's, the stacked rows'), whose cells `\lx@mpr@cell`
+// marks, are mathpartir's `\vbox`/`\hbox`es (:179-199, :307-311), which keep `\par`. Asked in restricted horizontal
 // mode only, where an alignment is a tabular (math cells, `{array}`'s, are left to `\mpr@andcr`).
 fn par_restored() -> bool {
+  let mut own_cell = false;
   for frame in 0..undo_depth() {
     if is_value_bound("lx@mpr@level", Some(frame)) {
       return false;
     }
+    own_cell |= is_value_bound("lx@mpr@cell", Some(frame));
     let alignment = is_value_bound("Alignment", Some(frame))
       && matches!(value_in_frame("Alignment", frame),
         Some(Stored::Digested(d)) if matches!(d.data(), DigestedData::Alignment(_)));
+    if alignment && own_cell {
+      own_cell = false;
+      continue;
+    }
     let vertical = is_value_bound("BOUND_MODE", Some(frame))
       && matches!(value_in_frame("BOUND_MODE", frame),
         Some(Stored::String(mode)) if with(mode, |m| m.ends_with("vertical")));
@@ -249,13 +266,25 @@ LoadDefinitions!({
     Ok(Tokens!(T_CS!(if star.is_some() { "\\mpr@inferstar@" } else { "\\mpr@inferrule" })))
   });
   // `\ensuremath`: rules are also set in text mode, bare in a tabular cell (1404.0085), where a bare `\frac` left an
-  // `XMApp` with no `<ltx:Math>` in the `<ltx:td>`.
+  // `XMApp` with no `<ltx:Math>` in the `<ltx:td>`. The rule is `\hbox{$\displaystyle{#1\mpr@over #2}$}`
+  // (mathpartir.sty:244-245), in display style wherever it stands (2210.08663: under `\scriptsize` in an array cell
+  // its premises ran together); a named one is `\vbox{\hbox{\DefTirName{#1}}\box0}` (:307-311), the name above the
+  // rule at its left edge (1808.02010).
   DefMacro!("\\mpr@inferrule [] {} {}", sub[(label, prem, conc)] {
+    let label = label.filter(|l| !is_blank(l));
     let mut out: Vec<Token> = Vec::new();
     out.push(T_CS!("\\ensuremath"));
     out.push(T_BEGIN!());
     // mathpartir.sty:291 `\let \and \qquad` in the rule (no group in the `tex`).
     out.extend(TokenizeInternal!(r"\lx@hidden@bgroup\let\and\qquad\let\hva\mpr@hva").unlist());
+    if let Some(label) = &label {
+      out.extend(TokenizeInternal!(r"\begin{array}[b]{@{}l@{}}\lx@mpr@cell\DefTirName").unlist());
+      out.push(T_BEGIN!());
+      out.extend(label.unlist_ref().iter().copied());
+      out.push(T_END!());
+      out.extend(TokenizeInternal!(r"\\\relax\lx@mpr@cell").unlist());
+    }
+    out.push(T_CS!("\\lx@mpr@display"));
     out.push(T_CS!("\\frac"));
     out.push(T_BEGIN!());
     split_rows(prem, &mut out);
@@ -263,21 +292,34 @@ LoadDefinitions!({
     out.push(T_BEGIN!());
     split_rows(conc, &mut out);
     out.push(T_END!());
+    if label.is_some() {
+      out.extend(TokenizeInternal!(r"\end{array}").unlist());
+    }
     out.push(T_CS!("\\lx@hidden@egroup"));
     out.push(T_END!());
-    if let Some(lab) = label
-      && !is_blank(&lab) {
-        out.push(T_CS!("\\quad"));
-        out.push(T_CS!("\\textsc"));
-        out.push(T_BEGIN!());
-        out.extend(lab.unlist());
-        out.push(T_END!());
-      }
     Ok(Tokens::new(out))
   });
-  // mathpartir.sty:376-382 reads the starred rule's options as `mpr` keys (:338-373): `left`/`Left`/`LEFT` name
-  // the rule before it, `right`/`Right`/`RIGHT` after it (a `\quad` apart, as the label), `lab`/`Lab` as
-  // `\inferrule`'s label; the layout keys have no effect here (1712.01800 `[vcenter,right=…]`, 2105.01632 `[lab=…]`).
+  // A cell of the stub's own arrays, which `par_restored` does not count as a tabular.
+  DefPrimitive!("\\lx@mpr@cell", {
+    assign_value("lx@mpr@cell", 1i64, None);
+  });
+  // mathpartir.sty:176, :245: a rule and each piece of it is `$\displaystyle …$`; the switch is made only where
+  // another style is in force, so a rule in a `{mathpar}`'s display formula names it once.
+  DefPrimitive!("\\lx@mpr@display", {
+    let style = lookup_font().and_then(|f| f.get_mathstyle().map(|ms| ms.to_string()));
+    let mode = lookup_mode();
+    if (mode != pin!("math") && mode != pin!("display_math")) || style.as_deref() == Some("display")
+    {
+      return Ok(Vec::new());
+    }
+    invoke_token(&T_CS!("\\displaystyle"))
+  });
+  // mathpartir.sty:376-382 reads the starred rule's options as `mpr` keys (:338-373) in a group of the rule: `lab`/`Lab`
+  // name it as `\inferrule`'s label, set by `\LabTirName` (:346-347); `left`/`Left` set `\LeftTirName{…}` before it
+  // (:360-362), `right`/`Right` `\RightTirName{…}` after it (:363-370), `LEFT`/`RIGHT` the bare value (:358, :366),
+  // each a `\quad` from the rule where mathpartir has `\;` or nothing, so that the parser reads two fragments, not a
+  // product (OD #1301); `style`/`leftstyle`/`rightstyle` set the name hooks (:348-350), `sep` the pieces' skip
+  // (:344); the layout keys have no effect here (1712.01800 `[vcenter,right=…]`, 2105.01632 `[lab=…]`).
   for key in MPR_KEYS.split_whitespace() {
     DefKeyVal!("mpr", key, "");
   }
@@ -290,20 +332,30 @@ LoadDefinitions!({
       // 2105.01632 `[lab=<nl>]`).
       let blank = is_blank(&value);
       let named = |cs: &str| Tokens!(T_CS!(cs), T_BEGIN!(), value.clone(), T_END!());
+      let defined = |cs: &str| Tokens!(T_CS!("\\def"), T_CS!(cs), T_BEGIN!(), value.clone(), T_END!());
       match key.as_str() {
-        "lab" | "Lab" => label = (!blank).then_some(value),
+        "lab" | "Lab" => {
+          label = (!blank).then(|| value.clone());
+          before.extend(TokenizeInternal!(r"\let\DefTirName\LabTirName").unlist());
+        },
         _ if blank => {},
         "left" | "Left" => before.extend(Tokens!(named("\\LeftTirName"), T_CS!("\\quad")).unlist()),
         "LEFT" => before.extend(Tokens!(T_BEGIN!(), value, T_END!(), T_CS!("\\quad")).unlist()),
         "right" | "Right" => after.extend(Tokens!(T_CS!("\\quad"), named("\\RightTirName")).unlist()),
         "RIGHT" => after.extend(Tokens!(T_CS!("\\quad"), T_BEGIN!(), value, T_END!()).unlist()),
+        // (:348's `style` also prints "def", a slip of the package not reproduced)
+        "style" => before.extend(defined("\\TirNameStyle").unlist()),
+        "leftstyle" => before.extend(defined("\\LeftTirNameStyle").unlist()),
+        "rightstyle" => before.extend(defined("\\RightTirNameStyle").unlist()),
+        "sep" => before.extend(defined("\\mpr@sep").unlist()),
         _ => {},
       }
     }
     let label = label.map(|l| Tokens!(T_OTHER!("["), T_BEGIN!(), l, T_END!(), T_OTHER!("]")));
     let rule = Tokens!(T_CS!("\\mpr@inferrule"), label.unwrap_or_default(),
       T_BEGIN!(), prem, T_END!(), T_BEGIN!(), conc, T_END!());
-    Ok(Tokens!(T_CS!("\\ensuremath"), T_BEGIN!(), Tokens::new(before), rule, Tokens::new(after), T_END!()))
+    Ok(Tokens!(T_CS!("\\ensuremath"), T_BEGIN!(), T_CS!("\\lx@hidden@bgroup"), Tokens::new(before), rule,
+      Tokens::new(after), T_CS!("\\lx@hidden@egroup"), T_END!()))
   });
   // `\infer` is a deprecated alias — install it ONLY when `\infer` is not
   // already defined. The real mathpartir.sty does not define `\infer` at all
@@ -365,15 +417,47 @@ LoadDefinitions!({
     }
   });
 
-  // Configuration setters: silently consume their keyval argument.
-  DefMacro!("\\mprset {}", "");
+  // mathpartir.sty:318-335 `\mprset`'s keys, as the package defines them: `sep` the pieces' skip, `andskip` the skip
+  // between a `{mathpar}`'s rules, `style`/`leftstyle`/`rightstyle` the name hooks (`style` without :332's stray
+  // "def"); the layout keys (centring, the fraction forms, the skips) set the package's state, which the stub does not
+  // read.
+  RawTeX!(
+    r"\newif\ifmpr@center \mpr@centertrue
+\def\mpr@vskip{}
+\def\mprset#1{\setkeys{mprset}{#1}}
+\define@key{mprset}{andskip}[]{\mpr@andskip=#1}
+\define@key{mprset}{lineskip}[]{\lineskip=#1}
+\define@key{mprset}{lessskip}[]{\lineskip=0.5\lineskip}
+\define@key{mprset}{flushleft}[]{\mpr@centerfalse}
+\define@key{mprset}{center}[]{\mpr@centertrue}
+\define@key{mprset}{rewrite}[]{\let\mpr@fraction\mpr@@rewrite}
+\define@key{mprset}{atop}[]{\let\mpr@fraction\mpr@@nofraction}
+\define@key{mprset}{myfraction}[]{\let\mpr@fraction#1}
+\define@key{mprset}{fraction}[]{\def\mpr@fraction{\mpr@make@fraction #1}}
+\define@key{mprset}{defaultfraction}[]{\let\mpr@fraction\mpr@@fraction}
+\define@key{mprset}{sep}{\def\mpr@sep{#1}}
+\define@key{mprset}{fractionaboveskip}{\def\mpr@@fractionaboveskip{#1}}
+\define@key{mprset}{fractionbelowskip}{\def\mpr@@fractionbelowskip{#1}}
+\define@key{mprset}{style}[1]{\def\TirNameStyle{#1}}
+\define@key{mprset}{rightstyle}[1]{\def\RightTirNameStyle{#1}}
+\define@key{mprset}{leftstyle}[1]{\def\LeftTirNameStyle{#1}}
+\define@key{mprset}{vskip}[1]{\def\mpr@vskip{#1}}"
+  );
   DefMacro!("\\MathparLineskip", "");
   DefMacro!("\\MathparBindings", "");
-  // Label-style hooks: pass-through `#1` so the label still renders.
-  DefMacro!("\\TirName {}", "\\textsc{#1}");
-  DefMacro!("\\LeftTirName {}", "\\textsc{#1}");
-  DefMacro!("\\RightTirName {}", "\\textsc{#1}");
-  DefMacro!("\\TirNameStyle {}", "\\textsc{#1}");
-  DefMacro!("\\LeftTirNameStyle {}", "\\textsc{#1}");
-  DefMacro!("\\RightTirNameStyle {}", "\\textsc{#1}");
+  // mathpartir.sty:177 the pieces' skip and :411-421 the name hooks, which documents restyle (`\renewcommand
+  // \TirNameStyle`: 10 of the 30k census sample's 30 mathpartir papers) and the `lab` key rebinds.
+  RawTeX!(
+    r"\def\mpr@sep{2em}
+\def\TirNameStyle #1{\small \textsc{#1}}
+\def\LeftTirNameStyle #1{\TirNameStyle {#1}}
+\def\RightTirNameStyle #1{\TirNameStyle {#1}}
+\def\lefttir@name #1{\hbox {\small \LeftTirNameStyle{#1}}}
+\def\righttir@name #1{\hbox {\small \RightTirNameStyle{#1}}}
+\let\TirName\lefttir@name
+\let\LeftTirName\lefttir@name
+\let\DefTirName\lefttir@name
+\let\LabTirName\lefttir@name
+\let\RightTirName\righttir@name"
+  );
 });

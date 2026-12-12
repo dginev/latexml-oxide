@@ -10,17 +10,17 @@
 % engines: rust INT081TR, MPRCONCL and MPRSTUBBASE (7ff29daf689) = `\frac{a\quad b}{c}\quad\textsc{right=R}` (the key
 %   names printed, `vcenter,right=V` too), `\mpr@inferrule` undefined (1 Error); MPRSTUB 27c2f5bf746 printed a blank
 %   value as `\quad\textsc{ }`; Perl: no binding
-% expect:  0 errors, 1 warning (the stub's missing_file); each name beside its rule, no key name printed, no blank
-%   name
+% expect:  0 errors, 1 warning (the stub's missing_file); each name beside its rule, X and N above theirs
+%   (MPRLAYOUT), no key name printed, no blank name
 % status:  RED (INT081TR, MPRCONCL, MPRSTUBBASE) -> GREEN (MPRSTUB)
 % row:     warnings 1
 % row:     has `text="fragments@(fragments@(a, b) / c, [R])"`
 % row:     has `text="fragments@(d / e, [S])"`
 % row:     has `text="fragments@([L], f / g)"`
-% row:     has `text="fragments@(h / i, [X])"`
+% row:     has `text="Array[[[X]], [h / i]]"`
 % row:     has `text="fragments@(j / k, [V])"`
 % row:     has `text="fragments@(m / n, [A,B])"`
-% row:     has `text="fragments@(p / q, [N])"`
+% row:     has `text="Array[[[N]], [p / q]]"`
 % row:     has `text="r / s"`
 % row:     has `text="t / u"`
 % row:     has `text="v / w"`

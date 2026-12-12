@@ -1,0 +1,24 @@
+% mechanism: in a `{mathpar}`, `\par` is `\mpr@andcr` (mathpartir.sty:70-77) also in an `\mbox` of a rule; the stub's
+%   own arrays, a named rule's (`\vbox{\hbox{\DefTirName{#1}}\box0}`, :307-311) and the stacked premise rows'
+%   (`\vbox`/`\hbox`, :179-199), restore no `\par` as a tabular does, while a document's `{array}` does (`\@array`'s
+%   `\def\par{\ifnum\currentgrouptype=6 \else\@@par\fi}`, latex.ltx:16577: nothing in an `\mbox` of a cell)
+% witness: none in the corpus (review of MPRLAYOUT, probe e1; row MPRSTACKARRAY)
+% oracle:  pdflatex (TL 2025, mathpartir 1.3.2) 0 errors: "xaa  bb" over c under Nm; "aa  bb" below p over r; the same
+%   over s under Mm; "aabb" in the array over e under Ar; "yaa  bb" over d
+% engines: rust MPRLAYOUT ed6fc5a6751 = "aabb" in every rule but the last (the stub's arrays count as tabulars); rust
+%   MPRBREAKS-rel = "aabb" in the stacked rows only; Perl: no binding
+% expect:  0 errors, 1 warning (the stub's missing_file); "aa  bb" (two em spaces) in every rule but Ar's, "aabb" there
+% status:  RED (MPRLAYOUT ed6fc5a6751) -> GREEN (MPRLAYOUT round 1)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{mathpartir}
+\newcommand\twoline{aa\par bb}
+\begin{document}
+\begin{mathpar}
+\inferrule[Nm]{x \mbox{\twoline}}{c} \and
+\inferrule{p \\\\ \mbox{\twoline}}{r} \and
+\inferrule[Mm]{p \\\\ \mbox{\twoline}}{s} \and
+\inferrule[Ar]{\begin{array}{c}\mbox{\twoline}\end{array}}{e} \and
+\inferrule{y \mbox{\twoline}}{d}
+\end{mathpar}
+\end{document}
