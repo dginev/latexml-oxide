@@ -48,6 +48,12 @@ v0.8.2:
     re-rendered sets `+y` in display style; the XML is right (y at 70%) (review probe `p/b1.tex`); 1
   - MPRVDOTS — [binding] (MPRSTUB residual) `\inferrule*`'s `vdots` (mathpartir.sty:371) and `vcenter` (:373) keys and
     `\mprset`'s layout keys (`flushleft`, `center`, the fraction forms, `vskip`) are read and ignored; 1
+  - MPRANDSKIPBODY — [binding] an `andskip` (or `\mpr@and`/`\mpr@andcr`) changed inside a `{mathpar}` body does not reach the
+    gaps between its rules: `split_formula` (mathpartir_sty.rs:237-242) re-digests `\mpr@andcr` after the formula's group has
+    closed, so the restored outer value is read (pdflatex: `\mprset{andskip=5em}` in the body gives 58pt a→c; ours 2em). Fix:
+    push the digested break item itself instead of re-digesting. Pre-existing; repro `scratch_revMPRLAYOUTr1/p/m5.tex`; 1
+  - KEYVALUNKNOWNWARN — [docs] the kernel raises Perl's Info for an unknown key (KeyVals.pm:371) to a Warning outside the
+    `Frontmatter` keyset (`keyvals.rs:300-326`, 1410.8171) with no OD entry; record it in its own PR; 1
   - MPREVERYMATH — [binding] a rule's `\everymath={\displaystyle}` (mathpartir.sty:298) is not emulated: a `$…$` in an
     `\mbox` of a premise stays in text style (`\inferrule{\mbox{$\sum_i x$}}{c}`: pdflatex sets the limits below, ours
     `mathstyle="text"` beside); 1
