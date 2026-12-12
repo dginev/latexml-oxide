@@ -7192,8 +7192,8 @@ fn interpret_delimited(
 /// container (763 formulas in 82 papers of the 57ar A/B; 2605.00380 `\boxed{…}`, 2605.01199
 /// `\xrightarrow{a.s.}`). The script is the mark's container: its `rule` attribute (base_xmath.rs,
 /// tex_math.rs `XMArg rule='Subscript'`) — a gathered row's content branch holds an XMRef, whose
-/// container is no script. A wide space's stand-in mark is a detached node (`filter_hints`,
-/// util.rs), placed right after the node it follows: its container is that node's (`x_{a\qquad}`,
+/// container is no script. A wide space's stand-in mark (`filter_hints`, util.rs) stays in the tree
+/// where it stood, right after the node it follows: its container is that node's (`x_{a\qquad}`,
 /// 57ax review).
 fn closes_a_script(trailer: &XM, ctxt: &ActionContext) -> bool {
   let XM::Lexeme(lex, _) = trailer else {
@@ -11707,7 +11707,7 @@ fn operand_ends_before(at: usize, nodes: &[XMLNode]) -> bool {
 /// A script marker (`e_{<u,i>}`'s end), a sign, a relation, a punctuation
 /// mark or the formula's end starts none: `\lambda<x,y>+\mu<u,v>` keeps its angles. Nor does a
 /// detached node — the null delimiter a retry supplies, which sits last in `nodes` whatever its place
-/// in the stream (`balance_null_delimiters`, parser.rs), or a wide space's stand-in mark (`filter_hints`).
+/// in the stream (`balance_null_delimiters`, parser.rs).
 fn operand_starts_after(at: usize, nodes: &[XMLNode]) -> bool {
   nodes.get(at + 1).is_some_and(|node| {
     node.get_parent().is_some()

@@ -2361,8 +2361,9 @@ const LEFT_DELIMITER: &str = "_left_delimiter";
 
 /// Filter XMHint nodes from a list of child nodes, transferring their spacing
 /// info to adjacent tokens as `lpadding`/`rpadding` attributes (Perl MathParser.pm
-/// `filter_hints` L417-491). XMHints are also unlinked from the XML tree so they won't be
-/// seen again. Large spacings (≥10pt, e.g. \quad) become virtual PUNCT nodes (L476-487),
+/// `filter_hints` L417-491). XMHints other than a reused one are unlinked from the XML tree so
+/// they won't be seen again. Large spacings (≥10pt, e.g. \quad) become virtual PUNCT nodes
+/// (L476-487), the last hint of the space reused and left in the tree,
 /// unless a phantom (`name` ending in `phantom`, L443) contributed to them (arXiv 2605.24688).
 /// An APPLYOP token is kept but takes no space (L458-461): "they tend to disappear". A space
 /// pending at the next node is its `lpadding`, negative (`\!`) too (L466). The OPEN and PUNCT
@@ -2385,7 +2386,7 @@ pub(crate) fn filter_hints_beside(nodes: Vec<Node>, aside: &[Node], kept: &[Node
   let mut pending_phantom = false;
   // A phantom set aside is pending, which adds no space to be taken by the next node
   let mut pending_aside = false;
-  // The unlinked hints, each marked once reused as a PUNCT
+  // The hints, each marked once reused as a PUNCT (kept in the tree; the rest unlinked at the end)
   let mut hints: Vec<(Node, bool)> = Vec::new();
   // Index into `hints` of the hint that contributed to _space, for possible PUNCT reuse
   let mut last_hint_for: Vec<Option<usize>> = Vec::new(); // parallel to prefiltered
@@ -2448,9 +2449,13 @@ pub(crate) fn filter_hints_beside(nodes: Vec<Node>, aside: &[Node], kept: &[Node
           }
         }
       }
-      // Unlink from the XML tree; XMHints are ephemeral
-      node.unlink();
-      if !aside.contains(&node) {
+      // A phantom set aside or kept leaves the tree now; any other hint at the end, unless it became a PUNCT
+      if aside.contains(&node) {
+        node.unlink();
+      } else {
+        if kept.contains(&node) {
+          node.unlink();
+        }
         hints.push((node, false));
       }
     } else if name_is(&node, "XMTok")
@@ -2514,13 +2519,17 @@ pub(crate) fn filter_hints_beside(nodes: Vec<Node>, aside: &[Node], kept: &[Node
       }
     }
   }
-  // A hint that did not become a PUNCT is garbage (Perl drops it with the replaced children); unlinked, it leaked. One
-  // with an `xml:id` may be named by an XMRef (Perl MathParser.pm:453-457), so it is not freed.
-  for (hint, reused) in hints {
-    if !reused
-      && !kept.contains(&hint)
-      && !hint.has_attribute_ns("id", latexml_core::common::xml::XML_NS)
-    {
+  // A hint that became a PUNCT stays where it stood, so a formula that fails to parse keeps the space as Perl's
+  // `parse_kludge` does, re-filtering the list and appending the PUNCT (MathParser.pm:476-495, :530-566): the premises
+  // of `\Gamma\qquad\Gamma;…` (1808.02010, 2210.05420), in an argument the formula's own lexer reads too.
+  // Any other is garbage (Perl drops it with the replaced children); unlinked, it leaked. One with an `xml:id` may be
+  // named by an XMRef (Perl MathParser.pm:453-457), so it is not freed.
+  for (mut hint, reused) in hints {
+    if reused {
+      continue;
+    }
+    hint.unlink();
+    if !kept.contains(&hint) && !hint.has_attribute_ns("id", latexml_core::common::xml::XML_NS) {
       crate::data::defer_discard(hint);
     }
   }

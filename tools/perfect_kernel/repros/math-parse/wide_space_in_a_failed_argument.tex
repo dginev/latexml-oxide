@@ -1,0 +1,14 @@
+% witness: 1808.02010 (S8.F6, S8.F7 mathpartir premises), 2210.05420 (S4.SS1, S6.Ex2)
+% oracle:  pdflatex 0 errors; A: the subscript "Σ⊢Γ  Γ; Σ ⊢ τ :: ⋆" with a wide gap; B: the numerator with a 2em gap
+% engines: rust 356fc8e075c = the gap of a failed argument is lost: A, an XMArg its formula's own lexer reads again
+%          (util.rs `node_to_grammar_lexemes_ctx`), and B, a numerator kludged at the formula's end
+%          (`kludge_failed_parts`), have no `<mspace>`; Perl 0.8.8 = A parsed, a 1.64em `<mspace>` (script size);
+%          B unparsed, a 2em `<mspace>` (MathParser.pm:373-376, :530-566)
+% expect:  0 errors; each argument keeps `<XMHint name="qquad" role="PUNCT" width="20pt"/>` after Γ
+% status:  RED (356fc8e075c) -> GREEN (MATHKLUDGEHINT)
+% preload: ar5iv.sty
+\documentclass{article}
+\begin{document}
+A \[x_{\Sigma\vdash\Gamma\qquad\Gamma;\Sigma\vdash\tau::\star}\]
+B \[\frac{\Sigma\vdash\Gamma\qquad\Gamma;\Sigma\vdash\tau::\star}{2}\]
+\end{document}
