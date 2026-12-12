@@ -10,7 +10,8 @@
 %          Bold / mid"); round 1 = the `\scalebox` labels wrap ("scaled long label / text"), the shortstack's top
 %          line wraps under LaTeXML.css, "Two / lines bb"; MAIN1211 = not drawn (a nested `svg:text` or
 %          `foreignObject` inside an `svg:text`)
-% expect:  0 errors, 0 warnings; HTML: each mixed label's span `white-space:nowrap`, and each `ltx_p`/`ltx_td` in it;
+% expect:  0 errors, 0 warnings; HTML: "Centered Bold mid" one `svg:text` (a `tspan` for Bold, PICLABELS); each
+%          other mixed label's span `white-space:nowrap`, and each `ltx_p`/`ltx_td` in it;
 %          a box set at a measure (the parbox, the `p{}` cell's block) `white-space:normal`; the parbox put directly
 %          carries neither; the scaled box put directly is nowrap; the `\\` in the label's own `\hbox` (in its bold
 %          text too) gives no `br`, its `foreignObject` at the one line's place; the one in the parbox's bold does

@@ -23,8 +23,8 @@
 - `overpic_image_under_its_labels.tex`, `overpic_percent_and_abs_modes.tex`, `overpic_package_abs_option.tex`,
   `picture_label_colour_fills_its_text.tex`, `picture_boxed_graphic_in_put.tex`,
   `picture_text_label_with_inner_markup.tex` (GREEN, OVERPICSVG): a picture's `svg:text` draws characters only, so an
-  `ltx:text` holding a graphic, formula or nested text (overpic's base image, an `\mbox`/`\fbox` round a graphic,
-  `A \textbf{B}`) is one `foreignObject`, and a label's `color` fills its text (OXIDIZED_DESIGN_DIVERGENCES #1293,
+  `ltx:text` holding a graphic or formula (overpic's base image, an `\mbox`/`\fbox` round a graphic) is one
+  `foreignObject` (a nested font run, `A \textbf{B}`, a `tspan` since PICLABELS), and a label's `color` fills its text (OXIDIZED_DESIGN_DIVERGENCES #1293,
   KNOWN_PERL_ERRORS #1442); overpic's package options and `\setOverpic`. Guards `perfect_kernel_batchoverpicsvg`.
 - `picture_label_stays_on_one_line.tex`, `picture_stray_text_at_origin.tex`, `overpic_setoverpic_unknown_key.tex`
   (GREEN, OVERPICSVG r1, r2): that `foreignObject`'s span says `white-space:nowrap` (a `\put` label is an `\hbox`), and
@@ -33,3 +33,15 @@
   label too; a `\\` in the label's own `\hbox` gives no `br`; content outside a `\put` sits at the origin with its own size;
   `\setOverpic` is strict. `picture_stray_text_swallows_later_puts_red.tex` (RED, row PICSTRAYTEXT): the stray
   text's `ltx:text` takes in the later `\put` and the next picture.
+- `picture_lines_take_the_current_colour.tex`, `picture_label_runs_are_tspans.tex`,
+  `picture_makebox_text_is_anchored.tex` (GREEN, PICLABELS): picture lines, curves, circles, ovals and frames stroke in
+  the colour in force; a label of font runs (an `ltx:text` whose nested `ltx:text`s carry only a font, size or colour)
+  is one `svg:text` of `tspan`s, sibling runs of a `\put` joined; `\makebox[W][c|r]{text}` anchored at W/2 or W.
+  Guards `perfect_kernel_batchpiclabels`. Not covered: a `\makebox[W]` holding a formula (row PICMAKEBOXMATH), the
+  space between sibling runs the document drops (row PICSIBLINGSPACE).
+- `picture_decorated_label_is_one_foreign_object.tex`, `picture_label_font_survives_a_stylesheet.tex` (GREEN, PICLABELS
+  r1): a label carrying its own frame, background, underline class or `cssstyle` (`\fbox{F \textbf{B}}`,
+  `\colorbox{white}{\textbf{(a)}}`) is one `foreignObject`, with or without nested runs; a run's `typewriter`,
+  `sansserif`, `serif` is its `tspan`'s `font-family`, a family SVG cannot name (fraktur) keeps the label foreign, and a
+  label's own size or family is said on a `tspan` holding its content (ar5iv.css's `svg text` rule overrides both on
+  the `svg:text`). Guards `perfect_kernel_batchpiclabels`.

@@ -1,0 +1,20 @@
+% witness: synthetic, r2 of the OVERPICLABELS root cause (ar5iv issue 28); 2003.04321's own \makebox[0pt] labels
+%          hold formulas (row PICMAKEBOXMATH)
+% oracle:  pdflatex 0 errors: "Centred" centred on x=100 (82.6pt to 117.4pt), "Mid" centred on 120, "Right" ending at
+%          140, "Left" from 100, "C d" centred on 100
+% engines: rust MAIN1323 = every label starts at its \put point (align and width ignored); perl the same
+% expect:  0 errors, 0 warnings; \makebox[W][c] text-anchor="middle" at W/2, [r] text-anchor="end" at W, [l] as before;
+%          W in the picture's 100-dpi pixels (40pt: 27.67 and 55.35; PICLABELS r0 used 96 dpi, 26.57 and 53.13)
+% status:  RED (MAIN1323) -> GREEN (PICLABELS)
+% preload: ar5iv.sty
+\documentclass{article}
+\begin{document}
+\setlength{\unitlength}{1pt}
+\begin{picture}(200,100)
+\put(100,10){\makebox[0pt]{Centred}}
+\put(100,30){\makebox[40pt]{Mid}}
+\put(100,50){\makebox[40pt][r]{Right}}
+\put(100,70){\makebox[40pt][l]{Left}}
+\put(100,90){\makebox[0pt]{\textbf{C} d}}
+\end{picture}
+\end{document}

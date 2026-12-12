@@ -1,0 +1,16 @@
+% witness: 2211.09760 Fig. 1 (ar5iv issue 293: the note's frame drawn grey at `draw opacity=0.`), 2003.04321
+% oracle:  pdflatex 0 errors: the first frame invisible, the red square opaque, the blue frame half transparent
+% engines: rust MAIN1323 = stroke-opacity="0." and fill-opacity="1." (pgfmath's `0.`), which a browser drops (opacity
+%          1); perl the same; pgf's own SVG driver writes it as is (pgfsys-common-svg.def:133)
+% expect:  0 errors, 0 warnings; stroke-opacity="0", fill-opacity="1", stroke-opacity="0.5"
+% status:  RED (MAIN1323) -> GREEN (PICLABELS)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{tikz}
+\begin{document}
+\begin{tikzpicture}
+\draw[draw=gray,draw opacity=0.] (0,0) rectangle (1,1);
+\fill[red,fill opacity=1.] (2,0) rectangle (3,1);
+\draw[blue,draw opacity=0.5] (4,0) rectangle (5,1);
+\end{tikzpicture}
+\end{document}

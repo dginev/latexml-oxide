@@ -957,6 +957,20 @@ LoadDefinitions!({
     sizer => 0
   );
 
+  // pgfmath writes a whole result with a bare point (`draw opacity=0.` → `\pgfmathparse{0.}` → `0.`,
+  // pgfcoretransparency.code.tex:22-24), which SVG's number grammar rejects: a browser drops `stroke-opacity="0."`
+  // and draws the frame opaque (2211.09760 Fig. 1). Such a value is written as the whole number; pgf's own SVG
+  // driver (pgfsys-common-svg.def:133) and Perl (pgfsys-latexml.def.ltxml:392-399) copy it as is.
+  fn svg_number(value: String) -> String {
+    let digits = value.strip_prefix(['+', '-']).unwrap_or(&value);
+    match digits.strip_suffix('.') {
+      Some(whole) if !whole.is_empty() && whole.bytes().all(|b| b.is_ascii_digit()) => {
+        value[..value.len() - 1].to_string()
+      },
+      _ => value,
+    }
+  }
+
   //===================================================================
   // 5. Graphic state options
   //===================================================================
@@ -976,7 +990,7 @@ LoadDefinitions!({
         if let DigestedData::KeyVals(kv) = kv_arg.data() {
           let hash = kv.get_hash();
           for (k, v) in hash {
-            attrs.insert(k, v);
+            attrs.insert(k, svg_number(v));
           }
         }
       }
