@@ -1,0 +1,16 @@
+% witness: 2312.11805 (demo-examples.tex:362-363, an `<img src="…/` string across a line in an HTML listing; KPE #1357)
+% oracle:  pdflatex 0 `!`; "<p ” x" / "y ”>"
+% engines: rust MAIN1337 1 error ("Error:malformed:ltx:text Attempt to close </ltx:text>, which isn't open. Currently in
+%          ...<ltx:document><ltx:para><ltx:listing><ltx:listingline><ltx:text>"), content kept; Perl 0.8.8 the same
+%          Error
+% expect:  0 errors, 0 warnings; line 2 is the italic `y”` and an upright `>`
+% status:  RED (MAIN1337) -> GREEN (pk/TCBLST); guard listings_group_closes_its_own_text
+% requires: listings.sty
+\documentclass{article}
+\usepackage{listings}
+\begin{document}
+\begin{lstlisting}[language=HTML,stringstyle=\itshape]
+<p "x
+y">
+\end{lstlisting}
+\end{document}

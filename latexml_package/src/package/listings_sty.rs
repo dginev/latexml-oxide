@@ -4330,10 +4330,18 @@ LoadDefinitions!({
     "<ltx:text class='#1'>#2",
     enter_horizontal => true, sizer => "#2",
     after_construct => sub[document, _whatsit] {
-      if let Some(node) = document.get_element()
-        && document::get_node_qname(&node) == pin!("ltx:text") {
-          document.close_element("ltx:text")?;
-        }
+      // Close the group's own text, the first non-fontswitch ancestor (Perl listings.sty.ltxml:1508-1518 states the
+      // intent; its closeElement walks past the line and tears the listing, KPE #1357, 2312.11805). Not a text: it
+      // auto-closed at an earlier `</ltx:listingline>`, so nothing is left to close.
+      let mut node = document.get_element();
+      while let Some(text) = node.as_ref().filter(|n| {
+        document::get_node_qname(n) == pin!("ltx:text") && n.has_attribute("_fontswitch")
+      }) {
+        node = text.get_parent();
+      }
+      if let Some(text) = node.filter(|n| document::get_node_qname(n) == pin!("ltx:text")) {
+        document.close_node(&text)?;
+      }
     });
 
   //======================================================================
