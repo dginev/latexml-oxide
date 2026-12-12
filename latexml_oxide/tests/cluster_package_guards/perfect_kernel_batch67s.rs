@@ -160,7 +160,7 @@ fn newtheorem_counter_and_within_named_by_macros() {
 /// apxproof wraps amsthm's proof (apxproof.sty:136-137 `\let\axp@oldproof\proof`, :393 `\def\proof`), whose
 /// parameterless wrappers the lock lets through (it holds only against copies of amsthm's interface, 67ps): a
 /// `theoremrep`'s proof goes to the appendix after its restated theorem, as pdflatex prints it, and every other proof
-/// stays in place (2502.18805).
+/// stays in place (2502.18805); since issue 1328 the appendix proof sits in its own section A, "Proofs for Section 1".
 #[test]
 fn apxproof_wraps_the_locked_proof() {
   let (log, xml) = latexml::util::test::convert_with(
@@ -192,7 +192,7 @@ An inline proof.
   latexml::util::test::assert_element(
     &xml,
     "proof",
-    &["xml:id=\"S1.2\""],
-    r#"<proof xml:id="S1.2"><title class="ltx_runin" font="italic">Proof.</title><para xml:id="S1.p2"><p xml:id="S1.p2.1"><text xml:id="S1.p2.1.1">Because. ∎</text></p></para></proof>"#,
+    &["xml:id=\"A1.1\""],
+    r#"<proof xml:id="A1.1"><title class="ltx_runin" font="italic">Proof.</title><para xml:id="A1.p1"><p xml:id="A1.p1.1"><text xml:id="A1.p1.1.1">Because. ∎</text></p></para></proof>"#,
   );
 }

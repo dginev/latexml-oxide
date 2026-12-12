@@ -1,0 +1,19 @@
+% Issue 1328, witness 2411.16612: apxproof.sty:476-477 wraps \section (\let\axp@oldsection\section,
+% \def\section{\@ifstar\@section\@@section}) so that \axp@writesection (:493-513) writes a "Proofs for Section 1"
+% heading to the .axp before the deferred proof; the kernel's lock on \section refused the wrapper (Perl too).
+% oracle:  pdflatex 0 errors; "A Proofs for Section 1 (A section) / Theorem 1. A theorem. / Proof. A proof ..."
+% engines: rust=0 errors, 1 section holding the proof (MAIN1325); perl=refused \section (same lock)
+% expect:  0 errors; 2 sections, the 2nd "Proofs for Section 1 (A section)" holds the restated theorem and the proof
+% status:  GREEN (perfect_kernel_batchissue1328::apxproof_writes_the_proofs_section_heading)
+\documentclass{article}
+\usepackage{apxproof}
+\newtheoremrep{theorem}{Theorem}
+\begin{document}
+\section{A section}
+\begin{theoremrep}
+A theorem.
+\end{theoremrep}
+\begin{proof}
+A proof for a theorem.
+\end{proof}
+\end{document}

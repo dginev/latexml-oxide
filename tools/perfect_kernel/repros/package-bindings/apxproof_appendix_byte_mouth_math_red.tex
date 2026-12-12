@@ -1,0 +1,18 @@
+% Row APXBYTEMATH: under the pdfTeX byte mouth (CJKutf8) a declared character in apxproof's appendix math reads back
+% as its first byte. Unchanged by issue 1328's fix (the byte mouth's own loop covers the bytes).
+% oracle:  pdflatex 0 errors; "A Proofs for Section 1 (Intro) / Appendix (V, a) and V → x, 附录."
+% engines: rust=MAIN1337, ISSUE1328 r1, r3 and head: "[(ð,a)] and 𝕍 → x" (the math read as byte 0xF0, the text kept raw)
+% expect:  0 errors, 0 warnings; "(\mathbf{V},a)" and "\mathbf{V}" in the appendix
+% status:  RED (row APXBYTEMATH; no guard)
+\documentclass{article}
+\usepackage{CJKutf8}
+\usepackage{amssymb}
+\DeclareUnicodeCharacter{1D54D}{\ensuremath{\mathbf{V}}}
+\usepackage{apxproof}
+\begin{document}
+\section{Intro}
+Text $𝕍$ and 𝕍 → x.
+\begin{toappendix}
+Appendix $(𝕍,a)$ and 𝕍 → x, \begin{CJK}{UTF8}{gbsn}附录\end{CJK}.
+\end{toappendix}
+\end{document}

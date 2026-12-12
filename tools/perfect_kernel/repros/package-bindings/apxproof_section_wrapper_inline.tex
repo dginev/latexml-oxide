@@ -1,0 +1,18 @@
+% apxproof's appendix=inline branch (apxproof.sty:179-199) defines no \section wrapper: the proof stays after its
+% theorem, no appendix is written. The control row of issue 1328's fix, which re-issues :477 only where the file made it.
+% oracle:  pdflatex 0 errors; "1 A section / Theorem 1. A theorem. / Proof. A proof for a theorem."
+% engines: rust=0 errors, 1 section (MAIN1325)
+% expect:  0 errors; 1 section holding the theorem and the proof
+% status:  GREEN (no-regression guard perfect_kernel_batchissue1328::apxproof_inline_keeps_the_proof_in_place)
+\documentclass{article}
+\usepackage[appendix=inline]{apxproof}
+\newtheoremrep{theorem}{Theorem}
+\begin{document}
+\section{A section}
+\begin{theoremrep}
+A theorem.
+\end{theoremrep}
+\begin{proof}
+A proof for a theorem.
+\end{proof}
+\end{document}

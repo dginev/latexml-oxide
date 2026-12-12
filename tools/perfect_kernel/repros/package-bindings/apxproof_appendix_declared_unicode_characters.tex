@@ -1,0 +1,23 @@
+% Issue 1328 (witnesses 2504.12846, 2410.10627, 2410.10643, 2507.18238): apxproof writes a `toappendix` block to its
+% `.axp` inside `\begingroup\axp@unactivateeightbit` (apxproof.sty:215-226), whose `\catcode 128..255 = 12` makes
+% pdfTeX write a declared character's UTF-8 bytes raw; read back after the heading's `\makeatother` (:457) the
+% character means its declaration. In the native mouth a character above U+00FF is one active token the loop missed.
+% oracle:  pdflatex 0 errors; "1 Intro / Text V. / A Proofs for Section 1 (Intro) / Appendix (V, a) and V; (X0 ,..., Xn ) and a...b."
+% engines: rust=ISSUE1328 r1 "({}ensuremath{\mathbf{V}},a)", text "ensuremathV", "{}makebox[0.6em]…" (the character
+%          expanded at the write, `\@ensuremath`/`\@makebox` read with `@` other), 2 Warnings; MAIN1337 right (its block
+%          follows no `\makeatother`); perl=no apxproof run (KPE #1448)
+% expect:  0 errors, 0 warnings; "(\mathbf{V},a)", "\mathbf{V}" in text as a formula, "(X_{0},\makebox…,X_{n})"
+% status:  RED (ISSUE1328 r1) -> GREEN (perfect_kernel_batchissue1328::apxproof_appendix_keeps_declared_unicode_characters)
+\documentclass{article}
+\usepackage{amssymb}
+\newcommand\mydots{\makebox[0.6em][c]{.\hfil.\hfil.}}
+\DeclareUnicodeCharacter{1D54D}{\ensuremath{\mathbf{V}}}
+\DeclareUnicodeCharacter{2026}{\mydots}
+\usepackage{apxproof}
+\begin{document}
+\section{Intro}
+Text $𝕍$.
+\begin{toappendix}
+Appendix $(𝕍,a)$ and 𝕍; $(X_0,…,X_n)$ and a…b.
+\end{toappendix}
+\end{document}

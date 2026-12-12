@@ -1,0 +1,25 @@
+% apxproof.sty:478-479's \@section (starred) and \@@section (optional short title) branches of its \section wrapper
+% (:477, refused by the kernel's lock before; issue 1328): the appendix heading takes the long title, the starred
+% section none of its own number.
+% oracle:  pdflatex 0 errors; "1 Long title / Lemma 1 / Unnumbered / A Proofs for Section 1 (Long title) / Lemma 1 ...
+%          Its proof. / B Proofs for Section 1 (Unnumbered) / Deferred text."
+% engines: rust=0 errors, 2 sections, the proof and text inside the starred one (MAIN1325)
+% expect:  0 errors; 4 sections, A holds the restated lemma and the proof, B the deferred text
+% status:  GREEN for the XML (perfect_kernel_batchissue1328::apxproof_wrapper_takes_star_and_short_title); the rendered
+%          B heading reads "Proofs for Section Unnumbered" where pdflatex prints 1 (row APXSTARLABEL, red)
+\documentclass{article}
+\usepackage{apxproof}
+\newtheoremrep{lemma}{Lemma}
+\begin{document}
+\section[Short]{Long title}
+\begin{lemmarep}
+A lemma.
+\end{lemmarep}
+\begin{proof}
+Its proof.
+\end{proof}
+\section*{Unnumbered}
+\begin{toappendix}
+Deferred text.
+\end{toappendix}
+\end{document}
