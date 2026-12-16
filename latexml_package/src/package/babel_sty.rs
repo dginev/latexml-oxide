@@ -361,4 +361,21 @@ LoadDefinitions!({
     }
   });
 
+  // `\babelfont` under pdfTeX is babel.sty:2165's "only in LuaLaTeX and XeLaTeX" error, its arguments then typeset;
+  // the papers using it are XeLaTeX's (2607.24782, 2607.19201, 2605.26114, 2603.27356 …). Where babel took that path
+  // (`\bbl@engine` 0, babel.sty:2158), read them as xebabel.def:101-104 does (`O{}mO{}mO{}`) and, as `fontspec_sty.rs`
+  // treats `\setmainfont`, select no font; a new family gets its switch and text command (`\bbl@providefam`, :120-131),
+  // keeping the current font. It loads fontspec first, as xebabel.def:106-109 `\bbl@bblfont@o` does, so a paper's own
+  // `\newfontfamily` and `\setmonofont` follow without it. OXIDIZED_DESIGN_DIVERGENCES #1304, KNOWN_PERL_ERRORS #1458.
+  DefMacro!(
+    "\\lx@babel@babelfont[]{}[]{}[]",
+    "\\ifx\\fontspec\\@undefined\\usepackage{fontspec}\\fi\\lx@babel@providefam{#2}"
+  );
+  RawTeX!(r"\def\lx@babel@providefam#1{\@ifundefined{#1family}{%
+  \expandafter\providecommand\csname #1default\endcsname{}%
+  \expandafter\DeclareRobustCommand\csname #1family\endcsname{\selectfont}%
+  \begingroup\edef\lx@babel@tmp{\endgroup\noexpand\DeclareTextFontCommand
+    \expandafter\noexpand\csname text#1\endcsname{\expandafter\noexpand\csname #1family\endcsname}}%
+  \lx@babel@tmp}{}}
+\ifnum\bbl@engine=\z@ \let\babelfont\lx@babel@babelfont \@onlypreamble\babelfont \fi");
 });

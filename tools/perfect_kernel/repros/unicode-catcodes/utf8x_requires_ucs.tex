@@ -1,0 +1,21 @@
+% witness: UTF8XUCS: utf8x.def:62 `\AtEndOfPackage{\RequirePackage{ucs}}`, which utf8x.def ran before its `ucs not loaded`
+%          branch (:18), and TL 2025 reaches only with ucs loaded: ucs's commands after `[utf8x]{inputenc}` alone (0706.2600,
+%          0908.2125, 1305.0499: `\PrerenderUnicode{éÉ}`, each paper's only Error); `\unichar` is a decimal TeX number
+%          (utf8x.def:34-45, ucs.sty:254-256).
+% oracle:  pdflatex with `\usepackage{ucs}` added before inputenc (the era's load) 0 `!`: "Café: €, A, é. End."
+%          TL 2025 pdflatex as written 5 `!` (`\SetUnicodeOption`, `\PrerenderUnicode` twice and
+%          `\PreloadUnicodePage` undefined, "Missing \begin{document}") and their arguments typeset; its `\unichar`
+%          prints "€, A, é"
+% engines: rust MAIN1344 4 Errors (the same three and `\unichar` undefined), "[100]mathletters" and every argument
+%          printed, the body "Café: \unichar 8364, \unichar 65, \unichar ”E9. End."
+% expect:  0 errors, 0 warnings; the era's text
+% status:  RED (MAIN1344) -> GREEN (LOADFIX4); OXIDIZED_DESIGN_DIVERGENCES #1305
+\documentclass{article}
+\usepackage[utf8x]{inputenc}
+\SetUnicodeOption[100]{mathletters}
+\PrerenderUnicode{éÉ}
+\PrerenderUnicode*{\unichar{233}}
+\PreloadUnicodePage{4}
+\begin{document}
+Café: \unichar{8364}, \unichar{65}, \unichar{"E9}. End.
+\end{document}

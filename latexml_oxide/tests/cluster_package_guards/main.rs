@@ -717,6 +717,7 @@ mod perfect_kernel_batchlo1;
 mod perfect_kernel_batchlo2;
 mod perfect_kernel_batchlo3;
 mod perfect_kernel_batchlo4;
+mod perfect_kernel_batchloadfix4;
 /// LOGO1: what a constructor prints of its own (`\LaTeX`, `\TeX`) is ink of the name or line it is in (amsldoc).
 mod perfect_kernel_batchlogo1;
 /// LOOPFIX: run-397 alias-cycle loop Fatals — apacite, amsmath's `\X@` lets, revtex's hyperref preload, physics,

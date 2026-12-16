@@ -1,0 +1,17 @@
+% witness: UTF8XUCS: ucs.sty:627 `\let\unichar\uni@char` maps an ASCII code through uni-0.def, not `\char`: a text
+%          command for eleven of them (`{60}` `\textless`, `{92}` `\textbackslash`, `{123}` `\textbraceleft`, `{39}`
+%          `\textquoteright`, `{94}` `\textasciicircum`, `{126}` `\textasciitilde`; uni-0.def:9-102), `\space` for 32
+%          and `\textascii` the character for the rest.
+% oracle:  pdflatex 0 `!`: "Lt: <. Gt: >. Bs: \. Br: {}. Bar: |. Q: ’. Ex: !. Sp: x. Ci: ˆ. Ti: ˜. End."
+% engines: rust LOADFIX4 d9cbb1ae716 0 Errors and the OT1 slots: "Lt: ¡. Gt: ¿. Bs: “. Br: –˝. Bar: —. … Sp: ̵x."
+% expect:  0 errors, 0 warnings; the pdflatex text
+%          (94 and 126, added in round 2, read the same as `\textascii^`/`~` in text; they differ in math, where
+%          `\textasciicircum` is not a superscript: see the guard's math row)
+% status:  RED (LOADFIX4 d9cbb1ae716) -> GREEN (LOADFIX4 round 1)
+\documentclass{article}
+\usepackage{ucs}
+\usepackage[utf8x]{inputenc}
+\begin{document}
+Lt: \unichar{60}. Gt: \unichar{62}. Bs: \unichar{92}. Br: \unichar{123}\unichar{125}. Bar: \unichar{124}.
+Q: \unichar{39}. Ex: \unichar{33}. Sp:\unichar{32}x. Ci: \unichar{94}. Ti: \unichar{126}. End.
+\end{document}
