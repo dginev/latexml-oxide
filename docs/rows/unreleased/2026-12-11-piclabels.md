@@ -27,7 +27,7 @@ v0.8.1:
     `scratch_OVERPICLABELS/r4/r4.tex`. The same for a decorated label in `\makebox[0pt]`: `\makebox[0pt]{\fbox{Fbx}}`
     is a framed `foreignObject` 0 px wide that starts at its point, where pdflatex centres it (main: an unframed bare
     `<text>Fbx</text>` at the point; repro `graphics-post/picture_decorated_label_is_one_foreign_object.tex`).
-    Also coloured text in the same 0-wide box (2003.04321 Figs. 9, 21, 22: "L = 16" shows only "L", the rest white on
+    Also coloured text in the same 0-wide box (2003.04321 Figs. 21, 22: the label starts at its point, the rest white on
     white; ar5iv issue 28); 1
   - PICSIBLINGSPACE — [core] the space between two font runs of one `\put` (`\put(…){\textbf{(1)} Hashing}`) is dropped
     by the document (Document.pm:747-749 `openText` drops whitespace where the `ltx:g` takes no text), so the joined

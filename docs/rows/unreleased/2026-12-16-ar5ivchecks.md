@@ -1,7 +1,7 @@
 ## Rows
 
-Filed from the ar5iv per-issue checks of 2026-12-11/16 (the served pages there were the 0.8.0 fleet's, revision 427e6ac809;
-each row below re-checked against main or carried from a check made on a main build) (agent_reports AR5IVCHK4-AR5IVCHK8, AR5IVTALLY) and the
+Filed from the ar5iv per-issue checks of 2026-12-11/16. The pages those checks rendered were the 0.8.0 fleet's (revision
+427e6ac809); a row says when it was re-checked on a main build. (agent_reports AR5IVCHK4-AR5IVCHK8, AR5IVTALLY) and the
 MATHKLUDGEHINT/TCBLST A/Bs. Witness ids are the papers the checks rendered against their PDFs.
 
 v0.8.1:
@@ -36,11 +36,6 @@ v0.8.1:
   - LINTTARGET — [diagnostics] `tools/lint.sh` run with `CARGO_TARGET_DIR` set still leaves a 4.8 GB `target/` in the
     worktree (seen 3× on 2026-12-11: CLASSCITESTYLE, MPRBREAKS, LEQNOCELL); some sub-step builds without the variable.
     Find the step and pass the target dir through; 1
-  - LLNCSVEC — [binding] `\vec` under llncs + amsmath depends on which llncs.cls is used: TeX Live's llncs.cls:394
-    `\DeclareRobustCommand\vec` (bold, no arrow) survives amsmath ("Unable to redefine math accent \vec", amsmath.sty:760-792),
-    while a paper's own older llncs.cls with a plain `\def\vec` is overridden by amsmath's accent (arrow). 2210.05420 ships the
-    older class (llncs.cls:377), so its PDF shows S⃗ (S4.SS3.p4.m1) where we print bold S. A binding-vs-shipped-copy decision per
-    FIDELITY_CHARTER; trigger pair: `\documentclass{llncs}\usepackage{amsmath}…$\vec{S}$` with TL's class vs with the paper's; 1
   - LSTLINEBGRD — [binding] lstlinebgrd's per-line background (`linebackgroundcolor`) is dropped: 2203.13474 Fig. 3 (ar5iv issue 130)
     has a green `num = "100"` line and a red `num = 100` line in the PDF, none in ours; 1
   - MAKEBOXNOWRAP — [css] DG decision (queue item 23): `\makebox[\textwidth]{…}` rows wrap in the browser; TeX never breaks an hbox
@@ -76,7 +71,7 @@ v0.8.1:
 
   - AR5IVBRPERSON — [css] `span.ltx_personname>.ltx_break+.ltx_break{display:none}` hides every `<br>` after the first
     in an author block (`+` skips the text nodes between them), so a multi-line author/affiliation block runs together
-    (1907.09358 JAIR title block, ar5iv issue 7, on the served 0.8.0 page). Needs an ar5iv-css PR (DG reviews CSS); 1
+    (1907.09358 JAIR title block, ar5iv issue 7, on the served 0.8.0 page; not re-checked on main). Needs an ar5iv-css PR (DG reviews CSS); 1
   - HDOTSFORROW — [post] a matrix row holding only `\hdotsfor` collapses to the dots' height (ar5iv.css `mtd{padding:.1rem}`,
     no `rowspacing`/strut on the `<mtable>`), so the dots overlap the row above (math/9902004 Theorem 21, S3.Ex5.m1; ar5iv issue
     400; the PDF draws one dotted row). Trigger guess `$$\begin{pmatrix}a&b\\c&d\\\hdotsfor2\\e&f\end{pmatrix}$$`. The
@@ -91,6 +86,12 @@ v0.8.1:
 
 v0.8.2:
 
+  - LLNCSVEC — [binding] `\vec` under llncs + amsmath: our binding's bold `\vec` (llncs_cls.rs:72) is TeX Live's llncs.cls:394
+    `\DeclareRobustCommand\vec`, which amsmath cannot redefine ("Unable to redefine math accent \vec", amsmath.sty:760-792); a
+    paper's own older llncs.cls with a plain `\def\vec` gets amsmath's arrow accent instead (2210.05420 ships llncs.cls:377, its PDF
+    shows S⃗ at S4.SS3.p4.m1). FIDELITY_CHARTER rules this (a copy shipped under the binding's own name overrides nothing,
+    :284-289), so ours is the ruled output, equal to pdflatex on TL's class; open only if DG reopens it (the union-of-versions
+    clause, :293); 1
   - LSTCOMMENTFONT — [binding] a listing's comments render in a proportional font where the PDF keeps the listing's monospace
     (2203.13474 Fig. 3 `commentstyle`); check basicstyle inheritance into commentstyle; 1
   - INLINETIKZSCALE — [binding] inline TikZ/tikz-cd pictures in math render at ~70 % of text size and two hang below the line
