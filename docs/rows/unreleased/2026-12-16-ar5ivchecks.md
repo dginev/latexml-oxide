@@ -82,6 +82,25 @@ v0.8.1:
   - SCALEBOXFO — [post] `\scalebox{.7}` around a TikZ node in a subscript scales the circle but not the foreignObject letter (2001.07488
     circled L/R in subscripts, ar5iv issue 30); 1
 
+  - AR5IVBRPERSON — [ar5iv-css] `span.ltx_personname>.ltx_break+.ltx_break{display:none}` hides every `<br>` after the first
+    in an author block (`+` skips the text nodes between them), so a multi-line author/affiliation block runs together
+    (1907.09358 JAIR title block, ar5iv issue 7); secondary: the jair binding puts all authors and the address in one
+    `ltx_personname`. Needs an ar5iv-css PR (DG reviews CSS); 1
+  - FOOTREFSUP — [kernel, RUST-ONLY] `\footref{f}` prints its number on the baseline as a plain link; pdflatex and Perl set it
+    as a superscript mark (latex.ltx:17702 `\footref` → `\@footnotemark`; Perl gives `B<sup><ref labelref="LABEL:f"/></sup>`).
+    Trigger: `\documentclass{article}\begin{document}A\footnote{x\label{f}} B\footref{f}\end{document}` (pdflatex "A¹ B¹").
+    1907.09358 S4.SS1.SSS2.Px1.p1 (12 marks), ar5iv issue 7 (AR5IVCHK9); 1
+  - HDOTSFORROW — [post/css] a matrix row holding only `\hdotsfor` collapses to the dots' height (ar5iv.css `mtd{padding:.1rem}`,
+    no `rowspacing`/strut on the `<mtable>`), so the dots overlap the row above (math/9902004 Theorem 21, S3.Ex5.m1; ar5iv issue
+    400; the PDF draws one dotted row). Trigger guess `$$\begin{pmatrix}a&b\\c&d\\\hdotsfor2\\e&f\end{pmatrix}$$`; 1
+  - REVTEXARTICLE — [binding, PERL-ORIGIN] the revtex4-1 binding loads `article` (Perl revtex4-1.cls.ltxml:56, revtex4_1_cls.rs:131;
+    the real class has no `\LoadClass`), so `\@ifclassloaded{article}` is true under revtex/AIAA and a paper that picks its
+    title block by class takes the article branch (1601.00042: mixed-case title upper-cased, affiliations lost; ar5iv issue
+    221). Trigger: `\documentclass{revtex4-1}\makeatletter\begin{document}\@ifclassloaded{article}{A}{N}\end{document}`
+    (Perl A, pdflatex N). Load article's machinery without stamping `\ver@article.cls`; MED risk (revtex papers that probe); 2
+  - UNDERLINECSS — [ar5iv-css] `ltx_underline` has no rule in the pinned ar5iv.css 0.9.6, so `\underline{…}` in text shows
+    nothing where a caption says "underlined" (2405.04517 S4.T1). One rule in ar5iv-css (DG reviews CSS); 1
+
 v0.8.2:
 
   - ALIGNLINEGLUE — [kernel] v0.8.2: alignment rows stack by height+depth+padding (normalize.rs:986-1010, Perl Alignment.pm:603-614); TeX
