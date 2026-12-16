@@ -1,0 +1,14 @@
+% mechanism: main-file detection of an archive or directory input (main_tex.rs main_tex_in): among the tied
+%   `\documentclass` candidates with no `.bbl`, a file whose `\input` file holds the `\begin{document}` is a document,
+%   not a preamble, so it keeps the tie with a template beside it (OXIDIZED_DESIGN_DIVERGENCES #1306)
+% witness: none on arXiv yet (synthetic); its `.bbl`-backed sibling is 2407.16897, where the self-contained file wins
+%   (the input-borne guide does not compile under pdflatex); also the review's r1 `\input{./body}`, r3 `\import`, r6 a chain
+% oracle:  pdflatex -no-shell-escape on this file as `main.tex` in the layout: "CHOSE-MAIN", 0 "!" lines
+% engines: rust=GREEN perl=GREEN (Pack.pm's common-name rule picks main.tex, Util/Pack.pm:208-210) (2026-12-16)
+% layout:  this file as `main.tex`, `body.tex` holding `\begin{document}` `CHOSE-MAIN` `\end{document}`, and
+%   `template.tex`, a full article printing `CHOSE-TEMPLATE`; no `.bbl`
+% expect:  main.tex converted: CHOSE-MAIN, 0 errors, 0 warnings (round 0 of MAINPICK: template.tex, CHOSE-TEMPLATE)
+% status:  GREEN; guard `main_tex::tests::a_preamble_with_its_own_documentclass_is_not_the_main` ("an input file
+%   holds it")
+\documentclass{article}
+\input{body}

@@ -2481,8 +2481,11 @@ impl InputFailure {
       (category, object, message)
     } else if reason.starts_with("No .tex files") {
       ("invalid", "no_tex_source", reason)
-    } else {
+    } else if reason.starts_with("No viable") {
       ("invalid", "no_viable_tex", reason)
+    } else {
+      // A message the finder does not give today: Perl's category for a source with no main file.
+      ("invalid", "empty_input", reason)
     };
     InputFailure {
       category: category.into(),

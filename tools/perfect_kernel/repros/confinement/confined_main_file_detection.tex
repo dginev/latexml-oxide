@@ -1,5 +1,5 @@
 % mechanism: input confinement (OXIDIZED_DESIGN_DIVERGENCES #1183) in the main-file detection of a directory input
-%   (main_tex.rs find_top_level_texs / find_main_tex, cortex_worker's find_main_tex): confined, a candidate `.tex`
+%   (main_tex.rs find_top_level_texs / find_main_tex, which cortex_worker calls): confined, a candidate `.tex`
 %   or its sibling `.bbl` counts only when it opens inside the folder; unconfined, a link is followed as Perl's
 %   detection follows it (Util/Pack.pm detect_source)
 % witness: synthetic

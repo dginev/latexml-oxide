@@ -8,6 +8,7 @@ use std::{
   fs::File,
   io,
   io::{BufReader, prelude::*},
+  path::Path,
   rc::Rc,
   str,
   sync::LazyLock,
@@ -335,6 +336,21 @@ pub fn decode_byte_mouth_runs(s: &str) -> std::borrow::Cow<'_, str> {
   }
   decode_byte_run(&mut run, &mut out);
   std::borrow::Cow::Owned(out)
+}
+
+/// Whether the file `path` reads as binary, Perl's `-B` test: more than a third of its first 512 bytes are NUL or
+/// control bytes other than tab, newline, return and escape. False for an empty or unreadable file. Shared by the
+/// mouth, which refuses such a file (Mouth/file.pm:37), and the main-file detection, whose any-name pass skips one.
+pub fn appears_binary(path: &Path) -> bool {
+  let mut buf = [0u8; 512];
+  let Ok(n) = File::open(path).and_then(|mut f| f.read(&mut buf)) else {
+    return false;
+  };
+  let non_text = buf[..n]
+    .iter()
+    .filter(|&&b| b == 0 || (b < 0x20 && b != b'\n' && b != b'\r' && b != b'\t' && b != 0x1b))
+    .count();
+  n > 0 && non_text * 3 > n
 }
 
 /// The value holding utf8.def's undeclared-character error installed for `ch` (utf8_def.rs), which only that
@@ -728,34 +744,17 @@ impl Mouth {
           // Every opened source file raises the runaway-token backstop in
           // proportion (see `gullet::scale_token_limit_to_source`).
           crate::gullet::scale_token_limit_to_source(meta.len());
-          // Check for binary file (non-empty and appears binary)
-          // Perl's -B heuristic: check first block for high proportion of non-text bytes
-          if meta.len() > 0
-            && let Ok(mut f) = File::open(pathname)
-          {
-            let mut buf = [0u8; 512];
-            if let Ok(n) = f.read(&mut buf)
-              && n > 0
-            {
-              let non_text = buf[..n]
-                .iter()
-                .filter(|&&b| {
-                  b == 0 || (b < 0x20 && b != b'\n' && b != b'\r' && b != b'\t' && b != 0x1b)
-                })
-                .count();
-              if non_text * 3 > n {
-                // High ratio of non-text bytes — likely binary
-                Error!(
-                  "invalid",
-                  "binary",
-                  s!("Input file {} appears to be binary. Ignoring.", pathname),
-                  "",
-                  "",
-                  self.get_location()
-                );
-                return Ok(());
-              }
-            }
+          // Perl Mouth/file.pm:37 `(!-z $pathname) && (-B $pathname)`.
+          if meta.len() > 0 && appears_binary(Path::new(pathname)) {
+            Error!(
+              "invalid",
+              "binary",
+              s!("Input file {} appears to be binary. Ignoring.", pathname),
+              "",
+              "",
+              self.get_location()
+            );
+            return Ok(());
           }
         },
       }

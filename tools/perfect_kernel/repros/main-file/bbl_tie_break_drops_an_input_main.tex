@@ -1,0 +1,14 @@
+% mechanism: main-file detection of an archive or directory input (main_tex.rs main_tex_in): among tied
+%   `\documentclass` candidates that ship a `.bbl`, only a file holding its own `\begin{document}` counts as a
+%   document, an empirical tie-break (OXIDIZED_DESIGN_DIVERGENCES #1306); a main whose `\begin{document}` sits in its
+%   `\input` file loses to a template whose own `.bbl` says nothing of which file is the main
+% witness: none on arXiv (synthetic, the MAINPICK delta review's r5); the tie-break is fitted to 2407.16897, whose
+%   input-borne guide does not compile under pdflatex
+% oracle:  pdflatex -no-shell-escape on this file as `main.tex` in the layout: "CHOSE-MAIN", 0 "!" lines
+% engines: rust=RED perl=GREEN (Pack.pm's common-name rule picks main.tex, Util/Pack.pm:208-210) (2026-12-16)
+% layout:  this file as `main.tex`, `body.tex` holding `\begin{document}` `CHOSE-MAIN` `\end{document}`,
+%   `template.tex`, a full article printing `CHOSE-TEMPLATE`, and empty `main.bbl` and `template.bbl`
+% expect:  main.tex converted: CHOSE-MAIN, 0 errors, 0 warnings (ours: template.tex, CHOSE-TEMPLATE)
+% status:  RED, no guard; row MAINBBLINPUT
+\documentclass{article}
+\input{body}

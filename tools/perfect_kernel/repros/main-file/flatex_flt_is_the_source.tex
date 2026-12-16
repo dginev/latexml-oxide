@@ -1,0 +1,14 @@
+% flatex input: [main.tex]
+% mechanism: main-file detection of an archive or directory input (main_tex.rs main_tex_in, which cortex_worker calls):
+%   when no file has a TeX extension (`.tex`, `.txt`, `.ltx`) nor Perl's fallback name (none, or 4+ characters), a
+%   LaTeX document of any name is a candidate, as arXiv guesses a file's type from its content
+% witness: 1606.05250 (flatex's main.flt beside main.bbl; ar5iv issue 537)
+% oracle:  pdflatex -no-shell-escape main.flt (this file renamed): "CHOSE-FLT", 0 "!" lines; arXiv compiled the paper
+% engines: rust=GREEN perl=RED (Util/Pack/Dir.pm:44-48, Zip.pm:60-63 take names only: no source, Fatal) (2026-12-16)
+% layout:  an archive of this file as `main.flt`, an empty `main.bbl` and a `x.sty` holding `\def\x{}`
+% expect:  main.flt converted: CHOSE-FLT, 0 errors, 0 warnings (base: Fatal:invalid:no_tex_source)
+% status:  GREEN
+\documentclass{article}
+\begin{document}
+CHOSE-FLT
+\end{document}
