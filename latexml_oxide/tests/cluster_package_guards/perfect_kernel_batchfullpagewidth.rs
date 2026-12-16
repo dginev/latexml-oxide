@@ -70,7 +70,8 @@ fn fullpage_options_set_the_text_width_in_svg_pictures() {
 }
 
 /// A `\textwidth` graphic in a tikzpicture node is fullpage's width, and the svg the PDF's size: 469.75502pt is 650px
-/// at the converter's 100/72.27 px per pt (2211.09760 Fig. 1: the note's anchor and the arrow are placed in cm over
+/// at the converter's 100/72.27 px per pt, the viewBox, and the svg is sized in root em of the 11pt body (650px ×
+/// 72.27/100 / 10.95pt = 42.901em, OD-1300) (2211.09760 Fig. 1: the note's anchor and the arrow are placed in cm over
 /// it). Red (MAIN1323): `width=360.0pt`, the svg 498.13 x 373.6.
 #[test]
 fn fullpage_sizes_a_graphic_in_a_tikzpicture() {
@@ -83,7 +84,7 @@ fn fullpage_sizes_a_graphic_in_a_tikzpicture() {
   assert_eq!(
     svg.find_iter(&xml).map(|m| m.as_str()).collect::<Vec<_>>(),
     vec![
-      r#"<svg:svg height="487.5" overflow="visible" version="1.1" viewBox="0 0 650 487.5" width="650">"#
+      r#"<svg:svg height="32.175em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 650 487.5" width="42.901em">"#
     ],
     "{xml}"
   );
