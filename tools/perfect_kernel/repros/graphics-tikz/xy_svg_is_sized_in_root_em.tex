@@ -1,0 +1,17 @@
+% witness: the xy-pic twin of 2210.05420's pgf pictures: every \xymatrix drew at 0.865 of its size
+% oracle:  pdflatex 0 errors: BOX wd=51.5868pt ht=9.83331pt dp=3.0pt
+% engines: rust MAIN1325 0 errors, width="71.38" height="17.76" style="vertical-align:-7.610350076103501px";
+%          SVGPXEM r2 0 errors, 5.16em / 5.85em with style="vertical-align:-0.55em" (no root pin);
+%          perl 0.8.8 latexml 0 errors, width="5.16em" height="1.28em" style="vertical-align:-7.61px"
+%          (xy.tex.ltxml:97-104; the px shift in an em svg, KNOWN_PERL_ERRORS #1449)
+% expect:  0 errors; width="5.16em" height="1.28em" style="font-size:1rem;vertical-align:-0.55em" (TeX size over the
+%          10pt root em), the \Large one 5.84em x 1.58em; viewBox in px
+% status:  RED (SVGPXEM r2) -> GREEN
+\documentclass{article}
+\usepackage[all]{xy}
+\newsavebox\bx
+\begin{document}
+\sbox\bx{$\xymatrix{A\ar[r]&B}$}%
+\typeout{BOX wd=\the\wd\bx\space ht=\the\ht\bx\space dp=\the\dp\bx}
+Text $\xymatrix{A\ar[r]&B}$ here, {\Large $\xymatrix{A\ar[r]&B}$}.
+\end{document}

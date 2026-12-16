@@ -101,7 +101,7 @@ fn pnas_new_dates_dropcap_and_tikz() {
     &xml,
     "para",
     &[r#"xml:id="p1""#],
-    r##"<para xml:id="p1"><p xml:id="p1.1">This paper.<picture height="1" width="39.92" xml:id="p1.pic1"><svg:svg height="1" overflow="visible" version="1.1" viewBox="0 0 39.92 1" width="39.92"><svg:g fill="#000000" stroke="#000000" stroke-width="0.4pt" transform="translate(0,1) matrix(1 0 0 -1 0 0) translate(0.28,0) translate(0,0.28)"><svg:path d="M 0 0 L 39.37 0" style="fill:none"/></svg:g></svg:svg></picture></p></para>"##,
+    r##"<para xml:id="p1"><p xml:id="p1.1">This paper.<picture height="1" width="39.92" xml:id="p1.pic1"><svg:svg height="0.072em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 39.92 1" width="2.885em"><svg:g fill="#000000" stroke="#000000" stroke-width="0.4pt" transform="translate(0,1) matrix(1 0 0 -1 0 0) translate(0.28,0) translate(0,0.28)"><svg:path d="M 0 0 L 39.37 0" style="fill:none"/></svg:g></svg:svg></picture></p></para>"##,
   );
   assert_eq!(xml.matches("<para ").count(), 1, "{xml}");
   assert_eq!(xml.matches("<picture ").count(), 1, "{xml}");

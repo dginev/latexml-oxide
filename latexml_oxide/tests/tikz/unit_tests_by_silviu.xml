@@ -16,7 +16,7 @@
     <para xml:id="S1.p1">
       <p>Rectangles
 <picture height="6.51" width="12.47" xml:id="S1.p1.pic1">
-          <svg:svg height="6.51" overflow="visible" version="1.1" viewBox="0 0 12.47 6.51" width="12.47">
+          <svg:svg height="0.47em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 12.47 6.51" width="0.901em">
             <svg:g fill="#000000" stroke="#000000" stroke-width="0.4pt" transform="translate(0,6.51) matrix(1 0 0 -1 0 0) translate(0.28,0) translate(0,0.28)">
               <svg:path d="M 0 0 h 11.92 v 5.96 h -11.92 Z" style="fill:none"/>
             </svg:g>
@@ -24,7 +24,7 @@
         </picture>
 and
 <picture height="6.51" width="12.47" xml:id="S1.p1.pic2">
-          <svg:svg height="6.51" overflow="visible" version="1.1" viewBox="0 0 12.47 6.51" width="12.47">
+          <svg:svg height="0.47em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 12.47 6.51" width="0.901em">
             <svg:g fill="#000000" stroke="#000000" stroke-width="0.4pt" transform="translate(0,6.51) matrix(1 0 0 -1 0 0) translate(0.28,0) translate(0,-5.68)">
               <svg:path d="M 0 5.96 h 11.92 v 5.96 h -11.92 Z" style="fill:none"/>
             </svg:g>
@@ -32,7 +32,7 @@ and
         </picture>.
 Inline
 <picture height="12.47" width="12.47" xml:id="S1.p1.pic3">
-          <svg:svg height="12.47" overflow="visible" version="1.1" viewBox="0 0 12.47 12.47" width="12.47">
+          <svg:svg height="0.901em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 12.47 12.47" width="0.901em">
             <svg:g fill="#000000" stroke="#000000" stroke-width="0.4pt" transform="translate(0,12.47) matrix(1 0 0 -1 0 0) translate(6.23,0) translate(0,6.23)">
               <svg:path d="M 5.96 0 C 5.96 3.29 3.29 5.96 0 5.96 C -3.29 5.96 -5.96 3.29 -5.96 0 C -5.96 -3.29 -3.29 -5.96 0 -5.96 C 3.29 -5.96 5.96 -3.29 5.96 0 Z M 0 0" style="fill:none"/>
             </svg:g>
@@ -50,7 +50,7 @@ Hello</p>
     <title><tag close=" ">2</tag>Scopes</title>
     <para xml:id="S2.p1">
       <picture height="14.68" width="49.32" xml:id="S2.p1.pic1">
-        <svg:svg height="14.68" overflow="visible" version="1.1" viewBox="0 0 49.32 14.68" width="49.32">
+        <svg:svg height="1.061em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 49.32 14.68" width="3.564em">
           <svg:g fill="#000000" stroke="#000000" transform="translate(0,14.68) matrix(1 0 0 -1 0 0) translate(1.38,0) translate(0,1.38)">
             <svg:g stroke-width="2.0pt">
               <svg:path d="M 0 0 h 11.92 v 11.92 h -11.92 Z" style="fill:none"/>
@@ -76,7 +76,7 @@ Hello</p>
     </para>
     <para xml:id="S3.p2">
       <picture height="79.02" width="121.02" xml:id="S3.p2.pic1">
-        <svg:svg height="79.02" overflow="visible" version="1.1" viewBox="0 0 121.02 79.02" width="121.02">
+        <svg:svg height="5.711em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 121.02 79.02" width="8.746em">
           <svg:g transform="translate(0,79.02) matrix(1 0 0 -1 0 0) translate(2.77,0) translate(0,0.14)">
             <svg:g color="#808080" fill="#808080" stroke="#808080" stroke-width="0.2pt">
               <svg:path d="M 0 0 M 0 0 L 118.11 0 M 0 39.37 L 118.11 39.37 M 0 78.73 L 118.11 78.73 M 0 0 L 0 78.74 M 39.37 0 L 39.37 78.74 M 78.74 0 L 78.74 78.74 M 118.1 0 L 118.1 78.74 M 118.11 78.74" style="fill:none"/>
@@ -88,7 +88,7 @@ Hello</p>
         </svg:svg>
       </picture>
       <picture height="81.65" width="121.02" xml:id="S3.p2.pic2">
-        <svg:svg height="81.65" overflow="visible" version="1.1" viewBox="0 0 121.02 81.65" width="121.02">
+        <svg:svg height="5.901em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 121.02 81.65" width="8.746em">
           <svg:g transform="translate(0,81.65) matrix(1 0 0 -1 0 0) translate(2.77,0) translate(0,2.77)">
             <svg:g color="#808080" fill="#808080" stroke="#808080" stroke-width="0.2pt">
               <svg:path d="M 0 0 M 0 0 L 118.11 0 M 0 39.37 L 118.11 39.37 M 0 78.73 L 118.11 78.73 M 0 0 L 0 78.74 M 39.37 0 L 39.37 78.74 M 78.74 0 L 78.74 78.74 M 118.1 0 L 118.1 78.74 M 118.11 78.74" style="fill:none"/>
@@ -100,7 +100,7 @@ Hello</p>
         </svg:svg>
       </picture>
       <picture height="81.65" width="121.02" xml:id="S3.p2.pic3">
-        <svg:svg height="81.65" overflow="visible" version="1.1" viewBox="0 0 121.02 81.65" width="121.02">
+        <svg:svg height="5.901em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 121.02 81.65" width="8.746em">
           <svg:g transform="translate(0,81.65) matrix(1 0 0 -1 0 0) translate(2.77,0) translate(0,2.77)">
             <svg:g color="#808080" fill="#808080" stroke="#808080" stroke-width="0.2pt">
               <svg:path d="M 0 0 M 0 0 L 118.11 0 M 0 39.37 L 118.11 39.37 M 0 78.73 L 118.11 78.73 M 0 0 L 0 78.74 M 39.37 0 L 39.37 78.74 M 78.74 0 L 78.74 78.74 M 118.1 0 L 118.1 78.74 M 118.11 78.74" style="fill:none"/>
@@ -117,7 +117,7 @@ Hello</p>
     </para>
     <para xml:id="S3.p4">
       <picture height="79.29" width="118.39" xml:id="S3.p4.pic1">
-        <svg:svg height="79.29" overflow="visible" version="1.1" viewBox="0 0 118.39 79.29" width="118.39">
+        <svg:svg height="5.73em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 118.39 79.29" width="8.556em">
           <svg:g transform="translate(0,79.29) matrix(1 0 0 -1 0 0) translate(0.14,0) translate(0,0.28)">
             <svg:g color="#808080" fill="#808080" stroke="#808080" stroke-width="0.2pt">
               <svg:path d="M 0 0 M 0 0 L 118.11 0 M 0 39.37 L 118.11 39.37 M 0 78.73 L 118.11 78.73 M 0 0 L 0 78.74 M 39.37 0 L 39.37 78.74 M 78.74 0 L 78.74 78.74 M 118.1 0 L 118.1 78.74 M 118.11 78.74" style="fill:none"/>
@@ -129,7 +129,7 @@ Hello</p>
         </svg:svg>
       </picture>
       <picture height="79.29" width="118.39" xml:id="S3.p4.pic2">
-        <svg:svg height="79.29" overflow="visible" version="1.1" viewBox="0 0 118.39 79.29" width="118.39">
+        <svg:svg height="5.73em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 118.39 79.29" width="8.556em">
           <svg:g transform="translate(0,79.29) matrix(1 0 0 -1 0 0) translate(0.14,0) translate(0,0.28)">
             <svg:g color="#808080" fill="#808080" stroke="#808080" stroke-width="0.2pt">
               <svg:path d="M 0 0 M 0 0 L 118.11 0 M 0 39.37 L 118.11 39.37 M 0 78.73 L 118.11 78.73 M 0 0 L 0 78.74 M 39.37 0 L 39.37 78.74 M 78.74 0 L 78.74 78.74 M 118.1 0 L 118.1 78.74 M 118.11 78.74" style="fill:none"/>
@@ -144,7 +144,7 @@ Hello</p>
         </svg:svg>
       </picture>
       <picture height="101.33" width="121.02" xml:id="S3.p4.pic3">
-        <svg:svg height="101.33" overflow="visible" version="1.1" viewBox="0 0 121.02 101.33" width="121.02">
+        <svg:svg height="7.323em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 121.02 101.33" width="8.746em">
           <svg:g transform="translate(0,101.33) matrix(1 0 0 -1 0 0) translate(2.77,0) translate(0,22.45)">
             <svg:g color="#808080" fill="#808080" stroke="#808080" stroke-width="0.2pt">
               <svg:path d="M 0 0 M 0 0 L 118.11 0 M 0 39.37 L 118.11 39.37 M 0 78.73 L 118.11 78.73 M 0 0 L 0 78.74 M 39.37 0 L 39.37 78.74 M 78.74 0 L 78.74 78.74 M 118.1 0 L 118.1 78.74 M 118.11 78.74" style="fill:none"/>
@@ -161,7 +161,7 @@ Hello</p>
     </para>
     <para xml:id="S3.p6">
       <picture height="55.08" width="55.08" xml:id="S3.p6.pic1">
-        <svg:svg height="55.08" overflow="visible" version="1.1" viewBox="0 0 55.08 55.08" width="55.08">
+        <svg:svg height="3.981em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 55.08 55.08" width="3.981em">
           <svg:g fill="#000000" stroke="#000000" transform="translate(0,55.08) matrix(1 0 0 -1 0 0) translate(15.43,0) translate(0,15.43)">
             <svg:g stroke-width="0.4pt">
               <svg:path d="M 0 0 L -14.71 -14.71" style="fill:none"/>
@@ -181,7 +181,7 @@ Hello</p>
         </svg:svg>
       </picture>
       <picture height="88.13" width="86.98" xml:id="S3.p6.pic2">
-        <svg:svg height="88.13" overflow="visible" version="1.1" viewBox="0 0 86.98 88.13" width="86.98">
+        <svg:svg height="6.369em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 86.98 88.13" width="6.286em">
           <svg:g fill="#000000" stroke="#000000" stroke-width="0.4pt" transform="translate(0,88.13) matrix(1 0 0 -1 0 0) translate(30.81,0) translate(0,30.62)">
             <svg:path d="M 0 0 L 38.73 0" style="fill:none"/>
             <svg:g stroke-dasharray="none" stroke-dashoffset="0.0pt" stroke-linecap="round" stroke-linejoin="round" stroke-width="0.31999pt" transform="matrix(1.0 0.0 0.0 1.0 38.73 0)">
@@ -212,7 +212,7 @@ Hello</p>
         </svg:svg>
       </picture>
       <picture height="84.46" width="83.3" xml:id="S3.p6.pic3">
-        <svg:svg height="84.46" overflow="visible" version="1.1" viewBox="0 0 83.3 84.46" width="83.3">
+        <svg:svg height="6.104em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 83.3 84.46" width="6.02em">
           <svg:g fill="#BFBFBF" stroke="#000000" stroke-width="0.4pt" transform="translate(0,84.46) matrix(1 0 0 -1 0 0) translate(41.65,0) translate(0,42.23)">
             <svg:path d="M 15.16 15.16 L 15.16 15.16 L 18.13 24.22 L 14.64 24.83 Z M 15.16 15.16 L 15.16 15.16 L 21.19 22.45 L 18.13 24.22 Z M 15.16 15.16 L 15.16 15.16 L 23.47 19.74 L 21.19 22.45 Z M 15.16 15.16 L 15.16 15.16 L 24.68 16.41 L 23.47 19.74 Z M 15.16 15.16 L 15.16 15.16 L 24.68 12.87 L 24.68 16.41 Z M 15.16 15.16 L 15.16 15.16 L 23.47 9.55 L 24.68 12.87 Z M 15.16 15.16 L 15.16 15.16 L 21.19 6.84 L 23.47 9.55 Z M 15.16 15.16 L 15.16 15.16 L 18.13 5.07 L 21.19 6.84 Z M 15.16 15.16 L 15.16 15.16 L 14.64 4.45 L 18.13 5.07 Z M 15.16 15.16 L 15.16 15.16 L 11.16 5.07 L 14.64 4.45 Z M 15.16 15.16 L 15.16 15.16 L 8.09 6.84 L 11.16 5.07 Z M 15.16 15.16 L 15.16 15.16 L 5.82 9.55 L 8.09 6.84 Z M 15.16 15.16 L 15.16 15.16 L 4.61 12.87 L 5.82 9.55 Z M 15.16 15.16 L 15.16 15.16 L 4.61 16.41 L 4.61 12.87 Z M 15.16 15.16 L 15.16 15.16 L 5.82 19.74 L 4.61 16.41 Z M 15.16 15.16 L 15.16 15.16 L 8.09 22.45 L 5.82 19.74 Z M 15.16 15.16 L 15.16 15.16 L 11.16 24.22 L 8.09 22.45 Z M 15.16 15.16 L 15.16 15.16 L 14.64 24.83 L 11.16 24.22 Z M 15.16 15.16 L 15.16 15.16 L 18.13 24.22 L 14.64 24.83 Z"/>
             <svg:path d="M 14.64 24.83 L 18.13 24.22 L 19.86 31.62 L 13.13 32.81 Z M 18.13 24.22 L 21.19 22.45 L 25.78 28.21 L 19.86 31.62 Z M 21.19 22.45 L 23.47 19.74 L 30.17 22.97 L 25.78 28.21 Z M 23.47 19.74 L 24.68 16.41 L 32.51 16.54 L 30.17 22.97 Z M 24.68 16.41 L 24.68 12.87 L 32.51 9.71 L 32.51 16.54 Z M 24.68 12.87 L 23.47 9.55 L 30.17 3.28 L 32.51 9.71 Z M 23.47 9.55 L 21.19 6.84 L 25.78 -1.95 L 30.17 3.28 Z M 21.19 6.84 L 18.13 5.07 L 19.86 -5.37 L 25.78 -1.95 Z M 18.13 5.07 L 14.64 4.45 L 13.13 -6.56 L 19.86 -5.37 Z M 14.64 4.45 L 11.16 5.07 L 6.39 -5.37 L 13.13 -6.56 Z M 11.16 5.07 L 8.09 6.84 L 0.47 -1.95 L 6.39 -5.37 Z M 8.09 6.84 L 5.82 9.55 L -3.92 3.28 L 0.47 -1.95 Z M 5.82 9.55 L 4.61 12.87 L -6.26 9.71 L -3.92 3.28 Z M 4.61 12.87 L 4.61 16.41 L -6.26 16.54 L -6.26 9.71 Z M 4.61 16.41 L 5.82 19.74 L -3.92 22.97 L -6.26 16.54 Z M 5.82 19.74 L 8.09 22.45 L 0.47 28.21 L -3.92 22.97 Z M 8.09 22.45 L 11.16 24.22 L 6.39 31.62 L 0.47 28.21 Z M 11.16 24.22 L 14.64 24.83 L 13.13 32.81 L 6.39 31.62 Z M 14.64 24.83 L 18.13 24.22 L 19.86 31.62 L 13.13 32.81 Z"/>
@@ -232,7 +232,7 @@ Hello</p>
     </para>
     <para xml:id="S3.p8">
       <picture height="79.02" width="118.39" xml:id="S3.p8.pic1">
-        <svg:svg height="79.02" overflow="visible" version="1.1" viewBox="0 0 118.39 79.02" width="118.39">
+        <svg:svg height="5.711em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 118.39 79.02" width="8.556em">
           <svg:g transform="translate(0,79.02) matrix(1 0 0 -1 0 0) translate(0.14,0) translate(0,0.14)">
             <svg:g color="#808080" fill="#808080" stroke="#808080" stroke-width="0.2pt">
               <svg:path d="M 0 0 M 0 0 L 118.11 0 M 0 39.37 L 118.11 39.37 M 0 78.73 L 118.11 78.73 M 0 0 L 0 78.74 M 39.37 0 L 39.37 78.74 M 78.74 0 L 78.74 78.74 M 118.1 0 L 118.1 78.74 M 118.11 78.74" style="fill:none"/>
@@ -244,7 +244,7 @@ Hello</p>
         </svg:svg>
       </picture>
       <picture height="81.65" width="118.39" xml:id="S3.p8.pic2">
-        <svg:svg height="81.65" overflow="visible" version="1.1" viewBox="0 0 118.39 81.65" width="118.39">
+        <svg:svg height="5.901em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 118.39 81.65" width="8.556em">
           <svg:g transform="translate(0,81.65) matrix(1 0 0 -1 0 0) translate(0.14,0) translate(0,2.77)">
             <svg:g color="#808080" fill="#808080" stroke="#808080" stroke-width="0.2pt">
               <svg:path d="M 0 0 M 0 0 L 118.11 0 M 0 39.37 L 118.11 39.37 M 0 78.73 L 118.11 78.73 M 0 0 L 0 78.74 M 39.37 0 L 39.37 78.74 M 78.74 0 L 78.74 78.74 M 118.1 0 L 118.1 78.74 M 118.11 78.74" style="fill:none"/>
@@ -256,7 +256,7 @@ Hello</p>
         </svg:svg>
       </picture>
       <picture height="79.02" width="121.02" xml:id="S3.p8.pic3">
-        <svg:svg height="79.02" overflow="visible" version="1.1" viewBox="0 0 121.02 79.02" width="121.02">
+        <svg:svg height="5.711em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 121.02 79.02" width="8.746em">
           <svg:g transform="translate(0,79.02) matrix(1 0 0 -1 0 0) translate(2.77,0) translate(0,0.14)">
             <svg:g color="#808080" fill="#808080" stroke="#808080" stroke-width="0.2pt">
               <svg:path d="M 0 0 M 0 0 L 118.11 0 M 0 39.37 L 118.11 39.37 M 0 78.73 L 118.11 78.73 M 0 0 L 0 78.74 M 39.37 0 L 39.37 78.74 M 78.74 0 L 78.74 78.74 M 118.1 0 L 118.1 78.74 M 118.11 78.74" style="fill:none"/>
@@ -268,7 +268,7 @@ Hello</p>
         </svg:svg>
       </picture>
       <picture height="79.02" width="118.39" xml:id="S3.p8.pic4">
-        <svg:svg height="79.02" overflow="visible" version="1.1" viewBox="0 0 118.39 79.02" width="118.39">
+        <svg:svg height="5.711em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 118.39 79.02" width="8.556em">
           <svg:g transform="translate(0,79.02) matrix(1 0 0 -1 0 0) translate(0.14,0) translate(0,0.14)">
             <svg:g color="#808080" fill="#808080" stroke="#808080" stroke-width="0.2pt">
               <svg:path d="M 0 0 M 0 0 L 118.11 0 M 0 39.37 L 118.11 39.37 M 0 78.73 L 118.11 78.73 M 0 0 L 0 78.74 M 39.37 0 L 39.37 78.74 M 78.74 0 L 78.74 78.74 M 118.1 0 L 118.1 78.74 M 118.11 78.74" style="fill:none"/>
@@ -285,7 +285,7 @@ Hello</p>
     </para>
     <para xml:id="S3.p10">
       <picture height="107.34" width="121.71" xml:id="S3.p10.pic1">
-        <svg:svg height="107.34" overflow="visible" version="1.1" viewBox="0 0 121.71 107.34" width="121.71">
+        <svg:svg height="7.758em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 121.71 107.34" width="8.796em">
           <svg:g transform="translate(0,107.34) matrix(1 0 0 -1 0 0) translate(3.46,0) translate(0,4.46)">
             <svg:g color="#808080" fill="#808080" stroke="#808080" stroke-width="0.2pt">
               <svg:path d="M 0 0 M 0 0 L 118.11 0 M 0 39.37 L 118.11 39.37 M 0 78.73 L 118.11 78.73 M 0 0 L 0 78.74 M 39.37 0 L 39.37 78.74 M 78.74 0 L 78.74 78.74 M 118.1 0 L 118.1 78.74 M 118.11 78.74" style="fill:none"/>
@@ -315,7 +315,7 @@ Hello</p>
         </svg:svg>
       </picture>
       <picture height="79.44" width="128.38" xml:id="S3.p10.pic2">
-        <svg:svg height="79.44" overflow="visible" version="1.1" viewBox="0 0 128.38 79.44" width="128.38">
+        <svg:svg height="5.741em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 128.38 79.44" width="9.278em">
           <svg:g transform="translate(0,79.44) matrix(1 0 0 -1 0 0) translate(9.99,0) translate(0,0.42)">
             <svg:g color="#808080" fill="#808080" stroke="#808080" stroke-width="0.2pt">
               <svg:path d="M 0 0 M 0 0 L 118.11 0 M 0 39.37 L 118.11 39.37 M 0 78.73 L 118.11 78.73 M 0 0 L 0 78.74 M 39.37 0 L 39.37 78.74 M 78.74 0 L 78.74 78.74 M 118.1 0 L 118.1 78.74 M 118.11 78.74" style="fill:none"/>
@@ -339,7 +339,7 @@ Hello</p>
         </svg:svg>
       </picture>
       <picture height="87.66" width="132.02" xml:id="S3.p10.pic3">
-        <svg:svg height="87.66" overflow="visible" version="1.1" viewBox="0 0 132.02 87.66" width="132.02">
+        <svg:svg height="6.335em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 132.02 87.66" width="9.541em">
           <svg:g transform="translate(0,87.66) matrix(1 0 0 -1 0 0) translate(10.45,0) translate(0,4.46)">
             <svg:g color="#808080" fill="#808080" stroke="#808080" stroke-width="0.2pt">
               <svg:path d="M 0 0 M 0 0 L 118.11 0 M 0 39.37 L 118.11 39.37 M 0 78.73 L 118.11 78.73 M 0 0 L 0 78.74 M 39.37 0 L 39.37 78.74 M 78.74 0 L 78.74 78.74 M 118.1 0 L 118.1 78.74 M 118.11 78.74" style="fill:none"/>
@@ -371,7 +371,7 @@ Hello</p>
     </para>
     <para xml:id="S3.p12">
       <picture height="108.68" width="121.02" xml:id="S3.p12.pic1">
-        <svg:svg height="108.68" overflow="visible" version="1.1" viewBox="0 0 121.02 108.68" width="121.02">
+        <svg:svg height="7.854em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 121.02 108.68" width="8.746em">
           <svg:g transform="translate(0,108.68) matrix(1 0 0 -1 0 0) translate(42.14,0) translate(0,49.49)">
             <svg:g color="#808080" fill="#808080" stroke="#808080" stroke-width="0.2pt">
               <svg:path d="M 0 0 M 0 0 L 78.74 0 M 0 39.37 L 78.74 39.37 M 0 0 L 0 59.06 M 39.37 0 L 39.37 59.06 M 78.73 0 L 78.73 59.06 M 78.74 59.06" style="fill:none"/>
@@ -387,7 +387,7 @@ Hello</p>
         </svg:svg>
       </picture>
       <picture height="108.68" width="118.53" xml:id="S3.p12.pic2">
-        <svg:svg height="108.68" overflow="visible" version="1.1" viewBox="0 0 118.53 108.68" width="118.53">
+        <svg:svg height="7.854em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 118.53 108.68" width="8.566em">
           <svg:g transform="translate(0,108.68) matrix(1 0 0 -1 0 0) translate(39.65,0) translate(0,49.49)">
             <svg:g color="#808080" fill="#808080" stroke="#808080" stroke-width="0.2pt">
               <svg:path d="M 0 0 M 0 0 L 78.74 0 M 0 39.37 L 78.74 39.37 M 0 0 L 0 59.06 M 39.37 0 L 39.37 59.06 M 78.73 0 L 78.73 59.06 M 78.74 59.06" style="fill:none"/>
@@ -408,7 +408,7 @@ Hello</p>
     </para>
     <para xml:id="S3.p14">
       <picture height="79.29" width="79.16" xml:id="S3.p14.pic1">
-        <svg:svg height="79.29" overflow="visible" version="1.1" viewBox="0 0 79.16 79.29" width="79.16">
+        <svg:svg height="5.73em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 79.16 79.29" width="5.721em">
           <svg:g transform="translate(0,79.29) matrix(1 0 0 -1 0 0) translate(0.14,0) translate(0,0.28)">
             <svg:g color="#808080" fill="#808080" stroke="#808080" stroke-width="0.2pt">
               <svg:path d="M 0 0 M 0 0 L 78.74 0 M 0 39.37 L 78.74 39.37 M 0 78.73 L 78.74 78.73 M 0 0 L 0 78.74 M 39.37 0 L 39.37 78.74 M 78.73 0 L 78.73 78.74 M 78.74 78.74" style="fill:none"/>
@@ -422,7 +422,7 @@ Hello</p>
         </svg:svg>
       </picture>
       <picture height="118.53" width="110.79" xml:id="S3.p14.pic2">
-        <svg:svg height="118.53" overflow="visible" version="1.1" viewBox="0 0 110.79 118.53" width="110.79">
+        <svg:svg height="8.566em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 110.79 118.53" width="8.007em">
           <svg:g transform="translate(0,118.53) matrix(1 0 0 -1 0 0) translate(19.96,0) translate(0,39.65)">
             <svg:g color="#808080" fill="#808080" stroke="#808080" stroke-width="0.2pt">
               <svg:path d="M 0 0 M 0 0 L 78.74 0 M 0 39.37 L 78.74 39.37 M 0 78.73 L 78.74 78.73 M 0 0 L 0 78.74 M 39.37 0 L 39.37 78.74 M 78.73 0 L 78.73 78.74 M 78.74 78.74" style="fill:none"/>
@@ -436,7 +436,7 @@ Hello</p>
         </svg:svg>
       </picture>
       <picture height="158.03" width="147.48" xml:id="S3.p14.pic3">
-        <svg:svg height="158.03" overflow="visible" version="1.1" viewBox="0 0 147.48 158.03" width="147.48">
+        <svg:svg height="11.421em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 147.48 158.03" width="10.659em">
           <svg:g fill="#000000" stroke="#000000" stroke-width="0.4pt" transform="translate(0,158.03) matrix(1 0 0 -1 0 0) translate(39.65,0) translate(0,79.02)">
             <svg:path d="M 39.37 0 C 39.37 43.49 21.74 78.74 0 78.74 C -21.74 78.74 -39.37 43.49 -39.37 0 C -39.37 -43.49 -21.74 -78.74 0 -78.74 C 21.74 -78.74 39.37 -43.49 39.37 0 Z M 0 0" style="fill:none"/>
             <svg:path d="M 107.56 28.82 L 39.37 68.19 L 0 0 L 68.19 -39.37 Z M 0 0" style="fill:none"/>
@@ -456,7 +456,7 @@ Hello</p>
     <para xml:id="S4.p1">
       <p>General:
 <picture height="179.14" width="348.46" xml:id="S4.p1.pic1">
-          <svg:svg height="179.14" overflow="visible" version="1.1" viewBox="0 0 348.46 179.14" width="348.46">
+          <svg:svg height="12.947em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 348.46 179.14" width="25.184em">
             <svg:g transform="translate(0,179.14) matrix(1 0 0 -1 0 0) translate(39.67,0) translate(0,21.11)">
               <svg:g color="#FF0000" fill="#FF0000" stroke="#FF0000" stroke-width="0.8pt">
                 <svg:path d="M 0 0 L 78.74 39.37 C 78.74 118.11 157.48 78.74 236.22 78.74 M 0 78.74 L 157.48 78.74 L 78.74 157.48 Z" style="fill:none"/>
@@ -486,7 +486,7 @@ Hello</p>
     <para xml:id="S4.p2">
       <p>pgfpath(moveto,lineto,curveto):
 <picture height="39.92" width="158.03" xml:id="S4.p2.pic1">
-          <svg:svg height="39.92" overflow="visible" version="1.1" viewBox="0 0 158.03 39.92" width="158.03">
+          <svg:svg height="2.885em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 158.03 39.92" width="11.421em">
             <svg:g fill="#FFFF00" stroke="#000000" stroke-width="0.4pt" transform="translate(0,39.92) matrix(1 0 0 -1 0 0) translate(0.28,0) translate(0,0.28)">
               <svg:path d="M 0 0 L 39.37 39.37 L 78.74 39.37 C 39.37 39.37 157.48 39.37 118.11 0"/>
             </svg:g>
@@ -496,7 +496,7 @@ Hello</p>
     <para xml:id="S4.p3">
       <p>pgfclosepath:
 <picture height="239.82" width="239.82" xml:id="S4.p3.pic1">
-          <svg:svg height="239.82" overflow="visible" version="1.1" viewBox="0 0 239.82 239.82" width="239.82">
+          <svg:svg height="17.332em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 239.82 239.82" width="17.332em">
             <svg:g transform="translate(0,239.82) matrix(1 0 0 -1 0 0) translate(3.46,0) translate(0,82.2)">
               <svg:g color="#808080" fill="#808080" stroke="#808080" stroke-width="0.2pt">
                 <svg:path d="M 0 0 M 0 0 L 236.22 0 M 0 78.74 L 236.22 78.74 M 0 157.45 L 236.22 157.45 M 0 0 L 0 157.48 M 78.74 0 L 78.74 157.48 M 157.48 0 L 157.48 157.48 M 236.19 0 L 236.19 157.48 M 236.22 157.48" style="fill:none"/>
@@ -511,7 +511,7 @@ Hello</p>
     <para xml:id="S4.p4">
       <p>pgfpath(arc,arcaxes):
 <picture height="157.76" width="275.73" xml:id="S4.p4.pic1">
-          <svg:svg height="157.76" overflow="visible" version="1.1" viewBox="0 0 275.73 157.76" width="275.73">
+          <svg:svg height="11.401em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 275.73 157.76" width="19.927em">
             <svg:g transform="translate(0,157.76) matrix(1 0 0 -1 0 0) translate(0.14,0) translate(0,0.14)">
               <svg:g color="#808080" fill="#808080" stroke="#808080" stroke-width="0.2pt">
                 <svg:path d="M 0 0 M 0 0 L 236.22 0 M 0 78.74 L 236.22 78.74 M 0 157.45 L 236.22 157.45 M 0 0 L 0 157.48 M 78.74 0 L 78.74 157.48 M 157.48 0 L 157.48 157.48 M 236.19 0 L 236.19 157.48 M 236.22 157.48" style="fill:none"/>
@@ -526,7 +526,7 @@ Hello</p>
     <para xml:id="S4.p5">
       <p>pgfpathellipse:
 <picture height="240.75" width="276.01" xml:id="S4.p5.pic1">
-          <svg:svg height="240.75" overflow="visible" version="1.1" viewBox="0 0 276.01 240.75" width="276.01">
+          <svg:svg height="17.399em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 276.01 240.75" width="19.947em">
             <svg:g transform="translate(0,240.75) matrix(1 0 0 -1 0 0) translate(39.65,0) translate(0,83.14)">
               <svg:g color="#808080" fill="#808080" stroke="#808080" stroke-width="0.2pt">
                 <svg:path d="M 0 0 M 0 0 L 236.22 0 M 0 78.74 L 236.22 78.74 M 0 157.45 L 236.22 157.45 M 0 0 L 0 157.48 M 78.74 0 L 78.74 157.48 M 157.48 0 L 157.48 157.48 M 236.19 0 L 236.19 157.48 M 236.22 157.48" style="fill:none"/>
@@ -544,7 +544,7 @@ Hello</p>
     <para xml:id="S4.p6">
       <p>rectangle:
 <picture height="157.9" width="276.01" xml:id="S4.p6.pic1">
-          <svg:svg height="157.9" overflow="visible" version="1.1" viewBox="0 0 276.01 157.9" width="276.01">
+          <svg:svg height="11.412em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 276.01 157.9" width="19.947em">
             <svg:g transform="translate(0,157.9) matrix(1 0 0 -1 0 0) translate(0.14,0) translate(0,0.28)">
               <svg:g color="#808080" fill="#808080" stroke="#808080" stroke-width="0.2pt">
                 <svg:path d="M 0 0 M 0 0 L 236.22 0 M 0 78.74 L 236.22 78.74 M 0 157.45 L 236.22 157.45 M 0 0 L 0 157.48 M 78.74 0 L 78.74 157.48 M 157.48 0 L 157.48 157.48 M 236.19 0 L 236.19 157.48 M 236.22 157.48" style="fill:none"/>
@@ -559,7 +559,7 @@ Hello</p>
     <para xml:id="S4.p7">
       <p>grid
 <picture height="103.47" width="142.84" xml:id="S4.p7.pic1">
-          <svg:svg height="103.47" overflow="visible" version="1.1" viewBox="0 0 142.84 103.47" width="142.84">
+          <svg:svg height="7.478em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 142.84 103.47" width="10.323em">
             <svg:g fill="#000000" stroke="#000000" transform="translate(0,103.47) matrix(1 0 0 -1 0 0) translate(12.36,0) translate(0,12.36)">
               <svg:g stroke-width="0.8pt">
                 <svg:path d="M -11.81 0 L 129.92 0 M -11.81 39.37 L 129.92 39.37 M -11.81 78.74 L 129.92 78.74 M 0 -11.81 L 0 90.55 M 39.37 -11.81 L 39.37 90.55 M 78.74 -11.81 L 78.74 90.55 M 118.11 -11.81 L 118.11 90.55 M 129.92 90.55" style="fill:none"/>
@@ -574,7 +574,7 @@ Hello</p>
     <para xml:id="S4.p8">
       <p>pgfpathparabola:
 <picture height="197.4" width="158.03" xml:id="S4.p8.pic1">
-          <svg:svg height="197.4" overflow="visible" version="1.1" viewBox="0 0 158.03 197.4" width="158.03">
+          <svg:svg height="14.266em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 158.03 197.4" width="11.421em">
             <svg:g fill="#000000" stroke="#000000" stroke-width="0.4pt" transform="translate(0,197.4) matrix(1 0 0 -1 0 0) translate(79.02,0) translate(0,0.28)">
               <svg:g color="#FF0000" fill="#FF0000" stroke="#FF0000">
                 <svg:path d="M 0 0 C 39.37 0 69.88 122.05 78.74 157.48" style="fill:none"/>
@@ -592,7 +592,7 @@ Hello</p>
     <para xml:id="S4.p9">
       <p>sine, cosine:
 <picture height="236.77" width="315.38" xml:id="S4.p9.pic1">
-          <svg:svg height="236.77" overflow="visible" version="1.1" viewBox="0 0 315.38 236.77" width="315.38">
+          <svg:svg height="17.112em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 315.38 236.77" width="22.793em">
             <svg:g transform="translate(0,236.77) matrix(1 0 0 -1 0 0) translate(79.02,0) translate(0,157.76)">
               <svg:g color="#808080" fill="#808080" stroke="#808080" stroke-width="0.2pt">
                 <svg:path d="M 0 0 M 0 0 L 236.22 0 M 0 78.71 L 236.22 78.71 M 0 0 L 0 78.74 M 78.74 0 L 78.74 78.74 M 157.48 0 L 157.48 78.74 M 236.19 0 L 236.19 78.74 M 236.22 78.74" style="fill:none"/>
@@ -607,7 +607,7 @@ Hello</p>
           </svg:svg>
         </picture>
 <picture height="79.29" width="158.03" xml:id="S4.p9.pic2">
-          <svg:svg height="79.29" overflow="visible" version="1.1" viewBox="0 0 158.03 79.29" width="158.03">
+          <svg:svg height="5.73em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 158.03 79.29" width="11.421em">
             <svg:g fill="#BF8040" stroke="#000000" stroke-width="0.4pt" transform="translate(0,79.29) matrix(1 0 0 -1 0 0) translate(0.28,0) translate(0,39.65)">
               <svg:path d="M 0 0 C 12.83 20.16 25.12 39.37 39.37 39.37 C 53.62 39.37 65.91 20.16 78.74 0 C 91.57 -20.16 103.86 -39.37 118.11 -39.37 C 132.36 -39.37 144.65 -20.16 157.48 0"/>
             </svg:g>
@@ -617,7 +617,7 @@ Hello</p>
     <para xml:id="S4.p10">
       <p>rounded corners
 <picture height="158.03" width="236.77" xml:id="S4.p10.pic1">
-          <svg:svg height="158.03" overflow="visible" version="1.1" viewBox="0 0 236.77 158.03" width="236.77">
+          <svg:svg height="11.421em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 236.77 158.03" width="17.112em">
             <svg:g transform="translate(0,158.03) matrix(1 0 0 -1 0 0) translate(0.28,0) translate(0,0.28)">
               <svg:g color="#808080" fill="#808080" stroke="#808080" stroke-width="0.2pt">
                 <svg:path d="M 0 0 M 0 0 L 236.22 0 M 0 78.74 L 236.22 78.74 M 0 157.45 L 236.22 157.45 M 0 0 L 0 157.48 M 78.74 0 L 78.74 157.48 M 157.48 0 L 157.48 157.48 M 236.19 0 L 236.19 157.48 M 236.22 157.48" style="fill:none"/>
@@ -629,7 +629,7 @@ Hello</p>
           </svg:svg>
         </picture>
 <picture height="75.44" width="71.77" xml:id="S4.p10.pic2">
-          <svg:svg height="75.44" overflow="visible" version="1.1" viewBox="0 0 71.77 75.44" width="71.77">
+          <svg:svg height="5.452em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 71.77 75.44" width="5.187em">
             <svg:g fill="#000000" stroke="#000000" stroke-width="0.4pt" transform="translate(0,75.44) matrix(1 0 0 -1 0 0) translate(32.13,0) translate(0,37.72)">
               <svg:path d="M 36.12 4.48 L 15.42 32.97 C 13.62 35.44 9.81 36.68 6.9 35.73 L -26.59 24.85 C -29.49 23.91 -31.85 20.66 -31.85 17.61 L -31.85 -17.61 C -31.85 -20.66 -29.49 -23.91 -26.59 -24.85 L 6.9 -35.73 C 9.81 -36.68 13.62 -35.44 15.42 -32.97 L 36.12 -4.48 C 37.91 -2 37.91 2 36.12 4.48 Z" style="fill:none"/>
             </svg:g>
@@ -646,7 +646,7 @@ Hello</p>
     <title><tag close=" ">5</tag>Decorations</title>
     <para xml:id="S5.p1">
       <picture height="7.47" width="118.66" xml:id="S5.p1.pic1">
-        <svg:svg height="7.47" overflow="visible" version="1.1" viewBox="0 0 118.66 7.47" width="118.66">
+        <svg:svg height="0.54em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 118.66 7.47" width="8.576em">
           <svg:g fill="#000000" stroke="#000000" stroke-width="0.4pt" transform="translate(0,7.47) matrix(1 0 0 -1 0 0) translate(0.28,0) translate(0,3.74)">
             <svg:path d="M 0 0 L 3.46 3.46 L 10.38 -3.46 L 17.3 3.46 L 24.21 -3.46 L 31.13 3.46 L 38.05 -3.46 L 44.97 3.46 L 51.89 -3.46 L 58.81 3.46 L 65.73 -3.46 L 72.64 3.46 L 79.56 -3.46 L 86.48 3.46 L 93.4 -3.46 L 100.32 3.46 L 107.24 -3.46 L 114.16 3.46 L 117.61 0 L 118.11 0" style="fill:none"/>
           </svg:g>
@@ -655,7 +655,7 @@ Hello</p>
     </para>
     <para xml:id="S5.p2">
       <picture height="40.04" width="123.56" xml:id="S5.p2.pic1">
-        <svg:svg height="40.04" overflow="visible" version="1.1" viewBox="0 0 123.56 40.04" width="123.56">
+        <svg:svg height="2.894em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 123.56 40.04" width="8.93em">
           <svg:g fill="#000000" stroke="#000000" stroke-width="0.4pt" transform="translate(0,40.04) matrix(1 0 0 -1 0 0) translate(5.17,0) translate(0,7.2)">
             <svg:path d="M 0 0 L 0 6.92 L 6.92 6.92 L 6.92 -6.92 L 13.84 -6.92 L 13.84 0 L 13.84 6.92 L 20.76 6.92 L 20.76 -6.92 L 27.67 -6.92 L 27.67 0 L 27.67 6.92 L 34.59 6.92 L 34.59 -6.92 L 41.51 -6.92 L 41.51 0 L 41.51 6.92 L 48.43 6.92 L 48.43 -6.92 L 55.35 -6.92 L 55.35 0 L 55.35 6.92 L 62.27 6.92 L 62.27 -6.92 L 69.19 -6.92 L 69.19 0 L 69.19 6.92 L 76.1 6.92 L 76.1 -6.92 L 83.02 -6.92 L 83.02 0 L 83.02 6.92 L 89.94 6.92 L 89.94 -6.92 L 96.86 -6.92 L 96.86 0 L 96.86 6.92 L 103.78 6.92 L 103.78 -6.92 L 110.7 -6.92 L 110.7 0 L 118.11 0" style="fill:none"/>
             <svg:g color="#FF0000" fill="#FF0000" stroke="#FF0000">
@@ -665,7 +665,7 @@ Hello</p>
         </svg:svg>
       </picture>
       <picture height="276.14" width="128.35" xml:id="S5.p2.pic2">
-        <svg:svg height="276.14" overflow="visible" version="1.1" viewBox="0 0 128.35 276.14" width="128.35">
+        <svg:svg height="19.957em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 128.35 276.14" width="9.276em">
           <svg:g fill="#000000" stroke="#000000" stroke-width="0.4pt" transform="translate(0,276.14) matrix(1 0 0 -1 0 0) translate(5.12,0) translate(0,197.13)">
             <svg:g fill="#FFBF00" stroke="#FF8000">
               <svg:path d="M 0 0 M -4.84 0 L -1.96 -1.42 L -1.5 -4.61 L 0.75 -2.3 L 3.92 -2.85 L 2.42 0 L 3.92 2.85 L 0.75 2.3 L -1.5 4.61 L -1.96 1.42 Z"/>
@@ -752,7 +752,7 @@ Hello</p>
         </svg:svg>
       </picture>
       <picture height="252.97" width="123.05" xml:id="S5.p2.pic3">
-        <svg:svg height="252.97" overflow="visible" version="1.1" viewBox="0 0 123.05 252.97" width="123.05">
+        <svg:svg height="18.282em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 123.05 252.97" width="8.893em">
           <svg:g fill="#000000" stroke="#000000" stroke-width="0.4pt" transform="translate(0,252.97) matrix(1 0 0 -1 0 0) translate(0.28,0) translate(0,196.85)">
             <svg:path d="M 0 0 L 6.92 0 L 6.92 6.92 L 13.84 6.92 L 13.84 0 L 13.84 -13.84 L 20.76 -13.84 L 20.76 0 L 20.76 20.76 L 27.67 20.76 L 27.67 0 L 27.67 -27.67 L 34.59 -27.67 L 34.59 0 L 34.59 34.59 L 41.51 34.59 L 41.51 0 L 41.51 -41.51 L 48.43 -41.51 L 48.43 0 L 48.43 48.43 L 55.35 48.43 L 55.35 0 L 55.35 -55.35 L 62.27 -55.35 L 62.27 0 L 62.27 55.84 L 69.19 55.84 L 69.19 0 L 69.19 -48.93 L 76.1 -48.93 L 76.1 0 L 76.1 42.01 L 83.02 42.01 L 83.02 0 L 83.02 -35.09 L 89.94 -35.09 L 89.94 0 L 89.94 28.17 L 96.86 28.17 L 96.86 0 L 96.86 -21.25 L 103.78 -21.25 L 103.78 0 L 103.78 14.33 L 110.7 14.33 L 110.7 0 L 110.7 -7.41 L 117.61 -7.41 L 117.61 0 L 118.11 0" style="fill:none"/>
             <svg:g color="#FF8080" fill="#FF8080" stroke="#FF8080">
@@ -773,14 +773,14 @@ Hello</p>
     <para xml:id="S6.p1">
       <p>fill, stroke
 <picture height="39.37" width="39.37" xml:id="S6.p1.pic1">
-          <svg:svg height="39.37" overflow="visible" version="1.1" viewBox="0 0 39.37 39.37" width="39.37">
+          <svg:svg height="2.845em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 39.37 39.37" width="2.845em">
             <svg:g fill="#000000" stroke="#000000" stroke-width="0.4pt" transform="translate(0,39.37) matrix(1 0 0 -1 0 0)">
               <svg:path d="M 0 0 L 39.37 39.37 L 39.37 0" style="stroke:none"/>
             </svg:g>
           </svg:svg>
         </picture>
 <picture height="39.92" width="39.92" xml:id="S6.p1.pic2">
-          <svg:svg height="39.92" overflow="visible" version="1.1" viewBox="0 0 39.92 39.92" width="39.92">
+          <svg:svg height="2.885em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 39.92 39.92" width="2.885em">
             <svg:g fill="#000000" stroke="#000000" stroke-width="0.4pt" transform="translate(0,39.92) matrix(1 0 0 -1 0 0) translate(0.28,0) translate(0,0.28)">
               <svg:path d="M 0 0 L 39.37 39.37 L 39.37 0" style="fill:none"/>
             </svg:g>
@@ -790,7 +790,7 @@ Hello</p>
     <para xml:id="S6.p2">
       <p>clip
 <picture height="39.92" width="39.92" xml:id="S6.p2.pic1">
-          <svg:svg height="39.92" overflow="visible" version="1.1" viewBox="0 0 39.92 39.92" width="39.92">
+          <svg:svg height="2.885em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 39.92 39.92" width="2.885em">
             <svg:g fill="#000000" stroke="#000000" stroke-width="0.4pt" transform="translate(0,39.92) matrix(1 0 0 -1 0 0) translate(0.28,0) translate(0,0.28)">
               <svg:clipPath id="pgfcp9">
                 <svg:path d="M 0 0 L 39.37 39.37 L 39.37 0" id="pgfpath9"/>
@@ -803,7 +803,7 @@ Hello</p>
           </svg:svg>
         </picture>
 <picture height="25.59" width="86.61" xml:id="S6.p2.pic2">
-          <svg:svg height="25.59" overflow="visible" version="1.1" viewBox="0 0 86.61 25.59" width="86.61">
+          <svg:svg height="1.849em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 86.61 25.59" width="6.259em">
             <svg:g fill="#000000" stroke="#000000" transform="translate(0,25.59) matrix(1 0 0 -1 0 0) translate(3.94,0) translate(0,1.97)">
               <svg:g stroke-width="2.84526pt">
                 <svg:path d="M 0 0 L 78.74 0" style="fill:none"/>
@@ -815,7 +815,7 @@ Hello</p>
           </svg:svg>
         </picture>
 <picture height="25.01" width="103.75" xml:id="S6.p2.pic3">
-          <svg:svg height="25.01" overflow="visible" version="1.1" viewBox="0 0 103.75 25.01" width="103.75">
+          <svg:svg height="1.807em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 103.75 25.01" width="7.498em">
             <svg:g fill="#000000" stroke="#000000" stroke-width="1.0pt" transform="translate(0,25.01) matrix(1 0 0 -1 0 0) translate(12.5,0) translate(0,12.5)">
               <svg:g color="#FF0000" fill="#FF0000" stroke="#FF0000">
                 <svg:path d="M 11.81 0 C 11.81 6.52 6.52 11.81 0 11.81 C -6.52 11.81 -11.81 6.52 -11.81 0 C -11.81 -6.52 -6.52 -11.81 0 -11.81 C 6.52 -11.81 11.81 -6.52 11.81 0 Z M 0 0"/>
@@ -830,7 +830,7 @@ Hello</p>
           </svg:svg>
         </picture>
 <picture height="1" width="39.92" xml:id="S6.p2.pic4">
-          <svg:svg height="1" overflow="visible" version="1.1" viewBox="0 0 39.92 1" width="39.92">
+          <svg:svg height="0.072em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 39.92 1" width="2.885em">
             <svg:g fill="#000000" stroke="#000000" transform="translate(0,1) matrix(1 0 0 -1 0 0) translate(0.28,0) translate(0,0.28)">
               <svg:g stroke-width="0.4pt">
                 <svg:path d="M 4.98 0 L 38.73 0" style="fill:none"/>
@@ -845,20 +845,20 @@ Hello</p>
           </svg:svg>
         </picture>
 <picture height="55.12" width="74.8" xml:id="S6.p2.pic5">
-          <svg:svg height="55.12" overflow="visible" version="1.1" viewBox="0 0 74.8 55.12" width="74.8">
+          <svg:svg height="3.984em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 74.8 55.12" width="5.406em">
             <svg:g fill="#000000" fill-rule="evenodd" stroke="#000000" stroke-width="0.4pt" transform="translate(0,55.12) matrix(1 0 0 -1 0 0) translate(27.56,0) translate(0,27.56)">
               <svg:path d="M 27.56 0 C 27.56 15.22 15.22 27.56 0 27.56 C -15.22 27.56 -27.56 15.22 -27.56 0 C -27.56 -15.22 -15.22 -27.56 0 -27.56 C 15.22 -27.56 27.56 -15.22 27.56 0 Z M 0 0 M 47.24 0 C 47.24 15.22 34.91 27.56 19.69 27.56 C 4.46 27.56 -7.87 15.22 -7.87 0 C -7.87 -15.22 4.46 -27.56 19.69 -27.56 C 34.91 -27.56 47.24 -15.22 47.24 0 Z M 19.69 0" style="stroke:none"/>
             </svg:g>
           </svg:svg>
         </picture>
 <picture height="55.12" width="74.8" xml:id="S6.p2.pic6">
-          <svg:svg height="55.12" overflow="visible" version="1.1" viewBox="0 0 74.8 55.12" width="74.8">
+          <svg:svg height="3.984em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 74.8 55.12" width="5.406em">
             <svg:g fill="#000000" fill-rule="nonzero" stroke="#000000" stroke-width="0.4pt" transform="translate(0,55.12) matrix(1 0 0 -1 0 0) translate(27.56,0) translate(0,27.56)">
               <svg:path d="M 27.56 0 C 27.56 15.22 15.22 27.56 0 27.56 C -15.22 27.56 -27.56 15.22 -27.56 0 C -27.56 -15.22 -15.22 -27.56 0 -27.56 C 15.22 -27.56 27.56 -15.22 27.56 0 Z M 0 0 M 47.24 0 C 47.24 15.22 34.91 27.56 19.69 27.56 C 4.46 27.56 -7.87 15.22 -7.87 0 C -7.87 -15.22 4.46 -27.56 19.69 -27.56 C 34.91 -27.56 47.24 -15.22 47.24 0 Z M 19.69 0" style="stroke:none"/>
             </svg:g>
           </svg:svg>
         </picture><break/><picture height="5.96" width="11.92" xml:id="S6.p2.pic7">
-          <svg:svg height="5.96" overflow="visible" version="1.1" viewBox="0 0 11.92 5.96" width="11.92">
+          <svg:svg height="0.431em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 11.92 5.96" width="0.861em">
             <svg:g fill="#000000" stroke="#000000" stroke-width="0.4pt" transform="translate(0,5.96) matrix(1 0 0 -1 0 0)">
               <svg:path d="M 11.92 0 C 11.92 6.58 6.58 11.92 0 11.92 C -6.58 11.92 -11.92 6.58 -11.92 0 C -11.92 -6.58 -6.58 -11.92 0 -11.92 C 6.58 -11.92 11.92 -6.58 11.92 0 Z M 0 0" style="fill:none"/>
             </svg:g>
@@ -875,7 +875,7 @@ Hello</p>
     <title><tag close=" ">7</tag>Arrows</title>
     <para xml:id="S7.p1">
       <picture height="1" width="39.92" xml:id="S7.p1.pic1">
-        <svg:svg height="1" overflow="visible" version="1.1" viewBox="0 0 39.92 1" width="39.92">
+        <svg:svg height="0.072em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 39.92 1" width="2.885em">
           <svg:g fill="#000000" stroke="#000000" transform="translate(0,1) matrix(1 0 0 -1 0 0) translate(0.28,0) translate(0,0.28)">
             <svg:g stroke-width="0.4pt">
               <svg:path d="M 4.98 0 L 38.73 0" style="fill:none"/>
@@ -892,7 +892,7 @@ Hello</p>
     </para>
     <para xml:id="S7.p2">
       <picture height="98.43" width="157.48" xml:id="S7.p2.pic1">
-        <svg:svg height="98.43" overflow="visible" version="1.1" viewBox="0 0 157.48 98.43" width="157.48">
+        <svg:svg height="7.114em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 157.48 98.43" width="11.381em">
           <svg:g fill="#000000" stroke="#000000" stroke-width="4.30554pt" transform="translate(0,98.43) matrix(1 0 0 -1 0 0) translate(9.84,0) translate(0,9.84)">
             <svg:path d="M 2.59 1.48 L 135.21 77.26" style="fill:none"/>
             <svg:g stroke-dasharray="none" stroke-dashoffset="0.0pt" stroke-linecap="round" stroke-linejoin="round" transform="matrix(-0.8682 -0.49611 0.49611 -0.8682 2.59 1.48)">
@@ -907,7 +907,7 @@ Hello</p>
         </svg:svg>
       </picture>
       <picture height="98.43" width="157.48" xml:id="S7.p2.pic2">
-        <svg:svg height="98.43" overflow="visible" version="1.1" viewBox="0 0 157.48 98.43" width="157.48">
+        <svg:svg height="7.114em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 157.48 98.43" width="11.381em">
           <svg:g fill="#000000" stroke="#000000" stroke-width="4.30554pt" transform="translate(0,98.43) matrix(1 0 0 -1 0 0) translate(9.84,0) translate(0,9.84)">
             <svg:path d="M 13.89 7.94 L 123.9 70.8" style="fill:none"/>
             <svg:g stroke-dasharray="none" stroke-dashoffset="0.0pt" stroke-linecap="round" stroke-linejoin="round" transform="matrix(-0.8682 -0.49611 0.49611 -0.8682 13.89 7.94)">
@@ -922,7 +922,7 @@ Hello</p>
         </svg:svg>
       </picture>
       <picture height="98.43" width="157.48" xml:id="S7.p2.pic3">
-        <svg:svg height="98.43" overflow="visible" version="1.1" viewBox="0 0 157.48 98.43" width="157.48">
+        <svg:svg height="7.114em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 157.48 98.43" width="11.381em">
           <svg:g fill="#000000" stroke="#000000" stroke-width="4.30554pt" transform="translate(0,98.43) matrix(1 0 0 -1 0 0) translate(9.84,0) translate(0,9.84)">
             <svg:path d="M 16.99 9.71 L 120.8 69.03" style="fill:none"/>
             <svg:g stroke-dasharray="none" stroke-dashoffset="0.0pt" stroke-linecap="round" stroke-linejoin="round" transform="matrix(-0.8682 -0.49611 0.49611 -0.8682 26.64 15.22)">
@@ -943,7 +943,7 @@ Hello</p>
         </svg:svg>
       </picture>
       <picture height="98.43" width="157.48" xml:id="S7.p2.pic4">
-        <svg:svg height="98.43" overflow="visible" version="1.1" viewBox="0 0 157.48 98.43" width="157.48">
+        <svg:svg height="7.114em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 157.48 98.43" width="11.381em">
           <svg:g fill="#000000" stroke="#000000" stroke-width="4.30554pt" transform="translate(0,98.43) matrix(1 0 0 -1 0 0) translate(9.84,0) translate(0,9.84)">
             <svg:path d="M 2.59 1.48 L 135.21 77.26" style="fill:none"/>
             <svg:g stroke-dasharray="none" stroke-dashoffset="0.0pt" stroke-linecap="round" stroke-linejoin="round" transform="matrix(-0.8682 -0.49611 0.49611 -0.8682 35.54 20.31)">
@@ -974,7 +974,7 @@ Hello</p>
         </svg:svg>
       </picture>
       <picture height="98.43" width="157.48" xml:id="S7.p2.pic5">
-        <svg:svg height="98.43" overflow="visible" version="1.1" viewBox="0 0 157.48 98.43" width="157.48">
+        <svg:svg height="7.114em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 157.48 98.43" width="11.381em">
           <svg:g fill="#000000" stroke="#000000" stroke-width="4.30554pt" transform="translate(0,98.43) matrix(1 0 0 -1 0 0) translate(9.84,0) translate(0,9.84)">
             <svg:path d="M 16.99 9.71 L 137.8 78.74" style="fill:none"/>
             <svg:g transform="matrix(-0.8682 -0.49611 0.49611 -0.8682 16.99 9.71)">
@@ -984,7 +984,7 @@ Hello</p>
         </svg:svg>
       </picture>
       <picture height="98.43" width="157.48" xml:id="S7.p2.pic6">
-        <svg:svg height="98.43" overflow="visible" version="1.1" viewBox="0 0 157.48 98.43" width="157.48">
+        <svg:svg height="7.114em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 157.48 98.43" width="11.381em">
           <svg:g fill="#000000" stroke="#000000" stroke-width="4.30554pt" transform="translate(0,98.43) matrix(1 0 0 -1 0 0) translate(9.84,0) translate(0,9.84)">
             <svg:path d="M 0 0 L 120.8 69.03" style="fill:none"/>
             <svg:g transform="matrix(0.8682 0.49611 -0.49611 0.8682 120.8 69.03)">
@@ -994,7 +994,7 @@ Hello</p>
         </svg:svg>
       </picture>
       <picture height="98.43" width="157.48" xml:id="S7.p2.pic7">
-        <svg:svg height="98.43" overflow="visible" version="1.1" viewBox="0 0 157.48 98.43" width="157.48">
+        <svg:svg height="7.114em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 157.48 98.43" width="11.381em">
           <svg:g fill="#000000" stroke="#000000" transform="translate(0,98.43) matrix(1 0 0 -1 0 0) translate(9.84,0) translate(0,9.84)">
             <svg:g stroke-width="4.30554pt">
               <svg:path d="M 16.99 9.71 L 134.31 76.75" style="fill:none"/>
@@ -1019,7 +1019,7 @@ Hello</p>
     <title><tag close=" ">8</tag>Nodes</title>
     <para xml:id="S8.p1">
       <picture height="147.77" width="103.2" xml:id="S8.p1.pic1">
-        <svg:svg height="147.77" overflow="visible" version="1.1" viewBox="0 0 103.2 147.77" width="103.2">
+        <svg:svg height="10.679em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 103.2 147.77" width="7.458em">
           <svg:g fill="#000000" stroke="#000000" stroke-width="0.4pt" transform="translate(0,147.77) matrix(1 0 0 -1 0 0) translate(36.22,0) translate(0,130.5)">
             <svg:clipPath id="pgfcp10">
               <svg:path d="M -35.95 -17 L -35.95 17 L 29.03 17 L 35.95 10.08 L 35.95 -17 Z M 29.03 17 L 29.03 10.08 L 35.95 10.08 L 29.03 10.08"/>
@@ -1064,7 +1064,7 @@ Hello</p>
     </para>
     <para xml:id="S8.p2">
       <picture height="261.3" width="221.13" xml:id="S8.p2.pic1">
-        <svg:svg height="261.3" overflow="visible" version="1.1" viewBox="0 0 221.13 261.3" width="221.13">
+        <svg:svg height="18.884em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 221.13 261.3" width="15.981em">
           <svg:g fill="#000000" stroke="#000000" stroke-width="0.6pt" transform="translate(0,261.3) matrix(1 0 0 -1 0 0) translate(70.09,0) translate(0,152.13)">
             <svg:path d="M 17.3 0 C 17.3 9.55 9.55 17.3 0 17.3 C -9.55 17.3 -17.3 9.55 -17.3 0 C -17.3 -9.55 -9.55 -17.3 0 -17.3 C 9.55 -17.3 17.3 -9.55 17.3 0 Z M 0 0" style="fill:none"/>
             <svg:g fill="#000000" stroke="#000000" transform="matrix(1.0 0.0 0.0 1.0 -7.11 -1.63)">
@@ -1141,7 +1141,7 @@ Hello</p>
     </para>
     <para xml:id="S8.p3">
       <picture height="236.5" width="315.24" xml:id="S8.p3.pic1">
-        <svg:svg height="236.5" overflow="visible" version="1.1" viewBox="0 0 315.24 236.5" width="315.24">
+        <svg:svg height="17.092em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 315.24 236.5" width="22.783em">
           <svg:g transform="translate(0,236.5) matrix(1 0 0 -1 0 0) translate(0.14,0) translate(0,0.14)">
             <svg:g color="#808080" fill="#808080" stroke="#808080" stroke-width="0.2pt">
               <svg:path d="M 0 0 M 0 0 L 314.96 0 M 0 78.74 L 314.96 78.74 M 0 157.48 L 314.96 157.48 M 0 236.19 L 314.96 236.19 M 0 0 L 0 236.22 M 78.74 0 L 78.74 236.22 M 157.48 0 L 157.48 236.22 M 236.22 0 L 236.22 236.22 M 314.93 0 L 314.93 236.22 M 314.96 236.22" style="fill:none"/>
@@ -1208,7 +1208,7 @@ Hello</p>
     </para>
     <para xml:id="S8.p4">
       <picture height="236.5" width="315.24" xml:id="S8.p4.pic1">
-        <svg:svg height="236.5" overflow="visible" version="1.1" viewBox="0 0 315.24 236.5" width="315.24">
+        <svg:svg height="17.092em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 315.24 236.5" width="22.783em">
           <svg:g transform="translate(0,236.5) matrix(1 0 0 -1 0 0) translate(0.14,0) translate(0,0.14)">
             <svg:g color="#808080" fill="#808080" stroke="#808080" stroke-width="0.2pt">
               <svg:path d="M 0 0 M 0 0 L 314.96 0 M 0 78.74 L 314.96 78.74 M 0 157.48 L 314.96 157.48 M 0 236.19 L 314.96 236.19 M 0 0 L 0 236.22 M 78.74 0 L 78.74 236.22 M 157.48 0 L 157.48 236.22 M 236.22 0 L 236.22 236.22 M 314.93 0 L 314.93 236.22 M 314.96 236.22" style="fill:none"/>
@@ -1254,7 +1254,7 @@ Hello</p>
         </svg:svg>
       </picture>
       <picture height="44.01" width="44.01" xml:id="S8.p4.pic2">
-        <svg:svg height="44.01" overflow="visible" version="1.1" viewBox="0 0 44.01 44.01" width="44.01">
+        <svg:svg height="3.181em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 44.01 44.01" width="3.181em">
           <svg:g fill="#000000" stroke="#000000" stroke-width="0.4pt" transform="translate(0,44.01) matrix(1 0 0 -1 0 0) translate(22,0) translate(0,22)">
             <svg:path d="M 21.73 0 C 21.73 12 12 21.73 0 21.73 C -12 21.73 -21.73 12 -21.73 0 C -21.73 -12 -12 -21.73 0 -21.73 C 12 -21.73 21.73 -12 21.73 0 Z M 0 0" style="fill:none"/>
             <svg:path d="M -21.45 0 L 21.45 0" style="fill:none"/>
@@ -1268,7 +1268,7 @@ Hello</p>
         </svg:svg>
       </picture>
       <picture height="100.68" width="315.24" xml:id="S8.p4.pic3">
-        <svg:svg height="100.68" overflow="visible" version="1.1" viewBox="0 0 315.24 100.68" width="315.24">
+        <svg:svg height="7.276em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 315.24 100.68" width="22.783em">
           <svg:g transform="translate(0,100.68) matrix(1 0 0 -1 0 0) translate(157.62,0) translate(0,21.8)">
             <svg:g color="#808080" fill="#808080" stroke="#808080" stroke-width="0.2pt">
               <svg:path d="M -157.48 0 M -157.48 0 L 157.48 0 M -157.48 78.71 L 157.48 78.71 M -157.48 0 L -157.48 78.74 M -78.74 0 L -78.74 78.74 M 0 0 L 0 78.74 M 78.74 0 L 78.74 78.74 M 157.45 0 L 157.45 78.74 M 157.48 78.74" style="fill:none"/>
@@ -1297,7 +1297,7 @@ Hello</p>
         </svg:svg>
       </picture>
       <picture height="105.72" width="323.96" xml:id="S8.p4.pic4">
-        <svg:svg height="105.72" overflow="visible" version="1.1" viewBox="0 0 323.96 105.72" width="323.96">
+        <svg:svg height="7.64em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 323.96 105.72" width="23.413em">
           <svg:g transform="translate(0,105.72) matrix(1 0 0 -1 0 0) translate(161.98,0) translate(0,26.84)">
             <svg:g color="#808080" fill="#808080" stroke="#808080" stroke-width="0.2pt">
               <svg:path d="M -157.48 0 M -157.48 0 L 157.48 0 M -157.48 78.71 L 157.48 78.71 M -157.48 0 L -157.48 78.74 M -78.74 0 L -78.74 78.74 M 0 0 L 0 78.74 M 78.74 0 L 78.74 78.74 M 157.45 0 L 157.45 78.74 M 157.48 78.74" style="fill:none"/>
@@ -1339,7 +1339,7 @@ Hello</p>
         </svg:svg>
       </picture>
       <picture height="63" width="84.23" xml:id="S8.p4.pic5">
-        <svg:svg height="63" overflow="visible" version="1.1" viewBox="0 0 84.23 63" width="84.23">
+        <svg:svg height="4.553em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 84.23 63" width="6.087em">
           <svg:g fill="#000000" stroke="#000000" stroke-width="0.4pt" transform="translate(0,63) matrix(1 0 0 -1 0 0) translate(42.12,0) translate(0,29.87)">
             <svg:path d="M 32.42 29.59 L -41.84 -13.28 L -32.42 -29.59 L 41.84 13.28 Z M -32.42 -29.59" style="fill:none"/>
             <svg:g transform="matrix(0.86603 0.5 -0.5 0.86603 -30.73 -23.29)">
@@ -1350,7 +1350,7 @@ Hello</p>
         </svg:svg>
       </picture>
       <picture height="72.01" width="123.65" xml:id="S8.p4.pic6">
-        <svg:svg height="72.01" overflow="visible" version="1.1" viewBox="0 0 123.65 72.01" width="123.65">
+        <svg:svg height="5.204em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 123.65 72.01" width="8.936em">
           <svg:g fill="#000000" stroke="#000000" stroke-width="0.4pt" transform="translate(0,72.01) matrix(1 0 0 -1 0 0) translate(42.14,0) translate(0,29.87)">
             <svg:path d="M 32.42 29.59 L -41.84 -13.28 L -32.42 -29.59 L 41.84 13.28 Z M -32.42 -29.59" style="fill:none"/>
             <svg:g transform="matrix(0.86603 0.5 -0.5 0.86603 -30.73 -23.29)">
@@ -1371,7 +1371,7 @@ Hello</p>
     <title><tag close=" ">9</tag>Matrices</title>
     <para xml:id="S9.p1">
       <picture height="24.4" width="25.37" xml:id="S9.p1.pic1">
-        <svg:svg height="24.4" overflow="visible" version="1.1" viewBox="0 0 25.37 24.4" width="25.37">
+        <svg:svg height="1.763em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 25.37 24.4" width="1.834em">
           <svg:g fill="#000000" stroke="#000000" stroke-width="0.4pt" transform="translate(0,24.4) matrix(1 0 0 -1 0 0) translate(12.68,0) translate(0,12.2) matrix(1.0 0.0 0.0 1.0 -8.07 0)">
             <svg:g class="ltx_tikzmatrix" transform="matrix(1 0 0 -1 0 7.59)">
               <svg:g class="ltx_tikzmatrix_row" transform="matrix(1 0 0 1 0 7.59)">
@@ -1394,7 +1394,7 @@ Hello</p>
     <title><tag close=" ">10</tag>Transformations</title>
     <para xml:id="S10.p1">
       <picture height="79.57" width="118.94" xml:id="S10.p1.pic1">
-        <svg:svg height="79.57" overflow="visible" version="1.1" viewBox="0 0 118.94 79.57" width="118.94">
+        <svg:svg height="5.751em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 118.94 79.57" width="8.596em">
           <svg:g transform="translate(0,79.57) matrix(1 0 0 -1 0 0) translate(0.69,0) translate(0,0.69)">
             <svg:g color="#808080" fill="#808080" stroke="#808080" stroke-width="0.2pt">
               <svg:path d="M 0 0 M 0 0 L 118.11 0 M 0 39.37 L 118.11 39.37 M 0 78.73 L 118.11 78.73 M 0 0 L 0 78.74 M 39.37 0 L 39.37 78.74 M 78.74 0 L 78.74 78.74 M 118.1 0 L 118.1 78.74 M 118.11 78.74" style="fill:none"/>
@@ -1409,7 +1409,7 @@ Hello</p>
         </svg:svg>
       </picture>
       <picture height="79.02" width="118.39" xml:id="S10.p1.pic2">
-        <svg:svg height="79.02" overflow="visible" version="1.1" viewBox="0 0 118.39 79.02" width="118.39">
+        <svg:svg height="5.711em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 118.39 79.02" width="8.556em">
           <svg:g transform="translate(0,79.02) matrix(1 0 0 -1 0 0) translate(0.14,0) translate(0,0.14)">
             <svg:g color="#808080" fill="#808080" stroke="#808080" stroke-width="0.2pt">
               <svg:path d="M 0 0 M 0 0 L 118.11 0 M 0 39.37 L 118.11 39.37 M 0 78.73 L 118.11 78.73 M 0 0 L 0 78.74 M 39.37 0 L 39.37 78.74 M 78.74 0 L 78.74 78.74 M 118.1 0 L 118.1 78.74 M 118.11 78.74" style="fill:none"/>
@@ -1421,7 +1421,7 @@ Hello</p>
         </svg:svg>
       </picture>
       <picture height="79.02" width="118.39" xml:id="S10.p1.pic3">
-        <svg:svg height="79.02" overflow="visible" version="1.1" viewBox="0 0 118.39 79.02" width="118.39">
+        <svg:svg height="5.711em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 118.39 79.02" width="8.556em">
           <svg:g transform="translate(0,79.02) matrix(1 0 0 -1 0 0) translate(0.14,0) translate(0,0.14)">
             <svg:g color="#808080" fill="#808080" stroke="#808080" stroke-width="0.2pt">
               <svg:path d="M 0 0 M 0 0 L 118.11 0 M 0 39.37 L 118.11 39.37 M 0 78.73 L 118.11 78.73 M 0 0 L 0 78.74 M 39.37 0 L 39.37 78.74 M 78.74 0 L 78.74 78.74 M 118.1 0 L 118.1 78.74 M 118.11 78.74" style="fill:none"/>
@@ -1438,7 +1438,7 @@ Hello</p>
         </svg:svg>
       </picture>
       <picture height="79.02" width="118.39" xml:id="S10.p1.pic4">
-        <svg:svg height="79.02" overflow="visible" version="1.1" viewBox="0 0 118.39 79.02" width="118.39">
+        <svg:svg height="5.711em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 118.39 79.02" width="8.556em">
           <svg:g transform="translate(0,79.02) matrix(1 0 0 -1 0 0) translate(0.14,0) translate(0,0.14)">
             <svg:g color="#808080" fill="#808080" stroke="#808080" stroke-width="0.2pt">
               <svg:path d="M 0 0 M 0 0 L 118.11 0 M 0 39.37 L 118.11 39.37 M 0 78.73 L 118.11 78.73 M 0 0 L 0 78.74 M 39.37 0 L 39.37 78.74 M 78.74 0 L 78.74 78.74 M 118.1 0 L 118.1 78.74 M 118.11 78.74" style="fill:none"/>
@@ -1457,7 +1457,7 @@ Hello</p>
     </para>
     <para xml:id="S10.p2">
       <picture height="118.66" width="177.72" xml:id="S10.p2.pic1">
-        <svg:svg height="118.66" overflow="visible" version="1.1" viewBox="0 0 177.72 118.66" width="177.72">
+        <svg:svg height="8.576em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 177.72 118.66" width="12.844em">
           <svg:g transform="translate(0,118.66) matrix(1 0 0 -1 0 0) translate(0.28,0) translate(0,0.28)">
             <svg:g color="#808080" fill="#808080" stroke="#808080" stroke-width="0.2pt">
               <svg:path d="M 0 0 M 0 0 L 177.17 0 M 0 59.06 L 177.17 59.06 M 0 118.09 L 177.17 118.09 M 0 0 L 0 118.11 M 59.06 0 L 59.06 118.11 M 118.11 0 L 118.11 118.11 M 177.14 0 L 177.14 118.11 M 177.17 118.11" style="fill:none"/>
@@ -1472,7 +1472,7 @@ Hello</p>
         </svg:svg>
       </picture>
       <picture height="118.53" width="177.58" xml:id="S10.p2.pic2">
-        <svg:svg height="118.53" overflow="visible" version="1.1" viewBox="0 0 177.58 118.53" width="177.58">
+        <svg:svg height="8.566em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 177.58 118.53" width="12.834em">
           <svg:g transform="translate(0,118.53) matrix(1 0 0 -1 0 0) translate(0.28,0) translate(0,0.28)">
             <svg:g color="#808080" fill="#808080" stroke="#808080" stroke-width="0.2pt">
               <svg:path d="M 0 0 M 0 0 L 177.17 0 M 0 59.06 L 177.17 59.06 M 0 118.09 L 177.17 118.09 M 0 0 L 0 118.11 M 59.06 0 L 59.06 118.11 M 118.11 0 L 118.11 118.11 M 177.14 0 L 177.14 118.11 M 177.17 118.11" style="fill:none"/>
@@ -1489,7 +1489,7 @@ Hello</p>
     </para>
     <para xml:id="S10.p3">
       <picture height="79.16" width="118.53" xml:id="S10.p3.pic1">
-        <svg:svg height="79.16" overflow="visible" version="1.1" viewBox="0 0 118.53 79.16" width="118.53">
+        <svg:svg height="5.721em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 118.53 79.16" width="8.566em">
           <svg:g transform="translate(0,79.16) matrix(1 0 0 -1 0 0) translate(0.28,0) translate(0,0.28)">
             <svg:g color="#808080" fill="#808080" stroke="#808080" stroke-width="0.2pt">
               <svg:path d="M 0 0 M 0 0 L 118.11 0 M 0 39.37 L 118.11 39.37 M 0 78.73 L 118.11 78.73 M 0 0 L 0 78.74 M 39.37 0 L 39.37 78.74 M 78.74 0 L 78.74 78.74 M 118.1 0 L 118.1 78.74 M 118.11 78.74" style="fill:none"/>
@@ -1504,7 +1504,7 @@ Hello</p>
         </svg:svg>
       </picture>
       <picture height="79.16" width="118.53" xml:id="S10.p3.pic2">
-        <svg:svg height="79.16" overflow="visible" version="1.1" viewBox="0 0 118.53 79.16" width="118.53">
+        <svg:svg height="5.721em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 118.53 79.16" width="8.566em">
           <svg:g transform="translate(0,79.16) matrix(1 0 0 -1 0 0) translate(0.28,0) translate(0,0.28)">
             <svg:g color="#808080" fill="#808080" stroke="#808080" stroke-width="0.2pt">
               <svg:path d="M 0 0 M 0 0 L 118.11 0 M 0 39.37 L 118.11 39.37 M 0 78.73 L 118.11 78.73 M 0 0 L 0 78.74 M 39.37 0 L 39.37 78.74 M 78.74 0 L 78.74 78.74 M 118.1 0 L 118.1 78.74 M 118.11 78.74" style="fill:none"/>
@@ -1521,7 +1521,7 @@ Hello</p>
     </para>
     <para xml:id="S10.p4">
       <picture height="79.29" width="118.66" xml:id="S10.p4.pic1">
-        <svg:svg height="79.29" overflow="visible" version="1.1" viewBox="0 0 118.66 79.29" width="118.66">
+        <svg:svg height="5.73em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 118.66 79.29" width="8.576em">
           <svg:g transform="translate(0,79.29) matrix(1 0 0 -1 0 0) translate(0.28,0) translate(0,0.28)">
             <svg:g color="#808080" fill="#808080" stroke="#808080" stroke-width="0.2pt">
               <svg:path d="M 0 0 M 0 0 L 118.11 0 M 0 39.37 L 118.11 39.37 M 0 78.73 L 118.11 78.73 M 0 0 L 0 78.74 M 39.37 0 L 39.37 78.74 M 78.74 0 L 78.74 78.74 M 118.1 0 L 118.1 78.74 M 118.11 78.74" style="fill:none"/>
@@ -1533,7 +1533,7 @@ Hello</p>
         </svg:svg>
       </picture>
       <picture height="128.51" width="118.53" xml:id="S10.p4.pic2">
-        <svg:svg height="128.51" overflow="visible" version="1.1" viewBox="0 0 118.53 128.51" width="118.53">
+        <svg:svg height="9.288em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 118.53 128.51" width="8.566em">
           <svg:g transform="translate(0,128.51) matrix(1 0 0 -1 0 0) translate(0.28,0) translate(0,0.28)">
             <svg:g color="#808080" fill="#808080" stroke="#808080" stroke-width="0.2pt">
               <svg:path d="M 0 0 M 0 0 L 118.11 0 M 0 39.37 L 118.11 39.37 M 0 78.73 L 118.11 78.73 M 0 0 L 0 78.74 M 39.37 0 L 39.37 78.74 M 78.74 0 L 78.74 78.74 M 118.1 0 L 118.1 78.74 M 118.11 78.74" style="fill:none"/>
@@ -1548,7 +1548,7 @@ Hello</p>
         </svg:svg>
       </picture>
       <picture height="79.16" width="126.59" xml:id="S10.p4.pic3">
-        <svg:svg height="79.16" overflow="visible" version="1.1" viewBox="0 0 126.59 79.16" width="126.59">
+        <svg:svg height="5.721em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 126.59 79.16" width="9.149em">
           <svg:g transform="translate(0,79.16) matrix(1 0 0 -1 0 0) translate(0.28,0) translate(0,0.28)">
             <svg:g color="#808080" fill="#808080" stroke="#808080" stroke-width="0.2pt">
               <svg:path d="M 0 0 M 0 0 L 118.11 0 M 0 39.37 L 118.11 39.37 M 0 78.73 L 118.11 78.73 M 0 0 L 0 78.74 M 39.37 0 L 39.37 78.74 M 78.74 0 L 78.74 78.74 M 118.1 0 L 118.1 78.74 M 118.11 78.74" style="fill:none"/>
@@ -1565,7 +1565,7 @@ Hello</p>
     </para>
     <para xml:id="S10.p5">
       <picture height="79.29" width="119.36" xml:id="S10.p5.pic1">
-        <svg:svg height="79.29" overflow="visible" version="1.1" viewBox="0 0 119.36 79.29" width="119.36">
+        <svg:svg height="5.73em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 119.36 79.29" width="8.626em">
           <svg:g transform="translate(0,79.29) matrix(1 0 0 -1 0 0) translate(1.11,0) translate(0,0.28)">
             <svg:g color="#808080" fill="#808080" stroke="#808080" stroke-width="0.2pt">
               <svg:path d="M 0 0 M 0 0 L 118.11 0 M 0 39.37 L 118.11 39.37 M 0 78.73 L 118.11 78.73 M 0 0 L 0 78.74 M 39.37 0 L 39.37 78.74 M 78.74 0 L 78.74 78.74 M 118.1 0 L 118.1 78.74 M 118.11 78.74" style="fill:none"/>
@@ -1580,7 +1580,7 @@ Hello</p>
         </svg:svg>
       </picture>
       <picture height="79.16" width="118.53" xml:id="S10.p5.pic2">
-        <svg:svg height="79.16" overflow="visible" version="1.1" viewBox="0 0 118.53 79.16" width="118.53">
+        <svg:svg height="5.721em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 118.53 79.16" width="8.566em">
           <svg:g transform="translate(0,79.16) matrix(1 0 0 -1 0 0) translate(0.28,0) translate(0,0.28)">
             <svg:g color="#808080" fill="#808080" stroke="#808080" stroke-width="0.2pt">
               <svg:path d="M 0 0 M 0 0 L 118.11 0 M 0 39.37 L 118.11 39.37 M 0 78.73 L 118.11 78.73 M 0 0 L 0 78.74 M 39.37 0 L 39.37 78.74 M 78.74 0 L 78.74 78.74 M 118.1 0 L 118.1 78.74 M 118.11 78.74" style="fill:none"/>
@@ -1595,7 +1595,7 @@ Hello</p>
         </svg:svg>
       </picture>
       <picture height="79.02" width="118.39" xml:id="S10.p5.pic3">
-        <svg:svg height="79.02" overflow="visible" version="1.1" viewBox="0 0 118.39 79.02" width="118.39">
+        <svg:svg height="5.711em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 118.39 79.02" width="8.556em">
           <svg:g transform="translate(0,79.02) matrix(1 0 0 -1 0 0) translate(0.14,0) translate(0,0.14)">
             <svg:g color="#808080" fill="#808080" stroke="#808080" stroke-width="0.2pt">
               <svg:path d="M 0 0 M 0 0 L 118.11 0 M 0 39.37 L 118.11 39.37 M 0 78.73 L 118.11 78.73 M 0 0 L 0 78.74 M 39.37 0 L 39.37 78.74 M 78.74 0 L 78.74 78.74 M 118.1 0 L 118.1 78.74 M 118.11 78.74" style="fill:none"/>
@@ -1612,7 +1612,7 @@ Hello</p>
         </svg:svg>
       </picture>
       <picture height="98.84" width="118.53" xml:id="S10.p5.pic4">
-        <svg:svg height="98.84" overflow="visible" version="1.1" viewBox="0 0 118.53 98.84" width="118.53">
+        <svg:svg height="7.143em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 118.53 98.84" width="8.566em">
           <svg:g transform="translate(0,98.84) matrix(1 0 0 -1 0 0) translate(0.28,0) translate(0,19.96)">
             <svg:g color="#808080" fill="#808080" stroke="#808080" stroke-width="0.2pt">
               <svg:path d="M 0 0 M 0 0 L 118.11 0 M 0 39.37 L 118.11 39.37 M 0 78.73 L 118.11 78.73 M 0 0 L 0 78.74 M 39.37 0 L 39.37 78.74 M 78.74 0 L 78.74 78.74 M 118.1 0 L 118.1 78.74 M 118.11 78.74" style="fill:none"/>
@@ -1637,7 +1637,7 @@ Hello</p>
     <title><tag close=" ">11</tag>Patterns</title>
     <para xml:id="S11.p1">
       <picture height="79.29" width="118.66" xml:id="S11.p1.pic1">
-        <svg:svg height="79.29" overflow="visible" version="1.1" viewBox="0 0 118.66 79.29" width="118.66">
+        <svg:svg height="5.73em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 118.66 79.29" width="8.576em">
           <svg:g fill="#000000" stroke="#000000" stroke-width="0.4pt" transform="translate(0,79.29) matrix(1 0 0 -1 0 0) translate(0.28,0) translate(0,0.28)">
             <svg:defs>
               <svg:pattern height="39" id="pgfpat21" patternUnits="userSpaceOnUse" width="39">
@@ -1674,7 +1674,7 @@ Hello</p>
     </para>
     <para xml:id="S11.p2">
       <picture height="79.29" width="118.66" xml:id="S11.p2.pic1">
-        <svg:svg height="79.29" overflow="visible" version="1.1" viewBox="0 0 118.66 79.29" width="118.66">
+        <svg:svg height="5.73em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 118.66 79.29" width="8.576em">
           <svg:g fill="#000000" stroke="#000000" stroke-width="0.4pt" transform="translate(0,79.29) matrix(1 0 0 -1 0 0) translate(0.28,0) translate(0,0.28)">
             <svg:defs>
               <svg:pattern height="39" id="pgfpat22" patternUnits="userSpaceOnUse" width="39">
@@ -1693,7 +1693,7 @@ Hello</p>
     </para>
     <para xml:id="S11.p3">
       <picture height="79.29" width="118.66" xml:id="S11.p3.pic1">
-        <svg:svg height="79.29" overflow="visible" version="1.1" viewBox="0 0 118.66 79.29" width="118.66">
+        <svg:svg height="5.73em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 118.66 79.29" width="8.576em">
           <svg:g fill="#000000" stroke="#000000" stroke-width="0.4pt" transform="translate(0,79.29) matrix(1 0 0 -1 0 0) translate(0.28,0) translate(0,0.28)">
             <svg:defs>
               <svg:pattern id="pgfupat14" xlink:href="#pgfpat21">
@@ -1722,42 +1722,42 @@ Hello</p>
     <title><tag close=" ">12</tag>Plots</title>
     <para xml:id="S12.p1">
       <picture height="189.53" width="15.71" xml:id="S12.p1.pic1">
-        <svg:svg height="189.53" overflow="visible" version="1.1" viewBox="0 0 15.71 189.53" width="15.71">
+        <svg:svg height="13.697em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 15.71 189.53" width="1.135em">
           <svg:g fill="#000000" stroke="#000000" stroke-width="0.4pt" transform="translate(0,189.53) matrix(1 0 0 -1 0 0) translate(-48.15,0) translate(0,227.44)">
             <svg:path d="M 63.58 -212.01 L 48.43 -38.19 L 48.43 -227.16" style="fill:none"/>
           </svg:g>
         </svg:svg>
       </picture>
       <picture height="121.77" width="150.15" xml:id="S12.p1.pic2">
-        <svg:svg height="121.77" overflow="visible" version="1.1" viewBox="0 0 150.15 121.77" width="150.15">
+        <svg:svg height="8.8em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 150.15 121.77" width="10.851em">
           <svg:g fill="#000000" stroke="#000000" stroke-width="0.4pt" transform="translate(0,121.77) matrix(1 0 0 -1 0 0) translate(0.28,0) translate(0,60.89)">
             <svg:path d="M 0 0 L 2.08 13.62 L 4.16 26.52 L 6.23 38.03 L 8.31 47.56 L 10.39 54.67 L 12.47 59.06 L 14.54 60.61 L 16.62 59.4 L 18.7 55.68 L 20.78 49.84 L 22.86 42.44 L 24.93 34.1 L 27.01 25.49 L 29.09 17.31 L 31.17 10.19 L 33.24 4.68 L 35.32 1.19 L 37.4 0 L 39.48 1.19 L 41.56 4.68 L 43.63 10.19 L 45.71 17.31 L 47.79 25.49 L 49.87 34.1 L 51.94 42.44 L 54.02 49.84 L 56.1 55.68 L 58.18 59.4 L 60.26 60.61 L 62.33 59.06 L 64.41 54.67 L 66.49 47.56 L 68.57 38.03 L 70.64 26.52 L 72.72 13.62 L 74.8 0 L 76.88 -13.62 L 78.96 -26.52 L 81.03 -38.03 L 83.11 -47.56 L 85.19 -54.67 L 87.27 -59.06 L 89.34 -60.61 L 91.42 -59.4 L 93.5 -55.68 L 95.58 -49.84 L 97.66 -42.44 L 99.73 -34.1 L 101.81 -25.49 L 103.89 -17.31 L 105.97 -10.19 L 108.04 -4.68 L 110.12 -1.19 L 112.2 0 L 114.28 -1.19 L 116.36 -4.68 L 118.43 -10.19 L 120.51 -17.31 L 122.59 -25.49 L 124.67 -34.1 L 126.75 -42.44 L 128.82 -49.84 L 130.9 -55.68 L 132.98 -59.4 L 135.06 -60.61 L 137.13 -59.06 L 139.21 -54.67 L 141.29 -47.56 L 143.37 -38.03 L 145.45 -26.52 L 147.52 -13.62 L 149.6 0" style="fill:none"/>
           </svg:g>
         </svg:svg>
       </picture>
       <picture height="122.46" width="84.91" xml:id="S12.p1.pic3">
-        <svg:svg height="122.46" overflow="visible" version="1.1" viewBox="0 0 84.91 122.46" width="84.91">
+        <svg:svg height="8.85em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 84.91 122.46" width="6.137em">
           <svg:g fill="#000000" stroke="#000000" stroke-width="0.4pt" transform="translate(0,122.46) matrix(1 0 0 -1 0 0) translate(42.46,0) translate(0,15.43)">
             <svg:path d="M -15.16 -15.16 L -8.09 -13.29 L -0.78 -10.96 L 6.56 -8.21 L 13.7 -5.05 L 20.42 -1.54 L 26.52 2.26 L 31.81 6.3 L 36.14 10.49 L 39.37 14.76 L 41.4 19.04 L 42.18 23.23 L 41.67 27.26 L 39.9 31.07 L 36.92 34.58 L 32.81 37.73 L 27.71 40.49 L 21.76 42.81 L 15.16 44.68 L 8.09 46.09 L 0.78 47.05 L -6.56 47.57 L -13.7 47.7 L -20.42 47.47 L -26.52 46.95 L -31.81 46.19 L -36.14 45.28 L -39.37 44.29 L -41.4 43.3 L -42.18 42.38 L -41.67 41.63 L -39.9 41.11 L -36.92 40.88 L -32.81 41 L -27.71 41.53 L -21.76 42.48 L -15.16 43.89 L -8.09 45.76 L -0.78 48.09 L 6.56 50.85 L 13.7 54 L 20.42 57.51 L 26.52 61.31 L 31.81 65.35 L 36.14 69.54 L 39.37 73.81 L 41.4 78.09 L 42.18 82.28 L 41.67 86.31 L 39.9 90.12 L 36.92 93.63 L 32.81 96.78 L 27.71 99.54 L 21.76 101.86 L 15.16 103.73 L 8.09 105.14 L 0.78 106.1 L -6.56 106.62 L -13.7 106.75 L -20.42 106.52 L -26.52 106 L -31.81 105.24 L -36.14 104.33 L -39.37 103.34 L -41.4 102.35 L -42.18 101.44 L -41.67 100.68 L -39.9 100.16 L -36.92 99.93 L -32.81 100.06 L -27.71 100.58 L -21.76 101.54 L -15.16 102.95" style="fill:none"/>
           </svg:g>
         </svg:svg>
       </picture>
       <picture height="79.29" width="118.66" xml:id="S12.p1.pic4">
-        <svg:svg height="79.29" overflow="visible" version="1.1" viewBox="0 0 118.66 79.29" width="118.66">
+        <svg:svg height="5.73em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 118.66 79.29" width="8.576em">
           <svg:g fill="#000000" stroke="#000000" stroke-width="0.4pt" transform="translate(0,79.29) matrix(1 0 0 -1 0 0) translate(0.28,0) translate(0,0.28)">
             <svg:path d="M 0 0 M 39.37 0 L 78.74 39.37 L 118.11 78.74 L 39.37 78.74" style="fill:none"/>
           </svg:g>
         </svg:svg>
       </picture>
       <picture height="79.29" width="118.66" xml:id="S12.p1.pic5">
-        <svg:svg height="79.29" overflow="visible" version="1.1" viewBox="0 0 118.66 79.29" width="118.66">
+        <svg:svg height="5.73em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 118.66 79.29" width="8.576em">
           <svg:g fill="#000000" stroke="#000000" stroke-width="0.4pt" transform="translate(0,79.29) matrix(1 0 0 -1 0 0) translate(0.28,0) translate(0,0.28)">
             <svg:path d="M 0 0 L 39.37 0 L 78.74 39.37 L 118.11 78.74 L 39.37 78.74" style="fill:none"/>
           </svg:g>
         </svg:svg>
       </picture>
       <picture height="90.22" width="95.68" xml:id="S12.p1.pic6">
-        <svg:svg height="90.22" overflow="visible" version="1.1" viewBox="0 0 95.68 90.22" width="95.68">
+        <svg:svg height="6.52em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 95.68 90.22" width="6.915em">
           <svg:g fill="#000000" stroke="#000000" stroke-width="0.4pt" transform="translate(0,90.22) matrix(1 0 0 -1 0 0) translate(-28.17,0) translate(0,5.74)">
             <svg:path d="M 39.37 0 L 78.74 39.37 L 118.11 39.37 L 39.37 78.74 M 78.74 39.37 C 89.67 44.83 123.57 33.91 118.11 39.37 C 112.65 44.83 50.3 84.2 39.37 78.74 C 28.45 73.28 33.91 5.46 39.37 0 C 44.83 -5.46 67.82 33.91 78.74 39.37 Z" style="fill:none"/>
           </svg:g>
@@ -1774,7 +1774,7 @@ Hello</p>
     <title><tag close=" ">13</tag>Layers</title>
     <para xml:id="S13.p1">
       <picture height="78.74" width="78.74" xml:id="S13.p1.pic1">
-        <svg:svg height="78.74" overflow="visible" version="1.1" viewBox="0 0 78.74 78.74" width="78.74">
+        <svg:svg height="5.691em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 78.74 78.74" width="5.691em">
           <svg:g fill="#000000" stroke="#000000" stroke-width="0.4pt" transform="translate(0,78.74) matrix(1 0 0 -1 0 0) translate(39.37,0) translate(0,39.37)">
             <svg:g color="#FFFF00" fill="#FFFF00" stroke="#FFFF00">
               <svg:path d="M -39.37 -39.37 M -39.37 -39.37 L -39.37 39.37 L 39.37 39.37 L 39.37 -39.37 Z M 39.37 39.37" style="stroke:none"/>
@@ -1803,7 +1803,7 @@ Hello</p>
     <title><tag close=" ">14</tag>Shadings</title>
     <para xml:id="S14.p1">
       <picture height="39.92" width="315.51" xml:id="S14.p1.pic1">
-        <svg:svg height="39.92" overflow="visible" version="1.1" viewBox="0 0 315.51 39.92" width="315.51">
+        <svg:svg height="2.885em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 315.51 39.92" width="22.802em">
           <svg:g fill="#000000" stroke="#000000" stroke-width="0.4pt" transform="translate(0,39.92) matrix(1 0 0 -1 0 0) translate(0.28,0) translate(0,0.28)">
             <svg:clipPath id="pgfcp15">
               <svg:path d="M 0 0 h 69.19 v 27.67 h -69.19 Z"/>
@@ -1866,7 +1866,7 @@ Hello</p>
         </svg:svg>
       </picture>
       <picture height="78.74" width="157.48" xml:id="S14.p1.pic2">
-        <svg:svg height="78.74" overflow="visible" version="1.1" viewBox="0 0 157.48 78.74" width="157.48">
+        <svg:svg height="5.691em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 157.48 78.74" width="11.381em">
           <svg:g fill="#000000" stroke="#000000" stroke-width="0.4pt" transform="translate(0,78.74) matrix(1 0 0 -1 0 0)">
             <svg:clipPath id="pgfcp21">
               <svg:path d="M 0 0 M 0 0 L 0 39.37 L 78.74 39.37 L 78.74 0 Z M 78.74 39.37"/>
@@ -1921,7 +1921,7 @@ Hello</p>
     </para>
     <para xml:id="S14.p2">
       <picture height="54.48" width="217.91" xml:id="S14.p2.pic1">
-        <svg:svg height="54.48" overflow="visible" version="1.1" viewBox="0 0 217.91 54.48" width="217.91">
+        <svg:svg height="3.937em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 217.91 54.48" width="15.749em">
           <svg:g transform="translate(0,54.48) matrix(1 0 0 -1 0 0)">
             <svg:defs>
               <svg:linearGradient id="pgfsh25">
@@ -1935,7 +1935,7 @@ Hello</p>
         </svg:svg>
       </picture>
       <picture height="54.48" width="108.95" xml:id="S14.p2.pic2">
-        <svg:svg height="54.48" overflow="visible" version="1.1" viewBox="0 0 108.95 54.48" width="108.95">
+        <svg:svg height="3.937em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 108.95 54.48" width="7.874em">
           <svg:g transform="translate(0,54.48) matrix(1 0 0 -1 0 0)">
             <svg:defs>
               <svg:linearGradient id="pgfsh26">
@@ -1948,7 +1948,7 @@ Hello</p>
         </svg:svg>
       </picture>
       <picture height="54.48" width="108.95" xml:id="S14.p2.pic3">
-        <svg:svg height="54.48" overflow="visible" version="1.1" viewBox="0 0 108.95 54.48" width="108.95">
+        <svg:svg height="3.937em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 108.95 54.48" width="7.874em">
           <svg:g transform="translate(0,54.48) matrix(1 0 0 -1 0 0)">
             <svg:defs>
               <svg:linearGradient id="pgfsh27">
@@ -1961,7 +1961,7 @@ Hello</p>
         </svg:svg>
       </picture>
       <picture height="217.91" width="108.95" xml:id="S14.p2.pic4">
-        <svg:svg height="217.91" overflow="visible" version="1.1" viewBox="0 0 108.95 217.91" width="108.95">
+        <svg:svg height="15.749em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 108.95 217.91" width="7.874em">
           <svg:g transform="translate(0,217.91) matrix(1 0 0 -1 0 0)">
             <svg:defs>
               <svg:linearGradient gradientTransform="rotate(90)" id="pgfsh28">
@@ -1977,7 +1977,7 @@ Hello</p>
     </para>
     <para xml:id="S14.p3">
       <picture height="114.4" width="114.4" xml:id="S14.p3.pic1">
-        <svg:svg height="114.4" overflow="visible" version="1.1" viewBox="0 0 114.4 114.4" width="114.4">
+        <svg:svg height="8.268em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 114.4 114.4" width="8.268em">
           <svg:g transform="translate(0,114.4) matrix(1 0 0 -1 0 0)">
             <svg:defs>
               <svg:radialGradient fx="0.73815" fy="0.73815" id="pgfsh29">
@@ -1994,7 +1994,7 @@ Hello</p>
     </para>
     <para xml:id="S14.p4">
       <picture height="201.41" width="595.11" xml:id="S14.p4.pic1">
-        <svg:svg height="201.41" overflow="visible" version="1.1" viewBox="0 0 595.11 201.41" width="595.11">
+        <svg:svg height="14.556em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 595.11 201.41" width="43.009em">
           <svg:g fill="#000000" stroke="#000000" stroke-width="0.4pt" transform="translate(0,201.41) matrix(1 0 0 -1 0 0) translate(31.26,0) translate(0,31.26)">
             <svg:path d="M 69.44 69.44" style="fill:none"/>
             <svg:g fill="#000000" stroke="#000000" transform="matrix(1.0 0.0 0.0 1.0 -26.65 -26.65)">
@@ -2065,7 +2065,7 @@ Hello</p>
     </para>
     <para xml:id="S14.p5">
       <picture height="192.17" width="192.17" xml:id="S14.p5.pic1">
-        <svg:svg height="192.17" overflow="visible" version="1.1" viewBox="0 0 192.17 192.17" width="192.17">
+        <svg:svg height="13.888em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 192.17 192.17" width="13.888em">
           <svg:g transform="translate(0,192.17) matrix(1 0 0 -1 0 0)">
             <svg:defs>
               <svg:radialGradient fx="0.39999" fy="0.60001" id="pgfsh33">
@@ -2081,7 +2081,7 @@ Hello</p>
         </svg:svg>
       </picture>
       <picture height="78.74" width="275.59" xml:id="S14.p5.pic2">
-        <svg:svg height="78.74" overflow="visible" version="1.1" viewBox="0 0 275.59 78.74" width="275.59">
+        <svg:svg height="5.691em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 275.59 78.74" width="19.917em">
           <svg:g fill="#000000" stroke="#000000" stroke-width="0.4pt" transform="translate(0,78.74) matrix(1 0 0 -1 0 0) translate(0,39.37)">
             <svg:clipPath id="pgfcp34">
               <svg:path d="M 0 0 h 39.37 v 39.37 h -39.37 Z"/>
@@ -2146,7 +2146,7 @@ Hello</p>
     </para>
     <para xml:id="S14.p6">
       <picture height="39.92" width="315.51" xml:id="S14.p6.pic1">
-        <svg:svg height="39.92" overflow="visible" version="1.1" viewBox="0 0 315.51 39.92" width="315.51">
+        <svg:svg height="2.885em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 315.51 39.92" width="22.802em">
           <svg:g fill="#000000" stroke="#000000" stroke-width="0.4pt" transform="translate(0,39.92) matrix(1 0 0 -1 0 0) translate(0.28,0) translate(0,0.28)">
             <svg:clipPath id="pgfcp40">
               <svg:path d="M 0 0 h 78.74 v 39.37 h -78.74 Z"/>
@@ -2219,7 +2219,7 @@ Hello</p>
     <title><tag close=" ">15</tag>Text</title>
     <para xml:id="S15.p1">
       <picture height="79.02" width="157.76" xml:id="S15.p1.pic1">
-        <svg:svg height="79.02" overflow="visible" version="1.1" viewBox="0 0 157.76 79.02" width="157.76">
+        <svg:svg height="5.711em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 157.76 79.02" width="11.401em">
           <svg:g transform="translate(0,79.02) matrix(1 0 0 -1 0 0) translate(78.88,0) translate(0,39.51)">
             <svg:g color="#808080" fill="#808080" stroke="#808080" stroke-width="0.2pt">
               <svg:path d="M -78.74 -39.37 M -78.74 0 L 78.74 0 M -78.74 -39.37 L -78.74 39.37 M 0 -39.37 L 0 39.37 M 78.71 -39.37 L 78.71 39.37 M 78.74 39.37" style="fill:none"/>
@@ -2231,7 +2231,7 @@ Hello</p>
         </svg:svg>
       </picture>
       <picture height="79.02" width="157.76" xml:id="S15.p1.pic2">
-        <svg:svg height="79.02" overflow="visible" version="1.1" viewBox="0 0 157.76 79.02" width="157.76">
+        <svg:svg height="5.711em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 157.76 79.02" width="11.401em">
           <svg:g transform="translate(0,79.02) matrix(1 0 0 -1 0 0) translate(78.88,0) translate(0,39.51)">
             <svg:g color="#808080" fill="#808080" stroke="#808080" stroke-width="0.2pt">
               <svg:path d="M -78.74 -39.37 M -78.74 0 L 78.74 0 M -78.74 -39.37 L -78.74 39.37 M 0 -39.37 L 0 39.37 M 78.71 -39.37 L 78.71 39.37 M 78.74 39.37" style="fill:none"/>
@@ -2243,7 +2243,7 @@ Hello</p>
         </svg:svg>
       </picture>
       <picture height="79.02" width="157.76" xml:id="S15.p1.pic3">
-        <svg:svg height="79.02" overflow="visible" version="1.1" viewBox="0 0 157.76 79.02" width="157.76">
+        <svg:svg height="5.711em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 157.76 79.02" width="11.401em">
           <svg:g transform="translate(0,79.02) matrix(1 0 0 -1 0 0) translate(78.88,0) translate(0,39.51)">
             <svg:g color="#808080" fill="#808080" stroke="#808080" stroke-width="0.2pt">
               <svg:path d="M -78.74 -39.37 M -78.74 0 L 78.74 0 M -78.74 -39.37 L -78.74 39.37 M 0 -39.37 L 0 39.37 M 78.71 -39.37 L 78.71 39.37 M 78.74 39.37" style="fill:none"/>
@@ -2255,7 +2255,7 @@ Hello</p>
         </svg:svg>
       </picture>
       <picture height="79.02" width="157.76" xml:id="S15.p1.pic4">
-        <svg:svg height="79.02" overflow="visible" version="1.1" viewBox="0 0 157.76 79.02" width="157.76">
+        <svg:svg height="5.711em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 157.76 79.02" width="11.401em">
           <svg:g transform="translate(0,79.02) matrix(1 0 0 -1 0 0) translate(78.88,0) translate(0,39.51)">
             <svg:g color="#808080" fill="#808080" stroke="#808080" stroke-width="0.2pt">
               <svg:path d="M -78.74 -39.37 M -78.74 0 L 78.74 0 M -78.74 -39.37 L -78.74 39.37 M 0 -39.37 L 0 39.37 M 78.71 -39.37 L 78.71 39.37 M 78.74 39.37" style="fill:none"/>
@@ -2267,7 +2267,7 @@ Hello</p>
         </svg:svg>
       </picture>
       <picture height="79.02" width="157.76" xml:id="S15.p1.pic5">
-        <svg:svg height="79.02" overflow="visible" version="1.1" viewBox="0 0 157.76 79.02" width="157.76">
+        <svg:svg height="5.711em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 157.76 79.02" width="11.401em">
           <svg:g transform="translate(0,79.02) matrix(1 0 0 -1 0 0) translate(78.88,0) translate(0,39.51)">
             <svg:g color="#808080" fill="#808080" stroke="#808080" stroke-width="0.2pt">
               <svg:path d="M -78.74 -39.37 M -78.74 0 L 78.74 0 M -78.74 -39.37 L -78.74 39.37 M 0 -39.37 L 0 39.37 M 78.71 -39.37 L 78.71 39.37 M 78.74 39.37" style="fill:none"/>
@@ -2279,7 +2279,7 @@ Hello</p>
         </svg:svg>
       </picture>
       <picture height="79.02" width="157.76" xml:id="S15.p1.pic6">
-        <svg:svg height="79.02" overflow="visible" version="1.1" viewBox="0 0 157.76 79.02" width="157.76">
+        <svg:svg height="5.711em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 157.76 79.02" width="11.401em">
           <svg:g transform="translate(0,79.02) matrix(1 0 0 -1 0 0) translate(78.88,0) translate(0,39.51)">
             <svg:g color="#808080" fill="#808080" stroke="#808080" stroke-width="0.2pt">
               <svg:path d="M -78.74 -39.37 M -78.74 0 L 78.74 0 M -78.74 -39.37 L -78.74 39.37 M 0 -39.37 L 0 39.37 M 78.71 -39.37 L 78.71 39.37 M 78.74 39.37" style="fill:none"/>
@@ -2291,7 +2291,7 @@ Hello</p>
         </svg:svg>
       </picture>
       <picture height="79.02" width="157.76" xml:id="S15.p1.pic7">
-        <svg:svg height="79.02" overflow="visible" version="1.1" viewBox="0 0 157.76 79.02" width="157.76">
+        <svg:svg height="5.711em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 157.76 79.02" width="11.401em">
           <svg:g transform="translate(0,79.02) matrix(1 0 0 -1 0 0) translate(78.88,0) translate(0,39.51)">
             <svg:g color="#808080" fill="#808080" stroke="#808080" stroke-width="0.2pt">
               <svg:path d="M -78.74 -39.37 M -78.74 0 L 78.74 0 M -78.74 -39.37 L -78.74 39.37 M 0 -39.37 L 0 39.37 M 78.71 -39.37 L 78.71 39.37 M 78.74 39.37" style="fill:none"/>
@@ -2303,7 +2303,7 @@ Hello</p>
         </svg:svg>
       </picture>
       <picture height="79.02" width="157.76" xml:id="S15.p1.pic8">
-        <svg:svg height="79.02" overflow="visible" version="1.1" viewBox="0 0 157.76 79.02" width="157.76">
+        <svg:svg height="5.711em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 157.76 79.02" width="11.401em">
           <svg:g transform="translate(0,79.02) matrix(1 0 0 -1 0 0) translate(78.88,0) translate(0,39.51)">
             <svg:g color="#808080" fill="#808080" stroke="#808080" stroke-width="0.2pt">
               <svg:path d="M -78.74 -39.37 M -78.74 0 L 78.74 0 M -78.74 -39.37 L -78.74 39.37 M 0 -39.37 L 0 39.37 M 78.71 -39.37 L 78.71 39.37 M 78.74 39.37" style="fill:none"/>
@@ -2315,7 +2315,7 @@ Hello</p>
         </svg:svg>
       </picture>
       <picture height="79.02" width="181.83" xml:id="S15.p1.pic9">
-        <svg:svg height="79.02" overflow="visible" version="1.1" viewBox="0 0 181.83 79.02" width="181.83">
+        <svg:svg height="5.711em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 181.83 79.02" width="13.141em">
           <svg:g transform="translate(0,79.02) matrix(1 0 0 -1 0 0) translate(78.88,0) translate(0,39.51)">
             <svg:g color="#808080" fill="#808080" stroke="#808080" stroke-width="0.2pt">
               <svg:path d="M -78.74 -39.37 M -78.74 0 L 78.74 0 M -78.74 -39.37 L -78.74 39.37 M 0 -39.37 L 0 39.37 M 78.71 -39.37 L 78.71 39.37 M 78.74 39.37" style="fill:none"/>
@@ -2327,7 +2327,7 @@ Hello</p>
         </svg:svg>
       </picture>
       <picture height="79.02" width="181.83" xml:id="S15.p1.pic10">
-        <svg:svg height="79.02" overflow="visible" version="1.1" viewBox="0 0 181.83 79.02" width="181.83">
+        <svg:svg height="5.711em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 181.83 79.02" width="13.141em">
           <svg:g transform="translate(0,79.02) matrix(1 0 0 -1 0 0) translate(78.88,0) translate(0,39.51)">
             <svg:g color="#808080" fill="#808080" stroke="#808080" stroke-width="0.2pt">
               <svg:path d="M -78.74 -39.37 M -78.74 0 L 78.74 0 M -78.74 -39.37 L -78.74 39.37 M 0 -39.37 L 0 39.37 M 78.71 -39.37 L 78.71 39.37 M 78.74 39.37" style="fill:none"/>
@@ -2339,7 +2339,7 @@ Hello</p>
         </svg:svg>
       </picture>
       <picture height="112.55" width="215.94" xml:id="S15.p1.pic11">
-        <svg:svg height="112.55" overflow="visible" version="1.1" viewBox="0 0 215.94 112.55" width="215.94">
+        <svg:svg height="8.134em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 215.94 112.55" width="15.606em">
           <svg:g transform="translate(0,112.55) matrix(1 0 0 -1 0 0) translate(78.88,0) translate(0,73.04)">
             <svg:g color="#808080" fill="#808080" stroke="#808080" stroke-width="0.2pt">
               <svg:path d="M -78.74 -39.37 M -78.74 0 L 78.74 0 M -78.74 -39.37 L -78.74 39.37 M 0 -39.37 L 0 39.37 M 78.71 -39.37 L 78.71 39.37 M 78.74 39.37" style="fill:none"/>
@@ -2353,7 +2353,7 @@ Hello</p>
     </para>
     <para xml:id="S15.p2">
       <picture height="110.46" width="614.07" xml:id="S15.p2.pic1">
-        <svg:svg height="110.46" overflow="visible" version="1.1" viewBox="0 0 614.07 110.46" width="614.07">
+        <svg:svg height="7.983em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 614.07 110.46" width="44.379em">
           <svg:g fill="#000000" stroke="#000000" transform="translate(0,110.46) matrix(1 0 0 -1 0 0) translate(-27.61,0) translate(0,39.65)">
             <svg:g stroke-width="0.4pt">
               <svg:g fill="#BFBFBF">
@@ -2615,7 +2615,7 @@ Hello</p>
     <title><tag close=" ">16</tag>Transparency</title>
     <para xml:id="S16.p1">
       <picture height="78.74" width="78.74" xml:id="S16.p1.pic1">
-        <svg:svg height="78.74" overflow="visible" version="1.1" viewBox="0 0 78.74 78.74" width="78.74">
+        <svg:svg height="5.691em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 78.74 78.74" width="5.691em">
           <svg:g fill="#000000" stroke="#000000" stroke-width="0.4pt" transform="translate(0,78.74) matrix(1 0 0 -1 0 0)">
             <svg:g color="#CCCCCC" fill="#CCCCCC" stroke="#CCCCCC">
               <svg:path d="M 0 0 M 0 0 L 0 78.74 L 78.74 78.74 L 78.74 0 Z M 78.74 78.74" style="stroke:none"/>
@@ -2630,7 +2630,7 @@ Hello</p>
         </svg:svg>
       </picture>
       <picture height="78.74" width="78.74" xml:id="S16.p1.pic2">
-        <svg:svg height="78.74" overflow="visible" version="1.1" viewBox="0 0 78.74 78.74" width="78.74">
+        <svg:svg height="5.691em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 78.74 78.74" width="5.691em">
           <svg:g fill="#000000" stroke="#000000" stroke-width="0.4pt" transform="translate(0,78.74) matrix(1 0 0 -1 0 0)">
             <svg:g color="#CCCCCC" fill="#CCCCCC" stroke="#CCCCCC">
               <svg:path d="M 0 0 M 0 0 L 0 78.74 L 78.74 78.74 L 78.74 0 Z M 78.74 78.74" style="stroke:none"/>
@@ -2645,7 +2645,7 @@ Hello</p>
         </svg:svg>
       </picture>
       <picture height="78.74" width="78.74" xml:id="S16.p1.pic3">
-        <svg:svg height="78.74" overflow="visible" version="1.1" viewBox="0 0 78.74 78.74" width="78.74">
+        <svg:svg height="5.691em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 78.74 78.74" width="5.691em">
           <svg:g fill="#000000" stroke="#000000" stroke-width="0.4pt" transform="translate(0,78.74) matrix(1 0 0 -1 0 0)">
             <svg:g color="#CCCCCC" fill="#CCCCCC" stroke="#CCCCCC">
               <svg:path d="M 0 0 M 0 0 L 0 78.74 L 78.74 78.74 L 78.74 0 Z M 78.74 78.74" style="stroke:none"/>
@@ -2660,7 +2660,7 @@ Hello</p>
         </svg:svg>
       </picture>
       <picture height="78.74" width="78.74" xml:id="S16.p1.pic4">
-        <svg:svg height="78.74" overflow="visible" version="1.1" viewBox="0 0 78.74 78.74" width="78.74">
+        <svg:svg height="5.691em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 78.74 78.74" width="5.691em">
           <svg:g fill="#000000" stroke="#000000" stroke-width="0.4pt" transform="translate(0,78.74) matrix(1 0 0 -1 0 0)">
             <svg:g color="#CCCCCC" fill="#CCCCCC" stroke="#CCCCCC">
               <svg:path d="M 0 0 M 0 0 L 0 78.74 L 78.74 78.74 L 78.74 0 Z M 78.74 78.74" style="stroke:none"/>
@@ -2675,7 +2675,7 @@ Hello</p>
         </svg:svg>
       </picture>
       <picture height="78.74" width="78.74" xml:id="S16.p1.pic5">
-        <svg:svg height="78.74" overflow="visible" version="1.1" viewBox="0 0 78.74 78.74" width="78.74">
+        <svg:svg height="5.691em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 78.74 78.74" width="5.691em">
           <svg:g fill="#000000" stroke="#000000" stroke-width="0.4pt" transform="translate(0,78.74) matrix(1 0 0 -1 0 0)">
             <svg:g color="#CCCCCC" fill="#CCCCCC" stroke="#CCCCCC">
               <svg:path d="M 0 0 M 0 0 L 0 78.74 L 78.74 78.74 L 78.74 0 Z M 78.74 78.74" style="stroke:none"/>
@@ -2695,7 +2695,7 @@ Hello</p>
     </para>
     <para xml:id="S16.p2">
       <picture height="79.02" width="79.02" xml:id="S16.p2.pic1">
-        <svg:svg height="79.02" overflow="visible" version="1.1" viewBox="0 0 79.02 79.02" width="79.02">
+        <svg:svg height="5.711em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 79.02 79.02" width="5.711em">
           <svg:g transform="translate(0,79.02) matrix(1 0 0 -1 0 0) translate(0.14,0) translate(0,0.14)">
             <svg:g color="#808080" fill="#808080" stroke="#808080" stroke-width="0.2pt">
               <svg:path d="M 0 0 M 0 0 L 78.74 0 M 0 39.37 L 78.74 39.37 M 0 78.73 L 78.74 78.73 M 0 0 L 0 78.74 M 39.37 0 L 39.37 78.74 M 78.73 0 L 78.73 78.74 M 78.74 78.74" style="fill:none"/>
@@ -2719,7 +2719,7 @@ Hello</p>
     </para>
     <para xml:id="S16.p3">
       <picture height="98.43" width="137.8" xml:id="S16.p3.pic1">
-        <svg:svg height="98.43" overflow="visible" version="1.1" viewBox="0 0 137.8 98.43" width="137.8">
+        <svg:svg height="7.114em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 137.8 98.43" width="9.959em">
           <svg:g fill="#000000" stroke="#000000" stroke-width="14.22636pt" transform="translate(0,98.43) matrix(1 0 0 -1 0 0) translate(49.21,0) translate(0,49.21)">
             <svg:g color="#FF0000" fill="#FF0000" stroke="#FF0000">
               <svg:path d="M 39.37 0 C 39.37 21.74 21.74 39.37 0 39.37 C -21.74 39.37 -39.37 21.74 -39.37 0 C -39.37 -21.74 -21.74 -39.37 0 -39.37 C 21.74 -39.37 39.37 -21.74 39.37 0 Z M 0 0" style="fill:none"/>
@@ -2731,7 +2731,7 @@ Hello</p>
         </svg:svg>
       </picture>
       <picture height="145.67" width="154.81" xml:id="S16.p3.pic2">
-        <svg:svg height="145.67" overflow="visible" version="1.1" viewBox="0 0 154.81 145.67" width="154.81">
+        <svg:svg height="10.528em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 154.81 145.67" width="11.188em">
           <svg:g fill="#000000" fill-opacity="0.5" stroke="#000000" stroke-width="0.4pt" transform="translate(0,145.67) matrix(1 0 0 -1 0 0) translate(77.4,0) translate(0,62.99)">
             <svg:g color="#FF0000" fill="#FF0000" stroke="#FF0000">
               <svg:path d="M 0 39.37 M 43.31 39.37 C 43.31 63.29 23.92 82.68 0 82.68 C -23.92 82.68 -43.31 63.29 -43.31 39.37 C -43.31 15.45 -23.92 -3.94 0 -3.94 C 23.92 -3.94 43.31 15.45 43.31 39.37 Z M 0 39.37" style="stroke:none"/>
@@ -2746,7 +2746,7 @@ Hello</p>
         </svg:svg>
       </picture>
       <picture height="78.74" width="118.11" xml:id="S16.p3.pic3">
-        <svg:svg height="78.74" overflow="visible" version="1.1" viewBox="0 0 118.11 78.74" width="118.11">
+        <svg:svg height="5.691em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 118.11 78.74" width="8.536em">
           <svg:g fill="#000000" fill-opacity="0.5" stroke="#000000" stroke-width="0.4pt" transform="translate(0,78.74) matrix(1 0 0 -1 0 0) translate(39.37,0) translate(0,39.37)">
             <svg:g color="#FF0000" fill="#FF0000" stroke="#FF0000">
               <svg:path d="M 0 0 M 39.37 0 C 39.37 21.74 21.74 39.37 0 39.37 C -21.74 39.37 -39.37 21.74 -39.37 0 C -39.37 -21.74 -21.74 -39.37 0 -39.37 C 21.74 -39.37 39.37 -21.74 39.37 0 Z M 0 0" style="stroke:none"/>
@@ -2768,7 +2768,7 @@ Hello</p>
     <title><tag close=" ">17</tag>Quick Commands</title>
     <para xml:id="S17.p1">
       <picture height="79.16" width="118.53" xml:id="S17.p1.pic1">
-        <svg:svg height="79.16" overflow="visible" version="1.1" viewBox="0 0 118.53 79.16" width="118.53">
+        <svg:svg height="5.721em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 118.53 79.16" width="8.566em">
           <svg:g transform="translate(0,79.16) matrix(1 0 0 -1 0 0) translate(0.14,0) translate(0,0.28)">
             <svg:g color="#808080" fill="#808080" stroke="#808080" stroke-width="0.2pt">
               <svg:path d="M 0 0 M 0 0 L 118.11 0 M 0 39.37 L 118.11 39.37 M 0 78.73 L 118.11 78.73 M 0 0 L 0 78.74 M 39.37 0 L 39.37 78.74 M 78.74 0 L 78.74 78.74 M 118.1 0 L 118.1 78.74 M 118.11 78.74" style="fill:none"/>
@@ -2780,7 +2780,7 @@ Hello</p>
         </svg:svg>
       </picture>
       <picture height="79.02" width="118.39" xml:id="S17.p1.pic2">
-        <svg:svg height="79.02" overflow="visible" version="1.1" viewBox="0 0 118.39 79.02" width="118.39">
+        <svg:svg height="5.711em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 118.39 79.02" width="8.556em">
           <svg:g transform="translate(0,79.02) matrix(1 0 0 -1 0 0) translate(0.14,0) translate(0,0.14)">
             <svg:g color="#808080" fill="#808080" stroke="#808080" stroke-width="0.2pt">
               <svg:path d="M 0 0 M 0 0 L 118.11 0 M 0 39.37 L 118.11 39.37 M 0 78.73 L 118.11 78.73 M 0 0 L 0 78.74 M 39.37 0 L 39.37 78.74 M 78.74 0 L 78.74 78.74 M 118.1 0 L 118.1 78.74 M 118.11 78.74" style="fill:none"/>
@@ -2792,7 +2792,7 @@ Hello</p>
         </svg:svg>
       </picture>
       <picture height="39.65" width="39.65" xml:id="S17.p1.pic3">
-        <svg:svg height="39.65" overflow="visible" version="1.1" viewBox="0 0 39.65 39.65" width="39.65">
+        <svg:svg height="2.866em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 39.65 39.65" width="2.866em">
           <svg:g transform="translate(0,39.65) matrix(1 0 0 -1 0 0) translate(0.14,0) translate(0,0.14)">
             <svg:g color="#808080" fill="#808080" stroke="#808080" stroke-width="0.2pt">
               <svg:path d="M 0 0 M 0 0 L 39.37 0 M 0 39.36 L 39.37 39.36 M 0 0 L 0 39.37 M 39.36 0 L 39.36 39.37 M 39.37 39.37" style="fill:none"/>
@@ -2804,7 +2804,7 @@ Hello</p>
         </svg:svg>
       </picture>
       <picture height="1" width="1" xml:id="S17.p1.pic4">
-        <svg:svg height="1" overflow="visible" version="1.1" viewBox="0 0 1 1" width="1">
+        <svg:svg height="0.072em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 1 1" width="0.072em">
           <svg:g fill="#000000" stroke="#000000" stroke-width="0.4pt" transform="translate(0,1) matrix(1 0 0 -1 0 0)">
             <svg:path d="M 6.92 0 C 6.92 3.82 3.82 6.92 0 6.92 C -3.82 6.92 -6.92 3.82 -6.92 0 C -6.92 -3.82 -3.82 -6.92 0 -6.92 C 3.82 -6.92 6.92 -3.82 6.92 0 Z" style="fill:none"/>
           </svg:g>
@@ -2821,7 +2821,7 @@ Hello</p>
     <title><tag close=" ">18</tag>Fun Patterns</title>
     <para xml:id="S18.p1">
       <picture height="210.63" width="440.09" xml:id="S18.p1.pic1">
-        <svg:svg height="210.63" overflow="visible" version="1.1" viewBox="0 0 440.09 210.63" width="440.09">
+        <svg:svg height="15.222em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 440.09 210.63" width="31.806em">
           <svg:g fill="#000000" stroke="#000000" stroke-width="0.4pt" transform="translate(0,210.63) matrix(1 0 0 -1 0 0) translate(220.05,0) translate(0,105.32) matrix(1.0 0.0 0.0 1.0 -215.44 -100.7)">
             <svg:g class="ltx_nestedsvg" fill="#000000" stroke="#000000" stroke-width="0.4pt" transform="matrix(1 0 0 1 0 0) translate(77.67,0) translate(0,61.33)">
               <svg:path d="M 39.37 39.37" style="fill:none"/>

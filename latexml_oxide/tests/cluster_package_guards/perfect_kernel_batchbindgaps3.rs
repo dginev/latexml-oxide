@@ -199,8 +199,8 @@ fn bindgaps3_paper_options_set_the_paper_registers() {
   assert_eq!(
     svg.find(&xml).map(|m| m.as_str()),
     Some(
-      "<svg:svg height=\"39.92\" overflow=\"visible\" version=\"1.1\" viewBox=\"0 0 943.07 39.92\" \
-       width=\"943.07\">"
+      "<svg:svg height=\"2.885em\" overflow=\"visible\" style=\"font-size:1rem\" version=\"1.1\" viewBox=\"0 0 943.07 39.92\" \
+       width=\"68.156em\">"
     ),
     "{xml}"
   );

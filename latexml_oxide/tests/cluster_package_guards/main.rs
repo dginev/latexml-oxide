@@ -1108,6 +1108,8 @@ mod perfect_kernel_batchst3;
 mod perfect_kernel_batchstrmwarn;
 /// SUBFILEGROUP: `\subfile` loads its file in subfiles.sty's `\begingroup … \endgroup` (OD #1288).
 mod perfect_kernel_batchsubfilegroup;
+/// SVGPXEM: a top-level pgf or xy-pic `svg:svg` is sized in root em, its baseline shift too (OD #1300).
+mod perfect_kernel_batchsvgpxem;
 /// SVJOURCLO: a paper's svjour.cls copy finds its journal option file (svepj.clo, svcmp.clo, svglobal.clo) where TeX finds
 /// none: a binding answers, and a file that exists is read as before.
 mod perfect_kernel_batchsvjourclo;
