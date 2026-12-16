@@ -1,0 +1,18 @@
+% witness: BABELFONT: `\babelfont[langs]{family}[features]{font}[features]` (xebabel.def:101-104) in XeLaTeX papers
+%          (2607.24782, 2607.19201, 2605.26114, 2603.27356); a new family defines `\<family>family` and
+%          `\text<family>` (xebabel.def:120-131 `\bbl@providefam`).
+% oracle:  xelatex 0 `!`: "One two. Kai: Three four. End."; pdflatex 7 `!` (babel.sty:2165 for each `\babelfont`, a
+%          "Missing \begin{document}", `\textkai` and `\kaifamily` undefined) and the arguments typeset
+% engines: rust MAIN1344 6 Errors, the body starting "rm[Scale=0.95]TeX Gyre Termes"
+% expect:  0 errors, 0 warnings; the xelatex text
+% status:  RED (MAIN1344) -> GREEN (LOADFIX4); OXIDIZED_DESIGN_DIVERGENCES #1304
+\documentclass{article}
+\usepackage[ngerman,english]{babel}
+\babelfont{rm}[Scale=0.95]{TeX Gyre Termes}
+\babelfont[ngerman]{rm}
+  [Scale=1.0]{TeX Gyre Pagella}
+\babelfont{sf}{TeX Gyre Heros}[Scale=0.9]
+\babelfont{kai}{TeX Gyre Cursor}
+\begin{document}
+One two. Kai: \textkai{Three} {\kaifamily four}. End.
+\end{document}

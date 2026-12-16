@@ -535,6 +535,7 @@ pub mod upquote_sty;
 pub mod upref_sty;
 pub mod url_sty;
 pub mod utf8_def;
+pub mod utf8x_def;
 pub mod utopia_sty;
 pub mod varioref_sty;
 pub mod varwidth_sty;

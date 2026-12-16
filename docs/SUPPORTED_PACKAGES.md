@@ -1092,7 +1092,7 @@ raw mode.
 | `UKenglish` | `.ldf` | beyond Perl, raw + overrides | babel-language stubs for `.ldf` files that aren't installed in minimal TeXLive environments. |
 | `USenglish` | `.ldf` | beyond Perl, raw + overrides | babel-language stubs for `.ldf` files that aren't installed in minimal TeXLive environments. |
 | `utf8` | `.def` | ported |  |
-| `utf8x` | `.def` | ported | *alias of* `utf8.def` |
+| `utf8x` | `.def` | ported |  |
 | `vietnamese` | `.ldf` | beyond Perl, raw + overrides | babel-language stubs for `.ldf` files that aren't installed in minimal TeXLive environments. |
 | `x2` | `.fontmap` | beyond Perl |  |
 | `xy` | `.tex` | ported, raw + overrides | *alias of* `xy.sty` |
