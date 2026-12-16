@@ -1025,6 +1025,23 @@ impl Digested {
     }
   }
 
+  /// Whether [`Self::to_attribute`] would write some of this object as its TeX source: a whatsit with no attribute
+  /// form, whose string is its reversion (Whatsit.pm:163-165, :217-223) — inline math's `$\vert$`.
+  pub fn attribute_form_is_source(&self) -> bool {
+    match *self.0 {
+      DigestedData::List(ref list) => list
+        .borrow()
+        .boxes
+        .iter()
+        .any(Digested::attribute_form_is_source),
+      DigestedData::Whatsit(ref whatsit) => !matches!(
+        whatsit.borrow().properties.get("attributeForm"),
+        Some(Stored::String(_))
+      ),
+      _ => false,
+    }
+  }
+
   /// Reverts a digested object to `Tokens` and extracts a TeX-near string representation of its
   /// content
   pub fn untex(&self) -> Result<String> { Ok(self.revert()?.untex()) }

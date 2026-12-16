@@ -1,0 +1,33 @@
+% witness: 2406.16860 (cambrian.cls:325 `\DeclareCaptionLabelSeparator{pipe}{ $\vert$ }`, `labelsep=pipe`: its 45 figure
+%          and table tags read "Figure N $|$" on the page; ar5iv issue 560)
+% oracle:  pdflatex 0 errors: "Figure 1 | Pipe." / "Table 1 | Paren." / "Figure 2 | Bold." / "Figure 3· Ens." /
+%          "Figure 4 | Bar." / "Figure 5: Colon." / "Figure 6 Quad."
+% engines: rust MAIN1337 = `<tag close=" $|$ ">Figure 1</tag>` (the math's TeX source in the attribute, likewise
+%          `$\cdot$`); Perl 0.8.8 = "Figure 1: " for every caption (it ignores `labelsep`, KNOWN_PERL_ERRORS #795)
+% expect:  0 errors, 0 warnings; a separator holding math typeset in the tag after the label (`<tag>Figure 1 <Math>|`),
+%          a text one (`\textbar`, `colon`, `quad`) still the tag's `close`
+% status:  RED (MAIN1337) -> GREEN (CAPSEPMATH: `\lx@tag` typesets an open/close with no attribute form)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{caption}
+\DeclareCaptionLabelSeparator{pipe}{ $\vert$ }
+\DeclareCaptionLabelSeparator{paren}{ \(\vert\) }
+\DeclareCaptionLabelSeparator{bold}{ {\boldmath$\vert$} }
+\DeclareCaptionLabelSeparator{ens}{\ensuremath{\cdot} }
+\DeclareCaptionLabelSeparator{tbar}{ \textbar\ }
+\begin{document}
+\captionsetup{labelsep=pipe}
+\begin{figure}[h]\centering X\caption{Pipe.}\end{figure}
+\captionsetup[table]{labelsep=paren}
+\begin{table}[h]\centering Y\caption{Paren.}\end{table}
+\captionsetup{labelsep=bold}
+\begin{figure}[h]\centering Z\caption{Bold.}\end{figure}
+\captionsetup{labelsep=ens}
+\begin{figure}[h]\centering W\caption{Ens.}\end{figure}
+\captionsetup{labelsep=tbar}
+\begin{figure}[h]\centering V\caption{Bar.}\end{figure}
+\captionsetup{labelsep=colon}
+\begin{figure}[h]\centering U\caption{Colon.}\end{figure}
+\captionsetup{labelsep=quad}
+\begin{figure}[h]\centering T\caption{Quad.}\end{figure}
+\end{document}
