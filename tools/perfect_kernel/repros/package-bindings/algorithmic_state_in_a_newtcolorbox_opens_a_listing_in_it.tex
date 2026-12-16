@@ -1,0 +1,22 @@
+% witness: 2504.11903 (\STATE \begin{stepbox} with a \newtcolorbox, \STATEs inside)
+% oracle:  pdflatex 0 errors; "1: Before box;", the box titled Step holding "Inside one;" (TeX sets the pending
+%          label 2: there, and an empty 3: after it)
+% engines: rust MAIN1337 1 error (<ltx:listingline> isn't allowed in <ltx:_CaptureBlock_>); perl not run
+% expect:  0 errors, 0 warnings; line 2 holds the box, line 3 sits in a listing of its own inside it
+% status:  GREEN (ALGBOXLIST)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{algorithm,algorithmic}
+\usepackage{tcolorbox}
+\newtcolorbox{stepbox}{colback=gray!10,title=Step}
+\begin{document}
+\begin{algorithm}
+\caption{Alg}
+\begin{algorithmic}[1]
+\STATE Before box;
+\STATE \begin{stepbox}
+\STATE Inside one;
+\end{stepbox}
+\end{algorithmic}
+\end{algorithm}
+\end{document}

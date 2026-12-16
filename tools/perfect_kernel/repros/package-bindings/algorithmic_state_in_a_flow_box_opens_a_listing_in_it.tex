@@ -1,0 +1,18 @@
+% witness: 2503.15111, 2504.11903, 2510.04507 (a tcolorbox holding \STATEs inside {algorithmic})
+% oracle:  pdflatex 0 errors; "1: Before box;", then the frame holding "2: Inside one;"
+% engines: rust MAIN1337 1 error (<ltx:listingline> isn't allowed in <ltx:_CaptureBlock_>), the line in the box's
+%          capture; perl 3 errors
+% expect:  0 errors, 0 warnings; line 2 in a listing of its own inside the box, tagged 2:
+% status:  GREEN (ALGBOXLIST)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{algorithm,algorithmic}
+\usepackage{tcolorbox}
+\begin{document}
+\begin{algorithmic}[1]
+\STATE Before box;
+\begin{tcolorbox}
+\STATE Inside one;
+\end{tcolorbox}
+\end{algorithmic}
+\end{document}
