@@ -12532,7 +12532,7 @@ only when the vetoer scored at least the vetee's score (a 2-line `\input{main}` 
 2307.13586). A driver that `\input{preamble}`s its `\documentclass` file scores lower than the preamble, so the preamble
 was converted alone (Fatal `Document:Malformed`: 1402.3465, 2503.12837, 1505.07539, hep-th0609123).
 
-**Rust** (batch 66d, main_tex.rs `find_main_tex` and its cortex_worker.rs copy): a vetoer with a `\begin{document}` line
+**Rust** (batch 66d, main_tex.rs `find_main_tex`, which cortex_worker calls): a vetoer with a `\begin{document}` line
 vetoes unconditionally, as Perl; one without keeps the score gate. Guards
 `main_tex::tests::{driver_vetoes_the_preamble_it_inputs, wrapper_without_begin_document_keeps_its_main}`.
 

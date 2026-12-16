@@ -1,0 +1,18 @@
+% mechanism: main-file detection of an archive or directory input (main_tex.rs main_tex_in, which cortex_worker calls):
+%   among the tied `\documentclass` candidates, after the `.bbl` filter, a file with no uncommented
+%   `\begin{document}` is a preamble and loses to one that has it (OXIDIZED_DESIGN_DIVERGENCES #1306)
+% witness: 1710.02427 (top-apj.tex beside w49b_cloudy.tex), 2501.05096, 1409.3401, 1907.13413, 1501.01918, 1310.8238,
+%   2407.16897 (not a preamble: a guide whose `\input` body pdflatex cannot compile, beside the template, both with a
+%   `.bbl`)
+% oracle:  pdflatex -no-shell-escape on this file: "CHOSE-DOCUMENT", 0 "!" lines; arXiv compiled the document
+% engines: rust=GREEN perl=RED (Pack.pm's scan stops at `\documentclass`, Util/Pack.pm:128-130; the preamble sorts
+%   first and is converted, Fatal Document:Malformed) (2026-12-16)
+% layout:  an archive of this file as `document.tex` and `a-preamble.tex` holding `\documentclass{article}` and
+%   `\usepackage{amsmath}` only (sorting first, as top-apj.tex before w49b_cloudy.tex)
+% expect:  document.tex converted: CHOSE-DOCUMENT, 0 errors, 0 warnings (base: a-preamble.tex converted, Fatal
+%   Document:Malformed, empty output)
+% status:  GREEN
+\documentclass{article}
+\begin{document}
+CHOSE-DOCUMENT
+\end{document}

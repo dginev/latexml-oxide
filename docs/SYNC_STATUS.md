@@ -265,10 +265,6 @@ Rules that keep this file honest and mergeable:
   - TOKLOCLINT — under the `token-locators` feature (ar5iv-editor's build; CI never enables it)
     `latexml_core/src/definition/constructor.rs:49` trips `unused-qualifications` (`crate::token::TokenStart`): drop the
     qualification, and add a CI `cargo check --features token-locators`; 1
-  - CORTEXTESTS — cortex_worker's own unit tests (`archive_tests` among them) now run in CI (`--bin cortex_worker`,
-    CORTEXRSS) and in the gates (`gates_pk.sh` CORTEX_TESTS); left:
-    `cortex_worker.rs` keeps its own `find_main_tex`/`collect_tex_files` (:1158, :1190) beside
-    `latexml::main_tex::find_main_tex` — call the library's; 1
   - TESTTMPLEAK — tests leak temp dirs: `latexml_post/src/graphics_cache.rs:807` makes a `gcache-shared-<nanos>` per
     test process (one per test under nextest; 12,427 found on the dev host) and never removes it;
     `latexml_core/src/common/model.rs` `schema_primary_ns_becomes_default_document_namespace` (~:1508) lacks its
@@ -1434,22 +1430,6 @@ Rules that keep this file honest and mergeable:
     `[noprefixcmds]` leaves `\mm`, `\ns`, `\GeV` undefined as 1.1.1 does (:89, :121, :149), `\eV` defined;
     `[freestanding]` and `\SI{5}{\GeV}` unchanged; a paper's own `\newcommand{\GeV}` errs "already defined" and
     `\providecommand` keeps the package's; 3
-  - MAINNOBEGIN — [io] main-file detection picks a `\documentclass` file with no `\begin{document}` while the real
-    main sits beside it: `Fatal:Document:Malformed`, 39 bytes of XML. main_tex.rs scores a file 3.0 and stops at its
-    first `\documentclass` (:165), so a preamble file with its own `\documentclass` ties with the main, the main's
-    later `\input{preamble}` is never a veto, and `drivers` (:174, the files with `\begin{document}`) never holds a
-    file that named `\documentclass` first; the tie falls to the `.bbl` filter (:319), the pdf marker, common names and
-    the alphabet (the driver veto at :246, 1402.3465, 2503.12837, covers only a class-less driver). Witnesses, picked →
-    real: 1710.02427 top-apj.tex → w49b_cloudy.tex, 2501.05096 mac.tex → recreationalweb.tex, 1409.3401
-    Header_eng.tex → relative-case-arxiv.tex, 1907.13413 Preamble.tex → Yousef201XCV-I.tex, 1501.01918
-    ArticleSettingsEngl.tex → Ehrenfeucht.tex, 1310.8238 abstract.tex → note2575.tex, 2407.16897
-    EGauthorGuidelines-eurovis24-full.tex → template.tex (7 of run 423's 42 no-root Fatals; the real main named:
-    1710.02427 0 Errors and 8,513 words, 2501.05096 166,019, 1409.3401 18,994, 1907.13413 23,101). Perl assumed the
-    same (Pack.pm's scan stops at `\documentclass` too; not re-read). Fix: among the top-score candidates, after the
-    `.bbl` filter, when one has an uncommented `\begin{document}` drop those with none (an OD entry beside OD #132).
-    Must stay: no candidate with `\begin{document}` (2506.15424, math0507272, alg-geom9606013), a `00README` entry,
-    math0202133 (ConTeXt's m-pictex inlined; e-TeX ends the file at its `\endinput`); guards beside
-    `driver_vetoes_the_preamble_it_inputs`; 1
   - NOROOTREST — [expansion] run 423's "no root element" Fatals (empty output) whose main file is right: 18 papers by
     the advisor's count (run 423: 42) once MAINNOBEGIN's 7 are out. Most have `\begin{document}` in the picked main and
     an argument reader that runs to the file's end before it (hep-th9305103, 2611.28383 …); three archives hold no

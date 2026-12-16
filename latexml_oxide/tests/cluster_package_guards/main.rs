@@ -748,6 +748,9 @@ mod perfect_kernel_batchm1;
 mod perfect_kernel_batchm3;
 /// MACSYNC: the binding macros mean what Perl's same-named API means (AUDMAC).
 mod perfect_kernel_batchmacsync;
+/// MAINPICK: an archive's main file is its document — not a preamble with its own `\documentclass`, and a LaTeX
+/// document of any name (flatex's `main.flt`) when no file has a TeX extension; OD #1306.
+mod perfect_kernel_batchmainpick;
 /// MANFM: two manual-sweep frontmatter regressions — an ams-based class's own `\@setauthors` run (ijmart), the default
 /// e-mail label digested with no e-mail (lineno).
 mod perfect_kernel_batchmanfm;
