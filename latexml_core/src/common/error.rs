@@ -1,11 +1,5 @@
 use std::{
-  borrow::Cow,
-  cell::RefCell,
-  error::Error as ErrorTrait,
-  fmt, io,
-  num::{ParseFloatError, ParseIntError},
-  result,
-  sync::LazyLock,
+  borrow::Cow, cell::RefCell, error::Error as ErrorTrait, fmt, io, result, sync::LazyLock,
 };
 
 use rustc_hash::FxHashSet;
@@ -1731,26 +1725,6 @@ impl From<()> for Error {
       target:   ErrorTarget::Document,
       category: ErrorCategory::Libxml,
       message:  s!("LibXML error"),
-    })
-  }
-}
-
-impl From<ParseIntError> for Error {
-  fn from(err: ParseIntError) -> Error {
-    Error::from(ErrorData {
-      target:   ErrorTarget::Document,
-      message:  err.to_string(),
-      category: ErrorCategory::Generic(Box::new(err)),
-    })
-  }
-}
-
-impl From<ParseFloatError> for Error {
-  fn from(err: ParseFloatError) -> Error {
-    Error::from(ErrorData {
-      target:   ErrorTarget::Document,
-      message:  err.to_string(),
-      category: ErrorCategory::Generic(Box::new(err)),
     })
   }
 }

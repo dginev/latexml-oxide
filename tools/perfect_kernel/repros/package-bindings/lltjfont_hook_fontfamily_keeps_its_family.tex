@@ -1,0 +1,16 @@
+% witness: kksymbols-doc (the hook's \fontfamily, perfect_kernel_gemini::kksymbols_fontfamily_no_text_leak)
+% oracle:  pdflatex cannot run jlreq's luatex option; the same \AddToHook code after xcolor gives FAM=[zzz] and CMTT10,
+%          0 errors, with `#1`, and 2 "! Illegal parameter number in definition of \f@family", FAM=[##1], no CMTT10,
+%          with `##1` (hook code is not halved)
+% engines: perl has no lltjfont hook; rust FATALSOFT ea86a5633f1 (latexml.sty's `\edef\f@family{##1}`) FAM=[#1],
+%          "A mono B tt" with no typewriter font
+% run:     --preload=[rawstyles,rawclasses,luatex]latexml.sty
+% expect:  0 errors; FAM=[zzz]; mono and tt in the typewriter font
+% status:  GREEN (FATALSOFT)
+\documentclass[luatex,fontsize=10pt,paper=b5,twoside]{jlreq}
+\usepackage{KKsymbols}
+\usepackage{listings}
+\begin{document}
+\makeatletter{\fontfamily{zzz}\typeout{FAM=[\f@family]}}\makeatother
+A {\fontfamily{cmtt}\selectfont mono} B \texttt{tt}
+\end{document}
