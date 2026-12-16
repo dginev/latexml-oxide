@@ -671,6 +671,20 @@ impl Processor for SVG {
 // ======================================================================
 // Utility functions
 
+/// An svg `viewBox`'s four fields, `min-x min-y width height`, separated by whitespace and/or a comma (SVG 1.1 §7.7).
+pub(crate) fn view_box(value: &str) -> Option<[&str; 4]> {
+  let mut fields = value
+    .split(|c: char| c == ',' || c.is_ascii_whitespace())
+    .filter(|f| !f.is_empty());
+  let four = [
+    fields.next()?,
+    fields.next()?,
+    fields.next()?,
+    fields.next()?,
+  ];
+  fields.next().is_none().then_some(four)
+}
+
 /// A picture's element children but its `ltx:tags` (the number a labelled picture carries, OXIDIZED_DESIGN_DIVERGENCES
 /// #813): what it draws.
 fn drawn_children<'a>(doc: &'a PostDocument, node: &Node) -> impl Iterator<Item = Node> + 'a {

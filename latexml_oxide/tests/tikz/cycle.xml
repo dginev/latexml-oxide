@@ -9,7 +9,7 @@
   <resource src="ltx-article.css" type="text/css"/>
   <para xml:id="p1">
     <picture height="249.53" width="253.54" xml:id="p1.pic1">
-      <svg:svg height="249.53" overflow="visible" version="1.1" viewBox="0 0 253.54 249.53" width="253.54">
+      <svg:svg height="18.034em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 253.54 249.53" width="18.324em">
         <svg:g fill="#000000" stroke="#000000" stroke-width="0.4pt" transform="translate(0,249.53) matrix(1 0 0 -1 0 0) translate(123,0) translate(0,124.77)">
           <svg:path d="M 130.27 0 C 130.27 6.71 124.82 12.16 118.11 12.16 C 111.4 12.16 105.95 6.71 105.95 0 C 105.95 -6.71 111.4 -12.16 118.11 -12.16 C 124.82 -12.16 130.27 -6.71 130.27 0 Z M 118.11 0" style="fill:none"/>
           <svg:g fill="#000000" stroke="#000000" transform="matrix(1.0 0.0 0.0 1.0 114.65 -4.46)">

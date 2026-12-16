@@ -1,0 +1,12 @@
+% witness: the xy-pic twin of pgf_thin_or_flat_svg_em_is_its_viewbox.tex (SVGPXEM r3 review, B1 guards)
+% oracle:  pdflatex 0 errors; \xy (0,0)*{}\endxy has an empty range (0pt x 0pt)
+% engines: rust MAIN1325 0 errors, the empty one width="1.00" height="1.00" viewBox "-0.00 -0.00 1.00 1.00";
+%          SVGPXEM r3 0 errors, 0em x 0em over that viewBox (not drawn), the others 0.6em / 5.16em x 1.28em
+% expect:  0 errors; em = viewBox px over the 10pt root em's px: 0.6em x 0.6em (\xymatrix{}), 5.159em x 1.284em,
+%          0.072em x 0.072em (the empty range, as main's 1px box)
+% status:  RED (SVGPXEM r3) -> GREEN
+\documentclass{article}
+\usepackage[all]{xy}
+\begin{document}
+Empty $\xymatrix{}$ and one row $\xymatrix{A \ar[r] & B}$ and a dot \xy (0,0)*{}\endxy{} end.
+\end{document}

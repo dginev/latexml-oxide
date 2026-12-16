@@ -1,0 +1,15 @@
+% witness: 2609.10941 S4.Ex86 (braids in script-style tikz-cd labels drawn 1.38x their slot; SVGPXEM r1 review, B2)
+% oracle:  pdflatex 0 errors, each inner picture in its label's box
+% engines: rust SVGPXEM r1 0 errors, the inner svg in em of its 7pt script font (4.24em) in a foreignObject whose
+%          font-size anchor the browser resolves that em against; main and perl 0.8.8 keep px for an inner picture
+%          (Perl: em of its quad)
+% expect:  0 errors; a picture in another picture's foreignObject keeps main's px bytes (size and shift), the outer
+%          one in root em
+% status:  RED (SVGPXEM r1) -> GREEN
+\documentclass{article}
+\usepackage{tikz-cd}
+\newcommand{\pt}{\tikz{\draw (0,0)--(1,0.3);}}
+\begin{document}
+A \begin{tikzpicture}\node at (0,0) {$\scriptstyle \pt$};\end{tikzpicture} B
+\begin{tikzcd} X \arrow[r, "\pt"] & Y \end{tikzcd} C.
+\end{document}

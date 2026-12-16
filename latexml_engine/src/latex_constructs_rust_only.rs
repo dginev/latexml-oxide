@@ -1342,6 +1342,8 @@ LoadDefinitions!({
       {
         AssignValue!("NOMINAL_FONT_SIZE", Float(points));
       }
+      // The class sized its own body: an em-sized picture's root em (latex_constructs `root_em_points`).
+      assign_value(crate::latex_constructs::CLASS_SET_NORMALSIZE, true, Some(Scope::Global));
     }
   });
 

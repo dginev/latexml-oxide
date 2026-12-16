@@ -199,7 +199,7 @@ fn plain_matrix_after_fix_zero_keeps_its_sizes() {
     "picture",
     &[r#"xml:id="S0.Ex2.m1.pic1""#],
     r##"<picture class="ltx_markedasmath" height="17.76" width="71.38" xml:id="S0.Ex2.m1.pic1">
-        <svg:svg height="17.76" overflow="visible" style="vertical-align:-7.610350076103501px" version="1.1" viewBox="9.34 7.61 71.38 17.76" width="71.38">
+        <svg:svg height="1.284em" overflow="visible" style="font-size:1rem;vertical-align:-0.55em" version="1.1" viewBox="9.34 7.61 71.38 17.76" width="5.159em">
           <svg:g transform="matrix(1 0 0 -1 9.339975093399751 17.75745535945932) translate(0,3.46) translate(9.34,0)">
             <svg:g transform="translate(-9.34,0) translate(4.15,0) translate(0,-3.46)">
               <svg:foreignObject height="9.46" overflow="visible" style="--ltx-fo-width:0.75em;--ltx-fo-height:0.68em;--ltx-fo-depth:0em;font-size:10pt;" transform="matrix(1 0 0 -1 0 9.46)" width="10.38"><Math mode="inline" tex="\textstyle{A}" text="A" xml:id="S0.Ex2.m1.pic1.m1">

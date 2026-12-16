@@ -25,6 +25,16 @@ LoadDefinitions!({
   // extsizes' copy of article.cls's title block (`declare_fnsymbol_title_block`), when extarticle is the document's class.
   engine::latex_constructs::declare_fnsymbol_title_block("extarticle", Some(false))?;
   Let!("\\@ptsize", "\\lx@extsizes@ptsize");
+  // The class's real `\normalsize` (size8.clo … size20.clo: `\@xipt` 10.95 for 11pt, `\@xivpt` 14.4, `\@xviipt` 17.28,
+  // `\@xxpt` 20.74).
+  let size = Expand!(T_CS!("\\lx@extsizes@ptsize")).to_string();
+  engine::latex_constructs::declare_class_normal_size(match size.trim() {
+    "11" => Some(10.95),
+    "14" => Some(14.4),
+    "17" => Some(17.28),
+    "20" => Some(20.74),
+    size => size.parse().ok(),
+  });
   // The size file's `\parindent` (size8/9/14/17/20.clo, size1x.clo), the class's own size, not article's 10pt.
   engine::latex_constructs::declare_extsizes_parindent("extarticle")?;
 });

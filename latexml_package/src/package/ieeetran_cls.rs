@@ -253,6 +253,12 @@ LoadDefinitions!({
 
   // `\@ptsize` as the size options set it (IEEEtran.cls:290-293), which article's own setting replaced.
   RawTeX!(r"\ifnum\CLASSOPTIONpt=11 \def\@ptsize{1}\fi\ifnum\CLASSOPTIONpt=12 \def\@ptsize{2}\fi");
+  // The class's real `\normalsize` (IEEEtran.cls:627-696 `\@setfontsize{\normalsize}{\CLASSOPTIONpt}`).
+  engine::latex_constructs::declare_class_normal_size_from_options(
+    "IEEEtran",
+    &[("9pt", 9.0), ("10pt", 10.0), ("11pt", 11.0), ("12pt", 12.0)],
+    10.0,
+  );
   // Class internals a document's own `\abstract`/`\IEEEkeywords` (or "Note to Practitioners") redefinition
   // copies from IEEEtran.cls (2609.05249, 07516, 12903, 13235, 16206, 36487): the abstract/keywords size
   // (:5263-5270) and the leading `\par`/`\\`/space gobbler (:5357-5379), verbatim.

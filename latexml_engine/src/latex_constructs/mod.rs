@@ -6089,6 +6089,101 @@ fn standard_class_one_column(ptsize: u8) -> f64 {
   }
 }
 
+/// The real class's `\normalsize` in points, which the binding's own `\normalsize` (always 10pt, Perl
+/// article.cls.ltxml:21-28) stands for: the size the HTML's body em draws. Set by a class binding that knows it
+/// ([`declare_class_normal_size`]); unset, an em-sized picture keeps its px size ([`root_em`]).
+pub const CLASS_NORMAL_SIZE: &str = "lx@class@normalsize";
+
+/// Declares (or, with `None`, withdraws) the real class's `\normalsize` ([`CLASS_NORMAL_SIZE`]).
+pub fn declare_class_normal_size(points: Option<f64>) {
+  match points {
+    Some(points) => assign_value(
+      CLASS_NORMAL_SIZE,
+      Stored::Float(Float::new_f64(points)),
+      Some(Scope::Global),
+    ),
+    None => assign_value(CLASS_NORMAL_SIZE, Stored::None, Some(Scope::Global)),
+  }
+}
+
+/// Declares the real `\normalsize` of `class` from the last of its size `options` (`(option, points)`) it was given, else
+/// its `default` (IEEEtran.cls:627-696, the `\CLASSOPTIONpt` the options set).
+pub fn declare_class_normal_size_from_options(class: &str, options: &[(&str, f64)], default: f64) {
+  let names: Vec<&str> = options.iter().map(|(name, _)| *name).collect();
+  let chosen = last_declared_option(&standard_class_options(class), &names);
+  declare_class_normal_size(Some(
+    options
+      .iter()
+      .find(|(name, _)| Some(*name) == chosen)
+      .map_or(default, |(_, points)| *points),
+  ));
+}
+
+/// A standard class's real `\normalsize` (size10.clo, size11.clo's `\@xipt`, size12.clo's `\@xiipt`), declared only
+/// where its binding is the document's class: a loading class's real size is its own (mnras.cls:146-161 sets 9pt
+/// whatever size option it passes on), which it declares itself or leaves unknown; so is an unknown class OmniBus
+/// answers with article.
+pub fn declare_standard_class_normal_size(class: &str) {
+  if serves_document_class(class) {
+    declare_class_normal_size(Some(
+      [10.0, 10.95, 12.0][usize::from(standard_class_ptsize(class).min(2))],
+    ));
+  }
+}
+
+/// Set by a class's `\@setfontsize\normalsize` in the preamble (`\lx@nominal@fontsize`): the nominal size is then the
+/// class's own, real one.
+pub const CLASS_SET_NORMALSIZE: &str = "lx@class@set@normalsize";
+
+/// The TeX points one root em stands for, which an em-sized pgf or xy `svg:svg` is measured in
+/// (OXIDIZED_DESIGN_DIVERGENCES #1300): the real class's `\normalsize`, the size the browser's root font draws. The
+/// binding's `\normalsize` (its body still reaches the size switch, or the body size is still its 10pt and no class
+/// `\@setfontsize\normalsize` ran) stands for the size its class declares ([`declare_class_normal_size`]), kept only
+/// between 8.65pt and 11.56pt, where a label-dominated picture, which the binding draws at 10pt, is no worse than in px
+/// (KNOWN_PERL_ERRORS #1454). Otherwise (a raw class's `\@setfontsize`, a changed size, plain TeX) the nominal size is
+/// the real one. `None`: unknown, the svg keeps its px size.
+fn root_em_points() -> Option<f64> {
+  // The binding's `\normalsize` is the size switch's macro for its primitive (dialect.rs `def_switch_alias`); a
+  // `\g@addto@macro\normalsize{…}` keeps it in front.
+  let switch = T_CS!("\\lx@size@normalsize");
+  let reaches_switch = match lookup_definition(&T_CS!("\\normalsize")).ok().flatten() {
+    Some(definition) if definition.is_expandable() => matches!(definition.get_expansion(),
+      Some(ExpansionBody::Tokens(body)) if body.unlist_ref().contains(&switch)),
+    Some(_) => true,
+    None => return Some(font::defsize()),
+  };
+  let changed = lookup_bool(CLASS_SET_NORMALSIZE) || font::defsize() != 10.0;
+  if !reaches_switch && changed {
+    return Some(font::defsize());
+  }
+  match lookup_value(CLASS_NORMAL_SIZE) {
+    Some(Stored::Float(points)) if (8.65..=11.56).contains(&points.0) => Some(points.0),
+    _ => None,
+  }
+}
+
+/// `root_em_points` as `\begin{document}` leaves it, frozen there beside `NOMINAL_FONT_SIZE` (0: unknown).
+const ROOT_EM_POINTS: &str = "lx@root@em@points";
+
+/// Freezes `root_em_points` at `\begin{document}`.
+pub fn freeze_root_em_points() {
+  assign_value(
+    ROOT_EM_POINTS,
+    Stored::Float(Float::new_f64(root_em_points().unwrap_or(0.0))),
+    Some(Scope::Global),
+  );
+}
+
+/// The TeX points per root em for an em-sized svg: frozen at `\begin{document}`, else (plain TeX, no document
+/// environment) as it stands.
+pub fn root_em() -> Option<f64> {
+  match lookup_value(ROOT_EM_POINTS) {
+    Some(Stored::Float(points)) => Some(points.0).filter(|points| *points > 0.0),
+    _ if lookup_bool("inPreamble") => None,
+    _ => root_em_points(),
+  }
+}
+
 /// The standard classes' list margins (article.cls:322-339, report.cls:397-415, book.cls:424-442 alike), what
 /// `\@list<depth>` gives `\leftmargin` and the kernel `\list` narrows `\linewidth` by (sect06.rs): in ems of the size
 /// file's `\normalsize` (10pt, 10.95pt, cmr12's 12pt, `standard_class_ptsize`), which the binding's own `\normalsize`

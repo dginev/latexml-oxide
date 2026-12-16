@@ -51,6 +51,10 @@ LoadDefinitions!({
   });
   ProcessOptions!();
   LoadClass!("article");
+  // llncs.cls:47-51: its size is article's, from the options it passed on (10pt without one).
+  engine::latex_constructs::declare_class_normal_size(Some(
+    [10.0, 10.95, 12.0][usize::from(standard_class_ptsize("article").min(2))],
+  ));
   // llncs.cls:55: the class's own text width, over the one article's size option gave (pdflatex 347.12354pt).
   RawTeX!(r"\setlength{\textwidth}{12.2cm}");
   // Real llncs.cls L244 sets secnumdepth to 2, so subsubsections are NOT

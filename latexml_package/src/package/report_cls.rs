@@ -74,6 +74,7 @@ LoadDefinitions!({
   // finding 1: a `figure*` stated 2 columns where the PDF gives 2.044). One column is the registers' page.
   declare_standard_class_page("report")?;
   engine::latex_constructs::declare_standard_class_lists("report")?;
+  engine::latex_constructs::declare_standard_class_normal_size("report");
   // report.cls L318-327: \@endpart, called by \@part/\@spart — raw classes built on
   // this class invoke it directly (toptesi.sty L448; witness toptesi-example
   // L265 \part). The two-sided blank verso is page furniture: it counts a page,

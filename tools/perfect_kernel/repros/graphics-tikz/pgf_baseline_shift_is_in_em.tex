@@ -1,0 +1,15 @@
+% witness: 2210.05420 (F_X picture with depth, Thmdefinition10), 2202.07329: a \tikz[baseline=...] with depth
+% oracle:  pdflatex 0 errors: BOX wd=43.6673pt ht=10.16629pt dp=20.40479pt; the depth is 2.04em at 10pt
+% engines: rust MAIN1325 0 errors, style="vertical-align:-28.23px" in a px svg; SVGPXEM r2 0 errors,
+%          style="vertical-align:-2.04em" (no root pin); perl 0.8.8 latexml 0 errors, height="3.06em" with
+%          style="vertical-align:-28.23px" (px in an em-sized svg: 1.76em, x1.156 short, KNOWN_PERL_ERRORS #1449)
+% expect:  0 errors; style="font-size:1rem;vertical-align:-2.04em", TeX's depth in root em (OD #1300)
+% status:  RED (SVGPXEM r2) -> GREEN
+\documentclass{article}
+\usepackage{tikz}
+\newsavebox\bx
+\begin{document}
+\sbox\bx{\tikz[baseline=(Y.base)]{\node (X) at (0,0) {$X$}; \node (Y) at (1,0.6) {$Y$}; \draw[->] (X) -- (Y);}}%
+\typeout{BOX wd=\the\wd\bx\space ht=\the\ht\bx\space dp=\the\dp\bx}
+Text \usebox\bx\ here.
+\end{document}

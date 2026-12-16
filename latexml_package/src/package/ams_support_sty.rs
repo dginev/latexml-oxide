@@ -25,6 +25,17 @@ pub fn declare_ams_size_options() -> Result<()> {
   Ok(())
 }
 
+/// The class's real `\normalsize` (`declare_class_normal_size`), from the size option's `\@mainsize`
+/// (amsart.cls:258-296): 8, 9, 10, `\@xipt` 10.95 for 11, `\@xiipt` 12. Called after the base class's own.
+pub fn declare_ams_normal_size() -> Result<()> {
+  let main = Expand!(T_CS!("\\@mainsize")).to_string();
+  engine::latex_constructs::declare_class_normal_size(match main.trim() {
+    "11" => Some(10.95),
+    size => size.parse().ok(),
+  });
+  Ok(())
+}
+
 /// This binding's frontmatter conventions (the observer's, OXIDIZED_DESIGN_DIVERGENCES #837), declared at its load
 /// (`declare_frontmatter_conventions`, user ruling 2026-10-28: each binding declares its own):
 /// amsart: `\and` prints "and", in an `\address` too (`\address{Einstein Institute … \and Rutgers}`, 1712.02568).

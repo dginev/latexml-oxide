@@ -140,6 +140,9 @@ pub(crate) fn load() -> Result<()> {
       {
         AssignValue!("NOMINAL_FONT_SIZE", Float(points));
       }
+      // The points an em-sized picture's root em stands for, from the class as the body starts
+      // (OXIDIZED_DESIGN_DIVERGENCES #1300).
+      freeze_root_em_points();
     }
     // Perl #2798: at \begin{document}, make the fill widths consistent —
     //   \columnwidth = \hsize = \linewidth = \textwidth

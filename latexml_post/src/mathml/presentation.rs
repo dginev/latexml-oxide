@@ -3037,7 +3037,13 @@ fn atom_box_parts(node: &NodeData) -> (String, i64) {
     };
     let attr = |k: &str| attributes.as_ref().and_then(|a| a.get(k));
     if tag == "svg:svg" {
-      *sp += attr("width").map_or(0.0, |w| px_sp(w));
+      // A pgf or xy svg is sized in em (pgfsys-latexml.def.ltxml:91-92): its px width is the viewBox's.
+      let view_w = || crate::svg::view_box(attr("viewBox")?).map(|[_, _, w, _]| w.to_string());
+      let w = attr("width")
+        .filter(|w| w.trim().parse::<f64>().is_ok())
+        .cloned()
+        .or_else(view_w);
+      *sp += w.map_or(0.0, |w| px_sp(&w));
     } else if let Some(w) = attr("imagewidth") {
       *sp += px_sp(w);
     } else if tag == "ltx:rule" {

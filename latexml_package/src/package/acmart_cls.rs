@@ -45,6 +45,8 @@ LoadDefinitions!({
   // default is the left (DIVERGENCES #336, KPE #306; 2605.02222, 2605.24417).
   Digest!("\\PassOptionsToClass{reqno}{amsart}")?;
   LoadClass!("amsart", withoptions => true);
+  // acmart.cls's size is its format's (9pt for sigconf, 10pt for acmsmall), not the amsart option it passed: unknown.
+  engine::latex_constructs::declare_class_normal_size(None);
 
   // Beyond-Perl fidelity (OXIDIZED_DESIGN "acmart establishes T1 font
   // encoding"): real acmart.cls loads libertine + `\RequirePackage[T1]{fontenc}`
