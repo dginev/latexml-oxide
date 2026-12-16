@@ -486,6 +486,8 @@ mod perfect_kernel_batchc1byteactive;
 /// CAPINBLOCK: a `\noindent` paragraph beside a caption in a minipage boxed in running text is placed as without it;
 /// KNOWN_PERL_ERRORS #553.
 mod perfect_kernel_batchcapinblock;
+/// CAPSEPMATH: a caption separator holding math is typeset in the tag; an empty label leaves no tag (OD #1303).
+mod perfect_kernel_batchcapsepmath;
 mod perfect_kernel_batchcau1;
 /// CHARNONBMP: a character code above 255 keeps its character, with a Warning under the pdfTeX persona (D-42).
 mod perfect_kernel_batchcharnonbmp;
