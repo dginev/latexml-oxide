@@ -3,7 +3,9 @@
 //! a valid definition when the text searched for holds a `#`; xargs's argument count read as a TeX number; hook code
 //! whose `#` is not doubled.
 
-use latexml::util::test::{assert_element, convert_with, error_count, warning_count};
+use latexml::util::test::{
+  assert_element, check_requirements, convert_with, error_count, warning_count,
+};
 
 macro_rules! repro {
   ($dir:literal, $name:literal) => {
@@ -133,9 +135,18 @@ fn xargs_count_is_read_as_a_tex_number() {
 /// latexml.sty's `package/lltjfont/after` hook redefines `\fontfamily` as `\edef\f@family{#1}`: hook code is not
 /// halved, so a `##1` there made the family the literal `#1` (pdflatex's "Illegal parameter number"), and
 /// `\fontfamily{cmtt}\selectfont` lost the typewriter font (kksymbols-doc). The 10 Warnings are jlreq's b5 notice and
-/// 9 "Missing number" (as batch56 pins them), none this hook's.
+/// 9 "Missing number" (as batch56 pins them), none this hook's. Without luatexja the hook never fires, so the test
+/// skips visibly where the TeX tree lacks a file it loads.
 #[test]
 fn lltjfont_hook_fontfamily_keeps_its_family() {
+  if !check_requirements(&[
+    "jlreq.cls",
+    "KKsymbols.sty",
+    "lltjfont.sty",
+    "luatexja-adjust.sty",
+  ]) {
+    return;
+  }
   let (log, xml) = convert_with(
     repro!(
       "package-bindings",
