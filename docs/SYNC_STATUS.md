@@ -1538,11 +1538,6 @@ Rules that keep this file honest and mergeable:
   - PICTEXDIMEN — [expansion] PiCTeX and other papers of the 286-paper "Dimension too large" cluster (RC_QCIRCUITDIMEN):
     16 papers (1306.1593, 1404.7265; math-ph0303049 ends in `Fatal:TooManyErrors`, so crash class), and one modern
     qcircuit inside tikzcd (2203.10018); not rooted, the tag provisional; 3
-  - NEWMINTEDREPEATBEGIN — [binding] regression from #1309 (ENVTRK2): a `%`-ended `\begin{pythoncode}` line whose next
-    line repeats `\begin{pythoncode}` drops that code line (main before #1309 kept it): the content-first override of
-    fvextra's `\FVExtraReadOArgBeforeVEnv@iii` (fvextra_sty.rs ~:101-105) tells the `\begin` line from the first body
-    line by matching `\begin{<env>}` in the raw line. Synthetic. Fix shape: NEWMINTEDBEGINPOS's (the mouth's line number
-    recorded in `@i`, compared in `@iii`); 1
   - ARABTEXSETCODE — [expansion] `\begin{arabtext}\\ \setcode{utf8} \begin{center}\textbf{\large …}` (2312.08032
     document.tex:486-489) cascades into 1,001 errors (530 from `\unp@ck@token`, awrite.sty: 265 `unexpected:}` and 265
     `unexpected:\par`; 471 from `\kill@space`: 235 `expected:Match` and 236 `unexpected:\else`) and the TooManyErrors

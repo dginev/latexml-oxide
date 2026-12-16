@@ -91,6 +91,10 @@ fn tcb_begin_line_arguments(environment: &str, rest: Option<&str>) {
   }
 }
 
+/// The input line a verbatim environment's `\begin` was read on, recorded (locally, `Stored::Int`) by a binding that
+/// reads past that line before the body reader runs: fvextra's `\FVExtraReadOArgBeforeVEnv` (fvextra_sty.rs).
+pub const VERBATIM_BEGIN_LINE: &str = "verbatim_begin_line";
+
 /// Perl: listingsReadRawLines — read raw lines until \end{$environment}
 ///
 /// OXIDIZED_DESIGN #61: the terminator is matched ANYWHERE in the line, not
@@ -175,7 +179,14 @@ pub fn listings_read_raw_lines_with_outer(environment: &str, outer_env: Option<&
       .as_deref()
       .and_then(|l| l.trim_start().strip_prefix(begin.as_str()));
     tcb_begin_line_arguments(environment, rest);
-    line.filter(|l| !l.trim_start().starts_with(&begin))
+    // Where fvextra recorded the `\begin` line's number (fvextra_sty.rs), a later line is the body's first, whatever
+    // it holds (`\begin{pythoncode}%` then a line `\begin{pythoncode}`); otherwise the line's text decides.
+    match lookup_value(VERBATIM_BEGIN_LINE) {
+      Some(Stored::Int(begin_line)) => {
+        line.filter(|_| i64::from(get_input_locator().from_line) > begin_line)
+      },
+      _ => line.filter(|l| !l.trim_start().starts_with(&begin)),
+    }
   } else {
     // leftover of the \begin line — not content, EXCEPT a tcolorbox listing
     // box's arguments written after `\begin{env}`.
