@@ -112,7 +112,7 @@ Rules that keep this file honest and mergeable:
 
   **The worklist — v0.8.1** (counts are computed by `kit/rowcount.py` outside the repository and never kept here (DG 2026-12-04); DG's patch-release budget is at most 1,000 points (2026-12-11; ≈ 500 under D-30 before) with no separate cap on hard items). Row R (525 items; 1,102 points plus 84 for the 36 items weighted on 2026-11-28 = 1,186) was split in its own order: v0.8.1 keeps the carve-out classes — regressions (12 items, 27 points), silent losses (48, 107), user-reported issues (8, 18), ar5iv open issues (4, 14), and security, crash (the Fatal-salvage family included), performance and infrastructure items (114, 258) — and then row R's first 37 other items (76 points, through QA47R); the other 302 items (686 points) are the ranked [v0.8.2 worklist](#v082-worklist--ranked-untouched-until-v081-ships-dg-2026-11-28) below, untouched until v0.8.1 ships (the per-item classes: `~/data/pk_agents/main/agent_reports/ROWRSPLIT_class_2026-11-28.tsv`). Counted as the `  - ID` bullets from here to the `---` before the v0.8.2 heading, a trailing `; N` the weight; the arXiv long tail — items under 200 articles or synthetic-only — is in [`LONG_TAIL.md`](LONG_TAIL.md), v0.8.2+; residual rule (DG 2026-11-28): a review residual under ~200 articles or
   synthetic-only goes straight to LONG_TAIL.md, while row R keeps at any reach ar5iv open issues, regressions, silent losses and
-  approach-breakers, user issues, and security, crash, performance and infrastructure items — a new item of those classes (approach-breakers included) joins v0.8.1, any other the v0.8.2 list. Row inflow (DG 2026-12-09) restates this for review and writer residuals: a residual joins v0.8.1 only as a regression (against the previous main: any visible output, `tex=` included, or an Error count where TeX errs), a silent loss or wrong visible content (words, numbers, labels or references that differ from the PDF's) with a corpus witness, an approach-breaker, a carve-out above or a pick DG names; a synthetic-only silent loss goes to the v0.8.2 list; every other residual goes to the v0.8.2 list, or to LONG_TAIL when synthetic-only or under ~200 articles. An Error/Warning count, markup, attributes, a message's wording or punctuation alone (a caption separator) is not content. Every row added or moved from 2026-12-09 carries one mechanism tag right after its dash, the class of the mechanism that would fix it: `[binding]`, `[expansion]`, `[digestion]`, `[alignment]`, `[math]`, `[frontmatter]`, `[xref]`, `[schema]`, `[post]`, `[diagnostics]`, `[io]` or `[perf]`. Before the v0.8.1 publish, a mechanism-analysis pass groups the open rows by their tag, looking for one fix that clears many (DG 2026-12-09). Each item: id — [tag] task; weight — easy 1, medium 3, hard 5):
+  approach-breakers, user issues, and security, crash, performance and infrastructure items — a new item of those classes (approach-breakers included) joins v0.8.1, any other the v0.8.2 list. Row inflow (DG 2026-12-09) restates this for review and writer residuals: a residual joins v0.8.1 only as a regression (against the previous main: any visible output, `tex=` included, or an Error count where TeX errs), a silent loss or wrong visible content (words, numbers, labels or references that differ from the PDF's) with a corpus witness, an approach-breaker, a carve-out above or a pick DG names; a synthetic-only silent loss goes to the v0.8.2 list; every other residual goes to the v0.8.2 list, or to LONG_TAIL when synthetic-only or under ~200 articles. An Error/Warning count, markup, attributes, a message's wording or punctuation alone (a caption separator) is not content. Every row added or moved from 2026-12-09 carries one mechanism tag right after its dash, the class of the mechanism that would fix it: `[binding]`, `[expansion]`, `[digestion]`, `[alignment]`, `[math]`, `[frontmatter]`, `[xref]`, `[schema]`, `[post]`, `[diagnostics]`, `[io]`, `[css]` (a stylesheet rule, ours or ar5iv's) or `[perf]`. Before the v0.8.1 publish, a mechanism-analysis pass groups the open rows by their tag, looking for one fix that clears many (DG 2026-12-09). Each item: id — [tag] task; weight — easy 1, medium 3, hard 5):
 
 
   - DIGFATAL-CLOSE — (DIGFATAL residual) a digestion Fatal now closes each pending level as its construct would (OD
@@ -289,7 +289,13 @@ Rules that keep this file honest and mergeable:
   - I694 — tcolorbox: flow-content boxes degraded to a semantic CSS block in HTML, where the fixed-geometry SVG overflows (issue #694);
     the largest ar5iv blocker (open issues 330 362 392 432 434 467 483 515 532 536 552 565 568 587 595; AR5IVTALLY 2026-12-12).
     DG 2026-12-12: v0.8.1 behind the full A/B; labels via a tcolorbox-specific block or an inline label child, not by widening
-    `ltx:block`. Design `agent_reports/ADV_I694_2026-12-12.md`; batch 1 (plain-frame boxes) on `pk/I694`; 3
+    `ltx:block`. Design `agent_reports/ADV_I694_2026-12-12.md`. Batch 1 (plain-frame boxes at default alignment, DG option C)
+    **parked after round 3's NO-SHIP, to be re-attempted as the last item before v0.8.1 ships (DG 2026-12-16)**: branch
+    `parked/I694-r3`; blockers in
+    `agent_reports/REV_I694r3_2026-12-16.md` — a plain box that something measures (`attach boxed title`, a box inside a drawn
+    box, `\resizebox`/`\scalebox`) must stay drawn, and a `\ragged*` body (an alignment class) keeps its frame; the ar5iv-css
+    companion `agent_reports/I694_ar5ivcss_rules_2026-12-16.css` waits with it. The rows of
+    `docs/rows/unreleased/2026-12-12-i694.md` are on the parked branch; 3
   - I783P — #783's post-merge author lines (revI783, revI783F; pre-existing unless noted): aistats address rows — Eve East's "Univ E" unclassed while Ann's "Univ A" is classed (77o), a shared one-column aistats address unclassed while two-column ones are; REDs `author_lines_783_center_first_line_red`, `author_lines_783_list_by_order_email_red`, `author_lines_783_declined_email_red`, `author_lines_783_ieee_authorblock_red` (IEEEtran `\IEEEauthorblockA` lines behind the pop-up); 0708.2995's author block shows the Fax line before the e-mail and drops the word "email:"; math0111266's second author "Moreno-Frías, M.A." stays a contact line, not a creator, and "F.J." loses its final dot (base the same); `cluster_cli::browser_render_author_lines` is opt-in (SKIP unless node + playwright-core + Chrome; `LATEXML_BROWSER_TESTS`), so CI enforces only its CSS-string and XML halves; 3
   - I790P — revI790A (issue #790, PR #876 merged): `keep_point_out_of` + the `text_run_font` walk cost +0.13 % on 0710.4421 — a text-node discard could compare with the point instead of walking (the replace-node coalesce and trailing-whitespace sites); 1
 
@@ -1517,28 +1523,6 @@ Rules that keep this file honest and mergeable:
     picture (REV_QBEZIERSEP r1 c04). `\newenvironment{mypic}{\picture(40,20)}{\endpicture}`, `\mypic …
     \qbezier(0,0)(20,10) \endmypic\ B. (3,4) C.`: pdflatex 2 `!`, base 3 Errors, head 0 Errors (r2 e05). Fix route:
     ENDDOCOPENENV's Error (an unexpanded scan cannot see the end). Synthetic; 2
-  - AASREPLACED — [binding] aastex6*'s edit commands print deleted text: aas_support_sty.rs:86-89 gives `\added`,
-    `\replaced`, `\deleted` and `\explain` each `#1`, so `\replaced{old}{new}` prints the old text and then a `{new}`
-    group, and `\deleted{x}` prints x, where the class's non-tracking branch (aastex63.cls:5859-6052; `\iftrack` is
-    false unless the class option `trackchanges`, :253-254) gives `\added[]{}` its #2, `\deleted` nothing,
-    `\replaced[]{}{}` its #3 and `\explain` nothing. Repro scratch_rcNOALIGN/probe2/s1.tex (the paper's aastex63.cls
-    beside it): pdflatex 0 `!`, "Text NEWWORD here; ADDWORD and ." and table rows 5/6, 7/8, 9/10; ours 6 Errors
-    ("Missing } inserted" at stomach.rs:5104 in the deluxetable, then `\noalign cannot be used here`) and "Text
-    OLDWORDNEWWORD here; ADDWORD and DELWORD."; Perl (aas_support.sty.ltxml:52-54: one argument, empty) 6 Errors, "Text
-    NEWWORD here;  and ." (ADDWORD lost: a KNOWN_PERL_ERRORS entry with the fix). Source scan: at least 10 of the
-    census's 421 aastex6* papers write `\replaced` or `\deleted` (1805.08820, 1902.02820, 2104.11118, 2110.00013,
-    2406.14466); 2301.07039 (8 Errors, one of run 423's `\noalign` residuals; RC_NOALIGNREST). aastex 7 errs and stops
-    on them (aastex701.cls:12519-12527): not this fix. Keep
-    `perfect_kernel_batch68a::{aastex63x_table_and_edit_commands, aastex5_newer_commands_yield}` and
-    `80_complex::aastex631_deluxetable_test`; 1
-  - XYMEASURE — [binding] xymatrix's `@!` options (`@!0`, `@!`, `@!R`, `@!C`) are ignored by our `\xymatrix@measureit`
-    (xylatexml_tex.rs:1374-1414, as Perl's xylatexml.tex.ltxml:1068-1090), which writes `\Hrow@N`, `\Wcol@N`,
-    `\H@max`, `\W@max` and `\HW@max` past the hooks the `@!` parser rebinds (xymatrix.tex:236-254, :399-411), so
-    `\R@=\xy@cotabs@@\dimen@` (xymatrix.tex:201) overflows: "Dimension too large" in 0711.3845 (4 Errors, pdflatex 0
-    `!`; repro scratch_rcQCIRCUIT/r4/w6.tex, shrunk from it) and 0809.2627. 15 papers of run 423's "Dimension too
-    large" cluster of 286 (197 with Errors and the 89 TooManyErrors papers that CorTeX's Error report omits;
-    RC_QCIRCUITDIMEN, ADV_NEXTBATCH16 §4), which splits into XYMEASURE, QCIRCLEGACY, XYWIDECOL, PGFDIMEN and
-    PICTEXDIMEN. Fix in #1310; close this row at the fold after it merges; 1
   - XYWIDECOL — [alignment] xymatrix without `@!` errs "Dimension too large" where pdflatex is clean: our `\Wcol@N`
     column widths pass 327.68pt where TeX's stay below, so xy's ×100 cotangent step overflows; the
     `APPROXIMATED_MEASURE` downgrade (latexml_core/src/common/error.rs:396-415) does not reach widths that enter xy
@@ -3453,7 +3437,8 @@ v0.8.1 ships. A new finding of those classes, or an approach-breaker, joins v0.8
     since ENVTRK2 in a `\newminted{lang}{opts}`'s options and its `[opts]` and in `\inputminted[…]`/`\newmintedfile`,
     warn "Encountered unknown KeyVals key 'linenos' … not defined in 'LST'" once per key and document: the binding
     feeds them to `\lstset`. pdflatex: valid keys. Witnesses: 2103.00587, 2111.00655 (`linenos`). Fix shape: declare
-    minted's keys (minted.sty's option list) as no-ops in the listings substrate; 1
+    minted's keys (minted.sty's option list) as no-ops in the listings substrate, except `linenos`, which maps to
+    `numbers=left` (MINTEDLINENOS); 1
   - INPUTMINTEDOPTS — [binding] `\inputminted[<opts>]{lexer}{file}` (and a `\newmintedfile` command's options) ignores
     its options: `\inputminted[firstline=2]{python}{f.py}` prints both lines of `def f(x):`/`return x`, pdflatex
     `[draft]` only "return x". Passing them to `\lstset` (as `\begin{minted}` does) works for listings keys, but
