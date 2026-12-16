@@ -278,7 +278,7 @@ AUDITED = {
         "`bundled` sqlite it is not even consulted at build time. Flagged only for "
         "its test fixtures. No code enters the shipped binary; no notice owed."
     ),
-    "libsqlite3-sys": (("0.38.1", "0.38.2", "0.39.1", "0.40.0"),
+    "libsqlite3-sys": (("0.38.1", "0.38.2", "0.39.1", "0.40.0", "0.41.0"),
         "Bundles the SQLite amalgamation (sqlite3.c) behind rusqlite's `bundled` "
         "feature, compiled in for the ObjectDB --dbfile store. SQLite is PUBLIC "
         "DOMAIN by explicit dedication (the 'blessing' header in sqlite3.c) -- no "
@@ -296,7 +296,14 @@ AUDITED = {
         "(rusqlite 0.42.0, dependabot #890): sqlite3/sqlite3.c byte-identical (SQLite "
         "3.54.1), the same native file set, build.rs identical, license MIT; only "
         "metadata and the optional sqlcipher pieces (bindgen file, sqlcipher-src pin, "
-        "not enabled here) changed -- no native-code or link change."
+        "not enabled here) changed -- no native-code or link change. 0.40.0 -> 0.41.0 "
+        "diffed 2026-12-16 (rusqlite 0.44.0, dependabot #1341): bundled sqlite3.c "
+        "SQLite 3.54.1 -> 3.55.0, the same public-domain dedication (144 "
+        "'disclaims copyright' / 143 blessing headers in both), the same sqlite3/ "
+        "file set; license MIT unchanged; build.rs gains a wasm32-unknown-unknown "
+        "branch that defers to the target-only sqlite-wasm-rs dependency, never "
+        "built for our targets -- the shipped closure is still SQLite alone, public "
+        "domain, no notice owed."
     ),
     "psm": (("0.1.31", "0.1.32"),
         "Compiles its own portable stack-manipulation asm shims, and ships a prebuilt "
