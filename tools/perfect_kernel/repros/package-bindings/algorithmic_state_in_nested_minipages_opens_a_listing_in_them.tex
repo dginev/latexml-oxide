@@ -1,0 +1,23 @@
+% witness: 2409.16392 (minipages holding \STATEs inside {algorithmic})
+% oracle:  pdflatex 0 errors; "1: Before box;", "2: Inside one;", "3: Inside two;" in the boxes, "4: After box;"
+% engines: rust MAIN1337 3 errors (2 <ltx:listingline> isn't allowed in <ltx:_CaptureBlock_>, then Attempt to close
+%          ltx:_CaptureBlock_: the misplaced lines hoisted out of the inner box past the open outer one);
+%          perl 5 errors
+% expect:  0 errors, 0 warnings; lines 2 and 3 in a listing of their own inside the inner minipage, line 4 after
+% status:  GREEN (ALGBOXLIST)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{algorithm,algorithmic}
+\begin{document}
+\begin{algorithm}
+\caption{Alg}
+\begin{algorithmic}[1]
+\STATE Before box;
+\begin{minipage}{\linewidth}\begin{minipage}{\linewidth}
+\STATE Inside one;
+\STATE Inside two;
+\end{minipage}\end{minipage}
+\STATE After box;
+\end{algorithmic}
+\end{algorithm}
+\end{document}

@@ -436,6 +436,7 @@ mod perfect_kernel_batchackblock;
 mod perfect_kernel_batchaclap;
 mod perfect_kernel_batchacmteaser;
 mod perfect_kernel_batchagukeypoints;
+mod perfect_kernel_batchalgboxlist;
 mod perfect_kernel_batchalgo397;
 /// AMSNONUMLABEL: a `\label` on an amsmath align-family untagged row names the next tagged row (`\df@label`).
 mod perfect_kernel_batchamsnonumlabel;
