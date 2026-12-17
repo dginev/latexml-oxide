@@ -10,10 +10,10 @@ use super::perfect_kernel_batch46::{error_count, warning_count};
 fn convert(tex: &str) -> (String, String) { convert_with(tex, Some("ar5iv.sty")) }
 
 /// minted's own keys reach the listing (rows MINTEDKEYSWARN, MINTEDLINENOS): `linenos` numbers the lines from
-/// `firstnumber`, `bgcolor` and `rulecolor` colour it by name, `texcomments` sets the comment as TeX, and `fontsize`,
-/// `style`, `autogobble` are dropped without a Warning; `numbers=left,linenos=false` leaves the lines unnumbered
-/// (2112.05682, ar5iv issue 193; 2103.00587, 2111.00655). RED on MAIN1353: 5 Warnings "unknown KeyVals key … 'LST'",
-/// no numbers, no background, a black rule.
+/// `firstnumber`, `bgcolor` and `rulecolor` colour it by name, `texcomments` sets the comment as TeX, `fontsize=\small`
+/// sets it at 90 % (MINTEDTTFONT), and `style`, `autogobble` are dropped without a Warning;
+/// `numbers=left,linenos=false` leaves the lines unnumbered (2112.05682, ar5iv issue 193; 2103.00587, 2111.00655). RED
+/// on MAIN1353: 5 Warnings "unknown KeyVals key … 'LST'", no numbers, no background, a black rule.
 #[test]
 fn minted_own_keys_number_and_color_the_listing() {
   if !check_requirements(&["minted.sty", "fvextra.sty"]) {
@@ -33,7 +33,7 @@ fn minted_own_keys_number_and_color_the_listing() {
           <tag>5</tag>
           <tag role="refnum">5</tag>
           <tag role="typerefnum">line 5</tag>
-        </tags><text class="ltx_lst_identifier" xml:id="lstnumberx1.1">a</text><text class="ltx_lst_space" xml:id="lstnumberx1.2"> </text>=<text class="ltx_lst_space" xml:id="lstnumberx1.3"> </text>1<text class="ltx_lst_space" xml:id="lstnumberx1.4"> </text><text class="ltx_lst_comment" font="italic" xml:id="lstnumberx1.5">#<Math mode="inline" tex="x" text="x" xml:id="lstnumberx1.m1">
+        </tags><text class="ltx_lst_identifier" font="typewriter" fontsize="90%" xml:id="lstnumberx1.1">a</text><text class="ltx_lst_space" font="typewriter" fontsize="90%" xml:id="lstnumberx1.2"> </text><text font="typewriter" fontsize="90%" xml:id="lstnumberx1.3">=</text><text class="ltx_lst_space" font="typewriter" fontsize="90%" xml:id="lstnumberx1.4"> </text><text font="typewriter" fontsize="90%" xml:id="lstnumberx1.5">1</text><text class="ltx_lst_space" font="typewriter" fontsize="90%" xml:id="lstnumberx1.6"> </text><text class="ltx_lst_comment" font="typewriter italic" fontsize="90%" xml:id="lstnumberx1.7">#<Math mode="inline" tex="x" text="x" xml:id="lstnumberx1.m1">
             <XMath xml:id="lstnumberx1.m1.1">
               <XMTok font="italic" role="UNKNOWN">x</XMTok>
             </XMath>
@@ -42,7 +42,7 @@ fn minted_own_keys_number_and_color_the_listing() {
           <tag>6</tag>
           <tag role="refnum">6</tag>
           <tag role="typerefnum">line 6</tag>
-        </tags><text class="ltx_lst_identifier" xml:id="lstnumberx2.1">b</text><text class="ltx_lst_space" xml:id="lstnumberx2.2"> </text>=<text class="ltx_lst_space" xml:id="lstnumberx2.3"> </text>2</listingline>
+        </tags><text class="ltx_lst_identifier" font="typewriter" fontsize="90%" xml:id="lstnumberx2.1">b</text><text class="ltx_lst_space" font="typewriter" fontsize="90%" xml:id="lstnumberx2.2"> </text><text font="typewriter" fontsize="90%" xml:id="lstnumberx2.3">=</text><text class="ltx_lst_space" font="typewriter" fontsize="90%" xml:id="lstnumberx2.4"> </text><text font="typewriter" fontsize="90%" xml:id="lstnumberx2.5">2</text></listingline>
     </listing>"##,
   );
   assert_element(
@@ -50,7 +50,7 @@ fn minted_own_keys_number_and_color_the_listing() {
     "listing",
     &["xml:id=\"p1.4\""],
     r##"<listing class="ltx_lst_language_python ltx_lstlisting" cssstyle="padding:3.0pt" data="YyA9IDM=" dataencoding="base64" datamimetype="text/plain" framecolor="#FF0000" framed="rectangle" xml:id="p1.4">
-      <listingline xml:id="lstnumberx3"><text class="ltx_lst_identifier" xml:id="lstnumberx3.1">c</text><text class="ltx_lst_space" xml:id="lstnumberx3.2"> </text>=<text class="ltx_lst_space" xml:id="lstnumberx3.3"> </text>3</listingline>
+      <listingline xml:id="lstnumberx3"><text class="ltx_lst_identifier" font="typewriter" xml:id="lstnumberx3.1">c</text><text class="ltx_lst_space" font="typewriter" xml:id="lstnumberx3.2"> </text><text font="typewriter" xml:id="lstnumberx3.3">=</text><text class="ltx_lst_space" font="typewriter" xml:id="lstnumberx3.4"> </text><text font="typewriter" xml:id="lstnumberx3.5">3</text></listingline>
     </listing>"##,
   );
 }
@@ -76,7 +76,7 @@ fn setminted_options_reach_every_listing() {
           <tag>1</tag>
           <tag role="refnum">1</tag>
           <tag role="typerefnum">line 1</tag>
-        </tags><text class="ltx_lst_identifier" xml:id="lstnumberx1.1">a</text><text class="ltx_lst_space" xml:id="lstnumberx1.2"> </text>=<text class="ltx_lst_space" xml:id="lstnumberx1.3"> </text>1</listingline>
+        </tags><text class="ltx_lst_identifier" font="typewriter" xml:id="lstnumberx1.1">a</text><text class="ltx_lst_space" font="typewriter" xml:id="lstnumberx1.2"> </text><text font="typewriter" xml:id="lstnumberx1.3">=</text><text class="ltx_lst_space" font="typewriter" xml:id="lstnumberx1.4"> </text><text font="typewriter" xml:id="lstnumberx1.5">1</text></listingline>
     </listing>"##,
   );
   assert_element(
@@ -84,7 +84,7 @@ fn setminted_options_reach_every_listing() {
     "listing",
     &["xml:id=\"p1.4\""],
     r##"<listing class="ltx_lst_language_c ltx_lstlisting" data="aW50IGI7" dataencoding="base64" datamimetype="text/plain" xml:id="p1.4">
-      <listingline xml:id="lstnumberx2"><text class="ltx_lst_keyword" font="bold" xml:id="lstnumberx2.1">int</text><text class="ltx_lst_space" xml:id="lstnumberx2.2"> </text><text class="ltx_lst_identifier" xml:id="lstnumberx2.3">b</text>;</listingline>
+      <listingline xml:id="lstnumberx2"><text class="ltx_lst_keyword" font="typewriter bold" xml:id="lstnumberx2.1">int</text><text class="ltx_lst_space" font="typewriter" xml:id="lstnumberx2.2"> </text><text class="ltx_lst_identifier" font="typewriter" xml:id="lstnumberx2.3">b</text><text font="typewriter" xml:id="lstnumberx2.4">;</text></listingline>
     </listing>"##,
   );
   assert_element(
@@ -96,20 +96,22 @@ fn setminted_options_reach_every_listing() {
           <tag>1</tag>
           <tag role="refnum">1</tag>
           <tag role="typerefnum">line 1</tag>
-        </tags><text class="ltx_lst_identifier" xml:id="lstnumberx3.1">c</text><text class="ltx_lst_space" xml:id="lstnumberx3.2"> </text>=<text class="ltx_lst_space" xml:id="lstnumberx3.3"> </text>3</listingline>
+        </tags><text class="ltx_lst_identifier" font="typewriter" xml:id="lstnumberx3.1">c</text><text class="ltx_lst_space" font="typewriter" xml:id="lstnumberx3.2"> </text><text font="typewriter" xml:id="lstnumberx3.3">=</text><text class="ltx_lst_space" font="typewriter" xml:id="lstnumberx3.4"> </text><text font="typewriter" xml:id="lstnumberx3.5">3</text></listingline>
     </listing>"##,
   );
   assert_element(
     &xml,
     "text",
     &["xml:id=\"p1.7.1\""],
-    r##"<text class="ltx_lst_language_python ltx_lst_numbers_left ltx_lstlisting" xml:id="p1.7.1"><text class="ltx_lst_identifier" xml:id="p1.7.1.1">d</text><text class="ltx_lst_space" xml:id="p1.7.1.2">␣</text><text class="ltx_lst_identifier" xml:id="p1.7.1.3">e</text></text>"##,
+    r##"<text class="ltx_lst_language_python ltx_lst_numbers_left ltx_lstlisting" xml:id="p1.7.1"><text class="ltx_lst_identifier" font="typewriter" xml:id="p1.7.1.1">d</text><text class="ltx_lst_space" font="typewriter" xml:id="p1.7.1.2">␣</text><text class="ltx_lst_identifier" font="typewriter" xml:id="p1.7.1.3">e</text></text>"##,
   );
 }
 
 /// `\inputminted[opts]`, a `\newmintedfile` command and tcolorbox's minted engine (`\inputminted[<minted options>]`)
-/// run under their options (row INPUTMINTEDOPTS): `firstline`/`lastline` cut the file, `linenos` numbers it, tcolorbox's
-/// default `fontsize`/`autogobble` warn no more. RED on MAIN1353: the options dropped, all four lines unnumbered.
+/// run under their options (row INPUTMINTEDOPTS): `firstline`/`lastline` cut the file, `linenos` numbers it,
+/// tcolorbox's default `fontsize`/`autogobble` warn no more (here `minted options={linenos}` replaces tcolorbox's
+/// defaults, tcbminted.code.tex:105-114, so no `fontsize`; its 90 % default is pinned in batch56). RED on MAIN1353: the
+/// options dropped, all four lines unnumbered.
 #[test]
 fn inputminted_applies_its_options() {
   if !check_requirements(&["minted.sty", "fvextra.sty", "tcolorbox.sty"]) {
@@ -129,12 +131,12 @@ fn inputminted_applies_its_options() {
           <tag>2</tag>
           <tag role="refnum">2</tag>
           <tag role="typerefnum">line 2</tag>
-        </tags><text class="ltx_lst_identifier" xml:id="lstnumberx1.1">b</text><text class="ltx_lst_space" xml:id="lstnumberx1.2"> </text>=<text class="ltx_lst_space" xml:id="lstnumberx1.3"> </text>2</listingline>
+        </tags><text class="ltx_lst_identifier" font="typewriter" xml:id="lstnumberx1.1">b</text><text class="ltx_lst_space" font="typewriter" xml:id="lstnumberx1.2"> </text><text font="typewriter" xml:id="lstnumberx1.3">=</text><text class="ltx_lst_space" font="typewriter" xml:id="lstnumberx1.4"> </text><text font="typewriter" xml:id="lstnumberx1.5">2</text></listingline>
       <listingline xml:id="lstnumberx2"><tags>
           <tag>3</tag>
           <tag role="refnum">3</tag>
           <tag role="typerefnum">line 3</tag>
-        </tags><text class="ltx_lst_identifier" xml:id="lstnumberx2.1">c</text><text class="ltx_lst_space" xml:id="lstnumberx2.2"> </text>=<text class="ltx_lst_space" xml:id="lstnumberx2.3"> </text>3</listingline>
+        </tags><text class="ltx_lst_identifier" font="typewriter" xml:id="lstnumberx2.1">c</text><text class="ltx_lst_space" font="typewriter" xml:id="lstnumberx2.2"> </text><text font="typewriter" xml:id="lstnumberx2.3">=</text><text class="ltx_lst_space" font="typewriter" xml:id="lstnumberx2.4"> </text><text font="typewriter" xml:id="lstnumberx2.5">3</text></listingline>
     </listing>"##,
   );
   assert_element(
@@ -146,17 +148,17 @@ fn inputminted_applies_its_options() {
           <tag>2</tag>
           <tag role="refnum">2</tag>
           <tag role="typerefnum">line 2</tag>
-        </tags><text class="ltx_lst_identifier" xml:id="lstnumberx3.1">b</text><text class="ltx_lst_space" xml:id="lstnumberx3.2"> </text>=<text class="ltx_lst_space" xml:id="lstnumberx3.3"> </text>2</listingline>
+        </tags><text class="ltx_lst_identifier" font="typewriter" xml:id="lstnumberx3.1">b</text><text class="ltx_lst_space" font="typewriter" xml:id="lstnumberx3.2"> </text><text font="typewriter" xml:id="lstnumberx3.3">=</text><text class="ltx_lst_space" font="typewriter" xml:id="lstnumberx3.4"> </text><text font="typewriter" xml:id="lstnumberx3.5">2</text></listingline>
       <listingline xml:id="lstnumberx4"><tags>
           <tag>3</tag>
           <tag role="refnum">3</tag>
           <tag role="typerefnum">line 3</tag>
-        </tags><text class="ltx_lst_identifier" xml:id="lstnumberx4.1">c</text><text class="ltx_lst_space" xml:id="lstnumberx4.2"> </text>=<text class="ltx_lst_space" xml:id="lstnumberx4.3"> </text>3</listingline>
+        </tags><text class="ltx_lst_identifier" font="typewriter" xml:id="lstnumberx4.1">c</text><text class="ltx_lst_space" font="typewriter" xml:id="lstnumberx4.2"> </text><text font="typewriter" xml:id="lstnumberx4.3">=</text><text class="ltx_lst_space" font="typewriter" xml:id="lstnumberx4.4"> </text><text font="typewriter" xml:id="lstnumberx4.5">3</text></listingline>
       <listingline xml:id="lstnumberx5"><tags>
           <tag>4</tag>
           <tag role="refnum">4</tag>
           <tag role="typerefnum">line 4</tag>
-        </tags><text class="ltx_lst_identifier" xml:id="lstnumberx5.1">d</text><text class="ltx_lst_space" xml:id="lstnumberx5.2"> </text>=<text class="ltx_lst_space" xml:id="lstnumberx5.3"> </text>4</listingline>
+        </tags><text class="ltx_lst_identifier" font="typewriter" xml:id="lstnumberx5.1">d</text><text class="ltx_lst_space" font="typewriter" xml:id="lstnumberx5.2"> </text><text font="typewriter" xml:id="lstnumberx5.3">=</text><text class="ltx_lst_space" font="typewriter" xml:id="lstnumberx5.4"> </text><text font="typewriter" xml:id="lstnumberx5.5">4</text></listingline>
     </listing>"##,
   );
   assert_element(
@@ -168,13 +170,13 @@ fn inputminted_applies_its_options() {
                       <tag>1</tag>
                       <tag role="refnum">1</tag>
                       <tag role="typerefnum">line 1</tag>
-                    </tags><text class="ltx_lst_identifier" color="#000000" xml:id="lstnumberx6.1">e</text><text class="ltx_lst_space" color="#000000" xml:id="lstnumberx6.2"> </text><text color="#000000" xml:id="lstnumberx6.3">=</text><text class="ltx_lst_space" color="#000000" xml:id="lstnumberx6.4"> </text><text color="#000000" xml:id="lstnumberx6.5">5</text></listingline>
+                    </tags><text class="ltx_lst_identifier" color="#000000" font="typewriter" xml:id="lstnumberx6.1">e</text><text class="ltx_lst_space" color="#000000" font="typewriter" xml:id="lstnumberx6.2"> </text><text color="#000000" font="typewriter" xml:id="lstnumberx6.3">=</text><text class="ltx_lst_space" color="#000000" font="typewriter" xml:id="lstnumberx6.4"> </text><text color="#000000" font="typewriter" xml:id="lstnumberx6.5">5</text></listingline>
                 </listing>"##,
   );
 }
 
 /// `\mint[opts]` and `\mintinline[opts]` run under their options (row MINTINLINEOPTS). RED on MAIN1353: plain spaces.
-/// The strings' `”` is pinned as printed today; minted's typewriter font prints a straight `"` (row MINTEDTTFONT).
+/// The strings print a straight `"`, as minted's typewriter font does (MINTEDTTFONT).
 #[test]
 fn mint_and_mintinline_apply_their_options() {
   if !check_requirements(&["minted.sty", "fvextra.sty"]) {
@@ -190,8 +192,8 @@ fn mint_and_mintinline_apply_their_options() {
     "p",
     &["xml:id=\"p1.1\""],
     r##"<p xml:id="p1.1">A
-<text class="ltx_lst_language_python ltx_lstlisting" xml:id="p1.1.1"><text class="ltx_lst_identifier" xml:id="p1.1.1.1">x</text><text class="ltx_lst_space" xml:id="p1.1.1.2">␣</text>=<text class="ltx_lst_space" xml:id="p1.1.1.3">␣</text>1</text>
-B <text class="ltx_lst_language_python ltx_lst_string ltx_lstlisting" xml:id="p1.1.2">”a<text class="ltx_lst_space" xml:id="p1.1.2.1">␣</text>b”</text> C <text class="ltx_lst_language_python ltx_lst_string ltx_lstlisting" xml:id="p1.1.3">”c<text class="ltx_lst_space" xml:id="p1.1.3.1"> </text>d”</text> D</p>"##,
+<text class="ltx_lst_language_python ltx_lstlisting" xml:id="p1.1.1"><text class="ltx_lst_identifier" font="typewriter" xml:id="p1.1.1.1">x</text><text class="ltx_lst_space" font="typewriter" xml:id="p1.1.1.2">␣</text><text font="typewriter" xml:id="p1.1.1.3">=<text class="ltx_lst_space" xml:id="p1.1.1.3.1">␣</text>1</text></text>
+B <text class="ltx_lst_language_python ltx_lst_string ltx_lstlisting" font="typewriter" xml:id="p1.1.2">"a<text class="ltx_lst_space" xml:id="p1.1.2.1">␣</text>b"</text> C <text class="ltx_lst_language_python ltx_lst_string ltx_lstlisting" font="typewriter" xml:id="p1.1.3">"c<text class="ltx_lst_space" xml:id="p1.1.3.1"> </text>d"</text> D</p>"##,
   );
 }
 
@@ -213,11 +215,11 @@ fn newmint_command_reads_its_options() {
     "p",
     &["xml:id=\"p1.1\""],
     r##"<p xml:id="p1.1">A
-<text class="ltx_lst_language_python ltx_lstlisting" xml:id="p1.1.1"><text class="ltx_lst_identifier" xml:id="p1.1.1.1">x</text><text class="ltx_lst_space" xml:id="p1.1.1.2"> </text>=<text class="ltx_lst_space" xml:id="p1.1.1.3"> </text><text xml:id="p1.1.1.4">1</text></text>
+<text class="ltx_lst_language_python ltx_lstlisting" xml:id="p1.1.1"><text class="ltx_lst_identifier" font="typewriter" xml:id="p1.1.1.1">x</text><text class="ltx_lst_space" font="typewriter" xml:id="p1.1.1.2"> </text><text font="typewriter" xml:id="p1.1.1.3">=<text class="ltx_lst_space" xml:id="p1.1.1.3.1"> </text><text xml:id="p1.1.1.3.2">1</text></text></text>
 B
-<text class="ltx_lst_language_python ltx_lstlisting" xml:id="p1.1.2"><text class="ltx_lst_identifier" xml:id="p1.1.2.1">y</text><text class="ltx_lst_space" xml:id="p1.1.2.2">␣</text>=<text class="ltx_lst_space" xml:id="p1.1.2.3">␣</text>2</text>
-C <text class="ltx_lst_language_python ltx_lstlisting" xml:id="p1.1.3"><text class="ltx_lst_identifier" xml:id="p1.1.3.1">c</text><text class="ltx_lst_space" xml:id="p1.1.3.2">␣</text><text class="ltx_lst_identifier" xml:id="p1.1.3.3">d</text></text> D <text class="ltx_lst_language_python ltx_lstlisting" xml:id="p1.1.4"><text class="ltx_lst_identifier" xml:id="p1.1.4.1">e</text><text class="ltx_lst_space" xml:id="p1.1.4.2"> </text><text class="ltx_lst_identifier" xml:id="p1.1.4.3">f</text></text> E
-<text class="ltx_lst_identifier ltx_lst_language_pyth ltx_lstlisting" xml:id="p1.1.5">z</text>
+<text class="ltx_lst_language_python ltx_lstlisting" xml:id="p1.1.2"><text class="ltx_lst_identifier" font="typewriter" xml:id="p1.1.2.1">y</text><text class="ltx_lst_space" font="typewriter" xml:id="p1.1.2.2">␣</text><text font="typewriter" xml:id="p1.1.2.3">=<text class="ltx_lst_space" xml:id="p1.1.2.3.1">␣</text>2</text></text>
+C <text class="ltx_lst_language_python ltx_lstlisting" xml:id="p1.1.3"><text class="ltx_lst_identifier" font="typewriter" xml:id="p1.1.3.1">c</text><text class="ltx_lst_space" font="typewriter" xml:id="p1.1.3.2">␣</text><text class="ltx_lst_identifier" font="typewriter" xml:id="p1.1.3.3">d</text></text> D <text class="ltx_lst_language_python ltx_lstlisting" xml:id="p1.1.4"><text class="ltx_lst_identifier" font="typewriter" xml:id="p1.1.4.1">e</text><text class="ltx_lst_space" font="typewriter" xml:id="p1.1.4.2"> </text><text class="ltx_lst_identifier" font="typewriter" xml:id="p1.1.4.3">f</text></text> E
+<text class="ltx_lst_identifier ltx_lst_language_pyth ltx_lstlisting" font="typewriter" xml:id="p1.1.5">z</text>
 F and more text.</p>"##,
   );
 }
@@ -241,7 +243,7 @@ fn minted_inline_background_stays_inline() {
     "listing",
     &["xml:id=\"p1.2\""],
     r##"<listing class="ltx_lst_language_python ltx_lstlisting" data="YSA9IDE=" dataencoding="base64" datamimetype="text/plain" xml:id="p1.2">
-      <listingline xml:id="lstnumberx1"><text class="ltx_lst_identifier" xml:id="lstnumberx1.1">a</text><text class="ltx_lst_space" xml:id="lstnumberx1.2"> </text>=<text class="ltx_lst_space" xml:id="lstnumberx1.3"> </text>1</listingline>
+      <listingline xml:id="lstnumberx1"><text class="ltx_lst_identifier" font="typewriter" xml:id="lstnumberx1.1">a</text><text class="ltx_lst_space" font="typewriter" xml:id="lstnumberx1.2"> </text><text font="typewriter" xml:id="lstnumberx1.3">=</text><text class="ltx_lst_space" font="typewriter" xml:id="lstnumberx1.4"> </text><text font="typewriter" xml:id="lstnumberx1.5">1</text></listingline>
     </listing>"##,
   );
   assert_element(
@@ -257,14 +259,14 @@ fn minted_inline_background_stays_inline() {
     "listing",
     &["xml:id=\"p1.6\""],
     r##"<listing class="ltx_lst_language_python ltx_lstlisting" data="YiA9IDI=" dataencoding="base64" datamimetype="text/plain" xml:id="p1.6">
-      <listingline xml:id="lstnumberx3"><text class="ltx_lst_identifier" xml:id="lstnumberx3.1">b</text><text class="ltx_lst_space" xml:id="lstnumberx3.2"> </text>=<text class="ltx_lst_space" xml:id="lstnumberx3.3"> </text>2</listingline>
+      <listingline xml:id="lstnumberx3"><text class="ltx_lst_identifier" font="typewriter" xml:id="lstnumberx3.1">b</text><text class="ltx_lst_space" font="typewriter" xml:id="lstnumberx3.2"> </text><text font="typewriter" xml:id="lstnumberx3.3">=</text><text class="ltx_lst_space" font="typewriter" xml:id="lstnumberx3.4"> </text><text font="typewriter" xml:id="lstnumberx3.5">2</text></listingline>
     </listing>"##,
   );
 }
 
 /// minted's `escapeinside` and `mathescape` read as Pygments reads them (`lx@pygments`): the escape outside strings and
-/// comments, `$…$` only in a comment, where it takes the escape's place (2105.01632, a Haskell `$`). The strings' `”`
-/// is pinned as printed today (row MINTEDTTFONT). RED on MINTEDKEYS r0: formulas "HOMEand" and "SRC", the
+/// comments, `$…$` only in a comment, where it takes the escape's place (2105.01632, a Haskell `$`). The strings print
+/// a straight `"` (MINTEDTTFONT). RED on MINTEDKEYS r0: formulas "HOMEand" and "SRC", the
 /// string's `|x|` an escape.
 #[test]
 fn minted_escapes_as_pygments_reads_them() {
@@ -281,7 +283,7 @@ fn minted_escapes_as_pygments_reads_them() {
     "listing",
     &["xml:id=\"p1.1\""],
     r##"<listing class="ltx_lst_language_bash ltx_lstlisting" data="ZWNobyAkSE9NRSBhbmQgJFBBVEggfCR5XzEkfCAifHh8IiAjIGNvc3QgJFxhbHBoYSQgfHp8" dataencoding="base64" datamimetype="text/plain" xml:id="p1.1">
-      <listingline xml:id="lstnumberx1"><text class="ltx_lst_keyword" font="bold" xml:id="lstnumberx1.1">echo</text><text class="ltx_lst_space" xml:id="lstnumberx1.2"> </text>$<text class="ltx_lst_identifier" xml:id="lstnumberx1.3">HOME</text><text class="ltx_lst_space" xml:id="lstnumberx1.4"> </text><text class="ltx_lst_identifier" xml:id="lstnumberx1.5">and</text><text class="ltx_lst_space" xml:id="lstnumberx1.6"> </text>$<text class="ltx_lst_identifier" xml:id="lstnumberx1.7">PATH</text><text class="ltx_lst_space" xml:id="lstnumberx1.8"> </text><text xml:id="lstnumberx1.9"><Math mode="inline" tex="y_{1}" text="y _ 1" xml:id="lstnumberx1.m1">
+      <listingline xml:id="lstnumberx1"><text class="ltx_lst_keyword" font="typewriter bold" xml:id="lstnumberx1.1">echo</text><text class="ltx_lst_space" font="typewriter" xml:id="lstnumberx1.2"> </text><text font="typewriter" xml:id="lstnumberx1.3">$</text><text class="ltx_lst_identifier" font="typewriter" xml:id="lstnumberx1.4">HOME</text><text class="ltx_lst_space" font="typewriter" xml:id="lstnumberx1.5"> </text><text class="ltx_lst_identifier" font="typewriter" xml:id="lstnumberx1.6">and</text><text class="ltx_lst_space" font="typewriter" xml:id="lstnumberx1.7"> </text><text font="typewriter" xml:id="lstnumberx1.8">$</text><text class="ltx_lst_identifier" font="typewriter" xml:id="lstnumberx1.9">PATH</text><text class="ltx_lst_space" font="typewriter" xml:id="lstnumberx1.10"> </text><text font="typewriter" xml:id="lstnumberx1.11"><Math mode="inline" tex="y_{1}" text="y _ 1" xml:id="lstnumberx1.m1">
             <XMath xml:id="lstnumberx1.m1.1">
               <XMApp xml:id="lstnumberx1.m1.1.1">
                 <XMTok role="SUBSCRIPTOP" scriptpos="post1"/>
@@ -289,35 +291,35 @@ fn minted_escapes_as_pygments_reads_them() {
                 <XMTok fontsize="70%" meaning="1" role="NUMBER">1</XMTok>
               </XMApp>
             </XMath>
-          </Math></text><text class="ltx_lst_space" xml:id="lstnumberx1.10"> </text><text class="ltx_lst_string" xml:id="lstnumberx1.11">”|x|”</text><text class="ltx_lst_space" xml:id="lstnumberx1.12"> </text><text class="ltx_lst_comment" font="italic" xml:id="lstnumberx1.13">#<text class="ltx_lst_space" xml:id="lstnumberx1.13.1"> </text>cost<text class="ltx_lst_space" xml:id="lstnumberx1.13.2"> </text><text xml:id="lstnumberx1.13.3"><Math mode="inline" tex="\alpha" text="alpha" xml:id="lstnumberx1.m2">
+          </Math></text><text class="ltx_lst_space" font="typewriter" xml:id="lstnumberx1.12"> </text><text class="ltx_lst_string" font="typewriter" xml:id="lstnumberx1.13">"|x|"</text><text class="ltx_lst_space" font="typewriter" xml:id="lstnumberx1.14"> </text><text class="ltx_lst_comment" font="typewriter italic" xml:id="lstnumberx1.15">#<text class="ltx_lst_space" xml:id="lstnumberx1.15.1"> </text>cost<text class="ltx_lst_space" xml:id="lstnumberx1.15.2"> </text><text xml:id="lstnumberx1.15.3"><Math mode="inline" tex="\alpha" text="alpha" xml:id="lstnumberx1.m2">
               <XMath xml:id="lstnumberx1.m2.1">
                 <XMTok font="italic" name="alpha" role="UNKNOWN">α</XMTok>
               </XMath>
-            </Math></text><text class="ltx_lst_space" xml:id="lstnumberx1.13.4"> </text>|z|</text></listingline>
+            </Math></text><text class="ltx_lst_space" xml:id="lstnumberx1.15.4"> </text>|z|</text></listingline>
     </listing>"##,
   );
   assert_element(
     &xml,
     "p",
     &["xml:id=\"p1.2\""],
-    r##"<p xml:id="p1.2">Inline <text class="ltx_lst_language_bash ltx_lstlisting" xml:id="p1.2.1"><text class="ltx_lst_identifier" xml:id="p1.2.1.1">cp</text><text class="ltx_lst_space" xml:id="p1.2.1.2"> </text>$<text class="ltx_lst_identifier" xml:id="p1.2.1.3">SRC</text><text class="ltx_lst_space" xml:id="p1.2.1.4"> </text>$<text class="ltx_lst_identifier" xml:id="p1.2.1.5">DST</text></text> done.</p>"##,
+    r##"<p xml:id="p1.2">Inline <text class="ltx_lst_language_bash ltx_lstlisting" xml:id="p1.2.1"><text class="ltx_lst_identifier" font="typewriter" xml:id="p1.2.1.1">cp</text><text class="ltx_lst_space" font="typewriter" xml:id="p1.2.1.2"> </text><text font="typewriter" xml:id="p1.2.1.3">$<text class="ltx_lst_identifier" xml:id="p1.2.1.3.1">SRC</text><text class="ltx_lst_space" xml:id="p1.2.1.3.2"> </text>$<text class="ltx_lst_identifier" xml:id="p1.2.1.3.3">DST</text></text></text> done.</p>"##,
   );
   assert_element(
     &xml,
     "listing",
     &["xml:id=\"p1.3\""],
     r##"<listing class="ltx_lst_language_python ltx_lstlisting" data="eCA9IDEgIyB8JHckfCBhbmQgJHYk" dataencoding="base64" datamimetype="text/plain" xml:id="p1.3">
-      <listingline xml:id="lstnumberx2"><text class="ltx_lst_identifier" xml:id="lstnumberx2.1">x</text><text class="ltx_lst_space" xml:id="lstnumberx2.2"> </text>=<text class="ltx_lst_space" xml:id="lstnumberx2.3"> </text>1<text class="ltx_lst_space" xml:id="lstnumberx2.4"> </text><text class="ltx_lst_comment" font="italic" xml:id="lstnumberx2.5">#<text class="ltx_lst_space" xml:id="lstnumberx2.5.1"> </text><text xml:id="lstnumberx2.5.2"><Math mode="inline" tex="w" text="w" xml:id="lstnumberx2.m1">
+      <listingline xml:id="lstnumberx2"><text class="ltx_lst_identifier" font="typewriter" xml:id="lstnumberx2.1">x</text><text class="ltx_lst_space" font="typewriter" xml:id="lstnumberx2.2"> </text><text font="typewriter" xml:id="lstnumberx2.3">=</text><text class="ltx_lst_space" font="typewriter" xml:id="lstnumberx2.4"> </text><text font="typewriter" xml:id="lstnumberx2.5">1</text><text class="ltx_lst_space" font="typewriter" xml:id="lstnumberx2.6"> </text><text class="ltx_lst_comment" font="typewriter italic" xml:id="lstnumberx2.7">#<text class="ltx_lst_space" xml:id="lstnumberx2.7.1"> </text><text xml:id="lstnumberx2.7.2"><Math mode="inline" tex="w" text="w" xml:id="lstnumberx2.m1">
               <XMath xml:id="lstnumberx2.m1.1">
                 <XMTok font="italic" role="UNKNOWN">w</XMTok>
               </XMath>
-            </Math></text><text class="ltx_lst_space" xml:id="lstnumberx2.5.3"> </text>and<text class="ltx_lst_space" xml:id="lstnumberx2.5.4"> </text>$v$</text></listingline>
+            </Math></text><text class="ltx_lst_space" xml:id="lstnumberx2.7.3"> </text>and<text class="ltx_lst_space" xml:id="lstnumberx2.7.4"> </text>$v$</text></listingline>
     </listing>"##,
   );
 }
 
 /// An escape's TeX runs under minted's style macros, so pasted Pygments output in it typesets (2602.03777: 2 Errors
-/// undefined `\PYG`, `\PYGZdq` on MINTEDKEYS r0). `\PYGZdq`'s `”` is pinned as printed today (row MINTEDTTFONT).
+/// undefined `\PYG`, `\PYGZdq` on MINTEDKEYS r0). `\PYGZdq` prints a straight `"` (MINTEDTTFONT).
 #[test]
 fn minted_escape_runs_minted_style_macros() {
   if !check_requirements(&["minted.sty", "fvextra.sty"]) {
@@ -333,7 +335,7 @@ fn minted_escape_runs_minted_style_macros() {
     "listing",
     &["xml:id=\"p1.1\""],
     r##"<listing class="ltx_lst_language_python ltx_lstlisting" data="eCA9IGBcUFlHe259e3l9IFxQWUd7bCtzfXtcUFlHWmRxe31hXFBZR1pkcXt9fWA=" dataencoding="base64" datamimetype="text/plain" xml:id="p1.1">
-      <listingline xml:id="lstnumberx1"><text class="ltx_lst_identifier" xml:id="lstnumberx1.1">x</text><text class="ltx_lst_space" xml:id="lstnumberx1.2"> </text>=<text class="ltx_lst_space" xml:id="lstnumberx1.3"> </text><text xml:id="lstnumberx1.4">y ”a”</text></listingline>
+      <listingline xml:id="lstnumberx1"><text class="ltx_lst_identifier" font="typewriter" xml:id="lstnumberx1.1">x</text><text class="ltx_lst_space" font="typewriter" xml:id="lstnumberx1.2"> </text><text font="typewriter" xml:id="lstnumberx1.3">=</text><text class="ltx_lst_space" font="typewriter" xml:id="lstnumberx1.4"> </text><text font="typewriter" xml:id="lstnumberx1.5">y "a"</text></listingline>
     </listing>"##,
   );
 }
@@ -359,17 +361,17 @@ fn minted_ignores_the_document_listings_layout() {
           <tag>1</tag>
           <tag role="refnum">1</tag>
           <tag role="typerefnum">line 1</tag>
-        </tags><text class="ltx_lst_identifier" xml:id="lstnumberx3.1">a</text><text class="ltx_lst_space" xml:id="lstnumberx3.2"> </text>=<text class="ltx_lst_space" xml:id="lstnumberx3.3"> </text>1</listingline>
+        </tags><text class="ltx_lst_identifier" font="typewriter" xml:id="lstnumberx3.1">a</text><text class="ltx_lst_space" font="typewriter" xml:id="lstnumberx3.2"> </text><text font="typewriter" xml:id="lstnumberx3.3">=</text><text class="ltx_lst_space" font="typewriter" xml:id="lstnumberx3.4"> </text><text font="typewriter" xml:id="lstnumberx3.5">1</text></listingline>
       <listingline xml:id="lstnumberx4"><tags>
           <tag>2</tag>
           <tag role="refnum">2</tag>
           <tag role="typerefnum">line 2</tag>
-        </tags><text class="ltx_lst_identifier" xml:id="lstnumberx4.1">b</text><text class="ltx_lst_space" xml:id="lstnumberx4.2"> </text>=<text class="ltx_lst_space" xml:id="lstnumberx4.3"> </text>2</listingline>
+        </tags><text class="ltx_lst_identifier" font="typewriter" xml:id="lstnumberx4.1">b</text><text class="ltx_lst_space" font="typewriter" xml:id="lstnumberx4.2"> </text><text font="typewriter" xml:id="lstnumberx4.3">=</text><text class="ltx_lst_space" font="typewriter" xml:id="lstnumberx4.4"> </text><text font="typewriter" xml:id="lstnumberx4.5">2</text></listingline>
       <listingline xml:id="lstnumberx5"><tags>
           <tag>3</tag>
           <tag role="refnum">3</tag>
           <tag role="typerefnum">line 3</tag>
-        </tags><text class="ltx_lst_identifier" xml:id="lstnumberx5.1">c</text><text class="ltx_lst_space" xml:id="lstnumberx5.2"> </text>=<text class="ltx_lst_space" xml:id="lstnumberx5.3"> </text>3</listingline>
+        </tags><text class="ltx_lst_identifier" font="typewriter" xml:id="lstnumberx5.1">c</text><text class="ltx_lst_space" font="typewriter" xml:id="lstnumberx5.2"> </text><text font="typewriter" xml:id="lstnumberx5.3">=</text><text class="ltx_lst_space" font="typewriter" xml:id="lstnumberx5.4"> </text><text font="typewriter" xml:id="lstnumberx5.5">3</text></listingline>
     </listing>"##,
   );
 }
@@ -392,8 +394,8 @@ fn minted_autogobble_strips_the_common_indent() {
     "listing",
     &["xml:id=\"p1.1\""],
     r##"<listing class="ltx_lst_language_python ltx_lstlisting" data="ZGVmIGYoeCk6CiAgICByZXR1cm4geA==" dataencoding="base64" datamimetype="text/plain" xml:id="p1.1">
-      <listingline xml:id="lstnumberx1"><text class="ltx_lst_keyword" font="bold" xml:id="lstnumberx1.1">def</text><text class="ltx_lst_space" xml:id="lstnumberx1.2"> </text><text class="ltx_lst_identifier" xml:id="lstnumberx1.3">f</text>(<text class="ltx_lst_identifier" xml:id="lstnumberx1.4">x</text>):</listingline>
-      <listingline xml:id="lstnumberx2"><text class="ltx_lst_space" xml:id="lstnumberx2.1">    </text><text class="ltx_lst_keyword" font="bold" xml:id="lstnumberx2.2">return</text><text class="ltx_lst_space" xml:id="lstnumberx2.3"> </text><text class="ltx_lst_identifier" xml:id="lstnumberx2.4">x</text></listingline>
+      <listingline xml:id="lstnumberx1"><text class="ltx_lst_keyword" font="typewriter bold" xml:id="lstnumberx1.1">def</text><text class="ltx_lst_space" font="typewriter" xml:id="lstnumberx1.2"> </text><text class="ltx_lst_identifier" font="typewriter" xml:id="lstnumberx1.3">f</text><text font="typewriter" xml:id="lstnumberx1.4">(</text><text class="ltx_lst_identifier" font="typewriter" xml:id="lstnumberx1.5">x</text><text font="typewriter" xml:id="lstnumberx1.6">):</text></listingline>
+      <listingline xml:id="lstnumberx2"><text class="ltx_lst_space" font="typewriter" xml:id="lstnumberx2.1">    </text><text class="ltx_lst_keyword" font="typewriter bold" xml:id="lstnumberx2.2">return</text><text class="ltx_lst_space" font="typewriter" xml:id="lstnumberx2.3"> </text><text class="ltx_lst_identifier" font="typewriter" xml:id="lstnumberx2.4">x</text></listingline>
     </listing>"##,
   );
   assert_element(
@@ -401,9 +403,9 @@ fn minted_autogobble_strips_the_common_indent() {
     "listing",
     &["xml:id=\"p1.2\""],
     r##"<listing class="ltx_lst_language_python ltx_lstlisting" data="YSA9IDEKCmIgPSAy" dataencoding="base64" datamimetype="text/plain" xml:id="p1.2">
-      <listingline xml:id="lstnumberx3"><text class="ltx_lst_identifier" xml:id="lstnumberx3.1">a</text><text class="ltx_lst_space" xml:id="lstnumberx3.2"> </text>=<text class="ltx_lst_space" xml:id="lstnumberx3.3"> </text>1</listingline>
+      <listingline xml:id="lstnumberx3"><text class="ltx_lst_identifier" font="typewriter" xml:id="lstnumberx3.1">a</text><text class="ltx_lst_space" font="typewriter" xml:id="lstnumberx3.2"> </text><text font="typewriter" xml:id="lstnumberx3.3">=</text><text class="ltx_lst_space" font="typewriter" xml:id="lstnumberx3.4"> </text><text font="typewriter" xml:id="lstnumberx3.5">1</text></listingline>
       <listingline xml:id="lstnumberx4"/>
-      <listingline xml:id="lstnumberx5"><text class="ltx_lst_identifier" xml:id="lstnumberx5.1">b</text><text class="ltx_lst_space" xml:id="lstnumberx5.2"> </text>=<text class="ltx_lst_space" xml:id="lstnumberx5.3"> </text>2</listingline>
+      <listingline xml:id="lstnumberx5"><text class="ltx_lst_identifier" font="typewriter" xml:id="lstnumberx5.1">b</text><text class="ltx_lst_space" font="typewriter" xml:id="lstnumberx5.2"> </text><text font="typewriter" xml:id="lstnumberx5.3">=</text><text class="ltx_lst_space" font="typewriter" xml:id="lstnumberx5.4"> </text><text font="typewriter" xml:id="lstnumberx5.5">2</text></listingline>
     </listing>"##,
   );
   assert_element(
@@ -411,7 +413,7 @@ fn minted_autogobble_strips_the_common_indent() {
     "listing",
     &["xml:id=\"p1.3\""],
     r##"<listing class="ltx_lst_language_python ltx_lstlisting" data="ICBjID0gMw==" dataencoding="base64" datamimetype="text/plain" xml:id="p1.3">
-      <listingline xml:id="lstnumberx6"><text class="ltx_lst_space" xml:id="lstnumberx6.1">  </text><text class="ltx_lst_identifier" xml:id="lstnumberx6.2">c</text><text class="ltx_lst_space" xml:id="lstnumberx6.3"> </text>=<text class="ltx_lst_space" xml:id="lstnumberx6.4"> </text>3</listingline>
+      <listingline xml:id="lstnumberx6"><text class="ltx_lst_space" font="typewriter" xml:id="lstnumberx6.1">  </text><text class="ltx_lst_identifier" font="typewriter" xml:id="lstnumberx6.2">c</text><text class="ltx_lst_space" font="typewriter" xml:id="lstnumberx6.3"> </text><text font="typewriter" xml:id="lstnumberx6.4">=</text><text class="ltx_lst_space" font="typewriter" xml:id="lstnumberx6.5"> </text><text font="typewriter" xml:id="lstnumberx6.6">3</text></listingline>
     </listing>"##,
   );
 }
@@ -436,8 +438,8 @@ fn minted_autogobble_dedents_the_shown_lines() {
     "listing",
     &["xml:id=\"p1.1\""],
     r##"<listing class="ltx_lst_language_python ltx_lstlisting" data="Y2xhc3MgQToKICAgIGRlZiBnKHNlbGYpOgphID0gMQpiID0gMg==" dataencoding="base64" datamimetype="text/plain" xml:id="p1.1">
-      <listingline xml:id="lstnumberx1"><text class="ltx_lst_identifier" xml:id="lstnumberx1.1">a</text><text class="ltx_lst_space" xml:id="lstnumberx1.2"> </text>=<text class="ltx_lst_space" xml:id="lstnumberx1.3"> </text>1</listingline>
-      <listingline xml:id="lstnumberx2"><text class="ltx_lst_identifier" xml:id="lstnumberx2.1">b</text><text class="ltx_lst_space" xml:id="lstnumberx2.2"> </text>=<text class="ltx_lst_space" xml:id="lstnumberx2.3"> </text>2</listingline>
+      <listingline xml:id="lstnumberx1"><text class="ltx_lst_identifier" font="typewriter" xml:id="lstnumberx1.1">a</text><text class="ltx_lst_space" font="typewriter" xml:id="lstnumberx1.2"> </text><text font="typewriter" xml:id="lstnumberx1.3">=</text><text class="ltx_lst_space" font="typewriter" xml:id="lstnumberx1.4"> </text><text font="typewriter" xml:id="lstnumberx1.5">1</text></listingline>
+      <listingline xml:id="lstnumberx2"><text class="ltx_lst_identifier" font="typewriter" xml:id="lstnumberx2.1">b</text><text class="ltx_lst_space" font="typewriter" xml:id="lstnumberx2.2"> </text><text font="typewriter" xml:id="lstnumberx2.3">=</text><text class="ltx_lst_space" font="typewriter" xml:id="lstnumberx2.4"> </text><text font="typewriter" xml:id="lstnumberx2.5">2</text></listingline>
     </listing>"##,
   );
   assert_element(
@@ -445,8 +447,8 @@ fn minted_autogobble_dedents_the_shown_lines() {
     "listing",
     &["xml:id=\"p1.2\""],
     r##"<listing class="ltx_lst_language_python ltx_lstlisting" data="eCA9IDAKYSA9IDEKYiA9IDI=" dataencoding="base64" datamimetype="text/plain" xml:id="p1.2">
-      <listingline xml:id="lstnumberx3"><text class="ltx_lst_identifier" xml:id="lstnumberx3.1">a</text><text class="ltx_lst_space" xml:id="lstnumberx3.2"> </text>=<text class="ltx_lst_space" xml:id="lstnumberx3.3"> </text>1</listingline>
-      <listingline xml:id="lstnumberx4"><text class="ltx_lst_identifier" xml:id="lstnumberx4.1">b</text><text class="ltx_lst_space" xml:id="lstnumberx4.2"> </text>=<text class="ltx_lst_space" xml:id="lstnumberx4.3"> </text>2</listingline>
+      <listingline xml:id="lstnumberx3"><text class="ltx_lst_identifier" font="typewriter" xml:id="lstnumberx3.1">a</text><text class="ltx_lst_space" font="typewriter" xml:id="lstnumberx3.2"> </text><text font="typewriter" xml:id="lstnumberx3.3">=</text><text class="ltx_lst_space" font="typewriter" xml:id="lstnumberx3.4"> </text><text font="typewriter" xml:id="lstnumberx3.5">1</text></listingline>
+      <listingline xml:id="lstnumberx4"><text class="ltx_lst_identifier" font="typewriter" xml:id="lstnumberx4.1">b</text><text class="ltx_lst_space" font="typewriter" xml:id="lstnumberx4.2"> </text><text font="typewriter" xml:id="lstnumberx4.3">=</text><text class="ltx_lst_space" font="typewriter" xml:id="lstnumberx4.4"> </text><text font="typewriter" xml:id="lstnumberx4.5">2</text></listingline>
     </listing>"##,
   );
   assert_element(
@@ -454,8 +456,8 @@ fn minted_autogobble_dedents_the_shown_lines() {
     "listing",
     &["xml:id=\"p1.3\""],
     r##"<listing class="ltx_lst_language_python ltx_lstlisting" data="YSA9IDEKYiA9IDIKeCA9IDA=" dataencoding="base64" datamimetype="text/plain" xml:id="p1.3">
-      <listingline xml:id="lstnumberx5"><text class="ltx_lst_identifier" xml:id="lstnumberx5.1">a</text><text class="ltx_lst_space" xml:id="lstnumberx5.2"> </text>=<text class="ltx_lst_space" xml:id="lstnumberx5.3"> </text>1</listingline>
-      <listingline xml:id="lstnumberx6"><text class="ltx_lst_identifier" xml:id="lstnumberx6.1">b</text><text class="ltx_lst_space" xml:id="lstnumberx6.2"> </text>=<text class="ltx_lst_space" xml:id="lstnumberx6.3"> </text>2</listingline>
+      <listingline xml:id="lstnumberx5"><text class="ltx_lst_identifier" font="typewriter" xml:id="lstnumberx5.1">a</text><text class="ltx_lst_space" font="typewriter" xml:id="lstnumberx5.2"> </text><text font="typewriter" xml:id="lstnumberx5.3">=</text><text class="ltx_lst_space" font="typewriter" xml:id="lstnumberx5.4"> </text><text font="typewriter" xml:id="lstnumberx5.5">1</text></listingline>
+      <listingline xml:id="lstnumberx6"><text class="ltx_lst_identifier" font="typewriter" xml:id="lstnumberx6.1">b</text><text class="ltx_lst_space" font="typewriter" xml:id="lstnumberx6.2"> </text><text font="typewriter" xml:id="lstnumberx6.3">=</text><text class="ltx_lst_space" font="typewriter" xml:id="lstnumberx6.4"> </text><text font="typewriter" xml:id="lstnumberx6.5">2</text></listingline>
     </listing>"##,
   );
 }

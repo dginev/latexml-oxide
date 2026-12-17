@@ -35,17 +35,17 @@ fn newminted_begin_line_is_told_by_its_line() {
     r##"<para xml:id="p1">
     <p xml:id="p1.1">A</p>
     <listing class="ltx_lst_language_python ltx_lstlisting" data="XGJlZ2lue3B5dGhvbmNvZGV9CnggPSAx" dataencoding="base64" datamimetype="text/plain" xml:id="p1.2">
-      <listingline xml:id="lstnumberx1">\<text class="ltx_lst_identifier" xml:id="lstnumberx1.1">begin</text>{<text class="ltx_lst_identifier" xml:id="lstnumberx1.2">pythoncode</text>}</listingline>
-      <listingline xml:id="lstnumberx2"><text class="ltx_lst_identifier" xml:id="lstnumberx2.1">x</text><text class="ltx_lst_space" xml:id="lstnumberx2.2"> </text>=<text class="ltx_lst_space" xml:id="lstnumberx2.3"> </text>1</listingline>
+      <listingline xml:id="lstnumberx1"><text font="typewriter" xml:id="lstnumberx1.1">\</text><text class="ltx_lst_identifier" font="typewriter" xml:id="lstnumberx1.2">begin</text><text font="typewriter" xml:id="lstnumberx1.3">{</text><text class="ltx_lst_identifier" font="typewriter" xml:id="lstnumberx1.4">pythoncode</text><text font="typewriter" xml:id="lstnumberx1.5">}</text></listingline>
+      <listingline xml:id="lstnumberx2"><text class="ltx_lst_identifier" font="typewriter" xml:id="lstnumberx2.1">x</text><text class="ltx_lst_space" font="typewriter" xml:id="lstnumberx2.2"> </text><text font="typewriter" xml:id="lstnumberx2.3">=</text><text class="ltx_lst_space" font="typewriter" xml:id="lstnumberx2.4"> </text><text font="typewriter" xml:id="lstnumberx2.5">1</text></listingline>
     </listing>
     <p xml:id="p1.3">B</p>
     <listing class="ltx_lst_language_python ltx_lstlisting" data="IyBvcGVucyB3aXRoIFxiZWdpbntweXRob25jb2RlfQp5ID0gMg==" dataencoding="base64" datamimetype="text/plain" xml:id="p1.4">
-      <listingline xml:id="lstnumberx3"><text class="ltx_lst_comment" font="italic" xml:id="lstnumberx3.1">#<text class="ltx_lst_space" xml:id="lstnumberx3.1.1"> </text>opens<text class="ltx_lst_space" xml:id="lstnumberx3.1.2"> </text>with<text class="ltx_lst_space" xml:id="lstnumberx3.1.3"> </text>\begin{pythoncode}</text></listingline>
-      <listingline xml:id="lstnumberx4"><text class="ltx_lst_identifier" xml:id="lstnumberx4.1">y</text><text class="ltx_lst_space" xml:id="lstnumberx4.2"> </text>=<text class="ltx_lst_space" xml:id="lstnumberx4.3"> </text>2</listingline>
+      <listingline xml:id="lstnumberx3"><text class="ltx_lst_comment" font="typewriter italic" xml:id="lstnumberx3.1">#<text class="ltx_lst_space" xml:id="lstnumberx3.1.1"> </text>opens<text class="ltx_lst_space" xml:id="lstnumberx3.1.2"> </text>with<text class="ltx_lst_space" xml:id="lstnumberx3.1.3"> </text>\begin{pythoncode}</text></listingline>
+      <listingline xml:id="lstnumberx4"><text class="ltx_lst_identifier" font="typewriter" xml:id="lstnumberx4.1">y</text><text class="ltx_lst_space" font="typewriter" xml:id="lstnumberx4.2"> </text><text font="typewriter" xml:id="lstnumberx4.3">=</text><text class="ltx_lst_space" font="typewriter" xml:id="lstnumberx4.4"> </text><text font="typewriter" xml:id="lstnumberx4.5">2</text></listingline>
     </listing>
     <p xml:id="p1.5">C</p>
     <listing class="ltx_lst_language_python ltx_lstlisting" data="a2VwdCA9IDM=" dataencoding="base64" datamimetype="text/plain" xml:id="p1.6">
-      <listingline xml:id="lstnumberx5"><text class="ltx_lst_identifier" xml:id="lstnumberx5.1">kept</text><text class="ltx_lst_space" xml:id="lstnumberx5.2"> </text>=<text class="ltx_lst_space" xml:id="lstnumberx5.3"> </text>3</listingline>
+      <listingline xml:id="lstnumberx5"><text class="ltx_lst_identifier" font="typewriter" xml:id="lstnumberx5.1">kept</text><text class="ltx_lst_space" font="typewriter" xml:id="lstnumberx5.2"> </text><text font="typewriter" xml:id="lstnumberx5.3">=</text><text class="ltx_lst_space" font="typewriter" xml:id="lstnumberx5.4"> </text><text font="typewriter" xml:id="lstnumberx5.5">3</text></listingline>
     </listing>
     <p xml:id="p1.7">D</p>
   </para>"##,

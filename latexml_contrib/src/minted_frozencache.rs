@@ -32,7 +32,7 @@
 use std::{cell::RefCell, path::Path};
 
 use latexml_core::binding::content::find_file;
-use latexml_package::prelude::*;
+use latexml_package::{package::listings_sty::lst_char_mapping, prelude::*};
 
 /// A resolved token style: an optional `rgb` triple string (e.g.
 /// `"0.00,0.50,0.00"`, passed verbatim to `\textcolor[rgb]{…}`), plus bold /
@@ -315,33 +315,16 @@ fn resolve_style(cache: &CacheData, tok: &Option<String>) -> Style {
   st
 }
 
-/// Map a single code character to its emit tokens: TeX-special chars → the
-/// text-command escape (mirrors listings' `lst_char_mapping`, upquote off);
-/// everything else → a literal `OTHER` char (as the listings char path does).
-fn map_char(c: char) -> Vec<Token> {
-  let cs: &'static str = match c {
-    '#' => "\\#",
-    '$' => "\\textdollar",
-    '&' => "\\&",
-    '\'' => "\\textquoteright",
-    '*' => "\\textasteriskcentered",
-    '<' => "\\textless",
-    '>' => "\\textgreater",
-    '\\' => "\\textbackslash",
-    '^' => "\\textasciicircum",
-    '_' => "\\textunderscore",
-    '`' => "\\textquoteleft",
-    '{' => "\\textbraceleft",
-    '}' => "\\textbraceright",
-    '%' => "\\%",
-    '|' => "\\textbar",
-    '~' => "\\textasciitilde",
-    _ => {
-      let mut tmp = [0u8; 4];
-      return vec![T_OTHER!(c.encode_utf8(&mut tmp))];
-    },
-  };
-  vec![T_CS!(cs)]
+/// Map a single code character to its emit tokens: a TeX-special char → listings' text-command escape
+/// (`lst_char_mapping`, its quotes under `upquote`); everything else → a literal `OTHER` char (as the listings char path
+/// does).
+fn map_char(c: char, upquote: bool) -> Vec<Token> {
+  let mut tmp = [0u8; 4];
+  let ch = c.encode_utf8(&mut tmp);
+  match lst_char_mapping(ch, upquote) {
+    Some(cs) => vec![T_CS!(cs)],
+    None => vec![T_OTHER!(ch)],
+  }
 }
 
 /// Emit a run of `n` spaces as a `white-space:pre` group, exactly like the
@@ -362,7 +345,7 @@ fn emit_space_run(n: usize, out: &mut Vec<Token>) {
 /// Emit the characters of a text run, wrapping maximal space runs in a
 /// `ltx_lst_space` group so indentation and interior spacing are preserved
 /// (`.ltx_listingline` is `white-space:nowrap`, which otherwise collapses runs).
-fn emit_text(text: &str, out: &mut Vec<Token>) {
+fn emit_text(text: &str, upquote: bool, out: &mut Vec<Token>) {
   let mut chars = text.chars().peekable();
   while let Some(c) = chars.next() {
     if c == ' ' || c == '\t' {
@@ -373,7 +356,7 @@ fn emit_text(text: &str, out: &mut Vec<Token>) {
       }
       emit_space_run(n, out);
     } else {
-      out.extend(map_char(c));
+      out.extend(map_char(c, upquote));
     }
   }
 }
@@ -404,9 +387,9 @@ fn wrap_color(rgb: &str, inner: Vec<Token>) -> Vec<Token> {
 /// italic / color per its style. Order mirrors `\PYG@do`: color outside italic
 /// outside bold. Pure-whitespace segments skip the style wrappers (a colored
 /// space is invisible and only bloats the tree).
-fn emit_seg(cache: &CacheData, seg: &Seg, out: &mut Vec<Token>) {
+fn emit_seg(cache: &CacheData, seg: &Seg, upquote: bool, out: &mut Vec<Token>) {
   let mut inner = Vec::new();
-  emit_text(&seg.text, &mut inner);
+  emit_text(&seg.text, upquote, &mut inner);
   if seg.text.trim().is_empty() {
     out.extend(inner);
     return;
@@ -425,15 +408,15 @@ fn emit_seg(cache: &CacheData, seg: &Seg, out: &mut Vec<Token>) {
 }
 
 /// Build the per-line block body tokens (`\@lst@startline{}` … `\@lst@endline`
-/// per line) for a set of highlighted lines.
-fn build_block_body(cache: &CacheData, lines: &[Line]) -> Vec<Token> {
+/// per line) for a set of highlighted lines, its quotes under `upquote`.
+fn build_block_body(cache: &CacheData, lines: &[Line], upquote: bool) -> Vec<Token> {
   let mut out = Vec::new();
   for line in lines {
     out.push(T_CS!("\\@lst@startline"));
     out.push(T_BEGIN!());
     out.push(T_END!()); // empty line-number tags
     for seg in line {
-      emit_seg(cache, seg, &mut out);
+      emit_seg(cache, seg, upquote, &mut out);
     }
     out.push(T_CS!("\\@lst@endline"));
   }
@@ -443,18 +426,18 @@ fn build_block_body(cache: &CacheData, lines: &[Line]) -> Vec<Token> {
 /// If `raw_body` (a minted block's raw source body) matches a frozencache
 /// highlight file, return the Pygments-colored block body tokens (to hand to
 /// `listings_sty::lst_process_display_with`). Otherwise `None`.
-pub fn colored_display_body(raw_body: &str) -> Option<Vec<Token>> {
+pub fn colored_display_body(raw_body: &str, upquote: bool) -> Option<Vec<Token>> {
   let cache = load_cache()?;
   let key = normalize_source(raw_body);
   let lines = cache.by_plaincode.get(&key)?;
-  Some(build_block_body(&cache, lines))
+  Some(build_block_body(&cache, lines, upquote))
 }
 
 /// Inline body tokens for a `\mintinline` snippet, for use as the argument of
 /// `\@listings@inline`. On a frozencache hit the segments are Pygments-colored;
 /// on a miss (cache present but snippet not found) the code is emitted plain
 /// (uncolored, but text/spacing preserved). Call only when [`cache_available`].
-pub fn inline_body(raw_code: &str) -> Vec<Token> {
+pub fn inline_body(raw_code: &str, upquote: bool) -> Vec<Token> {
   let key = normalize_source(raw_code);
   if let Some(cache) = load_cache() {
     if let Some(lines) = cache.by_plaincode.get(&key) {
@@ -464,18 +447,18 @@ pub fn inline_body(raw_code: &str) -> Vec<Token> {
           out.push(T_CS!(" "));
         }
         for seg in line {
-          emit_seg(&cache, seg, &mut out);
+          emit_seg(&cache, seg, upquote, &mut out);
         }
       }
       return out;
     }
     // Miss: emit plain (uncolored) text, spacing preserved.
     let mut out = Vec::new();
-    emit_text(&normalize_source(raw_code), &mut out);
+    emit_text(&normalize_source(raw_code), upquote, &mut out);
     return out;
   }
   let mut out = Vec::new();
-  emit_text(raw_code, &mut out);
+  emit_text(raw_code, upquote, &mut out);
   out
 }
 

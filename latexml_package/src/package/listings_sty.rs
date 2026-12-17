@@ -20,7 +20,7 @@ fn invoke(cs: Token, args: Vec<Tokens>) -> Vec<Token> {
 //======================================================================
 
 /// Perl: $lst_charmapping — maps special chars to TeX control sequences.
-fn lst_char_mapping(ch: &str, upquote: bool) -> Option<&'static str> {
+pub fn lst_char_mapping(ch: &str, upquote: bool) -> Option<&'static str> {
   match ch {
     "#" => Some("\\#"),
     "$" => Some("\\textdollar"),

@@ -7,7 +7,7 @@
 //! `<ltx:listingline>`s), and `\begin{minted}[opts]{lang}` feeds `opts` through `\lstset{…}`, the activation
 //! `\begin{lstlisting}` uses, so `escapeinside`/`mathescape` (shared with listings) take effect and an inline
 //! `!$\label{line:x}$!` registers on its line, which `\ref` links to. minted's own keys map to listings' (`linenos`
-//! numbers the lines) or are dropped (`fontsize`, `style`): `minted_key`. Residual, shared with Perl: the reference
+//! numbers the lines) or are dropped (`style`): `minted_key`. Residual, shared with Perl: the reference
 //! shows the line's `xml:id`, not its number, since `\@lst@startline` uses `RefStepID('lstnumber')` (id only) in both
 //! (`listings.sty.ltxml:1546`). Witness 2308.03276 (html_feedback #1028; `\begin{minted}[linenos,
 //! escapeinside=!!]{python}`, where `\ref{line:world}` was an empty `ltx_missing_label`). Guard
@@ -52,23 +52,25 @@ use latexml_package::{
 
 /// The listings keys every minted body starts from: minted's own defaults (minted.sty:1005 `mathescape=false`, :1013
 /// `texcl=false`, :1019 `escapeinside=`), fancyvrb's and fvextra's for the keys listings shares with them (fancyvrb.sty
-/// :289, :569, :607-609, :977, :1051, :1093; fvextra.sty:2763, :2792), and
-/// `lx@pygments`. A document's `\lstset` for its `{lstlisting}`s thus leaves its minted listings alone: the `$` of a shell
-/// `sed "s/$/…/"` opened math (1812.09490, a Fatal), strings printed ␣ (2105.06361, 2401.13034, 2405.21060). Guards
-/// `perfect_kernel_batch77q::minted_body_ignores_the_document_listings_escapes`,
-/// `perfect_kernel_batchenvtrk2::{minted_strings_show_no_visible_spaces, minted_ignores_the_document_showstringspaces}`,
+/// :289, :569, :607-609, :977, :1051, :1093; fvextra.sty:2763, :2792), and `lx@pygments`; fancyvrb's font,
+/// `fontfamily=tt` unless a document's `\fvset` or the listing's options say otherwise (fancyvrb.sty:466-476
+/// `\FV@SetupFont`, :529; `lx@minted@setupfont`). A document's `\lstset` for its `{lstlisting}`s thus leaves its minted
+/// listings alone: the `$` of a shell `sed "s/$/…/"` opened math (1812.09490, a Fatal), strings printed ␣ (2105.06361,
+/// 2401.13034, 2405.21060). Guards `perfect_kernel_batch77q::minted_body_ignores_the_document_listings_escapes`,
+/// `perfect_kernel_batchenvtrk2::{minted_strings_show_no_visible_spaces,
+/// minted_ignores_the_document_showstringspaces}`,
 /// `perfect_kernel_batchmintedkeys::minted_ignores_the_document_listings_layout`.
 const MINTED_LST_RESET: &str = "mathescape=false,escapechar={},escapeinside={},texcl=false,\
                                 showstringspaces=false,showspaces=false,showtabs=false,numbers=none,frame=none,\
                                 firstnumber=auto,stepnumber=1,numbersep=12pt,numberfirstline=false,gobble=0,\
                                 firstline=1,lastline=9999999,xleftmargin=0pt,xrightmargin=0pt,resetmargins=false,\
                                 breaklines=false,breakindent=0pt,breakautoindent=true,tabsize=8,framerule=0.4pt,\
-                                framesep=3pt,lx@pygments=true";
+                                framesep=3pt,basicstyle=\\lx@minted@setupfont,lx@pygments=true";
 
 /// What a minted key does to the listings substrate. minted's keys are its own (minted.sty v3 :906-1037, minted2.sty
 /// v2.9 :638-731, the union: v2 for TeX Live 2021-2024, v3 from 2025); each is either a listings key of the same name
-/// and output, mapped to the listings key that draws the same thing, or recorded and dropped, as a Pygments, font or
-/// layout option listings cannot show.
+/// and output, mapped to the listings key that draws the same thing, or recorded and dropped, as a Pygments or layout
+/// option listings cannot show.
 #[derive(Clone, Copy)]
 enum MintedKey {
   /// A listings key of the same name that prints the same listing.
@@ -87,6 +89,11 @@ enum MintedKey {
   StepNumber,
   /// fvextra's `stepnumberfromfirst`, read with `stepnumber`.
   StepFromFirst,
+  /// fancyvrb's font keys (fancyvrb.sty:478-510, fvextra.sty:2240-2248 `fontencoding`): set with `\fvset` in the
+  /// listing's `basicstyle`, before `\lx@minted@setupfont` reads them.
+  Font,
+  /// fvextra's `curlyquotes` (fvextra.sty:2228-2239): listings' `upquote`, its negation.
+  CurlyQuotes,
   /// Recorded and dropped.
   Ignored,
 }
@@ -156,7 +163,6 @@ const MINTED_IGNORED_KEYS: &[&str] = &[
   "breaksymbolsepright",
   "breaksymbolseprightnchars",
   "codetagify",
-  "curlyquotes",
   "encoding",
   "envname",
   "extrakeywords",
@@ -166,11 +172,6 @@ const MINTED_IGNORED_KEYS: &[&str] = &[
   "extrakeywordspseudo",
   "extrakeywordsreserved",
   "extrakeywordstype",
-  "fontencoding",
-  "fontfamily",
-  "fontseries",
-  "fontshape",
-  "fontsize",
   "formatcom",
   "funcnamehighlighting",
   "gobblefilter",
@@ -221,6 +222,8 @@ fn minted_key(key: &str) -> Option<MintedKey> {
     "fillcolor" => MintedKey::Color("fillcolor"),
     "stepnumber" => MintedKey::StepNumber,
     "stepnumberfromfirst" => MintedKey::StepFromFirst,
+    "fontencoding" | "fontfamily" | "fontseries" | "fontshape" | "fontsize" => MintedKey::Font,
+    "curlyquotes" => MintedKey::CurlyQuotes,
     _ if MINTED_SAME_KEYS.contains(&key) => MintedKey::Same,
     _ if MINTED_IGNORED_KEYS.contains(&key) => MintedKey::Ignored,
     _ => return None,
@@ -292,6 +295,59 @@ fn minted_color_command(value: &Tokens) -> Option<Vec<Token>> {
   }
 }
 
+/// The font keys of a minted key list, in order, and its last `curlyquotes` as listings' `upquote`.
+fn minted_font_keys(items: &[(String, Option<Tokens>, Vec<Token>)]) -> (Vec<Token>, Option<bool>) {
+  let mut font: Vec<Token> = Vec::new();
+  let mut upquote = None;
+  for (key, value, item) in items {
+    match minted_key(key) {
+      Some(MintedKey::Font) => {
+        if !font.is_empty() {
+          font.push(T_OTHER!(","));
+        }
+        font.extend(item.iter().cloned());
+      },
+      Some(MintedKey::CurlyQuotes) => {
+        upquote = Some(
+          value
+            .as_ref()
+            .is_some_and(|v| v.to_string().trim() == "false"),
+        );
+      },
+      _ => {},
+    }
+  }
+  (font, upquote)
+}
+
+/// A minted listing's font: its font keys set with `\fvset`, then `\lx@minted@setupfont`.
+fn minted_font_style(font: Vec<Token>) -> Vec<Token> {
+  let mut style = Vec::new();
+  if !font.is_empty() {
+    style.extend([T_CS!("\\fvset"), T_BEGIN!()]);
+    style.extend(font);
+    style.push(T_END!());
+  }
+  style.push(T_CS!("\\lx@minted@setupfont"));
+  style
+}
+
+/// fvextra's quotes (fvextra.sty:2228-2239 `curlyquotes=false`, upquote.sty) unless a document's `\fvset` curls them.
+fn minted_default_upquote() -> bool { !x_equals(&T_CS!("\\ifFV@CurlyQuotes"), &T_CS!("\\iftrue")) }
+
+/// The font tokens and `upquote` of a minted listing that does not run through listings' keys (the frozencache path).
+fn minted_cache_style(
+  lang: Option<&Tokens>,
+  inline: bool,
+  own: &[Option<&Tokens>],
+) -> (Vec<Token>, bool) {
+  let (font, upquote) = minted_font_keys(&minted_key_items(&minted_options(lang, inline, own)));
+  (
+    minted_font_style(font),
+    upquote.unwrap_or_else(minted_default_upquote),
+  )
+}
+
 /// minted's options turned into listings keys: each key by its [`MintedKey`]; a key minted does not declare passes on
 /// as written, for listings to know or warn about. `display`: drawn as a display; an inline listing draws no background
 /// and must not set listings' (global, kept for the next display listing: `\lst@@@set@background`).
@@ -311,7 +367,9 @@ fn minted_options_as_listings(opts: &Tokens, display: bool) -> Vec<Token> {
       .as_ref()
       .is_some_and(|v| v.to_string().trim() == "false")
   };
-  for (key, value, item) in minted_key_items(opts) {
+  let items = minted_key_items(opts);
+  let (font, upquote) = minted_font_keys(&items);
+  for (key, value, item) in items {
     match minted_key(&key) {
       None | Some(MintedKey::Same | MintedKey::Escape) => push(&mut out, item),
       Some(MintedKey::Linenos) => {
@@ -337,8 +395,26 @@ fn minted_options_as_listings(opts: &Tokens, display: bool) -> Vec<Token> {
       },
       Some(MintedKey::StepNumber) => step = value,
       Some(MintedKey::StepFromFirst) => from_first = !is_false(&value),
-      Some(MintedKey::Ignored) => {},
+      Some(MintedKey::Font | MintedKey::CurlyQuotes | MintedKey::Ignored) => {},
     }
+  }
+  if !font.is_empty() {
+    let mut basicstyle = Tokenize!("basicstyle=").unlist();
+    basicstyle.push(T_BEGIN!());
+    basicstyle.extend(minted_font_style(font));
+    basicstyle.push(T_END!());
+    push(&mut out, basicstyle);
+  }
+  if let Some(upquote) = upquote {
+    push(
+      &mut out,
+      Tokenize!(if upquote {
+        "upquote=true"
+      } else {
+        "upquote=false"
+      })
+      .unlist(),
+    );
   }
   for (lst_key, command) in colors {
     if let Some(command) = command.filter(|_| display || lst_key != "backgroundcolor") {
@@ -394,7 +470,15 @@ fn minted_lst_keys(
   display: bool,
   own: &[Option<&Tokens>],
 ) -> Vec<Token> {
-  let mut kv: Vec<Token> = Tokenize!(MINTED_LST_RESET).unlist();
+  let mut kv: Vec<Token> = TokenizeInternal!(MINTED_LST_RESET).unlist();
+  kv.extend(
+    Tokenize!(if minted_default_upquote() {
+      ",upquote=true"
+    } else {
+      ",upquote=false"
+    })
+    .unlist(),
+  );
   if let Some(lang) = lang.filter(|l| !l.unlist_ref().is_empty()) {
     kv.extend(Tokenize!(",language=").unlist());
     kv.extend(lang.unlist_ref().iter().cloned());
@@ -527,6 +611,12 @@ LoadDefinitions!({
   // minted.sty.ltxml:24 has the line commented out, KNOWN_PERL_ERRORS #916). Guard:
   // `perfect_kernel_batch70a::minted_loads_fvextra`.
   RequirePackage!("fvextra");
+  // A minted listing's font: fancyvrb's `\FV@SetupFont` (fancyvrb.sty:466-476, fvextra.sty:2246) without
+  // `\FV@BaseLineStretch` and `\@noligs`, which act on TeX's reading of the code; listings reads it here. A
+  // document's own older fvextra may lack `\FV@FontEncoding` (1807.03757 ships v1.2).
+  RawTeX!(
+    r"\def\lx@minted@setupfont{\csname FV@FontEncoding\endcsname\FV@FontSize\FV@FontFamily\FV@FontSeries\FV@FontShape\selectfont}"
+  );
   // Stub as listing for now
   RequirePackage!("listings");
   DeclareOption!("chapter", "");
@@ -613,7 +703,9 @@ LoadDefinitions!({
     )?;
     // Beyond-Perl frozencache color path (see \begin{minted}); falls back to the
     // uncolored listings display on a cache miss / no `_minted/`.
-    let result = match crate::minted_frozencache::colored_display_body(&contents) {
+    let (style, upquote) = minted_cache_style(Some(&lang), false, &[opts.as_ref()]);
+    let colored = crate::minted_frozencache::colored_display_body(&contents, upquote);
+    let result = match colored.map(|body| [style, body].concat()) {
       Some(body) => lst_scoped(lst_process_display_with(None, &contents, body)),
       None => lst_process_display_scoped(None, &contents),
     };
@@ -745,8 +837,8 @@ LoadDefinitions!({
   // the stream for `\lstinline[<the options as listings keys>]` (`minted_lstinline`).
   // When a frozencache IS present we read the `{code}` verbatim
   // (mirroring `\lx@lstinline`) and emit a colored inline `ltx_lstlisting` span
-  // on a content-match hit, or the plain code on a miss; the options are not applied
-  // there. (OXIDIZED_DESIGN_DIVERGENCES #157.)
+  // on a content-match hit, or the plain code on a miss; of the options only the font
+  // and quotes apply there (`minted_cache_style`). (OXIDIZED_DESIGN_DIVERGENCES #157.)
   {
     let cs = T_CS!("\\mintinline");
     let params = parse_parameters("[]{}", &cs, true)?;
@@ -782,14 +874,19 @@ LoadDefinitions!({
         pop_frame()?;
         // The `{` delimiter's count, as \lx@lstinline (the `{…}` output below re-counts as a pair).
         settle_verbatim_brace_ledger(init.as_ref(), close_counted);
-        let segs = crate::minted_frozencache::inline_body(&body);
+        let (style, upquote) = minted_cache_style(Some(&lang), true, &[opts.as_ref()]);
+        let segs = crate::minted_frozencache::inline_body(&body, upquote);
+        // The font in a group of its own: `\@listings@inline` digests its argument ungrouped (2511.15479's footnote
+        // size ran to the end of the document).
         let mut out = vec![
           T_CS!("\\leavevmode"),
           T_CS!("\\@listings@inline"),
           T_BEGIN!(),
+          T_BEGIN!(),
         ];
+        out.extend(style);
         out.extend(segs);
-        out.push(T_END!());
+        out.extend([T_END!(), T_END!()]);
         Ok(Tokens::new(out))
       },
     )));
@@ -845,7 +942,7 @@ LoadDefinitions!({
         // no-op, so passing minted's Pygments lexer name verbatim degrades to the
         // old plain rendering rather than erroring. The `[opts]` still ride along
         // for `escapeinside`/`mathescape` (html_feedback#1028); `linenos` numbers the lines (2112.05682,
-        // ar5iv issue 193); `fontsize`, `bgcolor`… no longer warn (2103.00587, 2111.00655).
+        // ar5iv issue 193); `fontsize` sets the font, `bgcolor`… no longer warn (2103.00587, 2111.00655).
         let kv = minted_lst_keys(lang.as_ref(), false, true, &[opts.as_ref()]);
         let _ = digest(Tokens::new(
           std::iter::once(T_CS!("\\lstset"))
@@ -879,7 +976,9 @@ LoadDefinitions!({
         // colors (content-match on the normalized body), emit colored listing
         // lines; otherwise keep the exact uncolored listings path.
         // (OXIDIZED_DESIGN_DIVERGENCES #157.)
-        let result = match crate::minted_frozencache::colored_display_body(&text) {
+        let (style, upquote) = minted_cache_style(lang.as_ref(), false, &[opts.as_ref()]);
+        let colored = crate::minted_frozencache::colored_display_body(&text, upquote);
+        let result = match colored.map(|body| [style, body].concat()) {
           Some(body) => lst_scoped(lst_process_display_with(None, &text, body)),
           None => lst_process_display_scoped(None, &text),
         };
