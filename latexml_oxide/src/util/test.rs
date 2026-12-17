@@ -10,9 +10,9 @@ use crate::core_interface::DigestionAPI;
 
 mod requirements;
 pub use requirements::{
-  GoldenVariant, JING, RequirementTable, Requirements, check_all_requirements, check_requirements,
-  check_table, current_test_name, file_available, fixtures, loads, skip, skip_log_path,
-  texlive_version,
+  GoldenVariant, JING, RequirementTable, Requirements, VENDORED_FIXTURES_VAR,
+  check_all_requirements, check_requirements, check_table, current_test_name, doc_fixtures,
+  file_available, fixtures, loads, skip, skip_log_path, texlive_version, vendored_fixtures,
 };
 
 // Process-once cached env vars (see WISDOM #56 — getenv hot-path race).

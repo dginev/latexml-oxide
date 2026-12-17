@@ -177,6 +177,12 @@ These switch on traces, audits or alternative code paths. They are for developer
 mutool, browser or epubcheck becomes a failure instead of a skip), and fault injection. BUILDING.md describes the
 ones a contributor uses.
 
+`LATEXML_VENDORED_FIXTURES` names a local directory of the third-party files some guards read but the repository does
+not hold (whole copies of other authors' packages and classes), each at its repository path beneath it; unset, the
+guards look in `background/vendored-fixtures/` of the checkout, and with neither they are skipped visibly (a `Skip:`
+line and a skip-log entry). A directory that is set but lacks a file fails its guard, naming the path; an empty value
+counts as unset, and a relative one is read from the test's crate directory, so give an absolute path.
+
 ## Internal (do not set)
 
 | Variable | Set by | Effect if set by hand |

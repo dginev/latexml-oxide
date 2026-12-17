@@ -76,12 +76,15 @@ fn aastex6_journal_abbreviations_are_the_class_s() {
 /// Witnesses 1803.01278, 2002.05892, 2208.01612. Repro stand-in-copies/aas_macros_after_aastex.
 #[test]
 fn aas_macros_after_aastex6_restores_the_ads_names() {
+  // (the ADS file, whole and third-party, is local only)
+  let Some([aas_macros]) = latexml::util::test::vendored_fixtures([
+    "tools/perfect_kernel/repros/stand-in-copies/aas_macros_after_aastex/aas_macros.sty",
+  ]) else {
+    return;
+  };
   let (log, xml) = convert_files_with(
     repro!("stand-in-copies/aas_macros_after_aastex/aas_macros_restores_the_ads_names.tex"),
-    &[(
-      "aas_macros.sty",
-      repro!("stand-in-copies/aas_macros_after_aastex/aas_macros.sty"),
-    )],
+    &[("aas_macros.sty", &aas_macros)],
     Some(PRELOAD),
   );
   assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");

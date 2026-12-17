@@ -52,8 +52,8 @@
 //!
 //! Witness 2112.10068 (`Sharma1†, Jain2† … Chaterji1*`, `*Correspondence: schaterji@purdue.edu`, `† Equal contributor`;
 //! the note had been "Note: Equal contributor" under each name, no glyph). Repros
-//! `sectioning-frontmatter/bmcart_marks_copy/` beside the unmodified class (its licence asks a changed copy to be
-//! renamed); guards `perfect_kernel_batchbmcart::{shared_note_is_one_marked_note,
+//! `sectioning-frontmatter/bmcart_marks_copy/` with the unmodified class, local only (its licence asks a changed copy
+//! to be renamed); guards `perfect_kernel_batchbmcart::{shared_note_is_one_marked_note,
 //! note_symbol_is_its_mark_and_steps_nothing, note_without_corresponding_author_takes_the_first_mark,
 //! first_emailed_author_corresponds_without_corref, one_address_ignores_corref, last_corref_author_corresponds,
 //! empty_correspondence_text_names_nothing, every_corref_author_shares_one_correspondence_in_the_2017_class,

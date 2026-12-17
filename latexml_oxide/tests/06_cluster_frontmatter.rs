@@ -1571,15 +1571,18 @@ fn frontmatter_ragslab_marks_link_affiliations() {
     );
     return;
   }
+  // (the paper's ragslab.sty, a whole third-party file less its comments, is local only)
+  let Some([ragslab]) = latexml::util::test::vendored_fixtures([
+    "tools/perfect_kernel/repros/stand-in-copies/ragslab/ragslab.sty",
+  ]) else {
+    return;
+  };
   let (log, xml, ()) = latexml::util::test::convert_bytes_files_then(
     include_bytes!(
       "../../tools/perfect_kernel/repros/stand-in-copies/ragslab/ragslab_marks_link_affiliations.tex"
     ),
     &[
-      (
-        "ragslab.sty",
-        include_bytes!("../../tools/perfect_kernel/repros/stand-in-copies/ragslab/ragslab.sty"),
-      ),
+      ("ragslab.sty", ragslab.as_bytes()),
       (
         "logo.png",
         include_bytes!("../../tools/perfect_kernel/repros/stand-in-copies/ragslab/logo.png"),

@@ -8274,14 +8274,23 @@ fn newif_with_an_empty_name_lets_if_to_iffalse() {
 /// documents. The glosmathtools sample (TeX Live doc, two files) is the
 /// smallest of them and reproduces only on the raw-styles path; the
 /// synthetic nested-`\text` fixture below does not, so this is the guard.
+/// The sample is read from the TeX tree's documentation, else the local
+/// copy (`doc_fixtures`), else the guard is skipped visibly.
 #[test]
 fn glosmathtools_sample_is_not_emptied_by_the_math_rebuild() {
   if !check_all_requirements(&[loads::GLOSSARIES, &["glosmathtools.sty", "ulthese.cls"]]) {
     return;
   }
-  let tex = include_str!("../cluster_regressions/glosmathtools/sample_glosmathtools_en.tex");
-  let glos = include_str!("../cluster_regressions/glosmathtools/sample_glosmathtools_glos.tex");
-  let (stderr, xml) = convert_files(tex, &[("sample_glosmathtools_glos.tex", glos)]);
+  let Some([tex, glos]) = latexml::util::test::doc_fixtures(
+    [
+      "sample_glosmathtools_en.tex",
+      "sample_glosmathtools_glos.tex",
+    ],
+    "latexml_oxide/tests/cluster_regressions/glosmathtools",
+  ) else {
+    return;
+  };
+  let (stderr, xml) = convert_files(&tex, &[("sample_glosmathtools_glos.tex", &glos)]);
   assert_eq!(stderr.matches("Fatal:").count(), 0, "{stderr}");
   assert!(
     !stderr.contains("detached before it could be parsed"),

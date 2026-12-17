@@ -135,11 +135,16 @@ fn llncs_institute_hand_numbered_lines_keep_the_institute_shared() {
 /// 2504.04157, 2206.03859, 1911.11805, 2409.01900.
 #[test]
 fn svproc_institute_is_each_authors() {
-  let class = repro!("svproc_copy/svproc.cls");
+  // (svproc.cls v1.3, a whole third-party file, is local only)
+  let Some([class]) = latexml::util::test::vendored_fixtures([
+    "tools/perfect_kernel/repros/sectioning-frontmatter/svproc_copy/svproc.cls",
+  ]) else {
+    return;
+  };
   assert_eq!(
     both_ways(repro!("svproc_copy/svproc_institute_per_author.tex"), &[(
       "svproc.cls",
-      class
+      &class
     )]),
     r#"<title>T</title> <creator role="author"> <personname>Ann Able</personname> <contact name="Affiliation: " role="affiliation">Univ A, Town A</contact> </creator> <creator before=" " role="author"> <personname>Bob Baker</personname> <contact name="Affiliation: " role="affiliation">Univ B, Town B</contact> </creator> <para xml:id="p1"> <p xml:id="p1.1">Body.</p> </para>"#
   );

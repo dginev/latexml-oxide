@@ -308,6 +308,76 @@ pub fn golden_variant(name: &str, table: Option<&RequirementTable>) -> Option<&'
     .map(|golden| golden.variant)
 }
 
+/// The local directory of the third-party files the guards read but the repository does not hold (whole or large
+/// copies of packages and classes, a full paper: DG 2026-12-17), each at its repository path beneath it.
+pub const VENDORED_FIXTURES_VAR: &str = "LATEXML_VENDORED_FIXTURES";
+
+/// The texts of the third-party fixture files at repository paths `paths` (`tools/perfect_kernel/repros/…`), read from
+/// `$LATEXML_VENDORED_FIXTURES/<path>`, else `<workspace>/background/vendored-fixtures/<path>`. With neither directory
+/// (CI, a fresh checkout) the running test is skipped visibly ([`skip`]) and None is returned; a chosen directory
+/// missing a file fails the test with the path, as it was meant to run.
+pub fn vendored_fixtures<const N: usize>(paths: [&str; N]) -> Option<[String; N]> {
+  let default = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../background/vendored-fixtures");
+  read_vendored(
+    vendored_root(std::env::var_os(VENDORED_FIXTURES_VAR), default),
+    paths,
+  )
+}
+
+/// [`vendored_fixtures`]'s directory: `var` when set and not empty, else `default` when it is a directory.
+fn vendored_root(var: Option<std::ffi::OsString>, default: PathBuf) -> Option<PathBuf> {
+  var
+    .filter(|dir| !dir.is_empty())
+    .map(PathBuf::from)
+    .or_else(|| default.is_dir().then_some(default))
+}
+
+/// [`vendored_fixtures`] from the directory `root`, if any.
+fn read_vendored<const N: usize>(root: Option<PathBuf>, paths: [&str; N]) -> Option<[String; N]> {
+  let Some(root) = root else {
+    skip(
+      &current_test_name(),
+      &format!(
+        "local third-party fixture {} not here: set {VENDORED_FIXTURES_VAR} or provide \
+         background/vendored-fixtures/ (docs/ENVIRONMENT.md)",
+        paths.join(", ")
+      ),
+    );
+    return None;
+  };
+  Some(paths.map(|path| {
+    let file = root.join(path);
+    std::fs::read_to_string(&file).unwrap_or_else(|err| {
+      panic!(
+        "third-party fixture {path} in {}: {}: {err}",
+        root.display(),
+        file.display()
+      )
+    })
+  }))
+}
+
+/// The texts of the TeX tree's documentation files `names` (`kpsewhich -format=doc`), when it has every one; else
+/// [`vendored_fixtures`] of `<vendored_dir>/<name>`, which skips the test visibly without the local directory.
+pub fn doc_fixtures<const N: usize>(names: [&str; N], vendored_dir: &str) -> Option<[String; N]> {
+  let found: Vec<String> = names
+    .iter()
+    .filter_map(|name| {
+      let out = pathname::tex_tool_command("kpsewhich")
+        .args(["-format=doc", name])
+        .output()
+        .ok()?;
+      let path = String::from_utf8(out.stdout).ok()?.trim().to_string();
+      std::fs::read_to_string(path).ok()
+    })
+    .collect();
+  if let Ok(texts) = <[String; N]>::try_from(found) {
+    return Some(texts);
+  }
+  let paths = names.map(|name| format!("{vendored_dir}/{name}"));
+  vendored_fixtures(paths.each_ref().map(String::as_str))
+}
+
 /// Perl's `check_requirements($test, 1, $$requires{'*'}, $$requires{$name})` for fixture `name` of `dirpath`.
 pub fn check_table(dirpath: &str, name: &str, table: Option<&RequirementTable>) -> bool {
   let test = format!("{dirpath}/{name}");
@@ -448,5 +518,60 @@ mod tests {
     );
     let (ran, _) = with_log("table-other", || check_table("dir", "third", Some(table)));
     assert!(ran);
+  }
+
+  /// The variable wins over the workspace directory; without either the test is skipped visibly; a chosen directory
+  /// missing the file fails with its path.
+  #[test]
+  fn vendored_fixtures_resolve_skip_or_fail() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let (var_dir, default_dir) = (dir.path().join("var"), dir.path().join("default"));
+    for (root, text) in [
+      (&var_dir, "from the variable"),
+      (&default_dir, "the default"),
+    ] {
+      std::fs::create_dir_all(root.join("tools/x")).expect("mkdir");
+      std::fs::write(root.join("tools/x/a.sty"), text).expect("write");
+    }
+    let absent = dir.path().join("absent");
+    let rows = [
+      (
+        Some(var_dir.clone().into_os_string()),
+        default_dir.clone(),
+        Some(&var_dir),
+      ),
+      (Some("".into()), default_dir.clone(), Some(&default_dir)),
+      (None, default_dir.clone(), Some(&default_dir)),
+      (None, absent.clone(), None),
+    ];
+    for (var, default, expected) in rows {
+      assert_eq!(vendored_root(var, default).as_ref(), expected);
+    }
+    let mut texts = None;
+    let (_, log) = with_log("vendored", || {
+      texts = read_vendored(Some(var_dir.clone()), ["tools/x/a.sty"]);
+      true
+    });
+    assert_eq!(texts, Some(["from the variable".to_string()]));
+    assert_eq!(log, "");
+    let (_, log) = with_log("vendored-skip", || {
+      texts = read_vendored(None, ["tools/x/a.sty"]);
+      true
+    });
+    assert_eq!(texts, None);
+    assert!(
+      log.ends_with(
+        "\tlocal third-party fixture tools/x/a.sty not here: set LATEXML_VENDORED_FIXTURES or provide \
+         background/vendored-fixtures/ (docs/ENVIRONMENT.md)\n"
+      ),
+      "{log}"
+    );
+    let wrong = std::panic::catch_unwind(|| read_vendored(Some(absent.clone()), ["tools/x/a.sty"]))
+      .expect_err("a chosen directory missing the file fails");
+    let message = wrong.downcast_ref::<String>().expect("panic message");
+    assert!(
+      message.contains(&absent.join("tools/x/a.sty").display().to_string()),
+      "{message}"
+    );
   }
 }

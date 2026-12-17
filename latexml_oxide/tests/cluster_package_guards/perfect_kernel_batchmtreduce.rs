@@ -633,22 +633,28 @@ const KERNEL_READ: &[Row] = &[
 #[test]
 fn kernel_read_marks_are_what_holds_where_the_names_print() { assert_green(KERNEL_READ); }
 
+/// neurips_2022.sty with its `\maketitle` lines commented out (2305.15254's), a whole third-party file: local only
+/// ([`latexml::util::test::vendored_fixtures`]).
+pub(super) const NEURIPS_COMMENTED: &str =
+  "tools/perfect_kernel/repros/class-bindings/neurips_commented/neurips_2022.sty";
+
 /// A stand-in copy loaded from a subdirectory (`\usepackage{sub/neurips_2022}`; 44 of 120 NeurIPS papers) declares its
 /// marks as one beside the document does: the binding looks the copy up by its basename, as it is recorded (the
 /// fixture is neurips_2022.sty itself, comments stripped: a minimal stand-in is no stood-in file and is never read)
 /// (revMTREDUCEc B1; 2210.05974, 2510.04543's `utils/neurips_2025` by `\input`).
 #[test]
 fn a_copy_in_a_subdirectory_keeps_its_marks() {
+  // (the style, a whole third-party file, is local only)
+  let Some([sty]) = latexml::util::test::vendored_fixtures([
+    "tools/perfect_kernel/repros/class-bindings/neurips_sub/sub/neurips_2022.sty",
+  ]) else {
+    return;
+  };
   let (log, xml) = convert_files_with(
     include_str!(
       "../../../tools/perfect_kernel/repros/class-bindings/neurips_sub/neurips_copy_in_a_subdirectory_keeps_its_marks.tex"
     ),
-    &[(
-      "sub/neurips_2022.sty",
-      include_str!(
-        "../../../tools/perfect_kernel/repros/class-bindings/neurips_sub/sub/neurips_2022.sty"
-      ),
-    )],
+    &[("sub/neurips_2022.sty", &sty)],
     Some("ar5iv.sty"),
   );
   assert_eq!((error_count(&log), warning_count(&log)), (0, 1), "{log}");
@@ -669,16 +675,14 @@ fn a_copy_in_a_subdirectory_keeps_its_marks() {
 /// document, which a row's single source cannot ship whole (MTREDUCEd).
 #[test]
 fn a_stand_in_copy_setting_no_marks_declares_none() {
+  let Some([sty]) = latexml::util::test::vendored_fixtures([NEURIPS_COMMENTED]) else {
+    return;
+  };
   let (log, xml) = convert_files_with(
     include_str!(
       "../../../tools/perfect_kernel/repros/class-bindings/neurips_commented/mtreducec_neurips_commented_maketitle_line_prints_no_marks.tex"
     ),
-    &[(
-      "neurips_2022.sty",
-      include_str!(
-        "../../../tools/perfect_kernel/repros/class-bindings/neurips_commented/neurips_2022.sty"
-      ),
-    )],
+    &[("neurips_2022.sty", &sty)],
     Some("ar5iv.sty"),
   );
   assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");

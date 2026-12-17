@@ -39,6 +39,20 @@ keep producing an error and documents the boundary of the mechanism.
 `RETIRED` marks a RED whose expected output a ruling withdrew (today's output accepted); the file stays while a
 guard row reads it (`include_str!`), and `repros.sh` treats it as informational, as RED.
 
+## Local-only third-party files
+
+A whole or large copy of a third-party package or class is not committed (DG 2026-12-17: a partial copy of an LPPL
+file is a Derived Work, and several state no licence). It stays at its repository path under the gitignored
+`background/vendored-fixtures/` of the main checkout, or under `$LATEXML_VENDORED_FIXTURES`
+(`docs/ENVIRONMENT.md`); a guard reads it through `latexml::util::test::vendored_fixtures` and is skipped visibly
+where neither is here. A repro header's "the class beside it" names such a file; copy it into the repro's folder to
+run the repro with `repros.sh`. The files: `captions-floats/caption3_v18h/caption3.sty`,
+`sectioning-frontmatter/{bmcart2017_copy,bmcart_marks_copy}/bmcart.cls`, `sectioning-frontmatter/svproc_copy/svproc.cls`,
+`index-bib/mn2e_natbib_copy/natbib_vw.sty` (also read by `stand-in-copies/provides_route/`),
+`stand-in-copies/provides_route/{bookcopy,stdderiv}.cls`, `class-bindings/neurips_commented/neurips_2022.sty`,
+`class-bindings/neurips_sub/sub/neurips_2022.sty`, `stand-in-copies/ragslab/ragslab.sty` and
+`stand-in-copies/aas_macros_after_aastex/aas_macros.sty`.
+
 ## Guard rows
 
 A green repro whose guard is one conversion checked by diagnostic counts and XML fragments carries the guard itself,

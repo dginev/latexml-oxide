@@ -24,7 +24,7 @@ citations are why the file is kept.
 - [`CODE_REVIEW_2026-08-03.md`](CODE_REVIEW_2026-08-03.md) — review of #480-#487; its defect findings landed (#487, #488, 56fc), its approach-level recommendations (a mid-scale CI fixture, never re-tagging a release) are not tracked live; lessons in WISDOM #89 and PERFORMANCE P8.
 - [`MATH_OVERPARSE_DEEP_DIVE_2026-06-30.md`](MATH_OVERPARSE_DEEP_DIVE_2026-06-30.md) — measured and-node counts per ambiguity pattern; open levers in `../performance/PERFORMANCE.md` P3.
 - [`MALFORMED_CLOSE_NUMBERED_2026-06-10.md`](MALFORMED_CLOSE_NUMBERED_2026-06-10.md) — cited by `latexml_oxide/src/util/test.rs`; lesson in WISDOM #90.
-- `known_crashes/` — resolved crash records: [`1804.01117_xint_stack_overflow_2026-06-20.md`](known_crashes/1804.01117_xint_stack_overflow_2026-06-20.md), `kbordermatrix_halign_math/`, `blkarray_halign_math/`. Cited by sect10.rs, blkarray_sty.rs, arraycr_halign.tex, blkarray.tex, KNOWN_PERL_ERRORS, STABILITY_WITNESSES, WISDOM.
+- `known_crashes/` — resolved crash records: [`1804.01117_xint_stack_overflow_2026-06-20.md`](known_crashes/1804.01117_xint_stack_overflow_2026-06-20.md), `kbordermatrix_halign_math/` (its `kbordermatrix.sty` local only, `background/vendored-fixtures/`), `blkarray_halign_math/`. Cited by sect10.rs, blkarray_sty.rs, arraycr_halign.tex, blkarray.tex, KNOWN_PERL_ERRORS, STABILITY_WITNESSES, WISDOM.
 
 - [`PERFECT_KERNEL_2026-11-13.md`](PERFECT_KERNEL_2026-11-13.md) — the perfect-kernel brief, quality axes, scope, goal bar and close status; goal
   met 2026-11-13, merged into main `6df4632fb1`. Live residual in `../SYNC_STATUS.md` row R; the rows' detail stays
