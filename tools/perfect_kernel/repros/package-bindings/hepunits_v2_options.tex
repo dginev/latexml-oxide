@@ -1,0 +1,12 @@
+% witness: HEPUNITSV1 no-regression row: a 2.0-only option (`freestanding`, 2.0.0 :25) reads TL's 2.0.0 alone: no
+%          1.x-only `\lumiunits`; 2.0.0's units in siunitx's arguments
+% oracle:  TL 2025 pdflatex 0 `!`: "Quantity 5 GeV; lumiunits undefined."
+% engines: rust MAIN1348 0 Errors, the same text (a free `\GeV` under `freestanding` prints nothing: row
+%          FREESTANDINGUNITS)
+% expect:  0 errors, 1 warning (siunitx's removed `detect-display-math`); `\lumiunits` undefined
+% status:  GREEN (no-regression; OXIDIZED_DESIGN_DIVERGENCES #1307)
+\documentclass{article}
+\usepackage[freestanding]{hepunits}
+\begin{document}
+Quantity \SI{5}{\GeV}; \ifdefined\lumiunits lumiunits defined\else lumiunits undefined\fi.
+\end{document}

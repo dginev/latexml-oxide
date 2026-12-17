@@ -1,0 +1,18 @@
+% witness: HEPUNITSV1 (review B3): in the era-unknown reading `\unit` is SIunits' two-argument form only where a `{`
+%          group follows the first argument past spaces, siunitx 3's one-argument form otherwise, the spaces put back:
+%          a literal unit (`\unit{km/s}`) or a paper's macro (`\mev`) followed by a word
+% oracle:  TL 2025 pdflatex (2.0.0) 0 `!` on A, B, D, G, H: "A km/s and more. B MeV here. D GeV/s end. G GeV x H
+%          GeV, I GeV end."; pdflatex with hepunits 1.1.1 beside it 0 `!` on C, E, F: "C 3 GeV next. E 3 GeV spaced.
+%          F 7 TeV"; G, a siunitx unit first, is siunitx 3's one-argument `\unit` since HEPUNITS round 2
+% engines: rust MAIN1348 1 Error (`\ERROR`; C, E, F lose the unit); HEPUNITS 7d00785f019 0 Errors, "[km/s a]nd more",
+%          "[MeV h]ere"
+% expect:  0 errors, 1 warning (siunitx's removed `detect-display-math`)
+% status:  RED (MAIN1348, HEPUNITS 7d00785f019) -> GREEN (HEPUNITS round 1); OXIDIZED_DESIGN_DIVERGENCES #1307
+\documentclass{article}
+\usepackage{hepunits}
+\newcommand{\mev}{\MeV}
+\begin{document}
+A \unit{km/s} and more. B \unit{\mev} here. C \unit{3}{\GeV} next. D \unit[per-mode=symbol]{\GeV\per\second} end.
+E \unit{3} {\GeV} spaced. F \unit{7} {\TeV} G \unit{\GeV} {x} H \unit{\GeV}, I \unit{\GeV}
+end.
+\end{document}

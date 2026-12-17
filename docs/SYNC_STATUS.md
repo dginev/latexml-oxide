@@ -1420,22 +1420,6 @@ Rules that keep this file honest and mergeable:
     `perfect_kernel_batchamsthmembed::class_copy_inlining_amsthm_defines_proof` then move from ∎ to "QED"; RED
     `perfect_kernel_batchamsthmmarkup::copy_qedsymbol_is_the_copys_red`, repro
     `class-bindings/amsthm_inlined/copy_qedsymbol_is_the_copys.tex`; 1
-  - HEPUNITSV1 — [binding] `\usepackage{hepunits}` written for hepunits 1.x loses every unit: TL 2025's hepunits 2.0.0
-    (2020/04/10) loads siunitx (:33) and declares its units with `\DeclareSIUnit`, free-standing only under its
-    `freestanding` option (:25, :37-39; the prefixed lengths, times and rates under `sicmds`), so siunitx 3.4.14 makes
-    each free unit `\protected` and `\ERROR` at `\begin{document}` (siunitx.sty:8369-8378; ours `siunitx_sty.rs`
-    `six_command_create`): `$m=125\,\GeV$` prints "m=125", a text unit an `<ERROR>`, one in math `\ERROR` in `tex=`. TL
-    2025 pdflatex errs too (17 `!` on the probe); hepunits 1.1.1 (2007/09/27: amsmath, xspace, SIunits at :81-83, each
-    unit SIunits' `\addunit` :18, :88-172) prints "125 GeV". `hepunits_sty.rs` is siunitx plus the raw TL file (Perl
-    hepunits.sty.ltxml the same; assumed to lose the units silently, KPE #1181, not run). 166 run-423 papers (of the 394
-    in the `\ERROR` cluster; 164 dated 2009-2020); witnesses 1104.2893 (31 `<ERROR>`), 1111.2437 (26), 1808.02634 (24),
-    1012.5966, 1510.07658, each 0 Errors with the 1.1.1 copy beside it (shipped in 1908.02179, 1202.1391). Fix, two
-    routes: (a) without a version-2 option define 1.1.1's commands over `siunits_sty.rs`, still loading siunitx
-    (simulated: 5 of 5 clean); (b) version 2 with `freestanding` and `sicmds` forced plus the 1.x-only names
-    (`\lumiunits`, `\invcmsqpersec`), where SIunits' `\unit{5}{\GeV}` meets siunitx's one-argument `\unit`. Guards:
-    `[noprefixcmds]` leaves `\mm`, `\ns`, `\GeV` undefined as 1.1.1 does (:89, :121, :149), `\eV` defined;
-    `[freestanding]` and `\SI{5}{\GeV}` unchanged; a paper's own `\newcommand{\GeV}` errs "already defined" and
-    `\providecommand` keeps the package's; 3
   - NOROOTREST — [expansion] run 423's "no root element" Fatals (empty output) whose main file is right: 18 papers by
     the advisor's count (run 423: 42) once MAINNOBEGIN's 7 are out. Most have `\begin{document}` in the picked main and
     an argument reader that runs to the file's end before it (hep-th9305103, 2611.28383 …); three archives hold no

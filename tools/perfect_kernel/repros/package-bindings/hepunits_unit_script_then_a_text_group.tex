@@ -1,0 +1,27 @@
+% witness: HEPUNITSV1 (review r3 S1, r4 B1; DG 2026-12-17): in the era-unknown reading a superscript or subscript
+%          (catcode 7 or 8, or a `\let` of them: `\sp`, `\sb`) outside `$…$`, `\(…\)` in `\unit`'s first argument means
+%          a unit, digit or not: siunitx 3's one-argument `\unit`, the braced group after it left as text (A-F, J-L);
+%          `\unit{m^2} and` takes no group (G); a script inside math shifts (`$`, `\(`, a `\let` of `$`) keeps SIunits'
+%          quantity (H, I, M)
+% oracle:  TL 2025 pdflatex 6 `!` (siunitx's `\mathrm` in text, D; 2.0's `\centi`, `\metre`, `\GeV` undefined, H, I,
+%          L, M): "A km/s2 for x > 0 B m−2 as given e.g. here C cm−2 s−1 see Ref. [1] D m2 bold text E GeV/c2 for
+%          y < 1 F me as here G m2 and H 1034 I 103 J km/s2 for z > 0 K m1 for w > 0 L 103 M 103 , end."; pdflatex with
+%          hepunits 1.1.1 beside it 101 `!` (1.1.1's default `textstyle` sets a number in text, where TeX rejects the
+%          bare scripts of A-G, J-L)
+% engines: rust MAIN1348 3 Errors (`\centi\metre`, `\GeV`: H, I, L, M lose their unit; H, M "Script ^ can only appear
+%          in math mode"), A-G, J, K the TL 2025 text; HEPUNITS round 3 6 Errors ("Script ^ can only appear in math
+%          mode"), "km/s^2 [for]x¿0" (the formula lost), the cite and `\textbf` in math; round 4 4 Errors (J-M: `\sp`,
+%          `\sb`, `\MS` read by catcode), "km/s^2 [for]z¿0"
+% expect:  0 errors, 1 warning (siunitx's removed `detect-display-math`); A-G, J, K the TL 2025 text, L the unit
+%          "10³" and "GeV", H, I, M SIunits' quantity
+% status:  RED (HEPUNITS round 3, round 4) -> GREEN (HEPUNITS round 5); OXIDIZED_DESIGN_DIVERGENCES #1307
+\documentclass{article}
+\usepackage{hepunits}
+\let\MS=$
+\begin{document}
+A \unit{km/s^2} {for $x>0$} B \unit{m^{-2}} {as given e.g. here} C \unit{cm^{-2}s^{-1}} {see Ref.~\cite{k}}
+D \unit{\mathrm{m}^2} {\textbf{bold} text} E \unit{GeV/c^2} {for $y<1$} F \unit{m_e} {as here} G \unit{m^2} and
+H \unit{$10^{34}$}{\centi\metre} I \unit{\(10^{3}\)}{\GeV} J \unit{km/s\sp2} {for $z>0$} K \unit{m\sb 1} {for $w>0$}
+L \unit{10\sp{3}}{\GeV} M \unit{\MS10^{3}\MS}{\GeV}, end.
+\begin{thebibliography}{9}\bibitem{k} K. Ref.\end{thebibliography}
+\end{document}

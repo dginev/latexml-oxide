@@ -1,0 +1,12 @@
+% witness: HEPUNITSV1: hepunits 1.1.1's units end in `\xspace` inside SIunits' `\text` (1104.2893: "125 GeV ,"); TeX
+%          reads the box's `}` after `\xspace`, an exception (xspace.sty:49)
+% oracle:  pdflatex 0 `!`: "A abc; B abc; C abc; D abc; E ab, F."
+% engines: Perl (xspace.sty.ltxml:29-34) adds no space where no token follows; rust MAIN1348 "ab c" in `\text`,
+%          math and `\ensuremath`
+% expect:  0 errors, 0 warnings; no space before c or the comma
+% status:  RED (MAIN1348) -> GREEN (HEPUNITS)
+\documentclass{article}
+\usepackage{amsmath,xspace}
+\begin{document}
+A \text{ab\xspace}c; B \mbox{ab\xspace}c; C {ab\xspace}c; D $\text{ab\xspace}c$; E \ensuremath{\text{ab\xspace}}, F.
+\end{document}

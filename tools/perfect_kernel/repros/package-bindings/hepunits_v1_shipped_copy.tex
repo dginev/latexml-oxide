@@ -1,0 +1,16 @@
+% witness: HEPUNITSV1: a paper that ships its own hepunits 1.x copy (1005.1784, 1908.02179, 1202.1391) reads it, as
+%          TeX does, and `\unit` is SIunits' own (SIunits.sty:113); here a minimal copy of the 1.x shape
+% oracle:  TL 2025 pdflatex 0 `!` (the copy read from the document's directory): "A √2 GeV and B 2.5e-3 GeV end."
+% engines: rust MAIN1348 1 Error ("Attempt to end mode math", A lost); HEPUNITS 7d00785f019 the same
+% expect:  0 errors, 0 warnings
+% status:  RED (MAIN1348, HEPUNITS 7d00785f019) -> GREEN (HEPUNITS round 1); OXIDIZED_DESIGN_DIVERGENCES #1307
+\begin{filecontents*}[force]{hepunits.sty}
+\ProvidesPackage{hepunits}[2007/09/27 a 1.x copy]
+\RequirePackage[textstyle]{SIunits}
+\addunit{\GeV}{\giga\electronvolt}
+\end{filecontents*}
+\documentclass{article}
+\usepackage{hepunits}
+\begin{document}
+A \unit{$\sqrt{2}$}{\GeV} and B \unit{2.5e-3}{\GeV} end.
+\end{document}

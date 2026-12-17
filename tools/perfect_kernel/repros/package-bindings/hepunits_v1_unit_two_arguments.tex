@@ -1,0 +1,11 @@
+% witness: HEPUNITSV1: SIunits' `\unit{<number>}{<unit>}` (SIunits.sty, loaded by hepunits 1.1.1 :83) in a paper
+%          written for hepunits 1.x
+% oracle:  pdflatex with hepunits 1.1.1 beside it 0 `!`: "Mass 125 GeV and 3.5 m too."; TL 2025 pdflatex (2.0.0) 2 `!`
+% engines: rust MAIN1348 1 Error (`\ERROR`: siunitx's one-argument `\unit` took "125", the free `\GeV` followed)
+% expect:  0 errors, 1 warning (siunitx's removed `detect-display-math`)
+% status:  RED (MAIN1348) -> GREEN (HEPUNITS); OXIDIZED_DESIGN_DIVERGENCES #1307
+\documentclass{article}
+\usepackage{hepunits}
+\begin{document}
+Mass \unit{125}{\GeV} and \unit{3.5}{\metre} too.
+\end{document}

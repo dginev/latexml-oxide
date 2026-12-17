@@ -649,6 +649,8 @@ mod perfect_kernel_batchglspostdot;
 mod perfect_kernel_batchhalignint;
 /// HG1: the guards DEL1 left hollow asserting again — rows of one table, the wrong ones `_red.tex` catalog repros.
 mod perfect_kernel_batchharden397;
+/// HEPUNITS: a paper written for hepunits 1.x keeps its units under TL's 2.0.0; `\xspace` at a box's end; OD #1307.
+mod perfect_kernel_batchhepunits;
 mod perfect_kernel_batchhg1;
 /// HOISTRE: a package loaded inside a group keeps the meanings it re-binds there (natbib's `\bibitem`; OD #282).
 mod perfect_kernel_batchhoistre;

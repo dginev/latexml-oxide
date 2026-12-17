@@ -1,0 +1,12 @@
+% witness: HEPUNITSV1: under 1.1.1's `notextstyle` (1808.02634) SIunits' `\unit` sets its number in math
+%          (`\SI@fstyle` = `\mathrm`), where a math number is legal
+% oracle:  pdflatex with hepunits 1.1.1 beside it 0 `!`: "A 1.5 × 10^3 GeV and 2.5 m s end."; TL 2025 pdflatex (2.0.0)
+%          5 `!`
+% engines: rust MAIN1348 2 Errors (`\ERROR`, `\usk`); HEPUNITS 7d00785f019 0 Errors through siunitx's `\SI`
+% expect:  0 errors, 1 warning (siunitx's removed `detect-display-math`); the 1.1.1 text
+% status:  RED (MAIN1348) -> GREEN (HEPUNITS round 1); OXIDIZED_DESIGN_DIVERGENCES #1307
+\documentclass{article}
+\usepackage[notextstyle]{hepunits}
+\begin{document}
+A $\unit{1.5\times 10^{3}}{\GeV}$ and \unit{2.5}{\metre\usk\second} end.
+\end{document}

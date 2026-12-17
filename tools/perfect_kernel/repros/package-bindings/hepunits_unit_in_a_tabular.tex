@@ -1,0 +1,15 @@
+% witness: HEPUNITSV1: the era-unknown `\unit` looks past its first argument for a `{` across a cell's end (`&`, `\\`)
+%          without starting the next cell, both shapes on either side of `&`
+% oracle:  TL 2025 pdflatex (2.0.0) 0 `!` on the one-argument cells ("GeV", "km/s"), pdflatex with hepunits 1.1.1
+%          beside it 0 `!` on the two-argument ones ("3 GeV", "5 TeV"); each era errs on the other's
+% engines: rust MAIN1348 1 Error (`\ERROR`); HEPUNITS 7d00785f019 6 Errors (siunitx's `\SI` took `&`)
+% expect:  0 errors, 1 warning (siunitx's removed `detect-display-math`)
+% status:  RED (MAIN1348, HEPUNITS 7d00785f019) -> GREEN (HEPUNITS round 1); OXIDIZED_DESIGN_DIVERGENCES #1307
+\documentclass{article}
+\usepackage{hepunits}
+\begin{document}
+\begin{tabular}{ll}
+\unit{\GeV} & \unit{3}{\GeV} \\
+\unit{5} {\TeV} & \unit{km/s}
+\end{tabular}
+\end{document}
