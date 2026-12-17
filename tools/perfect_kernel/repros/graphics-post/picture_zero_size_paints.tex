@@ -1,0 +1,78 @@
+% witness: 2207.04521 (S3.F1), 1102.4738, 1109.1761, 1805.09284: xfig's `.pstex_t`/`.pdf_t` overlay, the drawing in a
+%          `picture(0,0)`, the labels in a second, sized picture; centered: 1104.2983 (S1.F1), 2012.02570, math9906017
+%          (a `\centering` figure, a `{center}`, a picture alone in its paragraph); in a panel figure's row, a flex
+%          item: 1011.3705, 1710.06074, hep-ph0106212 (S4.F5, labels under panels), 1712.02271 (figure2, an overlay
+%          row), a table's row before a break, one past the caption, in a run with no panel, and one beside a panel
+%          on its line (1011.3705 Ch2.S1.fig1, 1805.09284 S1.SS4.SSS8.fig1, 1712.02271 figure3)
+% oracle:  pdflatex 0 errors: each red line drawn above its text; "AB", "CD" with no gap, "G H" 10pt apart, "JI"
+%          (the negative width backs up over I), the E-F line in its own 40x30 box; the figure's and the center's
+%          line start at the text block's middle, the alone one at its left edge; Figure 2's 200pt panel starts 100pt
+%          left of the middle
+% engines: rust MAIN1362 = the outer svg `width="0.00"` / `height="0.00"` (`-13.28`, `0.66`): Chrome paints none of the
+%          first four pictures (Firefox paints all); Perl the same markup (SVG.pm:103-112), Chrome the same loss
+% expect:  0 errors, 0 warnings; HTML: a size under 1px is `1.00` with a negative margin making up the difference
+%          (`margin-right`, `margin-top`) and the y-flip from the floored height; the 40x30 picture unchanged; a
+%          centered picture (`ltx_centering`) or one alone in its paragraph has no `margin-right`, so the auto
+%          margins keep it centered (08a678f13c9 drew it at the right edge); a picture set straight into a panel row
+%          (a flex item: a figure's or table's child beside its panels) on a row break's line keeps its `margin-right`,
+%          so it adds nothing to its row and the 200pt panel after it starts where TeX puts it (cd459d5e5dc moved it
+%          133px right); one beside a panel on its line has neither margin, its auto margins centering it on the
+%          line both ways, its origin on the panel's middle (a `margin-top` on it lifted it 26.65px)
+% status:  GREEN
+\documentclass{article}
+\usepackage{color}
+\begin{document}
+\setlength{\unitlength}{1pt}
+A\begin{picture}(0,0)\color{red}\put(0,20){\line(1,0){40}}\end{picture}B
+
+C\begin{picture}(0,10)\color{red}\put(0,20){\line(1,0){40}}\end{picture}D
+
+G\begin{picture}(10,0)\color{red}\put(0,20){\line(1,0){40}}\end{picture}H
+
+I\begin{picture}(-10,0.5)\color{red}\put(0,20){\line(1,0){40}}\end{picture}J
+
+E\begin{picture}(40,30)\color{red}\put(0,20){\line(1,0){40}}\end{picture}F
+
+\begin{figure}[h]\centering
+\begin{picture}(0,0)\color{red}\put(0,20){\line(1,0){40}}\end{picture}
+\caption{K}
+\end{figure}
+
+\begin{center}
+\begin{picture}(0,0)\color{red}\put(0,20){\line(1,0){40}}\end{picture}
+\end{center}
+
+\noindent\begin{picture}(0,0)\color{red}\put(0,20){\line(1,0){40}}\end{picture}
+
+\begin{figure}[h]\centering
+\begin{minipage}{100pt}\rule{100pt}{40pt}\end{minipage}\begin{minipage}{100pt}\rule{100pt}{40pt}\end{minipage}\\
+\begin{picture}(0,0)\color{red}\put(-100,0){\line(1,0){40}}\put(60,0){\line(1,0){40}}\end{picture}
+\caption{Labels under panels}
+\end{figure}
+
+\begin{figure}[h]\centering
+\begin{minipage}{100pt}\rule{100pt}{40pt}\end{minipage}\begin{minipage}{100pt}\rule{100pt}{40pt}\end{minipage}\\
+\begin{picture}(0,0)\color{red}\put(0,20){\line(1,0){40}}\end{picture}%
+\begin{minipage}{200pt}\rule{200pt}{40pt}\end{minipage}
+\caption{Overlay row}
+\end{figure}
+
+\begin{figure}[h]\centering
+\begin{picture}(0,0)\color{red}\put(0,20){\line(1,0){40}}\end{picture}%
+\begin{minipage}{100pt}\rule{100pt}{40pt}\end{minipage}\\
+\begin{minipage}{100pt}\rule{100pt}{40pt}\end{minipage}
+\caption{Overlay beside a panel}
+\end{figure}
+
+\begin{table}[h]\centering
+\begin{picture}(0,0)\color{red}\put(0,20){\line(1,0){40}}\end{picture}\\
+\begin{minipage}{100pt}\rule{100pt}{40pt}\end{minipage}\begin{minipage}{100pt}\rule{100pt}{40pt}\end{minipage}
+\caption{Table row}
+\end{table}
+
+\begin{figure}[h]\centering
+\begin{minipage}{100pt}\rule{100pt}{40pt}\end{minipage}\begin{minipage}{100pt}\rule{100pt}{40pt}\end{minipage}
+\caption{Past the caption}
+\begin{picture}(0,0)\color{red}\put(0,20){\line(1,0){40}}\end{picture}
+\end{figure}
+\end{document}

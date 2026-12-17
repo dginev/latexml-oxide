@@ -42,10 +42,20 @@ impl SVG {
   ///
   /// Port of `SVG::ProcessSVG`.
   fn process_svg(&self, doc: &PostDocument, node: &Node) -> Option<NodeData> {
-    let h = node
-      .get_attribute("height")
-      .map(|s| to_px(&s))
-      .unwrap_or(0.0);
+    let width = node.get_attribute("width").map(|s| to_px(&s));
+    let height = node.get_attribute("height").map(|s| to_px(&s));
+    let clip = node.with_attribute(c"clip", |v| v == "true") == Some(true);
+    // Chrome does not paint an outer svg it snaps to zero size, overflow and all (Firefox does): xfig's overlay
+    // `picture(0,0)` lost its drawing and kept its labels (2207.04521, 1102.4738, 1109.1761, 1805.09284). So a
+    // picture drawn past its box is at least 1px each way, a negative margin keeping TeX's box for the text around
+    // it; Perl writes the raw size (SVG.pm:103-112). OXIDIZED_DESIGN_DIVERGENCES #1314, KNOWN_PERL_ERRORS #1473.
+    let floored = |size: Option<f64>| size.filter(|&px| !clip && px < 1.0);
+    let (thin, flat) = (floored(width), floored(height));
+    let h = if flat.is_some() {
+      1.0
+    } else {
+      height.unwrap_or(0.0)
+    };
 
     // Build a group with the y-flip transform
     let children = self.convert_children(doc, node);
@@ -56,11 +66,6 @@ impl SVG {
       attributes: Some(HashMap::from_iter([("transform".to_string(), g_transform)])),
       children,
     };
-
-    // Build the outer svg:svg element
-    let width = node.get_attribute("width").map(|s| to_px(&s));
-    let height = node.get_attribute("height").map(|s| to_px(&s));
-    let clip = node.with_attribute(c"clip", |v| v == "true") == Some(true);
 
     // `SVG.pm::ProcessSVG` L96-97: the picture's own attributes that are
     // valid on `svg:svg` move onto it (`copy_valid_attributes`, model-checked
@@ -74,10 +79,39 @@ impl SVG {
     svg_attrs.remove("height");
     svg_attrs.insert("version".to_string(), "1.1".to_string());
     if let Some(w) = width {
-      svg_attrs.insert("width".to_string(), format!("{:.2}", w));
+      svg_attrs.insert(
+        "width".to_string(),
+        format!("{:.2}", thin.map_or(w, |_| 1.0)),
+      );
     }
     if let Some(h) = height {
-      svg_attrs.insert("height".to_string(), format!("{:.2}", h));
+      svg_attrs.insert(
+        "height".to_string(),
+        format!("{:.2}", flat.map_or(h, |_| 1.0)),
+      );
+    }
+    // The margins take back the floor's extra pixel: the advance stays TeX's width (a negative one too), and the
+    // margin box TeX's height above the baseline, where the picture's origin stays. A picture laid out as a block has
+    // no advance, and auto margins center it, so a `margin-right` would push it to the right edge (1104.2983 S1.F1,
+    // 2012.02570, math9906017). A centered one beside a panel, a flex item of the row, is centered on the row's line
+    // by its top and bottom auto margins too, which a `margin-top` would lift to the line's top (1011.3705
+    // Ch2.S1.fig1, 1712.02271 figure3, 1805.09284 S1.SS4.SSS8.fig1).
+    let thin = thin.filter(|_| !is_block_picture(doc, node));
+    let flat = flat.filter(|_| {
+      !(is_centered(node)
+        && !node.has_attribute("labels")
+        && panel_row_line(doc, node) == Some(RowLine::Panels))
+    });
+    let margins: String = [("margin-right", thin), ("margin-top", flat)]
+      .into_iter()
+      .filter_map(|(side, px)| px.map(|px| format!("{side}:{:.2}px;", px - 1.0)))
+      .collect();
+    if !margins.is_empty() {
+      let style = svg_attrs.entry("style".to_string()).or_default();
+      if !style.is_empty() && !style.ends_with(';') {
+        style.push(';');
+      }
+      style.push_str(&margins);
     }
     if !clip {
       svg_attrs.insert("overflow".to_string(), "visible".to_string());
@@ -685,6 +719,95 @@ pub(crate) fn view_box(value: &str) -> Option<[&str; 4]> {
   fields.next().is_none().then_some(four)
 }
 
+/// Whether the picture's svg is laid out as a block centered by auto margins: a centered one (`ltx_centering`,
+/// LaTeXML.css `display:block; margin:auto`, in a paragraph, a figure or a flex cell), or one alone in its paragraph
+/// (ar5iv.css `.ltx_para>svg:only-child`), where nothing follows it on its line. A labelled picture keeps its node
+/// around the svg, which is then no child of the paragraph. A flex item of a panel row that shares its line with a
+/// row break (`ltx_flex_break`, 100% wide), or the svg's paragraph that is one, keeps the advance: 1px would wrap it,
+/// and the panels after it, onto another line (1011.3705 ThmExa7.fig1, 1710.06074, hep-ph0106212, 1712.02271 figure2).
+fn is_block_picture(doc: &PostDocument, node: &Node) -> bool {
+  let block = is_centered(node)
+    || (!node.has_attribute("labels")
+      && node.get_parent().is_some_and(|parent| {
+        doc.get_qname(&parent).as_deref() == Some("ltx:para")
+          && element_children_iter(&parent).count() == 1
+      }));
+  block
+    && !on_break_line(doc, node)
+    && !node
+      .get_parent()
+      .is_some_and(|parent| on_break_line(doc, &parent))
+}
+
+/// Whether the picture is centered (`ltx_centering`: LaTeXML.css `display:block; margin:auto`).
+fn is_centered(node: &Node) -> bool {
+  node
+    .get_attribute("class")
+    .is_some_and(|class| class.split_whitespace().any(|c| c == "ltx_centering"))
+}
+
+/// The line of a panel row a flex item sits on.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum RowLine {
+  /// The line of a row break (`ltx_flex_break`, 100% wide and zero high): only a zero-width item fits beside it.
+  Break,
+  /// A line of panels, whose auto margins center the item on both axes.
+  Panels,
+}
+
+/// Whether a flex item on a row break's line keeps its advance (see [`panel_row_line`]).
+fn on_break_line(doc: &PostDocument, node: &Node) -> bool {
+  panel_row_line(doc, node) == Some(RowLine::Break)
+}
+
+/// Where the HTML sets the node straight into a `div.ltx_flex_figure` row, outside any `ltx_flex_cell` (the XSLT's
+/// test, `LaTeXML-para-xhtml.xsl` `mode="inner"` and `build_subfigure`: a child of a figure, table or float with more
+/// than one panel, `contains(@class,'ltx_figure_panel')`, in a caption-bounded run holding a panel, itself none):
+/// `None` outside a row; on the line of an `ltx:break` when right after one, or right before one at the start of the
+/// run or after another (a zero item fits there beside the 100% break); else on a line of panels.
+fn panel_row_line(doc: &PostDocument, node: &Node) -> Option<RowLine> {
+  let is_panel = |n: &Node| {
+    n.get_attribute("class")
+      .is_some_and(|class| class.contains("ltx_figure_panel"))
+  };
+  let is_caption = |n: &Node| doc.get_qname(n).as_deref() == Some("ltx:caption");
+  let parent = node.get_parent().filter(|_| !is_panel(node))?;
+  if !matches!(
+    doc.get_qname(&parent).as_deref(),
+    Some("ltx:figure" | "ltx:table" | "ltx:float")
+  ) {
+    return None;
+  }
+  // The XSLT renders no `ltx:tags` or `ltx:toccaption` into the row.
+  let children: Vec<Node> = element_children_iter(&parent)
+    .filter(|child| {
+      !matches!(
+        doc.get_qname(child).as_deref(),
+        Some("ltx:tags" | "ltx:toccaption")
+      )
+    })
+    .collect();
+  let at = children.iter().position(|child| child == node)?;
+  let start = children[..at]
+    .iter()
+    .rposition(is_caption)
+    .map_or(0, |i| i + 1);
+  let end = children[at..]
+    .iter()
+    .position(is_caption)
+    .map_or(children.len(), |i| at + i);
+  let is_break = |i: usize| doc.get_qname(&children[i]).as_deref() == Some("ltx:break");
+  let after_break = at > start && is_break(at - 1);
+  let before_break = at + 1 < end && is_break(at + 1) && (at == start || is_break(at - 1));
+  let in_row = children.iter().filter(|child| is_panel(child)).count() > 1
+    && children[start..end].iter().any(is_panel);
+  in_row.then_some(if after_break || before_break {
+    RowLine::Break
+  } else {
+    RowLine::Panels
+  })
+}
+
 /// A picture's element children but its `ltx:tags` (the number a labelled picture carries, OXIDIZED_DESIGN_DIVERGENCES
 /// #813): what it draws.
 fn drawn_children<'a>(doc: &'a PostDocument, node: &Node) -> impl Iterator<Item = Node> + 'a {
@@ -895,6 +1018,18 @@ fn add_cssstyle(node: &Node, declaration: &str) {
     _ => declaration.to_string(),
   };
   node.clone().set_attribute("cssstyle", &style).ok();
+}
+
+/// The px number of a `margin-right:<n>px` in an svg's `style`: what `process_svg` takes back from a picture it drew
+/// 1px wide.
+pub(crate) fn margin_right(style: &str) -> Option<&str> {
+  style.split(';').find_map(|decl| {
+    decl
+      .trim()
+      .strip_prefix("margin-right:")?
+      .trim()
+      .strip_suffix("px")
+  })
 }
 
 /// Convert a TeX dimension string to SVG pixels.

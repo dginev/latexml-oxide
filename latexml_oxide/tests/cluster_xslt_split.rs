@@ -3030,6 +3030,109 @@ mod picture_svg_on_the_live_dom {
     );
     assert!(html.contains(expected), "{html}");
   }
+
+  /// A picture less than a pixel wide or tall is drawn at 1px with a negative margin making up the difference, so
+  /// Chrome paints it (it skips an outer svg it snaps to zero size; Firefox paints the overflow) and the text
+  /// around it keeps TeX's box: `margin-right` the width's, `margin-top` the height's, the y-flip from the floored
+  /// height so the origin stays on the baseline. A centered picture, or one alone in its paragraph, is a block that
+  /// auto margins center: no `margin-right`, unless the HTML sets it straight into a panel row on a row break's line
+  /// (a flex item of a figure or table, after a break or alone before one), where it adds nothing to its row; a
+  /// centered flex item on a line of panels has no `margin-top` either, the row's auto margins centering it. A sized
+  /// picture is unchanged. Perl writes the raw size
+  /// (SVG.pm:103-112); KNOWN_PERL_ERRORS #1473, OXIDIZED_DESIGN_DIVERGENCES #1314. The paint itself: `cluster_cli`
+  /// `browser_render_zero_size_picture`.
+  #[test]
+  fn a_zero_size_picture_is_drawn_one_pixel_wide_with_a_negative_margin() {
+    let html = html_of(
+      "zeropic",
+      include_str!("../../tools/perfect_kernel/repros/graphics-post/picture_zero_size_paints.tex"),
+    );
+    let tags: Vec<&str> = regex::Regex::new(r"<svg [^>]*><g [^>]*>")
+      .unwrap()
+      .find_iter(&html)
+      .map(|m| m.as_str())
+      .collect();
+    assert_eq!(tags, [
+      concat!(
+        r##"<svg style="margin-right:-1.00px;margin-top:-1.00px;" fill="none" height="1.00" overflow="visible" stroke="none" version="1.1" width="1.00">"##,
+        r##"<g transform="translate(0,1.00) scale(1,-1)">"##
+      ),
+      concat!(
+        r##"<svg style="margin-right:-1.00px;" fill="none" height="13.28" overflow="visible" stroke="none" version="1.1" width="1.00">"##,
+        r##"<g transform="translate(0,13.28) scale(1,-1)">"##
+      ),
+      concat!(
+        r##"<svg style="margin-top:-1.00px;" fill="none" height="1.00" overflow="visible" stroke="none" version="1.1" width="13.28">"##,
+        r##"<g transform="translate(0,1.00) scale(1,-1)">"##
+      ),
+      concat!(
+        r##"<svg style="margin-right:-14.28px;margin-top:-0.34px;" fill="none" height="1.00" overflow="visible" stroke="none" version="1.1" width="1.00">"##,
+        r##"<g transform="translate(0,1.00) scale(1,-1)">"##
+      ),
+      concat!(
+        r##"<svg fill="none" height="39.85" overflow="visible" stroke="none" version="1.1" width="53.13">"##,
+        r##"<g transform="translate(0,39.85) scale(1,-1)">"##
+      ),
+      // Centered (a `\centering` figure, a `{center}`) and alone in its paragraph: a block, no `margin-right`.
+      concat!(
+        r##"<svg style="margin-top:-1.00px;" class="ltx_centering" fill="none" height="1.00" overflow="visible" stroke="none" version="1.1" width="1.00">"##,
+        r##"<g transform="translate(0,1.00) scale(1,-1)">"##
+      ),
+      concat!(
+        r##"<svg style="margin-top:-1.00px;" class="ltx_centering" fill="none" height="1.00" overflow="visible" stroke="none" version="1.1" width="1.00">"##,
+        r##"<g transform="translate(0,1.00) scale(1,-1)">"##
+      ),
+      concat!(
+        r##"<svg style="margin-top:-1.00px;" fill="none" height="1.00" overflow="visible" stroke="none" version="1.1" width="1.00">"##,
+        r##"<g transform="translate(0,1.00) scale(1,-1)">"##
+      ),
+      // A flex item of a panel row on a row break's line (labels under panels, an overlay row): the advance.
+      concat!(
+        r##"<svg style="margin-right:-1.00px;margin-top:-1.00px;" class="ltx_centering" fill="none" height="1.00" overflow="visible" stroke="none" version="1.1" width="1.00">"##,
+        r##"<g transform="translate(0,1.00) scale(1,-1)">"##
+      ),
+      concat!(
+        r##"<svg style="margin-right:-1.00px;margin-top:-1.00px;" class="ltx_centering" fill="none" height="1.00" overflow="visible" stroke="none" version="1.1" width="1.00">"##,
+        r##"<g transform="translate(0,1.00) scale(1,-1)">"##
+      ),
+      // Beside a panel on its line: neither margin, its auto margins centering it on the line, both ways, as before
+      // the floor.
+      concat!(
+        r##"<svg class="ltx_centering" fill="none" height="1.00" overflow="visible" stroke="none" version="1.1" width="1.00">"##,
+        r##"<g transform="translate(0,1.00) scale(1,-1)">"##
+      ),
+      // A table's row, before a break at the run's start: the advance.
+      concat!(
+        r##"<svg style="margin-right:-1.00px;margin-top:-1.00px;" class="ltx_centering" fill="none" height="1.00" overflow="visible" stroke="none" version="1.1" width="1.00">"##,
+        r##"<g transform="translate(0,1.00) scale(1,-1)">"##
+      ),
+      // Past the caption, in a run with no panel: no flex item, a centered block.
+      concat!(
+        r##"<svg style="margin-top:-1.00px;" class="ltx_centering" fill="none" height="1.00" overflow="visible" stroke="none" version="1.1" width="1.00">"##,
+        r##"<g transform="translate(0,1.00) scale(1,-1)">"##
+      ),
+    ]);
+  }
+
+  /// No-regression guard for the floor's one consumer: a negative space after a picture in a formula rewraps it in an
+  /// `mpadded` of the picture's declared width less the space (`presentation.rs` `atom_box_parts`), which is the svg's
+  /// width plus the `margin-right` it gives back, so a zero picture stays 0 wide, not the floor's 1px (0.045em).
+  #[test]
+  fn a_zero_size_picture_before_negative_space_in_math_keeps_no_width() {
+    let html = html_of(
+      "zeropicmath",
+      "\\documentclass{article}\n\\begin{document}\n\\setlength{\\unitlength}{1pt}\n\
+       $a\\begin{picture}(0,0)\\put(0,5){\\line(1,0){20}}\\end{picture}\\mkern-0.5mu b$\n\\end{document}\n",
+    );
+    let expected = concat!(
+      r##"<mpadded style="width:0em;" width="0em"><mtext>"##,
+      r##"<svg style="margin-right:-1.00px;margin-top:-1.00px;" fill="none" height="1.00" overflow="visible" stroke="none" version="1.1" width="1.00">"##,
+      r##"<g transform="translate(0,1.00) scale(1,-1)"><g transform="translate(0,6.92)">"##,
+      r##"<path style="--ltx-stroke-color:#000000;" d="M 0,0 27.67,0" stroke="#000000" stroke-width="0.4"></path>"##,
+      r##"</g></g></svg></mtext></mpadded>"##,
+    );
+    assert!(html.contains(expected), "{html}");
+  }
 }
 
 mod fontawesome_standin {
