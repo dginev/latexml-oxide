@@ -1,0 +1,14 @@
+% witness: none (a copy whose `\ProvidesExplPackage` date names a later version range than its code, e.g. a real 0.4.3
+%          re-dated 2025-01-01, or a development snapshot dated ahead of its code)
+% shape:   the stand-in `zref-clever.sty` beside this file: 0.4.x's variant setting (`decl_case`) under a 0.5 date
+% oracle:  pdflatex 0 errors (two runs); "See section 1."
+% engines: MAIN1359 "See section 1." (0 errors; it probed the variant setting's name); ZCVERSIONDISPATCH r1 1 Error
+%          (`\l__lxzcref_variant_tl` undefined: the 0.5 label code copies `\l__zrefclever_ref_variant_tl`) and "See 1."
+% expect:  0 errors; "See section 1." — not done: the dispatch trusts the date, no probing (DG 2026-12-17; row
+%          ZCDATEMISMATCH, OXIDIZED_DESIGN_DIVERGENCES #1309)
+% status:  RED
+\documentclass{article}\usepackage{hyperref}\usepackage{zref-clever}
+\begin{document}
+\section{A}\label{sec:a}
+See \zcref{sec:a}.
+\end{document}

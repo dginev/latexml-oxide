@@ -67,6 +67,20 @@ v0.8.2:
     (latex_constructs_rust_only.rs:1391-1403) asks `\lx@if@pooldefined`, and a fresh tl is `\cs_gset_eq:NN #1
     \c_empty_tl`, a copy of a dump-owned definition, and then likely every declarator that copies a kernel constant
     (`\c_empty_seq`, `\c_false_bool`, …). Unconfirmed; synthetic; 0
+  - ZCDATEMISMATCH — [binding] the zref-clever dispatch trusts the `\ProvidesExplPackage` date (DG 2026-12-17, no
+    probing; OD #1309): a copy whose date names a different range than its code takes that range's label code, so
+    a real 0.4.3 dated 2025-01-01, a 0.5.x back-dated into 0.4's range (2024-01-01), or a development snapshot dated
+    ahead of its code gives
+    `Error:undefined:\l__lxzcref_variant_tl` once per label where pdflatex prints its names. Repro
+    `cross-references/zref_clever_date_mismatch/` (our stand-in, RED); synthetic; 0
+  - ZCEMPTYDATE — [binding] a zref-clever copy with an empty date (`\ProvidesExplPackage{zref-clever}{}{0.5.1}{…}`) is
+    invalid input: pdflatex gives 3 `!` from LaTeX's own date check, ours 1 Error from the dispatch's
+    `\@ifpackagelater` ("Expected a relational token … Got "v"") and keeps the names (MAIN1359 0 Errors). Defer: invalid
+    input; synthetic; 0
+  - ZCOPTIONCLASH — [kernel] a second load of a package with new options gives no "Option clash" Error:
+    `\usepackage{zref-clever}` then `\RequirePackage[nameinlink]{zref-clever}` E=0, pdflatex "! LaTeX Error: Option
+    clash for package zref-clever." Likely every package (latex.ltx `\@onefilewithoptions`' `\@if@ptions` check);
+    synthetic; 0
 
 ## Closes
 

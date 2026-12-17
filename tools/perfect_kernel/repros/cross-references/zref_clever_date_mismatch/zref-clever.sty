@@ -1,0 +1,62 @@
+%% A stand-in for a copy of zref-clever whose date names one version range but whose code is another's: 0.4.x's code
+%% (its variant setting `\l__zrefclever_ref_decl_case_tl`; no `\l__zrefclever_ref_variant_tl`, 0.5.0's name for it)
+%% under a date past 0.5.0's 2024-11-25 (a development snapshot dated ahead of its code). Its `labelhook`, `zc@type`
+%% property, option getters and language names are those the binding calls, cut to what one english section needs; its
+%% `\zcref` prints "section 1" from them. The binding's dispatch takes 0.5's label code (OXIDIZED_DESIGN_DIVERGENCES
+%% #1309, row ZCDATEMISMATCH). Written for latexml-oxide's repros, not part of the zref-clever package.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesExplPackage {zref-clever} {2025-01-01} {0.4.3}
+  {Clever LaTeX cross-references based on zref}
+\RequirePackage { zref-base }
+\RequirePackage { zref-user }
+\zref@newprop { zc@type } { \@currentcounter }
+\zref@addprop { main } { zc@type }
+\bool_new:N \l__zrefclever_labelhook_bool
+\bool_set_true:N \l__zrefclever_labelhook_bool
+\AddToHookWithArguments { label }
+  { \bool_if:NT \l__zrefclever_labelhook_bool { \zref@label {#1} } }
+\tl_new:N \l__zrefclever_ref_decl_case_tl
+\tl_new:N \l__zrefclever_ref_language_tl
+\tl_set:Nn \l__zrefclever_ref_language_tl { english }
+\tl_new:N \l__zrefclever_tmp_tl
+\bool_new:N \l__zrefclever_noabbrev_first_bool
+\bool_new:N \l__zrefclever_capfirst_bool
+\bool_new:N \l__zrefclever_typeset_name_bool
+\bool_set_true:N \l__zrefclever_typeset_name_bool
+\bool_new:N \l__zrefclever_typeset_ref_bool
+\bool_set_true:N \l__zrefclever_typeset_ref_bool
+\keys_define:nn { zref-clever/reference } { }
+\cs_new_protected:Npn \__zrefclever_provide_langfile:n #1 { }
+\cs_generate_variant:Nn \__zrefclever_provide_langfile:n { e }
+\cs_new_protected:Npn \__zrefclever_process_language_settings: { }
+\cs_new_protected:Npn \__zrefclever_get_rf_opt_bool:nnnnN #1#2#3#4#5 { \bool_set_false:N #5 }
+\cs_generate_variant:Nn \__zrefclever_get_rf_opt_bool:nnnnN { nneeN }
+\cs_new_protected:Npn \__zrefclever_get_rf_opt_seq:nnnN #1#2#3#4 { \seq_clear:N #4 }
+\cs_generate_variant:Nn \__zrefclever_get_rf_opt_seq:nnnN { neeN }
+\cs_new_protected:Npn \__zrefclever_get_rf_opt_tl:nnnN #1#2#3#4 { \tl_clear:N #4 }
+\cs_generate_variant:Nn \__zrefclever_get_rf_opt_tl:nnnN { neeN }
+\cs_new:Npn \__zrefclever_opt_varname_general:nn #1#2 { l__zrefclever_opt_general_ #1 _ #2 }
+\cs_new:Npn \__zrefclever_opt_varname_type:nnn #1#2#3 { l__zrefclever_opt_type_ #1 _ #2 _ #3 }
+\cs_generate_variant:Nn \__zrefclever_opt_varname_type:nnn { een }
+\cs_new:Npn \__zrefclever_opt_varname_lang_type:nnnn #1#2#3#4 { l__zrefclever_opt_lang_ #1 _ #2 _ #3 _ #4 }
+\cs_generate_variant:Nn \__zrefclever_opt_varname_lang_type:nnnn { eeen }
+\prg_new_conditional:Npnn \__zrefclever_opt_bool_if_set:N #1 { TF } { \prg_return_false: }
+\cs_generate_variant:Nn \__zrefclever_opt_bool_if_set:NTF { cTF }
+\cs_new_protected:Npn \__zrefclever_opt_tl_get:NNF #1#2#3
+  { \tl_if_exist:NTF #1 { \tl_set_eq:NN #2 #1 } {#3} }
+\cs_generate_variant:Nn \__zrefclever_opt_tl_get:NNF { cNF }
+\tl_const:cn { l__zrefclever_opt_lang_english_section_name-sg_tl } { section }
+\NewDocumentCommand \zcref { s O { } m }
+  {
+    \clist_map_inline:nn {#3}
+      {
+        \zref@refused {##1}
+        \__zrefclever_opt_tl_get:cNF
+          {
+            \__zrefclever_opt_varname_lang_type:eeen { \l__zrefclever_ref_language_tl }
+              { \zref@extractdefault {##1} { zc@type } { } } { name-sg } { tl }
+          }
+          \l__zrefclever_tmp_tl { \tl_clear:N \l__zrefclever_tmp_tl }
+        \l__zrefclever_tmp_tl \nobreakspace \zref@extractdefault {##1} { default } { ?? }
+      }
+  }

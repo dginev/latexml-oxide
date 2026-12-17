@@ -728,6 +728,52 @@ fn zref_clever_0_4_x_variants() {
   );
 }
 
+/// A copy whose date names a later range than its code: the real 0.4.0 (`x` variants only) dated 2023-12-01, 0.4.3's
+/// range. The binding makes the `e` variants it calls for every range it binds (an existing one stands), so it prints
+/// as pdflatex (was an Error for each, `\__zrefclever_provide_langfile:e` in the text; DG 2026-12-17). The real 0.4.0
+/// files ([`VERSIONS_VAR`]; skipped without them), re-dated in memory. Repro cross-references/zref_clever_redated_0_4_0.
+#[test]
+fn zref_clever_redated_0_4_0_gets_e_variants() {
+  let Some(mut files) =
+    zref_clever_version("v0.4.0", &["zref-clever.sty", "zref-clever-english.lang"])
+  else {
+    return;
+  };
+  let sty = String::from_utf8(std::mem::take(&mut files[0].1)).expect("a UTF-8 zref-clever.sty");
+  let provides = r"\ProvidesExplPackage {zref-clever} {2023-06-14} {0.4.0}";
+  assert!(
+    sty.contains(provides),
+    "zref-clever v0.4.0 provides its date as expected"
+  );
+  files[0].1 = sty
+    .replace(
+      provides,
+      r"\ProvidesExplPackage {zref-clever} {2023-12-01} {0.4.0}",
+    )
+    .into_bytes();
+  let files: Vec<(&str, &[u8])> = files
+    .iter()
+    .map(|(name, bytes)| (*name, bytes.as_slice()))
+    .collect();
+  let (log, _, html, post_log) = render_with(
+    include_str!(
+      "../../../tools/perfect_kernel/repros/cross-references/zref_clever_redated_0_4_0.tex"
+    ),
+    &files,
+  );
+  assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");
+  assert_eq!(
+    (error_count(&post_log), warning_count(&post_log)),
+    (0, 0),
+    "{post_log}"
+  );
+  assert!(!log.contains("Info:bindings:zref-clever"), "{log}");
+  assert_eq!(
+    paragraph_text(&html, "S2.p1.1"),
+    "See section\u{a0}1, sections\u{a0}1 and\u{a0}2, and Equation\u{a0}(1)."
+  );
+}
+
 /// zref-clever before 0.4.0 (0.1.0-alpha-0.3.6: TeX Live 2021, 2022, 2023 as first released) has no `labelhook`:
 /// `\label` makes no zref label and pdflatex prints "??". The binding steps aside (DG 2026-12-17): the raw package alone,
 /// as before the binding ("See ??.", zref's one Warning), and one Info naming the version and what it lacks (was an
@@ -764,6 +810,48 @@ fn zref_clever_steps_aside_before_0_4() {
     infos,
     [
       "Info:bindings:zref-clever.sty zref-clever.sty v0.3.6 is interpreted raw, not by its native binding: it has no \\l__zrefclever_labelhook_bool"
+    ],
+    "{log}"
+  );
+  assert_eq!(paragraph_text(&html, "S1.p1.1"), "See ??.");
+}
+
+/// A shipped copy of zref-clever that provides no date names no version the binding's dispatch knows (`\ver@` empty,
+/// date 0 to `\@ifpackagelater`): the binding steps aside, the raw package alone ("See ??.", zref's one Warning), with
+/// one Info saying the copy has no date (BM's version dispatch, DG 2026-12-17; OD #1309; was the Info of a version
+/// lacking `\l__zrefclever_labelhook_bool`). Our undated stand-in beside the document. Repro
+/// cross-references/zref_clever_undated/zref_clever_undated_steps_aside.
+#[test]
+fn zref_clever_undated_copy_steps_aside() {
+  let (log, _, html, post_log) = render_with(
+    include_str!(
+      "../../../tools/perfect_kernel/repros/cross-references/zref_clever_undated/zref_clever_undated_steps_aside.tex"
+    ),
+    &[(
+      "zref-clever.sty",
+      zc_fixture!("zref_clever_undated", "zref-clever.sty"),
+    )],
+  );
+  assert_eq!((error_count(&log), warning_count(&log)), (0, 1), "{log}");
+  assert!(
+    log.contains(
+      "Warning:latex:\\GenericWarning LaTeX Warning: Reference `sec:a' on page 1 undefined"
+    ),
+    "{log}"
+  );
+  assert_eq!(
+    (error_count(&post_log), warning_count(&post_log)),
+    (0, 0),
+    "{post_log}"
+  );
+  let infos: Vec<&str> = log
+    .lines()
+    .filter(|line| line.starts_with("Info:bindings:zref-clever"))
+    .collect();
+  assert_eq!(
+    infos,
+    [
+      "Info:bindings:zref-clever.sty zref-clever.sty is interpreted raw, not by its native binding: it has no date"
     ],
     "{log}"
   );

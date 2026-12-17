@@ -1,0 +1,12 @@
+%% A stand-in for a shipped copy of zref-clever that provides no date (no `\ProvidesExplPackage` line), so no version
+%% the binding's dispatch knows: `\ver@zref-clever.sty` is empty, which `\@ifpackagelater` reads as date 0, and the
+%% binding steps aside (OXIDIZED_DESIGN_DIVERGENCES #1309). Its `\zcref` prints zref's "??" with its
+%% undefined-reference Warning, as the 0.3.6 stand-in's (zref_clever_0_3/zref-clever.sty).
+%% Written for latexml-oxide's guards, not part of the zref-clever package.
+\NeedsTeXFormat{LaTeX2e}
+\RequirePackage { zref-base }
+\RequirePackage { zref-user }
+\ExplSyntaxOn
+\NewDocumentCommand \zcref { s O { } m }
+  { \clist_map_inline:nn {#3} { \zref@refused {##1} \zref@default } }
+\ExplSyntaxOff
