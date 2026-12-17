@@ -1,0 +1,23 @@
+% witness: DG 2026-12-17 (the reference-target matrix's part and chapter rows)
+% oracle:  pdflatex 0 errors (three runs): Rpart "I — Part I — part I — part I"; Rchap "1 — chapter 1 — chapter 1 —
+%          chapter 1"; Rsec "1.1 — section 1.1 — section 1.1 — section 1.1"; Rmix "part I, chapter 1, and section 1.1"
+% engines: rust MAIN1348 = every `\zcref` "??"
+% expect:  0 errors; every cell as pdflatex prints it
+% status:  RED (MAIN1348) -> GREEN (ZREFCLEVER r0)
+\documentclass{report}
+\usepackage{hyperref}
+\usepackage{cleveref}
+\usepackage{zref-clever}
+\begin{document}
+\part{Pa}\label{part}
+\chapter{Ch}\label{chap}
+\section{Se}\label{sec}
+
+Rpart: \ref{part} | \autoref{part} | \cref{part} | \zcref{part}.
+
+Rchap: \ref{chap} | \autoref{chap} | \cref{chap} | \zcref{chap}.
+
+Rsec: \ref{sec} | \autoref{sec} | \cref{sec} | \zcref{sec}.
+
+Rmix: \zcref{part,chap,sec}.
+\end{document}

@@ -1,0 +1,24 @@
+% witness: review probe z22 of ZREFCLEVER r1 (a `\zcref` list in a section title and in a caption, copied by post to
+%          the TOC, the LoF, `\nameref` and link tooltips)
+% oracle:  pdflatex 0 errors (three runs); TOC "2 B and section 1 and equation (1)"; LoF "1 F after sections 1 and 2
+%          and equation (1); sections"; "See F after sections 1 and 2 and equation (1); sections and B and section 1
+%          and equation (1)."
+% engines: rust ZREFCLEVER r1 = each copy "section 1 and , and and , , and equation (1)" (every slot's six
+%          separators); MAIN1348 = "??"
+% expect:  0 errors; a copy of a list is settled as the list is: each run of one type named once, one separator per
+%          slot, a `noref` reference after the first of its run gone with its separator
+% status:  RED (ZREFCLEVER r1) -> GREEN (ZREFCLEVER r2)
+\documentclass{article}
+\usepackage{amsmath}
+\usepackage{hyperref}
+\usepackage{zref-clever}
+\begin{document}
+\tableofcontents
+\listoffigures
+\section{A}\label{sec:a}
+\begin{equation}x\label{eq:x}\end{equation}
+\section{B and \zcref{sec:a,eq:x}}\label{sec:b}
+\begin{figure}\centering X\caption{F after \zcref{sec:a,sec:b,eq:x}; \zcref[noref]{sec:a,sec:b}}\label{fig:a}
+\end{figure}
+See \nameref{fig:a} and \nameref{sec:b}.
+\end{document}

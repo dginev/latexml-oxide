@@ -1875,6 +1875,37 @@ pub(crate) fn take_note_series() -> Result<()> {
   Ok(())
 }
 
+/// A footnote's text is set under `\@currentcounter` the counter `\@mpfn` names (latex.ltx:17664 `\@footnotetext`,
+/// :16350 `\@mpfootnotetext`), which a `label` hook reads (zref-clever's `zc@type`); the note's `{<type>}` is read
+/// ahead and put back, as the note's own group is open but its arguments are not yet read.
+pub(crate) fn set_footnote_current_counter() -> Result<()> {
+  // (only a braced one, read with no side effect; a note type is a name, as Perl's `ToString($_[2])`,
+  // latex_constructs.pool.ltxml:470)
+  if !matches!(peek_token()?, Some(token) if token.get_catcode() == Catcode::BEGIN) {
+    return Ok(());
+  }
+  let note_type = read_arg(ExpansionLevel::Off)?;
+  let footnote = note_type.to_string() == "footnote";
+  let mut ahead = vec![T_BEGIN!()];
+  ahead.extend(note_type.unlist());
+  ahead.push(T_END!());
+  unread_vec(ahead);
+  if footnote {
+    let counter = if minipage_footnotes()? {
+      Expand!(Tokens!(T_CS!("\\@mpfn"))).to_string()
+    } else {
+      "footnote".to_string()
+    };
+    def_macro(
+      T_CS!("\\@currentcounter"),
+      None,
+      Tokens::new(ExplodeText!(&counter)),
+      None,
+    )?;
+  }
+  Ok(())
+}
+
 fn note_series() -> Option<String> { Some(lookup_string(NOTE_SERIES)).filter(|s| !s.is_empty()) }
 
 /// A footnote's bookkeeping for `relocate_footnote`, kept on the note: the value of the footnote counter it stands for
@@ -11227,9 +11258,10 @@ pub use sect10::{array_bindings, math_array_bindings};
 pub use sect11::{
   LABELS_WAIT_ATTRIBUTE, ROW_TAGGED_ATTRIBUTE, brace_groups, carry_waiting_label,
   clear_carried_label, external_label_field, external_label_tex, external_ref_properties,
-  external_ref_properties_with, label_type, make_waiting_label, multline_takes_carried_label,
-  read_back_aux_text, record_external_cref, record_external_label, record_newlabel,
-  settle_cref_lists, settle_held_tags, typed_label, wait_with_carried_label,
+  external_ref_properties_with, label_tags_into_object, label_tags_properties, label_type,
+  make_waiting_label, multline_takes_carried_label, read_back_aux_text, record_external_cref,
+  record_external_label, record_newlabel, settle_cref_lists, settle_held_tags, typed_label,
+  wait_with_carried_label,
 };
 pub use sect13::nfss_selected_font;
 

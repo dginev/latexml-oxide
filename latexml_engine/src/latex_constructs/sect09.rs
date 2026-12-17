@@ -207,7 +207,17 @@ pub(crate) fn load() -> Result<()> {
     let captype = do_expand(T_CS!("\\@captype"))?.to_string();
     let prekey = s!("PREINCREMENTED_{captype}");
     let props = match remove_value(&prekey) {
-      Some(Stored::HashStored(pre)) => pre,
+      // (a sub-float stepped the counter in its own group, where its `\@currentcounter` ended: the caption is where
+      // latex.ltx:17391-17396 `\refstepcounter\@captype` sets it, :14961; 2604.12359's figure of subfigures)
+      Some(Stored::HashStored(pre)) => {
+        def_macro(
+          T_CS!("\\@currentcounter"),
+          None,
+          Tokens::new(ExplodeText!(&captype)),
+          None,
+        )?;
+        pre
+      },
       _ => step_float_counter(&captype)?,
     };
     // The list's extension, read as `\@captype` is above: digested, its letters began a paragraph in the float's

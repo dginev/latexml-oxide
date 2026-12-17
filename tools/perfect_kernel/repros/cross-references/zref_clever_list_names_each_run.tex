@@ -1,0 +1,24 @@
+% witness: arXiv 2604.12359 ("We report the results in \zcref{tab:…,fig:…,fig:…,fig:…}": pdflatex "Table 3 and
+%          Figures 3 to 5", r0 "Tables 3, 3, 4 and 5")
+% oracle:  pdflatex 0 errors (two runs); "A table 1 and figures 1, 3 and 5. B Section 1 and figure 1. C figure 1,
+%          table 1, and figure 3. D figures and table. E 1 and 1 and 3. F y = by figures 1 and 3."
+% engines: rust ZREFCLEVER r0 = "A tables 1, 1, 3 and 5. B Sections 1 and 1. C figures 1, 1 and 3. D figures. E 1, 1
+%          and 3. F y = by figures 1 and 3."
+% expect:  0 errors; a list names each run of one type once, in the plural for several, joined within a type by
+%          `pairsep`/`listsep`/`lastsep` and between types by `tpairsep`/`tlistsep`/`tlastsep` (zref-clever.sty:
+%          4380-4470); `S` capitalises the first type only; the formula's `tex` is the call. Sorting is not modelled
+%          (row ZREFSORT): C is `nosort`, the others are in sorted order already
+% status:  RED (ZREFCLEVER r0) -> GREEN (ZREFCLEVER r1)
+\documentclass{article}
+\usepackage{zref-clever}
+\begin{document}
+\section{A}\label{sec:a}
+A \zcref{tab:a,fig:a,fig:c,fig:e}. B \zcref[S]{sec:a,fig:a}. C \zcref[nosort]{fig:a,tab:a,fig:c}.
+D \zcref[noref]{fig:a,fig:c,tab:a}. E \zcref[noname]{tab:a,fig:a,fig:c}. F $y=\mbox{by \zcref{fig:a,fig:c}}$.
+\begin{table}X\caption{T}\label{tab:a}\end{table}
+\begin{figure}X\caption{F}\label{fig:a}\end{figure}
+\begin{figure}X\caption{F}\label{fig:b}\end{figure}
+\begin{figure}X\caption{F}\label{fig:c}\end{figure}
+\begin{figure}X\caption{F}\label{fig:d}\end{figure}
+\begin{figure}X\caption{F}\label{fig:e}\end{figure}
+\end{document}

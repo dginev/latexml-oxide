@@ -1,7 +1,8 @@
 use std::cell::Cell;
 
 use latexml_engine::latex_constructs::{
-  external_label_field, external_label_tex, external_ref_properties_with,
+  external_label_field, external_label_tex, external_ref_properties_with, label_tags_into_object,
+  label_tags_properties,
 };
 
 use crate::prelude::*;
@@ -44,72 +45,9 @@ LoadDefinitions!({
   // the object just closed and the label to the one in scope. Guard
   // `perfect_kernel_batch78j::cleveref_label_type_after_a_closed_float_names_the_object_in_scope`)
   DefConstructor!("\\lx@cleverref@labeltype{}", sub[document, _args, props] {
-    let Some(Stored::VecDigested(tags)) = props.get("cref_tags") else {
-      return Ok(());
-    };
-    let raw_step = raw_refstep_of(props);
-    let after_undone_step = matches!(props.get("after_undone_step"), Some(Stored::Bool(true)));
-    if let Some(savenode) =
-      document.float_to_label_scoped(raw_step.as_ref().map(|step| step.serial), after_undone_step)
-    {
-      // (numbered first, as `\lx@label` numbers it: cleveref's `\label` gives the type before the label;
-      // 2506.01072 `\newtcbtheorem`, 2505.20088 `[auto counter]`)
-      if let Some(step) = raw_step {
-        document.take_raw_refstep_number(&step.tags, step.serial)?;
-      }
-      let target = document.get_node().clone();
-      for ((role, _), tag) in cref_label_type_roles().iter().zip(tags.iter()) {
-        let xpath = s!("ltx:tags/ltx:tag[@role='{role}']");
-        let olds = document.findnodes(&xpath, Some(&target));
-        // A form the object's own type has no name for (its empty tag removed: a tcolorbox counter, numbered by the
-        // box's raw step, `\newtcbtheorem[crefname={theorem}{theorems}]` with `label type=<box>`, tcolorbox.sty:2270,
-        // :955-968; 2506.01072) is the label's type's.
-        if olds.is_empty() {
-          if let Some(tags_node) = document.findnodes("ltx:tags", Some(&target)).into_iter().next() {
-            let before = tags_node.get_child_nodes();
-            document.set_node(&tags_node);
-            document.absorb(tag, None)?;
-            for new in tags_node.get_child_nodes() {
-              if !before.contains(&new) {
-                remove_if_empty_held(document, new);
-              }
-            }
-          }
-          continue;
-        }
-        for mut old in olds {
-          let Some(tags_node) = old.get_parent() else {
-            continue;
-          };
-          // The new tag in the old one's place; a form the type has no name for (an empty tag, removed) leaves none.
-          let before = tags_node.get_child_nodes();
-          document.set_node(&tags_node);
-          document.absorb(tag, None)?;
-          for mut new in tags_node.get_child_nodes() {
-            if !before.contains(&new) {
-              new.unlink_node();
-              old.add_prev_sibling(&mut new).ok();
-              remove_if_empty_held(document, new);
-            }
-          }
-          document.remove_node(old);
-        }
-      }
-      // The object's own number in the label type's number forms: its refnum's content where the forms were built
-      // with the mark (`\lx@cref@numbermark`, `cref_number`), as a `\tag{$\mathrm{P}$}`'s "P" (2609.28438's
-      // `\label[prob]` under `\crefformat{prob}{prob.~(#2#1#3)}`: "prob. (P)"), which no counter holds.
-      let number = document
-        .findnodes("ltx:tags/ltx:tag[@role='refnum']", Some(&target))
-        .into_iter()
-        .next()
-        .map(|refnum| refnum.get_child_nodes())
-        .unwrap_or_default();
-      for mut mark in document.findnodes("ltx:tags/ltx:tag//ltx:text[@class='ltx_cref_number_mark']", Some(&target)) {
-        document.append_clone(&mut mark, number.clone())?;
-        document.unwrap_nodes(mark)?;
-      }
-      document.set_node(&savenode);
-    }
+    let roles = cref_label_type_roles();
+    let roles: Vec<&str> = roles.iter().map(|(role, _)| *role).collect();
+    label_tags_into_object(document, props, &roles, true)?;
   },
   reversion => "",
   // (a label makes no box, as the kernel's `\lx@label`: KNOWN_PERL_ERRORS #1144)
@@ -128,18 +66,7 @@ LoadDefinitions!({
     assign_value("cleveref_label_number", Tokens!(T_CS!("\\lx@cref@numbermark")), Some(Scope::Global));
     let tags = cref_label_type_tags(&ty);
     assign_value("cleveref_label_number", Stored::None, Some(Scope::Global));
-    let tags = tags?;
-    let mut props = stored_map!("cref_tags" => Stored::VecDigested(tags),
-      "alignmentSkippable" => true, "alignmentPreserve" => true);
-    // (the object `\lx@label` names after a raw step, `current_raw_refstep`; 2506.01072, 2505.20088)
-    if let Some(step) = current_raw_refstep() {
-      props.insert("raw_refstep_tags", Stored::Digested(step.tags));
-      props.insert("raw_refstep_serial", Stored::Int(step.serial));
-    }
-    if label_follows_an_undone_step() {
-      props.insert("after_undone_step", Stored::Bool(true));
-    }
-    Ok(props)
+    Ok(label_tags_properties(tags?))
   });
 
   // Load the raw cleveref.sty (for language-dependent definitions), amsmath pretended loaded to avoid errors
@@ -607,17 +534,6 @@ LoadDefinitions!({
   // document's formats.
   AssignMapping!("type_tag_deferred", "creflabel" => true);
 });
-
-/// Removes `tag`, a label type's tag `\lx@cleverref@labeltype` put in place, when it typeset nothing — unless it holds
-/// diagnostics (an empty held tag, base_utilities `note_empty_held_tag`), which a label type's tags, put in place where
-/// the label is read, may hold after their target closed (a `\label[<type>]` in a caption: the float already closed;
-/// guard `perfect_kernel_batch77s::label_type_in_caption_text`): the document's end ties those to the target's labels
-/// and removes them (latex_constructs `settle_held_tags`).
-fn remove_if_empty_held(document: &mut Document, tag: Node) {
-  if tag.get_name() == "tag" && tag.get_first_child().is_none() && !tag.has_attribute("_deferred") {
-    document.remove_node(tag);
-  }
-}
 
 /// Whether document format `format` is text around its arguments, which a form at the target can hold: each command
 /// of its body typesets (not expandable, protected, or robust, `\protect\<cs>`, as `\textup`, `\ensuremath`), or is a
