@@ -2114,7 +2114,7 @@ fn real_main() -> Result<(), Box<dyn Error>> {
 
     // A held warning no log took (an XML input not post-processed) reaches stderr, the status and the `--log` file.
     latexml_core::util::logger::bind_log();
-    latexml_core::common::error::log_session_warnings();
+    latexml_core::common::error::log_session_records();
     post_log.push_str(&latexml_core::util::logger::flush_log());
     // --log: write conversion log to file (skip if already packed into
     // the ZIP by the archive output stage).

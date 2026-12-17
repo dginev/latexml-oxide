@@ -392,7 +392,7 @@ mod tests {
   /// Detection reads a `00README` without its warnings: held for a conversion's log, they would only pile up here.
   #[test]
   fn detection_holds_no_readme_warnings() {
-    use latexml_core::common::error::{LogStatus, get_status, log_session_warnings};
+    use latexml_core::common::error::{LogStatus, get_status, log_session_records};
     let tmp = tempfile::tempdir().unwrap();
     let dir = fenced_dir(&tmp);
     let main = write(&dir, "main.tex", "\\documentclass{article}");
@@ -400,7 +400,7 @@ mod tests {
     let mut cache = RootCache::default();
     assert_eq!(cache.detect_dir(&dir), Some(normalize_path(&main)));
     let before = get_status(LogStatus::Warning);
-    log_session_warnings();
+    log_session_records();
     assert_eq!(get_status(LogStatus::Warning), before);
   }
 
