@@ -359,6 +359,22 @@ const ROWS: &[Row] = &[
     rest: "T Text.",
   },
   Row {
+    repro: repro!("fmw_art_authblk_team_comma_org_footnote"),
+    warnings: 0,
+    creators: &[
+      &["@author", "Gemini Team", "affiliation=Google", "note:thanks[*]=See Contributions for the full author list."],
+    ],
+    rest: "T Text.",
+  },
+  Row {
+    repro: repro!("fmw_art_authblk_team_comma_org_labelled_affil"),
+    warnings: 0,
+    creators: &[
+      &["@author", "Gemini Team", "note:footnotemark[∗]=", "affiliation=Google", "affiliation=Mountain View"],
+    ],
+    rest: "T Text.",
+  },
+  Row {
     repro: repro!("fmw_art_comma_company_group"),
     warnings: 0,
     creators: &[
@@ -415,6 +431,24 @@ const ROWS: &[Row] = &[
     rest: "T Text.",
   },
   Row {
+    repro: repro!("fmw_art_names_team_comma_org"),
+    warnings: 0,
+    creators: &[
+      &["@author", "Ann Able"],
+      &["@author", "before=\u{2003}\u{2003}", "Bob Baker", "affiliation=Gemini Team, Google"],
+    ],
+    rest: "T Text.",
+  },
+  Row {
+    repro: repro!("fmw_art_person_comma_org"),
+    warnings: 0,
+    creators: &[
+      &["@author", "Ann Able"],
+      &["@author", "before=\u{2003}\u{2003}", "Google"],
+    ],
+    rest: "T Text.",
+  },
+  Row {
     repro: repro!("fmw_art_spacing_marked_names_affils_line"),
     warnings: 0,
     creators: &[
@@ -429,6 +463,40 @@ const ROWS: &[Row] = &[
     creators: &[
       &["@author", "Ann Able", "affiliation=Univ A", "email=ann@a.edu"],
       &["@author", "before=\u{2003}\u{2003}", "Bob Baker", "affiliation=Univ B", "email=bob@b.edu"],
+    ],
+    rest: "T Text.",
+  },
+  Row {
+    repro: repro!("fmw_art_team_comma_institution"),
+    warnings: 0,
+    creators: &[
+      &["@author", "R Core Team", "affiliation=R Foundation for Statistical Computing"],
+    ],
+    rest: "T Text.",
+  },
+  Row {
+    repro: repro!("fmw_art_team_comma_marked_names"),
+    warnings: 0,
+    creators: &[
+      &["@author", "Gemini Team"],
+      &["@author", "before=\u{2003}\u{2003}", "Ann Able", "note:footnotemark[1]="],
+      &["@author", "before=\u{2003}\u{2003}", "Bob Baker", "note:footnotemark[2]="],
+    ],
+    rest: "T Text.",
+  },
+  Row {
+    repro: repro!("fmw_art_team_comma_org_continues"),
+    warnings: 0,
+    creators: &[
+      &["@author", "Gemini Team", "affiliation=Google, Mountain View"],
+    ],
+    rest: "T Text.",
+  },
+  Row {
+    repro: repro!("fmw_art_team_comma_org_line_mark"),
+    warnings: 0,
+    creators: &[
+      &["@author", "Gemma Team", "note:footnotemark[1]=", "affiliation=Google DeepMind"],
     ],
     rest: "T Text.",
   },
@@ -448,6 +516,15 @@ const ROWS: &[Row] = &[
       &["@author", "Ann Able"],
       &["@author", "before=\u{2003}\u{2003}", "Bob Baker"],
       &["@author", "before=\u{2003}\u{2003}", "Cat Cole", "note:thanks[*]=A. Able and C. Cole are with Univ A (ann@a.edu, cat@a.edu). B. Baker is with Univ B."],
+    ],
+    rest: "T Text.",
+  },
+  Row {
+    repro: repro!("fmw_asce_authblk_labels_no_affil"),
+    warnings: 0,
+    creators: &[
+      &["@author", "Ann Able", "note:footnotemark[1]="],
+      &["@author", "before=\u{2003}\u{2003}", "Bob Baker", "note:footnotemark[2]="],
     ],
     rest: "T Text.",
   },

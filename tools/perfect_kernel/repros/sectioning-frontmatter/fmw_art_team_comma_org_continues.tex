@@ -1,0 +1,16 @@
+% shape:   a team-led line whose organisation goes on over the comma pieces after it, `\author{Gemini Team, Google, Mountain
+%          View}`
+% witness: 2312.11805 (the team-led line's shape; the place a probe's)
+% oracle:  pdflatex 0 errors; "Gemini Team, Google, Mountain View" on one line
+% engines: rust MAIN1362: three creators "Gemini Team", "Google", "Mountain View"
+% expect:  0 errors, 0 warnings; one creator "Gemini Team", affiliation "Google, Mountain View" (DG 2026-12-17 ruling 2;
+%          OXIDIZED_DESIGN_DIVERGENCES #1316)
+% status:  GREEN; guard perfect_kernel_batchfmwitness::author_segmentation_witnesses
+% preload: ar5iv.sty
+\documentclass{article}
+\begin{document}
+\title{T}
+\author{Gemini Team, Google, Mountain View}
+\maketitle
+Text.
+\end{document}

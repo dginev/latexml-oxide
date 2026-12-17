@@ -1,0 +1,16 @@
+% shape:   a team-led line whose organisation carries the line's one mark, `\author{Gemma Team, Google DeepMind$^{1}$}`
+% witness: 2403.08295, 2408.00118 (`Gemma Team, Google DeepMind\authfootnotemark{1}`, googledeepmind.cls)
+% oracle:  pdflatex 0 errors; "Gemma Team, Google DeepMind1" on one line
+% engines: perl: two creators "Gemma Team" and "Google DeepMind" (Base_Utility.pool.ltxml:679 parts `\author` at its
+%          commas; KNOWN_PERL_ERRORS #1474); rust MAIN1362: the same two, the mark Google DeepMind's
+% expect:  0 errors, 0 warnings; one creator "Gemma Team" with the mark, affiliation "Google DeepMind": a mark the team
+%          does not share is the line's (DG 2026-12-17 ruling 2; OXIDIZED_DESIGN_DIVERGENCES #1316)
+% status:  GREEN; guard perfect_kernel_batchfmwitness::author_segmentation_witnesses
+% preload: ar5iv.sty
+\documentclass{article}
+\begin{document}
+\title{T}
+\author{Gemma Team, Google DeepMind$^{1}$}
+\maketitle
+Text.
+\end{document}
