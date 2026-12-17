@@ -1,0 +1,20 @@
+% tufte's `\sidenote[][<offset>]` calls `\@footnotetext[<offset>]` (tufte-common.def:1063/1070), the layout argument of
+% the class's `\renewcommand\@footnotetext[2][0pt]` (:1001) that our locked kernel `\@footnotetext` displaced:
+% latex.ltx:17658's `\@footnotetext` takes no `[…]`, so it is dropped and the note is marked as the kernel marks it.
+% witness: 2004.05631 (every sidenote "3.22636pt14 †", ar5iv issue 333); 2007.14442, 2309.03201, 2512.12049
+% oracle:  pdflatex 0 `!`: "Plain1 and offset2 text.", margin notes "1 First note." and "2 Second note."
+% engines: rust MAIN1348 = 0 errors, marks ".0pt0" and ".22636pt14"; perl (--includestyles) 2 errors (hardwrap),
+%          both marks dropped
+% expect:  0 errors; 1 warning (tufte's bibentry `\nobibliography*`, pdflatex's too); marks 1 and 2
+% status:  RED (MAIN1348) -> GREEN (FOOTMARKDIMEN)
+% requires: tufte-handout.cls
+% row:     errors 0
+% row:     warnings 1
+% row:     has `<note mark="1" role="footnotetext" xml:id="footnotex1">First note.</note>`
+% row:     has `<note mark="2" role="footnotetext" xml:id="footnotex2">Second note.</note>`
+% row:     lacks `pt0`
+% row:     lacks `.22636pt`
+\documentclass{tufte-handout}
+\begin{document}
+Plain\sidenote{First note.} and offset\sidenote[][.5cm]{Second note.} text.
+\end{document}

@@ -1,0 +1,22 @@
+% A footnote's `[<n>]` naming a dimen or glue register is the number TeX's scan_int reads from it, its sp value
+% (`\c@footnote #1\relax`, latex.ltx:17678-17682, :17694-17699; tex.web §429 coerces glue to its width, a dimen to
+% its sp): `\number`, not `\the`, whose ".22636pt" was left over as text after the count took "14".
+% witness: 2004.05631 (tufte's `\@footnotetext[\@tufte@sidenote@vertical@offset]`, ar5iv issue 333; the kernel face)
+% oracle:  pdflatex 0 `!`: "A932339 B", the notes "932339 Dimen." and "196608 Skip."
+% engines: rust MAIN1348 = 0 errors, marks ".22636pt14" and ".0pt plus 1.0pt3"; perl 0 errors, 3 Warnings
+%          "Missing number (Dimension), treated as zero", every mark dropped (KNOWN_PERL_ERRORS #1135's family)
+% expect:  0 errors, 0 warnings; marks 932339 and 196608, no "pt" left in the text
+% status:  RED (MAIN1348) -> GREEN (FOOTMARKDIMEN)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<note mark="932339" role="footnote" xml:id="footnotex1"><tags> <tag>932339</tag> <tag role="refnum">932339</tag> <tag role="typerefnum">footnote 932339</tag> </tags>Dimen.</note>`
+% row:     has `<note mark="196608" role="footnotetext" xml:id="footnotex3">Skip.</note>`
+% row:     lacks `.22636pt`
+% row:     lacks `plus`
+\documentclass{article}
+\newlength{\myoff}\setlength{\myoff}{.5cm}
+\newskip\myskip \myskip=3pt plus 1pt
+\begin{document}
+A\footnotemark[\myoff]\footnotetext[\myoff]{Dimen.}
+B\footnotetext[\myskip]{Skip.}
+\end{document}

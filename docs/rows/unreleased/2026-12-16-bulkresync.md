@@ -50,8 +50,6 @@ v0.8.1:
     is now `(n)` since #1324 (1310.5776 emulateapj, astro-ph/0410239 aastex).
   - OVERPICSCALE (2026-12-16-ar5ivchecks.md): under `[abs]`, `width=\linewidth` fills a 458-unit frame but `\put(385,…)` lands at
     532.7 (×1.38) (2406.16860 S2.F2, ar5iv 560).
-  - FOOTMARKDIMEN (2026-12-11-ar5ivaudit.md): still open after the resync — every sidenote of 2004.05631 carries its offset
-    ("3.22636pt14 †"; ar5iv issue 333).
   - SCALEBOXTIKZCLIP (2026-12-11-ar5ivaudit.md): also 2402.15332 S2.F1 (ar5iv 461): the box (51.6 px) is shorter than its picture
     (81.5 px), and ar5iv.css's `overflow:hidden` crops the bottom row.
   - STAMPWORKTREE (tooling): a dev build's banner revision lags HEAD in any checkout (latexml_oxide/build.rs:36-45, no VCS

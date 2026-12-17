@@ -1,0 +1,18 @@
+% A footnote `[<n>]` naming a token register is no number: `\c@footnote #1\relax` (latex.ltx:17678-17682) reads it with
+% scan_int, which puts the register back with "Missing number, treated as zero" (tex.web §415); the note is marked 0.
+% Only numeric registers are read with `\number` (OD #1311).
+% witness: none (review probe toks1)
+% oracle:  pdflatex 5 `!` ("Missing number, treated as zero", then the register's assignment reads on to the file's
+%          end: "Missing { inserted", "File ended", no PDF)
+% engines: rust MAIN1348 = 0 warnings, the mark "3" (the register's text); FOOTMARKDIMEN r0 no mark, 0 warnings;
+%          perl not run
+% expect:  0 errors; 2 warnings ("Missing number", once per note); the note marked 0
+% status:  RED (MAIN1348, FOOTMARKDIMEN r0) -> GREEN (FOOTMARKDIMEN r1)
+% row:     errors 0
+% row:     warnings 2
+% row:     has `A<note mark="0" role="footnote" xml:id="footnotex1"><tags> <tag>0</tag> <tag role="refnum">0</tag> <tag role="typerefnum">footnote 0</tag> </tags>Toks.</note>`
+\documentclass{article}
+\newtoks\mytoks \mytoks={3}
+\begin{document}
+A\footnotemark[\mytoks]\footnotetext[\mytoks]{Toks.}
+\end{document}

@@ -1774,9 +1774,10 @@ pub(crate) fn given_footnote_number(
 }
 
 /// A `[<n>]` read as `\c@footnote #1\relax` reads it (latex.ltx:17678-17682), by the `\setcounter` siblings' reader,
-/// when what the scan leaves prints nothing: `\relax`, `\value` of a counter not yet defined (latex.ltx:10127). Then the
-/// mark is TeX's, its "Missing number, treated as zero" reported once (2407.13730, 2606.19583). A blank `[]` stays as
-/// given, as text marks do: arxstspdf.cls:1912's `\freefootnotetext[]` is a note with no mark (1011.1160).
+/// when what the scan leaves prints nothing: `\relax`, `\value` of a counter not yet defined (latex.ltx:10127), a token
+/// register (put back, an assignment: tex.web §415, review probe toks1). Then the mark is TeX's, its "Missing number,
+/// treated as zero" reported once (2407.13730, 2606.19583). A blank `[]` stays as given, as text marks do:
+/// arxstspdf.cls:1912's `\freefootnotetext[]` is a note with no mark (1011.1160).
 fn tex_footnote_number(given: &Digested) -> Result<Option<Tokens>> {
   let given = given.revert()?;
   if given
@@ -1791,6 +1792,7 @@ fn tex_footnote_number(given: &Digested) -> Result<Option<Tokens>> {
   let relax = lookup_meaning(&T_RELAX!());
   let prints_nothing = tail
     .iter()
+    .filter(|t| !is_token_register(t))
     .all(|t| t.get_catcode() == Catcode::SPACE || (relax.is_some() && lookup_meaning(t) == relax));
   if !prints_nothing {
     hold.discard();
@@ -1815,15 +1817,25 @@ fn footnote_number_digits(given: &Digested) -> Result<Option<Tokens>> {
     return Ok(Some(Tokens::new(ExplodeText!(text))));
   }
   // (`\c@footnote #1\relax` reads `#1` as TeX's scan_int does, tex.web §440-§445: its leading spaces skipped, as in
-  // `[ \numexpr…]`, and an internal integer read whole)
+  // `[ \numexpr…]`, and an internal quantity read whole, a dimen or glue as its sp value, §429 — `\number`, not `\the`:
+  // tufte's `\@footnotetext[\@tufte@sidenote@vertical@offset]` was marked ".22636pt14", 2004.05631)
   let toks = expanded.unlist_ref();
   let lead = toks
     .iter()
     .take_while(|t| t.get_catcode() == Catcode::SPACE)
     .count();
   Ok(match &toks[lead..] {
-    [register] if lookup_definition(register)?.is_some_and(|d| d.is_register()) => {
-      Some(Expand!(Tokens!(T_CS!("\\the"), *register)))
+    // (a numeric one: a token register is no number, `tex_footnote_number`'s "Missing number", review probe toks1)
+    [register]
+      if lookup_definition(register)?.is_some_and(|d| {
+        use RegisterType::*;
+        matches!(
+          d.register_type(),
+          Some(Number | CharDef | Dimension | Glue | MuDimension | MuGlue)
+        )
+      }) =>
+    {
+      Some(Expand!(Tokens!(T_CS!("\\number"), *register)))
     },
     // (an e-TeX integer expression, which `\c@footnote #1\relax` reads whole: `\footnotetext[\numexpr\value{footnote}-1]`,
     // 2210.14698; Perl and int59a "Missing number, treated as zero", the mark lost, KNOWN_PERL_ERRORS #1135. The
@@ -2109,7 +2121,8 @@ pub fn relocate_footnote(document: &mut Document, node: &mut Node) -> Result<()>
 }
 
 /// `relocate_footnote`'s partners of a note: those of its series (`NOTE_SERIES`), or of none — a manyfoot series' text
-/// is not the text of the main `\footnotemark` printing the same number (review probe hijack).
+/// is not the text of the main `\footnotemark` printing the same number (review probe hijack), nor is a class's sidenote,
+/// which printed its own mark (sect03.rs `\lx@footnotetext@classopt`).
 fn same_series(node: &Node) -> String {
   match node.get_attribute("_fnseries") {
     Some(series) => s!("[@_fnseries='{series}']"),
