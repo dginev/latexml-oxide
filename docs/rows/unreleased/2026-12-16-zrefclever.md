@@ -47,9 +47,26 @@ v0.8.2:
     (`\protected@edef\thmt@sibling{\thmt@envname}`) ported first, or thmtools siblings lose their names; synthetic; 0
   - ZCGUARDGAPS — [tests] the `zref_clever_kinds_matrix` guard skips its RED cells instead of pinning their current
     value, and split output's settled navigation titles (`--split`) have no guard; 0
+  - ZCPRE04 — [binding] zref-clever before 0.4.0 (0.1.0-alpha-0.3.6; TeX Live 2021, 2022, 2023 as first
+    released) has no `labelhook`, so the binding steps aside (OD #1309, DG 2026-12-17): `\zcref` of a `\label` prints
+    "??" as pdflatex does, but of a `\zlabel` "??" where pdflatex prints "section 1" (`\section{A}\zlabel{sec:a} See
+    \zcref{sec:a}.` with 0.3.6's `.sty` beside it; the same as MAIN1348, and row ZLABELREF on 0.4+); synthetic; 0
   - KEYTHMSTORE — [binding] keytheorems' `store*=<label>` under `[store-sets-label]` makes no LaTeXML label, and its
     restatement prints `??`: 2601.16039 (`\begin{thm}[store*=thm:mainS,…]`; `\zcref{thm:mainS}` now `LABEL:thm:mainS`, 21
     references, 8 `??` restatements); 1
+  - FILEHOOK2X — [kernel] a binding whose inner raw load handles the options runs `file/<pkg>.sty/after` hook code
+    twice; pdflatex runs it once: `\AddToHook{file/imakeidx.sty/after}{\typeout{H}}\usepackage{imakeidx}` prints H twice
+    (MAIN1353 and ZREFCLEVER r3; refstyle the same; zref-clever on ZREFCLEVER, the first run before the binding's
+    definitions). `content.rs` `input_definitions_impl` fires `use_load_hooks(…, "file/after")` (:1610) for the inner
+    load and for the outer one. Options: fire the file hooks for the outer load only, after the binding (the binding is
+    the package's emulation); or drop `handleoptions` from inner loads whose outer load handles them. The zref-clever
+    guards read their versions' files beside the document and stand either way; synthetic; 0
+  - L3NEWDUP — [kernel] a second `\tl_new:N` of a tl never set gives no Error: `\ExplSyntaxOn \tl_new:N \l__x_tl
+    \tl_new:N \l__x_tl \ExplSyntaxOff` E=0, pdflatex "! LaTeX Error: Control sequence \l__x_tl already defined." (after
+    a `\tl_set:Nn` ours errs too). Suspected: the `\__kernel_chk_if_free_cs:N` override
+    (latex_constructs_rust_only.rs:1391-1403) asks `\lx@if@pooldefined`, and a fresh tl is `\cs_gset_eq:NN #1
+    \c_empty_tl`, a copy of a dump-owned definition, and then likely every declarator that copies a kernel constant
+    (`\c_empty_seq`, `\c_false_bool`, …). Unconfirmed; synthetic; 0
 
 ## Closes
 

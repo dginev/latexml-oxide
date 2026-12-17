@@ -1,0 +1,19 @@
+% witness: latexml-oxide issue 1343's reporter (TeX Live 2023, zref-clever 0.4.3: 1 Error, "See 1.")
+% shape:   zref-clever 0.4.x (2023-06 to 2024-11: TeX Live 2023, 2024 until its 0.5 update), 0.4.3's `zref-clever.sty`,
+%          `zref-clever-english.lang` and `zref-clever-german.lang` copied beside this file: the variant setting (a
+%          german case) is `\l__zrefclever_ref_decl_case_tl`, 0.5.0's `\l__zrefclever_ref_variant_tl` undefined
+%          (CHANGELOG 0.5.0 "declension/case/d -> variants/variant/v")
+% files:   not in the repo (DG 2026-12-17, LPPL); from `background/zref-clever-versions/v0.4.3/`, generated from tag
+%          v0.4.3 of gusbrs/zref-clever with `tex zref-clever.ins` (background/SOURCES.md), or the directory
+%          `$LATEXML_ZREFCLEVER_VERSIONS/v0.4.3/`; the guard skips visibly without them (CI)
+% oracle:  pdflatex 0 errors (three runs, the log reads ./zref-clever.sty 0.4.3); "Siehe Abschnitt 1 und Abschnitte 1
+%          und 2."
+% engines: rust ZREFCLEVER r2 = Error:undefined:\l__zrefclever_ref_variant_tl, "Siehe 1."; MAIN1348 "Siehe ?? und ??
+%          und ??."
+% expect:  0 errors; as pdflatex (the binding reads the variant under the name the version gives it)
+% status:  RED (ZREFCLEVER r2) -> GREEN (ZREFCLEVER r3, OXIDIZED_DESIGN_DIVERGENCES #1309)
+\documentclass{article}\usepackage[ngerman]{babel}\usepackage{hyperref}\usepackage{zref-clever}
+\begin{document}
+\section{A}\label{sec:a}\section{B}\label{sec:b}
+Siehe \zcref{sec:a} und \zcref{sec:a,sec:b}.
+\end{document}

@@ -20,8 +20,76 @@ const ZCREF_ROLES: [&str; 8] = [
   "zctype",
 ];
 
+/// What the binding calls of zref-clever, defined in every version from 0.4.0 (2023-06-14: an updated TeX Live
+/// 2023): the `labelhook` switch, before which `\label` made no zref label (pdflatex "??" for `\zcref` of a `\label`),
+/// the option getters and the language setup. The variant setting is one more, under either of its names
+/// (`ZCREF_VARIANTS`).
+const ZCREF_INTERNALS: [&str; 18] = [
+  "\\l__zrefclever_labelhook_bool",
+  "\\AddToHookWithArguments",
+  "\\zref@getcurrent",
+  "\\__zrefclever_opt_tl_get:cNF",
+  "\\__zrefclever_opt_bool_if_set:cTF",
+  "\\__zrefclever_opt_varname_type:een",
+  "\\__zrefclever_opt_varname_lang_type:eeen",
+  "\\__zrefclever_opt_varname_general:nn",
+  "\\__zrefclever_get_rf_opt_bool:nnnnN",
+  "\\__zrefclever_get_rf_opt_seq:nnnN",
+  "\\__zrefclever_get_rf_opt_tl:nnnN",
+  "\\__zrefclever_provide_langfile:n",
+  "\\__zrefclever_process_language_settings:",
+  "\\l__zrefclever_ref_language_tl",
+  "\\l__zrefclever_noabbrev_first_bool",
+  "\\l__zrefclever_capfirst_bool",
+  "\\l__zrefclever_typeset_name_bool",
+  "\\l__zrefclever_typeset_ref_bool",
+];
+
+/// The variant (a german case) in force at the label, 0.5.0's name and 0.4.x's: CHANGELOG 0.5.0 renamed
+/// "declension/case/d" to "variants/variant/v", the same setting (0.4.3 zref-clever.sty:874-898, 5085-5090; 0.5.1
+/// :874-911, 5068-5072). A reference's own `v=`/`d=` is not seen: the names are fixed at the label (OD #1309).
+const ZCREF_VARIANTS: [&str; 2] = [
+  "\\l__zrefclever_ref_variant_tl",
+  "\\l__zrefclever_ref_decl_case_tl",
+];
+
 LoadDefinitions!({
   InputDefinitions!("zref-clever", noltxml => true, extension => Some(Cow::Borrowed("sty")), handleoptions => true);
+  // A version without what the binding calls is read raw alone, as before the binding: its `\zcref` prints "??", as
+  // pdflatex's does for a `\label` before 0.4.0 (DG 2026-12-17; OXIDIZED_DESIGN_DIVERGENCES #1309).
+  let missing = ZCREF_INTERNALS
+    .iter()
+    .find(|cs| !IsDefined!(&T_CS!(**cs)))
+    .copied()
+    .or_else(|| {
+      (!ZCREF_VARIANTS.iter().any(|cs| IsDefined!(&T_CS!(*cs)))).then_some(ZCREF_VARIANTS[0])
+    });
+  if let Some(missing) = missing {
+    // The version alone of `\ver@zref-clever.sty`, "<date> v<version> <description>" as `\ProvidesExplPackage`
+    // writes it (expl3.ltx:56-59).
+    let provided = T_CS!("\\ver@zref-clever.sty");
+    let provided = if IsDefined!(&provided) {
+      Expand!(Tokens!(provided)).to_string()
+    } else {
+      String::new()
+    };
+    let version = provided
+      .split_whitespace()
+      .find(|word| {
+        word
+          .strip_prefix('v')
+          .is_some_and(|number| number.starts_with(|c: char| c.is_ascii_digit()))
+      })
+      .unwrap_or(provided.trim());
+    Info!(
+      "bindings",
+      "zref-clever.sty",
+      s!(
+        "zref-clever.sty {version} is interpreted raw, not by its native binding: it has no {missing}"
+      )
+    );
+    return Ok(());
+  }
   // Label time: the label's type and its names, as zref-clever reads them for a reference (zref-clever.sty:3960-4005
   // the options, :4938-5110 the name), under its own label hook switch (:2477-2482).
   RawTeX!(
@@ -35,6 +103,20 @@ LoadDefinitions!({
 \clist_map_inline:nn { zcname, zcnames, zcnamecap, zcnamescap, zcnamelc, zcnameslc, zcnum, zctype, form, formfirst,
   typeset }
   { \tl_new:c { l__lxzcref_#1_tl } }
+% (0.4.0-0.4.2 spell these `x`, 0.4.3's CHANGELOG: prefer e-type expansion; the same functions, and an existing
+% variant stands, l3expan.dtx:96)
+\cs_generate_variant:Nn \__zrefclever_get_rf_opt_bool:nnnnN { nneeN }
+\cs_generate_variant:Nn \__zrefclever_get_rf_opt_seq:nnnN { neeN }
+\cs_generate_variant:Nn \__zrefclever_get_rf_opt_tl:nnnN { neeN }
+\cs_generate_variant:Nn \__zrefclever_provide_langfile:n { e }
+% (`\tl_set:Ne` may postdate the 2023-06-01 kernel 0.4.0-0.4.2 accept: l3kernel 2023-10-10 switched generally from x-
+% to e-type variants, and zref-clever 0.4.3 moved its `\tl_set:Nx` to it with the 2023-11-01 kernel)
+\cs_generate_variant:Nn \tl_set:Nn { Ne }
+% `<variant>-` before a language's name, the variant under the name this version gives it (`ZCREF_VARIANTS`)
+\cs_new:Npn \__lxzcref_variant:N #1 { \tl_if_empty:NF #1 { #1 - } }
+\cs_if_exist:NTF \l__zrefclever_ref_variant_tl
+  { \cs_new:Npn \__lxzcref_variant: { \__lxzcref_variant:N \l__zrefclever_ref_variant_tl } }
+  { \cs_new:Npn \__lxzcref_variant: { \__lxzcref_variant:N \l__zrefclever_ref_decl_case_tl } }
 \cs_new_protected:Npn \__lxzcref_name:nnN #1#2#3
   {
     \__zrefclever_opt_tl_get:cNF
@@ -54,7 +136,7 @@ LoadDefinitions!({
     \__zrefclever_opt_tl_get:cNF
       {
         \__zrefclever_opt_varname_lang_type:eeen { \l__zrefclever_ref_language_tl } { \l__lxzcref_type_tl }
-          { \tl_if_empty:NF \l__zrefclever_ref_variant_tl { \l__zrefclever_ref_variant_tl - } #1 } { tl }
+          { \__lxzcref_variant: #1 } { tl }
       }
       #2 {#3}
   }

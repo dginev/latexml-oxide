@@ -1,0 +1,13 @@
+% witness: none (zref-clever 0.1.0-alpha-0.3.6, 2021-11 to 2023-02: TeX Live 2021, 2022, 2023 as first released;
+%          no `labelhook`, so `\label` makes no zref label)
+% shape:   zref-clever before 0.4.0: the stand-in `zref-clever.sty` beside this file, 0.3.6's name and version, no
+%          `\l__zrefclever_labelhook_bool`, a `\zcref` printing zref's "??"
+% oracle:  pdflatex 0 errors (three runs); "See ??." (zref: reference `sec:a' undefined); the real 0.3.6 .sty the same
+% engines: rust ZREFCLEVER r2 = Error:undefined:\l__zrefclever_labelhook_bool, "See section 1."; MAIN1348 "See ??."
+% expect:  0 errors; "See ??." as MAIN1348, the binding stepping aside with one Info naming the version (DG 2026-12-17)
+% status:  RED (ZREFCLEVER r2) -> GREEN (ZREFCLEVER r3, OXIDIZED_DESIGN_DIVERGENCES #1309)
+\documentclass{article}\usepackage{hyperref}\usepackage{zref-clever}
+\begin{document}
+\section{A}\label{sec:a}
+See \zcref{sec:a}.
+\end{document}
