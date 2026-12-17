@@ -1,0 +1,21 @@
+% mechanism: a file name whose leading group follows a blank, `\input{ {x}}`: latex.ltx:9654-9660 `\set@curr@file` reads
+%   the name as `\@firstofone#1`, whose undelimited argument skips the blank (tex.web §392-393), so the group loses its
+%   braces as `\input{{x}}`'s does; ours strips a leading group only when it comes first (`gullet.rs`
+%   `expand_as_file_name`), and looks up ` {x}`
+% witness: none on arXiv yet (synthetic); the main-file follower (OXIDIZED_DESIGN_DIVERGENCES #1306) reads the name as
+%   pdflatex does, so a preamble inputting its body so is picked and then fails
+% oracle:  pdflatex -no-shell-escape: "One. Two.", 0 `!`; the log opens `./tfbsone.tex` and `./tfbstwo.tex`
+% engines: rust=RED (Error:missing_file:{tfbsone}, "no") perl=RED (Error:missing_file: {tfbsone}, "no";
+%   KNOWN_PERL_ERRORS #1468) (2026-12-17)
+% expect:  0 errors, 0 warnings; <p>One. Two.</p>
+% status:  RED (MAINPICKFOLLOW r2; row INPUTBLANKGROUP)
+\documentclass{article}
+\begin{filecontents*}{tfbsone.tex}
+One.
+\end{filecontents*}
+\begin{filecontents*}{tfbstwo.tex}
+Two.
+\end{filecontents*}
+\begin{document}
+\input{ {tfbsone}} \InputIfFileExists{ {tfbstwo}}{}{no}
+\end{document}

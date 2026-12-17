@@ -651,34 +651,50 @@ pub fn initialize_report() {
   // next conversion.
   IGNORE_DIAGNOSTICS.set(false);
   drop(report);
-  log_session_warnings();
+  log_session_records();
 }
 
-/// Logs and counts the warnings held for the session ([`warn_at_session_start`]), into the log now bound. The
-/// report's reset does it; a run that never resets it (an XML input's post-processing) calls it once its log is bound.
-pub fn log_session_warnings() {
-  for (target, message) in SESSION_WARNINGS.with(|held| std::mem::take(&mut *held.borrow_mut())) {
-    emit_record(LogStatus::Warning, &target, &message);
+/// Logs and counts the warnings held for the session ([`warn_at_session_start`]), and logs its held Info lines
+/// ([`info_at_session_start`]), into the log now bound, in the order raised. The report's reset does it; a run that
+/// never resets it (an XML input's post-processing) calls it once its log is bound.
+pub fn log_session_records() {
+  for (status, target, message) in
+    SESSION_RECORDS.with(|held| std::mem::take(&mut *held.borrow_mut()))
+  {
+    emit_record(status, &target, &message);
   }
 }
 
+/// A record held for the session: its status, its `category:object` and its message.
+type HeldRecord = (LogStatus, String, String);
+
 thread_local! {
-  /// Warnings raised on this thread before its conversion's report starts.
-  static SESSION_WARNINGS: RefCell<Vec<(String, String)>> = const { RefCell::new(Vec::new()) };
+  /// Warnings and Info lines raised on this thread before its conversion's report starts.
+  static SESSION_RECORDS: RefCell<Vec<HeldRecord>> = const { RefCell::new(Vec::new()) };
 }
 
-/// Drop the warnings held for a source that never reached its report (its archive unpacked, then its job failed before
+/// Drop the records held for a source that never reached its report (its archive unpacked, then its job failed before
 /// the session): a persistent worker's next paper must not log them as its own. Called as each archive is unpacked.
-pub fn clear_session_warnings() { SESSION_WARNINGS.with(|held| held.borrow_mut().clear()) }
+pub fn clear_session_records() { SESSION_RECORDS.with(|held| held.borrow_mut().clear()) }
 
 /// A Warning raised before its conversion's report starts (a source archive is unpacked, a command-line option is
 /// checked, before the session): held, then logged and counted by the next [`initialize_report`] on this thread, or
-/// by [`log_session_warnings`] where post-processing opens the log of a run that has no report reset.
+/// by [`log_session_records`] where post-processing opens the log of a run that has no report reset.
 pub fn warn_at_session_start(category: &str, object: &str, message: String) {
-  SESSION_WARNINGS.with(|held| {
+  hold_for_session(LogStatus::Warning, category, object, message);
+}
+
+/// An Info line raised before its conversion's report starts (the main-file detection stopped following a candidate's
+/// inputs): held and logged as [`warn_at_session_start`]'s Warnings are.
+pub fn info_at_session_start(category: &str, object: &str, message: String) {
+  hold_for_session(LogStatus::Info, category, object, message);
+}
+
+fn hold_for_session(status: LogStatus, category: &str, object: &str, message: String) {
+  SESSION_RECORDS.with(|held| {
     held
       .borrow_mut()
-      .push((format!("{category}:{object}"), message))
+      .push((status, format!("{category}:{object}"), message))
   });
 }
 

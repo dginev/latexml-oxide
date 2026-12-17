@@ -1159,8 +1159,8 @@ fn parse_address_space(status: &str, limits: &str) -> Option<(u64, u64)> {
 fn unpack_archive(
   archive_path: &Path,
 ) -> Result<(TempDir, latexml_core::watchdog::RemoveOnExit, String), Box<dyn Error>> {
-  // The previous job's held archive warnings, when it failed before its report, are not this paper's.
-  latexml_core::common::error::clear_session_warnings();
+  // The previous job's held archive warnings and Info lines, when it failed before its report, are not this paper's.
+  latexml_core::common::error::clear_session_records();
   let tempdir = TempDir::new()?;
   let on_exit = latexml_core::watchdog::remove_on_exit(tempdir.path());
   let dest = tempdir.path();
@@ -2220,6 +2220,7 @@ mod archive_tests {
     let root = tempfile::tempdir().unwrap();
     let doc = "\\documentclass{article}\n\\begin{document}\nBODY\n\\end{document}\n";
     let preamble = "\\documentclass{article}\n\\usepackage{amsmath}\n";
+    let body = "\\begin{document}\nBODY\n\\end{document}\n";
     type Row<'a> = (&'a str, &'a [(&'a str, &'a str)], &'a str);
     let rows: &[Row<'_>] = &[
       (
@@ -2244,6 +2245,42 @@ mod archive_tests {
           ("00README.XXX", "main.tex ignore\n"),
         ],
         "old.tex",
+      ),
+      // A main whose `\begin{document}` sits in the file it reads in, named as pdflatex resolves it: `body.sec.tex` for
+      // `body.sec`, a quoted name with a blank, `\include{body.inc}`'s `body.inc.tex` (the MAINPICK r2 review's f5, f8).
+      (
+        "dotted-input.tar",
+        &[
+          ("main.tex", "\\documentclass{article}\n\\input{body.sec}\n"),
+          ("body.sec.tex", body),
+          ("template.tex", doc),
+        ],
+        "main.tex",
+      ),
+      (
+        "quoted-input.tar",
+        &[
+          (
+            "main.tex",
+            "\\documentclass{article}\n\\input{\"my body\"}\n",
+          ),
+          ("my body.tex", body),
+          ("template.tex", doc),
+        ],
+        "main.tex",
+      ),
+      (
+        "include.tar",
+        &[
+          (
+            "main.tex",
+            "\\documentclass{article}\n\\include{body.inc}\n",
+          ),
+          ("body.inc", "Preamble.\n"),
+          ("body.inc.tex", body),
+          ("template.tex", doc),
+        ],
+        "main.tex",
       ),
     ];
     for (name, files, pick) in rows {

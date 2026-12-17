@@ -338,9 +338,11 @@ pub fn decode_byte_mouth_runs(s: &str) -> std::borrow::Cow<'_, str> {
   std::borrow::Cow::Owned(out)
 }
 
-/// Whether the file `path` reads as binary, Perl's `-B` test: more than a third of its first 512 bytes are NUL or
-/// control bytes other than tab, newline, return and escape. False for an empty or unreadable file. Shared by the
-/// mouth, which refuses such a file (Mouth/file.pm:37), and the main-file detection, whose any-name pass skips one.
+/// Whether the file `path` reads as binary: more than a third of its first 512 bytes are NUL or control bytes other
+/// than tab, newline, return and escape. False for an empty or unreadable file. It stands in for Perl's `-B`
+/// (Mouth/file.pm:37), which differs (perl `pp_fttext`): there one NUL makes a file binary, backspace and form feed
+/// count as text, and a high byte counts against the file unless the block is valid UTF-8. Shared by the mouth, which
+/// refuses such a file, and the main-file detection, whose any-name pass skips one.
 pub fn appears_binary(path: &Path) -> bool {
   let mut buf = [0u8; 512];
   let Ok(n) = File::open(path).and_then(|mut f| f.read(&mut buf)) else {
