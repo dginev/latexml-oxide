@@ -1670,12 +1670,6 @@ Rules:
     section, so the next bare `\pf` nests in it (math9807091, math9512221: depth 2); TeX nests its trivlists the same
     way, with no difference on the page. Since ENVTRK2 no environment stays open (KNOWN_PERL_ERRORS #1435). Fix shape:
     none needed unless a reader asks for sibling proofs; 1
-  - NEWMINTEDBEGINPOS — [binding] the content-first override of fvextra's `\FVExtraReadOArgBeforeVEnv@iii`
-    (fvextra_sty.rs ~:101-105) tells the `\begin` line from the first body line by matching `\begin{<env>}` in the raw
-    line, so it misfires: `\begin {pythoncode} junk` (a space) prints the `\begin` line as code; `\begin{pythoncode}
-    junk %` drops "junk" under the commented-line Warning where fvextra Errors (the regression shape is
-    NEWMINTEDREPEATBEGIN, v0.8.1). Synthetic. Fix shape: record the mouth's line number in `@i` (still on the `\begin`
-    line) and take "first body line" in `@iii` only when the line advanced; guard the shapes; 1
   - LSTENVNEXTLINEOPT — [binding] `\lstnewenvironment{code}[1][]{\lstset{#1}}{}` then `\begin{code}` with `[a, b] = 4`
     on the next line reads `[a, b]` as keys (two unknown-key Warnings + "Text dropped", the line lost); pdflatex
     prints "[a, b] = 4". The optional-argument probe crosses the line end (OD #162's mechanism). Pre-existing,

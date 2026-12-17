@@ -1,4 +1,4 @@
-use crate::prelude::*;
+use crate::{package::listings_sty::VERBATIM_BEGIN_LINE, prelude::*};
 
 // fvextra.sty — extends fancyvrb (breaklines, breakanywhere, improved line
 // numbering, math-mode verbatim, …). Perl LaTeXML ships no fvextra.sty.ltxml
@@ -90,19 +90,21 @@ LoadDefinitions!({
   // fvextra.sty:512-519 discards, with an Error, the text `\FVExtraReadOArgBeforeVEnv` reads after a verbatim
   // environment's optional argument, to the line's end (a `\newminted` environment, minted.sty:1855-1857). After a
   // `\begin` line ending in a `%` comment that text is the body's whole first line: kept, with a Warning, as
-  // `{lstlisting}` keeps it (content first, OD #61 ex-#521). Text on the `\begin` line itself keeps fvextra's Error.
+  // `{lstlisting}` keeps it (content first, OD #61 ex-#521). Text on the `\begin` line itself keeps fvextra's Error
+  // unless a `%` follows it (that text is dropped without one, note NEWMINTEDBEGINTAIL).
+  // The two are told apart by the input line: recorded on entry (fvextra.sty:496, before `\@ifnextchar[` can read
+  // past a comment), it has advanced by `@iii` only when the text came from a later line, whatever that line holds.
+  Let!("\\lx@fvextra@ReadOArgBeforeVEnv", "\\FVExtraReadOArgBeforeVEnv");
+  DefMacro!("\\FVExtraReadOArgBeforeVEnv", sub[()] {
+    let line = i64::from(get_input_locator().from_line);
+    AssignValue!(VERBATIM_BEGIN_LINE => Stored::Int(line));
+    Tokens!(T_CS!("\\lx@fvextra@ReadOArgBeforeVEnv"))
+  });
   Let!("\\lx@fvextra@ReadOArgBeforeVEnv@iii", "\\FVExtraReadOArgBeforeVEnv@iii");
   DefMacro!("\\FVExtraReadOArgBeforeVEnv@iii{}{}{}", sub[(cont, opt, rest)] {
-    let env_cs = T_CS!("\\FV@EnvironName");
-    let env = if lookup_meaning(&env_cs).is_some() && !x_equals(&env_cs, &T_CS!("\\relax")) {
-      Some(Expand!(Tokens!(env_cs)).to_string())
-    } else {
-      None
-    };
     let first_body_line = !rest.is_empty()
-      && env.is_some_and(|env| {
-        peek_raw_current_line().is_some_and(|line| !line.contains(&format!("\\begin{{{env}}}")))
-      });
+      && matches!(lookup_value(VERBATIM_BEGIN_LINE), Some(Stored::Int(begin))
+        if i64::from(get_input_locator().from_line) > begin);
     let mut out = Vec::new();
     if rest.is_empty() || first_body_line {
       if first_body_line {

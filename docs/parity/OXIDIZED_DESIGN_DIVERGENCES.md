@@ -1176,9 +1176,12 @@ never looks at the token after `\verbatim@start`, and drops begin-line text with
   lstlisting_begin_line_percent_that_is_no_comment_is_dropped_text}`. A minted `\newminted` environment, direct or
   in a `\VerbatimEnvironment` wrapper, keeps the line after a `%`-ended `\begin` line the same way: fvextra.sty:512-519
   (`\FVExtraReadOArgBeforeVEnv`, minted.sty:1855-1857) discards it with an Error, ours keeps it with a Warning
-  (`fvextra_sty.rs`); text on the `\begin` line itself keeps fvextra's Error in the canonical shape
-  (`\begin{<env>code} text`), decided today by matching the line's text (row NEWMINTEDBEGINPOS). Guard
-  `perfect_kernel_batchenvtrk2::newminted_commented_begin_line_keeps_the_next_line`.
+  (`fvextra_sty.rs`), whatever the line holds (a line `\begin{pythoncode}` too); text on the `\begin` line itself,
+  with no `%` after it, keeps fvextra's Error however the `\begin` is spelled (text before a `%` is dropped without
+  the Error: note NEWMINTEDBEGINTAIL). The two are told apart by the input line, recorded as
+  `\FVExtraReadOArgBeforeVEnv` is entered and read again by the listings body reader. Guards
+  `perfect_kernel_batchenvtrk2::newminted_commented_begin_line_keeps_the_next_line`,
+  `perfect_kernel_batchmintedrep::newminted_begin_line_is_told_by_its_line`.
 - **`\verbatim@start` heads line 1 with a pending command** (ex-#274, 56hc). Perl's `\verbatim@start` =
   `\lx@verbatim@\verbatim@` (verbatim.sty.ltxml:76) never inspects the next token, so verbatimbox's
   `\verbatim\verbbox@inner` captured `\begin{verbbox}[\footnotesize]`'s bracket as text (6 errors, empty boxes). As
