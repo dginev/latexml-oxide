@@ -1359,6 +1359,8 @@ const API_KEYS_OUTSIDE_PERLS: &[(&str, usize)] = &[
     "declared command_form base_utilities/defs/frontmatter_api.rs",
     1,
   ),
+  // (ALGXRETURNEND, 0 -> 1: no frontmatter key; the line of a hidden algorithmicx `\End…`, removed when it closes empty)
+  ("insert _algx_hidden package/algorithmicx_sty.rs", 1),
   ("insert _bymark base_utilities/defs/author_macros.rs", 1),
   ("insert _font base_utilities/frontmatter/insert.rs", 2),
   ("insert _for base_utilities/defs/frontmatter_api.rs", 1),
