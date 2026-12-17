@@ -48,5 +48,24 @@ if ('commandForElement' in HTMLButtonElement.prototype) {
     }
     endnotes.after(...dialogs);
     if (!endnotes.querySelector('li')) endnotes.remove();
+    // A modal is in the browser's top layer and prints out of document order.
+    // Print it in flow, then restore the reader's place when printing ends.
+    let printState;
+    window.addEventListener('beforeprint', () => {
+      if (printState) return;
+      const dialog=dialogs.find(note => note.open);
+      if (!dialog) return;
+      printState={dialog, focused: document.activeElement, scrollTop: dialog.scrollTop};
+      dialog.close();
+    });
+    window.addEventListener('afterprint', () => {
+      if (!printState) return;
+      const {dialog, focused, scrollTop}=printState;
+      printState=undefined;
+      if (!dialog.isConnected || dialog.open) return;
+      dialog.showModal();
+      if (dialog.contains(focused)) focused.focus({preventScroll: true});
+      dialog.scrollTop=scrollTop;
+    });
   }
 }

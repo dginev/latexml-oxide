@@ -19,3 +19,30 @@ button.ltx_endnote_ref {
 }
 .ltx_endnote_dialog::backdrop { background: rgb(0 0 0 / 45%); }
 .ltx_endnote_dialog > form { margin-block-start: .7rem; }
+
+@media print {
+  .ltx_endnote_dialog {
+    display: block;
+    position: static;
+    inline-size: auto;
+    max-inline-size: none;
+    max-block-size: none;
+    margin: 1em 0;
+    padding: 0;
+    overflow: visible;
+    border: 0;
+    background: transparent;
+    color: inherit;
+  }
+
+  .ltx_endnote_dialog::before {
+    content: attr(aria-label);
+    display: block;
+    font-weight: bold;
+  }
+
+  .ltx_endnote_dialog::backdrop,
+  .ltx_endnote_dialog > form {
+    display: none;
+  }
+}
