@@ -2,8 +2,7 @@
 
 Filed from the bulk ar5iv resync of 2026-12-16: every open ar5iv issue's paper regenerated on main 03d2208b811 and synced after an
 automatic gate (status, Errors, Fatals, strict scan, strict render, word loss: none worse), then the most-improved issues checked 1:1
-against their PDFs (agent_reports AR5IVCHK10, AR5IVCHK11, BULKHOLD). Each row below was observed on that main build, except
-ITEMTAGLINEHEIGHT (from issue #1209, main 74f8d6c69db).
+against their PDFs (agent_reports AR5IVCHK10, AR5IVCHK11, BULKHOLD). Each row below was observed on that main build.
 
 v0.8.1:
 
@@ -32,10 +31,6 @@ v0.8.1:
   - LIPICSCCS — [frontmatter] lipics-v2021: `\ccsdesc` entries lose their "→" and the "2012 ACM Subject Classification" heading, and
     "Related Version" sits behind one of twelve † notes (1912.06110, ar5iv issue 75; the `\acknowledgements` placement is
     LIPICSACKPOS); 2
-  - ITEMTAGLINEHEIGHT — [css] a list item's number (`span.ltx_tag_item`) sits outside the item's paragraph (`p.ltx_p`), so a site
-    stylesheet's `.ltx_p{line-height:1.5em}` raises every number above its text's baseline (issue #1209; reproduced with the
-    reporter's additional.css; both `div.ltx_page_main{line-height:1.5em}` and `.ltx_item>.ltx_tag{line-height:1.5em}` fix it).
-    Fix: make LaTeXML.css's item tag share its first line's line box; 1
 
 ## Notes
 

@@ -3758,6 +3758,71 @@ mod browser_render_eqn_tags {
   }
 }
 
+mod browser_render_item_tags {
+  //! Issue 1209 rendered at 1280/375 px under site stylesheets setting a line-height on `.ltx_p` (the reporter's
+  //! 1.5em, 2em, and 2em in RTL), `.ltx_para` and the page: each itemize/enumerate label (nested, custom, a tall
+  //! formula in the first line) shares its text's first baseline; a label before a display, or before a first
+  //! paragraph that makes no line and a display (`\item \mbox{} \[…\]`, `\item \hypertarget{ht}{} \begin{align}`),
+  //! keeps a line of its own, as pdflatex sets it. Opt-in and LOCAL like the guards above (Firefox too with
+  //! `LATEXML_FIREFOX`); the CI half is
+  //! `witnessed_css_delta::item_tag_first_baseline_delta_stays_present`.
+
+  const DOC: &str =
+    include_str!("../../tools/perfect_kernel/repros/lists/item_tag_first_baseline_1209.tex");
+
+  #[test]
+  fn item_tags_share_the_first_baseline() {
+    let Some(stdout) =
+      super::browser_harness::render_and_measure("1209", DOC, "measure_item_tags.js")
+    else {
+      return;
+    };
+    let v: serde_json::Value = serde_json::from_str(stdout.trim()).expect("parse JSON");
+    // Before (main 430465b5dde), Chrome: every label 3 px above its text under `.ltx_p{line-height:1.5em}`, 7 px
+    // under 2em, and the `\frac` item's 3.8 px with no site stylesheet (Firefox 0.5, 4.5 and 5.8 px).
+    for (key, run) in v.as_object().expect("engines x widths x sites") {
+      let items: Vec<(&str, Option<f64>, &str)> = run
+        .as_array()
+        .expect("items")
+        .iter()
+        .filter(|i| i["kind"] == "li")
+        .map(|i| {
+          (
+            i["label"].as_str().unwrap(),
+            i["diff"].as_f64(),
+            i["body"].as_str().unwrap_or(""),
+          )
+        })
+        .collect();
+      let labels: Vec<&str> = items.iter().map(|i| i.0).collect();
+      assert_eq!(
+        labels,
+        [
+          "•", "•", "•", "1.", "2.", "(a)", "(b)", "•", "3.", "4.", "5.", "6.", "7.", "(x)"
+        ],
+        "the itemize/enumerate labels ({key}): {stdout}"
+      );
+      for (label, diff, body) in &items {
+        match (*label, diff) {
+          // \item \[…\], \item \mbox{} \[…\] and \item \hypertarget{ht}{} \begin{align} (a first paragraph making no
+          // line): the label a full line above the display (-17 px, Chrome and Firefox); aligned by a first baseline
+          // it slid down beside it (`4.` -7.5; `5.` 0, level with the align's row)
+          ("3." | "4." | "5.", Some(d)) => {
+            assert!(*d < -12.0, "`{label}` beside its display ({key}): {stdout}")
+          },
+          // an empty \item: a label and no body
+          ("7.", d) => assert!(d.is_none(), "the empty item has a body ({key}): {stdout}"),
+          (_, Some(d)) => assert!(
+            d.abs() <= 1.0,
+            "`{label}` is {d} px off the baseline of `{body}` ({key}): {stdout}"
+          ),
+          (_, None) => panic!("`{label}` has no body ({key}): {stdout}"),
+        }
+      }
+    }
+  }
+}
+
 mod browser_render_eqn_rows_in_cells {
   //! Issue #972 rendered at 1280/768/375 px (reporter nasser1's longtable `p{}` MWE and its siblings: a tabular `p{}`,
   //! `m{}`/`b{}` cells, `align*`/`gather*`/`eqnarray*` in a cell, a `\parbox`): a display in an inline context is written

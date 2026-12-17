@@ -2081,6 +2081,28 @@ mod witnessed_css_delta {
   }
 
   #[test]
+  fn item_tag_first_baseline_delta_stays_present() {
+    // Issue 1209: an item's paragraph aligns by its first baseline, so its tag shares that line under a site's
+    // `.ltx_p{line-height:1.5em}` (Chrome 3 px, Firefox 0.5 px high before); behind @supports, as a browser
+    // without baseline-source aligns an inline-block by its last line; a first `.ltx_p` that is empty
+    // (`\item \mbox{} \[…\]`) or holds only an empty anchor before a display (`\item \hypertarget{ht}{}
+    // \begin{align}`) keeps the top, its label on a line above the display. The browser half is
+    // `cluster_cli::browser_render_item_tags`.
+    let css = bundled_latexml_css();
+    assert!(
+      css.contains("issue 1209")
+        && css.contains(
+          "@supports (baseline-source:first) {\n  \
+           .ltx_item .ltx_tag + .ltx_para:has(> .ltx_p:first-child:not(:empty))\
+           :not(:has(> .ltx_p:first-child > .ltx_anchor:empty:last-child)\
+           :has(> .ltx_p:first-child + :is(.ltx_equation, .ltx_equationgroup))) {\n    \
+           vertical-align:baseline; baseline-source:first; } }"
+        ),
+      "LaTeXML.css lost the issue 1209 rule: an item's tag rides above its text under a site line-height"
+    );
+  }
+
+  #[test]
   fn framed_verbatim_responsive_delta_stays_present() {
     let css = bundled_latexml_css();
     assert!(
