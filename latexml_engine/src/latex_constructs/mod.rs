@@ -4862,10 +4862,12 @@ pub fn define_new_theorem(
       digest_str,
     )))?];
     // …and thm-kv's local post-head hook, last (thm-patch.sty:60 `\thmt@local@postheadhook`): the `label=` key's
-    // `\label` (thm-kv.sty:485-487, `thmtools_use_keys`)
+    // `\label` (thm-kv.sty:485-487, `thmtools_use_keys`), its literal `\label{<key>}` read by the current `\label`: an
+    // `Invocation!` put the key in cleveref's `[type]` (KNOWN_PERL_ERRORS #285; 1912.06110, 2012.14823, 2601.18602)
     if let Some(Stored::Tokens(label)) = lookup_value("thmt_local_label") {
       assign_value("thmt_local_label", Stored::None, None);
-      digested.push(digest(Invocation!(T_CS!("\\label"), vec![label]))?);
+      let call = typed_label(T_CS!("\\label"), None, label);
+      digested.push(digest(Tokens::new(call))?);
     }
     // …and thm-restate's `restate=<name>` (thm-restate.sty:198-215, the same hook): the theorem is stored for
     // `\<name>` as `{restatable}` stores it (thm_restate_sty.rs `\lx@thm@restate@store`, with the theorem's other

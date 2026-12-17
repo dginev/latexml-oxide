@@ -3274,7 +3274,8 @@ fn cite_prints_keys(bibrefs: &str) -> Result<()> {
 /// caption's `\@captionof@postlabel`; algorithm2e's procedure caption), which read the optional type themselves:
 /// `<label>{<key>}`, after `\lx@label@type{<type>}` when a type was given (cleveref.sty `\label[type]`,
 /// KNOWN_PERL_ERRORS #998). An absent or blank type adds no token to the caption's text, which other code re-reads
-/// and scans.
+/// and scans. With no type it is the literal `\label{<key>}` a package writes (listings.sty:1641, thm-kv.sty:486), for
+/// the current `\label` to read as TeX does, cleveref's `\label[type]` included (KNOWN_PERL_ERRORS #285).
 pub fn typed_label(label: Token, ty: Option<Tokens>, key: Tokens) -> Vec<Token> {
   let mut tokens = label_type(ty);
   tokens.extend([label, T_BEGIN!()]);

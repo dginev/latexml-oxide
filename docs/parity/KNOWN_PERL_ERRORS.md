@@ -8280,7 +8280,8 @@ Trigger: `\usepackage{listings}\usepackage{cleveref}` + `\begin{lstlisting}[capt
 How,label=lst:T] x = 1 \end{lstlisting}` — Perl `labels="LABEL:"`, pdflatex "Listing 1: Example of
 How" referable as `lst:T`. In Rust the real `\label` then read the caption's expansion as its
 argument: 4 "cannot be a definition's name" errors and no `<caption>`. Rust (batch 56jw): literal
-`\label{<label>}` tokens (`listings_sty.rs` `lst_process_display_with`). ualberta 16 → 0 errors
+`\label{<label>}` tokens (`listings_sty.rs` `lst_process_display_with`; latex_constructs `typed_label`, which
+thmtools' `label=` theorem key shares, #857). ualberta 16 → 0 errors
 (recall 83.9 → 95.7 %), unbtex-example 22 → 2; empty listing labels restored in regulatory-en/-nl
 (5 each, zref-clever), elteiktdk_en/_hu and elteikthesis_en/_hu (2 each). Repro
 `tools/perfect_kernel/repros/captions-floats/listings_label_under_cleveref.tex`; guard
@@ -15728,10 +15729,14 @@ Trigger: `\usepackage{amsthm,thmtools}\newtheorem{example}{Example}` … `\begin
 
 Rust (68w, latex_constructs `thmtools_use_keys`, the native theorem's properties under thmtools'
 `thmtools_thmuse_keys`): the three keys in order as `\kvsetkeys` reads them; the label digested after the head hooks
-(thm-patch.sty:60's local post-head hook); `continues=` numbers the theorem by `\ref` to the label it continues, in its
-tags and title, without stepping the counter, and `\thmcontinues` is the package's. thm-restate's `restate=` key is not
-handled (3 papers in the cluster). Witnesses 2002.09876, 2409.14881, 2103.08319, 2201.10483, 2212.00936; repro
-package-bindings/thmtools_keyval_optional_argument; guard
+(thm-patch.sty:60's local post-head hook) as the literal `\label{<key>}` thm-kv.sty:486 writes, so cleveref's
+`\label[type]` reads it as TeX does (an `Invocation` put the key in the type, the theorem labelled `LABEL:` — #285's
+trap; RESTATELABEL, 1912.06110, 2012.14823, 2601.18602, guard
+`perfect_kernel_batchrestatelabel::thmtools_label_key_under_cleveref_labels_the_theorem`); `continues=` numbers the
+theorem by `\ref` to the label it continues, in its tags and title, without stepping the counter, and `\thmcontinues` is
+the package's. thm-restate's `restate=` key stores the theorem as `{restatable}` does (77v, guard
+`perfect_kernel_batch77v::thmtools_restate_key`). Witnesses 2002.09876, 2409.14881, 2103.08319, 2201.10483, 2212.00936;
+repro package-bindings/thmtools_keyval_optional_argument; guard
 `perfect_kernel_batch68w::thmtools_keyval_optional_argument_sets_label_name_continues`.
 
 ## 858. `\DeclareGraphicsRule` digests its arguments, so a rule's extension is typeset
