@@ -1,0 +1,27 @@
+% witness: arXiv 2604.12359 (`\zcref{fig:alpha_effect}`, a figure of two subfigures: pdflatex "Figure 3", r0 "Section 3")
+% oracle:  pdflatex 0 errors (two runs); "See figure 1, figure 1b, table 1, table 2, table 2a, section 1, footnote 1,
+%          footnote a."
+% engines: rust ZREFCLEVER r0 = "See section 1, figure 1b, table 1, section 2, table 2a, section 1, section 1, section a."
+% expect:  0 errors; the label after a float's caption that follows its sub-floats, and a label in a footnote's text,
+%          take the type of `\@currentcounter` there: the float's, `footnote`/`mpfootnote` (latex.ltx:17391-17396,
+%          :17664, :16350)
+% status:  RED (ZREFCLEVER r0) -> GREEN (ZREFCLEVER r1)
+\documentclass{article}
+\usepackage{subcaption}
+\usepackage{zref-clever}
+\begin{document}
+\section{A}\label{sec:a}
+\begin{figure}\centering
+\begin{subfigure}{.4\textwidth}Y\caption{s}\label{sf:a}\end{subfigure}
+\begin{subfigure}{.4\textwidth}Z\caption{t}\label{sf:b}\end{subfigure}
+\caption{Both}\label{fig:b}\end{figure}
+\begin{table}\caption{Top}\label{tab:a}
+\begin{subtable}{.4\textwidth}W\caption{u}\label{st:a}\end{subtable}\end{table}
+\begin{table}\begin{subtable}{.4\textwidth}V\caption{v}\label{st:b}\end{subtable}
+\caption{Bottom}\label{tab:b}\end{table}
+X\footnote{N\label{fn:a}}
+\begin{minipage}{3cm}Z\footnote{M\label{mfn:a}}\end{minipage}
+
+See \zcref{fig:b}, \zcref{sf:b}, \zcref{tab:a}, \zcref{tab:b}, \zcref{st:b}, \zcref{sec:a}, \zcref{fn:a},
+\zcref{mfn:a}.
+\end{document}

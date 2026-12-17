@@ -3470,6 +3470,123 @@ pub fn external_ref_properties_with(
   }
 }
 
+/// The properties of a label's constructor that gives the labelled object a reference package's tags
+/// ([`label_tags_into_object`]): the tags, and the counter step the label follows, as `\lx@label` keeps it.
+pub fn label_tags_properties(tags: Vec<Digested>) -> SymHashMap<Stored> {
+  let mut props = stored_map!("label_tags" => Stored::VecDigested(tags),
+    "alignmentSkippable" => true, "alignmentPreserve" => true);
+  // (the object `\lx@label` names after a raw step, `current_raw_refstep`; 2506.01072, 2505.20088)
+  if let Some(step) = current_raw_refstep() {
+    props.insert("raw_refstep_tags", Stored::Digested(step.tags));
+    props.insert("raw_refstep_serial", Stored::Int(step.serial));
+  }
+  if label_follows_an_undone_step() {
+    props.insert("after_undone_step", Stored::Bool(true));
+  }
+  props
+}
+
+/// The object a label names (found as `\lx@label` finds it, `Document::float_to_label_scoped`) takes a reference
+/// package's tags (`label_tags`, one per role of `roles`), added to its `ltx:tags`; a tag of a role it has is replaced
+/// where `replace` (cleveref's `\label[<type>]`), kept otherwise (zref-clever: the object's first label names it).
+/// OXIDIZED_DESIGN_DIVERGENCES #1309.
+pub fn label_tags_into_object(
+  document: &mut Document,
+  props: &SymHashMap<Stored>,
+  roles: &[&str],
+  replace: bool,
+) -> Result<()> {
+  let Some(Stored::VecDigested(tags)) = props.get("label_tags") else {
+    return Ok(());
+  };
+  let raw_step = raw_refstep_of(props);
+  let after_undone_step = matches!(props.get("after_undone_step"), Some(Stored::Bool(true)));
+  let Some(savenode) =
+    document.float_to_label_scoped(raw_step.as_ref().map(|step| step.serial), after_undone_step)
+  else {
+    return Ok(());
+  };
+  // (numbered first, as `\lx@label` numbers it: cleveref's `\label` gives the type before the label;
+  // 2506.01072 `\newtcbtheorem`, 2505.20088 `[auto counter]`)
+  if let Some(step) = raw_step {
+    document.take_raw_refstep_number(&step.tags, step.serial)?;
+  }
+  let target = document.get_node().clone();
+  for (role, tag) in roles.iter().zip(tags.iter()) {
+    let xpath = s!("ltx:tags/ltx:tag[@role='{role}']");
+    let olds = document.findnodes(&xpath, Some(&target));
+    // A form the object's own type has no name for (its empty tag removed: a tcolorbox counter, numbered by the
+    // box's raw step, `\newtcbtheorem[crefname={theorem}{theorems}]` with `label type=<box>`, tcolorbox.sty:2270,
+    // :955-968; 2506.01072) is the label's type's.
+    if olds.is_empty() {
+      if let Some(tags_node) = document
+        .findnodes("ltx:tags", Some(&target))
+        .into_iter()
+        .next()
+      {
+        let before = tags_node.get_child_nodes();
+        document.set_node(&tags_node);
+        document.absorb(tag, None)?;
+        for new in tags_node.get_child_nodes() {
+          if !before.contains(&new) {
+            remove_if_empty_held(document, new);
+          }
+        }
+      }
+      continue;
+    }
+    if !replace {
+      continue;
+    }
+    for mut old in olds {
+      let Some(tags_node) = old.get_parent() else {
+        continue;
+      };
+      // The new tag in the old one's place; a form the type has no name for (an empty tag, removed) leaves none.
+      let before = tags_node.get_child_nodes();
+      document.set_node(&tags_node);
+      document.absorb(tag, None)?;
+      for mut new in tags_node.get_child_nodes() {
+        if !before.contains(&new) {
+          new.unlink_node();
+          old.add_prev_sibling(&mut new).ok();
+          remove_if_empty_held(document, new);
+        }
+      }
+      document.remove_node(old);
+    }
+  }
+  // The object's own number in the tags' number forms: its refnum's content where the forms were built with the mark
+  // (`\lx@cref@numbermark`, cleveref_sty.rs `cref_number`), as a `\tag{$\mathrm{P}$}`'s "P" (2609.28438's
+  // `\label[prob]` under `\crefformat{prob}{prob.~(#2#1#3)}`: "prob. (P)"), which no counter holds.
+  let number = document
+    .findnodes("ltx:tags/ltx:tag[@role='refnum']", Some(&target))
+    .into_iter()
+    .next()
+    .map(|refnum| refnum.get_child_nodes())
+    .unwrap_or_default();
+  for mut mark in document.findnodes(
+    "ltx:tags/ltx:tag//ltx:text[@class='ltx_cref_number_mark']",
+    Some(&target),
+  ) {
+    document.append_clone(&mut mark, number.clone())?;
+    document.unwrap_nodes(mark)?;
+  }
+  document.set_node(&savenode);
+  Ok(())
+}
+
+/// Removes `tag`, a label's tag [`label_tags_into_object`] put in place, when it typeset nothing — unless it holds
+/// diagnostics (an empty held tag, base_utilities `note_empty_held_tag`), which a label's tags, put in place where the
+/// label is read, may hold after their target closed (a `\label[<type>]` in a caption: the float already closed; guard
+/// `perfect_kernel_batch77s::label_type_in_caption_text`): the document's end ties those to the target's labels and
+/// removes them (`settle_held_tags`).
+fn remove_if_empty_held(document: &mut Document, tag: Node) {
+  if tag.get_name() == "tag" && tag.get_first_child().is_none() && !tag.has_attribute("_deferred") {
+    document.remove_node(tag);
+  }
+}
+
 #[cfg(test)]
 mod held_tag_role_order {
   use super::{held_tag_roles, pin};

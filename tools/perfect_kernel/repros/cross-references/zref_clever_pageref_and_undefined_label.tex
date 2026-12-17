@@ -1,0 +1,11 @@
+% witness: arXiv 2601.16039 (`\zcpageref[nocap]{sec:depS}`)
+% oracle:  pdflatex 0 errors (two runs); "P page 1; U ??." and "LaTeX Warning: Reference `nope' on page 1 undefined"
+% engines: rust MAIN1348 = "P ??; U ??."; Perl 0.8.8 Error:undefined:\zcpageref, \zcref
+% expect:  0 errors; `\zcpageref` is `\zcref` ("section 1"; LaTeXML has no pages, as `\cpageref` is `\cref`); an
+%          undefined label is the kernel's missing target, as `\ref`'s: Warning:expected:ids, "LABEL:nope"
+% status:  RED (MAIN1348) -> GREEN (ZREFCLEVER; the page a divergence, OXIDIZED_DESIGN_DIVERGENCES #1309)
+\documentclass{article}\usepackage{amsthm}\usepackage{hyperref}\usepackage{zref-clever}
+\begin{document}
+\section{A}\label{sec:a}
+P \zcpageref{sec:a}; U \zcref{nope}.
+\end{document}

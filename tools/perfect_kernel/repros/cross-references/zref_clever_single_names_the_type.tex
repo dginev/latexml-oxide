@@ -1,0 +1,11 @@
+% witness: latexml-oxide issue 1343 (the user's report); arXiv 2607.04828 (150 "??" from 146 `\zcref`)
+% oracle:  pdflatex 0 errors (two runs); "See section 1."
+% engines: rust MAIN1348 = "See ??." (zref's `\Z@R@sec:a` only an `.aux` round trip defines, zref-base.sty:588-590);
+%          Perl 0.8.8 Error:undefined:\zcref (no binding)
+% expect:  0 errors; "See section 1." (tags `zcname`, `zcnum` on the section)
+% status:  RED (MAIN1348) -> GREEN (ZREFCLEVER, OXIDIZED_DESIGN_DIVERGENCES #1309)
+\documentclass{article}\usepackage{amsthm}\usepackage{hyperref}\usepackage{zref-clever}
+\begin{document}
+\section{A}\label{sec:a}
+See \zcref{sec:a}.
+\end{document}

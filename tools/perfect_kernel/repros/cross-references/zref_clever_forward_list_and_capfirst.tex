@@ -1,0 +1,13 @@
+% witness: arXiv 2607.04828, 2601.16039 (47 multi-label `\zcref`), 2604.09135
+% oracle:  pdflatex 0 errors (two runs); "See sections 1 and 2 and Equation (1)."
+% engines: rust MAIN1348 = "See ?? and ?? and ??."; Perl 0.8.8 Error:undefined:\zcref
+% expect:  0 errors; forward references resolve: the list names its type in the plural, joined by english `pairsep`;
+%          `S` capitalises; the equation's number inside its `refbounds-first-sg`
+% status:  RED (MAIN1348) -> GREEN (ZREFCLEVER)
+\documentclass{article}\usepackage{amsthm}\usepackage{hyperref}\usepackage{zref-clever}
+\begin{document}
+See \zcref{sec:a,sec:b} and \zcref[S]{eq:x}.
+\section{A}\label{sec:a}
+\begin{equation}x\label{eq:x}\end{equation}
+\section{B}\label{sec:b}
+\end{document}

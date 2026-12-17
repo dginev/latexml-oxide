@@ -417,6 +417,7 @@ pub mod xkeymask_sty;
 pub mod xltabular_sty;
 pub mod xr_sty;
 pub mod xwatermark_sty;
+pub mod zref_clever_sty;
 
 /// Type of a binding loader fn — matches the return type of every
 /// `*::load_definitions` in this crate.
@@ -995,6 +996,7 @@ pub const BINDINGS: &[(&str, &str, BindingLoader)] = &[
   ("ws-rv9x6", "cls", ws_procs_cls::load_definitions),
   ("ws-procs9x6", "cls", ws_procs_cls::load_definitions),
   ("ws-procs961x669", "cls", ws_procs_cls::load_definitions),
+  ("zref-clever", "sty", zref_clever_sty::load_definitions),
 ];
 
 /// Runtime lookup: route `filename` (e.g. `"MnSymbol.sty"`) through its

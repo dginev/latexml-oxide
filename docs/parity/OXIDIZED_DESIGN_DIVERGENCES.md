@@ -16367,8 +16367,8 @@ default `\labelcref` format for a type whose `\crefmultiformat` the document set
 {#2#1#3}`: "1"), 2312.00252 (`#2Equation~#1#3`), 2406.15983 (formats in a `.sty`: "Equation 2").
 
 Under `\label[<type>]` (`\lx@cleverref@labeltype`, placed on the object the label names as the kernel's `\lx@label`
-places it, `Document::float_to_label_scoped`: after a closed float, an inner equation or a `\footnote`, the object
-whose step is in scope) the label type's forms replace the object's (names, `creflabel`, the
+places it, `Document::float_to_label_scoped`, by sect11.rs `label_tags_into_object`, which zref-clever's binding
+shares: after a closed float, an inner equation or a `\footnote`, the object whose step is in scope) the label type's forms replace the object's (names, `creflabel`, the
 document's formats; an empty one, a plain label format or no format of the document's, removes the object's), with the
 object's own number (`\@currentlabel`, `cleveref_label_number`: cleveref.sty:82-96 changes the type of the label it
 writes, not its number): an equation labelled `[lemma]` under `\crefformat{lemma}{Lem.~#2#1#3}` is "Lem. 1".
@@ -16379,7 +16379,9 @@ for that target: the format in force at the target prints, where pdflatex prints
 (rev78j2's t1, a `\crefformat` redefined mid-document: ours "C2", "B1", pdflatex "B2", "C1"). Not modelled: `\crefrangeformat`/`\Crefrangeformat` (a range's format holds both numbers,
 `\crefstripprefix{#1}{#2}` in 1409.7964 and 1603.08012, which a tag form at one target cannot carry: `\crefrange` keeps
 `creftypeplural~creflabel` to `creflabel`), `\labelcrefmultiformat`, cleveref's grouping of a `\cref` list by type and
-its range compression (`\cref{e3,e1,e2}`: pdflatex "eqs. (1) to (3)", ours in the order given). The forms are copies
+its range compression (`\cref{e3,e1,e2}`: pdflatex "eqs. (1) to (3)", ours in the order given); zref-clever's `\zcref`,
+which shares this model (#1309), likewise models no `sort`, `comp`, `range` (a list's runs of one type it does name
+once each), `ref=title`, `note=` or `nameinlink`. The forms are copies
 at every target (an `\ensuremath{(#2#1#3)}` format's math in each equation's `ltx:tags`, which takes the first math ids:
 1905.03839's `Ch1.E1.m1` is `m8`); a stored tag with markup is its copy (latexml_post scan.rs `has_markup`, Perl
 Scan.pm:269 `cleanNode`), so a reference prints the tag's math as a formula ("(P1)" for `\tag{$\mathrm{P_1}$}`, where its

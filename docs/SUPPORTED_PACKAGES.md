@@ -267,7 +267,7 @@ raw mode.
 | `ws-procs9x6` | `.cls` | contributed | *alias of* `ws-rv9x6.cls` |
 | `ws-rv9x6` | `.cls` | contributed |  |
 
-## Packages (703)
+## Packages (704)
 
 | Name | Kind | Support | Note |
 |---|---|---|---|
@@ -974,6 +974,7 @@ raw mode.
 | `xy` | `.sty` | ported, raw + overrides |  |
 | `xypic` | `.sty` | ported |  |
 | `yfonts` | `.sty` | ported |  |
+| `zref-clever` | `.sty` | contributed, raw + overrides |  |
 
 ## Other binding files (engine pools, encodings, language and font-map files, TeX code files) (119)
 

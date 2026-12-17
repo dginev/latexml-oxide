@@ -3451,7 +3451,9 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // (FIGNUM 225 -> 224: `\@captype` read through one helper, `current_captype`)
   // (C1BYTEACTIVE r1, 224 -> 225: `active_character_latex_name` is latex.ltx's `\string#1` under `\escapechar=-1`,
   // whose result depends on the catcode: an active character names its control symbol, :1287-1297, :1343-1349)
-  ("latexml_engine/src/latex_constructs/mod.rs", 225),
+  // (ZREFCLEVER r1, 225 -> 227: `set_footnote_current_counter` reads the note's braced `{<type>}` ahead, its catcode
+  // telling a braced argument, and compares the type, a name as Perl's `ToString($_[2])` reads it, with `footnote`)
+  ("latexml_engine/src/latex_constructs/mod.rs", 227),
   // (ENDXREDEF, 8 -> 9: `FLOAT_CLOSERS`, the closers a raw `\endX` names, by name as the let reroutes the name)
   ("latexml_engine/src/latex_constructs/sect01.rs", 9),
   // (REGCDE -2: the walk's `\@preamblecmds` `\let` moved to core `preamble_commands`)

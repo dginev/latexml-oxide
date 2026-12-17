@@ -197,6 +197,7 @@ pub(crate) fn load() -> Result<()> {
   // (2201.11330's `\caption{…}\footnote{… seconds.\\ calls: …}` in {xltabular}) ended the row there, the table lost.
   before_digest => {
     take_note_series()?;
+    set_footnote_current_counter()?;
     neutralize_font();
     Let!("\\\\", "\\@normalcr");
     digest(Tokens!(T_CS!("\\lx@note@line")))?;
@@ -260,6 +261,7 @@ pub(crate) fn load() -> Result<()> {
   sizer      => sub[_whatsit] { Ok(out_of_line_size()) },
   before_digest => {
     take_note_series()?;
+    set_footnote_current_counter()?;
     Let!("\\\\", "\\@normalcr"); // (`\@parboxrestore`, as `\lx@note`'s)
     digest(Tokens!(T_CS!("\\lx@note@line")))?;
     digest(Tokens!(T_CS!("\\lx@note@reset")))?;
@@ -296,6 +298,7 @@ pub(crate) fn load() -> Result<()> {
     take_note_series()?;
     neutralize_font();
     begin_mode("inline_internal_vertical")?;
+    set_footnote_current_counter()?;
     Let!("\\\\", "\\@normalcr"); // (`\@parboxrestore`, as `\lx@note`'s)
     digest(Tokens!(T_CS!("\\lx@note@line")))?;
     digest(Tokens!(T_CS!("\\lx@note@reset")))?;
@@ -322,6 +325,7 @@ pub(crate) fn load() -> Result<()> {
     take_note_series()?;
     neutralize_font();
     begin_mode("inline_internal_vertical")?;
+    set_footnote_current_counter()?;
     Let!("\\\\", "\\@normalcr"); // (`\@parboxrestore`, as `\lx@note`'s)
     digest(Tokens!(T_CS!("\\lx@note@line")))?;
     digest(Tokens!(T_CS!("\\lx@note@reset")))?;

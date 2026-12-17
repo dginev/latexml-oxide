@@ -1,0 +1,19 @@
+% witness: review probe z33 of ZREFCLEVER r1 (two types named alike by `\zcRefTypeSetup`)
+% oracle:  pdflatex 0 errors (two runs); "See result 1, result 1, and result 2."
+% engines: rust ZREFCLEVER r1 = "See results 1, 1 and 2." (runs keyed by the printed names); MAIN1348 = "See ??, ??
+%          and ??."
+% expect:  0 errors; a run is of one type (the label's `zctype` tag), not of one printed name
+% status:  RED (ZREFCLEVER r1) -> GREEN (ZREFCLEVER r2)
+\documentclass{article}
+\usepackage{amsthm}
+\usepackage{zref-clever}
+\newtheorem{theorem}{Theorem}
+\newtheorem{claim}{Claim}
+\zcRefTypeSetup{theorem}{name-sg=result,name-pl=results}
+\zcRefTypeSetup{claim}{name-sg=result,name-pl=results}
+\begin{document}
+\begin{theorem}\label{th:a}T\end{theorem}
+\begin{claim}\label{cl:a}C\end{claim}
+\begin{theorem}\label{th:b}T\end{theorem}
+See \zcref[nosort]{th:a,cl:a,th:b}.
+\end{document}
