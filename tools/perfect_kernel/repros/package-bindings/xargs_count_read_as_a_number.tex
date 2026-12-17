@@ -1,0 +1,30 @@
+% witness: 2207.03859 (`\newcommandx{\propmap}[1 ]{\mathrm{T}_{#1}}`)
+% oracle:  pdflatex 6 errors, at \xh, \xj and \xk-\xm (xargs.sty:218-221 reads the count as a TeX number,
+%          `\xargs@max=#2 `, or LaTeX's `\@argdef`; [10] is "Illegal number, treated as zero" (:222-228), and then the
+%          default 1=a and \xj's 2=b are "Illegal argument label" (:115-124); the keys 10, 01, 0 are no label, only 1-9
+%          are (:137-141), each "Illegal key or argument label" (:144-155)); "A[u] B[d—v] C[w—e] D(p—q) E¡r¿ Ff—s
+%          Gt:body. H[h]x I[y] J[k] K[l] L[m]"
+% engines: perl 0 errors, `[1 ]` read as 1 (Perl's numeric conversion; its F is "1=f—s", KNOWN_PERL_ERRORS #1304);
+%          rust MAIN1344 Fatal:Document:Generic(ParseIntError) at `[1 ]`, 0 Errors, no output; FATALSOFT ea86a5633f1
+%          no "Illegal argument label" Error; FATALSOFT cece7ed210c "Illegal argument label" for 10
+% expect:  3 errors (1 "Illegal number, treated as zero", 2 "Illegal argument label") and 3 keyval Warnings for
+%          10, 01, 0 (xargs's 3 "Illegal key" Errors are row XARGSILLEGALKEY); the text as the PDF's (G's `t` bold)
+% status:  GREEN (FATALSOFT)
+\documentclass{article}
+\usepackage{xargs}
+\newcommandx{\xa}[1 ]{[#1]}
+\newcommandx{\xb}[2][1=d]{[#1|#2]}
+\newcommandx{\xc}[ 2 ][2=e]{[#1|#2]}
+\newcommandx{\xd}[2]{[#1|#2]}
+\renewcommandx{\xd}[2 ]{(#1|#2)}
+\providecommandx{\xe}[1 ]{<#1>}
+\DeclareRobustCommandx{\xf}[2 ][1=f]{{#1|#2}}
+\newenvironmentx{xg}[1 ]{\textbf{#1}:}{.}
+\newcommandx{\xh}[10][1=a]{[h]}
+\newcommandx{\xj}[1][2=b]{[#1]}
+\newcommandx{\xk}[1][10=b]{[#1]}
+\newcommandx{\xl}[1][01=a]{[#1]}
+\newcommandx{\xm}[1][0=b]{[#1]}
+\begin{document}
+A\xa{u} B\xb{v} C\xc{w} D\xd{p}{q} E\xe{r} F\xf{s} G\begin{xg}{t}body\end{xg} H\xh{x} I\xj{y} J\xk{k} K\xl{l} L\xm{m}
+\end{document}

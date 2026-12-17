@@ -325,6 +325,17 @@ impl AsRef<str> for TeXString {
   fn as_ref(&self) -> &str { &self.0 }
 }
 
+/// A macro parameter character as a definition reads it: a catcode-6 `#`, or a control sequence `\let` to one
+/// (tex.web `get_next` gives `cur_cmd=mac_param` by meaning; ctexart.cls L1194 `\c_parameter_token 1`).
+pub fn is_parameter_token(t: &Token) -> bool {
+  t.get_catcode() == Catcode::PARAM
+    || (t.get_catcode().is_active_or_cs()
+      && crate::state::with_meaning(
+        t,
+        |m| matches!(m, Some(crate::common::store::Stored::Token(l)) if l.get_catcode() == Catcode::PARAM),
+      ))
+}
+
 impl Tokens {
   /// Create a Tokens object from a `Vec` of individual `Token`
   pub fn new(tokens: Vec<Token>) -> Self { Tokens(tokens) }
@@ -775,14 +786,7 @@ impl Tokens {
     // the CS spelling to survive catcode changes) — without this, the CS
     // leaks literally into hook names → `\csname __hook package/#…` errors
     // across the 50-doc ctex family.
-    let is_param_tok = |t: &Token| {
-      t.get_catcode() == Catcode::PARAM
-        || (t.get_catcode().is_active_or_cs()
-          && crate::state::with_meaning(t, |m| {
-            matches!(m, Some(crate::common::store::Stored::Token(l))
-                        if l.get_catcode() == Catcode::PARAM)
-          }))
-    };
+    let is_param_tok = is_parameter_token;
     while let Some(mut t) = toks.pop_front() {
       if t.get_catcode() != Catcode::PARAM && is_param_tok(&t) {
         t = T_PARAM!();

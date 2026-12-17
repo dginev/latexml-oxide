@@ -596,6 +596,9 @@ mod perfect_kernel_batchf1;
 mod perfect_kernel_batchfa5altonly;
 /// FAICONS: a FontAwesome icon's unmapped-glyph Warning (ar5iv issue 512).
 mod perfect_kernel_batchfaicons;
+/// FATALSOFT: parameters numbered as tex.web §476 numbers them, an Error each (KNOWN_PERL_ERRORS #1462); the kernel's
+/// `\in@`; xargs's count read as a TeX number.
+mod perfect_kernel_batchfatalsoft;
 mod perfect_kernel_batchfb2a;
 mod perfect_kernel_batchfb2b2;
 mod perfect_kernel_batchfb2b3;

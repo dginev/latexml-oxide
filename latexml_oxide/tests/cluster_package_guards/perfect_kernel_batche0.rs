@@ -2162,7 +2162,9 @@ const TOKEN_READS: &[(&str, usize)] = &[
   ("rest /defs/tags_refnums.rs", 0),
   // (CRASH397B +2: `defined_cs` skips space tokens and takes a CS or active character, by catcode: tex.web §1215's
   // `get_r_token`, a kernel scan, not a frontmatter decision)
-  ("rest /fonts_defs.rs", 14),
+  // (FATALSOFT 14 -> 22: `def_parameters_in_order` and `number_def_parameters` read a definition's parameter text by
+  // catcode, tex.web §476's numbering of its `#`s, a kernel scan, not a frontmatter decision)
+  ("rest /fonts_defs.rs", 22),
   ("rest /math_cleanup.rs", 0),
   ("rest /misc.rs", 14),
   ("rest /mod.rs", 0),

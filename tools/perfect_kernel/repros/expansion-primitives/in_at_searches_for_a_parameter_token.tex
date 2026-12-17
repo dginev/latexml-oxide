@@ -1,0 +1,14 @@
+% witness: 2412.11450 (an `\xpatchcmd` replacement `{\changeBibColor{#2}\item}` run as text: `\in@{#2}{…}`)
+% oracle:  pdflatex 1 error ("! Parameters must be numbered consecutively." for D's `##`, the kernel's
+%          `\def\in@@##1#1{}`, latex.ltx:12880); "AY BN CY DY"
+% engines: perl Fatal:expected:#3 "Parameters for '\in@@' not in order in #1#2#2#3\in@@" (its `\in@`, latex_constructs.pool.ltxml:5692, is the old `\def\in@@##1#1##2##3\in@@`: `#1#2#2#3`
+%          for C); rust MAIN1344 Fatal:ParamSpec:Expected at \in@@, "AY BN C"
+% expect:  1 error (Error:expected:#2, D's), 0 warnings; "AY BN CY DY"
+% status:  GREEN (FATALSOFT)
+\documentclass{article}
+\makeatletter
+\def\test#1{\in@{#1}{abc}\ifin@ Y\else N\fi}
+\makeatother
+\begin{document}
+A\test{b} B\test{d} C\test{#2} D\test{##}
+\end{document}

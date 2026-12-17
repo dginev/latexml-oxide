@@ -453,11 +453,11 @@ LoadDefinitions!({
   \def\zh{\ltj@dimen@zh}%
   \def\ltj@zw{\ltj@dimen@zw}%
   \def\ltj@zh{\ltj@dimen@zh}%
-  \def\ltjgetparameter##1{\z@}%
-  \def\ltjsetparameter##1{}%
+  \def\ltjgetparameter#1{\z@}%
+  \def\ltjsetparameter#1{}%
 }
 \AddToHook{package/lltjfont/after}{%
-  \DeclareRobustCommand\fontfamily[1]{\edef\f@family{##1}}%
+  \DeclareRobustCommand\fontfamily[1]{\edef\f@family{#1}}%
   % lltjfont.sty:384's kanji selection reads LuaTeX's font tables, which the bridge has not (kksymbols-doc)
   \RemoveFromHook{selectfont}[luatexja]%
 }

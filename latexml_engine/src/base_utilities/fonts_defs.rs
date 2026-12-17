@@ -1,6 +1,8 @@
 //! Shared Rust helpers: text-mode re-entry, `neutralize_font`, font and encoding names, `today`, `\def` parameter
 //! parsing, box classes.
 
+use latexml_core::tokens::is_parameter_token;
+
 use super::*;
 
 //======================================================================
@@ -215,50 +217,29 @@ pub fn defined_cs_with_parameters(arg: &Tokens) -> Result<Option<(Token, Option<
 }
 
 pub fn parse_def_parameters(cs: &Token, params_in: Tokens) -> Result<Option<Parameters>> {
-  let mut tokens: VecDeque<Token> = VecDeque::from(params_in.pack_parameters()?.unlist());
+  // (the text in order, as almost every one is, is packed as it is)
+  let numbered = if def_parameters_in_order(params_in.unlist_ref()) {
+    params_in
+  } else {
+    number_def_parameters(cs, params_in)?
+  };
+  let mut tokens: VecDeque<Token> = VecDeque::from(numbered.pack_parameters()?.unlist());
   // Now, recognize parameters and delimiters.
   let mut params = Vec::new();
-  let mut n = 0;
-  while let Some(mut t) = tokens.pop_front() {
+  while let Some(t) = tokens.pop_front() {
     let cc = t.get_catcode();
     if cc == Catcode::PARAM || cc == Catcode::ARG {
+      // (`number_def_parameters` numbered them in order, and packed each `#n` is the n-th CC_ARG token: a CC_PARAM
+      // left is the text's last token)
       if cc == Catcode::PARAM {
-        if tokens.is_empty() {
-          // Special case: lone # NOT following a numbered parameter
-          // Note that we require a { to appear next, but do NOT read it!
-          params.push(Parameter::new(
-            Cow::Borrowed("RequireBrace"),
-            Cow::Borrowed("RequireBrace"),
-            None,
-          )?);
-          break;
-        } else {
-          n += 1;
-          if let Some(t_next) = tokens.pop_front() {
-            t = t_next;
-          } else {
-            unreachable!("tokens.is_empty() was false, so pop_front must return Some");
-          }
-        }
-      } else {
-        // CC_ARG case, keep looking at this token
-        n += 1;
-      }
-      if n > 0 {
-        let t_num = t.with_str(|ts| ts.parse::<i8>()).unwrap_or(-1);
-        if t_num != n {
-          fatal!(
-            ParamSpec,
-            Expected,
-            s!(
-              "Parameters for {:?} not in order. Got {:?}, expected {:?}. in {:?}",
-              cs,
-              t,
-              n,
-              params
-            )
-          );
-        }
+        // Special case: lone # NOT following a numbered parameter
+        // Note that we require a { to appear next, but do NOT read it!
+        params.push(Parameter::new(
+          Cow::Borrowed("RequireBrace"),
+          Cow::Borrowed("RequireBrace"),
+          None,
+        )?);
+        break;
       }
       // Check for delimiting text following the parameter #n
       // Every token of the delimiter is kept, consecutive SPACE tokens
@@ -343,6 +324,97 @@ pub fn parse_def_parameters(cs: &Token, params_in: Tokens) -> Result<Option<Para
   } else {
     Ok(Some(Parameters::new(params)))
   }
+}
+
+/// Whether a parameter text's `#`s are numbered in order: each `#` (a CC_PARAM token and its digit, or the one CC_ARG
+/// token packing them) the next digit, a CC_PARAM token otherwise only the last (`#{`), and no `#` made by `\let`
+/// (`\let\P=# \def\qa\P\P1`, which packing would halve; tex.web `get_next` reads it by meaning).
+fn def_parameters_in_order(tokens: &[Token]) -> bool {
+  let is_digit = |t: &Token, n: u8| t.with_str(|s| s.as_bytes() == [b'0' + n]);
+  let mut n = 0;
+  let mut tokens = tokens.iter();
+  while let Some(t) = tokens.next() {
+    let cc = t.get_catcode();
+    if cc == Catcode::PARAM {
+      if let Some(next) = tokens.next() {
+        n += 1;
+        if n > 9 || next.get_catcode() != Catcode::OTHER || !is_digit(next, n) {
+          return false;
+        }
+      }
+    } else if cc == Catcode::ARG {
+      n += 1;
+      if n > 9 || !is_digit(t, n) {
+        return false;
+      }
+    } else if cc.is_active_or_cs() && is_parameter_token(t) {
+      return false;
+    }
+  }
+  true
+}
+
+/// tex.web §476, a definition's parameter text read as `scan_toks` reads it: the n-th `#` takes the number n. A `#`
+/// followed by another token is "Parameters must be numbered consecutively", an Error, and the token goes back to be
+/// read again (a delimiter, or the next `#`); a tenth is "You already have nine parameters", dropped with the token
+/// after it: TeX's own recovery, as BM Q&A Q4.3 asks. Perl (TeX_Macro.pool.ltxml:117) stops with a Fatal
+/// (KNOWN_PERL_ERRORS #1462; witnesses 2412.11450, quant-ph0310101, 1711.06297, 2009.05456, 2102.06311). A trailing
+/// `#` (`#{`) is kept for the caller.
+fn number_def_parameters(cs: &Token, params_in: Tokens) -> Result<Tokens> {
+  let mut tokens: VecDeque<Token> = VecDeque::with_capacity(params_in.len());
+  for t in params_in.unlist() {
+    if t.get_catcode() == Catcode::ARG {
+      // an already packed `#<char>` is a `#` and its character
+      tokens.push_back(T_PARAM!());
+      tokens.push_back(Token!(sym t.get_sym(), Catcode::OTHER));
+    } else {
+      tokens.push_back(t);
+    }
+  }
+  let mut numbered = Vec::with_capacity(tokens.len());
+  let mut n: u8 = 0;
+  while let Some(t) = tokens.pop_front() {
+    if !is_parameter_token(&t) {
+      numbered.push(t);
+      continue;
+    }
+    let Some(next) = tokens.pop_front() else {
+      numbered.push(t);
+      break;
+    };
+    if n == 9 {
+      Error!(
+        "expected",
+        s!("#{}", next.to_string()),
+        s!(
+          "You already have nine parameters in the definition of {}",
+          cs.to_string()
+        ),
+        "I'm going to ignore the # sign you just used, as well as the token that followed it."
+      );
+      continue;
+    }
+    n += 1;
+    let digit = char::from(b'0' + n);
+    if next.get_catcode() != Catcode::OTHER
+      || next.with_str(|s| s.chars().ne(std::iter::once(digit)))
+    {
+      Error!(
+        "expected",
+        s!("#{n}"),
+        s!(
+          "Parameters must be numbered consecutively in the definition of {}: #{} read as #{n}",
+          cs.to_string(),
+          next.to_string()
+        ),
+        "I've inserted the digit you should have used after the #."
+      );
+      tokens.push_front(next);
+    }
+    numbered.push(T_PARAM!());
+    numbered.push(T_OTHER!(digit.to_string()));
+  }
+  Ok(Tokens::new(numbered))
 }
 
 pub fn do_def(globally: bool, cs: Token, params: Tokens, body: Tokens) -> Result<()> {

@@ -1441,13 +1441,6 @@ Rules that keep this file honest and mergeable:
     an argument reader that runs to the file's end before it (hep-th9305103, 2611.28383 …); three archives hold no
     complete document; math0202133 ends itself under e-TeX. Classify, then salvage what the reader swallowed; mechanism
     not rooted, the tag provisional; 3
-  - PARAMSPECFATAL — [expansion] a definition whose parameters are "not in order" stops the conversion with a Fatal,
-    where TeX reports "Parameters must be numbered consecutively" and goes on (tex.web §476): 11 run-423 papers;
-    2412.11450 (`\in@@`, after a missing `\@lbibitem` argument: root that first), quant-ph0310101 (`\next`),
-    1711.06297 still Fatal; 2009.05456, 2102.06311 now Errors only; 3
-  - PARSEINTFATAL — [expansion] 2207.03859 ends in `Fatal:Document:Generic(ParseIntError { kind: InvalidDigit })` with
-    0 Errors (2 run-423 papers; 2106.15921 clean now): a `ParseIntError` turned into a Document Fatal
-    (error.rs:1738; gullet.rs:5361-5374 recovers one such site); not rooted, the tag provisional; 1
   - ADDCHILDNULL — [schema] 2401.10137 (1 run-423 paper) ends in a Fatal `add_child encountered NULL pointer` after
     `<ltx:note> isn't allowed in <#BrokenNode>`; not rooted, the tag provisional; 1
   - LOOP423 — [expansion] run 423's loop Fatals keep an empty document: `Timeout:PushbackLimit` (228 papers; 16 of 23

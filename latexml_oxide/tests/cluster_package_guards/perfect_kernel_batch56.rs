@@ -3093,11 +3093,13 @@ Text.
 /// catcode LOCALLY, so a package that `\input`s a file inside
 /// `\bgroup\catcode`\@0 … \egroup` (CoverPage.sty:60-70) gets `@` back as a
 /// letter after the group. Repro
-/// `macro-state/atletter_group_input_catcode_leak_coverpage.tex`.
+/// `macro-state/atletter_group_input_catcode_leak_coverpage.tex`. (In `\IfFileExists`'s argument as there: at the top
+/// level `\def\article##1` is tex.web §476's "Parameters must be numbered consecutively".)
 #[test]
 fn at_letter_mouth_keeps_group_catcode_undo() {
   let sty = r"\NeedsTeXFormat{LaTeX2e}
 \ProvidesPackage{lxcatleak}
+\IfFileExists{lxcatleak.txt}{%
 \bgroup
   \catcode`\@0
   \bgroup
@@ -3105,6 +3107,7 @@ fn at_letter_mouth_keeps_group_catcode_undo() {
     \input{lxcatleak.txt}%
   \egroup
 \egroup
+}{}
 \define@key{cover}{title}{\gdef\CP@Title{#1}}
 \endinput
 ";
@@ -7555,8 +7558,10 @@ Hello.
     !bare.is_match(&flat),
     "no <p> directly under <document>:\n{flat}"
   );
+  // (`\texttt` keeps its font since FATALSOFT: the lltjfont hook's `\fontfamily` sets the family it is given)
   assert!(
-    xml.contains("<title>KKsymbols Package Documentation</title>"),
+    xml
+      .contains(r#"<title><text font="typewriter">KKsymbols</text> Package Documentation</title>"#),
     "{xml}"
   );
   assert!(xml.contains("<p>Hello.</p>"), "{xml}");
