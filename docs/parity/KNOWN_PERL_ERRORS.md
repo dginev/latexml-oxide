@@ -16521,8 +16521,10 @@ argument, as amsmath's, over LaTeXML's own accent (kept as `\lx@ams@kernel@<name
 `\lx@ams@mathaccentV` (amsfonts': `\lx@undelimited@argument`) — braced, unless it is a command that reads a mandatory
 argument, which is read with its own arguments, the call the author wrote, with a Warning that TeX errs there
 (OXIDIZED_DESIGN_DIVERGENCES #721). Only a name that is an accent is redefined, as amsmath's `\meaning` test leaves any other (amsmath.sty:760-775):
-`\let\vec\undefined` before MnSymbol keeps `\vec` for MnSymbol to declare (2210.15345). One argument, so accents.sty's
-`\underaccent{\dot}{…}` (`\lx@if@isaccent`) still takes it for an accent. Repros
+`\let\vec\undefined` before MnSymbol keeps `\vec` for MnSymbol to declare (2210.15345). amsmath's are robust, as
+amsmath makes them (`\protect \hat␣` over that macro, OXIDIZED_DESIGN_DIVERGENCES #1310), and accents.sty's
+`\underaccent{\dot}{…}` (`\lx@if@isaccent`) reads the argument count through the wrapper, so it still takes one for an
+accent. Repros
 ams-internals/amsmath_accent_macro_argument, ams-internals/amsfonts_widehat_macro_argument; guards
 `perfect_kernel_batch71a::{amsmath_accent_macro_argument, amsfonts_widehat_macro_argument}`.
 

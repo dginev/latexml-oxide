@@ -2513,19 +2513,20 @@ Extra braces must be added to prevent wrong output}\@ehc}
   );
 });
 
-/// amsmath's macro accent `\<name>#1` over LaTeXML's own `\<name>` accent, kept as `\lx@ams@kernel@<name>`.
+/// amsmath's robust macro accent `\<name>` = `\protect \<name>␣`, `\<name>␣#1` over LaTeXML's own `\<name>` accent,
+/// kept as `\lx@ams@kernel@<name>`.
 ///
 /// amsmath's accent is `\mathaccentV{<name>}<family><slot>` (amsmath.sty:754-758), parameterless, its `\mathaccentV`
-/// reading the accentee as its fifth, undelimited argument (:811). The binding's accent is a macro of one argument, so
-/// accents.sty's `\underaccent{\dot}{…}` (`\lx@if@isaccent`) takes it for an accent, whose argument goes to the accent
-/// through `\lx@ams@mathaccentV`, the binding's `\mathaccentV`: an accent as the accentee of another is amsmath's
-/// nested accent ([`define_undelimited_argument`]).
+/// reading the accentee as its fifth, undelimited argument (:811). The binding's `\<name>␣` is a macro of one argument,
+/// so accents.sty's `\underaccent{\dot}{…}` (`\lx@if@isaccent`, through the robust wrapper) takes it for an accent,
+/// whose argument goes to the accent through `\lx@ams@mathaccentV`, the binding's `\mathaccentV`: an accent as the
+/// accentee of another is amsmath's nested accent ([`define_undelimited_argument`]) (OXIDIZED_DESIGN_DIVERGENCES #1310).
 ///
 /// Only an accent is redefined, as amsmath's `\@tempa` test of the accent's `\meaning` (amsmath.sty:760-775) leaves
 /// a name that is not a `\mathaccent` alone: one a document undefined for a later package to declare
 /// (`\let\vec\undefined` before MnSymbol, 2210.15345) or made a macro of its own.
 pub fn define_ams_macro_accent(name: &str) -> Result<()> {
-  define_macro_accent(name, r"\lx@ams@mathaccentV")
+  define_macro_accent(name, r"\lx@ams@mathaccentV", true)
 }
 
 /// amsfonts' `\widehat#1`, `\widetilde#1` (amsfonts.sty:78-87, unless stix is loaded): macros of one argument over
@@ -2533,10 +2534,10 @@ pub fn define_ams_macro_accent(name: &str) -> Result<()> {
 /// Unlike amsmath's accents these take a mandatory argument of their own (`\hat\widehat x` errs in TeX), and an
 /// amsmath accent is no nested accent under them (`\widehat\hat z` errs: `\mathaccent` has no `\macc@nested`).
 pub fn define_amsfonts_macro_accent(name: &str) -> Result<()> {
-  define_macro_accent(name, r"\lx@undelimited@argument{amsfonts}")
+  define_macro_accent(name, r"\lx@undelimited@argument{amsfonts}", false)
 }
 
-fn define_macro_accent(name: &str, reader: &str) -> Result<()> {
+fn define_macro_accent(name: &str, reader: &str, robust: bool) -> Result<()> {
   if lookup_definition(&T_CS!(format!("\\lx@ams@kernel@{name}")))?.is_some()
     || !lookup_definition(&T_CS!(format!("\\{name}")))?
       .is_some_and(|definition| !definition.is_expandable())
@@ -2547,7 +2548,41 @@ fn define_macro_accent(name: &str, reader: &str) -> Result<()> {
   RawTeX!(&format!(
     r"\let\lx@ams@kernel@{name}\{name}\def\{name}#1{{{reader}{{\{name}}}\lx@ams@kernel@{name}{{#1}}}}"
   ));
+  // amsmath's accents are robust (amsmath.sty:777 undefines the kernel's `\hat␣`, :758 `\MakeRobust\hat`), so a bare
+  // `\hat` survives ifthen's `\equal` and `\protected@edef` (2509.20986); amsfonts' `\widehat#1` is not
+  // (amsfonts.sty:78-87), nor AMS-TeX's `\def\hat{\mathaccent"\accentclass@05E }` (amstex.tex:1533-1543) where its
+  // format (amstex.rs) loads this binding without LaTeX's `\MakeRobust`; read with the LaTeX pool
+  // (`\documentstyle{amsppt}`), an AMS-TeX document gets the robust form (OD #1310).
+  if robust && lookup_meaning(&T_CS!("\\MakeRobust")).is_some() {
+    RawTeX!(&format!(
+      r"\expandafter\let\csname {name}\space\endcsname\@undefined\MakeRobust\{name}"
+    ));
+  }
   Ok(())
+}
+
+/// The command a robust wrapper stands for: `definition`'s parameterless body `\protect <cs>` (a robust command's
+/// `\protect \cs␣`, an amsmath accent's `\protect \hat␣`, the binding's `\ensuremath` = `\protect\@ensuremath`,
+/// sect07.rs), `<cs>`, what TeX expands it to where `\protect` is `\relax` or `\@typeset@protect`.
+pub fn robust_wrapper_target(definition: &dyn Definition) -> Option<Token> {
+  if !definition.is_expandable() || definition.get_conditional_type().is_some() {
+    return None;
+  }
+  let Some(ExpansionBody::Tokens(body)) = definition.get_expansion() else {
+    return None;
+  };
+  match body.unlist_ref().as_slice() {
+    [protect, inner]
+      if protect.with_str(|name| name == "\\protect")
+        && matches!(inner.get_catcode(), Catcode::CS | Catcode::ACTIVE)
+        && definition
+          .get_parameters()
+          .is_none_or(|parameters| parameters.get_num_args() == 0) =>
+    {
+      Some(*inner)
+    },
+    _ => None,
+  }
 }
 
 /// How [`define_undelimited_argument`] passes a TeX macro's undelimited argument that is a single command to the
@@ -2596,13 +2631,16 @@ fn classify_undelimited_argument(
 ) -> Result<UndelimitedArgument> {
   let ams_mathaccent = T_CS!(r"\lx@ams@mathaccentV");
   let mut command = *argument;
-  // A robust wrapper's parameterless `\protect <cs>` (a robust command's `\protect \cs␣`, the binding's `\ensuremath`
-  // = `\protect\@ensuremath`, sect07.rs) and an alias's one-token body (amsmath.sty:892 `\def\Hat{\hat}`) are what
-  // TeX's braced form expands to; a bounded chase, as an alias may name itself.
+  // A robust wrapper's `\protect <cs>` ([`robust_wrapper_target`]) and an alias's one-token body (amsmath.sty:892
+  // `\def\Hat{\hat}`) are what TeX's braced form expands to; a bounded chase, as an alias may name itself.
   for _ in 0..8 {
     let Some(definition) = lookup_definition(&command)? else {
       return Ok(UndelimitedArgument::Braced);
     };
+    if let Some(inner) = robust_wrapper_target(&*definition) {
+      command = inner;
+      continue;
+    }
     let mandatory = reads_a_mandatory_argument(definition.get_parameters());
     let call = |command: Token| UndelimitedArgument::Call {
       command,
@@ -2635,16 +2673,6 @@ fn classify_undelimited_argument(
         });
       },
     };
-    if let [protect, inner] = body.as_slice()
-      && protect.with_str(|name| name == "\\protect")
-      && matches!(inner.get_catcode(), Catcode::CS | Catcode::ACTIVE)
-      && definition
-        .get_parameters()
-        .is_none_or(|parameters| parameters.get_num_args() == 0)
-    {
-      command = *inner;
-      continue;
-    }
     if nests_accents && body.first() == Some(&ams_mathaccent) {
       return Ok(UndelimitedArgument::NestedAccent);
     }
