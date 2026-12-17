@@ -792,6 +792,8 @@ mod perfect_kernel_batchmintedkeys;
 /// MINTEDREP: a `\newminted` environment's `\begin` line is told from its first body line by the input line, not its
 /// text (row NEWMINTEDREPEATBEGIN).
 mod perfect_kernel_batchmintedrep;
+/// MINTEDTTFONT: a minted listing is set in fancyvrb's font, typewriter with straight quotes.
+mod perfect_kernel_batchmintedttfont;
 /// MLN1: names led by their marks read as names (`names_led_by_marks`); OD #1019.
 mod perfect_kernel_batchmln1;
 mod perfect_kernel_batchmml2;

@@ -1408,8 +1408,9 @@ fn raw_tcblisting_minted_engine_reads_its_listing_file() {
     xml.contains(r#"<listing class="ltx_lst_breaklines ltx_lst_language_latex ltx_lstlisting" data="XERyYXdab3JwW0NvbG9ycz1ibHVlXXtoKHgpfQ==" dataencoding="base64" datamimetype="text/plain">"#),
     "{xml}"
   );
+  // minted's typewriter at tcolorbox's `fontsize=\small` (batch MINTEDTTFONT)
   assert!(
-    xml.contains(r##"<text class="ltx_lst_identifier" color="#000000">DrawZorp</text>"##),
+    xml.contains(r##"<text class="ltx_lst_identifier" color="#000000" font="typewriter" fontsize="90%">DrawZorp</text>"##),
     "{xml}"
   );
 }
@@ -4031,7 +4032,7 @@ fn inputminted_reads_extensionless_vfs_file() {
   assert_eq!(error_count(&stderr), 0, "{stderr}");
   assert_eq!(warning_count(&stderr), 0, "{stderr}");
   assert!(
-    xml.contains(r#"<listingline xml:id="lstnumberx1"><text class="ltx_lst_identifier">hello</text><text class="ltx_lst_space"> </text><text class="ltx_lst_identifier">world</text><text class="ltx_lst_space"> </text><text class="ltx_lst_identifier">listing</text><text class="ltx_lst_space"> </text><text class="ltx_lst_identifier">content</text></listingline>"#),
+    xml.contains(r#"<listingline xml:id="lstnumberx1"><text class="ltx_lst_identifier" font="typewriter">hello</text><text class="ltx_lst_space" font="typewriter"> </text><text class="ltx_lst_identifier" font="typewriter">world</text><text class="ltx_lst_space" font="typewriter"> </text><text class="ltx_lst_identifier" font="typewriter">listing</text><text class="ltx_lst_space" font="typewriter"> </text><text class="ltx_lst_identifier" font="typewriter">content</text></listingline>"#),
     "{xml}"
   );
 }

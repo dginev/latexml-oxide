@@ -22,8 +22,6 @@ v0.8.1:
   - MINTDISPLAY — [binding] `\mint{python}|x = 1|` is a one-line display in minted (numbered under `linenos`), an
     inline `\lstinline` here: `\setminted{linenos} A \mint{python}|x = 1| B` prints "A x = 1 B" in one paragraph,
     pdflatex "A", a displayed "1 x = 1", "B"; 1
-  - MINTEDFONTSIZE — [binding] minted's `fontsize=\small` (and `fontfamily`/`fontseries`/`fontshape`) is dropped;
-    listings would carry it as `basicstyle`, which a document's own `\lstset{basicstyle=…}` also sets; 1
 
   - MINTINLINEBG — [binding] an inline minted snippet's `bgcolor` (`\mintinline[bgcolor=yellow]`, `\setmintedinline`,
     `\mint[…]`) is not drawn: listings keeps a background in a global the next display listing takes, so the inline
