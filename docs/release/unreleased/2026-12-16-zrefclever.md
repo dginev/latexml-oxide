@@ -7,4 +7,4 @@
     thmtools or aliascnt is named by its own type ("definition 2"). A list copied into the table of contents, the list
     of figures or a `\nameref` reads as it does in the text. Sorting and range compression are not done
     yet (OD #1309; issue 1343). This needs zref-clever 0.4.0 or later (an updated TeX Live 2023, or newer); with
-    an older one the output is as before, `??`, with an Info. Guards `perfect_kernel_batchzrefclever`.
+    an older one, or a copy that provides no date, the output is as before, `??`, with an Info. Guards `perfect_kernel_batchzrefclever`.

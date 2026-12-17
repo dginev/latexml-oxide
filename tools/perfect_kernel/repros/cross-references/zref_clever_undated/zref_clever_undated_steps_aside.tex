@@ -1,0 +1,13 @@
+% witness: none (a shipped copy of zref-clever with its `\ProvidesExplPackage` line removed)
+% shape:   the stand-in `zref-clever.sty` beside this file, which provides no date: `\ver@zref-clever.sty` empty, read
+%          by `\@ifpackagelater` as date 0, before every version the binding's dispatch knows
+% oracle:  pdflatex 0 errors (three runs); "See ??." (zref: reference `sec:a' undefined)
+% engines: MAIN1359 "See ??." with one Info naming the first internal it lacks (`\l__zrefclever_labelhook_bool`)
+% expect:  0 errors; "See ??.", the binding stepping aside with one Info: the copy has no date (BM's version dispatch,
+%          DG 2026-12-17)
+% status:  RED (MAIN1359) -> GREEN (ZCVERSIONDISPATCH, OXIDIZED_DESIGN_DIVERGENCES #1309)
+\documentclass{article}\usepackage{hyperref}\usepackage{zref-clever}
+\begin{document}
+\section{A}\label{sec:a}
+See \zcref{sec:a}.
+\end{document}
