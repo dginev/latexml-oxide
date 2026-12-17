@@ -432,7 +432,8 @@ runaway trips says nothing about its cause.
    simply never this witness's problem.
 2. **`\halign`-in-math cascade** (2605.23849) — ✅ **FIXED 2026-07-20**, and it was
    **not** deep alignment surgery. Full record:
-   [`../archive/known_crashes/kbordermatrix_halign_math/`](../archive/known_crashes/kbordermatrix_halign_math/README.md).
+   [`../archive/known_crashes/kbordermatrix_halign_math/`](../archive/known_crashes/kbordermatrix_halign_math/README.md)
+   (its reproducer's `kbordermatrix.sty` is local only, `background/vendored-fixtures/`).
    Root: an **inherited-kernel-macro leak**, the `\+`-retraction class — Rust's dump
    carries the real `\@arraycr` (latex.ltx L16583-16585), Perl has no such macro at
    all. Fix = `Let!("\\@arraycr", "\\lx@alignment@newline")` in `latex_constructs.rs`,

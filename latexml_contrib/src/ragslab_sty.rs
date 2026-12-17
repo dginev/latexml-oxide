@@ -19,7 +19,7 @@
 //! 2610.22523's last `\affiliation` is left open over its `\date`/`\correspondence`/`\code` calls; pdflatex reads them
 //! inside it, and so does the contact, which keeps the paragraph end as a trailing newline. Guard
 //! `06_cluster_frontmatter::frontmatter_ragslab_marks_link_affiliations` (repro `stand-in-copies/ragslab`, the real
-//! copy less its comment lines). (OD #1070)
+//! copy less its comment lines, local only: the repros README). (OD #1070)
 use latexml_package::{prelude::*, shipped_class::input_shipped_package};
 
 LoadDefinitions!({
