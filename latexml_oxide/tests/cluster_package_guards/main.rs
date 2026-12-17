@@ -590,6 +590,9 @@ mod perfect_kernel_batchepsbox;
 /// EQALIGNNO: equations.sty's `{eqalignno}`/`{eqalignno*}` are the kernel eqnarray over its two columns, numbered row by
 /// row (KNOWN_PERL_ERRORS #1423).
 mod perfect_kernel_batcheqalignno;
+/// EQUALHATAMS: amsmath's accents are robust, so a bare `\hat` survives ifthen's `\equal` and `\protected@edef`
+/// (2509.20986); accents.sty's `\underaccent` reads one through its `\protect \hat␣` (OD #1310).
+mod perfect_kernel_batchequalhatams;
 mod perfect_kernel_batcherr2;
 mod perfect_kernel_batchf1;
 /// FA5ALTONLY: an alt-only FontAwesome name's `icon-not-found` Error names the icon as written (OD #1244).

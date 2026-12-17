@@ -1,0 +1,17 @@
+% witness: 2509.20986 (`\feat[\hat]{l}{T}` with an ifthen `\equal{#1}{}` test; ifthen through tablefootnote)
+% oracle:  pdflatex 0 errors, "F̂l F̃l N N F̂": amsmath's accents are robust (amsmath.sty:754-758 `\MakeRobust`, after
+%          :777 undefines the kernel's `\hat␣`), so a bare `\hat` survives ifthen's `\xdef` (`\protect` =
+%          `\@unexpandable@protect`) and `\protected@edef`
+% engines: rust MAIN1348 = 12 Error (each `\hat`/`\Tilde`/`\bar`/`\check`: "Argument of \hat has an extra }",
+%          "Paragraph ended before \hat was complete"; the `\protected@edef` row loses the accent); Perl 0.8.8 0 errors
+% expect:  0 errors; tex="\hat{F}_{l}", "\tilde{F}_{l}", "N", "\hat{F}"
+% status:  RED (MAIN1348) -> GREEN (EQUALHATAMS)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{amsmath,ifthen}
+\newcommand{\feat}[3][]{\ifthenelse{\equal{#1}{}}{F}{#1{F}}\ifthenelse{\equal{#2}{}}{}{_{#2}}}
+\begin{document}
+$\feat[\hat]{l}{T}$ $\feat[\Tilde]{l}{T}$
+$\ifthenelse{\equal{\bar}{}}{E}{N}$ \ifthenelse{\equal{\check}{}}{E}{N}
+\makeatletter\protected@edef\x{\hat}\makeatother $\x{F}$
+\end{document}
