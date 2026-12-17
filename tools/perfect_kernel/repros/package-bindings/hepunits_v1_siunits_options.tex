@@ -1,0 +1,13 @@
+% witness: HEPUNITSV1: 1808.02634 (`[cdot,squaren,Gray,binary,notextstyle]{hepunits}`, 1.1.1 :41-77 passing them on to
+%          SIunits)
+% oracle:  pdflatex with hepunits 1.1.1 beside it 0 `!`: "Energy 1 MeV, rate cm−2 s−1, dose 2 Gy, cm s." (`\usk` a
+%          medium space: 1.1.1 :75 passes its default `mediumspace` too, which SIunits.sty:545-547 runs after `cdot`);
+%          TL 2025 pdflatex (2.0.0) 12 `!` ("Unknown option" ×5, each unit)
+% engines: rust MAIN1348 3 Errors (`\ERROR`, `\Gray`, `\usk`)
+% expect:  0 errors, 1 warning (siunitx's removed `detect-display-math`); the 1.1.1 text
+% status:  RED (MAIN1348) -> GREEN (HEPUNITS); OXIDIZED_DESIGN_DIVERGENCES #1307
+\documentclass{article}
+\usepackage[cdot,squaren,Gray,binary,notextstyle]{hepunits}
+\begin{document}
+Energy 1\,\MeV, rate \invcmsqpersecond, dose 2\,\Gray, \centi\metre\usk\second.
+\end{document}

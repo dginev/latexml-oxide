@@ -1,0 +1,15 @@
+% witness: HEPUNITSV1 (review r1 B2): a class option 1.1.1 also declares (`italian`, babel's) does not prove the paper
+%          of hepunits 1.x: 2.0.0 ignores an undeclared class option, so only an option given to hepunits proves it
+% oracle:  TL 2025 pdflatex 0 `!`, and with hepunits 1.1.1 beside it 0 `!`: "A speed in km/s and more, a mass of GeV
+%          here."
+% engines: rust MAIN1348 the same text; HEPUNITS 8dd4ce54388 0 Errors, "km/s [a]nd more", "GeV [h]ere" (the word's
+%          first letter taken as SIunits' second argument)
+% expect:  0 errors, 1 warning (siunitx's removed `detect-display-math`)
+% status:  RED (HEPUNITS 8dd4ce54388) -> GREEN (HEPUNITS round 2); OXIDIZED_DESIGN_DIVERGENCES #1307
+\documentclass[english,italian]{article}
+\usepackage[T1]{fontenc}
+\usepackage{babel}
+\usepackage{hepunits}
+\begin{document}
+A speed in \unit{km/s} and more, a mass of \unit{\GeV} here.
+\end{document}

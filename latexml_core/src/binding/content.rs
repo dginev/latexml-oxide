@@ -2926,7 +2926,7 @@ pub fn record_load_as_the_files_own(file: &str) {
 /// The copy of `file` the paper ships, met before TeX Live's own: a `{filecontents}` file or one in the document's
 /// directory; never one kpathsea finds (a `TEXMFHOME` beside the paper) nor one only `\input@path` reaches, which LaTeX
 /// tries last (expl3-code.tex:12589-12603).
-pub(crate) fn papers_own_copy(file: &str) -> Option<String> {
+pub fn papers_own_copy(file: &str) -> Option<String> {
   if crate::binding::virtual_files::vfs_exists(file) {
     return Some(file.to_string());
   }

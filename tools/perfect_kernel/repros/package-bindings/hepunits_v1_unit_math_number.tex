@@ -1,0 +1,20 @@
+% witness: HEPUNITSV1 (review B1): SIunits' `\unit{#1}{#2}` is SIunits.sty:113,
+%          `\ensuremath{\SI@fstyle{#1\@qsk\period@active{#2}}}`, `textstyle` on in 1.1.1 (`\SI@fstyle` = `\@text`), so
+%          a `$…$` number is legal: 1505.05783 (`\unit{$(46 \oplus 122/p_T)$}{\micron}`), 1810.00016 main.tex:88
+%          (`\mbox{$m_p = \unit{$(1209…)$}{\MeV}$}`), 1005.1784 (38 `\unit{$` sites)
+% oracle:  pdflatex with hepunits 1.1.1 beside it 0 `!`: "A √2 GeV and B (46 ⊕ 122/pT) µm end. C 1.75 GeV end. Mass
+%          mp = (1209 ± 4+12−9) MeV, done. Figure 1: Mass √2 GeV shown."; TL 2025 pdflatex (2.0.0) 5 `!`
+% engines: rust MAIN1348 5 Errors (`\ERROR`, the quantities' source printed); HEPUNITS 7d00785f019 5 Errors
+%          ("Attempt to end mode math"), "A and B end.", `m_{p}=` alone, the caption's quantity gone
+% expect:  0 errors, 1 warning (siunitx's removed `detect-display-math`); the 1.1.1 text
+% status:  RED (MAIN1348, HEPUNITS 7d00785f019) -> GREEN (HEPUNITS round 1); OXIDIZED_DESIGN_DIVERGENCES #1307
+\documentclass{article}
+\usepackage{hepunits}
+\begin{document}
+A \unit{$\sqrt{2}$}{\GeV} and B \unit{$(46 \oplus 122 / p_{T})$}{\micron} end.
+C $\unit{1.75}{\GeV}$ end.
+Mass \mbox{$m_p = \unit{$(1209 \pm 4 ^{+12}_{-9})$}{\MeV}$}, done.
+\begin{figure}
+\caption{Mass \unit{$\sqrt{2}$}{\GeV} shown.}
+\end{figure}
+\end{document}

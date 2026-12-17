@@ -1,0 +1,13 @@
+% witness: HEPUNITSV1 no-regression row: siunitx 3's `\unit[<options>]{<unit>}` in a paper of the hepunits 2.0 era
+%          with no option, which reads 1.1.1 beside 2.0.0 (OD #1307): a first argument opening with a siunitx unit, or
+%          an optional argument, is siunitx's `\unit`, not SIunits' two-argument one
+% oracle:  TL 2025 pdflatex (2.0.0) 0 `!`: "Energy GeV and more text, m/s too."
+% engines: rust MAIN1348 0 Errors, the same text; HEPUNITS before the dispatch "G e V a nd more text" (SIunits'
+%          `\unit` took the "a" of "and" as its unit)
+% expect:  0 errors, 1 warning (siunitx's removed `detect-display-math`)
+% status:  GREEN (no-regression; OXIDIZED_DESIGN_DIVERGENCES #1307)
+\documentclass{article}
+\usepackage{hepunits}
+\begin{document}
+Energy \unit{\GeV} and more text, \unit[per-mode=symbol]{\metre\per\second} too.
+\end{document}

@@ -1,0 +1,14 @@
+% witness: HEPUNITSV1 (1.1.1 :18 `\@NewUnit` is SIunits' `\addunit`, a `\newcommand`: the paper's own `\newcommand`
+%          of a unit errs, its `\providecommand` keeps the package's)
+% oracle:  pdflatex with hepunits 1.1.1 beside it 1 `!` ("Command \GeV already defined"): "Energies 5 GeV and 7 TeV.";
+%          TL 2025 pdflatex (2.0.0) 0 `!`, "Energies 5 giga and 7 tera."
+% engines: rust MAIN1348 0 Errors, "giga", "tera"
+% expect:  1 error (already defined), 1 warning (siunitx's removed `detect-display-math`); the 1.1.1 text
+% status:  RED (MAIN1348) -> GREEN (HEPUNITS); OXIDIZED_DESIGN_DIVERGENCES #1307
+\documentclass{article}
+\usepackage{hepunits}
+\newcommand{\GeV}{giga}
+\providecommand{\TeV}{tera}
+\begin{document}
+Energies $5\,\GeV$ and $7\,\TeV$.
+\end{document}

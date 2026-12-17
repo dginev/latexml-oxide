@@ -1,0 +1,15 @@
+% witness: HEPUNITSV1 (review r2 B1; DG 2026-12-17): SIunits loaded before hepunits keeps its `\unit` in both eras
+%          (1.1.1's `\RequirePackage{SIunits}` finds it loaded; TL 2025's siunitx refuses, siunitx.sty:9189), so no
+%          era-unknown reader replaces SIunits' binding's `\let\unit\SI`
+% oracle:  pdflatex with hepunits 1.1.1 beside it 0 `!`: "A ±0.3 GeV B 5 GeV C 1.2 m D km/s and E."; TL 2025 pdflatex
+%          5 `!` (siunitx's refusals), SIunits' `\unit` kept: "A ±0.3 B 5 C 1.2 m D km/s and E."
+% engines: rust MAIN1348 0 Errors, "±0.3 gigaelectronvolt", "5 gigaelectronvolt", "1.2 meter", "km/s a" (row
+%          SIUNITSUNIT); HEPUNITS round 2 the reader: "pm0 3" (± and the decimal point lost), "5GeV", "Ge V"
+% expect:  0 errors, 1 warning (siunitx's removed `detect-display-math`); MAIN1348's XML
+% status:  RED (HEPUNITS round 2) -> GREEN (HEPUNITS round 3); OXIDIZED_DESIGN_DIVERGENCES #1307
+\documentclass{article}
+\usepackage[notextstyle]{SIunits}
+\usepackage{hepunits}
+\begin{document}
+A \unit{\pm 0.3}{\GeV} B \unit{5}\GeV{} C \unit{1.2}{\metre} D \unit{km/s} and E.
+\end{document}

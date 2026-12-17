@@ -1,0 +1,17 @@
+% witness: HEPUNITSV1 residual (row UNITNODIGIT): in the era-unknown reading a quantity whose first argument holds
+%          no digit token, `\unit{x}{\metre}`, `\unit{\mbox{few}}{\GeV}`, a number made by expansion (`\mass`,
+%          `\the\n`; `\unit{\mass}{\GeV}`), is read the 2.0 way: siunitx 3's one-argument `\unit`, then the unit as a
+%          free command
+% oracle:  pdflatex with hepunits 1.1.1 beside it 0 `!`: "A length x m and B few GeV C 125 GeV end."; TL 2025
+%          pdflatex 3 `!` (`\metre`, 2.0's `\GeV` undefined): "A length x and B few C 125 end."
+% engines: rust HEPUNITS round 3 0 Errors: "A length xm and B fewGeV C 125GeV end." (a math "x", "125", then the unit
+%          as text: the quantity skip and the unit's meaning lost); HEPUNITS round 2 the 1.1.1 text (SIunits' quantity)
+% expect:  0 errors, 1 warning (siunitx's removed `detect-display-math`); the 1.1.1 text
+% status:  RED (HEPUNITS round 3; catalog repro, no guard: the reader takes SIunits' form only on a digit token, DG
+%          2026-12-17); OXIDIZED_DESIGN_DIVERGENCES #1307
+\documentclass{article}
+\usepackage{hepunits}
+\newcommand\mass{125}
+\begin{document}
+A length \unit{x}{\metre} and B \unit{\mbox{few}}{\GeV} C \unit{\mass}{\GeV} end.
+\end{document}

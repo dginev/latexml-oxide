@@ -1,0 +1,12 @@
+% witness: HEPUNITSV1: SIunits' `\unit` sets its unit with `.` active as `\usk` (SIunits.sty:111-112,
+%          `\period@active`)
+% oracle:  pdflatex with hepunits 1.1.1 beside it 0 `!`: "A 9.8 m s−2 and g = 9.8 m s−2 end."; TL 2025 pdflatex (2.0.0)
+%          6 `!`
+% engines: rust MAIN1348 2 Errors (`\ERROR`, `\rpsquared`); HEPUNITS 7d00785f019 0 Errors through siunitx's `\SI`
+% expect:  0 errors, 1 warning (siunitx's removed `detect-display-math`); the 1.1.1 text
+% status:  RED (MAIN1348) -> GREEN (HEPUNITS round 1); OXIDIZED_DESIGN_DIVERGENCES #1307
+\documentclass{article}
+\usepackage{hepunits}
+\begin{document}
+A \unit{9.8}{\metre.\second\rpsquared} and $g = \unit{9.8}{\metre.\second\rpsquared}$ end.
+\end{document}
