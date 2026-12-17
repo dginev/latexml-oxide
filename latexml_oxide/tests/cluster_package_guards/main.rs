@@ -1080,6 +1080,8 @@ mod perfect_kernel_batchregtaild;
 /// RELWF0: a conversion with no TeX tree, as a release artifact runs there (tools/artifact_check.sh `notex`); the
 /// row NOTEX-L3BACKEND.
 mod perfect_kernel_batchrelwf0;
+/// RESTATELABEL: thmtools' `label=` theorem key keeps its label under cleveref's `\label[type]`.
+mod perfect_kernel_batchrestatelabel;
 /// RG1: a `\par` in a text group opened mid-paragraph keeps the paragraph, as Perl's open-brace box.
 mod perfect_kernel_batchrg1;
 /// RHAIHOOK: a Rhai hook body takes Perl's arguments (`|stomach, whatsit|`, `properties: |stomach, x|`).

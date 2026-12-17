@@ -3015,9 +3015,7 @@ pub fn lst_process_display_with(
   // KNOWN_PERL_ERRORS #285. Guard:
   // `sweep125_roots::listings_label_under_cleveref`.
   if !label_tokens.is_empty() {
-    let mut new_body = vec![T_CS!("\\label"), T_BEGIN!()];
-    new_body.extend(label_tokens.unlist());
-    new_body.push(T_END!());
+    let mut new_body = engine::latex_constructs::typed_label(T_CS!("\\label"), None, label_tokens);
     new_body.extend(body);
     body = new_body;
   }

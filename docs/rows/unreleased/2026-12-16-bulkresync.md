@@ -32,10 +32,6 @@ v0.8.1:
   - LIPICSCCS — [frontmatter] lipics-v2021: `\ccsdesc` entries lose their "→" and the "2012 ACM Subject Classification" heading, and
     "Related Version" sits behind one of twelve † notes (1912.06110, ar5iv issue 75; the `\acknowledgements` placement is
     LIPICSACKPOS); 2
-  - RESTATELABEL — [binding] thm-restate's `\begin{theorem}[label=…,restate=…]` loses the `label=` key, so every `\ref` to such a
-    theorem shows its key ("LABEL:thm:recog"; 69 references in 1912.06110, ar5iv issue 75); a plain `\label{}` resolves. Cause
-    unconfirmed: the key is read by latex_constructs `thmtools_use_keys` and labelled by the `thmt_local_label` head hook, so
-    suspect the `restate=` path or lipics' `thm-restate` class option. The RESTATEKEY family; 2
   - MINTEDLINENOS — [binding] minted's `linenos` must map to listings' `numbers=left`, not a warned no-op: 2112.05682 (ar5iv issue
     193) refers to "lines 54-55" of a listing that shows no line numbers. The MINTEDKEYSWARN family; its shipped minted frozencache
     holds the highlighting (ISSUE670); 1
