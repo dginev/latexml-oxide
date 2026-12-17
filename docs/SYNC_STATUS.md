@@ -1512,11 +1512,6 @@ Rules that keep this file honest and mergeable:
   - CRATESTABLE — (a release step; REV_RELPREP081 P2) the publish table of
     docs/release/CRATES_IO_PUBLISH.md:27-36 still lists the 0.8.0 line: refresh it at the 0.8.1 promotion with the new
     sibling versions; 1
-  - SETMINTEDIGNORED — [binding] `\setminted[<lexer>]{<opts>}` is a no-op (`minted_sty.rs`
-    `def_macro_noop("\\setminted[]{}")`), so its keys never reach a listing: 2104.01661's
-    `\setminted{escapeinside=||}` leaves `|$\label{line:…}$|` printed as code and three `\ref`s dangling (pdflatex:
-    the labels set). Fix shape: `\setminted` stores its keys (per lexer, or for all) and `minted_lst_keys` puts them
-    before a listing's own options, as minted.sty's option levels do; 1
   - MINTEDTTFONT — [binding] a minted listing is typeset in the listings default (roman) font with its curly quotes,
     where minted's fancyvrb uses typewriter (`fontfamily=tt`) and straight quotes (fvextra.sty:2239
     `curlyquotes=false`): in any encoding `x = 'a'` and `` z = `q' `` print `x = ’a’` and `z = ‘q’` (pdflatex `[draft]`
@@ -3385,32 +3380,6 @@ v0.8.1 ships. A new finding of those classes, or an approach-breaker, joins v0.8
     `\end{cppcode}`; pdflatex `[draft]`: Fatal "File ended while scanning use of \FancyVerbGetLine"; ours 0 Errors,
     "\end{plain}", "Text." and "\end{document}" as code lines (ENDDOCOPENENV hides it). Fix shape:
     `listings_read_raw_lines` raises an Error when the input ends before its end line. Synthetic; 2
-  - MINTEDKEYSWARN — [binding] minted's own keys (`linenos`, `fontsize`, `bgcolor`, …) in `\begin{minted}[…]`, and
-    since ENVTRK2 in a `\newminted{lang}{opts}`'s options and its `[opts]` and in `\inputminted[…]`/`\newmintedfile`,
-    warn "Encountered unknown KeyVals key 'linenos' … not defined in 'LST'" once per key and document: the binding
-    feeds them to `\lstset`. pdflatex: valid keys. Witnesses: 2103.00587, 2111.00655 (`linenos`). Fix shape: declare
-    minted's keys (minted.sty's option list) as no-ops in the listings substrate, except `linenos`, which maps to
-    `numbers=left` (MINTEDLINENOS); 1
-  - INPUTMINTEDOPTS — [binding] `\inputminted[<opts>]{lexer}{file}` (and a `\newmintedfile` command's options) ignores
-    its options: `\inputminted[firstline=2]{python}{f.py}` prints both lines of `def f(x):`/`return x`, pdflatex
-    `[draft]` only "return x". Passing them to `\lstset` (as `\begin{minted}` does) works for listings keys, but
-    tcolorbox's minted engine hands every listing `autogobble` and a `fontsize`, two unknown-key Warnings per document
-    (MINTEDKEYSWARN). Fix shape: after MINTEDKEYSWARN, `minted_lst_keys(Some(&lang), opts)` in `\inputminted`; 1
-  - NEWMINTOPTS — [binding] a `\newmint`/`\newmintinline` command ignores the definer's `{opts}` and reads a use's
-    `[opts]` as the snippet's delimiter: `\newmint{python}{}` then `A \python[escapeinside=!!]|x = 1| B.` reads to the
-    end of the file ("escapeinside=!!]|x = 1| B.\end{document}" as text); pdflatex `[draft]` "A x = 1 B."
-    (minted.sty:1867- 1886, the use's `[opts]` read by `\FVExtraReadOArgBeforeVArg`). Fix shape: define the command
-    with `[1][]` and pass `<opts>,<its own>` to `\lstinline`, as `\newmintedfile` now does. Synthetic; 1
-  - MINTEDSHOWSPACESLEAK — [binding] a document's `\lstset{showspaces=true}` (or `showtabs`) reaches every minted
-    listing: `a = "a b"` in `{minted}{python}` and `\mintinline{python}{"c d"}` print `a␣=␣"a␣b"` and `"c␣d"`, pdflatex
-    `[draft]` plain spaces (only an `{lstlisting}` shows ␣); `MINTED_LST_RESET` resets `showstringspaces` but not
-    `showspaces`/`showtabs`, minted's two visible-space keys (minted.sty:976-977, fvextra defaults false). Pre-existing.
-    Fix shape: add `showspaces=false,showtabs=false` to the reset and make
-    `minted_ignores_the_document_showstringspaces` use `\lstset{showspaces=true}`; 1
-  - MINTINLINEOPTS — [binding] `\mint[<opts>]{lang}|…|` and `\mintinline[<opts>]{lang}{…}` drop their options
-    (minted_sty.rs ~:267 and ~:283 `_opts`): `\mintinline[showspaces]{python}{"a b"}` prints `"a b"`, pdflatex `"a␣b"`
-    (base printed `"a␣b"` only through listings' default string spaces). Fix shape: pass `minted_lst_keys(Some(&lang),
-    opts)` into the `\lstinline[…]`; depends on MINTEDKEYSWARN (minted-only keys would warn); synthetic; 1
   - ARITHOVERFLOW — [digestion] `\multiply` and `\divide` never raise "Arithmetic overflow" and store the out-of-range
     value (tex_registers.rs:133-170; Perl-origin, TeX_Registers.pool.ltxml:111-125): `\A=10000pt \multiply\A 1024` gives
     10240000.0pt and an integer `\count255` 4000000000, which err only when scanned later ("Dimension too large");

@@ -784,6 +784,9 @@ mod perfect_kernel_batchmb2;
 mod perfect_kernel_batchmeaningprotect;
 /// MEM1: memoir's (and oblivoir's) `\newlistof` lists are the kernel's list element.
 mod perfect_kernel_batchmem1;
+/// MINTEDKEYS: minted's own keys map to listings' or are dropped, and reach every minted command (`\setminted`,
+/// `\inputminted`, `\mint`, `\mintinline`, `\newmint`).
+mod perfect_kernel_batchmintedkeys;
 /// MINTEDREP: a `\newminted` environment's `\begin` line is told from its first body line by the input line, not its
 /// text (row NEWMINTEDREPEATBEGIN).
 mod perfect_kernel_batchmintedrep;

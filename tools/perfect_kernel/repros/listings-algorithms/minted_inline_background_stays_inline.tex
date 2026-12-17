@@ -1,0 +1,31 @@
+% witness: none (synthetic; review REV_MINTEDKEYS B1, probes p11/p13)
+% oracle:  an inline minted snippet's `bgcolor` colours that snippet only (fvextra.sty:2435-2444, local); listings keeps
+%          its background in a global the next display listing takes (listings_sty.rs `\lst@@@set@background`).
+%          pdflatex (TL 2025, `[verbatim]`): 0 `!`; yellow behind "x = 1", "y = 2" and the `\mint` display "z = 3", the
+%          three display listings unfilled
+% engines: rust MINTEDKEYS r0 = the `{minted}` after the first snippet and the `{lstlisting}` after the second came out
+%          `backgroundcolor="#FFFF00"`
+% expect:  0 errors, 0 warnings; no `backgroundcolor` on any listing (the inline background is not drawn: row
+%          MINTINLINEBG)
+% status:  RED (MINTEDKEYS r0) -> GREEN (MINTEDKEYS r1); guard
+%          perfect_kernel_batchmintedkeys::minted_inline_background_stays_inline
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage[verbatim]{minted}
+\setmintedinline{bgcolor=yellow}
+\begin{document}
+A \mintinline{python}{x = 1} B
+\begin{minted}{python}
+a = 1
+\end{minted}
+C \mintinline[bgcolor=yellow]{python}{y = 2} D
+\begin{lstlisting}
+q = 0
+\end{lstlisting}
+E \mint[bgcolor=yellow]{python}|z = 3|
+\begin{minted}{python}
+b = 2
+\end{minted}
+\end{document}

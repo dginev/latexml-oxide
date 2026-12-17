@@ -1,0 +1,16 @@
+% witness: none (synthetic; the inline siblings of the `\begin{minted}[opts]` path)
+% oracle:  `\mint[opts]{lexer}|code|` and `\mintinline[opts]{lexer}{code}` run under their options (minted.sty
+%          `\RobustMintProcess`, `\RobustMintInlineProcess`); fvextra's `showspaces` prints ␣ for each space.
+%          pdflatex (TL 2025, `[verbatim]`): 0 `!`, "A x = 1 B "a b" C "c d" D" (pdftotext prints fancyvrb's ␣ as a space)
+% engines: rust MAIN1353 = the options dropped: plain spaces in "x = 1" and "a b"
+% expect:  0 errors, 0 warnings; visible spaces in the first two snippets, plain in the third
+% status:  RED (MAIN1353) -> GREEN (MINTEDKEYS r1); guard
+%          perfect_kernel_batchmintedkeys::mint_and_mintinline_apply_their_options
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage[verbatim]{minted}
+\begin{document}
+A
+\mint[showspaces]{python}|x = 1|
+B \mintinline[showspaces]{python}{"a b"} C \mintinline{python}{"c d"} D
+\end{document}

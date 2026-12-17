@@ -440,9 +440,10 @@ fn minted_strings_show_no_visible_spaces() {
   );
 }
 
-/// A document's `\lstset{showstringspaces=true}` for its `{lstlisting}`s does not reach a minted body (minted's
-/// options are its own, minted.sty:976-977), while an `{lstlisting}` keeps listings' default and shows ␣ in its strings.
-/// RED on ENVTRK2 round 1: ␣ in the minted string.
+/// A document's `\lstset{showstringspaces=true,showspaces=true,numbers=left,frame=single}` for its `{lstlisting}`s does
+/// not reach a minted body (minted's options are its own, minted.sty:976-977), while the `{lstlisting}` shows ␣ for its
+/// spaces, a number and a frame. RED on ENVTRK2 round 1: ␣ in the minted string; on MAIN1353 (batch MINTEDKEYS, row
+/// MINTEDSHOWSPACESLEAK): ␣ for every minted space, a number and a frame.
 #[test]
 fn minted_ignores_the_document_showstringspaces() {
   if !check_requirements(&["minted.sty", "fvextra.sty"]) {
@@ -465,8 +466,12 @@ fn minted_ignores_the_document_showstringspaces() {
     &xml,
     "listing",
     &["xml:id=\"p1.4\""],
-    r##"<listing class="ltx_lst_language_Python ltx_lstlisting" data="dCA9ICJ3IHgi" dataencoding="base64" datamimetype="text/plain" xml:id="p1.4">
-      <listingline xml:id="lstnumberx2"><text class="ltx_lst_identifier" xml:id="lstnumberx2.1">t</text><text class="ltx_lst_space" xml:id="lstnumberx2.2"> </text>=<text class="ltx_lst_space" xml:id="lstnumberx2.3"> </text><text class="ltx_lst_string" xml:id="lstnumberx2.4">"w<text class="ltx_lst_space" xml:id="lstnumberx2.4.1">␣</text>x"</text></listingline>
+    r##"<listing class="ltx_lst_language_Python ltx_lst_numbers_left ltx_lstlisting" cssstyle="padding:3.0pt" data="dCA9ICJ3IHgi" dataencoding="base64" datamimetype="text/plain" framecolor="#000000" framed="rectangle" xml:id="p1.4">
+      <listingline xml:id="lstnumberx2"><tags>
+          <tag>1</tag>
+          <tag role="refnum">1</tag>
+          <tag role="typerefnum">line 1</tag>
+        </tags><text class="ltx_lst_identifier" xml:id="lstnumberx2.1">t</text><text class="ltx_lst_space" xml:id="lstnumberx2.2">␣</text>=<text class="ltx_lst_space" xml:id="lstnumberx2.3">␣</text><text class="ltx_lst_string" xml:id="lstnumberx2.4">"w<text class="ltx_lst_space" xml:id="lstnumberx2.4.1">␣</text>x"</text></listingline>
     </listing>"##,
   );
 }

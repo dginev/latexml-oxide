@@ -1402,9 +1402,10 @@ fn raw_tcblisting_minted_engine_reads_its_listing_file() {
   let (stderr, xml) = convert(tex, true);
   assert_eq!(error_count(&stderr), 0, "{stderr}");
   assert_eq!(warning_count(&stderr), 0, "{stderr}");
-  // base64 of `\DrawZorp[Colors=blue]{h(x)}`
+  // base64 of `\DrawZorp[Colors=blue]{h(x)}`; tcolorbox's default minted options (tcbminted.code.tex:114) reach
+  // `\inputminted`, `breaklines` among them (batch MINTEDKEYS)
   assert!(
-    xml.contains(r#"<listing class="ltx_lst_language_latex ltx_lstlisting" data="XERyYXdab3JwW0NvbG9ycz1ibHVlXXtoKHgpfQ==" dataencoding="base64" datamimetype="text/plain">"#),
+    xml.contains(r#"<listing class="ltx_lst_breaklines ltx_lst_language_latex ltx_lstlisting" data="XERyYXdab3JwW0NvbG9ycz1ibHVlXXtoKHgpfQ==" dataencoding="base64" datamimetype="text/plain">"#),
     "{xml}"
   );
   assert!(
