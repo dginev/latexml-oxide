@@ -440,6 +440,8 @@ mod perfect_kernel_batchalgboxlist;
 mod perfect_kernel_batchalgo397;
 /// ALGTAGGAP: a numbered algorithm line's number is separated from its code in the HTML.
 mod perfect_kernel_batchalgtaggap;
+/// ALGXRETURNEND: in algorithmicx's noEnd style the text after a hidden `\End…` starts its own line.
+mod perfect_kernel_batchalgxreturnend;
 /// AMSNONUMLABEL: a `\label` on an amsmath align-family untagged row names the next tagged row (`\df@label`).
 mod perfect_kernel_batchamsnonumlabel;
 mod perfect_kernel_batchamsppt;
