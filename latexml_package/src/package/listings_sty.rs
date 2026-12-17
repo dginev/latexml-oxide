@@ -1668,6 +1668,9 @@ struct LstContext {
   id_re:          Option<Regex>,
   delim_re:       Option<Regex>,
   escape_re:      Option<Regex>,
+  /// The escapes inside a comment and inside a string: `escape_re`'s, except under `lx@pygments` (`lst_process`).
+  comment_esc_re: Option<Regex>,
+  string_esc_re:  Option<Regex>,
   quoted_re:      Regex,
   space_token:    Token,
   case_sensitive: bool,
@@ -1825,20 +1828,49 @@ fn lst_process(mode: &str, text: &str) -> Tokens {
   // before `<!--` (XML comment) so a stray `<!--` is classified as a tag.
   all_delim_keys.sort();
 
+  // minted's listings (`lx@pygments`) read the escapes as Pygments' LaTeX formatter does (pygments/formatters/latex.py
+  // `LatexEmbeddedLexer`, `format_unencoded`): `escapeinside` outside strings and comments, `mathescape` only in
+  // comments, where it takes `escapeinside`'s place; listings reads both everywhere. A Haskell `$` stays code (2105.01632).
+  let pygments = lst_get_boolean("lx@pygments");
   let mut delim_opens: Vec<String> = Vec::new();
   let mut escape_opens: Vec<String> = Vec::new();
+  let mut math_opens: Vec<String> = Vec::new();
   for key in &all_delim_keys {
     let open_key = s!("LST_DELIM@{key}@open");
     if let Some(Stored::String(open_sym)) = lookup_value(&open_key) {
       let open_re = with(open_sym, |s| s.to_string());
       let escape_key = s!("LST_DELIM@{key}@escape");
       if matches!(lookup_value(&escape_key), Some(Stored::Bool(true))) {
-        escape_opens.push(open_re);
+        let math = with_value(&s!("LST_DELIM@{key}@class"), |class| {
+          class.is_some_and(|class| class.eq_text("mathescape"))
+        });
+        if pygments && math {
+          math_opens.push(open_re);
+        } else {
+          escape_opens.push(open_re);
+        }
       } else {
         delim_opens.push(open_re);
       }
     }
   }
+  let opens_re = |opens: &[String]| {
+    if opens.is_empty() {
+      None
+    } else {
+      Regex::new(&format!("^({})", opens.join("|"))).ok()
+    }
+  };
+  let (comment_esc_re, string_esc_re) = if pygments {
+    let comment = if math_opens.is_empty() {
+      &escape_opens
+    } else {
+      &math_opens
+    };
+    (opens_re(comment), None)
+  } else {
+    (opens_re(&escape_opens), opens_re(&escape_opens))
+  };
   // An escape is tried before the other delimiters: listings chains each delimiter onto the meaning its first character
   // had (lstmisc.sty `\lst@DefDelimB`), and the escape (`\lst@DefEsc`, installed last) is tested first, so
   // `escapeinside={\#*}{*}` under Python's `#` comments escapes `#*\label{line:degree}*` (2104.08012; pdflatex resolves
@@ -1849,11 +1881,7 @@ fn lst_process(mode: &str, text: &str) -> Tokens {
   } else {
     Regex::new(&format!("^({})", delim_opens.join("|"))).ok()
   };
-  let escape_re = if escape_opens.is_empty() {
-    None
-  } else {
-    Regex::new(&format!("^({})", escape_opens.join("|"))).ok()
-  };
+  let escape_re = opens_re(&escape_opens);
 
   let space_token = if lst_get_boolean("showspaces") {
     T_CS!("\\@lst@visible@space")
@@ -1894,6 +1922,8 @@ fn lst_process(mode: &str, text: &str) -> Tokens {
     id_re,
     delim_re,
     escape_re,
+    comment_esc_re,
+    string_esc_re,
     quoted_re: Regex::new(r"^\\\\").unwrap(),
     space_token,
     case_sensitive,
@@ -2300,7 +2330,12 @@ fn lst_process_internal(
               let nested_key = s!("LST_DELIM@{open}@nested");
               let is_nested = matches!(lookup_value(&nested_key), Some(Stored::Bool(true)));
               let mut alternatives: Vec<String> = Vec::new();
-              if let Some(ref er) = ctx.escape_re {
+              let escapes = with_value(&s!("LST_DELIM@{open}@kind"), |kind| match kind {
+                Some(kind) if kind.eq_text("comment") => &ctx.comment_esc_re,
+                Some(kind) if kind.eq_text("string") => &ctx.string_esc_re,
+                _ => &ctx.escape_re,
+              });
+              if let Some(er) = escapes {
                 let s = er.as_str().trim_start_matches("^(").trim_end_matches(')');
                 if !s.is_empty() {
                   alternatives.push(s.to_string());
@@ -4196,6 +4231,8 @@ LoadDefinitions!({
   DefKeyVal!("LST", "escapechar", "");
   DefKeyVal!("LST", "escapeinside", "");
   DefKeyVal!("LST", "escapebegin", "");
+  // Not listings': minted's listings read their escapes as Pygments does (`lst_process`; minted_sty.rs).
+  DefKeyVal!("LST", "lx@pygments", "", "true");
   DefKeyVal!("LST", "escapeend", "");
 
   // 4.15 Interface to fancyvrb

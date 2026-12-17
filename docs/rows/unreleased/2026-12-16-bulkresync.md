@@ -32,9 +32,6 @@ v0.8.1:
   - LIPICSCCS — [frontmatter] lipics-v2021: `\ccsdesc` entries lose their "→" and the "2012 ACM Subject Classification" heading, and
     "Related Version" sits behind one of twelve † notes (1912.06110, ar5iv issue 75; the `\acknowledgements` placement is
     LIPICSACKPOS); 2
-  - MINTEDLINENOS — [binding] minted's `linenos` must map to listings' `numbers=left`, not a warned no-op: 2112.05682 (ar5iv issue
-    193) refers to "lines 54-55" of a listing that shows no line numbers. The MINTEDKEYSWARN family; its shipped minted frozencache
-    holds the highlighting (ISSUE670); 1
   - ITEMTAGLINEHEIGHT — [css] a list item's number (`span.ltx_tag_item`) sits outside the item's paragraph (`p.ltx_p`), so a site
     stylesheet's `.ltx_p{line-height:1.5em}` raises every number above its text's baseline (issue #1209; reproduced with the
     reporter's additional.css; both `div.ltx_page_main{line-height:1.5em}` and `.ltx_item>.ltx_tag{line-height:1.5em}` fix it).

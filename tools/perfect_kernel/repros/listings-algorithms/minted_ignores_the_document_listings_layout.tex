@@ -1,0 +1,25 @@
+% witness: none (synthetic; review REV_MINTEDKEYS S2, probe p5)
+% oracle:  a document's `\lstset` is for its `{lstlisting}`s; a minted listing starts from fancyvrb's and fvextra's
+%          defaults (fancyvrb.sty:1093 `firstnumber=auto`, :1051 `stepnumber`, :289 `gobble`, :607-609 the margins).
+%          pdflatex (TL 2025, `[verbatim]`): 0 `!`; the minted lines numbered 1 2 3, "a = 1", "b = 2", "c = 3" whole
+% engines: rust MINTEDKEYS r0 = numbers '', 3, '' (the document's `firstnumber=last,stepnumber=2`) and "= 2", "= 3"
+%          (its `gobble=2`)
+% expect:  0 errors, 0 warnings
+% status:  RED (MINTEDKEYS r0) -> GREEN (MINTEDKEYS r1); guard
+%          perfect_kernel_batchmintedkeys::minted_ignores_the_document_listings_layout
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{listings}
+\usepackage[verbatim]{minted}
+\lstset{firstnumber=last,stepnumber=2,xleftmargin=2em,gobble=2}
+\begin{document}
+\begin{lstlisting}
+  q = 0
+  r = 1
+\end{lstlisting}
+\begin{minted}[linenos]{python}
+a = 1
+b = 2
+c = 3
+\end{minted}
+\end{document}

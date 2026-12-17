@@ -1,0 +1,26 @@
+% witness: 2105.01632 (`\setminted{escapeinside=\#\#,mathescape=true}` over Haskell, whose `$` operator listings took for
+%          math: 19 Errors "The token "#" (catcode PARAM) should never reach Stomach!", 100 formulas too many)
+% oracle:  Pygments' LaTeX formatter, which minted hands both keys to (pygments/formatters/latex.py
+%          `LatexEmbeddedLexer`, `format_unencoded`): `escapeinside` outside strings and comments, `mathescape` only in
+%          comments, where it replaces the escape. pygmentize 2.19 `-l bash -O mathescape=True,escapeinside=||`:
+%          `\PYZdl{}HOME`, `\PYZdl{}PATH`, `\PY{esc}{$y_1$}`, `"|x|"` literal, the comment's `$\alpha$` math and `|z|` literal;
+%          `-l python -O escapeinside=||` on `x = 1 # |$w$| and $v$`: `$w$` math, `$v$` literal.
+%          pdflatex (TL 2025, `[verbatim]`): 0 `!`; that mode reads `mathescape` as fvextra does, everywhere ("HOMEandPATH",
+%          "SRC" in math), and no `escapeinside` at all, so Pygments is the oracle here
+% engines: rust MINTEDKEYS r0 = listings' reading: `$HOME and $` a formula, `SRC` a formula, `"|x|"` an escape
+% expect:  0 errors, 0 warnings; formulas y_1, alpha, w only
+% status:  RED (MINTEDKEYS r0) -> GREEN (MINTEDKEYS r1); guard
+%          perfect_kernel_batchmintedkeys::minted_escapes_as_pygments_reads_them
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage[verbatim]{minted}
+\setminted{mathescape,escapeinside=||}
+\begin{document}
+\begin{minted}{bash}
+echo $HOME and $PATH |$y_1$| "|x|" # cost $\alpha$ |z|
+\end{minted}
+Inline \mintinline{bash}{cp $SRC $DST} done.
+\begin{minted}[mathescape=false]{python}
+x = 1 # |$w$| and $v$
+\end{minted}
+\end{document}
