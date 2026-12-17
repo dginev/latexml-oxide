@@ -31,7 +31,7 @@ still loaded. A class with no binding is read raw under `INCLUDE_CLASSES` (the s
 `localrawclasses`; off under `norawclasses`), else it falls back to OmniBus. A compiled binding is never displaced by
 raw mode.
 
-## Classes (231)
+## Classes (233)
 
 | Name | Kind | Support | Note |
 |---|---|---|---|
@@ -166,10 +166,10 @@ raw mode.
 | `l-aa-ps` | `.cls` | contributed | *alias of* `l-aa.cls` |
 | `l4dc2026` | `.cls` | contributed | *alias of* `colt2024.cls`; Stub for colt2024.cls (COLT 2024 — Conference on Learning Theory); also serves the sibling PMLR proceedings classes via the registry — colt2025, colt2026, l4dc2026 (Learning for Dynamics & Control), … |
 | `laa` | `.cls` | contributed | *alias of* `l-aa.cls` |
-| `lipics` | `.cls` | contributed | Stub for LIPIcs class (Dagstuhl Leibniz International Proceedings). |
-| `lipics-v2019` | `.cls` | contributed | *alias of* `lipics.cls`; Stub for LIPIcs class (Dagstuhl Leibniz International Proceedings). |
-| `lipics-v2021` | `.cls` | contributed | *alias of* `lipics.cls`; Stub for LIPIcs class (Dagstuhl Leibniz International Proceedings). |
-| `lipics-v2024` | `.cls` | contributed | *alias of* `lipics.cls`; Stub for LIPIcs class (Dagstuhl Leibniz International Proceedings). |
+| `lipics` | `.cls` | contributed | Stub for the LIPIcs classes (Dagstuhl Leibniz International Proceedings in Informatics) and the OASIcs classes of the same releases. |
+| `lipics-v2019` | `.cls` | contributed | *alias of* `lipics.cls`; Stub for the LIPIcs classes (Dagstuhl Leibniz International Proceedings in Informatics) and the OASIcs classes of the same releases. |
+| `lipics-v2021` | `.cls` | contributed | *alias of* `lipics.cls`; Stub for the LIPIcs classes (Dagstuhl Leibniz International Proceedings in Informatics) and the OASIcs classes of the same releases. |
+| `lipics-v2024` | `.cls` | contributed | *alias of* `lipics.cls`; Stub for the LIPIcs classes (Dagstuhl Leibniz International Proceedings in Informatics) and the OASIcs classes of the same releases. |
 | `llncs` | `.cls` | ported |  |
 | `lmcs` | `.cls` | contributed | Stub for lmcs.cls (Logical Methods in Computer Science journal class). |
 | `lni` | `.cls` | contributed, raw + overrides |  |
@@ -190,6 +190,8 @@ raw mode.
 | `nature_mod` | `.cls` | contributed | *alias of* `nature-pre.cls` |
 | `neus2025` | `.cls` | contributed | *alias of* `colt2024.cls`; Stub for colt2024.cls (COLT 2024 — Conference on Learning Theory); also serves the sibling PMLR proceedings classes via the registry — colt2025, colt2026, l4dc2026 (Learning for Dynamics & Control), … |
 | `nic-series` | `.cls` | contributed |  |
+| `oasics-v2019` | `.cls` | contributed | *alias of* `lipics.cls`; Stub for the LIPIcs classes (Dagstuhl Leibniz International Proceedings in Informatics) and the OASIcs classes of the same releases. |
+| `oasics-v2021` | `.cls` | contributed | *alias of* `lipics.cls`; Stub for the LIPIcs classes (Dagstuhl Leibniz International Proceedings in Informatics) and the OASIcs classes of the same releases. |
 | `OmniBus` | `.cls` | ported |  |
 | `openmoss` | `.cls` | contributed |  |
 | `optica-article` | `.cls` | contributed | Stub for optica-article.cls (Optica/OSA journal class). |

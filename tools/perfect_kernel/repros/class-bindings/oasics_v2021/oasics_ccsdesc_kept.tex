@@ -1,0 +1,27 @@
+% witness: 2107.00761 (oasics-v2021 `\ccsdesc{Theory of computation~Graph algorithms analysis}`), 1912.06300
+%          (oasics-v2019); row LIPICSCCS
+% oracle:  pdflatex -no-shell-escape with 2107.00761's oasics-v2021.cls: 0 `!` lines; after the abstract "2012 ACM Subject
+%          Classification Theory of computation → Graph algorithms analysis", "Keywords and phrases graphs", "Supplementary
+%          Material Code: https://example.org/code" (oasics-v2021.cls:423-462, :862-899); 1912.06300's oasics-v2019.cls
+%          the same with "Supplement Material" (:734)
+% engines: rust MAIN1362 = 1 Error (`oasicsYellow`, which this stand-in's copy does not define), 0 warnings; the class
+%          read raw, its `\ccsdesc` stored in the stand-in's macro, which nothing prints (the class's
+%          `{abstract}` would): the classification lost without a word (the real copy: 1 Warning, unclaimed_store, which counts no CCS word);
+%          "Uni X" left in the body; Perl 0.8.8 the class raw alike
+% expect:  0 errors, 0 warnings; the lipics binding (OASIcs' class is lipics-v2021's renamed), the class's colours named
+%          for its series (`oasicsYellow`, :555-559; the copy's `\lstset` uses `oasicsLightGray`, :595): the classification
+%          "Theory of computation → Graph algorithms analysis" under "2012 ACM Subject Classification", the keywords, the
+%          supplement named by the copy's heading
+% status:  RED (MAIN1362) -> GREEN (LIPICSCCS)
+% preload: ar5iv.sty
+\documentclass[a4paper,USenglish]{oasics-v2021}
+\title{T}
+\author{Ann Able}{Uni X}{}{}{}
+\ccsdesc[500]{Theory of computation~Graph algorithms analysis}
+\keywords{graphs}
+\supplement{Code: https://example.org/code}
+\begin{document}
+\maketitle
+\begin{abstract}Abs.\end{abstract}
+Body \textcolor{oasicsYellow}{marked}.
+\end{document}

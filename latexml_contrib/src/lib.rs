@@ -906,6 +906,9 @@ pub const BINDINGS: &[(&str, &str, BindingLoader)] = &[
   ("lipics-v2019", "cls", lipics_cls::load_definitions),
   ("lipics-v2021", "cls", lipics_cls::load_definitions),
   ("lipics-v2024", "cls", lipics_cls::load_definitions),
+  // OASIcs' classes are lipics-v2019's and lipics-v2021's with the series renamed (oasics-v2021.cls, 2107.00761).
+  ("oasics-v2019", "cls", lipics_cls::load_definitions),
+  ("oasics-v2021", "cls", lipics_cls::load_definitions),
   ("ltnews", "cls", ltnews_cls::load_definitions),
   (
     "resphilosophica",

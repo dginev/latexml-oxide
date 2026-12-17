@@ -1,0 +1,27 @@
+% witness: 2102.12842, 2604.23171, 2606.28066 (lipics-v2021 `[autoref]`, `\autoref` to sections); 2107.00761 (oasics-v2021
+%          `[autoref]`); row LIPICSCCS
+% oracle:  pdflatex -no-shell-escape with 2305.08496's lipics-v2021.cls (v3.1.3): 0 `!` lines; "See Section 1, Subsection
+%          1.1 and Subsubsection 1.1.1. See Algorithm 1." (lipics-v2021.cls v3.1.3:1107-1108 `\algorithmautorefname`,
+%          :1129-1152 the sectioning names, through babel's `\extrasUKenglish`)
+% engines: rust MAIN1362 = 0 errors, 0 warnings; the autoref tags hyperref's English names, "section 1", "subsection 1.1",
+%          "subsubsection 1.1.1", and "1" for the algorithm; Perl 0.8.8 has no lipics binding
+% expect:  0 errors, 0 warnings; the autoref tags "Section 1", "Subsection 1.1", "Subsubsection 1.1.1", "Algorithm 1"
+% status:  RED (MAIN1362) -> GREEN (LIPICSCCS)
+% preload: ar5iv.sty
+\documentclass[a4paper,UKenglish,autoref]{lipics-v2021}
+\usepackage{algorithm}
+\title{T}
+\author{Ann Able}{Uni X}{}{}{}
+\authorrunning{A. Able}
+\Copyright{Ann Able}
+\ccsdesc[500]{Theory of computation~Logic}
+\keywords{k}
+\begin{document}
+\maketitle
+\begin{abstract}Abs.\end{abstract}
+\section{Intro}\label{sec:a}
+\subsection{Sub}\label{sec:b}
+\subsubsection{Subsub}\label{sec:c}
+See \autoref{sec:a}, \autoref{sec:b} and \autoref{sec:c}. See \autoref{alg:x}.
+\begin{algorithm}\caption{A}\label{alg:x}Step.\end{algorithm}
+\end{document}
