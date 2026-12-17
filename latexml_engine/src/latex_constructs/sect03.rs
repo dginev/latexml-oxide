@@ -384,7 +384,16 @@ pub(crate) fn load() -> Result<()> {
   DefMacro!("\\footnote", "\\lx@current@footnote", locked => true);
   DefMacro!("\\footnotemark",  "\\lx@notemark{footnote}", locked => true);
   DefMacro!("\\footnotetext", "\\lx@current@footnotetext", locked => true);
-  DefMacro!("\\@footnotetext", "\\lx@current@footnotetext", locked => true);
+  // latex.ltx:17658's `\@footnotetext#1` takes no `[…]`: one is the layout argument of the class definition this lock
+  // displaced (tufte-common.def:1001/1063 `\renewcommand\@footnotetext[2][0pt]`, a vertical offset; xtufte-common.def,
+  // bidituftesidenote.sty), dropped, not read as a mark (2004.05631; 2007.14442, 2309.03201, 2512.12049).
+  // That class sets `\@thefnmark` before the call (tufte-common.def:1062/1068, `\sidenote[7]` at 7), which the kernel's
+  // prints (latex.ltx:17658-17672); we have no default `\@thefnmark` (the `Let` below finds no `\lx@notemark{footnote}`).
+  // Its mark printed (`\@footnotemark`, :1063/:1070), the note is a series of its own (OD #1311).
+  DefMacro!("\\@footnotetext", "\\@ifnextchar[\\lx@footnotetext@classopt\\lx@current@footnotetext", locked => true);
+  DefMacro!("\\lx@footnotetext@classopt[]",
+    "\\def\\lx@note@series{lx@classmarked}\\ifx\\@thefnmark\\@undefined\\expandafter\\lx@current@footnotetext\\else\\expandafter\\lx@footnotetext@fnmark\\fi");
+  DefMacro!("\\lx@footnotetext@fnmark", "\\lx@current@footnotetext[\\@thefnmark]");
   // we don't implement the internals directly, so lock them to the latexml variant
   Let!("\\@thefnmark", "\\lx@notemark{footnote}");
 
