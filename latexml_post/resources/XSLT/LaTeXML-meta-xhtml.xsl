@@ -476,6 +476,99 @@
     </xsl:element>
   </xsl:template>
 
+  <!-- OXIDIZED_DESIGN #1302: opt-in HTML5 endnotes for ordinary body paragraphs.
+       The default pop-ups, frontmatter and specialized note paths stay unchanged. -->
+  <xsl:param name="BODY_ENDNOTES" select="'0'"/>
+  <xsl:key name="f:body-endnotes"
+           match="ltx:p/ltx:note[@role='footnote'][@fragid][not(@idref)]
+                    [not(ancestor::ltx:note or ancestor::ltx:creator or ancestor::ltx:abstract
+                         or ancestor::ltx:caption or ancestor::ltx:ref or ancestor::ltx:anchor)]"
+           use="generate-id(ancestor::ltx:document[1])"/>
+  <xsl:key name="f:endnote-fragment" match="*[@fragid]" use="@fragid"/>
+
+  <xsl:template match="ltx:p/ltx:note[@role='footnote'][@fragid]" priority="0.25">
+    <xsl:param name="context"/>
+    <xsl:variable name="document" select="generate-id(ancestor::ltx:document[1])"/>
+    <xsl:choose>
+      <xsl:when test="$USE_HTML5 and $BODY_ENDNOTES = '1'
+                      and count(. | key('f:body-endnotes',$document)) = count(key('f:body-endnotes',$document))">
+        <xsl:variable name="id"><xsl:call-template name="f:endnote-id"/></xsl:variable>
+        <xsl:variable name="mark"><xsl:call-template name="f:note-glyph"/></xsl:variable>
+        <xsl:variable name="label" select="normalize-space(f:plain-text(ltx:tags/ltx:tag[@role='typerefnum'][1]))"/>
+        <xsl:element name="a" namespace="{$html_ns}">
+          <xsl:call-template name="add_id"/>
+          <xsl:attribute name="class">ltx_endnote_ref</xsl:attribute>
+          <xsl:attribute name="href">#<xsl:value-of select="$id"/></xsl:attribute>
+          <xsl:attribute name="role">doc-noteref</xsl:attribute>
+          <xsl:attribute name="aria-label">
+            <xsl:value-of select="f:if($label, $label, concat('Footnote ', $mark))"/>
+          </xsl:attribute>
+          <xsl:value-of select="$mark"/>
+        </xsl:element>
+      </xsl:when>
+      <xsl:otherwise>
+        <xsl:call-template name="note"><xsl:with-param name="context" select="$context"/></xsl:call-template>
+      </xsl:otherwise>
+    </xsl:choose>
+  </xsl:template>
+
+  <xsl:template name="body-endnotes">
+    <xsl:if test="$USE_HTML5 and $BODY_ENDNOTES = '1'">
+      <xsl:variable name="notes" select="key('f:body-endnotes',generate-id())"/>
+      <xsl:if test="$notes">
+        <xsl:element name="section" namespace="{$html_ns}">
+          <xsl:attribute name="class">ltx_endnotes</xsl:attribute>
+          <xsl:attribute name="role">doc-endnotes</xsl:attribute>
+          <xsl:element name="h2" namespace="{$html_ns}">Footnotes</xsl:element>
+          <!-- The displayed marks are from the source, not additional sequential numbers. -->
+          <xsl:element name="ol" namespace="{$html_ns}">
+            <xsl:attribute name="class">ltx_endnote_list</xsl:attribute>
+            <xsl:attribute name="role">list</xsl:attribute>
+            <xsl:apply-templates select="$notes" mode="endnote"/>
+          </xsl:element>
+        </xsl:element>
+      </xsl:if>
+    </xsl:if>
+  </xsl:template>
+
+  <xsl:template match="ltx:note" mode="endnote">
+    <xsl:element name="li" namespace="{$html_ns}">
+      <xsl:element name="div" namespace="{$html_ns}">
+        <xsl:attribute name="id"><xsl:call-template name="f:endnote-id"/></xsl:attribute>
+        <xsl:attribute name="tabindex">-1</xsl:attribute>
+        <xsl:element name="span" namespace="{$html_ns}">
+          <xsl:attribute name="class">ltx_endnote_mark</xsl:attribute>
+          <xsl:call-template name="f:note-glyph"/>
+        </xsl:element>
+        <xsl:text> </xsl:text>
+        <xsl:apply-templates select="node()[not(self::ltx:tags)]">
+          <xsl:with-param name="context" select="'block'"/>
+        </xsl:apply-templates>
+      </xsl:element>
+      <xsl:element name="p" namespace="{$html_ns}">
+        <xsl:element name="a" namespace="{$html_ns}">
+          <xsl:attribute name="href">#<xsl:value-of select="@fragid"/></xsl:attribute>
+          <xsl:attribute name="role">doc-backlink</xsl:attribute>
+          <xsl:text>Return to text</xsl:text>
+        </xsl:element>
+      </xsl:element>
+    </xsl:element>
+  </xsl:template>
+
+  <!-- The marker keeps the original fragment. Allocate the separate note target
+       without shadowing an ID already assigned to the manuscript. -->
+  <xsl:template name="f:endnote-id">
+    <xsl:param name="candidate" select="concat('ltx-endnote.',@fragid)"/>
+    <xsl:choose>
+      <xsl:when test="key('f:endnote-fragment',$candidate)">
+        <xsl:call-template name="f:endnote-id">
+          <xsl:with-param name="candidate" select="concat('ltx-',$candidate)"/>
+        </xsl:call-template>
+      </xsl:when>
+      <xsl:otherwise><xsl:value-of select="$candidate"/></xsl:otherwise>
+    </xsl:choose>
+  </xsl:template>
+
   <!-- A note's pop-up: its mark, its type and its content. A shared note's ($anchor) content box is the anchor its
        copies are laid over on wide screens (OD #1075); not its outer box, whose anchor-name builds the margin stack. -->
   <xsl:template name="note-outer">
@@ -584,13 +677,20 @@
     <xsl:param name="glyph" select="''"/>
     <xsl:element name="sup" namespace="{$html_ns}">
       <xsl:attribute name="class">ltx_note_mark<xsl:if test="$glyph"> ltx_mark_generated</xsl:if></xsl:attribute>
-      <xsl:choose>
-        <xsl:when test="$glyph"><xsl:value-of select="$glyph"/></xsl:when>
-        <xsl:when test="ltx:tags/ltx:tag[not(@role)]"><xsl:value-of select="f:plain-text(ltx:tags/ltx:tag[not(@role)])"/></xsl:when>
-        <xsl:when test="@mark"><xsl:value-of select="@mark"/></xsl:when>
-        <xsl:otherwise>&#x2020;</xsl:otherwise>
-      </xsl:choose>
+      <xsl:call-template name="f:note-glyph">
+        <xsl:with-param name="glyph" select="$glyph"/>
+      </xsl:call-template>
     </xsl:element>
+  </xsl:template>
+
+  <xsl:template name="f:note-glyph">
+    <xsl:param name="glyph" select="''"/>
+    <xsl:choose>
+      <xsl:when test="$glyph"><xsl:value-of select="$glyph"/></xsl:when>
+      <xsl:when test="ltx:tags/ltx:tag[not(@role)]"><xsl:value-of select="f:plain-text(ltx:tags/ltx:tag[not(@role)])"/></xsl:when>
+      <xsl:when test="@mark"><xsl:value-of select="@mark"/></xsl:when>
+      <xsl:otherwise>&#x2020;</xsl:otherwise>
+    </xsl:choose>
   </xsl:template>
 
   <!-- disappears -->

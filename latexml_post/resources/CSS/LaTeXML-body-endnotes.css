@@ -1,0 +1,21 @@
+button.ltx_endnote_ref {
+  border: 0;
+  padding: 0;
+  line-height: 1;
+  background: none;
+  color: var(--link-color, LinkText);
+  cursor: pointer;
+  text-decoration: underline;
+}
+.ltx_endnote_dialog {
+  max-inline-size: min(40rem, 90vw);
+  max-block-size: 80vh;
+  overflow: auto;
+  background: Canvas;
+  color: CanvasText;
+  border: 1px solid;
+  border-radius: .4rem;
+  padding: 1.2rem;
+}
+.ltx_endnote_dialog::backdrop { background: rgb(0 0 0 / 45%); }
+.ltx_endnote_dialog > form { margin-block-start: .7rem; }

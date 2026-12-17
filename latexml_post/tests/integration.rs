@@ -692,8 +692,8 @@ fn panel_grid_markup_states_only_numbers() {
   ],);
 }
 
-/// The author blocks' HTML (each `<div class="ltx_authors">…</div>`) `LaTeXML-html5.xsl` makes of `xml`.
-fn authors_html(xml: &str) -> Vec<String> {
+/// Render the HTML5 stylesheet used by the writer, with zero or more CLI-style parameters.
+fn document_html(xml: &str, parameters: &[(&str, &str)]) -> String {
   let stylesheet = [
     "resources/XSLT/LaTeXML-html5.xsl",
     "../resources/XSLT/LaTeXML-html5.xsl",
@@ -705,19 +705,27 @@ fn authors_html(xml: &str) -> Vec<String> {
   let doc = PostDocument::new_from_string(xml, PostDocumentOptions::default()).expect("parse");
   let mut xslt = XSLT::new(
     stylesheet,
-    rustc_hash::FxHashMap::default(),
+    parameters.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect(),
     false,
     None,
     vec![],
   )
   .expect("XSLT processor");
-  let html = xslt
+  xslt
     .process(doc, vec![])
     .expect("xslt process")
     .into_iter()
     .next()
     .map(|d| d.get_document().to_string())
-    .unwrap_or_default();
+    .expect("first rendered document")
+}
+
+/// The author blocks' HTML (each `<div class="ltx_authors">…</div>`) `LaTeXML-html5.xsl` makes of `xml`.
+fn authors_html(xml: &str) -> Vec<String> {
+  let html = document_html(xml, &[]);
+  // These fixtures have author notes, not paragraph footnotes. Enabling body endnotes must
+  // leave shared marks, institution marks, anchors, and hidden narrow-screen copies byte-identical.
+  assert_eq!(html, document_html(xml, &[("BODY_ENDNOTES", "1")]));
   html
     .match_indices("<div class=\"ltx_authors\">")
     .map(|(start, _)| {
@@ -725,6 +733,38 @@ fn authors_html(xml: &str) -> Vec<String> {
       html[start..end].to_string()
     })
     .collect()
+}
+
+/// Only ordinary paragraph footnotes move. Real markup is retained once at the end of the article, and the
+/// return link resolves to the corresponding marker, not merely the nearest paragraph or shared first marker.
+#[test]
+fn html5_paragraph_endnotes_are_an_opt_in_with_exact_backlinks() {
+  const NOTES: &str = r##"<document xmlns="http://dlmf.nist.gov/LaTeXML" xml:id="Document">
+  <title>Demo</title>
+  <creator role="author"><personname>Author</personname><note role="thanks" fragid="author" mark="*">Thanks.</note></creator>
+  <abstract><para><p>Abstract.<note role="footnote" fragid="nAbstract" mark="0">Abstract note.</note></p></para></abstract>
+  <section fragid="ltx-endnote.f1"><title>Title</title><para><p>A claim<note role="footnote" fragid="f1" mark="1"><tags><tag>1</tag><tag role="typerefnum">Note 1</tag></tags>Plain note.</note><note
+    role="footnote" fragid="f2" mark="2">Linked note with <ref href="#ltx-endnote.f1">details</ref>.</note> continues.
+    <ref href="#ltx-endnote.f1">Already linked<note role="footnote" fragid="f3" mark="3">Linked ancestor.</note></ref>
+    <note role="marginpar" fragid="aside" mark="5">Other.</note></p></para></section>
+</document>"##;
+  let default = document_html(NOTES, &[]);
+  assert_eq!(default, document_html(NOTES, &[("BODY_ENDNOTES", "0")]));
+  assert!(!default.contains(r#"role="doc-endnotes""#), "{default}");
+  let html = document_html(NOTES, &[("BODY_ENDNOTES", "1")]);
+  let (text, endnotes) = html.split_once(r#"<section class="ltx_endnotes" role="doc-endnotes">"#).expect("endnotes");
+  assert_eq!(text.matches(r#"role="doc-noteref""#).count(), 2, "{text}");
+  assert_eq!(endnotes.matches(r#"role="doc-backlink""#).count(), 2, "{endnotes}");
+  assert!(!text.contains("Plain note.") && !text.contains("Linked note with"), "{text}");
+  assert!(text.contains("Thanks.") && text.contains("Abstract note.") && text.contains("Linked ancestor."), "{text}");
+  assert!(endnotes.contains("Plain note.") && endnotes.contains(">details</a>."), "{endnotes}");
+  assert!(!endnotes.contains("ltx_tag_note"), "{endnotes}");
+  for (source, body, label) in [("f1", "ltx-ltx-endnote.f1", "Note 1"), ("f2", "ltx-endnote.f2", "Footnote 2")] {
+    assert!(text.contains(&format!(r##"id="{source}" class="ltx_endnote_ref" href="#{body}" role="doc-noteref" aria-label="{label}""##)), "{text}");
+    assert!(endnotes.contains(&format!(r#"id="{body}" tabindex="-1""#)), "{endnotes}");
+    assert!(endnotes.contains(&format!(r##"href="#{source}" role="doc-backlink""##)), "{endnotes}");
+  }
+  assert_eq!(html.matches(r#"id="ltx-endnote.f1""#).count(), 1, "{html}");
 }
 
 /// A note several authors share prints once (OXIDIZED_DESIGN_DIVERGENCES #1052; DG's rulings of 2026-11-16). The XML
