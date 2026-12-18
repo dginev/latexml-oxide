@@ -1,0 +1,12 @@
+% witness: none (txfonts.sty:102 `\DeclareSymbolFont{AMSb}{U}{txsyb}{m}{n}`, :583-584 `\precapprox` at 118)
+% oracle:  pdflatex 0 `!`; a ⪷ b ⪸ c ⪷ d: txsyb draws ⪷ at 118 where amssymb's msbm draws ⪸ (rendered)
+% engines: rust MAIN1375 = the raw slot ⪸ (the binding kept amssymb's `U/msb`)
+% expect:  0 errors 0 warnings; ⪷ ⪸ ⪷
+% status:  RED (MAIN1375) -> GREEN (FONTMAPS2 r1)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{txfonts}
+\DeclareMathSymbol{\myprec}{\mathrel}{AMSb}{118}
+\begin{document}
+\(a\precapprox b\succapprox c\myprec d\)
+\end{document}

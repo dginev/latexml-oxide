@@ -1,0 +1,19 @@
+% witness: none (FONTMAPS2 r1 review B1; kpfonts.sty:945-946 `\re@DeclareMathSymbol{\lessdot}{\mathbin}{AMSb}{108}`)
+% oracle:  pdflatex 0 `!`; ⋖ ⋗ spaced as binary operators, ∀ as an ordinary, : as punctuation, ⊤ as a binary operator
+% engines: rust FONTMAPS2 8edf66be3f0 = ⋖ ⋗ BINOP, ∀ ID, : PUNCT, ⊤ ADDOP (the class the role implies);
+%          MAIN1375 = ⋖ ⋗ RELOP, ∀ BIGOP, : METARELOP, ⊤ ADDOP
+% expect:  0 errors 0 warnings; amssymb's `\lessdot`/`\gtrdot` (`\mathbin`), fontmath.ltx's `\forall` (`\mathord`) and
+%          `\colon` (`\mathpunct`) redeclared in their own class keep the binding's RELOP, BIGOP, METARELOP; `\top`
+%          (`\mathord`) redeclared `\mathbin` is a BINOP
+% status:  RED (FONTMAPS2 r1) -> GREEN (FONTMAPS2 r2)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{amssymb}
+\DeclareMathSymbol{\lessdot}{\mathbin}{AMSb}{"6C}
+\DeclareMathSymbol{\gtrdot}{2}{AMSb}{"6D}
+\DeclareMathSymbol{\forall}{\mathord}{symbols}{"38}
+\DeclareMathSymbol{\colon}{\mathpunct}{operators}{"3A}
+\DeclareMathSymbol{\top}{\mathbin}{symbols}{"3E}
+\begin{document}
+\(a\lessdot b\gtrdot c\) \(\forall x\) \(f\colon A\) \(a\top b\)
+\end{document}

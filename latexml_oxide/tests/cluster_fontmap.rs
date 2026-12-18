@@ -554,25 +554,15 @@ mod multichar_slot_paths {
     );
   }
 
-  /// KNOWN REMAINING GAP — pinned, not endorsed.
-  ///
-  /// `\DeclareMathSymbol` routes through `mathchar.rs`, which calls the
-  /// single-`char` `font::decode` and stores the result in a
-  /// `glyph: Option<char>` field. Carrying a pair there needs that field to
-  /// become a string — a real type change through the math-char pipeline, so it
-  /// is deliberately out of scope here rather than done badly.
-  ///
-  /// Perl gives `[U+04F6, U+0336]`. When this is fixed, THIS TEST WILL FAIL —
-  /// that is the intent. Update it to the Perl value and delete this note.
+  /// `\DeclareMathSymbol` keeps a multichar slot: it reads the slot's whole string (`font_decode_str`, Perl
+  /// `FontDecode`), as Perl gives `[U+04F6, U+0336]` (FONTMAPS2).
   #[test]
-  fn declare_math_symbol_still_drops_the_overlay_known_gap() {
+  fn declare_math_symbol_keeps_a_multichar_slot() {
     let xml = convert_to_xml("tests/cluster_regressions/multichar_slot_paths.tex");
     assert_eq!(
       marker_chars(&xml, "MS"),
-      vec![0x04F6],
-      "the math-char decode path changed — if it now yields [0x04F6, 0x0336] \
-       this gap is FIXED: update this test to expect the pair and remove it from \
-       the known-gap list"
+      vec![0x04F6, 0x0336],
+      "\\DeclareMathSymbol lost a multichar slot"
     );
   }
 }

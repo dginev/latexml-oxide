@@ -1,0 +1,11 @@
+% witness: 2101.11533 (mathdesign `\mathbb`, mdbch.sty:492 `\DeclareSymbolFontAlphabet{\mdmathbb}{mathdesignA}`)
+% oracle:  pdflatex 0 `!`; ℝ d C (bold), and `\mdmathbb{d}` a filled box: the MDA font has no glyph at "64
+% engines: rust FONTMAPS2 eec00dd9a06 = ℝ, nothing, ℂ, and `\mdmathbb{d}` nothing, lost from `tex=` too
+% expect:  0 errors 1 warning (the font's, once, for two undecodable letters); ℝ d C, then U+FFFD U+FFFD in `\mdmathbb{dd}`
+% status:  RED (FONTMAPS2 r0) -> GREEN (FONTMAPS2 r1)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage[charter]{mathdesign}
+\begin{document}
+\(\mathbb{R}\ \mathbb{\mathrm{d}}\ \mathbb{\mathbf{C}}\) \(\mdmathbb{dd}\)
+\end{document}

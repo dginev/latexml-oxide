@@ -1,0 +1,15 @@
+% witness: 2101.11533 (mathdesign `\mathbb`, mdbch.sty:492 `\DeclareSymbolFontAlphabet{\mdmathbb}{mathdesignA}`, :518),
+%          2206.07470 (kpfonts `\mathbb`, kpfonts.sty:562 `\DeclareSymbolFontAlphabet{\mathbb}{AMSb}`): the alphabet set
+%          its letters in the current font, an italic R
+% oracle:  pdflatex 0 `!`; ℝ, ℕ x, ℤ in mathdesign; in kpfonts ℝ with ℕ and ℤ in the scripts, nothing for the empty
+%          argument, 𝔸𝔹, and ⊮ ℸ for `\mathbb{1}` `\mathbb{k}` (msbm's "31 and "6B, as jkpsyb draws them); the kernel
+%          alphabets `\mathcal`, `\mathrm` redeclared stay theirs
+% engines: rust MAIN1375 = 0 errors, every letter italic
+% expect:  0 errors 0 warnings; the glyphs above
+% status:  RED (MAIN1375) -> GREEN (FONTMAPS2)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage[charter]{mathdesign}
+\begin{document}
+$\mathbb{R}$ $\mathbb{N}x$ $\mdmathbb{Z}$
+\end{document}
