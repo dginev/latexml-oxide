@@ -56,6 +56,7 @@ LoadDefinitions!({
   LoadClass!("article");
   RawTeX!(r"\let\@ptsize\lx@ams@ptsize");
   ams_support_sty::declare_ams_normal_size()?;
+  ams_support_sty::mark_ams_class_compatibility();
   RequirePackage!("ams_support");
   // amsart.cls:251-252: the class's own indent, after the base class's size file (amsproc_cls.rs sets its 18pt).
   RawTeX!(r"\parindent=\normalparindent");

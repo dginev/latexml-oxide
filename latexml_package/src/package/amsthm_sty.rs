@@ -21,6 +21,13 @@ LoadDefinitions!({
     && lookup_bool("amsthm.sty:borrowed")
     && is_defined("\\proof")
     && !x_equals(&T_CS!("\\proof"), &T_CS!("\\@proof"));
+  // Under an AMS class's `\documentstyle` no `{proof}`, as the class lets `\proof` to `\relax` (amsart.cls:1921; the
+  // class bindings set the flag, `ams_support_sty::mark_ams_class_compatibility`), so the paper's own
+  // `\newenvironment{proof}` defines it (math0001050, math0407426, math0503559, math9409232, math9906198;
+  // `\newenvironment` refuses a defined one, NEWENVCOMPAT).
+  // amsthm.sty:431 itself defines it under any `\documentstyle`; Perl drops it there too (amsthm.sty.ltxml:177-192,
+  // KNOWN_PERL_ERRORS #1482).
+  let ams_class_compatibility = lookup_bool("amsthm.sty:ams_class_compatibility");
   // (amsthm.sty loads no amsgen: Perl amsthm.sty.ltxml:24 does)
   amsmath_sty::require_ams_package_beyond_original("amsgen")?;
   // amsthm.sty's `\newtheorem` (its own `\@xnthm`) prints `\the<within>`, replacing a class's (IEEEtran.cls:5612;
@@ -345,7 +352,7 @@ LoadDefinitions!({
 
   if keep_their_proof {
     Info!("ignore", "proof", "Ignoring redefinition (\\newenvironment) of Environment \"proof\"");
-  } else {
+  } else if !ams_class_compatibility {
     Let!("\\proof",    "\\@proof");
     Let!("\\endproof", "\\end@proof");
     // Also need to handle \begin{proof} / \end{proof}
@@ -370,7 +377,7 @@ LoadDefinitions!({
   // Perl locks nothing here (amsthm.sty.ltxml:146-192), KNOWN_PERL_ERRORS #690; OXIDIZED_DESIGN_DIVERGENCES #596.
   // apxproof (apxproof_sty.rs) wraps the locked proof with parameterless definitions of its own, which go through.
   // Guards `perfect_kernel_batch67s::*proof*`, `perfect_kernel_batch67ps::*`.
-  if !borrowing && !keep_their_proof {
+  if !borrowing && !keep_their_proof && !ams_class_compatibility {
     AssignValue!("\\proof:locked@files" => true, Some(Scope::Global));
     AssignValue!("\\endproof:locked@files" => true, Some(Scope::Global));
     AssignValue!("\\proof:locked@copies" => Stored::Token(T_CS!("\\@proof")), Some(Scope::Global));

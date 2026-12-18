@@ -1,0 +1,13 @@
+% mechanism: amsthm.sty:431 defines {proof} under any \documentstyle; only an AMS class's compatibility tail lets
+%   \proof to \relax (amsart.cls:1917-1921, amsproc.cls:1857, amsbook.cls:1870), so \documentstyle[amsthm]{article}
+%   keeps amsthm's proof. Perl drops it under any \documentstyle (amsthm.sty.ltxml:177-192; KNOWN_PERL_ERRORS #1482).
+% witness: review of NEWENVCOMPAT (synthetic; the census has no \documentstyle + amsthm-option + proof paper)
+% oracle:  pdflatex: 0 "!"; "A Proof. Body. [qed] B"
+% engines: rust MAIN1375: amsthm's proof; NEWENVCOMPAT 0c8fcd1d59e: Error:undefined:{proof}, no proof;
+%          perl 0.8.8: Error:undefined:{proof}, no proof
+% expect:  0 errors, 0 warnings; one <proof> titled "Proof." holding "Body.∎"
+% status:  GREEN (MAIN1375) -> RED (0c8fcd1d59e) -> GREEN (NEWENVCOMPAT round 1)
+\documentstyle[amsthm]{article}
+\begin{document}
+A \begin{proof}Body.\end{proof} B
+\end{document}

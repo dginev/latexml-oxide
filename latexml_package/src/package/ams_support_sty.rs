@@ -25,6 +25,15 @@ pub fn declare_ams_size_options() -> Result<()> {
   Ok(())
 }
 
+/// Under `\documentstyle` an AMS class's compatibility tail lets `\proof` to `\relax` (amsart.cls:1917-1921,
+/// amsproc.cls:1857, amsbook.cls:1870), so amsthm's binding defines no `{proof}` (amsthm_sty.rs). Called by the AMS
+/// class bindings before they load ams_support, which amsaddr and the `\curraddr`/`\subjclass` autoloads load too.
+pub fn mark_ams_class_compatibility() {
+  if lookup_bool("2.09_COMPATIBILITY") {
+    AssignValue!("amsthm.sty:ams_class_compatibility" => true, Some(Scope::Global));
+  }
+}
+
 /// The class's real `\normalsize` (`declare_class_normal_size`), from the size option's `\@mainsize`
 /// (amsart.cls:258-296): 8, 9, 10, `\@xipt` 10.95 for 11, `\@xiipt` 12. Called after the base class's own.
 pub fn declare_ams_normal_size() -> Result<()> {
@@ -155,6 +164,8 @@ LoadDefinitions!({
   // (`\expandafter\let\csname ver@amsthm.sty\endcsname\relax`, then `\let\proof\relax…\usepackage{amsthm}`), which
   // the loader honours as LaTeX's `\@ifl@aded` does for this mark only (`amsthm.sty:class_marked`,
   // `state::unmarked_by_document`; user ruling 2026-10-14: no general loader `\ver@` rule; 1510.08833, 2106.07418).
+  // Under an AMS class's `\documentstyle` the binding standing for its amsthm defines no `{proof}`
+  // (`mark_ams_class_compatibility`, set by the AMS class bindings, not here: amsaddr loads this too).
   RequirePackage!("amsthm");
   AssignValue!("amsthm.sty:class_marked" => true, Some(Scope::Global));
   RequirePackage!("amsfonts");

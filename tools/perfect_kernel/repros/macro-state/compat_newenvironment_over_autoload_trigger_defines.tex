@@ -1,0 +1,13 @@
+% mechanism: \newenvironment without the 2.09-compatibility bypass still admits a name whose meaning is only our
+%   autoload trigger (def_autoload's \align -> amsmath; Perl's DefAutoload lives in OmniBus, so there \align is
+%   undefined and the author's {align} is defined), under \documentstyle as under \documentclass.
+% witness: 1907.04260 (iopart + amssymb, \newenvironment{align}{\begin{eqnarray}}{\end{eqnarray}})
+% oracle:  pdflatex: 0 "!"; one eqnarray row "a = b (1)"
+% engines: rust MAIN1368: the author's eqnarray; perl 0.8.8: the author's eqnarray
+% expect:  0 errors, 0 warnings; one ltx_eqn_eqnarray equationgroup, no amsmath align
+% status:  GREEN (no-regression; NEWENVCOMPAT keeps the autoload admit)
+\documentstyle[amssymb]{article}
+\newenvironment{align}{\begin{eqnarray}}{\end{eqnarray}}
+\begin{document}
+\begin{align} a &=& b \end{align}
+\end{document}

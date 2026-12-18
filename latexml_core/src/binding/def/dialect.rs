@@ -94,7 +94,13 @@ pub fn is_defined_token(cs: &Token) -> bool {
 }
 
 /// Check if the `token` is not yet defined, or let to `\relax`
-pub fn is_definable(token: &Token) -> bool {
+pub fn is_definable(token: &Token) -> bool { definable(token, lookup_bool("2.09_COMPATIBILITY")) }
+
+/// [`is_definable`] without Perl's 2.09 compatibility bypass (Base_Utility.pool.ltxml:38-39), which Perl's
+/// `\newenvironment` never reaches: it asks `IsDefined` (latex_constructs.pool.ltxml:2793).
+pub fn is_definable_without_compatibility(token: &Token) -> bool { definable(token, false) }
+
+fn definable(token: &Token, compatibility: bool) -> bool {
   // Non-CS / non-ACTIVE tokens (letters, digits, punctuation, etc.) have
   // a trivial "self" meaning from `lookup_meaning` (= `Stored::Token(self)`).
   // That's not a real `\def`/`\let` definition — kernel `\@ifdefinable`
@@ -109,9 +115,7 @@ pub fn is_definable(token: &Token) -> bool {
   }
   let meaning = lookup_meaning(token);
   token.with_str(|name| name != "\\relax" && !name.starts_with("\\end"))
-    && (meaning.is_none()
-      || (meaning == lookup_meaning(&TOKEN_RELAX))
-      || lookup_bool("2.09_COMPATIBILITY"))
+    && (meaning.is_none() || (meaning == lookup_meaning(&TOKEN_RELAX)) || compatibility)
 }
 
 /// The links a redefinition's loop is looked for through (`compatibility_redefinition_loops`).
