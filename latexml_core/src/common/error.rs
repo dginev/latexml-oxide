@@ -806,14 +806,12 @@ pub fn unmute_errors_after_caught_fatal(e: &Error) {
   });
 }
 
-/// Record a fatal into the resource-fatal latch — only Timeout-target fatals
-/// with payload-free categories are kept (the latch exists for resource
-/// fatals; payload-carrying `ErrorCategory` variants are not cloneable and
-/// are never resource-class).
-pub fn record_last_fatal(e: &Error) {
+/// A copy of `e` when it is a resource-class Fatal — Timeout-target with a payload-free category (payload-carrying
+/// `ErrorCategory` variants are not cloneable and are never resource-class).
+pub fn resource_fatal_copy(e: &Error) -> Option<Error> {
   use ErrorCategory as C;
   if !matches!(e.target, ErrorTarget::Timeout) {
-    return;
+    return None;
   }
   let category = match &e.category {
     C::TokenLimit => C::TokenLimit,
@@ -822,15 +820,32 @@ pub fn record_last_fatal(e: &Error) {
     C::IfLimit => C::IfLimit,
     C::MemoryBudget => C::MemoryBudget,
     C::Convert => C::Convert,
-    _ => return,
+    _ => return None,
   };
-  LAST_RESOURCE_FATAL.with(|c| {
-    *c.borrow_mut() = Some(Error::from(ErrorData {
-      target: ErrorTarget::Timeout,
-      category,
-      message: e.message.clone(),
-    }));
-  });
+  Some(Error::from(ErrorData {
+    target: ErrorTarget::Timeout,
+    category,
+    message: e.message.clone(),
+  }))
+}
+
+/// Record a fatal into the resource-fatal latch (resource-class Fatals only, [`resource_fatal_copy`]), and stash it
+/// (`stomach::stash_fatal`): a binding that catches the `Err` does not read on, as Perl's `Fatal` yanks the input at
+/// the raise, eval or not (Common/Error.pm:286, :313, :345-348; DG 2026-12-18; 2507.15382). The token list being read
+/// ends there (`stomach::fatal_stashed`) and the next step that reads the document raises it. An ignoring scope's
+/// Fatal dies unformatted without the yank (Error.pm:282). (A demoted Fatal is not stashed either, but nothing
+/// demotes now: `set_demote_fatals` has no caller.)
+pub fn record_last_fatal(e: &Error) {
+  let Some(latched) = resource_fatal_copy(e) else {
+    return;
+  };
+  if !diagnostics_ignored()
+    && !is_demote_fatals()
+    && let Some(stashed) = resource_fatal_copy(e)
+  {
+    crate::stomach::stash_fatal(stashed);
+  }
+  LAST_RESOURCE_FATAL.with(|c| *c.borrow_mut() = Some(latched));
   RESOURCE_FATAL_SEEN.with(|c| c.set(true));
 }
 
@@ -847,6 +862,8 @@ pub fn unlatch_runaway_fatal() -> bool {
   if runaway {
     LAST_RESOURCE_FATAL.with(|c| *c.borrow_mut() = None);
     RESOURCE_FATAL_SEEN.with(|c| c.set(false));
+    // (and its stash: the run's own, not the document's)
+    crate::stomach::set_aside_stashed_fatal();
   }
   runaway
 }

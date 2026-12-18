@@ -1559,6 +1559,7 @@ pub fn digest_alignment_column(alignment: &RefCell<Alignment>, lastwascr: bool) 
           assign_frame_value_sym(pin!("MODE"), "internal_vertical");
           let level = get_frame_depth();
           new_local_box_list();
+          let stashed_before = fatal_stashed();
           loop {
             let next = match get_pending_comment() {
               Some(comment) => Some(comment),
@@ -1569,7 +1570,14 @@ pub fn digest_alignment_column(alignment: &RefCell<Alignment>, lastwascr: bool) 
               break;
             }
             check_timeout()?;
+            // (a resource Fatal a binding caught ends it, as its input ended in Perl: `fatal_stashed`)
+            if stashed_while_read(stashed_before)? {
+              break;
+            }
             extend_box_list(invoke_token(&token)?);
+            if stashed_while_read(stashed_before)? {
+              break;
+            }
           }
           body = expire_local_box_list();
           egroup()?;

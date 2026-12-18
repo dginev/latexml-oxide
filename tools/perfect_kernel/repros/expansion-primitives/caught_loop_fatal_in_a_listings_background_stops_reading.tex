@@ -1,0 +1,22 @@
+% mechanism: a resource Fatal a binding catches still stops the reading (DG 2026-12-18; see
+%   caught_loop_fatal_in_a_siunitx_unit_stops_reading.tex); here a digestion, not an expansion: listings'
+%   `backgroundcolor` reader digests the value with `let _ = digest(..)` (listings_sty.rs `lst_extract_color`)
+% witness: synthetic (the digestion sibling of 2507.15382)
+% oracle:  pdflatex (TL 2025, -no-shell-escape): `! TeX capacity exceeded, sorry [input stack size=10000]` at the
+%   listing, no PDF
+% engines: MAIN1368: 0 errors, 1 fatal, no "not recovering"; the listing and "After the loop" kept
+% expect:  0 errors, 1 Fatal:Timeout:PushbackLimit, the "not recovering" Warning, status 3; no paragraph
+% status:  GREEN (FATALBACKSTOP; guard perfect_kernel_batchfatalbackstop::a_caught_resource_fatal_stops_the_reading)
+\documentclass{article}
+\usepackage{listings}
+\def\loopy{\loopb x}\def\loopb{\loopy y}
+\begin{document}
+Before the loop.
+
+\lstset{backgroundcolor=\loopy}
+\begin{lstlisting}
+code
+\end{lstlisting}
+
+After the loop: this text must not be read.
+\end{document}

@@ -73,12 +73,39 @@ pub fn stash_fatal(fatal: Error) {
   FATAL_STASHED.with(|armed| armed.set(true));
 }
 
+/// Whether a Fatal is stashed now: a token list or file being digested ends where one became stashed while it was
+/// read, as Perl's input ends on the gullet its `Fatal` emptied (Stomach.pm:141 reads the list as the gullet's
+/// pushback, Gullet.pm:124-125, which `hardYankProcessing` empties, Error.pm:345-348); one entered with it stashed is
+/// read whole (the `\aftergroup` tokens a speculative run's unwinding digests, astro-ph0203021).
+pub fn fatal_stashed() -> bool { FATAL_STASHED.with(Cell::get) }
+
+/// Whether a token list, file or group read since [`fatal_stashed`] was `stashed_before` ends here; a stashed Fatal of
+/// another kind than a resource Fatal is raised ([`check_timeout`]), as at the next token.
+pub fn stashed_while_read(stashed_before: bool) -> Result<bool> {
+  if stashed_before || !fatal_stashed() {
+    return Ok(false);
+  }
+  check_timeout()?;
+  Ok(true)
+}
+
 /// Take the stashed Fatal out to raise it, marked as printed (its line is: a Fatal logged since must not make a sink
 /// print it again).
 pub fn take_stashed_fatal() -> Option<Error> {
   let fatal = set_aside_stashed_fatal()?;
   fatal.mark_logged_fatal();
   Some(fatal)
+}
+
+/// Take the stashed Fatal out when it is a resource Fatal (`error::record_last_fatal` stashed it at its raise): where
+/// that Fatal ends the digestion or the build, so no later step raises it again. Any other stays stashed.
+pub fn take_stashed_resource_fatal() -> Option<Error> {
+  let fatal = take_stashed_fatal()?;
+  if resource_fatal_copy(&fatal).is_some() {
+    return Some(fatal);
+  }
+  stash_fatal(fatal);
+  None
 }
 
 /// Set the stashed Fatal aside for a speculative scope to run without it (`logger::DiagnosticsHold`).
@@ -501,15 +528,31 @@ pub fn resolve_rss_cap() -> Option<u64> {
 /// ~5+ GB; that hook can't easily walk back the call site under
 /// `panic="unwind"`. Sampling RSS here at well below the OS ulimit
 /// gives us a clean diagnostic and a unwound stack via `fatal!`.
-pub fn check_timeout() -> Result<()> { check_timeout_on(false) }
+pub fn check_timeout() -> Result<()> { check_timeout_on(false, false) }
 
 /// [`check_timeout`] reading the deadline on the exact clock even while a watchdog runs, for a caller that polls rarely
 /// (once a page, the render workers' parent at 10 Hz) and so should not wait for the watchdog's next 100 ms publish.
-pub fn check_timeout_now() -> Result<()> { check_timeout_on(true) }
+pub fn check_timeout_now() -> Result<()> { check_timeout_on(true, false) }
 
-fn check_timeout_on(exact: bool) -> Result<()> {
+/// [`check_timeout`] at a step that reads the input (`digest_body`'s): it also raises a resource Fatal its raise
+/// stashed (`error::record_last_fatal`), which a binding caught, as Perl's `Fatal` emptied the input it would read.
+fn check_timeout_reading() -> Result<()> { check_timeout_on(false, true) }
+
+fn check_timeout_on(exact: bool, reading: bool) -> Result<()> {
   if let Some(fatal) = take_stashed_fatal() {
-    return Err(fatal);
+    // A resource Fatal stays armed until the digestion's end takes it (`finish_digestion_fatal`): a binding that
+    // catches it again still reads no further. Any other step goes on: a token list being read ends where it was
+    // stashed ([`stashed_while_read`]), one entered with it stashed (the `\aftergroup` tokens of a group a
+    // speculative run unwinds) is read whole.
+    match resource_fatal_copy(&fatal) {
+      Some(again) => {
+        stash_fatal(again);
+        if reading {
+          return Err(fatal);
+        }
+      },
+      None => return Err(fatal),
+    }
   }
   // Box-list cycle guard fired in `push_box_list` (which cannot unwind) —
   // surface it here, the regular Result-returning digestion checkpoint.
@@ -2388,10 +2431,18 @@ fn leave_horizontal_with(par: Token) -> Result<()> {
       // end of input here, not the vertical command behind it.
       gullet::reading_from_mouth(Mouth::default(), || {
         gullet::unread(Tokens!(par));
+        let stashed_before = fatal_stashed();
         while let Some(token) = gullet::read_x_token(Some(true), false, None)? {
           check_timeout()?;
+          // (a Fatal stashed while it was read ends it: `fatal_stashed`)
+          if stashed_while_read(stashed_before)? {
+            break;
+          }
           let invoked = invoke_token(&token)?;
           extend_box_list(invoked);
+          if stashed_while_read(stashed_before)? {
+            break;
+          }
         }
         Ok(())
       })?;
@@ -3087,6 +3138,9 @@ impl StomachMark {
   /// Put both back as [`StomachMark::take`] found them: the tokens a failed invocation left on the stack dropped, the
   /// conditionals the run opened dropped and those it closed open again.
   pub fn restore(mut self) { self.put_back(); }
+
+  /// Keep both as they are now: nothing is put back, on drop either (a run that is kept).
+  pub fn keep(mut self) { self.saved = None; }
 
   fn put_back(&mut self) {
     if let Some((tokens, conditionals)) = self.saved.take() {
@@ -3793,6 +3847,7 @@ fn digest_tokens<const STOP_AT_OUTER_CLOSE: bool>(tokens: Tokens) -> Result<Dige
     };
     let mut initdepth = stomach!().boxing.len();
     new_local_box_list();
+    let stashed_before = fatal_stashed();
     while let Some(token) = match gullet::get_pending_comment() {
       Some(comment) => Some(comment),
       None => gullet::read_x_token(Some(true), false, None)?,
@@ -3804,12 +3859,19 @@ fn digest_tokens<const STOP_AT_OUTER_CLOSE: bool>(tokens: Tokens) -> Result<Dige
       // site was digest_next_body), and the RSS soft cap / wall-clock
       // deadline were equally dead on this path. PR #249 review P2-6.
       check_timeout()?;
+      // (a Fatal stashed while the list was read ends it, before and after the token: `fatal_stashed`)
+      if stashed_while_read(stashed_before)? {
+        break;
+      }
       if delete_extra_brace(&token)? {
         continue;
       }
       // Done if we run out of tokens
       let invoked = invoke_token(&token)?;
       extend_box_list(invoked);
+      if stashed_while_read(stashed_before)? {
+        break;
+      }
 
       let now = stomach!().boxing.len();
       if initdepth > now {
@@ -4786,8 +4848,8 @@ fn digest_body(terminal_opt: Option<Token>, in_paragraph: bool) -> Result<Vec<Di
       next => next,
     },
   } {
-    // Check conversion timeout
-    check_timeout()?;
+    // Check conversion timeout (and a caught resource Fatal: the input stops here)
+    check_timeout_reading()?;
     if delete_extra_brace(&token)? {
       continue;
     }
@@ -5057,14 +5119,22 @@ pub fn raw_tex(text: &str) -> Result<()> {
     }),
   )?;
   gullet::reading_from_mouth(raw_tex_mouth, || -> Result<()> {
+    let stashed_before = fatal_stashed();
     while let Some(token) = gullet::read_x_token(Some(false), false, None)? {
       // Same per-iteration guard tick as digest()/digest_next_body — see the
       // comment in `digest` (PR #249 review P2-6): raw-loaded .sty/.cls
       // digestion must raise pending stomach fatals and honor the deadline
       // and RSS caps too.
       check_timeout()?;
+      // (a Fatal stashed while the file was read ends it: `fatal_stashed`)
+      if stashed_while_read(stashed_before)? {
+        break;
+      }
       if token.get_catcode() != Catcode::SPACE {
         invoke_token(&token)?;
+      }
+      if stashed_while_read(stashed_before)? {
+        break;
       }
     }
     Ok(())

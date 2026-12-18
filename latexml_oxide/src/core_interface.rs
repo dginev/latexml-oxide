@@ -357,6 +357,9 @@ fn digest_step_guarded(boxes: &mut Vec<Digested>) -> Result<bool> {
 /// Shared by every digestion loop: the eager steps, a Fatal stashed in the last step, streaming pass 1.
 fn finish_digestion_fatal(e: Error, boxes: &mut Vec<Digested>) -> Result<()> {
   use latexml_core::common::error::ErrorCategory;
+  // (the digestion's end takes the resource Fatal its raise stashed, `error::record_last_fatal`: handled here, the
+  // build does not raise it again)
+  stomach::take_stashed_resource_fatal();
   // A streaming-restart stop is not a failure: the CLI reruns the document under --streaming (no salvage, no Fatal
   // line). The resource Fatals end the run where they fire (R35.A: a runaway paper fails loudly, never as an empty
   // document): the RSS fuse (`Timeout`-target `MemoryBudget`; the `Stomach`-target box ceilings below free their own
@@ -1486,6 +1489,15 @@ impl DigestionAPI for Core {
         };
         (step, stomach::take_fragment_yielded())
       };
+      // (a Fatal the step stashed is the digestion's, as in `digest_internal`: a binding caught it at the yield seam
+      // before the next read, or the eager phase's last step before the seed; left armed, this build took it)
+      let step = if step.is_ok()
+        && let Some(fatal) = stomach::take_stashed_fatal()
+      {
+        finish_digestion_fatal(fatal, &mut boxes).map(|()| false)
+      } else {
+        step
+      };
       let mut stopped = match step {
         Ok(keep_going) => !keep_going,
         Err(e) => {
@@ -1525,7 +1537,11 @@ impl DigestionAPI for Core {
         let _g_build = latexml_core::telemetry::phase(latexml_core::telemetry::Phase::Build);
         // Interleaved with digestion: base-level build bindings must not
         // pop with the digestion group open at this seam (`with_build_floor`).
-        if let Err(e) = state::with_build_floor(|| document.absorb(&digested, None)) {
+        let built = state::with_build_floor(|| document.absorb(&digested, None));
+        // (a resource Fatal a build binding caught is taken, as the eager build takes it: the build reads no input,
+        // `error::record_last_fatal`; the digestion's own was taken above)
+        stomach::take_stashed_resource_fatal();
+        if let Err(e) = built {
           // Same Fatal contract as the eager Build: announce, latch, keep the
           // partial document (recovery is a FEATURE of Fatal).
           e.log_fatal();
@@ -2062,7 +2078,10 @@ impl DigestionAPI for Core {
     // announce it, keep the partial document, finish the pipeline gracefully.
     // `log_fatal` both emits the `Fatal:` line and latches the status, so the
     // run still reports as failed and never masquerades as clean.
-    if let Err(e) = document.absorb(&digested, None) {
+    let built = document.absorb(&digested, None);
+    // (a resource Fatal a build binding caught is taken: the build reads no input, `error::record_last_fatal`)
+    stomach::take_stashed_resource_fatal();
+    if let Err(e) = built {
       e.log_fatal();
       emit_warn(
         "internal",

@@ -1513,6 +1513,7 @@ pub(crate) fn load() -> Result<()> {
       // itself!" ×2 in 20 papers of arXiv 2605 (2605.02049) and 154 of 2606
       // (aaskaiid.sty too). Perl never replays (State.pm:502-517).
       let hold = util::logger::DiagnosticsHold::begin();
+      let start = TitleRunStart::take();
       // The class's code, read as the class's: a `\def` of a locked name it makes stays refused (state.rs
       // `install_definition`), not a document override.
       AssignValue!("lx_deposit_inserts" => Stored::VecDigested(Vec::new()), Some(Scope::Global));
@@ -1520,19 +1521,21 @@ pub(crate) fn load() -> Result<()> {
       let body_inserts = take_deposit_inserts();
       // Reset before propagating an error, so a failed deposit does not disable
       // every later one. A hard error still propagates on purpose (Fatal stays
-      // Fatal): only a recursion/resource Fatal gets here — an undefined internal
-      // is a soft `Error:undefined` inside the digest.
+      // Fatal): only a resource Fatal of the conversion or a binding's own gets here — an undefined internal
+      // is a soft `Error:undefined` inside the digest, a runaway limit is the replay's (`TitleRunStart`).
       AssignValue!("lx_depositing_class_maketitle" => false, Some(Scope::Global));
       AssignValue!("lx_depositing_frontmatter_fields" => false, Some(Scope::Global));
+      let ran_away = start.ran_away(body.is_err())?;
       let body = match body {
         Ok(body) => body,
+        Err(_) if ran_away => Digested::default(),
         Err(err) => {
           hold.commit();
           return Err(err);
         },
       };
       let errors = hold.errors_raised();
-      if errors > 0 {
+      if errors > 0 || ran_away {
         // Its errors go, with the stubs standing in for them. The groups an error left open stay: a class
         // may leave one open on purpose (oegatb.cls:160-176 `spacing`, closed by its `\AtEndDocument`).
         hold.discard();
@@ -1540,7 +1543,11 @@ pub(crate) fn load() -> Result<()> {
         Info!(
           "ignore",
           "\\maketitle",
-          s!("The \\maketitle body was not replayed: with its title fields in the frontmatter it raised {errors} error(s)")
+          if ran_away {
+            s!("The \\maketitle body was not replayed: with its title fields in the frontmatter it ran away")
+          } else {
+            s!("The \\maketitle body was not replayed: with its title fields in the frontmatter it raised {errors} error(s)")
+          }
         );
       } else {
         hold.commit();
@@ -3598,9 +3605,11 @@ fn replay_dropped_class_code(
   AssignValue!("lx_replaying_class_setter" => true, Some(Scope::Global));
   let hold = util::logger::DiagnosticsHold::begin();
   let journal = begin_assignment_journal();
+  let start = TitleRunStart::take();
   // The class's code, read as the class's: a `\def\author…` the body makes stays refused (state.rs
   // `install_definition`), not a document override.
   let result = with_origin(DefinitionOrigin::File, || digest(Tokens::new(replay)));
+  let ran_away = start.ran_away(result.is_err())?;
   // A body that read past the replay's closing brace, or opened a `\begingroup`, an environment or a mode switch
   // (minipage) it does not close, leaves groups open: each is closed whatever its kind (a setter has no reason to
   // leave one), and with the replay's own group its bindings end (`\lx@replay@inert`, the gobbled notes). Closed in a
@@ -3628,7 +3637,7 @@ fn replay_dropped_class_code(
   let mut undone = false;
   let mut assigned: Vec<(SymStr, Option<Stored>)> = Vec::new();
   if let Some(journal) = journal {
-    if result.is_ok() && hold.errors_raised() > 0 {
+    if ran_away || (result.is_ok() && hold.errors_raised() > 0) {
       undone = journal.rollback();
     } else {
       assigned = journal.assigned(TableName::Meaning);
@@ -3714,12 +3723,28 @@ fn replay_dropped_class_code(
     });
     assign_meaning(cs, meaning.unwrap_or(Stored::None), Some(Scope::Global));
   }
-  if let Err(err) = result {
+  if let Err(err) = result
+    && !ran_away
+  {
     hold.commit();
     return Err(err);
   }
   let errors = hold.errors_raised();
-  if errors > 0 && undone {
+  if ran_away {
+    hold.discard();
+    Info!(
+      "ignore",
+      s!("\\{name}"),
+      s!(
+        "The refused \\{name}'s replay ran away: its diagnostics were dropped, its assignments {}",
+        if undone {
+          "undone"
+        } else {
+          "could not be undone"
+        }
+      )
+    );
+  } else if errors > 0 && undone {
     hold.discard();
     Info!(
       "ignore",
@@ -3887,8 +3912,10 @@ fn sealed_storing_run(name: &str, opt: Tokens, arg: Tokens) -> Result<Vec<Digest
   let saved: Vec<Option<Stored>> = owned.iter().map(lookup_meaning).collect();
   let journal = begin_assignment_journal();
   let hold = util::logger::DiagnosticsHold::begin();
+  let start = TitleRunStart::take();
   let run = run_dropped_class_command(name, &opt, &arg);
-  let printed = matches!(&run, Ok(Some(digested)) if typesets_content(digested));
+  let ran_away = start.ran_away(run.is_err())?;
+  let printed = !ran_away && matches!(&run, Ok(Some(digested)) if typesets_content(digested));
   // The frontmatter's own stores as they were — a store that was undefined is undefined again, as `\@ifundefined` then
   // reads it.
   let put_back = |saved: Vec<Option<Stored>>| {
@@ -3900,21 +3927,30 @@ fn sealed_storing_run(name: &str, opt: Tokens, arg: Tokens) -> Result<Vec<Digest
   };
   if !printed {
     // An error of the run itself propagates with its diagnostics: a Fatal stays Fatal, its record and the status with
-    // it (discarding the hold would restore the report's counts too).
-    if run.is_err() {
+    // it (discarding the hold would restore the report's counts too). Not a runaway limit, the run's own
+    // (`TitleRunStart`).
+    if run.is_err() && !ran_away {
       hold.commit();
       return run.map(|_| Vec::new());
     }
     let journaled = journal.is_some();
     let undone = journal.is_some_and(|journal| journal.rollback());
-    if undone {
+    if undone || ran_away {
       hold.discard();
     } else {
       hold.commit();
+    }
+    if !undone {
       // (not undone: its other assignments stay, but not over the paper's frontmatter)
       put_back(saved);
     }
-    if undone {
+    if ran_away {
+      Info!(
+        "frontmatter",
+        "sealed",
+        s!("\\{name} after the document body began is dropped: the class's own \\{name} ran away")
+      );
+    } else if undone {
       Info!(
         "frontmatter",
         "sealed",
@@ -4123,9 +4159,27 @@ fn titlepage_class_run(name: &str, opt: Tokens, arg: Tokens) -> Result<Vec<Diges
   for (cs, to) in COVER_PRINT_GOBBLED {
     let_definition(&T_CS!(cs), &T_CS!(to), None);
   }
+  let start = TitleRunStart::take();
   let run = run_dropped_class_command(name, &opt, &arg);
+  // (the gobbled meanings are restored before an `Err` of the unwinding propagates)
+  let ran_away = start.ran_away(run.is_err());
   for (cs, meaning) in gobbled {
     assign_meaning(&cs, meaning.unwrap_or(Stored::None), None);
+  }
+  let ran_away = ran_away?;
+  if ran_away {
+    let undone = journal.is_some_and(|journal| journal.rollback());
+    AssignValue!("lx_sealed_class_call_reached_kernel" => false, Some(Scope::Global));
+    hold.discard();
+    Info!(
+      "frontmatter",
+      "titlepage",
+      s!(
+        "\\{name} inside {{titlepage}} prints nothing: the class's own \\{name} ran away{}",
+        if undone { "" } else { ", its assignments kept" }
+      )
+    );
+    return Ok(Vec::new());
   }
   let digested = match run {
     Ok(Some(digested)) => digested,
@@ -5804,28 +5858,37 @@ fn run_title_page_deposit(
   // `\copyrightholders`, which its `\maketitle` (:73-89) provides just before calling it, so alone it raised
   // "undefined" for page furniture (1309.1271, 1405.5596, 1109.2657).
   let hold = util::logger::DiagnosticsHold::begin();
+  let start = TitleRunStart::take();
   // (what an `\insert` in it sets, after it: tex_inserts.rs)
   AssignValue!("lx_deposit_inserts" => Stored::VecDigested(Vec::new()), Some(Scope::Global));
   let deposit = digest(tokens);
   AssignValue!("lx_depositing_frontmatter_fields" => false, Some(Scope::Global));
   let mut deposit_inserts = take_deposit_inserts();
+  let ran_away = start.ran_away(deposit.is_err())?;
   let deposit = match deposit {
     Ok(deposit) => deposit,
+    Err(_) if ran_away => Digested::default(),
     Err(err) => {
       hold.commit();
       return Err(err);
     },
   };
   let errors = hold.errors_raised();
-  if errors > 0 {
+  if errors > 0 || ran_away {
     hold.discard();
     deposit_inserts.clear();
     Info!(
       "ignore",
       "\\@maketitle",
-      s!(
-        "The \\@maketitle deposit was dropped: with its title fields in the frontmatter it raised {errors} error(s)"
-      )
+      if ran_away {
+        s!(
+          "The \\@maketitle deposit was dropped: with its title fields in the frontmatter it ran away"
+        )
+      } else {
+        s!(
+          "The \\@maketitle deposit was dropped: with its title fields in the frontmatter it raised {errors} error(s)"
+        )
+      }
     );
   } else {
     hold.commit();
@@ -5840,6 +5903,58 @@ fn run_title_page_deposit(
   }
   inserts.extend(deposit_inserts);
   Ok(())
+}
+
+/// Where a title-page run Perl never makes began (a locked class command's run, replay or deposit: the `\maketitle`
+/// deposits, a refused class command's replay, a class `\title` in `{titlepage}`, a storing class command after the
+/// seal) — to drop a runaway limit of its own (the pushback, a recursion), caught by a binding or not, with the run, as
+/// the title-page check drops its own (`speculative_run_read`; user rulings 2026-10-19, 2026-12-18): the document goes
+/// on. [`sealed_class_run`] is not one: with no hold or journal its output and assignments are the document's whatever
+/// it does, and so is its runaway.
+struct TitleRunStart {
+  resource_fatal_before: bool,
+  depth:                 usize,
+  boxes:                 (usize, usize),
+  stomach:               StomachMark,
+}
+
+impl TitleRunStart {
+  fn take() -> Self {
+    TitleRunStart {
+      resource_fatal_before: resource_fatal_latched(),
+      depth:                 get_frame_depth(),
+      boxes:                 box_lists_mark(),
+      stomach:               StomachMark::take(),
+    }
+  }
+
+  /// Whether the run raised a runaway limit: then unlatched with its stash (`unlatch_runaway_fatal`) and, when its
+  /// `Err` unwound the run (`erred`), the groups, box lists and conditionals it left open closed. Called before the
+  /// run's `DiagnosticsHold` is resolved, which must then discard.
+  fn ran_away(self, erred: bool) -> Result<bool> {
+    let runaway =
+      !self.resource_fatal_before && resource_fatal_latched() && unlatch_runaway_fatal();
+    if !(runaway && erred) {
+      self.stomach.keep();
+      return Ok(runaway);
+    }
+    let depth = self.depth;
+    let unwound = reading_from_mouth(Mouth::default(), || {
+      new_local_box_list();
+      while get_frame_depth() > depth {
+        let before = get_frame_depth();
+        let nobox = lookup_bool("groupNonBoxing");
+        if pop_stack_frame(nobox).is_err() || get_frame_depth() >= before {
+          break;
+        }
+      }
+      expire_local_box_list();
+      Ok(())
+    });
+    self.stomach.restore();
+    unwind_box_lists_to(self.boxes);
+    unwound.map(|()| true)
+  }
 }
 
 /// The material the `\insert`s of a title-page run set (`lx_deposit_inserts`, tex_inserts.rs), taken from the state.
