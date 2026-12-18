@@ -374,7 +374,7 @@ fn titlepage_standing_for_the_title_prints_its_pubnotes() {
   assert!(
     squash(&html).contains(concat!(
       r#"<div id="id1" class="ltx_titlepage"> <p id="id1.1" class="ltx_p ltx_align_center"><span id="id1.1.1" "#,
-      r#"class="ltx_text ltx_font_bold" style="font-size:144%;">Cover Title</span></p> <p id="id1.2" "#,
+      r#"class="ltx_text ltx_font_bold" style="font-size:144%;--ltx-font-scale:1.44;">Cover Title</span></p> <p id="id1.2" "#,
       r#"class="ltx_p ltx_align_center">Example Collaboration</p> <span class="ltx_pubnotes ltx_pubnotes_meta">"#,
       r##"<span class="ltx_pubnotes_content"><span class="ltx_pubnote">See Appendix <a href="#A1" "##,
       r#"title="Appendix A The Collaboration ‣ Cover Title" class="ltx_ref"><span class="ltx_text ltx_ref_tag">A"#,

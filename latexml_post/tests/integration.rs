@@ -863,11 +863,11 @@ fn a_shared_author_note_prints_once_and_its_repeats_are_linked_marks() {
       "\n",
       r##"<span class="ltx_creator ltx_role_author"><span class="ltx_annotated_personname">"##,
       "\n",
-      r##"<span class="ltx_personname">Max Moss</span><span id="id18" class="ltx_note ltx_note_frontmatter ltx_thanks_contribution ltx_role_thanks ltx_note_shared"><sup class="ltx_note_mark">∗</sup><span class="ltx_note_outer"><span class="ltx_note_content" style="anchor-name:--ltx-note-id18"><sup class="ltx_note_mark">∗</sup><span class="ltx_note_type">thanks: </span><span class="ltx_text" style="font-size:90%;">Equal contribution</span></span></span></span></span></span>"##,
+      r##"<span class="ltx_personname">Max Moss</span><span id="id18" class="ltx_note ltx_note_frontmatter ltx_thanks_contribution ltx_role_thanks ltx_note_shared"><sup class="ltx_note_mark">∗</sup><span class="ltx_note_outer"><span class="ltx_note_content" style="anchor-name:--ltx-note-id18"><sup class="ltx_note_mark">∗</sup><span class="ltx_note_type">thanks: </span><span class="ltx_text" style="font-size:90%;--ltx-font-scale:0.9;">Equal contribution</span></span></span></span></span></span>"##,
       "\n",
       r##"<span class="ltx_creator ltx_role_author"><span class="ltx_annotated_personname">"##,
       "\n",
-      r##"<span class="ltx_personname">Ned Nash</span><span id="id19" class="ltx_note ltx_role_footnotemark ltx_note_shared"><sup class="ltx_note_mark"><a href="#id18">∗</a></sup><span class="ltx_note_outer ltx_note_copy" aria-hidden="true" style="position-anchor:--ltx-note-id18"><span class="ltx_note_content"><sup class="ltx_note_mark">∗</sup><span class="ltx_note_type">thanks: </span><span class="ltx_text" style="font-size:90%;">Equal contribution</span></span></span></span></span></span></div>"##,
+      r##"<span class="ltx_personname">Ned Nash</span><span id="id19" class="ltx_note ltx_role_footnotemark ltx_note_shared"><sup class="ltx_note_mark"><a href="#id18">∗</a></sup><span class="ltx_note_outer ltx_note_copy" aria-hidden="true" style="position-anchor:--ltx-note-id18"><span class="ltx_note_content"><sup class="ltx_note_mark">∗</sup><span class="ltx_note_type">thanks: </span><span class="ltx_text" style="font-size:90%;--ltx-font-scale:0.9;">Equal contribution</span></span></span></span></span></span></div>"##,
     ),
     concat!(
       r##"<div class="ltx_authors">"##,
@@ -1344,5 +1344,34 @@ fn document_notes_are_author_notes_not_body_text() {
   assert!(
     body.contains("Body.") && !body.contains("tuslkkk") && !body.contains("meeting"),
     "{tei}"
+  );
+}
+
+/// Only a numeric percent size gets `--ltx-font-scale` (OXIDIZED_DESIGN_DIVERGENCES #1333): the number over 100, never
+/// the attribute's text, so a fractional percent is exact (62.5 % → 0.625) and a length (`8pt`, `0.9em`) or a
+/// non-number (`x%`) keeps its inline `font-size` alone, as Perl's `base-styling` writes it. The engine writes only
+/// whole percents (`relative_font_size`); these are a crafted document's. Distinct: the stylesheet's test of the value,
+/// which no conversion reaches (guard `perfect_kernel_batchfontscale` is the conversion side).
+#[test]
+fn only_a_percent_font_size_gets_its_scale() {
+  let xml = r#"<?xml version="1.0" encoding="UTF-8"?>
+<document xmlns="http://dlmf.nist.gov/LaTeXML" xml:id="Document">
+  <para xml:id="p1"><p><text fontsize="62.5%">a</text><text fontsize="8pt">b</text><text fontsize="0.9em">c</text><text fontsize="x%">d</text><text fontsize="5%">e</text><text fontsize="820%">f</text><text fontsize="50 %">g</text></p></para>
+</document>"#;
+  let html = transformed(xml, "LaTeXML-html5.xsl");
+  assert_eq!(
+    element(&html, "<p class=\"ltx_p\">", "</p>"),
+    [
+      r#"<p class="ltx_p">"#,
+      r#"<span class="ltx_text" style="font-size:62.5%;--ltx-font-scale:0.625;">a</span>"#,
+      r#"<span class="ltx_text" style="font-size:8pt;">b</span>"#,
+      r#"<span class="ltx_text" style="font-size:0.9em;">c</span>"#,
+      r#"<span class="ltx_text" style="font-size:x%;">d</span>"#,
+      r#"<span class="ltx_text" style="font-size:5%;--ltx-font-scale:0.05;">e</span>"#,
+      r#"<span class="ltx_text" style="font-size:820%;--ltx-font-scale:8.2;">f</span>"#,
+      r#"<span class="ltx_text" style="font-size:50 %;">g</span>"#,
+    ]
+    .concat(),
+    "{html}"
   );
 }

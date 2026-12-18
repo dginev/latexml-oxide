@@ -3930,7 +3930,7 @@ mod anchor_in_a_link {
         "I {} J.\n",
         styled(
           "l1",
-          r#"<span class="ltx_text" style="font-size:120%;">"#,
+          r#"<span class="ltx_text" style="font-size:120%;--ltx-font-scale:1.2;">"#,
           "large see"
         )
       ),
