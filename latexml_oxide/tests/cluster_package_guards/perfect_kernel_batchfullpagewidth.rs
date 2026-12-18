@@ -171,44 +171,35 @@ fn a_later_geometry_command_sets_the_picture_page() {
   }
 }
 
-/// Under `twocolumn`, in the column, a figure and a figure*: the line registers are the class page's (229.5pt in a
-/// 469pt text; OD #1329), which pictures in the column and the figure keep, geometry's raise applying only where the
-/// picture's line is the class `\textwidth` (the figure*: `\textwidth` 469.75502pt, and with geometry its line too).
-/// pdflatex gives 229.8775pt columns of a 469.75502pt page for both packages, the figure*'s line 469.75502pt: the column
-/// branch is row GEOMTWOCOLPIC (MULTICOLGEOM). Red (0e65145aa62): LW=CW=469.75502pt in the fullpage rows; before
-/// TWOCOLPAGE the column read 345pt (fullpage) or 469.75502pt (geometry), the pictures' `\textwidth` 469.75502pt.
+/// Under `twocolumn`, in the column, a figure and a figure*: the flow has the package's page (OD #1329, MULTICOLGEOM):
+/// pdflatex's 229.8775pt columns of a 469.75502pt page for both packages, the figure*'s line 469.75502pt, `\columnwidth`
+/// the column. Changed by MULTICOLGEOM (row GEOMTWOCOLPIC), which pinned the class page (229.5pt of 469pt, the
+/// figure*'s picture raised to 469.75502pt all four under geometry) before. Red (0e65145aa62): LW=CW=469.75502pt in
+/// the fullpage rows.
 #[test]
 fn fullpage_in_two_columns_keeps_the_column_widths() {
   let tex = repro!("fullpage_twocolumn_keeps_the_column_widths.tex");
   let fullpage = "\\usepackage{fullpage}\n";
   assert!(tex.contains(fullpage));
   let geometry = tex.replace(fullpage, "\\usepackage[margin=1in]{geometry}\n");
-  for (shape, source, starred_line) in [
-    ("fullpage", tex.to_string(), "469.0pt"),
-    ("geometry", geometry, "469.75502pt"),
-  ] {
+  for (shape, source) in [("fullpage", tex.to_string()), ("geometry", geometry)] {
     let (log, xml) = convert_with(&source, PRELOAD);
     assert_eq!(
       (error_count(&log), warning_count(&log)),
       (0, 0),
       "{shape}: {log}"
     );
-    let starred_column = if shape == "geometry" {
-      starred_line
-    } else {
-      "229.5pt"
-    };
     let want = [
-      "OUT=469.0pt",
-      "TW=469.0pt",
-      "LW=229.5pt",
-      "CW=229.5pt",
-      "TW=469.0pt",
-      "LW=229.5pt",
-      "CW=229.5pt",
+      "OUT=469.75502pt",
       "TW=469.75502pt",
-      &format!("LW={starred_line}"),
-      &format!("CW={starred_column}"),
+      "LW=229.8775pt",
+      "CW=229.8775pt",
+      "TW=469.75502pt",
+      "LW=229.8775pt",
+      "CW=229.8775pt",
+      "TW=469.75502pt",
+      "LW=469.75502pt",
+      "CW=229.8775pt",
     ]
     .map(String::from);
     assert_eq!(measures(&xml), want, "{shape}: {xml}");

@@ -1,0 +1,32 @@
+% mechanism: `\restoregeometry` restores the page as of `\begin{document}`, `\loadgeometry` the one `\savegeometry`
+%   saved, each re-issuing it (geometry.sty:1106-1107 `\Gm@restore@pkg`, :1141-1157 then `\Gm@changelayout`): the
+%   two-column flow's column, a picture's page
+% witness: synthetic (MULTICOLGEOM round 2, review S1; row GEOMRESTORE)
+% oracle:  pdflatex 0 errors, linewidth/columnwidth/textwidth (see the guard)
+% engines: rust MULTICOLGEOM round 1: `\restoregeometry` leaves `\newgeometry`'s page (266.0125pt), `\loadgeometry`
+%          nothing; MAIN1394: the class's 229.5pt throughout; Perl: no-ops
+% expect:  pdflatex's values
+% status:  RED (MULTICOLGEOM 8dcd47b0968) -> GREEN
+% preload: ar5iv.sty
+\documentclass[twocolumn]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{tikz}
+\newcommand\W[1]{\typeout{#1=\the\linewidth/\the\columnwidth/\the\textwidth}[#1=\the\linewidth/\the\columnwidth/\the\textwidth]}
+\begin{document}
+\W{body}
+\savegeometry{first}
+\newgeometry{margin=0.5in}
+\W{new}
+\restoregeometry
+\W{restored}
+\newgeometry{margin=2in}
+\savegeometry{second}
+\restoregeometry
+\W{again}
+\loadgeometry{second}
+\W{loaded}
+\loadgeometry{first}
+\W{first}
+
+\begin{tikzpicture}\node{\W{pic}};\end{tikzpicture}
+\end{document}

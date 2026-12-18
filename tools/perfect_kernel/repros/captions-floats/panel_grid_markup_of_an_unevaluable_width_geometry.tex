@@ -1,13 +1,14 @@
 % witness: review rev78x3 findings 1-2 (`p2.tex` F2-F4); REV_TWOCOLPAGE S4 (the premise kept on a page whose line the
-%          registers are not: geometry's 6in text, its column 211.81pt where the registers' is the class's 229.5pt)
-% oracle:  pdflatex 0 errors: both floats one line of two (`\figw` 95.31384pt, `\columnwidth` 211.81pt)
+%          registers are not: geometry's 6in text in one column, where the registers keep the class's 345pt, OD #99;
+%          MULTICOLGEOM made a two-column geometry page the registers', the shape this repro had)
+% oracle:  pdflatex 0 errors: both floats one line of two (`\figw` 195.12767pt, `\columnwidth` 433.62pt)
 % engines: rust TWOCOLPAGE r1 = as expected (a no-regression guard restoring the premise
 %          panel_grid_markup_of_an_unevaluable_width lost under TWOCOLPAGE)
 % expect:  0 errors, 0 warnings; both `ltx_panels_gallery` 1x2; F1's panels no `panelwidth` (`\figw` assigned without
 %          `\setlength`: unevaluable at the real geometry, never a guess), F2's 0.45
-% status:  GREEN (no-regression; MULTICOLGEOM may make the registers this page's too, and then needs another shape)
+% status:  GREEN (no-regression; one column since MULTICOLGEOM)
 % preload: ar5iv.sty
-\documentclass[twocolumn]{article}
+\documentclass{article}
 \usepackage[textwidth=6in]{geometry}
 \usepackage{graphicx}
 \newlength\figw

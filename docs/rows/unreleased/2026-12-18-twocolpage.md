@@ -13,11 +13,6 @@
 
 v0.8.1:
 
-  - QA14K3 — [kernel] the rest of QA14K3 after TWOCOLPAGE (OD #1329): `{multicols}` sets no column
-    (multicol.sty:286-291; pdflatex 109.75pt in a two-column article) and geometry's column inside pictures
-    (GEOMTWOCOLPIC) are MULTICOLGEOM; geometry in the flow keeps the class page (`[twocolumn]` + `margin=1in`:
-    229.5 vs pdflatex 229.88pt); acmart's two-column formats read the column before `\maketitle` (TeX: one column
-    until :2464); book's `{titlepage}` keeps `\columnwidth` the column (pdflatex 469pt); 3
   - TXWD — [binding] the one-column declared pages (DG 2026-12-18, a separate batch in v0.8.1): REVTeX's size options
     (`class-bindings/revtex_size_option_textwidth_red`), IEEEtran `onecolumn` (516pt, ours 345), amsart one column
     (360pt), mnras `onecolumn` (508pt), aastex701 (513.117pt in one column); the undeclared two-column bound classes

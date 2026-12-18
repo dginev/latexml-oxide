@@ -9,6 +9,19 @@ use latexml_core::definition::origin::{DefinitionOrigin, with_origin};
 
 use super::*;
 
+/// Set while a `{titlepage}` begun on a two-column page holds (`\@restonecoltrue`), whose end sets two columns again.
+const TITLEPAGE_RESTORES_TWO_COLUMNS: &str = "lx@titlepage@restonecol";
+
+/// Set by a class whose own `\titlepage` keeps the page's columns (`declare_titlepage_keeps_columns`).
+const TITLEPAGE_KEEPS_COLUMNS: &str = "lx@titlepage@keeps@columns";
+
+/// A class binding declares that its `{titlepage}` keeps the page's columns: amsart's, amsproc's and amsbook's
+/// `\titlepage` only clears the page (amsart.cls:866-868, amsproc.cls:803-805, amsbook.cls:645-647), where article's,
+/// book's and report's go one column.
+pub fn declare_titlepage_keeps_columns() {
+  assign_value(TITLEPAGE_KEEPS_COLUMNS, true, Some(Scope::Global));
+}
+
 #[path = "title_page_reading.rs"]
 pub(crate) mod title_page_reading;
 
@@ -2006,6 +2019,12 @@ pub(crate) fn load() -> Result<()> {
       }
       assign_value("frontmatter_deferred", true, Some(Scope::Global));
       AddToMacro!("\\lx@maketitle@body", "\\unwind@titlepage");
+      // A two-column page's title page is set in one column, two again after it (article.cls:413, :420, book.cls:493,
+      // :500, report.cls:488, :495 `\if@twocolumn \@restonecoltrue\onecolumn`): the line registers are the text width.
+      if x_equals(&T_CS!("\\if@twocolumn"), &T_CS!("\\iftrue")) && !lookup_bool(TITLEPAGE_KEEPS_COLUMNS) {
+        assign_value(TITLEPAGE_RESTORES_TWO_COLUMNS, true, Some(Scope::Global));
+        digest(TokenizeInternal!(r"\global\@twocolumnfalse\lx@panel@page@onecolumn"))?;
+      }
       // In titlepage, abstract is simpler: direct body. The
       // surrounding titlepage is internal_vertical, but if we leave
       // this redefinition without an explicit mode, paragraph entry
@@ -2024,6 +2043,10 @@ pub(crate) fn load() -> Result<()> {
       DefConstructor!("\\abstract{}", "<ltx:abstract>#1</ltx:abstract>");
     },
     before_digest_end => {
+      if lookup_bool(TITLEPAGE_RESTORES_TWO_COLUMNS) {
+        assign_value(TITLEPAGE_RESTORES_TWO_COLUMNS, false, Some(Scope::Global));
+        digest(TokenizeInternal!(r"\global\@twocolumntrue\lx@panel@page@twocolumn"))?;
+      }
       digest(Tokens!(T_CS!("\\maybe@end@titlepage")))?
     },
     after_construct => sub[doc, _whatsit] {

@@ -1,0 +1,56 @@
+% mechanism: a `{multicols}` in a float with more panels than columns keeps the source's paragraph breaks: multicol
+%   fills its columns top to bottom ((a) (c) / (b) (d)), which rows in reading order cannot show; a nested
+%   `{multicols}` counts as one panel of its outer one, and in an outer one whose panels share a row its markers end no
+%   row (arrange_panels `columns_hold_their_panels`)
+% oracle:  pdflatex 0 errors; F1 "(a) A (c) C" over "(b) B (d) D", F2 "(a) A (c) C" over "(b) B", F3 a rule over two
+%          beside two rules, F4 one row of a rule, two half rules and a rule
+% engines: rust MULTICOLGEOM r2: F1 rows [a b] [c d], F2 [a b] [c], F3's last two rules one row; MAIN1394: a panel a row
+%          (the markers panels); Perl: a panel a row
+% expect:  F1-F3 a panel a row in the source's order; F4 one row, as pdflatex
+% status:  RED (MULTICOLGEOM e7e832cae52) -> GREEN
+% preload: ar5iv.sty
+\documentclass[twocolumn]{article}
+\usepackage{multicol}
+\usepackage{subcaption}
+\begin{document}
+\begin{figure}
+\begin{multicols}{2}
+\begin{subfigure}{\linewidth}\rule{\linewidth}{1cm}\caption{A}\end{subfigure}\par
+\begin{subfigure}{\linewidth}\rule{\linewidth}{1cm}\caption{B}\end{subfigure}\par
+\begin{subfigure}{\linewidth}\rule{\linewidth}{1cm}\caption{C}\end{subfigure}\par
+\begin{subfigure}{\linewidth}\rule{\linewidth}{1cm}\caption{D}\end{subfigure}
+\end{multicols}
+\caption{Four sub-figures in two columns.}
+\end{figure}
+\begin{figure}
+\begin{multicols}{2}
+\begin{subfigure}{\linewidth}\rule{\linewidth}{1cm}\caption{A}\end{subfigure}\par
+\begin{subfigure}{\linewidth}\rule{\linewidth}{1cm}\caption{B}\end{subfigure}\par
+\begin{subfigure}{\linewidth}\rule{\linewidth}{1cm}\caption{C}\end{subfigure}
+\end{multicols}
+\caption{Three sub-figures in two columns.}
+\end{figure}
+\begin{figure}
+\begin{multicols}{2}
+\rule{\linewidth}{1cm}\par
+\begin{multicols}{2}
+\rule{\linewidth}{1cm}\par
+\rule{\linewidth}{1cm}\par
+\end{multicols}
+\rule{\linewidth}{1cm}\par
+\rule{\linewidth}{1cm}\par
+\end{multicols}
+\caption{Nested.}
+\end{figure}
+\begin{figure}
+\begin{multicols}{3}
+\rule{\linewidth}{1cm}\par
+\begin{multicols}{2}
+\rule{\linewidth}{1cm}\par
+\rule{\linewidth}{1cm}\par
+\end{multicols}
+\rule{\linewidth}{1cm}\par
+\end{multicols}
+\caption{Nested, as many as columns.}
+\end{figure}
+\end{document}
