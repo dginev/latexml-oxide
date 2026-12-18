@@ -723,9 +723,6 @@ fn document_html(xml: &str, parameters: &[(&str, &str)]) -> String {
 /// The author blocks' HTML (each `<div class="ltx_authors">…</div>`) `LaTeXML-html5.xsl` makes of `xml`.
 fn authors_html(xml: &str) -> Vec<String> {
   let html = document_html(xml, &[]);
-  // These fixtures have author notes, not paragraph footnotes. Enabling body footnote dialogs must
-  // leave shared marks, institution marks, anchors, and hidden narrow-screen copies byte-identical.
-  assert_eq!(html, document_html(xml, &[("BODY_FOOTNOTE_DIALOGS", "1")]));
   html
     .match_indices("<div class=\"ltx_authors\">")
     .map(|(start, _)| {
@@ -733,47 +730,6 @@ fn authors_html(xml: &str) -> Vec<String> {
       html[start..end].to_string()
     })
     .collect()
-}
-
-/// The opt-in adds exact links but keeps the notes in their original paragraph.
-#[test]
-fn html5_inline_footnotes_are_an_opt_in_with_exact_backlinks() {
-  const NOTES: &str = r##"<document xmlns="http://dlmf.nist.gov/LaTeXML" xml:id="Document">
-  <title>Demo</title>
-  <creator role="author"><personname>Author</personname><note role="thanks" fragid="author" mark="*">Thanks.</note></creator>
-  <abstract><para><p>Abstract.<note role="footnote" fragid="nAbstract" mark="0">Abstract note.</note></p></para></abstract>
-  <section fragid="target"><title>Title</title><para><p>A claim<note role="footnote" fragid="f1" mark="1"><tags><tag>1</tag><tag role="typerefnum">Note 1</tag></tags>Plain note.</note><note
-    role="footnote" fragid="f2" mark="2">Linked note with <ref href="#target">details</ref>.</note> continues.
-    <ref href="#target">Already linked<note role="footnote" fragid="f3" mark="3">Linked ancestor.</note></ref>
-    <note role="marginpar" fragid="aside" mark="5">Other.</note></p></para></section>
-</document>"##;
-  let default = document_html(NOTES, &[]);
-  assert_eq!(default, document_html(NOTES, &[("BODY_FOOTNOTE_DIALOGS", "0")]));
-  assert!(!default.contains(r#"role="doc-noteref""#), "{default}");
-  let html = document_html(NOTES, &[("BODY_FOOTNOTE_DIALOGS", "1")]);
-  assert!(!html.contains(r#"role="doc-endnotes""#), "{html}");
-  assert_eq!(html.matches(r#"role="doc-noteref""#).count(), 2, "{html}");
-  assert_eq!(html.matches(r#"role="doc-backlink""#).count(), 2, "{html}");
-  let mut paragraph = html.split_once("A claim").expect("body").1;
-  for (original, label, text) in [
-    ("f1", "Note 1", "Plain note."),
-    ("f2", "Footnote 2", "Linked note with"),
-  ] {
-    assert!(paragraph.contains(&format!(r#"id="{original}" class="ltx_note"#)), "{paragraph}");
-    let ref_tag = paragraph.split_once("ltx-footnote-ref.").expect("reference").1;
-    let ref_tail = ref_tag.split_once('"').expect("reference ID").0;
-    let body_tag = ref_tag.split_once("ltx-footnote-body.").expect("target").1;
-    let body_tail = body_tag.split_once('"').expect("body ID").0;
-    let (note, following) = body_tag.split_once(r#"role="doc-backlink""#).expect("backlink");
-    assert!(note.contains(&format!(r#"aria-label="{label}""#)), "{note}");
-    assert!(note.contains(&format!(r#"id="ltx-footnote-body.{body_tail}" tabindex="-1""#)), "{note}");
-    assert!(note.contains(&format!(r##"href="#ltx-footnote-ref.{ref_tail}""##)), "{note}");
-    assert!(note.contains(text), "{note}");
-    assert_eq!(html.matches(text).count(), 1, "{html}");
-    paragraph = following;
-  }
-  assert!(paragraph.contains("continues.") && paragraph.contains("Linked ancestor."), "{paragraph}");
-  assert!(html.contains("Thanks.") && html.contains("Abstract note.") && html.contains(">details</a>."), "{html}");
 }
 
 /// A note several authors share prints once (OXIDIZED_DESIGN_DIVERGENCES #1052; DG's rulings of 2026-11-16). The XML

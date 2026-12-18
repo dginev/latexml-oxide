@@ -1363,10 +1363,6 @@ mod embedded_resources {
       include_str!("../resources/CSS/ltx-ulem.css"),
     ),
     (
-      "LaTeXML-body-footnotes.css",
-      include_str!("../resources/CSS/LaTeXML-body-footnotes.css"),
-    ),
-    (
       "relaxng-schema-rustdoc-theme.css",
       include_str!("../resources/CSS/relaxng-schema-rustdoc-theme.css"),
     ),
@@ -1376,10 +1372,6 @@ mod embedded_resources {
     (
       "LaTeXML-maybeMathjax.js",
       include_str!("../resources/javascript/LaTeXML-maybeMathjax.js"),
-    ),
-    (
-      "LaTeXML-body-footnotes.js",
-      include_str!("../resources/javascript/LaTeXML-body-footnotes.js"),
     ),
     (
       "relaxng-schema-rustdoc-theme.js",
